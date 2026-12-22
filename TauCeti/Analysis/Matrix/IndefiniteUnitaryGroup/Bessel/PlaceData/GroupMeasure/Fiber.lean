@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Dual.VectorFiber
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.FiberMeasure
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Orbit
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Fiber
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -86,8 +87,6 @@ theorem isLeFiberMeasure_gram_mconv_inv_floorMeasure (b : Fin (ϱ + 1)) {a c : �
       ((ν ∗ₘ ((2 : ℝ≥0∞)⁻¹ • (F.floorMeasure b).inv)).map fun g ↦
         (g.val : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
           (1 : Matrix _ _ ℂ).submatrix id k') := by
-  have h_floor : splitFloor (besselFrame (κ := κ) b) = b := by
-    induction b using Fin.lastCases <;> simp
   obtain ⟨u, hu, h_mod⟩ := F.exists_det_eq
   have hJu : IsUnit (splitGram ϱ T) :=
     isUnit_splitGram ϱ ((isUnit_iff_isUnit_det T).2 (hu ▸ u.isUnit))
@@ -106,14 +105,14 @@ theorem isLeFiberMeasure_gram_mconv_inv_floorMeasure (b : Fin (ϱ + 1)) {a c : �
       (g.val : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *ᵥ Pi.single (besselFrame b) 1) =
         F.toHyperbolicBasis.floorQuadricMeasure HermitianPlace.complex ϱ b
           (HermitianPlace.complex.frameSkew hT b) := by
-    rw [← F.map_frameOrbitPoint_floorMeasure, Measure.inv,
-      Measure.map_map (by fun_prop) measurable_inv]
-    exact congrArg (F.floorMeasure b).map (funext fun g ↦ (frameOrbitPoint_def b g).symm)
+    rw [← F.map_frameOrbitPoint_floorMeasure, ← Measure.map_inv_comp (F.floorMeasure b)]
+    simp only [Function.comp_def, frameOrbitPoint_def, inv_inv]
   have h_mem : ∀ᵐ g ∂(F.floorMeasure b).inv, g ∈ floorFixingSubgroup ϱ T b :=
-    (ae_map_iff measurable_inv.aemeasurable (measurableSet_floorFixingSubgroup T b)).2
-      ((F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun _ ↦ inv_mem)
+    (Measure.ae_inv_mem_preimage _ (F.ae_floorMeasure_mem_floorFixingSubgroup b)).mono
+      fun _ ↦ inv_mem_iff.1
   refine unitaryGroupOf.isLeFiberMeasure_gram_one_submatrix_mconv_of_range_eq _ hJu
-    hk hk' hk_range (by simp [h_floor]) hk'_range hν ?_ ?_
+    hk hk' hk_range ((splitFloor_lt_iff_besselFloor_lt b.is_le _).not.2 (by simp)) hk'_range hν
+    ?_ ?_
   · rw [Measure.map_smul _ (by fun_prop), h_law, ← h_level]
     exact F.toHyperbolicBasis.isLeFiberMeasure_frameVector hu h_mod b
   · refine Measure.ae_smul_measure (h_mem.mono fun g hg i j hj ↦ ?_) _
@@ -175,8 +174,7 @@ theorem isLeFiberMeasure_gram_inv_partialGroupMeasure {l : ℕ} (hl : l ≤ ϱ) 
     · rw [Measure.map_smul _ (by fun_prop)]
       simpa using isLeFiberMeasure_dualVector hT a
     · refine Measure.ae_smul_measure ?_ _
-      rw [hT.floorHeisenbergMeasure_eq_complex]
-      refine (HermitianPlace.complex.ae_floorHeisenbergMeasure_mem_floorUnipotent hT a).mono ?_
+      refine (ae_floorHeisenbergMeasure_mem_floorUnipotent hT a).mono ?_
       rintro g hg i j (hj | rfl)
       · exact (mem_floorFixingSubgroup ϱ T).1 (mem_floorUnipotent.1 hg).1 i j
           ((splitFloor_lt_iff_besselFloor_lt a.isLt.le j).1 hj)
