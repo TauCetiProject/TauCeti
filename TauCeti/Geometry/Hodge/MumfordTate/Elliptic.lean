@@ -181,7 +181,7 @@ theorem isHodgeGeneric_cohomological_iff [Module.Free ℤ Vℤ] [Module.Finite �
     (P : Polarization (isBaseChange_dualLatticeMap hℂ) (cohomological J hℂ))
     {Φ : Realification Vℤ ≃ₗ[ℝ] ℂ} (hΦ : ∀ x, Φ (J x) = Complex.I * Φ x)
     (b₀ : Module.Basis (Fin 2) ℤ Vℤ) {τ : ℂ} (h0 : Φ (1 ⊗ₜ b₀ 0) = 1) (h1 : Φ (1 ⊗ₜ b₀ 1) = τ) :
-    P.IsHodgeGeneric (isBaseChange_rationalDualLatticeMap hℚ) ↔
+    P.IsHodgeGeneric (isBaseChange_dualLatticeMap hℚ) ↔
       ∀ c e f : ℚ, (c : ℂ) * τ ^ 2 + e * τ + f = 0 → c = 0 := by
   let β : Module.Basis (Fin 2) ℝ ℂ := (b₀.baseChange ℝ).map Φ
   have hβ (i : Fin 2) : β i = Φ (1 ⊗ₜ b₀ i) := by
@@ -190,15 +190,12 @@ theorem isHodgeGeneric_cohomological_iff [Module.Free ℤ Vℤ] [Module.Finite �
     ← mumfordTateHopfIdeal_comoduleDeligneHom_eq_bot_iff β (by rw [hβ, h0]) (by rw [hβ, h1]),
     ← mumfordTateHopfIdeal_homological hℚ hℂ hΦ b₀ β hβ, cohomological_def,
     HodgeStructureOn.mumfordTateHopfIdeal_dual]
+  -- the inverse transpose is an automorphism of `GL₂`, so it carries the whole group to itself
   have hbij := ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso ℚ 2).hom
-  refine ⟨fun h ↦ eq_bot_iff.mpr fun x hx ↦ ?_, fun h ↦ eq_bot_iff.mpr fun x hx ↦ ?_⟩
-  · obtain ⟨y, rfl⟩ := hbij.2 x
-    have hy : y ∈ (⊥ : HopfIdeal ℚ (coordinateHopfAlgebra ℚ 2)) :=
-      h ▸ HopfIdeal.mem_comapOfSurjective.mpr hx
-    rw [HopfIdeal.mem_bot.mp hy, map_zero]
-    exact zero_mem _
-  · rw [HopfIdeal.mem_comapOfSurjective, h, HopfIdeal.mem_bot] at hx
-    exact HopfIdeal.mem_bot.mpr (hbij.1 (hx.trans (map_zero _).symm))
+  have hbot := (HopfIdeal.comapOfSurjective_bot _ hbij.2).trans
+    ((HopfIdeal.kerOfSurjective_eq_bot_iff _ hbij.2).mpr hbij.1)
+  nth_rw 1 [← hbot]
+  exact HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff _ hbij.2
 
 end AlmostComplexStructure.RiemannForm
 
@@ -223,7 +220,7 @@ theorem isHodgeGeneric_cohomological_siegelUpperHalfSpaceOneEquiv_iff (τ : ℍ)
     {hℂ : IsBaseChange ℂ ιℂ}
     (P : Polarization (isBaseChange_dualLatticeMap hℂ)
       (cohomological (almostComplexStructure (siegelUpperHalfSpaceOneEquiv τ)) hℂ)) :
-    P.IsHodgeGeneric (isBaseChange_rationalDualLatticeMap hℚ) ↔
+    P.IsHodgeGeneric (isBaseChange_dualLatticeMap hℚ) ↔
       ∀ c e f : ℚ, (c : ℂ) * (τ : ℂ) ^ 2 + e * τ + f = 0 → c = 0 ∧ e = 0 ∧ f = 0 := by
   -- the basis `(1, τ)` of the lattice
   let b₀ : Module.Basis (Fin 2) ℤ (StandardWeightOne.Lattice (Fin 1)) :=

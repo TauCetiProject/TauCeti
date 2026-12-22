@@ -36,7 +36,7 @@ abbrev hℚ : IsBaseChange ℚ (latticeToRational (Fin 1)) := isBaseChange_latti
 abbrev hℂ : IsBaseChange ℂ (latticeToComplex (Fin 1)) := isBaseChange_latticeToComplex (Fin 1)
 
 /-- The rational form of the dual lattice, the rational form of `H¹`. -/
-abbrev h'ℚ : IsBaseChange ℚ (rationalDualLatticeMap hℚ) := isBaseChange_rationalDualLatticeMap hℚ
+abbrev h'ℚ : IsBaseChange ℚ (dualLatticeMap hℚ) := isBaseChange_dualLatticeMap hℚ
 
 /-- The weight-one Hodge structure `H¹(E_τ)`. -/
 noncomputable abbrev H (τ : ℍ) : HodgeStructure (isBaseChange_dualLatticeMap hℂ) 1 :=
@@ -70,13 +70,13 @@ theorem isHodgeGeneric_of_transcendental {τ : ℍ} (hτ : Transcendental ℚ (�
 is a proper subgroup of the group of symplectic similitudes `GSp₄`. -/
 theorem not_isHodgeGeneric_prod (τ τ' : ℍ) :
     ¬ ((P τ).prod (P τ')).IsHodgeGeneric
-      (IsBaseChange.prodMap (rationalDualLatticeMap hℚ) (rationalDualLatticeMap hℚ) h'ℚ h'ℚ) :=
+      (IsBaseChange.prodMap (dualLatticeMap hℚ) (dualLatticeMap hℚ) h'ℚ h'ℚ) :=
   Polarization.not_isHodgeGeneric_prod (P τ) (P τ') h'ℚ h'ℚ
 
 /-- **`H¹(E_i × E_i)` with the product polarization is not Hodge generic.** -/
 theorem not_isHodgeGeneric_prod_I :
     ¬ ((P UpperHalfPlane.I).prod (P UpperHalfPlane.I)).IsHodgeGeneric
-      (IsBaseChange.prodMap (rationalDualLatticeMap hℚ) (rationalDualLatticeMap hℚ) h'ℚ h'ℚ) :=
+      (IsBaseChange.prodMap (dualLatticeMap hℚ) (dualLatticeMap hℚ) h'ℚ h'ℚ) :=
   not_isHodgeGeneric_prod _ _
 
 end TauCeti.HodgeGenericExamples

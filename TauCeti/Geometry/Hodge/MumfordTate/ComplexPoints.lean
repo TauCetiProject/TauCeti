@@ -188,17 +188,17 @@ variable [Module.Free ℤ Vℤ] [Module.Finite ℤ Vℤ]
 /-- **The Mumford–Tate group of the dual Hodge structure** is the image of the Mumford–Tate group
 under inverse transpose, in the dual rational basis. -/
 theorem mumfordTateHopfIdeal_dual (hs : HodgeStructure hℂ n) :
-    hs.dual.mumfordTateHopfIdeal (isBaseChange_rationalDualLatticeMap hℚ) b.dualBasis =
+    hs.dual.mumfordTateHopfIdeal (isBaseChange_dualLatticeMap hℚ) b.dualBasis =
       (hs.mumfordTateHopfIdeal hℚ b).comapOfSurjective (inverseTransposeCoordinateIso ℚ d).hom.hom
         (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso ℚ d).hom).2 := by
   refine mumfordTateHopfIdeal_eq_comapOfSurjective hℚ b
-    (isBaseChange_rationalDualLatticeMap hℚ) b.dualBasis _ fun g ↦ ?_
+    (isBaseChange_dualLatticeMap hℚ) b.dualBasis _ fun g ↦ ?_
   refine coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix ℚ d ?_
   have hinv := congrArg Units.val (pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso ℂ
     (toConv (hs.complexDelignePoint hℚ b g)))
   rw [pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear, ofConv_toConv,
     Matrix.GeneralLinearGroup.coe_inverseTranspose] at hinv
-  have hbasis : rationalBasis (isBaseChange_rationalDualLatticeMap hℚ)
+  have hbasis : rationalBasis (isBaseChange_dualLatticeMap hℚ)
       (isBaseChange_dualLatticeMap hℂ) b.dualBasis =
       (rationalBasis hℚ hℂ b).dualBasis :=
     Module.Basis.eq_of_apply_eq fun i ↦ rationalBasis_dualBasis hℚ b i

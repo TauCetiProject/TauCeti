@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 public import TauCeti.Geometry.Hodge.Dual.Basic
 public import TauCeti.Geometry.Hodge.Morphism
+public import TauCeti.Geometry.Hodge.Polarization
 public import TauCeti.Geometry.Hodge.Tate.Twist
 public import TauCeti.Geometry.Hodge.TensorProduct.Basic
 public import TauCeti.Geometry.Hodge.WeilOperator
@@ -44,6 +45,8 @@ tensor product structure carries the tensor product action).
   through the character `(-p, p - n)`.
 * `TauCeti.Hodge.HodgeStructureOn.IsMorphism.map_complexDeligneAction`: morphisms of Hodge
   structures commute with `h_ℂ`.
+* `TauCeti.Hodge.Polarization.Q_complexDeligneAction`: `h_ℂ` scales a polarization by the character
+  `(-n, -n)`.
 * `TauCeti.Hodge.HodgeStructureOn.conj_complexDeligneAction`: conjugating `h_ℂ(f)` by `ω` gives
   `h_ℂ` of the complex conjugate point, and
   `TauCeti.Hodge.HodgeStructureOn.conj_deligneAction`: the real action commutes with `ω`.
@@ -341,5 +344,26 @@ theorem tensorProduct_complexDeligneAction (hs₁ : HodgeStructureOn W₁ ω₁ 
 end TensorProduct
 
 end HodgeStructureOn
+
+/-! ### Polarizations -/
+
+/-- **The Deligne torus acts by similitudes of a polarization**: a complex point `g` scales the
+form by the character `(-n, -n)`, the `n`-th power of the inverse norm. -/
+theorem Polarization.Q_complexDeligneAction {V Vℂ : Type*} [AddCommGroup V] [AddCommGroup Vℂ]
+    [Module ℂ Vℂ] {ιℂ : V →ₗ[ℤ] Vℂ} {n : ℤ} {hℂ : IsBaseChange ℂ ιℂ} {hs : HodgeStructure hℂ n}
+    (P : Polarization hℂ hs) (g : WithConv (S →ₐ[ℝ] ℂ)) (x y : Vℂ) :
+    P.Q (hs.complexDeligneAction g x) (hs.complexDeligneAction g y) =
+      characterGroup ℂ (.ofAdd (-n, -n)) g * P.Q x y := by
+  suffices h : P.Q.comp (hs.complexDeligneAction g) (hs.complexDeligneAction g) =
+      (characterGroup ℂ (.ofAdd (-n, -n)) g : ℂ) • P.Q from LinearMap.congr_fun₂ h x y
+  refine hs.addHom_ext_of_piece fun p x hx ↦ hs.addHom_ext_of_piece fun q y hy ↦ ?_
+  rw [LinearMap.BilinForm.comp_apply, hs.complexDeligneAction_apply_of_mem g hx,
+    hs.complexDeligneAction_apply_of_mem g hy, LinearMap.smul_apply, LinearMap.smul_apply,
+    map_smul, map_smul, LinearMap.smul_apply]
+  by_cases hpq : p + q = n
+  · have hpair : ((-n, -n) : ℤ × ℤ) = (-p, p - n) + (-q, q - n) := by
+      ext <;> simp only [Prod.fst_add, Prod.snd_add] <;> omega
+    rw [hpair, characterGroup_add_apply, Units.val_mul, smul_smul, mul_comm]
+  · rw [P.Q_def, P.isPolarization.orthogonal_piece hpq hx hy, smul_zero, smul_zero, smul_zero]
 
 end TauCeti.Hodge

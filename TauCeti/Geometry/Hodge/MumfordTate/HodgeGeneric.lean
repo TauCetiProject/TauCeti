@@ -33,11 +33,11 @@ it contains no nontrivial scalars.
 * `TauCeti.Hodge.Polarization.similitudeHopfIdeal_le_mumfordTateHopfIdeal`: the Mumford–Tate group
   consists of similitudes of the polarization.
 * `TauCeti.Hodge.Polarization.IsHodgeGeneric`: Hodge-generic polarized Hodge structures.
-* `TauCeti.Hodge.Polarization.isHodgeGeneric_iff` and
-  `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_of_Qint_eq_smul`: independence of the rational
-  basis and of the scaling of the polarization.
+* `TauCeti.Hodge.Polarization.isHodgeGeneric_iff`: independence of the rational basis.
 * `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_of_linearEquiv`: invariance under every rational
   Hodge isomorphism, whatever the two polarizations.
+* `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_isHodgeGeneric`: independence of the polarization,
+  in particular of its scaling.
 * `TauCeti.Hodge.Polarization.IsHodgeGeneric.exists_eq_smul_id`: rational Hodge endomorphisms of a
   Hodge-generic structure are scalars.
 * `TauCeti.Hodge.Polarization.not_isHodgeGeneric_prod`: direct sums of nonzero structures are not
@@ -72,6 +72,7 @@ noncomputable def gramMatrix : Matrix (Fin d) (Fin d) ℚ :=
   LinearMap.BilinForm.toMatrix b (hℚ.bilinForm P.Qint)
 
 /-- The entries of the Gram matrix are the values of the rational form on basis vectors. -/
+@[simp]
 theorem gramMatrix_apply (i j : Fin d) :
     P.gramMatrix hℚ b i j = hℚ.bilinForm P.Qint (b i) (b j) := by
   rw [gramMatrix, LinearMap.BilinForm.toMatrix_apply]
@@ -117,23 +118,6 @@ theorem map_gramMatrix : (P.gramMatrix hℚ b).map (algebraMap ℚ ℂ) =
     ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ, P.Q_def,
     bilinForm_rationalToComplexLinearEquiv_one_tmul, eq_ratCast]
 
-/-- **The Deligne torus acts by similitudes of a polarization**: a complex point `g` scales the
-form by the character `(-n, -n)`, the `n`-th power of the inverse norm. -/
-theorem Q_complexDeligneAction (g : WithConv (S →ₐ[ℝ] ℂ)) (x y : Vℂ) :
-    P.Q (hs.complexDeligneAction g x) (hs.complexDeligneAction g y) =
-      characterGroup ℂ (.ofAdd (-n, -n)) g * P.Q x y := by
-  suffices h : P.Q.comp (hs.complexDeligneAction g) (hs.complexDeligneAction g) =
-      (characterGroup ℂ (.ofAdd (-n, -n)) g : ℂ) • P.Q from LinearMap.congr_fun₂ h x y
-  refine hs.addHom_ext_of_piece fun p x hx ↦ hs.addHom_ext_of_piece fun q y hy ↦ ?_
-  rw [LinearMap.BilinForm.comp_apply, hs.complexDeligneAction_apply_of_mem g hx,
-    hs.complexDeligneAction_apply_of_mem g hy, LinearMap.smul_apply, LinearMap.smul_apply,
-    map_smul, map_smul, LinearMap.smul_apply]
-  by_cases hpq : p + q = n
-  · have hpair : ((-n, -n) : ℤ × ℤ) = (-p, p - n) + (-q, q - n) := by
-      ext <;> simp only [Prod.fst_add, Prod.snd_add] <;> omega
-    rw [hpair, characterGroup_add_apply, Units.val_mul, smul_smul, mul_comm]
-  · rw [P.Q_def, P.isPolarization.orthogonal_piece hpq hx hy, smul_zero, smul_zero, smul_zero]
-
 /-- **The Mumford–Tate group of a polarized Hodge structure consists of similitudes** of the
 polarization. -/
 theorem similitudeHopfIdeal_le_mumfordTateHopfIdeal :
@@ -170,14 +154,6 @@ def IsHodgeGeneric : Prop :=
 
 variable {P hℚ}
 
-/-- **Change of basis for Gram matrices.** -/
-theorem transpose_toMatrix_mul_gramMatrix_mul_toMatrix {d' : ℕ}
-    (b' : Module.Basis (Fin d') ℚ Vℚ) :
-    (LinearMap.toMatrix b b' LinearMap.id)ᵀ * P.gramMatrix hℚ b' *
-      LinearMap.toMatrix b b' LinearMap.id = P.gramMatrix hℚ b := by
-  rw [gramMatrix_def, gramMatrix_def, ← LinearMap.BilinForm.toMatrix_comp,
-    LinearMap.BilinForm.comp_id_id]
-
 /-- A Hodge-generic structure has odd weight. -/
 theorem IsHodgeGeneric.odd (h : P.IsHodgeGeneric hℚ) : Odd n :=
   h.1
@@ -189,38 +165,19 @@ theorem isHodgeGeneric_iff : P.IsHodgeGeneric hℚ ↔
   obtain rfl : d' = d := by
     rw [← Module.finrank_eq_card_basis b' |>.trans (Fintype.card_fin d'),
       Module.finrank_eq_card_basis b, Fintype.card_fin]
-  let M : GL (Fin d') ℚ := ⟨LinearMap.toMatrix b b' LinearMap.id,
-    LinearMap.toMatrix b' b LinearMap.id, by
-      rw [← LinearMap.toMatrix_comp, LinearMap.id_comp, LinearMap.toMatrix_id], by
-      rw [← LinearMap.toMatrix_comp, LinearMap.id_comp, LinearMap.toMatrix_id]⟩
+  let M : GL (Fin d') ℚ := ⟨b'.toMatrix b, b.toMatrix b', b'.toMatrix_mul_toMatrix_flip b,
+    b.toMatrix_mul_toMatrix_flip b'⟩
   have hMT := HodgeStructureOn.mumfordTateHopfIdeal_eq_conjugate hℚ b hℚ b' (hs := hs) (hs' := hs)
     (LinearEquiv.refl ℚ Vℚ) (by
       rw [LinearEquiv.refl_toLinearMap, rationalMapToComplex_id]
-      exact HodgeStructureOn.IsMorphism.id hs) M rfl
+      exact HodgeStructureOn.IsMorphism.id hs) M
+    (by rw [LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id_eq_basis_toMatrix])
   have hG := similitudeHopfIdeal_conjugate (P.isUnit_det_gramMatrix hℚ b') M
-  rw [show M.val = LinearMap.toMatrix b b' LinearMap.id from rfl,
-    transpose_toMatrix_mul_gramMatrix_mul_toMatrix b b'] at hG
+  rw [gramMatrix_def, LinearMap.BilinForm.toMatrix_mul_basis_toMatrix, ← gramMatrix_def,
+    ← gramMatrix_def] at hG
   rw [hMT, ← hG] at h
   exact le_antisymm ((HopfIdeal.conjugate_le_conjugate_iff _ _ _).mp h.le)
     ((HopfIdeal.conjugate_le_conjugate_iff _ _ _).mp h.ge)
-
-/-- Hodge genericity depends on the polarization only up to a nonzero rational scalar. -/
-theorem IsHodgeGeneric.of_bilinForm_eq_smul {P' : Polarization hℂ hs} (h : P.IsHodgeGeneric hℚ)
-    {c : ℚ} (hc : c ≠ 0) (hP : hℚ.bilinForm P'.Qint = c • hℚ.bilinForm P.Qint) :
-    P'.IsHodgeGeneric hℚ := by
-  obtain ⟨hn, d, b, h⟩ := h
-  refine ⟨hn, d, b, ?_⟩
-  rw [h, gramMatrix_def P', hP, map_smul, ← gramMatrix_def,
-    similitudeHopfIdeal_smul (P.isUnit_det_gramMatrix hℚ b) hc]
-
-/-- **Scaling a polarization by a nonzero integer does not affect Hodge genericity.** -/
-theorem isHodgeGeneric_iff_of_Qint_eq_smul {P' : Polarization hℂ hs} {a : ℤ} (ha : a ≠ 0)
-    (hP : P'.Qint = a • P.Qint) : P'.IsHodgeGeneric hℚ ↔ P.IsHodgeGeneric hℚ := by
-  have ha' : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr ha
-  have h : hℚ.bilinForm P'.Qint = (a : ℚ) • hℚ.bilinForm P.Qint := by
-    rw [hP, IsBaseChange.bilinForm_smul, eq_intCast]
-  exact ⟨fun hg ↦ hg.of_bilinForm_eq_smul (inv_ne_zero ha') (by rw [h, inv_smul_smul₀ ha']),
-    fun hg ↦ hg.of_bilinForm_eq_smul ha' h⟩
 
 /-- One direction of `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_of_linearEquiv`, for bases with
 the same Mumford–Tate ideal: a polarization whose similitudes contain the full group of symplectic
@@ -311,20 +268,21 @@ theorem isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot (b : Module.Basis (Fin 2)
   have hG := P.isUnit_det_gramMatrix hℚ b
   rw [isHodgeGeneric_iff b]
   refine ⟨fun ⟨hn, h⟩ ↦ h.trans
-    ((similitudeHopfIdeal_eq_bot_iff hG).mpr (P.transpose_gramMatrix_of_odd hℚ b hn)), fun h ↦ ?_⟩
+    ((similitudeHopfIdeal_eq_bot_iff hG).mpr (P.isAlt_toBilin'_gramMatrix hℚ b hn)), fun h ↦ ?_⟩
   have hbot : similitudeHopfIdeal (P.gramMatrix hℚ b) = ⊥ :=
     le_bot_iff.mp (h ▸ P.similitudeHopfIdeal_le_mumfordTateHopfIdeal hℚ b)
   refine ⟨Int.not_even_iff_odd.mp fun hn ↦ hG.ne_zero ?_, h.trans hbot.symm⟩
   -- in even weight the Gram matrix is symmetric, and it would be antisymmetric as well
-  have hsymm : (P.gramMatrix hℚ b)ᵀ = P.gramMatrix hℚ b := by
-    ext i j
-    rw [Matrix.transpose_apply, gramMatrix_apply, gramMatrix_apply]
-    simpa using hℚ.bilinForm_apply_symm P.Qint (r := 1)
-      (by simpa using P.isPolarization.symm_of_even hn) (b i) (b j)
-  have hneg := hsymm.symm.trans ((similitudeHopfIdeal_eq_bot_iff hG).mp hbot)
   have hzero : P.gramMatrix hℚ b = 0 := by
     ext i j
-    exact self_eq_neg.mp (congrFun₂ hneg i j)
+    have hneg := ((similitudeHopfIdeal_eq_bot_iff hG).mp hbot).neg_eq (Pi.single i 1)
+      (Pi.single j 1)
+    rw [Matrix.toBilin'_single, Matrix.toBilin'_single, gramMatrix_apply, gramMatrix_apply] at hneg
+    have hsymm : hℚ.bilinForm P.Qint (b i) (b j) = hℚ.bilinForm P.Qint (b j) (b i) := by
+      simpa using hℚ.bilinForm_apply_symm P.Qint (r := 1)
+        (by simpa using P.isPolarization.symm_of_even hn) (b j) (b i)
+    rw [gramMatrix_apply, Matrix.zero_apply]
+    linarith
   rw [hzero, Matrix.det_zero]
 
 end Polarization

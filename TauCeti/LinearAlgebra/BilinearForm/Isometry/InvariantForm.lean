@@ -20,7 +20,10 @@ For an alternating bilinear form `ω` and a vector `v`, the transvection `x ↦ 
 these transvections already pin down `ω` up to a scalar: every bilinear form they preserve is a
 multiple of `ω` (`LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`).
 In particular, the invariant bilinear forms of a symplectic group on its standard representation
-are spanned by the symplectic form; this span is a line when the representation is nonzero.
+are spanned by the symplectic form; this span is a line when the representation is nonzero. An
+endomorphism commuting with these transvections is a scalar
+(`LinearMap.BilinForm.exists_eq_smul_one_of_forall_commute_transvection`), so the commutant of a
+symplectic group on its standard representation consists of scalars.
 
 ## Main results
 
@@ -31,6 +34,8 @@ are spanned by the symplectic form; this span is a line when the representation 
   `f = r • ω u` for some scalar `r`.
 * `LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`: a bilinear form
   preserved by all of them is a scalar multiple of `ω`, when `ω` is left-separating.
+* `LinearMap.BilinForm.exists_eq_smul_one_of_forall_commute_transvection`: an endomorphism
+  commuting with all of them is a scalar, when `ω` is left-separating.
 
 ## References
 
@@ -122,5 +127,27 @@ theorem exists_eq_smul_of_forall_isIsometry_transvection {K V : Type*} [Field K]
     exact ⟨μ, -1, by rw [hTv, neg_one_smul, add_neg_cancel], by simp⟩
   refine ⟨c, LinearMap.ext fun v => ?_⟩
   rw [← hT, hc, LinearMap.smul_apply, one_apply_eq_self, map_smul, LinearMap.smul_apply]
+
+/-- **The commutant of the transvections consists of scalars.** Over a field, an endomorphism that
+commutes with every map `x ↦ x + ω v x • v` attached to a left-separating form `ω` is a scalar.
+When `ω` is alternating these maps are its transvections, which preserve `ω`
+(`LinearMap.BilinForm.IsAlt.isIsometry_transvection`). -/
+theorem exists_eq_smul_one_of_forall_commute_transvection {K V : Type*} [Field K]
+    [AddCommGroup V] [Module K V] {ω : LinearMap.BilinForm K V} (hsep : ω.SeparatingLeft)
+    {A : V →ₗ[K] V} (hA : ∀ v, Commute (LinearMap.transvection (ω v) v) A) :
+    ∃ c : K, A = c • 1 := by
+  refine LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent fun v ↦ ?_
+  by_cases hv : v = 0
+  · exact fun h ↦ h.ne_zero 0 hv
+  obtain ⟨y, hy⟩ : ∃ y, ω v y ≠ 0 := by
+    by_contra! h
+    exact hv (hsep v h)
+  -- Evaluating the commutation at `y` shows that `A v` is a multiple of `v`.
+  have h : ω v (A y) • v = ω v y • A v := by
+    simpa [mul_apply_eq_comp, LinearMap.transvection.apply] using
+      LinearMap.congr_fun (hA v).eq y
+  rw [LinearIndependent.pair_iff]
+  exact fun hli ↦ hy (neg_eq_zero.mp (hli (ω v (A y)) (-ω v y) (by rw [h, neg_smul,
+    add_neg_cancel])).2)
 
 end LinearMap.BilinForm

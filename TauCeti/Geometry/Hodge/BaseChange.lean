@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import Mathlib.RingTheory.TensorProduct.Free
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Geometry.Hodge.Conjugation
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
@@ -192,12 +193,12 @@ theorem rationalToComplexLinearEquiv_one_tmul_ι (hℚ : IsBaseChange ℚ ιℚ)
     rationalToComplexLinearEquiv hℚ hℂ (1 ⊗ₜ[ℚ] ιℚ x) = ιℂ x := by
   rw [rationalToComplexLinearEquiv_one_tmul, rationalToComplexMap_apply_ι]
 
-/-- The rational-to-complex map is compatible with rational scalars. -/
-theorem rationalToComplexMap_smul (hℚ : IsBaseChange ℚ ιℚ) (hℂ : IsBaseChange ℂ ιℂ) (q : ℚ)
-    (x : Vℚ) :
+/-- The rational-to-complex map is compatible with rational scalars, which act on the
+complexification through `ℂ`. Outside this section `Vℂ` carries no `ℚ`-module instance, so this is
+the form in which the `ℚ`-linearity of the map is used. -/
+theorem rationalToComplexMap_smul (hℚ : IsBaseChange ℚ ιℚ) (ιℂ : Vℤ →ₗ[ℤ] Vℂ) (q : ℚ) (x : Vℚ) :
     rationalToComplexMap hℚ ιℂ (q • x) = algebraMap ℚ ℂ q • rationalToComplexMap hℚ ιℂ x := by
-  rw [← rationalToComplexLinearEquiv_one_tmul hℚ hℂ, ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
-    TensorProduct.tmul_smul, ← algebraMap_smul ℂ, map_smul]
+  rw [map_smul, algebraMap_smul]
 
 end RationalComplexMap
 
@@ -435,6 +436,15 @@ theorem rationalMapToComplex_rationalToComplexMap
     ← rationalToComplexLinearEquiv_one_tmul h'ℚ h'ℂ,
     rationalMapToComplex_rationalToComplexLinearEquiv_tmul]
 
+/-- The induced basis is the base change of the rational basis, read through the comparison
+`ℂ ⊗[ℚ] Vℚ ≃ Vℂ`. -/
+private theorem rationalBasis_eq_map {ι : Type*} (hℚ : IsBaseChange ℚ ιℚ) (hℂ : IsBaseChange ℂ ιℂ)
+    (b : Module.Basis ι ℚ Vℚ) : rationalBasis hℚ hℂ b =
+      (Algebra.TensorProduct.basis ℂ b).map (rationalToComplexLinearEquiv hℚ hℂ) :=
+  Module.Basis.eq_of_apply_eq fun i ↦ by
+    rw [rationalBasis_apply, Module.Basis.map_apply, Algebra.TensorProduct.basis_apply,
+      rationalToComplexLinearEquiv_one_tmul]
+
 /-- The matrix of the complexification of a rational linear map, in the bases induced by rational
 bases, is the image of its rational matrix. -/
 theorem toMatrix_rationalMapToComplex {ι ι' : Type*} [Fintype ι] [DecidableEq ι] [Finite ι']
@@ -444,18 +454,11 @@ theorem toMatrix_rationalMapToComplex {ι ι' : Type*} [Fintype ι] [DecidableEq
     LinearMap.toMatrix (rationalBasis hℚ hℂ b) (rationalBasis h'ℚ h'ℂ b')
         (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f) =
       (LinearMap.toMatrix b b' f).map (algebraMap ℚ ℂ) := by
-  cases nonempty_fintype ι'
-  ext i j
-  have h : f (b j) = ∑ k, LinearMap.toMatrix b b' f k j • b' k := by
-    simp only [LinearMap.toMatrix_apply, b'.sum_repr]
-  have h2 : rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f (rationalBasis hℚ hℂ b j) =
-      ∑ k, (algebraMap ℚ ℂ (LinearMap.toMatrix b b' f k j)) • rationalBasis h'ℚ h'ℂ b' k := by
-    simp only [rationalBasis_apply, rationalMapToComplex_rationalToComplexMap,
-      ← rationalToComplexLinearEquiv_one_tmul h'ℚ h'ℂ]
-    rw [h, TensorProduct.tmul_sum, map_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [TensorProduct.tmul_smul, ← algebraMap_smul ℂ, map_smul]
-  rw [LinearMap.toMatrix_apply, h2, Module.Basis.repr_sum_self, Matrix.map_apply]
+  rw [← LinearMap.toMatrix_baseChange, rationalBasis_eq_map, rationalBasis_eq_map,
+    LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right]
+  congr 1
+  ext x
+  simp
 
 /-- Complexification sends the identity rational map to the identity complex map. -/
 @[simp]
