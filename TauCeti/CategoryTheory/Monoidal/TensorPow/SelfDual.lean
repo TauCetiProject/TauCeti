@@ -136,6 +136,20 @@ theorem tlGen_eq_id {n i : ℕ} (h : n ≤ i + 1) : tlGen V n i = 𝟙 _ := by
       rfl
     | succ i => rw [tlGen_succ_succ, ih (by omega), MonoidalCategory.whiskerLeft_id]
 
+/-- If the closed circle can be moved past `V`, then adding a factor on the left of the closed
+circle beside a tensor power gives the closed circle beside the next tensor power. -/
+theorem whiskerLeft_circle_whiskerRight_tensorPow (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V)
+    (n : ℕ) :
+    V ◁ ((λ_ (tensorPow V n)).inv ≫ (η_ V V ≫ ε_ V V) ▷ tensorPow V n ≫
+        (λ_ (tensorPow V n)).hom) =
+      (λ_ (tensorPow V (n + 1))).inv ≫ (η_ V V ≫ ε_ V V) ▷ tensorPow V (n + 1) ≫
+        (λ_ (tensorPow V (n + 1))).hom := by
+  rw [circlesCommuteAt_iff] at hc
+  calc _ = ((ρ_ V).inv ≫ V ◁ (η_ V V ≫ ε_ V V) ≫ (ρ_ V).hom) ▷ tensorPow V n := by monoidal
+    _ = _ := by
+      rw [hc]
+      monoidal
+
 /-- **The quadratic relation**: the square of a generator is the generator times the closed
 circle. -/
 theorem tlGen_comp_self (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) {n i : ℕ} (h : i + 1 < n) :
@@ -152,13 +166,7 @@ theorem tlGen_comp_self (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) {n i : �
       rw [tensorPowCup_naturality_assoc (tensorPowCup V n), tensorPowCap_naturality]
     | succ i =>
       rw [tlGen_succ_succ, ← MonoidalCategory.whiskerLeft_comp, ih (by omega),
-        MonoidalCategory.whiskerLeft_comp]
-      congr 1
-      rw [circlesCommuteAt_iff] at hc
-      calc _ = ((ρ_ V).inv ≫ V ◁ (η_ V V ≫ ε_ V V) ≫ (ρ_ V).hom) ▷ tensorPow V n := by monoidal
-        _ = _ := by
-          rw [hc]
-          monoidal
+        MonoidalCategory.whiskerLeft_comp, whiskerLeft_circle_whiskerRight_tensorPow V hc]
 
 /-- The two adjacent relations, by one induction. -/
 private theorem tlGen_adjacent {n i : ℕ} (h : i + 2 < n) :
