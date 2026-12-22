@@ -24,7 +24,7 @@ import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
-import TauCeti.RingTheory.MvPolynomial.DualNumber
+import TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt
 
 /-!
 # Coordinate scalar extension of quadratic forms

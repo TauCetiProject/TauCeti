@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.Primitive.RayClass
 public import TauCeti.NumberTheory.LFunctions.Hecke.EulerCorrection.Basic
 public import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Weight.Rat
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Deleted Euler factors for rational ray class characters

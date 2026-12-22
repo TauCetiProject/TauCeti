@@ -145,11 +145,11 @@ private noncomputable abbrev residueMap (p : PrimeSpectrum R) :
   Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
 
 private theorem exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBaseChange_zero
-    {K : Type u} [Field K] [Algebra R K]
+    {K : Type u} [CommRing K] [Algebra R K]
     {Y : Scheme.{u}} [Y.Over (Spec (.of K))] {i : Y ⟶ X}
-    (H : IsPullback i (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
+    (H : CommSq i (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R K))))
-    (L : InvertibleSheaf X) (j : Spec (.of K) ⟶ Y)
+    (L : InvertibleSheaf X) {Z : Scheme.{u}} [Nonempty Z] (j : Z ⟶ Y)
     (hL : LineBundleClass.mk ((InvertibleSheaf.pullback i).obj L) = 1)
     (hBC : Function.Surjective (cohomologyBaseChange H L.obj 0)) :
     ∃ s : Γ(L.obj, ⊤),
@@ -234,7 +234,7 @@ private theorem exists_nonzero_residueEvaluation (L : InvertibleSheaf X)
       ((InvertibleSheaf.pullback (pullback.fst (X ↘ Spec (.of R)) (residueMap p))).obj L) = 1)
     (hBC : Function.Surjective
       (cohomologyBaseChange (R := R) (R' := p.asIdeal.ResidueField)
-        (IsPullback.of_hasPullback (X ↘ Spec (.of R)) (residueMap p)) L.obj 0)) :
+        (IsPullback.of_hasPullback (X ↘ Spec (.of R)) (residueMap p)).toCommSq L.obj 0)) :
     ∃ s : Γ(L.obj, ⊤), (residueMap p).pullbackSections ((Scheme.Modules.pullback e).obj L.obj) ⊤
       (e.pullbackSections L.obj ⊤ s) ≠ 0 := by
   let f := X ↘ Spec (.of R)
@@ -245,7 +245,7 @@ private theorem exists_nonzero_residueEvaluation (L : InvertibleSheaf X)
     pullbackSection f t (t ≫ e) (by simp [f, Category.assoc, he])
   have hj : j ≫ i = t ≫ e := pullbackSection_fst _ _ _ _
   obtain ⟨s, hs⟩ := exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBaseChange_zero
-    (IsPullback.of_hasPullback f t) L j hL hBC
+    (IsPullback.of_hasPullback f t).toCommSq L j hL hBC
   refine ⟨s, fun hz ↦ hs ?_⟩
   -- Compare the two composites through the base-changed section.
   have hz' : (t ≫ e).pullbackSections L.obj ⊤ s = 0 := by
@@ -301,7 +301,7 @@ theorem pullbackSections_surjective_of_fiberwise_trivial (L : InvertibleSheaf X)
     (hBC : ∀ p : PrimeSpectrum R, Function.Surjective
       (cohomologyBaseChange (R := R) (R' := p.asIdeal.ResidueField)
         (IsPullback.of_hasPullback (X ↘ Spec (.of R))
-          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) L.obj 0)) :
+          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))).toCommSq L.obj 0)) :
     Function.Surjective (e.pullbackSections L.obj ⊤) := by
   let N : InvertibleSheaf (Spec (.of R)) := ⟨(Scheme.Modules.pullback e).obj L.obj, inferInstance⟩
   obtain ⟨F, hF⟩ := exists_sectionPullbackLinear L he
