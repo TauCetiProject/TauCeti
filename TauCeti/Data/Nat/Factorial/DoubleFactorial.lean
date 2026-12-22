@@ -116,11 +116,13 @@ theorem three_pow_mul_factorial_le_two_pow_mul_doubleFactorial {n : ℕ} (hn : 5
       _ ≤ 2 * (2 * n + 1) * (2 ^ n * (2 * n - 1)‼) := Nat.mul_le_mul (by omega) ih
       _ = 2 ^ (n + 1) * ((2 * n + 1) * (2 * n - 1)‼) := by ring
 
-/-- `3 ^ (n - 1) ≤ (2n - 1)‼`: each factor `2k + 1` of `(2n - 1)‼` with `k ≥ 1` is at least `3`. -/
+/-- `3 ^ (n - 1) ≤ (2n - 1)‼`. For `n ≥ 1` this compares the `2n`-th moment of the sparse sign law
+with that of the standard Gaussian law. -/
 theorem three_pow_sub_one_le_doubleFactorial_two_mul_sub_one (n : ℕ) :
     3 ^ (n - 1) ≤ (2 * n - 1)‼ := by
   rcases n with _ | m
   · simp
+  -- Each factor `2k + 1` of `(2m + 1)‼` with `k ≥ 1` is at least `3`.
   have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
   rw [hm, Nat.add_sub_cancel, doubleFactorial_eq_prod_odd]
   simpa using Finset.pow_card_le_prod (Finset.range m) _ 3 fun i _ ↦ by omega

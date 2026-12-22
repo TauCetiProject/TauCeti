@@ -181,10 +181,10 @@ theorem mgf_id_sparseSignMeasure (t : ℝ) :
   ring_nf
 
 /-- The sparse sign law is sub-Gaussian with variance proxy `1`: its moment generating function
-is at most `exp (t ^ 2 / 2)`, the moment generating function of the standard Gaussian law. The
-power series of the two sides are compared term by term: `3 ^ (n - 1) / (2n)! ≤ 1 / (2 ^ n n!)`
-since `3 ^ (n - 1) ≤ (2n - 1)‼`. -/
+is at most `exp (t ^ 2 / 2)`, the moment generating function of the standard Gaussian law. -/
 theorem hasSubgaussianMGF_id_sparseSignMeasure : HasSubgaussianMGF id 1 sparseSignMeasure := by
+  -- The power series of the two sides are compared term by term:
+  -- `3 ^ (n - 1) / (2n)! ≤ 1 / (2 ^ n n!)` since `3 ^ (n - 1) ≤ (2n - 1)‼`.
   refine ⟨fun _ ↦ integrable_sparseSignMeasure _, fun t ↦ ?_⟩
   rw [NNReal.coe_one, one_mul]
   have hcosh := ((hasSum_cosh (√3 * t)).div_const 3).add (hasSum_ite_eq 0 (2 / 3 : ℝ))

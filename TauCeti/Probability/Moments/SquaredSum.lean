@@ -13,8 +13,10 @@ import TauCeti.Probability.Moments.Basic
 /-!
 # The lower tail of a sum of squares of independent variables
 
-The lower tail of `S = ∑ i, X i ^ 2` does not follow from an upper bound on the moment generating
-function, and its proof needs no sub-Gaussian hypothesis: if `E X i ^ 2 ≥ 1` and `E X i ^ 4 ≤ 3`,
+The lower tail of `S = ∑ i, X i ^ 2` does not follow from the sub-Gaussian bound on
+`E exp (t X i ^ 2)` for `t ≥ 0`. It uses an upper bound on the moment generating function of
+`X i ^ 2` at negative arguments, obtained from the second and fourth moments, and needs no
+sub-Gaussian hypothesis: if `E X i ^ 2 ≥ 1` and `E X i ^ 4 ≤ 3`,
 then `e^(-u) ≤ 1 - u + u ^ 2 / 2` for `u ≥ 0` gives `E exp (-h X i ^ 2) ≤ 1 - h + 3 h ^ 2 / 2`,
 and the rate `h = ε / 2` gives a lower Johnson-Lindenstrauss bound with the exponent
 `g(ε) = ε ^ 2 / 2 - ε ^ 3 / 3`. This bound uses the moment hypotheses, not a chi-squared law.
