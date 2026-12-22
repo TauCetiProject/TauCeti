@@ -68,25 +68,6 @@ namespace ProbabilityTheory
 
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- The càdlàg property, as a property of the path at each time. -/
-private theorem isCadlag_iff_forall [Preorder ι] [TopologicalSpace ι] [TopologicalSpace E]
-    {f : ι → E} :
-    IsCadlag f ↔ ∀ i, ContinuousWithinAt f (Ioi i) i ∧ ∃ l, Tendsto f (𝓝[<] i) (𝓝 l) :=
-  ⟨fun hf i ↦ ⟨hf.isRightContinuous i, hf.tendsto_nhdsLT i⟩,
-    fun hf ↦ ⟨fun i ↦ (hf i).1, fun i ↦ (hf i).2⟩⟩
-
-/-- Right continuity and the existence of a left limit at `i` only depend on the path up to some
-time. -/
-private theorem exists_forall_eqOn_Iic_cadlagAt [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [TopologicalSpace E] (i : ι) :
-    ∃ k, ∀ f g : ι → E, EqOn f g (Iic k) →
-      (ContinuousWithinAt f (Ioi i) i ∧ ∃ l, Tendsto f (𝓝[<] i) (𝓝 l)) →
-        ContinuousWithinAt g (Ioi i) i ∧ ∃ l, Tendsto g (𝓝[<] i) (𝓝 l) := by
-  refine (isBounded_le_nhds i).imp fun k hk f g hfg ⟨hr, l, hl⟩ ↦ ?_
-  have h : f =ᶠ[𝓝 i] g := eventuallyEq_of_mem hk hfg
-  exact ⟨hr.congr_of_eventuallyEq (nhdsWithin_le_nhds h.symm) h.symm.eq_of_nhds,
-    l, hl.congr' (nhdsWithin_le_nhds h)⟩
-
 variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ} [Zero E]
 
 /-- A property of paths which holds for the zero path and is preserved by stopping a path at a
@@ -214,8 +195,9 @@ theorem locally_continuous_iff [𝓕.IsComplete P] :
 càdlàg. -/
 theorem locally_isCadlag_iff [𝓕.IsComplete P] :
     Locally (fun Y ↦ ∀ ω, IsCadlag (Y · ω)) 𝓕 X P ↔ ∀ᵐ ω ∂P, IsCadlag (X · ω) := by
-  simp_rw [isCadlag_iff_forall]
-  exact locally_iff_ae exists_forall_eqOn_Iic_cadlagAt
+  simp_rw [TauCeti.isCadlag_iff_forall]
+  exact locally_iff_ae
+    TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT
     fun _ ↦ ⟨continuousWithinAt_const, _, tendsto_const_nhds⟩
 
 /-- On a complete filtration, a process has locally the property that all paths are càdlàg iff it
@@ -224,8 +206,9 @@ theorem locally_isCadlag_iff_locally_ae [𝓕.IsComplete P] :
     Locally (fun Y ↦ ∀ ω, IsCadlag (Y · ω)) 𝓕 X P ↔
       Locally (fun Y ↦ ∀ᵐ ω ∂P, IsCadlag (Y · ω)) 𝓕 X P := by
   rw [locally_isCadlag_iff]
-  simp_rw [isCadlag_iff_forall]
-  exact (locally_ae_iff_ae exists_forall_eqOn_Iic_cadlagAt).symm
+  simp_rw [TauCeti.isCadlag_iff_forall]
+  exact (locally_ae_iff_ae
+    TauCeti.exists_forall_eqOn_Iic_continuousWithinAt_and_tendsto_nhdsLT).symm
 
 end Locality
 
