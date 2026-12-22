@@ -90,6 +90,8 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 * `TauCeti.SteinbergGroup.exists_ofFin_of_mem_iSup_map`: for subgroups of the `Stₙ(R)` that the
   stabilization maps carry into each other, an element of the union of their images in `St(R)`
   comes from one of them, in arbitrarily large rank.
+* `TauCeti.SteinbergGroup.exists_ofFin_of_toStableGL_eq_one`: an element of the kernel of
+  `toStableGL R` comes from the kernel of `Stₙ(R) →* GLₙ(R)`, in arbitrarily large rank.
 * `TauCeti.SteinbergGroup.range_toStableGL`: the image of `toStableGL R` in `GL_∞(R)` is
   `TauCeti.StableGeneralLinearGroup.elementarySubgroup R`.
 * `TauCeti.SteinbergGroup.exists_toStableGL_eq_of`: an elementary matrix lifts to `St(R)`.
@@ -1042,6 +1044,16 @@ theorem toStableGL_ofFin (n : ℕ) (u : IndexedSteinbergGroup (Fin n) R) :
     toStableGL R (ofFin R n u) =
       StableGeneralLinearGroup.of R n (IndexedSteinbergGroup.toGL u) :=
   DFunLike.congr_fun (toStableGL_comp_ofFin n) u
+
+/-- **Lifting kernel elements to finite rank.** Every element of `St(R)` with trivial image in
+`GL_∞(R)` is the image of an element of `Stₙ(R)` with trivial image in `GLₙ(R)`, for some `n` above
+any given bound `N`. -/
+theorem exists_ofFin_of_toStableGL_eq_one {z : SteinbergGroup R} (hz : toStableGL R z = 1)
+    (N : ℕ) : ∃ n, N ≤ n ∧ ∃ u, IndexedSteinbergGroup.toGL u = 1 ∧ ofFin R n u = z := by
+  obtain ⟨m, u, rfl⟩ := exists_ofFin z
+  refine ⟨m + N, by omega, stabilize (by omega) u, ?_, ofFin_stabilize _ u⟩
+  apply StableGeneralLinearGroup.of_injective (m + N)
+  rw [← toStableGL_ofFin, ofFin_stabilize, hz, map_one]
 
 /-- The image of `toStableGL R` in `GL_∞(R)` is the stable elementary subgroup `E_∞(R)`. -/
 theorem range_toStableGL :
