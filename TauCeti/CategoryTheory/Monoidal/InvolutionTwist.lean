@@ -343,6 +343,41 @@ def monoidalMapTwistedOfInvolution (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = �
     (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F).Monoidal :=
   monoidalMapTwisted F (ofInvolution_app_hom_comp_μ R hz hz' F h)
 
+section
+
+variable (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D) [F.Monoidal] [F.Additive]
+  (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X))
+
+/-- The unit comparison of `monoidalMapTwistedOfInvolution` is that of `F`. -/
+theorem monoidalMapTwistedOfInvolution_ε :
+    letI := monoidalMapTwistedOfInvolution R hz hz' F h
+    Functor.LaxMonoidal.ε (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F) =
+      Functor.LaxMonoidal.ε F :=
+  monoidalMapTwisted_ε F (ofInvolution_app_hom_comp_μ R hz hz' F h)
+
+/-- The tensor comparison of `monoidalMapTwistedOfInvolution` is that of `F`. -/
+theorem monoidalMapTwistedOfInvolution_μ (X Y : C) :
+    letI := monoidalMapTwistedOfInvolution R hz hz' F h
+    Functor.LaxMonoidal.μ (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F) X Y =
+      Functor.LaxMonoidal.μ F X Y :=
+  monoidalMapTwisted_μ F (ofInvolution_app_hom_comp_μ R hz hz' F h) X Y
+
+/-- The inverse unit comparison of `monoidalMapTwistedOfInvolution` is that of `F`. -/
+theorem monoidalMapTwistedOfInvolution_η :
+    letI := monoidalMapTwistedOfInvolution R hz hz' F h
+    Functor.OplaxMonoidal.η (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F) =
+      Functor.OplaxMonoidal.η F :=
+  monoidalMapTwisted_η F (ofInvolution_app_hom_comp_μ R hz hz' F h)
+
+/-- The inverse tensor comparison of `monoidalMapTwistedOfInvolution` is that of `F`. -/
+theorem monoidalMapTwistedOfInvolution_δ (X Y : C) :
+    letI := monoidalMapTwistedOfInvolution R hz hz' F h
+    Functor.OplaxMonoidal.δ (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F) X Y =
+      Functor.OplaxMonoidal.δ F X Y :=
+  monoidalMapTwisted_δ F (ofInvolution_app_hom_comp_μ R hz hz' F h) X Y
+
+end
+
 end Map
 
 end AssociatorTwist

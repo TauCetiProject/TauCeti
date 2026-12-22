@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.Monoidal.Linear
 
 /-!
@@ -192,18 +191,22 @@ def monoidalMapTwisted : (mapTwisted w w' F).Monoidal :=
       left_unitality := fun X => by exact Functor.LaxMonoidal.left_unitality F (C := C) X
       right_unitality := fun X => by exact Functor.LaxMonoidal.right_unitality F (C := C) X }
 
+/-- The unit comparison of the functor between the twists is that of `F`. -/
 theorem monoidalMapTwisted_ε :
     letI := monoidalMapTwisted F h
     Functor.LaxMonoidal.ε (mapTwisted w w' F) = Functor.LaxMonoidal.ε F := (rfl)
 
+/-- The tensor comparison of the functor between the twists is that of `F`. -/
 theorem monoidalMapTwisted_μ (X Y : C) :
     letI := monoidalMapTwisted F h
     Functor.LaxMonoidal.μ (mapTwisted w w' F) X Y = Functor.LaxMonoidal.μ F X Y := (rfl)
 
+/-- The inverse unit comparison of the functor between the twists is that of `F`. -/
 theorem monoidalMapTwisted_η :
     letI := monoidalMapTwisted F h
     Functor.OplaxMonoidal.η (mapTwisted w w' F) = Functor.OplaxMonoidal.η F := (rfl)
 
+/-- The inverse tensor comparison of the functor between the twists is that of `F`. -/
 theorem monoidalMapTwisted_δ (X Y : C) :
     letI := monoidalMapTwisted F h
     Functor.OplaxMonoidal.δ (mapTwisted w w' F) X Y = Functor.OplaxMonoidal.δ F X Y := (rfl)
