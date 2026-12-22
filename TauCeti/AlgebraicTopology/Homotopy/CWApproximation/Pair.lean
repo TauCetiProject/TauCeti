@@ -160,8 +160,8 @@ theorem exists_relCWComplex_cwApproximation_pair :
       Quotient.out c))
     exists_relCWComplex_isWeakHomotopyEquivalence (componentMap i c)
   choose W j S h hj hjh hh using this
-  let e := Homeomorph.sigmaFiber (fun a : ZerothHomotopy A ↦ cwApproximation A (Quotient.out a))
-    (componentImage i)
+  let e := Homeomorph.sigmaFiberRegroup
+    (fun a : ZerothHomotopy A ↦ cwApproximation A (Quotient.out a)) (componentImage i)
   let jt : sigmaCWApproximation A ⟶ TopCat.of (Σ c, W c) :=
     TopCat.ofHom ⟨Sigma.map (β₂ := fun c ↦ W c) id (fun c ↦ ⇑(ConcreteCategory.hom (j c))) ∘ e,
       ((continuous_sigma_map (f₁ := id)).2 fun c ↦
@@ -187,7 +187,8 @@ theorem exists_relCWComplex_cwApproximation_pair :
   · ext ⟨a, p⟩
     -- `jt` sends `⟨a, p⟩` to `j` of `⟨⟨a, rfl⟩, p⟩` in the summand of the path component of `X`
     -- into which `i` sends `a`; there `j` followed by `h` is `componentMap i` (`hjh`).
-    have he : e ⟨a, p⟩ = ⟨componentImage i a, ⟨a, rfl⟩, p⟩ := Homeomorph.sigmaFiber_apply _ _ _
+    have he : e ⟨a, p⟩ = ⟨componentImage i a, ⟨a, rfl⟩, p⟩ :=
+      Homeomorph.sigmaFiberRegroup_apply _ _ _
     have hq : jt ⟨a, p⟩ = ⟨componentImage i a, j _ ⟨⟨a, rfl⟩, p⟩⟩ := by
       rw [hjt, Function.comp_apply, he]
     exact (congrArg (fun q : Σ c, W c ↦ ((h q.1) q.2).val) hq).trans
