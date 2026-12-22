@@ -12,11 +12,11 @@ public import TauCeti.LinearAlgebra.QuadraticForm.FlatLocallySplit
 # Conjugation of points of `O(q)` by a splitting of `q`
 
 Let `q` be a quadratic form on `R^{2n}` and `P ∈ GL_{2n}(A)` a matrix splitting `q` over an
-`R`-algebra `A` (`TauCeti.QuadraticOrthogonal.IsSplitting`), so that `P` carries `q_A` to the
+`R`-algebra `A` (`QuadraticForm.IsSplitting`), so that `P` carries `q_A` to the
 standard split form `q_{2n}`. Conjugation `g ↦ P g P⁻¹` then carries the `A`-points of the
 orthogonal group scheme `O(q)` to those of `O(q_{2n})` (`TauCeti.QuadraticOrthogonal.splitConj`).
 Two splittings of `q` over `A` differ by a point of `O(q_{2n})`
-(`TauCeti.QuadraticOrthogonal.IsSplitting.mul_inv_mem_pointsSubgroup`).
+(`QuadraticForm.IsSplitting.mul_inv_mem_pointsSubgroup`).
 
 ## Main definitions
 
@@ -34,6 +34,7 @@ Two splittings of `q` over `A` differ by a point of `O(q_{2n})`
 public section
 
 open Matrix
+open QuadraticForm (IsSplitting isSplitting_iff)
 open TauCeti.QuadraticForm (splitForm baseChangeForm_splitForm)
 
 namespace TauCeti.QuadraticOrthogonal
@@ -45,7 +46,7 @@ variable {R : Type u} [CommRing R] {n : ℕ} {q : QuadraticForm R (Fin (2 * n) �
 
 /-- **Two splittings of `q` over `A` differ by a point of the split orthogonal group**: if `P` and
 `P'` split `q`, then `P' P⁻¹` preserves the split form. -/
-theorem IsSplitting.mul_inv_mem_pointsSubgroup
+theorem _root_.QuadraticForm.IsSplitting.mul_inv_mem_pointsSubgroup
     {P P' : GL (Fin (2 * n)) A} (hP : IsSplitting q P) (hP' : IsSplitting q P') :
     P' * P⁻¹ ∈ pointsSubgroup R (2 * n) (splitForm R (2 * n)) A := by
   rw [mem_pointsSubgroup_iff]

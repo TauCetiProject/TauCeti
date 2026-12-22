@@ -14,9 +14,9 @@ import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
 
 Let `R` be a commutative ring, `n ≥ 1` and `q` a quadratic form on `R^{2n}`. A matrix
 `P ∈ GL_{2n}(A)` over an `R`-algebra `A` *splits* `q` when it carries `q_A` to the standard split
-form `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` (`TauCeti.QuadraticOrthogonal.IsSplitting`), and `q` is
+form `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` (`QuadraticForm.IsSplitting`), and `q` is
 *flat-locally split* when such a `P` exists over a faithfully flat `R`-algebra
-(`TauCeti.QuadraticOrthogonal.IsFlatLocallySplit`). This file constructs the Dickson invariant
+(`QuadraticForm.IsFlatLocallySplit`). This file constructs the Dickson invariant
 ```text
 D_q : O(q) → ℤ/2ℤ
 ```
@@ -59,6 +59,8 @@ Nothing is assumed of `2`. The conjugation `g ↦ P g P⁻¹` is
 public section
 
 open CategoryTheory Matrix WithConv
+open QuadraticForm (IsFlatLocallySplit IsSplitting isFlatLocallySplit_iff isSplitting_iff
+  isSplitting_one)
 open TauCeti.QuadraticForm (splitForm baseChangeForm_splitForm)
 open scoped TensorProduct
 
@@ -369,7 +371,7 @@ theorem mapDomain_dicksonMap_eq_one_iff
     BialgHom.mapDomain_apply_apply]
 
 /-- Over an algebra which splits `q`, every point of `ℤ/2ℤ` is a value of `D_q`. -/
-theorem IsSplitting.mapDomain_dicksonMap_surjective
+theorem _root_.QuadraticForm.IsSplitting.mapDomain_dicksonMap_surjective
     {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
     Function.Surjective (BialgHom.mapDomain (A := A) (dicksonMap hq).hom) := by
   intro x

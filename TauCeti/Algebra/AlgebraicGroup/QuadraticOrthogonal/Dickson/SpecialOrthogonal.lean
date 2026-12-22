@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Kernel
 # The special orthogonal group scheme of a flat-locally split form of even rank
 
 Let `q` be a quadratic form on `R^{2n}`, `n ≥ 1`, which is isometric to the standard split form over
-a faithfully flat `R`-algebra (`TauCeti.QuadraticOrthogonal.IsFlatLocallySplit`). Its special
+a faithfully flat `R`-algebra (`QuadraticForm.IsFlatLocallySplit`). Its special
 orthogonal group scheme is the kernel of the Dickson invariant,
 ```text
 SO(q) = ker (D_q : O(q) → ℤ/2ℤ),
@@ -37,7 +37,7 @@ in which `2` is not a zero divisor, `SO(q)` is the kernel of the determinant
 
 * `TauCeti.QuadraticOrthogonal.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff`: a point of
   `O(q)` lies in `SO(q)` exactly when its Dickson invariant is `0`.
-* `TauCeti.QuadraticOrthogonal.IsSplitting.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff`:
+* `QuadraticForm.IsSplitting.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff`:
   if `P` splits `q` over `A`, a point `g` lies in `SO(q)` exactly when `P g P⁻¹` lies in the special
   orthogonal group of the split form.
 * `TauCeti.QuadraticOrthogonal.dicksonKernelHopfIdeal_splitForm`: for the split form, the Hopf
@@ -52,6 +52,7 @@ in which `2` is not a zero divisor, `SO(q)` is the kernel of the determinant
 public section
 
 open CategoryTheory Matrix
+open QuadraticForm (IsFlatLocallySplit IsSplitting)
 open TauCeti.QuadraticForm (splitForm)
 
 namespace TauCeti.QuadraticOrthogonal
@@ -117,7 +118,7 @@ theorem mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff :
 variable {p} in
 /-- **`SO(q)` over an algebra which splits `q`**: if `P` splits `q` over `A`, a point `g` of `O(q)`
 lies in `SO(q)` exactly when `P g P⁻¹` lies in the special orthogonal group of the split form. -/
-theorem IsSplitting.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff
+theorem _root_.QuadraticForm.IsSplitting.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff
     {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P) :
     p ∈ CommHopfAlgCat.quotientPointsSubgroup _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) ↔
       splitConj hP p ∈ CommHopfAlgCat.quotientPointsSubgroup _ (splitDicksonKernelHopfIdeal R n)

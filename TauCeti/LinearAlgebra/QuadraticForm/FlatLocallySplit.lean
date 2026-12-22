@@ -16,28 +16,28 @@ import Mathlib.Tactic.ComputeDegree
 
 Let `R` be a commutative ring, `n ≥ 1` and `q` a quadratic form on `R^{2n}`. A matrix
 `P ∈ GL_{2n}(A)` over an `R`-algebra `A` *splits* `q` when it carries `q_A` to the standard split
-form `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` (`TauCeti.QuadraticOrthogonal.IsSplitting`), and `q` is
+form `q_{2n}(x) = Σ_{i < n} x_i x_{2n-1-i}` (`QuadraticForm.IsSplitting`), and `q` is
 *flat-locally split* when such a `P` exists over a faithfully flat `R`-algebra
-(`TauCeti.QuadraticOrthogonal.IsFlatLocallySplit`).
+(`QuadraticForm.IsFlatLocallySplit`).
 
 Nothing is assumed of `2`. A binary form `a x² + b x y + c y²` with `a` and `b² - 4ac` units is
 flat-locally split, whether or not it is isotropic over `R`: it splits over the free algebra
 obtained by adjoining a root of `a t² + b t + c`
-(`TauCeti.QuadraticOrthogonal.isFlatLocallySplit_of_isUnit_discrim`).
+(`QuadraticForm.isFlatLocallySplit_of_isUnit_discrim`).
 
 ## Main definitions
 
-* `TauCeti.QuadraticOrthogonal.IsSplitting`: `P` carries `q_A` to the split form.
-* `TauCeti.QuadraticOrthogonal.IsFlatLocallySplit`: `q` is split by a matrix over a faithfully flat
+* `QuadraticForm.IsSplitting`: `P` carries `q_A` to the split form.
+* `QuadraticForm.IsFlatLocallySplit`: `q` is split by a matrix over a faithfully flat
   `R`-algebra.
 
 ## Main results
 
-* `TauCeti.QuadraticOrthogonal.IsSplitting.map`: a splitting over `A` gives one over every algebra
+* `QuadraticForm.IsSplitting.map`: a splitting over `A` gives one over every algebra
   receiving a map from `A`.
-* `TauCeti.QuadraticOrthogonal.IsFlatLocallySplit.baseChange`: being flat-locally split is stable
+* `QuadraticForm.IsFlatLocallySplit.baseChangeForm`: being flat-locally split is stable
   under base change.
-* `TauCeti.QuadraticOrthogonal.isFlatLocallySplit_of_isUnit_discrim`: a binary form with unit
+* `QuadraticForm.isFlatLocallySplit_of_isUnit_discrim`: a binary form with unit
   leading coefficient and unit discriminant is flat-locally split.
 
 ## References
@@ -49,11 +49,10 @@ obtained by adjoining a root of `a t² + b t + c`
 public section
 
 open Matrix
-open QuadraticForm (baseChangeForm baseChangeForm_map_mulVec baseChangeForm_baseChangeForm)
 open TauCeti.QuadraticForm (splitForm baseChangeForm_splitForm splitForm_two)
 open scoped TensorProduct
 
-namespace TauCeti.QuadraticOrthogonal
+namespace QuadraticForm
 
 universe u w
 
@@ -72,13 +71,13 @@ def IsFlatLocallySplit : Prop :=
 
 variable {q} {A : Type w} [CommRing A] [Algebra R A]
 
-/-- Unfolding `TauCeti.QuadraticOrthogonal.IsSplitting`. -/
+/-- Unfolding `QuadraticForm.IsSplitting`. -/
 theorem isSplitting_iff {P : GL (Fin (2 * n)) A} :
     IsSplitting q P ↔ ∀ x, splitForm A (2 * n) ((P : Matrix (Fin (2 * n)) (Fin (2 * n)) A) *ᵥ x) =
       baseChangeForm q A x :=
   Iff.rfl
 
-/-- Unfolding `TauCeti.QuadraticOrthogonal.IsFlatLocallySplit`. -/
+/-- Unfolding `QuadraticForm.IsFlatLocallySplit`. -/
 theorem isFlatLocallySplit_iff :
     IsFlatLocallySplit q ↔ ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S)
       (P : GL (Fin (2 * n)) S), Module.FaithfullyFlat R S ∧ IsSplitting q P :=
@@ -109,8 +108,8 @@ theorem isFlatLocallySplit_splitForm : IsFlatLocallySplit (splitForm R (2 * n)) 
   (isSplitting_one (A := R)).isFlatLocallySplit
 
 /-- **Being flat-locally split is stable under base change.** -/
-theorem IsFlatLocallySplit.baseChange (hq : IsFlatLocallySplit q) (S : Type u) [CommRing S]
-    [Algebra R S] : IsFlatLocallySplit (baseChangeForm q S) := by
+protected theorem IsFlatLocallySplit.baseChangeForm (hq : IsFlatLocallySplit q) (S : Type u)
+    [CommRing S] [Algebra R S] : IsFlatLocallySplit (QuadraticForm.baseChangeForm q S) := by
   obtain ⟨T, _, _, P, _, hP⟩ := hq
   obtain ⟨P', h⟩ : ∃ P' : GL (Fin (2 * n)) (S ⊗[R] T), IsSplitting q P' :=
     ⟨_, hP.map (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := T))⟩
@@ -172,7 +171,7 @@ theorem isFlatLocallySplit_of_isUnit_discrim {q : QuadraticForm R (Fin (2 * 1) �
   have h1 : (M *ᵥ x) 1 = x 0 + (t + κ v * κ b) * x 1 := by
     simp [M, mulVec, dotProduct, Fin.sum_univ_two]
   refine hsplit.trans ?_
-  rw [h0, h1, QuadraticForm.baseChangeForm_fin_two_apply q S x, ← hu]
+  rw [h0, h1, baseChangeForm_fin_two_apply q S x, ← hu]
   linear_combination -(κ u * x 1 ^ 2) * ht + (κ b * (x 0 * x 1) + κ c * x 1 ^ 2) * huv'
 
-end TauCeti.QuadraticOrthogonal
+end QuadraticForm
