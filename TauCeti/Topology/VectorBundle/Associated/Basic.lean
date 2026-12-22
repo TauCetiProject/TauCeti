@@ -136,6 +136,7 @@ simplify outwards as for `mk_add` and the linear frame identification. -/
 @[simp]
 theorem mk_smul_scalar {b : B} (p : P b) (r : 𝕜) (v : F) :
     mk G p (r • v) = r • mk G p v :=
+  -- Both the scalar action from `instModule` and `instSMul` in `smul_mk` reduce to the one on `F`.
   (smul_mk p r v).symm
 
 variable (𝕜 G) in

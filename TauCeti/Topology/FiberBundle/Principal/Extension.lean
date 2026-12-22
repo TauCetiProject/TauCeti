@@ -156,6 +156,8 @@ theorem trivializationAt_inl {b' b : B} (hb : b ∈ (trivializationAt G P b').ba
     op h' • mk ρ hρ p h = mk ρ hρ p (h * h') :=
   letI := compHom H ρ; haveI : ContinuousSMul G H := continuousSMul_compHom hρ
   haveI : SMulCommClass G Hᵐᵒᵖ H := SMul.comp.smulCommClass (⇑ρ)
+  -- With this left action, `Extend.mk` is `AssociatedBundle.mk` and both fibre actions reduce
+  -- to right multiplication on `H`.
   AssociatedBundle.op_smul_mk p h h'
 /-- Acting on `inl ρ hρ p = [p, 1]` on the right by `h` produces `[p, h]`. -/
 @[simp] theorem smul_inl {b : B} (p : P b) (h : H) :

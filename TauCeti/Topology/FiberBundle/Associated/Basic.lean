@@ -202,7 +202,7 @@ instance (priority := 50) instSMul {M : Type*} [SMul M F] [_comm : SMulCommClass
 rule because the vector bundle API simplifies scalar multiplication in the reverse direction. -/
 theorem smul_mk {M : Type*} [SMul M F] [SMulCommClass G M F] {b : B}
     (p : P b) (m : M) (v : F) : m • mk G p v = mk G p (m • v) := by
-  rw [mk_def, mk_def]
+  rw [FiberBundleCore.fiber_smul, mk_def, mk_def]
   exact (smul_comm (trivializationAt G P b ⟨b, p⟩).2 m v).symm
 
 /-- A commuting monoid action acts on the associated fibres. -/
@@ -213,8 +213,8 @@ instance (priority := 50) instMulAction {M : Type*} [Monoid M] [MulAction M F]
 /-- Right multiplication on the model fibre descends when it commutes with the action of `G`. -/
 @[simp]
 theorem op_smul_mk [Mul F] [SMulCommClass G Fᵐᵒᵖ F] {b : B} (p : P b) (v w : F) :
-    op w • mk G p v = mk G p (v * w) :=
-  smul_mk p (op w) v
+    op w • mk G p v = mk G p (v * w) := by
+  rw [smul_mk, op_smul_eq_mul]
 
 /-- **The charts of the associated bundle.** In the preferred trivialization at `b'`, the class
 `[p, v]` over a point `b` of its base set has coordinate `(e p).2 • v`, where

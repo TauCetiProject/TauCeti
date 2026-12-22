@@ -48,6 +48,9 @@ commutes with right multiplication on `H`. -/
 instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) := by
   unfold AssociatedBundle
   rw [associatedBundleCore_def]
+  -- Both sides use the core's `topologicalSpaceFiber`, `toTopologicalSpace` and `fiberBundle`.
+  -- The rewrite leaves `instMulAction` in the goal. Both it and the cocycle instance reduce
+  -- through `FiberBundleCore.mulActionFiber` to the same model action on `H`.
   exact principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _
 
 /-- The principal `H`-division from `[p, h₁]` to `[q, h₂]` is `h₁⁻¹ * (division G p q • h₂)`. -/
