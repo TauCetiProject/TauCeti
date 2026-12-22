@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Bifurcation.Transcritical
+import TauCeti.Topology.Homotopy.RealProd
 import TauCeti.Topology.MetricSpace.Infsep
 
 /-!
@@ -363,19 +364,14 @@ private theorem exists_isTranscritical_of_forall_norm_le [FiniteDimensional ℝ 
       (q₀ q₁ : E), (∀ p, Ψ p = φ (t - δ + 2 * δ * p.1) p.2) ∧
       (Ψ.iterate m).IsTranscritical ⟨ball x₀ ρ, isOpen_ball⟩ x₀ x₀ q₀ q₁ := by
   let Ψ : (⟨φ (t - δ), hφ.uncurry_left _⟩ : C(E, E)).Homotopy ⟨φ (t + δ), hφ.uncurry_left _⟩ :=
-    { toFun := fun p ↦ φ (t - δ + 2 * δ * p.1) p.2
-      continuous_toFun := hφ.comp (f := fun p : unitInterval × E ↦ (t - δ + 2 * δ * p.1, p.2))
-        (by fun_prop)
-      map_zero_left := fun z ↦ by simp
-      map_one_left := fun z ↦ by
-        simp only [Set.Icc.coe_one, mul_one, ContinuousMap.coe_mk]
-        congr 1
-        ring }
+    homotopyOfRealProd (F := fun p : ℝ × E ↦ φ (t - δ + 2 * δ * p.1) p.2)
+      (hφ.comp (f := fun p : ℝ × E ↦ (t - δ + 2 * δ * p.1, p.2)) (by fun_prop))
+      (fun z ↦ by simp) (fun z ↦ by simp only [mul_one, ContinuousMap.coe_mk]; congr 1; ring)
   have hΨ (τ : unitInterval) : |t - δ + 2 * δ * τ - t| ≤ δ := by
     rw [abs_le]
     constructor <;> nlinarith [unitInterval.nonneg τ, unitInterval.le_one τ]
-  -- `Ψ` evaluates by its defining `toFun`.
-  have hΨp (p : unitInterval × E) : Ψ p = φ (t - δ + 2 * δ * p.1) p.2 := rfl
+  have hΨp (p : unitInterval × E) : Ψ p = φ (t - δ + 2 * δ * p.1) p.2 :=
+    homotopyOfRealProd_apply ..
   have hΨm (p : unitInterval × E) : Ψ.iterate m p = (φ (t - δ + 2 * δ * p.1))^[m] p.2 := by
     simp only [ContinuousMap.Homotopy.iterate_apply, hΨp]
   obtain ⟨q₀, hq₀, hq₀'⟩ := hend (t - δ) (by simp [abs_of_pos hδ])
