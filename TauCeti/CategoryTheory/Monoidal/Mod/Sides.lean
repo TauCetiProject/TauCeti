@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Braided.Opposite
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
+public import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
 # Left and right modules over a commutative monoid object
@@ -74,13 +74,6 @@ theorem toRightMod_obj_smul_unmop (M : Mod C A) :
 theorem toRightMod_map_hom {M N : Mod C A} (f : M ⟶ N) :
     ((toRightMod A).map f).hom = f.hom.mop := (rfl)
 
-/-- `mop A` is commutative for the reverse of the braiding of `Cᴹᵒᵖ`. -/
-private theorem isCommMonObj_mop_reverseBraiding :
-    letI := reverseBraiding Cᴹᵒᵖ
-    IsCommMonObj (mop A) :=
-  letI := reverseBraiding Cᴹᵒᵖ
-  ⟨Quiver.Hom.unmop_inj (IsCommMonObj.mul_comm' A)⟩
-
 /-- Regard a right module over a commutative monoid object as a left module, by moving the scalar
 to the right through the braiding. -/
 -- This is the right action of `Mod.toBimod` for the reverse braiding on `Cᴹᵒᵖ`, read in `C`: the
@@ -88,7 +81,7 @@ to the right through the braiding. -/
 abbrev ofRightMod : Mod Cᴹᵒᵖ (mop A) ⥤ Mod C A where
   obj M :=
     letI := reverseBraiding Cᴹᵒᵖ
-    haveI : IsCommMonObj (mop A) := by exact isCommMonObj_mop_reverseBraiding A
+    haveI := IsCommMonObj.mop_reverseBraiding A
     { X := unmop M.X
       mod :=
         { smul := (β_ A (unmop M.X)).hom ≫ M.mod.smul.unmop
@@ -96,7 +89,7 @@ abbrev ofRightMod : Mod Cᴹᵒᵖ (mop A) ⥤ Mod C A where
           mul_smul := Quiver.Hom.mop_inj (toBimod.obj M).right_assoc } }
   map f :=
     letI := reverseBraiding Cᴹᵒᵖ
-    haveI : IsCommMonObj (mop A) := by exact isCommMonObj_mop_reverseBraiding A
+    haveI := IsCommMonObj.mop_reverseBraiding A
     Hom.mk' f.hom.unmop (Quiver.Hom.mop_inj (toBimod.map f).right_act_hom)
 
 @[simp]

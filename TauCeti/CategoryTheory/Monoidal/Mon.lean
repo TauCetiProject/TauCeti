@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Braided.Opposite
 public import Mathlib.CategoryTheory.Monoidal.CommMon_
 public import Mathlib.CategoryTheory.Monoidal.Grp
 public import Mathlib.CategoryTheory.Monoidal.Mon
+public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
 public import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
@@ -24,6 +26,8 @@ commutativity.
   slice category.
 * `TauCeti.isCommMonObj_of_grp_iso`: commutativity of a group object is preserved by isomorphism.
 * `TauCeti.isCommMonObj_of_mono`: a monoid subobject of a commutative monoid object is commutative.
+* `CategoryTheory.IsCommMonObj.mop_reverseBraiding`: a commutative monoid object is commutative in
+  the monoidal opposite with the reverse braiding.
 * `CategoryTheory.Functor.isCommMonObj_obj_iff_map_braiding_comp_mul_eq`: along a braided monoidal
   functor `F`, the monoid object `F.obj M` is commutative exactly when `F` identifies the
   multiplication of `M` with its composite with the braiding.
@@ -113,6 +117,23 @@ theorem commMon_eqToHom_hom_hom
   rw [eqToHom_refl, eqToHom_refl, CommMon.id_hom]
 
 end TauCeti
+
+namespace CategoryTheory.IsCommMonObj
+
+open MonoidalCategory MonoidalOpposite
+
+universe u v
+
+/-- If `A` is a commutative monoid object, then `mop A` is commutative for the reverse of the
+braiding of `Cᴹᵒᵖ`. -/
+theorem mop_reverseBraiding {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+    (A : C) [MonObj A] [IsCommMonObj A] :
+    letI := reverseBraiding Cᴹᵒᵖ
+    IsCommMonObj (mop A) :=
+  letI := reverseBraiding Cᴹᵒᵖ
+  ⟨Quiver.Hom.unmop_inj (IsCommMonObj.mul_comm' A)⟩
+
+end CategoryTheory.IsCommMonObj
 
 namespace CategoryTheory.Functor
 
