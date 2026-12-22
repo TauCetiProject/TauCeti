@@ -84,14 +84,9 @@ theorem isIsogeny_of_isFinite (f : A ⟶ A) [IsFinite (toOverHom f).left] : IsIs
   exact AbelianVariety.isIsogeny_of_isFinite _ le_rfl
 
 /-- An endomorphism `f` of an abelian scheme is an isogeny if `f ≫ g` is locally quasi-finite for
-some morphism of schemes `g`, for instance a finite one. -/
+some morphism of schemes `g`, for instance when `f ≫ g` is finite. -/
 theorem isIsogeny_of_locallyQuasiFinite_comp (f : A ⟶ A) {X : Scheme.{u}} (g : A.toScheme ⟶ X)
     [LocallyQuasiFinite ((toOverHom f).left ≫ g)] : IsIsogeny f := by
-  -- `f` is proper, since `A` is proper over `S`.
-  have : IsProper ((toOverHom f).left ≫ A.toOver.hom) := by
-    rw [Over.w]
-    infer_instance
-  have : IsProper (toOverHom f).left := IsProper.of_comp _ A.toOver.hom
   have : LocallyQuasiFinite (toOverHom f).left := LocallyQuasiFinite.of_comp _ g
   have : IsFinite (toOverHom f).left := IsFinite.of_isProper_of_locallyQuasiFinite _
   exact isIsogeny_of_isFinite f
