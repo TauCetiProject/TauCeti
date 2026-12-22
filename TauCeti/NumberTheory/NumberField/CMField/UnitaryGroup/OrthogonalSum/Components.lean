@@ -22,6 +22,8 @@ archimedean groups and one of the finite adelic groups. This file defines these 
   `G_∞(s) × G_∞(s′) →* G_∞(Sum.elim s s′)`.
 * `TauCeti.finiteAdelicUnitaryGroup.sumHom E ι κ`: the block-diagonal embedding
   `G_f(ι) × G_f(κ) →* G_f(ι ⊕ κ)`.
+* `TauCeti.infiniteAdelicUnitaryGroup.sumHom_injective`,
+  `TauCeti.finiteAdelicUnitaryGroup.sumHom_injective`: both are injective.
 * `TauCeti.infiniteAdelicUnitaryGroup.continuous_sumHom`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_sumHom`: both are continuous.
 * `TauCeti.adelicUnitaryGroup.infinitePart_sumHom`, `TauCeti.adelicUnitaryGroup.finitePart_sumHom`:
@@ -83,6 +85,18 @@ theorem finiteAdelicUnitaryGroup.coe_sumHom
     (finiteAdelicUnitaryGroup.sumHom E ι κ g : GL (ι ⊕ κ) 𝔸ᶠ[E]) =
       fromBlocksGL ((g.1 : GL ι 𝔸ᶠ[E]), (g.2 : GL κ 𝔸ᶠ[E])) := by
   simp [finiteAdelicUnitaryGroup.sumHom]
+
+/-- The block-diagonal embedding of the archimedean unitary groups is injective. -/
+theorem infiniteAdelicUnitaryGroup.sumHom_injective :
+    Function.Injective (infiniteAdelicUnitaryGroup.sumHom E s s') := fun g h hgh ↦ by
+  have hgh' := fromBlocksGL_injective <| by simpa only [coe_sumHom] using congrArg Subtype.val hgh
+  exact Prod.ext (Subtype.ext (congrArg Prod.fst hgh')) (Subtype.ext (congrArg Prod.snd hgh'))
+
+/-- The block-diagonal embedding of the finite adelic unitary groups is injective. -/
+theorem finiteAdelicUnitaryGroup.sumHom_injective :
+    Function.Injective (finiteAdelicUnitaryGroup.sumHom E ι κ) := fun g h hgh ↦ by
+  have hgh' := fromBlocksGL_injective <| by simpa only [coe_sumHom] using congrArg Subtype.val hgh
+  exact Prod.ext (Subtype.ext (congrArg Prod.fst hgh')) (Subtype.ext (congrArg Prod.snd hgh'))
 
 /-- The block-diagonal embedding of the archimedean unitary groups is continuous. -/
 @[fun_prop]

@@ -133,11 +133,6 @@ private theorem coe_blockInl (g : finiteAdelicUnitaryGroup E ι) :
     (blockInl g : GL (ι ⊕ Unit) 𝔸ᶠ[E]) = fromBlocksGL ((g : GL ι 𝔸ᶠ[E]), 1) := by
   simp
 
-private theorem blockInl_injective : Function.Injective blockInl := fun g h hgh ↦ by
-  have hgh' := congrArg Subtype.val hgh
-  rw [coe_blockInl, coe_blockInl] at hgh'
-  exact Subtype.ext (congrArg Prod.fst (fromBlocksGL_injective hgh'))
-
 /-- The stabiliser of the last basis vector is the image of the block embedding. -/
 private theorem stabilizer_eq_range_blockInl :
     stabilizer (finiteAdelicUnitaryGroup E (ι ⊕ Unit))
@@ -201,7 +196,8 @@ theorem doubleCosetClassSum_ncard_normOneVectors_standard_eq_orbitMass {ζ₄ ζ
       ((integralAdelicUnitaryGroup E (ι ⊕ Unit)).comap blockInl)) := by
     rw [comap_blockInl_finiteRationalPoints, comap_blockInl_integralAdelicUnitaryGroup]
     exact hfin.finite_doubleCoset
-  have h := doubleCosetClassSum_ncard_orbit_inter _ _ _ blockInl blockInl_injective
+  have h := doubleCosetClassSum_ncard_orbit_inter _ _ _ blockInl
+    (finiteAdelicUnitaryGroup.sumHom_injective.comp (Prod.mk_left_injective 1))
     stabilizer_eq_range_blockInl fun _ ↦ hfin'.finite_mackeySubgroup _
   -- The intersection counted is the image of the norm-one vectors.
   have hinj : Function.Injective (algebraMap E 𝔸ᶠ[E] ∘ · : (ι ⊕ Unit → E) → _) :=
