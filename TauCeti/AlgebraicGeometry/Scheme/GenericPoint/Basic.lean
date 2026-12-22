@@ -17,6 +17,7 @@ import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sober
 
 /-!
 # Generic points of schemes and the specialization order
@@ -29,8 +30,9 @@ irreducible scheme the generic point generizes every point, so it is maximal for
 it is the only maximal point: a point with no proper generization is generized by the generic
 point and generizes it, hence equals it because the underlying space of a scheme is T₀. Since the
 points of coheight zero are the maximal ones, this identifies the points of coheight zero of an
-irreducible scheme with its generic point. On an irreducible scheme of dimension at most one,
-every other point then has codimension exactly one.
+irreducible scheme with its generic point. More generally, on any scheme the maximal points for
+this order are exactly the generic points of the irreducible components. On an irreducible scheme
+of dimension at most one, every point other than the generic point has codimension exactly one.
 Every nondominant morphism from an irreducible scheme to an irreducible scheme of dimension
 at most one is constant at the image of the source generic point.
 
@@ -50,6 +52,9 @@ fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over 
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Scheme.isMax_iff_mem_genericPoints`: the points of a scheme which are
+  maximal for the specialization order are exactly the generic points of its irreducible
+  components;
 * `TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint`: the generic point of an irreducible
   scheme is maximal for the specialization order;
 * `TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax`: a point of an irreducible scheme
@@ -136,6 +141,12 @@ theorem exists_mem_ne_genericPoint {X : Scheme.{u}} [IrreducibleSpace X] [Jacobs
   have hz := (genericPoint_spec X).specializes (Set.mem_univ z)
   rw [← hxη] at hy hz
   exact (hy.mem_closed hx rfl).trans (hz.mem_closed hx rfl).symm
+
+/-- The points of a scheme which are maximal for the specialization order, that is, the points of
+coheight zero, are exactly the generic points of its irreducible components. -/
+theorem isMax_iff_mem_genericPoints {X : Scheme.{u}} {x : X} : IsMax x ↔ x ∈ genericPoints X := by
+  rw [TauCeti.mem_genericPoints_iff]
+  exact ⟨fun h y hyx ↦ (hyx.antisymm (h hyx)).eq, fun h y hxy ↦ (h y hxy).le⟩
 
 /-- The generic point of an irreducible scheme is maximal for the specialization order: it
 generizes every point. -/
