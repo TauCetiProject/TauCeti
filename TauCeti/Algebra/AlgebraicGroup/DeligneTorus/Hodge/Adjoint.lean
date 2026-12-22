@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
 # Adjoint Hodge components for the Deligne torus
@@ -14,9 +15,11 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 A homomorphism from the Deligne torus to a real affine algebraic group acts on the group's
 Lie algebra through the adjoint representation. We form the Hodge components of this action.
 Conjugating the homomorphism transports each component by the adjoint action of the
-conjugating point. If two homomorphisms out of the group have jointly injective differentials,
-for instance the two projections of a product, then a vector has type `(p,q)` exactly when both
-of its images do (`TauCeti.DeligneTorus.mem_adjointHodgeComponent_iff_of_injective_prod`).
+conjugating point. The differential of a homomorphism of target groups maps components into
+components, and onto them when it is surjective. If two homomorphisms out of the group have
+jointly injective differentials, for instance the two projections of a product, then a vector has
+type `(p,q)` exactly when both of its images do
+(`TauCeti.DeligneTorus.mem_adjointHodgeComponent_iff_of_injective_prod`).
 -/
 
 public section
@@ -146,34 +149,14 @@ theorem isInternal_adjointHodgeComponent (h : H ⟶ CommHopfAlgCat.of ℝ S) :
   unfold adjointHodgeComponent
   exact isInternal_hodgeComponent 𝔤
 
-/-- For a commutative target group, the entire complexified Lie algebra has type `(0,0)`. -/
-@[simp]
-theorem adjointHodgeComponent_zero_zero_eq_top_of_isCocomm
-    [_root_.Coalgebra.IsCocomm ℝ H] (h : H ⟶ CommHopfAlgCat.of ℝ S) :
-    adjointHodgeComponent h 0 0 = ⊤ := by
-  rw [eq_top_iff]
-  intro v _
-  rw [mem_adjointHodgeComponent_iff]
-  let A := CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
-  let w := LinearMap.rTensor 𝔤 (IsScalarTower.toAlgHom ℝ ℂ A).toLinearMap v
-  have ha := Derivation.tangentScalarExtensionEquiv_adjointActionHom A
-    (h.mapPointsFunctor.app A splittingPoint) w
-  rw [Derivation.adDerivation_eq_self_of_isCocomm] at ha
-  have hχ : MonoidAlgebra.single (Multiplicative.ofAdd (-(0 : ℤ), -(0 : ℤ))) (1 : ℂ) = 1 := by
-    rw [neg_zero]
-    exact MonoidAlgebra.one_def.symm
-  simpa only [hχ, one_smul] using
-    (Derivation.tangentScalarExtensionEquiv (R := ℝ) (A := H)).injective ha
+section Functoriality
 
-section Prod
-
-variable {K₁ K₂ : CommHopfAlgCat ℝ} [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K₁)]
-  [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K₂)]
+variable {K : CommHopfAlgCat ℝ} [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K)]
 
 /-- The image of `v` under a differential has type `(p,q)` exactly when the differential,
 extended to the coordinate algebra of the complex split torus, equalizes the two sides of the
 eigenvector equation for `v`. -/
-private theorem baseChange_dualCotangentMap_mem_adjointHodgeComponent_iff (f : K₁ ⟶ H)
+private theorem baseChange_dualCotangentMap_mem_adjointHodgeComponent_iff (f : K ⟶ H)
     (h : H ⟶ CommHopfAlgCat.of ℝ S) {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤} :
     (Derivation.dualCotangentMap f.hom).baseChange ℂ v ∈ adjointHodgeComponent (f ≫ h) p q ↔
       (Derivation.dualCotangentMap f.hom).lTensor (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
@@ -206,10 +189,41 @@ private theorem baseChange_dualCotangentMap_mem_adjointHodgeComponent_iff (f : K
   have hl := hequiv.trans (congrArg (fun y ↦ (Derivation.adjointActionHom A y).val _) hpoint.symm)
   exact Eq.congr hl.symm hsmul.symm
 
+/-- The complexified differential of a group homomorphism carries adjoint Hodge components for
+`h` into those for the composite homomorphism. In coordinates the group homomorphism is `f`. -/
+theorem baseChange_dualCotangentMap_mem_adjointHodgeComponent (f : K ⟶ H)
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤}
+    (hv : v ∈ adjointHodgeComponent h p q) :
+    (Derivation.dualCotangentMap f.hom).baseChange ℂ v ∈ adjointHodgeComponent (f ≫ h) p q :=
+  (baseChange_dualCotangentMap_mem_adjointHodgeComponent_iff f h).mpr
+    (congrArg _ ((mem_adjointHodgeComponent_iff h).mp hv))
+
+/-- A surjective differential maps each adjoint Hodge component for `h` onto the corresponding
+component for the composite homomorphism. -/
+theorem map_baseChange_dualCotangentMap_adjointHodgeComponent (f : K ⟶ H)
+    (hf : Function.Surjective (Derivation.dualCotangentMap f.hom))
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) (p q : ℤ) :
+    (adjointHodgeComponent h p q).map ((Derivation.dualCotangentMap f.hom).baseChange ℂ) =
+      adjointHodgeComponent (f ≫ h) p q := by
+  have hle : (fun pq : ℤ × ℤ ↦ (adjointHodgeComponent h pq.1 pq.2).map
+      ((Derivation.dualCotangentMap f.hom).baseChange ℂ)) ≤
+        fun pq ↦ adjointHodgeComponent (f ≫ h) pq.1 pq.2 := fun pq ↦
+    Submodule.map_le_iff_le_comap.mpr fun v hv ↦
+      baseChange_dualCotangentMap_mem_adjointHodgeComponent f h hv
+  have htop : ⨆ pq : ℤ × ℤ, (adjointHodgeComponent h pq.1 pq.2).map
+      ((Derivation.dualCotangentMap f.hom).baseChange ℂ) = ⊤ := by
+    rw [← Submodule.map_iSup, (isInternal_adjointHodgeComponent h).submodule_iSup_eq_top,
+      Submodule.map_top, LinearMap.range_eq_top]
+    exact LinearMap.lTensor_surjective ℂ hf
+  exact congrFun (((isInternal_adjointHodgeComponent
+    (f ≫ h)).submodule_iSupIndep.le_iff_eq_of_iSup_eq_top htop).mp hle) (p, q)
+
 /-- Let `f₁` and `f₂` be homomorphisms out of a real group whose differentials are jointly
 injective. A vector of the complexified Lie algebra has type `(p,q)` for `h` exactly when its two
 images have type `(p,q)` for the composites of `h` with `f₁` and `f₂`. -/
-theorem mem_adjointHodgeComponent_iff_of_injective_prod (f₁ : K₁ ⟶ H) (f₂ : K₂ ⟶ H)
+theorem mem_adjointHodgeComponent_iff_of_injective_prod {K₁ K₂ : CommHopfAlgCat ℝ}
+    [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K₁)]
+    [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K₂)] (f₁ : K₁ ⟶ H) (f₂ : K₂ ⟶ H)
     (hf : Function.Injective
       ((Derivation.dualCotangentMap f₁.hom).prod (Derivation.dualCotangentMap f₂.hom)))
     (h : H ⟶ CommHopfAlgCat.of ℝ S) {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤} :
@@ -231,6 +245,25 @@ theorem mem_adjointHodgeComponent_iff_of_injective_prod (f₁ : K₁ ⟶ H) (f�
   exact (LinearMap.congr_fun hprod _).trans
     ((Prod.ext hv₁ hv₂).trans (LinearMap.congr_fun hprod _).symm)
 
-end Prod
+end Functoriality
+
+/-- For a commutative target group, the entire complexified Lie algebra has type `(0,0)`. -/
+@[simp]
+theorem adjointHodgeComponent_zero_zero_eq_top_of_isCocomm
+    [_root_.Coalgebra.IsCocomm ℝ H] (h : H ⟶ CommHopfAlgCat.of ℝ S) :
+    adjointHodgeComponent h 0 0 = ⊤ := by
+  rw [eq_top_iff]
+  intro v _
+  rw [mem_adjointHodgeComponent_iff]
+  let A := CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+  let w := LinearMap.rTensor 𝔤 (IsScalarTower.toAlgHom ℝ ℂ A).toLinearMap v
+  have ha := Derivation.tangentScalarExtensionEquiv_adjointActionHom A
+    (h.mapPointsFunctor.app A splittingPoint) w
+  rw [Derivation.adDerivation_eq_self_of_isCocomm] at ha
+  have hχ : MonoidAlgebra.single (Multiplicative.ofAdd (-(0 : ℤ), -(0 : ℤ))) (1 : ℂ) = 1 := by
+    rw [neg_zero]
+    exact MonoidAlgebra.one_def.symm
+  simpa only [hχ, one_smul] using
+    (Derivation.tangentScalarExtensionEquiv (R := ℝ) (A := H)).injective ha
 
 end TauCeti.DeligneTorus
