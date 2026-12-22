@@ -147,7 +147,7 @@ theorem tendsto_map_eval_spike {J : Finset ℝ≥0} (hJ : ↑J ⊆ ({1}ᶜ : Set
   simp only [ProbabilityMeasure.map_diracProba (measurable_finsetRestrict_eval J)]
   refine (continuous_diracProba.tendsto _).comp (tendsto_pi_nhds.2 fun t ↦ ?_)
   refine tendsto_const_nhds.congr' ?_
-  rcases (show (t : ℝ≥0) ≠ 1 from hJ t.property).lt_or_gt with ht | ht
+  rcases (mem_compl_singleton_iff.1 (hJ t.property)).lt_or_gt with ht | ht
   · exact .of_forall fun n ↦ by simp [spike_apply, unitStep_apply, not_le.2 ht]
   · have hlim : Tendsto (fun n : ℕ ↦ 1 + 1 / ((n : ℝ≥0) + 1)) atTop (𝓝 1) := by
       simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0))
@@ -162,9 +162,7 @@ theorem not_tendsto_diracProba_spike :
     tendsto_map'_iff.1 ((tendsto_diracProba_iff_tendsto (atTop.map spike)).1 (tendsto_map'_iff.2 h))
   have heval : ContinuousAt (fun x : Cadlag ℝ ↦ x 1) (const 0) :=
     continuousAt_eval_iff.2 ((jumpSize_eq_zero_iff _ _).1 (jumpSize_const _ _))
-  have hone (n : ℕ) : spike n 1 = 1 := by
-    have : (0 : ℝ≥0) < 1 / ((n : ℝ≥0) + 1) := by positivity
-    simp [spike_apply, unitStep_apply]
+  have hone (n : ℕ) : spike n 1 = 1 := by simp [spike_apply, unitStep_apply]
   simpa [comp_def, hone] using heval.tendsto.comp hpath
 
 -- By the criterion, the point masses at the spikes are therefore not tight.
