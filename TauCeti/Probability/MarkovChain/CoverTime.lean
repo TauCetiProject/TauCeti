@@ -19,7 +19,9 @@ under `TauCeti.Probability.markovChainLaw`. In particular,
 `ProbabilityTheory.Kernel.meanHittingTime_le_meanCoverTime` bounds the mean time to
 hit a target state by the mean time to cover the target set.
 
-Along a path, `Finset.isStoppingTime_coverTime` shows that the cover time is a stopping time.
+Along a path, `Finset.isStoppingTime_coverTime` shows that the cover time is a stopping time, and
+`Finset.exists_mem_coverTime_eq` that the cover time of a nonempty set is the first hitting time of
+one of its states.
 For `y ∈ B`, `Finset.toENNReal_coverTime_eq_add_indicator` writes the cover time of `B` as the
 cover time `T` of `B.erase y` plus, if `y` is not visited by time `T`, the entrance time of `y` by
 the path seen from time `T`; `Finset.pairwiseDisjoint_setOf_coverTime_erase_lt` shows that on each
@@ -53,6 +55,12 @@ noncomputable def coverTime (A : Finset S) (ω : ℕ → S) : WithTop ℕ :=
 theorem coverTime_eq_sup (A : Finset S) (ω : ℕ → S) :
     coverTime A ω = A.sup fun y => Function.hittingAfter ω {y} 0 :=
   (rfl)
+
+/-- The cover time of a nonempty finite set is the first hitting time of one of its states, the
+one visited last. -/
+theorem exists_mem_coverTime_eq {A : Finset S} (hA : A.Nonempty) (ω : ℕ → S) :
+    ∃ y ∈ A, coverTime A ω = Function.hittingAfter ω {y} 0 :=
+  exists_mem_eq_sup A hA fun y => Function.hittingAfter ω {y} 0
 
 /-- The `coverTime` of the empty set is zero along every path. -/
 @[simp] theorem coverTime_empty (ω : ℕ → S) : coverTime ∅ ω = 0 := by
@@ -106,6 +114,14 @@ theorem hittingAfter_le_coverTime {A : Finset S} {y : S} (hy : y ∈ A) (ω : �
     Function.hittingAfter ω {y} 0 ≤ coverTime A ω :=
   coverTime_le_iff.mp le_rfl y hy
 
+/-- If a path does not enter `s` before time `n`, then its entrance time into `s` is that of the
+path seen from time `n`, plus `n`. -/
+private theorem hittingAfter_eq_hittingAfter_shift_iterate_add {s : Set S} {ω : ℕ → S} {n : ℕ}
+    (hn : (n : WithTop ℕ) ≤ Function.hittingAfter ω s 0) :
+    Function.hittingAfter ω s 0 = Function.hittingAfter ((shift S)^[n] ω) s 0 + n := by
+  rw [← hittingAfter_coord_add, zero_add,
+    Function.hittingAfter_eq_of_le_hittingAfter (Nat.zero_le n) hn]
+
 /-- For `y ∈ B`, the cover time of `B` equals the cover time `T` of `B.erase y` plus, if `y` is not
 visited by time `T`, the entrance time of `y` by the path seen from time `T`. -/
 theorem toENNReal_coverTime_eq_add_indicator [DecidableEq S] {B : Finset S} {y : S} (hy : y ∈ B)
@@ -124,33 +140,15 @@ theorem toENNReal_coverTime_eq_add_indicator [DecidableEq S] {B : Finset S} {y :
         (shift S)^[n] ω := by
       simp only [stoppedValue, ← hn, WithTop.untopA, WithTop.untopD_coe]
     -- Since `y` is not visited before time `n`, its entrance time counts from time `n`.
-    have hshift := hittingAfter_coord_add {y} 0 n ω
-    rw [zero_add, Function.hittingAfter_eq_of_le_hittingAfter (Nat.zero_le n)
-      (hn.trans_le hlt.le)] at hshift
-    rw [hθ, hshift, ← hn, add_comm]
+    rw [hθ, hittingAfter_eq_hittingAfter_shift_iterate_add (hn.trans_le hlt.le), ← hn, add_comm]
     exact ENat.toENNReal_add _ _
   · rw [Set.indicator_of_notMem hlt, add_zero, hB, max_eq_right (not_lt.mp hlt)]
-
-/-- For every state `y`, the cover time of `B` is at most the cover time `T` of `B.erase y`, plus,
-on the event that `y` is not visited by time `T`, the entrance time of `y` by the path seen from
-time `T`. -/
-theorem toENNReal_coverTime_le_add_indicator [DecidableEq S] (B : Finset S) (y : S)
-    (ω : ℕ → S) :
-    ENat.toENNReal (coverTime B ω) ≤ ENat.toENNReal (coverTime (B.erase y) ω) +
-      {w | coverTime (B.erase y) w < Function.hittingAfter w {y} 0}.indicator
-        (fun w => ENat.toENNReal (Function.hittingAfter
-          (stoppedValue (fun n => (shift S)^[n]) (coverTime (B.erase y)) w) {y} 0)) ω := by
-  by_cases hy : y ∈ B
-  · exact (toENNReal_coverTime_eq_add_indicator hy ω).le
-  · rw [erase_eq_of_notMem hy]
-    exact le_self_add
 
 /-- If a path visits every state of a nonempty finite set `A`, then its state at the cover time of
 `A` lies in `A`. -/
 theorem apply_untopA_coverTime_mem {A : Finset S} (hA : A.Nonempty) {ω : ℕ → S}
     (h : coverTime A ω ≠ ⊤) : ω (coverTime A ω).untopA ∈ A := by
-  obtain ⟨y, hy, hyeq⟩ := exists_mem_eq_sup A hA fun y => Function.hittingAfter ω {y} 0
-  rw [← coverTime_eq_sup] at hyeq
+  obtain ⟨y, hy, hyeq⟩ := exists_mem_coverTime_eq hA ω
   rw [hyeq] at h ⊢
   rwa [Set.mem_singleton_iff.mp (Function.hittingAfter_mem_of_ne_top h)]
 
@@ -160,9 +158,7 @@ visited. -/
 theorem exists_coverTime_erase_lt_hittingAfter [DecidableEq S] {B : Finset S} (hB : 1 < #B)
     {ω : ℕ → S} (h : coverTime B ω ≠ ⊤) :
     ∃ y ∈ B, coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0 := by
-  obtain ⟨y, hy, hyeq⟩ :=
-    exists_mem_eq_sup B (card_pos.mp (by omega)) fun y => Function.hittingAfter ω {y} 0
-  rw [← coverTime_eq_sup] at hyeq
+  obtain ⟨y, hy, hyeq⟩ := exists_mem_coverTime_eq (A := B) (card_pos.mp (by omega)) ω
   have hne : Function.hittingAfter ω {y} 0 ≠ ⊤ := hyeq ▸ h
   -- Distinct states are first visited at distinct times, so every other state of `B` is visited
   -- strictly before `y`.
@@ -188,19 +184,14 @@ theorem coverTime_eq_coverTime_shift_iterate_add {A : Finset S} (hA : A.Nonempty
     {n : ℕ} (hn : (n : WithTop ℕ) ≤ Function.hittingAfter ω (A : Set S) 0) :
     coverTime A ω = coverTime A ((shift S)^[n] ω) + n := by
   have key : ∀ z ∈ A, Function.hittingAfter ω {z} 0 =
-      Function.hittingAfter ((shift S)^[n] ω) {z} 0 + n := by
-    intro z hz
-    have hshift := hittingAfter_coord_add {z} 0 n ω
-    rw [zero_add, Function.hittingAfter_eq_of_le_hittingAfter (Nat.zero_le n) (hn.trans
-      (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hz)))] at hshift
-    exact hshift
+      Function.hittingAfter ((shift S)^[n] ω) {z} 0 + n := fun z hz =>
+    hittingAfter_eq_hittingAfter_shift_iterate_add
+      (hn.trans (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hz)))
   refine le_antisymm (coverTime_le_iff.mpr fun z hz => ?_) ?_
   · rw [key z hz]
     gcongr
     exact hittingAfter_le_coverTime hz _
-  · obtain ⟨z, hz, hzeq⟩ :=
-      exists_mem_eq_sup A hA fun y => Function.hittingAfter ((shift S)^[n] ω) {y} 0
-    rw [← coverTime_eq_sup] at hzeq
+  · obtain ⟨z, hz, hzeq⟩ := exists_mem_coverTime_eq hA ((shift S)^[n] ω)
     rw [hzeq, ← key z hz]
     exact hittingAfter_le_coverTime hz ω
 

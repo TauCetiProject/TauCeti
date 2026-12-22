@@ -51,6 +51,8 @@ covered with probability less than `1`.
 * `ProbabilityTheory.Kernel.card_mul_meanCoverTime_le`: the recursion
   `#B * E τ_cov^B ≤ ∑ y ∈ B, E τ_cov^(B \ {y}) + t_hit`.
 * `ProbabilityTheory.Kernel.meanCoverTime_le_meanCoverTime_erase_add`: the step at one state.
+* `ProbabilityTheory.Kernel.meanCoverTime_eq_meanCoverTime_erase_add`: the identity behind the
+  steps at one state of both bounds.
 * `ProbabilityTheory.Kernel.mul_harmonic_le_meanCoverTime`: Matthews' lower bound
   `t_min^A * H_(#A - 1) ≤ E τ_cov^A` for every initial probability law.
 * `ProbabilityTheory.Kernel.mul_harmonic_le_meanCoverTime_of_le`: the bound `t * H_#B ≤ E τ_cov^B`
@@ -80,6 +82,47 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [MeasurableSpace S] {κ : Kernel S S}
   [IsMarkovKernel κ] {ν : Measure S}
 
+/-- The event that `y` is not yet visited when the measurable singletons of `A` are all visited is
+measurable. -/
+private theorem measurableSet_setOf_coverTime_lt_hittingAfter {A : Finset S}
+    (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S} (hy : MeasurableSet ({y} : Set S)) :
+    MeasurableSet {ω | coverTime A ω < Function.hittingAfter ω {y} 0} :=
+  (isStoppingTime_coverTime A hA).measurableSpace_le _
+    (measurableSet_coverTime_lt_hittingAfter hA hy)
+
+/-- **The mean cover time from the state visited last.** For `y ∈ B`, the mean time to cover `B` is
+the mean time `E τ_cov^(B \ {y})` to cover `B.erase y`, plus the integral, over the event that `y`
+is not yet visited at that time, of the mean time to hit `y` from the state the chain is in then. -/
+theorem meanCoverTime_eq_meanCoverTime_erase_add [DecidableEq S] {B : Finset S} {y : S}
+    (hyB : y ∈ B) (hB : ∀ z ∈ B.erase y, MeasurableSet ({z} : Set S))
+    (hy : MeasurableSet ({y} : Set S)) :
+    κ.meanCoverTime ν B = κ.meanCoverTime ν (B.erase y) +
+      ∫⁻ ω in {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0},
+        κ.meanHittingTime (Measure.dirac (ω (coverTime (B.erase y) ω).untopA)) {y}
+          ∂markovChainLaw ν κ := by
+  have hT := isStoppingTime_coverTime (B.erase y) hB
+  have hEF := measurableSet_coverTime_lt_hittingAfter hB hy
+  have hg : Measurable fun w : ℕ → S =>
+      ENat.toENNReal (Function.hittingAfter w {y} 0) :=
+    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
+      (measurable_hittingAfter_coord hy 0)
+  have hTm : Measurable fun ω => ENat.toENNReal (coverTime (B.erase y) ω) :=
+    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
+      (measurable_coverTime hB)
+  rw [meanCoverTime_def κ ν B,
+    lintegral_congr fun ω => toENNReal_coverTime_eq_add_indicator hyB ω,
+    lintegral_add_left hTm, ← meanCoverTime_def,
+    lintegral_indicator (measurableSet_setOf_coverTime_lt_hittingAfter hB hy)]
+  congr 1
+  -- The second term is computed by the strong Markov property at the cover time of `B.erase y`.
+  have hEsub : {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} ∩
+      {ω | coverTime (B.erase y) ω ≠ ⊤} =
+        {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} :=
+    Set.inter_eq_left.mpr fun _ hω => hω.out.ne_top
+  rw [← hEsub, Measure.setLIntegral_stoppedValue_shift_iterate_markovChainLaw ν κ hT hEF hg]
+  simp only [meanHittingTime_def]
+  rfl
+
 /-- **One step of Matthews' bound.** Covering `B` takes, in mean, at most the mean time to cover
 `B.erase y`, plus `t_hit` times the probability that `y` is not yet visited at that time. -/
 theorem meanCoverTime_le_meanCoverTime_erase_add [DecidableEq S] {B : Finset S} {y : S}
@@ -87,40 +130,13 @@ theorem meanCoverTime_le_meanCoverTime_erase_add [DecidableEq S] {B : Finset S} 
     κ.meanCoverTime ν B ≤ κ.meanCoverTime ν (B.erase y) +
       (⨆ a, ⨆ b, κ.meanHittingTime (Measure.dirac a) {b}) * markovChainLaw ν κ
         {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} := by
-  set t := ⨆ a, ⨆ b, κ.meanHittingTime (Measure.dirac a) {b}
-  set T := coverTime (B.erase y)
-  set E := {ω | T ω < Function.hittingAfter ω {y} 0}
-  set P := markovChainLaw ν κ
-  have hT := isStoppingTime_coverTime (B.erase y) hB
-  have hEF : MeasurableSet[hT.measurableSpace] E := measurableSet_coverTime_lt_hittingAfter hB hy
-  have hE : MeasurableSet E := hT.measurableSpace_le _ hEF
-  have hEsub : E ∩ {ω | T ω ≠ ⊤} = E :=
-    Set.inter_eq_left.mpr fun _ hω => hω.out.ne_top
-  have hg : Measurable fun w : ℕ → S =>
-      ENat.toENNReal (Function.hittingAfter w {y} 0) :=
-    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
-      (measurable_hittingAfter_coord hy 0)
-  have hTm : Measurable fun ω => ENat.toENNReal (T ω) :=
-    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
-      (measurable_coverTime hB)
-  -- The strong Markov property at `T` bounds the mean of the second term by `t * P E`.
-  have hsecond : ∫⁻ ω, E.indicator (fun w => ENat.toENNReal
-      (Function.hittingAfter (stoppedValue (fun n => (shift S)^[n]) T w) {y} 0))
-      ω ∂P ≤ t * P E := by
-    rw [lintegral_indicator hE, ← hEsub,
-      Measure.setLIntegral_stoppedValue_shift_iterate_markovChainLaw ν κ hT hEF hg]
-    refine (setLIntegral_mono measurable_const fun ω _ => ?_).trans_eq
-      (MeasureTheory.setLIntegral_const _ _)
-    rw [← meanHittingTime_def]
-    exact le_iSup₂ (f := fun a b => κ.meanHittingTime (Measure.dirac a) {b}) _ y
-  rw [meanCoverTime_def]
-  calc ∫⁻ ω, ENat.toENNReal (coverTime B ω) ∂P
-      ≤ ∫⁻ ω, (ENat.toENNReal (T ω) + E.indicator (fun w => ENat.toENNReal
-          (Function.hittingAfter (stoppedValue (fun n => (shift S)^[n]) T w) {y} 0)) ω) ∂P :=
-        lintegral_mono fun ω => toENNReal_coverTime_le_add_indicator B y ω
-    _ ≤ κ.meanCoverTime ν (B.erase y) + t * P E := by
-        rw [lintegral_add_left hTm, meanCoverTime_def]
-        gcongr
+  by_cases hyB : y ∈ B
+  · rw [meanCoverTime_eq_meanCoverTime_erase_add hyB hB hy,
+      ← MeasureTheory.setLIntegral_const]
+    exact add_le_add le_rfl <| setLIntegral_mono measurable_const fun ω _ =>
+      le_iSup₂ (f := fun a b => κ.meanHittingTime (Measure.dirac a) {b}) _ y
+  · rw [erase_eq_of_notMem hyB]
+    exact le_self_add
 
 /-- **The recursion of Matthews' bound.** For an initial probability law and a finite set `B`,
 `#B * E τ_cov^B ≤ ∑ y ∈ B, E τ_cov^(B \ {y}) + t_hit`. -/
@@ -131,10 +147,8 @@ theorem card_mul_meanCoverTime_le [IsProbabilityMeasure ν] [DecidableEq S] {B :
   set t := ⨆ a, ⨆ b, κ.meanHittingTime (Measure.dirac a) {b}
   have hdisj := pairwiseDisjoint_setOf_coverTime_erase_lt B
   have hmeas : ∀ y ∈ B, MeasurableSet
-      {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} :=
-    fun y hy => (isStoppingTime_coverTime (B.erase y) fun z hz => hB z (mem_of_mem_erase hz))
-      |>.measurableSpace_le _ (measurableSet_coverTime_lt_hittingAfter
-        (fun z hz => hB z (mem_of_mem_erase hz)) (hB y hy))
+      {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} := fun y hy =>
+    measurableSet_setOf_coverTime_lt_hittingAfter (fun z hz => hB z (mem_of_mem_erase hz)) (hB y hy)
   have hprob : ∑ y ∈ B, markovChainLaw ν κ
       {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} ≤ 1 := by
     rw [← measure_biUnion_finset hdisj hmeas]
@@ -157,15 +171,8 @@ theorem meanCoverTime_le_mul_harmonic [IsProbabilityMeasure ν] {B : Finset S}
     κ.meanCoverTime ν B ≤
       (⨆ a, ⨆ b, κ.meanHittingTime (Measure.dirac a) {b}) * ENNReal.ofReal (harmonic #B) := by
   classical
-  -- The recursion holds for the subsets of `B`; the other sets get the value `0`.
-  have h := TauCeti.le_mul_harmonic_card_of_card_mul_le_sum_erase
-    (f := fun C => if C ⊆ B then κ.meanCoverTime ν C else 0)
-    (t := ⨆ a, ⨆ b, κ.meanHittingTime (Measure.dirac a) {b}) (by simp) (fun C _ => ?_) B
-  · simpa only [subset_refl, ↓reduceIte] using h
-  by_cases hC : C ⊆ B
-  · simp only [hC, ↓reduceIte, fun y => (erase_subset y C).trans hC]
-    exact card_mul_meanCoverTime_le fun y hy => hB y (hC hy)
-  · simp only [hC, ↓reduceIte, mul_zero, zero_le]
+  exact TauCeti.le_mul_harmonic_card_of_card_mul_le_sum_erase meanCoverTime_empty
+    fun C hC _ => card_mul_meanCoverTime_le fun y hy => hB y (hC hy)
 
 /-- **Matthews' upper bound on the mean cover time.** On a finite state space with `n` states,
 from every starting state `x`, `E_x τ_cov ≤ t_hit * (1 + 1/2 + ... + 1/(n - 1))`, where
@@ -190,37 +197,12 @@ theorem meanCoverTime_erase_add_le [DecidableEq S] {B : Finset S} {y : S} (hyB :
         (⨅ a ∈ B.erase y, κ.meanHittingTime (Measure.dirac a) {y}) * markovChainLaw ν κ
           {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} ≤
       κ.meanCoverTime ν B := by
-  set t := ⨅ a ∈ B.erase y, κ.meanHittingTime (Measure.dirac a) {y}
-  set T := coverTime (B.erase y)
-  set E := {ω | T ω < Function.hittingAfter ω {y} 0}
-  set P := markovChainLaw ν κ
-  have hT := isStoppingTime_coverTime (B.erase y) hB
-  have hEF : MeasurableSet[hT.measurableSpace] E := measurableSet_coverTime_lt_hittingAfter hB hy
-  have hE : MeasurableSet E := hT.measurableSpace_le _ hEF
-  have hEsub : E ∩ {ω | T ω ≠ ⊤} = E :=
-    Set.inter_eq_left.mpr fun _ hω => hω.out.ne_top
-  have hg : Measurable fun w : ℕ → S =>
-      ENat.toENNReal (Function.hittingAfter w {y} 0) :=
-    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
-      (measurable_hittingAfter_coord hy 0)
-  have hTm : Measurable fun ω => ENat.toENNReal (T ω) :=
-    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp
-      (measurable_coverTime hB)
-  -- The strong Markov property at `T` bounds the mean of the second term below by `t * P E`, since
-  -- at time `T` the chain is at a state of `B.erase y`.
-  have hsecond : t * P E ≤ ∫⁻ ω, E.indicator (fun w => ENat.toENNReal
-      (Function.hittingAfter (stoppedValue (fun n => (shift S)^[n]) T w) {y} 0)) ω ∂P := by
-    rw [lintegral_indicator hE, ← hEsub,
-      Measure.setLIntegral_stoppedValue_shift_iterate_markovChainLaw ν κ hT hEF hg, hEsub,
-      ← MeasureTheory.setLIntegral_const]
-    refine setLIntegral_mono' hE fun ω hω => ?_
-    rw [← meanHittingTime_def]
-    exact iInf₂_le (f := fun a _ => κ.meanHittingTime (Measure.dirac a) {y}) _
-      (apply_untopA_coverTime_mem hne hω.out.ne_top)
-  rw [meanCoverTime_def κ ν B,
-    lintegral_congr fun ω => toENNReal_coverTime_eq_add_indicator hyB ω,
-    lintegral_add_left hTm, ← meanCoverTime_def]
-  gcongr
+  rw [meanCoverTime_eq_meanCoverTime_erase_add hyB hB hy,
+    ← MeasureTheory.setLIntegral_const]
+  refine add_le_add le_rfl <|
+    setLIntegral_mono' (measurableSet_setOf_coverTime_lt_hittingAfter hB hy) fun ω hω =>
+      iInf₂_le (f := fun a _ => κ.meanHittingTime (Measure.dirac a) {y}) _
+        (apply_untopA_coverTime_mem hne hω.out.ne_top)
 
 /-- **The recursion of Matthews' lower bound.** For an initial probability law and a finite set
 `B` with at least two states, `∑ y ∈ B, E τ_cov^(B \ {y}) + t_min^B ≤ #B * E τ_cov^B`, where
@@ -237,10 +219,8 @@ theorem sum_meanCoverTime_erase_add_le_card_mul [IsProbabilityMeasure ν] [Decid
   by_cases htop : κ.meanCoverTime ν B = ⊤
   · rw [htop, ENNReal.mul_top (by exact_mod_cast (zero_lt_one.trans hcard).ne')]
     exact le_top
-  have hmeas : ∀ y ∈ B, MeasurableSet (E y) :=
-    fun y hy => (isStoppingTime_coverTime (B.erase y) fun z hz => hB z (mem_of_mem_erase hz))
-      |>.measurableSpace_le _ (measurableSet_coverTime_lt_hittingAfter
-        (fun z hz => hB z (mem_of_mem_erase hz)) (hB y hy))
+  have hmeas : ∀ y ∈ B, MeasurableSet (E y) := fun y hy =>
+    measurableSet_setOf_coverTime_lt_hittingAfter (fun z hz => hB z (mem_of_mem_erase hz)) (hB y hy)
   -- The mean cover time is finite, so `B` is covered almost surely, and then one of the
   -- pairwise disjoint events `E y` occurs: their probabilities add up to `1`.
   have hcov : ∀ᵐ ω ∂P, coverTime B ω ≠ ⊤ := by
@@ -281,23 +261,14 @@ theorem mul_harmonic_le_meanCoverTime_of_le [IsProbabilityMeasure ν] {B : Finse
     (hab : ∀ a ∈ B, ∀ b ∈ B, a ≠ b → t ≤ κ.meanHittingTime (Measure.dirac a) {b}) :
     t * ENNReal.ofReal (harmonic #B) ≤ κ.meanCoverTime ν B := by
   classical
-  -- The recursion holds for the subsets of `B`; the other sets get the value `⊤`.
-  have h := TauCeti.mul_harmonic_card_le_of_sum_erase_le_card_mul
-    (f := fun C => if C ⊆ B then κ.meanCoverTime ν C else ⊤) (t := t) (fun C hC => ?_) B
-  · simpa only [subset_refl, ↓reduceIte] using h
-  by_cases hCB : C ⊆ B
-  · simp only [hCB, ↓reduceIte, fun y => (erase_subset y C).trans hCB]
-    rcases (Nat.one_le_iff_ne_zero.mpr (card_ne_zero.mpr hC)).eq_or_lt with hcard | hcard
-    · obtain ⟨y, rfl⟩ := card_eq_one.mp hcard.symm
-      simpa using hν y (hCB (mem_singleton_self y))
-    · refine le_trans ?_ (sum_meanCoverTime_erase_add_le_card_mul (fun y hy => hB y (hCB hy))
-        hcard)
-      gcongr
-      exact le_iInf₂ fun a ha => le_iInf₂ fun b hb => le_iInf fun hab' =>
-        hab a (hCB ha) b (hCB hb) hab'
-  · simp only [hCB, ↓reduceIte]
-    rw [ENNReal.mul_top (by exact_mod_cast (card_pos.mpr hC).ne')]
-    exact le_top
+  refine TauCeti.mul_harmonic_card_le_of_sum_erase_le_card_mul fun C hCB hC => ?_
+  rcases (Nat.one_le_iff_ne_zero.mpr (card_ne_zero.mpr hC)).eq_or_lt with hcard | hcard
+  · obtain ⟨y, rfl⟩ := card_eq_one.mp hcard.symm
+    simpa using hν y (hCB (mem_singleton_self y))
+  · refine le_trans ?_ (sum_meanCoverTime_erase_add_le_card_mul (fun y hy => hB y (hCB hy)) hcard)
+    gcongr
+    exact le_iInf₂ fun a ha => le_iInf₂ fun b hb => le_iInf fun hab' =>
+      hab a (hCB ha) b (hCB hb) hab'
 
 /-- **Starting in the target.** For an initial probability law and a nonempty finite set `A` of
 states, the mean cover time of `A` is at least its least mean cover time from a state of `A`: by
