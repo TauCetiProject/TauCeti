@@ -32,8 +32,10 @@ the one underlying `TriangulatedK0.mapEquiv Φ`, so `g` is compatible with `Φ.f
 
 ## Main results
 
-* `TauCeti.PreStabilityCondition.supportProperty_map_iff`: the image of `σ` has the support property
-  with respect to `Q ∘ g_ℝ⁻¹` exactly when `σ` has it with respect to `Q`.
+* `TauCeti.PreStabilityCondition.SupportProperty.map`: if `σ` has the support property with respect
+  to `Q`, then its image has it with respect to `Q ∘ g_ℝ⁻¹`. In
+  `TauCeti.PreStabilityCondition.supportProperty_map_iff`, the image has the support property with
+  respect to a form `Q` on `ℝ ⊗ Λ'` exactly when `σ` has it with respect to `Q ∘ g_ℝ`.
 * `TauCeti.PreStabilityCondition.map_id`, `TauCeti.PreStabilityCondition.map_map`,
   `TauCeti.PreStabilityCondition.map_congr` and the same for `TauCeti.StabilityCondition`:
   compatibility with the identity, with composition of pairs and with isomorphisms of functors.
@@ -48,12 +50,17 @@ the one underlying `TriangulatedK0.mapEquiv Φ`, so `g` is compatible with `Φ.f
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, folder `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/` (MIT licence):
   `actStabAut` in `Symmetry/Autoequivalence/Stability/Transport.lean` is the counterpart of
-  `StabilityCondition.map`; `AutPair.act_id`, `act_mul` and `act_congr` in
-  `Symmetry/Autoequivalence/Stability/ClassMap.lean` those of `StabilityCondition.map_id`, `map_map`
-  and `map_congr`; `hlam_trans` in `Symmetry/Autoequivalence/Stability/Composition.lean` that of
-  `TriangulatedK0.comp_map_comp`; `AutPair.act_charge` and `act_stabilityMass_functor_obj` in
-  `Mass/Basic.lean` those of `PreStabilityCondition.Z_map_obj` and `mass_map_obj`. Its stability
-  conditions are the locally finite ones, so the support property has no counterpart there.
+  `StabilityCondition.map`; `AutPair.act_id` and `act_congr` in
+  `Symmetry/Autoequivalence/Stability/ClassMap.lean` are those of `StabilityCondition.map_id` and
+  `map_congr`; `hlam_trans` and `actStabAut_trans` in
+  `Symmetry/Autoequivalence/Stability/Composition.lean` are those of `TriangulatedK0.comp_map_comp`
+  and `StabilityCondition.map_map`; `AutPair.act_charge` and `act_stabilityMass_functor_obj` in
+  `Mass/Basic.lean` are those of `PreStabilityCondition.map_Z_obj` and `mass_map_obj`. Its stability
+  conditions are the locally finite ones, and its action is not stated for the support property; the
+  nearest counterparts of `PreStabilityCondition.SupportProperty.map` are
+  `HasSupportProperty.preimage` and `QuadraticSupportData.preimage` in `Support/Transfer.lean`, for
+  the preimage of a pre-stability condition under a functor between two categories, with the same
+  quadratic form.
 -/
 
 public section
@@ -72,26 +79,6 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
   {D' : Type*} [Category* D'] [Preadditive D'] [HasZeroObject D'] [HasShift D' ℤ]
   [∀ n : ℤ, (shiftFunctor D' n).Additive] [Pretriangulated D'] [EssentiallySmall.{w''} D']
 
-/-- If `g` is compatible with `F`, then it carries the class of `E` to that of `F.obj E`. -/
-private theorem classMap_of_obj {Λ Λ' : Type*} [AddZeroClass Λ] [AddZeroClass Λ']
-    {v : TriangulatedK0.{w} C →+ Λ} {v' : TriangulatedK0.{w'} D →+ Λ'} {F : C ⥤ D} [F.CommShift ℤ]
-    [F.IsTriangulated] {g : Λ ≃+ Λ'} (h : v'.comp (TriangulatedK0.map F) = (g : Λ →+ Λ').comp v)
-    (E : C) : v' (TriangulatedK0.of (F.obj E)) = g (v (TriangulatedK0.of E)) := by
-  simpa using DFunLike.congr_fun h (TriangulatedK0.of E)
-
-/-- If `g` is compatible with `F` and `g'` is compatible with `G`, then `g.trans g'` is compatible
-with `F ⋙ G`. -/
-theorem TriangulatedK0.comp_map_comp {Λ Λ' Λ'' : Type*} [AddZeroClass Λ] [AddZeroClass Λ']
-    [AddZeroClass Λ''] {v : TriangulatedK0.{w} C →+ Λ} {v' : TriangulatedK0.{w'} D →+ Λ'}
-    {v'' : TriangulatedK0.{w''} D' →+ Λ''} {F : C ⥤ D} [F.CommShift ℤ] [F.IsTriangulated]
-    {G : D ⥤ D'} [G.CommShift ℤ] [G.IsTriangulated] {g : Λ ≃+ Λ'} {g' : Λ' ≃+ Λ''}
-    (h : v'.comp (map F) = (g : Λ →+ Λ').comp v)
-    (h' : v''.comp (map G) = (g' : Λ' →+ Λ'').comp v') :
-    v''.comp (map (F ⋙ G)) = (g.trans g' : Λ →+ Λ'').comp v := by
-  ext x
-  obtain ⟨E, rfl⟩ := of_surjective x
-  simp [classMap_of_obj h', classMap_of_obj h]
-
 namespace PreStabilityCondition
 
 section AddZeroClass
@@ -103,8 +90,8 @@ variable {Λ Λ' Λ'' : Type*} [AddZeroClass Λ] [AddZeroClass Λ'] [AddZeroClas
   (g : Λ ≃+ Λ') (h : v'.comp (TriangulatedK0.map F) = (g : Λ →+ Λ').comp v)
 
 /-- The image of a pre-stability condition `σ = (Z, P)` under a triangulated equivalence `F` and an
-additive isomorphism `g` compatible with it: the central charge is `Z ∘ g⁻¹`, and the slice of phase
-`φ` is the essential image under `F` of `P φ`. -/
+additive isomorphism `g` compatible with it, `v' ∘ K₀(F) = g ∘ v`: the central charge is `Z ∘ g⁻¹`,
+and the slice of phase `φ` is the essential image under `F` of `P φ`. -/
 def map : PreStabilityCondition v' where
   slicing := σ.slicing.map F
   Z := σ.Z.comp (g.symm : Λ' →+ Λ)
@@ -113,35 +100,35 @@ def map : PreStabilityCondition v' where
     rintro ⟨E, hE, ⟨e⟩⟩ hY
     obtain ⟨m, hm, hZ⟩ := σ.mem_ray φ E hE fun hE' ↦ hY ((F.map_isZero hE').of_iso e.symm)
     refine ⟨m, hm, ?_⟩
-    rw [← hZ, ← TriangulatedK0.of_congr e, classMap_of_obj h E]
+    rw [← hZ, ← TriangulatedK0.of_congr e, TriangulatedK0.apply_of_obj_of_comp_map_eq h E]
     simp
 
 /-- The slicing of `σ.map F g h` is the image of the slicing of `σ` under `F`. -/
 @[simp]
-lemma slicing_map : (σ.map F g h).slicing = σ.slicing.map F :=
+lemma map_slicing : (σ.map F g h).slicing = σ.slicing.map F :=
   (rfl)
 
 /-- The central charge of `σ.map F g h` is `Z ∘ g⁻¹`, for `Z` the central charge of `σ`. -/
 @[simp]
-lemma Z_map : (σ.map F g h).Z = σ.Z.comp (g.symm : Λ' →+ Λ) :=
+lemma map_Z : (σ.map F g h).Z = σ.Z.comp (g.symm : Λ' →+ Λ) :=
   (rfl)
 
 /-- The central charge of `F.obj E` for `σ.map F g h` is that of `E` for `σ`. -/
-theorem Z_map_obj (E : C) :
+theorem map_Z_obj (E : C) :
     (σ.map F g h).Z (v' (TriangulatedK0.of (F.obj E))) = σ.Z (v (TriangulatedK0.of E)) := by
-  simp [classMap_of_obj h E]
+  simp [TriangulatedK0.apply_of_obj_of_comp_map_eq h E]
 
 /-- The identity functor and the identity of `Λ` fix every pre-stability condition. -/
 @[simp]
 theorem map_id : σ.map (𝟭 C) (AddEquiv.refl Λ) (by ext; simp) = σ :=
   PreStabilityCondition.ext (by simp) (by ext; simp)
 
-/-- The image under the composite of two compatible pairs is the image of the image. -/
-@[simp]
+/-- The image of the image under two compatible pairs is the image under their composite. -/
 theorem map_map (G : D ⥤ D') [G.IsEquivalence] [G.CommShift ℤ] [G.IsTriangulated] (g' : Λ' ≃+ Λ'')
     (h' : v''.comp (TriangulatedK0.map G) = (g' : Λ' →+ Λ'').comp v') :
     (σ.map F g h).map G g' h' =
-      σ.map (F ⋙ G) (g.trans g') (TriangulatedK0.comp_map_comp h h') :=
+      σ.map (F ⋙ G) (g.trans g')
+        (AddEquiv.toAddMonoidHom_trans g g' ▸ TriangulatedK0.comp_map_comp h h') :=
   PreStabilityCondition.ext (by simp) (by ext; simp)
 
 /-- Triangulated equivalences with isomorphic values on every object, such as isomorphic functors,
@@ -155,11 +142,10 @@ theorem map_congr {F' : C ⥤ D} [F'.IsEquivalence] [F'.CommShift ℤ] [F'.IsTri
 @[simp]
 theorem mass_map_obj (E : C) : (σ.map F g h).mass (F.obj E) = σ.mass E := by
   obtain ⟨G⟩ := σ.slicing.nonempty_hnFiltration E
-  let G' : HNFiltration (σ.map F g h).slicing.P (F.obj E) :=
-    G.map F fun i ↦ by simpa using G.mem_factor i
-  rw [mass_eq_sum_factor _ G', σ.mass_eq_sum_factor G]
+  rw [σ.mass_eq_sum_factor G,
+    mass_eq_sum_factor _ (G.map F fun i ↦ by simpa using G.mem_factor i)]
   exact Fintype.sum_equiv (finCongr (G.map_n F _)) _ _ fun i ↦ by
-    rw [G.map_factor, Z_map_obj, finCongr_apply]
+    rw [G.map_factor, map_Z_obj, finCongr_apply]
 
 end AddZeroClass
 
@@ -177,22 +163,33 @@ theorem realCharge_map : (σ.map F g h).realCharge =
   ext
   simp
 
-/-- `σ.map F g h` has the support property with respect to `Q ∘ g_ℝ⁻¹` exactly when `σ` has the
-support property with respect to `Q`. -/
+/-- `σ.map F g h` has the support property with respect to `Q` exactly when `σ` has the support
+property with respect to `Q ∘ g_ℝ`. -/
 @[simp]
-theorem supportProperty_map_iff {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)} :
-    (σ.map F g h).SupportProperty (Q.comp
-      ((g.toIntLinearEquiv.baseChange ℤ ℝ Λ Λ').symm : ℝ ⊗[ℤ] Λ' →ₗ[ℝ] ℝ ⊗[ℤ] Λ)) ↔
-      σ.SupportProperty Q := by
+theorem supportProperty_map_iff {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ')} :
+    (σ.map F g h).SupportProperty Q ↔
+      σ.SupportProperty (Q.comp (g.toIntLinearEquiv.toLinearMap.baseChange ℝ)) := by
   rw [supportProperty_iff, supportProperty_iff]
   refine and_congr ?_ ⟨fun H φ E hE ↦ ?_, fun H φ Y ↦ ?_⟩
-  · rw [(g.toIntLinearEquiv.baseChange ℤ ℝ Λ Λ').symm.surjective.forall]
-    simp
-  · simpa [classMap_of_obj h E] using H (φ := φ) (E := F.obj E) (by simpa using hE)
-  · rw [slicing_map, Slicing.map_P]
+  · rw [(g.toIntLinearEquiv.baseChange ℤ ℝ Λ Λ').surjective.forall]
+    simp [← LinearEquiv.coe_baseChange]
+  · simpa [TriangulatedK0.apply_of_obj_of_comp_map_eq h E]
+      using H (φ := φ) (E := F.obj E) (by simpa using hE)
+  · rw [map_slicing, Slicing.map_P]
     rintro ⟨E, hE, ⟨e⟩⟩
     rw [← TriangulatedK0.of_congr e]
-    simpa [classMap_of_obj h E] using H hE
+    simpa [TriangulatedK0.apply_of_obj_of_comp_map_eq h E] using H hE
+
+variable {σ} in
+/-- If `σ` has the support property with respect to `Q`, then `σ.map F g h` has the support property
+with respect to `Q ∘ g_ℝ⁻¹`. -/
+theorem SupportProperty.map {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)} (hQ : σ.SupportProperty Q) :
+    (σ.map F g h).SupportProperty (Q.comp
+      ((g.toIntLinearEquiv.baseChange ℤ ℝ Λ Λ').symm : ℝ ⊗[ℤ] Λ' →ₗ[ℝ] ℝ ⊗[ℤ] Λ)) := by
+  rw [supportProperty_map_iff]
+  convert hQ
+  ext x
+  simp [← LinearEquiv.coe_baseChange]
 
 end SupportProperty
 
@@ -207,17 +204,19 @@ variable {Λ Λ' Λ'' : Type*} [AddCommGroup Λ] [AddCommGroup Λ'] [AddCommGrou
   (g : Λ ≃+ Λ') (h : v'.comp (TriangulatedK0.map F) = (g : Λ →+ Λ').comp v)
 
 /-- The image of a stability condition `σ = (Z, P)` under a triangulated equivalence `F` and an
-additive isomorphism `g` compatible with it: the image of its pre-stability condition, with central
-charge `Z ∘ g⁻¹` and slices the essential images under `F` of those of `σ`. -/
+additive isomorphism `g` compatible with it, `v' ∘ K₀(F) = g ∘ v`: the image of its pre-stability
+condition, with central charge `Z ∘ g⁻¹` and slices the essential images under `F` of those of `σ`.
+If `σ` has the support property with respect to `Q`, the image has it with respect to
+`Q ∘ g_ℝ⁻¹`. -/
 def map : StabilityCondition v' where
   toPreStabilityCondition := σ.toPreStabilityCondition.map F g h
   exists_supportProperty :=
     let ⟨_, hQ⟩ := σ.exists_supportProperty
-    ⟨_, (σ.toPreStabilityCondition.supportProperty_map_iff F g h).2 hQ⟩
+    ⟨_, hQ.map F g h⟩
 
 /-- The pre-stability condition of `σ.map F g h` is the image of that of `σ`. -/
 @[simp]
-lemma toPreStabilityCondition_map :
+lemma map_toPreStabilityCondition :
     (σ.map F g h).toPreStabilityCondition = σ.toPreStabilityCondition.map F g h :=
   (rfl)
 
@@ -226,12 +225,12 @@ lemma toPreStabilityCondition_map :
 theorem map_id : σ.map (𝟭 C) (AddEquiv.refl Λ) (by ext; simp) = σ :=
   StabilityCondition.ext (by simp) (by ext; simp)
 
-/-- The image under the composite of two compatible pairs is the image of the image. -/
-@[simp]
+/-- The image of the image under two compatible pairs is the image under their composite. -/
 theorem map_map (G : D ⥤ D') [G.IsEquivalence] [G.CommShift ℤ] [G.IsTriangulated] (g' : Λ' ≃+ Λ'')
     (h' : v''.comp (TriangulatedK0.map G) = (g' : Λ' →+ Λ'').comp v') :
     (σ.map F g h).map G g' h' =
-      σ.map (F ⋙ G) (g.trans g') (TriangulatedK0.comp_map_comp h h') :=
+      σ.map (F ⋙ G) (g.trans g')
+        (AddEquiv.toAddMonoidHom_trans g g' ▸ TriangulatedK0.comp_map_comp h h') :=
   StabilityCondition.ext (by simp) (by ext; simp)
 
 /-- Triangulated equivalences with isomorphic values on every object, such as isomorphic functors,
