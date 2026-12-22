@@ -19,7 +19,6 @@ import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
-import TauCeti.AlgebraicGeometry.LineBundle.Affine.Nonvanishing
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 
 /-!
@@ -48,7 +47,8 @@ If instead `H¹(X, L^{⊗n} ⊗ I) = 0` for some positive `n` depending on the q
 open neighbourhood `U`, the closed subset `{x} ∪ (X \ U)` carries a section of the restriction of
 `L^{⊗n}` which generates at `x` and vanishes on `X \ U`. The vanishing for the ideal sheaf of this
 closed subset lifts it to a global section `z`, and `X_z` is an affine open neighbourhood of `x`
-because it is contained in `U`.
+because it is contained in `U`
+(`InvertibleSheaf.exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one`).
 
 The first two results are adapted from the QPainleve project
 (https://github.com/q-painleve-lean/QPainleve, Apache-2.0), files
@@ -120,41 +120,6 @@ theorem eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple [IsNoethe
     ((L.objTensorPow r).tensorProductObjIso _).symm ≪≫ e'
   exact (Scheme.Modules.subsingleton_cohomology_congr (α_ F _ _ ≪≫ whiskerLeftIso F eTensor) q).mp
     (hm₀ m (by omega) q hq)
-
-/-- **Sections with small affine nonvanishing locus from the vanishing of `H¹`.** Let `x` be a
-closed point of an affine open `U`, and let `I` be an ideal sheaf whose support is
-`{x} ∪ (X \ U)`. If `H¹(X, M ⊗ I) = 0` for a line bundle `M`, then `M` has a global section that
-does not vanish at `x` and whose nonvanishing locus is contained in `U`; in particular that locus
-is affine. -/
-theorem exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one
-    (M : InvertibleSheaf X) {x : X} (hx : IsClosed ({x} : Set X)) {U : X.Opens}
-    (hU : IsAffineOpen U) (hxU : x ∈ U) (I : X.IdealSheafData)
-    (hI : (I.support : Set X) = insert x (U : Set X)ᶜ)
-    (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1)) :
-    ∃ z : Γ(M.obj, ⊤), x ∈ M.obj.nonvanishingLocus z ∧ M.obj.nonvanishingLocus z ≤ U ∧
-      IsAffineOpen (M.obj.nonvanishingLocus z) := by
-  let ι := I.subschemeι
-  have hrange : Set.range ι = insert x (U : Set X)ᶜ := by rw [I.range_subschemeι, hI]
-  obtain ⟨y, hy⟩ : x ∈ Set.range ι := hrange ▸ Set.mem_insert x _
-  -- The subscheme `V(I)` is the disjoint union of the point over `x` and the part off `U`.
-  have hUx (v : I.subscheme) (hv : ι v ∈ U) : ι v = x :=
-    (hrange.le ⟨v, rfl⟩).resolve_right fun h ↦ h hv
-  let xc : X.Opens := ⟨{x}ᶜ, hx.isOpen_compl⟩
-  obtain ⟨g, hyg, hgU⟩ := exists_mem_nonvanishingLocus_le_of_sup_eq_top
-    ((pullback ι).obj M).obj (A := ι ⁻¹ᵁ U) (B := ι ⁻¹ᵁ xc) (hU.preimage ι)
-    (top_unique fun v _ ↦ by
-      by_cases hv : ι v ∈ U
-      · exact Or.inl hv
-      · exact Or.inr fun h ↦ hv (Set.mem_singleton_iff.mp h ▸ hxU))
-    (bot_unique fun v hv ↦ hv.2 (hUx v hv.1)) (y := y) (show ι y ∈ U from hy ▸ hxU)
-  -- Lift the section that generates at `x` and vanishes off `U`.
-  obtain ⟨z, hz⟩ := M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan g
-  have hzU : M.obj.nonvanishingLocus z ≤ U := fun w hw ↦ by
-    by_contra hwU
-    obtain ⟨v, rfl⟩ : w ∈ Set.range ι := hrange ▸ Set.mem_insert_of_mem x hwU
-    exact hwU (hgU (hz.le hw))
-  exact ⟨z, hy ▸ hz.ge hyg, hzU,
-    inf_eq_right.mpr hzU ▸ hU.inf_nonvanishingLocus le_top z⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 

@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+import TauCeti.AlgebraicGeometry.LineBundle.Affine.Nonvanishing
+import TauCeti.Topology.Sets.Opens
 import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
@@ -38,7 +40,9 @@ sections from the zero scheme of `s` instead.
 For a closed subscheme `V(I)`, the vanishing of `H¹(X, M ⊗ I)` lets every section over `V(I)` of
 the restriction of a line bundle `M` lift to a global section on `X`, whose nonvanishing locus meets
 `V(I)` in that of the given section. If `V(I)` is affine, each of its points has a section of the
-restriction generating there.
+restriction generating there. If `V(I)` is the union of a closed point `x` and the complement of an
+affine open `U ∋ x`, some section of the restriction generates at `x` and vanishes off `U`, and the
+nonvanishing locus of its lift is an affine open neighbourhood of `x`.
 
 ## Main results
 
@@ -48,12 +52,17 @@ restriction generating there.
   lifting a section from a closed subscheme, with control of the nonvanishing locus.
 * `InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one`:
   lifting a section that generates at a point of an affine closed subscheme.
+* `InvertibleSheaf.exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one`:
+  for a closed point `x` of an affine open `U`, a section that does not vanish at `x` and whose
+  nonvanishing locus is contained in `U`.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Chapter III, §4.
 * [The Stacks Project, Lemma 33.44.14](https://stacks.math.columbia.edu/tag/0B5X), whose proof
   uses the same twisting argument.
+* [The Stacks Project, Lemma 30.3.1](https://stacks.math.columbia.edu/tag/01XF), whose proof lifts
+  a function from the closed subset `{x} ∪ (X \ U)`.
 * The affine closed subscheme argument is adapted from
   [QPainleve's ampleness criterion](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Cohomology/AmpleCriterion.lean)
   (Apache-2.0), following [The Stacks Project, Tag 0B5P](https://stacks.math.columbia.edu/tag/0B5P).
@@ -105,6 +114,36 @@ theorem exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one (M : Inverti
   -- ... lifts to a global section `z` of `M`, as `H¹(X, M ⊗ I) = 0`.
   obtain ⟨z, hz⟩ := M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan t
   exact ⟨z, hz.ge ht⟩
+
+/-- **Sections with small affine nonvanishing locus.** Let `x` be a closed point of an affine open
+`U`, and let `I` be an ideal sheaf whose support is `{x} ∪ (X \ U)`. If `H¹(X, M ⊗ I) = 0` for a
+line bundle `M`, then `M` has a global section that does not vanish at `x` and whose nonvanishing
+locus is contained in `U`; in particular that locus is affine. -/
+theorem exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one
+    (M : InvertibleSheaf X) {x : X} (hx : IsClosed ({x} : Set X)) {U : X.Opens}
+    (hU : IsAffineOpen U) (hxU : x ∈ U) (I : X.IdealSheafData)
+    (hI : (I.support : Set X) = insert x (U : Set X)ᶜ)
+    (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1)) :
+    ∃ z : Γ(M.obj, ⊤), x ∈ M.obj.nonvanishingLocus z ∧ M.obj.nonvanishingLocus z ≤ U ∧
+      IsAffineOpen (M.obj.nonvanishingLocus z) := by
+  let ι := I.subschemeι
+  have hrange : Set.range ι = insert x (U : Set X)ᶜ := by rw [I.range_subschemeι, hI]
+  obtain ⟨y, hy⟩ : x ∈ Set.range ι := hrange ▸ Set.mem_insert x _
+  -- The subscheme `V(I)` is the disjoint union of the point over `x` and the part off `U`.
+  have hcompl : IsCompl (ι ⁻¹ᵁ U) (ι ⁻¹ᵁ ⟨{x}ᶜ, hx.isOpen_compl⟩) :=
+    (Opens.isCompl_comap_iff _ _).mpr <| hrange ▸
+      ⟨fun v hv ↦ hv.elim (.inl <| · ▸ hxU) fun hvU ↦ .inr (ne_of_mem_of_not_mem hxU hvU).symm,
+        Set.disjoint_left.mpr fun v hv hvUx ↦ hv.elim (hvUx.2 ·) (· hvUx.1)⟩
+  obtain ⟨g, hyg, hgU⟩ := exists_mem_nonvanishingLocus_le_of_isCompl
+    ((pullback ι).obj M).obj (hU.preimage ι) hcompl (ι.mem_preimage.mpr (hy ▸ hxU))
+  -- Lift the section that generates at `x` and vanishes off `U`.
+  obtain ⟨z, hz⟩ := M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan g
+  have hzU : M.obj.nonvanishingLocus z ≤ U := fun w hw ↦ by
+    by_contra hwU
+    obtain ⟨v, rfl⟩ : w ∈ Set.range ι := hrange ▸ Set.mem_insert_of_mem x hwU
+    exact hwU (hgU (hz.le hw))
+  exact ⟨z, hy ▸ hz.ge hyg, hzU,
+    inf_eq_right.mpr hzU ▸ hU.inf_nonvanishingLocus le_top z⟩
 
 /-- At a zero `x` of `s` in the affine open `U`, a section of `B ⊗ M` over `U` generating at `x`
 is corrected by a section vanishing at `x` so that it extends to a global section. -/
