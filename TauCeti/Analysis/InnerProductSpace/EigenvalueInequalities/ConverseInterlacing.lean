@@ -68,33 +68,18 @@ namespace TauCeti
 
 variable {n : ℕ} {α : Fin (n + 1) → ℝ} {β : Fin n → ℝ}
 
-/-- If `β` strictly interlaces `α`, then `α` is strictly decreasing. -/
-private lemma strictAnti_of_strictInterlaces
-    (hβ : ∀ i : Fin n, α i.succ < β i ∧ β i < α i.castSucc) : StrictAnti α :=
-  Fin.strictAnti_iff_succ_lt.2 fun i ↦ (hβ i).1.trans (hβ i).2
-
-/-- If `β` strictly interlaces `α`, then no `βᵢ` is one of the `αⱼ`. -/
-private lemma sub_ne_zero_of_strictInterlaces
-    (hβ : ∀ i : Fin n, α i.succ < β i ∧ β i < α i.castSucc) (i : Fin n) (j : Fin (n + 1)) :
-    α j - β i ≠ 0 := by
-  have hα := strictAnti_of_strictInterlaces hβ
-  intro h
-  rcases le_or_gt j i.castSucc with hj | hj
-  · linarith [hα.antitone hj, hβ i]
-  · linarith [hα.antitone (Fin.castSucc_lt_iff_succ_le.1 hj), hβ i]
-
 /-- For strictly interlacing `α` and `β`, the `βᵢ` are zeros of `t ↦ ∑ⱼ wⱼ / (αⱼ - t)` for some
 positive weights `wⱼ`: the Lagrange weights `q(αⱼ) / ∏_{k ≠ j} (αⱼ - αₖ)` of
 `q = ∏ᵢ (X - βᵢ)`, positive by `Lagrange.nodalWeight_mul_eval_nodal_pos`. -/
 private lemma exists_pos_forall_sum_div_sub_eq_zero
     (hβ : ∀ i : Fin n, α i.succ < β i ∧ β i < α i.castSucc) :
     ∃ w : Fin (n + 1) → ℝ, (∀ j, 0 < w j) ∧ ∀ i, ∑ j, w j / (α j - β i) = 0 := by
-  have hα := strictAnti_of_strictInterlaces hβ
+  have hα := strictAnti_right_of_strictInterlacing hβ
   refine ⟨fun j ↦ nodalWeight univ α j * (nodal univ β).eval (α j),
     nodalWeight_mul_eval_nodal_pos hβ, fun i ↦ ?_⟩
   -- The residue identity for `nodal univ β` at its zero `βᵢ`.
   have h := sum_eval_div_sub_mul_eval_derivative_nodal (s := univ) (F := nodal univ β)
-    hα.injective.injOn (fun j _ h ↦ sub_ne_zero_of_strictInterlaces hβ i j (sub_eq_zero.2 h.symm))
+    hα.injective.injOn (fun j _ ↦ (ne_of_strictInterlacing hβ i j).symm)
     (by simp only [degree_nodal, card_univ, Fintype.card_fin]; exact_mod_cast n.lt_succ_self)
   rw [eval_nodal_at_node (mem_univ i), zero_div, neg_zero] at h
   rw [← h]
@@ -143,10 +128,8 @@ private lemma exists_mul_diagonal_mul_transpose_eq_diagonal_of_strict
     ∃ c : Matrix (Fin n) (Fin (n + 1)) ℝ,
       c * c.transpose = 1 ∧ c * Matrix.diagonal α * c.transpose = Matrix.diagonal β := by
   obtain ⟨w, hw, hsum⟩ := exists_pos_forall_sum_div_sub_eq_zero hβ
-  have hα := strictAnti_of_strictInterlaces hβ
-  have hne := sub_ne_zero_of_strictInterlaces hβ
-  have hβa : StrictAnti β := fun i l hil ↦
-    ((hβ l).2.trans_le (hα.antitone (Fin.succ_le_castSucc_iff.2 hil))).trans (hβ i).1
+  have hne i j : α j - β i ≠ 0 := sub_ne_zero.2 (ne_of_strictInterlacing hβ i j)
+  have hβa := strictAnti_left_of_strictInterlacing hβ
   have hyy : ∀ i l j, √(w j) / (α j - β i) * (√(w j) / (α j - β l)) =
       w j / ((α j - β i) * (α j - β l)) := fun i l j ↦ by
     rw [div_mul_div_comm, Real.mul_self_sqrt (hw j).le]

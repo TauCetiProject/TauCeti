@@ -11,6 +11,7 @@ import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Order.Ring.Abs
+import TauCeti.Order.Fin.Interlacing
 
 /-!
 # Lagrange residue sums and derivative signs of nodal polynomials
@@ -803,7 +804,7 @@ the nodal weight of `x j` times the value of `nodal univ y` at `x j` is positive
 weights `q(x j) / ∏_{k ≠ j} (x j - x k)` of the Lagrange interpolation of `q = nodal univ y`. -/
 theorem nodalWeight_mul_eval_nodal_pos (hxy : ∀ i, x i.succ < y i ∧ y i < x i.castSucc)
     (j : Fin (n + 1)) : 0 < nodalWeight univ x j * (nodal univ y).eval (x j) := by
-  have hx : StrictAnti x := Fin.strictAnti_iff_succ_lt.2 fun i ↦ (hxy i).1.trans (hxy i).2
+  have hx := TauCeti.strictAnti_right_of_strictInterlacing hxy
   -- Pair the factor `x j - y i` of `q(x j)` with the factor `x j - x (j.succAbove i)`: both are
   -- negative when `i < j` and positive otherwise.
   rw [nodalWeight, ← compl_singleton, ← Fin.image_succAbove_univ,
