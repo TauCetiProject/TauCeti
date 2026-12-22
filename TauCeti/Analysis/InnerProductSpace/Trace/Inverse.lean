@@ -5,6 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearForm.Trace
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
@@ -13,8 +14,10 @@ import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 # Inverse-metric traces of bilinear forms
 
 On a finite-dimensional real inner product space, raising one index with the inverse metric
-identifies the endomorphism trace with the metric trace. For a symmetric form, the trace of
-the square of the raised endomorphism is the sum of squared coefficients in any orthonormal basis.
+identifies the endomorphism trace with the metric trace, so the trace of a form with respect to the
+inner product, viewed as a nondegenerate form, is its metric trace. For a symmetric form, the trace
+of the square of the raised endomorphism is the sum of squared coefficients in any orthonormal
+basis.
 
 ## References
 
@@ -70,5 +73,14 @@ theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq
       ∑ i, ∑ j, B (b i) (b j) ^ 2 := by
   simpa only [ContinuousLinearMap.comp_assoc, pow_two] using
     g.traceCLM_inverse_comp_comp_inverse_comp_eq_sum_mul hg B hB B b
+
+/-- The trace of a bilinear form with respect to a nondegenerate form which is the inner product is
+its metric trace. -/
+theorem _root_.LinearMap.BilinForm.traceOf_eq_metricTrace {B : LinearMap.BilinForm ℝ F}
+    (hB : B.Nondegenerate) (h : ∀ v w, B v w = inner ℝ v w) (C : LinearMap.BilinForm ℝ F) :
+    LinearMap.BilinForm.traceOf hB C = LinearMap.BilinMap.metricTrace C := by
+  rw [← LinearMap.BilinForm.trace_bilinFormToEnd]
+  exact LinearMap.BilinForm.traceOf_eq_trace hB fun v w ↦ by
+    rw [h, LinearMap.BilinForm.inner_bilinFormToEnd_left]
 
 end TauCeti
