@@ -298,6 +298,15 @@ theorem matrixProdTracePairing_map_algebraMap (R : Matrix n m K) (q : Matrix m n
   refine Prod.ext ?_ ?_ <;>
     simp [trace, Matrix.mul_apply, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
 
+/-- The pairing with the block diagonal matrix `0 ⊕ R` is the pairing of `R` with the last diagonal
+block. -/
+theorem matrixProdTracePairing_fromBlocks_zero_zero_zero {l k : Type*} [Fintype l] [Fintype k]
+    (R : Matrix n m K)
+    (x : Matrix (l ⊕ m) (k ⊕ n) (InfiniteAdeleRing K) × Matrix (l ⊕ m) (k ⊕ n) 𝔸ᶠ[K]) :
+    matrixProdTracePairing (fromBlocks 0 0 0 R) x =
+      matrixProdTracePairing R (x.1.toBlocks₂₂, x.2.toBlocks₂₂) := by
+  refine Prod.ext ?_ ?_ <;> simp [trace, Matrix.mul_apply, toBlocks₂₂]
+
 /-- **Self-duality by components.** The rational matrices are the adelic matrices, given by their
 archimedean and finite components, on which every trace pairing with a rational matrix is trivial
 under `ψ`. -/
