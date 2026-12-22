@@ -16,7 +16,8 @@ import TauCeti.Topology.Perfect
 # Regression examples: copies of Cantor space
 
 These examples check that the recognition theorems for copies of Cantor space `ℕ → Bool` apply to
-concrete spaces, with every hypothesis found by instance search:
+concrete spaces, with the typeclass hypotheses (compactness, Hausdorffness, second countability,
+total disconnectedness, perfectness) found by instance search:
 
 * sequences in a finite discrete space with at least two points, such as `ℕ → Fin 3`;
 * the products `(ℕ → Bool) × (ℕ → Bool)` and `(ℕ → Bool) × Bool`;

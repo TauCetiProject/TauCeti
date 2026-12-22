@@ -27,9 +27,8 @@ file applies it to recognize copies of Cantor space among products and subspaces
   product, which is a copy of Cantor space exactly when one factor is
   (`TauCeti.nonempty_homeomorph_cantor_prod_iff`); so `(ℕ → Bool) × Bool` and
   `(ℕ → Bool) × (ℕ → Bool)` are copies of Cantor space.
-* A subset of a metrizable space is homeomorphic to Cantor space exactly when it is nonempty,
-  compact, perfect and totally disconnected
-  (`TauCeti.nonempty_homeomorph_cantor_iff_of_metrizableSpace`). In a metrizable totally
+* By the form of Brouwer's theorem for subsets of a metrizable space
+  (`TauCeti.nonempty_homeomorph_cantor_iff_of_metrizableSpace`), in a metrizable totally
   disconnected space, for instance Cantor space itself, every nonempty compact perfect set
   (`Perfect.nonempty_homeomorph_cantor`) and, if the space has no isolated point, every nonempty
   compact open set (`IsOpen.nonempty_homeomorph_cantor`) is a copy of Cantor space. In particular
@@ -86,18 +85,6 @@ end Products
 section Subsets
 
 variable {X : Type*} [TopologicalSpace X] [MetrizableSpace X]
-
-/-- **Subsets of a metrizable space as copies of Cantor space.** A subset of a metrizable space is
-homeomorphic to Cantor space `ℕ → Bool` if and only if it is nonempty, compact, perfect and totally
-disconnected. -/
-theorem nonempty_homeomorph_cantor_iff_of_metrizableSpace (K : Set X) :
-    Nonempty (K ≃ₜ (ℕ → Bool)) ↔
-      K.Nonempty ∧ IsCompact K ∧ Perfect K ∧ IsTotallyDisconnected K := by
-  rw [nonempty_homeomorph_cantor_iff, nonempty_coe_sort, ← isCompact_iff_compactSpace,
-    ← totallyDisconnectedSpace_subtype_iff, ← IsEmbedding.subtypeVal.preperfect_range,
-    Subtype.range_coe]
-  refine ⟨fun ⟨hne, hK, _, htd, hpre⟩ ↦ ⟨hne, hK, ⟨hK.isClosed, hpre⟩, htd⟩,
-    fun ⟨hne, hK, hperf, htd⟩ ↦ ⟨hne, hK, inferInstance, htd, hperf.preperfect⟩⟩
 
 /-- **Perfect sets as copies of Cantor space.** In a metrizable totally disconnected space, for
 instance Cantor space `ℕ → Bool` itself, every nonempty compact perfect set is homeomorphic to
