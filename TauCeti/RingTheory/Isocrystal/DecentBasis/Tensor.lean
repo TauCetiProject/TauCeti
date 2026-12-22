@@ -23,10 +23,10 @@ When `π ≠ 0` and `N` and `N'` have decent bases `e` and `f`, with `Φ ^ r (e 
 and `Φ' ^ r (f j) = π ^ (b j) • f j`, the pure tensors `e i ⊗ f j` form a decent basis of
 `N ⊗[L] N'` with exponents `a i + b j`. Under the hypotheses of
 `LinearMap.isBaseChange_decentFiber_subtype` (finite bases, `π ≠ 0`, a `σ`-invariant valuation
-with `v π ≠ 1`, the elements of `L` fixed by `σ ^ r` coming from `K`, and `K → L` injective), the
-comparison map then carries a `K`-basis to a `K`-basis, so it is an isomorphism. For the unit
-object `(L, σ)`, the map `K → L` lands in the decent fibre; under the same hypotheses on `σ`, `π`
-and `K` it is an isomorphism `K ≃ ω_r(L)`.
+with `v π ≠ 1`, the elements of `L` fixed by `σ ^ r` coming from `K`), together with injectivity
+of `K → L`, the comparison map then carries a `K`-basis to a `K`-basis, so it is an isomorphism.
+For the unit object `(L, σ)`, the map `K → L` lands in the decent fibre; under the same hypotheses
+on `σ`, `π` and `K` it is an isomorphism `K ≃ ω_r(L)`.
 
 In the motivating case `L` is the completion of the maximal unramified extension of `ℚ_p`, `σ` is
 its arithmetic Frobenius, `π = p` and `K = ℚ_{p^r}`. On isocrystals with a decent basis of period
@@ -202,6 +202,7 @@ section Unit
 /-! ### The decent fibre of the unit object -/
 
 /-- The image of `K` lies in the decent fibre of the unit object `(L, σ)`: `σ ^ r` fixes it. -/
+@[simp]
 theorem algebraMap_mem_decentFiber (k : K) :
     algebraMap K L k ∈ σ.toSemilinearMap.decentFiber K π r := by
   rw [Algebra.algebraMap_eq_smul_one]

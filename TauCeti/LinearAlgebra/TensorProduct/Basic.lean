@@ -889,6 +889,7 @@ variable {σ : R →+* R}
 
 /-- The iterates of the tensor product `Φ ⊗ Φ'` of two `σ`-semilinear endomorphisms act factorwise
 on pure tensors. -/
+@[simp]
 theorem iterate_map_tmul (Φ : M →ₛₗ[σ] M) (Φ' : N →ₛₗ[σ] N) (n : ℕ) (x : M) (y : N) :
     (map Φ Φ')^[n] (x ⊗ₜ[R] y) = Φ^[n] x ⊗ₜ[R] Φ'^[n] y := by
   induction n with
