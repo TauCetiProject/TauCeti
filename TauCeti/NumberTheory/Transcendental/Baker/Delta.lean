@@ -11,12 +11,15 @@ public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.Algebra.Polynomial.Sequence
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Analysis.Polynomial.L1Norm
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Polynomial.Majorant
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Algebra.Polynomial.HasseDeriv
@@ -90,6 +93,9 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
   from the system `∑_l d_l ∏ i, Δ(w_{l i}; τ i)` to the system with the extra factors
   `(∑ i, w_{l i} ℓ i) ^ v`, since the products `∏ i, Δ(X i; τ i)` span the polynomials of
   bounded total degree.
+* `TauCeti.norm_sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_le`: its approximate form in an
+  ultrametric normed ring: if `‖∑_l d_l ∏ i, Δ(w_{l i}; τ i)‖ ≤ ε` for `∑ i, τ i ≤ N` and
+  `‖ℓ i‖ ≤ ϑ`, the system with the factors `(∑ i, w_{l i} ℓ i) ^ v` is bounded by `ϑ ^ v ε`.
 * `TauCeti.l1Norm_taylor_multichoose_X_add_one_le`: the coefficient length of `Δ(X + x; k)` is
   at most `(n + k + 1 choose k)` when `|x| ≤ n`.
 * `TauCeti.abs_eval_hasseDeriv_multichoose_X_add_one_pow_le`: the size bound.
@@ -426,6 +432,104 @@ theorem sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_eq_zero {s : Finset κ
   simpa only [eval_prod_aeval_X_bakerDeltaSequence, Int.cast_one, one_mul] using h
 
 end Transfer
+
+section ApproximateTransfer
+
+variable {F K : Type*} [CommRing F] [Algebra ℚ F] [SeminormedCommRing K] [NormOneClass K]
+  [IsUltrametricDist K] [Algebra F K] {ι κ : Type*} [Fintype ι]
+
+/-- Multiplication by `X` raises the order of Baker's binomial polynomial with an integer factor:
+`X Δ(X; k) = (k + 1) (Δ(X; k + 1) - Δ(X; k))`. -/
+private theorem X_mul_multichoose_X_add_one (k : ℕ) :
+    X * Ring.multichoose (X + 1 : ℚ[X]) k = ((k + 1 : ℕ) : ℚ[X]) *
+      (Ring.multichoose (X + 1 : ℚ[X]) (k + 1) - Ring.multichoose (X + 1 : ℚ[X]) k) := by
+  have h := TauCeti.Ring.add_one_nsmul_multichoose_add_one (X + 1 : ℚ[X]) k
+  rw [nsmul_eq_mul] at h
+  push_cast at h ⊢
+  linear_combination -h
+
+/-- The identity `X Δ(X; k) = (k + 1) (Δ(X; k + 1) - Δ(X; k))` in the `i`-th factor of a product
+`∏ j, Δ(w j; τ j)`. -/
+private theorem mul_prod_aeval_multichoose_X_add_one [DecidableEq ι] (w : ι → F) (τ : ι → ℕ)
+    (i : ι) :
+    w i * ∏ j, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j)) = ((τ i + 1 : ℕ) : F) *
+      (∏ j, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (Function.update τ i (τ i + 1) j)) -
+        ∏ j, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) := by
+  have h := congrArg (aeval (w i)) (X_mul_multichoose_X_add_one (τ i))
+  simp only [map_mul, map_sub, aeval_X, map_natCast] at h
+  have he : ∏ j ∈ univ.erase i,
+      aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (Function.update τ i (τ i + 1) j)) =
+        ∏ j ∈ univ.erase i, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j)) :=
+    prod_congr rfl fun j hj ↦ by rw [Function.update_of_ne (ne_of_mem_erase hj)]
+  rw [← mul_prod_erase univ (fun j ↦ aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j)))
+      (mem_univ i), ← mul_prod_erase univ (fun j ↦ aeval (w j)
+        (Ring.multichoose (X + 1 : ℚ[X]) (Function.update τ i (τ i + 1) j))) (mem_univ i), he,
+    Function.update_self]
+  linear_combination
+    (∏ j ∈ univ.erase i, aeval (w j) (Ring.multichoose (X + 1 : ℚ[X]) (τ j))) * h
+
+/-- **Transfer of approximate vanishing to the derivative system.** Let `K` be an ultrametric
+seminormed commutative ring with `‖1‖ = 1` which is an algebra over a `ℚ`-algebra `F`, and for
+points `w_l ∈ F ^ ι` and `ℓ ∈ K ^ ι` with `‖ℓ i‖ ≤ ϑ` put `x_l = ∑ i, w_{l i} ℓ i`. If
+
+`‖∑_l d_l ∏ i, Δ(w_{l i}; τ i)‖ ≤ ε`
+
+for every `τ` with `∑ i, τ i ≤ N`, where `Δ(X; k) = (X + 1) ⋯ (X + k) / k!` is Baker's binomial
+polynomial, then
+
+`‖∑_l d_l ∏ i, Δ(w_{l i}; τ i) x_l ^ v‖ ≤ ϑ ^ v ε`
+
+whenever `∑ i, τ i + v ≤ N`. This is the approximate form of
+`TauCeti.sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_eq_zero`. The proof uses
+`w Δ(w; k) = (k + 1) (Δ(w; k + 1) - Δ(w; k))`, whose integer factor has norm at most `1`, so each
+factor `x_l` costs only `ϑ`. The hypothesis `0 ≤ ϑ` is needed only when `ι` is empty. -/
+theorem norm_sum_algebraMap_prod_aeval_multichoose_mul_pow_mul_le {s : Finset κ}
+    (w : κ → ι → F) {ℓ : ι → K} {ϑ : ℝ} (hϑ : 0 ≤ ϑ) (hℓ : ∀ i, ‖ℓ i‖ ≤ ϑ) (d : κ → K)
+    {N : ℕ} {ε : ℝ}
+    (h : ∀ τ : ι → ℕ, ∑ i, τ i ≤ N → ‖∑ l ∈ s,
+      algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) * d l‖ ≤ ε)
+    (τ : ι → ℕ) (v : ℕ) (hτv : ∑ i, τ i + v ≤ N) :
+    ‖∑ l ∈ s, algebraMap F K (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+      (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l‖ ≤ ϑ ^ v * ε := by
+  classical
+  have hε : 0 ≤ ε := (norm_nonneg _).trans (h 0 (by simp))
+  induction v generalizing τ with
+  | zero => simpa using h τ (by simpa using hτv)
+  | succ v ih =>
+    -- multiplying by `w_{l i}` raises the order `τ i` by one, with an integer factor
+    set S : (ι → ℕ) → K := fun τ ↦ ∑ l ∈ s, algebraMap F K
+      (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+        (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l with hS
+    have hkey : ∑ l ∈ s, algebraMap F K
+        (∏ i, aeval (w l i) (Ring.multichoose (X + 1 : ℚ[X]) (τ i))) *
+          (∑ i, algebraMap F K (w l i) * ℓ i) ^ (v + 1) * d l =
+        ∑ i, ℓ i * (((τ i + 1 : ℕ) : K) * (S (Function.update τ i (τ i + 1)) - S τ)) := by
+      simp only [hS, pow_succ, mul_sum, sum_mul]
+      rw [sum_comm]
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [← sum_sub_distrib, mul_sum, mul_sum]
+      refine sum_congr rfl fun l _ ↦ ?_
+      have hw := congrArg (algebraMap F K) (mul_prod_aeval_multichoose_X_add_one (w l) τ i)
+      simp only [map_mul, map_sub, map_natCast] at hw
+      linear_combination (ℓ i * (∑ i, algebraMap F K (w l i) * ℓ i) ^ v * d l) * hw
+    have hτ (i : ι) : ∑ j, Function.update τ i (τ i + 1) j = ∑ j, τ j + 1 := by
+      rw [sum_update_of_mem (mem_univ i), ← add_sum_erase univ τ (mem_univ i)]
+      simp only [sdiff_singleton_eq_erase]
+      ring
+    rw [hkey]
+    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i _ ↦ ?_
+    refine (norm_mul_le _ _).trans ?_
+    rw [pow_succ', mul_assoc]
+    refine mul_le_mul (hℓ i) ((norm_mul_le _ _).trans ?_) (norm_nonneg _) hϑ
+    calc ‖((τ i + 1 : ℕ) : K)‖ * ‖S (Function.update τ i (τ i + 1)) - S τ‖
+        ≤ 1 * max ‖S (Function.update τ i (τ i + 1))‖ ‖S τ‖ :=
+          mul_le_mul (IsUltrametricDist.norm_natCast_le_one K _)
+            (IsUltrametricDist.norm_sub_le_max _ _) (norm_nonneg _) zero_le_one
+      _ ≤ ϑ ^ v * ε := by
+          rw [one_mul]
+          exact max_le (ih _ (by rw [hτ]; omega)) (ih _ (by omega))
+
+end ApproximateTransfer
 
 /-- The coefficient length of the translate `Δ(X + x; k)` is at most `(n + k + 1 choose k)`
 whenever `|x| ≤ n`. -/
