@@ -46,7 +46,8 @@ one backward orbit, and the unstable set `f.unstableSet x` is the stable set of 
 * `TauCeti.equivalence_mem_stableSet`, `TauCeti.equivalence_mem_stableSetRateLT`: lying in the same
   stable set is an equivalence relation, so two stable sets are equal or disjoint.
 * `TauCeti.preimage_stableSet`, `TauCeti.preimage_stableSetRateLT`: `T⁻¹(W^s(T x)) = W^s(x)`;
-  `TauCeti.image_stableSet` is the image form for a surjective map.
+  `TauCeti.image_stableSet` is the image form for a surjective map. Similarly
+  `TauCeti.preimage_stableSetOfSet`: `T⁻¹(W^s(Λ)) = W^s(Λ)`.
 * `TauCeti.stableSetOfSet_eq_biUnion`: the stable set of a nonempty finite set `Λ` with
   `T '' Λ ⊆ Λ`, such as a periodic orbit, with `T` continuous at the points of `Λ`, is the union of
   the stable sets of the points of `Λ`. They are pairwise disjoint if `T` is
@@ -287,6 +288,29 @@ theorem stableSet_subset_stableSetOfSet (hΛ : MapsTo T Λ Λ) (hx : x ∈ Λ) :
   squeeze_zero (fun _ ↦ Metric.infDist_nonneg)
     (fun n ↦ Metric.infDist_le_dist_of_mem (hΛ.iterate n hx)) hy
 
+/-- The point `T y` lies in the stable set of `Λ` exactly when `y` does. -/
+@[simp]
+theorem apply_mem_stableSetOfSet_iff : T y ∈ stableSetOfSet T Λ ↔ y ∈ stableSetOfSet T Λ := by
+  simp only [mem_stableSetOfSet_iff, ← iterate_succ_apply]
+  exact tendsto_add_atTop_iff_nat (f := fun n : ℕ ↦ Metric.infDist (T^[n] y) Λ) 1
+
+/-- After any number of steps: `T^[n] y ∈ W^s(Λ)` exactly when `y ∈ W^s(Λ)`. -/
+@[simp]
+theorem iterate_mem_stableSetOfSet_iff (n : ℕ) :
+    T^[n] y ∈ stableSetOfSet T Λ ↔ y ∈ stableSetOfSet T Λ := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [iterate_succ_apply', apply_mem_stableSetOfSet_iff, ih]
+
+/-- The preimage of the stable set of `Λ` is the stable set of `Λ`. -/
+@[simp]
+theorem preimage_stableSetOfSet : T ⁻¹' stableSetOfSet T Λ = stableSetOfSet T Λ :=
+  ext fun _ ↦ by rw [mem_preimage, apply_mem_stableSetOfSet_iff]
+
+/-- The map carries the stable set of `Λ` into itself. -/
+theorem mapsTo_stableSetOfSet : MapsTo T (stableSetOfSet T Λ) (stableSetOfSet T Λ) :=
+  fun _ ↦ apply_mem_stableSetOfSet_iff.2
+
 /-! ### Unstable sets of backward orbits -/
 
 /-- The unstable set of a backward orbit `p` of a map `T`: the points `y` having a backward orbit
@@ -308,6 +332,23 @@ theorem mem_localUnstableSetOfBackwardOrbit_iff {p : ℕ → X} {ε : ℝ} :
     y ∈ localUnstableSetOfBackwardOrbit T p ε ↔
       ∃ q ∈ naturalExtensionHistories T, q 0 = y ∧ ∀ n, dist (q n) (p n) ≤ ε :=
   Iff.rfl
+
+/-- The starting point of a backward orbit lies in its unstable set. -/
+theorem mem_unstableSetOfBackwardOrbit_self {p : ℕ → X} (hp : p ∈ naturalExtensionHistories T) :
+    p 0 ∈ unstableSetOfBackwardOrbit T p :=
+  ⟨p, hp, rfl, by simp⟩
+
+/-- For `0 ≤ ε`, the starting point of a backward orbit lies in its local unstable set of radius
+`ε`. -/
+theorem mem_localUnstableSetOfBackwardOrbit_self {p : ℕ → X} {ε : ℝ}
+    (hp : p ∈ naturalExtensionHistories T) (hε : 0 ≤ ε) :
+    p 0 ∈ localUnstableSetOfBackwardOrbit T p ε :=
+  ⟨p, hp, rfl, fun n ↦ by simpa using hε⟩
+
+/-- The local unstable sets of a backward orbit increase with the radius. -/
+theorem localUnstableSetOfBackwardOrbit_mono {p : ℕ → X} {ε ε' : ℝ} (h : ε ≤ ε') :
+    localUnstableSetOfBackwardOrbit T p ε ⊆ localUnstableSetOfBackwardOrbit T p ε' :=
+  fun _ ⟨q, hq, hq0, hqp⟩ ↦ ⟨q, hq, hq0, fun n ↦ (hqp n).trans h⟩
 
 end TauCeti
 

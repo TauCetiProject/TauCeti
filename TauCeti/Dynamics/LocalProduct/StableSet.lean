@@ -22,6 +22,9 @@ local product structure (Bowen's axioms (A2) and (A3)) has
 ## Main results
 
 * `TauCeti.stableSet_subset_iUnion_preimage_localStableSet`: the inclusion, for any map.
+* `TauCeti.iUnion_preimage_localStableSet_subset_stableSetRateLT`: the reverse inclusion into
+  `W^s_{<c}(x)` for every `c` with `ρ < exp c`, for a map contracting its local stable sets at the
+  rate `ρ`.
 * `TauCeti.stableSet_eq_iUnion_of_contraction`, `TauCeti.stableSetRateLT_eq_iUnion_of_contraction`:
   the equalities, for a map contracting its local stable sets.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_stableSet_eq` and
@@ -56,8 +59,8 @@ theorem stableSet_subset_iUnion_preimage_localStableSet (hδ : 0 < δ) :
 
 /-- If the local stable sets of radius `δ` contract at the rate `ρ`, a point with an iterate in the
 local stable set of an iterate of `x` approaches the orbit of `x` at every rate above `log ρ`. -/
-private theorem iUnion_preimage_localStableSet_subset {ρ C c : ℝ} (hδ : 0 < δ) (hρ₀ : 0 ≤ ρ)
-    (hρ : ρ < Real.exp c) (hC : 0 ≤ C)
+theorem iUnion_preimage_localStableSet_subset_stableSetRateLT {ρ C c : ℝ} (hδ : 0 < δ)
+    (hρ₀ : 0 ≤ ρ) (hρ : ρ < Real.exp c) (hC : 0 ≤ C)
     (hcon : ∀ ⦃x y : X⦄, y ∈ localStableSet T x δ →
       ∀ n : ℕ, dist (T^[n] x) (T^[n] y) ≤ C * ρ ^ n * dist x y) :
     ⋃ n : ℕ, T^[n] ⁻¹' localStableSet T (T^[n] x) δ ⊆ stableSetRateLT T c x := by
@@ -88,7 +91,7 @@ theorem stableSetRateLT_eq_iUnion_of_contraction {ρ C c : ℝ} (hδ : 0 < δ) (
     stableSetRateLT T c x = ⋃ n : ℕ, T^[n] ⁻¹' localStableSet T (T^[n] x) δ :=
   ((stableSetRateLT_subset_stableSet hc).trans
     (stableSet_subset_iUnion_preimage_localStableSet hδ)).antisymm
-      (iUnion_preimage_localStableSet_subset hδ hρ₀ hρ hC hcon)
+      (iUnion_preimage_localStableSet_subset_stableSetRateLT hδ hρ₀ hρ hC hcon)
 
 /-- **Global stable sets from local ones.** If the local stable sets of radius `δ` of `T` contract
 at an exponential rate `ρ < 1`, the stable set of `x` consists of the points with an iterate in the
@@ -99,8 +102,8 @@ theorem stableSet_eq_iUnion_of_contraction {ρ C : ℝ} (hδ : 0 < δ) (hρ₀ :
       ∀ n : ℕ, dist (T^[n] x) (T^[n] y) ≤ C * ρ ^ n * dist x y) (x : X) :
     stableSet T x = ⋃ n : ℕ, T^[n] ⁻¹' localStableSet T (T^[n] x) δ :=
   (stableSet_subset_iUnion_preimage_localStableSet hδ).antisymm
-    ((iUnion_preimage_localStableSet_subset hδ hρ₀ (by simpa using hρ₁) hC hcon).trans
-      (stableSetRateLT_subset_stableSet le_rfl))
+    ((iUnion_preimage_localStableSet_subset_stableSetRateLT hδ hρ₀ (by simpa using hρ₁) hC
+      hcon).trans (stableSetRateLT_subset_stableSet le_rfl))
 
 end TauCeti
 
