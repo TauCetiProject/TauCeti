@@ -23,7 +23,7 @@ cocharacter lattices of the central isogeny `SL₂ → PGL₂`. The induced map 
 
 ## Main results
 
-* `map_toralBinomial`: `[K_y; c choose m]` goes to `[K_(φ y); c choose m]`.
+* `map_mem_integralForm`: the map `U_v(D) → U_v(D')` sends `U_A(D)` into `U_A(D')`.
 * `integralFormMap_id`, `integralFormMap_comp`, `specializedFormMap_id`, `specializedFormMap_comp`:
   functoriality.
 
@@ -45,21 +45,7 @@ variable {ι X Y X' Y' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCo
 
 section Generic
 
-variable {K : Type*} [Field K]
-
-@[simp] theorem map_toralBinomial (φ : CartanDatum.Hom D D') (q u : K) (y : Y) (c : ℤ) (m : ℕ) :
-    map φ q (toralBinomial D q u y c m) = toralBinomial D' q u (φ.toLinearMap y) c m := by
-  rw [toralBinomial_def, toralBinomial_def]
-  refine (DFunLike.congr_fun (comp_laurentEval (map φ q) (kUnitsHom D q (.ofAdd y))) _).trans
-    (congrArg (laurentEval · _) (Units.ext ?_))
-  simp
-
-@[simp] theorem map_simpleToralBinomial (φ : CartanDatum.Hom D D') (q : K) (i : ι) (m : ℕ) :
-    map φ q (simpleToralBinomial D q i m) = simpleToralBinomial D' q i m := by
-  rw [simpleToralBinomial_def, simpleToralBinomial_def, map_toralBinomial, φ.map_simpleTorus,
-    φ.symmetrizer_eq]
-
-variable [Algebra ℤ[T;T⁻¹] K] (φ : CartanDatum.Hom D D')
+variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] (φ : CartanDatum.Hom D D')
 
 /-- The map `U_v(D) → U_v(D')` of a morphism of Cartan data sends `U_A(D)` into `U_A(D')`. -/
 theorem map_mem_integralForm {x : QuantizedEnvelopingAlgebra D (laurentParameter K)}
