@@ -17,16 +17,16 @@ import TauCeti.RingTheory.GradedAlgebra.Generators.BaseChange
 
 Let `R = ℤ[v, v⁻¹, (vⁿ − 1)⁻¹ : n > 0]` be the Serre coefficient ring, and let `f_R` be the
 localized integral form of Lusztig's half, with multidegree pieces `f_(R,ν)`, which are free of
-finite rank. This file proves that Lusztig's form is a perfect pairing on every `f_(R,ν)`; in other
-words its Gram matrix in any basis of `f_(R,ν)` has unit determinant.
+finite rank. This file proves that the form on `f_R` with generator norms `1` is a perfect pairing on
+every `f_(R,ν)`; in other words its Gram matrix in any basis of `f_(R,ν)` has unit determinant.
 
 For every field `K` under `R`, the specialization `K ⊗_R f_R ≅ f_K` identifies the two forms and
 restricts to an isomorphism `K ⊗_R f_(R,ν) ≅ f_(K,ν)` in each multidegree. The form on `f_(K,ν)` is
 nondegenerate, since `f_K` is the quotient by the radical. For the residue fields `K` of `R` this
 says that the form on `f_(R,ν)` is perfect on every fibre, so it is perfect.
 
-Changing the norms of the generators by units keeps the form perfect. This applies to Lusztig's
-norms `(1 - vᵢ⁻²)⁻¹`, which are units of `R` (`isUnit_one_sub_parameter_pow_inv`).
+Changing the norms of the generators by units keeps the form perfect. Lusztig's norms
+`(1 - vᵢ⁻²)⁻¹` are units of `R`, so Lusztig's form is perfect as well.
 
 ## Main definitions
 
@@ -41,8 +41,9 @@ norms `(1 - vᵢ⁻²)⁻¹`, which are units of `R` (`isUnit_one_sub_parameter_
   is perfect.
 * `TauCeti.SerreCoefficientRing.isUnit_det_halfIntegralPairing`: its Gram determinant is a unit.
 * `TauCeti.SerreCoefficientRing.isPerfPair_halfPairing_restrict`: the same for the form on the
-  radical quotient over `R`. By `TauCeti.isPerfPair_halfPairingWithNorms_restrict` it then holds for
-  any generator norms that are units.
+  radical quotient over `R`.
+* `TauCeti.SerreCoefficientRing.isPerfPair_halfPairingWithNorms_restrict_ringInverse`: the same for
+  Lusztig's norms `(1 - vᵢ⁻²)⁻¹`.
 
 ## References
 
@@ -160,9 +161,11 @@ theorem coe_halfIntegralGradedPieceEquiv (ν : I →₀ ℕ) (x : halfIntegralGr
 instance (ν : I →₀ ℕ) : Module.Free 𝓡 (halfIntegralGradedPiece D ν) :=
   .of_equiv (halfIntegralGradedPieceEquiv D ν).symm
 
-/-- **The pairing on the localized integral form is perfect** in every multidegree. -/
+/-- **The pairing on the localized integral form is perfect** in every multidegree. The generators
+have norm `1`. -/
 instance isPerfPair_halfIntegralPairing_restrict (ν : I →₀ ℕ) :
     ((halfIntegralPairing D).restrict (halfIntegralGradedPiece D ν)).IsPerfPair := by
+  -- Instance search does not find the group structure on the piece.
   let _ : AddCommGroup (halfIntegralGradedPiece D ν) := Module.addCommMonoidToAddCommGroup 𝓡
   refine (LinearMap.isPerfPair_iff_forall_residueField (R := 𝓡)
     (M := halfIntegralGradedPiece D ν) (N := halfIntegralGradedPiece D ν)
@@ -184,6 +187,7 @@ instance isPerfPair_halfIntegralPairing_restrict (ν : I →₀ ℕ) :
 theorem isUnit_det_halfIntegralPairing {ν : I →₀ ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι 𝓡 (halfIntegralGradedPiece D ν)) :
     IsUnit (Matrix.of fun i j => halfIntegralPairing D (b i) (b j)).det := by
+  -- Instance search does not find the group structure on the piece.
   let _ : AddCommGroup (halfIntegralGradedPiece D ν) := Module.addCommMonoidToAddCommGroup 𝓡
   have h := Module.Basis.isUnit_det_of_isPerfPair (R := 𝓡) (M := halfIntegralGradedPiece D ν)
     (N := halfIntegralGradedPiece D ν) b b
@@ -207,7 +211,8 @@ private theorem coe_pieceEquiv (ν : I →₀ ℕ) (x : halfGradedPiece χ₀ h�
     (pieceEquiv D ν x : halfIntegralForm D) = halfIntegralFormEquiv D x :=
   (rfl)
 
-/-- **Lusztig's form over the coefficient ring is perfect** in every multidegree. -/
+/-- **The form with generator norms `1` over the coefficient ring is perfect** in every
+multidegree. -/
 instance isPerfPair_halfPairing_restrict (ν : I →₀ ℕ) :
     ((halfPairing χ₀ h₀).restrict (halfGradedPiece χ₀ h₀ ν)).IsPerfPair := by
   have h : (halfPairing χ₀ h₀).restrict (halfGradedPiece χ₀ h₀ ν) =
@@ -233,5 +238,14 @@ theorem isUnit_one_sub_parameter_pow_inv (i : I) :
       Units.inv_mul]
   rw [he]
   exact (Units.isUnit _).mul h
+
+/-- **Lusztig's form is perfect** in every multidegree: the form over the coefficient ring whose
+generators have the norms `(1 - vᵢ⁻²)⁻¹`. -/
+theorem isPerfPair_halfPairingWithNorms_restrict_ringInverse (ν : I →₀ ℕ) :
+    ((halfPairingWithNorms χ₀ h₀ fun i =>
+        Ring.inverse (1 - (((parameter ^ D.symmetrizer i) ^ 2)⁻¹ : 𝓡ˣ) : 𝓡)).restrict
+      (halfGradedPiece χ₀ h₀ ν)).IsPerfPair :=
+  isPerfPair_halfPairingWithNorms_restrict χ₀ h₀
+    (fun i => (isUnit_one_sub_parameter_pow_inv D i).ringInverse) ν
 
 end TauCeti.SerreCoefficientRing

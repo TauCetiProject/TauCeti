@@ -204,8 +204,8 @@ theorem halfScale_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
       rw [halfScale_generator, ← halfGradedPiece_eq_wordSpan]
       exact Submodule.smul_mem _ _ (halfGenerator_mem_halfGradedPiece χ hχ i)) hx
 
-/-- If Lusztig's form is perfect on a multidegree component, then so is the form with any generator
-norms that are units. -/
+/-- If the form with generator norms `1` is perfect on a multidegree component, then so is the form
+with any generator norms that are units. -/
 theorem isPerfPair_halfPairingWithNorms_restrict {c : I → R} (hc : ∀ i, IsUnit (c i)) (ν : I →₀ ℕ)
     [((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).IsPerfPair] :
     ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).IsPerfPair := by
