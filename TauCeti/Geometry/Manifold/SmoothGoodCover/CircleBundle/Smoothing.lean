@@ -88,7 +88,8 @@ private theorem exists_continuousOn_inter_circleExp_eq (i j : C.Index) {g : M �
       (C.openSet i ∩ C.openSet j : Set M) := by simp
   rw [← h] at hg ha ⊢
   have := C.contractibleSpace_inf {i, j} (Finset.insert_nonempty i {j}) ⟨a, ha⟩
-  have := IM.locallyPathConnectedSpace_of_chartedSpace (({i, j} : Finset C.Index).inf C.openSet)
+  have := IM.locallyPathConnectedSpace_of_chartedSpace
+    (({i, j} : Finset C.Index).inf C.openSet : Opens M)
   obtain ⟨t, ht⟩ := Circle.exp_surjective (g a)
   obtain ⟨f, hf, -, hfg⟩ := Circle.isCoveringMap_exp.exists_continuousOn_lift hg ha ht
   exact ⟨f, hf, hfg⟩
@@ -113,9 +114,12 @@ theorem exists_isContMDiffGroupCocycle_isContMDiffCohomologous_zero
   -- The defects of the logarithms are `C^n`, since their exponential is `1`.
   have hdefect (i j l : C.Index) : ContMDiffOn IM 𝓘(ℝ) n (fun x ↦ f i j x - (f i l x - f j l x))
       (C.openSet l ∩ (C.openSet i ∩ C.openSet j)) := by
-    refine (hexpn.comp_contMDiffOn_iff (((hf i j).mono inter_subset_right).sub
-      (((hf i l).mono fun x hx ↦ ⟨hx.2.1, hx.1⟩).sub
-        ((hf j l).mono fun x hx ↦ ⟨hx.2.2, hx.1⟩)))).1
+    have hij := (hf i j).mono (inter_subset_right (s := (C.openSet l : Set M)))
+    have hil : ContinuousOn (f i l) (C.openSet l ∩ (C.openSet i ∩ C.openSet j)) :=
+      (hf i l).mono fun x hx ↦ ⟨hx.2.1, hx.1⟩
+    have hjl : ContinuousOn (f j l) (C.openSet l ∩ (C.openSet i ∩ C.openSet j)) :=
+      (hf j l).mono fun x hx ↦ ⟨hx.2.2, hx.1⟩
+    refine (hexpn.comp_contMDiffOn_iff (hij.fun_sub (hil.fun_sub hjl))).1
       ((contMDiffOn_const (c := 1)).congr fun x hx ↦ ?_)
     rw [Function.comp_apply, Circle.exp_sub, Circle.exp_sub, hexp i j x hx.2,
       hexp i l x ⟨hx.2.1, hx.1⟩, hexp j l x ⟨hx.2.2, hx.1⟩, ← hc.mul_eq i j l x ⟨hx.2, hx.1⟩]
@@ -169,7 +173,7 @@ theorem isContMDiffCohomologous_of_zero {c c' : C.Index → C.Index → M → Ci
   obtain ⟨S, hS, hSH, -⟩ := exists_contMDiffOn_eq_smul_sub_of_cocycle (I := IM) (n := n) (R := ℝ)
     (ψ := fun _ _ _ ↦ 1) (ξ := fun i j x ↦ H i x - H j x) (fun i ↦ (C.openSet i).isOpen)
     C.iUnion_openSet (fun i j ↦ (hexpn.comp_contMDiffOn_iff
-      (((hH i).mono inter_subset_left).sub ((hH j).mono inter_subset_right))).1
+      (((hH i).mono inter_subset_left).fun_sub ((hH j).mono inter_subset_right))).1
         (((hc.contMDiffOn i j).inv.mul (hc'.contMDiffOn i j)).congr fun x hx ↦ by
           simp [hquot i j x hx])) (by simp)
   refine isContMDiffCohomologous_iff.2 ⟨fun i x ↦ Circle.exp (-S i x),
