@@ -60,7 +60,7 @@ quadric `x*Jx = δ⁻¹β`, and the continuity makes the family unique at every 
 * `TauCeti.HermitianPlace.IsDisintegration.map_withDensity`: the image of `f μ` under the form,
   read in the skew elements, has density `β ↦ ∫ f dl_β`.
 * `TauCeti.HermitianPlace.IsDisintegration.integral_smul_comp_quadricIndex`: the integral of
-  `f(x) φ(x*Jx)` as an integral over the skew elements.
+  `f(x) φ(quadricIndex(x*Jx))` as an integral over the skew elements.
 * `TauCeti.HermitianPlace.IsDisintegration.integrable_toReal_lintegral`: the fibre integrals are
   integrable over the skew elements, if `μ` is finite on compact sets.
 * `TauCeti.HermitianPlace.IsDisintegration.regular`: the fibres of a disintegration are regular.
@@ -283,9 +283,10 @@ theorem IsDisintegration.map_withDensity (hl : P.IsDisintegration J μ l) {f : (
     _ = _ := h
     _ = _ := lintegral_congr fun β ↦ by by_cases hβ : β ∈ s <;> simp [hβ]
 
-/-- If `(l_β)` disintegrates `μ` along `x ↦ x*Jx`, then `∫ f(x) φ(x*Jx) dμ(x)`, for `f ≥ 0`
-continuous with compact support and `φ` a function of the form read in the skew elements, is the
-integral over the skew elements of `φ(β) ∫ f dl_β`. -/
+/-- If `(l_β)` disintegrates `μ` along `x ↦ x*Jx`, then `∫ f(x) φ(quadricIndex(x*Jx)) dμ(x)`, for
+`f ≥ 0` continuous with compact support and `φ` a function on the skew elements, is the integral
+over the skew elements of `φ(β) ∫ f dl_β`. For hermitian `J` the skew element `quadricIndex(x*Jx)`
+is `δ x*Jx`. -/
 theorem IsDisintegration.integral_smul_comp_quadricIndex [NormedSpace ℝ E]
     (hl : P.IsDisintegration J μ l) (f : C_c(ι → A, ℝ≥0)) {φ : skewAdjoint A → E}
     (hφ : StronglyMeasurable φ) :

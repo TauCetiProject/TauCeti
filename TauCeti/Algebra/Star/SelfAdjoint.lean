@@ -208,6 +208,7 @@ theorem Units.isSelfAdjoint_coe_inv {R : Type*} [Monoid R] [StarMul R] {u : Rˣ}
   hu.of_mul_eq_one u.mul_inv
 
 /-- A unit is self-adjoint exactly when its inverse is. -/
+@[simp]
 theorem Units.isSelfAdjoint_coe_inv_iff {R : Type*} [Monoid R] [StarMul R] {u : Rˣ} :
     IsSelfAdjoint ((u⁻¹ : Rˣ) : R) ↔ IsSelfAdjoint (u : R) :=
   ⟨fun h ↦ inv_inv u ▸ Units.isSelfAdjoint_coe_inv h, Units.isSelfAdjoint_coe_inv⟩
