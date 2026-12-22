@@ -115,9 +115,8 @@ theorem maximalIntegralCurve_add
     exists_common_Ioo_maximalIntegralCurveInterval hv ht hts
   have hshift : IsMIntegralCurveOn (maximalIntegralCurve v x ∘ (· + t)) v
       (Ioo (a - t) (b - t)) := by
-    convert hγ.comp_add t using 1
-    ext r
-    simp only [mem_Ioo, mem_ofPred_eq, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
+    rw [← preimage_add_const_Ioo]
+    exact hγ.comp_add t
   have h0shift : (0 : ℝ) ∈ Ioo (a - t) (b - t) :=
     ⟨by linarith [ht'.1], by linarith [ht'.2]⟩
   have hsshift : s ∈ Ioo (a - t) (b - t) :=

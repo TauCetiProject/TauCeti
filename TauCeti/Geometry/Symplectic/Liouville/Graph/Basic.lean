@@ -169,19 +169,24 @@ end Domain
 
 variable [TopologicalSpace S] [ChartedSpace H' S]
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
+variable [I.Boundaryless] [T2Space M]
 
 section Flow
 
-variable [IsManifold I 1 M] (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
-include hZ hc
+variable [IsManifold I 1 M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+include hZ
 
 /-- The Liouville graph of a continuous nowhere vanishing function over a continuous map is
-continuous. -/
-theorem continuous_liouvilleGraph (hι : Continuous ι) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
+continuous if the trajectories are defined up to the prescribed times. -/
+theorem continuous_liouvilleGraph [CompleteSpace E] (hι : Continuous ι) (hf : Continuous f)
+    (hf₀ : ∀ s, f s ≠ 0) (hdom : ∀ s, (Real.log (f s), ι s) ∈ flowDomain Z) :
     Continuous (liouvilleGraph Z ι f) := by
   rw [liouvilleGraph_def]
-  exact (continuous_flowOf_comp hc hZ hι).comp ((hf.log hf₀).prodMk continuous_id)
+  exact (contMDiffOn_flowOf le_rfl hZ).continuousOn.comp_continuous
+    ((hf.log hf₀).prodMk hι) hdom
+
+variable [FiniteDimensional ℝ E] (hc : IsCompleteVectorField Z)
+include hc
 
 /-- **The radial homotopy.** For a continuous positive function `f`, the Liouville graphs of the
 functions `(1 - τ) f + τ`, `τ ∈ [0, 1]`, form a homotopy from the Liouville graph of `f` to the map
@@ -190,14 +195,15 @@ graph to the loop of `ι` along the trajectories of `Z`. -/
 noncomputable def liouvilleGraphHomotopy (hι : Continuous ι) (hf : Continuous f)
     (hf₀ : ∀ s, 0 < f s) :
     ContinuousMap.Homotopy ⟨liouvilleGraph Z ι f,
-      continuous_liouvilleGraph hZ hc hι hf fun s ↦ (hf₀ s).ne'⟩ ⟨ι, hι⟩ where
+      continuous_liouvilleGraph hZ hι hf (fun s ↦ (hf₀ s).ne') (fun _ ↦ hc.mem_flowDomain _ _)⟩
+      ⟨ι, hι⟩ where
   toFun := liouvilleGraph Z (ι ∘ Prod.snd) fun p : unitInterval × S ↦ (1 - (p.1 : ℝ)) * f p.2 + p.1
   continuous_toFun := by
     have hpos (p : unitInterval × S) : 0 < (1 - (p.1 : ℝ)) * f p.2 + p.1 := by
       nlinarith [unitInterval.nonneg p.1, hf₀ p.2,
         mul_nonneg (sub_nonneg.2 (unitInterval.le_one p.1)) (hf₀ p.2).le]
-    exact continuous_liouvilleGraph hZ hc (hι.comp continuous_snd) (by fun_prop)
-      fun p ↦ (hpos p).ne'
+    exact continuous_liouvilleGraph hZ (hι.comp continuous_snd) (by fun_prop)
+      (fun p ↦ (hpos p).ne') (fun _ ↦ hc.mem_flowDomain _ _)
   map_zero_left s := by simp
   map_one_left s := by simp
 
@@ -261,6 +267,8 @@ theorem isTransverseAlong_liouvilleGraph (hι : MDifferentiable J I ι)
 
 end Flow
 
+variable [FiniteDimensional ℝ E]
+
 /-- **The graph restricts the primitive to `f` times its restriction.** If `Z` is the Liouville
 field of a differentiable one-form `α`, `ι_Z dα = α`, then the Liouville graph
 `s ↦ φ_{log f(s)}(ι s)` pulls `α` back to `f ι^* α` at every point `s` where `ι` and `f` are
@@ -322,8 +330,8 @@ theorem isClosedEmbedding_liouvilleGraph [CompactSpace S] (h : IsLiouvilleDomain
     (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (hι : Continuous ι)
     (hιi : Injective ι) (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
     Topology.IsClosedEmbedding (liouvilleGraph Z ι f) :=
-  (continuous_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
-    hf₀).isClosedEmbedding (h.injective_liouvilleGraph hZ hc hιi hιW)
+  (continuous_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hι hf hf₀
+    (fun _ ↦ hc.mem_flowDomain _ _)).isClosedEmbedding (h.injective_liouvilleGraph hZ hc hιi hιW)
 
 /-! ### Closed characteristics of a graph and closed Reeb orbits -/
 

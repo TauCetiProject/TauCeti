@@ -240,8 +240,8 @@ private theorem axis_add_smul_cutoff [CompleteSpace E] {ℓ : StrongDual ℝ E} 
     · exact Or.inl (hχ1 τ h)
     · exact Or.inr (by simpa [hℓ] using h)
   refine ⟨hw, fun t ht ↦ ?_, ?_⟩
-  · simpa using flowOf_smul_of_eqOn_transverseDilationField hℓ haΨ hw hU₁ hwU (hseg ht)
-  · have h := hasFDerivAt_flowOf_of_eqOn_transverseDilationField hℓ haΨ hw hU₁ hwU
+  · simpa using flowOf_smul_of_eqOn_transverseDilationField hℓ haΨ hU₁ hwU (hseg ht)
+  · have h := hasFDerivAt_flowOf_of_eqOn_transverseDilationField hℓ haΨ hU₁ hwU
       (hseg ⟨hσ, le_rfl⟩)
     rwa [zero_add, zero_smul, hΨ₁ σ hs₁, hΨ₀ 0 hs₀, mul_one, mul_zero, sub_zero] at h
 

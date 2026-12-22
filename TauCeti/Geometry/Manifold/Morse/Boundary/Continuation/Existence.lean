@@ -414,7 +414,7 @@ private theorem timeDependentFlowOf_windowField_eq_orderedFlowOf
         windowField_fst_of_mem i _ ⟨by linarith [hw'.1], by linarith [hw'.2]⟩]
   -- Each step rises from `0` to `1` across its window, so the ordered flow runs for the times `τ`.
   simp only [Fin.rev_last, Fin.rev_zero] at hmid
-  rw [hmid]
+  rw [hmid.2]
   congr 1
   funext i
   obtain ⟨h₁, h₀⟩ := cast_rev_succ_add_one_and_cast_rev_castSucc i

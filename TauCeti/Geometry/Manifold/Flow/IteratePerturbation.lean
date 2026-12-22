@@ -199,9 +199,10 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
   have hV : CMDiff 1 (fun x ↦ (⟨x, V x⟩ : TangentBundle I M)) :=
     (hv.add_section hW'.const_smul_section).of_le (by simp)
   -- `V` agrees with `v` along the orbit of `p j`, so it has the same trajectory there.
-  have htraj := flowOf_eq_of_forall_mem_Icc_eq hv1 hV (hT j) (hP j) (hp j) fun t _ ↦ by
-    simp only [V, Pi.add_apply, Pi.smul_apply, Finset.sum_eq_zero fun i _ ↦ hWorb' i j t,
-      smul_zero, add_zero]
+  have htraj := flowOf_eq_of_forall_mem_Icc_eq hv1 (fun _ _ ↦ hV _) (hT j) (hP j) (hp j)
+      fun t _ ↦ by
+        simp only [V, Pi.add_apply, Pi.smul_apply, Finset.sum_eq_zero fun i _ ↦ hWorb' i j t,
+          smul_zero, add_zero]
   -- Near the orbit of `p j`, outside the supports of the other `W i`, the field is `v + a • W j`.
   have hVU : EqOn (v + a • W j) V (⋃ i ∈ ({j}ᶜ : Set ι), K i)ᶜ := fun x hx ↦ by
     change v x + a • W j x = v x + a • (∑ i, W i x)

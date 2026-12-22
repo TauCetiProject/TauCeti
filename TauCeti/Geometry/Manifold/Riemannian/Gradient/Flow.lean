@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 public import TauCeti.Geometry.Manifold.Riemannian.Killing.Flow
 public import TauCeti.Geometry.Manifold.Flow.FlowOut
+public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Flow.LevelProduct
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 
@@ -65,17 +66,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] {f : M → ℝ}
 
-/-- The flow-out of a level by a complete Killing unit gradient has the product metric. -/
-theorem inner_mfderiv_globalFlow_mgradient_comp
+/-- The flow-out of a level by a Killing gradient has the product metric at each point where
+the trajectory exists and the initial gradient has unit length. -/
+theorem inner_mfderiv_flowOf_mgradient_comp
     {F K S : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace K]
     {J : ModelWithCorners ℝ F K} [TopologicalSpace S] [ChartedSpace K S]
-    {ι : S → M} (hc : IsCompleteVectorField (mgradient I f))
-    (hkill : IsKillingField I (mgradient I f))
-    (hunit : ∀ x, inner ℝ (mgradient I f x) (mgradient I f x) = 1)
-    (p : ℝ × S) (hι : MDifferentiableAt J I ι p.2)
+    {ι : S → M} (hkill : IsKillingField I (mgradient I f))
+    (p : ℝ × S) (ht : (p.1, ι p.2) ∈ flowDomain (mgradient I f))
+    (hunit : inner ℝ (mgradient I f (ι p.2)) (mgradient I f (ι p.2)) = 1)
+    (hι : MDifferentiableAt J I ι p.2)
     {c : ℝ} (hlevel : f ∘ ι =ᶠ[𝓝 p.2] fun _ ↦ c)
     (a b : ℝ) (v w : TangentSpace J p.2) :
-    let φ := globalFlow (mgradient I f) (hkill.contMDiff.of_le (by simp)) hc
+    let φ := flowOf (mgradient I f)
     inner ℝ
         (mfderiv (𝓘(ℝ).prod J) I (fun z : ℝ × S ↦ φ z.1 (ι z.2)) p
           ((tangentSpaceProdEquiv p).symm (a, v)))
@@ -83,8 +85,10 @@ theorem inner_mfderiv_globalFlow_mgradient_comp
           ((tangentSpaceProdEquiv p).symm (b, w))) =
       a * b + inner ℝ (mfderiv J I ι p.2 v) (mfderiv J I ι p.2 w) := by
   dsimp only
-  rw [mfderiv_globalFlow_comp_apply hc _ p hι, mfderiv_globalFlow_comp_apply hc _ p hι]
-  rw [← flowOf_eq_globalFlow, hkill.inner_mfderiv_flowOf (hc.mem_flowDomain _ _)]
+  have hd := mfderiv_flowOf_comp_apply_eq_mfderiv_flowOf (hkill.contMDiff.of_le (by simp))
+    (p := p) ht hι
+  rw [hd, hd, hkill.inner_mfderiv_flowOf ht, tangentSpaceProdEquiv_symm_apply,
+    tangentSpaceProdEquiv_symm_apply]
   have hv := inner_mgradient_mfderiv_eq_zero_of_eventuallyEq_const
     (I := I) (J := J) (ι := ι) p.2 v hlevel
   have hw := inner_mgradient_mfderiv_eq_zero_of_eventuallyEq_const
@@ -126,8 +130,8 @@ theorem inner_mfderiv_zeroLevelProductDiffeomorph
   obtain ⟨⟨a, v⟩, rfl⟩ := (tangentSpaceProdEquiv p).symm.surjective v
   obtain ⟨⟨b, w⟩, rfl⟩ := (tangentSpaceProdEquiv p).symm.surjective w
   simp only [ContinuousLinearEquiv.apply_symm_apply, hL]
-  rw [Flow.coe_zeroLevelProductDiffeomorph]
-  exact inner_mfderiv_globalFlow_mgradient_comp hc hkill hunit p
+  rw [Flow.coe_zeroLevelProductDiffeomorph, ← flowOf_eq_globalFlow]
+  exact inner_mfderiv_flowOf_mgradient_comp hkill p (hc.mem_flowDomain _ _) (hunit _)
     (hι.contMDiff.mdifferentiableAt (by simp))
     (Filter.Eventually.of_forall fun z ↦ z.property) a b v w
 

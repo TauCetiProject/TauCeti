@@ -574,8 +574,12 @@ private theorem timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorFie
     (fun u hu ↦ (hz u hu).1) (fun u hu ↦ (hw u hu).1)
     (fun u hu he ↦ ?_) ht₀ h₀ t ht
   -- Where the trajectories meet, both fields are the Gray vector field.
-  filter_upwards [hXB u hu _ (hz u hu).2, hYB u hu _ (he ▸ (hw u hu).2)] with q hq hq'
-  rw [hq, hq']
+  have hc : ContinuousAt (fun v ↦ (v, timeDependentFlowOf Y 0 v w)) u :=
+    continuousAt_id.prodMk (hasMFDerivAt_timeDependentFlowOf hY (hw u hu).1).continuousAt
+  have heq : ∀ᶠ q : ℝ × M in 𝓝 (u, timeDependentFlowOf Y 0 u w), X q.1 q.2 = Y q.1 q.2 := by
+    filter_upwards [hXB u hu _ (he ▸ (hz u hu).2), hYB u hu _ (hw u hu).2] with q hq hq'
+    exact hq.trans hq'.symm
+  exact hc.preimage_mem_nhds heq
 
 variable (hsmooth : IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) ∞ (Module.finrank ℝ E - 1)
     (fun p : ℝ × M ↦ (ξ p.1 p.2).map (LinearMap.inr ℝ ℝ E)))

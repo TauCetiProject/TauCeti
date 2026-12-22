@@ -100,12 +100,13 @@ theorem exists_contMDiffOn_mvfderiv_eq_of_isTransverseAlong
     (s := fun y : S ↦ ((0 : ℝ), y))
     (by
       rintro _ ⟨y, rfl⟩
-      exact ⟨mem_flowDomain_zero (hZ₁ _), isLocalDiffeomorphAt_flowOf_comp_zero hn hZ
+      exact ⟨mem_flowDomain_zero (hZ₁ _), isLocalDiffeomorphAt_flowOf_comp_of_notMem_range hn hZ
+        (mem_flowDomain_zero (hZ₁ _))
         (Filter.Eventually.of_forall hι) BoundarylessManifold.isInteriorPoint
         (himm y) (isTransverseAlong_iff.1 htr y) hdim⟩)
     (continuous_const.prodMk continuous_id) Prod.snd continuous_snd (fun _ ↦ rfl)
     (by simpa only [Function.comp_def, hF0] using hind)
-  obtain ⟨h, hh, -, hzero, hderiv⟩ := exists_mvfderiv_apply_eq_of_flowOut hn hZ hg hι Ψ
+  obtain ⟨h, hh, -, hzero, hderiv⟩ := exists_mvfderiv_apply_eq_of_flowOut hn hZ hg (ι := ι) Ψ
     fun q hq ↦ ⟨(hΨD hq).1, congrFun hΨ q⟩
   refine ⟨Ψ.target, Ψ.open_target, ?_, h, hh, fun y ↦ hzero y (hsΨ ⟨y, rfl⟩), hderiv⟩
   rintro _ ⟨y, rfl⟩

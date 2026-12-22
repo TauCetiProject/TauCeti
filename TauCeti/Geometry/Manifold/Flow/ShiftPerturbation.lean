@@ -125,8 +125,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
     simp only [S, mem_preimage, mem_Icc, map_smul, hℓ, smul_eq_mul, mul_one] at h
     exact hσV τ ⟨by linarith, by linarith⟩
   obtain ⟨Z, hZ, hZc, hZU, hZout, δ, hδ, hflowE⟩ := exists_contDiff_flowOf_add_apply_eq hℓ
-    (v := fun _ : E ↦ u) (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) hU'
-    (fun _ _ ↦ rfl) hσ hσU'
+    (v := fun _ : E ↦ u) hU' (fun _ _ ↦ rfl) hσ hσU'
   have hZslab : tsupport Z ⊆ S :=
     closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h))) hS
   have hZUV : tsupport Z ⊆ U ∩ V := fun z hz ↦

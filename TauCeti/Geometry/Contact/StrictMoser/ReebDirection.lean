@@ -87,7 +87,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- **The Reeb-direction equation along a flow-out.** Let `α_t` be a smooth family of contact
 forms on `M`, with Reeb fields `R_t`, and let `e` be a smooth partial diffeomorphism from
 `ℝ × (ℝ × S)` to `ℝ × M` which on its source is the flow-out
-`(σ, (t, s)) ↦ (t, φ^{R_t}_σ(ι s))` of a smooth map `ι : S → M`. Then there is a function `h`
+`(σ, (t, s)) ↦ (t, φ^{R_t}_σ(ι s))` of a map `ι : S → M`. Then there is a function `h`
 on `ℝ × M`, smooth on the target of `e`, given on it by
 `h(t, φ^{R_t}_σ(ι s)) = ∫₀^σ -(∂_t α_t)(R_t)(φ^{R_t}_u(ι s)) du`, which vanishes at `(t, ι s)`
 whenever `(0, (t, s))` lies in the source of `e`, and which solves the Reeb-direction equation
@@ -95,7 +95,7 @@ whenever `(0, (t, s))` lies in the source of `e`, and which solves the Reeb-dire
 theorem exists_mvfderiv_apply_reebVectorField_eq_of_flowOut
     (α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) ℝ 1)
     (hc : ∀ t, (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).IsContactForm)
-    {ι : S → M} (hι : ContMDiff J I ∞ ι)
+    {ι : S → M}
     (e : PartialDiffeomorph (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℝ).prod J)) (𝓘(ℝ, ℝ).prod I) (ℝ × (ℝ × S))
       (ℝ × M) ∞)
     (he : ∀ p ∈ e.source,
@@ -139,8 +139,7 @@ theorem exists_mvfderiv_apply_reebVectorField_eq_of_flowOut
     ⟨mem_flowDomain_verticalField_iff.2 (he p hp).1,
       (he p hp).2.trans (flowOf_verticalField (hRt p.2.1) _ _).symm⟩
   obtain ⟨h, hsmooth, hval, hzero, hderiv⟩ := exists_mvfderiv_apply_eq_of_flowOut (n := (⊤ : ℕ∞))
-    le_top hV hfsmooth ((contMDiff_fst.prodMk (hι.comp contMDiff_snd) :
-      ContMDiff (𝓘(ℝ, ℝ).prod J) (𝓘(ℝ, ℝ).prod I) ∞ fun q : ℝ × S ↦ (q.1, ι q.2))) e he'
+    le_top hV hfsmooth (ι := fun q : ℝ × S ↦ (q.1, ι q.2)) e he'
   refine ⟨h, hsmooth, fun p hp ↦ ?_, fun t s hs ↦ hzero (t, s) hs, fun p hp ↦ ?_⟩
   · -- Along the vertical field the parameter stays fixed, so the trajectory integral of `f` is
     -- the trajectory integral of the slice of `f` along the Reeb field `R_t`.

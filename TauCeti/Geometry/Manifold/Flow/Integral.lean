@@ -277,7 +277,7 @@ theorem contMDiffOn_flowIntegral {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
 /-! ### The transport equation -/
 
 /-- **The transport equation along a flow-out.** Let `v` be a `C^n` vector field and `f` a `C^n`
-function, `1 ≤ n`, let `ι : S → M` be a `C^n` map, and let `e` be a `C^n` partial diffeomorphism
+function, `1 ≤ n`, let `ι : S → M` be a map, and let `e` be a `C^n` partial diffeomorphism
 from `ℝ × S` to `M` that agrees on its source with the flow-out `(t, s) ↦ φₜ(ι s)`. Then there is
 a function `h`, `C^n` on the target of `e`, with `h(φₜ(ι s)) = ∫₀ᵗ f(φᵤ(ι s)) du` for `(t, s)` in
 the source, so that `h` vanishes at `ι s` when `(0, s)` is in the source, and which solves the
@@ -286,7 +286,7 @@ theorem exists_mvfderiv_apply_eq_of_flowOut {n : ℕ∞} (hn : 1 ≤ n) [IsManif
     (hv : CMDiff n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hf : ContMDiff I 𝓘(ℝ, F) n f)
     {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] {ι : S → M}
-    (hι : ContMDiff J I n ι) (e : PartialDiffeomorph (𝓘(ℝ, ℝ).prod J) I (ℝ × S) M n)
+    (e : PartialDiffeomorph (𝓘(ℝ, ℝ).prod J) I (ℝ × S) M n)
     (he : ∀ p ∈ e.source, (p.1, ι p.2) ∈ flowDomain v ∧ e p = flowOf v p.1 (ι p.2)) :
     ∃ h : M → F, ContMDiffOn I 𝓘(ℝ, F) n h e.target ∧
       (∀ p ∈ e.source, h (e p) = flowIntegral v f p.1 (ι p.2)) ∧
@@ -294,15 +294,24 @@ theorem exists_mvfderiv_apply_eq_of_flowOut {n : ℕ∞} (hn : 1 ≤ n) [IsManif
       ∀ x ∈ e.target, mvfderiv I h x (v x) = f x := by
   have hv₁ : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) := hv.of_le (by exact_mod_cast hn)
   set G : ℝ × S → F := fun q ↦ flowIntegral v f q.1 (ι q.2) with hG
+  -- The chart recovers the initial point by flowing backwards on its source.
+  have hι : ContMDiffOn (𝓘(ℝ).prod J) I n (fun p : ℝ × S ↦ ι p.2) e.source := by
+    have hneg : ContMDiff (𝓘(ℝ).prod J) 𝓘(ℝ) n (fun p : ℝ × S ↦ -p.1) :=
+      contDiff_neg.contMDiff.comp contMDiff_fst
+    refine ((contMDiffOn_flowOf hn hv).comp
+      (hneg.contMDiffOn.prodMk e.contMDiffOn_toFun) ?_).congr ?_
+    · intro p hp
+      simpa only [mem_preimage, (he p hp).2] using neg_mem_flowDomain_flowOf (he p hp).1
+    · intro p hp
+      simp only [comp_apply, (he p hp).2, flowOf_neg_flowOf hv₁ (he p hp).1]
   have hGsmooth : ContMDiffOn (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, F) n G e.source :=
     (contMDiffOn_flowIntegral hn hv hf).comp
-      (contMDiff_fst.prodMk (hι.comp contMDiff_snd)).contMDiffOn fun q hq ↦ (he q hq).1
+      (contMDiff_fst.contMDiffOn.prodMk hι) fun q hq ↦ (he q hq).1
   have hGe (p : ℝ × S) (hp : p ∈ e.source) : G (e.toPartialEquiv.symm (e p)) = G p :=
     congrArg G (e.toPartialEquiv.left_inv hp)
   have hsmooth : ContMDiffOn I 𝓘(ℝ, F) n (G ∘ e.toPartialEquiv.symm) e.target :=
     hGsmooth.comp e.contMDiffOn_invFun fun x hx ↦ e.toPartialEquiv.map_target hx
-  refine ⟨G ∘ e.toPartialEquiv.symm, hsmooth, fun p hp ↦ hGe p hp, fun s hs ↦ ?_,
-    fun x hx ↦ ?_⟩
+  refine ⟨G ∘ e.toPartialEquiv.symm, hsmooth, hGe, fun s hs ↦ ?_, fun x hx ↦ ?_⟩
   · have h0 : e (0, s) = ι s := by rw [(he _ hs).2, flowOf_zero]
     rw [← h0, comp_apply, hGe _ hs]
     simp only [hG, flowIntegral_zero]
@@ -311,31 +320,23 @@ theorem exists_mvfderiv_apply_eq_of_flowOut {n : ℕ∞} (hn : 1 ≤ n) [IsManif
     have hps : p ∈ e.source := e.toPartialEquiv.map_target hx
     have hxp : e p = x := e.toPartialEquiv.right_inv hx
     obtain ⟨hpdom, hpe⟩ := he p hps
+    have hx0 := mem_flowDomain_zero (hv₁ x)
     -- Along the trajectory through `x`, `h(φ_σ x) = I(t, ι s) + I(σ, x)` for small `σ`.
     have hev : (fun σ ↦ (G ∘ e.toPartialEquiv.symm) (flowOf v σ x)) =ᶠ[𝓝 0]
         fun σ ↦ flowIntegral v f p.1 (ι p.2) + flowIntegral v f σ x := by
       have h₁ : ∀ᶠ σ in 𝓝 (0 : ℝ), (p.1 + σ, p.2) ∈ e.source :=
         (Continuous.prodMk (continuous_const.add continuous_id) continuous_const).continuousAt
           |>.preimage_mem_nhds (e.open_source.mem_nhds (by simpa using hps))
-      have h₂ : ∀ᶠ σ in 𝓝 (0 : ℝ), (σ, x) ∈ flowDomain v :=
-        (continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds
-          ((isOpen_flowDomain hv₁).mem_nhds (mem_flowDomain_zero (hv₁ x)))
-      filter_upwards [h₁, h₂] with σ hσ₁ hσ₂
+      filter_upwards [h₁, (isOpen_setOf_mem_flowDomain_left v x).mem_nhds hx0] with σ hσ₁ hσ₂
+      change (σ, x) ∈ flowDomain v at hσ₂
       rw [← hxp, hpe] at hσ₂ ⊢
-      have hadd := flowOf_add hv₁ hpdom hσ₂
-      rw [hadd.2, ← (he _ hσ₁).2, comp_apply, hGe _ hσ₁, hG]
+      rw [(flowOf_add hv₁ hpdom hσ₂).2, ← (he _ hσ₁).2, comp_apply, hGe _ hσ₁, hG]
       exact flowIntegral_add hv₁ hf.continuous hpdom hσ₂
-    have hderiv : HasDerivAt (fun σ ↦ (G ∘ e.toPartialEquiv.symm) (flowOf v σ x)) (f x) 0 := by
-      have h := (hasDerivAt_flowIntegral hv₁ hf.continuous (mem_flowDomain_zero (hv₁ x))).const_add
-        (flowIntegral v f p.1 (ι p.2))
-      rw [flowOf_zero] at h
-      exact h.congr_of_eventuallyEq hev
-    have hmd : MDifferentiableAt I 𝓘(ℝ, F) (G ∘ e.toPartialEquiv.symm) (flowOf v 0 x) := by
-      rw [flowOf_zero]
-      exact (hsmooth.contMDiffAt (e.open_target.mem_nhds hx)).mdifferentiableAt
-        (by simpa using (lt_of_lt_of_le zero_lt_one hn).ne')
-    have hcomp := hasDerivAt_comp_flowOf hv₁ (mem_flowDomain_zero (hv₁ x)) hmd
-    rw [flowOf_zero] at hcomp
-    exact hcomp.unique hderiv
+    have hmd := (hsmooth.contMDiffAt (e.open_target.mem_nhds hx)).mdifferentiableAt
+      (by simpa using (lt_of_lt_of_le zero_lt_one hn).ne')
+    have hcomp := hasDerivAt_comp_flowOf hv₁ hx0 (by rwa [flowOf_zero v])
+    have h := (hasDerivAt_flowIntegral hv₁ hf.continuous hx0).const_add (G p)
+    rw [flowOf_zero] at hcomp h
+    exact hcomp.unique (h.congr_of_eventuallyEq hev)
 
 end TauCeti

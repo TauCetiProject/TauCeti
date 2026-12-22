@@ -34,7 +34,7 @@ coordinate field at `a`; it is injective since `w` points strictly inward. The z
 nonnegative times into the half-space. The inverse function theorem at boundary points,
 `TauCeti.isLocalDiffeomorphAt_of_injective_fderiv_of_mem_range_iff`, then applies. The boundaryless
 analogue, for complete fields and immersed hypersurfaces, is
-`TauCeti.isLocalDiffeomorph_globalFlow_comp`.
+`TauCeti.isLocalDiffeomorph_flowOf_comp`.
 
 This is the local ingredient of the flow construction of a smooth collar (Hirsch, *Differential
 Topology*, Chapter 4, Theorem 6.1; Lee, *Introduction to Smooth Manifolds*, Theorem 9.25), whose

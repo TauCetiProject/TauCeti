@@ -37,7 +37,8 @@ the lifts can escape in finite time, as for the first projection of `ℝ² \ {0}
 
 Since the time-`t` map of the lifted flow covers that of `X`, it carries the fibre `f⁻¹(b)` onto
 the fibre `f⁻¹(φ^X_t b)`. Suppose now the base is connected, finite-dimensional and
-boundaryless. The time-one flow of a compactly supported smooth vector field can carry any
+boundaryless and the source `P` is finite-dimensional and σ-compact. The time-one flow of a
+compactly supported smooth vector field can carry any
 point `x` to any other point `y` (Milnor's homogeneity lemma,
 `TauCeti.exists_flowOf_one_eq`). Lifting that field gives, for a proper smooth submersion `f`
 onto such a base, a diffeomorphism `Φ` of `P` covering a diffeomorphism `ψ` of `B` with
@@ -58,12 +59,13 @@ in Ehresmann's fibration theorem; its local triviality is not proved here.
 * `TauCeti.IsEhresmannConnection.isCompleteVectorField_horizontalLiftField`: over a proper map,
   `C¹` horizontal lifts of complete `C¹` vector fields are complete.
 * `Manifold.IsSubmersion.exists_diffeomorph_semiconj`: over a connected finite-dimensional
-  boundaryless base, a proper smooth submersion admits diffeomorphisms covering a base
-  diffeomorphism that takes a prescribed point to any other point.
+  boundaryless base, a proper smooth submersion from a finite-dimensional σ-compact source
+  admits diffeomorphisms covering a base diffeomorphism taking any given point to another.
 * `Manifold.IsSubmersion.exists_diffeomorph_image_preimage_singleton_eq`,
   `Manifold.IsSubmersion.nonempty_homeomorph_preimage_singleton`: any two fibres of a proper
-  smooth submersion onto a connected finite-dimensional boundaryless base are carried onto each
-  other by a diffeomorphism of the source, and are homeomorphic.
+  smooth submersion from a finite-dimensional σ-compact source onto a connected finite-dimensional
+  boundaryless base are carried onto each other by a diffeomorphism of the source, and are
+  homeomorphic.
 
 ## References
 

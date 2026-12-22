@@ -153,9 +153,9 @@ any other time `u` on it. This is a statement about existence, independent of un
 theorem IsMIntegralCurveOn.sub_mem_maximalIntegralCurveInterval {u : ℝ}
     (hγ : IsMIntegralCurveOn γ v (Ioo a b)) (ht : t ∈ Ioo a b) (hu : u ∈ Ioo a b) :
     u - t ∈ maximalIntegralCurveInterval v (γ t) := by
-  have hshift : IsMIntegralCurveOn (γ ∘ (· + t)) v (Ioo (a - t) (b - t)) :=
-    (hγ.comp_add t).mono fun r hr ↦
-      ⟨sub_lt_iff_lt_add.mp hr.1, lt_sub_iff_add_lt.mp hr.2⟩
+  have hshift : IsMIntegralCurveOn (γ ∘ (· + t)) v (Ioo (a - t) (b - t)) := by
+    rw [← preimage_add_const_Ioo]
+    exact hγ.comp_add t
   exact hshift.subset_maximalIntegralCurveInterval
     ⟨sub_neg.mpr ht.1, sub_pos.mpr ht.2⟩ (by simp)
     ⟨sub_lt_sub_right hu.1 _, sub_lt_sub_right hu.2 _⟩

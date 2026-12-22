@@ -155,7 +155,7 @@ private theorem isCompact_setOf_nonneg_le_log [CompactSpace S] (hf : Continuous 
       (isClosed_le continuous_fst (hlog.comp continuous_snd))) fun p hp ↦
     ⟨⟨hp.1, hp.2.trans (hm (mem_range_self p.2))⟩, mem_univ _⟩
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
+variable [I.Boundaryless] [T2Space M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
 
 namespace IsLiouvilleDomain
@@ -164,7 +164,7 @@ variable (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.
   (hc : IsCompleteVectorField Z)
 include h hZ hc
 
-omit [TopologicalSpace S] [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [TopologicalSpace S] [I.Boundaryless] in
 /-- **The region outside the domain is swept by the flow-out at positive times.** A point of the
 region bounded by a Liouville graph over the boundary of `W` that is not in `W` is `φ_t(ι s)` for a
 time `0 < t < log f(s)`. -/
@@ -176,7 +176,7 @@ theorem exists_flowOf_eq_of_mem_liouvilleGraphRegion (hιW : ∀ s, ι s ∈ fro
   · exact ⟨t, s, not_le.1 fun h0 ↦ hxW ((h.flowOf_mem_iff_of_mem_frontier hZ hc (hιW s)).2 h0),
       ht, rfl⟩
 
-omit [TopologicalSpace S] [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [TopologicalSpace S] [I.Boundaryless] in
 /-- **The Liouville graph lies outside the region it bounds.** If `ι` is injective into the
 boundary of `W` and `f s > 1`, then `j_f(s)` is not in the region bounded by the Liouville graph of
 `f`: it is outside `W`, and it lies on the trajectory through `ι s` at the time `log f(s)` itself.
@@ -215,7 +215,7 @@ theorem isOpen_liouvilleGraphRegion [IsManifold J (⊤ : ℕ∞) S] [Boundaryles
 
 /-! ### Closure and compactness -/
 
-omit [TopologicalSpace S] [FiniteDimensional ℝ E] [I.Boundaryless] in
+omit [TopologicalSpace S] [I.Boundaryless] in
 /-- The region bounded by a Liouville graph lies in `W` together with the flow-out of the times
 between the boundary and the graph: the flow-out at negative times stays in `W`. -/
 private theorem liouvilleGraphRegion_subset_union (hιW : ∀ s, ι s ∈ frontier W) :
@@ -231,11 +231,12 @@ private theorem liouvilleGraphRegion_subset_union (hιW : ∀ s, ι s ∈ fronti
 `ι` is a continuous map into the boundary of `W` and `f` is continuous and nowhere zero, then the
 closure of the region bounded by the Liouville graph of `f` is the region together with the
 graph. -/
-theorem closure_liouvilleGraphRegion [CompactSpace S] (hι : Continuous ι)
+theorem closure_liouvilleGraphRegion [CompleteSpace E] [CompactSpace S] (hι : Continuous ι)
     (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
     closure (liouvilleGraphRegion Z W ι f) =
       liouvilleGraphRegion Z W ι f ∪ range (liouvilleGraph Z ι f) := by
-  have hΦ := continuous_flowOf_comp hc ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hι
+  have hΦ := continuous_flowOf_comp ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hι
+    (fun _ _ ↦ hc.mem_flowDomain _ _)
   refine Subset.antisymm ((closure_minimal (h.liouvilleGraphRegion_subset_union hZ hc hιW)
     (h.isClosed.union ((isCompact_setOf_nonneg_le_log hf hf₀).image hΦ).isClosed)).trans
     union_subset_liouvilleGraphRegion_union) (union_subset subset_closure ?_)
@@ -252,11 +253,13 @@ theorem closure_liouvilleGraphRegion [CompactSpace S] (hι : Continuous ι)
 /-- **The region bounded by a Liouville graph is relatively compact.** If `S` is compact, `ι` is a
 continuous map into the boundary of `W` and `f` is continuous and nowhere zero, then the closure of
 the region bounded by the Liouville graph of `f` is compact. -/
-theorem isCompact_closure_liouvilleGraphRegion [CompactSpace S] (hι : Continuous ι)
+theorem isCompact_closure_liouvilleGraphRegion [CompleteSpace E] [CompactSpace S]
+    (hι : Continuous ι)
     (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
     IsCompact (closure (liouvilleGraphRegion Z W ι f)) := by
   have hK := (isCompact_setOf_nonneg_le_log hf hf₀).image
-    (continuous_flowOf_comp hc ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hι)
+    (continuous_flowOf_comp ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hι
+      (fun _ _ ↦ hc.mem_flowDomain _ _))
   exact (h.isCompact.union hK).of_isClosed_subset isClosed_closure
     (closure_minimal (h.liouvilleGraphRegion_subset_union hZ hc hιW)
       (h.isClosed.union hK.isClosed))
@@ -270,6 +273,7 @@ theorem frontier_liouvilleGraphRegion [IsManifold J (⊤ : ℕ∞) S] [Boundaryl
     (hιinj : Injective ι) (hιW : range ι = frontier W) (hdim : finrank ℝ E = finrank ℝ E' + 1)
     (hf : Continuous f) (hf₁ : ∀ s, 1 < f s) :
     frontier (liouvilleGraphRegion Z W ι f) = range (liouvilleGraph Z ι f) := by
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hdim
   have hιW' (s : S) : ι s ∈ frontier W := hιW ▸ mem_range_self s
   rw [frontier, (h.isOpen_liouvilleGraphRegion hZ hc hι himm hιinj hιW hdim hf hf₁).interior_eq,
     h.closure_liouvilleGraphRegion hZ hc hι.continuous hιW' hf

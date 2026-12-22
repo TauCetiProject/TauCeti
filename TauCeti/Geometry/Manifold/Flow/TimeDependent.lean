@@ -46,7 +46,7 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
 ## Main results
 
 * `TauCeti.mem_timeDependentFlowDomain_sub_iff` and
-  `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_sub`: reversing time about `θ` identifies
+  `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_sub`: the reversal `u ↦ θ - u` identifies
   the domains without regularity, and the values for a jointly C¹ field on a Hausdorff manifold.
 * `TauCeti.timeDependentFlowOf_const_smul`: the flow of an autonomous field `c • v` is the
   time-`(t - s) * c` map of `v` for a C¹ field on a Hausdorff manifold. The domain is described
@@ -81,7 +81,7 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
   two-time composition and inverse laws wherever their terms are defined.
 * `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq`: on a Hausdorff manifold,
   trajectories of jointly `C¹` fields that meet once on a preconnected set of common times
-  agree throughout it if the fields agree near each meeting point.
+  agree throughout it if the fields agree along the second trajectory near each meeting time.
 * `TauCeti.timeDependentFlowOf_comp_add_right` and
   `TauCeti.mem_timeDependentFlowDomain_comp_add_right_iff`: the flow of the shifted field
   `t ↦ X (t + θ)` from `s` to `t` is the flow of `X` from `s + θ` to `t + θ`.
@@ -535,9 +535,8 @@ theorem timeDependentFlowOf_mem_insert {K : Set M} (hXK : ∀ u, ∀ y ∉ K, X 
   · by_contra hy
     rw [mem_insert_iff, not_or] at hy
     have hfix := fun u ↦ hXK u _ hy.2
-    have hback := (timeDependentFlowOf_trans_of_mem hX h
-      (mem_timeDependentFlowDomain_of_forall_eq_zero hfix t s)).2
-    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX hfix, timeDependentFlowOf_self] at hback
+    have hback := (timeDependentFlowOf_symm_of_mem hX h).2
+    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX hfix] at hback
     exact hy.1 hback
   · rw [timeDependentFlowOf_of_notMem h]
     exact mem_insert _ _
@@ -561,9 +560,9 @@ theorem isOpen_timeDependentFlowDomain [BoundarylessManifold I M] [CompleteSpace
 /-- **Trajectories of two fields which agree where the trajectories meet.**
 On a Hausdorff manifold let `X` and `Y` be jointly `C¹` fields and `J` a preconnected set of
 times at all of which the flow of `X` from `(s, x)` and the flow of `Y` from `(s', y)` are defined.
-Suppose that whenever the two trajectories meet at a time `u ∈ J`, the fields `X` and `Y` agree near
-that time and point. If the trajectories meet at one time of `J`, they agree at every time of `J`.
-The two initial times may be different. -/
+Suppose that whenever the trajectories meet at `u ∈ J`, the fields agree along the trajectory of
+`Y` for all times near `u`. If the trajectories meet at one time of `J`, they agree at every time
+of `J`, even if the initial times differ. -/
 theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq
     {Y : ℝ → (x : M) → TangentSpace I x}
     (hY : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
@@ -572,7 +571,7 @@ theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq
     (hx : ∀ u ∈ J, ((s, u), x) ∈ timeDependentFlowDomain X)
     (hy : ∀ u ∈ J, ((s', u), y) ∈ timeDependentFlowDomain Y)
     (hXY : ∀ u ∈ J, timeDependentFlowOf X s u x = timeDependentFlowOf Y s' u y →
-      ∀ᶠ q : ℝ × M in 𝓝 (u, timeDependentFlowOf X s u x), X q.1 q.2 = Y q.1 q.2)
+      ∀ᶠ v in 𝓝 u, X v (timeDependentFlowOf Y s' v y) = Y v (timeDependentFlowOf Y s' v y))
     {u₀ : ℝ} (hu₀ : u₀ ∈ J) (h₀ : timeDependentFlowOf X s u₀ x = timeDependentFlowOf Y s' u₀ y) :
     ∀ u ∈ J, timeDependentFlowOf X s u x = timeDependentFlowOf Y s' u y := by
   -- Where the trajectories meet at a time of `J`, they agree near that time: both solve the
@@ -586,14 +585,7 @@ theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq
     have hgd : ∀ᶠ v in 𝓝 u, ((s', v), y) ∈ timeDependentFlowDomain Y :=
       let ⟨_, _, _, ht, hdom⟩ := exists_Ioo_of_mem_timeDependentFlowDomain (hy u hu)
       Filter.mem_of_superset (isOpen_Ioo.mem_nhds ht) fun _ ↦ hdom _
-    have hgXY : ∀ᶠ v in 𝓝 u, X v (timeDependentFlowOf Y s' v y) =
-        Y v (timeDependentFlowOf Y s' v y) := by
-      have hc : ContinuousAt (fun v ↦ (v, timeDependentFlowOf Y s' v y)) u :=
-        continuousAt_id.prodMk (hasMFDerivAt_timeDependentFlowOf hY (hy u hu)).continuousAt
-      have h := hXY u hu hfg
-      rw [hfg] at h
-      exact hc.preimage_mem_nhds h
-    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hfd.and (hgd.and hgXY))
+    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hfd.and (hgd.and (hXY u hu hfg)))
     have hball' (v : ℝ) (hv : v ∈ Ioo (u - ε) (u + ε)) := hball v (by
       rw [Real.ball_eq_Ioo]
       exact hv)
