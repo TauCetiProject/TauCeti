@@ -158,24 +158,20 @@ instance : MeasurableMul (adelicUnitaryGroup E s) :=
 
 end adelicUnitaryGroup
 
-/-- The isomorphism `G_∞(s) ≃* G_∞(-s)` is a measurable embedding. -/
+/-- The isomorphism `G_∞(s) ≃ₜ* G_∞(-s)` is a measurable embedding. -/
 theorem infiniteAdelicUnitaryGroup.measurableEmbedding_negEquiv {s : ι → ℤˣ}
     [MeasurableSpace (infiniteAdelicUnitaryGroup E s)] [BorelSpace (infiniteAdelicUnitaryGroup E s)]
     [MeasurableSpace (infiniteAdelicUnitaryGroup E (-s))]
     [BorelSpace (infiniteAdelicUnitaryGroup E (-s))] :
     MeasurableEmbedding (infiniteAdelicUnitaryGroup.negEquiv E s) :=
-  let T : infiniteAdelicUnitaryGroup E s ≃ₜ infiniteAdelicUnitaryGroup E (-s) :=
-    { (infiniteAdelicUnitaryGroup.negEquiv E s).toEquiv with }
-  T.measurableEmbedding
+  (infiniteAdelicUnitaryGroup.negEquiv E s).toHomeomorph.measurableEmbedding
 
-/-- The isomorphism `G(s) ≃* G(-s)` is a measurable embedding. -/
+/-- The isomorphism `G(s) ≃ₜ* G(-s)` is a measurable embedding. -/
 theorem adelicUnitaryGroup.measurableEmbedding_negEquiv {s : ι → ℤˣ}
     [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
     [MeasurableSpace (adelicUnitaryGroup E (-s))] [BorelSpace (adelicUnitaryGroup E (-s))] :
     MeasurableEmbedding (adelicUnitaryGroup.negEquiv E s) :=
-  let T : adelicUnitaryGroup E s ≃ₜ adelicUnitaryGroup E (-s) :=
-    { (adelicUnitaryGroup.negEquiv E s).toEquiv with }
-  T.measurableEmbedding
+  (adelicUnitaryGroup.negEquiv E s).toHomeomorph.measurableEmbedding
 
 /-- When open sets are measurable, every principal level is measurable, including the
 trivial level of the zero ideal. -/

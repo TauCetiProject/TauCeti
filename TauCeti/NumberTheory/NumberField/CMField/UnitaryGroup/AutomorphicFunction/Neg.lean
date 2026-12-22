@@ -117,13 +117,13 @@ automorphic functions on `V` to those on `W`. -/
 def BoundedAutomorphicFunction.negEquiv
     (hW : ∀ g, adelicUnitaryGroup.negEquiv E s g ∈ W.rationalPoints ↔ g ∈ V.rationalPoints) :
     V.BoundedAutomorphicFunction ≃ₗᵢ[ℂ] W.BoundedAutomorphicFunction where
-  toFun F := ⟨F.val.compContinuous ⟨_, adelicUnitaryGroup.continuous_negEquiv_symm⟩, by
+  toFun F := ⟨F.val.compContinuous ⟨_, map_continuous (adelicUnitaryGroup.negEquiv E s).symm⟩, by
     obtain ⟨K, hK⟩ := F.exists_openSubgroup
     refine (W.mem_boundedAutomorphicFunctions_iff _).2 ⟨fun γ hγ g ↦ ?_, K, fun k hk g ↦ ?_⟩
     · obtain ⟨γ, rfl⟩ := (adelicUnitaryGroup.negEquiv E s).surjective γ
       simpa using F.rationalPoint_mul ((hW γ).1 hγ) _
     · simpa using hK k hk _⟩
-  invFun F := ⟨F.val.compContinuous ⟨_, adelicUnitaryGroup.continuous_negEquiv⟩, by
+  invFun F := ⟨F.val.compContinuous ⟨_, map_continuous (adelicUnitaryGroup.negEquiv E s)⟩, by
     obtain ⟨K, hK⟩ := F.exists_openSubgroup
     refine (V.mem_boundedAutomorphicFunctions_iff _).2 ⟨fun γ hγ g ↦ ?_, K, fun k hk g ↦ ?_⟩
     · simpa using F.rationalPoint_mul ((hW γ).2 hγ) _
@@ -136,7 +136,7 @@ def BoundedAutomorphicFunction.negEquiv
     refine le_antisymm (BoundedContinuousFunction.norm_compContinuous_le _ _)
       ((BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun g ↦ ?_)
     simpa using (F.val.compContinuous
-      ⟨_, adelicUnitaryGroup.continuous_negEquiv_symm⟩).norm_coe_le_norm
+      ⟨_, map_continuous (adelicUnitaryGroup.negEquiv E s).symm⟩).norm_coe_le_norm
         (adelicUnitaryGroup.negEquiv E s g)
 
 section
@@ -201,13 +201,13 @@ theorem identDistrib_cutoffMeasure_comp_negEquiv
   have hσ : MeasurePreserving σm (Measure.count : Measure V.rationalPoints) Measure.count :=
     σ.measurePreserving_count
   let T : adelicUnitaryGroup E s ≃ᵐ adelicUnitaryGroup E (-s) :=
-    ⟨(adelicUnitaryGroup.negEquiv E s).toEquiv,
-      adelicUnitaryGroup.continuous_negEquiv.measurable,
-      adelicUnitaryGroup.continuous_negEquiv_symm.measurable⟩
+    (adelicUnitaryGroup.negEquiv E s).toHomeomorph.toMeasurableEquiv
   -- `T` and `σm` are `g ↦ g⁻`, and the rational points act by left multiplication.
   have hT (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) : T (γ • g) = σm γ • T g := by
-    simp only [T, σm, σ, MeasurableEquiv.coe_mk, Subgroup.smul_def, Equiv.subtypeEquiv_apply,
-      MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, smul_eq_mul, map_mul]
+    simp only [T, σm, σ, Homeomorph.toMeasurableEquiv_coe,
+      ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass, MeasurableEquiv.coe_mk,
+      Subgroup.smul_def, Equiv.subtypeEquiv_apply, ContinuousMulEquiv.toMulEquiv_eq_coe,
+      MulEquiv.coe_toMulEquiv, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, smul_eq_mul, map_mul]
   have : HasOrbitCutoff (Measure.count : Measure W.rationalPoints) (adelicUnitaryGroup E (-s)) :=
     hσ.map_eq ▸ ((Measure.isOrbitCutoff_orbitCutoff _).map σm.measurable T hT).hasOrbitCutoff
   exact identDistrib_cutoffMeasure_comp hσ (T.measurable.measurePreserving μ) hT hF
