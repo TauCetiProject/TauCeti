@@ -252,7 +252,8 @@ theorem PhaseRel.inwardRep_eq {p p' : T.carrier × Circle} (hp : T.PhaseRel p p'
 
 variable (T) in
 /-- **Time reversal on inward states**: the inward representative of `(x, -v)`. It represents the
-image of the state under `TauCeti.PolygonalTable.PhaseSpace.flip`. -/
+image of the state under `TauCeti.PolygonalTable.PhaseSpace.flip`
+(`TauCeti.PolygonalTable.PhaseSpace.mk_inwardFlip`). -/
 noncomputable def inwardFlip (q : ℂ × Circle) : ℂ × Circle :=
   T.inwardRep (q.1, -q.2)
 
@@ -262,6 +263,12 @@ theorem inwardFlip_def (q : ℂ × Circle) : T.inwardFlip q = T.inwardRep (q.1, 
 @[simp]
 theorem inwardFlip_fst (q : ℂ × Circle) : (T.inwardFlip q).1 = q.1 :=
   inwardRep_fst _
+
+/-- Time reversal represents the image of a state under `TauCeti.PolygonalTable.PhaseSpace.flip`. -/
+theorem PhaseSpace.mk_inwardFlip (p : T.carrier × Circle) :
+    PhaseSpace.mk (p.1, (T.inwardFlip (p.1, p.2)).2) = PhaseSpace.flip (PhaseSpace.mk p) := by
+  rw [PhaseSpace.flip_mk, inwardFlip_def]
+  exact PhaseSpace.mk_inwardRep (p.1, -p.2)
 
 /-- At an interior point, time reversal is `(x, v) ↦ (x, -v)`. -/
 theorem inwardFlip_of_mem_interior {q : ℂ × Circle} (hq : q.1 ∈ interior T.carrier) :
