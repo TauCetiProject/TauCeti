@@ -42,7 +42,7 @@ variable [MeasurableSpace Ω] {P : Measure Ω} {a : ℝ≥0}
 even before restriction to the event specifying that count. -/
 private theorem ae_telegraph_sum_notMem (hT : ∀ n, Measurable (T n))
     (hindep : iIndepFun T P) (n : ℕ) (hlaw : HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P)
-    {A : Set ℝ} (hA : MeasurableSet A) (hnull : volume A = 0)
+    {A : Set ℝ} (hnull : volume A = 0)
     {d : ℝ} (hd : d ≠ 0) (t : ℝ) :
     ∀ᵐ ω ∂P, (∑ k ∈ Finset.range (n + 1), d * ((-1) ^ k - (-1) ^ (n + 1)) * T k ω) +
       d * (-1) ^ (n + 1) * t ∉ A := by
@@ -71,8 +71,8 @@ private theorem ae_telegraph_sum_notMem (hT : ∀ n, Measurable (T n))
   let b := d * (-1) ^ (n + 1) * t
   have hzero : P.map (Y + X n) ((· + b) ⁻¹' A) = 0 :=
     hac (by rw [measure_preimage_add_right, hnull])
-  rw [Measure.map_apply (hY.add (hm n)) (hA.preimage (by fun_prop))] at hzero
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hzero] with ω hω
+  filter_upwards [ae_of_ae_map (hY.add (hm n)).aemeasurable
+    (measure_eq_zero_iff_ae_notMem.mp hzero)] with ω hω
   rw [Finset.sum_range_succ]
   simp only [Set.mem_preimage, Pi.add_apply, Y, Finset.sum_apply] at hω
   exact hω
@@ -85,7 +85,7 @@ private theorem absolutelyContinuous_map_telegraphPosition_restrict (hT : ∀ n,
   rw [Measure.map_apply (measurable_telegraphPosition hT hσm t) hA,
     Measure.restrict_apply (hA.preimage (measurable_telegraphPosition hT hσm t))]
   have havoid {d : ℝ} (hd : d ≠ 0) (n : ℕ) :=
-    ae_telegraph_sum_notMem hT hindep n (hlaw n) hA hnull hd t
+    ae_telegraph_sum_notMem hT hindep n (hlaw n) hnull hd t
   apply measure_eq_zero_iff_ae_notMem.mpr
   filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw,
     ae_all_iff.mpr (havoid hc), ae_all_iff.mpr (havoid (neg_ne_zero.mpr hc)), hσ]
@@ -181,10 +181,8 @@ theorem exists_map_telegraphPosition_eq (hindep : iIndepFun T P)
   have hpos : telegraphPosition c σ T t =ᵐ[P] telegraphPosition c (hσm.mk σ) U t := by
     filter_upwards [renewalCountNat_congr_ae he, hs] with ω hn hsign
     simp only [telegraphPosition_def, telegraphVelocity_def, hn, hsign]
-  have hmass (s : ℝ) : P.real {ω | σ ω = s} = P.real {ω | hσm.mk σ ω = s} := by
-    apply measureReal_congr
-    filter_upwards [hs] with ω h
-    simp only [h]
+  have hmass (s : ℝ) : P.real {ω | σ ω = s} = P.real {ω | hσm.mk σ ω = s} :=
+    measureReal_congr (hs.preimage {s})
   rw [Measure.map_congr hpos, hmass 1, hmass (-1)]
   refine exists_map_telegraphPosition_eq_of_measurable (fun n ↦ (hT n).measurable_mk)
     (hindep.congr he) (fun n ↦ (hlaw n).congr ?_) hσm.measurable_mk ?_
