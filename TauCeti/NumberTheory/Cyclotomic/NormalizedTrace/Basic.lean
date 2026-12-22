@@ -29,7 +29,8 @@ variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [Field L] [Algebra K L
   [CharZero K] [Algebra.IsAlgebraic K L]
 
 /-- The relative normalized trace kills the strictly positive powers below p of a primitive
-root at the next cyclotomic level. -/
+root at the next cyclotomic level, provided the p^(n+2)-th cyclotomic polynomial
+is irreducible over K. -/
 theorem normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_irreducible
     {n k : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ (p ^ (n + 2)))
     (hirr : Irreducible (cyclotomic (p ^ (n + 2)) K)) (hk0 : 0 < k) (hkp : k < p) :
@@ -68,7 +69,8 @@ theorem normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_irreducible
   have : (ξ ^ k - 1) * normalizedTrace E L (ζ ^ k) = 0 := by rw [sub_mul, h, one_mul, sub_self]
   exact (mul_eq_zero.mp this).resolve_left (sub_ne_zero.mpr hne)
 
-/-- The relative normalized trace of the j-th power of ζ − 1 is (−1)^j for j < p. -/
+/-- The relative normalized trace of the j-th power of ζ − 1 is (−1)^j for j < p, provided
+the p^(n+2)-th cyclotomic polynomial is irreducible over K. -/
 theorem normalizedTrace_primitiveRoot_succ_sub_one_pow_of_irreducible
     {n j : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ (p ^ (n + 2)))
     (hirr : Irreducible (cyclotomic (p ^ (n + 2)) K)) (hj : j < p) :

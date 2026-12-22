@@ -112,8 +112,7 @@ theorem norm_natCast_le_norm_sub_one_pow {p : ℕ} (hp : p.Prime) (hpK : ‖(p :
       exact hn1 (pow_zero p)
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk
     have : Fact p.Prime := ⟨hp⟩
-    have hle : ‖ζ - 1‖ ≤ 1 := Subring.mem_unitClosedBall.1 <| sub_mem
-      (Subring.mem_unitClosedBall.2 (hζ.isOfFinOrder (NeZero.ne _)).norm_eq_one.le) (one_mem _)
+    have hle : ‖ζ - 1‖ ≤ 1 := hζ.norm'_sub_one_le_one (NeZero.ne _)
     rw [← hζ.norm'_sub_one_pow_totient_prime_pow, Nat.totient_prime_pow_succ hp]
     exact pow_le_pow_of_le_one (norm_nonneg _) hle
       (Nat.le_mul_of_pos_left _ (pow_pos hp.pos k))

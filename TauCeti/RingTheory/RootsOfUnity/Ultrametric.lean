@@ -99,20 +99,14 @@ theorem norm'_sub_one_pow_totient_prime_pow_of_normedAlgebra {p n : ℕ} [Fact p
     ‖ζ - 1‖ ^ (p ^ (n + 1)).totient = ‖(p : F)‖ := by
   rw [hζ.norm'_sub_one_pow_totient_prime_pow, ← map_natCast (algebraMap F K), norm_algebraMap']
 
-/-- The explicit prime-power form of the cyclotomic norm formula. -/
-theorem norm'_sub_one_pow_prime_pow_mul_sub_one {p n : ℕ} [Fact p.Prime]
-    (hζ : IsPrimitiveRoot ζ (p ^ (n + 1))) (F : Type*) [NormedField F] [NormedAlgebra F K] :
-    ‖ζ - 1‖ ^ (p ^ n * (p - 1)) = ‖(p : F)‖ := by
-  rw [← Nat.totient_prime_pow_succ (Fact.out : p.Prime),
-    hζ.norm'_sub_one_pow_totient_prime_pow_of_normedAlgebra F]
-
 /-- The p − 1 power of the norm of the difference from one of a primitive p-power root. -/
 theorem norm'_sub_one_pow_sub_one {p n : ℕ} [Fact p.Prime]
     (hζ : IsPrimitiveRoot ζ (p ^ (n + 1))) (F : Type*) [NormedField F] [NormedAlgebra F K] :
     ‖ζ - 1‖ ^ (p - 1) = ‖(p : F)‖ ^ ((p : ℝ) ^ n)⁻¹ := by
   rw [← Real.pow_rpow_inv_natCast (pow_nonneg (norm_nonneg _) (p - 1))
     (pow_ne_zero n (Fact.out : p.Prime).ne_zero), ← pow_mul, mul_comm (p - 1),
-    hζ.norm'_sub_one_pow_prime_pow_mul_sub_one F, Nat.cast_pow]
+    ← Nat.totient_prime_pow_succ (Fact.out : p.Prime),
+    hζ.norm'_sub_one_pow_totient_prime_pow_of_normedAlgebra F, Nat.cast_pow]
 
 /-- A root of unity has distance at most one from one in an ultrametric normed field. -/
 theorem norm'_sub_one_le_one (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) : ‖ζ - 1‖ ≤ 1 := by

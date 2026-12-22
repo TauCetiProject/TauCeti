@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Group.Ultra
 public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.Analysis.Normed.Field.Basic
+import TauCeti.Analysis.Normed.Field.NormalizedTrace.TowerBound
 import TauCeti.FieldTheory.Trace
 
 /-!
@@ -73,15 +74,6 @@ open scoped NNReal
 public section
 
 namespace TauCeti
-
-/-- The reciprocal exponents in the cyclotomic trace estimates telescope. -/
-private theorem inv_pow_mul_sub_one_eq (p : ℕ) (hp : 1 < p) (n : ℕ) :
-    ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ =
-      ((p : ℝ) ^ (n + 1))⁻¹ + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹ := by
-  have h1 : (p : ℝ) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hp.ne')
-  have _h2 : (p : ℝ) ≠ 0 := by exact_mod_cast (zero_lt_one.trans hp).ne'
-  field_simp
-  ring
 
 section Normed
 
@@ -170,7 +162,8 @@ private theorem pairwise_norm_primitiveRoot_succ_smul_pow_ne
       Nat.totient_prime_pow_succ (Fact.out : p.Prime)]
   have hπde : ‖ζ - 1‖ ^ (Module.finrank K E * p) = c⁻¹ := by
     rw [he, show p ^ n * (p - 1) * p = p ^ (n + 1) * (p - 1) by ring,
-      hζ.norm'_sub_one_pow_prime_pow_mul_sub_one K]
+      ← Nat.totient_prime_pow_succ (Fact.out : p.Prime),
+      hζ.norm'_sub_one_pow_totient_prime_pow_of_normedAlgebra K]
     exact (inv_inv _).symm
   let : FiniteDimensional K E := IntermediateField.adjoin.finiteDimensional
     (Algebra.IsIntegral.isIntegral (ζ ^ p))
@@ -211,8 +204,7 @@ theorem norm_normalizedTrace_primitiveRoot_succ_le_of_isUniformizer
     exact ⟨Finset.mem_range.mp hj, fun h ↦ hj0 (by simp [h])⟩
   intro i hi
   have hip := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
-  -- The additive homomorphism in the sum estimate is the underlying normalized trace map.
-  change ‖normalizedTrace K⟮ζ ^ p⟯ L (b i • (ζ - 1) ^ i)‖ ≤ C * ‖b i • π ^ i‖
+  rw [LinearMap.toAddMonoidHom_coe]
   rw [map_smul, normalizedTrace_primitiveRoot_succ_sub_one_pow_of_irreducible p K L hζ
       (irreducible_cyclotomic_prime_pow_of_isUniformizer p v hp (n + 2)) hip,
     smul_eq_mul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, mul_one]
@@ -246,37 +238,51 @@ theorem norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer (n : ℕ) {x 
   let c := ‖(p : K)‖⁻¹
   have hc : 1 < c := hp.one_lt_inv_norm
   have hmono : Monotone E := fun _ _ h ↦ monotone_adjoin_pow_eq_one p K L (Nat.succ_le_succ h)
-  have hb (j : ℕ) {y : L} (hy : y ∈ E j) :
-      ‖normalizedTrace (E j) L y‖ ≤ c ^ ((p : ℝ) ^ j * ((p : ℝ) - 1))⁻¹ * ‖y‖ := by
-    rw [AddSubgroupClass.coe_norm _ (normalizedTrace (E j) L y),
-      TauCeti.Algebra.normalizedTrace_eq_self_of_mem hy]
-    exact le_mul_of_one_le_left (norm_nonneg _) (Real.one_le_rpow hc.le (by
-      have hp1 : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-      positivity))
-  suffices h : ∀ k j {y : L}, y ∈ E (j + k) →
-      ‖normalizedTrace (E j) L y‖ ≤ c ^ ((p : ℝ) ^ j * ((p : ℝ) - 1))⁻¹ * ‖y‖ by
-    obtain ⟨m, hm⟩ := mem_cyclotomicTower_iff.mp hx
-    have hm' : x ∈ E m := monotone_adjoin_pow_eq_one p K L m.le_succ hm
-    rcases le_or_gt m n with hmn | hmn
-    · exact hb n (hmono hmn hm')
-    · exact h (m - n) n (by rwa [Nat.add_sub_cancel' hmn.le])
-  intro k
-  induction k with
-  | zero => exact fun j y hy ↦ hb j hy
-  | succ k ih =>
-    intro j y hy
-    have hy' : y ∈ E (j + 1 + k) := by rwa [show j + 1 + k = j + (k + 1) by omega]
-    rw [← TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le (hmono j.le_succ) y]
-    refine (norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer p K L hp j
-      (SetLike.coe_mem _)).trans ?_
-    rw [← AddSubgroupClass.coe_norm]
-    calc _ ≤ c ^ ((p : ℝ) ^ (j + 1))⁻¹ *
-          (c ^ ((p : ℝ) ^ (j + 1) * ((p : ℝ) - 1))⁻¹ * ‖y‖) := by
-          gcongr
-          exact ih (j + 1) hy'
-      _ = _ := by
-          rw [← mul_assoc, ← Real.rpow_add (zero_lt_one.trans hc),
-            ← inv_pow_mul_sub_one_eq p (Fact.out : p.Prime).one_lt]
+  let : NormedAlgebra (E n) L :=
+    { (inferInstance : Algebra (E n) L) with
+      norm_smul_le := fun a y ↦ by
+        rw [Algebra.smul_def, norm_mul, IntermediateField.algebraMap_apply,
+          AddSubgroupClass.coe_norm] }
+  let F (j : ℕ) : IntermediateField (E n) L :=
+    IntermediateField.extendScalars (hmono (Nat.le_add_right n j))
+  have hF0 : F 0 = ⊥ := by simp [F]
+  let r := (p : ℝ)⁻¹
+  let d := ((p : ℝ) ^ (n + 1))⁻¹
+  let C (j : ℕ) := c ^ (d * r ^ j)
+  have hp1 : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  have hr0 : 0 ≤ r := by positivity
+  have hr1 : r < 1 := inv_lt_one_of_one_lt₀ hp1
+  have hd0 : 0 ≤ d := by positivity
+  have hstep (j : ℕ) (y : L) (hy : y ∈ F (j + 1)) :
+      ‖normalizedTrace (F j) L y‖ ≤ C j * ‖y‖ := by
+    have hy' : y ∈ E (n + j + 1) := by
+      simpa only [F, IntermediateField.mem_extendScalars, Nat.add_assoc] using hy
+    have he : d * r ^ j = ((p : ℝ) ^ (n + j + 1))⁻¹ := by
+      rw [show n + j + 1 = n + 1 + j by omega, pow_add]
+      simp [d, r, mul_comm, inv_pow]
+    -- Extending scalars leaves the subfield of L, its norm and its inclusion unchanged.
+    change ‖normalizedTrace (E (n + j)) L y‖ ≤ C j * ‖y‖
+    simpa only [C, c, he] using
+      norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer p K L hp (n + j) hy'
+  obtain ⟨m, hm⟩ := mem_cyclotomicTower_iff.mp hx
+  let k := m - n
+  have hxk : x ∈ F k := by
+    simp only [F, IntermediateField.mem_extendScalars]
+    exact monotone_adjoin_pow_eq_one p K L (show m ≤ n + k + 1 by omega) hm
+  refine (norm_normalizedTrace_le_prod_of_step (E n) L F hF0 C hstep k x hxk).trans ?_
+  have hgeom : (∑' j : ℕ, d * r ^ j) = ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ := by
+    rw [tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]
+    dsimp [d, r]
+    rw [pow_succ]
+    field_simp
+  have hsum : (∑ j ∈ Finset.range k, d * r ^ j) ≤ (∑' j : ℕ, d * r ^ j) :=
+    ((summable_geometric_of_lt_one hr0 hr1).mul_left d).sum_le_tsum _
+      (fun j _ ↦ mul_nonneg hd0 (pow_nonneg hr0 j))
+  rw [hgeom] at hsum
+  apply mul_le_mul_of_nonneg_right _ (norm_nonneg x)
+  rw [show (∏ j ∈ Finset.range k, C j) = c ^ (∑ j ∈ Finset.range k, d * r ^ j) by
+    rw [Real.rpow_sum_of_pos (zero_lt_one.trans hc)]]
+  exact Real.rpow_le_rpow_of_exponent_le hc.le hsum
 
 end Relative
 
@@ -311,6 +317,7 @@ theorem norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer {z : L}
     exact ⟨Finset.mem_range.mp hj, fun h ↦ hj0 (by simp [h])⟩
   intro i hi
   have hie : i ≤ e := (Finset.mem_range.mp (Finset.mem_filter.mp hi).1).le
+  rw [LinearMap.toAddMonoidHom_coe]
   calc ‖normalizedTrace K L (a i • π ^ i)‖ ≤ ‖a i‖ := by
         rw [map_smul, norm_smul]
         exact mul_le_of_le_one_right (norm_nonneg _)
