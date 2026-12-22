@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Integral
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
-import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.LatticeDotAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 
 /-!
@@ -57,123 +56,8 @@ namespace RootPairing
 
 open AddMonoidAlgebra TauCeti
 
-/-! ### The dot action on the weight lattice -/
-
-section DotAction
-
-variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  (P : RootPairing ι R M N) [Finite ι] [CharZero R] (b : P.Base)
-
-/-- **The dot action of the Weyl group without the Weyl vector**: `w ⬝ x = w x - (ρ - w ρ)`, where
-`ρ - w ρ = ∑_{β > 0, w⁻¹ β < 0} β` is a weight even when `ρ` is not. When `2` is invertible it is
-`TauCeti.dotAction` (`RootPairing.latticeDotAction_eq_dotAction`). -/
-def latticeDotAction (w : P.weylGroup) (x : M) : M :=
-  w • x - ∑ i ∈ inversionsFinset P b w⁻¹, P.root i
-
-/-- The defining formula of `RootPairing.latticeDotAction`. -/
-theorem latticeDotAction_def (w : P.weylGroup) (x : M) :
-    latticeDotAction P b w x = w • x - ∑ i ∈ inversionsFinset P b w⁻¹, P.root i := (rfl)
-
-@[simp]
-theorem latticeDotAction_one (x : M) : latticeDotAction P b 1 x = x := by
-  simp [latticeDotAction_def, inversionsFinset_one]
-
-/-- The dot action is affine, with linear part the action of the Weyl group. -/
-theorem latticeDotAction_add (w : P.weylGroup) (x y : M) :
-    latticeDotAction P b w (x + y) = latticeDotAction P b w x + w • y := by
-  rw [latticeDotAction_def, latticeDotAction_def, smul_add]
-  abel
-
-/-- `2 (w ⬝ x) + 2ρ = w (2x + 2ρ)`: the dot action is the linear action, shifted by `ρ`. -/
-theorem two_smul_latticeDotAction_add (w : P.weylGroup) (x : M) :
-    (2 : R) • latticeDotAction P b w x + twoWeylVector P b =
-      w • ((2 : R) • x + twoWeylVector P b) := by
-  have h := smul_twoWeylVector_sub_twoWeylVector P b w
-  rw [neg_smul] at h
-  rw [latticeDotAction_def, smul_add, smul_comm w (2 : R) x, smul_sub, sub_eq_iff_eq_add.mp h]
-  abel
-
-/-- When `2` is invertible, so that `ρ` is a weight, this is the dot action `w(x + ρ) - ρ`. -/
-theorem latticeDotAction_eq_dotAction [Invertible (2 : R)] (w : P.weylGroup) (x : M) :
-    latticeDotAction P b w x = dotAction P b w x := by
-  rw [latticeDotAction_def, dotAction_eq_smul_sub_sum]
-
-section Domain
-
-variable [IsDomain R]
-
-/-- Two weights with the same double are equal. -/
-private theorem eq_of_two_smul_add_eq {x y : M}
-    (h : (2 : R) • x + twoWeylVector P b = (2 : R) • y + twoWeylVector P b) : x = y := by
-  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  exact smul_right_injective M (two_ne_zero (α := R)) (add_right_cancel h)
-
-theorem latticeDotAction_mul (v w : P.weylGroup) (x : M) :
-    latticeDotAction P b (v * w) x = latticeDotAction P b v (latticeDotAction P b w x) := by
-  refine P.eq_of_two_smul_add_eq b ?_
-  simp only [two_smul_latticeDotAction_add, mul_smul]
-
-@[simp]
-theorem latticeDotAction_inv_latticeDotAction (w : P.weylGroup) (x : M) :
-    latticeDotAction P b w⁻¹ (latticeDotAction P b w x) = x := by
-  rw [← latticeDotAction_mul, inv_mul_cancel, latticeDotAction_one]
-
-@[simp]
-theorem latticeDotAction_latticeDotAction_inv (w : P.weylGroup) (x : M) :
-    latticeDotAction P b w (latticeDotAction P b w⁻¹ x) = x := by
-  rw [← latticeDotAction_mul, mul_inv_cancel, latticeDotAction_one]
-
-variable [P.IsCrystallographic] [P.IsReduced]
-
-/-- The dot action of a simple reflection is `sᵢ ⬝ x = sᵢ x - αᵢ`. -/
-theorem latticeDotAction_ofIdx {i : ι} (hi : i ∈ b.support) (x : M) :
-    latticeDotAction P b (weylGroup.ofIdx P i) x = P.reflection i x - P.root i := by
-  simp [latticeDotAction_def, inversionsFinset_ofIdx P b hi, weylGroup.ofIdx_smul,
-    Equiv.reflection_smul]
-
-/-- The wall of the simple reflection `sᵢ` for the dot action is `⟨x, αᵢ^∨⟩ = -1`. -/
-theorem latticeDotAction_ofIdx_eq_self {i : ι} (hi : i ∈ b.support) {x : M}
-    (hx : P.coroot' i x = -1) : latticeDotAction P b (weylGroup.ofIdx P i) x = x := by
-  rw [latticeDotAction_ofIdx P b hi, reflection_apply, hx]
-  simp
-
-end Domain
-
-/-- **The dot orbit of a dominant weight meets the dominant weights only once, and freely.** -/
-theorem eq_one_of_latticeDotAction_mem_dominantChamber [LinearOrder R] [IsStrictOrderedRing R]
-    [P.IsCrystallographic] [P.IsReduced] {w : P.weylGroup} {x : M} (hx : x ∈ dominantChamber P b)
-    (hwx : latticeDotAction P b w x ∈ dominantChamber P b) : w = 1 := by
-  have key {y : M} (hy : y ∈ dominantChamber P b) :
-      (2 : R) • y + twoWeylVector P b ∈ openDominantChamber P b := by
-    refine (mem_openDominantChamber P b _).mpr fun i hi ↦ ?_
-    rw [map_add, map_smul, coroot'_twoWeylVector P b hi, smul_eq_mul]
-    linarith [(mem_dominantChamber P b y).mp hy i hi]
-  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  have : Module.IsReflexive R N := .of_isPerfPair P.flip.toLinearMap
-  refine eq_one_of_smul_mem_dominantChamber P b w (key hx) ?_
-  rw [← two_smul_latticeDotAction_add]
-  exact openDominantChamber_subset_dominantChamber _ _ (key hwx)
-
-end DotAction
-
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N) [Finite ι]
   (b : P.Base) [P.IsReduced]
-
-/-- **Every weight has a dot translate which is dominant or lies on the wall of a simple
-reflection.** -/
-theorem exists_latticeDotAction_mem_dominantChamber_or (x : M) :
-    ∃ w : P.weylGroup, latticeDotAction P b w x ∈ dominantChamber P b ∨
-      ∃ i ∈ b.support, P.coroot' i (latticeDotAction P b w x) = -1 := by
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨w, hw⟩ :=
-    exists_mem_dominantChamber_of_finite_weylGroup P b ((2 : ℤ) • x + twoWeylVector P b)
-  rw [← two_smul_latticeDotAction_add] at hw
-  refine ⟨w, or_iff_not_imp_left.mpr fun h ↦ ?_⟩
-  obtain ⟨i, hi, hlt⟩ : ∃ i ∈ b.support, P.coroot' i (latticeDotAction P b w x) < 0 := by
-    simpa [mem_dominantChamber] using h
-  have h2 := (mem_dominantChamber P b _).mp hw i hi
-  rw [map_add, map_zsmul, coroot'_twoWeylVector P b hi, smul_eq_mul] at h2
-  exact ⟨i, hi, by omega⟩
 
 /-! ### Coefficients of the dot alternatization -/
 
@@ -214,25 +98,6 @@ theorem dotAlternatization_single_latticeDotAction (w : P.weylGroup) (x : M) :
   refine Fintype.sum_equiv (Equiv.mulRight w) _ _ fun v ↦ ?_
   rw [Equiv.coe_mulRight, latticeDotAction_mul, map_mul, Units.val_mul, mul_left_comm,
     Int.units_coe_mul_self, mul_one]
-
-omit [Fintype P.weylGroup] in
-/-- An element whose coefficients transform by the sign under the dot action, and vanish at the
-dominant weights, is `0`. -/
-private theorem eq_zero_of_forall_coeff_latticeDotAction {f : AddMonoidAlgebra ℤ M}
-    (hf : ∀ (w : P.weylGroup) (x : M),
-      f.coeff (latticeDotAction P b w x) = (weylSign P b w : ℤ) * f.coeff x)
-    (h : ∀ ν ∈ dominantChamber P b, f.coeff ν = 0) : f = 0 := by
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun x ↦ ?_)
-  obtain ⟨w, hw⟩ := P.exists_latticeDotAction_mem_dominantChamber_or b x
-  suffices h0 : f.coeff (latticeDotAction P b w x) = 0 by
-    rw [hf, mul_eq_zero] at h0
-    exact h0.resolve_left (Units.ne_zero _)
-  obtain hw | ⟨i, hi, hw⟩ := hw
-  · exact h _ hw
-  · have := hf (weylGroup.ofIdx P i) (latticeDotAction P b w x)
-    rw [latticeDotAction_ofIdx_eq_self P b hi hw, weylSign_ofIdx, Units.val_neg,
-      Units.val_one] at this
-    omega
 
 /-- **For dominant `λ` and `ν`, the coefficient of `J(e^λ)` at `ν` is `1` if `λ = ν` and `0`
 otherwise.** -/
@@ -325,8 +190,8 @@ theorem dotAlternatization_mul_eq_dotAlternatization_single_mul
     (hg : IsWeylInvariant P g) :
     dotAlternatization P b (χ * g) = dotAlternatization P b (single lam 1 * g) := by
   rw [mul_comm (single lam 1), dotAlternatization_mul_of_isWeylInvariant P b hg, ← h,
-    dotAlternatization_eq_weylDenominator_mul (mul_mem (isWeylInvariant_of_weylDenominator_mul_eq h) hg),
-    mul_comm g, mul_assoc]
+    dotAlternatization_eq_weylDenominator_mul
+      (mul_mem (isWeylInvariant_of_weylDenominator_mul_eq h) hg), mul_comm g, mul_assoc]
 
 /-- **The Brauer–Klimyk formula**: if `Δ χ = J(e^λ)` and `g` is Weyl invariant, then
 `Δ χ g = ∑_y [e^y] g · J(e^{λ + y})`. -/

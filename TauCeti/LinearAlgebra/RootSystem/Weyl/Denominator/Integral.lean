@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.LatticeDotAction
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 
 /-!
@@ -44,11 +45,12 @@ Write `T_w(f) = e^{-(ρ - w ρ)} w(f)`, the twisted reindexing `TauCeti.twistedW
 `ρ - v w ρ = (ρ - v ρ) + v(ρ - w ρ)`, the `T_w` compose like the group, `T_v T_w = T_{v w}`, and so
 `T_v J = sgn(v) J`; also `T_w Δ = sgn(w) Δ`. Hence
 `J(1) - Δ` is alternating for the twisted action. Such an element is determined by its coefficients
-on the dominant chamber: every weight `x` has a Weyl translate `w ⬝ x` with `2(w ⬝ x) + 2ρ = w(2x +
-2ρ)` dominant, and if `w ⬝ x` is not itself dominant it pairs to `-1` with some simple coroot, so
-the twisted simple reflection fixes it and changes the sign of its coefficient. Only `2ρ`, which is
-always a weight, enters. On the dominant chamber both `J(1)` and `Δ` have only the constant term
-`1`: a weight `-(ρ - w ρ)` is dominant only for `w = 1`, because `2ρ` is strictly dominant
+on the dominant chamber (`RootPairing.eq_zero_of_forall_coeff_latticeDotAction`): every weight `x`
+has a Weyl translate `w ⬝ x` with `2(w ⬝ x) + 2ρ = w(2x + 2ρ)` dominant, and if `w ⬝ x` is not
+itself dominant it pairs to `-1` with some simple coroot, so the twisted simple reflection fixes it
+and changes the sign of its coefficient. Only `2ρ`, which is always a weight, enters. On the
+dominant chamber both `J(1)` and `Δ` have only the constant term `1`: a weight `-(ρ - w ρ)` is
+dominant only for `w = 1`, because `2ρ` is strictly dominant
 (`TauCeti.twoWeylVector_mem_openDominantChamber`), and the Weyl denominator has only its constant
 term there (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`).
 
@@ -91,38 +93,21 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι 
 /-- The shift `ρ - w ρ = ∑_{β > 0, w⁻¹ β < 0} β`, which is a weight even when `ρ` is not. -/
 private abbrev rhoShift (w : P.weylGroup) : M := ∑ i ∈ inversionsFinset P b w⁻¹, P.root i
 
-omit [Finite ι] in
-include P in
-/-- The weight lattice of a root datum is torsion free, so `2` can be cancelled. -/
-private lemma eq_of_two_smul_eq {x y : M} (h : (2 : ℤ) • x = (2 : ℤ) • y) : x = y := by
-  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
-  exact smul_right_injective M two_ne_zero h
-
 private lemma smul_twoWeylVector_eq (w : P.weylGroup) :
     w • twoWeylVector P b = twoWeylVector P b - (2 : ℤ) • rhoShift P b w := by
   rw [sub_eq_iff_eq_add.mp (smul_twoWeylVector_sub_twoWeylVector P b w), neg_smul]
   abel
 
-/-- The cocycle identity `ρ - v w ρ = (ρ - v ρ) + v(ρ - w ρ)`, proved through `2ρ`. -/
+/-- The cocycle identity `ρ - v w ρ = (ρ - v ρ) + v(ρ - w ρ)`, from the composition law of the dot
+action at the weight `0`. -/
 private lemma rhoShift_mul (v w : P.weylGroup) :
     rhoShift P b (v * w) = rhoShift P b v + v • rhoShift P b w := by
-  refine eq_of_two_smul_eq P ?_
-  have h := smul_twoWeylVector_eq P b (v * w)
-  rw [mul_smul, smul_twoWeylVector_eq, smul_sub, smul_twoWeylVector_eq, smul_comm v (2 : ℤ)] at h
-  rw [smul_add]
-  generalize v • rhoShift P b w = a at h ⊢
-  linear_combination (norm := module) h
+  have h := latticeDotAction_mul P b v w 0
+  simp only [latticeDotAction_def, smul_zero, zero_sub, smul_neg] at h
+  rw [← neg_inj, h, neg_add_rev, sub_eq_add_neg]
 
 private lemma rhoShift_one : rhoShift P b 1 = 0 := by
   simp [rhoShift, inversionsFinset_one]
-
-/-- `2(w ⬝ x) + 2ρ = w(2x + 2ρ)`, where `w ⬝ x = w x - (ρ - w ρ)`. -/
-private lemma two_smul_smul_sub_rhoShift_add (w : P.weylGroup) (x : M) :
-    (2 : ℤ) • (w • x - rhoShift P b w) + twoWeylVector P b =
-      w • ((2 : ℤ) • x + twoWeylVector P b) := by
-  rw [smul_add, smul_twoWeylVector_eq, smul_comm w (2 : ℤ) x]
-  generalize w • x = a
-  module
 
 /-- The twisted reindexing `T_w(f) = e^{-(ρ - w ρ)} w(f)`, under which `e^x ↦ e^{w ⬝ x}`. -/
 private abbrev dotReindex (w : P.weylGroup) : AddMonoidAlgebra ℤ M →ₗ[ℤ] AddMonoidAlgebra ℤ M :=
@@ -173,33 +158,9 @@ private lemma coeff_smul_sub_rhoShift {f : AddMonoidAlgebra ℤ M}
 /-- An element alternating for the twisted action and vanishing on the dominant chamber is `0`. -/
 private lemma eq_zero_of_coeff_dominantChamber {f : AddMonoidAlgebra ℤ M}
     (hf : ∀ w, dotReindex P b w f = (weylSign P b w : ℤ) • f)
-    (h : ∀ y ∈ dominantChamber P b, f.coeff y = 0) : f = 0 := by
-  have := P.finite_weylGroup_of_base b
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun x ↦ ?_)
-  obtain ⟨w, hw⟩ :=
-    exists_mem_dominantChamber_of_finite_weylGroup P b ((2 : ℤ) • x + twoWeylVector P b)
-  rw [← two_smul_smul_sub_rhoShift_add] at hw
-  have hcoeff := coeff_smul_sub_rhoShift P b hf w x
-  suffices hy : f.coeff (w • x - rhoShift P b w) = 0 by
-    rw [hy, eq_comm, mul_eq_zero] at hcoeff
-    exact hcoeff.resolve_left (Units.ne_zero _)
-  set y := w • x - rhoShift P b w
-  by_cases hdom : y ∈ dominantChamber P b
-  · exact h y hdom
-  -- Off the dominant chamber, `2y + 2ρ` lies on the wall of some simple root `αᵢ`, so `y` is fixed
-  -- by the twisted simple reflection, which changes the sign of its coefficient.
-  obtain ⟨i, hi, hlt⟩ : ∃ i ∈ b.support, P.coroot' i y < 0 := by
-    simpa [mem_dominantChamber] using hdom
-  have h2 := (mem_dominantChamber P b _).mp hw i hi
-  rw [map_add, map_zsmul, coroot'_twoWeylVector P b hi, smul_eq_mul] at h2
-  have hm : P.coroot' i y = -1 := by omega
-  have hfix : weylGroup.ofIdx P i • y - rhoShift P b (weylGroup.ofIdx P i) = y := by
-    rw [rhoShift_ofIdx P b hi, weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, hm]
-    simp
-  have hsign := coeff_smul_sub_rhoShift P b hf (weylGroup.ofIdx P i) y
-  rw [hfix, weylSign_ofIdx] at hsign
-  simp only [Units.val_neg, Units.val_one, neg_mul, one_mul] at hsign
-  omega
+    (h : ∀ y ∈ dominantChamber P b, f.coeff y = 0) : f = 0 :=
+  eq_zero_of_forall_coeff_latticeDotAction P b
+    (fun w x ↦ by rw [latticeDotAction_def]; exact coeff_smul_sub_rhoShift P b hf w x) h
 
 /-! ### The dot alternatization -/
 
