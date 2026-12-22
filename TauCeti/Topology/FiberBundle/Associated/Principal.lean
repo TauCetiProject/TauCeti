@@ -46,7 +46,7 @@ variable [MulAction G H] [ContinuousSMul G H] [SMulCommClass G Hᵐᵒᵖ H]
 /-- **An associated bundle with a group fibre is principal** whenever the left action of `G` on `H`
 commutes with right multiplication on `H`. -/
 instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) := by
-  change PrincipalBundle H (associatedBundleCore G P H).Fiber
+  unfold AssociatedBundle
   rw [associatedBundleCore_def]
   exact principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _
 
