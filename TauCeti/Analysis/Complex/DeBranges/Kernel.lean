@@ -263,6 +263,7 @@ private theorem inner_of_deBrangesKernel {w : ℂ} (hw : 0 < w.im) (F : DeBrange
 
 /-- **The reproducing kernel of a de Branges space**: for every `w : ℂ`, the kernel vector at `w` is
 the function `K_w(z) = (E(z) conj (E(w)) - E#(z) conj (E#(w))) / (2πi (conj w - z))`. -/
+@[simp]
 theorem toFun_kerFun_one (w : ℂ) :
     toFun (RKHS.kerFun (DeBrangesSpace E) w 1) = deBrangesKernel E w := by
   have hup {z : ℂ} (hz : 0 < z.im) :

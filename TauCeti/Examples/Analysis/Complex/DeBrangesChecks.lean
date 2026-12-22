@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.DeBranges.Kernel
-public import TauCeti.Examples.Analysis.ODE.DiracSystem.ZeroFree
+public import TauCeti.Examples.Analysis.Complex.HermiteBiehlerChecks
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 
