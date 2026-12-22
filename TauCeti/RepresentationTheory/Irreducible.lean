@@ -108,6 +108,10 @@ an algebra are those of the whole algebra.
   finite-dimensional representation contains an irreducible subrepresentation.
 * `Representation.IsIrreducible.exists_forall_apply_eq_smul`: Schur's lemma over an
   algebraically closed field, for an unbundled equivariant endomorphism.
+* `Representation.IsIrreducible.exists_forall_apply_eq_smul_of_mem_center`: in particular, a
+  central element acts on a finite-dimensional irreducible representation by a scalar.
+* `Representation.IsIrreducible.exists_ne_zero_forall_apply_eq_smul_of_mem_center`: a central
+  unit, such as a central element of a group, acts by a nonzero scalar.
 * `Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`: over any field, an
   equivariant endomorphism with an eigenvalue `c` is multiplication by `c`.
 * `Representation.IsIrreducible.finiteDimensional_of_isGFinite`: an irreducible representation
@@ -521,6 +525,31 @@ theorem IsIrreducible.exists_forall_apply_eq_smul [IsAlgClosed k] [FiniteDimensi
     (ρ := ρ)).surjective (f.intertwiningMap_of_isIntertwiningMap ρ ρ hf)
   refine ⟨c, fun v ↦ ?_⟩
   simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hc v).symm
+
+/-- **Schur's lemma for central elements.** Over an algebraically closed field, a central element
+of `G` acts on a finite-dimensional irreducible representation as multiplication by a scalar. -/
+theorem IsIrreducible.exists_forall_apply_eq_smul_of_mem_center [IsAlgClosed k]
+    [FiniteDimensional k V] {ρ : Representation k G V} [ρ.IsIrreducible] {z : G}
+    (hz : z ∈ Submonoid.center G) : ∃ c : k, ∀ v, ρ z v = c • v :=
+  exists_forall_apply_eq_smul (ρ z)
+    (IntertwiningMap.isIntertwiningMap_of_mem_center ρ z hz).isIntertwining
+
+/-- **A central unit acts on an irreducible representation by a nonzero scalar.** Over an
+algebraically closed field, a central element of `G` that is a unit, for instance any central
+element of a group, acts on a finite-dimensional irreducible representation as multiplication by a
+nonzero scalar: the scalar exists by Schur's lemma, and is nonzero because the action is invertible
+on a nonzero space. -/
+theorem IsIrreducible.exists_ne_zero_forall_apply_eq_smul_of_mem_center [IsAlgClosed k]
+    [FiniteDimensional k V] {ρ : Representation k G V} [hρ : ρ.IsIrreducible] {z : G}
+    (hz : z ∈ Submonoid.center G) (hu : IsUnit z) : ∃ c : k, c ≠ 0 ∧ ∀ v, ρ z v = c • v := by
+  obtain ⟨c, hc⟩ := exists_forall_apply_eq_smul_of_mem_center (ρ := ρ) hz
+  refine ⟨c, fun hc0 ↦ ?_, hc⟩
+  have := hρ.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨u, rfl⟩ := hu
+  have hv' : ρ (↑u⁻¹ * ↑u) v = v := by rw [u.inv_mul, map_one, one_apply_eq_self]
+  rw [map_mul, mul_apply_eq_comp, hc, hc0, zero_smul, map_zero] at hv'
+  exact hv hv'.symm
 
 /-- **Schur's lemma through an eigenvalue.** An equivariant endomorphism of an irreducible
 representation with an eigenvalue `c` is multiplication by `c`, since its `c`-eigenspace is a
