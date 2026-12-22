@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -360,6 +361,28 @@ theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
       {z | z.snd ∈ expDomain I M z.proj} := by
   simp only [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_expDomain_leviCivitaConnection]
   exact (leviCivitaConnection I M).contMDiffOn_exp_tangentBundle (n := ⊤) le_top
+
+/-- The exponential map read in a tangent trivialization is jointly smooth in the base point
+and the fibre coordinates at vectors in its domain. -/
+theorem contMDiffAt_exp_in_trivialization [T2Space M]
+    (τ : Trivialization E (TotalSpace.proj : TangentBundle I M → M)) [MemTrivializationAtlas τ]
+    {q : M} {v : E} (hq : q ∈ τ.baseSet) (hv : τ.symmL ℝ q v ∈ expDomain I M q) :
+    ContMDiffAt (I.prod 𝓘(ℝ, E)) I ∞
+      (fun p : M × E ↦ riemannianExp I M p.1 (τ.symmL ℝ p.1 p.2)) (q, v) := by
+  let L (p : M × E) : TangentBundle I M := ⟨p.1, τ.symmL ℝ p.1 p.2⟩
+  have hL : ContMDiffAt (I.prod 𝓘(ℝ, E)) I.tangent ∞ L (q, v) := by
+    have h := τ.contMDiffOn_symm (IB := I) (n := ∞)
+    rw [τ.target_eq] at h
+    refine (h.contMDiffAt ((τ.open_baseSet.prod isOpen_univ).mem_nhds
+      ⟨hq, mem_univ v⟩)).congr_of_eventuallyEq ?_
+    filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds
+      (τ.open_baseSet.mem_nhds hq)] with p hp
+    -- The fibre section and the inverse trivialization agree over its base set.
+    change L p = τ.toOpenPartialHomeomorph.symm p
+    rw [show L p = ⟨p.1, τ.symmL ℝ p.1 p.2⟩ from rfl, τ.symmL_apply hp]
+    exact τ.mk_symm hp _
+  exact (contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
+    (isOpen_setOfPred_mem_expDomain.mem_nhds hv)).comp (q, v) hL
 
 /-- The exponential map is continuous on the open subset of the tangent bundle where it is
 naturally defined. -/
