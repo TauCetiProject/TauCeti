@@ -144,12 +144,18 @@ theorem homSlice_unipotentPullback
   have h := D.homSlice_zero_dataHeisenbergRep_unipotent T W μ hθ hθ₀ X 0
     (b.map (algebraMap E _), b.map (algebraMap E _)) f
   dsimp only at h
-  rw [D.adelicUnipotent_fst hj, D.adelicUnipotent_snd hj] at h
-  simp only [Prod.fst_zero, Prod.snd_zero, Matrix.mul_assoc,
-    D.infiniteSplitting_kCoord_mul_unipotent hj b, D.finiteSplitting_kCoord_mul_unipotent hj b,
-    ← unipotentPullback_kCoord,
-    conjTranspose_zero, Matrix.zero_mul, Matrix.mul_zero, Prod.mk_zero_zero, map_zero,
+  -- For rational `b`, the adelic unipotent element is the rational point `x⁻¹ n(0, b) x`.
+  have hg := D.adelicUnipotent_eq_rationalEmbedding hj 0 b
+  simp only [map_zero, Matrix.map_zero, Matrix.mul_zero, Prod.mk_zero_zero] at hg
+  rw [hg] at h
+  simp only [Prod.fst_zero, Prod.snd_zero, FramedHermitianSpace.coe_rationalEmbedding,
+    Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply, infiniteSplitting_kCoord,
+    finiteSplitting_kCoord, Matrix.mul_assoc,
+    mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _), conjTranspose_zero,
+    Matrix.zero_mul, Matrix.mul_zero, Prod.mk_zero_zero, map_zero,
     HeisenbergDatum.Representation.zero_apply] at h
+  rw [← Matrix.mul_assoc (D.kCoord.map _), ← Matrix.mul_assoc (D.kCoord.map _), ← Matrix.map_mul,
+    ← Matrix.map_mul, ← D.unipotentPullback_kCoord hj b] at h
   rw [homSlice_apply, zeroTerm_homSource_unipotentPullback D T W μ hθ hθ₀ h₄ h₇ hj b,
     ← homSlice_zero, unipotentSlicePhase_def]
   simpa only [Matrix.mul_assoc] using h
