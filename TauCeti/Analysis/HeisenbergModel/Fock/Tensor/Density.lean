@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 import TauCeti.Analysis.HeisenbergModel.Fock.Fischer
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # External products span a dense subspace of Fock space
@@ -42,8 +43,7 @@ theorem ext_piTensor {Y : Type*} [AddCommMonoid Y] [Module ℂ Y] [TopologicalSp
   induction P using MvPolynomial.induction_on' with
   | add P Q hP hQ => simp only [map_add, hP, hQ]
   | monomial u c =>
-    have hu : monomial u c = c • ∏ τ, rename (fun i ↦ (τ, i)) (∏ i, X i ^ u (τ, i)) := by
-      simp [monomial_eq, Finsupp.prod_fintype, Fintype.prod_prod_type, smul_eq_C_mul]
-    rw [hu, map_smul, map_smul, map_smul, ← piTensor_polyVector, h]
+    rw [← smul_monomial_one, monomial_eq_prod_rename_curry, map_smul, map_smul, map_smul,
+      ← piTensor_polyVector, h]
 
 end TauCeti.Fock

@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct.FrameStabilizer
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalFramePeriod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary.SinglePlace
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact.FrameStabilizer
 
 /-!
 # The adelic stabilizer of a rational frame
@@ -35,8 +34,6 @@ fixes the coordinates of `X` at `w`.
 * `TauCeti.FramedHermitianSpace.exists_compactFrameStabilizer_hom_adelicFrameStabilizer`: the
   compact stabilizer of a frame `u X_w` at the place `w`, conjugated by `u`, maps continuously to
   the adelic stabilizer of `X`.
-* `TauCeti.FramedHermitianSpace.conjTranspose_mul_signMatrix_mul_map_rationalFrameCoords_fst`: the
-  Gram matrix of the coordinates of `X` at an infinite place is the image of that of `X`.
 
 ## Attribution
 
@@ -59,21 +56,6 @@ universe u
 
 variable {E : Type u} {ι b : Type*} [Field E] [NumberField E] [IsCMField E]
   [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-
-/-- The coordinates of a rational matrix `X` at the infinite place `w`, read through `Φ_w`, have
-Gram matrix `Φ_w(Xᴴ J X)` for the form `diag(s)`. -/
-theorem conjTranspose_mul_signMatrix_mul_map_rationalFrameCoords_fst (Φ : CMType E)
-    (w : InfinitePlace E) (X : Matrix ι b E) :
-    ((V.rationalFrameCoords X).1.map (Φ.infiniteAdeleToComplex w))ᴴ * Fock.signMatrix s *
-        (V.rationalFrameCoords X).1.map (Φ.infiniteAdeleToComplex w) =
-      (Xᴴ * V.gram * X).map (Φ.embedding w) := by
-  have h_sign : Fock.signMatrix s = (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)).map
-      (Φ.infiniteAdeleToComplex w) := by
-    simp [Fock.signMatrix_eq_diagonal, diagonal_map]
-  rw [h_sign, conjTranspose_map_mul_mul (Φ.infiniteAdeleToComplex_star w), rationalFrameCoords_fst,
-    conjTranspose_inv_mul_mul_mul_inv_mul V.star_mul_gram_mul_fst,
-    conjTranspose_map_mul_mul algebraMap_star_comm, Matrix.map_map]
-  exact congrArg _ (funext (Φ.infiniteAdeleToComplex_algebraMap w))
 
 /-- The stabilizer in the adelic unitary group of the adelic coordinates `x_V⁻¹ X` of a rational
 matrix of columns `X`. -/
@@ -119,6 +101,7 @@ theorem rationalFrameStabilizer_le_adelicFrameStabilizer (X : Matrix ι b E) :
 /-- An element `g` of the unitary group of the Fock model, placed at the infinite place `w`, lies in
 the adelic stabilizer of `X` exactly when it fixes the coordinates of `X` at `w`, read through
 `Φ_w`. -/
+@[simp]
 theorem ofFockUnitaryAt_mem_adelicFrameStabilizer_iff [DecidableEq (InfinitePlace E)]
     (Φ : CMType E) (w : InfinitePlace E) (g : Fock.unitaryGroup s) (X : Matrix ι b E) :
     adelicUnitaryGroup.ofFockUnitaryAt Φ w s g ∈ V.adelicFrameStabilizer X ↔
@@ -156,17 +139,18 @@ theorem exists_compactFrameStabilizer_hom_adelicFrameStabilizer [DecidableEq (In
         adelicUnitaryGroup.ofFockUnitaryAt Φ w s k *
           adelicUnitaryGroup.ofFockUnitaryAt Φ w s u := by
   let i := adelicUnitaryGroup.ofFockUnitaryAt Φ w s
-  have h_mem (k : Fock.compactFrameStabilizer s (((u : GL ι ℂ) : Matrix ι ι ℂ) *
-      (V.rationalFrameCoords X).1.map (Φ.infiniteAdeleToComplex w))) :
-      (i u)⁻¹ * i k * i u ∈ V.adelicFrameStabilizer X := by
-    rw [← map_inv, ← map_mul, ← map_mul]
-    refine (V.ofFockUnitaryAt_mem_adelicFrameStabilizer_iff Φ w _ X).2 ?_
+  let K := Fock.compactFrameStabilizer s (((u : GL ι ℂ) : Matrix ι ι ℂ) *
+    (V.rationalFrameCoords X).1.map (Φ.infiniteAdeleToComplex w))
+  let c : K →* adelicUnitaryGroup E s :=
+    ((MulAut.conj (i u)).symm.toMonoidHom.comp i.toMonoidHom).comp K.subtype
+  have hc (k : K) : c k = (i u)⁻¹ * i k * i u := MulAut.conj_symm_apply _ _
+  have h_mem (k : K) : c k ∈ V.adelicFrameStabilizer X := by
+    rw [hc, ← map_inv, ← map_mul, ← map_mul, ofFockUnitaryAt_mem_adelicFrameStabilizer_iff]
     have hk := (Fock.mem_compactFrameStabilizer_iff.1 k.prop).2
     simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, Matrix.mul_assoc]
     rw [hk, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
-  exact ⟨{ toFun := fun k ↦ ⟨(i u)⁻¹ * i k * i u, h_mem k⟩
-           map_one' := Subtype.ext (by simp)
-           map_mul' := fun k l ↦ Subtype.ext (by simp [mul_assoc])
-           continuous_toFun := by fun_prop }, fun _ ↦ rfl⟩
+  refine ⟨⟨c.codRestrict (V.adelicFrameStabilizer X) h_mem, continuous_induced_rng.2 ?_⟩, hc⟩
+  have h_cont : Continuous fun k : K ↦ (i u)⁻¹ * i k * i u := by fun_prop
+  exact h_cont.congr fun k ↦ (hc k).symm
 
 end TauCeti.FramedHermitianSpace
