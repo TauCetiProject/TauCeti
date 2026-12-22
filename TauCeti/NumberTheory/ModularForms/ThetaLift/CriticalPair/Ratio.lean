@@ -36,7 +36,8 @@ pair `p` and `1 ≤ n ≤ m` with `F ϑ = Λ(ν, z; ϑ^n)` for every twist `ϑ`
 * `TauCeti.CriticalPair.normOnePartialLValueProd_union_mul` and
   `normOnePartialLValueProd_union_mul_inv`: for a tame character `ϑ` whose modulus `T` is
   disjoint from `Q`, `L_*(Q ∪ T, (ν ϑ)^{±1}, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`,
-  the pair case of main's identities of the same names in `HeckeCharacter.NormOne.PartialLValue`.
+  the pair case of `TauCeti.GlobalNumberFields.HeckeCharacter.normOnePartialLValueProd_union_mul`
+  and `normOnePartialLValueProd_union_mul_inv`.
 * `TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul_twist`: a ramified pair twisted by an
   `m`-fold twist is tame, from `TauCeti.GlobalNumberFields.NormOneTameCharacter.hasWeightTamePart`.
 * `TauCeti.CriticalPair.IsRamifiedRatio`, with `isRamifiedRatio_iff`, `IsRamifiedRatio.nonneg` and
@@ -106,7 +107,7 @@ theorem coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one (p : Critical
   rw [Subgroup.coe_mul, mul_apply, Units.val_mul,
     p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one x hx,
     NormOneTameCharacter.coe_automorphicCharacter_apply,
-    NormOneTameCharacter.apply_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one, mul_one]
+    NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one, mul_one]
 
 open scoped Classical in
 /-- A ramified pair twisted by an `m`-fold twist `ξ`, `1 ≤ m`, whose modulus is disjoint from the

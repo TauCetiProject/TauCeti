@@ -21,7 +21,7 @@ it is trivial on the principal ideles in that kernel. A weight-zero tame datum a
 `Q` records, in addition, a character of the residue-field units at each place in `Q`, whose
 product gives the automorphic character on ideles with integral finite components. Outside `Q`
 the residue character is understood to be trivial. On norm-one ideles with trivial finite part the
-character is trivial (`NormOneTameCharacter.apply_of_toFiniteIdele_eq_one`).
+character is trivial (`NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one`).
 
 The modulus can be enlarged, `NormOneTameCharacter.extendModulus`, with trivial residue
 characters at the new places. Tame data with moduli `Q` and `R` then multiply to a tame datum
@@ -99,8 +99,9 @@ noncomputable def residueCharacterAt (ξ : NormOneTameCharacter K L Q)
   simp [residueCharacterAt, hw]
 
 /-- At a norm-one idele with trivial finite part, the character is trivial. -/
-theorem apply_of_toFiniteIdele_eq_one (ξ : NormOneTameCharacter K L Q) (x : normOneIdeles K L)
-    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x.val = 1) : ξ.toContinuousMonoidHom x = 1 := by
+theorem apply_eq_one_of_toFiniteIdele_eq_one (ξ : NormOneTameCharacter K L Q)
+    (x : normOneIdeles K L) (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x.val = 1) :
+    ξ.toContinuousMonoidHom x = 1 := by
   have hx' : IdeleGroup.toFiniteIdele (𝓞 L) L x.val ∈ integralUnits (𝓞 L) L :=
     hx ▸ (integralUnits (𝓞 L) L).one_mem
   rw [ξ.apply_integral x hx']
