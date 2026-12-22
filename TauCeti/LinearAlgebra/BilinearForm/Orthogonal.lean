@@ -11,12 +11,14 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.Data.Finsupp.Order
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -56,6 +58,9 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.apply_sum_sum`: the self-pairing of a sum over a finset is the sum of
   the self-pairings when the vectors are pairwise orthogonal on that finset.
   `LinearMap.BilinForm.iIsOrtho.apply_sum_sum` gives the full sum for an orthogonal family.
+* `LinearMap.BilinForm.iIsOrtho.apply_self_eq_sum_support_sq` computes self-pairings over the
+  nonzero coordinates of an orthogonal basis; `LinearMap.BilinForm.iIsOrtho.apply_self_pos`
+  deduces positivity from positive diagonal entries.
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
 * `LinearMap.BilinForm.iIsOrtho.apply_eq_zero_of_mem_span_image_fiber`: the spans of the members
   of an orthogonal family in distinct fibers of a map are orthogonal.
@@ -102,6 +107,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   nondegenerate and taking the orthogonal complement twice recovers the submodule.
 * `LinearMap.BilinForm.restrict_orthogonal_nondegenerate_iff`: for a nondegenerate reflexive form
   in finite dimension, a subspace and its orthogonal complement are nondegenerate together.
+* `LinearMap.BilinForm.isCompl_orthogonal_of_anisotropic`: for a reflexive anisotropic form in
+  finite dimension, every subspace is complemented by its orthogonal complement.
 * `LinearMap.BilinForm.isCompl_span_singleton_orthogonal_of_dvd`: a vector whose self-pairing is
   a non-zero-divisor dividing all its pairings splits off.
 * `LinearMap.BilinForm.isCompl_span_singleton_orthogonal_of_isUnit`: a vector with unit
@@ -133,6 +140,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   orthogonal complements of an arbitrary bilinear form.
 * `LinearMap.BilinForm.two_mul_finrank_le_finrank_of_le_orthogonal`: a totally isotropic subspace
   of a nondegenerate bilinear space has at most half the ambient dimension.
+* `LinearMap.BilinForm.isTorsionFree_quotient_orthogonal`: the quotient by an orthogonal
+  complement is torsion-free over a commutative ring.
 * `LinearMap.two_mul_finrank_le_finrank_of_apply_eq_zero_of_injective`: the same bound for a
   subspace on which an injective bilinear map with values in a line vanishes.
 * `LinearMap.mem_of_apply_eq_zero_of_two_mul_finrank_eq`: such a subspace of exactly half the
@@ -148,6 +157,21 @@ public section
 namespace LinearMap.BilinForm
 
 variable {K V : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V]
+
+/-- An isotropic vector belongs to the orthogonal complement of its span. -/
+theorem self_mem_orthogonal_span_singleton (B : LinearMap.BilinForm K V) {δ : V}
+    (h0 : B δ δ = 0) : δ ∈ B.orthogonal (K ∙ δ) := by
+  apply mem_orthogonal_iff.mpr
+  intro z hz
+  obtain ⟨k, rfl⟩ := Submodule.mem_span_singleton.mp hz
+  simp [h0]
+
+/-- A vector orthogonal to the span of a family is orthogonal to each generator. -/
+theorem orthogonal_span_range_le_orthogonal_span_singleton (B : LinearMap.BilinForm K V)
+    {ι : Type*} (f : ι → V) (i : ι) :
+    B.orthogonal (Submodule.span K (Set.range f)) ≤ B.orthogonal (K ∙ f i) :=
+  B.orthogonal_le ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    (Submodule.subset_span ⟨i, rfl⟩))
 
 /-- The restriction of a bilinear form to a submodule is right-separating exactly when the
 submodule meets its orthogonal complement only in zero. No reflexivity is needed. -/
@@ -201,11 +225,22 @@ theorem apply_eq_zero_of_mem_span {B : LinearMap.BilinForm K V} {s t : Set V}
   (Submodule.span_le.mpr fun y hy ↦ Submodule.mem_orthogonalBilin_span.mpr fun x hx ↦
     h x hx y hy : Submodule.span K t ≤ (Submodule.span K s).orthogonalBilin B) hy x hx
 
+/-- Orthogonality to a cyclic submodule can be tested on its generator. -/
+theorem mem_orthogonal_span_singleton_iff {B : LinearMap.BilinForm K V} {x u : V} :
+    u ∈ B.orthogonal (Submodule.span K {x}) ↔ B x u = 0 := by
+  simp [orthogonal, Submodule.mem_orthogonalBilin_span]
+
 /-- A vector is orthogonal to the span of `x` and `y` exactly when it is orthogonal to `x` and to
 `y`. -/
 theorem mem_orthogonal_span_pair_iff {B : LinearMap.BilinForm K V} {x y u : V} :
     u ∈ B.orthogonal (Submodule.span K {x, y}) ↔ B x u = 0 ∧ B y u = 0 := by
   simp [orthogonal, Submodule.mem_orthogonalBilin_span]
+
+/-- Orthogonality to the span of a family can be tested on its generators. -/
+theorem mem_orthogonal_span_range_iff {ι : Type*} {B : LinearMap.BilinForm K V}
+    {f : ι → V} {u : V} :
+    u ∈ B.orthogonal (Submodule.span K (Set.range f)) ↔ ∀ i, B (f i) u = 0 := by
+  rw [orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range]
 
 /-- In a family of pairwise orthogonal submodules, the sums of the members indexed by two disjoint
 sets are orthogonal. -/
@@ -298,6 +333,39 @@ theorem apply_sum_sum (B : LinearMap.BilinForm K V) {ι : Type*} {s : Finset ι}
 theorem iIsOrtho.apply_sum_sum {B : LinearMap.BilinForm K V} {ι : Type*} [Fintype ι]
     {v : ι → V} (hv : B.iIsOrtho v) : B (∑ i, v i) (∑ i, v i) = ∑ i, B (v i) (v i) :=
   B.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hv i j hij
+
+/-- In an orthogonal basis, a self-pairing is the sum over the nonzero coordinates of their
+squares weighted by the diagonal entries. -/
+theorem iIsOrtho.apply_self_eq_sum_support_sq {B : LinearMap.BilinForm K V} {ι : Type*}
+    {b : Module.Basis ι K V} (hb : B.iIsOrtho b) (v : V) :
+    B v v = (b.repr v).sum (fun i a ↦ a ^ 2 * B (b i) (b i)) := by
+  have hscaled := LinearMap.IsOrthoᵢ.smul hb (fun i ↦ b.repr v i)
+  have hv : (∑ i ∈ (b.repr v).support, b.repr v i • b i) = v := by
+    simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using b.linearCombination_repr v
+  calc
+    B v v = B (∑ i ∈ (b.repr v).support, b.repr v i • b i)
+        (∑ i ∈ (b.repr v).support, b.repr v i • b i) := by rw [hv]
+    _ = ∑ i ∈ (b.repr v).support, B (b.repr v i • b i) (b.repr v i • b i) :=
+      B.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hscaled i j hij
+    _ = _ := Finset.sum_congr rfl fun i _ ↦ by
+      simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, pow_two, mul_assoc]
+
+/-- In a finite orthogonal basis, a self-pairing is the sum of squared coordinates
+weighted by the diagonal entries. -/
+theorem iIsOrtho.apply_self_eq_sum_sq {B : LinearMap.BilinForm K V} {ι : Type*} [Fintype ι]
+    {b : Module.Basis ι K V} (hb : B.iIsOrtho b) (v : V) :
+    B v v = ∑ i, (b.repr v i) ^ 2 * B (b i) (b i) := by
+  rw [hb.apply_self_eq_sum_support_sq, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]
+
+/-- A bilinear form with positive diagonal entries in an orthogonal basis is
+positive on every nonzero vector. -/
+theorem iIsOrtho.apply_self_pos {R M ι : Type*} [CommSemiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] [AddCommMonoid M] [Module R M]
+    {B : LinearMap.BilinForm R M} {b : Module.Basis ι R M} (hb : B.iIsOrtho b)
+    (hdiag : ∀ i, 0 < B (b i) (b i)) {v : M} (hv : v ≠ 0) : 0 < B v v := by
+  rw [hb.apply_self_eq_sum_support_sq]
+  exact Finsupp.sum_pos (fun i hi ↦ mul_pos (sq_pos_of_ne_zero (Finsupp.mem_support_iff.mp hi))
+    (hdiag i)) (b.repr.map_ne_zero_iff.mpr hv)
 
 /-- A form admitting an orthogonal basis is symmetric. -/
 theorem iIsOrtho.isSymm {B : LinearMap.BilinForm K V} {ι : Type*} {b : Module.Basis ι K V}
@@ -553,8 +621,8 @@ theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsP
     (Submodule.comap_dualAnnihilator_eq_orthogonalBilin (LinearMap.flip B) S).trans
       (LinearMap.IsRefl.orthogonalBilin_flip hB S)
 
--- Pairing against S controls both directions of perfect restriction.
-private theorem ker_dualRestrict_comp_flip (B : LinearMap.BilinForm K V) (S : Submodule K V) :
+/-- Pairing with a submodule vanishes exactly on its orthogonal complement. -/
+theorem ker_dualRestrict_comp_flip (B : LinearMap.BilinForm K V) (S : Submodule K V) :
     LinearMap.ker (S.dualRestrict.comp (LinearMap.flip B)) = B.orthogonal S := by
   rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
   simpa only [orthogonal] using Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
@@ -571,6 +639,15 @@ namespace LinearMap.BilinForm
 open Module
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The quotient by the orthogonal complement of a submodule is torsion-free. -/
+instance isTorsionFree_quotient_orthogonal (B : LinearMap.BilinForm R M) (S : Submodule R M) :
+    Module.IsTorsionFree R (M ⧸ B.orthogonal S) := by
+  refine Submodule.isTorsionFree_quotient_iff.mpr fun r x hr hx ↦
+    mem_orthogonal_iff.mpr fun y hy ↦ ?_
+  have h := mem_orthogonal_iff.mp hx y hy
+  rw [map_smul, smul_eq_mul] at h
+  exact hr.left (h.trans (mul_zero r).symm)
 
 /-- For an anisotropic form, a vector `c` of a submodule `W` that is orthogonal to the kernel of a
 linear map `f` on `W` is determined by `f c`: the difference of two such vectors lies in `ker f`
@@ -898,6 +975,13 @@ theorem restrict_orthogonal_nondegenerate_iff (hB : B.Nondegenerate) (hB' : B.Is
   rw [restrict_nondegenerate_iff_disjoint_orthogonal hB',
     restrict_nondegenerate_iff_disjoint_orthogonal hB', orthogonal_orthogonal hB hB',
     disjoint_comm]
+
+/-- For a reflexive form with anisotropic diagonal in finite dimension, an inner product for
+instance, every subspace is complemented by its orthogonal complement. -/
+theorem isCompl_orthogonal_of_anisotropic (hB : B.IsRefl) (hani : B.toQuadraticMap.Anisotropic)
+    (W : Submodule K V) : IsCompl W (B.orthogonal W) :=
+  (isCompl_orthogonal_iff_disjoint hB).mpr <|
+    Submodule.disjoint_def.mpr fun x hx hx' ↦ hani x (by simpa using hx' x hx)
 
 /-- The orthogonal complement of a vector with nonzero self-pairing has codimension one,
 without any symmetry or characteristic assumption on the bilinear form. -/

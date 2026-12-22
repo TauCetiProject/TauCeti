@@ -112,7 +112,8 @@ theorem isRightApproximation_id {X : C} (hX : P X) : P.IsRightApproximation (�
   IsRightApproximation.mk hX fun _ _ g ↦ ⟨g, Category.comp_id g⟩
 
 /-- Passing to the opposite category turns left approximations into right approximations. -/
-@[simp]
+@[to_dual (attr := simp) (reorder := M X) isLeftApproximation_op_iff
+  /-- Passing to the opposite category turns right approximations into left approximations. -/]
 theorem isRightApproximation_op_iff {M X : C} (f : M ⟶ X) :
     P.op.IsRightApproximation f.op ↔ P.IsLeftApproximation f := by
   constructor
@@ -130,6 +131,14 @@ theorem isRightApproximation_op_iff {M X : C} (f : M ⟶ X) :
     refine ⟨h.op, ?_⟩
     simpa only [op_comp, Quiver.Hom.op_unop] using congrArg Quiver.Hom.op hh
 
+/-- The opposite of a contravariantly finite property is covariantly finite. -/
+@[to_dual
+  /-- The opposite of a covariantly finite property is contravariantly finite. -/]
+theorem IsContravariantlyFinite.op (h : P.IsContravariantlyFinite) : P.op.IsCovariantlyFinite := by
+  refine isCovariantlyFinite_iff.2 fun M ↦ ?_
+  obtain ⟨X, f, hf⟩ := isContravariantlyFinite_iff.1 h M.unop
+  exact ⟨Opposite.op X, f.op, (isLeftApproximation_op_iff f).2 hf⟩
+
 /-- A morphism with source in `P` is a right approximation if a right approximation factors
 through it. -/
 @[to_dual (reorder := X Y M)
@@ -141,6 +150,23 @@ theorem IsRightApproximation.of_factors {X Y M : C} {f : X ⟶ M} {g : Y ⟶ M}
   refine IsRightApproximation.mk hY fun _ hZ k ↦ ?_
   obtain ⟨h, hh⟩ := hf.factors hZ k
   exact ⟨h ≫ a, by rw [Category.assoc, ha, hh]⟩
+
+-- Dualizing the category preserves inclusion of object properties and the whole category.
+attribute [to_dual_dont_translate] ObjectProperty
+
+/-- For `P ≤ Q`, a right `P`-approximation of the source of a right `Q`-approximation
+gives a right `P`-approximation of the original object by composition. -/
+@[to_dual (reorder := X M)
+  /-- For `P ≤ Q`, a left `P`-approximation of the target of a left `Q`-approximation
+  gives a left `P`-approximation of the original object by composition. -/]
+theorem IsRightApproximation.comp {Q : ObjectProperty C} {X Y M : C} {f : X ⟶ Y} {g : Y ⟶ M}
+    (hf : P.IsRightApproximation f) (hg : Q.IsRightApproximation g)
+    (h : P ≤ Q) :
+    P.IsRightApproximation (f ≫ g) := by
+  refine IsRightApproximation.mk hf.prop fun Z hZ k ↦ ?_
+  obtain ⟨a, ha⟩ := hg.factors (h Z hZ) k
+  obtain ⟨b, hb⟩ := hf.factors hZ a
+  exact ⟨b, by rw [← Category.assoc, hb, ha]⟩
 
 /-- Minimal right approximations of the same object are isomorphic over that object. -/
 theorem IsRightApproximation.exists_iso_of_minimal {X Y M : C} {f : X ⟶ M} {g : Y ⟶ M}

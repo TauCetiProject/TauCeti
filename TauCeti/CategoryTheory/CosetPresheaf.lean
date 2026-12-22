@@ -125,6 +125,23 @@ theorem map_mk {X Y : D} (f : X ⟶ Y) (g : G.obj X) :
     (cosetPresheaf.{w'} i).map f (mk i X g) = mk i Y (G.map f g) :=
   (rfl)
 
+/-- Let a map `u` of cosets be given on representatives by a homomorphism `φ`. It is injective
+exactly when `φ` pulls the second subgroup back into the first one. -/
+private theorem injective_iff_of_apply_mk {N₁ G₁ N₂ G₂ : D ⥤ GrpCat.{w}} {i₁ : N₁ ⟶ G₁}
+    {i₂ : N₂ ⟶ G₂} {X Y : D} {φ : G₁.obj X →* G₂.obj Y}
+    {u : (cosetPresheaf.{w'} i₁).obj X → (cosetPresheaf.{w'} i₂).obj Y}
+    (hu : ∀ g, u (mk i₁ X g) = mk i₂ Y (φ g)) :
+    Function.Injective u ↔ ∀ g, φ g ∈ (i₂.app Y).hom.range → g ∈ (i₁.app X).hom.range := by
+  refine ⟨fun h g hg ↦ ?_, fun h q q' hqq' ↦ ?_⟩
+  · have h1 : u (mk i₁ X 1) = u (mk i₁ X g) := by
+      rw [hu, hu, mk_eq_mk_iff, map_one, inv_one, one_mul]
+      exact hg
+    simpa using (mk_eq_mk_iff i₁ X 1 g).1 (h h1)
+  · induction q using induction_on i₁ with | h g =>
+    induction q' using induction_on i₁ with | h g' =>
+    rw [hu, hu, mk_eq_mk_iff, ← map_inv, ← map_mul] at hqq'
+    exact (mk_eq_mk_iff i₁ X g g').2 (h _ hqq')
+
 /-- The projection from `G` onto its left cosets. -/
 def π : (G ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'} ⟶ cosetPresheaf.{w'} i where
   app X := ↾fun g ↦ mk i X g.down
@@ -261,18 +278,17 @@ theorem map_comp_map (β : G ⟶ G') (β' : G' ⟶ G'')
 theorem map_app_injective_iff (β : G ⟶ G')
     (h : ∀ X, ∀ n ∈ (i.app X).hom.range, β.app X n ∈ (i'.app X).hom.range) (X : D) :
     Function.Injective ((map.{w'} β h).app X) ↔
-      ∀ g : G.obj X, β.app X g ∈ (i'.app X).hom.range → g ∈ (i.app X).hom.range := by
-  refine ⟨fun hβ g hg ↦ ?_, fun hβ q q' hqq' ↦ ?_⟩
-  · have h1 : (map.{w'} β h).app X (mk i X 1) = (map β h).app X (mk i X g) := by
-      rw [map_app_mk, map_app_mk, mk_eq_mk_iff, map_one, inv_one, one_mul]
-      exact hg
-    simpa using (mk_eq_mk_iff i X 1 g).1 (hβ h1)
-  · induction q using induction_on i with | h g =>
-    induction q' using induction_on i with | h g' =>
-    rw [map_app_mk, map_app_mk, mk_eq_mk_iff, ← map_inv, ← map_mul] at hqq'
-    exact (mk_eq_mk_iff i X g g').2 (hβ _ hqq')
+      ∀ g : G.obj X, β.app X g ∈ (i'.app X).hom.range → g ∈ (i.app X).hom.range :=
+  injective_iff_of_apply_mk (φ := (β.app X).hom) (map_app_mk β h X)
 
 end map
+
+/-- The coset presheaf sends `f` to an injective map exactly when `G.map f` pulls the image of `N`
+back into the image of `N`. -/
+theorem map_injective_iff {X Y : D} (f : X ⟶ Y) :
+    Function.Injective ((cosetPresheaf.{w'} i).map f) ↔
+      ∀ g : G.obj X, G.map f g ∈ (i.app Y).hom.range → g ∈ (i.app X).hom.range :=
+  injective_iff_of_apply_mk (φ := (G.map f).hom) (map_mk i f)
 
 /-- `G(X)` acts on the left cosets by left multiplication. -/
 instance instMulAction (X : D) : MulAction (G.obj X) ((cosetPresheaf.{w'} i).obj X) :=

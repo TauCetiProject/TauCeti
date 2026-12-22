@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.Algebra.Category.Ring.FilteredColimits
+import TauCeti.Algebra.Colimit.DirectLimit
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 
 /-!
@@ -28,7 +30,8 @@ The same criterion applies when the base ring, rather than the module, is a filt
 
 Dually, a filtered colimit `colim Cⱼ` of commutative `R`-algebras is flat over `R` as soon as every
 `Cⱼ` is: a relation `∑ rᵢ xᵢ = 0` with coefficients in `R` holds at some stage `Cⱼ`, where it is
-trivial.
+trivial. The same argument shows that the algebraic `DirectLimit` of a directed system of flat
+`R`-algebras, whose stages may be noncommutative and live in any universe, is flat over `R`.
 
 ## Main results
 
@@ -39,6 +42,8 @@ trivial.
 * `RingHom.Flat.of_isColimit_codomain`: a ring homomorphism into the point of a colimit cocone of a
   small filtered diagram of commutative rings is flat if it is induced by compatible flat ring
   homomorphisms into the stages.
+* `TauCeti.Module.Flat.directLimit`: the direct limit of a nonempty directed system of flat
+  `R`-algebras is flat over `R`.
 
 ## References
 
@@ -134,3 +139,29 @@ theorem of_isColimit_codomain {J : Type u} [SmallCategory J] [IsFiltered J]
   rw [← hi, ← hy' i, ← c.w t, ConcreteCategory.comp_apply]
 
 end RingHom.Flat
+
+namespace TauCeti.Module
+
+variable {R ι : Type*} [CommRing R] [Preorder ι] [Nonempty ι] [IsDirectedOrder ι]
+  (B : ι → Type*) [∀ i, Ring (B i)] [∀ i, Algebra R (B i)]
+  (f : ∀ i j, i ≤ j → B i →ₐ[R] B j) [DirectedSystem B (f · · ·)]
+
+open _root_.DirectLimit.Algebra TauCeti.DirectLimit.Algebra in
+/-- The direct limit of a nonempty directed system of flat `R`-algebras, whose stages may be
+noncommutative, is flat over `R`. -/
+theorem Flat.directLimit [∀ i, _root_.Module.Flat R (B i)] :
+    _root_.Module.Flat R (_root_.DirectLimit B f) := by
+  refine _root_.Module.Flat.of_forall_isTrivialRelation fun {l c x} hcx ↦ ?_
+  -- Lift the finitely many elements `x k` to a common stage `i`.
+  obtain ⟨i, y, hy⟩ := exists_lift x
+  -- The relation, lifted to stage `i`, holds at some later stage `m`, where it is trivial by the
+  -- equational criterion for flatness.
+  obtain ⟨m, him, hm⟩ := (of_eq_zero_iff (f := f) (∑ k, c k • y k)).mp <| by
+    simpa only [map_sum, map_smul, hy] using hcx
+  simp only [map_sum, map_smul] at hm
+  obtain ⟨n, a, w, hw, ha⟩ := _root_.Module.Flat.isTrivialRelation_of_sum_smul_eq_zero hm
+  refine ⟨n, a, fun p ↦ of B f m (w p), fun k ↦ ?_, ha⟩
+  rw [← hy, ← of_f (hij := him)]
+  simpa only [map_sum, map_smul] using congrArg (of B f m) (hw k)
+
+end TauCeti.Module

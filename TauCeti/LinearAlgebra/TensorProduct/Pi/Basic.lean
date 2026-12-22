@@ -59,6 +59,9 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piRightHom_injective`: tensoring with a projective module maps injectively into
   an arbitrary product of tensor products.
 * `TensorProduct.piScalarRight_one_tmul`: `1 ⊗ x` corresponds to `algebraMap R N ∘ x`.
+* `TensorProduct.piScalarRightHom_bijective`: for `N` finite and free, `N ⊗[R] (ι → R) → (ι → N)`
+  is bijective for every index type `ι`, with inverse given by splitting coordinates along a basis
+  (`TensorProduct.piScalarRightHom_sum_tmul_compLeft_coord`).
 * `LinearEquiv.extendScalarsPi_apply_algebraMap_comp`: the scalar extension of `e` carries
   `algebraMap R A ∘ v` to `algebraMap R A ∘ e v`.
 * `LinearEquiv.extendScalarsPi_refl`, `LinearEquiv.extendScalarsPi_trans`,
@@ -98,6 +101,45 @@ theorem piScalarRight_one_tmul (x : ι → R) :
   simp [piScalarRight_apply, piScalarRightHom_tmul, Algebra.algebraMap_eq_smul_one]
 
 end ScalarExtension
+
+section FiniteFree
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  {N : Type*} [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N] {ι : Type*}
+
+/-- Over a finite basis `b` of `N`, a vector `F : ι → N` is the image under `piScalarRightHom` of
+`∑ k, b k ⊗ (b.coord k ∘ F)`: splitting each coordinate of `F` along `b` and reassembling recovers
+`F`. -/
+theorem piScalarRightHom_sum_tmul_compLeft_coord {κ : Type*} [Fintype κ]
+    (b : Module.Basis κ R N) (F : ι → N) :
+    piScalarRightHom R S N ι (∑ k, b k ⊗ₜ[R] LinearMap.compLeft (b.coord k) ι F) = F := by
+  ext j
+  simp only [map_sum, piScalarRightHom_tmul, Finset.sum_apply, LinearMap.compLeft_apply,
+    Function.comp_apply, Module.Basis.coord_apply]
+  exact b.sum_repr (F j)
+
+variable (R S N ι) in
+/-- **Tensoring with a finite free module commutes with arbitrary powers of the scalars**: for
+`N` finite and free over `R`, `N ⊗[R] (ι → R) → (ι → N)` is bijective for every index type `ι`,
+finite or not. The inverse splits each coordinate along a finite basis of `N`
+(`TensorProduct.piScalarRightHom_sum_tmul_compLeft_coord`). -/
+theorem piScalarRightHom_bijective [Module.Free R N] [Module.Finite R N] :
+    Function.Bijective (piScalarRightHom R S N ι) := by
+  let b := Module.Free.chooseBasis R N
+  refine ⟨Function.LeftInverse.injective (g := fun F ↦
+      ∑ k, b k ⊗ₜ[R] LinearMap.compLeft (b.coord k) ι F) fun z ↦ ?_,
+    Function.RightInverse.surjective (piScalarRightHom_sum_tmul_compLeft_coord b)⟩
+  induction z using TensorProduct.inductionOn with
+  | tmul n f =>
+    -- The `k`-th coordinate vector of `f • n` is `b.coord k n • f`.
+    have h (k) : LinearMap.compLeft (b.coord k) ι (piScalarRightHom R S N ι (n ⊗ₜ f)) =
+        b.coord k n • f := by
+      ext j
+      simp [mul_comm]
+    simp_rw [h, ← smul_tmul, ← sum_tmul, Module.Basis.coord_apply, b.sum_repr]
+  | add z₁ z₂ h₁ h₂ => simp only [map_add, tmul_add, Finset.sum_add_distrib, h₁, h₂]
+
+end FiniteFree
 
 variable {R : Type*} {ι : Type*} {M : ι → Type*}
 

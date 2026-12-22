@@ -262,15 +262,15 @@ theorem youngSymmetrizer_coeff_one (t : YoungTableau μ) :
   rw [youngSymmetrizer_def, rowSymmetrizer_def, columnAntisymmetrizer_def,
     Finset.sum_mul]
   simp only [Finset.mul_sum, MonoidAlgebra.coeff_sum, MonoidAlgebra.of_apply]
-  simp only [Finsupp.finsetSum_apply, MonoidAlgebra.coeff_single_mul_apply,
+  simp only [sum_apply, MonoidAlgebra.coeff_single_mul_apply,
     MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_single,
     Finsupp.single_apply, one_mul]
   have heq (p : rowSubgroup t) (q : colSubgroup t) :
-      (q : Equiv.Perm (Fin μ.card)) =
-          (p : Equiv.Perm (Fin μ.card))⁻¹ * 1 ↔ p = 1 ∧ q = 1 := by
+      (p : Equiv.Perm (Fin μ.card))⁻¹ * 1 =
+          (q : Equiv.Perm (Fin μ.card)) ↔ p = 1 ∧ q = 1 := by
     refine ⟨fun h ↦ ?_, ?_⟩
     · have hpq := Subgroup.disjoint_iff_mul_eq_one.mp
-        (disjoint_rowSubgroup_colSubgroup t) p.property q.property (by simp [h])
+        (disjoint_rowSubgroup_colSubgroup t) p.property q.property (by simp [← h])
       exact ⟨Subtype.ext hpq.1, Subtype.ext hpq.2⟩
     · rintro ⟨rfl, rfl⟩
       simp
@@ -402,7 +402,7 @@ theorem youngSymmetrizerOver_eq_sum_of_rowSubgroup_eq_top (t : YoungTableau μ)
     youngSymmetrizer_eq_rowSymmetrizer t (colSubgroup_eq_bot_of_rowSubgroup_eq_top t h),
     rowSymmetrizer_eq_subgroupCharSum, subgroupCharSum_eq_sum_of_eq_top _ _ h, map_sum]
   refine Finset.sum_congr rfl fun σ _ => ?_
-  rw [MonoidHom.one_apply, one_smul, MonoidAlgebra.of_apply, MonoidAlgebra.mapAlgHom_single,
+  rw [one_apply, one_smul, MonoidAlgebra.of_apply, MonoidAlgebra.mapAlgHom_single,
     map_one, MonoidAlgebra.of_apply]
 
 end Transport

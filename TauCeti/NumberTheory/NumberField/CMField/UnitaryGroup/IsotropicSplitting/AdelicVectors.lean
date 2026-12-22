@@ -27,13 +27,22 @@ and `l` and `k` are dual, `β_s(x⁻¹ l a, x⁻¹ k b) = β_1(a, b)`.
 
 * `TauCeti.IsotropicSplitting.lVec`, `TauCeti.IsotropicSplitting.kVec`,
   `TauCeti.IsotropicSplitting.coreVec`: the adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w`.
+* `TauCeti.IsotropicSplitting.lCoordVec`, `TauCeti.IsotropicSplitting.kCoordVec`,
+  `TauCeti.IsotropicSplitting.ιCoordVec`: the coordinates `a`, `b` and `w` of an adelic vector
+  `x⁻¹(l a + ι x₀ w + k b)` of `V`.
 
 ## Main results
 
 * `TauCeti.IsotropicSplitting.adelicHeisenbergDatum_lVec_kVec` and its seven companions: the
   Heisenberg datum of `V` on the vectors of the splitting.
+* `TauCeti.IsotropicSplitting.frameCoords_kVec`: the frame coordinates of `x⁻¹ k b` are the adelic
+  combination of the columns of `k` with coefficients `b`.
 * `TauCeti.IsotropicSplitting.swap_kVec`, `TauCeti.IsotropicSplitting.swap_lVec`: exchanging the
   frames exchanges the vectors `x⁻¹ k a` and `x⁻¹ l a`.
+* `TauCeti.IsotropicSplitting.lCoordVec_lVec` and its eight companions: the coordinates of the
+  vectors `x⁻¹ l a`, `x⁻¹ ι x₀ w` and `x⁻¹ k b`.
+* `TauCeti.IsotropicSplitting.lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec`: every
+  adelic vector `y` of `V` is `x⁻¹(l a + ι x₀ w + k b)` for its coordinates `a`, `w` and `b`.
 * `TauCeti.IsotropicSplitting.lVec_rationalVectors`: the frame `l` is the frame `k` of the swapped
   splitting, so it carries rational vectors to rational vectors.
 * `TauCeti.IsotropicSplitting.kVec_rationalVectors`,
@@ -93,6 +102,22 @@ theorem kVec_apply (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
     D.kVec b = (D.infiniteSplitting.k *ᵥ b.1, D.finiteSplitting.k *ᵥ b.2) :=
   Prod.adelicMulVec_apply _ _
 
+/-- The frame coordinates of the vector `x⁻¹ k b` are the adelic combination `∑ⱼ bⱼ kⱼ` of the
+columns of `k`. -/
+theorem frameCoords_kVec (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    V.frameCoords (D.kVec b) =
+      ∑ j, adelicVectorEquiv (𝓞 E) E p b j • fun i ↦ algebraMap E 𝔸[E] (D.k.col j i) := by
+  have h₁ : (V.frame.1 : Matrix n n _) *ᵥ (D.infiniteSplitting.k *ᵥ b.1) =
+      D.k.map (algebraMap E (InfiniteAdeleRing E)) *ᵥ b.1 := by
+    rw [mulVec_mulVec, infiniteSplitting_k, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _)]
+  have h₂ : (V.frame.2 : Matrix n n _) *ᵥ (D.finiteSplitting.k *ᵥ b.2) =
+      D.k.map (algebraMap E 𝔸ᶠ[E]) *ᵥ b.2 := by
+    rw [mulVec_mulVec, finiteSplitting_k, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _)]
+  funext i
+  rw [FramedHermitianSpace.frameCoords_apply, kVec_apply, h₁, h₂]
+  refine Prod.ext ?_ ?_ <;>
+  simp [mulVec, dotProduct, mul_comm]
+
 /-- The vector `x⁻¹ ι x₀ w` is `(x_∞⁻¹ ι x₀_∞ w_∞, x_f⁻¹ ι x₀_f w_f)`. -/
 theorem coreVec_apply (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
     D.coreVec w = (D.infiniteSplitting.ι *ᵥ w.1, D.finiteSplitting.ι *ᵥ w.2) :=
@@ -109,6 +134,116 @@ the splitting. -/
 @[simp]
 theorem swap_lVec : D.swap.lVec = D.kVec := by
   ext a <;> simp [kVec_apply, lVec_apply]
+
+/-- The coordinates `a ∈ 𝔸^p` along the adelic frame `l` of an adelic vector
+`y = x⁻¹(l a + ι x₀ w + k b)` of `V`: `y ↦ (lCoord_∞ y_∞, lCoord_f y_f)`. -/
+def lCoordVec :
+    ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) →ₜ+ (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]) :=
+  (D.infiniteSplitting.lCoord, D.finiteSplitting.lCoord).adelicMulVec
+
+/-- The coordinates `b ∈ 𝔸^p` along the adelic frame `k` of an adelic vector
+`y = x⁻¹(l a + ι x₀ w + k b)` of `V`: `y ↦ (kCoord_∞ y_∞, kCoord_f y_f)`. -/
+def kCoordVec :
+    ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) →ₜ+ (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]) :=
+  (D.infiniteSplitting.kCoord, D.finiteSplitting.kCoord).adelicMulVec
+
+/-- The coordinates `w ∈ 𝔸^{n₀}` along the core of an adelic vector
+`y = x⁻¹(l a + ι x₀ w + k b)` of `V`: `y ↦ (ιCoord_∞ y_∞, ιCoord_f y_f)`. -/
+def ιCoordVec :
+    ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) →ₜ+ (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E]) :=
+  (D.infiniteSplitting.ιCoord, D.finiteSplitting.ιCoord).adelicMulVec
+
+/-- The coordinates `a` of `y` along `l` are `(lCoord_∞ y_∞, lCoord_f y_f)`. -/
+theorem lCoordVec_apply (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    D.lCoordVec y = (D.infiniteSplitting.lCoord *ᵥ y.1, D.finiteSplitting.lCoord *ᵥ y.2) :=
+  Prod.adelicMulVec_apply _ _
+
+/-- The coordinates `b` of `y` along `k` are `(kCoord_∞ y_∞, kCoord_f y_f)`. -/
+theorem kCoordVec_apply (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    D.kCoordVec y = (D.infiniteSplitting.kCoord *ᵥ y.1, D.finiteSplitting.kCoord *ᵥ y.2) :=
+  Prod.adelicMulVec_apply _ _
+
+/-- The coordinates `w` of `y` along the core are `(ιCoord_∞ y_∞, ιCoord_f y_f)`. -/
+theorem ιCoordVec_apply (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    D.ιCoordVec y = (D.infiniteSplitting.ιCoord *ᵥ y.1, D.finiteSplitting.ιCoord *ᵥ y.2) :=
+  Prod.adelicMulVec_apply _ _
+
+/-- The coordinates along `l` of `x⁻¹ l a` are `a`. -/
+@[simp]
+theorem lCoordVec_lVec (a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    D.lCoordVec (D.lVec a) = a := by
+  simp only [lCoordVec_apply, lVec_apply, mulVec_mulVec, lCoord_mul_l, one_mulVec]
+
+/-- The coordinates along `l` of `x⁻¹ ι x₀ w` vanish. -/
+@[simp]
+theorem lCoordVec_coreVec (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
+    D.lCoordVec (D.coreVec w) = 0 := by
+  simp only [lCoordVec_apply, coreVec_apply, mulVec_mulVec, lCoord_mul_ι, zero_mulVec,
+    Prod.mk_zero_zero]
+
+/-- The coordinates along `l` of `x⁻¹ k b` vanish. -/
+@[simp]
+theorem lCoordVec_kVec (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    D.lCoordVec (D.kVec b) = 0 := by
+  simp only [lCoordVec_apply, kVec_apply, mulVec_mulVec, lCoord_mul_k, zero_mulVec,
+    Prod.mk_zero_zero]
+
+/-- The coordinates along `k` of `x⁻¹ l a` vanish. -/
+@[simp]
+theorem kCoordVec_lVec (a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    D.kCoordVec (D.lVec a) = 0 := by
+  simp only [kCoordVec_apply, lVec_apply, mulVec_mulVec, kCoord_mul_l, zero_mulVec,
+    Prod.mk_zero_zero]
+
+/-- The coordinates along `k` of `x⁻¹ ι x₀ w` vanish. -/
+@[simp]
+theorem kCoordVec_coreVec (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
+    D.kCoordVec (D.coreVec w) = 0 := by
+  simp only [kCoordVec_apply, coreVec_apply, mulVec_mulVec, kCoord_mul_ι, zero_mulVec,
+    Prod.mk_zero_zero]
+
+/-- The coordinates along `k` of `x⁻¹ k b` are `b`. -/
+@[simp]
+theorem kCoordVec_kVec (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    D.kCoordVec (D.kVec b) = b := by
+  simp only [kCoordVec_apply, kVec_apply, mulVec_mulVec, kCoord_mul_k, one_mulVec]
+
+/-- The coordinates along the core of `x⁻¹ l a` vanish. -/
+@[simp]
+theorem ιCoordVec_lVec (a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    D.ιCoordVec (D.lVec a) = 0 := by
+  simp only [ιCoordVec_apply, lVec_apply, mulVec_mulVec, ιCoord_mul_l, zero_mulVec,
+    Prod.mk_zero_zero]
+
+/-- The coordinates along the core of `x⁻¹ ι x₀ w` are `w`. -/
+@[simp]
+theorem ιCoordVec_coreVec (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
+    D.ιCoordVec (D.coreVec w) = w := by
+  simp only [ιCoordVec_apply, coreVec_apply, mulVec_mulVec, ιCoord_mul_ι, one_mulVec]
+
+/-- The coordinates along the core of `x⁻¹ k b` vanish. -/
+@[simp]
+theorem ιCoordVec_kVec (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    D.ιCoordVec (D.kVec b) = 0 := by
+  simp only [ιCoordVec_apply, kVec_apply, mulVec_mulVec, ιCoord_mul_k, zero_mulVec,
+    Prod.mk_zero_zero]
+
+/-- **Recomposition along the splitting**: every adelic vector `y` of `V` is
+`x⁻¹(l a + ι x₀ w + k b)` for its coordinates `a = lCoordVec y`, `w = ιCoordVec y` and
+`b = kCoordVec y`. -/
+theorem lVec_lCoordVec_add_coreVec_ιCoordVec_add_kVec_kCoordVec
+    (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    D.lVec (D.lCoordVec y) + D.coreVec (D.ιCoordVec y) + D.kVec (D.kCoordVec y) = y := by
+  -- Each component is the vector form of `k kCoord + ι ιCoord + l lCoord = 1`.
+  refine Prod.ext ?_ ?_
+  · simpa [lVec_apply, coreVec_apply, kVec_apply, lCoordVec_apply, ιCoordVec_apply,
+      kCoordVec_apply, add_comm, add_left_comm] using
+      k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec
+        D.infiniteSplitting y.1
+  · simpa [lVec_apply, coreVec_apply, kVec_apply, lCoordVec_apply, ιCoordVec_apply,
+      kCoordVec_apply, add_comm, add_left_comm] using
+      k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec
+        D.finiteSplitting y.2
 
 variable (t : E) (ht : t ∈ skewAdjoint E)
 
@@ -260,8 +395,9 @@ theorem coreVec_eq_of_ι_eq {D' : IsotropicSplitting V.gram V₀.gram q} (hι : 
     D'.coreVec = D.coreVec := by
   ext w <;> simp [coreVec_apply, hι]
 
-/-- If `k' = k C` for a matrix `C` over `E`, then `x⁻¹ k' b = x⁻¹ k (C b)`. -/
-theorem kVec_eq_kVec_adelicMulVec {D' : IsotropicSplitting V.gram V₀.gram q} {C : Matrix p q E}
+/-- If `k' = k C` for a matrix `C` over `E`, then `x⁻¹ k' b = x⁻¹ k (C b)`, for a splitting `D'`
+of `V` over any core. -/
+theorem kVec_eq_kVec_adelicMulVec {D' : IsotropicSplitting V.gram V₁.gram q} {C : Matrix p q E}
     (hk : D'.k = D.k * C) (b : (q → InfiniteAdeleRing E) × (q → 𝔸ᶠ[E])) :
     D'.kVec b = D.kVec (Prod.adelicMulVec (C.map (algebraMap E _), C.map (algebraMap E _)) b) := by
   refine Prod.ext ?_ ?_ <;>

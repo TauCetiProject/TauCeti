@@ -10,13 +10,13 @@ public import TauCeti.RingTheory.Japanese
 
 import Mathlib.RingTheory.Finiteness.Quotient
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
-import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 import TauCeti.RingTheory.IntegralClosure.Map
 import TauCeti.RingTheory.IntegralClosure.Pi
 import TauCeti.RingTheory.IntegralClosure.Transfer
 import TauCeti.RingTheory.Localization.Reduced
+import TauCeti.RingTheory.Noetherian.Localization
 
 /-!
 # Nagata rings
@@ -127,11 +127,7 @@ private theorem finite_integralClosure_fractionRing_quotient [IsNagata R] (S : T
   have : Algebra.EssFiniteType (FractionRing R') L := .of_comp R' (FractionRing R') L
   have := IsJapanese.finite_integralClosure (R := R') (FractionRing R') L
   -- `R'` is integral over `R`, so the integral closure of `R'` in `L` is that of `R`.
-  have : IsIntegralClosure (integralClosure R' L) R L :=
-    TauCeti.IsIntegralClosure.tower_bot (A := R')
-  have : Module.Finite R (integralClosure R' L) := .trans R' _
-  exact .equiv
-    (IsIntegralClosure.equiv R (integralClosure R' L) L (integralClosure R L)).toLinearEquiv
+  exact (finite_integralClosure_iff_of_isIntegral R R' L).mp (.trans R' _)
 
 /-- **Finiteness of integral closures over a Nagata ring.** For a Nagata ring `R` and a reduced
 `R`-algebra `S` essentially of finite type, the integral closure of `R` in `S` is a finite
@@ -227,8 +223,7 @@ and the localization `R_f` is Nagata for every `f ∈ t`, then `R` is Nagata. St
 Lemma 10.162.7 (032V). -/
 theorem of_span_eq_top {t : Set R} (ht : Ideal.span t = ⊤)
     (H : ∀ f ∈ t, IsNagata (Localization.Away f)) : IsNagata R where
-  toIsNoetherian :=
-    ⟨fun I ↦ Ideal.fg_of_localizationSpan t ht fun g ↦ (H g g.property).toIsNoetherian.noetherian _⟩
+  toIsNoetherian := isNoetherianRing_of_span_eq_top ht fun f hf ↦ (H f hf).toIsNoetherian
   -- The images of `t` generate the unit ideal of `R ⧸ p`, and for `f ∉ p` the localization of
   -- `R ⧸ p` away from `f` is a quotient of the Nagata ring `R_f`.
   isJapanese_quotient p _ := by

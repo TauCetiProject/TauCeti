@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.SubspaceMean.Approx
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.SupportCondition
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 
 /-!
 # Short pairs and the decay estimate for the Weil representation of a pair
@@ -116,16 +116,13 @@ structure IsShortPair (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E
       ((S.hom T).rationalVectors (∑ j, S.rankOneMap (z j) (c j))) f) = ℓ f
   /-- Either `d′* u c′ ≠ 0` whenever `Ψ(u) ≠ 0`, or the mean of `ℓ ∘ ϱ` over the adelic points of
   the span `Z` of the rank-one maps `d_i ⟨c_j, ·⟩_S` vanishes, for the Haar probability on the
-  compact group `Z(𝔸) / Z(E)` with its Borel σ-algebra. -/
+  compact group `Z(𝔸) / Z(E)` (`AddSubgroup.quotientMean`). -/
   support_or_mean_eq_zero : (∀ u, Ψ u ≠ 0 →
     (of fun k i ↦ ((MulOpposite.op h • T).rationalVectors (d i)).2 k)ᴴ * of (Function.curry u) *
       of (fun l j ↦ ((MulOpposite.op g • S).rationalVectors (c j)).2 l) ≠ 0) ∨
     letI Z := Submodule.span E (Set.range fun ij : p × q ↦ S.rankOneMap (d ij.1) (c ij.2))
-    letI : MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints) := borel _
-    haveI : BorelSpace (Z.adelicPoints ⧸ Z.rationalPoints) := ⟨rfl⟩
-    ∀ f, ∫ a : Z.adelicPoints ⧸ Z.rationalPoints, ℓ (W.dataHeisenbergRep (pairSigns s' s)
-      ((S.hom T).frameCoords.symm (Quotient.out a : Z.adelicPoints)) f) ∂Measure.addHaarMeasure ⊤ =
-        0
+    ∀ f, Z.rationalPoints.quotientMean (fun a : Z.adelicPoints ↦
+      ℓ (W.dataHeisenbergRep (pairSigns s' s) ((S.hom T).frameCoords.symm a) f)) = 0
 
 variable {W} in
 /-- Along a short pair, `ℓ` is invariant under the Heisenberg operators of `Hom(S, T)` of all the
@@ -133,21 +130,36 @@ vectors `γ` of the span of the rank-one maps `d_i ⟨c_j, ·⟩_S`. -/
 theorem IsShortPair.apply_dataHeisenbergRep_of_mem_span {S : FramedHermitianSpace E s}
     {T : FramedHermitianSpace E s'} {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
     {ℓ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} {p q : Type*}
-    [Finite p] [Fintype q] {d : p → n' → E} {c : q → n → E} {x y t : ℝ}
+    [Fintype q] {d : p → n' → E} {c : q → n → E} {x y t : ℝ}
     (h_pair : W.IsShortPair S T g h ℓ Ψ d c x y t) {γ : n' × n → E}
     (hγ : γ ∈ Submodule.span E (Set.range fun ij : p × q ↦ S.rankOneMap (d ij.1) (c ij.2)))
     (f : W.spaceOfData (pairSigns s' s)) :
     ℓ (W.dataHeisenbergRep (pairSigns s' s) ((S.hom T).rationalVectors γ) f) = ℓ f := by
-  -- `∑_{ij} r_{ij} d_i ⟨c_j, ·⟩_S = ∑_j (∑_i r_{ij} d_i) ⟨c_j, ·⟩_S`.
-  have := Fintype.ofFinite p
-  obtain ⟨r, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun E).1 hγ
-  have h_sum : ∑ ij, r ij • S.rankOneMap (d ij.1) (c ij.2) =
-      ∑ j, S.rankOneMap (∑ i, r (i, j) • d i) (c j) := by
-    simp only [← FramedHermitianSpace.sum_rankOneMap_left,
-      ← FramedHermitianSpace.rankOneMap_smul_left, Fintype.sum_prod_type]
-    exact Finset.sum_comm
-  rw [h_sum]
-  exact h_pair.invariant _ f
+  -- Span induction groups the rank-one generators by source index without summing over p.
+  classical
+  have hzero (v : n → E) : S.rankOneMap (0 : n' → E) v = 0 := by
+    simpa only [zero_smul] using S.rankOneMap_smul_left (0 : E) (0 : n' → E) v
+  have hex : ∃ z : q → n' → E, γ = ∑ j, S.rankOneMap (z j) (c j) := by
+    induction hγ using Submodule.span_induction with
+    | mem _ h =>
+      obtain ⟨⟨i, j⟩, rfl⟩ := h
+      refine ⟨fun k ↦ if k = j then d i else 0, ?_⟩
+      rw [Finset.sum_eq_single j]
+      · simp
+      · exact fun k _ hkj ↦ by simp [hkj, hzero]
+      · simp
+    | zero => exact ⟨fun _ ↦ 0, by simp [hzero]⟩
+    | add _ _ _ _ h₁ h₂ =>
+      obtain ⟨u, rfl⟩ := h₁
+      obtain ⟨v, rfl⟩ := h₂
+      exact ⟨u + v, by
+        simp only [Pi.add_apply, FramedHermitianSpace.rankOneMap_add_left, Finset.sum_add_distrib]⟩
+    | smul a _ _ h =>
+      obtain ⟨u, rfl⟩ := h
+      exact ⟨a • u, by
+        simp only [Pi.smul_apply, FramedHermitianSpace.rankOneMap_smul_left, Finset.smul_sum]⟩
+  obtain ⟨z, rfl⟩ := hex
+  exact h_pair.invariant z f
 
 variable [DecidableEq (InfinitePlace E)] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (a b : normOneAutomorphicCharacters E)
@@ -283,7 +295,6 @@ theorem exists_norm_apply_pairWeilRep_le_of_isShortPair
   let _ : MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints) := borel _
   have : BorelSpace (Z.adelicPoints ⧸ Z.rationalPoints) := ⟨rfl⟩
   set ν : Measure (Z.adelicPoints ⧸ Z.rationalPoints) := Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure ν := ⟨Measure.addHaarMeasure_self⟩
   set Λ₀ := V.subspaceMean W hZ hΛ ν
   set F := W.realIntegrated (pairSigns s' s) v (W.schrodingerOp (pairSigns s' s) hc Ψ' f₀) with hF
   -- The mean `Λ₀` vanishes at `ω(k) F`: by the support condition, as `Λ₀` is invariant under the
@@ -293,9 +304,10 @@ theorem exists_norm_apply_pairWeilRep_le_of_isShortPair
     · rw [hF, W.realIntegrated_schrodingerOp hc Ψ' v f₀]
       exact apply_dataWeilRep_schrodingerOp_eq_zero W h₄ h₇ hc hΨ
         (fun a ha f ↦ V.subspaceMean_apply_dataHeisenbergRep W hZ hΛ ν ha f) h_supp _
-    · -- `V` and `ν` are the space and the Haar probability for which `h_mean` is stated.
+    · -- The mean in `h_mean` is the integral against the Haar probability `ν`.
       simp only [Λ₀, FramedHermitianSpace.subspaceMean_apply, Λ, _root_.smul_apply, integral_smul]
-      exact (congrArg _ (h_mean _)).trans (smul_zero _)
+      exact (congrArg _ ((Z.rationalPoints.quotientMean_eq_integral_out ν _).symm.trans
+        (h_mean _))).trans (smul_zero _)
   -- `Z` is by definition the span of the `z_{ij}`.
   have h_bound := h_approx V k |t| z Z (abs_nonneg t) hz_mem hz_len rfl hZ Λ hΛ ν v hv
   rwa [_root_.sub_apply, h_zero, sub_zero, hΛω, ← ContinuousLinearMap.comp_apply,

@@ -62,7 +62,7 @@ theorem cubeBound_lp_iff (hp : p ≠ ∞) {C : ℝ≥0} :
       simpa only [map_zero, lp.evalₗ_apply] using
         map_paleyWalshCube (lp.evalₗ (𝕜 := 𝕜) E p i) 0 w n a
     exact eLpNorm_lp_le_mul_of_forall_coordinate _ _ hp fun i ↦ by
-      simpa only [hcoord, lp.coeFn_smul, Pi.smul_apply] using
+      simpa only [hcoord, FunLike.coe_smul, Pi.smul_apply] using
         cubeBound_iff.mp (h i) n (fun k a ↦ v k a i) c hc
 
 /-- The optimal cube constant of an arbitrary ℓᵖ direct sum, at the matching finite exponent,

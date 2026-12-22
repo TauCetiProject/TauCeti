@@ -78,6 +78,17 @@ theorem eq_baseChangeSesq_iff {g : K' ⊗[K] V →ₛₗ[σ'] K' ⊗[K] V →ₗ
   ⟨fun hg x y ↦ by rw [hg, baseChangeSesq_one_tmul],
     fun h ↦ ext_one_tmul₂ fun x y ↦ by rw [h, baseChangeSesq_one_tmul]⟩
 
+/-- **Naturality of the base change.** If a linear map `f` carries `B₁` to `B₂`, then its base
+change `1 ⊗ f` carries the base change of `B₁` to that of `B₂`. -/
+theorem baseChangeSesq_baseChange_apply_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁]
+    [Module K V₁] [AddCommMonoid V₂] [Module K V₂] {B₁ : V₁ →ₛₗ[σ] V₁ →ₗ[K] K}
+    {B₂ : V₂ →ₛₗ[σ] V₂ →ₗ[K] K} {f : V₁ →ₗ[K] V₂} (hf : ∀ x y, B₂ (f x) (f y) = B₁ x y)
+    (u v : K' ⊗[K] V₁) :
+    B₂.baseChangeSesq K' σ' hσ (f.baseChange K' u) (f.baseChange K' v) =
+      B₁.baseChangeSesq K' σ' hσ u v :=
+  congr_fun₂ (ext_one_tmul₂ (g₁ := ((B₂.baseChangeSesq K' σ' hσ).comp (f.baseChange K')).compl₂
+    (f.baseChange K')) (g₂ := B₁.baseChangeSesq K' σ' hσ) fun x y ↦ by simp [hf]) u v
+
 /-- **The Gram matrix of the base-changed form** in the basis `1 ⊗ bᵢ` is the image of the Gram
 matrix of the form in the basis `b`. -/
 theorem toMatrix₂_baseChangeSesq {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι K V) :

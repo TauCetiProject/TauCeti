@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 public import Mathlib.Algebra.Module.Submodule.Union
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 
 /-!
 # Regular elements of a maximal abelian subspace of `𝔭`
@@ -32,6 +33,8 @@ abelian subspaces of `𝔭` to the statement that every element of `𝔭` is `K_
 
 * `Submodule.exists_forall_restrictedRoots_apply_ne_zero`: a finite-dimensional Lie algebra over an
   infinite field has a regular element in each submodule `𝔞`.
+* `Submodule.exists_forall_eigenspace_ad_eq_restrictedRootSpace`: if the restricted root spaces
+  span `𝔤₀`, the nonzero eigenspaces of `ad H` for some `H ∈ 𝔞` are restricted root spaces.
 * `Submodule.ker_ad_eq_restrictedRootSpace_zero`: if the restricted root spaces span `𝔤₀`, the
   centralizer of a regular `H` is `𝔤_0`.
 * `LieEquiv.IsCartanInvolution.ker_ad_eq_restrictedRootSpace_zero`: the same for an abelian
@@ -70,6 +73,41 @@ theorem exists_forall_restrictedRoots_apply_ne_zero {K L : Type*} [Field K] [Inf
       by_contra! h
       exact (mem_restrictedRoots.mp μ.property).1 (LinearMap.ext h)
   exact ⟨H, fun μ hμ ↦ hH ⟨μ, hμ⟩⟩
+
+/-- **Some element of `𝔞` separates the restricted root spaces**: if the restricted root spaces of
+`𝔞` span a finite-dimensional Lie algebra, there is `H ∈ 𝔞` such that every nonzero eigenspace of
+`ad H` is a restricted root space. -/
+theorem exists_forall_eigenspace_ad_eq_restrictedRootSpace {K L : Type*} [Field K]
+    [Infinite K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {𝔞 : Submodule K L}
+    (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤) :
+    ∃ H : 𝔞, ∀ c : K, (ad K L (H : L)).eigenspace c ≠ ⊥ →
+      ∃ μ : Dual K 𝔞, (ad K L (H : L)).eigenspace c = 𝔞.restrictedRootSpace μ := by
+  let W : Set (Dual K 𝔞) := {μ | 𝔞.restrictedRootSpace μ ≠ ⊥}
+  have : Finite W := (WellFoundedGT.finite_ne_bot_of_iSupIndep
+    (iSupIndep_restrictedRootSpace (𝔞 := 𝔞))).to_subtype
+  -- Choose `H` outside the hyperplanes `ker (μ - ν)` for distinct weights `μ` and `ν`.
+  obtain ⟨H, hH⟩ := Dual.exists_forall_ne_zero_of_forall_exists
+    (fun p : {p : W × W // p.1 ≠ p.2} ↦ (p.val.1 : Dual K 𝔞) - (p.val.2 : Dual K 𝔞)) fun p ↦ by
+      by_contra! h
+      exact p.property (Subtype.ext (sub_eq_zero.mp (LinearMap.ext h)))
+  have hinj : Function.Injective fun μ : W ↦ (μ : Dual K 𝔞) H := fun μ ν h ↦ by
+    by_contra hne
+    exact hH ⟨(μ, ν), hne⟩ (sub_eq_zero.mpr h)
+  have hle (μ : W) : 𝔞.restrictedRootSpace μ ≤ (ad K L (H : L)).eigenspace ((μ : Dual K 𝔞) H) :=
+    restrictedRootSpace_eq_iInf (𝔞 := 𝔞) ▸ iInf_le _ H
+  have htop : ⨆ μ : W, 𝔞.restrictedRootSpace μ = ⊤ := by
+    refine eq_top_iff.mpr (hspan.symm.le.trans (iSup_le fun μ ↦ ?_))
+    by_cases hμ : 𝔞.restrictedRootSpace μ = ⊥
+    · exact hμ.le.trans bot_le
+    · exact le_iSup (fun μ : W ↦ 𝔞.restrictedRootSpace μ) ⟨μ, hμ⟩
+  refine ⟨H, fun c hc ↦ ?_⟩
+  by_cases h : ∃ μ : W, (μ : Dual K 𝔞) H = c
+  · obtain ⟨μ, rfl⟩ := h
+    exact ⟨μ, (ad K L (H : L)).genEigenspace_eq_of_iSup_eq_top hle htop hinj μ⟩
+  · push Not at h
+    refine absurd (((ad K L (H : L)).eigenspaces_iSupIndep c).mono_right ?_)
+      (by rwa [disjoint_top])
+    exact htop.symm.le.trans (iSup_le fun μ ↦ (hle μ).trans (le_iSup₂_of_le _ (h μ) le_rfl))
 
 variable {R L : Type*} [CommRing R] [IsDomain R] [LieRing L] [LieAlgebra R L] [IsTorsionFree R L]
   {𝔞 : Submodule R L}

@@ -159,7 +159,7 @@ theorem dataWeilRep_dataWeilRep_inv (g : adelicUnitaryGroup E s) (f : W.spaceOfD
 theorem innerSL_dataVacuum_dataWeilRep_dataVacuum (g : adelicUnitaryGroup E s) :
     innerSL (W.dataVacuum s) (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
       (conj (W.weilMultiplier g))⁻¹ := by
-  rw [dataVacuum_eq, innerSL_vacuum, ← adelicMultiplier_apply, dataWeilRep_eq]
+  rw [innerSL_dataVacuum, dataVacuum_eq, ← adelicMultiplier_apply, dataWeilRep_eq]
   exact eq_inv_of_mul_eq_one_right (conj_mul_weilRep_vacuum_apply_zero ..)
 
 /-- **The norm bound for `ω_V`**: `‖ω_V(g)‖ ≤ ‖vac‖ · |Δ(g)|`. -/

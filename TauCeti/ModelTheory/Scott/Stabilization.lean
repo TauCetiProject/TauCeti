@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.BackAndForth.Equivalence
 public import Mathlib.SetTheory.Cardinal.Regular
+import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.SetTheory.Cardinal.EventuallyConst
 
 /-!
@@ -35,6 +36,11 @@ rather than formulas. The stabilization ordinal lives in the universe of the str
 * `exists_selfStabilizesCompletely`: every structure has a stabilizing level.
 * `exists_complete_self_stabilization`: a countable structure has one below `ω₁`.
 * `selfStabilizationOrdinal_lt_omega_one`: the least stabilizing level is below `ω₁`.
+* `selfStabilizesCompletely_of_exists_equiv`: a structure stabilizes internally at `α` when every
+  pair of level-`α` equivalent tuples lies in one automorphism orbit.
+* `selfStabilizesCompletely_zero_of_forall_perm` and
+  `selfStabilizationOrdinal_eq_zero_of_forall_perm`: a relational structure in which every
+  permutation preserves all relations stabilizes internally at zero.
 * `FirstOrder.Language.Equiv.selfStabilizesCompletely_iff` and
   `FirstOrder.Language.Equiv.selfStabilizationOrdinal_eq`: internal stabilization and the least
   stabilizing level are isomorphism invariants.
@@ -241,6 +247,39 @@ theorem selfStabilizationOrdinal_lt_omega_one [Countable M] :
     selfStabilizationOrdinal (L := L) M < ω₁ := by
   obtain ⟨α, hα, hs⟩ := exists_complete_self_stabilization (L := L) M
   exact (selfStabilizationOrdinal_le M hs).trans_lt hα
+
+/-- If every pair of tuples equivalent at level `α` is carried to one another by an automorphism,
+then the structure stabilizes internally at `α`. -/
+theorem selfStabilizesCompletely_of_exists_equiv {α : Ordinal.{o}}
+    (h : ∀ (n : ℕ) (a b : Fin n → M),
+      BFEquiv (L := L) α n a b → ∃ e : M ≃[L] M, e ∘ a = b) :
+    SelfStabilizesCompletely (L := L) M α :=
+  (selfStabilizesCompletely_def M α).mpr fun n a b =>
+    ⟨fun hab => by
+      obtain ⟨e, rfl⟩ := h n a b hab
+      exact e.bfEquiv _ a,
+    fun hab => hab.mono le_self_add⟩
+
+/-- A relational structure in which every permutation preserves all relations stabilizes
+internally at zero. -/
+theorem selfStabilizesCompletely_zero_of_forall_perm
+    (hperm : ∀ (σ : Equiv.Perm M) {l : ℕ} (R : L.Relations l) (v : Fin l → M),
+      Language.Structure.RelMap R (σ ∘ v) ↔ Language.Structure.RelMap R v) :
+    SelfStabilizesCompletely (L := L) M (0 : Ordinal.{o}) :=
+  selfStabilizesCompletely_of_exists_equiv M fun _ _ _ h => by
+    obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : M => ())
+      (BFEquiv.zero.mp h).eq_iff fun _ => rfl
+    exact ⟨{ toEquiv := σ, map_fun' := fun f => isEmptyElim f, map_rel' := hperm σ },
+      funext hσ⟩
+
+/-- The least internal stabilization ordinal of a relational structure in which every permutation
+preserves all relations is zero. -/
+theorem selfStabilizationOrdinal_eq_zero_of_forall_perm
+    (hperm : ∀ (σ : Equiv.Perm M) {l : ℕ} (R : L.Relations l) (v : Fin l → M),
+      Language.Structure.RelMap R (σ ∘ v) ↔ Language.Structure.RelMap R v) :
+    selfStabilizationOrdinal (L := L) M = 0 :=
+  le_antisymm (selfStabilizationOrdinal_le M (selfStabilizesCompletely_zero_of_forall_perm M hperm))
+    bot_le
 
 end TauCeti
 

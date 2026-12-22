@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.DedekindEta
-import TauCeti.Analysis.Complex.Sqrt
+public import TauCeti.NumberTheory.ModularForms.Petersson.Discriminant
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
-import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 
 /-!
 # The logarithmic period
@@ -22,6 +21,9 @@ For `τ` in the upper half-plane, the logarithmic period of the lattice `ℤ τ 
 
 * `UpperHalfPlane.logPeriod`: the logarithmic period `log (4 π Im τ |η(τ)|⁴)`.
 * `UpperHalfPlane.logPeriod_eq_log_tprod`: its expression through the Euler product of `η`.
+* `UpperHalfPlane.logPeriod_eq_log_discriminantPeterssonMetric`: its expression
+  `log (4 π) + log φ(τ) / 6` through the Petersson metric `φ(τ) = ‖Δ(τ)‖ (Im τ)⁶` of the
+  discriminant `Δ = η²⁴`.
 * `UpperHalfPlane.logPeriod_smul`: it is invariant under `SL(2, ℤ)`, so it only depends on the
   homothety class of the lattice `ℤ τ + ℤ`.
 -/
@@ -70,16 +72,24 @@ theorem logPeriod_eq_log_tprod (τ : ℍ) :
   push_cast
   ring
 
+/-- The logarithmic period through the Petersson metric `φ(τ) = ‖Δ(τ)‖ (Im τ)⁶` of the modular
+discriminant `Δ = η²⁴`: `logPeriod τ = log (4 π) + log φ(τ) / 6`. -/
+theorem logPeriod_eq_log_discriminantPeterssonMetric (τ : ℍ) :
+    logPeriod τ = Real.log (4 * π) + Real.log τ.discriminantPeterssonMetric / 6 := by
+  have := τ.im_pos
+  have := norm_pos_iff.mpr (ModularForm.eta_ne_zero τ.im_pos)
+  have hφ : τ.discriminantPeterssonMetric = (τ.im * ‖η (τ : ℂ)‖ ^ 4) ^ 6 := by
+    rw [discriminantPeterssonMetric_def, ModularForm.discriminant, norm_pow]
+    ring
+  rw [logPeriod, hφ, Real.log_pow, mul_assoc, Real.log_mul (by positivity) (by positivity)]
+  push_cast
+  ring
+
 /-- The logarithmic period is invariant under `SL(2, ℤ)`: replacing `τ` by `γ τ` replaces the
-lattice `ℤ τ + ℤ` by a homothetic one. -/
+lattice `ℤ τ + ℤ` by a homothetic one. It follows from the invariance of the Petersson metric of
+the discriminant (`UpperHalfPlane.discriminantPeterssonMetric_smul`). -/
 theorem logPeriod_smul (γ : SL(2, ℤ)) (τ : ℍ) : logPeriod (γ • τ) = logPeriod τ := by
-  have hd : denom γ τ ≠ 0 := denom_ne_zero γ τ
-  have hden : (γ 1 0 : ℂ) * τ + γ 1 1 = denom γ τ := by simp [denom]
-  have hη : ‖η ((γ • τ : ℍ) : ℂ)‖ ^ 4 = ‖denom γ τ‖ ^ 2 * ‖η (τ : ℂ)‖ ^ 4 := by
-    rw [TauCeti.ModularForm.eta_smul, norm_mul, norm_mul, TauCeti.ModularForm.norm_etaMultiplier,
-      one_mul, mul_pow, hden, show (4 : ℕ) = 2 * 2 by rfl, pow_mul, ← norm_pow, Complex.sq_sqrt]
-  rw [logPeriod, logPeriod, ModularGroup.im_smul_eq_div_normSq, hη, Complex.normSq_eq_norm_sq]
-  congr 1
-  field_simp
+  rw [logPeriod_eq_log_discriminantPeterssonMetric, logPeriod_eq_log_discriminantPeterssonMetric,
+    discriminantPeterssonMetric_smul]
 
 end UpperHalfPlane

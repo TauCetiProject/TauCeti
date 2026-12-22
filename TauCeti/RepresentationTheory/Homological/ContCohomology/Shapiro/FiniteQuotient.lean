@@ -275,9 +275,10 @@ evaluation at `1`. -/
 @[simp]
 theorem indInflationShapiroIso_hom (n : ℕ) :
     (indInflationShapiroIso.{u, v} B n).hom =
-      coeffMap (indInflationIso.{max u v, v, u} B).hom n ≫
+      (continuousCohomologyFunctor _ _ n).map (indInflationIso.{max u v, v, u} B).hom ≫
         shapiroMapTopRep (C.comap (QuotientGroup.mk' V.toSubgroup)) (comapInflation V C B) n :=
-  congrArg (coeffMap (indInflationIso.{max u v, v, u} B).hom n ≫ ·) (shapiroIsoTopRep_hom _ _ _ n)
+  congrArg ((continuousCohomologyFunctor _ _ n).map (indInflationIso.{max u v, v, u} B).hom ≫ ·)
+    (shapiroIsoTopRep_hom _ _ _ n)
 
 /-- The inflation of `Ind_C^{G ⧸ V} B` to `G` and the inflation of `B` to the preimage of `C` have
 cohomology groups of the same cardinality. -/

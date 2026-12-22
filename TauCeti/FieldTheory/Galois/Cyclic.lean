@@ -7,18 +7,32 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.FieldTheory.Galois.FixedField
+import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Cyclic Galois extensions
 
-In a finite Galois extension `L/F` with cyclic Galois group, an intermediate field is determined
-by its degree over `F`: a cyclic group has at most one subgroup of each index, and the Galois
-correspondence identifies `[E : F]` with the index of the fixing subgroup of `E`.
+Let `L/F` be Galois. If one automorphism `σ` generates the whole Galois group by its
+integer powers, the extension is finite. For any intermediate field `M`, the power
+`σ ^ [M : F]` generates `Gal(L/M)`, fixes exactly `M` and has order `[L : M]`.
+
+In a finite cyclic Galois extension, the degree of an intermediate field determines it.
+The Galois correspondence identifies this degree with the index of the fixing subgroup,
+and a cyclic group has at most one subgroup of each index.
 
 ## Main results
 
+* `IsGalois.finiteDimensional_of_zpowers_eq_top` proves finiteness when the integer powers
+  of a single automorphism exhaust the Galois group.
 * `IntermediateField.eq_iff_finrank_eq_of_isCyclic`: intermediate fields of a finite cyclic
   Galois extension are equal if and only if they have the same degree.
+* `IntermediateField.zpowers_pow_finrank_eq_fixingSubgroup`: the degree of an intermediate field
+  gives the power of a generator fixing precisely that field.
+* `AlgEquiv.relativeGenerator`: the corresponding generator over any intermediate field,
+  with fixed points given by the image of the intermediate field and order equal to the
+  degree of the top step.
 -/
 
 public section
@@ -39,4 +53,89 @@ theorem eq_iff_finrank_eq_of_isCyclic [FiniteDimensional F L] [IsGalois F L]
   refine congrArg fixedField (IsCyclic.subgroup_eq_iff_index_eq.mpr ?_)
   rwa [← finrank_eq_fixingSubgroup_index, ← finrank_eq_fixingSubgroup_index]
 
+/-- In a cyclic Galois extension, raising a generator to the degree of an
+intermediate field gives a generator of its fixing subgroup. -/
+theorem zpowers_pow_finrank_eq_fixingSubgroup [IsGalois F L] (E : IntermediateField F L)
+    {σ : Gal(L/F)} (hσ : Subgroup.zpowers σ = ⊤) :
+    Subgroup.zpowers (σ ^ finrank F E) = E.fixingSubgroup := by
+  have : IsCyclic Gal(L/F) := isCyclic_iff_exists_zpowers_eq_top.mpr ⟨σ, hσ⟩
+  rw [IsCyclic.subgroup_eq_iff_index_eq, finrank_eq_fixingSubgroup_index,
+    ← zpow_natCast, Subgroup.index_zpowers_zpow hσ, orderOf_eq_card_of_zpowers_eq_top hσ]
+  simpa only [Int.gcd_natCast_natCast] using Nat.gcd_eq_left E.fixingSubgroup.index_dvd_card
+
 end IntermediateField
+
+/-- A Galois extension is finite if every automorphism is an integer power of `σ`. -/
+theorem IsGalois.finiteDimensional_of_zpowers_eq_top {F L : Type*} [Field F] [Field L]
+    [Algebra F L] [IsGalois F L] (σ : Gal(L/F)) (hσ : Subgroup.zpowers σ = ⊤) :
+    FiniteDimensional F L := by
+  -- Baire gives an open singleton in the countable cover of the Krull group.
+  have : T2Space Gal(L/F) := krullTopology_t2
+  have hc : (⋃ n : ℤ, ({σ ^ n} : Set Gal(L/F))) = Set.univ := by
+    refine Set.eq_univ_of_forall fun τ ↦ ?_
+    have hτ : τ ∈ Subgroup.zpowers σ := by rw [hσ]; exact Subgroup.mem_top τ
+    obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hτ
+    exact Set.mem_iUnion.mpr ⟨n, rfl⟩
+  obtain ⟨n, h⟩ := nonempty_interior_of_iUnion_of_closed (fun _ ↦ isClosed_singleton) hc
+  have ho : IsOpen ({σ ^ n} : Set Gal(L/F)) := by
+    obtain ⟨x, hx⟩ := h
+    have he : x = σ ^ n := interior_subset hx
+    rw [← interior_eq_iff_isOpen]
+    exact Set.Subset.antisymm interior_subset (Set.singleton_subset_iff.mpr (he ▸ hx))
+  have : DiscreteTopology Gal(L/F) := (MulAction.IsPretransitive.discreteTopology_iff
+    Gal(L/F) (σ ^ n)).mpr ho
+  have : Finite Gal(L/F) := finite_of_compact_of_discrete
+  exact IsGalois.finiteDimensional_of_finite F L
+
+namespace AlgEquiv
+
+variable {F L : Type*} [Field F] [Field L] [Algebra F L] [IsGalois F L]
+  (σ : Gal(L/F)) (M : Type*) [Field M] [Algebra F M] [Algebra M L] [IsScalarTower F M L]
+  (hσ : Subgroup.zpowers σ = ⊤)
+
+include hσ
+
+/-- A generator of a cyclic Galois extension raised to the degree of the
+intermediate field fixes precisely the elements of that field. -/
+theorem pow_finrank_apply_eq_self_iff (x : L) :
+    (σ ^ finrank F M) x = x ↔ x ∈ (algebraMap M L).range := by
+  have := IsGalois.finiteDimensional_of_zpowers_eq_top σ hσ
+  let E := (IsScalarTower.toAlgHom F M L).fieldRange
+  rw [(IsScalarTower.toAlgHom F M L).equivFieldRange.toLinearEquiv.finrank_eq,
+    ← IntermediateField.mem_fixedField_zpowers_iff, E.zpowers_pow_finrank_eq_fixingSubgroup hσ,
+    IsGalois.fixedField_fixingSubgroup]
+  simp only [E, AlgHom.mem_fieldRange, RingHom.mem_range, IsScalarTower.coe_toAlgHom']
+
+/-- The generator of the top step of a cyclic Galois tower induced by a generator
+of the full extension, obtained by raising it to the degree of the bottom step. -/
+noncomputable def relativeGenerator : Gal(L/M) :=
+  ofCommutes (σ ^ finrank F M).toRingEquiv fun a ↦
+    (σ.pow_finrank_apply_eq_self_iff M hσ _).mpr (RingHom.mem_range_self _ a)
+
+@[simp↓] theorem relativeGenerator_apply (x : L) :
+    σ.relativeGenerator M hσ x = (σ ^ finrank F M) x := by
+  rw [relativeGenerator, ofCommutes_apply, coe_toRingEquiv]
+
+/-- The fixed points of the induced generator are precisely the scalars from `M`. -/
+theorem relativeGenerator_apply_eq_self_iff (x : L) :
+    σ.relativeGenerator M hσ x = x ↔ x ∈ (algebraMap M L).range := by
+  rw [relativeGenerator_apply, pow_finrank_apply_eq_self_iff σ M hσ]
+
+/-- The induced automorphism generates the Galois group over the intermediate field. -/
+theorem zpowers_relativeGenerator : Subgroup.zpowers (σ.relativeGenerator M hσ) = ⊤ := by
+  have := IsGalois.finiteDimensional_of_zpowers_eq_top σ hσ
+  have := FiniteDimensional.right F M L
+  apply TauCeti.zpowers_eq_top_of_range_eq_fixedPoints
+  ext x
+  rw [Function.mem_fixedPoints_iff]
+  exact (σ.relativeGenerator_apply_eq_self_iff M hσ x).symm
+
+/-- The induced generator has order equal to the degree of the top step. -/
+theorem orderOf_relativeGenerator : orderOf (σ.relativeGenerator M hσ) = finrank M L := by
+  have := IsGalois.finiteDimensional_of_zpowers_eq_top σ hσ
+  have := FiniteDimensional.right F M L
+  have := IsGalois.tower_top_of_isGalois F M L
+  rw [orderOf_eq_card_of_zpowers_eq_top (σ.zpowers_relativeGenerator M hσ),
+    IsGalois.card_aut_eq_finrank]
+
+end AlgEquiv

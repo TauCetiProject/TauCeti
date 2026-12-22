@@ -36,15 +36,23 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.cartan`: its generalized Cartan matrix, `cartan i j = ⟨αⱼ, hᵢ⟩`.
 * `TauCeti.CartanDatum.coreflection`: the simple reflection `y ↦ y − ⟨αᵢ, y⟩ hᵢ` of `Y`, and
   `TauCeti.CartanDatum.reflection`: the simple reflection `λ ↦ λ − ⟨λ, hᵢ⟩ αᵢ` of `X`, both
-  Mathlib's `Module.reflection`.
+  Mathlib's `Module.reflection`; `TauCeti.CartanDatum.rootLatticeReflection`: the simple
+  reflection of the root lattice `ι →₀ ℤ`.
 * `TauCeti.CartanDatum.simpleTorus`: the toral direction `dᵢ hᵢ ∈ Y`.
+* `TauCeti.CartanDatum.coweight`: the value `⟨λ, hᵢ⟩` of a weight on a simple coroot, and
+  `TauCeti.CartanDatum.IsDominant`: `⟨λ, hᵢ⟩ ≥ 0` for every `i`.
 * `TauCeti.CartanDatum.Hom`: a morphism of Cartan data, a linear map of coweight lattices carrying
   coroots to coroots and compatible with the roots, such as the one induced by a central isogeny.
 
 ## Main results
 
 * `TauCeti.CartanDatum.cartan_eq_zero_iff`: the zero pattern of the Cartan matrix is symmetric.
+* `TauCeti.CartanDatum.ne_of_cartan_ne_two`: an entry other than `2` is off the diagonal.
+* `TauCeti.CartanDatum.cartan_pair_cases_of_mul_lt_four`: the six pairs `(aᵢⱼ, aⱼᵢ)` with
+  `aᵢⱼ aⱼᵢ < 4`.
 * `TauCeti.CartanDatum.pairing_reflection_coreflection`: the two reflections preserve the pairing.
+* `TauCeti.CartanDatum.linearIndependent_simpleTorus`: the toral directions `dᵢ hᵢ` are linearly
+  independent.
 * `TauCeti.CartanDatum.coreflection_simpleTorus`:
   `sᵢ(dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ dᵢ hᵢ`, by symmetrizability.
 * `TauCeti.CartanDatum.coxeterMatrixOfGeneralizedCartanMatrix_cartan_apply_eq_zero_iff`: the
@@ -123,6 +131,16 @@ lemma pairing_add_root_coroot_self (x : X) (i : ι) :
     D.pairing (x + D.root i) (D.coroot i) = D.pairing x (D.coroot i) + 2 := by
   rw [map_add, LinearMap.add_apply, D.pairing_root_coroot_self]
 
+/-- The pairing of `x + nαᵢ` with `hᵢ` is `⟨x, hᵢ⟩ + 2n`. -/
+lemma pairing_add_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
+    D.pairing (x + n • D.root i) (D.coroot i) = D.pairing x (D.coroot i) + 2 * n := by
+  simp [D.pairing_root_coroot, mul_comm]
+
+/-- The pairing of `x - nαᵢ` with `hᵢ` is `⟨x, hᵢ⟩ - 2n`. -/
+lemma pairing_sub_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
+    D.pairing (x - n • D.root i) (D.coroot i) = D.pairing x (D.coroot i) - 2 * n := by
+  simp [D.pairing_root_coroot, mul_comm]
+
 lemma cartan_nonpos {i j : ι} (hij : i ≠ j) : D.cartan i j ≤ 0 := by
   rw [cartan_apply]
   exact D.pairing_root_coroot_nonpos hij
@@ -148,6 +166,31 @@ lemma cartan_mul_cartan_nonneg (i j : ι) : 0 ≤ D.cartan i j * D.cartan j i :=
   · simp
   · exact mul_nonneg_of_nonpos_of_nonpos (D.cartan_nonpos hij) (D.cartan_nonpos hij.symm)
 
+/-- An entry `aᵢⱼ ≠ 2` of the Cartan matrix is off the diagonal, since `aᵢᵢ = 2`. -/
+theorem ne_of_cartan_ne_two {i j : ι} (h : D.cartan i j ≠ 2) : i ≠ j := by
+  rintro rfl; exact h (D.cartan_apply_self i)
+
+/-- The pairs `(aᵢⱼ, aⱼᵢ)` of off-diagonal Cartan entries with `aᵢⱼ aⱼᵢ < 4`: the types
+`A₁ × A₁`, `A₂`, `B₂` (both ways round) and `G₂` (both ways round). -/
+theorem cartan_pair_cases_of_mul_lt_four {i j : ι} (h4 : D.cartan i j * D.cartan j i < 4) :
+    (D.cartan i j = 0 ∧ D.cartan j i = 0) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -1) ∨
+      (D.cartan i j = -2 ∧ D.cartan j i = -1) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -2) ∨
+      (D.cartan i j = -3 ∧ D.cartan j i = -1) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -3) := by
+  have hij : i ≠ j := by rintro rfl; rw [D.cartan_apply_self] at h4; omega
+  have hz := D.cartan_eq_zero_iff i j
+  have h1 := D.cartan_nonpos hij
+  have h2 := D.cartan_nonpos hij.symm
+  generalize D.cartan i j = a at *
+  generalize D.cartan j i = b at *
+  by_cases ha : a = 0
+  · exact Or.inl ⟨ha, hz.mp ha⟩
+  have hb : b ≠ 0 := fun hb => ha (hz.mpr hb)
+  have ha' : a ≤ -1 := by omega
+  have hb' : b ≤ -1 := by omega
+  have : -3 ≤ a := by nlinarith
+  have : -3 ≤ b := by nlinarith
+  interval_cases a <;> interval_cases b <;> omega
+
 /-! ### Simple reflections -/
 
 /-- The simple reflection `sᵢ y = y − ⟨αᵢ, y⟩ hᵢ` of the coweight lattice. -/
@@ -166,6 +209,17 @@ lemma coreflection_apply (i : ι) (y : Y) :
 lemma reflection_apply (i : ι) (x : X) :
     D.reflection i x = x - D.pairing x (D.coroot i) • D.root i :=
   Module.reflection_apply _ _
+
+/-- The simple reflection of `Y` is Mathlib's `Module.reflection` along `hᵢ` for the form `αᵢ`. -/
+lemma coreflection_eq_reflection (i : ι) :
+    D.coreflection i = Module.reflection (D.pairing_root_coroot_self i) :=
+  (rfl)
+
+/-- The simple reflection of `X` is Mathlib's `Module.reflection` along `αᵢ` for the form `hᵢ`. -/
+lemma reflection_eq_reflection (i : ι) :
+    D.reflection i = Module.reflection (f := D.pairing.flip (D.coroot i)) (x := D.root i)
+      (by rw [LinearMap.flip_apply, D.pairing_root_coroot_self]) :=
+  (rfl)
 
 lemma coreflection_coroot (i j : ι) :
     D.coreflection i (D.coroot j) = D.coroot j - D.cartan j i • D.coroot i := by
@@ -209,6 +263,28 @@ lemma reflection_of_pairing_eq_zero {i : ι} {x : X} (h : D.pairing x (D.coroot 
     D.reflection i x = x := by
   rw [reflection_apply, h, zero_smul, sub_zero]
 
+/-- The simple reflection `sᵢ` of the root lattice `ι →₀ ℤ`: `sᵢ c = c - ⟨c, hᵢ⟩ εᵢ`, where
+`⟨εⱼ, hᵢ⟩ = aᵢⱼ` and `εᵢ = Finsupp.single i 1`. It is Mathlib's `Module.reflection`. -/
+noncomputable def rootLatticeReflection (i : ι) : (ι →₀ ℤ) ≃ₗ[ℤ] (ι →₀ ℤ) :=
+  Module.reflection (f := Finsupp.linearCombination ℤ (D.cartan i)) (x := Finsupp.single i 1)
+    (by simp)
+
+lemma rootLatticeReflection_apply (i : ι) (c : ι →₀ ℤ) :
+    D.rootLatticeReflection i c =
+      c - Finsupp.linearCombination ℤ (D.cartan i) c • Finsupp.single i 1 :=
+  Module.reflection_apply c _
+
+@[simp]
+lemma rootLatticeReflection_single (i j : ι) :
+    D.rootLatticeReflection i (Finsupp.single j 1) =
+      Finsupp.single j 1 - D.cartan i j • Finsupp.single i 1 := by
+  simp [rootLatticeReflection_apply]
+
+@[simp]
+lemma rootLatticeReflection_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
+    D.rootLatticeReflection i (D.rootLatticeReflection i c) = c :=
+  Module.involutive_reflection _ c
+
 /-- The two simple reflections at a node are adjoint for the pairing. -/
 lemma pairing_reflection (i : ι) (x : X) (y : Y) :
     D.pairing (D.reflection i x) y = D.pairing x (D.coreflection i y) := by
@@ -221,6 +297,25 @@ lemma pairing_reflection (i : ι) (x : X) (y : Y) :
 lemma pairing_reflection_coreflection (i : ι) (x : X) (y : Y) :
     D.pairing (D.reflection i x) (D.coreflection i y) = D.pairing x y := by
   rw [pairing_reflection, coreflection_coreflection]
+
+/-! ### Integral combinations of simple roots -/
+
+/-- The pairing of an integral combination `Σⱼ cⱼ αⱼ` of simple roots with the coroot `hᵢ` is
+`Σⱼ cⱼ aᵢⱼ`. -/
+theorem pairing_linearCombination_root_coroot (c : ι →₀ ℤ) (i : ι) :
+    D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) =
+      Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c := by
+  rw [← LinearMap.flip_apply, Finsupp.apply_linearCombination]
+  simp only [Function.comp_def, LinearMap.flip_apply, pairing_root_coroot]
+
+/-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
+coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
+theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
+    D.reflection i (Finsupp.linearCombination ℤ D.root c) =
+      Finsupp.linearCombination ℤ D.root
+        (c - Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c • Finsupp.single i 1) := by
+  rw [CartanDatum.reflection_apply, pairing_linearCombination_root_coroot, map_sub, map_zsmul,
+    Finsupp.linearCombination_single, one_smul]
 
 /-! ### Toral directions -/
 
@@ -240,6 +335,41 @@ lemma pairing_root_simpleTorus (i j : ι) :
 lemma pairing_root_simpleTorus_self (i : ι) :
     D.pairing (D.root i) (D.simpleTorus i) = 2 * D.symmetrizer i := by
   rw [pairing_root_simpleTorus, cartan_apply_self, mul_comm]
+
+/-- The simple toral directions `dᵢhᵢ` are linearly independent. -/
+lemma linearIndependent_simpleTorus : LinearIndependent ℤ D.simpleTorus := by
+  have h := D.linearIndependent_coroot.smul_of_isRightRegular
+    (w := fun i => (D.symmetrizer i : ℤ)) fun i =>
+      (IsRegular.of_ne_zero (Int.natCast_ne_zero.2 (D.symmetrizer_pos i).ne')).right
+  convert h using 1
+  ext i
+  simp [simpleTorus_def]
+
+/-- The pairing of a simple root with a simple toral direction is symmetric in the two indices:
+`⟨αᵢ, dⱼhⱼ⟩ = dᵢaᵢⱼ = dⱼaⱼᵢ = ⟨αⱼ, dᵢhᵢ⟩`. -/
+lemma pairing_root_simpleTorus_comm (i j : ι) :
+    D.pairing (D.root i) (D.simpleTorus j) = D.pairing (D.root j) (D.simpleTorus i) := by
+  rw [pairing_root_simpleTorus, pairing_root_simpleTorus, D.symmetrizer_mul_cartan]
+
+/-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
+noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
+  Finsupp.linearCombination ℕ D.simpleTorus ν
+
+lemma degreeTorus_def (ν : ι →₀ ℕ) :
+    D.degreeTorus ν = Finsupp.linearCombination ℕ D.simpleTorus ν := (rfl)
+
+@[simp]
+lemma degreeTorus_zero : D.degreeTorus 0 = 0 :=
+  map_zero _
+
+@[simp]
+lemma degreeTorus_add (μ ν : ι →₀ ℕ) : D.degreeTorus (μ + ν) = D.degreeTorus μ + D.degreeTorus ν :=
+  map_add _ _ _
+
+@[simp]
+lemma degreeTorus_single (i : ι) (n : ℕ) :
+    D.degreeTorus (Finsupp.single i n) = n • D.simpleTorus i :=
+  Finsupp.linearCombination_single _ _ _
 
 /-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
 `⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
@@ -295,6 +425,78 @@ lemma serreLength_eq_toNat_add_one {i j : ι} (hij : i ≠ j) :
 
 lemma serreLength_of_cartan_eq_zero {i j : ι} (h : D.cartan i j = 0) : D.serreLength i j = 1 := by
   simp [serreLength_def, h]
+
+/-! ### Dominant weights -/
+
+/-- The value `⟨λ, hᵢ⟩ = D.pairing λ (D.coroot i)` of a weight `λ ∈ X` on the simple coroot
+`hᵢ`. -/
+def coweight (lam : X) (i : ι) : ℤ := D.pairing lam (D.coroot i)
+
+-- `(rfl)`, not `rfl`: the body of `coweight` is not exposed.
+lemma coweight_def (lam : X) (i : ι) : D.coweight lam i = D.pairing lam (D.coroot i) := (rfl)
+
+@[simp] lemma coweight_zero (i : ι) : D.coweight 0 i = 0 := by
+  rw [coweight_def, map_zero, LinearMap.zero_apply]
+
+@[simp] lemma coweight_add (lam mu : X) (i : ι) :
+    D.coweight (lam + mu) i = D.coweight lam i + D.coweight mu i := by
+  simp only [coweight_def, map_add, LinearMap.add_apply]
+
+@[simp] lemma coweight_root (i j : ι) : D.coweight (D.root j) i = D.cartan i j := by
+  rw [coweight_def, pairing_root_coroot]
+
+@[simp] lemma coweight_neg (lam : X) (i : ι) : D.coweight (-lam) i = -D.coweight lam i := by
+  simp only [coweight_def, map_neg, LinearMap.neg_apply]
+
+@[simp] lemma coweight_sub (lam mu : X) (i : ι) :
+    D.coweight (lam - mu) i = D.coweight lam i - D.coweight mu i := by
+  simp only [coweight_def, map_sub, LinearMap.sub_apply]
+
+@[simp] lemma coweight_nsmul (n : ℕ) (lam : X) (i : ι) :
+    D.coweight (n • lam) i = n • D.coweight lam i := by
+  simp only [coweight_def, map_nsmul, LinearMap.smul_apply]
+
+@[simp] lemma coweight_zsmul (n : ℤ) (lam : X) (i : ι) :
+    D.coweight (n • lam) i = n • D.coweight lam i := by
+  simp only [coweight_def, map_zsmul, LinearMap.smul_apply]
+
+/-- A weight `λ ∈ X` is **dominant** if `⟨λ, hᵢ⟩ ≥ 0` for every simple coroot `hᵢ`. -/
+def IsDominant (lam : X) : Prop := ∀ i, 0 ≤ D.coweight lam i
+
+/-- The defining property of a dominant weight. -/
+theorem isDominant_iff {lam : X} : D.IsDominant lam ↔ ∀ i, 0 ≤ D.coweight lam i :=
+  Iff.rfl
+
+/-- The zero weight is dominant. -/
+@[simp] theorem isDominant_zero : D.IsDominant 0 := fun _ => by
+  rw [coweight_zero]
+
+variable {D} in
+/-- A sum of dominant weights is dominant. -/
+theorem IsDominant.add {lam mu : X} (hlam : D.IsDominant lam) (hmu : D.IsDominant mu) :
+    D.IsDominant (lam + mu) := fun i => by
+  rw [coweight_add]
+  exact add_nonneg (hlam i) (hmu i)
+
+variable {D} in
+/-- A natural multiple of a dominant weight is dominant. -/
+theorem IsDominant.nsmul {lam : X} (hlam : D.IsDominant lam) (n : ℕ) :
+    D.IsDominant (n • lam) := fun i => by
+  rw [coweight_nsmul]
+  exact nsmul_nonneg (hlam i) n
+
+/-- A sum of simple roots along a nonempty word is nonzero, as the simple roots are linearly
+independent. -/
+theorem list_sum_map_root_ne_zero {w : List ι} (hw : w ≠ []) :
+    (w.map D.root).sum ≠ 0 := by
+  classical
+  intro h
+  rw [Finset.sum_list_map_count] at h
+  replace h : ∑ i ∈ w.toFinset, (w.count i : ℤ) • D.root i = 0 := by simpa [natCast_zsmul] using h
+  obtain ⟨i, hi⟩ := List.exists_mem_of_ne_nil w hw
+  have := linearIndependent_iff'.mp D.linearIndependent_root w.toFinset _ h i
+    (List.mem_toFinset.mpr hi)
+  exact (List.count_pos_iff.mpr hi).ne' (by exact_mod_cast this)
 
 /-! ### Braid lengths -/
 

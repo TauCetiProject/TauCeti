@@ -62,15 +62,20 @@ theorem hom_eq_zero_of_isGeneratedInDegree {P N : GradedModuleCat.{v} 𝒜} {d :
   exact P.grading.linearMap_eq_zero_of_isGeneratedInDegree hP f.isHomogeneous
     (by simpa only [add_zero] using hN)
 
+/-- Maps out of a module generated in degree `d` are unique if the target misses degree `d`. -/
+theorem subsingleton_hom_of_isGeneratedInDegree {P N : GradedModuleCat.{v} 𝒜} {d : ℤ}
+    (hP : P.grading.IsGeneratedInDegree A d) (hN : N.grading.piece d = ⊥) :
+    Subsingleton (P ⟶ N) :=
+  subsingleton_of_forall_eq 0 (hom_eq_zero_of_isGeneratedInDegree hP hN)
+
 /-- A graded module generated in degree `d` has no nonzero graded maps into `N{j}` for `j ≠ d`
 when `N` is concentrated in degree zero. -/
 theorem subsingleton_hom_shiftObj_of_isGeneratedInDegree {P N : GradedModuleCat.{v} 𝒜}
     {d j : ℤ} (hP : P.grading.IsGeneratedInDegree A d)
     (hN : ∀ p, p ≠ 0 → N.grading.piece p = ⊥) (hj : j ≠ d) :
     Subsingleton (P ⟶ N.shiftObj j) :=
-  subsingleton_of_forall_eq 0 fun f =>
-    hom_eq_zero_of_isGeneratedInDegree hP
-      (shiftObj_piece_eq_bot_of_concentrated hN j d (by omega)) f
+  subsingleton_hom_of_isGeneratedInDegree hP
+    (shiftObj_piece_eq_bot_of_concentrated hN j d (by omega))
 
 /-- Positive-degree scalars annihilate any module concentrated in one internal degree. -/
 theorem positive_smul_top_eq_bot_of_concentrated (N : GradedModuleCat.{v} 𝒜) (p : ℤ)

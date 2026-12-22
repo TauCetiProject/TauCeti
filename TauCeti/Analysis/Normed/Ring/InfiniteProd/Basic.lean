@@ -50,6 +50,8 @@ and Siegel functions on the upper half-plane, the exact zero-set characterizatio
   seminormed ring.
 * `TauCeti.norm_one_add_pow_sub_one_le_mul_exp`: `‖(1 + z)ⁿ - 1‖ ≤ n ‖z‖ exp (n ‖z‖)`, in any
   seminormed ring.
+* `TauCeti.norm_one_add_pow_sub_one_le_of_mul_norm_le`: if `n ‖z‖ ≤ A`, then
+  `‖(1 + z)ⁿ - 1‖ ≤ A exp A`.
 * `HasProd.norm_le_exp_of_sum_le`: exponential norm bound for a supplied infinite product from
   factor bounds `‖f i‖ ≤ exp (b i)` and finite-sum bounds `∑ i ∈ s, b i ≤ B`.
 * `TauCeti.norm_tprod_one_add_sub_one_le_tprod_one_add_norm_sub_one`: sharp infinite-product
@@ -178,6 +180,13 @@ theorem norm_one_add_pow_sub_one_le_mul_exp {R : Type*} [SeminormedRing R] (z : 
         simpa only [add_sub_cancel_left] using norm_pow_sub_one_le (1 + z) n
     _ ≤ Real.exp (n * ‖z‖) - 1 := sub_le_sub_right hpow 1
     _ ≤ n * ‖z‖ * Real.exp (n * ‖z‖) := hexp
+
+/-- In any seminormed ring, if `n ‖z‖ ≤ A`, then `‖(1 + z)ⁿ - 1‖ ≤ A exp A`. -/
+theorem norm_one_add_pow_sub_one_le_of_mul_norm_le {R : Type*} [SeminormedRing R] {z : R}
+    {n : ℕ} {A : ℝ} (h : n * ‖z‖ ≤ A) : ‖(1 + z) ^ n - 1‖ ≤ A * Real.exp A :=
+  (norm_one_add_pow_sub_one_le_mul_exp z n).trans
+    (mul_le_mul h (Real.exp_le_exp.2 h) (Real.exp_pos _).le
+      ((by positivity : (0 : ℝ) ≤ n * ‖z‖).trans h))
 
 section SeminormedCommRing
 
