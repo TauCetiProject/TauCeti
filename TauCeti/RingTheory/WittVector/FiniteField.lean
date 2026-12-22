@@ -75,10 +75,10 @@ those of `k` (`TauCeti.WittVector.mapHomEquiv`).
   root-of-unity rigidity for endomorphisms and monoid actions on `𝕎 k`.
 * `WittVector.isUnit_natCard_units`, `WittVector.isUnit_card_units`: for a finite field `k` of
   characteristic `p`, `#kˣ` is a unit of `𝕎 k`.
-* `TauCeti.WittVector.exists_eq_frobenius_pow`: for a finite field `k`, every ring endomorphism of
+* `RingHom.exists_eq_wittVectorFrobenius_pow`: for a finite field `k`, every ring endomorphism of
   `𝕎 k` is a power of the Frobenius.
-* `TauCeti.WittVector.ringHom_bijective`: for a finite field `k`, every ring endomorphism of `𝕎 k`
-  is bijective.
+* `RingHom.wittVector_bijective`: for a finite field `k`, every ring endomorphism of `𝕎 k` is
+  bijective.
 * `TauCeti.WittVector.natCard_algHom_padicInt_eq_finrank`: for a finite field `k`, `𝕎 k` has
   `rank_{ℤ_p} 𝕎 k` endomorphisms over `ℤ_p`.
 
@@ -161,21 +161,6 @@ section End
 
 variable (k : Type*) [Field k] [Finite k] [CharP k p]
 
-variable {p k} in
-/-- **Every ring endomorphism of `𝕎 k` is a power of the Frobenius**, for `k` a finite field. -/
-theorem exists_eq_frobenius_pow (f : 𝕎 k →+* 𝕎 k) : ∃ n : ℕ, f = WittVector.frobenius ^ n := by
-  obtain ⟨n, hn⟩ := ((mapHomEquiv p k k).symm f).exists_eq_iterateFrobenius (p := p)
-  refine ⟨n, ringHom_ext_coeff_zero fun x ↦ ?_⟩
-  rw [← mapHomEquiv_symm_coeff_zero, hn, iterateFrobenius_def, RingHom.coe_pow,
-    iterate_frobenius_coeff]
-
-variable {p k} in
-/-- Every ring endomorphism of the Witt vectors of a finite field is bijective. -/
-theorem ringHom_bijective (f : 𝕎 k →+* 𝕎 k) : Function.Bijective f := by
-  obtain ⟨n, rfl⟩ := exists_eq_frobenius_pow f
-  rw [RingHom.coe_pow]
-  exact (frobenius_bijective p k).iterate n
-
 /-- The Witt vectors of a finite field have as many endomorphisms over `ℤ_p` as their rank. -/
 theorem natCard_algHom_padicInt_eq_finrank [Algebra ℤ_[p] (WittVector p k)] :
     Nat.card (𝕎 k →ₐ[ℤ_[p]] 𝕎 k) = finrank ℤ_[p] (𝕎 k) := by
@@ -191,6 +176,23 @@ end TauCeti.WittVector
 namespace RingHom
 
 open WittVector
+
+/-- **Every ring endomorphism of `𝕎 k` is a power of the Frobenius**, for `k` a finite field. -/
+theorem exists_eq_wittVectorFrobenius_pow {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
+    [_root_.Finite k] [CharP k p] (f : WittVector p k →+* WittVector p k) :
+    ∃ n : ℕ, f = WittVector.frobenius ^ n := by
+  obtain ⟨n, hn⟩ :=
+    ((TauCeti.WittVector.mapHomEquiv p k k).symm f).exists_eq_iterateFrobenius (p := p)
+  refine ⟨n, TauCeti.WittVector.ringHom_ext_coeff_zero fun x ↦ ?_⟩
+  rw [← TauCeti.WittVector.mapHomEquiv_symm_coeff_zero, hn, iterateFrobenius_def, RingHom.coe_pow,
+    iterate_frobenius_coeff]
+
+/-- Every ring endomorphism of the Witt vectors of a finite field is bijective. -/
+theorem wittVector_bijective {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [_root_.Finite k]
+    [CharP k p] (f : WittVector p k →+* WittVector p k) : Function.Bijective f := by
+  obtain ⟨n, rfl⟩ := f.exists_eq_wittVectorFrobenius_pow
+  rw [RingHom.coe_pow]
+  exact (frobenius_bijective p k).iterate n
 
 /-- Every element of `𝕎 k` (for a finite perfect ring `k` of characteristic `p`) maps under
 `χ : 𝕎 k →+* L` into the image of `ι : K →+* L` when `K` is algebraically closed, `L` is a domain,
