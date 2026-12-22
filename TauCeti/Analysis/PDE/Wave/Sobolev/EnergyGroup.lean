@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Homogeneous.Fourier
+public import TauCeti.Analysis.Sobolev.Homogeneous.PhaseGroup
 public import TauCeti.Analysis.PDE.Wave.Propagator
 
 /-!
@@ -29,14 +29,18 @@ parallelogram law turns the conservation of their norms into the conservation of
 On the Fourier side `S(t)` is the rotation by the angle `2π t ‖ξ‖` of the pair of the weighted
 transform `2π ‖ξ‖ 𝓕 f` of the displacement and the transform `𝓕 g` of the velocity
 (`TauCeti.HomogeneousH1.coeFn_sqrtNegLaplacianFourierEquiv_fst_wavePropagator`,
-`TauCeti.HomogeneousH1.coeFn_fourier_snd_wavePropagator`). When `f` is also in `L²` the
-displacement of `S(t) (f, g)` is the free wave `cos(tD) f + D⁻¹ sin(tD) g` of
+`TauCeti.HomogeneousH1.coeFn_fourier_snd_wavePropagator`). For `d = dim E ≥ 3`, through the
+Sobolev realization `TauCeti.HomogeneousH1.sobolevEmbeddingL` with `q = 2d/(d-2)`: when `f` is
+also in `L²` the displacement of `S(t) (f, g)` is the free wave `cos(tD) f + D⁻¹ sin(tD) g` of
 `TauCeti.waveCosPropagator` and `TauCeti.waveSinPropagator`
 (`TauCeti.HomogeneousH1.sobolevEmbeddingL_fst_wavePropagator_ae_eq`).
 
 ## Main declarations
 
 * `TauCeti.HomogeneousH1.wavePropagator`: the propagator `S(t)` on `\dot H^1 × L²`.
+* `TauCeti.HomogeneousH1.fst_wavePropagator`,
+  `TauCeti.HomogeneousH1.invSqrtNegLaplacian_symm_fst_wavePropagator`,
+  `TauCeti.HomogeneousH1.snd_wavePropagator`: its components through the half-wave groups.
 * `TauCeti.HomogeneousH1.wavePropagator_add_apply`, `TauCeti.HomogeneousH1.wavePropagator_zero`:
   the group law.
 * `TauCeti.HomogeneousH1.norm_wavePropagator_apply`,
@@ -47,7 +51,7 @@ displacement of `S(t) (f, g)` is the free wave `cos(tD) f + D⁻¹ sin(tD) g` of
 * `TauCeti.HomogeneousH1.coeFn_sqrtNegLaplacianFourierEquiv_fst_wavePropagator`,
   `TauCeti.HomogeneousH1.coeFn_fourier_snd_wavePropagator`: the Fourier-side formulas.
 * `TauCeti.HomogeneousH1.sobolevEmbeddingL_fst_wavePropagator_ae_eq`: agreement with the free
-  wave on `L²` data.
+  wave on `L²` data, for `dim E ≥ 3`.
 
 ## References
 
@@ -82,14 +86,6 @@ private def profileMinus :
   (invSqrtNegLaplacian (E := E)).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
       WithLp.fstL 2 ℂ _ _ + I • WithLp.sndL 2 ℂ _ _
 
-private theorem profilePlus_apply (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
-    profilePlus x = invSqrtNegLaplacian.symm x.fst - I • x.snd :=
-  (rfl)
-
-private theorem profileMinus_apply (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
-    profileMinus x = invSqrtNegLaplacian.symm x.fst + I • x.snd :=
-  (rfl)
-
 /-- The **free wave propagator** `S(t)` on the energy space `\dot H^1(E) × L²(E)`: for data
 `(f, g)` it is the pair `(u(t), ∂ₜu(t))` of the free wave `u(t) = cos(tD) f + D⁻¹ sin(tD) g`, with
 `∂ₜu(t) = -D sin(tD) f + cos(tD) g`
@@ -97,7 +93,9 @@ private theorem profileMinus_apply (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (v
 `TauCeti.HomogeneousH1.coeFn_fourier_snd_wavePropagator`). It is built from the half-wave group
 `W(t) = exp(itD)`: the profiles `D f ∓ i g` evolve by `W(±t)`, and
 `D u(t) = (W(t) (D f - i g) + W(-t) (D f + i g)) / 2`,
-`∂ₜu(t) = i (W(t) (D f - i g) - W(-t) (D f + i g)) / 2`. -/
+`∂ₜu(t) = i (W(t) (D f - i g) - W(-t) (D f + i g)) / 2`
+(`TauCeti.HomogeneousH1.invSqrtNegLaplacian_symm_fst_wavePropagator`,
+`TauCeti.HomogeneousH1.snd_wavePropagator`). -/
 def wavePropagator (t : ℝ) :
     WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E)) →L[ℂ]
       WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E)) :=
@@ -110,34 +108,53 @@ def wavePropagator (t : ℝ) :
       (((2 : ℂ)⁻¹ * I) • (TauCeti.halfWavePropagator ℂ t ∘L profilePlus (E := E) -
           TauCeti.halfWavePropagator ℂ (-t) ∘L profileMinus (E := E)))
 
-private theorem invSqrtNegLaplacian_symm_fst_wavePropagator (t : ℝ)
+/-- The displacement of the free wave through `D`: with `W(t) = exp(itD)` on `L²`,
+`D u(t) = (W(t) (D f - i g) + W(-t) (D f + i g)) / 2`. -/
+theorem invSqrtNegLaplacian_symm_fst_wavePropagator (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
     invSqrtNegLaplacian.symm (wavePropagator t x).fst =
-      (2 : ℂ)⁻¹ • (TauCeti.halfWavePropagator ℂ t (profilePlus x) +
-        TauCeti.halfWavePropagator ℂ (-t) (profileMinus x)) := by
-  simp [wavePropagator]
+      (2 : ℂ)⁻¹ • (TauCeti.halfWavePropagator ℂ t (invSqrtNegLaplacian.symm x.fst - I • x.snd) +
+        TauCeti.halfWavePropagator ℂ (-t) (invSqrtNegLaplacian.symm x.fst + I • x.snd)) := by
+  simp [wavePropagator, profilePlus, profileMinus]
 
-private theorem snd_wavePropagator (t : ℝ)
+/-- The velocity of the free wave: with `W(t) = exp(itD)` on `L²`,
+`∂ₜu(t) = i (W(t) (D f - i g) - W(-t) (D f + i g)) / 2`. -/
+theorem snd_wavePropagator (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
     (wavePropagator t x).snd =
-      ((2 : ℂ)⁻¹ * I) • (TauCeti.halfWavePropagator ℂ t (profilePlus x) -
-        TauCeti.halfWavePropagator ℂ (-t) (profileMinus x)) := by
-  simp [wavePropagator]
+      ((2 : ℂ)⁻¹ * I) •
+        (TauCeti.halfWavePropagator ℂ t (invSqrtNegLaplacian.symm x.fst - I • x.snd) -
+          TauCeti.halfWavePropagator ℂ (-t) (invSqrtNegLaplacian.symm x.fst + I • x.snd)) := by
+  simp [wavePropagator, profilePlus, profileMinus]
 
-/-- The outgoing profile evolves by the half-wave group `W(t)`. -/
-private theorem profilePlus_wavePropagator (t : ℝ)
+/-- The displacement of the free wave through the half-wave group `exp(itD)` on `\dot H^1`
+(`TauCeti.HomogeneousH1.halfWavePropagator`):
+`u(t) = (exp(itD) (f - i D⁻¹ g) + exp(-itD) (f + i D⁻¹ g)) / 2`. -/
+theorem fst_wavePropagator (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
-    profilePlus (wavePropagator t x) = TauCeti.halfWavePropagator ℂ t (profilePlus x) := by
-  rw [profilePlus_apply, invSqrtNegLaplacian_symm_fst_wavePropagator, snd_wavePropagator,
-    smul_smul, mul_left_comm, I_mul_I]
+    (wavePropagator t x).fst =
+      (2 : ℂ)⁻¹ • (halfWavePropagator t (x.fst - I • invSqrtNegLaplacian x.snd) +
+        halfWavePropagator (-t) (x.fst + I • invSqrtNegLaplacian x.snd)) := by
+  apply invSqrtNegLaplacian.symm.injective
+  rw [invSqrtNegLaplacian_symm_fst_wavePropagator]
+  simp
+
+/-- The outgoing profile `D f - i g` evolves by the half-wave group `W(t)`. -/
+private theorem outgoing_wavePropagator (t : ℝ)
+    (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
+    invSqrtNegLaplacian.symm (wavePropagator t x).fst - I • (wavePropagator t x).snd =
+      TauCeti.halfWavePropagator ℂ t (invSqrtNegLaplacian.symm x.fst - I • x.snd) := by
+  rw [invSqrtNegLaplacian_symm_fst_wavePropagator, snd_wavePropagator, smul_smul, mul_left_comm,
+    I_mul_I]
   module
 
-/-- The incoming profile evolves by the half-wave group `W(-t)`. -/
-private theorem profileMinus_wavePropagator (t : ℝ)
+/-- The incoming profile `D f + i g` evolves by the half-wave group `W(-t)`. -/
+private theorem incoming_wavePropagator (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
-    profileMinus (wavePropagator t x) = TauCeti.halfWavePropagator ℂ (-t) (profileMinus x) := by
-  rw [profileMinus_apply, invSqrtNegLaplacian_symm_fst_wavePropagator, snd_wavePropagator,
-    smul_smul, mul_left_comm, I_mul_I]
+    invSqrtNegLaplacian.symm (wavePropagator t x).fst + I • (wavePropagator t x).snd =
+      TauCeti.halfWavePropagator ℂ (-t) (invSqrtNegLaplacian.symm x.fst + I • x.snd) := by
+  rw [invSqrtNegLaplacian_symm_fst_wavePropagator, snd_wavePropagator, smul_smul, mul_left_comm,
+    I_mul_I]
   module
 
 /-- Wave data are determined by `D f` and `g`. -/
@@ -155,12 +172,10 @@ theorem wavePropagator_zero :
   ext1 x
   refine ext_of_invSqrtNegLaplacian_symm ?_ ?_
   · rw [invSqrtNegLaplacian_symm_fst_wavePropagator, neg_zero]
-    simp only [TauCeti.phasePropagator_zero, ContinuousLinearMap.id_apply, profilePlus_apply,
-      profileMinus_apply]
+    simp only [TauCeti.phasePropagator_zero, ContinuousLinearMap.id_apply]
     module
   · rw [snd_wavePropagator, neg_zero]
-    simp only [TauCeti.phasePropagator_zero, ContinuousLinearMap.id_apply, profilePlus_apply,
-      profileMinus_apply]
+    simp only [TauCeti.phasePropagator_zero, ContinuousLinearMap.id_apply]
     match_scalars
     · ring
     · linear_combination -I_sq
@@ -170,11 +185,12 @@ theorem wavePropagator_add_apply (s t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
     wavePropagator (s + t) x = wavePropagator s (wavePropagator t x) := by
   refine ext_of_invSqrtNegLaplacian_symm ?_ ?_
-  · rw [invSqrtNegLaplacian_symm_fst_wavePropagator, invSqrtNegLaplacian_symm_fst_wavePropagator,
-      profilePlus_wavePropagator, profileMinus_wavePropagator, neg_add,
-      TauCeti.halfWavePropagator_add_apply, TauCeti.halfWavePropagator_add_apply]
-  · rw [snd_wavePropagator, snd_wavePropagator, profilePlus_wavePropagator,
-      profileMinus_wavePropagator, neg_add, TauCeti.halfWavePropagator_add_apply,
+  · rw [invSqrtNegLaplacian_symm_fst_wavePropagator (s + t),
+      invSqrtNegLaplacian_symm_fst_wavePropagator s, outgoing_wavePropagator,
+      incoming_wavePropagator, neg_add, TauCeti.halfWavePropagator_add_apply,
+      TauCeti.halfWavePropagator_add_apply]
+  · rw [snd_wavePropagator (s + t), snd_wavePropagator s, outgoing_wavePropagator,
+      incoming_wavePropagator, neg_add, TauCeti.halfWavePropagator_add_apply,
       TauCeti.halfWavePropagator_add_apply]
 
 /-- **The group law** `S(s + t) = S(s) S(t)` of the free wave propagator. -/
@@ -202,16 +218,16 @@ theorem wavePropagator_apply_wavePropagator_neg_apply (t : ℝ)
 theorem norm_wavePropagator_apply (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
     ‖wavePropagator t x‖ = ‖x‖ := by
-  have hX := parallelogram_law_with_norm ℂ (TauCeti.halfWavePropagator ℂ t (profilePlus x))
-    (TauCeti.halfWavePropagator ℂ (-t) (profileMinus x))
+  have hX := parallelogram_law_with_norm ℂ
+    (TauCeti.halfWavePropagator ℂ t (invSqrtNegLaplacian.symm x.fst - I • x.snd))
+    (TauCeti.halfWavePropagator ℂ (-t) (invSqrtNegLaplacian.symm x.fst + I • x.snd))
   have hP := parallelogram_law_with_norm ℂ (invSqrtNegLaplacian.symm x.fst) (I • x.snd)
   rw [TauCeti.norm_phasePropagator_apply, TauCeti.norm_phasePropagator_apply] at hX
-  rw [← profilePlus_apply, ← profileMinus_apply, norm_smul, norm_I, one_mul,
-    LinearIsometryEquiv.norm_map] at hP
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.prod_norm_sq_eq_of_L2,
     WithLp.prod_norm_sq_eq_of_L2, ← LinearIsometryEquiv.norm_map invSqrtNegLaplacian.symm,
-    invSqrtNegLaplacian_symm_fst_wavePropagator, snd_wavePropagator, norm_smul, norm_smul,
-    norm_mul, norm_I, mul_one, norm_inv, Complex.norm_ofNat, mul_pow, mul_pow]
+    invSqrtNegLaplacian_symm_fst_wavePropagator, snd_wavePropagator]
+  simp only [norm_smul, norm_mul, norm_I, norm_inv, Complex.norm_ofNat, mul_pow,
+    LinearIsometryEquiv.norm_map] at hP ⊢
   linarith
 
 /-- The free wave propagator preserves the inner product of `\dot H^1 × L²`. -/
@@ -241,13 +257,15 @@ theorem continuous_wavePropagator_apply
   have h₁ : Continuous fun t ↦ (wavePropagator t x).fst := by
     have h := invSqrtNegLaplacian.continuous.comp
       ((continuous_const (y := (2 : ℂ)⁻¹)).smul
-        ((hW (profilePlus x)).add (hW' (profileMinus x))))
+        ((hW (invSqrtNegLaplacian.symm x.fst - I • x.snd)).add
+        (hW' (invSqrtNegLaplacian.symm x.fst + I • x.snd))))
     refine h.congr fun t ↦ ?_
     simp only [Function.comp_apply, Pi.smul_apply', Pi.add_apply]
     rw [← invSqrtNegLaplacian_symm_fst_wavePropagator, LinearIsometryEquiv.apply_symm_apply]
   have h₂ : Continuous fun t ↦ (wavePropagator t x).snd := by
     refine ((continuous_const (y := (2 : ℂ)⁻¹ * I)).smul
-      ((hW (profilePlus x)).sub (hW' (profileMinus x)))).congr
+      ((hW (invSqrtNegLaplacian.symm x.fst - I • x.snd)).sub
+        (hW' (invSqrtNegLaplacian.symm x.fst + I • x.snd)))).congr
       fun t ↦ ?_
     simp only [Pi.smul_apply', Pi.sub_apply]
     rw [snd_wavePropagator]
@@ -278,38 +296,40 @@ theorem isUnitary_waveGroup : (waveGroup E).IsUnitary :=
   Semigroups.StronglyContinuousGroup.IsUnitary.intro fun t x y ↦
     inner_wavePropagator_apply t x y
 
+/-- **Joint strong continuity**: `(t, x) ↦ S(t) x` is continuous on `ℝ × (\dot H^1 × L²)`. -/
+theorem continuous_wavePropagator_uncurry :
+    Continuous fun p : ℝ × WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E)) ↦
+      wavePropagator p.1 p.2 := by
+  simpa only [waveGroup_apply] using (waveGroup E).continuous_uncurry
+
 /-! #### The wave propagator on the Fourier side -/
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [Nontrivial E] in
-/-- `sin x = i (e^{-ix} - e^{ix}) / 2` for the half-wave phases `x = ±2π t ‖ξ‖`. -/
-private theorem ofReal_sin_eq_phaseSymbol (t : ℝ) (ξ : E) :
-    (Real.sin (t * sqrtNegLaplacianSymbol ξ) : ℂ) = 2⁻¹ * I *
-      (phaseSymbol sqrtNegLaplacianSymbol (-t) ξ - phaseSymbol sqrtNegLaplacianSymbol t ξ) := by
-  rw [phaseSymbol_apply, phaseSymbol_apply, Complex.ofReal_sin, Complex.sin]
-  push_cast
-  ring_nf
-
-/-- The half-wave profiles on the Fourier side. -/
-private theorem coeFn_fourier_profilePlus
+/-- The evolved outgoing profile `W(t) (D f - i g)` on the Fourier side. -/
+private theorem coeFn_fourier_halfWavePropagator_outgoing (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
-    𝓕 (profilePlus x) =ᵐ[volume]
-      fun ξ ↦ sqrtNegLaplacianFourierEquiv E x.fst ξ - I • 𝓕 x.snd ξ := by
-  rw [profilePlus_apply, FourierTransform.fourier_sub, FourierSMul.fourier_smul,
-    fourier_invSqrtNegLaplacian_symm]
-  filter_upwards [Lp.coeFn_sub (sqrtNegLaplacianFourierEquiv E x.fst) (I • 𝓕 x.snd),
-    Lp.coeFn_smul I (𝓕 x.snd)] with ξ h₁ h₂
-  rw [h₁, Pi.sub_apply, h₂, Pi.smul_apply]
+    𝓕 (TauCeti.halfWavePropagator ℂ t (invSqrtNegLaplacian.symm x.fst - I • x.snd)) =ᵐ[volume]
+      fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ •
+        (sqrtNegLaplacianFourierEquiv E x.fst ξ - I • 𝓕 x.snd ξ) := by
+  have h := coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol t
+    (invSqrtNegLaplacian.symm x.fst - I • x.snd)
+  rw [FourierTransform.fourier_sub, FourierSMul.fourier_smul,
+    fourier_invSqrtNegLaplacian_symm] at h
+  filter_upwards [h, Lp.coeFn_sub (sqrtNegLaplacianFourierEquiv E x.fst) (I • 𝓕 x.snd),
+    Lp.coeFn_smul I (𝓕 x.snd)] with ξ h₁ h₂ h₃
+  rw [h₁, h₂, Pi.sub_apply, h₃, Pi.smul_apply]
 
-private theorem coeFn_fourier_profileMinus
+/-- The evolved incoming profile `W(-t) (D f + i g)` on the Fourier side. -/
+private theorem coeFn_fourier_halfWavePropagator_incoming (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
-    𝓕 (profileMinus x) =ᵐ[volume]
-      fun ξ ↦ sqrtNegLaplacianFourierEquiv E x.fst ξ + I • 𝓕 x.snd ξ := by
-  rw [profileMinus_apply, FourierAdd.fourier_add, FourierSMul.fourier_smul,
-    fourier_invSqrtNegLaplacian_symm]
-  filter_upwards [Lp.coeFn_add (sqrtNegLaplacianFourierEquiv E x.fst) (I • 𝓕 x.snd),
-    Lp.coeFn_smul I (𝓕 x.snd)] with ξ h₁ h₂
-  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply]
+    𝓕 (TauCeti.halfWavePropagator ℂ (-t) (invSqrtNegLaplacian.symm x.fst + I • x.snd))
+      =ᵐ[volume] fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol (-t) ξ •
+        (sqrtNegLaplacianFourierEquiv E x.fst ξ + I • 𝓕 x.snd ξ) := by
+  have h := coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol (-t)
+    (invSqrtNegLaplacian.symm x.fst + I • x.snd)
+  rw [FourierAdd.fourier_add, FourierSMul.fourier_smul, fourier_invSqrtNegLaplacian_symm] at h
+  filter_upwards [h, Lp.coeFn_add (sqrtNegLaplacianFourierEquiv E x.fst) (I • 𝓕 x.snd),
+    Lp.coeFn_smul I (𝓕 x.snd)] with ξ h₁ h₂ h₃
+  rw [h₁, h₂, Pi.add_apply, h₃, Pi.smul_apply]
 
 /-- On the Fourier side the displacement of the free wave is
 `D u(t) = cos(tD) D f + sin(tD) g`: the weighted transform `2π ‖ξ‖ 𝓕 u(t)` is
@@ -319,17 +339,16 @@ theorem coeFn_sqrtNegLaplacianFourierEquiv_fst_wavePropagator (t : ℝ)
     sqrtNegLaplacianFourierEquiv E (wavePropagator t x).fst =ᵐ[volume] fun ξ ↦
       (Real.cos (t * sqrtNegLaplacianSymbol ξ) : ℂ) • sqrtNegLaplacianFourierEquiv E x.fst ξ +
         (Real.sin (t * sqrtNegLaplacianSymbol ξ) : ℂ) • 𝓕 x.snd ξ := by
+  set Wp := TauCeti.halfWavePropagator ℂ t (invSqrtNegLaplacian.symm x.fst - I • x.snd)
+  set Wm := TauCeti.halfWavePropagator ℂ (-t) (invSqrtNegLaplacian.symm x.fst + I • x.snd)
   rw [← fourier_invSqrtNegLaplacian_symm, invSqrtNegLaplacian_symm_fst_wavePropagator,
     FourierSMul.fourier_smul, FourierAdd.fourier_add]
-  filter_upwards [Lp.coeFn_smul (2 : ℂ)⁻¹ (𝓕 (TauCeti.halfWavePropagator ℂ t (profilePlus x)) +
-      𝓕 (TauCeti.halfWavePropagator ℂ (-t) (profileMinus x))),
-    Lp.coeFn_add (𝓕 (TauCeti.halfWavePropagator ℂ t (profilePlus x)))
-      (𝓕 (TauCeti.halfWavePropagator ℂ (-t) (profileMinus x))),
-    coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol t (profilePlus x),
-    coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol (-t) (profileMinus x),
-    coeFn_fourier_profilePlus x, coeFn_fourier_profileMinus x] with ξ h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, Pi.smul_apply, h₂, Pi.add_apply, h₃, h₄, h₅, h₆, ofReal_sin_eq_phaseSymbol,
-    ← waveCosSymbol_apply, waveCosSymbol_eq_phaseSymbol]
+  filter_upwards [Lp.coeFn_smul (2 : ℂ)⁻¹ (𝓕 Wp + 𝓕 Wm), Lp.coeFn_add (𝓕 Wp) (𝓕 Wm),
+    coeFn_fourier_halfWavePropagator_outgoing t x, coeFn_fourier_halfWavePropagator_incoming t x]
+    with ξ h₁ h₂ h₃ h₄
+  rw [h₁, Pi.smul_apply, h₂, Pi.add_apply, h₃, h₄, ← sqrtNegLaplacianSymbol_mul_waveSinSymbol,
+    sqrtNegLaplacianSymbol_mul_waveSinSymbol_eq_phaseSymbol, ← waveCosSymbol_apply,
+    waveCosSymbol_eq_phaseSymbol]
   simp only [smul_eq_mul]
   ring
 
@@ -341,25 +360,24 @@ theorem coeFn_fourier_snd_wavePropagator (t : ℝ)
     𝓕 (wavePropagator t x).snd =ᵐ[volume] fun ξ ↦
       -(Real.sin (t * sqrtNegLaplacianSymbol ξ) : ℂ) • sqrtNegLaplacianFourierEquiv E x.fst ξ +
         (Real.cos (t * sqrtNegLaplacianSymbol ξ) : ℂ) • 𝓕 x.snd ξ := by
+  set Wp := TauCeti.halfWavePropagator ℂ t (invSqrtNegLaplacian.symm x.fst - I • x.snd)
+  set Wm := TauCeti.halfWavePropagator ℂ (-t) (invSqrtNegLaplacian.symm x.fst + I • x.snd)
   rw [snd_wavePropagator, FourierSMul.fourier_smul, fourier_sub]
-  filter_upwards [Lp.coeFn_smul ((2 : ℂ)⁻¹ * I)
-      (𝓕 (TauCeti.halfWavePropagator ℂ t (profilePlus x)) -
-        𝓕 (TauCeti.halfWavePropagator ℂ (-t) (profileMinus x))),
-    Lp.coeFn_sub (𝓕 (TauCeti.halfWavePropagator ℂ t (profilePlus x)))
-      (𝓕 (TauCeti.halfWavePropagator ℂ (-t) (profileMinus x))),
-    coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol t (profilePlus x),
-    coeFn_fourier_phasePropagator sqrtNegLaplacianSymbol (-t) (profileMinus x),
-    coeFn_fourier_profilePlus x, coeFn_fourier_profileMinus x] with ξ h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, Pi.smul_apply, h₂, Pi.sub_apply, h₃, h₄, h₅, h₆, ofReal_sin_eq_phaseSymbol,
-    ← waveCosSymbol_apply, waveCosSymbol_eq_phaseSymbol]
+  filter_upwards [Lp.coeFn_smul ((2 : ℂ)⁻¹ * I) (𝓕 Wp - 𝓕 Wm), Lp.coeFn_sub (𝓕 Wp) (𝓕 Wm),
+    coeFn_fourier_halfWavePropagator_outgoing t x, coeFn_fourier_halfWavePropagator_incoming t x]
+    with ξ h₁ h₂ h₃ h₄
+  rw [h₁, Pi.smul_apply, h₂, Pi.sub_apply, h₃, h₄, ← sqrtNegLaplacianSymbol_mul_waveSinSymbol,
+    sqrtNegLaplacianSymbol_mul_waveSinSymbol_eq_phaseSymbol, ← waveCosSymbol_apply,
+    waveCosSymbol_eq_phaseSymbol]
   simp only [smul_eq_mul]
   linear_combination (-(2 : ℂ)⁻¹ * (phaseSymbol sqrtNegLaplacianSymbol t ξ +
     phaseSymbol sqrtNegLaplacianSymbol (-t) ξ) * 𝓕 x.snd ξ) * I_sq
 
-/-- **The wave propagator on `\dot H^1 × L²` extends the free wave on `H¹ × L²`.** If the
-displacement `f ∈ \dot H^1` represents an `L²` function `F`, then the displacement of `S(t) (f, g)`
-represents `u(t) = cos(tD) F + D⁻¹ sin(tD) g` (`TauCeti.waveCosPropagator`,
-`TauCeti.waveSinPropagator`). -/
+/-- **The wave propagator on `\dot H^1 × L²` extends the free wave on `H¹ × L²`**, for
+`d = dim E ≥ 3` (through the Sobolev realization `TauCeti.HomogeneousH1.sobolevEmbeddingL` with
+`q = 2d/(d-2)`). If the displacement `f ∈ \dot H^1` represents an `L²` function `F`, then the
+displacement of `S(t) (f, g)` represents `u(t) = cos(tD) F + D⁻¹ sin(tD) g`
+(`TauCeti.waveCosPropagator`, `TauCeti.waveSinPropagator`). -/
 theorem sobolevEmbeddingL_fst_wavePropagator_ae_eq {q : ℝ≥0∞} (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (t : ℝ)
     {x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))}

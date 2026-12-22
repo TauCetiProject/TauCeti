@@ -276,6 +276,17 @@ theorem waveCosSymbol_eq_phaseSymbol (t : ℝ) (ξ : E) :
   push_cast
   ring_nf
 
+/-- `sin x = i (e^{-ix} - e^{ix}) / 2` for the half-wave phases `x = ±2π t ‖ξ‖`, written through
+the symbol of `D⁻¹ sin(tD)`: `2π ‖ξ‖ · sin(2π t ‖ξ‖) / (2π ‖ξ‖)` is
+`i (exp(-2π i t ‖ξ‖) - exp(2π i t ‖ξ‖)) / 2`. -/
+theorem sqrtNegLaplacianSymbol_mul_waveSinSymbol_eq_phaseSymbol (t : ℝ) (ξ : E) :
+    (sqrtNegLaplacianSymbol ξ : ℂ) * waveSinSymbol t ξ = 2⁻¹ * Complex.I *
+      (phaseSymbol sqrtNegLaplacianSymbol (-t) ξ - phaseSymbol sqrtNegLaplacianSymbol t ξ) := by
+  rw [sqrtNegLaplacianSymbol_mul_waveSinSymbol, phaseSymbol_apply, phaseSymbol_apply,
+    Complex.ofReal_sin, Complex.sin]
+  push_cast
+  ring_nf
+
 /-- The subtraction formula `(t - s) sinc ((t - s) a) = t sinc (t a) cos (s a) -
 cos (t a) s sinc (s a)` for the symbol of `D⁻¹ sin(tD)`, `a = 2π ‖ξ‖`. For `a ≠ 0` it reads
 `sin((t - s) a) / a = sin(t a) cos(s a) / a - cos(t a) sin(s a) / a`. -/
