@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-import TauCeti.Data.Matrix.BlockKronecker
+import TauCeti.Data.Matrix.Block.Kronecker
 
 /-!
 # The hexagon equations as matrix identities

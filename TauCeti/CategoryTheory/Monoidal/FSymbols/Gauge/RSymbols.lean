@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Hexagon
-import TauCeti.Data.Matrix.BlockKronecker
+import TauCeti.Data.Matrix.Block.Kronecker
 
 /-!
 # Normalized changes of fusion basis on R-symbols
