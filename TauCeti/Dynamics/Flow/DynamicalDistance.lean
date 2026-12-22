@@ -30,12 +30,18 @@ ball* `Flow.twoSidedBowenBall g x ε`. It is closed.
 
 * `Flow.exists_dynamicalDistance_eq`: the supremum is attained.
 * `Flow.dynamicalDistance_lt_iff`, `Flow.dynamicalDistance_le_iff`: comparison with a radius.
-* `Flow.continuous_dynamicalDistance`: the dynamical distance is jointly continuous.
+* `Flow.continuous_dynamicalDistance`: for each horizon, the dynamical distance is
+  continuous in the pair of points.
 * `Flow.dynamicalDistance_add`: the cocycle formula at a sum of horizons.
 * `Flow.dynamicalDistance_natCast_mul_lt`: closeness for the dynamical distance of the time-`t` map
   over `n ≥ 1` steps gives closeness for the flow over the time `n * t`.
 * `Flow.mem_twoSidedBowenBall_iff_dynamicalDistance_le`,
   `Flow.mem_twoSidedBowenBall_iff_forall_int`: two-sided Bowen balls by dynamical distances.
+
+## References
+
+* V. Climenhaga and D. J. Thompson, *Unique equilibrium states for flows and homeomorphisms with
+  non-uniform structure*, Adv. Math. 303 (2016), §2.5, (2.12), for the two-sided Bowen balls.
 -/
 
 public section
@@ -141,23 +147,33 @@ theorem continuous_dynamicalDistance (t : ℝ) :
     ((g.continuous continuous_snd (continuous_fst.comp continuous_fst)).dist
       (g.continuous continuous_snd (continuous_snd.comp continuous_fst)))
 
+/-- The open Bowen balls of a flow of radius `ε > 0` are the open balls of its dynamical
+distance. -/
+theorem mem_flowBowenEntourage_iff_dynamicalDistance_lt (hε : 0 < ε) :
+    (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 < ε} t ↔ g.dynamicalDistance t x y < ε := by
+  simp only [mem_flowBowenEntourage_iff, mem_ofPred_eq, g.dynamicalDistance_lt_iff hε]
+
+/-- The closed Bowen balls of a flow of radius `ε ≥ 0` are the closed balls of its dynamical
+distance. -/
+theorem mem_flowBowenEntourage_iff_dynamicalDistance_le (hε : 0 ≤ ε) :
+    (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ ε} t ↔ g.dynamicalDistance t x y ≤ ε := by
+  simp only [mem_flowBowenEntourage_iff, mem_ofPred_eq, g.dynamicalDistance_le_iff hε]
+
 /-- **Cocycle formula.** The dynamical distance over the horizon `s + t` is the maximum of the one
 over `s` and of the one over `t` between the images under `g s`. -/
 theorem dynamicalDistance_add (hs : 0 ≤ s) (ht : 0 ≤ t) (x y : X) :
     g.dynamicalDistance (s + t) x y =
       max (g.dynamicalDistance s x y) (g.dynamicalDistance t (g s x) (g s y)) := by
-  refine le_antisymm ((g.dynamicalDistance_le_iff
-    ((g.dynamicalDistance_nonneg s x y).trans (le_max_left _ _))).2 fun u hu ↦ ?_)
+  have hm := (g.dynamicalDistance_nonneg s x y).trans
+    (le_max_left _ (g.dynamicalDistance t (g s x) (g s y)))
+  refine le_antisymm ((g.mem_flowBowenEntourage_iff_dynamicalDistance_le hm).1
+    (g.mem_flowBowenEntourage_add
+      ((g.mem_flowBowenEntourage_iff_dynamicalDistance_le hm).2 (le_max_left _ _))
+      ((g.mem_flowBowenEntourage_iff_dynamicalDistance_le hm).2 (le_max_right _ _))))
     (max_le (g.dynamicalDistance_monotone x y (by linarith))
       ((g.dynamicalDistance_le_iff (g.dynamicalDistance_nonneg _ x y)).2 fun u hu ↦ ?_))
-  · rcases le_total u s with hus | hsu
-    · exact (g.dist_apply_le_dynamicalDistance ⟨hu.1, hus⟩ x y).trans (le_max_left _ _)
-    · have h := g.dist_apply_le_dynamicalDistance (s := u - s) (t := t)
-        ⟨by linarith, by linarith [hu.2]⟩ (g s x) (g s y)
-      rw [← g.map_add, ← g.map_add, sub_add_cancel] at h
-      exact h.trans (le_max_right _ _)
-  · rw [← g.map_add, ← g.map_add]
-    exact g.dist_apply_le_dynamicalDistance ⟨by linarith [hu.1], by linarith [hu.2]⟩ x y
+  rw [← g.map_add, ← g.map_add]
+  exact g.dist_apply_le_dynamicalDistance ⟨by linarith [hu.1], by linarith [hu.2]⟩ x y
 
 /-- Changing time by a factor `a ≥ 0` changes the horizon by the same factor. -/
 theorem dynamicalDistance_timeChange {a : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t) (x y : X) :
@@ -174,23 +190,11 @@ theorem dynamicalDistance_of_isometry (hg : ∀ s, Isometry (g s)) (ht : 0 ≤ t
   obtain ⟨s, -, h⟩ := g.exists_dynamicalDistance_eq ht x y
   rw [h, (hg s).dist_eq]
 
-/-- The open Bowen balls of a flow of radius `ε > 0` are the open balls of its dynamical
-distance. -/
-theorem mem_flowBowenEntourage_iff_dynamicalDistance_lt (hε : 0 < ε) :
-    (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 < ε} t ↔ g.dynamicalDistance t x y < ε := by
-  simp only [mem_flowBowenEntourage_iff, mem_ofPred_eq, g.dynamicalDistance_lt_iff hε]
-
-/-- The closed Bowen balls of a flow of radius `ε ≥ 0` are the closed balls of its dynamical
-distance. -/
-theorem mem_flowBowenEntourage_iff_dynamicalDistance_le (hε : 0 ≤ ε) :
-    (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ ε} t ↔ g.dynamicalDistance t x y ≤ ε := by
-  simp only [mem_flowBowenEntourage_iff, mem_ofPred_eq, g.dynamicalDistance_le_iff hε]
-
 /-! ### Comparison with the time-`t` map -/
 
 /-- The dynamical distance of the time-`t` map over `n` steps is at most that of the flow over the
 horizon `n * t`. -/
-theorem dynamicalDistance_map_le (ht : 0 ≤ t) (n : ℕ) (x y : X) :
+theorem dynamicalDistance_apply_le_dynamicalDistance_natCast_mul (ht : 0 ≤ t) (n : ℕ) (x y : X) :
     TauCeti.dynamicalDistance (g t) n x y ≤ g.dynamicalDistance (n * t) x y := by
   have hd := g.dynamicalDistance_nonneg (n * t) x y
   rw [TauCeti.dynamicalDistance_le_iff hd]
