@@ -42,6 +42,11 @@ Specialising this gives the basic computations of condensed points:
 These are inputs for the quasicompactness of condensed points of closed subschemes of affine
 space with values in a quasiseparated condensed ring.
 
+In the other variable, for a fixed `B`, the points functor is sectionwise `Hom_R(B, -)`, so it
+preserves those colimits of condensed algebras that are computed sectionwise and that `Hom_R(B, -)`
+preserves (`TauCeti.preservesColimitsOfShape_condensedPoints_obj`). For finitely presented `B`
+this applies to filtered colimits.
+
 ## References
 
 * V. Paškūnas and J. Quast, *On local Galois deformation rings: generalised reductive groups*,
@@ -115,6 +120,25 @@ instance preservesLimits_condensedPoints_flip_obj (A : Condensed.{u} (CommAlgCat
   have : PreservesLimits ((condensedPoints R).flip.obj A ⋙ sheafToPresheaf _ _) :=
     preservesLimits_of_evaluation _ this
   exact preservesLimits_of_reflects_of_preserves _ (sheafToPresheaf _ _)
+
+/-- If colimits of shape `J` of condensed commutative `R`-algebras are computed sectionwise and
+`Hom_R(B, -)` preserves colimits of shape `J` of commutative `R`-algebras, then the condensed
+points of `Spec B` preserve colimits of shape `J` of the condensed algebra of coefficients. -/
+theorem preservesColimitsOfShape_condensedPoints_obj {J : Type*} [Category* J]
+    [∀ S : CompHaus.{u}ᵒᵖ, PreservesColimitsOfShape J
+      (sheafToPresheaf (coherentTopology CompHaus.{u}) (CommAlgCat.{u + 1} R) ⋙
+        (evaluation _ _).obj S)]
+    (B : CommAlgCat.{u + 1} R) [PreservesColimitsOfShape J (coyoneda.obj (op B))] :
+    PreservesColimitsOfShape J ((condensedPoints R).obj (op B)) := by
+  -- Sectionwise, the functor is `Hom_R(B, -)` applied to the sections over `S`.
+  have (S : CompHaus.{u}ᵒᵖ) : PreservesColimitsOfShape J
+      ((condensedPoints R).obj (op B) ⋙ sheafToPresheaf _ _ ⋙ (evaluation _ _).obj S) :=
+    preservesColimitsOfShape_of_natIso
+      (F := (sheafToPresheaf _ _ ⋙ (evaluation _ _).obj S) ⋙ coyoneda.obj (op B))
+      (NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ rfl))
+  have : PreservesColimitsOfShape J ((condensedPoints R).obj (op B) ⋙ sheafToPresheaf _ _) :=
+    preservesColimitsOfShape_of_evaluation _ _ this
+  exact preservesColimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf _ _)
 
 /-- An epimorphism of algebras `f : B ⟶ C` makes the condensed points of `Spec C` a subobject of
 those of `Spec B`. For `B ⟶ B ⧸ I` this says that the condensed points of the closed subscheme
