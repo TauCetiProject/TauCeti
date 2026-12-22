@@ -15,17 +15,14 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 Let `V` be a finite-dimensional real inner product space and `H` a complex Hilbert space. The
 Fourier integral of `f ∈ L²(V; H)` need not converge, but the `L²` Fourier transform of `f` is the
 limit in `L²` of the Fourier integrals of regularizations of `f` which are integrable. For the
-Fourier integral `𝓕 g` of `g ∈ L¹`, Plancherel's theorem gives `‖𝓕 g − 𝓕 f‖₂ = ‖g − f‖₂`.
+Fourier integral `𝓕 g` of `g ∈ L¹`, Plancherel's theorem gives `‖𝓕 g − 𝓕 f‖₂ = ‖g − f‖₂`
+(`MeasureTheory.Integrable.eLpNorm_fourier_sub_fourier_toLp`).
 So if bounded multipliers `c i ∈ L²` tend to `1` almost everywhere, the Fourier integrals of
 `c i • f` converge to `𝓕 f` in `L²`. The truncations to the balls `B(0, N)`, as `N → ∞`, and the
 damping by `e^{−ε‖x‖}`, as `ε → 0⁺`, are the two classical cases.
 
 ## Main results
 
-* `MeasureTheory.Integrable.memLp_fourier_two_iff`: for `g ∈ L¹`, `𝓕 g ∈ L²` exactly when
-  `g ∈ L²`.
-* `MeasureTheory.Integrable.eLpNorm_fourier_sub_fourier_toLp`: `‖𝓕 g − 𝓕 f‖₂ = ‖g − f‖₂` for
-  `g ∈ L¹` and `f ∈ L²`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_fourier_smul_sub`: convergence for bounded multipliers in
   `L²` which tend to `1` almost everywhere.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_fourier_indicator_ball_sub`: convergence of the Fourier
@@ -54,47 +51,6 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [CompleteSpace H] {f : V → H}
 
 namespace MeasureTheory
-
-/-- The Fourier integral of an integrable function is square integrable exactly when the function
-is. -/
-@[simp]
-theorem Integrable.memLp_fourier_two_iff {g : V → H} (hg : Integrable g) :
-    MemLp (𝓕 g) 2 ↔ MemLp g 2 := by
-  refine ⟨fun h ↦ ?_, hg.memLp_fourier_two⟩
-  -- As tempered distributions, `g` is the inverse Fourier transform of `𝓕 g ∈ L²`.
-  set u : Lp H 1 (volume : Measure V) := (memLp_one_iff_integrable.mpr hg).toLp g
-  have hu : u =ᵐ[volume] g := MemLp.coeFn_toLp _
-  have hd : 𝓕 (u : 𝓢'(V, H)) = (h.toLp (𝓕 g) : Lp H 2 (volume : Measure V)) := by
-    ext φ
-    rw [Lp.fourier_toTemperedDistribution_apply u hg hu, Lp.toTemperedDistribution_apply]
-    exact integral_congr_ae (h.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
-  have hu' : (u : 𝓢'(V, H)) = (𝓕⁻ (h.toLp (𝓕 g)) : Lp H 2 (volume : Measure V)) := by
-    rw [← Lp.fourierInv_toTemperedDistribution_eq, ← hd, FourierTransform.fourierInv_fourier_eq]
-  have hae := Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.mp hu'
-  exact (Lp.memLp _).ae_eq (hae.symm.trans hu)
-
-/-- **Plancherel's theorem for approximations.** For an integrable function `g` and `f ∈ L²`, the
-distance in `L²` from the Fourier integral of `g` to the `L²` Fourier transform of `f` is the
-distance from `g` to `f`. If `g ∉ L²`, both are infinite. -/
-theorem Integrable.eLpNorm_fourier_sub_fourier_toLp {g : V → H} (hg : Integrable g)
-    (hf : MemLp f 2) :
-    eLpNorm (𝓕 g - ⇑(𝓕 (hf.toLp f) : Lp H 2 (volume : Measure V))) 2 volume =
-      eLpNorm (g - f) 2 volume := by
-  by_cases hg₂ : MemLp g 2
-  · calc eLpNorm (𝓕 g - ⇑(𝓕 (hf.toLp f) : Lp H 2 (volume : Measure V))) 2 volume
-        = eLpNorm (𝓕 ((hg₂.sub hf).toLp (g - f)) : Lp H 2 (volume : Measure V)) 2 volume := by
-          rw [MemLp.toLp_sub hg₂ hf, FourierTransform.fourier_sub]
-          exact eLpNorm_congr_ae (((hg.coeFn_fourier_toLp hg₂).symm.sub .rfl).trans
-            (Lp.coeFn_sub _ _).symm)
-      _ = eLpNorm (g - f) 2 volume := by
-          rw [Lp.eLpNorm_fourier_eq, Lp.eNorm_toLp]
-  · have htop {h k : V → H} (hh : ¬MemLp h 2) (hk : MemLp k 2) :
-        eLpNorm (h - k) 2 volume = ∞ := by
-      by_contra hne
-      have hhk : MemLp (h - k) 2 :=
-        (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 hne)
-      exact hh (by simpa using hhk.add hk)
-    rw [htop hg₂ hf, htop (hg.memLp_fourier_two_iff.not.mpr hg₂) (Lp.memLp _)]
 
 /-- **The `L²` Fourier transform through multipliers.** Let `f ∈ L²(V; H)`, and let the scalar
 functions `c i ∈ L²` be bounded by a constant `C` and tend to `1` almost everywhere, along a
