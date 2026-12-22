@@ -7,10 +7,10 @@ module
 
 public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.RingTheory.Nakayama
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.RingTheory.Filtration.BaseChange
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Flat.Reduced.Basic
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The exact type can be checked after base change
@@ -62,11 +62,6 @@ namespace Ideal.DemazureFiltration
 variable {A : Type*} [CommRing A] {I : Ideal A} {ι : Type*} [Fintype ι] {μ : ι → ℕ}
   {M : Type*} [AddCommGroup M] [Module A M]
 
-/-- The `(i + 1)`-st step of the `I`-adic filtration is `I` times the `i`-th one. -/
-private theorem comap_N_succ_eq {F : I.Filtration M} (hF : ∀ i, F.N i = I ^ i • ⊤) (i : ℕ) :
-    (F.N (i + 1)).comap (F.N i).subtype = I • ⊤ := by
-  rw [hF (i + 1), pow_succ', Submodule.mul_smul, ← hF i, Submodule.comap_subtype_smul]
-
 /-- The steps, and so the graded pieces, of the `I`-adic filtration of a finite module are finite
 when `I` is finitely generated. -/
 private theorem finite_N [Module.Finite A M] (hfg : I.FG) {F : I.Filtration M}
@@ -87,15 +82,13 @@ of `M`. -/
 private theorem nonempty_baseChange_gradedPiece_equiv {i : ℕ}
     (hinj : Injective ((F.N i).subtype.lTensor A')) :
     Nonempty (A' ⊗[A] F.GradedPiece i ≃ₗ[A'] F'.GradedPiece i) := by
-  -- `A' ⊗ I ^ i M` is the `i`-th step of the `I A'`-adic filtration.
-  have hN : (F.N i).baseChange A' = F'.N i := by
-    rw [hF, hF', Submodule.baseChange_smul, Ideal.map_pow, Submodule.baseChange_top]
-  let e := (F.N i).baseChangeEquivOfInjective hinj ≪≫ₗ LinearEquiv.ofEq _ _ hN
-  -- Both graded pieces are quotients `X ⧸ I X`.
-  exact ⟨(Submodule.quotEquivOfEq _ _ (comap_N_succ_eq hF i)).baseChange A A' ≪≫ₗ
-    (tensorQuotMapSMulEquivTensorQuot _ A' I).symm ≪≫ₗ
-    Submodule.Quotient.equiv _ _ e (by rw [Submodule.map_smul'', Submodule.map_top,
-      LinearEquiv.range]) ≪≫ₗ (Submodule.quotEquivOfEq _ _ (comap_N_succ_eq hF' i)).symm⟩
+  -- The steps of the `I A'`-adic filtration are the spans of those of the `I`-adic one.
+  have hN (k : ℕ) : F'.N k = (F.N k).baseChange A' :=
+    (hF' k).trans (Ideal.Filtration.baseChange_N_eq_pow_smul_top hF k).symm
+  exact ⟨((F.baseChangeGrMap hinj).quotKerEquivOfSurjective
+      (F.baseChangeGrMap_surjective hinj)).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (F.ker_baseChangeGrMap hinj) ≪≫ₗ
+    Submodule.subquotientEquivOfEq _ _ _ _ (hN (i + 1)).symm (hN i).symm⟩
 
 /-- The fibre of the `i`-th graded piece of the `I`-adic filtration of `M` at a prime containing `I`
 and in the image of `Spec A'` has dimension `#{j | i < μ j}`, if the `I A'`-adic filtration of

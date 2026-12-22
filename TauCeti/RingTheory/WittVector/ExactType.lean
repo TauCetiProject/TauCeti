@@ -7,11 +7,10 @@ module
 
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import TauCeti.RingTheory.Filtration.Demazure
-import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Filtration.Demazure.ExactType
-import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.TensorProduct
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -27,17 +26,22 @@ and `p ^ i Q = 0` once `i` bounds every part of `μ`.
 
 The conclusion says that the `p`-adic filtration of `Q` is a Demazure filtration of type `μ`
 (`Ideal.DemazureFiltration`), and in this form it is equivalent to the condition at the points
-(`WittVector.exists_demazureFiltration_N_eq_iff_forall_nonempty_linearEquiv`). The points may be
-any family of perfect fields under which every prime of `R` is a kernel, so the condition does not
-depend on the choice of a perfect field at each prime. More generally, exact type is local for
-families of reduced `R`-algebras that are jointly surjective on spectra
-(`WittVector.exists_demazureFiltration_N_eq_iff_forall_baseChange`). These statements are special
-cases of `Ideal.DemazureFiltration.exists_forall_N_eq_pow_smul_top_iff_forall_baseChange`.
+(`TauCeti.WittVector.exists_demazureFiltration_N_eq_iff_forall_nonempty_linearEquiv`). The points
+may be any family of perfect fields under which every prime of `R` is a kernel, so the condition
+does not depend on the choice of a perfect field at each prime. More generally, exact type is local
+for families of reduced `R`-algebras that are jointly surjective on spectra
+(`TauCeti.WittVector.exists_demazureFiltration_N_eq_iff_forall_baseChange`). These statements are
+special cases of `Ideal.DemazureFiltration.exists_forall_N_eq_pow_smul_top_iff_forall_baseChange`.
+
+The graded pieces of such a filtration are finite projective over `W(R) ⧸ p`, which is `R` through
+the zeroth Witt coefficient (`WittVector.quotientPEquiv`). In terms of `R`-modules this is
+`Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece`, for `R` as an algebra over
+`W(R)`.
 
 A module of constant type `μ` has exactly one Demazure filtration of type `μ`, also after base
 change to any reduced ring `S`
-(`WittVector.nonempty_unique_demazureFiltration_baseChange`). For `Q = W(R)ⁿ ⧸ Λ`, this is the
-statement on points that the Demazure resolution of the locus of type `≤ μ` in the Witt vector
+(`TauCeti.WittVector.nonempty_unique_demazureFiltration_baseChange`). For `Q = W(R)ⁿ ⧸ Λ`, this is
+the statement on points that the Demazure resolution of the locus of type `≤ μ` in the Witt vector
 affine Grassmannian is an isomorphism over the locus of exact type `μ`; the resolution itself is not
 constructed here.
 
@@ -47,16 +51,15 @@ projective over `W(R) ⧸ p`, which is larger than `R`.
 
 ## Main results
 
-* `WittVector.exists_demazureFiltration_N_eq_iff_forall_baseChange`: exact type can be checked after
-  base change to a jointly surjective family of reduced `R`-algebras.
-* `WittVector.exists_demazureFiltration_N_eq_iff_forall_nonempty_linearEquiv`: the `p`-adic
+* `TauCeti.WittVector.exists_demazureFiltration_N_eq_iff_forall_baseChange`: exact type can be
+  checked after base change to a jointly surjective family of reduced `R`-algebras.
+* `TauCeti.WittVector.exists_demazureFiltration_N_eq_iff_forall_nonempty_linearEquiv`: the `p`-adic
   filtration of `Q` is a Demazure filtration of type `μ` exactly when `Q` has type `μ` at every
   point.
-* `Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece`: the graded pieces of a
-  Demazure filtration over `W(R)` are finite projective `R`-modules of rank `#{j | i < μ j}`.
-* `WittVector.exists_demazureFiltration_N_eq_baseChange`: exact type is preserved by base change.
-* `WittVector.nonempty_unique_demazureFiltration_baseChange`: a module of exact type `μ` has a
-  unique Demazure filtration of type `μ` after any such base change.
+* `TauCeti.WittVector.exists_demazureFiltration_N_eq_baseChange`: exact type is preserved by base
+  change.
+* `TauCeti.WittVector.nonempty_unique_demazureFiltration_baseChange`: a module of exact type `μ` has
+  a unique Demazure filtration of type `μ` after any such base change.
 
 ## References
 
@@ -66,24 +69,17 @@ projective over `W(R) ⧸ p`, which is larger than `R`.
 
 public section
 
-open Function IsLocalRing Module TensorProduct
+open Function IsLocalRing Module
 
-namespace WittVector
+open scoped TensorProduct
+
+namespace TauCeti.WittVector
+
+open _root_.WittVector
 
 variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [CommRing R]
 
 local notation "𝕎" => WittVector p
-
-/-- For a reduced ring `S` and any algebra structure of `W(S)` over `W(R)`, the map
-`W(S) ⊗ (p) → W(S) ⊗ W(R)` is injective, because `W(S)` has no `p`-torsion. -/
-private theorem lTensor_subtype_span_p_injective {S : Type*} [CommRing S] [IsReduced S]
-    [Algebra (𝕎 R) (𝕎 S)] :
-    Injective ((Ideal.span {(p : 𝕎 R)}).subtype.lTensor (𝕎 S)) := by
-  refine (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2
-    (IsSMulRegular.span_singleton_subtype_rTensor_injective ?_)
-  rw [← isSMulRegular_algebraMap_iff (𝕎 S), map_natCast,
-    TauCeti.isSMulRegular_iff_mem_nonZeroDivisors]
-  exact p_mem_nonZeroDivisors_of_isReduced
 
 /-- Every algebra map `W(R) → W(S)` sends the ideal `(p)` to `(p)`. -/
 private theorem map_span_p {S : Type*} [CommRing S] [Algebra (𝕎 R) (𝕎 S)] :
@@ -108,7 +104,7 @@ theorem exists_demazureFiltration_N_eq_baseChange :
       ∀ i, F.N i = Ideal.span {(p : 𝕎 S)} ^ i • ⊤ := by
   obtain ⟨F, hF⟩ := h
   rw [← map_span_p (R := R)]
-  exact ⟨_, F.baseChange_N_eq_pow_smul_top lTensor_subtype_span_p_injective hF⟩
+  exact ⟨_, F.baseChange_N_eq_pow_smul_top lTensor_subtype_span_p_injective_of_isReduced hF⟩
 
 /-- **Uniqueness over the exact type.** If the `p`-adic filtration of the `W(R)`-module `Q` is a
 Demazure filtration of type `μ`, then for every reduced ring `S` and every algebra structure of
@@ -120,31 +116,7 @@ theorem nonempty_unique_demazureFiltration_baseChange :
 
 end BaseChange
 
-variable [CharP R p] [PerfectRing R p]
-
-/-- **The graded pieces over `R`.** Over a perfect ring `R` of characteristic `p`, made a
-`W(R)`-algebra through the zeroth Witt coefficient, the graded pieces `N i ⧸ N (i + 1)` of a
-Demazure filtration of type `μ` of a `W(R)`-module are finite projective `R`-modules of rank
-`#{j | i < μ j}`. Since `p` kills a graded piece, it is its own base change to `R`. -/
-theorem _root_.Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece
-    (F : (Ideal.span {(p : 𝕎 R)}).DemazureFiltration μ Q) [Algebra (𝕎 R) R]
-    (hR : algebraMap (𝕎 R) R = constantCoeff) (i : ℕ) :
-    Module.Finite R (R ⊗[𝕎 R] F.GradedPiece i) ∧ Module.Projective R (R ⊗[𝕎 R] F.GradedPiece i) ∧
-      ∀ q, rankAtStalk (R := R) (R ⊗[𝕎 R] F.GradedPiece i) q = Finset.card {j | i < μ j} := by
-  -- `R` is `W(R) ⧸ p`, over which the graded pieces are finite projective by definition.
-  let : Algebra (𝕎 R ⧸ Ideal.span {(p : 𝕎 R)}) R := (quotientPEquiv (p := p)).toRingHom.toAlgebra
-  have : IsScalarTower (𝕎 R) (𝕎 R ⧸ Ideal.span {(p : 𝕎 R)}) R := .of_algebraMap_eq fun x ↦ by
-    -- The algebra map of `R` over `W(R) ⧸ p` is `quotientPEquiv`, by the definition above.
-    rw [hR]
-    exact (quotientPEquiv_mk x).symm
-  have := F.finite_gr i
-  have := F.projective_gr i
-  let e := AlgebraTensorModule.cancelBaseChange (𝕎 R) (𝕎 R ⧸ Ideal.span {(p : 𝕎 R)}) R R
-    (F.GradedPiece i)
-  refine ⟨.equiv e, .of_equiv' e, fun q ↦ ?_⟩
-  rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_baseChange, F.rankAtStalk_gr]
-
-variable [Module.Finite (WittVector p R) Q]
+variable [CharP R p] [PerfectRing R p] [Module.Finite (WittVector p R) Q]
 
 /-- **Exact type is local on `Spec R`.** Let `R` be a perfect ring of characteristic `p`, `Q` a
 finite `W(R)`-module and `φ x : R → S x` a family of ring maps to reduced rings that is jointly
@@ -163,7 +135,7 @@ theorem exists_demazureFiltration_N_eq_iff_forall_baseChange {X : Type*} {S : X 
     isReduced_of_injective quotientPEquiv quotientPEquiv.injective
   rw [Ideal.DemazureFiltration.exists_forall_N_eq_pow_smul_top_iff_forall_baseChange
     ⟨{(p : 𝕎 R)}, by simp⟩ ((Ideal.span_singleton_le_iff_mem _).2 p_mem_jacobson)
-    (fun x ↦ 𝕎 (S x)) (fun _ ↦ lTensor_subtype_span_p_injective) ?_]
+    (fun x ↦ 𝕎 (S x)) (fun _ ↦ lTensor_subtype_span_p_injective_of_isReduced) ?_]
   · exact forall_congr' fun x ↦ by rw [map_span_p]
   · intro P hP
     -- A prime of `W(R)` containing `p` is the preimage of a prime `q` of `R`, and a prime of `S x`
@@ -198,6 +170,8 @@ theorem exists_demazureFiltration_N_eq_iff_forall_nonempty_linearEquiv {X : Type
       (IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 (irreducible p)]
   · refine Set.eq_univ_of_forall fun q ↦ ?_
     obtain ⟨x, hx⟩ := hφ q
-    exact Set.mem_iUnion.2 ⟨x, ⊥, PrimeSpectrum.ext hx⟩
+    -- `q` is the kernel of `φ x`, the preimage of the zero ideal of the field `K x`.
+    exact Set.mem_iUnion.2 ⟨x, ⊥, PrimeSpectrum.ext (by
+      rw [PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot, ← RingHom.ker_eq_comap_bot, hx])⟩
 
-end WittVector
+end TauCeti.WittVector

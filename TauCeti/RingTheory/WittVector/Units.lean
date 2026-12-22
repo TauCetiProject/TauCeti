@@ -307,16 +307,16 @@ theorem prime_p_iff_isDomain [PerfectRing R p] : Prime (p : 𝕎 R) ↔ IsDomain
 
 end CharP
 
-/-- If `R` is reduced, then `p` is a nonzerodivisor of `𝕎 R`: the image of `x` with `x * p = 0` in
-the Witt vectors of each residue field of `R` vanishes, since there `p` is either zero, which is the
-case of `WittVector.p_mem_nonZeroDivisors_iff_isReduced`, or invertible, when the ghost map is
-bijective. No hypothesis on `p` in `R` is needed, and `R` may be the zero ring. -/
+/-- If `R` is reduced, then `p` is a nonzerodivisor of `𝕎 R`. No hypothesis on `p` in `R` is needed,
+and `R` may be the zero ring. -/
 theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] :
     (p : 𝕎 R) ∈ nonZeroDivisors (𝕎 R) := by
   refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ext fun n ↦ ?_
   rw [zero_coeff]
   refine (nilpotent_iff_mem_prime.2 fun q hq ↦ ?_).eq_zero
   -- It is enough that the image `y` of `x` in the Witt vectors of the residue field at `q` is zero.
+  -- There `p` is either zero, which is the case of `p_mem_nonZeroDivisors_iff_isReduced`, or
+  -- invertible, when the ghost map is bijective.
   set y := map (p := p) (algebraMap R q.ResidueField) x with hy
   have hyp : y * p = 0 := by rw [hy, ← map_natCast (map (algebraMap R _)), ← map_mul, hx, map_zero]
   suffices y = 0 by

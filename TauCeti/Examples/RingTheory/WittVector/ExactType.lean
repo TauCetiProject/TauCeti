@@ -44,7 +44,7 @@ theorem exists_demazureFiltration_pi_quotient_span_p_pow :
   let (q : PrimeSpectrum R) :
       Algebra (WittVector p R) (WittVector p (PerfectClosure q.asIdeal.ResidueField p)) :=
     (WittVector.map (φ q)).toAlgebra
-  refine (exists_demazureFiltration_N_eq_iff_forall_nonempty_linearEquiv φ (fun _ ↦ rfl)
+  refine (WittVector.exists_demazureFiltration_N_eq_iff_forall_nonempty_linearEquiv φ (fun _ ↦ rfl)
     fun q ↦ ⟨q, ?_⟩).2 fun q ↦ ⟨?_⟩
   · rw [RingHom.ker_comp_of_injective _ (RingHom.injective _),
       Ideal.ker_algebraMap_residueField]
@@ -54,7 +54,7 @@ theorem exists_demazureFiltration_pi_quotient_span_p_pow :
       (IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 (WittVector.irreducible p)]
 
 -- For `μ = (2, 1, 0)` the graded pieces `p ^ i Q ⧸ p ^ (i + 1) Q` have ranks `2`, `1`, `0`.
-example [Algebra (WittVector p R) R] (hR : algebraMap (WittVector p R) R = constantCoeff) :
+example [Algebra (WittVector p R) R] :
     ∃ F : (Ideal.span {(p : WittVector p R)}).DemazureFiltration ![2, 1, 0]
         (∀ j, WittVector p R ⧸ Ideal.span {(p : WittVector p R)} ^ ![2, 1, 0] j),
       (∀ i, F.N i = Ideal.span {(p : WittVector p R)} ^ i • ⊤) ∧ ∀ q : PrimeSpectrum R,
@@ -63,7 +63,7 @@ example [Algebra (WittVector p R) R] (hR : algebraMap (WittVector p R) R = const
         rankAtStalk (R := R) (R ⊗[WittVector p R] F.GradedPiece 2) q = 0 := by
   obtain ⟨F, hF⟩ := exists_demazureFiltration_pi_quotient_span_p_pow (p := p) (R := R) ![2, 1, 0]
   refine ⟨F, hF, fun q ↦ ⟨?_, ?_, ?_⟩⟩ <;>
-  · rw [(F.finite_projective_rankAtStalk_gradedPiece hR _).2.2 q]
+  · rw [(F.finite_projective_rankAtStalk_gradedPiece R (by simp [Ideal.span_le]) _).2.2 q]
     decide
 
 end TauCeti.Examples

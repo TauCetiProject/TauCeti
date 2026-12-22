@@ -115,6 +115,8 @@ itself.
 ## Main results
 
 * `Ideal.DemazureFiltration.pow_smul_top_le`: `I ^ i • ⊤ ≤ N i`.
+* `Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece`: the graded pieces are finite
+  projective of rank `#{j | i < μ j}` over every `A`-algebra in which `I` becomes zero.
 * `Ideal.DemazureFiltration.toGrassmannian_eq_iff`: the first step is `x` exactly when
   `N 1 = x.comapMkQ`.
 * `Ideal.DemazureFiltration.subsingleton_of_forall_eq_zero`: a filtration of type zero forces
@@ -204,6 +206,24 @@ variable (F : I.DemazureFiltration μ M)
 /-- The `I`-adic filtration lies below every Demazure filtration. -/
 theorem pow_smul_top_le (i : ℕ) : I ^ i • (⊤ : Submodule A M) ≤ F.N i := by
   simpa [F.N_zero] using F.pow_smul_le i 0
+
+/-- **The graded pieces over an algebra killed by `I`.** For every commutative `A`-algebra `S` in
+which `I` becomes zero, the base change to `S` of the `i`-th graded piece of a Demazure filtration
+of type `μ` is a finite projective `S`-module of rank `#{j | i < μ j}`. For instance, `A = W(R)`
+and `I = (p)` for a perfect ring `R` of characteristic `p`, and `S = R` through the zeroth Witt
+coefficient, so that `S = A ⧸ I`. -/
+theorem finite_projective_rankAtStalk_gradedPiece (S : Type*) [CommRing S] [Algebra A S]
+    (hS : I ≤ RingHom.ker (algebraMap A S)) (i : ℕ) :
+    Module.Finite S (S ⊗[A] F.GradedPiece i) ∧ Module.Projective S (S ⊗[A] F.GradedPiece i) ∧
+      ∀ q, rankAtStalk (R := S) (S ⊗[A] F.GradedPiece i) q = #{j | i < μ j} := by
+  -- `S` is an algebra over `A ⧸ I`, over which the graded pieces are finite projective.
+  let : Algebra (A ⧸ I) S := (Ideal.Quotient.lift I (algebraMap A S) hS).toAlgebra
+  have : IsScalarTower A (A ⧸ I) S := .of_algebraMap_eq fun x ↦ (Ideal.Quotient.lift_mk I _ hS).symm
+  have := F.finite_gr i
+  have := F.projective_gr i
+  let e := AlgebraTensorModule.cancelBaseChange A (A ⧸ I) S S (F.GradedPiece i)
+  refine ⟨.equiv e, .of_equiv' e, fun q ↦ ?_⟩
+  rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_baseChange, F.rankAtStalk_gr]
 
 /-- A Demazure filtration of type zero exists only on the zero module. -/
 theorem subsingleton_of_forall_eq_zero (F : I.DemazureFiltration μ M) (hμ : ∀ j, μ j = 0) :
