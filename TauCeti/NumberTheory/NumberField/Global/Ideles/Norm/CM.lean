@@ -260,6 +260,13 @@ theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
 
+/-- Dividing a finite idele `y` by its conjugate gives the finite idele `y / conj y`, with trivial
+infinite component. -/
+theorem coe_ideleDivConj_ofFiniteIdele (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)).val =
+      IdeleGroup.ofFiniteIdele (𝓞 E) E (y / star y) := by
+  rw [coe_ideleDivConj_apply, ← ofFiniteIdele_star, ← map_div]
+
 /-- Dividing a local idele by its conjugate gives the finite idele obtained by dividing the
 embedded local unit by its conjugate, with trivial infinite component. -/
 theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
@@ -268,8 +275,7 @@ theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
       IdeleGroup.ofFiniteIdele (𝓞 E) E
         (FiniteAdeleRing.unitsOfAdicCompletion E v u /
           star (FiniteAdeleRing.unitsOfAdicCompletion E v u)) := by
-  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_apply,
-    ← ofFiniteIdele_star, ← map_div]
+  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_ofFiniteIdele]
 
 /-- Division by the conjugate turns conjugation of an idele into inversion:
 `conj x / conj (conj x) = (x / conj x)⁻¹`. -/

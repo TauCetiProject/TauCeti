@@ -28,6 +28,11 @@ namespace ULift
 
 variable {R : Type u} [CommSemiring R] {A : Type v} [Semiring A] [Algebra R A]
 
+/-- The algebra map between simultaneous universe lifts is the lift of the original algebra map. -/
+theorem algebraMap_ulift :
+    algebraMap (ULift.{t} R) (ULift.{t₁} A) = (algebraMap R A).ulift :=
+  RingHom.ext fun _ ↦ rfl
+
 /-- Lifting the scalar ring and the algebra commutes with their algebra maps. -/
 theorem algebraMap_comp_ringEquiv_symm :
     (algebraMap (ULift.{t} R) (ULift.{t₁} A)).comp
