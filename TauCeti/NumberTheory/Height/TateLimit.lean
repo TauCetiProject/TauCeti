@@ -57,9 +57,10 @@ and `f` an arbitrary real function.
   iterates `f (φ^[n] s) / dⁿ`, for every `d ≠ 0`.
 * `TauCeti.tateLimit_nonneg`: the Tate limit of a nonnegative function is nonnegative, for every
   `d`, with no bounded-error hypothesis.
-* `TauCeti.tateLimit_eq_zero_of_abs_le` and `TauCeti.tateLimit_eq_zero_of_isPreperiodicPt`: for
-  `d > 1`, a bounded function has Tate limit zero, and every Tate limit vanishes at the
-  preperiodic points of `φ`, with no hypothesis on `f`.
+* `TauCeti.tateLimit_eq_zero_of_abs_le`, `TauCeti.tateLimit_eq_zero_of_abs_le_of_mem_forwardOrbit`
+  and `TauCeti.tateLimit_eq_zero_of_isPreperiodicPt`: for `d > 1`, a bounded function has Tate
+  limit zero, the Tate limit vanishes at every point along whose forward orbit `f` is bounded, and
+  so every Tate limit vanishes at the preperiodic points of `φ`, with no hypothesis on `f`.
 
 ## Implementation notes
 
@@ -314,21 +315,26 @@ theorem tateLimit_eq_zero_of_abs_le (hd : 1 < d) {M : ℝ} (hf : ∀ s, |f s| �
     tateLimit φ d f = 0 :=
   tateLimit_unique hd (g := 0) (fun _ ↦ by simp) fun s ↦ by simpa using hf s
 
-/-- **Preperiodic points have Tate limit zero**: for `d > 1`, every Tate limit along `φ` vanishes
-at a preperiodic point `s` of `φ`, with no hypothesis on `f`. -/
-theorem tateLimit_eq_zero_of_isPreperiodicPt (hd : 1 < d) {s : S}
-    (hs : Function.IsPreperiodicPt φ s) : tateLimit φ d f s = 0 := by
+/-- **A function bounded along a forward orbit has Tate limit zero there**: for `d > 1`, if `|f|`
+is bounded on the forward orbit of `s` under `φ`, then the Tate limit of `f` vanishes at `s`. -/
+theorem tateLimit_eq_zero_of_abs_le_of_mem_forwardOrbit (hd : 1 < d) {s : S} {M : ℝ}
+    (hf : ∀ t ∈ Function.forwardOrbit φ s, |f t| ≤ M) : tateLimit φ d f s = 0 := by
   classical
-  obtain ⟨M, hM⟩ := (hs.finite_forwardOrbit.image fun t ↦ |f t|).bddAbove
-  have hbound (t : S) (ht : t ∈ Function.forwardOrbit φ s) : |f t| ≤ M :=
-    hM (Set.mem_image_of_mem _ ht)
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hbound s (Function.self_mem_forwardOrbit φ s))
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hf s (Function.self_mem_forwardOrbit φ s))
   rw [tateLimit_congr_forwardOrbit (g := (Function.forwardOrbit φ s).indicator f)
     fun t ht ↦ (Set.indicator_of_mem ht f).symm]
   refine congrFun (tateLimit_eq_zero_of_abs_le hd (M := M) fun t ↦ ?_) s
   by_cases ht : t ∈ Function.forwardOrbit φ s
   · rw [Set.indicator_of_mem ht]
-    exact hbound t ht
+    exact hf t ht
   · rwa [Set.indicator_of_notMem ht, abs_zero]
+
+/-- **Preperiodic points have Tate limit zero**: for `d > 1`, every Tate limit along `φ` vanishes
+at a preperiodic point `s` of `φ`, with no hypothesis on `f`. -/
+theorem tateLimit_eq_zero_of_isPreperiodicPt (hd : 1 < d) {s : S}
+    (hs : Function.IsPreperiodicPt φ s) : tateLimit φ d f s = 0 := by
+  obtain ⟨M, hM⟩ := (hs.finite_forwardOrbit.image fun t ↦ |f t|).bddAbove
+  exact tateLimit_eq_zero_of_abs_le_of_mem_forwardOrbit hd fun t ht ↦
+    hM (Set.mem_image_of_mem _ ht)
 
 end TauCeti
