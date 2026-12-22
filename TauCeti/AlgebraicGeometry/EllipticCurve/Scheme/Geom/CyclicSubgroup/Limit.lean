@@ -19,8 +19,8 @@ import TauCeti.AlgebraicGeometry.Pullback.Carrier
 /-!
 # Spreading out cyclic subgroups
 
-Let `S = lim Dⱼ` be the limit of a cofiltered diagram of quasi-compact quasi-separated schemes with
-affine transition maps, let `E` be an elliptic curve over a member `Dᵢ`, and let `V(K) ⊆ E` be a
+Let `S = lim Dⱼ` be the limit of a cofiltered diagram of schemes with affine transition maps, let
+`E` be an elliptic curve over a quasi-compact quasi-separated member `Dᵢ`, and let `V(K) ⊆ E` be a
 closed subscheme locally of finite presentation over `Dᵢ`. If the inverse image of `V(K)` in the
 base change `E_S` is a cyclic subgroup of order `N` (`EllipticCurveGeom.IsCyclicSubgroup`), that is
 a `[Γ₀(N)]`-structure of Katz and Mazur, then so is its inverse image in the base change `E_{Dⱼ}`,
@@ -45,7 +45,9 @@ spread out together with the generator.
   flat surjective base change to the model, so it is a cyclic subgroup by fppf descent
   (`EllipticCurveGeom.isCyclicSubgroup_comap_iff`).
 
-No hypothesis is placed on `N`, and the bases may be nonreduced.
+No hypothesis is placed on `N`, and the bases may be nonreduced. The members over `Dᵢ` are
+quasi-compact and quasi-separated, since the transition maps are affine, so the argument runs over
+the diagram of members over `Dᵢ`, which has the same limit.
 
 ## Main results
 
@@ -168,14 +170,8 @@ private theorem isGen_of_iSup_opensRange_eq_top {T : Scheme.{u}} {σ : T ⟶ E.c
     exact (hgen k).1
   · refine Scheme.IdealSheafData.ext_of_comap_iSup_opensRange_eq_top
       (fun k ↦ E.baseChangeMap (u k) (hk k)) ?_ fun k ↦ ?_
-    · rw [eq_top_iff]
-      intro x _
-      obtain ⟨k, hx⟩ := TopologicalSpace.Opens.mem_iSup.mp
-        (hu.ge (TopologicalSpace.Opens.mem_top (E'.structureMap x)))
-      refine TopologicalSpace.Opens.mem_iSup.mpr ⟨k, ?_⟩
-      rw [← SetLike.mem_coe, Scheme.Hom.coe_opensRange,
-        Scheme.Pullback.range_fst_of_isPullback (hg k)]
-      exact hx
+    · exact (iSup_congr fun k ↦ Scheme.preimage_opensRange_of_isPullback (hg k).flip).symm.trans
+        (E'.structureMap.iSup_preimage_eq_top hu)
     · rw [← Scheme.IdealSheafData.comap_comp, hfst, (hgen k).2, multiplesDivisor_pointsPullback]
 
 /-- If a generator `τ` lives on a scheme which is flat, surjective and locally of finite
@@ -251,36 +247,37 @@ private theorem exists_isGen_of_isCyclicSubgroup {T : Scheme.{u}} [CompactSpace 
       LocallyOfFinitePresentation w ∧ Surjective w ∧ σ ≫ E.structureMap = w ≫ t ∧
         IsGen E K N σ := by
   obtain ⟨𝒰, h𝒰⟩ := h.exists_cover
-  -- Every point of `T` lies in the image of an affine open of a member of the covering.
-  have hpt (x : T) : ∃ (R : CommRingCat.{u}) (w : Spec R ⟶ T) (σ : Spec R ⟶ E.carrier),
-      Flat w ∧ LocallyOfFinitePresentation w ∧ x ∈ Set.range w ∧
-        σ ≫ E.structureMap = w ≫ t ∧ IsGen E K N σ := by
-    obtain ⟨a, y, rfl⟩ :=
-      Scheme.Cover.exists_eq (K := Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) 𝒰 x
-    obtain ⟨R, f, _, ⟨z, rfl⟩, -⟩ :=
-      Scheme.exists_affine_mem_range_and_range_subset (U := ⊤) (x := y) trivial
+  -- Every member of the covering carries a generator.
+  have hgen (a : 𝒰.I₀) : ∃ σ : 𝒰.X a ⟶ E.carrier,
+      σ ≫ E.structureMap = 𝒰.f a ≫ t ∧ IsGen E K N σ := by
     obtain ⟨E₁, g₁, hg₁, h0₁, P, hP, hI⟩ := h𝒰 a
-    obtain ⟨_, _⟩ := Scheme.Cover.map_prop (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰 a
-    have hgen := isGen_of_isPullback (K := K) (hg₁.paste_horiz (E.isPullback_baseChange t))
-      (by simp [reassoc_of% h0₁]) P hP (by rw [Scheme.IdealSheafData.comap_comp, hI])
-    refine ⟨R, f ≫ 𝒰.f a, f ≫ P.left ≫ g₁ ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _,
-      inferInstance, inferInstance, ⟨z, rfl⟩, ?_, by simpa using hgen.comp f⟩
+    refine ⟨P.left ≫ g₁ ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _, ?_, by
+      simpa using isGen_of_isPullback (K := K) (hg₁.paste_horiz (E.isPullback_baseChange t))
+        (by simp [reassoc_of% h0₁]) P hP (by rw [Scheme.IdealSheafData.comap_comp, hI])⟩
     simp [(E.isPullback_baseChange t).w, reassoc_of% hg₁.w]
-  choose R w σ hflat hlfp hmem hσ hgen using hpt
+  choose σ hσ hgen using hgen
   have : IsZariskiLocalAtSource @Flat.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
   have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
-  -- Finitely many of these affine schemes cover the quasi-compact `T`.
-  obtain ⟨s, hs⟩ := CompactSpace.elim_nhds_subcover (fun x ↦ Set.range (w x))
-    fun x ↦ (w x).isOpenMap.isOpen_range.mem_nhds (hmem x)
-  refine ⟨∐ fun x : s ↦ Spec (R x), Sigma.desc fun x ↦ w x, Sigma.desc fun x ↦ σ x,
-    inferInstance, IsZariskiLocalAtSource.sigmaDesc fun x ↦ hflat x,
-    IsZariskiLocalAtSource.sigmaDesc fun x ↦ hlfp x,
-    Surjective.sigmaDesc_of_union_range_eq_univ ?_, Sigma.hom_ext _ _ fun x ↦ by simp [hσ],
-    isGen_of_iSup_opensRange_eq_top (fun x ↦ Sigma.ι (fun x : s ↦ Spec (R x)) x)
-      (sigmaOpenCover _).iSup_opensRange fun x ↦ by rw [Sigma.ι_comp_desc]; exact hgen x⟩
-  simpa [Set.iUnion_subtype] using hs
+  -- Finitely many affine opens of members of the covering cover the quasi-compact `T`.
+  have : (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}).RespectsLeft
+      @IsOpenImmersion := ⟨fun i _ f ⟨_, _⟩ ↦ ⟨inferInstance, inferInstance⟩⟩
+  have : QuasiCompactCover 𝒰.toPreZeroHypercover :=
+    .of_isOpenMap (K := Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) fun a ↦ by
+      obtain ⟨_, _⟩ := Scheme.Cover.map_prop (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰 a
+      exact (𝒰.f a).isOpenMap
+  obtain ⟨𝒱, f, _, _⟩ :=
+    QuasiCompactCover.exists_hom.{u} (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰
+  refine ⟨∐ fun j ↦ Spec (𝒱.X j), Sigma.desc 𝒱.f, Sigma.desc fun j ↦ f.h₀ j ≫ σ (f.s₀ j),
+    inferInstance, IsZariskiLocalAtSource.sigmaDesc fun j ↦ (𝒱.map_prop j).1,
+    IsZariskiLocalAtSource.sigmaDesc fun j ↦ (𝒱.map_prop j).2,
+    Surjective.sigmaDesc_of_union_range_eq_univ ?_, Sigma.hom_ext _ _ fun j ↦ by
+      rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc]
+      exact (Category.assoc _ _ _).trans ((congrArg (f.h₀ j ≫ ·) (hσ _)).trans (f.w₀_assoc j t)),
+    isGen_of_iSup_opensRange_eq_top (Sigma.ι fun j ↦ Spec (𝒱.X j))
+      (sigmaOpenCover _).iSup_opensRange fun j ↦ by rw [Sigma.ι_comp_desc]; exact (hgen _).comp _⟩
+  exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ⟨𝒱.idx x, 𝒱.covers x⟩
 
 section Limit
 
@@ -315,12 +312,9 @@ private theorem exists_isGen_map [LocallyOfFinitePresentation (K.subschemeι ≫
       rw [D.map_comp]
       exact hg.trans (Scheme.Hom.le_ker_comp _ _))
     (fun {k l g} h hg ↦ by
-      have e : pullback.fst E'.structureMap (D.map (h ≫ g)) =
-          pullback.lift (pullback.fst _ _) (pullback.snd _ _ ≫ D.map h)
-            (by rw [pullback.condition, Category.assoc, D.map_comp]) ≫
-            pullback.fst E'.structureMap (D.map g) := by
-        simp
-      rw [e, Scheme.IdealSheafData.comap_comp, Scheme.IdealSheafData.comap_comp, hg])
+      rw [← pullback.mapSnd_fst E'.structureMap (D.map g) (D.map (h ≫ g)) (D.map h)
+          (D.map_comp h g).symm, Scheme.IdealSheafData.comap_comp,
+        Scheme.IdealSheafData.comap_comp, hg])
     (by
       obtain ⟨j, g, hg⟩ := E'.exists_isOfExactOrder_pointsPullback_baseChange hc P hord
       exact ⟨j, g, (isOfExactOrder_pointsPullback_iff _ _ P N).mp hg⟩)
@@ -337,14 +331,7 @@ private theorem isGen_pullback_fst_comp {I : Type u} [Category.{u} I] {D : I ⥤
     {τ : Y ⟶ E.carrier} (h : IsGen E K N (pullback.fst q (c.π.app j) ≫ τ)) (a : k ⟶ j) :
     IsGen E K N (pullback.fst (pullback.snd q (D.map a)) (c.π.app k) ≫
       pullback.fst q (D.map a) ≫ τ) := by
-  let v : pullback (pullback.snd q (D.map a)) (c.π.app k) ⟶ pullback q (c.π.app j) :=
-    pullback.lift (pullback.fst _ _ ≫ pullback.fst _ _) (pullback.snd _ _) (by
-      rw [Category.assoc, pullback.condition, pullback.condition_assoc, c.w a])
-  have : pullback.fst (pullback.snd q (D.map a)) (c.π.app k) ≫ pullback.fst q (D.map a) ≫ τ =
-      v ≫ pullback.fst q (c.π.app j) ≫ τ := by
-    simp [v]
-  rw [this]
-  exact h.comp v
+  simpa using h.comp (c.pullbackSndOverIso a q).hom
 
 end Generator
 
@@ -382,16 +369,18 @@ private theorem exists_isGen_pullback_fst
   exact hk.comp _
 
 include hc in
-/-- A generator on an affine scheme `W` which is flat and locally of finite presentation over the
-limit is, over the limit, the base change of a morphism `τ` from a model `Y` of `W` of finite
-presentation over some member of the diagram. The model receives `W` over the limit. -/
-private theorem exists_model_of_isGen [Smooth E.structureMap] {W : Scheme.{u}} [IsAffine W]
+/-- Given a generator on an affine scheme `W` which is flat and locally of finite presentation over
+the limit, there are a scheme `q : Y ⟶ Dⱼ` of finite presentation over some member of the diagram,
+flat after base change to the limit and receiving `W` over the limit, and a morphism `τ : Y ⟶ E`
+whose composite with the projection from the base change of `Y` to the limit is a generator. -/
+private theorem exists_model_of_isGen {W : Scheme.{u}} [IsAffine W]
     (w : W ⟶ c.pt) [Flat w] [LocallyOfFinitePresentation w] {σ : W ⟶ E.carrier}
     (hσ : IsGen E K N σ) (hw : σ ≫ E.structureMap = w ≫ c.π.app i) :
     ∃ (j : I) (g : j ⟶ i) (Y : Scheme.{u}) (q : Y ⟶ D.obj j) (τ : Y ⟶ E.carrier) (z : W ⟶ Y),
       QuasiCompact q ∧ QuasiSeparated q ∧ LocallyOfFinitePresentation q ∧
         Flat (pullback.snd q (c.π.app j)) ∧ q ≫ D.map g = τ ≫ E.structureMap ∧
           IsGen E K N (pullback.fst q (c.π.app j) ≫ τ) ∧ z ≫ q = w ≫ c.π.app j := by
+  have : Smooth E.structureMap := SmoothOfRelativeDimension.smooth 1 _
   have := isAffineHom_π_app _ _ hc
   have : QuasiSeparatedSpace c.pt := quasiSeparatedSpace_of_quasiSeparated (c.π.app i)
   -- The scheme `W` over the limit is the base change of a scheme `Y₁` over a member.
@@ -408,18 +397,10 @@ private theorem exists_model_of_isGen [Smooth E.structureMap] {W : Scheme.{u}} [
   let q := pullback.fst (D.map h) q₁
   let τ := b ≫ pullback.snd _ _ ≫ pullback.fst E.structureMap (D.map g₁)
   -- Over the limit, the model `Y` recovers `W`.
-  have hbig : IsPullback (pullback.fst q (c.π.app j) ≫ pullback.snd (D.map h) q₁)
-      (pullback.snd q (c.π.app j)) q₁ (c.π.app j₁) := by
-    have := (IsPullback.of_hasPullback q (c.π.app j)).paste_horiz
-      (IsPullback.of_hasPullback (D.map h) q₁).flip
-    rwa [c.w h] at this
-  let ℓ : pullback q (c.π.app j) ⟶ pullback (c.π.app j₁) q₁ :=
-    pullback.lift (pullback.snd _ _) (pullback.fst _ _ ≫ pullback.snd _ _) (by
-      rw [← c.w h, ← Category.assoc, ← pullback.condition, Category.assoc, Category.assoc,
-        pullback.condition])
+  let ℓ := (pullbackSymmetry q (c.π.app j) ≪≫ c.pullbackOverIso h q₁).hom
   have hℓ : ℓ ≫ pullback.map (c.π.app j₁) q₁ (D.map h) q₁ (c.π.app j) (𝟙 _) (𝟙 _)
       (by simp) (by simp) = pullback.fst _ _ := by
-    apply pullback.hom_ext <;> simp [ℓ, q, pullback.condition]
+    simp [ℓ, q]
   have hτ : pullback.fst q (c.π.app j) ≫ τ = (ℓ ≫ ε) ≫ σ := by
     rw [← hℓ]
     simp only [τ, Category.assoc]
@@ -427,15 +408,17 @@ private theorem exists_model_of_isGen [Smooth E.structureMap] {W : Scheme.{u}} [
     simp [amap]
   refine ⟨j, h ≫ g₁, _, q, τ, pullback.lift (w ≫ c.π.app j) a (by rw [Category.assoc, c.w h, ha.w]),
     inferInstance, inferInstance, inferInstance, ?_, ?_, hτ ▸ hσ.comp _, pullback.lift_fst _ _ _⟩
-  · rw [← hbig.isoIsPullback_hom_snd _ _ ha]
+  · have : pullback.snd q (c.π.app j) = ℓ ≫ ha.flip.isoPullback.inv ≫ w := by
+      simp [ℓ, q]
+    rw [this]
     infer_instance
   · simp only [τ, Category.assoc, pullback.condition, D.map_comp]
     rw [← pullback.condition_assoc, reassoc_of% hb₁]
 
 include hc in
-/-- A generator on an affine scheme which is flat, surjective and locally of finite presentation
-over the limit spreads out to a generator on a scheme which is flat, surjective and locally of
-finite presentation over some member of the diagram. -/
+/-- If a generator exists on an affine scheme which is flat, surjective and locally of finite
+presentation over the limit, then a generator exists on a scheme which is flat, surjective and
+locally of finite presentation over some member of the diagram. -/
 private theorem exists_stage_of_isGen [LocallyOfFinitePresentation (K.subschemeι ≫ E.structureMap)]
     {W : Scheme.{u}} [IsAffine W] (w : W ⟶ c.pt) [Flat w] [LocallyOfFinitePresentation w]
     [Surjective w] {σ : W ⟶ E.carrier} (hσ : IsGen E K N σ)
@@ -443,7 +426,6 @@ private theorem exists_stage_of_isGen [LocallyOfFinitePresentation (K.subscheme�
     ∃ (j : I) (g : j ⟶ i) (Y : Scheme.{u}) (q : Y ⟶ D.obj j) (τ : Y ⟶ E.carrier), Flat q ∧
       LocallyOfFinitePresentation q ∧ Surjective q ∧ q ≫ D.map g = τ ≫ E.structureMap ∧
         IsGen E K N τ := by
-  have : Smooth E.structureMap := SmoothOfRelativeDimension.smooth 1 _
   -- Base change of a model along a transition map `D.map a` is again a model.
   have hmap {j k : I} {g : j ⟶ i} {Y : Scheme.{u}} {q : Y ⟶ D.obj j} {τ : Y ⟶ E.carrier}
       (hτ : q ≫ D.map g = τ ≫ E.structureMap) (a : k ⟶ j) :
@@ -451,24 +433,26 @@ private theorem exists_stage_of_isGen [LocallyOfFinitePresentation (K.subscheme�
         E.structureMap := by
     rw [D.map_comp, ← pullback.condition_assoc, hτ, Category.assoc]
   obtain ⟨j₂, g₂, Y₂, q₂, τ₂, z₂, _, _, _, _, hτ₂, hgen₂, hz₂⟩ := exists_model_of_isGen hc w hσ hw
+  -- The base change of the model to the limit is surjective, since `W` reaches every point.
+  have : Surjective (pullback.lift z₂ w hz₂ ≫ pullback.snd q₂ (c.π.app j₂)) := by
+    rw [pullback.lift_snd]
+    infer_instance
+  have := Surjective.of_comp (pullback.lift z₂ w hz₂) (pullback.snd q₂ (c.π.app j₂))
   -- The model becomes flat over some member.
   obtain ⟨j₃, a₃, _⟩ := hc.exists_flat_pullback_snd q₂
   let q₃ := pullback.snd q₂ (D.map a₃)
   let τ₃ := pullback.fst q₂ (D.map a₃) ≫ τ₂
-  let z₃ : W ⟶ pullback q₂ (D.map a₃) := pullback.lift z₂ (w ≫ c.π.app j₃) (by
-    rw [hz₂, Category.assoc, c.w a₃])
+  have : Surjective (pullback.snd (pullback.snd q₂ (D.map a₃)) (c.π.app j₃)) := by
+    rw [← c.pullbackSndOverIso_hom_snd a₃ q₂]
+    infer_instance
   have hgen₃ := isGen_pullback_fst_comp c q₂ hgen₂ a₃
   -- The generator spreads out to some member.
   obtain ⟨j₄, a₄, hgen₄⟩ := exists_isGen_pullback_fst hc q₃ hgen₃
   let q₄ := pullback.snd q₃ (D.map a₄)
-  let z₄ : W ⟶ pullback q₃ (D.map a₄) := pullback.lift z₃ (w ≫ c.π.app j₄) (by
-    rw [pullback.lift_snd, Category.assoc, c.w a₄])
-  have hz₄ : z₄ ≫ q₄ = w ≫ c.π.app j₄ := pullback.lift_snd _ _ _
-  -- The model becomes surjective over some member, since `W` reaches every point of the limit.
-  have : Surjective (pullback.lift z₄ w hz₄ ≫ pullback.snd q₄ (c.π.app j₄)) := by
-    rw [pullback.lift_snd]
+  have : Surjective (pullback.snd (pullback.snd q₃ (D.map a₄)) (c.π.app j₄)) := by
+    rw [← c.pullbackSndOverIso_hom_snd a₄ q₃]
     infer_instance
-  have := Surjective.of_comp (pullback.lift z₄ w hz₄) (pullback.snd q₄ (c.π.app j₄))
+  -- The model becomes surjective over some member.
   obtain ⟨j₅, a₅, hsurj₅⟩ := (Scheme.jointlySurjective_pullback_iff_of_isLimit hc
     (fun _ : Unit ↦ q₄) fun _ ↦ q₄.isOpenMap).mp (by
       rw [Set.iUnion_const]
@@ -480,15 +464,16 @@ private theorem exists_stage_of_isGen [LocallyOfFinitePresentation (K.subscheme�
     pullback.fst q₄ (D.map a₅) ≫ pullback.fst q₃ (D.map a₄) ≫ τ₃, inferInstance, inferInstance,
     ⟨Set.range_eq_univ.mp (by rwa [Set.iUnion_const] at hsurj₅)⟩, hmap hτ₄ a₅, hgen₄.comp _⟩
 
+omit [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)] in
 variable (E K) in
 include hc in
 /-- **Spreading out cyclic subgroups**, the property. Let `S = lim Dⱼ` be a cofiltered limit of
-quasi-compact quasi-separated schemes with affine transition maps, let `E` be an elliptic curve over
-a member `Dᵢ`, and let `V(K) ⊆ E` be a closed subscheme locally of finite presentation over `Dᵢ`. If
-the inverse image of `V(K)` in the base change `E_S` is a cyclic subgroup of order `N`, then so is
-its inverse image in the base change `E_{Dⱼ}`, for some `j ⟶ i`. -/
-theorem exists_isCyclicSubgroup_comap_baseChange
-    [LocallyOfFinitePresentation (K.subschemeι ≫ E.structureMap)]
+schemes with affine transition maps, let `E` be an elliptic curve over a quasi-compact
+quasi-separated member `Dᵢ`, and let `V(K) ⊆ E` be a closed subscheme locally of finite presentation
+over `Dᵢ`. If the inverse image of `V(K)` in the base change `E_S` is a cyclic subgroup of order
+`N`, then so is its inverse image in the base change `E_{Dⱼ}`, for some `j ⟶ i`. -/
+theorem exists_isCyclicSubgroup_comap_baseChange [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] [LocallyOfFinitePresentation (K.subschemeι ≫ E.structureMap)]
     (h : (E.baseChange (c.π.app i)).IsCyclicSubgroup
       (K.comap ((E.baseChangeIso _).hom ≫ pullback.fst _ _)) N) :
     ∃ (j : I) (g : j ⟶ i), (E.baseChange (D.map g)).IsCyclicSubgroup
@@ -498,9 +483,19 @@ theorem exists_isCyclicSubgroup_comap_baseChange
   -- Over the limit, `V(K)` is generated by a point over a single affine fppf covering.
   obtain ⟨W, w, σ, _, _, _, _, hw, hσ⟩ :=
     exists_isGen_of_isCyclicSubgroup (T := c.pt) (c.π.app i) h
+  -- The members over `Dᵢ` are quasi-compact and quasi-separated, and still have limit `S`.
+  have {j k : Over i} (t : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map t) :=
+    inferInstanceAs (IsAffineHom (D.map t.left))
+  have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
+    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
+  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
+    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
+  have hc' : IsLimit (c.whisker (Over.forget i)) :=
+    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
   -- The covering and the generator spread out to a member, where `V(K)` descends.
-  obtain ⟨j, g, Y, q, τ, _, _, _, hq, hτ⟩ := exists_stage_of_isGen hc w hσ hw
-  exact ⟨j, g, isCyclicSubgroup_of_isGen (D.map g) q hτ hq⟩
+  obtain ⟨j, g, Y, q, τ, _, _, _, hq, hτ⟩ :=
+    exists_stage_of_isGen hc' (i := Over.mk (𝟙 i)) w hσ hw
+  exact ⟨j.left, g.left, isCyclicSubgroup_of_isGen (D.map g.left) q hτ hq⟩
 
 end Stage
 
