@@ -67,9 +67,14 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
   the action of `V ≃ₗ[K] V` on lattices in `V`.
 * `TauCeti.ProjectiveLattice.isFullLattice`: over a localization, a lattice is a full lattice.
 * `TauCeti.ProjectiveLattice.exists_smul_mem`: commensurability of lattices over a localization.
+* `TauCeti.ProjectiveLattice.IsBoundedBy`: `s` multiplies the standard lattice into a lattice, and
+  the lattice into the standard lattice; over a localization at `S` every lattice is bounded by an
+  element of `S` (`TauCeti.ProjectiveLattice.exists_isBoundedBy`).
 * `TauCeti.ProjectiveLattice.baseChange` and `TauCeti.ProjectiveLattice.baseChangeEquiv`: base
   change of lattices along `B → B'`, and its identification with `B' ⊗[B] Λ`.
 * `TauCeti.ProjectiveLattice.baseChange_standard`: base change preserves the standard lattice.
+* `TauCeti.ProjectiveLattice.smul_mem_baseChange` and
+  `TauCeti.ProjectiveLattice.IsBoundedBy.baseChange`: base change preserves bounds.
 * `TauCeti.ProjectiveLattice.baseChange_map` and `TauCeti.ProjectiveLattice.baseChange_GL_smul`:
   base change commutes with compatible linear equivalences, such as the action of the general
   linear group.
@@ -325,6 +330,44 @@ theorem exists_smul_mem (S : Submonoid B) [IsLocalization S K] (Λ Λ' : Project
 
 end Localization
 
+section IsBoundedBy
+
+variable {ι : Type*} [Finite ι] [FaithfulSMul B K]
+
+/-- A lattice `Λ` in `ι → K` is *bounded by* `s : B` when `s` multiplies the standard lattice
+into `Λ` and `Λ` into the standard lattice. When `s` is invertible in `K`, this says
+`s • B^ι ⊆ Λ ⊆ s⁻¹ • B^ι`; for `s = p ^ N` these are the two pole bounds of order `N`. -/
+def IsBoundedBy (s : B) (Λ : ProjectiveLattice B K (ι → K)) : Prop :=
+  (∀ v ∈ standard B K ι, s • v ∈ Λ) ∧ ∀ v ∈ Λ, s • v ∈ standard B K ι
+
+theorem isBoundedBy_iff {s : B} {Λ : ProjectiveLattice B K (ι → K)} :
+    Λ.IsBoundedBy s ↔ (∀ v ∈ standard B K ι, s • v ∈ Λ) ∧ ∀ v ∈ Λ, s • v ∈ standard B K ι :=
+  Iff.rfl
+
+/-- A bound `s` remains a bound after multiplying it by any `t`. -/
+theorem IsBoundedBy.mul_left {s : B} {Λ : ProjectiveLattice B K (ι → K)} (h : Λ.IsBoundedBy s)
+    (t : B) : Λ.IsBoundedBy (t * s) :=
+  ⟨fun v hv ↦ mul_smul t s v ▸ SMulMemClass.smul_mem t (h.1 v hv),
+    fun v hv ↦ mul_smul t s v ▸ SMulMemClass.smul_mem t (h.2 v hv)⟩
+
+/-- The standard lattice is the only lattice bounded by `1`. -/
+@[simp]
+theorem isBoundedBy_one_iff {Λ : ProjectiveLattice B K (ι → K)} :
+    Λ.IsBoundedBy 1 ↔ Λ = standard B K ι := by
+  simp only [isBoundedBy_iff, one_smul]
+  exact ⟨fun h ↦ le_antisymm h.2 h.1, by rintro rfl; exact ⟨fun _ h ↦ h, fun _ h ↦ h⟩⟩
+
+/-- When `K` is a localization of `B` at `S`, every lattice in `ι → K` is bounded by an element
+of `S`. -/
+theorem exists_isBoundedBy (S : Submonoid B) [IsLocalization S K]
+    (Λ : ProjectiveLattice B K (ι → K)) : ∃ s ∈ S, Λ.IsBoundedBy s := by
+  obtain ⟨s, hs, h₁⟩ := exists_smul_mem S (standard B K ι) Λ
+  obtain ⟨t, ht, h₂⟩ := exists_smul_mem S Λ (standard B K ι)
+  exact ⟨t * s, mul_mem ht hs, fun v hv ↦ mul_smul t s v ▸ SMulMemClass.smul_mem t (h₁ v hv),
+    fun v hv ↦ mul_comm s t ▸ mul_smul s t v ▸ SMulMemClass.smul_mem s (h₂ v hv)⟩
+
+end IsBoundedBy
+
 section BaseChange
 
 open TensorProduct
@@ -449,6 +492,31 @@ theorem baseChange_standard [FaithfulSMul B K] (ι : Type*) [Finite ι] :
     refine sum_mem fun i _ ↦ SMulMemClass.smul_mem _ ?_
     simpa using apply_mem_baseChange S (.finitePow ι (.linearMap K K'))
       (single_one_mem_standard (B := B) i)
+
+/-- If `s` multiplies every vector of `Λ` into `Λ'`, then its image in `B'` multiplies the base
+change of `Λ` into that of `Λ'`. For `s` a power of a uniformizer this says that base change
+preserves pole bounds. -/
+theorem smul_mem_baseChange {f : V →ₗ[K] V'} (hf : IsBaseChange K' f)
+    {Λ Λ' : ProjectiveLattice B K V} {s : B} (h : ∀ v ∈ Λ, s • v ∈ Λ') {w : V'}
+    (hw : w ∈ Λ.baseChange B' S hf) : algebraMap B B' s • w ∈ Λ'.baseChange B' S hf := by
+  have hle : (Λ.baseChange B' S hf).toSubmodule ≤
+      (Λ'.baseChange B' S hf).toSubmodule.comap (algebraMap B B' s • LinearMap.id) := by
+    rw [toSubmodule_baseChange, Submodule.span_le]
+    rintro _ ⟨v, hv, rfl⟩
+    have := apply_mem_baseChange (B' := B') S hf (h v hv)
+    rw [LinearMap.map_smul_of_tower, ← algebraMap_smul B'] at this
+    simpa only [SetLike.mem_coe, Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply,
+      mem_toSubmodule]
+  exact hle hw
+
+/-- Base change preserves bounds: if `Λ` is bounded by `s`, its base change is bounded by the
+image of `s` in `B'`. -/
+theorem IsBoundedBy.baseChange [FaithfulSMul B K] {ι : Type*} [Finite ι] {s : B}
+    {Λ : ProjectiveLattice B K (ι → K)} (h : Λ.IsBoundedBy s) :
+    (Λ.baseChange B' S (.finitePow ι (.linearMap K K'))).IsBoundedBy (algebraMap B B' s) := by
+  rw [isBoundedBy_iff] at h ⊢
+  rw [← baseChange_standard (K := K) S ι]
+  exact ⟨fun _ hv ↦ smul_mem_baseChange S _ h.1 hv, fun _ hv ↦ smul_mem_baseChange S _ h.2 hv⟩
 
 section Map
 

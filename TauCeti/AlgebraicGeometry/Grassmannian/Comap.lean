@@ -37,12 +37,16 @@ and `schemeRankLocusHomEquiv` to identify the schemes on arbitrary affine points
 * `LinearMap.ker_grassmannianStableComap`: its scheme-theoretic image ideal.
 * `Module.Grassmannian.exists_comp_grassmannianComap_eq_iff`: the image on arbitrary affine
   points is exactly containment of the base change of `ker f` in the kernel.
+* `IsBaseChange.grassmannianComap_comp_grassmannianSchemeHom`: the closed immersion commutes
+  with base change along a ring map.
 
 ## References
 
 * The Stacks Project, Tag 089R, for the Grassmannian functor of locally free quotients.
 * X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*,
   §1.1, for the finite Grassmannian incidence embeddings in the lattice presentation.
+* A. Grothendieck, J. Dieudonné, *Éléments de géométrie algébrique I* (Springer, 1971), 9.7, for
+  the compatibility of the closed immersion with base change.
 -/
 
 public section
@@ -273,3 +277,45 @@ theorem exists_comp_grassmannianComap_eq_iff {A : Type u} [CommRing A] [Algebra 
 
 end Module.Grassmannian
 
+namespace IsBaseChange
+
+variable {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R']
+  {M M' : Type u} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R' M'] [Module R M']
+  [IsScalarTower R R' M'] {P P' : Type u} [AddCommGroup P] [Module R P] [AddCommGroup P']
+  [Module R' P'] [Module R P'] [IsScalarTower R R' P']
+  {f : M →ₗ[R] M'} (hf : IsBaseChange R' f) {g : P →ₗ[R] P'} (hg : IsBaseChange R' g)
+
+/-- **The closed immersion along a surjection commutes with base change.** Let `p' : M' → P'` be
+the base change along `R → R'` of a surjection `p : M → P` of `R`-modules. The closed immersions
+`G(k, P') ⟶ G(k, M')` and `G(k, P) ⟶ G(k, M)` that they induce are compatible with the
+comparisons `G(k, M') ⟶ G(k, M)` and `G(k, P') ⟶ G(k, P)`. -/
+@[reassoc]
+theorem grassmannianComap_comp_grassmannianSchemeHom (p : M →ₗ[R] P)
+    (hp : Function.Surjective p) (p' : M' →ₗ[R'] P') (hp' : Function.Surjective p')
+    (h : ∀ m, p' (f m) = g (p m)) (k : ℕ) :
+    p'.grassmannianComap hp' k ≫ hf.grassmannianSchemeHom k =
+      hg.grassmannianSchemeHom k ≫ p.grassmannianComap hp k := by
+  refine scheme_hom_ext fun A _ _ N ↦ ?_
+  -- make `A` an `R`-algebra through `R'`, so that the comparisons can be computed on points
+  let _ : Algebra R A := ((algebraMap R' A).comp (algebraMap R R')).toAlgebra
+  have _ : IsScalarTower R R' A := .of_algebraMap_eq' rfl
+  rw [toSchemeHom_comp_grassmannianComap_assoc, toSchemeHom_comp_grassmannianSchemeHom,
+    toSchemeHom_comp_grassmannianSchemeHom_assoc, toSchemeHom_comp_grassmannianComap]
+  congr 1
+  ext : 1
+  -- the direct image along an isomorphism is the inverse image along its inverse
+  simp only [toSubmodule_grassmannianEquiv, toSubmodule_comap,
+    Submodule.map_equiv_eq_comap_symm, ← Submodule.comap_comp]
+  congr 1
+  refine LinearMap.ext fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := (hf.cancelBaseChange A A).surjective y
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rw [eq_comm, LinearEquiv.symm_apply_eq]
+  -- both sides send `a ⊗ f m` to `a ⊗ p m`
+  induction x using hf.tensorProduct_induction A with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m =>
+    rw [LinearMap.baseChange_tmul, h, cancelBaseChange_tmul, cancelBaseChange_tmul,
+      LinearMap.baseChange_tmul]
+
+end IsBaseChange
