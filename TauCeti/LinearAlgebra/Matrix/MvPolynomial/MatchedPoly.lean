@@ -39,8 +39,9 @@ exchange identity between products of determinants.
 * `TauCeti.familyMvPolynomialSubst_matchedPoly`: the substitution
   `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)` sends `matchedPoly j f η` to
   `(∏ τ, det (H τ) ^ card (ι τ)) • matchedPoly j f (η * K)`.
-* `TauCeti.stackedDetAt_standardFrameMatrix`: the stacked determinant of the standard frame `(1 0)`
-  (`TauCeti.standardFrameMatrix`) over `X_τ` is a minor of `X_τ`.
+* `TauCeti.stackedDet_standardFrameMatrix`, `TauCeti.stackedDetAt_standardFrameMatrix`: the stacked
+  determinant of the standard frame `(1 0)` (`TauCeti.standardFrameMatrix`) over `X`, respectively
+  `X_τ`, is a minor of `X`, respectively `X_τ`.
 
 ## Attribution
 
@@ -208,6 +209,16 @@ section Frame
 
 variable [DecidableEq L]
 
+/-- The stacked determinant of the standard frame `(1 0)` over the variable matrix `X` is the minor
+of `X` in all rows and the columns `e ∘ inr`. -/
+@[simp]
+theorem stackedDet_standardFrameMatrix [Fintype N] [DecidableEq N] [Fintype p] [DecidableEq p]
+    (e : p ⊕ N ↪ L) :
+    stackedDet (standardFrameMatrix (e ∘ inl) : Matrix p L R) e =
+      mvPolynomialMinor R id (e ∘ inr) := by
+  rw [stackedDet_def, map_standardFrameMatrix, det_fromRows_standardFrameMatrix,
+    mvPolynomialMinor_eq_det_submatrix]
+
 /-- The stacked determinant of the standard frame `(1 0)` over `X_τ` is the minor of `X_τ` in all
 rows and the columns `e ∘ inr`. -/
 @[simp]
@@ -215,16 +226,7 @@ theorem stackedDetAt_standardFrameMatrix [Fintype N] [DecidableEq N] [Fintype p]
     (e : p ⊕ N ↪ L) (τ : Φ) :
     (stackedDetAt τ (standardFrameMatrix (e ∘ inl)) e : MvPolynomial (Φ × N × L) R) =
       variableMinor τ id (e ∘ inr) := by
-  rw [stackedDetAt_eq_det, variableMinor_def, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
-  -- After reordering the columns by `e`, the frame contributes the identity block.
-  trans (fromBlocks (1 : Matrix p p (MvPolynomial (Φ × N × L) R)) 0
-    (of fun i k ↦ X (τ, i, e (inl k))) (of fun i k ↦ X (τ, i, e (inr k)))).det
-  · congr 1
-    ext (i | i) (k | k) <;> simp [Matrix.one_apply, apply_ite C, mvPolynomialX_apply]
-  · rw [det_fromBlocks_zero₁₂, det_one, one_mul]
-    congr 1
-    ext
-    simp [mvPolynomialX_apply]
+  rw [stackedDetAt_def, stackedDet_standardFrameMatrix, variableMinor_def]
 
 end Frame
 

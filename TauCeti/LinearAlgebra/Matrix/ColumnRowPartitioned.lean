@@ -63,10 +63,13 @@ a combination of the gradients of the equations.
   `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
 * `TauCeti.standardFrameMatrix`: the matrix whose row `k` is the standard basis vector at `i k`, for
   example `(1 0)`.
+* `TauCeti.det_fromRows_standardFrameMatrix`: the determinant of the standard frame stacked over `Y`
+  is a minor of `Y`.
 
 ## Attribution
 
-`TauCeti.standardFrameMatrix` is adapted from `New.Rows.standardFrame` in
+`TauCeti.standardFrameMatrix` and `TauCeti.det_fromRows_standardFrameMatrix` are adapted from
+`New.Rows.standardFrame` and `New.Rows.stackedDet_standardFrame` in
 `grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
 at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -263,5 +266,31 @@ theorem standardFrameMatrix_def (i : p → L) :
 theorem standardFrameMatrix_apply (i : p → L) (k : p) (c : L) :
     (standardFrameMatrix i : Matrix p L R) k c = if i k = c then 1 else 0 :=
   Matrix.one_apply
+
+/-- A map that preserves `0` and `1`, such as a ring homomorphism, sends the standard frame to the
+standard frame. -/
+@[simp]
+theorem map_standardFrameMatrix {S F : Type*} [Zero S] [One S] [FunLike F R S] [ZeroHomClass F R S]
+    [OneHomClass F R S] (f : F) (i : p → L) :
+    (standardFrameMatrix i : Matrix p L R).map f = standardFrameMatrix i := by
+  ext k c
+  simp [apply_ite f]
+
+/-- Multiplying by the standard frame on the left selects the rows `i k`. -/
+theorem standardFrameMatrix_mul {S q : Type*} [NonAssocSemiring S] [Fintype L] (i : p → L)
+    (M : Matrix L q S) : standardFrameMatrix i * M = M.submatrix i id := by
+  ext k c
+  simp [Matrix.mul_apply]
+
+/-- The determinant of the standard frame stacked over `Y`, with the columns ordered by `e`, is the
+minor of `Y` in the columns `e ∘ inr`: in this order the frame is `(1 0)`. -/
+theorem det_fromRows_standardFrameMatrix {S N : Type*} [CommRing S] [Fintype p] [DecidableEq p]
+    [Fintype N] [DecidableEq N] (e : p ⊕ N ↪ L) (Y : Matrix N L S) :
+    (((standardFrameMatrix (e ∘ Sum.inl)).fromRows Y).submatrix id e).det =
+      (Y.submatrix id (e ∘ Sum.inr)).det := by
+  have h : ((standardFrameMatrix (e ∘ Sum.inl)).fromRows Y).submatrix id e =
+      Matrix.fromBlocks 1 0 (Y.submatrix id (e ∘ Sum.inl)) (Y.submatrix id (e ∘ Sum.inr)) := by
+    ext (i | i) (k | k) <;> simp [Matrix.one_apply]
+  rw [h, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, one_mul]
 
 end TauCeti
