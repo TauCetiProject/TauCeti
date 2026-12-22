@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!

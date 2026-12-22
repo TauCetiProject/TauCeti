@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Monic
-public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.Abel
 
@@ -58,8 +58,8 @@ Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` 
 roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`). Over any commutative ring,
 every `a ∈ s` is a root of `∏_{a ∈ s} (X - a)`, and a ring homomorphism maps this product to the
 product over the images (`Polynomial.map_multiset_prod_X_sub_C`). Along a homomorphism `f` into a
-domain, every root has the image of some `a ∈ s`, and two such products that agree have the same
-multiset of images of roots (`Polynomial.map_eq_of_multiset_prod_X_sub_C_eq`).
+domain, every root has the image of some `a ∈ s`
+(`Polynomial.exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C`).
 
 It also records that the image of a finite product of polynomials under a ring homomorphism into a
 ring without zero divisors has degree the sum of the factors' degrees when each factor's image is
@@ -201,13 +201,6 @@ theorem exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C {s : Multiset R}
     Multiset.map_map] at h
   obtain ⟨a, ha, h0⟩ := Multiset.mem_map.1 h
   exact ⟨a, ha, sub_eq_zero.1 (by simpa using h0)⟩
-
-/-- If `f` maps into a domain, two factorizations into linear factors have the same multiset of
-images of roots under `f`. -/
-theorem map_eq_of_multiset_prod_X_sub_C_eq {s t : Multiset R}
-    (h : (s.map fun a ↦ X - C a).prod = (t.map fun a ↦ X - C a).prod) : s.map f = t.map f := by
-  have h' := congrArg (fun p ↦ (p.map f).roots) h
-  simpa only [map_multiset_prod_X_sub_C, roots_multiset_prod_X_sub_C] using h'
 
 end Map
 
