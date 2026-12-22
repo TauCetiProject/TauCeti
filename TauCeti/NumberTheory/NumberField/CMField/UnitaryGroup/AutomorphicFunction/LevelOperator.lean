@@ -31,10 +31,17 @@ level `K` by `e_K ∘ π(a)`. This is the action of `a` where `π(a)` preserves 
 * `TauCeti.FramedHermitianSpace.isProj_levelAverage` and
   `TauCeti.FramedHermitianSpace.range_levelAverage`: `e_K` is a projection onto the bounded
   automorphic functions of level `K`.
+* `TauCeti.FramedHermitianSpace.levelAverage_boundedAutomorphicRepresentation_apply` and
+  `TauCeti.FramedHermitianSpace.boundedAutomorphicRepresentation_levelAverage_apply`: `e_K` absorbs
+  right translation by `K` on both sides.
+* `TauCeti.FramedHermitianSpace.ker_levelAverage`: the kernel of `e_K` is the span of the
+  differences `π(k) F - F` for `k ∈ K`.
 * `TauCeti.FramedHermitianSpace.levelAverage_apply_mem_formsOfTypeOfLevel`: `e_K` maps forms of type
   `e` to forms of type `e` and level `K`.
 * `TauCeti.FramedHermitianSpace.coe_levelOperator_apply_of_mem`: `levelOperator` is the action of
   `a` where this has level `K`.
+* `TauCeti.FramedHermitianSpace.peterssonForm_levelAverage_comm`: `e_K` is self-adjoint for the
+  Petersson product.
 * `TauCeti.FramedHermitianSpace.peterssonForm_levelAverage`: the Petersson product of a function of
   level `K` with `e_K F` is its product with `F`.
 
@@ -98,6 +105,7 @@ theorem levelAverage_apply_of_mem {F : V.BoundedAutomorphicFunction}
 
 /-- The range of the average over `K` is the space of bounded automorphic functions of level
 `K`. -/
+@[simp]
 theorem range_levelAverage :
     LinearMap.range (V.levelAverage hK) = V.boundedAutomorphicFunctionsOfLevel K :=
   (V.isProj_levelAverage hK).range
@@ -109,6 +117,110 @@ theorem levelAverage_levelAverage (F : V.BoundedAutomorphicFunction) :
   V.levelAverage_apply_of_mem hK
     (V.levelAverage_apply_mem_boundedAutomorphicFunctionsOfLevel hK F)
 
+/-- Averaging twice over `K` is averaging once, as an identity of linear maps. -/
+@[simp]
+theorem levelAverage_comp_levelAverage :
+    V.levelAverage hK ∘ₗ V.levelAverage hK = V.levelAverage hK :=
+  LinearMap.ext (V.levelAverage_levelAverage hK)
+
+/-- A bounded automorphic function and its right translate by `k ∈ K` have the same average over
+`K`. -/
+@[simp]
+theorem levelAverage_boundedAutomorphicRepresentation_apply {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ K) (F : V.BoundedAutomorphicFunction) :
+    V.levelAverage hK (V.boundedAutomorphicRepresentation k F) = V.levelAverage hK F := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  rw [V.levelAverage_def hK]
+  exact smoothAverage_apply_apply (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype)
+    _ ⟨k, hk⟩ F
+
+/-- The average over `K` absorbs right translation by `k ∈ K` on the right: `e_K ∘ π(k) = e_K`. -/
+@[simp]
+theorem levelAverage_comp_boundedAutomorphicRepresentation {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ K) :
+    V.levelAverage hK ∘ₗ V.boundedAutomorphicRepresentation k = V.levelAverage hK :=
+  LinearMap.ext (V.levelAverage_boundedAutomorphicRepresentation_apply hK hk)
+
+/-- The average over `K` of a bounded automorphic function is fixed by right translation by
+`k ∈ K`. -/
+@[simp]
+theorem boundedAutomorphicRepresentation_levelAverage_apply {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ K) (F : V.BoundedAutomorphicFunction) :
+    V.boundedAutomorphicRepresentation k (V.levelAverage hK F) = V.levelAverage hK F := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  rw [V.levelAverage_def hK]
+  exact apply_smoothAverage_apply (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype)
+    _ ⟨k, hk⟩ F
+
+/-- The average over `K` absorbs right translation by `k ∈ K` on the left: `π(k) ∘ e_K = e_K`. -/
+@[simp]
+theorem boundedAutomorphicRepresentation_comp_levelAverage {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ K) :
+    V.boundedAutomorphicRepresentation k ∘ₗ V.levelAverage hK = V.levelAverage hK :=
+  LinearMap.ext (V.boundedAutomorphicRepresentation_levelAverage_apply hK hk)
+
+/-- The kernel of the average over `K` is the span of the differences `π(k) F - F` for `k ∈ K`. -/
+@[simp]
+theorem ker_levelAverage :
+    LinearMap.ker (V.levelAverage hK) =
+      Coinvariants.ker (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype) := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  rw [V.levelAverage_def hK, ker_smoothAverage]
+
+/-- A linear map that takes the same value at all right translates of `F` by `K` takes this value at
+the average of `F` over `K`. -/
+theorem map_levelAverage_of_forall_apply_eq {W : Type*} [AddCommMonoid W] [Module ℂ W]
+    (φ : V.BoundedAutomorphicFunction →ₗ[ℂ] W) {F : V.BoundedAutomorphicFunction}
+    (hφ : ∀ k ∈ K, φ (V.boundedAutomorphicRepresentation k F) = φ F) :
+    φ (V.levelAverage hK F) = φ F := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  rw [V.levelAverage_def hK]
+  exact map_smoothAverage_of_forall_apply_eq _ _ φ fun k ↦ hφ k k.property
+
+/-- An endomorphism that commutes with right translation by `K` commutes with the average over
+`K`. -/
+theorem commute_levelAverage {f : Module.End ℂ V.BoundedAutomorphicFunction}
+    (hf : ∀ k ∈ K, Commute f (V.boundedAutomorphicRepresentation k)) :
+    Commute f (V.levelAverage hK) := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  rw [V.levelAverage_def hK]
+  exact commute_smoothAverage _ _ fun k ↦ hf k k.property
+
+/-- Right translation by an element of the normaliser of `K` commutes with the average over `K`. -/
+theorem levelAverage_apply_comm_of_mem_normalizer {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ Subgroup.normalizer (K : Set (finiteAdelicUnitaryGroup E ι)))
+    (F : V.BoundedAutomorphicFunction) :
+    V.levelAverage hK (V.boundedAutomorphicRepresentation g F) =
+      V.boundedAutomorphicRepresentation g (V.levelAverage hK F) := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  rw [V.levelAverage_def hK]
+  exact smoothAverage_apply_comm_of_mem_normalizer _ K.toSubgroup _ hg F
+
+/-- **Nested averages.** For compact open subgroups `H ≤ K`, averaging over `H` and then over `K` is
+averaging over `K`. -/
+theorem levelAverage_levelAverage_of_le {H : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
+    (hH : IsCompact (H : Set (finiteAdelicUnitaryGroup E ι))) (hHK : H ≤ K)
+    (F : V.BoundedAutomorphicFunction) :
+    V.levelAverage hK (V.levelAverage hH F) = V.levelAverage hK F :=
+  V.map_levelAverage_of_forall_apply_eq hH (V.levelAverage hK) fun _ hk ↦
+    V.levelAverage_boundedAutomorphicRepresentation_apply hK (hHK hk) F
+
+/-- **Nested averages.** For compact open subgroups `H ≤ K`, averaging over `K` and then over `H` is
+averaging over `K`. -/
+theorem levelAverage_levelAverage_of_ge {H : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
+    (hH : IsCompact (H : Set (finiteAdelicUnitaryGroup E ι))) (hHK : H ≤ K)
+    (F : V.BoundedAutomorphicFunction) :
+    V.levelAverage hH (V.levelAverage hK F) = V.levelAverage hK F :=
+  V.map_levelAverage_of_forall_apply_eq hH LinearMap.id fun _ hk ↦
+    V.boundedAutomorphicRepresentation_levelAverage_apply hK (hHK hk) F
+
+/-- The average over `K` preserves every subspace stable under right translation by `G_f`. -/
+theorem levelAverage_apply_mem (W : Subrepresentation V.boundedAutomorphicRepresentation)
+    {F : V.BoundedAutomorphicFunction} (hF : F ∈ W) : V.levelAverage hK F ∈ W := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  rw [V.levelAverage_def hK]
+  exact smoothAverage_apply_mem _ _ (W.res K.toSubgroup.subtype) hF
+
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
@@ -116,13 +228,10 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
 variable {μ e} in
 /-- The average over `K` maps forms of type `e` to forms of type `e` and level `K`. -/
 theorem levelAverage_apply_mem_formsOfTypeOfLevel {F : V.BoundedAutomorphicFunction}
-    (hF : F ∈ V.formsOfType μ e) : V.levelAverage hK F ∈ V.formsOfTypeOfLevel μ e K := by
-  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
-  exact (mem_formsOfTypeOfLevel_iff _ _).2
-    ⟨smoothAverage_apply_mem _ (hasUnitProOrder_of_algebra ℚ)
-      ((V.formsOfType μ e).res K.toSubgroup.subtype) hF,
-      (V.mem_boundedAutomorphicFunctionsOfLevel_iff _ _).1
-        (V.levelAverage_apply_mem_boundedAutomorphicFunctionsOfLevel hK F)⟩
+    (hF : F ∈ V.formsOfType μ e) : V.levelAverage hK F ∈ V.formsOfTypeOfLevel μ e K :=
+  (mem_formsOfTypeOfLevel_iff _ _).2 ⟨V.levelAverage_apply_mem hK _ hF,
+    (V.mem_boundedAutomorphicFunctionsOfLevel_iff _ _).1
+      (V.levelAverage_apply_mem_boundedAutomorphicFunctionsOfLevel hK F)⟩
 
 /-- The operator `e_K ∘ π(a)` on the forms of type `e` and level `K`, for a compact open subgroup
 `K` of `G_f` and an element `a` of the group algebra of `G_f`: act by `a` through right translation,
@@ -170,27 +279,42 @@ end Average
 
 /-! ### The average and the Petersson product -/
 
-variable {V} in
+section Petersson
+
+variable [MeasurableSpace (adelicUnitaryGroup E s)] [OpensMeasurableSpace (adelicUnitaryGroup E s)]
+  [MeasurableMul₂ (adelicUnitaryGroup E s)] [Countable V.rationalPoints]
+  {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ] [μ.IsMulRightInvariant]
+  [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+  [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+  [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+  (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
+
+variable {V}
+
+/-- **The average over `K` is self-adjoint** for the Petersson product over `Γ_V \ G(s)`, taken
+against the finite measure `Γ_V.cutoffMeasure μ` for a right invariant `μ` that is left invariant
+under `Γ_V`. -/
+theorem peterssonForm_levelAverage_comm (F F' : V.BoundedAutomorphicFunction) :
+    V.peterssonForm (V.rationalPoints.cutoffMeasure μ) (V.levelAverage hK F) F' =
+      V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F (V.levelAverage hK F') := by
+  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  rw [V.levelAverage_def hK]
+  -- right translation preserves the Petersson product
+  exact (isSelfAdjoint_smoothAverage
+    (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype) (hasUnitProOrder_of_algebra ℚ)
+    (V.peterssonForm (V.rationalPoints.cutoffMeasure μ))
+    (fun k F F' ↦ peterssonForm_boundedAutomorphicRepresentation k.val F F') F' F).symm
+
 /-- The Petersson product over `Γ_V \ G(s)`, taken against the finite measure `Γ_V.cutoffMeasure μ`
 for a right invariant `μ` that is left invariant under `Γ_V`, of a bounded automorphic function `v`
 of level `K` with the average over `K` of a bounded automorphic function `F` is its product with
 `F`. -/
-theorem peterssonForm_levelAverage [MeasurableSpace (adelicUnitaryGroup E s)]
-    [OpensMeasurableSpace (adelicUnitaryGroup E s)] [MeasurableMul₂ (adelicUnitaryGroup E s)]
-    [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
-    [μ.IsMulRightInvariant] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
-    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
-    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
-    (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))) {v : V.BoundedAutomorphicFunction}
+theorem peterssonForm_levelAverage {v : V.BoundedAutomorphicFunction}
     (hv : v ∈ V.boundedAutomorphicFunctionsOfLevel K) (F : V.BoundedAutomorphicFunction) :
     V.peterssonForm (V.rationalPoints.cutoffMeasure μ) v (V.levelAverage hK F) =
       V.peterssonForm (V.rationalPoints.cutoffMeasure μ) v F := by
-  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
-  -- the average is self-adjoint, as right translation preserves the Petersson product
-  have h := isSelfAdjoint_smoothAverage
-    (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype) (hasUnitProOrder_of_algebra ℚ)
-    (V.peterssonForm (V.rationalPoints.cutoffMeasure μ))
-    (fun k F F' ↦ peterssonForm_boundedAutomorphicRepresentation k.val F F') F v
-  rwa [← V.levelAverage_def hK, V.levelAverage_apply_of_mem hK hv] at h
+  rw [← peterssonForm_levelAverage_comm hK v F, V.levelAverage_apply_of_mem hK hv]
+
+end Petersson
 
 end TauCeti.FramedHermitianSpace
