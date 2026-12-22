@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.LinearAlgebra.Pi
-public import Mathlib.LinearAlgebra.Prod
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
@@ -40,8 +38,8 @@ For a module `M` itself, take the submodule `⊤` of `M`. The factors need not b
   surjective maps, and invariance under linear equivalences.
 * `Submodule.HasFiltrationFactors.add_of_exact`: in a short exact sequence, the factors of the two
   ends are together the factors of a filtration of the middle term.
-* `Submodule.HasFiltrationFactors.prod` and `Submodule.HasFiltrationFactors.pi`: the factors of a
-  finite direct sum are those of the summands together.
+* `Submodule.HasFiltrationFactors.prod` and `Submodule.HasFiltrationFactors.pi`: filtrations of the
+  summands give a filtration of the finite direct sum with the combined factors.
 -/
 
 public section
