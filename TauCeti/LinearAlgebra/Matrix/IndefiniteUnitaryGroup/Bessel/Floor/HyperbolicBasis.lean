@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Hermitian.HyperbolicBasis
 
 /-!
 # Hyperbolic bases of the floors
@@ -41,6 +42,8 @@ here.
 
 ## Main results
 
+* `TauCeti.nonempty_hyperbolicBasis_one`: the standard form of rank at least two has a hyperbolic
+  basis when `-1 = star c * c` and `1 = τ + star τ`.
 * `TauCeti.HyperbolicBasis.col_floorBasis`: the columns of `F.floorBasis ϱ b`, with a `simp` lemma
   for each kind of column.
 * `TauCeti.HyperbolicBasis.floorBasis_apply_eq_zero`,
@@ -92,6 +95,28 @@ structure HyperbolicBasis {μ : Type*} [Fintype μ] (T : Matrix μ μ A) (ι : T
   gram_eq : basisMatrixᴴ * T * basisMatrix = splitGram 1 (splitGram m (1 : Matrix ι ι A))
   /-- The number of basis vectors is the dimension. -/
   card_eq : Fintype.card μ = Fintype.card (SplitIndex 1 (SplitIndex m ι))
+
+/-- When `star c * c = -1` and `τ + star τ = 1`, the standard form on `A^κ`, `#κ ≥ 2`, has a
+hyperbolic basis: one hyperbolic pair and `#κ - 2` orthonormal vectors. -/
+theorem nonempty_hyperbolicBasis_one {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hκ : 2 ≤ Fintype.card κ) {c τ : A} (hc : star c * c = -1) (hτ : τ + star τ = 1) :
+    Nonempty (HyperbolicBasis (1 : Matrix κ κ A) (Fin (Fintype.card κ - 2)) 0) := by
+  obtain ⟨B, hB⟩ := exists_conjTranspose_mul_eq_fromBlocks_hyperbolic hκ hc hτ
+  -- put the two vectors of the hyperbolic pair first and last
+  let col : SplitIndex 1 (SplitIndex 0 (Fin (Fintype.card κ - 2))) →
+      Fin 2 ⊕ Fin (Fintype.card κ - 2) :=
+    Sum.elim (fun _ ↦ .inl 0)
+      (Sum.elim (Sum.elim Fin.elim0 (Sum.elim .inr Fin.elim0)) fun _ ↦ .inl 1)
+  refine ⟨⟨B.submatrix id col, ?_, ?_⟩⟩
+  · rw [Matrix.mul_one, conjTranspose_submatrix,
+      ← submatrix_mul _ _ col id col Function.bijective_id, hB]
+    ext (i | (i | i | i) | i) (j | (j | j | j) | j) <;>
+      first
+        | exact i.elim0
+        | exact j.elim0
+        | simp [col, splitGram, Matrix.one_apply, eq_iff_true_of_subsingleton]
+  · simp
+    omega
 
 /-- The indices `a < ϱ` with `b ≤ a`: the hyperbolic pairs `e_a`, `e*_a` of the split form that
 lie in `V_b`. -/
