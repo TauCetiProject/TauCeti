@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Center.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Balanced
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
+import TauCeti.CategoryTheory.Monoidal.Center.Preadditive
 
 /-!
 # The Drinfeld centre of a pivotal category is pivotal
@@ -212,7 +213,6 @@ theorem rightDim_f (X : Center C) : (rightDim X).f = rightDim X.1 :=
 /-- The Drinfeld centre of a spherical category is spherical, for the induced pivotal
 structure. -/
 instance sphericalCategory [SphericalCategory C] : SphericalCategory (Center C) :=
-  have : (forget C).Faithful := ⟨fun h => Center.ext _ _ h⟩
   (forget C).sphericalCategory_of_faithful
 
 end Center

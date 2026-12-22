@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
-public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.FullyFaithful
+public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.Functor
 
 /-!
 # Full monoidal subcategories of balanced categories

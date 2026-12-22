@@ -46,15 +46,8 @@ class IsClosedUnderLeftDuals (P : ObjectProperty C) [LeftRigidCategory C] : Prop
   /-- The left dual of an object with the property has the property. -/
   prop_leftDual {X : C} (hX : P X) : P (ᘁX)
 
-/-- The right dual of an object with a property closed under right duals has the property. -/
-theorem prop_rightDual [RightRigidCategory C] [P.IsClosedUnderRightDuals] {X : C} (hX : P X) :
-    P Xᘁ :=
-  IsClosedUnderRightDuals.prop_rightDual hX
-
-/-- The left dual of an object with a property closed under left duals has the property. -/
-theorem prop_leftDual [LeftRigidCategory C] [P.IsClosedUnderLeftDuals] {X : C} (hX : P X) :
-    P (ᘁX) :=
-  IsClosedUnderLeftDuals.prop_leftDual hX
+export IsClosedUnderRightDuals (prop_rightDual)
+export IsClosedUnderLeftDuals (prop_leftDual)
 
 variable (P) [P.IsMonoidal]
 
@@ -85,26 +78,6 @@ theorem rightDual_obj [RightRigidCategory C] [P.IsClosedUnderRightDuals] (X : P.
 @[simp]
 theorem leftDual_obj [LeftRigidCategory C] [P.IsClosedUnderLeftDuals] (X : P.FullSubcategory) :
     (ᘁX : P.FullSubcategory).obj = ᘁX.obj := (rfl)
-
-/-- The evaluation of the right dual in a full monoidal subcategory is the ambient one. -/
-theorem evaluation_rightDual_hom [RightRigidCategory C] [P.IsClosedUnderRightDuals]
-    (X : P.FullSubcategory) : (ε_ X Xᘁ).hom = ε_ X.obj X.objᘁ :=
-  exactPairingFullSubcategory_evaluation_hom X ⟨X.objᘁ, prop_rightDual X.property⟩
-
-/-- The coevaluation of the right dual in a full monoidal subcategory is the ambient one. -/
-theorem coevaluation_rightDual_hom [RightRigidCategory C] [P.IsClosedUnderRightDuals]
-    (X : P.FullSubcategory) : (η_ X Xᘁ).hom = η_ X.obj X.objᘁ :=
-  exactPairingFullSubcategory_coevaluation_hom X ⟨X.objᘁ, prop_rightDual X.property⟩
-
-/-- The evaluation of the left dual in a full monoidal subcategory is the ambient one. -/
-theorem evaluation_leftDual_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
-    (X : P.FullSubcategory) : (ε_ (ᘁX) X).hom = ε_ (ᘁX.obj) X.obj :=
-  exactPairingFullSubcategory_evaluation_hom ⟨ᘁX.obj, prop_leftDual X.property⟩ X
-
-/-- The coevaluation of the left dual in a full monoidal subcategory is the ambient one. -/
-theorem coevaluation_leftDual_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
-    (X : P.FullSubcategory) : (η_ (ᘁX) X).hom = η_ (ᘁX.obj) X.obj :=
-  exactPairingFullSubcategory_coevaluation_hom ⟨ᘁX.obj, prop_leftDual X.property⟩ X
 
 /-- The right dual of a morphism in a full monoidal subcategory is the ambient one. -/
 @[simp]
