@@ -80,40 +80,6 @@ section Crossing
 
 variable {n : ℕ}
 
-/-- The idempotent `e(n, i) ⊗ e(j)` of `Rₙ₊₂`, as a product of one-strand idempotents on the last
-two strands. -/
-theorem concat_lastColorIdempotent_tmul_e (i j : I) :
-    concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) =
-      blockMap P n 1 (n + 1 + 1) (by omega) (e fun _ ↦ i) *
-        blockMap P (n + 1) 1 (n + 1 + 1) (by omega) (e fun _ ↦ j) := by
-  rw [concat_tmul, lastColorIdempotent_def, blockMap_blockMap]
-  simp only [Nat.zero_add]
-
-/-- Cutting `ψₙ` by the last-strand idempotents of colours `i` above and `j` below leaves `ψₙ`
-followed by the idempotent `e(n, i) ⊗ e(j)` reading `i` on strand `n` and `j` on strand `n + 1`. -/
-theorem lastColorIdempotent_mul_psi_mul_lastColorIdempotent (i j : I) :
-    lastColorIdempotent P (n + 1) i * psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
-        lastColorIdempotent P (n + 1) j =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
-        concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) := by
-  rw [concat_lastColorIdempotent_tmul_e, lastColorIdempotent_def, lastColorIdempotent_def,
-    blockMap_last_e_mul_psi, mul_assoc]
-
-/-- Cutting a sequence idempotent by `e(n, i) ⊗ e(j)` keeps it exactly when the sequence reads
-`i` and `j` on the last two strands. -/
-theorem concat_lastColorIdempotent_tmul_e_mul_e (i j : I) (s : Fin (n + 1 + 1) → I) :
-    concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) * e s =
-      if s ⟨n, by omega⟩ = i ∧ s ⟨n + 1, by omega⟩ = j then e s else 0 := by
-  have h (a : ℕ) (ha : a + 1 ≤ n + 1 + 1) (l : I) :
-      ((fun r : Fin 1 ↦ s ⟨a + r, by omega⟩) = fun _ ↦ l) ↔ s ⟨a, by omega⟩ = l :=
-    ⟨fun h ↦ by simpa using congrFun h 0, fun h ↦ funext fun r ↦ by
-      rw [Fin.fin_one_eq_zero r]; simpa using h⟩
-  have h₁ := h n (by omega) i
-  have h₂ := h (n + 1) (by omega) j
-  rw [concat_lastColorIdempotent_tmul_e, mul_assoc]
-  simp only [blockMap_e_mul_e, mul_ite, mul_zero, ite_and]
-  split_ifs <;> first | rfl | (exfalso; tauto)
-
 /-- **A dot on strand `n` passes through the cut crossing.** For distinct colours `i ≠ j`,
 `yₙ ψₙ (e(n, i) ⊗ e(j)) = ψₙ (e(n, i) ⊗ e(j)) yₙ₊₁`. -/
 private theorem y_mul_psi_mul_concat {i j : I} (hij : i ≠ j) :
@@ -150,13 +116,6 @@ theorem blockMap_mul_psi_mul_concat_lastColorIdempotent_tmul_e {i j : I} (hij : 
     rw [← mul_assoc, blockMap_e_mul_psi_last, mul_assoc, ← hc.eq, mul_assoc]
   · rw [Fin.fin_one_eq_zero r, blockMap_y, blockMap_y]
     exact y_mul_psi_mul_concat hij
-
-/-- Placing `e(n, j)` on the first `n + 1` strands of `Rₙ₊₂` reads `j` on strand `n`. -/
-theorem blockMap_lastColorIdempotent (j : I) :
-    blockMap P 0 (n + 1) (n + 1 + 1) (by omega) (lastColorIdempotent P n j) =
-      blockMap P n 1 (n + 1 + 1) (by omega) (e fun _ ↦ j) := by
-  rw [lastColorIdempotent_def, blockMap_blockMap]
-  simp only [Nat.zero_add]
 
 /-- Moving a one-strand element and an element of the first `n + 1` strands across the cut
 crossing assembles them into the image of concatenation. -/
@@ -243,67 +202,20 @@ section Words
 
 variable (n : ℕ)
 
-/-- The `(n + 1, 1)`-shuffles other than the identity: the permutations `(x ⊕ 1) s_n` with `x`
-an `(n, 1)`-shuffle. -/
-private def IsCrossingShuffle (u : Perm (Fin (n + 1 + 1))) : Prop :=
-  ∃ x, (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1) x ∧
-    u = finSumPerm x (1 : Perm (Fin 1)) * transposition ⟨n, by omega⟩
-
-open Classical in
-/-- Reduced words for the `(n + 1, 1)`-shuffles: on `(x ⊕ 1) s_n`, the chosen reduced word of `x`
-followed by `s_n`. -/
-private def mackeyWord (u : Perm (Fin (n + 1 + 1))) : List (Fin (n + 1 + 1 - 1)) :=
-  if h : IsCrossingShuffle n u then
-    ((permCoxeterSystem (n + 1)).reducedWord h.choose).map
-      (fun r : Fin (n + 1 - 1) ↦ (⟨r, by omega⟩ : Fin (n + 1 + 1 - 1))) ++ [⟨n, by omega⟩]
-  else (permCoxeterSystem (n + 1 + 1)).reducedWord u
-
-private theorem isReduced_mackeyWord (u : Perm (Fin (n + 1 + 1))) :
-    (permCoxeterSystem (n + 1 + 1)).IsReduced (mackeyWord n u) := by
-  unfold mackeyWord
-  split_ifs with h
-  · exact isReduced_permCoxeterSystem_map_append_singleton
-      ((permCoxeterSystem (n + 1)).isReduced_reducedWord _)
-  · exact (permCoxeterSystem _).isReduced_reducedWord u
-
-private theorem wordProd_mackeyWord (u : Perm (Fin (n + 1 + 1))) :
-    (permCoxeterSystem (n + 1 + 1)).wordProd (mackeyWord n u) = u := by
-  unfold mackeyWord
-  split_ifs with h
-  · rw [permCoxeterSystem_wordProd_map_append_singleton,
-      CoxeterSystem.wordProd_reducedWord, ← h.choose_spec.2]
-  · exact (permCoxeterSystem _).wordProd_reducedWord u
-
-private theorem mackeyWord_of_not_isCrossingShuffle {u : Perm (Fin (n + 1 + 1))}
-    (hu : (permCoxeterSystem (n + 1 + 1)).IsMinimalCosetRep (blockParabolicSet (n + 1) 1) u)
-    (h : ¬ IsCrossingShuffle n u) : mackeyWord n u = [] := by
-  have hu1 : u = 1 := by
-    by_contra hne
-    exact h (exists_eq_finSumPerm_mul_transposition_of_isMinimalCosetRep_blockParabolicSet hu hne)
-  rw [mackeyWord, dite_eq_right_of_eq_false (eq_false h), hu1, CoxeterSystem.reducedWord_one]
-
 /-- The crossing word of a crossing shuffle `(x ⊕ 1) s_n` is the crossing word of `x` on the
 first `n + 1` strands followed by `ψₙ`. -/
-private theorem psi_prod_mackeyWord {u : Perm (Fin (n + 1 + 1))} (h : IsCrossingShuffle n u) :
-    ((mackeyWord n u).map (psi (P := P))).prod =
+private theorem psi_prod_lastLetterShuffleWord {u : Perm (Fin (n + 1 + 1))}
+    (h : IsLastLetterCrossingShuffle n u) :
+    ((lastLetterShuffleWord n u).map (psi (P := P))).prod =
       blockMap P 0 (n + 1) (n + 1 + 1) (by omega)
           ((((permCoxeterSystem (n + 1)).reducedWord h.choose).map (psi (P := P))).prod) *
         psi ⟨n, by omega⟩ := by
-  rw [mackeyWord, dite_eq_left_of_eq_true (eq_true h), List.map_append, List.prod_append,
+  rw [lastLetterShuffleWord_of_isLastLetterCrossingShuffle n h, List.map_append, List.prod_append,
     map_list_prod, List.map_map, List.map_map]
   congr 2
   · refine List.map_congr_left fun r _ ↦ ?_
     simp only [Function.comp_apply, blockMap_psi, Nat.zero_add]
   · simp
-
-/-- Two crossing shuffles `(x ⊕ 1) s_n` determine `x`. -/
-private theorem isCrossingShuffle_choose_eq {x : Perm (Fin (n + 1))}
-    (h : IsCrossingShuffle n (finSumPerm x (1 : Perm (Fin 1)) * transposition ⟨n, by omega⟩)) :
-    h.choose = x := by
-  have h' : finSumPermHom (n + 1) 1 (h.choose, 1) = finSumPermHom (n + 1) 1 (x, 1) := by
-    rw [finSumPermHom_apply, finSumPermHom_apply]
-    exact (mul_left_inj _).mp h.choose_spec.2.symm
-  exact congrArg Prod.fst (finSumPermHom_injective _ _ h')
 
 end Words
 
@@ -423,6 +335,45 @@ private theorem colorRestrictionInclusion_mackeyHom_tmul (b : QuiverHeckeAlgebra
   dsimp only [mackeyMapGen, LinearMap.coe_mk, AddHom.coe_mk]
   rw [colorRestrictionInclusion_mackeyMapAux, IsIdempotentElem.Induction.smul_tmul]
 
+variable (P n i j) in
+/-- The crossing natural transformation `FⱼEᵢ → EᵢFⱼ`, valid for all colours. -/
+def colorRestrictionCompColorInductionHom :
+    colorRestrictionFunctor.{u₁, u₂, v} P n i ⋙ colorInductionFunctor P n j ⟶
+      colorInductionFunctor.{u₁, u₂, v} P (n + 1) j ⋙ colorRestrictionFunctor P (n + 1) i where
+  app M := ModuleCat.ofHom (mackeyHom i j M)
+  naturality := fun {M M'} f ↦ ModuleCat.hom_ext (IsIdempotentElem.Induction.hom_ext fun w ↦ by
+      refine colorRestriction_ext ?_
+      -- Composites of module homomorphisms act by composition, and the components of the
+      -- crossing transformation act by the Mackey map.
+      change colorRestrictionInclusion P (n + 1) i (IndM j M') (mackeyHom i j M'
+          (((colorInductionFunctor P n j).map ((colorRestrictionFunctor P n i).map f)).hom
+            (IsIdempotentElem.Induction.tmul _ _ 1 w))) =
+        colorRestrictionInclusion P (n + 1) i (IndM j M')
+          (((colorRestrictionFunctor P (n + 1) i).map
+            ((colorInductionFunctor P (n + 1) j).map f)).hom
+              (mackeyHom i j M (IsIdempotentElem.Induction.tmul _ _ 1 w)))
+      rw [IsIdempotentElem.Induction.functor_map_tmul, colorRestrictionInclusion_mackeyHom_tmul,
+        colorRestrictionInclusion_map]
+      exact (((colorRestrictionInclusion_map ((colorInductionFunctor P (n + 1) j).map f) _).trans
+        (congrArg _ (colorRestrictionInclusion_mackeyHom_tmul M 1 w))).trans
+          (IsIdempotentElem.Induction.functor_map_tmul _ _ _ _ _)).symm)
+
+/-- The crossing natural transformation sends `b ⊗ v` to `b e(n + 1, i) ψₙ ⊗ v`. -/
+@[simp↓]
+theorem colorRestrictionInclusion_colorRestrictionCompColorInductionHom_app_tmul
+    (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1))) (b : QuiverHeckeAlgebra P (n + 1))
+    (v : (colorRestrictionFunctor P n i).obj M) :
+    colorRestrictionInclusion P (n + 1) i ((colorInductionFunctor P (n + 1) j).obj M)
+        (((colorRestrictionCompColorInductionHom P n i j).app M).hom
+          (IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P n j)
+            (lastColorMap P n j).toRingHom b v)) =
+      IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P (n + 1) j)
+        (lastColorMap P (n + 1) j).toRingHom
+        (blockMap P 0 (n + 1) (n + 1 + 1) (by omega) b *
+          (lastColorIdempotent P (n + 1) i * psi ⟨n, by omega⟩))
+        (colorRestrictionInclusion P n i M v) :=
+  colorRestrictionInclusion_mackeyHom_tmul M b v
+
 end Forward
 
 section Inverse
@@ -431,19 +382,20 @@ section Inverse
 
 variable (n) in
 /-- The coordinates of `Rₙ₊₂` over the shuffle crossings `ψ_û`, for the reduced words
-`mackeyWord`. -/
+`lastLetterShuffleWord`. -/
 private abbrev mackeyCoords :
     QuiverHeckeAlgebra P (n + 1 + 1) ≃ₗ[k]
       ({u // (permCoxeterSystem (n + 1 + 1)).IsMinimalCosetRep (blockParabolicSet (n + 1) 1) u} →
         QuiverHeckeAlgebra P (n + 1) ⊗[k] QuiverHeckeAlgebra P 1) :=
-  (shuffleConcatEquiv P (mackeyWord n) (fun u _ ↦ isReduced_mackeyWord n u)
-    (fun u _ ↦ wordProd_mackeyWord n u)).symm
+  (shuffleConcatEquiv P (lastLetterShuffleWord n) (fun u _ ↦ isReduced_lastLetterShuffleWord n u)
+    (fun u _ ↦ wordProd_lastLetterShuffleWord n u)).symm
 
 open scoped Classical in
 private theorem eq_sum_mackeyCoords (z : QuiverHeckeAlgebra P (n + 1 + 1)) :
-    z = ∑ u, ((mackeyWord n u.val).map psi).prod * concat P (n + 1) 1 (mackeyCoords n z u) := by
-  rw [← shuffleConcatMap_apply, ← shuffleConcatEquiv_apply (mackeyWord n)
-    (fun u _ ↦ isReduced_mackeyWord n u) (fun u _ ↦ wordProd_mackeyWord n u),
+    z = ∑ u, ((lastLetterShuffleWord n u.val).map psi).prod *
+      concat P (n + 1) 1 (mackeyCoords n z u) := by
+  rw [← shuffleConcatMap_apply, ← shuffleConcatEquiv_apply (lastLetterShuffleWord n)
+    (fun u _ ↦ isReduced_lastLetterShuffleWord n u) (fun u _ ↦ wordProd_lastLetterShuffleWord n u),
     LinearEquiv.apply_symm_apply]
 
 open Classical in
@@ -451,19 +403,21 @@ variable (n i) in
 /-- The left action of `e(n + 1, i)` on the shuffle coordinates. -/
 private def mackeyCoordsFactor (u : Perm (Fin (n + 1 + 1))) :
     QuiverHeckeAlgebra P (n + 1) ⊗[k] QuiverHeckeAlgebra P 1 :=
-  if IsCrossingShuffle n u then lastColorIdempotent P n i ⊗ₜ[k] 1 else 1 ⊗ₜ[k] e fun _ ↦ i
+  if IsLastLetterCrossingShuffle n u then lastColorIdempotent P n i ⊗ₜ[k] 1 else 1 ⊗ₜ[k] e fun _ ↦ i
 
-private theorem lastColorIdempotent_mul_psi_prod_mackeyWord {u : Perm (Fin (n + 1 + 1))}
+private theorem lastColorIdempotent_mul_psi_prod_lastLetterShuffleWord {u : Perm (Fin (n + 1 + 1))}
     (hu : (permCoxeterSystem (n + 1 + 1)).IsMinimalCosetRep (blockParabolicSet (n + 1) 1) u) :
-    lastColorIdempotent P (n + 1) i * ((mackeyWord n u).map psi).prod =
-      ((mackeyWord n u).map psi).prod * concat P (n + 1) 1 (mackeyCoordsFactor n i u) := by
+    lastColorIdempotent P (n + 1) i * ((lastLetterShuffleWord n u).map psi).prod =
+      ((lastLetterShuffleWord n u).map psi).prod *
+        concat P (n + 1) 1 (mackeyCoordsFactor n i u) := by
   unfold mackeyCoordsFactor
   split_ifs with h
-  · rw [psi_prod_mackeyWord n h, ← mul_assoc,
+  · rw [psi_prod_lastLetterShuffleWord n h, ← mul_assoc,
       (commute_blockMap_lastColorIdempotent (n := n + 1) _ i).symm.eq, mul_assoc,
       lastColorIdempotent_def, blockMap_last_e_mul_psi, concat_tmul, map_one, mul_one,
       blockMap_lastColorIdempotent, mul_assoc]
-  · rw [mackeyWord_of_not_isCrossingShuffle n hu h, List.map_nil, List.prod_nil, one_mul,
+  · rw [lastLetterShuffleWord_of_not_isLastLetterCrossingShuffle n hu h,
+      List.map_nil, List.prod_nil, one_mul,
       mul_one, concat_tmul, map_one, one_mul, lastColorIdempotent_def]
 
 open scoped Classical in
@@ -475,19 +429,21 @@ private theorem mackeyCoords_lastColorIdempotent_mul (z : QuiverHeckeAlgebra P (
   conv_lhs => rw [eq_sum_mackeyCoords z]
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [map_mul, ← mul_assoc, ← mul_assoc, lastColorIdempotent_mul_psi_prod_mackeyWord u.property]
+  rw [map_mul, ← mul_assoc, ← mul_assoc,
+    lastColorIdempotent_mul_psi_prod_lastLetterShuffleWord u.property]
 
 /-- The shuffle coordinates of an element of the corner `e(n + 1, i) Rₙ₊₂ e(n + 1, j)`: at a
 crossing shuffle they are fixed by `e(n, i) ⊗ e(j)`, and at the identity they vanish. -/
 private theorem mackeyCoords_of_mem_corner (hij : i ≠ j) {z : QuiverHeckeAlgebra P (n + 1 + 1)}
     (hl : lastColorIdempotent P (n + 1) i * z = z) (hr : z * lastColorIdempotent P (n + 1) j = z)
     (u : {u // (permCoxeterSystem (n + 1 + 1)).IsMinimalCosetRep (blockParabolicSet (n + 1) 1) u}) :
-    (IsCrossingShuffle n u.val →
+    (IsLastLetterCrossingShuffle n u.val →
       (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) * mackeyCoords n z u = mackeyCoords n z u) ∧
-    (¬ IsCrossingShuffle n u.val → mackeyCoords n z u = 0) := by
+    (¬ IsLastLetterCrossingShuffle n u.val → mackeyCoords n z u = 0) := by
   have hR : mackeyCoords n z u = mackeyCoords n z u * (1 ⊗ₜ[k] e fun _ ↦ j) := by
-    have h := congrFun (shuffleConcatEquiv_symm_mul_concat (P := P) (mackeyWord n)
-      (fun u _ ↦ isReduced_mackeyWord n u) (fun u _ ↦ wordProd_mackeyWord n u) z
+    have h := congrFun (shuffleConcatEquiv_symm_mul_concat (P := P) (lastLetterShuffleWord n)
+      (fun u _ ↦ isReduced_lastLetterShuffleWord n u)
+      (fun u _ ↦ wordProd_lastLetterShuffleWord n u) z
       (1 ⊗ₜ[k] e fun _ ↦ j)) u
     rwa [concat_tmul, map_one, one_mul, ← lastColorIdempotent_def, hr] at h
   have hL := congrFun (mackeyCoords_lastColorIdempotent_mul (i := i) z) u
@@ -570,6 +526,15 @@ private def mackeyInvPiece (x : Perm (Fin (n + 1))) :
       IsIdempotentElem.Corner.val_algebraMap, mul_smul_comm, ← smul_mul_assoc,
       IsIdempotentElem.Induction.tmul_mul_self, map_smul]
 
+private theorem mackeyInvPiece_tmul (x : Perm (Fin (n + 1)))
+    (r : QuiverHeckeAlgebra P (n + 1)) (p : QuiverHeckeAlgebra P 1) (m : M) :
+    mackeyInvPiece i j M x (r ⊗ₜ[k] p) m = IsIdempotentElem.Induction.tmul _ _
+      ((((permCoxeterSystem (n + 1)).reducedWord x).map psi).prod *
+        blockMap P n 1 (n + 1) (by omega) p)
+      (colorRestrictionMk (lastColorIdempotent P n i • r • m)
+        (by rw [smul_smul, (isIdempotentElem_lastColorIdempotent P n i).eq])) := by
+  rw [mackeyInvPiece, TensorProduct.liftAddHom_tmul, mackeyInvAux_apply]
+
 open Classical in
 variable (i j) in
 /-- The inverse Mackey map on the coordinate at a shuffle: zero at the identity. -/
@@ -577,7 +542,7 @@ private def mackeyInvSummand (u : Perm (Fin (n + 1 + 1))) :
     QuiverHeckeAlgebra P (n + 1) ⊗[k] QuiverHeckeAlgebra P 1 →+ M →+
       IsIdempotentElem.Induction (isIdempotentElem_lastColorIdempotent P n j)
         (lastColorMap P n j).toRingHom ((colorRestrictionFunctor P n i).obj M) :=
-  if h : IsCrossingShuffle n u then mackeyInvPiece i j M h.choose else 0
+  if h : IsLastLetterCrossingShuffle n u then mackeyInvPiece i j M h.choose else 0
 
 /-- The inverse pieces are right linear over `Rₙ₊₁ ⊗ 1`. -/
 private theorem mackeyInvSummand_mul_tmul_one (u : Perm (Fin (n + 1 + 1)))
@@ -588,9 +553,7 @@ private theorem mackeyInvSummand_mul_tmul_one (u : Perm (Fin (n + 1 + 1)))
   split_ifs with h
   · induction c using TensorProduct.inductionOn with
     | tmul r p =>
-      rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, mackeyInvPiece,
-        TensorProduct.liftAddHom_tmul, TensorProduct.liftAddHom_tmul, mackeyInvAux_apply,
-        mackeyInvAux_apply]
+      rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, mackeyInvPiece_tmul, mackeyInvPiece_tmul]
       simp only [mul_smul]
     | add c c' hc hc' => rw [add_mul, map_add, map_add, add_apply, add_apply, hc, hc']
   · rfl
@@ -682,9 +645,7 @@ private theorem psi_prod_mul_blockMap_mul_blockMap_mul_lastColorIdempotent
     rw [lastColorIdempotent_def, commute_iff_eq, ← map_mul, ← map_mul, (commute_oneStrand _ _).eq]
   have hL := (isIdempotentElem_lastColorIdempotent P n j).eq
   rw [concat_tmul, map_mul, ← lastColorIdempotent_def]
-  simp only [mul_assoc]
-  rw [hL, hRL.eq, hQL.left_comm, ← mul_assoc (lastColorIdempotent P n j), hL, hQL.eq,
-    hRL.left_comm, hRQ.eq]
+  simp only [mul_assoc, hRL.symm.left_comm, hQL.symm.left_comm, hL, hRQ.symm.left_comm]
 
 /-- `Ψ ∘ Φ` fixes `ψ_x̂ ι(r ⊗ p) ⊗ w` for an `(n, 1)`-shuffle `x`. -/
 private theorem mackeyInv_mackeyHom_tmul_psi_prod_mul_concat (hij : i ≠ j)
@@ -701,7 +662,8 @@ private theorem mackeyInv_mackeyHom_tmul_psi_prod_mul_concat (hij : i ≠ j)
         ((((permCoxeterSystem (n + 1)).reducedWord x).map psi).prod * concat P n 1 (r ⊗ₜ[k] p))
         w := by
   classical
-  have h₀ : IsCrossingShuffle n (finSumPerm x (1 : Perm (Fin 1)) * transposition ⟨n, by omega⟩) :=
+  have h₀ : IsLastLetterCrossingShuffle n
+      (finSumPerm x (1 : Perm (Fin 1)) * transposition ⟨n, by omega⟩) :=
     ⟨x, hx, rfl⟩
   set u₀ : {u // (permCoxeterSystem (n + 1 + 1)).IsMinimalCosetRep
       (blockParabolicSet (n + 1) 1) u} :=
@@ -714,15 +676,15 @@ private theorem mackeyInv_mackeyHom_tmul_psi_prod_mul_concat (hij : i ≠ j)
       Pi.single u₀ ((blockMap P 0 n (n + 1) (by omega) r * lastColorIdempotent P n i) ⊗ₜ[k]
         ((e fun _ ↦ j) * p)) := by
     rw [IsIdempotentElem.InductionBimodule.val_mk, ← mul_assoc,
-      lastColorIdempotent_mul_blockMap_mul_concat hij, ← isCrossingShuffle_choose_eq n h₀,
-      ← psi_prod_mackeyWord n h₀]
+      lastColorIdempotent_mul_blockMap_mul_concat hij, ← isLastLetterCrossingShuffle_choose_eq n h₀,
+      ← psi_prod_lastLetterShuffleWord n h₀]
     exact shuffleConcatEquiv_symm_psi_mul_concat _ _ _ u₀ _
   rw [mackeyInv_mk M _ (colorRestrictionInclusion_mackeyHom_tmul M _ w), mackeyInvBilin_apply,
     hcoords, Finset.sum_eq_single u₀ (fun u _ hu ↦ by
       rw [Pi.single_eq_of_ne hu, map_zero, zero_apply]) (by simp),
     Pi.single_eq_same, mackeyInvSummand, dite_eq_left_of_eq_true (eq_true h₀),
-    isCrossingShuffle_choose_eq n h₀, mackeyInvPiece, TensorProduct.liftAddHom_tmul,
-    mackeyInvAux_apply]
+    isLastLetterCrossingShuffle_choose_eq n h₀]
+  rw [mackeyInvPiece_tmul]
   have hw : colorRestrictionMk (lastColorIdempotent P n i •
       (blockMap P 0 n (n + 1) (by omega) r * lastColorIdempotent P n i) •
         colorRestrictionInclusion P n i M w)
@@ -752,28 +714,21 @@ private theorem mackeyInv_mackeyHom (hij : i ≠ j)
       (permCoxeterSystem (n + 1)).reducedWord
       (fun u _ ↦ (permCoxeterSystem _).isReduced_reducedWord u)
       (fun u _ ↦ (permCoxeterSystem _).wordProd_reducedWord u) b
-    let T : QuiverHeckeAlgebra P (n + 1) →+ IsIdempotentElem.Induction
-        (isIdempotentElem_lastColorIdempotent P n j) (lastColorMap P n j).toRingHom
-        ((colorRestrictionFunctor P n i).obj M) :=
-      AddMonoidHom.mk' (fun b ↦ IsIdempotentElem.Induction.tmul _ _ b w)
-        (fun _ _ ↦ IsIdempotentElem.Induction.add_tmul _ _ _)
-    have hT (b) : IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P n j)
-        (lastColorMap P n j).toRingHom b w = T b := rfl
-    rw [hT, ← hd, map_sum, map_sum, map_sum]
+    rw [← hd, IsIdempotentElem.Induction.sum_tmul, map_sum, map_sum]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     generalize d x = c
     induction c using TensorProduct.inductionOn with
     | tmul r p => exact mackeyInv_mackeyHom_tmul_psi_prod_mul_concat M hij x.property r p w
-    | add c c' hc hc' => simp only [map_add, mul_add, hc, hc']
+    | add c c' hc hc' => simp only [map_add, mul_add, IsIdempotentElem.Induction.add_tmul, hc, hc']
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- `Φ` after the inverse piece at a crossing shuffle. -/
 private theorem colorRestrictionInclusion_mackeyHom_mackeyInvPiece (hij : i ≠ j)
-    {u : Perm (Fin (n + 1 + 1))} (h : IsCrossingShuffle n u)
+    {u : Perm (Fin (n + 1 + 1))} (h : IsLastLetterCrossingShuffle n u)
     (c : QuiverHeckeAlgebra P (n + 1) ⊗[k] QuiverHeckeAlgebra P 1) (m : M) :
     colorRestrictionInclusion P (n + 1) i _ (mackeyHom i j M (mackeyInvPiece i j M h.choose c m)) =
       IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P (n + 1) j)
-        (lastColorMap P (n + 1) j).toRingHom (((mackeyWord n u).map psi).prod *
+        (lastColorMap P (n + 1) j).toRingHom (((lastLetterShuffleWord n u).map psi).prod *
           concat P (n + 1) 1 ((lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) * c)) m := by
   induction c using TensorProduct.inductionOn with
   | tmul r p =>
@@ -781,10 +736,10 @@ private theorem colorRestrictionInclusion_mackeyHom_mackeyInvPiece (hij : i ≠ 
         blockMap P 0 (n + 1) (n + 1 + 1) (by omega) (lastColorIdempotent P n i * r) *
           lastColorIdempotent P (n + 1) j :=
       val_lastColorMap_apply P (n + 1) j _
-    rw [mackeyInvPiece, TensorProduct.liftAddHom_tmul, mackeyInvAux_apply,
-      colorRestrictionInclusion_mackeyHom_tmul, colorRestrictionInclusion_colorRestrictionMk,
+    rw [mackeyInvPiece_tmul, colorRestrictionInclusion_mackeyHom_tmul,
+      colorRestrictionInclusion_colorRestrictionMk,
       ← mul_smul, IsIdempotentElem.Induction.tmul_smul, hφ,
-      blockMap_mul_lastColorIdempotent_mul_psi_mul_blockMap hij, psi_prod_mackeyWord n h]
+      blockMap_mul_lastColorIdempotent_mul_psi_mul_blockMap hij, psi_prod_lastLetterShuffleWord n h]
   | add c c' hc hc' =>
     simp only [map_add, add_apply, mul_add, hc, hc', IsIdempotentElem.Induction.add_tmul]
 
@@ -805,22 +760,17 @@ private theorem mackeyHom_mackeyInv (hij : i ≠ j)
       rw [hz, ← mul_assoc, (isIdempotentElem_lastColorIdempotent P (n + 1) i).eq]
     have hr : z * lastColorIdempotent P (n + 1) j = z := by
       rw [hz, mul_assoc, mul_assoc, (isIdempotentElem_lastColorIdempotent P (n + 1) j).eq]
-    let T : QuiverHeckeAlgebra P (n + 1 + 1) →+ IndM j M :=
-      AddMonoidHom.mk' (fun c ↦ IsIdempotentElem.Induction.tmul _ _ c m)
-        (fun _ _ ↦ IsIdempotentElem.Induction.add_tmul _ _ _)
-    have hT (c) : IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P (n + 1) j)
-        (lastColorMap P (n + 1) j).toRingHom c m = T c := rfl
     rw [mackeyInvTensor_tmul, mackeyInvBilin_apply, IsIdempotentElem.InductionBimodule.val_mk,
       map_sum, map_sum, IsIdempotentElem.Induction.smul_tmul,
-      ← IsIdempotentElem.Induction.tmul_mul_self, mul_assoc, ← hz, hT]
-    conv_rhs => rw [eq_sum_mackeyCoords z, map_sum]
+      ← IsIdempotentElem.Induction.tmul_mul_self, mul_assoc, ← hz]
+    conv_rhs => rw [eq_sum_mackeyCoords z, IsIdempotentElem.Induction.sum_tmul]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     obtain ⟨hcross, hzero⟩ := mackeyCoords_of_mem_corner hij hl hr u
-    by_cases h : IsCrossingShuffle n u.val
+    by_cases h : IsLastLetterCrossingShuffle n u.val
     · rw [mackeyInvSummand, dite_eq_left_of_eq_true (eq_true h),
-        colorRestrictionInclusion_mackeyHom_mackeyInvPiece M hij h, hcross h, hT]
+        colorRestrictionInclusion_mackeyHom_mackeyInvPiece M hij h, hcross h]
     · rw [mackeyInvSummand, dite_eq_right_of_eq_false (eq_false h), hzero h]
-      simp only [zero_apply, map_zero, mul_zero]
+      simp only [zero_apply, map_zero, mul_zero, IsIdempotentElem.Induction.zero_tmul]
   | add w w' hw hw' => rw [map_add, map_add, map_add, hw, hw', smul_add]
 
 end Inverse
@@ -848,25 +798,18 @@ def colorRestrictionCompColorInductionIso (hij : i ≠ j) :
       colorInductionFunctor.{u₁, u₂, v} P (n + 1) j ⋙ colorRestrictionFunctor P (n + 1) i :=
   NatIso.ofComponents
     (fun M ↦ (mackeyEquiv (M := M) i j hij).toModuleIso)
-    (fun {M M'} f ↦ ModuleCat.hom_ext (IsIdempotentElem.Induction.hom_ext fun w ↦ by
-      refine colorRestriction_ext ?_
-      -- Composites of module homomorphisms act by composition, and the components of the
-      -- isomorphism act by the Mackey map.
-      change colorRestrictionInclusion P (n + 1) i (IndM j M') (mackeyHom i j M'
-          (((colorInductionFunctor P n j).map ((colorRestrictionFunctor P n i).map f)).hom
-            (IsIdempotentElem.Induction.tmul _ _ 1 w))) =
-        colorRestrictionInclusion P (n + 1) i (IndM j M')
-          (((colorRestrictionFunctor P (n + 1) i).map
-            ((colorInductionFunctor P (n + 1) j).map f)).hom
-              (mackeyHom i j M (IsIdempotentElem.Induction.tmul _ _ 1 w)))
-      rw [IsIdempotentElem.Induction.functor_map_tmul, colorRestrictionInclusion_mackeyHom_tmul,
-        colorRestrictionInclusion_map]
-      exact (((colorRestrictionInclusion_map ((colorInductionFunctor P (n + 1) j).map f) _).trans
-        (congrArg _ (colorRestrictionInclusion_mackeyHom_tmul M 1 w))).trans
-          (IsIdempotentElem.Induction.functor_map_tmul _ _ _ _ _)).symm))
+    (fun f ↦ (colorRestrictionCompColorInductionHom P n i j).naturality f)
+
+/-- For distinct colours the crossing is the forward map of the Mackey isomorphism. -/
+@[simp]
+theorem colorRestrictionCompColorInductionIso_hom (hij : i ≠ j) :
+    (colorRestrictionCompColorInductionIso P n i j hij).hom =
+      colorRestrictionCompColorInductionHom P n i j := by
+  rfl
 
 /-- **The Mackey isomorphism on pure tensors.** `b ⊗ v ↦ b e(n + 1, i) ψₙ ⊗ v`, where `b ∈ Rₙ₊₁` is
 placed on the first `n + 1` strands of `Rₙ₊₂`. -/
+@[simp↓]
 theorem colorRestrictionInclusion_colorRestrictionCompColorInductionIso_hom_app_tmul
     (hij : i ≠ j)
     (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1))) (b : QuiverHeckeAlgebra P (n + 1))

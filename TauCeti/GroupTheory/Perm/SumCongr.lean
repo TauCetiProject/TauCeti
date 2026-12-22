@@ -662,6 +662,7 @@ theorem finSumPerm_apply_of_lt (σ : Perm (Fin m)) (τ : Perm (Fin n))
   rfl
 
 /-- Adjoining a single fixed point fixes the last letter. -/
+@[simp]
 theorem finSumPerm_one_apply_last (σ : Perm (Fin m)) :
     finSumPerm σ (1 : Perm (Fin 1)) (Fin.last m) = Fin.last m := by
   have h : Fin.natAdd m (0 : Fin 1) = Fin.last m := Fin.ext (by simp)

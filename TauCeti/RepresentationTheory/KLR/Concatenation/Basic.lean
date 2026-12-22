@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.OneStrand
 public import TauCeti.RepresentationTheory.KLR.Symmetries.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Concatenation of quiver Hecke algebras
@@ -291,6 +292,14 @@ end Block
 section LastCrossing
 
 variable {n : ℕ}
+
+omit [Fintype I] [DecidableEq I] in
+/-- A one-strand block selects the colour at its starting strand. -/
+theorem oneStrand_seq_eq_const_iff {m : ℕ} (s : Fin m → I) (a : ℕ)
+    (ha : a + 1 ≤ m) (l : I) :
+    (fun r : Fin 1 ↦ s ⟨a + r, by omega⟩) = (fun _ ↦ l) ↔ s ⟨a, by omega⟩ = l :=
+  ⟨fun h ↦ by simpa using congrFun h 0, fun h ↦ funext fun r ↦ by
+    rw [Fin.fin_one_eq_zero r]; simpa using h⟩
 
 /-- A one-strand idempotent moves through `ψₙ` between the strands `n` and `n + 1` that it
 exchanges. -/
@@ -588,11 +597,7 @@ theorem commute_blockMap_last_of_mem_range_concat {n : ℕ} (b : QuiverHeckeAlge
 theorem commute_one_tmul {n : ℕ} (q : QuiverHeckeAlgebra P 1)
     (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P 1) :
     Commute ((1 : QuiverHeckeAlgebra P n) ⊗ₜ[k] q) c := by
-  induction c using TensorProduct.inductionOn with
-  | tmul r p =>
-    rw [commute_iff_eq, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-      one_mul, mul_one, (commute_oneStrand q p).eq]
-  | add c c' hc hc' => exact hc.add_right hc'
+  exact Algebra.TensorProduct.commute_one_tmul_of_forall q (commute_oneStrand q) c
 
 end Concat
 

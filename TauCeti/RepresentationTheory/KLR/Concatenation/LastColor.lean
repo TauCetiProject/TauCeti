@@ -51,19 +51,31 @@ theorem lastColorIdempotent_def (i : I) :
 @[simp]
 theorem lastColorIdempotent_mul_e (i : I) (s : Fin (n + 1) → I) :
     lastColorIdempotent P n i * e s = if s (Fin.last n) = i then e s else 0 := by
-  have h : (fun r : Fin 1 ↦ s ⟨n + r, by omega⟩) = (fun _ ↦ i) ↔ s (Fin.last n) = i :=
-    ⟨fun h ↦ by simpa [Fin.last] using congrFun h 0, fun h ↦ funext fun r ↦ by
-      rw [Fin.fin_one_eq_zero r]; simpa [Fin.last] using h⟩
-  simp only [lastColorIdempotent_def, blockMap_e_mul_e, h]
+  simp only [lastColorIdempotent_def, blockMap_e_mul_e,
+    oneStrand_seq_eq_const_iff s n (by omega) i, Fin.last]
 
 /-- Cutting a sequence idempotent on the right keeps exactly sequences ending in `i`. -/
 @[simp]
 theorem e_mul_lastColorIdempotent (i : I) (s : Fin (n + 1) → I) :
     e s * lastColorIdempotent P n i = if s (Fin.last n) = i then e s else 0 := by
-  have h : (fun r : Fin 1 ↦ s ⟨n + r, by omega⟩) = (fun _ ↦ i) ↔ s (Fin.last n) = i :=
-    ⟨fun h ↦ by simpa [Fin.last] using congrFun h 0, fun h ↦ funext fun r ↦ by
-      rw [Fin.fin_one_eq_zero r]; simpa [Fin.last] using h⟩
-  simp only [lastColorIdempotent_def, e_mul_blockMap_e, h]
+  simp only [lastColorIdempotent_def, e_mul_blockMap_e,
+    oneStrand_seq_eq_const_iff s n (by omega) i, Fin.last]
+
+/-- Last-colour idempotents are pairwise orthogonal. -/
+@[simp]
+theorem lastColorIdempotent_mul_lastColorIdempotent (i j : I) :
+    lastColorIdempotent P n i * lastColorIdempotent P n j =
+      if i = j then lastColorIdempotent P n i else 0 := by
+  have h : (fun _ : Fin 1 ↦ i) = (fun _ ↦ j) ↔ i = j :=
+    Function.const_inj
+  by_cases hij : i = j <;>
+    simp [lastColorIdempotent_def, ← map_mul, e_mul_e, h, hij]
+
+/-- The last-colour idempotents sum to the unit. -/
+theorem sum_lastColorIdempotent : ∑ i, lastColorIdempotent P n i = 1 := by
+  apply eq_of_forall_mul_e_eq
+  intro s
+  simp [Finset.sum_mul, lastColorIdempotent_mul_e]
 
 /-- The last-strand idempotent `e(n, i)` is idempotent. -/
 theorem isIdempotentElem_lastColorIdempotent (i : I) :
@@ -76,6 +88,44 @@ variable {P n}
 theorem commute_blockMap_lastColorIdempotent (z : QuiverHeckeAlgebra P n) (i : I) :
     Commute (blockMap P 0 n (n + 1) (by omega) z) (lastColorIdempotent P n i) :=
   commute_blockMap _ _ (by omega) z _
+
+/-- The idempotent `e(n, i) ⊗ e(j)` of `Rₙ₊₂`, as a product of one-strand idempotents on the last
+two strands. -/
+theorem concat_lastColorIdempotent_tmul_e (i j : I) :
+    concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) =
+      blockMap P n 1 (n + 1 + 1) (by omega) (e fun _ ↦ i) *
+        blockMap P (n + 1) 1 (n + 1 + 1) (by omega) (e fun _ ↦ j) := by
+  rw [concat_tmul, lastColorIdempotent_def, blockMap_blockMap]
+  simp only [Nat.zero_add]
+
+/-- Cutting `ψₙ` by the last-strand idempotents of colours `i` above and `j` below leaves `ψₙ`
+followed by the idempotent `e(n, i) ⊗ e(j)` reading `i` on strand `n` and `j` on strand `n + 1`. -/
+theorem lastColorIdempotent_mul_psi_mul_lastColorIdempotent (i j : I) :
+    lastColorIdempotent P (n + 1) i * psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
+        lastColorIdempotent P (n + 1) j =
+      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
+        concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) := by
+  rw [concat_lastColorIdempotent_tmul_e, lastColorIdempotent_def, lastColorIdempotent_def,
+    blockMap_last_e_mul_psi, mul_assoc]
+
+/-- Cutting a sequence idempotent by `e(n, i) ⊗ e(j)` keeps it exactly when the sequence reads
+`i` and `j` on the last two strands. -/
+@[simp↓]
+theorem concat_lastColorIdempotent_tmul_e_mul_e (i j : I) (s : Fin (n + 1 + 1) → I) :
+    concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) * e s =
+      if s ⟨n, by omega⟩ = i ∧ s ⟨n + 1, by omega⟩ = j then e s else 0 := by
+  rw [concat_lastColorIdempotent_tmul_e, mul_assoc]
+  simp only [blockMap_e_mul_e, oneStrand_seq_eq_const_iff s n (by omega) i,
+    oneStrand_seq_eq_const_iff s (n + 1) (by omega) j, mul_ite, mul_zero, ite_and]
+  split_ifs <;> rfl
+
+/-- Placing `e(n, j)` on the first `n + 1` strands of `Rₙ₊₂` reads `j` on strand `n`. -/
+@[simp]
+theorem blockMap_lastColorIdempotent (j : I) :
+    blockMap P 0 (n + 1) (n + 1 + 1) (by omega) (lastColorIdempotent P n j) =
+      blockMap P n 1 (n + 1 + 1) (by omega) (e fun _ ↦ j) := by
+  rw [lastColorIdempotent_def, blockMap_blockMap]
+  simp only [Nat.zero_add]
 
 variable (P n)
 
@@ -107,6 +157,10 @@ theorem colorRestrictionFunctor_def (i : I) :
       (isIdempotentElem_lastColorIdempotent P n i).cornerFunctor ⋙
         ModuleCat.restrictScalars (lastColorMap P n i).toRingHom :=
   (rfl)
+
+instance (i : I) : (colorRestrictionFunctor.{u₁, u₂, v} P n i).Additive := by
+  rw [colorRestrictionFunctor_def]
+  infer_instance
 
 /-- **Induction with last colour `i`**, `N ↦ Rₙ₊₁ e(n, i) ⊗_{Rₙ} N`, from `Rₙ`-modules to
 `Rₙ₊₁`-modules. This is the functor `Fᵢ` on all colour sequences. -/

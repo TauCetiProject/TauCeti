@@ -233,6 +233,14 @@ theorem add_tmul (b b' : B) (n : N) :
   rw [tmul_def, InductionBimodule.mk_add, TauCeti.BalancedTensorProduct.add_tmul]
   rfl
 
+/-- Induction tensors distribute over finite sums in the left argument. -/
+theorem sum_tmul {ι : Type*} (s : Finset ι) (b : ι → B) (n : N) :
+    tmul he φ (∑ i ∈ s, b i) n = ∑ i ∈ s, tmul he φ (b i) n := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, add_tmul, ih]
+
 theorem tmul_add (b : B) (n n' : N) :
     tmul he φ b (n + n') = tmul he φ b n + tmul he φ b n' :=
   TauCeti.BalancedTensorProduct.tmul_add ℤ A _ n n'

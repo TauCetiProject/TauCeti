@@ -929,7 +929,7 @@ theorem adjoin_range_e_union_range_y_union_range_psi :
 
 /-- Two representations are intertwined by `X`, `f z * X = X * g z`, as soon as they are on the
 generators `e(i)`, `yᵣ` and `ψᵣ`. -/
-theorem map_mul_eq_mul_map_of_generators {B : Type*} [Ring B] [Algebra k B]
+theorem map_mul_eq_mul_map_of_generators {B : Type*} [Semiring B] [Algebra k B]
     (f g : QuiverHeckeAlgebra P n →ₐ[k] B) (X : B)
     (he : ∀ i, f (e i) * X = X * g (e i)) (hy : ∀ r, f (y r) * X = X * g (y r))
     (hpsi : ∀ r, f (psi r) * X = X * g (psi r)) (z : QuiverHeckeAlgebra P n) :
@@ -945,7 +945,7 @@ theorem map_mul_eq_mul_map_of_generators {B : Type*} [Ring B] [Algebra k B]
   | mul a b _ _ ha hb => rw [map_mul, map_mul, mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
 
 /-- A representation commutes with an element as soon as its values on the generators do. -/
-theorem commute_map_of_commute {B : Type*} [Ring B] [Algebra k B]
+theorem commute_map_of_commute {B : Type*} [Semiring B] [Algebra k B]
     (f : QuiverHeckeAlgebra P n →ₐ[k] B) {c : B} (he : ∀ i, Commute (f (e i)) c)
     (hy : ∀ r, Commute (f (y r)) c) (hpsi : ∀ r, Commute (f (psi r)) c)
     (z : QuiverHeckeAlgebra P n) : Commute (f z) c :=
