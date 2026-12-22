@@ -43,7 +43,9 @@ unit laws, and `ProbabilityTheory.gaussianReal 0 1` and
 characterizations `MeasureTheory.Measure.isUnitLaw_iff_eq_rademacherMeasure`,
 `MeasureTheory.Measure.isUnitLaw_iff_eq_phaseLaw`,
 `MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_gaussianReal` and
-`MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_properComplexGaussianScalar`.
+`MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_properComplexGaussianScalar`. The conjugate of
+a unit law is a unit law (`MeasureTheory.Measure.IsUnitLaw.map_star`), so a unit probability law
+is invariant under conjugation (`MeasureTheory.Measure.IsUnitLaw.map_star_eq`).
 
 Every positive moment of a unit probability law is one
 (`MeasureTheory.Measure.IsUnitLaw.eLpNorm_id`); a unit law of finite mass has finite moments at
@@ -156,6 +158,26 @@ theorem IsUnitLaw.unique {μ ν : Measure 𝕜} [IsProbabilityMeasure μ] [IsPro
     μ = (μ.prod ν).map (fun p ↦ p.1 • p.2) := by
       simpa [Function.comp_def, smul_eq_mul, mul_comm] using hright.symm
     _ = ν := hleft
+
+/-- The image of a unit law under complex conjugation is a unit law. -/
+theorem IsUnitLaw.map_star {ν : Measure 𝕜} (hν : IsUnitLaw ν) : IsUnitLaw (ν.map star) := by
+  have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  refine isUnitLaw_iff.2 ⟨?_, fun a ha ↦ ?_⟩
+  · rw [ae_map_iff hs.aemeasurable (measurableSet_eq_fun measurable_norm measurable_const)]
+    filter_upwards [hν.ae_norm_eq_one] with z hz
+    simpa using hz
+  · have hcomp : (a * ·) ∘ (star : 𝕜 → 𝕜) = star ∘ (star a * ·) := by
+      ext z
+      simp [mul_comm]
+    rw [map_map (measurable_const_mul a) hs, hcomp, ← map_map hs (measurable_const_mul _),
+      hν.map_const_mul (by simpa using ha)]
+
+/-- A unit probability law is invariant under complex conjugation. -/
+theorem IsUnitLaw.map_star_eq {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) :
+    ν.map star = ν :=
+  haveI : IsProbabilityMeasure (ν.map star) :=
+    (isProbabilityMeasure_map_iff continuous_star.measurable.aemeasurable).2 inferInstance
+  hν.map_star.unique hν
 
 /-- The Rademacher law, the symmetric law on `{-1, 1}`, is a unit law. -/
 @[simp]
