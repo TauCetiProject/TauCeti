@@ -36,6 +36,8 @@ frame variable are evaluated by orthogonality of characters on `O`
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.adaptedFrame_dualI_eq_transpose`: the dual rows `I^∨` of the adapted
+  frame read through `π` are the transpose of the block `I` read through `π ∘ conj`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`: the slice of a local
   datum standard in the adapted frame.
 
@@ -47,7 +49,9 @@ at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/gr
 states the result for the slices of the theta functional and the fixed volume on a semilocal
 field; here `T` is any family with the mixed law of the induced splitting, and the integrals over
 `O` are taken against the Haar measure on `F` giving `O` mass one, which exists since `O` is
-compact (`TauCeti.ReadsAt.isCompact`).
+compact (`TauCeti.ReadsAt.isCompact`). The transposition of the frames read through `π` and
+`π ∘ conj` is the step `h_frame` of `New.Exchange.homSlice_localDatum_stdColDatum` in
+`src/New/Determinant/Exchange/RemovingPlanes.lean` of the same repository and commit.
 -/
 
 public section
@@ -119,6 +123,16 @@ def adaptedFrame : IntegralFrame O n n₀ p where
 
 @[simp] theorem adaptedFrame_dualL :
     (adaptedFrame hD h).dualL = D.finiteSplitting.lCoord.map π := (rfl)
+
+/-- The dual rows `I^∨` of the adapted frame read through `π` are the transpose of the block `I` of
+the adapted frame read through `π ∘ conj`: both are read from `x⁻¹ ι x₀`, whose coordinates are its
+conjugate transpose. -/
+theorem adaptedFrame_dualI_eq_transpose :
+    (adaptedFrame hD h).dualI = (adaptedFrame hD h.comp_star).Iᵀ := by
+  ext i j
+  simp only [adaptedFrame_dualI, adaptedFrame_I, map_apply, transpose_apply, RingHom.comp_apply,
+    starRingEnd_apply, ιCoord_def, inv_one, Matrix.one_mul, Matrix.mul_one]
+  rw [← conjTranspose_apply]
 
 end AdaptedFrame
 
