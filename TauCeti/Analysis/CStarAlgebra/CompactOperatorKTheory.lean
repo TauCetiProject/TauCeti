@@ -183,14 +183,17 @@ private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
       EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n).range = 1 :=
   finrank_range_compactRankOne ((EuclideanSpace.basisFun n ℂ).orthonormal.1 i)
 
-/-- The cancellation step of the two theorems below: if the corners `c` and `c'` become the same
-bijection after composition with `F`, and `c` is bijective, then `F` is injective and `c = c'`. -/
-private theorem eq_of_comp_eq_of_bijective {X Y Z : Type*} [AddZeroClass X] [AddZeroClass Y]
-    [AddZeroClass Z] {F : Y →+ Z} {c c' : X →+ Y} {G G' : X →+ Z} (hc : Function.Bijective c)
-    (hG : Function.Bijective G) (h : F.comp c = G) (h' : F.comp c' = G') (hGG' : G = G') :
-    c = c' := by
+/-- The cancellation step of the two theorems below: if the homomorphisms `c` and `c'` become the
+same bijection after composition with `F`, and `c` is bijective, then `F` is injective and
+`c = c'`. -/
+@[to_additive addMonoidHom_eq_of_comp_eq_of_bijective /-- The additive version of
+`monoidHom_eq_of_comp_eq_of_bijective`, for `K₀`. -/]
+private theorem monoidHom_eq_of_comp_eq_of_bijective {X Y Z : Type*} [MulOneClass X]
+    [MulOneClass Y] [MulOneClass Z] {F : Y →* Z} {c c' : X →* Y} {G G' : X →* Z}
+    (hc : Function.Bijective c) (hG : Function.Bijective G) (h : F.comp c = G)
+    (h' : F.comp c' = G') (hGG' : G = G') : c = c' := by
   subst h h'
-  exact (AddMonoidHom.cancel_left ((Function.Bijective.of_comp_iff F hc).1 hG).1).1 hGG'
+  exact (MonoidHom.cancel_left ((Function.Bijective.of_comp_iff F hc).1 hG).1).1 hGG'
 
 /-- The isomorphism `K₀(A) ≃ K₀(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
@@ -199,7 +202,8 @@ theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) 
       map (CStarMatrix.singleNonUnitalStarAlgHom A j) := by
   let _ : PartialOrder A := CStarAlgebra.spectralOrder A
   let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
-  exact eq_of_comp_eq_of_bijective (F := map (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)))
+  exact addMonoidHom_eq_of_comp_eq_of_bijective
+    (F := map (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)))
     (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)
     (map_tmulProjection_compact_bijective _ (finrank_range_euclidean i))
     (by rw [← map_comp, tensorHom_comp_single]) (by rw [← map_comp, tensorHom_comp_single])
@@ -207,12 +211,12 @@ theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) 
 
 /-- The isomorphism `K₁(A) ≃ K₁(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
-theorem UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) :
+theorem UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_eq [PartialOrder A]
+    [StarOrderedRing A] (i j : n) :
     map (CStarMatrix.singleNonUnitalStarAlgHom A i) =
-      map (CStarMatrix.singleNonUnitalStarAlgHom A j) := by
-  let _ : PartialOrder A := CStarAlgebra.spectralOrder A
-  let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
-  exact eq_of_comp_eq_of_bijective (F := map (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)))
+      map (CStarMatrix.singleNonUnitalStarAlgHom A j) :=
+  monoidHom_eq_of_comp_eq_of_bijective
+    (F := map (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)))
     (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)
     (map_tmulProjection_compact_bijective _ (finrank_range_euclidean i))
     (by rw [← map_comp, tensorHom_comp_single]) (by rw [← map_comp, tensorHom_comp_single])

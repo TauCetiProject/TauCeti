@@ -125,12 +125,11 @@ namespace UnitizationKOne
 variable {A : Type*} [NonUnitalCStarAlgebra A]
 
 /-- **Matrix stability of `K₁`.** The corner embedding `a ↦ a eᵢᵢ` of a C⋆-algebra, unital or not,
-into its C⋆-matrices induces a bijection on `K₁`. -/
-theorem map_cstarMatrix_singleNonUnitalStarAlgHom_bijective {n : Type*} [Fintype n]
-    [DecidableEq n] (i : n) :
+into its C⋆-matrices induces a bijection on `K₁`. The order on `A` is part of the statement: the
+norm of `M_n(A)`, which `K₁` depends on, is defined through it. -/
+theorem map_cstarMatrix_singleNonUnitalStarAlgHom_bijective [PartialOrder A] [StarOrderedRing A]
+    {n : Type*} [Fintype n] [DecidableEq n] (i : n) :
     Function.Bijective (map (CStarMatrix.singleNonUnitalStarAlgHom A i)) := by
-  let _ : PartialOrder A := CStarAlgebra.spectralOrder A
-  let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
   -- compare with the corner embedding `a ↦ a ⊗ eᵢᵢ` into `A ⊗min M_n(ℂ)`
   have he := CStarMatrix.isMatrixUnitFamily_matrixUnit n
   have h : (he.tensorHom A (.refl n)).comp (CStarMatrix.singleNonUnitalStarAlgHom A i) =
