@@ -364,17 +364,8 @@ theorem padicTwoOddity_eq_sign_add_sum_padicExcess (a : ℚˣ) {S : Finset Nat.P
 /-- Every `a ∈ ℚˣ` has nonzero valuation at only finitely many odd primes. -/
 private theorem exists_finset_covers (a : ℚˣ) :
     ∃ T : Finset Nat.Primes, (∀ p ∈ T, (p : ℕ) ≠ 2) ∧ Covers T a := by
-  -- Such a prime divides the numerator or the denominator of `a`.
-  have hfin : {p : Nat.Primes | (p : ℕ) ≠ 2 ∧ padicValRat p (a : ℚ) ≠ 0}.Finite := by
-    refine ((((a : ℚ).num.natAbs * (a : ℚ).den).primeFactors.finite_toSet).preimage
-      Subtype.val_injective.injOn).subset fun p ⟨_, hv⟩ ↦ ?_
-    have hn : (a : ℚ).num.natAbs * (a : ℚ).den ≠ 0 :=
-      mul_ne_zero (Int.natAbs_ne_zero.mpr (Rat.num_ne_zero.mpr a.ne_zero)) (a : ℚ).den_ne_zero
-    refine Nat.mem_primeFactors.mpr ⟨p.prop, ?_, hn⟩
-    by_contra hdvd
-    have : Fact (p : ℕ).Prime := ⟨p.prop⟩
-    exact hv ((padicValRat.eq_zero_iff a.ne_zero).mpr ⟨fun h ↦ hdvd (dvd_mul_of_dvd_left h _),
-      fun h ↦ hdvd (dvd_mul_of_dvd_right h _)⟩)
+  have hfin : {p : Nat.Primes | (p : ℕ) ≠ 2 ∧ padicValRat p (a : ℚ) ≠ 0}.Finite :=
+    (padicValRat.finite_setOf_ne_zero (a : ℚ)).subset fun _ hp ↦ hp.2
   exact ⟨hfin.toFinset, fun p hp ↦ (hfin.mem_toFinset.mp hp).1,
     fun p hp hv ↦ hfin.mem_toFinset.mpr ⟨hp, hv⟩⟩
 

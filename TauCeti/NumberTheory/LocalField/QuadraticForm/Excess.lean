@@ -283,68 +283,62 @@ theorem padicTwoOddity_mul (a b : ℚ_[2]ˣ) :
 
 /-! ### Square classes and isometries of diagonal forms -/
 
+/-- A function on a commutative group that is unchanged by multiplying by squares is constant on
+square classes: if `ab` is a square, then `f a = f b`. -/
+private theorem eq_of_isSquare_mul_of_mul_mul_self {G M : Type*} [CommGroup G] {f : G → M}
+    (hf : ∀ a s, f (a * (s * s)) = f a) {a b : G} (h : IsSquare (a * b)) : f a = f b := by
+  obtain ⟨c, hc⟩ := h
+  have hb : b = a * (c / a * (c / a)) := by
+    rw [div_mul_div_comm, ← hc]
+    simp
+  rw [hb, hf]
+
+/-- The decomposition `a s² = p ^ (α + 2β) (u v²)` of `a s²`, for `a = p ^ α u` and `s = p ^ β v`
+with `u` and `v` units of `ℤ_p`. -/
+private theorem coe_mul_mul_self_eq (a s : ℚ_[p]ˣ) :
+    ((a * (s * s) : ℚ_[p]ˣ) : ℚ_[p]) =
+      (p : ℚ_[p]) ^ ((a : ℚ_[p]).valuation + (s : ℚ_[p]).valuation + (s : ℚ_[p]).valuation) *
+        ((padicUnitPart p a * (padicUnitPart p s * padicUnitPart p s) : ℤ_[p]ˣ) : ℤ_[p]) := by
+  have hp0 : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  conv_lhs => rw [Units.val_mul, Units.val_mul, coe_eq_zpow_valuation_mul_padicUnitPart a,
+    coe_eq_zpow_valuation_mul_padicUnitPart s]
+  rw [zpow_add₀ hp0, zpow_add₀ hp0]
+  push_cast
+  ring
+
 /-- Multiplying by a square does not change the `p`-excess. -/
 private theorem padicExcess_mul_mul_self (a s : ℚ_[p]ˣ) :
     padicExcess p (a * (s * s)) = padicExcess p a := by
   classical
-  have ha := coe_eq_zpow_valuation_mul_padicUnitPart a
-  have hs := coe_eq_zpow_valuation_mul_padicUnitPart s
-  set α := (a : ℚ_[p]).valuation
-  set β := (s : ℚ_[p]).valuation
-  set u := padicUnitPart p a
   set v := padicUnitPart p s
-  have hp0 : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  have h : ((a * (s * s) : ℚ_[p]ˣ) : ℚ_[p]) = (p : ℚ_[p]) ^ (α + β + β) *
-      ((u * (v * v) : ℤ_[p]ˣ) : ℤ_[p]) := by
-    rw [Units.val_mul, Units.val_mul, ha, hs, zpow_add₀ hp0, zpow_add₀ hp0]
-    push_cast
-    ring
-  rw [padicExcess_of_eq h, padicExcess_of_eq ha, Units.val_mul, Units.val_mul,
+  rw [padicExcess_of_eq (coe_mul_mul_self_eq a s),
+    padicExcess_of_eq (coe_eq_zpow_valuation_mul_padicUnitPart a), Units.val_mul, Units.val_mul,
     (v.isUnit.mul v.isUnit).isSquare_mul_iff_right ⟨_, rfl⟩]
   simp [Int.odd_add, add_assoc]
 
 /-- **The `p`-excess is constant on square classes**: if `ab` is a square, then `a` and `b` have
 the same `p`-excess. -/
 theorem padicExcess_eq_of_isSquare_mul {a b : ℚ_[p]ˣ} (h : IsSquare (a * b)) :
-    padicExcess p a = padicExcess p b := by
-  obtain ⟨c, hc⟩ := h
-  have hb : b = a * (c * a⁻¹ * (c * a⁻¹)) := by
-    rw [mul_mul_mul_comm, ← hc, mul_mul_mul_comm, mul_inv_cancel, one_mul, mul_comm,
-      inv_mul_cancel_right]
-  rw [hb, padicExcess_mul_mul_self]
+    padicExcess p a = padicExcess p b :=
+  eq_of_isSquare_mul_of_mul_mul_self padicExcess_mul_mul_self h
 
 /-- Multiplying by a square does not change the oddity: a unit of `ℤ_2` has square `1` modulo
 eight. -/
 private theorem padicTwoOddity_mul_mul_self (a s : ℚ_[2]ˣ) :
     padicTwoOddity (a * (s * s)) = padicTwoOddity a := by
-  have ha := coe_eq_zpow_valuation_mul_padicUnitPart a
-  have hs := coe_eq_zpow_valuation_mul_padicUnitPart s
-  set α := (a : ℚ_[2]).valuation
-  set β := (s : ℚ_[2]).valuation
-  set u := padicUnitPart 2 a
   set v := padicUnitPart 2 s
-  have ha' : (a : ℚ_[2]) = 2 ^ α * (u : ℤ_[2]) := by exact_mod_cast ha
-  have hs' : (s : ℚ_[2]) = 2 ^ β * (v : ℤ_[2]) := by exact_mod_cast hs
-  have h : ((a * (s * s) : ℚ_[2]ˣ) : ℚ_[2]) = 2 ^ (α + β + β) *
-      ((u * (v * v) : ℤ_[2]ˣ) : ℤ_[2]) := by
-    rw [Units.val_mul, Units.val_mul, ha', hs', zpow_add₀ two_ne_zero, zpow_add₀ two_ne_zero]
-    push_cast
-    ring
   have hv : toZModPow 3 (v : ℤ_[2]) * toZModPow 3 (v : ℤ_[2]) = 1 :=
     isUnit_iff_toZModPow_three_mul_self.mp v.isUnit
-  rw [padicTwoOddity_of_eq h, padicTwoOddity_of_eq ha', Units.val_mul, Units.val_mul, map_mul,
-    map_mul, hv, mul_one]
+  rw [padicTwoOddity_of_eq (by exact_mod_cast coe_mul_mul_self_eq a s),
+    padicTwoOddity_of_eq (by exact_mod_cast coe_eq_zpow_valuation_mul_padicUnitPart a),
+    Units.val_mul, Units.val_mul, map_mul, map_mul, hv, mul_one]
   simp [Int.odd_add, add_assoc]
 
 /-- **The oddity is constant on square classes**: if `ab` is a square, then `a` and `b` have the
 same oddity. -/
 theorem padicTwoOddity_eq_of_isSquare_mul {a b : ℚ_[2]ˣ} (h : IsSquare (a * b)) :
-    padicTwoOddity a = padicTwoOddity b := by
-  obtain ⟨c, hc⟩ := h
-  have hb : b = a * (c * a⁻¹ * (c * a⁻¹)) := by
-    rw [mul_mul_mul_comm, ← hc, mul_mul_mul_comm, mul_inv_cancel, one_mul, mul_comm,
-      inv_mul_cancel_right]
-  rw [hb, padicTwoOddity_mul_mul_self]
+    padicTwoOddity a = padicTwoOddity b :=
+  eq_of_isSquare_mul_of_mul_mul_self padicTwoOddity_mul_mul_self h
 
 /-- **The `p`-excess of a diagonal form is an isometry invariant.** At an odd prime `p`, if the
 diagonal forms `⟨w i⟩` and `⟨w' k⟩` over `ℚ_p` are isometric, then
