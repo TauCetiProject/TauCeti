@@ -24,13 +24,11 @@ public section
 open Filter UpperHalfPlane
 open scoped ContRepresentation Manifold Topology
 
-namespace TauCeti
-
-section UpperHalfPlaneFunctionTransport
-
 variable {G V W : Type*} [Monoid G]
   [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W]
   {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ G W}
+
+namespace ContIntertwiningMap
 
 /-- A bounded complex-linear intertwiner preserves holomorphy on the upper half-plane. -/
 theorem mdifferentiable_intertwiner (T : π →ⁱL ρ) {F : ℍ → V}
@@ -41,13 +39,11 @@ theorem mdifferentiable_intertwiner (T : π →ⁱL ρ) {F : ℍ → V}
 /-- Pointwise application of a bounded intertwiner preserves boundedness at `i∞`. -/
 theorem isBoundedAtImInfty_intertwiner (T : π →ⁱL ρ) {F : ℍ → V}
     (hF : IsBoundedAtImInfty F) : IsBoundedAtImInfty (fun z => T (F z)) :=
-  boundedAtFilter_intertwiner T hF
+  T.boundedAtFilter_intertwiner hF
 
 /-- Pointwise application of a bounded intertwiner preserves vanishing at `i∞`. -/
 theorem isZeroAtImInfty_intertwiner (T : π →ⁱL ρ) {F : ℍ → V}
     (hF : IsZeroAtImInfty F) : IsZeroAtImInfty (fun z => T (F z)) :=
-  zeroAtFilter_intertwiner T hF
+  T.zeroAtFilter_intertwiner hF
 
-end UpperHalfPlaneFunctionTransport
-
-end TauCeti
+end ContIntertwiningMap

@@ -24,8 +24,9 @@ functions through invariant complements, stable quotients, and conjugate-dual eq
 * `OrthonormalBasis.conjugateToDualLinearEquiv` and
   `ContRepresentation.IsUnitary.conjugateEquivContragredient` identify the conjugate
   representation—not the original representation—with its contragredient.
-* `TauCeti.IsCovariant.comp_intertwiner` and the analytic transport lemmas preserve covariance,
-  holomorphy, exponential comparison, boundedness, and vanishing under bounded intertwiners.
+* `ContRepresentation.IsCovariant.comp_intertwiner` and the analytic transport lemmas preserve
+  covariance, holomorphy, exponential comparison, boundedness, and vanishing under bounded
+  intertwiners.
 
 The declarations live in the corresponding inner-product and representation-theory modules so
 that unrelated consumers do not need to import a roadmap-specific implementation file.

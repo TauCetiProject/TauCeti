@@ -22,24 +22,26 @@ public section
 open Asymptotics Filter
 open scoped ContRepresentation Topology
 
-namespace TauCeti
-
-section FunctionTransport
-
 variable {G X V W : Type*} [Monoid G] [MulAction G X]
   [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W]
   {π : ContRepresentation ℂ G V} {ρ : ContRepresentation ℂ G W}
+
+namespace ContRepresentation
 
 /-- Covariance of a vector-valued function, with an arbitrary scalar automorphy factor. -/
 def IsCovariant (π : ContRepresentation ℂ G V) (j : G → X → ℂ) (F : X → V) : Prop :=
   ∀ g x, F (g • x) = j g x • π g (F x)
 
 /-- A continuous intertwiner preserves covariance. -/
-theorem IsCovariant.comp_intertwiner (T : π →ⁱL ρ) {j : G → X → ℂ} {F : X → V}
-    (hF : IsCovariant π j F) : IsCovariant ρ j (fun x => T (F x)) := by
+theorem IsCovariant.comp_intertwiner {j : G → X → ℂ} {F : X → V}
+    (hF : π.IsCovariant j F) (T : π →ⁱL ρ) : ρ.IsCovariant j (fun x => T (F x)) := by
   intro g x
   simp only
   rw [hF, map_smul, T.isIntertwining]
+
+end ContRepresentation
+
+namespace ContIntertwiningMap
 
 /-- A bounded intertwiner preserves an asymptotic comparison. -/
 theorem isBigO_intertwiner (T : π →ⁱL ρ) {α E : Type*} [Norm E] {l : Filter α}
@@ -59,6 +61,4 @@ theorem zeroAtFilter_intertwiner (T : π →ⁱL ρ) {α : Type*} {l : Filter α
   simpa only [map_zero] using
     T.toContinuousLinearMap.continuous.continuousAt.tendsto.comp hF
 
-end FunctionTransport
-
-end TauCeti
+end ContIntertwiningMap
