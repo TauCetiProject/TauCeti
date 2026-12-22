@@ -408,17 +408,25 @@ theorem exists_injective_quotient_pow_prod_of_injective {M' : Type*} [AddCommGro
     simp [this]
 
 /-- **(vi) Comparison of the doubled modules: counting generators.** Consider an exact sequence
-`0 → X → R ⧸ 𝔪 ^ k × M → R ⧸ 𝔪 ^ (k - a) × R ⧸ 𝔪 ^ b → 0` of modules of finite length in which
-`𝔪 ^ e` kills `M` and `e + a < k`, and an embedding of `X` in `R ⧸ 𝔪 ^ k' × M'`. Then for every
+`0 → X → R ⧸ 𝔪 ^ k × M → R ⧸ 𝔪 ^ (k - a) × R ⧸ 𝔪 ^ b → 0` in which `𝔪 ^ e` kills `M` and
+`e + a < k`, and an embedding of `X` in `R ⧸ 𝔪 ^ k' × M'` with `M'` of finite length. Then for every
 `j`, `𝔪 ^ j M` needs at most two more generators than `𝔪 ^ j M'`. -/
 theorem spanFinrank_pow_maximalIdeal_smul_top_le_add_two_of_exact {M' : Type*} [AddCommGroup M']
-    [Module R M'] (hM : IsFiniteLength R M) (hM' : IsFiniteLength R M')
+    [Module R M'] (hM' : IsFiniteLength R M')
     (hf : Function.Injective f) (hg : Function.Surjective g) (hfg : Function.Exact f g)
     (hMe : maximalIdeal R ^ e ≤ Module.annihilator R M) (hk : e + a < k) {k' : ℕ}
     {f' : X →ₗ[R] (R ⧸ maximalIdeal R ^ k') × M'} (hf' : Function.Injective f') (j : ℕ) :
     (maximalIdeal R ^ j • ⊤ : Submodule R M).spanFinrank ≤
       (maximalIdeal R ^ j • ⊤ : Submodule R M').spanFinrank + 2 := by
   have hXfl := ((isFiniteLength_quotient_maximalIdeal_pow (A := R) k').prod hM').of_injective hf'
+  -- by exactness, the middle term `R ⧸ 𝔪 ^ k × M`, and hence `M`, has finite length
+  have hB := (isFiniteLength_quotient_maximalIdeal_pow (A := R) (k - a)).prod
+    (isFiniteLength_quotient_maximalIdeal_pow (A := R) b)
+  have hM : IsFiniteLength R M := by
+    refine (Module.length_ne_top_iff.1 ?_).of_surjective (LinearMap.snd_surjective (R := R)
+      (M := R ⧸ maximalIdeal R ^ k) (M₂ := M))
+    rw [Module.length_eq_add_of_exact f g hf hg hfg]
+    exact WithTop.add_ne_top.2 ⟨Module.length_ne_top_iff.2 hXfl, Module.length_ne_top_iff.2 hB⟩
   -- `X` embeds in `R ⧸ 𝔪 ^ (e + a) × M'`, so `𝔪 ^ j X` needs at most one more generator than
   -- `𝔪 ^ j M'`
   obtain ⟨h, hh⟩ := exists_injective_quotient_pow_prod_of_injective hM' hf'
@@ -457,13 +465,11 @@ theorem exists_lt_and_le_of_exact {M' : Type*} [AddCommGroup M'] [Module R M'] {
     (hMe : maximalIdeal R ^ e ≤ Module.annihilator R M) (hk : e + a < k) {k' : ℕ}
     {f' : X →ₗ[R] (R ⧸ maximalIdeal R ^ k') × M'} (hf' : Function.Injective f') (i : ℕ)
     (hi : i + 2 < t) : ∃ hi' : i < t', d ⟨i + 2, hi⟩ ≤ d' ⟨i, hi'⟩ := by
-  have hM : IsFiniteLength R M := (IsFiniteLength.pi fun l ↦
-    isFiniteLength_quotient_maximalIdeal_pow (A := R) (d l)).of_injective φ.injective
   have hM' : IsFiniteLength R M' := (IsFiniteLength.pi fun l ↦
     isFiniteLength_quotient_maximalIdeal_pow (A := R) (d' l)).of_injective φ'.injective
   refine Fin.exists_lt_and_le_of_forall_card_le_add hd hd'
     (Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add hpos fun j ↦ ?_) i hi
-  have := spanFinrank_pow_maximalIdeal_smul_top_le_add_two_of_exact hM hM' hf hg hfg hMe hk hf' j
+  have := spanFinrank_pow_maximalIdeal_smul_top_le_add_two_of_exact hM' hf hg hfg hMe hk hf' j
   rwa [spanFinrank_pow_maximalIdeal_smul_top φ, spanFinrank_pow_maximalIdeal_smul_top φ'] at this
 
 end TauCeti.IsDiscreteValuationRing
