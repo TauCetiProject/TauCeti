@@ -25,6 +25,9 @@ and this product is squarefree.
 * `IsDedekindDomain.HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff`: `∏_{w ∈ s} 𝔭_w ≤ 𝔭_v`
   exactly when `v ∈ s`.
 * `IsDedekindDomain.HeightOneSpectrum.squarefree_prod_asIdeal`: `∏_{w ∈ s} 𝔭_w` is squarefree.
+* `Ideal.isRadical_of_squarefree`: a squarefree ideal is radical.
+* `Ideal.exists_heightOneSpectrum_notMem_of_squarefree`: an element outside a squarefree ideal
+  lies outside one of its prime divisors.
 
 ## Squarefree conductors supported on a set of primes
 
@@ -78,6 +81,25 @@ theorem squarefree_prod_asIdeal (s : Finset (HeightOneSpectrum R)) :
   Finset.squarefree_prod_of_pairwise_isCoprime (fun v _ _ _ hvw ↦
     v.prime.irreducible.isRelPrime_iff_not_dvd.2 (asIdeal_dvd_asIdeal_iff.not.2 hvw))
     fun v _ ↦ v.prime.squarefree
+
+/-- In a Dedekind domain a squarefree ideal is radical. -/
+theorem _root_.Ideal.isRadical_of_squarefree {I : Ideal R} (hI : Squarefree I) : I.IsRadical := by
+  rintro r ⟨n, hn⟩
+  rw [← Ideal.span_singleton_le_iff_mem, ← Ideal.dvd_iff_le]
+  refine hI.isRadical n _ ?_
+  rwa [Ideal.dvd_iff_le, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem]
+
+/-- In a Dedekind domain, an element outside a squarefree ideal `I` lies outside some height-one
+prime containing `I`. -/
+theorem _root_.Ideal.exists_heightOneSpectrum_notMem_of_squarefree {I : Ideal R}
+    (hI : Squarefree I) {r : R} (hr : r ∉ I) :
+    ∃ v : HeightOneSpectrum R, I ≤ v.asIdeal ∧ r ∉ v.asIdeal := by
+  by_contra! h
+  refine hr (Ideal.isRadical_of_squarefree hI ?_)
+  rw [Ideal.radical_eq_sInf, Ideal.mem_sInf]
+  rintro P ⟨hP, hPp⟩
+  have hI0 : I ≠ ⊥ := by simpa using hI.ne_zero
+  exact h ⟨P, hPp, fun h ↦ hI0 (le_bot_iff.1 (hP.trans h.le))⟩ hP
 
 end IsDedekindDomain.HeightOneSpectrum
 
