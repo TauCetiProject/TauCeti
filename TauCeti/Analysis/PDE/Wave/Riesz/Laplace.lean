@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.Riesz.Basic
-public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
-public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Orthochronous
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
@@ -15,15 +13,15 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Fourier.BochnerRiesz
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Boost
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
 
 /-!
 # The Laplace transform of the Riesz functions
 
 Let `E` be a real inner product space of dimension `n`, and `R(α)` the future Riesz function on
-Minkowski space `ℝ × E` (`TauCeti.Minkowski.rieszFunction`). For `Re α > n - 1` and a future
-timelike covector, written through the Minkowski form `η` as `η(k, ·)` with `k = (σ, ξ)`,
+Minkowski space `ℝ × E` (`TauCeti.Minkowski.rieszFunction`). For `n ≥ 1`, `Re α > n - 1` and a
+future timelike covector, written through the Minkowski form `η` as `η(k, ·)` with `k = (σ, ξ)`,
 `σ > ‖ξ‖`, the Laplace transform of `R(α)` is
 
 `∫ R(α)(p) e^{η(k, p)} dp = ∫ R(α)(t, x) e^{-σt + ⟪ξ, x⟫} dt dx = (σ² - ‖ξ‖²)^{-α/2}`.
@@ -40,11 +38,9 @@ analytically continued family with the Dirac measure at the origin.
 * `TauCeti.Minkowski.integral_rieszFunction_mk`: for `t > 0`, the integral of `R(α)` over the
   time slice `{t} × E` is the Riemann–Liouville kernel, `∫ R(α)(t, x) dx = t^{α-1}/Γ(α)`.
 * `TauCeti.Minkowski.integrable_rieszFunction_mk`: `R(α)` is integrable on every time slice.
-* `TauCeti.Minkowski.rieszFunction_map_of_mem_orthochronousSubgroup`: `R(α)` is invariant under
-  the orthochronous isometries of the Minkowski form.
 * `TauCeti.Minkowski.integrable_rieszFunction_mul_exp`,
-  `TauCeti.Minkowski.integral_rieszFunction_mul_exp`: the Laplace transform converges absolutely
-  and equals `(σ² - ‖ξ‖²)^{-α/2}`.
+  `TauCeti.Minkowski.integral_rieszFunction_mul_exp`: for `n ≥ 1`, the Laplace transform
+  converges absolutely and equals `(σ² - ‖ξ‖²)^{-α/2}`.
 
 ## Implementation notes
 
@@ -53,8 +49,9 @@ and `m_β(y) = (1 - ‖y‖²)^β` the Bochner–Riesz function (`TauCeti.bochne
 `π^{n/2} Γ(β + 1)/Γ(n/2 + β + 1)` is known. Legendre's duplication formula
 `Γ(α/2) Γ((α + 1)/2) = 2^{1-α} √π Γ(α)` turns the product of the constants into `1/Γ(α)`. The
 case `ξ = 0` then follows from Fubini's theorem and Euler's integral for `Γ(α)`. For general `ξ`,
-the Lorentz boost carrying `(s, 0)`, `s = √(σ² - ‖ξ‖²)`, to `(σ, ξ)` is an orthochronous isometry,
-so it preserves `R(α)` and Lebesgue measure and turns `η(k, ·)` into `η((s, 0), ·)`.
+the Lorentz boost carrying `(s, 0)`, `s = √(σ² - ‖ξ‖²)`, to `(σ, ξ)` is an orthochronous isometry
+(`TauCeti.orthochronousMinkowskiBoost`), so it preserves `R(α)` and Lebesgue measure and turns
+`η(k, ·)` into `η((s, 0), ·)`.
 
 ## References
 
@@ -133,86 +130,6 @@ private theorem rieszConst_mul_integral_bochnerRiesz (n : ℕ) {α : ℂ} (hα :
         rw [hπ, hdup, inv_mul_cancel₀ hΓ]
         field_simp
 
-/-! ### Lorentz invariance -/
-
-/-- **Lorentz invariance of the Riesz functions**: `R(α)` is invariant under every isometry of
-the Minkowski form that preserves the time orientation, `R(α)(g p) = R(α)(p)`. -/
-theorem rieszFunction_map_of_mem_orthochronousSubgroup {g : (minkowskiForm E).isometryGroup}
-    (hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) (α : ℂ) (p : ℝ × E) :
-    rieszFunction α ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p) = rieszFunction α p := by
-  -- The time cone of `(1, 0)` is the open future cone `{‖x‖ < t}`.
-  have htime : (minkowskiForm E).timeCone ((1 : ℝ), (0 : E)) = {q : ℝ × E | ‖q.2‖ < q.1} := by
-    ext q
-    rw [LinearMap.BilinForm.mem_timeCone, mem_ofPred_eq,
-      ← Prod.isTimelike_minkowskiForm_and_fst_pos_iff, minkowskiForm_apply]
-    simp
-  have hcone : ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ < ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ↔
-      ‖p.2‖ < p.1 := by
-    have h := (g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)).injective.mem_set_image
-      (s := (minkowskiForm E).timeCone ((1 : ℝ), (0 : E))) (a := p)
-    rw [LinearMap.BilinForm.mem_orthochronousSubgroup_iff.mp hg, htime] at h
-    exact h
-  have hγ : ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ^ 2 - ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ ^ 2 =
-      p.1 ^ 2 - ‖p.2‖ ^ 2 := by
-    have h := LinearMap.isometryGroup_map_app _ g p p
-    rw [minkowskiForm_apply_self, minkowskiForm_apply_self] at h
-    linarith
-  simp only [rieszFunction_def, hcone, hγ]
-
-/-! ### Lorentz boosts -/
-
-/-- The Lorentz boost carrying `(s, 0)` to `(σ, ξ)`, where `s = √(σ² - ‖ξ‖²)`:
-`(t, x) ↦ ((σ t + ⟪ξ, x⟫)/s, x + (t/s + ⟪ξ, x⟫/(s (σ + s))) ξ)`. -/
-private def boost (σ : ℝ) (ξ : E) : ℝ × E →ₗ[ℝ] ℝ × E where
-  toFun p := ((σ * p.1 + ⟪ξ, p.2⟫) / √(σ ^ 2 - ‖ξ‖ ^ 2),
-    p.2 + (p.1 / √(σ ^ 2 - ‖ξ‖ ^ 2) +
-      ⟪ξ, p.2⟫ / (√(σ ^ 2 - ‖ξ‖ ^ 2) * (σ + √(σ ^ 2 - ‖ξ‖ ^ 2)))) • ξ)
-  map_add' p q := by
-    ext
-    · simp only [Prod.fst_add, Prod.snd_add, inner_add_right]
-      ring
-    · simp only [Prod.fst_add, Prod.snd_add, inner_add_right, add_div, add_smul]
-      abel
-  map_smul' c p := by
-    ext
-    · simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, inner_smul_right, RingHom.id_apply]
-      ring
-    · simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, inner_smul_right, RingHom.id_apply,
-        smul_add, smul_smul]
-      congr 2
-      ring
-
-private theorem boost_apply (σ : ℝ) (ξ : E) (p : ℝ × E) :
-    boost σ ξ p = ((σ * p.1 + ⟪ξ, p.2⟫) / √(σ ^ 2 - ‖ξ‖ ^ 2),
-      p.2 + (p.1 / √(σ ^ 2 - ‖ξ‖ ^ 2) +
-        ⟪ξ, p.2⟫ / (√(σ ^ 2 - ‖ξ‖ ^ 2) * (σ + √(σ ^ 2 - ‖ξ‖ ^ 2)))) • ξ) :=
-  rfl
-
-/-- The boost is an isometry of the Minkowski form. -/
-private theorem isIsometry_boost {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < σ) :
-    TauCeti.BilinForm.IsIsometry (minkowskiForm E) (boost σ ξ) := by
-  refine TauCeti.BilinForm.isIsometry_iff.2 fun p q ↦ ?_
-  have hpos : 0 < σ ^ 2 - ‖ξ‖ ^ 2 := sq_sub_sq_norm_pos (p := (σ, ξ)) hσ
-  have hs : 0 < √(σ ^ 2 - ‖ξ‖ ^ 2) := Real.sqrt_pos.2 hpos
-  have hsq : √(σ ^ 2 - ‖ξ‖ ^ 2) ^ 2 = σ ^ 2 - ‖ξ‖ ^ 2 := Real.sq_sqrt hpos.le
-  have hσ0 : 0 < σ := (norm_nonneg ξ).trans_lt hσ
-  simp only [boost_apply, minkowskiForm_apply, inner_add_left, inner_add_right,
-    inner_smul_left, inner_smul_right, real_inner_self_eq_norm_sq, real_inner_comm ξ,
-    RCLike.conj_to_real]
-  generalize √(σ ^ 2 - ‖ξ‖ ^ 2) = s at hs hsq ⊢
-  have hξ : ‖ξ‖ ^ 2 = σ ^ 2 - s ^ 2 := by linarith
-  have hσs : σ + s ≠ 0 := by linarith
-  rw [hξ]
-  field_simp
-  ring
-
-/-- The boost carries `(s, 0)` to `(σ, ξ)`. -/
-private theorem boost_sqrt_zero {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < σ) :
-    boost σ ξ (√(σ ^ 2 - ‖ξ‖ ^ 2), 0) = (σ, ξ) := by
-  have hs : √(σ ^ 2 - ‖ξ‖ ^ 2) ≠ 0 :=
-    (Real.sqrt_pos.2 (sq_sub_sq_norm_pos (p := (σ, ξ)) hσ)).ne'
-  simp [boost_apply, hs]
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- For `Re α > n - 1`, the Riesz function is integrable on every time slice `{t} × E`, for any
@@ -272,20 +189,7 @@ private theorem exists_measurePreserving_boost {σ : ℝ} {ξ : E} (hσ : ‖ξ�
         rieszFunction α q * exp (-((√(σ ^ 2 - ‖ξ‖ ^ 2) : ℂ) * q.1)) := by
   have hsep : (minkowskiForm E).SeparatingLeft :=
     LinearMap.separatingLeft_iff_ker_eq_bot.2 ker_minkowskiForm
-  have hs : 0 < √(σ ^ 2 - ‖ξ‖ ^ 2) := Real.sqrt_pos.2 (sq_sub_sq_norm_pos (p := (σ, ξ)) hσ)
-  have hσ0 : 0 < σ := (norm_nonneg ξ).trans_lt hσ
-  let g := (isIsometry_boost hσ).toIsometryGroup hsep
-  have hgb (p : ℝ × E) : (g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p = boost σ ξ p :=
-    TauCeti.BilinForm.IsIsometry.toIsometryGroup_apply hsep _ p
-  -- `g` is orthochronous: it pairs negatively with the time direction `(1, 0)`.
-  have hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E)) := by
-    have hv : (minkowskiForm E).IsTimelike ((1 : ℝ), (0 : E)) := by
-      rw [Prod.isTimelike_minkowskiForm_iff]
-      simp
-    rw [isLorentzian_minkowskiForm.mem_orthochronousSubgroup_iff_apply_neg hv, hgb]
-    simp only [minkowskiForm_apply, boost_apply, inner_zero_left, inner_zero_right, add_zero,
-      mul_one, one_mul]
-    linarith [div_pos hσ0 hs]
+  let g := orthochronousMinkowskiBoost hσ
   have : IsModuleTopology ℝ (ℝ × E) := isModuleTopologyOfFiniteDimensional
   have : (volume : Measure (ℝ × E)).IsAddHaarMeasure := by
     rw [Measure.volume_eq_prod]
@@ -295,8 +199,9 @@ private theorem exists_measurePreserving_boost {σ : ℝ} {ξ : E} (hσ : ‖ξ�
     fun q ↦ ?_⟩
   simp only [Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph,
     LinearEquiv.coe_toContinuousLinearEquiv']
-  rw [rieszFunction_map_of_mem_orthochronousSubgroup hg, ← boost_sqrt_zero hσ, ← hgb,
-    LinearMap.isometryGroup_map_app _ g, minkowskiForm_apply]
+  rw [rieszFunction_map_of_mem_orthochronousSubgroup g.property,
+    ← minkowskiBoost_sqrt_zero (hσ.trans_le (le_abs_self σ)),
+    ← orthochronousMinkowskiBoost_apply hσ, LinearMap.isometryGroup_map_app, minkowskiForm_apply]
   simp
 
 /-! ### The Laplace transform in the rest frame -/
@@ -310,8 +215,8 @@ private theorem re_pos_of_finrank_sub_one_lt {α : ℂ} (hα : (finrank ℝ E : 
   have : (1 : ℝ) ≤ finrank ℝ E := Nat.one_le_cast.2 finrank_pos
   linarith
 
-/-- In the rest frame of `(s, 0)`, `s > 0`, the Laplace integrand `R(α)(t, x) e^{-st}` is
-integrable. -/
+/-- For `n ≥ 1` and `Re α > n - 1`, in the rest frame of `(s, 0)`, `s > 0`, the Laplace
+integrand `R(α)(t, x) e^{-st}` is integrable. -/
 private theorem integrable_rieszFunction_mul_exp_neg_mul {α : ℂ}
     (hα : (finrank ℝ E : ℝ) - 1 < α.re) {s : ℝ} (hs : 0 < s) :
     Integrable fun p : ℝ × E ↦ rieszFunction α p * exp (-(s * p.1)) := by
@@ -336,8 +241,8 @@ private theorem integrable_rieszFunction_mul_exp_neg_mul {α : ℂ}
   rw [heq, integrable_indicator_iff measurableSet_Ioi]
   exact (integrableOn_rpow_mul_exp_neg_mul_rpow (by linarith) one_pos hs).const_mul K
 
-/-- **The Laplace transform of `R(α)` in the rest frame**: for `Re α > n - 1` and `s > 0`,
-`∫ R(α)(t, x) e^{-st} dt dx = s^{-α}`. -/
+/-- **The Laplace transform of `R(α)` in the rest frame**: for `n ≥ 1`, `Re α > n - 1` and
+`s > 0`, `∫ R(α)(t, x) e^{-st} dt dx = s^{-α}`. -/
 private theorem integral_rieszFunction_mul_exp_neg_mul {α : ℂ}
     (hα : (finrank ℝ E : ℝ) - 1 < α.re) {s : ℝ} (hs : 0 < s) :
     ∫ p : ℝ × E, rieszFunction α p * exp (-(s * p.1)) = (s : ℂ) ^ (-α) := by
@@ -360,9 +265,9 @@ private theorem integral_rieszFunction_mul_exp_neg_mul {α : ℂ}
 
 /-! ### The general Laplace transform -/
 
-/-- **Integrability of the Laplace integrand of `R(α)`**: for `Re α > n - 1` and a future
-timelike `k = (σ, ξ)`, `σ > ‖ξ‖`, the function `R(α)(p) e^{η(k, p)}` is integrable on Minkowski
-space. -/
+/-- **Integrability of the Laplace integrand of `R(α)`**: for `n ≥ 1`, `Re α > n - 1` and a
+future timelike `k = (σ, ξ)`, `σ > ‖ξ‖`, the function `R(α)(p) e^{η(k, p)}` is integrable on
+Minkowski space. -/
 theorem integrable_rieszFunction_mul_exp {α : ℂ} (hα : (finrank ℝ E : ℝ) - 1 < α.re) (ξ : E)
     {σ : ℝ} (hσ : ‖ξ‖ < σ) :
     Integrable fun p : ℝ × E ↦ rieszFunction α p * exp (minkowskiForm E (σ, ξ) p : ℂ) := by
@@ -372,8 +277,8 @@ theorem integrable_rieszFunction_mul_exp {α : ℂ} (hα : (finrank ℝ E : ℝ)
   exact integrable_rieszFunction_mul_exp_neg_mul hα
     (Real.sqrt_pos.2 (sq_sub_sq_norm_pos (p := (σ, ξ)) hσ))
 
-/-- **The Laplace transform of the Riesz functions**: for `Re α > n - 1` and a future timelike
-`k = (σ, ξ)`, `σ > ‖ξ‖`,
+/-- **The Laplace transform of the Riesz functions**: for `n ≥ 1`, `Re α > n - 1` and a future
+timelike `k = (σ, ξ)`, `σ > ‖ξ‖`,
 `∫ R(α)(p) e^{η(k, p)} dp = ∫ R(α)(t, x) e^{-σt + ⟪ξ, x⟫} dt dx = (σ² - ‖ξ‖²)^{-α/2}`,
 with `η` the Minkowski form. -/
 theorem integral_rieszFunction_mul_exp {α : ℂ} (hα : (finrank ℝ E : ℝ) - 1 < α.re) (ξ : E)
