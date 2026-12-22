@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.RingTheory.Artinian.Module
+import TauCeti.Algebra.LinearRecurrence.Basic
 
 /-!
 # Hankel matrices and Hankel determinants
@@ -67,6 +69,11 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
 * `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`: a Hankel section of size `k + 1` with the
   same rank as its leading section of size `k` satisfies `m (a + k) = ∑_{i<k} φᵢ m (a + i)` for
   `a ≤ k`, a recurrence of order `k` valid up to index `2 k`.
+* `TauCeti.isSolution_iff_rieszFunctional_charPoly_mul_eq_zero`: a sequence solves a linear
+  recurrence exactly when its Riesz functional vanishes on the multiples of the characteristic
+  polynomial.
+* `TauCeti.exists_linearRecurrence_of_rank_hankelMatrix_le`: a sequence over a field whose Hankel
+  sections all have rank at most `ρ` solves a linear recurrence of order at most `ρ`.
 
 ## References
 
@@ -79,6 +86,10 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`.
 * A. Zalar, *The strong truncated Hamburger moment problem with and without gaps*,
   arXiv:2101.00486, Proposition 2.1, for `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`.
+* E. D. Sontag, *Mathematical Control Theory: Deterministic Finite Dimensional Systems*, second
+  edition, Springer, 1998, Proposition 6.6.1 (p. 290) and Remark 6.5.12 (p. 288), for
+  `TauCeti.exists_linearRecurrence_of_rank_hankelMatrix_le`, whose proof follows the decreasing
+  chain of kernels of truncated Hankel sections.
 -/
 
 public section
@@ -432,6 +443,86 @@ theorem exists_recurrence_of_rank_hankelMatrix_eq {K : Type*} [Field K] {m : ℕ
     exact Finset.sum_congr rfl fun i _ => by ring]
   field_simp
   linear_combination this
+
+/-- A sequence solves a linear recurrence `E` exactly when its Riesz functional vanishes on the
+multiples of the characteristic polynomial of `E`. -/
+theorem isSolution_iff_rieszFunctional_charPoly_mul_eq_zero {E : LinearRecurrence R}
+    {m : ℕ → R} : E.IsSolution m ↔ ∀ q, rieszFunctional m (E.charPoly * q) = 0 := by
+  refine ⟨rieszFunctional_charPoly_mul_eq_zero, fun h n => ?_⟩
+  have := h (X ^ n)
+  simp only [LinearRecurrence.charPoly, sub_mul, Finset.sum_mul, ← monomial_one_right_eq_X_pow,
+    monomial_mul_monomial, mul_one, map_sub, map_sum, rieszFunctional_monomial, one_mul,
+    sub_eq_zero] at this
+  simpa only [add_comm n] using this
+
+/-- If the Hankel sections of a sequence `m` all have rank at most `ρ`, then some nonzero
+`β : Fin (ρ + 1) → K` satisfies `∑ j : Fin (ρ + 1), m (i + j) * β j = 0` for every `i`. -/
+private theorem exists_ne_zero_forall_sum_mul_eq_zero_of_rank_hankelMatrix_le {K : Type*}
+    [Field K] {m : ℕ → K} {ρ : ℕ} (h : ∀ N, (hankelMatrix m N).rank ≤ ρ) :
+    ∃ β : Fin (ρ + 1) → K, β ≠ 0 ∧ ∀ i, ∑ j : Fin (ρ + 1), m (i + j) * β j = 0 := by
+  -- `Z L` is the space of `β` annihilated by the first `L` rows `(m (i + j))_{j ≤ ρ}`
+  let T (L : ℕ) : Matrix (Fin L) (Fin (ρ + 1)) K := of fun i j => m (i + j)
+  let Z (L : ℕ) : Submodule K (Fin (ρ + 1) → K) := LinearMap.ker (T L).mulVecLin
+  have hmem (L : ℕ) (β : Fin (ρ + 1) → K) :
+      β ∈ Z L ↔ ∀ i : Fin L, ∑ j : Fin (ρ + 1), m (i + j) * β j = 0 := by
+    simp [Z, T, funext_iff, mulVec, dotProduct]
+  -- each `Z L` is nonzero, as `T L` is a section of a Hankel matrix of rank at most `ρ`
+  have hne (L : ℕ) : Z L ≠ ⊥ := by
+    intro hZ
+    have hrk : (T L).rank ≤ ρ := by
+      have hsub : T L = (hankelMatrix m (L + (ρ + 1))).submatrix (Fin.castLE (by omega))
+          (Fin.castLE (by omega)) := by
+        ext i j
+        simp [T, hankelMatrix_apply]
+      rw [hsub]
+      exact (rank_submatrix_le_of_finite_width _ _ _).trans (h _)
+    -- rank-nullity for `T L`, whose kernel is `Z L` by definition
+    have := LinearMap.finrank_range_add_finrank_ker (T L).mulVecLin
+    rw [finrank_range_mulVecLin, Module.finrank_fin_fun, show LinearMap.ker _ = Z L from rfl, hZ,
+      finrank_bot] at this
+    omega
+  -- the chain `Z 0 ≥ Z 1 ≥ ⋯` stabilizes at some `Z n`
+  have hanti : Antitone Z := fun L L' hL β hβ => (hmem L β).mpr fun i =>
+    (hmem L' β).mp hβ (Fin.castLE hL i)
+  obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes
+    ⟨fun L => OrderDual.toDual (Z L), fun _ _ hL => hanti hL⟩
+  obtain ⟨β, hβ, hβ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (hne n)
+  refine ⟨β, hβ0, fun i => ?_⟩
+  have hβ' : β ∈ Z (max n (i + 1)) := by
+    rwa [← OrderDual.toDual_inj.mp (hn _ (le_max_left _ _))]
+  exact (hmem _ β).mp hβ' ⟨i, by omega⟩
+
+/-- **Bounded Hankel rank gives a linear recurrence.** If every Hankel section of a sequence `m`
+over a field has rank at most `ρ`, then `m` solves a linear recurrence of order at most `ρ`. -/
+theorem exists_linearRecurrence_of_rank_hankelMatrix_le {K : Type*} [Field K] {m : ℕ → K}
+    {ρ : ℕ} (h : ∀ N, (hankelMatrix m N).rank ≤ ρ) :
+    ∃ E : LinearRecurrence K, E.order ≤ ρ ∧ E.IsSolution m := by
+  obtain ⟨β, hβ0, hβ⟩ := exists_ne_zero_forall_sum_mul_eq_zero_of_rank_hankelMatrix_le h
+  -- the polynomial `q = ∑ j, β j X ^ j` of degree at most `ρ` annihilates `m`
+  set q : K[X] := ∑ j : Fin (ρ + 1), monomial j (β j)
+  have hq0 : q ≠ 0 := by
+    obtain ⟨j, hj⟩ := Function.ne_iff.mp hβ0
+    have hc : q.coeff j = β j := by
+      rw [finsetSum_coeff, Finset.sum_eq_single j (fun i _ hi =>
+        coeff_monomial_of_ne (β i) (Fin.val_injective.ne hi.symm)) (by simp), coeff_monomial_same]
+    intro hq
+    rw [hq, coeff_zero] at hc
+    exact hj hc.symm
+  have hqdeg : q.natDegree ≤ ρ :=
+    natDegree_sum_le_of_forall_le _ _ fun j _ => (natDegree_monomial_le _).trans (by omega)
+  have hq (r : K[X]) : rieszFunctional m (q * r) = 0 := by
+    induction r using Polynomial.induction_on' with
+    | add r r' hr hr' => rw [mul_add, map_add, hr, hr', add_zero]
+    | monomial i a =>
+      simp only [q, Finset.sum_mul, monomial_mul_monomial, map_sum, rieszFunctional_monomial]
+      rw [← mul_zero a, ← hβ i, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ => by ring_nf
+  -- normalize `q` to a monic polynomial, the characteristic polynomial of the recurrence
+  obtain ⟨E, hEo, hE⟩ :=
+    LinearRecurrence.exists_charPoly_eq_of_monic (monic_mul_leadingCoeff_inv hq0)
+  refine ⟨E, ?_, isSolution_iff_rieszFunctional_charPoly_mul_eq_zero.mpr fun r => ?_⟩
+  · rwa [hEo, natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq0))]
+  rw [hE, mul_assoc, hq]
 
 end Recurrence
 
