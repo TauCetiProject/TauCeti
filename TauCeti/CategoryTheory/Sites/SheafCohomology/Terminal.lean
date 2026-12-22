@@ -330,6 +330,7 @@ lemma extUliftFreeYonedaSheafEquivH_comp {F G : Sheaf J AddCommGrpCat.{max w v}}
     Ext.comp_assoc _ _ _ (zero_add n) h (by lia)]
 
 /-- In degree zero, the comparison `H⁰(T, F) ≃+ H⁰(F)` is the identity of the sections over `T`. -/
+@[simp]
 lemma equiv₀_extUliftFreeYonedaSheafEquivH {F : Sheaf J AddCommGrpCat.{max w v}}
     (x : Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj T) F 0) :
     Sheaf.H.equiv₀ F hT (hT.extUliftFreeYonedaSheafEquivH F 0 x) =

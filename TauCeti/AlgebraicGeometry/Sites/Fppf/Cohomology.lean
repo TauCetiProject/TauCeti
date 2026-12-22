@@ -272,7 +272,7 @@ def equivOverH (T : Over S) (n : ℕ) : fppfCohomology F T n ≃+ Sheaf.H.{u + 1
   (AddEquiv.ofBijective
     ((Over.forget T).extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1}
       ((fppfTopology.over S).over T) (fppfTopology.over S) F (Over.mk (𝟙 T)) n)
-    (bijective_extUliftFreeYonedaSheafPushforward_overForget _ T F (Over.mk (𝟙 T)) n)).trans
+    (extUliftFreeYonedaSheafPushforward_bijective_overForget _ T F (Over.mk (𝟙 T)) n)).trans
   (Over.mkIdTerminal.extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} (F.over T) n)
 
 /-- For `T = S`, the group `Hⁿ_fppf(S, F)` is Mathlib's cohomology of the big fppf site of `S`. -/
@@ -376,7 +376,7 @@ def baseEquiv (T : Over S') (n : ℕ) :
   AddEquiv.ofBijective
     ((Over.map g).extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1} (fppfTopology.over S')
       (fppfTopology.over S) F T n)
-    (bijective_extUliftFreeYonedaSheafPushforward_overMap _ g F T n)
+    (extUliftFreeYonedaSheafPushforward_bijective_overMap _ g F T n)
 
 /-- The change of base restricts a class along `Over.map g`. -/
 lemma baseEquiv_apply {T : Over S'} {n : ℕ} (x : fppfCohomology F ((Over.map g).obj T) n) :

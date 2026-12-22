@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapAdjunction
-public import Mathlib.CategoryTheory.Sites.Equivalence
 public import TauCeti.CategoryTheory.Sites.Continuous
 public import TauCeti.CategoryTheory.Sites.Over.Extension
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
+import TauCeti.Algebra.Category.Grp.AB
 
 /-!
 # Cohomology with universe-lifted coefficients along a functor of sites
@@ -28,7 +28,7 @@ class along `u` and precomposing with it gives a map
 
 (`extUliftFreeYonedaSheafPushforward`), natural in `V` and in `F`, which in degree zero is the
 identity of `F(u(V))`. It is bijective as soon as `u_*` has an exact left adjoint
-(`CategoryTheory.Adjunction.bijective_extUliftFreeYonedaSheafPushforward`), because any left adjoint
+(`CategoryTheory.Adjunction.extUliftFreeYonedaSheafPushforward_bijective`), because any left adjoint
 of `u_*` sends `ℤ_V` to `ℤ_{u(V)}` (`CategoryTheory.Adjunction.uliftFreeYonedaSheafIso`). Such an
 adjoint exists for the forgetful functor of a localized site and for the functor
 `Over.map g : Over X ⥤ Over Y` of a morphism `g : X ⟶ Y`, so the cohomology of an object may be
@@ -46,10 +46,10 @@ object with Mathlib's `CategoryTheory.Sheaf.H` is in
   `Hⁿ(u(V), F) ⟶ Hⁿ(V, u_* F)`;
 * `CategoryTheory.Adjunction.uliftFreeYonedaSheafIso`: a left adjoint `L` of `u_*` sends `ℤ_V` to
   `ℤ_{u(V)}`;
-* `CategoryTheory.Adjunction.bijective_extUliftFreeYonedaSheafPushforward`: the map on cohomology is
+* `CategoryTheory.Adjunction.extUliftFreeYonedaSheafPushforward_bijective`: the map on cohomology is
   bijective when `u_*` has an exact left adjoint;
-* `TauCeti.CategoryTheory.bijective_extUliftFreeYonedaSheafPushforward_overForget` and
-  `TauCeti.CategoryTheory.bijective_extUliftFreeYonedaSheafPushforward_overMap`: the two cases of
+* `TauCeti.CategoryTheory.extUliftFreeYonedaSheafPushforward_bijective_overForget` and
+  `TauCeti.CategoryTheory.extUliftFreeYonedaSheafPushforward_bijective_overMap`: the two cases of
   localized sites.
 -/
 
@@ -83,6 +83,7 @@ def uliftFreeYonedaSheafToPushforward (V : C) :
 
 /-- The section of `u_* ℤ_{u(V)}` over `V` corresponding to the canonical morphism
 `ℤ_V ⟶ u_* ℤ_{u(V)}` is the canonical section of `ℤ_{u(V)}` over `u(V)`. -/
+@[simp]
 lemma uliftFreeYonedaSheafSectionsEquiv_uliftFreeYonedaSheafToPushforward (V : C) :
     uliftFreeYonedaSheafSectionsEquiv J V _ (uliftFreeYonedaSheafToPushforward.{w} u J K V) =
       uliftFreeYonedaSheafSectionsEquiv K (u.obj V) _ (𝟙 _) :=
@@ -168,6 +169,7 @@ lemma extUliftFreeYonedaSheafPushforward_comp {F G : Sheaf K AddCommGrpCat.{max 
 
 /-- In degree zero, the map `H⁰(u(V), F) ⟶ H⁰(V, u_* F)` is the identity of the sections of `F` over
 `u(V)`. -/
+@[simp]
 lemma extZeroUliftFreeYonedaSheafEquiv_extUliftFreeYonedaSheafPushforward
     {F : Sheaf K AddCommGrpCat.{max w v}} {V : C}
     (x : Ext.{w₂} ((uliftFreeYonedaSheafFunctor.{w} K).obj (u.obj V)) F 0) :
@@ -176,10 +178,9 @@ lemma extZeroUliftFreeYonedaSheafEquiv_extUliftFreeYonedaSheafPushforward
         (extUliftFreeYonedaSheafPushforward.{w₁} u J K F V 0 x) =
       extZeroUliftFreeYonedaSheafEquiv F (u.obj V) x := by
   obtain ⟨f, rfl⟩ := Ext.addEquiv₀.symm.surjective x
-  rw [extZeroUliftFreeYonedaSheafEquiv_apply, extZeroUliftFreeYonedaSheafEquiv_apply,
-    AddEquiv.apply_symm_apply, Ext.addEquiv₀_symm_apply, extUliftFreeYonedaSheafPushforward_apply,
-    Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀, ← Ext.addEquiv₀_symm_apply,
-    AddEquiv.apply_symm_apply,
+  rw [Ext.addEquiv₀_symm_apply, extUliftFreeYonedaSheafPushforward_apply, Ext.mapExactFunctor_mk₀,
+    Ext.mk₀_comp_mk₀, extZeroUliftFreeYonedaSheafEquiv_apply, extZeroUliftFreeYonedaSheafEquiv_apply,
+    Ext.addEquiv₀_mk₀, Ext.addEquiv₀_mk₀,
     uliftFreeYonedaSheafSectionsEquiv_uliftFreeYonedaSheafToPushforward_comp_map]
 
 end
@@ -275,19 +276,24 @@ variable [HasSheafify J AddCommGrpCat.{max w v}] [HasSheafify K AddCommGrpCat.{m
 include adj in
 /-- **Cohomology along a functor of sites.** If restriction `u_*` of abelian sheaves along `u` is
 exact and has an exact left adjoint, the map `Hⁿ(u(V), F) ⟶ Hⁿ(V, u_* F)` is bijective. -/
-theorem bijective_extUliftFreeYonedaSheafPushforward [PreservesFiniteLimits L]
+theorem extUliftFreeYonedaSheafPushforward_bijective [PreservesFiniteLimits L]
     (F : Sheaf K AddCommGrpCat.{max w v}) (V : C) (n : ℕ) :
     Function.Bijective (u.extUliftFreeYonedaSheafPushforward.{w₁, w₂} J K F V n) := by
   have : L.IsLeftAdjoint := adj.isLeftAdjoint
   have : L.Additive := adj.left_adjoint_additive
-  convert ((TauCeti.extAddEquivOfIso (adj.uliftFreeYonedaSheafIso V).symm (Iso.refl F) n).trans
-    adj.extEquiv).bijective using 1
-  ext x
-  rw [AddEquiv.trans_apply, TauCeti.extAddEquivOfIso_apply, Iso.refl_hom, Ext.comp_mk₀_id,
-    Adjunction.extEquiv_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    Ext.mk₀_comp_mk₀_assoc, Functor.extUliftFreeYonedaSheafPushforward_apply, Iso.symm_inv]
-  congr 2
-  exact ((adj.homEquiv_unit _ _ _).symm.trans (adj.homEquiv_uliftFreeYonedaSheafIso_hom V)).symm
+  -- Transposing a class along `adj` and `L ℤ_V ≅ ℤ_{u(V)}` is restricting it along `u`.
+  have h (x : Ext.{w₂} ((uliftFreeYonedaSheafFunctor.{w} K).obj (u.obj V)) F n) :
+      adj.extEquiv ((Ext.mk₀ (adj.uliftFreeYonedaSheafIso V).hom).comp x (zero_add n)) =
+        u.extUliftFreeYonedaSheafPushforward.{w₁, w₂} J K F V n x := by
+    rw [Adjunction.extEquiv_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
+      Ext.mk₀_comp_mk₀_assoc, ← adj.homEquiv_unit, homEquiv_uliftFreeYonedaSheafIso_hom,
+      Functor.extUliftFreeYonedaSheafPushforward_apply]
+  have h' : ⇑(u.extUliftFreeYonedaSheafPushforward.{w₁, w₂} J K F V n) = adj.extEquiv ∘
+      TauCeti.extAddEquivOfIso (adj.uliftFreeYonedaSheafIso V).symm (Iso.refl F) n := by
+    funext x
+    simp [← h, TauCeti.extAddEquivOfIso_apply]
+  rw [h']
+  exact adj.extEquiv.bijective.comp (AddEquiv.bijective _)
 
 end
 
@@ -301,10 +307,6 @@ section over
 
 variable {C : Type u₁} [Category.{v} C] (J : GrothendieckTopology C)
 
-/-- `AddCommGrpCat.{max w v}` has exact coproducts indexed by types in the universe `v`. -/
-local instance : AB4OfSize.{v} AddCommGrpCat.{max w v} :=
-  AB4OfSize_shrink.{v, w} AddCommGrpCat.{max w v}
-
 section forget
 
 variable [HasSheafify J AddCommGrpCat.{max w v}] (X : C)
@@ -315,12 +317,12 @@ variable [HasSheafify J AddCommGrpCat.{max w v}] (X : C)
 /-- **Cohomology on a localized site.** For `V : Over X`, the map
 `Hⁿ(V.left, F) ⟶ Hⁿ(V, F.over X)` to the cohomology of the restricted sheaf on the localized site
 is bijective. -/
-theorem bijective_extUliftFreeYonedaSheafPushforward_overForget
+theorem extUliftFreeYonedaSheafPushforward_bijective_overForget
     (F : Sheaf J AddCommGrpCat.{max w v}) (V : Over X) (n : ℕ) :
     Function.Bijective
       ((Over.forget X).extUliftFreeYonedaSheafPushforward.{w₁, w₂} (J.over X) J F V n) :=
   ((Over.forget X).sheafAdjunctionContinuous _ (J.over X) J)
-    |>.bijective_extUliftFreeYonedaSheafPushforward F V n
+    |>.extUliftFreeYonedaSheafPushforward_bijective F V n
 
 end forget
 
@@ -333,24 +335,27 @@ variable {X Y : C} (g : X ⟶ Y) [HasSheafify (J.over X) AddCommGrpCat.{max w v}
 `Hⁿ((Over.map g).obj V, F) ⟶ Hⁿ(V, (J.overMapPullback _ g).obj F)` from the cohomology of a sheaf
 on the localized site at `Y` to the cohomology of its restriction to the localized site at `X` is
 bijective. -/
-theorem bijective_extUliftFreeYonedaSheafPushforward_overMap
+theorem extUliftFreeYonedaSheafPushforward_bijective_overMap
     (F : Sheaf (J.over Y) AddCommGrpCat.{max w v}) (V : Over X) (n : ℕ) :
     Function.Bijective
       ((Over.map g).extUliftFreeYonedaSheafPushforward.{w₁, w₂} (J.over X) (J.over Y) F V n) := by
   -- `Over.map g` is an equivalence onto the slice of `Over Y` over `g`, followed by the forgetful
-  -- functor of that slice.
-  have : (Over.mk g).iteratedSliceEquiv.inverse.IsDenseSubsite (J.over X)
-      ((J.over Y).over (Over.mk g)) :=
+  -- functor of that slice (`Over.iteratedSliceBackward_forget`), so restriction along it has as
+  -- left adjoint restriction along the inverse equivalence followed by extension from the slice.
+  let e := (Over.mk g).iteratedSliceEquiv
+  have : e.inverse.IsDenseSubsite (J.over X) ((J.over Y).over (Over.mk g)) :=
     inferInstanceAs ((Over.mk g).iteratedSliceEquiv.inverse.IsDenseSubsite
       (J.over (Over.mk g).left) _)
-  let E := (Over.mk g).iteratedSliceEquiv.sheafCongr ((J.over Y).over (Over.mk g)) (J.over X)
-    AddCommGrpCat.{max w v}
-  let adj := (E.symm.toAdjunction.comp
+  have : e.functor.IsContinuous ((J.over Y).over (Over.mk g)) (J.over X) :=
+    inferInstanceAs ((Over.mk g).iteratedSliceEquiv.functor.IsContinuous _
+      (J.over (Over.mk g).left))
+  let adj := ((e.toAdjunction.sheafPushforwardContinuous AddCommGrpCat.{max w v}
+      ((J.over Y).over (Over.mk g)) (J.over X)).comp
     ((Over.forget (Over.mk g)).sheafAdjunctionContinuous AddCommGrpCat.{max w v}
       ((J.over Y).over (Over.mk g)) (J.over Y))).ofNatIsoRight
-    (Iso.refl _ : _ ≅ (Over.map g).sheafPushforwardContinuous AddCommGrpCat.{max w v}
-      (J.over X) (J.over Y))
-  exact adj.bijective_extUliftFreeYonedaSheafPushforward F V n
+    (Functor.sheafPushforwardContinuousComp' (eqToIso (Over.iteratedSliceBackward_forget _))
+      AddCommGrpCat.{max w v} (J.over X) ((J.over Y).over (Over.mk g)) (J.over Y))
+  exact adj.extUliftFreeYonedaSheafPushforward_bijective F V n
 
 end over
 
