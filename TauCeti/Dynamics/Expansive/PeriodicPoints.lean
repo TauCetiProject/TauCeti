@@ -41,8 +41,11 @@ variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] {δ : ℝ} {n : ℕ}
 `n ≥ 1`.** -/
 theorem IsPositivelyExpansive.finite_ptsOfPeriod {T : X → X} (h : IsPositivelyExpansive T δ)
     (hδ : 0 < δ) (hn : 0 < n) : (ptsOfPeriod T n).Finite := by
-  refine finite_of_isSeparated_dynEntourage (T := T) (n := n)
-    (uniformity_basis_dist_le.mem_of_mem hδ) fun x hx y hy hne hxy ↦ hne ?_
+  refine finite_of_isSeparated_dynEntourage (T := T) (n := n) isCompact_univ (mapsTo_univ _ _)
+    (uniformity_basis_dist_le.mem_of_mem hδ) (subset_univ _) ?_
+  -- Separation means that distinct points are not related.
+  rw [SetRel.IsSeparated]
+  refine fun x hx y hy hne hxy ↦ hne ?_
   refine h.eq_of_forall_dist_le fun m ↦ ?_
   rw [← (mem_ptsOfPeriod.1 hx).iterate_mod_apply m, ← (mem_ptsOfPeriod.1 hy).iterate_mod_apply m]
   exact mem_dynEntourage.1 hxy _ (Nat.mod_lt m hn)
@@ -51,8 +54,11 @@ theorem IsPositivelyExpansive.finite_ptsOfPeriod {T : X → X} (h : IsPositively
 has finitely many points of each period `n ≥ 1`.** -/
 theorem IsExpansive.finite_ptsOfPeriod {T : Equiv.Perm X} (h : IsExpansive T δ) (hδ : 0 < δ)
     (hn : 0 < n) : (ptsOfPeriod T n).Finite := by
-  refine finite_of_isSeparated_dynEntourage (T := T) (n := n)
-    (uniformity_basis_dist_le.mem_of_mem hδ) fun x hx y hy hne hxy ↦ hne ?_
+  refine finite_of_isSeparated_dynEntourage (T := T) (n := n) isCompact_univ (mapsTo_univ _ _)
+    (uniformity_basis_dist_le.mem_of_mem hδ) (subset_univ _) ?_
+  -- Separation means that distinct points are not related.
+  rw [SetRel.IsSeparated]
+  refine fun x hx y hy hne hxy ↦ hne ?_
   refine h.eq_of_forall_dist_le fun m ↦ ?_
   have hm : 0 ≤ m % n := Int.emod_nonneg m (by lia)
   have hper {z : X} (hz : z ∈ ptsOfPeriod T n) : (T ^ (m % n)) z = (T ^ m) z := by
