@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.Idempotent
 import TauCeti.Algebra.Ring.Commute
-import TauCeti.Algebra.Ring.Idempotent.Units
 
 /-!
 # Spectral idempotents of an element with a commuting partial inverse
@@ -36,8 +35,6 @@ such that `C` is invertible modulo each of them (`C * wᵢ = wᵢ * C = 1 - Eᵢ
 * `Commute.mul_mul_mul_pow_of_pow_succ_mul_eq`,
   `Commute.mul_mul_pow_mul_of_pow_succ_mul_eq`: `C * (b * (C * b) ^ h) = (C * b) ^ h` and
   `b * (C * b) ^ h * C = (C * b) ^ h`.
-* `IsIdempotentElem.isUnit_add_mul_one_sub`: `E + C * (1 - E)` is a unit when
-  `C * w = w * C = 1 - E`.
 * `IsIdempotentElem.one_sub_eq_pow_mul_pow`: if `C ^ h * E = 0` and `C * w = w * C = 1 - E` for an
   idempotent `E`, then `1 - E = C ^ h * w ^ h`.
 * `IsIdempotentElem.eq_of_pow_mul_eq_zero`: uniqueness of the splitting, allowing different
@@ -101,14 +98,6 @@ end Monoid
 namespace IsIdempotentElem
 
 variable {A : Type*} [Ring A] {C E w : A}
-
-/-- Replacing one block of a split operator by the identity gives a unit when the
-complementary block is invertible.
-The inverse is `E + (1 - E) * w`, where `C * w = w * C = 1 - E`. -/
-theorem isUnit_add_mul_one_sub (he : IsIdempotentElem E)
-    (hw : C * w = 1 - E) (hw' : w * C = 1 - E) :
-    IsUnit (E + C * (1 - E)) := by
-  simpa only [one_mul] using he.isUnit_mul_add_mul_one_sub (one_mul E) (mul_one E) hw hw'
 
 /-- Let `E` be an idempotent with `C ^ h * E = 0`, and let `w` invert `C` modulo `E`:
 `C * w = w * C = 1 - E`. Then `1 - E = C ^ h * w ^ h`. -/

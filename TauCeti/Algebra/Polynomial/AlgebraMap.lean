@@ -161,12 +161,11 @@ theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommSemiring
     [Algebra R A] {u e w : A} {P : R[X]} (he : IsIdempotentElem e) (hue : Commute u e)
     (hP0 : IsUnit (P.coeff 0)) (hw₁ : aeval u P * w = 1 - e) (hw₂ : w * aeval u P = 1 - e) :
     IsUnit (aeval (u * (1 - e)) P) := by
-  obtain ⟨c, hc⟩ := hP0
-  let d := Units.map (algebraMap R A : R →* A) c
-  have hde : Commute (d : A) e := Algebra.commutes (c : R) e
-  rw [aeval_mul_one_sub_of_isIdempotentElem he hue, add_comm (aeval u P * (1 - e)), ← hc,
-    Algebra.smul_def]
-  refine he.isUnit_mul_add_mul_one_sub (B := (d : A)) (v := ↑d⁻¹ * e)
+  obtain ⟨d, hd⟩ := hP0.map (algebraMap R A)
+  have hde : Commute (d : A) e := by rw [hd]; exact Algebra.commutes _ _
+  rw [aeval_mul_one_sub_of_isIdempotentElem he hue, add_comm (aeval u P * (1 - e)),
+    Algebra.smul_def, ← hd]
+  refine he.isUnit_mul_add_mul_one_sub (v := ↑d⁻¹ * e)
     (d.mul_inv_cancel_left e) ?_ hw₁ hw₂
   rw [mul_assoc, ← hde.eq, Units.inv_mul_cancel_left]
 

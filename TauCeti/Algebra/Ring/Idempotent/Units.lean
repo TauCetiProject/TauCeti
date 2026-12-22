@@ -61,6 +61,8 @@ diagonal matrix and `e` the diagonal idempotent supported where `d` vanishes mod
   `a + (1 - a * x) * (p * e * q) * (1 - y * a)`.
 * `IsIdempotentElem.isUnit_mul_add_mul_one_sub`: `B * E + C * (1 - E)` is a unit when
   `B * v = v * B = E` and `C * w = w * C = 1 - E`.
+* `IsIdempotentElem.isUnit_add_mul_one_sub`: `E + C * (1 - E)` is a unit when
+  `C * w = w * C = 1 - E`.
 * `IsIdempotentElem.mul_unitsInvPart`, `IsIdempotentElem.one_sub_mul_unitsInvPart`: the two
   components of `unitsInvPart u` are `e u⁻¹` and `(1 - e) u`.
 * `IsIdempotentElem.unitsInvPart_symm`: `unitsInvPart` is an involution.
@@ -97,6 +99,14 @@ theorem isUnit_mul_add_mul_one_sub {A : Type*} [Ring A] {E C w : A}
   refine ⟨E * v + (1 - E) * w, ?_, ?_⟩
   · rw [he.mul_add_one_sub_mul hEB hEC, hv, hw, he.eq, he.one_sub.eq, add_sub_cancel]
   · rw [he.mul_add_one_sub_mul hEv hEw, hv', hw', he.eq, he.one_sub.eq, add_sub_cancel]
+
+/-- Replacing one block of a split operator by the identity gives a unit when the
+complementary block is invertible.
+The inverse is `E + (1 - E) * w`, where `C * w = w * C = 1 - E`. -/
+theorem isUnit_add_mul_one_sub {A : Type*} [Ring A] {C E w : A} (he : IsIdempotentElem E)
+    (hw : C * w = 1 - E) (hw' : w * C = 1 - E) :
+    IsUnit (E + C * (1 - E)) := by
+  simpa only [one_mul] using he.isUnit_mul_add_mul_one_sub (one_mul E) (mul_one E) hw hw'
 
 variable {R : Type*} [CommRing R] {e : R}
 
