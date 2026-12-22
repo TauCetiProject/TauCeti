@@ -194,19 +194,10 @@ theorem FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall {E 𝕜 
   have hmem := TauCeti.centeredRadialRetraction_mem_closedBall (x₀ := x₀) hr
   have hρ : Continuous (TauCeti.centeredRadialRetraction x₀ r) :=
     (TauCeti.lipschitzWith_centeredRadialRetraction hr).continuous
-  -- A point at distance zero from the centre is sent to the centre, which `g` does not separate
-  -- from it.
-  have hgρ {g : E → 𝕜} (hg : ContinuousOn g (Metric.closedBall x₀ r)) {x : E}
-      (hx : x ∈ Metric.closedBall x₀ r) : g (TauCeti.centeredRadialRetraction x₀ r x) = g x := by
-    rcases (dist_nonneg (x := x) (y := x₀)).eq_or_lt with h | h
-    · rw [TauCeti.centeredRadialRetraction_of_dist_eq_zero h.symm]
-      exact (((Metric.inseparable_iff.2 h.symm).map_of_continuousWithinAt (hg x hx)
-        (hg x₀ (Metric.mem_closedBall_self hr)) hx (Metric.mem_closedBall_self hr)).eq).symm
-    · rw [TauCeti.centeredRadialRetraction_of_dist_pos_of_dist_le h hx]
   have hρeq {ν : Measure E} (hν : ν (Metric.closedBall x₀ r)ᶜ = 0) {g : E → 𝕜}
       (hg : ContinuousOn g (Metric.closedBall x₀ r)) :
       ∫ x, g (TauCeti.centeredRadialRetraction x₀ r x) ∂ν = ∫ x, g x ∂ν :=
-    integral_congr_ae ((hae hν).mono fun x hx ↦ hgρ hg hx)
+    integral_congr_ae ((hae hν).mono fun x hx ↦ hg.eqOn_comp_centeredRadialRetraction hx)
   obtain ⟨C, hC⟩ := (isCompact_closedBall x₀ r).exists_bound_of_continuousOn hf
   let G : E →ᵇ 𝕜 := BoundedContinuousFunction.mkOfBound
     ⟨f ∘ TauCeti.centeredRadialRetraction x₀ r, hf.comp_continuous hρ hmem⟩ (2 * C) fun x y ↦ by
