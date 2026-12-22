@@ -48,9 +48,10 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.reindexAmbient`: renumbering the coordinates of `V`
   along a bijection, with the rows of the frames (`TauCeti.IsotropicSplitting.reindexAmbient`),
   keeps a splitting base-adapted.
-* `TauCeti.IsotropicSplitting.exists_isBaseAdapted`: **base-adapted splittings exist.** For signs
-  `t` that are, after renumbering, those of `|p|` hyperbolic planes followed by the signs of `V₀`,
-  there is a space with signs `t` and a base-adapted splitting of it over `V₀` along `p`.
+* `TauCeti.IsotropicSplitting.exists_isBaseAdapted`: **base-adapted splittings exist.** Given
+  integral finite adeles `c` with `conj c · c = −1` and `ε` with `ε + conj ε = 1`, for signs `t`
+  that are, after renumbering, those of `|p|` hyperbolic planes followed by the signs of `V₀`, there
+  is a space with signs `t` and a base-adapted splitting of it over `V₀` along `p`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.splitOff`: splitting off hyperbolic planes from a
   base-adapted splitting along `p ⊕ q` gives a base-adapted splitting over `H_q ⊕ V₀` along `p`.
   Composing this transported splitting with the transported splitting that removes the planes
@@ -737,9 +738,10 @@ theorem isBaseAdapted_removeHyperbolic (q : Type*) [Fintype q] [DecidableEq q]
 include hc hε in
 /-- **Base-adapted splittings exist**: if the signs `t` on `r` are, along a bijection
 `e : (p ⊕ p) ⊕ n₀ ≃ r`, those of `|p|` hyperbolic planes followed by the signs of `V₀`, then
-there are a space `V` with signs `t` and a base-adapted splitting of `V` over `V₀` along `p`, for
-integral `c` and `ε`. The space is `H_p ⊕ V₀` renumbered along `e`, and the splitting is the one
-that removes the planes. -/
+there are a space `V` with signs `t` and a base-adapted splitting of `V` over `V₀` along `p`. Here
+`c` and `ε` are integral finite adeles with `conj c · c = −1` and `ε + conj ε = 1`, and they give
+the frame of `H_p`: the space is `H_p ⊕ V₀` renumbered along `e`, and the splitting is the one that
+removes the planes. -/
 theorem exists_isBaseAdapted (V₀ : FramedHermitianSpace E s₀) {r : Type*} [Fintype r]
     [DecidableEq r] {t : r → ℤˣ} (e : (p ⊕ p) ⊕ n₀ ≃ r)
     (he : t ∘ e = Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀) :
