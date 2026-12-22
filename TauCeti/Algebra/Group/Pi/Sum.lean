@@ -31,7 +31,7 @@ variable {α β R : Type*}
 /-- `Sum.elim f g` is constantly `1` exactly when `f` and `g` are. -/
 @[to_additive (attr := simp) /-- `Sum.elim f g` is zero exactly when `f` and `g` are. -/]
 theorem elim_eq_one_iff [One R] {f : α → R} {g : β → R} : Sum.elim f g = 1 ↔ f = 1 ∧ g = 1 := by
-  simp [funext_iff]
+  simp [funext_iff, Sum.forall]
 
 /-- The function which is `1` on a nonempty first summand is nonzero. -/
 theorem elim_one_ne_zero [Nonempty α] [Zero R] [One R] [NeZero (1 : R)] (g : β → R) :

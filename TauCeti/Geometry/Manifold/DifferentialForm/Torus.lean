@@ -794,7 +794,8 @@ theorem mpullback_piCons_torusVolumeForm (p : Fin (m + 1) → ℝ) [∀ i, Fact 
           (fun j ↦ ((0 : ℝ), Pi.basisFun ℝ (Fin m) j)) :=
       (congrArg (· ∘ Fin.cast (add_comm 1 m))
         (Module.Basis.coe_prod_reindex_finOneSumEquivFinSucc _ _)).trans
-        (Fin.append_left_eq_cons _ _).symm
+        (Fin.append_left_eq_cons
+          (fun i ↦ (Module.Basis.singleton (Fin 1) ℝ i, (0 : Fin m → ℝ))) _).symm
     rw [hbc]
     refine (SmoothForm.wedge_mpullback_fst_snd_apply_append _ _ q _
       (Pi.basisFun ℝ (Fin m))).trans ?_
