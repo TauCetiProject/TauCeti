@@ -77,6 +77,12 @@ frame.
   is parametrised by a complex `ϱ × κ` matrix and a real `ϱ × ϱ` matrix; here it is identified
   with the pairs `(ω, μ)` with `μ + μᴴ = ωᴴ ω`, over any commutative ring with involution.
 * H. Xue, *Bessel models for real unitary groups: the tempered case*, Duke Math. J. 172 (2023).
+* `Matrix.besselEichler_mul_apply_x` and
+  `TauCeti.smul_conjTranspose_mul_self_mem_besselEichlerParams` adapt the move of
+  `New.Filling.exists_framePartX₀_mul_eq_sub_smul` in
+  `src/New/Spanning/RemainingTerms/FrameParts.lean` of leanprover-community/riemann-hypothesis
+  at `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0,
+  Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
