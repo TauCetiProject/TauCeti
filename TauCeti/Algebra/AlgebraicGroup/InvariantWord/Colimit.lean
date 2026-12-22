@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.FreeGroup.MarkedTuple
-import TauCeti.GroupTheory.CrossedCocycle.FreeGroup
+import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
