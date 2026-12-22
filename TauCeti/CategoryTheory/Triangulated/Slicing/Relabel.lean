@@ -72,6 +72,7 @@ variable (f : CircleDeg1Liftˣ) (s : Slicing C) {E : C}
 /-- The slice of `f • s` of phase `φ` is the slice of `s` of phase `f⁻¹ φ`. -/
 @[simp]
 lemma P_smul (φ : ℝ) : (f • s).P φ = s.P ((f⁻¹ : CircleDeg1Liftˣ) φ) :=
+  -- the field `P` of the instance above
   (rfl)
 
 /-- The slice of `f • s` of phase `f φ` is the slice of `s` of phase `φ`. -/

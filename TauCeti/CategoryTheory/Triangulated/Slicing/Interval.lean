@@ -151,8 +151,8 @@ theorem interval_smul (f : CircleDeg1Liftˣ) (I : Set ℝ) :
     simpa only [P_smul_apply_apply] using F.mem_factor i
   rw [(f • s).interval_iff_forall_phase_mem (F.mapPhase f hf hQ),
     s.interval_iff_forall_phase_mem F]
-  simp only [HNFiltration.mapPhase_phase, mem_preimage]
-  exact (finCongr (F.mapPhase_n _ hf hQ)).forall_congr_right (q := fun i ↦ f (F.phase i) ∈ I)
+  simpa only [HNFiltration.mapPhase_phase, mem_preimage, finCongr_apply] using
+    (finCongr (F.mapPhase_n _ hf hQ)).forall_congr_right (q := fun i ↦ f (F.phase i) ∈ I)
 
 /-- Shifting a slicing by `c` translates its interval subcategories by `c`,
 written in the normal form of `Set.image_add_right`. -/

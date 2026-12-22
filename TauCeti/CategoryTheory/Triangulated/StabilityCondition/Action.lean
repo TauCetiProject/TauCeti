@@ -108,11 +108,13 @@ variable (g : GL2PlusCover) (l : ℂ) (σ : PreStabilityCondition v)
 /-- The slicing of `g • σ` is that of `σ` with its phases relabelled by the phase map of `g`. -/
 @[simp]
 lemma slicing_smul : (g • σ).slicing = GL2PlusCover.phaseMapHom g • σ.slicing :=
+  -- the field `slicing` of the instance above
   (rfl)
 
 /-- The central charge of `g • σ` is that of `σ` followed by the action of the matrix of `g` on
 `ℂ`. -/
 lemma Z_smul : (g • σ).Z = (Matrix.GLPos.toComplexEnd g.proj).toAddMonoidHom.comp σ.Z :=
+  -- the field `Z` of the instance above
   (rfl)
 
 /-- The central charge of `g • σ` at `x` is the matrix of `g` applied to that of `σ` at `x`. -/
@@ -164,7 +166,7 @@ lemma slicing_vadd : (l +ᵥ σ).slicing = σ.slicing.shift l.re := by
 conditions: the slicing determines `Re l`, and the absolute value of the central charge of a
 semistable object determines `Im l`. -/
 theorem vadd_left_injective {E : C} (hE : ¬ IsZero E) :
-    Function.Injective (fun l : ℂ ↦ l +ᵥ σ) := fun a b (h : a +ᵥ σ = b +ᵥ σ) ↦ by
+    Function.Injective (fun l : ℂ ↦ l +ᵥ σ) := fun a b h ↦ by
   have hre : a.re = b.re := σ.slicing.shift_injective hE (by
     simpa using congrArg PreStabilityCondition.slicing h)
   obtain ⟨A, g, hA, hg⟩ := (σ.slicing.isGreatest_phiPlus hE).1
@@ -196,8 +198,8 @@ theorem slicing_intCast_vadd_P (n : ℤ) (φ : ℝ) :
 /-- The slice of `2 +ᵥ σ` of phase `φ` is `P(φ)[2]`, where `P` is the slicing of `σ`: it contains
 `X` exactly when `P φ` contains `X⟦-2⟧`. -/
 theorem slicing_two_vadd_P (φ : ℝ) :
-    ((2 : ℂ) +ᵥ σ).slicing.P φ = (σ.slicing.P φ).shift (-2 : ℤ) :=
-  mod_cast slicing_intCast_vadd_P σ 2 φ
+    ((2 : ℂ) +ᵥ σ).slicing.P φ = (σ.slicing.P φ).shift (-2 : ℤ) := by
+  simpa only [Int.cast_ofNat] using slicing_intCast_vadd_P σ 2 φ
 
 end AddZero
 
@@ -258,6 +260,7 @@ noncomputable instance : SMul GL2PlusCover (StabilityCondition v) where
 @[simp]
 lemma toPreStabilityCondition_smul (g : GL2PlusCover) (σ : StabilityCondition v) :
     (g • σ).toPreStabilityCondition = g • σ.toPreStabilityCondition :=
+  -- the pre-stability condition of the instance above
   (rfl)
 
 /-- The left action of the universal cover of `GL⁺(2, ℝ)` on stability conditions. -/
