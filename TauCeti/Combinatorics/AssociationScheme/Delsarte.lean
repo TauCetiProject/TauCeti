@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Frobenius projection onto the Bose–Mesner algebra
@@ -100,9 +101,7 @@ theorem IsAssocScheme.posSemidef_starProjection_bmAlgebra
   apply Matrix.posSemidef_sum
   intro i _
   apply (hE.posSemidef h i).smul
-  apply div_nonneg _ (hE.posSemidef h i).trace_nonneg
-  have htrace := (hM.mul_mul_conjTranspose_same (E i)).trace_nonneg
-  rwa [Matrix.conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
-    Matrix.trace_mul_cycle, (hE.complete.idem i).eq] at htrace
+  refine div_nonneg ?_ (hE.posSemidef h i).trace_nonneg
+  simpa using (hE.posSemidef h i).trace_conjTranspose_mul_mul_mul_nonneg hM 1
 
 end TauCeti
