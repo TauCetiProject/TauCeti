@@ -64,7 +64,8 @@ particular `u_λ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_ne_zero`: `u_λ ≠ 0` for `λ` dominant and
   `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K` for `q ≠ 0`,
-  and `smul_highestVector_zero`: `U` acts on its highest vector by the counit, for every `q`.
+  and `smul_highestVector_zero_eq_counitAlgHom_smul`: `U` acts on its highest vector by the counit,
+  for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul_highestVector`:
   `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ`, when `[j+1]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul_highestVector`: for `λ` dominant
@@ -447,7 +448,7 @@ theorem finrank_irreducibleIntegrable_zero (hq : q ≠ 0) :
   rw [← finrank_top, ← hspan, finrank_span_singleton (highestVector_ne_zero hq D.isDominant_zero)]
 
 /-- `U` acts on the highest vector of `V(0)` by its counit. -/
-theorem smul_highestVector_zero (x : QuantizedEnvelopingAlgebra D q) :
+theorem smul_highestVector_zero_eq_counitAlgHom_smul (x : QuantizedEnvelopingAlgebra D q) :
     x • highestVector D q (0 : X) = counitAlgHom D q x • highestVector D q 0 := by
   induction x using QuantizedEnvelopingAlgebra.induction with
   | algebraMap' c => simp [algebraMap_smul]

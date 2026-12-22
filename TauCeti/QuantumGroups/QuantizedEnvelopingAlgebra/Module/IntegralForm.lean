@@ -88,7 +88,7 @@ theorem exists_smul_eq_of_mem_integralFormPositive {m : M} (hm : ∀ i, e D v i 
   refine integralFormPositive_le_iff (S := scalarSubalgebra m) |>.mpr (fun i n => ?_) hx
   rcases n with _ | n
   · exact ⟨1, by simp⟩
-  · exact ⟨0, by simpa using quantumDividedPower_e_succ_smul (hm i) n _⟩
+  · exact ⟨0, by simpa using quantumDividedPower_e_succ_smul_eq_zero (hm i) n _⟩
 
 end IntegralForm
 

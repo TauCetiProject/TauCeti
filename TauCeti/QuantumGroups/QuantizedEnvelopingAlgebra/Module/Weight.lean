@@ -228,8 +228,8 @@ theorem quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ 
   exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
 
 /-- A vector killed by `Eᵢ` is killed by `Eᵢ^(r)` for `r > 0`. -/
-theorem quantumDividedPower_e_succ_smul {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ) (d : K) :
-    quantumDividedPower d (e D q i) (r + 1) • m = 0 := by
+theorem quantumDividedPower_e_succ_smul_eq_zero {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ)
+    (d : K) : quantumDividedPower d (e D q i) (r + 1) • m = 0 := by
   rw [quantumDividedPower_def, smul_assoc, pow_succ, mul_smul, he, smul_zero, smul_zero]
 
 /-- `Kᵢ` acts on `M_λ` by `qᵢ^⟨λ, hᵢ⟩`. -/

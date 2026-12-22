@@ -409,7 +409,7 @@ theorem weylLattice_zero :
     highestVector_mem_weylLattice)
   obtain ⟨x, hx, rfl⟩ := mem_weylLattice_iff.mp hw
   obtain ⟨a, ha⟩ := counitAlgHom_mem_range_of_mem_integralForm hx
-  rw [smul_highestVector_zero, ← ha, algebraMap_smul]
+  rw [smul_highestVector_zero_eq_counitAlgHom_smul, ← ha, algebraMap_smul]
   exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 
 /-- `U_A` acts on `V_A(0)` by the counit `U_A → A`, which is defined when `A → K` is injective. -/
@@ -417,8 +417,9 @@ theorem smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero [FaithfulSMul �
     (x : integralForm D K) {w : IrreducibleIntegrable D (laurentParameter K) (0 : X)}
     (hw : w ∈ weylLattice D K 0) : x • w = integralFormCounit D K x • w := by
   obtain ⟨y, -, rfl⟩ := mem_weylLattice_iff.mp hw
-  rw [Subalgebra.smul_def, ← mul_smul, smul_highestVector_zero, smul_highestVector_zero, map_mul,
-    mul_smul, ← algebraMap_integralFormCounit (D := D) (K := K) x, algebraMap_smul]
+  rw [Subalgebra.smul_def, ← mul_smul, smul_highestVector_zero_eq_counitAlgHom_smul,
+    smul_highestVector_zero_eq_counitAlgHom_smul, map_mul, mul_smul,
+    ← algebraMap_integralFormCounit (D := D) (K := K) x, algebraMap_smul]
 
 end Zero
 
