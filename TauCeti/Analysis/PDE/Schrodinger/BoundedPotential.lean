@@ -9,6 +9,9 @@ public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.KatoRellich
+import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
 
 /-!
@@ -26,7 +29,10 @@ self-adjoint operator, so `H_V` has the domain and the cores of `-Δ`.
 
 ## Main results
 
-For an essentially bounded real potential `V`:
+For any real potential `V`, `TauCeti.mem_domain_schrodingerOperator_iff` and
+`TauCeti.schrodingerOperator_apply` describe the domain and the action of `H_V`, and
+`TauCeti.mul_norm_sq_le_re_inner_schrodingerOperator` shows that a lower bound `γ ≤ V` gives
+`H_V ≥ γ`. For an essentially bounded real potential `V`:
 
 * `TauCeti.mem_domain_schrodingerOperator_iff_memSobolev`: the domain is `H²(E; F)`.
 * `TauCeti.isSelfAdjoint_schrodingerOperator`: `H_V` is self-adjoint.
@@ -34,7 +40,7 @@ For an essentially bounded real potential `V`:
   `TauCeti.hasCore_schrodingerOperator_schwartzMap`: test functions and Schwartz functions form
   cores, so that `-Δ + V` is essentially self-adjoint on each.
 * `TauCeti.essInf_mul_norm_sq_le_re_inner_schrodingerOperator`: `H_V ≥ ess inf V`.
-* `TauCeti.realSpectrum_schrodingerOperator_subset`: `σ(H_V) ⊆ [ess inf V, ∞)`.
+* `TauCeti.realSpectrum_schrodingerOperator_subset_Ici`: `σ(H_V) ⊆ [ess inf V, ∞)`.
 * `TauCeti.spectrum_schrodingerOperator_const`: for a constant potential `c` the spectrum is
   `[c, ∞)`, so the lower bound is attained.
 
@@ -70,6 +76,23 @@ theorem schrodingerOperator_def (V : E → ℝ) :
       freeHamiltonian F (1 / 2) + Lp.maximalMultiplication 2 volume fun x ↦ (V x : ℂ) :=
   (rfl)
 
+/-- The domain of `-Δ + V` consists of the `u` in the domain of `-Δ` with `V u` square
+integrable. -/
+theorem mem_domain_schrodingerOperator_iff {u : Lp F 2 (volume : Measure E)} :
+    u ∈ (schrodingerOperator F V).domain ↔
+      u ∈ (freeHamiltonian F (1 / 2)).domain ∧ MemLp (fun x ↦ (V x : ℂ) • u x) 2 volume := by
+  rw [schrodingerOperator_def, LinearPMap.add_domain, Submodule.mem_inf,
+    Lp.mem_domain_maximalMultiplication]
+
+/-- `H_V u` is the sum of `-Δ u` and of `V u`. -/
+theorem schrodingerOperator_apply (u : (schrodingerOperator F V).domain) :
+    schrodingerOperator F V u =
+      freeHamiltonian F (1 / 2) ⟨u, (mem_domain_schrodingerOperator_iff.1 u.property).1⟩ +
+        Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ))
+          ⟨u, Lp.mem_domain_maximalMultiplication.2
+            (mem_domain_schrodingerOperator_iff.1 u.property).2⟩ :=
+  LinearPMap.add_apply _ _ u
+
 /-- Without a potential the Schrödinger operator is the free Hamiltonian. -/
 @[simp]
 theorem schrodingerOperator_zero :
@@ -95,21 +118,10 @@ theorem schrodingerOperator_eq_vadd (hV : MemLp (fun x ↦ (V x : ℂ)) ∞ volu
     ← Lp.maximalMultiplication_coeFn_eq_multiplicationOperator,
     Lp.maximalMultiplication_congr_ae hV.coeFn_toLp]
 
-/-- Multiplication by an essentially bounded real potential is self-adjoint. -/
-private theorem isSelfAdjoint_multiplicationOperator (hV : MemLp (fun x ↦ (V x : ℂ)) ∞ volume) :
-    IsSelfAdjoint (Lp.multiplicationOperator (E := F) (p := 2) (hV.toLp _)) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff', Lp.adjoint_multiplicationOperator]
-  congr 1
-  refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_star (hV.toLp _), hV.coeFn_toLp] with x hx hx'
-  rw [hx, Pi.star_apply, hx']
-  exact Complex.conj_ofReal _
-
 /-- **The domain of `-Δ + V`** for an essentially bounded potential is that of `-Δ`. -/
 theorem domain_schrodingerOperator (hV : MemLp V ∞ volume) :
     (schrodingerOperator F V).domain = (freeHamiltonian F (1 / 2)).domain := by
-  rw [schrodingerOperator_eq_vadd (V := V) hV.ofReal]
-  rfl
+  rw [schrodingerOperator_eq_vadd (V := V) hV.ofReal, LinearPMap.vadd_domain]
 
 /-- **The domain of `-Δ + V` is the Sobolev space `H²`** for an essentially bounded potential. -/
 theorem mem_domain_schrodingerOperator_iff_memSobolev (hV : MemLp V ∞ volume)
@@ -122,7 +134,7 @@ theorem isSelfAdjoint_schrodingerOperator (hV : MemLp V ∞ volume) :
     IsSelfAdjoint (schrodingerOperator F V) := by
   rw [schrodingerOperator_eq_vadd (V := V) hV.ofReal]
   exact LinearPMap.isSelfAdjoint_perturb_bounded (isSelfAdjoint_freeHamiltonian _)
-    (isSelfAdjoint_multiplicationOperator (V := V) hV.ofReal)
+    (Lp.isSelfAdjoint_multiplicationOperator (Lp.star_eq_self_of_ae_eq_ofReal hV.ofReal.coeFn_toLp))
 
 /-- A core of the free Hamiltonian is a core of `-Δ + V` for an essentially bounded potential. -/
 theorem hasCore_schrodingerOperator (hV : MemLp V ∞ volume)
@@ -130,20 +142,21 @@ theorem hasCore_schrodingerOperator (hV : MemLp V ∞ volume)
     (schrodingerOperator F V).HasCore S := by
   rw [schrodingerOperator_eq_vadd (V := V) hV.ofReal]
   exact (isSelfAdjoint_freeHamiltonian _).hasCore_perturb_bounded
-    (isSelfAdjoint_multiplicationOperator (V := V) hV.ofReal) hS
+    (Lp.isSelfAdjoint_multiplicationOperator
+      (Lp.star_eq_self_of_ae_eq_ofReal hV.ofReal.coeFn_toLp)) hS
 
 /-- **Test functions form a core for `-Δ + V`** when `V` is essentially bounded. -/
 theorem hasCore_schrodingerOperator_testFunction (hV : MemLp V ∞ volume) :
     (schrodingerOperator F V).HasCore
       (LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
         𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap) :=
-  hasCore_schrodingerOperator hV (hasCore_freeHamiltonian_testFunction (by norm_num))
+  hasCore_schrodingerOperator hV hasCore_freeHamiltonian_testFunction
 
 /-- **Schwartz functions form a core for `-Δ + V`** when `V` is essentially bounded. -/
 theorem hasCore_schrodingerOperator_schwartzMap (hV : MemLp V ∞ volume) :
     (schrodingerOperator F V).HasCore
       (LinearMap.range (SchwartzMap.toLpCLM ℂ F 2 (volume : Measure E)).toLinearMap) :=
-  hasCore_schrodingerOperator hV (hasCore_freeHamiltonian_schwartzMap (by norm_num))
+  hasCore_schrodingerOperator hV hasCore_freeHamiltonian_schwartzMap
 
 /-! ### The lower bound -/
 
@@ -154,12 +167,9 @@ theorem mul_norm_sq_le_re_inner_schrodingerOperator {γ : ℝ} (hγ : ∀ᵐ x �
     γ * ‖(u : Lp F 2 (volume : Measure E))‖ ^ 2 ≤
       (⟪schrodingerOperator F V u, (u : Lp F 2 (volume : Measure E))⟫_ℂ).re := by
   obtain ⟨u, hu⟩ := u
-  let u₁ : (freeHamiltonian F (1 / 2)).domain := ⟨u, (Submodule.mem_inf.1 hu).1⟩
+  let u₁ : (freeHamiltonian F (1 / 2)).domain := ⟨u, (mem_domain_schrodingerOperator_iff.1 hu).1⟩
   let u₂ : (Lp.maximalMultiplication (E := F) 2 volume fun x ↦ (V x : ℂ)).domain :=
-    ⟨u, (Submodule.mem_inf.1 hu).2⟩
-  have happ : schrodingerOperator F V ⟨u, hu⟩ =
-      freeHamiltonian F (1 / 2) u₁ + Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ)) u₂ :=
-    rfl
+    ⟨u, Lp.mem_domain_maximalMultiplication.2 (mem_domain_schrodingerOperator_iff.1 hu).2⟩
   have h₂ : γ * ‖u‖ ^ 2 ≤
       (⟪Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ)) u₂, u⟫_ℂ).re := by
     rw [← inner_self_eq_norm_sq (𝕜 := ℂ), L2.inner_def, L2.inner_def, ← RCLike.re_to_complex,
@@ -171,44 +181,30 @@ theorem mul_norm_sq_le_re_inner_schrodingerOperator {γ : ℝ} (hγ : ∀ᵐ x �
     rw [hux, inner_smul_left, Complex.conj_ofReal, RCLike.re_to_complex, RCLike.re_to_complex,
       Complex.re_ofReal_mul]
     exact mul_le_mul_of_nonneg_right hx (inner_self_nonneg (𝕜 := ℂ))
-  rw [happ, inner_add_left, Complex.add_re]
+  rw [schrodingerOperator_apply, inner_add_left, Complex.add_re]
   linarith [re_inner_freeHamiltonian_self_nonneg (by norm_num) u₁]
-
-/-- An essentially bounded real function is almost everywhere at least its essential infimum. -/
-private theorem essInf_le_ae (hV : MemLp V ∞ volume) : ∀ᵐ x ∂volume, essInf V volume ≤ V x := by
-  refine ae_essInf_le ?_
-  have hlt : eLpNormEssSup V volume < ∞ :=
-    eLpNorm_exponent_top hV.aestronglyMeasurable ▸ hV.eLpNorm_lt_top
-  refine isBoundedUnder_of_eventually_ge (a := -(eLpNormEssSup V volume).toReal) ?_
-  filter_upwards [ae_le_eLpNormEssSup (f := V) (μ := volume)] with x hx
-  have := ENNReal.toReal_mono hlt.ne hx
-  rw [toReal_eNorm] at this
-  exact (abs_le.1 this).1
 
 /-- **`-Δ + V ≥ ess inf V`** for an essentially bounded potential. -/
 theorem essInf_mul_norm_sq_le_re_inner_schrodingerOperator (hV : MemLp V ∞ volume)
     (u : (schrodingerOperator F V).domain) :
     essInf V volume * ‖(u : Lp F 2 (volume : Measure E))‖ ^ 2 ≤
       (⟪schrodingerOperator F V u, (u : Lp F 2 (volume : Measure E))⟫_ℂ).re :=
-  mul_norm_sq_le_re_inner_schrodingerOperator (essInf_le_ae hV) u
+  mul_norm_sq_le_re_inner_schrodingerOperator (ae_essInf_le_of_memLp_top hV) u
 
 /-- **The spectrum of `-Δ + V` lies in `[ess inf V, ∞)`** for an essentially bounded potential. -/
-theorem realSpectrum_schrodingerOperator_subset (hV : MemLp V ∞ volume) :
+theorem realSpectrum_schrodingerOperator_subset_Ici (hV : MemLp V ∞ volume) :
     LinearPMap.realSpectrum (schrodingerOperator F V) ⊆ Ici (essInf V volume) :=
   (isSelfAdjoint_schrodingerOperator hV).realSpectrum_subset_Ici
     (essInf_mul_norm_sq_le_re_inner_schrodingerOperator hV)
 
 /-- The bottom of the spectrum of `-Δ + V` is at least `ess inf V`. -/
-theorem essInf_le_spectralBottom_schrodingerOperator [Nontrivial E] [Nontrivial F]
-    (hV : MemLp V ∞ volume) :
+theorem essInf_le_spectralBottom_schrodingerOperator [Nontrivial F] (hV : MemLp V ∞ volume) :
     essInf V volume ≤ (schrodingerOperator F V).spectralBottom := by
-  have : Nontrivial (Lp F 2 (volume : Measure E)) := by
-    refine not_subsingleton_iff_nontrivial.1 fun _ ↦ ?_
-    have h := (isSelfAdjoint_freeHamiltonian (E := E) (F := F) (1 / 2)).realSpectrum_eq_empty
-    rw [realSpectrum_freeHamiltonian (by norm_num)] at h
-    exact nonempty_Ici.ne_empty h
+  have : Nontrivial (Lp F 2 (volume : Measure E)) :=
+    (nontrivial_Lp_iff ENNReal.ofNat_ne_top).2 ⟨‹_›, _, measurableSet_ball,
+      (Metric.measure_ball_pos _ (0 : E) one_pos).ne', measure_ball_lt_top.ne⟩
   exact ((isSelfAdjoint_schrodingerOperator hV).le_spectralBottom_iff
-    ⟨_, realSpectrum_schrodingerOperator_subset hV⟩).2
+    ⟨_, realSpectrum_schrodingerOperator_subset_Ici hV⟩).2
     (essInf_mul_norm_sq_le_re_inner_schrodingerOperator hV)
 
 /-! ### Constant potentials -/
@@ -222,8 +218,8 @@ theorem spectrum_schrodingerOperator_const [Nontrivial E] [Nontrivial F] (c : �
     rw [schrodingerOperator_def, Lp.maximalMultiplication_const]
     refine LinearPMap.ext ?_ fun u _ _ ↦ ?_
     · rw [LinearPMap.add_domain, LinearMap.toPMap_domain, inf_top_eq, LinearPMap.subScalar_domain]
-    rw [LinearPMap.add_apply, LinearPMap.subScalar_apply, neg_smul, sub_neg_eq_add]
-    rfl
+    rw [LinearPMap.add_apply, LinearPMap.subScalar_apply, neg_smul, sub_neg_eq_add,
+      LinearMap.toPMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
   ext z
   rw [hop, LinearPMap.mem_spectrum_iff, LinearPMap.mem_continuousResolventSet_subScalar_iff,
     ← LinearPMap.mem_spectrum_iff, spectrum_freeHamiltonian (by norm_num)]

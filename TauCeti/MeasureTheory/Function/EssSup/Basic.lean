@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.EssSup
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Topology.Semicontinuity.Basic
 
+import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -29,7 +31,8 @@ An almost everywhere bound on the absolute value of a real function, with respec
 whose almost-everywhere filter is nontrivial, is nonnegative (`TauCeti.nonneg_of_ae_abs_le`), and
 so is one on a set of nonzero measure (`TauCeti.nonneg_of_ae_restrict_abs_le`). The same holds
 for an almost everywhere bound on the norm of a function into a seminormed group
-(`TauCeti.nonneg_of_ae_restrict_norm_le`).
+(`TauCeti.nonneg_of_ae_restrict_norm_le`). An essentially bounded real function is almost
+everywhere at least its essential infimum (`TauCeti.ae_essInf_le_of_memLp_top`).
 
 The file also records two facts about the essential oscillation `essSup f μ - essInf f μ` of a
 real function: a function with values in an interval of length `L` has essential oscillation at
@@ -102,6 +105,18 @@ theorem nonneg_of_ae_restrict_norm_le {E : Type*} [SeminormedAddGroup E] {s : Se
     (hs : ν s ≠ 0) {g : α → E} {W : ℝ} (h : ∀ᵐ x ∂ν.restrict s, ‖g x‖ ≤ W) : 0 ≤ W :=
   nonneg_of_ae_restrict_abs_le hs (g := fun x ↦ ‖g x‖)
     (h.mono fun _ hx ↦ (abs_norm _).trans_le hx)
+
+open scoped ENNReal in
+/-- An essentially bounded real function is almost everywhere at least its essential infimum. -/
+theorem ae_essInf_le_of_memLp_top {f : α → ℝ} (hf : MemLp f ∞ ν) : ∀ᵐ x ∂ν, essInf f ν ≤ f x := by
+  refine ae_essInf_le ?_
+  have hlt : eLpNormEssSup f ν < ∞ :=
+    eLpNorm_exponent_top hf.aestronglyMeasurable ▸ hf.eLpNorm_lt_top
+  refine Filter.isBoundedUnder_of_eventually_ge (a := -(eLpNormEssSup f ν).toReal) ?_
+  filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := ν)] with x hx
+  have := ENNReal.toReal_mono hlt.ne hx
+  rw [toReal_eNorm] at this
+  exact (abs_le.1 this).1
 
 /-- A real function taking values almost everywhere in an interval of length `L` has essential
 oscillation at most `L`. -/

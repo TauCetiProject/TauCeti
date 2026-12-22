@@ -44,8 +44,9 @@ measure-theoretic essential range of `f`.
   fiber and `1 ≤ p ≤ ∞`, for an almost-everywhere strongly measurable symbol `f`, the spectrum of
   `maximalMultiplication p μ f` is the measure-theoretic essential range
   `{z : 𝕜 | ∀ ε > 0, μ {x | ‖f x - z‖ < ε} ≠ 0}`.
-* `MeasureTheory.Lp.spectrum_maximalMultiplication_of_continuous`: for a continuous symbol `f` and
-  a measure positive on nonempty open sets, the spectrum is the closure of the range of `f`.
+* `MeasureTheory.Lp.spectrum_maximalMultiplication_of_continuous`: on a sigma-finite space with
+  nontrivial fiber, for a continuous symbol `f` and a measure positive on nonempty open sets, the
+  spectrum is the closure of the range of `f`.
 * `MeasureTheory.Lp.isResolventAt_maximalMultiplication` and
   `MeasureTheory.Lp.resolvent_maximalMultiplication_eq_multiplicationOperator`: on a sigma-finite
   space with nontrivial fiber, at any `z` in the resolvent set, `(z - f)⁻¹` is essentially bounded
@@ -386,8 +387,9 @@ theorem spectrum_maximalMultiplication [SigmaFinite μ] [Nontrivial E]
     mem_continuousResolventSet_maximalMultiplication_iff (E := E) hf, Set.mem_ofPred_eq, not_exists,
     not_and]
 
-/-- For a continuous symbol `f` and a sigma-finite measure `μ` that is positive on nonempty open
-sets, the spectrum of `maximalMultiplication p μ f` is the closure of the range of `f`. -/
+/-- On a sigma-finite space with nontrivial fiber `E`, for a continuous symbol `f` and a measure
+`μ` that is positive on nonempty open sets, the spectrum of `maximalMultiplication p μ f` is the
+closure of the range of `f`. -/
 theorem spectrum_maximalMultiplication_of_continuous [TopologicalSpace α]
     [μ.IsOpenPosMeasure] [SigmaFinite μ] [Nontrivial E] {f : α → 𝕜} (hf : Continuous f)
     (hfm : AEStronglyMeasurable f μ) :

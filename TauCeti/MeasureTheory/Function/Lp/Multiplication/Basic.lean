@@ -29,9 +29,11 @@ multiplication by `a` inverts multiplication by `b` when `a b = 1` almost everyw
 Over a nontrivially normed field `𝕜` on a sigma-finite measure space with nontrivial fiber `E`, the
 operator norm on `Lp E p μ` equals the `L∞` norm `‖a‖` (`norm_multiplicationOperator`). On
 `Lp E 2 μ` for a complete inner-product space `E` over `𝕜` (`[RCLike 𝕜]`), the Hilbert adjoint of
-multiplication by `a` is multiplication by `star a` (`adjoint_multiplicationOperator`), giving
-a unital ⋆-algebra homomorphism `MeasureTheory.Lp.multiplicationStarAlgHom`. The underlying
-identity `⟪a f, g⟫ = ⟪f, (star a) g⟫` needs no completeness (`inner_multiplicationOperator_left`).
+multiplication by `a` is multiplication by `star a` (`adjoint_multiplicationOperator`), so
+multiplication by a self-adjoint `a` is self-adjoint (`isSelfAdjoint_multiplicationOperator`), and
+this gives a unital ⋆-algebra homomorphism `MeasureTheory.Lp.multiplicationStarAlgHom`. The
+underlying identity `⟪a f, g⟫ = ⟪f, (star a) g⟫` needs no completeness
+(`inner_multiplicationOperator_left`).
 Pointwise conjugation satisfies `star (a f) = (star a) (star f)` on every `Lᵖ`
 (`star_multiplicationOperator`).
 
@@ -378,6 +380,12 @@ theorem adjoint_multiplicationOperator [CompleteSpace E] (a : Lp 𝕜 ∞ μ) :
       (multiplicationOperator (E := E) (p := 2) a) =
       multiplicationOperator (E := E) (p := 2) (star a) :=
   ((eq_adjoint_iff _ _).2 fun f g ↦ by rw [inner_multiplicationOperator_left, star_star]).symm
+
+/-- On `L²`, multiplication by a self-adjoint `a`, that is, by an almost everywhere real-valued
+essentially bounded function, is self-adjoint. -/
+theorem isSelfAdjoint_multiplicationOperator [CompleteSpace E] {a : Lp 𝕜 ∞ μ}
+    (ha : IsSelfAdjoint a) : IsSelfAdjoint (multiplicationOperator (E := E) (p := 2) a) := by
+  rw [ContinuousLinearMap.isSelfAdjoint_iff', adjoint_multiplicationOperator, ha.star_eq]
 
 /-- Pointwise conjugation of a product: `star (a f) = (star a) (star f)` on `Lᵖ`. -/
 theorem star_multiplicationOperator {p : ℝ≥0∞} [Fact (1 ≤ p)] (a : Lp 𝕜 ∞ μ) (f : Lp 𝕜 p μ) :
