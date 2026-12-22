@@ -12,7 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 A flat position space has a Euclidean additive cover that is isometric and
 preserves volume locally. The short lift recovers a displacement in the cover
-from a displacement below the injectivity radius.
+from a displacement below the injectivity radius. The cover is an open quotient map, so a
+flat position space is second countable and path connected.
 
 The carrier abstracts the Euclidean positions in Gallagher, Saint-Raymond and Texier,
 *From Newton to Boltzmann*, Chapter 4, and the torus positions in Bodineau, Gallagher,
@@ -211,11 +212,19 @@ theorem continuousOn_shortLift :
   rw [image_eball_cover _ le_rfl, map_zero] at h
   exact h
 
+/-- The Euclidean cover of a flat position space is an open quotient map. -/
+theorem isOpenQuotientMap_cover : IsOpenQuotientMap (cover (d := d) (X := X)) :=
+  ⟨surjective_cover, lipschitzWith_cover.continuous, isOpenMap_cover⟩
+
 include flat in
 /-- The position space is second countable, since it has an open Euclidean cover. -/
 theorem secondCountableTopology_of_cover : SecondCountableTopology X :=
-  IsOpenQuotientMap.secondCountableTopology
-    ⟨surjective_cover (d := d) (X := X), lipschitzWith_cover.continuous, isOpenMap_cover⟩
+  (isOpenQuotientMap_cover (d := d) (X := X)).secondCountableTopology
+
+include flat in
+/-- A flat position space is path connected, as an image of Euclidean space. -/
+theorem pathConnectedSpace_of_cover : PathConnectedSpace X :=
+  (surjective_cover (d := d) (X := X)).pathConnectedSpace lipschitzWith_cover.continuous
 
 /-- Free transport at fixed time and velocity is a translation homeomorphism. -/
 def freeTransport (t : ℝ) (v : EuclideanSpace ℝ (Fin d)) : X ≃ₜ X :=
