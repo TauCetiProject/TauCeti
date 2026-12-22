@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.SegalCondition
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.LM
 public import TauCeti.AlgebraicTopology.Quasicategory.Monoidal
 import TauCeti.CategoryTheory.CategoryOfOperators.Nerve.Projection
@@ -47,6 +48,9 @@ pullback along `N(Assoc^⊗) ⟶ N(LM^⊗)`
 ## Main results
 
 * `SSet.leftTensoredQuasicategory_iff`: the Segal condition for the projections of `LM^⊗`.
+* `SSet.LeftTensoredQuasicategory.isCategoricalEquivalence_fiberMap_of_colors`: a map of
+  left-tensored quasicategories preserving the coCartesian edges over the projections is a
+  categorical equivalence on every fibre as soon as it is one on the fibres over the two colors.
 * `SSet.LeftTensoredQuasicategory.monoidalQuasicategory_of_isPullback`: the monoidal quasicategory
   acting on a left-tensored quasicategory.
 * `SSet.MonoidalQuasicategory.leftTensoredQuasicategory_of_isPullback`: a monoidal quasicategory is
@@ -65,7 +69,7 @@ open CategoryTheory Limits Simplicial TauCeti
 
 namespace SSet
 
-variable {X X' X'' : SSet.{u}}
+variable {X X' X'' Y : SSet.{u}}
 
 /-- A left-tensored quasicategory: a coCartesian fibration of `∞`-operads `p : O^⊗ ⟶ N(LM^⊗)` over
 the `∞`-operad of left modules. The fibre over the module color is left-tensored over the monoidal
@@ -88,6 +92,24 @@ theorem leftTensoredQuasicategory_iff (p : X ⟶ nerve LM.{u}) [CoCartesianFibra
     (fun _ i _ ↦ LM.edge_eq_edgeMk_ρ_of_map_edge i)
 
 namespace LeftTensoredQuasicategory
+
+/-- **Categorical equivalences on all fibres are detected on the two colors.** Let `f` be a map over
+`N(LM^⊗)` between left-tensored quasicategories `p` and `q`, sending the `p`-coCartesian edges over
+the projections `LM.ρ i : w ⟶ w i` to `q`-coCartesian edges. If `f` is a categorical equivalence on
+the fibres over the two colors, then it is one on every fibre. -/
+theorem isCategoricalEquivalence_fiberMap_of_colors {p : X ⟶ nerve LM.{u}}
+    {q : Y ⟶ nerve LM.{u}} [LeftTensoredQuasicategory p] [LeftTensoredQuasicategory q] (f : X ⟶ Y)
+    (hf : f ≫ q = p)
+    (hfρ : ∀ (w : LM.{u}) (i : Fin w.len) ⦃x y : X _⦋0⦌⦄ (g : Edge x y), g.IsCoCartesian p →
+      p.app _ g.edge = (nerve.edgeMk (LM.ρ i)).edge → (g.map f).IsCoCartesian q)
+    (h : ∀ c : LM.Color, QCat.IsCategoricalEquivalence
+      (X := ⟨fiber p c.vertex, inferInstance⟩) (Y := ⟨fiber q c.vertex, inferInstance⟩)
+      (ObjectProperty.homMk (fiber.map f hf c.vertex))) (b : (nerve LM.{u}) _⦋0⦌) :
+    QCat.IsCategoricalEquivalence (X := ⟨fiber p b, inferInstance⟩)
+      (Y := ⟨fiber q b, inferInstance⟩) (ObjectProperty.homMk (fiber.map f hf b)) := by
+  obtain ⟨w, rfl⟩ := nerveEquiv.symm.surjective b
+  exact ((leftTensoredQuasicategory_iff p).1 inferInstance w).isCategoricalEquivalence_fiberMap
+    ((leftTensoredQuasicategory_iff q).1 inferInstance w) f hf (hfρ w) fun i ↦ h (w.color i)
 
 /-- The fibre of `p : O^⊗ ⟶ N(LM^⊗)` over the algebra color `a`. When `p` is left-tensored, it is
 the underlying quasicategory of the monoidal quasicategory obtained by restriction to `Assoc^⊗`
@@ -134,6 +156,19 @@ lemma algebraFiberIsoOfIsPullback_inv_ι {p : X ⟶ nerve LM.{u}} {t : X' ⟶ X}
   fiber.isoOfIsPullbackOfEq_inv_ι sq _
 
 end LeftTensoredQuasicategory
+
+/-- For a coCartesian functor of left-tensored quasicategories, categorical equivalences on
+the two color fibres imply categorical equivalences on all the fibres over `N(LM^⊗)`. -/
+theorem CoCartesianFunctor.isCategoricalEquivalence_fiberMap_of_colors {p : X ⟶ nerve LM.{u}}
+    {q : Y ⟶ nerve LM.{u}} [LeftTensoredQuasicategory p] [LeftTensoredQuasicategory q]
+    (F : CoCartesianFunctor p q)
+    (h : ∀ c : LM.Color, QCat.IsCategoricalEquivalence
+      (X := ⟨fiber p c.vertex, inferInstance⟩) (Y := ⟨fiber q c.vertex, inferInstance⟩)
+      (ObjectProperty.homMk (F.fiberMap c.vertex))) (b : (nerve LM.{u}) _⦋0⦌) :
+    QCat.IsCategoricalEquivalence (X := ⟨fiber p b, inferInstance⟩)
+      (Y := ⟨fiber q b, inferInstance⟩) (ObjectProperty.homMk (F.fiberMap b)) :=
+  LeftTensoredQuasicategory.isCategoricalEquivalence_fiberMap_of_colors F.hom F.hom_comp
+    (fun _ _ _ _ g hg _ ↦ F.isCoCartesian_map g hg) h b
 
 /-! ### A monoidal quasicategory is left-tensored over itself -/
 
