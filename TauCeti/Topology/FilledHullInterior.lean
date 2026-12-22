@@ -134,7 +134,7 @@ private theorem attachment_mem_interior_relCompactFilledHull
         (connectedComponentIn_eq hwV).trans (connectedComponentIn_eq hwU).symm
       exact hzU (hVeqU ▸ hzV)
     have hUuniv : U = univ := by
-      have hleft := (isPreconnected_univ (α := X)).subset_left_of_subset_union hUopen
+      have hleft := (isPreconnected_univ : IsPreconnected (univ : Set X)).subset_left_of_subset_union hUopen
         hUclosed.isOpen_compl (by simp [Set.disjoint_left]) (by simp)
         ⟨y, mem_univ y, mem_connectedComponentIn hy⟩
       exact Set.eq_univ_of_univ_subset hleft
