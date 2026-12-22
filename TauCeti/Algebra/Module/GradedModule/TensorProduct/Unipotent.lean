@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.Finsupp.Weight
-public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Scale
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 
 /-!
 # Unipotent operators on tensor products of graded modules
@@ -24,15 +25,31 @@ product of weight modules.
 
 ## Main results
 
+* `TauCeti.InternalGrading.tensorProduct_linearMap_ext`: linear maps on `M ⊗ N` agree if they agree
+  on tensors of homogeneous elements.
 * `TauCeti.InternalGrading.finite_support_of_shift`: only finitely many `T ν` are nonzero.
 * `TauCeti.InternalGrading.isUnit_finsum_of_shift`: the sum of the `T ν` is invertible if `T 0 = 1`.
 -/
 
 public section
 
-open TensorProduct
+open DirectSum TensorProduct
 
 namespace TauCeti.InternalGrading
+
+section Ext
+
+variable {R M N P ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P] [DecidableEq ι] [DecidableEq κ]
+
+/-- Linear maps on a tensor product of graded modules agree if they agree on tensors of homogeneous
+elements. -/
+theorem tensorProduct_linearMap_ext (G : InternalGrading R M ι) (H : InternalGrading R N κ)
+    {f g : M ⊗[R] N →ₗ[R] P}
+    (h : ∀ p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, f (x ⊗ₜ y) = g (x ⊗ₜ y)) : f = g :=
+  TensorProduct.ext (decompose_lhom_ext₂ G.piece H.piece h)
+
+end Ext
 
 variable {R M N X ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] [AddCommGroup X] [DecidableEq X] (G : InternalGrading R M X)
