@@ -24,9 +24,10 @@ not carry. This gives the dimension and the traces of a module over a `K`-algebr
 composition factors. The multiplicative counterpart, for functions defined on all modules of a
 class, is `TauCeti.eq_prod_pow_jordanHolderMultiplicity_of_multiplicative`.
 
-Completeness of the family is stated as `∀ I : Ideal R, I.IsMaximal → ∃ i, Nonempty ((R ⧸ I) ≃ₗ[R]
-T i)`: every simple module is a quotient of `R` by a maximal left ideal, so this quantifies over
-all simple modules without fixing a universe for them.
+Completeness of the family is stated as
+`∀ I : Ideal R, I.IsMaximal → ∃ i, Nonempty ((R ⧸ I) ≃ₗ[R] T i)`: every simple module is a
+quotient of `R` by a maximal left ideal, so this quantifies over all simple modules without fixing
+a universe for them.
 
 ## Main results
 
@@ -117,15 +118,16 @@ theorem finrank_eq_sum_jordanHolderMultiplicity_mul
   have hfin (P : Submodule A M) : FiniteDimensional K P :=
     FiniteDimensional.finiteDimensional_submodule (P.restrictScalars K)
   have := apply_top_eq_sum_jordanHolderMultiplicity_nsmul hT hT'
-    (fun N : Submodule A M ↦ Module.finrank K N) Module.finrank_zero_of_subsingleton (fun i ↦ Module.finrank K (T i))
-    fun N P h i π hπ hex ↦ ?_
+    (fun N : Submodule A M ↦ Module.finrank K N) Module.finrank_zero_of_subsingleton
+    (fun i ↦ Module.finrank K (T i)) fun N P h i π hπ hex ↦ ?_
   · simpa [((Submodule.topEquiv (R := A) (M := M)).restrictScalars K).finrank_eq] using this
   · have hex' : Function.Exact ((Submodule.inclusion h).restrictScalars K) (π.restrictScalars K) :=
       hex
     exact hex'.finrank_eq_add (Submodule.inclusion_injective h) hπ
 
-/-- **The traces of a module from its composition factors**: `tr(a | M) = ∑ i, [M : T i] • tr(a | T i)`
-for pairwise non-isomorphic modules `T i` containing every simple module up to isomorphism. -/
+/-- **The traces of a module from its composition factors**:
+`tr(a | M) = ∑ i, [M : T i] • tr(a | T i)` for pairwise non-isomorphic modules `T i` containing
+every simple module up to isomorphism. -/
 theorem trace_lsmul_eq_sum_jordanHolderMultiplicity
     (hT : Pairwise fun i j ↦ IsEmpty (T i ≃ₗ[A] T j))
     (hT' : ∀ I : Ideal A, I.IsMaximal → ∃ i, Nonempty ((A ⧸ I) ≃ₗ[A] T i)) (a : A) :
@@ -137,7 +139,8 @@ theorem trace_lsmul_eq_sum_jordanHolderMultiplicity
     (fun N : Submodule A M ↦ LinearMap.trace K N (Algebra.lsmul K K N a))
     (by rw [Subsingleton.elim (Algebra.lsmul K K (⊥ : Submodule A M) a) 0, map_zero])
     (fun i ↦ LinearMap.trace K (T i) (Algebra.lsmul K K (T i) a)) fun N P h i π hπ hex ↦ ?_
-  · rw [← this, ← LinearMap.trace_conj' _ ((Submodule.topEquiv (R := A) (M := M)).restrictScalars K)]
+  · rw [← this,
+      ← LinearMap.trace_conj' _ ((Submodule.topEquiv (R := A) (M := M)).restrictScalars K)]
     congr 1
   · exact LinearMap.trace_eq_add_of_exact (i := (Submodule.inclusion h).restrictScalars K)
       (π := π.restrictScalars K) (Submodule.inclusion_injective h) hπ hex

@@ -15,8 +15,8 @@ import TauCeti.RingTheory.CompositionSeries.AdditiveFunctions
 # The inclusion matrix of a homomorphism of finite-dimensional algebras
 
 Let `φ : A → B` be a homomorphism of algebras over a field `K`, for instance the inclusion
-`S.val` of a subalgebra `S` of `B`. Let `V i` be a family of simple `A`-modules and `W j` a family of
-finite-dimensional simple `B`-modules. The *inclusion matrix* `φ.inclusionMatrix V W` has as its
+`S.val` of a subalgebra `S` of `B`. Let `V i` be a family of simple `A`-modules and `W j` a family
+of finite-dimensional simple `B`-modules. The *inclusion matrix* `φ.inclusionMatrix V W` has as its
 `(j, i)` entry the multiplicity of `V i` in the restriction of `W j` to `A` along `φ`. When `A` and
 `B` are semisimple and the two families are complete, it is the matrix of edge multiplicities of
 the Bratteli diagram of the inclusion. Rows are indexed by the simple modules of the larger
