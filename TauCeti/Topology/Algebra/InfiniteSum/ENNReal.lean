@@ -91,6 +91,7 @@ closed interval counts every integer at most twice.
 * `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
   falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
+* `ENNReal.tsum_prod_inv_pow_natAbs_lt_top`: `∑' x : ι → ℤ, ∏ i, q⁻¹ ^ |x i| < ∞` for `q > 1`.
 * `ENNReal.tsum_finprod_eq_iSup_prod_tsum`: if `w v (x₀ v) = 1` for all `v`, the sum over the
   families `p` differing from `x₀` at finitely many indices of `∏ᶠ v, w v (p v)` is
   `⨆ S : Finset V, ∏ v ∈ S, ∑' x, w v x`.
@@ -390,6 +391,16 @@ theorem ENNReal.prod_tsum {ι : Type*} [Fintype ι] {κ : ι → Type*}
   let e := (Fintype.equivFin ι).symm
   rw [← e.prod_comp, ENNReal.prod_tsum_fin, ← (Equiv.piCongrLeft κ e).tsum_eq]
   exact tsum_congr fun x ↦ Fintype.prod_equiv e _ _ fun j ↦ by rw [Equiv.piCongrLeft_apply_apply]
+
+/-- The sum over `x ∈ ℤ^ι` of `∏ i, q⁻¹ ^ |x i|`, a product of two-sided geometric series, is finite
+for `q > 1`. -/
+theorem ENNReal.tsum_prod_inv_pow_natAbs_lt_top {ι : Type*} [Fintype ι] {q : ℝ≥0∞} (hq : 1 < q) :
+    ∑' x : ι → ℤ, ∏ i, q⁻¹ ^ (x i).natAbs < ∞ := by
+  have h : ∑' k : ℤ, q⁻¹ ^ k.natAbs < ∞ :=
+    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg CompleteLattice.summable).ge)
+      (by simp [tsum_add, hq])
+  rw [← ENNReal.prod_tsum fun (_ : ι) (k : ℤ) ↦ q⁻¹ ^ k.natAbs]
+  exact ENNReal.prod_lt_top fun _ _ ↦ h
 
 /-- **Products of sums over almost trivial families.** Let `w v : X v → ℝ≥0∞` be weights with
 `w v (x₀ v) = 1` for every index `v`. Then the sum, over the families `p` that differ from `x₀`
