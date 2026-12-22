@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.Supported
-public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.Pi
 
 /-!
 # Bounded finitely supported sequences
@@ -16,23 +16,6 @@ fixed bound with functions on the corresponding finite interval.
 -/
 
 public noncomputable section
-
-/-- The order-preserving identification of naturals at most `N` with `Fin (N + 1)`. -/
-def Nat.IicEquivFin (N : ℕ) : {n : ℕ | n ≤ N} ≃ Fin (N + 1) where
-  toFun n := ⟨n, Nat.lt_succ_of_le n.property⟩
-  invFun i := ⟨i, Nat.le_of_lt_succ i.isLt⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-@[simp]
-theorem Nat.IicEquivFin_apply (N : ℕ) (n : {n : ℕ | n ≤ N}) :
-    Nat.IicEquivFin N n = ⟨n, Nat.lt_succ_of_le n.property⟩ := by
-  simp [Nat.IicEquivFin]
-
-@[simp]
-theorem Nat.IicEquivFin_symm_apply (N : ℕ) (i : Fin (N + 1)) :
-    (Nat.IicEquivFin N).symm i = ⟨i, Nat.le_of_lt_succ i.isLt⟩ := by
-  simp [Nat.IicEquivFin]
 
 namespace Finsupp
 
@@ -48,7 +31,8 @@ def boundedLinearEquiv (N : ℕ) :
     boundedSubmodule R N V ≃ₗ[R] (Fin (N + 1) → V) :=
   Finsupp.supportedEquivFinsupp {n : ℕ | n ≤ N} ≪≫ₗ
     Finsupp.linearEquivFunOnFinite R V {n : ℕ | n ≤ N} ≪≫ₗ
-      LinearEquiv.piCongrLeft R (fun _ : Fin (N + 1) ↦ V) (Nat.IicEquivFin N)
+      LinearEquiv.piCongrLeft R (fun _ : Fin (N + 1) ↦ V)
+        ((Fin.equivSubtype.trans (Equiv.subtypeEquivRight fun _ ↦ Nat.lt_succ_iff)).symm)
 
 @[simp]
 theorem boundedLinearEquiv_apply (N : ℕ) (p : boundedSubmodule R N V)
