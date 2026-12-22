@@ -119,10 +119,13 @@ theorem apply_eq_zero_of_zpow_ne {μ ν : X} {y : Y}
     (hy : q ^ D.pairing μ y ≠ q ^ D.pairing ν y) {v w : M}
     (hv : v ∈ weightSpace D q M μ) (hw : w ∈ weightSpace D q M ν) : B v w = 0 := by
   have h : LinearMap.IsAdjointPair B B (Algebra.lsmul K K M (k D q y))
-      (Algebra.lsmul K K M (k D q y)) := hB.apply_k_smul y
+      (Algebra.lsmul K K M (k D q y)) := fun v w => by
+    simpa only [Algebra.lsmul_coe] using hB.apply_k_smul y v w
   exact h.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hy).isUnit
-    (Module.End.mem_genEigenspace_one.mpr (mem_weightSpace.mp hv y))
-    (Module.End.mem_genEigenspace_one.mpr (mem_weightSpace.mp hw y))
+    (Module.End.mem_genEigenspace_one.mpr <| by
+      simpa only [Algebra.lsmul_coe] using mem_weightSpace.mp hv y)
+    (Module.End.mem_genEigenspace_one.mpr <| by
+      simpa only [Algebra.lsmul_coe] using mem_weightSpace.mp hw y)
 
 /-- For generic `q`, distinct weight spaces are orthogonal for a contravariant form. -/
 theorem apply_eq_zero_of_mem_weightSpace (hq : IsGenericQuantumParameter q) {μ ν : X}
@@ -208,7 +211,7 @@ private theorem exists_form_of_functional {u : M} (hu : ∀ m : M, ∃ P : U, P 
     rw [map_mul, unop_mul, kashiwaraPhi_unop_kashiwaraPhi, unop_op, mul_smul, mul_smul, hP,
       smul_zero, map_zero] at h
     rw [preForm_apply, h, LinearMap.zero_apply]
-  have hsurj : Function.Surjective g := hu
+  have hsurj : Function.Surjective g := fun m => (hu m).imp fun P hP => (hg P).trans hP
   refine ⟨g.liftOfSurjective hsurj ⟨preForm c, hker⟩, fun P w => ?_⟩
   rw [← hg, LinearMap.equivOfSurjective_apply hsurj hker, preForm_apply]
 
@@ -271,9 +274,12 @@ private theorem highestCoeff_kashiwaraPhi_mon_smul (x : H) (w : Y) (z : H) :
     highestCoeff hq hlam (unop (kashiwaraPhi D q
       (negativeHalf D q x * (k D q w * positiveHalf D q z))) • highestVector D q lam) =
       halfAugmentation _ _ z * (q ^ D.pairing lam w * halfAugmentation _ _ x) := by
-  rw [map_mul, map_mul, unop_mul, unop_mul, mul_smul, mul_smul,
-    kashiwaraPhi_negativeHalf_smul_of_forall_e_smul_eq_zero e_smul_highestVector, kashiwaraPhi_k,
-    unop_op, highestCoeff_kashiwaraPhi_positiveHalf_smul, smul_comm (k D q w) (_ : K),
+  have h : unop (kashiwaraPhi D q (negativeHalf D q x * (k D q w * positiveHalf D q z))) •
+      highestVector D q lam = unop (kashiwaraPhi D q (positiveHalf D q z)) • k D q w •
+        halfAugmentation _ _ x • highestVector D q lam := by
+    rw [map_mul, map_mul, unop_mul, unop_mul, mul_smul, mul_smul, kashiwaraPhi_k, unop_op,
+      kashiwaraPhi_negativeHalf_smul_of_forall_e_smul_eq_zero e_smul_highestVector]
+  rw [h, highestCoeff_kashiwaraPhi_positiveHalf_smul, smul_comm (k D q w) (_ : K),
     k_smul_highestVector, map_smul, map_smul, highestCoeff_highestVector]
   simp [mul_comm]
 
