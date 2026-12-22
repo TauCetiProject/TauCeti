@@ -73,14 +73,27 @@ theorem weightReductionForm_apply (τ : ℍ) :
     weightReductionForm τ = modularLambda τ / (16 * η (τ / 2) ^ 2) :=
   (rfl)
 
+/-- `h₀` as a quotient of functions on the upper half-plane. -/
+theorem weightReductionForm_eq :
+    weightReductionForm =
+      (fun τ : ℍ ↦ modularLambda τ) / ((16 : ℂ) • fun τ : ℍ ↦ η (τ / 2) ^ 2) := by
+  funext τ
+  simp only [weightReductionForm_apply, Pi.div_apply, Pi.smul_apply, smul_eq_mul]
+
 /-- The denominator `η(τ / 2)` of `h₀` does not vanish. -/
 private theorem eta_div_two_ne_zero (τ : ℍ) : η ((τ : ℂ) / 2) ≠ 0 :=
   _root_.ModularForm.eta_ne_zero (by simpa using half_pos τ.im_pos)
 
+/-- The denominator `16 η(τ / 2)²` of `h₀` does not vanish. -/
+private theorem smul_eta_div_two_sq_ne_zero (τ : ℍ) :
+    ((16 : ℂ) • fun τ : ℍ ↦ η (τ / 2) ^ 2) τ ≠ 0 := by
+  rw [Pi.smul_apply, smul_eq_mul]
+  exact mul_ne_zero (by norm_num) (pow_ne_zero 2 (eta_div_two_ne_zero τ))
+
 /-- `h₀` has no zeros on the upper half-plane. -/
-theorem weightReductionForm_ne_zero (τ : ℍ) : weightReductionForm τ ≠ 0 :=
-  div_ne_zero (modularLambda_ne_zero τ.im_pos)
-    (mul_ne_zero (by norm_num) (pow_ne_zero 2 (eta_div_two_ne_zero τ)))
+theorem weightReductionForm_ne_zero (τ : ℍ) : weightReductionForm τ ≠ 0 := by
+  rw [weightReductionForm_eq, Pi.div_apply]
+  exact div_ne_zero (modularLambda_ne_zero τ.im_pos) (smul_eta_div_two_sq_ne_zero τ)
 
 /-- `η(τ / 2)²` is a weak form of weight `1` on `Γ(24)`. -/
 private theorem isWeakForm_eta_div_two_sq :
@@ -91,9 +104,8 @@ private theorem isWeakForm_eta_div_two_sq :
 theorem isWeakForm_weightReductionForm : IsWeakForm (Gamma 24) (-1) weightReductionForm := by
   have hη := isWeakForm_eta_div_two_sq.smul 16
   have hlam := isWeakForm_modularLambda.mono (Gamma_le_Gamma_of_dvd (by decide : 2 ∣ 24))
-  rw [← zero_sub]
-  exact hlam.div hη fun τ ↦
-    mul_ne_zero (by norm_num) (pow_ne_zero 2 (eta_div_two_ne_zero τ))
+  rw [← zero_sub, weightReductionForm_eq]
+  exact hlam.div hη smul_eta_div_two_sq_ne_zero
 
 /-- `h₀ ^ k` is a weak form of weight `-k` on `Γ(24)`, for every integer `k`. -/
 theorem isWeakForm_weightReductionForm_zpow (k : ℤ) :
@@ -135,9 +147,9 @@ theorem constantCoeff_weightReductionSeries_zpow (k : ℤ) :
     constantCoeff ((weightReductionSeries ^ k : ℤ⟦X⟧ˣ) : ℤ⟦X⟧) = 1 := by
   have h : Units.map (constantCoeff (R := ℤ) : ℤ⟦X⟧ →* ℤ) weightReductionSeries = 1 :=
     Units.ext (by simp)
-  refine Units.ext_iff.mp (?_ : Units.map (constantCoeff (R := ℤ) : ℤ⟦X⟧ →* ℤ)
-    (weightReductionSeries ^ k) = 1)
-  rw [map_zpow, h, one_zpow]
+  have hk : Units.map (constantCoeff (R := ℤ) : ℤ⟦X⟧ →* ℤ) (weightReductionSeries ^ k) = 1 := by
+    rw [map_zpow, h, one_zpow]
+  simpa only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_one] using congrArg Units.val hk
 
 /-- The unit `weightReductionSeries` begins `1 - 6 X + ⋯`. -/
 @[simp]
@@ -204,8 +216,8 @@ private theorem laurentQExpansion_weightReductionForm_base :
   have hprod : weightReductionForm * ((16 : ℂ) • fun τ : ℍ ↦ η (τ / 2) ^ 2) =
       fun τ : ℍ ↦ modularLambda τ := by
     funext τ
-    exact div_mul_cancel₀ _
-      (mul_ne_zero (by norm_num) (pow_ne_zero 2 (eta_div_two_ne_zero τ)))
+    rw [weightReductionForm_eq, Pi.mul_apply, Pi.div_apply,
+      div_mul_cancel₀ _ (smul_eta_div_two_sq_ne_zero τ)]
   have h := congrArg (TauCeti.UpperHalfPlane.laurentQExpansion 24) hprod
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul
       (periodic_and_meromorphicAt_of_isWeakForm_Gamma isWeakForm_weightReductionForm).2
@@ -239,11 +251,11 @@ theorem laurentQExpansion_weightReductionForm_zpow (N : ℕ+) (k : ℤ) :
     (isWeakForm_weightReductionForm_zpow k)
   have hu : (((weightReductionSeries ^ k : ℤ⟦X⟧ˣ) : ℤ⟦X⟧).map (Int.castRingHom ℂ) : ℂ⸨X⸩) =
       ((weightReductionSeries : ℤ⟦X⟧).map (Int.castRingHom ℂ) : ℂ⸨X⸩) ^ k := by
-    let φ : ℤ⟦X⟧ →* ℂ⸨X⸩ :=
-      ((HahnSeries.ofPowerSeries ℤ ℂ).comp (PowerSeries.map (Int.castRingHom ℂ)) :
-        ℤ⟦X⟧ →+* ℂ⸨X⸩)
-    exact (congrArg Units.val (map_zpow (Units.map φ) weightReductionSeries k)).trans
-      (Units.val_zpow_eq_zpow_val _ k)
+    have h := congrArg Units.val <| map_zpow (Units.map
+      (((HahnSeries.ofPowerSeries ℤ ℂ).comp (PowerSeries.map (Int.castRingHom ℂ)) :
+        ℤ⟦X⟧ →+* ℂ⸨X⸩) : ℤ⟦X⟧ →* ℂ⸨X⸩)) weightReductionSeries k
+    simpa only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass,
+      RingHom.comp_apply] using h
   have hsingle (a b : ℤ) :
       (HahnSeries.single (a * b) (1 : ℂ) : ℂ⸨X⸩) = HahnSeries.single a 1 ^ b := by
     rw [RatFunc.single_zpow, RatFunc.single_zpow a, zpow_mul]
@@ -347,18 +359,13 @@ theorem _root_.TauCeti.IsWeakForm.isBoundedDenominatorGenerator_mul_weightReduct
   have h₀ := hf.mul_weightReductionForm_zpow k
   rw [sub_self] at h₀
   set Δ := Γ ⊓ Gamma 24
-  have hneg : (-1 : SL(2, ℤ)) ∈ Δ.adjoinNegOne := by
-    simp [Subgroup.mem_adjoinNegOne_iff, Δ.one_mem]
   have : Δ.adjoinNegOne.FiniteIndex := Subgroup.finiteIndex_of_le Δ.le_adjoinNegOne
-  refine isBoundedDenominatorGenerator_iff.mpr ⟨Δ.adjoinNegOne, this, hneg, ?_,
-    h₀.of_slash_eq fun γ hγ ↦ ?_, ?_⟩
+  refine isBoundedDenominatorGenerator_iff.mpr ⟨Δ.adjoinNegOne, this,
+    Subgroup.neg_one_mem_adjoinNegOne Δ, ?_, h₀.adjoinNegOne Even.zero, ?_⟩
   · rw [Subgroup.geometricLevel_adjoinNegOne]
     refine Δ.geometricLevel_dvd_strictLevel.trans ?_
     rw [Subgroup.strictLevel_inf, strictLevel_Gamma]
     exact Nat.lcm_dvd hΓ (by omega)
-  · obtain hγ | hγ := Subgroup.mem_adjoinNegOne_iff.mp hγ
-    · exact h₀.slash_eq γ hγ
-    · simpa [ModularForm.SL_slash_neg] using h₀.slash_eq _ hγ
   · obtain ⟨M, hM⟩ := hN
     have hM₀ : 0 < M := Nat.pos_of_ne_zero fun h ↦ N.ne_zero (by simp [hM, h])
     lift M to ℕ+ using hM₀

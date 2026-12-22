@@ -9,6 +9,7 @@ public import TauCeti.Probability.LatticeFieldTheory.Admissible
 
 import TauCeti.Algebra.BigOperators.Sym
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -54,6 +55,8 @@ admissible single-site measure makes every coupling stable, with
 * Relabelling: for a bijection `e : W ≃ V`, the image of `μ_{V,J,ρ}` under `φ ↦ φ ∘ e` is the
   Gibbs measure on `W` of the coupling `J ∘ Sym2.map e` (`gibbsMeasure_map_comp_equiv`), with the
   same partition function (`partitionFunction_comp_equiv`).
+* Spin flip: for an even `ρ`, the Gibbs measure is invariant under `φ ↦ -φ`
+  (`isNegInvariant_gibbsMeasure`).
 * Diagonal terms: for admissible `ρ`, tilting `ρ` by `φ ↦ a φ²` tilts the Gibbs measure by
   `φ ↦ a ∑_x φ_x²` (`IsAdmissible.gibbsMeasure_tilted_mul_sq`).
 * Decoupling: if `J` vanishes between `V₁` and `V₂`, the Gibbs measure on `V₁ ⊕ V₂` is the product
@@ -111,6 +114,11 @@ theorem hamiltonian_zero_left (φ : V → ℝ) : hamiltonian 0 φ = 0 := by
 theorem hamiltonian_of_subsingleton [Subsingleton V] (J : Sym2 V → ℝ) (φ : V → ℝ) :
     hamiltonian J φ = 0 := by
   simp [hamiltonian_eq_sum_sum, eq_iff_true_of_subsingleton]
+
+/-- The Hamiltonian is even. -/
+@[simp]
+theorem hamiltonian_neg (J : Sym2 V → ℝ) (φ : V → ℝ) : hamiltonian J (-φ) = hamiltonian J φ := by
+  simp [hamiltonian_eq_sum_sum]
 
 /-- The Hamiltonian is a quadratic polynomial in the field, hence continuous. -/
 @[fun_prop]
@@ -401,6 +409,13 @@ theorem gibbsMeasure_map_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) :
   congr 2
   funext φ
   simp [hamiltonian_comp_equiv]
+
+/-- **Spin flip.** For an even single-site measure, every Gibbs measure is invariant under
+`φ ↦ -φ`. -/
+instance isNegInvariant_gibbsMeasure [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ) :
+    (gibbsMeasure J ρ).IsNegInvariant := by
+  rw [gibbsMeasure_eq_withDensity]
+  exact Measure.isNegInvariant_withDensity fun φ ↦ by rw [hamiltonian_neg]
 
 /-! ### Decoupling -/
 
