@@ -15,13 +15,14 @@ Let `I_large(v, f)` be the large theta integral (`TauCeti.WeilData.thetaLarge`) 
 `v` and a locally constant function `f` with compact support on the `r × n` matrices over
 `E_S = ∏_{v ∈ S} E_v`, for a finite set `S` of finite places containing no place together with its
 conjugate. Right translation by a finite point `g` of `U(X)` integral outside `S ∪ conj S` moves
-`f` to `y ↦ f(y g_S⁻ᵀ)`, `g_S` the image of `g` in `GL_n(E_S)` and `⁻ᵀ` the inverse transpose,
-up to a scalar.
+`f` to `y ↦ f(y g_S)`, `g_S` the image of `g` in `GL_n(E_S)`, up to a scalar. In the statement
+`y ↦ f(y g_S)` is the translate of `f` by `(1, g_S⁻ᵀ)` acting through `kroneckerHom`, where `⁻ᵀ`
+is the inverse transpose.
 
 ## Main results
 
 * `TauCeti.WeilData.thetaLarge_mul_ofFinite`: `I_large(v, f)(x g) = c · I_large(v, f')(x)` with
-  `f' = f(· g_S⁻ᵀ)` and `c = a(det g) · conj χ_𝔸(det g_S)^{-#r}`, where `a` is the character
+  `f' = f(· g_S)` and `c = a(det g)⁻¹ · conj χ_𝔸(det g_S)^{-#r}`, where `a` is the character
   `ν⁻¹ υ₁^{⌊n/2⌋}` of the pair and `χ_𝔸` the adelic character of the Weil data.
 
 ## References
@@ -29,7 +30,7 @@ up to a scalar.
 This is the translation law `New.Exchange.thetaLarge_translate_mul` in
 `src/New/Determinant/Exchange/EquivariantDifference.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
-Apache 2.0). There `g` is supported on `S ∪ conj S` and the scalar is moved onto the function;
+Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There `g` is supported on `S ∪ conj S` and the scalar is moved onto the function;
 here `g` is any finite point integral outside `S ∪ conj S` and the scalar is stated as the
 Weil representation gives it (`TauCeti.WeilData.pairWeilRep_ofFinite_localDatum`).
 -/
@@ -64,7 +65,8 @@ variable [DecidableEq (InfinitePlace E)] {Φ : CMType E} (W : WeilData Φ)
 
 /-- **Translating the large theta integral.** For a finite point `g` of `U(X)` integral outside
 `S ∪ conj S`, `I_large(v, f)(x g) = c · I_large(v, f(· g_S))(x)`, where `g_S` is the image of `g`
-in `GL_n(E_S)` and `c = ν υ₁^{-⌊n/2⌋}(det g) · conj χ_𝔸(det g_S)^{-#r}`. -/
+in `GL_n(E_S)`, `f(· g_S)` is the translate of `f` by `(1, g_S⁻ᵀ)` (`⁻ᵀ` the inverse transpose),
+and `c = ν υ₁^{-⌊n/2⌋}(det g) · conj χ_𝔸(det g_S)^{-#r}`. -/
 theorem thetaLarge_mul_ofFinite [MeasurableMul₂ (adelicUnitaryGroup E t)]
     [Countable V.rationalPoints] [SFinite μ] [μ.IsMulRightInvariant]
     [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E t) μ]
