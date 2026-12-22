@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+import TauCeti.Algebra.Module.Basic
 
 /-!
 # Scalars that every additive functor preserves
@@ -23,17 +24,15 @@ variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive 
 
 /-- An additive functor commutes with multiplication by an integer. -/
 theorem map_intCast_smul (R : Type*) [Ring R] [CategoryTheory.Linear R C]
-    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Additive]
-    (n : ℤ) {X Y : C} (f : X ⟶ Y) : F.map ((n : R) • f) = (n : R) • F.map f :=
+    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Additive] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
+    F.map ((n : R) • f) = (n : R) • F.map f :=
   _root_.map_intCast_smul (F.mapAddHom (X := X) (Y := Y)) R R n f
 
-/-- An additive functor commutes with multiplication by `⅟2`, because `⅟2 • f + ⅟2 • f = f`. -/
+/-- An additive functor commutes with multiplication by `⅟2`. This is `TauCeti.map_invOf_two_smul`
+for the action of the functor on morphisms. -/
 theorem map_invOf_two_smul (R : Type*) [Semiring R] [Invertible (2 : R)] [CategoryTheory.Linear R C]
-    [CategoryTheory.Linear R D]
-    (F : C ⥤ D) [F.Additive] {X Y : C} (f : X ⟶ Y) :
-    F.map ((⅟2 : R) • f) = (⅟2 : R) • F.map f := by
-  have h : F.map ((⅟2 : R) • f) + F.map ((⅟2 : R) • f) = F.map f := by
-    rw [← F.map_add, ← add_smul, invOf_two_add_invOf_two, one_smul]
-  rw [← h, smul_add, ← add_smul, invOf_two_add_invOf_two, one_smul]
+    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Additive] {X Y : C} (f : X ⟶ Y) :
+    F.map ((⅟2 : R) • f) = (⅟2 : R) • F.map f :=
+  TauCeti.map_invOf_two_smul (F.mapAddHom (X := X) (Y := Y)) R R f
 
 end CategoryTheory.Functor

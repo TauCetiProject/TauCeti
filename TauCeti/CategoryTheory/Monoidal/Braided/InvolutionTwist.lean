@@ -157,7 +157,8 @@ private def scaledIso (hz : z ≫ z = 𝟙 _) {s s' : R} (h : s * s' = 1) (X Y :
 
 omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 private theorem scaledIso_hom (hz : z ≫ z = 𝟙 _) {s s' : R} (h : s * s' = 1) (X Y : C) :
-    (scaledIso hz h X Y).hom = scaled z s X Y := rfl
+    (scaledIso hz h X Y).hom = scaled z s X Y :=
+  rfl -- both sides are `(β_ X Y).hom ≫ z.oddScale s Y X` by definition
 
 omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 private theorem braiding_hom_comp_oddScale (s : R) (X Y : C) :
@@ -169,6 +170,7 @@ omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 /-- The inverse is the reverse braiding, multiplied by the inverse scalar on odd tensor odd. -/
 private theorem scaledIso_inv (hz : z ≫ z = 𝟙 _) {s s' : R} (h : s * s' = 1) (X Y : C) :
     (scaledIso hz h X Y).inv = (letI := reverseBraiding C; scaled z s' Y X) := by
+  -- Unfold `scaledIso` and `scaled`; the reverse braiding of `Y` and `X` is `(β_ X Y).symm`.
   change z.oddScale s' Y X ≫ (β_ X Y).inv = (β_ X Y).inv ≫ z.oddScale s' X Y
   rw [Iso.comp_inv_eq, Category.assoc, ← braiding_hom_comp_oddScale, Iso.inv_hom_id_assoc]
 
