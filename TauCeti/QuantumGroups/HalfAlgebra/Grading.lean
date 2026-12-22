@@ -104,6 +104,11 @@ theorem halfGenerator_mem_halfGradedPiece (i : I) :
   rw [← halfMk_ι, halfMk_def, Ideal.Quotient.mkₐ_eq_mk]
   exact GradedAlgebra.mk_mem_quotientPiece 𝒯 (halfIdeal χ hχ) (mem_wordSpan_self (ι R) deg i)
 
+/-- The `n`-th power of a simple generator has `n` times its simple multidegree. -/
+theorem halfGenerator_pow_mem_halfGradedPiece (i : I) (n : ℕ) :
+    halfGenerator χ hχ i ^ n ∈ halfGradedPiece χ hχ (Finsupp.single i n) := by
+  simpa using SetLike.pow_mem_graded n (halfGenerator_mem_halfGradedPiece χ hχ i)
+
 /-- The projection to the half algebra preserves the multidegree. -/
 def halfMkGraded : 𝒯 →ₐᵍ[R] halfGradedPiece χ hχ where
   toAlgHom := halfMk χ hχ

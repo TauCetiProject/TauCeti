@@ -11,7 +11,9 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Coproduct
 
 import TauCeti.Algebra.Coalgebra.Graded.Primitive
 import TauCeti.Algebra.DirectSum.Supported
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.HalfAlgebra.Serre.Decomposition
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Obstruction
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Pairing
 
@@ -25,7 +27,9 @@ it to be primitive, so the antipode square fixes it. The Cartan weight bounds on
 make this impossible. The argument works over fields of arbitrary characteristic.
 
 The resulting algebra isomorphism intertwines the braided coproduct of the Serre presentation
-with the braided coproduct of Lusztig's half.
+with the braided coproduct of Lusztig's half. It also transports the decomposition
+`⊕ₙ ker(Rᵢ) θᵢⁿ` of the Serre presentation, for the right skew derivative `Rᵢ`, so right
+multiplication by a power of a simple generator is injective on Lusztig's half.
 
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 and Theorem 33.1.3, for the radical
 construction and the Serre presentation over the rational function field.
@@ -183,6 +187,36 @@ theorem halfSerreEquivHalf_symm_halfGenerator
         (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) =
       halfSerreGenerator D q i :=
   (halfSerreEquivHalf D q hgen).symm_apply_eq.mpr (by simp)
+
+/-- For generic `q`, right multiplication by `θᵢⁿ` is injective on Lusztig's half. -/
+theorem mul_halfGenerator_pow_injective (hq : IsGenericQuantumParameter q) (i : I) (n : ℕ) :
+    Function.Injective fun x : Half (cartanBraiding D q) (cartanBraiding_symm D q) =>
+      x * halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^ n := by
+  have hgen (j : I) : IsGenericQuantumParameter (q ^ D.symmetrizer j) :=
+    hq.pow (D.symmetrizer_pos j)
+  have hfac (j l : I) (_ : j ≠ l) := quantumFactorial_ne_zero (hgen j) (D.serreLength j l)
+  have hgeom (m : ℕ) : ∑ l ∈ Finset.range (m + 1), cartanBraiding D q i i ^ l ≠ 0 := by
+    rw [cartanBraiding_self]
+    exact fun h => ((hgen i).pow (by decide : 0 < 2)).pow_ne_one m.succ_pos
+      (pow_eq_one_of_geom_sum_eq_zero h)
+  let e := halfSerreEquivHalf D q hgen
+  let d := halfSerreDecomposition D q hfac i hgeom
+  have hd (c : ℕ →₀ LinearMap.ker (halfSerreRemoveRight D q hfac i)) :
+      d (c.mapDomain (· + n)) = d c * halfSerreGenerator D q i ^ n := by
+    simp only [d, halfSerreDecomposition_apply]
+    rw [Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul]), Finsupp.sum_mul]
+    simp only [pow_add, mul_assoc]
+  intro x y hxy
+  obtain ⟨a, rfl⟩ := (d.trans e.toLinearEquiv).surjective x
+  obtain ⟨b, rfl⟩ := (d.trans e.toLinearEquiv).surjective y
+  have hθ : e (halfSerreGenerator D q i) =
+      halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i := by
+    rw [← halfSerreEquivHalf_symm_halfGenerator D q hgen i, AlgEquiv.apply_symm_apply]
+  have h : e (d a * halfSerreGenerator D q i ^ n) = e (d b * halfSerreGenerator D q i ^ n) := by
+    rw [map_mul, map_mul, map_pow, hθ]
+    exact hxy
+  rw [← hd, ← hd] at h
+  rw [Finsupp.mapDomain_injective (add_left_injective n) (d.injective (e.injective h))]
 
 section Coproduct
 
