@@ -134,6 +134,12 @@ lemma supp_obj₃_subset (T : Triangle C) (hT : T ∈ distTriang C) :
   simp only [mem_union, mem_supp_iff, not_or, not_not] at h
   exact hP (P.asIdeal.ext_of_isTriangulatedClosed₃ T hT h.1 h.2)
 
+/-- For `n ≠ 0`, the `n`-th tensor power of an object has the same support as the object. -/
+@[simp]
+lemma supp_tensorPow (X : C) {n : ℕ} (hn : n ≠ 0) : supp (tensorPow X n) = supp X := by
+  ext P
+  exact not_congr (P.asIdeal.prop_tensorPow_iff hn)
+
 @[simp]
 lemma supp_tensor [BraidedCategory C] (X Y : C) : supp (X ⊗ Y) = supp X ∩ supp Y := by
   ext P
