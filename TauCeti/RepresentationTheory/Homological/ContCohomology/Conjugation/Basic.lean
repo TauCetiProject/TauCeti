@@ -313,6 +313,11 @@ noncomputable instance (N : Subgroup G) [N.Normal] : MulAction G (H1 N M) where
     rw [explicitConj1_mul]
     rfl
 
+/-- The conjugation/coefficient action on explicit first cohomology is additive. -/
+noncomputable instance (N : Subgroup G) [N.Normal] : DistribMulAction G (H1 N M) where
+  smul_zero g := by rw [← explicitConj1_apply_eq_smul, map_zero]
+  smul_add g x y := by simp only [← explicitConj1_apply_eq_smul, map_add]
+
 /-- An element of the subgroup acts trivially on its explicit first cohomology.
 
 This is the inner-automorphism triviality of Milne, *Arithmetic Duality Theorems*,

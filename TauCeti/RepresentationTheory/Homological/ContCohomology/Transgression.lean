@@ -350,6 +350,12 @@ theorem d1_apply_coe_left (hf : IsTransgressionLift c f) (n : N) (g : G) :
   rw [d1_apply, hmul, hf.apply_mul, hf.apply_coe, hsmul]
   abel
 
+/-- The coboundary of a transgression lift at `(g, n)`, with `n : N`, is `g • f 1`. -/
+theorem d1_apply_coe_right (hf : IsTransgressionLift c f) (g : G) (n : N) :
+    d1 G M f (g, n) = g • f 1 := by
+  rw [d1_apply, hf.apply_mul, hf.apply_coe, smul_add]
+  abel
+
 /-- The coboundary of a transgression lift takes values fixed by `N`. -/
 theorem smul_d1_apply (hf : IsTransgressionLift c f) (n : N) (g h : G) :
     n • d1 G M f (g, h) = d1 G M f (g, h) := by
