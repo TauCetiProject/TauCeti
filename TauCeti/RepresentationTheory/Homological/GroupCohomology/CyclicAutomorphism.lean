@@ -42,8 +42,15 @@ the cyclic representation of `A` these quotient maps read as follows.
   (`AddEquiv.groupCohomologyπEven_cyclicRep_eq_iff`).
 
 Every class arises in each case (`Rep.FiniteCyclicGroup.groupCohomologyπOdd_surjective`,
-`Rep.FiniteCyclicGroup.groupCohomologyπEven_surjective`). For a homomorphism `χ : C_n → C_m`
-sending the generator to its `d`-th power, an additive map
+`Rep.FiniteCyclicGroup.groupCohomologyπEven_surjective`). Hence the cohomology in a positive
+even degree vanishes exactly when every fixed point of `A` is a norm
+(`AddEquiv.isZero_groupCohomology_cyclicRep_iff`). For `m = 2` this holds when `A` acts on
+`ι → M` by `f ↦ (i ↦ c (f (τ i)))` for an involution `τ` of `ι`, and every fixed point of `c`
+is `y + c y` (`AddEquiv.isZero_groupCohomology_cyclicRep_of_apply_eq`): an exchanged pair of
+coordinates contributes nothing, and a fixed coordinate contributes the condition on `c`. This is
+the case of a real torus whose cocharacter lattice has a basis that `-σ` permutes.
+
+For a homomorphism `χ : C_n → C_m` sending the generator to its `d`-th power, an additive map
 `f` intertwining `A^d` with `B` induces change-of-group maps on these classes. In degree one,
 the class of `t` maps to the class of `f (partialNorm A d t)`; in degree two, the class of a
 fixed point `v` maps to the class of `q • f v`, where `d * n = q * m`
@@ -133,6 +140,11 @@ action. For `T = ZMod d` with `d ≠ 0`, the second cohomology therefore has `gc
 * `AddEquiv.groupCohomologyπEven_cyclicRep_eq_zero_iff`,
   `AddEquiv.groupCohomologyπEven_cyclicRep_eq_iff`: positive even-degree classes are fixed points
   of `A` modulo the image of the norm.
+* `AddEquiv.isZero_groupCohomology_cyclicRep_iff`: positive even-degree cohomology vanishes
+  exactly when every fixed point of `A` is a norm.
+* `AddEquiv.isZero_groupCohomology_cyclicRep_of_apply_eq`: positive even-degree cohomology of
+  `C₂` vanishes for an action that exchanges coordinates in pairs or fixes them, up to a map `c`
+  whose fixed points are the elements `y + c y`.
 * `AddMonoidHom.map_cyclicRepHom_groupCohomologyπOdd_one`,
   `AddMonoidHom.map_cyclicRepHom_groupCohomologyπEven_two`: an equivariant map acts on degree-`1`
   and degree-`2` classes by acting on their representatives.
@@ -230,6 +242,59 @@ theorem groupCohomologyπEven_cyclicRep_eq_iff (i : ℕ) [NeZero i] (hi : Even i
       ∃ z, (y : T) = (x : T) + ∑ j ∈ Finset.range m, (⇑A)^[j] z := by
   rw [eq_comm, groupCohomologyπEven_eq_iff, mem_range_cyclicRep_norm_iff]
   constructor <;> rintro ⟨z, hz⟩ <;> refine ⟨z, ?_⟩ <;> rw [hz] <;> abel
+
+end AddEquiv
+
+namespace AddEquiv
+
+section EvenVanishing
+
+variable {T : Type} [AddCommGroup T] {m : ℕ} [NeZero m] (A : T ≃+ T) (hA : (⇑A)^[m] = id)
+
+/-- **Vanishing of even-degree cohomology of the cyclic representation.** In a positive even
+degree, the cohomology of the cyclic representation of `A` is zero exactly when every fixed point
+`x` of `A` is a norm `∑ j < m, A^j y`. -/
+theorem isZero_groupCohomology_cyclicRep_iff (i : ℕ) [NeZero i] (hi : Even i) :
+    Limits.IsZero (groupCohomology (A.cyclicRep hA) i) ↔
+      ∀ x, A x = x → ∃ y, ∑ j ∈ Finset.range m, (⇑A)^[j] y = x := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun h x hx ↦ (groupCohomologyπEven_cyclicRep_eq_zero_iff A hA i hi
+    ⟨x, (mem_ker_cyclicRep_applyAsHom_sub_iff A hA x).2 hx⟩).1 (Subsingleton.elim _ _),
+    fun h ↦ subsingleton_of_forall_eq 0 fun c ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := groupCohomologyπEven_surjective (A.cyclicRep hA) (.ofAdd 1)
+    mem_zpowers_ofAdd_one i hi c
+  exact (groupCohomologyπEven_cyclicRep_eq_zero_iff A hA i hi x).2
+    (h x ((mem_ker_cyclicRep_applyAsHom_sub_iff A hA x).1 x.2))
+
+end EvenVanishing
+
+/-- **Vanishing of even-degree cohomology for coordinates exchanged in pairs.** Let `τ` be an
+involution of `ι`, and let `c` be an additive map of `M` such that every fixed point `x` of `c`
+is `y + c y` for some `y`. Let `A` be an automorphism of `ι → M` with `A^[2] = id` and
+`A f i = c (f (τ i))`. Then the cyclic representation of `C₂` given by `A` has zero cohomology in
+every positive even degree. -/
+theorem isZero_groupCohomology_cyclicRep_of_apply_eq {ι M : Type} [AddCommGroup M]
+    (A : (ι → M) ≃+ (ι → M)) (hA : (⇑A)^[2] = id) (c : M →+ M) (τ : ι → ι)
+    (hτ : Function.Involutive τ) (hAc : ∀ f j, A f j = c (f (τ j)))
+    (hc : ∀ x, c x = x → ∃ y, y + c y = x) (i : ℕ) [NeZero i] (hi : Even i) :
+    Limits.IsZero (groupCohomology (A.cyclicRep hA) i) := by
+  refine (isZero_groupCohomology_cyclicRep_iff A hA i hi).2 fun f hf ↦ ?_
+  classical
+  -- in an exchanged pair `j ≠ τ j`, the smaller coordinate carries `f` and the other one `0`
+  let _ := IsWellOrder.linearOrder (WellOrderingRel (α := ι))
+  choose! g hg using hc
+  have hf' (j : ι) : c (f (τ j)) = f j := by rw [← hAc, hf]
+  refine ⟨fun j ↦ if τ j = j then g (f j) else if j < τ j then f j else 0, funext fun j ↦ ?_⟩
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Function.iterate_zero,
+    id_eq, Function.iterate_one, Pi.add_apply, hAc]
+  by_cases h : τ j = j
+  · simp only [h, ite_true]
+    exact hg (f j) (by simpa [h] using hf' j)
+  have h' : j ≠ τ j := Ne.symm h
+  simp only [h, hτ j, h', ite_false]
+  rcases lt_or_gt_of_ne h' with hlt | hlt
+  · simp [hlt, hlt.not_gt]
+  · simp [hlt, hlt.not_gt, hf' j]
 
 end AddEquiv
 
