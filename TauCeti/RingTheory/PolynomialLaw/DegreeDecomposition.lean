@@ -82,18 +82,22 @@ variable {R : Type u} [CommSemiring R] {A : Type*} [Semiring A] [Algebra R A]
 
 section ScalarCoeff
 
-variable {N : Type*} [AddCommMonoid N] [Module R N] (f : A →ₚₗ[R] N)
+variable {N : Type*} [AddCommMonoid N] [Module R N]
 
 /-- The scalar coefficients of a polynomial law `f : A →ₚₗ[R] N` on an `R`-algebra: the
 coefficients `eₖ ∈ N` of `f (T ⊗ 1) = ∑ₖ Tᵏ ⊗ eₖ`, computed over the polynomial ring `R[T]`. They
-determine the restriction of `f` to the scalars, see `PolynomialLaw.toFun_tmul_one`. -/
-def scalarCoeff : ℕ →₀ N :=
-  (coeff R N (fun _ : Unit ↦ (1 : A)) f).equivMapDomain (Finsupp.uniqueEquiv ())
+determine the restriction of `f` to the scalars, see `PolynomialLaw.toFun_tmul_one`. Like
+`PolynomialLaw.coeff`, this is `R`-linear in `f`. -/
+def scalarCoeff : (A →ₚₗ[R] N) →ₗ[R] ℕ →₀ N :=
+  (Finsupp.domLCongr (Finsupp.uniqueEquiv ())).toLinearMap ∘ₗ coeff R N (fun _ : Unit ↦ (1 : A))
+
+variable (f : A →ₚₗ[R] N)
 
 /-- The `k`-th scalar coefficient is the coefficient of `Xᵏ` at the one-term family `1`. -/
 theorem scalarCoeff_apply (k : ℕ) :
     f.scalarCoeff k = coeff R N (fun _ : Unit ↦ (1 : A)) f (Finsupp.single () k) := by
-  rw [scalarCoeff, Finsupp.equivMapDomain_apply, Finsupp.uniqueEquiv_symm_apply]
+  rw [scalarCoeff, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, Finsupp.uniqueEquiv_symm_apply]
 
 /-- After scalar extension to `S`, a polynomial law sends `s ⊗ 1` to `∑ₖ sᵏ ⊗ eₖ`, where the
 `eₖ` are its scalar coefficients. -/
@@ -101,24 +105,9 @@ theorem toFun_tmul_one {S : Type*} [CommSemiring S] [Algebra R S] (s : S) :
     f.toFun S (s ⊗ₜ[R] 1) = f.scalarCoeff.sum fun k b ↦ (s ^ k) ⊗ₜ[R] b := by
   have h := toFun_sum_tmul_eq_coeff_sum (fun _ : Unit ↦ (1 : A)) f fun _ ↦ s
   simp only [Finset.univ_unique, Finset.sum_singleton, Finset.prod_singleton] at h
-  rw [h, scalarCoeff, Finsupp.sum_equivMapDomain]
+  rw [h, scalarCoeff, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, Finsupp.sum_equivMapDomain]
   simp only [Finsupp.uniqueEquiv_apply]
-
-@[simp]
-theorem scalarCoeff_zero : (0 : A →ₚₗ[R] N).scalarCoeff = 0 := by
-  ext k
-  simp [scalarCoeff_apply]
-
-@[simp]
-theorem scalarCoeff_add (g : A →ₚₗ[R] N) :
-    (f + g).scalarCoeff = f.scalarCoeff + g.scalarCoeff := by
-  ext k
-  simp [scalarCoeff_apply]
-
-@[simp]
-theorem scalarCoeff_smul (r : R) : (r • f).scalarCoeff = r • f.scalarCoeff := by
-  ext k
-  simp [scalarCoeff_apply]
 
 /-- The scalar coefficients of a polynomial law sum to its ground value at `1`. -/
 theorem sum_scalarCoeff : f.scalarCoeff.sum (fun _ b ↦ b) = f.ground 1 := by
