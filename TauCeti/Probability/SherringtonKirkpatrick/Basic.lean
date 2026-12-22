@@ -116,7 +116,9 @@ theorem hasDerivAt_covarianceFunction {t : ℝ} (ht : |t| < 2) :
     HasDerivAt ξ.covarianceFunction (∑' p : ℕ, ξ.coeff p ^ 2 * (p * t ^ (p - 1))) t := by
   have hrad := FormalMultilinearSeries.le_radius_ofScalars_of_summable_at
     (ξ.summable_coeff_sq_mul_pow (t := 2) abs_two.le)
-  have ht2 : ‖t‖ₑ < ‖(2 : ℝ)‖₊ := ENNReal.coe_lt_coe.2 (NNReal.coe_lt_coe.1 (by simpa using ht))
+  have ht2 : ‖t‖ₑ < ‖(2 : ℝ)‖₊ := by
+    rw [eNorm_eq_nnNorm]
+    exact ENNReal.coe_lt_coe.2 (NNReal.coe_lt_coe.1 (by simpa using ht))
   rw [show ξ.covarianceFunction = fun z ↦ ∑' p, ξ.coeff p ^ 2 * z ^ p from
     funext ξ.covarianceFunction_def]
   exact hasDerivAt_tsum_mul_pow _ (ht2.trans_le hrad)
@@ -185,9 +187,9 @@ configurations, and the external fields `h`. -/
 abbrev Disorder (ι : Type*) : Type _ :=
   EuclideanSpace ℝ (ι → Bool) × (ι → ℝ)
 
-/-- The exponent `H(x) + Σ_i h_i σ_i(x)` of the Gibbs weight of a configuration (Panchenko's
-Hamiltonian): the Gibbs weight of `x` is `exp` of it, so `TauCeti.gibbs` is applied to its
-negative. -/
+/-- The exponent `H(x) + Σ_i h_i σ_i(x)` of the Gibbs weight of a configuration: `H` is
+Panchenko's Hamiltonian, and `Σ_i h_i σ_i(x)` is the external field added to it. The Gibbs weight
+of `x` is `exp` of the exponent, so `TauCeti.gibbs` is applied to its negative. -/
 def exponent (ω : Disorder ι) (x : ι → Bool) : ℝ := ω.1 x + ∑ i, ω.2 i * spin x i
 
 theorem exponent_def (ω : Disorder ι) (x : ι → Bool) :
