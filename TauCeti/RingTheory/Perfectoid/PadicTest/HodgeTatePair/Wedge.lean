@@ -17,10 +17,11 @@ import Mathlib.RingTheory.Flat.TorsionFree
 # The wedge product and the Leibniz rule for contraction on Hodge–Tate pairs
 
 On Hodge–Tate pairs `P = (S, M)` (with `T = S[1/p]` and `M = Tⁿ`), this file defines the wedge
-product `⋀ M ⊗ ⋀ M ⟶ ⋀ M`, the multiplication `T ⊗ T ⟶ T` and the grade involution of `⋀ M`,
+product `⋀ M ⊗ ⋀ M ⟶ ⋀ M` and the grade involution of `⋀ M`,
 and proves that the contraction cocycle is a graded derivation of the wedge product: the wedge
 product carries the tensor square of the cocycle to the cocycle. It also shows that the degree-zero
-projection `⋀ M ⟶ T` is multiplicative and fixed by the grade involution, that the grade
+projection `⋀ M ⟶ T` is multiplicative (for the multiplication `T ⊗ T ⟶ T` given by
+`CategoryTheory.Functor.mulPairing`) and fixed by the grade involution, that the grade
 involution anticommutes with the contraction class `κ`, and that `⋀ M` and `T` have flat values.
 These are the ingredients of the binomial rule for the contraction powers
 `κ_l(x ∧ y) = ∑ h ≤ l, C(l, h) (-1) ^ ((a + h) (l - h)) κ_h(x) · κ_{l-h}(y)`.
@@ -28,7 +29,6 @@ These are the ingredients of the binomial rule for the contraction powers
 ## Main definitions and results
 
 * `TauCeti.PadicTest.HodgeTatePair.wedgePairing`: the wedge product `⋀ M ⊗ ⋀ M ⟶ ⋀ M`.
-* `TauCeti.PadicTest.HodgeTatePair.genericPairing`: the multiplication `T ⊗ T ⟶ T`.
 * `TauCeti.PadicTest.HodgeTatePair.gradeInvolution`: the grade involution of `⋀ M`, induced by
   `m ↦ -m`.
 * `TauCeti.PadicTest.HodgeTatePair.contractionCocycle_tensor_naturality`: the Leibniz rule for
@@ -124,31 +124,29 @@ noncomputable def wedgePairing :
     fun (a b : ExteriorAlgebra P.GenericRing P.FreeModule) ↦ (map_mul (semilinearMap
       (LinearMap.snd Q.GenericRing Q.GenericRing Q.FreeModule ∘ₛₗ f.modHom)) a b).symm
 
-variable (p R) in
-/-- The multiplication pairing `T ⊗ T ⟶ T` on the generic rings of Hodge–Tate pairs, sending
-`x ⊗ₜ y` to `x * y`. -/
-noncomputable def genericPairing :
-    ((T).obj (genericAddCommGrp p R)).obj (genericAddCommGrp p R) ⟶ genericAddCommGrp p R where
-  app P := AddCommGrpCat.ofHom (LinearMap.mul' ℤ P.GenericRing).toAddMonoidHom
-  naturality P _ f := AddCommGrpCat.tensor_hom_ext fun (a b : P.GenericRing) ↦
-    (map_mul (genericRingMap (c := P.test) f.testHom) a b).symm
-
 /-- The degree-zero projection `⋀ M ⟶ T` is multiplicative. -/
 theorem wedgePairing_comp_exteriorProj :
     wedgePairing p R ≫ exteriorProj p R =
       ((T).map (exteriorProj p R)).app (exteriorAlg p R) ≫
-        ((T).obj (genericAddCommGrp p R)).map (exteriorProj p R) ≫ genericPairing p R :=
+        ((T).obj (genericAddCommGrp p R)).map (exteriorProj p R) ≫
+          (forgetTest p R ⋙ genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} ⋙
+            forget₂ CommRingCat.{u} RingCat.{u}).mulPairing :=
   objectwiseTensor.hom_ext fun P x y ↦ by
     have hπ : (exteriorProj p R).app P = AddCommGrpCat.ofHom
         (algebraMapInv (R := P.GenericRing) (M := P.FreeModule)).toRingHom.toAddMonoidHom :=
       AddCommGrpCat.ext fun x ↦ exteriorProj_app_apply p R P x
+    -- `mulPairing` lands in `Φ ⋙ forget₂ RingCat AddCommGrpCat`, which is `genericAddCommGrp p R`
+    -- only after unfolding the latter, so the rewrites on the right-hand side need `erw`.
     repeat first
       | rw [NatTrans.comp_app]
       | rw [ConcreteCategory.comp_apply]
       | rw [objectwiseTensor.map_app_app_tmul]
       | rw [objectwiseTensor.obj_map_app_tmul]
+      | erw [NatTrans.comp_app]
+      | erw [ConcreteCategory.comp_apply]
+      | erw [Functor.mulPairing_app_tmul]
     rw [hπ]
-    -- `wedgePairing` and `genericPairing` send `x ⊗ₜ y` to `x * y` by definition.
+    -- `wedgePairing` sends `x ⊗ₜ y` to `x * y` by definition.
     exact map_mul (M := ExteriorAlgebra P.GenericRing P.FreeModule)
       (algebraMapInv (R := P.GenericRing) (M := P.FreeModule)) x y
 
