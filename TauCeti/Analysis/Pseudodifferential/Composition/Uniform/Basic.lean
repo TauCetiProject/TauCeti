@@ -127,7 +127,7 @@ private theorem IsBallFamily.exists_norm_integral_sharpIntegrand_le {p : Symbol 
     ∃ C, 0 ≤ C ∧ ∀ i, ∀ s : ℝ, |s| ≤ R → ∀ x ξ,
       ‖∫ η, sharpIntegrand p (c i) s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
   obtain ⟨Cp, hCp0, hCp⟩ := hp.exists_bound_coefficient
-  obtain ⟨D, hD⟩ := hc.exists_norm_fourier_le_rpow (|m'| + n + 1)
+  obtain ⟨D, hD⟩ := hc.exists_norm_fourier_le_rpow ((n : ℝ) + 1 + |m'|)
   set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
   have hI : 0 ≤ I := integral_nonneg fun η ↦ by positivity
   set K := Cp * 2 ^ (|m'| / 2) * max 1 R ^ |m'| * max D 0
@@ -136,42 +136,11 @@ private theorem IsBallFamily.exists_norm_integral_sharpIntegrand_le {p : Symbol 
   have hbound (η : CoordinateSpace n) : ‖sharpIntegrand p (c i) s (x, ξ) η‖ ≤
       K * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
     rw [sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    have hshift : (1 + ‖ξ + s • η‖ ^ 2) ^ (m' / 2) ≤
-        2 ^ (|m'| / 2) * max 1 R ^ |m'| * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
-          (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
-      refine (one_add_norm_add_sq_rpow_le_mul m' ξ (s • η)).trans ?_
-      have hsη : (1 + ‖s • η‖ ^ 2) ^ (|m'| / 2) ≤
-          max 1 R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
-        have hle : ‖s • η‖ ≤ ‖max 1 R • η‖ := by
-          rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-          exact mul_le_mul_of_nonneg_right
-            ((hs.trans (le_max_right 1 R)).trans (le_abs_self _)) (norm_nonneg _)
-        refine (Real.rpow_le_rpow (by positivity)
-          (show 1 + ‖s • η‖ ^ 2 ≤ 1 + ‖max 1 R • η‖ ^ 2 by gcongr) (by positivity)).trans ?_
-        simpa only [abs_abs] using one_add_norm_smul_sq_rpow_le (le_max_left 1 R) |m'| η
-      calc 2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖s • η‖ ^ 2) ^ (|m'| / 2)
-          ≤ 2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
-              (max 1 R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2)) := by gcongr
-        _ = _ := by ring
-    have hξ : (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) =
-        (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-      rw [← Real.rpow_add (by positivity)]
-      ring_nf
-    have hη : (1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2) =
-        (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := by
-      rw [← Real.rpow_add (by positivity)]
-      ring_nf
-    calc ‖p.coefficient (x, ξ + s • η)‖ * ‖𝓕 (fun y ↦ (c i).coefficient (y, ξ)) η‖
-        ≤ (Cp * (2 ^ (|m'| / 2) * max 1 R ^ |m'| * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
-            (1 + ‖η‖ ^ 2) ^ (|m'| / 2))) *
-          (max D 0 * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2)) := by
-          gcongr
-          · exact (hCp x _).trans (mul_le_mul_of_nonneg_left hshift hCp0)
-          · exact (hD i η ξ).trans (by gcongr; exact le_max_left _ _)
-      _ = K * ((1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) *
-          ((1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(|m'| + n + 1) / 2)) := by ring
-      _ = _ := by rw [hξ, hη]
+    refine norm_comp_fourier_slice_le (le_max_left 1 R) ?_ (hCp x _)
+      ((hD i η ξ).trans (by gcongr; exact le_max_left _ _))
+    rw [norm_smul, Real.norm_eq_abs]
+    gcongr
+    exact hs.trans (le_max_right 1 R)
   refine (norm_integral_le_of_norm_le (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul
     (K * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))) (.of_forall hbound)).trans_eq ?_
   rw [integral_const_mul]
