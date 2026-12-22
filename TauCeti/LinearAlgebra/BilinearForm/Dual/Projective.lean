@@ -35,7 +35,7 @@ theorem LinearMap.BilinForm.exists_dualBasis_of_projective {A K V : Type*} [Comm
     ∃ (n : ℕ) (d m : Fin n → V), (∀ j, d j ∈ B.dualSubmodule N) ∧ (∀ j, m j ∈ N) ∧
       ∀ x, ∑ j, B (d j) x • m j = x := by
   have : Module.IsTorsionFree A K := inferInstance
-  have hfin := TauCeti.Submodule.finite_of_projective K N
+  have hfin := N.finite_of_projective K
   have : N.IsFullLattice K :=
     { fg := Module.Finite.iff_fg.1 hfin
       linearIndepOn := fun _ _ h => (LinearIndependent.iff_fractionRing A K).1 h

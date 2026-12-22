@@ -15,7 +15,7 @@ import Mathlib.RingTheory.Localization.Finiteness
 # Projective submodules of finite-dimensional vector spaces are finitely generated
 
 Let `A` be a domain with field of fractions `K`. A projective `A`-submodule of a finite-dimensional
-`K`-vector space is finitely generated (`TauCeti.Submodule.finite_of_projective`). There is no
+`K`-vector space is finitely generated (`Submodule.finite_of_projective`). There is no
 noetherian hypothesis on `A`.
 
 The proof embeds the module in a free module. The images of finitely many elements spanning the same
@@ -25,8 +25,6 @@ The proof embeds the module in a free module. The images of finitely many elemen
 public section
 
 open Module nonZeroDivisors
-
-namespace TauCeti
 
 /-- A projective module over a domain `A` contained in a finite-dimensional vector space over the
 field of fractions of `A` is finitely generated. -/
@@ -58,5 +56,3 @@ theorem Submodule.finite_of_projective {A V : Type*} (K : Type*) [CommRing A] [I
   refine ⟨⟨hJ.toFinset, eq_top_iff.2 fun m _ => ?_⟩⟩
   rw [hJ.coe_toFinset, ← Set.image_id J, Finsupp.mem_span_image_iff_linearCombination]
   exact ⟨s m, hsJ m, LinearMap.congr_fun hs m⟩
-
-end TauCeti
