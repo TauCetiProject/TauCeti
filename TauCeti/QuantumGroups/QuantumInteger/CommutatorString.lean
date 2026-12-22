@@ -24,7 +24,8 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 ## Main definitions and results
 
 * `TauCeti.qCommString`: the string.
-* `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`.
+* `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`, and
+  `TauCeti.qCommString_succ`, the same identity solved for `sᵣ₊₁`.
 * `TauCeti.commutator_twistedComm_left`, `TauCeti.commutator_twistedComm_right`: twisted
   Leibniz rules for commutators with a twisted commutator.
 * `TauCeti.unop_qCommString_op_eq_smul`: read backwards, a string in the parameter `q` is a
@@ -120,6 +121,14 @@ theorem mul_qCommString_sub {q : K} {a : ℤ} (z w : A) {r : ℕ}
     have h := qCommString_coeff hq a r t ht
     push_cast at h ⊢
     linear_combination h
+
+/-- The raising identity `mul_qCommString_sub`, solved for the longer string. -/
+theorem qCommString_succ {q : K} {a : ℤ} (z w : A) {r : ℕ}
+    (hr : quantumFactorial q (r + 1) ≠ 0) :
+    qCommString q a z w (r + 1) = (quantumInteger q ((r : ℤ) + 1))⁻¹ •
+      (z * qCommString q a z w r - q ^ (a + 2 * r) • (qCommString q a z w r * z)) := by
+  rw [mul_qCommString_sub z w hr,
+    inv_smul_smul₀ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr)]
 
 /-- Commutator of a twisted commutator `E x - c x E` with `F`: a twisted Leibniz rule,
 `[E x - c x E, F] = [E, F] x - c x [E, F] + (E [x, F] - c [x, F] E)`. -/
