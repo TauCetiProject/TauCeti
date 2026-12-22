@@ -98,10 +98,8 @@ theorem complexHyperbolicBasis_basisMatrix (k₀ : κ) :
 
 /-- The determinant of `diag(1_κ, -1)` is `-1`, a unit of modulus `1`. -/
 private theorem exists_det_middleGram_one_eq :
-    ∃ u : ℂˣ, (middleGram (κ := κ) (1 : ℂ)).det = u ∧ distribHaarChar ℂ u = 1 := by
-  have h : middleGram (κ := κ) (1 : ℂ) = fromBlocks 1 0 0 (-1) := by
-    ext (i | ⟨⟩) (j | ⟨⟩) <;> simp
-  exact ⟨-1, by simp [h], by simp [distribHaarChar_complex_eq]⟩
+    ∃ u : ℂˣ, (middleGram (κ := κ) (1 : ℂ)).det = u ∧ distribHaarChar ℂ u = 1 :=
+  ⟨-1, by simp, by simp [distribHaarChar_complex_eq]⟩
 
 /-- **The quadric measures of the top floor are the hyperboloid measures.** For the hyperbolic basis
 `TauCeti.complexHyperbolicBasis k₀` and a right-invariant probability measure `μ` on `U(κ)`, the
@@ -141,7 +139,7 @@ noncomputable def complex : PlaceData HermitianPlace.complex ϱ
   topFloorMeasure := floorChartLaw ϱ k₀ ϱ ∗ₘ μ.map (splitInclusion ϱ 1)
   ae_topFloorMeasure_mem_floorFixingSubgroup :=
     Measure.ae_mem_mconv_of_ae_mem (isClosed_floorFixingSubgroup _ ϱ).measurableSet
-      (coe_mul_coe _).subset (ae_floorChartLaw_top_mem_floorFixingSubgroup ϱ k₀)
+      (coe_mul_coe _).subset (ae_floorChartLaw_mem_floorFixingSubgroup ϱ k₀ ϱ)
       ((ae_map_splitInclusion_mem_besselH μ).mono
         fun _ h ↦ floorFixingSubgroup_antitone ϱ.le_succ h)
   map_topFloorMeasure := by
@@ -170,6 +168,7 @@ noncomputable def complex : PlaceData HermitianPlace.complex ϱ
 theorem complex_toHyperbolicBasis :
     (complex ϱ k₀ μ ρ).toHyperbolicBasis = complexHyperbolicBasis k₀ := (rfl)
 
+@[simp]
 theorem complex_topFloorMeasure : (complex ϱ k₀ μ ρ).topFloorMeasure =
     floorChartLaw ϱ k₀ ϱ ∗ₘ μ.map (splitInclusion ϱ 1) := (rfl)
 
