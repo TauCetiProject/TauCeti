@@ -65,7 +65,10 @@ localization instance only propositionally.
   terminal.
 
 The nonreduced points of the loop Grassmannian of `𝔾ₘ` are in
-`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.MultiplicativeGroup`.
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.MultiplicativeGroup`. The compatibility with
+products of groups and with extension of the base ring is in
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Product` and
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BaseChange`.
 
 ## References
 
@@ -266,6 +269,16 @@ def loopGrassmannianMap (φ : H ⟶ K) : loopGrassmannian k K ⟶ loopGrassmanni
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
       ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
     fun A ↦ loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app φ A.unop.unop
+
+/-- The induced map is the map of coset sheaves induced by composing loops with `φ`. -/
+theorem loopGrassmannianMap_def (φ : H ⟶ K) :
+    loopGrassmannianMap φ =
+      cosetSheaf.map.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+        (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H)
+        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
+          ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
+        fun A ↦ loopGroupFunctor_map_app_mem_range_positiveLoopToLoop_app φ A.unop.unop :=
+  (rfl)
 
 /-- The induced map commutes with the projections from the loop groups. -/
 @[reassoc (attr := simp)]
