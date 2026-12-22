@@ -9,9 +9,8 @@ public import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 public import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.Distributions.Rademacher.Basic
-public import TauCeti.Probability.RandomSums.MomentBound.Basic
+public import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Probability.Distributions.Rademacher.Realization
-import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Moment convergence of sign and Gaussian series
@@ -83,22 +82,6 @@ variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace
   [BorelSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {μ : Measure Ω} {ν : Measure 𝕜} {a : ℕ → Ω → 𝕜} {S : Ω → E}
   {p q : ℝ≥0∞} {K : ℝ≥0}
-
-/-- A moment multiplier for a coefficient law compares two moments of every finite subsum of a
-series with independent coefficients of that law. -/
-theorem eLpNorm_finsetSum_smul_le_of_momentBound
-    (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ) (hb : TauCeti.MomentBound ν E q p K)
-    (x : ℕ → E) (s : Finset ℕ) :
-    eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) q μ ≤
-      K * eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) p μ := by
-  have := hi.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := (ha 0).isProbabilityMeasure_iff.1 inferInstance
-  have he (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) r μ =
-      ν.lawNorm r (fun i : s ↦ x i) := by
-    simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-      (hi.restrict s).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) r (fun i : s ↦ x i)
-  rw [he, he, Measure.lawNorm_def, Measure.lawNorm_def]
-  exact hb.eLpNorm_sum_smul_le (fun i : s ↦ x i)
 
 /-- A uniform moment multiplier for a coefficient law transfers convergence of an independent
 series to a nonzero target moment and gives moment membership of its specified random limit.
