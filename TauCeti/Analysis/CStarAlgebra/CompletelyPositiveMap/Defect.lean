@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
-public import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.EuclideanCLM
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 import TauCeti.Analysis.CStarAlgebra.Matrix.HilbertSchmidt
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic

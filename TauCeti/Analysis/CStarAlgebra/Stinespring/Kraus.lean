@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Choi
-public import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.EuclideanCLM
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -29,10 +29,14 @@ dilation on `ℂ^(ι × n)`, the sum of `Fintype.card ι` copies of `ℂ^n`:
 This dilation is minimal exactly when the Kraus operators are linearly independent
 (`Matrix.krausMap_dilation_minimal_iff`, for nonempty `n`), which by
 `TauCeti.rank_choiMatrix_krausMap_eq_card_iff` happens exactly when `Fintype.card ι` is the rank
-of the Choi matrix. In that case `Matrix.krausStinespringEquiv` is the unitary from the canonical
-Stinespring space onto `ℂ^(ι × n)` given by uniqueness of minimal dilations. Consequently the
-minimal Stinespring space of a completely positive map `φ : M_n(ℂ) → M_m(ℂ)` has dimension
+of the Choi matrix. In that case `LinearIndependent.krausStinespringEquiv` is the unitary from the
+canonical Stinespring space onto `ℂ^(ι × n)` given by uniqueness of minimal dilations.
+Consequently the minimal Stinespring space of a completely positive map
+`φ : M_n(ℂ) → M_m(ℂ)` has dimension
 `rank(Choi φ) * n` (`CompletelyPositiveMap.finrank_stinespring_compToEuclideanCLM`).
+
+`LinearIndependent.krausStinespringEquiv` and its simp lemmas are modelled on
+`PositiveLinearMap.gnsStinespringEquiv`, the analogous unitary for the GNS dilation.
 
 ## References
 
@@ -45,7 +49,7 @@ minimal Stinespring space of a completely positive map `φ : M_n(ℂ) → M_m(�
 
 public section
 
-open scoped CStarAlgebra ComplexOrder Matrix InnerProductSpace ComplexConjugate
+open scoped CStarAlgebra ComplexOrder Matrix InnerProductSpace ComplexConjugate TensorProduct
 open CStarMatrix
 
 variable {ι n m : Type*} [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq n] [Fintype m]
@@ -94,6 +98,15 @@ theorem krausDilationOp_apply_apply (V : ι → Matrix n m ℂ) (ξ : EuclideanS
     (p : ι × n) : krausDilationOp V ξ p = ∑ j, V p.1 p.2 j * ξ j := by
   simp [krausDilationOp, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
 
+omit [DecidableEq ι] [DecidableEq n] in
+/-- The `j` coordinate of `(krausDilationOp V)† y` is `∑ k, ∑ i, conj (V k i j) * y (k, i)`. -/
+@[simp]
+theorem krausDilationOp_adjoint_apply (V : ι → Matrix n m ℂ) (y : EuclideanSpace ℂ (ι × n))
+    (j : m) : (krausDilationOp V).adjoint y j = ∑ k, ∑ i, conj (V k i j) * y (k, i) := by
+  classical
+  rw [krausDilationOp, Matrix.adjoint_toContinuousLinearMap_toEuclideanLin]
+  simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Fintype.sum_prod_type]
+
 /-- **Kraus maps as Stinespring dilations.** `(ℂ^(ι × n), krausDilationRep ι n, krausDilationOp V)`
 dilates the Kraus map of `V`: `krausMap V a = (krausDilationOp V)† ∘ krausDilationRep ι n a ∘
 krausDilationOp V`. -/
@@ -101,23 +114,19 @@ theorem krausMap_dilation_eq (V : ι → Matrix n m ℂ) (a : CStarMatrix n n �
     (krausMap V).compToEuclideanCLM a =
       (krausDilationOp V).adjoint.comp
         ((TauCeti.krausDilationRep ι n a).comp (krausDilationOp V)) := by
-  have hadj : (krausDilationOp V).adjoint = LinearMap.toContinuousLinearMap
-      (Matrix.toEuclideanLin (Matrix.of fun p j => V p.1 p.2 j)ᴴ) :=
-    Matrix.adjoint_toContinuousLinearMap_toEuclideanLin _
   ext ξ i
-  simp only [CompletelyPositiveMap.compToEuclideanCLM_apply, krausMap_apply,
-    CStarMatrix.toEuclideanCLM_apply, Equiv.symm_apply_apply, map_sum, _root_.sum_apply,
-    toEuclideanCLM_apply, toLpLin_mul_same, LinearMap.coe_comp, Function.comp_apply,
-    toLpLin_apply, mulVec_mulVec, WithLp.ofLp_sum, Finset.sum_apply, mulVec, dotProduct,
-    Matrix.mul_apply, conjTranspose_apply, RCLike.star_def, ofMatrix_symm_apply, Finset.mul_sum,
-    Finset.sum_mul, mul_assoc, hadj, ContinuousLinearMap.comp_apply,
-    LinearMap.coe_toContinuousLinearMap', of_apply, TauCeti.krausDilationRep_apply_apply,
-    krausDilationOp_apply_apply, Fintype.sum_prod_type]
-  -- Both sides are the same fourfold sum; move the summation over the input coordinate inward.
+  -- Entry formula for the Kraus map side.
+  have hl : (krausMap V).compToEuclideanCLM a ξ i =
+      ∑ k, ∑ l, ∑ r, ∑ s, conj (V k r i) * (a r s * (V k s l * ξ l)) := by
+    simp [krausMap_apply, CStarMatrix.toEuclideanCLM_apply, Matrix.toLpLin_apply, Matrix.mulVec,
+      dotProduct, Matrix.mul_apply, Finset.mul_sum, Finset.sum_mul, mul_assoc]
+  rw [hl, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    krausDilationOp_adjoint_apply]
+  simp only [TauCeti.krausDilationRep_apply_apply, krausDilationOp_apply_apply, Finset.mul_sum]
+  -- Both sides are the same fourfold sum; move the input coordinate sum inward.
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  exact Finset.sum_comm
+  exact Finset.sum_congr rfl fun r _ => Finset.sum_comm
 
 /-- The inner product of `y` with a vector `π(a) W ξ` of the Kraus dilation, as an explicit sum. -/
 private theorem inner_krausDilationRep_krausDilationOp (V : ι → Matrix n m ℂ)
@@ -133,6 +142,12 @@ private theorem inner_krausDilationRep_krausDilationOp (V : ι → Matrix n m �
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun k _ => by ring
+
+end Matrix
+
+namespace LinearIndependent
+
+open Matrix
 
 /-- The Stinespring dilation of the Kraus map of a linearly independent Kraus family is minimal:
 the vectors `krausDilationRep ι n a (krausDilationOp V ξ)` span `ℂ^(ι × n)`. -/
@@ -159,6 +174,10 @@ theorem krausMap_dilation_minimal {V : ι → Matrix n m ℂ}
   ext ⟨k, r⟩
   simpa using hc r k
 
+end LinearIndependent
+
+namespace Matrix
+
 /-- **Minimal Kraus dilations.** For nonempty `n`, the Stinespring dilation
 `(ℂ^(ι × n), krausDilationRep ι n, krausDilationOp V)` of the Kraus map of `V` is minimal exactly
 when the Kraus operators `V k` are linearly independent. For empty `n` the space `ℂ^(ι × n)` is
@@ -167,7 +186,7 @@ theorem krausMap_dilation_minimal_iff [Nonempty n] (V : ι → Matrix n m ℂ) :
     (Submodule.span ℂ {x | ∃ (a : CStarMatrix n n ℂ) (ξ : EuclideanSpace ℂ m),
       x = TauCeti.krausDilationRep ι n a (krausDilationOp V ξ)}).topologicalClosure = ⊤ ↔
       LinearIndependent ℂ V := by
-  refine ⟨fun htop => ?_, krausMap_dilation_minimal⟩
+  refine ⟨fun htop => ?_, LinearIndependent.krausMap_dilation_minimal⟩
   rw [Submodule.topologicalClosure_eq_self] at htop
   obtain ⟨r₀⟩ := ‹Nonempty n›
   rw [Fintype.linearIndependent_iff]
@@ -190,6 +209,12 @@ theorem krausMap_dilation_minimal_iff [Nonempty n] (V : ι → Matrix n m ℂ) :
   have hy : y = 0 := inner_self_eq_zero.mp (hle (htop ▸ Submodule.mem_top))
   simpa [y] using congr($hy (k, r₀))
 
+end Matrix
+
+namespace LinearIndependent
+
+open Matrix
+
 /-- For a linearly independent Kraus family `V`, the unitary from the canonical Stinespring space
 of the Kraus map of `V` onto the minimal Kraus dilation `ℂ^(ι × n)`. It sends the Stinespring
 operator to `krausDilationOp V` and intertwines the Stinespring representation with
@@ -197,7 +222,7 @@ operator to `krausDilationOp V` and intertwines the Stinespring representation w
 noncomputable def krausStinespringEquiv {V : ι → Matrix n m ℂ} (hV : LinearIndependent ℂ V) :
     (krausMap V).compToEuclideanCLM.Stinespring ≃ₗᵢ[ℂ] EuclideanSpace ℂ (ι × n) :=
   (krausMap V).compToEuclideanCLM.stinespringEquiv (TauCeti.krausDilationRep ι n)
-    (krausDilationOp V) (krausMap_dilation_eq V) (krausMap_dilation_minimal hV)
+    (krausDilationOp V) (krausMap_dilation_eq V) hV.krausMap_dilation_minimal
 
 /-- `krausStinespringEquiv` sends the Stinespring operator to `krausDilationOp V`. -/
 @[simp]
@@ -206,7 +231,7 @@ theorem krausStinespringEquiv_stinespringOp {V : ι → Matrix n m ℂ} (hV : Li
     krausStinespringEquiv hV ((krausMap V).compToEuclideanCLM.stinespringOp ξ) =
       krausDilationOp V ξ :=
   (krausMap V).compToEuclideanCLM.stinespringEquiv_stinespringOp _ _ (krausMap_dilation_eq V)
-    (krausMap_dilation_minimal hV) ξ
+    hV.krausMap_dilation_minimal ξ
 
 /-- `krausStinespringEquiv` intertwines the Stinespring representation with `krausDilationRep ι n`.
 -/
@@ -216,7 +241,17 @@ theorem krausStinespringEquiv_intertwines {V : ι → Matrix n m ℂ} (hV : Line
     krausStinespringEquiv hV ((krausMap V).compToEuclideanCLM.stinespringHom a x) =
       TauCeti.krausDilationRep ι n a (krausStinespringEquiv hV x) :=
   (krausMap V).compToEuclideanCLM.stinespringEquiv_intertwines _ _ (krausMap_dilation_eq V)
-    (krausMap_dilation_minimal hV) a x
+    hV.krausMap_dilation_minimal a x
+
+/-- `krausStinespringEquiv` on a canonical generator of the Stinespring space. -/
+@[simp]
+theorem krausStinespringEquiv_apply_coe {V : ι → Matrix n m ℂ} (hV : LinearIndependent ℂ V)
+    (t : CStarMatrix n n ℂ ⊗[ℂ] EuclideanSpace ℂ m) :
+    krausStinespringEquiv hV ((krausMap V).compToEuclideanCLM.toPreStinespring t :
+        (krausMap V).compToEuclideanCLM.Stinespring) =
+      (TauCeti.krausDilationRep ι n).stinespringLiftLinear (krausDilationOp V) t :=
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_apply_coe _ _ (krausMap_dilation_eq V)
+    hV.krausMap_dilation_minimal t
 
 omit [DecidableEq ι] [DecidableEq n] in
 /-- The minimal Stinespring space of the Kraus map of a linearly independent family
@@ -229,7 +264,7 @@ theorem finrank_stinespring_compToEuclideanCLM_krausMap {V : ι → Matrix n m �
   rw [(krausStinespringEquiv hV).toLinearEquiv.finrank_eq, finrank_euclideanSpace,
     Fintype.card_prod]
 
-end Matrix
+end LinearIndependent
 
 namespace CompletelyPositiveMap
 
@@ -242,7 +277,7 @@ theorem finrank_stinespring_compToEuclideanCLM (φ : CStarMatrix n n ℂ →CP C
   obtain ⟨V, hV⟩ := φ.exists_krausMap_eq
   have hli : LinearIndependent ℂ V := by
     rw [← TauCeti.rank_choiMatrix_krausMap_eq_card_iff, hV, Fintype.card_fin]
-  have h := Matrix.finrank_stinespring_compToEuclideanCLM_krausMap hli
+  have h := hli.finrank_stinespring_compToEuclideanCLM_krausMap
   rwa [hV, Fintype.card_fin] at h
 
 end CompletelyPositiveMap
