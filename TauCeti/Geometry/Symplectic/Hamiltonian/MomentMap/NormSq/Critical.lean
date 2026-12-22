@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Isotropy
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Index
+import TauCeti.LinearAlgebra.Dual.PosDef
 
 /-!
 # The critical values of the norm square of a torus moment map are finite
@@ -116,13 +117,8 @@ theorem exists_mem_nhds_finite_image_criticalPoints_momentNormSq
       ?_⟩
   · -- A covector `ν` with `K ν ∈ L S` is determined by its restriction to `L S`.
     rintro ν ⟨hν, hνx⟩ ν' ⟨hν', hν'x⟩
-    by_contra hne
-    have hd := hKpos (ν - ν') (sub_ne_zero.2 hne)
-    have hmem : K (ν - ν') ∈ L S := by
-      rw [map_sub]
-      exact sub_mem hν hν'
-    rw [LinearMap.sub_apply, hνx _ hmem, hν'x _ hmem, sub_self] at hd
-    exact lt_irrefl _ hd
+    exact K.injOn_comp_setOf_apply_mem_range (Φ := (L S).subtype) hKpos ⟨⟨_, hν⟩, rfl⟩
+      ⟨⟨_, hν'⟩, rfl⟩ (LinearMap.ext fun ξ ↦ (hνx ξ ξ.property).trans (hν'x ξ ξ.property).symm)
   · rintro _ ⟨y, ⟨hyc, hys, hyiso⟩, rfl⟩
     -- `S` is the set of nonzero coordinates of `chart y`.
     refine mem_iUnion.2 ⟨Finset.univ.filter fun k ↦ (chart y).1 k ≠ 0 ∨ (chart y).2 k ≠ 0, ?_, ?_⟩

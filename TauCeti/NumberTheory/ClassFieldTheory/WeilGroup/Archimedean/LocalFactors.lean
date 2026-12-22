@@ -150,6 +150,11 @@ theorem det_one : det 1 = 1 := by
 theorem det_sign : det sign = sign := by
   simp [det_apply, exponent_sign, val_signUnit]
 
+/-- `det (1 + e) = e`, the determinant of `I₀` in the simp normal form of `ind 0`. -/
+@[simp]
+theorem det_one_add_sign : det (1 + sign) = sign := by
+  simp [AddChar.map_add_eq_mul]
+
 /-- `det I_w = e ^ (|w| + 1)`; for `w = 0` this is `det (1 + e) = e`. -/
 @[simp]
 theorem det_ind (w : ℤ) : det (ind w) = sign ^ (w.natAbs + 1) := by
@@ -319,6 +324,11 @@ theorem epsilonFactor_one : epsilonFactor 1 = 1 := by
 theorem epsilonFactor_sign : epsilonFactor sign = I := by
   simp [epsilonFactor_apply, exponent_sign]
 
+/-- `ε(1 + e) = i`, the ε-factor of `I₀` in the simp normal form of `ind 0`. -/
+@[simp]
+theorem epsilonFactor_one_add_sign : epsilonFactor (1 + sign) = I := by
+  simp [AddChar.map_add_eq_mul]
+
 /-- `ε(I_w) = i ^ (|w| + 1)`; for `w = 0` this is `ε(1 + e) = i`. -/
 @[simp]
 theorem epsilonFactor_ind (w : ℤ) : epsilonFactor (ind w) = I ^ (w.natAbs + 1) := by
@@ -337,5 +347,18 @@ theorem epsilonFactor_sq_eq_one_iff (x : RealWeilRepRing) :
     epsilonFactor x ^ 2 = 1 ↔ det x = 1 := by
   simp [epsilonFactor_pow, det_apply, signUnit_zpow_eq_one_iff, neg_one_zpow_eq_ite,
     CharZero.neg_eq_self_iff]
+
+/-! ### Examples -/
+
+-- `I₁₁`, the parameter of the discriminant form `Δ`, has dimension `2`, determinant
+-- `e ^ 12 = 1` and ε-factor `i ^ 12 = 1`.
+example : dim (ind 11) = 2 ∧ det (ind 11) = 1 ∧ epsilonFactor (ind 11) = 1 := by
+  refine ⟨dim_ind 11, ?_, ?_⟩
+  · rw [det_ind, (by norm_num : (11 : ℤ).natAbs + 1 = 2 * 6), pow_mul, sq, sign_mul_self, one_pow]
+  · norm_num [pow_mul, I_pow_four]
+
+-- `I₀ = 1 + e`: its Γ-factor is `Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`, and `ε(I₀) = i`.
+example (s : ℂ) : gammaFactor (ind 0) s = Gammaℝ s * Gammaℝ (s + 1) ∧ epsilonFactor (ind 0) = I :=
+  ⟨by rw [gammaFactor_ind, Gammaℝ_mul_Gammaℝ_add_one]; simp, by rw [epsilonFactor_ind]; simp⟩
 
 end TauCeti.ClassFieldTheory.RealWeilRepRing

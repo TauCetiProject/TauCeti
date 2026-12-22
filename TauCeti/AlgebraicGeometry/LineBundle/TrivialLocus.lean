@@ -19,6 +19,7 @@ import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The locus where a line bundle is trivial on the fibres
@@ -196,20 +197,20 @@ theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleC
   -- Over the affine open `U ≅ Spec Γ(S, U)`, compare with the affine case through the restriction
   -- of `f` to `f⁻¹ U`, which is the base change of `f` along `Spec Γ(S, U) ≅ U ⊆ S`.
   let e := U.property.isoSpec
-  let g : (f ⁻¹ᵁ U.val).toScheme ⟶ Spec (.of Γ(S, U.val)) := f ∣_ U.val ≫ e.hom
-  have H : IsPullback (f ⁻¹ᵁ U.val).ι g f U.property.fromSpec := by
-    have H := (isPullback_morphismRestrict f U.val).flip.paste_vert
-      (IsPullback.of_vert_isIso (fst := U.val.ι) (snd := e.hom) (f := 𝟙 S)
-        (g := U.property.fromSpec) ⟨by simp [e, U.property.isoSpec_hom_fromSpec]⟩)
-    rwa [Category.comp_id] at H
   have : IsNoetherianRing Γ(S, U.val) := IsLocallyNoetherian.component_noetherian U
-  let : (f ⁻¹ᵁ U.val).toScheme.Over (Spec (.of Γ(S, U.val))) := ⟨g⟩
+  let := f.preimageOverAffineOpen U.property
+  have H : IsPullback (f ⁻¹ᵁ U.val).ι ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val)))
+      f U.property.fromSpec := by
+    rw [f.preimageOverAffineOpen_over U.property]
+    exact IsAffineOpen.isPullback_morphismRestrict_isoSpec f U.property
   have : IsProper ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
-    MorphismProperty.of_isPullback H inferInstance
+    f.property_preimageOverAffineOpen U.property @IsProper inferInstance
   have : Flat ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
-    MorphismProperty.of_isPullback H inferInstance
-  have : GeometricallyIntegral ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
-    MorphismProperty.of_isPullback H inferInstance
+    f.property_preimageOverAffineOpen U.property @Flat inferInstance
+  have : GeometricallyIntegral ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) := by
+    have := MorphismProperty.IsStableUnderBaseChange.respectsIso
+      (P := (@GeometricallyIntegral : MorphismProperty Scheme.{u}))
+    exact f.property_preimageOverAffineOpen U.property @GeometricallyIntegral inferInstance
   have hA := isClosed_setOf_pullback_fiberι_eq_one_of_affine (R := Γ(S, U.val))
     (pullback (f ⁻¹ᵁ U.val).ι c)
   have hc : IsClosed ((fun x : U.val ↦ e.hom x) ⁻¹' _) := hA.preimage e.hom.continuous

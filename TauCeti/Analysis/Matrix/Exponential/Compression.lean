@@ -106,7 +106,7 @@ theorem differentiable_crossTrace (Q : Matrix n n 𝕜) {f : ι → E → Matrix
   | cons a L ih =>
     have hL : ∀ i ∈ L, Differentiable 𝕜 (f i) := fun i hi ↦ hf i (List.mem_cons_of_mem a hi)
     have ha := (hf a List.mem_cons_self).matrix_elem
-    have hs := (differentiable_list_sum L hL).matrix_elem
+    have hs := (TauCeti.differentiable_list_sum L hL).matrix_elem
     have ih' := ih hL
     simp only [List.map_cons, crossTrace_cons, Matrix.trace, diag_apply, Matrix.mul_apply,
       div_eq_mul_inv]
@@ -128,6 +128,8 @@ theorem det_one_add_mul_list_prod_exp_sub_one_of_forall_commute {𝕜 : Type*} [
     simp only [List.map_cons, List.prod_cons, List.sum_cons]
     have hA : Commute Q A := hL A List.mem_cons_self
     have hexp : Q * exp A + 1 - Q = exp (Q * A) := by
+      -- `IsIdempotentElem.exp_mul` needs a normed `ℚ`-algebra. The `ℚ`-algebra structure of
+      -- this one agrees by definition with that of the matrices, which `exp` uses.
       let _ : NormedAlgebra ℚ (Matrix n n 𝕜) := NormedAlgebra.restrictScalars ℚ 𝕜 _
       exact (hQ.exp_mul hA).symm
     have e (M : Matrix n n 𝕜) : 1 + Q * (M - 1) = Q * M + 1 - Q := by noncomm_ring
@@ -138,6 +140,18 @@ theorem det_one_add_mul_list_prod_exp_sub_one_of_forall_commute {𝕜 : Type*} [
 /-! ### The expansion to third order -/
 
 section ThirdOrder
+
+/-- For an orthogonal projection `Q`, the trace of `Q X Y` is at most `‖X‖ ‖Y‖`. -/
+private theorem norm_trace_mul_mul_le {Q : Matrix n n ℂ} (hQ : IsStarProjection Q)
+    (X Y : Matrix n n ℂ) : ‖(Q * X * Y).trace‖ ≤ ‖X‖ * ‖Y‖ :=
+  (norm_trace_mul_le_frobenius_norm_mul _ _).trans
+    (mul_le_mul_of_nonneg_right (hQ.frobenius_norm_mul_le_left X) (norm_nonneg Y))
+
+/-- For an orthogonal projection `Q`, the trace of `Q X Q Y` is at most `‖X‖ ‖Y‖`. -/
+private theorem norm_trace_mul_mul_mul_le {Q : Matrix n n ℂ} (hQ : IsStarProjection Q)
+    (X Y : Matrix n n ℂ) : ‖(Q * X * (Q * Y)).trace‖ ≤ ‖X‖ * ‖Y‖ :=
+  (norm_trace_mul_mul_le hQ X (Q * Y)).trans
+    (mul_le_mul_of_nonneg_left (hQ.frobenius_norm_mul_le_left Y) (norm_nonneg X))
 
 /-- The trace of `Q` times the tail of the exponential series after the quadratic term is bounded
 by the tail of the real exponential series. -/
@@ -159,9 +173,8 @@ private theorem norm_trace_mul_exp_sub_le {Q : Matrix n n ℂ} (hQ : IsStarProje
     rw [e, norm_mul, norm_inv, RCLike.norm_natCast, div_eq_inv_mul]
     gcongr
     rw [pow_succ' ‖A‖ (k + 2)]
-    exact (norm_trace_mul_le_frobenius_norm_mul _ _).trans (mul_le_mul
-      (hQ.frobenius_norm_mul_le_left A) (norm_pow_le' A (by omega))
-      (norm_nonneg _) (norm_nonneg _))
+    exact (norm_trace_mul_mul_le hQ A _).trans
+      (mul_le_mul_of_nonneg_left (norm_pow_le' A (by omega)) (norm_nonneg A))
   simp only [trQ, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
     Function.comp_apply, LinearMap.mulLeft_apply, traceLinearMap_apply, sum_range_succ,
     sum_range_zero, zero_add, Nat.factorial_zero, Nat.factorial_one, Nat.factorial_two,
@@ -208,14 +221,12 @@ private theorem prod_exp_trace_bound {Q : Matrix n n ℂ} (hQ : IsStarProjection
       simp only [Matrix.mul_assoc] at hc ⊢
       linear_combination (-1 / 2 : ℂ) * hc
     rw [hsplit, Real.exp_add]
-    have e2 : ‖exp A - 1 - A‖ ≤ Real.exp ‖A‖ - 1 - ‖A‖ := TauCeti.norm_exp_sub_one_sub_le A
+    have e2 : ‖exp A - 1 - A‖ ≤ Real.exp ‖A‖ - 1 - ‖A‖ := TauCeti.norm_exp_sub_one_sub_id_le A
     have e3 := norm_trace_mul_exp_sub_le hQ A
     have t1 : ‖(Q * (exp A - 1 - A) * (M - 1)).trace‖ ≤ ‖exp A - 1 - A‖ * ‖M - 1‖ :=
-      (norm_trace_mul_le_frobenius_norm_mul _ _).trans (mul_le_mul_of_nonneg_right
-        (hQ.frobenius_norm_mul_le_left _) (norm_nonneg _))
+      norm_trace_mul_mul_le hQ _ _
     have t2 : ‖(Q * A * (M - 1 - S)).trace‖ ≤ ‖A‖ * ‖M - 1 - S‖ :=
-      (norm_trace_mul_le_frobenius_norm_mul _ _).trans (mul_le_mul_of_nonneg_right
-        (hQ.frobenius_norm_mul_le_left _) (norm_nonneg _))
+      norm_trace_mul_mul_le hQ _ _
     have p1 := mul_le_mul e2 h1 (norm_nonneg _) ((norm_nonneg _).trans e2)
     have p2 := mul_le_mul_of_nonneg_left h2 (norm_nonneg A)
     generalize (Q * (exp A - 1 - A - (2⁻¹ : ℂ) • A ^ 2)).trace = u at e3 ⊢
@@ -232,13 +243,8 @@ private theorem norm_trace_quadratic_sub_le {Q : Matrix n n ℂ} (hQ : IsStarPro
     (X S : Matrix n n ℂ) :
     ‖(Q * (X - S) * (Q * X)).trace + (Q * S * (Q * (X - S))).trace‖ ≤
       ‖X - S‖ * ‖X‖ + ‖S‖ * ‖X - S‖ :=
-  (norm_add_le _ _).trans (add_le_add
-    ((norm_trace_mul_le_frobenius_norm_mul _ _).trans
-      (mul_le_mul (hQ.frobenius_norm_mul_le_left _)
-        (hQ.frobenius_norm_mul_le_left _) (norm_nonneg _) (norm_nonneg _)))
-    ((norm_trace_mul_le_frobenius_norm_mul _ _).trans
-      (mul_le_mul (hQ.frobenius_norm_mul_le_left _)
-        (hQ.frobenius_norm_mul_le_left _) (norm_nonneg _) (norm_nonneg _))))
+  (norm_add_le _ _).trans
+    (add_le_add (norm_trace_mul_mul_mul_le hQ _ _) (norm_trace_mul_mul_mul_le hQ _ _))
 
 /-- **The compression of a product of exponentials to second order.** For an orthogonal
 projection `Q` and a list `L = [A₁, …, Aₘ]` of complex matrices with `s = ∑ ‖Aᵢ‖ ≤ 3 / 8`
@@ -386,7 +392,7 @@ private theorem differentiable_remFactor (Q : Matrix n n ℂ) (L : List (Matrix 
     (HasFDerivAt.list_prod' fun A _ ↦ (he A w).hasFDerivAt).differentiableAt
   have htr : Differentiable ℂ fun w ↦ (Q * (L.map fun A ↦ reflPath Q A w).sum).trace :=
     ((differentiable_const Q).mul
-      (differentiable_list_sum L fun A _ ↦ hp A)).matrix_trace
+      (TauCeti.differentiable_list_sum L fun A _ ↦ hp A)).matrix_trace
   unfold remFactor
   simp only [List.map_map, Function.comp_def]
   exact ((differentiable_const _).add ((differentiable_const _).mul

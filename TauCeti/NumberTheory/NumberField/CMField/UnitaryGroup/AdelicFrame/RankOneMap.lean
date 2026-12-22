@@ -35,6 +35,8 @@ pairwise orthogonal vectors span an isotropic subspace.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_fst`,
   `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_snd`: the frame coordinates of a
   rank-one map.
+* `TauCeti.FramedHermitianSpace.rationalVectors_hom_vec_mul_conjTranspose_mul_gram`: the frame
+  coordinates of the vector `ξ q* J_S` of `Hom(S, T)`, for rational matrices `ξ` and `q`.
 * `TauCeti.FramedHermitianSpace.rankOneMap_mem_lattice`: rank-one maps of lattice vectors lie in
   the lattice of `Hom(S, T)`.
 * `TauCeti.FramedHermitianSpace.vectorLength_hom_rankOneMap_le`: the length of `u ⟨v, ·⟩` is at
@@ -52,6 +54,9 @@ Adapted from `New.Space.rankOneMaps`, `New.coordMatrix_rankOneMaps`,
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the rank-one maps are the columns of a
 Kronecker product of matrices; here they are the outer products `u (v* J_S)` of single columns.
+The frame coordinates of `ξ q* J_S` are used for the translates along the unipotent radical in
+`New.Exchange.hasSum_constTermAt` (`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same
+repository and commit).
 -/
 
 public section
@@ -267,5 +272,48 @@ theorem gramForm_hom_eq_zero_of_mem_span_rankOneMap {p q : Type*} {d : p → n' 
   refine LinearMap.mem_ker.1 (Submodule.span_le.2 (Set.range_subset_iff.2 fun ij' ↦ ?_) hη)
   rw [SetLike.mem_coe, LinearMap.mem_ker, ← LinearMap.flip_apply]
   exact LinearMap.mem_ker.1 (h_left ij')
+
+/-- **Frame coordinates of `ξ q* J_S`.** For rational matrices `ξ ∈ M_{n′ × p}(E)` and
+`q ∈ M_{n × p}(E)`, the rational vector of `Hom(S, T)` given by the matrix `ξ q* J_S` has frame
+coordinates `X Y* ε` at the infinite places and `X Y*` at the finite places, where `X = x_T⁻¹ ξ`,
+`Y = x_S⁻¹ q` and `ε = diag(s)`; for `p = Unit` this is the rank-one map of the columns. -/
+theorem rationalVectors_hom_vec_mul_conjTranspose_mul_gram {p : Type*} [Fintype p]
+    (ξ : Matrix n' p E) (q : Matrix n p E) :
+    (S.hom T).rationalVectors (vec (ξ * qᴴ * S.gram)ᵀ) = adelicUncurry E n' n
+      ((((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) :
+          Matrix n' n' (InfiniteAdeleRing E)) * ξ.map (algebraMap E (InfiniteAdeleRing E))) *
+          ((((S.frame.1⁻¹ : GL n (InfiniteAdeleRing E)) :
+              Matrix n n (InfiniteAdeleRing E)) * q.map (algebraMap E (InfiniteAdeleRing E)))ᴴ *
+            diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))),
+        (((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E])) *
+          (((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * q.map (algebraMap E 𝔸ᶠ[E]))ᴴ) := by
+  -- Write the inverse frame of `Hom(S, T)` as `x⁻¹ (1 ⊗ 1ᵀ)` and apply
+  -- `mulVec_inv_frame_hom_mul_kronecker` to the adelic image of `ξ q* J_S`.
+  have hv := adelicUncurry_map (ξ * qᴴ * S.gram)
+  have h1₁ : (((S.hom T).frame.1⁻¹ : GL (n' × n) (InfiniteAdeleRing E)) :
+      Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)) =
+      (((S.hom T).frame.1⁻¹ : GL (n' × n) (InfiniteAdeleRing E)) :
+        Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)) *
+        ((1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ (1 : Matrix n n (InfiniteAdeleRing E))ᵀ) := by
+    rw [transpose_one, one_kronecker_one, Matrix.mul_one]
+  have h1₂ : (((S.hom T).frame.2⁻¹ : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
+      (((S.hom T).frame.2⁻¹ : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) *
+        ((1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ (1 : Matrix n n 𝔸ᶠ[E])ᵀ) := by
+    rw [transpose_one, one_kronecker_one, Matrix.mul_one]
+  have hv₁ : algebraMap E (InfiniteAdeleRing E) ∘ vec (ξ * qᴴ * S.gram)ᵀ =
+      (adelicUncurry E n' n ((ξ * qᴴ * S.gram).map (algebraMap E _),
+        (ξ * qᴴ * S.gram).map (algebraMap E _))).1 := by rw [hv]
+  have hv₂ : algebraMap E 𝔸ᶠ[E] ∘ vec (ξ * qᴴ * S.gram)ᵀ =
+      (adelicUncurry E n' n ((ξ * qᴴ * S.gram).map (algebraMap E _),
+        (ξ * qᴴ * S.gram).map (algebraMap E _))).2 := by rw [hv]
+  rw [rationalVectors_apply, hv₁, hv₂, h1₁, h1₂, mulVec_inv_frame_hom_mul_kronecker]
+  congr 1
+  refine Prod.ext ?_ ?_
+  · simp only [Matrix.map_mul, conjTranspose_mul, Matrix.one_mul, Matrix.mul_one,
+      Matrix.mul_assoc, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+    rw [← star_eq_conjTranspose, S.star_inv_frame_fst_mul_diagonal]
+  · simp only [Matrix.map_mul, conjTranspose_mul, Matrix.one_mul, Matrix.mul_one,
+      Matrix.mul_assoc, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+    rw [← star_eq_conjTranspose, S.star_inv_frame_snd]
 
 end TauCeti.FramedHermitianSpace

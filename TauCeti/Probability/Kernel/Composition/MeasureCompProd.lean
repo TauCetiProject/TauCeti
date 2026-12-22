@@ -28,6 +28,8 @@ kernel masses of the vertical sections.
 
 * `MeasureTheory.Measure.map_prodMap_compProd_comap` — for `f : W → Y` measurable and
   `κ : Kernel Y Z`, `(μ ⊗ₘ κ.comap f hf).map (Prod.map f id) = μ.map f ⊗ₘ κ`.
+* `MeasureTheory.MeasurePreserving.compProd` — transport a composition-product by a pair of
+  measure-preserving maps on the base and fibres.
 * `MeasureTheory.Measure.map_prodMap_compProd_comap_prodMk` — if `g` has conditional law `κ`
   given `f` under `μ`, then forgetting `g` in `μ ⊗ₘ η.comap (f, g)` averages `η` over `κ`.
 * `ProbabilityTheory.Kernel.comap_compProd` — pulling back the input of `κ ⊗ₖ η` pulls back the
@@ -36,6 +38,8 @@ kernel masses of the vertical sections.
   pulling back the input of `κ ⊗ₖ η.comap Prod.snd` pulls back the input of `κ` alone.
 * `MeasureTheory.Measure.compProd_comap_map` — pushing a kernel forward along `g` before pulling
   its input back along `f` pushes the composition-product forward along `Prod.map id g`.
+* `MeasureTheory.Measure.map_map_swap_compProd_prodMkLeft` — given `y`, two independent draws
+  from `c y` and `κ y` can be made in either order.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
   composition-product to `s ×ˢ univ`.
 * `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
@@ -147,6 +151,39 @@ theorem map_prodMap_compProd_comap (μ : Measure W) [SFinite μ] (κ : Kernel Y 
     lintegral_map (Kernel.measurable_kernel_prodMk_left hs) hf]
   simp [Set.preimage_preimage]
 
+/-- A product map preserves composition-products if the base map preserves the base measures
+and the fibre map is measurable and preserves the corresponding kernel laws almost everywhere
+with respect to the source base measure. -/
+theorem _root_.MeasureTheory.MeasurePreserving.compProd {T : Type*} [MeasurableSpace T]
+    {μ : Measure W} {ν : Measure Y} [SFinite μ]
+    {κ : Kernel W Z} {η : Kernel Y T} [IsSFiniteKernel κ] [IsSFiniteKernel η]
+    {f : W → Y} {g : Z → T} (hf : MeasurePreserving f μ ν) (hg : Measurable g)
+    (h : ∀ᵐ x ∂μ, MeasurePreserving g (κ x) (η (f x))) :
+    MeasurePreserving (Prod.map f g) (μ ⊗ₘ κ) (ν ⊗ₘ η) := by
+  have heq : κ.map g =ᵐ[μ] η.comap f hf.measurable := by
+    filter_upwards [h] with x hx
+    rw [Kernel.map_apply _ hg, Kernel.comap_apply, hx.map_eq]
+  refine ⟨hf.measurable.prodMap hg, ?_⟩
+  calc
+    _ = (μ ⊗ₘ κ.map g).map (Prod.map f id) := by
+      rw [compProd_map hg, map_map (hf.measurable.prodMap measurable_id) (measurable_id.prodMap hg)]
+      simp only [Prod.map_comp_map, Function.comp_id, Function.id_comp]
+    _ = (μ ⊗ₘ η.comap f hf.measurable).map (Prod.map f id) := by rw [compProd_congr heq]
+    _ = ν ⊗ₘ η := by rw [map_prodMap_compProd_comap, hf.map_eq]
+
+/-- After pairing each base coordinate with its fibre in a composition-product with a Markov
+kernel, projecting onto both base coordinates recovers the original joint law. -/
+@[simp]
+theorem map_prodMap_fst_fst_map_compProd {X S T : Type*} [MeasurableSpace X]
+    [MeasurableSpace S] [MeasurableSpace T] (π : Measure (X × Y)) [SFinite π]
+    (ξ : Kernel (X × Y) (S × T)) [IsMarkovKernel ξ] :
+    ((π ⊗ₘ ξ).map fun z ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))).map
+      (Prod.map Prod.fst Prod.fst) = π := by
+  rw [map_map (measurable_fst.prodMap measurable_fst) (by fun_prop)]
+  have hproj : Prod.map Prod.fst Prod.fst ∘
+      (fun z : (X × Y) × S × T ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))) = Prod.fst := rfl
+  rw [hproj, ← Measure.fst, fst_compProd]
+
 /-- Pushing a kernel forward along `g` before pulling its input back along `f` pushes the second
 factor of the composition-product forward along `Prod.map id g`, with no s-finiteness assumption on
 the base measure `μ`. -/
@@ -158,6 +195,28 @@ theorem compProd_comap_map {T : Type*} [MeasurableSpace T] (μ : Measure W)
   swap
   · simp [compProd_of_not_sfinite _ _ hμ]
   rw [Kernel.comap_map_comm κ hf hg, compProd_map hg]
+
+/-- Given `y`, drawing `w` from `c y` and `z` from `κ y` independently does not depend on the order
+of the two draws: reordering `((w, y), z)` as `((y, z), w)` turns
+`(ν ⊗ₘ c).map Prod.swap ⊗ₘ Kernel.prodMkLeft W κ` into `(ν ⊗ₘ κ) ⊗ₘ Kernel.prodMkRight Z c`. -/
+theorem map_map_swap_compProd_prodMkLeft (ν : Measure Y) [SFinite ν] (c : Kernel Y W)
+    [IsSFiniteKernel c] (κ : Kernel Y Z) [IsSFiniteKernel κ] :
+    ((ν ⊗ₘ c).map Prod.swap ⊗ₘ Kernel.prodMkLeft W κ).map
+        (MeasurableEquiv.prodAssoc.trans MeasurableEquiv.prodComm) =
+      (ν ⊗ₘ κ) ⊗ₘ Kernel.prodMkRight Z c := by
+  set e := (MeasurableEquiv.prodAssoc (α := W) (β := Y) (γ := Z)).trans MeasurableEquiv.prodComm
+  ext s hs
+  have hs' : MeasurableSet (e ⁻¹' s) := e.measurable hs
+  have hm := (Kernel.measurable_kernel_prodMk_left hs' (κ := Kernel.prodMkLeft W κ)).comp
+    measurable_swap
+  simp only [Function.comp_def] at hm
+  rw [map_apply e.measurable hs, compProd_apply hs', compProd_apply hs,
+    lintegral_map (Kernel.measurable_kernel_prodMk_left hs') measurable_swap,
+    lintegral_compProd hm, lintegral_compProd (Kernel.measurable_kernel_prodMk_left hs)]
+  refine lintegral_congr fun y ↦ ?_
+  -- Both inner integrals are the mass of one section of `s` under `c y ⊗ κ y`.
+  have hsy : MeasurableSet {p : W × Z | ((y, p.2), p.1) ∈ s} := hs.preimage (by fun_prop)
+  exact (prod_apply (μ := c y) (ν := κ y) hsy).symm.trans (prod_apply_symm hsy)
 
 /-- **Integrating out a hidden variable.** Suppose that under `Q`, the variable `g` has conditional
 law `κ` given the observed variable `f`. If a kernel `η` depends on both, then replacing `w` by

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Dimension.Basic
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.Basic
 import TauCeti.Analysis.Analytic.Submanifold.ZeroDimensional
 import TauCeti.Data.Set.Lattice
+import TauCeti.Geometry.Manifold.AnalyticSubmanifold.Maps
 import TauCeti.Geometry.RealAnalytic.Semianalytic.Decomposition
 import TauCeti.Topology.Closure
 import TauCeti.Topology.Connected.TotallyDisconnected
@@ -187,6 +188,26 @@ theorem SemianalyticAt.analyticDimAt_closure_diff_lt (hA : SemianalyticAt A x)
   have hBC' : analyticDim B < analyticDim C :=
     hBC.resolve_left fun h ↦ hyA' (hCA (h ▸ hyB))
   exact hdB.trans_lt <| hBC'.trans_le <| h𝒞A C hC hCA
+
+/-- On a preconnected analytic submanifold a nontrivial analytic equation cuts the local
+analytic dimension down, even at a point in the closure outside the submanifold, provided
+the submanifold and the zero set are semianalytic there. -/
+theorem SemianalyticAt.analyticDimAt_inter_setOf_eq_zero_lt {C : Set (Fin n → ℝ)}
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {d : ℕ} {f : (Fin n → ℝ) → F}
+    (hC : SemianalyticAt C x) (hx : x ∈ closure C) (hc : IsPreconnected C)
+    (hf : AnalyticOnSubmanifold d f C) (hzero : SemianalyticAt {y | f y = 0} x)
+    (hne : ¬ EqOn f 0 C) : analyticDimAt (C ∩ {y | f y = 0}) x < analyticDimAt C x := by
+  have hd : C ⊆ closure (C \ {y | f y = 0}) := by
+    intro y hy
+    have h : ¬ ∀ᶠ z in 𝓝[C] y, f z = 0 := fun he ↦ hne <|
+      hf.eqOn_of_preconnected_of_eventuallyEq (analyticOnSubmanifold_iff_contDiffOn.mpr
+        ⟨contDiffOn_const, hf.isAnalyticSubmanifold⟩) hc hy he
+    rw [mem_closure_iff_frequently]
+    exact (frequently_nhdsWithin_iff.mp (not_eventually.mp h)).mono fun _ hz ↦ hz.symm
+  have hdrop := (hC.sdiff hzero).analyticDimAt_closure_diff_lt
+    (closure_minimal hd isClosed_closure hx)
+  refine lt_of_le_of_lt (analyticDimAt_mono ?_) (hdrop.trans_le (analyticDimAt_mono sdiff_subset))
+  exact fun _ hy ↦ ⟨hd hy.1, fun h ↦ h.2 hy.2⟩
 
 /-- **The closure of a semianalytic set has the same dimension.** -/
 theorem IsSemianalytic.analyticDim_closure (hA : IsSemianalytic A) :

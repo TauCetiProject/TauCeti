@@ -95,7 +95,8 @@ open Floer
 
 variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {ω : SmoothTwoForm I M}
   {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ} {e : M → F}
 
@@ -199,10 +200,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pairOfPant
   -- The Hamiltonian vector fields of the components of `K + δ_p` are `C²` in every chart, jointly
   -- in the parameter and the domain point of `S`.
   have hXs (α : M) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδs W 1 α
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+      hH hHs hδs W 1 α
   have hXt (α : M) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδt W
-      Complex.I α
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+      hH hHs hδt W Complex.I α
   obtain ⟨c, hc, δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_pairOfPantsPerturbation_add_global
       hH hHs hB hδs hδt hA hD hU hDU hcore hs ht hW hAW hJ hJt hJc hJe he he_inj
@@ -328,10 +330,11 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_pairOfP
   set S := thricePuncturedSphereReal
   have hS : IsOpen S := isOpen_thricePuncturedSphereReal
   have hXs (α : M) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδs univ 1 α
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+      hH hHs hδs univ 1 α
   have hXt (α : M) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add hH hHs hδt univ
-      Complex.I α
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation_add (n := 2)
+      hH hHs hδt univ Complex.I α
   -- Since `M` is compact, the whole of `M` is a compact target window for the core: the energy
   -- densities are integrable over `S`, with integrals at most `E + B₀ + B₁ + B_∞ + c`.
   obtain ⟨c, hc, hbound⟩ :=

@@ -22,12 +22,16 @@ consists of pure tensors.
 
 ## Main declarations
 
+* `TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent`: the coordinates in a basis of
+  the right factor are contractions against its coordinate functionals.
 * `TensorProduct.tensor_eq_of_forall_tensorComponent_eq`: contractions against a projective right
   factor detect equality.
 * `TensorProduct.tensor_eq_of_forall_dualDistrib_eq`: pure duals of two projective factors
   detect equality of tensors with values in any module.
 * `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`: contractions against a projective
   right factor detect membership in the tensor product with a submodule of the left factor.
+* `Module.Basis.dualBasis_tensorProduct_apply`: the dual basis of a tensor product basis is the
+  image of the tensor products of the dual bases under `TensorProduct.dualDistrib`.
 * `Module.Basis.tensorComponent_coord_sum_tmul`: contracting against a coordinate functional of a
   basis of the right factor recovers the corresponding coefficient.
 * `Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply` and
@@ -48,6 +52,8 @@ consists of pure tensors.
   of the base change of `f`.
 * `Module.Basis.map_baseChange_repr`: applying a scalar map to a coordinate in a base-changed
   basis agrees with first mapping the tensor and then taking its coordinate.
+* `Module.Basis.baseChange_repr_smul`: an action on the coefficient algebra acts coordinatewise
+  in every base-changed basis.
 * `Module.Basis.eq_baseChange_repr_tmul_of_subsingleton`: over a basis with at most one index,
   every element of a scalar extension is the pure tensor of its unique coordinate with the
   corresponding basis vector.
@@ -80,6 +86,14 @@ universe u v w
 variable {R : Type u} {M : Type v} {N : Type w}
 variable [CommSemiring R] [AddCommMonoid M] [Module R M]
 variable [AddCommMonoid N] [Module R N]
+
+/-- The coordinates of a tensor in a basis `b` of the right factor are its contractions against
+the coordinate functionals of `b`. -/
+theorem equivFinsuppOfBasisRight_apply_eq_tensorComponent {ι : Type*} [DecidableEq ι]
+    (b : Module.Basis ι R N) (x : M ⊗[R] N) (i : ι) :
+    equivFinsuppOfBasisRight b x i = _root_.LinearMap.tensorComponent (b.coord i) x := by
+  rw [equivFinsuppOfBasisRight_apply, _root_.LinearMap.tensorComponent_def, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
 
 /-- Equality of all contractions against the right factor detects equality in a tensor product
 over a commutative semiring when the right factor is projective. -/
@@ -208,6 +222,20 @@ theorem mem_range_lTensor_subtype_iff (W : Submodule R N) (x : M ⊗[R] N) :
 
 end EquivFinsuppOfBasisLeft
 
+section DualBasis
+
+variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq κ]
+
+/-- The dual basis of a tensor product basis is the image of the tensor products of the dual
+bases under `TensorProduct.dualDistrib`. -/
+theorem dualBasis_tensorProduct_apply (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
+    (b.tensorProduct c).dualBasis (i, j) =
+      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) :=
+  (b.tensorProduct c).ext fun ⟨k, l⟩ ↦ by
+    simp [mul_comm]
+
+end DualBasis
+
 end Module.Basis
 
 namespace TensorProduct
@@ -290,6 +318,16 @@ theorem baseChange_repr_one_tmul (b : Basis ι R M) (m : M) :
       (b.repr m).mapRange (algebraMap R S) (map_zero _) := by
   rw [b.baseChange_repr_tmul_eq_smul_mapRange, one_smul]
 
+/-- A tensor is defined over the base ring if all its coordinates are. -/
+theorem exists_one_tmul_eq_of_baseChange_repr_mem_range (b : Basis ι R M) (y : S ⊗[R] M)
+    (hy : ∀ i, (b.baseChange S).repr y i ∈ Set.range (algebraMap R S)) :
+    ∃ m : M, (1 : S) ⊗ₜ[R] m = y := by
+  have hr : (b.baseChange S).repr y ∈ Set.range (Finsupp.mapRange (α := ι)
+      (algebraMap R S) (map_zero _)) := by rw [Finsupp.range_mapRange]; exact hy
+  obtain ⟨c, hc⟩ := hr
+  refine ⟨b.repr.symm c, (b.baseChange S).repr.injective ?_⟩
+  rw [b.baseChange_repr_one_tmul, LinearEquiv.apply_symm_apply, hc]
+
 /-- In a base-changed basis, the coordinates of `1 ⊗ₜ m` are those of `m`, mapped along
 `algebraMap R S`. -/
 @[simp]
@@ -331,6 +369,21 @@ theorem baseChange_repr_symm_single (b : Basis ι R M) (i : ι) (s : S) :
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, add_apply, hx, hy]
   | tmul s m => simp
+
+/-- Acting on the coefficient of a tensor acts coordinatewise in a base-changed basis. -/
+theorem baseChange_repr_smul {G : Type*} [Monoid G] [DistribMulAction G S] [SMulCommClass R G S]
+    (b : Basis ι R M) (g : G) (x : S ⊗[R] M) (i : ι) :
+    (b.baseChange S).repr (g • x) i = g • (b.baseChange S).repr x i := by
+  let _ : SMulCommClass G R S := SMulCommClass.symm _ _ _
+  let φ := DistribSMul.toLinearMap R S g
+  have hact : g • x = TensorProduct.map φ LinearMap.id x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [smul_add, map_add, hx, hy]
+    | tmul s m =>
+      simp only [TensorProduct.smul_tmul', TensorProduct.map_tmul, LinearMap.id_apply,
+        φ, DistribSMul.toLinearMap_apply]
+  rw [hact]
+  exact (b.map_baseChange_repr φ x i).symm
 
 /-- Over a basis with at most one index, every element of a scalar extension is the pure tensor
 of its unique coordinate with the corresponding basis vector.  This isolates the tensor
@@ -444,6 +497,13 @@ noncomputable def piTensorEquiv (m n : ℕ) :
     (Fin m → R) ⊗[R] (Fin n → R) ≃ₗ[R] (Fin (m * n) → R) :=
   (((Pi.basisFun R (Fin m)).tensorProduct (Pi.basisFun R (Fin n))).reindex
     finProdFinEquiv).equivFun
+
+/-- Sending elementary tensors of coordinate vectors to the flattened standard basis
+is the coordinate equivalence of the tensor product. -/
+theorem tensorProduct_basisFun_equiv (m n : ℕ) :
+    ((Pi.basisFun R (Fin m)).tensorProduct (Pi.basisFun R (Fin n))).equiv
+      (Pi.basisFun R (Fin (m * n))) finProdFinEquiv = piTensorEquiv R m n :=
+  Module.Basis.equiv_piBasisFun _ _
 
 /-- On a pure tensor `u ⊗ₜ v`, the coordinate at `finProdFinEquiv (i, j)` is `u i * v j`. -/
 @[simp] theorem piTensorEquiv_tmul_apply {m n : ℕ} (u : Fin m → R) (v : Fin n → R)

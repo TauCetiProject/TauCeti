@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.SpectralGap
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
@@ -231,6 +231,27 @@ theorem floerSobolevOperator_def (ω : SymplecticForm V) (p : ℝ≥0∞) [Fact 
       (jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL :=
   (rfl)
 
+/-- The operator of the coefficient field along `u` has a finite-dimensional kernel when its
+realization `D_u` does, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
+theorem finiteDimensional_ker_jetOperator_floerJetCoeff {ω : SymplecticForm V} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    [FiniteDimensional ℝ (ω.floerSobolevOperator p J Ks Kt u).ker] :
+    FiniteDimensional ℝ
+      ((jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL).ker := by
+  rw [← floerSobolevOperator_def]
+  infer_instance
+
+/-- The operator of the coefficient field along `u`, stabilized by `ι`, is onto when the
+stabilized realization `D_u` is, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
+theorem surjective_jetOperator_floerJetCoeff_coprod {ω : SymplecticForm V} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {S : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S] {ι : S →L[ℝ] Lp V p stripMeasure}
+    (h : Function.Surjective ((ω.floerSobolevOperator p J Ks Kt u).coprod ι)) :
+    Function.Surjective
+      (((jetOperator p stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V p).subtypeL).coprod
+        ι) := by
+  rwa [← floerSobolevOperator_def]
+
 /-- When the coefficients of `D_u` are essentially bounded on the cylinder, the Sobolev realization
 of the linearized Floer operator acts pointwise on an `Lᵖ` jet `x ∈ W^{1,p}` by the coefficient
 field. -/
@@ -260,12 +281,8 @@ theorem memLp_floerJetCoeff_of_comp_eq_id (ω : SymplecticForm V) {p : ℝ≥0�
     [Nontrivial (Lp V p stripMeasure)] {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
     {u : ℝ × ℝ → V} {Q : Lp V p stripMeasure →L[ℝ] W1p V p}
     (hQ : (ω.floerSobolevOperator p J Ks Kt u).comp Q = ContinuousLinearMap.id ℝ _) :
-    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure := by
-  refine memLp_of_jetOperator_ne_zero (p := p) fun h ↦ ?_
-  rw [floerSobolevOperator_def, h, ContinuousLinearMap.zero_comp,
-    ContinuousLinearMap.zero_comp] at hQ
-  obtain ⟨f, hf⟩ := exists_ne (0 : Lp V p stripMeasure)
-  exact hf (by simpa using (DFunLike.congr_fun hQ f).symm)
+    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure :=
+  memLp_of_jetOperator_comp_comp_eq_id (by rwa [floerSobolevOperator_def] at hQ)
 
 /-- The coefficient field of the linearized Floer operator at `z` depends on the Floer data only
 through their values at `z`. -/
@@ -727,7 +744,7 @@ theorem memLp_floerJetCoeff_sub_smul_fst_of_cylindrical (ω : SymplecticForm V)
     (hcp : ∀ s, R ≤ s → c s = δp) :
     MemLp (fun z ↦ ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u z -
       c z.1 • fst ℝ V (V × V)) ∞ stripMeasure := by
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_eventually_eq hc
+  obtain ⟨B, hB⟩ := hc.exists_forall_norm_le_of_eventually_eq
     (eventually_atBot.2 ⟨-R, hcm⟩) (eventually_atTop.2 ⟨R, hcp⟩)
   exact ω.memLp_floerJetCoeff_sub_smul_fst
     (ω.memLp_floerJetCoeff_of_cylindrical hcyl hu hHm hJm huxm hδm hHp hJp huxp hδp)

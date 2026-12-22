@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 import Mathlib.GroupTheory.Sylow
 
 /-!
-# The order of the `p`-power classes of a finite commutative group
+# Cardinalities of power class groups
 
 Let `G` be a finite commutative group and `p` a prime. Once `p ^ m` contains the full power of `p`
 dividing `#G`, the `p ^ m`-th power map kills exactly the Sylow `p`-subgroup of `G`, so the power
@@ -21,11 +21,19 @@ class group `G ⧸ G^(p^m)` has the order of that Sylow subgroup. It is the maxi
 
 * `TauCeti.natCard_powerClassQuotient_prime_pow`: `#(G ⧸ G^(p^m)) = p ^ v_p(#G)` whenever
   `v_p(#G) ≤ m`.
+* `TauCeti.index_range_powMonoidHom_ordProj`: the maximal `p`-quotient `G ⧸ G^(ordProj[p] #G)` has
+  `ordProj[p] #G` elements, for every commutative group `G` and every natural number `p`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- Every element is a first power, so there is exactly one first power class. -/
+theorem natCard_powerClassQuotient_one (G : Type*) [CommGroup G] :
+    Nat.card (powerClassQuotient G 1) = 1 := by
+  refine Nat.card_eq_one_iff_exists.mpr ⟨1, fun x ↦ ?_⟩
+  simpa only [pow_one] using powerClassQuotient_pow_eq_one 1 x
 
 /-- **The `p`-power classes of a finite commutative group.** If `p ^ m` contains the full power
 of `p` dividing `#G`, then `G ⧸ G^(p^m)` has order that power of `p`, the order of a Sylow
@@ -48,5 +56,25 @@ theorem natCard_powerClassQuotient_prime_pow (G : Type*) [CommGroup G] [Finite G
     refine (Subgroup.orderOf_dvd_natCard P hx).trans ?_
     rw [Sylow.card_eq_multiplicity P]
     exact pow_dvd_pow p hm
+
+/-- **The order of the maximal `p`-quotient.** The subgroup of `ordProj[p] #G`-th powers of a
+commutative group `G` has index `ordProj[p] #G`, the full power of `p` dividing `#G`. For finite
+`G` and prime `p` the quotient is the maximal `p`-quotient of `G`. Otherwise (`G` infinite, so that
+`#G = 0`, or `p` not prime) `ordProj[p] #G = 1` and both sides are `1`. -/
+theorem index_range_powMonoidHom_ordProj (G : Type*) [CommGroup G] (p : ℕ) :
+    (powMonoidHom (ordProj[p] (Nat.card G)) : G →* G).range.index = ordProj[p] (Nat.card G) := by
+  by_cases h : p.Prime ∧ Finite G
+  · obtain ⟨hp, _⟩ := h
+    have := Fact.mk hp
+    rw [← powerSubgroup_eq_range_powMonoidHom]
+    exact natCard_powerClassQuotient_prime_pow G le_rfl
+  · -- Otherwise `v_p(#G) = 0`, so `ordProj[p] #G = 1` and every element is a first power.
+    have h0 : (Nat.card G).factorization p = 0 := by
+      rcases not_and_or.1 h with hp | hG
+      · exact Nat.factorization_eq_zero_of_not_prime _ hp
+      · have := not_finite_iff_infinite.1 hG
+        simp [Nat.card_eq_zero_of_infinite]
+    rw [h0, pow_zero, Subgroup.index_eq_one, MonoidHom.range_eq_top]
+    exact fun x ↦ ⟨x, pow_one x⟩
 
 end TauCeti

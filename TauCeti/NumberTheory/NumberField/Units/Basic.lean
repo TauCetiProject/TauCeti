@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.NumberTheory.NumberField.Minpoly
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -50,8 +51,12 @@ odd degree, in particular to the real quadratic fields.
   base field `ℚ` is torsion.
 * `Units.prod_norm_embedding_eq_one`: the absolute values of the conjugates of a unit have
   product `|N(u)| = 1`.
+* `Units.abs_norm_smul`, `Units.abs_norm_val_smul`: multiplying by a unit does not change the
+  absolute value of the norm.
 * `NumberField.InfinitePlace.exists_torsion_mul_embedding_eq_abs`: a torsion sign makes a
   unit's real embedding equal its absolute value at a real place.
+* `IsOfFinOrder.pow_torsionOrder_eq_one`: every root of unity `ζ` of `K` satisfies
+  `ζ ^ torsionOrder K = 1`.
 * `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isSemireal`: in a semireal field,
   every torsion unit is `1` or `-1`.
 * `TauCeti.NumberField.Units.torsion_eq_rootsOfUnity_two_of_isSemireal`: in a semireal field,
@@ -99,7 +104,40 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem prod_norm_embedding_eq_one (u : (𝓞 K)ˣ) : ∏ σ : K →+* ℂ, ‖σ u‖ = 1 := by
   simp [NumberField.prod_norm_embedding_eq_abs_norm, ← Rat.cast_abs, NumberField.Units.norm]
 
+/-- Multiplying by a unit `u` of `𝓞 K` does not change the absolute value of the norm, since
+`|N(u)| = 1`. -/
+@[simp]
+theorem abs_norm_smul (u : (𝓞 K)ˣ) (x : K) :
+    |Algebra.norm ℚ (u • x)| = |Algebra.norm ℚ x| := by
+  rw [Units.smul_def, Algebra.smul_def, map_mul, abs_mul, NumberField.Units.norm, one_mul]
+
+/-- `Units.abs_norm_smul` for the action of a unit `u` of `𝓞 K` on `Kˣ`, with the norm cast
+to `ℝ`. -/
+theorem abs_norm_val_smul (u : (𝓞 K)ˣ) (x : Kˣ) :
+    |(Algebra.norm ℚ ((u • x : Kˣ) : K) : ℝ)| = |(Algebra.norm ℚ (x : K) : ℝ)| := by
+  rw [Units.val_smul]
+  exact_mod_cast abs_norm_smul u (x : K)
+
 end Units
+
+namespace IsOfFinOrder
+
+variable {K : Type*} [Field K]
+
+/-- **The torsion order kills every root of unity of the field.** A root of unity of `K` is an
+algebraic integer, hence a torsion unit of `𝓞 K`, so its `torsionOrder K`-th power is `1`. So
+`torsionOrder K` kills all roots of unity of `K`, not only the torsion units of `𝓞 K`. -/
+theorem pow_torsionOrder_eq_one {x : K} (hx : IsOfFinOrder x) :
+    x ^ torsionOrder K = 1 := by
+  obtain ⟨y, rfl⟩ : ∃ y : 𝓞 K, (y : K) = x := ⟨⟨x, hx.isIntegral⟩, RingOfIntegers.map_mk _ _⟩
+  have hy : IsOfFinOrder y :=
+    (FaithfulSMul.algebraMap_injective (𝓞 K) K).isOfFinOrder_iff
+      (f := (algebraMap (𝓞 K) K : 𝓞 K →* K)) |>.mp hx
+  simpa using congrArg (fun u : (𝓞 K)ˣ ↦ ((u : 𝓞 K) : K)) <|
+    NumberField.Units.pow_torsionOrder_eq_one K
+      (ζ := hy.unit) ((CommGroup.mem_torsion _).mpr (Units.isOfFinOrder_val.mp hy))
+
+end IsOfFinOrder
 
 namespace TauCeti.NumberField.Units
 

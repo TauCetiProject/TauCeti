@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
@@ -663,8 +663,7 @@ theorem isAlgebraic_qExpansion_slash_coeff (f : ModularForm Γ k)
   mem_algebraicClosure_iff.mp (f.qExpansion_slash_coeff_mem hΓ
     (algebraicClosure ℚ ℂ).toSubfield
     (mem_algebraicClosure_iff.mpr
-      (((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (NeZero.pos N)).tower_top
-        (A := ℚ)).isAlgebraic)
+      ((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (A := ℚ) (NeZero.pos N)).isAlgebraic)
     (fun n ↦ mem_algebraicClosure_iff.mpr (hf n)) γ n)
 
 end CoefficientField
