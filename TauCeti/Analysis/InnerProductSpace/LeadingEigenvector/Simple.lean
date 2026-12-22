@@ -20,10 +20,11 @@ with eigenvalue at least `b` lies in the line through `u`:
 Uniqueness up to sign is what Davis–Kahan perturbation bounds deliver for the leading eigenvector
 of a perturbed operator (`IsSelfAdjoint.leading_eigenvector_perturbation`), while spectral
 projectors and eigenvalue counts are read off point-spectral subspaces. This file connects the
-two descriptions. Combined with `LinearMap.IsSymmetric.coe_starProjection_pointSpectralSubspace`
-and `Submodule.starProjection_singleton`, it identifies the spectral projector of `M` for
-`[b, ∞)` with the orthogonal projection onto the line `ℝ ∙ u`, and combined with
-`finrank_span_singleton` it shows that `b` is counted once among the eigenvalues of `M`.
+two descriptions. In finite dimension, combined with
+`LinearMap.IsSymmetric.coe_starProjection_pointSpectralSubspace` and
+`Submodule.starProjection_singleton`, it identifies the spectral projector of `M` for `[b, ∞)`
+with the orthogonal projection onto the line `ℝ ∙ u`, and combined with `finrank_span_singleton`
+it shows that `b` is counted once among the eigenvalues of `M`.
 
 ## Main results
 

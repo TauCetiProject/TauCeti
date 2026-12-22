@@ -28,8 +28,9 @@ become counts of matrix eigenvalues.
   eigenvalues in a set `Ω`, counted with multiplicity, is the dimension of the point-spectral
   subspace of `A.toEuclideanLin` selected by `Ω`.
 
-The proof is adapted from `count_adjSpectrum` in `ASGT/GraphSpectra/SpectralTheory.lean` of the
-project `lean-ASGT` (https://github.com/bjbraams/lean-ASGT), stated there for adjacency matrices.
+The proof of `Matrix.IsHermitian.card_filter_eigenvalues₀_eq` is adapted from `count_adjSpectrum`
+in `ASGT/GraphSpectra/SpectralTheory.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT), stated there for adjacency matrices.
 -/
 
 public section
