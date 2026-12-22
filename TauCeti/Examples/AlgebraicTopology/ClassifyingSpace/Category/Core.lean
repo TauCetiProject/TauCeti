@@ -66,6 +66,7 @@ example : ∃ e : ZerothHomotopy (classifyingSpace (Core FintypeCat.{0})) ≃ �
         e (.mk (vertex (X ⊗ Y))) = e (.mk (vertex X)) + e (.mk (vertex Y)) := by
   refine ⟨(zerothHomotopyCoreEquiv _).trans skeletonCardEquiv, fun X ↦ ?_, fun X Y ↦ ?_⟩ <;>
     simp only [Equiv.trans_apply, zerothHomotopyCoreEquiv_mk_vertex, skeletonCardEquiv_toSkeleton]
+  rw [Core.tensorObj_of, monoidalOfHasFiniteCoproducts.tensorObj]
   exact natCard_coprod X.of Y.of
 
 /-- The category of finite sets and all maps has the empty set as an initial object, so its
