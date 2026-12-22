@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.LocallySymmetric
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
+import TauCeti.Geometry.Manifold.Riemannian.Restriction.Geodesic
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
@@ -28,8 +29,8 @@ Riemannian manifold symmetric.
 * `TauCeti.isSymmetryAt_pointReflection` and
   `TauCeti.isRiemannianSymmetricSpace_innerProductSpace`: Euclidean space is symmetric, with
   symmetries the point reflections.
-* `TauCeti.eq_top_of_isRiemannianSymmetricSpace`: a nonempty open subset of Euclidean space which
-  is a Riemannian symmetric space is the whole space.
+* `TauCeti.opens_eq_top_of_isRiemannianSymmetricSpace`: a nonempty open subset of Euclidean space
+  which is a Riemannian symmetric space is the whole space.
 * `TauCeti.hasParallelCurvature_opens`: an open subset of Euclidean space has parallel curvature.
 * `TauCeti.not_isRiemannianSymmetricSpace_puncturedSpace`: `F ∖ {0}` is not symmetric if `F ≠ 0`.
 -/
@@ -61,6 +62,8 @@ theorem isSymmetryAt_pointReflection (p : F) :
         AffineIsometryEquiv.pointReflection_apply, vsub_eq_sub, vadd_eq_add]
       abel
     rw [h, mfderiv_eq_fderiv, fderiv_const_sub, fderiv_fun_id]
+    -- The left side is `-id` conjugated by the identifications `NormedSpace.fromTangentSpace` of the
+    -- tangent spaces with `F`, which are the identity by definition.
     rfl
 
 /-- **Euclidean space is a Riemannian symmetric space.** -/
@@ -70,59 +73,41 @@ instance isRiemannianSymmetricSpace_innerProductSpace :
 
 variable [FiniteDimensional ℝ F]
 
-/-- A finite-dimensional inner product space has parallel curvature tensor. -/
-private theorem hasParallelCurvature_innerProductSpace :
-    (leviCivitaConnection 𝓘(ℝ, F) F).HasParallelCurvature :=
-  IsRiemannianSymmetricSpace.hasParallelCurvature 𝓘(ℝ, F) F
-
 /-- An open subset of Euclidean space has parallel curvature tensor for the flat metric. -/
 theorem hasParallelCurvature_opens (U : Opens F) :
     (leviCivitaConnection 𝓘(ℝ, F) U).HasParallelCurvature :=
   (IsLocalRiemannianIsometry.subtype_val (I := 𝓘(ℝ, F)) U).hasParallelCurvature
-    hasParallelCurvature_innerProductSpace
-
-/-- A nonempty open subset of Euclidean space which is geodesically complete at one of its points
-is the whole space. -/
-theorem eq_top_of_isGeodesicallyCompleteAt {U : Opens F} {p : U}
-    (h : IsGeodesicallyCompleteAt 𝓘(ℝ, F) U p) : U = ⊤ := by
-  refine Opens.ext (eq_univ_of_forall fun q ↦ ?_)
-  have hf := IsLocalRiemannianIsometry.subtype_val (I := 𝓘(ℝ, F)) U
-  obtain ⟨v, hv⟩ := hf.mfderiv_surjective p ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (p : F)).symm
-    (q - p))
-  have hexp := hf.riemannianExp_mfderiv h v
-  rw [hv, riemannianExp_model_space, ContinuousLinearEquiv.apply_symm_apply,
-    add_sub_cancel] at hexp
-  rw [hexp]
-  exact Subtype.property _
+    (IsRiemannianSymmetricSpace.hasParallelCurvature 𝓘(ℝ, F) F)
 
 /-- **A nonempty open subset of Euclidean space which is a Riemannian symmetric space for the flat
 metric is the whole space.** -/
-theorem eq_top_of_isRiemannianSymmetricSpace {U : Opens F} [Nonempty U]
+theorem opens_eq_top_of_isRiemannianSymmetricSpace {U : Opens F} [Nonempty U]
     [IsRiemannianSymmetricSpace 𝓘(ℝ, F) U] : U = ⊤ :=
-  eq_top_of_isGeodesicallyCompleteAt
+  opens_eq_top_of_isGeodesicallyCompleteAt
     (IsRiemannianSymmetricSpace.isGeodesicallyCompleteAt 𝓘(ℝ, F) (Classical.arbitrary U))
 
 /-- **The punctured space `F ∖ {0}` is not a Riemannian symmetric space** for the flat metric, if
 `F ≠ 0`. Its curvature tensor is parallel, by `TauCeti.hasParallelCurvature_opens`. -/
 theorem not_isRiemannianSymmetricSpace_puncturedSpace [Nontrivial F] :
-    ¬ IsRiemannianSymmetricSpace 𝓘(ℝ, F) (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens F) := by
+    ¬ IsRiemannianSymmetricSpace 𝓘(ℝ, F) (puncturedSpace F) := by
   obtain ⟨x, hx⟩ := exists_ne (0 : F)
   intro _
-  have : Nonempty (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens F) := ⟨⟨x, hx⟩⟩
-  have h := eq_top_of_isRiemannianSymmetricSpace (U := (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens F))
-  exact h.ge (Opens.mem_top (0 : F)) rfl
+  have : Nonempty (puncturedSpace F) := ⟨⟨x, mem_puncturedSpace.mpr hx⟩⟩
+  have h := opens_eq_top_of_isRiemannianSymmetricSpace (U := puncturedSpace F)
+  exact mem_puncturedSpace.mp (h.ge (Opens.mem_top (0 : F))) rfl
 
 /-- The punctured plane `ℝ² ∖ {0}` with its flat metric is connected and has parallel curvature,
 but is not a Riemannian symmetric space. -/
 example :
-    let U : Opens (EuclideanSpace ℝ (Fin 2)) := ⟨{0}ᶜ, isOpen_compl_singleton⟩
+    let U := puncturedSpace (EuclideanSpace ℝ (Fin 2))
     ConnectedSpace U ∧
       (leviCivitaConnection 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) U).HasParallelCurvature ∧
       ¬ IsRiemannianSymmetricSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) U :=
-  ⟨isConnected_iff_connectedSpace.mp
-      (isConnected_compl_singleton_of_one_lt_rank (by
-        rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
-        norm_num) 0),
+  ⟨isConnected_iff_connectedSpace.mp (by
+      rw [coe_puncturedSpace]
+      refine isConnected_compl_singleton_of_one_lt_rank ?_ 0
+      rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
+      norm_num),
     hasParallelCurvature_opens _, not_isRiemannianSymmetricSpace_puncturedSpace⟩
 
 end TauCeti

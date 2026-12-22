@@ -123,10 +123,9 @@ theorem isPretransitive_symmetryGroup [PreconnectedSpace M] :
 
 variable (I M) in
 /-- **A connected Riemannian symmetric space is homogeneous**: its isometry group is transitive. -/
-theorem isPretransitive_isom [PreconnectedSpace M] : IsPretransitive (Isom I M) M where
-  exists_smul_eq p q := by
-    obtain ⟨Φ, hΦ⟩ := (isPretransitive_symmetryGroup I M).exists_smul_eq p q
-    exact ⟨Φ, hΦ⟩
+theorem isPretransitive_isom [PreconnectedSpace M] : IsPretransitive (Isom I M) M :=
+  have := isPretransitive_symmetryGroup I M
+  .of_isScalarTower (symmetryGroup I M)
 
 end Topological
 
@@ -148,8 +147,7 @@ theorem completeSpace : CompleteSpace M := by
 
 variable (I) in
 /-- **Any two points of a Riemannian symmetric space are exchanged by the symmetry at a midpoint.**
-The points `p` and `q` are at finite distance because `M` is a metric space with the Riemannian
-distance. -/
+Assumes the distance on `M` is the Riemannian distance (`IsRiemannianManifold`). -/
 theorem exists_geodesicSymmetry_apply_eq (p q : M) :
     ∃ m : M, dist p m = dist p q / 2 ∧ dist m q = dist p q / 2 ∧
       geodesicSymmetry I m p = q ∧ geodesicSymmetry I m q = p := by
@@ -158,16 +156,15 @@ theorem exists_geodesicSymmetry_apply_eq (p q : M) :
   have hhalf : (1 / 2 : ℝ) ∈ Icc (0 : ℝ) 1 := by constructor <;> norm_num
   have hs := geodesicSymmetry_riemannianExp_half_smul p v
   refine ⟨riemannianExp I M p ((1 / 2 : ℝ) • v), ?_, ?_, hs, ?_⟩
-  · rw [dist_riemannianExp_smul_eq_norm hv.symm hhalf, ← hv, norm_smul]
-    norm_num
-    ring
+  · rw [dist_riemannianExp_smul_eq_norm hv.symm hhalf, ← hv, norm_smul,
+      Real.norm_of_nonneg hhalf.1, one_div_mul_eq_div]
   · have h := dist_riemannianExp_smul_riemannianExp_smul hv.le hhalf (right_mem_Icc.2 zero_le_one)
     rw [one_smul] at h
-    rw [h, ← hv]
-    norm_num
-    ring
-  · conv_lhs => rw [← hs]
-    exact (isSymmetryAt_geodesicSymmetry _).involutive p
+    have habs : |(1 / 2 : ℝ) - 1| = 1 / 2 := by
+      rw [abs_of_nonpos (by norm_num)]
+      norm_num
+    rw [h, ← hv, habs, one_div_mul_eq_div]
+  · rw [← hs, geodesicSymmetry_geodesicSymmetry_apply]
 
 end Metric
 
