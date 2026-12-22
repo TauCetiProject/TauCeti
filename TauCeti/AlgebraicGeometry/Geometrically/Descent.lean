@@ -146,8 +146,10 @@ theorem geometrically_iff_forall_fiberToSpecResidueField_of_isPullback
 exactly when the fibres of `f` at all points in the image of `g` are. -/
 theorem geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
     (h : IsPullback g' f' f g) :
-    GeometricallyConnected f' ↔ ∀ t, GeometricallyConnected (f.fiberToSpecResidueField (g t)) :=
-  (GeometricallyConnected.iff_geometricallyConnected_fiber f').trans
-    (forall_congr' (fiberToSpecResidueField_iff_of_isPullback @GeometricallyConnected h))
+    GeometricallyConnected f' ↔ ∀ t, GeometricallyConnected (f.fiberToSpecResidueField (g t)) := by
+  have : (geometrically (ConnectedSpace ·)).DescendsAlong @Surjective :=
+    GeometricallyConnected.eq_geometrically ▸ GeometricallyConnected.descendsAlong_surjective
+  rw [GeometricallyConnected.eq_geometrically]
+  exact geometrically_iff_forall_fiberToSpecResidueField_of_isPullback _ h
 
 end TauCeti.AlgebraicGeometry

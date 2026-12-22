@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
-import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
@@ -151,7 +150,7 @@ theorem exists_opens_baseChange_iso [IsLocallyNoetherian S] (s : S)
   -- The open neighbourhood is the image of this member of the diagram.
   let i := hV.specStalkDiagramι hsV t
   refine ⟨i.opensRange, hV.mem_opensRange_specStalkDiagramι hsV t,
-    B.baseChange i.isoOpensRange.inv, ⟨B.baseChangeCompIso _ ?_ ≪≫ e⟩⟩
+    B.baseChange i.isoOpensRange.inv, ⟨B.baseChangeCompIsoOfEq _ ?_ ≪≫ e⟩⟩
   rw [← cancel_mono i, Category.assoc, Scheme.Hom.isoOpensRange_inv_comp,
     Scheme.Opens.fromSpecStalkOfMem_ι, hV.specStalkCone_π_app_specStalkDiagramι hsV t]
 
@@ -195,7 +194,7 @@ theorem hasGoodModel_stalk_of_baseChange_iso {A : AbelianVariety S.functionField
     (e : B.baseChange (U.fromSpecStalkOfMem (genericPoint S) hU) ≅ AbelianScheme.ofAbelianVariety A)
     {s : S} (hs : s ∈ U) : A.HasGoodModel (S.presheaf.stalk s) := by
   refine (hasGoodModel_def _ A).mpr ⟨B.baseChange (U.fromSpecStalkOfMem s hs),
-    ⟨AbelianScheme.toOverFunctor.mapIso (B.baseChangeCompIso _ ?_ ≪≫ e)⟩⟩
+    ⟨AbelianScheme.toOverFunctor.mapIso (B.baseChangeCompIsoOfEq _ ?_ ≪≫ e)⟩⟩
   exact U.SpecMap_stalkSpecializes_fromSpecStalkOfMem (genericPoint_specializes s) hs
 
 /-- **Good reduction outside a finite set.** An abelian variety over the function field of an
@@ -225,18 +224,9 @@ theorem exists_abelianScheme_localizationAway {K : Type u} [Field K] (R : Type u
   let A₀ : AbelianScheme (Spec (.of K)) := AbelianScheme.ofAbelianVariety A
   obtain ⟨t, B, e⟩ := AbelianScheme.exists_baseChange_iso_of_isLimit
     (M.localizationAwaySpecConeIsLimit K) A₀
-  refine ⟨∏ x ∈ t.unop, (x : R),
-    nonZeroDivisors.ne_zero (M.prod_mem fun x _ ↦ x.property), ?_⟩
-  -- Identify the member as an `R`-algebra, so that the abelian scheme and both maps move together.
-  let model (C : CommAlgCat.{u} R) :=
-    ∃ (B : AbelianScheme (Spec (.of C))) (k : Spec (.of K) ⟶ Spec (.of C)),
-      k ≫ Spec.algebraMap R C = Spec.algebraMap R K ∧
-        Nonempty (B.baseChange k ≅ AbelianScheme.ofAbelianVariety A)
-  have ht : model (M.localizationAwayDiagram.obj t.unop) :=
-    ⟨B, (M.localizationAwaySpecCone K).π.app t,
-      M.localizationAwaySpecCone_π_app_comp_algebraMap K t, e⟩
-  rw [M.localizationAwayDiagram_obj] at ht
-  exact ht
+  obtain ⟨f, k, hk, B', e'⟩ := M.exists_localizationAway_of_stage K
+    (fun C k ↦ ∃ B : AbelianScheme (Spec (.of C)), Nonempty (B.baseChange k ≅ A₀)) t ⟨B, e⟩
+  exact ⟨f, nonZeroDivisors.coe_ne_zero f, B', k, hk, e'⟩
 
 end AbelianVariety
 
