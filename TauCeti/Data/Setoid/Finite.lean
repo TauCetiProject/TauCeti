@@ -33,8 +33,9 @@ describe the orbits of the permutations of `β` on tuples by their patterns of e
 * `Setoid.card_quotient_ker_ite`: identifying `b` with some `c ≠ b` leaves `Nat.card α - 1`
   classes.
 * `Setoid.finite_of_locallyFiniteOrder`: a locally finite `Setoid α` forces `α` to be finite.
-* `Setoid.exists_ker_eq_iff_card_quotient_le`: an equivalence relation on a finite type is the
-  kernel of a map into a finite type `β` exactly when it has at most `Nat.card β` classes.
+* `Setoid.exists_ker_eq_iff_card_quotient_le`: an equivalence relation with finitely many
+  classes is the kernel of a map into a finite type `β` exactly when it has at most `Nat.card β`
+  classes.
 * `Setoid.ker_eq_ker_iff_exists_perm_comp_eq`: two finite families have the same kernel (the same
   pattern of equal entries) exactly when a permutation of the target carries one to the other.
 -/
@@ -95,9 +96,10 @@ theorem finite_of_locallyFiniteOrder [LocallyFiniteOrder (Setoid α)] : Finite �
       fun s t h => congrArg Subtype.val h
   exact Finite.of_injective _ (ker_ite_injective b)
 
-/-- An equivalence relation on a finite type is the kernel of a map into a finite type `β`
-exactly when it has at most `Nat.card β` classes. -/
-theorem exists_ker_eq_iff_card_quotient_le {β : Type*} [Finite α] [Finite β] {r : Setoid α} :
+/-- An equivalence relation with finitely many classes is the kernel of a map into a finite type
+`β` exactly when it has at most `Nat.card β` classes. -/
+theorem exists_ker_eq_iff_card_quotient_le {β : Type*} {r : Setoid α} [Finite (Quotient r)]
+    [Finite β] :
     (∃ c : α → β, ker c = r) ↔ Nat.card (Quotient r) ≤ Nat.card β := by
   constructor
   · rintro ⟨c, rfl⟩
