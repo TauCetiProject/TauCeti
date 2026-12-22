@@ -290,7 +290,8 @@ theorem mul_standardMonomial
       (((f.toMultiset.filter (· < i)).map fun j => (deg j : ℤ)).sum * deg i).negOnePow •
         standardMonomial y (f + single i 1) := by
   rw [standardMonomial, mul_list_prod_map hy i (Multiset.pairwise_sort _ _), standardMonomial,
-    toMultiset_add_single_one, Multiset.sort_cons_eq_orderedInsert, Multiset.sum_map_filter_sort]
+    toMultiset_add_single_one, Multiset.sort_cons_eq_orderedInsert, Multiset.filter_sort,
+    Multiset.sum_map_sort]
 
 /-- The product of two standard monomials is the standard monomial of the sum of their
 exponents, with the Koszul sign from moving each left factor past the smaller right factors.
@@ -1134,12 +1135,9 @@ theorem sub_algebraMap_augmentation_mem_positivePart (hx : IsFreeGradedCommutati
 /-- On generators of positive degree, the kernel of the augmentation is the positive part, so
 that `A = K ⊕ A⁺`. -/
 theorem ker_augmentation (hx : IsFreeGradedCommutative 𝒜 x deg) (hdeg : ∀ i, 0 < deg i) :
-    LinearMap.ker hx.augmentation.toLinearMap = positivePart 𝒜 := by
-  refine le_antisymm (fun a ha => ?_) fun a ha =>
-    LinearMap.mem_ker.2 (hx.augmentation_eq_zero_of_mem_positivePart ha)
-  rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply] at ha
-  have := hx.sub_algebraMap_augmentation_mem_positivePart hdeg a
-  rwa [ha, map_zero, sub_zero] at this
+    LinearMap.ker hx.augmentation.toLinearMap = positivePart 𝒜 :=
+  hx.augmentation.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq.1
+    (hx.sub_algebraMap_augmentation_mem_positivePart hdeg)
 
 /-- The classes of the generators in the indecomposables are linearly independent: the
 coefficient of `x i` modulo decomposables is read off by `toTrivSqZeroExt`. -/

@@ -9,7 +9,9 @@ public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Recoupling
 
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.QuantumGroups.UqSl2.ClebschGordan.WeightOne
 
 /-!
 # Quantum 6j change-of-decomposition matrices
@@ -386,7 +388,7 @@ equals `ζ^((m + n - k) / 2)`, reflecting the `K⁻¹` factor in `ΔF = F ⊗ K�
         tmul ℂ (UqSl2 q) (vec q m ε a)
           (tmul ℂ (UqSl2 q) (vec q n δ ((hk.index : ℤ) - a)) (vec q 0 ζ 0)) := by
     have hζsq : ((ζ : ℂ) ^ (hk.index : ℕ)) * ((ζ : ℂ) ^ (hk.index : ℕ)) = 1 := by
-      rw [← mul_pow]; rcases Int.units_eq_one_or ζ with rfl | rfl <;> simp
+      rw [← mul_pow, Int.cast_units_mul_self, one_pow]
     rw [clebschGordanRightInclusion_vec_zero, clebschGordanVector_def, map_sum, hs₀,
       Finset.smul_sum]
     refine Finset.sum_congr rfl fun a ha => ?_
@@ -466,14 +468,22 @@ private theorem spinHalf_clebschGordanVector_one [Fact (q ≠ 0)]
   simpa [quantumInteger_one hq.sub_inv_ne_zero] using
     clebschGordanVector_one (q := q) 1 ε₁ 1 ε₂
 
+-- Convert each canonical channel image once to the vector form used below.
+private theorem spinHalfSym_vec_zero [Fact (q ≠ 0)]
+    (hq : IsGenericQuantumParameter q) (ε δ : ℤˣ) :
+    clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (vec q 2 (ε * δ) 0) =
+      tmul ℂ (UqSl2 q) (vec q 1 ε 0) (vec q 1 δ 0) := by
+  simpa only [← vec_coe, Fin.val_zero, Nat.cast_zero] using
+    clebschGordanInclusion_one_one_basis_zero_zero q ε δ hq
+
 private theorem spinHalfSym_vec_one [Fact (q ≠ 0)]
-    (hq : IsGenericQuantumParameter q) (ε₁ ε₂ : ℤˣ) :
-    clebschGordanInclusion (m := 1) (n := 1) (ε := ε₁) (δ := ε₂) hq 0 (vec q 2 (ε₁ * ε₂) 1) =
-      ((ε₂ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (vec q 1 ε₁ 1) (vec q 1 ε₂ 0) +
-        tmul ℂ (UqSl2 q) (vec q 1 ε₁ 0) (vec q 1 ε₂ 1) := by
-  refine (clebschGordanInclusion_vec (m := 1) (n := 1) (ε := ε₁) (δ := ε₂) hq 0 1).trans ?_
-  rw [quantumFactorial_one, clebschGordanVector_def, Fin.val_zero, Finset.sum_range_one]
-  simp [quantumInteger_one hq.sub_inv_ne_zero, f_smul_tmul, f_smul_vec, kInv_smul_vec]
+    (hq : IsGenericQuantumParameter q) (ε δ : ℤˣ) :
+    clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (vec q 2 (ε * δ) 1) =
+      ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (vec q 1 ε 1) (vec q 1 δ 0) +
+        tmul ℂ (UqSl2 q) (vec q 1 ε 0) (vec q 1 δ 1) := by
+  -- Choose the callers' summand order by equality, independently of simp ordering.
+  simpa only [← vec_coe, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one] using
+    (clebschGordanInclusion_one_one_basis_zero_one q ε δ hq).trans (add_comm _ _)
 
 private theorem rightVecZero_coords [Fact (q ≠ 0)]
     (hq : IsGenericQuantumParameter q) (ε δ ζ : ℤˣ) :
@@ -495,13 +505,10 @@ private theorem rightVecTwo_coords [Fact (q ≠ 0)]
           tmul ℂ (UqSl2 q) (vec q 1 ε 1) (vec q 2 (δ * ζ) 0) := by
     simpa [quantumInteger_one hq.sub_inv_ne_zero, mul_assoc] using
       clebschGordanVector_one (q := q) 1 ε 2 (δ * ζ)
-  have h00 : clebschGordanInclusion (m := 1) (n := 1) (ε := δ) (δ := ζ) hq 0 (vec q 2 (δ * ζ) 0) =
-      tmul ℂ (UqSl2 q) (vec q 1 δ 0) (vec q 1 ζ 0) := by
-    simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := δ) (δ := ζ) hq 0
   rw [rightVecTwo, clebschGordanRightInclusion_vec_zero]
   simp only [Fin.val_zero, hin, map_add, LinearMap.map_smul_of_tower, tensorMap_tmul,
     LinearMap.id_apply]
-  rw [spinHalfSym_vec_one, h00]
+  rw [spinHalfSym_vec_one hq δ ζ, spinHalfSym_vec_zero hq δ ζ]
   simp only [tmul_add, tmul_smul, map_add, map_smul, tripleRightCoord_tmul, smul_eq_mul]
   constructor <;> norm_num
 
@@ -536,13 +543,10 @@ private theorem spinHalf_two_eq [Fact (q ≠ 0)]
           tmul ℂ (UqSl2 q) (vec q 2 (ε * δ) 1) (vec q 1 ζ 0) := by
     simpa [quantumInteger_one hq.sub_inv_ne_zero] using
       clebschGordanVector_one (q := q) 2 (ε * δ) 1 ζ
-  have h00 : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (vec q 2 (ε * δ) 0) =
-      tmul ℂ (UqSl2 q) (vec q 1 ε 0) (vec q 1 δ 0) := by
-    simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
   rw [clebschGordanLeftInclusion_vec_zero] at hexp
   simp only [Fin.val_zero, mul_zero, tsub_zero, hin, map_add,
     LinearMap.map_smul_of_tower, tensorMap_tmul, LinearMap.id_apply] at hexp
-  rw [h00, spinHalfSym_vec_one] at hexp
+  rw [spinHalfSym_vec_zero hq ε δ, spinHalfSym_vec_one hq ε δ] at hexp
   simpa only [add_tmul, ← smul_tmul', map_add, LinearMapClass.map_smul_of_tower (S := UqSl2 q),
     assoc_tmul] using hexp
 
@@ -556,7 +560,7 @@ total highest weight `1`. -/
     (rightVecTwo_coords hq ε δ ζ).2, tripleRightCoord_tmul, smul_eq_mul] at hc
   norm_num at hc
   have hq2 : quantumInteger q 2 ≠ 0 := quantumInteger_ne_zero hq (by omega)
-  have hζ2 : (ζ : ℂ) * (ζ : ℂ) = 1 := by rcases Int.units_eq_one_or ζ with rfl | rfl <;> norm_num
+  have hζ2 : (ζ : ℂ) * (ζ : ℂ) = 1 := Int.cast_units_mul_self ζ
   rw [eq_mul_inv_iff_mul_eq₀ hq2]
   apply mul_left_cancel₀ (mul_ne_zero
     (mul_ne_zero (Int.cast_ne_zero.mpr δ.ne_zero) (Int.cast_ne_zero.mpr ζ.ne_zero)) hq.ne_zero)
@@ -644,7 +648,7 @@ private theorem sixJ_mul_invSixJ_spinHalf (hq : IsGenericQuantumParameter q) (ε
     invSixJ_one_one_one_zero_two] at h₂
   norm_num at h₂
   have hq2 : quantumInteger q 2 ≠ 0 := quantumInteger_ne_zero hq (by omega)
-  have hζ2 : (ζ : ℂ) * (ζ : ℂ) = 1 := by rcases Int.units_eq_one_or ζ with rfl | rfl <;> norm_num
+  have hζ2 : (ζ : ℂ) * (ζ : ℂ) = 1 := Int.cast_units_mul_self ζ
   field_simp [hq2] at h₂ ⊢
   linear_combination (ζ : ℂ) * h₂ - quantumInteger q 2 * invSixJ hq ε δ ζ 1 1 1 1 0 0 * hζ2
 
@@ -657,7 +661,7 @@ private theorem sixJ_mul_invSixJ_spinHalf (hq : IsGenericQuantumParameter q) (ε
     invSixJ_one_one_one_two_two] at h₂
   norm_num at h₂
   have hq2 : quantumInteger q 2 ≠ 0 := quantumInteger_ne_zero hq (by omega)
-  have hζ2 : (ζ : ℂ) * (ζ : ℂ) = 1 := by rcases Int.units_eq_one_or ζ with rfl | rfl <;> norm_num
+  have hζ2 : (ζ : ℂ) * (ζ : ℂ) = 1 := Int.cast_units_mul_self ζ
   field_simp [hq2] at h₂ ⊢
   linear_combination (ζ : ℂ) * h₂ - quantumInteger q 2 * invSixJ hq ε δ ζ 1 1 1 1 2 0 * hζ2
 

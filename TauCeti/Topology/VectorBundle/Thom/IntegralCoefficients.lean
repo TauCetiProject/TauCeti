@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.EulerClass
+public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.Relative.ULift
@@ -30,7 +31,9 @@ closed manifolds, through which tubes compute self-intersections
   `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyChainCoefficientMap` this
   computes the integral Euler number of the image on the integral fundamental class of a closed
   oriented base as the Euler number of the original class
-  (`TauCeti.singularKronecker_eulerClass_uliftIntCoeffMap_intFundamentalClass`).
+  (`TauCeti.singularKronecker_eulerClass_uliftIntCoeffMap_intFundamentalClass`). For the Thom class
+  of an orientation, the Euler class of the image is the Euler class of the orientation read in
+  `ℤ` (`TauCeti.VectorBundleOrientation.singularCohomologyValueMap_eulerClass`).
 * For a tube `Φ : E → X` around `f : B → X`, the tubular extension of the integral image commutes
   with the change of coefficients in the same way
   (`TauCeti.singularCohomologyChainCoefficientMap_tubeExtension_uliftIntCoeffMap`). So its
@@ -110,6 +113,20 @@ theorem singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap (n : �
     rw [uliftIntCoeffMap_comp_singularCohomologyπ_comp_singularCohomologyChainCoefficientMap_assoc,
       TopCat.singularCohomologyValueMap_naturality]
   exact ConcreteCategory.congr_hom key u
+
+/-- **The integral Euler class of an oriented bundle.** For an orientation `o` of a bundle of rank
+`n + 1`, the Euler class `e(E, o)`, formed with coefficients `ULift ℤ` and read in the unit
+coefficients `ℤ`, is the Euler class of the integral image `TopPair.uliftIntCoeffMap` of the Thom
+class of `o`, read back on chains with coefficients `ULift ℤ`. -/
+theorem VectorBundleOrientation.singularCohomologyValueMap_eulerClass {n : ℕ}
+    (o : VectorBundleOrientation F E (Fin (n + 1))) (hF : finrank ℝ F = n + 1) :
+    (TopCat.of B).singularCohomologyValueMap ℤ integralCoeffIso.hom (n + 1) (o.eulerClass hF) =
+      (TopCat.of B).singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ ℤ) uliftIntIso.hom
+        (n + 1) (TauCeti.eulerClass (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E (n + 1)
+          ((thomPair F E).uliftIntCoeffMap (n + 1) (o.thomClass hF))) := by
+  rw [VectorBundleOrientation.eulerClass_def, ← uliftIntIso_hom_eq_integralCoeffIso_hom]
+  exact (singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap (n + 1)
+    (o.thomClass hF)).symm
 
 /-- **The integral Euler number of a class with coefficients `ULift ℤ`.** On a closed oriented base
 of dimension `m`, the Euler class of the integral image `TopPair.uliftIntCoeffMap u` of a relative
