@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -78,6 +78,8 @@ All in the namespace `TauCeti.FourTensor`:
   `IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_apply_self_eq_zero`:
   Hamilton's formula and inequality for the reaction term at a null vector of the Ricci
   contraction.
+* `IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg`:
+  nonnegative Ricci contraction implies nonnegative Ricci contraction of the reaction.
 
 ## References
 
@@ -314,6 +316,14 @@ theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_of_ricci_apply_self_
       (ricci r (b 1) (b 1) - ricci r (b 2) (b 2)) ^ 2 + 4 * ricci r (b 1) (b 2) ^ 2 := by
   simpa [h₀] using hr.ricci_reactionTensor_apply_self_finThree b 0
 
+private theorem exists_orthonormalBasis_finThree_ricci_apply_self
+    (hV : finrank ℝ V = 3) {u : V} (hu : u ≠ 0) :
+    ∃ b : OrthonormalBasis (Fin 3) ℝ V, ∀ r : FourTensor V,
+      ricci r u u = ‖u‖ ^ 2 * ricci r (b 0) (b 0) := by
+  have hunit : ‖‖u‖⁻¹ • u‖ = 1 := by simpa using norm_smul_inv_norm (𝕜 := ℝ) hu
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_fin_apply_zero_eq (n := 2) hV hunit
+  exact ⟨b, fun r ↦ hb ▸ ricci_apply_self_eq_norm_sq_mul r u⟩
+
 /-- **Hamilton's inequality.** In dimension three, at every null vector `e` of the Ricci
 contraction of a bivector-symmetric tensor `r`, the reaction term has nonnegative Ricci
 curvature: `Ric(Q(r))(e, e) ≥ 0`. -/
@@ -322,15 +332,26 @@ theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_appl
     (he : ricci r e e = 0) : 0 ≤ ricci (FourTensor.reactionTensor r) e e := by
   rcases eq_or_ne e 0 with rfl | he₀
   · simp
-  obtain ⟨b, hb⟩ := exists_orthonormalBasis_fin_apply_zero_eq (n := 2) hV
-    (show ‖‖e‖⁻¹ • e‖ = 1 by simpa using norm_smul_inv_norm (𝕜 := ℝ) he₀)
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_finThree_ricci_apply_self hV he₀
   have hb₀ : ricci r (b 0) (b 0) = 0 := by
-    rw [ricci_apply_self_eq_norm_sq_mul r e] at he
-    rw [hb]
+    rw [hb r] at he
     exact (mul_eq_zero.mp he).resolve_left (pow_ne_zero 2 (norm_ne_zero_iff.mpr he₀))
-  rw [ricci_apply_self_eq_norm_sq_mul _ e, ← hb,
+  rw [hb (reactionTensor r),
     hr.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero b hb₀]
   positivity
+
+/-- In dimension three, nonnegativity of the Ricci contraction is preserved by the reaction
+polynomial. -/
+theorem IsBivectorSymmetric.ricci_reactionTensor_apply_self_nonneg_of_ricci_nonneg
+    {r : FourTensor V} (hr : IsBivectorSymmetric r) (hV : finrank ℝ V = 3)
+    (hric : ∀ u, 0 ≤ ricci r u u) (u : V) : 0 ≤ ricci (reactionTensor r) u u := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_finThree_ricci_apply_self hV hu
+  rw [hb (reactionTensor r), hr.ricci_reactionTensor_apply_self_finThree b 0]
+  exact mul_nonneg (sq_nonneg _) (add_nonneg
+    (add_nonneg (sq_nonneg _) (mul_nonneg (hric _) (add_nonneg (hric _) (hric _))))
+    (mul_nonneg (by norm_num) (sq_nonneg _)))
 
 /-! ### The reaction in a Ricci-diagonal basis -/
 

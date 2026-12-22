@@ -36,7 +36,8 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 * `TauCeti.isFrameFor_map_mul_iff`: for `w ∈ GL_n(E)`, `w x` is a frame for `β` exactly when `x`
   is a frame for `w* β w`.
 * `TauCeti.IsFrameFor.mul_of_smul_star_mul_self_eq`: if `x` is a frame for `β` and
-  `c·g*g = ε'·1`, then `x g` is a frame for `c β`; `TauCeti.IsFrameFor.mul` is the case `c = 1`.
+  `c·g*g = ε'·1`, then `x g` is a frame for `c β`; `TauCeti.IsFrameFor.mul` is the case `c = 1`
+  and `TauCeti.IsFrameFor.neg` the case `c = -1`, `g = 1`.
 
 ## References
 
@@ -140,5 +141,10 @@ theorem IsFrameFor.mul {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {ε' : (integ
     (hg : star (g : Matrix n n 𝔸ᶠ[E]) * g = (zhatUnitsMap E ε' : 𝔸ᶠ[E]) • 1) :
     IsFrameFor E β (x * g) := by
   simpa using hx.mul_of_smul_star_mul_self_eq (c := 1) (by simpa using hg)
+
+/-- A frame for `β` is a frame for `-β`: if `x* β x = ε·1`, then `x* (-β) x = (-ε)·1`. -/
+theorem IsFrameFor.neg {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x) :
+    IsFrameFor E (-β) x := by
+  simpa using hx.mul_of_smul_star_mul_self_eq (c := -1) (g := 1) (ε' := -1) (by simp)
 
 end TauCeti
