@@ -203,14 +203,18 @@ theorem hopfLax_add_add_smul_le {x w : E}
 
 /-- **The Hopf–Lax value along a minimizing segment.** If `y` attains the minimum in the Hopf–Lax
 formula at `(t, x)`, `t ≠ 0`, then moving along the line through `(0, y)` and `(t, x)` at its
-velocity `w = (x - y) / t` for a time `h` with `t + h ≠ 0` raises the Hopf–Lax value by at most
-`h L w`: `u (t + h, x + h w) ≤ u (t, x) + h L w`, provided the penalized values at
-`(t + h, x + h w)` are bounded below. No convexity is needed, and `h` may be negative. -/
+velocity `w = (x - y) / t` for any time `h` raises the Hopf–Lax value by at most `h L w`:
+`u (t + h, x + h w) ≤ u (t, x) + h L w`, provided the penalized values at `(t + h, x + h w)` are
+bounded below. No convexity is needed, and `h` may be negative. -/
 theorem hopfLax_add_add_smul_le_of_eq {x y : E}
     (hb : BddBelow (range fun z ↦ φ z + (t + h) * L ((t + h)⁻¹ • (x + h • t⁻¹ • (x - y) - z))))
-    (hy : hopfLax L φ t x = φ y + t * L (t⁻¹ • (x - y))) (ht : t ≠ 0) (hth : t + h ≠ 0) :
+    (hy : hopfLax L φ t x = φ y + t * L (t⁻¹ • (x - y))) (ht : t ≠ 0) :
     hopfLax L φ (t + h) (x + h • t⁻¹ • (x - y)) ≤ hopfLax L φ t x + h * L (t⁻¹ • (x - y)) := by
-  have hpath : (t + h)⁻¹ • (x + h • t⁻¹ • (x - y) - y) = t⁻¹ • (x - y) := by
+  have hpath : (t + h) * L ((t + h)⁻¹ • (x + h • t⁻¹ • (x - y) - y)) =
+      (t + h) * L (t⁻¹ • (x - y)) := by
+    rcases eq_or_ne (t + h) 0 with hth | hth
+    · simp [hth]
+    congr 2
     match_scalars
     · field_simp
     · field_simp

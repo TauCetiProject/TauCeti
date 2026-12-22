@@ -16,6 +16,7 @@ import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Legendre.Basic
 import TauCeti.Analysis.Convex.Superlinear
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.PDE.HamiltonJacobi.Comparison.Autonomous
 import TauCeti.Analysis.PDE.HopfLax.Lipschitz
 
@@ -90,8 +91,8 @@ private lemma apply_one_eq_apply_one_zero_add_inner [CompleteSpace E] (P : ℝ �
     (w : E) :
     P (1, w) = P (1, 0) +
       ⟪(InnerProductSpace.toDual ℝ E).symm (P ∘L ContinuousLinearMap.inr ℝ ℝ E), w⟫_ℝ := by
-  rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
+  rw [InnerProductSpace.inner_toDual_symm_comp_inr, ← map_add]
+  simp
 
 /-- If `u - φ` has a local maximum at `(t, x)` and `u` rises at least at rate `c` backward along the
 line `h ↦ (t + h, x + h w)`, in the sense that `c h ≤ u (t + h, x + h w) - u (t, x)` for small
@@ -184,7 +185,7 @@ theorem _root_.LipschitzWith.isViscositySupersolution_uncurry_hopfLax [ProperSpa
     refine le_fderiv_apply_of_isLocalMin (hφ.differentiableAt one_ne_zero) hmin ?_
     filter_upwards [Ioo_mem_nhdsLT (neg_lt_zero.2 ht)] with h ⟨hth, _⟩
     have hle := hopfLax_add_add_smul_le_of_eq
-      (hg.bddBelow_range_hopfLax_penalty hM (by linarith) _) hy ht.ne' (by linarith)
+      (hg.bddBelow_range_hopfLax_penalty hM (by linarith) _) hy ht.ne'
     simp only [uncurry_apply_pair]
     linarith
   rw [apply_one_eq_apply_one_zero_add_inner] at hkey

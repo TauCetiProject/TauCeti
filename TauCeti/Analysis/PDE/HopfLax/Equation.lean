@@ -157,7 +157,7 @@ theorem _root_.LipschitzWith.deriv_hopfLax_add_inner_gradient_eq [CompleteSpace 
     · linarith [hopfLax_add_add_smul_le (x := x) (w := w)
         (hg.bddBelow_range_hopfLax_penalty hL hth _) hLc ht h0]
     · linarith [hopfLax_add_add_smul_le_of_eq (hg.bddBelow_range_hopfLax_penalty hL hth _) hy
-        ht.ne' hth.ne']
+        ht.ne']
   linarith [hmax.hasDerivAt_eq_zero (hasDerivAt_hopfLax_line hu w)]
 
 variable [FiniteDimensional ℝ E]
