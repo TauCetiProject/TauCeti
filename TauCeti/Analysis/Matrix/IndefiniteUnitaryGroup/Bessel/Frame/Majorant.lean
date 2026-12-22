@@ -24,14 +24,16 @@ the affine moves of the `X₀`-parts of the image of the subframe, with Hua's in
 
 ## Main results
 
+* `TauCeti.IsBesselTriangularFrame.submatrix_splitGram_mul_sub_eq_zero`: the products of the frame
+  with the columns of `γ f' B⁻¹ L - ω` vanish.
 * `TauCeti.IsBesselTriangularFrame.sq_norm_apply_last_eq`: at the lower levels,
   `|L_zz|² = 1 + |v|²`, `v` the `X₀`-part of the last column of `γ f' B⁻¹ L - ω`.
 * `TauCeti.IsBesselTriangularFrame.norm_apply_last_le_of_mem_besselU`: at the top level,
   `|L_zz| ≤ |(u y)⁻¹ z|` for `u` in the unipotent Bessel group.
 * `TauCeti.IsBesselTriangularFrame.sq_norm_apply_last_le`: at all levels,
   `|L_zz|² ≤ θ ^ (2 (j - i)) |1 + |v|²|` when `|(u y)⁻¹ z| ≤ θ`.
-* `TauCeti.one_add_mul_conjTranspose_submatrix_eq`: along the affine moves, `1 + D Dᴴ` is
-  `1 + v vᴴ` plus the Gram matrix of an affine family in the move.
+* `TauCeti.one_add_mul_conjTranspose_submatrix_besselSubframe_eq`: along the affine moves,
+  `1 + D Dᴴ` is `1 + v vᴴ` plus the Gram matrix of an affine family in the move.
 * `TauCeti.exists_majorant_besselFrameVolumeRatio_inv_pow`: the integrable majorant.
 
 Adapted from `New.RealPlace.IsTriangularBasis.norm_last_le`,
@@ -58,6 +60,45 @@ local notation "G" => unitaryGroupOf J
 local notation "F" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) id
   (besselFrame (ϱ := r) (κ := κ))
 
+/-- **The frame products of the difference vanish.** Let `B` be the block of `Z = fᴴ J γ f` at the
+subframe `f' = (e₀, …, e_{i-1}, z)`, and let `(ω, L)` be a triangular frame at `y` whose products
+with `f` are the columns of `Z` at the subframe times `B⁻¹`. Then the products of the frame `f`
+with the columns of `γ f' B⁻¹ L - ω` vanish. -/
+theorem IsBesselTriangularFrame.submatrix_splitGram_mul_sub_eq_zero {hi : i ≤ r} {γ y : G}
+    {ω : Matrix (BesselIndex r κ) (Fin (i + 1)) ℂ} {L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ}
+    (h : IsBesselTriangularFrame y
+      ((frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val).submatrix id (besselSubframe hi) *
+        ((frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val).submatrix (besselSubframe hi)
+          (besselSubframe hi))⁻¹) ω L) :
+    let B := (frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val).submatrix (besselSubframe hi)
+      (besselSubframe hi)
+    (J * (γ.val.val * (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id
+      (besselFrame ∘ besselSubframe hi) * (B⁻¹ * L) - ω)).submatrix besselFrame id = 0 := by
+  intro B
+  set Z := frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val
+  set V : Matrix (BesselIndex r κ) (Fin (i + 1)) ℂ :=
+    γ.val.val * (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id
+      (besselFrame ∘ besselSubframe hi)
+  -- The products of the frame with `V = γ f'` are the columns of `Z` at the subframe.
+  have hVZ : (J * V).submatrix besselFrame id = Z.submatrix id (besselSubframe hi) := by
+    have hE := mul_submatrix_one (Equiv.refl _) (besselFrame ∘ besselSubframe hi)
+      (J * γ.val.val)
+    simp only [Equiv.coe_refl] at hE
+    simp only [V, ← Matrix.mul_assoc, hE]
+    ext a l
+    simp [Z]
+  have hV' : (J * V * B⁻¹ * L).submatrix besselFrame id =
+      Z.submatrix id (besselSubframe hi) * B⁻¹ * L := by
+    rw [Matrix.mul_assoc (J * V), submatrix_mul _ _ besselFrame id id Function.bijective_id, hVZ,
+      submatrix_id_id, Matrix.mul_assoc]
+  ext a l
+  have h1 := congrFun₂ hV' a l
+  have h2 := congrFun₂ h.products_eq a l
+  simp only [submatrix_apply, id_eq] at h1 h2
+  simp only [Matrix.mul_sub, ← Matrix.mul_assoc, submatrix_apply, id_eq, Matrix.sub_apply, h1, h2,
+    Matrix.zero_apply]
+  exact sub_self _
+
 /-- **The last column at the lower levels.** Let norm-one pairs occur for `γ` from `i ≤ r`, let
 `B` be the block of `Z = fᴴ J γ f` at the subframe `f' = (e₀, …, e_{i-1}, z)`, let `(ω, L)` be a
 triangular frame at `y` whose products with `f` are the columns of `Z` at the subframe times `B⁻¹`,
@@ -78,39 +119,14 @@ theorem IsBesselTriangularFrame.sq_norm_apply_last_eq {hi : i ≤ r} {γ y : G}
     ((‖L (Fin.last i) (Fin.last i)‖ ^ 2 : ℝ) : ℂ) =
       1 + star (D.col (Fin.last i)) ⬝ᵥ D.col (Fin.last i) := by
   intro B D
-  set Z := frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val
   set V : Matrix (BesselIndex r κ) (Fin (i + 1)) ℂ :=
     γ.val.val * (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id
       (besselFrame ∘ besselSubframe hi)
   set M := V * (B⁻¹ * L) - ω with hM_def
   -- `B` is invertible, as the products of a triangular frame have independent columns.
-  have hB : B.det ≠ 0 := by
-    intro h0
-    have hinj := h.mulVec_injective
-    rw [nonsing_inv_apply_not_isUnit _ (by rw [isUnit_iff_ne_zero, not_not]; exact h0),
-      Matrix.mul_zero] at hinj
-    simpa using congrFun (hinj (a₁ := Pi.single (Fin.last i) (1 : ℂ)) (a₂ := 0) (by simp))
-      (Fin.last i)
+  have hB : IsUnit B.det := isUnit_det_of_mul_nonsing_inv_mulVec_injective h.mulVec_injective
   -- The frame products of `M` vanish.
-  have hVZ : (J * V).submatrix besselFrame id = Z.submatrix id (besselSubframe hi) := by
-    have hE := mul_submatrix_one (Equiv.refl _) (besselFrame ∘ besselSubframe hi)
-      (J * γ.val.val)
-    simp only [Equiv.coe_refl] at hE
-    simp only [V, ← Matrix.mul_assoc, hE]
-    ext a l
-    simp [Z]
-  have hM : (J * M).submatrix besselFrame id = 0 := by
-    have hV' : (J * V * B⁻¹ * L).submatrix besselFrame id =
-        Z.submatrix id (besselSubframe hi) * B⁻¹ * L := by
-      rw [Matrix.mul_assoc (J * V), submatrix_mul _ _ besselFrame id id Function.bijective_id, hVZ,
-        submatrix_id_id, Matrix.mul_assoc]
-    ext a l
-    have h1 := congrFun₂ hV' a l
-    have h2 := congrFun₂ h.products_eq a l
-    simp only [submatrix_apply, id_eq] at h1 h2
-    simp only [hM_def, Matrix.mul_sub, ← Matrix.mul_assoc, submatrix_apply, id_eq,
-      Matrix.sub_apply, h1, h2, Matrix.zero_apply]
-    exact sub_self _
+  have hM : (J * M).submatrix besselFrame id = 0 := h.submatrix_splitGram_mul_sub_eq_zero
   -- Work with the last columns `a = ω e`, `a' = ω' e` and `d = a' - a`, and the form `q` of `J`.
   set e : Fin (i + 1) → ℂ := Pi.single (Fin.last i) 1
   set a := ω *ᵥ e
@@ -126,8 +142,7 @@ theorem IsBesselTriangularFrame.sq_norm_apply_last_eq {hi : i ≤ r} {γ y : G}
     | last => simp
     | cast l =>
       rw [Pi.single_eq_of_ne (Fin.castSucc_lt_last l).ne]
-      exact h.isLowerTriangular (show OrderDual.toDual (Fin.last i) < OrderDual.toDual l.castSucc
-        from Fin.castSucc_lt_last l)
+      exact h.isLowerTriangular (OrderDual.toDual_lt_toDual.2 (Fin.castSucc_lt_last l))
   -- `a'` is a multiple of the shared vector `f x = γ f' c`.
   obtain ⟨x, c, hx, -, hVc, hBc⟩ := hγ.exists_mulVec_besselSubframe_eq hi
   have hx0 : x (Fin.last r) ≠ 0 := fun h0 ↦ by simp [h0] at hx
@@ -138,7 +153,7 @@ theorem IsBesselTriangularFrame.sq_norm_apply_last_eq {hi : i ≤ r} {γ y : G}
       congr 1
       simp only [t]
       field_simp
-    rw [← h1, mulVec_mulVec, nonsing_inv_mul _ hB.isUnit, one_mulVec]
+    rw [← h1, mulVec_mulVec, nonsing_inv_mul _ hB, one_mulVec]
   have hV : V = γ.val.val.submatrix id (besselFrame ∘ besselSubframe hi) := by
     simpa using mul_submatrix_one (Equiv.refl _) (besselFrame ∘ besselSubframe hi) γ.val.val
   have ha' : a' = t • (F *ᵥ x) := by
@@ -231,8 +246,7 @@ theorem IsBesselTriangularFrame.norm_apply_last_le_of_mem_besselU {y u : G}
       rcases k with a | k | a
       · have h0 : (J * ω) (Sum.inl a) (Fin.last r) = 0 := by
           rw [← besselFrame_castSucc, hprod]
-          exact h.isLowerTriangular (show OrderDual.toDual (Fin.last r) <
-            OrderDual.toDual a.castSucc from Fin.castSucc_lt_last a)
+          exact h.isLowerTriangular (OrderDual.toDual_lt_toDual.2 (Fin.castSucc_lt_last a))
         rw [col_apply, h0, mul_zero]
       · rw [Pi.star_apply, hw0 _ hk (by simp), star_zero, zero_mul]
       · rw [Pi.star_apply, hw0 _ hk (by simp; omega), star_zero, zero_mul]
@@ -292,7 +306,7 @@ in the group let `D_g` be the part in `X₀` of `g f' B⁻¹ L - ω`, `f' = (e�
 part in `X₀` of `γ f'` is that of `γ₀ f'` plus `Aᴴ` times the first `i` rows of `B`, then
 `1 + D_γ D_γᴴ = (1 + v vᴴ) + (L₁ᴴ A + C)ᴴ (L₁ᴴ A + C)`, with `v` the last column of `D_{γ₀}`, `C`
 the conjugate transpose of its first `i` columns and `L₁` the leading block of `L`. -/
-theorem one_add_mul_conjTranspose_submatrix_eq (hi : i ≤ r) {γ γ₀ : G}
+theorem one_add_mul_conjTranspose_submatrix_besselSubframe_eq (hi : i ≤ r) {γ γ₀ : G}
     {B L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ} (ω : Matrix (BesselIndex r κ) (Fin (i + 1)) ℂ)
     (hB : IsUnit B.det) (hL : L.IsLowerTriangular) (A : Fin i → κ → ℂ) :
     let x₀ : κ → BesselIndex r κ := fun k ↦ Sum.inr (Sum.inl (Sum.inl k))
@@ -326,8 +340,7 @@ theorem one_add_mul_conjTranspose_submatrix_eq (hi : i ≤ r) {γ γ₀ : G}
     ext a b
     simp [Matrix.mul_apply, Fin.sum_univ_castSucc, vecMulVec_apply]
   have hlast (a : Fin i) : L a.castSucc (Fin.last i) = 0 :=
-    hL (show OrderDual.toDual (Fin.last i) < OrderDual.toDual a.castSucc from
-      Fin.castSucc_lt_last a)
+    hL (OrderDual.toDual_lt_toDual.2 (Fin.castSucc_lt_last a))
   have hD' : (D₀ + (of A)ᴴ * L.submatrix Fin.castSucc id).submatrix id Fin.castSucc = Mᴴ := by
     ext a b
     simp [M, Matrix.mul_apply, add_comm, mul_comm]
@@ -385,11 +398,11 @@ theorem exists_majorant_besselFrameVolumeRatio_inv_pow {j : ℕ} (hi : i ≤ r) 
   -- The leading block `L₁` of `L`, with `det L = det L₁ · L_zz`.
   set L₁ : Matrix (Fin i) (Fin i) ℂ := L.submatrix Fin.castSucc Fin.castSucc
   have hLlow (a b : Fin (i + 1)) (hab : a < b) : L a b = 0 :=
-    h.isLowerTriangular (show OrderDual.toDual b < OrderDual.toDual a from hab)
+    h.isLowerTriangular (OrderDual.toDual_lt_toDual.2 hab)
   have hdetL : L.det = L₁.det * L (Fin.last i) (Fin.last i) := by
     rw [det_of_isLowerTriangular L h.isLowerTriangular, Fin.prod_univ_castSucc,
-      det_of_isLowerTriangular L₁ (fun a b (hab : OrderDual.toDual b < OrderDual.toDual a) ↦
-        hLlow _ _ (Fin.castSucc_lt_castSucc_iff.2 hab))]
+      det_of_isLowerTriangular L₁ (fun a b hab ↦
+        hLlow _ _ (Fin.castSucc_lt_castSucc_iff.2 (OrderDual.toDual_lt_toDual.1 hab)))]
     -- `L₁ a a` is `L a.castSucc a.castSucc` by the definition of `L₁`.
     rfl
   obtain ⟨hL₁, hLz⟩ : L₁.det ≠ 0 ∧ L (Fin.last i) (Fin.last i) ≠ 0 := by
@@ -469,8 +482,8 @@ theorem exists_majorant_besselFrameVolumeRatio_inv_pow {j : ℕ} (hi : i ≤ r) 
     have hvol := hγ'.norm_det_mul_le_besselFrameVolumeRatio hγ hij.symm.le
     dsimp only at hvol
     rw [hZγ] at hvol
-    have h_split := one_add_mul_conjTranspose_submatrix_eq hi ω hδ.isUnit h.isLowerTriangular A
-      hshift
+    have h_split := one_add_mul_conjTranspose_submatrix_besselSubframe_eq hi ω hδ.isUnit
+      h.isLowerTriangular A hshift
     rw [h_split] at hvol
     have hν := besselFrameVolumeRatio_pos γ y
     have hpos : 0 < ‖(Gm + (L₁ᴴ * of A + C)ᴴ * (L₁ᴴ * of A + C)).det‖ := norm_pos_iff.2
