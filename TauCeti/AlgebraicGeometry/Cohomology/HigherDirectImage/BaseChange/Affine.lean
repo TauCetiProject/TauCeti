@@ -51,7 +51,7 @@ abbrev BijectiveCohomologyBaseChangeOfAffineOpens
   let := f.preimageOverAffineOpen hU
   let := f'.preimageOverAffineOpen hV
   let H₀ := H.isPullback_resLE_preimage hU hV hVU
-  Function.Bijective (cohomologyBaseChange H₀
+  Function.Bijective (cohomologyBaseChange H₀.toCommSq
     ((pullback (f ⁻¹ᵁ U).ι).obj M) q)
 
 variable (H : IsPullback g' f' f g) (q : ℕ) [QuasiCompact f] [QuasiSeparated f]
@@ -77,7 +77,7 @@ theorem higherDirectImageSectionsLinearEquiv_comp_higherDirectImageBaseChange_ap
         ((higherDirectImageBaseChange H.w q).app M).appₗ V ∘
         (g.isBaseChange_pullbackSectionsLE_appLE N hU hV hVU).equiv =
       g'.cohomologyResLETransport M q hle ∘
-        cohomologyOnBaseChange H₀ _ q ⊤ ∘
+        cohomologyOnBaseChange H₀.toCommSq _ q ⊤ ∘
         LinearEquiv.baseChange Γ(Y, U) Γ(Y', V) _ _
           (f.higherDirectImageSectionsLinearEquiv M q hU) := by
   have : QuasiCompact f' := MorphismProperty.of_isPullback H inferInstance
@@ -92,7 +92,7 @@ theorem higherDirectImageSectionsLinearEquiv_comp_higherDirectImageBaseChange_ap
     rw [IsBaseChange.equiv_tmul, LinearMap.coe_toLinearMapOfCompHom,
       LinearMap.map_smul, LinearEquiv.map_smul,
       LinearEquiv.baseChange_tmul,
-      cohomologyOnBaseChange_tmul (R := Γ(Y, U)) (R' := Γ(Y', V)) H₀,
+      cohomologyOnBaseChange_tmul (R := Γ(Y, U)) (R' := Γ(Y', V)) H₀.toCommSq,
       cohomologyResLETransport_smul,
       higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv]
     let κ := f'.higherDirectImageSectionsLinearEquiv ((pullback g').obj M) q hV
@@ -129,7 +129,7 @@ theorem
   let κ := f'.higherDirectImageSectionsLinearEquiv ((pullback g').obj M) q hV
   let C := (pullback (f ⁻¹ᵁ U).ι).obj M
   unfold BijectiveCohomologyBaseChangeOfAffineOpens
-  rw [← H₀.bijective_cohomologyOnBaseChange_top_iff C q, ← φ.coe_appₗ V]
+  rw [← H₀.toCommSq.bijective_cohomologyOnBaseChange_top_iff C q, ← φ.coe_appₗ V]
   have hl : Function.Bijective (κ ∘ φV ∘ eSections) ↔ Function.Bijective φV :=
     (κ.bijective.of_comp_iff' _).trans (Function.Bijective.of_comp_iff _ eSections.bijective)
   rw [← hl, H.higherDirectImageSectionsLinearEquiv_comp_higherDirectImageBaseChange_appₗ

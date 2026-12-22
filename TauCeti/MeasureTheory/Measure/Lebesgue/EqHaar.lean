@@ -67,7 +67,9 @@ An invertible complex matrix `u` rescales additive Haar measure on `ι → ℂ` 
 under pushforward (`TauCeti.map_mulVec_addHaar_eq_smul`). The corresponding change of
 variables for nonnegative integrals is `TauCeti.lintegral_eq_norm_det_sq_mul_lintegral_mulVec`.
 These formulas adapt the change of variables in grh-lean,
-`src/Lib/General/Analysis/GaussianIntegral.lean`.
+`src/Lib/General/Analysis/GaussianIntegral.lean`. If `‖u.det‖ = 1` and `f` is
+measurable, then `(v, w) ↦ (u v + c, w + f v)` preserves the product of an additive Haar measure and
+a right-invariant measure (`TauCeti.measurePreserving_mulVec_add_prod_add`).
 
 An additive Haar measure on an `n`-dimensional real normed space has the power bound
 `μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` on closed balls of every radius
@@ -147,6 +149,21 @@ theorem lintegral_eq_norm_det_sq_mul_lintegral_mulVec [DecidableEq ι] {μ : Mea
     Continuous.measurableEmbedding (by fun_prop) (mulVec_injective_of_det_ne_zero hu)
   rw [← h_emb.lintegral_map, map_mulVec_addHaar_eq_smul hu]
   simp [ENNReal.mul_inv_cancel_left, hu]
+
+/-- Let `u` be a complex matrix with `‖u.det‖ = 1`, `c` a vector and `f` a measurable map from
+`ι → ℂ` to a space `G` with a measurable addition. The map `(v, w) ↦ (u v + c, w + f v)` preserves
+the product of an additive Haar measure on `ι → ℂ` and a right-invariant measure on `G`. -/
+theorem measurePreserving_mulVec_add_prod_add [DecidableEq ι] {G : Type*} [Add G]
+    [MeasurableSpace G] [MeasurableAdd₂ G] {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure]
+    {ν : Measure G} [SFinite ν] [ν.IsAddRightInvariant] {u : Matrix ι ι ℂ} (hu : ‖u.det‖ = 1)
+    (c : ι → ℂ) {f : (ι → ℂ) → G} (hf : Measurable f) :
+    MeasurePreserving (fun q : (ι → ℂ) × G ↦ (u *ᵥ q.1 + c, q.2 + f q.1)) (μ.prod ν)
+      (μ.prod ν) := by
+  have hdet : u.det ≠ 0 := norm_ne_zero_iff.1 (hu ▸ one_ne_zero)
+  have h_lin : MeasurePreserving (fun v ↦ u *ᵥ v) μ μ :=
+    ⟨by fun_prop, by simp [map_mulVec_addHaar_eq_smul hdet, hu]⟩
+  exact ((measurePreserving_add_right μ c).comp h_lin).skew_product
+    (g := fun v w ↦ w + f v) (by fun_prop) (.of_forall fun v ↦ map_add_right_eq_self ν (f v))
 
 end ComplexMatrix
 
