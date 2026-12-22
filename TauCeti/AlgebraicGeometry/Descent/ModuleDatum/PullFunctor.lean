@@ -45,12 +45,12 @@ base-change coherence of descended polarisations
 
 ## Main declarations
 
-* `TauCeti.DescentDatum.ModuleDatum.descentData_hom_eq_pullHom`: every gluing morphism of
-  `φ.descentData hq` is a restriction of `φ`.
 * `TauCeti.DescentDatum.ModuleDatum.pullFunctorObjDescentDataIso`: the descent datum along `q₁`
   of the pulled-back module datum is the pullback of the descent datum along `q`.
 * `TauCeti.DescentDatum.ModuleDatum.baseChangeDescentDataIso`: **base change of a descended
-  quasi-coherent sheaf**, as the sheaf descended from the base-changed module datum.
+  quasi-coherent sheaf**, as the sheaf descended from the base-changed module datum; its components
+  are computed by `TauCeti.DescentDatum.ModuleDatum.baseChangeDescentDataIso_hom_hom_hom` and
+  `TauCeti.DescentDatum.ModuleDatum.baseChangeDescentDataIso_inv_hom_hom`.
 
 ## References
 
@@ -75,19 +75,6 @@ variable {S S' S₁ S'₁ T T₁ : Scheme.{u}} {p : S' ⟶ S} {p₁ : S'₁ ⟶ 
 local notation "pr₂" => pullback.snd p (X.hom ≫ p)
 /-- The second projection `S'₁ ×_{S₁} X₁ ⟶ X₁`. -/
 local notation "pr₂'" => pullback.snd p₁ (X₁.hom ≫ p₁)
-
-/-- **The gluing morphisms of `φ.descentData hq` are restrictions of `φ`.** For `f₁ f₂ : Y ⟶ X`
-with `f₁ ≫ q = f₂ ≫ q`, the gluing morphism `f₁^* M ⟶ f₂^* M` of `φ.descentData hq` is the
-restriction of `φ : D.act^* M ≅ pr₂^* M` along any `k : Y ⟶ S' ×_S X` with `k ≫ D.act = f₁` and
-`k ≫ pr₂ = f₂`, which exists because the action space is the kernel pair of `q`. -/
-lemma descentData_hom_eq_pullHom (φ : D.ModuleDatum M) (hq : IsPullback D.act pr₂ q q)
-    {Y : Scheme.{u}} (r : Y ⟶ T) (f₁ f₂ : Y ⟶ X.left) (hf₁ : f₁ ≫ q = r) (hf₂ : f₂ ≫ q = r)
-    (k : Y ⟶ pullback p (X.hom ≫ p)) (hk₁ : k ≫ D.act = f₁) (hk₂ : k ≫ pr₂ = f₂) :
-    (φ.descentData hq).hom r (i₁ := ()) (i₂ := ()) f₁ f₂ hf₁ hf₂ =
-      pullHom (qcohHom φ) k f₁ f₂ hk₁ hk₂ := by
-  rw [← φ.descentData_hom_act_snd hq]
-  exact ((φ.descentData hq).pullHom_hom k (D.act ≫ q) r (by rw [reassoc_of% hk₁, hf₁]) D.act pr₂
-    rfl hq.w.symm f₁ f₂ hk₁ hk₂).symm
 
 section Comparison
 
@@ -194,7 +181,8 @@ datum `D` effective, with quotient map `X ≅ Y ×_S S' ⟶ Y`, and let `E` be a
 datum `φ.descentData` of a compatible module datum `φ` on `X`: `E` is the sheaf descended from
 `φ`. Then for every `t : T ⟶ S`, the pullback of `E` to `Y ×_S T` is the sheaf descended from the
 base-changed module datum `φ.pullbackAlong t`, along the quotient map of the base-changed effective
-descent datum `g.baseChangePullbackAlong t`. -/
+descent datum `g.baseChangePullbackAlong t`. Its components are computed by
+`baseChangeDescentDataIso_hom_hom_hom` and `baseChangeDescentDataIso_inv_hom_hom`. -/
 def baseChangeDescentDataIso (φ : D.ModuleDatum M) {E : QuasicoherentSheaf Y.left}
     (e : (qcohPseudofunctor.toDescentData
       (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj E ≅
@@ -218,14 +206,64 @@ def baseChangeDescentDataIso (φ : D.ModuleDatum M) {E : QuasicoherentSheaf Y.le
       (p := pullback.fst Y.hom t) (α := id)
       (p' := fun _ : Unit ↦ pullback.fst X.hom (pullback.snd t p))
       (fun _ ↦ g.pullback_fst_comp_inv_hom_left_comp_fst t)).mapIso e ≪≫
+    -- Its target is `(φ.pullbackAlong t).descentData`, since `pullbackAlong` is this `comap`
+    -- (`pullbackAlong_eq_comap`).
     pullFunctorObjDescentDataIso (D₁ := D.pullbackAlong t) (pullback.snd t p) t
       pullback.condition.symm (pullback.fst X.hom (pullback.snd t p)) pullback.condition
       (pullbackAlongActionComparison t X) (pullbackAlongActionComparison_fst t X)
       (pullbackAlongActionComparison_snd t X) (D.pullbackAlong_act_fst t) (pullback.fst Y.hom t)
       (g.pullback_fst_comp_inv_hom_left_comp_fst t) φ g.isPullback_act_snd
-      (g.baseChangePullbackAlong t).isPullback_act_snd ≪≫
-    eqToIso (congrArg (·.descentData (g.baseChangePullbackAlong t).isPullback_act_snd)
-      (pullbackAlong_eq_comap t φ).symm)
+      (g.baseChangePullbackAlong t).isPullback_act_snd
+
+/-- The component of `baseChangeDescentDataIso` is, on underlying sheaves of modules, the inverse
+of the comparison `Scheme.Modules.pullbackCompIsoOfCommSq` of pullbacks along the commutative square
+formed by the quotient maps before and after base change, followed by the pullback of the component
+of `e`. -/
+@[simp]
+lemma baseChangeDescentDataIso_hom_hom_hom (φ : D.ModuleDatum M) {E : QuasicoherentSheaf Y.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj E ≅
+        φ.descentData g.isPullback_act_snd) :
+    ((baseChangeDescentDataIso g t φ e).hom.hom ()).hom =
+      (Scheme.Modules.pullbackCompIsoOfCommSq
+          (CommSq.mk (g.pullback_fst_comp_inv_hom_left_comp_fst t))).inv.app E.obj ≫
+        (Scheme.Modules.pullback (pullback.fst X.hom (pullback.snd t p))).map
+          (e.hom.hom ()).hom := by
+  have h₁ := qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_inv_hom_hom _ _ _ _
+    (fun _ ↦ g.pullback_fst_comp_inv_hom_left_comp_fst t) E ()
+  have h₃ := pullFunctorObjDescentDataIso_hom_hom_hom (D₁ := D.pullbackAlong t) (pullback.snd t p) t
+    pullback.condition.symm (pullback.fst X.hom (pullback.snd t p)) pullback.condition
+    (pullbackAlongActionComparison t X) (pullbackAlongActionComparison_fst t X)
+    (pullbackAlongActionComparison_snd t X) (D.pullbackAlong_act_fst t) (pullback.fst Y.hom t)
+    (g.pullback_fst_comp_inv_hom_left_comp_fst t) φ g.isPullback_act_snd
+    (g.baseChangePullbackAlong t).isPullback_act_snd
+  -- The component `h₃` of `pullFunctorObjDescentDataIso` is an `eqToHom` between definitionally
+  -- equal modules, which is the identity.
+  exact congrArg₂ (· ≫ ·) h₁ ((congrArg (_ ≫ ·) h₃).trans (Category.comp_id _))
+
+/-- The component of the inverse of `baseChangeDescentDataIso` is, on underlying sheaves of
+modules, the pullback of the component of `e.inv`, followed by the comparison
+`Scheme.Modules.pullbackCompIsoOfCommSq` of pullbacks along the commutative square formed by the
+quotient maps before and after base change. -/
+@[simp]
+lemma baseChangeDescentDataIso_inv_hom_hom (φ : D.ModuleDatum M) {E : QuasicoherentSheaf Y.left}
+    (e : (qcohPseudofunctor.toDescentData
+      (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj E ≅
+        φ.descentData g.isPullback_act_snd) :
+    ((baseChangeDescentDataIso g t φ e).inv.hom ()).hom =
+      (Scheme.Modules.pullback (pullback.fst X.hom (pullback.snd t p))).map (e.inv.hom ()).hom ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq
+          (CommSq.mk (g.pullback_fst_comp_inv_hom_left_comp_fst t))).hom.app E.obj := by
+  have h₁ := qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_hom_hom_hom _ _ _ _
+    (fun _ ↦ g.pullback_fst_comp_inv_hom_left_comp_fst t) E ()
+  have h₃ := pullFunctorObjDescentDataIso_inv_hom_hom (D₁ := D.pullbackAlong t) (pullback.snd t p) t
+    pullback.condition.symm (pullback.fst X.hom (pullback.snd t p)) pullback.condition
+    (pullbackAlongActionComparison t X) (pullbackAlongActionComparison_fst t X)
+    (pullbackAlongActionComparison_snd t X) (D.pullbackAlong_act_fst t) (pullback.fst Y.hom t)
+    (g.pullback_fst_comp_inv_hom_left_comp_fst t) φ g.isPullback_act_snd
+    (g.baseChangePullbackAlong t).isPullback_act_snd
+  -- As in `baseChangeDescentDataIso_hom_hom_hom`, the `eqToHom` in `h₃` is the identity.
+  exact congrArg₂ (· ≫ ·) ((congrArg (· ≫ _) h₃).trans (Category.id_comp _)) h₁
 
 end BaseChange
 

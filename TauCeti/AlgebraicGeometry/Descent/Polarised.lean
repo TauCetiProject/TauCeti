@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
-public import TauCeti.AlgebraicGeometry.Descent.ModuleDatum.Effective
 public import TauCeti.AlgebraicGeometry.Descent.ModuleDatum.PullFunctor
 public import TauCeti.AlgebraicGeometry.Descent.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
