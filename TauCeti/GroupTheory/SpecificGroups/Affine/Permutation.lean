@@ -8,21 +8,14 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 public import TauCeti.GroupTheory.Subgroup.Centralizer
-import Mathlib.Algebra.Group.Subgroup.Finite
-import Mathlib.Data.Finite.Perm
-import Mathlib.Tactic.IntervalCases
-import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.GroupTheory.Perm.Centralizer.Basic
 import TauCeti.GroupTheory.Perm.PermCongr
-import TauCeti.GroupTheory.SpecificGroups.Affine.Primitive
 
 /-!
 # Affine permutations: membership, centralizers and normalizers
 
 The faithful action of `AffineGroup F` realizes it as a subgroup of `Equiv.Perm F`.
 A permutation of the form `x ↦ b + a * x` lies in this subgroup, `a` being automatically a unit.
-For a finite division ring the subgroup is all of `Equiv.Perm F` exactly when `F` has at most
-three elements; in particular the affine group of `𝔽₃` is the full symmetric group.
 
 Over a prime field this subgroup is self-normalizing: conjugating translation by one
 gives another translation, which determines the conjugating permutation on the whole field.
@@ -69,34 +62,6 @@ theorem mem_range_toPermHom_of_forall_apply_eq {s : Equiv.Perm F} {a b : F}
   exact mem_range_toPermHom_iff.mpr ⟨b, ⟨a, c, hac, hca⟩, hs⟩
 
 end Ring
-
-section DivisionRing
-
-variable {F : Type*} [DivisionRing F] [Finite F]
-
-/-- **When the affine group is the full symmetric group.** For a finite division ring `F` the
-affine permutations, of which there are `|F| (|F| - 1)`, exhaust the `|F|!` permutations of `F`
-exactly when `|F| ≤ 3`. -/
-theorem range_toPermHom_eq_top_iff :
-    (MulAction.toPermHom (AffineGroup F) F).range = ⊤ ↔ Nat.card F ≤ 3 := by
-  have hcard := natCard_range_toPermHom (F := F)
-  have h2 : 2 ≤ Nat.card F := Finite.one_lt_card
-  constructor
-  · intro htop
-    rw [htop, Subgroup.card_top, Nat.card_perm] at hcard
-    exact Nat.le_three_of_mul_sub_one_eq_factorial hcard.symm
-  · intro h3
-    apply Subgroup.eq_top_of_card_eq
-    rw [hcard, Nat.card_perm]
-    interval_cases Nat.card F <;> rfl
-
-/-- The affine group of `𝔽₃` is the full symmetric group of `𝔽₃`. -/
-theorem range_toPermHom_zmod_three_eq_top :
-    (MulAction.toPermHom (AffineGroup (ZMod 3)) (ZMod 3)).range = ⊤ := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  exact (range_toPermHom_eq_top_iff (F := ZMod 3)).2 (by rw [Nat.card_zmod])
-
-end DivisionRing
 
 section NoZeroDivisors
 
