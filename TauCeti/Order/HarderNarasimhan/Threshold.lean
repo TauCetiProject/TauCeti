@@ -383,7 +383,7 @@ theorem thresholdPiece_mono {a' b' : L} (hab : a ≤ b) (hab' : a' ≤ b') (ha :
     le_rfl ha hb
 
 /-- For `a ≤ b`, the threshold piece of `[a, b]` at `μ` is antitone in `μ`. -/
-theorem antitone_thresholdPiece (hab : a ≤ b) : Antitone (D.thresholdPiece hab) := fun _ _ hμν ↦
+theorem thresholdPiece_antitone (hab : a ≤ b) : Antitone (D.thresholdPiece hab) := fun _ _ hμν ↦
   (D.isThresholdPiece_thresholdPiece hab _).le_of_le (D.isThresholdPiece_thresholdPiece hab _) hμν
     le_rfl le_rfl
 
