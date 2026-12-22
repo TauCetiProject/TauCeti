@@ -277,7 +277,8 @@ theorem mem_range_realPointsHom_iff {x : WithConv (H →ₐ[ℂ] ℂ)} :
         (F.pointsEquiv x).ofConv a ∈ (Algebra.ofId ℝ ℂ).range := by
       obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.mp
         ((F.conjugation_apply_equiv_one_tmul x a).symm.trans (by rw [hx]))
-      exact ⟨r, by rw [pointsEquiv_apply, hr]; rfl⟩
+      exact (AlgHom.mem_range _).mpr
+        ⟨r, by rw [Algebra.ofId_apply, Complex.coe_algebraMap, pointsEquiv_apply, hr]⟩
     obtain ⟨y, hy⟩ :=
       (AlgHom.mem_mrange_mapValue_iff (φ := Algebra.ofId ℝ ℂ) Complex.ofReal_injective).mpr hreal
     exact ⟨y, F.pointsEquiv.injective (by rw [pointsEquiv_realPointsHom, hy])⟩
@@ -422,29 +423,26 @@ theorem mapDomain_conjugation_map (e : H ≃ₐc[ℂ] H') (x : WithConv (H' →�
       F.conjugation (BialgHom.mapDomain e.toBialgHom x) :=
   F.point_ext fun a ↦ by
     rw [conjugation_apply_equiv_one_tmul]
-    simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply]
-    exact (F.map e).conjugation_apply_equiv_one_tmul x a
+    simpa [map_equiv] using (F.map e).conjugation_apply_equiv_one_tmul x a
 
 end Map
 
 section Complexification
 
-variable (A : CommHopfAlgCat.{0} ℝ)
-
 /-- An affine group scheme over `ℝ` as a real form of its own complexification. -/
 @[expose, simps]
-noncomputable def complexification : RealForm (ℂ ⊗[ℝ] A) where
+noncomputable def complexification (A : CommHopfAlgCat.{v} ℝ) : RealForm (ℂ ⊗[ℝ] A) where
   coordinateRing := A
   equiv := BialgEquiv.refl ℂ _
 
 /-- The conjugation on the complex points of a real group is the action of the scalar automorphism
 `Complex.conjAe` on points. -/
-theorem conjugation_complexification (x : WithConv (ℂ ⊗[ℝ] A →ₐ[ℂ] ℂ)) :
+theorem conjugation_complexification (A : CommHopfAlgCat.{0} ℝ) (x : WithConv (ℂ ⊗[ℝ] A →ₐ[ℂ] ℂ)) :
     (complexification A).conjugation x =
       CommHopfAlgCat.scalarConjGroundPoint (H := A) Complex.conjAe x :=
   (complexification A).point_ext fun a ↦ by
-    rw [conjugation_apply_equiv_one_tmul]
-    exact (CommHopfAlgCat.scalarConjGroundPoint_apply_one_tmul (H := A) Complex.conjAe x a).symm
+    rw [conjugation_apply_equiv_one_tmul, complexification_equiv, BialgEquiv.refl_apply,
+      CommHopfAlgCat.scalarConjGroundPoint_apply_one_tmul, Complex.conjAe_coe]
 
 end Complexification
 

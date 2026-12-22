@@ -65,7 +65,7 @@ noncomputable abbrev Gm : CommHopfAlgCat ℝ :=
   CommHopfAlgCat.of ℝ (MonoidAlgebra ℝ (Multiplicative ℤ))
 
 /-- The standard real form of the complex multiplicative group. -/
-noncomputable def standardForm : RealForm (ℂ ⊗[ℝ] Gm) := .complexification Gm
+noncomputable abbrev standardForm : RealForm (ℂ ⊗[ℝ] Gm) := .complexification Gm
 
 /-- Inversion of the real multiplicative group, on coordinate rings. -/
 noncomputable def inversion : Gm ≃ₐc[ℝ] Gm :=
@@ -73,6 +73,7 @@ noncomputable def inversion : Gm ≃ₐc[ℝ] Gm :=
 
 /-- The real form of the complex multiplicative group with the same real group, identified through
 inversion. -/
+@[expose, simps]
 noncomputable def invertedForm : RealForm (ℂ ⊗[ℝ] Gm) where
   coordinateRing := Gm
   equiv := inversion.baseChange ℂ
@@ -80,20 +81,24 @@ noncomputable def invertedForm : RealForm (ℂ ⊗[ℝ] Gm) where
 /-- The conjugation of the standard real form of `𝔾ₘ` conjugates the coordinate of a point. -/
 example (x : WithConv (ℂ ⊗[ℝ] Gm →ₐ[ℂ] ℂ)) (n : Multiplicative ℤ) :
     (standardForm.conjugation x).ofConv (1 ⊗ₜ MonoidAlgebra.of ℝ _ n) =
-      conj (x.ofConv (1 ⊗ₜ MonoidAlgebra.of ℝ _ n)) :=
-  standardForm.conjugation_apply_equiv_one_tmul x _
+      conj (x.ofConv (1 ⊗ₜ MonoidAlgebra.of ℝ _ n)) := by
+  simpa only [RealForm.complexification_equiv, BialgEquiv.refl_apply] using
+    standardForm.conjugation_apply_equiv_one_tmul x (MonoidAlgebra.of ℝ _ n)
 
 /-- The two real forms have the same conjugation. -/
 theorem conjugation_invertedForm : invertedForm.conjugation = standardForm.conjugation :=
-  RealForm.conjugation_eq_of_equiv_one_tmul_eq inversion fun a ↦
-    (BialgEquiv.baseChange_tmul (A := ℂ) inversion 1 a).symm
+  RealForm.conjugation_eq_of_equiv_one_tmul_eq inversion fun a ↦ by
+    rw [RealForm.complexification_equiv, BialgEquiv.refl_apply, invertedForm_equiv,
+      BialgEquiv.baseChange_tmul]
 
 /-- The only isomorphism between the two real forms over the identity of the complex group is
 inversion. -/
 example (α : Gm ≃ₐc[ℝ] Gm)
     (hα : ∀ a, standardForm.equiv (1 ⊗ₜ α a) = invertedForm.equiv (1 ⊗ₜ a)) : α = inversion := by
   refine BialgEquiv.ext fun a ↦ standardForm.equiv_one_tmul_injective ?_
-  exact (hα a).trans (BialgEquiv.baseChange_tmul (A := ℂ) inversion 1 a)
+  refine (hα a).trans ?_
+  rw [invertedForm_equiv, BialgEquiv.baseChange_tmul, RealForm.complexification_equiv,
+    BialgEquiv.refl_apply]
 
 /-- Inversion is not the identity, so the two real forms are isomorphic as real groups by two
 different isomorphisms, and only one of them lies over the identity of the complex group. -/
