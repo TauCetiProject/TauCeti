@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.DedekindDomain.Factorization
+import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.RingTheory.UniqueFactorizationDomain.Finite
 
 /-!
@@ -36,6 +37,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 * `Ideal.count_finprod_asIdeal_pow`: an ideal defined as a finite product `∏ᵥ 𝔭ᵥ ^ e v` has
   multiplicity `e v` at `v`. Mathlib's `FractionalIdeal.count_finprod` is the fractional-ideal form
   with integer exponents.
+* `Ideal.exists_multiplicity_eq_iff`: natural numbers are the multiplicities of a nonzero ideal
+  exactly when all but finitely many of them are zero.
 * `IsDedekindDomain.HeightOneSpectrum.pairwise_isCoprime_pow`: powers of distinct height-one
   primes are pairwise coprime.
 * `Ideal.count_prod_asIdeal_pow`: the multiplicity of a prime in a finite product of prime
@@ -211,6 +214,19 @@ theorem count_finprod_asIdeal_pow {e : HeightOneSpectrum R → ℕ}
     FractionalIdeal.coeIdeal_finprod (nonZeroDivisors R) (FractionRing R) le_rfl]
   simp_rw [FractionalIdeal.coeIdeal_pow, ← zpow_natCast]
   exact FractionalIdeal.count_finprod (FractionRing R) v _ hexp
+
+/-- **Ideals with prescribed multiplicities.** Natural numbers `e v`, one for each height-one prime
+`v`, are the multiplicities of a nonzero ideal if and only if all but finitely many of them are
+zero. -/
+theorem exists_multiplicity_eq_iff {e : HeightOneSpectrum R → ℕ} :
+    (∃ I : Ideal R, I ≠ 0 ∧ ∀ v, multiplicity v.asIdeal I = e v) ↔ e.HasFiniteSupport := by
+  refine ⟨?_, fun he ↦ ⟨∏ᶠ v : HeightOneSpectrum R, v.asIdeal ^ e v,
+    finprod_ne_zero fun v ↦ pow_ne_zero _ v.ne_bot, fun v ↦ ?_⟩⟩
+  · rintro ⟨I, -, h⟩
+    simpa only [h] using hasFiniteSupport_multiplicity I
+  · rw [← count_associates_factors_eq_multiplicity]
+    exact count_finprod_asIdeal_pow
+      (he.hasFiniteMulSupport_fun_pow (HeightOneSpectrum.asIdeal (R := R))) v
 
 /-- A nonzero ideal factors as the product of its prime powers over any finite set containing
 the primes with nonzero multiplicity. -/
