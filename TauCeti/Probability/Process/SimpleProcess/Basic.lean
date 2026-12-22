@@ -73,6 +73,9 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
+* `TauCeti.SimpleProcess.integral_real_ofNat`, `integral_real_ofNat_apply`,
+  `integral_real_ofNat_apply_self`: for real heights and a real integrator, this is the transform
+  `∑_{k < min n t} W (k + 1) (X (k + 1) - X k)` of `MeasureTheory.Submartingale.sum_mul_sub'`.
 
 ## References
 
@@ -751,6 +754,38 @@ theorem integral_ofNat_apply (X : ℕ → Ω → F) (t : ℕ) (ω : Ω) :
     rw [min_eq_right (hk.trans k.le_succ), min_eq_right hk, sub_self, map_zero]
 
 end Nat
+
+/-! ### Real simple processes on `ℕ` -/
+
+section RealNat
+
+variable {𝓕 : Filtration ℕ mΩ} (W : ℕ → Ω → ℝ) (n : ℕ)
+  (hW0 : StronglyMeasurable[𝓕 0] (W 0))
+  (hW : ∀ k < n, StronglyMeasurable[𝓕 k] (W (k + 1))) {C : ℝ} (hC : ∀ k ≤ n, ∀ ω, ‖W k ω‖ ≤ C)
+
+/-- On `ℕ`, the elementary integral of the real simple process `ofNat W n` against a real process
+`X` is the discrete martingale transform `∑_{k < min n t} W (k + 1) ω (X (k + 1) ω - X k ω)`. -/
+theorem integral_real_ofNat_apply (X : ℕ → Ω → ℝ) (t : ℕ) (ω : Ω) :
+    (ofNat W n hW0 hW hC ● X) t ω =
+      ∑ k ∈ Finset.range (min n t), W (k + 1) ω * (X (k + 1) ω - X k ω) := by
+  simp [integral_ofNat_apply]
+
+/-- On `ℕ`, the elementary integral of the real simple process `ofNat W n` against a real process
+`X` is the discrete martingale transform `t ↦ ∑_{k < min n t} W (k + 1) (X (k + 1) - X k)`. -/
+theorem integral_real_ofNat (X : ℕ → Ω → ℝ) :
+    (ofNat W n hW0 hW hC ● X) =
+      fun t ↦ ∑ k ∈ Finset.range (min n t), W (k + 1) * (X (k + 1) - X k) := by
+  ext t ω
+  simp [integral_real_ofNat_apply]
+
+/-- On `ℕ`, at time `n` the elementary integral of the real simple process `ofNat W n` against a
+real process `X` is the discrete martingale transform `∑_{k < n} W (k + 1) (X (k + 1) - X k)`,
+as in `MeasureTheory.Submartingale.sum_mul_sub'`. -/
+theorem integral_real_ofNat_apply_self (X : ℕ → Ω → ℝ) :
+    (ofNat W n hW0 hW hC ● X) n = ∑ k ∈ Finset.range n, W (k + 1) * (X (k + 1) - X k) := by
+  simp only [integral_real_ofNat, min_self]
+
+end RealNat
 
 end SimpleProcess
 
