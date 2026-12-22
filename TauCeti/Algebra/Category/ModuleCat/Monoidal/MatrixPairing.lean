@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.SumSMul
+import TauCeti.LinearAlgebra.TensorProduct.TmulOne
 
 /-!
 # The self-duality of a free module given by an invertible matrix
@@ -31,19 +33,19 @@ same for both, so the two self-dualities give the same action of the generators.
 
 ## Main definitions
 
-* `ModuleCat.matrixPairing`: the exact pairing of `M` with itself given by a matrix.
-* `ModuleCat.finTwoPairing`, `ModuleCat.finTwoPairingNeg`: the two examples in rank two, with loop
-  values `q + q⁻¹` and `-A² - A⁻²`.
+* `Module.Basis.matrixPairing`: the exact pairing of `M` with itself given by a matrix.
+* `Module.Basis.finTwoPairing`, `Module.Basis.finTwoPairingNeg`: the two examples in rank two,
+  with loop values `q + q⁻¹` and `-A² - A⁻²`.
 
 ## Main results
 
-* `ModuleCat.matrixPairing_evaluation_apply_tmul`, `ModuleCat.matrixPairing_coevaluation_apply`: the
-  evaluation and the coevaluation.
-* `ModuleCat.matrixPairing_circle`: the composite of the coevaluation and the evaluation.
-* `ModuleCat.matrixPairing_evaluation_comp_coevaluation_eq`: rescaling `B` by a unit does not
+* `Module.Basis.matrixPairing_evaluation_apply_tmul`,
+  `Module.Basis.matrixPairing_coevaluation_apply`: the evaluation and the coevaluation.
+* `Module.Basis.matrixPairing_circle`: the composite of the coevaluation and the evaluation.
+* `Module.Basis.matrixPairing_evaluation_comp_coevaluation_eq`: rescaling `B` by a unit does not
   change the composite of the evaluation and the coevaluation.
-* `ModuleCat.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples at
-  `q = -A²`.
+* `Module.Basis.finTwoPairing_evaluation_comp_coevaluation_eq`: the comparison of the two examples
+  at `q = -A²`.
 
 ## References
 
@@ -56,7 +58,7 @@ public section
 
 open CategoryTheory MonoidalCategory TensorProduct
 
-namespace ModuleCat
+namespace Module.Basis
 
 universe u
 
@@ -93,22 +95,6 @@ private theorem matrixCap_basis (i j : ι) : matrixCap b B (b i ⊗ₜ b j) = B 
 
 end Maps
 
-/-- Expanding `b k` with the entries of a product of matrices which is the identity. -/
-private theorem sum_mul_smul_basis {X Y : Matrix ι ι R} (h : X * Y = 1) (k : ι) :
-    ∑ i, ∑ j, (X k i * Y i j) • b j = b k := by
-  calc ∑ i, ∑ j, (X k i * Y i j) • b j = ∑ j, (X * Y) k j • b j := by
-        rw [Finset.sum_comm]
-        simp only [Matrix.mul_apply, Finset.sum_smul]
-    _ = b k := by simp [h, Matrix.one_apply]
-
-private theorem tmul_smul_eq_one_tmul (r s : R) (m : M) :
-    r ⊗ₜ[R] (s • m) = (1 : R) ⊗ₜ[R] ((r * s) • m) := by
-  rw [mul_smul, ← TensorProduct.smul_tmul r (1 : R), smul_eq_mul, mul_one]
-
-private theorem smul_tmul_eq_tmul_one (r s : R) (m : M) :
-    (s • m) ⊗ₜ[R] r = ((r * s) • m) ⊗ₜ[R] (1 : R) := by
-  rw [mul_smul, TensorProduct.smul_tmul r (s • m) (1 : R), smul_eq_mul, mul_one]
-
 private theorem matrixCap_rTensor_comp_matrixCup_lTensor (h : B * C = 1) :
     (matrixCap b B).rTensor M ∘ₗ (TensorProduct.assoc R M M M).symm.toLinearMap ∘ₗ
         (matrixCup b C).lTensor M =
@@ -119,10 +105,10 @@ private theorem matrixCap_rTensor_comp_matrixCup_lTensor (h : B * C = 1) :
         simp only [matrixCup_one, TensorProduct.tmul_sum, TensorProduct.tmul_smul, map_sum,
           map_smul, TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul, matrixCap_basis]
     _ = (1 : R) ⊗ₜ[R] b k := by
-        rw [← sum_mul_smul_basis b h k]
+        rw [← Matrix.sum_sum_mul_smul_of_mul_eq_one h b k]
         simp only [TensorProduct.tmul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-          tmul_smul_eq_one_tmul (B k i) (C i j) (b j)
+          TensorProduct.tmul_smul_eq_one_tmul (B k i) (C i j) (b j)
     _ = (TensorProduct.lid R M).symm (TensorProduct.rid R M (b k ⊗ₜ[R] (1 : R))) := by
         rw [TensorProduct.rid_tmul, one_smul, TensorProduct.lid_symm_apply]
 
@@ -140,10 +126,10 @@ private theorem matrixCap_lTensor_comp_matrixCup_rTensor (h : C * B = 1) :
           map_smul, TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, matrixCap_basis,
           Matrix.transpose_apply]
     _ = b k ⊗ₜ[R] (1 : R) := by
-        rw [← sum_mul_smul_basis b h' k]
+        rw [← Matrix.sum_sum_mul_smul_of_mul_eq_one h' b k]
         simp only [TensorProduct.sum_tmul]
         exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦
-          smul_tmul_eq_tmul_one (B.transpose k j) (C.transpose j i) (b i)
+          TensorProduct.smul_tmul_eq_tmul_one (B.transpose k j) (C.transpose j i) (b i)
     _ = (TensorProduct.rid R M).symm (TensorProduct.lid R M ((1 : R) ⊗ₜ[R] b k)) := by
         rw [TensorProduct.lid_tmul, one_smul, TensorProduct.rid_symm_apply]
 
@@ -179,6 +165,7 @@ theorem matrixPairing_evaluation_apply_basis_tmul (h : B * C = 1) (i j : ι) :
 
 /-- **The closed circle** of the self-duality given by a matrix `B` with inverse `C` is
 `∑ᵢⱼ Cᵢⱼ Bᵢⱼ`. -/
+@[simp]
 theorem matrixPairing_circle (h : B * C = 1) :
     (matrixPairing b h).coevaluation' ≫ (matrixPairing b h).evaluation' =
       (∑ i, ∑ j, C i j * B i j) • 𝟙 (𝟙_ (ModuleCat.{u} R)) := by
@@ -210,25 +197,19 @@ section FinTwo
 
 variable (b : Module.Basis (Fin 2) R M)
 
-private theorem finTwo_mul_eq_one (q : Rˣ) :
-    !![0, (q : R); 1, 0] * !![0, 1; ((q⁻¹ : Rˣ) : R), 0] = 1 := by
-  simp [Matrix.one_fin_two]
-
-private theorem finTwo_mul_eq_one_neg (A : Rˣ) :
-    !![0, (A : R); -((A⁻¹ : Rˣ) : R), 0] * !![0, -(A : R); ((A⁻¹ : Rˣ) : R), 0] = 1 := by
-  simp [Matrix.one_fin_two]
-
 /-- For a unit `q`, the self-duality of a free module of rank two given by the matrix
 `!![0, q; 1, 0]`. Its closed circle is `q + q⁻¹`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def finTwoPairing (q : Rˣ) : ExactPairing (ModuleCat.of R M) (ModuleCat.of R M) :=
-  matrixPairing b (finTwo_mul_eq_one q)
+  matrixPairing b (B := !![0, (q : R); 1, 0]) (C := !![0, 1; ((q⁻¹ : Rˣ) : R), 0]) <| by
+    simp [Matrix.one_fin_two]
 
 /-- For a unit `A`, the self-duality of a free module of rank two given by the matrix
 `!![0, A; -A⁻¹, 0]`. Its closed circle is `-A² - A⁻²`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def finTwoPairingNeg (A : Rˣ) : ExactPairing (ModuleCat.of R M) (ModuleCat.of R M) :=
-  matrixPairing b (finTwo_mul_eq_one_neg A)
+  matrixPairing b (B := !![0, (A : R); -((A⁻¹ : Rˣ) : R), 0])
+    (C := !![0, -(A : R); ((A⁻¹ : Rˣ) : R), 0]) <| by simp [Matrix.one_fin_two]
 
 -- The lemmas on `finTwoPairing` and `finTwoPairingNeg` are not `@[simp]`: `simp` sees through these
 -- definitions and uses the lemmas on `matrixPairing`.
@@ -239,34 +220,11 @@ theorem finTwoPairing_coevaluation_apply (q : Rˣ) (r : R) :
       r • (b 0 ⊗ₜ[R] b 1 + ((q⁻¹ : Rˣ) : R) • b 1 ⊗ₜ[R] b 0) :=
   (matrixPairing_coevaluation_apply b _ r).trans (by simp [Fin.sum_univ_two])
 
-/-- The evaluation of `finTwoPairing`. -/
-theorem finTwoPairing_evaluation_apply_tmul (q : Rˣ) (x y : M) :
-    (finTwoPairing b q).evaluation'.hom (x ⊗ₜ[R] y) =
-      Matrix.toBilin b !![0, (q : R); 1, 0] x y :=
-  matrixPairing_evaluation_apply_tmul b _ x y
-
-/-- The evaluation of `finTwoPairing` on basis vectors. -/
-theorem finTwoPairing_evaluation_apply_basis_tmul (q : Rˣ) (i j : Fin 2) :
-    (finTwoPairing b q).evaluation'.hom (b i ⊗ₜ[R] b j) = !![0, (q : R); 1, 0] i j :=
-  matrixPairing_evaluation_apply_basis_tmul b _ i j
-
 /-- The coevaluation of `finTwoPairingNeg`. -/
 theorem finTwoPairingNeg_coevaluation_apply (A : Rˣ) (r : R) :
     (finTwoPairingNeg b A).coevaluation'.hom r =
       r • (-(A : R) • b 0 ⊗ₜ[R] b 1 + ((A⁻¹ : Rˣ) : R) • b 1 ⊗ₜ[R] b 0) :=
   (matrixPairing_coevaluation_apply b _ r).trans (by simp [Fin.sum_univ_two])
-
-/-- The evaluation of `finTwoPairingNeg`. -/
-theorem finTwoPairingNeg_evaluation_apply_tmul (A : Rˣ) (x y : M) :
-    (finTwoPairingNeg b A).evaluation'.hom (x ⊗ₜ[R] y) =
-      Matrix.toBilin b !![0, (A : R); -((A⁻¹ : Rˣ) : R), 0] x y :=
-  matrixPairing_evaluation_apply_tmul b _ x y
-
-/-- The evaluation of `finTwoPairingNeg` on basis vectors. -/
-theorem finTwoPairingNeg_evaluation_apply_basis_tmul (A : Rˣ) (i j : Fin 2) :
-    (finTwoPairingNeg b A).evaluation'.hom (b i ⊗ₜ[R] b j) =
-      !![0, (A : R); -((A⁻¹ : Rˣ) : R), 0] i j :=
-  matrixPairing_evaluation_apply_basis_tmul b _ i j
 
 /-- The closed circle of `finTwoPairing b q` is `q + q⁻¹`. -/
 theorem finTwoPairing_circle (q : Rˣ) :
@@ -294,4 +252,4 @@ theorem finTwoPairing_evaluation_comp_coevaluation_eq (A : Rˣ) :
 
 end FinTwo
 
-end ModuleCat
+end Module.Basis
