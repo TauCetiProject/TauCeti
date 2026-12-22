@@ -36,6 +36,10 @@ coboundaries by exactness of the Amitsur complex
 (`TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq`), and once they vanish so is `t`. When `C = 1`,
 the two pullbacks of `W` agree, and its coefficients lie in `R`.
 
+This splitting is the faithfully flat analogue of the dévissage for Galois cocycles in
+`TauCeti.AlgebraicGeometry.EllipticCurve.Twist.Descent`
+(`WeierstrassCurve.VariableChange.exists_eq_mul_map_inv`), whose order of steps it follows.
+
 ## Main definitions
 
 * `WeierstrassCurve.VariableChange.evalPair`: the value of a change of variables over `S ⊗[R] S`
@@ -395,7 +399,7 @@ theorem VariableChange.IsDescentCocycle.exists_notMem_and_smul_map_eq_map
     (by
       have h := congrArg (fun C ↦ (C.u : S ⊗[R] (S ⊗[R] S))) (isDescentCocycle_iff.mp hC)
       simpa only [mul_def, Units.val_mul, coe_evalPair_u, lift_includeLeft_includeRight_comp,
-        lift_comp_includeLeft_comp_includeRight] using h) hI
+        lift_comp_includeLeft_comp_includeRight'] using h) hI
   refine ⟨f, hf, fun R' _ _ _ ↦ ?_⟩
   refine exists_smul_map_eq_map hC hW _ (isUnit_of_mul_isUnit_left (y := includeRight n) ?_) hm
   rw [← _root_.map_mul, hmn, AlgHom.commutes, IsScalarTower.algebraMap_apply R R']

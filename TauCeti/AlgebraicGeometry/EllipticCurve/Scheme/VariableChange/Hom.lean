@@ -19,8 +19,9 @@ Let `φ : R →+* R'` be a ring homomorphism, `W` a Weierstrass curve over `R` a
 A change of variables `C` over `R'` with `C • W.map φ = V` induces a morphism
 `projModel V ⟶ projModel W` over `Spec φ`, the isomorphism with `projModel (W.map φ)` followed by
 base change (`WeierstrassCurve.projModelHom`). These are the morphisms of a category fibred over
-affine schemes: the composite of the morphisms given by `(ψ, C')` and `(φ, C)` is the one given
-by `(ψ.comp φ, C' * C.map ψ)` (`WeierstrassCurve.projModelHom_comp`).
+affine schemes: the identity is the morphism given by `(id, 1)`
+(`WeierstrassCurve.projModelHom_id`), and the composite of the morphisms given by `(ψ, C')` and
+`(φ, C)` is the one given by `(ψ.comp φ, C' * C.map ψ)` (`WeierstrassCurve.projModelHom_comp`).
 
 By the classification of pointed isomorphisms of projective Weierstrass models, every cartesian
 square over `Spec φ` which preserves the zero sections is given by a unique change of variables
@@ -35,7 +36,8 @@ isomorphisms between iterated coefficient extensions, absorbs the identification
 
 ## Main results
 
-* `WeierstrassCurve.projModelHom_comp`: the composition law.
+* `WeierstrassCurve.projModelHom_id` and `WeierstrassCurve.projModelHom_comp`: the identity and
+  composition laws.
 * `WeierstrassCurve.isPullback_projModelHom`: the morphism is a base change.
 * `WeierstrassCurve.isKernelPair_projModelBaseChange`: the kernel pair of a base change of
   projective models is the base change of the kernel pair.
@@ -78,6 +80,14 @@ theorem projModelHom_one (φ : R →+* R') :
     projModelHom φ 1 (one_smul _ (W.map φ)) = W.projModelBaseChange φ := by
   rw [projModelHom_def, projModelVariableChangeIso_one, eqToIso.hom, eqToHom_trans_assoc,
     eqToHom_refl, Category.id_comp]
+
+/-- The morphism given by the identity of `R` and the trivial change of variables is the
+identity. -/
+@[simp]
+theorem projModelHom_id (h : (1 : VariableChange R) • W.map (.id R) = W) :
+    projModelHom (.id R) 1 h = 𝟙 W.projModel := by
+  rw [projModelHom_def, projModelVariableChangeIso_one, projModelBaseChange_id, eqToIso.hom,
+    eqToHom_trans, eqToHom_trans, eqToHom_refl]
 
 /-- The morphism `projModelHom φ C h` lies over `Spec φ`. -/
 @[reassoc (attr := simp)]

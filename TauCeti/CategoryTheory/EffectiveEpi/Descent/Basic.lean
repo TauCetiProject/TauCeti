@@ -41,7 +41,9 @@ In the language of descent data (`TauCeti.DescentDatum`), a morphism
 descent condition. So base change from objects over `S` to descent data relative to `p` is fully
 faithful (`DescentDatum.baseChangeHomEquiv`). This is the uniqueness half of effective descent of
 objects: an object `X` over `S` with an isomorphism of descent data `baseChange p X ≅ D` is unique
-up to a unique isomorphism compatible with the descent data (`DescentDatum.Hom.descendIso`).
+up to a unique isomorphism compatible with the descent data (`DescentDatum.Hom.descendIso`). This
+isomorphism carries a section of one object to a section of the other if their base changes
+correspond (`DescentDatum.Hom.comp_descendIso_hom_left`).
 In particular, if every base change of `p` is an effective epimorphism, then base change along `p`
 reflects isomorphisms (`TauCeti.reflectsIsomorphisms_pullback`).
 
@@ -63,7 +65,8 @@ effective fpqc (and fppf) descent of sections and morphisms of schemes.
   to morphisms of canonical descent data.
 * `TauCeti.DescentDatum.Hom.descendIso`: the isomorphism between two objects over `S` whose
   canonical descent data are isomorphic to the same descent datum, unique by
-  `DescentDatum.Hom.eq_descendIso`.
+  `DescentDatum.Hom.eq_descendIso`, and compatible with sections by
+  `DescentDatum.Hom.comp_descendIso_hom_left`.
 * `TauCeti.reflectsIsomorphisms_pullback`: base change along `p` reflects isomorphisms.
 
 ## References
@@ -396,6 +399,30 @@ theorem Hom.eq_descendIso (e : X ≅ Y) (he : g.comp (baseChangeHom p e.hom) = f
     e = f.descendIso g := by
   ext1
   rw [descendIso_hom, ← he, ← Hom.comp_assoc, inv_comp_self, Hom.id_comp, descend_baseChangeHom]
+
+/-- **Uniqueness of effective descent, with sections.** Let `x` and `y` be sections of `X` and `Y`
+over `S` whose base changes to `S'` correspond to the same section under `f` and `g`. Then the
+isomorphism `Hom.descendIso f g : X ≅ Y` carries `x` to `y`. -/
+theorem Hom.comp_descendIso_hom_left {x : S ⟶ X.left} {y : S ⟶ Y.left} (hx : x ≫ X.hom = 𝟙 S)
+    (hy : y ≫ Y.hom = 𝟙 S)
+    (h : pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫ f.hom.left =
+      pullbackSection Y.hom p (p ≫ y) (by simp [hy]) ≫ g.hom.left) :
+    x ≫ (f.descendIso g).hom.left = y := by
+  -- `p` is an epimorphism, as its base change to `X` is one and `X` has a section
+  have : Epi p := ⟨fun u v huv ↦ by
+    have h' : X.hom ≫ u = X.hom ≫ v := by
+      rw [← cancel_epi (pullback.fst X.hom p), pullback.condition_assoc, pullback.condition_assoc,
+        huv]
+    simpa [reassoc_of% hx] using x ≫= h'⟩
+  have hg : pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫ (g.inv.comp f).hom.left =
+      pullbackSection Y.hom p (p ≫ y) (by simp [hy]) := by
+    rw [Hom.comp_hom, Hom.inv_hom, Over.comp_left, reassoc_of% h, ← Over.comp_left,
+      IsIso.hom_inv_id]
+    exact Category.comp_id _
+  have h' := pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫=
+    Hom.fst_comp_descend_left (g.inv.comp f)
+  rw [reassoc_of% hg, pullbackSection_fst, pullbackSection_fst_assoc, Category.assoc] at h'
+  rwa [Hom.descendIso_hom, ← cancel_epi p]
 
 end Iso
 

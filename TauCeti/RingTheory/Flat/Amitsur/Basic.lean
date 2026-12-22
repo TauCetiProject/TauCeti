@@ -213,7 +213,7 @@ theorem exists_tmul_one_sub_one_tmul_eq {R S : Type*} [CommRing R] [CommRing S] 
       lift (includeLeft : S →ₐ[R] S ⊗[R] (S ⊗[R] S)) (includeRight.comp includeRight)
           (fun _ _ ↦ .all _ _) c) :
     ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c := by
-  rw [lift_includeLeft_includeRight_comp, lift_comp_includeLeft_comp_includeRight,
+  rw [lift_includeLeft_includeRight_comp, lift_comp_includeLeft_comp_includeRight',
     lift_includeLeft_includeRight_comp] at h
   refine exists_includeLeftSubRight_eq c ?_
   rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h,

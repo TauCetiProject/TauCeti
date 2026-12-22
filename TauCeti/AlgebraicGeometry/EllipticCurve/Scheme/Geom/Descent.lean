@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.CategoryTheory.EffectiveEpi.Descent.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Points
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 
 import TauCeti.AlgebraicGeometry.Descent.Gluing
@@ -16,7 +17,6 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.CategoryTheory.EffectiveEpi.Descent.DescentDatum
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Points
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.ReflectsIsomorphisms
 
@@ -547,24 +547,7 @@ private theorem nonempty_atlas
   choose k hk hkz using fun s ↦ exists_isPullback_of_localModel D f hzero (φ s) (hφ s) (hφz s)
   exact ⟨{
     index := S
-    chart s := {
-      base := Spec (.of (A' s))
-      baseMap := g' s
-      baseMap_open := hg' s
-      ring := .of (A' s)
-      baseIso := .refl _
-      equation := W₀ s
-      equation_elliptic := hW s
-      pullbackCarrier := (W₀ s).projModel
-      toTotal := k s
-      toBase := (W₀ s).projModelOver
-      isPullback := hk s
-      modelIso := .refl _
-      modelIso_over := by simp
-      pulledZero := (W₀ s).projModelZero
-      pulledZero_toBase := projModelZero_projModelOver _
-      pulledZero_toTotal := hkz s
-      modelIso_zero := by simp }
+    chart s := .ofIsPullback (g' s) (W₀ s) (k s) (hk s) (hkz s)
     covers s := ⟨s, hs s⟩ }⟩
 
 end Main
@@ -586,35 +569,34 @@ carries the zero section to the zero section. -/
 theorem exists_baseChange_hom_isIso [Surjective p] [Flat p] [QuasiCompact p]
     (E : EllipticCurveGeom S')
     (D : DescentDatum p (Over.mk E.structureMap))
-    (hD : pullback.lift (pullback.fst p p) (pullback.snd p p ≫ E.zero)
-      (by simp [pullback.condition]) ≫ D.act = pullback.fst p p ≫ E.zero) :
+    (hD : D.smul (pullback.fst p p) (pullback.snd p p ≫ E.zero) (by simp [pullback.condition]) =
+      pullback.fst p p ≫ E.zero) :
     ∃ (E₀ : EllipticCurveGeom S) (f : Hom (baseChange p (Over.mk E₀.structureMap)) D),
-      IsIso f.hom ∧ pullback.lift (p ≫ E₀.zero) (𝟙 S') (by simp) ≫ f.hom.left = E.zero := by
+      IsIso f.hom ∧
+        pullbackSection E₀.structureMap p (p ≫ E₀.zero) (by simp) ≫ f.hom.left = E.zero := by
   have hD' {Z : Scheme.{u}} (s s' : Z ⟶ S') (h : s ≫ p = s' ≫ p) :
       D.smul s (s' ≫ E.zero) (by simp [h]) = s ≫ E.zero := by
     have := pullback.lift s s' h ≫= hD
-    rw [pullback.lift_fst_assoc, ← Category.assoc] at this
-    rw [← this, smul_def]
-    congr 1
-    apply pullback.hom_ext <;> simp
+    rw [D.comp_smul, pullback.lift_fst_assoc] at this
+    exact (D.smul_congr (by simp) (by simp) _).trans this
   obtain ⟨Y, f, hf⟩ := exists_hom_isIso D hD'
   have hfz : (E.zero ≫ (inv f.hom).left) ≫ pullback.snd Y.hom p = 𝟙 S' := by
     rw [Category.assoc]
     exact (congrArg (E.zero ≫ ·) (Over.w (inv f.hom))).trans E.zero_comp
   have hs : pullback.fst p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst Y.hom p =
       pullback.snd p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst Y.hom p := by
-    have h := f.inv.lift_act_comp_fst (pullback.fst p p) (pullback.snd p p ≫ E.zero)
-      (by simp [pullback.condition])
-    rw [reassoc_of% hD] at h
+    have h := f.inv.smul_comp (s := pullback.fst p p) (e := pullback.snd p p ≫ E.zero)
+      (by simp [pullback.condition]) =≫ pullback.fst Y.hom p
+    rw [hD, baseChange_smul_fst] at h
     simpa using h
   let zero : S ⟶ Y.left := descendSection p Y.hom (E.zero ≫ (inv f.hom).left) hs
   have hzero : p ≫ zero = E.zero ≫ (inv f.hom).left ≫ pullback.fst Y.hom p :=
     (comp_descendSection _ _ _ _).trans (Category.assoc _ _ _)
   refine ⟨⟨Y.left, Y.hom, zero, nonempty_atlas D hD' f hzero⟩, f, hf, ?_⟩
-  have h : pullback.lift (p ≫ zero) (𝟙 S') (by
-      rw [Category.assoc, descendSection_comp _ _ _ hfz, Category.comp_id, Category.id_comp]) =
+  have h : pullbackSection Y.hom p (p ≫ zero) (by
+      rw [Category.assoc, descendSection_comp _ _ _ hfz, Category.comp_id]) =
         E.zero ≫ (inv f.hom).left :=
-    .trans (by ext <;> simp [hzero]) (pullbackSection_descendSection p Y.hom _ hfz hs)
+    pullbackSection_descendSection p Y.hom _ hfz hs
   refine (congrArg (· ≫ f.hom.left) h).trans ?_
   rw [Category.assoc, ← Over.comp_left, IsIso.inv_hom_id]
   exact Category.comp_id _
@@ -631,23 +613,9 @@ theorem zero_comp_descendIso_hom_left {E₀ E₁ : EllipticCurveGeom S}
     {X : Over S'} {D : DescentDatum p X} {z : S' ⟶ X.left}
     (f₀ : Hom (baseChange p (Over.mk E₀.structureMap)) D) [IsIso f₀.hom]
     (f₁ : Hom (baseChange p (Over.mk E₁.structureMap)) D) [IsIso f₁.hom]
-    (h₀ : pullback.lift (p ≫ E₀.zero) (𝟙 S') (by simp) ≫ f₀.hom.left = z)
-    (h₁ : pullback.lift (p ≫ E₁.zero) (𝟙 S') (by simp) ≫ f₁.hom.left = z) :
-    E₀.zero ≫ (f₀.descendIso f₁).hom.left = E₁.zero := by
-  -- `p` is an epimorphism, as its base change to `E₀` is one and `E₀` has a section
-  have : Epi p := ⟨fun u v h ↦ by
-    have h' : (Over.mk E₀.structureMap).hom ≫ u = (Over.mk E₀.structureMap).hom ≫ v := by
-      rw [← cancel_epi (pullback.fst (Over.mk E₀.structureMap).hom p), pullback.condition_assoc,
-        pullback.condition_assoc, h]
-    simpa using E₀.zero ≫= h'⟩
-  have h : z ≫ (inv f₁.hom).left = pullback.lift (p ≫ E₁.zero) (𝟙 S') (by simp) := by
-    rw [← h₁, Category.assoc, ← Over.comp_left, IsIso.hom_inv_id]
-    exact Category.comp_id _
-  have h' := Hom.fst_comp_descend_left (f₁.inv.comp f₀)
-  rw [Hom.comp_hom, Hom.inv_hom, Over.comp_left, Category.assoc] at h'
-  have h'' := pullback.lift (p ≫ E₀.zero) (𝟙 S') (by simp) ≫= h'
-  rw [reassoc_of% h₀, reassoc_of% h] at h''
-  rw [← cancel_epi p, Hom.descendIso_hom]
-  simpa using h''
+    (h₀ : pullbackSection E₀.structureMap p (p ≫ E₀.zero) (by simp) ≫ f₀.hom.left = z)
+    (h₁ : pullbackSection E₁.structureMap p (p ≫ E₁.zero) (by simp) ≫ f₁.hom.left = z) :
+    E₀.zero ≫ (f₀.descendIso f₁).hom.left = E₁.zero :=
+  f₀.comp_descendIso_hom_left f₁ E₀.zero_comp E₁.zero_comp (h₀.trans h₁.symm)
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

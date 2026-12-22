@@ -84,7 +84,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   `Algebra.TensorProduct.liftRingHom x y h` for a commutative target.
 * `Algebra.TensorProduct.productMap_eq_lift`: the product map is the tensor lift.
 * `Algebra.TensorProduct.lift_comp_includeLeft_comp_includeRight`: an algebra map out of `A ⊗[R] B`
-  is the lift of its restrictions to the two factors, for any target.
+  is the lift of its restrictions to the two factors, for any target. It is stated for `S`-algebra
+  maps, where `A` is an `S`-algebra over `R`; the primed variant is the case `S = R`.
 * `Algebra.TensorProduct.lift_includeLeft_includeRight_comp`: the lift of `a ↦ a ⊗ 1` and
   `b ↦ 1 ⊗ g b` is `id ⊗ g`. In the tensor cube of `S`, this identifies the maps given by the first
   and second, or first and third, coordinates with the insertions of a tensor factor `1`.
@@ -348,23 +349,32 @@ theorem productMap_eq_lift {R A B S : Type*} [CommSemiring R] [Semiring A] [Semi
 
 section Lift
 
-variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-  [Semiring C] [Algebra R C]
+variable {R S A B C : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
 
 /-- An algebra map out of a tensor product is the lift of its restrictions to the two factors. -/
 @[simp]
-theorem lift_comp_includeLeft_comp_includeRight (φ : A ⊗[R] B →ₐ[R] C)
-    (h : ∀ a b, Commute (φ.comp includeLeft a) (φ.comp includeRight b)) :
-    lift (φ.comp includeLeft) (φ.comp includeRight) h = φ := by
+theorem lift_comp_includeLeft_comp_includeRight [Algebra S A] [IsScalarTower R S A] [Algebra S C]
+    [IsScalarTower R S C] (φ : A ⊗[R] B →ₐ[S] C)
+    (h : ∀ a b, Commute (φ.comp includeLeft a) ((φ.restrictScalars R).comp includeRight b)) :
+    lift (φ.comp includeLeft) ((φ.restrictScalars R).comp includeRight) h = φ := by
   ext <;> simp
+
+/-- Variant of `lift_comp_includeLeft_comp_includeRight` with the same base that doesn't need
+`restrictScalars`. -/
+@[simp]
+theorem lift_comp_includeLeft_comp_includeRight' (φ : A ⊗[R] B →ₐ[R] C)
+    (h : ∀ a b, Commute (φ.comp includeLeft a) (φ.comp includeRight b)) :
+    lift (φ.comp includeLeft) (φ.comp includeRight) h = φ :=
+  lift_comp_includeLeft_comp_includeRight φ h
 
 /-- The lift of the first inclusion and of an algebra map followed by the second inclusion is the
 base change of the algebra map. -/
 @[simp]
-theorem lift_includeLeft_includeRight_comp (g : B →ₐ[R] C)
-    (h : ∀ (a : A) (b : B), Commute ((includeLeft : A →ₐ[R] A ⊗[R] C) a)
+theorem lift_includeLeft_includeRight_comp [Algebra S A] [IsScalarTower R S A] (g : B →ₐ[R] C)
+    (h : ∀ (a : A) (b : B), Commute ((includeLeft : A →ₐ[S] A ⊗[R] C) a)
       ((includeRight : C →ₐ[R] A ⊗[R] C).comp g b)) :
-    lift includeLeft (includeRight.comp g) h = map (.id R A) g := by
+    lift (includeLeft : A →ₐ[S] A ⊗[R] C) (includeRight.comp g) h = map (.id S A) g := by
   ext <;> simp
 
 end Lift
