@@ -623,6 +623,22 @@ end Functoriality
 
 /-! ### Self principal parts and order one -/
 
+section JetDerivation
+
+variable (R A : Type*) [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- The derivation `A → PrincipalParts R A A 1` induced by the universal first-order jet,
+sending `a` to `jet 1 a - a • jet 1 1`. -/
+def jetDerivation : Derivation R A (PrincipalParts R A A 1) :=
+  (jet R A A 1).derivationOfMemDifferentialOperatorsOne (jet_mem_differentialOperators 1)
+
+@[simp]
+theorem jetDerivation_apply (a : A) :
+    jetDerivation R A a = jet R A A 1 a - a • jet R A A 1 1 := by
+  simp [jetDerivation]
+
+end JetDerivation
+
 section AlgebraAndOrderOne
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
@@ -637,28 +653,19 @@ def selfEquiv (m : ℕ) :
 
 @[simp]
 theorem selfEquiv_mkQ (m : ℕ) (z : A ⊗[R] A) :
-    selfEquiv R A m (mkQ R A A m z) = Ideal.Quotient.mk _ z :=
-  (rfl)
+    selfEquiv R A m (mkQ R A A m z) = Ideal.Quotient.mk _ z := by
+  rw [selfEquiv, mkQ_apply, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    Submodule.Quotient.restrictScalarsEquiv_mk, Ideal.Quotient.mk_eq_mk]
 
 @[simp]
 theorem selfEquiv_jet (m : ℕ) (a : A) :
-    selfEquiv R A m (jet R A A m a) = Ideal.Quotient.mk _ ((1 : A) ⊗ₜ[R] a) :=
-  (rfl)
+    selfEquiv R A m (jet R A A m a) = Ideal.Quotient.mk _ ((1 : A) ⊗ₜ[R] a) := by
+  rw [jet_apply, selfEquiv_mkQ]
 
 @[simp]
 theorem selfEquiv_symm_mk (m : ℕ) (z : A ⊗[R] A) :
-    (selfEquiv R A m).symm (Ideal.Quotient.mk _ z) = mkQ R A A m z :=
-  (rfl)
-
-/-- The derivation `A → PrincipalParts R A A 1` induced by the universal first-order jet,
-sending `a` to `jet 1 a - a • jet 1 1`. -/
-def jetDerivation : Derivation R A (PrincipalParts R A A 1) :=
-  (jet R A A 1).derivationOfMemDifferentialOperatorsOne (jet_mem_differentialOperators 1)
-
-@[simp]
-theorem jetDerivation_apply (a : A) :
-    jetDerivation R A a = jet R A A 1 a - a • jet R A A 1 1 := by
-  simp [jetDerivation]
+    (selfEquiv R A m).symm (Ideal.Quotient.mk _ z) = mkQ R A A m z := by
+  rw [LinearEquiv.symm_apply_eq, selfEquiv_mkQ]
 
 /-- First-order principal parts of `A` split canonically as `Ω[A⁄R] × A`, sending `jet 1 a` to
 `(KaehlerDifferential.D R A a, a)` and `(KaehlerDifferential.D R A a, b)` to
@@ -680,20 +687,20 @@ theorem oneEquiv_jet (a : A) :
 @[simp]
 theorem oneEquiv_symm_apply (ω : Ω[A⁄R]) (b : A) :
     (oneEquiv R A).symm (ω, b) =
-      (jetDerivation R A).liftKaehlerDifferential ω + b • jet R A A 1 1 :=
-  (rfl)
+      (jetDerivation R A).liftKaehlerDifferential ω + b • jet R A A 1 1 := by
+  simp [oneEquiv]
 
 @[simp]
 theorem oneEquiv_apply_fst (z : PrincipalParts R A A 1) :
     (oneEquiv R A z).1 =
       lift ⟨KaehlerDifferential.D R A,
-        (KaehlerDifferential.D R A).mem_differentialOperators_one⟩ z :=
-  (rfl)
+        (KaehlerDifferential.D R A).mem_differentialOperators_one⟩ z := by
+  simp [oneEquiv]
 
 @[simp]
 theorem oneEquiv_apply_snd (z : PrincipalParts R A A 1) :
-    (oneEquiv R A z).2 = counit R A A 1 z :=
-  (rfl)
+    (oneEquiv R A z).2 = counit R A A 1 z := by
+  simp [oneEquiv]
 
 end AlgebraAndOrderOne
 
