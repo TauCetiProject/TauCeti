@@ -22,7 +22,8 @@ cusp kernel of order `B` on `G_∞(s)` (`TauCeti.IsCuspKernel`), because the siz
 `∏_w ‖x_w‖`.
 
 The intended kernels are the discrete series kernels, formal degree times conjugate matrix
-coefficient, of parameters with a large gap. Their moments and decay are not treated here.
+coefficient, of parameters with a large gap. That they satisfy the local
+conditions is not proved here.
 
 ## Main results
 
