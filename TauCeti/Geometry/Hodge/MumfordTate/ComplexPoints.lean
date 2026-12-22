@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.ComplexPoints
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
-public import TauCeti.Geometry.Hodge.Dual.Rational
+public import TauCeti.Geometry.Hodge.Dual.Basic
 public import TauCeti.Geometry.Hodge.Morphism
 public import TauCeti.Geometry.Hodge.MumfordTate.Basic
 import Mathlib.Algebra.Algebra.Hom.Rat
@@ -198,15 +198,6 @@ theorem mumfordTateHopfIdeal_dual (hs : HodgeStructure hℂ n) :
     (toConv (hs.complexDelignePoint hℚ b g)))
   rw [pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear, ofConv_toConv,
     Matrix.GeneralLinearGroup.coe_inverseTranspose] at hinv
-  have hbasis : rationalBasis (isBaseChange_dualLatticeMap hℚ)
-      (isBaseChange_dualLatticeMap hℂ) b.dualBasis =
-      (rationalBasis hℚ hℂ b).dualBasis :=
-    Module.Basis.eq_of_apply_eq fun i ↦ rationalBasis_dualBasis hℚ b i
-  have haction : hs.dual.complexDeligneAction g = (hs.complexDeligneAction g⁻¹).dualMap := by
-    rw [← HodgeStructureOn.dual_complexDeligneAction]
-    refine hs.dual.addHom_ext_of_piece fun p x hx ↦ ?_
-    rw [hs.dual.complexDeligneAction_apply_of_mem g hx,
-      (HodgeStructureOn.dual hs).complexDeligneAction_apply_of_mem g (by simpa using hx)]
   have hinverse : ((pointToGeneralLinear d (toConv (hs.complexDelignePoint hℚ b g)))⁻¹).val =
       LinearMap.toMatrix (rationalBasis hℚ hℂ b) (rationalBasis hℚ hℂ b)
         (hs.complexDeligneAction g⁻¹) := by
@@ -215,8 +206,8 @@ theorem mumfordTateHopfIdeal_dual (hs : HodgeStructure hℂ n) :
       ← LinearMap.toMatrix_mul, ← map_mul]
     exact congrArg _ ((congrArg _ (mul_inv_cancel g)).trans (map_one _)) |>.trans
       (LinearMap.toMatrix_one _)
-  rw [hinv, map_genericMatrix_complexDelignePoint, hbasis, haction,
-    pointsMulEquiv_apply, hinverse]
+  rw [hinv, map_genericMatrix_complexDelignePoint, rationalBasis_dualBasis,
+    HodgeStructure.dual_complexDeligneAction, pointsMulEquiv_apply, hinverse]
   exact LinearMap.toMatrix_transpose _
 
 end Dual

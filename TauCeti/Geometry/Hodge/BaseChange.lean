@@ -63,6 +63,13 @@ imposed later as structure data.
   every purely rational vector of the ambient complexification.
 * `TauCeti.Hodge.rationalBasis` and `TauCeti.Hodge.latticeConjugation_toEquiv_rationalBasis`: the
   basis of the complexification induced by a rational basis, which lattice conjugation fixes.
+* `TauCeti.Hodge.rationalBasis_eq_map`: that basis is the base change of the rational basis, read
+  through `TauCeti.Hodge.rationalToComplexLinearEquiv`, and
+  `TauCeti.Hodge.toMatrix_rationalMapToComplex`: in such bases a complexified rational map has the
+  matrix of the rational map.
+* `TauCeti.Hodge.rationalToComplexMap_dual_apply` and `TauCeti.Hodge.rationalBasis_dualBasis`: for
+  the dual lattice, the values of the rational-to-complex map on rational vectors, and the basis
+  induced by the dual of a rational basis.
 * `TauCeti.Hodge.rationalToComplexSubmodule_conj`: the complexification of a rational subspace is
   stable under lattice-induced conjugation.
 * `TauCeti.Hodge.rationalToComplexSubmodule_sup`: complexification preserves joins of rational
@@ -358,6 +365,15 @@ theorem rationalBasis_apply {ι : Type*} (hℚ : IsBaseChange ℚ ιℚ) {hℂ :
     rationalBasis hℚ hℂ b i = rationalToComplexMap hℚ ιℂ (b i) :=
   IsBaseChange.basis_apply _ _ i
 
+/-- The induced basis is the base change of the rational basis, read through the comparison
+`ℂ ⊗[ℚ] Vℚ ≃ Vℂ`. -/
+theorem rationalBasis_eq_map {ι : Type*} (hℚ : IsBaseChange ℚ ιℚ) (hℂ : IsBaseChange ℂ ιℂ)
+    (b : Module.Basis ι ℚ Vℚ) : rationalBasis hℚ hℂ b =
+      (Algebra.TensorProduct.basis ℂ b).map (rationalToComplexLinearEquiv hℚ hℂ) :=
+  Module.Basis.eq_of_apply_eq fun i ↦ by
+    rw [rationalBasis_apply, Module.Basis.map_apply, Algebra.TensorProduct.basis_apply,
+      rationalToComplexLinearEquiv_one_tmul]
+
 /-- The lattice conjugation fixes a basis induced by a rational basis. -/
 theorem latticeConjugation_toEquiv_rationalBasis {ι : Type*} (hℚ : IsBaseChange ℚ ιℚ)
     {hℂ : IsBaseChange ℂ ιℂ} (b : Module.Basis ι ℚ Vℚ) (i : ι) :
@@ -365,6 +381,42 @@ theorem latticeConjugation_toEquiv_rationalBasis {ι : Type*} (hℚ : IsBaseChan
   simp
 
 end RationalBasis
+
+section RationalDual
+
+variable [Module.Free ℤ Vℤ] [Module.Finite ℤ Vℤ] (hℚ : IsBaseChange ℚ ιℚ) {hℂ : IsBaseChange ℂ ιℂ}
+
+/-- The rational-to-complex map of the dual lattice extends a rational functional complex-linearly:
+it takes the same rational values on rational vectors. -/
+@[simp]
+theorem rationalToComplexMap_dual_apply (φ : Module.Dual ℚ Vℚ) (x : Vℚ) :
+    rationalToComplexMap (isBaseChange_dualLatticeMap hℚ) (dualLatticeMap hℂ) φ
+        (rationalToComplexMap hℚ ιℂ x) =
+      algebraMap ℚ ℂ (φ x) := by
+  induction φ using (isBaseChange_dualLatticeMap hℚ).inductionOn with
+  | tmul f =>
+    induction x using hℚ.inductionOn with
+    | tmul v => simp
+    | smul q x hx =>
+      rw [rationalToComplexMap_smul, map_smul, hx, map_smul, smul_eq_mul, smul_eq_mul,
+        map_mul]
+    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, map_add]
+  | smul q φ hφ =>
+    rw [rationalToComplexMap_smul, LinearMap.smul_apply, LinearMap.smul_apply, hφ, smul_eq_mul,
+      smul_eq_mul, map_mul]
+  | add φ ψ hφ hψ => rw [map_add, LinearMap.add_apply, LinearMap.add_apply, hφ, hψ, map_add]
+
+/-- The basis of the complex dual induced by the dual of a rational basis is the dual of the
+induced basis. -/
+theorem rationalBasis_dualBasis {ι : Type*} [Finite ι] [DecidableEq ι] (b : Module.Basis ι ℚ Vℚ) :
+    rationalBasis (isBaseChange_dualLatticeMap hℚ) (isBaseChange_dualLatticeMap hℂ) b.dualBasis =
+      (rationalBasis hℚ hℂ b).dualBasis := by
+  refine Module.Basis.eq_of_apply_eq fun i ↦ (rationalBasis hℚ hℂ b).ext fun j ↦ ?_
+  rw [rationalBasis_apply, Module.Basis.dualBasis_apply_self, rationalBasis_apply,
+    rationalToComplexMap_dual_apply, Module.Basis.dualBasis_apply_self]
+  split_ifs <;> simp
+
+end RationalDual
 
 /-- The complexification of a rational subspace is stable under lattice-induced conjugation. -/
 @[simp]
@@ -435,15 +487,6 @@ theorem rationalMapToComplex_rationalToComplexMap
   rw [← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
     ← rationalToComplexLinearEquiv_one_tmul h'ℚ h'ℂ,
     rationalMapToComplex_rationalToComplexLinearEquiv_tmul]
-
-/-- The induced basis is the base change of the rational basis, read through the comparison
-`ℂ ⊗[ℚ] Vℚ ≃ Vℂ`. -/
-private theorem rationalBasis_eq_map {ι : Type*} (hℚ : IsBaseChange ℚ ιℚ) (hℂ : IsBaseChange ℂ ιℂ)
-    (b : Module.Basis ι ℚ Vℚ) : rationalBasis hℚ hℂ b =
-      (Algebra.TensorProduct.basis ℂ b).map (rationalToComplexLinearEquiv hℚ hℂ) :=
-  Module.Basis.eq_of_apply_eq fun i ↦ by
-    rw [rationalBasis_apply, Module.Basis.map_apply, Algebra.TensorProduct.basis_apply,
-      rationalToComplexLinearEquiv_one_tmul]
 
 /-- The matrix of the complexification of a rational linear map, in the bases induced by rational
 bases, is the image of its rational matrix. -/

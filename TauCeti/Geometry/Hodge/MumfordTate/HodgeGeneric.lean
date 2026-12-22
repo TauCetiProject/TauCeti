@@ -172,7 +172,7 @@ theorem isHodgeGeneric_iff : P.IsHodgeGeneric hℚ ↔
       rw [LinearEquiv.refl_toLinearMap, rationalMapToComplex_id]
       exact HodgeStructureOn.IsMorphism.id hs) M
     (by rw [LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id_eq_basis_toMatrix])
-  have hG := similitudeHopfIdeal_conjugate (P.isUnit_det_gramMatrix hℚ b') M
+  have hG := conjugate_similitudeHopfIdeal (P.isUnit_det_gramMatrix hℚ b') M
   rw [gramMatrix_def, LinearMap.BilinForm.toMatrix_mul_basis_toMatrix, ← gramMatrix_def,
     ← gramMatrix_def] at hG
   rw [hMT, ← hG] at h
@@ -260,9 +260,10 @@ theorem not_isHodgeGeneric_prod [Nontrivial Vℚ] [Nontrivial V'ℚ]
   · exact hx (by simpa using h1)
   · exact hy h0
 
-/-- **Rank two.** Every invertible matrix of size two is a similitude of an alternating form, but
-not of a symmetric one, so a polarized Hodge structure of rank two is Hodge generic exactly when its
-Mumford–Tate group is all of `GL₂`. -/
+/-- **Rank two.** Every invertible matrix of size two is a similitude of an alternating form, while
+the similitudes of a nondegenerate form which is not alternating are a proper subgroup of `GL₂`. So
+a polarized Hodge structure of rank two is Hodge generic exactly when its Mumford–Tate group is all
+of `GL₂`. -/
 theorem isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot (b : Module.Basis (Fin 2) ℚ Vℚ) :
     P.IsHodgeGeneric hℚ ↔ hs.mumfordTateHopfIdeal hℚ b = ⊥ := by
   have hG := P.isUnit_det_gramMatrix hℚ b

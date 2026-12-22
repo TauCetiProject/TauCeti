@@ -68,6 +68,8 @@ tensor product structure carries the tensor product action).
   `TauCeti.Hodge.HodgeStructureOn.dual_complexDeligneAction`,
   `TauCeti.Hodge.HodgeStructureOn.tensorProduct_complexDeligneAction`: compatibility with Tate
   twists, duals and tensor products.
+* `TauCeti.Hodge.HodgeStructure.dual_complexDeligneAction`: the action on the dual of an integral
+  Hodge structure.
 
 ## References
 
@@ -344,6 +346,18 @@ theorem tensorProduct_complexDeligneAction (hs₁ : HodgeStructureOn W₁ ω₁ 
 end TensorProduct
 
 end HodgeStructureOn
+
+/-- **Duals of integral Hodge structures**: the dual of an integral Hodge structure carries the
+contragredient action, as the dual of the complex Hodge structure does
+(`HodgeStructureOn.dual_complexDeligneAction`). -/
+theorem HodgeStructure.dual_complexDeligneAction {V Vℂ : Type*} [AddCommGroup V] [AddCommGroup Vℂ]
+    [Module ℂ Vℂ] {ιℂ : V →ₗ[ℤ] Vℂ} [Module.Free ℤ V] [Module.Finite ℤ V] {n : ℤ}
+    {hℂ : IsBaseChange ℂ ιℂ} (hs : HodgeStructure hℂ n) (f : WithConv (S →ₐ[ℝ] ℂ)) :
+    hs.dual.complexDeligneAction f = (hs.complexDeligneAction f⁻¹).dualMap := by
+  rw [← HodgeStructureOn.dual_complexDeligneAction]
+  refine hs.dual.addHom_ext_of_piece fun p x hx ↦ ?_
+  rw [hs.dual.complexDeligneAction_apply_of_mem f hx,
+    (HodgeStructureOn.dual hs).complexDeligneAction_apply_of_mem f (by simpa using hx)]
 
 /-! ### Polarizations -/
 

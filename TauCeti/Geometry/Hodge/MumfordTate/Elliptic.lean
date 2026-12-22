@@ -115,9 +115,9 @@ private theorem complexPeriodEquiv_complexDeligneAction (hℂ : IsBaseChange ℂ
   have key {p q : ℤ} {v : ℂ ⊗[ℝ] ℂ} (hv : v ∈ hodgeComponent ℂ p q) :
       Comodule.endOfPoint ℂ g.ofConv v = (characterGroup ℂ (.ofAdd (-p, -q)) g : ℂ) • v := by
     have h := endOfPoint_rTensor_of_mem_hodgeComponent g hv
-    have hid : LinearMap.rTensor ℂ (IsScalarTower.toAlgHom ℝ ℂ ℂ).toLinearMap v = v :=
-      LinearMap.congr_fun (LinearMap.rTensor_id ℂ ℂ) v
-    rwa [hid] at h
+    have hid : (IsScalarTower.toAlgHom ℝ ℂ ℂ).toLinearMap = LinearMap.id :=
+      LinearMap.ext fun _ ↦ by simp
+    rwa [hid, LinearMap.rTensor_id, LinearMap.id_apply] at h
   refine (homological J hℂ).addHom_ext_of_piece fun p x hx ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply,
     (homological J hℂ).complexDeligneAction_apply_of_mem g hx, map_smul]

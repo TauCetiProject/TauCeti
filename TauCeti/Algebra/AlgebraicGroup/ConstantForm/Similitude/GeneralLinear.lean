@@ -34,9 +34,11 @@ extra datum, because it is recovered from `h` through a nonzero entry of `G`.
 ## Main declarations
 
 * `TauCeti.GeneralLinear.similitudeHopfIdeal`: the Hopf ideal of `GSim(G)` in `O(GLₙ)`.
-* `TauCeti.GeneralLinear.similitudeHopfIdeal_toIdeal_le_ker_iff`: its points.
+* `TauCeti.GeneralLinear.similitudeHopfIdeal_toIdeal_le_ker_iff`: its points, and
+  `TauCeti.GeneralLinear.similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint_iff`: its rational
+  points.
 * `TauCeti.GeneralLinear.similitudeHopfIdeal_smul`: `GSim(c G) = GSim(G)` for `c ≠ 0`.
-* `TauCeti.GeneralLinear.similitudeHopfIdeal_conjugate`: `P GSim(Pᵀ G P) P⁻¹ = GSim(G)`, the
+* `TauCeti.GeneralLinear.conjugate_similitudeHopfIdeal`: `P GSim(Pᵀ G P) P⁻¹ = GSim(G)`, the
   change of basis.
 * `TauCeti.GeneralLinear.similitudeHopfIdeal_eq_bot_iff`: in rank two, `GSim(G) = GL₂` exactly for
   alternating forms.
@@ -136,13 +138,15 @@ private theorem exists_mul_mul_transpose_eq_smul_of_le_ker {G : Matrix (Fin n) (
           (ConstantFormSimilitude.multiplierCoord k n) := by
     rw [map_mul, map_mul, coordinateMap_generic, AlgHomClass.commutes, AlgHomClass.commutes,
       _root_.mul_assoc, ← map_mul (algebraMap k _), mul_inv_cancel₀ hij, map_one, mul_one]
+  -- the multiplier is a unit, with inverse its antipode, so the same holds for `φ t`
+  have hone := congrArg (ConstantFormSimilitude.coordinateMap k n G⁻¹).hom
+    (ConstantFormSimilitude.antipode_multiplierCoord_mul k n)
+  simp only [map_mul, map_one, HopfAlgebra.antipodeAlgHom_apply,
+    BialgHomClass.map_antipode] at hone
   have hunit : φ (HopfAlgebra.antipode k t) * φ t = 1 := by
     rw [← map_mul, ← sub_eq_zero, ← map_one φ, ← map_sub]
-    refine hker ?_
-    rw [map_sub, map_sub, map_mul, map_mul, map_one, map_one, BialgHomClass.map_antipode,
-      BialgHomClass.map_antipode, ht, ← BialgHomClass.map_antipode, ← map_mul,
-      ← HopfAlgebra.antipodeAlgHom_apply, ConstantFormSimilitude.antipode_multiplierCoord_mul,
-      map_one, sub_self]
+    exact hker (by simp only [map_sub, map_mul, map_one, BialgHomClass.map_antipode, ht, hone,
+      sub_self])
   refine ⟨⟨φ t, φ (HopfAlgebra.antipode k t), by rw [mul_comm, hunit], hunit⟩, ?_⟩
   rw [← hmap]
   ext a b
@@ -201,15 +205,16 @@ theorem similitudeHopfIdeal_toIdeal_le_ker_iff {G : Matrix (Fin n) (Fin n) k} (h
   exact ⟨exists_mul_mul_transpose_eq_smul_of_le_ker,
     fun ⟨_, hr⟩ ↦ le_ker_of_mul_mul_transpose_eq_smul hr⟩
 
-/-- A rational matrix `M` with `Mᵀ G M = r G` is a rational point of `GSim(G)`. -/
-theorem similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint
-    {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det)
-    (M : GL (Fin n) k) (r : kˣ) (h : M.valᵀ * G * M.val = (r : k) • G) :
+/-- **The rational points of `GSim(G)`**: an invertible matrix `M` over `k` is a point of `GSim(G)`
+exactly when `Mᵀ G M = r G` for some unit `r`. -/
+theorem similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint_iff
+    {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det) (M : GL (Fin n) k) :
     (similitudeHopfIdeal G).toIdeal ≤
-      RingHom.ker ((generalLinearToPoint (R := k) n M).ofConv : coordinateHopfAlgebra k n →+* k) :=
-  (similitudeHopfIdeal_toIdeal_le_ker_iff hG _).mpr ⟨r, by
-    simpa only [map_genericMatrix_generalLinearToPoint, Algebra.algebraMap_self, RingHom.coe_id,
-      Matrix.map_id] using h⟩
+        RingHom.ker ((generalLinearToPoint (R := k) n M).ofConv : coordinateHopfAlgebra k n →+* k) ↔
+      ∃ r : kˣ, M.valᵀ * G * M.val = (r : k) • G := by
+  simpa only [map_genericMatrix_generalLinearToPoint, Algebra.algebraMap_self, RingHom.coe_id,
+    Matrix.map_id] using
+    similitudeHopfIdeal_toIdeal_le_ker_iff hG (generalLinearToPoint (R := k) n M).ofConv
 
 /-- **Hopf ideals of similitudes are compared on points.** If every similitude of `G`, over every
 commutative `k`-algebra, is a similitude of `G'`, then `GSim(G)` is contained in `GSim(G')`. -/
@@ -244,14 +249,18 @@ theorem similitudeHopfIdeal_smul {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.d
     (similitudeHopfIdeal_le_of_forall hG hcG fun B _ _ M r h ↦ ⟨r, (key B M r).mpr h⟩)
     (similitudeHopfIdeal_le_of_forall hcG hG fun B _ _ M r h ↦ ⟨r, (key B M r).mp h⟩)
 
-/-- One inclusion of the change of basis, valid for every `G` and `P`. -/
+/-- A change of basis keeps the Gram matrix invertible. -/
+private theorem isUnit_det_transpose_mul_mul {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det)
+    (P : GL (Fin n) k) : IsUnit (P.valᵀ * G * P.val).det := by
+  simpa only [Matrix.det_mul, Matrix.det_transpose, IsUnit.mul_iff, Matrix.isUnits_det_units,
+    true_and, and_true] using hG
+
+/-- One inclusion of the change of basis. -/
 private theorem similitudeHopfIdeal_le_conjugate {G : Matrix (Fin n) (Fin n) k}
     (hG : IsUnit G.det) (P : GL (Fin n) k) :
     similitudeHopfIdeal G ≤ (similitudeHopfIdeal (P.valᵀ * G * P.val)).conjugate
       ((pointsMulEquiv (R := k) (A := k) n).symm P) := by
-  have hG' : IsUnit (P.valᵀ * G * P.val).det := by
-    simpa only [Matrix.det_mul, Matrix.det_transpose, IsUnit.mul_iff, Matrix.isUnits_det_units,
-      true_and, and_true] using hG
+  have hG' := isUnit_det_transpose_mul_mul hG P
   let I := (similitudeHopfIdeal (P.valᵀ * G * P.val)).toIdeal
   let π : coordinateHopfAlgebra k n →ₐ[k] coordinateHopfAlgebra k n ⧸ I := Ideal.Quotient.mkₐ k I
   have hπ : RingHom.ker (π : coordinateHopfAlgebra k n →+* coordinateHopfAlgebra k n ⧸ I) = I :=
@@ -293,14 +302,12 @@ private theorem similitudeHopfIdeal_le_conjugate {G : Matrix (Fin n) (Fin n) k}
 
 /-- **Change of basis.** For an invertible matrix `P`, conjugation by `P` carries the group of
 similitudes of `Pᵀ G P` onto that of `G`. -/
-theorem similitudeHopfIdeal_conjugate {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det)
+theorem conjugate_similitudeHopfIdeal {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det)
     (P : GL (Fin n) k) :
     (similitudeHopfIdeal (P.valᵀ * G * P.val)).conjugate
         ((pointsMulEquiv (R := k) (A := k) n).symm P) = similitudeHopfIdeal G := by
   refine le_antisymm ?_ (similitudeHopfIdeal_le_conjugate hG P)
-  have hG' : IsUnit (P.valᵀ * G * P.val).det := by
-    simpa only [Matrix.det_mul, Matrix.det_transpose, IsUnit.mul_iff, Matrix.isUnits_det_units,
-      true_and, and_true] using hG
+  have hG' := isUnit_det_transpose_mul_mul hG P
   have h := similitudeHopfIdeal_le_conjugate hG' P⁻¹
   have hback : (P⁻¹).valᵀ * (P.valᵀ * G * P.val) * (P⁻¹).val = G := by
     calc _ = ((P⁻¹).valᵀ * P.valᵀ) * G * (P.val * (P⁻¹).val) := by simp only [Matrix.mul_assoc]
@@ -318,13 +325,12 @@ theorem similitudeHopfIdeal_eq_bot_iff {G : Matrix (Fin 2) (Fin 2) k} (hG : IsUn
   refine ⟨fun h ↦ ?_, fun halt ↦ ?_⟩
   · have key (A : Matrix (Fin 2) (Fin 2) k) (hA : A.det ≠ 0) :
         ∃ r : k, Aᵀ * G * A = r • G := by
-      obtain ⟨r, hr⟩ := (similitudeHopfIdeal_toIdeal_le_ker_iff hG (generalLinearToPoint (R := k) 2
-        (Matrix.GeneralLinearGroup.mkOfDetNeZero A hA)).ofConv).mp fun x hx ↦ by
+      obtain ⟨r, hr⟩ := (similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint_iff hG
+        (Matrix.GeneralLinearGroup.mkOfDetNeZero A hA)).mp fun x hx ↦ by
           rw [HopfIdeal.mem_toIdeal, h, HopfIdeal.mem_bot] at hx
           rw [hx]
           exact zero_mem _
-      rw [map_genericMatrix_generalLinearToPoint, Algebra.algebraMap_self, RingHom.coe_id,
-        Matrix.map_id, Matrix.GeneralLinearGroup.val_mkOfDetNeZero] at hr
+      rw [Matrix.GeneralLinearGroup.val_mkOfDetNeZero] at hr
       exact ⟨r, hr⟩
     obtain ⟨r, hr⟩ := key !![1, 1; 0, 1] (by simp)
     obtain ⟨s, hs⟩ := key !![1, 0; 1, 1] (by simp)
