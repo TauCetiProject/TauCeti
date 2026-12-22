@@ -688,12 +688,6 @@ private theorem star_dotProduct_blockDiagonalPart_mulVec [Fintype n] (A : Matrix
     fun h ↦ absurd (Finset.mem_image_of_mem b (Finset.mem_univ i)) h]
   by_cases h : b i = b j <;> simp [h, eq_comm]
 
-omit [PartialOrder R] in
-private theorem IsHermitian.blockDiagonalPart {A : Matrix n n R} (hA : A.IsHermitian)
-    (b : n → α) : (A.blockDiagonalPart b).IsHermitian := by
-  ext i j
-  by_cases h : b i = b j <;> simp [h, eq_comm, hA.apply]
-
 /-- The block diagonal part of a positive semidefinite matrix is positive semidefinite, for every
 labelling `b` of the indices. -/
 theorem PosSemidef.blockDiagonalPart [AddLeftMono R] {A : Matrix n n R} (hA : A.PosSemidef)

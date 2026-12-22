@@ -100,7 +100,7 @@ theorem compactPart_add_noncompactPart [AddZeroClass R] (ε : n → α) (A : Mat
 /-- Conjugate transpose commutes with `compactPart`. -/
 @[simp] theorem conjTranspose_compactPart [AddMonoid R] [StarAddMonoid R] (ε : n → α)
     (A : Matrix n n R) : (compactPart ε A)ᴴ = compactPart ε Aᴴ := by
-  ext i j; by_cases h : ε i = ε j <;> simp [h, eq_comm]
+  simp only [compactPart_eq_blockDiagonalPart, conjTranspose_blockDiagonalPart]
 
 /-- Conjugate transpose commutes with `noncompactPart`. -/
 @[simp] theorem conjTranspose_noncompactPart [AddMonoid R] [StarAddMonoid R] (ε : n → α)
