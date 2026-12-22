@@ -293,8 +293,11 @@ theorem sum_smul_star_mul_nonneg {P : CStarMatrix n n ℂ} (hP : 0 ≤ P) (v : n
       ∑ k, star (∑ i, R k i • v i) * ∑ j, R k j • v j := by
     simp only [mul_apply, star_apply, Finset.sum_smul, Finset.mul_sum, Finset.sum_mul, star_sum,
       star_smul, smul_mul_smul]
-    exact (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans <| Finset.sum_comm.trans <|
-      Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+    let T (i j : n) (k : n) : A := (star (R k i) * R k j) • (star (v i) * v j)
+    calc ∑ i, ∑ j, ∑ k, T i j k
+        = ∑ i, ∑ k, ∑ j, T i j k := Fintype.sum_congr _ _ fun i => Finset.sum_comm
+      _ = ∑ k, ∑ i, ∑ j, T i j k := Finset.sum_comm
+      _ = ∑ k, ∑ j, ∑ i, T i j k := Fintype.sum_congr _ _ fun k => Finset.sum_comm
   rw [h]
   exact Finset.sum_nonneg fun k _ => star_mul_self_nonneg _
 

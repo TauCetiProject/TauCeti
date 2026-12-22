@@ -228,6 +228,14 @@ theorem eq_sum_smul_matrixUnit (M : CStarMatrix n n ℂ) :
     M = ∑ i, ∑ j, M i j • matrixUnit i j :=
   eq_sum_smul_ofMatrix_single_one M
 
+/-- A linear map out of the complex matrices is determined by its values on the matrix units:
+`φ M = ∑ Mᵢⱼ φ(e_ij)`. -/
+theorem map_eq_sum_smul_matrixUnit {E F : Type*} [AddCommMonoid E] [Module ℂ E]
+    [FunLike F (CStarMatrix n n ℂ) E] [LinearMapClass F ℂ (CStarMatrix n n ℂ) E] (φ : F)
+    (M : CStarMatrix n n ℂ) : φ M = ∑ i, ∑ j, M i j • φ (matrixUnit i j) := by
+  conv_lhs => rw [eq_sum_smul_matrixUnit M]
+  simp only [map_sum, map_smul]
+
 /-- `e_ij` is the image of `Matrix.single i j 1` under `CStarMatrix.ofMatrixStarAlgEquiv`. -/
 theorem matrixUnit_eq_ofMatrixStarAlgEquiv (i j : n) :
     matrixUnit i j = ofMatrixStarAlgEquiv (Matrix.single i j 1) :=

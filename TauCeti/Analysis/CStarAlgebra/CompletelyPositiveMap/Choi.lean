@@ -175,13 +175,20 @@ private theorem map_sum_sum_smul_nonneg {y : CStarMatrix n n B} (hy : 0 ≤ y) {
     simp only [Fintype.sum_prod_type, compStarAlgEquiv_apply, map_apply, CStarMatrix.mul_apply,
       star_apply, Finset.mul_sum, Finset.sum_mul, Finset.smul_sum, star_mul, mul_smul_comm,
       smul_mul_assoc, mul_assoc]
-    conv_rhs => rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    conv_rhs => rw [Finset.sum_comm]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    conv_rhs => rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun q _ => Finset.sum_comm
+    -- `T p q i j r` is the common summand, with block indices `p, q` and matrix indices `i, j`.
+    let T (p q : Fin k) (i j r : n) : B :=
+      M p q i j • (star (w p) * (star (z r i) * (z r j * w q)))
+    calc ∑ p, ∑ q, ∑ i, ∑ j, ∑ r, T p q i j r
+        = ∑ p, ∑ q, ∑ i, ∑ r, ∑ j, T p q i j r :=
+          Fintype.sum_congr _ _ fun p => Fintype.sum_congr _ _ fun q =>
+            Fintype.sum_congr _ _ fun i => Finset.sum_comm
+      _ = ∑ p, ∑ q, ∑ r, ∑ i, ∑ j, T p q i j r :=
+          Fintype.sum_congr _ _ fun p => Fintype.sum_congr _ _ fun q => Finset.sum_comm
+      _ = ∑ p, ∑ r, ∑ q, ∑ i, ∑ j, T p q i j r :=
+          Fintype.sum_congr _ _ fun p => Finset.sum_comm
+      _ = ∑ r, ∑ p, ∑ q, ∑ i, ∑ j, T p q i j r := Finset.sum_comm
+      _ = ∑ r, ∑ p, ∑ i, ∑ q, ∑ j, T p q i j r :=
+          Fintype.sum_congr _ _ fun r => Fintype.sum_congr _ _ fun p => Finset.sum_comm
   rw [key]
   exact Finset.sum_nonneg fun r _ => sum_smul_star_mul_nonneg hP _
 
@@ -217,13 +224,6 @@ theorem ofChoiMatrix_one (y : CStarMatrix n n B) (hy : 0 ≤ y) :
     ofChoiMatrix y hy 1 = ∑ i, y i i := by
   simp [ofChoiMatrix_apply, CStarMatrix.one_apply, ite_smul]
 
-/-- A completely positive map of `M_n(ℂ)` is determined by its values on the matrix units:
-`φ a = ∑ aᵢⱼ φ(e_ij)`. -/
-theorem apply_eq_sum_smul_matrixUnit (φ : CStarMatrix n n ℂ →CP B) (a : CStarMatrix n n ℂ) :
-    φ a = ∑ i, ∑ j, a i j • φ (matrixUnit i j) := by
-  conv_lhs => rw [eq_sum_smul_matrixUnit a]
-  simp only [map_sum, map_smul]
-
 end CompletelyPositiveMap
 
 namespace TauCeti
@@ -237,8 +237,7 @@ private theorem toLinearMap_ofChoiMatrix_map {φ : CStarMatrix n n ℂ →ₗ[�
     (h : 0 ≤ (ofMatrix (Matrix.of matrixUnit)).map φ) :
     (CompletelyPositiveMap.ofChoiMatrix _ h).toLinearMap = φ := by
   refine LinearMap.ext fun a => ?_
-  conv_rhs => rw [eq_sum_smul_matrixUnit a]
-  simp [CompletelyPositiveMap.ofChoiMatrix_apply]
+  simp [CompletelyPositiveMap.ofChoiMatrix_apply, map_eq_sum_smul_matrixUnit φ a]
 
 /-- **Choi's criterion for an arbitrary codomain.** A linear map `φ : M_n(ℂ) → B` into a C⋆-algebra
 is `n`-positive, `n` the number of rows, exactly when its Choi matrix `[φ(e_ij)]_ij ∈ M_n(B)` is
@@ -281,7 +280,7 @@ def choiEquiv : (CStarMatrix n n ℂ →CP B) ≃ {y : CStarMatrix n n B // 0 �
     TauCeti.isNPositive_card_iff_map_matrixUnit_nonneg.mp (φ.isNPositive _)⟩
   invFun y := ofChoiMatrix y.val y.property
   left_inv φ := by
-    exact DFunLike.ext _ _ fun a => by simp [ofChoiMatrix_apply, φ.apply_eq_sum_smul_matrixUnit a]
+    exact DFunLike.ext _ _ fun a => by simp [ofChoiMatrix_apply, map_eq_sum_smul_matrixUnit φ a]
   right_inv y := by
     ext i j
     simp
