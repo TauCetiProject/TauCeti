@@ -114,6 +114,12 @@ theorem LiftThrough.apply_coe {π : E →* G} {φ : Γ →* G} (σ : LiftThrough
     π (σ.val γ) = φ γ :=
   DFunLike.congr_fun σ.property γ
 
+/-- Two lifts are equal if they agree at each point. -/
+@[ext]
+theorem LiftThrough.ext {π : E →* G} {φ : Γ →* G} {σ τ : LiftThrough π φ}
+    (h : ∀ γ, σ.val γ = τ.val γ) : σ = τ :=
+  Subtype.ext (MonoidHom.ext h)
+
 end LiftThrough
 
 end MonoidHom

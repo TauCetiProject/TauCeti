@@ -115,7 +115,7 @@ private theorem exists_jet_derivative_eq (N : Subgroup G) [N.Normal] (ρ₀ : G 
     MonoidHom.comp_apply] at hc
   have h := congrArg (fun M : GL n (DualNumber (AdjoinRoot (Polynomial.X ^ (k + 1) : K[X]))) ↦
       ((M : Matrix n n (DualNumber (AdjoinRoot (Polynomial.X ^ (k + 1) : K[X])))) i j).snd)
-    (DualNumberLift.toHom_eq_firstOrderMatrix σ g)
+    (DualNumberLift.coe_eq_firstOrderMatrix σ g)
   simp only [coe_firstOrderMatrix, snd_dualNumberMatrix_apply, hc, neg_sub, sub_mul, mul_assoc,
     Units.inv_mul, mul_one] at h
   have hγg : (γ g : Matrix n n (AdjoinRoot (Polynomial.X ^ (k + 1) : K[X]))) =

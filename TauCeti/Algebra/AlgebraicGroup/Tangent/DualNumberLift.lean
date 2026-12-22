@@ -191,7 +191,7 @@ theorem smul_eq_self_iff_mem_invariants (σ : PointDualNumberLift φ)
     derivationMulEquivTangentKer R A B (.ofAdd x) • σ = σ ↔ x ∈ φ.adRep.ρ.invariants := by
   have key : derivationMulEquivTangentKer R A B (.ofAdd x) • σ = σ ↔
       ∀ γ, (derivationMulEquivTangentKer R A B (.ofAdd x) • σ).cocycleFun γ = σ.cocycleFun γ := by
-    refine ⟨fun h γ ↦ by rw [h], fun h ↦ Subtype.ext <| MonoidHom.ext fun γ ↦ ?_⟩
+    refine ⟨fun h γ ↦ by rw [h], fun h ↦ MonoidHom.LiftThrough.ext fun γ ↦ ?_⟩
     rw [← tangentPoint_cocycleFun_mul_dualNumberConstantPoint (_ • σ) γ,
       ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint σ γ, h γ]
   rw [key, Representation.mem_invariants]
@@ -228,7 +228,7 @@ noncomputable def cocycleEquiv : cocycles₁ φ.adRep ≃ PointDualNumberLift φ
   invFun σ := ⟨σ.cocycleFun, (mem_cocycles₁_iff (A := φ.adRep) _).2 fun γ δ ↦ by
     simpa using σ.cocycleFun_mul γ δ⟩
   left_inv c := cocycles₁_ext fun γ ↦ (cocycleFun_eq_iff _ γ _).2 rfl
-  right_inv σ := Subtype.ext <| MonoidHom.ext fun γ ↦
+  right_inv σ := MonoidHom.LiftThrough.ext fun γ ↦
     σ.tangentPoint_cocycleFun_mul_dualNumberConstantPoint γ
 
 @[simp]

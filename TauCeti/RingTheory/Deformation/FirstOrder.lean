@@ -188,7 +188,7 @@ def ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) : DualNumberLift 
          Rep.of_ρ, adRepresentation_apply] }, by ext1 g; simp⟩
 
 @[simp]
-theorem toHom_ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
+theorem coe_ofCocycle_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
     (ofCocycle ρ X).val g = firstOrderMatrix (ρ g) (X g) :=
   (rfl)
 
@@ -196,7 +196,7 @@ theorem toHom_ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G)
 def cocycleFun (σ : DualNumberLift ρ) (g : G) : Matrix n n A :=
   (dualNumberEquiv (σ.val g : Matrix n n (DualNumber A))).snd * ((ρ g)⁻¹ : GL n A)
 
-theorem toHom_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
+theorem coe_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
     σ.val g = firstOrderMatrix (ρ g) (σ.cocycleFun g) := by
   conv_lhs => rw [eq_firstOrderMatrix (σ.val g)]
   simp only [MonoidHom.LiftThrough.apply_coe, cocycleFun]
@@ -205,7 +205,7 @@ theorem cocycleFun_mem_cocycles₁ (σ : DualNumberLift ρ) :
     σ.cocycleFun ∈ cocycles₁ (Rep.of (adRepresentation ρ)) := by
   refine (mem_cocycles₁_iff _).2 fun g h ↦ firstOrderMatrix_injective (ρ (g * h)) ?_
   have := σ.val.map_mul g h
-  rw [toHom_eq_firstOrderMatrix, toHom_eq_firstOrderMatrix, toHom_eq_firstOrderMatrix,
+  rw [coe_eq_firstOrderMatrix, coe_eq_firstOrderMatrix, coe_eq_firstOrderMatrix,
     firstOrderMatrix_mul, ← map_mul] at this
   rw [this, add_comm, Rep.of_ρ, adRepresentation_apply]
 
@@ -215,8 +215,8 @@ def cocycleEquiv : cocycles₁ (Rep.of (adRepresentation ρ)) ≃ DualNumberLift
   toFun := ofCocycle ρ
   invFun σ := ⟨σ.cocycleFun, σ.cocycleFun_mem_cocycles₁⟩
   left_inv X := cocycles₁_ext fun g ↦
-    firstOrderMatrix_injective (ρ g) ((ofCocycle ρ X).toHom_eq_firstOrderMatrix g).symm
-  right_inv σ := Subtype.ext <| MonoidHom.ext fun g ↦ (σ.toHom_eq_firstOrderMatrix g).symm
+    firstOrderMatrix_injective (ρ g) ((ofCocycle ρ X).coe_eq_firstOrderMatrix g).symm
+  right_inv σ := MonoidHom.LiftThrough.ext fun g ↦ (σ.coe_eq_firstOrderMatrix g).symm
 
 @[simp]
 theorem cocycleEquiv_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
@@ -240,8 +240,8 @@ theorem cocycleFun_firstOrderMatrix_smul (σ : DualNumberLift ρ) (Y : Matrix n 
       σ.cocycleFun - (d₀₁ (Rep.of (adRepresentation ρ))).hom Y := by
   funext g
   apply firstOrderMatrix_injective (ρ g)
-  rw [← toHom_eq_firstOrderMatrix, MonoidHom.LiftThrough.coe_smul_apply,
-    toHom_eq_firstOrderMatrix, firstOrderMatrix_one_inv,
+  rw [← coe_eq_firstOrderMatrix, MonoidHom.LiftThrough.coe_smul_apply,
+    coe_eq_firstOrderMatrix, firstOrderMatrix_one_inv,
     firstOrderMatrix_mul, firstOrderMatrix_mul]
   simp only [one_mul, mul_one, Units.val_one, inv_one, Pi.sub_apply]
   congr 1
@@ -263,13 +263,13 @@ def restrict (f : G' →* G) (σ : DualNumberLift ρ) : DualNumberLift (ρ.comp 
     exact congr_arg (·.comp f) σ.property⟩
 
 @[simp]
-theorem toHom_restrict (f : G' →* G) (σ : DualNumberLift ρ) (g : G') :
+theorem coe_restrict_apply (f : G' →* G) (σ : DualNumberLift ρ) (g : G') :
     (restrict f σ).val g = σ.val (f g) :=
   (rfl)
 
 theorem restrict_smul (f : G' →* G) (β : glDualNumberKernel n A) (σ : DualNumberLift ρ) :
     restrict f (β • σ) = β • restrict f σ := by
-  refine Subtype.ext (MonoidHom.ext fun g ↦ ?_)
+  refine MonoidHom.LiftThrough.ext fun g ↦ ?_
   simp
 
 @[simp]
@@ -292,7 +292,7 @@ matrices. -/
 theorem hasConstDet_iff_trace_cocycleFun_eq_zero (σ : DualNumberLift ρ) :
     σ.HasConstDet ↔ ∀ g, trace (σ.cocycleFun g) = 0 := by
   refine forall_congr' fun g ↦ ?_
-  rw [toHom_eq_firstOrderMatrix, det_firstOrderMatrix, add_eq_left,
+  rw [coe_eq_firstOrderMatrix, det_firstOrderMatrix, add_eq_left,
     (inr_injective (R := A)).eq_iff' (inr_zero A)]
   exact (isUnits_det_units (ρ g)).mul_left_eq_zero
 
@@ -330,7 +330,7 @@ noncomputable def const : DualNumberLift ρ :=
   ofCocycle ρ 0
 
 @[simp]
-theorem toHom_const (g : G) : (const ρ).val g = firstOrderMatrix (ρ g) 0 :=
+theorem coe_const_apply (g : G) : (const ρ).val g = firstOrderMatrix (ρ g) 0 :=
   (rfl)
 
 @[simp]
