@@ -24,6 +24,9 @@ scaled by the image `algebraMap S _ (f (g (fontaineTheta R p χ)))` of `χ` alon
 
 ## Main results
 
+* `TauCeti.algebraMap_fontaineThickening_comp_eq_mul`: if `g(μ) - a * μ ∈ (ker θ_R)²` in `W(R♭)`
+  for a ring map `g : R →+* R`, then the image of `μ` in `fontaineThickening S p 2` along the
+  twisted map `f.comp g` is the image of `a` times the image of `μ` along `f : R →+* S`.
 * `TauCeti.algebraMap_fontaineThickening_eq_mul_twist`: if `g⁻¹(μ) - χ * μ ∈ (μ²)` in `W(R♭)`
   with `θ_R(μ) = 0`, then the image of `μ` in `fontaineThickening S p 2` along `f : R →+* S` equals
   the image of `χ` times the image of `μ` along the twisted map `f.comp g`.
@@ -52,6 +55,25 @@ variable {R S : Type*} [CommRing R] [CommRing S] (p : ℕ) [Fact p.Prime]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S]
 
+/-- If `g(μ) - a * μ ∈ (ker θ_R) ^ 2` in `W(R♭)` for a ring map `g : R →+* R`, then in
+`fontaineThickening S p 2` the image of `μ` along the twisted map `f.comp g` is the image of `a`
+times the image of `μ` along `f : R →+* S`. -/
+theorem algebraMap_fontaineThickening_comp_eq_mul (g : R →+* R) (f : R →+* S)
+    (μ a : WittVector p (PreTilt R p))
+    (h : WittVector.map (PreTilt.map p g) μ - a * μ ∈ RingHom.ker (fontaineTheta R p) ^ 2) :
+    algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+        (WittVector.map (PreTilt.map p (f.comp g)) μ) =
+      algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+          (WittVector.map (PreTilt.map p f) a) *
+        algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
+          (WittVector.map (PreTilt.map p f) μ) := by
+  have hmem := algebraMap_map_mem_ker_fontaineThetaInvertP_pow p f 2 h
+  rw [map_sub, map_mul, ← RingHom.comp_apply (WittVector.map (PreTilt.map p f)),
+    ← WittVector.map_comp, ← PreTilt.map_comp] at hmem
+  rw [← map_mul, ← sub_eq_zero, ← map_sub, ← Ideal.Quotient.mk_algebraMap,
+    Ideal.Quotient.eq_zero_iff_mem]
+  exact hmem
+
 /-- If `g⁻¹(μ) - χ * μ ∈ (μ²)` in `W(R♭)` with `θ_R(μ) = 0`, then in `fontaineThickening S p 2` the
 image of `μ` along `f : R →+* S` equals the image of `χ` times the image of `μ` along the twisted
 homomorphism `f.comp g`. -/
@@ -66,24 +88,13 @@ theorem algebraMap_fontaineThickening_eq_mul_twist (g : R ≃+* R) (f : R →+* 
         algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
           (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) μ) := by
   obtain ⟨a, ha⟩ := h_twist
-  have hμ_eq : μ = WittVector.map (PreTilt.map p (g : R →+* R)) (χ * μ + μ ^ 2 * a) := by
-    have h1 : WittVector.map (PreTilt.map p (g : R →+* R))
-        (WittVector.map (PreTilt.map p (g.symm : R →+* R)) μ) = μ := by
-      rw [← RingHom.comp_apply, ← WittVector.map_comp, ← PreTilt.map_comp,
-        RingEquiv.comp_symm, PreTilt.map_id, WittVector.map_id, RingHom.id_apply]
-    exact h1.symm.trans (congrArg _ (eq_add_of_sub_eq' ha))
-  have hker : fontaineThickeningProj S p 2 two_ne_zero
-      (algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
-        (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) μ)) = 0 := by
-    simp [WittVector.theta_natural, hμ]
-  have hsq : algebraMap (WittVector p (PreTilt S p)) (fontaineThickening S p 2)
-      (WittVector.map (PreTilt.map p (f.comp (g : R →+* R))) μ) ^ 2 = 0 := by
-    rw [pow_two]
-    exact mul_eq_zero_of_mem_ker_fontaineThickeningProj S p hker hker
-  conv_lhs =>
-    rw [hμ_eq, ← RingHom.comp_apply (WittVector.map (PreTilt.map p f)), ← WittVector.map_comp,
-      ← PreTilt.map_comp]
-  simp only [map_add, map_mul, map_pow, hsq, zero_mul, add_zero]
+  have h : WittVector.map (PreTilt.map p (g.symm : R →+* R)) μ - χ * μ ∈
+      RingHom.ker (fontaineTheta R p) ^ 2 := by
+    rw [ha, pow_two μ, pow_two]
+    exact Ideal.mul_mem_right a _ (Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ)
+      (RingHom.mem_ker.mpr hμ))
+  rw [← algebraMap_fontaineThickening_comp_eq_mul p (g.symm : R →+* R) (f.comp (g : R →+* R)) μ χ h,
+    RingHom.comp_assoc, RingEquiv.comp_symm, RingHom.comp_id]
 
 /-- **Twist formula for multiplication by `μ` on the second Fontaine thickening.**
 If `g : R ≃+* R` and `μ, χ : W(R♭)` satisfy `θ_R(μ) = 0` and `g⁻¹(μ) - χ * μ ∈ (μ²)`, then for any

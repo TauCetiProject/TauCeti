@@ -117,6 +117,13 @@ include h
 theorem τ_π (n : ℕ) (r : R) : τ n (π (n + 1) r) = π n r :=
   RingHom.congr_fun (h.comp_eq n) r
 
+/-- The kernels of the projections of a limit shrink along the tower: an element killed by `π m`
+is killed by `π n` for every `n ≤ m`. -/
+theorem π_eq_zero_of_le {n m : ℕ} (hnm : n ≤ m) {r : R} (hr : π m r = 0) : π n r = 0 := by
+  induction m, hnm using Nat.le_induction with
+  | base => exact hr
+  | succ m _ ih => exact ih (by rw [← h.τ_π m r, hr, map_zero])
+
 /-- An element of a limit is determined by its coordinates. -/
 theorem ext {r s : R} (hrs : ∀ n, π n r = π n s) : r = s :=
   (h.existsUnique _ fun n => h.τ_π n s).unique hrs fun _ => rfl

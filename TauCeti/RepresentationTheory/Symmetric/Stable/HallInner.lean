@@ -52,6 +52,8 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
 * `TauCeti.stableDualCauchy_eq_sum_smul_stablePsumPart_tmul`: over a `ℚ`-algebra, **the power-sum
   form of the dual Cauchy element** `C′ₙ = ∑_μ ε_μ z_μ⁻¹ p_μ ⊗ p_μ`.
 * `TauCeti.SymmetricFunction.hallInner_of_stablePsum_of_stablePsum`: `⟨p_m, p_n⟩ = n δ_(mn)`.
+* `TauCeti.SymmetricFunction.hallInner_psumPartBasis`: over a `ℚ`-algebra, the power-sum basis of
+  `Λ_R` is orthogonal, `⟨p_μ, p_ν⟩ = δ_(μν) z_μ`.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew`: the commutator
   `p_m^⊥ ∘ p_n - p_n ∘ p_m^⊥` of the skewing operator `p_m^⊥` with multiplication by `p_n` is
   multiplication by `n δ_(mn)`.
@@ -59,6 +61,8 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
   `TauCeti.SymmetricFunction.psumAlgEquiv_symm_skew_of_stablePsum_apply`: `p_n^⊥` is
   `n ∂/∂X_(n - 1)` in the power sums.
 * `TauCeti.eq_sum_smul_stablePsumPart`: over a `ℚ`-algebra, `f = ∑_μ z_μ⁻¹ ⟨f, p_μ⟩ p_μ`.
+* `TauCeti.stablePsumPartBasis_repr_apply`: over a `ℚ`-algebra, the coordinate of `f` at `p_μ` is
+  `z_μ⁻¹ ⟨f, p_μ⟩`.
 * `TauCeti.stableHallInner_stablePsumPart_stableSchur`: Frobenius's formula `⟨p_ρ, s_μ⟩ = χ^μ(ρ)`.
 * `TauCeti.stableHallInner_stableHsymm_stablePsumPart`,
   `TauCeti.stableHallInner_stableEsymm_stablePsumPart`: `⟨hₙ, p_ρ⟩ = 1` and
@@ -163,6 +167,15 @@ theorem eq_sum_smul_stablePsumPart [Algebra ℚ R] (f : stableSymmetricSubmodule
   refine Finset.sum_congr rfl fun μ _ => ?_
   rw [map_smul, map_smul, LinearMap.rTensor_tmul, TensorProduct.lid_tmul, smul_smul]
 
+/-- **The power-sum coordinates of a symmetric function are its scaled pairings with the power
+sums**: the coordinate of `f` at `p_μ` is `z_μ⁻¹ ⟨f, p_μ⟩`. -/
+theorem stablePsumPartBasis_repr_apply [Algebra ℚ R] (f : stableSymmetricSubmodule R n)
+    (μ : n.Partition) :
+    (stablePsumPartBasis R n).repr f μ =
+      algebraMap ℚ R (zPart μ : ℚ)⁻¹ * stableHallInner R n f (stablePsumPart R μ) := by
+  conv_lhs => rw [eq_sum_smul_stablePsumPart f]
+  simp only [← stablePsumPartBasis_apply, Module.Basis.repr_sum_self]
+
 /-- **The power-sum expansion of the complete homogeneous symmetric function**: over a
 `ℚ`-algebra, `hₙ = ∑_{μ ⊢ n} z_μ⁻¹ p_μ`. -/
 theorem stableHsymm_eq_sum_smul_stablePsumPart [Algebra ℚ R] :
@@ -241,6 +254,19 @@ theorem psumAlgEquiv_symm_skew_of_stablePsum_apply [Algebra ℚ R] (hn : n ≠ 0
   obtain ⟨q, rfl⟩ := psumAlgHom_surjective R x
   rw [skew_of_stablePsum_apply_psumAlgHom, map_nsmul, psumAlgEquiv_symm_psumAlgHom,
     psumAlgEquiv_symm_psumAlgHom]
+
+/-- **The power-sum basis is orthogonal for the Hall inner product**: over a `ℚ`-algebra,
+`⟨p_μ, p_ν⟩ = δ_(μν) z_μ` for the vectors of `TauCeti.SymmetricFunction.psumPartBasis` of all
+degrees. -/
+theorem hallInner_psumPartBasis [Algebra ℚ R] (μ ν : Σ n : ℕ, n.Partition) :
+    hallInner R (psumPartBasis R μ) (psumPartBasis R ν) = if μ = ν then (zPart μ.2 : R) else 0 := by
+  obtain ⟨n, μ⟩ := μ
+  obtain ⟨k, ν⟩ := ν
+  simp only [psumPartBasis_apply]
+  by_cases hnk : n = k
+  · subst hnk
+    simp [stableHallInner_stablePsumPart]
+  · simp [hallInner_of_of_of_ne hnk, hnk]
 
 end SymmetricFunction
 

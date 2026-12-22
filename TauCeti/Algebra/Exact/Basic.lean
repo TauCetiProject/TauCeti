@@ -21,6 +21,11 @@ An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugat
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
 transports resolutions from one ring to an isomorphic one. Over a single ring, the conjugated pair
 is exact exactly when the original one is (`LinearEquiv.symm_comp_comp_exact_iff_exact`).
+
+The restrictions `p₁ → p₂ → p₃` of linear maps `f`, `g` to submodules they preserve form an exact
+pair exactly when `f p₁ = p₂ ∩ ker g` (`LinearMap.exact_restrict_iff`), and the restriction of `g`
+is surjective exactly when `g p₂ = p₃` (`LinearMap.surjective_restrict_iff`). These test exactness
+of a sequence of lattices inside an exact sequence of vector spaces.
 -/
 
 public section
@@ -87,3 +92,28 @@ theorem symm_comp_comp_exact_iff_exact (e₁ : M₁ ≃ₗ[R] N₁) (e₂ : M₂
     postcomp_exact_iff_exact]
 
 end LinearEquiv
+
+namespace LinearMap
+
+variable {R : Type*} [Semiring R] {M₁ M₂ M₃ : Type*} [AddCommMonoid M₁] [AddCommMonoid M₂]
+  [AddCommMonoid M₃] [Module R M₁] [Module R M₂] [Module R M₃] {f : M₁ →ₗ[R] M₂}
+  {g : M₂ →ₗ[R] M₃} {p₁ : Submodule R M₁} {p₂ : Submodule R M₂} {p₃ : Submodule R M₃}
+
+/-- **Exactness of restrictions to submodules.** For linear maps `f : M₁ → M₂`, `g : M₂ → M₃`
+carrying submodules `p₁ → p₂ → p₃`, the restricted pair is exact exactly when `f` maps `p₁` onto
+the part of `p₂` killed by `g`. -/
+theorem exact_restrict_iff (hf : ∀ x ∈ p₁, f x ∈ p₂) (hg : ∀ x ∈ p₂, g x ∈ p₃) :
+    Function.Exact (f.restrict hf) (g.restrict hg) ↔ p₁.map f = p₂ ⊓ ker g := by
+  rw [exact_iff, ker_restrict, range_restrict, eq_comm,
+    ← (Submodule.map_injective_of_injective p₂.injective_subtype).eq_iff,
+    Submodule.map_comap_subtype, Submodule.map_comap_subtype,
+    inf_eq_right.2 (Submodule.map_le_iff_le_comap.2 hf)]
+
+/-- The restriction `p₂ → p₃` of a linear map `g` carrying `p₂` into `p₃` is surjective exactly
+when `g` maps `p₂` onto `p₃`. -/
+theorem surjective_restrict_iff (hg : ∀ x ∈ p₂, g x ∈ p₃) :
+    Function.Surjective (g.restrict hg) ↔ p₂.map g = p₃ := by
+  rw [← range_eq_top, range_restrict, Submodule.comap_subtype_eq_top]
+  exact ⟨fun h ↦ le_antisymm (Submodule.map_le_iff_le_comap.2 hg) h, fun h ↦ h.ge⟩
+
+end LinearMap

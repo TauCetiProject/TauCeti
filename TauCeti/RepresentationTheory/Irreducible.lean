@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.SimpleModule.Rank
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 -- Private: the range of a representation's monoid-algebra action is used only inside proofs.
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RingTheory.KrullSchmidt.Indecomposable
+-- Private: the general finrank-one simplicity criterion is used only inside a proof.
+import TauCeti.RingTheory.SimpleModule.Endomorphism
 import TauCeti.RingTheory.Semisimple.DoubleCentralizer
 import TauCeti.RingTheory.Semisimple.Schur
 import TauCeti.LinearAlgebra.TensorProduct.Separation
@@ -107,6 +108,10 @@ an algebra are those of the whole algebra.
   finite-dimensional representation contains an irreducible subrepresentation.
 * `Representation.IsIrreducible.exists_forall_apply_eq_smul`: Schur's lemma over an
   algebraically closed field, for an unbundled equivariant endomorphism.
+* `Representation.IsIrreducible.exists_forall_apply_eq_smul_of_mem_center`: in particular, a
+  central element acts on a finite-dimensional irreducible representation by a scalar.
+* `Representation.IsIrreducible.exists_ne_zero_forall_apply_eq_smul_of_mem_center`: a central
+  unit, such as a central element of a group, acts by a nonzero scalar.
 * `Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`: over any field, an
   equivariant endomorphism with an eigenvalue `c` is multiplication by `c`.
 * `Representation.IsIrreducible.finiteDimensional_of_isGFinite`: an irreducible representation
@@ -121,6 +126,8 @@ an algebra are those of the whole algebra.
 * `Representation.IsIrreducible.span_range_apply_eq_top`: an irreducible representation is
   spanned by the orbit of any nonzero vector, so it has countable dimension when that orbit is
   countable (`Representation.IsIrreducible.rank_le_aleph0`).
+* `Representation.IsIrreducible.iSup_map_eq_top`: more generally, the translates of any nonzero
+  subspace of an irreducible representation span it.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt`: Schur's
   lemma for an irreducible representation of dimension less than the cardinality of an
   algebraically closed field, with no finite-dimensionality hypothesis.
@@ -277,9 +284,8 @@ theorem _root_.AlgHom.isIrreducible_toMonoidHom_comp_of_span_eq_top [Nontrivial 
 
 /-- **A semisimple representation whose intertwiners are the scalars is irreducible.** If every
 subrepresentation has an invariant complement and the equivariant endomorphisms of `ρ` form a line,
-then `ρ` is irreducible: an idempotent equivariant endomorphism is a scalar `c` with `c * c = c`,
-hence `0` or `1`, so `ρ` is indecomposable (`isIndecomposableModule_of_forall_isIdempotentElem`),
-and an indecomposable semisimple module is simple (`IsIndecomposableModule.isSimpleModule`).
+then `ρ` is irreducible. This is the representation-level case of
+`TauCeti.isSimpleModule_of_isSemisimpleModule_of_finrank_end_eq_one`.
 
 Over a field in which the order of a finite group is invertible every representation is semisimple
 (Maschke), so there this is the converse of Schur's lemma for an absolutely irreducible
@@ -287,32 +293,12 @@ representation. -/
 theorem isIrreducible_of_finrank_intertwiningMap_self_eq_one {ρ : Representation k G V}
     [ρ.IsSemisimpleRepresentation] (h : Module.finrank k (IntertwiningMap ρ ρ) = 1) :
     ρ.IsIrreducible := by
-  have : Nontrivial V := by
-    by_contra hV
-    rw [not_nontrivial_iff_subsingleton] at hV
-    have : Subsingleton (IntertwiningMap ρ ρ) :=
-      ⟨fun f g => IntertwiningMap.ext (Subsingleton.elim _ _)⟩
-    rw [Module.finrank_zero_of_subsingleton] at h
-    exact zero_ne_one h
-  have hid : (1 : IntertwiningMap ρ ρ) ≠ 0 := by
-    obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    exact fun h0 => hv (by simpa using congrArg (fun f : IntertwiningMap ρ ρ => f v) h0)
+  rw [irreducible_iff_isSimpleModule_asModule]
   have : IsSemisimpleModule (MonoidAlgebra k G) ρ.asModule :=
     (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp inferInstance
-  have : Nontrivial ρ.asModule := ρ.asModuleEquiv.toEquiv.nontrivial
-  rw [irreducible_iff_isSimpleModule_asModule]
-  -- an idempotent endomorphism is a scalar `c` with `c * c = c`, hence `0` or `1`
-  refine (isIndecomposableModule_of_forall_isIdempotentElem fun f hf => ?_).isSimpleModule
-  let e := IntertwiningMap.equivAlgEnd (ρ := ρ)
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hid).mp h (e.symm f)
-  have hf' : f = algebraMap k _ c := by
-    rw [← e.apply_symm_apply f, ← hc, ← AlgEquiv.commutes e, IntertwiningMap.algebraMap_apply]
-  have hcc : IsIdempotentElem c := by
-    refine smul_left_injective k hid ?_
-    simpa [hf', IsIdempotentElem, ← map_mul, mul_smul] using congrArg e.symm hf
-  rcases IsIdempotentElem.iff_eq_zero_or_one.mp hcc with rfl | rfl
-  · exact Or.inl (by simp [hf'])
-  · exact Or.inr (by simp [hf'])
+  apply TauCeti.isSimpleModule_of_isSemisimpleModule_of_finrank_end_eq_one (K := k)
+  rw [← (IntertwiningMap.equivAlgEnd ρ).toLinearEquiv.finrank_eq]
+  exact h
 
 /-- **Schur's lemma and its converse for semisimple representations.** Over an algebraically closed
 field, a finite-dimensional semisimple representation is irreducible exactly when its equivariant
@@ -540,6 +526,31 @@ theorem IsIrreducible.exists_forall_apply_eq_smul [IsAlgClosed k] [FiniteDimensi
   refine ⟨c, fun v ↦ ?_⟩
   simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hc v).symm
 
+/-- **Schur's lemma for central elements.** Over an algebraically closed field, a central element
+of `G` acts on a finite-dimensional irreducible representation as multiplication by a scalar. -/
+theorem IsIrreducible.exists_forall_apply_eq_smul_of_mem_center [IsAlgClosed k]
+    [FiniteDimensional k V] {ρ : Representation k G V} [ρ.IsIrreducible] {z : G}
+    (hz : z ∈ Submonoid.center G) : ∃ c : k, ∀ v, ρ z v = c • v :=
+  exists_forall_apply_eq_smul (ρ z)
+    (IntertwiningMap.isIntertwiningMap_of_mem_center ρ z hz).isIntertwining
+
+/-- **A central unit acts on an irreducible representation by a nonzero scalar.** Over an
+algebraically closed field, a central element of `G` that is a unit, for instance any central
+element of a group, acts on a finite-dimensional irreducible representation as multiplication by a
+nonzero scalar: the scalar exists by Schur's lemma, and is nonzero because the action is invertible
+on a nonzero space. -/
+theorem IsIrreducible.exists_ne_zero_forall_apply_eq_smul_of_mem_center [IsAlgClosed k]
+    [FiniteDimensional k V] {ρ : Representation k G V} [hρ : ρ.IsIrreducible] {z : G}
+    (hz : z ∈ Submonoid.center G) (hu : IsUnit z) : ∃ c : k, c ≠ 0 ∧ ∀ v, ρ z v = c • v := by
+  obtain ⟨c, hc⟩ := exists_forall_apply_eq_smul_of_mem_center (ρ := ρ) hz
+  refine ⟨c, fun hc0 ↦ ?_, hc⟩
+  have := hρ.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨u, rfl⟩ := hu
+  have hv' : ρ (↑u⁻¹ * ↑u) v = v := by rw [u.inv_mul, map_one, one_apply_eq_self]
+  rw [map_mul, mul_apply_eq_comp, hc, hc0, zero_smul, map_zero] at hv'
+  exact hv hv'.symm
+
 /-- **Schur's lemma through an eigenvalue.** An equivariant endomorphism of an irreducible
 representation with an eigenvalue `c` is multiplication by `c`, since its `c`-eigenspace is a
 nonzero subrepresentation. Neither algebraic closure nor finite dimension is needed: over an
@@ -658,6 +669,15 @@ theorem IsIrreducible.span_range_apply_eq_top [ρ.IsIrreducible] {v : V} (hv : v
   rcases eq_bot_or_eq_top (cyclicSubrepresentation ρ v) with h | h
   · exact absurd (h ▸ mem_cyclicSubrepresentation_self v) (by simpa using hv)
   · simp [h]
+
+/-- **Translates of a nonzero subspace span an irreducible representation.** If `ρ` is
+irreducible and `W` is a nonzero subspace of `V`, then the translates `ρ g W` span `V`. -/
+theorem IsIrreducible.iSup_map_eq_top [ρ.IsIrreducible] {W : Submodule k V} (hW : W ≠ ⊥) :
+    ⨆ g, W.map (ρ g) = ⊤ := by
+  obtain ⟨v, hv, hv0⟩ := W.ne_bot_iff.1 hW
+  rw [eq_top_iff, ← span_range_apply_eq_top (ρ := ρ) hv0, Submodule.span_le]
+  rintro _ ⟨g, rfl⟩
+  exact Submodule.mem_iSup_of_mem g (Submodule.mem_map_of_mem hv)
 
 /-- **An irreducible representation in which some nonzero vector has a countable orbit has
 countable dimension.** -/

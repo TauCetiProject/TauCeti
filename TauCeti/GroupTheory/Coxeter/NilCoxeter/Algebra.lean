@@ -57,7 +57,7 @@ open scoped Classical in
 theorem nilCoxeterOperator_single (v w : W) (r : R) :
     cs.nilCoxeterOperator R v (single w r) =
       if cs.length (v * w) = cs.length v + cs.length w then single (v * w) r else 0 := by
-  simpa [nilCoxeterOperator, MonoidHom.one_apply, AlgEquiv.one_apply] using
+  simpa [nilCoxeterOperator, one_apply, AlgEquiv.one_apply] using
     cs.skewNilCoxeterOperator_single (1 : W →* (R ≃ₐ[R] R)) v w r
 
 /-- The operator of the identity is the identity. -/

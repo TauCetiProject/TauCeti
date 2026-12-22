@@ -22,7 +22,8 @@ invertible, is bilinear on differentiable functions, and satisfies the Leibniz r
 `TauCeti.SmoothTwoForm.poissonBracket_mul_right`). Everywhere it equals the directional derivative
 `{f, g} = df(X_g) = -dg(X_f)` (`TauCeti.SmoothTwoForm.poissonBracket_eq_mvfderiv`,
 `TauCeti.SmoothTwoForm.poissonBracket_eq_neg_mvfderiv`), with both sides vanishing wherever `σ♭` is
-not invertible.
+not invertible. Its value at `x` only depends on the germs of `f` and `g` at `x`
+(`Filter.EventuallyEq.poissonBracket_eq`).
 
 On a Banach manifold where every flat map of `σ` is invertible, the Poisson bracket of two
 `C^(n+1)` functions is `C^n` (`TauCeti.SmoothTwoForm.contMDiff_poissonBracket_of_isInvertible`),
@@ -56,7 +57,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -76,6 +77,14 @@ theorem poissonBracket_def (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) :
     σ.poissonBracket f g x =
       SmoothBundleForm.eval₂ σ x (σ.hamiltonianVectorField f x) (σ.hamiltonianVectorField g x) :=
   (rfl)
+
+/-- **The Poisson bracket is local**: at `x` it depends only on the germs of the two functions at
+`x`. -/
+theorem _root_.Filter.EventuallyEq.poissonBracket_eq {f₁ f₂ g₁ g₂ : M → ℝ} {x : M}
+    (h₁ : f₁ =ᶠ[𝓝 x] g₁) (h₂ : f₂ =ᶠ[𝓝 x] g₂) :
+    σ.poissonBracket f₁ f₂ x = σ.poissonBracket g₁ g₂ x := by
+  rw [poissonBracket_def, poissonBracket_def, h₁.hamiltonianVectorField_eq,
+    h₂.hamiltonianVectorField_eq]
 
 /-- The Poisson bracket is antisymmetric. -/
 theorem neg_poissonBracket (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) :

@@ -36,6 +36,11 @@ unipotent points of `H`.
 
 * `TauCeti.GeneralLinear.exists_iterate_leftInvariantDerivation_eq_zero`: the invariant vector
   field of a nilpotent tangent matrix is locally nilpotent.
+* `TauCeti.GeneralLinear.isNilpotent_tangentMatrix`: conversely, a tangent vector of `GLₙ` whose
+  invariant vector field is locally nilpotent has a nilpotent matrix.
+* `TauCeti.GeneralLinear.exists_iterate_leftInvariantDerivation_eq_zero_iff`: the invariant
+  vector field of a tangent vector of `GLₙ` is locally nilpotent exactly when its matrix is
+  nilpotent.
 * `TauCeti.GeneralLinear.expPointPolynomial_eq_nilpotentOneParameterCoordinateMap`: the abstract
   exponential curve is the matrix curve `t ↦ exp(tX)`.
 * `TauCeti.GeneralLinear.pointsMulEquiv_expPointAt`: its value at `t` has matrix `exp(tX)`.
@@ -90,6 +95,25 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero (hX : IsNilpotent (tangen
     refine IsNilpotent.neg ?_
     simpa only [trace_tangentMatrix, Bialgebra.CounitAlgebra.algEquivSelf_apply] using
       Matrix.isNilpotent_trace_of_isNilpotent hX
+
+/-- **A locally nilpotent invariant vector field on `GLₙ` has a nilpotent matrix.** This is the
+converse of `TauCeti.GeneralLinear.exists_iterate_leftInvariantDerivation_eq_zero`. -/
+theorem isNilpotent_tangentMatrix
+    (hd : ∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0) :
+    IsNilpotent (tangentMatrix n d) := by
+  choose m hm using fun ij : Fin n × Fin n ↦ hd (genericMatrix R n ij.fst ij.snd)
+  refine ⟨∑ ij, m ij, Matrix.ext fun i j ↦ ?_⟩
+  have hle : m (i, j) ≤ ∑ ij, m ij :=
+    Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ (i, j))
+  rw [← counit_iterate_leftInvariantDerivation_genericMatrix, ← Nat.sub_add_cancel hle,
+    Function.iterate_add_apply, hm (i, j), iterate_map_zero, map_zero, Matrix.zero_apply]
+
+/-- **The invariant vector field of a tangent vector to `GLₙ` is locally nilpotent exactly when
+the matrix of the tangent vector is nilpotent.** -/
+theorem exists_iterate_leftInvariantDerivation_eq_zero_iff :
+    (∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0) ↔
+      IsNilpotent (tangentMatrix n d) :=
+  ⟨isNilpotent_tangentMatrix n d, exists_iterate_leftInvariantDerivation_eq_zero n d⟩
 
 variable [Algebra ℚ (coordinateHopfAlgebra R n)]
 

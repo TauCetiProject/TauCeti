@@ -69,13 +69,8 @@ image has more than one point is dominant. Otherwise it would be constant, with 
 point. -/
 theorem isDominant_of_nontrivial_range (hY : topologicalKrullDim Y ≤ 1) (f : X ⟶ Y)
     (hf : (Set.range f).Nontrivial) : IsDominant f := by
-  rw [isDominant_iff_genericPoint_eq]
-  by_contra hne
-  -- The preimage of the closed point `f (genericPoint X)` is a closed set containing the generic
-  -- point of `X`, so `f` is constant.
-  have hcl := (isClosed_singleton_of_ne_genericPoint hY hne).preimage f.continuous
-  have hconst (x : X) : f x = f (genericPoint X) :=
-    (genericPoint_specializes x).mem_closed hcl rfl
+  by_contra h
+  have hconst := f.apply_eq_of_not_isDominant hY h
   obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ := hf
   exact hab ((hconst a).trans (hconst b).symm)
 

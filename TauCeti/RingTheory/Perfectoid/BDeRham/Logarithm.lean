@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.Ideal.AdicLogarithm
 
@@ -17,8 +17,9 @@ For a tilt element `ε` with `ε.untilt = 1`, this file constructs `t = log[ε]`
 logarithm at `[ε] - 1`. For a primitive compatible system of roots of unity over a complete
 perfectoid field of characteristic zero, it proves that `t` is associated to the image of the
 cyclotomic kernel generator `ξ`, generates the Fontaine kernel, is nonzero, and becomes a unit in
-`BDeRham`. These statements supply the de Rham logarithmic period with which crystalline
-logarithmic periods can be compared.
+`BDeRham`. The logarithm is natural for the maps of de Rham rings induced by ring
+homomorphisms (`PreTilt.bDeRhamPlusMap_bDeRhamLogarithm`). These statements supply the de Rham
+logarithmic period with which crystalline logarithmic periods can be compared.
 
 Evaluation uses the algebraic completeness of the defining Fontaine-kernel filtration.
 No topology on either native period carrier is selected here.
@@ -121,6 +122,25 @@ theorem bDeRhamLogarithm_sub_mu_mem_sq :
     bDeRhamLogarithm ε hε - toBDeRhamPlus R p μ ∈ J ^ 2 := by
   simpa only [bDeRhamLogarithm_eq_adicLogOneAdd, Perfectoid.mu_eq, map_sub, map_one]
     using (J).adicLogOneAdd_sub_mem_sq ⟨_, toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε⟩
+
+/-- **Naturality of the de Rham logarithm.** The map `B_dR⁺(R) → B_dR⁺(S)` induced by a ring
+homomorphism `f : R →+* S` sends `log [ε]` to `log [f ε]`. -/
+@[simp]
+theorem bDeRhamPlusMap_bDeRhamLogarithm {S : Type*} [CommRing S] [Fact ¬IsUnit (p : S)]
+    [IsAdicComplete (span {(p : S)}) S]
+    [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus S p)) (BDeRhamPlus S p)]
+    (f : R →+* S) :
+    bDeRhamPlusMap p f (bDeRhamLogarithm ε hε) =
+      bDeRhamLogarithm (PreTilt.map p f ε) (by rw [PreTilt.untilt_natural, hε, map_one]) := by
+  have hmem : bDeRhamPlusMap p f (toBDeRhamPlus R p (teichmuller p ε) - 1) ∈
+      RingHom.ker (fontaineThetaBDeRhamPlus S p) := by
+    rw [RingHom.mem_ker, fontaineThetaBDeRhamPlus_bDeRhamPlusMap,
+      RingHom.mem_ker.mp (toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε), map_zero]
+  rw [bDeRhamLogarithm_eq_adicLogOneAdd, bDeRhamLogarithm_eq_adicLogOneAdd,
+    Ideal.map_adicLogOneAdd _ _ _ _ hmem]
+  congr 1
+  apply Subtype.ext
+  simp [_root_.WittVector.map_teichmuller]
 
 end General
 

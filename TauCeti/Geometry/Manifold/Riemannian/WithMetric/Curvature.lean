@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 
@@ -44,3 +45,26 @@ theorem riemannCurvatureNorm_toWithMetric
       (toWithMetric g x)).symm
 
 end TauCeti.WithMetric
+
+namespace TauCeti.IsLocalRiemannianIsometry
+
+open WithMetric
+
+/-- A local Riemannian isometry between metric copies preserves the curvature norms of the
+supplied metrics at the corresponding underlying points. -/
+theorem riemannCurvatureNorm_withMetric
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H K : Type*} [TopologicalSpace H] [TopologicalSpace K]
+    {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ F K}
+    {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+    [TopologicalSpace N] [ChartedSpace K N] [T2Space N] [IsManifold J ∞ N]
+    {g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+    {h : ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _)}
+    {f : WithMetric g → WithMetric h} (hf : IsLocalRiemannianIsometry I J f)
+    (x : WithMetric g) : h.riemannCurvatureNorm (f x).ofWithMetric =
+      g.riemannCurvatureNorm x.ofWithMetric := by
+  rw [← riemannCurvatureNorm_toWithMetric h, ← riemannCurvatureNorm_toWithMetric g]
+  simpa only [toWithMetric_ofWithMetric] using hf.riemannCurvatureNorm_map x
+
+end TauCeti.IsLocalRiemannianIsometry

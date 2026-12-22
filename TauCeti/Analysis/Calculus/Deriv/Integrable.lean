@@ -7,22 +7,29 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Integrability of ordinary derivatives
 
 For a `K`-Lipschitz map `f : ℝ → F` vanishing on `[R, ∞)` with `0 ≤ R`, the weighted squared
 derivative `r ↦ r ^ k * ‖deriv f r‖ ^ 2` (and `r ↦ r ^ k * (deriv f r) ^ 2` when `F = ℝ`)
-is integrable on `(0, ∞)`.
+is integrable on `(0, ∞)`. An a.e.-strongly measurable function differentiable at a point `x`
+satisfies Dini's condition there: its difference quotient at `x` is integrable near `x`.
 
 ## Main results
 
 * `LipschitzWith.integrableOn_pow_mul_norm_deriv_sq`: `Ioi 0`-integrability of
   `r ^ k * ‖deriv f r‖ ^ 2` for a Lipschitz map vanishing on `[R, ∞)`.
 * `LipschitzWith.integrableOn_pow_mul_deriv_sq`: scalar version for `f : ℝ → ℝ`.
+* `DifferentiableAt.exists_intervalIntegrable_inv_smul_sub`: Dini's condition at a point of
+  differentiability.
 -/
 
 public section
@@ -63,5 +70,28 @@ theorem _root_.LipschitzWith.integrableOn_pow_mul_deriv_sq {k : ℕ} {K : ℝ≥
     IntegrableOn (fun r : ℝ ↦ r ^ k * (deriv f r) ^ 2) (Ioi 0) := by
   simpa only [Real.norm_eq_abs, sq_abs] using
     hf.integrableOn_pow_mul_norm_deriv_sq (k := k) hR hfR
+
+/-- **Dini's condition at a point of differentiability.** If `f : ℝ → E` is a.e. strongly
+measurable and differentiable at `x`, then the difference quotient `v ↦ v⁻¹ • (f (x - v) - f x)`
+is integrable on `[-δ, δ]` for some `δ > 0`, since it converges as `v → 0`. -/
+theorem _root_.DifferentiableAt.exists_intervalIntegrable_inv_smul_sub {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} (hf : DifferentiableAt ℝ f x)
+    (hm : AEStronglyMeasurable f volume) :
+    ∃ δ > 0, IntervalIntegrable (fun v : ℝ ↦ v⁻¹ • (f (x - v) - f x)) volume (-δ) δ := by
+  -- the difference quotient converges along `𝓝[≠] 0`, hence almost everywhere near `0`
+  have hlim : Filter.Tendsto (fun v : ℝ ↦ v⁻¹ • (f (x - v) - f x)) (𝓝 0 ⊓ ae volume)
+      (𝓝 (-deriv f x)) := by
+    have h : HasDerivAt f (deriv f x) (x - 0) := by simpa using hf.hasDerivAt
+    simpa using (h.comp_const_sub x 0).tendsto_slope_zero.mono_left
+      (inf_le_inf_left _ (Filter.le_principal_iff.2 (Measure.ae_ne volume 0)))
+  have hmeas : AEStronglyMeasurable (fun v : ℝ ↦ v⁻¹ • (f (x - v) - f x)) volume :=
+    measurable_inv.aestronglyMeasurable.smul ((hm.comp_quasiMeasurePreserving
+      (Measure.measurePreserving_sub_left volume x).quasiMeasurePreserving).sub
+      aestronglyMeasurable_const)
+  have hid : Filter.Tendsto (fun δ : ℝ ↦ δ) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
+  obtain ⟨δ, hint, hδ⟩ := ((hlim.eventually_intervalIntegrable_ae
+    hmeas.stronglyMeasurableAtFilter (volume.finiteAt_nhds 0)
+    (by simpa using hid.neg) hid).and self_mem_nhdsWithin).exists
+  exact ⟨δ, hδ, hint⟩
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LowDimTopology.Bordered.Domain
+public import TauCeti.LowDimTopology.Heegaard.CrossingPairing
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -38,8 +39,12 @@ the periodic domains at a generator `x₀` form a subgroup `P(x₀)`
 (`TauCeti.BorderedHeegaardRegionSystem.periodicGradings`), and the grading of a generator `x` is
 the coset `P(x₀) g'(B)` for any domain `B` from `x₀` to `x` with basepoint multiplicity zero,
 which does not depend on the choice of `B`
-(`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_domainGrading`). These cosets lie
-in `G'(n)`: the grading of a domain does
+(`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_domainGrading`). The same holds
+for the gradings `P_S(x₀)` of the domains of any subgroup `S` of the periodic domains
+(`TauCeti.BorderedHeegaardRegionSystem.periodicGradingsOf`), with the domains `B` restricted so
+that their differences lie in `S`
+(`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_periodicGradingsOf_domainGrading`).
+These cosets lie in `G'(n)`: the grading of a domain does
 (`TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_mem_gPrime`), so `P(x₀)` is a
 subgroup of `G'(n)` (`TauCeti.BorderedHeegaardRegionSystem.periodicGradings_le_gPrime`).
 
@@ -80,6 +85,8 @@ which is exactly the correction term `L` in the product of `TauCeti.StrandGradin
 * `TauCeti.BorderedHeegaardRegionSystem.periodicGrading`,
   `TauCeti.BorderedHeegaardRegionSystem.periodicGradings`: the grading of periodic domains at a
   generator, as a homomorphism, and its image `P(x)`.
+* `TauCeti.BorderedHeegaardRegionSystem.periodicGradingsOf`: the image `P_S(x)` of a subgroup `S`
+  of the periodic domains, monotone in `S` (`periodicGradingsOf_mono`).
 
 ## Main results
 
@@ -97,10 +104,16 @@ which is exactly the correction term `L` in the product of `TauCeti.StrandGradin
 * `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_add`: the grading is
   multiplicative under juxtaposition, and
   `TauCeti.BorderedHeegaardRegionSystem.domainGrading_neg`: reversing a domain inverts its grading.
-* `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.periodicGradings_eq`: a domain `D` from
-  `x` to `y` conjugates `P(x)` into `P(y)`, `P(y) = g'(D)⁻¹ P(x) g'(D)`.
-* `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_domainGrading`: two domains from
-  `x₀` to `x` with the same basepoint multiplicity have gradings in the same coset of `P(x₀)`.
+* `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_eq_inv_mul_mul`,
+  `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.periodicGradingsOf_eq` and
+  `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.periodicGradings_eq`: a domain `D` from
+  `x` to `y` conjugates the grading of a periodic domain at `x` into its grading at `y`, and so
+  `P(x)` into `P(y)`, `P(y) = g'(D)⁻¹ P(x) g'(D)`, and likewise `P_S(x)` into `P_S(y)`.
+* `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_periodicGradingsOf_domainGrading`
+  and `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.rightRel_domainGrading`: two domains
+  from `x₀` to `x` whose difference lies in `S` have gradings in the same coset of `P_S(x₀)`, so
+  two such domains with the same basepoint multiplicity have gradings in the same coset of
+  `P(x₀)`.
 * `TauCeti.BorderedHeegaardRegionSystem.IsDomainBetween.domainGrading_mem_gPrime`: the grading
   of a domain lies in `G'(n)`, its Maslov component being congruent modulo one to a quarter of the
   number of points at which `∂^∂ D` is odd. This is the bordered counterpart of the integrality of
@@ -166,15 +179,10 @@ theorem borderCornerRegion_one (i : Fin n) : H.borderCornerRegion i 1 = H.border
   (rfl)
 
 /-- The point measure `n_p(D)`: the average multiplicity of the domain `D` at the four corners
-at the intersection point `p`. -/
-def pointMeasure : (Region → ℤ) →+ Point → ℚ where
-  toFun D p := (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp [sum_add_distrib, add_div]
-
-theorem pointMeasure_apply_eq_sum (D : Region → ℤ) (p : Point) :
-    H.pointMeasure D p = (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4 :=
-  (rfl)
+at the intersection point `p`, read along the `α`-segments ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def pointMeasure : (Region → ℤ) →+ Point → ℚ :=
+  HeegaardRegionSystem.crossingPointMeasure H.alphaNext H.alphaLeft H.alphaRight Sum.inl
 
 @[simp]
 theorem pointMeasure_apply (D : Region → ℤ) (p : Point) :
@@ -182,7 +190,14 @@ theorem pointMeasure_apply (D : Region → ℤ) (p : Point) :
       ((D (H.alphaLeft (H.alphaNext.symm (.inl p))) : ℚ) +
         D (H.alphaRight (H.alphaNext.symm (.inl p))) + D (H.alphaLeft (.inl p)) +
           D (H.alphaRight (.inl p))) / 4 := by
-  simp [pointMeasure_apply_eq_sum, cornerRegion_eq, Fin.sum_univ_four]
+  rw [pointMeasure, HeegaardRegionSystem.crossingPointMeasure_apply]
+  push_cast
+  ring
+
+theorem pointMeasure_apply_eq_sum (D : Region → ℤ) (p : Point) :
+    H.pointMeasure D p = (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4 := by
+  rw [pointMeasure_apply, cornerRegion_eq, Fin.sum_univ_four]
+  rfl
 
 /-- The four corners at a crossing are also the regions on the two sides of the `β`-segment
 ending there and of the `β`-segment starting there, so the point measure can be read off along
@@ -196,22 +211,22 @@ theorem pointMeasure_apply_beta (D : Region → ℤ) (p : Point) :
   norm_cast
   linear_combination (H.crossingCompatible p).corner_sum_eq D
 
-/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a domain `D` at a generator `x`. -/
-def generatorPointMeasure (x : H.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ j, H.pointMeasure D (x.point j)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a domain `D` at a generator `x`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def generatorPointMeasure (x : H.Generator) : (Region → ℤ) →+ ℚ :=
+  HeegaardRegionSystem.sumPointMeasure H.pointMeasure x.point
 
 @[simp]
 theorem generatorPointMeasure_apply (x : H.Generator) (D : Region → ℤ) :
     H.generatorPointMeasure x D = ∑ j, H.pointMeasure D (x.point j) :=
-  (rfl)
+  HeegaardRegionSystem.sumPointMeasure_apply _ _ D
 
 /-- The point measure of a generator is the pairing of its `0`-chain with the point measures. -/
 theorem generatorPointMeasure_eq_sum_generatorChain [Fintype Point] (x : H.Generator)
     (D : Region → ℤ) :
-    H.generatorPointMeasure x D = ∑ q, (H.generatorChain x q : ℚ) * H.pointMeasure D q :=
-  (H.sum_generatorChain_mul x (H.pointMeasure D)).symm
+    H.generatorPointMeasure x D = ∑ q, (H.generatorChain x q : ℚ) * H.pointMeasure D q := by
+  rw [generatorPointMeasure_apply]
+  exact (H.sum_generatorChain_mul x (H.pointMeasure D)).symm
 
 /-- The multiplicity `m_D(i)` of a domain at the point `i` of the boundary: the average of its
 multiplicities at the two intervals of `∂Σ` on either side of `i`. -/
@@ -238,6 +253,21 @@ theorem borderPointMultiplicity_eq_add_pointMultiplicity (D : Region → ℤ) (i
     ring
   rw [borderPointMultiplicity_apply, StrandGradingGroup.pointMultiplicity_apply, h₂, h₁]
   push_cast
+  ring
+
+/-- The multiplicities of a domain at the points of the boundary add up to its multiplicities at
+the intervals `i < n` of `∂Σ - z`: every other interval lies beside two boundary points, and the
+two outer intervals `0` and `n` both lie in the region of the basepoint. -/
+theorem sum_borderPointMultiplicity (D : Region → ℤ) :
+    ∑ i, H.borderPointMultiplicity D i = ∑ i : Fin n, (D (H.borderRegion i.castSucc) : ℚ) := by
+  -- The border class sums to zero, so the intervals above the points carry the same total
+  -- multiplicity as those below them.
+  have h : ∑ i : Fin n, (D (H.borderRegion i.succ) : ℚ) =
+      ∑ i : Fin n, (D (H.borderRegion i.castSucc) : ℚ) := by
+    have := H.sum_borderClass D
+    simp only [borderClass_apply, sum_sub_distrib, sub_eq_zero] at this
+    exact_mod_cast this.symm
+  simp only [borderPointMultiplicity_apply, ← sum_div, sum_add_distrib, h]
   ring
 
 end PointMeasure
@@ -365,6 +395,16 @@ theorem cornerCount_eq_card (r : Region) :
     H.cornerCount r = #{c : Point × Fin 4 | H.cornerRegion c.1 c.2 = r} +
       #{c : Fin n × Fin 2 | H.borderCornerRegion c.1 c.2 = r} :=
   (rfl)
+
+/-- The number of corners of a region is the number of corner positions it labels, written as a
+double sum over the intersection points and their four corners plus a sum over the ends of the
+arcs on the boundary, each with the intervals of `∂Σ` below and above it. -/
+theorem cornerCount_eq_sum_sum_add_sum (r : Region) :
+    H.cornerCount r = (∑ p, ∑ k, if H.cornerRegion p k = r then 1 else 0) +
+      ∑ i : Fin n, ((if H.borderRegion i.castSucc = r then 1 else 0) +
+        if H.borderRegion i.succ = r then 1 else 0) := by
+  rw [cornerCount_eq_card, card_filter, card_filter, Fintype.sum_prod_type, Fintype.sum_prod_type]
+  simp only [Fin.sum_univ_two, borderCornerRegion_zero, borderCornerRegion_one]
 
 variable [Fintype Region]
 
@@ -494,37 +534,83 @@ theorem periodicGrading_apply (χ : Region → ℤ) (x : H.Generator)
   (rfl)
 
 variable (H) in
+/-- The subgroup `P_S(x)` of the grading group formed by the gradings at the generator `x` of the
+periodic domains in a subgroup `S` of the periodic domains. -/
+def periodicGradingsOf (χ : Region → ℤ) (S : AddSubgroup (Region → ℤ))
+    (hS : S ≤ H.periodicDomains) (x : H.Generator) : Subgroup (StrandGradingGroup (Fin n)) :=
+  ((H.periodicGrading χ x).comp (AddMonoidHom.toMultiplicative (AddSubgroup.inclusion hS))).range
+
+theorem mem_periodicGradingsOf_iff {χ : Region → ℤ} {S : AddSubgroup (Region → ℤ)}
+    {hS : S ≤ H.periodicDomains} {x : H.Generator} {a : StrandGradingGroup (Fin n)} :
+    a ∈ H.periodicGradingsOf χ S hS x ↔ ∃ P ∈ S, H.domainGrading χ x x P = a := by
+  simp only [periodicGradingsOf, MonoidHom.mem_range, MonoidHom.comp_apply,
+    AddMonoidHom.toMultiplicative_apply_apply, periodicGrading_apply, toAdd_ofAdd,
+    AddSubgroup.coe_inclusion]
+  exact ⟨fun ⟨P, hP⟩ => ⟨_, P.toAdd.property, hP⟩, fun ⟨P, hP, h⟩ => ⟨.ofAdd ⟨P, hP⟩, h⟩⟩
+
+/-- The gradings `P_S(x)` grow with the subgroup `S` of periodic domains. -/
+theorem periodicGradingsOf_mono {χ : Region → ℤ} {S T : AddSubgroup (Region → ℤ)}
+    {hS : S ≤ H.periodicDomains} {hT : T ≤ H.periodicDomains} (hST : S ≤ T) (x : H.Generator) :
+    H.periodicGradingsOf χ S hS x ≤ H.periodicGradingsOf χ T hT x := fun _ ha =>
+  have ⟨P, hP, h⟩ := mem_periodicGradingsOf_iff.1 ha
+  mem_periodicGradingsOf_iff.2 ⟨P, hST hP, h⟩
+
+variable (H) in
 /-- The subgroup `P(x)` of the grading group formed by the gradings of the periodic domains at
 the generator `x`. -/
+@[expose]
 def periodicGradings (χ : Region → ℤ) (x : H.Generator) : Subgroup (StrandGradingGroup (Fin n)) :=
-  (H.periodicGrading χ x).range
+  H.periodicGradingsOf χ H.periodicDomains le_rfl x
 
 theorem mem_periodicGradings_iff {χ : Region → ℤ} {x : H.Generator}
     {a : StrandGradingGroup (Fin n)} :
-    a ∈ H.periodicGradings χ x ↔ ∃ P ∈ H.periodicDomains, H.domainGrading χ x x P = a := by
-  simp only [periodicGradings, MonoidHom.mem_range, periodicGrading_apply]
-  exact ⟨fun ⟨P, hP⟩ => ⟨_, P.toAdd.property, hP⟩, fun ⟨P, hP, h⟩ => ⟨.ofAdd ⟨P, hP⟩, h⟩⟩
+    a ∈ H.periodicGradings χ x ↔ ∃ P ∈ H.periodicDomains, H.domainGrading χ x x P = a :=
+  mem_periodicGradingsOf_iff
+
+/-- For a domain `D` from `x` to `y`, the grading of a periodic domain `P` at `y` is its grading
+at `x` conjugated by `g'(D)`: `P` is the juxtaposition `-D + P + D` through `x`. -/
+theorem IsDomainBetween.domainGrading_eq_inv_mul_mul (χ : Region → ℤ)
+    (hD : H.IsDomainBetween x y D) {P : Region → ℤ} (hP : P ∈ H.periodicDomains) :
+    H.domainGrading χ y y P =
+      (H.domainGrading χ x y D)⁻¹ * H.domainGrading χ x x P * H.domainGrading χ x y D := by
+  rw [← domainGrading_neg, ← hD.neg.domainGrading_add χ (isDomainBetween_self_iff.mpr hP).1,
+    ← (hD.neg.add (isDomainBetween_self_iff.mpr hP).1).domainGrading_add χ hD,
+    neg_add_cancel_comm]
+
+/-- **Changing the generator conjugates the gradings of a subgroup of the periodic domains.** For
+a domain `D` from `x` to `y` and a subgroup `S` of the periodic domains, the grading of a domain
+of `S` at `y` is that at `x` conjugated by `g'(D)`, so `P_S(y) = g'(D)⁻¹ P_S(x) g'(D)`. -/
+theorem IsDomainBetween.periodicGradingsOf_eq (χ : Region → ℤ) {S : AddSubgroup (Region → ℤ)}
+    {hS : S ≤ H.periodicDomains} (hD : H.IsDomainBetween x y D) :
+    H.periodicGradingsOf χ S hS y =
+      MulAut.conj (H.domainGrading χ x y D)⁻¹ • H.periodicGradingsOf χ S hS x := by
+  ext a
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv, MulAut.smul_def,
+    MulAut.conj_apply, mem_periodicGradingsOf_iff, mem_periodicGradingsOf_iff]
+  constructor
+  · rintro ⟨P, hP, rfl⟩
+    exact ⟨P, hP, by rw [hD.domainGrading_eq_inv_mul_mul χ (hS hP)]; group⟩
+  · rintro ⟨P, hP, h⟩
+    exact ⟨P, hP, by rw [hD.domainGrading_eq_inv_mul_mul χ (hS hP), h]; group⟩
 
 /-- **Changing the generator conjugates the periodic gradings.** For a domain `D` from `x` to
 `y`, the grading of a periodic domain at `y` is that at `x` conjugated by `g'(D)`, so
 `P(y) = g'(D)⁻¹ P(x) g'(D)`. -/
 theorem IsDomainBetween.periodicGradings_eq (χ : Region → ℤ) (hD : H.IsDomainBetween x y D) :
-    H.periodicGradings χ y = MulAut.conj (H.domainGrading χ x y D)⁻¹ • H.periodicGradings χ x := by
-  -- A periodic domain `P` at `y` is the juxtaposition `-D + P + D` through `x`.
-  have hconj {P : Region → ℤ} (hP : P ∈ H.periodicDomains) :
-      H.domainGrading χ y y P =
-        (H.domainGrading χ x y D)⁻¹ * H.domainGrading χ x x P * H.domainGrading χ x y D := by
-    rw [← domainGrading_neg, ← hD.neg.domainGrading_add χ (isDomainBetween_self_iff.mpr hP).1,
-      ← (hD.neg.add (isDomainBetween_self_iff.mpr hP).1).domainGrading_add χ hD,
-      neg_add_cancel_comm]
-  ext a
-  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv, MulAut.smul_def,
-    MulAut.conj_apply, mem_periodicGradings_iff, mem_periodicGradings_iff]
-  constructor
-  · rintro ⟨P, hP, rfl⟩
-    exact ⟨P, hP, by rw [hconj hP]; group⟩
-  · rintro ⟨P, hP, h⟩
-    exact ⟨P, hP, by rw [hconj hP, h]; group⟩
+    H.periodicGradings χ y = MulAut.conj (H.domainGrading χ x y D)⁻¹ • H.periodicGradings χ x :=
+  hD.periodicGradingsOf_eq χ
+
+/-- Two domains `D` and `D'` from `x` to `y` whose difference lies in a subgroup `S` of the
+periodic domains have gradings in the same right coset of `P_S(x)`. -/
+theorem IsDomainBetween.rightRel_periodicGradingsOf_domainGrading (χ : Region → ℤ)
+    {S : AddSubgroup (Region → ℤ)} {hS : S ≤ H.periodicDomains} {D' : Region → ℤ}
+    (hD : H.IsDomainBetween x y D) (hP : D' - D ∈ S) :
+    QuotientGroup.rightRel (H.periodicGradingsOf χ S hS x) (H.domainGrading χ x y D)
+      (H.domainGrading χ x y D') := by
+  rw [QuotientGroup.rightRel_apply, mem_periodicGradingsOf_iff]
+  refine ⟨D' - D, hP, ?_⟩
+  rw [eq_mul_inv_iff_mul_eq, ← ((isDomainBetween_self_iff.mpr (hS hP)).1.domainGrading_add χ hD),
+    sub_add_cancel]
 
 /-- **The relative grading is well defined.** Two domains from `x₀` to `x` with the same
 basepoint multiplicity have gradings in the same right coset of the periodic gradings `P(x₀)`, so
@@ -534,12 +620,8 @@ theorem IsDomainBetween.rightRel_domainGrading (χ : Region → ℤ) {D' : Regio
     (hD : H.IsDomainBetween x y D) (hD' : H.IsDomainBetween x y D')
     (h₀ : D' (H.borderRegion 0) = D (H.borderRegion 0)) :
     QuotientGroup.rightRel (H.periodicGradings χ x) (H.domainGrading χ x y D)
-      (H.domainGrading χ x y D') := by
-  have hP := hD.sub_mem_periodicDomains_iff.mpr ⟨hD', h₀⟩
-  rw [QuotientGroup.rightRel_apply, mem_periodicGradings_iff]
-  refine ⟨D' - D, hP, ?_⟩
-  rw [eq_mul_inv_iff_mul_eq, ← ((isDomainBetween_self_iff.mpr hP).1.domainGrading_add χ hD),
-    sub_add_cancel]
+      (H.domainGrading χ x y D') :=
+  hD.rightRel_periodicGradingsOf_domainGrading χ (hD.sub_mem_periodicDomains_iff.mpr ⟨hD', h₀⟩)
 
 end Grading
 

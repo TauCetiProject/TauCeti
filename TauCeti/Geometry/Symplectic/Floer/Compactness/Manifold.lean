@@ -71,7 +71,10 @@ atlas, which needs no closedness of `ω` and no inner product on `E`, and for a 
 * **The energy over a window** (in the namespace `TauCeti.SmoothTwoForm`,
   `integrableOn_and_setIntegral_floerEnergyDensity_le`): a bound on the energy over an open set
   `S` bounds the Bochner integral of a nonnegative energy density over every measurable `Ω ⊆ S`,
-  which is the form of an energy bound the compactness theorems take.
+  which is the form of an energy bound the compactness theorems take. Conversely, for solutions
+  of the Floer equation for tamed structures,
+  `IsNondegenerate.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le` turns such a bound over
+  a measurable set into nonnegativity of the densities and a bound on the energy measure.
 
 The coordinate compactness theorem for a finite-dimensional normed target (in the namespace
 `TauCeti.Floer`,
@@ -601,6 +604,39 @@ theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SmoothTwoForm I
   integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le
     (((ω.continuousOn_floerEnergyDensity hS hu hXs hXt).aestronglyMeasurable
       hS.measurableSet).mono_measure (Measure.restrict_mono_set _ hΩS)) hf0 hΩS hE0 hE
+
+omit [FiniteDimensional ℝ E] in
+open Complex in
+/-- **A bound on the Floer energy bounds the energy measure.** The Floer energy densities of
+solutions `uₖ` for structures `Jₖ` tamed by a nondegenerate `ω` are nonnegative on a measurable
+set `S` of the plane, so a bound `E` on their energies over `S` is nonnegative and bounds their
+energy measures of `S`. The perturbations are the components along `1` and `i` of one-forms
+`Kₖ` on `ℂ`, read in real coordinates. -/
+theorem IsNondegenerate.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
+    (hω : ω.IsNondegenerate) {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) {K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ}
+    {J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {u : ℕ → ℝ × ℝ → M} {E : ℝ}
+    (hJt : ∀ k, ∀ z ∈ S, ∀ x, (hω.symplecticFormAt x).Tames (J k z x))
+    (hfl : ∀ k, ∀ z ∈ S,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
+        (ω.perturbedMFDeriv (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap)
+    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k)) S)
+    (hE : ∀ k, ∫ z in S, ω.floerEnergyDensity
+      (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ E) :
+    (∀ k, ∀ z ∈ S, 0 ≤ ω.floerEnergyDensity
+      (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ∧ 0 ≤ E ∧
+      ∀ k, ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E := by
+  have h0 (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ S) :=
+    floerEnergyDensity_nonneg hω (hJt k z hz _) (hfl k z hz)
+  refine ⟨h0, (setIntegral_nonneg hS (h0 0)).trans (hE 0), fun k ↦ ?_⟩
+  rw [← ofReal_integral_eq_lintegral_ofReal (hint k) (ae_restrict_of_forall_mem hS (h0 k))]
+  exact ENNReal.ofReal_le_ofReal (hE k)
 
 end SmoothTwoForm
 

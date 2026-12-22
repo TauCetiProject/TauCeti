@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 /-!
 # Homogeneous decompositions as Laurent polynomials
@@ -17,7 +18,8 @@ polynomial ring, recording the degree of each homogeneous component as an expone
 For a graded ring this is its multiplicative coaction, bundled as the ring homomorphism
 `TauCeti.decomposeLaurentRingHom`; for a compatibly graded module on the
 same underlying semiring it intertwines multiplication with the scalar coaction. This is useful
-for studying gradings on free modules of rank one.
+for studying gradings on free modules of rank one. For a graded ring the coaction is
+coassociative (`TauCeti.mapRingHom_decomposeLaurent`).
 -/
 
 public section
@@ -152,6 +154,36 @@ theorem eval₂_one_decomposeLaurent (x : A) :
   | homogeneous x => simp [decomposeLaurent_of_mem ℳ x.property, LaurentPolynomial.eval₂_C_mul_T]
 
 end CommSemiring
+
+section GradedRing
+
+variable {A σ : Type*} [Semiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+    (𝒜 : ℤ → σ) [GradedRing 𝒜]
+
+/-- The coactions of a unit and of its inverse multiply to `1`. -/
+@[simp]
+theorem decomposeLaurent_mul_decomposeLaurent_inv (v : Aˣ) :
+    decomposeLaurent 𝒜 (v : A) * decomposeLaurent 𝒜 ↑v⁻¹ = 1 := by
+  rw [← coe_decomposeLaurentRingHom, ← map_mul, Units.mul_inv, map_one]
+
+end GradedRing
+
+section CommGradedRing
+
+variable {A σ : Type*} [CommSemiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+    (𝒜 : ℤ → σ) [GradedRing 𝒜]
+
+/-- **The coaction is coassociative**: applying it to the coefficients of `ρ(a)` gives
+`ρ(a)(t s)`, the comultiplication of `ρ(a)`. -/
+theorem mapRingHom_decomposeLaurent (a : A) :
+    AddMonoidAlgebra.mapRingHom ℤ (decomposeLaurentRingHom 𝒜) (decomposeLaurent 𝒜 a) =
+      LaurentPolynomial.comulRingHom A (decomposeLaurent 𝒜 a) := by
+  ext e : 1
+  rw [LaurentPolynomial.coeff_comulRingHom, AddMonoidAlgebra.coeff_mapRingHom,
+    coe_decomposeLaurentRingHom, coeff_decomposeLaurent,
+    decomposeLaurent_of_mem 𝒜 (decompose 𝒜 a e).property]
+
+end CommGradedRing
 
 end
 

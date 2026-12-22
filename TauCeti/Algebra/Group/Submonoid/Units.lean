@@ -15,8 +15,10 @@ public import Mathlib.GroupTheory.Submonoid.Centralizer
 The units of a submonoid `S` of a monoid `M`, mapped into `Mˣ` by the inclusion, form the
 subgroup `S.units` of units of `M` lying in `S` together with their inverses. An element of a
 submonoid of a group is a unit in that submonoid exactly when its inverse also lies in the
-submonoid. In any monoid, a unit lies in the units of a centralizer exactly when it lies in the
-centralizer. The additive versions are stated for additive units.
+submonoid, and left multiplication by such an element preserves membership in both directions
+(`Submonoid.mul_mem_cancel_left_of_inv_mem`). In any monoid, a unit lies in the units of a
+centralizer exactly when it lies in the centralizer. The additive versions are stated for additive
+units.
 -/
 
 public section
@@ -51,6 +53,15 @@ theorem isUnit_iff_inv_mem {G : Type*} [Group G] {S : Submonoid G} (a : S) :
     exact (eq_inv_of_mul_eq_one_right hab') ▸ b.property
   · intro ha
     exact ⟨⟨(a : G)⁻¹, ha⟩, Subtype.ext (mul_inv_cancel _), Subtype.ext (inv_mul_cancel _)⟩
+
+/-- Left multiplication by an element of a submonoid of a group whose inverse also lies in the
+submonoid preserves membership in both directions. -/
+@[to_additive
+/-- Left addition of an element of an additive submonoid of a group whose negative also lies in
+the submonoid preserves membership in both directions. -/]
+theorem mul_mem_cancel_left_of_inv_mem {G : Type*} [Group G] {S : Submonoid G} {x y : G}
+    (hx : x ∈ S) (hx' : x⁻¹ ∈ S) : x * y ∈ S ↔ y ∈ S :=
+  ⟨fun h ↦ by simpa using mul_mem hx' h, mul_mem hx⟩
 
 section Centralizer
 

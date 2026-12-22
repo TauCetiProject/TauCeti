@@ -113,12 +113,12 @@ theorem monomial_eq_prod_rename_curry {ι σ R : Type*} [Fintype ι] [CommSemiri
   rw [← monomial_sum_one]
   refine congrArg (monomial · 1) ?_
   ext ⟨j, v⟩
-  conv_rhs => rw [← Finsupp.applyAddHom_apply, map_sum]
+  conv_rhs => rw [← FunLike.evalAddMonoidHom_apply, map_sum]
   rw [Finset.sum_eq_single j]
-  · rw [Finsupp.applyAddHom_apply, Finsupp.mapDomain_apply_of_injective (Prod.mk_right_injective j),
-      Finsupp.curry_apply]
+  · rw [FunLike.evalAddMonoidHom_apply,
+      Finsupp.mapDomain_apply_of_injective (Prod.mk_right_injective j), Finsupp.curry_apply]
   · intro i _ hij
-    rw [Finsupp.applyAddHom_apply, Finsupp.mapDomain_of_notMem_range]
+    rw [FunLike.evalAddMonoidHom_apply, Finsupp.mapDomain_of_notMem_range]
     rintro ⟨u, hu⟩
     exact hij (Prod.mk.inj hu).1
   · intro hj
@@ -134,15 +134,15 @@ theorem coeff_sumElim_rename_inl_mul_rename_inr {σ τ R : Type*} [CommSemiring 
   classical
   induction p using MvPolynomial.induction_on' with
   | add p p' hp hp' =>
-    simp only [map_add, add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hp']
+    simp only [map_add, add_mul, AddMonoidAlgebra.coeff_add, add_apply, hp, hp']
   | monomial s c =>
   induction q using MvPolynomial.induction_on' with
   | add q q' hq hq' =>
-    simp only [map_add, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hq, hq']
+    simp only [map_add, mul_add, AddMonoidAlgebra.coeff_add, add_apply, hq, hq']
   | monomial t c' =>
   rw [rename_monomial, rename_monomial, monomial_mul_monomial, ← Finsupp.sumElim_eq_add,
     coeff_monomial, coeff_monomial, coeff_monomial]
-  have hinj : s.sumElim t = a.sumElim b ↔ s = a ∧ t = b :=
+  have hinj : a.sumElim b = s.sumElim t ↔ a = s ∧ b = t :=
     Finsupp.sumFinsuppEquivProdFinsupp.symm.injective.eq_iff.trans Prod.mk_inj
   simp only [hinj, ite_and]
   split_ifs <;> simp

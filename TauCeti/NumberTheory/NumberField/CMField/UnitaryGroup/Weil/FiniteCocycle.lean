@@ -283,6 +283,8 @@ theorem exists_integral_finiteVacuum_eq_smul_sum (g s : finiteAdelicUnitaryGroup
   have hL (x) : x ∈ L ↔ x ∈ Ôⁿ := SetLike.ext_iff.mp toAddSubgroup_range_compLeft_algebraLinearMap x
   set M := cocyclePairs g s
   set N := (L.prod L ⊓ M).submoduleOf M
+  -- Name the scalar action on `M ⧸ N`; searching for it through the subring instances is slow.
+  let : SMul Ô (M ⧸ N) := Submodule.Quotient.instSMul N
   set F : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) → 𝔸ᶠ[E] :=
     fun p ↦ algebraMap E 𝔸ᶠ[E] (star W.traceOne) * (star p.2 ⬝ᵥ p.1)
   have hM := isCompact_cocyclePairs g s
@@ -540,9 +542,8 @@ private theorem unitaryFinMultiplier_cocycle_eq_one_of_forall_proj_inv_mem {ζ�
     -- ratio.
     have hS : Disjoint {w} (conjPlace ⁻¹' {w}) :=
       Set.disjoint_singleton_left.2 (by simpa using hw)
-    have hSP : {w} ∪ conjPlace ⁻¹' {w} = P := Set.ext fun u ↦ by
-      simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_preimage, P, Set.mem_insert_iff]
-      rw [Function.Involutive.eq_iff conjPlace_conjPlace]
+    have hSP : {w} ∪ conjPlace ⁻¹' {w} = P :=
+      Function.Involutive.singleton_union_preimage conjPlace_conjPlace w
     rw [← hSP] at hs ha
     exact eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_ne (conjPlace_conjPlace_ne hw)
       (fun t q ↦ (h_smul t q).1) h_kill (W.norm_unitaryFinMultiplier_cocycle g s)

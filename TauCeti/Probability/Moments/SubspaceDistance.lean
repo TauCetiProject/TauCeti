@@ -10,7 +10,7 @@ public import TauCeti.Probability.Moments.HansonWright
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.LinearAlgebra.Matrix.StarProjection
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.Probability.Independence.Integration
 
 /-!
