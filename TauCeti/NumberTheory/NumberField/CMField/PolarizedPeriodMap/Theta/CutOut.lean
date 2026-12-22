@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.GoodReduction
 public import TauCeti.RingTheory.MvPolynomial.CutOut
-public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.ThetaRanks
+public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Ranks
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Reduction
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.NormBall
 import TauCeti.RingTheory.MvPolynomial.Finrank
