@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Algebra.DirectSum.Module
+import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.LinearAlgebra.Basis.Filtration
 import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
 import TauCeti.Order.Directed
@@ -99,13 +100,8 @@ theorem exists_basis_intWeight_apply_eq_smul_of_antitone {f : End K V}
       (∀ i, f (b i) = d i • b i) ∧
       ∀ k x, x ∈ F k ↔ ∀ i, w i < k → b.repr x i = 0 := by
   -- Finite-dimensional subspaces satisfy both chain conditions, so the extreme terms occur.
-  have hdir₁ : Directed (· ≥ ·) (fun k ↦ OrderDual.toDual (F k)) :=
-    fun i j ↦ ⟨min i j, hF (min_le_left _ _), hF (min_le_right _ _)⟩
-  obtain ⟨a, ha⟩ := hdir₁.exists_eq_iInf
-  have ha' : F a = ⊤ := ha.trans hexhaustive
-  have hdir₂ : Directed (· ≥ ·) F :=
-    fun i j ↦ ⟨max i j, hF (le_max_left _ _), hF (le_max_right _ _)⟩
-  obtain ⟨c, hc⟩ := hdir₂.exists_eq_iInf
+  obtain ⟨a, ha'⟩ := TauCeti.exists_eq_top_of_antitone_iSup_eq_top hF hexhaustive
+  obtain ⟨c, hc⟩ := hF.directed_ge.exists_eq_iInf
   have hc' : F c = ⊥ := hc.trans hseparated
   let N := (c - a).toNat
   have hN : F (a + N) = ⊥ := by
