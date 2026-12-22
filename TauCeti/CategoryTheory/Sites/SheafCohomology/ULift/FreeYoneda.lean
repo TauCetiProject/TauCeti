@@ -40,7 +40,8 @@ which composes the sheafification adjunction, the coefficient adjunction, and Ma
 * `TauCeti.CategoryTheory.uliftFreeYonedaSheafFunctor J`: the functor `U ↦ ℤ[ULift (yoneda U)]`
   into abelian sheaves of the universe `max w v`;
 * `TauCeti.CategoryTheory.uliftFreeYonedaSheafSectionsEquiv`: morphisms out of `ℤ[ULift (yoneda U)]`
-  are sections over `U`, with naturality in `U` and in the coefficient sheaf;
+  are sections over `U`, with naturality in `U` and in the coefficient sheaf; as a corepresentation
+  of the functor of sections this is `uliftFreeYonedaSheafCorepresentableBy`;
 * `TauCeti.CategoryTheory.isZero_uliftFreeYonedaSheaf_of_bot_mem`: the free sheaf on an object
   covered by the empty sieve is zero;
 * `TauCeti.CategoryTheory.mono_uliftFreeYonedaSheafFunctor_map`: a monomorphism of site objects
@@ -141,10 +142,26 @@ lemma uliftFreeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U �
   simpa only [uliftFreeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply]
     using hq
 
-/-- The free abelian sheaf on an object `U` covered by the empty sieve is zero. -/
+/-- The free abelian sheaf on an object `U` corepresents the sections over `U`. -/
+def uliftFreeYonedaSheafCorepresentableBy (U : C) :
+    ((sheafSections J AddCommGrpCat.{max w v}).obj (op U) ⋙ forget AddCommGrpCat).CorepresentableBy
+      ((uliftFreeYonedaSheafFunctor.{w} J).obj U) where
+  homEquiv := (uliftFreeYonedaSheafSectionsEquiv J U _).toEquiv
+  homEquiv_comp g f := uliftFreeYonedaSheafSectionsEquiv_naturality_right J f g
+
+/-- The bijection of `uliftFreeYonedaSheafCorepresentableBy` is
+`uliftFreeYonedaSheafSectionsEquiv`. -/
+lemma uliftFreeYonedaSheafCorepresentableBy_homEquiv (U : C)
+    {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}}
+    (f : (uliftFreeYonedaSheafFunctor.{w} J).obj U ⟶ F) :
+    (uliftFreeYonedaSheafCorepresentableBy J U).homEquiv f =
+      uliftFreeYonedaSheafSectionsEquiv J U F f :=
+  (rfl)
+
+/-- The free abelian sheaf on an object `U` covered by the empty sieve is zero: morphisms out of it
+are the sections over `U` of a sheaf, and these are trivial. -/
 lemma isZero_uliftFreeYonedaSheaf_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :
     IsZero ((uliftFreeYonedaSheafFunctor.{w} J).obj U) := by
-  -- morphisms out of it are the sections over `U` of a sheaf, and these are trivial
   refine (IsZero.iff_id_eq_zero _).2 ((uliftFreeYonedaSheafSectionsEquiv J U _).injective ?_)
   have := AddCommGrpCat.subsingleton_of_isZero
     (Sheaf.isTerminalOfBotCover ((uliftFreeYonedaSheafFunctor.{w} J).obj U) U hU).isZero

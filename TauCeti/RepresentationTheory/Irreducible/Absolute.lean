@@ -29,9 +29,11 @@ finite-dimensional, its monoid algebra maps onto its endomorphisms
 `ρ.asModule` by `Representation.IsAbsolutelyIrreducible.lsmul_surjective`), and it is irreducible
 (`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
 field every finite-dimensional irreducible representation is absolutely irreducible
-(`Representation.IsIrreducible.isAbsolutelyIrreducible`). Absolute irreducibility is invariant
-under equivalence (`Representation.Equiv.isAbsolutelyIrreducible_iff`), so it suffices to know it
-for representations on the coordinate spaces `Fin n → k`
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`), and over any field so is one whose
+endomorphism ring is one-dimensional
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`). Absolute
+irreducibility is invariant under equivalence (`Representation.Equiv.isAbsolutelyIrreducible_iff`),
+so it suffices to know it for representations on the coordinate spaces `Fin n → k`
 (`Representation.IsIrreducible.isAbsolutelyIrreducible_of_forall_fin`).
 `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
@@ -124,6 +126,19 @@ theorem IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surj
     (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
     ρ.IsAbsolutelyIrreducible :=
   ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ h⟩
+
+open scoped MonoidAlgebra in
+/-- **An irreducible representation with one-dimensional endomorphism ring is absolutely
+irreducible.** The hypothesis is stated for the `k[G]`-linear endomorphisms of `ρ.asModule`, which
+are the self-intertwiners of `ρ` (`Representation.IntertwiningMap.equivAlgEnd`). -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one [FiniteDimensional k V]
+    {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (h : Module.finrank k (Module.End k[G] ρ.asModule) = 1) :
+    ρ.IsAbsolutelyIrreducible :=
+  hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦
+    let ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
+      (IntertwiningMap.equivAlgEnd ρ f)
+    ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
 
 /-- The image of an absolutely irreducible representation under an equivalence is absolutely
 irreducible: the operators `σ g` are the conjugates of the `ρ g` by the equivalence. -/
