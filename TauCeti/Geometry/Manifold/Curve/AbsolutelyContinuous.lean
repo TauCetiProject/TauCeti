@@ -215,17 +215,17 @@ theorem comp_monotoneOn (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
   exact hac.comp_monotoneOn (hφ.mono inter_subset_left) (hmono.mono inter_subset_left)
     fun _ hr ↦ hr.2
 
-/-- The image of a locally absolutely continuous curve under a `C¹` map is locally absolutely
-continuous. -/
+/-- The image of a locally absolutely continuous curve under a map that is `C¹` at the points of
+the curve is locally absolutely continuous. -/
 theorem map {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
-    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hf : ContMDiff I J 1 f) :
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hf : ∀ t ∈ s, ContMDiffAt I J 1 f (γ t)) :
     IsLocallyAbsolutelyContinuousCurveOn J (f ∘ γ) s := by
-  refine ⟨hf.continuous.comp_continuousOn h.1, fun t ht ↦ ?_⟩
+  refine ⟨fun t ht ↦ (hf t ht).continuousAt.comp_continuousWithinAt (h.1 t ht), fun t ht ↦ ?_⟩
   obtain ⟨U, hU, hac⟩ := h.2 t ht
   obtain ⟨V, hV, -, hacV⟩ := exists_locallyAbsolutelyContinuousOn_comp h.1 ht
-    (mem_extChartAt_source (γ t)) hU hac (contMDiffAt_iff.1 (hf (γ t))).2
+    (mem_extChartAt_source (γ t)) hU hac (contMDiffAt_iff.1 (hf t ht)).2
   have hsource : γ ⁻¹' (extChartAt I (γ t)).source ∈ 𝓝[s] t :=
     h.1 t ht (extChartAt_source_mem_nhds (γ t))
   refine ⟨V ∩ γ ⁻¹' (extChartAt I (γ t)).source, inter_mem hV hsource,

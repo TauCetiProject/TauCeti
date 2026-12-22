@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
 import TauCeti.MeasureTheory.Function.LusinN.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousSubstitution.Basic
 import TauCeti.Topology.Order.IntermediateValue
@@ -306,25 +307,11 @@ theorem of_locallyLipschitzOn (hs : s.OrdConnected) (hmono : StrictMonoOn φ s)
   filter_upwards [(hφ.locallyAbsolutelyContinuousOn.on_uIcc hsub).ae_differentiableAt] with x hx hxs
   have hnhds : s ∈ 𝓝 x :=
     mem_of_superset (Icc_mem_nhds hxs.2.1 hxs.2.2) (hs.out ha hb)
-  have hd := (hx (Icc_subset_uIcc (Ioo_subset_Icc_self hxs.2))).hasDerivAt
   have hnn : 0 ≤ deriv φ x := by
     rw [← derivWithin_of_mem_nhds hnhds]
     exact hmono.monotoneOn.derivWithin_nonneg
-  refine hnn.lt_of_ne' fun h0 ↦ ?_
-  -- With `φ' x = 0`, the inverse would expand small increments by arbitrarily large factors.
-  obtain ⟨K, V, hV, hK⟩ := hψ (mem_image_of_mem φ hxs.1)
-  have hcont : Tendsto φ (𝓝 x) (𝓝[φ '' s] (φ x)) := tendsto_nhdsWithin_iff.2
-    ⟨hd.continuousAt, eventually_of_mem hnhds fun y hy ↦ mem_image_of_mem φ hy⟩
-  have hO : (fun y ↦ y - x) =O[𝓝 x] fun y ↦ φ y - φ x := by
-    refine .of_bound K ?_
-    filter_upwards [hcont hV, hnhds] with y hy hys
-    have := hK.dist_le_mul _ hy _ (mem_of_mem_nhdsWithin (mem_image_of_mem φ hxs.1) hV)
-    rwa [hinv hys, hinv hxs.1, dist_eq_norm, dist_eq_norm] at this
-  have ho : (fun y ↦ φ y - φ x) =o[𝓝 x] fun y ↦ y - x := by
-    simpa [h0] using hd.isLittleO
-  refine Asymptotics.isLittleO_irrefl ?_ (hO.trans_isLittleO ho)
-  exact (eventually_mem_nhdsWithin.mono fun y hy ↦ sub_ne_zero.2 hy).frequently.filter_mono
-    (nhdsWithin_le_nhds (s := {x}ᶜ))
+  exact hnn.lt_of_ne' (deriv_ne_zero_of_leftInvOn hnhds hψ (mapsTo_image φ s) hinv
+    (hx (Icc_subset_uIcc (Ioo_subset_Icc_self hxs.2))))
 
 end IsOrientedChangeOfParameter
 

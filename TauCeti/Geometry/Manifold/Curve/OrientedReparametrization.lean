@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Interval
+import TauCeti.Order.Hom.Set
+import TauCeti.Topology.Order.OpenInterval
 
 /-!
 # Oriented reparametrizations of curves
@@ -119,15 +121,20 @@ theorem map (h : IsOrientedReparametrization γ s δ t) (f : X → Y) :
   obtain ⟨φ, hφ, heq⟩ := h
   exact ⟨φ, hφ, fun _ hx ↦ congrArg f (heq hx)⟩
 
+/-- On subtypes, a curve is the composition of an oriented reparametrization of it with the order
+isomorphism induced by the change of parameter. -/
+private theorem comp_orderIso_eq (hφ : IsOrientedChangeOfParameter φ s (φ '' s))
+    (heq : EqOn γ (δ ∘ φ) s) :
+    (fun x : s ↦ γ x) = (fun y : φ '' s ↦ δ y) ∘ hφ.strictMonoOn.orderIso φ s :=
+  funext fun x ↦ by rw [Function.comp_apply, StrictMonoOn.orderIso_apply_coe]; exact heq x.property
+
 /-- **Upper endpoint limits** are invariant under oriented reparametrization. The filter `atTop` on
 a parameter interval without greatest element describes its upper end, finite or infinite. -/
 theorem tendsto_atTop_iff (h : IsOrientedReparametrization γ s δ t) {l : Filter X} :
     Tendsto (fun x : s ↦ γ x) atTop l ↔ Tendsto (fun y : t ↦ δ y) atTop l := by
   obtain ⟨φ, hφ, heq⟩ := h
   obtain rfl := hφ.image_eq
-  have hcomp : (fun x : s ↦ γ x) =
-      (fun y : φ '' s ↦ δ y) ∘ hφ.strictMonoOn.orderIso φ s := funext fun x ↦ heq x.property
-  rw [hcomp, ← tendsto_map'_iff, OrderIso.map_atTop]
+  rw [comp_orderIso_eq hφ heq, ← tendsto_map'_iff, OrderIso.map_atTop]
 
 /-- **Lower endpoint limits** are invariant under oriented reparametrization. The filter `atBot` on
 a parameter interval without least element describes its lower end, finite or infinite. -/
@@ -135,34 +142,13 @@ theorem tendsto_atBot_iff (h : IsOrientedReparametrization γ s δ t) {l : Filte
     Tendsto (fun x : s ↦ γ x) atBot l ↔ Tendsto (fun y : t ↦ δ y) atBot l := by
   obtain ⟨φ, hφ, heq⟩ := h
   obtain rfl := hφ.image_eq
-  have hcomp : (fun x : s ↦ γ x) =
-      (fun y : φ '' s ↦ δ y) ∘ hφ.strictMonoOn.orderIso φ s := funext fun x ↦ heq x.property
-  rw [hcomp, ← tendsto_map'_iff, OrderIso.map_atBot]
+  rw [comp_orderIso_eq hφ heq, ← tendsto_map'_iff, OrderIso.map_atBot]
 
 end IsOrientedReparametrization
 
 end Relation
 
 /-! ### Open parameter intervals -/
-
-/-- A nonempty open interval of `ℝ` is the set of real numbers between two extended real numbers. -/
-private theorem exists_ereal_eq_of_isOpen {s : Set ℝ} (hs : s.OrdConnected) (ho : IsOpen s)
-    (hne : s.Nonempty) : ∃ a b : EReal, a < b ∧ s = {x : ℝ | a < x ∧ (x : EReal) < b} := by
-  have hlt : ∀ x ∈ s, (⨅ y ∈ s, (y : EReal)) < x ∧ (x : EReal) < ⨆ y ∈ s, (y : EReal) := by
-    intro x hx
-    have hnhds : ∀ᶠ y in 𝓝 x, y ∈ s := ho.mem_nhds hx
-    obtain ⟨y, hyx, hy⟩ := ((hnhds.filter_mono nhdsWithin_le_nhds).and
-      (eventually_mem_nhdsWithin (s := Iio x))).exists
-    obtain ⟨z, hxz, hz⟩ := ((hnhds.filter_mono nhdsWithin_le_nhds).and
-      (eventually_mem_nhdsWithin (s := Ioi x))).exists
-    exact ⟨(iInf₂_le y hyx).trans_lt (EReal.coe_lt_coe_iff.2 hy),
-      (EReal.coe_lt_coe_iff.2 hz).trans_le
-        (le_iSup₂ (f := fun (w : ℝ) (_ : w ∈ s) ↦ (w : EReal)) z hxz)⟩
-  obtain ⟨x, hx⟩ := hne
-  refine ⟨_, _, (hlt x hx).1.trans (hlt x hx).2, Subset.antisymm hlt fun y hy ↦ ?_⟩
-  obtain ⟨u, hu, huy⟩ := by simpa only [iInf_lt_iff, exists_prop] using hy.1
-  obtain ⟨v, hv, hyv⟩ := by simpa only [lt_iSup_iff, exists_prop] using hy.2
-  exact hs.out hu hv ⟨(EReal.coe_lt_coe_iff.1 huy).le, (EReal.coe_lt_coe_iff.1 hyv).le⟩
 
 /-- **Open parameter intervals.** Every nonempty open interval of `ℝ`, bounded or not, is the image
 of the bounded interval `(-1, 1)` under a smooth oriented change of parameter with smooth
@@ -172,7 +158,7 @@ theorem exists_contDiffOn_isOrientedChangeOfParameter_Ioo {s : Set ℝ} (hs : s.
     ∃ φ ψ : ℝ → ℝ, IsOrientedChangeOfParameter φ (Ioo (-1) 1) s ∧
       IsOrientedChangeOfParameter ψ s (Ioo (-1) 1) ∧ ContDiffOn ℝ ∞ φ (Ioo (-1) 1) ∧
       ContDiffOn ℝ ∞ ψ s ∧ LeftInvOn ψ φ (Ioo (-1) 1) ∧ RightInvOn ψ φ s := by
-  obtain ⟨a, b, hab, rfl⟩ := exists_ereal_eq_of_isOpen hs ho hne
+  obtain ⟨a, b, hab, rfl⟩ := hs.exists_ereal_eq_of_isOpen ho hne
   obtain ⟨Φ, hsource, htarget, hmono⟩ := OpenInterval.exists_partialDiffeomorph_Ioo ∞ hab
   have h₁ : ContDiffOn ℝ ∞ Φ (Ioo (-1) 1) := hsource ▸ contMDiffOn_iff_contDiffOn.1 Φ.contMDiffOn
   have h₂ : ContDiffOn ℝ ∞ Φ.symm {x : ℝ | a < x ∧ (x : EReal) < b} :=

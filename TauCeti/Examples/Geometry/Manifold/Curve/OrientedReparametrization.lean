@@ -8,13 +8,15 @@ module
 public import TauCeti.Geometry.Manifold.Curve.AbsolutelyContinuous
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Order.Hom.Set
 
 /-!
 # Examples of oriented reparametrizations
 
 * `s ↦ s ^ 3` is an oriented change of parameter of `ℝ` whose derivative vanishes at `0`. Composing
-  a curve that is differentiable at `0` with it gives a curve with zero velocity at `0`, so regular
-  `C¹` curves need the stronger condition of a derivative that is positive everywhere.
+  a curve that is differentiable at `0` with it gives a curve with zero velocity at `0`
+  (`TauCeti.Examples.hasDerivAt_comp_cube_zero`), so regular `C¹` curves need the stronger
+  condition of a derivative that is positive everywhere.
 * The function `kink`, equal to `s` for `s ≤ 0` and to `2 s` for `s ≥ 0`, is an oriented change of
   parameter. For `v ≠ 0` the curve `s ↦ kink s • v` is an oriented reparametrization of the affine
   line `s ↦ s • v`, is locally absolutely continuous and is not differentiable at `0`. So the
@@ -52,14 +54,6 @@ theorem isOrientedChangeOfParameter_cube :
       rw [deriv_pow_field]
       exact mul_pos (by norm_num) (sq_pos_of_ne_zero hx))
   rwa [image_univ, hsurj.range_eq] at h
-
-/-- Composing a curve with the oriented change of parameter `s ↦ s ^ 3` makes its velocity vanish at
-`0`. -/
-theorem hasDerivAt_comp_cube_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {γ : ℝ → E}
-    (hγ : DifferentiableAt ℝ γ 0) : HasDerivAt (γ ∘ fun s : ℝ ↦ s ^ 3) 0 0 := by
-  have h : HasDerivAt (fun s : ℝ ↦ s ^ 3) 0 0 := by simpa using hasDerivAt_pow 3 (0 : ℝ)
-  have h' := HasDerivAt.scomp_of_eq (0 : ℝ) hγ.hasDerivAt h (by simp)
-  rwa [zero_smul] at h'
 
 /-! ### A bi-Lipschitz parametrization that is not `C¹` -/
 
@@ -132,8 +126,8 @@ theorem tendsto_nhdsLT_iff_tendsto_atTop {X : Type*} {γ δ : ℝ → X} {a b : 
     (h : IsOrientedReparametrization γ (Ioo a b) δ univ) {l : Filter X} :
     Tendsto γ (𝓝[<] b) l ↔ Tendsto δ atTop l := by
   rw [← tendsto_comp_coe_Ioo_atTop hab, h.tendsto_atTop_iff]
-  rw [← (OrderIso.Set.univ (α := ℝ)).map_atTop, tendsto_map'_iff]
-  rfl
+  rw [← (OrderIso.Set.univ (α := ℝ)).map_atTop, tendsto_map'_iff, Function.comp_def]
+  simp only [OrderIso.Set.univ_apply]
 
 /-- Every filter is an endpoint limit of a curve on the empty interval `(a, a)`. -/
 theorem tendsto_atTop_Ioo_self {X : Type*} (γ : ℝ → X) (a : ℝ) (l : Filter X) :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter
 public import TauCeti.Topology.MetricSpace.Arclength.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
 
