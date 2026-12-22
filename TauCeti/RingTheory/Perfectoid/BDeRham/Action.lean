@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 
 /-!
 # Group actions on `B_dR⁺` and `B_dR`
@@ -15,8 +16,8 @@ not a unit of `R`. By functoriality of `B_dR⁺` (`TauCeti.bDeRhamPlusMap`), `G`
 `B_dR⁺ = BDeRhamPlus R p` by ring endomorphisms, `g` acting by `bDeRhamPlusMap p g`. When `G` is a
 group, each `g` acts on `R` by a ring isomorphism, which carries the kernel of `θ` onto the kernel
 of `θ`, so the action extends to Mathlib's `B_dR = BDeRham R p` (`TauCeti.bDeRhamMap`). It carries a
-generator `t` of the kernel of `θ` on `B_dR⁺` to another generator, an associate of `t` when `B_dR⁺`
-is a domain, so it preserves the filtration `Fil^n = t^n B_dR⁺` of `B_dR`.
+generator `t` of the kernel of `θ` on `B_dR⁺` to another generator (an associate of `t` when
+`B_dR⁺` is a domain), so it preserves the filtration `Fil^n = t^n B_dR⁺` of `B_dR`.
 
 In the main example the absolute Galois group of `ℚ_p` acts on the valuation ring of `ℂ_p`.
 
@@ -30,7 +31,9 @@ In the main example the absolute Galois group of `ℚ_p` acts on the valuation r
 
 ## Main results
 
-* `TauCeti.BDeRham.smul_algebraMap`: the map `B_dR⁺ → B_dR` is equivariant.
+* `TauCeti.BDeRhamPlus.smul_toBDeRhamPlus`, `TauCeti.fontaineThetaBDeRhamPlus_smul`,
+  `TauCeti.BDeRham.smul_algebraMap`: the maps `W(R♭) → B_dR⁺`, `θ : B_dR⁺ → R[1/p]` and
+  `B_dR⁺ → B_dR` are equivariant.
 * `TauCeti.ker_fontaineThetaBDeRhamPlus_eq_span_smul`,
   `TauCeti.associated_smul_of_ker_fontaineThetaBDeRhamPlus_eq_span`: `G` carries a generator of the
   kernel of `θ` on `B_dR⁺` to a generator, an associate when `B_dR⁺` is a domain.
@@ -90,6 +93,20 @@ noncomputable instance BDeRhamPlus.instMulSemiringAction : MulSemiringAction G (
 theorem BDeRhamPlus.smul_def (g : G) (x : BDeRhamPlus R p) :
     g • x = bDeRhamPlusMap p (MulSemiringAction.toRingHom G R g) x :=
   (rfl)
+
+/-- The map `W(R♭) → B_dR⁺` is equivariant. -/
+@[simp]
+theorem BDeRhamPlus.smul_toBDeRhamPlus (g : G) (w : WittVector p (PreTilt R p)) :
+    g • toBDeRhamPlus R p w = toBDeRhamPlus R p (g • w) := by
+  rw [BDeRhamPlus.smul_def, bDeRhamPlusMap_toBDeRhamPlus, WittVector.smul_def,
+    PreTilt.toRingHom_eq_map]
+
+/-- Fontaine's map `θ : B_dR⁺ → R[1/p]` is equivariant. -/
+@[simp]
+theorem fontaineThetaBDeRhamPlus_smul (g : G) (x : BDeRhamPlus R p) :
+    fontaineThetaBDeRhamPlus R p (g • x) = Localization.awayNatCastMap p
+      (MulSemiringAction.toRingHom G R g) (fontaineThetaBDeRhamPlus R p x) :=
+  fontaineThetaBDeRhamPlus_bDeRhamPlusMap p _ x
 
 end Monoid
 
@@ -155,14 +172,14 @@ theorem associated_smul_of_ker_fontaineThetaBDeRhamPlus_eq_span [IsDomain (BDeRh
   span_singleton_eq_span_singleton.mp
     ((ker_fontaineThetaBDeRhamPlus_eq_span_smul p ht g).symm.trans ht)
 
-/-- If `B_dR⁺` is a domain, then `G` preserves the filtration of `B_dR` defined by a generator `t`
-of the kernel of `θ` on `B_dR⁺`. -/
-theorem smul_mem_bDeRhamFil [IsDomain (BDeRhamPlus R p)] {t : BDeRhamPlus R p}
+/-- `G` preserves the filtration of `B_dR` defined by a generator `t` of the kernel of `θ` on
+`B_dR⁺`. -/
+theorem smul_mem_bDeRhamFil {t : BDeRhamPlus R p}
     (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
     (hker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (g : G) {n : ℤ}
     {x : BDeRham R p} (hx : x ∈ bDeRhamFil ht n) : g • x ∈ bDeRhamFil ht n :=
   bDeRhamMap_mem_bDeRhamFil p _ _ ht ht
-    (associated_smul_of_ker_fontaineThetaBDeRhamPlus_eq_span p hker g) hx
+    ((ker_fontaineThetaBDeRhamPlus_eq_span_smul p hker g).symm.trans hker) hx
 
 end Group
 
