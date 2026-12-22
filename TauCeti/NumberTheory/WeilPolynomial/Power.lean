@@ -230,6 +230,25 @@ theorem map_weilPowerSum {S : Type*} [CommRing S] (f : R →+* S) (hP : P.Monic)
   rw [weilPowerSum_eq_neg_nextCoeff, weilPowerSum_eq_neg_nextCoeff, ← map_weilPower, map_neg,
     nextCoeff_map_eq_of_isUnit_leadingCoeff f (by simp [monic_weilPower hP r])]
 
+section Domain
+
+variable {K : Type*} [CommRing K] [IsDomain K] [Algebra R K]
+
+/-- If `P` splits over an integral domain `K`, so does its `r`-th Weil power. -/
+theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
+    ((weilPower hP r).map (algebraMap R K)).Splits := by
+  rw [weilPower_eq_tschirnhausPolynomial]
+  exact splits_map_tschirnhausPolynomial hP hs _
+
+/-- If `P` splits over an integral domain `K`, the set of roots in `K` of the `r`-th Weil power of
+`P` is the set of the `r`-th powers of the roots of `P`. -/
+theorem rootSet_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
+    (r : ℕ) : (weilPower hP r).rootSet K = (· ^ r) '' P.rootSet K := by
+  rw [weilPower_eq_tschirnhausPolynomial, rootSet_tschirnhausPolynomial hP hs]
+  simp
+
+end Domain
+
 section Roots
 
 variable {K : Type*} [Field K] [Algebra R K]
@@ -252,19 +271,6 @@ theorem aroots_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K))
   have h := roots_multiset_prod_X_sub_C ((P.aroots K).map (· ^ r))
   rw [Multiset.map_map, Function.comp_def] at h
   rw [aroots_def, map_weilPower_of_splits hP hs, h]
-
-/-- If `P` splits over a field `K`, so does its `r`-th Weil power. -/
-theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
-    ((weilPower hP r).map (algebraMap R K)).Splits := by
-  rw [weilPower_eq_tschirnhausPolynomial]
-  exact splits_map_tschirnhausPolynomial hP hs _
-
-/-- If `P` splits over a field `K`, the set of roots in `K` of the `r`-th Weil power of `P` is the
-set of the `r`-th powers of the roots of `P`. -/
-theorem rootSet_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
-    (r : ℕ) : (weilPower hP r).rootSet K = (· ^ r) '' P.rootSet K := by
-  rw [weilPower_eq_tschirnhausPolynomial, rootSet_tschirnhausPolynomial hP hs]
-  simp
 
 /-- If `P` splits over a field `K`, the `r`-th power sum of `P` is the sum in `K` of the `r`-th
 powers of the roots of `P`, with multiplicity. -/
