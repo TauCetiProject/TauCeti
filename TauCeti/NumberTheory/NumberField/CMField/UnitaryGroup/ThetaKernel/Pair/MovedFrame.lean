@@ -8,10 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.MovedFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FiniteData
-import TauCeti.Algebra.Group.Units.Countable
-import TauCeti.Data.Matrix.Countable
-import TauCeti.MeasureTheory.Measure.Count.Basic
-import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 
 /-!
 # Moving the frames of a pair theta kernel
@@ -22,17 +19,15 @@ functionals introduce a single phase, uniform in the characters and the datum.
 
 Moving the frames by `p = (k, k′)` conjugates the rational points of `T` by `k′`
 (`TauCeti.FramedHermitianSpace.rationalPoints_smul`), and left translation by `k′` carries the
-quotient measure of `[op k′ • T]` to that of `[T]`. So the theta integrals of the moved spaces are
-those of `S` and `T` translated by `k`, up to the inverse pair character of `p` and one phase,
-uniform in the characters and the datum; in particular for the theta integrals with finite data
-`I_large` and `I_small`.
+quotient measure of `[op k′ • T]` to that of `[T]`
+(`TauCeti.FramedHermitianSpace.identDistrib_cutoffMeasure_mul_left_smul`). So the theta integrals
+of the moved spaces are those of `S` and `T` translated by `k`, up to the inverse pair character of
+`p` and one phase, uniform in the characters and the datum; in particular for the theta integrals
+with finite data `I_large` and `I_small`.
 
 ## Main results
 
 * `TauCeti.WeilData.exists_norm_eq_one_pairTheta_of_smul`: the kernels of the moved spaces.
-* `TauCeti.FramedHermitianSpace.identDistrib_cutoffMeasure_mul_left_smul`: for a left invariant
-  `μ` and a measurable `Γ_T`-invariant `F`, `h ↦ F(k′ h)` on `[op k′ • T]` and `F` on `[T]` have
-  the same distribution.
 * `TauCeti.WeilData.exists_norm_eq_one_thetaIntegral_smul`: the theta integrals of the moved
   spaces.
 * `TauCeti.WeilData.exists_norm_eq_one_thetaLarge_smul`,
@@ -111,72 +106,9 @@ theorem exists_norm_eq_one_pairTheta_of_smul (S : FramedHermitianSpace E s)
   rw [← pairTheta_comp_dataWeilRep, pairTheta_apply, pairTheta_apply,
     _root_.smul_apply, smul_eq_mul]
 
-end TauCeti.WeilData
-
 /-! ### Theta integrals of moved spaces -/
 
-namespace TauCeti.FramedHermitianSpace
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {t : ι → ℤˣ} (T : FramedHermitianSpace E t)
-  [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGroup E t)]
-
-/-- **Integration over `[op k′ • T]` and `[T]`.** For a left invariant s-finite measure `μ` on
-`G(t)`, `k′ ∈ G(t)` and a measurable `F` on `G(t)` invariant under left multiplication by the
-rational points `Γ_T`, the function `h ↦ F(k′ h)` for the quotient measure of `μ` by the rational
-points of the moved space `op k′ • T` has the same distribution as `F` for the quotient measure of
-`μ` by `Γ_T`. -/
-theorem identDistrib_cutoffMeasure_mul_left_smul (k : adelicUnitaryGroup E t)
-    {μ : Measure (adelicUnitaryGroup E t)} [SFinite μ] [μ.IsMulLeftInvariant]
-    [HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E t)]
-    {Z : Type*} [MeasurableSpace Z] {F : adelicUnitaryGroup E t → Z} (hF : Measurable F)
-    (hF_inv : ∀ γ ∈ T.rationalPoints, ∀ g, F (γ * g) = F g) :
-    IdentDistrib (fun g ↦ F (k * g)) F ((op k • T).rationalPoints.cutoffMeasure μ)
-      (T.rationalPoints.cutoffMeasure μ) := by
-  have : MeasurableMul₂ (adelicUnitaryGroup E t) := ContinuousMul.measurableMul₂
-  have : MeasurableSMul₂ T.rationalPoints (adelicUnitaryGroup E t) :=
-    ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
-  have : MeasurableSMul₂ (op k • T).rationalPoints (adelicUnitaryGroup E t) :=
-    ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
-  have : Countable T.rationalPoints := T.rationalPoints_def ▸ Set.countable_range _
-  -- Conjugation by `k` is a bijection `Γ_{op k • T} = k⁻¹ Γ_T k ≃ Γ_T`, so it carries counting
-  -- measure to counting measure.
-  let σ : (op k • T).rationalPoints ≃ T.rationalPoints :=
-    (MulAut.conj k).toEquiv.subtypeEquiv fun g ↦ by
-      simp only [rationalPoints_smul, unop_op, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
-        inv_inv, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply]
-  have : Countable (op k • T).rationalPoints := σ.injective.countable
-  let σm : (op k • T).rationalPoints ≃ᵐ T.rationalPoints :=
-    ⟨σ, measurable_of_countable _, measurable_of_countable _⟩
-  have hσ : MeasurePreserving σm (Measure.count : Measure (op k • T).rationalPoints)
-      Measure.count :=
-    σ.measurePreserving_count
-  let L : adelicUnitaryGroup E t ≃ᵐ adelicUnitaryGroup E t := MeasurableEquiv.mulLeft k
-  have hL (γ : (op k • T).rationalPoints) (g : adelicUnitaryGroup E t) :
-      L (γ • g) = σm γ • L g := by
-    simp [L, σm, σ, Subgroup.smul_def, mul_assoc]
-  have hL' (γ : T.rationalPoints) (g : adelicUnitaryGroup E t) :
-      L.symm (γ • g) = σm.symm γ • L.symm g := by
-    rw [MeasurableEquiv.symm_apply_eq, hL, MeasurableEquiv.apply_symm_apply,
-      MeasurableEquiv.apply_symm_apply]
-  have : HasOrbitCutoff (Measure.count : Measure (op k • T).rationalPoints)
-      (adelicUnitaryGroup E t) :=
-    hσ.symm.map_eq ▸ ((Measure.isOrbitCutoff_orbitCutoff _).map σm.symm.measurable L.symm
-      hL').hasOrbitCutoff
-  exact identDistrib_cutoffMeasure_comp hσ (measurePreserving_mul_left μ k) hL hF
-    fun γ g ↦ hF_inv γ γ.property g
-
-end TauCeti.FramedHermitianSpace
-
-namespace TauCeti.WeilData
-
-open ReproducingModel
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
-  {s : n → ℤˣ} {s' : n' → ℤˣ} {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-  (h₇ : IsPrimitiveRoot ζ₇ 7)
-  [MeasurableSpace (adelicUnitaryGroup E s')] [BorelSpace (adelicUnitaryGroup E s')]
+variable [MeasurableSpace (adelicUnitaryGroup E s')] [BorelSpace (adelicUnitaryGroup E s')]
 
 /-- **Theta integrals of moved spaces.** Let `θ`, `θ′` be theta functionals of `Hom(S, T)` and of
 the moved `Hom(op p.1 • S, op p.2 • T)`, for `p ∈ G(s) × G(s′)`, and `μ` a left invariant s-finite
@@ -194,8 +126,7 @@ theorem exists_norm_eq_one_thetaIntegral_smul (S : FramedHermitianSpace E s)
     {θ θ' : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
     (hθ : IsThetaFunctional (S.hom T).rationalVectors ν θ)
     (hθ' : IsThetaFunctional ((op p.1 • S).hom (op p.2 • T)).rationalVectors ν' θ')
-    (μ : Measure (adelicUnitaryGroup E s')) [SFinite μ] [μ.IsMulLeftInvariant]
-    [HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E s')] :
+    (μ : Measure (adelicUnitaryGroup E s')) [SFinite μ] [μ.IsMulLeftInvariant] :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (a b : normOneAutomorphicCharacters E)
       (f : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGroup E s),
       (W.pairThetaKernel a b h₄ h₇ hθ'.isLatticeInvariant).thetaIntegral
@@ -241,8 +172,7 @@ theorem exists_norm_eq_one_thetaLarge_smul (X : FramedHermitianSpace E s)
     {θ θ' : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
     (hθ : IsThetaFunctional (X.hom V).rationalVectors ν₀ θ)
     (hθ' : IsThetaFunctional ((op p.1 • X).hom (op p.2 • V)).rationalVectors ν₀' θ')
-    (μ : Measure (adelicUnitaryGroup E s')) [SFinite μ] [μ.IsMulLeftInvariant]
-    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s')] :
+    (μ : Measure (adelicUnitaryGroup E s')) [SFinite μ] [μ.IsMulLeftInvariant] :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (ν : normOneAutomorphicCharacters E)
       (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
       (f : LocallyConstant.compactlySupported ℂ (n' × n → ∀ w : A, w.val.adicCompletion E) ℂ)
@@ -269,8 +199,7 @@ theorem exists_norm_eq_one_thetaSmall_smul (X : FramedHermitianSpace E s)
     {θ θ' : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
     (hθ : IsThetaFunctional (X.hom U).rationalVectors ν₀ θ)
     (hθ' : IsThetaFunctional ((op p.1 • X).hom (op p.2 • U)).rationalVectors ν₀' θ')
-    (μ : Measure (adelicUnitaryGroup E s')) [SFinite μ] [μ.IsMulLeftInvariant]
-    [HasOrbitCutoff (Measure.count : Measure U.rationalPoints) (adelicUnitaryGroup E s')] :
+    (μ : Measure (adelicUnitaryGroup E s')) [SFinite μ] [μ.IsMulLeftInvariant] :
     ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ (ν : normOneAutomorphicCharacters E)
       (y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
       (f' : LocallyConstant.compactlySupported ℂ (n × n' → ∀ w : A, w.val.adicCompletion E) ℂ)
