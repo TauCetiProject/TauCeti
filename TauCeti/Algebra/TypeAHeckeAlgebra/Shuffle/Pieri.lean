@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.BaseChange
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Character
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.InnerProduct
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Seminormal
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Character
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Decomposition
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Orthogonal
 import TauCeti.RepresentationTheory.Symmetric.Specht.Pieri
 
 /-!
@@ -25,7 +27,9 @@ positive real parameter `q` it is proved when the rest block is nonempty, that i
 Equivalently, on the fixed regular shuffle carrier the continuous projection `z_Λ(Q) B_t(Q)` has
 rank `f^Λ` on horizontal strips and rank zero otherwise. Since `f^Λ` is the dimension of the
 seminormal block `S^Λ`, these dimensions give the Pieri rule as an isomorphism of representations,
-`Sh_k(S^ν) ≅ ⊕_(Λ / ν horizontal strip) S^Λ`, with multiplicity one.
+`Sh_k(S^ν) ≅ ⊕_(Λ / ν horizontal strip) S^Λ`, with multiplicity one. At a positive real parameter,
+with the blocks in Young's orthogonal form and `Sh_k(S^ν)` carrying the orthonormal-mask inner
+product, the isomorphism can be taken unitary, which is the orthogonal form of the decomposition.
 
 ## The argument
 
@@ -48,7 +52,9 @@ seminormal block `S^Λ`, these dimensions give the Pieri rule as an isomorphism 
   (`TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormal_eq`).
 * **Decomposition.** A finite-dimensional representation of the split Hecke algebra whose Young
   summands have these dimensions is the product of the corresponding seminormal blocks
-  (`TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_pi_seminormalBlockRep`).
+  (`TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_pi_seminormalBlockRep`), and a unitary one is
+  unitarily equivalent to their orthogonal direct sum in Young's orthogonal form
+  (`TauCeti.TypeAHeckeAlgebra.exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep`).
 
 ## Main results
 
@@ -65,6 +71,10 @@ seminormal block `S^Λ`, these dimensions give the Pieri rule as an isomorphism 
   isomorphism `Sh_k(S^ν) ≅ ⊕ S^Λ` at parameter one over every field of characteristic zero.
 * `TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_pi_seminormalBlockRep_shuffleRep`: the same
   isomorphism over `ℝ` at every positive parameter, for a nonempty rest block.
+* `exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep_shuffleHilbertRep`
+  (namespace `TauCeti.TypeAHeckeAlgebra`): the orthogonal form, a unitary isomorphism of the
+  Hilbert carrier of `Sh_k(S^ν)` with the orthogonal direct sum of the blocks `S^Λ` in Young's
+  orthogonal form.
 
 ## References
 
@@ -211,6 +221,53 @@ theorem exists_linearEquiv_pi_seminormalBlockRep_shuffleRep (q : ℝˣ) (hq : 0 
         shuffleRep k (seminormalBlockRep (additiveContent_sq_ne_zero hq) ν) a (φ w) :=
   exists_linearEquiv_pi_seminormalBlockRep _ _ _
     (finrank_range_shuffleRep_seminormalCentralIdempotent q hq ν)
+
+/-- Passing from the seminormal block to Young's orthogonal form, and to the Hilbert carrier of the
+shuffle module, does not change the dimension of the image of an element. -/
+private theorem finrank_range_shuffleHilbertRep_seminormalOrthogonalBlockRep {q : ℝˣ} {l : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ l → additiveContent ((q : ℝ) ^ 2) d ≠ 0) (ν : l.Partition)
+    (x : TypeAHeckeAlgebra ℝ q (k + l)) :
+    finrank ℝ (LinearMap.range (shuffleHilbertRep k (seminormalOrthogonalBlockRep hn ν) x)) =
+      finrank ℝ (LinearMap.range (shuffleRep k (seminormalBlockRep hn ν) x)) := by
+  set D := seminormalOrthonormalEquiv (sq_pos_of_ne_zero q.ne_zero) (ofPartition ν)
+  let E : (ShuffleMask k l → StandardYoungTableau (ofPartition ν) → ℝ) ≃ₗ[ℝ]
+      PiLp 2 fun _ : ShuffleMask k l => EuclideanSpace ℝ (StandardYoungTableau (ofPartition ν)) :=
+    (LinearEquiv.piCongrRight fun _ => D).trans (WithLp.linearEquiv 2 ℝ _).symm
+  have h := compLeft_comp_shuffleRep (k := k) D.toLinearMap
+    (fun i => LinearMap.ext fun φ =>
+      (seminormalOrthogonalBlockRep_seminormalOrthonormalEquiv hn ν _ φ).symm) x
+  have hE : shuffleHilbertRep k (seminormalOrthogonalBlockRep hn ν) x ∘ₗ E.toLinearMap =
+      E.toLinearMap ∘ₗ shuffleRep k (seminormalBlockRep hn ν) x := by
+    refine LinearMap.ext fun f => PiLp.ext fun S => ?_
+    have hf : (LinearEquiv.piCongrRight fun _ => D) f =
+        D.toLinearMap.compLeft (ShuffleMask k l) f := (rfl)
+    simpa [E, hf] using (congrFun (LinearMap.congr_fun h f) S).symm
+  rw [← LinearMap.range_comp_of_range_eq_top _ E.range, hE, LinearMap.range_comp,
+    LinearEquiv.finrank_map_eq]
+
+open scoped Classical in
+/-- **The orthogonal positive-real parabolic Pieri rule.** For a positive real parameter `q` and a
+partition `ν` of `n + 1`, give the block `S^ν` Young's orthogonal form, so that the shuffle module
+`Sh_k(S^ν)` is a Hilbert space with the orthonormal-mask inner product and symmetric generators.
+Then `Sh_k(S^ν)` is unitarily equivalent, as a representation of `H_(k+(n+1))(q)`, to the
+orthogonal direct sum of Young's orthogonal forms of the blocks `S^Λ` over the partitions `Λ` of
+`k + (n + 1)` for which `Λ / ν` is a horizontal strip, each occurring once. -/
+theorem exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep_shuffleHilbertRep (q : ℝˣ)
+    (hq : 0 < (q : ℝ)) (ν : (n + 1).Partition) :
+    ∃ φ : PiLp 2 (fun Λ : {Λ : (k + (n + 1)).Partition //
+          (ofPartition Λ).InterlacedBy (ofPartition ν)} =>
+          EuclideanSpace ℝ (StandardYoungTableau (ofPartition Λ.val))) ≃ₗᵢ[ℝ]
+        PiLp 2 (fun _ : ShuffleMask k (n + 1) =>
+          EuclideanSpace ℝ (StandardYoungTableau (ofPartition ν))),
+      ∀ a w, φ (WithLp.toLp 2 fun Λ =>
+          seminormalOrthogonalBlockRep (additiveContent_sq_ne_zero hq) Λ.val a (w Λ)) =
+        shuffleHilbertRep k (seminormalOrthogonalBlockRep (additiveContent_sq_ne_zero hq) ν) a
+          (φ w) :=
+  exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep
+    (isSymmetric_shuffleHilbertRep_T k _ (star_trivial _)
+      (isSymmetric_seminormalOrthogonalBlockRep_T _ ν)) _ _ fun Λ => by
+    rw [finrank_range_shuffleHilbertRep_seminormalOrthogonalBlockRep,
+      finrank_range_shuffleRep_seminormalCentralIdempotent q hq ν Λ]
 
 end Real
 

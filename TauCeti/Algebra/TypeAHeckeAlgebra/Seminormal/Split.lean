@@ -269,6 +269,17 @@ theorem seminormalBlockRep_apply_eq_seminormalRep
   rw [seminormalBlockRep_apply, seminormalPiEquiv_apply,
     ← Matrix.toLinAlgEquiv'_apply, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv']
 
+/-- A generator acts on the seminormal block of `μ` as the seminormal representation of the
+diagram of `μ` at the cast generator. -/
+theorem seminormalBlockRep_T
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) (i : Fin (n - 1)) :
+    seminormalBlockRep hn μ (T q i) =
+      seminormalRep q (YoungDiagram.ofPartition μ)
+        (fun d hd hdμ => hn d hd (hdμ.le.trans_eq (YoungDiagram.card_ofPartition μ)))
+        (T q (Fin.cast (by rw [YoungDiagram.card_ofPartition]) i)) := by
+  rw [seminormalBlockRep_apply_eq_seminormalRep, cast_T]
+
 /-- The seminormal shape-block action is simple. -/
 theorem isSimpleModule_seminormalBlockRep
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
