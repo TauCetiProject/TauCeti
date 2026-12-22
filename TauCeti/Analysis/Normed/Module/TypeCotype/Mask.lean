@@ -168,30 +168,40 @@ theorem doubleNorm_smul_le_maskConst_mul [ν.IsNegInvariant] (hν : ∀ᵐ z ∂
     (div_le_maskConst x ha)
 
 /-- For a sign-symmetric unimodular probability law, multiplying an array entrywise by arbitrary
-scalars costs at most the full mask constant times the supremum norm of the scalar array.
+scalars costs at most the full mask constant times the supremum norm of the scalar array,
+including for rectangular arrays.
 This holds at every moment, including infinity. -/
 theorem doubleNorm_smul_le_maskConst_full_mul_enorm [ν.IsNegInvariant]
-    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : Fin k × Fin k → E) (a : Fin k × Fin k → 𝕜) :
+    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : Fin k × Fin l → E) (a : Fin k × Fin l → 𝕜) :
     doubleNorm ν s (a • x) ≤ maskConst E .full ν s * ‖a‖ₑ * doubleNorm ν s x := by
+  classical
   rcases eq_or_ne a 0 with rfl | ha
   · simp
   let c : 𝕜 := ‖a‖
   have hc : ‖c‖ = ‖a‖ := by simp [c]
   have hc0 : c ≠ 0 := norm_ne_zero_iff.1 (hc.trans_ne (norm_ne_zero_iff.2 ha))
-  have hb : Mask.full.Allowed (c⁻¹ • a) := by
+  let e₁ := Fin.castLEEmb (le_max_left k l)
+  let e₂ := Fin.castLEEmb (le_max_right k l)
+  let b := Function.extend (Prod.map e₁ e₂) (c⁻¹ • a) 0
+  let y := Function.extend (Prod.map e₁ e₂) (c • x) 0
+  have hb : Mask.full.Allowed b := by
     intro ij
-    rw [Pi.smul_apply, norm_smul, norm_inv, hc]
-    exact (inv_mul_le_one₀ (norm_pos_iff.2 ha)).2 (norm_le_pi_norm a ij)
+    dsimp [b, Function.extend]
+    split
+    · rw [norm_mul, norm_inv, hc]
+      exact (inv_mul_le_one₀ (norm_pos_iff.2 ha)).2 (norm_le_pi_norm a _)
+    · simp
   have hscale : doubleNorm ν s (c • x) = ‖a‖ₑ * doubleNorm ν s x := by
     simp only [doubleNorm_def, Pi.smul_apply]
     simp_rw [smul_comm _ c, ← Finset.smul_sum]
     rw [← Pi.smul_def, eLpNorm_const_smul]
     simp [← ofReal_norm, hc]
-  have h := doubleNorm_smul_le_maskConst_mul (s := s) hν (c • x) hb
-  have heq : (c⁻¹ • a) • (c • x) = a • x := by
+  have h := doubleNorm_smul_le_maskConst_mul (s := s) hν y hb
+  have heq : b • y = Function.extend (Prod.map e₁ e₂) (a • x) 0 := by
     ext ij
-    simp [smul_smul, mul_comm, hc0]
-  simpa [heq, hscale, mul_assoc] using h
+    dsimp [b, y, Function.extend]
+    split <;> simp [smul_smul, mul_comm, hc0]
+  simpa only [heq, y, doubleNorm_extend_zero, hscale, mul_assoc] using h
 
 /-- For a sign-symmetric unimodular probability law, a constant bounds the mask constant exactly
 when it passes every finite test with multipliers of the class. -/

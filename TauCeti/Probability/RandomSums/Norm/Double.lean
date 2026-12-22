@@ -29,7 +29,7 @@ nonzero moment vanishes only at the zero array
 columns preserves the double norm of a probability law
 (`MeasureTheory.Measure.doubleNorm_extend_zero`).
 
-For a probability law `g` invariant under every scalar of norm one and a unimodular probability
+For a sigma-finite law `g` invariant under every scalar of norm one and a unimodular probability
 law `u`, the random norm with independent `g`-distributed entry coefficients is the Lˢ average
 of the double `u`-random norms of the array multiplied entrywise by independent `g`-distributed
 coefficients (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_doubleNorm_smul`): given the row and
@@ -193,10 +193,10 @@ end Lower
 section UnitLaw
 
 variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [Fintype ι] [Fintype κ] {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u]
+  [Fintype ι] [Fintype κ] {g u : Measure 𝕜} [SigmaFinite g] [IsProbabilityMeasure u]
   {s : ℝ≥0∞}
 
-/-- **Independent entries as an average of product randomizations.** For a probability law `g`
+/-- **Independent entries as an average of product randomizations.** For a sigma-finite law `g`
 invariant under every scalar of norm one and a unimodular probability law `u`, the random norm
 with independent `g`-distributed entry coefficients is the Lˢ norm, over independent
 `g`-distributed entry coefficients `θ`, of the double `u`-random norms of the arrays `θ • x`.
