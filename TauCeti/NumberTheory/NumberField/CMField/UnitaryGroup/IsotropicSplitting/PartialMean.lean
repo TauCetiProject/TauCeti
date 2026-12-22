@@ -9,7 +9,9 @@ public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix.MulMulConjTranspose
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
+import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
 
 /-!
 # Coefficients along the centre of a radical, and partial means
@@ -50,9 +52,19 @@ Let `f` be continuous and left invariant under the rational points `Γ_V`.
 * `TauCeti.IsotropicSplitting.centerCoeff_adelicCenter_mul`: `f_{D,T}(z_D(N) g)` is
   `ψ(tr(-T N)) f_{D,T}(g)`, and `TauCeti.IsotropicSplitting.continuous_centerCoeff`: `f_{D,T}` is
   continuous.
+* `TauCeti.IsotropicSplitting.centerCoeff_add`, `TauCeti.IsotropicSplitting.centerCoeff_smul`:
+  `f_{D,T}(g)` is linear in `f`, and `TauCeti.IsotropicSplitting.centerCoeff_comp_mul_right`: the
+  coefficient of a right translate is the coefficient at the translated point.
 * `TauCeti.IsotropicSplitting.centerCoeff_mul_of_mem_rationalPoints`: rational points commuting with
   the centre, for instance the line shifts by rows over `E`
   (`TauCeti.IsotropicSplitting.centerCoeff_adelicLineShift_mul`), do not change `f_{D,T}`.
+* `TauCeti.IsotropicSplitting.apply_adelicCenter_add_mul`: `f(z_D(M + γ) g) = f(z_D(M) g)` for `γ`
+  over `E`.
+* `TauCeti.IsotropicSplitting.centerCoeff_zero_adelicUnipotent_add`: `f_{D,0}(n(x₀⁻¹ c, 0) g)` is
+  periodic in `c` under the matrices over `E`.
+* `TauCeti.IsotropicSplitting.centerCoeff_rationalEmbedding_mul`: for a rational point `γ` with
+  `γ k = k a`, `f_{D,T}(γ g) = f_{D, a* T a}(g)`.
+* `TauCeti.IsotropicSplitting.continuous_partialMean`: for isotropic `u`, `f⁺` is continuous.
 
 Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
 
@@ -72,7 +84,8 @@ grh-lean at revision `72fead1`
 (lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the adele ring is a single
 ring; here the archimedean and finite components are separate.
 The laws of the coefficients and partial means follow
-`New.Space.Splitting.centreCoeff_radicalCentre_mul`, `New.Space.Splitting.centreCoeff_rat_mul`,
+`New.Space.Splitting.centreCoeff_add`, `New.Space.Splitting.centreCoeff_radicalCentre_mul`,
+`New.Space.Splitting.centreCoeff_rat_mul`,
 `New.Space.Splitting.continuous_centreCoeff`,
 `New.Space.Splitting.shiftedMean_rat_add`,
 `New.Space.Splitting.centreCoeff_eq_mul_of_shiftedMean_eq_smul`,
@@ -124,6 +137,31 @@ theorem centerCoeff_def (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ)
           f (D.adelicCenter M * g) :=
   (rfl)
 
+/-- The Fourier coefficient at `0` is the plain mean: `f_{D,0}(g)` is the mean of `f(z_D(M) g)`
+over `M ∈ M_p(𝔸) / M_p(E)`. -/
+theorem centerCoeff_zero (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff 0 f g =
+      (GlobalNumberFields.principalMatrixProdSubgroup E p p).quotientMean fun M ↦
+        f (D.adelicCenter M * g) := by
+  simp only [centerCoeff_def, Matrix.map_zero _ (map_zero _), Matrix.zero_mul, trace_zero,
+    ← Prod.zero_eq_mk, AddChar.map_zero_eq_one, Circle.coe_one, one_mul]
+
+/-- The coefficient of the right translate of `f` by `h` is the coefficient of `f` at the
+translated point. -/
+theorem centerCoeff_comp_mul_right (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ)
+    (g h : adelicUnitaryGroup E s) :
+    D.centerCoeff T (fun y ↦ f (y * h)) g = D.centerCoeff T f (g * h) := by
+  simp only [centerCoeff_def, mul_assoc]
+
+/-- The coefficient `f_{D,T}(g)` is homogeneous in `f`. -/
+theorem centerCoeff_smul (T : Matrix p p E) (c : ℂ) (f : adelicUnitaryGroup E s → ℂ)
+    (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T (c • f) g = c * D.centerCoeff T f g := by
+  rw [centerCoeff_def, centerCoeff_def, ← smul_eq_mul c, ← AddSubgroup.quotientMean_smul]
+  congr with M
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
+
 /-! ### Partial means -/
 
 variable {j : Eˣ} (hj : star (j : E) = -j)
@@ -174,6 +212,17 @@ In this section `f` is continuous and left invariant under the rational points `
 
 open GlobalNumberFields
 
+/-- **Rational central translations.** For `f` left invariant under the rational points,
+`f(z_D(M + γ) g) = f(z_D(M) g)` for every matrix `γ` over `E`. -/
+theorem apply_adelicCenter_add_mul {X : Type*} {f : adelicUnitaryGroup E s → X}
+    (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g) (g : adelicUnitaryGroup E s)
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    {γ : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]}
+    (hγ : γ ∈ principalMatrixProdSubgroup E p p) :
+    f (D.adelicCenter (M + γ) * g) = f (D.adelicCenter M * g) := by
+  obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hγ
+  rw [add_comm, adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
+
 variable {f : adelicUnitaryGroup E s → ℂ} (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
 include hΓ
 
@@ -184,9 +233,7 @@ private theorem centerCoeff_integrand_add (T : Matrix p p E) (g : adelicUnitaryG
     (hh : h ∈ principalMatrixProdSubgroup E p p) :
     (adeleAddChar E (matrixProdTracePairing T (M + h)) : ℂ) * f (D.adelicCenter (M + h) * g) =
       adeleAddChar E (matrixProdTracePairing T M) * f (D.adelicCenter M * g) := by
-  rw [adeleAddChar_matrixProdTracePairing_add_of_mem T M hh]
-  obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hh
-  rw [add_comm, adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
+  rw [adeleAddChar_matrixProdTracePairing_add_of_mem T M hh, D.apply_adelicCenter_add_mul hΓ g M hh]
 
 /-- **Translation by the centre.** `f_{D,T}(z_D(N) g) = ψ(-T, N) f_{D,T}(g)`. -/
 theorem centerCoeff_adelicCenter_mul (T : Matrix p p E)
@@ -225,8 +272,70 @@ theorem centerCoeff_adelicLineShift_mul (v : Matrix n₀ Unit E) (r : Matrix Uni
   D.centerCoeff_mul_of_mem_rationalPoints hΓ (D.adelicLineShift_mem_rationalPoints hj v r)
     (fun M ↦ by rw [adelicLineShift_def]; exact D.commute_adelicCenter_adelicUnipotent hj ..) T g
 
+/-- **The coefficient at `0` is periodic along the radical.** Translating `c` by a matrix over `E`
+does not change `f_{D,0}(n(x₀⁻¹ c, 0) g)`: the two points differ by a rational unipotent element
+`n(x₀⁻¹ q, 0)` on the left and an element `z_D(N)` of the centre. -/
+theorem centerCoeff_zero_adelicUnipotent_add
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    {γ : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]}
+    (hγ : γ ∈ principalMatrixProdSubgroup E n₀ p) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff 0 f (D.adelicUnipotent hj
+        ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * (c + γ).1,
+          (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * (c + γ).2) 0 * g) =
+      D.centerCoeff 0 f (D.adelicUnipotent hj
+        ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.1,
+          (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.2) 0 * g) := by
+  obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hγ
+  set X₁ := (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹
+  set X₂ := (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹
+  -- The central parameter of the product `n(x₀⁻¹ q, 0) n(x₀⁻¹ c, 0)`.
+  set β := adelicUnipotentCocycle s₀ j
+    (X₁ * q.map (algebraMap E (InfiniteAdeleRing E)), X₂ * q.map (algebraMap E 𝔸ᶠ[E]))
+    (X₁ * c.1, X₂ * c.2)
+  have h2j : -(2 * (j : E)) ≠ 0 := neg_ne_zero.2 (mul_ne_zero two_ne_zero j.ne_zero)
+  have hz : D.adelicCenter (algebraMap E (InfiniteAdeleRing E) (-(2 * j))⁻¹ • β.1,
+      algebraMap E 𝔸ᶠ[E] (-(2 * j))⁻¹ • β.2) = D.adelicUnipotent hj 0 β := by
+    rw [D.adelicCenter_eq_adelicUnipotent_smul hj]
+    simp only [smul_smul, ← map_mul, mul_inv_cancel₀ h2j, map_one, one_smul]
+  have hmul : D.adelicUnipotent hj (X₁ * q.map (algebraMap E _), X₂ * q.map (algebraMap E _)) 0 *
+      D.adelicUnipotent hj (X₁ * c.1, X₂ * c.2) 0 =
+        D.adelicCenter (algebraMap E (InfiniteAdeleRing E) (-(2 * j))⁻¹ • β.1,
+          algebraMap E 𝔸ᶠ[E] (-(2 * j))⁻¹ • β.2) *
+          D.adelicUnipotent hj (X₁ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
+            X₂ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2) 0 := by
+    rw [hz, adelicUnipotent_zero_mul_adelicUnipotent, adelicUnipotent_mul_adelicUnipotent]
+    simp only [adelicUnipotentCocycle_zero_left, add_zero, zero_add, β, X₁, X₂]
+  rw [← D.centerCoeff_mul_of_mem_rationalPoints hΓ
+    (D.adelicUnipotent_zero_mem_rationalPoints hj q)
+    (fun M ↦ D.commute_adelicCenter_adelicUnipotent hj ..) 0
+    (D.adelicUnipotent hj (X₁ * c.1, X₂ * c.2) 0 * g), ← mul_assoc, hmul, mul_assoc,
+    D.centerCoeff_adelicCenter_mul hΓ]
+  simp [matrixProdTracePairing_zero]
+
 variable (hf : Continuous f)
 include hf
+
+/-- **Rational points preserving the span of the frame.** Let `γ` be a rational point acting on the
+frame `k` of `D` by `a`, that is `γ k = k a`. Then `f_{D,T}(γ g) = f_{D, a* T a}(g)`. -/
+theorem centerCoeff_rationalEmbedding_mul {γ : unitaryGroupOf V.gram} {a : Matrix p p E}
+    (hγ : ((γ : GL n E) : Matrix n n E) * D.k = D.k * a) (T : Matrix p p E)
+    (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T f (V.rationalEmbedding γ * g) = D.centerCoeff (aᴴ * T * a) f g := by
+  obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k hγ
+  have hcont : Continuous fun M ↦ (adeleAddChar E (matrixProdTracePairing T M) : ℂ) *
+      f (D.adelicCenter M * (V.rationalEmbedding γ * g)) :=
+    (continuous_coe_adeleAddChar_matrixProdTracePairing T).mul
+      (hf.comp (D.continuous_adelicCenter.mul continuous_const))
+  simp only [centerCoeff_def, ← matrixProdTracePairing_apply]
+  rw [← AddSubgroup.quotientMean_comp_of_surjective _ _ (continuous_matrixProdMulMulConjTranspose _)
+    (principalMatrixProdSubgroup_le_comap_matrixProdMulMulConjTranspose _)
+    (QuotientAddGroup.map_surjective_of_surjective _ _ _
+      (QuotientAddGroup.mk_surjective.comp (matrixProdMulMulConjTranspose_surjective t)) _)
+    (fun M h hh ↦ D.centerCoeff_integrand_add hΓ T _ M h hh) hcont]
+  congr with M
+  rw [matrixProdTracePairing_matrixProdMulMulConjTranspose, matrixProdMulMulConjTranspose_apply,
+    ← mul_assoc, ← D.rationalEmbedding_mul_adelicCenter hγ, mul_assoc (V.rationalEmbedding γ),
+    hΓ _ (V.rationalPoints_def ▸ ⟨γ, rfl⟩)]
 
 /-- The coefficient `f_{D,T}` is continuous. -/
 theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T f) := by
@@ -236,6 +345,22 @@ theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T 
   · exact ((continuous_coe_adeleAddChar_matrixProdTracePairing T).comp continuous_snd).mul
       (hf.comp ((D.continuous_adelicCenter.comp continuous_snd).mul continuous_fst))
   · simp only [centerCoeff_def, matrixProdTracePairing_apply]
+
+/-- The coefficient `f_{D,T}(g)` is additive in `f`, for `f` continuous and left invariant under the
+rational points. -/
+theorem centerCoeff_add {f' : adelicUnitaryGroup E s → ℂ}
+    (hΓ' : ∀ γ ∈ V.rationalPoints, ∀ g, f' (γ * g) = f' g) (hf' : Continuous f')
+    (T : Matrix p p E) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T (f + f') g = D.centerCoeff T f g + D.centerCoeff T f' g := by
+  -- The integrand of each coefficient is continuous.
+  have hcont {f : adelicUnitaryGroup E s → ℂ} (hf : Continuous f) :
+      Continuous fun M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] ↦
+        (adeleAddChar E (matrixProdTracePairing T M) : ℂ) * f (D.adelicCenter M * g) :=
+    (continuous_coe_adeleAddChar_matrixProdTracePairing T).mul
+      (hf.comp (D.continuous_adelicCenter.mul continuous_const))
+  simp only [centerCoeff_def, ← matrixProdTracePairing_apply, Pi.add_apply, mul_add]
+  exact AddSubgroup.quotientMean_add_of_continuous _ (D.centerCoeff_integrand_add hΓ T g)
+    (D.centerCoeff_integrand_add hΓ' T g) (hcont hf) (hcont hf')
 
 /-! ### Laws of the partial means
 
@@ -262,6 +387,16 @@ private theorem continuous_centerCoeff_adelicLineShift_mul (T : Matrix p p E)
     (y : adelicUnitaryGroup E s) :
     Continuous fun b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * y) :=
   (D.continuous_centerCoeff hΓ hf T).comp ((D.continuous_adelicLineShift hj u).mul continuous_const)
+
+include hu in
+/-- For isotropic `u`, the partial mean `f⁺` is continuous. -/
+theorem continuous_partialMean (T : Matrix p p E) : Continuous (D.partialMean hj u T f) :=
+  (AddSubgroup.continuous_quotientMean _
+    (F := fun g b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * g))
+    (fun g ↦ D.centerCoeff_adelicLineShift_add hj hΓ hu T g)
+    ((D.continuous_centerCoeff hΓ hf T).comp
+      (((D.continuous_adelicLineShift hj u).comp continuous_snd).mul continuous_fst))).congr
+    fun g ↦ (D.partialMean_def hj u T f g).symm
 
 omit hf in
 include hu hv huv in
