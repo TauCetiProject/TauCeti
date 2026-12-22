@@ -149,7 +149,7 @@ private theorem compIntegrand_eq_bilinear (p : CoordinateSpace n × CoordinateSp
 at `ζ = ξ + y` and `‖b̂(η, ξ)‖ ≤ B ⟨ξ⟩ ^ m ⟨η⟩ ^ (-(r + |m'|))`, then for a frequency shift `y` with
 `‖y‖ ≤ R ‖η‖`, `R ≥ 1`, the composition `a(x, ξ + y) ∘ b̂(η, ξ)` is at most
 `A 2 ^ (|m'| / 2) R ^ |m'| B ⟨ξ⟩ ^ (m' + m) ⟨η⟩ ^ (-r)`, by Peetre's inequality. -/
-theorem norm_comp_fourier_slice_le {A B r R : ℝ} (hA : 0 ≤ A) (hR : 1 ≤ R)
+theorem norm_comp_fourier_slice_le {A B r R : ℝ} (hR : 1 ≤ R)
     {x ξ η y : CoordinateSpace n} (hy : ‖y‖ ≤ R * ‖η‖)
     (ha : ‖a.coefficient (x, ξ + y)‖ ≤ A * (1 + ‖ξ + y‖ ^ 2) ^ (m' / 2))
     (hb : ‖𝓕 (fun y ↦ b.coefficient (y, ξ)) η‖ ≤
@@ -157,6 +157,7 @@ theorem norm_comp_fourier_slice_le {A B r R : ℝ} (hA : 0 ≤ A) (hR : 1 ≤ R)
     ‖(a.coefficient (x, ξ + y)).comp (𝓕 (fun y ↦ b.coefficient (y, ξ)) η)‖ ≤
       A * 2 ^ (|m'| / 2) * R ^ |m'| * B * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) *
         (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
+  have hA : 0 ≤ A := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans ha) (by positivity)
   have hshift : (1 + ‖y‖ ^ 2) ^ (|m'| / 2) ≤ R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
     have hy' : ‖y‖ ≤ ‖R • η‖ := by rwa [norm_smul, Real.norm_of_nonneg (zero_le_one.trans hR)]
     refine (Real.rpow_le_rpow (by positivity)
@@ -184,7 +185,7 @@ theorem norm_comp_fourier_slice_le {A B r R : ℝ} (hA : 0 ≤ A) (hR : 1 ≤ R)
     _ = _ := by rw [hξ, hη]
 
 /-- **Decay of the composition integrand.** For a symbol `b` with compact spatial support and a
-frequency shift `y` with `‖y‖ ≤ R ‖η‖`, `R ≥ 1`, the composition `a(x, ξ + y) ∘ b̂(η, ξ)` decays in
+frequency shift `y` with `‖y‖ ≤ R ‖η‖`, the composition `a(x, ξ + y) ∘ b̂(η, ξ)` decays in
 `η` faster than every power, with the weight `⟨ξ⟩ ^ (m' + m)` in the frequency, uniformly for
 positions in any set `K` on which `‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`: a compact set
 (`Symbol.exists_bound_coefficient`), or all positions if `a` is uniform
@@ -192,14 +193,15 @@ positions in any set `K` on which `‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`: a compac
 theorem HasCompactSpatialSupport.exists_norm_comp_fourier_slice_le
     (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)}
     (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
-    (r : ℝ) {R : ℝ} (hR : 1 ≤ R) :
+    (r R : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ η y : CoordinateSpace n, ‖y‖ ≤ R * ‖η‖ →
       ‖(a.coefficient (x, ξ + y)).comp (𝓕 (fun y ↦ b.coefficient (y, ξ)) η)‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
   obtain ⟨Ca, hCa0, hCa⟩ := ha
   obtain ⟨Cb, hCb0, hCb⟩ := hb.exists_norm_fourier_slice_le (r + |m'|)
-  exact ⟨Ca * 2 ^ (|m'| / 2) * R ^ |m'| * Cb, by positivity, fun x hx ξ η y hy ↦
-    norm_comp_fourier_slice_le hCa0 hR hy (hCa x hx _) (hCb η ξ)⟩
+  exact ⟨Ca * 2 ^ (|m'| / 2) * max 1 R ^ |m'| * Cb, by positivity, fun x hx ξ η y hy ↦
+    norm_comp_fourier_slice_le (le_max_left 1 R) (hy.trans (by gcongr; exact le_max_right 1 R))
+      (hCa x hx _) (hCb η ξ)⟩
 
 /-- **Decay of the shifted composition integrand.** For frequency shifts `sη` with `|s| ≤ R`, the
 integrand `sharpIntegrand a b s (x, ξ) η` decays in `η` faster than every power, with the weight
@@ -208,10 +210,10 @@ integrand `sharpIntegrand a b s (x, ξ) η` decays in `η` faster than every pow
 theorem HasCompactSpatialSupport.exists_norm_sharpIntegrand_le (hb : b.HasCompactSpatialSupport)
     {K : Set (CoordinateSpace n)}
     (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
-    (r : ℝ) {R : ℝ} (hR : 1 ≤ R) :
+    (r R : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ s : ℝ, |s| ≤ R → ∀ x ∈ K, ∀ ξ η, ‖sharpIntegrand a b s (x, ξ) η‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
-  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_comp_fourier_slice_le ha r hR
+  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_comp_fourier_slice_le ha r R
   refine ⟨C, hC0, fun s hs x hx ξ η ↦ ?_⟩
   rw [sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul]
   refine hC x hx ξ η _ ?_
@@ -242,21 +244,21 @@ theorem HasCompactSpatialSupport.continuous_sharpIntegrand (hb : b.HasCompactSpa
 theorem HasCompactSpatialSupport.integrable_sharpIntegrand (hb : b.HasCompactSpatialSupport)
     (s : ℝ) (p : CoordinateSpace n × CoordinateSpace n) : Integrable (sharpIntegrand a b s p) := by
   obtain ⟨C, -, hC⟩ := hb.exists_norm_sharpIntegrand_le
-    (a.exists_bound_coefficient {p.1} isCompact_singleton) ((n : ℝ) + 1) (le_max_left 1 |s|)
+    (a.exists_bound_coefficient {p.1} isCompact_singleton) ((n : ℝ) + 1) |s|
   exact (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul _).mono'
     ((hb.continuous_sharpIntegrand s).comp
       (continuous_const.prodMk continuous_id)).aestronglyMeasurable
-    (.of_forall fun η ↦ hC s (le_max_right 1 |s|) p.1 rfl p.2 η)
+    (.of_forall fun η ↦ hC s le_rfl p.1 rfl p.2 η)
 
 /-- `‖∫ sharpIntegrand a b s (x, ξ) η dη‖ ≤ C ⟨ξ⟩ ^ (m' + m)`, uniformly for `|s| ≤ R` and
 positions in any set on which `‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`. -/
 theorem HasCompactSpatialSupport.exists_norm_integral_sharpIntegrand_le
     (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)}
     (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
-    {R : ℝ} (hR : 1 ≤ R) :
+    (R : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ s : ℝ, |s| ≤ R → ∀ x ∈ K, ∀ ξ,
       ‖∫ η, sharpIntegrand a b s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_sharpIntegrand_le ha ((n : ℝ) + 1) hR
+  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_sharpIntegrand_le ha ((n : ℝ) + 1) R
   set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
   have hI : 0 ≤ I := integral_nonneg fun η ↦ by positivity
   refine ⟨C * I, mul_nonneg hC0 hI, fun s hs x hx ξ ↦ ?_⟩
@@ -266,7 +268,7 @@ theorem HasCompactSpatialSupport.exists_norm_integral_sharpIntegrand_le
   ring
 
 /-- **The shifted composition integrals, bounded by seminorms.** For compact sets `K` and `L` of
-positions and `R ≥ 1` there are finitely many words `γ` and a constant `C` such that
+positions and `R : ℝ` there are finitely many words `γ` and a constant `C` such that
 
 `‖∫ sharpIntegrand a b s (x, ξ) η dη‖ ≤ C p_{L,[],[]}(a) (∑_γ p_{K,γ,[]}(b)) ⟨ξ⟩ ^ (m' + m)`
 
@@ -275,7 +277,7 @@ vanishing at positions outside `K`. This is the quantitative form of
 `TauCeti.Symbol.HasCompactSpatialSupport.exists_norm_integral_sharpIntegrand_le`, with a constant
 bilinear in seminorms of `a` and `b`. -/
 theorem exists_norm_integral_sharpIntegrand_le_seminorm (K L : Compacts (CoordinateSpace n))
-    {R : ℝ} (hR : 1 ≤ R) :
+    (R : ℝ) :
     ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧
       ∀ (a : Symbol n W U m') (b : Symbol n V W m), (∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) →
         ∀ s : ℝ, |s| ≤ R → ∀ x ∈ L, ∀ ξ, ‖∫ η, sharpIntegrand a b s (x, ξ) η‖ ≤
@@ -284,18 +286,19 @@ theorem exists_norm_integral_sharpIntegrand_le_seminorm (K L : Compacts (Coordin
   obtain ⟨t, CF, hCF0, hCF⟩ := exists_norm_fourier_slice_le_sum_seminorm (V := V) (W := W)
     (m := m) K ((n : ℝ) + 1 + |m'|)
   set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
-  refine ⟨t, 2 ^ (|m'| / 2) * R ^ |m'| * CF * I, by positivity, fun a b hbK s hs x hx ξ ↦ ?_⟩
+  refine ⟨t, 2 ^ (|m'| / 2) * max 1 R ^ |m'| * CF * I, by positivity, fun a b hbK s hs x hx ξ ↦ ?_⟩
   set A := Symbol.seminorm L [] [] a
   set Q := ∑ γ ∈ t, Symbol.seminorm K γ [] b
-  have hA : 0 ≤ A := apply_nonneg _ _
   -- the pointwise bound on the integrand, with the integrable weight `⟨η⟩ ^ (-(n + 1))`
   have hpt : ∀ η, ‖sharpIntegrand a b s (x, ξ) η‖ ≤
-      A * 2 ^ (|m'| / 2) * R ^ |m'| * (CF * Q) * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) *
+      A * 2 ^ (|m'| / 2) * max 1 R ^ |m'| * (CF * Q) * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) *
         (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := fun η ↦ by
     rw [sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul]
-    refine norm_comp_fourier_slice_le hA hR ?_ (norm_coefficient_le_seminorm L a hx _) ?_
+    refine norm_comp_fourier_slice_le (le_max_left 1 R) ?_
+      (norm_coefficient_le_seminorm L a hx _) ?_
     · rw [norm_smul, Real.norm_eq_abs]
       gcongr
+      exact hs.trans (le_max_right 1 R)
     · simpa only [add_assoc] using hCF b hbK η ξ
   refine (norm_integral_le_of_norm_le
     (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul _) (.of_forall hpt)).trans_eq ?_
@@ -309,8 +312,7 @@ private theorem exists_norm_compIntegrand_le (hb : b.HasCompactSpatialSupport)
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ η, ‖compIntegrand a b (x, ξ) η‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
   obtain ⟨C, hC0, hC⟩ :=
-    hb.exists_norm_sharpIntegrand_le (a.exists_bound_coefficient K hK) r (R := 2 * π)
-      (by linarith [Real.two_le_pi])
+    hb.exists_norm_sharpIntegrand_le (a.exists_bound_coefficient K hK) r (2 * π)
   exact ⟨C, hC0, hC (2 * π) (abs_of_pos Real.two_pi_pos).le⟩
 
 private theorem continuous_compIntegrand (hb : b.HasCompactSpatialSupport) :
@@ -368,7 +370,7 @@ private theorem exists_norm_compCoeff_le (hb : b.HasCompactSpatialSupport)
     (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2)) :
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖compCoeff a b (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
   obtain ⟨C, hC0, hC⟩ :=
-    hb.exists_norm_integral_sharpIntegrand_le ha (R := 2 * π) (by linarith [Real.two_le_pi])
+    hb.exists_norm_integral_sharpIntegrand_le ha (2 * π)
   exact ⟨C, hC0, hC (2 * π) (abs_of_pos Real.two_pi_pos).le⟩
 
 /-- The derivative of the integrand in the `j`-th position direction. The derivative of the phase

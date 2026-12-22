@@ -120,14 +120,19 @@ theorem ofDifferentialSymbol_filter_add_ofDifferentialSymbol_filter_not (m : ℕ
 
 /-- **The symbol of `P - z` is polynomial in the frequency.** For a differential operator `P` of
 order at most `2`, the frequency derivatives of the symbol `p(x, ξ) - z` of `P - z` along every word
-of length greater than `2` vanish. -/
+of length greater than `2` vanish, at every `z : ℂ`: for `z ∉ Λ` the coefficient is `0`. -/
 theorem coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero
     {Λ : TopologicalSpace.Opens ℂ} (s : Finset ι) (v : ∀ i, Fin (k i) → CoordinateSpace n)
     (b : ι → CoordinateSpace n → V →L[ℂ] V) (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i))
-    (hk : ∀ i ∈ s, k i ≤ 2) (x : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) {w : List (Fin n)}
+    (hk : ∀ i ∈ s, k i ≤ 2) (x : CoordinateSpace n) (z : ℂ) {w : List (Fin n)}
     (hw : 2 < w.length) :
     coordinateDeriv w (fun η => (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
       ParameterSymbol n Λ V V 2).coefficient ((x, η), z)) = 0 := by
+  by_cases hz : z ∈ Λ
+  swap
+  · rw [show (fun η => (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).coefficient ((x, η), z)) = 0 from
+      funext fun η => coefficient_of_notMem _ _ hz, coordinateDeriv_zero]
   have hslice : (fun η => (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
       ParameterSymbol n Λ V V 2).coefficient ((x, η), z)) =
         (fun η => differentialSymbol s v b (x, η)) +
