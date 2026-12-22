@@ -87,6 +87,8 @@ theorem Gamma_le_ker_of_map_S_eq_of_map_T_eq
   let red : SL(2, ℤ) →* SL(2, ZMod L) := map (Int.castRingHom (ZMod L))
   have hρ : ρ = ρbar.comp red := hom_ext_S_T hS hT
   rw [hρ, ← MonoidHom.comap_ker]
+  -- Gamma L is by definition the kernel of reduction SLMOD(L), which is red here.
+  -- Hence the goal is red.ker ≤ MonoidHom.comap red ρbar.ker.
   exact MonoidHom.ker_le_comap red ρbar.ker
 
 variable {n M : ℕ} [NeZero M]
