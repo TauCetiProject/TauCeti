@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Scatter
 public import TauCeti.Dynamics.HardSphere.Configurations.SignedContact
 public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
 public import TauCeti.Topology.Codiscrete
+import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
 import TauCeti.Order.Interval.Set.UnorderedInterval
 
 /-!
@@ -46,7 +47,10 @@ integrable (`TauCeti.HardSphere.IsTrajectory.intervalIntegrable_snd`), and their
 (`TauCeti.HardSphere.IsTrajectory.finite_velocityJumps`). Away from these jumps and the least time
 of `J`, the contact scattering fixes the state
 (`TauCeti.HardSphere.IsTrajectory.contactScatter_eq_self`), so it does so away from finitely many
-times in every bounded interval (`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne`).
+times in every bounded interval (`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne`). It
+moves the state exactly at the contact times
+(`TauCeti.HardSphere.IsTrajectory.contactScatter_ne_self_iff`), which are therefore finite in number
+in every bounded interval (`TauCeti.HardSphere.IsTrajectory.finite_contactTimes`).
 Positions that are the time integrals of piecewise constant velocities are continuous on an
 order-connected `J` (`TauCeti.HardSphere.continuousOn_fst_of_exists_snd_eq`), in particular along a
 trajectory (`TauCeti.HardSphere.IsTrajectory.continuousOn_fst`).
@@ -335,6 +339,45 @@ theorem IsTrajectory.snd_eq_of_contactPairs_eq_empty (hZ : IsTrajectory d ε J Z
   rcases le_total s t with hst | hts
   · rw [(hZ.mono hIJ).eq_freeFlow hI hs (fun q hq _ ↦ hc q hq) ht hst, freeFlow_snd]
   · rw [(hZ.mono hIJ).eq_freeFlow hI ht (fun q hq _ ↦ hc q hq) hs hts, freeFlow_snd]
+
+/-- **The contact scattering moves the state of a trajectory exactly at the contact times.** -/
+theorem IsTrajectory.contactScatter_ne_self_iff (hZ : IsTrajectory d ε J Z) {t : ℝ} (ht : t ∈ J) :
+    contactScatter d ε (Z t) ≠ Z t ↔ (contactPairs ε (Z t)).Nonempty := by
+  refine ⟨fun h ↦ ne_empty_iff_nonempty.1 fun h0 ↦
+    h (contactScatter_of_contactPairs_eq_empty h0), ?_⟩
+  rintro ⟨p, hp⟩ h
+  induction p using Sym2.ind with
+  | mk i j =>
+    -- An outgoing contact becomes incoming under the contact scattering.
+    have hpos := hZ.normalVelocity_pos t ht i j hp
+    have hneg := normalVelocity_contactScatter (hZ.isContactMatching t ht) hp
+    rw [h] at hneg
+    linarith
+
+/-- **The contact times of a trajectory** on an order-connected `J` are finite in number in every
+bounded interval. -/
+theorem IsTrajectory.finite_contactTimes (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
+    (a b : ℝ) : ({t ∈ J | (contactPairs ε (Z t)).Nonempty} ∩ Icc a b).Finite :=
+  (hZ.finite_contactScatter_ne hJ a b).subset fun _ ht ↦
+    ⟨⟨ht.1.1, (hZ.contactScatter_ne_self_iff ht.1.1).2 ht.1.2⟩, ht.2⟩
+
+/-- **Every contact is a velocity jump**: at a contact time of a trajectory on an order-connected
+`J`, other than the least time of `J`, the velocities are not constant near that time. -/
+theorem IsTrajectory.mem_velocityJumps_of_contactPairs_nonempty (hZ : IsTrajectory d ε J Z)
+    (hJ : J.OrdConnected) {p t : ℝ} (hp : p ∈ J) (hpt : p < t) (ht : t ∈ J)
+    (h : (contactPairs ε (Z t)).Nonempty) : t ∈ velocityJumps J Z :=
+  by_contra fun hjump ↦
+    (hZ.contactScatter_ne_self_iff ht).2 h (hZ.contactScatter_eq_self hJ hp hpt ht hjump)
+
+/-- The velocities of the incoming path `t ↦ σ_M Z(t)` of a trajectory are constant on every
+order-connected set of times without contacts. -/
+theorem IsTrajectory.contactScatter_snd_eq_of_contactPairs_eq_empty (hZ : IsTrajectory d ε J Z)
+    {I : Set ℝ} (hIJ : I ⊆ J) (hI : I.OrdConnected) (hc : ∀ t ∈ I, contactPairs ε (Z t) = ∅)
+    {s t : ℝ} (hs : s ∈ I) (ht : t ∈ I) (i : Fin N) :
+    (contactScatter d ε (Z s) i).2 = (contactScatter d ε (Z t) i).2 := by
+  rw [contactScatter_of_contactPairs_eq_empty (hc s hs),
+    contactScatter_of_contactPairs_eq_empty (hc t ht)]
+  exact hZ.snd_eq_of_contactPairs_eq_empty hIJ hI hc hs ht i
 
 /-- If the velocity of the particle `i` is constant on a set `I` of times that contains the open
 interval between each of its points and `t`, the position of `i` is continuous within `I` at `t`. -/

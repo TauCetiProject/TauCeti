@@ -23,7 +23,8 @@ Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, Chapter 4.
 
 The velocity negation `(X, V) ↦ (X, −V)` (`TauCeti.HardSphere.negVelocities`) is an involution
 that keeps both hard-core sets. In a normed group, a common translation of the positions
-(`TauCeti.HardSphere.translatePositions`) also keeps both hard-core sets.
+(`TauCeti.HardSphere.translatePositions`) also keeps both hard-core sets, while a common boost of
+the velocities (`TauCeti.HardSphere.boostVelocities`) keeps the positions.
 -/
 
 public section
@@ -197,6 +198,11 @@ theorem continuous_negVelocities [TopologicalSpace Y] [TopologicalSpace V] [Neg 
     [ContinuousNeg V] : Continuous (negVelocities : (Fin N → Y × V) → Fin N → Y × V) :=
   continuous_pi fun i ↦ (continuous_apply i).fst.prodMk (continuous_apply i).snd.neg
 
+/-- Membership in the closed hard-core set depends only on the positions. -/
+theorem mem_hardCoreSet_congr [PseudoMetricSpace Y] {ε : ℝ} {Z Z' : Fin N → Y × V}
+    (h : ∀ i, (Z i).1 = (Z' i).1) : Z ∈ hardCoreSet ε N ↔ Z' ∈ hardCoreSet ε N := by
+  simp only [mem_hardCoreSet_iff, h]
+
 /-- Negating velocities keeps the closed hard-core set, which depends on positions only. -/
 theorem preimage_negVelocities_hardCoreSet [PseudoMetricSpace Y] [Neg V] (ε : ℝ) :
     negVelocities ⁻¹' hardCoreSet ε N = (hardCoreSet ε N : Set (Fin N → Y × V)) := by
@@ -226,6 +232,24 @@ theorem continuous_translatePositions [TopologicalSpace Y] [TopologicalSpace V] 
     Continuous (translatePositions a : (Fin N → Y × V) → Fin N → Y × V) :=
   continuous_pi fun i ↦ ((continuous_apply i).fst.add continuous_const).prodMk
     (continuous_apply i).snd
+
+/-- Add the same boost to every velocity, keeping positions fixed. -/
+def boostVelocities [Add V] (c : V) (Z : Fin N → Y × V) : Fin N → Y × V :=
+  fun i ↦ ((Z i).1, (Z i).2 + c)
+
+/-- A common boost adds the same velocity at each label. -/
+@[simp]
+theorem boostVelocities_apply [Add V] (c : V) (Z : Fin N → Y × V) (i : Fin N) :
+    boostVelocities c Z i = ((Z i).1, (Z i).2 + c) :=
+  (rfl)
+
+/-- A common boost of the velocities is continuous. -/
+@[fun_prop]
+theorem continuous_boostVelocities [TopologicalSpace Y] [TopologicalSpace V] [Add V]
+    [ContinuousAdd V] (c : V) :
+    Continuous (boostVelocities c : (Fin N → Y × V) → Fin N → Y × V) :=
+  continuous_pi fun i ↦ (continuous_apply i).fst.prodMk
+    ((continuous_apply i).snd.add continuous_const)
 
 /-- A common translation of the positions preserves and reflects weak separation. -/
 theorem translatePositions_mem_hardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)

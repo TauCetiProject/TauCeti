@@ -53,8 +53,8 @@ theorem normalVelocity_negVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpa
     ← neg_sub, inner_neg_left]
 
 /-- Relabelling the particles relabels the normal relative velocities. -/
-theorem normalVelocity_comp (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
-    (e : Equiv.Perm (Fin N)) (i j : Fin N) :
+theorem normalVelocity_comp {M : ℕ} (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
+    (e : Fin M → Fin N) (i j : Fin M) :
     normalVelocity d ε (Z ∘ e) i j = normalVelocity d ε Z (e i) (e j) := by
   simp only [normalVelocity_def, Function.comp_apply]
 
@@ -136,6 +136,13 @@ theorem normalVelocity_translatePositions (ε : ℝ) (y : X)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
     normalVelocity d ε (translatePositions y Z) i j = normalVelocity d ε Z i j := by
   simp only [normalVelocity_def, translatePositions_apply, contactNormal_add]
+
+/-- A common boost of the velocities keeps the normal relative velocities. -/
+@[simp]
+theorem normalVelocity_boostVelocities (ε : ℝ) (c : EuclideanSpace ℝ (Fin d))
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
+    normalVelocity d ε (boostVelocities c Z) i j = normalVelocity d ε Z i j := by
+  simp only [normalVelocity_def, boostVelocities_apply, add_sub_add_right_eq_sub]
 
 /-- Common position translations preserve and reflect membership in a signed contact piece. -/
 theorem translatePositions_mem_signedContact_iff (ε sign : ℝ)

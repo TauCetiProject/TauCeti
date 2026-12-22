@@ -132,6 +132,18 @@ theorem isContactMatching_translatePositions {Y : Type*} [SeminormedAddCommGroup
     IsContactMatching ε (translatePositions y Z) ↔ IsContactMatching ε Z := by
   rw [isContactMatching_iff, isContactMatching_iff, contactPairs_translatePositions]
 
+/-- A common boost of the velocities keeps the contact pairs. -/
+@[simp]
+theorem contactPairs_boostVelocities [Add V] (ε : ℝ) (c : V) (Z : Fin N → X × V) :
+    contactPairs ε (boostVelocities c Z) = contactPairs ε Z :=
+  contactPairs_congr fun i ↦ by rw [boostVelocities_apply]
+
+/-- A common boost of the velocities keeps contact matchings. -/
+@[simp]
+theorem isContactMatching_boostVelocities [Add V] {ε : ℝ} (c : V) (Z : Fin N → X × V) :
+    IsContactMatching ε (boostVelocities c Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr fun i ↦ by rw [boostVelocities_apply]
+
 /-- A configuration with at most one contact pair has a contact matching. -/
 theorem isContactMatching_of_subsingleton {ε : ℝ} {Z : Fin N → X × V}
     (h : (contactPairs ε Z).Subsingleton) : IsContactMatching ε Z :=

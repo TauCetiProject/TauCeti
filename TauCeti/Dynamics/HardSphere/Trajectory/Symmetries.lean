@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Galilean
 public import TauCeti.Dynamics.HardSphere.Trajectory.Basic
 import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
 
@@ -27,7 +26,9 @@ Time reversal exchanges the right-continuity of the velocities with the conditio
 limits. It needs the contact scattering `σ_M` in `ℛ`: at a contact the velocities `−V` are incoming.
 Away from finitely many times in every bounded interval `σ_M` fixes the state of a trajectory
 (`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne`), so there `ℛ` changes the sign of the
-velocities.
+velocities. Reversing the time and the velocities alone keeps the positions the time integrals of
+the velocities (`TauCeti.HardSphere.negVelocities_comp_neg_fst_eq`) and the velocities piecewise
+constant (`TauCeti.HardSphere.exists_negVelocities_comp_neg_snd_eq`).
 
 ## References
 
@@ -146,7 +147,9 @@ theorem IsTrajectory.boost (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
         (𝓝 (HardSphere.translatePositions (cover (t • c)) (boostVelocities c W))) :=
     (hcont.tendsto (t, W)).comp ((tendsto_id'.2 hl).prodMk_nhds h)
   exact
-    { mem_hardCoreSet := fun t ht ↦ by simpa using hZ.mem_hardCoreSet t ht
+    { mem_hardCoreSet := fun t ht ↦ (translatePositions_mem_hardCoreSet_iff _ _).2
+        ((mem_hardCoreSet_congr fun i ↦ by rw [boostVelocities_apply]).2
+          (hZ.mem_hardCoreSet t ht))
       fst_eq_add_cover_integral := fun s hs t ht hst i ↦ by
         simp only [translatePositions_apply, boostVelocities_apply]
         rw [intervalIntegral.integral_add (hZ.intervalIntegrable_snd hJ hs ht i)
@@ -171,6 +174,38 @@ theorem IsTrajectory.boost (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
 
 /-! ### Time reversal -/
 
+/-- If positions are the time integrals of the velocities, they are so after reversing the time and
+the velocities. -/
+theorem negVelocities_comp_neg_fst_eq
+    (h : ∀ s ∈ J, ∀ t ∈ J, s ≤ t → ∀ i,
+      (Z t i).1 = (Z s i).1 + cover (∫ r in s..t, (Z r i).2)) :
+    ∀ s ∈ Neg.neg ⁻¹' J, ∀ t ∈ Neg.neg ⁻¹' J, s ≤ t → ∀ i,
+      (negVelocities (Z (-t)) i).1 =
+        (negVelocities (Z (-s)) i).1 + cover (∫ r in s..t, (negVelocities (Z (-r)) i).2) := by
+  intro s hs t ht hst i
+  simp only [negVelocities_apply]
+  rw [intervalIntegral.integral_neg, intervalIntegral.integral_comp_neg fun r ↦ (Z r i).2, map_neg,
+    h (-t) ht (-s) hs (neg_le_neg hst) i, add_neg_cancel_right]
+
+omit [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X] [BorelSpace X]
+  [FlatPositionSpace d X] in
+/-- Piecewise constant velocities stay so after reversing the time and the velocities. -/
+theorem exists_negVelocities_comp_neg_snd_eq
+    (h : ∃ T ⊆ J, (∀ a b, (T ∩ Icc a b).Finite) ∧
+      ∀ I ⊆ J, I.OrdConnected → Disjoint I T → ∀ s ∈ I, ∀ t ∈ I, ∀ i, (Z s i).2 = (Z t i).2) :
+    ∃ T ⊆ Neg.neg ⁻¹' J, (∀ a b, (T ∩ Icc a b).Finite) ∧
+      ∀ I ⊆ Neg.neg ⁻¹' J, I.OrdConnected → Disjoint I T → ∀ s ∈ I, ∀ t ∈ I, ∀ i,
+        (negVelocities (Z (-s)) i).2 = (negVelocities (Z (-t)) i).2 := by
+  obtain ⟨T, hTJ, hTfin, hT⟩ := h
+  refine ⟨Neg.neg ⁻¹' T, preimage_mono hTJ, fun a b ↦ ?_, fun I hI hIc hIT s hs t ht i ↦ ?_⟩
+  · exact ((hTfin (-b) (-a)).preimage neg_injective.injOn).subset fun t ht ↦
+      ⟨ht.1, neg_le_neg ht.2.2, neg_le_neg ht.2.1⟩
+  · simp only [negVelocities_apply, neg_inj]
+    exact hT (Neg.neg ⁻¹' I) (fun r hr ↦ by simpa using hI hr)
+      (hIc.preimage_anti fun _ _ h ↦ neg_le_neg h)
+      (disjoint_left.2 fun r hr hrT ↦ disjoint_left.1 hIT hr (by simpa using hrT))
+      (-s) (by simpa using hs) (-t) (by simpa using ht) i
+
 /-- At a time where the contact scattering fixes the state, the reversal changes the sign of the
 velocities. -/
 private theorem reversal_eq_negVelocities_of_notMem {r : ℝ} (hr : r ∈ J)
@@ -183,18 +218,18 @@ private theorem IsTrajectory.reversal_fst_eq (hZ : IsTrajectory d ε J Z) (hJ : 
     {s t : ℝ} (hs : -s ∈ J) (ht : -t ∈ J) (hst : s ≤ t) (i : Fin N) :
     (HardSphere.reversal d ε (Z (-t)) i).1 = (HardSphere.reversal d ε (Z (-s)) i).1 +
       cover (∫ r in s..t, (HardSphere.reversal d ε (Z (-r)) i).2) := by
+  -- Off finitely many times the reversal changes the sign of the velocities.
   have hint : ∫ r in s..t, (HardSphere.reversal d ε (Z (-r)) i).2 =
-      -∫ r in -t..-s, (Z r i).2 := by
-    rw [← intervalIntegral.integral_comp_neg fun r ↦ (Z r i).2, ← intervalIntegral.integral_neg]
+      ∫ r in s..t, (negVelocities (Z (-r)) i).2 := by
     refine intervalIntegral.integral_congr_ae ?_
     filter_upwards [compl_mem_ae_iff.2 (((hZ.finite_contactScatter_ne hJ (-t) (-s)).preimage
       neg_injective.injOn).measure_zero volume)] with r hr hrst
     rw [uIoc_of_le hst] at hrst
     have hr' : -r ∈ Icc (-t) (-s) := ⟨neg_le_neg hrst.2, neg_le_neg hrst.1.le⟩
-    rw [reversal_eq_negVelocities_of_notMem (hJ.out ht hs hr') fun h ↦ hr ⟨h, hr'⟩,
-      negVelocities_apply]
-  rw [hint, reversal_fst, reversal_fst, map_neg,
-    hZ.fst_eq_add_cover_integral (-t) ht (-s) hs (neg_le_neg hst) i, add_neg_cancel_right]
+    rw [reversal_eq_negVelocities_of_notMem (hJ.out ht hs hr') fun h ↦ hr ⟨h, hr'⟩]
+  rw [hint, reversal_fst, reversal_fst]
+  simpa only [negVelocities_apply] using
+    negVelocities_comp_neg_fst_eq hZ.fst_eq_add_cover_integral s hs t ht hst i
 
 /-- A limit of the path at a time, away from that time, gives the limit of the reversed path. -/
 private theorem IsTrajectory.tendsto_reversal (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
@@ -217,26 +252,24 @@ private theorem IsTrajectory.tendsto_reversal (hZ : IsTrajectory d ε J Z) (hJ :
 trajectory on `−J`, where `ℛ(X, V) = (X, −σ_M V)` is the reversal of phase points. -/
 theorem IsTrajectory.reversal (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected) :
     IsTrajectory d ε (Neg.neg ⁻¹' J) fun t ↦ HardSphere.reversal d ε (Z (-t)) where
-  mem_hardCoreSet t ht := by simpa using hZ.mem_hardCoreSet (-t) ht
+  mem_hardCoreSet t ht :=
+    (mem_hardCoreSet_congr fun i ↦ reversal_fst ε _ i).2 (hZ.mem_hardCoreSet (-t) ht)
   fst_eq_add_cover_integral s hs t ht hst := hZ.reversal_fst_eq hJ hs ht hst
   exists_snd_eq := by
+    -- The incoming path `t ↦ σ_M Z(t)` has constant velocities off the velocity changes of `Z`
+    -- and the times where `σ_M` moves the state, and `ℛ = −σ_M`.
     obtain ⟨T, hTJ, hTfin, hT⟩ := hZ.exists_snd_eq
-    set S : Set ℝ := {t ∈ J | contactScatter d ε (Z t) ≠ Z t}
-    refine ⟨Neg.neg ⁻¹' (T ∪ S), preimage_mono (union_subset hTJ (sep_subset _ _)),
-      fun a b ↦ ?_, fun I hI hIc hIT s hs t ht i ↦ ?_⟩
-    · refine (((hTfin (-b) (-a)).union (hZ.finite_contactScatter_ne hJ (-b) (-a))).preimage
-        neg_injective.injOn).subset fun t ht ↦ ?_
-      rw [mem_preimage, ← union_inter_distrib_right]
-      exact ⟨ht.1, neg_le_neg ht.2.2, neg_le_neg ht.2.1⟩
-    · have hoff {r : ℝ} (hr : r ∈ I) : -r ∉ S := fun h ↦ disjoint_left.1 hIT hr (Or.inr h)
-      have hconst := hT (Neg.neg ⁻¹' I) (fun r hr ↦ by simpa using hI hr)
-        (hIc.preimage_anti fun _ _ h ↦ neg_le_neg h)
-        (disjoint_left.2 fun r hr hrT ↦ disjoint_left.1 hIT hr (Or.inl (by simpa using hrT)))
-        (-s) (by simpa using hs) (-t) (by simpa using ht) i
-      have hR {r : ℝ} (hr : r ∈ I) :
-          HardSphere.reversal d ε (Z (-r)) = negVelocities (Z (-r)) :=
-        reversal_eq_negVelocities_of_notMem (hI hr : -r ∈ J) fun h ↦ hoff hr h
-      simp only [hR hs, hR ht, negVelocities_apply, hconst]
+    have h := exists_negVelocities_comp_neg_snd_eq (Z := fun t ↦ contactScatter d ε (Z t))
+      ⟨T ∪ {t ∈ J | contactScatter d ε (Z t) ≠ Z t}, union_subset hTJ (sep_subset _ _),
+        fun a b ↦ by
+          rw [union_inter_distrib_right]
+          exact (hTfin a b).union (hZ.finite_contactScatter_ne hJ a b),
+        fun I hI hIc hIT s hs t ht i ↦ by
+          have hfix {r : ℝ} (hr : r ∈ I) : contactScatter d ε (Z r) = Z r :=
+            not_not.1 fun h ↦ disjoint_left.1 hIT hr (Or.inr ⟨hI hr, h⟩)
+          rw [hfix hs, hfix ht]
+          exact hT I hI hIc (hIT.mono_right subset_union_left) s hs t ht i⟩
+    simpa only [reversal_eq_negVelocities_comp, Function.comp_apply] using h
   isContactMatching t ht := (isContactMatching_congr fun i ↦ (reversal_fst ε _ i).symm).1
     (hZ.isContactMatching (-t) ht)
   normalVelocity_pos t ht i j hij := by

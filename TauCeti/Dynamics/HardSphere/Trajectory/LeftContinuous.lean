@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Trajectory.Basic
-import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
 import TauCeti.Dynamics.HardSphere.Trajectory.Symmetries
 
 /-!
@@ -88,42 +87,10 @@ variable {ε : ℝ} {J : Set ℝ} {Y Z : ℝ → Fin N → X × EuclideanSpace �
 
 /-! ### Reversing the time and the velocities -/
 
-/-- If positions are the time integrals of the velocities, they are so after reversing the time and
-the velocities. -/
-private theorem negVelocities_comp_neg_fst_eq
-    (h : ∀ s ∈ J, ∀ t ∈ J, s ≤ t → ∀ i,
-      (Z t i).1 = (Z s i).1 + cover (∫ r in s..t, (Z r i).2)) :
-    ∀ s ∈ Neg.neg ⁻¹' J, ∀ t ∈ Neg.neg ⁻¹' J, s ≤ t → ∀ i,
-      (negVelocities (Z (-t)) i).1 =
-        (negVelocities (Z (-s)) i).1 + cover (∫ r in s..t, (negVelocities (Z (-r)) i).2) := by
-  intro s hs t ht hst i
-  simp only [negVelocities_apply]
-  rw [intervalIntegral.integral_neg, intervalIntegral.integral_comp_neg fun r ↦ (Z r i).2, map_neg,
-    h (-t) ht (-s) hs (neg_le_neg hst) i, add_neg_cancel_right]
-
-omit [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X] [BorelSpace X]
-  [FlatPositionSpace d X] in
-/-- Piecewise constant velocities stay so after reversing the time and the velocities. -/
-private theorem exists_negVelocities_comp_neg_snd_eq
-    (h : ∃ T ⊆ J, (∀ a b, (T ∩ Icc a b).Finite) ∧
-      ∀ I ⊆ J, I.OrdConnected → Disjoint I T → ∀ s ∈ I, ∀ t ∈ I, ∀ i, (Z s i).2 = (Z t i).2) :
-    ∃ T ⊆ Neg.neg ⁻¹' J, (∀ a b, (T ∩ Icc a b).Finite) ∧
-      ∀ I ⊆ Neg.neg ⁻¹' J, I.OrdConnected → Disjoint I T → ∀ s ∈ I, ∀ t ∈ I, ∀ i,
-        (negVelocities (Z (-s)) i).2 = (negVelocities (Z (-t)) i).2 := by
-  obtain ⟨T, hTJ, hTfin, hT⟩ := h
-  refine ⟨Neg.neg ⁻¹' T, preimage_mono hTJ, fun a b ↦ ?_, fun I hI hIc hIT s hs t ht i ↦ ?_⟩
-  · exact ((hTfin (-b) (-a)).preimage neg_injective.injOn).subset fun t ht ↦
-      ⟨ht.1, neg_le_neg ht.2.2, neg_le_neg ht.2.1⟩
-  · simp only [negVelocities_apply, neg_inj]
-    exact hT (Neg.neg ⁻¹' I) (fun r hr ↦ by simpa using hI hr)
-      (hIc.preimage_anti fun _ _ h ↦ neg_le_neg h)
-      (disjoint_left.2 fun r hr hrT ↦ disjoint_left.1 hIT hr (by simpa using hrT))
-      (-s) (by simpa using hs) (-t) (by simpa using ht) i
-
 /-- **Reversing the time and the velocities** of a trajectory gives a left-continuous one. -/
 private theorem IsTrajectory.negVelocities_comp_neg (hZ : IsTrajectory d ε J Z) :
     IsLeftContinuousTrajectory d ε (Neg.neg ⁻¹' J) fun t ↦ negVelocities (Z (-t)) where
-  mem_hardCoreSet t ht := by simpa using hZ.mem_hardCoreSet (-t) ht
+  mem_hardCoreSet t ht := (preimage_negVelocities_hardCoreSet ε).ge (hZ.mem_hardCoreSet (-t) ht)
   fst_eq_add_cover_integral := negVelocities_comp_neg_fst_eq hZ.fst_eq_add_cover_integral
   exists_snd_eq := exists_negVelocities_comp_neg_snd_eq hZ.exists_snd_eq
   isContactMatching t ht := (isContactMatching_negVelocities _).2 (hZ.isContactMatching (-t) ht)
@@ -142,7 +109,7 @@ private theorem IsTrajectory.negVelocities_comp_neg (hZ : IsTrajectory d ε J Z)
 private theorem IsLeftContinuousTrajectory.negVelocities_comp_neg
     (hY : IsLeftContinuousTrajectory d ε J Y) :
     IsTrajectory d ε (Neg.neg ⁻¹' J) fun t ↦ negVelocities (Y (-t)) where
-  mem_hardCoreSet t ht := by simpa using hY.mem_hardCoreSet (-t) ht
+  mem_hardCoreSet t ht := (preimage_negVelocities_hardCoreSet ε).ge (hY.mem_hardCoreSet (-t) ht)
   fst_eq_add_cover_integral := negVelocities_comp_neg_fst_eq hY.fst_eq_add_cover_integral
   exists_snd_eq := exists_negVelocities_comp_neg_snd_eq hY.exists_snd_eq
   isContactMatching t ht := (isContactMatching_negVelocities _).2 (hY.isContactMatching (-t) ht)
@@ -195,47 +162,6 @@ theorem isTrajectory_contactScatter_iff (hJ : J.OrdConnected) :
   ⟨fun h ↦ by
     simpa only [contactScatter_contactScatter] using h.isLeftContinuousTrajectory_contactScatter hJ,
     fun h ↦ h.isTrajectory_contactScatter hJ⟩
-
-/-! ### Contact times -/
-
-/-- **The two conventions differ exactly at the contact times.** -/
-theorem IsTrajectory.contactScatter_ne_self_iff (hZ : IsTrajectory d ε J Z) {t : ℝ} (ht : t ∈ J) :
-    contactScatter d ε (Z t) ≠ Z t ↔ (contactPairs ε (Z t)).Nonempty := by
-  refine ⟨fun h ↦ ne_empty_iff_nonempty.1 fun h0 ↦
-    h (contactScatter_of_contactPairs_eq_empty h0), ?_⟩
-  rintro ⟨p, hp⟩ h
-  induction p using Sym2.ind with
-  | mk i j =>
-    -- An outgoing contact becomes incoming under the contact scattering.
-    have hpos := hZ.normalVelocity_pos t ht i j hp
-    have hneg := normalVelocity_contactScatter (hZ.isContactMatching t ht) hp
-    rw [h] at hneg
-    linarith
-
-/-- **The contact times of a trajectory** on an order-connected `J` are finite in number in every
-bounded interval. -/
-theorem IsTrajectory.finite_contactTimes (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
-    (a b : ℝ) : ({t ∈ J | (contactPairs ε (Z t)).Nonempty} ∩ Icc a b).Finite :=
-  (hZ.finite_contactScatter_ne hJ a b).subset fun _ ht ↦
-    ⟨⟨ht.1.1, (hZ.contactScatter_ne_self_iff ht.1.1).2 ht.1.2⟩, ht.2⟩
-
-/-- **Every contact is a velocity jump**: at a contact time of a trajectory on an order-connected
-`J`, other than the least time of `J`, the velocities are not constant near that time. -/
-theorem IsTrajectory.mem_velocityJumps_of_contactPairs_nonempty (hZ : IsTrajectory d ε J Z)
-    (hJ : J.OrdConnected) {p t : ℝ} (hp : p ∈ J) (hpt : p < t) (ht : t ∈ J)
-    (h : (contactPairs ε (Z t)).Nonempty) : t ∈ velocityJumps J Z :=
-  by_contra fun hjump ↦
-    (hZ.contactScatter_ne_self_iff ht).2 h (hZ.contactScatter_eq_self hJ hp hpt ht hjump)
-
-/-- The velocities of the incoming path `t ↦ σ_M Z(t)` of a trajectory are constant on every
-order-connected set of times without contacts. -/
-theorem IsTrajectory.contactScatter_snd_eq_of_contactPairs_eq_empty (hZ : IsTrajectory d ε J Z)
-    {I : Set ℝ} (hIJ : I ⊆ J) (hI : I.OrdConnected) (hc : ∀ t ∈ I, contactPairs ε (Z t) = ∅)
-    {s t : ℝ} (hs : s ∈ I) (ht : t ∈ I) (i : Fin N) :
-    (contactScatter d ε (Z s) i).2 = (contactScatter d ε (Z t) i).2 := by
-  rw [contactScatter_of_contactPairs_eq_empty (hc s hs),
-    contactScatter_of_contactPairs_eq_empty (hc t ht)]
-  exact hZ.snd_eq_of_contactPairs_eq_empty hIJ hI hc hs ht i
 
 /-! ### Limits of the velocities are enough -/
 
