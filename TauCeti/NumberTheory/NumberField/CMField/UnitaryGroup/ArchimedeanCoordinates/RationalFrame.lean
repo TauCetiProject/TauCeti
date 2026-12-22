@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates.CMType
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Archimedean coordinates of a rational matrix of columns

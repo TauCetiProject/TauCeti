@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalFramePeriod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary.SinglePlace
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact.FrameStabilizer
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # The adelic stabilizer of a rational frame
@@ -75,9 +76,11 @@ theorem mem_adelicFrameStabilizer_iff {X : Matrix ι b E} {h : adelicUnitaryGrou
 /-- The adelic stabilizer of a rational matrix of columns is closed. -/
 theorem isClosed_adelicFrameStabilizer (X : Matrix ι b E) :
     IsClosed (V.adelicFrameStabilizer X : Set (adelicUnitaryGroup E s)) := by
-  simp only [← SetLike.setOfPred_mem_eq, mem_adelicFrameStabilizer_iff]
-  exact (isClosed_eq (by fun_prop) continuous_const).inter
-    (isClosed_eq (by fun_prop) continuous_const)
+  rw [adelicFrameStabilizer, Subgroup.coe_subgroupOf, Subgroup.coe_subtype, Subgroup.coe_prod]
+  refine IsClosed.preimage continuous_subtypeVal (.prod (isClosed_stabilizer ?_)
+    (isClosed_stabilizer ?_)) <;>
+  · simp only [GeneralLinearGroup.smul_def]
+    fun_prop
 
 /-- The rational stabilizer of a matrix of columns lies in its adelic stabilizer. -/
 theorem rationalFrameStabilizer_le_adelicFrameStabilizer (X : Matrix ι b E) :
@@ -91,9 +94,8 @@ theorem rationalFrameStabilizer_le_adelicFrameStabilizer (X : Matrix ι b E) :
         ((x : Matrix ι ι R)⁻¹ * X.map (algebraMap E R)) =
       (x : Matrix ι ι R)⁻¹ * X.map (algebraMap E R) := by
     conv_rhs => rw [← hδ, Matrix.map_mul]
-    simp only [← coe_units_inv, Units.val_mul, Matrix.mul_assoc, GeneralLinearGroup.val_map_apply]
-    rw [← Matrix.mul_assoc (x : Matrix ι ι R), ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.one_mul]
+    simp only [Units.val_mul, coe_units_inv, Matrix.mul_assoc, GeneralLinearGroup.val_map_apply,
+      mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
   rw [mem_adelicFrameStabilizer_iff, coe_rationalEmbedding, rationalFrameCoords_fst,
     rationalFrameCoords_snd]
   exact ⟨key _, key _⟩
@@ -147,8 +149,8 @@ theorem exists_compactFrameStabilizer_hom_adelicFrameStabilizer [DecidableEq (In
   have h_mem (k : K) : c k ∈ V.adelicFrameStabilizer X := by
     rw [hc, ← map_inv, ← map_mul, ← map_mul, ofFockUnitaryAt_mem_adelicFrameStabilizer_iff]
     have hk := (Fock.mem_compactFrameStabilizer_iff.1 k.prop).2
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, Matrix.mul_assoc]
-    rw [hk, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, coe_units_inv, Matrix.mul_assoc]
+    rw [hk, nonsing_inv_mul_cancel_left _ _ (isUnits_det_units _)]
   refine ⟨⟨c.codRestrict (V.adelicFrameStabilizer X) h_mem, continuous_induced_rng.2 ?_⟩, hc⟩
   have h_cont : Continuous fun k : K ↦ (i u)⁻¹ * i k * i u := by fun_prop
   exact h_cont.congr fun k ↦ (hc k).symm

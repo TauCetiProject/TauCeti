@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct.FrameStabilizer
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary.SinglePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
 
 /-!
 # Invariant functionals of the Weil representation of a pair at one infinite place

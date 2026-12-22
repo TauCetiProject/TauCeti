@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Frame.Stabilizer
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # The compact stabilizer of a frame
@@ -75,14 +76,11 @@ variable (ε) in
 /-- The compact stabilizer of a matrix of columns is compact. -/
 theorem isCompact_compactFrameStabilizer (Y : Matrix R b ℂ) :
     IsCompact (compactFrameStabilizer ε Y : Set (unitaryGroup ε)) := by
-  have h_carrier : (compactFrameStabilizer ε Y : Set (unitaryGroup ε)) = Subtype.val ⁻¹'
-      ((maxCompact ε : Set (GL R ℂ)) ∩ {g | (g : Matrix R R ℂ) * Y = Y}) := by
-    ext g
-    simp only [SetLike.mem_coe, mem_compactFrameStabilizer_iff, Set.mem_preimage, Set.mem_inter_iff,
-      Set.mem_ofPred_eq]
-  rw [h_carrier]
+  rw [compactFrameStabilizer, Subgroup.coe_subgroupOf, Subgroup.coe_subtype, Subgroup.coe_inf]
   exact (isClosed_unitaryGroupOf _).isClosedEmbedding_subtypeVal.isCompact_preimage <|
-    (isCompact_maxCompact ε).inter_right (isClosed_eq (by fun_prop) continuous_const)
+    (isCompact_maxCompact ε).inter_right <| isClosed_stabilizer <| by
+      simp only [GeneralLinearGroup.smul_def]
+      fun_prop
 
 instance (Y : Matrix R b ℂ) : CompactSpace (compactFrameStabilizer ε Y) :=
   isCompact_iff_compactSpace.1 (isCompact_compactFrameStabilizer ε Y)
