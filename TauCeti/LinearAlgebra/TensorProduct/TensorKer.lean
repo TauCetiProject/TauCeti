@@ -43,6 +43,8 @@ holds for every `P` when the complex is exact at `K₂` and `range d₂` is a di
   tensored complex is exact in the middle exactly when `P ⊗ (K₂ ⧸ range d₁) → P ⊗ K₃` is injective.
 * `LinearMap.exact_lTensor_of_isComplemented_range`: a complex exact in the middle whose last
   image has a complement stays exact after tensoring with any module.
+* `LinearMap.exact_lTensor_of_flat_quotient_range`: a complex exact in the middle whose last
+  map has a flat cokernel stays exact after tensoring with any module.
 
 ## References
 
@@ -175,6 +177,19 @@ theorem exact_lTensor_of_isComplemented_range (hd : Function.Exact d₁ d₂)
   refine (exact_lTensor_iff_injective_lTensor_liftQ P h).mpr <|
     lTensor_injective_of_isComplemented _ (injective_range_liftQ_of_exact hd) ?_
   rwa [Submodule.range_liftQ]
+
+/-- **Exact complexes with flat cokernel stay exact after base change.** If `K₁ → K₂ → K₃` is
+exact at `K₂` and the cokernel `K₃ ⧸ range d₂` is flat, then the complex tensored with any module
+`P` is exact at `P ⊗ K₂`. -/
+theorem exact_lTensor_of_flat_quotient_range (hd : Function.Exact d₁ d₂)
+    [Module.Flat R (K₃ ⧸ range d₂)] : Function.Exact (d₁.lTensor P) (d₂.lTensor P) := by
+  -- `P ⊗ range d₂ → P ⊗ K₃` stays injective, as `K₃ ⧸ range d₂` is flat.
+  have hinj : Function.Injective ((range d₂).subtype.lTensor P) :=
+    lTensor_injective_of_exact_of_flat _ (range d₂).mkQ_surjective _ (range d₂).injective_subtype
+      (exact_subtype_mkQ _) P
+  have := (lTensor_exact P hd.rangeRestrict d₂.surjective_rangeRestrict).comp_injective _ hinj
+    (map_zero _)
+  rwa [← coe_comp, ← lTensor_comp, subtype_comp_rangeRestrict] at this
 
 end Homology
 
