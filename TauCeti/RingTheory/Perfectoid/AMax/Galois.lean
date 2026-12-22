@@ -83,7 +83,8 @@ theorem AMax.mapMonoidHom_toAMax [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_�
 theorem toAMax_galoisAction (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ACris p (xi p ε)) :
     toAMax p ε (ACris.galoisAction hker σ x) =
       AMax.mapMonoidHom (smul_xi_mem_span_pair hker) σ (toAMax p ε x) := by
-  rw [AMax.mapMonoidHom_toAMax hker, ACris.galoisAction_apply, ACris.map_def]
+  rw [AMax.mapMonoidHom_toAMax hker, ACris.galoisAction_apply,
+    PadicComplexInt.toRingHom_eq_galoisEquiv, ACris.map_def]
 
 /-- The comparison map `B⁺_cris → B⁺_max` is equivariant for `Gal(PadicAlgCl p / K)`. -/
 @[simp]
