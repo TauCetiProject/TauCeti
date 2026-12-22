@@ -264,6 +264,23 @@ theorem halfScale_comp_halfScale (c d : I → R) :
     (halfScale χ hχ c).comp (halfScale χ hχ d) = halfScale χ hχ (c * d) :=
   HalfQuotient.scale_comp_scale _ _ c d
 
+/-- Diagonal scaling by units is an automorphism of the half algebra. -/
+def halfScaleEquiv (c : I → Rˣ) : Half χ hχ ≃ₐ[R] Half χ hχ :=
+  AlgEquiv.ofAlgHom (halfScale χ hχ fun i => (c i : R)) (halfScale χ hχ fun i => ((c i)⁻¹ : Rˣ))
+    (by rw [halfScale_comp_halfScale, ← halfScale_one]; congr 1; ext i; simp)
+    (by rw [halfScale_comp_halfScale, ← halfScale_one]; congr 1; ext i; simp)
+
+/-- The scaling automorphism is the diagonal scaling. -/
+@[simp]
+theorem halfScaleEquiv_apply (c : I → Rˣ) (x : Half χ hχ) :
+    halfScaleEquiv χ hχ c x = halfScale χ hχ (fun i => (c i : R)) x := (rfl)
+
+/-- The inverse of the scaling automorphism is scaling by the inverse units. -/
+@[simp]
+theorem halfScaleEquiv_symm (c : I → Rˣ) :
+    (halfScaleEquiv χ hχ c).symm = halfScaleEquiv χ hχ c⁻¹ :=
+  AlgEquiv.ext fun _ => (rfl)
+
 /-- Diagonal scaling preserves the augmentation. -/
 @[simp]
 theorem halfAugmentation_halfScale (c : I → R) (x : Half χ hχ) :

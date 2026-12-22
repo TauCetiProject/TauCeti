@@ -36,11 +36,8 @@ theorem map_baseChange_wordSpan (f : S ⊗[R] A →ₐ[S] B) (e : I → A) (deg 
     ((wordSpan R e deg n).baseChange S).map f.toLinearMap =
       wordSpan S (fun i => f (1 ⊗ₜ e i)) deg n := by
   have hword (l : List I) : f (1 ⊗ₜ (l.map e).prod) = (l.map fun i => f (1 ⊗ₜ e i)).prod := by
-    induction l with
-    | nil => simp [← Algebra.TensorProduct.one_def]
-    | cons i l ih =>
-      rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons, ← ih, ← map_mul,
-        Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+    rw [← Algebra.TensorProduct.includeRight_apply, map_list_prod, map_list_prod]
+    simp [Function.comp_def]
   simp only [wordSpan_def, Submodule.baseChange_span, Submodule.map_span, Set.image_image]
   congr 1
   ext z

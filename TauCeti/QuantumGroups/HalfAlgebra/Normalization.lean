@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
@@ -202,6 +203,28 @@ theorem halfScale_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
     (fun i => by
       rw [halfScale_generator, ← halfGradedPiece_eq_wordSpan]
       exact Submodule.smul_mem _ _ (halfGenerator_mem_halfGradedPiece χ hχ i)) hx
+
+/-- If Lusztig's form is perfect on a multidegree component, then so is the form with any generator
+norms that are units. -/
+theorem isPerfPair_halfPairingWithNorms_restrict {c : I → R} (hc : ∀ i, IsUnit (c i)) (ν : I →₀ ℕ)
+    [((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).IsPerfPair] :
+    ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).IsPerfPair := by
+  choose u hu using hc
+  obtain rfl : (fun i => (u i : R)) = c := funext hu
+  let e : halfGradedPiece χ hχ ν ≃ₗ[R] halfGradedPiece χ hχ ν :=
+    (halfScaleEquiv χ hχ u).toLinearEquiv.ofSubmodules _ _ <| by
+      refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun x hx => by
+        simpa using halfScale_mem_halfGradedPiece χ hχ _ hx) fun x hx => ?_
+      exact ⟨(halfScaleEquiv χ hχ u).symm x, by
+        simpa using halfScale_mem_halfGradedPiece χ hχ _ hx,
+        (halfScaleEquiv χ hχ u).apply_symm_apply x⟩
+  have h : (halfPairingWithNorms χ hχ fun i => (u i : R)).restrict (halfGradedPiece χ hχ ν) =
+      ((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).compl₁₂ e.toLinearMap
+        (LinearEquiv.refl R _).toLinearMap := by
+    refine LinearMap.ext₂ fun x y => ?_
+    simp [e, halfPairingWithNorms_apply]
+  rw [h]
+  infer_instance
 
 /-- The form with generator norms pairs distinct multidegree components to zero. -/
 theorem halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)

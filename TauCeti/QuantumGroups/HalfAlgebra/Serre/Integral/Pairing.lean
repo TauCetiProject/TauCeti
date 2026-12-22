@@ -40,8 +40,9 @@ norms `(1 - vᵢ⁻²)⁻¹`, which are units of `R` (`isUnit_one_sub_parameter_
 * `TauCeti.SerreCoefficientRing.isPerfPair_halfIntegralPairing_restrict`: the pairing on `f_(R,ν)`
   is perfect.
 * `TauCeti.SerreCoefficientRing.isUnit_det_halfIntegralPairing`: its Gram determinant is a unit.
-* `TauCeti.SerreCoefficientRing.isPerfPair_halfPairingWithNorms_restrict`: the same for the form
-  with any generator norms that are units.
+* `TauCeti.SerreCoefficientRing.isPerfPair_halfPairing_restrict`: the same for the form on the
+  radical quotient over `R`. By `TauCeti.isPerfPair_halfPairingWithNorms_restrict` it then holds for
+  any generator norms that are units.
 
 ## References
 
@@ -192,7 +193,7 @@ theorem isUnit_det_halfIntegralPairing {ν : I →₀ ℕ} {ι : Type*} [Fintype
   ext i j
   simp [LinearMap.toMatrix₂_apply]
 
-/-! ### Other norms of the generators -/
+/-! ### The form on the radical quotient -/
 
 /-- The comparison of the radical quotient over the coefficient ring with the integral form,
 restricted to a multidegree. -/
@@ -206,41 +207,16 @@ private theorem coe_pieceEquiv (ν : I →₀ ℕ) (x : halfGradedPiece χ₀ h�
     (pieceEquiv D ν x : halfIntegralForm D) = halfIntegralFormEquiv D x :=
   (rfl)
 
-/-- Diagonal scaling by units is an automorphism of each multidegree piece. -/
-private def scaleEquiv (c : I → 𝓡ˣ) (ν : I →₀ ℕ) :
-    halfGradedPiece χ₀ h₀ ν ≃ₗ[𝓡] halfGradedPiece χ₀ h₀ ν :=
-  let g (c : I → 𝓡ˣ) : halfGradedPiece χ₀ h₀ ν →ₗ[𝓡] halfGradedPiece χ₀ h₀ ν :=
-    (halfScale χ₀ h₀ fun i => (c i : 𝓡)).toLinearMap.restrict fun _ hx =>
-      halfScale_mem_halfGradedPiece χ₀ h₀ _ hx
-  have hg (c d : I → 𝓡ˣ) (hcd : c * d = 1) : g c ∘ₗ g d = LinearMap.id := by
-    refine LinearMap.ext fun x => Subtype.ext ?_
-    have h := DFunLike.congr_fun
-      (halfScale_comp_halfScale χ₀ h₀ (fun i => (c i : 𝓡)) fun i => (d i : 𝓡)) (x : Half χ₀ h₀)
-    have h1 : ((fun i => (c i : 𝓡)) * fun i => (d i : 𝓡)) = 1 :=
-      funext fun i => by simpa using congrArg Units.val (congrFun hcd i)
-    rw [h1, halfScale_one] at h
-    exact h
-  LinearEquiv.ofLinearMap (g c) (g c⁻¹) (hg _ _ (mul_inv_cancel c)) (hg _ _ (inv_mul_cancel c))
-
-private theorem coe_scaleEquiv (c : I → 𝓡ˣ) (ν : I →₀ ℕ) (x : halfGradedPiece χ₀ h₀ ν) :
-    (scaleEquiv D c ν x : Half χ₀ h₀) = halfScale χ₀ h₀ (fun i => (c i : 𝓡)) x :=
-  (rfl)
-
-/-- **Lusztig's form over the coefficient ring is perfect** in every multidegree, for any generator
-norms that are units. -/
-theorem isPerfPair_halfPairingWithNorms_restrict {c : I → 𝓡} (hc : ∀ i, IsUnit (c i))
-    (ν : I →₀ ℕ) :
-    ((halfPairingWithNorms χ₀ h₀ c).restrict (halfGradedPiece χ₀ h₀ ν)).IsPerfPair := by
-  choose u hu using hc
-  obtain rfl : (fun i => (u i : 𝓡)) = c := funext hu
-  have h : (halfPairingWithNorms χ₀ h₀ fun i => (u i : 𝓡)).restrict (halfGradedPiece χ₀ h₀ ν) =
+/-- **Lusztig's form over the coefficient ring is perfect** in every multidegree. -/
+instance isPerfPair_halfPairing_restrict (ν : I →₀ ℕ) :
+    ((halfPairing χ₀ h₀).restrict (halfGradedPiece χ₀ h₀ ν)).IsPerfPair := by
+  have h : (halfPairing χ₀ h₀).restrict (halfGradedPiece χ₀ h₀ ν) =
       ((halfIntegralPairing D).restrict (halfIntegralGradedPiece D ν)).compl₁₂
-        ((scaleEquiv D u ν).trans (pieceEquiv D ν)).toLinearMap (pieceEquiv D ν).toLinearMap := by
+        (pieceEquiv D ν).toLinearMap (pieceEquiv D ν).toLinearMap := by
     refine LinearMap.ext₂ fun x y => ?_
     simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-      LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-      coe_pieceEquiv, halfIntegralPairing_halfIntegralFormEquiv, halfPairingWithNorms_apply,
-      coe_scaleEquiv]
+      LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+      coe_pieceEquiv, halfIntegralPairing_halfIntegralFormEquiv]
   rw [h]
   infer_instance
 
