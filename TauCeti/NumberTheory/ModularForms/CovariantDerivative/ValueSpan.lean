@@ -113,7 +113,7 @@ theorem vectorSerreDerivative_eq_serreDerivative (k : ℂ) (F : ℍ → ℂ) :
 
 /-- A continuous linear functional commutes with the vector-valued normalized derivative at a
 point where the ambient function is differentiable. -/
-theorem ContinuousLinearMap.map_vectorNormalizedDerivOfComplex
+theorem _root_.ContinuousLinearMap.map_vectorNormalizedDerivOfComplex
     (l : V →L[ℂ] ℂ) (F : ℍ → V) (τ : ℍ)
     (hF : DifferentiableAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ)) :
     l (vectorNormalizedDerivOfComplex F τ) =
@@ -130,7 +130,7 @@ theorem ContinuousLinearMap.map_vectorNormalizedDerivOfComplex
 
 /-- A continuous linear functional commutes with the vector-valued Serre derivative at a point
 where the ambient function is differentiable. -/
-theorem ContinuousLinearMap.map_vectorSerreDerivative
+theorem _root_.ContinuousLinearMap.map_vectorSerreDerivative
     (l : V →L[ℂ] ℂ) (k : ℂ) (F : ℍ → V) (τ : ℍ)
     (hF : DifferentiableAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ : ℂ)) :
     l (vectorSerreDerivative k F τ) = Derivative.serreDerivative k (l ∘ F) τ := by
