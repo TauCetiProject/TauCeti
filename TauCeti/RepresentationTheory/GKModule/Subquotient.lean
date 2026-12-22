@@ -33,8 +33,11 @@ The action of a compact Lie group `K` on a compatible module is semisimple
   semisimple `K`-action is admissible.
 * `TauCeti.GKModule.IsHarishChandraModule.submodule`,
   `TauCeti.GKModule.IsHarishChandraModule.quotient`,
-  `TauCeti.GKModule.IsHarishChandraModule.subquotient`: submodules, quotients and subquotients of a
-  Harish-Chandra module are Harish-Chandra modules.
+  `TauCeti.GKModule.IsHarishChandraModule.subquotient`: submodules (for finite-dimensional `𝔤`),
+  quotients (with semisimple `K`-action) and subquotients (for finite-dimensional `𝔤`, with
+  semisimple `K`-action) of a Harish-Chandra module are Harish-Chandra modules.
+* `TauCeti.GKModule.isSemisimpleRepresentation_submodule`: the action of `K` on a
+  `(𝔤, K)`-submodule is semisimple if it is on the whole module (an instance).
 
 ## References
 
@@ -53,7 +56,7 @@ variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid
   [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V] {M : GKModule Ad V}
 
 /-- The action of `K` on a `(𝔤, K)`-submodule is semisimple if it is on the whole module. -/
-theorem isSemisimpleRepresentation_submodule [M.ρ.IsSemisimpleRepresentation]
+instance isSemisimpleRepresentation_submodule [M.ρ.IsSemisimpleRepresentation]
     (N : GKSubmodule M) : (M.submodule N).ρ.IsSemisimpleRepresentation :=
   (⟨N.toLieSubmodule.toSubmodule.subtype, fun g ↦ LinearMap.ext fun v ↦
     M.submodule_ρ_apply_coe N g v⟩ : IntertwiningMap (M.submodule N).ρ M.ρ)
@@ -100,7 +103,6 @@ admissible. -/
 theorem subquotient [FiniteDimensional k 𝔤] [M.ρ.IsSemisimpleRepresentation]
     (hM : M.IsHarishChandraModule) (N : GKSubmodule M) (N' : GKSubmodule (M.submodule N)) :
     ((M.submodule N).quotient N').IsHarishChandraModule :=
-  have := isSemisimpleRepresentation_submodule N
   (hM.submodule N).quotient N'
 
 end IsHarishChandraModule

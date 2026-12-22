@@ -91,6 +91,8 @@ of these characters on the trace-form Casimir of `gl n` are computed in
 * `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.of_lie_eq_smul`,
   `TauCeti.UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_of_isTrivial`: modules on which
   `L` acts through a character.
+* `TauCeti.UniversalEnvelopingAlgebra.centralAction_eq_zero_of_lieSpan_eq_top`: a central element
+  that kills a generating set of a Lie module acts by zero.
 * `TauCeti.UniversalEnvelopingAlgebra.centerEigenspace_le_generalizedCharacter`: an infinitesimal
   character is a generalized one.
 * `TauCeti.UniversalEnvelopingAlgebra.IsGeneralizedCharacterFinite.of_injective`,
@@ -148,6 +150,14 @@ theorem centralAction_lie (z : Subalgebra.center R U) (y : L) (m : M) :
 theorem map_centralAction (f : M →ₗ⁅R,L⁆ N) (z : Subalgebra.center R U) (m : M) :
     f (centralAction R L M z m) = centralAction R L N z (f m) :=
   map_representation R L M N f (z : U) m
+
+/-- A central element that kills a generating set of a Lie module acts by zero. -/
+theorem centralAction_eq_zero_of_lieSpan_eq_top {S : Set M} (hS : LieSubmodule.lieSpan R L S = ⊤)
+    {z : Subalgebra.center R U} (hz : ∀ m ∈ S, centralAction R L M z m = 0) :
+    centralAction R L M z = 0 := by
+  ext m
+  simpa using representation_eq_smul_of_mem_center_of_lieSpan_eq_top R L M z.property (c := 0)
+    (fun m hm ↦ by simpa using hz m hm) hS m
 
 /-! ### Generalized characters -/
 

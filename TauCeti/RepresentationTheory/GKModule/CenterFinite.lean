@@ -8,8 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Decomposition
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
-import TauCeti.Algebra.Algebra.Hom.KerProd
-import TauCeti.Order.CompactlyGenerated
+import TauCeti.RingTheory.Spectrum.Prime.Point
 import TauCeti.RepresentationTheory.Admissible.Quotient
 
 /-!
@@ -51,21 +50,6 @@ infinitesimal characters and disjoint `K`-types can be admissible.
 
 public section
 
-namespace TauCeti.UniversalEnvelopingAlgebra
-
-variable {R L V : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup V] [Module R V]
-  [LieRingModule L V] [LieModule R L V]
-
-/-- A central element that kills a generating set of a Lie module acts by zero. -/
-theorem centralAction_eq_zero_of_lieSpan_eq_top {S : Set V} (hS : LieSubmodule.lieSpan R L S = ⊤)
-    {z : Subalgebra.center R (UniversalEnvelopingAlgebra R L)}
-    (hz : ∀ v ∈ S, centralAction R L V z v = 0) : centralAction R L V z = 0 := by
-  ext v
-  simpa using representation_eq_smul_of_mem_center_of_lieSpan_eq_top R L V z.property (c := 0)
-    (fun v hv ↦ by simpa using hz v hv) hS v
-
-end TauCeti.UniversalEnvelopingAlgebra
-
 namespace TauCeti.GKModule
 
 open Representation _root_.TauCeti.UniversalEnvelopingAlgebra
@@ -92,11 +76,12 @@ theorem finiteDimensional_quotient_ker_centralAction (hM : M.IsHarishChandraModu
   have := hM.hasFiniteMultiplicities.finiteDimensional_of_finiteDimensional W.toRepresentation
   let T : Z →ₗ[k] IntertwiningMap W.toRepresentation M.ρ :=
     { toFun z := ⟨(centralAction k 𝔤 V z).comp W.toSubmodule.subtype, fun g ↦
-        LinearMap.ext fun w ↦ (hZ g z w).symm⟩
+        LinearMap.ext fun w ↦ by simpa using (hZ g z w).symm⟩
       map_add' z z' := by ext w; simp
       map_smul' c z := by ext w; simp }
   have hT (z) (h : T z = 0) : centralAction k 𝔤 V z = 0 :=
-    centralAction_eq_zero_of_lieSpan_eq_top hs fun v hv ↦ congr($h ⟨v, hsW v hv⟩)
+    centralAction_eq_zero_of_lieSpan_eq_top hs fun v hv ↦ by
+      simpa [T] using congr($h ⟨v, hsW v hv⟩)
   have hle : T.ker ≤ (centralAction k 𝔤 V).toLinearMap.ker := fun z hz ↦ hT z hz
   have : FiniteDimensional k (centralAction k 𝔤 V).toLinearMap.range := by
     have h₁ : FiniteDimensional k (_ ⧸ T.ker) := T.quotKerEquivRange.symm.finiteDimensional
@@ -107,7 +92,7 @@ theorem finiteDimensional_quotient_ker_centralAction (hM : M.IsHarishChandraModu
     ((Ideal.kerLiftAlg (centralAction k 𝔤 V)).toLinearMap.codRestrict
       (centralAction k 𝔤 V).toLinearMap.range fun z ↦ by
         obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
-        exact ⟨z, rfl⟩)
+        exact ⟨z, (Ideal.kerLiftAlg_mk _ z).symm⟩)
     fun z z' h ↦ Ideal.kerLiftAlg_injective _ congr(($h).val)
 
 variable [IsAlgClosed k]
@@ -147,15 +132,9 @@ theorem finite_setOf_generalizedCharacter_ne_bot (hM : M.IsHarishChandraModule)
     (hZ : ∀ (g : K) (z : Z) (v : V),
       M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v)) :
     {χ : Z →ₐ[k] k |
-      generalizedCharacter k 𝔤 V χ ≠ ⊥}.Finite := by
-  obtain ⟨s, hs⟩ := hM.exists_multiset_prod_ker_centralAction_eq_zero hZ
-  obtain ⟨t, ht⟩ := hM.exists_lieSpan_eq_top
-  refine iSupIndep_generalizedCharacter.finite_ne_bot_of_isCompactElement ?_
-  rw [iSup_generalizedCharacter_eq_top_of_forall_mem_prod s hs, ← ht,
-    ← Set.biUnion_of_singleton (t : Set V)]
-  simp_rw [LieSubmodule.span_iUnion]
-  exact IsCompactElement.biSup t.finite_toSet fun v _ ↦
-    LieSubmodule.isCompactElement_lieSpan_singleton k 𝔤 v
+      generalizedCharacter k 𝔤 V χ ≠ ⊥}.Finite :=
+  let ⟨s, hs⟩ := hM.exists_multiset_prod_ker_centralAction_eq_zero hZ
+  finite_setOf_generalizedCharacter_ne_bot_of_forall_mem_prod s hs
 
 end IsHarishChandraModule
 

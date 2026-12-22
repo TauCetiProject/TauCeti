@@ -19,9 +19,9 @@ Let `K` be a compact Lie group and `M` a compatible `(𝔤, K)`-module over `ℝ
 of `M` lies in a finite-dimensional `K`-stable subspace, on which `K` acts with smooth matrix
 coefficients, hence semisimply. So the action of `K` on `M` is semisimple. By the results of
 `TauCeti/RepresentationTheory/GKModule/Subquotient.lean`, quotients of admissible compatible modules
-are admissible, and subquotients of compatible Harish-Chandra modules are Harish-Chandra modules.
-In particular the irreducible subquotients of a finitely generated admissible compatible module are
-admissible.
+are admissible, and, for finite-dimensional `𝔤`, subquotients of compatible Harish-Chandra modules
+are Harish-Chandra modules. In particular, for finite-dimensional `𝔤`, the irreducible subquotients
+of a finitely generated admissible compatible module are admissible.
 
 ## Main statements
 
@@ -30,8 +30,9 @@ admissible.
 * `TauCeti.GKModule.IsCompatible.hasFiniteMultiplicities_quotient`: a quotient of an admissible
   compatible module is admissible.
 * `TauCeti.GKModule.IsCompatible.isHarishChandraModule_quotient`,
-  `TauCeti.GKModule.IsCompatible.isHarishChandraModule_subquotient`: quotients and subquotients of a
-  compatible Harish-Chandra module are Harish-Chandra modules.
+  `TauCeti.GKModule.IsCompatible.isHarishChandraModule_subquotient`: quotients and, for
+  finite-dimensional `𝔤`, subquotients of a compatible Harish-Chandra module are Harish-Chandra
+  modules.
 
 ## References
 
@@ -68,8 +69,8 @@ theorem isSemisimpleRepresentation (hM : M.IsCompatible ι) :
   -- Extend the functional `f` from the subspace to `V`.
   obtain ⟨F, hF⟩ := LinearMap.exists_extend f
   refine (hM.contMDiff F w).continuous.congr fun g ↦ ?_
-  rw [← hF]
-  rfl
+  rw [← hF, LinearMap.comp_apply, Submodule.subtype_apply,
+    Subrepresentation.coe_toRepresentation_apply]
 
 /-- A quotient of an admissible compatible `(𝔤, K)`-module, for a compact Lie group `K`, is
 admissible. -/

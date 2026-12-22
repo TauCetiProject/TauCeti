@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Admissible
-public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -33,8 +32,6 @@ semisimple, since `K` is compact
 * `Representation.HasFiniteMultiplicities.of_surjective`,
   `Representation.HasFiniteMultiplicities.quotient`: a quotient of a semisimple representation with
   finite multiplicities has finite multiplicities.
-* `Representation.exists_finiteDimensional_subrepresentation_of_finset`: finitely many `G`-finite
-  vectors lie in a common finite-dimensional subrepresentation.
 -/
 
 public section
@@ -43,27 +40,6 @@ namespace Representation
 
 variable {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
-
-/-- Finitely many `G`-finite vectors lie in a common finite-dimensional subrepresentation. -/
-theorem exists_finiteDimensional_subrepresentation_of_finset (s : Finset V)
-    (hs : ∀ v ∈ s, ρ.IsGFinite v) :
-    ∃ W : Subrepresentation ρ, FiniteDimensional k W.toSubmodule ∧ ∀ v ∈ s, v ∈ W := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    refine ⟨⊥, ?_, by simp⟩
-    rw [Subrepresentation.toSubmodule_bot]
-    infer_instance
-  | insert v s _ ih =>
-    obtain ⟨W, hW, hsW⟩ := ih fun w hw ↦ hs w (Finset.mem_insert_of_mem hw)
-    obtain ⟨W', hW', hvW'⟩ := (ρ.isGFinite_iff_exists_subrepresentation v).1
-      (hs v (Finset.mem_insert_self v s))
-    refine ⟨W' ⊔ W, ?_, fun w hw ↦ ?_⟩
-    · rw [Subrepresentation.toSubmodule_sup]
-      infer_instance
-    · obtain rfl | hw := Finset.mem_insert.1 hw
-      · exact (le_sup_left : W' ≤ W' ⊔ W) hvW'
-      · exact (le_sup_right : W ≤ W' ⊔ W) (hsW w hw)
 
 namespace HasFiniteMultiplicities
 
@@ -97,12 +73,20 @@ theorem finiteDimensional_of_finiteDimensional (hρ : ρ.HasFiniteMultiplicities
     (IntertwiningMap.llcomp σ U.quotient ρ).flip U.mkQ
   have hker : r.ker ≤ q.range := by
     intro f hf
+    have h0 : f.comp U.subtype = 0 := by
+      rw [IntertwiningMap.comp_def, ← LinearMap.flip_apply]
+      exact LinearMap.mem_ker.1 hf
     have hf' : U.toSubmodule ≤ f.toLinearMap.ker := fun w hw ↦ by
-      simpa [r, ← IntertwiningMap.comp_def] using
-        congr(($(LinearMap.mem_ker.1 hf) : IntertwiningMap _ _) ⟨w, hw⟩)
+      have := congr($h0 ⟨w, hw⟩)
+      rwa [IntertwiningMap.comp_apply, IntertwiningMap.coe_zero, Pi.zero_apply,
+        Subrepresentation.coe_subtype] at this
     refine ⟨⟨U.toSubmodule.liftQ f.toLinearMap hf', fun g ↦ ?_⟩, ?_⟩
     · ext w
-      exact IntertwiningMap.isIntertwining σ ρ f g w
+      -- `Subrepresentation.quotient_apply_mk` writes the class of `w` as `⟦w⟧`, which is
+      -- `Submodule.Quotient.mk w` by definition.
+      have hq : U.quotient g (Submodule.Quotient.mk w) = Submodule.Quotient.mk (σ g w) :=
+        U.quotient_apply_mk g w
+      simpa [hq] using IntertwiningMap.isIntertwining σ ρ f g w
     · ext w
       simp [q, ← IntertwiningMap.comp_def]
   have : FiniteDimensional k r.ker := Submodule.finiteDimensional_of_le hker
