@@ -32,6 +32,8 @@ of `A`.
 
 * `TauCeti.normalizedBimoduleHochschildChainsSelfEquiv_normalizedBimoduleHochschildBoundary`: the
   comparison of the chains intertwines the boundaries.
+* `TauCeti.hochschildHomologySelfIso_hom`: the comparison of homology is induced by the quotient
+  map followed by the comparison of the complexes.
 
 ## References
 
@@ -150,10 +152,7 @@ theorem normalizedBimoduleHochschildChainComplexSelfIso_hom_f_apply {n : ℕ}
         ((normalizedBimoduleHochschildChainComplexSelfIso k A).hom.f n x) =
       normalizedBimoduleHochschildChainsSelfEquiv k A n
         ((normalizedBimoduleHochschildChainComplexXIso k A A n).hom x) := by
-  rw [normalizedBimoduleHochschildChainComplexSelfIso,
-    HomologicalComplex.Hom.isoOfComponents_hom_f _ _, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, Iso.inv_hom_id_apply,
-    LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap]
+  simp [normalizedBimoduleHochschildChainComplexSelfIso]
 
 variable (k A) in
 /-- **Hochschild homology of `A` is the homology of
@@ -162,5 +161,16 @@ def hochschildHomologySelfIso (n : ℕ) :
     hochschildHomology k A A n ≅ (normalizedHochschildChains.chainComplex k A).homology n :=
   hochschildHomologyNormalizedIso k A A n ≪≫
     HomologicalComplex.homologyMapIso (normalizedBimoduleHochschildChainComplexSelfIso k A) n
+
+/-- The identification of Hochschild homology with the homology of
+`TauCeti.normalizedHochschildChains.chainComplex` is induced by the quotient map onto the normalized
+complex followed by the comparison of the two normalized complexes. -/
+@[simp]
+theorem hochschildHomologySelfIso_hom (n : ℕ) :
+    (hochschildHomologySelfIso k A n).hom =
+      HomologicalComplex.homologyMap (normalizedBimoduleHochschildChainComplexπ k A A ≫
+        (normalizedBimoduleHochschildChainComplexSelfIso k A).hom) n := by
+  rw [hochschildHomologySelfIso, Iso.trans_hom, hochschildHomologyNormalizedIso_hom,
+    HomologicalComplex.homologyMapIso_hom, HomologicalComplex.homologyMap_comp]
 
 end TauCeti

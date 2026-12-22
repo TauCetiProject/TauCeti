@@ -31,6 +31,8 @@ computed by generators and relations.
 * `CategoryTheory.SimplicialObject.normalizedQuotientComplex`: the quotient of `K[G]` by the
   degenerate chains.
 * `CategoryTheory.SimplicialObject.normalizedQuotientComplexπ`: the quotient map.
+* `CategoryTheory.SimplicialObject.normalizedQuotientComplexDesc`: a chain map out of `K[G]` that
+  vanishes on the degenerate chains, descended to the normalized complex.
 * `CategoryTheory.SimplicialObject.homotopyEquivNormalizedQuotientComplex`: the homotopy
   equivalence whose underlying map is the quotient map.
 * `CategoryTheory.SimplicialObject.normalizedQuotientComplexMap`: functoriality in `G`.
@@ -91,7 +93,8 @@ theorem degenerateChains_le_ker_iff {n : ℕ} {T : ModuleCat.{u} R} (f : G _⦋n
     refine forall_congr' fun i ↦ LinearMap.range_le_ker_iff.trans ⟨fun h ↦ ModuleCat.hom_ext h,
       fun h ↦ congrArg ModuleCat.Hom.hom h⟩
 
-private theorem QInfty_f_apply_eq_self_of_PInfty_f_apply_eq_zero {n : ℕ} {x : G _⦋n⦌}
+/-- A chain killed by the idempotent `PInfty` is fixed by the complementary idempotent `QInfty`. -/
+theorem QInfty_f_apply_eq_self_of_PInfty_f_apply_eq_zero {n : ℕ} {x : G _⦋n⦌}
     (hx : (PInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = 0) : (QInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌) x = x := by
   have h := ConcreteCategory.congr_hom (PInfty_f_add_QInfty_f (X := G) n) x
   simpa [hx] using h
@@ -153,13 +156,10 @@ theorem normalizedQuotientD_mk {n : ℕ} (x : G _⦋n + 1⦌) :
 @[simp]
 theorem normalizedQuotientD_comp_normalizedQuotientD (n : ℕ) :
     G.normalizedQuotientD n ∘ₗ G.normalizedQuotientD (n + 1) = 0 := by
-  refine Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ ?_
-  have h : K[G].d (n + 1) n (K[G].d (n + 1 + 1) (n + 1) x) = 0 := by
-    rw [← ConcreteCategory.comp_apply, K[G].d_comp_d]
-    simp
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, normalizedQuotientD_mk,
-    normalizedQuotientD_mk, h, Submodule.Quotient.mk_zero, LinearMap.zero_comp,
-    LinearMap.zero_apply]
+  -- The composite is induced by the composite of the differentials of `K[G]`, which is zero.
+  rw [normalizedQuotientD, normalizedQuotientD, ← Submodule.mapQ_comp]
+  simp only [← ModuleCat.hom_comp, HomologicalComplex.d_comp_d, ModuleCat.hom_zero,
+    Submodule.mapQ_zero]
 
 /-- The **normalized chain complex** of a simplicial module, as the quotient of the alternating
 face map complex by the degenerate chains. -/
@@ -218,6 +218,10 @@ theorem normalizedQuotientComplexπ_f_surjective (n : ℕ) :
   rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply, normalizedQuotientComplexπ_f_apply, ← hx,
     Submodule.mkQ_apply]
 
+/-- In each degree the quotient map onto the normalized complex is an epimorphism. -/
+instance epi_normalizedQuotientComplexπ_f (n : ℕ) : Epi (G.normalizedQuotientComplexπ.f n) :=
+  (ModuleCat.epi_iff_surjective _).2 (G.normalizedQuotientComplexπ_f_surjective n)
+
 /-- The quotient map onto the normalized complex is an epimorphism. -/
 instance epi_normalizedQuotientComplexπ : Epi G.normalizedQuotientComplexπ :=
   HomologicalComplex.epi_of_epi_f _ fun n ↦
@@ -229,32 +233,55 @@ theorem normalizedQuotientComplexπ_f_eq_zero_iff {n : ℕ} (x : G _⦋n⦌) :
   rw [← (G.normalizedQuotientComplexXIso n).toLinearEquiv.map_eq_zero_iff,
     Iso.toLinearEquiv_apply, normalizedQuotientComplexπ_f_apply, Submodule.Quotient.mk_eq_zero]
 
+/-! ### Descending chain maps to the normalized complex -/
+
+section Desc
+
+variable {D : ChainComplex (ModuleCat.{u} R) ℕ} (ψ : K[G] ⟶ D)
+  (hψ : ∀ n, G.degenerateChains n ≤ LinearMap.ker (ψ.f n).hom)
+
+/-- A chain map out of the alternating face map complex that vanishes on the degenerate chains
+descends to the normalized complex. -/
+def normalizedQuotientComplexDesc : G.normalizedQuotientComplex ⟶ D where
+  f n := (G.normalizedQuotientComplexXIso n).hom ≫
+    ModuleCat.ofHom ((G.degenerateChains n).liftQ (ψ.f n).hom (hψ n))
+  comm' i j _ := by
+    -- Both composites are determined by their composites with the epimorphism `π.f i`, which
+    -- reduce to the two sides of the chain map equation of `ψ`.
+    have h (n : ℕ) : G.normalizedQuotientComplexπ.f n ≫ ((G.normalizedQuotientComplexXIso n).hom ≫
+        ModuleCat.ofHom ((G.degenerateChains n).liftQ (ψ.f n).hom (hψ n))) = ψ.f n := by
+      simp [← ModuleCat.ofHom_comp]
+    rw [← cancel_epi (G.normalizedQuotientComplexπ.f i), ← Category.assoc, h i, ψ.comm,
+      G.normalizedQuotientComplexπ.comm_assoc, h]
+
+/-- The descended chain map, composed with the quotient map, is the original chain map. -/
+@[reassoc (attr := simp)]
+theorem normalizedQuotientComplexπ_comp_desc :
+    G.normalizedQuotientComplexπ ≫ G.normalizedQuotientComplexDesc ψ hψ = ψ := by
+  ext n : 1
+  simp [normalizedQuotientComplexDesc, ← ModuleCat.ofHom_comp]
+
+/-- In each degree the descended chain map is the map induced on the quotient. -/
+@[reassoc (attr := simp)]
+theorem normalizedQuotientComplexDesc_f (n : ℕ) :
+    (G.normalizedQuotientComplexDesc ψ hψ).f n = (G.normalizedQuotientComplexXIso n).hom ≫
+      ModuleCat.ofHom ((G.degenerateChains n).liftQ (ψ.f n).hom (hψ n)) :=
+  (rfl)
+
+end Desc
+
 /-! ### The homotopy equivalence -/
 
 /-- The idempotent `PInfty`, descended to the quotient by its kernel, the degenerate chains. -/
-def normalizedQuotientComplexSection : G.normalizedQuotientComplex ⟶ K[G] where
-  f n := (G.normalizedQuotientComplexXIso n).hom ≫ ModuleCat.ofHom
-    ((G.degenerateChains n).liftQ (PInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌).hom
-      ((G.degenerateChains_le_ker_iff _).2 (degeneraciesVanishPInfty_f G n)))
-  comm' i j hij := by
-    obtain rfl : j + 1 = i := hij
-    rw [normalizedQuotientComplex_d_assoc, Category.assoc]
-    congr 1
-    refine ModuleCat.hom_ext <| Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ ?_
-    have h := ConcreteCategory.congr_hom ((PInfty (X := G)).comm (j + 1) j) x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      Submodule.mkQ_apply, normalizedQuotientD_mk, Submodule.liftQ_apply]
-    exact h
+def normalizedQuotientComplexSection : G.normalizedQuotientComplex ⟶ K[G] :=
+  G.normalizedQuotientComplexDesc PInfty fun n ↦
+    (G.degenerateChains_le_ker_iff _).2 (degeneraciesVanishPInfty_f G n)
 
 /-- The quotient map followed by the descended idempotent is `PInfty`. -/
 @[reassoc (attr := simp)]
 theorem normalizedQuotientComplexπ_comp_section :
-    G.normalizedQuotientComplexπ ≫ G.normalizedQuotientComplexSection = PInfty := by
-  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
-  rw [HomologicalComplex.comp_f, normalizedQuotientComplexSection,
-    normalizedQuotientComplexπ_f_comp_XIso_hom_assoc, ← ModuleCat.ofHom_comp, Submodule.liftQ_mkQ,
-    ModuleCat.ofHom_hom]
+    G.normalizedQuotientComplexπ ≫ G.normalizedQuotientComplexSection = PInfty :=
+  G.normalizedQuotientComplexπ_comp_desc _ _
 
 /-- The descended idempotent is a section of the quotient map. -/
 @[reassoc (attr := simp)]
@@ -306,24 +333,18 @@ variable {G} {G' G'' : SimplicialObject (ModuleCat.{u} R)}
 
 /-- The map of normalized complexes induced by a map of simplicial modules. -/
 def normalizedQuotientComplexMap (f : G ⟶ G') :
-    G.normalizedQuotientComplex ⟶ G'.normalizedQuotientComplex where
-  f n := (G.normalizedQuotientComplexXIso n).hom ≫ ModuleCat.ofHom
-    ((G.degenerateChains n).mapQ (G'.degenerateChains n) (f.app (Opposite.op ⦋n⦌)).hom
-      fun _ ↦ app_mem_degenerateChains f) ≫ (G'.normalizedQuotientComplexXIso n).inv
-  comm' i j hij := by
-    obtain rfl : j + 1 = i := hij
-    rw [← cancel_mono (G'.normalizedQuotientComplexXIso j).hom]
-    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id, normalizedQuotientComplex_d,
-      Iso.inv_hom_id_assoc, normalizedQuotientComplex_d_assoc]
-    congr 1
-    refine ModuleCat.hom_ext <| Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ ?_
-    have h := ConcreteCategory.congr_hom
-      (((alternatingFaceMapComplex (ModuleCat R)).map f).comm (j + 1) j) x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, alternatingFaceMapComplex_map_f,
-      alternatingFaceMapComplex_map_f] at h
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      Submodule.mkQ_apply, normalizedQuotientD_mk, Submodule.mapQ_apply]
-    exact congrArg Submodule.Quotient.mk h
+    G.normalizedQuotientComplex ⟶ G'.normalizedQuotientComplex :=
+  G.normalizedQuotientComplexDesc
+    ((alternatingFaceMapComplex (ModuleCat R)).map f ≫ G'.normalizedQuotientComplexπ)
+    fun n x hx ↦ by
+      simpa using (G'.normalizedQuotientComplexπ_f_eq_zero_iff _).2 (app_mem_degenerateChains f hx)
+
+/-- The quotient map onto the normalized complex is natural. -/
+@[reassoc]
+theorem normalizedQuotientComplexπ_naturality (f : G ⟶ G') :
+    (alternatingFaceMapComplex (ModuleCat R)).map f ≫ G'.normalizedQuotientComplexπ =
+      G.normalizedQuotientComplexπ ≫ normalizedQuotientComplexMap f :=
+  (G.normalizedQuotientComplexπ_comp_desc _ _).symm
 
 /-- In each degree the induced map of normalized complexes is the map induced on the quotients. -/
 @[reassoc (attr := simp)]
@@ -332,19 +353,10 @@ theorem normalizedQuotientComplexMap_f_comp_XIso_hom (f : G ⟶ G') (n : ℕ) :
       (G.normalizedQuotientComplexXIso n).hom ≫ ModuleCat.ofHom
         ((G.degenerateChains n).mapQ (G'.degenerateChains n) (f.app (Opposite.op ⦋n⦌)).hom
           fun _ ↦ app_mem_degenerateChains f) := by
-  simp only [normalizedQuotientComplexMap, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-
-/-- The quotient map onto the normalized complex is natural. -/
-@[reassoc]
-theorem normalizedQuotientComplexπ_naturality (f : G ⟶ G') :
-    (alternatingFaceMapComplex (ModuleCat R)).map f ≫ G'.normalizedQuotientComplexπ =
-      G.normalizedQuotientComplexπ ≫ normalizedQuotientComplexMap f := by
-  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
-  rw [← cancel_mono (G'.normalizedQuotientComplexXIso n).hom, HomologicalComplex.comp_f,
-    HomologicalComplex.comp_f, Category.assoc, Category.assoc,
-    normalizedQuotientComplexπ_f_comp_XIso_hom, normalizedQuotientComplexMap_f_comp_XIso_hom,
-    normalizedQuotientComplexπ_f_comp_XIso_hom_assoc, alternatingFaceMapComplex_map_f,
-    ← ModuleCat.ofHom_comp, Submodule.mapQ_mkQ, ModuleCat.ofHom_comp, ModuleCat.ofHom_hom]
+  rw [← cancel_epi (G.normalizedQuotientComplexπ.f n), ← HomologicalComplex.comp_f_assoc,
+    ← normalizedQuotientComplexπ_naturality]
+  ext x
+  simp
 
 /-- The identity induces the identity of the normalized complex. -/
 @[simp]

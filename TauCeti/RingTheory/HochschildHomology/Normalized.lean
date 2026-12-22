@@ -269,8 +269,10 @@ theorem hochschildBoundary_mem_degenerateBimoduleHochschildChains {n : ℕ}
     (hx : x ∈ degenerateBimoduleHochschildChains k A M (n + 1)) :
     hochschildBoundary k A M n x ∈ degenerateBimoduleHochschildChains k A M n := by
   rw [← degenerateChains_hochschildSimplicial] at hx ⊢
+  -- The chain `x` is an element of the simplicial module by `hochschildSimplicial_obj`, and of the
+  -- term of degree `n + 1` of the complex by `hochschildChainComplex_X`.
   have h := (hochschildSimplicial k A M).d_mem_degenerateChains hx
-  exact (congrArg (· ∈ _) congr(($(hochschildChainComplex_d k A M n)).hom x)).mp h
+  exact (congrArg (· ∈ _) (ConcreteCategory.congr_hom (hochschildChainComplex_d k A M n) x)).mp h
 
 /-- The boundary of normalized chains, induced by the Hochschild boundary. -/
 def normalizedBimoduleHochschildBoundary (n : ℕ) :
