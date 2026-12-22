@@ -9,7 +9,6 @@ public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CharacterRing
 
 import Mathlib.Data.Finset.Finsupp
-import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
 # Partition functions and Euler products in the character ring
@@ -194,21 +193,6 @@ private theorem card_avoiding_eq_add [DecidableEq σ] (hw : R.IsPartitionFamily 
 section Support
 
 variable {S : Type*}
-
-/-- The exponent of `μ` lies in `Ici 0`, the negative cone `-Q₊`, exactly when `-μ ∈ Q₊`. -/
-private theorem toConeExponent_mem_Ici_zero_iff {μ : Dual K H} :
-    (toConeExponent μ : R.CharacterExponent) ∈ Set.Ici 0 ↔ -μ ∈ R.posRootCone := by
-  rw [mem_Ici_iff, ofConeExponent_zero, ofConeExponent_toConeExponent, zero_sub,
-    Submodule.mem_toAddSubmonoid]
-
-private theorem support_one_sub_formalExp_neg_subset [Ring S] {β : Dual K H}
-    (hβ : β ∈ R.posRootCone) :
-    (1 - R.formalExp S (.ofAdd (-β))).support ⊆ Set.Ici 0 := by
-  refine (HahnSeries.support_sub_subset _ _).trans (Set.union_subset ?_ ?_)
-  · exact HahnSeries.support_one_subset_Ici_zero
-  · rw [formalExp_ofAdd]
-    refine HahnSeries.support_single_subset.trans (Set.singleton_subset_iff.mpr ?_)
-    exact toConeExponent_mem_Ici_zero_iff.mpr (by simpa using hβ)
 
 variable [CommRing S]
 
