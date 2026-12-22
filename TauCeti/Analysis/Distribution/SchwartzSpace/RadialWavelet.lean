@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 
@@ -289,10 +290,7 @@ theorem integral_fourier_calderonWavelet_sq_div {ξ : V} (hξ : ξ ≠ 0) :
 
 /-- `calderonWavelet V` has integral `0`. -/
 theorem integral_calderonWavelet : ∫ x : V, calderonWavelet V x = 0 := by
-  have h0 : 𝓕 (calderonWavelet V : V → ℂ) 0 = ∫ x : V, calderonWavelet V x := by
-    simp [Real.fourier_eq]
-  rw [← h0, ← SchwartzMap.fourier_coe, calderonWavelet, FourierInvPair.fourier_fourierInv_eq,
-    calderonWaveletFreq_apply]
+  rw [calderonWavelet, SchwartzMap.integral_fourierInv_eq_apply_zero, calderonWaveletFreq_apply]
   simp [calderonProfile, Real.smoothTransition.zero_of_nonpos]
 
 end TauCeti
