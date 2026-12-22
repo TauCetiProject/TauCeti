@@ -135,7 +135,7 @@ theorem kernel_compression_bot (x y : Fin 2) :
     SchattenClass.kernel (SchattenClass.compCompₗ
         (constantsInclusion.toContinuousLinearMap†) constantsInclusion.toContinuousLinearMap
         (matrixUnit (0 : Fin 2) 0)) (x, y) = 1 / 4 := by
-  rw [forall_of_ae_count_prod (SchattenClass.kernel_compCompₗ_adjoint_trimInclusion
+  rw [forall_of_ae_count_prod (SchattenClass.kernel_compCompₗ_adjoint_left_trimInclusion
     bot_le bot_le (matrixUnit (0 : Fin 2) 0)) (x, y)]
   rw [condExpL2_bot_apply _ (by simp [MeasurableSpace.prod, MeasurableSpace.comap_bot])]
   simp [kernel_matrixUnit]

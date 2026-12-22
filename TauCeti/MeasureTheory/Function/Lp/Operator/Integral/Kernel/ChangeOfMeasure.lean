@@ -13,7 +13,6 @@ public import TauCeti.MeasureTheory.Function.RnDerivL2Isometry
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Prod
-import TauCeti.MeasureTheory.Measure.Prod.Trim
 
 /-!
 # Kernels under a change of measure, an isomorphism, and a sub-σ-algebra
@@ -35,7 +34,7 @@ isometries `V : L²(ν₁) → L²(μ₁)` and `W : L²(ν₂) → L²(μ₂)`. 
   `m` and `m'`, the kernel is `k_A` itself
   (`TauCeti.SchattenClass.kernel_compCompₗ_trimInclusion`), and the kernel of the compression
   `V† B W` is the `L²` conditional expectation of `k_B` given `m ⊗ m'`
-  (`TauCeti.SchattenClass.kernel_compCompₗ_adjoint_trimInclusion`).
+  (`TauCeti.SchattenClass.kernel_compCompₗ_adjoint_left_trimInclusion`).
 
 The operators are rectangular, and the two factors carry unrelated measures. The spaces
 `Ω × {1, …, n}` with the measure `μ ⊗` counting are a special case. As `V` and `W` are isometries,
@@ -113,30 +112,6 @@ section Density
 variable {ν₁ μ₁ : Measure α₁} {ν₂ μ₂ : Measure α₂} [SigmaFinite μ₁] [SigmaFinite μ₂]
   [SigmaFinite ν₁] [SigmaFinite ν₂]
 
-/-- The isometry of the product measure acts on elementary tensors factor by factor. -/
-private theorem rnDerivL2Isometry_prodMul_star (h₁ : ν₁ ≪ μ₁) (h₂ : ν₂ ≪ μ₂) (f : Lp 𝕜 2 ν₁)
-    (g : Lp 𝕜 2 ν₂) :
-    rnDerivL2Isometry 𝕜 (h₁.prod h₂) (prodMul f (star g)) =
-      prodMul (rnDerivL2Isometry 𝕜 h₁ f) (star (rnDerivL2Isometry 𝕜 h₂ g)) := by
-  have hstar : star g =ᵐ[ν₂] fun y ↦ star (g y) := Lp.coeFn_star g
-  refine Lp.ext ?_
-  filter_upwards [coeFn_rnDerivL2Isometry 𝕜 (h₁.prod h₂) (prodMul f (star g)),
-    (h₁.prod h₂).ae_rnDeriv_ne_zero_imp (coeFn_prodMul f (star g)),
-    (h₁.prod h₂).ae_rnDeriv_ne_zero_imp (Measure.quasiMeasurePreserving_snd.ae hstar),
-    Measure.rnDeriv_prod_ae_eq h₁ h₂,
-    coeFn_prodMul (rnDerivL2Isometry 𝕜 h₁ f) (star (rnDerivL2Isometry 𝕜 h₂ g)),
-    Measure.quasiMeasurePreserving_fst.ae (coeFn_rnDerivL2Isometry 𝕜 h₁ f),
-    Measure.quasiMeasurePreserving_snd.ae (coeFn_rnDerivL2Isometry 𝕜 h₂ g),
-    Measure.quasiMeasurePreserving_snd.ae (Lp.coeFn_star (rnDerivL2Isometry 𝕜 h₂ g))]
-    with z hz hfg hg hd hz' hf' hg' hs
-  rw [hz, hz', hf', hs, Pi.star_apply, hg', hd, ENNReal.toReal_mul,
-    Real.sqrt_mul ENNReal.toReal_nonneg]
-  by_cases h0 : (ν₁.prod ν₂).rnDeriv (μ₁.prod μ₂) z = 0
-  · rcases mul_eq_zero.1 (hd.symm.trans h0) with h | h <;> simp [h]
-  · rw [hfg h0, hg h0]
-    simp only [RCLike.real_smul_eq_coe_mul, RCLike.star_def, map_mul, RCLike.conj_ofReal]
-    ring
-
 /-- **Kernels under a change of measure.** Let `ν₁ ≪ μ₁` and `ν₂ ≪ μ₂` with densities `h₁` and
 `h₂`, and let `U₁` and `U₂` be the isometries multiplying by `√h₁` and `√h₂`. The kernel of
 `U₁ A U₂†` is `√h₁(x) k_A(x, y) √h₂(y)`. -/
@@ -147,7 +122,8 @@ theorem kernel_compCompₗ_rnDerivL2Isometry (h₁ : ν₁ ≪ μ₁) (h₂ : ν
       fun z ↦ (√(ν₁.rnDeriv μ₁ z.1).toReal : 𝕜) * kernel A z *
         (√(ν₂.rnDeriv μ₂ z.2).toReal : 𝕜) := by
   rw [kernel_compCompₗ_adjoint (T := (rnDerivL2Isometry 𝕜 (h₁.prod h₂)).toContinuousLinearMap)
-    (rnDerivL2Isometry_prodMul_star h₁ h₂)]
+    fun f g ↦ (rnDerivL2Isometry_prodMul 𝕜 h₁ h₂ f (star g)).trans
+      (congrArg _ (star_rnDerivL2Isometry 𝕜 h₂ g).symm)]
   filter_upwards [coeFn_rnDerivL2Isometry 𝕜 (h₁.prod h₂) (kernel A),
     Measure.rnDeriv_prod_ae_eq h₁ h₂] with z hz hd
   rw [LinearIsometry.coe_toContinuousLinearMap, hz, hd, ENNReal.toReal_mul,
@@ -168,20 +144,8 @@ private theorem compMeasurePreservingₗᵢ_prodMul_star (hφ : MeasurePreservin
     (hψ : MeasurePreserving ψ μ₂ ν₂) (f : Lp 𝕜 2 ν₁) (g : Lp 𝕜 2 ν₂) :
     compMeasurePreservingₗᵢ 𝕜 (Prod.map φ ψ) (hφ.prod hψ) (prodMul f (star g)) =
       prodMul (compMeasurePreservingₗᵢ 𝕜 φ hφ f) (star (compMeasurePreservingₗᵢ 𝕜 ψ hψ g)) := by
-  simp only [compMeasurePreservingₗᵢ_apply]
-  have hprod := hφ.prod hψ
-  refine Lp.ext ?_
-  filter_upwards [coeFn_compMeasurePreserving (prodMul f (star g)) hprod,
-    hprod.quasiMeasurePreserving.ae (coeFn_prodMul f (star g)),
-    hprod.quasiMeasurePreserving.ae (Measure.quasiMeasurePreserving_snd.ae (Lp.coeFn_star g)),
-    coeFn_prodMul (compMeasurePreserving φ hφ f) (star (compMeasurePreserving ψ hψ g)),
-    Measure.quasiMeasurePreserving_fst.ae (coeFn_compMeasurePreserving f hφ),
-    Measure.quasiMeasurePreserving_snd.ae (coeFn_compMeasurePreserving g hψ),
-    Measure.quasiMeasurePreserving_snd.ae (Lp.coeFn_star (compMeasurePreserving ψ hψ g))]
-    with z hz hfg hg hz' hf' hg' hs
-  rw [hz, hz', hf', hs, Pi.star_apply, hg', Function.comp_apply, hfg, hg]
-  -- The two sides agree by unfolding `Prod.map`, composition and the pointwise `star`.
-  rfl
+  simp only [compMeasurePreservingₗᵢ_apply, compMeasurePreserving_prodMul hφ hψ,
+    star_compMeasurePreserving]
 
 /-- **Kernels under measure-preserving maps.** For `φ` and `ψ` measure preserving with composition
 isometries `C_φ f = f ∘ φ` and `C_ψ g = g ∘ ψ`, the kernel of `C_φ A C_ψ†` is `k_A(φ x, ψ y)`. -/
@@ -198,7 +162,7 @@ theorem kernel_compCompₗ_compMeasurePreservingₗᵢ (hφ : MeasurePreserving 
 /-- **Kernels of compressions to measure-preserving images.** With `C_φ` and `C_ψ` as in
 `TauCeti.SchattenClass.kernel_compCompₗ_compMeasurePreservingₗᵢ`, the kernel `k` of
 `C_φ† B C_ψ` is determined by `k(φ x, ψ y) = E[k_B | σ(φ) ⊗ σ(ψ)](x, y)`. -/
-theorem kernel_compCompₗ_adjoint_compMeasurePreservingₗᵢ
+theorem kernel_compCompₗ_adjoint_left_compMeasurePreservingₗᵢ
     (hφ : MeasurePreserving φ μ₁ ν₁) (hψ : MeasurePreserving ψ μ₂ ν₂)
     (hm₁φ : m₁ = mβ₁.comap φ) (hm₂ψ : m₂ = mβ₂.comap ψ) (hm₁ : m₁ ≤ mα₁) (hm₂ : m₂ ≤ mα₂)
     (B : SchattenClass 𝕜 2 (Lp 𝕜 2 μ₂) (Lp 𝕜 2 μ₁)) :
@@ -237,13 +201,13 @@ theorem kernel_compCompₗ_trimInclusion [SigmaFinite μ₁] [SigmaFinite μ₂]
 /-- **Kernels of compressions to a sub-σ-algebra.** Let `V` and `W` be the inclusions of the
 classes measurable for `m₁` and `m₂`. The kernel of `V† B W` is the `L²` conditional expectation
 of the kernel of `B` given `m₁ ⊗ m₂`. -/
-theorem kernel_compCompₗ_adjoint_trimInclusion [SigmaFinite μ₁] [SigmaFinite μ₂]
+theorem kernel_compCompₗ_adjoint_left_trimInclusion [SigmaFinite μ₁] [SigmaFinite μ₂]
     (B : SchattenClass 𝕜 2 (Lp 𝕜 2 μ₂) (Lp 𝕜 2 μ₁)) :
     kernel (compCompₗ ((trimInclusion 𝕜 hm₁).toContinuousLinearMap†)
         (trimInclusion 𝕜 hm₂).toContinuousLinearMap B) =ᵐ[μ₁.prod μ₂]
       condExpL2 𝕜 𝕜 (MeasurableSpace.prod_mono hm₁ hm₂) (kernel B) := by
   rw [trimInclusion_eq_compMeasurePreservingₗᵢ, trimInclusion_eq_compMeasurePreservingₗᵢ]
-  exact kernel_compCompₗ_adjoint_compMeasurePreservingₗᵢ (measurePreserving_id_trim hm₁ μ₁)
+  exact kernel_compCompₗ_adjoint_left_compMeasurePreservingₗᵢ (measurePreserving_id_trim hm₁ μ₁)
     (measurePreserving_id_trim hm₂ μ₂) MeasurableSpace.comap_id.symm MeasurableSpace.comap_id.symm
     hm₁ hm₂ B
 

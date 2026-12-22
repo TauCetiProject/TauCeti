@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
@@ -22,6 +23,10 @@ on the set where `h ≠ 0`, which carries `ν` (`TauCeti.coeFn_adjoint_rnDerivL2
 (`TauCeti.coeFn_rnDerivL2Isometry_apply_adjoint_apply`). The density may vanish, so the range may
 be a proper subspace. If `μ ≪ ν` as well, `U` is unitary (`TauCeti.rnDerivL2IsometryEquiv`): it is
 the equivalence `TauCeti.weightL2Isometry` for the weight `h`, which is then positive.
+
+The isometry commutes with the star operation (`TauCeti.star_rnDerivL2Isometry`), and the isometry
+of a product measure acts on a product `f ⊗ g` factor by factor
+(`TauCeti.rnDerivL2Isometry_prodMul`).
 
 ## Main declarations
 
@@ -67,6 +72,14 @@ theorem coeFn_rnDerivL2Isometry (h : ν ≪ μ) (g : Lp E 2 ν) :
     rnDerivL2Isometry 𝕜 h g =ᵐ[μ] fun x ↦ √(ν.rnDeriv μ x).toReal • g x :=
   ((Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff h).2 (Lp.memLp g)).coeFn_toLp
 
+/-- The isometry `L²(ν; E) → L²(μ; E)` commutes with the star operation, as `√(dν/dμ)` is real. -/
+theorem star_rnDerivL2Isometry [StarAddMonoid E] [NormedStarGroup E] [StarModule ℝ E] (h : ν ≪ μ)
+    (g : Lp E 2 ν) : star (rnDerivL2Isometry 𝕜 h g) = rnDerivL2Isometry 𝕜 h (star g) := by
+  refine Lp.ext ((Lp.coeFn_star _).trans ?_)
+  filter_upwards [coeFn_rnDerivL2Isometry 𝕜 h g, (coeFn_rnDerivL2Isometry 𝕜 h (star g)).trans
+    (h.sqrt_toReal_rnDeriv_smul_ae_eq (Lp.coeFn_star g))] with x hx hx'
+  rw [Pi.star_apply, hx, hx', Pi.star_apply, star_smul, star_trivial]
+
 section Equiv
 
 variable [SigmaFinite μ]
@@ -103,6 +116,31 @@ theorem coeFn_rnDerivL2IsometryEquiv_symm (h : ν ≪ μ) (h' : μ ≪ ν) (f : 
 end Equiv
 
 end Isometry
+
+section Product
+
+variable {α β A : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ₁ ν₁ : Measure α}
+  {μ₂ ν₂ : Measure β} [SigmaFinite μ₁] [SigmaFinite μ₂] [SigmaFinite ν₁] [SigmaFinite ν₂]
+  [NonUnitalNormedRing A] [NormedSpace ℝ A] [IsScalarTower ℝ A A] [SMulCommClass ℝ A A]
+  (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 A] [IsBoundedSMul 𝕜 A] [SMulCommClass ℝ 𝕜 A]
+
+/-- The isometry of a product measure acts on a product vector factor by factor: if `U₁`, `U₂` and
+`U` are the isometries of `ν₁ ≪ μ₁`, `ν₂ ≪ μ₂` and `ν₁ ⊗ ν₂ ≪ μ₁ ⊗ μ₂`, then
+`U (f ⊗ g) = U₁ f ⊗ U₂ g`. -/
+theorem rnDerivL2Isometry_prodMul (h₁ : ν₁ ≪ μ₁) (h₂ : ν₂ ≪ μ₂) (f : Lp A 2 ν₁) (g : Lp A 2 ν₂) :
+    rnDerivL2Isometry 𝕜 (h₁.prod h₂) (Lp.prodMul f g) =
+      Lp.prodMul (rnDerivL2Isometry 𝕜 h₁ f) (rnDerivL2Isometry 𝕜 h₂ g) := by
+  refine Lp.ext ?_
+  filter_upwards [(coeFn_rnDerivL2Isometry 𝕜 (h₁.prod h₂) (Lp.prodMul f g)).trans
+      ((h₁.prod h₂).sqrt_toReal_rnDeriv_smul_ae_eq (Lp.coeFn_prodMul f g)),
+    Measure.rnDeriv_prod_ae_eq h₁ h₂,
+    Lp.coeFn_prodMul (rnDerivL2Isometry 𝕜 h₁ f) (rnDerivL2Isometry 𝕜 h₂ g),
+    Measure.quasiMeasurePreserving_fst.ae (coeFn_rnDerivL2Isometry 𝕜 h₁ f),
+    Measure.quasiMeasurePreserving_snd.ae (coeFn_rnDerivL2Isometry 𝕜 h₂ g)] with z hz hd hz' hf hg
+  rw [hz, hz', hf, hg, hd, ENNReal.toReal_mul, Real.sqrt_mul ENNReal.toReal_nonneg,
+    smul_mul_smul_comm]
+
+end Product
 
 section Adjoint
 

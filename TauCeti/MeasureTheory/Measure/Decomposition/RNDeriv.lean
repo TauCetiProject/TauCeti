@@ -59,7 +59,7 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
   `MeasureTheory.Measure.aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff` is the corresponding
   statement for measurability and
   `MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff` the one for membership in `L²`.
-* `MeasureTheory.Measure.AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp`: for `ν ≪ κ`, what holds
+* `MeasureTheory.Measure.AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp_of_ae`: for `ν ≪ κ`, what holds
   `ν`-almost everywhere holds `κ`-almost everywhere on the set where `dν/dκ ≠ 0`.
 * `MeasureTheory.Measure.integrable_sqrt_toReal_rnDeriv_mul`: `√(dμ/dκ · dν/dκ)` is
   `κ`-integrable for finite `μ` and `ν`.
@@ -215,7 +215,7 @@ theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesg
 
 /-- For `ν ≪ κ`, a property that holds `ν`-almost everywhere holds at `κ`-almost every point where
 the density `dν/dκ` does not vanish. -/
-theorem AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp {ν κ : Measure α}
+theorem AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp_of_ae {ν κ : Measure α}
     [HaveLebesgueDecomposition ν κ] (hνκ : ν ≪ κ) {P : α → Prop} (hP : ∀ᵐ x ∂ν, P x) :
     ∀ᵐ x ∂κ, ν.rnDeriv κ x ≠ 0 → P x := by
   rwa [← ae_withDensity_iff (measurable_rnDeriv ν κ), withDensity_rnDeriv_eq _ _ hνκ]
@@ -233,7 +233,7 @@ theorem AbsolutelyContinuous.sqrt_toReal_rnDeriv_smul_ae_eq {E : Type*} [Zero E]
     [SMulWithZero ℝ E] {ν κ : Measure α} [HaveLebesgueDecomposition ν κ] (hνκ : ν ≪ κ)
     {f g : α → E} (hfg : f =ᵐ[ν] g) :
     (fun x ↦ √(ν.rnDeriv κ x).toReal • f x) =ᵐ[κ] fun x ↦ √(ν.rnDeriv κ x).toReal • g x := by
-  filter_upwards [hνκ.ae_rnDeriv_ne_zero_imp hfg] with x hx
+  filter_upwards [hνκ.ae_rnDeriv_ne_zero_imp_of_ae hfg] with x hx
   by_cases h0 : ν.rnDeriv κ x = 0
   · simp [h0]
   · rw [hx h0]
