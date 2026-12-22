@@ -65,26 +65,21 @@ variable {f : ℝ → ℝ} {a b M : ℝ}
 
 /-- The sieve of the natural numbers `n ∈ [a, b]` with `n ≡ ℓ (mod k)`, weighted by the positive
 part of `f`, sifted by the primes `p ≤ z` not dividing `k`, with mass `k⁻¹ ∫_a^b f` and density
-`1 / d`. -/
+`1 / d`: the unit-weight sieve with these data, reweighted by `f`. -/
 private noncomputable def weightedSieve (f : ℝ → ℝ) (a b : ℝ) (k ℓ : ℕ) (z : ℝ) :
-    BoundingSieve where
-  support := (Icc ⌈a⌉₊ ⌊b⌋₊).filter (· ≡ ℓ [MOD k])
-  prodPrimes := ∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p
-  prodPrimes_squarefree :=
-    Nat.squarefree_prod_of_prime fun _ hp ↦ (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2
-  weights n := max (f n) 0
-  weights_nonneg _ := le_max_right _ _
-  totalMass := (∫ t in a..b, f t) / k
-  nu := BoundingSieve.reciprocalNu
-  nu_mult := BoundingSieve.isMultiplicative_reciprocalNu
-  nu_pos_of_prime _ hp _ := BoundingSieve.reciprocalNu_pos_iff.2 hp.ne_zero
-  nu_lt_one_of_prime _ hp _ := BoundingSieve.reciprocalNu_lt_one_iff.2 hp.ne_one
+    BoundingSieve :=
+  { BoundingSieve.unitWeight ((Icc ⌈a⌉₊ ⌊b⌋₊).filter (· ≡ ℓ [MOD k]))
+      (∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p)
+      (Nat.squarefree_prod_of_prime fun _ hp ↦ (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2)
+      ((∫ t in a..b, f t) / k) with
+    weights n := max (f n) 0
+    weights_nonneg _ := le_max_right _ _ }
 
 variable (f a b) (k ℓ : ℕ) (z : ℝ)
 
 private theorem weightedSieve_support :
     (weightedSieve f a b k ℓ z).support = (Icc ⌈a⌉₊ ⌊b⌋₊).filter (· ≡ ℓ [MOD k]) :=
-  (rfl)
+  BoundingSieve.unitWeight_support _ _ _ _
 
 private theorem weightedSieve_weights (n : ℕ) :
     (weightedSieve f a b k ℓ z).weights n = max (f n) 0 :=
@@ -92,59 +87,15 @@ private theorem weightedSieve_weights (n : ℕ) :
 
 private theorem weightedSieve_prodPrimes :
     (weightedSieve f a b k ℓ z).prodPrimes = ∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p :=
-  (rfl)
+  BoundingSieve.unitWeight_prodPrimes _ _ _ _
 
 private theorem weightedSieve_totalMass :
     (weightedSieve f a b k ℓ z).totalMass = (∫ t in a..b, f t) / k :=
-  (rfl)
+  BoundingSieve.unitWeight_totalMass _ _ _ _
 
 private theorem weightedSieve_nu_apply (d : ℕ) :
-    (weightedSieve f a b k ℓ z).nu d = (d : ℝ)⁻¹ :=
-  BoundingSieve.reciprocalNu_apply d
-
-private theorem prime_of_mem_filter_primesLE {p : ℕ}
-    (hp : p ∈ (Nat.primesLE ⌊z⌋₊).filter (¬· ∣ k)) :
-    p.Prime :=
-  (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2
-
-/-- A divisor of `P(z, k)` is coprime to `k`; `P(z, k)` is also the sieving product of the
-unweighted progression sieve. -/
-private theorem coprime_of_dvd_prod {d : ℕ} (hd : d ∣ ∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p) :
-    k.Coprime d :=
-  (BoundingSieve.coprime_of_dvd_primeProgression_prodPrimes (a := 0) (x := 0)
-    (by rwa [BoundingSieve.primeProgression_prodPrimes])).symm
-
-/-- The divisors `l` of `P(z, k)` with `l < ⌊z⌋ + 1` are the squarefree `1 ≤ l ≤ z` coprime to `k`,
-so a sum over them is a sum over `1 ≤ l ≤ z` coprime to `k` weighted by `μ(l)²`. -/
-private theorem sum_divisors_prod_filter_lt_eq (g : ℕ → ℝ) :
-    ∑ l ∈ (∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p).divisors.filter
-        (fun l : ℕ ↦ (l : ℝ) < ⌊z⌋₊ + 1), g l =
-      ∑ n ∈ Icc 1 ⌊z⌋₊ with n.Coprime k, (μ n : ℝ) ^ 2 * g n := by
-  have hs : ∀ p ∈ (Nat.primesLE ⌊z⌋₊).filter (¬· ∣ k), p.Prime := fun p hp ↦
-    prime_of_mem_filter_primesLE k z hp
-  have hsq := Nat.squarefree_prod_of_prime hs
-  have hset : (∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p).divisors.filter
-      (fun l : ℕ ↦ (l : ℝ) < ⌊z⌋₊ + 1) =
-        (Icc 1 ⌊z⌋₊).filter (fun n ↦ n.Coprime k ∧ Squarefree n) := by
-    ext l
-    simp only [mem_filter, Nat.mem_divisors, mem_Icc]
-    rw [← Nat.cast_add_one, Nat.cast_lt, Nat.lt_add_one_iff]
-    constructor
-    · rintro ⟨⟨hl, hP⟩, hlz⟩
-      exact ⟨⟨Nat.pos_of_dvd_of_pos hl (Nat.pos_of_ne_zero hP), hlz⟩,
-        (coprime_of_dvd_prod k z hl).symm, hsq.squarefree_of_dvd hl⟩
-    · rintro ⟨⟨-, hlz⟩, hcop, hl⟩
-      refine ⟨⟨(Nat.dvd_prod_iff_primeFactors_subset hs hl).2 fun p hp ↦ ?_,
-        hsq.ne_zero⟩, hlz⟩
-      have hpp := Nat.prime_of_mem_primeFactors hp
-      refine mem_filter.2 ⟨Nat.mem_primesLE.2 ⟨(Nat.le_of_mem_primeFactors hp).trans hlz, hpp⟩,
-        hpp.coprime_iff_not_dvd.1 ?_⟩
-      exact Nat.Coprime.coprime_dvd_left (Nat.dvd_of_mem_primeFactors hp) hcop
-  rw [hset, ← filter_filter, sum_filter]
-  refine sum_congr rfl fun n _ ↦ ?_
-  split_ifs with hn
-  · rw [← Int.cast_pow, moebius_sq_eq_one_of_squarefree hn, Int.cast_one, one_mul]
-  · rw [moebius_eq_zero_of_not_squarefree hn, Int.cast_zero, zero_pow two_ne_zero, zero_mul]
+    (weightedSieve f a b k ℓ z).nu d = (d : ℝ)⁻¹ := by
+  rw [weightedSieve, BoundingSieve.unitWeight_nu, BoundingSieve.reciprocalNu_apply]
 
 variable {f a b}
 
@@ -185,7 +136,7 @@ private theorem abs_rem_weightedSieve_le (hf : AbsolutelyContinuousOnInterval f 
     · rw [weightedSieve_weights, Nat.castEmbedding_apply, Int.cast_natCast,
         max_eq_left (hf0 _ (mem_Icc_of_mem_Icc hb (mem_filter.1 hn).1))]
   have h := hf.abs_inv_mul_integral_sub_sum_filter_modEq_dvd_le hab hM
-    (coprime_of_dvd_prod k z hd) ℓ
+    (TauCeti.Nat.coprime_of_dvd_prod_primesLE_filter hd).symm ℓ
   rw [BoundingSieve.rem, hsum, weightedSieve_nu_apply, weightedSieve_totalMass, abs_sub_comm]
   convert h using 3
   ring
@@ -202,16 +153,16 @@ theorem abs_sum_filter_coprime_sub_integral_div_mul_prod_le
       (∫ t in a..b, f t) / k * ∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, (1 - (p : ℝ)⁻¹)| ≤
       (M + ∫ t in a..b, |deriv f t|) * 2 ^ Nat.primeCounting ⌊z⌋₊ := by
   have hs : ∀ p ∈ (Nat.primesLE ⌊z⌋₊).filter (¬· ∣ k), p.Prime := fun p hp ↦
-    prime_of_mem_filter_primesLE k z hp
+    (Nat.mem_primesLE.1 (mem_filter.1 hp).1).2
   have hMV : 0 ≤ M + ∫ t in a..b, |deriv f t| :=
     add_nonneg ((abs_nonneg _).trans (hM a (Set.left_mem_Icc.2 hab)))
       (intervalIntegral.integral_nonneg hab fun _ _ ↦ abs_nonneg _)
   -- The divisors of `P(z, k)` correspond to the subsets of its primes.
   have hcard :
-      (#(weightedSieve f a b k ℓ z).prodPrimes.divisors : ℝ) ≤ 2 ^ Nat.primeCounting ⌊z⌋₊ := by
+      (#(∏ p ∈ Nat.primesLE ⌊z⌋₊ with ¬p ∣ k, p).divisors : ℝ) ≤ 2 ^ Nat.primeCounting ⌊z⌋₊ := by
     have h := Nat.sum_divisors_prod_eq_sum_powerset hs fun _ ↦ (1 : ℕ)
     simp only [sum_const, smul_eq_mul, mul_one, card_powerset] at h
-    rw [weightedSieve_prodPrimes, h, ← Nat.primesLE_card_eq_primeCounting]
+    rw [h, ← Nat.primesLE_card_eq_primeCounting]
     exact_mod_cast Nat.pow_le_pow_right two_pos (card_filter_le _ _)
   have h := (weightedSieve f a b k ℓ z).abs_siftedSum_sub_totalMass_mul_prod_le_sum_abs_rem
   rw [siftedSum_weightedSieve k ℓ z (ha.trans hab) hf0, weightedSieve_totalMass,
@@ -246,12 +197,14 @@ theorem sum_filter_coprime_le_integral_div_add
     have : (1 : ℝ) ≤ ⌊z⌋₊ := by exact_mod_cast (Nat.one_le_floor_iff z).2 hz
     linarith
   have h := s.siftedSum_le_totalMass_div_diagonalMass_add_mul_sq hnu hz'
-    fun d hd ↦ abs_rem_weightedSieve_le k ℓ z hf ha hab hf0 hM (Nat.dvd_of_mem_divisors hd)
+    fun d hd ↦ abs_rem_weightedSieve_le k ℓ z hf ha hab hf0 hM
+      (Nat.dvd_of_mem_divisors (weightedSieve_prodPrimes f a b k ℓ z ▸ hd))
   rw [siftedSum_weightedSieve k ℓ z (ha.trans hab) hf0, weightedSieve_totalMass,
-    s.diagonalMass_eq_sum_inv_totient hnu, weightedSieve_prodPrimes,
-    sum_divisors_prod_filter_lt_eq k z, sum_divisors_prod_filter_lt_eq k z] at h
-  simp only [← div_eq_mul_inv, mul_div_assoc'] at h
-  rw [div_div, div_pow, ← mul_div_assoc] at h
-  exact h
+    s.diagonalMass_eq_sum_inv_totient hnu, weightedSieve_prodPrimes] at h
+  -- The divisors below the cutoff `⌊z⌋ + 1` are those at most `⌊z⌋`.
+  simp only [← Nat.cast_add_one, Nat.cast_lt, Nat.lt_add_one_iff,
+    TauCeti.Nat.sum_filter_le_divisors_prod_primesLE_filter, ← div_eq_mul_inv,
+    mul_div_assoc'] at h
+  exact h.trans_eq (by ring)
 
 end AbsolutelyContinuousOnInterval

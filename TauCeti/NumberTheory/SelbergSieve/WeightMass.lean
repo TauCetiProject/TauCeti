@@ -9,7 +9,7 @@ public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import TauCeti.NumberTheory.SelbergSieve.UpperBound
 
-import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.SelbergSieve.Bounds
 import TauCeti.NumberTheory.SelbergSieve.Error
 
 /-!
@@ -31,11 +31,8 @@ over primes, where the remainders are bounded uniformly but not by a count.
 
 ## Main results
 
-* `BoundingSieve.nu_eq_inv_of_dvd`: the density is `1 / d` at every divisor `d` of the sieving
-  product.
-* `BoundingSieve.selbergTerms_eq_inv_totient`: the Selberg term at a divisor `d` of the sieving
-  product is `1 / φ(d)`.
-* `BoundingSieve.diagonalMass_eq_sum_inv_totient`: `G(z) = ∑_{d ∣ P, d < z} 1 / φ(d)`.
+* `BoundingSieve.diagonalMass_eq_sum_inv_totient`: `G(z) = ∑_{d ∣ P, d < z} 1 / φ(d)`, from
+  `BoundingSieve.selbergTerms_eq_inv_totient`.
 * `BoundingSieve.abs_optimalSelbergWeights_eq`: `|λ_z(d)| = d G(z)⁻¹ ∑_{d ∣ l ∣ P, l < z} 1 / φ(l)`.
 * `BoundingSieve.sum_abs_optimalSelbergWeights_eq`: `∑_{d ∣ P} |λ_z(d)| = H(z) / G(z)`.
 * `BoundingSieve.siftedSum_le_totalMass_div_diagonalMass_add_mul_sq`: Selberg's upper bound
@@ -43,8 +40,8 @@ over primes, where the remainders are bounded uniformly but not by a count.
 
 ## References
 
-* J. H. van Lint and H.-E. Richert, *Über die Summe `∑ μ²(n)/φ(n)`*, Indag. Math. 27 (1965),
-  582–587: the evaluation of `∑ |λ_d|`.
+* J. H. van Lint and H.-E. Richert, *On primes in arithmetic progressions*, Acta Arith. 11
+  (1965), 209–216: the evaluation of `∑ |λ_d|`.
 * J. Büthe, *A Brun–Titchmarsh inequality for weighted sums over prime numbers*, Acta Arith.
   166 (2014), 289–299, arXiv:1410.7561, §3, proof of Proposition 3.2.
 -/
@@ -57,29 +54,6 @@ open scoped ArithmeticFunction.Moebius ArithmeticFunction.sigma Nat
 namespace BoundingSieve
 
 variable (s : BoundingSieve)
-
-/-- If the density of a sieve is `1 / p` at every prime `p` of its sieving product, then it is
-`1 / d` at every divisor `d` of the sieving product. -/
-theorem nu_eq_inv_of_dvd
-    (hnu : ∀ p : ℕ, p.Prime → p ∣ s.prodPrimes → s.nu p = (p : ℝ)⁻¹) {d : ℕ}
-    (hd : d ∣ s.prodPrimes) : s.nu d = (d : ℝ)⁻¹ := by
-  have hsq := s.squarefree_of_dvd_prodPrimes hd
-  conv_lhs => rw [← Nat.prod_primeFactors_of_squarefree hsq]
-  rw [s.nu_mult.map_prod_of_subset_primeFactors _ _ subset_rfl,
-    prod_congr rfl fun p hp ↦ hnu p (Nat.prime_of_mem_primeFactors hp)
-      ((Nat.dvd_of_mem_primeFactors hp).trans hd),
-    prod_inv_distrib, ← Nat.cast_prod, Nat.prod_primeFactors_of_squarefree hsq]
-
-/-- If the density of a sieve is `1 / p` at every prime `p` of its sieving product, then its
-Selberg term at a divisor `d` of the sieving product is `1 / φ(d)`. -/
-theorem selbergTerms_eq_inv_totient
-    (hnu : ∀ p : ℕ, p.Prime → p ∣ s.prodPrimes → s.nu p = (p : ℝ)⁻¹) {d : ℕ}
-    (hd : d ∣ s.prodPrimes) : s.selbergTerms d = (φ d : ℝ)⁻¹ := by
-  have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (s.squarefree_of_dvd_prodPrimes hd).ne_zero
-  rw [selbergTerms_apply, s.nu_eq_inv_of_dvd hnu hd,
-    prod_congr rfl fun p hp ↦ by
-      rw [s.nu_eq_inv_of_dvd hnu ((Nat.dvd_of_mem_primeFactors hp).trans hd)],
-    TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient hd0, inv_mul_eq_div, div_div_cancel_left₀ hd0]
 
 /-- For the density `1 / p` at the primes of the sieving product, the Selberg diagonal mass is
 `G(z) = ∑_{d ∣ P, d < z} 1 / φ(d)`. -/
@@ -103,13 +77,13 @@ theorem abs_optimalSelbergWeights_eq
     exact sum_nonneg fun _ _ ↦ by positivity
   have hsum : 0 ≤ ∑ l ∈ s.prodPrimes.divisors.filter (fun l : ℕ ↦ d ∣ l ∧ (l : ℝ) < z),
       (φ l : ℝ)⁻¹ := sum_nonneg fun _ _ ↦ by positivity
-  rw [optimalSelbergWeights_def]
-  simp only [hd, ↓reduceIte]
-  rw [sum_congr rfl fun l hl ↦
-      s.selbergTerms_eq_inv_totient hnu (Nat.dvd_of_mem_divisors (mem_filter.1 hl).1),
-    s.nu_eq_inv_of_dvd hnu hd, inv_inv, abs_mul, abs_mul, abs_mul, Nat.abs_cast, abs_inv,
-    abs_of_nonneg hG, abs_of_nonneg hsum, ← Int.cast_abs,
-    abs_moebius_eq_one_of_squarefree (s.squarefree_of_dvd_prodPrimes hd), Int.cast_one, mul_one]
+  have hμ : |(μ d : ℝ)| = 1 := by
+    rw [← Int.cast_abs, abs_moebius_eq_one_of_squarefree (s.squarefree_of_dvd_prodPrimes hd),
+      Int.cast_one]
+  rw [optimalSelbergWeights_def, s.nu_eq_inv_of_dvd hnu hd,
+    sum_congr rfl fun l hl ↦
+      s.selbergTerms_eq_inv_totient hnu (Nat.dvd_of_mem_divisors (mem_filter.1 hl).1)]
+  simp [hd, abs_mul, abs_of_nonneg hG, abs_of_nonneg hsum, hμ]
 
 /-- **Van Lint and Richert's evaluation.** For the density `1 / p` at the primes of the sieving
 product, the optimal Selberg weights at a cutoff `z` have absolute sum
