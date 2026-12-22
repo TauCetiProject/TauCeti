@@ -73,9 +73,12 @@ lemma mapFunctor_map_translationHom_eq_id_iff [∀ U, IsMulCommutative (G.obj.ob
 `Torsor.ofIsoFunctor α`, which keeps the underlying sheaf: the component at `P` is the morphism
 `P ×^G H ⟶ P` induced by the identity of the sheaf of `P`. -/
 def mapFunctorIsoOfIsoFunctor (α : G ≅ H) : mapFunctor α.hom ≅ ofIsoFunctor α :=
+  -- The sheaf of `ofIso α P` is only definitionally the sheaf of `P`, so `ofIso_smul` and the
+  -- `toMap` lemmas are applied by unification rather than by `rw`.
   NatIso.ofComponents
     (fun P ↦ @asIso _ _ _ _ (P.mapLift (R := ofIso α P) (𝟙 P.sheaf) fun U g p ↦
-      (congrArg (· • p) (congrArg (fun ψ : G ⟶ G ↦ ψ.hom.app U g) α.hom_inv_id)).symm)
+      ((ofIso_smul α P (α.hom.hom.app U g) p).trans
+        (congrArg (· • p) (congrArg (fun ψ : G ⟶ G ↦ ψ.hom.app U g) α.hom_inv_id))).symm)
       (IsGroupoid.all_isIso _))
     fun {P _} f ↦ map_hom_ext <| (toMap_mapFunctor_map_assoc _ _ _).trans <|
       (congrArg (f.hom ≫ ·) (toMap_mapLift _ _)).trans <| (Category.comp_id _).trans <|

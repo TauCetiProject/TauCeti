@@ -209,14 +209,23 @@ def liftingFiberEquivRestrictIso {U V : C} (a : V ⟶ U) :
     LiftingFiber.restrict (J.over V) (Over.map a) ((J.overPullback GrpCat.{w} U).map φ)
         (P.restrict (J.over U) (Over.forget U)) ⋙ (liftingFiberEquiv φ P V).functor ≅
       (liftingFiberEquiv φ P U).functor ⋙ ((liftingPseudofunctor φ P).map a.op.toLoc).toFunctor :=
-  -- Both structure isomorphisms are the comparison `mapRestrictCanonicalIso` followed by the
-  -- restriction of the structure isomorphism of the lift, up to an identity.
   NatIso.ofComponents (fun L ↦ CategoricalPullback.mkIso (Iso.refl _)
-      (eqToIso (Subsingleton.elim _ _))
-      ((congrArg (· ≫ _) ((mapFunctor ((J.overPullback GrpCat.{w} V).map φ)).map_id _)).trans
-        ((Category.id_comp _).trans ((congrArg (· ≫ _)
-          (torsorPseudofunctorMap_naturality_hom_toNatTrans_app φ a.op.toLoc L.left)).trans
-            (Category.assoc _ _ _).symm))))
+      (eqToIso (Subsingleton.elim _ _)) (by
+        -- Both structure isomorphisms are the comparison `mapRestrictCanonicalIso` followed by the
+        -- restriction of the structure isomorphism of the lift, up to identities. The restriction
+        -- to `V` of the restriction of `P` to `U` is only definitionally the restriction of `P` to
+        -- `V`, so the goal does not typecheck without unfolding these restrictions and `rw` fails:
+        -- the formulas for the two sides are applied by unification.
+        refine (congrArg (· ≫ _) (Functor.map_id _ _)).trans ((Category.id_comp _).trans ?_)
+        refine (congrArg Iso.hom (TauCeti.Stack.twoFiberProduct.map_obj_iso' _ _ a.op.toLoc
+          ((liftingFiberEquiv φ P U).functor.obj L))).trans
+            ((TauCeti.Stack.twoFiberProduct.mapIso_hom _ _ a.op _).trans ?_)
+        refine (congrArg₂ (· ≫ ·)
+          (torsorPseudofunctorMap_naturality_hom_toNatTrans_app φ a.op.toLoc L.left)
+          (congrArg (_ ≫ ·) (P.toTorsorPseudofunctor_naturality_inv_toNatTrans_app a.op.toLoc
+            _))).trans ((Category.assoc _ _ _).symm.trans ?_)
+        exact congrArg₂ (· ≫ ·) (LiftingFiber.restrict_obj_hom (J.over V) (Over.map a) L).symm
+          (P.toTorsorPseudofunctor_app_toFunctor_map (.mk (op V)) _).symm))
     (fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
       (Subsingleton.elim _ _))
 
@@ -261,13 +270,10 @@ restriction of `P` to the slice site over `U` is trivial. -/
 theorem nonempty_liftingPseudofunctor_obj_iff_of_subsingleton (U : C)
     [Subsingleton (NonabelianH1 (B.over U))] :
     Nonempty ((liftingPseudofunctor φ P).obj (.mk (op U))) ↔
-      Nonempty (Torsor.trivial (D.over U) ≅ P.restrict (J.over U) (Over.forget U)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (LiftingFiber.nonempty_of_sections_nonempty _
-    ((nonempty_trivial_iso_iff _).mp h)).map (liftingFiberEquiv φ P U).functor.obj⟩
-  -- Every class of torsors under the restriction of `B` is trivial, and so is its image.
-  obtain ⟨c, hc⟩ := (nonempty_liftingPseudofunctor_obj_iff φ P U).mp h
-  rw [Subsingleton.elim c 1, NonabelianH1.map_one, eq_comm, NonabelianH1.mk_eq_one_iff] at hc
-  exact (nonempty_trivial_iso_iff _).mpr hc
+      Nonempty (Torsor.trivial (D.over U) ≅ P.restrict (J.over U) (Over.forget U)) :=
+  let e := liftingFiberEquiv φ P U
+  Iff.trans ⟨Nonempty.map e.inverse.obj, Nonempty.map e.functor.obj⟩
+    (LiftingFiber.nonempty_iff_of_subsingleton _ _)
 
 -- The torsors under a sheaf of trivial groups are trivial on every slice site.
 example [∀ X, Subsingleton (B.obj.obj X)] (U : C) :
