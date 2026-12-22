@@ -77,7 +77,7 @@ theorem card_le_eigenvalues_eq_one {S : Matrix ι ι 𝕜} (hS : S.IsHermitian)
     have hlt := hS.finrank_le_card_eigenvalues₀_lt (θ := c) (W := W) fun v hv hv0 ↦ by
       obtain ⟨u, hu, rfl⟩ := Submodule.mem_map.1 hv
       simp only [LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv] at hv0 ⊢
-      have hu0 : u ≠ 0 := by rintro rfl; exact hv0 rfl
+      have hu0 : u ≠ 0 := by simpa only [ne_eq, WithLp.ofLp_eq_zero] using hv0
       rw [← re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec, inner_re_symm,
         EuclideanSpace.star_dotProduct_self_eq_norm_sq, RCLike.ofReal_re,
         ← coe_toEuclideanCLM_eq_toEuclideanLin, ContinuousLinearMap.coe_coe]
