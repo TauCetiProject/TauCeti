@@ -408,6 +408,18 @@ theorem map_preimage_mk {f : α → β} (hf : MeasurePreserving f μ ν) (t : Fi
       mk (t.preimage hf) :=
   map_mk (isometry_preimage hf).uniformContinuous t
 
+/-- Pullback along a measure-preserving map preserves and reflects order on classes of
+finite-measure sets modulo null sets. -/
+theorem map_preimage_le_iff {f : α → β} (hf : MeasurePreserving f μ ν)
+    (a b : SeparationQuotient (FiniteMeasuredSets ν)) :
+    SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) a ≤
+      SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) b ↔ a ≤ b := by
+  obtain ⟨a, rfl⟩ := surjective_mk a
+  obtain ⟨b, rfl⟩ := surjective_mk b
+  rw [map_preimage_mk, map_preimage_mk, mk_le_mk_iff, mk_le_mk_iff, ae_subset,
+    ae_subset, coe_preimage, coe_preimage, ← preimage_sdiff,
+    hf.measure_preimage (a.measurableSet.diff b.measurableSet).nullMeasurableSet]
+
 /-- Pulling back along the identity fixes every finite-measure set. -/
 @[simp]
 theorem preimage_id (t : FiniteMeasuredSets μ) : t.preimage (.id μ) = t :=
@@ -489,12 +501,8 @@ and infima of classes, including countable unions and intersections for finite m
 theorem preimageIsometryEquiv_le_iff {f : α → β} (hf : MeasurePreserving f μ ν)
     (hsurj : ∀ s, MeasurableSet s → μ s ≠ ∞ → ∃ t, MeasurableSet t ∧ f ⁻¹' t =ᵐ[μ] s)
     (a b : SeparationQuotient (FiniteMeasuredSets ν)) :
-    preimageIsometryEquiv hf hsurj a ≤ preimageIsometryEquiv hf hsurj b ↔ a ≤ b := by
-  obtain ⟨a, rfl⟩ := surjective_mk a
-  obtain ⟨b, rfl⟩ := surjective_mk b
-  rw [preimageIsometryEquiv_mk, preimageIsometryEquiv_mk, mk_le_mk_iff, mk_le_mk_iff, ae_subset,
-    ae_subset, coe_preimage, coe_preimage, ← preimage_sdiff,
-    hf.measure_preimage (a.measurableSet.diff b.measurableSet).nullMeasurableSet]
+    preimageIsometryEquiv hf hsurj a ≤ preimageIsometryEquiv hf hsurj b ↔ a ≤ b :=
+  map_preimage_le_iff hf a b
 
 /-! ### Restriction of the measure -/
 
