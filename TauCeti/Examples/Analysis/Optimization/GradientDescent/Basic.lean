@@ -18,7 +18,8 @@ current point by `1 - η * K`, so its iterates are `(1 - η * K) ^ k • x₀`
 form, and the cosine, to check the bounds of gradient descent on smooth functions that are not
 assumed convex:
 
-* at the step `η = 1 / K` the first step reaches the minimizer `0`, and the bound
+* at the step `η = 1 / K` the first step reaches the critical point `0`, which is the minimizer
+  when `0 < K`, and the bound
   `∑_{i < k} ‖∇ f (x i)‖ ^ 2 ≤ 2 * (f x₀ - m) / η` of
   `TauCeti.gradientDescent_sum_norm_gradient_sq_le` is an equality for every `k ≥ 1`; for the
   half square `x ^ 2 / 2` on `ℝ` and `η = 1` it reads `x₀ ^ 2 ≤ 2 * (x₀ ^ 2 / 2)`;
@@ -44,14 +45,6 @@ namespace TauCeti.Examples.GradientDescent
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-/-- The quadratic `K / 2 * ‖x‖ ^ 2 + c` is `K`-smooth: its gradient `K • x` is `K`-Lipschitz. -/
-theorem lipschitzSmoothWith_mul_norm_sq_add (K : ℝ≥0) (c : ℝ) :
-    LipschitzSmoothWith ℝ K fun x : E ↦ K / 2 * ‖x‖ ^ 2 + c := by
-  refine .of_lipschitzWith_gradient
-    (fun x ↦ (hasGradientAt_mul_norm_sq_add (K : ℝ) c x).differentiableAt) ?_
-  rw [funext (gradient_mul_norm_sq_add (K : ℝ) c)]
-  simpa using lipschitzWith_smul (β := E) (K : ℝ)
-
 /-- A gradient step of size `η` on `K / 2 * ‖x‖ ^ 2 + c` multiplies `x` by `1 - η * K`. -/
 theorem gradientStep_mul_norm_sq_add (K c η : ℝ) (x : E) :
     gradientStep (fun x : E ↦ K / 2 * ‖x‖ ^ 2 + c) η x = (1 - η * K) • x := by
@@ -67,7 +60,8 @@ theorem gradientDescent_mul_norm_sq_add (K c η : ℝ) (x₀ : E) (k : ℕ) :
 
 /-! ### The step `1 / K` -/
 
-/-- At the step `1 / K` the first gradient step reaches the minimizer `0`. -/
+/-- At the step `1 / K` the first gradient step reaches the critical point `0` of
+`K / 2 * ‖x‖ ^ 2 + c`, which is its minimizer when `0 < K`. -/
 example {K : ℝ} (hK : K ≠ 0) (c : ℝ) (x₀ : E) :
     gradientDescent (fun x : E ↦ K / 2 * ‖x‖ ^ 2 + c) K⁻¹ x₀ 1 = 0 := by
   rw [gradientDescent_mul_norm_sq_add, inv_mul_cancel₀ hK]
@@ -84,7 +78,9 @@ example {K : ℝ≥0} (hK : 0 < K) (c : ℝ) (x₀ : E) {k : ℕ} (hk : 1 ≤ k)
         2 * (f x₀ - c) / (K : ℝ)⁻¹ := by
   intro f
   have hK' : (K : ℝ) ≠ 0 := by exact_mod_cast hK.ne'
-  refine ⟨gradientDescent_sum_norm_gradient_sq_le (lipschitzSmoothWith_mul_norm_sq_add K c)
+  have hs : LipschitzSmoothWith ℝ K f := by
+    simpa using lipschitzSmoothWith_mul_norm_sq_add (K : ℝ) c
+  refine ⟨gradientDescent_sum_norm_gradient_sq_le hs
     (fun y ↦ le_add_of_nonneg_left (by positivity)) (by positivity)
     (by rw [inv_mul_cancel₀ hK']) x₀ k, ?_⟩
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hk
@@ -95,18 +91,20 @@ example {K : ℝ≥0} (hK : 0 < K) (c : ℝ) (x₀ : E) {k : ℕ} (hk : 1 ≤ k)
   field_simp
   ring
 
+/-- The half square `x ^ 2 / 2` on `ℝ` is the quadratic `1 / 2 * ‖x‖ ^ 2 + 0`, so the lemmas on
+`a / 2 * ‖x‖ ^ 2 + c` apply to it. -/
+theorem sq_div_two_eq_mul_norm_sq_add (x : ℝ) : x ^ 2 / 2 = 1 / 2 * ‖x‖ ^ 2 + 0 := by
+  rw [Real.norm_eq_abs, sq_abs]
+  ring
+
 /-- For the half square `x ^ 2 / 2` on `ℝ` with the step `1`, the first iterate is `0` and the
 bound on the squared gradient norms is the equality `x₀ ^ 2 = 2 * (x₀ ^ 2 / 2)`. -/
 example (x₀ : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     gradientDescent (fun x : ℝ ↦ x ^ 2 / 2) 1 x₀ 1 = 0 ∧
       ∑ i ∈ range k, ‖∇ (fun x : ℝ ↦ x ^ 2 / 2) (gradientDescent (fun x ↦ x ^ 2 / 2) 1 x₀ i)‖ ^ 2 =
         2 * (x₀ ^ 2 / 2) := by
-  have hf : (fun x : ℝ ↦ x ^ 2 / 2) = fun x ↦ (1 : ℝ) / 2 * ‖x‖ ^ 2 + 0 := by
-    funext x
-    rw [Real.norm_eq_abs, sq_abs]
-    ring
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  rw [hf]
+  rw [funext sq_div_two_eq_mul_norm_sq_add]
   simp only [gradientDescent_mul_norm_sq_add, gradient_mul_norm_sq_add, sum_range_succ']
   norm_num
   ring
@@ -139,7 +137,7 @@ example {K : ℝ} (hK : K ≠ 0) (c : ℝ) {x₀ : E} (hx₀ : x₀ ≠ 0) :
 theorem lipschitzSmoothWith_cos : LipschitzSmoothWith ℝ 1 cos := by
   refine .of_lipschitzWith_gradient differentiable_cos ?_
   rw [show ∇ cos = fun x ↦ -sin x from funext fun x ↦ (hasDerivAt_cos x).hasGradientAt'.gradient]
-  exact .of_dist_le_mul fun x y ↦ by simpa [dist_neg_neg] using lipschitzWith_sin.dist_le_mul x y
+  exact lipschitzWith_sin.neg
 
 /-- Gradient descent with unit step on the cosine is `x ↦ x + sin x`. -/
 example (x : ℝ) : gradientStep cos 1 x = x + sin x := by
