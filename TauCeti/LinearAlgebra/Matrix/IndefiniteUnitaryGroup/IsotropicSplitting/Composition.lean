@@ -131,7 +131,7 @@ def reindexAmbient (D : IsotropicSplitting A A₀ p) (e : n ≃ n') :
   k := D.k.submatrix e.symm id
   l := D.l.submatrix e.symm id
   ι := D.ι.submatrix e.symm id
-  isHermitian := D.isHermitian.submatrix e.symm
+  isHermitian := D.isHermitian.reindex e
   isUnit_core := D.isUnit_core
   gram_kk := by
     rw [conjTranspose_submatrix, submatrix_mul_reindex_mul_submatrix, D.gram_kk]
