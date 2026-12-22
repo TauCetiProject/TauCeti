@@ -30,18 +30,22 @@ The proof evaluates the vector crank series
 `V(z; X) = (X; X)_∞ / ((z X; X)_∞ (z⁻¹ X; X)_∞)` at a primitive `ℓ`-th root of unity `ζ`, for
 `ℓ = 5, 7`, and shows that its coefficients at the exponents `ℓ n + δ` vanish, `δ = 4, 5`. In the
 notation of the `ℓ`-dissection `V(ζ; X) = ∑_{r < ℓ} X ^ r D_r(X ^ ℓ)` this says `D_δ = 0`; here
-`D_δ` is the Cartier component `PowerSeries.cartier K ℓ δ` of `V(ζ; X)`. Multiplying by
+`D_δ` is the Cartier component `PowerSeries.cartier K ℓ δ` of `V(ζ; X)`. Since
 `∏_{j < ℓ} (ζ ^ j X; X)_∞ = (X ^ ℓ; X ^ ℓ)_∞`
-(`IsPrimitiveRoot.prod_formalQPochhammerTail_pow_mul`), which passes through the Cartier operator
-(`PowerSeries.cartier_expand_mul_eq_zero_iff`), turns `V(ζ; X)` into
+(`IsPrimitiveRoot.prod_formalQPochhammerTail_pow_mul`), the product `V(ζ; X) · (X ^ ℓ; X ^ ℓ)_∞`
+equals
 
 * for `ℓ = 5`: `(X; X)_∞ · (X; X)_∞ (ζ² X; X)_∞ (ζ⁻² X; X)_∞`,
 * for `ℓ = 7`: `(X; X)_∞ (ζ² X; X)_∞ (ζ⁻² X; X)_∞ · (X; X)_∞ (ζ³ X; X)_∞ (ζ⁻³ X; X)_∞`,
 
-up to the nonzero constants `1 - ζ⁻²` and `(1 - ζ⁻²)(1 - ζ⁻³)`. By Jacobi's triple product each
-factor `(X; X)_∞ (u X; X)_∞ (u⁻¹ X; X)_∞` has its support on the triangular exponents
+and the factor `(X ^ ℓ; X ^ ℓ)_∞` passes through the Cartier operator
+(`Nat.VectorPartition.cartier_map_eval₂_genFun_eq_zero_iff`). To match Jacobi's form, each
+`(u⁻¹ X; X)_∞` is written as the full product `(u⁻¹; X)_∞ = (1 - u⁻¹)(u⁻¹ X; X)_∞`; this
+multiplies the products above by the nonzero constants `1 - ζ⁻²` and `(1 - ζ⁻²)(1 - ζ⁻³)`,
+which do not affect whether a component vanishes. By Jacobi's triple product each factor
+`(X; X)_∞ (u X; X)_∞ (u⁻¹; X)_∞` has its support on the triangular exponents
 `m (m + 1) / 2` with `u ^ (2 m + 1) ≠ 1`
-(`Units.coeff_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer_eq_zero`), and
+(`Units.exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero`), and
 `(X; X)_∞` has its support on the pentagonal numbers. The same residue computations as in
 Ramanujan's congruences show that a pair of exponents adding up to `5 n + 4`, respectively
 `7 n + 5`, forces `ℓ ∣ 2 m + 1`, so the relevant coefficient vanishes.
@@ -54,6 +58,9 @@ domain containing a primitive `ℓ`-th root of unity. Over `ℂ` the only integr
 
 ## Main results
 
+* `Nat.VectorPartition.cartier_map_eval₂_genFun_eq_zero_iff`: at a primitive `ℓ`-th root of
+  unity, `D_δ` of `V(ζ; X)` vanishes exactly when `D_δ` of
+  `(X; X)_∞ · (X; X)_∞ · ∏_{2 ≤ j < ℓ - 1} (ζ ^ j X; X)_∞` does.
 * `Nat.VectorPartition.cartier_five_four_map_eval₂_genFun_eq_zero`,
   `Nat.VectorPartition.cartier_seven_five_map_eval₂_genFun_eq_zero`: the dissection components
   `D_4` of `V(ζ₅; X)` and `D_5` of `V(ζ₇; X)` vanish.
@@ -82,59 +89,65 @@ namespace Nat
 
 namespace VectorPartition
 
-variable {K : Type*} [CommRing K]
+variable {K : Type*} [CommRing K] [IsDomain K]
 
-/-- A nonzero coefficient of Jacobi's series `(X; X)_∞ (u X; X)_∞ (u⁻¹; X)_∞` sits at a triangular
-number `m (m + 1) / 2` with `u ^ (2 m + 1) ≠ 1`. -/
-private theorem exists_triangular_of_coeff_ne_zero (u : Kˣ) {j : ℕ}
-    (hj : coeff j (pentagonalSeries K * formalQPochhammerTail (u : K) *
-      formalQPochhammer (↑u⁻¹ : K)) ≠ 0) :
-    ∃ m, m * (m + 1) / 2 = j ∧ u ^ (2 * m + 1) ≠ 1 := by
-  by_contra! h
-  exact hj (u.coeff_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer_eq_zero h)
-
-variable [IsDomain K]
+/-- **Cancelling `(X ^ ℓ; X ^ ℓ)_∞` from a dissection component of the vector crank series.** At a
+primitive `ℓ`-th root of unity `ζ` with `3 ≤ ℓ`,
+`V(ζ; X) · (X ^ ℓ; X ^ ℓ)_∞ = (X; X)_∞ · (X; X)_∞ · ∏_{2 ≤ j < ℓ - 1} (ζ ^ j X; X)_∞`, and the
+nonzero factor `(X ^ ℓ; X ^ ℓ)_∞` passes through the Cartier operator. So the Cartier component
+`D_δ` of `V(ζ; X)` vanishes exactly when the same component of the right-hand product does. -/
+theorem cartier_map_eval₂_genFun_eq_zero_iff {ℓ δ : ℕ} {ζ : Kˣ} (hζ : IsPrimitiveRoot (ζ : K) ℓ)
+    (hℓ : 3 ≤ ℓ) (hδ : δ < ℓ) :
+    cartier K ℓ δ (map (eval₂ (RingHom.id K) ζ) (genFun K)) = 0 ↔
+      cartier K ℓ δ (pentagonalSeries K * pentagonalSeries K *
+        ∏ j ∈ Ico 2 (ℓ - 1), formalQPochhammerTail ((ζ : K) ^ j)) = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hℓ
+  have hprod := hζ.prod_formalQPochhammerTail_pow_mul (by omega) 1
+  simp only [mul_one, one_pow, TauCeti.formalQPochhammerTail_one] at hprod
+  have hV := map_eval₂_genFun_mul_formalQPochhammerTail_mul_formalQPochhammerTail ζ
+  rw [inv_eq_of_mul_eq_one_left (a := ζ ^ (k + 2))
+    (by rw [← pow_succ, (IsPrimitiveRoot.coe_units_iff.1 hζ).pow_eq_one]),
+    Units.val_pow_eq_pow_val] at hV
+  set E := pentagonalSeries K
+  set P := ∏ j ∈ Ico 2 (k + 3 - 1), formalQPochhammerTail ((ζ : K) ^ j)
+  -- Split off the factors `j = 0, 1, ℓ - 1` of `∏_{j < ℓ} (ζ ^ j X; X)_∞ = (X ^ ℓ; X ^ ℓ)_∞`.
+  have key : expand (k + 3) (by omega) E * map (eval₂ (RingHom.id K) ζ) (genFun K) = E * E * P := by
+    rw [← hprod, prod_range_succ, range_eq_Ico, prod_eq_prod_Ico_succ_bot (by omega),
+      prod_eq_prod_Ico_succ_bot (by omega)]
+    simp only [zero_add, Nat.reduceAdd, pow_zero, pow_one, TauCeti.formalQPochhammerTail_one, P,
+      show k + 3 - 1 = k + 2 by omega]
+    linear_combination (E * ∏ j ∈ Ico 2 (k + 2), formalQPochhammerTail ((ζ : K) ^ j)) * hV
+  rw [← key, cartier_expand_mul_eq_zero_iff (by omega) hδ
+    fun h0 ↦ by simpa [E] using congrArg constantCoeff h0]
 
 /-- **The vanishing `5`-dissection component of the vector crank series.** At a primitive fifth
 root of unity `ζ`, the coefficients of `V(ζ; X)` at the exponents `5 n + 4` vanish. -/
 theorem cartier_five_four_map_eval₂_genFun_eq_zero {ζ : Kˣ} (hζ : IsPrimitiveRoot (ζ : K) 5) :
     cartier K 5 4 (map (eval₂ (RingHom.id K) ζ) (genFun K)) = 0 := by
   have hζu := IsPrimitiveRoot.coe_units_iff.1 hζ
-  have h5 : ζ ^ 5 = 1 := hζu.pow_eq_one
-  -- The products of the tails over the fifth roots of unity, and the vector crank product.
-  have hprod := hζ.prod_formalQPochhammerTail_pow_mul (by norm_num) 1
-  simp only [mul_one, one_pow, TauCeti.formalQPochhammerTail_one, prod_range_succ,
-    prod_range_zero, one_mul, pow_zero, pow_one] at hprod
-  have hV := map_eval₂_genFun_mul_formalQPochhammerTail_mul_formalQPochhammerTail ζ
-  set z : K := ↑ζ
+  have hinv : (ζ ^ 2)⁻¹ = ζ ^ (5 - 2) := by rw [pow_sub ζ (by norm_num), hζu.pow_eq_one, one_mul]
+  have hc : 1 - (ζ : K) ^ 3 ≠ 0 :=
+    sub_ne_zero.2 (hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by norm_num)).symm
   set E := pentagonalSeries K
-  set V := map (eval₂ (RingHom.id K) ζ) (genFun K)
-  have hinv : (↑ζ⁻¹ : K) = z ^ 4 := by
-    rw [inv_eq_of_mul_eq_one_left (a := ζ ^ 4) (by rw [← pow_succ, h5]), Units.val_pow_eq_pow_val]
-  have hinv₂ : (↑(ζ ^ 2)⁻¹ : K) = z ^ 3 := by
-    rw [inv_eq_of_mul_eq_one_left (a := ζ ^ 3) (by rw [← pow_add, h5]), Units.val_pow_eq_pow_val]
-  have hc : 1 - z ^ 3 ≠ 0 := sub_ne_zero.2 (hζ.pow_ne_one_of_pos_of_lt (by norm_num)
-    (by norm_num)).symm
-  -- Cancel the nonzero factor `(1 - ζ³) (X⁵; X⁵)_∞` from the vanishing component of
-  -- `(X; X)_∞ · (X; X)_∞ (ζ² X; X)_∞ (ζ⁻² X; X)_∞`.
-  refine (cartier_expand_mul_eq_zero_iff (F := PowerSeries.C (1 - z ^ 3) * E) (by norm_num)
-    (by norm_num) (_root_.mul_ne_zero ((map_ne_zero_iff _ PowerSeries.C_injective).2 hc)
-      fun h0 ↦ by simpa [E] using congrArg constantCoeff h0) V).1 ?_
-  rw [show expand 5 _ (PowerSeries.C (1 - z ^ 3) * E) * V =
+  -- Multiply `(X; X)_∞ · (X; X)_∞ (ζ² X; X)_∞ (ζ³ X; X)_∞` by the nonzero constant `1 - ζ³`
+  -- to reach the Jacobi form `(X; X)_∞ · (X; X)_∞ (ζ² X; X)_∞ (ζ⁻²; X)_∞`.
+  rw [cartier_map_eval₂_genFun_eq_zero_iff hζ (by norm_num) (by norm_num),
+    ← cartier_expand_mul_eq_zero_iff (F := PowerSeries.C (1 - (ζ : K) ^ 3)) (by norm_num)
+      (by norm_num) ((map_ne_zero_iff _ PowerSeries.C_injective).2 hc), expand_C,
+    show PowerSeries.C (1 - (ζ : K) ^ 3) *
+        (E * E * ∏ j ∈ Ico 2 (5 - 1), formalQPochhammerTail ((ζ : K) ^ j)) =
       E * (E * formalQPochhammerTail (↑(ζ ^ 2) : K) * formalQPochhammer (↑(ζ ^ 2)⁻¹ : K)) by
-    rw [hinv₂, Units.val_pow_eq_pow_val,
+    rw [hinv, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val,
       TauCeti.formalQPochhammer_eq_one_sub_C_mul_formalQPochhammerTail]
-    simp only [map_mul, expand_C, map_sub, map_one]
-    rw [hinv] at hV
-    linear_combination (-((1 - PowerSeries.C (z ^ 3)) * V)) * hprod +
-      ((1 - PowerSeries.C (z ^ 3)) * E * formalQPochhammerTail (z ^ 2) *
-        formalQPochhammerTail (z ^ 3)) * hV]
+    simp only [Nat.reduceSub, prod_Ico_eq_prod_range, prod_range_succ, prod_range_zero, one_mul,
+      Nat.reduceAdd, add_zero, map_sub, map_one]
+    ring]
   refine cartier_mul_eq_zero_of_forall fun i j n hij hi hj ↦ ?_
   -- A pentagonal and a triangular exponent adding up to `5 n + 4` force `5 ∣ 2 m + 1`.
   obtain ⟨k, rfl⟩ : i ∈ Set.range pentagonal := by
     by_contra hk
     exact hi ((coeff_pentagonalSeries_eq_zero_iff K).2 hk)
-  obtain ⟨m, rfl, hm⟩ := exists_triangular_of_coeff_ne_zero (ζ ^ 2) hj
+  obtain ⟨m, rfl, hm⟩ := (ζ ^ 2).exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero hj
   rw [pow_right_comm, (hζu.pow_eq_one_iff_dvd _).2
     (TauCeti.five_dvd_two_mul_add_one_of_triangular_add_pentagonal_eq
       (by rw [add_comm]; exact hij)), one_pow] at hm
@@ -145,47 +158,31 @@ root of unity `ζ`, the coefficients of `V(ζ; X)` at the exponents `7 n + 5` va
 theorem cartier_seven_five_map_eval₂_genFun_eq_zero {ζ : Kˣ} (hζ : IsPrimitiveRoot (ζ : K) 7) :
     cartier K 7 5 (map (eval₂ (RingHom.id K) ζ) (genFun K)) = 0 := by
   have hζu := IsPrimitiveRoot.coe_units_iff.1 hζ
-  have h7 : ζ ^ 7 = 1 := hζu.pow_eq_one
-  -- The products of the tails over the seventh roots of unity, and the vector crank product.
-  have hprod := hζ.prod_formalQPochhammerTail_pow_mul (by norm_num) 1
-  simp only [mul_one, one_pow, TauCeti.formalQPochhammerTail_one, prod_range_succ,
-    prod_range_zero, one_mul, pow_zero, pow_one] at hprod
-  have hV := map_eval₂_genFun_mul_formalQPochhammerTail_mul_formalQPochhammerTail ζ
-  set z : K := ↑ζ
+  have hinv₂ : (ζ ^ 2)⁻¹ = ζ ^ (7 - 2) := by rw [pow_sub ζ (by norm_num), hζu.pow_eq_one, one_mul]
+  have hinv₃ : (ζ ^ 3)⁻¹ = ζ ^ (7 - 3) := by rw [pow_sub ζ (by norm_num), hζu.pow_eq_one, one_mul]
+  have hc : (1 - (ζ : K) ^ 5) * (1 - (ζ : K) ^ 4) ≠ 0 := _root_.mul_ne_zero
+    (sub_ne_zero.2 (hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by norm_num)).symm)
+    (sub_ne_zero.2 (hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by norm_num)).symm)
   set E := pentagonalSeries K
-  set V := map (eval₂ (RingHom.id K) ζ) (genFun K)
-  have hinv : (↑ζ⁻¹ : K) = z ^ 6 := by
-    rw [inv_eq_of_mul_eq_one_left (a := ζ ^ 6) (by rw [← pow_succ, h7]), Units.val_pow_eq_pow_val]
-  have hinv₂ : (↑(ζ ^ 2)⁻¹ : K) = z ^ 5 := by
-    rw [inv_eq_of_mul_eq_one_left (a := ζ ^ 5) (by rw [← pow_add, h7]), Units.val_pow_eq_pow_val]
-  have hinv₃ : (↑(ζ ^ 3)⁻¹ : K) = z ^ 4 := by
-    rw [inv_eq_of_mul_eq_one_left (a := ζ ^ 4) (by rw [← pow_add, h7]), Units.val_pow_eq_pow_val]
-  have hc : (1 - z ^ 5) * (1 - z ^ 4) ≠ 0 := _root_.mul_ne_zero
-    (sub_ne_zero.2 (hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by norm_num)).symm)
-    (sub_ne_zero.2 (hζ.pow_ne_one_of_pos_of_lt (by norm_num) (by norm_num)).symm)
-  -- Cancel the nonzero factor `(1 - ζ⁵) (1 - ζ⁴) (X⁷; X⁷)_∞` from the vanishing component of
-  -- `(X; X)_∞ (ζ² X; X)_∞ (ζ⁻² X; X)_∞ · (X; X)_∞ (ζ³ X; X)_∞ (ζ⁻³ X; X)_∞`.
-  refine (cartier_expand_mul_eq_zero_iff (F := PowerSeries.C ((1 - z ^ 5) * (1 - z ^ 4)) * E)
-    (by norm_num) (by norm_num) (_root_.mul_ne_zero
-      ((map_ne_zero_iff _ PowerSeries.C_injective).2 hc)
-      fun h0 ↦ by simpa [E] using congrArg constantCoeff h0) V).1 ?_
-  rw [show expand 7 _ (PowerSeries.C ((1 - z ^ 5) * (1 - z ^ 4)) * E) * V =
+  -- Multiply `(X; X)_∞ · (X; X)_∞ ∏_{2 ≤ j < 6} (ζ ^ j X; X)_∞` by the nonzero constant
+  -- `(1 - ζ⁵)(1 - ζ⁴)` to reach the product of the two Jacobi forms at `u = ζ²` and `u = ζ³`.
+  rw [cartier_map_eval₂_genFun_eq_zero_iff hζ (by norm_num) (by norm_num),
+    ← cartier_expand_mul_eq_zero_iff (F := PowerSeries.C ((1 - (ζ : K) ^ 5) * (1 - (ζ : K) ^ 4)))
+      (by norm_num) (by norm_num) ((map_ne_zero_iff _ PowerSeries.C_injective).2 hc), expand_C,
+    show PowerSeries.C ((1 - (ζ : K) ^ 5) * (1 - (ζ : K) ^ 4)) *
+        (E * E * ∏ j ∈ Ico 2 (7 - 1), formalQPochhammerTail ((ζ : K) ^ j)) =
       (E * formalQPochhammerTail (↑(ζ ^ 2) : K) * formalQPochhammer (↑(ζ ^ 2)⁻¹ : K)) *
         (E * formalQPochhammerTail (↑(ζ ^ 3) : K) * formalQPochhammer (↑(ζ ^ 3)⁻¹ : K)) by
-    rw [hinv₂, hinv₃, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val,
-      TauCeti.formalQPochhammer_eq_one_sub_C_mul_formalQPochhammerTail,
+    simp only [hinv₂, hinv₃, Units.val_pow_eq_pow_val, Nat.reduceSub]
+    rw [TauCeti.formalQPochhammer_eq_one_sub_C_mul_formalQPochhammerTail,
       TauCeti.formalQPochhammer_eq_one_sub_C_mul_formalQPochhammerTail]
-    simp only [map_mul, expand_C, map_sub, map_one]
-    rw [hinv] at hV
-    linear_combination
-      (-((1 - PowerSeries.C (z ^ 5)) * (1 - PowerSeries.C (z ^ 4)) * V)) * hprod +
-      ((1 - PowerSeries.C (z ^ 5)) * (1 - PowerSeries.C (z ^ 4)) * E *
-        formalQPochhammerTail (z ^ 2) * formalQPochhammerTail (z ^ 3) *
-        formalQPochhammerTail (z ^ 4) * formalQPochhammerTail (z ^ 5)) * hV]
+    simp only [Nat.reduceSub, prod_Ico_eq_prod_range, prod_range_succ, prod_range_zero, one_mul,
+      Nat.reduceAdd, add_zero, map_mul, map_sub, map_one]
+    ring]
   refine cartier_mul_eq_zero_of_forall fun i j n hij hi hj ↦ ?_
   -- Two triangular exponents adding up to `7 n + 5` force `7 ∣ 2 a + 1`.
-  obtain ⟨b, rfl, -⟩ := exists_triangular_of_coeff_ne_zero (ζ ^ 3) hj
-  obtain ⟨a, rfl, ha⟩ := exists_triangular_of_coeff_ne_zero (ζ ^ 2) hi
+  obtain ⟨b, rfl, -⟩ := (ζ ^ 3).exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero hj
+  obtain ⟨a, rfl, ha⟩ := (ζ ^ 2).exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero hi
   rw [pow_right_comm, (hζu.pow_eq_one_iff_dvd _).2
     (TauCeti.seven_dvd_two_mul_add_one_of_triangular_add_triangular_eq hij), one_pow] at ha
   exact ha rfl
