@@ -28,16 +28,15 @@ smooth real form and `φ` a real `C²` function. This file proves
 (`TauCeti.integralTopForm_wedgePow_add_ddbarForm_wedge`). For `Θ = ω^(n-k)`, with `ω` a Kähler
 metric, the mixed volumes `∫ χ_φ^k ∧ ω^(n-k)` of `χ_φ = χ + i∂∂bar φ` do not depend on `φ`.
 
-For smooth `φ` the form `i∂∂bar φ` is exact, so `(χ + i∂∂bar φ)^k ∧ Θ - χ^k ∧ Θ` is exact and its
-integral vanishes by Stokes's theorem. For `φ` only `C²`, the form `i∂∂bar φ` is only continuous.
-Smooth functions are dense in the `C²` functions for the weak Whitney topology, and the left side is
-continuous in `φ` for this topology, because the coordinate expressions of `i∂∂bar φ` depend jointly
-continuously on `φ` and the point (`TauCeti.continuousOn_inChartAt_ddbarForm`).
+For smooth `φ` the form `i∂∂bar φ` is exact (`TauCeti.exists_mem_exactForms_val_eq_ddbarForm`), so
+`(χ + i∂∂bar φ)^k ∧ Θ - χ^k ∧ Θ` is exact and its integral vanishes by Stokes's theorem. For `φ`
+only `C²`, the form `i∂∂bar φ` is only continuous. Smooth functions are dense in the `C²` functions
+for the weak Whitney topology, and the left side is continuous in `φ` for this topology, because the
+coordinate expressions of `i∂∂bar φ` depend jointly continuously on `φ` and the point
+(`TauCeti.continuousOn_inChartAt_ddbarForm`).
 
 ## Main results
 
-* `TauCeti.iDelDelBar_ofFunction_val`, `TauCeti.exists_mem_exactForms_val_eq_ddbarForm`: for smooth
-  `u`, the form `i∂∂bar u` is the operator `i∂∂bar` applied to `u`, and is exact.
 * `TauCeti.continuousOn_inChartAt_ddbarForm`: joint continuity of `i∂∂bar u` in `u` and the point.
 * `TauCeti.integralTopForm_wedgePow_add_ddbarForm_wedge`: invariance of `∫ χ_φ^k ∧ Θ`.
 * `TauCeti.integralTopForm_wedgePow_add_ddbarForm`: invariance of `∫ χ_φ^k`.
@@ -62,62 +61,7 @@ open SmoothAlmostComplexStructure
 variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℂ, E) ∞ X]
 
-/-- For a smooth real function `u`, the form `i∂∂bar u` is the smooth form `i∂∂bar` of the
-`0`-form of `u`. -/
-theorem iDelDelBar_ofFunction_val (u : C^∞⟮𝓘(ℝ, E), X; 𝓘(ℝ), ℝ⟯) :
-    ((ofComplexManifold E X).iDelDelBar (SmoothForm.ofFunction u)).val = ddbarForm E u := by
-  funext x
-  refine _root_.ContinuousAlternatingMap.ext fun a ↦ ?_
-  have ha : a = ![a 0, a 1] := by
-    funext i
-    fin_cases i <;> rfl
-  have h := ddbarForm_apply_eq_I_smul_del_delBar_apply (u := u)
-    (SmoothForm.mapCoeff ofRealCLM (SmoothForm.ofFunction u)) (fun y ↦ by simp) x (a 0) (a 1)
-  rw [ha, iDelDelBar_apply, SmoothForm.mapCoeff_val_apply]
-  exact (congrArg re h).symm.trans (ofReal_re _)
-
-/-- For a smooth real function `u`, the form `i∂∂bar u` underlies an exact smooth form. -/
-theorem exists_mem_exactForms_val_eq_ddbarForm {u : X → ℝ} (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u) :
-    ∃ α ∈ exactForms 𝓘(ℝ, E) X 2, α.val = ddbarForm E u :=
-  ⟨_, iDelDelBar_mem_exactForms_ofComplexManifold (SmoothForm.ofFunction ⟨u, hu⟩),
-    iDelDelBar_ofFunction_val ⟨u, hu⟩⟩
-
 section Continuity
-
-/-- The wedge powers of a two-form on a normed space depend continuously on the form. -/
-private theorem continuous_wedgePow {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (k : ℕ) :
-    Continuous fun ψ : V [⋀^Fin 2]→L[ℝ] ℝ ↦ ψ.wedgePow k := by
-  induction k with
-  | zero =>
-    have h (ψ : V [⋀^Fin 2]→L[ℝ] ℝ) : ψ.wedgePow 0 = (0 : V [⋀^Fin 2]→L[ℝ] ℝ).wedgePow 0 := by
-      ext v
-      rw [ContinuousAlternatingMap.wedgePow_zero_apply,
-        ContinuousAlternatingMap.wedgePow_zero_apply]
-    exact continuous_const.congr fun ψ ↦ (h ψ).symm
-  | succ k ih =>
-    simp only [ContinuousAlternatingMap.wedgePow_succ,
-      ← ContinuousAlternatingMap.pairedWedgeCLM_apply]
-    exact (ContinuousAlternatingMap.pairedWedgeCLM
-      (ContinuousLinearMap.mul ℝ ℝ)).continuous₂.comp (ih.prodMk continuous_id)
-
-omit [IsManifold 𝓘(ℂ, E) ∞ X] in
-/-- The coordinate expression of the wedge power of a two-form is the wedge power of its coordinate
-expression. -/
-private theorem inChartAt_wedgePow (ψ : RoughForm 𝓘(ℝ, E) X ℝ 2) (k : ℕ) (x₀ : X) (z : E) :
-    RoughForm.inChartAt (fun x ↦ (ψ x).wedgePow k) x₀ z = (ψ.inChartAt x₀ z).wedgePow k := by
-  induction k with
-  | zero =>
-    ext v
-    refine (RoughForm.inChartAt_apply _ _ _ _).trans ?_
-    exact (ContinuousAlternatingMap.wedgePow_zero_apply _ _).trans
-      (ContinuousAlternatingMap.wedgePow_zero_apply _ _).symm
-  | succ k ih =>
-    have h : (fun x ↦ (ψ x).wedgePow (k + 1)) =
-        RoughForm.wedgeWith (ContinuousLinearMap.mul ℝ ℝ) (fun x ↦ (ψ x).wedgePow k) ψ := by
-      funext x
-      rw [RoughForm.wedgeWith_apply', ContinuousAlternatingMap.wedgePow_succ]
-    refine (congrArg (fun φ : RoughForm 𝓘(ℝ, E) X ℝ (2 * k + 2) ↦ φ.inChartAt x₀ z) h).trans ?_
-    rw [RoughForm.inChartAt_wedgeWith, ih, ContinuousAlternatingMap.wedgePow_succ]
 
 variable [FiniteDimensional ℂ E]
 
@@ -185,8 +129,7 @@ private theorem integralTopForm_wedgePow_add_ddbarForm_wedge_of_smooth {k m : �
   obtain ⟨α, hα, hαφ⟩ := exists_mem_exactForms_val_eq_ddbarForm hφ
   have hpow : (fun x ↦ ((χ.val + ddbarForm E φ) x).wedgePow k) = ((χ + α).wedgePow k).val := by
     funext x
-    rw [SmoothForm.wedgePow_apply, ← hαφ]
-    rfl
+    rw [SmoothForm.wedgePow_apply, ← hαφ, SmoothForm.add_toRoughForm]
   have hex : (χ + α).wedgePow k - χ.wedgePow k ∈ exactForms 𝓘(ℝ, E) X (2 * k) :=
     SmoothForm.wedgePow_sub_wedgePow_mem_exactForms
       (add_mem hχ (exactForms_le_closedForms _ 2 hα)) (by simpa using hα) k
@@ -209,7 +152,7 @@ theorem integralTopForm_wedgePow_add_ddbarForm_wedge {k m : ℕ}
       (RoughForm.wedge (fun x ↦ ((χ.val + ddbarForm E u) x).wedgePow k) Θ.val) := by
     refine continuous_integralTopForm_of_continuousOn_inChartAt o isCompact_univ
       (fun _ ↦ subset_univ _) fun x₀ ↦ ?_
-    simp only [RoughForm.wedge_def, RoughForm.inChartAt_wedgeWith, inChartAt_wedgePow,
+    simp only [RoughForm.wedge_def, RoughForm.inChartAt_wedgeWith, RoughForm.inChartAt_wedgePow,
       RoughForm.inChartAt_add, ← ContinuousAlternatingMap.pairedWedgeCLM_apply]
     have hfix {l : ℕ} (β : SmoothForm 𝓘(ℝ, E) X ℝ l) :
         ContinuousOn (fun q : C^2⟮𝓘(ℝ, E), X; 𝓘(ℝ), ℝ⟯ × E ↦ RoughForm.inChartAt β.val x₀ q.2)
@@ -217,7 +160,7 @@ theorem integralTopForm_wedgePow_add_ddbarForm_wedge {k m : ℕ}
       (β.isSmoothForm.continuousOn_inChartAt x₀).comp continuousOn_snd fun _ hq ↦ hq.2
     exact (ContinuousAlternatingMap.pairedWedgeCLM
       (ContinuousLinearMap.mul ℝ ℝ)).continuous₂.comp_continuousOn
-        (((continuous_wedgePow k).comp_continuousOn
+        (((ContinuousAlternatingMap.continuous_wedgePow k).comp_continuousOn
           ((hfix χ).add (continuousOn_inChartAt_ddbarForm x₀))).prodMk (hfix Θ))
   have hsub : {u : C^2⟮𝓘(ℝ, E), X; 𝓘(ℝ), ℝ⟯ | ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u} ⊆
       {u | integralTopForm o

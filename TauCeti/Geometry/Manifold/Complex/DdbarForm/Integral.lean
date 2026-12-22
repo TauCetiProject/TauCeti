@@ -83,7 +83,8 @@ theorem integralTopForm_ddbarForm_wedge (o : Manifold.Orientation 𝓘(ℝ, E) X
     ((mextDerivₗ 𝓘(ℝ, E) k Θ).isSmoothForm.of_le (by simp)) hdc
   have hd : mextDeriv (J.twistedDifferential u) = ddbarForm E u :=
     funext fun x ↦ (ddbarForm_eq_mextDeriv_twistedDifferential (hu x)).symm
-  rw [hΘ.mextDeriv_compContinuousLinearMap_neg_mextDerivₗ, mextDerivₗ_apply, h₁, hd] at h₂
+  rw [hΘ.mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar, mextDerivₗ_apply,
+    h₁, hd] at h₂
   have h₃ : (fun x ↦ u x • ((2 : ℝ) • (J.iDelDelBar Θ).val) x) =
       (2 : ℝ) • (fun x ↦ u x • (J.iDelDelBar Θ).val x) :=
     funext fun x ↦ by
@@ -93,6 +94,9 @@ theorem integralTopForm_ddbarForm_wedge (o : Manifold.Orientation 𝓘(ℝ, E) X
   refine Eq.trans ?_ h₂
   rw [show ((-1 : ℝ) ^ (1 + 1)) = 1 by norm_num, one_mul,
     Manifold.Orientation.reindex_reindex]
-  rfl
+  -- The composite `(finCongr _).trans (finCongr _)` and `finCongr (Nat.add_comm k 2)` agree as
+  -- equivalences between the same `Fin` types (the degrees `1 + 1 + k` and `2 + k` coincide by
+  -- evaluating `1 + 1 = 2`), which `congr` closes.
+  congr 1
 
 end TauCeti

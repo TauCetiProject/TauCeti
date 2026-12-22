@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.TwistedDifferential
-import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 
 /-!
 # `i∂∂bar u` is the exterior derivative of the twisted differential

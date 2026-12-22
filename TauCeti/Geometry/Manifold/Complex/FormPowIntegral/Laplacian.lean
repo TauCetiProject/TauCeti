@@ -56,15 +56,6 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℂ, E) ∞ X]
   {κ : SmoothTwoForm 𝓘(ℝ, E) X} {u : X → ℝ}
 
-/-- The integral `∫_X g·κ^n`, with the complex dimension of `X` named `n`. -/
-theorem formPowIntegral_eq_integralTopForm_reindex [FiniteDimensional ℂ E]
-    (κ : SmoothTwoForm 𝓘(ℝ, E) X) (g : X → ℝ)
-    {n : ℕ} (hn : finrank ℂ E = n) :
-    formPowIntegral κ g = integralTopForm ((complexManifoldOrientation E X).reindex
-      (finCongr (congrArg (2 * ·) hn))) (fun x ↦ g x • (SmoothForm.wedgePow κ n).val x) := by
-  subst hn
-  rw [formPowIntegral_def, finCongr_refl, Manifold.Orientation.reindex_refl]
-
 namespace SmoothTwoForm
 
 /-- The powers of a Hermitian metric have type `(m,m)`. -/

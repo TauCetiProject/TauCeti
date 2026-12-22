@@ -22,10 +22,11 @@ it is then an eigenvector of the operator which applies `J` to all arguments at 
 
 `ω(J v₁, …, J v_k) = i^p (-i)^q ω(v₁, …, v_k)`
 
-(`ContinuousAlternatingMap.IsOfType.compContinuousLinearMap_self`). In particular the forms of
+(`ContinuousAlternatingMap.IsOfType.compContinuousLinearMap_eq_smul`). In particular the forms of
 type `(p,p)` are `J`-invariant, and on forms of type `(p+1,p)` and `(p,p+1)` the inverse `-J` of
-`J` acts as `-i` and `i` (`ContinuousAlternatingMap.IsOfType.compContinuousLinearMap_neg_succ_left`,
-`ContinuousAlternatingMap.IsOfType.compContinuousLinearMap_neg_succ_right`), which is how the
+`J` acts as `-i` and `i`
+(`ContinuousAlternatingMap.IsOfType.compContinuousLinearMap_neg_eq_neg_I_smul`,
+`ContinuousAlternatingMap.IsOfType.compContinuousLinearMap_neg_eq_I_smul`), which is how the
 operator `dᶜ = i (∂bar - ∂)` on forms of type `(p,p)` is `d` followed by precomposition with `-J`.
 
 The proof integrates the derivation: along the rotations `R_t = cos t + (sin t) J` the function
@@ -69,7 +70,7 @@ private theorem IsOfType.hasDerivAt_apply_rotation (hJ : ∀ v, J (J v) = -v)
   simp
 
 /-- **The complex structure acts on forms of type `(p,q)` as `i^p (-i)^q`.** -/
-theorem IsOfType.compContinuousLinearMap_self (hJ : ∀ v, J (J v) = -v) (h : ω.IsOfType J p q) :
+theorem IsOfType.compContinuousLinearMap_eq_smul (hJ : ∀ v, J (J v) = -v) (h : ω.IsOfType J p q) :
     ω.compContinuousLinearMap J = (I ^ p * (-I) ^ q) • ω := by
   ext v
   set c : ℂ := ((p : ℂ) - q) * I
@@ -100,50 +101,41 @@ theorem IsOfType.compContinuousLinearMap_self (hJ : ∀ v, J (J v) = -v) (h : ω
   rfl
 
 /-- The inverse `-J` of the complex structure acts on forms of type `(p,q)` as `(-i)^p i^q`. -/
-theorem IsOfType.compContinuousLinearMap_neg (hJ : ∀ v, J (J v) = -v) (h : ω.IsOfType J p q) :
+theorem IsOfType.compContinuousLinearMap_neg_eq_smul (hJ : ∀ v, J (J v) = -v)
+    (h : ω.IsOfType J p q) :
     ω.compContinuousLinearMap (-J) = ((-I) ^ p * I ^ q) • ω := by
-  have h1 : (-I * I : ℂ) = 1 := by simp
-  have hinv : ω.compContinuousLinearMap (-J) =
-      ((-I) ^ p * I ^ q) • (ω.compContinuousLinearMap J).compContinuousLinearMap (-J) := by
-    rw [h.compContinuousLinearMap_self hJ]
-    ext v
-    simp only [compContinuousLinearMap_apply, smul_apply, smul_smul]
-    rw [show (-I) ^ p * I ^ q * (I ^ p * (-I) ^ q) = (-I * I) ^ p * (-I * I) ^ q by
-      rw [mul_pow, mul_pow]; ring, h1, one_pow, one_pow, one_mul, one_smul]
-  rw [hinv]
-  congr 1
-  ext v
-  simp [comp_def, hJ]
+  rw [(h.of_forall_apply_eq_neg (J' := -J) fun _ ↦ rfl).compContinuousLinearMap_eq_smul
+    (fun v ↦ by simp [hJ]), mul_comm]
 
 /-- A form of type `(p,p)` is invariant under the complex structure. -/
-theorem IsOfType.compContinuousLinearMap_self_of_eq (hJ : ∀ v, J (J v) = -v)
+theorem IsOfType.compContinuousLinearMap_eq_self (hJ : ∀ v, J (J v) = -v)
     (h : ω.IsOfType J p p) : ω.compContinuousLinearMap J = ω := by
-  rw [h.compContinuousLinearMap_self hJ, ← mul_pow]
+  rw [h.compContinuousLinearMap_eq_smul hJ, ← mul_pow]
   simp
 
 /-- The inverse `-J` of the complex structure acts as `-i` on forms of type `(p+1,p)`. -/
-theorem IsOfType.compContinuousLinearMap_neg_succ_left (hJ : ∀ v, J (J v) = -v)
+theorem IsOfType.compContinuousLinearMap_neg_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
     (h : ω.IsOfType J (p + 1) p) : ω.compContinuousLinearMap (-J) = -I • ω := by
-  rw [h.compContinuousLinearMap_neg hJ, pow_succ', mul_assoc, ← mul_pow]
+  rw [h.compContinuousLinearMap_neg_eq_smul hJ, pow_succ', mul_assoc, ← mul_pow]
   simp
 
 /-- The inverse `-J` of the complex structure acts as `i` on forms of type `(p,p+1)`. -/
-theorem IsOfType.compContinuousLinearMap_neg_succ_right (hJ : ∀ v, J (J v) = -v)
+theorem IsOfType.compContinuousLinearMap_neg_eq_I_smul (hJ : ∀ v, J (J v) = -v)
     (h : ω.IsOfType J p (p + 1)) : ω.compContinuousLinearMap (-J) = I • ω := by
-  rw [h.compContinuousLinearMap_neg hJ, pow_succ, ← mul_assoc, ← mul_pow]
+  rw [h.compContinuousLinearMap_neg_eq_smul hJ, pow_succ, ← mul_assoc, ← mul_pow]
   simp
 
 /-- On the sum of a form `ω` of type `(p+1,p)` and a form `ω'` of type `(p,p+1)`, precomposition
 with `-J` is `i (ω' - ω)`. -/
-theorem IsOfType.add_compContinuousLinearMap_neg {ω' : V [⋀^Fin k]→L[ℝ] F}
+theorem IsOfType.add_compContinuousLinearMap_neg_eq_I_smul_sub {ω' : V [⋀^Fin k]→L[ℝ] F}
     (hJ : ∀ v, J (J v) = -v) (h : ω.IsOfType J (p + 1) p) (h' : ω'.IsOfType J p (p + 1)) :
     (ω + ω').compContinuousLinearMap (-J) = I • (ω' - ω) := by
   have hadd : (ω + ω').compContinuousLinearMap (-J) =
       ω.compContinuousLinearMap (-J) + ω'.compContinuousLinearMap (-J) := by
     ext v
     simp
-  rw [hadd, h.compContinuousLinearMap_neg_succ_left hJ,
-    h'.compContinuousLinearMap_neg_succ_right hJ]
+  rw [hadd, h.compContinuousLinearMap_neg_eq_neg_I_smul hJ,
+    h'.compContinuousLinearMap_neg_eq_I_smul hJ]
   module
 
 end ContinuousAlternatingMap
