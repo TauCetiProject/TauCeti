@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Equation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Origin
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -47,6 +48,8 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
   the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`;
 * `Complex.whittakerWLog_neg`, `Complex.whittakerW_neg`: symmetry in `μ` on the logarithmic plane
   and on the principal branch for `z ≠ 0` (DLMF 13.14.31);
+* `Complex.tendsto_cpow_mul_whittakerW_nhdsWithin_zero`: the leading term at the origin,
+  `z^{μ−½} W_{κ,μ}(z) → Γ(2μ) / Γ(½ + μ − κ)` for `0 < Re μ`;
 * `Complex.whittakerW_eq_integral`: the Laplace integral DLMF 13.16.5, for `0 < Re (½ + μ − κ)`
   and `0 < Re z`, and `Complex.whittakerW_eq_integral_Ioi_one`, the same integral over `(1, ∞)`,
   `W_{κ,μ}(z) = e^{z/2} z^{½+μ} Γ(½ + μ − κ)⁻¹ ∫₁^∞ t^{μ+κ−½} (t − 1)^{μ−κ−½} e^{−zt} dt`, by
@@ -196,6 +199,32 @@ complex `κ`, `μ` and every `z ≠ 0`; it is Kummer's second transformation (DL
 @[simp]
 theorem whittakerW_neg (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) : whittakerW κ (-μ) z = whittakerW κ μ z := by
   rw [← whittakerWLog_log _ _ hz, whittakerWLog_neg, whittakerWLog_log _ _ hz]
+
+/-! ### Behaviour at the origin -/
+
+/-- **The leading term of Whittaker's `W` at the origin** for `0 < Re μ` (DLMF §13.14(iii)):
+`z^{μ−½} W_{κ,μ}(z) → Γ(2μ) / Γ(½ + μ − κ)` as `z → 0`, for every `κ`. When `½ + μ − κ` is not
+a nonpositive integer this says `W_{κ,μ}(z) ∼ Γ(2μ) / Γ(½ + μ − κ) · z^{½−μ}`; otherwise the limit
+is `0`. By `Complex.whittakerW_neg`, the case `Re μ < 0` is the same statement for `-μ`. -/
+theorem tendsto_cpow_mul_whittakerW_nhdsWithin_zero (κ : ℂ) {μ : ℂ} (hμ : 0 < μ.re) :
+    Tendsto (fun z => z ^ (μ - 1 / 2) * whittakerW κ μ z) (𝓝[≠] 0)
+      (𝓝 (Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹)) := by
+  have hU := tendsto_cpow_mul_kummerU_nhdsWithin_zero (1 / 2 + μ - κ) (b := 1 + 2 * μ)
+    (by simp only [add_re, one_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]; linarith)
+  rw [show 1 + 2 * μ - 1 = 2 * μ by ring] at hU
+  have hE : Tendsto (fun z : ℂ => cexp (-z / 2)) (𝓝[≠] 0) (𝓝 1) := by
+    have hc : Continuous fun z : ℂ => cexp (-z / 2) := by fun_prop
+    simpa only [neg_zero, zero_div, exp_zero] using
+      hc.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (a := 0))
+  have h := hE.mul hU
+  rw [one_mul] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  have hpow : z ^ (μ - 1 / 2) * z ^ (1 / 2 + μ) = z ^ (2 * μ) := by
+    rw [← cpow_add _ _ hz]
+    ring_nf
+  rw [whittakerW_def]
+  linear_combination (-(cexp (-z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z)) * hpow
 
 /-! ### The Laplace integral -/
 
