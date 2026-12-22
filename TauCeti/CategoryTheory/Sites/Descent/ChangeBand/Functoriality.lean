@@ -416,12 +416,7 @@ theorem isEquivalence_app_of_exists_small_covering_lift (θ : b.changeBand φ �
     fun x y ↦ b.exists_covering_iso_changeBand φ x y
   have := (hθ U).full
   have := (hθ U).faithful
-  have : (θ.app (.mk (op U))).toFunctor.EssSurj := ⟨fun z ↦ by
-    obtain ⟨ι, X, f, hf, hz⟩ := h z
-    have hstack := TauCeti.Stack.isStackFor_ofArrows_stackification J (b.changeBandPrestack φ) f hf
-    rw [isStackFor_ofArrows_iff] at hstack
-    have := hstack.essSurj
-    exact StrongTrans.mem_essImage_of_toDescentData θ f hθ (G.fullyFaithfulToDescentData f hf) z hz⟩
+  have := StrongTrans.essSurj_app_of_exists_small_covering_lift θ hθ h
   exact { }
 
 end Descent

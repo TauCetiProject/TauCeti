@@ -144,6 +144,8 @@ theorem exists_small_covering_lift_toChangeBand {U : C} (z : (b.changeBand φ).o
     ∃ (ι : Type t) (X : ι → C) (f : ∀ i, X i ⟶ U), Sieve.ofArrows X f ∈ J U ∧
       ∀ i, ((b.toChangeBand φ).app (.mk (op (X i)))).toFunctor.essImage
         (((b.changeBand φ).map (f i).op.toLoc).toFunctor.obj z) := by
+  -- The fibre of the stackification over `U` is `Cat.of (Obj J _ U)` by definition
+  -- (`stackification_obj`), so `z` is a descent datum along a small covering family.
   let Z : Stackification.Obj.{t} J (b.changeBandPrestack φ) U := z
   refine ⟨Z.ι, Z.X, Z.f, Z.mem, fun i ↦ ?_⟩
   have : ((b.toChangeBandPrestack φ).app (.mk (op (Z.X i)))).toFunctor.EssSurj := by

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.Equivalence
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.CategoryTheory.Sites.Equivalence
 
 /-!
 # Sheafification on iterated slice sites
@@ -36,29 +36,11 @@ namespace CategoryTheory.GrothendieckTopology
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) {U : C} (V : Over U)
   (A : Type u₁) [Category.{v₁} A]
 
-/-- Pushforward of sheaves along the inverse of the iterated slice equivalence is an equivalence
-from sheaves on the iterated slice site `(J.over U).over V` to sheaves on the slice site
-`J.over V.left`. -/
-instance isEquivalence_sheafPushforwardContinuous_iteratedSliceEquiv_inverse :
-    (V.iteratedSliceEquiv.inverse.sheafPushforwardContinuous A (J.over V.left)
-      ((J.over U).over V)).IsEquivalence :=
-  -- Both this functor and the forward functor of `Equivalence.sheafCongr` lift precomposition with
-  -- `V.iteratedSliceEquiv.inverse.op` to sheaves, so the identity on each presheaf compares them.
-  let e : (Equivalence.sheafCongr ((J.over U).over V) (J.over V.left)
-      V.iteratedSliceEquiv A).functor ≅
-      V.iteratedSliceEquiv.inverse.sheafPushforwardContinuous A (J.over V.left)
-        ((J.over U).over V) :=
-    NatIso.ofComponents (fun F ↦ ObjectProperty.isoMk _
-      (Iso.refl (V.iteratedSliceEquiv.inverse.op ⋙ F.obj))) fun _ ↦
-      ObjectProperty.hom_ext _ ((Category.comp_id _).trans (Category.id_comp _).symm)
-  Functor.isEquivalence_of_iso e
-
 /-- Weak sheafification on the slice site `J.over V.left` gives weak sheafification on the
 iterated slice site `(J.over U).over V`, through the iterated slice equivalence. -/
 instance hasWeakSheafify_over_over [HasWeakSheafify (J.over V.left) A] :
     HasWeakSheafify ((J.over U).over V) A :=
-  Functor.IsDenseSubsite.hasWeakSheafify_of_isEquivalence (J.over V.left) ((J.over U).over V)
-    V.iteratedSliceEquiv.inverse A
+  V.iteratedSliceEquiv.hasWeakSheafify ((J.over U).over V) (J.over V.left) A
 
 /-- If sheafification on the slice site `J.over V.left` inverts exactly the locally bijective
 morphisms, then so does sheafification on the iterated slice site `(J.over U).over V`. -/
