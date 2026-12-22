@@ -138,11 +138,6 @@ theorem inner_diagP_self (x : EuclideanSpace ℝ (Fin 2)) :
     coe_toEuclideanCLM_eq_toEuclideanLin, h]
   simp [mul_comm]
 
-/-- The quadratic form of `diagP` is `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2`. -/
-theorem inner_diagP_self_div_two (x : EuclideanSpace ℝ (Fin 2)) :
-    ⟪diagP x, x⟫_ℝ / 2 = (x 0 ^ 2 + 100 * x 1 ^ 2) / 2 := by
-  rw [inner_diagP_self]
-
 /-- **The best lower bound of `diagP` is `p = 1`.** The bound `p * ‖v‖ ^ 2 ≤ ⟪diagP v, v⟫` holds for
 every `v` exactly when `p ≤ 1`. -/
 theorem forall_mul_norm_sq_le_inner_diagP_iff {p : ℝ} :
@@ -168,7 +163,7 @@ theorem le_of_lipschitzSmoothWith_inner_diagP {K : ℝ≥0}
     (hf : LipschitzSmoothWith ℝ K fun x ↦ ⟪diagP x, x⟫_ℝ / 2) : 100 ≤ (K : ℝ) := by
   have h := hf.le_add_inner_gradient_add 0 !₂[0, 1]
   rw [gradient_inner_diagP_self_div_two] at h
-  simp [inner_diagP_self_div_two, EuclideanSpace.norm_sq_fin_two] at h
+  simp [inner_diagP_self, EuclideanSpace.norm_sq_fin_two] at h
   linarith
 
 /-- **The step bound only allows `η ≤ 1 / 100`.** Whatever constants `p` and `K` satisfy the
@@ -192,7 +187,7 @@ example (x : ℕ → EuclideanSpace ℝ (Fin 2))
       diagP.symm (∇ (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) (x i))⟫_ℝ ≤
       2 * (⟪diagP (x 0), x 0⟫_ℝ / 2 - 0) / (1 / 100) :=
   preconditioned_sum_le lipschitzSmoothWith_inner_diagP
-    (fun y ↦ by rw [inner_diagP_self_div_two]; positivity) diagP
+    (fun y ↦ by rw [inner_diagP_self]; positivity) diagP
     (forall_mul_norm_sq_le_inner_diagP_iff.2 le_rfl) (by norm_num) (by norm_num) x hx k
 
 /-- **The step `1` is exact.** Preconditioned by `diagP`, one step of size `1` from any point
@@ -203,7 +198,7 @@ example (x : EuclideanSpace ℝ (Fin 2)) :
       ∀ y : EuclideanSpace ℝ (Fin 2), ⟪diagP 0, 0⟫_ℝ / 2 ≤ ⟪diagP y, y⟫_ℝ / 2 := by
   refine ⟨by rw [one_smul, isSymmetric_diagP.sub_symm_gradient_inner_apply_self_div_two],
     fun y ↦ ?_⟩
-  rw [map_zero, inner_zero_left, zero_div, inner_diagP_self_div_two]
+  rw [map_zero, inner_zero_left, zero_div, inner_diagP_self]
   positivity
 
 /-- **The threshold `p / K` is not sharp.** At the step `1`, which violates `η * K ≤ p` for every
