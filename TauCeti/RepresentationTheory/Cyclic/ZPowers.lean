@@ -339,7 +339,7 @@ noncomputable def toCoinvariants (κ : G →* Multiplicative A)
 @[simp]
 theorem toCoinvariants_mk (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) (b : G) :
     toCoinvariants κ hκ (mk σ b) = Coinvariants.mk τ.zpowersRepresentation (κ b).toAdd :=
-  lift_mk _ _ b
+  (lift_mk _ _ b).trans (MonoidHom.toAdd_toCoinvariants_apply κ τ b)
 
 /-- A function on `σ`-conjugacy classes sending the class of each `b` to the coinvariant class of
 `κ b` is the Kottwitz invariant. -/
@@ -392,8 +392,8 @@ class of `a`. -/
 private theorem toCoinvariants_id_mk (a : Multiplicative A) :
     MonoidHom.TwistedConjClasses.toCoinvariants (MonoidHom.id _) τ.toAdd_id_toMultiplicative
         (MonoidHom.TwistedConjClasses.mk _ a) =
-      Coinvariants.mk τ.zpowersRepresentation a.toAdd :=
-  MonoidHom.TwistedConjClasses.toCoinvariants_mk _ a
+      Coinvariants.mk τ.zpowersRepresentation a.toAdd := by
+  rw [MonoidHom.TwistedConjClasses.toCoinvariants_mk, MonoidHom.id_apply]
 
 /-- For the multiplicative group of `A` with the automorphism induced by `τ`, the Kottwitz
 invariant of the identity homomorphism is a bijection: the `τ`-conjugacy classes of
