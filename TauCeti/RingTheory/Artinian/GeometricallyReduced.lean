@@ -49,11 +49,11 @@ theorem of_surjective {k A B : Type*} [Field k] [CommRing A] [Algebra k A] [IsAr
   have hker : RingHom.ker (F : _ →+* AlgebraicClosure k ⊗[k] B) =
       Ideal.span {(1 : AlgebraicClosure k) ⊗ₜ[k] e} := by
     rw [Algebra.TensorProduct.lTensor_ker f hf, he, Ideal.map_span, Set.image_singleton]
-    rfl
+    simp
+  have hFs : Function.Surjective F :=
+    Algebra.TensorProduct.map_surjective _ _ Function.surjective_id hf
   refine ⟨fun x ⟨n, hn⟩ ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective (AlgebraicClosure k) (g := f.toLinearMap) hf x
-  change F y ^ n = 0 at hn
-  change F y = 0
+  obtain ⟨y, rfl⟩ := hFs x
   -- If `F y` is nilpotent, then some power of `y` is a multiple of `1 ⊗ e`. As `e` is idempotent,
   -- `y * (1 - 1 ⊗ e)` is nilpotent, hence zero, and so `y` is a multiple of `1 ⊗ e`.
   have hy : y ^ n ∈ RingHom.ker (F : _ →+* AlgebraicClosure k ⊗[k] B) :=

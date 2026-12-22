@@ -12,10 +12,8 @@ public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.Algebra.Order.Hom.Lattice
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -399,31 +397,6 @@ theorem exists_ne_zero_smul_apply_le_one {ι : Type*} [Finite ι] (x : ι → K)
   have hbi : (b : K) * x i = (y i : K) := by simpa [Algebra.smul_def] using (hy i).symm
   rw [Pi.smul_apply, smul_eq_mul, hbi]
   exact v.apply_le_one (y i)
-
-/-- For each finite place `w` of a number field, some nonzero element has absolute value less than
-`1` at `w` and `1` at every other finite place: a generator of the power of the prime of `w` with
-exponent the class number. -/
-theorem exists_apply_lt_one_and_forall_ne_apply_eq_one (w : FinitePlace K) :
-    ∃ y : K, y ≠ 0 ∧ w y < 1 ∧ ∀ w', w' ≠ w → w' y = 1 := by
-  set 𝔓 := w.maximalIdeal
-  have hw : FinitePlace.mk 𝔓 = w := w.mk_maximalIdeal
-  obtain ⟨g, hg⟩ := (ClassGroup.isPrincipal_pow_card 𝔓.asIdeal).principal
-  have hh : Nat.card (ClassGroup (𝓞 K)) ≠ 0 := Nat.card_pos.ne'
-  have hmem : g ∈ 𝔓.asIdeal ^ Nat.card (ClassGroup (𝓞 K)) :=
-    hg ▸ Submodule.mem_span_singleton_self g
-  refine ⟨g, ?_, ?_, fun w' hw' ↦ ?_⟩
-  · exact RingOfIntegers.coe_ne_zero_iff.mpr (𝔓.ne_zero_of_span_singleton_eq_pow hg.symm)
-  · rw [← hw, mk_apply_coe_lt_one_iff]
-    exact Ideal.pow_le_self hh hmem
-  · rw [← w'.mk_maximalIdeal, mk_apply_coe_eq_one_iff]
-    intro hgw
-    have hle : 𝔓.asIdeal ≤ w'.maximalIdeal.asIdeal := by
-      refine w'.maximalIdeal.isPrime.le_of_pow_le (n := Nat.card (ClassGroup (𝓞 K))) ?_
-      rw [hg]
-      exact (Ideal.span_singleton_le_iff_mem _).mpr hgw
-    refine hw' ?_
-    rw [← hw, ← w'.mk_maximalIdeal,
-      HeightOneSpectrum.ext (𝔓.isMaximal.eq_of_le w'.maximalIdeal.isPrime.ne_top hle)]
 
 end NumberField.FinitePlace
 

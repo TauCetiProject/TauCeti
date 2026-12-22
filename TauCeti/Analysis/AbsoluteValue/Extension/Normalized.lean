@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.AbsoluteValue.Extension.GeometricallyReduced
-import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Analysis.AbsoluteValue.Equivalence
@@ -47,28 +46,7 @@ namespace AbsoluteValue
 
 variable {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
 
-/-- Every element of the completion at a nonarchimedean absolute value `v` has the same absolute
-value as some element of the field. -/
-theorem exists_apply_eq_norm_completion (hv : IsNonarchimedean v) (z : v.Completion) :
-    ∃ a : K, v a = ‖z‖ := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · exact ⟨0, by simp⟩
-  have := hv.isUltrametricDist_completion
-  obtain ⟨a, ha⟩ := Metric.denseRange_iff.1 (Completion.denseRange_coe v) z _ (norm_pos_iff.2 hz)
-  refine ⟨a.ofAbs, ?_⟩
-  rw [dist_eq_norm, sub_eq_add_neg] at ha
-  rw [IsUltrametricDist.norm_eq_of_add_norm_lt_max (ha.trans_le (le_max_left _ _)), norm_neg,
-    Completion.norm_coe]
-
 variable {L : Type*} [Field L] [Algebra K L]
-
-/-- Equivalent absolute values of `L` lying over the same nontrivial absolute value are equal. -/
-theorem IsEquiv.eq_of_liesOver (hv : v.IsNontrivial) {u w : AbsoluteValue L ℝ} [u.LiesOver v]
-    [w.LiesOver v] (h : u.IsEquiv w) : u = w := by
-  obtain ⟨a, ha, ha1⟩ := hv
-  exact h.eq_of_apply_eq (x := algebraMap K L a) (by simpa using ha)
-    (by rwa [LiesOver.apply_algebraMap v])
-    (by rw [LiesOver.apply_algebraMap v, LiesOver.apply_algebraMap v])
 
 variable [FiniteDimensional K L] (hv : IsNonarchimedean v)
 

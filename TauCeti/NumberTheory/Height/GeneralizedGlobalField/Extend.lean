@@ -6,13 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
-import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
-import TauCeti.Analysis.AbsoluteValue.Completion
 import TauCeti.Analysis.AbsoluteValue.Discrete
 import TauCeti.Analysis.AbsoluteValue.Extension.Normalized
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
@@ -44,8 +40,6 @@ same family as extending at once (`Height.GeneralizedGlobalField.extend_trans`).
 
 ## Main results
 
-* `Height.GeneralizedGlobalField.count_archAbsVal_eq_mult`: an archimedean member of the family
-  occurs with the multiplicity of its infinite place.
 * `Height.GeneralizedGlobalField.mem_archAbsVal_extend`,
   `Height.GeneralizedGlobalField.mem_nonarchAbsVal_extend`: the members of the family of `L`.
 * `Height.GeneralizedGlobalField.extend_self`, `Height.GeneralizedGlobalField.extend_trans`.
@@ -60,19 +54,6 @@ public section
 
 noncomputable section
 
-/-- The multiplicity of the infinite place of an archimedean absolute value `v` is `2` if the
-completion at `v` is isomorphic to `ℂ`, and `1` otherwise. -/
-private theorem AbsoluteValue.mult_infinitePlace_eq_ite {K : Type*} [Field K]
-    {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v)
-    [Decidable (Nonempty (v.Completion ≃+* ℂ))] :
-    (v.infinitePlace hv).mult = if Nonempty (v.Completion ≃+* ℂ) then 2 else 1 := by
-  let e := (isEquiv_infinitePlace hv).completionEquiv.toAlgEquiv.toRingEquiv
-  rcases (v.infinitePlace hv).isReal_or_isComplex with h | h
-  · rw [h.mult_eq_one, ite_eq_right]
-    exact fun ⟨f⟩ ↦ h.not_nonempty_ringEquiv_complex ⟨e.symm.trans f⟩
-  · rw [h.mult_eq_two, ite_eq_left
-      ⟨e.trans (NumberField.InfinitePlace.Completion.ringEquivComplexOfIsComplex h)⟩]
-
 namespace Height.GeneralizedGlobalField
 
 open AdmissibleAbsValues AbsoluteValue NumberField Module Function
@@ -82,15 +63,6 @@ open scoped TensorProduct
 variable {K : Type*} [Field K]
 
 variable [GeneralizedGlobalField K]
-
-/-- An archimedean absolute value of a generalized global field occurs in the family with the
-multiplicity of its infinite place. -/
-theorem count_archAbsVal_eq_mult [DecidableEq (AbsoluteValue K ℝ)] {v : AbsoluteValue K ℝ}
-    (hv : v ∈ archAbsVal) :
-    archAbsVal.count v = (v.infinitePlace (not_isNonarchimedean_of_mem_archAbsVal hv)).mult := by
-  classical
-  rw [mult_infinitePlace_eq_ite]
-  convert count_archAbsVal hv
 
 variable (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L]
 
@@ -119,23 +91,61 @@ private theorem count_archAbsVal_extendAbsValues [DecidableEq (AbsoluteValue L �
     exact (LiesOver.under_eq u v).symm
   have : (u.infinitePlace hu').LiesOver ((u.under K).infinitePlace hv') := by
     obtain ⟨w, hw, hwu⟩ := exists_archExtension_eq hv' u
-    have h := isEquiv_archExtension hv' w
-    rw [hwu] at h
-    rwa [(infinitePlace_eq_iff hu').mpr h]
+    have h := infinitePlace_archExtension (hwu ▸ hu')
+    simp only [hwu] at h
+    rwa [h]
   rw [archAbsVal_extendAbsValues, Multiset.count_bind, Finset.sum_multiset_map_count,
     Finset.sum_eq_single (u.under K) (fun v _ h ↦ by rw [hcount v h, smul_zero])
       fun h ↦ (h (Multiset.mem_toFinset.mpr hv)).elim,
     count_archAbsVal_eq_mult hv, count_extendArch_of_liesOver hv' hu', smul_eq_mul,
     InfinitePlace.mult_mul_div_mult_of_liesOver]
 
+variable {L} in
+/-- Equivalent nonarchimedean members of the family of `L` extending the one of `K` are equal. -/
+private theorem eq_of_mem_nonarchAbsVal_extendAbsValues_of_isEquiv {u w : AbsoluteValue L ℝ}
+    (hu : u ∈ (extendAbsValues K L).nonarchAbsVal) (hw : w ∈ (extendAbsValues K L).nonarchAbsVal)
+    (h : u.IsEquiv w) : u = w := by
+  rw [nonarchAbsVal_extendAbsValues] at hu hw
+  obtain ⟨⟨v, P⟩, rfl⟩ := hu
+  obtain ⟨⟨v', P'⟩, rfl⟩ := hw
+  rw [extendNonarch_mk, extendNonarch_mk] at h
+  -- The underlying extensions of `v` and `v'` are equivalent, so `v` and `v'` are.
+  have hv := isNonarchimedean _ v.property
+  have hE : (extension hv P).IsEquiv (extension (isNonarchimedean _ v'.property) P') :=
+    (isEquiv_normalizedExtension _ P).trans (h.trans (isEquiv_normalizedExtension _ P').symm)
+  obtain rfl : v = v' := Subtype.ext <|
+    eq_of_mem_nonarchAbsVal_of_isEquiv v.property v'.property fun a b ↦ by
+      simpa only [extension_algebraMap] using hE (algebraMap K L a) (algebraMap K L b)
+  rw [extension_injective hv (hE.eq_of_liesOver (isNontrivial_of_mem_nonarchAbsVal v.property))]
+
+variable {L} in
+/-- The nonarchimedean members of the family of `L` extending the one of `K` are discrete: their
+values are values of the discrete members of the family of `K` below them. -/
+private theorem exists_uniformizer_of_mem_extendAbsValues {u : AbsoluteValue L ℝ}
+    (hu : u ∈ (extendAbsValues K L).nonarchAbsVal) :
+    ∃ π : L, 0 < u π ∧ u π < 1 ∧ ∀ y : L, y ≠ 0 → ∃ n : ℤ, u y = u π ^ n := by
+  rw [nonarchAbsVal_extendAbsValues] at hu
+  obtain ⟨⟨v, P⟩, rfl⟩ := hu
+  rw [extendNonarch_mk]
+  have hv := isNonarchimedean _ v.property
+  obtain ⟨π, h0, h1, hπ⟩ := exists_uniformizer v.property
+  refine exists_uniformizer_of_forall_eq_zpow ?_ h0 h1 fun y hy ↦ ?_
+  · exact (isEquiv_normalizedExtension hv P).isNontrivial_congr.mp
+      ((isNontrivial_iff_of_liesOver _ v.val).mpr (isNontrivial_of_mem_nonarchAbsVal v.property))
+  · obtain ⟨a, ha⟩ := exists_apply_eq_normalizedExtension hv P y
+    have ha0 : a ≠ 0 := v.val.ne_zero_iff.mp (ha ▸ (normalizedExtension hv P).ne_zero hy)
+    rw [← ha]
+    exact hπ a ha0
+
 /-! ### The extended generalized global field -/
 
 variable (K) in
 /-- **A finite extension of a generalized global field is a generalized global field**, with the
 family of absolute values `Height.GeneralizedGlobalField.extendAbsValues K L`: the archimedean
-members are those above the archimedean members of `K`, with their local degrees as multiplicities,
-and the nonarchimedean members are the normalized absolute values above the nonarchimedean members
-of `K`. -/
+members are those above the archimedean members of `K`, each counted with the multiplicity of its
+infinite place (that is, `m_u / m_v` times for each of the `m_v` occurrences of the member `v` of
+`K` below it), and the nonarchimedean members are the normalized absolute values above the
+nonarchimedean members of `K`. -/
 @[instance_reducible]
 def extend : GeneralizedGlobalField L where
   toAdmissibleAbsValues := extendAbsValues K L
@@ -151,18 +161,7 @@ def extend : GeneralizedGlobalField L where
     classical
     rw [← mult_infinitePlace_eq_ite (not_isNonarchimedean_of_mem_extendAbsValues hu)]
     convert count_archAbsVal_extendAbsValues hu
-  eq_of_mem_nonarchAbsVal_of_isEquiv := by
-    simp only [nonarchAbsVal_extendAbsValues]
-    rintro _ _ ⟨⟨v, P⟩, rfl⟩ ⟨⟨v', P'⟩, rfl⟩ h
-    rw [extendNonarch_mk, extendNonarch_mk] at h
-    -- The underlying extensions of `v` and `v'` are equivalent, so `v` and `v'` are.
-    have hv := isNonarchimedean _ v.property
-    have hE : (extension hv P).IsEquiv (extension (isNonarchimedean _ v'.property) P') :=
-      (isEquiv_normalizedExtension _ P).trans (h.trans (isEquiv_normalizedExtension _ P').symm)
-    obtain rfl : v = v' := Subtype.ext <|
-      eq_of_mem_nonarchAbsVal_of_isEquiv v.property v'.property fun a b ↦ by
-        simpa only [extension_algebraMap] using hE (algebraMap K L a) (algebraMap K L b)
-    rw [extension_injective hv (hE.eq_of_liesOver (isNontrivial_of_mem_nonarchAbsVal v.property))]
+  eq_of_mem_nonarchAbsVal_of_isEquiv := eq_of_mem_nonarchAbsVal_extendAbsValues_of_isEquiv
   infinite_nonarchAbsVal := by
     have : Infinite (nonarchAbsVal : Set (AbsoluteValue K ℝ)) := infinite_nonarchAbsVal.to_subtype
     have := Infinite.of_surjective
@@ -170,19 +169,7 @@ def extend : GeneralizedGlobalField L where
         MaximalSpectrum (v.val.Completion ⊗[K] L)) → _) fun v ↦ ⟨⟨v, Classical.arbitrary _⟩, rfl⟩
     rw [nonarchAbsVal_extendAbsValues]
     exact Set.infinite_range_of_injective (extendNonarch_injective (K := K) L)
-  exists_uniformizer := by
-    simp only [nonarchAbsVal_extendAbsValues]
-    rintro _ ⟨⟨v, P⟩, rfl⟩
-    rw [extendNonarch_mk]
-    have hv := isNonarchimedean _ v.property
-    obtain ⟨π, h0, h1, hπ⟩ := exists_uniformizer v.property
-    refine exists_uniformizer_of_forall_eq_zpow ?_ h0 h1 fun y hy ↦ ?_
-    · exact (isEquiv_normalizedExtension hv P).isNontrivial_congr.mp
-        ((isNontrivial_iff_of_liesOver _ v.val).mpr (isNontrivial_of_mem_nonarchAbsVal v.property))
-    · obtain ⟨a, ha⟩ := exists_apply_eq_normalizedExtension hv P y
-      have ha0 : a ≠ 0 := v.val.ne_zero_iff.mp (ha ▸ (normalizedExtension hv P).ne_zero hy)
-      rw [← ha]
-      exact hπ a ha0
+  exists_uniformizer := exists_uniformizer_of_mem_extendAbsValues
   isGeometricallyReduced_completion := by
     simp only [nonarchAbsVal_extendAbsValues]
     rintro _ ⟨⟨v, P⟩, rfl⟩

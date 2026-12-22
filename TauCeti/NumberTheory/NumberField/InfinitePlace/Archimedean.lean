@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.Analysis.AbsoluteValue.Rpow
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import Mathlib.Analysis.Normed.Field.Ultra
+import TauCeti.Analysis.AbsoluteValue.Completion
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 
 /-!
@@ -48,6 +51,8 @@ required to be archimedean absolute values, not infinite places.
 
 * `AbsoluteValue.exists_infinitePlace_rpow_eq`, `AbsoluteValue.apply_eq_infinitePlace_rpow`: `v` is
   a power of an infinite place, with exponent `log₂ (v 2) ∈ (0, 1]`.
+* `AbsoluteValue.mult_infinitePlace_eq_ite`: the infinite place of `v` has multiplicity `2` if the
+  completion at `v` is `ℂ`, and `1` otherwise.
 * `AbsoluteValue.exists_archExtension_eq`, `AbsoluteValue.archExtension_injective`: the absolute
   values of `L` above `v` are the `archExtension hv w` with `w` above `v.infinitePlace hv`, each
   obtained once.
@@ -123,6 +128,18 @@ theorem infinitePlace_eq_iff (hv : ¬ IsNonarchimedean v) {w : InfinitePlace K} 
 theorem infinitePlace_val (w : InfinitePlace K) : w.val.infinitePlace w.not_isNonarchimedean = w :=
   (infinitePlace_eq_iff _).mpr .rfl
 
+/-- The multiplicity of the infinite place of an archimedean absolute value `v` is `2` if the
+completion at `v` is isomorphic to `ℂ`, and `1` otherwise. -/
+theorem mult_infinitePlace_eq_ite (hv : ¬ IsNonarchimedean v)
+    [Decidable (Nonempty (v.Completion ≃+* ℂ))] :
+    (v.infinitePlace hv).mult = if Nonempty (v.Completion ≃+* ℂ) then 2 else 1 := by
+  let e := (isEquiv_infinitePlace hv).completionEquiv.toAlgEquiv.toRingEquiv
+  rcases (v.infinitePlace hv).isReal_or_isComplex with h | h
+  · rw [h.mult_eq_one, ite_eq_right]
+    exact fun ⟨f⟩ ↦ h.not_nonempty_ringEquiv_complex ⟨e.symm.trans f⟩
+  · rw [h.mult_eq_two, ite_eq_left
+      ⟨e.trans (NumberField.InfinitePlace.Completion.ringEquivComplexOfIsComplex h)⟩]
+
 /-! ### Extensions to a field extension -/
 
 variable {L : Type*} [Field L]
@@ -166,6 +183,7 @@ theorem isEquiv_archExtension (hv : ¬ IsNonarchimedean v) (w : InfinitePlace L)
 theorem infinitePlace_archExtension {hv : ¬ IsNonarchimedean v} {w : InfinitePlace L}
     (h : ¬ IsNonarchimedean (archExtension hv w)) : (archExtension hv w).infinitePlace h = w :=
   (infinitePlace_eq_iff h).mpr (isEquiv_archExtension hv w)
+
 variable [Algebra K L]
 
 /-- `AbsoluteValue.archExtension hv w` lies over `v` when `w` lies over the infinite place of

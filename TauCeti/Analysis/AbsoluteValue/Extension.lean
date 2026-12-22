@@ -92,6 +92,8 @@ extensions to `L'` can be grouped by their restrictions to `L`
   local norm.
 * `AbsoluteValue.exists_extension_eq`, `AbsoluteValue.extension_injective`: every absolute value on
   `L` over `v` is some `extension hv P`, for a unique `P`.
+* `AbsoluteValue.IsEquiv.eq_of_liesOver`: equivalent absolute values on `L` over the same
+  nontrivial `v` are equal.
 * `AbsoluteValue.exists_forall_spectralNorm_sub_lt`: `L` is dense in `v.Completion ⊗[K] L` for the
   spectral norms of all the residue fields at once.
 * `AbsoluteValue.finite_setOf_liesOver`: `v` has finitely many extensions to `L`.
@@ -383,6 +385,14 @@ theorem normalizedExtension_algebraMap (a : K) :
 theorem isNonarchimedean_normalizedExtension : IsNonarchimedean (normalizedExtension hv P) :=
   isNonarchimedean_nonarchRpow _ _ _
 
+/-- Equivalent absolute values of `L` lying over the same nontrivial absolute value are equal. -/
+theorem IsEquiv.eq_of_liesOver (hnt : v.IsNontrivial) {u w : AbsoluteValue L ℝ} [u.LiesOver v]
+    [w.LiesOver v] (h : u.IsEquiv w) : u = w := by
+  obtain ⟨a, ha, ha1⟩ := hnt
+  exact h.eq_of_apply_eq (x := algebraMap K L a) (by simpa using ha)
+    (by rwa [LiesOver.apply_algebraMap v])
+    (by rw [LiesOver.apply_algebraMap v, LiesOver.apply_algebraMap v])
+
 /-- The normalized absolute value `AbsoluteValue.normalizedExtension hv P` is a power of
 `AbsoluteValue.extension hv P`, hence equivalent to it. -/
 theorem isEquiv_normalizedExtension : (extension hv P).IsEquiv (normalizedExtension hv P) :=
@@ -397,10 +407,7 @@ theorem normalizedExtension_injective : Function.Injective (normalizedExtension 
   have heq : (extension hv P).IsEquiv (extension hv Q) :=
     (isEquiv_normalizedExtension hv P).trans (h ▸ (isEquiv_normalizedExtension hv Q).symm)
   by_cases hv' : v.IsNontrivial
-  · -- Equivalent absolute values agreeing at a value `≠ 1` of `v` are equal.
-    obtain ⟨a, ha, ha1⟩ := hv'
-    exact heq.eq_of_apply_eq ((map_ne_zero_iff _ (algebraMap K L).injective).mpr ha)
-      (by rwa [extension_algebraMap]) (by rw [extension_algebraMap, extension_algebraMap])
+  · exact heq.eq_of_liesOver hv'
   · -- Over a trivial `v`, there is only one maximal ideal.
     rw [(subsingleton_maximalSpectrum_of_not_isNontrivial hv').elim P Q]
 

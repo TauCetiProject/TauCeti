@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Height.NumberField
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Archimedean
 public import TauCeti.RingTheory.TensorProduct.Reduced
 import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
@@ -63,6 +63,16 @@ namespace Height
 
 open AdmissibleAbsValues
 
+/-- An admissible family of absolute values is determined by its members, the archimedean ones with
+their multiplicities. -/
+@[ext]
+theorem AdmissibleAbsValues.ext {K : Type*} [Field K] {A B : AdmissibleAbsValues K}
+    (harch : A.archAbsVal = B.archAbsVal) (hnonarch : A.nonarchAbsVal = B.nonarchAbsVal) :
+    A = B := by
+  cases A
+  cases B
+  congr
+
 open Classical in
 /-- A generalized global field: a field with an admissible family of absolute values
 (`Height.AdmissibleAbsValues`) whose members are pairwise inequivalent, with infinitely many
@@ -115,6 +125,14 @@ theorem isNontrivial_of_mem_nonarchAbsVal (hv : v ∈ nonarchAbsVal) : v.IsNontr
   obtain ⟨π, h0, h1, -⟩ := exists_uniformizer hv
   exact ⟨π, v.pos_iff.mp h0, h1.ne⟩
 
+/-- An archimedean absolute value of a generalized global field occurs in the family with the
+multiplicity of its infinite place. -/
+theorem count_archAbsVal_eq_mult [DecidableEq (AbsoluteValue K ℝ)] (hv : v ∈ archAbsVal) :
+    archAbsVal.count v = (v.infinitePlace (not_isNonarchimedean_of_mem_archAbsVal hv)).mult := by
+  classical
+  rw [AbsoluteValue.mult_infinitePlace_eq_ite]
+  convert count_archAbsVal hv
+
 end Members
 
 /-- Two generalized global field structures with the same archimedean members have them with the
@@ -127,21 +145,13 @@ theorem archAbsVal_eq_of_forall_mem_iff {A B : GeneralizedGlobalField K}
   · rw [A.count_archAbsVal hv, B.count_archAbsVal ((h v).mp hv)]
   · rw [Multiset.count_eq_zero_of_notMem hv, Multiset.count_eq_zero_of_notMem ((h v).not.mp hv)]
 
-/-- An admissible family is determined by its members with their multiplicities. -/
-private theorem admissibleAbsValues_ext {A B : AdmissibleAbsValues K}
-    (harch : A.archAbsVal = B.archAbsVal) (hnonarch : A.nonarchAbsVal = B.nonarchAbsVal) :
-    A = B := by
-  cases A
-  cases B
-  congr
-
 /-- **A generalized global field structure is determined by its members**: the multiplicities of
 the archimedean absolute values are prescribed. -/
 @[ext]
 theorem ext {A B : GeneralizedGlobalField K}
     (harch : ∀ v, v ∈ A.archAbsVal ↔ v ∈ B.archAbsVal)
     (hnonarch : A.nonarchAbsVal = B.nonarchAbsVal) : A = B := by
-  have h := admissibleAbsValues_ext (archAbsVal_eq_of_forall_mem_iff harch) hnonarch
+  have h := AdmissibleAbsValues.ext (archAbsVal_eq_of_forall_mem_iff harch) hnonarch
   cases A
   cases B
   congr
@@ -166,11 +176,9 @@ instance ofNumberField : GeneralizedGlobalField K where
     classical
     obtain ⟨w, rfl⟩ := (isInfinitePlace_iff v).1 (mem_multisetInfinitePlace.1 hv)
     simp only [archAbsVal]
-    rw [count_multisetInfinitePlace_eq_mult, InfinitePlace.mult]
-    rcases w.isReal_or_isComplex with h | h
-    · simp [h, h.not_nonempty_ringEquiv_complex]
-    · simp [InfinitePlace.not_isReal_iff_isComplex.2 h,
-        (⟨InfinitePlace.Completion.ringEquivComplexOfIsComplex h⟩ : Nonempty (_ ≃+* ℂ))]
+    rw [count_multisetInfinitePlace_eq_mult,
+      ← AbsoluteValue.mult_infinitePlace_eq_ite w.not_isNonarchimedean,
+      AbsoluteValue.infinitePlace_val]
   eq_of_mem_nonarchAbsVal_of_isEquiv {v w} hv hw h := by
     obtain ⟨v, rfl⟩ := (isFinitePlace_iff _).1 hv
     obtain ⟨w, rfl⟩ := (isFinitePlace_iff _).1 hw

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extend
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.FinitePlace.ClassNumber
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
 
 /-!
@@ -36,7 +37,6 @@ namespace Height.GeneralizedGlobalField
 open AdmissibleAbsValues AbsoluteValue NumberField
 
 variable (K L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
-  [FiniteDimensional K L]
 
 /-- Every nonarchimedean member of the extended family is equivalent to a finite place of `L`. -/
 private theorem exists_finitePlace_isEquiv {u : AbsoluteValue L ℝ}
