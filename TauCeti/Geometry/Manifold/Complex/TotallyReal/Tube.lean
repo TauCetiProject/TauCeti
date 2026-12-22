@@ -24,7 +24,7 @@ tangent vector `v` of `L` is turned by `J` into a normal direction and followed 
 of the ambient metric. This is the tube in which the boundary primitive and the boundary
 estimates for `J`-holomorphic curves with boundary on `L` are written.
 
-* **The zero section.** For a `C²` metric the tube sends the zero section to the submanifold,
+* **The zero section.** For a `C¹` metric the tube sends the zero section to the submanifold,
   `exp_{ι y} (J dι_y 0) = ι y` (`TauCeti.ContMDiffAlmostComplexStructure.normalExp_zeroSection`).
 * **Regularity.** For a `C¹` metric the domain contains the zero section. It is open for a `C²`
   metric and a `C¹` map `ι` on a boundaryless Hausdorff ambient manifold. For a smooth ambient
@@ -93,7 +93,7 @@ variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 embedding the vectors `J dι_y v` span a complement of the tangent image, making this a candidate
 tube parametrization. For the coordinate theorem with smooth ambient metric, see
 `TauCeti.ContMDiffAlmostComplexStructure.exists_partialDiffeomorph_normalExp_subset`.
-For a boundaryless model and a `C²` metric, outside its natural domain
+Outside its natural domain
 (`TauCeti.ContMDiffAlmostComplexStructure.normalExpDomain`) it takes the base point `ι y` as a junk
 value, following `TauCeti.Manifold.riemannianExp`. -/
 def normalExp (p : TangentBundle I' N) : M :=
@@ -121,12 +121,6 @@ theorem mem_normalExpDomain (p : TangentBundle I' N) :
 theorem zeroSection_mem_normalExpDomain (y : N) :
     zeroSection F (TangentSpace I' (M := N)) y ∈ J.normalExpDomain ι := by
   simp only [mem_normalExpDomain, zeroSection_snd, map_zero, Manifold.zero_mem_expDomain]
-
-end
-
-section
-
-variable [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- **The tube sends the zero section to the submanifold.** -/
 @[simp]
@@ -181,13 +175,11 @@ theorem contMDiffOn_normalExp {m : ℕ∞} (hmn : m ≤ n) (hι : ContMDiff I' I
 
 end Regularity
 
-section Smooth
-
-variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
 /-! ### The differential along the zero section -/
 
 section Differential
+
+variable [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 variable [I.Boundaryless] [T2Space M] [IsManifold I' 1 N] {k : ℕ∞ω}
 
@@ -201,7 +193,9 @@ theorem mfderiv_normalExp_zeroSection_apply (hn : 1 ≤ n) (hι : ContMDiff I' I
       mfderiv I' I ι y u + J (ι y) (mfderiv I' I ι y v) := by
   have hd : MDifferentiableAt I'.tangent I (J.normalExp ι)
       (zeroSection F (TangentSpace I' (M := N)) y) :=
-    ((J.contMDiffOn_normalExp ι hn hι (by exact_mod_cast hk)).contMDiffAt
+    ((Manifold.contMDiffOn_one_riemannianExp_tangentBundle.comp
+      (J.contMDiff_apply_mfderiv ι hn hι (by exact_mod_cast hk)).contMDiffOn
+      (fun _ hp ↦ hp)).contMDiffAt
       ((J.isOpen_normalExpDomain ι hι (le_trans (by norm_num) hk)).mem_nhds
         (J.zeroSection_mem_normalExpDomain ι y))).mdifferentiableAt one_ne_zero
   exact Bundle.mfderiv_riemannianExp_fiberwise_zeroSection_apply
@@ -241,6 +235,8 @@ end Differential
 /-! ### Tube coordinates -/
 
 section Coordinates
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 variable [FiniteDimensional ℝ F] [I.Boundaryless] [I'.Boundaryless] [T2Space M]
   [IsManifold I' ∞ N] {k : ℕ∞ω}
@@ -313,8 +309,6 @@ theorem exists_partialDiffeomorph_normalExp_norm_lt_subset {m : ℕ∞} [SecondC
   exact ⟨Φ, r, hΦ.trans hΦ₀, hr, hsource, htarget.trans hΦ₀O⟩
 
 end Coordinates
-
-end Smooth
 
 /-! ### The orthogonal realization -/
 

@@ -363,8 +363,10 @@ theorem exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (p₀ : M) :
     rw [hv_eq, iteratedDeriv_two_riemannianLog_sq_smul p q R c (e.symmL ℝ q u), ← hv_eq, hnorm_eq]
     exact mul_le_mul_of_nonneg_left (hsphere p hp q hq u hu_sphere) (sq_nonneg c)
 
-variable [IsRiemannianManifold I M]
-
+variable {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I 3 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
+omit [I.Boundaryless] in
 /-- Positivity of the second ray-derivative of `‖log_p ·‖²` on `W` makes `t ↦ ‖log_p (γ t)‖²`
 strictly convex along any nonconstant geodesic `γ` on `[a, b]` staying in `W`. -/
 private theorem strictConvexOn_norm_riemannianLog_sq_comp_geodesic {W : Set M} {R : ℝ} {p : M}
@@ -374,26 +376,15 @@ private theorem strictConvexOn_norm_riemannianLog_sq_comp_geodesic {W : Set M} {
       ‖v‖ ^ 2 ≤ iteratedDeriv 2
         (fun τ : ℝ ↦
           ‖riemannianLog I M p (Metric.ball 0 R) (riemannianExp I M q (τ • v))‖ ^ 2) 0)
-    {a b : ℝ} {γ : ℝ → M} (hab : a < b) (hγ : IsGeodesicCurveOn I γ (Icc a b))
+    {a b : ℝ} {γ : ℝ → M} (hγ : IsGeodesicCurveOn I γ (Icc a b))
     (hγW : MapsTo γ (Icc a b) W) (hnonconst : ∃ t ∈ Icc a b, γ t ≠ γ a) :
     StrictConvexOn ℝ (Icc a b)
       ((fun y : M ↦ ‖riemannianLog I M p (Metric.ball 0 R) y‖ ^ 2) ∘ γ) := by
   let f : M → ℝ := fun y ↦ ‖riemannianLog I M p (Metric.ball 0 R) y‖ ^ 2
-  -- Nonconstancy of the geodesic forces positive initial speed.
-  have hspeed_pos : 0 < ‖curveVelocityWithin I γ (Icc a b) a‖ := by
-    by_contra hle
-    have hzero : ‖curveVelocityWithin I γ (Icc a b) a‖ = 0 :=
-      le_antisymm (not_lt.1 hle) (norm_nonneg _)
-    obtain ⟨t, ht, hne⟩ := hnonconst
-    have hlen0 : pathELength I γ a t = 0 := by
-      rw [hγ.pathELength_eq isPreconnected_Icc (left_mem_Icc.2 hab.le) ht
-        (left_mem_Icc.2 hab.le), ← ofReal_norm, hzero]
-      simp
-    have hed0 : edist (γ a) (γ t) = 0 :=
-      nonpos_iff_eq_zero.1 <| (IsRiemannianManifold.edist_le_pathELength
-        ((hγ.contMDiffOn.mono (Icc_subset_Icc le_rfl ht.2)).of_le (by norm_num)) ht.1).trans
-          hlen0.le
-    exact hne (edist_eq_zero.1 hed0).symm
+  obtain ⟨t, ht, hne⟩ := hnonconst
+  have ha := left_mem_Icc.mpr (ht.1.trans ht.2)
+  have hspeed_pos : 0 < ‖curveVelocityWithin I γ (Icc a b) a‖ :=
+    norm_pos_iff.mpr fun h0 ↦ hne (hγ.eq_of_curveVelocityWithin_eq_zero isPreconnected_Icc ha ht h0)
   have hcont : ContinuousOn (f ∘ γ) (Icc a b) :=
     ((continuous_norm.pow 2).comp_continuousOn
       hdom_p.continuousOn_riemannianLog).comp hγ.continuousOn fun t ht ↦ hW_sub (hγW ht)
@@ -401,13 +392,15 @@ private theorem strictConvexOn_norm_riemannianLog_sq_comp_geodesic {W : Set M} {
   refine strictConvexOn_of_deriv2_pos (convex_Icc a b) hcont ?_
   rw [interior_Icc]
   intro t₀ ht₀
-  have hfrom := (hγ.mono (uniqueDiffOn_Ioo a b)
-    Ioo_subset_Icc_self).isGeodesicCurveOnFrom_comp_add_const ht₀
   have hloc_eq : (fun u : ℝ ↦ (f ∘ γ) (u + t₀)) =ᶠ[𝓝 0]
       fun u : ℝ ↦ f (riemannianExp I M (γ t₀) (u • curveVelocity I γ t₀)) := by
     filter_upwards [isOpen_Ioo.mem_nhds ⟨sub_neg.2 ht₀.1, sub_pos.2 ht₀.2⟩] with u hu
-    exact congrArg f ((hfrom.eqOn_maximalGeodesic hu).symm.trans
-      (riemannianExp_smul (I := I) (M := M) (γ t₀) (curveVelocity I γ t₀) u).symm)
+    have hsub : uIcc t₀ (u + t₀) ⊆ interior (Icc a b) := by
+      rw [interior_Icc]
+      exact ordConnected_Ioo.uIcc_subset ht₀
+        ⟨sub_lt_iff_lt_add.mp hu.1, lt_sub_iff_add_lt.mp hu.2⟩
+    simpa only [Function.comp_apply, add_sub_cancel_right] using
+      congrArg f (hγ.eq_riemannianExp_sub_smul hsub)
   have hd2_eq : (deriv^[2] (f ∘ γ)) t₀ =
       iteratedDeriv 2
         (fun u : ℝ ↦ f (riemannianExp I M (γ t₀) (u • curveVelocity I γ t₀))) 0 := by
@@ -419,13 +412,15 @@ private theorem strictConvexOn_norm_riemannianLog_sq_comp_geodesic {W : Set M} {
     rw [← curveVelocityWithin_of_mem_nhds
       (Filter.mem_of_superset (isOpen_Ioo.mem_nhds ht₀) Ioo_subset_Icc_self)]
     exact hγ.norm_curveVelocityWithin_eq isPreconnected_Icc (Ioo_subset_Icc_self ht₀)
-      (left_mem_Icc.2 hab.le)
+      ha
   rw [hd2_eq]
   calc 0 < ‖curveVelocityWithin I γ (Icc a b) a‖ ^ 2 := sq_pos_of_pos hspeed_pos
     _ = ‖curveVelocity I γ t₀‖ ^ 2 := by rw [hvel_eq]
     _ ≤ iteratedDeriv 2
           (fun u : ℝ ↦ f (riemannianExp I M (γ t₀) (u • curveVelocity I γ t₀))) 0 :=
         hderiv2 (γ t₀) (hγW (Ioo_subset_Icc_self ht₀)) (curveVelocity I γ t₀)
+
+variable [IsRiemannianManifold I M]
 
 /-- **Strict convexity of squared radial distance along short geodesics (Lee, Lemma 6.16).**
 Every point `p₀` has a radius `R > 0` and an open neighbourhood `W` such that at each `p ∈ W` the
@@ -436,12 +431,12 @@ theorem exists_isOpen_mem_strictConvexOn_toReal_edist_sq (p₀ : M) :
     ∃ R > 0, ∃ W : Set M, IsOpen W ∧ p₀ ∈ W ∧
       (∀ p ∈ W, IsNormalDomain I M p (Metric.ball 0 R) ∧
         W ⊆ Metric.eball p (ENNReal.ofReal R)) ∧
-      ∀ p ∈ W, ∀ {a b : ℝ} {γ : ℝ → M}, a < b → IsGeodesicCurveOn I γ (Icc a b) →
+      ∀ p ∈ W, ∀ {a b : ℝ} {γ : ℝ → M}, IsGeodesicCurveOn I γ (Icc a b) →
         MapsTo γ (Icc a b) W → (∃ t ∈ Icc a b, γ t ≠ γ a) →
         StrictConvexOn ℝ (Icc a b) (fun t ↦ (edist p (γ t)).toReal ^ 2) := by
   obtain ⟨R, hR, W, hW_open, hp₀W, hnorm, hderiv2⟩ :=
     exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (I := I) p₀
-  refine ⟨R, hR, W, hW_open, hp₀W, fun p hp ↦ ?_, fun p hp {a b γ} hab hγ hγW hnonconst ↦ ?_⟩
+  refine ⟨R, hR, W, hW_open, hp₀W, fun p hp ↦ ?_, fun p hp {a b γ} hγ hγW hnonconst ↦ ?_⟩
   · refine ⟨(hnorm p hp).1, ?_⟩
     rw [← (hnorm p hp).1.image_riemannianExp_ball subset_rfl]
     exact (hnorm p hp).2
@@ -452,7 +447,7 @@ theorem exists_isOpen_mem_strictConvexOn_toReal_edist_sq (p₀ : M) :
       simp only [Function.comp_apply, f, hdom_p.edist_eq_enorm_riemannianLog_of_mem_ball
         subset_rfl hmem, toReal_eNorm]
     exact (strictConvexOn_norm_riemannianLog_sq_comp_geodesic hdom_p (hnorm p hp).2
-      (hderiv2 p hp) hab hγ hγW hnonconst).congr hf_eq.symm
+      (hderiv2 p hp) hγ hγW hnonconst).congr hf_eq.symm
 
 end StrictConvexDistance
 
@@ -470,15 +465,15 @@ variable
 theorem exists_isOpen_mem_strictConvexOn_dist_sq (p₀ : M) :
     ∃ R > 0, ∃ W : Set M, IsOpen W ∧ p₀ ∈ W ∧
       (∀ p ∈ W, IsNormalDomain I M p (Metric.ball 0 R) ∧ W ⊆ Metric.ball p R) ∧
-      ∀ p ∈ W, ∀ {a b : ℝ} {γ : ℝ → M}, a < b → IsGeodesicCurveOn I γ (Icc a b) →
+      ∀ p ∈ W, ∀ {a b : ℝ} {γ : ℝ → M}, IsGeodesicCurveOn I γ (Icc a b) →
         MapsTo γ (Icc a b) W → (∃ t ∈ Icc a b, γ t ≠ γ a) →
         StrictConvexOn ℝ (Icc a b) (fun t ↦ dist p (γ t) ^ 2) := by
   obtain ⟨R, hR, W, hWo, hp₀W, hnorm, hconv⟩ :=
     exists_isOpen_mem_strictConvexOn_toReal_edist_sq (I := I) p₀
-  refine ⟨R, hR, W, hWo, hp₀W, fun p hp ↦ ?_, fun p hp {a b γ} hab hγ hγW hne ↦ ?_⟩
+  refine ⟨R, hR, W, hWo, hp₀W, fun p hp ↦ ?_, fun p hp {a b γ} hγ hγW hne ↦ ?_⟩
   · refine ⟨(hnorm p hp).1, ?_⟩
     simpa only [Metric.eball_ofReal] using (hnorm p hp).2
-  · simpa only [← dist_edist] using hconv p hp hab hγ hγW hne
+  · simpa only [← dist_edist] using hconv p hp hγ hγW hne
 
 end StrictConvexMetricSpace
 
@@ -611,7 +606,7 @@ endpoints in `eball p (ofReal ε)` inside `eball p (ofReal ε)` whenever all poi
 finite distance from `p`. -/
 private theorem mapsTo_eball_of_strictConvexOn_edist_sq {W₁ : Set M} {p : M} {ε : ℝ} {γ : ℝ → M}
     (hε0 : 0 < ε)
-    (hconv : ∀ {a b : ℝ} {γ : ℝ → M}, a < b → IsGeodesicCurveOn I γ (Icc a b) →
+    (hconv : ∀ {a b : ℝ} {γ : ℝ → M}, IsGeodesicCurveOn I γ (Icc a b) →
       MapsTo γ (Icc a b) W₁ → (∃ t ∈ Icc a b, γ t ≠ γ a) →
       StrictConvexOn ℝ (Icc a b) (fun t ↦ (edist p (γ t)).toReal ^ 2))
     (hγ_geo : IsGeodesicCurveOn I γ (Icc 0 1)) (hγ_W₁ : MapsTo γ (Icc 0 1) W₁)
@@ -623,7 +618,7 @@ private theorem mapsTo_eball_of_strictConvexOn_edist_sq {W₁ : Set M} {p : M} {
   · intro t ht
     rwa [hconst t ht]
   · push Not at hconst
-    have hsc := hconv zero_lt_one hγ_geo hγ_W₁ hconst
+    have hsc := hconv hγ_geo hγ_W₁ hconst
     have h0_sq : (edist p (γ 0)).toReal ^ 2 < ε ^ 2 :=
       pow_lt_pow_left₀ (ENNReal.toReal_lt_of_lt_ofReal (mem_eball'.1 h0_mem))
         ENNReal.toReal_nonneg two_ne_zero
@@ -664,7 +659,7 @@ private theorem isStronglyGeodesicallyConvex_eball_of_strictConvex {W₁ : Set M
     (h3ε_W₁ : Metric.eball p (ENNReal.ofReal (3 * ε)) ⊆ W₁)
     (hnorm₁ : ∀ q ∈ W₁, IsNormalDomain I M q (Metric.ball 0 R) ∧
       W₁ ⊆ Metric.eball q (ENNReal.ofReal R))
-    (hconv₁ : ∀ q ∈ W₁, ∀ {a b : ℝ} {γ : ℝ → M}, a < b → IsGeodesicCurveOn I γ (Icc a b) →
+    (hconv₁ : ∀ q ∈ W₁, ∀ {a b : ℝ} {γ : ℝ → M}, IsGeodesicCurveOn I γ (Icc a b) →
       MapsTo γ (Icc a b) W₁ → (∃ t ∈ Icc a b, γ t ≠ γ a) →
       StrictConvexOn ℝ (Icc a b) (fun t ↦ (edist q (γ t)).toReal ^ 2)) :
     IsStronglyGeodesicallyConvex I (Metric.eball p (ENNReal.ofReal ε)) := by

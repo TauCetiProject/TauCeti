@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 # Parallel transport along smooth families of paths
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, whose structure group is
-modelled on a complete space without boundary. Parallel transport along a `C²` path `γ` of the base
+modelled on a complete space. Parallel transport along a `C²` path `γ` of the base
 is the horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀`. For `1 ≤ n` it is
 `C^n` in the time when `γ` is `C^(n + 1)`, so it is smooth in the time when `γ` is smooth
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalLift`). This file proves that along
@@ -76,13 +76,15 @@ namespace TauCeti
 
 namespace PrincipalBundle
 
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]

@@ -18,12 +18,12 @@ This file establishes the escape criterion and completeness criteria for time-de
 fields on manifolds, together with the global properties of a time-dependent flow whose suspension
 is complete.
 
-The **escape criterion** says a solution can fail to reach a finite time only by leaving every
-compact subset. It follows from the autonomous escape criteria applied to the suspension
-`TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A time-dependent field vanishing outside a
-fixed compact subset of `M` at all times has a complete suspension (providing the ambient
-diffeomorphisms used in isotopy extension), and on a compact manifold every jointly `C¹`
-time-dependent field has a complete suspension.
+On a Hausdorff boundaryless Banach manifold the **escape criterion** says that a solution can
+fail to reach a finite time only by leaving every compact subset. It follows from the autonomous
+escape criteria applied to the suspension `TauCeti.timeDependentSuspensionField` on `[s, b] × K`.
+A time-dependent field vanishing outside a fixed compact subset of `M` at all times has a complete
+suspension (providing the ambient diffeomorphisms used in isotopy extension), and on a compact
+boundaryless manifold every jointly `C¹` time-dependent field has a complete suspension.
 
 When the suspension of a jointly `C^n` time-dependent field (`1 ≤ n`) on a boundaryless manifold
 modelled on a complete normed space is complete, the time-dependent flow is defined everywhere,
@@ -50,12 +50,12 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
 * `TauCeti.exists_gt_Icc_subset_setOf_mem_timeDependentFlowDomain` and
   `TauCeti.exists_lt_Icc_subset_setOf_mem_timeDependentFlowDomain`: such a solution extends across
   the endpoint.
-* `TauCeti.isCompleteVectorField_timeDependentSuspensionField`: a time-dependent field vanishing
-  outside a fixed compact set has a complete suspension.
+* `TauCeti.isCompleteVectorField_timeDependentSuspensionField`: on a boundaryless Banach manifold,
+  a jointly `C¹` field vanishing outside a fixed compact set has a complete suspension.
 * `TauCeti.isCompleteVectorField_timeDependentSuspensionField_of_compactSpace`: on a compact
-  manifold every `C¹` time-dependent field has a complete suspension.
-* `TauCeti.hasMFDerivAt_timeDependentFlowOf_of_compactSpace`: on a compact manifold the curves of
-  the flow solve `γ' u = X u (γ u)` at all times.
+  boundaryless manifold every `C¹` time-dependent field has a complete suspension.
+* `TauCeti.hasMFDerivAt_timeDependentFlowOf_of_compactSpace`: on a compact boundaryless manifold
+  the curves of the flow solve `γ' u = X u (γ u)` at all times.
 * `TauCeti.timeDependentFlowDomain_eq_univ` and `TauCeti.timeDependentFlowOf_trans`: for a complete
   suspension, the flow is defined everywhere and satisfies the two-time composition law.
 * `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_sub`: for a complete suspension, the flow of
@@ -229,14 +229,15 @@ theorem isCompleteVectorField_timeDependentSuspensionField {K : Set M} (hK : IsC
     (hK.insert x) fun _ hu ↦ timeDependentFlowOf_mem_insert hX hXK hu.1
   rwa [mem_timeDependentFlowDomain, add_sub_cancel_left, mem_flowDomain] at h
 
-/-- **On a compact manifold every `C¹` time-dependent field has a complete suspension.** -/
+/-- **On a compact boundaryless manifold every `C¹` time-dependent field has a complete
+suspension.** -/
 theorem isCompleteVectorField_timeDependentSuspensionField_of_compactSpace [CompactSpace M] :
     IsCompleteVectorField (timeDependentSuspensionField X) :=
   isCompleteVectorField_timeDependentSuspensionField hX isCompact_univ fun _ _ hy ↦
     absurd (mem_univ _) hy
 
-/-- **On a compact manifold the curves of the time-dependent flow solve the equation at all
-times.** For every `s` and `x`, the curve `u ↦ timeDependentFlowOf X s u x` has velocity
+/-- **On a compact boundaryless manifold the curves of the time-dependent flow solve the equation
+at all times.** For every `s` and `x`, the curve `u ↦ timeDependentFlowOf X s u x` has velocity
 `X t (timeDependentFlowOf X s t x)` at every time `t`. -/
 theorem hasMFDerivAt_timeDependentFlowOf_of_compactSpace [CompactSpace M] :
     HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ timeDependentFlowOf X s u x) t

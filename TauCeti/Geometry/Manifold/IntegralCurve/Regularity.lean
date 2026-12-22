@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Analysis.ODE.Regularity
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Regularity of integral curves on parameter sets
+
+On a set with unique derivatives, `IsMIntegralCurveOn.contMDiffOn_one` gives C¹ regularity
+from continuity of the field along the curve, even on manifolds with boundary.
 
 An integral curve gains one derivative when its vector field is `C^n` at every point of
 the curve image and those points are interior to the manifold. Regularity is within any
@@ -47,6 +50,21 @@ namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- An integral curve is C¹ if the field along it is continuous. Unique derivatives on the
+parameter set identify the velocity lift with that field, including at boundary points. -/
+theorem _root_.IsMIntegralCurveOn.contMDiffOn_one [IsManifold I 1 M]
+    {γ : ℝ → M} {v : (x : M) → TangentSpace I x} {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : UniqueDiffOn ℝ s)
+    (hv : ContinuousOn (fun t ↦ (⟨γ t, v (γ t)⟩ : TangentBundle I M)) s) :
+    ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ s := by
+  let _ : IsManifold I ((0 : ℕ) + (1 : ℕ∞ω)) M := by simpa
+  refine contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 0) hs
+    (fun t ht ↦ (hγ t ht).mdifferentiableWithinAt) ?_
+  rw [Nat.cast_zero, contMDiffOn_zero_iff]
+  refine hv.congr fun t ht ↦ ?_
+  rw [curveVelocityLiftWithin_apply, curveVelocityWithin_eq_of_hasMFDerivWithinAt
+    (hγ t ht) (hs t ht)]
 
 /-- An integral curve is `C^(n + 1)` within any parameter set if the
 vector field is `C^n` at every point of the curve image and those points are interior to the

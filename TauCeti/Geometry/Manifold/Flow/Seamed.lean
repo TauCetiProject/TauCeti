@@ -28,21 +28,22 @@ identity seam and a `1`-periodic field the seamed solutions are the `1`-periodic
 seamed solution of the reversed field `(t, x) ↦ -X (1 - t) x` with seam `f`
 (`TauCeti.comp_one_sub_mem_seamedSolutions_iff`).
 
-When the suspension of `X` is complete, for instance on a compact manifold, every solution is a
-trajectory of the time-dependent flow `φ_t = timeDependentFlowOf X 0 t`. So evaluation at time `0`
-identifies the seamed solutions with the points at which the time-one map agrees with the seam,
-`φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism these are the fixed
-points of `f⁻¹ ∘ φ_1`, and a seamed solution is called nondegenerate when its start is a
-nondegenerate fixed point of `f⁻¹ ∘ φ_1`.
+When the suspension of `X` is complete, for instance on a compact boundaryless manifold, every
+solution is a trajectory of the time-dependent flow `φ_t = timeDependentFlowOf X 0 t`. So
+evaluation at time `0` identifies the seamed solutions with the points at which the time-one map
+agrees with the seam, `φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism
+these are the fixed points of `f⁻¹ ∘ φ_1`, and a seamed solution is called nondegenerate when its
+start is a nondegenerate fixed point of `f⁻¹ ∘ φ_1`.
 
 Seamed solutions are sorted by the path component of their seamed path in `SeamedPath f`. On a
 manifold these components are clopen (`TauCeti.SeamedPath.isClopen_pathComponent`), and the seamed
 path of the trajectory of `x` depends continuously on `x`. So the starts of the seamed solutions in
 a given component form a clopen subset of the set where `φ_1 = f`
-(`TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`). On a compact manifold this subset
-is compact, so if the seamed solutions in that component are nondegenerate there are only finitely
-many of them (`TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`); solutions in other
-components may be degenerate, and there may be infinitely many of them. If all seamed solutions are
+(`TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`). On a compact boundaryless
+manifold this subset is compact, so if the seamed solutions in that component are nondegenerate
+there are only finitely many of them
+(`TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`); solutions in other components may
+be degenerate, and there may be infinitely many of them. If all seamed solutions are
 nondegenerate, there are finitely many in all (`TauCeti.finite_seamedSolutions`).
 
 This is the seamed counterpart of `TauCeti.finite_contractiblePeriodicSolutions` in
@@ -68,11 +69,11 @@ This is the seamed counterpart of `TauCeti.finite_contractiblePeriodicSolutions`
 * `TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`: the starts of the seamed
   solutions in a path component of `SeamedPath f` form a clopen subset of the set where the
   time-one map agrees with the seam.
-* `TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`: on a compact manifold, a path
-  component of `SeamedPath f` contains only finitely many seamed solutions if they are all
+* `TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`: on a compact boundaryless manifold,
+  a path component of `SeamedPath f` contains only finitely many seamed solutions if they are all
   nondegenerate.
-* `TauCeti.finite_seamedSolutions`: on a compact manifold, there are only finitely many seamed
-  solutions if they are all nondegenerate.
+* `TauCeti.finite_seamedSolutions`: on a compact boundaryless manifold, there are only finitely
+  many seamed solutions if they are all nondegenerate.
 
 ## References
 

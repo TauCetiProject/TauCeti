@@ -83,15 +83,6 @@ argument consumes beyond these: the transverse covariant derivative of the radia
 determined by the constant speed of those geodesics.  As in the shared API, the variation is a
 function `F` together with its defining equation. -/
 
-/-- A radial curve of the variation has the squared speed of its initial velocity. -/
-private theorem inner_curveVelocity_radialVariation_self
-    (hF : ∀ u t : ℝ, F u t = riemannianExp I M p (t • (v + u • w))) {u t : ℝ}
-    (ht : t ∈ geodesicInterval I M p (v + u • w)) :
-    inner ℝ (curveVelocity I (F u) t) (curveVelocity I (F u) t) =
-      inner ℝ (v + u • w) (v + u • w) := by
-  rw [radialVariation_eq_maximalGeodesic hF u]
-  exact inner_curveVelocity_maximalGeodesic_self ht
-
 /-- **Metric compatibility along the radial variation.**  At a parameter of the central geodesic,
 the inner product of the covariant derivative along that geodesic of the variation field with the
 radial velocity is `⟪v, w⟫`.  It is half the transverse derivative at `u = 0` of the squared speed
@@ -115,8 +106,10 @@ private theorem inner_alongCurve_variationField_radialVariation
     eventually_mem_geodesicInterval_add_smul ht
   have heq : (fun u ↦ ‖curveVelocity I (F u) t‖ ^ 2) =ᶠ[nhds (0 : ℝ)]
       fun u ↦ inner ℝ (v + u • w) (v + u • w) :=
-    hnear.mono fun u hu ↦
-      (real_inner_self_eq_norm_sq _).symm.trans (inner_curveVelocity_radialVariation_self hF hu)
+    hnear.mono fun u hu ↦ by
+      dsimp only
+      rw [radialVariation_eq_maximalGeodesic hF u, norm_curveVelocity_maximalGeodesic hu,
+        real_inner_self_eq_norm_sq]
   have ha : HasDerivAt (fun u : ℝ ↦ v + u • w) w 0 := by
     simpa using (hasDerivAt_id (0 : ℝ)).smul_const w |>.const_add v
   have hderiv_eq := hleft.unique ((ha.inner ℝ ha).congr_of_eventuallyEq heq)

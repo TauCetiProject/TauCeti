@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Geodesics of a Riemannian manifold
@@ -57,6 +58,8 @@ with the rest of the acceleration API in
   `CovariantDerivative.IsGeodesicOn`, of the Levi-Civita connection; the connection-level results
   of `TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/AlongCurve/Geodesic.lean`
   specialize to them through it.
+* `TauCeti.Manifold.IsGeodesicCurveOn.eq_of_curveVelocityWithin_eq_zero`: if the velocity
+  vanishes once on a preconnected parameter set, the geodesic is constant there.
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom`: a geodesic together with its initial data, the point
   and velocity at parameter `0`, read off by `TauCeti.Manifold.IsGeodesicCurveOnFrom.base_eq` and
   `TauCeti.Manifold.IsGeodesicCurveOnFrom.velocity_eq`, with
@@ -268,6 +271,22 @@ theorem IsGeodesicCurveOn.eq_curveVelocityWithin_of_alongCurveWithin_eq_zero
     hτ ht hPτ
 
 /-! ### Constant curves -/
+
+/-- On a preconnected set a geodesic with zero velocity at one parameter is constant.
+Its velocity and the zero field are parallel, so they agree throughout the interval. -/
+theorem IsGeodesicCurveOn.eq_of_curveVelocityWithin_eq_zero
+    (hγ : IsGeodesicCurveOn I γ s) (hc : IsPreconnected s)
+    {a t : ℝ} (ha : a ∈ s) (ht : t ∈ s) (hzero : curveVelocityWithin I γ s a = 0) :
+    γ t = γ a := by
+  refine hc.apply_eq_of_hasMFDerivWithinAt_zero (I := I) isOpen_univ hγ.continuousOn
+    (fun u hu _ ↦ ?_) ha (mem_univ _) ht
+  have h := hγ.eq_curveVelocityWithin_of_alongCurveWithin_eq_zero
+    (P := fun _ ↦ 0) hc
+    (fun _ _ ↦ by simp only [sectionCoord_fun_zero]; exact differentiableWithinAt_const _)
+    (fun _ _ ↦ alongCurveWithin_zero _ _ _ _) ha hu hzero.symm
+  have hd := hasMFDerivWithinAt_curveVelocityWithin (hγ.mdifferentiableOn u hu)
+  rw [← h, ContinuousLinearMap.smulRight_zero] at hd
+  exact hd
 
 /-- **A constant curve is a geodesic.**  Its covariant acceleration vanishes. -/
 theorem isGeodesicCurveOn_const (hs : UniqueDiffOn ℝ s) (x : M) :

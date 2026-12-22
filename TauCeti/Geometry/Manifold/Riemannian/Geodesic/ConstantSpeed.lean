@@ -226,9 +226,9 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+variable [FiniteDimensional ℝ E]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The squared speed of a maximal geodesic equals the squared norm of its initial velocity at
 every point of its maximal interval. -/
@@ -237,17 +237,13 @@ theorem inner_curveVelocity_maximalGeodesic_self [T2Space M]
     (ht : t ∈ geodesicInterval I M p v) :
     inner ℝ (curveVelocity I (maximalGeodesic I M p v) t)
         (curveVelocity I (maximalGeodesic I M p v) t) = inner ℝ v v := by
-  have hgeo := isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v
-  have hsquared := hgeo.isGeodesicCurveOn.inner_curveVelocityWithin_self_eq
-    isPreconnected_geodesicInterval ht zero_mem_geodesicInterval
-  have ht_nhds := isOpen_geodesicInterval.mem_nhds ht
-  have hzero_nhds := isOpen_geodesicInterval.mem_nhds
-    (zero_mem_geodesicInterval (I := I) (M := M) (p := p) (v := v))
-  rw [curveVelocityWithin_of_mem_nhds ht_nhds,
-    curveVelocityWithin_of_mem_nhds hzero_nhds] at hsquared
-  have hinitial := congrArg (fun z : TangentBundle I M ↦ inner ℝ z.snd z.snd) hgeo.initial_eq
-  rw [curveVelocityWithin_of_mem_nhds hzero_nhds] at hinitial
-  exact hsquared.trans hinitial
+  have h0 := zero_mem_geodesicInterval_of_mem ht
+  have hsquared := (isGeodesicCurveOn_maximalGeodesic p v).inner_curveVelocityWithin_self_eq
+    isPreconnected_geodesicInterval ht h0
+  have hinitial := maximalIntegralCurve_geodesicSpray h0
+  rw [maximalIntegralCurve_zero] at hinitial
+  rw [← curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ht), hsquared]
+  exact congrArg (fun z : TangentBundle I M ↦ inner ℝ z.snd z.snd) hinitial.symm
 
 /-- The speed of a maximal geodesic equals the norm of its initial velocity throughout its
 maximal interval. -/
@@ -278,7 +274,7 @@ squared norm of its initial velocity times the duration. -/
 theorem energy_maximalGeodesic [T2Space M] {p : M} {v : TangentSpace I p} {a b : ℝ}
     (ha : a ∈ geodesicInterval I M p v) (hb : b ∈ geodesicInterval I M p v) :
     energy I (maximalGeodesic I M p v) a b = (b - a) * ‖v‖ ^ 2 / 2 := by
-  rw [(isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn.energy_eq
+  rw [(isGeodesicCurveOn_maximalGeodesic p v).energy_eq
       (isPreconnected_geodesicInterval.ordConnected.uIcc_subset ha hb),
     curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ha),
     norm_curveVelocity_maximalGeodesic ha]

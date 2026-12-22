@@ -87,7 +87,7 @@ variable {B G F : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -108,7 +108,7 @@ def horizontalExtension (x₀ : ManifoldTotalSpace G P) (c : G → F) (y : Manif
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {x₀ : ManifoldTotalSpace G P}
   {c : G → F}
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [T2Space G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] in
 /-- The chosen path from the base point of `x₀` to that of `y`, its rests and its transport. -/
 private theorem horizontalExtension_spec (y : ManifoldTotalSpace G P) :

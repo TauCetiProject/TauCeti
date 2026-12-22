@@ -79,7 +79,7 @@ include hF in
 connected base and for finite-dimensional `H¹_A(B; ad P)`:
 `dim T_fr + dim 𝔤^(Ad ρ) = dim H¹_A + dim 𝔤`, where `𝔤^(Ad ρ)` is the space of
 invariants of the adjoint action of the holonomy representation `ρ` of `π₁(B, b)` based at `x₀`. -/
-theorem finrank_add_finrank_invariants_eq [CompleteSpace EG] [BoundarylessManifold IG G]
+theorem finrank_add_finrank_invariants_eq [CompleteSpace EG]
     [FiniteDimensional ℝ (adCohomologyOne hβ hA)]
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
     (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :

@@ -183,7 +183,7 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
   conv_lhs => rw [← hconst]
   exact Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv _ _
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+variable [CompleteSpace EG] [T2Space G]
 
 include hβ in
 /-- **The holonomy invariants of a flat connection are the invariants of `𝔤_(Ad ρ)`.** Over a

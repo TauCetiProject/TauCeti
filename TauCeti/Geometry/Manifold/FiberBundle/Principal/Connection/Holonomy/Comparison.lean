@@ -88,7 +88,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {P' : B → Type*} [TopologicalSpace (TotalSpace G P')] [∀ b, TopologicalSpace (P' b)]
@@ -146,7 +146,7 @@ private theorem proj_holonomyComparison (y : ManifoldTotalSpace G P') :
 
 include hhol
 
-omit hA hA' [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P]
+omit hA hA' [CompleteSpace EG] [T2Space G] [PrincipalBundle G P]
   [PrincipalBundle G P'] [PreconnectedSpace B] in
 /-- The hypothesis on the holonomies with the roles of `A` and `A'` exchanged and `g⁻¹` in place
 of `g`. -/

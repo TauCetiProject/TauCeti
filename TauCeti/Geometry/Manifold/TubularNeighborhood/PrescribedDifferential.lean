@@ -163,10 +163,6 @@ private theorem zeroSection_mem_transportedNormalExpDomain (q : Q) :
   rw [map_zero, map_zero]
   exact Manifold.zero_mem_expDomain (I := K) (M := N) (g q)
 
-end
-
-variable [IsManifold K 3 N]
-  [IsContMDiffRiemannianBundle K 2 F (fun y : N ↦ TangentSpace K y)] in
 /-- The transported normal exponential sends the zero section to `g`. -/
 private theorem transportedNormalExp_zeroSection (q : Q) :
     transportedNormalExp i hn A (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) q) =
@@ -174,6 +170,8 @@ private theorem transportedNormalExp_zeroSection (q : Q) :
   rw [transportedNormalExp_eq]
   exact Bundle.riemannianExp_fiberwise_zeroSection
     (fun q ↦ (A q).comp (i.normalRepresentative q hn)) q
+
+end
 
 end Transport
 

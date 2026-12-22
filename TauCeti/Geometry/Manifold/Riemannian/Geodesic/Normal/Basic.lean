@@ -22,9 +22,10 @@ neighbourhood* of `p`. Defining the domain and establishing its radial membershi
 require a `C²` manifold with a `C¹` metric. Smooth local invertibility of the exponential map
 is part of the normal-domain hypothesis.
 
-For smooth data on a boundaryless Hausdorff manifold the differential of `exp_p` at the origin
-is the identity, so the inverse function theorem gives a normal ball at every point. On a normal
-neighbourhood the restricted exponential map has an inverse, the Riemannian logarithm `log_p`,
+On a boundaryless Hausdorff manifold with a `C³` atlas and a `C²` metric, the differential of
+`exp_p` at zero is the identity, as is that of the logarithm at the centre of a normal
+neighbourhood. With smooth data the inverse function theorem gives a normal ball at every point.
+The restricted exponential map has an inverse, the Riemannian logarithm `log_p`,
 which is again smooth; it is the chart underlying normal coordinates, and it turns a point of the
 normal neighbourhood into the initial velocity of the radial geodesic reaching it.
 
@@ -296,12 +297,6 @@ theorem isInvertible_mfderiv_riemannianExp_comp_val (h : IsNormalDomain I M p U)
   exact ((h.isLocalDiffeomorphOn ⟨v, h.mem_opens.1 v.property⟩).isInvertible_mfderiv (by simp)).comp
     ContinuousLinearMap.isInvertible_equiv
 
-end
-
-section
-
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The base point belongs to every normal neighbourhood. -/
 theorem self_mem_image (h : IsNormalDomain I M p U) : p ∈ riemannianExp I M p '' U :=
@@ -325,6 +320,12 @@ theorem image_mem_nhds (h : IsNormalDomain I M p U) :
     riemannianExp I M p '' U ∈ 𝓝 p :=
   h.isOpen_image.mem_nhds h.self_mem_image
 
+end
+
+section
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 variable [T2Space M]
 
 /-- **The radial segment of a normal domain is a geodesic on `[0, 1]`.** -/
@@ -611,18 +612,16 @@ theorem isInvertible_mfderiv_riemannianLog (h : IsNormalDomain I M p U)
     (h.mfderiv_riemannianLog_comp_mfderiv_riemannianExp hv)
     (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hv)
 
-end
-
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
 /-- The logarithm vanishes at the base point. -/
 @[simp] theorem riemannianLog_self (h : IsNormalDomain I M p U) :
     riemannianLog I M p U p = 0 := by
   have h0 := h.riemannianLog_riemannianExp h.zero_mem
   rwa [riemannianExp_zero] at h0
 
-variable [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] [T2Space M]
+end
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] [T2Space M]
 
 /-- **The logarithm of the base point along a radial geodesic.** If `v` lies in the domain of
 `exp_p` and `-d(exp_p)_v v` lies in a normal domain `V` at `exp_p v`, then `log_{exp_p v} p` is
@@ -676,7 +675,7 @@ theorem mvfderiv_comp_riemannianLog_self (h : IsNormalDomain I M p U)
       have hcomp' : MDifferentiableAt I 𝓘(ℝ) (P ∘ riemannianLog I M p U)
           (riemannianExp I M p 0) := by simpa only [riemannianExp_zero] using hcomp
       have hd := hcomp'.comp 0
-        ((contMDiffAt_riemannianExp (zero_mem_expDomain p)).mdifferentiableAt (by simp))
+        ((contMDiffAt_one_riemannianExp (zero_mem_expDomain p)).mdifferentiableAt (by simp))
       exact hP (heq.mdifferentiableAt_iff.mp hd).differentiableAt
     rw [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hnot,
       fderiv_zero_of_not_differentiableAt hP, ContinuousLinearMap.comp_zero]
@@ -762,12 +761,6 @@ theorem IsNormalDomain.mapsTo_radialGeodesicHomotopy {q : M} {U : Set (TangentSp
   rintro ⟨s, x⟩ ⟨hs, hx⟩
   exact ⟨s • riemannianLog I M q U x, hq.smul_mem (riemannianLog_mem hx) hs.1 hs.2, rfl⟩
 
-end
-
-section
-
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The radial homotopy starts at its centre. -/
 @[simp]
@@ -782,23 +775,22 @@ theorem IsNormalDomain.radialGeodesicHomotopy_self_right {q : M} {U : Set (Tange
     radialGeodesicHomotopy I M q U (s, q) = q := by
   simp [radialGeodesicHomotopy, hq.riemannianLog_self]
 
+end
+
+section
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 variable [I.Boundaryless] [T2Space M]
 
 /-- When `U` is a normal domain at `q`, the natural domain of `radialGeodesicHomotopy` is open in
 `ℝ × M`. -/
 theorem IsNormalDomain.isOpen_radialGeodesicHomotopyDomain {q : M} {U : Set (TangentSpace I q)}
     (hq : IsNormalDomain I M q U) :
-    IsOpen (radialGeodesicHomotopyDomain I M q U) := by
-  let V := riemannianExp I M q '' U
-  have hcont : ContinuousOn (fun p : ℝ × M ↦ p.1 • riemannianLog I M q U p.2) (univ ×ˢ V) :=
-    continuousOn_fst.smul (hq.continuousOn_riemannianLog.comp continuousOn_snd fun _ hp ↦ hp.2)
-  have hopen := hcont.isOpen_inter_preimage (isOpen_univ.prod hq.isOpen_image) (isOpen_expDomain q)
-  have heq : (univ ×ˢ V) ∩
-      (fun p : ℝ × M ↦ p.1 • riemannianLog I M q U p.2) ⁻¹' expDomain I M q =
-      radialGeodesicHomotopyDomain I M q U := by
-    ext ⟨s, x⟩
-    simp [radialGeodesicHomotopyDomain, V]
-  rwa [← heq]
+    IsOpen (radialGeodesicHomotopyDomain I M q U) :=
+  isOpen_setOfPred_smul_mem_expDomain (fun _ : M ↦ q) (riemannianLog I M q U) hq.isOpen_image
+    ((FiberBundle.continuous_totalSpaceMk E (TangentSpace I) q).comp_continuousOn
+      hq.continuousOn_riemannianLog)
 
 end
 
@@ -834,13 +826,13 @@ variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [J.Boundaryless]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [T2Space N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsManifold J ∞ N]
-  [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsManifold J 3 N]
+  [IsContMDiffRiemannianBundle J 2 F (fun y : N ↦ TangentSpace J y)]
 
 /-- The Fréchet derivative at `0` of the normal-coordinate representative
 `u ↦ log_{f p} (f (exp_p u))` of a map `f : M → N` differentiable at `p` is `df_p`. -/

@@ -40,7 +40,7 @@ evaluation at `x₀`, a homomorphism from the stabilizer to `G`
 statement that the based gauge group acts freely on connections, and it identifies the
 stabilizer of `A` with a subgroup of `G`. No flatness or irreducibility of `A` and no compactness
 of `G` or of the base is needed; as for the existence of horizontal lifts, `G` is modelled on a
-complete space and has no boundary. For the trivial bundle whose gauge group is the group of units
+complete space. For the trivial bundle whose gauge group is the group of units
 of the smooth functions into a normed algebra, the same statement is
 `TauCeti.eq_one_of_mgaugeAction_eq_self`, proved there by uniqueness for linear differential
 equations; here the bundle may be nontrivial and `G` is an arbitrary Lie group.
@@ -186,7 +186,7 @@ end IsConnectionForm
 
 /-! ### Invariance under parallel transport and based gauge transformations -/
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+variable [CompleteSpace EG] [T2Space G]
 
 namespace IsConnectionForm
 

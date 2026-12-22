@@ -98,16 +98,14 @@ private theorem riemannianExpCone_circleMap (p : M) (U : Set (TangentSpace I p))
   congr 1
   simp [circleMap, Circle.coe_exp, real_smul]
 
-end
-
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
 /-- The centre of the cone maps to the base point of the exponential. -/
 @[simp]
 theorem riemannianExpCone_zero (p : M) (U : Set (TangentSpace I p))
     (γ : sphere (0 : ℂ) 1 → M) :
     riemannianExpCone I p U γ 0 = p := by
   rw [riemannianExpCone_def, Function.comp_apply, sphereCone_zero, riemannianExp_zero]
+
+end
 
 variable [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]

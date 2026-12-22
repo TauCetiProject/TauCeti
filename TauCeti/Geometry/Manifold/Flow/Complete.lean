@@ -45,9 +45,10 @@ make completeness available without choosing a global flow or assuming finite di
   their return times.
 * `TauCeti.isCompleteVectorField_of_exists_isMIntegralCurveOn`: the uniform-time completeness
   criterion.
-* `TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`: compactly supported fields are
-  complete.
-* `TauCeti.isCompleteVectorField_of_compactSpace`: fields on compact manifolds are complete.
+* `TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`: compactly supported `C¹` fields on
+  boundaryless Banach manifolds are complete.
+* `TauCeti.isCompleteVectorField_of_compactSpace`: `C¹` fields on compact Hausdorff
+  boundaryless manifolds are complete.
 * `TauCeti.isCompleteVectorField_of_isCompact_preimage_singleton`,
   `TauCeti.isCompleteVectorField_of_isProperMap`: fields whose maximal integral curves stay in
   the compact fibres of a map, for instance of a proper map, are complete.

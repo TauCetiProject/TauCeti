@@ -192,7 +192,7 @@ end IsConnectionForm
 
 /-! ### Invariance under parallel transport and holonomy -/
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+variable [CompleteSpace EG] [T2Space G]
 
 namespace IsConnectionForm
 
@@ -252,7 +252,7 @@ end IsConnectionForm
 
 section Evaluation
 
-omit [CompleteSpace EG] [BoundarylessManifold IG G]
+omit [CompleteSpace EG]
 
 variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)

@@ -20,11 +20,11 @@ import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 Let `γ : ℝ → M` be a curve in a Riemannian manifold and `V` a tangent field along `γ`. The
 **exponential variation** `TauCeti.Manifold.exponentialVariation I γ V` is the two-parameter
-family `(s, t) ↦ exp_(γ t) (s • V t)`. On a `C³` manifold with a `C²` metric its central curve
+family `(s, t) ↦ exp_(γ t) (s • V t)`. On a `C²` manifold with a `C¹` metric its central curve
 is `γ`, even with boundary or without a Hausdorff assumption.
 
 For the following results assume in addition that `M` is boundaryless and Hausdorff.
-At this same `C³`/`C²` regularity the variation field is `V`. For each `t` the transverse
+At `C³`/`C²` regularity the variation field is `V`. For each `t` the transverse
 curve `s ↦ exp_(γ t) (s • V t)` is the maximal geodesic from `γ t` with initial velocity
 `V t` on its geodesic interval. If the lift of `V` to the tangent bundle is continuous
 on an open set `S`, the pairs `(s, t)` with `t ∈ S` and `s • V t` in the exponential domain
@@ -169,18 +169,18 @@ theorem exists_contMDiffAt_exponentialVariation_eqOn {k : ℕ} {a b : ℝ}
   refine ⟨fun t ↦ (σ t).proj, fun t ↦ (σ t).snd, hσ, fun t ht ↦ hEq ht, fun s t ht ↦ ?_⟩
   exact congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj (s • z.snd)) (hEq ht)
 
+/-- The central curve of the exponential variation is the original curve. -/
+@[simp]
+theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by
+  funext t
+  rw [exponentialVariation_apply, riemannianExp_zero_smul]
+
 end
 
 section
 
 variable [IsManifold I 3 M]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-
-/-- The central curve of the exponential variation is the original curve. -/
-@[simp]
-theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by
-  funext t
-  rw [exponentialVariation_apply, riemannianExp_zero_smul]
 
 variable [I.Boundaryless] [T2Space M]
 

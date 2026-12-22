@@ -36,8 +36,9 @@ interval up to its endpoints, so no extension of the geodesic beyond its interva
   `C^(n + 2)` and its Riemannian metric is `C^(n + 1)`, with
   `TauCeti.Manifold.contMDiff_one_geodesicSpray` the `C^1` case consumed by the integral-curve
   API and `TauCeti.Manifold.contMDiff_infty_geodesicSpray` the smooth case used for geodesic flows.
-* `TauCeti.Manifold.isGeodesicCurveOn_proj_of_isMIntegralCurveOn`: every spray integral curve
-  on a set with unique derivatives projects to a geodesic.
+* `IsMIntegralCurveOn.isGeodesicCurveOn_proj`: every spray integral curve on a set with unique
+  derivatives projects to a geodesic. A `C²` manifold with a `C¹` metric suffices since the
+  spray only needs to be continuous.
 * `IsMIntegralCurveOn.isGeodesicCurveOnFrom_proj`: its initial data are encoded by its value
   at zero, including for nondegenerate closed parameter intervals.
 * `TauCeti.Manifold.IsGeodesicCurveOn.contMDiffOn_of_le`: a geodesic of a `C^(n + 1)` metric on a
@@ -202,21 +203,24 @@ theorem contMDiff_infty_geodesicSpray [IsManifold I ∞ M]
 /-- **The base curve of an integral curve of the geodesic spray is a geodesic.** The integral
 curve equation supplies `C²` regularity within any parameter set with unique derivatives;
 no regularity of the projection needs to be assumed separately. -/
-theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [I.Boundaryless] [IsManifold I 3 M]
-    [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+theorem _root_.IsMIntegralCurveOn.isGeodesicCurveOn_proj [IsManifold I 2 M]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
     {z : ℝ → TangentBundle I M} {s : Set ℝ}
-    (hs : UniqueDiffOn ℝ s) (hz : IsMIntegralCurveOn z (geodesicSpray I M) s) :
+    (hz : IsMIntegralCurveOn z (geodesicSpray I M) s) (hs : UniqueDiffOn ℝ s) :
     IsGeodesicCurveOn I (fun t ↦ (z t).proj) s := by
-  have : IsManifold I (2 + 1) M := IsManifold.of_le (n := 3) (by norm_num)
-  let _ : ContMDiffVectorBundle 2 E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  have hz2 := contMDiffOn_two_of_isMIntegralCurveOn hz
-    (fun _ _ ↦ (contMDiff_one_geodesicSpray (I := I) (M := M)).contMDiffAt)
+  -- The continuous spray makes its trajectory C¹. This trajectory is the velocity lift
+  -- of its projection, which therefore gains one further derivative.
+  have hv := (contMDiff_geodesicSpray (I := I) (M := M) (n := 0) (m := 2) (k := 1)
+    (by simp) (by simp)).continuous
+  have hz1 := hz.contMDiffOn_one hs (hv.comp_continuousOn hz.continuousOn)
+  have heq : EqOn (curveVelocityLiftWithin I (fun t ↦ (z t).proj) s) z s :=
+    fun t ht ↦ (eq_curveVelocityLiftWithin_of_isMIntegralCurveOn (hs t ht) hz ht).symm
+  let _ : IsManifold I ((1 : ℕ) + (1 : ℕ∞ω)) M := by simpa [one_add_one_eq_two]
   have hbase : ContMDiffOn 𝓘(ℝ, ℝ) I 2 (fun t ↦ (z t).proj) s :=
-    (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x)
-      (IB := I) (n := (2 : ℕ∞ω))).comp_contMDiffOn hz2
-  exact (isMIntegralCurveOn_curveVelocityLiftWithin_iff hs hbase).1
-    (hz.congr fun t ht ↦ (eq_curveVelocityLiftWithin_of_isMIntegralCurveOn (hs t ht) hz ht).symm)
+    contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 1) hs
+      (((Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x) (n := 1)).comp_contMDiffOn
+        hz1).mdifferentiableOn one_ne_zero) (hz1.congr heq)
+  exact (isMIntegralCurveOn_curveVelocityLiftWithin_iff hs hbase).1 (hz.congr heq)
 
 /-! ### Regularity of geodesics -/
 
@@ -346,8 +350,8 @@ namespace IsMIntegralCurveOn
 
 open TauCeti.Manifold
 
-variable [I.Boundaryless] [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The projection of an integral curve of the geodesic spray on a parameter set with unique
 derivatives is the geodesic whose initial data are encoded by its value at zero. -/
@@ -356,7 +360,7 @@ theorem isGeodesicCurveOnFrom_proj
     (hz : IsMIntegralCurveOn z (geodesicSpray I M) s) (hs : UniqueDiffOn ℝ s)
     (h0s : (0 : ℝ) ∈ s) (h0 : z 0 = w) :
     IsGeodesicCurveOnFrom I (fun t ↦ (z t).proj) s w.proj w.snd := by
-  refine ⟨isGeodesicCurveOn_proj_of_isMIntegralCurveOn hs hz, h0s, ?_⟩
+  refine ⟨hz.isGeodesicCurveOn_proj hs, h0s, ?_⟩
   simpa only [curveVelocityLiftWithin_apply] using
     (eq_curveVelocityLiftWithin_of_isMIntegralCurveOn (hs 0 h0s) hz h0s).symm.trans h0
 

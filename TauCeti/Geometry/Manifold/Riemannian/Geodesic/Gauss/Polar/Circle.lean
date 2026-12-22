@@ -41,8 +41,8 @@ normal domain a geodesic circle of nonzero radius is injective on each period.
   `TauCeti.Manifold.pathELength_geodesicCircle_add_two_pi`: the polar Jacobian is `2π`-periodic in
   the angle, and the length of a full turn is `∫ θ in 0..2π, j(r, θ)`, whatever the initial angle.
 * `TauCeti.Manifold.periodic_geodesicCircle` and
-  `TauCeti.Manifold.IsNormalDomain.injOn_geodesicCircle`: a geodesic circle is `2π`-periodic, and
-  inside a normal domain it is injective on each half-open angular interval of length `2π`.
+  `Set.InjOn.geodesicCircle`: a nonzero-radius circle is injective on a half-open arc of
+  length at most `2π` wherever the exponential is injective.
 
 All domains of the exponential map remain explicit.
 
@@ -86,25 +86,24 @@ theorem geodesicCircle_def (r θ : ℝ) :
 theorem periodic_geodesicCircle (r : ℝ) : Periodic (geodesicCircle b r) (2 * π) := fun θ ↦ by
   rw [geodesicCircle_def, geodesicCircle_def, periodic_circleMap 0 1 θ]
 
-/-- Inside a normal domain, a geodesic circle of nonzero radius is injective on each half-open
-angular interval of length `2π`. -/
-theorem IsNormalDomain.injOn_geodesicCircle {U : Set (TangentSpace I p)}
-    (h : IsNormalDomain I M p U) (hr : r ≠ 0) (θ₀ : ℝ)
-    (hmem : ∀ θ ∈ Ico θ₀ (θ₀ + 2 * π), r • b (circleMap 0 1 θ) ∈ U) :
-    InjOn (geodesicCircle b r) (Ico θ₀ (θ₀ + 2 * π)) := by
+/-- On a half-open angular interval of length at most `2π`, an injective exponential maps
+a circular arc of nonzero radius injectively. -/
+theorem _root_.Set.InjOn.geodesicCircle {U : Set (TangentSpace I p)}
+    (h : InjOn (riemannianExp I M p) U) (b : ℂ →ₗᵢ[ℝ] TangentSpace I p)
+    (hr : r ≠ 0) {a c : ℝ} (hac : c - a ≤ 2 * π)
+    (hmem : ∀ θ ∈ Ico a c, r • b (circleMap 0 1 θ) ∈ U) :
+    InjOn (TauCeti.Manifold.geodesicCircle b r) (Ico a c) := by
   intro θ hθ φ hφ heq
   rw [geodesicCircle_def, geodesicCircle_def] at heq
-  exact injOn_circleMap_of_abs_sub_le' one_ne_zero (by linarith) hθ hφ
-    (b.injective (smul_right_injective _ hr (h.injOn (hmem θ hθ) (hmem φ hφ) heq)))
+  exact injOn_circleMap_of_abs_sub_le' one_ne_zero hac hθ hφ
+    (b.injective (smul_right_injective _ hr (h (hmem θ hθ) (hmem φ hφ) heq)))
 
-end
-
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
 /-- The geodesic circle of radius zero is constant at the centre. -/
 @[simp] theorem geodesicCircle_zero (θ : ℝ) :
     geodesicCircle b 0 θ = p := by
   rw [geodesicCircle_def, riemannianExp_zero_smul]
+
+end
 
 variable [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]

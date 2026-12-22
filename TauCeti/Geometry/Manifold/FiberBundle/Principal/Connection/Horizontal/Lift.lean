@@ -136,13 +136,15 @@ namespace TauCeti
 
 namespace PrincipalBundle
 
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -258,7 +260,7 @@ private structure IsLiftOn (n : ℕ∞) (γ : ℝ → B) (s : ℝ) (p₀ : Manif
   proj_eq : ∀ t ∈ J, proj G P (q t) = γ t
   apply_eq : q s = p₀
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+omit [CompleteSpace EG] [T2Space G] in
 /-- Two horizontal lifts through the same point on open intervals agree on their overlap. -/
 private theorem IsLiftOn.eqOn (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n) {γ : ℝ → B}
     {s : ℝ} {p₀ : ManifoldTotalSpace G P} {J₁ J₂ : Set ℝ} {q₁ q₂ : ℝ → ManifoldTotalSpace G P}
@@ -274,7 +276,7 @@ private theorem IsLiftOn.eqOn (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤
     (fun t ht ↦ h₂.mem_horizontalDistribution t ht.2) ⟨h₁.mem, h₂.mem⟩
     (h₁.apply_eq.trans h₂.apply_eq.symm)
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [T2Space G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] in
 /-- A map which near every point of an open set `J` agrees with a `C^n` map that is horizontal and
 lies over `γ` near that point is `C^n`, horizontal and over `γ` on `J`. -/
@@ -326,7 +328,7 @@ private theorem exists_isLiftOn_of_mem_closure (hA : IsConnectionForm A) {n : �
       hq'h x hx, hq'p x hx⟩
 
 /-- **Existence of horizontal lifts.** Let `A` be a connection form on a smooth principal bundle
-whose structure group is modelled on a complete space without boundary. Every `C^(n + 1)` path
+whose structure group is modelled on a complete space. Every `C^(n + 1)` path
 `γ : ℝ → B` in the base, `1 ≤ n`, has a `C^n` horizontal lift through every point `p₀` over `γ s`:
 a `C^n` curve `p` in the total space over `γ`, horizontal for `A`, with `p s = p₀`. The lift is
 defined for all times, without any compactness of the base or of the structure group: in local
@@ -377,7 +379,7 @@ theorem existsUnique_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} (hn 
     hA.eq_of_isHorizontalMap hpd' (hpd.mdifferentiable hn0) (fun t ↦ (hpp' t).trans (hpp t).symm)
       hph' hph (hps'.trans hps.symm)⟩
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+omit [CompleteSpace EG] [T2Space G] in
 /-- **Uniqueness of horizontal local sections.** Two horizontal local sections of a connection form
 which agree at a point of a preconnected open set contained in both of their domains agree on that
 set. -/
@@ -734,7 +736,7 @@ theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnec
   rw [ContinuousLinearMap.coe_coe, mfderiv_comp_apply t (hsd t) (hγd t)]
   exact hs.mfderiv_mem _ (hγU t) _
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+omit [CompleteSpace EG] [T2Space G] in
 /-- **Horizontal local sections agree near a common value.** Two horizontal local sections over
 open sets of a base without boundary which agree at a point `b` agree on a neighbourhood of `b`. -/
 theorem eventuallyEq_of_apply_eq [IB.Boundaryless] {V : Set B} {t : B → ManifoldTotalSpace G P}

@@ -25,7 +25,7 @@ fibre bundles. The results here describe its trajectories: each is determined by
 a trajectory of `W`, and its value at time `0` in a fibre. A trajectory of `V` over a trajectory
 of `W` running from a nondegenerate critical point `x` of `g` to another one `y` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞` when it stays in a compact set,
-and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
+and to a point of the fibre over `x` as `t → -∞` when `M` is compact and boundaryless.
 
 * **Projection.** `f` maps integral curves of `V` to integral curves of `W`
   (`TauCeti.IsRiemannianSubmersion.isMIntegralCurveOn_comp`), so the maximal flow of `V` covers
@@ -43,7 +43,7 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   compact set, then the latter converges to a point of `f ⁻¹' {x}`, exponentially fast in the
   Riemannian distance (`TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`), and on
-  a compact `M` the same holds in backward time (`TauCeti.IsRiemannianSubmersion.` +
+  a compact boundaryless `M` the same holds in backward time (`TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`).
   The critical fibre need not be a single point, so the Morse decay estimates do not apply to `V`
   directly. Instead the tail length of the lift equals that of the base trajectory, which the
@@ -51,9 +51,10 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   `IsRiemannianSubmersion.exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp`),
   and a curve whose tail lengths tend to zero converges to each of its cluster points
   (`TauCeti.Manifold.tendsto_of_mapClusterPt_of_forall_pathELength_le`).
-* **Stable and unstable sets of the critical fibres.** On a compact `M`, the points whose
-  trajectory converges in forward, respectively backward, time into the fibre over a nondegenerate
-  critical point `x` are exactly the preimage of the stable, respectively unstable, set of `x`
+* **Stable and unstable sets of the critical fibres.** On a compact boundaryless `M`, the points
+  whose trajectory converges in forward, respectively backward, time into the fibre over a
+  nondegenerate critical point `x` are exactly the preimage of the stable, respectively unstable,
+  set of `x`
   (`TauCeti.IsRiemannianSubmersion.setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.` +
   `setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp`).
@@ -211,8 +212,8 @@ theorem pathELength_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M
 /-! ### Lifting trajectories -/
 
 /-- **Horizontal lifting of trajectories.** If `-grad (g ∘ f)` is complete, as on a compact
-manifold, its global trajectories correspond to the pairs of a global trajectory `c` of
-`-grad g` and a point of the fibre of `f` over `c 0`: a trajectory `γ` corresponds to
+boundaryless manifold, its global trajectories correspond to the pairs of a global trajectory `c`
+of `-grad g` and a point of the fibre of `f` over `c 0`: a trajectory `γ` corresponds to
 `(f ∘ γ, γ 0)`, and `(c, z)` to the maximal trajectory through `z`, which lies over `c`. -/
 def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
     (hV : IsCompleteVectorField (-mgradient I (g ∘ f))) :
@@ -365,10 +366,10 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
         ring_nf
 
 /-- **Lifted trajectories converge into the critical fibre in backward time too.** On a compact
-manifold, if the trajectory of `-grad g` through `f z` converges as `t → -∞` to a nondegenerate
-critical point `x` of `g`, then the trajectory `γ` of `-grad (g ∘ f)` through `z` converges as
-`t → -∞` to a point `z'` of the fibre over `x`, and the Riemannian distance from `γ t` to `z'` is
-at most `C * exp (μ * t)` for some `μ, C > 0` and all `t` near `-∞`. -/
+boundaryless manifold, if the trajectory of `-grad g` through `f z` converges as `t → -∞` to a
+nondegenerate critical point `x` of `g`, then the trajectory `γ` of `-grad (g ∘ f)` through `z`
+converges as `t → -∞` to a point `z'` of the fibre over `x`, and the Riemannian distance from
+`γ t` to `z'` is at most `C * exp (μ * t)` for some `μ, C > 0` and all `t` near `-∞`. -/
 theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
     [CompactSpace M] (hg : ContMDiff J 𝓘(ℝ) 2 g) {x : N}
     (hx : IsManifoldNondegenerateCriticalPoint J g x) {z : M}
@@ -409,9 +410,10 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   · filter_upwards [hbot.eventually hrate] with t ht
     simpa [Function.comp_def, mul_comm μ t] using ht
 
-/-- **The stable set of a nondegenerate critical fibre.** On a compact manifold, the points whose
-trajectory under `-grad (g ∘ f)` converges to a point of the fibre over a nondegenerate critical
-point `x` of `g` are exactly the preimage under `f` of the stable set of `x` for `-grad g`. -/
+/-- **The stable set of a nondegenerate critical fibre.** On a compact boundaryless manifold, the
+points whose trajectory under `-grad (g ∘ f)` converges to a point of the fibre over a
+nondegenerate critical point `x` of `g` are exactly the preimage under `f` of the stable set of
+`x` for `-grad g`. -/
 theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp [CompactSpace M]
     (hg : ContMDiff J 𝓘(ℝ) 2 g) {x : N} (hx : IsManifoldNondegenerateCriticalPoint J g x) :
     {z | ∃ z' ∈ f ⁻¹' {x},
@@ -428,10 +430,10 @@ theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp [CompactSpa
         hx hconv isCompact_univ (mapsTo_univ _ _)
     exact ⟨z', hz', hγ⟩
 
-/-- **The unstable set of a nondegenerate critical fibre.** On a compact manifold, the points
-whose trajectory under `-grad (g ∘ f)` converges in backward time to a point of the fibre over a
-nondegenerate critical point `x` of `g` are exactly the preimage under `f` of the unstable set of
-`x` for `-grad g`. -/
+/-- **The unstable set of a nondegenerate critical fibre.** On a compact boundaryless manifold,
+the points whose trajectory under `-grad (g ∘ f)` converges in backward time to a point of the
+fibre over a nondegenerate critical point `x` of `g` are exactly the preimage under `f` of the
+unstable set of `x` for `-grad g`. -/
 theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp [CompactSpace M]
     (hg : ContMDiff J 𝓘(ℝ) 2 g) {x : N} (hx : IsManifoldNondegenerateCriticalPoint J g x) :
     {z | ∃ z' ∈ f ⁻¹' {x},

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.Basic
+public import TauCeti.Geometry.Lie.Interior
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
@@ -15,7 +16,7 @@ import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 /-!
 # The right evolution of a curve in the Lie algebra
 
-Let `G` be a real Lie group modelled on a complete normed space `E`, without boundary, and let
+Let `G` be a Hausdorff real Lie group modelled on a complete normed space `E`, and let
 `a : ℝ → E` be a `C¹` curve in its Lie algebra `GroupLieAlgebra I G = T₁G`, which is the model space
 `E`. The **group equation**
 
@@ -100,6 +101,8 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
@@ -107,7 +110,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable (I G) in
 /-- The **right evolution** of a curve `a` in the Lie algebra: the value at time `t` of the solution
 of the group equation `g' = dR_g (a t)` with `g s = 1`. For a `C¹` curve `a` on a Lie group modelled
-on a complete space without boundary, this solution exists for all times
+on a complete space, this solution exists for all times
 (`TauCeti.hasMFDerivAt_rightEvolution`) and is unique
 (`TauCeti.eq_rightEvolution_mul_of_hasMFDerivAt`). In general it is the value at `1` of the
 time-dependent flow of `t ↦ (a t)^R`, which is a junk value where that flow is undefined. -/
@@ -163,10 +166,10 @@ private theorem mem_timeDependentFlowDomain_iff_one {g : G} :
   · simpa using (timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem ha h g⁻¹).1
   · simpa using (timeDependentFlowOf_mulRightInvariantVectorField_mul_of_mem ha h g).1
 
-variable [BoundarylessManifold I G] [CompleteSpace E]
+variable [CompleteSpace E]
 
 /-- **The group equation has global solutions.** For a `C¹` curve `a` in the Lie algebra of a Lie
-group modelled on a complete space without boundary, the suspension of the time-dependent field
+group modelled on a complete space, the suspension of the time-dependent field
 `t ↦ (a t)^R` is complete: the solution of `g' = dR_g (a t)` through any point at any time is
 defined for all times. -/
 theorem isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField :
@@ -252,9 +255,9 @@ theorem rightEvolution_symm (s t : ℝ) :
 end Complete
 
 /-- **Smooth dependence of the right evolution on the times.** For a `C^n` curve `a` in the Lie
-algebra, `1 ≤ n`, of a Lie group modelled on a complete space without boundary whose multiplication
+algebra, `1 ≤ n`, of a Lie group modelled on a complete space whose multiplication
 is `C^(n + 1)`, the right evolution `(s, t) ↦ rightEvolution I G a s t` is jointly `C^n`. -/
-theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G] [BoundarylessManifold I G]
+theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G]
     {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffMul I (n + 1) G] {a : ℝ → E} (ha : ContDiff ℝ n a) :
     ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) I n fun p : ℝ × ℝ ↦ rightEvolution I G a p.1 p.2 := by
   have hn₁ : ((1 : ℕ∞) : ℕ∞ω) + 1 ≤ (n : ℕ∞ω) + 1 := by gcongr
@@ -268,9 +271,9 @@ theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G] [BoundarylessMani
 
 /-- **Smooth dependence of the right evolution on a parameter.** Let `a c` be a family of curves
 in the Lie algebra, indexed by the points `c` of a complete normed space `F` and jointly `C^n` in
-`c` and the time, `1 ≤ n`, on a Lie group modelled on a complete space without boundary whose
+`c` and the time, `1 ≤ n`, on a Lie group modelled on a complete space whose
 multiplication is `C^(n + 1)`. Then `(c, s, t) ↦ rightEvolution I G (a c) s t` is jointly `C^n`. -/
-theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G] [BoundarylessManifold I G]
+theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffMul I (n + 1) G] {a : F → ℝ → E}
     (ha : ContDiff ℝ n fun p : F × ℝ ↦ a p.1 p.2) :
@@ -298,16 +301,17 @@ theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G] [Boundaryle
 
 section Constant
 
-variable [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
-  [BoundarylessManifold I G]
+variable [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G]
+
+local instance : ContMDiffMul I 2 G := ContMDiffMul.of_le (n := minSmoothness ℝ 3) (by norm_num)
 
 /-- **The right evolution of a constant curve is the exponential.** For a constant coefficient
 `v`, the solution of `g' = dR_g v` with `g s = 1` is `exp ((t - s) v)` at time `t`. -/
 @[simp]
 theorem rightEvolution_const (v : GroupLieAlgebra I G) (s t : ℝ) :
+    let _ : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
     rightEvolution I G (fun _ ↦ v) s t = mulInvariantExp (I := I) ((t - s) • v) := by
-  have : ContMDiffMul I 2 G := ContMDiffMul.of_le (I := I) (G := G) (n := minSmoothness ℝ 3)
-    (by norm_num)
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
   have h := eq_rightEvolution_mul_of_hasMFDerivAt (I := I) (G := G) (s := s) (t := t)
     (b₁ := min s t - 1) (b₂ := max s t + 1) contDiff_const
     (fun u _ ↦ (isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField

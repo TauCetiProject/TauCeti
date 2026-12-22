@@ -105,10 +105,6 @@ theorem geodesicCollar_coe_sphere_of_mem_image {r : ℝ} (u v : sphere (0 : F) 1
     show 2 * (1 : ℝ) - 1 = 1 by norm_num, one_smul]
   exact riemannianExp_riemannianLog hp
 
-end
-
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)] in
 /-- The inner trace of the geodesic collar is the first sphere map. -/
 @[simp]
 theorem geodesicCollar_half_smul
@@ -121,6 +117,8 @@ theorem geodesicCollar_half_smul
   rw [geodesicCollar_apply_of_ne_zero _ _ _ p hnz, sphereDirection_smul_of_pos p (by norm_num)]
   have htime : 2 * ‖(1 / 2 : ℝ) • (p : F)‖ - 1 = 0 := by rw [hnorm]; norm_num
   rw [htime, riemannianExp_zero_smul]
+
+end
 
 end Evaluation
 

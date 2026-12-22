@@ -554,7 +554,7 @@ theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn_kineticEnergy
     (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero hδ
   rw [hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray] at hγ
   simpa only [Function.comp_apply, IsHyperregularLagrangian.proj_legendreDiffeomorph_symm_apply]
-    using isGeodesicCurveOn_proj_of_isMIntegralCurveOn hs hγ
+    using hγ.isGeodesicCurveOn_proj hs
 
 /-- The kinetic Hamiltonian flow through the Legendre transform of `(p, v)` has exactly the
 maximal geodesic interval of `(p, v)` as its time domain. -/

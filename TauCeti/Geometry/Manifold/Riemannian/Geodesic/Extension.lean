@@ -32,8 +32,8 @@ length-minimizing curve whose endpoints lie on the boundary of a domain.
 
 Applying this two-sided extension to the closed subinterval between any two parameters identifies
 every geodesic on a preconnected parameter set — open, closed, half-open, or unbounded — with a
-time-translated restriction of the maximal integral curve of the geodesic spray (and, for a smooth
-metric, of the maximal geodesic) determined by its value and velocity at any chosen parameter. In
+time-translated restriction of the maximal geodesic determined by its value and velocity at any
+chosen parameter, by projecting the maximal integral curve of the geodesic spray. In
 particular, already for a `C²` metric on a `C³` Hausdorff manifold without boundary, every geodesic
 on a preconnected parameter set agrees there with a geodesic defined on an open preconnected
 superset. For a smooth metric, near any closed subset of an open preconnected geodesic domain it
@@ -195,7 +195,7 @@ theorem exists_lt_isGeodesicCurveOn_Ioo (hγ : IsGeodesicCurveOn I γ (Ioo a b))
     isOpen_Ioo.uniqueDiffOn hγ.contMDiffOn).2 hγ).exists_lt_isMIntegralCurveOn_Ioo hab
     contMDiff_one_geodesicSpray hz
   exact ⟨c, hc, fun t ↦ (δ t).proj,
-    isGeodesicCurveOn_proj_of_isMIntegralCurveOn isOpen_Ioo.uniqueDiffOn hδ,
+    hδ.isGeodesicCurveOn_proj isOpen_Ioo.uniqueDiffOn,
     fun t ht ↦ (congrArg TotalSpace.proj (heq ht)).trans (curveVelocityLiftWithin_proj γ _ t)⟩
 
 /-- **Extension of a geodesic past a finite right endpoint.** A geodesic on `(a, b)` whose
@@ -209,7 +209,7 @@ theorem exists_gt_isGeodesicCurveOn_Ioo (hγ : IsGeodesicCurveOn I γ (Ioo a b))
     isOpen_Ioo.uniqueDiffOn hγ.contMDiffOn).2 hγ).exists_gt_isMIntegralCurveOn_Ioo hab
     contMDiff_one_geodesicSpray hz
   exact ⟨d, hd, fun t ↦ (δ t).proj,
-    isGeodesicCurveOn_proj_of_isMIntegralCurveOn isOpen_Ioo.uniqueDiffOn hδ,
+    hδ.isGeodesicCurveOn_proj isOpen_Ioo.uniqueDiffOn,
     fun t ht ↦ (congrArg TotalSpace.proj (heq ht)).trans (curveVelocityLiftWithin_proj γ _ t)⟩
 
 /-- A geodesic on `(a, b)` which converges to a point `p` as `t → a⁺` agrees on `(a, b)` with a
@@ -341,8 +341,8 @@ theorem exists_isOpen_isPreconnected_superset
     exact isPreconnected_maximalIntegralCurveInterval.image _ (by fun_prop)
   have hgeo₀ : IsGeodesicCurveOn I
       (fun r ↦ (maximalIntegralCurve (geodesicSpray I M) z₀ r).proj) I₀ :=
-    isGeodesicCurveOn_proj_of_isMIntegralCurveOn isOpen_maximalIntegralCurveInterval.uniqueDiffOn
-      (isMIntegralCurveOn_maximalIntegralCurve contMDiff_one_geodesicSpray)
+    (isMIntegralCurveOn_maximalIntegralCurve contMDiff_one_geodesicSpray).isGeodesicCurveOn_proj
+      isOpen_maximalIntegralCurveInterval.uniqueDiffOn
   refine ⟨U, hU_open, hU_conn, fun t ht ↦ ?_,
     fun t ↦ (maximalIntegralCurve (geodesicSpray I M) z₀ (1 * t + (-τ))).proj,
     hgeo₀.comp_affine 1 (-τ) hU_open.uniqueDiffOn (fun _ hr ↦ hr),
@@ -356,8 +356,8 @@ end IsGeodesicCurveOn
 
 section Maximal
 
-variable [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+variable [I.Boundaryless] [T2Space M] [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- Extending the closed subinterval between any two parameters of a preconnected geodesic
 identifies it with the maximal geodesic started at the first parameter. -/
