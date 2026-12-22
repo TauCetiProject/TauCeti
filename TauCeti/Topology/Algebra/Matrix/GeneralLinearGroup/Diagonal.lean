@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Order.OrderClosed
 
+import TauCeti.Topology.Instances.Matrix
+
 /-!
 # Topology of diagonal matrices in the general linear group
 
@@ -80,13 +82,14 @@ theorem isClosedEmbedding_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [S
     [TopologicalSpace k] [T1Space k] :
     IsClosedEmbedding (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) := by
   refine ⟨isEmbedding_diagGL, ?_⟩
+  -- The range is cut out by the vanishing of the off-diagonal entries.
   have hrange : range (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) =
-      {g : GL ι k | (g : Matrix ι ι k).IsDiag} :=
-    Set.ext fun _ ↦ mem_range_diagGL_iff
+      Units.val ⁻¹' {M : Matrix ι ι k | ∀ i j, i ≠ j → M i j = (0 : Matrix ι ι k) i j} :=
+    Set.ext fun _ ↦ mem_range_diagGL_iff.trans <| by
+      simp only [Matrix.IsDiag, Pairwise, Set.mem_preimage, Set.mem_ofPred_eq, Matrix.zero_apply]
   rw [hrange]
-  simp only [Matrix.IsDiag, Pairwise, Set.ofPred_forall]
-  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-    isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)
+  exact (Matrix.isClosed_setOfPred_forall_apply_eq (fun i j ↦ i ≠ j) 0).preimage
+    Units.continuous_val
 
 /-- If a subgroup `H` of `GL ι k` is compact, then so is the group of families of units whose
 diagonal matrix lies in `H`. -/
