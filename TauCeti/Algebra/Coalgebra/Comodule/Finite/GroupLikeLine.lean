@@ -16,11 +16,12 @@ import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.GroupLike
 
 A group-like element `g` of a bialgebra `C` over `R` gives the comodule `R` with coaction
 `r ↦ r ⊗ g`, `TauCeti.FGComoduleCat.line g`. We prove that these comodules multiply as the
-group-like elements do, that `g = 1` gives the unit object, and that corestriction along a bialgebra
-map `f` sends the line of `g` to the line of `f g`.
+group-like elements do, up to isomorphism, that the line of `1` is isomorphic to the unit object,
+and that corestriction along a bialgebra map `f` sends the line of `g` to a comodule isomorphic to
+the line of `f g`.
 
-For the coordinate algebra of `GLₙ` and the determinant these are the powers of the determinant
-character.
+For the coordinate algebra of `GLₙ` and the powers of the determinant these are the powers of the
+determinant character.
 -/
 
 public section
@@ -52,7 +53,7 @@ theorem matrixCoefficientSubmodule_line (g : GroupLike R C) :
 
 attribute [local instance] Comodule.tensor
 
-/-- The tensor product of the lines of `g` and `h` is the line of `g * h`. -/
+/-- The tensor product of the lines of `g` and `h` is isomorphic to the line of `g * h`. -/
 noncomputable def lineTensorIso (g h : GroupLike R C) : line g ⊗ line h ≅ line (g * h) :=
   isoOfLinearEquiv (M := line g ⊗ line h) (N := line (g * h)) (TensorProduct.lid R R)
     ((GroupLike.tensor_lid_map_coact_iff g h (g * h)).mpr rfl)
@@ -65,7 +66,7 @@ theorem lineTensorIso_hom_tmul (g h : GroupLike R C) (r s : R) :
 theorem lineTensorIso_inv_apply (g h : GroupLike R C) (r : R) :
     (lineTensorIso g h).inv r = (1 : R) ⊗ₜ[R] r := (rfl)
 
-/-- The line of `1` is the unit object. -/
+/-- The line of `1` is isomorphic to the unit object. -/
 noncomputable def lineOneIso : line (1 : GroupLike R C) ≅ 𝟙_ (FGComoduleCat.{u, v, u} R C) :=
   isoOfLinearEquiv (M := line (1 : GroupLike R C)) (N := 𝟙_ (FGComoduleCat.{u, v, u} R C))
     (LinearEquiv.refl R R) <| LinearMap.ext_ring <| by
@@ -94,7 +95,7 @@ theorem lineCongr_inv_apply {g h : GroupLike R C} (e : g = h) (r : R) :
 
 variable {D : Type w} [Semiring D] [Bialgebra R D]
 
-/-- Corestriction along `f` sends the line of `g` to the line of `f g`. -/
+/-- The corestriction along `f` of the line of `g` is isomorphic to the line of `f g`. -/
 noncomputable def corestrictLineIso (f : C →ₐc[R] D) (g : GroupLike R C) :
     (corestrict.{u, v, w, u} f.toCoalgHom).obj (line g) ≅ line (f.mapGroupLike g) :=
   isoOfLinearEquiv (M := (corestrict f.toCoalgHom).obj (line g)) (N := line (f.mapGroupLike g))
@@ -110,11 +111,9 @@ noncomputable def corestrictLineIso (f : C →ₐc[R] D) (g : GroupLike R C) :
         (LinearMap.ext_ring (((DFunLike.congr_fun (corestrict_obj_coact f.toCoalgHom (line g))
           (1 : R)).trans h).trans (line_coact_apply (f.mapGroupLike g) 1).symm))
 
-@[simp]
 theorem corestrictLineIso_hom_apply (f : C →ₐc[R] D) (g : GroupLike R C) (r : R) :
     (corestrictLineIso f g).hom r = r := (rfl)
 
-@[simp]
 theorem corestrictLineIso_inv_apply (f : C →ₐc[R] D) (g : GroupLike R C) (r : R) :
     (corestrictLineIso f g).inv r = r := (rfl)
 

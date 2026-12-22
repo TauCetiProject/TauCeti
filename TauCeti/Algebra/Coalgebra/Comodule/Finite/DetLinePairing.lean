@@ -20,8 +20,8 @@ and let the determinant of its coefficient matrix be a group-like element `d`. T
 `TauCeti.FGComoduleCat.line d`, and `r ↦ r • (b₁ ⊗ b₀ - b₀ ⊗ b₁)` is a morphism in the other
 direction. The composite from the line to itself is `-2`.
 
-The main example is the standard representation of `GL₂`, with `d` the determinant. If `d = 1`, as
-for `SL₂`, the line is the unit object and the two morphisms are a self-duality of `M`.
+The main example is the standard representation of `GL₂`, with `d` the determinant. The hypothesis
+on the coefficient matrix is `TauCeti.GeneralLinear.det_coefficientMatrix_basisFun` in this case.
 -/
 
 public section
