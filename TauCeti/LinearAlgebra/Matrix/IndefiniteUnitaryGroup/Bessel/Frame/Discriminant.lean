@@ -36,9 +36,6 @@ spans disjoint is `TauCeti.disjoint_range_besselFrameMatrix` with
 * `TauCeti.mul_star_dotProduct_eq_of_frameGram_mulVec_eq_single`: the norm identity.
 * `TauCeti.besselFrameDiscriminant_eq_mul_star_dotProduct`: the frame discriminant is
   `N ⟨y₀, y₀⟩` for the vector `y = γ f c` given by the last column `c` of the adjugate of `Z`.
-* `TauCeti.isLeftRegular_of_anisotropic_middleGram_neg`,
-  `TauCeti.mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq`: under anisotropy,
-  `N` is left-regular and an isometry `γ` is injective.
 * `TauCeti.besselFrameDiscriminant_eq_zero_of_det_eq_zero`: the frame discriminant vanishes when
   `Z` is singular.
 * `TauCeti.besselFrameDiscriminant_eq_zero_iff_not_disjoint`: the frame discriminant vanishes
@@ -121,47 +118,6 @@ theorem besselFrameDiscriminant_eq_mul_star_dotProduct (hN : star N = N)
     besselFrameDiscriminant_def]
 
 end NormIdentity
-
-/-- If the form `diag(1_κ, N)` is anisotropic, then `N` is nonzero: it is the norm of `z⁺`. -/
-theorem ne_zero_of_anisotropic_middleGram_neg {N : K} [Nontrivial K]
-    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0) : N ≠ 0 := by
-  intro hN
-  have h := congr_fun (hpos (Pi.single (.inr ()) 1) (by simp [hN, mulVec, dotProduct,
-    Fintype.sum_sum_type])) (.inr ())
-  simp at h
-
-/-- If the form `diag(1_κ, N)` is anisotropic, then `N` is left-regular: if `N * m = 0`, the
-vector `m z⁺` is isotropic, so `m = 0`. -/
-theorem isLeftRegular_of_anisotropic_middleGram_neg {N : K}
-    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0) :
-    IsLeftRegular N := by
-  refine isLeftRegular_iff_right_eq_zero_of_mul.2 fun m hm ↦ ?_
-  have h := congr_fun (hpos (Pi.single (.inr ()) m) (by simp [mulVec, dotProduct,
-    Fintype.sum_sum_type, hm])) (.inr ())
-  simpa using h
-
-omit [StarRing K] in
-/-- The split form of `diag(1_κ, -N)` is nondegenerate when `N` is left-regular. -/
-theorem eq_zero_of_splitGram_middleGram_mulVec_eq_zero {N : K} (hN : IsLeftRegular N)
-    {v : BesselIndex ϱ κ → K} (hv : splitGram ϱ (middleGram N) *ᵥ v = 0) : v = 0 := by
-  ext (a | (i | ⟨⟩) | a)
-  · simpa [splitGram_mulVec_apply_eStar] using congr_fun hv (.inr (.inr a))
-  · simpa [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply] using
-      congr_fun hv (.inr (.inl (.inl i)))
-  · refine hN ?_
-    simpa [mulVec, dotProduct, Fintype.sum_sum_type] using congr_fun hv (.inr (.inl (.inr ())))
-  · simpa [splitGram_mulVec_apply_inl] using congr_fun hv (.inl a)
-
-/-- An isometry `γ` of the split form of `diag(1_κ, -N)`, `N` left-regular, is injective: if
-`γ v = 0`, then `J v = γᴴ J γ v = 0`. -/
-theorem mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq {N : K}
-    (hN : IsLeftRegular N) {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N)) :
-    Function.Injective γ.mulVec := by
-  refine (injective_iff_map_eq_zero γ.mulVecLin).2 fun v hv ↦
-    eq_zero_of_splitGram_middleGram_mulVec_eq_zero hN ?_
-  rw [mulVecLin_apply] at hv
-  rw [← hγ, ← mulVec_mulVec, hv, mulVec_zero]
 
 section Anisotropic
 
