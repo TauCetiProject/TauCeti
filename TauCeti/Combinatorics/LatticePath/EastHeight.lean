@@ -21,7 +21,10 @@ Along the path the heights increase weakly and stay between `u.y` and `v.y`
 (`Quiver.Path.eastHeight_mono`, `Quiver.Path.eastHeight_mem_Icc`). A vertex of the path in the
 column `x` lies weakly above the east step entering the column and weakly below the east step
 leaving it (`Quiver.Path.eastHeight_le_of_mem_vertices`,
-`Quiver.Path.le_eastHeight_of_mem_vertices`). The heights describe the path completely: two paths
+`Quiver.Path.le_eastHeight_of_mem_vertices`). The last arrow of a path can be read off its
+heights: after an east step into `v` the height out of the column `v.x - 1` is `v.y`, and after a
+north step into `v` every height is below `v.y` (`Quiver.Path.eastHeight_cons_sub_one_of_east`,
+`Quiver.Path.eastHeight_cons_lt_of_north`). So the heights describe the path completely: two paths
 with the same heights are equal (`Quiver.Path.eq_of_eastHeight_eq`), and every weakly increasing
 choice of heights between `u.y` and `v.y` is the height function of a path
 (`Quiver.Path.exists_eastHeight_eq`).
@@ -29,30 +32,13 @@ choice of heights between `u.y` and `v.y` is the height function of a path
 This is the dictionary between lattice paths and rows of tableaux: a weakly increasing row of a
 semistandard tableau, read as the heights of the east steps, is a lattice path. Under it,
 strictness of the columns of a tableau becomes vertex-disjointness of the paths of its rows: a path
-`q` starting strictly west and weakly north of `p` and ending strictly west of it avoids `p`
+`q` starting weakly west and weakly north of `p` and ending strictly west of it avoids `p`
 exactly when, column by column, the east steps of `p` lie strictly below those of `q` one column
 to the west (`Quiver.Path.disjoint_vertices_iff_eastHeight_lt`). The proof of one direction is
 the crossing lemma `TauCeti.LatticeQuiver.exists_mem_vertices_of_crossing`.
 -/
 
 public section
-
-namespace TauCeti.LatticeQuiver
-
-open _root_.Quiver
-
-variable {u v : LatticeQuiver}
-
-/-- Every vertex of a path lies weakly north-east of its start and weakly south-west of its
-end. -/
-theorem le_of_mem_vertices (p : Path u v) {w : LatticeQuiver} (hw : w ∈ p.vertices) :
-    u.x ≤ w.x ∧ u.y ≤ w.y ∧ w.x ≤ v.x ∧ w.y ≤ v.y := by
-  obtain ⟨p₁, p₂, -⟩ := p.exists_eq_comp_of_mem_vertices hw
-  have := le_of_path p₁
-  have := le_of_path p₂
-  omega
-
-end TauCeti.LatticeQuiver
 
 namespace Quiver.Path
 
@@ -175,6 +161,20 @@ theorem eastHeight_mono (p : Path u v) {x x' : ℤ} (hxx' : x ≤ x') (hx'v : x'
   · rw [p.eastHeight_of_notMem_Ico fun hx ↦ hux hx.1]
     exact (p.eastHeight_mem_Icc x').1
 
+/-- A path whose last step is the east step into `v` takes this step out of the column `v.x - 1`,
+at the height `v.y`. -/
+theorem eastHeight_cons_sub_one_of_east (p : Path u ⟨v.x - 1, v.y⟩) (e : ⟨v.x - 1, v.y⟩ ⟶ v) :
+    (p.cons e).eastHeight (v.x - 1) = v.y := by
+  rw [eastHeight_cons, ite_eq_left ⟨rfl, by dsimp only; omega⟩]
+
+/-- After a last north step into `v`, every east step of a path lies strictly below `v`. -/
+theorem eastHeight_cons_lt_of_north (p : Path u ⟨v.x, v.y - 1⟩) (e : ⟨v.x, v.y - 1⟩ ⟶ v)
+    (x : ℤ) : (p.cons e).eastHeight x < v.y := by
+  have := (p.eastHeight_mem_Icc x).2
+  rw [eastHeight_cons, ite_eq_right (by dsimp only; omega)]
+  dsimp only at this
+  omega
+
 /-- **A lattice path is determined by the heights of its east steps.** -/
 theorem eq_of_eastHeight_eq {p q : Path u v}
     (h : ∀ x, u.x ≤ x → x < v.x → p.eastHeight x = q.eastHeight x) : p = q := by
@@ -185,26 +185,18 @@ theorem eq_of_eastHeight_eq {p q : Path u v}
     | nil => exact Subsingleton.elim _ _
     | @cons w' _ q e' =>
       -- The last arrows enter `v` from the same vertex: an east step into `v` has height `v.y`,
-      -- while before a north step into `v` every height is at most `v.y - 1`.
+      -- while after a north step into `v` every height is below `v.y`.
       have hp := le_of_path p
       have hq := le_of_path q
       have hw : w' = w := by
         rcases eq_or_eq_of_hom e with rfl | rfl <;> rcases eq_or_eq_of_hom e' with rfl | rfl
         · rfl
         · have h₁ := h (v.x - 1) (by dsimp only at hp; omega) (by omega)
-          have h₂ := q.eastHeight_le_of_mem_vertices q.end_mem_vertices
-            (x := v.x - 1) (by dsimp only; omega)
-          rw [eastHeight_cons, eastHeight_cons, ite_eq_left (by dsimp only; omega),
-            ite_eq_right (by dsimp only; omega)] at h₁
-          dsimp only at h₁ h₂
-          omega
+          rw [eastHeight_cons_sub_one_of_east] at h₁
+          exact absurd h₁ (q.eastHeight_cons_lt_of_north e' _).ne'
         · have h₁ := h (v.x - 1) (by dsimp only at hq; omega) (by omega)
-          have h₂ := p.eastHeight_le_of_mem_vertices p.end_mem_vertices
-            (x := v.x - 1) (by dsimp only; omega)
-          rw [eastHeight_cons, eastHeight_cons, ite_eq_right (by dsimp only; omega),
-            ite_eq_left (by dsimp only; omega)] at h₁
-          dsimp only at h₁ h₂
-          omega
+          rw [eastHeight_cons_sub_one_of_east] at h₁
+          exact absurd h₁ (p.eastHeight_cons_lt_of_north e _).ne
         · rfl
       subst hw
       rw [Subsingleton.elim e' e, ih fun x hux hxw ↦ ?_]

@@ -265,12 +265,15 @@ theorem card_flaggedSkewTableaux (hle : inner ≤ outer) (hn : outer.colLen 0 �
         ((outer.rowLen i : ℤ) - inner.rowLen j - i + j) ((a i : ℤ) - b j) : ℤ)).det := by
   have hcard := Nat.card_congr (Equiv.ofBijective _
     ⟨toFlaggedTableau_injective (a := a) hle hn hb, toFlaggedTableau_surjective hle hn hb hba⟩)
-  have hdet := det_latticePathCount_eq_disjointWeight (R := ℤ)
-    (lam := fun i : Fin n ↦ (outer.rowLen i : ℤ)) (mu := fun i : Fin n ↦ (inner.rowLen i : ℤ))
-    (a := fun i ↦ (a i : ℤ)) (b := fun i ↦ (b i : ℤ))
-    (fun i k hik ↦ Nat.cast_le.2 (outer.rowLen_anti _ _ hik))
-    (fun i k hik ↦ Nat.cast_le.2 (inner.rowLen_anti _ _ hik))
-    (Nat.mono_cast.comp ha) (Nat.mono_cast.comp hb)
+  -- The sources and sinks of the lattice-path determinant are, by definition, `rowSource inner b`
+  -- and `rowSink outer a`; stating them so makes the family types match those of `hcard`.
+  have hdet : _ = disjointWeight (fun _ ↦ (1 : ℤ)) (rowSource inner b) (rowSink outer a) :=
+    det_latticePathCount_eq_disjointWeight (R := ℤ)
+      (lam := fun i : Fin n ↦ (outer.rowLen i : ℤ)) (mu := fun i : Fin n ↦ (inner.rowLen i : ℤ))
+      (a := fun i ↦ (a i : ℤ)) (b := fun i ↦ (b i : ℤ))
+      (fun i k hik ↦ Nat.cast_le.2 (outer.rowLen_anti _ _ hik))
+      (fun i k hik ↦ Nat.cast_le.2 (inner.rowLen_anti _ _ hik))
+      (Nat.mono_cast.comp ha) (Nat.mono_cast.comp hb)
   rw [hdet, disjointWeight_def]
   simp only [Path.weight_const, one_pow, Finset.prod_const_one, finsum_const, nsmul_one]
   exact_mod_cast hcard.symm
