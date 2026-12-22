@@ -224,17 +224,17 @@ theorem smooth_picardComponent_zero_of_geometricallyConnected [GeometricallyConn
     exact hσ
   have : ConnectedSpace ↥(pullback g f) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.fst g f)
-  -- The degree-zero component of the base change is the base change of `Pic⁰`. Mathlib has no
-  -- lemma for the structure morphism of `(Over.pullback g).obj P`, which is by definition
-  -- `pullback.snd P.hom g`; the `inferInstanceAs` and the descent step below use this unfolding.
+  -- The degree-zero component of the base change is the base change of `Pic⁰`.
   let e := picardComponentZeroBaseChangeIso f g
   have : LocallyOfFinitePresentation (picardComponent (pullback.fst g f) 0).hom := by
     rw [← Over.w e.hom]
-    exact inferInstanceAs
-      (LocallyOfFinitePresentation (e.hom.left ≫ pullback.snd (picardComponent f 0).hom g))
+    simp only [Over.pullback_obj_hom]
+    infer_instance
   have := smooth_picardComponent_of_smooth_curve (pullback.fst g f) hs 0
-  have hsmooth : Smooth ((Over.pullback g).obj (picardComponent f 0)).hom := by
-    rw [← Over.w e.inv]
+  have hsmooth : Smooth (pullback.snd (picardComponent f 0).hom g) := by
+    have h := Over.w e.inv
+    simp only [Over.pullback_obj_hom] at h
+    rw [← h]
     infer_instance
   -- Smoothness descends along the faithfully flat quasi-compact `Spec K ⟶ Spec k`.
   exact MorphismProperty.of_pullback_snd_of_descendsAlong

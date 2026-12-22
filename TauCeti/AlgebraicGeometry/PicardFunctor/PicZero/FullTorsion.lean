@@ -10,13 +10,9 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.RationalPoint
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.SeparablePoint
-import TauCeti.AlgebraicGeometry.Curves.Picard.Smooth
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
-import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
-import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Finite
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Splitting
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Curve
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
@@ -39,7 +35,8 @@ the semistable reduction theorem in the Stacks Project. The main theorems take t
 first two hold whenever `ℓ` is different from the characteristic of `K` and `Pic⁰_{X/K}` is
 represented by a scheme locally of finite type over `K`: such a representative is proper and
 smooth, so its `ℓ`-torsion is finite and étale (`isFinite_torsion_picardComponent_zero` and
-`etale_torsion_picardComponent_zero`). Only the rank `ℓ ^ (2g)` remains an input.
+`etale_torsion_picardComponent_zero` in `TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Torsion`).
+Given such a representative, only the rank `ℓ ^ (2g)` remains an input.
 
 The extension is built in two steps. First `X` acquires a rational point over a finite separable
 extension `K₁ / K`, of degree at most `2g - 2` when `g ≥ 2`
@@ -57,9 +54,6 @@ the rational point is part of the construction.
 
 In the namespace `AlgebraicGeometry.Scheme`:
 
-* `isFinite_torsion_picardComponent_zero`, `etale_torsion_picardComponent_zero`: for `n` nonzero
-  in `K`, the `n`-torsion of a locally finite type representative of `Pic⁰_{X/K}` is finite and
-  étale over `K`.
 * `exists_isScalarTower_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom`:
   if `X` has a rational point over an extension `K₁ / K`, then over a finite Galois extension
   `L / K₁` of degree dividing `(ℓ ^ r)!` the curve `X_L` has a rational point and
@@ -88,34 +82,6 @@ open Module (finrank)
 namespace AlgebraicGeometry.Scheme
 
 universe u
-
-section FiniteEtale
-
-variable {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
-  [IsProper (X ↘ Spec (.of K))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of K))]
-  [GeometricallyConnected (X ↘ Spec (.of K))] [HasPicardComponent (X ↘ Spec (.of K)) 0]
-  [LocallyOfFiniteType (picardComponent (X ↘ Spec (.of K)) 0).hom] {n : ℤ}
-
-/-- **The `n`-torsion of `Pic⁰` is finite.** Let `X` be a smooth proper geometrically connected
-curve over `K` whose `Pic⁰_{X/K}` is represented by a scheme `picardComponent (X ↘ Spec K) 0`
-locally of finite type over `K`. Then for `n` nonzero in `K` the `n`-torsion `Pic⁰_{X/K}[n]` is
-finite over `K`. -/
-theorem isFinite_torsion_picardComponent_zero (hn : (n : K) ≠ 0) :
-    IsFinite (GroupScheme.torsion (CommGrp.mk (picardComponent (X ↘ Spec (.of K)) 0)) n).X.hom := by
-  have := isProper_picZero_of_field K (picardComponentZeroRepresentableBy (X ↘ Spec (.of K)))
-  exact GroupScheme.isFinite_torsion_hom_of_isUnit _
-    ((CommRingCat.isUnit_intCast_ΓSpec_iff (.of K) n).2 (isUnit_iff_ne_zero.mpr hn))
-
-/-- **The `n`-torsion of `Pic⁰` is étale.** Let `X` be a smooth proper geometrically connected
-curve over `K` whose `Pic⁰_{X/K}` is represented by a scheme `picardComponent (X ↘ Spec K) 0`
-locally of finite type over `K`. Then for `n` nonzero in `K` the `n`-torsion `Pic⁰_{X/K}[n]` is
-étale over `K`. No rational point of `X` is assumed. -/
-theorem etale_torsion_picardComponent_zero (hn : (n : K) ≠ 0) :
-    Etale (GroupScheme.torsion (CommGrp.mk (picardComponent (X ↘ Spec (.of K)) 0)) n).X.hom := by
-  have := smooth_picardComponent_zero_of_geometricallyConnected (X ↘ Spec (.of K))
-  exact GroupScheme.etale_torsion_hom_of_intCast_ne_zero _ hn
-
-end FiniteEtale
 
 variable {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
   [IsProper (X ↘ Spec (.of K))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of K))]
