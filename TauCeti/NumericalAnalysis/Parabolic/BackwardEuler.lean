@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Semidiscrete
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
 public import TauCeti.NumericalAnalysis.Parabolic.ThetaScheme
 import TauCeti.Analysis.Calculus.Deriv.IncrementLIntegral
-import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
 import TauCeti.MeasureTheory.Integral.Lebesgue.OrdConnected
+import TauCeti.NumericalAnalysis.Parabolic.SemidiscreteError
 
 /-!
 # Error of the backward Euler Galerkin method
@@ -32,8 +32,6 @@ derivative of `ι ∘ u`, the error at the time `n k` is bounded by
 * `TauCeti.PDE.IsStrongSolution.isThetaSchemeSolution_one_of_isRitzProjection`: the Ritz
   projections of a strong solution at the times `n k` solve the backward Euler method with a
   perturbed forcing.
-* `TauCeti.eNorm_sub_le_lintegral_of_isRitzProjection`: the increment of the Ritz defect
-  `ι (Ru - u)` over `[a, b]` is bounded by `∫ₐᵇ ‖ι (Rdu - u')‖`.
 * `TauCeti.backwardEuler_error_le`: the error bound.
 
 ## Proof route
@@ -100,24 +98,6 @@ open PDE
 variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V} {k : ℝ}
-
-/-- The increment over `[a, b]` of the Ritz defect `ι (Ru - u)` of a curve `u` with derivative
-`u'` is bounded by the integrated Ritz defect `∫ₐᵇ ‖ι (Rdu - u')‖` of `u'`, where `Ru t` and
-`Rdu t` are Ritz projections of `u t` and `u' t` onto a finite-dimensional trial space on which
-the form is nondegenerate. -/
-theorem eNorm_sub_le_lintegral_of_isRitzProjection [FiniteDimensional ℝ S]
-    (hnd : ∀ r ∈ S, (∀ χ ∈ S, A r χ = 0) → r = 0) {u u' Ru Rdu : ℝ → V} {a b : ℝ} (hab : a ≤ b)
-    (hu : ∀ t ∈ Icc a b, HasDerivWithinAt u (u' t) (Icc a b) t)
-    (hR : ∀ t ∈ Icc a b, IsRitzProjection A S (u t) (Ru t))
-    (hRd : ∀ t ∈ Icc a b, IsRitzProjection A S (u' t) (Rdu t)) :
-    ‖ι (Ru b - u b) - ι (Ru a - u a)‖ₑ ≤ ∫⁻ t in Icc a b, ‖ι (Rdu t - u' t)‖ₑ := by
-  have hd (t : ℝ) (ht : t ∈ Icc a b) :
-      HasDerivWithinAt (fun s ↦ ι (Ru s - u s)) (ι (Rdu t - u' t)) (Icc a b) t :=
-    ι.hasFDerivAt.comp_hasDerivWithinAt t
-      ((hasDerivWithinAt_of_isRitzProjection hnd hR (hu t ht) (hRd t ht) ht).sub (hu t ht))
-  exact enorm_sub_le_lintegral_of_hasDerivWithinAt hab (fun t ht ↦ (hd t ht).continuousWithinAt)
-    fun t ht ↦ (hd t (Ioo_subset_Icc_self ht)).mono_of_mem_nhdsWithin
-      (Icc_mem_nhdsGT_of_mem ⟨ht.1.le, ht.2⟩)
 
 /-- The defect of the Ritz projections in one backward Euler step from `a` to `a + k` is
 bounded by the integrated Ritz defect of `u'` and `k` times the integral of `‖u2‖`. -/

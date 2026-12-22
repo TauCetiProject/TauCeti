@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!
 # Lebesgue integrals over intervals of the real line
@@ -19,8 +20,8 @@ many closed intervals whose endpoints lie in `J` and are rational or endpoints o
 particular, a common bound for the integrals over the closed subintervals bounds the integral over
 `J`, for any measure and without any measurability assumption on `J` or on the integrand.
 
-The integrals over two adjacent closed intervals, or over a finite chain of them, add up to the
-integral over their union if the common endpoints are not atoms.
+The integrals over two adjacent closed intervals, or over the steps of a uniform grid, add up to
+the integral over their union if the common endpoints are not atoms.
 
 ## Main statements
 
@@ -28,10 +29,9 @@ integral over their union if the common endpoints are not atoms.
   `s ≤ t` in `J`.
 * `TauCeti.setLIntegral_Icc_add_setLIntegral_Icc`: `∫_{[a, b]} g + ∫_{[b, c]} g = ∫_{[a, c]} g`
   for `a ≤ b ≤ c` in a linear order, if `μ {b} = 0`.
-* `TauCeti.sum_range_setLIntegral_Icc`: `∑_{j < n} ∫_{[t j, t (j + 1)]} g = ∫_{[t 0, t n]} g` for
-  a monotone sequence `t` of non-atoms.
-* `TauCeti.sum_range_setLIntegral_Icc_natCast_mul`: the same for the uniform grid `t j = j k`
-  of a measure on `ℝ` vanishing on singletons.
+* `TauCeti.sum_range_setLIntegral_Icc_natCast_mul`:
+  `∑_{j < n} ∫_{[j k, (j + 1) k]} g = ∫_{[0, n k]} g` for a measure on `ℝ` vanishing on
+  singletons, from the half-open version `TauCeti.sum_setLIntegral_Ioc_adjacent_intervals`.
 -/
 
 public section
@@ -110,20 +110,6 @@ theorem setLIntegral_Icc_add_setLIntegral_Icc {α : Type*} [LinearOrder α] [Top
     Set.disjoint_left.2 fun x (h1 : x ∈ Icc a b) (h2 : x ∈ Ioc b c) ↦ (not_lt.2 h1.2) h2.1
   rw [h, ← lintegral_union measurableSet_Ioc hd, Icc_union_Ioc_eq_Icc hab hbc]
 
-/-- Lower integrals over the consecutive closed intervals `[t j, t (j + 1)]`, `j < n`, of a
-monotone sequence `t` add up to the lower integral over `[t 0, t n]`, if no `t j` is an atom of
-`μ`. -/
-theorem sum_range_setLIntegral_Icc {α : Type*} [LinearOrder α] [TopologicalSpace α]
-    [ClosedIicTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α}
-    {g : α → ℝ≥0∞} {t : ℕ → α} (ht : Monotone t) (hμ : ∀ j, μ {t j} = 0) (n : ℕ) :
-    ∑ j ∈ Finset.range n, ∫⁻ x in Icc (t j) (t (j + 1)), g x ∂μ =
-      ∫⁻ x in Icc (t 0) (t n), g x ∂μ := by
-  induction n with
-  | zero => rw [Finset.sum_range_zero, Icc_self, setLIntegral_measure_zero _ _ (hμ 0)]
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih,
-      setLIntegral_Icc_add_setLIntegral_Icc (ht n.zero_le) (ht n.le_succ) (hμ n)]
-
 /-- Lower integrals over the steps `[j k, (j + 1) k]`, `j < n`, of a uniform grid of step `k`
 add up to the lower integral over `[0, n k]`, for a measure on `ℝ` vanishing on singletons. (For
 `k < 0` all these intervals but `[0, 0]` are empty.) -/
@@ -132,10 +118,11 @@ theorem sum_range_setLIntegral_Icc_natCast_mul {μ : Measure ℝ} [NullSingleton
     ∑ j ∈ Finset.range n, ∫⁻ x in Icc (j * k) ((j + 1) * k), g x ∂μ =
       ∫⁻ x in Icc 0 (n * k), g x ∂μ := by
   rcases le_or_gt 0 k with hk | hk
-  · simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_mul] using
-      sum_range_setLIntegral_Icc (μ := μ) (g := g) (t := fun j : ℕ ↦ (j : ℝ) * k)
-        (fun i j hij ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.2 hij) hk)
-        (fun _ ↦ measure_singleton _) n
+  · have hIcc (a b : ℝ) : ∫⁻ x in Icc a b, g x ∂μ = ∫⁻ x in Ioc a b, g x ∂μ :=
+      setLIntegral_congr Ioc_ae_eq_Icc.symm
+    simpa only [hIcc, Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_mul] using
+      sum_setLIntegral_Ioc_adjacent_intervals (μ := μ) (f := g) (a := fun j : ℕ ↦ (j : ℝ) * k)
+        (fun i j hij ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.2 hij) hk) n
   · have h (j : ℕ) : Icc ((j : ℝ) * k) ((j + 1) * k) = ∅ := Icc_eq_empty_of_lt (by linarith)
     rcases n with _ | n
     · simp

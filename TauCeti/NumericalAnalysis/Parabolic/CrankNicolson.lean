@@ -10,7 +10,7 @@ public import TauCeti.NumericalAnalysis.Parabolic.Projection
 public import TauCeti.NumericalAnalysis.Parabolic.ThetaScheme
 import TauCeti.Analysis.Calculus.Deriv.IncrementLIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.OrdConnected
-import TauCeti.NumericalAnalysis.Parabolic.BackwardEuler
+import TauCeti.NumericalAnalysis.Parabolic.SemidiscreteError
 
 /-!
 # Error of the Crank–Nicolson Galerkin method
