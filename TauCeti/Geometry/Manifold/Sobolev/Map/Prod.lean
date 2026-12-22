@@ -88,10 +88,8 @@ theorem HasWeakMFDerivMap.prodMk [OpensMeasurableSpace E] [IsManifold J₁ 1 N�
     ((hasWeakMFDerivMap_iff.1 h₂ x).mono inf_le_right)).congr_ae_deriv
     ((ae_restrict_iff' (Opens.isOpen _).measurableSet).2 (.of_forall fun z hz ↦ ?_))
   -- On the common domain, the chart expression of the pair is the pair of the chart expressions.
-  have h₁z := (chartDomain_subset hz.1).2
-  have h₂z := (chartDomain_subset hz.2).2
-  rw [mem_preimage, mem_preimage, extChartAt_source] at h₁z h₂z
-  exact (chartTangentHom_prodMk (I := J₁) (I' := J₂) (y := (f₁ x, f₂ x)) ⟨h₁z, h₂z⟩).symm
+  exact (chartTangentHom_prodMk (I := J₁) (I' := J₂) (y := (f₁ x, f₂ x))
+    (chartDomain_subset hz.1).2 (chartDomain_subset hz.2).2).symm
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   [I.Boundaryless] [IsManifold I 1 M] [J₁.Boundaryless] [IsManifold J₁ 1 N₁] [J₂.Boundaryless]
