@@ -10,6 +10,8 @@ public import TauCeti.Probability.Process.StopIndicator
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.MeasureTheory.Function.BoundedVariation
+import TauCeti.Order.WithBot
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
@@ -133,22 +135,17 @@ theorem variationProcess_stopIndicator [OrderBot ι] [Zero E] (τ : Ω → WithT
   · simp only [variationProcess_bot_apply, stopIndicator_apply_of_eq_bot h]
     rw [(eVariationOn.eq_zero_iff _).2 fun _ _ _ _ ↦ edist_self _,
       ENNReal.toReal_zero]
-  cases hτ : τ ω with
-  | top =>
-    have hlt (s : ι) : (s : WithTop ι) < τ ω := hτ ▸ WithTop.coe_lt_top s
-    simp only [variationProcess_bot_apply, stopIndicator_apply_of_lt (hlt _)]
-  | coe u =>
-    have hmin (s : ι) : (min (s : WithTop ι) (τ ω)).untopA = min s u := by
-      rw [hτ, ← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
-    have himage : (min · u) '' Iic t = Iic (min t u) := by
-      ext s
-      simp only [mem_image, mem_Iic, le_min_iff]
-      exact ⟨fun ⟨r, hr, hrs⟩ ↦ hrs ▸ ⟨(min_le_left _ _).trans hr, min_le_right _ _⟩,
-        fun ⟨h₁, h₂⟩ ↦ ⟨s, h₁, min_eq_left h₂⟩⟩
-    simp only [stopIndicator_apply, h, ↓reduceIte, hmin, variationProcess_bot_apply]
-    rw [← himage, ← eVariationOn.comp_eq_of_monotoneOn (X · ω) (min · u)
-      fun _ _ _ _ hrs ↦ min_le_min_right u hrs]
-    rfl
+  let φ (s : ι) : ι := (min (s : WithTop ι) (τ ω)).untopA
+  have hφ : Monotone φ := (τ ω).monotone_untopA_min_coe
+  have himage : φ '' Iic t = Iic (φ t) := by
+    refine hφ.image_Iic_subset.antisymm fun s hs ↦ ?_
+    have hs' := le_min_iff.1 ((WithTop.le_untopA_iff
+      (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _))).1 hs)
+    refine ⟨s, WithTop.coe_le_coe.1 hs'.1, ?_⟩
+    simp only [φ, min_eq_left hs'.2, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
+  simp only [stopIndicator_apply, h, ↓reduceIte, variationProcess_bot_apply]
+  rw [← himage, ← eVariationOn.comp_eq_of_monotoneOn (X · ω) φ (hφ.monotoneOn _)]
+  rfl
 
 end VariationProcess
 
@@ -169,12 +166,15 @@ theorem monotone_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ
     Monotone (variationProcess X a · ω) :=
   monotoneOn_univ.1 (variationOnFromTo.monotoneOn hX (mem_univ a))
 
-/-- For a path of locally bounded variation, the variation between two times is the increment of the
-variation process. -/
+/-- For a path of locally bounded variation, the variation on `[s, t]` is the increment of the
+variation process from `s` to `t`. If `t < s`, both sides are `0`. -/
 theorem eVariationOn_Icc_eq_ofReal_variationProcess_sub
-    (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) (hst : s ≤ t) :
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (a s t : ι) :
     eVariationOn (X · ω) (Icc s t) =
       ENNReal.ofReal (variationProcess X a t ω - variationProcess X a s ω) := by
+  rcases lt_or_ge t s with hst | hst
+  · rw [eVariationOn.subsingleton _ (subsingleton_Icc_of_ge hst.le),
+      ENNReal.ofReal_of_nonpos (sub_nonpos.2 (hX.monotone_variationProcess a hst.le))]
   have hfin := hX s t (mem_univ _) (mem_univ _)
   rw [variationProcess_apply, variationProcess_apply,
     variationOnFromTo.sub_right hX (mem_univ a) (mem_univ t) (mem_univ s),
@@ -200,20 +200,19 @@ its variation process. -/
 theorem eVariationOn_le_eVariationOn_variationProcess
     (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) (u : Set ι) :
     eVariationOn (X · ω) u ≤ eVariationOn (variationProcess X a · ω) u := by
-  refine iSup_mono fun p ↦ Finset.sum_le_sum fun i _ ↦ ?_
-  have hi := p.2.property.1 i.le_succ
-  rw [edist_comm, edist_dist (variationProcess X a _ ω), Real.dist_eq,
-    abs_of_nonneg (sub_nonneg.2 (hX.monotone_variationProcess a hi))]
-  exact hX.edist_le_ofReal_variationProcess_sub a hi
+  refine eVariationOn.le_of_edist_le fun x _ y _ hxy ↦ ?_
+  rw [edist_comm (variationProcess X a x ω), edist_dist (variationProcess X a y ω), Real.dist_eq,
+    abs_of_nonneg (sub_nonneg.2 (hX.monotone_variationProcess a hxy))]
+  exact hX.edist_le_ofReal_variationProcess_sub a hxy
 
 /-- The variation process of a path of locally bounded variation has the same total variation as
 the path. -/
 theorem eVariationOn_variationProcess (hX : LocallyBoundedVariationOn (X · ω) univ) (a : ι) :
     eVariationOn (variationProcess X a · ω) univ = eVariationOn (X · ω) univ := by
   rw [eVariationOn.eq_biSup_inter_Icc, eVariationOn.eq_biSup_inter_Icc]
-  refine iSup_congr fun p ↦ iSup_congr fun hp ↦ ?_
+  refine iSup_congr fun p ↦ iSup_congr fun _ ↦ ?_
   rw [((hX.monotone_variationProcess a).monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _),
-    univ_inter, hX.eVariationOn_Icc_eq_ofReal_variationProcess_sub a hp.2.2]
+    univ_inter, hX.eVariationOn_Icc_eq_ofReal_variationProcess_sub a]
 
 end WeakPseudoEMetricSpace
 
@@ -270,8 +269,9 @@ theorem variationProcess [OrderBot ι] (hX : StronglyAdapted ℱ X)
     StronglyAdapted ℱ (TauCeti.variationProcess X ⊥) :=
   fun _ ↦ (hX.measurable_variationProcess hc bot_le).stronglyMeasurable
 
-/-- The variation process of a continuous adapted process with locally bounded variation is
-predictable on the original filtration. No usual-conditions hypothesis is needed. -/
+/-- The variation process, starting at time zero, of a continuous strongly adapted process with
+locally bounded variation is predictable on the original filtration. No usual-conditions hypothesis
+is needed. -/
 theorem isStronglyPredictable_variationProcess {ℱ : Filtration ℝ≥0 m} {X : ℝ≥0 → Ω → E}
     (hX : StronglyAdapted ℱ X) (hc : ∀ ω, Continuous (X · ω))
     (hv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) :

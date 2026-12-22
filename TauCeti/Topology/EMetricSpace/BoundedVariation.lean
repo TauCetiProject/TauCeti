@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Order.Interval.Set.ProjIcc
@@ -24,10 +25,11 @@ This file transfers eventual upper bounds on the total variations of a family of
 composition with an antitone map on an interval, proves stability of bounded variation under
 addition and subtraction when translations on both sides preserve the extended distance, shows
 that the variation is unchanged by postcomposition with a map that preserves the distances between
-the values of the function, and computes the variation of constant extensions from closed
-intervals. Along a monotone sequence, the distances between consecutive values of a function of
-bounded variation form a summable series. A function of locally bounded variation with values in a
-complete space has a left limit at every point.
+the values of the function, compares the variations of two functions from their increments, bounds
+the variation of a nonnegative nondecreasing real function by the supremum of its norm, and computes
+the variation of constant extensions from closed intervals. Along a monotone sequence, the distances
+between consecutive values of a function of bounded variation form a summable series. A function of
+locally bounded variation with values in a complete space has a left limit at every point.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets. The variation is also the
@@ -56,6 +58,10 @@ by an integer multiple of the period, so it is the same on every interval of per
   `eVariationOn.comp_inter_Icc_eq_of_monotoneOn`.
 * `eVariationOn.comp_eq_of_edist_eq`: postcomposition with a map preserving the distances between
   the values of a function does not change its variation.
+* `eVariationOn.le_of_edist_le`: a function whose increments are bounded by those of another
+  function has at most its variation.
+* `MonotoneOn.eVariationOn_le_iSup_eNorm`: the variation of a nonnegative nondecreasing real
+  function is at most the supremum of its norm.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
 * `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
@@ -157,6 +163,16 @@ theorem comp_eq_of_edist_eq {F : Type*} [TopologicalSpace F] [WeakPseudoEMetricS
   refine iSup_congr fun p ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   exact h _ (p.2.property.2 _) _ (p.2.property.2 _)
 
+/-- If the increments of `f` between points of `s` are at most those of `g`, then the variation of
+`f` on `s` is at most that of `g`. The two functions may take values in different spaces. -/
+theorem le_of_edist_le {F : Type*} [TopologicalSpace F] [WeakPseudoEMetricSpace F]
+    {f : α → E} {g : α → F} {s : Set α}
+    (h : ∀ x ∈ s, ∀ y ∈ s, x ≤ y → edist (f x) (f y) ≤ edist (g x) (g y)) :
+    eVariationOn f s ≤ eVariationOn g s := by
+  refine iSup_mono fun p ↦ Finset.sum_le_sum fun i _ ↦ ?_
+  rw [edist_comm (f _), edist_comm (g _)]
+  exact h _ (p.2.property.2 _) _ (p.2.property.2 _) (p.2.property.1 i.le_succ)
+
 open OrderDual in
 /-- The variation of `f ∘ φ` on `t ∩ [x, y]` for an antitone `φ` is the variation of `f` on the
 corresponding reversed interval of `φ '' t`. -/
@@ -168,6 +184,18 @@ theorem comp_inter_Icc_eq_of_antitoneOn (f : α → E) {t : Set β} (φ : β →
     Equiv.image_eq_preimage_symm, toDual_symm_eq, ← preimage_inter, comp_ofDual] at this
 
 end eVariationOn
+
+/-- The variation on `s` of a nonnegative real function which is nondecreasing on `s` is at most the
+supremum of its norm on `s`. This applies in particular to a nondecreasing function which vanishes
+at the least element of its domain. -/
+theorem MonotoneOn.eVariationOn_le_iSup_eNorm {α : Type*} [LinearOrder α] {f : α → ℝ} {s : Set α}
+    (hf : MonotoneOn f s) (h0 : ∀ x ∈ s, 0 ≤ f x) : eVariationOn f s ≤ ⨆ x ∈ s, ‖f x‖ₑ := by
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  refine iSup₂_le fun p hp ↦ ?_
+  rw [hf.eVariationOn_eq hp.1 hp.2.1]
+  refine le_iSup₂_of_le p.2 hp.2.1 ?_
+  rw [Real.eNorm_of_nonneg (h0 _ hp.2.1)]
+  exact ENNReal.ofReal_le_ofReal (sub_le_self _ (h0 _ hp.1))
 
 namespace TauCeti
 
