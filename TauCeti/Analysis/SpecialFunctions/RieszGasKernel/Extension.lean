@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Calculus.Deriv.Parity
@@ -27,6 +28,11 @@ agrees with `gasKernel` away from the pole. With weight `|y| ^ (s + 1 - d)`, the
 pairing with a compactly supported `C¹` test function is integrable for `d - 2 < s`.
 The negative weighted divergence has mass `gasKernelExtensionConstant d s` at the
 origin. Each open half-space contributes half of this mass.
+
+Off the pole, `hasGradientAt_gasKernelExtension` and `hasDerivAt_gasKernelExtension`
+give the unweighted horizontal gradient and vertical derivative, including on the
+trace plane. The corresponding `gradient` and `deriv` formulas hold everywhere
+with Lean's totalized derivatives.
 
 The gas convention in Serfaty uses `d ≥ 1` and `d - 2 < s < d` for the extension
 and uses no extra coordinate in the Coulomb case. Here the identity also holds
@@ -70,6 +76,13 @@ theorem gasKernelExtension_apply {E : Type*} [SeminormedAddGroup E] (s : ℝ) (p
     gasKernelExtension s p = (‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2) / s := by
   rw [gasKernelExtension_apply, ite_eq_right hs]
 
+/-- The real extension has value zero at the pole for every exponent. -/
+@[simp] theorem gasKernelExtension_apply_zero {E : Type*} [SeminormedAddGroup E] (s : ℝ) :
+    gasKernelExtension s (0 : E × ℝ) = 0 := by
+  by_cases hs : s = 0
+  · simp [hs]
+  · simp [hs, Real.zero_rpow (div_ne_zero (neg_ne_zero.mpr hs) two_ne_zero)]
+
 /-- Negating the base point preserves the kernel. -/
 @[simp] theorem gasKernelExtension_neg_fst {E : Type*} [SeminormedAddGroup E]
     (s : ℝ) (x : E) (y : ℝ) : gasKernelExtension s (-x, y) = gasKernelExtension s (x, y) := by
@@ -94,6 +107,74 @@ Simplify the trace before applying the logarithm rule to the extension. -/
     simp only [gasKernelExtension_of_ne_zero hs, zero_pow (by decide : (2 : ℕ) ≠ 0), add_zero]
     rw [← Real.rpow_two, ← Real.rpow_mul (norm_nonneg x)]
     rw [show (2 : ℝ) * (-s / 2) = -s by ring]
+
+private theorem hasDerivAt_gasProfile {E : Type*} [NormedAddGroup E] (s : ℝ) {x : E} {y : ℝ}
+    (hp : (x, y) ≠ 0) :
+    HasDerivAt (fun w : ℝ ↦ if s = 0 then -Real.log w / 2 else w ^ (-s / 2) / s)
+      (-((‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1)) / 2) (‖x‖ ^ 2 + y ^ 2) := by
+  set b := ‖x‖ ^ 2 + y ^ 2
+  have hb : 0 < b := by
+    simpa only [b, Real.norm_eq_abs, sq_abs] using Prod.norm_fst_pow_add_norm_snd_pow_pos hp 2
+  by_cases hs : s = 0
+  · simp only [hs, ite_true, neg_zero, zero_div, zero_sub, Real.rpow_neg_one]
+    exact (Real.hasDerivAt_log hb.ne').neg.div_const 2
+  · simp only [ite_eq_right hs]
+    convert ((hasDerivAt_id' b).rpow_const (p := -s / 2) (Or.inl hb.ne')).div_const s using 1
+    field_simp
+
+/-- The horizontal gradient of the extension away from the pole. -/
+theorem hasGradientAt_gasKernelExtension {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] (s : ℝ) {x : E} {y : ℝ} (hp : (x, y) ≠ 0) :
+    HasGradientAt (fun u ↦ gasKernelExtension s (u, y))
+      (-((‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1)) • x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  simp only [gasKernelExtension_apply]
+  refine ((hasDerivAt_gasProfile s hp).comp_hasFDerivAt (𝕜 := ℝ)
+    (f := fun u : E ↦ ‖u‖ ^ 2 + y ^ 2) x
+    ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.add_const (y ^ 2))).congr_fderiv ?_
+  ext v
+  simp only [toDual_apply_apply, _root_.smul_apply, innerSL_apply_apply, smul_eq_mul,
+    nsmul_eq_mul, Nat.cast_ofNat, real_inner_smul_left]
+  ring
+
+/-- The vertical derivative of the extension away from the pole. -/
+theorem hasDerivAt_gasKernelExtension {E : Type*} [NormedAddGroup E] (s : ℝ)
+    {x : E} {y : ℝ} (hp : (x, y) ≠ 0) :
+    HasDerivAt (fun t ↦ gasKernelExtension s (x, t))
+      (-((‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1)) * y) y := by
+  simp only [gasKernelExtension_apply]
+  convert (hasDerivAt_gasProfile s hp).comp (h := fun t : ℝ ↦ ‖x‖ ^ 2 + t ^ 2) y
+    (((hasDerivAt_id' y).fun_pow 2).const_add (‖x‖ ^ 2)) using 1
+  · rfl
+  norm_num
+  ring
+
+/-- The horizontal gradient formula, with the totalized gradient at the pole. -/
+theorem gradient_gasKernelExtension {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] (s : ℝ) (x : E) (y : ℝ) :
+    gradient (fun u ↦ gasKernelExtension s (u, y)) x =
+      -((‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1)) • x := by
+  by_cases hp : (x, y) = 0
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp
+    rw [smul_zero]
+    have he := gradient_neg_of_even (f := fun u : E ↦ gasKernelExtension s (u, 0))
+      (fun u ↦ gasKernelExtension_neg_fst s u 0) 0
+    rw [neg_zero] at he
+    have : HasUniqueDiv E := .of_isTorsionFree ℝ _
+    exact self_eq_neg.mp he
+  exact (hasGradientAt_gasKernelExtension s hp).gradient
+
+/-- The vertical derivative formula, with the totalized derivative at the pole. -/
+theorem deriv_gasKernelExtension {E : Type*} [NormedAddGroup E] (s : ℝ) (x : E) (y : ℝ) :
+    deriv (fun t ↦ gasKernelExtension s (x, t)) y =
+      -((‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1)) * y := by
+  by_cases hp : (x, y) = 0
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp
+    rw [mul_zero]
+    have he : Function.Even (fun t ↦ gasKernelExtension s ((0 : E), t)) :=
+      fun t ↦ gasKernelExtension_neg_snd _ _ _
+    exact he.deriv_zero
+  exact (hasDerivAt_gasKernelExtension s hp).deriv
 
 /-- The positive point-source coefficient of the negative weighted divergence in the
 extension range. This is the sum of the contributions of the two half-spaces. -/
@@ -140,15 +221,10 @@ theorem gasKernelExtensionPairing_apply (s : ℝ)
           deriv (fun y ↦ gasKernelExtension s (p.1, y)) p.2 *
             deriv (fun y ↦ φ (p.1, y)) p.2) := (rfl)
 
-private theorem hasDerivAt_gasProfile (s : ℝ) {b : ℝ} (hb : 0 < b) :
-    HasDerivAt (fun w : ℝ ↦ if s = 0 then -Real.log w / 2 else w ^ (-s / 2) / s)
-      (-(b ^ (-s / 2 - 1)) / 2) b := by
-  by_cases hs : s = 0
-  · simp only [hs, ite_true, neg_zero, zero_div, zero_sub, Real.rpow_neg_one]
-    exact (Real.hasDerivAt_log hb.ne').neg.div_const 2
-  · simp only [ite_eq_right hs]
-    convert ((hasDerivAt_id' b).rpow_const (p := -s / 2) (Or.inl hb.ne')).div_const s using 1
-    field_simp
+/-- The pairing vanishes at the pole for every test function. -/
+@[simp] theorem gasKernelExtensionPairing_zero (s : ℝ) (φ : E × ℝ → ℝ) :
+    gasKernelExtensionPairing s φ 0 = 0 := by
+  simp [gasKernelExtensionPairing_apply, gradient_gasKernelExtension, deriv_gasKernelExtension]
 
 /-- The weighted gradient pairing is a scalar multiple of the derivative of the test function
 at `p` in the direction `p`. At the pole both sides vanish with Lean's totalized derivatives. -/
@@ -160,24 +236,12 @@ theorem gasKernelExtensionPairing_eq_fderiv (s : ℝ)
         ((‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2 - 1) * fderiv ℝ φ p p)) := by
   by_cases hp : p = 0
   · subst p
-    have hx : gradient (fun x : E ↦ gasKernelExtension s (x, 0)) 0 = 0 := by
-      have he := gradient_neg_of_even
-        (f := fun x : E ↦ gasKernelExtension s (x, 0))
-        (fun x ↦ gasKernelExtension_neg_fst s x 0) 0
-      rw [neg_zero] at he
-      have : HasUniqueDiv (E) := .of_isTorsionFree ℝ _
-      exact self_eq_neg.mp he
-    have hy : Function.Even (fun y ↦ gasKernelExtension s ((0 : E), y)) :=
-      fun y ↦ gasKernelExtension_neg_snd _ _ _
-    simp [gasKernelExtensionPairing_apply, hx, hy.deriv_zero]
+    simp
   obtain ⟨x, y⟩ := p
   dsimp only
   let b := ‖x‖ ^ 2 + y ^ 2
   let g (w : ℝ) := if s = 0 then -Real.log w / 2 else w ^ (-s / 2) / s
-  have hb : 0 < b := by
-    simpa only [b, Real.norm_eq_abs, sq_abs] using
-      Prod.norm_fst_pow_add_norm_snd_pow_pos (p := (x, y)) hp 2
-  have hg : HasDerivAt g (-(b ^ (-s / 2 - 1)) / 2) b := hasDerivAt_gasProfile s hb
+  have hg : HasDerivAt g (-(b ^ (-s / 2 - 1)) / 2) b := hasDerivAt_gasProfile s hp
   simp only [gasKernelExtensionPairing_apply, gasKernelExtension_apply]
   have h := hg.inner_gradient_add_deriv_mul_of_comp_radius_sq hφ
   simp only [Function.comp_def, g] at h
