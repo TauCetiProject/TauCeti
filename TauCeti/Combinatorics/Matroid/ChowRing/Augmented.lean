@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
+import TauCeti.Algebra.BigOperators.Finprod
+
 /-!
 # The augmented Chow ring of a matroid
 
@@ -194,12 +196,6 @@ private theorem mk_eq_zero_of_mem {p : MvPolynomial ({F : M.Flat // F ≠ ⊤} �
     Ideal.Quotient.mk (M.augmentedChowIdeal R).toIdeal p = 0 :=
   Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span hp)
 
-/-- An additive monoid homomorphism commutes with a `finsum` over a finite set. -/
-private theorem map_finsum_mem_of_finite {S T G ι : Type*} [AddCommMonoid S] [AddCommMonoid T]
-    [FunLike G S T] [AddMonoidHomClass G S T] (f : G) (g : ι → S) {s : Set ι} (hs : s.Finite) :
-    f (∑ᶠ i ∈ s, g i) = ∑ᶠ i ∈ s, f (g i) :=
-  (AddMonoidHom.ofClass f).map_finsum_mem g hs
-
 /-- Over the proper flats not containing an element `e` of the ground set, a sum indexed by the
 subtype of proper flats is the sum indexed by all flats. -/
 private theorem finsum_mem_properFlat {N : Type*} [AddCommMonoid N] {e : α} (he : e ∈ M.E)
@@ -238,7 +234,7 @@ theorem y_eq_finsum [Finite M.Flat] {e : α} (he : e ∈ M.E) :
     (y e : M.AugmentedChowRing R) = ∑ᶠ F ∈ {F : M.Flat | e ∉ F}, x F := by
   have h := mk_eq_zero_of_mem (R := R) <|
     (mem_augmentedChowRelations_iff M R).2 (.inl ⟨⟨e, he⟩, rfl⟩)
-  rw [map_sub, sub_eq_zero, mk_X_inr, map_finsum_mem_of_finite _ _ (toFinite _)] at h
+  rw [map_sub, sub_eq_zero, mk_X_inr, TauCeti.map_finsum_mem _ _ (toFinite _)] at h
   simp only [mk_X_inl] at h
   rw [h, finsum_mem_properFlat he x]
 
@@ -266,7 +262,7 @@ noncomputable def lift [Finite M.Flat] {A : Type*} [CommRing A] [Algebra R A]
     | mem p hp =>
     rcases (mem_augmentedChowRelations_iff M R).1 hp with
       ⟨e, rfl⟩ | ⟨F, G, hFG, hGF, rfl⟩ | ⟨e, F, h, rfl⟩
-    · rw [map_sub, map_finsum_mem_of_finite _ _ (toFinite _)]
+    · rw [map_sub, TauCeti.map_finsum_mem _ _ (toFinite _)]
       simp only [liftAux, aeval_X, Sum.elim_inl, Sum.elim_inr]
       rw [finsum_mem_properFlat e.property fx, ← hy e e.property, sub_self]
     · simpa [liftAux] using hxx F G hFG hGF
@@ -304,8 +300,8 @@ theorem algHom_ext [Finite M.Flat] {A : Type*} [Semiring A] [Algebra R A]
   rintro (F | ⟨e, he⟩)
   · simpa using h F.val
   · simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, mk_X_inr]
-    rw [y_eq_finsum he, map_finsum_mem_of_finite f _ (toFinite _),
-      map_finsum_mem_of_finite g _ (toFinite _)]
+    rw [y_eq_finsum he, TauCeti.map_finsum_mem f _ (toFinite _),
+      TauCeti.map_finsum_mem g _ (toFinite _)]
     simp only [h]
 
 /-- A product of classes `y_e` over a set not contained in a flat `F` annihilates `x_F`. -/
