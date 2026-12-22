@@ -105,41 +105,35 @@ theorem map_sub_left (μ μ' ν : X) : β (μ - μ') ν = β μ ν / β μ' ν :
 theorem map_sub_right (μ ν ν' : X) : β μ (ν - ν') = β μ ν / β μ ν' := by
   rw [eq_div_iff_mul_eq', ← map_add_right, sub_add_cancel]
 
-/-- The values of `β` on `Q⁺ × X` are forced. -/
-theorem map_degreeWeight_left (ν : ι →₀ ℕ) (μ : X) :
-    β (D.degreeWeight ν) μ = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
-  have hn (i : ι) (n : ℕ) : β (n • D.root i) μ =
-      laurentParameterUnit k ^ D.pairing μ (n • D.simpleTorus i) := by
-    rw [AddChar.map_nsmul_eq_pow, pow_apply, β.map_root_left, map_nsmul, nsmul_eq_mul, mul_comm,
-      zpow_mul, zpow_natCast]
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add ν ν' h h' => rw [map_add, map_add_left, h, h', D.degreeTorus_add, map_add, zpow_add]
-  | single i n => rw [D.degreeWeight_single, D.degreeTorus_single, hn]
-
-/-- The values of `β` on `X × Q⁺` are forced. -/
-theorem map_degreeWeight_right (ν : ι →₀ ℕ) (μ : X) :
-    β μ (D.degreeWeight ν) = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
-  have hn (i : ι) (n : ℕ) : β μ (n • D.root i) =
-      laurentParameterUnit k ^ D.pairing μ (n • D.simpleTorus i) := by
-    rw [AddChar.map_nsmul_eq_pow, β.map_root_right, map_nsmul, nsmul_eq_mul, mul_comm,
-      zpow_mul, zpow_natCast]
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add ν ν' h h' => rw [map_add, map_add_right, h, h', D.degreeTorus_add, map_add, zpow_add]
-  | single i n => rw [D.degreeWeight_single, D.degreeTorus_single, hn]
-
 /-- The value at `(n αᵢ, μ)`. -/
 theorem map_nsmul_root_left (i : ι) (n : ℕ) (μ : X) :
     β (n • D.root i) μ = laurentParameterUnit k ^ (D.pairing μ (D.simpleTorus i) * n) := by
-  rw [← D.degreeWeight_single, map_degreeWeight_left, D.degreeTorus_single, map_nsmul,
-    nsmul_eq_mul, mul_comm]
+  rw [AddChar.map_nsmul_eq_pow, pow_apply, β.map_root_left, zpow_mul, zpow_natCast]
 
 /-- The value at `(μ, n αᵢ)`. -/
 theorem map_nsmul_root_right (i : ι) (n : ℕ) (μ : X) :
     β μ (n • D.root i) = laurentParameterUnit k ^ (D.pairing μ (D.simpleTorus i) * n) := by
-  rw [← D.degreeWeight_single, map_degreeWeight_right, D.degreeTorus_single, map_nsmul,
-    nsmul_eq_mul, mul_comm]
+  rw [AddChar.map_nsmul_eq_pow, β.map_root_right, zpow_mul, zpow_natCast]
+
+/-- The values of `β` on `Q⁺ × X` are forced. -/
+theorem map_degreeWeight_left (ν : ι →₀ ℕ) (μ : X) :
+    β (D.degreeWeight ν) μ = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
+  induction ν using Finsupp.induction_linear with
+  | zero => simp
+  | add ν ν' h h' => rw [map_add, map_add_left, h, h', D.degreeTorus_add, map_add, zpow_add]
+  | single i n =>
+    rw [D.degreeWeight_single, D.degreeTorus_single, map_nsmul_root_left, map_nsmul, nsmul_eq_mul,
+      mul_comm]
+
+/-- The values of `β` on `X × Q⁺` are forced. -/
+theorem map_degreeWeight_right (ν : ι →₀ ℕ) (μ : X) :
+    β μ (D.degreeWeight ν) = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
+  induction ν using Finsupp.induction_linear with
+  | zero => simp
+  | add ν ν' h h' => rw [map_add, map_add_right, h, h', D.degreeTorus_add, map_add, zpow_add]
+  | single i n =>
+    rw [D.degreeWeight_single, D.degreeTorus_single, map_nsmul_root_right, map_nsmul, nsmul_eq_mul,
+      mul_comm]
 
 /-- The bicharacter `(μ, ν) ↦ s^B(μ, ν)`, for a unit `s` with `s^L = q` and a bilinear form `B` on
 `X` with integer values such that `B(αᵢ, μ) = B(μ, αᵢ) = L dᵢ⟨μ, hᵢ⟩`. For instance `B` can be `L`
