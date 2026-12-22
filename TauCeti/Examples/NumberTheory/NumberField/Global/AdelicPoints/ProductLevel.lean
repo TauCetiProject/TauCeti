@@ -15,9 +15,10 @@ import TauCeti.Topology.Algebra.PointTopology.Group
 
 * Enlarging the finite exceptional set `S` of an integral model does not change the topological
   group `G(𝔸_{K,f})` seen through the restricted product.
-* A product level `∏_v U_v` with compact open factors that are the integral points of one integral
-  model at almost all places has the same property for every other integral model, so it is compact
-  and open whichever model is used.
+* Let `∏_v U_v` be a product level with compact open factors that are, at almost all places, the
+  integral points of one integral model away from a finite set of places. The same holds for every
+  other integral model away from a finite set of places, so either model shows that `∏_v U_v` is
+  compact and open.
 * Two compact open subgroups of `G(𝔸_{K,f})` are commensurable.
 -/
 
@@ -43,7 +44,7 @@ example [Algebra (S.integer K) (S'.integer K)] [IsScalarTower (S.integer K) (S'.
     (M.restrictedProductContinuousMulEquiv_trans_restrictedProductCongrContinuousMulEquiv _ hS
       hS') x
 
--- A product level defined with the model `M` is compact and open for the model `N`.
+-- A product level defined with the model `M` is compact and open by the criteria for `N`.
 example (hS : S.Finite) (hS' : S'.Finite) {U : ∀ v, Subgroup (LocalPoints R K H v)}
     (ho : ∀ v, IsOpen (U v : Set (LocalPoints R K H v)))
     (hc : ∀ v, IsCompact (U v : Set (LocalPoints R K H v)))

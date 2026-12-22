@@ -25,8 +25,10 @@ contained in one. So the compact open product levels are cofinal among the compa
 in both directions, and `U` differs from a product at finitely many places only.
 
 The condition at almost all places is stated with the restricting subgroups
-`IntegralModel.SIntegerModel.level` of the model, which are the integral points `𝓗(𝒪_v)` outside
-the finite set `S` (`IntegralModel.SIntegerModel.level_of_notMem`).
+`IntegralModel.SIntegerModel.level` of the model: the integral points `𝓗(𝒪_v)` for `v ∉ S`
+(`IntegralModel.SIntegerModel.level_of_notMem`) and all of `G(K_v)` for `v ∈ S`. As `S` is finite,
+these are the integral points at almost all places. Only the openness of `∏_v U_v` is proved for a
+model away from an arbitrary set `S`, and there the condition also concerns the places of `S`.
 
 That any two compact open subgroups of `G(𝔸_{K,f})` are commensurable holds in every topological
 group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
@@ -90,7 +92,7 @@ open AdelicPoints
 variable {S : Set (HeightOneSpectrum R)} (M : SIntegerModel R K H S)
 
 /-- The product level `∏_v U_v` is the preimage of the product `∏_v U_v` in the restricted product
-of the local points for an integral model. -/
+of the local points for an integral model away from a finite set of places. -/
 theorem comap_integralSubgroupOf_level (hS : S.Finite)
     (U : ∀ v, Subgroup (LocalPoints R K H v)) :
     (integralSubgroupOf M.level U).comap
@@ -98,8 +100,9 @@ theorem comap_integralSubgroupOf_level (hS : S.Finite)
   ext x
   simp
 
-/-- A product level `∏_v U_v` is open if every `U_v` is open and contains the integral points of an
-integral model at almost all places. -/
+/-- A product level `∏_v U_v` is open if every `U_v` is open and, at almost all places `v`, contains
+the restricting subgroup `M.level v` of an integral model `M` away from a set `S` of places: the
+integral points for `v ∉ S`, and all of `G(K_v)` for `v ∈ S`. The set `S` may be infinite. -/
 theorem isOpen_productLevel {U : ∀ v, Subgroup (LocalPoints R K H v)}
     (hU : ∀ v, IsOpen (U v : Set (LocalPoints R K H v)))
     (hMU : ∀ᶠ v in cofinite, M.level v ≤ U v) :
@@ -117,8 +120,8 @@ theorem isOpen_productLevel {U : ∀ v, Subgroup (LocalPoints R K H v)}
     · exact hv (hx v)
     · exact Set.mem_iInter₂.1 hxU v hv
 
-/-- A product level `∏_v U_v` is compact if every `U_v` is compact and is contained in the integral
-points of an integral model at almost all places. -/
+/-- A product level `∏_v U_v` is compact if every `U_v` is compact and, at almost all places, is
+contained in the integral points of an integral model away from a finite set of places. -/
 theorem isCompact_productLevel (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints R K H v)}
     (hU : ∀ v, IsCompact (U v : Set (LocalPoints R K H v)))
     (hUM : ∀ᶠ v in cofinite, U v ≤ M.level v) :
@@ -129,7 +132,8 @@ theorem isCompact_productLevel (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints
 
 /-- **Compact open subgroups contain product levels.** Every compact open subgroup of the finite
 adelic points `G(𝔸_{K,f})` contains a product level `∏_v U_v` with every `U_v` compact and open and
-`U_v` the integral points of a given integral model at almost all places ([Borel], §1.7). -/
+`U_v` the integral points, at almost all places, of a given integral model away from a finite set of
+places ([Borel], §1.7). -/
 theorem exists_productLevel_le (hS : S.Finite) {U : Subgroup (FiniteAdelicPoints R K H)}
     (hUo : IsOpen (U : Set (FiniteAdelicPoints R K H)))
     (hUc : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
@@ -147,8 +151,8 @@ theorem exists_productLevel_le (hS : S.Finite) {U : Subgroup (FiniteAdelicPoints
 
 /-- **Compact open subgroups are contained in product levels.** Every compact open subgroup of the
 finite adelic points `G(𝔸_{K,f})` is contained in a product level `∏_v U_v` with every `U_v` compact
-and open and `U_v` the integral points of a given integral model at almost all places ([Borel],
-§1.7). -/
+and open and `U_v` the integral points, at almost all places, of a given integral model away from a
+finite set of places ([Borel], §1.7). -/
 theorem exists_le_productLevel (hS : S.Finite) {U : Subgroup (FiniteAdelicPoints R K H)}
     (hUo : IsOpen (U : Set (FiniteAdelicPoints R K H)))
     (hUc : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
