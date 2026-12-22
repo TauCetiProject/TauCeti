@@ -38,7 +38,8 @@ theorem _root_.Measurable.measurePreserving_restrict_image (hf : Measurable f) {
     MeasurePreserving f (μ.restrict A) (ν.restrict (f '' A)) := by
   refine ⟨hf, Measure.ext fun T hT ↦ ?_⟩
   rw [Measure.map_apply hf hT, Measure.restrict_apply (hf hT), Measure.restrict_apply hT,
-    ← h _ inter_subset_right ((hf hT).inter hA), inter_comm, image_inter_preimage, inter_comm]
+    ← h _ inter_subset_right ((hf hT).inter hA), inter_comm (f ⁻¹' T) A,
+    image_inter_preimage, inter_comm (f '' A) T]
 
 /-- A map that is measure preserving from `μ` restricted to `U` to `ν` restricted to `V`, and
 injective on `U`, preserves the measure of the image of every measurable subset of `U` that it maps

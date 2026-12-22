@@ -353,7 +353,7 @@ private theorem piSplitAtSub_pairMap (hij : i ≠ j)
         pairMap_apply_right, relativeMotion_def, Prod.fst_sub, Prod.snd_sub]
       refine Prod.ext ?_ ?_
       · simp only
-        congr 3
+        refine congrArg ((Z k).1 + cover ·) ?_
         module
       · simp only
         module
@@ -412,8 +412,9 @@ private theorem volume_image_pairMap_contact_eq_zero (hd : 0 < d) (hε : 0 ≤ �
   have hback : (freeFlow d X N (-s) (pairMap d ε s i j Z) i).1 -
       (freeFlow d X N (-s) (pairMap d ε s i j Z) j).1 =
         cover ((relativeMotion d ε s i j Z).1 - s • (relativeMotion d ε s i j Z).2) := by
-    rw [freeFlow_apply, freeFlow_apply, add_sub_add_comm, pairMap_fst_sub hlt, ← map_sub,
-      ← smul_sub, pairMap_snd_sub, ← map_add, neg_smul, ← sub_eq_add_neg]
+    rw [freeFlow_apply, freeFlow_apply, map_sub, ← pairMap_fst_sub hlt, ← pairMap_snd_sub]
+    simp only [neg_smul, smul_sub, map_neg, map_sub]
+    abel
   -- From a contact state, this undoes the motion back to the contact.
   rw [mem_preimage, mem_ofPred_eq, dist_eq_norm, hback, relativeMotion_def,
     twoBodyMap_fst_sub_smul_snd_of_norm_eq s ((norm_shortLift hlt).trans hZ), cover_shortLift hlt,

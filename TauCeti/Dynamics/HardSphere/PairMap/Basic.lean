@@ -171,10 +171,15 @@ theorem pairMap_apply_right (ε s : ℝ) (i j : Fin N) (Z : Fin N → X × Eucli
       ((Z j).1 + cover ((2 : ℝ)⁻¹ • (s • ((Z i).2 + (Z j).2) -
           ((relativeMotion d ε s i j Z).1 - shortLift ((Z i).1 - (Z j).1)))),
         (2 : ℝ)⁻¹ • ((Z i).2 + (Z j).2 - (relativeMotion d ε s i j Z).2)) := by
-  rw [← pairMap_swap, pairMap_apply_left, relativeMotion_swap, ← neg_sub (Z i).1, shortLift_neg,
-    add_comm (Z j).2, Prod.fst_neg, Prod.snd_neg]
-  congr 4
-  abel
+  -- Exchanging the pair keeps the total velocity and changes the sign of the relative displacement.
+  have h : s • ((Z j).2 + (Z i).2) +
+        ((relativeMotion d ε s j i Z).1 - shortLift ((Z j).1 - (Z i).1)) =
+      s • ((Z i).2 + (Z j).2) -
+        ((relativeMotion d ε s i j Z).1 - shortLift ((Z i).1 - (Z j).1)) := by
+    rw [relativeMotion_swap ε s i j, ← neg_sub (Z i).1, shortLift_neg, Prod.fst_neg]
+    module
+  rw [← pairMap_swap, pairMap_apply_left, h, relativeMotion_swap ε s i j, Prod.snd_neg,
+    add_comm (Z j).2 (Z i).2, ← sub_eq_add_neg]
 
 /-- **The pair map keeps the sum of the two velocities.** -/
 theorem pairMap_snd_add (ε s : ℝ) (i j : Fin N) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
@@ -242,7 +247,7 @@ theorem pairMap_apply_left_of_not_hasCollisionBy
     pairMap d ε s i j Z i = freeFlow d X N s Z i := by
   rw [pairMap_apply_left, relativeMotion, twoBodyMap_of_not_hasCollisionBy h, freeFlow_apply]
   congr 1
-  · congr 2
+  · refine congrArg ((Z i).1 + cover ·) ?_
     module
   · module
 
@@ -386,7 +391,7 @@ theorem pairMap_add_apply_left {r : ℝ} (hε : 0 ≤ ε) (hs : 0 ≤ s) (hr : 0
   congr 1
   simp only
   rw [add_assoc, ← map_add]
-  congr 2
+  refine congrArg ((Z i).1 + cover ·) ?_
   module
 
 /-- **The semigroup law of the pair map**: `P^{ij}_{s + r} = P^{ij}_r ∘ P^{ij}_s` at times
