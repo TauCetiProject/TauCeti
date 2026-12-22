@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.Complex.SlitPlane.Rotation
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Interval
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
