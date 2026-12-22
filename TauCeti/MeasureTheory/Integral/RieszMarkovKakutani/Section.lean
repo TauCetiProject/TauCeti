@@ -12,11 +12,13 @@ public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.MeasureTheory.Function.LpSection.Measurable
 public import TauCeti.Topology.VectorBundle.CompactlySupportedSection
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.MeasureTheory.Function.Gluing
+import TauCeti.MeasureTheory.Function.LpSection.ModelFiber
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.VectorValued
 import TauCeti.MeasureTheory.Measure.Glue
@@ -27,6 +29,7 @@ import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.PartitionOfUnity.Basic
 import TauCeti.Topology.VectorBundle.OrthonormalTrivialization
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Topology.VectorBundle.Riemannian.Induced.Basic
 
 /-!
 # The Riesz representation theorem for sections of a Riemannian vector bundle
@@ -71,6 +74,12 @@ representation. For the formula on an open set `W`, a cutoff of a compact `K ⊆
 partition of unity, and on each piece a nearly optimal local section exists by the local formula;
 their weighted sum is a section of norm at most one supported in `W` with `L` at least
 `‖L‖ (K) - ε`.
+
+These steps use an inner product on the model fibre. A normed model fibre, as for the tangent bundle
+of a manifold modelled on a normed space, is replaced by a Euclidean one of the same dimension; the
+compactly supported continuous sections and the measurable sections are unchanged
+(`TauCeti.mem_compactlySupportedSections_modelFiber_iff`,
+`TauCeti.aestronglyMeasurableSection_modelFiber_iff`).
 
 ## References
 
@@ -549,15 +558,9 @@ private theorem measure_le_supOn [LocallyCompactSpace B] [IsFiniteMeasureOnCompa
       exact le_iSup₂_of_le Y (hYW.trans (subset_closure.trans hW'W)) (le_iSup_of_le hY1 le_rfl)
 
 include H in
-/-- **The Riesz representation theorem for sections of a Riemannian vector bundle.** Let `E` be a
-continuous Riemannian vector bundle of finite rank over a Hausdorff, second-countable manifold `B`
-modelled on a finite-dimensional space. A linear functional `L` on the compactly supported
-continuous sections of `E` that is bounded above on the sections of norm at most one supported in
-each compact set is integration against a measure `μ`, finite on compact sets, with an
-a.e.-strongly measurable section `η` of norm one `μ`-almost everywhere:
-`L X = ∫ ⟪η x, X x⟫ dμ(x)`. On each open set `W`, `μ W` is the supremum of `L X` over the sections
-`X` of norm at most one supported in `W`. -/
-theorem exists_apply_eq_integral_inner_section
+/-- `TauCeti.exists_apply_eq_integral_inner_section` when the model fibre is an inner product
+space. -/
+private theorem exists_apply_eq_integral_inner_section_aux
     (hL : ∀ K : Set B, IsCompact K → ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
       tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C) :
     ∃ (μ : Measure B) (η : ∀ x, E x), IsFiniteMeasureOnCompacts μ ∧
@@ -598,11 +601,9 @@ theorem exists_le_of_apply_eq_integral_inner_section {μ : Measure B} [IsFiniteM
   exact ENNReal.toReal_mono hK.measure_lt_top.ne (eNorm_integral_inner_le_measure hη hX hXK)
 
 include H in
-/-- **Uniqueness in the Riesz representation theorem for sections.** Two measures finite on
-compact sets, with a.e.-strongly measurable sections of norm one almost everywhere, that represent
-the same functional on the compactly supported continuous sections are equal, and the sections
-agree almost everywhere. -/
-theorem measure_eq_and_ae_eq_of_apply_eq_integral_inner_section {μ₁ μ₂ : Measure B}
+/-- `TauCeti.measure_eq_and_ae_eq_of_apply_eq_integral_inner_section` when the model fibre is an
+inner product space. -/
+private theorem measure_eq_and_ae_eq_of_apply_eq_integral_inner_section_aux {μ₁ μ₂ : Measure B}
     [IsFiniteMeasureOnCompacts μ₁] [IsFiniteMeasureOnCompacts μ₂] {η₁ η₂ : ∀ x, E x}
     (hη₁m : AEStronglyMeasurableSection ℝ F μ₁ η₁) (hη₂m : AEStronglyMeasurableSection ℝ F μ₂ η₂)
     (hη₁ : ∀ᵐ x ∂μ₁, ‖η₁ x‖ = 1) (hη₂ : ∀ᵐ x ∂μ₂, ‖η₂ x‖ = 1)
@@ -627,5 +628,97 @@ theorem measure_eq_and_ae_eq_of_apply_eq_integral_inner_section {μ₁ μ₂ : M
   exact (ae_restrict_iUnion_iff _ _).2 fun n ↦ (key n).2
 
 end Global
+
+section NormedModel
+
+/-! ### Normed model fibres
+
+The inner product of the model fibre plays no role in the statements: a bundle with a normed model
+fibre of finite dimension, such as the tangent bundle of a Riemannian manifold, is also a bundle
+with a Euclidean model fibre, with the same sections. -/
+
+variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [IsContinuousRiemannianBundle F E] [FiniteDimensional ℝ F]
+  {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] [FiniteDimensional ℝ H]
+  [ChartedSpace H B] [T2Space B] [SecondCountableTopology B] [MeasurableSpace B] [BorelSpace B]
+  {L : compactlySupportedSections F E →ₗ[ℝ] ℝ}
+
+omit [FiniteDimensional ℝ F] [T2Space B] [SecondCountableTopology B] [MeasurableSpace B]
+  [BorelSpace B] in
+/-- The fibre norm stays continuous on the total space when the model fibre changes. -/
+private theorem continuousFiberNorm_of_isInducing {F' : Type*}
+    [TopologicalSpace (TotalSpace F' E)]
+    (hi : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) :
+    ContinuousFiberNorm F' E :=
+  ⟨(ContinuousFiberNorm.continuous_norm (F := F) (E := E)).comp hi.continuous⟩
+
+include H in
+/-- **The Riesz representation theorem for sections of a Riemannian vector bundle.** Let `E` be a
+continuous Riemannian vector bundle of finite rank over a Hausdorff, second-countable manifold `B`
+modelled on a finite-dimensional space. A linear functional `L` on the compactly supported
+continuous sections of `E` that is bounded above on the sections of norm at most one supported in
+each compact set is integration against a measure `μ`, finite on compact sets, with an
+a.e.-strongly measurable section `η` of norm one `μ`-almost everywhere:
+`L X = ∫ ⟪η x, X x⟫ dμ(x)`. On each open set `W`, `μ W` is the supremum of `L X` over the sections
+`X` of norm at most one supported in `W`. -/
+theorem exists_apply_eq_integral_inner_section
+    (hL : ∀ K : Set B, IsCompact K → ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
+      tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C) :
+    ∃ (μ : Measure B) (η : ∀ x, E x), IsFiniteMeasureOnCompacts μ ∧
+      AEStronglyMeasurableSection ℝ F μ η ∧ (∀ᵐ x ∂μ, ‖η x‖ = 1) ∧
+      (∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ) ∧
+      ∀ W : Set B, IsOpen W → μ W =
+        ⨆ (X : compactlySupportedSections F E) (_ : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ W)
+          (_ : ∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1), ENNReal.ofReal (L X) := by
+  let F' := EuclideanSpace ℝ (Fin (Module.finrank ℝ F))
+  let φ : F ≃L[ℝ] F' := toEuclidean
+  let := totalSpaceModelFiberInduced F F' E
+  have hi := isInducing_totalSpaceModelFiberInduced F F' E
+  let := FiberBundle.ofModelFiberHomeomorph F φ.toHomeomorph hi
+  let := VectorBundle.ofModelFiberContinuousLinearEquiv F φ hi
+  have := continuousFiberNorm_of_isInducing hi
+  have := ContinuousFiberNorm.isContinuousRiemannianBundle (F := F') (E := E)
+  have hmem {X : ∀ x, E x} := mem_compactlySupportedSections_modelFiber_iff hi (X := X)
+  let L' : compactlySupportedSections F' E →ₗ[ℝ] ℝ :=
+    L ∘ₗ Submodule.inclusion fun _ hX ↦ hmem.1 hX
+  obtain ⟨μ, η, hμ, hηm, hη, hrep, hsup⟩ := exists_apply_eq_integral_inner_section_aux
+    (H := H) (L := L') fun K hK ↦ (hL K hK).imp fun C hC X ↦ hC ⟨X, hmem.1 X.property⟩
+  refine ⟨μ, η, hμ, (aestronglyMeasurableSection_modelFiber_iff φ hi).1 hηm, hη,
+    fun X ↦ hrep ⟨X, hmem.2 X.property⟩, fun W hW ↦ (hsup W hW).trans (le_antisymm ?_ ?_)⟩
+  · exact iSup_le fun X ↦ le_iSup_of_le (⟨X, hmem.1 X.property⟩ : compactlySupportedSections F E)
+      le_rfl
+  · exact iSup_le fun X ↦ le_iSup_of_le (⟨X, hmem.2 X.property⟩ : compactlySupportedSections F' E)
+      le_rfl
+
+include H in
+/-- **Uniqueness in the Riesz representation theorem for sections.** Two measures finite on
+compact sets, with a.e.-strongly measurable sections of norm one almost everywhere, that represent
+the same functional on the compactly supported continuous sections are equal, and the sections
+agree almost everywhere. -/
+theorem measure_eq_and_ae_eq_of_apply_eq_integral_inner_section {μ₁ μ₂ : Measure B}
+    [IsFiniteMeasureOnCompacts μ₁] [IsFiniteMeasureOnCompacts μ₂] {η₁ η₂ : ∀ x, E x}
+    (hη₁m : AEStronglyMeasurableSection ℝ F μ₁ η₁) (hη₂m : AEStronglyMeasurableSection ℝ F μ₂ η₂)
+    (hη₁ : ∀ᵐ x ∂μ₁, ‖η₁ x‖ = 1) (hη₂ : ∀ᵐ x ∂μ₂, ‖η₂ x‖ = 1)
+    (h₁ : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η₁ x, (X : ∀ x, E x) x⟫ ∂μ₁)
+    (h₂ : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η₂ x, (X : ∀ x, E x) x⟫ ∂μ₂) :
+    μ₁ = μ₂ ∧ ∀ᵐ x ∂μ₁, η₁ x = η₂ x := by
+  let F' := EuclideanSpace ℝ (Fin (Module.finrank ℝ F))
+  let φ : F ≃L[ℝ] F' := toEuclidean
+  let := totalSpaceModelFiberInduced F F' E
+  have hi := isInducing_totalSpaceModelFiberInduced F F' E
+  let := FiberBundle.ofModelFiberHomeomorph F φ.toHomeomorph hi
+  let := VectorBundle.ofModelFiberContinuousLinearEquiv F φ hi
+  have := continuousFiberNorm_of_isInducing hi
+  have := ContinuousFiberNorm.isContinuousRiemannianBundle (F := F') (E := E)
+  have hmem {X : ∀ x, E x} := mem_compactlySupportedSections_modelFiber_iff hi (X := X)
+  exact measure_eq_and_ae_eq_of_apply_eq_integral_inner_section_aux (H := H)
+    (L := L ∘ₗ Submodule.inclusion fun _ hX ↦ hmem.1 hX)
+    ((aestronglyMeasurableSection_modelFiber_iff φ hi).2 hη₁m)
+    ((aestronglyMeasurableSection_modelFiber_iff φ hi).2 hη₂m) hη₁ hη₂
+    (fun X ↦ h₁ ⟨X, hmem.1 X.property⟩) fun X ↦ h₂ ⟨X, hmem.1 X.property⟩
+
+end NormedModel
 
 end TauCeti
