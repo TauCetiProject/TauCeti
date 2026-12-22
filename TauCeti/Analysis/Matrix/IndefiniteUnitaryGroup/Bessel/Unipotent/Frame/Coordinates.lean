@@ -16,6 +16,13 @@ of the block on the frame. The others have exactly the indices of the free entri
 frame fixer `U⁰`. The resulting chart carries `besselUVolume` to product Lebesgue measure.
 This lets one restrict the frame block in an integral while leaving the other entries free.
 
+* `TauCeti.besselUFreePosEquiv`: the free complex positions of `U` as the frame positions and the
+  positions of the free entries of `U⁰`.
+* `TauCeti.besselFreeCoordsEquiv`: the coordinates of `U⁰` with all complex entries in one family;
+  it preserves Lebesgue measure.
+* `TauCeti.besselUFrameFreeEntries`: the chart of `U`, with
+  `TauCeti.measurePreserving_besselUFrameFreeEntries`.
+
 ## Provenance
 
 [ShortProof] is lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
@@ -32,8 +39,10 @@ namespace TauCeti
 
 variable {ϱ : ℕ} {κ : Type*}
 
-/-- The frame, middle and dual columns partition the free complex positions. -/
-private def frameIndex (ϱ : ℕ) (κ : Type*) :
+/-- The frame, middle and dual columns partition the free complex positions of `U`: the frame
+positions are the pairs `a < b` of frame indices, and the others are the positions `(e_a, x_i)` and
+`(e_a, e*_b)`, `a < b`, of the complex free entries of `U⁰`. -/
+def besselUFreePosEquiv (ϱ : ℕ) (κ : Type*) :
     FinStrictUpper (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ FinStrictUpper ϱ ≃
       {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x} where
   toFun
@@ -62,15 +71,63 @@ private def frameIndex (ϱ : ℕ) (κ : Type*) :
   right_inv := by
     rintro ⟨⟨a, b | (i | ⟨⟩) | b⟩, h⟩ <;> simp [BesselIndex.z]
 
+/-- A pair `a < b` of frame indices gives the free position in row `a` and column `b`. -/
+@[simp] theorem val_besselUFreePosEquiv_inl (p : FinStrictUpper (ϱ + 1)) :
+    (besselUFreePosEquiv ϱ κ (.inl p)).val =
+      (p.val.1.castPred (Fin.ne_last_of_lt p.property), besselFrame p.val.2) :=
+  (rfl)
+
+/-- A pair `(a, i)` gives the free position `(e_a, x_i)`. -/
+@[simp] theorem val_besselUFreePosEquiv_inr_inl (q : Fin ϱ × κ) :
+    (besselUFreePosEquiv ϱ κ (.inr (.inl q))).val = (q.1, .inr (.inl (.inl q.2))) :=
+  (rfl)
+
+/-- A pair `a < b` gives the free position `(e_a, e*_b)`. -/
+@[simp] theorem val_besselUFreePosEquiv_inr_inr (p : FinStrictUpper ϱ) :
+    (besselUFreePosEquiv ϱ κ (.inr (.inr p))).val = (p.val.1, .inr (.inr p.val.2)) :=
+  (rfl)
+
+/-- The free coordinates of `U⁰`, with the complex entries collected in one family. -/
+noncomputable def besselFreeCoordsEquiv (ϱ : ℕ) (κ : Type*) :
+    ((Fin ϱ × κ) ⊕ FinStrictUpper ϱ → ℂ) × (Fin ϱ → ℝ) ≃ᵐ BesselFreeCoords ϱ κ :=
+  (((MeasurableEquiv.sumPiEquivProdPi fun _ ↦ ℂ).trans
+    (.prodCongr (.curry (Fin ϱ) κ ℂ) (.refl _))).prodCongr (.refl _)).trans .prodAssoc
+
+/-- `TauCeti.besselFreeCoordsEquiv` separates the two families of complex entries. -/
+@[simp] theorem besselFreeCoordsEquiv_apply
+    (q : ((Fin ϱ × κ) ⊕ FinStrictUpper ϱ → ℂ) × (Fin ϱ → ℝ)) :
+    besselFreeCoordsEquiv ϱ κ q =
+      (fun a i ↦ q.1 (.inl (a, i)), fun p ↦ q.1 (.inr p), q.2) :=
+  (rfl)
+
+/-- The free entries of `U⁰` of a matrix are its free entries of `U` outside the frame
+positions. -/
+theorem besselFreeCoordsEquiv_besselUFreeEntries
+    (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
+    besselFreeCoordsEquiv ϱ κ
+      ((besselUFreeEntries M).1 ∘ besselUFreePosEquiv ϱ κ ∘ .inr, (besselUFreeEntries M).2) =
+      besselFreeEntries M := by
+  simp [besselFreeEntries_def, funext_iff]
+
+/-- `TauCeti.besselFreeCoordsEquiv` preserves Lebesgue measure. -/
+theorem measurePreserving_besselFreeCoordsEquiv [Fintype κ] :
+    MeasurePreserving (besselFreeCoordsEquiv ϱ κ) := by
+  have hc := measurePreserving_curry fun (_ : Fin ϱ) (_ : κ) ↦ (volume : Measure ℂ)
+  -- Without local instances for the two complex factors, SFinite search for the
+  -- nested product fails. The real diagonal factor is inferred directly.
+  have : SigmaFinite (volume : Measure (Fin ϱ → κ → ℂ)) := inferInstance
+  have : SigmaFinite (volume : Measure (FinStrictUpper ϱ → ℂ)) := inferInstance
+  exact (((volume_measurePreserving_sumPiEquivProdPi _).trans
+    (hc.prod (MeasurePreserving.id _))).prod (MeasurePreserving.id _)).trans
+      (measurePreserving_prodAssoc (volume : Measure (Fin ϱ → κ → ℂ))
+        (volume : Measure (FinStrictUpper ϱ → ℂ)) (volume : Measure (Fin ϱ → ℝ)))
+
 /-- Reindex the complex entries and retain the imaginary diagonal coordinates. -/
 private noncomputable def splitEntries (ϱ : ℕ) (κ : Type*) :
     BesselUFreeCoords ϱ κ ≃ᵐ (FinStrictUpper (ϱ + 1) → ℂ) × BesselFreeCoords ϱ κ :=
-  let e := (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (frameIndex ϱ κ)).symm.trans
-    ((MeasurableEquiv.sumPiEquivProdPi _).trans (.prodCongr (.refl _)
-      ((MeasurableEquiv.sumPiEquivProdPi _).trans
-        (.prodCongr (.curry (Fin ϱ) κ ℂ) (.refl _)))))
-  (e.prodCongr (.refl _)).trans
-    (MeasurableEquiv.prodAssoc.trans (.prodCongr (.refl _) .prodAssoc))
+  (((MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (besselUFreePosEquiv ϱ κ)).symm.trans
+    (.sumPiEquivProdPi _)).prodCongr (.refl _)).trans
+      (MeasurableEquiv.prodAssoc.trans (.prodCongr (.refl _) (besselFreeCoordsEquiv ϱ κ)))
 
 variable [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero N]
   [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
@@ -93,12 +150,13 @@ noncomputable def besselUFrameFreeEntries (hN : star N = N) :
   simp only [besselUFrameFreeEntries, MeasurableEquiv.trans_apply,
     besselUFreeEntriesMeasurableEquiv_apply, besselFreeEntries_def]
   have read (p : FinStrictUpper (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ FinStrictUpper ϱ) :=
-    (Equiv.piCongrLeft_symm_apply (fun _ ↦ ℂ) (frameIndex ϱ κ)
+    (Equiv.piCongrLeft_symm_apply (fun _ ↦ ℂ) (besselUFreePosEquiv ϱ κ)
       (besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)).1 p).trans (besselUFreeEntries_fst_apply _ _)
   refine Prod.ext (funext fun ⟨⟨a, b⟩, h⟩ ↦ ?_) (Prod.ext (funext fun i ↦ funext fun j ↦ ?_)
     (Prod.ext (funext fun p ↦ ?_) ?_))
-  -- In splitEntries, prodAssoc and prodCongr reduce to pairing the projections.
+  -- In splitEntries, prodAssoc, prodCongr and besselFreeCoordsEquiv reduce to pairing the
+  -- projections.
   -- Each sumPiEquivProdPi restricts along inl or inr, and piCongrLeft.symm
   -- is definitionally the Equiv map in read. The first restriction selects the frame.
   · dsimp only
@@ -115,24 +173,13 @@ noncomputable def besselUFrameFreeEntries (hN : star N = N) :
 theorem measurePreserving_besselUFrameFreeEntries (hN : star N = N) :
     MeasurePreserving (besselUFrameFreeEntries (ϱ := ϱ) (κ := κ) hN)
       (besselUVolume ϱ κ N) volume := by
-  have hc := measurePreserving_curry fun (_ : Fin ϱ) (_ : κ) ↦ (volume : Measure ℂ)
   -- Coercing trans gives function composition (MeasurableEquiv.coe_trans).
   -- The underlying functions of prodCongr and refl are Prod.map and id by definition.
   refine (measurePreserving_besselUFreeEntriesMeasurableEquiv hN).trans ?_
   unfold splitEntries
-  dsimp only
-  refine MeasurePreserving.trans (μb := volume) ?_ ?_
-  · refine MeasurePreserving.prod ?_ (MeasurePreserving.id _)
-    exact ((volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (frameIndex ϱ κ)).symm _).trans
-      ((volume_measurePreserving_sumPiEquivProdPi _).trans <| (MeasurePreserving.id _).prod <|
-        (volume_measurePreserving_sumPiEquivProdPi _).trans <| hc.prod (MeasurePreserving.id _))
-  · refine MeasurePreserving.trans (μb := volume) volume_preserving_prodAssoc ?_
-    -- Without local instances for the two complex factors, SFinite search for the
-    -- nested product fails. The real diagonal factor is inferred directly.
-    have : SigmaFinite (volume : Measure (Fin ϱ → κ → ℂ)) := inferInstance
-    have : SigmaFinite (volume : Measure (FinStrictUpper ϱ → ℂ)) := inferInstance
-    exact (MeasurePreserving.id (volume : Measure (FinStrictUpper (ϱ + 1) → ℂ))).prod
-      (measurePreserving_prodAssoc (volume : Measure (Fin ϱ → κ → ℂ))
-        (volume : Measure (FinStrictUpper ϱ → ℂ)) (volume : Measure (Fin ϱ → ℝ)))
+  refine MeasurePreserving.trans (μb := volume) ?_ (volume_preserving_prodAssoc.trans
+    ((MeasurePreserving.id _).prod measurePreserving_besselFreeCoordsEquiv))
+  exact (((volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (besselUFreePosEquiv ϱ κ)).symm _).trans
+    (volume_measurePreserving_sumPiEquivProdPi _)).prod (MeasurePreserving.id _)
 
 end TauCeti

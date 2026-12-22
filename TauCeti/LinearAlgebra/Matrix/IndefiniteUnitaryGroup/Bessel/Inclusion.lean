@@ -58,10 +58,6 @@ the split basis.
   `TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection` with `y = A⁻¹ c`. The Siegel
   factor moves `z` to `z + Σ y_a e_a`, and the Levi factor then moves it to `z + Σ (A y)_a e_a`,
   whose coefficients are `c`.
-* The block on the frame of a product `M G` is the product of the blocks, for `G` block
-  unitriangular for the levels (`TauCeti.submatrix_mul_besselFrame`). So left multiplication by an
-  element of `U⁰` does not change the frame block of an element of `U`
-  (`TauCeti.submatrix_besselFrame_mul_of_mem_besselU0`).
 
 These facts describe the Bessel subgroups of `G₁` through their actions on the frame and on
 `X₀`: Bessel functions of a type transform under `U` and under `ι(U(κ))`, and the Haar measures
@@ -85,11 +81,6 @@ on `U⁰` and `U` are built from the frame fixers and from the frame blocks.
   result above, rather than `R = ℂ` and `N = 1`. The norm equality `New.RealPlace.norm_embedH_mul`
   is not restated here; it is the consequence of
   `TauCeti.coe_splitInclusion_mem_unitaryGroup` described above.
-* The multiplicativity of the frame block follows the community repository
-  https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0, descended from
-  https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC) at revision `bc0e48a9c6`,
-  file `src/Lib/Adelic/Witt/WittTheorem.lean`, declarations `New.submatrix_mul_besselFrame` and
-  `New.frameMatrix_mul`. There `G` is an isometry in `U`; here it is any block unitriangular matrix.
 -/
 
 public section
@@ -499,40 +490,6 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq_of_castSucc_last_eq_zero
     simp [L, leviBesselU, leviMatrix, h0]
   · simp [L, leviBesselU, leviMatrix, hcol]
   · simp [L, leviBesselU, leviMatrix]
-
-/-- **The frame block is multiplicative.** If `G` is block unitriangular for the levels, it maps the
-frame `e_0, …, e_{ϱ-1}, z` into its span, so the frame columns of `M G` are those of `M` times the
-block of `G` on the frame. The map `e` selects rows of `M`. -/
-theorem submatrix_mul_besselFrame {S m n : Type*} [Semiring S]
-    (M : Matrix m (BesselIndex ϱ κ) S) (e : n → m)
-    {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) S} (hG : G.BlockUnitriangular splitLevel) :
-    (M * G).submatrix e besselFrame =
-      M.submatrix e besselFrame * G.submatrix besselFrame besselFrame := by
-  ext a b
-  simp only [submatrix_apply, Matrix.mul_apply]
-  refine (Fintype.sum_of_injective besselFrame besselFrame_injective _ _ (fun k hk ↦ ?_)
-    fun _ ↦ rfl).symm
-  rw [blockUnitriangular_iff_forall_le.1 hG k _
-    ((splitLevel_le_of_mem_range_besselFrame ⟨b, rfl⟩).trans
-      (le_splitLevel_of_notMem_range_besselFrame hk)),
-    one_apply_ne fun h ↦ hk ⟨b, h.symm⟩, mul_zero]
-
-/-- Left multiplication by an element of `U⁰` does not change the frame block of an element of
-`U`. -/
-theorem submatrix_besselFrame_mul_of_mem_besselU0
-    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {u g : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselU0 ϱ T) (hg : g ∈ besselU ϱ T) :
-    (((u * g : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix besselFrame besselFrame =
-      ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
-        besselFrame besselFrame := by
-  have hu1 : ((u : GL (BesselIndex ϱ κ) R) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix besselFrame besselFrame = 1 := by
-    rw [← submatrix_one besselFrame (besselFrame_injective (ϱ := ϱ) (κ := κ))]
-    ext a b
-    exact (mem_frameFixingSubgroup ϱ T).1 (besselU0_le_frameFixingSubgroup ϱ T hu) _ _ ⟨b, rfl⟩
-  rw [Subgroup.coe_mul, Units.val_mul, submatrix_mul_besselFrame _ _ ((mem_besselU ϱ T).1 hg), hu1,
-    one_mul]
 
 end FrameBlock
 

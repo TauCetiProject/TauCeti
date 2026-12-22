@@ -25,16 +25,7 @@ radius `r` in `EuclideanSpace ℝ (Fin 3)` has real volume `r ^ 3 * (π * 4 / 3)
 radius `r` in `ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`,
 that a disc of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²`
 norm `‖c‖ₑ r √π` and a part `r₁ ≤ |w - a| ≤ r₂` of an annulus with `r₂ ≤ R` has real volume at most
-`π * R ^ 2`, that a closed ball of radius `r ≥ 0` for the sup norm on `ι → ℂ` has volume
-`(π * r ^ 2) ^ #ι`, and that a closed unit disc in `ℂ` has volume `π`.
-
-## References
-
-* `Complex.volume_pi_closedBall` follows the community repository
-  https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0, descended from
-  https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC) at revision `bc0e48a9c6`,
-  file `src/Lib/DiscreteSeries/Haar/TotalMass.lean`, declaration
-  `New.volume_closedBall_pi_complex`.
+`π * R ^ 2`, and that a closed unit disc in `ℂ` has volume `π`.
 -/
 
 public section
@@ -174,15 +165,6 @@ theorem volume_real_ball (a : ℂ) {r : ℝ} (hr : 0 ≤ r) : volume.real (ball 
 theorem volume_real_closedBall (a : ℂ) {r : ℝ} (hr : 0 ≤ r) :
     volume.real (closedBall a r) = π * r ^ 2 := by
   simp [Measure.real, Complex.volume_closedBall, ENNReal.toReal_ofReal hr, mul_comm]
-
-/-- A closed ball of radius `r ≥ 0` for the sup norm on `ι → ℂ`, a product of discs, has volume
-`(π r²) ^ #ι`. -/
-theorem volume_pi_closedBall {ι : Type*} [Fintype ι] (a : ι → ℂ) {r : ℝ} (hr : 0 ≤ r) :
-    volume (closedBall a r) = ENNReal.ofReal ((π * r ^ 2) ^ Fintype.card ι) := by
-  have h_disc (b : ℂ) : volume (closedBall b r) = ENNReal.ofReal (π * r ^ 2) := by
-    rw [← volume_real_closedBall b hr, ofReal_measureReal measure_closedBall_lt_top.ne]
-  rw [MeasureTheory.volume_pi_closedBall a hr, ENNReal.ofReal_pow (by positivity)]
-  simp only [h_disc, Finset.prod_const, Finset.card_univ]
 
 /-- A part `r₁ ≤ |w - a| ≤ r₂` of an annulus in `ℂ` with `r₂ ≤ R` has real volume at most
 `π * R ^ 2`. -/
