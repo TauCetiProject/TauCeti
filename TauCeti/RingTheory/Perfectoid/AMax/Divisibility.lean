@@ -55,8 +55,9 @@ local notation "W" => WittVector p S
 
 include hξ
 
-/-- If an ideal `J` of `W(S)` contains a power of `p` and `ξ - p b` for some `b`, then the quotient
-map `W(S) → W(S) ⧸ J` extends to `A_max` (by `ξ / p ↦ b`). -/
+/-- If `ξ` is regular modulo `p` in `W(S)` and an ideal `J` of `W(S)` contains a power of `p` and
+`ξ - p b` for some `b`, then the quotient map `W(S) → W(S) ⧸ J` extends to `A_max` (by
+`ξ / p ↦ b`). -/
 theorem AMax.exists_ringHom_comp_algebraMap_eq_mk {J : Ideal W} {n : ℕ} (hn : (p : W) ^ n ∈ J)
     {b : W} (hb : xi p ε - p * b ∈ J) :
     ∃ F : AMax p ε →+* W ⧸ J, F.comp (algebraMap W (AMax p ε)) = Ideal.Quotient.mk J := by
@@ -73,8 +74,8 @@ theorem AMax.exists_ringHom_comp_algebraMap_eq_mk {J : Ideal W} {n : ℕ} (hn : 
 
 namespace BMaxPlus
 
-/-- If `ξ ≡ p b` modulo `y` and both `p` and `E` are regular modulo `y`, then `y ∣ E ^ k a` in
-`B⁺_max` implies `y ∣ a` in `W(S)`. -/
+/-- If `ξ` is regular modulo `p` in `W(S)`, `ξ ≡ p b` modulo `y`, and both `p` and `E` are regular
+modulo `y`, then `y ∣ E ^ k a` in `B⁺_max` implies `y ∣ a` in `W(S)`. -/
 theorem dvd_of_algebraMap_dvd_pow_mul {y b E a : W} {k : ℕ} (hp : ∀ x, y ∣ p * x → y ∣ x)
     (hE : ∀ x, y ∣ E * x → y ∣ x) (hb : y ∣ xi p ε - p * b)
     (h : algebraMap W (BMaxPlus p ε) y ∣ algebraMap W (BMaxPlus p ε) (E ^ k * a)) : y ∣ a := by
@@ -90,8 +91,8 @@ theorem dvd_of_algebraMap_dvd_pow_mul {y b E a : W} {k : ℕ} (hp : ∀ x, y ∣
   obtain ⟨m, w, hw⟩ := IsLocalization.Away.surj (p : AMax p ε) v
   exact ⟨m, w, by rw [map_natCast (algebraMap W (AMax p ε)), mul_comm, hw]⟩
 
-/-- `W(S) ∩ y B⁺_max = y W(S)`: if `ξ ≡ p b` modulo `y` and `p` is regular modulo `y`, then `y ∣ a`
-in `B⁺_max` implies `y ∣ a` in `W(S)`. -/
+/-- `W(S) ∩ y B⁺_max = y W(S)`: if `ξ` is regular modulo `p` in `W(S)`, `ξ ≡ p b` modulo `y` and `p`
+is regular modulo `y`, then `y ∣ a` in `B⁺_max` implies `y ∣ a` in `W(S)`. -/
 theorem dvd_of_algebraMap_dvd {y b a : W} (hp : ∀ x, y ∣ p * x → y ∣ x)
     (hb : y ∣ xi p ε - p * b)
     (h : algebraMap W (BMaxPlus p ε) y ∣ algebraMap W (BMaxPlus p ε) a) : y ∣ a :=

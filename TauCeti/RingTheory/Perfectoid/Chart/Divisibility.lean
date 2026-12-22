@@ -16,11 +16,12 @@ import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 Let `c` be a chart in `A_inf = W(A♭)` (`TauCeti.Perfectoid.Chart`), with `z = c.z = [ϖ♭]` and
 `E = c.E = z ^ e A(z) + p`, and let `ε ∈ A♭`, with `B⁺_max = BMaxPlus p ε`. Since `z` is a
 Teichmüller representative over the perfect ring `A♭`, both `p` and `E` are regular modulo `z`.
-Suppose that `ξ = xi p ε` is regular modulo `p` and that `E` is a unit multiple of `ξ`, as for
-`A = O_C` and `ε` a compatible system of `p`-power roots of unity
-(`TauCeti.Perfectoid.Chart.associated_E_xi`). Then `ξ ≡ p u` modulo `z` for a unit `u`, and
-`ξ - p u = z ^ e A(z) u`. Hence an element `a` of `A_inf` with `z ∣ E ^ k a` in `B⁺_max` is
-divisible by `z` in `A_inf`, and an element of `B⁺_max` divisible by every power of `z` is zero.
+Suppose that `ξ = xi p ε` is regular modulo `p`. If `E ∣ ξ`, say `E u = ξ`, then `ξ ≡ p u` modulo
+`z`, as `ξ - p u = z ^ e A(z) u`; hence an element `a` of `A_inf` with `z ∣ E ^ k a` in `B⁺_max` is
+divisible by `z` in `A_inf`. If moreover `u` is a unit, that is, `E` is a unit multiple of `ξ`, then
+an element of `B⁺_max` divisible by every power of `z` is zero. Both hypotheses hold for `A = O_C`
+and `ε` a compatible system of primitive `p`-power roots of unity
+(`PreTilt.isSMulRegular_xi_of_untilt_ne_one`, `TauCeti.Perfectoid.Chart.associated_E_xi`).
 
 The facts on `A_inf` used here, `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_natCast_mul`,
 `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_E_mul` and
@@ -58,24 +59,24 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A
 variable {ε : PreTilt A p}
   (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
     (xi p ε))
-  (hE : Associated c.E (xi p ε))
 
-include hξ hE
+include hξ
 
-/-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, and `z ∣ E ^ k a` in `B⁺_max`
-for some `a ∈ A_inf`, then `z ∣ a` in `A_inf`. -/
-theorem z_dvd_of_algebraMap_dvd_E_pow_mul {k : ℕ} {a : WittVector p (PreTilt A p)}
+/-- If `ξ` is regular modulo `p`, `E ∣ ξ`, and `z ∣ E ^ k a` in `B⁺_max` for some `a ∈ A_inf`, then
+`z ∣ a` in `A_inf`. -/
+theorem z_dvd_of_algebraMap_dvd_E_pow_mul (hE : c.E ∣ xi p ε) {k : ℕ}
+    {a : WittVector p (PreTilt A p)}
     (h : algebraMap _ (BMaxPlus p ε) c.z ∣ algebraMap _ (BMaxPlus p ε) (c.E ^ k * a)) :
     c.z ∣ a := by
   obtain ⟨u, hu⟩ := hE
   refine BMaxPlus.dvd_of_algebraMap_dvd_pow_mul p ε hξ (fun _ ↦ c.z_dvd_of_dvd_natCast_mul)
     (fun _ ↦ c.z_dvd_of_dvd_E_mul) (b := u) ?_ h
-  rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
+  rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu.symm]
   exact (dvd_pow_self _ c.e_ne_zero).mul_right _
 
 /-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, then an element of `B⁺_max`
 divisible by every power of `z` is zero. -/
-theorem eq_zero_of_forall_z_pow_dvd {y : BMaxPlus p ε}
+theorem eq_zero_of_forall_z_pow_dvd (hE : Associated c.E (xi p ε)) {y : BMaxPlus p ε}
     (h : ∀ n : ℕ, algebraMap _ (BMaxPlus p ε) c.z ^ n ∣ y) : y = 0 := by
   obtain ⟨u, hu⟩ := hE
   refine BMaxPlus.eq_zero_of_forall_pow_dvd p ε hξ u fun m ↦ ?_
