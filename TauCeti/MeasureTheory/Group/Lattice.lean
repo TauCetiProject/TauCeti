@@ -61,7 +61,8 @@ formula (`QuotientGroup.lintegral_eq_lintegral_automorphize`), and `G ⧸ Γ` is
   uniform lattice.
 * `Subgroup.isLattice_conjAct_smul_iff`, `Subgroup.isUniformLattice_conjAct_smul_iff`,
   `Subgroup.covolume_op_conjAct_smul`: in a second countable, locally compact Hausdorff group,
-  conjugate subgroups are (uniform) lattices together and have the same covolume.
+  conjugate subgroups are (uniform) lattices together, and for a right invariant measure a
+  discrete subgroup `Γ` and its conjugates have the same covolume `covolume Γ.op G μ`.
 
 ## References
 
@@ -243,7 +244,8 @@ variable [IsTopologicalGroup G] [BorelSpace G] [T2Space G] [LocallyCompactSpace 
 
 /-! ### Conjugate lattices -/
 
-/-- **Conjugate subgroups have the same covolume**, for a right invariant measure. -/
+/-- **Conjugate discrete subgroups have the same covolume**: for a right invariant measure, a
+discrete subgroup `Γ` and its conjugate `g Γ g⁻¹` have the same covolume `covolume Γ.op G μ`. -/
 @[simp]
 theorem covolume_op_conjAct_smul [μ.IsMulRightInvariant] [DiscreteTopology Γ] (g : G) :
     covolume (ConjAct.toConjAct g • Γ).op G μ = covolume Γ.op G μ := by
