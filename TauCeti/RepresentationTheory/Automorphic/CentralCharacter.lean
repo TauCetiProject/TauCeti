@@ -7,8 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.LinearAlgebra.Pi
-import Mathlib.LinearAlgebra.DFinsupp
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Functions on a group with a central character
@@ -20,10 +19,11 @@ semiring `k`, and let `f : G → k`. The function `f` **has central character `�
 `(R(y) f)(g) = f (g * y)`, the action on automorphic forms. The adelic case, with `Z` the adelic
 points of the centre, is in `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CentralCharacter`.
 
-A nonzero function determines its character, and functions with distinct characters are linearly
-independent. The zero function has every character. If `Z` is central and `f` is nonzero and
-invariant under left translation by a subgroup `Γ`, then `χ` is trivial on `Γ ∩ Z`, and this is the
-only restriction: every character trivial on `Γ ∩ Z` is the central character of a nonzero left
+The zero function has every character. Over a commutative ring without zero divisors, a nonzero
+function determines its character, and the spaces of functions with distinct characters are
+independent. If moreover `Z` is central and `f` is nonzero and invariant under left translation by a
+subgroup `Γ`, then `χ` is trivial on `Γ ∩ Z`. When `k` is also nontrivial, this is the only
+restriction: every character trivial on `Γ ∩ Z` is the central character of a nonzero left
 `Γ`-invariant function.
 
 ## Main definitions
@@ -86,13 +86,14 @@ theorem apply_mul_eq_zero_iff (hf : HasCentralCharacter Z χ f) (z : Z) (g : G) 
 
 variable (Z χ) in
 /-- The zero function has every central character. -/
+@[simp]
 protected theorem zero : HasCentralCharacter Z χ (0 : G → k) := fun _ _ ↦ by simp
 
 protected theorem add (hf : HasCentralCharacter Z χ f) (hf' : HasCentralCharacter Z χ f') :
     HasCentralCharacter Z χ (f + f') := fun z g ↦ by
   simp only [Pi.add_apply, hf z g, hf' z g, mul_add]
 
-protected theorem scalar_mul (c : k) (hf : HasCentralCharacter Z χ f) :
+protected theorem smul (c : k) (hf : HasCentralCharacter Z χ f) :
     HasCentralCharacter Z χ (c • f) := fun z g ↦ by
   simp only [Pi.smul_apply, smul_eq_mul, hf z g, mul_left_comm]
 
@@ -129,14 +130,21 @@ theorem apply_mul_left (hf : HasCentralCharacter Z χ f) (hZ : Z ≤ Subgroup.ce
     (g : G) : f (z * g) = χ z * f g := by
   rw [← Subgroup.mem_center_iff.1 (hZ z.property) g, hf z g]
 
+/-- If `Z` is all of `G`, then a function with central character `χ` is the multiple `f 1 • χ`
+of `χ`. -/
+theorem eq_smul_of_eq_top (hf : HasCentralCharacter Z χ f) (hZ : Z = ⊤) :
+    f = f 1 • fun g ↦ (χ ⟨g, hZ ▸ Subgroup.mem_top g⟩ : k) :=
+  funext fun g ↦ (hf.apply_coe ⟨g, _⟩).trans (mul_comm _ _)
+
 end HasCentralCharacter
 
 /-- A character of `G` has as central character its own restriction to `Z`. -/
-theorem hasCentralCharacter_coe (Z : Subgroup G) (ψ : G →* kˣ) :
+theorem hasCentralCharacter_val (Z : Subgroup G) (ψ : G →* kˣ) :
     HasCentralCharacter Z (ψ.comp Z.subtype) fun g ↦ (ψ g : k) := fun z g ↦ by
   simp [mul_comm]
 
 /-- Constant functions have trivial central character. -/
+@[simp]
 theorem hasCentralCharacter_one_const (Z : Subgroup G) (c : k) :
     HasCentralCharacter Z 1 (Function.const G c) := fun _ _ ↦ by simp
 
@@ -146,7 +154,7 @@ def centralCharacterSubmodule : Submodule k (G → k) where
   carrier := {f | HasCentralCharacter Z χ f}
   zero_mem' := HasCentralCharacter.zero Z χ
   add_mem' hf hf' := HasCentralCharacter.add hf hf'
-  smul_mem' c _ hf := HasCentralCharacter.scalar_mul c hf
+  smul_mem' c _ hf := HasCentralCharacter.smul c hf
 
 @[simp]
 theorem mem_centralCharacterSubmodule :
@@ -245,18 +253,15 @@ theorem iSupIndep_centralCharacterSubmodule (Z : Subgroup G) :
   cases subsingleton_or_nontrivial k
   · exact fun _ ↦ disjoint_of_subsingleton
   have := NoZeroDivisors.to_isDomain k
-  refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).2 fun s F hF hsum χ hχ ↦ funext fun g ↦ ?_
-  have hinj : Function.Injective fun χ : Z →* kˣ ↦ (Units.coeHom k).comp χ := fun χ χ' h ↦
-    MonoidHom.ext fun z ↦ Units.ext (DFunLike.congr_fun h z)
-  refine linearIndependent_iff'.1 ((linearIndependent_monoidHom Z k).comp _ hinj) s
-    (fun χ ↦ F χ g) (funext fun z ↦ ?_) χ hχ
-  have := congrFun hsum (g * z)
-  rw [Finset.sum_apply] at this ⊢
-  rw [Pi.zero_apply] at this ⊢
-  rw [← this]
-  refine Finset.sum_congr rfl fun χ hχ ↦ ?_
-  rw [mem_centralCharacterSubmodule.1 (hF χ hχ) z g]
-  simp [mul_comm]
+  -- Right translation by `Z`, whose joint eigenspaces are the spaces of functions with a central
+  -- character.
+  let ρ : Z →* Module.End k (G → k) :=
+    { toFun z := LinearMap.funLeft k k (· * (z : G))
+      map_one' := by ext; simp
+      map_mul' _ _ := by ext; simp [mul_assoc] }
+  convert iSupIndep_iInf_eigenspace_unitHom (ρ := ρ) with χ
+  ext f
+  simp [ρ, hasCentralCharacter_iff, funext_iff]
 
 /-- For central `Z`, a character `χ` is the central character of a nonzero left `Γ`-invariant
 function exactly when it is trivial on `Γ ∩ Z`. -/
