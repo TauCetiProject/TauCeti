@@ -42,10 +42,10 @@ The hypotheses are used as follows.
 * Finiteness of the set of components is needed for the polar decomposition: every `g ∈ G` is
   uniquely `k * exp X` with `k ∈ K` and `X ∈ 𝔤` symmetric.
 
-The results that need only some of the three conditions are stated with those conditions as
+The results on `𝔤` that need only some of the three conditions are stated with those conditions as
 hypotheses, and then for self-adjoint linear groups. The homeomorphism `K × 𝔭 ≃ₜ G` behind the
 polar decomposition is `Subgroup.cartanHomeomorphOfIsClosed`. For a symmetric `X ∈ 𝔤`, `ad X` is
-diagonalizable on `𝔤` by `LieSubalgebra.iSup_eigenspace_ad_eq_top`.
+diagonalizable on `𝔤` by `Matrix.IsHermitian.iSup_eigenspace_ad_eq_top`.
 
 ## Main definitions
 
@@ -56,8 +56,10 @@ diagonalizable on `𝔤` by `LieSubalgebra.iSup_eigenspace_ad_eq_top`.
 * `Subgroup.IsSelfAdjointLinearGroup.existsUnique_mul_expUnit`: the polar decomposition.
 * `Subgroup.IsSelfAdjointLinearGroup.isCompact_inf_unitarySubgroup`.
 * `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_isClosed`: `𝔤 = 𝔭 ⊕ 𝔨`.
-* `Subgroup.isCompl_center_derivedSeries_of_isClosed`,
-  `Subgroup.isSemisimple_derivedSeries_of_isClosed`: `𝔤` is reductive.
+* `Subgroup.hasCentralRadical_linearLieSubalgebra_of_star_mem`: `𝔤` is reductive. For a self-adjoint
+  linear group, `Subgroup.IsSelfAdjointLinearGroup.isCompl_center_derivedSeries` and
+  `Subgroup.IsSelfAdjointLinearGroup.isSemisimple_derivedSeries` give `𝔤 = Z(𝔤) ⊕ [𝔤, 𝔤]` with
+  `[𝔤, 𝔤]` semisimple.
 
 ## References
 
@@ -141,22 +143,13 @@ theorem existsUnique_isSymm_add_transpose_eq_neg_of_isClosed (hGc : IsClosed (G 
       (congrArg (fun Y : θ.toLieHom.fixedSubalgebra.toSubmodule ↦
         ((Y : G.linearLieSubalgebra) : Matrix m m ℝ)) h2)
 
-/-- The Lie algebra of a closed transpose-stable subgroup of `GL m ℝ` is the direct sum of its
-centre and its derived algebra. -/
-theorem isCompl_center_derivedSeries_of_isClosed (hGc : IsClosed (G : Set (GL m ℝ)))
-    (hG : ∀ g ∈ G, star g ∈ G) :
-    IsCompl (LieAlgebra.center ℝ G.linearLieSubalgebra)
-      (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
+/-- **The Lie algebra of a closed transpose-stable subgroup of `GL m ℝ` is reductive**: its radical
+is its centre. For the `ℓ∞` operator norm on matrices this is
+`Subgroup.hasCentralRadical_linearLieSubalgebra`; here the norm is the `ℓ²` operator norm. -/
+theorem hasCentralRadical_linearLieSubalgebra_of_star_mem (hGc : IsClosed (G : Set (GL m ℝ)))
+    (hG : ∀ g ∈ G, star g ∈ G) : LieAlgebra.HasCentralRadical ℝ G.linearLieSubalgebra :=
   (G.linearLieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose
-    fun _ ↦ star_mem_linearLieSubalgebra hGc hG).isCompl_center_derivedSeries
-
-/-- The derived algebra of the Lie algebra of a closed transpose-stable subgroup of `GL m ℝ` is
-semisimple. -/
-theorem isSemisimple_derivedSeries_of_isClosed (hGc : IsClosed (G : Set (GL m ℝ)))
-    (hG : ∀ g ∈ G, star g ∈ G) :
-    LieAlgebra.IsSemisimple ℝ (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  (G.linearLieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose
-    fun _ ↦ star_mem_linearLieSubalgebra hGc hG).isSemisimple_derivedSeries
+    fun _ ↦ star_mem_linearLieSubalgebra hGc hG).hasCentralRadical
 
 namespace IsSelfAdjointLinearGroup
 
@@ -244,12 +237,14 @@ algebra. -/
 theorem isCompl_center_derivedSeries :
     IsCompl (LieAlgebra.center ℝ G.linearLieSubalgebra)
       (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  isCompl_center_derivedSeries_of_isClosed hG.isClosed hG.star_mem
+  have := hasCentralRadical_linearLieSubalgebra_of_star_mem hG.isClosed hG.star_mem
+  TauCeti.isCompl_center_derivedSeries ℝ G.linearLieSubalgebra
 
 /-- The derived algebra of the Lie algebra of a self-adjoint linear group is semisimple. -/
 theorem isSemisimple_derivedSeries :
     LieAlgebra.IsSemisimple ℝ (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  isSemisimple_derivedSeries_of_isClosed hG.isClosed hG.star_mem
+  have := hasCentralRadical_linearLieSubalgebra_of_star_mem hG.isClosed hG.star_mem
+  inferInstance
 
 end IsSelfAdjointLinearGroup
 

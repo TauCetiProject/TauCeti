@@ -41,7 +41,7 @@ the classical groups:
 * `U(p, q)` and `SU(p, q)`, embedded in the real matrices of twice the size by
   `Matrix.GeneralLinearGroup.realify`
   (`Subgroup.isSelfAdjointLinearGroup_map_realify_unitaryGroupOf`,
-  `Subgroup.isSelfAdjointLinearGroup_map_realify_inf_ker_det`).
+  `Subgroup.isSelfAdjointLinearGroup_map_realify_indefiniteUnitaryGroup_inf_ker_det`).
 
 ## References
 
@@ -196,7 +196,7 @@ local notation "SU(" p ", " q ")" =>
 
 /-- `SU(p, q)`, the group of elements of `U(p, q)` of determinant `1`, embedded in the real
 matrices of twice the size, is a self-adjoint linear group. -/
-theorem isSelfAdjointLinearGroup_map_realify_inf_ker_det (p q : Type*)
+theorem isSelfAdjointLinearGroup_map_realify_indefiniteUnitaryGroup_inf_ker_det (p q : Type*)
     [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] :
     ((SU(p, q)).map
       (realify (p ⊕ q) ℂ)).IsSelfAdjointLinearGroup := by
@@ -222,8 +222,8 @@ theorem isSelfAdjointLinearGroup_map_realify_inf_ker_det (p q : Type*)
       refine continuous_induced_rng.2 (he.isEmbedding.continuous_iff.2 ?_)
       convert continuous_subtypeVal using 1
       ext1 g
-      exact congrArg Subtype.val (((indefiniteUnitaryGroup p q ℂ).equivMapOfInjective _
-        he.injective).apply_symm_apply g)
+      rw [Function.comp_apply, Function.comp_apply,
+        ← coe_equivMapOfInjective_apply _ _ he.injective, MulEquiv.apply_symm_apply]
     have := hinv.finite_connectedComponents_of_surjective (MulEquiv.surjective _)
     have := TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det this
     have hc : Continuous ((SU(p, q)).equivMapOfInjective _

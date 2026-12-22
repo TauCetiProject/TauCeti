@@ -25,7 +25,7 @@ then span all matrices (`Matrix.IsHermitian.iSup_eigenspace_mulLeft_sub_mulRight
 is diagonalizable on the whole matrix algebra.
 
 The same holds on any Lie subalgebra `L` of the matrices containing `X`
-(`LieSubalgebra.iSup_eigenspace_ad_eq_top`), since `L` is invariant under `ad X`. For a real
+(`Matrix.IsHermitian.iSup_eigenspace_ad_eq_top`), since `L` is invariant under `ad X`. For a real
 symmetric `X` in the Lie algebra of a closed matrix group stable under transposition, this is the
 diagonalizability of `ad X` used to decompose the Lie algebra into the restricted root spaces of a
 maximal abelian subspace of symmetric matrices.
@@ -64,13 +64,9 @@ theorem iSup_eigenspace_mulLeft_sub_mulRight_eq_top (hX : X.IsHermitian) :
   Submodule.orthogonal_eq_bot_iff.1
     hX.isSymmetric_mulLeft_sub_mulRight.orthogonalComplement_iSup_eigenspaces_eq_bot
 
-end Matrix.IsHermitian
-
-namespace LieSubalgebra
-
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {L : LieSubalgebra 𝕜 (Matrix n n 𝕜)}
+variable [DecidableEq n] {L : LieSubalgebra 𝕜 (Matrix n n 𝕜)}
 
 /-- **The adjoint action of a Hermitian element of a Lie algebra of matrices is diagonalizable**:
 for `X ∈ L` Hermitian, the eigenspaces of `ad X` span `L`. On all matrices this is
@@ -91,4 +87,4 @@ theorem iSup_eigenspace_ad_eq_top {X : L} (hX : (X : Matrix n n 𝕜).IsHermitia
   exact Module.End.genEigenspace_restrict_eq_top (k := 1) hmem
     hX.iSup_eigenspace_mulLeft_sub_mulRight_eq_top
 
-end LieSubalgebra
+end Matrix.IsHermitian

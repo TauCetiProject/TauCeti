@@ -68,13 +68,15 @@ theorem finite_connectedComponents_of_forall_eval_eq_zero [Finite ι] :
     -- An operator norm makes `GL m ℝ` an open subset of the matrices.
     open scoped Matrix.Norms.Operator in
     refine Continuous.subtype_mk (Units.isOpenEmbedding_val.isEmbedding.continuous_iff.2 ?_) _
-    exact continuous_matrix fun i j ↦ (_root_.continuous_apply (i, j)).comp continuous_subtypeVal
+    refine continuous_matrix fun i j ↦ ?_
+    simp only [Function.comp_apply, val_mkOfDetNeZero, Matrix.of_apply]
+    exact (_root_.continuous_apply (i, j)).comp continuous_subtypeVal
   have hsurj : Function.Surjective f := fun ⟨g, hg⟩ ↦ by
     have hx : (fun x : m × m ↦ (g : Matrix m m ℝ) x.1 x.2) ∈ T := by
       refine ⟨Set.mem_iInter.2 ((h g).1 hg), ?_⟩
       rw [Set.mem_ofPred_eq, hdet]
       exact g.det_ne_zero
-    exact ⟨⟨_, hx⟩, Subtype.ext (Units.ext rfl)⟩
+    exact ⟨⟨_, hx⟩, Subtype.ext (GeneralLinearGroup.ext fun _ _ ↦ by simp [f])⟩
   exact hf.finite_connectedComponents_of_surjective hsurj
 
 end Matrix.GeneralLinearGroup
