@@ -22,9 +22,10 @@ measures and `ν` is also right invariant.
 
 In the same setting, a measurable left `i(H)`-invariant property holds almost everywhere for
 `μ.cosetMeasure ν i` exactly when it does for `μ` (`MeasureTheory.Measure.ae_cosetMeasure_iff`). So
-two continuous invariant functions that agree almost everywhere for the coset measure are equal
-(`Continuous.ae_eq_cosetMeasure_iff_eq`), and a continuous invariant function `ρ ≥ 0` with integral
-zero is zero (`Continuous.eq_zero_of_integral_cosetMeasure_eq_zero`).
+two continuous invariant functions with values in a Hausdorff space that agree almost everywhere for
+the coset measure are equal (`Continuous.ae_eq_cosetMeasure_iff_eq`), and a continuous, integrable
+invariant function `ρ ≥ 0` with integral zero is zero
+(`Continuous.eq_zero_of_integral_cosetMeasure_eq_zero`).
 
 ## References
 
@@ -129,7 +130,8 @@ theorem ae_cosetMeasure_iff (hi : IsClosedEmbedding i) {p : G → Prop} (hp : Me
   obtain ⟨_, _, _⟩ := compHom_action_props μ ν hi
   have : ν.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν
   rw [cosetMeasure_def]
-  exact ae_cutoffMeasure_iff hp hp_inv
+  exact ae_cutoffMeasure_iff hp fun a g ↦ by
+    simpa only [MulAction.compHom_smul_def, smul_eq_mul] using hp_inv a g
 
 /-- Two continuous functions on `G` that are invariant under left translation by `i(H)` agree almost
 everywhere for `μ.cosetMeasure ν i` exactly when they are equal. -/
