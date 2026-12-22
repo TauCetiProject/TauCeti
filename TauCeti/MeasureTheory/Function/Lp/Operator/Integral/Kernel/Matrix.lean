@@ -24,6 +24,8 @@ formulas `TauCeti.inner_indicatorConstLp_integralOperatorL2` and
 * `TauCeti.SchattenClass.inner_indicatorConstLp_apply`: `⟪1_s, A 1_t⟫ = ∫_{s × t} k_A` for a
   Hilbert–Schmidt operator `A`.
 * `TauCeti.SchattenClass.kernel_apply_eq_inner`: the matrix formula `k_A(i, j) = ⟪δ_i, A δ_j⟫`.
+* `TauCeti.SchattenClass.ext_inner_countHilbertBasis`: a Hilbert–Schmidt operator between counting
+  measures is determined by its matrix.
 -/
 
 public section
@@ -58,5 +60,20 @@ theorem SchattenClass.kernel_apply_eq_inner {ι κ : Type*} [MeasurableSpace ι]
     kernel A (i, j) =
       ⟪L2.countHilbertBasis 𝕜 ι i, A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 κ j)⟫_𝕜 := by
   rw [← integralOperatorL2_kernel, inner_countHilbertBasis_integralOperatorL2]
+
+/-- **A Hilbert–Schmidt operator between counting measures is determined by its matrix.** -/
+theorem SchattenClass.ext_inner_countHilbertBasis {ι κ : Type*} [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    {A B : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure κ))
+      (Lp 𝕜 2 (Measure.count : Measure ι))}
+    (h : ∀ i j, ⟪L2.countHilbertBasis 𝕜 ι i,
+        A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 κ j)⟫_𝕜 =
+      ⟪L2.countHilbertBasis 𝕜 ι i, B.toContinuousLinearMap (L2.countHilbertBasis 𝕜 κ j)⟫_𝕜) :
+    A = B := by
+  refine OperatorGauge.Carrier.ext (ContinuousLinearMap.ext_on
+    (Submodule.dense_iff_topologicalClosure_eq_top.2 (L2.countHilbertBasis 𝕜 κ).dense_span) ?_)
+  rintro _ ⟨j, rfl⟩
+  refine (L2.countHilbertBasis 𝕜 ι).repr.injective (lp.ext (funext fun i ↦ ?_))
+  rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply, h]
 
 end TauCeti
