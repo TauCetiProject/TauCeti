@@ -24,6 +24,8 @@ conjugation by `H`. This file records that the two sets of functions are in bije
 
 * `Subgroup.BiInvariant`: invariance under left and right translation by `K`.
 * `Subgroup.biInvariant_bot`, `Subgroup.biInvariant_top_iff`: the trivial and the full subgroup.
+* `Subgroup.BiInvariant.comp_eq_of_forall_mem_doubleCoset`: a map sending every `x` into its
+  double coset `K x K` fixes every bi-invariant function.
 * `Subgroup.tupleBiInvariantFunctions`: the functions on `H × (ι → G)` invariant under diagonal
   left and right multiplication by `H`.
 * `Subgroup.tupleConjInvariantFunctions`: the functions on `ι → G` invariant under simultaneous
@@ -49,7 +51,7 @@ variable {k G : Type*} [Group G]
 
 /-- A function is `K`-bi-invariant if it is invariant under left and right translation by
 elements of `K`. -/
-@[expose] def BiInvariant (K : Subgroup G) (f : G → k) : Prop :=
+def BiInvariant (K : Subgroup G) (f : G → k) : Prop :=
   ∀ a b : K, ∀ x : G, f (a * x * b) = f x
 
 /-- The defining property of `Subgroup.BiInvariant`. -/
@@ -78,6 +80,14 @@ theorem BiInvariant.mul_right (hf : K.BiInvariant f) (x : G) {b : G} (hb : b ∈
 @[simp] theorem biInvariant_top_iff : (⊤ : Subgroup G).BiInvariant f ↔ ∀ x, f x = f 1 := by
   refine ⟨fun hf x => by simpa using hf.mul_right 1 (mem_top x), fun hf _ _ x => ?_⟩
   rw [hf, hf x]
+
+/-- If `σ` maps every element `x` into its double coset `K x K`, then `f ∘ σ = f` for every
+`K`-bi-invariant function `f`. -/
+theorem BiInvariant.comp_eq_of_forall_mem_doubleCoset {σ : G → G}
+    (hσK : ∀ x, ∃ k₁ ∈ K, ∃ k₂ ∈ K, σ x = k₁ * x * k₂) (hf : K.BiInvariant f) :
+    (fun y ↦ f (σ y)) = f := funext fun y ↦ by
+  obtain ⟨k₁, hk₁, k₂, hk₂, hy⟩ := hσK y
+  rw [hy, hf.mul_right _ hk₂, hf.mul_left _ hk₁]
 
 end BiInvariant
 

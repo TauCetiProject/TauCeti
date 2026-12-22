@@ -65,20 +65,6 @@ public section
 
 open MeasureTheory
 
-section Group
-
-variable {G α : Type*} [Group G] {K : Subgroup G}
-
-/-- If `σ` maps every element `x` into its double coset `K x K`, then `f ∘ σ = f` for every
-`K`-bi-invariant function `f`. -/
-private theorem comp_antiAut_eq_of_biInvariant {σ : G → G}
-    (hσK : ∀ x, ∃ k₁ ∈ K, ∃ k₂ ∈ K, σ x = k₁ * x * k₂) {f : G → α} (hf : K.BiInvariant f) :
-    (fun y ↦ f (σ y)) = f := funext fun y ↦ by
-  obtain ⟨k₁, hk₁, k₂, hk₂, hy⟩ := hσK y
-  rw [hy, hf.mul_right _ hk₂, hf.mul_left _ hk₁]
-
-end Group
-
 variable {G 𝕜 : Type*} [Group G] [MeasurableSpace G] [RCLike 𝕜] {μ : MeasureTheory.Measure G}
   {K : Subgroup G}
 
@@ -132,9 +118,9 @@ theorem mconvolution_comm_of_antiAut [μ.IsHaarMeasure] {σ : G → G} (hσc : C
     (hhK : K.BiInvariant h) : f ⋆ₘ[μ] h = h ⋆ₘ[μ] f := by
   ext x
   -- `σ` fixes the bi-invariant function `f ⋆ₘ[μ] h`, and reverses the convolution.
-  rw [← congrFun (comp_antiAut_eq_of_biInvariant hσK (hfK.mconvolution (μ := μ) hhK)) x,
-    mconvolution_comp_antiAut_apply hσc hσmul hσσ hf h'f hh, comp_antiAut_eq_of_biInvariant hσK hfK,
-    comp_antiAut_eq_of_biInvariant hσK hhK]
+  rw [← congrFun ((hfK.mconvolution (μ := μ) hhK).comp_eq_of_forall_mem_doubleCoset hσK) x,
+    mconvolution_comp_antiAut_apply hσc hσmul hσσ hf h'f hh,
+    hfK.comp_eq_of_forall_mem_doubleCoset hσK, hhK.comp_eq_of_forall_mem_doubleCoset hσK]
 
 namespace Measure
 

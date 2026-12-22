@@ -64,7 +64,7 @@ variable {k G : Type*} [Group G] {K : Subgroup G} {f g : G → k}
 
 /-- A Hecke function is bi-invariant. -/
 theorem IsHeckeFunction.biInvariant [CommSemiring k] (hf : K.IsHeckeFunction f) :
-    K.BiInvariant f := fun a b x => by
+    K.BiInvariant f := biInvariant_iff.2 fun a b x => by
   rw [hf.mul_right _ b.property, hf.mul_left _ a.property]
 
 /-- On a finite group, a bi-invariant function is a Hecke function. -/
@@ -104,7 +104,7 @@ theorem IsGelfandPair.countingConvolution_comm [AddCommMonoid k] [Mul k] (h : K.
 /-- Counting convolution preserves bi-invariance, in every characteristic. -/
 theorem convolution_biinvariant [AddCommMonoid k] [Mul k] (K : Subgroup G) (f g : G → k)
     (hf : K.BiInvariant f) (hg : K.BiInvariant g) :
-    K.BiInvariant (countingConvolution f g) := fun a b x => by
+    K.BiInvariant (countingConvolution f g) := biInvariant_iff.2 fun a b x => by
   rw [countingConvolution_apply, countingConvolution_apply]
   refine Fintype.sum_equiv (Equiv.mulRight (b : G)⁻¹) _ _ fun y => ?_
   rw [Equiv.coe_mulRight, mul_inv_rev, inv_inv, hg.mul_right y (inv_mem b.property), mul_assoc,
@@ -112,9 +112,10 @@ theorem convolution_biinvariant [AddCommMonoid k] [Mul k] (K : Subgroup G) (f g 
 
 /-- Normalized convolution preserves bi-invariance. -/
 theorem BiInvariant.normalizedConvolution [DivisionSemiring k] (hf : K.BiInvariant f)
-    (hg : K.BiInvariant g) : K.BiInvariant (normalizedConvolution f g) := fun a b x => by
-  rw [normalizedConvolution_apply, normalizedConvolution_apply,
-    convolution_biinvariant K f g hf hg a b x]
+    (hg : K.BiInvariant g) : K.BiInvariant (normalizedConvolution f g) :=
+  biInvariant_iff.2 fun a b x => by
+    rw [normalizedConvolution_apply, normalizedConvolution_apply,
+      biInvariant_iff.1 (convolution_biinvariant K f g hf hg) a b x]
 
 /-- If the order of `G` is nonzero in `k`, the counting and the normalized convolution give the
 same Gelfand condition. -/

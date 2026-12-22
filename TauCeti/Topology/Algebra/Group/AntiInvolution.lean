@@ -29,7 +29,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [ContinuousInv G] {σ : G �
 
 /-- The continuous automorphism `z ↦ σ z⁻¹` of a continuous map `σ` with `σ (x * y) = σ y * σ x`
 and `σ (σ x) = x`. It is its own inverse (`TauCeti.ContinuousMulEquiv.ofAntiInvolution_symm`). -/
-@[expose] def ofAntiInvolution (hσc : Continuous σ) (hσmul : ∀ x y, σ (x * y) = σ y * σ x)
+def ofAntiInvolution (hσc : Continuous σ) (hσmul : ∀ x y, σ (x * y) = σ y * σ x)
     (hσσ : ∀ x, σ (σ x) = x) : G ≃ₜ* G where
   toFun z := σ z⁻¹
   invFun z := σ z⁻¹
@@ -42,14 +42,14 @@ and `σ (σ x) = x`. It is its own inverse (`TauCeti.ContinuousMulEquiv.ofAntiIn
 @[simp]
 theorem ofAntiInvolution_apply (hσc : Continuous σ) (hσmul : ∀ x y, σ (x * y) = σ y * σ x)
     (hσσ : ∀ x, σ (σ x) = x) (z : G) : ofAntiInvolution hσc hσmul hσσ z = σ z⁻¹ :=
-  rfl
+  (rfl)
 
 /-- The automorphism `z ↦ σ z⁻¹` is its own inverse. -/
 @[simp]
 theorem ofAntiInvolution_symm (hσc : Continuous σ) (hσmul : ∀ x y, σ (x * y) = σ y * σ x)
     (hσσ : ∀ x, σ (σ x) = x) :
     (ofAntiInvolution hσc hσmul hσσ).symm = ofAntiInvolution hσc hσmul hσσ :=
-  rfl
+  (rfl)
 
 end ContinuousMulEquiv
 
