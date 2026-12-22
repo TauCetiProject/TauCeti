@@ -7,14 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Normed.Ring.Lemmas
-public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Tactic.NoncommRing
-import Mathlib.Topology.Algebra.ClopenNhdofOne
-import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Separation.Connected
 
 /-!
 # No small subgroups in the units of a normed ring
@@ -42,7 +38,9 @@ have : NormSMulClass ℤ A :=
 For a continuous homomorphism `f` from a topological group `G` to `Aˣ`, the preimage of such a
 ball is a neighbourhood of `1`, and every subgroup of `G` inside it lies in the kernel of `f`.
 This is how a continuous character of a group with arbitrarily small open subgroups, such as the
-units of a nonarchimedean local field, is seen to be trivial on one of them.
+units of a nonarchimedean local field, is seen to be trivial on one of them. The consequences for
+profinite groups, whose continuous homomorphisms into `Aˣ` have open kernel, are proved for all
+targets without small subgroups in `TauCeti.Topology.Algebra.Group.NoSmallSubgroups`.
 
 ## Main results
 
@@ -52,10 +50,6 @@ units of a nonarchimedean local field, is seen to be trivial on one of them.
   a fixed distance `r < 1` of `1` is `1`.
 * `ContinuousMonoidHom.exists_mem_nhds_one_forall_le_ker`: a continuous homomorphism into `Aˣ` is
   trivial on every subgroup contained in a suitable neighbourhood of `1`.
-* `ContinuousMonoidHom.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace`: a continuous
-  homomorphism from a profinite group into `Aˣ` has open kernel.
-* `ContinuousMonoidHom.isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace`: the
-  values of a continuous homomorphism from a profinite group into `A` have finite order.
 -/
 
 public section
@@ -127,31 +121,5 @@ theorem exists_mem_nhds_one_forall_le_ker (f : G →ₜ* Aˣ) :
     have hn : ‖(f (g ^ n) : A) - 1‖ < 1 / 2 := hH (H.pow_mem hg n)
     rw [map_pow, Units.val_pow_eq_pow_val] at hn
     exact hn.le
-
-/-- A continuous homomorphism from a profinite group to the units of a normed ring whose norm
-is homogeneous under integer scalar multiplication has open kernel. -/
-theorem isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
-    [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] (f : G →ₜ* Aˣ) :
-    IsOpen (f.ker : Set G) := by
-  obtain ⟨N, hN, hNker⟩ := f.exists_mem_nhds_one_forall_le_ker
-  obtain ⟨U, hUN, hU, h1U⟩ := mem_nhds_iff.mp hN
-  obtain ⟨H, hH⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU h1U
-  exact Subgroup.isOpen_mono (hNker H.toSubgroup (hH.trans hUN)) H.isOpen
-
-/-- **Values of a continuous homomorphism from a profinite group to a normed ring have finite
-order** when the norm is homogeneous under integer scalar multiplication, as in `ℂ`. Such a
-homomorphism is trivial on an open subgroup, which has finite index. -/
-theorem isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace
-    [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] (f : G →ₜ* A) (g : G) :
-    IsOfFinOrder (f g) := by
-  let χ : G →ₜ* Aˣ := ⟨(f : G →* A).toHomUnits, .of_coeHom_comp f.continuous⟩
-  have hχ (x : G) : (χ x : A) = f x := MonoidHom.coe_toHomUnits _ x
-  have := χ.ker.quotient_finite_of_isOpen
-    χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
-  have : χ.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  have hg : f g ^ χ.ker.index = 1 := by
-    simpa [Units.ext_iff, hχ] using χ.ker.pow_index_mem g
-  exact isOfFinOrder_iff_pow_eq_one.2
-    ⟨_, Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, hg⟩
 
 end ContinuousMonoidHom
