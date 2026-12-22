@@ -68,24 +68,23 @@ theorem sectionsProjIso_hom_toSpecCoeff :
   rw [← Iso.eq_inv_comp, sectionsProjIso_inv,
     Proj.map_toSpecCoeff _ _ _ (gradedSymmetricAlgebraSectionsGradedHom_algebraMap F hU)]
 
-/-- Under the identifications of the sections of `Sym F` with `Sym Γ(F, -)` over affine opens,
-restriction of sections along `j : U ⟶ V` is the graded ring map induced by the semilinear
-restriction `Γ(F, V) → Γ(F, U)`. -/
-private theorem sectionsGradedHom_comp_eq_symmetricAlgebraGradedMapₛₗ {U V : S.Opens}
+/-- **Naturality of the sections of `Sym F`.** The identification of `Sym Γ(F, -)` with the sections
+of `Sym F` over affine opens intertwines the graded ring map induced by the semilinear restriction
+`Γ(F, V) → Γ(F, U)` along `j : U ⟶ V` with restriction of sections of `Sym F`. -/
+private theorem restrictGradedSectionsGradedHom_comp_sectionsGradedHom {U V : S.Opens}
     (hU : IsAffineOpen U) (hV : IsAffineOpen V) (j : U ⟶ V) :
-    (gradedSymmetricAlgebraSectionsGradedHomInv F hU).comp
-        ((((gradedSymmetricAlgebra S).obj F).obj.restrictGradedSectionsGradedHom j).comp
-          (gradedSymmetricAlgebraSectionsGradedHom F hV)) =
-      LinearMap.symmetricAlgebraGradedMapₛₗ
-        ((ModuleCat.semilinearMapAddEquiv (S.presheaf.map j.op).hom _ _).symm
-          (PresheafOfModulesOfCommRing.map (R := S.presheaf) F.obj.val j.op)) := by
+    (((gradedSymmetricAlgebra S).obj F).obj.restrictGradedSectionsGradedHom j).comp
+        (gradedSymmetricAlgebraSectionsGradedHom F hV) =
+      (gradedSymmetricAlgebraSectionsGradedHom F hU).comp
+        (LinearMap.symmetricAlgebraGradedMapₛₗ
+          ((ModuleCat.semilinearMapAddEquiv (S.presheaf.map j.op).hom _ _).symm
+            (PresheafOfModulesOfCommRing.map (R := S.presheaf) F.obj.val j.op))) := by
   refine GradedRingHom.ext fun x ↦ ?_
-  refine (gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU _).trans ?_
-  refine (AlgEquiv.symm_apply_eq _).2 ?_
   refine (((gradedSymmetricAlgebra S).obj F).obj.restrictGradedSectionsGradedHom_apply j _).trans ?_
   refine (congrArg _ (gradedSymmetricAlgebraSectionsGradedHom_apply F hV _)).trans ?_
-  exact (gradedSymmetricAlgebraSectionsEquiv_restrict F hV hU j _).trans
-    (congrArg _ (LinearMap.symmetricAlgebraGradedMapₛₗ_apply _ x).symm)
+  refine (gradedSymmetricAlgebraSectionsEquiv_restrict F hV hU j _).trans ?_
+  refine (congrArg _ (LinearMap.symmetricAlgebraGradedMapₛₗ_apply _ x).symm).trans ?_
+  exact (gradedSymmetricAlgebraSectionsGradedHom_apply F hU _).symm
 
 /-- The map `Sym Γ(F, V) → Sym Γ(F, U)` induced by restriction of sections to a basic open `U` of
 `V` maps the irrelevant ideal onto the irrelevant ideal, so that it induces a morphism of projective
@@ -107,8 +106,12 @@ theorem irrelevant_le_map_symmetricAlgebraGradedMapₛₗ_restrict {U V : S.Affi
         (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F V.property).surjective)
       (CommMon.irrelevant_le_map_restrictGradedSections_toOpensFunctor _ i))
     (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv F U.property)).trans_eq ?_
-  exact congrArg (HomogeneousIdeal.map · _)
-    (sectionsGradedHom_comp_eq_symmetricAlgebraGradedMapₛₗ F U.property V.property _)
+  -- cancel the identification over `U` against its inverse in the naturality square
+  exact congrArg (HomogeneousIdeal.map · _) <|
+    (congrArg (gradedSymmetricAlgebraSectionsGradedHomInv F U.property).comp
+      (restrictGradedSectionsGradedHom_comp_sectionsGradedHom F U.property V.property _)).trans <|
+      GradedRingHom.ext fun _ ↦
+        gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F U.property _
 
 /-- **The transition maps of the charts of `P(F)`.** Under `sectionsProjIso`, the transition map
 from the chart of `P(F)` over a basic open `U` of `V` to the chart over `V` is the morphism of
@@ -132,12 +135,7 @@ theorem relativeProjGluingData_map_sectionsProjIso_inv {U V : S.AffineZariskiSit
     ((gradedSymmetricAlgebra S).obj F).obj i
   rw [sectionsProjIso_inv, sectionsProjIso_inv]
   refine (Proj.map_comp _ _ hV hr).symm.trans (Eq.trans ?_ (Proj.map_comp _ _ _ hU))
-  refine Proj.map_congr (GradedRingHom.ext fun x ↦ ?_) _ _
-  refine (((gradedSymmetricAlgebra S).obj F).obj.restrictGradedSectionsGradedHom_apply _ _).trans ?_
-  refine (congrArg _ (gradedSymmetricAlgebraSectionsGradedHom_apply F V.property _)).trans ?_
-  refine (gradedSymmetricAlgebraSectionsEquiv_restrict F V.property U.property _ _).trans ?_
-  refine (congrArg _ (LinearMap.symmetricAlgebraGradedMapₛₗ_apply _ x).symm).trans ?_
-  exact (gradedSymmetricAlgebraSectionsGradedHom_apply F U.property _).symm.trans
-    (GradedRingHom.comp_apply _ _ x).symm
+  exact Proj.map_congr
+    (restrictGradedSectionsGradedHom_comp_sectionsGradedHom F U.property V.property _) _ _
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
