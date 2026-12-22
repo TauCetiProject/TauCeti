@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Holder.Iterated
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
@@ -41,6 +43,11 @@ particular for combinations `x ↦ ∑ₗ g l x • v l` of fixed vectors
 components `g l` combine into such bounds for the sum
 (`TauCeti.norm_iteratedFDeriv_le_and_holderOnWith_sum_comp_left`), which assembles a map with
 finite-dimensional values from its coordinates in a basis.
+
+Precomposition also keeps a Hölder bound on a derivative field within a set with unique derivatives
+(`ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_right`), and a map of the first factor
+keeps its Hölder constant as a map on a product `s ×ˢ t` of sets with unique derivatives
+(`TauCeti.holderOnWith_iteratedFDerivWithin_comp_fst`).
 
 The constructions use Mathlib's `ContinuousLinearMap.iteratedFDeriv_comp_right`,
 `ContinuousMultilinearMap.compContinuousLinearMapL`,
@@ -123,7 +130,53 @@ theorem ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_left {X Y Z :
     (mul_le_mul_of_nonneg_right hL zero_le)).congr fun x hx ↦ ?_
   exact (T.iteratedFDerivWithin_comp_left (hf x hx) hs hx le_rfl).symm
 
+/-- Composing on the right with a continuous linear map `e` keeps a Hölder bound on the derivative
+field within a set `s` with unique derivatives, on the preimage `e ⁻¹' s`, multiplying its constant
+by `‖e‖ ^ k ‖e‖ ^ α`. This is the within-set form of
+`ContinuousLinearMap.holderWith_iteratedFDeriv_comp_right`. -/
+theorem ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_right {X Y Z : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] (e : X →L[ℝ] Y) {f : Y → Z} {s : Set Y} {k : ℕ}
+    {C α : NNReal} (hs : UniqueDiffOn ℝ s) (hs' : UniqueDiffOn ℝ (e ⁻¹' s))
+    (hf : ContDiffOn ℝ k f s) (h : HolderOnWith C α (iteratedFDerivWithin ℝ k f s) s) :
+    HolderOnWith (‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ)) α (iteratedFDerivWithin ℝ k (f ∘ e) (e ⁻¹' s))
+      (e ⁻¹' s) := by
+  set L := ContinuousMultilinearMap.compContinuousLinearMapL (F := Z) (fun _ : Fin k ↦ e)
+  have hL : ‖L‖₊ ≤ ‖e‖₊ ^ k := by
+    apply NNReal.coe_le_coe.mp
+    simpa using ContinuousMultilinearMap.norm_compContinuousLinearMapL_le Z (fun _ : Fin k ↦ e)
+  have hLf := L.lipschitzWith.comp_holderOnWith
+    (h.comp (e.lipschitzWith.holderWith.holderOnWith (e ⁻¹' s)) fun _ hx ↦ hx)
+  simp only [mul_one] at hLf
+  refine (hLf.mono_const ?_).congr fun x hx ↦
+    (e.iteratedFDerivWithin_comp_right hf hs hs' hx le_rfl).symm
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_right hL zero_le
+
 namespace TauCeti
+
+/-- A map of the first factor keeps the Hölder bound of its derivative field within `s`, with the
+same constant, as a map on `s ×ˢ t` for `t` with unique derivatives: the derivative of
+`p ↦ f p.1` within `s ×ˢ t` is that of `f` within `s`, pulled back by the first projection, which
+has norm at most one. -/
+theorem holderOnWith_iteratedFDerivWithin_comp_fst {X Y Z : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z]
+    [NormedSpace ℝ Z] {f : X → Z} {s : Set X} {t : Set Y} {k : ℕ} {C α : NNReal}
+    (hs : UniqueDiffOn ℝ s) (ht : UniqueDiffOn ℝ t) (hf : ContDiffOn ℝ k f s)
+    (h : HolderOnWith C α (iteratedFDerivWithin ℝ k f s) s) :
+    HolderOnWith C α (iteratedFDerivWithin ℝ k (fun p : X × Y ↦ f p.1) (s ×ˢ t)) (s ×ˢ t) := by
+  set e := ContinuousLinearMap.fst ℝ X Y
+  have hs' : UniqueDiffOn ℝ (e ⁻¹' s) := by
+    simpa [e, ← Set.prod_univ] using hs.prod uniqueDiffOn_univ
+  have hst : s ×ˢ t ⊆ e ⁻¹' s := fun _ hp ↦ hp.1
+  have he : ‖e‖₊ ≤ 1 := ContinuousLinearMap.norm_fst_le ℝ X Y
+  refine (((e.holderOnWith_iteratedFDerivWithin_comp_right hs hs' hf h).mono hst).mono_const
+    ?_).congr fun p hp ↦ ?_
+  · calc ‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ) ≤ 1 * C * 1 := by
+          gcongr <;> [exact pow_le_one₀ zero_le he; exact NNReal.rpow_le_one he α.coe_nonneg]
+      _ = C := by ring
+  · exact (iteratedFDerivWithin_subset hst (hs.prod ht) hs' (hf.comp_continuousLinearMap e)
+      hp).symm
 
 /-- **Hölder bounds for finite sums of postcompositions, on any set.** If each `g l` is `Cⁿ` at
 every point of `s` and its `n`-th derivative is `α`-Hölder on `s` with constant `C l`, then the
