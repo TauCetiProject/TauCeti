@@ -184,6 +184,14 @@ theorem map_submatrix_one {k m n R S F : Type*} [DecidableEq k]
     ((1 : Matrix k k R).submatrix f g).map σ = (1 : Matrix k k S).submatrix f g := by
   rw [← Matrix.submatrix_map, Matrix.map_one _ (map_zero σ) (map_one σ)]
 
+/-- Right multiplication by columns of the identity selects the corresponding coordinates of
+a row vector. Repeated column indices repeat the selected coordinate. -/
+theorem vecMul_submatrix_one {m n R : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] (f : m → n) (v : n → R) :
+    v ᵥ* (1 : Matrix n n R).submatrix id f = v ∘ f := by
+  ext j
+  simp [Matrix.vecMul, dotProduct, Matrix.one_apply, mul_ite]
+
 /-- The `n × m` matrix of an injection `f : m ↪ n` and its transpose compose to the identity of
 `m`: the columns of the first are distinct standard basis vectors. -/
 theorem submatrix_one_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableEq m]
