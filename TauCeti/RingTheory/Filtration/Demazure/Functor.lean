@@ -17,7 +17,8 @@ Let `A` be a commutative ring with an ideal `I`, let `M` be an `A`-module and le
 type. For an `A`-algebra `A'` with `A' ⊗[A] I → A' ⊗[A] A` injective, that is,
 `Tor₁^A(A', A ⧸ I) = 0`, Demazure filtrations of type `μ` base change along algebra maps out of
 `A'`. So `A' ↦ {Demazure filtrations of type μ on A' ⊗[A] M for I A'}` is a functor `Dem_μ(M)` on
-the full subcategory of these `A`-algebras (`Ideal.DemazureFiltration.functor`).
+the full subcategory of these `A`-algebras, cut out by `Ideal.injectiveLTensorSubtype`
+(`Ideal.DemazureFiltration.functor`).
 
 The first step `N 1` of a Demazure filtration `N` gives a quotient `(A' ⊗[A] M) ⧸ N 1` of the
 reduction `(A' ⧸ I A') ⊗[A] M`, finite locally free over `A' ⧸ I A'` of rank the first column
@@ -35,7 +36,6 @@ which the Demazure resolution of the Witt vector affine Grassmannian is an itera
 
 ## Main definitions
 
-* `Ideal.injectiveLTensorSubtype I`: the `A`-algebras `A'` with `A' ⊗[A] I → A' ⊗[A] A` injective.
 * `Ideal.DemazureFiltration.functor I μ M`: the functor of Demazure filtrations.
 * `Ideal.DemazureFiltration.functorToGrassmannian I μ M`: the first step, as a natural
   transformation to the Grassmannian of `M` on reductions modulo `I`.
@@ -45,7 +45,6 @@ which the Demazure resolution of the Witt vector affine Grassmannian is an itera
 
 ## Main results
 
-* `Ideal.injectiveLTensorSubtype_of_flat`: every flat `A`-algebra belongs to the domain.
 * `Ideal.DemazureFiltration.mem_fiberSubfunctor_iff_N_one`: `N` lies in the fibre over `x` exactly
   when `N 1` is the base change of `x.comapMkQ`.
 * `Ideal.DemazureFiltration.map_fiberIso_hom_app_N`,
@@ -69,22 +68,7 @@ namespace Ideal
 
 variable {A : Type u} [CommRing A]
 
-/-- The commutative `A`-algebras `A'` for which `A' ⊗[A] I → A' ⊗[A] A` is injective, that is,
-`Tor₁^A(A', A ⧸ I) = 0`. -/
-def injectiveLTensorSubtype (I : Ideal A) : ObjectProperty (CommAlgCat.{w} A) :=
-  fun A' ↦ Injective (I.subtype.lTensor A')
-
 variable {I : Ideal A}
-
-/-- Unfolds `Ideal.injectiveLTensorSubtype`. -/
-theorem injectiveLTensorSubtype_iff {A' : CommAlgCat.{w} A} :
-    I.injectiveLTensorSubtype A' ↔ Injective (I.subtype.lTensor A') :=
-  Iff.rfl
-
-/-- Every flat `A`-algebra `A'` has `A' ⊗[A] I → A' ⊗[A] A` injective. -/
-theorem injectiveLTensorSubtype_of_flat (A' : CommAlgCat.{w} A) [Module.Flat A A'] :
-    I.injectiveLTensorSubtype A' :=
-  Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype
 
 namespace DemazureFiltration
 
@@ -100,7 +84,7 @@ variable (I) (μ : ι → ℕ) (M : Type v) [AddCommGroup M] [Module A M]
 the ideal `I A'`, and an algebra map to base change of filtrations along it. -/
 @[expose]
 noncomputable def functor :
-    (injectiveLTensorSubtype.{w} I).FullSubcategory ⥤ Type (max v w) where
+    (injectiveLTensorSubtype.{u, w} I).FullSubcategory ⥤ Type (max v w) where
   obj A' := (I.map (algebraMap A A'.obj)).DemazureFiltration μ (A'.obj ⊗[A] M)
   map {_ B} φ := ↾(map φ.hom.hom (injectiveLTensorSubtype_iff.1 B.property))
   map_id A' := ConcreteCategory.hom_ext _ _ fun F ↦
@@ -112,7 +96,8 @@ noncomputable def functor :
 variable {I μ M}
 
 /-- The functor of Demazure filtrations acts on morphisms by base change of filtrations. -/
-theorem functor_map_apply {A' B : (injectiveLTensorSubtype.{w} I).FullSubcategory} (φ : A' ⟶ B)
+@[simp]
+theorem functor_map_apply {A' B : (injectiveLTensorSubtype.{u, w} I).FullSubcategory} (φ : A' ⟶ B)
     (F : (functor I μ M).obj A') : (functor I μ M).map φ F =
       F.map φ.hom.hom (injectiveLTensorSubtype_iff.1 B.property) :=
   (rfl)
@@ -122,7 +107,7 @@ variable (I μ M)
 /-- **The first step of a Demazure filtration, naturally in the algebra.** The filtration `N` of
 `A' ⊗[A] M` goes to its quotient by `N 1`, a point over `A' ⧸ I A'` of the Grassmannian of `M`. -/
 noncomputable def functorToGrassmannian :
-    functor.{w} I μ M ⟶ (injectiveLTensorSubtype.{w} I).ι ⋙ CommAlgCat.reduction I ⋙
+    functor.{w} I μ M ⟶ (injectiveLTensorSubtype.{u, w} I).ι ⋙ CommAlgCat.reduction I ⋙
       Grassmannian.functor (R := A) (M := M) #{j | 0 < μ j} where
   app _ := ↾fun F ↦ Grassmannian.reductionEquiv _ F.toGrassmannian
   naturality _ B φ := ConcreteCategory.hom_ext _ _ fun F ↦
@@ -132,8 +117,9 @@ noncomputable def functorToGrassmannian :
 variable {I μ M}
 
 /-- The natural first step at `A'` is `Ideal.DemazureFiltration.toGrassmannian`, read as a point of
-the Grassmannian of `M` over `A' ⧸ I A'`. -/
-theorem functorToGrassmannian_app_apply (A' : (injectiveLTensorSubtype.{w} I).FullSubcategory)
+the Grassmannian of `M` over `A' ⧸ I A'`. Not `@[simp]`: `simp` first unfolds the composite functors
+in the type of the left-hand side. -/
+theorem functorToGrassmannian_app_apply (A' : (injectiveLTensorSubtype.{u, w} I).FullSubcategory)
     (F : (functor I μ M).obj A') :
     (functorToGrassmannian I μ M).app A' F = Grassmannian.reductionEquiv _ F.toGrassmannian :=
   (rfl)
@@ -158,7 +144,7 @@ variable {x}
 /-- A Demazure filtration lies in the fibre over `x` exactly when its first step is the extension of
 `x`. -/
 @[simp]
-theorem mem_fiberSubfunctor {A' : (injectiveLTensorSubtype.{w} I).FullSubcategory}
+theorem mem_fiberSubfunctor {A' : (injectiveLTensorSubtype.{u, w} I).FullSubcategory}
     {F : (functor I μ M).obj A'} :
     F ∈ (fiberSubfunctor x).obj A' ↔
       (functorToGrassmannian I μ M).app A' F = x.reductionBaseChange A'.obj :=
@@ -167,7 +153,7 @@ theorem mem_fiberSubfunctor {A' : (injectiveLTensorSubtype.{w} I).FullSubcategor
 /-- A Demazure filtration `N` lies in the fibre over `x` exactly when `N 1` is the base change of
 the kernel of `x`. -/
 theorem mem_fiberSubfunctor_iff_N_one
-    {A' : (injectiveLTensorSubtype.{w} I).FullSubcategory} {F : (functor I μ M).obj A'} :
+    {A' : (injectiveLTensorSubtype.{u, w} I).FullSubcategory} {F : (functor I μ M).obj A'} :
     F ∈ (fiberSubfunctor x).obj A' ↔ F.N 1 = x.comapMkQ.baseChange A'.obj :=
   reductionEquiv_toGrassmannian_eq_iff
 
@@ -185,7 +171,7 @@ noncomputable def fiberIso :
         (injectiveLTensorSubtype_iff.1 B.property) F
 
 /-- The steps of the filtration attached to `N` map onto the steps `N (i + 1)`. -/
-theorem map_fiberIso_hom_app_N (A' : (injectiveLTensorSubtype.{w} I).FullSubcategory)
+theorem map_fiberIso_hom_app_N (A' : (injectiveLTensorSubtype.{u, w} I).FullSubcategory)
     (F : (fiberSubfunctor x).toFunctor.obj A') (i : ℕ) :
     (((fiberIso x).hom.app A' F).N i).map (x.comapMkQ.subtype.baseChange A'.obj) =
       F.val.N (i + 1) :=
@@ -193,7 +179,7 @@ theorem map_fiberIso_hom_app_N (A' : (injectiveLTensorSubtype.{w} I).FullSubcate
 
 /-- The steps, beyond the zeroth, of the filtration in the fibre attached to `G` are the images of
 the steps of `G`. -/
-theorem coe_fiberIso_inv_app_N_succ (A' : (injectiveLTensorSubtype.{w} I).FullSubcategory)
+theorem coe_fiberIso_inv_app_N_succ (A' : (injectiveLTensorSubtype.{u, w} I).FullSubcategory)
     (G : (functor I (μ - 1) x.comapMkQ).obj A') (i : ℕ) :
     ((fiberIso x).inv.app A' G).val.N (i + 1) =
       (G.N i).map (x.comapMkQ.subtype.baseChange A'.obj) :=

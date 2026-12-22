@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.WittVector
 public import TauCeti.RingTheory.Filtration.Demazure.Functor
-import Mathlib.Algebra.GroupWithZero.Action.Regular
-import TauCeti.RingTheory.Ideal.TensorProduct
-import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # The Demazure functor of a Witt vector module
@@ -29,8 +26,11 @@ The quotient `(W(S) ⊗ Q) ⧸ N 1` is a quotient of `S ⊗ Q`, finite locally f
 first column length `c = #{j | 0 < μ j}`. Here `W(R)` acts on `S` through `W(R) → R`, so `S ⊗ Q` is
 the base change to `S` of `Q ⧸ p Q`. Sending `N` to this quotient is a natural map from `Dem_μ(Q)`
 to the Grassmannian functor `S ↦ G(c, S ⊗ Q; S)` on perfect `R`-algebras
-(`TauCeti.AffineGrassmannian.wittDemazureToGrassmannian`). Its fibre over a point `x` of the
-Grassmannian of `Q ⧸ p Q` is the functor `Dem_{μ - 1}(Q')` of the kernel `Q'` of `Q → (Q ⧸ p Q) ⧸ x`
+(`TauCeti.AffineGrassmannian.wittDemazureToGrassmannian`). A point `x` of the Grassmannian of
+`Q ⧸ p Q` over `W(R) ⧸ p` extends to a point over `W(S) ⧸ p W(S) ≅ S` for every such `S`. The
+filtrations which this map sends to the extension of `x`
+(`TauCeti.AffineGrassmannian.mem_fiberSubfunctor_iff_wittDemazureToGrassmannian_app`) form the
+functor `Dem_{μ - 1}(Q')` of the kernel `Q'` of `Q → (Q ⧸ p Q) ⧸ x`
 (`TauCeti.AffineGrassmannian.wittDemazureFiberIso`), where `μ - 1` is `μ` with its first column
 removed.
 
@@ -46,10 +46,14 @@ removed.
 
 ## Main results
 
-* `CommAlgCat.injectiveLTensorSubtype_wittVector`: `W(S) ⊗ (p) → W(S)` is injective for `S` reduced
-  with `p = 0`.
 * `TauCeti.AffineGrassmannian.toSubmodule_wittDemazureToGrassmannian_app`: the kernel of the first
   step is the `S`-span of the image of `N 1` under `W(S) ⊗ Q → S ⊗ Q`.
+* `TauCeti.AffineGrassmannian.mem_fiberSubfunctor_iff_wittDemazureToGrassmannian_app`: the
+  subfunctor in `wittDemazureFiberIso x` is the fibre of `wittDemazureToGrassmannian` over the
+  extension of `x`.
+* `TauCeti.AffineGrassmannian.map_wittDemazureFiberIso_hom_app_N`,
+  `TauCeti.AffineGrassmannian.coe_wittDemazureFiberIso_inv_app_N_succ`: the fibre isomorphism shifts
+  the steps by one.
 
 ## References
 
@@ -68,18 +72,6 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 
 local notation "𝕎" => WittVector p
 
-/-- For a reduced `R`-algebra `S` in which `p = 0`, the map `W(S) ⊗ (p) → W(S) ⊗ W(R)` over `W(R)`
-is injective, since `p` is a nonzerodivisor of `W(S)`. -/
-theorem CommAlgCat.injectiveLTensorSubtype_wittVector {S : CommAlgCat.{w} R} [IsReduced S]
-    (hS : (p : S) = 0) :
-    (Ideal.span {(p : 𝕎 R)}).injectiveLTensorSubtype ((CommAlgCat.wittVector p R).obj S) := by
-  rw [Ideal.injectiveLTensorSubtype_iff, LinearMap.lTensor_inj_iff_rTensor_inj]
-  refine IsSMulRegular.span_singleton_subtype_rTensor_injective ?_
-  have hp := WittVector.p_mem_nonZeroDivisors_of_isReduced hS
-  refine .of_right_eq_zero_of_smul fun x hx ↦ ?_
-  rw [Algebra.smul_def, map_natCast] at hx
-  exact (mem_nonZeroDivisors_iff.1 hp).1 x hx
-
 namespace TauCeti.AffineGrassmannian
 
 variable (p R) in
@@ -87,7 +79,7 @@ variable (p R) in
 along which Demazure filtrations for the ideal `(p)` base change. -/
 noncomputable abbrev perfectWittVector :
     (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory ⥤
-      (Ideal.injectiveLTensorSubtype.{w} (Ideal.span {(p : 𝕎 R)})).FullSubcategory :=
+      (Ideal.injectiveLTensorSubtype.{u, w} (Ideal.span {(p : 𝕎 R)})).FullSubcategory :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.wittVector p R)
     fun S ↦
       have : IsReduced S.obj := S.property.isReduced
@@ -149,15 +141,57 @@ theorem toSubmodule_wittDemazureToGrassmannian_app
       Submodule.span S.obj (f.toLinearMap.rTensor Q '' N.N 1))
     (CommAlgCat.wittVectorReductionIso_hom_app_hom_comp_mkₐ S)
 
-variable (x : G(#{j | 0 < μ j}, Q ⧸ Ideal.span {(p : 𝕎 R)} • (⊤ : Submodule (𝕎 R) Q);
-  𝕎 R ⧸ Ideal.span {(p : 𝕎 R)}))
+-- `𝕎 R` is spelled out here: in a `variable` binder the local notation, which refers to the section
+-- variable `p`, elaborates to an error term that is not reported.
+variable (x : G(#{j | 0 < μ j},
+  Q ⧸ Ideal.span {(p : WittVector p R)} • (⊤ : Submodule (WittVector p R) Q);
+  WittVector p R ⧸ Ideal.span {(p : WittVector p R)}))
+
+variable {x} in
+/-- **The fibre of the first step.** A filtration `N` in `Dem_μ(Q)(S)` lies in the subfunctor
+`Ideal.DemazureFiltration.fiberSubfunctor x` exactly when `wittDemazureToGrassmannian` sends it to
+the extension of `x` to `S`, that is, the extension of `x` to `W(S) ⧸ p W(S)` read over `S` through
+`W(S) ⧸ p W(S) ≅ S`. -/
+theorem mem_fiberSubfunctor_iff_wittDemazureToGrassmannian_app
+    {S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory}
+    {N : (wittDemazureFunctor p μ Q).obj S} :
+    N ∈ (Ideal.DemazureFiltration.fiberSubfunctor x).obj ((perfectWittVector p R).obj S) ↔
+      (wittDemazureToGrassmannian p μ Q).app S N =
+        Grassmannian.map ((CommAlgCat.wittVectorReductionIso p R).hom.app S).hom
+          (x.reductionBaseChange ((CommAlgCat.wittVector p R).obj S.obj)) := by
+  rw [Ideal.DemazureFiltration.mem_fiberSubfunctor,
+    Ideal.DemazureFiltration.functorToGrassmannian_app_apply, wittDemazureToGrassmannian_app_apply]
+  -- Base change along the isomorphism `W(S) ⧸ p W(S) ≅ S` is injective on points.
+  exact ((Grassmannian.functor (R := 𝕎 R) (M := Q) _).mapIso
+    ((CommAlgCat.wittVectorReductionIso p R).app S)).toEquiv.injective.eq_iff.symm
 
 /-- **The fibres of the Demazure functor over the Grassmannian.** For a point `x` of the
-Grassmannian of `Q ⧸ p Q`, the filtrations in `Dem_μ(Q)` whose first step is the base change of `x`
-form the functor `Dem_{μ - 1}(x.comapMkQ)` of the kernel of `Q → (Q ⧸ p Q) ⧸ x`. -/
-noncomputable abbrev wittDemazureFiberIso :
+Grassmannian of `Q ⧸ p Q`, the filtrations in `Dem_μ(Q)` whose first step is the extension of `x`
+(`TauCeti.AffineGrassmannian.mem_fiberSubfunctor_iff_wittDemazureToGrassmannian_app`) form the
+functor `Dem_{μ - 1}(x.comapMkQ)` of the kernel of `Q → (Q ⧸ p Q) ⧸ x`. -/
+noncomputable def wittDemazureFiberIso :
     perfectWittVector.{w} p R ⋙ (Ideal.DemazureFiltration.fiberSubfunctor x).toFunctor ≅
       wittDemazureFunctor p (μ - 1) x.comapMkQ :=
   Functor.isoWhiskerLeft _ (Ideal.DemazureFiltration.fiberIso x)
+
+/-- The steps of the filtration of `W(S) ⊗ x.comapMkQ` attached to `N` map onto the steps
+`N (i + 1)`. -/
+theorem map_wittDemazureFiberIso_hom_app_N
+    (S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory)
+    (N : (perfectWittVector p R ⋙
+      (Ideal.DemazureFiltration.fiberSubfunctor x).toFunctor).obj S) (i : ℕ) :
+    (((wittDemazureFiberIso x).hom.app S N).N i).map
+        (x.comapMkQ.subtype.baseChange ((CommAlgCat.wittVector p R).obj S.obj)) =
+      N.val.N (i + 1) :=
+  Ideal.DemazureFiltration.map_fiberIso_hom_app_N x ((perfectWittVector p R).obj S) N i
+
+/-- The steps, beyond the zeroth, of the filtration of `W(S) ⊗ Q` attached to `G` are the images of
+the steps of `G`. -/
+theorem coe_wittDemazureFiberIso_inv_app_N_succ
+    (S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory)
+    (G : (wittDemazureFunctor p (μ - 1) x.comapMkQ).obj S) (i : ℕ) :
+    ((wittDemazureFiberIso x).inv.app S G).val.N (i + 1) =
+      (G.N i).map (x.comapMkQ.subtype.baseChange ((CommAlgCat.wittVector p R).obj S.obj)) :=
+  Ideal.DemazureFiltration.coe_fiberIso_inv_app_N_succ x ((perfectWittVector p R).obj S) G i
 
 end TauCeti.AffineGrassmannian

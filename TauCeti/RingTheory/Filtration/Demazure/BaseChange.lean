@@ -321,6 +321,7 @@ variable (φ : A' →ₐ[A] B) (hB : Injective (I.subtype.lTensor B))
   (G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M))
 
 /-- The steps of the base change along `φ` are the `B`-spans of the images of the steps. -/
+@[simp]
 theorem map_N (i : ℕ) :
     (G.map φ hB).N i = Submodule.span B (φ.toLinearMap.rTensor M '' G.N i) := by
   let := φ.toAlgebra
@@ -336,7 +337,7 @@ theorem map_N (i : ℕ) :
 /-- Base change along the identity does nothing. -/
 @[simp]
 theorem map_id (hA' : Injective (I.subtype.lTensor A')) : G.map (.id A A') hA' = G :=
-  ext fun i ↦ by simp [map_N]
+  ext fun i ↦ by simp
 
 /-- Base change along a composite is the iterated base change. -/
 theorem map_comp (ψ : B →ₐ[A] C) (hC : Injective (I.subtype.lTensor C)) :

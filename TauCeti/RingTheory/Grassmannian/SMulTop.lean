@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Grassmannian
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.QuotientIdeal
 import TauCeti.RingTheory.Grassmannian.BaseChange
 
@@ -104,46 +103,13 @@ open TensorProduct
 
 variable {A' : Type*} [CommRing A'] [Algebra A A'] (J : Ideal A')
 
-variable (M) in
-/-- The reduction of `A' ⊗[A] M` modulo `J` is `(A' ⧸ J) ⊗[A] M`. -/
-private noncomputable def reductionLinearEquiv :
-    ((A' ⊗[A] M) ⧸ J • (⊤ : Submodule A' (A' ⊗[A] M))) ≃ₗ[A' ⧸ J] (A' ⧸ J) ⊗[A] M :=
-  (J.isBaseChange_mkQ_smul_top _).equiv.symm ≪≫ₗ
-    AlgebraTensorModule.cancelBaseChange A A' (A' ⧸ J) (A' ⧸ J) M
-
-private theorem reductionLinearEquiv_mk (z : A' ⊗[A] M) :
-    reductionLinearEquiv M J (Submodule.Quotient.mk z) =
-      (Ideal.Quotient.mkₐ A J).toLinearMap.rTensor M z := by
-  have h : (J.isBaseChange_mkQ_smul_top (A' ⊗[A] M)).equiv.symm (Submodule.Quotient.mk z) =
-      1 ⊗ₜ z := (J.isBaseChange_mkQ_smul_top (A' ⊗[A] M)).equiv_symm_apply z
-  have hmk : IsScalarTower.toAlgHom A A' (A' ⧸ J) = Ideal.Quotient.mkₐ A J :=
-    AlgHom.ext fun _ ↦ by simp
-  rw [reductionLinearEquiv, LinearEquiv.trans_apply, h,
-    AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul, hmk]
-
-/-- A submodule `N` of `A' ⊗[A] M` containing `J (A' ⊗[A] M)` is the inverse image of the span of
-its reduction. -/
-private theorem rTensor_mem_span_image_iff {N : Submodule A' (A' ⊗[A] M)} (hN : J • ⊤ ≤ N)
-    {z : A' ⊗[A] M} :
-    (Ideal.Quotient.mkₐ A J).toLinearMap.rTensor M z ∈ Submodule.span (A' ⧸ J)
-      ((Ideal.Quotient.mkₐ A J).toLinearMap.rTensor M '' N) ↔ z ∈ N := by
-  have himage : (Ideal.Quotient.mkₐ A J).toLinearMap.rTensor M '' N =
-      (reductionLinearEquiv M J).toLinearMap '' ((J • ⊤ : Submodule A' (A' ⊗[A] M)).mkQ '' N) := by
-    rw [← Set.image_comp]
-    exact Set.image_congr fun w _ ↦ (reductionLinearEquiv_mk J w).symm
-  rw [himage, ← Submodule.map_span, ← reductionLinearEquiv_mk, Submodule.mem_map_equiv,
-    LinearEquiv.symm_apply_apply,
-    ← Submodule.restrictScalars_mem A', Submodule.restrictScalars_span A' _
-      Ideal.Quotient.mk_surjective, ← Submodule.map_coe, Submodule.span_eq,
-    ← Submodule.mkQ_apply, ← Submodule.mem_comap, Submodule.comap_map_mkQ, sup_eq_right.2 hN]
-
 /-- **Points of the Grassmannian of a reduction.** For an ideal `J` of an `A`-algebra `A'`, the
 points over `A' ⧸ J` of the Grassmannian of `(A' ⊗[A] M) ⧸ J` are the points over `A' ⧸ J` of the
 Grassmannian of `M`, through `(A' ⊗[A] M) ⧸ J ≃ (A' ⧸ J) ⊗[A] M`. -/
 noncomputable def reductionEquiv :
     G(k, (A' ⊗[A] M) ⧸ J • (⊤ : Submodule A' (A' ⊗[A] M)); A' ⧸ J) ≃
       G(k, (A' ⧸ J) ⊗[A] M; A' ⧸ J) :=
-  (reductionLinearEquiv M J).grassmannianCongr
+  (J.quotSMulTopBaseChangeEquiv M).grassmannianCongr
 
 variable {J}
 
@@ -154,9 +120,9 @@ theorem rTensor_mem_reductionEquiv
     {y : G(k, (A' ⊗[A] M) ⧸ J • (⊤ : Submodule A' (A' ⊗[A] M)); A' ⧸ J)} {z : A' ⊗[A] M} :
     (Ideal.Quotient.mkₐ A J).toLinearMap.rTensor M z ∈ (reductionEquiv J y).toSubmodule ↔
       z ∈ y.comapMkQ := by
-  rw [← reductionLinearEquiv_mk, reductionEquiv, LinearEquiv.toSubmodule_grassmannianCongr_apply,
-    mem_comapMkQ]
-  exact (reductionLinearEquiv M J).injective.mem_set_image
+  rw [← Ideal.quotSMulTopBaseChangeEquiv_mk, reductionEquiv,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, mem_comapMkQ]
+  exact (J.quotSMulTopBaseChangeEquiv M).injective.mem_set_image
 
 /-- The kernel of `reductionEquiv J y` is spanned by the reduction of the kernel of `y`. -/
 theorem toSubmodule_reductionEquiv
@@ -256,7 +222,7 @@ theorem reductionEquiv_eq_reductionBaseChange_iff
     exact Submodule.baseChange_mono A' x.smul_top_le_comapMkQ
   refine ⟨fun h ↦ ?_, fun h ↦ Grassmannian.ext ?_⟩
   · ext z
-    rw [← rTensor_mem_reductionEquiv, h, ← hspan, rTensor_mem_span_image_iff _ hle]
+    rw [← rTensor_mem_reductionEquiv, h, ← hspan, Ideal.rTensor_mkₐ_mem_span_image_iff hle]
   · rw [toSubmodule_reductionEquiv, h, hspan]
 
 /-- Read in `A' ⊗[A] M`, the kernel of the extension of `x` is the base change of the kernel of

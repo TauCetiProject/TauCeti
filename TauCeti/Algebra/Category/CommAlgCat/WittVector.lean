@@ -10,9 +10,12 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
-import Mathlib.RingTheory.Nilpotent.Basic
+public import TauCeti.RingTheory.WittVector.MapEquiv
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.WittVector.Complete
-import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Witt vectors of commutative algebras
@@ -36,6 +39,8 @@ reduction modulo `p` of `W(S)` is naturally `S` (`CommAlgCat.wittVectorReduction
 ## Main results
 
 * `CommAlgCat.isPerfectFpAlgebra.isReduced`: such algebras are reduced.
+* `CommAlgCat.injectiveLTensorSubtype_wittVector`: `W(S) ⊗ (p) → W(S)` is injective for `S` reduced
+  with `p = 0`.
 * `CommAlgCat.ker_constantCoeff_eq_map_span`: on these, the kernel of `W(S) → S` is `p W(S)`.
 -/
 
@@ -68,16 +73,11 @@ theorem isPerfectFpAlgebra_iff_perfectRing [CharP R p] {S : CommAlgCat.{w} R} :
   refine isPerfectFpAlgebra_iff.trans (and_iff_left ?_)
   rw [← map_natCast (algebraMap R S), CharP.cast_eq_zero, map_zero]
 
-/-- A perfect ring of characteristic `p` is reduced: if `x ^ p = 0 = 0 ^ p` then `x = 0`. -/
+/-- A perfect `R`-algebra of characteristic `p` is reduced. -/
 theorem isPerfectFpAlgebra.isReduced {S : CommAlgCat.{w} R} (hS : isPerfectFpAlgebra p S) :
-    IsReduced S := by
-  obtain ⟨⟨hinj, -⟩, h0⟩ := isPerfectFpAlgebra_iff.1 hS
-  rcases p with _ | _ | p
-  · have : Subsingleton S := ⟨fun x y ↦ hinj (by simp)⟩
-    infer_instance
-  · have : Subsingleton S := subsingleton_of_zero_eq_one (by simpa using h0.symm)
-    infer_instance
-  · exact (isReduced_iff_pow_one_lt (p + 1 + 1) (by lia)).2 fun x hx ↦ hinj (by simp [hx])
+    IsReduced S :=
+  have := hS.1
+  TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero hS.2
 
 variable (p) [Fact p.Prime] (R)
 
@@ -94,28 +94,52 @@ noncomputable def wittVector : CommAlgCat.{w} R ⥤ CommAlgCat.{w} (𝕎 R) wher
   map {S T} φ :=
     letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
     letI := (WittVector.map (p := p) (algebraMap R T)).toAlgebra
-    ofHom { WittVector.map (p := p) φ.hom.toRingHom with
-      commutes' x := by
-        ext n
-        simp [RingHom.algebraMap_toAlgebra, WittVector.map_coeff] }
+    ofHom ((φ.hom : S →+* T).wittVectorMapAlgHom fun x ↦ by
+      ext n
+      simp [RingHom.algebraMap_toAlgebra, WittVector.map_coeff])
   map_id S := by
+    let := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
     ext1
-    exact DFunLike.ext _ _ fun x ↦ congr($(WittVector.map_id S) x)
-  map_comp φ ψ := by
+    exact DFunLike.ext _ _ fun x ↦ (RingHom.wittVectorMapAlgHom_apply _ _ x).trans
+      congr($(WittVector.map_id S) x)
+  map_comp {S T U} φ ψ := by
+    let := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+    let := (WittVector.map (p := p) (algebraMap R T)).toAlgebra
+    let := (WittVector.map (p := p) (algebraMap R U)).toAlgebra
     ext1
-    exact DFunLike.ext _ _ fun x ↦ congr($(WittVector.map_comp φ.hom.toRingHom ψ.hom.toRingHom) x)
+    exact DFunLike.ext _ _ fun x ↦ (RingHom.wittVectorMapAlgHom_apply _ _ x).trans <|
+      congr($(WittVector.map_comp φ.hom.toRingHom ψ.hom.toRingHom) x).trans <|
+        .symm <| (RingHom.wittVectorMapAlgHom_apply _ _ _).trans <|
+          congrArg _ (RingHom.wittVectorMapAlgHom_apply _ _ x)
 
 variable {R}
 
 /-- `W(R)` acts on `W(S)` through `W(R) → W(S)`. -/
+@[simp]
 theorem algebraMap_wittVector_obj (S : CommAlgCat.{w} R) (x : 𝕎 R) :
     algebraMap (𝕎 R) ((wittVector p R).obj S) x = WittVector.map (algebraMap R S) x :=
   (rfl)
 
 /-- The functor `S ↦ W(S)` acts on morphisms by functoriality of Witt vectors. -/
+@[simp]
 theorem wittVector_map_hom_apply {S T : CommAlgCat.{w} R} (φ : S ⟶ T) (x : 𝕎 S) :
     ((wittVector p R).map φ).hom x = WittVector.map (φ.hom : S →+* T) x :=
-  (rfl)
+  letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+  letI := (WittVector.map (p := p) (algebraMap R T)).toAlgebra
+  RingHom.wittVectorMapAlgHom_apply (φ.hom : S →+* T) _ x
+
+variable {p} in
+/-- For a reduced `R`-algebra `S` in which `p = 0`, the map `W(S) ⊗ (p) → W(S) ⊗ W(R)` over `W(R)`
+is injective, since `p` is a nonzerodivisor of `W(S)`. -/
+theorem injectiveLTensorSubtype_wittVector {S : CommAlgCat.{w} R} [IsReduced S]
+    (hS : (p : S) = 0) :
+    (Ideal.span {(p : 𝕎 R)}).injectiveLTensorSubtype ((wittVector p R).obj S) := by
+  rw [Ideal.injectiveLTensorSubtype_iff, LinearMap.lTensor_inj_iff_rTensor_inj]
+  refine IsSMulRegular.span_singleton_subtype_rTensor_injective ?_
+  have hp := WittVector.p_mem_nonZeroDivisors_of_isReduced hS
+  refine .of_right_eq_zero_of_smul fun x hx ↦ ?_
+  rw [Algebra.smul_def, map_natCast] at hx
+  exact (mem_nonZeroDivisors_iff.1 hp).1 x hx
 
 variable (R)
 
@@ -130,7 +154,8 @@ noncomputable def wittVectorConstantCoeff :
       commutes' x := WittVector.map_coeff (algebraMap R S) x 0 }
   naturality S T φ := by
     ext1
-    exact DFunLike.ext _ _ fun x ↦ WittVector.map_coeff (φ.hom : S →+* T) x 0
+    exact DFunLike.ext _ _ fun x ↦ (congrArg WittVector.constantCoeff
+      (wittVector_map_hom_apply p φ x)).trans (WittVector.map_coeff (φ.hom : S →+* T) x 0)
 
 variable {R}
 
@@ -166,6 +191,19 @@ private noncomputable def wittVectorReductionObjIso (S : CommAlgCat.{w} R)
   isoMk ((Ideal.quotientEquivAlgOfEq (𝕎 R) (ker_constantCoeff_eq_map_span hS).symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (f := f) (WittVector.constantCoeff_surjective p)))
 
+/-- `wittVectorReductionObjIso` sends the class of `x` to its zeroth coordinate. -/
+private theorem wittVectorReductionObjIso_hom_hom_mk (S : CommAlgCat.{w} R)
+    (hS : isPerfectFpAlgebra p S) (x : 𝕎 S) :
+    (wittVectorReductionObjIso S hS).hom.hom (Ideal.Quotient.mk ((Ideal.span {(p : 𝕎 R)}).map
+        (algebraMap (𝕎 R) ((wittVector p R).obj S))) x) = WittVector.constantCoeff x :=
+  letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+  letI := Algebra.compHom S (WittVector.constantCoeff : 𝕎 R →+* R)
+  letI f : 𝕎 S →ₐ[𝕎 R] S := ((wittVectorConstantCoeff p R).app S).hom
+  (congrArg (Ideal.quotientKerAlgEquivOfSurjective (f := f) (WittVector.constantCoeff_surjective p))
+    (Ideal.quotientEquivAlgOfEq_mk (𝕎 R) (ker_constantCoeff_eq_map_span hS).symm x)).trans <|
+  (Ideal.quotientKerAlgEquivOfSurjective_mk _ x).trans
+    (wittVectorConstantCoeff_app_hom_apply p S x)
+
 variable (p R)
 
 /-- **Reduction modulo `p` of the Witt vectors.** On perfect `R`-algebras `S` of characteristic
@@ -175,21 +213,29 @@ noncomputable def wittVectorReductionIso :
         reduction (Ideal.span {(p : 𝕎 R)}) ≅
       (isPerfectFpAlgebra p).ι ⋙ restrictScalars WittVector.constantCoeff :=
   NatIso.ofComponents (fun S ↦ wittVectorReductionObjIso S.obj S.property)
-    fun φ ↦ by
+    fun {S T} φ ↦ by
       ext1
       refine DFunLike.ext _ _ fun x ↦ ?_
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-      exact WittVector.map_coeff _ x 0
+      calc
+        _ = WittVector.constantCoeff (((wittVector p R).map φ.hom).hom x) :=
+          (congrArg (wittVectorReductionObjIso T.obj T.property).hom.hom
+            (reduction_map_hom_mk _ ((wittVector p R).map φ.hom) x)).trans
+              (wittVectorReductionObjIso_hom_hom_mk T.obj T.property _)
+        _ = φ.hom.hom (WittVector.constantCoeff x) :=
+          congr($((wittVectorConstantCoeff p R).naturality φ.hom).hom x)
+        _ = _ := congrArg φ.hom.hom (wittVectorReductionObjIso_hom_hom_mk S.obj S.property x).symm
 
 variable {p R}
 
-/-- The isomorphism `W(S) ⧸ p W(S) ≅ S` sends the class of `x` to its zeroth coordinate. -/
+/-- The isomorphism `W(S) ⧸ p W(S) ≅ S` sends the class of `x` to its zeroth coordinate. Not
+`@[simp]`: `simp` first unfolds the composite functors in the type of the left-hand side. -/
 theorem wittVectorReductionIso_hom_app_hom_mk
     (S : (isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory) (x : 𝕎 S.obj) :
     ((wittVectorReductionIso p R).hom.app S).hom (Ideal.Quotient.mk ((Ideal.span {(p : 𝕎 R)}).map
         (algebraMap (𝕎 R) ((wittVector p R).obj S.obj))) x) =
       WittVector.constantCoeff x :=
-  (rfl)
+  wittVectorReductionObjIso_hom_hom_mk S.obj S.property x
 
 /-- The isomorphism `S ≅ W(S) ⧸ p W(S)` sends the zeroth coordinate of `x` to the class of `x`. -/
 theorem wittVectorReductionIso_inv_app_hom_constantCoeff
@@ -198,7 +244,7 @@ theorem wittVectorReductionIso_inv_app_hom_constantCoeff
       Ideal.Quotient.mk ((Ideal.span {(p : 𝕎 R)}).map
         (algebraMap (𝕎 R) ((wittVector p R).obj S.obj))) x :=
   (congrArg _ (wittVectorReductionIso_hom_app_hom_mk S x).symm).trans
-    (((forget _).mapIso ((wittVectorReductionIso p R).app S)).toEquiv.symm_apply_apply _)
+    (inv_hom_apply ((wittVectorReductionIso p R).app S) _)
 
 /-- The zeroth Witt coordinate `W(S) → S` is the quotient map to `W(S) ⧸ p W(S)` followed by the
 isomorphism with `S`. -/
