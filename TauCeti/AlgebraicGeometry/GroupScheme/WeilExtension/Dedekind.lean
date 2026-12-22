@@ -130,6 +130,6 @@ theorem existsUnique_hom_of_isProper_of_grpObj [GrpObj G] [IsProper G.hom]
     have hc' : c' ≫ t = c := by ext <;> simp [t, c', hbc]
     rw [← hc', Category.assoc, ← hgv, pullback.lift_fst_assoc]
   exact ⟨g, ⟨hg, hgv⟩, fun h ⟨hh, hhv⟩ ↦
-    sX.eq_of_pullback_fst_comp_eq G.hom hh hg (hhv.trans hgv.symm)⟩
+    sX.ext_of_pullback_fst_comp_eq G.hom hh hg (hhv.trans hgv.symm)⟩
 
 end AlgebraicGeometry.Scheme

@@ -24,7 +24,7 @@ For a base `Spec R`, uniqueness without the reducedness hypothesis is
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.eq_of_pullback_fst_comp_eq`: uniqueness of extensions.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_pullback_fst_comp_eq`: uniqueness of extensions.
 * `AlgebraicGeometry.Scheme.exists_pullback_fst_comp_eq_of_forall_exists_opens`: local extensions
   glue.
 -/
@@ -42,7 +42,7 @@ variable {X S : Scheme.{u}}
 
 /-- A morphism from a flat and reduced scheme over an irreducible scheme `S` to a separated
 `S`-scheme is determined by its restriction to the generic fibre. -/
-theorem Hom.eq_of_pullback_fst_comp_eq [IrreducibleSpace S] [IsReduced X] (sX : X ⟶ S) [Flat sX]
+theorem Hom.ext_of_pullback_fst_comp_eq [IrreducibleSpace S] [IsReduced X] (sX : X ⟶ S) [Flat sX]
     {Y : Scheme.{u}} (sY : Y ⟶ S) [IsSeparated sY] {g h : X ⟶ Y}
     (hg : g ≫ sY = sX) (hh : h ≫ sY = sX)
     (hgh : pullback.fst sX (S.fromSpecStalk (genericPoint S)) ≫ g =
@@ -76,7 +76,7 @@ theorem exists_pullback_fst_comp_eq_of_forall_exists_opens [IrreducibleSpace S] 
     let t : pullback (q ≫ sX) j ⟶ pullback sX j :=
       pullback.lift (pullback.fst _ _ ≫ q) (pullback.snd _ _) (by simp [pullback.condition])
     have ht : t ≫ pullback.fst sX j = pullback.fst _ _ ≫ q := pullback.lift_fst _ _ _
-    refine (q ≫ sX).eq_of_pullback_fst_comp_eq sY ?_ ?_ ?_
+    refine (q ≫ sX).ext_of_pullback_fst_comp_eq sY ?_ ?_ ?_
     · rw [Category.assoc, hg, Category.assoc]
     · rw [Category.assoc, hg, ← pullback.condition_assoc, Category.assoc]
     · rw [← Category.assoc, ← Category.assoc, hgv a _ t (ht.trans (Category.assoc _ _ _).symm),

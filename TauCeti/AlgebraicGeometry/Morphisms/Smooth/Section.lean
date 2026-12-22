@@ -49,7 +49,7 @@ passes through its singular point.
   smooth locus at every point where the base is a valuation ring and the source is regular.
 * `AlgebraicGeometry.Scheme.Hom.range_subset_smoothLocus_of_isRegularLocalRing`: if the base and
   the source have regular local rings, the image of every section lies in the smooth locus.
-* `AlgebraicGeometry.Scheme.Hom.exists_isWeaklyRegular_ofList_eq_ker_stalkMap_section`: the ideal
+* `AlgebraicGeometry.Scheme.Hom.exists_isWeaklyRegular_and_ker_stalkMap_eq_ofList`: the ideal
   of a quasi-compact section of a smooth morphism to an integral scheme is generated, in the local
   ring at a point of the section, by a regular sequence.
 
@@ -191,7 +191,7 @@ variable {Y : Scheme.{u}}
 
 /-- **The ideal of a quasi-compact section of a smooth morphism to an integral scheme is generated
 by a regular sequence** in the local ring of a point of the section. -/
-theorem exists_isWeaklyRegular_ofList_eq_ker_stalkMap_section [IsIntegral X] (p : Y ⟶ X)
+theorem exists_isWeaklyRegular_and_ker_stalkMap_eq_ofList [IsIntegral X] (p : Y ⟶ X)
     [Smooth p] (s : X ⟶ Y) [QuasiCompact s] (hs : s ≫ p = 𝟙 X) (x : X) :
     ∃ rs : List (Y.presheaf.stalk (s x)),
       RingTheory.Sequence.IsWeaklyRegular (Y.presheaf.stalk (s x)) rs ∧

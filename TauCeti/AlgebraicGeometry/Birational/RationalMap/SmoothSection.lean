@@ -92,7 +92,7 @@ theorem Hom.exists_algebraMap_stalk_section_eq [IsIntegral X] [IsLocallyNoetheri
       ∃ g : Y.presheaf.stalk (s y), algebraMap (Y.presheaf.stalk (s y)) Y.functionField g = f) :
     ∃ g : Y.presheaf.stalk (s x), algebraMap (Y.presheaf.stalk (s x)) Y.functionField g = f := by
   have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian p
-  obtain ⟨rs, hrs, hker⟩ := p.exists_isWeaklyRegular_ofList_eq_ker_stalkMap_section s hs x
+  obtain ⟨rs, hrs, hker⟩ := p.exists_isWeaklyRegular_and_ker_stalkMap_eq_ofList s hs x
   let K := Y.functionField
   let R := Y.presheaf.stalk (s x)
   have hinj : Function.Injective (algebraMap R K) := IsFractionRing.injective R K
