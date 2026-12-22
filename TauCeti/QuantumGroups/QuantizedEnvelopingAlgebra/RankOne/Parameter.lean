@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.RankOne
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.RankOne.Basic
 
+import TauCeti.Algebra.Field.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -20,8 +21,7 @@ This file shows that `qᵢ` is the only such `t` when `qᵢ² ≠ 1`: an algebra
 `t` up to sign, and the commutator of `E` and `F` determines the sign.
 
 So for generic `q` the parameter is `q` itself exactly at the simple roots with `dᵢ = 1`. For
-`B₂` with `dᵢ = 1` at the short simple root, the long simple root needs the parameter `q²`; this is
-the rank-one check in the examples of Layer 1 of the roadmap QuantumEnvelopingAlgebras.
+`B₂` with `dᵢ = 1` at the short simple root, the long simple root needs the parameter `q²`.
 
 The hypothesis `qᵢ² ≠ 1` is needed. If `qᵢ = 1`, then `(qᵢ - qᵢ⁻¹)⁻¹ = 0` in Lean, `Eᵢ` commutes
 with `Fᵢ` and `Kᵢ`, and both `t = 1` and `t = -1` admit such a map. The hypothesis `q ≠ 0` is needed
@@ -48,17 +48,7 @@ public section
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
-
-/-- `Kᵢ ≠ Kᵢ⁻¹` over every field and for every `q`. -/
-theorem simpleK_sub_simpleKInv_ne_zero {K : Type*} [Field K] (D : CartanDatum ι X Y) (q : K)
-    (i : ι) : simpleK D q i - simpleKInv D q i ≠ 0 := by
-  rw [sub_ne_zero, simpleK_def, simpleKInv_def]
-  intro h
-  have h' := (linearIndependent_k D q).injective h
-  have := D.zsmul_simpleTorus_injective i (a₁ := 1) (a₂ := -1) (by simpa using h')
-  omega
-
-variable {D : CartanDatum ι X Y} {q : ℂ}
+  {D : CartanDatum ι X Y} {q : ℂ}
 
 /-- **The parameter of the rank-one subalgebra at `i` is `qᵢ = q^(dᵢ)`.** If `q ≠ 0` and
 `qᵢ² ≠ 1`, then an algebra map `U_t(sl₂) → QuantizedEnvelopingAlgebra D q` with `E ↦ Eᵢ`, `F ↦ Fᵢ`
@@ -80,9 +70,8 @@ theorem exists_algHom_uqSl2_iff {i : ι} (hq : q ≠ 0) (hi : (q ^ D.symmetrizer
       rw [map_sub, map_mul, map_mul, map_smul, map_sub, he, hf, hk, hkInv,
         e_mul_f_sub_f_mul_e_self] at h
       exact (inv_injective (smul_left_injective ℂ hw h)).symm
-    have hsub0 : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0 := by
-      rw [sub_ne_zero, ne_eq, ← mul_eq_one_iff_eq_inv₀ hs, ← sq]
-      exact hi
+    have hsub0 : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0 :=
+      mt (sub_inv_eq_zero_iff hs).1 hi
     have he0 : e D q i ≠ 0 := by
       intro h0
       have h := e_mul_f_sub_f_mul_e_self D q i
@@ -112,13 +101,11 @@ theorem exists_algHom_uqSl2_self_iff (hq : IsGenericQuantumParameter q) {i : ι}
       φ (UqSl2.e q) = e D q i ∧ φ (UqSl2.f q) = f D q i ∧ φ (UqSl2.k q) = simpleK D q i) ↔
       D.symmetrizer i = 1 := by
   rw [exists_algHom_uqSl2_iff hq.ne_zero ((hq.pow (D.symmetrizer_pos i)).pow_ne_one two_pos)]
-  refine ⟨fun h => ?_, fun h => by rw [h, pow_one]⟩
-  have := hq.zpow_injective (a₁ := 1) (a₂ := D.symmetrizer i) (by simpa using h)
-  exact_mod_cast this.symm
+  exact ⟨fun h => (hq.pow_injective (by simpa using h)).symm, fun h => by rw [h, pow_one]⟩
 
-/-- **The long simple root of `B₂`.** For a datum with Cartan matrix `(2, -2; -1, 2)`, whose short
-simple root is `α₀` and whose long one is `α₁`, and with `d₀ = 1`, the elements `E₁`, `F₁` and `K₁`
-satisfy the relations of `U_t(sl₂)` exactly for `t = q²`. -/
+/-- **The long simple root of `B₂`.** If `q ≠ 0` and `q⁴ ≠ 1`, then for a datum with Cartan matrix
+`(2, -2; -1, 2)`, whose short simple root is `α₀` and whose long one is `α₁`, and with `d₀ = 1`,
+the elements `E₁`, `F₁` and `K₁` satisfy the relations of `U_t(sl₂)` exactly for `t = q²`. -/
 theorem exists_algHom_uqSl2_iff_of_cartan_eq_B₂ {D : CartanDatum (Fin 2) X Y}
     (hD : D.cartan = !![2, -2; -1, 2]) (hd : D.symmetrizer 0 = 1) (hq : q ≠ 0) (hq4 : q ^ 4 ≠ 1)
     {t : ℂ} :
@@ -126,10 +113,9 @@ theorem exists_algHom_uqSl2_iff_of_cartan_eq_B₂ {D : CartanDatum (Fin 2) X Y}
       φ (UqSl2.e t) = e D q 1 ∧ φ (UqSl2.f t) = f D q 1 ∧ φ (UqSl2.k t) = simpleK D q 1) ↔
       t = q ^ 2 := by
   have hd1 : D.symmetrizer 1 = 2 := by
-    have h := D.symmetrizer_mul_pairing 0 1
-    rw [CartanDatum.pairing_root_coroot, CartanDatum.pairing_root_coroot, hD, hd] at h
-    simp at h
-    omega
+    have h : (D.symmetrizer 1 : ℤ) = 2 := by
+      simpa [CartanDatum.pairing_root_coroot, hD, hd] using (D.symmetrizer_mul_pairing 0 1).symm
+    exact_mod_cast h
   rw [exists_algHom_uqSl2_iff hq (by rwa [hd1, ← pow_mul]), hd1]
 
 end TauCeti.QuantizedEnvelopingAlgebra
