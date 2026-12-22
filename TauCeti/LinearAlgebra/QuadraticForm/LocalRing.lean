@@ -110,7 +110,8 @@ private theorem exists_polar_eq_one_of_isPerfPair {W : Type*} [AddCommGroup W] [
     exact c.isUnit_det_of_isPerfPair c _ hSperf
   obtain ⟨e, f, hef, hu⟩ := exists_polar_eq_one_of_basis (q.restrict S) c hc
   refine ⟨e, f, ?_, ?_⟩
-  · simpa only [polar, restrict_apply, Submodule.coe_add] using hef
+  · rwa [← polarBilin_apply_apply, polarBilin_restrict, LinearMap.domRestrict₁₂_apply,
+      polarBilin_apply_apply] at hef
   · simpa only [restrict_apply] using hu
 
 /-- If `q` has unit discriminant in a basis of size `2 n + 2`, and `polar q e f = 1` with

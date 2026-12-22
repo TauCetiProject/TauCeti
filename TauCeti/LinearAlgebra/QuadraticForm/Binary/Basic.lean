@@ -730,8 +730,8 @@ theorem equivalent_restrict_span_binaryQuadraticForm_of_mem_nonZeroDivisors
   have hs0 : (s 0 : M) = v := by simp [s, Basis.span_apply]
   have hs1 : (s 1 : M) = w := by simp [s, Basis.span_apply]
   have h01 : polar (Q.restrict _) (s 0) (s 1) = 1 := by
-    simp only [polar, restrict_apply, Submodule.coe_add, hs0, hs1]
-    exact h
+    rw [← polarBilin_apply_apply, polarBilin_restrict, LinearMap.domRestrict₁₂_apply,
+      polarBilin_apply_apply, hs0, hs1, h]
   have hsQ := basisRepr_eq_binaryQuadraticForm _ s h01
   rw [restrict_apply, restrict_apply, hs0, hs1] at hsQ
   exact hsQ ▸ ⟨(Q.restrict _).isometryEquivBasisRepr s⟩
