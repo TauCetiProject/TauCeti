@@ -171,6 +171,61 @@ theorem restrictCentral_surjective : Surjective D.restrictCentral := fun φ ↦ 
   rw [restrictCentral_apply, hx]
   exact congrArg φ (LinearMap.congr_fun hs z)
 
+omit [Finite ι] in
+/-- A weight which vanishes on the common kernel of finitely many simple roots has a nonzero
+multiple in their span. -/
+private theorem exists_smul_mem_span_image_root (s : Finset ι) {x : X}
+    (hx : ∀ y, (∀ i ∈ s, D.pairing (D.root i) y = 0) → D.pairing x y = 0) :
+    ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ Submodule.span ℤ (D.root '' s) := by
+  classical
+  induction s using Finset.induction_on generalizing x with
+  | empty =>
+    have h : x = 0 := (LinearMap.IsPerfPair.bijective_left D.pairing).injective
+      (LinearMap.ext fun y ↦ by simpa using hx y (by simp))
+    exact ⟨1, one_ne_zero, by simp [h]⟩
+  | insert i s _ ih =>
+    have hle : Submodule.span ℤ (D.root '' s) ≤ Submodule.span ℤ (D.root '' ↑(insert i s)) :=
+      Submodule.span_mono (Set.image_mono (by simp))
+    by_cases h : ∀ y, (∀ j ∈ s, D.pairing (D.root j) y = 0) → D.pairing (D.root i) y = 0
+    · obtain ⟨m, hm, hmx⟩ := ih fun y hy ↦
+        hx y ((Finset.forall_mem_insert _ _ _).mpr ⟨h y hy, hy⟩)
+      exact ⟨m, hm, hle hmx⟩
+    · push Not at h
+      obtain ⟨y, hy, ha⟩ := h
+      -- subtract a multiple of `αᵢ` from a multiple of `x`, so that the difference vanishes at `y`
+      obtain ⟨m, hm, hmx⟩ := ih
+        (x := D.pairing (D.root i) y • x - D.pairing x y • D.root i) fun z hz ↦ by
+          have h := hx (D.pairing (D.root i) y • z - D.pairing (D.root i) z • y)
+            ((Finset.forall_mem_insert _ _ _).mpr
+              ⟨by simp [mul_comm], fun j hj ↦ by simp [hz j hj, hy j hj]⟩)
+          simp only [map_sub, map_smul, smul_eq_mul, LinearMap.sub_apply,
+            LinearMap.smul_apply] at h ⊢
+          linarith
+      refine ⟨m * D.pairing (D.root i) y, mul_ne_zero hm ha, ?_⟩
+      have h : (m * D.pairing (D.root i) y) • x =
+          m • (D.pairing (D.root i) y • x - D.pairing x y • D.root i) +
+            (m * D.pairing x y) • D.root i := by module
+      rw [h]
+      exact add_mem (hle hmx)
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, by simp, rfl⟩))
+
+/-- **The kernel of `X → Z^∨`**: a weight vanishes on the central coweights exactly when a nonzero
+multiple of it is in the root lattice. The Cartan matrix may be singular. -/
+theorem restrictCentral_eq_zero_iff {x : X} :
+    D.restrictCentral x = 0 ↔ ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ Submodule.span ℤ (Set.range D.root) := by
+  constructor
+  · intro hx
+    have := Fintype.ofFinite ι
+    simpa using D.exists_smul_mem_span_image_root Finset.univ (x := x) fun y hy ↦
+      LinearMap.congr_fun hx ⟨y, D.mem_centralCoweights.mpr fun i ↦ hy i (Finset.mem_univ i)⟩
+  · rintro ⟨m, hm, hmx⟩
+    have hle : Submodule.span ℤ (Set.range D.root) ≤ LinearMap.ker D.restrictCentral :=
+      Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; simp)
+    ext z
+    have h := LinearMap.congr_fun (LinearMap.mem_ker.mp (hle hmx)) z
+    rw [map_smul, LinearMap.smul_apply, LinearMap.zero_apply] at h
+    exact (smul_eq_zero.mp h).resolve_left hm
+
 end Finite
 
 section Fintype
@@ -202,45 +257,6 @@ theorem eq_zero_of_sum_smul_coroot_mem_centralCoweights {c : ι → ℤ}
   Matrix.eq_zero_of_mulVec_eq_zero (M := D.cartanᵀ) (by rwa [Matrix.det_transpose])
     (funext fun j ↦ by
       rw [← pairing_root_sum_smul_coroot]; exact D.mem_centralCoweights.mp hc j)
-
-/-- **The kernel of `X → Z^∨`**: a weight vanishes on the central coweights exactly when a nonzero
-multiple of it is in the root lattice. -/
-theorem restrictCentral_eq_zero_iff {x : X} :
-    D.restrictCentral x = 0 ↔ ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ Submodule.span ℤ (Set.range D.root) := by
-  constructor
-  · intro hx
-    -- `det A • x` and `∑ cⱼ αⱼ`, for `c = adj(A) (⟨x, hᵢ⟩)ᵢ`, agree on the coroots and on the
-    -- central coweights
-    let v : ι → ℤ := fun i ↦ D.pairing x (D.coroot i)
-    let c : ι → ℤ := D.cartan.adjugate *ᵥ v
-    have hroot (i : ι) : D.pairing (∑ j, c j • D.root j) (D.coroot i) = D.cartan.det * v i := by
-      have h : D.pairing (∑ j, c j • D.root j) (D.coroot i) = (D.cartan *ᵥ c) i := by
-        simp [Matrix.mulVec, dotProduct, mul_comm]
-      rw [h, Matrix.mulVec_mulVec, Matrix.mul_adjugate, Matrix.smul_mulVec, Matrix.one_mulVec]
-      simp
-    have hcentral {z : Y} (hz : z ∈ D.centralCoweights) :
-        D.pairing (∑ j, c j • D.root j) z = 0 := by
-      simp [D.mem_centralCoweights.mp hz]
-    have hxz {z : Y} (hz : z ∈ D.centralCoweights) : D.pairing x z = 0 :=
-      LinearMap.congr_fun hx ⟨z, hz⟩
-    refine ⟨D.cartan.det, hdet, ?_⟩
-    have key : D.cartan.det • x = ∑ j, c j • D.root j := by
-      refine (LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext fun y ↦ ?_)
-      obtain ⟨a, z, hz, hy⟩ := D.exists_det_smul_eq_sum_smul_coroot_add y
-      refine mul_left_cancel₀ hdet ?_
-      rw [← smul_eq_mul, ← smul_eq_mul, ← map_smul, ← map_smul, hy, map_add, map_add, map_sum,
-        map_sum, hcentral hz, map_smul, LinearMap.smul_apply, hxz hz, smul_zero, add_zero, add_zero]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_smul, map_smul, hroot, LinearMap.smul_apply, smul_eq_mul (a := D.cartan.det)]
-    rw [key]
-    exact sum_mem fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-  · rintro ⟨m, hm, hmx⟩
-    have hle : Submodule.span ℤ (Set.range D.root) ≤ LinearMap.ker D.restrictCentral :=
-      Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; simp)
-    ext z
-    have h := LinearMap.congr_fun (LinearMap.mem_ker.mp (hle hmx)) z
-    rw [map_smul, LinearMap.smul_apply, LinearMap.zero_apply] at h
-    exact (smul_eq_zero.mp h).resolve_left hm
 
 /-! ### The simply connected cover times a torus -/
 
@@ -335,9 +351,7 @@ theorem exists_smul_mem_span_root_simplyConnectedCover_iff
     {x : Dual ℤ (ι → ℤ) × Dual ℤ D.centralCoweights} :
     (∃ m : ℤ, m ≠ 0 ∧ m • x ∈ Submodule.span ℤ (Set.range (D.simplyConnectedCover hdet).root)) ↔
       x.2 = 0 := by
-  have hA : (D.simplyConnectedCover hdet).cartan = D.cartan :=
-    (D.simplyConnectedCoverHom hdet).cartan_eq.symm
-  rw [← (D.simplyConnectedCover hdet).restrictCentral_eq_zero_iff (hA ▸ hdet)]
+  rw [← (D.simplyConnectedCover hdet).restrictCentral_eq_zero_iff]
   have hmem {y : (ι → ℤ) × D.centralCoweights} :
       y ∈ (D.simplyConnectedCover hdet).centralCoweights ↔ y.1 = 0 := by
     rw [mem_centralCoweights]
