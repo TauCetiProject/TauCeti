@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Choi
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.EuclideanCLM
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness
+public import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
@@ -108,11 +108,19 @@ noncomputable def krausDilationOp (V : ι → Matrix n m ℂ) :
     (Matrix.toEuclideanLin ((rowStack V).submatrix (Equiv.prodComm ι n) id))
 
 omit [DecidableEq ι] [DecidableEq n] in
+/-- `krausDilationOp V` is the operator of the matrix `Matrix.rowStack V`, with its rows indexed
+by `ι × n`. -/
+theorem krausDilationOp_eq_toEuclideanLin (V : ι → Matrix n m ℂ) :
+    krausDilationOp V = LinearMap.toContinuousLinearMap
+      (Matrix.toEuclideanLin ((rowStack V).submatrix (Equiv.prodComm ι n) id)) :=
+  (rfl)
+
+omit [DecidableEq ι] [DecidableEq n] in
 /-- The `(k, i)` coordinate of `krausDilationOp V ξ` is the `i` coordinate of `V k ξ`. -/
 @[simp]
 theorem krausDilationOp_apply_apply (V : ι → Matrix n m ℂ) (ξ : EuclideanSpace ℂ m)
     (p : ι × n) : krausDilationOp V ξ p = ∑ j, V p.1 p.2 j * ξ j := by
-  simp [krausDilationOp, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
+  simp [krausDilationOp_eq_toEuclideanLin, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
 
 omit [DecidableEq ι] [DecidableEq n] in
 /-- The `j` coordinate of `(krausDilationOp V)† y` is `∑ k, ∑ i, conj (V k i j) * y (k, i)`. -/
@@ -120,7 +128,7 @@ omit [DecidableEq ι] [DecidableEq n] in
 theorem krausDilationOp_adjoint_apply (V : ι → Matrix n m ℂ) (y : EuclideanSpace ℂ (ι × n))
     (j : m) : (krausDilationOp V).adjoint y j = ∑ k, ∑ i, conj (V k i j) * y (k, i) := by
   classical
-  rw [krausDilationOp, Matrix.adjoint_toContinuousLinearMap_toEuclideanLin]
+  rw [krausDilationOp_eq_toEuclideanLin, Matrix.adjoint_toContinuousLinearMap_toEuclideanLin]
   simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Fintype.sum_prod_type]
 
 /-- **Kraus maps as Stinespring dilations.** `(ℂ^(ι × n), krausDilationRep ι n, krausDilationOp V)`
@@ -141,7 +149,8 @@ theorem krausMap_dilation_eq (V : ι → Matrix n m ℂ) (a : CStarMatrix n n �
   -- Write both sides as operators of matrices.
   rw [CompletelyPositiveMap.compToEuclideanCLM_apply, krausMap_apply,
     CStarMatrix.coe_toEuclideanCLM_eq_toEuclideanLin, Equiv.symm_apply_apply, ← h,
-    krausDilationOp, adjoint_toContinuousLinearMap_toEuclideanLin, krausDilationRep_apply]
+    krausDilationOp_eq_toEuclideanLin, adjoint_toContinuousLinearMap_toEuclideanLin,
+    krausDilationRep_apply]
   -- Composition of the operators is multiplication of the matrices.
   rw [ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
     LinearMap.coe_toContinuousLinearMap, LinearMap.coe_toContinuousLinearMap,
@@ -272,6 +281,37 @@ theorem krausStinespringEquiv_apply_coe {V : ι → Matrix n m ℂ} (hV : Linear
       (krausDilationRep ι n).stinespringLiftLinear (krausDilationOp V) t :=
   (krausMap V).compToEuclideanCLM.stinespringEquiv_apply_coe _ _ (krausMap_dilation_eq V)
     hV.krausMap_dilation_minimal t
+
+/-- The inverse of `krausStinespringEquiv` sends `krausDilationOp V` to the Stinespring operator.
+-/
+@[simp]
+theorem krausStinespringEquiv_symm_krausDilationOp {V : ι → Matrix n m ℂ}
+    (hV : LinearIndependent ℂ V) (ξ : EuclideanSpace ℂ m) :
+    (krausStinespringEquiv hV).symm (krausDilationOp V ξ) =
+      (krausMap V).compToEuclideanCLM.stinespringOp ξ :=
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_symm_apply_op _ _ (krausMap_dilation_eq V)
+    hV.krausMap_dilation_minimal ξ
+
+/-- The inverse of `krausStinespringEquiv` intertwines `krausDilationRep ι n` with the Stinespring
+representation. -/
+@[simp]
+theorem krausStinespringEquiv_symm_intertwines {V : ι → Matrix n m ℂ}
+    (hV : LinearIndependent ℂ V) (a : CStarMatrix n n ℂ) (y : EuclideanSpace ℂ (ι × n)) :
+    (krausStinespringEquiv hV).symm (krausDilationRep ι n a y) =
+      (krausMap V).compToEuclideanCLM.stinespringHom a ((krausStinespringEquiv hV).symm y) :=
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_symm_intertwines _ _ (krausMap_dilation_eq V)
+    hV.krausMap_dilation_minimal a y
+
+/-- Any unitary that sends the Stinespring operator to `krausDilationOp V` and intertwines the
+Stinespring representation with `krausDilationRep ι n` equals `krausStinespringEquiv`. -/
+theorem krausStinespringEquiv_unique {V : ι → Matrix n m ℂ} (hV : LinearIndependent ℂ V)
+    (U : (krausMap V).compToEuclideanCLM.Stinespring ≃ₗᵢ[ℂ] EuclideanSpace ℂ (ι × n))
+    (hop : ∀ ξ, U ((krausMap V).compToEuclideanCLM.stinespringOp ξ) = krausDilationOp V ξ)
+    (hrep : ∀ a x, U ((krausMap V).compToEuclideanCLM.stinespringHom a x) =
+      krausDilationRep ι n a (U x)) :
+    U = krausStinespringEquiv hV :=
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_unique _ _ (krausMap_dilation_eq V)
+    hV.krausMap_dilation_minimal U hop hrep
 
 omit [DecidableEq ι] [DecidableEq n] in
 /-- The minimal Stinespring space of the Kraus map of a linearly independent family
