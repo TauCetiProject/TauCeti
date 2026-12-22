@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Order.Monotone.Union
+import TauCeti.Order.Interval.Set.Image
 
 /-!
 # Changes of parameter for piecewise smooth curves
@@ -204,18 +205,6 @@ theorem bijOn (h : IsPiecewiseC1Reparam φ c d) : BijOn φ (Icc c d) (Icc (φ c)
   ⟨h.strictMonoOn.monotoneOn.mapsTo_Icc, h.strictMonoOn.injOn,
     intermediate_value_Icc h.lt.le h.continuousOn⟩
 
-/-- A change of parameter maps the part `[t, d]` of its domain to the right of `t` into
-`[φ t, ∞)`. -/
-theorem mapsTo_Icc_Ici (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Icc c d) :
-    MapsTo φ (Icc t d) (Ici (φ t)) := fun _ hs ↦
-  h.strictMonoOn.monotoneOn ht ⟨ht.1.trans hs.1, hs.2⟩ hs.1
-
-/-- A change of parameter maps the part `[c, t]` of its domain to the left of `t` into
-`(-∞, φ t]`. -/
-theorem mapsTo_Icc_Iic (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Icc c d) :
-    MapsTo φ (Icc c t) (Iic (φ t)) := fun _ hs ↦
-  h.strictMonoOn.monotoneOn ⟨hs.1, hs.2.trans ht.2⟩ ht hs.2
-
 /-- **Changes of parameter compose.** -/
 theorem comp (hψ : IsPiecewiseC1Reparam ψ (φ c) (φ d)) (hφ : IsPiecewiseC1Reparam φ c d) :
     IsPiecewiseC1Reparam (ψ ∘ φ) c d where
@@ -225,7 +214,7 @@ theorem comp (hψ : IsPiecewiseC1Reparam ψ (φ c) (φ d)) (hφ : IsPiecewiseC1R
     have hmem := hφ.strictMonoOn.mapsTo_Ico ht
     have hcomp := (hψ.hasDerivWithinAt_Ici hmem).comp t
       ((hφ.hasDerivWithinAt_Ici ht).mono Icc_subset_Ici_self)
-      (hφ.mapsTo_Icc_Ici (Ico_subset_Icc_self ht))
+      (hφ.strictMonoOn.monotoneOn.mapsTo_Icc_Ici (Ico_subset_Icc_self ht))
     rw [(hcomp.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE ht.2)).derivWithin
       (uniqueDiffWithinAt_Ici t)]
     exact mul_pos (hψ.derivWithin_Ici_pos _ hmem) (hφ.derivWithin_Ici_pos t ht)
@@ -233,7 +222,7 @@ theorem comp (hψ : IsPiecewiseC1Reparam ψ (φ c) (φ d)) (hφ : IsPiecewiseC1R
     have hmem := hφ.strictMonoOn.mapsTo_Ioc ht
     have hcomp := (hψ.hasDerivWithinAt_Iic hmem).comp t
       ((hφ.hasDerivWithinAt_Iic ht).mono Icc_subset_Iic_self)
-      (hφ.mapsTo_Icc_Iic (Ioc_subset_Icc_self ht))
+      (hφ.strictMonoOn.monotoneOn.mapsTo_Icc_Iic (Ioc_subset_Icc_self ht))
     rw [(hcomp.mono_of_mem_nhdsWithin (Icc_mem_nhdsLE ht.1)).derivWithin
       (uniqueDiffWithinAt_Iic t)]
     exact mul_pos (hψ.derivWithin_Iic_pos _ hmem) (hφ.derivWithin_Iic_pos t ht)

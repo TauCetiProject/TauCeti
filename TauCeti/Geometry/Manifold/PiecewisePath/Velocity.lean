@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.PiecewisePath.Reparametrization
 import Mathlib.Analysis.Calculus.Deriv.Add
+import TauCeti.Order.Interval.Set.Image
 
 /-!
 # Piecewise `C¹` curves with one-sided velocities in a set of tangent vectors
@@ -203,7 +204,7 @@ theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
     rw [curveVelocityLiftWithin_apply] at hmem
     rw [curveVelocityLiftWithin_apply, curveVelocityWithin_comp
       ((hφ.hasDerivWithinAt_Ici ht).mono Icc_subset_Ici_self)
-      (hφ.mapsTo_Icc_Ici (Ico_subset_Icc_self ht))
+      (hφ.strictMonoOn.monotoneOn.mapsTo_Icc_Ici (Ico_subset_Icc_self ht))
       (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici one_ne_zero ht')
       (uniqueDiffOn_Icc ht.2 t (left_mem_Icc.2 ht.2.le))]
     exact hC _ _ _ (hφ.derivWithin_Ici_pos t ht) hmem
@@ -212,7 +213,7 @@ theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
     rw [curveVelocityLiftWithin_apply] at hmem
     rw [curveVelocityLiftWithin_apply, curveVelocityWithin_comp
       ((hφ.hasDerivWithinAt_Iic ht).mono Icc_subset_Iic_self)
-      (hφ.mapsTo_Icc_Iic (Ioc_subset_Icc_self ht))
+      (hφ.strictMonoOn.monotoneOn.mapsTo_Icc_Iic (Ioc_subset_Icc_self ht))
       (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Iic one_ne_zero ht')
       (uniqueDiffOn_Icc ht.1 t (right_mem_Icc.2 ht.1.le))]
     exact hC _ _ _ (hφ.derivWithin_Iic_pos t ht) hmem

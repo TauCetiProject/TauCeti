@@ -39,6 +39,8 @@ For each of the two classes, with the names for timelike curves:
 
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelikeCurve_iff`: the
   characterization by one-sided velocities within the parameter interval.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.of_contMDiffOn`: a
+  `C¹` curve with future-directed timelike velocities.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.mono`,
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.trans` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.if_le`: restriction and
@@ -168,6 +170,15 @@ theorem if_le (hγ : τ.IsFutureTimelikeCurve γ a b) (hδ : τ.IsFutureTimelike
     (isFutureTimelikeCurve_iff_isPiecewiseC1CurveWithVelocityIn.1 hγ).if_le
       (isFutureTimelikeCurve_iff_isPiecewiseC1CurveWithVelocityIn.1 hδ) hb
 
+/-- A `C¹` curve on `[a, b]`, `a < b`, whose velocities within `[a, b]` are future-directed
+timelike is a future-directed timelike curve. -/
+theorem of_contMDiffOn (hab : a < b) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc a b))
+    (hv : ∀ t ∈ Icc a b, τ.IsFutureTimelike (curveVelocityWithin I γ (Icc a b) t)) :
+    τ.IsFutureTimelikeCurve γ a b :=
+  isFutureTimelikeCurve_iff_isPiecewiseC1CurveWithVelocityIn.2 <|
+    .of_contMDiffOn hab hγ fun t ht ↦ by
+      simpa only [curveVelocityLiftWithin_apply, mem_ofPred_eq] using hv t ht
+
 end IsFutureTimelikeCurve
 
 namespace IsFutureCausalPiecewiseC1Curve
@@ -219,6 +230,15 @@ theorem if_le (hγ : τ.IsFutureCausalPiecewiseC1Curve γ a b)
   isFutureCausalPiecewiseC1Curve_iff_isPiecewiseC1CurveWithVelocityIn.2 <|
     (isFutureCausalPiecewiseC1Curve_iff_isPiecewiseC1CurveWithVelocityIn.1 hγ).if_le
       (isFutureCausalPiecewiseC1Curve_iff_isPiecewiseC1CurveWithVelocityIn.1 hδ) hb
+
+/-- A `C¹` curve on `[a, b]`, `a < b`, whose velocities within `[a, b]` are future-directed causal
+is a future-directed causal piecewise `C¹` curve. -/
+theorem of_contMDiffOn (hab : a < b) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc a b))
+    (hv : ∀ t ∈ Icc a b, τ.IsFutureCausal (curveVelocityWithin I γ (Icc a b) t)) :
+    τ.IsFutureCausalPiecewiseC1Curve γ a b :=
+  isFutureCausalPiecewiseC1Curve_iff_isPiecewiseC1CurveWithVelocityIn.2 <|
+    .of_contMDiffOn hab hγ fun t ht ↦ by
+      simpa only [curveVelocityLiftWithin_apply, mem_ofPred_eq] using hv t ht
 
 end IsFutureCausalPiecewiseC1Curve
 
