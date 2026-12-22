@@ -457,6 +457,7 @@ theorem pos_iff_exists_mem_cycles (hf : IsCirculation f) (a : Σ x y, Q x y) :
   simp only [Pi.list_sum_apply, List.map_map]
   refine List.sum_eq_zero fun q hq ↦ ?_
   obtain ⟨c, hc, rfl⟩ := List.mem_map.1 hq
+  simp only [Function.comp_apply, WeightedClosedWalk.assignment_def]
   exact walkAssignment_eq_zero_of_notMem _ _ (h c hc)
 
 /-- A decomposition has no components exactly when it decomposes the zero assignment. -/
