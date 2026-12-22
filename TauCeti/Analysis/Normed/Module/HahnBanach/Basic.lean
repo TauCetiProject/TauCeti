@@ -122,12 +122,14 @@ end Seminorm
 
 namespace TauCeti
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- Hahn–Banach: a vector of nonzero norm is sent to `1` by a functional of norm `‖e‖⁻¹`. This
 extends the functional `c • e ↦ c` on the line through `e` without increasing its norm. -/
 theorem exists_dual_apply_eq_one_norm_eq_inv {e : E} (he : ‖e‖ ≠ 0) :
     ∃ φ : StrongDual 𝕜 E, φ e = 1 ∧ ‖φ‖ = ‖e‖⁻¹ := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   obtain ⟨g, hg, hge⟩ := exists_dual_vector 𝕜 e he
   refine ⟨((‖e‖⁻¹ : ℝ) : 𝕜) • g, ?_, ?_⟩
   · rw [smul_apply, hge, smul_eq_mul, ← RCLike.ofReal_mul, inv_mul_cancel₀ he,
