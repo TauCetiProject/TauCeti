@@ -93,12 +93,11 @@ theorem IsIntegralFormTensorSeparated.of_isScalarTower (R' : Type*) [CommRing R'
     IsIntegralFormTensorSeparated D R' :=
   Subalgebra.IsTensorSeparated.of_isScalarTower (S := R) R'
 
-/-- The condition holds for a domain `R` containing `ℤ[v, v⁻¹]` over which `U_R` is flat. -/
-theorem IsIntegralFormTensorSeparated.of_flat [IsDomain R] [FaithfulSMul ℤ[T;T⁻¹] R]
-    [Module.Flat R (IntegralFormBaseChange D R)] : IsIntegralFormTensorSeparated D R :=
-  Subalgebra.IsTensorSeparated.of_flat ℤ[T;T⁻¹]⁰ (span_integralForm_fractionRing_eq_top D)
-    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-      (FaithfulSMul.algebraMap_injective _ _))
+/-- The condition holds if `U_R` is flat over `R` and `ℤ[v, v⁻¹] → R` maps nonzero elements to
+nonzerodivisors. -/
+theorem IsIntegralFormTensorSeparated.of_flat [Module.Flat R (IntegralFormBaseChange D R)]
+    (hR : ℤ[T;T⁻¹]⁰ ≤ R⁰.comap (algebraMap ℤ[T;T⁻¹] R)) : IsIntegralFormTensorSeparated D R :=
+  Subalgebra.IsTensorSeparated.of_flat ℤ[T;T⁻¹]⁰ (span_integralForm_fractionRing_eq_top D) hR
 
 /-- The condition holds for every localization of `ℤ[v, v⁻¹]` which is a Dedekind domain, because
 `U_A` is torsion-free. -/
@@ -108,19 +107,18 @@ theorem IsIntegralFormTensorSeparated.of_isDedekindDomain (N : Submonoid ℤ[T;T
     have h : IsUnit (algebraMap ℤ[T;T⁻¹] R 0) := IsLocalization.map_units R (⟨0, h0⟩ : N)
     rw [map_zero] at h
     exact not_isUnit_zero h
-  have : FaithfulSMul ℤ[T;T⁻¹] R :=
-    (faithfulSMul_iff_algebraMap_injective _ _).2 (IsLocalization.injective R hN)
   have : Module.IsTorsionFree ℤ[T;T⁻¹]
       (QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) :=
     .trans_faithfulSMul _ (FractionRing ℤ[T;T⁻¹]) _
   have : Module.Flat R (IntegralFormBaseChange D R) :=
     Module.Flat.tensorProduct_of_isDedekindDomain R _ N
-  exact .of_flat D R
+  exact .of_flat D R (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+    (IsLocalization.injective R hN))
 
 /-- If `U_A` is flat over `ℤ[v, v⁻¹]`, the condition holds for every `R`. -/
 instance [Module.Flat ℤ[T;T⁻¹] (integralForm D (FractionRing ℤ[T;T⁻¹]))] :
     IsIntegralFormTensorSeparated D R :=
-  have : IsIntegralFormTensorSeparated D ℤ[T;T⁻¹] := .of_flat D _
+  have : IsIntegralFormTensorSeparated D ℤ[T;T⁻¹] := .of_flat D _ le_rfl
   .of_isScalarTower (R := ℤ[T;T⁻¹]) D R
 
 /-- The condition holds for every `ℚ`-algebra `R`, and every Cartan datum. The map `ℤ[v, v⁻¹] → R`
@@ -176,7 +174,8 @@ theorem comul_integralFormBaseChange_one_tmul (x : integralForm D (FractionRing 
       Algebra.TensorProduct.baseChangeSquare ℤ[T;T⁻¹] R
         (integralForm D (FractionRing ℤ[T;T⁻¹])) t := by
   rw [comul_integralFormBaseChange]
-  exact isStableUnderHopfOps_integralForm.baseChangeComul_one_tmul R x t h
+  exact isStableUnderHopfOps_integralForm.baseChangeComul_one_tmul R x t
+    (by rw [h, bialgebra_comul, AlgHom.toLinearMap_apply])
 
 /-- The counit of `U_R` is the base change of the counit of `U_A`. -/
 @[simp] theorem counit_integralFormBaseChange_tmul (r : R)

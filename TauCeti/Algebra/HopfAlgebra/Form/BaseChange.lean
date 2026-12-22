@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.HopfAlgebra.Form
-public import TauCeti.RingTheory.TensorProduct.BaseChange.ScalarTower
 public import TauCeti.RingTheory.TensorProduct.BaseChange.TensorPower
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.RingTheory.TensorProduct.BaseChange.ScalarTower
 
 /-!
 # Base change of a form of a Hopf algebra
