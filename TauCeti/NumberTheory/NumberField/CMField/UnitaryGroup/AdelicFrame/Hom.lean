@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -73,10 +72,8 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   Kronecker product in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
   `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
-* `TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_integralOn`: for `g_f`, `h_f` integral at the
-  places of `A`, so is the finite part of `x ↦ h x g⁻¹`, and
-  `TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_supportedOn`: for `g_f`, `h_f` supported on `T`,
-  so is the finite part of `x ↦ h x g⁻¹`.
+* `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom`: the finite part of `x ↦ h x g⁻¹` is the
+  Kronecker product `h_f ⊗ (g_f⁻¹)ᵀ` in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry`: the inverse of the finite part of
   `x ↦ h x g⁻¹` acts as `X ↦ h_f⁻¹ X g_f`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
@@ -110,12 +107,9 @@ descends from https://github.com/lsernau/grh-lean).
 `src/Lib/Weil/MixedModel/AdaptedSplitting.lean` of the same repository and commit;
 `TauCeti.FramedHermitianSpace.homTargetScaling`, its counterpart for the splittings of maps out of
 `T`, is added here.
-`TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_integralOn`,
-`TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_supportedOn` and
-`TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry` are adapted from
-`New.G.onHom_atPlace_mem`, `New.G.onHom_mem_supportedOn` and `New.onHom_snd_inv_mulVec` in
-`grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean (commit `72fead102f`, Apache 2.0,
-Copyright 2026 Anthropic, PBC).
+`TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry` is adapted from
+`New.onHom_snd_inv_mulVec` in `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean (commit
+`72fead102f`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -483,18 +477,6 @@ theorem coe_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
         (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [coe_finitePart, coe_onHom_snd, coe_ofFinite, coe_ofFinite, InvMemClass.coe_inv]
 
-/-- The finite part of `x ↦ h x g⁻¹` at the finite points `g = (1, k)`, `h = (1, k′)` is
-`k′ ⊗ (k⁻¹)ᵀ`. -/
-theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGroup E n)
-    (k' : finiteAdelicUnitaryGroup E n') :
-    (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) :
-        GL (n' × n) 𝔸ᶠ[E]) =
-      GeneralLinearGroup.kroneckerHom
-        ((k' : GL n' 𝔸ᶠ[E]), GeneralLinearGroup.inverseTranspose (k : GL n 𝔸ᶠ[E])) := by
-  ext : 1
-  rw [coe_finitePart_onHom_ofFinite, GeneralLinearGroup.coe_kroneckerHom,
-    GeneralLinearGroup.coe_inverseTranspose, Subgroup.coe_inv]
-
 /-- The finite part of `onHom (g, h)` is the Kronecker product `h_f ⊗ (g_f⁻¹)ᵀ` of invertible
 matrices. -/
 theorem coe_finitePart_onHom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
@@ -503,24 +485,15 @@ theorem coe_finitePart_onHom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E
         GeneralLinearGroup.inverseTranspose (p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2) :=
   (coe_finitePart _).trans (congrArg Prod.snd (coe_onHom p))
 
-/-- `x ↦ h x g⁻¹` is integral at a set `A` of finite places for `g ∈ G(s)`, `h ∈ G(s′)` whose
-finite parts are integral at `A`: if `(g_f)_w ∈ GL_n(𝒪_w)` and `(h_f)_w ∈ GL_{n′}(𝒪_w)` for every
-`w ∈ A`, so is the component at `w` of `h_f ⊗ (g_f⁻¹)ᵀ`. -/
-theorem finitePart_onHom_mem_integralOn {A : Set (HeightOneSpectrum (𝓞 E))}
-    {p : adelicUnitaryGroup E s × adelicUnitaryGroup E s'}
-    (hg : finitePart E s p.1 ∈ finiteAdelicUnitaryGroup.integralOn E n A)
-    (hh : finitePart E s' p.2 ∈ finiteAdelicUnitaryGroup.integralOn E n' A) :
-    finitePart E (pairSigns s' s) (onHom E s s' p) ∈
-      finiteAdelicUnitaryGroup.integralOn E (n' × n) A := by
-  rw [finiteAdelicUnitaryGroup.mem_integralOn_iff] at hg hh ⊢
-  intro w hw
-  obtain ⟨u, hu⟩ := hg w hw
-  obtain ⟨v, hv⟩ := hh w hw
-  rw [finiteAdelicUnitaryGroup.proj_eq_map, coe_finitePart] at hu hv
-  -- The component at `w` is `v_w ⊗ (u_w⁻¹)ᵀ`, with `u_w`, `v_w` the integral components.
-  refine ⟨GeneralLinearGroup.kroneckerHom (v, GeneralLinearGroup.inverseTranspose u), ?_⟩
-  simp only [GeneralLinearGroup.map_kroneckerHom, GeneralLinearGroup.map_inverseTranspose, hu, hv,
-    finiteAdelicUnitaryGroup.proj_eq_map, coe_finitePart_onHom]
+/-- The finite part of `x ↦ h x g⁻¹` at the finite points `g = (1, k)`, `h = (1, k′)` is
+`k′ ⊗ (k⁻¹)ᵀ`. -/
+theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') :
+    (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) :
+        GL (n' × n) 𝔸ᶠ[E]) =
+      GeneralLinearGroup.kroneckerHom
+        ((k' : GL n' 𝔸ᶠ[E]), GeneralLinearGroup.inverseTranspose (k : GL n 𝔸ᶠ[E])) := by
+  simp only [coe_finitePart_onHom, coe_ofFinite]
 
 /-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
 integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/
@@ -529,27 +502,10 @@ theorem finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup
     {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ integralAdelicUnitaryGroup E n') :
     finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) ∈
       integralAdelicUnitaryGroup E (n' × n) := by
-  simpa only [finiteAdelicUnitaryGroup.integralOn_univ, finitePart_ofFinite] using
-    finitePart_onHom_mem_integralOn (A := Set.univ) (p := (ofFinite E s k, ofFinite E s' k'))
-      (by rwa [finitePart_ofFinite, finiteAdelicUnitaryGroup.integralOn_univ])
-      (by rwa [finitePart_ofFinite, finiteAdelicUnitaryGroup.integralOn_univ])
-
-/-- `x ↦ h x g⁻¹` is supported on a set `T` of finite places for `g ∈ G(s)`, `h ∈ G(s′)` whose
-finite parts are supported on `T`: at `w ∉ T`, the component of `h_f ⊗ (g_f⁻¹)ᵀ` is `1 ⊗ 1 = 1`. -/
-theorem finitePart_onHom_mem_supportedOn {T : Set (HeightOneSpectrum (𝓞 E))}
-    {p : adelicUnitaryGroup E s × adelicUnitaryGroup E s'}
-    (hg : finitePart E s p.1 ∈ finiteAdelicUnitaryGroup.supportedOn E n T)
-    (hh : finitePart E s' p.2 ∈ finiteAdelicUnitaryGroup.supportedOn E n' T) :
-    finitePart E (pairSigns s' s) (onHom E s s' p) ∈
-      finiteAdelicUnitaryGroup.supportedOn E (n' × n) T := by
-  rw [finiteAdelicUnitaryGroup.mem_supportedOn_iff] at hg hh ⊢
-  intro w hw
-  have h1 := hg w hw
-  have h2 := hh w hw
-  rw [finiteAdelicUnitaryGroup.proj_eq_map, coe_finitePart] at h1 h2
-  rw [finiteAdelicUnitaryGroup.proj_eq_map, coe_finitePart_onHom,
-    GeneralLinearGroup.map_kroneckerHom, GeneralLinearGroup.map_inverseTranspose, h1, h2, map_one,
-    Prod.mk_one_one, map_one]
+  refine mem_integralAdelicUnitaryGroup_iff.2 fun i j ↦ ?_
+  rw [coe_finitePart_onHom_ofFinite, kronecker_apply, transpose_apply]
+  exact mul_mem (mem_integralAdelicUnitaryGroup_iff.1 hk' _ _)
+    (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hk) _ _)
 
 /-- The inverse of the finite part of `x ↦ h x g⁻¹` acts on an `n′ × n` matrix `X`, read as a
 vector, by `X ↦ h_f⁻¹ X g_f`. -/

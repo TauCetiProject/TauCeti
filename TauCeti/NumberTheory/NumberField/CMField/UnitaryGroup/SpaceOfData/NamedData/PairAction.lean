@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.IntegralOn
 
 /-!
 # Integral finite points of a dual pair on named data
@@ -76,7 +77,7 @@ theorem pairWeilRep_schrodingerOp_of_mem_integralOn
         (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
   rw [pairWeilRep_apply, pairWeilRep_apply, map_smul,
     W.dataWeilRep_schrodingerOp_of_mem_integralOn h₄ h₇ hc hΨ
-      (adelicUnitaryGroup.finitePart_onHom_mem_integralOn (p := (g, h)) hg hh)]
+      (adelicUnitaryGroup.finitePart_onHom_mem_integralOn hg hh)]
 
 /-- **Integral pairs on named data, on matrices.** Let `S` be disjoint from its conjugate, `Ψ`
 Schwartz–Bruhat above `S`, and `g ∈ G(s)`, `h ∈ G(s′)` with `(g_f)_w ∈ GL_n(𝒪_w)` and
