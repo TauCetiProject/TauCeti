@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.UrysohnsLemma
 
@@ -183,12 +184,9 @@ closure of the span of `S`. -/
 theorem Integrable.integral_smul_eq_zero_of_span_closure_eq_top (hf : Integrable f ν)
     (hp : Continuous p) {S : Set C(X, 𝕜)} (hS : (Submodule.span 𝕜 S).topologicalClosure = ⊤)
     (h : ∀ φ ∈ S, ∫ z, φ (p z) • f z ∂ν = 0) (φ : C(X, 𝕜)) : ∫ z, φ (p z) • f z ∂ν = 0 := by
-  -- `φ ∘ p` is continuous with values in the compact, hence separable, range of `φ`.
-  have hm (φ : C(X, 𝕜)) : AEStronglyMeasurable (fun z ↦ φ (p z)) ν := by
-    borelize 𝕜
-    exact (stronglyMeasurable_iff_measurable_separable.2 ⟨(φ.continuous.comp hp).measurable,
-      (isCompact_range φ.continuous).isSeparable.mono
-        (range_comp_subset_range p φ)⟩).aestronglyMeasurable
+  have hm (φ : C(X, 𝕜)) : AEStronglyMeasurable (fun z ↦ φ (p z)) ν :=
+    ((φ.continuous.comp hp).stronglyMeasurable_of_range_subset_isCompact
+      (isCompact_range φ.continuous) fun z ↦ mem_range_self (p z)).aestronglyMeasurable
   -- Integration against `f`, as an `E`-valued continuous linear map on `C(X, 𝕜)`.
   let L : C(X, 𝕜) →L[𝕜] E := (ContinuousLinearMap.lsmul 𝕜 𝕜).integralBilinCLM
     (fun z ↦ ContinuousMap.evalCLM 𝕜 (p z)) (fun φ z ↦ φ.norm_coe_le_norm (p z)) hm hf
