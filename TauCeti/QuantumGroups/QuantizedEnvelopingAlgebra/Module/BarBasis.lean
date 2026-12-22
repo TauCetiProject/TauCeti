@@ -30,8 +30,14 @@ definition here.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.of_basis`: it is enough to check the conditions on
-  the vectors of the basis.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.unique`: the basis determines `ψ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.of_basis_of_map_k_smul`: it is enough to check the
+  conditions on the vectors of the basis.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.of_basis`: if `σ q = q⁻¹`, it is enough to check
+  the conditions on `Eᵢ`, `Fᵢ` and their divided powers on the vectors of the basis; the condition
+  on the `K_y` is then automatic.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_mem_weightSpace`: `ψ` preserves the weight
+  spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_e_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_f_smul`: `ψ` commutes with
   the divided powers if `σ q = q⁻¹`.
@@ -55,13 +61,13 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {M I : Type*} [AddCommGroup M] [Module K M]
 
-/-- **Bar-invariant integral bases**: conditions (a), (b) and (c) in the definition of a based
-module. The basis `b` consists of weight vectors, its `A`-span is stable under the divided powers of
-the `Eᵢ` and `Fᵢ`, and the `σ`-semilinear map `ψ` fixes `b`, commutes with the `Eᵢ` and `Fᵢ`, and
-satisfies `ψ (K_y m) = K_(-y) ψ m`.
+/-- **Bar-invariant integral bases.** The basis `b` consists of weight vectors, its `A`-span
+is stable under the divided powers of the `Eᵢ` and `Fᵢ`, and the `σ`-semilinear map `ψ` fixes `b`,
+commutes with the `Eᵢ` and `Fᵢ`, and satisfies `ψ (K_y m) = K_(-y) ψ m`.
 
-This is weaker than a based module: neither integrability of `M` nor condition (d), that `b` is a
-basis at `v = ∞`, is required. -/
+For `K = ℚ(v)`, `q = v`, `σ : v ↦ v⁻¹` and `A = ℤ[v, v⁻¹]` or `ℚ[v, v⁻¹]`, these are conditions
+(a), (b) and (c) in Lusztig's definition of a based module. Neither integrability of `M` nor his
+condition (d), that `b` is a basis at `v = ∞`, is required. -/
 structure IsBarBasis (D : CartanDatum ι X Y) (q : K) [Module (QuantizedEnvelopingAlgebra D q) M]
     [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] (A : Type*) [CommRing A] [Algebra A K]
     [Module A M] [IsScalarTower A K M] {σ : K →+* K} (ψ : M →ₛₗ[σ] M) (b : Basis I K M) : Prop where
@@ -82,7 +88,7 @@ variable {D : CartanDatum ι X Y} {q : K} [Module (QuantizedEnvelopingAlgebra D 
   [Module A M] [IsScalarTower A K M] {σ : K →+* K} {ψ : M →ₛₗ[σ] M} {b : Basis I K M}
 
 /-- The bar map of a bar-invariant integral basis is determined by the basis. -/
-theorem eq_of_isBarBasis (h : IsBarBasis D q A ψ b) {ψ' : M →ₛₗ[σ] M}
+protected theorem unique (h : IsBarBasis D q A ψ b) {ψ' : M →ₛₗ[σ] M}
     (h' : IsBarBasis D q A ψ' b) : ψ = ψ' :=
   b.ext fun j => (h.map_basis j).trans (h'.map_basis j).symm
 
@@ -97,8 +103,9 @@ private theorem smul_mem_span {S T : Set M} {u : QuantizedEnvelopingAlgebra D q}
     rw [← algebraMap_smul K a x, smul_comm, algebraMap_smul]
     exact Submodule.smul_mem _ _ hx
 
-/-- It is enough to check the conditions on the vectors of the basis. -/
-private theorem of_forall_basis (hw : ∀ j, ∃ μ, b j ∈ weightSpace D q M μ)
+/-- **Criterion.** It is enough to check the conditions on the vectors of the basis. For `σ q = q⁻¹`
+the condition on the torus is automatic, see `of_basis`. -/
+theorem of_basis_of_map_k_smul (hw : ∀ j, ∃ μ, b j ∈ weightSpace D q M μ)
     (he : ∀ i n j, quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n • b j ∈
       span A (Set.range b))
     (hf : ∀ i n j, quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • b j ∈
@@ -128,38 +135,47 @@ theorem of_basis (hσ : σ q = q⁻¹) (hw : ∀ j, ∃ μ, b j ∈ weightSpace 
     (hψe : ∀ i j, ψ (e D q i • b j) = e D q i • b j)
     (hψf : ∀ i j, ψ (f D q i • b j) = f D q i • b j) (hψ : ∀ j, ψ (b j) = b j) :
     IsBarBasis D q A ψ b := by
-  refine of_forall_basis hw he hf hψe hψf (fun y j => ?_) hψ
+  refine of_basis_of_map_k_smul hw he hf hψe hψf (fun y j => ?_) hψ
   obtain ⟨μ, hμ⟩ := hw j
   simp [hψ, mem_weightSpace.mp hμ y, mem_weightSpace.mp hμ (-y), hσ]
+
+/-- `ψ` preserves the weight spaces. -/
+theorem map_mem_weightSpace (h : IsBarBasis D q A ψ b) {μ : X} {m : M}
+    (hm : m ∈ weightSpace D q M μ) : ψ m ∈ weightSpace D q M μ := by
+  choose ν hν using h.exists_mem_weightSpace
+  -- The vectors of the basis that occur in `m` have weight `μ`.
+  have hb (j : I) (hj : b.repr m j ≠ 0) : b j ∈ weightSpace D q M μ := by
+    refine mem_weightSpace.mpr fun y => ?_
+    have h1 : b.coord j ∘ₗ Algebra.lsmul K K M (k D q y) =
+        q ^ D.pairing (ν j) y • b.coord j := b.ext fun i => by
+      rcases eq_or_ne i j with rfl | hij
+      · simp [mem_weightSpace.mp (hν i) y]
+      · simp [mem_weightSpace.mp (hν i) y, hij]
+    have h2 := LinearMap.congr_fun h1 m
+    simp only [LinearMap.comp_apply, Algebra.lsmul_coe, mem_weightSpace.mp hm y, map_smul,
+      LinearMap.smul_apply, Basis.coord_apply, smul_eq_mul] at h2
+    rw [mem_weightSpace.mp (hν j) y, mul_right_cancel₀ hj h2]
+  rw [← b.linearCombination_repr m, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+  refine sum_mem fun j hj => ?_
+  rw [map_smulₛₗ, h.map_basis]
+  exact Submodule.smul_mem _ _ (hb j (Finsupp.mem_support_iff.mp hj))
 
 section DividedPower
 
 variable (h : IsBarBasis D q A ψ b) (hσ : σ q = q⁻¹)
 include h hσ
 
-omit [CommRing A] [Algebra A K] [Module A M] [IsScalarTower A K M] h in
-/-- An operator that commutes with `ψ` has divided powers that commute with `ψ`. -/
-private theorem map_quantumDividedPower_smul {u : QuantizedEnvelopingAlgebra D q}
-    (hu : ∀ m, ψ (u • m) = u • ψ m) (d n : ℕ) (m : M) :
-    ψ (quantumDividedPower (q ^ d) u n • m) = quantumDividedPower (q ^ d) u n • ψ m := by
-  have hpow (n : ℕ) (m : M) : ψ (u ^ n • m) = u ^ n • ψ m := by
-    induction n generalizing m with
-    | zero => simp
-    | succ n ih => rw [pow_succ, mul_smul, ih, hu, mul_smul]
-  rw [quantumDividedPower_def, smul_assoc, smul_assoc, map_smulₛₗ, hpow, map_inv₀,
-    RingHom.map_quantumFactorial, map_pow, hσ, inv_pow, quantumFactorial_inv]
-
 /-- `ψ` commutes with the divided powers of `Eᵢ`. -/
 theorem map_quantumDividedPower_e_smul (i : ι) (n : ℕ) (m : M) :
     ψ (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n • m) =
       quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n • ψ m :=
-  map_quantumDividedPower_smul hσ (h.map_e_smul i) _ n m
+  ψ.map_quantumDividedPower_smul (by simp [hσ]) (h.map_e_smul i) n m
 
 /-- `ψ` commutes with the divided powers of `Fᵢ`. -/
 theorem map_quantumDividedPower_f_smul (i : ι) (n : ℕ) (m : M) :
     ψ (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m) =
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • ψ m :=
-  map_quantumDividedPower_smul hσ (h.map_f_smul i) _ n m
+  ψ.map_quantumDividedPower_smul (by simp [hσ]) (h.map_f_smul i) n m
 
 end DividedPower
 
@@ -207,10 +223,12 @@ theorem directSum (h : ∀ s, IsBarBasis D q A (φ s) (c s))
     refine span_mono ?_ h1
     rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
     exact ⟨⟨s, j⟩, hB s j⟩
-  refine of_forall_basis ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  refine of_basis_of_map_k_smul ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · rintro ⟨s, j⟩
     obtain ⟨μ, hμ⟩ := (h s).exists_mem_weightSpace j
-    exact ⟨μ, hB s j ▸ map_mem_weightSpace (lof (QuantizedEnvelopingAlgebra D q) S P s) hμ⟩
+    exact ⟨μ, hB s j ▸
+      QuantizedEnvelopingAlgebra.map_mem_weightSpace
+        (lof (QuantizedEnvelopingAlgebra D q) S P s) hμ⟩
   · rintro i n ⟨s, j⟩
     rw [hB, hU]
     exact hmem ((h s).e_smul_mem i n _ (subset_span ⟨j, rfl⟩))
