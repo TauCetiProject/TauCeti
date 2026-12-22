@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.ForwardDiff
 public import TauCeti.RingTheory.Polynomial.Bernstein.Basic
 import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
 # The Bernstein polynomial of a function
@@ -230,9 +231,8 @@ private theorem coeff_bernsteinPoly_eval (p : K[X]) (n k : ℕ) :
 theorem natDegree_bernsteinPoly_eval_le (p : K[X]) (n : ℕ) :
     (bernsteinPoly n fun x ↦ p.eval x).natDegree ≤ p.natDegree := by
   refine natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ ?_
-  have hq : (p.comp (C (n : K)⁻¹ * X)).natDegree < k := by
-    refine lt_of_le_of_lt ?_ hk
-    grw [natDegree_comp_le, natDegree_C_mul_le, natDegree_X_le, mul_one]
+  have hq : (p.comp (C (n : K)⁻¹ * X)).natDegree < k :=
+    (natDegree_comp_C_mul_X_le (n : K)⁻¹ p).trans_lt hk
   rw [coeff_bernsteinPoly_eval, fwdDiff_iter_eq_zero_of_degree_lt hq, Pi.zero_apply, mul_zero]
 
 /-- In characteristic zero, the Bernstein operator `Bₙ` does not raise the degree of a polynomial,

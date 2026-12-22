@@ -10,8 +10,9 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.RingTheory.Polynomial.Bernstein.Operator
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.Convex.Slope
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Data.Nat.Cast.Order.Field
 
 /-!
 # Shape preservation by Bernstein polynomials
@@ -64,10 +65,6 @@ theorem eval_iterate_derivative_bernsteinPoly_nonneg {n k : ℕ} {f : K → K}
   rw [Finset.mem_range] at hν
   exact mul_nonneg (hf ν (by omega)) (bernsteinPolynomial.eval_nonneg _ _ hx.1 hx.2)
 
-/-- The nodes `ν/n`, `ν ≤ n`, lie in `[0, 1]`. -/
-private theorem natCast_div_mem_Icc {ν n : ℕ} (h : ν ≤ n) : (ν / n : K) ∈ Icc 0 1 :=
-  ⟨by positivity, div_le_one_of_le₀ (Nat.cast_le.2 h) (Nat.cast_nonneg n)⟩
-
 end OrderedField
 
 /-- The first forward difference of `f` with step `1/n` at the node `ν/n`. -/
@@ -86,7 +83,7 @@ theorem monotoneOn_eval_bernsteinPoly (hf : MonotoneOn f (Icc 0 1)) (n : ℕ) :
   rw [Polynomial.deriv]
   refine eval_iterate_derivative_bernsteinPoly_nonneg (k := 1) (fun ν hν ↦ ?_) (interior_subset hx)
   rw [fwdDiff_iter_one_natCast_div, sub_nonneg]
-  exact hf (natCast_div_mem_Icc (by omega)) (natCast_div_mem_Icc hν) (by gcongr; omega)
+  exact hf (Nat.cast_div_mem_Icc (by omega)) (Nat.cast_div_mem_Icc hν) (by gcongr; omega)
 
 /-- For `n ≥ 1`, the Bernstein polynomial `Bₙ f` of a function that is strictly increasing on
 `[0, 1]` is strictly increasing on `[0, 1]`. -/
@@ -97,7 +94,7 @@ theorem strictMonoOn_eval_bernsteinPoly (hf : StrictMonoOn f (Icc 0 1)) {n : ℕ
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have hΔ : ∀ ν, ν + 1 ≤ n → 0 < Δ_[1 / (n : ℝ)]^[1] f (ν / n) := fun ν hν ↦ by
     rw [fwdDiff_iter_one_natCast_div, sub_pos]
-    exact hf (natCast_div_mem_Icc (by omega)) (natCast_div_mem_Icc hν) (by gcongr; omega)
+    exact hf (Nat.cast_div_mem_Icc (by omega)) (Nat.cast_div_mem_Icc hν) (by gcongr; omega)
   -- all terms of the derivative are nonnegative, and the one with `ν = 0` is positive
   have h := iterate_derivative_bernsteinPoly n 1 f
   rw [Function.iterate_one] at h
@@ -119,13 +116,11 @@ theorem convexOn_eval_bernsteinPoly (hf : ConvexOn ℝ (Icc 0 1) f) (n : ℕ) :
     exact (derivative (bernsteinPoly n f)).differentiable.differentiableOn
   rw [Function.iterate_succ_apply, Function.iterate_one, hderiv, Polynomial.deriv]
   refine eval_iterate_derivative_bernsteinPoly_nonneg (k := 2) (fun ν hν ↦ ?_) (interior_subset hx)
-  have hn0 : (0 : ℝ) < 1 / n := one_div_pos.2 (by exact_mod_cast (by omega : 0 < n))
+  have hn0 : (0 : ℝ) ≤ 1 / n := by positivity
   have hnode : (ν / n + 1 / n + 1 / n : ℝ) = (ν + 2 : ℕ) / n := by push_cast; ring
-  -- the slopes of `f` over two consecutive steps of length `1/n` increase
-  have h := hf.slope_mono_adjacent (natCast_div_mem_Icc (by omega))
-    (hnode ▸ natCast_div_mem_Icc hν) (lt_add_of_pos_right (ν / n : ℝ) hn0)
-    (lt_add_of_pos_right _ hn0)
-  rw [add_sub_cancel_left, add_sub_cancel_left, div_le_div_iff_of_pos_right hn0] at h
+  -- the increments of `f` over two consecutive steps of length `1/n` increase
+  have h := hf.sub_le_sub_of_le (Nat.cast_div_mem_Icc (by omega))
+    (hnode ▸ Nat.cast_div_mem_Icc hν) hn0 (le_add_of_nonneg_right hn0)
   simpa only [Function.iterate_succ_apply, Function.iterate_zero, id_eq, fwdDiff, sub_nonneg]
     using h
 
