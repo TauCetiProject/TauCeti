@@ -55,6 +55,8 @@ winding number (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_neg
 
 * `TauCeti.SymplecticForm.LagrangianPath.mapPath`: the image of a path of Lagrangian subspaces
   under a path of linear maps preserving `ω`.
+* `TauCeti.SymplecticForm.LagrangianPath.mapPath_mapPath`: moving by two paths in turn is moving by
+  their pointwise composition.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath`: naturality under paths of
   linear symplectic maps.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_left`,
@@ -122,6 +124,24 @@ private theorem mapHomotopy_apply (Λ : ω.LagrangianPath) (Ψ : C(I × I, V →
     (h₁ : ∀ t, (Λ t).map (Ψ (1, t) : V →ₗ[ℝ] V) = Λ₁ t) (p : I × I) :
     Λ.mapHomotopy Ψ hΨ h₀ h₁ p = (Λ p.2).map (Ψ p : V →ₗ[ℝ] V) :=
   (rfl)
+
+/-- Moving a path of Lagrangian subspaces by a path of linear maps preserving `ω` depends only on
+the maps `Φ t`, not on the endpoints recorded in the type of the path. -/
+theorem mapPath_congr (Λ : ω.LagrangianPath) {A B A' B' : V →L[ℝ] V} {Φ : Path A B}
+    {Φ' : Path A' B'} (hΦ : ∀ t u v, ω (Φ t u) (Φ t v) = ω u v)
+    (hΦ' : ∀ t u v, ω (Φ' t u) (Φ' t v) = ω u v) (h : ∀ t, Φ t = Φ' t) :
+    Λ.mapPath Φ hΦ = Λ.mapPath Φ' hΦ' :=
+  ext fun t ↦ by rw [mapPath_apply, mapPath_apply, h]
+
+/-- Moving a path of Lagrangian subspaces by `Φ` and then by `Ψ` is moving it by their pointwise
+composition `t ↦ Ψ t ∘ Φ t`. -/
+theorem mapPath_mapPath (Λ : ω.LagrangianPath) {A B C D : V →L[ℝ] V} (Φ : Path A B)
+    (hΦ : ∀ t u v, ω (Φ t u) (Φ t v) = ω u v) (Ψ : Path C D)
+    (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) :
+    (Λ.mapPath Φ hΦ).mapPath Ψ hΨ = Λ.mapPath (Ψ.mul Φ) (ω.apply_path_mul_apply hΨ hΦ) :=
+  ext fun t ↦ by
+    rw [mapPath_apply, mapPath_apply, mapPath_apply, Path.mul_apply, ContinuousLinearMap.mul_def,
+      ContinuousLinearMap.toLinearMap_comp, Submodule.map_comp]
 
 end MapPath
 
@@ -198,31 +218,6 @@ section EuclideanSpace
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The real-linear map of `ℂⁿ` of a symplectic matrix in real coordinates, as a continuous linear
-map. -/
-private def realCoordCLM (M : GLSymplectic n ℝ) : EuclideanSpace ℂ n →L[ℝ] EuclideanSpace ℂ n :=
-  LinearMap.toContinuousLinearMap (realCoordLin ((M : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ))
-
-private theorem realCoordCLM_apply (M : GLSymplectic n ℝ) (v : EuclideanSpace ℂ n) :
-    realCoordCLM M v = realCoordLin ((M : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) v :=
-  (rfl)
-
-private theorem continuous_realCoordCLM : Continuous (realCoordCLM (n := n)) := by
-  refine continuous_clm_apply.2 fun v ↦ ?_
-  simp only [realCoordCLM_apply, realCoordLin_apply]
-  fun_prop
-
-private theorem realCoordCLM_apply_apply (M : GLSymplectic n ℝ) (u v : EuclideanSpace ℂ n) :
-    imInnerSymplecticForm _ (realCoordCLM M u) (realCoordCLM M v) =
-      imInnerSymplecticForm _ u v :=
-  BilinForm.isIsometry_iff.1
-    (isIsometry_realCoordLin (GLSymplectic.mem_iff_mem_symplecticGroup.1 M.property)) u v
-
-@[simp]
-private theorem realCoordCLM_one : realCoordCLM (1 : GLSymplectic n ℝ) = 1 := by
-  ext v
-  simp [realCoordCLM_apply]
-
 /-- **The polar deformation of a loop of symplectic maps of `ℂⁿ`.** A loop `Φ` of real-linear maps
 of `ℂⁿ` preserving `Im ⟪·, ·⟫`, based at the identity, is homotopic through such loops based at the
 identity to a loop of unitary matrices `W`, acting by `v ↦ W t v`. -/
@@ -246,18 +241,19 @@ private theorem exists_homotopy_unitary
   refine ⟨⟨⟨fun t ↦ e.symm (GLSymplectic.polarUnitary (P t)),
       e.symm.continuous.comp (GLSymplectic.continuous_polarUnitary.comp P.continuous)⟩,
       by simp [hP₀], by simp [hP₁]⟩,
-    ⟨fun p ↦ realCoordCLM (D (p.1, P p.2)), continuous_realCoordCLM.comp
-      (D.continuous.comp (continuous_fst.prodMk (P.continuous.comp continuous_snd)))⟩,
-    fun p ↦ realCoordCLM_apply_apply _, fun t ↦ ?_, fun s ↦ by simp [D, hP₀],
-    fun s ↦ by simp [D, hP₁], fun t v ↦ ?_⟩
+    ⟨fun p ↦ GLSymplectic.realCoordCLM (D (p.1, P p.2)),
+      GLSymplectic.continuous_realCoordCLM.comp
+        (D.continuous.comp (continuous_fst.prodMk (P.continuous.comp continuous_snd)))⟩,
+    fun p ↦ GLSymplectic.imInnerSymplecticForm_realCoordCLM_realCoordCLM _, fun t ↦ ?_,
+    fun s ↦ by simp [D, hP₀], fun s ↦ by simp [D, hP₁], fun t v ↦ ?_⟩
   · ext v
-    simp [D, realCoordCLM_apply, hP]
+    simp [D, hP]
   · -- At the end of the deformation, `P t` is the realification of a unitary matrix.
     have hD : D (1, P t) = GLSymplectic.ofUnitary (e.symm (GLSymplectic.polarUnitary (P t))) := by
       rw [ContinuousMap.Homotopy.apply_one, GLSymplectic.ofUnitary_apply]
       simp [e]
-    simp only [ContinuousMap.coe_mk, hD, realCoordCLM_apply, GLSymplectic.coe_ofUnitary,
-      realCoordLin_realify, Path.coe_mk_mk]
+    simp only [ContinuousMap.coe_mk, hD, GLSymplectic.realCoordCLM_apply,
+      GLSymplectic.coe_ofUnitary, realCoordLin_realify, Path.coe_mk_mk]
 
 /-- Moving the first path of Lagrangian subspaces of `ℂⁿ` by a loop of unitary matrices based at
 the identity adds twice the winding number of its determinant to the Robbin–Salamon index. -/
@@ -373,14 +369,18 @@ theorem pairMaslovIndex_mapPath_map (Λ Λ' : ω.LagrangianPath) {A : V →L[ℝ
   have hB : ∀ t u v, ω (Path.refl B t u) (Path.refl B t v) = ω u v := fun _ ↦ ha.symm.apply
   let Ψ : Path (1 : V →L[ℝ] V) 1 := ((Path.refl B).mul Φ).cast hBA.symm hBA.symm
   have hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v := ω.apply_path_mul_apply hB hΦ
-  have hΛ : Λ.mapPath Φ hΦ = (Λ.mapPath Ψ hΨ).map a ha := by
-    refine ext fun t ↦ ?_
-    rw [map_apply, mapPath_apply, mapPath_apply, ← Submodule.map_comp]
-    congr 1
+  have hAB : A * B = 1 := by
     ext v
-    have h := (ω.equivOfMapEq A hA₀).apply_symm_apply (Φ t v)
+    have h := (ω.equivOfMapEq A hA₀).apply_symm_apply v
     rw [ω.equivOfMapEq_apply] at h
-    simpa [Ψ, B, a] using h.symm
+    simpa [B, a] using h
+  have hA : ∀ t u v, ω (Path.refl A t u) (Path.refl A t v) = ω u v := fun _ ↦ hA₀
+  -- `Φ t = A ∘ Ψ t`, so moving by `Φ` is moving by `Ψ` and then by the constant `A`.
+  have hΛ : Λ.mapPath Φ hΦ = (Λ.mapPath Ψ hΨ).map a ha := by
+    rw [← mapPath_refl _ A hA, mapPath_mapPath]
+    refine mapPath_congr _ _ _ fun t ↦ ?_
+    rw [Path.mul_apply, Path.refl_apply, Path.cast_coe, Path.mul_apply, Path.refl_apply,
+      ← mul_assoc, hAB, one_mul]
   have hμ : ω.maslovIndex Ψ hΨ = ω.maslovIndex Φ hΦ := by
     rw [ω.maslovIndex_congr Ψ ((Path.refl B).mul Φ) hΨ fun _ ↦ rfl,
       ω.maslovIndex_mul (Path.refl B) Φ hB hΦ, ω.maslovIndex_refl B hB, zero_add]
