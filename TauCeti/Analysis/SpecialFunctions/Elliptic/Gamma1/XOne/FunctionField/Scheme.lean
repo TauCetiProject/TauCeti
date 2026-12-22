@@ -8,9 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.XOne.FunctionField.Basic
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic
-import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.BaseChange
+import TauCeti.AlgebraicGeometry.Limits.Affine.Product
 import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
@@ -39,8 +38,6 @@ No algebraic compactification of `Y₁(N)_ℂ` is constructed.
 
 ## Main definitions
 
-* `TauCeti.complexYOne`: the scheme `Y₁(N)_ℂ` over `ℂ`.
-* `TauCeti.complexYOnePoint`: its complex point `u₁(z) = (E_z, 1 / N)`, for `z ∈ ℍ`.
 * `TauCeti.complexYOneToHolomorphic`: the regular functions on `Y₁(N)_ℂ` as meromorphic functions on
   `X₁(N)` without poles on the image of `ℍ`.
 * `TauCeti.complexYOneFunctionFieldEquiv`: the isomorphism over `ℂ` from the function field of
@@ -69,79 +66,7 @@ open scoped MatrixGroups
 
 namespace TauCeti
 
-/-- The complex modular curve `Y₁(N)_ℂ`, the base change to `ℂ` of the scheme `Y₁(N)`. -/
-noncomputable abbrev complexYOne (N : ℕ) : Scheme.{0} :=
-  Spec (.of ℂ) ⨯ yOne.{0} N
-
-/-- `Y₁(N)_ℂ` is a scheme over `ℂ` by the first projection. -/
-noncomputable instance (N : ℕ) : (complexYOne N).Over (Spec (.of ℂ)) :=
-  ⟨prod.fst⟩
-
-/-- The structure morphism of `Y₁(N)_ℂ` is the first projection. -/
-theorem complexYOne_over (N : ℕ) : complexYOne N ↘ Spec (.of ℂ) = prod.fst :=
-  rfl
-
 variable {N : ℕ}
-
-/-- The complex point `u₁(z) = (E_z, 1 / N)` of `Y₁(N)_ℂ`, for `z ∈ ℍ`. -/
-noncomputable def complexYOnePoint (hN : 4 ≤ N) (z : ℍ) : Spec (.of ℂ) ⟶ complexYOne N :=
-  prod.lift (𝟙 _) (gamma1QuotientEquivYOnePoints N hN ⟦z⟧)
-
-/-- `u₁(z)` is a point of `Y₁(N)_ℂ` over `ℂ`. -/
-@[reassoc (attr := simp)]
-theorem complexYOnePoint_fst (hN : 4 ≤ N) (z : ℍ) : complexYOnePoint hN z ≫ prod.fst = 𝟙 _ :=
-  prod.lift_fst _ _
-
-/-- `u₁(z)` lies over the complex point of `Y₁(N)` attached to the orbit of `z`. -/
-@[reassoc (attr := simp)]
-theorem complexYOnePoint_snd (hN : 4 ≤ N) (z : ℍ) :
-    complexYOnePoint hN z ≫ prod.snd = gamma1QuotientEquivYOnePoints N hN ⟦z⟧ :=
-  prod.lift_snd _ _
-
-/-- Every complex point of `Y₁(N)_ℂ` is `u₁(z)` for some `z ∈ ℍ`. -/
-theorem exists_complexYOnePoint_eq (hN : 4 ≤ N) {x : Spec (.of ℂ) ⟶ complexYOne N}
-    (hx : x ≫ prod.fst = 𝟙 _) : ∃ z, complexYOnePoint hN z = x := by
-  obtain ⟨q, hq⟩ := (gamma1QuotientEquivYOnePoints N hN).surjective (x ≫ prod.snd)
-  obtain ⟨z, rfl⟩ := Quotient.exists_rep q
-  exact ⟨z, by ext1 <;> simp [hx, hq]⟩
-
-/-- A regular function on an open subset of `Y₁(N)_ℂ` is determined by its values at the points
-`u₁(z)`. -/
-theorem ext_of_sectionValue_complexYOnePoint (hN : 4 ≤ N) {U : (complexYOne N).Opens}
-    {s t : Γ(complexYOne N, U)}
-    (h : ∀ z, (complexYOnePoint hN z).sectionValue s = (complexYOnePoint hN z).sectionValue t) :
-    s = t := by
-  have : Smooth (complexYOne N ↘ Spec (.of ℂ)) :=
-    (smoothOfRelativeDimension_one_prod_fst_yOne fun b ↦
-      (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 (by omega))).smooth
-  refine (complexYOne N ↘ Spec (.of ℂ)).ext_of_sectionValue_points (K := ℂ) fun x ↦ ?_
-  have hx : x.val ≫ complexYOne N ↘ Spec (.of ℂ) = 𝟙 _ := by
-    simpa [Spec.algebraMap] using! x.property
-  obtain ⟨z, hz⟩ := exists_complexYOnePoint_eq hN hx
-  rw [← hz, h]
-
-private theorem isPullback_prod_Spec (A B : Type) [CommRing A] [CommRing B] :
-    IsPullback prod.fst prod.snd (specZIsTerminal.from (Spec (.of A)))
-      (specZIsTerminal.from (Spec (.of B))) :=
-  .of_isLimit_binaryFan_of_isTerminal (prodIsProd _ _) specZIsTerminal
-
-private instance isAffine_prod_Spec (A B : Type) [CommRing A] [CommRing B] :
-    IsAffine (Spec (.of A) ⨯ Spec (.of B)) :=
-  .of_isPullback (isPullback_prod_Spec A B)
-
-/-- `Y₁(N)_ℂ` is closed in `Spec ℂ × Spec ℤ[A, B][Δ⁻¹]`. -/
-private instance isClosedImmersion_prodMap_yOneι_complex (N : ℕ) :
-    IsClosedImmersion (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N)) := by
-  obtain rfl | hN := eq_or_ne N 0
-  · have := isIso_yOneι_zero.{0}
-    infer_instance
-  · exact isClosedImmersion_prodMap_yOneι fun b ↦
-      (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 hN)
-
-/-- The scheme `Y₁(N)_ℂ` is affine. -/
-instance isAffine_complexYOne (N : ℕ) : IsAffine (complexYOne N) :=
-  (IsClosedImmersion.isAffine_surjective_of_isAffine
-    (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N))).1
 
 /-- Every regular function `t` on `Y₁(N)_ℂ` is a meromorphic function on `X₁(N)`: there is one
 without poles on the image of `ℍ` whose value at the image of `z ∈ ℍ` is `t(u₁(z))`. -/
@@ -153,9 +78,11 @@ private theorem exists_evalFiniteOn_eq_sectionValue (hN : 4 ≤ N)
   have : NeZero N := ⟨by omega⟩
   obtain ⟨t, rfl⟩ := (IsClosedImmersion.isAffine_surjective_of_isAffine
     (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N))).2 t
+  have hprod : IsPullback (prod.fst : Spec (.of ℂ) ⨯ Spec (.of (ULift.{0} UniversalTate.Ring)) ⟶ _)
+      prod.snd (specZIsTerminal.from _) (specZIsTerminal.from _) :=
+    .of_isLimit_binaryFan_of_isTerminal (prodIsProd _ _) specZIsTerminal
   have ht := CommRingCat.closure_range_union_range_eq_top_of_isPushout
-    (isPushout_appTop_of_isPullback (isPullback_prod_Spec ℂ (ULift.{0} UniversalTate.Ring))) ▸
-      Subring.mem_top t
+    (isPushout_appTop_of_isPullback hprod) ▸ Subring.mem_top t
   induction ht using Subring.closure_induction with
   | mem t ht =>
     obtain ⟨u, rfl⟩ | ⟨u, rfl⟩ := ht
@@ -165,12 +92,9 @@ private theorem exists_evalFiniteOn_eq_sectionValue (hN : 4 ≤ N)
       rw [complexYOnePoint_fst_assoc]
       simp [Scheme.Hom.sectionValue_top]
     · refine ⟨tateCoordinateHom hN ((Scheme.ΓSpecIso _).hom u).down, fun z ↦ ?_⟩
-      rw [evalFiniteOn_tateCoordinateHom, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
-        prod.map_snd]
+      rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, prod.map_snd]
       refine .trans ?_ ((complexYOnePoint hN z).sectionValue_comp (V := ⊤) (prod.snd ≫ yOneι N) u)
-      rw [complexYOnePoint_snd_assoc, gamma1QuotientEquivYOnePoints_mk_comp_yOneι,
-        Scheme.Hom.sectionValue_specMap]
-      simp
+      rw [complexYOnePoint_snd_assoc, sectionValue_gamma1QuotientEquivYOnePoints_mk_comp_yOneι]
   | zero => exact ⟨0, fun z ↦ by simp⟩
   | one => exact ⟨1, fun z ↦ by rw [map_one, map_one, Scheme.Hom.sectionValue_one _ rfl]⟩
   | add x y _ _ hx hy =>
@@ -224,6 +148,14 @@ theorem complexYOneToHolomorphic_apply_ofQuotient_mk (hN : 4 ≤ N) (t : Γ(comp
   rw [← (exists_evalFiniteOn_eq_sectionValue hN t).choose_spec z, coe_evalFiniteOn]
   rfl
 
+/-- The finite part of `complexYOneToHolomorphic hN t` at the image of `z ∈ ℍ` is `t(u₁(z))`. -/
+@[simp]
+theorem finitePart_complexYOneToHolomorphic_ofQuotient_mk (hN : 4 ≤ N) (t : Γ(complexYOne N, ⊤))
+    (z : ℍ) :
+    (complexYOneToHolomorphic hN t).val.finitePart (ofQuotient (Quotient.mk _ z)) =
+      (complexYOnePoint hN z).sectionValue t :=
+  finitePart_of_eq_coe (complexYOneToHolomorphic_apply_ofQuotient_mk hN t z)
+
 /-- A meromorphic function on `X₁(N)` whose value at the image of every `z ∈ ℍ` is `t(u₁(z))` is
 `complexYOneToHolomorphic hN t`. -/
 theorem complexYOneToHolomorphic_eq_of_forall (hN : 4 ≤ N) {t : Γ(complexYOne N, ⊤)}
@@ -259,10 +191,8 @@ theorem complexYOneToHolomorphic_snd_yOneι [NeZero N] (hN : 4 ≤ N)
       ((Scheme.ΓSpecIso _).inv r)) = tateCoordinateHom hN r.down := by
   refine Subtype.ext (complexYOneToHolomorphic_eq_of_forall hN fun z ↦ ?_)
   refine .trans ?_ (congrArg _ (Scheme.Hom.sectionValue_comp _ _ _))
-  rw [complexYOnePoint_snd_assoc, gamma1QuotientEquivYOnePoints_mk_comp_yOneι,
-    Scheme.Hom.sectionValue_specMap, ← coe_evalFiniteOn (Set.mem_range_self _),
-    evalFiniteOn_tateCoordinateHom]
-  simp
+  rw [complexYOnePoint_snd_assoc, sectionValue_gamma1QuotientEquivYOnePoints_mk_comp_yOneι,
+    coe_evalFiniteOn, Iso.inv_hom_id_apply]
 
 /-- **The curve `Y₁(N)_ℂ` is integral** for `N ≥ 4`. -/
 theorem isIntegral_complexYOne (hN : 4 ≤ N) : IsIntegral (complexYOne N) := by
@@ -329,8 +259,7 @@ noncomputable def complexYOneFunctionFieldEquiv (hN : 4 ≤ N) :
   AlgEquiv.ofCommutes (e := (exists_functionField_ringEquiv hN).choose) fun c ↦ by
     rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
       Scheme.baseRingToFunctionField_apply, (exists_functionField_ringEquiv hN).choose_spec,
-      complexYOneToHolomorphic_baseRingToGlobalSections]
-    rfl
+      complexYOneToHolomorphic_baseRingToGlobalSections, Subalgebra.coe_algebraMap]
 
 /-- On regular functions, `complexYOneFunctionFieldEquiv` is `complexYOneToHolomorphic`. -/
 @[simp]
@@ -359,13 +288,9 @@ theorem complexYOneFunctionFieldEquiv_germToFunctionField_apply (hN : 4 ≤ N)
   -- the values at the generic point are the germs in the function field
   have hη {V : (complexYOne N).Opens} [Nonempty V] (s : Γ(complexYOne N, V)) :
       ((complexYOne N).fromSpecStalk (genericPoint _)).sectionValue s =
-        (complexYOne N).germToFunctionField V s := by
-    have hV : genericPoint _ ∈ V := ((genericPoint_spec (complexYOne N)).mem_open_set_iff
-      V.isOpen).2 (by simpa using! Set.nonempty_coe_sort.1 ‹Nonempty V›)
-    rw [Scheme.Hom.sectionValue_of_apply_closedPoint_mem _ (by simpa using hV),
-      Scheme.stalkClosedPointTo_fromSpecStalk]
-    exact (complexYOne N).presheaf.germ_stalkSpecializes_apply _
-      (specializes_of_eq (complexYOne N).fromSpecStalk_closedPoint.symm) s
+        (complexYOne N).germToFunctionField V s :=
+    Scheme.Hom.sectionValue_fromSpecStalk (((genericPoint_spec _).mem_open_set_iff V.isOpen).2
+      (by simpa using! Set.nonempty_coe_sort.1 ‹Nonempty V›)) s
   have hgerm := hab ((complexYOne N).fromSpecStalk (genericPoint _))
     (Scheme.preimage_eq_top_of_closedPoint_mem _ ((complexYOne N).fromSpecStalk_closedPoint.symm ▸
       ((genericPoint_spec (complexYOne N)).mem_open_set_iff

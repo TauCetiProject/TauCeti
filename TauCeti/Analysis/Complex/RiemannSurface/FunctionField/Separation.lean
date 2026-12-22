@@ -18,7 +18,7 @@ distinct points of `s` are separated by some meromorphic function, then a single
 function separates all of them at once, and it can be chosen without poles on `s`
 (`TauCeti.RiemannSurface.MeromorphicFunction.exists_forall_ne_infty_and_injOn`). If the separators
 all lie in a field `A` of meromorphic functions containing the constants, so does the single one
-(`TauCeti.RiemannSurface.MeromorphicFunction.exists_mem_forall_ne_infty_and_injOn`).
+(`IntermediateField.exists_mem_forall_ne_infty_and_injOn`).
 
 The pairwise separators may have poles on `s`. Each is first replaced by `(g - c)⁻¹` for a
 constant `c` that `g` does not take on `s`; this has no poles on `s` and still separates the same
@@ -35,7 +35,7 @@ over `ℂ(t)`.
 
 ## Main results
 
-* `TauCeti.RiemannSurface.MeromorphicFunction.exists_mem_forall_ne_infty_and_injOn`: finitely many
+* `IntermediateField.exists_mem_forall_ne_infty_and_injOn`: finitely many
   points pairwise separated by functions in a subfield are separated by one function in that
   subfield without poles at them.
 * `TauCeti.RiemannSurface.MeromorphicFunction.exists_forall_ne_infty_and_injOn`: finitely many
@@ -48,7 +48,9 @@ open OnePoint Set
 
 open scoped Manifold
 
-namespace TauCeti.RiemannSurface.MeromorphicFunction
+open TauCeti.RiemannSurface TauCeti.RiemannSurface.MeromorphicFunction
+
+namespace IntermediateField
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [ConnectedSpace X] {s : Set X}
@@ -109,7 +111,7 @@ theorem exists_mem_forall_ne_infty_and_injOn (A : IntermediateField ℂ (Meromor
   obtain ⟨⟨f, hf, hfA⟩, hD⟩ := Module.Dual.exists_forall_ne_zero_of_forall_exists D fun q ↦ by
     obtain ⟨g, hgA, hg⟩ := hsep q.property.1 q.property.2.1 q.property.2.2
     obtain ⟨h, hhA, hh, hxy⟩ :=
-      exists_mem_forall_ne_infty_and_ne A hs q.property.1 q.property.2.1 hgA hg
+      A.exists_mem_forall_ne_infty_and_ne hs q.property.1 q.property.2.1 hgA hg
     refine ⟨⟨h, mem_holomorphicSubalgebra.mpr hh, hhA⟩, sub_ne_zero.2 fun he ↦ hxy ?_⟩
     rw [← coe_finitePart (hh _ q.property.1), ← coe_finitePart (hh _ q.property.2.1)]
     apply congrArg OnePoint.some
@@ -119,6 +121,13 @@ theorem exists_mem_forall_ne_infty_and_injOn (A : IntermediateField ℂ (Meromor
   simp only [D, LinearMap.comp_apply, LinearMap.sub_apply, AlgHom.toLinearMap_apply,
     evalFiniteOn_apply, Subalgebra.coe_inclusion, finitePart_def, hxy, sub_self]
 
+end IntermediateField
+
+namespace TauCeti.RiemannSurface.MeromorphicFunction
+
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+  [ConnectedSpace X] {s : Set X}
+
 /-- **Separating finitely many points by one meromorphic function.** On a connected Riemann
 surface, if every two distinct points of a finite set `s` are separated by some meromorphic
 function, then a single meromorphic function without poles on `s` takes pairwise distinct values
@@ -126,7 +135,7 @@ at the points of `s`. -/
 theorem exists_forall_ne_infty_and_injOn (hs : s.Finite)
     (hsep : s.Pairwise fun x y ↦ ∃ g : MeromorphicFunction X, g x ≠ g y) :
     ∃ f : MeromorphicFunction X, (∀ x ∈ s, f x ≠ ∞) ∧ s.InjOn f := by
-  obtain ⟨f, -, hf⟩ := exists_mem_forall_ne_infty_and_injOn ⊤ hs
+  obtain ⟨f, -, hf⟩ := IntermediateField.exists_mem_forall_ne_infty_and_injOn ⊤ hs
     (hsep.imp fun _ _ ⟨g, hg⟩ ↦ ⟨g, IntermediateField.mem_top, hg⟩)
   exact ⟨f, hf⟩
 

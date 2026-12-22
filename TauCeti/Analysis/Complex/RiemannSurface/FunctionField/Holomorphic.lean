@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
+import Mathlib.RingTheory.Ideal.Nonunits
 import Mathlib.RingTheory.Valuation.Integral
 
 /-!
@@ -103,13 +104,8 @@ function and has no zero in `s`. -/
 theorem isUnit_holomorphicSubalgebra_iff {g : holomorphicSubalgebra s} :
     IsUnit g ↔ (g : MeromorphicFunction X) ≠ 0 ∧
       ∀ x ∈ s, (g : MeromorphicFunction X) x ≠ ((0 : ℂ) : OnePoint ℂ) := by
-  constructor
-  · refine fun hg ↦ ⟨(hg.map (holomorphicSubalgebra s).val).ne_zero, fun x hx h0 ↦ ?_⟩
-    refine (hg.map (evalFiniteOn hx)).ne_zero ?_
-    rw [evalFiniteOn_apply, finitePart_of_eq_coe h0]
-  · rintro ⟨hg, h⟩
-    exact .of_mul_eq_one ⟨_, fun x hx ↦ (inv_apply_eq_infty_iff hg).not.2 (h x hx)⟩
-      (Subtype.ext (mul_inv_cancel₀ hg))
+  rw [Submonoid.isUnit_iff_and, mem_holomorphicSubalgebra]
+  exact and_congr_right fun hg ↦ forall₂_congr fun _ _ ↦ (inv_apply_eq_infty_iff hg).not
 
 /-- **Integral dependence preserves holomorphy.** A meromorphic function integral over a
 subalgebra of meromorphic functions holomorphic on `s` is holomorphic on `s`. -/

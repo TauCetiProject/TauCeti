@@ -48,7 +48,8 @@ is needed: for `0 < N < 4` the scheme `Y₁(N)` is empty (`UniversalTate.isEmpty
   `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_hom_fst`: `yOneBaseIso` is compatible with the
   inclusions into `B × T` and with the projections to `B`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.isClosedImmersion_prodMap_yOneι`: the base change of
-  `Y₁(N)` to a scheme on which `N` is invertible is closed in that of `Spec ℤ[A, B][Δ⁻¹]`.
+  `Y₁(N)` to a scheme on which `N` is invertible, or to any scheme for `N = 0`, is closed in that
+  of `Spec ℤ[A, B][Δ⁻¹]`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne`: the base
   change of `Y₁(N)` to a scheme on which `N` is invertible is smooth of relative dimension one.
 * `TauCeti.AlgebraicGeometry.UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne_away`:
@@ -172,14 +173,15 @@ variable {N : ℕ}
 
 variable {B : Scheme.{u}}
 
-/-- `B × Y₁(N)` is a closed subscheme of `B × Spec ℤ[A, B][Δ⁻¹]` when `N` is invertible on `B`. -/
-theorem isClosedImmersion_prodMap_yOneι (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+/-- `B × Y₁(N)` is a closed subscheme of `B × Spec ℤ[A, B][Δ⁻¹]` when `N` is invertible on `B`, and
+also when `N = 0`, where the two are isomorphic. -/
+theorem isClosedImmersion_prodMap_yOneι (hN : N ≠ 0 → ∀ b : B, (N : B.residueField b) ≠ 0) :
     IsClosedImmersion (prod.map (𝟙 B) (yOneι.{u} N)) := by
   obtain rfl | hN0 := eq_or_ne N 0
   · have := isIso_yOneι_zero.{u}
     infer_instance
   · have : NeZero N := ⟨hN0⟩
-    have := EllObj.isClosedImmersion_yOneι_base B N hN
+    have := EllObj.isClosedImmersion_yOneι_base B N (hN hN0)
     rw [← EllObj.yOneBaseIso_inv_naiveExactOrderPreimageι, ← EllObj.yOneι_base]
     infer_instance
 

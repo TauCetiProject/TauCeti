@@ -7,9 +7,11 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm
+public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Comap
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.XOne.TateCoordinates
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Generator
@@ -36,13 +38,11 @@ Tate normal form classifies pairs `(E_z, 1 / N)`. So the elements of `ℂ(a, b)`
 of an unbranched fibre of `j`, and this forces `ℂ(a, b)` to be the whole field
 (`TauCeti.RiemannSurface.MeromorphicFunction.eq_top_of_pairwise_separated_fiber`).
 
-## Main definitions
-
-* `TauCeti.tateCoordinateHom`: the homomorphism `r ↦ r(a, b)` from `ℤ[A, B][Δ⁻¹]` to the
-  meromorphic functions on `X₁(N)` without poles on the image of `ℍ`.
-
 ## Main results
 
+* `TauCeti.sectionValue_gamma1QuotientEquivYOnePoints_mk_comp_yOneι`: the values at `(E_z, 1 / N)`
+  of the regular functions on `Y₁(N)` pulled back from `Spec ℤ[A, B][Δ⁻¹]` are those of the
+  functions `r(a, b)`.
 * `TauCeti.coe_tateCoordinateHom_j`: the modular invariant is the `j`-invariant of the Tate normal
   form with coefficients `a` and `b`.
 * `TauCeti.adjoin_tateMeromorphicFunction_eq_top`: the field of meromorphic functions on `X₁(N)` is
@@ -59,85 +59,25 @@ of an unbranched fibre of `j`, and this forces `ℂ(a, b)` to be the whole field
 
 public section
 
+open CategoryTheory AlgebraicGeometry TauCeti.AlgebraicGeometry.UniversalTate
 open CongruenceSubgroup OnePoint Subgroup.CompactifiedQuotient UpperHalfPlane
 open TauCeti.RiemannSurface TauCeti.RiemannSurface.MeromorphicFunction WeierstrassCurve
 open scoped MatrixGroups
 
 namespace TauCeti
 
-variable (N : ℕ) [NeZero N]
+variable {N : ℕ} [NeZero N]
 
-/-- The Tate coordinate `a` has no pole on the image of `ℍ` in `X₁(N)`. -/
-theorem tateAMeromorphicFunction_mem_holomorphicSubalgebra :
-    tateAMeromorphicFunction N ∈ holomorphicSubalgebra (Set.range ofQuotient) := by
-  rw [mem_holomorphicSubalgebra, Set.forall_mem_range, Quotient.forall]
-  exact fun z ↦ by simp
-
-/-- The Tate coordinate `b` has no pole on the image of `ℍ` in `X₁(N)`. -/
-theorem tateBMeromorphicFunction_mem_holomorphicSubalgebra :
-    tateBMeromorphicFunction N ∈ holomorphicSubalgebra (Set.range ofQuotient) := by
-  rw [mem_holomorphicSubalgebra, Set.forall_mem_range, Quotient.forall]
-  exact fun z ↦ by simp
-
-variable {N}
-
-/-- Evaluation at the image of `z ∈ ℍ` of the functions without poles on the image of `ℍ` carries
-the Tate normal form of the Tate coordinates to that of `(E_z, 1 / N)`. -/
-private theorem map_evalFiniteOn_tateNormalForm (z : ℍ) :
-    (tateNormalForm (⟨_, tateAMeromorphicFunction_mem_holomorphicSubalgebra N⟩ :
-        holomorphicSubalgebra (Set.range ofQuotient))
-      ⟨_, tateBMeromorphicFunction_mem_holomorphicSubalgebra N⟩).map
-        (evalFiniteOn (Set.mem_range_self (Quotient.mk _ z))).toRingHom =
-      tateNormalForm (z.pointedWeierstrassCurve N).tateNormalFormCoeffs.1
-        (z.pointedWeierstrassCurve N).tateNormalFormCoeffs.2 := by
-  rw [map_tateNormalForm]
+/-- The pullback to `Y₁(N)` of a regular function `s` on `Spec ℤ[A, B][Δ⁻¹]` takes at the point
+`(E_z, 1 / N)` the value of the function `s(a, b)` on `X₁(N)` at the image of `z ∈ ℍ`. -/
+theorem sectionValue_gamma1QuotientEquivYOnePoints_mk_comp_yOneι (hN : 4 ≤ N) (z : ℍ)
+    (s : Γ(Spec (.of (ULift.{0} UniversalTate.Ring)), ⊤)) :
+    (gamma1QuotientEquivYOnePoints N hN ⟦z⟧ ≫ yOneι N).sectionValue s =
+      evalFiniteOn (Set.mem_range_self (Quotient.mk _ z))
+        (tateCoordinateHom hN ((Scheme.ΓSpecIso _).hom s).down) := by
+  rw [gamma1QuotientEquivYOnePoints_mk_comp_yOneι, Scheme.Hom.sectionValue_specMap,
+    evalFiniteOn_tateCoordinateHom]
   simp
-
-/-- For `N ≥ 4`, the discriminant of the Tate normal form of the Tate coordinates vanishes nowhere
-on the image of `ℍ` in `X₁(N)`, so it is a unit among the functions without poles there. -/
-theorem isUnit_tateNormalForm_tateMeromorphicFunction_Δ (hN : 4 ≤ N) :
-    IsUnit (tateNormalForm (⟨_, tateAMeromorphicFunction_mem_holomorphicSubalgebra N⟩ :
-        holomorphicSubalgebra (Set.range ofQuotient))
-      ⟨_, tateBMeromorphicFunction_mem_holomorphicSubalgebra N⟩).Δ := by
-  have h (z : ℍ) := (PointedWeierstrassCurve.isUnit_Δ_of_mem_tateNormalFormExactOrder
-    (tateNormalFormCoeffs_pointedWeierstrassCurve_mem_tateNormalFormExactOrder hN z)).ne_zero
-  simp_rw [← map_evalFiniteOn_tateNormalForm, map_Δ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    evalFiniteOn_apply] at h
-  refine isUnit_holomorphicSubalgebra_iff.2 ⟨fun h0 ↦ h UpperHalfPlane.I (by simp [h0]), ?_⟩
-  rintro _ ⟨q, rfl⟩ h0
-  induction q using Quotient.inductionOn with
-  | h z => exact h z (finitePart_of_eq_coe h0)
-
-/-- For `N ≥ 4`, the homomorphism from `ℤ[A, B][Δ⁻¹]` to the functions on `X₁(N)` without poles on
-the image of `ℍ` that sends `A` and `B` to the Tate coordinates `a` and `b`. -/
-noncomputable def tateCoordinateHom (hN : 4 ≤ N) :
-    UniversalTate.Ring →+*
-      holomorphicSubalgebra (Set.range (ofQuotient (Γ := (Gamma1 N).map sl2zToPSL2R))) :=
-  UniversalTate.lift (isUnit_tateNormalForm_tateMeromorphicFunction_Δ hN)
-
-/-- `tateCoordinateHom` sends `A` to the Tate coordinate `a`. -/
-@[simp]
-theorem coe_tateCoordinateHom_X_zero (hN : 4 ≤ N) :
-    (tateCoordinateHom hN (algebraMap (MvPolynomial (Fin 2) ℤ) _ (.X 0)) : MeromorphicFunction _) =
-      tateAMeromorphicFunction N := by
-  simp [tateCoordinateHom]
-
-/-- `tateCoordinateHom` sends `B` to the Tate coordinate `b`. -/
-@[simp]
-theorem coe_tateCoordinateHom_X_one (hN : 4 ≤ N) :
-    (tateCoordinateHom hN (algebraMap (MvPolynomial (Fin 2) ℤ) _ (.X 1)) : MeromorphicFunction _) =
-      tateBMeromorphicFunction N := by
-  simp [tateCoordinateHom]
-
-/-- The value of `r(a, b)` at the image of `z ∈ ℍ`, for `r ∈ ℤ[A, B][Δ⁻¹]`, is `r` at the
-coefficients of the Tate normal form of `(E_z, 1 / N)`. -/
-theorem evalFiniteOn_tateCoordinateHom (hN : 4 ≤ N) (z : ℍ) (r : UniversalTate.Ring) :
-    evalFiniteOn (Set.mem_range_self (Quotient.mk _ z)) (tateCoordinateHom hN r) =
-      UniversalTate.lift (PointedWeierstrassCurve.isUnit_Δ_of_mem_tateNormalFormExactOrder
-        (tateNormalFormCoeffs_pointedWeierstrassCurve_mem_tateNormalFormExactOrder hN z)) r := by
-  refine congrArg (· r) (UniversalTate.eq_lift _ (f := (evalFiniteOn
-    (Set.mem_range_self (Quotient.mk _ z))).toRingHom.comp (tateCoordinateHom hN)) ?_)
-  rw [← map_map, tateCoordinateHom, UniversalTate.map_lift, map_evalFiniteOn_tateNormalForm]
 
 /-- `r(a, b)` lies in `ℂ(a, b)` for every `r ∈ ℤ[A, B][Δ⁻¹]`. -/
 theorem coe_tateCoordinateHom_mem_adjoin (hN : 4 ≤ N) (r : UniversalTate.Ring) :
@@ -151,8 +91,8 @@ theorem coe_tateCoordinateHom_mem_adjoin (hN : 4 ≤ N) (r : UniversalTate.Ring)
       tateAMeromorphicFunction_mem_holomorphicSubalgebra N⟩ : holomorphicSubalgebra _)
         ⟨_, tateBMeromorphicFunction_mem_holomorphicSubalgebra N⟩).map
           (holomorphicSubalgebra (Set.range ofQuotient)).val.toRingHom := by
-    rw [map_tateNormalForm, map_tateNormalForm]
-    rfl
+    simp only [W, map_tateNormalForm, IntermediateField.algebraMap_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, Subalgebra.val_apply]
   have hΔ : IsUnit W.Δ := by
     have h := (isUnit_tateNormalForm_tateMeromorphicFunction_Δ hN).map
       (holomorphicSubalgebra _).val.toRingHom
@@ -175,13 +115,10 @@ theorem coe_tateCoordinateHom_j (hN : 4 ≤ N) :
   refine meromorphicFunction_ext fun z ↦ ?_
   -- both sides are the value at `(E_z, 1 / N)` of the `j`-invariant on the scheme `Y₁(N)`
   have h := sectionValue_gamma1QuotientEquivYOnePoints_mk_j N hN z
-  rw [← AlgebraicGeometry.Scheme.Hom.sectionValue_comp,
-    gamma1QuotientEquivYOnePoints_mk_comp_yOneι,
-    AlgebraicGeometry.Scheme.Hom.sectionValue_specMap, CategoryTheory.Iso.inv_hom_id_apply,
-    CommRingCat.ofHom_apply] at h
-  rw [← coe_evalFiniteOn (Set.mem_range_self _), evalFiniteOn_tateCoordinateHom]
-  simp_rw [UniversalTate.curveULift_eq, WeierstrassCurve.map_j,
-    UniversalTate.liftULift_apply] at h
+  rw [← Scheme.Hom.sectionValue_comp, sectionValue_gamma1QuotientEquivYOnePoints_mk_comp_yOneι,
+    Iso.inv_hom_id_apply] at h
+  rw [← coe_evalFiniteOn (Set.mem_range_self _)]
+  simp_rw [UniversalTate.curveULift_eq, WeierstrassCurve.map_j] at h
   exact (congrArg ((↑) : ℂ → OnePoint ℂ) h).trans (by simp)
 
 /-- **The function field of `X₁(N)` is generated by the Tate coordinates.** For `N ≥ 4`, every

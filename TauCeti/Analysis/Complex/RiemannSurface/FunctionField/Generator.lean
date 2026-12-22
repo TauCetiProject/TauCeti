@@ -102,7 +102,7 @@ theorem eq_top_of_pairwise_separated_fiber (A : IntermediateField ℂ (Meromorph
     (hβ : comap β β.holomorphic β.nonconstant coordinate ∈ A)
     {y₀ : OnePoint ℂ} (hy₀ : y₀ ∉ β.branchValues)
     (hsep : (β ⁻¹' {y₀}).Pairwise fun x x' ↦ ∃ g ∈ A, g x ≠ g x') : A = ⊤ := by
-  obtain ⟨f, hfA, hf, hinj⟩ := exists_mem_forall_ne_infty_and_injOn A (β.finite_fiber y₀) hsep
+  obtain ⟨f, hfA, hf, hinj⟩ := A.exists_mem_forall_ne_infty_and_injOn (β.finite_fiber y₀) hsep
   let φ := (comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom
   let : Algebra (RatFunc ℂ) (MeromorphicFunction X) := φ.toRingHom.toAlgebra
   -- The rational functions of `β` lie in `A`, since `β` does.
