@@ -168,7 +168,7 @@ theorem IsDerivedAction.pointwiseIntegral_map_eq_neg [CompleteSpace X]
 
 /-- Integration by parts twice: under the hypotheses of
 `TauCeti.DiscreteSeries.IsDerivedAction.integral_smul_map_eq_neg`, and with every
-`(R_W' R_W f)(g) ‖g‖ ^ A` integrable,
+`(R_W' R_Z f)(g) ‖g‖ ^ A` integrable,
 `∫ f(g) • π g (ι (ρ Z (ρ W v))) dμ = ∫ (R_W R_Z f)(g) • π g (ι v) dμ`. -/
 theorem IsDerivedAction.integral_smul_map_map_eq
     (hcont : ∀ x, Continuous fun g ↦ π g x)
