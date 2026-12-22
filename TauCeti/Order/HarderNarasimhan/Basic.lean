@@ -56,6 +56,8 @@ truncation of automorphic forms and stacks of shtukas.
 
 ## Main results
 
+* `TauCeti.RankDegree.Semistable.degree_inf_sub_le`: the degree bound for the meets of any element
+  with the two ends of a semistable interval.
 * `TauCeti.RankDegree.IsHNSeries.isMaxDestabilizing`: each step of a Harder–Narasimhan series is
   the maximal destabilizing element of the interval from the previous step to the end.
 * `TauCeti.RankDegree.IsHNSeries.eq`: a Harder–Narasimhan series is determined by its endpoints.
@@ -190,6 +192,23 @@ theorem Semistable.degree_sub_le {D : RankDegree L 𝕜} (h : D.Semistable a b) 
   rcases hac.lt_or_eq with hac | rfl
   · exact (D.slope_le_iff hac).1 (h c hac hcb)
   · simp
+
+/-- If `a ≤ b` and `[a, b]` is semistable, then for every `c` the degree of `c ⊓ b` over `c ⊓ a`
+is at most the slope of `[a, b]` times the rank of `c ⊓ b` over `c ⊓ a`. -/
+theorem Semistable.degree_inf_sub_le {D : RankDegree L 𝕜} (h : D.Semistable a b) (hab : a ≤ b)
+    (c : L) :
+    D.degree (c ⊓ b) - D.degree (c ⊓ a) ≤ D.slope a b * (D.rank (c ⊓ b) - D.rank (c ⊓ a)) := by
+  -- `c ⊓ b` and `a` meet in `c ⊓ a`, and their join lies in `[a, b]`.
+  have hmeet : c ⊓ b ⊓ a = c ⊓ a := by rw [inf_assoc, inf_eq_right.2 hab]
+  have hdeg := D.degree_add_degree_le (c ⊓ b) a
+  have hrank := D.cast_rank_sup_add_cast_rank_inf (c ⊓ b) a
+  rw [hmeet] at hdeg hrank
+  have hstep := h.degree_sub_le (c := c ⊓ b ⊔ a) le_sup_right (sup_le inf_le_right hab)
+  have hμ : D.slope a b * (D.rank (c ⊓ b ⊔ a) - D.rank a) =
+      D.slope a b * (D.rank (c ⊓ b) - D.rank (c ⊓ a)) := by
+    congr 1
+    linarith
+  linarith
 
 /-! ### Maximal destabilizing elements -/
 
