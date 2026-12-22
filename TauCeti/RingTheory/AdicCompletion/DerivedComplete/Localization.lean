@@ -171,11 +171,12 @@ theorem bijective_smul_ihom_localization (Y : ModuleCat.{u} A) {s : A} (hs : s �
     LinearEquiv.ofBijective (algebraMap A (Module.End A (Localization S)) s)
       ((Module.End.isUnit_iff _).1
         (IsLocalizedModule.map_units (Algebra.linearMap A (Localization S)) ⟨s, hs⟩))
-  have he (φ : (ihom (ModuleCat.of A (Localization S))).obj Y) :
-      s • φ = e.toModuleIso.symm.homFromEquiv φ :=
-    ModuleCat.hom_ext (LinearMap.ext fun x ↦ (map_smul φ.hom s x).symm)
-  rw [funext he]
-  exact Equiv.bijective _
+  have he (φ : ModuleCat.of A (Localization S) ⟶ Y) :
+      e.toModuleIso.symm.homFromEquiv φ = s • φ := by
+    ext x
+    simp [e]
+  -- The module `(ihom _).obj Y` is, by definition, the module of morphisms `S⁻¹A ⟶ Y`.
+  exact funext he ▸ Equiv.bijective _
 
 /-- Evaluation at `1` is an isomorphism on `Hom_A(S⁻¹A, Y)`: `Hom_A(S⁻¹A, Hom_A(S⁻¹A, Y))` is
 `Hom_A(S⁻¹A, Y)`, since `S` acts bijectively on the latter. -/

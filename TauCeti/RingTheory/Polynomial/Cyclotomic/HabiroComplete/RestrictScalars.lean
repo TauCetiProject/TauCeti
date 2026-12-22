@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.RestrictScalars
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete
-import TauCeti.Algebra.Homology.DerivedCategory.Linear
 
 /-!
 # Habiro-completeness over Laurent polynomials and change of coefficients
@@ -21,9 +20,7 @@ with `m ≥ 1`. Habiro-completeness is defined over `R[X]`, by `RHom_{R[X]}(S⁻
   (`TauCeti.map_toLaurent_xPowSubOneSubmonoid`), if and only if its restriction to `D(R[X])` is
   Habiro-complete (`TauCeti.habiroComplete_restrictScalars_toLaurent_iff`). Conversely, the variable
   `X` acts invertibly on every Habiro-complete object of `D(R[X])`
-  (`TauCeti.isIso_X_smul_id_of_habiroComplete`), and bijectively on every Habiro-complete module
-  (`TauCeti.IsHabiroComplete.bijective_X_smul`). The reason is that `X ^ m - 1` acts as `-1` on the
-  kernel and on the cokernel of `X`.
+  (`TauCeti.isIso_X_smul_id_of_habiroComplete`).
 * **Change of coefficients.** For a ring homomorphism `R → R'`, an object of `D(R'[X])` is
   Habiro-complete if and only if its restriction to `D(R[X])` is
   (`TauCeti.habiroComplete_restrictScalars_mapRingHom_iff`). For `R = ℤ`, this says that
@@ -34,8 +31,6 @@ In both cases restriction of scalars also commutes with the Habiro completion, b
 
 ## Main results
 
-* `TauCeti.IsHabiroComplete.bijective_X_smul`, `TauCeti.isIso_X_smul_id_of_habiroComplete`: the
-  variable acts invertibly on Habiro-complete modules and objects.
 * `TauCeti.habiroComplete_restrictScalars_toLaurent_iff`: Habiro-completeness over Laurent
   polynomials is Habiro-completeness over polynomials.
 * `TauCeti.habiroComplete_restrictScalars_mapRingHom_iff`: Habiro-completeness is invariant under
@@ -51,28 +46,9 @@ public section
 
 open CategoryTheory DerivedCategory Polynomial
 
-universe w w' v u
+universe w w' u
 
 namespace TauCeti
-
-section Variable
-
-/-- The variable `X` acts bijectively on every Habiro-complete module. -/
-theorem IsHabiroComplete.bijective_X_smul {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M]
-    [Module R[X] M] (hM : IsHabiroComplete R M) : Function.Bijective fun y : M ↦ (X : R[X]) • y :=
-  (isHabiroComplete_iff.1 hM).bijective_smul_of_dvd_add_one fun k ↦ by
-    rw [sub_add_cancel]
-    exact dvd_pow_self X k.succ_ne_zero
-
-/-- The variable `X` acts invertibly on every Habiro-complete object of `D(R[X])`. -/
-theorem isIso_X_smul_id_of_habiroComplete {R : Type u} [CommRing R]
-    [HasDerivedCategory.{w} (ModuleCat.{u} R[X])] {M : DerivedCategory (ModuleCat.{u} R[X])}
-    (hM : habiroComplete R M) : IsIso ((X : R[X]) • 𝟙 M) := by
-  refine (DerivedCategory.isIso_iff _ _).2 fun n ↦ ?_
-  rw [Functor.map_smul, CategoryTheory.Functor.map_id, ConcreteCategory.isIso_iff_bijective]
-  exact (habiroComplete_iff_isHabiroComplete_homology.1 hM n).bijective_X_smul
-
-end Variable
 
 section RestrictScalars
 

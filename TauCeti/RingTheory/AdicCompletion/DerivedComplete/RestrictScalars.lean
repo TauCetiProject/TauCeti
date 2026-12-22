@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Localization
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Localization
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 import Mathlib.CategoryTheory.Localization.Bousfield
-import Mathlib.RingTheory.Flat.Localization
-import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Localization
-import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 
 /-!
 # Derived completion and restriction of scalars
@@ -20,7 +19,7 @@ Let `f : A → B` be a homomorphism of commutative rings, `S` a multiplicative s
 completeness: an object `M` of `D(B)` is derived complete at `T` if and only if its restriction to
 `D(A)` is derived complete at `S` (`TauCeti.derivedCompleteAt_restrictScalars_iff`). No flatness of
 `B` over `A` is needed. Indeed `S⁻¹A` is flat over `A`, so its derived base change to `B` is the
-module `B ⊗_A S⁻¹A = T⁻¹B` in degree zero (`TauCeti.derivedExtendScalarsLocalizationIso`), and
+module `B ⊗_A S⁻¹A = T⁻¹B` in degree zero (`TauCeti.derivedExtendScalarsSingleLocalizationIso`), and
 `RHom_B(T⁻¹B, M) = RHom_A(S⁻¹A, M)` by the derived adjunction between extension and restriction of
 scalars.
 
@@ -33,7 +32,7 @@ property of the derived completion at `S`.
 
 ## Main definitions
 
-* `TauCeti.derivedExtendScalarsLocalizationIso`: the derived base change of `S⁻¹A` is `T⁻¹B`.
+* `TauCeti.derivedExtendScalarsSingleLocalizationIso`: the derived base change of `S⁻¹A` is `T⁻¹B`.
 * `TauCeti.restrictScalarsCompDerivedCompletionAtIso`: restriction of scalars commutes with derived
   completion.
 
@@ -69,13 +68,22 @@ variable {A B : Type u} [CommRing A] [CommRing B] (f : A →+* B) {S : Submonoid
 
 /-- The derived extension of scalars of the localization `S⁻¹A` along `f : A → B` is the
 localization of `B` at the image `T` of `S`, in degree zero, since `S⁻¹A` is flat over `A`. -/
-def derivedExtendScalarsLocalizationIso :
+def derivedExtendScalarsSingleLocalizationIso :
     (derivedExtendScalars.{u, w, w'} f).obj
         ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A (Localization S))) ≅
       (singleFunctor (ModuleCat.{u} B) 0).obj (.of B (Localization T)) :=
-  haveI : Module.Flat A (ModuleCat.of A (Localization S)) := IsLocalization.flat (Localization S) S
   derivedExtendScalarsSingleIso f _ ≪≫
-    (singleFunctor (ModuleCat.{u} B) 0).mapIso (ModuleCat.extendScalarsLocalizationMapIso f h)
+    (singleFunctor (ModuleCat.{u} B) 0).mapIso (ModuleCat.extendScalarsObjLocalizationIso f h)
+
+/-- `derivedExtendScalarsSingleLocalizationIso` is the comparison
+`derivedExtendScalarsSingleIso` of derived and ordinary extension of scalars on the flat module
+`S⁻¹A`, followed by the isomorphism `B ⊗_A S⁻¹A ≅ T⁻¹B` in degree zero. -/
+theorem derivedExtendScalarsSingleLocalizationIso_hom :
+    (derivedExtendScalarsSingleLocalizationIso.{w, w'} f h).hom =
+      (derivedExtendScalarsSingleIso f (.of A (Localization S))).hom ≫
+        (singleFunctor (ModuleCat.{u} B) 0).map
+          (ModuleCat.extendScalarsObjLocalizationIso f h).hom := by
+  simp [derivedExtendScalarsSingleLocalizationIso]
 
 include h in
 /-- **Derived completeness can be tested after restriction of scalars.** Let `T` be the image of
@@ -90,7 +98,7 @@ theorem derivedCompleteAt_restrictScalars_iff (M : DerivedCategory (ModuleCat.{u
   rw [← subsingleton_iff_forall_eq, ← subsingleton_iff_forall_eq]
   exact ((((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.commShiftIso n).app
     M).symm.homToEquiv.trans <| ((derivedExtendScalarsAdj f).homEquiv _ _).symm.trans
-      (derivedExtendScalarsLocalizationIso f h).homFromEquiv).subsingleton_congr
+      (derivedExtendScalarsSingleLocalizationIso f h).homFromEquiv).subsingleton_congr
 
 include h in
 /-- For a complex `K` of `B`-modules, the restriction of `Hom_B(T⁻¹B, K)` to `D(A)` has no nonzero
