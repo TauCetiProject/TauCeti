@@ -193,6 +193,32 @@ theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
       Associates.count_reducible (mt Associates.irreducible_mk.mp (mt irreducible_iff_prime.mp hp))]
     rfl
 
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- The number of times `Ideal.map e p` occurs among the normalized factors of `Ideal.map e I`,
+for a ring isomorphism `e`, is the number of times `p` occurs among those of `I`. Both sides are
+`0` when `p` is not prime or `I = ⊥`. -/
+theorem count_normalizedFactors_map_of_ringEquiv [DecidableEq (Ideal R)] [DecidableEq (Ideal R')]
+    (e : R ≃+* R') (p I : Ideal R) :
+    (normalizedFactors (I.map (e : R →+* R'))).count (p.map (e : R →+* R')) =
+      (normalizedFactors I).count p := by
+  classical
+  rcases eq_or_ne I ⊥ with rfl | hI
+  · rw [Ideal.map_bot, ← zero_eq_bot, ← zero_eq_bot, normalizedFactors_zero, normalizedFactors_zero,
+      Multiset.count_zero, Multiset.count_zero]
+  have hI' : I.map (e : R →+* R') ≠ ⊥ :=
+    mt (map_eq_bot_iff_of_injective (f := (e : R →+* R')) e.injective).1 hI
+  by_cases hp : Prime p
+  · have hq : Prime (p.map (e : R →+* R')) := map_prime_of_equiv e hp hp.ne_zero
+    have key := count_factors_map_of_ringEquiv e (p := p) (I := I)
+    rw [count_associates_factors_eq hI' (isPrime_of_prime hq) hq.ne_zero,
+      count_associates_factors_eq hI (isPrime_of_prime hp) hp.ne_zero] at key
+    convert key
+  · have hq : ¬ Prime (p.map (e : R →+* R')) := fun h ↦ hp <| by
+      have := map_prime_of_equiv e.symm h h.ne_zero
+      rwa [RingEquiv.toRingHom_eq_coe, map_of_equiv] at this
+    rw [Multiset.count_eq_zero_of_notMem (mt (prime_of_normalized_factor _) hq),
+      Multiset.count_eq_zero_of_notMem (mt (prime_of_normalized_factor _) hp)]
+
 end RingEquivDedekind
 
 section Multiplicity
