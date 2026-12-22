@@ -102,24 +102,6 @@ theorem spectrum_restrict_scSubspace (hA : IsSelfAdjoint A) (ν : Measure ℝ) :
   rw [hA.spectrum_restrict_eq_image_spectrumOf (hA.isReducing_scSubspace ν),
     ProjValMeasure.spectrumOf_mem_scSubspace]
 
-/-- The spectrum of a self-adjoint operator is the support of its spectral measure. -/
-theorem spectrum_eq_image_spectrumOf (hA : IsSelfAdjoint A) :
-    A.spectrum = ((↑) : ℝ → ℂ) '' (A.spectralPVM hA).spectrumOf fun _ ↦ True := by
-  have hreal (t : ℝ) :
-      (t : ℂ) ∈ A.spectrum ↔ t ∈ (A.spectralPVM hA).spectrumOf fun _ ↦ True := by
-    have h := ProjValMeasure.mem_spectrumOf_mem_iff_forall_Ioo (P := A.spectralPVM hA) (U := ⊤)
-      (t := t)
-    simp only [Submodule.mem_top, Submodule.starProjection_top, ← ContinuousLinearMap.one_def,
-      mul_one] at h
-    rw [h, hA.ofReal_mem_spectrum_iff]
-  ext z
-  refine ⟨fun hz ↦ ?_, ?_⟩
-  · have him : z.im = 0 := hA.spectrum_subset_im_eq_zero hz
-    have hz' : z = (z.re : ℂ) := Complex.ext (by simp) (by simp [him])
-    exact ⟨z.re, (hreal _).1 (hz' ▸ hz), hz'.symm⟩
-  · rintro ⟨t, ht, rfl⟩
-    exact (hreal t).2 ht
-
 /-! ### The direct sum decomposition of the operator -/
 
 section Decomposition

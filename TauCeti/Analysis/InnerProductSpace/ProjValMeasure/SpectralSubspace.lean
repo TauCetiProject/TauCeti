@@ -30,8 +30,9 @@ moreover `ν` is `σ`-finite, the orthogonal projections onto them split `μ_x` 
 absolutely continuous and singular continuous parts.
 
 Neither separability of `H` nor a scalar control measure is assumed, and the projections onto the
-three subspaces need not be values of `P`. If an s-finite measure dominates every diagonal measure,
-as happens when `H` is separable, then they are values of `P` on a measurable partition of `X`.
+three subspaces need not be values of `P`. If singletons are measurable, `ν` has no point masses
+and an s-finite measure dominates every diagonal measure, as happens when `H` is separable, then
+they are values of `P` on a measurable partition of `X`.
 
 ## Main definitions
 
@@ -165,13 +166,16 @@ def scSubspace (P : ProjValMeasure X H) (ν : Measure X) : Submodule ℂ H :=
 
 variable {P : ProjValMeasure X H} {ν : Measure X} {x : H}
 
+@[simp]
 theorem mem_ppSubspace_iff :
     x ∈ P.ppSubspace ↔ ∃ S : Set X, S.Countable ∧ P.diag x Sᶜ = 0 :=
   Iff.rfl
 
+@[simp]
 theorem mem_acSubspace_iff : x ∈ P.acSubspace ν ↔ P.diag x ≪ ν :=
   Iff.rfl
 
+@[simp]
 theorem mem_scSubspace_iff :
     x ∈ P.scSubspace ν ↔ P.diag x ⟂ₘ ν ∧ NullSingletonClass (P.diag x) :=
   Iff.rfl
@@ -260,11 +264,6 @@ theorem commute_proj_starProjection_scSubspace (B : Set X) (hB : MeasurableSet B
   commute_proj_starProjection hB fun _ ↦ proj_apply_mem_scSubspace hB
 
 /-! ### Orthogonality -/
-
-/-- Vectors with mutually singular diagonal measures are orthogonal. -/
-theorem inner_eq_zero_of_mutuallySingular {x y : H} (h : P.diag x ⟂ₘ P.diag y) :
-    ⟪x, y⟫_ℂ = 0 := by
-  simpa using P.inner_proj_eq_zero_of_mutuallySingular h univ .univ
 
 /-- The pure point and singular continuous subspaces are orthogonal. -/
 theorem isOrtho_ppSubspace_scSubspace : P.ppSubspace ⟂ P.scSubspace ν := by
@@ -432,13 +431,6 @@ theorem ppSubspace_eq_topologicalClosure_iSup :
   refine mem_closure_of_tendsto hsum (.of_forall fun s ↦ Submodule.sum_mem _ fun n _ ↦ ?_)
   exact Submodule.mem_iSup_of_mem (d n)
     (P.range_proj_mono (disjointed_subset _ n) (hf n) (measurableSet_singleton _) ⟨x, rfl⟩)
-
-omit [MeasurableSingletonClass X] in
-/-- A vector lies in the range of `P(B)` exactly when its diagonal measure is carried by `B`. -/
-private theorem mem_range_proj_iff {B : Set X} (hB : MeasurableSet B) (x : H) :
-    x ∈ (P.proj B hB).range ↔ P.diag x Bᶜ = 0 := by
-  rw [← P.proj_apply_eq_self_iff hB]
-  exact ⟨fun ⟨y, hy⟩ ↦ by rw [← hy]; exact P.proj_apply_proj B hB y, fun h ↦ ⟨x, h⟩⟩
 
 /-- **The pure point projection from a control measure.** If every diagonal measure of
 `P` is absolutely continuous with respect to an s-finite measure `μ`, the pure point subspace is the

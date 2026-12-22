@@ -31,11 +31,11 @@ namespace MeasureTheory.Measure
 
 /-- For an s-finite measure `μ` and an arbitrary measure `ν` there is a measurable `ν`-null set `N`
 such that `μ` is absolutely continuous with respect to `ν` off `N`. This is the part of the Lebesgue
-decomposition that needs no finiteness of `ν`: `N` is a set on which `∞ • ν` is `σ`-finite, maximal
-with respect to `μ`. -/
+decomposition that needs no finiteness of `ν`. -/
 theorem exists_measurableSet_null_restrict_compl_absolutelyContinuous {X : Type*}
     [MeasurableSpace X] (μ ν : Measure X) [SFinite μ] :
     ∃ N, MeasurableSet N ∧ ν N = 0 ∧ μ.restrict Nᶜ ≪ ν := by
+  -- Take for `N` a set on which `∞ • ν` is `σ`-finite, maximal with respect to `μ`.
   have hN := measurableSet_sigmaFiniteSetWRT (μ := (∞ : ℝ≥0∞) • ν) (ν := μ)
   refine ⟨((∞ : ℝ≥0∞) • ν).sigmaFiniteSetWRT μ, hN, ?_, .mk fun B hB hνB ↦ ?_⟩
   · set N := ((∞ : ℝ≥0∞) • ν).sigmaFiniteSetWRT μ
