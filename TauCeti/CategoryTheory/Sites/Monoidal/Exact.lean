@@ -135,19 +135,6 @@ section Additive
 
 variable [HasWeakSheafify J A] [(J.W (A := A)).IsMonoidal]
 
-/-- Whiskering a morphism of sheaves on the left is determined on sections by whiskering there. -/
-@[reassoc]
-lemma toTensorObj_comp_whiskerLeft_hom (F : Sheaf J A) {G G' : Sheaf J A} (g : G ⟶ G') :
-    toTensorObj F G ≫ (F ◁ g).hom = (F.obj ◁ g.hom) ≫ toTensorObj F G' := by
-  simpa using (toTensorObj_naturality (𝟙 F) g).symm
-
-/-- Whiskering a morphism of sheaves on the right is determined on sections by whiskering
-there. -/
-@[reassoc]
-lemma toTensorObj_comp_whiskerRight_hom {F F' : Sheaf J A} (f : F ⟶ F') (G : Sheaf J A) :
-    toTensorObj F G ≫ (f ▷ G).hom = (f.hom ▷ G.obj) ≫ toTensorObj F' G := by
-  simpa using (toTensorObj_naturality f (𝟙 G)).symm
-
 variable [Preadditive A] [MonoidalPreadditive A]
 
 /-- The tensor product of sheaves is additive in each variable when that of the coefficient

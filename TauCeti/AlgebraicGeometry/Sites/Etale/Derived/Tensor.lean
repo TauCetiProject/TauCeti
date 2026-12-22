@@ -27,10 +27,9 @@ site, and the isomorphism `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s` is
 `CategoryTheory.GrothendieckTopology.Point.derivedSheafFiberTensorIso` for the point
 `AlgebraicGeometry.Scheme.pointSmallEtale s`.
 
-Flatness of an étale sheaf of `Λ`-modules is a condition on geometric stalks
-(`TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk`).
-This is how inverse images of flat sheaves, such as the free covers `Λ[F]`, are seen to be
-flat.
+The comparison for `f^*` is invertible because the inverse images of the flat free covers `Λ[F]`
+are flat
+(`AlgebraicGeometry.Scheme.Hom.preservesFiniteLimits_tensorLeft_smallEtalePullback_obj`).
 
 ## Main declarations
 
@@ -55,16 +54,6 @@ open TauCeti.AlgebraicGeometry.Scheme
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) (Λ : Type u) [CommRing Λ]
-
-/-- **Inverse images of flat sheaves are flat.** If tensoring with an étale sheaf of `Λ`-modules
-`G` on `Y` preserves finite limits, then so does tensoring with its inverse image `f^* G`: the
-geometric stalks of `f^* G` are geometric stalks of `G`, hence flat. -/
-instance preservesFiniteLimits_tensorLeft_smallEtalePullback_obj
-    (G : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) [PreservesFiniteLimits (tensorLeft G)] :
-    PreservesFiniteLimits (tensorLeft ((f.smallEtalePullback (ModuleCat.{u} Λ)).obj G)) :=
-  (preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk _).2 fun _ _ _ s ↦
-    have := (pointSmallEtale (s ≫ f)).flat_sheafFiber_obj G
-    Module.Flat.of_linearEquiv ((f.smallEtalePullbackCompEtaleStalkIso Λ s).app G).toLinearEquiv
 
 variable [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]

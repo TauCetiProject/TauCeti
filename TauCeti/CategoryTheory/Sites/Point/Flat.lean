@@ -82,9 +82,11 @@ theorem mono_sheafFiber_map_whiskerLeft {F G H : Sheaf J (ModuleCat.{w} Λ)}
     (h : Module.Flat Λ (Φ.sheafFiber.obj F : ModuleCat.{w} Λ)) (g : G ⟶ H) [Mono g] :
     Mono (Φ.sheafFiber.map (F ◁ g)) := by
   have := (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp h
-  exact ((MorphismProperty.monomorphisms _).arrow_mk_iso_iff (((Functor.mapArrowFunctor _ _).mapIso
-    (Functor.Monoidal.commTensorLeft Φ.sheafFiber F)).app (Arrow.mk g))).1
-      (inferInstanceAs (Mono ((tensorLeft (Φ.sheafFiber.obj F)).map (Φ.sheafFiber.map g))))
+  have : Mono (Φ.sheafFiber.obj F ◁ Φ.sheafFiber.map g) := by
+    simpa only [curriedTensor_obj_obj, curriedTensor_obj_map] using
+      (tensorLeft (Φ.sheafFiber.obj F)).map_mono (Φ.sheafFiber.map g)
+  rw [Functor.Monoidal.map_whiskerLeft]
+  infer_instance
 
 end GrothendieckTopology.Point
 
