@@ -36,11 +36,12 @@ by `n` when it is surjective and étale.
 
 * `AbelianVariety.etale_of_natCast_deg_ne_zero`: a homomorphism of degree invertible in `K` is
   étale.
-* `AbelianVariety.IsIsogeny.natCard_fiber_eq_deg`: the fibers of `A(Ω) → B(Ω)` have `deg f`
-  elements.
-* `AbelianVariety.exists_comp_eq_of_isSepClosed`: for a surjective étale homomorphism,
-  `A(Ω) → B(Ω)` is surjective.
-* `AbelianVariety.IsIsogeny.natCard_ker_eq_deg`: the kernel of `A(Ω) → B(Ω)` has `deg f` elements.
+* `AbelianVariety.IsIsogeny.natCard_fiber_eq_deg`: for an étale isogeny `f` and a separably closed
+  extension `Ω` of `K`, the fibers of `A(Ω) → B(Ω)` have `deg f` elements.
+* `AbelianVariety.exists_comp_eq_of_isSepClosed`: for a surjective étale homomorphism and such an
+  `Ω`, `A(Ω) → B(Ω)` is surjective.
+* `AbelianVariety.IsIsogeny.natCard_ker_eq_deg`: for an étale isogeny `f` and such an `Ω`, the
+  kernel of `A(Ω) → B(Ω)` has `deg f` elements.
 
 ## References
 
