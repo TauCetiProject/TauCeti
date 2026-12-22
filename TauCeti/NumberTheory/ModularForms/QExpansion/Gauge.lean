@@ -56,7 +56,19 @@ noncomputable def exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ)
   funext τ
   simp
 
-theorem exponentGauge_add (h : ℝ) (r : ℂ) (f g : ℍ → ℂ) :
+/-- The gauge with exponent zero leaves the function unchanged. -/
+@[simp] theorem exponentGauge_zero_exponent (h : ℝ) (f : ℍ → ℂ) :
+    exponentGauge h 0 f = f := by
+  funext τ
+  simp
+
+/-- Successive gauges at the same width add their exponents. -/
+@[simp] theorem exponentGauge_exponentGauge (h : ℝ) (r s : ℂ) (f : ℍ → ℂ) :
+    exponentGauge h r (exponentGauge h s f) = exponentGauge h (r + s) f := by
+  funext τ
+  simp only [exponentGauge_apply, mul_add, add_mul, add_div, neg_add, Complex.exp_add, mul_assoc]
+
+@[simp] theorem exponentGauge_add (h : ℝ) (r : ℂ) (f g : ℍ → ℂ) :
     exponentGauge h r (f + g) = exponentGauge h r f + exponentGauge h r g := by
   funext τ
   simp [mul_add]
@@ -67,7 +79,7 @@ theorem exponentGauge_add (h : ℝ) (r : ℂ) (f g : ℍ → ℂ) :
   funext τ
   simp only [exponentGauge_apply, Pi.smul_apply, mul_smul_comm]
 
-theorem exponentGauge_sum {ι : Type*} (h : ℝ) (r : ℂ) (s : Finset ι) (f : ι → ℍ → ℂ) :
+@[simp] theorem exponentGauge_sum {ι : Type*} (h : ℝ) (r : ℂ) (s : Finset ι) (f : ι → ℍ → ℂ) :
     exponentGauge h r (∑ i ∈ s, f i) = ∑ i ∈ s, exponentGauge h r (f i) := by
   funext τ
   simp only [exponentGauge_apply, Finset.sum_apply, Finset.mul_sum]
