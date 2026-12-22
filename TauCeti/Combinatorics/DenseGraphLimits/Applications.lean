@@ -6,6 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.SmallGraphs
+import Mathlib.Probability.Moments.Variance
+import TauCeti.Combinatorics.DenseGraphLimits.AEEqFun.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
@@ -20,23 +22,32 @@ and Sidorenko's inequality for the four-cycle.  Goodman's proof writes the nonne
 `∫ W(x,y) (1 - W(x,z)) (1 - W(y,z))` in two ways and uses Cauchy--Schwarz for the degree
 function, followed by Mantel's triangle-free corollary.  The four-cycle proof identifies its
 density with the integral of the square of a two-step kernel and applies two second-moment
-inequalities.  All statements are for arbitrary probability carriers; no atomlessness or standard
-Borel assumption is involved.
+inequalities.
 
-They use only the strict graphon carrier and its edge, triangle, and product-integral APIs.
+Equality `t(C₄, W) = t(K₂, W)⁴` holds exactly for graphons that are almost everywhere constant:
+`C₄` is *forcing*.  Equality in both second-moment inequalities makes the degree function almost
+everywhere `c = t(K₂, W)` and the two-step kernel almost everywhere `c²`; then, for every measurable
+`S`, the function `z ↦ ∫ x in S, W x z` has variance `0`, so `W` integrates to `c μ(S) μ(T)` over
+every measurable rectangle `S × T`.  Rectangles form a π-system generating the product σ-algebra,
+so the measures with densities `W` and `c` coincide and `W = c` almost everywhere.
+
+All statements are for arbitrary probability carriers; no atomlessness or standard Borel
+assumption is involved.
 
 ## Main results
 
 * `goodman_triangle_density` — Goodman's lower bound for triangle density;
 * `mantel_triangle_free` — a triangle-free graphon has edge density at most `1 / 2`.
 * `sidorenko_cycleGraph_four` — the 4-cycle density is at least the fourth power of edge density.
+* `homDensity_cycleGraph_four_eq_pow_iff` — equality holds exactly for graphons almost everywhere
+  equal to their edge density.
 
 ## References
 
 * A. Goodman, "On sets of acquaintances and strangers at a party", *American Mathematical Monthly*
   66 (1959), 778--783; see also L. Lovász, *Large Networks and Graph Limits*, §7.2.
 * Y. Zhao, *Graph Theory and Additive Combinatorics*, Cambridge University Press (2023),
-  Theorem 5.2.1, [online notes](https://yufeizhao.com/gtacbook/gtacbook.pdf).
+  Theorem 5.2.1 and Definition 5.0.6, [online notes](https://yufeizhao.com/gtacbook/gtacbook.pdf).
 -/
 
 public section
@@ -453,6 +464,189 @@ theorem sidorenko_cycleGraph_four (W : Graphon Ω μ) :
       mul_self_le_mul_self (sq_nonneg _) hdegree
     _ = (∫ x, graphonDegree W x ^ 2 ∂μ) ^ 2 := by ring
     _ ≤ homDensity (SimpleGraph.cycleGraph 4) W := hmean'
+
+/-! ### The equality case of the four-cycle inequality -/
+
+/-- A graphon is integrable for every finite measure on the square of its carrier. -/
+private theorem integrable_graphon_of_isFiniteMeasure (W : Graphon Ω μ) (ν : Measure (Ω × Ω))
+    [IsFiniteMeasure ν] : Integrable (fun p : Ω × Ω ↦ W p.1 p.2) ν :=
+  .of_bound W.measurable.aestronglyMeasurable 1 (ae_of_all _ fun p ↦ by
+    rw [Real.norm_eq_abs, abs_of_nonneg (W.nonneg _ _)]
+    exact W.le_one _ _)
+
+/-- Equality in `sidorenko_cycleGraph_four` forces equality in both of its Cauchy–Schwarz steps:
+the degree function is almost everywhere equal to the edge density `c`, and the two-step kernel is
+almost everywhere equal to `c²`. -/
+private theorem ae_eq_of_homDensity_cycleGraph_four_eq (W : Graphon Ω μ)
+    (h : homDensity (SimpleGraph.cycleGraph 4) W = homDensity (⊤ : SimpleGraph (Fin 2)) W ^ 4) :
+    (∀ᵐ x ∂μ, graphonDegree W x = homDensity (⊤ : SimpleGraph (Fin 2)) W) ∧
+      ∀ᵐ p ∂(μ.prod μ),
+        twoStepIntegral W p.1 p.2 = homDensity (⊤ : SimpleGraph (Fin 2)) W ^ 2 := by
+  set c := homDensity (⊤ : SimpleGraph (Fin 2)) W
+  have hd₁ : ∫ x, graphonDegree W x ∂μ = c := integral_graphonDegree_eq_edge_density W
+  have hd₂ : c ^ 2 ≤ ∫ x, graphonDegree W x ^ 2 ∂μ := hd₁ ▸ integral_graphonDegree_sq_ge W
+  have hs₁ := integral_twoStep_eq_degree_sq W
+  have hs₂ := homDensity_cycleGraph_four_eq_twoStep_sq W
+  have hmemd : MemLp (graphonDegree W) 2 μ :=
+    .of_bound (integrable_graphonDegree W).aestronglyMeasurable 1 (ae_of_all _ fun x ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (graphonDegree_nonneg W x)]
+      exact graphonDegree_le_one W x)
+  have hmems : MemLp (fun p : Ω × Ω ↦ twoStepIntegral W p.1 p.2) 2 (μ.prod μ) :=
+    .of_bound (integrable_twoStep W).aestronglyMeasurable 1 (ae_of_all _ fun p ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (twoStep_nonneg W p.1 p.2)]
+      exact twoStep_le_one W p.1 p.2)
+  -- Cauchy–Schwarz for the two-step kernel `s`: `(∫ d²)² = (∫ s)² ≤ ∫ s² = c⁴`.
+  have hs₃ : (∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ∂(μ.prod μ)) ^ 2 ≤
+      ∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ^ 2 ∂(μ.prod μ) := by
+    have hvar := ProbabilityTheory.variance_nonneg
+      (fun p : Ω × Ω ↦ twoStepIntegral W p.1 p.2) (μ.prod μ)
+    rw [ProbabilityTheory.variance_eq_sub hmems] at hvar
+    simp only [Pi.pow_apply] at hvar
+    linarith
+  rw [hs₁, ← hs₂, h] at hs₃
+  -- Together with `c² ≤ ∫ d²` this pins the second moment of the degree at `c²`.
+  have hD : ∫ x, graphonDegree W x ^ 2 ∂μ = c ^ 2 := by
+    nlinarith [sq_nonneg (∫ x, graphonDegree W x ^ 2 ∂μ - c ^ 2), sq_nonneg c]
+  -- Both functions therefore have variance `0`, so they are almost everywhere constant.
+  have hsmean : ∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ∂(μ.prod μ) = c ^ 2 := hs₁.trans hD
+  have hvard : ProbabilityTheory.variance (graphonDegree W) μ = 0 := by
+    rw [ProbabilityTheory.variance_eq_sub hmemd]
+    simp only [Pi.pow_apply]
+    rw [hD, hd₁, sub_self]
+  have hvars : ProbabilityTheory.variance
+      (fun p : Ω × Ω ↦ twoStepIntegral W p.1 p.2) (μ.prod μ) = 0 := by
+    rw [ProbabilityTheory.variance_eq_sub hmems]
+    simp only [Pi.pow_apply]
+    rw [← hs₂, h, hsmean]
+    ring
+  exact ⟨by simpa only [hd₁] using
+      ProbabilityTheory.ae_eq_integral_of_variance_eq_zero hmemd hvard,
+    by simpa only [hsmean] using
+      ProbabilityTheory.ae_eq_integral_of_variance_eq_zero hmems hvars⟩
+
+/-- The second moment of the neighbourhood function `z ↦ ∫ x in S, W x z` of a set `S` is the
+integral of the two-step kernel over `S × S`. -/
+private theorem integral_setIntegral_sq_eq (W : Graphon Ω μ) (S : Set Ω) :
+    ∫ z, (∫ x in S, W x z ∂μ) ^ 2 ∂μ =
+      ∫ p in S ×ˢ S, twoStepIntegral W p.1 p.2 ∂(μ.prod μ) := by
+  have hprod (z : Ω) : (∫ x in S, W x z ∂μ) ^ 2 =
+      ∫ p : Ω × Ω, W p.1 z * W z p.2 ∂((μ.restrict S).prod (μ.restrict S)) := by
+    rw [integral_prod_mul (fun x ↦ W x z) (fun y ↦ W z y), pow_two]
+    simp only [Graphon.symm W z]
+  simp_rw [hprod]
+  rw [integral_integral_swap, ← Measure.prod_restrict]
+  · simp only [twoStepIntegral]
+  · refine .of_bound ?_ 1 (ae_of_all _ fun q ↦ ?_)
+    · exact ((W.measurable.comp (measurable_snd.fst.prodMk measurable_fst)).mul
+        (W.measurable.comp (measurable_fst.prodMk measurable_snd.snd))).aestronglyMeasurable
+    · obtain ⟨z, x, y⟩ := q
+      simp only [Function.uncurry_apply_pair, Real.norm_eq_abs]
+      rw [abs_of_nonneg (mul_nonneg (W.nonneg _ _) (W.nonneg _ _))]
+      simpa only [one_mul] using
+        mul_le_mul (W.le_one _ _) (W.le_one _ _) (W.nonneg _ _) zero_le_one
+
+/-- If the degree function of `W` is almost everywhere `c` and its two-step kernel almost
+everywhere `c²`, then the integral of `W` over every measurable rectangle `S × T` is
+`c μ(S) μ(T)`, as for the constant graphon `c`. -/
+private theorem setIntegral_prod_eq_of_ae_eq (W : Graphon Ω μ) {c : ℝ}
+    (hd : ∀ᵐ x ∂μ, graphonDegree W x = c)
+    (hs : ∀ᵐ p ∂(μ.prod μ), twoStepIntegral W p.1 p.2 = c ^ 2) {S T : Set Ω}
+    (hS : MeasurableSet S) :
+    ∫ p in S ×ˢ T, W p.1 p.2 ∂(μ.prod μ) = c * μ.real S * μ.real T := by
+  -- `h z = ∫ x in S, W x z` is the degree of `z` into `S`.
+  set h : Ω → ℝ := fun z ↦ ∫ x in S, W x z ∂μ
+  have hW (ν : Measure (Ω × Ω)) [IsFiniteMeasure ν] :
+      Integrable (fun p : Ω × Ω ↦ W p.2 p.1) ν := by
+    simpa only [Graphon.symm W] using integrable_graphon_of_isFiniteMeasure W ν
+  -- The mean of `h` is `c μ(S)`, because the degree is almost everywhere `c`.
+  have hmean : ∫ z, h z ∂μ = c * μ.real S := by
+    have hd' : ∀ᵐ x ∂(μ.restrict S), ∫ y, W x y ∂μ = c :=
+      ae_restrict_of_ae (by simpa only [graphonDegree] using hd)
+    simp only [h]
+    rw [integral_integral_swap (hW _), integral_congr_ae hd']
+    simp [mul_comm]
+  -- The second moment of `h` is `c² μ(S)²`, because the two-step kernel is almost everywhere `c²`.
+  have hsq : ∫ z, h z ^ 2 ∂μ = (c * μ.real S) ^ 2 := by
+    rw [integral_setIntegral_sq_eq W S,
+      setIntegral_congr_ae (hS.prod hS) (hs.mono fun p hp _ ↦ hp), setIntegral_const,
+      measureReal_prod_prod, smul_eq_mul]
+    ring
+  have hmem : MemLp h 2 μ := by
+    refine .of_bound (hW (μ.prod (μ.restrict S))).integral_prod_left.aestronglyMeasurable 1
+      (ae_of_all _ fun z ↦ ?_)
+    have h0 : 0 ≤ h z := setIntegral_nonneg hS fun x _ ↦ W.nonneg x z
+    have hz : IntegrableOn (fun x ↦ W x z) S μ := by
+      simpa only [Graphon.symm W _ z] using (integrable_graphon_slice W z).integrableOn
+    have h1 : h z ≤ 1 :=
+      calc h z ≤ ∫ _ in S, (1 : ℝ) ∂μ :=
+            setIntegral_mono hz (integrable_const 1) fun x ↦ W.le_one x z
+        _ ≤ 1 := by simp
+    rw [Real.norm_eq_abs, abs_of_nonneg h0]
+    exact h1
+  -- Hence `h` has variance `0`, so `h = c μ(S)` almost everywhere, and integrating over `T`
+  -- gives the claim.
+  have hvar : ProbabilityTheory.variance h μ = 0 := by
+    rw [ProbabilityTheory.variance_eq_sub hmem]
+    simp only [Pi.pow_apply]
+    rw [hsq, hmean, sub_self]
+  have hae := ProbabilityTheory.ae_eq_integral_of_variance_eq_zero hmem hvar
+  rw [hmean] at hae
+  rw [setIntegral_prod _ (integrable_edge_integrand W).integrableOn,
+    integral_integral_swap (integrable_graphon_of_isFiniteMeasure W _),
+    integral_congr_ae (ae_restrict_of_ae hae)]
+  simp [mul_comm]
+
+/-- A graphon whose integral over every measurable rectangle `S × T` is `c μ(S) μ(T)` is
+`μ ⊗ μ`-almost everywhere equal to `c`: the measures with densities `W` and `c` agree on the
+π-system of rectangles, which generates the product σ-algebra. -/
+private theorem ae_eq_of_setIntegral_prod_eq (W : Graphon Ω μ) {c : ℝ}
+    (h : ∀ S T : Set Ω, MeasurableSet S → MeasurableSet T →
+      ∫ p in S ×ˢ T, W p.1 p.2 ∂(μ.prod μ) = c * μ.real S * μ.real T) :
+    ∀ᵐ p ∂(μ.prod μ), W p.1 p.2 = c := by
+  have hint := integrable_edge_integrand W
+  have hc : 0 ≤ c := by
+    have huniv := h Set.univ Set.univ .univ .univ
+    simp only [Set.univ_prod_univ, Measure.restrict_univ, probReal_univ, mul_one] at huniv
+    exact huniv ▸ integral_nonneg fun p ↦ W.nonneg p.1 p.2
+  have hfin : ∫⁻ p, ENNReal.ofReal (W p.1 p.2) ∂(μ.prod μ) ≠ ⊤ :=
+    (hint.lintegral_lt_top).ne
+  have hrect (S T : Set Ω) (hS : MeasurableSet S) (hT : MeasurableSet T) :
+      (μ.prod μ).withDensity (fun p ↦ ENNReal.ofReal (W p.1 p.2)) (S ×ˢ T) =
+        (μ.prod μ).withDensity (fun _ ↦ ENNReal.ofReal c) (S ×ˢ T) := by
+    rw [withDensity_apply _ (hS.prod hT), withDensity_apply _ (hS.prod hT),
+      ← ofReal_integral_eq_lintegral_ofReal hint.integrableOn
+        (ae_of_all _ fun p ↦ W.nonneg p.1 p.2), h S T hS hT, setLIntegral_const,
+      Measure.prod_prod]
+    simp [Measure.real, ENNReal.ofReal_mul hc, mul_assoc]
+  have hmeas : (μ.prod μ).withDensity (fun p ↦ ENNReal.ofReal (W p.1 p.2)) =
+      (μ.prod μ).withDensity (fun _ ↦ ENNReal.ofReal c) := by
+    have : IsFiniteMeasure ((μ.prod μ).withDensity fun p ↦ ENNReal.ofReal (W p.1 p.2)) :=
+      isFiniteMeasure_withDensity hfin
+    refine ext_of_generate_finite _ generateFrom_prod.symm isPiSystem_prod ?_ ?_
+    · rintro _ ⟨S, hS, T, hT, rfl⟩
+      exact hrect S T hS hT
+    · rw [← Set.univ_prod_univ]
+      exact hrect _ _ .univ .univ
+  filter_upwards [(withDensity_eq_iff (f := fun p ↦ ENNReal.ofReal (W p.1 p.2))
+    W.measurable.ennreal_ofReal.aemeasurable aemeasurable_const hfin).1 hmeas] with p hp
+  exact (ENNReal.ofReal_eq_ofReal_iff (W.nonneg _ _) hc).1 hp
+
+/-- **The 4-cycle forces the constant graphon.** On every probability carrier, a graphon `W`
+attains equality `t(C₄, W) = t(K₂, W)⁴` in Sidorenko's inequality for the 4-cycle exactly when it
+is `μ ⊗ μ`-almost everywhere equal to the constant `t(K₂, W)`. See Y. Zhao, *Graph Theory and
+Additive Combinatorics*, Definition 5.0.6 and the paragraph after it. -/
+theorem homDensity_cycleGraph_four_eq_pow_iff (W : Graphon Ω μ) :
+    homDensity (SimpleGraph.cycleGraph 4) W = homDensity (⊤ : SimpleGraph (Fin 2)) W ^ 4 ↔
+      ∀ᵐ p ∂(μ.prod μ), W p.1 p.2 = homDensity (⊤ : SimpleGraph (Fin 2)) W := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨hd, hs⟩ := ae_eq_of_homDensity_cycleGraph_four_eq W h
+    exact ae_eq_of_setIntegral_prod_eq W fun S T hS _ ↦
+      setIntegral_prod_eq_of_ae_eq W hd hs hS
+  · let c : unitInterval :=
+      ⟨homDensity (⊤ : SimpleGraph (Fin 2)) W, homDensity_nonneg _ W, homDensity_le_one _ W⟩
+    rw [homDensity_congr_ae (SimpleGraph.cycleGraph 4) (W := Graphon.const μ c)
+      (by simpa only [Graphon.const_apply] using h), homDensity_const]
+    rfl
 
 end DenseGraphLimits
 
