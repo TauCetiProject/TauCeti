@@ -13,6 +13,15 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Product
 
 Let `1 → N → G → Q → 1` be a short exact sequence of affine groups with a regular section of
 `G → Q`. If the coordinate algebra of `G` is flat, induction from `N` to `G` preserves epimorphisms.
+
+## Main results
+
+* `TauCeti.CommHopfAlgCat.IsShortExact.preservesEpimorphisms_inducedFunctor`: induction from `N` to
+  `G` preserves epimorphisms.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., I.5.13.
 -/
 
 public section
@@ -32,15 +41,8 @@ regular section `s` of `G → Q`, induction from `N` to `G` preserves epimorphis
 theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
     (h : IsShortExact p i) (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
     (ComoduleCat.inducedFunctor.{u, v, v, y} i.hom.toCoalgHom).PreservesEpimorphisms := by
-  -- The linear map `(i ⊗ s) ∘ Δ` underlies the bijective algebra map `sectionProductAlgHom i s`.
-  have hmap : (i.hom.toCoalgHom : G →ₗ[R] N).mapComul s.toLinearMap =
-      (sectionProductAlgHom i s).toLinearMap := by
-    ext x
-    simp [sectionProductAlgHom_def, LinearMap.mapComul_apply,
-      TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
-      BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
   apply ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective (g := s.toLinearMap)
-  rw [hmap, AlgHom.coe_toLinearMap]
+  rw [← sectionProductAlgHom_toLinearMap, AlgHom.coe_toLinearMap]
   exact h.sectionProductAlgHom_bijective s hs
 
 end CommHopfAlgCat.IsShortExact

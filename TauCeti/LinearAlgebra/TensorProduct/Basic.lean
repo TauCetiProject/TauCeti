@@ -31,6 +31,7 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
 
 * `LinearMap.assoc_rTensor_lTensor_comp`: reassociation commutes with tensoring a composite map.
 * `LinearMap.lTensor_rTensor_comm`: tensoring maps on the two factors commutes elementwise.
+* `LinearMap.lTensor_bijective`: tensoring preserves bijective linear maps.
 * `LinearMap.rTensor_map_comp_tensorTensorTensorComm` and
   `LinearMap.lTensor_map_comp_tensorTensorTensorComm`: the tensor shuffle commutes with maps
   on either pair of factors.
@@ -159,6 +160,15 @@ theorem assoc_rTensor_lTensor_comp (f : N →ₗ[R] P) (g : Q →ₗ[R] S)
 theorem lTensor_rTensor_comm (f : M →ₗ[R] P) (g : N →ₗ[R] Q) (x : M ⊗[R] N) :
     g.lTensor P (f.rTensor N x) = f.rTensor Q (g.lTensor M x) := by
   rw [← comp_apply, lTensor_comp_rTensor, ← rTensor_comp_lTensor, comp_apply]
+
+variable (M) in
+/-- Tensoring a bijective linear map with a module on the left gives a bijective map. -/
+theorem lTensor_bijective {f : N →ₗ[R] P} (hf : Function.Bijective f) :
+    Function.Bijective (f.lTensor M) := by
+  have hcoe : (LinearEquiv.ofBijective f hf : N →ₗ[R] P) = f :=
+    ext fun x ↦ LinearEquiv.ofBijective_apply f x
+  have h := (LinearEquiv.lTensor M (LinearEquiv.ofBijective f hf)).bijective
+  rwa [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_lTensor, hcoe] at h
 
 /-- If `g₂ ∘ₗ g₁ = r • LinearMap.id`, then
 `g₂.lTensor W (g₁.lTensor W x) = algebraMap R W r • x`. -/
