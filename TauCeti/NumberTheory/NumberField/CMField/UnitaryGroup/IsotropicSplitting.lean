@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
-import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.LineShift
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting

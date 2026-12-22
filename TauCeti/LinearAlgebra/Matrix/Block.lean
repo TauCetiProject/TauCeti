@@ -18,7 +18,7 @@ import TauCeti.Data.Matrix.Mul
 The four blocks extracted from a matrix on sum index types are its submatrices along the
 corresponding sum injections. These identities connect the block and submatrix APIs.
 The lower-left block of a Hermitian matrix on `m ⊕ n` is the conjugate transpose of its upper-right
-block, and `M - Mᴴ` is computed blockwise for every square block matrix `M`.
+block.
 For a Hermitian form, the Gram matrix of two concatenated column families has the two
 individual Gram matrices on the diagonal and the cross pairings off the diagonal.
 
@@ -242,15 +242,6 @@ public theorem IsHermitian.fromBlocks_toBlocks {m n α : Type*} [Star α]
     {M : Matrix (m ⊕ n) (m ⊕ n) α} (hM : M.IsHermitian) :
     Matrix.fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₁₂ᴴ M.toBlocks₂₂ = M := by
   rw [← hM.toBlocks₂₁_eq, Matrix.fromBlocks_toBlocks]
-
-/-- The skew-hermitian matrix `M - Mᴴ` of a block matrix `M` has the skew-hermitian parts of the
-diagonal blocks on the diagonal, and `M₁₂ - M₂₁ᴴ` and the negative of its conjugate transpose off
-the diagonal. -/
-public theorem sub_conjTranspose_eq_fromBlocks {m n α : Type*} [AddGroup α] [StarAddMonoid α]
-    (M : Matrix (m ⊕ n) (m ⊕ n) α) :
-    M - Mᴴ = fromBlocks (M.toBlocks₁₁ - M.toBlocks₁₁ᴴ) (-(M.toBlocks₂₁ᴴ - M.toBlocks₁₂))
-      (M.toBlocks₂₁ᴴ - M.toBlocks₁₂)ᴴ (M.toBlocks₂₂ - M.toBlocks₂₂ᴴ) := by
-  ext (i | i) (k | k) <;> simp [toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]
 
 /-- The Gram matrix of concatenated columns for a Hermitian form `G` has the two individual
 Gram matrices as diagonal blocks and conjugate-transpose cross blocks. -/
