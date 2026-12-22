@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 
 /-!
@@ -103,26 +105,16 @@ theorem classIntersectionNumber_pullback_eq_fiber {K : Type u} [Field K] {Y : Sc
   let := f.fiberOverSpecResidueField s
   let φ := S.descResidueField (Scheme.stalkClosedPointTo u)
   let : Algebra (S.residueField s) K := φ.hom.toAlgebra
-  let i : Spec (.of K) ⟶ Spec (S.residueField s) :=
-    Spec.map (CommRingCat.ofHom (algebraMap (S.residueField s) K))
-  have hi : i ≫ S.fromSpecResidueField s = u :=
-    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S u
-  -- `Y` is the base change of the residue fibre along `i`, by cancelling the residue-fibre square.
-  have Hs : IsPullback (f.fiberι s) (f.fiberToSpecResidueField s) f (S.fromSpecResidueField s) :=
-    .of_hasPullback f (S.fromSpecResidueField s)
-  rw [← hi] at H
-  have hw : g ≫ f = ((Y ↘ Spec (.of K)) ≫ i) ≫ S.fromSpecResidueField s := by
-    rw [H.w, Category.assoc]
-  have : QuasiCompact (f.fiberToSpecResidueField s) := MorphismProperty.of_isPullback Hs ‹_›
-  have : QuasiSeparated (f.fiberToSpecResidueField s) := MorphismProperty.of_isPullback Hs ‹_›
+  have hφ : Spec.map (CommRingCat.ofHom (algebraMap (S.residueField s) K)) = Spec.map φ := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+  obtain ⟨l, rfl, Hl⟩ := H.exists_isPullback_fiberToSpecResidueField
+  rw [← hφ] at Hl
+  have : QuasiCompact (f.fiberToSpecResidueField s) :=
+    MorphismProperty.of_isPullback (.of_hasPullback f (S.fromSpecResidueField s)) ‹_›
   have : CompactSpace (f.fiber s) :=
     QuasiCompact.compactSpace_of_compactSpace (f.fiberToSpecResidueField s)
-  have : QuasiSeparatedSpace (f.fiber s) :=
-    quasiSeparatedSpace_of_quasiSeparated (f.fiberToSpecResidueField s)
-  rw [← Hs.lift_fst g ((Y ↘ Spec (.of K)) ≫ i) hw, ← LineBundleClass.pullback_comp,
-    ← LineBundleClass.pullback_comp]
-  exact classIntersectionNumber_pullback (k := S.residueField s) (X := f.fiber s)
-    (H.of_right' Hs) _ _
+  rw [← LineBundleClass.pullback_comp, ← LineBundleClass.pullback_comp]
+  exact classIntersectionNumber_pullback Hl _ _
 
 end Point
 

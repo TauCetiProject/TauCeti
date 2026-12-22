@@ -11,7 +11,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
+import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Truncation
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
@@ -20,7 +20,7 @@ import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 /-!
 # The Euler characteristic of line bundles on a surface is a numerical polynomial
 
-Let `X` be an integral projective scheme of dimension at most two over a field `k`, with factorial
+Let `X` be an integral proper scheme of dimension at most two over a field `k`, with factorial
 local rings, and write `χ(a) = Σ_{i<3} (-1)ⁱ dim_k Hⁱ(X, a)` for a line-bundle class `a`. The
 surface intersection number is defined as the second mixed difference
 `a · b = χ(1) - χ(a⁻¹) - χ(b⁻¹) + χ(a⁻¹b⁻¹)`; since it is bilinear, `χ` is a quadratic function on
@@ -40,10 +40,9 @@ smoothness. In particular, if `a · a > 0` then `χ(aⁿ)` grows quadratically, 
 `dim H⁰(X, aⁿ) + dim H²(X, aⁿ) → ∞`; with Serre duality `H²(X, aⁿ) ≅ H⁰(X, K a⁻ⁿ)^∨` this is the
 first step of the proof of the Hodge index theorem (Hartshorne, *Algebraic Geometry*, V.1.8).
 
-The definition truncates the Euler characteristic below degree `3`. On a proper integral scheme of
-dimension at most two with factorial local rings, the difference between the truncations below
-`n ≥ 3` and below `3` is the same for all line-bundle classes: the classes of prime divisors
-generate the Picard group, and the twist by a prime divisor `D` changes the cohomology only through
+The definition truncates the Euler characteristic below degree `3`. The difference between the
+truncations below `n ≥ 3` and below `3` is the same for all line-bundle classes: the classes of
+prime divisors generate the Picard group, and the twist by a prime divisor `D` changes the cohomology only through
 that of a line bundle on `D`, which vanishes in degrees at least two. Hence every truncation below
 `n ≥ 3` computes the intersection number as a second mixed difference.
 
@@ -58,7 +57,7 @@ that of a line bundle on `D`, which vanishes in degrees at least two. Hence ever
   `Chow.tendsto_finrank_cohomology_zero_add_finrank_cohomology_two`: if `a · a > 0` then `χ(aⁿ)`
   and `dim H⁰(X, Lⁿ) + dim H²(X, Lⁿ)` tend to infinity.
 * `Chow.eulerCharBelow_sub_eulerCharBelow_three_eq` and
-  `Chow.classIntersectionNumber_eq_of_three_le`: on a proper surface, the truncations below
+  `Chow.classIntersectionNumber_eq_of_three_le`: the truncations below
   `n ≥ 3` differ from the one below `3` by a constant, and compute the intersection number.
 
 ## References
@@ -80,10 +79,11 @@ namespace TauCeti.AlgebraicGeometry.Chow
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-section Projective
+variable [IsProper (X ↘ Spec (.of k))]
 
-variable [X.IsProjectiveOver k] [IsIntegral X]
-  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+section QuadraticFunction
+
+variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
 /-- **The intersection number is the second mixed difference of the Euler characteristic.**
 `χ(ab) = χ(a) + χ(b) - χ(1) + a · b` for line-bundle classes `a`, `b` on a surface. -/
@@ -205,28 +205,9 @@ theorem tendsto_finrank_cohomology_zero_add_finrank_cohomology_two
   push_cast
   linarith
 
-end Projective
+end QuadraticFunction
 
 section Truncation
-
-/-- On a proper integral scheme of dimension at most one, the Euler characteristics of a line-bundle
-class truncated below `n ≥ 2` all agree. -/
-private lemma eulerCharBelow_eq_two [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
-    (hX : topologicalKrullDim X ≤ 1) (a : LineBundleClass X) {n : ℕ} (hn : 2 ≤ n) :
-    LineBundleClass.eulerCharBelow k a n = LineBundleClass.eulerCharBelow k a 2 := by
-  have := Scheme.isProjectiveOver_of_topologicalKrullDim_le_one (k := k) hX
-  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  induction n, hn using Nat.le_induction with
-  | base => rfl
-  | succ n hn ih =>
-    have hlt : topologicalKrullDim X < (n : ℕ) :=
-      hX.trans_lt (by exact_mod_cast (show 1 < n by omega))
-    have := Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k L.obj hlt
-    rw [LineBundleClass.eulerCharBelow_mk] at ih ⊢
-    rw [Scheme.Modules.eulerCharBelow_succ, Module.finrank_zero_of_subsingleton, Nat.cast_zero,
-      mul_zero, add_zero, ih]
-
-variable [IsProper (X ↘ Spec (.of k))]
 
 /-- The classes `c` for which twisting by `c` does not change the difference between the Euler
 characteristics truncated below `n` and below `3`. -/
@@ -252,7 +233,8 @@ private lemma mk_toInvertibleSheaf_mem_truncationInvariantClasses {n : ℕ} (hn 
     (hdim.trans_lt (by exact_mod_cast (show 1 < m by omega))) a
   have h₂ := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k (n := 2)
     (hdim.trans_lt (by decide)) a
-  rw [eulerCharBelow_eq_two k hdim _ (show 2 ≤ m by omega)] at h₁
+  rw [LineBundleClass.eulerCharBelow_eq_two_of_topologicalKrullDim_le_one k hdim _
+    (show 2 ≤ m by omega)] at h₁
   linarith
 
 variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]

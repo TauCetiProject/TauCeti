@@ -9,12 +9,11 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
-import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.LocallyConstant
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.NumericallyTrivial
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
-import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericallyTrivial.Pullback
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
@@ -90,42 +89,6 @@ private lemma classIntersectionNumber_pullback_eq_zero_of_finiteDimensional [Fin
   rw [numericallyEquivalent_iff_numericallyTrivial_of_smooth, mul_one]
   exact h.inv
 
-omit [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
-  [GeometricallyIntegral (X ↘ Spec (.of k))] in
-/-- A line-bundle class `c` on the base change `Y` of `X` along `K / k` spreads out: there are an
-affine scheme `U` of finite type over `k`, a point `u : Spec K ⟶ U` and a class `b` on `X ×_k U`
-such that `Y` is the fibre at `u` of `X ×_k U ⟶ U`, compatibly with the projections to `X`, and `c`
-is the restriction of `b`. -/
-private lemma exists_isPullback_finiteType
-    (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of k))
-      (Spec.map (CommRingCat.ofHom (algebraMap k K)))) (c : LineBundleClass Y) :
-    ∃ (U : Over (Spec (.of k))) (_ : IsAffineHom U.hom) (_ : LocallyOfFiniteType U.hom)
-      (u : Spec (.of K) ⟶ U.left) (h : Y ⟶ pullback U.hom (X ↘ Spec (.of k)))
-      (b : LineBundleClass (pullback U.hom (X ↘ Spec (.of k)))),
-      IsPullback h (Y ↘ Spec (.of K)) (pullback.fst U.hom (X ↘ Spec (.of k))) u ∧
-        h ≫ pullback.snd U.hom (X ↘ Spec (.of k)) = g ∧ LineBundleClass.pullback h b = c := by
-  let x := X ↘ Spec (.of k)
-  let β : Spec (.of K) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  obtain ⟨U, hU, hU', ι, b, hb⟩ := exists_lineBundleClass_pullback_finiteType x β
-    (LineBundleClass.pullback H.flip.isoPullback.inv c)
-  have hι : ι.left ≫ U.hom = β := Over.w ι
-  let h : Y ⟶ pullback U.hom x :=
-    pullback.lift ((Y ↘ Spec (.of K)) ≫ ι.left) g (by rw [Category.assoc, hι]; exact H.w.symm)
-  have hhb : LineBundleClass.pullback h b = c := by
-    have hh : h = H.flip.isoPullback.hom ≫ ((Over.pullback x).map ι).left := by
-      apply pullback.hom_ext
-      · simp only [h, pullback.lift_fst, Category.assoc, Over.pullback_map_left]
-        exact (H.flip.isoPullback_hom_fst_assoc _).symm
-      · simp only [h, pullback.lift_snd, Category.assoc, Over.pullback_map_left]
-        exact H.flip.isoPullback_hom_snd.symm
-    rw [hh, ← LineBundleClass.pullback_comp, hb, LineBundleClass.pullback_comp, Iso.hom_inv_id,
-      LineBundleClass.pullback_id]
-  have hhq : h ≫ pullback.snd U.hom x = g := pullback.lift_snd _ _ _
-  refine ⟨U, hU, hU', ι.left, h, b, ?_, hhq, hhb⟩
-  refine .of_right (t := (IsPullback.of_hasPullback U.hom x).flip) ?_ (pullback.lift_fst _ _ _)
-  rw [hhq, hι]
-  exact H
-
 /-- The pullback of a numerically trivial class along an arbitrary extension of the ground field is
 numerically trivial. The class `c` spreads out over an affine scheme of finite type over `k`, and
 intersection numbers in the resulting family are computed at a closed point. -/
@@ -135,7 +98,8 @@ private lemma classIntersectionNumber_pullback_eq_zero
     {t : LineBundleClass X} (ht : LineBundleClass.NumericallyTrivial k (X ↘ Spec (.of k)) t)
     (c : LineBundleClass Y) :
     classIntersectionNumber K Y (LineBundleClass.pullback g t) c = 0 := by
-  obtain ⟨U, _, _, u, h, b, Hh, hhq, hhb⟩ := exists_isPullback_finiteType H c
+  obtain ⟨U, _, _, u, h, b, Hh, hhq, -, hhb⟩ :=
+    exists_isPullback_lineBundleClass_pullback_finiteType H c
   -- `f : X ×_k U ⟶ U` is a family of surfaces, and `Y` is its fibre at the point `u` of `U`.
   let f := pullback.fst U.hom (X ↘ Spec (.of k))
   let q := pullback.snd U.hom (X ↘ Spec (.of k))
