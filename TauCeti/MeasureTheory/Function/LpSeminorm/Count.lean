@@ -35,6 +35,8 @@ integral kernels, be read as estimates in `lp`.
 * `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
   `MeasureTheory.eLpNorm_equivMapDomain_count`: reindexing by an equivalence, such as the
   reflection `i ↦ -i`, preserves these seminorms, also for finitely supported functions.
+* `MeasureTheory.eLpNorm_comp_count_of_support_subset`, `MeasureTheory.eLpNorm_embDomain_count`:
+  so does reindexing along an injective map whose range contains the support.
 * `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞` for
   `p ≠ 0`.
 * `MeasureTheory.eLpNorm_count_indicator_singleton_le`: a function supported on one point `a`
@@ -100,6 +102,37 @@ theorem eLpNorm_equivMapDomain_count {β : Type*} [MeasurableSpace β] [Measurab
     [Countable β] [Zero ε] (e : α ≃ β) (c : α →₀ ε) :
     eLpNorm (c.equivMapDomain e) p count = eLpNorm c p count := by
   simpa only [← Finsupp.equivMapDomain_apply] using eLpNorm_comp_equiv_count e.symm c
+
+/-- Reindexing along an injective map whose range contains the support preserves the `L^p`
+seminorm for the counting measure. -/
+theorem eLpNorm_comp_count_of_support_subset {β : Type*} [MeasurableSpace β]
+    [MeasurableSingletonClass β] [Countable β] {e : β → α} (he : Function.Injective e)
+    {f : α → E} (hf : Function.support f ⊆ range e) :
+    eLpNorm (fun i ↦ f (e i)) p count = eLpNorm f p count := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rw [eLpNorm_exponent_zero .of_discrete, eLpNorm_exponent_zero .of_discrete]
+  rcases eq_or_ne p ∞ with rfl | hp
+  · rw [eLpNorm_count_top, eLpNorm_count_top]
+    refine le_antisymm (iSup_le fun i ↦ le_iSup (fun j ↦ ‖f j‖ₑ) (e i)) (iSup_le fun j ↦ ?_)
+    by_cases hj : f j = 0
+    · simp [hj]
+    obtain ⟨i, rfl⟩ := hf hj
+    exact le_iSup (fun i ↦ ‖f (e i)‖ₑ) i
+  · rw [eLpNorm_count_eq_tsum hp0 hp, eLpNorm_count_eq_tsum hp0 hp,
+      he.tsum_eq (f := fun j ↦ ‖f j‖ₑ ^ p.toReal) fun j hj ↦ hf fun h ↦ hj (by
+        simp [h, ENNReal.toReal_pos hp0 hp])]
+
+/-- Transporting a finitely supported function along an embedding (`Finsupp.embDomain`)
+preserves its `L^p` seminorm for the counting measure. -/
+theorem eLpNorm_embDomain_count {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
+    [Countable β] (e : β ↪ α) (c : β →₀ E) :
+    eLpNorm (c.embDomain e) p count = eLpNorm c p count := by
+  rw [← eLpNorm_comp_count_of_support_subset e.injective (f := c.embDomain e)]
+  · simp only [Finsupp.embDomain_apply_self]
+  · intro j hj
+    rw [Function.mem_support, ← Finsupp.mem_support_iff, Finsupp.support_embDomain] at hj
+    obtain ⟨i, -, rfl⟩ := Finset.mem_map.mp hj
+    exact mem_range_self i
 
 /-- For `p ≠ 0`, a function lies in `ℓ^p` exactly when its `L^p` seminorm for the counting
 measure is finite. -/
