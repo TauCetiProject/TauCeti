@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
@@ -51,7 +52,9 @@ pass from the fibres over `S` to the fibres over `Y`.
   morphisms locally of finite type
   (`AlgebraicGeometry.Scheme.Hom.locallyOfFiniteType_fiberToSpecResidueField`).
 * `AlgebraicGeometry.Scheme.Hom.isIntegralHom_fiberToSpecResidueField` gives integrality of
-  the fibre structure maps over the residue fields when `f` is integral.
+  the fibre structure maps over the residue fields when `f` is integral, and
+  `AlgebraicGeometry.Scheme.Hom.isFinite_fiberToSpecResidueField` gives finiteness when `f` is
+  finite.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
 * `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_fiberι`: the embedding of the fibre over a
@@ -120,6 +123,12 @@ instance isIntegralHom_fiberToSpecResidueField (f : X ⟶ Y) [IsIntegralHom f] (
     IsIntegralHom (f.fiberToSpecResidueField y) :=
   -- The structure map is the second projection in the defining pullback of the fibre.
   inferInstanceAs (IsIntegralHom (pullback.snd f (Y.fromSpecResidueField y)))
+
+/-- The structure morphism of a fibre of a finite morphism is finite. -/
+instance isFinite_fiberToSpecResidueField (f : X ⟶ Y) [IsFinite f] (y : Y) :
+    IsFinite (f.fiberToSpecResidueField y) :=
+  -- The structure map is the second projection in the defining pullback of the fibre.
+  inferInstanceAs (IsFinite (pullback.snd f (Y.fromSpecResidueField y)))
 
 /-- The embedding `f⁻¹(s) ⟶ X` of the fibre of `f : X ⟶ S` over `s` is an isomorphism when
 `Spec κ(s) ⟶ S` is one: it is the base change of `Spec κ(s) ⟶ S` along `f`. -/

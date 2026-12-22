@@ -11,13 +11,13 @@ public import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Finite
 import TauCeti.AlgebraicGeometry.Fibers.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.Field
 import TauCeti.RingTheory.Length
 
 /-!
@@ -100,19 +100,10 @@ theorem pullbackMultiplicity_fiberι_of_isPullback {X' Y' : Scheme.{u}}
     (f.fiberToSpecResidueField (g y')) s := H.isPullback_fiberBaseChangeMap y'
   have : Flat (H.toCommSq.fiberBaseChangeMap y') :=
     MorphismProperty.of_isPullback H'.flip (inferInstance : Flat s)
-  -- The map `s` of spectra of fields has multiplicity one.
-  have hs (t) : pullbackMultiplicity s t = 1 := by
-    refine (pullbackMultiplicity_of_field (K := Y.residueField (g y')) s
-      (s.isFiberGenericPoint_of_injective
-        (fun a b _ ↦ Subsingleton.elim a b) t)).trans ?_
-    have : IsSimpleOrder (Ideal ((Spec (Y'.residueField y')).presheaf.stalk t)) :=
-      Ring.isField_iff_isSimpleOrder_ideal.mp (Spec.isField_stalk t)
-    have : IsSimpleModule ((Spec (Y'.residueField y')).presheaf.stalk t)
-        ((Spec (Y'.residueField y')).presheaf.stalk t) := (isSimpleModule_iff _ _).mpr this
-    rw [Module.length_eq_one, ENat.toNat_one]
   have h := pullbackMultiplicity_comp (H.toCommSq.fiberBaseChangeMap y')
     (f.fiberToSpecResidueField (g y')) w
-  rw [H'.w, pullbackMultiplicity_comp, hs, one_mul] at h
+  rw [H'.w, pullbackMultiplicity_comp, pullbackMultiplicity_SpecMap_of_field
+    (K := Y.residueField (g y')) (L := Y'.residueField y'), one_mul] at h
   rw [← pullbackMultiplicity_fiberToSpecResidueField, h,
     pullbackMultiplicity_fiberToSpecResidueField]
 
@@ -123,8 +114,6 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree (f : X ⟶ Y) [IsFinit
     (y : Y) :
     ∑ᶠ x ∈ f ⁻¹' {y}, pullbackMultiplicity f x * f.residueDegree x = f.finrank y := by
   let p : f.fiber y ⟶ Spec (.of (Y.residueField y)) := f.fiberToSpecResidueField y
-  have : IsFinite p :=
-    inferInstanceAs (IsFinite (Limits.pullback.snd f (Y.fromSpecResidueField y)))
   have h := f.finrank_pullback_snd (Y.fromSpecResidueField y) (closedPoint (Y.residueField y))
   replace h := h.trans (congrArg f.finrank (Y.fromSpecResidueField_apply y _))
   rw [← h, ← f.range_fiberι, finsum_mem_range (f.fiberι y).isEmbedding.injective]
@@ -225,8 +214,6 @@ theorem residueDegree_ne_zero_of_isPullback (k : Type u) [Field k] {X' Y' : Sche
     exact ENat.natCast_ne_top _
   have h3 : Order.height (g.asFiber (f' x')) = 0 :=
     (WithTop.add_left_inj hfin).mp (h2.trans (add_zero _).symm)
-  have : LocallyOfFiniteType (g.fiberToSpecResidueField (g (f' x'))) :=
-    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd g _))
   have := (g.fiberToSpecResidueField (g (f' x'))).residueDegree_ne_zero_of_isClosed
     (Scheme.height_eq_zero_iff_isClosed_singleton.mp h3)
   rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g.fiber_fac (g (f' x'))).symm, g.fiberι_asFiber]
@@ -305,8 +292,7 @@ theorem map_height_pullback_of_isPullback {R : Type*} [Semiring R] [IsLocallyNoe
     simp [F, mul_assoc]
   rw [finsum_mem_congr rfl h3, ← AddMonoidHom.map_finsum_mem' _ hfin'',
     finsum_mem_pullbackMultiplicity_mul_residueDegree_of_pureRelativeDimension k H n hy'.symm]
-  rw [AddMonoidHom.mulRight_apply, mul_assoc, ← Nat.cast_mul, mul_comm (g.residueDegree y'),
-    AddMonoidHom.comp_apply, Nat.coe_castAddMonoidHom, AddMonoidHom.coe_mulLeft]
+  simp [mul_assoc, Nat.cast_comm]
 
 end map
 

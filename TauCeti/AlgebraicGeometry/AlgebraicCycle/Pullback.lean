@@ -98,6 +98,19 @@ lemma pullbackMultiplicity_of_field {K : Type u} [Field K] (p : X ⟶ Spec (.of 
     IsLocalRing.isField_iff_maximalIdeal_eq.mp (Spec.isField_stalk _), Ideal.map_bot,
     (Submodule.quotEquivOfEqBot _ rfl).length_eq]
 
+/-- A morphism between spectra of fields has multiplicity one. -/
+lemma pullbackMultiplicity_SpecMap_of_field {K L : Type u} [Field K] [Field L]
+    (φ : CommRingCat.of K ⟶ .of L) (t : Spec (.of L)) :
+    pullbackMultiplicity (Spec.map φ) t = 1 := by
+  rw [pullbackMultiplicity_of_field _ ((Spec.map φ).isFiberGenericPoint_of_injective
+    (fun a b _ ↦ Subsingleton.elim a b) t)]
+  -- The local ring of `Spec L` is a field, so it has length one over itself.
+  have : IsSimpleOrder (Ideal ((Spec (.of L)).presheaf.stalk t)) :=
+    Ring.isField_iff_isSimpleOrder_ideal.mp (Spec.isField_stalk t)
+  have : IsSimpleModule ((Spec (.of L)).presheaf.stalk t) ((Spec (.of L)).presheaf.stalk t) :=
+    (isSimpleModule_iff _ _).mpr this
+  rw [Module.length_eq_one, ENat.toNat_one]
+
 /-- Along an open immersion every multiplicity is one. -/
 @[simp]
 lemma pullbackMultiplicity_eq_one_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f]

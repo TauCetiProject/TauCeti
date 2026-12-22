@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Mono
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Field
 
 /-!
@@ -114,9 +114,8 @@ private lemma map_maximalIdeal_le_ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z 
   refine (congrArg ((f.fiberToSpecResidueField y).stalkMap z).hom ?_).trans (map_zero _)
   -- The first map is a local homomorphism to a field.
   refine by_contra fun h0 ↦ (IsLocalRing.mem_maximalIdeal a).mp ha ?_
-  have h2 := (Y.fromSpecResidueField y).prop (f.fiberToSpecResidueField y z)
-  have : IsLocalHom φ.hom :=
-    @CommRingCat.isLocalHom_comp _ _ _ _ _ h2 (isLocalHom_of_iso _)
+  have := (Y.fromSpecResidueField y).prop (f.fiberToSpecResidueField y z)
+  have : IsLocalHom φ.hom := inferInstance
   obtain ⟨b, hb⟩ := (Spec.isField_stalk _).mul_inv_cancel h0
   exact (isUnit_map_iff φ.hom a).mp (.of_mul_eq_one b hb)
 

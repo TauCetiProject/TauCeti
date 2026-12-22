@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.Topology.NoetherianSpace
 public import Mathlib.Topology.Sober
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.Topology.Sober
 
 /-!
@@ -96,12 +97,6 @@ lemma isFiberGenericPoint_iff_forall_specializes (f : X ⟶ Y) (x : X) :
   rw [isFiberGenericPoint_iff, TauCeti.mem_genericPoints_iff, Subtype.forall]
   refine forall_congr' fun z ↦ forall_congr' fun _ ↦ ?_
   rw [subtype_specializes_iff, Subtype.ext_iff]
-
-/-- The embedding of the fibre over `y` sends its points to points over `y`. -/
-@[simp]
-lemma apply_fiberι (f : X ⟶ Y) (y : Y) (z : f.fiber y) : f (f.fiberι y z) = y := by
-  rw [← Set.mem_singleton_iff, ← Set.mem_preimage, ← f.range_fiberι]
-  exact Set.mem_range_self z
 
 /-- A point of a fibre is generic in the fibre over the residue field exactly when it is a generic
 point of its fibre in the total space. -/
