@@ -9,13 +9,14 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.MatrixConstructions
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Constructions
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Elementary
 
 /-!
 # Coefficient matrices of tensor powers of a comodule
 
 Let `V` be a finitely generated right comodule over a bialgebra `C`, with a basis `b` indexed by
-`ι`. The tensor power `tensorPow V n` has the monomial basis `FGComoduleCat.tensorPowBasis b n`,
+`ι`. The tensor power `tensorPow V n` has the monomial basis `Module.Basis.tensorPowBasis b n`,
 indexed by the words `Fin n → ι`. If `c` is the coefficient matrix of `b`, the entry of the
 coefficient matrix of `tensorPowBasis b n` at the words `v` and `w` is the ordered product
 `c (v 0) (w 0) * c (v 1) (w 1) * ⋯`. When `C` is commutative this is the `n`-th Kronecker power of
@@ -23,18 +24,18 @@ the coefficient matrix of `b`.
 
 Together with `Module.Basis.map_coact_iff_coefficientMatrix`, which says that a linear map is a
 morphism of comodules exactly when its matrix intertwines the coefficient matrices, this turns
-questions about morphisms between tensor powers of `V` into questions about scalar matrices
+questions about morphisms between tensor powers of `V` into questions about matrices over `R`
 intertwining Kronecker powers of one matrix.
 
 ## Main definitions
 
-* `TauCeti.FGComoduleCat.tensorPowBasis`: the monomial basis of a tensor power.
+* `Module.Basis.tensorPowBasis`: the monomial basis of a tensor power.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.coefficientMatrix_tensorPowBasis_apply`: the entries of the coefficient
+* `Module.Basis.coefficientMatrix_tensorPowBasis_apply`: the entries of the coefficient
   matrix of a tensor power are ordered products.
-* `TauCeti.FGComoduleCat.coefficientMatrix_tensorPowBasis`: over a commutative bialgebra the
+* `Module.Basis.coefficientMatrix_tensorPowBasis`: over a commutative bialgebra the
   coefficient matrix of a tensor power is a Kronecker power.
 
 ## References
@@ -45,14 +46,12 @@ intertwining Kronecker powers of one matrix.
 
 public section
 
-open CategoryTheory MonoidalCategory Module
+open CategoryTheory MonoidalCategory TauCeti
 open scoped TensorProduct
 
-namespace TauCeti
+namespace Module.Basis
 
 universe u v
-
-namespace FGComoduleCat
 
 variable {R : Type u} [CommSemiring R] {C : Type v} {ι : Type*}
 
@@ -61,10 +60,10 @@ section Semiring
 /- `tensorPow V 0` and `tensorPow V (n + 1)` reduce to `𝟙_ _` and `V ⊗ tensorPow V n`
 (`tensorPow_zero`, `tensorPow_succ`), and the monoidal structure of `FGComoduleCat` takes these to
 be `R` with the trivial coaction and the module `V ⊗[R] tensorPow V n` with the coaction
-`Comodule.tensor`. The type ascriptions below use these reducible identifications of modules. They
+`Comodule.tensor`. The type ascriptions below use these identifications of modules. They
 cannot be rewritten along, as the types of the bases depend on them. The evaluation lemmas of
-`tensorPowBasis` are not `simp` lemmas: `simp` does not match their left sides through these
-identifications. -/
+`tensorPowBasis` are not `simp` lemmas: the `simpNF` linter reports that `simp` cannot rewrite their
+left sides with them. -/
 
 variable [Semiring C] [Bialgebra R C] {V : FGComoduleCat.{u, v, u} R C}
 
@@ -80,6 +79,11 @@ noncomputable def tensorPowBasis (b : Basis ι R V) :
 theorem tensorPowBasis_zero_apply (b : Basis ι R V) (w : Fin 0 → ι) :
     tensorPowBasis b 0 w = (1 : R) :=
   Basis.singleton_apply _ _ _
+
+/-- The coordinate of a scalar in the monomial basis of the zeroth tensor power is the scalar. -/
+theorem tensorPowBasis_zero_repr (b : Basis ι R V) (x : R) (w : Fin 0 → ι) :
+    (tensorPowBasis b 0).repr x w = x :=
+  Basis.singleton_repr _ _ _ _
 
 /-- The monomial basis vector of a word is the tensor product of the basis vector of its first
 letter and the monomial basis vector of the remaining word. -/
@@ -107,7 +111,7 @@ theorem coefficientMatrix_tensorPowBasis_apply (b : Basis ι R V) :
         (List.ofFn fun i ↦ Comodule.coefficientMatrix (C := C) b (v i) (w i)).prod
   | 0, v, w => by
     classical
-    have h := congrFun₂ (Comodule.coefficientMatrix_trivial (C := C)
+    have h := congrFun₂ (coefficientMatrix_trivial (C := C)
       (Basis.singleton (Fin 0 → ι) R)) v w
     rw [Subsingleton.elim v w, Matrix.one_apply_eq] at h
     rw [List.ofFn_zero, List.prod_nil, Subsingleton.elim v w]
@@ -119,10 +123,10 @@ theorem coefficientMatrix_tensorPowBasis_apply (b : Basis ι R V) :
     have h : Comodule.coefficientMatrix (C := C) (tensorPowBasis b (n + 1)) v w =
         Comodule.coefficientMatrix (C := C) b (v 0) (w 0) *
           Comodule.coefficientMatrix (C := C) (tensorPowBasis b n) (Fin.tail v) (Fin.tail w) :=
-      (congrFun₂ (Comodule.coefficientMatrix_reindex (C := C)
+      (congrFun₂ (coefficientMatrix_reindex (C := C)
         (M := ↥(V ⊗ tensorPow V n)) (Basis.tensorProduct b (tensorPowBasis b n))
         (Fin.consEquiv fun _ ↦ ι)) v w).trans
-        (congrFun₂ (Comodule.coefficientMatrix_tensorProduct (C := C) b (tensorPowBasis b n))
+        (congrFun₂ (coefficientMatrix_tensorProduct (C := C) b (tensorPowBasis b n))
           (v 0, Fin.tail v) (w 0, Fin.tail w))
     rw [h, coefficientMatrix_tensorPowBasis_apply b n, List.ofFn_succ, List.prod_cons]
     simp only [Fin.tail_def]
@@ -139,6 +143,4 @@ theorem coefficientMatrix_tensorPowBasis (b : Basis ι R V) (n : ℕ) :
   ext v w
   rw [coefficientMatrix_tensorPowBasis_apply, Matrix.kroneckerPower_apply, List.prod_ofFn]
 
-end FGComoduleCat
-
-end TauCeti
+end Module.Basis
