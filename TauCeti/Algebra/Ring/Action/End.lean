@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Action.End
 
 /-!
-# The kernel of the automorphism representation of a group acting on a ring
+# Endomorphism representations of actions on rings
 
 A group `G` acting on a semiring `S` by ring automorphisms is represented by
 `MulSemiringAction.toRingAut G S`. This file reads off the kernel of that representation: an
@@ -20,6 +20,8 @@ acts faithfully by `R`-algebra maps, the action is already determined by where i
 
 ## Main results
 
+* `TauCeti.MulSemiringAction.mapAlgEnd` transports an action through a functorial construction
+  on ring endomorphisms when the transported action fixes the target scalars.
 * `TauCeti.MulSemiringAction.mem_ker_toRingAut_iff`: membership in the kernel is acting trivially
   on every element.
 * `TauCeti.MulSemiringAction.ker_toRingAut_eq_bot`: a faithful action is a faithful
@@ -33,6 +35,40 @@ acts faithfully by `R`-algebra maps, the action is already determined by where i
 public section
 
 namespace TauCeti.MulSemiringAction
+
+variable {O A B : Type*} [Semiring O] [CommSemiring A] [Semiring B] [Algebra A B]
+
+/-- Transport an action through a map of ring endomorphisms preserving identity and
+composition, when the resulting endomorphisms fix the scalars. -/
+def mapAlgEnd (G : Type*) [Monoid G] [MulSemiringAction G O]
+    (f : (O →+* O) → (B →+* B))
+    (hid : f (RingHom.id O) = RingHom.id B)
+    (hcomp : ∀ g k, f (g.comp k) = (f g).comp (f k))
+    (hscalar : ∀ (g : G) a,
+      f (MulSemiringAction.toRingHom G O g) (algebraMap A B a) = algebraMap A B a) :
+    G →* (B →ₐ[A] B) where
+  toFun g := { f (MulSemiringAction.toRingHom G O g) with commutes' := hscalar g }
+  map_one' := by
+    have h : MulSemiringAction.toRingHom G O 1 = RingHom.id O := RingHom.ext (one_smul G)
+    ext x
+    simp only [AlgHom.coe_mk, h, hid, RingHom.id_apply, AlgHom.one_apply]
+  map_mul' g k := by
+    have h : MulSemiringAction.toRingHom G O (g * k) =
+        (MulSemiringAction.toRingHom G O g).comp (MulSemiringAction.toRingHom G O k) :=
+      RingHom.ext (mul_smul g k)
+    ext x
+    simp only [AlgHom.coe_mk, h, hcomp, RingHom.comp_apply, AlgHom.mul_apply]
+
+@[simp]
+theorem mapAlgEnd_apply_apply (G : Type*) [Monoid G] [MulSemiringAction G O]
+    (f : (O →+* O) → (B →+* B))
+    (hid : f (RingHom.id O) = RingHom.id B)
+    (hcomp : ∀ g k, f (g.comp k) = (f g).comp (f k))
+    (hscalar : ∀ (g : G) a,
+      f (MulSemiringAction.toRingHom G O g) (algebraMap A B a) = algebraMap A B a)
+    (g : G) (x : B) :
+    mapAlgEnd G f hid hcomp hscalar g x = f (MulSemiringAction.toRingHom G O g) x :=
+  (rfl)
 
 variable {G : Type*} [Group G] {S : Type*} [Semiring S] [MulSemiringAction G S]
 
