@@ -327,9 +327,9 @@ theorem not_isCompl_center_derivedSeries_upperTriangularGroup :
   have hcenter : LieAlgebra.center ℝ 𝔟 ≤ I := fun X hX ↦ by
     have h := congrArg (fun Z : 𝔟 ↦ Z.val 0 1)
       ((LieModule.mem_maxTrivSubmodule ℝ 𝔟 𝔟 X).1 hX ⟨single 0 1 1, hmem.2 (by simp)⟩)
-    have h' : X.val 1 1 - X.val 0 0 = 0 := by
+    have h' : 0 = X.val 1 1 - X.val 0 0 := by
       simpa [Ring.lie_def, Matrix.mul_apply, Fin.sum_univ_two] using h.symm
-    exact hI.2 (sub_eq_zero.1 h').symm
+    exact hI.2 (sub_eq_zero.1 h'.symm).symm
   have hderived : LieAlgebra.derivedSeries ℝ 𝔟 1 ≤ I :=
     (LieSubmodule.lie_le_iff _ _ _).2 fun X _ Y _ ↦ hI.2 ((hlie X Y).1.trans (hlie X Y).2.symm)
   intro h
