@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LocalLimit.TriangularArray
-public import Mathlib.Probability.Distributions.Bernoulli
-import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Two-point laws in the local limit theorem for triangular arrays
@@ -48,11 +46,12 @@ theorem variance_bernoulliMeasure_half {x y : ℤ} (h : x = y + 2) :
   ring
 
 /-- The success probability `j / (2j + 1)` of row `j`. -/
-noncomputable def rowProb (j : ℕ) : I :=
+private noncomputable def rowProb (j : ℕ) : I :=
   ⟨j / (2 * j + 1), by positivity, div_le_one_of_le₀ (by linarith [j.cast_nonneg (α := ℝ)])
     (by positivity)⟩
 
-theorem tendsto_rowProb : Tendsto rowProb atTop (𝓝 half) := by
+/-- The success probabilities `j / (2j + 1)` tend to `1 / 2`. -/
+private theorem tendsto_rowProb : Tendsto rowProb atTop (𝓝 half) := by
   rw [tendsto_subtype_rng]
   have h := (tendsto_natCast_div_add_atTop (2⁻¹ : ℝ)).const_mul 2⁻¹
   rw [mul_one] at h

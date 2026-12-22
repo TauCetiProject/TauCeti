@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
+import TauCeti.MeasureTheory.Group.Convolution.Translation
 
 /-!
 # Integer laws of maximal span one
@@ -36,6 +38,10 @@ any coset representative, and most of the API below is the case `d = 1` of the s
 * `MeasureTheory.Measure.HasMaximalSpan.hasMaximalSpanOne_map_sub_ediv`: the reduction to span
   one, the image of a measure of maximal span `d` on `c + dℤ` under `k ↦ (k - c) / d` has maximal
   span one.
+* `MeasureTheory.Measure.map_add_mul_map_sub_ediv`, `MeasureTheory.Measure.map_sub_ediv_singleton`
+  and `MeasureTheory.Measure.measureReal_convolutionPower_add_mul`: for any measure on `c + dℤ`,
+  the image under `k ↦ (k - c) / d` determines the measure, and the masses of its points and of
+  the points of its convolution powers are those of the measure at the corresponding points.
 * `MeasureTheory.Measure.hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero`: the condition
   in terms of atoms: every coset `b + hℤ`, `h ≥ 2`, misses an atom of `μ`.
 * `MeasureTheory.Measure.hasMaximalSpanOne_iff_closure_sub_eq_top`: `μ` has maximal span one if
@@ -132,6 +138,44 @@ theorem hasMaximalSpanOne_bernoulliMeasure_iff {x y : ℤ} {p : I} :
   rw [← hasMaximalSpan_one_iff (c := x), hasMaximalSpan_bernoulliMeasure_iff]
   refine ⟨fun ⟨_, hp₀, hp₁, h1, _⟩ ↦ ⟨h1.symm, hp₀, hp₁⟩, fun ⟨h1, hp₀, hp₁⟩ ↦
     ⟨fun hxy ↦ by simp [hxy] at h1, hp₀, hp₁, h1.symm, by simp⟩⟩
+
+section Rescale
+
+variable {c d : ℤ}
+
+/-- A measure on `c + dℤ` is the image under `j ↦ c + d j` of its image under
+`k ↦ (k - c) / d`. -/
+theorem map_add_mul_map_sub_ediv (h : ∀ᵐ k ∂μ, d ∣ k - c) :
+    (μ.map fun k ↦ (k - c) / d).map (fun j ↦ c + d * j) = μ := by
+  rw [Measure.map_map .of_discrete .of_discrete]
+  conv_rhs => rw [← Measure.map_id (μ := μ)]
+  refine Measure.map_congr ?_
+  filter_upwards [h] with k hk
+  simp [Int.mul_ediv_cancel' hk]
+
+/-- The image of a measure on `c + dℤ` under `k ↦ (k - c) / d` gives `j` the mass of `c + d j`. -/
+theorem map_sub_ediv_singleton (hd : d ≠ 0) (h : ∀ᵐ k ∂μ, d ∣ k - c) (j : ℤ) :
+    (μ.map fun k ↦ (k - c) / d) {j} = μ {c + d * j} := by
+  conv_rhs => rw [← map_add_mul_map_sub_ediv h]
+  rw [Measure.map_apply (f := fun j ↦ c + d * j) .of_discrete (measurableSet_singleton _)]
+  congr 1
+  ext i
+  simp [hd]
+
+/-- The convolution powers of a measure on `c + dℤ` at `n c + d k` are those of its image under
+`k ↦ (k - c) / d` at `k`. -/
+theorem measureReal_convolutionPower_add_mul [SFinite μ] (hd : d ≠ 0)
+    (h : ∀ᵐ k ∂μ, d ∣ k - c) (n : ℕ) (k : ℤ) :
+    (μ.convolutionPower n).real {n * c + d * k} =
+      ((μ.map fun k ↦ (k - c) / d).convolutionPower n).real {k} := by
+  have hpow := convolutionPower_map_smul_add (μ.map fun k ↦ (k - c) / d) d c n
+  simp only [smul_eq_mul, nsmul_eq_mul, add_comm (d * _), map_add_mul_map_sub_ediv h] at hpow
+  rw [hpow, map_measureReal_apply .of_discrete (measurableSet_singleton _)]
+  congr 1
+  ext j
+  simp [hd]
+
+end Rescale
 
 /-- **Reduction to span one.** If `μ` has maximal span `d` on `c + dℤ`, then its image under the
 affine change of variable `k ↦ (k - c) / d` has maximal span one. The division is exact

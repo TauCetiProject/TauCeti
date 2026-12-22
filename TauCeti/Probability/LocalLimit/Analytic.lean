@@ -115,14 +115,14 @@ theorem integrable_norm_indicator_Icc_pow_sub (hχ : Measurable χ) (hg : Integr
       rw [norm_norm]
       exact norm_indicator_Icc_pow_sub_le hsmall n u)
 
-/-- **Dominated convergence on the central window.** Let `χ i` be measurable functions and
-`N i → ∞` along a countably generated filter, with `χᵢ(u / √Nᵢ)^Nᵢ → g(u)` pointwise, for an
-integrable `g`, and eventually `‖χᵢ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where `δ, c > 0`. Then
-`∫ ‖1_{|u| ≤ δ√Nᵢ} χᵢ(u / √Nᵢ)^Nᵢ - g(u)‖ du → 0`. The case of one function `χ` is
-`χ i = χ`, `N = id`. -/
+/-- **Dominated convergence on the central window.** Let `χ i` be eventually measurable functions
+and `N i → ∞` along a countably generated filter, with `χᵢ(u / √Nᵢ)^Nᵢ → g(u)` for almost every
+`u`, for an integrable `g`, and eventually `‖χᵢ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where
+`δ, c > 0`. Then `∫ ‖1_{|u| ≤ δ√Nᵢ} χᵢ(u / √Nᵢ)^Nᵢ - g(u)‖ du → 0`. The case of one function `χ`
+is `χ i = χ`, `N = id`. -/
 theorem tendsto_integral_norm_indicator_Icc_pow_sub [l.IsCountablyGenerated] {χ : ι → ℝ → ℂ}
-    (hN : Tendsto N l atTop) (hχ : ∀ i, Measurable (χ i)) (hg : Integrable g)
-    (hlim : ∀ u, Tendsto (fun i ↦ χ i (u / √(N i)) ^ N i) l (𝓝 (g u))) (hδ : 0 < δ) (hc : 0 < c)
+    (hN : Tendsto N l atTop) (hχ : ∀ᶠ i in l, Measurable (χ i)) (hg : Integrable g)
+    (hlim : ∀ᵐ u, Tendsto (fun i ↦ χ i (u / √(N i)) ^ N i) l (𝓝 (g u))) (hδ : 0 < δ) (hc : 0 < c)
     (hsmall : ∀ᶠ i in l, ∀ v, |v| ≤ δ → ‖χ i v‖ ≤ Real.exp (-c * v ^ 2)) :
     Tendsto (fun i ↦ ∫ u, ‖(Set.Icc (-(δ * √(N i))) (δ * √(N i))).indicator
       (fun u ↦ χ i (u / √(N i)) ^ N i) u - g u‖) l (𝓝 0) := by
@@ -132,14 +132,15 @@ theorem tendsto_integral_norm_indicator_Icc_pow_sub [l.IsCountablyGenerated] {χ
     (F := fun i u ↦ ‖(Set.Icc (-(δ * √(N i))) (δ * √(N i))).indicator
       (fun u ↦ χ i (u / √(N i)) ^ N i) u - g u‖) (f := fun _ ↦ (0 : ℝ))
     (fun u ↦ Real.exp (-c * u ^ 2) + ‖g u‖)
-    (hsmall.mono fun i hi ↦ (integrable_norm_indicator_Icc_pow_sub (hχ i) hg hc hi (N i)).1)
+    ((hχ.and hsmall).mono fun i hi ↦
+      (integrable_norm_indicator_Icc_pow_sub hi.1 hg hc hi.2 (N i)).1)
     (hsmall.mono fun i hi ↦ .of_forall fun u ↦ ?_)
-    ((integrable_exp_neg_mul_sq hc).add hg.norm) (.of_forall fun u ↦ ?_)
+    ((integrable_exp_neg_mul_sq hc).add hg.norm) (hlim.mono fun u hu ↦ ?_)
   · simpa using key
   · rw [norm_norm]
     exact norm_indicator_Icc_pow_sub_le hi (N i) u
   · -- Eventually `u` lies in the window, where the integrand tends to `‖g u - g u‖ = 0`.
-    have h := ((hlim u).sub_const (g u)).norm
+    have h := (hu.sub_const (g u)).norm
     rw [sub_self, norm_zero] at h
     refine h.congr' ((hlarge.eventually_ge_atTop |u|).mono fun i hi ↦ ?_)
     simp only [Set.indicator_of_mem (show u ∈ Set.Icc _ _ from abs_le.1 hi)]
@@ -173,15 +174,15 @@ private theorem norm_indicator_Ioc_pow_sub_le (hδT : δ < T)
     rw [Set.indicator_of_notMem hT, Set.indicator_of_notMem hS, Set.indicator_of_notMem hT,
       add_zero]
 
-/-- **Dominated convergence on a lattice window.** Let `χ i` be measurable functions and
-`N i → ∞` along a countably generated filter, with `χᵢ(u / √Nᵢ)^Nᵢ → g(u)` pointwise, for an
-integrable `g`, and eventually `‖χᵢ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, and `‖χᵢ(v)‖ ≤ η < 1` for
-`δ ≤ |v| ≤ T`, where `0 < δ < T` and `c > 0`. Then
+/-- **Dominated convergence on a lattice window.** Let `χ i` be eventually measurable functions
+and `N i → ∞` along a countably generated filter, with `χᵢ(u / √Nᵢ)^Nᵢ → g(u)` for almost every
+`u`, for an integrable `g`, and eventually `‖χᵢ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, and
+`‖χᵢ(v)‖ ≤ η < 1` for `δ ≤ |v| ≤ T`, where `0 < δ < T` and `c > 0`. Then
 `∫ ‖1_{|u| ≤ T√Nᵢ} χᵢ(u / √Nᵢ)^Nᵢ - g(u)‖ du → 0`. The case of one function `χ` is `χ i = χ`,
 `N = id`. -/
 theorem tendsto_integral_norm_indicator_Ioc_pow_sub [l.IsCountablyGenerated] {χ : ι → ℝ → ℂ}
-    (hN : Tendsto N l atTop) (hχ : ∀ i, Measurable (χ i)) (hg : Integrable g)
-    (hlim : ∀ u, Tendsto (fun i ↦ χ i (u / √(N i)) ^ N i) l (𝓝 (g u)))
+    (hN : Tendsto N l atTop) (hχ : ∀ᶠ i in l, Measurable (χ i)) (hg : Integrable g)
+    (hlim : ∀ᵐ u, Tendsto (fun i ↦ χ i (u / √(N i)) ^ N i) l (𝓝 (g u)))
     (hδ : 0 < δ) (hδT : δ < T) (hc : 0 < c)
     (hsmall : ∀ᶠ i in l, ∀ v, |v| ≤ δ → ‖χ i v‖ ≤ Real.exp (-c * v ^ 2)) (hη : η < 1)
     (hfar : ∀ᶠ i in l, ∀ v, δ ≤ |v| → |v| ≤ T → ‖χ i v‖ ≤ η) :
@@ -199,8 +200,8 @@ theorem tendsto_integral_norm_indicator_Ioc_pow_sub [l.IsCountablyGenerated] {χ
     simpa using (tendsto_integral_norm_indicator_Icc_pow_sub hN hχ hg hlim hδ hc
       hsmall).add (hsqrt.const_mul (2 * T))
   refine squeeze_zero' (.of_forall fun i ↦ integral_nonneg fun _ ↦ norm_nonneg _) ?_ hlim₀
-  filter_upwards [hN.eventually_ne_atTop 0, hsmall, hfar] with i hn hsi hfi
-  have hA := integrable_norm_indicator_Icc_pow_sub (hχ i) hg hc hsi (N i)
+  filter_upwards [hN.eventually_ne_atTop 0, hχ, hsmall, hfar] with i hn hχi hsi hfi
+  have hA := integrable_norm_indicator_Icc_pow_sub hχi hg hc hsi (N i)
   have hB : Integrable ((Set.Ioc (-(T * √(N i))) (T * √(N i))).indicator fun _ ↦ η ^ N i) :=
     (integrableOn_const (by simp)).integrable_indicator measurableSet_Ioc
   calc _ ≤ ∫ u, (‖(Set.Icc (-(δ * √(N i))) (δ * √(N i))).indicator
@@ -341,7 +342,7 @@ private theorem tendsto_integral_norm_pow_sub_of_pos {ν : ℕ} (hχ : Measurabl
   have htail : Tendsto (fun n : ℕ ↦ (η ^ ν)⁻¹ * (√(n : ℝ) * η ^ n) * C) atTop (𝓝 0) := by
     simpa using ((tendsto_sqrt_mul_pow_of_lt_one hη₀.le hη).const_mul (η ^ ν)⁻¹).mul_const C
   have hmain := (tendsto_integral_norm_indicator_Icc_pow_sub (χ := fun _ ↦ χ) tendsto_id
-    (fun _ ↦ hχ) hg hlim hδ hc (.of_forall fun _ ↦ hsmall)).add htail
+    (.of_forall fun _ ↦ hχ) hg (.of_forall hlim) hδ hc (.of_forall fun _ ↦ hsmall)).add htail
   rw [zero_add] at hmain
   refine squeeze_zero' (.of_forall fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _)
     ((eventually_ge_atTop (max ν 1)).mono fun n hn ↦ ?_) hmain

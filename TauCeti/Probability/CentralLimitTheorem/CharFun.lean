@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import Mathlib.Probability.Moments.Variance
 import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.OneAddPow
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
+import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
@@ -17,6 +19,7 @@ import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.IdentDistrib.Basic
+import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IntInversion
 import TauCeti.Probability.LocalLimit.Analytic
 import TauCeti.Probability.LocalLimit.CharFun
@@ -69,9 +72,13 @@ bound is at most `(2π)⁻¹ √(2π / M) + √n ηⁿ`, which is eventually as 
 
 ## Main results
 
-* `TauCeti.Probability.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le`: the error of the
-  normal approximation at a fixed `n` is bounded, uniformly in `k`, by an `L¹` distance between
-  characteristic functions.
+* `ProbabilityTheory.iIndepFun.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le`: the error of
+  the normal approximation at a fixed `n` is bounded, uniformly in `k`, by an `L¹` distance
+  between characteristic functions;
+  `TauCeti.Probability.abs_sqrt_mul_convolutionPower_sub_gaussianPDFReal_le` is the same bound for
+  the convolution powers of a law on `ℤ`.
+* `TauCeti.Probability.abs_sqrt_div_mul_sub_gaussianPDFReal_eq`: how the error of a local
+  approximation changes under an affine change of the lattice.
 * `TauCeti.Probability.localLimit_lattice`: Gnedenko's local limit theorem for independent
   identically distributed integer summands of maximal span one.
 * `TauCeti.Probability.localLimit_lattice_of_memLp`: its case of a finite second moment.
@@ -133,15 +140,24 @@ private theorem sqrt_mul_measureReal_sum_eq_integral [IsFiniteMeasure P] {X : �
 
 /-- The error of the local approximation at `k` is bounded, independently of `k`, by
 `(2π)⁻¹ ∫ ‖1_{|u| ≤ π√n} χ(u / √n)ⁿ - charFun (gaussianReal 0 v) u‖ du`. -/
-theorem abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le [IsFiniteMeasure P]
+theorem _root_.ProbabilityTheory.iIndepFun.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le
     {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    {m : ℝ} {χ : ℝ → ℂ} (hχ : Continuous χ)
+    {m : ℝ} {χ : ℝ → ℂ}
     (hφ : ∀ t, charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t = cexp (t * m * I) * χ t)
     {v : ℝ≥0} (hv : v ≠ 0) {n : ℕ} (hn : n ≠ 0) (k : ℤ) :
     |√n * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
         gaussianPDFReal 0 v ((k - n * m) / √n)| ≤
       (2 * π)⁻¹ * ∫ u, ‖(Set.Ioc (-(π * √n)) (π * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u -
         charFun (gaussianReal 0 v) u‖ := by
+  have := hindep.isProbabilityMeasure
+  -- `χ` is continuous, as the product of a characteristic function and a phase.
+  have hχ : Continuous χ := by
+    have h : χ = fun t : ℝ ↦
+        charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t * cexp (-(t * m * I)) := by
+      ext t
+      rw [hφ, mul_right_comm, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
+    rw [h]
+    fun_prop
   set x : ℝ := (k - n * m) / √n
   set T := Set.Ioc (-(π * √n)) (π * √n)
   have hT : IntegrableOn (fun u : ℝ ↦ cexp (-(u * x * I)) * χ (u / √n) ^ n) T :=
@@ -162,6 +178,37 @@ theorem abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le [IsFiniteMeasure P]
   refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun u ↦ ?_))
   simp only [Set.indicator_mul_right _ (fun u : ℝ ↦ cexp (-(u * x * I))), ← mul_sub, norm_mul]
   simp [Complex.norm_exp]
+
+/-- For a law `μ` on `ℤ` whose characteristic function is `exp (i t m) χ(t)`, the error of the
+normal approximation of `√n · μ^{*n} {k}` is bounded, independently of `k`, by
+`(2π)⁻¹ ∫ ‖1_{|u| ≤ π√n} χ(u / √n)ⁿ - charFun (gaussianReal 0 v) u‖ du`. -/
+theorem abs_sqrt_mul_convolutionPower_sub_gaussianPDFReal_le {μ : Measure ℤ}
+    [IsProbabilityMeasure μ] {m : ℝ} {χ : ℝ → ℂ}
+    (hφ : ∀ t, charFun (μ.map (Int.cast : ℤ → ℝ)) t = cexp (t * m * I) * χ t)
+    {v : ℝ≥0} (hv : v ≠ 0) {n : ℕ} (hn : n ≠ 0) (k : ℤ) :
+    |√n * (μ.convolutionPower n).real {k} - gaussianPDFReal 0 v ((k - n * m) / √n)| ≤
+      (2 * π)⁻¹ * ∫ u, ‖(Set.Ioc (-(π * √n)) (π * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u -
+        charFun (gaussianReal 0 v) u‖ := by
+  obtain ⟨Ω, _, P, X, -, hlaw, hindep, -⟩ := exists_iid ℕ μ
+  have hsum := (hindep.hasLaw_finset_sum_convolutionPower hlaw (Finset.range n)).measureReal_eq
+    (p := (· = k)) (measurableSet_singleton k)
+  simp only [Finset.card_range, Finset.sum_apply, Set.ofPred_eq_eq_singleton] at hsum
+  rw [← hsum]
+  exact hindep.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le
+    (fun i ↦ (hlaw i).identDistrib (hlaw 0)) (by rwa [(hlaw 0).map_eq]) hv hn k
+
+/-- **Affine change of variable in the error of a local approximation.** For `h > 0`, the error of
+the approximation of `√n / h` times a mass `p` at the point `n b + h k`, by the centred normal
+density of variance `h² v` recentred at `n (b + h m)`, is `h⁻¹` times the error of the
+approximation of `√n p` at the point `k` by the density of variance `v` recentred at `n m`. -/
+theorem abs_sqrt_div_mul_sub_gaussianPDFReal_eq {h : ℝ} (hh : 0 < h) (n : ℕ) (p b k m v : ℝ) :
+    |√n / h * p - gaussianPDFReal 0 (h ^ 2 * v).toNNReal
+        ((n * b + h * k - n * (b + h * m)) / √n)| =
+      h⁻¹ * |√n * p - gaussianPDFReal 0 v.toNNReal ((k - n * m) / √n)| := by
+  have hx : (n * b + h * k - n * (b + h * m)) / √n = h * ((k - n * m) / √n) := by ring
+  have hp : √n / h * p = h⁻¹ * (√n * p) := by ring
+  rw [hx, hp, gaussianPDFReal_zero_toNNReal_sq_mul_mul hh, ← mul_sub, abs_mul,
+    abs_of_pos (inv_pos.2 hh)]
 
 /-- **Gnedenko's local limit theorem for integer laws with a finite variance.** Let `X 0, X 1, …`
 be independent, identically distributed and integer valued, with the law of `X 0` of maximal span
@@ -212,11 +259,12 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
     refine (hfar v h₁ h₂).trans_eq' ?_
     rw [hφ, norm_mul, ← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
   have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub (χ := fun _ ↦ χ) tendsto_id
-    (fun _ ↦ hχ.measurable) (integrable_charFun_gaussianReal 0 hv) hlim hδ hδπ (by positivity)
+    (.of_forall fun _ ↦ hχ.measurable) (integrable_charFun_gaussianReal 0 hv) (.of_forall hlim)
+    hδ hδπ (by positivity)
     (.of_forall fun _ ↦ hsmall) hη (.of_forall fun _ ↦ hfar')
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
     eventually_ne_atTop 0] with n hn hn₀ k
-  exact (abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le hindep hident hχ hφ hv hn₀ k).trans hn
+  exact (hindep.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le hident hφ hv hn₀ k).trans hn
 
 /-- **Gnedenko's local limit theorem for integer laws with an infinite second moment.** Let
 `X 0, X 1, …` be independent, identically distributed and integer valued, with the law of `X 0` of

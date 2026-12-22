@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Moments bounded by the third absolute moment
@@ -28,16 +29,24 @@ since `E[m² (|X| - m)] = 0`. In Stein's method it turns a bound of the form
 Centring costs at most a constant factor: `E|X - E[X]|³ ≤ 8 E|X|³`. So a bound on third absolute
 moments, uniform over a family of laws, gives one on third absolute central moments.
 
+For a law on `ℤ`, the change of variable `k ↦ (k - c) / d` also keeps the third absolute moment
+bounded, in terms of `c` alone.
+
 ## Main results
 
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
 * `MeasureTheory.MemLp.integral_abs_sub_integral_pow_three_le`: `E|X - E[X]|³ ≤ 8 E|X|³`.
+* `MeasureTheory.memLp_three_and_integral_abs_sub_integral_pow_three_le`: a bound `C` on the lower
+  integral of `|X|³` gives a finite third moment and `E|X - E[X]|³ ≤ 8 C`.
+* `MeasureTheory.lintegral_eNorm_pow_three_map_sub_ediv_le`: the third absolute moment of the image
+  of a measure on `ℤ` under `k ↦ (k - c) / d`.
 -/
 
 public section
 
 open MeasureTheory
+open scoped NNReal
 
 namespace MeasureTheory.MemLp
 
@@ -103,3 +112,42 @@ theorem integral_abs_sub_integral_pow_three_le {X : Ω → ℝ} (hX : MemLp X 3 
   rw [integral_add' (h3.const_mul 8) hint, hzero, add_zero, integral_const_mul]
 
 end MeasureTheory.MemLp
+
+namespace MeasureTheory
+
+/-- If the lower integral of `|X|³` against a probability measure is at most `C`, then `X` has a
+finite third moment, and its third absolute central moment is at most `8 C`. -/
+theorem memLp_three_and_integral_abs_sub_integral_pow_three_le {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    (hX : AEStronglyMeasurable X μ) {C : ℝ≥0} (hC : ∫⁻ ω, ‖X ω‖ₑ ^ 3 ∂μ ≤ C) :
+    MemLp X 3 μ ∧ ∫ ω, |X ω - ∫ ω', X ω' ∂μ| ^ 3 ∂μ ≤ 8 * C := by
+  have hmem : MemLp X 3 μ := by
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) hX]
+    simpa using hC.trans_lt ENNReal.coe_lt_top
+  refine ⟨hmem, hmem.integral_abs_sub_integral_pow_three_le.trans ?_⟩
+  have h := integral_norm_rpow_eq_toReal_lintegral_enorm hX (r := 3) (by norm_num)
+  simp only [Real.norm_eq_abs, Real.rpow_ofNat, ENNReal.rpow_ofNat] at h
+  rw [h]
+  gcongr
+  exact ENNReal.toReal_mono ENNReal.coe_ne_top hC
+
+/-- The third absolute moment of the image of a measure on `ℤ` under `k ↦ (k - c) / d` is bounded
+in terms of `c`, the total mass and the third absolute moment of the measure. -/
+theorem lintegral_eNorm_pow_three_map_sub_ediv_le (μ : Measure ℤ) (c d : ℤ) :
+    ∫⁻ j, ‖(j : ℝ)‖ₑ ^ 3 ∂(μ.map fun k ↦ (k - c) / d) ≤
+      4 * (∫⁻ k, ‖(k : ℝ)‖ₑ ^ 3 ∂μ + ‖(c : ℝ)‖ₑ ^ 3 * μ Set.univ) := by
+  have hpt (k : ℤ) : ‖(((k - c) / d : ℤ) : ℝ)‖ₑ ^ 3 ≤
+      4 * (‖(k : ℝ)‖ₑ ^ 3 + ‖(c : ℝ)‖ₑ ^ 3) := by
+    have h₁ : ‖(((k - c) / d : ℤ) : ℝ)‖ₑ ≤ ‖(k : ℝ)‖ₑ + ‖(c : ℝ)‖ₑ := by
+      refine le_trans (eNorm_le_iff_norm_le.2 ?_) (eNorm_sub_le (E := ℝ))
+      rw [Real.norm_eq_abs, Real.norm_eq_abs]
+      exact_mod_cast Int.abs_ediv_le_abs (k - c) d
+    have h₂ := ENNReal.rpow_add_le_mul_rpow_add_rpow ‖(k : ℝ)‖ₑ ‖(c : ℝ)‖ₑ
+      (by norm_num : (1 : ℝ) ≤ 3)
+    norm_num at h₂
+    exact (pow_le_pow_left h₁ 3).trans h₂
+  rw [lintegral_map .of_discrete .of_discrete]
+  refine (lintegral_mono hpt).trans_eq ?_
+  rw [lintegral_const_mul _ .of_discrete, lintegral_add_right _ measurable_const, lintegral_const]
+
+end MeasureTheory

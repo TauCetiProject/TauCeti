@@ -50,6 +50,9 @@ third absolute central moments makes this expansion uniform over the rows of a t
 * `MeasureTheory.MemLp.norm_charFun_le_exp_of_cube`: for a probability law with a finite third
   moment, `‖φ(t)‖ ≤ exp (-Var[X] t² / 4)` on an explicit window around `0` that depends only on
   the variance and the third absolute central moment.
+* `MeasureTheory.exists_eventually_forall_norm_charFun_le_exp`: for a family of probability laws
+  with variances converging to `V > 0` and bounded third absolute central moments, eventually
+  `‖φᵢ(t)‖ ≤ exp (-V t² / 8)` on a common window `|t| ≤ δ`.
 * `MeasureTheory.hasDerivAt_charFun_zero`: for a law on `ℝ` with a first moment, `φ'(0)` is `I`
   times the mean.
 * `MeasureTheory.deriv_deriv_charFun`: for a law on `ℝ` with a second moment,
@@ -207,6 +210,35 @@ theorem MemLp.norm_charFun_le_exp_of_cube {μ : Measure ℝ} [IsProbabilityMeasu
       norm_le_norm_add_norm_sub' _ _
     _ ≤ -(V / 4) * t ^ 2 + 1 := by rw [hquad]; linarith
     _ ≤ Real.exp (-(V / 4) * t ^ 2) := Real.add_one_le_exp _
+
+/-- **A Gaussian bound near `0`, uniform along a family of laws.** If the variances of probability
+laws `ρ i` on `ℝ` tend to `V > 0` and their third absolute central moments are eventually finite
+and at most `B`, then there is a window `|t| ≤ δ`, `δ > 0`, on which eventually
+`‖charFun (ρ i) t‖ ≤ exp (-V t² / 8)`. -/
+theorem exists_eventually_forall_norm_charFun_le_exp {ι : Type*} {l : Filter ι} {ρ : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (ρ i)] {V B : ℝ} (hV : 0 < V)
+    (hvar : Tendsto (fun i ↦ Var[id; ρ i]) l (𝓝 V))
+    (hB : ∀ᶠ i in l, MemLp id 3 (ρ i) ∧ ∫ x, |x - ∫ y, y ∂ρ i| ^ 3 ∂ρ i ≤ B) :
+    ∃ δ, 0 < δ ∧
+      ∀ᶠ i in l, ∀ t, |t| ≤ δ → ‖charFun (ρ i) t‖ ≤ Real.exp (-(V / 8) * t ^ 2) := by
+  have h₁ : ∀ᶠ δ : ℝ in 𝓝[>] 0, δ ^ 2 * (2 * V) < 2 := nhdsWithin_le_nhds
+    ((by fun_prop : Continuous fun δ : ℝ ↦ δ ^ 2 * (2 * V)).tendsto' 0 0 (by simp) |>.eventually
+      (gt_mem_nhds two_pos))
+  have h₂ : ∀ᶠ δ : ℝ in 𝓝[>] 0, δ * B < 3 / 2 * (V / 2) := nhdsWithin_le_nhds
+    ((by fun_prop : Continuous fun δ : ℝ ↦ δ * B).tendsto' 0 0 (by simp) |>.eventually
+      (gt_mem_nhds (by positivity)))
+  obtain ⟨δ, hδ, hδV, hδB⟩ := (eventually_mem_nhdsWithin.and (h₁.and h₂)).exists
+  have hδ : 0 < δ := hδ
+  refine ⟨δ, hδ, ?_⟩
+  filter_upwards [hB, hvar.eventually (lt_mem_nhds (half_lt_self hV)),
+    hvar.eventually (gt_mem_nhds (by linarith : V < 2 * V))] with i hi hlow hup t ht
+  have ht2 : t ^ 2 ≤ δ ^ 2 := sq_le_sq' (abs_le.1 ht).1 (abs_le.1 ht).2
+  refine (hi.1.norm_charFun_le_exp_of_cube ?_ ?_).trans ?_
+  · exact (mul_le_mul ht2 hup.le (ProbabilityTheory.variance_nonneg _ _) (sq_nonneg δ)).trans
+      hδV.le
+  · exact (mul_le_mul ht hi.2 (integral_nonneg fun _ ↦ by positivity) hδ.le).trans
+      (hδB.le.trans (by linarith))
+  · exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg t))
 
 /-- The characteristic function of a finite measure `μ` on `ℝ` with integrable identity has
 derivative `I * ∫ x, x ∂μ` at `0`. -/

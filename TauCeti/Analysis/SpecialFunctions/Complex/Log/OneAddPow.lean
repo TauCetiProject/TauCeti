@@ -31,23 +31,14 @@ open scoped Topology
 theorem Complex.tendsto_one_add_pow_exp_of_tendsto_mul {ι : Type*} {l : Filter ι} {N : ι → ℕ}
     {g : ι → ℂ} {t : ℂ} (hN : Tendsto N l atTop) (hg : Tendsto (fun i ↦ N i * g i) l (𝓝 t)) :
     Tendsto (fun i ↦ (1 + g i) ^ N i) l (𝓝 (exp t)) := by
-  have hN₀ := hN.eventually_ne_atTop 0
-  have hinv : Tendsto (fun i ↦ ((N i : ℂ))⁻¹) l (𝓝 0) :=
-    tendsto_inv_atTop_nhds_zero_nat.comp hN
-  have hg0 : Tendsto g l (𝓝 0) := by
-    have h := hg.mul hinv
-    rw [mul_zero] at h
-    refine h.congr' (hN₀.mono fun i hi ↦ ?_)
-    field_simp
-  -- `N log (1 + g) - N g = O(N g²)`, and `N g² = (N g)² / N → 0`.
+  have hg0 : Tendsto g l (𝓝 0) :=
+    tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded hg.norm.isBoundedUnder_le
+      ((tendsto_natCast_atTop_cobounded (α := ℂ)).comp hN)
+  -- `N log (1 + g) - N g = O(N g²)`, and `N g² = (N g) g → 0`.
   have hlog : Tendsto (fun i ↦ N i * (log (1 + g i) - g i)) l (𝓝 0) := by
     refine ((isBigO_refl (fun i ↦ (N i : ℂ)) l).mul
       (log_sub_self_isBigO.comp_tendsto hg0)).trans_tendsto ?_
-    have h := (hg.pow 2).mul hinv
-    rw [mul_zero] at h
-    refine h.congr' (hN₀.mono fun i hi ↦ ?_)
-    simp only [Function.comp_apply]
-    field_simp
+    simpa only [mul_zero, mul_assoc, pow_two, Function.comp_apply] using hg.mul hg0
   have hsum := (Complex.continuous_exp.tendsto _).comp (hlog.add hg)
   rw [zero_add] at hsum
   refine hsum.congr' ?_

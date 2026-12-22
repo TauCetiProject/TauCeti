@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.LocalLimit.Lattice
 import Mathlib.MeasureTheory.Function.Floor
-import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # The lattice local limit theorem for real lattice laws of any span
@@ -142,18 +141,15 @@ theorem abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq [IsProbabilityMe
     rw [variance_congr (hXY 0), variance_const_add (hY₀.const_mul h), variance_const_mul]
   rcases hh.eq_or_lt with rfl | hh
   · simp [hVar]
-  rw [measureReal_sum_eq_add_mul_eq hh.ne' hXY, hVar,
-    show ∀ p : ℝ, √(n : ℝ) / h * p = h⁻¹ * (√(n : ℝ) * p) from fun p ↦ by ring]
+  rw [measureReal_sum_eq_add_mul_eq hh.ne' hXY, hVar]
   by_cases hmem : MemLp (fun ω ↦ (Y 0 ω : ℝ)) 2 P
   · have hmean : P[X 0] = b + h * P[fun ω ↦ (Y 0 ω : ℝ)] := by
       rw [integral_congr_ae (hXY 0),
         integral_add (integrable_const _) ((hmem.integrable one_le_two).const_mul h),
         integral_const_mul]
       simp
-    rw [hmean, show ((n * b + h * k - n * (b + h * P[fun ω ↦ (Y 0 ω : ℝ)])) / √(n : ℝ)) =
-        h * ((k - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ)) by ring,
-      gaussianPDFReal_zero_toNNReal_sq_mul_mul hh, ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hh)]
-  · rw [variance_of_not_memLp hY₀ hmem]
+    rw [hmean, abs_sqrt_div_mul_sub_gaussianPDFReal_eq hh]
+  · rw [variance_of_not_memLp hY₀ hmem, div_mul_eq_mul_div, div_eq_inv_mul]
     simp [abs_mul, abs_of_pos hh]
 
 /-- **The lattice local limit theorem for real lattice laws.** Let `X 0, X 1, …` be independent,
