@@ -438,17 +438,19 @@ theorem _root_.TauCeti.QuiverRep.pathMap_toRepresentationSpace (M : QuiverRep k 
   induction p with
   | nil => exact (QuiverRep.mapₗ_nil k Q M _).symm
   | cons p e ih =>
-    -- `p.cons e` is `p.comp e.toPath` by definition.
-    rw [pathMap_cons, ih, QuiverRep.toRepresentationSpace_apply, ← QuiverRep.mapₗ_comp]
-    rfl
+    rw [pathMap_cons, ih, QuiverRep.toRepresentationSpace_apply, ← QuiverRep.mapₗ_comp,
+      Quiver.Path.comp_toPath_eq_cons]
 
 /-- A representation is isomorphic to the representation of the point it defines, by the identity
 of each vertex space. -/
 noncomputable def _root_.TauCeti.QuiverRep.toRepresentationSpaceIso (M : QuiverRep k Q) :
     M ≅ M.toRepresentationSpace.toQuiverRep :=
   Paths.liftNatIso (fun i ↦ Iso.refl (M.obj i)) fun e ↦ by
-    rw [toQuiverRep_map, QuiverRep.pathMap_toRepresentationSpace]
-    rfl
+    rw [toQuiverRep_map, QuiverRep.pathMap_toRepresentationSpace, Iso.refl_hom, Iso.refl_hom,
+      QuiverRep.mapₗ]
+    -- The objects of `M.toRepresentationSpace.toQuiverRep` are the `M.obj i` only by definition,
+    -- so `rw` cannot cancel the identities or `ModuleCat.ofHom_hom`; `exact` unifies the types.
+    exact (Category.comp_id _).trans ((ModuleCat.ofHom_hom _).symm.trans (Category.id_comp _).symm)
 
 @[simp]
 theorem _root_.TauCeti.QuiverRep.toRepresentationSpaceIso_hom_app (M : QuiverRep k Q) (i : Q) :
