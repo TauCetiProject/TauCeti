@@ -29,7 +29,7 @@ arrows between different objects:
   preserves and reflects the spectral order on `End X`. Conversely, norm preservation on all
   arrows characterizes faithfulness (`Functor.faithful_iff_forall_norm_map_eq`).
 
-As in `TauCeti.Analysis.CStarAlgebra.Category.HomSpace`, topological and continuous-linear-map
+As in `TauCeti.Analysis.CStarAlgebra.Category.Hom.Space`, topological and continuous-linear-map
 statements use the canonical norm-induced structures `CStarCategory.normedAddCommGroup` and
 `CStarCategory.normedSpace`, activated locally so no global instances leak to downstream modules.
 
