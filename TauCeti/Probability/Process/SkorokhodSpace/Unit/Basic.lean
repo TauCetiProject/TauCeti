@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Càdlàg paths on the unit interval
@@ -41,6 +42,8 @@ uniformly to the identity and `x i ∘ r i → y` uniformly
 
 ## References
 
+* The bundled paths and `ofFun` follow the half-line versions `TauCeti.Cadlag` and
+  `TauCeti.Cadlag.ofFun` of `TauCeti.Probability.Process.SkorokhodSpace.Basic`.
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, §12,
   pp. 121–125.
 -/
@@ -314,24 +317,18 @@ theorem j1Dist_def (f g : CadlagUnit E) :
 theorem isBounded_range (f : CadlagUnit E) : Bornology.IsBounded (range f) := by
   simpa only [image_univ] using isBounded_image_of_isCadlag_of_isCompact f.isCadlag isCompact_univ
 
-private theorem iSup_edist_ne_top (f g : CadlagUnit E) (r : I ≃o I) :
-    ⨆ t, edist (f t) (g (r t)) ≠ ∞ := by
-  refine ne_top_of_le_ne_top (f.isBounded_range.union g.isBounded_range).ediam_ne_top
-    (iSup_le fun t ↦ ?_)
-  exact Metric.edist_le_ediam_of_mem (Or.inl (mem_range_self t)) (Or.inr (mem_range_self (r t)))
-
-private theorem iSup_edist_self_ne_top (r : I ≃o I) : ⨆ t, edist (r t) t ≠ ∞ :=
-  ne_top_of_le_ne_top (Metric.isBounded_of_compactSpace (s := (univ : Set I))).ediam_ne_top
-    (iSup_le fun t ↦ Metric.edist_le_ediam_of_mem (mem_univ _) (mem_univ t))
-
 private theorem edist_eq_ofReal_j1Dist (f g : CadlagUnit E) :
     edist f g = ENNReal.ofReal (j1Dist f g) := by
+  have hr (r : I ≃o I) : ⨆ t, edist (r t) t ≠ ∞ :=
+    Metric.isBounded_of_compactSpace.iSup_edist_ne_top Metric.isBounded_of_compactSpace
+  have hfg (r : I ≃o I) : ⨆ t, edist (f t) (g (r t)) ≠ ∞ :=
+    f.isBounded_range.iSup_edist_ne_top (g.isBounded_range.subset (range_comp_subset_range r g))
   have hne (r : I ≃o I) : max (⨆ t, edist (r t) t) (⨆ t, edist (f t) (g (r t))) ≠ ∞ :=
-    (max_lt (iSup_edist_self_ne_top r).lt_top (iSup_edist_ne_top f g r).lt_top).ne
+    (max_lt (hr r).lt_top (hfg r).lt_top).ne
   have hreal : (edist f g).toReal = j1Dist f g := by
     rw [edist_def, ENNReal.toReal_iInf hne, j1Dist]
     refine iInf_congr fun r ↦ ?_
-    rw [ENNReal.toReal_max (iSup_edist_self_ne_top r) (iSup_edist_ne_top f g r),
+    rw [ENNReal.toReal_max (hr r) (hfg r),
       ENNReal.toReal_iSup fun t ↦ edist_ne_top _ _, ENNReal.toReal_iSup fun t ↦ edist_ne_top _ _]
     simp only [edist_dist, ENNReal.toReal_ofReal dist_nonneg]
   rw [← hreal, ENNReal.ofReal_toReal]

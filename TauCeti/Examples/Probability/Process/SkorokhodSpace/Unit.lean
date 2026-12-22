@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Restriction
-import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.UnitInterval.NNReal
 
@@ -82,10 +81,11 @@ theorem dist_restrictUnit_cutoff {a : ℝ≥0} (ha : a < 1) :
     split_ifs <;> simp [edist_dist]
   · obtain ⟨r, -, hr⟩ := CadlagUnit.exists_orderIso_of_edist_lt h
     obtain ⟨u, rfl⟩ := unitInterval.mem_range_toNNReal.2 ha.le
+    rw [← unitInterval.toNNReal_one, unitInterval.strictMono_toNNReal.lt_iff_lt] at ha
     have hu : ¬1 ≤ unitInterval.toNNReal (r.symm u) := by
       have h1 : r.symm 1 = 1 := r.symm.map_top
       have : r.symm u < 1 := h1 ▸ r.symm.strictMono ha
-      exact not_le.2 (unitInterval.strictMono_toNNReal this)
+      rwa [not_le, ← unitInterval.toNNReal_one, unitInterval.strictMono_toNNReal.lt_iff_lt]
     have := hr (r.symm u)
     simp [cutoff_apply, hu, edist_dist] at this
 

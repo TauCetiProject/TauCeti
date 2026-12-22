@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.ENNReal.Basic
+public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UnitInterval
 
 /-!
 # The unit interval inside the nonnegative reals
 
 Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit interval into the
-nonnegative reals: it is strictly increasing with range `[0, 1]`, it sends the reversal `σ s`
-to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and reading it back in
-`ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
+reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
+reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
 The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
 The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
 by a nonnegative time, as in
@@ -30,6 +31,11 @@ namespace unitInterval
 
 /-- The inclusion of the unit interval into the half-line is strictly increasing. -/
 theorem strictMono_toNNReal : StrictMono toNNReal := fun _ _ h ↦ h
+
+/-- The inclusion of the unit interval into the half-line preserves distances. -/
+theorem isometry_toNNReal : Isometry toNNReal :=
+  Isometry.of_dist_eq fun s t ↦ by
+    rw [NNReal.dist_eq, coe_toNNReal, coe_toNNReal, Subtype.dist_eq, Real.dist_eq]
 
 /-- The inclusion of the unit interval into `ℝ≥0` takes values at most one. -/
 @[simp]

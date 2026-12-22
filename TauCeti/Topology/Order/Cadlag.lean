@@ -138,7 +138,7 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
 
 /-- Precomposing a càdlàg function with a continuous monotone map gives a càdlàg function. -/
-theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
     [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
     {f : β → Y} {g : α → β} (hf : IsCadlag f) (hg : Monotone g) (hgc : Continuous g) :
     IsCadlag (f ∘ g) where
