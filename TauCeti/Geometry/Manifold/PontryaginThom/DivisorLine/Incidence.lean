@@ -97,10 +97,11 @@ theorem sectionIndex_pullback_tubeDivisorSection_eq_mul_localIndex
     U hzU hUe (Eventually.of_forall fun x hx ↦
       VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ e hx) oℂ hoℂ
     (u := 1) (fun x ↦ ?_) one_ne_zero ?_
-  · have hx := localTriv_tubeDivisorSection_eq_one_mul h hd hZ m i ⟨φ x, hU x.property⟩
-    rw [one_apply, tubeCoordOn_apply] at hx
-    rw [one_apply, hg, Trivialization.pullback_apply, Pullback.lift_mk]
-    exact hx
+  · have hx : φ x ∈ (tubeDivisorCore h hd hZ m).baseSet (some i) := by
+      rw [VectorBundleCore.baseSet_at, tubeDivisorCore_localTriv_baseSet_some]
+      exact hU x.property
+    rw [one_apply, hg, Trivialization.pullback_apply, Pullback.lift_mk,
+      localTriv_tubeDivisorSection h hd hZ m hx, tubeDivisorSectionCoord_some, one_mul]
   · rw [hg]
     exact ((h i).tubeCoord_eq_zero_iff ((h i).range_subset_range hz)).2 hz
 

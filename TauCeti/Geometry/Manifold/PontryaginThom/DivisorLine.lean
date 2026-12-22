@@ -86,9 +86,7 @@ bundles by their first Chern class is used.
 ## Main results
 
 * `TauCeti.localTriv_tubeDivisorSection`: the canonical section reads `1` in the chart of the
-  complement of the cores and `v ^ mᵢ` in the chart of the tube `τ i`; on the tube it is
-  `1 * qᵐⁱ`, with `q` the normal coordinate `TauCeti.tubeCoordOn`
-  (`TauCeti.localTriv_tubeDivisorSection_eq_one_mul`).
+  complement of the cores and `v ^ mᵢ` in the chart of the tube `τ i`.
 * `TauCeti.continuous_tubeDivisorSection`, `TauCeti.tubeDivisorSection_eq_zero_iff`: the canonical
   section is continuous and vanishes exactly on the cores of positive multiplicity.
 * `TauCeti.lineFirstChernClass_tubeDivisorCore`: `c₁(𝒪(D)) = Σ mᵢ • cᵢ^* θ`.
@@ -403,7 +401,7 @@ theorem tubeDivisorSection_eq_zero_iff {b : B} :
 
 /-- The canonical section reads `1 * qᵐⁱ` in the chart of the tube `τ i`, `q` its normal
 coordinate `TauCeti.tubeCoordOn`. -/
-theorem localTriv_tubeDivisorSection_eq_one_mul (i : ι) (b : range (τ i)) :
+private theorem localTriv_tubeDivisorSection_eq_one_mul (i : ι) (b : range (τ i)) :
     ((tubeDivisorCore h hd hZ m).localTriv (some i)
       (TotalSpace.mk' ℂ b.val (tubeDivisorSection h hd hZ m b.val))).2 =
         (1 : C(range (τ i), ℂ)) b * tubeCoordOn (h i).isOpenEmbedding b ^ m i := by
