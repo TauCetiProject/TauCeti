@@ -35,6 +35,6 @@ variable {R : Type v} [Ring R]
 instance isNoetherianObject [IsNoetherianRing R] (M : FGModuleCat.{u} R) :
     IsNoetherianObject M :=
   (isNoetherianObject_iff_of_orderIso (ObjectProperty.subobjectOrderIso _ M)).2
-    ((ModuleCat.isNoetherianObject_iff_finite M.obj).2 M.property)
+    ((ModuleCat.isNoetherianObject_iff_finite M.obj).2 ((ModuleCat.isFG_iff M.obj).1 M.property))
 
 end FGModuleCat

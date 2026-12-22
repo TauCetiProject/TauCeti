@@ -77,8 +77,11 @@ theorem slope_chain_one (F : W.HNFiltration X) :
   have h₀ : IsZero (F.chain 0 : C) := by
     rw [F.chain_zero]
     exact (isZero_zero C).of_iso Subobject.botCoeIsoZero
-  exact slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero
-    (TauCeti.cokernelSequence_shortExact (Subobject.ofLE _ _ (F.monotone_chain (Nat.zero_le 1))))
+  -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (cokernel.condition
+      (Subobject.ofLE _ _ (F.monotone_chain (Nat.zero_le 1))))).ShortExact :=
+    TauCeti.cokernelSequence_shortExact _
+  exact slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
     (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero h₀))
 
 /-- A morphism to `X` from an object of slope `⊤` factors through the first step of any

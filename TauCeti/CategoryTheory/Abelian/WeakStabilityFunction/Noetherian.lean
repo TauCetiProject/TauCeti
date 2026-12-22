@@ -28,11 +28,11 @@ counterexample is
 
 ## Main results
 
-* `CategoryTheory.WeakStabilityFunction.nonempty_hnFiltration_of_isNoetherianObject`: a Noetherian
-  object whose subobjects have a well-founded set of imaginary parts of central charges has a
-  Harder–Narasimhan filtration.
-* `CategoryTheory.WeakStabilityFunction.hasHNProperty_of_isNoetherianObject`: if this holds for
-  every object, `W` has the Harder–Narasimhan property.
+* `CategoryTheory.WeakStabilityFunction.nonempty_hnFiltration_of_isNoetherianObject_of_isWF`: a
+  Noetherian object whose subobjects have a well-founded set of imaginary parts of central charges
+  has a Harder–Narasimhan filtration.
+* `CategoryTheory.WeakStabilityFunction.hasHNProperty_of_isNoetherianObject_of_isWF`: if this holds
+  for every object, `W` has the Harder–Narasimhan property.
 * `CategoryTheory.WeakStabilityFunction.isWF_range_im_of_discreteTopology`: if the image of `Im Z`
   is discrete in `ℝ`, the imaginary parts of the central charges of objects form a well-founded set.
 * `CategoryTheory.WeakStabilityFunction.hasHNProperty_of_isNoetherianObject_of_discreteTopology`: if
@@ -58,6 +58,16 @@ slope `⊤` needs no separate treatment: for `m = ⊤`, the first step is the la
 * Emanuele Macrì and Benjamin Schmidt, *Lectures on Bridgeland stability*, in *Moduli of curves*,
   Lect. Notes Unione Mat. Ital. 21 (2017), Lemma 4.9, Proposition 4.10, Exercise 4.11 and
   Remark 4.14.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, files `MaximalDestabilizing.lean`, `StrictDrop.lean` and `Existence.lean` of the
+  folder `DerivedAlgGeo/AlgebraicGeometry/Stability/Slope/HarderNarasimhan/` (MIT licence). They
+  prove existence for the slope of coherent sheaves in the same steps: a largest slope
+  (`exists_slopeMax`), a maximal destabilising subobject (`exists_maximalDestabilizing`,
+  `maximalDestabilizing_isSemistable`), smaller slopes in the quotient by it
+  (`topSlope_lt_of_maximalDestabilizing`), and the filtration of the quotient joined to it
+  (`exists_filtration`). There the largest slope comes from slopes bounded above with bounded
+  denominators, in place of the subobjects `T_ν`, and the recursion is on the multiplicity, in place
+  of Noetherian induction.
 -/
 
 public section
@@ -115,7 +125,8 @@ end QuotientsGE
 slope greater than that of `X`. -/
 private lemma slope_lt_slope_kernel {X Q : C} (p : X ⟶ Q) [Epi p] (h : W.slope Q < W.slope X) :
     ¬ IsZero (kernel p) ∧ W.slope X < W.slope (kernel p) :=
-  have hS := kernelSequence_shortExact p
+  -- This is `ShortComplex.kernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (kernel.condition p)).ShortExact := kernelSequence_shortExact p
   ⟨fun hK ↦ h.ne' (slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
     (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero hK))), slope_X₂_lt_slope_X₁_of_lt hS h⟩
 
@@ -128,8 +139,8 @@ so do those of the subobjects of a quotient of `E`. -/
 private lemma isWF_range_im_of_epi {Z : AbelianK0 C →+ ℂ} {X : C} (p : E ⟶ X) [Epi p]
     (hZ : (Set.range fun A : Subobject E ↦ (Z (AbelianK0.of (A : C))).im).IsWF) :
     (Set.range fun A : Subobject X ↦ (Z (AbelianK0.of (A : C))).im).IsWF := by
-  have hS : (ShortComplex.mk (kernel.ι p) p (kernel.condition p)).ShortExact :=
-    kernelSequence_shortExact p
+  -- This is `ShortComplex.kernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (kernel.condition p)).ShortExact := kernelSequence_shortExact p
   -- The preimage in `E` of `A` is an extension of `A` by the kernel of `p`.
   have key (A : Subobject X) : (Z (AbelianK0.of (Subobject.mk (pullback.snd A.arrow p) : C))).im =
       (Z (AbelianK0.of (kernel p))).im + (Z (AbelianK0.of (A : C))).im := by
@@ -141,32 +152,28 @@ private lemma isWF_range_im_of_epi {Z : AbelianK0 C →+ ℂ} {X : C} (p : E ⟶
   exact hZ _ (hf.const_add (Z (AbelianK0.of (kernel p))).im) fun n ↦
     ⟨Subobject.mk (pullback.snd (A n).arrow p), (key (A n)).trans (congrArg _ (hA n))⟩
 
-/-- If the imaginary parts of the central charges of the subobjects of `E` form a well-founded set,
-a nonempty set of subobjects of `E` has an element of least imaginary part. -/
-private lemma exists_im_le {Z : AbelianK0 C →+ ℂ}
-    (hZ : (Set.range fun A : Subobject E ↦ (Z (AbelianK0.of (A : C))).im).IsWF)
-    {S : Set (Subobject E)} (hS : S.Nonempty) :
-    ∃ T ∈ S, ∀ T' ∈ S, (Z (AbelianK0.of (T : C))).im ≤ (Z (AbelianK0.of (T' : C))).im := by
-  obtain ⟨T, hT, hTm⟩ := (hZ.mono (Set.image_subset_range _ S)).min_mem (hS.image _)
-  exact ⟨T, hT, fun T' hT' ↦ hTm.trans_le (Set.IsWF.min_le _ _ (Set.mem_image_of_mem _ hT'))⟩
-
 /-- If `E` has a nonzero subobject of slope at least `ν`, it has one all of whose quotients have
 slope at least `ν`. -/
 private lemma exists_quotientsGE
     (hW : (Set.range fun A : Subobject E ↦ (W.centralCharge (AbelianK0.of (A : C))).im).IsWF)
     {ν : WithTop ℝ} {L : Subobject E} (hL : ¬ IsZero (L : C)) (hν : ν ≤ W.slope (L : C)) :
     ∃ T : Subobject E, ¬ IsZero (T : C) ∧ quotientsGE W ν (T : C) := by
-  obtain ⟨T, ⟨hT, hνT⟩, hmin⟩ :=
-    exists_im_le hW (S := {T | ¬ IsZero (T : C) ∧ ν ≤ W.slope (T : C)}) ⟨L, hL, hν⟩
+  obtain ⟨T, hTm⟩ := Set.IsPWO.exists_minimalFor
+    (fun A : Subobject E ↦ (W.centralCharge (AbelianK0.of (A : C))).im)
+    {T | ¬ IsZero (T : C) ∧ ν ≤ W.slope (T : C)}
+    (hW.mono (Set.image_subset_range _ _)).isPWO ⟨L, hL, hν⟩
+  obtain ⟨hT, hνT⟩ := hTm.prop
   refine ⟨T, hT, fun Q p _ ↦ not_lt.1 fun hlt ↦ ?_⟩
   -- The kernel `K` of a quotient `Q` of slope less than `ν` is nonzero of slope greater than `ν`,
   -- so `Im Z(T) ≤ Im Z(K)`, and `Q` has slope `⊤`.
   obtain ⟨hK, hTK⟩ := slope_lt_slope_kernel W p (hlt.trans_le hνT)
   let e := Subobject.underlyingIso (kernel.ι p ≫ T.arrow)
-  have h := hmin (Subobject.mk (kernel.ι p ≫ T.arrow)) ⟨fun h ↦ hK (h.of_iso e.symm),
+  have h := hTm.le (j := Subobject.mk (kernel.ι p ≫ T.arrow)) ⟨fun h ↦ hK (h.of_iso e.symm),
     ((hνT.trans_lt hTK).trans_eq (W.slope_eq_of_iso e).symm).le⟩
   rw [AbelianK0.of_congr e] at h
-  exact hlt.ne_top ((slope_X₃_eq_top_iff (kernelSequence_shortExact p)).2 h)
+  -- This is `ShortComplex.kernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (kernel.condition p)).ShortExact := kernelSequence_shortExact p
+  exact hlt.ne_top ((slope_X₃_eq_top_iff hS).2 h)
 
 variable [IsNoetherianObject E]
 
@@ -191,18 +198,23 @@ private lemma exists_forall_slope_le
     hE (h.of_iso (asIso (⊤ : Subobject E).arrow).symm)
   -- Among the nonzero greatest subobjects with all quotients of slope at least `ν`, for the various
   -- `ν`, take one `T₀` of least imaginary part.
-  obtain ⟨T₀, ⟨hT₀, ν₀, hν₀⟩, hmin⟩ := exists_im_le hW (S := {T | ¬ IsZero (T : C) ∧
-      ∃ ν, IsGreatest {T' : Subobject E | quotientsGE W ν (T' : C)} T})
+  obtain ⟨T₀, hT₀m⟩ := Set.IsPWO.exists_minimalFor
+    (fun A : Subobject E ↦ (W.centralCharge (AbelianK0.of (A : C))).im)
+    {T | ¬ IsZero (T : C) ∧ ∃ ν, IsGreatest {T' : Subobject E | quotientsGE W ν (T' : C)} T}
+    (hW.mono (Set.image_subset_range _ _)).isPWO
     ((exists_isGreatest_quotientsGE hW hE' le_rfl).imp fun _ h ↦ ⟨h.1, _, h.2⟩)
+  obtain ⟨hT₀, ν₀, hν₀⟩ := hT₀m.prop
   refine ⟨T₀, hT₀, fun L hL ↦ ?_⟩
   rcases le_total (W.slope (L : C)) ν₀ with h | h
   · exact h.trans hν₀.1.le_slope
   -- Otherwise the greatest `T₁` for the slope of `L` lies in `T₀`, with at least its imaginary
   -- part, so `T₀ / T₁` has slope `⊤`.
   obtain ⟨T₁, hT₁₀, hT₁⟩ := exists_isGreatest_quotientsGE hW hL le_rfl
-  have hS := cokernelSequence_shortExact
-    (Subobject.ofLE T₁ T₀ (hν₀.2 fun Q p _ ↦ h.trans (hT₁.1 p)))
-  have hQ := (slope_X₃_eq_top_iff hS).2 (hmin T₁ ⟨hT₁₀, _, hT₁⟩)
+  have hle : T₁ ≤ T₀ := hν₀.2 fun Q p _ ↦ h.trans (hT₁.1 p)
+  -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (cokernel.condition (Subobject.ofLE T₁ T₀ hle))).ShortExact :=
+    cokernelSequence_shortExact _
+  have hQ := (slope_X₃_eq_top_iff hS).2 (hT₀m.le (j := T₁) ⟨hT₁₀, _, hT₁⟩)
   exact (le_min hT₁.1.le_slope (le_top.trans_eq hQ.symm)).trans
     (min_slope_X₁_slope_X₃_le_slope_X₂ hS)
 
@@ -241,8 +253,11 @@ private lemma slope_factor_lt {X : C} {M : Subobject X}
   refine (G.phase_factor_le (Nat.zero_le j) hj).trans_lt (not_le.1 fun hle ↦
     (G.isSemistable_factor 0 (by omega)).not_isZero ?_)
   -- The preimage `L` in `X` of the first factor has slope at least `μ(M)`, so it lies in `M`.
+  -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (cokernel.condition M.arrow)).ShortExact :=
+    cokernelSequence_shortExact _
   have hL := hmax (pullback.snd m (cokernel.π M.arrow)) ((le_min le_rfl hle).trans
-    (min_slope_X₁_slope_X₃_le_slope_X₂ ((cokernelSequence_shortExact M.arrow).pull m)))
+    (by simpa using min_slope_X₁_slope_X₃_le_slope_X₂ (W := W) (hS.pull m)))
   have h : pullback.snd m (cokernel.π M.arrow) ≫ cokernel.π M.arrow = 0 := by
     rw [← Subobject.ofMkLE_arrow hL, Category.assoc, cokernel.condition, comp_zero]
   rw [← pullback.condition] at h
@@ -253,7 +268,7 @@ variable (W)
 /-- **Existence of Harder–Narasimhan filtrations for a weak stability function.** A Noetherian
 object `E` has a Harder–Narasimhan filtration as soon as the imaginary parts of the central charges
 of its subobjects form a well-founded set of real numbers. -/
-theorem nonempty_hnFiltration_of_isNoetherianObject (E : C) [IsNoetherianObject E]
+theorem nonempty_hnFiltration_of_isNoetherianObject_of_isWF (E : C) [IsNoetherianObject E]
     (hW : (Set.range fun A : Subobject E ↦ (W.centralCharge (AbelianK0.of (A : C))).im).IsWF) :
     Nonempty (W.HNFiltration E) := by
   revert hW
@@ -265,8 +280,9 @@ theorem nonempty_hnFiltration_of_isNoetherianObject (E : C) [IsNoetherianObject 
   obtain ⟨M, hM, hmax⟩ := exists_isSemistable_forall_mk_le hW hX
   obtain ⟨G⟩ := ih (cokernel.π M.arrow) (fun _ ↦ hM.not_isZero (.of_mono_eq_zero M.arrow
     (eq_zero_of_mono_cokernel _))) (isWF_range_im_of_epi (cokernel.π M.arrow) hW)
-  have hS : (ShortComplex.mk M.arrow (cokernel.π M.arrow) (cokernel.condition _)).ShortExact :=
-    cokernelSequence_shortExact M.arrow
+  -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (cokernel.condition M.arrow)).ShortExact :=
+    cokernelSequence_shortExact _
   exact ⟨.ofShortExact hS (.single hM) G (ObjectProperty.HomVanishing.phase_eq_of_iso _)
     fun i hi j hj ↦ (slope_factor_lt hmax G hj).trans_eq
       (Abelian.HNFiltration.phase_factor_eq_of_isSemistable _ hM hi).symm⟩
@@ -275,11 +291,11 @@ theorem nonempty_hnFiltration_of_isNoetherianObject (E : C) [IsNoetherianObject 
 and the imaginary parts of the central charges of the subobjects of each object form a well-founded
 set, then `W` has the Harder–Narasimhan property. The second condition holds when the image of
 `Im Z` is discrete (`CategoryTheory.WeakStabilityFunction.isWF_range_im_of_discreteTopology`). -/
-theorem hasHNProperty_of_isNoetherianObject [∀ E : C, IsNoetherianObject E]
+theorem hasHNProperty_of_isNoetherianObject_of_isWF [∀ E : C, IsNoetherianObject E]
     (hW : ∀ E : C,
       (Set.range fun A : Subobject E ↦ (W.centralCharge (AbelianK0.of (A : C))).im).IsWF) :
     W.HasHNProperty :=
-  ⟨fun E ↦ W.nonempty_hnFiltration_of_isNoetherianObject E (hW E)⟩
+  ⟨fun E ↦ W.nonempty_hnFiltration_of_isNoetherianObject_of_isWF E (hW E)⟩
 
 /-- If the image of `Im Z` is discrete in `ℝ`, the imaginary parts of the central charges of objects
 form a well-founded set. -/
@@ -312,7 +328,8 @@ discrete in `ℝ`, then `W` has the Harder–Narasimhan property. -/
 theorem hasHNProperty_of_isNoetherianObject_of_discreteTopology [∀ E : C, IsNoetherianObject E]
     (h : DiscreteTopology (Set.range fun x : AbelianK0 C ↦ (W.centralCharge x).im)) :
     W.HasHNProperty :=
-  W.hasHNProperty_of_isNoetherianObject fun _ ↦ (W.isWF_range_im_of_discreteTopology h).mono
+  W.hasHNProperty_of_isNoetherianObject_of_isWF fun _ ↦
+    (W.isWF_range_im_of_discreteTopology h).mono
     (Set.range_subset_iff.2 fun _ ↦ Set.mem_range_self _)
 
 end WeakStabilityFunction
