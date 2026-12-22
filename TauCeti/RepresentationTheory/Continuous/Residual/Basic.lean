@@ -143,18 +143,6 @@ section Charpoly
 
 variable [IsTopologicalGroup Γ] [CompactSpace Γ]
 
-omit [TopologicalSpace 𝓀[PadicAlgCl ℓ]] [DiscreteTopology 𝓀[PadicAlgCl ℓ]] in
-/-- The characteristic polynomials of a continuous representation of a compact group over
-`PadicAlgCl ℓ` have coefficients in the valuation ring. -/
-theorem exists_map_eq_charpoly (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) (g : Γ) :
-    ∃ q : 𝒪[PadicAlgCl ℓ][X], q.Monic ∧
-      q.map (algebraMap 𝒪[PadicAlgCl ℓ] (PadicAlgCl ℓ)) = (ρ g).charpoly := by
-  obtain ⟨O, u, ⟨e⟩⟩ := (eventually_exists_iso_ofFramed (finBasis (PadicAlgCl ℓ) V) ρ).exists
-  refine ⟨(u g).val.charpoly.map (algebraMap O.val 𝒪[PadicAlgCl ℓ]),
-    (Matrix.charpoly_monic _).map _, ?_⟩
-  rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq, ← e.charpoly_apply_eq,
-    charpoly_ofFramed_apply, coe_framedMap_apply, Matrix.charpoly_map]
-
 /-- **Characteristic polynomials of the residual representation.** If `q` is a polynomial over
 the valuation ring of `PadicAlgCl ℓ` with image the characteristic polynomial of `ρ g`, then the
 characteristic polynomial of `ρ.residual g` is the reduction of `q`. Such a `q` exists by

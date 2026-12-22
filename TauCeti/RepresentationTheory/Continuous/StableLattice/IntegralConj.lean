@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 public import TauCeti.RepresentationTheory.Continuous.StableLattice.CoeffRing
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 
 /-!
 # Conjugating representations over `PadicAlgCl ℓ` into `GL_n(O_E)`
@@ -30,6 +31,8 @@ of norm at most `1`.
   of `ℚ_ℓ` containing a given finite extension.
 * `TauCeti.ContinuousRep.eventually_exists_iso_ofFramed`: the statement for representations on
   finite-dimensional vector spaces.
+* `TauCeti.ContinuousRep.exists_map_eq_charpoly`: the characteristic polynomials of such a
+  representation have coefficients in the valuation ring of `PadicAlgCl ℓ`.
 
 ## References
 
@@ -39,7 +42,7 @@ of norm at most `1`.
 
 public section
 
-open Filter Matrix
+open Filter Matrix Polynomial Valued
 
 namespace TauCeti
 
@@ -108,6 +111,20 @@ theorem eventually_exists_iso_ofFramed (b : Module.Basis n (PadicAlgCl ℓ) V)
       rw [h]
       group⟩
   exact ⟨u, ⟨e.trans (ofFramedFrameIso b ρ)⟩⟩
+
+/-- **Integrality of characteristic polynomials.** The characteristic polynomials of a
+continuous representation of a compact group over `PadicAlgCl ℓ` have coefficients in the valuation
+ring. -/
+theorem exists_map_eq_charpoly [FiniteDimensional (PadicAlgCl ℓ) V]
+    (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) (g : Γ) :
+    ∃ q : 𝒪[PadicAlgCl ℓ][X], q.Monic ∧
+      q.map (algebraMap 𝒪[PadicAlgCl ℓ] (PadicAlgCl ℓ)) = (ρ g).charpoly := by
+  obtain ⟨O, u, ⟨e⟩⟩ :=
+    (eventually_exists_iso_ofFramed (Module.finBasis (PadicAlgCl ℓ) V) ρ).exists
+  refine ⟨(u g).val.charpoly.map (algebraMap O.val 𝒪[PadicAlgCl ℓ]),
+    (Matrix.charpoly_monic _).map _, ?_⟩
+  rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq, ← e.charpoly_apply_eq,
+    charpoly_ofFramed_apply, coe_framedMap_apply, Matrix.charpoly_map]
 
 end ContinuousRep
 
