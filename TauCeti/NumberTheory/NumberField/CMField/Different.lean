@@ -136,12 +136,7 @@ namespace NumberField.IsCMField
 Not `@[simp]`: `FractionalIdeal.mem_one_iff` already rewrites its left-hand side. -/
 theorem complexConj_mem_one_iff {z : E} :
     complexConj E z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E) ↔ z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E) := by
-  have h {z : E} (hz : z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E)) :
-      complexConj E z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E) := by
-    obtain ⟨a, rfl⟩ := (FractionalIdeal.mem_one_iff _).mp hz
-    rw [← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_one]
-    exact complexConj_algebraMap_mem_one a
-  exact ⟨fun hz ↦ complexConj_apply_apply E z ▸ h hz, h⟩
+  rw [← TauCeti.NumberField.IsCMField.mem_conjugateFractionalIdeal_iff, map_one]
 
 /-- For a nonzero fractional ideal `I` stable under conjugation, `star w` has integral trace
 against `I` exactly when `w` lies in the trace dual of `I`. -/
@@ -161,12 +156,16 @@ theorem forall_trace_star_mul_mem_one_iff {I : FractionalIdeal (𝓞 E)⁰ E} (h
 theorem complexConj_mem_dual_one_iff {z : E} :
     complexConj E z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E) ↔
       z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E) := by
-  have h {z : E} (hz : z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E)) :
-      complexConj E z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E) :=
-    (FractionalIdeal.mem_dual one_ne_zero).mpr fun a ha ↦ Submodule.mem_one.mp <|
-      (forall_trace_star_mul_mem_one_iff one_ne_zero
-        fun _ ↦ complexConj_mem_one_iff.mpr).mpr hz a ha
-  exact ⟨fun hz ↦ complexConj_apply_apply E z ▸ h hz, h⟩
+  -- complex conjugation of `𝓞 E ⊆ E`, over the identity of `ℤ ⊆ ℚ`, preserves the trace dual
+  have h := (RingEquiv.refl ℤ).mem_traceDual_one_iff_of_equiv (RingEquiv.refl ℚ)
+    (ringOfIntegersComplexConj E).toRingEquiv (complexConj E).toRingEquiv (fun _ ↦ rfl)
+    (fun b ↦ by
+      rw [AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, ← RingOfIntegers.coe_eq_algebraMap,
+        ← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj])
+    (RingHom.ext fun q ↦ (map_ratCast (complexConj E) q).symm) z
+  rw [← FractionalIdeal.mem_coeToSubmodule, ← FractionalIdeal.mem_coeToSubmodule,
+    FractionalIdeal.coeToSubmodule_dual_one]
+  exact h.symm
 
 end NumberField.IsCMField
 
