@@ -57,6 +57,8 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 * `RootPairing.instLevelPairingIsCrystallographic`, `RootPairing.instLevelPairingIsReduced`,
   `RootPairing.instLevelPairingIsIrreducible`: the level-`ℓ` pairing is crystallographic and
   reduced, and irreducible when `P` is.
+* `RootPairing.instLevelPairingIsRootSystem`: the level-`ℓ` pairing of a root system is a root
+  system.
 * `RootPairing.corootSpan_levelPairing_of_coprime`, `RootPairing.corootSpan_levelPairing_of_dvd`
   and `RootPairing.corootSpan_levelPairing_eq_map_of_dvd`: the lattice `M_ℓ` spanned by the
   coroots `ℓ_β β` is `ℓ ℤΦ` when every `d_β` is prime to `ℓ`, and `ℓ ℤΦ^∨` through the form when
@@ -256,6 +258,11 @@ theorem rootSpan_levelPairing : (P.levelPairing hd ℓ).rootSpan K = P.corootSpa
 /-- The coroots of the level-`ℓ` pairing span the span of the roots of `P`. -/
 theorem corootSpan_levelPairing : (P.levelPairing hd ℓ).corootSpan K = P.rootSpan K :=
   P.flip.corootSpan_rescale _ _ _
+
+/-- **The level-`ℓ` pairing of a root system is a root system.** -/
+instance instLevelPairingIsRootSystem [P.IsRootSystem] : (P.levelPairing hd ℓ).IsRootSystem where
+  span_root_eq_top := (P.rootSpan_levelPairing hd ℓ).trans IsRootSystem.span_coroot_eq_top
+  span_coroot_eq_top := (P.corootSpan_levelPairing hd ℓ).trans IsRootSystem.span_root_eq_top
 
 /-- If `d_β` is prime to `ℓ`, the root `β^∨/ℓ_β` of the level-`ℓ` pairing is `β^∨/ℓ`. -/
 theorem levelPairing_root_of_coprime {i : ι} (h : ℓ.Coprime (d i)) :
