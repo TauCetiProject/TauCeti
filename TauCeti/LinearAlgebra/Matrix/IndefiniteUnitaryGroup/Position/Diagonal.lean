@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.UnitaryExtension
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -60,9 +61,7 @@ theorem IsStationaryPosition.weight_apply_eq {a w : n → K} {b w' : m → K} {�
     (hb : IsUnit (diagonal b).det) (x : X) : w' (ι' x) = w (ι x) := by
   have h_entry (j : n) : i₀ j (ι' x) = if j = ι x then 1 else 0 := by
     simpa [Matrix.col_apply, Pi.single_apply] using congrFun (hP.col_eq_single x) j
-  have hb_ne : b (ι' x) ≠ 0 := by
-    rw [det_diagonal] at hb
-    exact Finset.prod_ne_zero_iff.1 hb.ne_zero _ (Finset.mem_univ _)
+  have hb_ne : b (ι' x) ≠ 0 := (isUnit_det_diagonal_iff.1 hb _).ne_zero
   have h_mul : i₀ᴴ * diagonal a * diagonal w * i₀ = diagonal b * diagonal w' := by
     rw [← mul_formAdjoint hb, Matrix.mul_assoc _ _ (diagonal w), Matrix.mul_assoc,
       hP.formAdjoint_mul_mul]
@@ -107,8 +106,6 @@ theorem IsUnitaryPosition.exists_sub_one_eq_and_inducedHom_sub_one_eq [Fintype X
     ext i x
     simpa [P, Q, Matrix.mul_apply, Matrix.one_apply, Matrix.col_apply, Pi.single_apply] using
       congrFun (hcol x) i
-  have hcc : ((c : ℤ) : K) * ((c : ℤ) : K) = 1 := by
-    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
   have hPJ' : Pᴴ * diagonal (fun i ↦ ((η i : ℤ) : K)) = ((c : ℤ) : K) • Pᴴ := by
     simpa [P, conjTranspose_submatrix] using
       submatrix_one_mul_diagonal (σ := ι') (d := fun i ↦ ((η i : ℤ) : K)) fun x ↦ by rw [hη x]
@@ -121,7 +118,8 @@ theorem IsUnitaryPosition.exists_sub_one_eq_and_inducedHom_sub_one_eq [Fintype X
   have hP_adj : Pᴴ * formAdjoint (diagonal fun i ↦ ((η i : ℤ) : K))
       (diagonal fun i ↦ ((ε i : ℤ) : K)) i₀ = Qᴴ := by
     rw [formAdjoint_def, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hJ'_inv, hPJ', Matrix.smul_mul,
-      ← conjTranspose_mul, hi₀P, Matrix.smul_mul, hQJ, smul_smul, hcc, one_smul]
+      ← conjTranspose_mul, hi₀P, Matrix.smul_mul, hQJ, smul_smul,
+      Int.cast_units_mul_self, one_smul]
   refine ⟨g, ?_, by rw [hgy, hy]⟩
   rw [hg, hy]
   simp only [Matrix.mul_assoc, hP_adj]
