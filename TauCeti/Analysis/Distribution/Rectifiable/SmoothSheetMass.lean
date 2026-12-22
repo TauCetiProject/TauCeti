@@ -24,8 +24,8 @@ integer-rectifiable and its mass is the `k`-dimensional Hausdorff measure of the
 
 For a family `G t` of such deformations fixed outside the patch near `t₀`, the derivative at
 `t₀` of the mass of the deformed currents with constant multiplicity `m` is the first variation,
-along the velocity field of the family, of the tangent-plane measure of the sheet with
-multiplicity `m`. This identifies the first variation of mass of a smooth current with the first
+along the velocity field of the family, of the tangent-plane measure obtained by lifting
+the induced volume restricted to the patch, with multiplicity `m`. This identifies the first variation of mass of a smooth current with the first
 variation of its varifold.
 
 ## Main results
@@ -196,7 +196,7 @@ private theorem relativeVolume_eq_sub_of_isCompact
 `C¹` sheet, and `G t` a family of smooth proper maps such that the sheets `G t ∘ f` form a
 jointly `C²` family of immersions, injective on the patch and fixed outside it near `t₀`. Then the
 derivative at `t₀` of the mass of the pushforwards of `T` by `G t`, with constant multiplicity
-`m`, is the first variation of the tangent-plane measure of the sheet `G t₀ ∘ f`, with
+`m`, is the first variation of the tangent-plane measure of the patch of `G t₀ ∘ f` over `s`, with
 multiplicity `m`, along a `C¹` field `X` extending the velocity of the family. -/
 theorem hasDerivAt_mass_smul_comp_pullbackCLM_firstVariation
     {f : D → V} {s U : Set D} (hs : IsCompact s) (hU : IsOpen U) (hsU : s ⊆ U)
@@ -220,8 +220,8 @@ theorem hasDerivAt_mass_smul_comp_pullbackCLM_firstVariation
     HasDerivAt (fun t ↦ (mass ((m : ℝ) • (T ∘L pullbackCLM (G t) (hG t).contDiffOn
       (fun K hK _ ↦ by simpa using (hp t).isCompact_preimage hK) : C))).toReal)
       (grassmannBundle.firstVariation 𝓘V (grassmannBundle.immersionMeasure 𝓘D 𝓘V
-        (hD t₀) μ m) X) t₀ := by
-  intro g₀ _
+        (hD t₀) (μ.restrict s) m) X) t₀ := by
+  intro g₀ μ
   let g₁ (t : ℝ) := g.pullback (G t ∘ f) (hΦ.curry_right (x := t)) (hD t)
   let P (t : ℝ) : C := (m : ℝ) • (T ∘L pullbackCLM (G t) (hG t).contDiffOn
     (fun K hK _ ↦ by simpa using (hp t).isCompact_preimage hK))
@@ -248,6 +248,26 @@ theorem hasDerivAt_mass_smul_comp_pullbackCLM_firstVariation
     ring
   have h := g.hasDerivAt_relativeVolume_pullback_firstVariation_immersionMeasure le_rfl hg hΦ
     hD hX hvel hs (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hΦoff m
+  have hC : ContMDiff 𝓘D 𝓘V 1 (G t₀ ∘ f) := hΦ.curry_right.of_le le_self_add
+  have hlift := grassmannBundle.continuous_immersionLift 𝓘D 𝓘V (hD t₀) hC
+  have hdiv := grassmannBundle.continuous_tangentialDivergence (k := finrank ℝ D) 𝓘V hX
+  have hzero (x : D) (hx : x ∉ s) :
+      grassmannBundle.tangentialDivergence 𝓘V X (grassmannBundle.immersionLift 𝓘D 𝓘V (hD t₀ x)) =
+        0 := by
+    have hvel0 : ∀ᶠ y in 𝓝 x, (0 : TangentSpace 𝓘V ((G t₀ ∘ f) y)) = X ((G t₀ ∘ f) y) := by
+      filter_upwards [hs.isClosed.isOpen_compl.mem_nhds hx] with y hy
+      rw [← congrFun hvel y]
+      exact (familyVariationField_eq_zero (hΦoff.mono fun t ht ↦ ht y hy)).symm
+    exact grassmannBundle.tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero
+      𝓘D 𝓘V (hD t₀ x) (hC.mdifferentiableAt one_ne_zero)
+      ((hX _).mdifferentiableAt one_ne_zero) hvel0
+  change HasDerivAt (fun t ↦ (m : ℝ) * ContMDiffRiemannianMetric.relativeVolume g₀ (g₁ t))
+    (grassmannBundle.firstVariation 𝓘V (grassmannBundle.immersionMeasure 𝓘D 𝓘V
+      (hD t₀) μ m) X) t₀ at h
+  rw [grassmannBundle.firstVariation_immersionMeasure 𝓘D 𝓘V (hD t₀) μ m X
+    hlift.aemeasurable hdiv.aestronglyMeasurable] at h
+  rw [grassmannBundle.firstVariation_immersionMeasure 𝓘D 𝓘V (hD t₀) (μ.restrict s) m X
+    hlift.aemeasurable hdiv.aestronglyMeasurable, setIntegral_eq_integral_of_forall_compl_eq_zero hzero]
   exact (h.add_const (mass (P t₀)).toReal).congr_of_eventuallyEq heq
 
 end Distribution
