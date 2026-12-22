@@ -26,6 +26,8 @@ This file relates the Euclidean algorithm partial quotient list `TauCeti.euclidQ
   `(euclidQuotients n r).tail = []`.
 * `GenContFract.of_h_eq_headD_euclidQuotients`: the head term of `GenContFract.of ((n : ℚ) / r)`
   equals `(TauCeti.euclidQuotients n r).headD 0`.
+* `GenContFract.of_partDens_get?_zero`: for `Int.fract v ≠ 0`, the partial denominator `0` of
+  `GenContFract.of v` is `⌊(Int.fract v)⁻¹⌋`.
 * `GenContFract.of_partDens_get?_succ`: shifting the index of `(of v).partDens.get?` by one
   corresponds to replacing `v` with `(Int.fract v)⁻¹`.
 * `GenContFract.of_partDens_get?_eq_none_of_eq_zero_or_mod_eq_zero`: when `r = 0` or `n % r = 0`,
@@ -82,6 +84,14 @@ theorem of_h_eq_headD_euclidQuotients (n r : ℕ) :
   · simp
   · simp [Rat.floor_natCast_div_natCast, TauCeti.euclidQuotients_of_pos hr]
 
+/-- For `Int.fract v ≠ 0`, the partial denominator `0` of `GenContFract.of v` is
+`⌊(Int.fract v)⁻¹⌋`. -/
+theorem of_partDens_get?_zero {K : Type*} [DivisionRing K] [LinearOrder K] [FloorRing K] {v : K}
+    (h : Int.fract v ≠ 0) : (of v).partDens.get? 0 = some (⌊(Int.fract v)⁻¹⌋ : K) := by
+  have hs := of_s_head h
+  rw [Stream'.Seq.head] at hs
+  exact partDen_eq_s_b hs
+
 /-- Shifting the index of `(of v).partDens.get?` by one replaces `v` with `(Int.fract v)⁻¹`. -/
 theorem of_partDens_get?_succ {K : Type*} [DivisionRing K] [LinearOrder K] [FloorRing K]
     (v : K) (k : ℕ) :
@@ -129,9 +139,7 @@ theorem of_partDens_get?_eq_tail_euclidQuotients (n r k : ℕ) :
         have hfr : Int.fract ((n : ℚ) / r) ≠ 0 := by
           rw [Int.fract_div_natCast_eq_div_natCast_mod]
           exact div_ne_zero (by exact_mod_cast hm0) (by exact_mod_cast hr0)
-        have hs : (of ((n : ℚ) / r)).s.get? 0 =
-            some ⟨1, ⌊(Int.fract ((n : ℚ) / r))⁻¹⌋⟩ := of_s_head hfr
-        rw [partDen_eq_s_b hs]
+        rw [of_partDens_get?_zero hfr]
         simp [hinv, Rat.floor_natCast_div_natCast, TauCeti.euclidQuotients_of_pos hr,
           TauCeti.euclidQuotients_of_pos hm_pos]
         norm_cast

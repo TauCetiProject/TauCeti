@@ -793,13 +793,15 @@ theorem morseCupProduct_comp_morseContinuationMap_add_eq_iff
   · -- Test the formula against the coordinate forms at `q` and `r`, which pick out the coefficient
     -- of `(q, r)` from a sum over `(q', r')` of coefficients times `a q' * b r'`.
     have hsum (F : criticalPoints 𝓘(ℝ, E) g₁ → criticalPoints 𝓘(ℝ, E) g₂ → ZMod 2) :
-        ∑ q', ∑ r', F q' r' * (Finsupp.lapply (R := ZMod 2) q (Finsupp.single q' 1) *
-          Finsupp.lapply (R := ZMod 2) r (Finsupp.single r' 1)) = F q r := by
+        ∑ q', ∑ r', F q' r' * (FunLike.evalLinearMap (ZMod 2) _ q (Finsupp.single q' 1) *
+          FunLike.evalLinearMap (ZMod 2) _ r (Finsupp.single r' 1)) = F q r := by
       simp [Finsupp.single_apply]
     refine (natCast_ncard_add_eq_iff p q r).1 ?_
     have := (morseCupContinuationHomotopy_formula_apply_single_iff h₀ hf₀ hf₁ hf₂ hg₀ k₁ hg₁ k₂
-      hg₂ hS hS' hT hV₀ hV₁ hV₂ (Finsupp.lapply q) (Finsupp.lapply r) p).1
-      congr($(h (Finsupp.lapply q) (Finsupp.lapply r)) (Finsupp.single p 1))
+      hg₂ hS hS' hT hV₀ hV₁ hV₂ (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+      (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r) p).1
+      congr($(h (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+        (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)) (Finsupp.single p 1))
     rwa [hsum, hsum] at this
   · rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
       morseCupContinuationHomotopy_formula_apply_single_iff h₀ hf₀ hf₁ hf₂ hg₀ k₁ hg₁ k₂ hg₂ hS hS'

@@ -37,7 +37,9 @@ assumed. Its case of the real inner product and `R = ℤ` is
 `ZLattice.dual_map_orthogonalProjectionOnto`.
 
 For an `ε`-hermitian form, `B y x = ε σ (B x y)` with `ε = ±1`, membership in the dual may be
-tested with `x` in either argument (`LinearMap.mem_dualSubmodule_iff_flip`).
+tested with `x` in either argument (`LinearMap.mem_dualSubmodule_iff_flip`). If moreover `e`
+spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is the line
+`R (B e e)⁻¹ e` (`LinearMap.dualSubmodule_span_singleton`).
 
 ## Main definitions
 
@@ -47,6 +49,8 @@ tested with `x` in either argument (`LinearMap.mem_dualSubmodule_iff_flip`).
 
 * `LinearMap.dualSubmodule_anti`, `LinearMap.dualSubmodule_sup`: dualizing reverses inclusions
   and takes sums to intersections.
+* `LinearMap.le_dualSubmodule_iff`: `N` lies in its dual exactly when `B` is `R`-valued on
+  pairs of vectors of `N`.
 * `LinearMap.smul_dualSubmodule_le_of_smul_le`: conjugate scales reverse direction under duality.
 * `LinearMap.dualSubmodule_map`: the dual of an image under a map with an adjoint is the preimage
   of the dual under the adjoint.
@@ -56,6 +60,8 @@ tested with `x` in either argument (`LinearMap.mem_dualSubmodule_iff_flip`).
   complement orthogonal to `Z` is `N^∨ ∩ Z`.
 * `LinearMap.map_projectionOnto_le_dualSubmodule_comap_subtype`: the projection of an integral
   submodule lies in the dual of its intersection with `Z` when `B Q Z = 0`.
+* `LinearMap.mem_dualSubmodule_span_singleton`, `LinearMap.dualSubmodule_span_singleton`: the dual
+  of a line, and the dual of a lattice of rank one.
 
 ## Provenance
 
@@ -115,6 +121,13 @@ theorem mem_dualSubmodule {N : Submodule R V} {x : V} :
 /-- Dualizing reverses inclusions. -/
 theorem dualSubmodule_anti : Antitone (B.dualSubmodule hσ) :=
   fun _ _ h _ hx y hy ↦ hx y (h hy)
+
+variable {B hσ} in
+/-- A submodule lies in its own dual exactly when `B` takes values in `R` on pairs of its
+vectors. -/
+theorem le_dualSubmodule_iff {N : Submodule R V} :
+    N ≤ B.dualSubmodule hσ N ↔ ∀ x ∈ N, ∀ y ∈ N, B x y ∈ (1 : Submodule R K) :=
+  Iff.rfl
 
 /-- Every vector lies in the dual of the zero submodule. -/
 @[simp]
@@ -237,6 +250,56 @@ theorem mem_dualSubmodule_iff_flip {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ
     exact key _ (hx y hy)
 
 end SignedHermitian
+
+section SpanSingleton
+
+variable {R K V : Type*} [CommSemiring R] [CommRing K] [Algebra R K]
+  [AddCommMonoid V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}
+  {B : V →ₛₗ[σ] V →ₗ[K] K} {hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K)}
+
+/-- A vector lies in the dual of the `R`-line through `e` if and only if its product with `e`
+lies in `R`. -/
+theorem mem_dualSubmodule_span_singleton {e x : V} :
+    x ∈ B.dualSubmodule hσ (R ∙ e) ↔ B x e ∈ (1 : Submodule R K) := by
+  refine ⟨fun hx ↦ hx e (Submodule.mem_span_singleton_self e), fun hx y hy ↦ ?_⟩
+  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hy
+  rw [LinearMap.map_smul_of_tower]
+  exact Submodule.smul_mem _ r hx
+
+end SpanSingleton
+
+section RankOne
+
+variable {R K V : Type*} [CommRing R] [Field K] [Algebra R K]
+  [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}
+  {B : V →ₛₗ[σ] V →ₗ[K] K} {hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K)}
+
+/-- **The dual of a lattice of rank one.** Let `B` be an `ε`-hermitian form and `e` a vector
+spanning `V` over `K` with `B e e ≠ 0`. The dual of the `R`-line through `e` is the `R`-line
+through `(B e e)⁻¹ • e`. For `B e e = ϖ ^ a` with `ϖ` a uniformizer, this is the line through
+`ϖ ^ (-a) • e`. -/
+theorem dualSubmodule_span_singleton {ε : ℤˣ} (hB : ∀ v w, B w v = ε • σ (B v w)) {e : V}
+    (he : K ∙ e = ⊤) (hee : B e e ≠ 0) :
+    B.dualSubmodule hσ (R ∙ e) = R ∙ (B e e)⁻¹ • e := by
+  -- `B v w ∈ R` implies `B w v ∈ R`, by testing membership in the dual of `R w` on either side.
+  have hflip (v w : V) (h : B v w ∈ (1 : Submodule R K)) : B w v ∈ (1 : Submodule R K) :=
+    (mem_dualSubmodule_iff_flip (hσ := hσ) hB).1 (mem_dualSubmodule_span_singleton.2 h) w
+      (Submodule.mem_span_singleton_self w)
+  ext x
+  rw [mem_dualSubmodule_span_singleton, Submodule.mem_span_singleton]
+  constructor
+  · intro h
+    obtain ⟨c, rfl⟩ := (Submodule.span_singleton_eq_top_iff K e).1 he x
+    obtain ⟨r, hr⟩ := Submodule.mem_one.1 (hflip _ _ h)
+    refine ⟨r, ?_⟩
+    rw [map_smul, smul_eq_mul] at hr
+    rw [← algebraMap_smul K, hr, smul_smul, mul_assoc, mul_inv_cancel₀ hee, mul_one]
+  · rintro ⟨r, rfl⟩
+    refine hflip _ _ (Submodule.mem_one.2 ⟨r, ?_⟩)
+    rw [← algebraMap_smul K r, smul_smul, map_smul, smul_eq_mul, mul_assoc,
+      inv_mul_cancel₀ hee, mul_one]
+
+end RankOne
 
 section BilinForm
 

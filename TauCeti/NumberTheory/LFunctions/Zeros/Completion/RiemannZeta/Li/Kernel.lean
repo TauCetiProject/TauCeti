@@ -25,9 +25,12 @@ near `0`. Cutting it off to `(ε, 1]` gives the compactly supported real kernels
 `g_{n, ε} = (Ioi ε).indicator gₙ`, whose Mellin transforms converge everywhere. For `s ≠ 0` and
 `0 < ε ≤ 1` they differ from `Gₙ(s)` by at most
 `2 ^ n ε ^ (Re s) (1 + |log ε|) ^ (n - 1) max 1 ‖s‖⁻¹ ^ (n - 1) / ‖s‖`, which decays like
-`1 / ‖s‖` on vertical lines and tends to `0` as `ε → 0+` when `0 < Re s`. In Bombieri's proof
-that positivity of Weil's quadratic form implies the Riemann hypothesis, these truncations, after
-smoothing, are the test functions at which Weil's form approximates the Li coefficient `2 λₙ`.
+`1 / ‖s‖` on vertical lines and tends to `0` as `ε → 0+` when `0 < Re s`. Since
+`ε ^ σ (1 + |log ε|) ^ k ≤ exp σ k! / σ ^ k` on `(0, 1]`, for `0 < Re s` the transforms are also
+bounded uniformly in `ε`, by `‖Gₙ(s)‖` plus a term of size `(Re s) ^ (1 - n) / ‖s‖`. In
+Bombieri's proof that positivity of Weil's quadratic form implies the Riemann hypothesis, these
+truncations, after smoothing, are the test functions at which Weil's form approximates the Li
+coefficient `2 λₙ`.
 
 ## Main definitions
 
@@ -42,6 +45,8 @@ smoothing, are the test functions at which Weil's form approximates the Li coeff
   convergent Mellin transforms at every `s`, finite sums of integrals over `[ε, 1]`.
 * `TauCeti.LFunctions.norm_mellin_indicator_Ioi_liKernel_sub_liTestFunction_le`: the bound above
   on the distance from the Mellin transform of `g_{n, ε}` to `Gₙ`.
+* `TauCeti.LFunctions.norm_mellin_indicator_Ioi_liKernel_le`: for `0 < Re s`, a bound on the
+  Mellin transform of `g_{n, ε}` at `s` that is uniform in `0 < ε ≤ 1`.
 * `TauCeti.LFunctions.tendsto_mellin_indicator_Ioi_liKernel`: for `0 < Re s`, the Mellin
   transforms of `g_{n, ε}` at `s` tend to `Gₙ(s)` as `ε → 0+`.
 
@@ -207,6 +212,25 @@ theorem norm_mellin_indicator_Ioi_liKernel_sub_liTestFunction_le (n : ℕ) {ε :
         rw [← Finset.sum_mul]
         exact mul_le_mul_of_nonneg_right (mod_cast hsum) (by positivity)
     _ = _ := by simp only [B]; ring
+
+/-- For `0 < ε ≤ 1` and `0 < Re s`, the Mellin transform of the truncated Li kernel
+`g_{n, ε} = (Ioi ε).indicator gₙ` at `s` is bounded uniformly in `ε` by
+`‖Gₙ(s)‖ + 2 ^ n exp (Re s) (n - 1)! (Re s) ^ (1 - n) max 1 ‖s‖⁻¹ ^ (n - 1) / ‖s‖`. -/
+theorem norm_mellin_indicator_Ioi_liKernel_le (n : ℕ) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+    {s : ℂ} (hs : 0 < s.re) :
+    ‖mellin ((Ioi ε).indicator (liKernel n)) s‖ ≤ ‖liTestFunction n s‖ +
+      2 ^ n * (Real.exp s.re * (n - 1).factorial / s.re ^ (n - 1)) *
+        max 1 ‖s‖⁻¹ ^ (n - 1) / ‖s‖ := by
+  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
+  have h := norm_mellin_indicator_Ioi_liKernel_sub_liTestFunction_le n hε hε1 hs0
+  have hlog := Real.rpow_mul_one_add_abs_log_pow_le hε hε1 hs (n - 1)
+  calc ‖mellin ((Ioi ε).indicator (liKernel n)) s‖ ≤ ‖liTestFunction n s‖ +
+        ‖mellin ((Ioi ε).indicator (liKernel n)) s - liTestFunction n s‖ := norm_le_insert' _ _
+    _ ≤ ‖liTestFunction n s‖ + 2 ^ n * (ε ^ s.re * (1 + |Real.log ε|) ^ (n - 1)) *
+          max 1 ‖s‖⁻¹ ^ (n - 1) / ‖s‖ := by
+        rw [← mul_assoc (2 ^ n : ℝ) (ε ^ s.re)]
+        gcongr
+    _ ≤ _ := by gcongr
 
 /-- For `0 < Re s`, the Mellin transforms at `s` of the truncated Li kernels
 `g_{n, ε} = (Ioi ε).indicator gₙ` tend to Li's test function `Gₙ(s)` as `ε → 0+`. -/

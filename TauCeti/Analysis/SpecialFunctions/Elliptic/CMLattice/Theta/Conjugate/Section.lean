@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.GaloisConjugate
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IsogenyPullback
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Pullback
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -224,17 +224,18 @@ theorem exists_conjugate_section (h : L.IsNormalizedPointed t a₁) (σ : ℂ �
   refine ⟨u, μ, hμ, hu, fun {m f} hf ↦ ?_⟩
   set Q := taylorSeries (L'.translatedTheta t') 0 *
     (PowerSeries.map (σ : ℂ →+* ℂ) (taylorSeries (L.translatedTheta t) 0))⁻¹
-  rw [h.thetaSpace_eq_span_monomialSection] at hf
-  rw [h'.thetaSpace_eq_span_monomialSection]
+  rw [L.thetaSpace_eq_span_monomialSection h.notMem h.two_mul_mem a₁] at hf
+  rw [L'.thetaSpace_eq_span_monomialSection h'.notMem h'.two_mul_mem (σ a₁)]
   -- The sections are spanned by the monomials, and both conditions are linear in `f` and `g`.
   have hdiff {f : ℂ → ℂ} (hf : f ∈ Submodule.span ℂ {f | ∃ a b c : ℕ, c ≤ 1 ∧
       a + 2 * b + 3 * c = m ∧ L.monomialSection t a₁ a b c = f}) : AnalyticAt ℂ f 0 :=
     (AppellHumbertData.differentiable_of_mem_thetaSpace
-      ((h.thetaSpace_eq_span_monomialSection m).ge hf)).analyticAt 0
+      ((L.thetaSpace_eq_span_monomialSection h.notMem h.two_mul_mem a₁ m).ge hf)).analyticAt 0
   have hdiff' {g : ℂ → ℂ} (hg : g ∈ Submodule.span ℂ {g | ∃ a b c : ℕ, c ≤ 1 ∧
       a + 2 * b + 3 * c = m ∧ L'.monomialSection t' (σ a₁) a b c = g}) : AnalyticAt ℂ g 0 :=
     (AppellHumbertData.differentiable_of_mem_thetaSpace
-      ((h'.thetaSpace_eq_span_monomialSection m).ge hg)).analyticAt 0
+      ((L'.thetaSpace_eq_span_monomialSection h'.notMem h'.two_mul_mem (σ a₁) m).ge hg)).analyticAt
+        0
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨a, b, c, hc, rfl, rfl⟩ := hf
@@ -289,7 +290,7 @@ theorem exists_conjugate_isogeny_sections (hC : L.IsCMLattice d t a₁) (hD : M.
   obtain rfl : t = u := Eq.symm <| hu ((L'.translatedTheta_eq_zero_iff hC'.notMem).2
     (by rw [← two_mul]; exact hC'.two_mul_mem))
   have h_transport (e₁ e₂ e₃ : ℕ) := transport (hC.isCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny
-    hD.isCMPoint hd ha (hD.isNormalizedPointed.monomialSection_mem_thetaSpace e₁ e₂ e₃))
+    hD.isCMPoint hd ha (M.monomialSection_mem_thetaSpace hD.isCMPoint.two_mul_mem b₁ e₁ e₂ e₃))
   obtain ⟨A, hA, hA_ser, hA_t⟩ := h_transport 0 1 0
   obtain ⟨B, hB, hB_ser, -⟩ := h_transport 1 0 0
   simp only [zero_add, add_zero, mul_zero, mul_one, one_mul] at hA hA_ser hA_t hB hB_ser

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Complex.Liouville
+public import TauCeti.Analysis.Analytic.TaylorSeries
+import TauCeti.Analysis.Analytic.ExtractZeros
+import TauCeti.Analysis.Analytic.IteratedFDeriv
 import TauCeti.Analysis.Complex.UniformLimit
 
 /-!
@@ -16,7 +19,9 @@ On each smaller concentric disc, the coefficients of a holomorphic function sati
 geometric upper bound, which can be compared with the contribution of an isolated pole.
 If the function is bounded on the entire open disc, then
 `DifferentiableOn.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le` gives the Cauchy estimate
-at the full radius without assuming continuity at the boundary.
+at the full radius without assuming continuity at the boundary, and
+`DifferentiableOn.norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le` gives the corresponding
+bound for `TauCeti.taylorSeries` coefficients.
 
 In several variables, `TauCeti.exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball` gives Cauchy
 estimates for all iterated derivatives at once: on concentric balls `closedBall c r ⊆ ball c R`
@@ -50,6 +55,32 @@ theorem DifferentiableOn.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le
     hC z (sphere_subset_ball hr.2 hz)
   exact (le_div_iff₀ (pow_pos hr.1 n)).mp
     (Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hr.1 hd hbound)
+
+/-- **Cauchy's estimate for Taylor coefficients on an open disc.** For a holomorphic map into
+a complex Banach space, the iterated divided differences at the centre are bounded by
+`M / R ^ n` when `M` bounds the function on the open disc of radius `R > 0`. -/
+theorem DifferentiableOn.norm_iterate_dslope_le_of_forall_mem_ball_norm_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℂ → E} {c : ℂ} {R M : ℝ} (hf : DifferentiableOn ℂ f (ball c R)) (hR : 0 < R)
+    (hM : ∀ z ∈ ball c R, ‖f z‖ ≤ M) (n : ℕ) :
+    ‖(Function.swap dslope c)^[n] f c‖ ≤ M / R ^ n := by
+  obtain ⟨p, hp⟩ := hf.analyticAt (ball_mem_nhds c hR)
+  have hle := hf.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le hR hM n
+  rw [← hp.factorial_smul_coeff, ← Nat.cast_smul_eq_nsmul ℂ, norm_smul, Complex.norm_natCast,
+    mul_div_assoc] at hle
+  rw [hp.iterate_dslope_apply_eq_coeff]
+  exact le_of_mul_le_mul_left hle (by positivity)
+
+/-- For a holomorphic function into a complete normed algebra bounded by `M` on an open disc of
+radius `R > 0`, the `n`-th coefficient of its Taylor series at the centre is bounded by
+`M / R ^ n`. -/
+theorem DifferentiableOn.norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le
+    {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+    {f : ℂ → A} {c : ℂ} {R M : ℝ} (hf : DifferentiableOn ℂ f (ball c R)) (hR : 0 < R)
+    (hM : ∀ z ∈ ball c R, ‖f z‖ ≤ M) (n : ℕ) :
+    ‖PowerSeries.coeff n (TauCeti.taylorSeries f c)‖ ≤ M / R ^ n := by
+  rw [TauCeti.coeff_taylorSeries]
+  exact hf.norm_iterate_dslope_le_of_forall_mem_ball_norm_le hR hM n
 
 /-- The norm of the `k`-th Taylor coefficient at the centre of a holomorphic disc is bounded by
 `M / r ^ k` at every strictly smaller positive radius `r`, with one `M` for all `k`. -/

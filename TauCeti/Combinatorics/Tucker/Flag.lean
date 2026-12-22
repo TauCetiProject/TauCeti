@@ -13,6 +13,7 @@ import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import Mathlib.Algebra.Ring.CharZero
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Int.Interval
+import TauCeti.Data.Finset.Card
 
 /-!
 # Tucker's lemma for a flag of hemispheres
@@ -135,18 +136,6 @@ section Split
 
 variable {β α : Type*} [DecidableEq β] [LinearOrder α] {T : Finset β} {f : β → α}
   (p : β → Prop) [DecidablePred p]
-
-/-- A subset of a pair `{a, b}` that contains `a` exactly when it contains `b` has even size. -/
-private lemma even_card_of_subset_pair {a b : β} {D : Finset β} (hab : a ≠ b) (hD : D ⊆ {a, b})
-    (h : a ∈ D ↔ b ∈ D) : Even #D := by
-  by_cases ha : a ∈ D
-  · rw [Subset.antisymm hD (insert_subset ha (singleton_subset_iff.2 (h.1 ha))), card_pair hab]
-    exact even_two
-  · rw [eq_empty_of_forall_notMem (s := D) fun x hx => by
-      rcases mem_insert.1 (hD hx) with rfl | hx'
-      · exact ha hx
-      · exact ha (h.2 (mem_singleton.1 hx' ▸ hx))]
-    simp
 
 /-- If `p` holds on all of `T`, only the largest element of `T` splits it. -/
 private lemma card_filter_split_eq_one_of_forall (hT : T.Nonempty) (hf : Set.InjOn f T)

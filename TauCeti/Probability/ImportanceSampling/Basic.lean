@@ -8,14 +8,18 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
+import Mathlib.Probability.StrongLaw
+import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
-# Importance sampling: the weight, the estimate, its mean and its variance
+# Importance sampling: the weight, the estimate, its mean, variance and consistency
 
 A Monte Carlo method estimates `μ = ∫ f dp` by averaging `f` over random points. Importance
 sampling draws the points from a proposal law `q` instead of the target `p` and corrects by the
@@ -34,10 +38,17 @@ written `p.withDensity (‖f ·‖ₑ) ≪ q`. It is weaker than `p ≪ q`. Unde
   `∫ f dp`, without any independence;
 * `TauCeti.integral_mul_isWeight_sq`: `∫ (f w)² dq = ∫ f² w dp`;
 * `TauCeti.variance_isEstimator`: for pairwise independent samples and `f w ∈ L²(q)`, the
-  estimate has variance `(∫ f² w dp - (∫ f dp)²) / n`.
+  estimate has variance `(∫ f² w dp - (∫ f dp)²) / n`;
+* `TauCeti.ae_tendsto_isEstimator`: for pairwise independent samples and `f ∈ L¹(p)`, the
+  estimate converges almost surely to `∫ f dp` (strong consistency).
 
 Without any support condition, the estimate is additive in `f` (`TauCeti.isEstimator_add`) and
-has mean absolute value at most `∫ |f| dp` (`TauCeti.integral_abs_isEstimator_le`).
+has mean absolute value at most `∫ |f| dp` (`TauCeti.integral_abs_isEstimator_le`). The logarithm
+of the weight is the log-likelihood ratio `llr p q` (`TauCeti.log_isWeight_eq_llr`). For a finite
+proposal with `log w ∈ L¹(q)`, the logarithm of the estimate of the constant `1`, the average
+weight, is integrable (`TauCeti.integrable_log_isEstimator_one`). Scaling a
+finite target by `c ≠ ∞` scales the weight by `c`, almost everywhere for `q`
+(`TauCeti.isWeight_smul_left_ae_eq`).
 
 `TauCeti.variance_mul_isWeight_le_of_le` bounds the variance of the weighted integrand in terms
 of an upper bound on the weight. A defensive mixture dominates a positive multiple of
@@ -54,7 +65,8 @@ target fraction and `TauCeti.variance_mul_isWeight_defensive_le` needs no suppor
 
 public section
 
-open MeasureTheory ProbabilityTheory Finset
+open MeasureTheory ProbabilityTheory Finset Filter
+open scoped ENNReal Topology
 namespace TauCeti
 
 variable {α Ω : Type*} [MeasurableSpace α] {mΩ : MeasurableSpace Ω} {p q : Measure α}
@@ -73,6 +85,21 @@ theorem isWeight_def (p q : Measure α) (x : α) : isWeight p q x = (p.rnDeriv q
 theorem isWeight_nonneg (p q : Measure α) (x : α) : 0 ≤ isWeight p q x :=
   ENNReal.toReal_nonneg
 
+/-- If the σ-finite proposal `q` is absolutely continuous with respect to the σ-finite target
+`p`, the importance weight is positive almost everywhere for `q`. -/
+theorem ae_isWeight_pos [SigmaFinite p] [SigmaFinite q] (hqp : q ≪ p) :
+    ∀ᵐ x ∂q, 0 < isWeight p q x := by
+  filter_upwards [Measure.rnDeriv_pos' hqp, Measure.rnDeriv_lt_top p q] with x h0 htop
+  exact ENNReal.toReal_pos h0.ne' htop.ne
+
+/-- If the σ-finite proposal `q` is absolutely continuous with respect to the σ-finite target
+`p`, the importance weights of countably many samples `X i` of law `q` are almost surely all
+positive. The samples need not be independent. -/
+theorem ae_forall_isWeight_pos [SigmaFinite p] [SigmaFinite q] (hqp : q ≪ p) {ι : Type*}
+    [Countable ι] {P : Measure Ω} {X : ι → Ω → α} (hX : ∀ i, HasLaw (X i) q P) :
+    ∀ᵐ ω ∂P, ∀ i, 0 < isWeight p q (X i ω) :=
+  ae_all_iff.2 fun i ↦ (hX i).ae (ae_isWeight_pos hqp)
+
 /-- If the σ-finite proposal `q` dominates `a • p` for a positive real coefficient `a`,
 the importance weight is at most `a⁻¹` almost everywhere for `q`. -/
 theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
@@ -89,6 +116,11 @@ theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
 theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=
   (Measure.measurable_rnDeriv p q).ennreal_toReal
 
+/-- The logarithm of the importance weight is the log-likelihood ratio `llr p q`. -/
+theorem log_isWeight_eq_llr (p q : Measure α) :
+    (fun x ↦ Real.log (isWeight p q x)) = llr p q := by
+  simp only [isWeight_def, llr_def]
+
 /-- For σ-finite `p`, the importance weight read back in `ℝ≥0∞` is `p.rnDeriv q`, almost
 everywhere for `q`: `MeasureTheory.Measure.ofReal_toReal_rnDeriv` stated for `TauCeti.isWeight`. -/
 theorem ofReal_isWeight_ae_eq [SigmaFinite p] :
@@ -101,6 +133,13 @@ theorem eNorm_isWeight_ae_eq [SigmaFinite p] :
     (fun x ↦ ‖isWeight p q x‖ₑ) =ᵐ[q] p.rnDeriv q := by
   simp_rw [Real.eNorm_eq_ofReal (isWeight_nonneg p q _)]
   exact ofReal_isWeight_ae_eq
+
+/-- Scaling a finite target `p` by `c ≠ ∞` scales the importance weight by `c`, almost
+everywhere for the proposal `q`. -/
+theorem isWeight_smul_left_ae_eq [IsFiniteMeasure p] [p.HaveLebesgueDecomposition q] {c : ℝ≥0∞}
+    (hc : c ≠ ∞) : isWeight (c • p) q =ᵐ[q] fun x ↦ c.toReal * isWeight p q x := by
+  filter_upwards [Measure.rnDeriv_smul_left_of_ne_top p q hc] with x hx
+  simp [isWeight_def, hx]
 
 /-- The importance sampling estimate of `∫ f dp` from the first `n` samples `X i` drawn from the
 proposal `q`: the average `(1/n) ∑_{i<n} f(X i) w(X i)` of the weighted values, with `w` the
@@ -118,6 +157,12 @@ theorem isEstimator_zero (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω →
     isEstimator p q f X 0 = 0 := by
   ext ω
   simp [isEstimator_def]
+
+/-- The importance sampling estimate of the constant `1` is the average of the weights. -/
+@[simp]
+theorem isEstimator_one (p q : Measure α) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
+    isEstimator p q (fun _ ↦ 1) X n ω = (n : ℝ)⁻¹ * ∑ i ∈ range n, isWeight p q (X i ω) := by
+  simp only [isEstimator_def, one_mul]
 
 /-- The importance sampling estimate is additive in the integrand. -/
 theorem isEstimator_add (p q : Measure α) (f g : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
@@ -198,6 +243,24 @@ theorem integral_abs_isEstimator_le [SigmaFinite p] {P : Measure Ω} {X : ℕ �
         simp_rw [abs_mul, abs_of_nonneg (isWeight_nonneg p q _)]
     _ ≤ ∫ x, |f x| ∂p := integral_mono_measure (Measure.withDensity_rnDeriv_le p q)
         (ae_of_all _ fun x ↦ abs_nonneg _) hf.abs
+
+/-- **Integrability of the logarithm of the average weight.** For a finite proposal `q` with
+`log (dp/dq)` integrable under `q`, the logarithm of the average of the importance weights of the
+first `k` samples `X i` of law `q` is integrable. Neither independence, `q ≪ p` nor finiteness of
+`p` is needed: its absolute value is at most `∑_{i<k} |log w(X i)| + log k`. -/
+theorem integrable_log_isEstimator_one [IsFiniteMeasure q] {P : Measure Ω} {X : ℕ → Ω → α}
+    (hX : ∀ i, HasLaw (X i) q P) (hlog : Integrable (fun x ↦ Real.log (isWeight p q x)) q)
+    (k : ℕ) : Integrable (fun ω ↦ Real.log (isEstimator p q (fun _ ↦ 1) X k ω)) P := by
+  have := (hX 0).isFiniteMeasure
+  have hXm (i : ℕ) := (hX i).aemeasurable
+  have hM : AEMeasurable (fun ω ↦ (k : ℝ)⁻¹ * ∑ i ∈ range k, isWeight p q (X i ω)) P := by
+    fun_prop
+  refine ((integrable_finsetSum (range k) fun i _ ↦ ((hX i).integrable_comp hlog).abs).add
+    (integrable_const (Real.log k))).mono'
+    (by simpa only [isEstimator_one] using hM.log.aestronglyMeasurable) (ae_of_all _ fun ω ↦ ?_)
+  simpa only [isEstimator_one, Real.norm_eq_abs, Pi.add_apply, Finset.sum_apply,
+    Function.comp_apply, card_range] using
+    Real.abs_log_inv_mul_sum_le (range k) fun i _ ↦ isWeight_nonneg p q (X i ω)
 
 /-- The integral of `f w` against the proposal `q` is the integral of `f` against the target `p`,
 minus its integral against the singular part of `p` with respect to `q`: importance sampling
@@ -305,6 +368,26 @@ theorem variance_isEstimator [SigmaFinite p] [IsProbabilityMeasure q] {P : Measu
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · field_simp
+
+/-- **Strong consistency of importance sampling.** Under the support condition, for `f ∈ L¹(p)`
+and pairwise independent samples of law `q`, the importance sampling estimate converges almost
+surely to `∫ f dp`. -/
+theorem ae_tendsto_isEstimator [SigmaFinite p] [p.HaveLebesgueDecomposition q] {P : Measure Ω}
+    {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P) (hindep : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
+    (hf : Integrable f p) (hfq : p.withDensity (‖f ·‖ₑ) ≪ q) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ isEstimator p q f X n ω) atTop (𝓝 (∫ x, f x ∂p)) := by
+  set g : α → ℝ := fun x ↦ f x * isWeight p q x
+  have hg : Integrable g q := integrable_mul_isWeight hf
+  have hgm (i : ℕ) : AEMeasurable g (P.map (X i)) := by
+    rw [(hX i).map_eq]
+    exact hg.aemeasurable
+  have h := strong_law_ae (fun i ↦ g ∘ X i) ((hX 0).integrable_comp hg)
+    (fun i j hij ↦ (hindep hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hgm i) (hgm j))
+    (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hgm i))
+  rw [(hX 0).integral_comp hg.aestronglyMeasurable,
+    integral_mul_isWeight_of_withDensity_absolutelyContinuous hf hfq] at h
+  filter_upwards [h] with ω hω
+  simpa only [isEstimator_def, smul_eq_mul, Function.comp_apply, g] using hω
 
 /-- If the importance weight is bounded by `c` almost everywhere for the proposal `q` and every
 `q`-null set is `|f| p`-null, the variance of the weighted integrand is at most

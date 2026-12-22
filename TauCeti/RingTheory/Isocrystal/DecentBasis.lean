@@ -136,7 +136,7 @@ theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (
     e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * π ^ a i := by
   have := Fintype.ofFinite ι
   conv_lhs => rw [← e.sum_repr x]
-  rw [TauCeti.iterate_map_sum, map_sum, Finsupp.finsetSum_apply, sum_eq_single i]
+  rw [TauCeti.iterate_map_sum, map_sum, sum_apply, sum_eq_single i]
   · simp [TauCeti.iterate_map_smulₛₗ, he, smul_smul]
   · intro j _ hj
     simp [TauCeti.iterate_map_smulₛₗ, he, smul_smul, hj]
@@ -151,7 +151,7 @@ theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 := by
   have h := repr_iterate he x i
-  rw [hx, map_smul, Finsupp.smul_apply, smul_eq_mul] at h
+  rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
   apply hi
   have hv' := congrArg v h
@@ -336,14 +336,9 @@ theorem HasNewtonSlopes.exists_int_card_mul_eq [v.IsRankOneDiscrete] (hv : ∀ x
   set d := ((e.toMatrix (Φ ∘ e)).submatrix
     (Subtype.val : {j // a j = a i} → ι) Subtype.val).det
   have hd := twistedNorm_det_submatrix hv hπ0 hvπ hσπ he (a i)
-  rw [MonoidHom.twistedNorm_eq_prod_iterate, MonoidHom.coe_ofClass] at hd
   -- Valuations: `v d ^ r = v π ^ (a i * m)`.
   have hvd : v d ^ r = v π ^ (a i * m) := by
-    have := congrArg v hd
-    rw [map_prod, map_zpow₀] at this
-    rw [← this]
-    calc v d ^ r = ∏ _n ∈ Finset.range r, v d := by rw [prod_const, card_range]
-      _ = _ := prod_congr rfl fun n _ => (congrFun (iterate_invariant (funext hv) n) d).symm
+    rw [← MonoidHom.map_twistedNorm_eq_pow v (τ := (σ : L →* L)) hv, hd, map_zpow₀]
   have hd0 : v d ≠ 0 := by
     intro h0
     rw [h0, zero_pow hr.ne'] at hvd

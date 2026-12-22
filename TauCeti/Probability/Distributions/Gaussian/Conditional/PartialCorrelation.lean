@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
 import TauCeti.Analysis.Matrix.PosDef.Correlation
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Partial correlations of a Gaussian vector
@@ -72,12 +73,8 @@ theorem condCorr_gaussianLaw_coord (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ 
       fun _ ↦ (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ c d :=
     (condExp_congr_ae ((hr c).mul (hr d))).trans (condExp_mul_gaussianLaw_restrict μ hQ A c d)
   have hab : a ≠ b := fun h ↦ hij (congrArg Subtype.val h)
-  have hcover : ∀ c : A, c = a ∨ c = b := fun c ↦ by
-    rcases mem_insert.1 c.property with h | h
-    · exact Or.inl (Subtype.ext h)
-    · exact Or.inr (Subtype.ext (mem_singleton.1 h))
   have hcorr := (hQ.submatrix Subtype.val_injective).inv_apply_div_sqrt_eq_neg_apply_div_sqrt
-    hab hcover
+    hab Finset.eq_or_eq_of_mem_pair
   simp only [Matrix.submatrix_apply] at hcorr
   -- Reindex from the pair block `A` back to `ι`: the coercions of `a` and `b` are `i` and `j`.
   have ha : (a : ι) = i := rfl

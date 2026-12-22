@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 public import TauCeti.Algebra.Polynomial.Coeff.List
-public import TauCeti.Data.List.SignVariations
+public import TauCeti.Data.List.SignVariations.Basic
 
 /-!
 # Sign variations of a polynomial and the signs of its coefficients
@@ -16,10 +16,17 @@ Mathlib's `Polynomial.signVariations p` counts the sign changes in `Polynomial.c
 coefficients from the leading one down. The number of sign variations depends only on the signs
 of the coefficients (`Polynomial.signVariations_congr`), so a strictly monotone ring homomorphism
 keeps it (`Polynomial.signVariations_map`), and a polynomial with nonnegative coefficients has
-none (`Polynomial.signVariations_eq_zero_of_forall_coeff_nonneg`). The sign variations can also be
+none (`Polynomial.signVariations_eq_zero_of_forall_coeff_nonneg`). There is at most one sign
+variation if every coefficient of higher degree than a positive coefficient is nonnegative
+(`Polynomial.signVariations_le_one_of_coeff_pos_imp_nonneg`). The sign variations can also be
 read off any list of coefficients of degree at most `N ≥ natDegree p` in increasing degree
 (`Polynomial.signVariations_eq_signVariations_map_coeff_range`), which is how they are computed
-from a coefficient formula.
+from a coefficient formula. Over an ordered ring, coefficients that are nonpositive below some
+degree and nonnegative from it on give at most one sign variation
+(`Polynomial.signVariations_le_one_of_coeff_nonpos_of_coeff_nonneg`).
+
+`Polynomial.signVariations_le_one_of_coeff_pos_imp_nonneg` is adapted from B. Braams, `lean-POLY`,
+<https://github.com/bjbraams/lean-POLY>, file `POLY/RealRoots/Normal.lean`.
 
 The first and last nonzero entries of `Polynomial.coeffList` have the signs of the leading
 and trailing coefficients (`Polynomial.firstSign_coeffList`, `Polynomial.lastSign_coeffList`).
@@ -96,6 +103,44 @@ theorem signVariations_eq_signVariations_map_coeff_range {p : R[X]} {N : ℕ}
     List.map_reverse, List.signVariations_reverse]
   simp
 
+/-- If each positive coefficient of `P` has only nonnegative coefficients at higher degrees,
+then `P` has at most one sign variation. -/
+theorem signVariations_le_one_of_coeff_pos_imp_nonneg {P : R[X]}
+    (h : ∀ k m, k ≤ m → 0 < P.coeff k → 0 ≤ P.coeff m) : P.signVariations ≤ 1 := by
+  classical
+  by_cases hP : P = 0
+  · simp [hP, signVariations_zero]
+  by_cases hpos : ∃ k, 0 < P.coeff k
+  · set K := Nat.find hpos
+    have hK : K ≤ P.natDegree + 1 := by
+      by_contra hc
+      exact (Nat.find_spec hpos).ne' (coeff_eq_zero_of_natDegree_lt (by omega))
+    have hsplit : List.range (P.natDegree + 1) =
+        List.range K ++ List.range' K (P.natDegree + 1 - K) := by
+      have := List.range'_append_1 (s := 0) (m := K) (n := P.natDegree + 1 - K)
+      rw [List.range_eq_range', List.range_eq_range']
+      simpa [Nat.add_sub_cancel' hK] using this.symm
+    simp only [signVariations, coeffList_of_ne_zero hP, hsplit, List.reverse_append,
+      List.map_append, List.signVariations_append]
+    have h1 : (List.map P.coeff (List.range' K (P.natDegree + 1 - K)).reverse).signVariations =
+        0 := by
+      refine List.signVariations_eq_zero_of_forall_nonneg fun x hx => ?_
+      obtain ⟨m, hm, rfl⟩ := List.mem_map.1 hx
+      rw [List.mem_reverse, List.mem_range'_1] at hm
+      exact h K m hm.1 (Nat.find_spec hpos)
+    have h2 : (List.map P.coeff (List.range K).reverse).signVariations = 0 := by
+      refine List.signVariations_eq_zero_of_forall_nonpos fun x hx => ?_
+      obtain ⟨m, hm, rfl⟩ := List.mem_map.1 hx
+      rw [List.mem_reverse, List.mem_range] at hm
+      exact not_lt.1 (Nat.find_min hpos hm)
+    rw [h1, h2]
+    split <;> omega
+  · push Not at hpos
+    rw [signVariations]
+    refine (List.signVariations_eq_zero_of_forall_nonpos fun x hx => ?_).trans_le zero_le_one
+    obtain ⟨i, rfl⟩ := exists_eq_coeff_of_mem_coeffList hx
+    exact hpos i
+
 /-- The first nonzero entry of the coefficient list of a polynomial, read from the top, is its
 leading coefficient, so the list has the leading sign of `leadingCoeff`. -/
 @[simp]
@@ -123,5 +168,35 @@ theorem even_signVariations_iff_sign_trailingCoeff_eq_sign_leadingCoeff (f : R[X
     lastSign_coeffList, eq_comm]
 
 end Semiring
+
+section Ring
+
+variable {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- A polynomial whose coefficients are nonpositive below some degree `m` and nonnegative from
+degree `m` on has at most one sign variation. -/
+theorem signVariations_le_one_of_coeff_nonpos_of_coeff_nonneg {p : R[X]} {m : ℕ}
+    (hlt : ∀ i < m, p.coeff i ≤ 0) (hge : ∀ i, m ≤ i → 0 ≤ p.coeff i) :
+    p.signVariations ≤ 1 := by
+  set N := max m p.natDegree
+  rw [signVariations_eq_signVariations_map_coeff_range (le_max_right m p.natDegree),
+    show N + 1 = m + (N + 1 - m) by omega, List.range_add, List.map_append,
+    List.signVariations_append]
+  -- the coefficients below `m` and those from `m` on have no sign variation
+  have h₁ : ((List.range m).map p.coeff).signVariations = 0 := by
+    rw [← List.signVariations_map_mul_left _ (neg_ne_zero.2 one_ne_zero)]
+    refine List.signVariations_eq_zero_of_forall_nonneg fun y hy ↦ ?_
+    simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply] at hy
+    obtain ⟨i, hi, rfl⟩ := hy
+    simpa using hlt i hi
+  have h₂ : (((List.range (N + 1 - m)).map (m + ·)).map p.coeff).signVariations = 0 := by
+    refine List.signVariations_eq_zero_of_forall_nonneg fun y hy ↦ ?_
+    simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply] at hy
+    obtain ⟨i, -, rfl⟩ := hy
+    exact hge _ (by omega)
+  rw [h₁, h₂]
+  split_ifs <;> simp
+
+end Ring
 
 end Polynomial

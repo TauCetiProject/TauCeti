@@ -132,6 +132,9 @@ long exact sequences.
 
 ## Main results
 
+* `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_def`: the isomorphism is
+  `IsQuotientCoveringMap.twistedHomologyIsoGroupHomology` for the orbit map of
+  `universalGSpace G`.
 * `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_naturality`,
   `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_inv_naturality`: the isomorphism is
   natural in the coefficients.
@@ -174,7 +177,9 @@ long exact sequences.
   `MonoidHom.classifyingSpaceCohomologyMap_id_hom`: coefficient naturality, connecting-map
   compatibility, and functoriality of `MonoidHom.classifyingSpaceCohomologyMap`.
 * `TauCeti.classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_left`,
-  `TauCeti.classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_right`: the
+  `TauCeti.classifyingSpaceTwistedCohomologyIsoGroupCohomology_inv_naturality_left`,
+  `TauCeti.classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_right`,
+  `TauCeti.classifyingSpaceTwistedCohomologyIsoGroupCohomology_inv_naturality_right`: the
   dual-coefficient cohomological isomorphism is natural in the representation and in the module of
   values.
 * `MonoidHom.classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality`,
@@ -228,6 +233,16 @@ def classifyingSpaceTwistedHomologyIsoGroupHomology (n : ℕ) :
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k A n
 
+/-- `classifyingSpaceTwistedHomologyIsoGroupHomology` specializes
+`IsQuotientCoveringMap.twistedHomologyIsoGroupHomology` to
+`isQuotientCoveringMap_classifyingSpaceProj`. -/
+theorem classifyingSpaceTwistedHomologyIsoGroupHomology_def (n : ℕ) :
+    classifyingSpaceTwistedHomologyIsoGroupHomology k A n =
+      IsQuotientCoveringMap.twistedHomologyIsoGroupHomology (E := TopCat.of (universalGSpace G))
+        (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
+        (isQuotientCoveringMap_classifyingSpaceProj G) k A n :=
+  (rfl)
+
 /-- **The cohomology of the classifying space with local coefficients in a representation is group
 cohomology**: for every group `G` and every representation `A` of `G` over a commutative ring `k`,
 the direct cohomology `Hⁿ(BG; A)` of Milnor's classifying space with coefficients in the local
@@ -263,6 +278,16 @@ def classifyingSpaceTwistedCohomologyIsoGroupCohomology (n : ℕ) :
   IsQuotientCoveringMap.twistedCohomologyIsoGroupCohomology (E := TopCat.of (universalGSpace G))
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k A N n
+
+/-- `classifyingSpaceTwistedCohomologyIsoGroupCohomology` specializes
+`IsQuotientCoveringMap.twistedCohomologyIsoGroupCohomology` to the orbit map of Milnor's
+countable join. -/
+theorem classifyingSpaceTwistedCohomologyIsoGroupCohomology_def (n : ℕ) :
+    classifyingSpaceTwistedCohomologyIsoGroupCohomology k A N n =
+      IsQuotientCoveringMap.twistedCohomologyIsoGroupCohomology (E := TopCat.of (universalGSpace G))
+        (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
+        (isQuotientCoveringMap_classifyingSpaceProj G) k A N n :=
+  (rfl)
 
 variable {k A} {A' : Rep.{u} k G}
 
@@ -460,6 +485,24 @@ theorem classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_left 
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k N f n
 
+/-- The inverse identifications `Hⁿ(G, Homₖ(A, N)) ≅ Hⁿ(BG; A, N)` carry Mathlib's map
+`groupCohomology.map (MonoidHom.id G)` induced by precomposition with a morphism of representations
+`f : A ⟶ A'` to the map on twisted cohomology induced by `TauCeti.classifyingSpaceLocalSystemMap f`.
+-/
+@[reassoc]
+theorem classifyingSpaceTwistedCohomologyIsoGroupCohomology_inv_naturality_left (f : A ⟶ A')
+    (n : ℕ) :
+    groupCohomology.map (MonoidHom.id G) ((MonoidalClosed.pre f).app (Rep.trivial k G N)) n ≫
+        (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A N n).inv =
+      (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A' N n).inv ≫
+        twistedCohomologyCoefficientMap k (ModuleCat.of k N)
+          (classifyingSpaceLocalSystemMap f) n := by
+  rw [Iso.comp_inv_eq, Category.assoc,
+    classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_left]
+  -- `rw [Iso.inv_hom_id_assoc]` fails here: its motive is not type-correct, since
+  -- `groupCohomology.map (MonoidHom.id G)` expects a morphism out of `Rep.res (MonoidHom.id G) _`.
+  exact (Iso.inv_hom_id_assoc _ _).symm
+
 variable (A) {N} {N' : Type u} [AddCommGroup N'] [Module k N']
 
 /-- **The cohomology of the classifying space with local coefficients is naturally group
@@ -481,6 +524,24 @@ theorem classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_right
     (E := TopCat.of (universalGSpace G))
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k A N g n
+
+/-- The inverse identifications `Hⁿ(G, Homₖ(A, N)) ≅ Hⁿ(BG; A, N)` carry Mathlib's map
+`groupCohomology.map (MonoidHom.id G)` induced by a `k`-linear map `g : N →ₗ[k] N'` of values to the
+map on twisted cohomology given by postcomposing cochains with `g`. -/
+@[reassoc]
+theorem classifyingSpaceTwistedCohomologyIsoGroupCohomology_inv_naturality_right
+    (g : N →ₗ[k] N') (n : ℕ) :
+    groupCohomology.map (MonoidHom.id G)
+          ((Rep.ihom A).map ((Rep.trivialFunctor k G).map (ModuleCat.ofHom g))) n ≫
+        (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A N' n).inv =
+      (classifyingSpaceTwistedCohomologyIsoGroupCohomology k A N n).inv ≫
+        HomologicalComplex.homologyMap ((classifyingSpaceLocalSystem k A).twistedChainComplex
+          |>.linearYonedaObjMap k (ModuleCat.ofHom g)) n := by
+  rw [Iso.comp_inv_eq, Category.assoc,
+    classifyingSpaceTwistedCohomologyIsoGroupCohomology_hom_naturality_right]
+  -- `rw [Iso.inv_hom_id_assoc]` fails here: its motive is not type-correct, since
+  -- `groupCohomology.map (MonoidHom.id G)` expects a morphism out of `Rep.res (MonoidHom.id G) _`.
+  exact (Iso.inv_hom_id_assoc _ _).symm
 
 /-- The fibres of the local system on the classifying space associated to a representation whose
 underlying module is projective over `k` are projective. -/

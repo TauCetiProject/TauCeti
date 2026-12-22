@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.WeightedAdjointPairing.Algebra
+public import TauCeti.NumberTheory.ModularForms.Terry.WeightedAdjointPairing.LocalAlgebra
 public import TauCeti.Analysis.ODE.Complex.LinearSystem
 public import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 public import Mathlib.Topology.Germ
@@ -417,7 +417,7 @@ germs with genuine scalar solutions; unlike the Taylor model above, membership r
 actual variable-coefficient differential equation on a neighbourhood. -/
 @[expose]
 def ChangingSerreOperator.localScalarSolutions {s : ℕ}
-    (L : Fin (s + 1) → ℍ → ℂ) (k : ℂ) (x : ℍ) :
+    (L : Fin (s + 1) → ℍ → ℂ) (_hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1) (k : ℂ) (x : ℍ) :
     Submodule ℂ (Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) :=
   TauCeti.localHomogeneousLinearSystemSolutions
     (changingSerreCompanionLinearMap s k L) (x : ℂ)
@@ -425,8 +425,8 @@ def ChangingSerreOperator.localScalarSolutions {s : ℕ}
 /-- Evaluation of an actual local scalar solution at its complete order-`s` Serre jet. -/
 @[expose]
 def ChangingSerreOperator.localScalarInitialJet {s : ℕ}
-    (L : Fin (s + 1) → ℍ → ℂ) (k : ℂ) (x : ℍ) :
-    ChangingSerreOperator.localScalarSolutions L k x →ₗ[ℂ] (Fin s → ℂ) :=
+    (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1) (k : ℂ) (x : ℍ) :
+    ChangingSerreOperator.localScalarSolutions L hLmonic k x →ₗ[ℂ] (Fin s → ℂ) :=
   TauCeti.localHomogeneousLinearSystemEvaluation
     (changingSerreCompanionLinearMap s k L) (x : ℂ)
 
@@ -434,9 +434,9 @@ def ChangingSerreOperator.localScalarInitialJet {s : ℕ}
 linearly equivalent to arbitrary initial Serre jets. -/
 @[expose]
 def ChangingSerreOperator.localScalarInitialJetEquiv {s : ℕ}
-    (L : Fin (s + 1) → ℍ → ℂ) (hL : ∀ l, MDiff (L l))
+    (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1) (hL : ∀ l, MDiff (L l))
     (k : ℂ) (x : ℍ) :
-    ChangingSerreOperator.localScalarSolutions L k x ≃ₗ[ℂ] (Fin s → ℂ) :=
+    ChangingSerreOperator.localScalarSolutions L hLmonic k x ≃ₗ[ℂ] (Fin s → ℂ) :=
   TauCeti.localHomogeneousLinearSystemSolutionEquiv
     (changingSerreCompanionLinearMap s k L) (x : ℂ)
     (changingSerreCompanionLinearMap_analyticAt hL x.im_pos)
@@ -444,11 +444,11 @@ def ChangingSerreOperator.localScalarInitialJetEquiv {s : ℕ}
 /-- The full actual local scalar solution space has dimension exactly the operator order, including
 the zero-dimensional order-zero case. -/
 theorem ChangingSerreOperator.localScalarSolutions_finrank {s : ℕ}
-    (L : Fin (s + 1) → ℍ → ℂ) (hL : ∀ l, MDiff (L l))
+    (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1) (hL : ∀ l, MDiff (L l))
     (k : ℂ) (x : ℍ) :
-    Module.finrank ℂ (ChangingSerreOperator.localScalarSolutions L k x) = s := by
+    Module.finrank ℂ (ChangingSerreOperator.localScalarSolutions L hLmonic k x) = s := by
   rw [Module.finrank_eq_card_basis
-    (Basis.ofEquivFun (ChangingSerreOperator.localScalarInitialJetEquiv L hL k x))]
+    (Basis.ofEquivFun (ChangingSerreOperator.localScalarInitialJetEquiv L hLmonic hL k x))]
   exact Fintype.card_fin s
 
 /-- A holomorphic solution of a monic changing-weight equation solves its actual companion
@@ -509,17 +509,71 @@ theorem changingSerreJetState_hasDerivAt {s : ℕ} {k : ℂ}
     rw [htopIter]
     linear_combination hUz'
 
+theorem changingSerreJetState_hasDerivAt_local {s : ℕ} {k : ℂ}
+    {L : (Fin (s + 1) → ℍ → ℂ)} {u : ℍ → ℂ}
+    (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1) {z : ℂ}
+    (hu : AnalyticAt ℂ (u ∘ ofComplex) z)
+    (huSol : (∑ l : Fin (s + 1), L l * 𝒟 k l u) (ofComplex z) = 0)
+    (hz : 0 < z.im) :
+    HasDerivAt (changingSerreJetState s k u)
+      (changingSerreCompanionLinearMap s k L z (changingSerreJetState s k u z)) z := by
+  apply hasDerivAt_pi.mpr
+  intro r
+  let F : ℍ → ℂ := 𝒟 k r u
+  have hc : (ofComplex z : ℂ) = z := by simp [ofComplex_apply_of_im_pos hz]
+  have hu' : AnalyticAt ℂ (u ∘ ofComplex) (ofComplex z : ℂ) := by rw [hc]; exact hu
+  have hF : AnalyticAt ℂ (F ∘ ofComplex) z := by
+    simpa only [hc] using serreJet_analyticAt_local k r hu'
+  have hdiff : DifferentiableAt ℂ (F ∘ ofComplex) z := hF.differentiableAt
+  apply hdiff.hasDerivAt.congr_deriv
+  have hpi : (2 * (Real.pi : ℂ) * I : ℂ) ≠ 0 := by
+    norm_num [Real.pi_ne_zero, Complex.I_ne_zero]
+  have hserre : deriv (F ∘ ofComplex) z = 2 * (Real.pi : ℂ) * I *
+      (serreDerivative (k + 2 * (r : ℕ)) F (ofComplex z) +
+        ((k + 2 * (r : ℕ)) * 12⁻¹) *
+          EisensteinSeries.E2 (ofComplex z) * F (ofComplex z)) := by
+    rw [serreDerivative_apply, normalizedDerivOfComplex]
+    simp only [ofComplex_apply_of_im_pos hz]
+    field_simp [hpi]
+    ring
+  rw [hserre]
+  change _ = changingSerreCompanionLinearMap s k L z (changingSerreJetState s k u z) r
+  rw [changingSerreCompanionLinearMap_apply]
+  by_cases hr : (r : ℕ) + 1 < s
+  · simp only [hr, ↓reduceDIte, changingSerreJetState, F]
+  · have hrs : (r : ℕ) + 1 = s := by omega
+    simp only [hr, ↓reduceDIte, changingSerreJetState, F]
+    have hUz := huSol
+    rw [Fin.sum_univ_castSucc] at hUz
+    have htop : L (Fin.last s) = 1 := by
+      rw [show Fin.last s = ⟨s, Nat.lt_add_one s⟩ by apply Fin.ext; rfl]
+      exact hLmonic
+    rw [htop] at hUz
+    simp only [Pi.add_apply, one_mul, Finset.sum_apply, Pi.mul_apply] at hUz
+    have hUz' :
+        (∑ x : Fin s, L x.castSucc (ofComplex z) *
+          𝒟 k (x : ℕ) u (ofComplex z)) +
+          𝒟 k s u (ofComplex z) = 0 := by
+      simpa only [Fin.val_castSucc, Fin.val_last] using hUz
+    congr 2
+    have htopIter : 𝒟 k ((r : ℕ) + 1) u (ofComplex z) =
+        𝒟 k s u (ofComplex z) := by rw [hrs]
+    change 𝒟 k ((r : ℕ) + 1) u (ofComplex z) = _
+    rw [htopIter]
+    linear_combination hUz'
+
 /-- Every genuine local scalar solution determines an element of the complete native local scalar
 solution space.  This is the scalar-to-companion half of the completeness bridge. -/
 theorem ChangingSerreOperator.changingSerreJetState_mem_localScalarSolutions {s : ℕ} {k : ℂ}
     {L : Fin (s + 1) → ℍ → ℂ} (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
-    {u : ℍ → ℂ} (hu : MDiff u)
-    (huSol : (∑ l : Fin (s + 1), L l * 𝒟 k l u) = 0) (x : ℍ) :
+    {u : ℍ → ℂ} (x : ℍ) (hu : AnalyticAt ℂ (u ∘ ofComplex) (x : ℂ))
+    (huSol : ((∑ l : Fin (s + 1), L l * 𝒟 k l u) ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0) :
     (changingSerreJetState s k u : Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) ∈
-      ChangingSerreOperator.localScalarSolutions L k x := by
+      ChangingSerreOperator.localScalarSolutions L hLmonic k x := by
   refine ⟨changingSerreJetState s k u, rfl, ?_⟩
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds x.im_pos] with z hz
-  exact changingSerreJetState_hasDerivAt hLmonic hu huSol hz
+  filter_upwards [hu.eventually_analyticAt, huSol,
+    isOpen_upperHalfPlaneSet.mem_nhds x.im_pos] with z hzAnalytic hzSol hz
+  exact changingSerreJetState_hasDerivAt_local hLmonic hzAnalytic hzSol hz
 
 /-- Recover the scalar function underlying a nonzero-order native companion solution by taking
 its zeroth coordinate.  The companion reconstruction theorem below proves that all the other
@@ -656,9 +710,10 @@ companion coordinates are the corresponding Serre jet.  Together with
 the actual scalar equation and its native companion representation. -/
 theorem ChangingSerreOperator.localScalarSolution_reconstructed {s : ℕ} {k : ℂ}
     {L : Fin (s + 1) → ℍ → ℂ} (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
-    (hs : 0 < s) (x : ℍ) (q : ChangingSerreOperator.localScalarSolutions L k x) :
+    (hs : 0 < s) (x : ℍ) (q : ChangingSerreOperator.localScalarSolutions L hLmonic k x) :
     ∃ v : ℂ → Fin s → ℂ,
       (v : Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) = q.val ∧
+      AnalyticAt ℂ (changingSerreCompanionReconstruction hs v ∘ ofComplex) (x : ℂ) ∧
       ∀ᶠ z in 𝓝 (x : ℂ),
         (∑ l : Fin (s + 1), L l * 𝒟 k l
           (changingSerreCompanionReconstruction hs v)) (ofComplex z) = 0 ∧
@@ -672,7 +727,17 @@ theorem ChangingSerreOperator.localScalarSolution_reconstructed {s : ℕ} {k : �
   have hUupper : Metric.eball (x : ℂ) r ⊆ upperHalfPlaneSet := fun z hz ↦ (hr hz).2
   have hvU : ∀ z ∈ Metric.eball (x : ℂ) r, HasDerivAt v
       (changingSerreCompanionLinearMap s k L z (v z)) z := fun z hz ↦ (hr hz).1
-  refine ⟨v, hvq, Filter.eventually_of_mem
+  have hV : AnalyticAt ℂ (fun z ↦ v z ⟨0, hs⟩) (x : ℂ) := by
+    apply DifferentiableOn.analyticAt (s := Metric.eball (x : ℂ) r)
+    · intro z hz
+      exact (hasDerivAt_pi.mp (hvU z hz) ⟨0, hs⟩).differentiableAt.differentiableWithinAt
+    · exact Metric.isOpen_eball.mem_nhds (Metric.mem_eball_self hr_pos)
+  have hrep : (changingSerreCompanionReconstruction hs v ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)]
+      fun z ↦ v z ⟨0, hs⟩ := by
+    filter_upwards [Metric.isOpen_eball.mem_nhds (Metric.mem_eball_self hr_pos)] with z hz
+    simp only [Function.comp_apply, changingSerreCompanionReconstruction,
+      ofComplex_apply_of_im_pos (hUupper hz)]
+  refine ⟨v, hvq, hV.congr hrep.symm, Filter.eventually_of_mem
     (Metric.isOpen_eball.mem_nhds (Metric.mem_eball_self hr_pos)) fun z hz ↦ ⟨?_, ?_⟩⟩
   · exact ChangingSerreOperator.apply_companionReconstruction_eq_zero
       hLmonic hs Metric.isOpen_eball hUupper hvU hz
@@ -716,21 +781,150 @@ theorem ChangingSerreOperator.weightedAdjointJetState_hasDerivAt {s : ℕ} {k : 
   rw [hzSol]
   simp
 
-/-- Every genuine weighted-adjoint scalar solution belongs to the complete local scalar solution
-space of the normalized adjoint companion system. -/
+/-! ### Complete scalar representatives and local weighted-adjoint conversion -/
+
+/-- Every companion germ is the jet of an actual scalar representative holomorphic near the
+base point. The order-zero case has the unique zero scalar solution. -/
+theorem ChangingSerreOperator.localScalarSolution_complete {s : ℕ} {k : ℂ}
+    {L : Fin (s + 1) → ℍ → ℂ} (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
+    (x : ℍ) (q : ChangingSerreOperator.localScalarSolutions L hLmonic k x) :
+    ∃ u : ℍ → ℂ, AnalyticAt ℂ (u ∘ ofComplex) (x : ℂ) ∧
+      ((∑ l : Fin (s + 1), L l * 𝒟 k l u) ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0 ∧
+      (changingSerreJetState s k u : Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) = q.val := by
+  by_cases hs : s = 0
+  · subst s
+    refine ⟨0, analyticAt_const, ?_, ?_⟩
+    · exact Filter.Eventually.of_forall fun z ↦ by simp
+    · refine Filter.Germ.inductionOn q.val ?_
+      intro v
+      apply Filter.Germ.coe_eq.mpr
+      exact Filter.Eventually.of_forall fun z ↦ by
+        funext i
+        exact Fin.elim0 i
+  · have hspos : 0 < s := Nat.pos_of_ne_zero hs
+    obtain ⟨v, hvq, hAnalytic, hv⟩ :=
+      ChangingSerreOperator.localScalarSolution_reconstructed hLmonic hspos x q
+    refine ⟨changingSerreCompanionReconstruction hspos v, hAnalytic, hv.mono (fun _ h ↦ h.1), ?_⟩
+    rw [← hvq]
+    apply Filter.Germ.coe_eq.mpr
+    filter_upwards [hv] with z hz
+    funext j
+    exact hz.2 j
+
+/-- For positive order, membership of the actual Serre jet is equivalent to the scalar equation
+on a neighborhood. Only local holomorphy of the given representative is required. -/
+theorem ChangingSerreOperator.changingSerreJetState_mem_localScalarSolutions_iff {s : ℕ} {k : ℂ}
+    {L : Fin (s + 1) → ℍ → ℂ} (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
+    (hs : 0 < s) {u : ℍ → ℂ} (x : ℍ)
+    (hu : AnalyticAt ℂ (u ∘ ofComplex) (x : ℂ)) :
+    (changingSerreJetState s k u : Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) ∈
+      ChangingSerreOperator.localScalarSolutions L hLmonic k x ↔
+        ((∑ l : Fin (s + 1), L l * 𝒟 k l u) ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0 := by
+  constructor
+  · intro hq
+    obtain ⟨v, _, hv, hjet⟩ :=
+      ChangingSerreOperator.localScalarSolution_complete hLmonic x ⟨_, hq⟩
+    have hjet' := Filter.Germ.coe_eq.mp hjet
+    have hvu : (v ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] (u ∘ ofComplex) := by
+      filter_upwards [hjet'] with z hz
+      exact congrFun hz ⟨0, hs⟩
+    have hjets : ∀ᶠ z in 𝓝 (x : ℂ), ∀ l : Fin (s + 1),
+        (𝒟 k l v ∘ ofComplex) z = (𝒟 k l u ∘ ofComplex) z :=
+      Filter.eventually_all.mpr fun l ↦ serreJet_congr_germ k l hvu
+    filter_upwards [hv, hjets] with z hz hjetz
+    simp only [Function.comp_apply, Finset.sum_apply, Pi.mul_apply, Pi.zero_apply] at hz ⊢
+    calc
+      _ = ∑ l : Fin (s + 1), L l (ofComplex z) * 𝒟 k l v (ofComplex z) := by
+        apply Finset.sum_congr rfl
+        intro l _
+        exact congrArg (fun t : ℂ ↦ L l (ofComplex z) * t) ((hjetz l).symm)
+      _ = 0 := hz
+  · exact ChangingSerreOperator.changingSerreJetState_mem_localScalarSolutions hLmonic x hu
+
+/-- At order zero, the monic scalar equation says precisely that the scalar germ is zero;
+the empty jet alone carries no information about an arbitrary nonsolution. -/
+theorem ChangingSerreOperator.scalarEquation_orderZero_iff
+    (L : Fin 1 → ℍ → ℂ) (hLmonic : L 0 = 1) (k : ℂ) (u : ℍ → ℂ) (x : ℍ) :
+    ((∑ l : Fin 1, L l * 𝒟 k l u) ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0 ↔
+      (u ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0 := by
+  have h : (∑ l : Fin 1, L l * 𝒟 k l u) = u := by
+    simp [hLmonic]
+  rw [h]
+
+/-- The raw weighted-adjoint equation and the explicit normalized coefficient equation are
+equivalent as local equations on a neighborhood of the base point. -/
+theorem ChangingSerreOperator.weightedAdjoint_eq_zero_iff_coefficients_germ {s : ℕ}
+    (L : Fin (s + 1) → ℍ → ℂ) (k : ℂ) (hL : ∀ l, MDiff (L l))
+    {u : ℍ → ℂ} (x : ℍ) (hu : AnalyticAt ℂ (u ∘ ofComplex) (x : ℂ)) :
+    (ChangingSerreOperator.weightedAdjoint L k u ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0 ↔
+      ((∑ j : Fin (s + 1), ChangingSerreOperator.normalizedWeightedAdjointCoefficient L j *
+        𝒟 (weightedAdjointWeight s k) j u) ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0 := by
+  constructor <;> intro hEq
+  · filter_upwards [hEq, hu.eventually_analyticAt,
+      isOpen_upperHalfPlaneSet.mem_nhds x.im_pos] with z hz hAnalytic hpos
+    have hAnalytic' : AnalyticAt ℂ (u ∘ ofComplex) (ofComplex z : ℂ) := by
+      simpa only [ofComplex_apply_of_im_pos hpos] using hAnalytic
+    exact (ChangingSerreOperator.weightedAdjoint_eq_zero_iff_coefficients_local
+      L k hL hAnalytic').mp hz
+  · filter_upwards [hEq, hu.eventually_analyticAt,
+      isOpen_upperHalfPlaneSet.mem_nhds x.im_pos] with z hz hAnalytic hpos
+    have hAnalytic' : AnalyticAt ℂ (u ∘ ofComplex) (ofComplex z : ℂ) := by
+      simpa only [ofComplex_apply_of_im_pos hpos] using hAnalytic
+    exact (ChangingSerreOperator.weightedAdjoint_eq_zero_iff_coefficients_local
+      L k hL hAnalytic').mpr hz
+
+/-- An arbitrary local holomorphic representative solving the raw adjoint equation determines
+an element of the complete normalized-adjoint scalar solution space. -/
 theorem ChangingSerreOperator.weightedAdjointJetState_mem_localScalarSolutions {s : ℕ} {k : ℂ}
     {L : Fin (s + 1) → ℍ → ℂ} (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
-    (hL : ∀ l, MDiff (L l)) {zfun : ℍ → ℂ} (hzfun : MDiff zfun)
-    (hzSol : ChangingSerreOperator.weightedAdjoint L k zfun = 0) (x : ℍ) :
-    (changingSerreJetState s (weightedAdjointWeight s k) zfun :
+    (hL : ∀ l, MDiff (L l)) {u : ℍ → ℂ} (x : ℍ)
+    (hu : AnalyticAt ℂ (u ∘ ofComplex) (x : ℂ))
+    (huSol : (ChangingSerreOperator.weightedAdjoint L k u ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0) :
+    (changingSerreJetState s (weightedAdjointWeight s k) u :
       Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) ∈
-      ChangingSerreOperator.localScalarSolutions
-        (ChangingSerreOperator.normalizedWeightedAdjointOperator L)
-        (weightedAdjointWeight s k) x := by
-  refine ⟨changingSerreJetState s (weightedAdjointWeight s k) zfun, rfl, ?_⟩
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds x.im_pos] with z hz
-  exact ChangingSerreOperator.weightedAdjointJetState_hasDerivAt
-    hLmonic hL hzfun hzSol hz
+        ChangingSerreOperator.localScalarSolutions
+          (ChangingSerreOperator.normalizedWeightedAdjointOperator L)
+          (ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic)
+          (weightedAdjointWeight s k) x := by
+  apply ChangingSerreOperator.changingSerreJetState_mem_localScalarSolutions
+    (ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic) x hu
+  exact (ChangingSerreOperator.weightedAdjoint_eq_zero_iff_coefficients_germ L k hL x hu).mp huSol
+
+/-- For positive order, the weighted-adjoint jet belongs to the complete normalized-adjoint
+space exactly when its arbitrary local holomorphic representative solves the raw equation. -/
+theorem ChangingSerreOperator.weightedAdjointJetState_mem_localScalarSolutions_iff {s : ℕ} {k : ℂ}
+    {L : Fin (s + 1) → ℍ → ℂ} (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
+    (hL : ∀ l, MDiff (L l)) (hs : 0 < s) {u : ℍ → ℂ} (x : ℍ)
+    (hu : AnalyticAt ℂ (u ∘ ofComplex) (x : ℂ)) :
+    (changingSerreJetState s (weightedAdjointWeight s k) u :
+      Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) ∈
+        ChangingSerreOperator.localScalarSolutions
+          (ChangingSerreOperator.normalizedWeightedAdjointOperator L)
+          (ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic)
+          (weightedAdjointWeight s k) x ↔
+      (ChangingSerreOperator.weightedAdjoint L k u ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0 := by
+  rw [ChangingSerreOperator.changingSerreJetState_mem_localScalarSolutions_iff
+    (ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic) hs x hu]
+  exact (ChangingSerreOperator.weightedAdjoint_eq_zero_iff_coefficients_germ L k hL x hu).symm
+
+/-- Every normalized-adjoint companion germ has an actual local holomorphic scalar representative
+solving the raw weighted-adjoint equation, including the unique zero solution at order zero. -/
+theorem ChangingSerreOperator.weightedAdjointLocalScalarSolution_reconstructed {s : ℕ} {k : ℂ}
+    {L : Fin (s + 1) → ℍ → ℂ} (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
+    (hL : ∀ l, MDiff (L l)) (x : ℍ)
+    (q : ChangingSerreOperator.localScalarSolutions
+      (ChangingSerreOperator.normalizedWeightedAdjointOperator L)
+      (ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic)
+      (weightedAdjointWeight s k) x) :
+    ∃ u : ℍ → ℂ, AnalyticAt ℂ (u ∘ ofComplex) (x : ℂ) ∧
+      (ChangingSerreOperator.weightedAdjoint L k u ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0 ∧
+      (changingSerreJetState s (weightedAdjointWeight s k) u :
+        Filter.Germ (𝓝 (x : ℂ)) (Fin s → ℂ)) = q.val := by
+  obtain ⟨u, hu, hEq, hjet⟩ := ChangingSerreOperator.localScalarSolution_complete
+    (ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic) x q
+  exact ⟨u, hu,
+    (ChangingSerreOperator.weightedAdjoint_eq_zero_iff_coefficients_germ L k hL x hu).mpr hEq,
+    hjet⟩
 
 end
 

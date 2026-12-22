@@ -50,6 +50,9 @@ Two conditions `p` and `q` are compatible when they have a common strengthening,
 * `TauCeti.Forcing.CompletionMap.apply_le_iSup_iff`: the image of `p` lies below the supremum of a
   family exactly when the conditions whose image lies below a member of the family are dense
   below `p`.
+* `TauCeti.Forcing.CompletionMap.map_le_map_iff_of_forall_ne_bot`,
+  `TauCeti.Forcing.CompletionMap.injective_of_forall_ne_bot`: a homomorphism of Boolean algebras
+  out of `B` that sends no image of a condition to `⊥` is an order embedding.
 * `TauCeti.Forcing.CompletionMap.le_iSup₂_iff`: a set of conditions is predense below `p` exactly
   when the image of `p` lies below the supremum of its images.
 * `TauCeti.Forcing.CompletionMap.regularCompletionOrderIso`: a completion map into a complete
@@ -333,6 +336,28 @@ theorem apply_le_apply_himp_iff : e p ≤ e q ⇨ b ↔ ∀ r ≤ p, r ≤ q →
     fun h r hrp hrq ↦ e.le_of_forall_le_exists_le fun s hs ↦ ?_⟩
   obtain ⟨t, hts, htq⟩ := sepLE_iff.1 (e.le_iff.1 hrq) s hs
   exact ⟨t, hts, h t ((hts.trans hs).trans hrp) htq⟩
+
+section Hom
+
+variable {C F : Type*} [BooleanAlgebra C] [FunLike F B C] [BoundedLatticeHomClass F B C] {φ : F}
+
+/-- A homomorphism of Boolean algebras `φ : B → C` sending the image of every condition to a
+nonzero element reflects the order. -/
+theorem map_le_map_iff_of_forall_ne_bot (h : ∀ p, φ (e p) ≠ ⊥) : φ b ≤ φ c ↔ b ≤ c := by
+  refine ⟨fun hbc ↦ by_contra fun hcb ↦ ?_, fun hbc ↦ OrderHomClass.mono φ hbc⟩
+  obtain ⟨p, hpb, hpc⟩ := e.exists_le_le_compl_of_not_le hcb
+  refine h p (le_bot_iff.1 ?_)
+  calc φ (e p) ≤ φ c ⊓ (φ c)ᶜ := le_inf ((OrderHomClass.mono φ hpb).trans hbc)
+        ((OrderHomClass.mono φ hpc).trans_eq (map_compl' φ c))
+    _ = ⊥ := inf_compl_eq_bot
+
+/-- A homomorphism of Boolean algebras `φ : B → C` sending the image of every condition to a
+nonzero element is injective. -/
+theorem injective_of_forall_ne_bot (h : ∀ p, φ (e p) ≠ ⊥) : Function.Injective φ :=
+  fun _ _ hbc ↦ le_antisymm ((e.map_le_map_iff_of_forall_ne_bot h).1 hbc.le)
+    ((e.map_le_map_iff_of_forall_ne_bot h).1 hbc.ge)
+
+end Hom
 
 /-- The regular lower set of conditions whose image lies below `b`. -/
 def regularLowerSet (b : B) : RegularCompletion P :=

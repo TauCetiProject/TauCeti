@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.WeightedAdjointPairing.Companion
+public import TauCeti.NumberTheory.ModularForms.Terry.WeightedAdjointPairing.Continuation
 
 /-!
 # Perfect scalar-solution pairings and continuation
@@ -17,7 +18,7 @@ the contragredient continuation law for actual scalar solution bases.
 public section
 
 open Complex UpperHalfPlane Derivative Module
-open scoped Manifold Matrix MatrixGroups ModularForm
+open scoped Manifold Matrix MatrixGroups ModularForm Topology
 
 namespace TauCeti
 
@@ -143,15 +144,17 @@ theorem _root_.ModularForm.ChangingSerreOperator.concomitantJetForm_apply {s : �
 /-- The actual local weighted-adjoint pairing, defined by the analytic concomitant's exact
 initial-jet form on the two complete native scalar solution spaces. -/
 def weightedAdjointLocalScalarSolutionPairing {s : ℕ}
-    (L : Fin (s + 1) → ℍ → ℂ) (k : ℂ) (x : ℍ)
-    (y : ModularForm.ChangingSerreOperator.localScalarSolutions L k x)
+    (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1) (k : ℂ) (x : ℍ)
+    (y : ModularForm.ChangingSerreOperator.localScalarSolutions L hLmonic k x)
     (z : ModularForm.ChangingSerreOperator.localScalarSolutions
       (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L)
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic)
       (ModularForm.weightedAdjointWeight s k) x) : ℂ :=
   ModularForm.ChangingSerreOperator.concomitantJetForm L k x
-    (ModularForm.ChangingSerreOperator.localScalarInitialJet L k x y)
+    (ModularForm.ChangingSerreOperator.localScalarInitialJet L hLmonic k x y)
     (ModularForm.ChangingSerreOperator.localScalarInitialJet
       (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L)
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic)
       (ModularForm.weightedAdjointWeight s k) x z)
 
 /-- The actual concomitant gives a perfect pairing of the full original and weighted-adjoint
@@ -160,8 +163,8 @@ ODE existence and uniqueness, not hypotheses. -/
 theorem weightedAdjointLocalScalarSolutionPairing_perfect {s : ℕ}
     (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
     (hL : ∀ l, MDiff (L l)) (k : ℂ) (x : ℍ) :
-    (∀ y, (∀ z, weightedAdjointLocalScalarSolutionPairing L k x y z = 0) → y = 0) ∧
-      ∀ z, (∀ y, weightedAdjointLocalScalarSolutionPairing L k x y z = 0) → z = 0 := by
+    (∀ y, (∀ z, weightedAdjointLocalScalarSolutionPairing L hLmonic k x y z = 0) → y = 0) ∧
+      ∀ z, (∀ y, weightedAdjointLocalScalarSolutionPairing L hLmonic k x y z = 0) → z = 0 := by
   have hAdj : ∀ l, MDiff
       (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L l) :=
     fun l ↦ ModularForm.ChangingSerreOperator.normalizedWeightedAdjointCoefficient_mdifferentiable
@@ -170,42 +173,46 @@ theorem weightedAdjointLocalScalarSolutionPairing_perfect {s : ℕ}
     L hLmonic k x
   constructor
   · intro y hy
-    apply (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv L hL k x).injective
+    apply (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv L hLmonic hL k x).injective
     apply hform.1
     intro v
     obtain ⟨z, hz⟩ := (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L) hAdj
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L)
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic) hAdj
       (ModularForm.weightedAdjointWeight s k) x).surjective v
     rw [← hz]
     exact hy z
   · intro z hz
     apply (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv
-      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L) hAdj
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator L)
+      (ModularForm.ChangingSerreOperator.normalizedWeightedAdjointOperator_isMonic L hLmonic) hAdj
       (ModularForm.weightedAdjointWeight s k) x).injective
     apply hform.2
     intro u
     obtain ⟨y, hy⟩ := (ModularForm.ChangingSerreOperator.localScalarInitialJetEquiv
-      L hL k x).surjective u
+      L hLmonic hL k x).surjective u
     rw [← hy]
     exact hz y
 
-/-- On genuine scalar solutions, the complete-local-space pairing is exactly the analytic
-concomitant, rather than merely an abstract pairing of arbitrary coefficient families. -/
+/-- For arbitrary representatives holomorphic near the base point and satisfying the two
+equations there, the complete local scalar pairing equals the analytic concomitant. -/
 theorem weightedAdjointLocalScalarSolutionPairing_of_actual {s : ℕ}
     (L : Fin (s + 1) → ℍ → ℂ) (hLmonic : L ⟨s, Nat.lt_add_one s⟩ = 1)
     (hL : ∀ l, MDiff (L l)) (k : ℂ) (x : ℍ) (y z : ℍ → ℂ)
-    (hy : MDiff y) (hz : MDiff z)
-    (hySol : (∑ l : Fin (s + 1), L l * 𝒟 k l y) = 0)
-    (hzSol : ModularForm.ChangingSerreOperator.weightedAdjoint L k z = 0) :
-    weightedAdjointLocalScalarSolutionPairing L k x
+    (hy : AnalyticAt ℂ (y ∘ ofComplex) (x : ℂ))
+    (hz : AnalyticAt ℂ (z ∘ ofComplex) (x : ℂ))
+    (hySol : ((∑ l : Fin (s + 1), L l * 𝒟 k l y) ∘ ofComplex) =ᶠ[𝓝 (x : ℂ)] 0)
+    (hzSol : (ModularForm.ChangingSerreOperator.weightedAdjoint L k z ∘ ofComplex)
+      =ᶠ[𝓝 (x : ℂ)] 0) :
+    weightedAdjointLocalScalarSolutionPairing L hLmonic k x
       ⟨ModularForm.changingSerreJetState s k y,
         ModularForm.ChangingSerreOperator.changingSerreJetState_mem_localScalarSolutions
-          hLmonic hy hySol x⟩
+          hLmonic x hy hySol⟩
       ⟨ModularForm.changingSerreJetState s (ModularForm.weightedAdjointWeight s k) z,
         ModularForm.ChangingSerreOperator.weightedAdjointJetState_mem_localScalarSolutions
-          hLmonic hL hz hzSol x⟩ =
+          hLmonic hL x hz hzSol⟩ =
       ModularForm.ChangingSerreOperator.concomitant L k y z x := by
-  rw [ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing L k hL hz x,
+  rw [ModularForm.ChangingSerreOperator.concomitant_apply_eq_jetPairing_local L k hL x hz,
     ← ModularForm.ChangingSerreOperator.concomitantJetForm_apply]
   change ModularForm.ChangingSerreOperator.concomitantJetForm L k x
     (ModularForm.changingSerreJetState s k y (x : ℂ))
