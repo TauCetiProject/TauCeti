@@ -139,15 +139,17 @@ theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDom
 
 /-- **Distributing a split polynomial among degree bounds.** Over a commutative semiring, a split
 polynomial of degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split polynomials
-`p_i` of degrees at most `d_i`: each factor takes as many linear factors as its bound allows, and
-the leading coefficient goes with the remaining ones. The distribution of the linear factors
-follows that of the roots in `Polynomial.exists_natDegree_le_and_prod_eq_iff` and its private
-helper `exists_mul_eq` (`TauCeti/Algebra/Polynomial/RealClosed/Factorization.lean`). -/
+`p_i` of degrees at most `d_i`. This is the order-free analogue, for split polynomials, of
+`Polynomial.exists_natDegree_le_and_prod_eq_iff` over a real closed field. -/
 theorem Splits.exists_splits_natDegree_le_and_prod_eq {R ι : Type*} [CommSemiring R]
     {s : Finset ι} (hs : s.Nonempty) {d : ι → ℕ} {P : R[X]} (hP : P.Splits)
     (hdeg : P.natDegree ≤ ∑ i ∈ s, d i) :
     ∃ p : ι → R[X], (∀ i ∈ s, (p i).Splits ∧ (p i).natDegree ≤ d i) ∧ ∏ i ∈ s, p i = P := by
   classical
+  -- Each factor takes as many linear factors as its bound allows, and the leading coefficient
+  -- goes with the remaining ones. The distribution of the linear factors follows that of the
+  -- roots in the proof of `Polynomial.exists_natDegree_le_and_prod_eq_iff` and its private helper
+  -- `exists_mul_eq`.
   have hlin (m : Multiset R) : ((m.map fun x ↦ X + C x).prod).Splits ∧
       ((m.map fun x ↦ X + C x).prod).natDegree ≤ m.card := by
     refine ⟨Splits.multisetProd fun f hf ↦ ?_, (natDegree_multiset_prod_le _).trans ?_⟩
