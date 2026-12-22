@@ -11,7 +11,9 @@ import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.DirectedUnion
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.BalancedTor.Commutative
+import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -59,19 +61,13 @@ private lemma isZero_Tor_succ_finsupp_quotient (h : IsCompletelyFlatModule A I M
     (ι : Type u) :
     IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj (.of A (ι →₀ (A ⧸ I)))).obj M) := by
   let f := algebraMap A (A ⧸ I)
-  -- The action of `A` by restriction of scalars from `A/I` agrees with the given one.
-  let e₁ : (ModuleCat.restrictScalars f).obj (.of (A ⧸ I) (A ⧸ I)) ≅ .of A (A ⧸ I) :=
-    LinearEquiv.toModuleIso
-      { AddEquiv.refl (A ⧸ I) with map_smul' := fun a x ↦ algebraMap_smul (A ⧸ I) a x }
-  let e₂ : .of A (ι →₀ (A ⧸ I)) ≅ (ModuleCat.restrictScalars f).obj (.of (A ⧸ I) (ι →₀ (A ⧸ I))) :=
-    LinearEquiv.toModuleIso
-      { AddEquiv.refl (ι →₀ (A ⧸ I)) with
-        map_smul' := fun a x ↦ (algebraMap_smul (A ⧸ I) a x).symm }
+  let e₁ := ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) (A ⧸ I)
+  let e₂ := ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) (ι →₀ (A ⧸ I))
   have h₀ := ((isCompletelyFlatModule_iff.1 h).1 (n + 1) n.succ_pos).of_iso
-    (torSwapIso _ _ _ _)
+    (((torSwapIso A (n + 1)).app _).app _)
   exact (ModuleCat.isZero_Tor_restrictScalars_of_projective f (.of (A ⧸ I) (ι →₀ (A ⧸ I))) M (n + 1)
     (h₀.of_iso (((Tor (ModuleCat.{u} A) (n + 1)).mapIso e₁).app M))).of_iso
-      (((Tor (ModuleCat.{u} A) (n + 1)).mapIso e₂).app M)
+      (((Tor (ModuleCat.{u} A) (n + 1)).mapIso e₂.symm).app M)
 
 /-- The higher `Tor` of a completely flat module with an `A/I`-module vanish. -/
 private lemma isZero_Tor_succ_of_module_quotient (h : IsCompletelyFlatModule A I M) (n : ℕ)
@@ -97,6 +93,14 @@ private lemma isZero_Tor_succ_of_module_quotient (h : IsCompletelyFlatModule A I
     exact (hS N).isZero_Tor_succ_X₃ M (isZero_Tor_succ_finsupp_quotient h (n + 1) N)
       (ih (LinearMap.ker (Finsupp.linearCombination (A ⧸ I) (id : N → N))))
 
+/-- If the product `J * I` of two ideals kills `N`, then `J` kills `I • N`. -/
+private lemma isTorsionBySet_ideal_smul_top {N : Type*} [AddCommGroup N] [Module A N] {J : Ideal A}
+    (hN : Module.IsTorsionBySet A N (J * I : Ideal A)) :
+    Module.IsTorsionBySet A (I • ⊤ : Submodule A N) J := by
+  rw [Module.isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at hN ⊢
+  rw [← Submodule.annihilator_top, Submodule.le_annihilator_iff, Submodule.mul_smul] at hN
+  exact Submodule.le_annihilator_iff.2 hN
+
 /-- The higher `Tor` of a completely flat module with a module killed by a power of `I` vanish. -/
 private lemma isZero_Tor_succ_of_isTorsionBySet_pow (h : IsCompletelyFlatModule A I M) (n k : ℕ)
     (N : Type u) [AddCommGroup N] [Module A N]
@@ -114,22 +118,15 @@ private lemma isZero_Tor_succ_of_isTorsionBySet_pow (h : IsCompletelyFlatModule 
     have hS : (ModuleCat.shortComplexOfCompEqZero K.subtype K.mkQ (by ext; simp)).ShortExact :=
       ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ K) K.injective_subtype
         K.mkQ_surjective
-    refine hS.isZero_Tor_X₂ M (ih K ?_) (key (N ⧸ K) ?_)
-    · rintro ⟨x, hx⟩ ⟨a, ha⟩
-      rw [← Subtype.coe_inj, Submodule.coe_smul_of_tower, Submodule.coe_zero, Submodule.coe_mk]
-      induction hx using Submodule.smul_induction_on' with
-      | smul b hb y _ =>
-        rw [smul_smul]
-        exact @hN y ⟨a * b, by rw [pow_succ]; exact Ideal.mul_mem_mul ha hb⟩
-      | add y _ z _ hy hz => rw [smul_add, hy, hz, add_zero]
-    · exact Module.isTorsionBySet_quotient_ideal_smul N I
+    exact hS.isZero_Tor_X₂ M (ih K (isTorsionBySet_ideal_smul_top (by rwa [← pow_succ])))
+      (key (N ⧸ K) (Module.isTorsionBySet_quotient_ideal_smul N I))
 
 /-- The higher `Tor` of a completely flat module with an `I`-power torsion module vanish. -/
 theorem IsCompletelyFlatModule.isZero_Tor_of_primaryComponent_eq_top
     (h : IsCompletelyFlatModule A I M) {N : ModuleCat.{u} A} (hN : I.primaryComponent N = ⊤)
     {n : ℕ} (hn : 0 < n) : IsZero (((Tor (ModuleCat.{u} A) n).obj M).obj N) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  refine IsZero.of_iso ?_ (torSwapIso _ _ _ _)
+  refine IsZero.of_iso ?_ (((torSwapIso A (n + 1)).app M).app N)
   let K (k : ℕ) : Submodule A N := Submodule.torsionBySet A N (I ^ k : Ideal A)
   have hK : Monotone K := fun i j hij ↦
     Submodule.torsionBySet_le_torsionBySet_of_subset (Ideal.pow_le_pow_right hij)
@@ -143,32 +140,19 @@ theorem IsCompletelyFlatModule.isZero_Tor_of_primaryComponent_eq_top
   exact this.of_iso (((Tor (ModuleCat.{u} A) (n + 1)).mapIso
     (Submodule.topEquiv (R := A) (M := N)).symm.toModuleIso).app M)
 
-/-- If `Tor_1^A(M, N)` vanishes for every module `N` killed by `I`, then `A/I ⊗_A M` is flat over
-`A/I`. -/
-private lemma flat_of_forall_isZero_Tor_one (h : ∀ N : ModuleCat.{u} A,
-    Module.IsTorsionBySet A N I → IsZero (((Tor (ModuleCat.{u} A) 1).obj M).obj N)) :
-    Module.Flat (A ⧸ I) ((A ⧸ I) ⊗[A] M) := by
-  refine Module.Flat.iff_rTensor_injective'.2 fun J ↦ ?_
-  have hS : (ModuleCat.shortComplexOfCompEqZero (J.subtype.restrictScalars A)
-      (J.mkQ.restrictScalars A) (LinearMap.ext fun x : J ↦
-        (Submodule.Quotient.mk_eq_zero J).2 x.property)).ShortExact :=
-    ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ J) J.injective_subtype
-      J.mkQ_surjective
-  have hinj := hS.rTensor_injective_of_isZero_Tor_one M
-    ((h _ (I.isTorsionBySet_of_isScalarTower ((A ⧸ I) ⧸ J))).of_iso (torSwapIso _ _ _ _))
-  exact (LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars M J.subtype).2 hinj
-
 /-- **Complete flatness by modules killed by `I`.** An `A`-module `M` is `I`-completely flat exactly
 when `Tor_n^A(M, N) = 0` for every `n > 0` and every `A`-module `N` killed by `I`. -/
 theorem isCompletelyFlatModule_iff_forall_isTorsionBySet :
     IsCompletelyFlatModule A I M ↔ ∀ N : ModuleCat.{u} A, Module.IsTorsionBySet A N I →
       ∀ n : ℕ, 0 < n → IsZero (((Tor (ModuleCat.{u} A) n).obj M).obj N) := by
   refine ⟨fun h N hN n hn ↦ ?_, fun h ↦ isCompletelyFlatModule_iff.2
-    ⟨h _ (I.isTorsionBySet_of_isScalarTower (A ⧸ I)), flat_of_forall_isZero_Tor_one
-      fun N hN ↦ h N hN 1 one_pos⟩⟩
+    ⟨h _ (I.isTorsionBySet_of_isScalarTower (A ⧸ I)),
+      ModuleCat.flat_baseChange_of_forall_isZero_Tor_one M fun J ↦
+        (h _ (I.isTorsionBySet_of_isScalarTower ((A ⧸ I) ⧸ J)) 1 one_pos).of_iso
+          (((torSwapIso A 1).app _).app M)⟩⟩
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   exact (isZero_Tor_succ_of_isTorsionBySet_pow h n 1 N (by rwa [pow_one])).of_iso
-    (torSwapIso _ _ _ _)
+    (((torSwapIso A (n + 1)).app M).app N)
 
 /-- **Complete flatness by `I`-power torsion modules.** An `A`-module `M` is `I`-completely flat
 exactly when `Tor_n^A(M, N) = 0` for every `n > 0` and every `I`-power torsion `A`-module `N`, that
@@ -178,8 +162,8 @@ theorem isCompletelyFlatModule_iff_forall_primaryComponent_eq_top :
       ∀ n : ℕ, 0 < n → IsZero (((Tor (ModuleCat.{u} A) n).obj M).obj N) := by
   refine ⟨fun h N hN n hn ↦ h.isZero_Tor_of_primaryComponent_eq_top hN hn,
     fun h ↦ isCompletelyFlatModule_iff_forall_isTorsionBySet.2 fun N hN ↦ h N ?_⟩
-  refine eq_top_iff.2 fun x _ ↦ (I.primaryComponent_mem N x).2 ⟨1, ?_⟩
+  refine I.primaryComponent_eq_top_of_le_annihilator (n := 1) ?_
   rw [pow_one]
-  exact (Submodule.mem_torsionBySet_iff _ _).2 fun a ↦ @hN x a
+  exact Module.isTorsionBySet_iff_subset_annihilator.1 hN
 
 end TauCeti.DerivedDeRham
