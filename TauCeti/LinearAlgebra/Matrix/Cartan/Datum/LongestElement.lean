@@ -7,9 +7,9 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.LongestElement
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm.Weyl
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
@@ -59,8 +59,6 @@ needed: an infinite Coxeter group has elements of every length, so it has no lon
   preserves `Q⁺` and the dominant weights.
 * `TauCeti.CartanDatum.IsFiniteType.existsUnique_isDominant_weightAction`: every `W`-orbit in `X`
   contains exactly one dominant weight.
-* `TauCeti.CartanDatum.ToralForm.form_weylGroup`: the Weyl group of any Cartan datum preserves its
-  toral forms.
 
 ## References
 
@@ -73,40 +71,6 @@ needed: an infinite Coxeter group has elements of every length, so it has no lon
 public noncomputable section
 
 open Set RootPairing
-
-namespace TauCeti.CartanDatum.ToralForm
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
-  (T : D.ToralForm)
-
-/-- A simple reflection `sᵢ` of the coweight lattice preserves every toral form. -/
-@[simp]
-theorem form_coreflection (i : ι) (y z : Y) :
-    T.form (D.coreflection i y) (D.coreflection i z) = T.form y z := by
-  have hd : (D.symmetrizer i : ℤ) ≠ 0 := by exact_mod_cast (D.symmetrizer_pos i).ne'
-  have hl (z : Y) : (D.symmetrizer i : ℤ) * T.form (D.coroot i) z =
-      T.scale * D.pairing (D.root i) z := by
-    simpa [simpleTorus_def] using T.form_simpleTorus i z
-  have hr (y : Y) : T.form y (D.coroot i) = T.form (D.coroot i) y := T.isSymm.eq _ _
-  have hs := hl (D.coroot i)
-  rw [D.pairing_root_coroot_self] at hs
-  refine mul_left_cancel₀ hd ?_
-  simp only [coreflection_apply, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    smul_eq_mul, hr y]
-  linear_combination (-D.pairing (D.root i) y) * hl z - D.pairing (D.root i) z * hl y +
-    D.pairing (D.root i) y * D.pairing (D.root i) z * hs
-
-/-- **The Weyl group preserves every toral form.** -/
-@[simp]
-theorem form_weylGroup (w : D.weylGroup) (y z : Y) :
-    T.form ((w : Y ≃ₗ[ℤ] Y) y) ((w : Y ≃ₗ[ℤ] Y) z) = T.form y z := by
-  classical
-  induction w using D.weylCoxeterSystem.simple_induction generalizing y z with
-  | simple i => rw [coe_weylCoxeterSystem_simple, T.form_coreflection]
-  | one => simp
-  | mul u v hu hv => rw [Subgroup.coe_mul]; exact (hu _ _).trans (hv y z)
-
-end TauCeti.CartanDatum.ToralForm
 
 namespace TauCeti.CartanDatum.IsFiniteType
 
