@@ -27,14 +27,15 @@ variation is absolutely continuous with respect to `μ` is given by a Bochner-in
 Lebesgue measure on the unit interval `[0, 1]`.
 
 This file develops the relative property for a fixed measure. It is invariant under continuous
-linear equivalences of the target and inherited by closed subspaces. It passes from a measure to
-its restriction to a measurable set, and to every σ-finite measure `ν ≪ μ` admitting a Lebesgue
-decomposition with respect to `μ` (for instance when `μ` is also σ-finite). Equivalent σ-finite
-measures therefore give the same property. It is also transported backwards along a
-measure-preserving map whose preimages exhaust the measurable sets of its source up to null
-sets. The property is local: it holds for `μ` exactly when it holds for the restrictions of `μ`
-to the pieces of a countable measurable cover, because densities on the pieces glue. Scalar
-targets have it for every σ-finite measure, by the scalar Radon–Nikodým theorem.
+linear equivalences of the target and inherited by closed subspaces, hence by every Banach space
+that embeds by a continuous linear map bounded below. It passes from a measure to its restriction to
+a measurable set, and to every σ-finite measure `ν ≪ μ` admitting a Lebesgue decomposition with
+respect to `μ` (for instance when `μ` is also σ-finite). Equivalent σ-finite measures therefore give
+the same property. It is also transported backwards along a measure-preserving map whose preimages
+exhaust the measurable sets of its source up to null sets. The property is local: it holds for `μ`
+exactly when it holds for the restrictions of `μ` to the pieces of a countable measurable cover,
+because densities on the pieces glue. Scalar targets have it for every σ-finite measure, by the
+scalar Radon–Nikodým theorem.
 
 On a countably generated measurable space, such as ℝ (on which `TauCeti.HasRNP` uses Lebesgue
 measure restricted to `[0, 1]`), the property is separably determined: `X` has it exactly when
@@ -53,6 +54,8 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
   with `TauCeti.hasRNP_def`.
 * `ContinuousLinearEquiv.hasRNPWith_iff`: invariance under continuous linear equivalences.
 * `TauCeti.HasRNPWith.submodule`: inheritance by closed subspaces.
+* `TauCeti.HasRNPWith.of_antilipschitzWith`: inheritance by Banach spaces that embed into a space
+  having the property by a continuous linear map bounded below.
 * `TauCeti.HasRNPWith.restrict`: passage to the restriction to a measurable set.
 * `TauCeti.HasRNPWith.exists_density_of_restrict`: conversely, the property with respect to
   `μ.restrict s` gives `μ`-integrable densities to vector measures whose variation is absolutely
@@ -215,6 +218,22 @@ theorem HasRNPWith.submodule (h : HasRNPWith X μ) (E : Submodule ℝ X)
     ← E.subtypeL.integral_comp_comm hg.integrableOn]
   simp only [Submodule.subtypeL_apply]
   exact setIntegral_congr_ae hA (hgf.mono fun s hs _ => hs.symm)
+
+/-- The Radon–Nikodým property with respect to `μ` passes to every Banach space `X` that embeds into
+a space `Y` having it by a continuous linear map `L` bounded below, `‖x‖ ≤ K * ‖L x‖`. Completeness
+of `X` is needed: a dense proper subspace of a separable Hilbert space does not have the property
+with respect to Lebesgue measure. -/
+theorem HasRNPWith.of_antilipschitzWith {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [CompleteSpace X] (h : HasRNPWith Y μ) (L : X →L[ℝ] Y) {K : NNReal}
+    (hL : AntilipschitzWith K L) : HasRNPWith X μ := by
+  have hrange : IsClosed (L.range : Set Y) := by
+    rw [LinearMap.coe_range]
+    exact hL.isClosed_range L.uniformContinuous
+  let e : X ≃L[ℝ] L.range := (LinearEquiv.ofInjective L.toLinearMap hL.injective)
+    |>.toContinuousLinearEquivOfBounds ‖L‖ K L.le_opNorm fun y => by
+      obtain ⟨x, rfl⟩ := (LinearEquiv.ofInjective L.toLinearMap hL.injective).surjective y
+      simpa using L.bound_of_antilipschitz hL x
+  exact e.hasRNPWith_iff.2 (h.submodule _ hrange)
 
 /-- The Radon–Nikodým property with respect to `μ` passes to the restriction of `μ` to a
 measurable set. No σ-finiteness is needed. -/
@@ -380,6 +399,13 @@ theorem hasRNPWith_congr_ac [SigmaFinite μ] [SigmaFinite ν] (hμν : μ ≪ ν
 theorem HasRNP.submodule (h : HasRNP X) (E : Submodule ℝ X) (hE : IsClosed (E : Set X)) :
     HasRNP E :=
   hasRNP_def.2 ((hasRNP_def.1 h).submodule E hE)
+
+/-- The Radon–Nikodým property passes to every Banach space that embeds into a space having it by a
+continuous linear map bounded below. -/
+theorem HasRNP.of_antilipschitzWith {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [CompleteSpace X] (h : HasRNP Y) (L : X →L[ℝ] Y) {K : NNReal}
+    (hL : AntilipschitzWith K L) : HasRNP X :=
+  hasRNP_def.2 ((hasRNP_def.1 h).of_antilipschitzWith L hL)
 
 /-- In an incomplete space every Bochner integral vanishes, so the Radon–Nikodým property with
 respect to `μ` forces every vector measure of finite variation whose variation is absolutely
