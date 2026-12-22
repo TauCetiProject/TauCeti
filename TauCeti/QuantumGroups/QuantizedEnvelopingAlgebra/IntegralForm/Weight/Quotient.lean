@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
 
 /-!
 # The modules `U_R 1_μ`, by a presentation

@@ -109,6 +109,21 @@ theorem weightQuotientBaseChangeEquiv_tmul_weightGenerator {μ : X} (s : S) :
   rw [weightGenerator_def, weightQuotientBaseChangeEquiv_tmul_mk, map_one,
     Submodule.Quotient.mk_smul, weightGenerator_def]
 
+/-- The inverse of the base-change isomorphism maps `u 1_μ`, for `u` in the image of `U_R`, to
+`1 ⊗ u 1_μ`. -/
+theorem weightQuotientBaseChangeEquiv_symm_mk_specializedMap {μ : X}
+    (u : IntegralFormBaseChange D R) :
+    (weightQuotientBaseChangeEquiv D R S μ).symm
+      (Submodule.Quotient.mk (specializedMap D R S u)) = 1 ⊗ₜ Submodule.Quotient.mk u := by
+  rw [LinearEquiv.symm_apply_eq, weightQuotientBaseChangeEquiv_tmul_mk, one_smul]
+
+/-- The inverse of the base-change isomorphism maps `1_μ` to `1 ⊗ 1_μ`. -/
+@[simp]
+theorem weightQuotientBaseChangeEquiv_symm_weightGenerator (μ : X) :
+    (weightQuotientBaseChangeEquiv D R S μ).symm (weightGenerator D S μ) =
+      1 ⊗ₜ weightGenerator D R μ := by
+  rw [LinearEquiv.symm_apply_eq, weightQuotientBaseChangeEquiv_tmul_weightGenerator, one_smul]
+
 /-! ### Compatibility with the gradings -/
 
 variable [DecidableEq X]

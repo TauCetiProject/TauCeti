@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
-public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
@@ -58,5 +57,13 @@ theorem baseChangeQuotientEquiv_tmul_mk
     (s : S) (b : B) :
     J.baseChangeQuotientEquiv e h (s ⊗ₜ Submodule.Quotient.mk b) =
       Submodule.Quotient.mk (e (s ⊗ₜ b)) := (rfl)
+
+/-- The inverse sends the class of `e (s ⊗ b)` to `s ⊗` the class of `b`. -/
+theorem baseChangeQuotientEquiv_symm_mk
+    (h : J.map ((e : S ⊗[R] B →+* C).comp Algebra.TensorProduct.includeRightRingHom) = J')
+    (s : S) (b : B) :
+    (J.baseChangeQuotientEquiv e h).symm (Submodule.Quotient.mk (e (s ⊗ₜ b))) =
+      s ⊗ₜ Submodule.Quotient.mk b := by
+  rw [LinearEquiv.symm_apply_eq, baseChangeQuotientEquiv_tmul_mk]
 
 end Ideal

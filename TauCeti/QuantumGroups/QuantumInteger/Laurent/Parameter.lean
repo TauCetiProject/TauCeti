@@ -31,6 +31,7 @@ theorem algebraMap_laurentEval_T (k : Type*) [Field k] [Algebra ℤ[T;T⁻¹] k]
   have hu : Units.map ((algebraMap ℤ[T;T⁻¹] k).toIntAlgHom : ℤ[T;T⁻¹] →* k)
       (isUnit_T (R := ℤ) d).unit = laurentParameterUnit k ^ d := Units.ext (by simp)
   rw [← hu, ← comp_laurentEval]
+  -- Both sides are the composite of the two evaluations, applied to `p`.
   rfl
 
 end TauCeti
