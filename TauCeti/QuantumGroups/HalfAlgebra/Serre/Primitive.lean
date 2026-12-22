@@ -62,11 +62,10 @@ variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidabl
 
 local notation "E" => D.toSymmetrizableDatum.braidedAntipodeSquareExponent
 
-variable (hq : q ≠ 0)
-  (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
-
 /-- A simple generator is orthogonal to the image in `f` of every degree other than its own. -/
-private theorem halfPairing_generator_halfSerreToHalf_eq_zero {i : I} {ν : I →₀ ℕ}
+private theorem halfPairing_generator_halfSerreToHalf_eq_zero
+    (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+    {i : I} {ν : I →₀ ℕ}
     (hi : ν ≠ Finsupp.single i 1) {x : HalfSerre D q} (hx : x ∈ halfSerreGradedPiece D q ν) :
     halfPairing _ (cartanBraiding_symm D q) (halfGenerator _ _ i) (halfSerreToHalf D q hfac x) =
       0 := by
@@ -86,9 +85,15 @@ algebra is a simple root.** -/
 theorem exists_eq_single_of_isSkewPrimitiveElem
     (hgen : IsGenericQuantumParameter q) {ν : I →₀ ℕ} {x : HalfSerre D q}
     (hν : x ∈ halfSerreGradedPiece D q ν)
-    (hx : let := halfSerreCoalgebra D q hq hfac; Coalgebra.IsSkewPrimitiveElem K 1 1 x)
+    (hx : let := halfSerreCoalgebra D q hgen.ne_zero
+            fun i _ _ => quantumFactorial_ne_zero (hgen.pow (D.symmetrizer_pos i)) _
+          Coalgebra.IsSkewPrimitiveElem K 1 1 x)
     (hx0 : x ≠ 0) : ∃ i, ν = Finsupp.single i 1 := by
   by_contra! hi
+  have hq := hgen.ne_zero
+  have hfac (i j : I) (_ : i ≠ j) :
+      quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0 :=
+    quantumFactorial_ne_zero (hgen.pow (D.symmetrizer_pos i)) _
   let := halfSerreCoalgebra D q hq hfac
   have hε : halfSerreAugmentation D q x = 0 := by
     rw [← halfSerreCoalgebra_counit D q hq hfac x]
@@ -111,9 +116,11 @@ algebra satisfies `(ν, ν) = Σᵢ 2dᵢνᵢ`. -/
 theorem braidedAntipodeSquareExponent_eq_zero_of_isSkewPrimitiveElem
     (hgen : IsGenericQuantumParameter q) {ν : I →₀ ℕ} {x : HalfSerre D q}
     (hν : x ∈ halfSerreGradedPiece D q ν)
-    (hx : let := halfSerreCoalgebra D q hq hfac; Coalgebra.IsSkewPrimitiveElem K 1 1 x)
+    (hx : let := halfSerreCoalgebra D q hgen.ne_zero
+            fun i _ _ => quantumFactorial_ne_zero (hgen.pow (D.symmetrizer_pos i)) _
+          Coalgebra.IsSkewPrimitiveElem K 1 1 x)
     (hx0 : x ≠ 0) : E (toRootLattice ν) = 0 := by
-  obtain ⟨i, rfl⟩ := exists_eq_single_of_isSkewPrimitiveElem hq hfac hgen hν hx hx0
+  obtain ⟨i, rfl⟩ := exists_eq_single_of_isSkewPrimitiveElem hgen hν hx hx0
   simp [Finsupp.mapRange.addMonoidHom_apply]
 
 /-- For generic `q`, a primitive element of the Serre half algebra whose degree `ν` satisfies
@@ -121,11 +128,13 @@ theorem braidedAntipodeSquareExponent_eq_zero_of_isSkewPrimitiveElem
 theorem eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos
     (hgen : IsGenericQuantumParameter q) {ν : I →₀ ℕ} {x : HalfSerre D q}
     (hν : x ∈ halfSerreGradedPiece D q ν)
-    (hx : let := halfSerreCoalgebra D q hq hfac; Coalgebra.IsSkewPrimitiveElem K 1 1 x)
+    (hx : let := halfSerreCoalgebra D q hgen.ne_zero
+            fun i _ _ => quantumFactorial_ne_zero (hgen.pow (D.symmetrizer_pos i)) _
+          Coalgebra.IsSkewPrimitiveElem K 1 1 x)
     (hnorm : D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm
       (toRootLattice ν) (toRootLattice ν) ≤ 0) : x = 0 := by
   by_contra hx0
-  obtain ⟨i, rfl⟩ := exists_eq_single_of_isSkewPrimitiveElem hq hfac hgen hν hx hx0
+  obtain ⟨i, rfl⟩ := exists_eq_single_of_isSkewPrimitiveElem hgen hν hx hx0
   refine hnorm.not_gt ?_
   simpa [Finsupp.mapRange.addMonoidHom_apply, Matrix.finsuppBilinForm_single_single,
     SymmetrizableDatum.symmetrizedMatrix_apply_self] using D.symmetrizer_pos i
@@ -170,7 +179,7 @@ theorem eq_zero_of_isSkewPrimitiveElem_delta_of_cartan_eq_affineA₁
     (hx : let := halfSerreCoalgebra D q hgen.ne_zero
             fun i _ _ => quantumFactorial_ne_zero (hgen.pow (D.symmetrizer_pos i)) _
           Coalgebra.IsSkewPrimitiveElem K 1 1 x) : x = 0 :=
-  eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos _ _ hgen hδ hx
+  eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos hgen hδ hx
     (norm_delta_eq_zero_of_cartan_eq_affineA₁ hD).le
 
 end AffineA₁

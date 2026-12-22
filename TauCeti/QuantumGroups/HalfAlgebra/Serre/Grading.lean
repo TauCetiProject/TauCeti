@@ -148,8 +148,8 @@ theorem halfSerreAugmentation_eq_zero_of_mem {ν : I →₀ ℕ} (hν : ν ≠ 0
   exact (halfSerreAugmentation D q).eq_zero_of_mem_wordSpan
     (e := halfSerreGenerator D q) (by simp) hν hx
 
-/-- The quantum Serre element of the free algebra for `(i, j)` has degree `(1 - aᵢⱼ)αᵢ + αⱼ`, where
-`1 - aᵢⱼ` is the natural number `D.serreLength i j`, which is zero for `i = j`. -/
+/-- The quantum Serre element of the free algebra for `(i, j)` has degree `mαᵢ + αⱼ` with
+`m = D.serreLength i j`, which is `1 - aᵢⱼ` for `i ≠ j` and `0` for `i = j`. -/
 theorem serreSum_mem_wordSpan (i j : I) :
     QuantizedEnvelopingAlgebra.serreSum D q (FreeAlgebra.ι K) i j ∈
       GradedAlgebra.wordSpan K (FreeAlgebra.ι K) (fun i => Finsupp.single i 1)
