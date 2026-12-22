@@ -164,7 +164,7 @@ private theorem leftMate_rightAdjointMate_comp_leftDualIso_hom {X Y : C} (f : X 
   -- Write `f` as the left mate of `fᘁ` with respect to the pairings `(X, Xᘁ)` and `(Y, Yᘁ)`;
   -- then both sides are left mates of `fᘁ`.
   have hf : f = leftMate (HasRightDual.exact (X := Y)) (HasRightDual.exact (X := X)) (fᘁ) :=
-    (leftAdjointMate_rightAdjointMate f).symm.trans (leftAdjointMate_eq_leftMate _)
+    by rw [rightAdjointMate_eq_rightMate, leftMate_rightMate]
   conv_rhs => rw [hf]
   rw [leftDualIso_hom, leftDualIso_hom, ← comp_leftMate, ← comp_leftMate, Category.comp_id,
     Category.id_comp]
@@ -307,7 +307,7 @@ private theorem rightMate_leftAdjointMate_comp_rightDualIso_hom {X Y : C} (f : X
   -- Write `f` as the right mate of `ᘁf` with respect to the pairings `(ᘁX, X)` and `(ᘁY, Y)`;
   -- then both sides are right mates of `ᘁf`.
   have hf : f = rightMate (HasLeftDual.exact (Y := Y)) (HasLeftDual.exact (Y := X)) (ᘁf) :=
-    (rightAdjointMate_leftAdjointMate f).symm.trans (rightAdjointMate_eq_rightMate _)
+    by rw [leftAdjointMate_eq_leftMate, rightMate_leftMate]
   conv_rhs => rw [hf]
   rw [rightDualIso_hom, rightDualIso_hom, ← comp_rightMate, ← comp_rightMate, Category.comp_id,
     Category.id_comp]

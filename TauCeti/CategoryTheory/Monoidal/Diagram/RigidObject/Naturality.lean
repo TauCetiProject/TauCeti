@@ -13,13 +13,11 @@ public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Pairing
 Let `C` be a rigid monoidal category and `f g : α → C` two assignments of objects to generators,
 related by isomorphisms `e a : f a ≅ g a`. These extend letterwise to isomorphisms
 `TauCeti.WindingWord.evalIso e L : eval f L ≅ eval g L` between the evaluations of every winding
-word: the letter `(a, n)` is sent to the iterated dual isomorphism
-`TauCeti.iteratedDualMapIso n (e a)`. This is the word-level counterpart of the extension
-`TauCeti.RigidObject.evalIso` to formal rigid objects.
+word, the word-level counterpart of the extension `TauCeti.RigidObject.evalIso` to formal rigid
+objects; the splitting of the evaluation of a concatenation is natural for them
+(`TauCeti.WindingWord.evalAppendIso_hom_naturality`). This file shows that the comparisons
+involving duals are natural as well:
 
-The structure comparisons of word evaluation are natural for these extensions:
-
-* `TauCeti.WindingWord.evalAppendIso_hom_naturality`: splitting the evaluation of a concatenation;
 * `TauCeti.WindingWord.rightMate_evalIso_inv` and `TauCeti.WindingWord.leftMate_evalIso_inv`:
   on a dual word, the extension is the mate of the inverse extension with respect to the nested
   pairings, so the nested cups and caps are respected;
@@ -44,97 +42,11 @@ universe v u w
 
 namespace TauCeti
 
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
-
-/-- Whiskering a naturality square on the left by a morphism, through the inverse associator. -/
-private theorem whiskerLeft_comp_associator_inv_comp_tensorHom {I I' P Q Q' R R' P' : C}
-    (φ : I ⟶ I') {a : P ⟶ Q ⊗ R} {b : Q ⟶ Q'} {c : R ⟶ R'} {d : P ⟶ P'} {a' : P' ⟶ Q' ⊗ R'}
-    (h : a ≫ (b ⊗ₘ c) = d ≫ a') :
-    (I ◁ a ≫ (α_ I Q R).inv) ≫ ((φ ⊗ₘ b) ⊗ₘ c) = (φ ⊗ₘ d) ≫ I' ◁ a' ≫ (α_ I' Q' R').inv := by
-  rw [Category.assoc, ← associator_inv_naturality, whiskerLeft_comp_tensorHom_assoc, h,
-    tensorHom_comp_whiskerLeft_assoc]
-
-variable [RigidCategory C]
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
 
 namespace WindingWord
 
-variable {α : Type w} {f g h : α → C}
-
-/-- Isomorphisms `e a : f a ≅ g a` between the images of the generators extend letterwise to
-isomorphisms between the evaluations of every winding word: the letter `(a, n)` is sent to the
-iterated dual isomorphism `iteratedDualMapIso n (e a)`. -/
-def evalIso (e : ∀ a, f a ≅ g a) : (L : WindingWord α) → eval f L ≅ eval g L
-  | [] => Iso.refl _
-  | p :: L => iteratedDualMapIso p.2 (e p.1) ⊗ᵢ evalIso e L
-
-@[simp] theorem evalIso_nil (e : ∀ a, f a ≅ g a) : evalIso e [] = Iso.refl (eval f []) := (rfl)
-
-@[simp] theorem evalIso_cons (e : ∀ a, f a ≅ g a) (p : α × ℤ) (L : WindingWord α) :
-    evalIso e (p :: L) = iteratedDualMapIso p.2 (e p.1) ⊗ᵢ evalIso e L := (rfl)
-
-/-- The extension of the identity isomorphisms is the identity. -/
-@[simp] theorem evalIso_refl (L : WindingWord α) :
-    evalIso (fun a ↦ Iso.refl (f a)) L = Iso.refl (eval f L) := by
-  induction L with
-  | nil => rfl
-  | cons p L ih => ext; simp [ih]
-
-/-- The extension of composite isomorphisms is the composite of the extensions. -/
-@[simp] theorem evalIso_trans (e : ∀ a, f a ≅ g a) (e' : ∀ a, g a ≅ h a) (L : WindingWord α) :
-    evalIso (fun a ↦ e a ≪≫ e' a) L = evalIso e L ≪≫ evalIso e' L := by
-  induction L with
-  | nil => ext; simp
-  | cons p L ih => ext; simp [ih]
-
-/-- The extension of inverse isomorphisms is the inverse of the extension. -/
-@[simp] theorem evalIso_symm (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
-    evalIso (fun a ↦ (e a).symm) L = (evalIso e L).symm := by
-  induction L with
-  | nil => ext; simp
-  | cons p L ih => ext; simp [ih]
-
-/-- Equal words give the same extension, up to the identifications of their evaluations. -/
-theorem evalIso_hom_congr (e : ∀ a, f a ≅ g a) {L M : WindingWord α} (h : L = M) :
-    (evalIso e L).hom = eqToHom (by rw [h]) ≫ (evalIso e M).hom ≫ eqToHom (by rw [h]) := by
-  subst h
-  simp
-
-/-- The splitting of the evaluation of a concatenation is natural in the generators. -/
-@[reassoc]
-theorem evalAppendIso_hom_naturality (e : ∀ a, f a ≅ g a) (L M : WindingWord α) :
-    (evalAppendIso f L M).hom ≫ ((evalIso e L).hom ⊗ₘ (evalIso e M).hom) =
-      (evalIso e (L ++ M)).hom ≫ (evalAppendIso g L M).hom := by
-  induction L with
-  | nil => simp
-  | cons p L ih =>
-    simp only [List.cons_append, evalAppendIso_cons, Iso.trans_hom, whiskerLeftIso_hom,
-      Iso.symm_hom, evalIso_cons, tensorIso_hom]
-    exact whiskerLeft_comp_associator_inv_comp_tensorHom _ ih
-
-/-- The splitting of the evaluation of a concatenation is natural in the generators, in its
-inverse form. -/
-@[reassoc]
-theorem evalAppendIso_inv_naturality (e : ∀ a, f a ≅ g a) (L M : WindingWord α) :
-    ((evalIso e L).hom ⊗ₘ (evalIso e M).hom) ≫ (evalAppendIso g L M).inv =
-      (evalAppendIso f L M).inv ≫ (evalIso e (L ++ M)).hom := by
-  rw [Iso.comp_inv_eq, Category.assoc, ← evalAppendIso_hom_naturality, Iso.inv_hom_id_assoc]
-
-/-- Appending one letter, split off through the right unitor, is natural in the generators. -/
-@[reassoc]
-theorem evalAppendIso_singleton_hom_naturality (e : ∀ a, f a ≅ g a) (L : WindingWord α)
-    (q : α × ℤ) :
-    (evalAppendIso f L [q] ≪≫ whiskerLeftIso (Y := eval f [q]) (eval f L) (ρ_ _)).hom ≫
-        ((evalIso e L).hom ⊗ₘ (iteratedDualMapIso q.2 (e q.1)).hom) =
-      (evalIso e (L ++ [q])).hom ≫
-        (evalAppendIso g L [q] ≪≫ whiskerLeftIso (Y := eval g [q]) (eval g L) (ρ_ _)).hom := by
-  have h := evalAppendIso_hom_naturality_assoc e L [q]
-    (eval g L ◁ (ρ_ (iteratedDual q.2 (g q.1))).hom)
-  rw [evalIso_cons, evalIso_nil] at h
-  dsimp only [eval_cons, eval_nil] at h
-  rw [tensorIso_hom, Iso.refl_hom, tensorHom_id, tensorHom_comp_whiskerLeft,
-    rightUnitor_naturality, ← whiskerLeft_comp_tensorHom] at h
-  rw [Iso.trans_hom, Iso.trans_hom, Category.assoc]
-  exact h
+variable {α : Type w} {f g : α → C}
 
 /-- The extension of isomorphisms to a right dual word is the mate of the inverse of the
 extension to the word, with respect to the nested pairings. -/
@@ -157,8 +69,7 @@ theorem rightMate_evalIso_inv (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     rw [evalIso_cons, tensorIso_inv, ExactPairing.rightMate_tensorHom, ih,
       rightMate_iteratedDualMapIso_inv, evalIso_hom_congr e (rightDual_cons p L), Iso.trans_hom,
       Iso.trans_inv, Category.assoc, reassoc_of% (evalAppendIso_singleton_hom_naturality e
-        (rightDual L) (p.1, p.2 + 1)), Iso.hom_inv_id_assoc]
-    rfl
+        (rightDual L) (p.1, p.2 + 1)), Iso.hom_inv_id_assoc, eqToIso.hom, eqToIso.inv]
 
 /-- The extension of isomorphisms to a left dual word is the left mate of the inverse of the
 extension to the word, with respect to the nested pairings. -/
@@ -181,8 +92,7 @@ theorem leftMate_evalIso_inv (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     rw [evalIso_cons, tensorIso_inv, ExactPairing.leftMate_tensorHom, ih,
       leftMate_iteratedDualMapIso_inv, evalIso_hom_congr e (leftDual_cons p L), Iso.trans_hom,
       Iso.trans_inv, Category.assoc, reassoc_of% (evalAppendIso_singleton_hom_naturality e
-        (leftDual L) (p.1, p.2 - 1)), Iso.hom_inv_id_assoc]
-    rfl
+        (leftDual L) (p.1, p.2 - 1)), Iso.hom_inv_id_assoc, eqToIso.hom, eqToIso.inv]
 
 /-- The comparison between the chosen right dual of an evaluated word and the evaluated right
 dual word is natural in the generators: on the chosen duals, isomorphisms act by the adjoint mate
@@ -211,8 +121,6 @@ theorem evalLeftDualIso_hom_naturality (e : ∀ a, f a ≅ g a) (L : WindingWord
 end WindingWord
 
 namespace RigidObject
-
-variable {α : Type w} {f g : α → C}
 
 variable {α : Type w} {f g : α → C}
 

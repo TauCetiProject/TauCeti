@@ -594,8 +594,25 @@ theorem leftMate_exactPairingCongrLeft {X Y X₁ X₂ Z₁ Z₂ : C} (p : ExactP
   simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc, whiskerLeft_inv_hom_assoc]
   rw [leftMate_comp_evaluation, ← whisker_exchange_assoc]
 
-
 end CategoryTheory.ExactPairing
+
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+/-- Mathlib's right adjoint mate is the mate with respect to the ambient right duals. -/
+theorem rightAdjointMate_eq_rightMate {X Y : C} [HasRightDual X] [HasRightDual Y] (f : X ⟶ Y) :
+    fᘁ = ExactPairing.rightMate HasRightDual.exact HasRightDual.exact f :=
+  ExactPairing.rightHom_ext (X := X) (by
+    rw [rightAdjointMate_comp_evaluation, ExactPairing.rightMate_comp_evaluation])
+
+/-- Mathlib's left adjoint mate is the left mate with respect to the ambient left duals. -/
+theorem leftAdjointMate_eq_leftMate {X Y : C} [HasLeftDual X] [HasLeftDual Y] (f : X ⟶ Y) :
+    (ᘁf) = ExactPairing.leftMate HasLeftDual.exact HasLeftDual.exact f :=
+  ExactPairing.leftDualHom_ext (Y := X) (by
+    rw [leftAdjointMate_comp_evaluation, ExactPairing.leftMate_comp_evaluation])
+
+end TauCeti
 
 namespace CategoryTheory
 
@@ -745,20 +762,15 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 @[simp]
 theorem leftAdjointMate_rightAdjointMate {X Y : C} [HasRightDual X] [HasRightDual Y]
     (f : X ⟶ Y) : leftAdjointMate (fᘁ) = f := by
-  apply ExactPairing.leftHom_ext (Y := Xᘁ)
-  calc
-    _ = η_ Y Yᘁ ≫ Y ◁ fᘁ := coevaluation_comp_leftAdjointMate (fᘁ)
-    _ = _ := coevaluation_comp_rightAdjointMate f
+  rw [TauCeti.rightAdjointMate_eq_rightMate, TauCeti.leftAdjointMate_eq_leftMate]
+  exact ExactPairing.leftMate_rightMate _ _ f
 
 /-- Taking the right adjoint mate of a left adjoint mate recovers the original morphism. -/
 @[simp]
 theorem rightAdjointMate_leftAdjointMate {X Y : C} [HasLeftDual X] [HasLeftDual Y]
     (f : X ⟶ Y) : rightAdjointMate (leftAdjointMate f) = f := by
-  apply ExactPairing.rightHom_ext (X := ᘁY)
-  calc
-    _ = X ◁ leftAdjointMate f ≫ ε_ (ᘁX) X :=
-      rightAdjointMate_comp_evaluation (leftAdjointMate f)
-    _ = _ := leftAdjointMate_comp_evaluation f
+  rw [TauCeti.leftAdjointMate_eq_leftMate, TauCeti.rightAdjointMate_eq_rightMate]
+  exact ExactPairing.rightMate_leftMate _ _ f
 
 /-- Taking right adjoint mates is injective: the left adjoint mate is a left inverse. -/
 theorem rightAdjointMate_injective {X Y : C} [HasRightDual X] [HasRightDual Y] :
@@ -819,21 +831,3 @@ theorem Iso.coevaluation_comp_leftAdjointMate_inv_tensorHom_hom {X Y : C} [HasLe
     a.inv_hom_id, MonoidalCategory.whiskerLeft_id, Category.comp_id]
 
 end CategoryTheory
-
-namespace TauCeti
-
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
-
-/-- Mathlib's right adjoint mate is the mate with respect to the ambient right duals. -/
-theorem rightAdjointMate_eq_rightMate {X Y : C} [HasRightDual X] [HasRightDual Y] (f : X ⟶ Y) :
-    fᘁ = ExactPairing.rightMate HasRightDual.exact HasRightDual.exact f :=
-  ExactPairing.rightHom_ext (X := X) (by
-    rw [rightAdjointMate_comp_evaluation, ExactPairing.rightMate_comp_evaluation])
-
-/-- Mathlib's left adjoint mate is the left mate with respect to the ambient left duals. -/
-theorem leftAdjointMate_eq_leftMate {X Y : C} [HasLeftDual X] [HasLeftDual Y] (f : X ⟶ Y) :
-    (ᘁf) = ExactPairing.leftMate HasLeftDual.exact HasLeftDual.exact f :=
-  ExactPairing.leftDualHom_ext (Y := X) (by
-    rw [leftAdjointMate_comp_evaluation, ExactPairing.leftMate_comp_evaluation])
-
-end TauCeti
