@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.UnitsCharacter
 public import TauCeti.RingTheory.Norm.Units
+import TauCeti.NumberTheory.LocalField.Norm.Basic
 
 /-!
 # The character `N_{K/ℚ_p} |N_{K/ℚ_p}|`
@@ -51,6 +52,8 @@ the normalized absolute value of `K`, the unramified character sending a uniform
   `ε(u) = u` for `u ∈ ℤ_pˣ`.
 * `TauCeti.normAbsCharacter_eq_comp_normUnits`: `|·|_K = |·|_{ℚ_p} ∘ N_{K/ℚ_p}`.
 * `TauCeti.normAbsCharacter_self`: over `ℚ_p`, `|·|` is the unramified character `μ_{p⁻¹}`.
+* `TauCeti.isSmoothCharacter_normAbsCharacter`: for a finite extension `K` of `ℚ_p`, `|·|_K` is a
+  smooth character.
 
 ## References
 
@@ -167,5 +170,21 @@ theorem normAbsCharacter_self :
   · simp [coe_normAbsCharacter_apply, Algebra.norm_self]
   · simp [coe_normAbsCharacter_apply, Algebra.norm_self, -unramifiedCharacter_apply,
       unramifiedCharacter_padicIntUnitsInclusion, PadicInt.valuation_eq_zero_of_isUnit u.isUnit]
+
+section Smooth
+
+variable (p) (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K] (E : Type*)
+  [CommRing E] [Algebra ℚ_[p] E]
+
+/-- **The absolute value of `K` is smooth.** The character `|·|_K = |N_{K/ℚ_p}(·)|_p` of `Kˣ`
+has open kernel: it is the unramified character `μ_{p⁻¹}` of `ℚ_pˣ` composed with the continuous
+norm. -/
+theorem isSmoothCharacter_normAbsCharacter : IsSmoothCharacter (normAbsCharacter p K E) := by
+  rw [normAbsCharacter_eq_comp_normUnits, normAbsCharacter_self, MonoidHom.comp_assoc]
+  exact ((isSmoothCharacter_unramifiedCharacter ℚ_[p] (padicPrimeUnit p)⁻¹).comp
+    (continuous_normUnits ℚ_[p] K)).unitsMap _
+
+end Smooth
 
 end TauCeti

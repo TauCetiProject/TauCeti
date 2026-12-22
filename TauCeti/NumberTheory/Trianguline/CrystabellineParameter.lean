@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.Basic
 public import TauCeti.NumberTheory.LocalField.CharacterWeight
 public import TauCeti.NumberTheory.Trianguline.GenericParameter
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.NumberTheory.LocalField.Norm.Basic
 
 /-!
 # Genericity of the refinement parameters of crystabelline modules
@@ -43,16 +42,17 @@ regular (`TauCeti.IsGenericTriangulineParameter.isRegularTriangulineParameter`).
 The two conditions match because a smooth algebraic character is trivial
 (`MonoidHom.mem_algebraicCharacters_iff_eq_one_of_isOpen_ker`), because the absolute value `|·|_K`
 is smooth (`TauCeti.isSmoothCharacter_normAbsCharacter`), and because `ε = N_{K/ℚ_p} |·|_K` with
-`N_{K/ℚ_p} = ∏_σ σ` algebraic.
+`N_{K/ℚ_p} = ∏_σ σ` algebraic. The last step needs `E` to receive all `[K : ℚ_p]` embeddings
+(the hypothesis `hE`), so that the norm is the algebraic character with exponents `1`.
 
 ## Main results
 
-* `TauCeti.isSmoothCharacter_normAbsCharacter`: the absolute value `|·|_K` is a smooth character.
-* `TauCeti.isGenericTriangulineParameter_mul_algebraicCharacter_iff`: for smooth `φ` and any
-  integral weights `h`, the tuple `(φ_i z^{h_i})` is a generic trianguline parameter exactly when
-  `φ` is generic.
-* `TauCeti.isGenericTriangulineParameter_refinement_iff`: the same for the refinement parameters
-  `(φ_{w⁻¹(i)} z^{h_i})` attached to any `w ∈ S_n`.
+* `TauCeti.isGenericTriangulineParameter_mul_algebraicCharacter_iff`: when `E` receives all
+  `[K : ℚ_p]` embeddings of `K`, for smooth `φ` and any integral weights `h`, the tuple
+  `(φ_i z^{h_i})` is a generic trianguline parameter exactly when `φ` is generic.
+* `TauCeti.isGenericTriangulineParameter_refinement_iff`: when `E` receives all `[K : ℚ_p]`
+  embeddings of `K`, the same for the refinement parameters `(φ_{w⁻¹(i)} z^{h_i})` attached to
+  any `w ∈ S_n`.
 
 ## References
 
@@ -72,27 +72,15 @@ variable {p : ℕ} [Fact p.Prime]
   {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [FinitePadicExtension K p]
 
-section Smooth
-
-variable (p K) in
-/-- **The absolute value of `K` is smooth.** The character `|·|_K = |N_{K/ℚ_p}(·)|_p` of `Kˣ`
-has open kernel: it is the unramified character `μ_{p⁻¹}` of `ℚ_pˣ` composed with the continuous
-norm. -/
-theorem isSmoothCharacter_normAbsCharacter (E : Type*) [CommRing E] [Algebra ℚ_[p] E] :
-    IsSmoothCharacter (normAbsCharacter p K E) := by
-  rw [normAbsCharacter_eq_comp_normUnits, normAbsCharacter_self, MonoidHom.comp_assoc]
-  exact ((isSmoothCharacter_unramifiedCharacter ℚ_[p] (padicPrimeUnit p)⁻¹).comp
-    (continuous_normUnits ℚ_[p] K)).unitsMap _
-
-end Smooth
-
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
   [FinitePadicExtension E p] [Fintype (K →ₐ[ℚ_[p]] E)] {ι : Type*}
 
 /-- **Generic smooth parameters give generic trianguline parameters.** Let `φ` be a tuple of
-smooth characters of `Kˣ` and `h` a tuple of integral weights. The tuple `δ_i = φ_i z^{h_i}`, where
+smooth characters of `Kˣ` and `h` a tuple of integral weights, and suppose that `E` receives all
+`[K : ℚ_p]` embeddings of `K` (`hE`). The tuple `δ_i = φ_i z^{h_i}`, where
 `z^{h_i} = ∏_σ σ ^ h_{i,σ}`, is a generic trianguline parameter exactly when `φ` is generic in
-Ding's sense: `φ_i ≠ φ_j` and `φ_i ≠ |·|_K φ_j` for all `i ≠ j`. -/
+Ding's sense: `φ_i ≠ φ_j` and `φ_i ≠ |·|_K φ_j` for all `i ≠ j`. Without `hE` the norm need not be
+algebraic, and the equivalence can fail. -/
 theorem isGenericTriangulineParameter_mul_algebraicCharacter_iff
     (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.finrank ℚ_[p] K) {φ : ι → Kˣ →* Eˣ}
     (hφ : ∀ i, IsSmoothCharacter (φ i)) (h : ι → (K →ₐ[ℚ_[p]] E) → ℤ) :
@@ -135,9 +123,10 @@ theorem isGenericTriangulineParameter_mul_algebraicCharacter_iff
     exact ((div_eq_one (a := N * φ j) (b := φ i)).trans eq_comm).not
 
 /-- **Refinement parameters of a generic smooth parameter are generic.** Let `φ` be a tuple of
-smooth characters of `Kˣ`, `h` a tuple of integral weights and `w` a permutation of the indices.
-The refinement parameters `δ_i = φ_{w⁻¹(i)} z^{h_i}` form a generic trianguline parameter exactly
-when `φ` is generic in Ding's sense: `φ_i ≠ φ_j` and `φ_i ≠ |·|_K φ_j` for all `i ≠ j`. -/
+smooth characters of `Kˣ`, `h` a tuple of integral weights and `w` a permutation of the indices,
+and suppose that `E` receives all `[K : ℚ_p]` embeddings of `K` (`hE`). The refinement parameters
+`δ_i = φ_{w⁻¹(i)} z^{h_i}` form a generic trianguline parameter exactly when `φ` is generic in
+Ding's sense: `φ_i ≠ φ_j` and `φ_i ≠ |·|_K φ_j` for all `i ≠ j`. -/
 theorem isGenericTriangulineParameter_refinement_iff
     (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.finrank ℚ_[p] K) {φ : ι → Kˣ →* Eˣ}
     (hφ : ∀ i, IsSmoothCharacter (φ i)) (h : ι → (K →ₐ[ℚ_[p]] E) → ℤ) (w : Equiv.Perm ι) :
