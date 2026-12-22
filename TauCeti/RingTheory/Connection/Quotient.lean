@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Flat
-import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Quotient connections on horizontal submodules
@@ -16,9 +15,10 @@ Let `c : ModuleConnection d M` be a connection over `d : Derivation R A Ω`, and
 (equivalently, `N` is horizontal in the sense that `c N ⊆ ker (N.mkQ.rTensor Ω)`, which holds
 whenever `c N ⊆ range (N.subtype.rTensor Ω)`).
 
-Then `(N.mkQ.rTensor Ω) ∘ c` descends via `Submodule.liftQ` to a connection
-`c.quotient N hN : ModuleConnection d (M ⧸ N)` such that `N.mkQ` is horizontal, contraction and
-covariant derivatives commute with `N.mkQ`, and flatness passes to the quotient ([Kat70, §5]).
+Then `(N.mkQ.rTensor Ω) ∘ c` descends via `QuotientAddGroup.lift` to a connection
+`c.quotient N hN : ModuleConnection d (M ⧸ N)` such that `N.mkQ` is horizontal, contraction
+commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant derivatives commute with
+`N.mkQ` and flatness passes to the quotient ([Kat70, §5]).
 
 ## Main definitions
 
@@ -29,9 +29,13 @@ covariant derivatives commute with `N.mkQ`, and flatness passes to the quotient 
 * `TauCeti.ModuleConnection.quotient_mk`:
   `c.quotient N hN (Submodule.Quotient.mk m) = N.mkQ.rTensor Ω (c m)`.
 * `TauCeti.ModuleConnection.isHorizontal_mkQ`: `N.mkQ` is horizontal from `c` to `c.quotient N hN`.
+* `TauCeti.ModuleConnection.eq_quotient_iff`: uniqueness of `c.quotient N hN` via horizontality of
+  `N.mkQ`.
+* `TauCeti.ModuleConnection.isHorizontal_quotient_iff`: a map out of `M ⧸ N` is horizontal iff its
+  precomposition with `N.mkQ` is horizontal.
 * `TauCeti.ModuleConnection.contract_quotient_mk`,
-  `TauCeti.ModuleConnection.evalDerivation_quotient_mk`: contraction and covariant derivative
-  commute with `Submodule.Quotient.mk`.
+  `TauCeti.ModuleConnection.evalDerivation_quotient_mk`: contraction and (for
+  `d = KaehlerDifferential.D R A`) covariant derivative commute with `Submodule.Quotient.mk`.
 * `TauCeti.ModuleConnection.IsFlat.quotient`: the quotient of a flat connection is flat.
 
 ## References
@@ -50,32 +54,41 @@ namespace TauCeti.ModuleConnection
 section QuotientDef
 
 variable {R A Ω M : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-  [AddCommGroup Ω] [Module A Ω] [Module R Ω]
+  [AddCommMonoid Ω] [Module A Ω] [Module R Ω]
   [AddCommGroup M] [Module A M]
+
+private noncomputable def quotientHom {d : Derivation R A Ω} (c : ModuleConnection d M)
+    (N : Submodule A M) (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) :
+    (M ⧸ N) →+ (M ⧸ N) ⊗[A] Ω :=
+  QuotientAddGroup.lift N.toAddSubgroup
+    ((N.mkQ.rTensor Ω).toAddMonoidHom.comp c.toAddMonoidHom)
+    fun n hn ↦ by
+      rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+        toAddMonoidHom_apply]
+      exact hN n hn
+
+private theorem quotientHom_mk {d : Derivation R A Ω} (c : ModuleConnection d M)
+    (N : Submodule A M) (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) (m : M) :
+    quotientHom c N hN (Submodule.Quotient.mk m) = N.mkQ.rTensor Ω (c m) := by
+  rw [← Submodule.Quotient.quotientAddGroupMk_eq_mk]
+  exact QuotientAddGroup.lift_mk (N := N.toAddSubgroup) _ m
 
 /-- The **quotient connection** `c.quotient N hN` on `M ⧸ N` for a submodule `N : Submodule A M`
 such that `N.mkQ.rTensor Ω (c n) = 0` for all `n ∈ N`. -/
 noncomputable def quotient {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
     (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) : ModuleConnection d (M ⧸ N) where
-  toAddMonoidHom :=
-    QuotientAddGroup.lift N.toAddSubgroup
-      ((N.mkQ.rTensor Ω).toAddMonoidHom.comp c.toAddMonoidHom)
-      fun n hn ↦ by simpa using hN n hn
+  toAddMonoidHom := quotientHom c N hN
   leibniz' a q := by
     obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
-    rw [← map_smul]
-    change QuotientAddGroup.lift N.toAddSubgroup _ _ (QuotientAddGroup.mk (a • m)) =
-      a • QuotientAddGroup.lift N.toAddSubgroup _ _ (QuotientAddGroup.mk m) + N.mkQ m ⊗ₜ[A] d a
-    rw [QuotientAddGroup.lift_mk, QuotientAddGroup.lift_mk]
-    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, toAddMonoidHom_apply,
-      c.leibniz, map_add, map_smul, LinearMap.rTensor_tmul]
+    rw [← map_smul, Submodule.mkQ_apply, Submodule.mkQ_apply, quotientHom_mk, quotientHom_mk,
+      c.leibniz, map_add, map_smul, LinearMap.rTensor_tmul, Submodule.mkQ_apply]
 
 /-- Action of `c.quotient N hN` on a quotient class `Submodule.Quotient.mk m`. -/
 @[simp]
 theorem quotient_mk {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
     (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) (m : M) :
     c.quotient N hN (Submodule.Quotient.mk m) = N.mkQ.rTensor Ω (c m) :=
-  QuotientAddGroup.lift_mk (N := N.toAddSubgroup) (fun n hn ↦ by simpa using hN n hn) m
+  quotientHom_mk c N hN m
 
 /-- The quotient map `N.mkQ : M →ₗ[A] M ⧸ N` is horizontal from `c` to `c.quotient N hN`. -/
 theorem isHorizontal_mkQ {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
@@ -84,6 +97,30 @@ theorem isHorizontal_mkQ {d : Derivation R A Ω} (c : ModuleConnection d M) (N :
   rw [isHorizontal_iff]
   intro m
   exact c.quotient_mk N hN m
+
+/-- Uniqueness of the quotient connection: `c'` equals `c.quotient N hN` if and only if `N.mkQ` is
+horizontal from `c` to `c'`. -/
+theorem eq_quotient_iff {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
+    (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) (c' : ModuleConnection d (M ⧸ N)) :
+    c' = c.quotient N hN ↔ c.IsHorizontal c' N.mkQ := by
+  refine ⟨fun h ↦ h ▸ c.isHorizontal_mkQ N hN, fun h ↦ ?_⟩
+  ext q
+  obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
+  rw [Submodule.mkQ_apply, quotient_mk]
+  exact (isHorizontal_iff _ _ _).mp h m
+
+/-- Horizontal descent through a quotient: a linear map `f : M ⧸ N →ₗ[A] P` is horizontal from
+`c.quotient N hN` to `c'` if and only if `f.comp N.mkQ` is horizontal from `c` to `c'`. -/
+theorem isHorizontal_quotient_iff {P : Type*} [AddCommMonoid P] [Module A P]
+    {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
+    (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) (c' : ModuleConnection d P)
+    (f : M ⧸ N →ₗ[A] P) :
+    (c.quotient N hN).IsHorizontal c' f ↔ c.IsHorizontal c' (f.comp N.mkQ) := by
+  simp only [isHorizontal_iff, LinearMap.comp_apply, LinearMap.rTensor_comp_apply,
+    Submodule.mkQ_apply]
+  exact ⟨fun h m ↦ by simpa [quotient_mk] using h (Submodule.Quotient.mk m), fun h q ↦ by
+    obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
+    simpa [quotient_mk] using h m⟩
 
 /-- Contraction of `c.quotient N hN` on `Submodule.Quotient.mk m`. -/
 @[simp]

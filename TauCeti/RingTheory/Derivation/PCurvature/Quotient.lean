@@ -53,22 +53,13 @@ theorem pCurvature_quotient_mk (c : ModuleConnection (KaehlerDifferential.D R A)
       Submodule.Quotient.mk (c.pCurvature p D m) :=
   (c.isHorizontal_mkQ N hN).pCurvature p D m
 
-/-- The `p`-curvature of `c.quotient N hN` vanishes if and only if `c.pCurvature p D` maps `M` into
-`N`. -/
+/-- The `p`-curvature of `c.quotient N hN` along `D` vanishes if and only if `c.pCurvature p D`
+maps `M` into `N`. -/
 theorem pCurvature_quotient_eq_zero_iff (c : ModuleConnection (KaehlerDifferential.D R A) M)
     (N : Submodule A M) (hN : ∀ n ∈ N, N.mkQ.rTensor Ω[A⁄R] (c n) = 0)
     (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
     (c.quotient N hN).pCurvature p D = 0 ↔ ∀ m : M, c.pCurvature p D m ∈ N := by
-  constructor
-  · intro h m
-    have hm := LinearMap.congr_fun h (Submodule.Quotient.mk m)
-    rw [pCurvature_quotient_mk, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero] at hm
-    exact hm
-  · intro h
-    refine LinearMap.ext fun q ↦ ?_
-    obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
-    rw [Submodule.mkQ_apply, pCurvature_quotient_mk, LinearMap.zero_apply,
-      Submodule.Quotient.mk_eq_zero]
-    exact h m
+  rw [LinearMap.ext_iff, Submodule.Quotient.forall]
+  simp only [pCurvature_quotient_mk, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
 
 end TauCeti.ModuleConnection
