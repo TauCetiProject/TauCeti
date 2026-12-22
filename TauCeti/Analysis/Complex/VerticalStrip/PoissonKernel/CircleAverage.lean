@@ -165,19 +165,6 @@ private theorem range_boundaryCoord_neg_one (hθ : θ ∈ Ioo 0 1) :
     lt_div_iff₀ (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2)]
   constructor <;> intro h <;> linarith
 
-/-- The algebra behind `abs_deriv_mul_upperHalfPlanePoissonKernel`, with `e = exp (-π t)`,
-`c = cos (π θ)`, `s = sin (π θ)` and `p = π`: both sides are `e s / (e ^ 2 + 1 - 2 σ e c)`. -/
-private theorem mul_div_mul_one_add_sq_inv {e s c σ p : ℝ} (he : 0 < e) (hs : 0 < s) (hp : 0 < p)
-    (hσ : σ ^ 2 = 1) (hsc : s ^ 2 + c ^ 2 = 1) :
-    p * e / s * (p * (1 + ((σ * e - c) / s) ^ 2))⁻¹ = s / (2 * ((e⁻¹ + e) / 2 - σ * c)) := by
-  have h₁ : s ^ 2 + (σ * e - c) ^ 2 = e ^ 2 + 1 - 2 * σ * e * c := by
-    linear_combination e ^ 2 * hσ + hsc
-  have h₂ : 2 * ((e⁻¹ + e) / 2 - σ * c) = (e ^ 2 + 1 - 2 * σ * e * c) / e := by
-    field_simp
-    ring
-  rw [h₂, div_pow, one_add_div (pow_ne_zero 2 hs.ne'), h₁]
-  field_simp
-
 /-- The Jacobian of `boundaryCoord θ σ`, `σ = ±1`, carries the Poisson density `1 / (π (1 + x²))`
 of the upper half-plane at `i` to the strip density
 `sin (π θ) / (2 (cosh (π t) - σ cos (π θ)))`. -/
@@ -190,7 +177,7 @@ private theorem abs_deriv_mul_upperHalfPlanePoissonKernel (hθ : θ ∈ Ioo 0 1)
   simp only [abs_div, abs_neg, abs_mul, hσ, abs_of_pos Real.pi_pos, abs_of_pos (Real.exp_pos _),
     abs_of_pos hs, one_mul, upperHalfPlanePoissonKernel_I, boundaryCoord, Real.cosh_eq]
   rw [show Real.exp (π * t) = (Real.exp (-(π * t)))⁻¹ by rw [Real.exp_neg, inv_inv]]
-  exact mul_div_mul_one_add_sq_inv (Real.exp_pos _) hs Real.pi_pos
+  exact mul_div_mul_one_add_sq_inv (Real.exp_pos _).ne' Real.pi_ne_zero
     (by rw [← sq_abs, hσ, one_pow]) (Real.sin_sq_add_cos_sq _)
 
 /-- The substitution `x = boundaryCoord θ σ t`, `σ = ±1`, in the Cayley form of the circle

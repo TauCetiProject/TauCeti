@@ -35,7 +35,10 @@ like `exp (-π |t|)`, so that it lies in every `Lʳ(ℝ)`, `0 < r ≤ ∞`; and 
 In particular the two boundary lines receive the masses `1 - u` and `u`, which add up to `1`.
 
 The mass comes from the explicit primitive `t ↦ arctan ((exp (π t) - cos (π u)) / sin (π u)) / π`,
-whose limits at `-∞` and `+∞` are `u - 1 / 2` and `1 / 2`.
+whose limits at `-∞` and `+∞` are `u - 1 / 2` and `1 / 2`. Its derivative is the case `σ = 1` of
+the substitution identity `TauCeti.Complex.HadamardThreeLines.mul_div_mul_one_add_sq_inv`, which
+carries the Cauchy density `1 / (π (1 + x ^ 2))` to the kernel under
+`x = (σ e - cos (π u)) / sin (π u)`.
 
 ## Main statements
 
@@ -141,8 +144,26 @@ theorem memLp_stripPoissonKernel (u : ℝ) {r : ℝ≥0∞} (hr : r ≠ 0) :
 theorem integrable_stripPoissonKernel (u : ℝ) : Integrable (stripPoissonKernel u) :=
   memLp_one_iff_integrable.1 (memLp_stripPoissonKernel u one_ne_zero)
 
+/-- **The substitution identity behind the strip Poisson kernel.** With `c = cos (π u)`,
+`s = sin (π u)`, `p = π`, `σ = ±1` and `e` either of `exp (π t)` and `exp (-π t)`, so that
+`cosh (π t) = (e⁻¹ + e) / 2`, the substitution `x = (σ e - c) / s` carries the Cauchy density
+`1 / (π (1 + x ^ 2))` to the kernel `s / (2 (cosh (π t) - σ c))`: both sides equal
+`e s / (e ^ 2 + 1 - 2 σ e c)`. -/
+theorem mul_div_mul_one_add_sq_inv {e s c σ p : ℝ} (he : e ≠ 0) (hp : p ≠ 0)
+    (hσ : σ ^ 2 = 1) (hsc : s ^ 2 + c ^ 2 = 1) :
+    p * e / s * (p * (1 + ((σ * e - c) / s) ^ 2))⁻¹ = s / (2 * ((e⁻¹ + e) / 2 - σ * c)) := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp
+  have h₁ : s ^ 2 + (σ * e - c) ^ 2 = e ^ 2 + 1 - 2 * σ * e * c := by
+    linear_combination e ^ 2 * hσ + hsc
+  have h₂ : 2 * ((e⁻¹ + e) / 2 - σ * c) = (e ^ 2 + 1 - 2 * σ * e * c) / e := by
+    field_simp
+    ring
+  rw [h₂, div_pow, one_add_div (pow_ne_zero 2 hs), h₁]
+  field_simp
+
 /-- The primitive `arctan ((exp (π t) - cos (π u)) / sin (π u)) / π` of the kernel. -/
-private theorem hasDerivAt_arctan_div_pi (hs : sin (π * u) ≠ 0) (t : ℝ) :
+private theorem hasDerivAt_arctan_div_pi (t : ℝ) :
     HasDerivAt (fun t ↦ arctan ((exp (π * t) - cos (π * u)) / sin (π * u)) / π)
       (stripPoissonKernel u t) t := by
   have hd : HasDerivAt (fun t ↦ (exp (π * t) - cos (π * u)) / sin (π * u))
@@ -150,19 +171,12 @@ private theorem hasDerivAt_arctan_div_pi (hs : sin (π * u) ≠ 0) (t : ℝ) :
     simpa using (((hasDerivAt_id t).const_mul π).exp.sub_const (cos (π * u))).div_const
       (sin (π * u))
   convert hd.arctan.div_const π using 1
-  have hden := sub_pos.2 (cos_lt_cosh_of_sin_ne_zero hs (π * t))
-  rw [cosh_eq, exp_neg] at hden
+  -- The case `σ = 1`, `e = exp (π t)` of the substitution identity.
+  have h := mul_div_mul_one_add_sq_inv (σ := 1) (exp_pos (π * t)).ne' pi_ne_zero (one_pow 2)
+    (sin_sq_add_cos_sq (π * u))
+  rw [mul_inv] at h
   rw [stripPoissonKernel_def, cosh_eq, exp_neg]
-  set E := exp (π * t)
-  have hE : 0 < E := exp_pos _
-  -- Clearing denominators, both sides are `E sin (π u) / (E ^ 2 + 1 - 2 E cos (π u))`.
-  have h₁ : E ^ 2 + 1 - 2 * E * cos (π * u) ≠ 0 := by
-    field_simp at hden
-    linarith
-  have h₃ : sin (π * u) ^ 2 + (E - cos (π * u)) ^ 2 ≠ 0 := by positivity
-  rw [div_pow, one_add_div (pow_ne_zero 2 hs)]
-  field_simp
-  linear_combination sin_sq_add_cos_sq (π * u)
+  linear_combination -h
 
 /-- The mass of the kernel for `0 < u < 1`, from the primitive `arctan`. -/
 private theorem integral_stripPoissonKernel_of_lt_one (hu : u ∈ Ioo 0 1) :
@@ -180,7 +194,7 @@ private theorem integral_stripPoissonKernel_of_lt_one (hu : u ∈ Ioo 0 1) :
     ((tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp
       ((tendsto_atTop_add_const_right _ _ (tendsto_exp_atTop.comp
         (tendsto_id.const_mul_atTop pi_pos))).atTop_div_const hs)).div_const _
-  rw [integral_of_hasDerivAt_of_tendsto (hasDerivAt_arctan_div_pi hs.ne')
+  rw [integral_of_hasDerivAt_of_tendsto hasDerivAt_arctan_div_pi
     (integrable_stripPoissonKernel u) hbot htop]
   -- `-cos a / sin a = tan (a - π / 2)`, so the limit at `-∞` is `(π u - π / 2) / π`.
   rw [zero_sub, ← sin_sub_pi_div_two, ← cos_sub_pi_div_two (π * u), ← tan_eq_sin_div_cos,
