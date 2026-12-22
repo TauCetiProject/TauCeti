@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Option.Iterate
+public import TauCeti.Data.Option.Iterate.Basic
 public import TauCeti.RepresentationTheory.LSPath.RootOperator
 
 /-!

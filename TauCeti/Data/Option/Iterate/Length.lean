@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Find
-public import TauCeti.Data.Option.Iterate
+public import TauCeti.Data.Option.Iterate.Basic
 
 /-!
 # The length of the trajectories of a partial self-map
@@ -15,7 +15,8 @@ Let `g : α → Option α` be a partial self-map such that every trajectory `x, 
 stops. The *length* of the trajectory of `x` is the largest `n` for which the `n`-th iterate of `g`
 is defined at `x`. It is `0` exactly where `g` is undefined, and `g` lowers it by one.
 
-The trajectories stop in particular if `g` lowers some function with values in the natural numbers.
+Two criteria for the trajectories to stop are `Option.exists_iterate_eq_none_of_lt` and
+`Option.exists_iterate_eq_none_of_isSome_iff`.
 
 ## Main definitions
 
@@ -25,7 +26,8 @@ The trajectories stop in particular if `g` lowers some function with values in t
 
 * `Option.isSome_iterate_iff_le_iterateLength`: the `n`-th iterate is defined at `x` exactly when
   `n` is at most the length.
-* `Option.exists_iterate_eq_none_of_lt`: a criterion for all trajectories to stop.
+* `Option.eq_iterateLength`: the length is the only function that vanishes where `g` is undefined
+  and that `g` lowers by one.
 -/
 
 public section
@@ -33,24 +35,6 @@ public section
 namespace Option
 
 variable {α : Type*} {g : α → Option α}
-
-/-- If an iterate is defined, then so are all the earlier ones. -/
-theorem isSome_iterate_of_le {m n : ℕ} (hmn : m ≤ n) {x : α} (h : (iterate g n x).isSome) :
-    (iterate g m x).isSome := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  rw [iterate_add] at h
-  exact Option.isSome_of_isSome_bind h
-
-/-- If `g` lowers a function with values in the natural numbers, then all its trajectories stop. -/
-theorem exists_iterate_eq_none_of_lt {r : α → ℕ} (hr : ∀ {x y}, g x = some y → r y < r x) (x : α) :
-    ∃ n, iterate g n x = none := by
-  induction hk : r x using Nat.strong_induction_on generalizing x with
-  | _ k ih =>
-    cases hx : g x with
-    | none => exact ⟨1, by rw [iterate_one, hx]⟩
-    | some y =>
-      obtain ⟨n, hn⟩ := ih (r y) (hk ▸ hr hx) y rfl
-      exact ⟨n + 1, by rw [iterate_succ, hx, Option.bind_some, hn]⟩
 
 variable (g) in
 open Classical in

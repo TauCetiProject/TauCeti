@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Crystal.Kashiwara.UpperSeminormal
+public import Mathlib.Data.Nat.PSub
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 
 /-!
 # Kashiwara crystals with no simple root and with one simple root
@@ -67,59 +68,42 @@ section Unique
 
 variable [Unique ι]
 
-/-- The raising operator `n + 1 ↦ n` on the natural numbers, undefined at `0`. -/
-private def natPred : ℕ → Option ℕ
-  | 0 => none
-  | n + 1 => some n
-
-private theorem natPred_eq_some_iff {m n : ℕ} : natPred m = some n ↔ m = n + 1 := by
-  cases m <;> simp [natPred]
-
-private theorem exists_iterate_natPred_eq_none (n : ℕ) :
-    ∃ k, Option.iterate natPred k n = none :=
-  Option.exists_iterate_eq_none_of_lt (r := id)
-    (fun h => by rw [natPred_eq_some_iff] at h; simp [h]) n
-
 /-- The upper seminormal crystal on the natural numbers over a Cartan datum with one simple root:
-`n` has weight `-n α`, and the lowering operator is `n ↦ n + 1`. -/
+`n` has weight `-n α`, the raising operator is `n + 1 ↦ n`, and the lowering operator is
+`n ↦ n + 1`. -/
 noncomputable def nat : KashiwaraCrystal D ℕ :=
-  ofNilpotent (fun n => -(n • D.root default)) (fun _ => natPred) (fun _ n => some (n + 1))
-    (fun _ _ _ => by rw [natPred_eq_some_iff, Option.some_inj, eq_comm])
+  ofLocallyNilpotent (fun n => -(n • D.root default)) (fun _ => Nat.ppred) (fun _ n => some (n + 1))
+    (fun _ _ _ => by rw [Nat.ppred_eq_some, Option.some_inj])
     (fun i m n h => by
-      rw [natPred_eq_some_iff] at h
-      rw [h, Subsingleton.elim i default, add_smul, one_smul]
+      rw [← Nat.ppred_eq_some.1 h, Nat.succ_eq_add_one, Subsingleton.elim i default, add_smul,
+        one_smul]
       abel)
-    fun _ => exists_iterate_natPred_eq_none
+    fun _ => Option.exists_iterate_eq_none_of_lt (r := id) fun h =>
+      Nat.lt_of_succ_le (Nat.ppred_eq_some.1 h).le
 
 variable (i : ι) (n : ℕ)
 
 @[simp] theorem nat_wt : (nat D).wt n = -(n • D.root default) := by simp [nat]
 
-@[simp] theorem nat_e_zero : (nat D).e i 0 = none := by simp [nat, natPred]
+@[simp] theorem nat_e_zero : (nat D).e i 0 = none := by simp [nat]
 
-@[simp] theorem nat_e_succ : (nat D).e i (n + 1) = some n := by simp [nat, natPred]
+@[simp] theorem nat_e_succ : (nat D).e i (n + 1) = some n := by simp [nat]
 
 @[simp] theorem nat_f : (nat D).f i n = some (n + 1) := by simp [nat]
 
 @[simp] theorem nat_ε : (nat D).ε i n = ((n : ℤ) : WithBot ℤ) := by
-  rw [nat, ofNilpotent_ε, ← Option.eq_iterateLength _ (s := id)]
-  · rfl
-  · intro m hm
-    cases m with
-    | zero => rfl
-    | succ m => simp [natPred] at hm
-  · intro m k h
-    exact (natPred_eq_some_iff.1 h).symm
+  rw [nat, ofLocallyNilpotent_ε, ← Option.eq_iterateLength (g := Nat.ppred) _ (s := id)
+    (fun _ => Nat.ppred_eq_none.1) (fun _ _ => Nat.ppred_eq_some.1), id_eq]
 
 @[simp] theorem nat_φ : (nat D).φ i n = ((-n : ℤ) : WithBot ℤ) := by
-  rw [φ_eq_ε_add, nat_ε, nat_wt, Subsingleton.elim i default, map_neg, map_nsmul,
-    LinearMap.neg_apply, LinearMap.smul_apply, D.pairing_root_coroot_self, ← WithBot.coe_add]
+  have h : D.pairing ((nat D).wt n) (D.coroot i) = -(n * 2) := by
+    simp [Subsingleton.elim i default, D.pairing_root_coroot_self]
+  rw [φ_eq_ε_add, nat_ε, h, ← WithBot.coe_add]
   congr 1
-  simp only [nsmul_eq_mul]
   ring
 
 theorem isUpperSeminormal_nat : (nat D).IsUpperSeminormal :=
-  isUpperSeminormal_ofNilpotent ..
+  isUpperSeminormal_ofLocallyNilpotent ..
 
 /-- The crystal on the natural numbers is not seminormal. -/
 theorem not_isSeminormal_nat : ¬(nat D).IsSeminormal :=
