@@ -289,12 +289,15 @@ theorem cartanMatrix_mul_cartanMatrix_mem_of_ne {i j : b.support} (hij : i ≠ j
   simp only [mem_insert_iff, mem_singleton_iff] at hmem ⊢
   tauto
 
-/-- The Cartan product of two distinct simple roots is `1` exactly when both Cartan entries are
-`-1`, that is, exactly when the two simple roots are joined by a single edge. Off the diagonal the
-entries are nonpositive, so the alternative factorisation `1 * 1` cannot occur. -/
-lemma cartanMatrix_mul_cartanMatrix_eq_one_iff {i j : b.support} (hij : i ≠ j) :
+/-- The Cartan product of two simple roots is `1` exactly when both Cartan entries are `-1`, that
+is, exactly when the two simple roots are distinct and joined by a single edge. Off the diagonal the
+entries are nonpositive, so the alternative factorisation `1 * 1` cannot occur; on the diagonal the
+product is `4`. -/
+lemma cartanMatrix_mul_cartanMatrix_eq_one_iff (i j : b.support) :
     b.cartanMatrix i j * b.cartanMatrix j i = 1 ↔
       b.cartanMatrix i j = -1 ∧ b.cartanMatrix j i = -1 := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
   have hi := b.cartanMatrix_le_zero_of_ne i j hij
   rw [Int.mul_eq_one_iff_eq_one_or_neg_one]
   refine ⟨fun h ↦ ?_, Or.inr⟩
@@ -377,7 +380,7 @@ theorem isSimplyLaced_iff_forall_coxeterMatrixOfBase_le_three :
     rcases (coxeterOrder_le_three_iff (cartanMatrix_mul_cartanMatrix_mem_of_ne P b hij)).mp
       (by simpa using h i j) with h₀ | h₁
     · exact Or.inl ((cartanMatrix_mul_cartanMatrix_eq_zero_iff P b i j).mp h₀)
-    · exact Or.inr ((cartanMatrix_mul_cartanMatrix_eq_one_iff P b hij).mp h₁).1
+    · exact Or.inr ((cartanMatrix_mul_cartanMatrix_eq_one_iff P b i j).mp h₁).1
 
 end CoxeterMatrixOfBase
 
