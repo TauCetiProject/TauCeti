@@ -75,7 +75,8 @@ theorem isSolution_staticEntropyWave {k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
     fun q hq ↦ ?_, fun q hq y ↦ ?_, fun q hq ↦ ?_⟩
   · have hs : ContDiff ℝ 1 (fun q : ℝ × EuclideanSpace ℝ (Fin n) ↦ ⟪w, q.2⟫) :=
       contDiff_const.inner ℝ contDiff_snd
-    exact ((Real.contDiff_exp.comp (hs.neg.div_const γ)).prodMk (contDiff_const.prodMk hs)).contDiffOn
+    exact ((Real.contDiff_exp.comp (hs.neg.div_const γ)).prodMk
+      (contDiff_const.prodMk hs)).contDiffOn
   · simp [hd q hq, staticEntropyWave_apply]
   · simp only [idealGas_pressure_staticEntropyWave]
     simp [hd q hq]
