@@ -39,8 +39,8 @@ The **close positions** of a gauge are the positions `z` of `F` for which `(z - 
 
 ## Main results
 
-* `TauCeti.PlaceData.IsCommonBound.depth_le`: a common bound for the common vectors bounds the
-  depth.
+* `TauCeti.PlaceData.IsCommonBound.depth_le`: a common bound for a set of vectors that are short
+  from two points, such as the common vectors, bounds the depth.
 * `TauCeti.PlaceData.Gauge.isBalanced_of_isFloorNear`: at a point near at `j`, the `e_a` with
   `a < j` are balanced with exponent `5`.
 * `TauCeti.PlaceData.Gauge.exists_unit_mem_stableProducts`: over heads, the sets of stable products
@@ -76,12 +76,6 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
 local notation "⟪" x "⟫" =>
   (((x : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A) :
     Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A)
-
-include F in
-/-- The matrix `T` of a place datum is invertible: its determinant is a unit. -/
-theorem isUnit_gram : IsUnit T := by
-  obtain ⟨u, hu, -⟩ := F.exists_det_eq
-  exact (isUnit_iff_isUnit_det T).2 (hu ▸ u.isUnit)
 
 /-! ### Common vectors and common bounds -/
 
@@ -131,34 +125,31 @@ structure IsCommonBound (S : GramSize (splitGram ϱ T)) (Λ : ℝ≥0) (W : Set 
     (Λ : ℝ≥0∞) ^ (99 * (ϱ + 1) * (j + 1))
 
 variable {F} in
-/-- **A common bound for the common vectors bounds the depth.** Let `φ` be a common bound for the
-vectors of `X'` killed by `v` and short from `g` and `g x`, and let `σ` move these vectors to
-vectors orthogonal to the `e_b`, `b < a`. Then the depth of `e_a` at `σ g` and `σ g x` is at most
-the value of `φ` at the coordinates of `σ⁻¹ e_a` along the free vectors. -/
-theorem IsCommonBound.depth_le {n : Type*} {S : GramSize (splitGram ϱ T)} {Λ : ℝ≥0}
-    {σ g x : unitaryGroupOf (splitGram ϱ T)} {v : Matrix n (FreeIndex ι m) A}
-    {φ : (FreeIndex ι m → A) → ℝ≥0∞} (hφ : F.IsCommonBound S Λ (F.commonVectors g x v) φ)
-    {a : Fin ϱ} (horth : ∀ w ∈ F.commonVectors g x v, ∀ b < a,
+/-- **A common bound for short vectors bounds the depth.** Let `φ` be a common bound for a set `W`
+of vectors of `X'` short from `g` and `g x`, and let `σ` move these vectors to vectors orthogonal
+to the `e_b`, `b < a`. Then the depth of `e_a` at `σ g` and `σ g x` is at most the value of `φ` at
+the coordinates of `σ⁻¹ e_a` along the free vectors. For `W = F.commonVectors g x v` the vectors
+are short from `g` and `g x` by definition. -/
+theorem IsCommonBound.depth_le {S : GramSize (splitGram ϱ T)} {Λ : ℝ≥0}
+    {σ g x : unitaryGroupOf (splitGram ϱ T)} {W : Set (FreeIndex ι m → A)}
+    {φ : (FreeIndex ι m → A) → ℝ≥0∞} (hφ : F.IsCommonBound S Λ W φ)
+    (hW : ∀ w ∈ W, IsShortFrom F.closePairs (g : GL (BesselIndex ϱ κ) A)
+      (g * x : unitaryGroupOf (splitGram ϱ T)) (F.freeVectors ϱ *ᵥ w))
+    {a : Fin ϱ} (horth : ∀ w ∈ W, ∀ b < a,
       (⟪σ⟫ *ᵥ F.freeVectors ϱ *ᵥ w) (.inr (.inr b)) = 0) :
     F.depth a (σ * g) x ≤
       φ ((F.freeVectors ϱ)ᴴ *ᵥ splitGram ϱ T *ᵥ ⟪σ⁻¹⟫ *ᵥ Pi.single (.inl a) 1) := by
   refine le_trans ?_ (hφ.inv_volume_le _)
   rw [depth_def, Subgroup.coe_mul]
-  refine (stableDepth_mul_le_of_isShortFrom (P := F.freeVectors ϱ)
-    (W := F.commonVectors g x v) (fun w hw ↦ hw.2) fun w hw b hb ↦ ?_).trans_eq ?_
+  refine (stableDepth_mul_le_of_isShortFrom (P := F.freeVectors ϱ) (W := W) hW
+    fun w hw b hb ↦ ?_).trans_eq ?_
   · rw [GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec (hb.trans a.is_lt)]
     exact horth w hw ⟨b, hb.trans a.is_lt⟩ hb
-  · -- `(J σ P)ᴴ e_a = Pᴴ J σ⁻¹ e_a`, since `σᴴ J = J σ⁻¹`
-    have hσ : ⟪σ⟫ᴴ * splitGram ϱ T = splitGram ϱ T * ⟪σ⁻¹⟫ := by
-      have h : ⟪σ⟫ᴴ * splitGram ϱ T * ⟪σ⟫ = splitGram ϱ T :=
-        mem_unitaryGroupOf_iff.1 σ.property
-      calc ⟪σ⟫ᴴ * splitGram ϱ T = ⟪σ⟫ᴴ * splitGram ϱ T * (⟪σ⟫ * ⟪σ⁻¹⟫) := by
-            rw [← Units.val_mul, Subgroup.coe_inv, mul_inv_cancel, Units.val_one, Matrix.mul_one]
-        _ = splitGram ϱ T * ⟪σ⁻¹⟫ := by rw [← Matrix.mul_assoc, h]
+  · -- `(J σ P)ᴴ e_a = Pᴴ J σ⁻¹ e_a`, as `σ` is an isometry
     have hJ : (splitGram ϱ T)ᴴ = splitGram ϱ T := isHermitian_hyperbolicGram hT
-    rw [conjTranspose_mul, conjTranspose_mul, hJ, Matrix.mul_assoc, hσ,
+    rw [conjTranspose_mul_mul_mulVec_of_mem_unitaryGroupOf σ.property, conjTranspose_mul, hJ,
       GramSize.splitFrameVec_of_lt a.is_lt]
-    simp only [mulVec_mulVec]
+    simp only [mulVec_mulVec, Matrix.mul_assoc, Subgroup.coe_inv]
 
 /-! ### Gauges -/
 
