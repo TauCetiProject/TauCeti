@@ -43,6 +43,9 @@ integral adelic matrices this is characterized globally by integrality of
   `IsDedekindDomain.FiniteAdeleRing.mem_congruenceLevelOn_iff_indicatorOne_mul`,
   `IsDedekindDomain.FiniteAdeleRing.exists_integral_sub_smul_eq_one_of_mem_congruenceLevelOn_univ`:
   global assembly over `S`, indicator-entry characterization, and `g - m • Y = 1` factorization.
+* `IsDedekindDomain.FiniteAdeleRing.mem_congruenceLevelOn_univ_iff`: when `k` is integral outside
+  a set `T` of places, the level over all places is integrality outside `T` together with the level
+  on `T`.
 
 ## Provenance
 
@@ -51,6 +54,12 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 `src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` (`New.congruenceLevel`,
 `New.mem_congruenceLevel`, `New.mem_localLevel_congruenceLevel`,
 `New.congruenceLevel_adeleOneOn_eq_localIntGL_of_mem`, `New.comap_localLevel_congruenceLevel_le`).
+
+`mem_congruenceLevelOn_univ_iff` is adapted from `New.Filling.mem_unitaryLevel_iff` in
+`src/New/Spanning/MainTerm/FillingLevel.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean), stated there for the unitary level of filling
+data and the completions at `T`.
 -/
 
 public section
@@ -132,6 +141,23 @@ theorem mem_congruenceLevelOn_iff {S : Set (HeightOneSpectrum R)} {k : 𝔸ᶠ[R
     g ∈ congruenceLevelOn K ι S k ↔
       ∀ v ∈ S, GeneralLinearGroup.map (proj K v) g ∈ localCongruenceLevel K ι k v := by
   simp [congruenceLevelOn]
+
+/-- **Congruence levels outside finitely many places.** If `k` is integral at every place outside
+`T`, then `g` lies in `congruenceLevelOn K ι Set.univ k` if and only if `g` lies in `GL_n(𝒪_v)` at
+every place `v` outside `T` and in `congruenceLevelOn K ι T k`. -/
+theorem mem_congruenceLevelOn_univ_iff {T : Set (HeightOneSpectrum R)} {k : 𝔸ᶠ[R, K]}
+    (hk : ∀ v ∉ T, k v ∈ v.adicCompletionIntegers K) {g : GL ι 𝔸ᶠ[R, K]} :
+    g ∈ congruenceLevelOn K ι Set.univ k ↔
+      (∀ v ∉ T, GeneralLinearGroup.map (proj K v) g ∈
+        (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range) ∧
+        g ∈ congruenceLevelOn K ι T k := by
+  simp only [mem_congruenceLevelOn_iff, Set.mem_univ, forall_const]
+  refine ⟨fun h ↦ ⟨fun v _ ↦ localCongruenceLevel_le_range_map k v (h v), fun v _ ↦ h v⟩,
+    fun h v ↦ ?_⟩
+  by_cases hv : v ∈ T
+  · exact h.2 v hv
+  · rw [localCongruenceLevel_eq_range_map_of_mem (hk v hv)]
+    exact h.1 v hv
 
 /-- Every element of `congruenceLevelOn K ι Set.univ k` lies in the range of `integralGL`. -/
 theorem congruenceLevelOn_univ_le_range_integralGL (k : 𝔸ᶠ[R, K]) :
