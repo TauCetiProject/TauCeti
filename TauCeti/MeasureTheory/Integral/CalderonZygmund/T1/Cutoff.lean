@@ -5,30 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
-import TauCeti.Analysis.Calculus.ContDiff.Scaling
-import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import TauCeti.Analysis.Normed.Module.Ball
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 
 /-!
-# Smooth dyadic cutoffs for the `T(1)` theorem
+# Smooth Schwartz ball cutoffs for the `T(1)` theorem
 
-This file constructs smooth compactly supported dyadic cutoffs and proves their support,
-pointwise norm, and uniform scale-covariant iterated-derivative bounds used in the David–Journé
-`T(1)` theorem:
+This file specializes `ContDiffBump.cutoffAt` to a fixed bump of radii `4` and `6` to provide
+the smooth compactly supported Schwartz ball cutoffs used in the David–Journé `T(1)` theorem:
 
-* `TauCeti.dyadicCutoffAt`: smooth compactly supported cutoff in `𝓢(V, ℂ)` centered at `y` of
-  scale `s > 0`, taking real values in `[0, 1]`, equal to `1` on `closedBall y (4 * s)`, and
+* `TauCeti.schwartzBallCutoff`: smooth compactly supported cutoff in `𝓢(V, ℂ)` centered at `y`
+  of scale `s > 0`, taking real values in `[0, 1]`, equal to `1` on `closedBall y (4 * s)`, and
   with topological support in `closedBall y (6 * s)`.
-* `TauCeti.dyadicCutoffAt_eq_one_of_mem_closedBall`, `TauCeti.dyadicCutoffAt_eq_one_of_mem_ball`,
-  `TauCeti.dyadicCutoffAt_self`, `TauCeti.tsupport_dyadicCutoffAt_subset_closedBall`,
-  `TauCeti.tsupport_dyadicCutoffAt_subset_ball`, `TauCeti.hasCompactSupport_dyadicCutoffAt`,
-  `TauCeti.dyadicCutoffAt_eq_zero_of_notMem_closedBall`,
-  `TauCeti.dyadicCutoffAt_eq_zero_of_notMem_ball`, `TauCeti.norm_dyadicCutoffAt_le_one`, and
-  `TauCeti.norm_one_sub_dyadicCutoffAt_le_one`: support and pointwise bounds for
-  `dyadicCutoffAt`.
-* `TauCeti.exists_norm_iteratedFDeriv_dyadicCutoffAt_le`: uniform scale-covariant `m`-th
+* `TauCeti.coe_schwartzBallCutoff_eq_comp`, `TauCeti.im_schwartzBallCutoff`,
+  `TauCeti.ofReal_re_schwartzBallCutoff`, `TauCeti.re_schwartzBallCutoff_nonneg`,
+  `TauCeti.re_schwartzBallCutoff_le_one`, `TauCeti.schwartzBallCutoff_eq_one_of_mem_closedBall`,
+  `TauCeti.schwartzBallCutoff_self`, `TauCeti.tsupport_schwartzBallCutoff_subset_closedBall`,
+  `TauCeti.hasCompactSupport_schwartzBallCutoff`,
+  `TauCeti.schwartzBallCutoff_eq_zero_of_notMem_closedBall`,
+  `TauCeti.norm_schwartzBallCutoff_le_one`, and
+  `TauCeti.norm_one_sub_schwartzBallCutoff_le_one`: covariance, value, support, and pointwise
+  norm bounds for `schwartzBallCutoff`.
+* `TauCeti.exists_norm_iteratedFDeriv_schwartzBallCutoff_le`: uniform scale-covariant `m`-th
   Fréchet derivative bound `‖D^m η(u)‖ ≤ M * s ^ (-m)` with `M ≥ 0` independent of `y`, `s`,
   and `u`.
 
@@ -43,101 +40,91 @@ public section
 
 noncomputable section
 
-open Metric Set SchwartzMap
+open Metric SchwartzMap
 
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- The fixed bump equal to `1` on `closedBall 0 4` with support `closedBall 0 6`. -/
-private def dyadicBump : ContDiffBump (0 : V) := ⟨4, 6, by norm_num, by norm_num⟩
+private def schwartzBallCutoffBump : ContDiffBump (0 : V) := ⟨4, 6, by norm_num, by norm_num⟩
 
-/-- Smooth compactly supported cutoff `η ∈ 𝓢(V, ℂ)` centered at `y` of scale `s > 0`, taking
-real values in `[0, 1]`, equal to `1` on `closedBall y (4 * s)`, and with topological support
-in `closedBall y (6 * s)`. -/
-def dyadicCutoffAt (y : V) (s : ℝ) (hs : 0 < s) : 𝓢(V, ℂ) :=
-  ((HasCompactSupport.toSchwartzMap (f := fun z : V ↦ ((dyadicBump (V := V)) z : ℂ))
-      ((dyadicBump (V := V)).hasCompactSupport.comp_left Complex.ofReal_zero)
-      (Complex.ofRealCLM.contDiff.comp (dyadicBump (V := V)).contDiff)).dilate
-    (inv_ne_zero hs.ne')).compSubConstCLM ℝ y
+/-- Smooth compactly supported Schwartz ball cutoff `η ∈ 𝓢(V, ℂ)` centered at `y` of scale
+`s > 0`, taking real values in `[0, 1]`, equal to `1` on `closedBall y (4 * s)`, and with
+topological support in `closedBall y (6 * s)`. -/
+def schwartzBallCutoff (y : V) (s : ℝ) (hs : 0 < s) : 𝓢(V, ℂ) :=
+  (schwartzBallCutoffBump (V := V)).cutoffAt y hs.ne'
 
-/-- Pointwise formula for `dyadicCutoffAt`. -/
-private theorem dyadicCutoffAt_apply (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
-    dyadicCutoffAt y s hs u = ((dyadicBump (V := V)) (s⁻¹ • (u - y)) : ℂ) := by
-  simp only [dyadicCutoffAt, compSubConstCLM_apply, dilate_apply]
-  exact HasCompactSupport.toSchwartzMap_toFun _ _ _
+/-- Translation and dilation covariance of `schwartzBallCutoff`. -/
+theorem coe_schwartzBallCutoff_eq_comp (y : V) (s : ℝ) (hs : 0 < s) :
+    ⇑(schwartzBallCutoff y s hs) = fun u ↦ schwartzBallCutoff 0 1 one_pos (s⁻¹ • (u - y)) :=
+  (schwartzBallCutoffBump (V := V)).coe_cutoffAt_eq_comp y hs.ne'
 
-/-- `dyadicCutoffAt y s hs` equals `1` on `closedBall y (4 * s)`. -/
-theorem dyadicCutoffAt_eq_one_of_mem_closedBall {y u : V} {s : ℝ} (hs : 0 < s)
-    (hu : u ∈ closedBall y (4 * s)) : dyadicCutoffAt y s hs u = 1 := by
-  rw [dyadicCutoffAt_apply, (dyadicBump (V := V)).one_of_mem_closedBall, Complex.ofReal_one]
-  exact (inv_smul_sub_mem_closedBall_zero_iff hs).2 (by rwa [mul_comm] at hu)
-
-/-- `dyadicCutoffAt y s hs` equals `1` on `ball y (4 * s)`. -/
-theorem dyadicCutoffAt_eq_one_of_mem_ball {y u : V} {s : ℝ} (hs : 0 < s)
-    (hu : u ∈ ball y (4 * s)) : dyadicCutoffAt y s hs u = 1 :=
-  dyadicCutoffAt_eq_one_of_mem_closedBall hs (ball_subset_closedBall hu)
-
-/-- `dyadicCutoffAt y s hs` equals `1` at its center `y`. -/
+/-- `schwartzBallCutoff y s hs` is real-valued. -/
 @[simp]
-theorem dyadicCutoffAt_self (y : V) (s : ℝ) (hs : 0 < s) :
-    dyadicCutoffAt y s hs y = 1 :=
-  dyadicCutoffAt_eq_one_of_mem_closedBall hs (mem_closedBall_self (by positivity))
+theorem im_schwartzBallCutoff (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
+    (schwartzBallCutoff y s hs u).im = 0 :=
+  (schwartzBallCutoffBump (V := V)).im_cutoffAt y hs.ne' u
 
-/-- The topological support of `dyadicCutoffAt y s hs` is contained in `closedBall y (6 * s)`. -/
-theorem tsupport_dyadicCutoffAt_subset_closedBall (y : V) (s : ℝ) (hs : 0 < s) :
-    tsupport (dyadicCutoffAt y s hs) ⊆ closedBall y (6 * s) := by
-  rw [funext (dyadicCutoffAt_apply y s hs), mul_comm]
-  exact (tsupport_comp_subset Complex.ofReal_zero _).trans
-    (tsupport_comp_inv_smul_sub_subset_closedBall (dyadicBump (V := V)).tsupport_eq.le hs y)
+/-- `schwartzBallCutoff y s hs` equals the coercion of its real part. -/
+theorem ofReal_re_schwartzBallCutoff (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
+    ((schwartzBallCutoff y s hs u).re : ℂ) = schwartzBallCutoff y s hs u :=
+  (schwartzBallCutoffBump (V := V)).ofReal_re_cutoffAt y hs.ne' u
 
-/-- The topological support of `dyadicCutoffAt y s hs` is contained in `ball y (8 * s)`. -/
-theorem tsupport_dyadicCutoffAt_subset_ball (y : V) (s : ℝ) (hs : 0 < s) :
-    tsupport (dyadicCutoffAt y s hs) ⊆ ball y (8 * s) :=
-  (tsupport_dyadicCutoffAt_subset_closedBall y s hs).trans (closedBall_subset_ball (by linarith))
+/-- The real part of `schwartzBallCutoff y s hs` is nonnegative. -/
+theorem re_schwartzBallCutoff_nonneg (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
+    0 ≤ (schwartzBallCutoff y s hs u).re :=
+  (schwartzBallCutoffBump (V := V)).re_cutoffAt_nonneg y hs.ne' u
 
-/-- `dyadicCutoffAt y s hs` has compact support. -/
-theorem hasCompactSupport_dyadicCutoffAt (y : V) (s : ℝ) (hs : 0 < s) :
-    HasCompactSupport (dyadicCutoffAt y s hs) :=
-  (isCompact_closedBall y (6 * s)).of_isClosed_subset (isClosed_tsupport _)
-    (tsupport_dyadicCutoffAt_subset_closedBall y s hs)
+/-- The real part of `schwartzBallCutoff y s hs` is at most `1`. -/
+theorem re_schwartzBallCutoff_le_one (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
+    (schwartzBallCutoff y s hs u).re ≤ 1 :=
+  (schwartzBallCutoffBump (V := V)).re_cutoffAt_le_one y hs.ne' u
 
-/-- `dyadicCutoffAt y s hs` vanishes outside `closedBall y (6 * s)`. -/
-theorem dyadicCutoffAt_eq_zero_of_notMem_closedBall {y u : V} {s : ℝ} (hs : 0 < s)
-    (hu : u ∉ closedBall y (6 * s)) : dyadicCutoffAt y s hs u = 0 :=
-  image_eq_zero_of_notMem_tsupport fun h ↦ hu (tsupport_dyadicCutoffAt_subset_closedBall y s hs h)
+/-- `schwartzBallCutoff y s hs` equals `1` on `closedBall y (4 * s)`. -/
+theorem schwartzBallCutoff_eq_one_of_mem_closedBall {y u : V} {s : ℝ} (hs : 0 < s)
+    (hu : u ∈ closedBall y (4 * s)) : schwartzBallCutoff y s hs u = 1 :=
+  (schwartzBallCutoffBump (V := V)).cutoffAt_eq_one_of_mem_closedBall hs (by rwa [mul_comm])
 
-/-- `dyadicCutoffAt y s hs` vanishes outside `ball y (8 * s)`. -/
-theorem dyadicCutoffAt_eq_zero_of_notMem_ball {y u : V} {s : ℝ} (hs : 0 < s)
-    (hu : u ∉ ball y (8 * s)) : dyadicCutoffAt y s hs u = 0 :=
-  image_eq_zero_of_notMem_tsupport fun h ↦ hu (tsupport_dyadicCutoffAt_subset_ball y s hs h)
+/-- `schwartzBallCutoff y s hs` equals `1` at its center `y`. -/
+@[simp]
+theorem schwartzBallCutoff_self (y : V) (s : ℝ) (hs : 0 < s) : schwartzBallCutoff y s hs y = 1 :=
+  (schwartzBallCutoffBump (V := V)).cutoffAt_self y hs.ne'
 
-/-- `‖dyadicCutoffAt y s hs u‖ ≤ 1` everywhere. -/
-theorem norm_dyadicCutoffAt_le_one (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
-    ‖dyadicCutoffAt y s hs u‖ ≤ 1 := by
-  rw [dyadicCutoffAt_apply, Complex.norm_real, Real.norm_of_nonneg (dyadicBump (V := V)).nonneg]
-  exact (dyadicBump (V := V)).le_one
+/-- The topological support of `schwartzBallCutoff y s hs` is contained in
+`closedBall y (6 * s)`. -/
+theorem tsupport_schwartzBallCutoff_subset_closedBall (y : V) (s : ℝ) (hs : 0 < s) :
+    tsupport (schwartzBallCutoff y s hs) ⊆ closedBall y (6 * s) := by
+  rw [mul_comm]
+  exact (schwartzBallCutoffBump (V := V)).tsupport_cutoffAt_subset_closedBall y hs
 
-/-- `‖1 - dyadicCutoffAt y s hs u‖ ≤ 1` everywhere. -/
-theorem norm_one_sub_dyadicCutoffAt_le_one (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
-    ‖(1 : ℂ) - dyadicCutoffAt y s hs u‖ ≤ 1 := by
-  rw [dyadicCutoffAt_apply, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
-    Real.norm_of_nonneg (sub_nonneg.2 (dyadicBump (V := V)).le_one)]
-  exact sub_le_self _ (dyadicBump (V := V)).nonneg
+/-- `schwartzBallCutoff y s hs` has compact support. -/
+theorem hasCompactSupport_schwartzBallCutoff (y : V) (s : ℝ) (hs : 0 < s) :
+    HasCompactSupport (schwartzBallCutoff y s hs) :=
+  (schwartzBallCutoffBump (V := V)).hasCompactSupport_cutoffAt y hs.ne'
 
-/-- Uniform `m`-th Fréchet derivative bound for `dyadicCutoffAt`: there is `M ≥ 0`,
+/-- `schwartzBallCutoff y s hs` vanishes outside `closedBall y (6 * s)`. -/
+theorem schwartzBallCutoff_eq_zero_of_notMem_closedBall {y u : V} {s : ℝ} (hs : 0 < s)
+    (hu : u ∉ closedBall y (6 * s)) : schwartzBallCutoff y s hs u = 0 :=
+  (schwartzBallCutoffBump (V := V)).cutoffAt_eq_zero_of_notMem_closedBall hs (by rwa [mul_comm])
+
+/-- `‖schwartzBallCutoff y s hs u‖ ≤ 1` everywhere. -/
+theorem norm_schwartzBallCutoff_le_one (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
+    ‖schwartzBallCutoff y s hs u‖ ≤ 1 :=
+  (schwartzBallCutoffBump (V := V)).norm_cutoffAt_le_one y hs.ne' u
+
+/-- `‖1 - schwartzBallCutoff y s hs u‖ ≤ 1` everywhere. -/
+theorem norm_one_sub_schwartzBallCutoff_le_one (y : V) (s : ℝ) (hs : 0 < s) (u : V) :
+    ‖(1 : ℂ) - schwartzBallCutoff y s hs u‖ ≤ 1 :=
+  (schwartzBallCutoffBump (V := V)).norm_one_sub_cutoffAt_le_one y hs.ne' u
+
+/-- Uniform `m`-th Fréchet derivative bound for `schwartzBallCutoff`: there is `M ≥ 0`,
 independent of `y`, `s`, and `u`, such that
-`‖iteratedFDeriv ℝ m (dyadicCutoffAt y s hs) u‖ ≤ M * s ^ (-(m : ℤ))`. -/
-theorem exists_norm_iteratedFDeriv_dyadicCutoffAt_le (m : ℕ) :
+`‖iteratedFDeriv ℝ m (schwartzBallCutoff y s hs) u‖ ≤ M * s ^ (-(m : ℤ))`. -/
+theorem exists_norm_iteratedFDeriv_schwartzBallCutoff_le (m : ℕ) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ (y : V) (s : ℝ) (hs : 0 < s) (u : V),
-      ‖iteratedFDeriv ℝ m (dyadicCutoffAt y s hs) u‖ ≤ M * s ^ (-(m : ℤ)) := by
-  let φ₀ : 𝓢(V, ℂ) := dyadicCutoffAt 0 1 one_pos
-  refine ⟨SchwartzMap.seminorm ℝ 0 m φ₀, apply_nonneg _ _, fun y s hs u ↦ ?_⟩
-  have hfn : ⇑(dyadicCutoffAt y s hs) = fun z ↦ φ₀ (s⁻¹ • (z - y)) := by
-    funext z
-    simp only [dyadicCutoffAt_apply, φ₀, sub_zero, inv_one, one_smul]
-  rw [hfn, zpow_neg, zpow_natCast, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hs m)]
-  exact (mul_comm _ _).trans_le (pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le φ₀ hs le_rfl y
-    (fun z ↦ norm_iteratedFDeriv_le_seminorm ℝ φ₀ m z) u)
+      ‖iteratedFDeriv ℝ m (schwartzBallCutoff y s hs) u‖ ≤ M * s ^ (-(m : ℤ)) := by
+  obtain ⟨M, hM, h⟩ := (schwartzBallCutoffBump (V := V)).exists_norm_iteratedFDeriv_cutoffAt_le m
+  exact ⟨M, hM, fun y s hs u ↦ h y hs u⟩
 
 end TauCeti

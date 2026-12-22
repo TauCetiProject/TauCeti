@@ -68,6 +68,11 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
 * `ContDiffBump.lowPassSchwartz`: the low-pass symbol `φ (R⁻¹ ·)` of a `ContDiffBump`, as a
   complex Schwartz function, and `ContDiffBump.mul_lowPassSchwartz_of_support_subset`: it fixes
   every symbol supported in the closed ball of radius `R φ.rIn`.
+* `ContDiffBump.cutoffAt`: the translated and scaled cutoff `φ (s⁻¹ • (· - y))` as a complex
+  Schwartz function, with its real `[0, 1]` values, translation/dilation covariance
+  (`ContDiffBump.coe_cutoffAt_eq_comp`), sharp `closedBall` value and support bounds, and
+  uniform scale-covariant iterated-derivative bound
+  (`ContDiffBump.exists_norm_iteratedFDeriv_cutoffAt_le`).
 * `ContDiffBump.fourierInv_lowPassSchwartz_apply`: its kernel is the `L¹`-normalised dilate
   `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
 * `ContDiffBump.integrable_fourierInv` and `ContDiffBump.integral_fourierInv`: the scale-one kernel
@@ -478,6 +483,103 @@ theorem mul_lowPassSchwartz_of_support_subset {R : ℝ} (hR : 0 < R) {g : E → 
   rw [Pi.mul_apply, lowPassSchwartz_apply, φ.one_of_mem_closedBall, Complex.ofReal_one, mul_one]
   rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_le_iff₀ hR]
   exact mem_closedBall_zero_iff.1 (hg hξ)
+
+/-- The translated and scaled cutoff `u ↦ φ (s⁻¹ • (u - y))` at center `y` and nonzero scale `s`,
+as a complex Schwartz function taking real values in `[0, 1]`. -/
+noncomputable def cutoffAt (y : E) {s : ℝ} (hs : s ≠ 0) : 𝓢(E, ℂ) :=
+  (φ.lowPassSchwartz hs).compSubConstCLM ℝ y
+
+/-- Pointwise evaluation of `ContDiffBump.cutoffAt`. -/
+@[simp]
+theorem cutoffAt_apply (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    φ.cutoffAt y hs u = (φ (s⁻¹ • (u - y)) : ℂ) := by
+  simp [cutoffAt, SchwartzMap.compSubConstCLM_apply]
+
+/-- Translation and dilation covariance of `ContDiffBump.cutoffAt`. -/
+theorem coe_cutoffAt_eq_comp (y : E) {s : ℝ} (hs : s ≠ 0) :
+    ⇑(φ.cutoffAt y hs) = fun u ↦ φ.cutoffAt 0 one_ne_zero (s⁻¹ • (u - y)) := by
+  ext u
+  simp
+
+/-- `ContDiffBump.cutoffAt` is real-valued. -/
+@[simp]
+theorem im_cutoffAt (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) : (φ.cutoffAt y hs u).im = 0 := by
+  simp
+
+/-- `ContDiffBump.cutoffAt` equals the coercion of its real part. -/
+theorem ofReal_re_cutoffAt (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    ((φ.cutoffAt y hs u).re : ℂ) = φ.cutoffAt y hs u := by
+  simp
+
+/-- The real part of `ContDiffBump.cutoffAt` is nonnegative. -/
+theorem re_cutoffAt_nonneg (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    0 ≤ (φ.cutoffAt y hs u).re := by
+  simp [φ.nonneg]
+
+/-- The real part of `ContDiffBump.cutoffAt` is at most `1`. -/
+theorem re_cutoffAt_le_one (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    (φ.cutoffAt y hs u).re ≤ 1 := by
+  simp [φ.le_one]
+
+/-- `φ.cutoffAt y hs` equals `1` at its center `y`. -/
+@[simp]
+theorem cutoffAt_self (y : E) {s : ℝ} (hs : s ≠ 0) : φ.cutoffAt y hs y = 1 := by
+  simp [φ.one_of_mem_closedBall (mem_closedBall_self φ.rIn_pos.le)]
+
+/-- `φ.cutoffAt y hs.ne'` equals `1` on `closedBall y (s * φ.rIn)`. -/
+theorem cutoffAt_eq_one_of_mem_closedBall {y u : E} {s : ℝ} (hs : 0 < s)
+    (hu : u ∈ closedBall y (s * φ.rIn)) : φ.cutoffAt y hs.ne' u = 1 := by
+  rw [cutoffAt_apply,
+    φ.one_of_mem_closedBall ((TauCeti.inv_smul_sub_mem_closedBall_zero_iff hs).2 hu),
+    Complex.ofReal_one]
+
+/-- The topological support of `φ.cutoffAt y hs.ne'` is contained in `closedBall y (s * φ.rOut)`. -/
+theorem tsupport_cutoffAt_subset_closedBall (y : E) {s : ℝ} (hs : 0 < s) :
+    tsupport (φ.cutoffAt y hs.ne') ⊆ closedBall y (s * φ.rOut) := by
+  rw [funext (φ.cutoffAt_apply y hs.ne')]
+  exact (tsupport_comp_subset Complex.ofReal_zero _).trans
+    (TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall φ.tsupport_eq.le hs y)
+
+/-- `φ.cutoffAt y hs` has compact support. -/
+theorem hasCompactSupport_cutoffAt (y : E) {s : ℝ} (hs : s ≠ 0) :
+    HasCompactSupport (φ.cutoffAt y hs) := by
+  have h : ⇑(φ.cutoffAt y hs) = (fun z : E ↦ (φ (s⁻¹ • z) : ℂ)) ∘ Homeomorph.subRight y := by
+    ext u
+    simp
+  rw [h]
+  exact ((φ.hasCompactSupport.comp_smul (inv_ne_zero hs)).comp_left
+    Complex.ofReal_zero).comp_homeomorph (Homeomorph.subRight y)
+
+/-- `φ.cutoffAt y hs.ne'` vanishes outside `closedBall y (s * φ.rOut)`. -/
+theorem cutoffAt_eq_zero_of_notMem_closedBall {y u : E} {s : ℝ} (hs : 0 < s)
+    (hu : u ∉ closedBall y (s * φ.rOut)) : φ.cutoffAt y hs.ne' u = 0 :=
+  image_eq_zero_of_notMem_tsupport fun h ↦ hu (φ.tsupport_cutoffAt_subset_closedBall y hs h)
+
+/-- `‖φ.cutoffAt y hs u‖ ≤ 1` everywhere. -/
+theorem norm_cutoffAt_le_one (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    ‖φ.cutoffAt y hs u‖ ≤ 1 := by
+  rw [cutoffAt_apply, Complex.norm_real, Real.norm_of_nonneg φ.nonneg]
+  exact φ.le_one
+
+/-- `‖1 - φ.cutoffAt y hs u‖ ≤ 1` everywhere. -/
+theorem norm_one_sub_cutoffAt_le_one (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
+    ‖(1 : ℂ) - φ.cutoffAt y hs u‖ ≤ 1 := by
+  rw [cutoffAt_apply, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+    Real.norm_of_nonneg (sub_nonneg.2 φ.le_one)]
+  exact sub_le_self _ φ.nonneg
+
+/-- Uniform `m`-th Fréchet derivative bound for `ContDiffBump.cutoffAt`: there is `M ≥ 0`,
+depending only on `φ` and `m`, such that
+`‖iteratedFDeriv ℝ m (φ.cutoffAt y hs.ne') u‖ ≤ M * s ^ (-(m : ℤ))`. -/
+theorem exists_norm_iteratedFDeriv_cutoffAt_le (m : ℕ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ (y : E) {s : ℝ} (hs : 0 < s) (u : E),
+      ‖iteratedFDeriv ℝ m (φ.cutoffAt y hs.ne') u‖ ≤ M * s ^ (-(m : ℤ)) := by
+  let φ₀ : 𝓢(E, ℂ) := φ.cutoffAt 0 one_ne_zero
+  refine ⟨SchwartzMap.seminorm ℝ 0 m φ₀, apply_nonneg _ _, fun y s hs u ↦ ?_⟩
+  rw [φ.coe_cutoffAt_eq_comp y hs.ne', zpow_neg, zpow_natCast, ← div_eq_mul_inv,
+    le_div_iff₀ (pow_pos hs m)]
+  exact (mul_comm _ _).trans_le (TauCeti.pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le φ₀ hs
+    le_rfl y (fun z ↦ SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ φ₀ m z) u)
 
 section FourierKernel
 
