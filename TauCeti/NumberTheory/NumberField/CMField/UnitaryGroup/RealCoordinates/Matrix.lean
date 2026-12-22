@@ -142,11 +142,15 @@ theorem realMatrix_kronecker_transpose_mulVec_apply [Fintype n] [Fintype m] {a b
     (Φ.realMatrix (M ⊗ₖ Nᵀ) *ᵥ y) (w, i, j) =
       (M.map (Φ.infiniteAdeleToComplex w) * of (fun i j ↦ y (w, i, j)) *
         N.map (Φ.infiniteAdeleToComplex w)) i j := by
-  rw [realMatrix_mulVec_apply]
-  simp only [Fintype.sum_prod_type, kroneckerMap_apply, transpose_apply, map_mul,
-    Matrix.mul_apply, map_apply, of_apply, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+  calc (Φ.realMatrix (M ⊗ₖ Nᵀ) *ᵥ y) (w, i, j)
+      = ((M.map (Φ.infiniteAdeleToComplex w) ⊗ₖ Nᵀ.map (Φ.infiniteAdeleToComplex w)) *ᵥ
+          vec (of fun i j ↦ y (w, i, j))ᵀ) (i, j) := by
+        rw [realMatrix_mulVec_apply]
+        simp [mulVec, dotProduct, vec]
+    _ = _ := by
+        rw [kronecker_mulVec_vec, transpose_map, ← transpose_mul, ← transpose_mul,
+          ← Matrix.mul_assoc]
+        simp only [vec, transpose_apply]
 
 omit [IsCMField E] in
 /-- The real matrix of `M ⊗ Nᵀ` on the matrix at one infinite place: it is `M_w y_w N_w`. -/

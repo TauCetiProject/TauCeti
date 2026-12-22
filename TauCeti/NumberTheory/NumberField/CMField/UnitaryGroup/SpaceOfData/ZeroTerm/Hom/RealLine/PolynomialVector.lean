@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealLine
 public import Mathlib.Algebra.MvPolynomial.Supported
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.RealMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.PolynomialVector
 
 /-!
