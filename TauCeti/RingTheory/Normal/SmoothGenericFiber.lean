@@ -115,8 +115,6 @@ theorem forall_isDomain_and_isIntegrallyClosed_tensorProduct_adicCompletion {R A
   let S := AdicCompletion (maximalIdeal R) R
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have : IsLocalization.Away ϖ K := hϖ.isLocalizationAway_fractionRing
-  have : IsNoetherianRing S :=
-    (maximalIdeal R).isNoetherianRing_adicCompletion_of_fg (IsNoetherian.noetherian _)
   have : IsNoetherianRing (S ⊗[R] A) := Algebra.FiniteType.isNoetherianRing S _
   have : IsNoetherianRing (A ⊗[R] S) :=
     isNoetherianRing_of_ringEquiv _ (Algebra.TensorProduct.comm R S A).toRingEquiv

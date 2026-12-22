@@ -143,25 +143,27 @@ theorem isRegularLocalRing_localization_tensorProduct_of_smooth [IsRegularRing K
     ((Algebra.TensorProduct.cancelBaseChange R K K' K' A).toRingEquiv.trans
       (Algebra.TensorProduct.comm R K' A).toRingEquiv)
   -- `A ⊗[R] K'` is the localization of `A ⊗[R] R'` away from `s`.
-  let M := (Submonoid.powers (algebraMap R R' s)).map
-    (Algebra.TensorProduct.includeRight (R := R) (A := A))
   let : Algebra (A ⊗[R] R') (A ⊗[R] K') :=
     (Algebra.TensorProduct.map (AlgHom.id A A) (IsScalarTower.toAlgHom R R' K')).toAlgebra
   have : IsScalarTower A (A ⊗[R] R') (A ⊗[R] K') := .of_algebraMap_eq fun a ↦ by
     simp [RingHom.algebraMap_toAlgebra, Algebra.TensorProduct.algebraMap_apply]
-  have : IsLocalization M (A ⊗[R] K') :=
-    IsLocalization.tensorProduct_tensorProduct_right R A _ K'
+  have : IsLocalization.Away (algebraMap R (A ⊗[R] R') s) (A ⊗[R] K') := by
+    have hM : (Submonoid.powers (algebraMap R R' s)).map
+        (Algebra.TensorProduct.includeRight (R := R) (A := A)) =
+        Submonoid.powers (algebraMap R (A ⊗[R] R') s) := by
+      simp [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_one_eq_one_tmul]
+    rw [IsLocalization.Away, ← hM]
+    exact IsLocalization.tensorProduct_tensorProduct_right R A _ K'
       (by ext; simp [RingHom.algebraMap_toAlgebra])
   -- `Q` comes from the regular localization `A ⊗[R] K'`.
   obtain ⟨q, hq⟩ : (⟨Q, ‹_›⟩ : PrimeSpectrum (A ⊗[R] R')) ∈
       Set.range (PrimeSpectrum.comap (algebraMap (A ⊗[R] R') (A ⊗[R] K'))) := by
-    rw [PrimeSpectrum.localization_comap_range _ M, Set.mem_ofPred_eq, Set.disjoint_left]
-    rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩ hn
-    refine hQ (Ideal.IsPrime.mem_of_pow_mem ‹_› n ?_)
-    simpa [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_one_eq_one_tmul]
-      using hn
+    rwa [PrimeSpectrum.localization_away_comap_range _ (algebraMap R (A ⊗[R] R') s),
+      SetLike.mem_coe, PrimeSpectrum.mem_basicOpen]
   refine (Excellence.mem_regularLocus (p := ⟨Q, ‹_›⟩)).mp ?_
-  rw [← hq, ← Set.mem_preimage, M.preimage_comap_regularLocus, Excellence.regularLocus_eq_univ]
+  rw [← hq, ← Set.mem_preimage,
+    (Submonoid.powers (algebraMap R (A ⊗[R] R') s)).preimage_comap_regularLocus,
+    Excellence.regularLocus_eq_univ]
   trivial
 
 end BaseChange
