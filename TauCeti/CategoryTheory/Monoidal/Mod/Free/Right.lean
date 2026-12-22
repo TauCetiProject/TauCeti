@@ -22,6 +22,13 @@ namespace TauCeti
 universe v u
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (A : C) [MonObj A]
 
+/-- The action on the free right module `X ⊗ A` multiplies the last two tensor factors. -/
+theorem freeMod_mop_smul_unmop (X : C) :
+    ((freeMod (mop A)).obj (mop X)).mod.smul.unmop = (α_ X A A).hom ≫ X ◁ μ[A] := by
+  rw [freeMod_smul]
+  -- Unmopping the opposite associator and multiplication gives this right-module formula.
+  rfl
+
 /-- The free right-module adjunction over an arbitrary internal monoid. -/
 def freeRightModAdjunction :
     mopFunctor C ⋙ freeMod (mop A) ⊣ Mod.forget (mop A) ⋙ unmopFunctor C :=
@@ -63,8 +70,6 @@ def freeRightModAdjunction :
       (α_ X A A).hom ≫ X ◁ μ[A] := by
   -- The adjunction monad multiplication is the forgotten counit at the free module.
   change ((freeRightModAdjunction A).counit.app ((freeMod (mop A)).obj (mop X))).hom.unmop = _
-  rw [freeRightModAdjunction_counit_app_hom, freeMod_smul]
-  -- Unmopping the opposite associator and multiplication gives this right-module formula.
-  rfl
+  rw [freeRightModAdjunction_counit_app_hom, freeMod_mop_smul_unmop]
 
 end TauCeti

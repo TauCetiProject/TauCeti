@@ -35,6 +35,10 @@ vertices with `m` edges that is not regular has `k_min < 2m/n < θ₁ < k_max`.
   positive entries belongs to `θ₁`.
 * `SimpleGraph.Connected.perronFrobenius`: for a connected graph, `θ₁` has multiplicity `1` in
   the adjacency spectrum and a positive eigenvector.
+* `SimpleGraph.Connected.secondAdjEigenvalue_lt_largestEigenvalue`: for a connected graph on at
+  least two vertices, `θ₂ < θ₁`.
+* `SimpleGraph.IsRamanujan.secondAdjEigenvalue_le_two_mul_sqrt`: a connected Ramanujan graph for
+  the parameter `q` has `θ₂ ≤ 2 √q`.
 * `SimpleGraph.IsRegularOfDegree.count_adjSpectrum_eq_one`: in a connected `k`-regular graph,
   `k` has multiplicity `1` in the adjacency spectrum.
 * `SimpleGraph.Connected.largestEigenvalue_eq_maxDegree_iff`: for a connected graph, `θ₁` equals
@@ -148,6 +152,42 @@ theorem Connected.perronFrobenius [Nonempty V] (hG : G.Connected) :
       (G.card_adjSpectrum.trans_le (Fintype.card_le_one_iff_subsingleton.2 hV))
   · rw [adjSpectrum_eq_roots_charpoly, count_roots]
     exact ((isIrreducible_adjMatrix_iff (R := ℝ)).2 hG).rootMultiplicity_charpoly_eq_one hpos hAw
+
+/-- For a connected graph on at least two vertices, `θ₂ < θ₁`: the largest adjacency eigenvalue
+is simple, so it does not occur again at index `1` of the sorted spectrum. -/
+theorem Connected.secondAdjEigenvalue_lt_largestEigenvalue [Nonempty V] (hG : G.Connected)
+    (h : 2 ≤ Fintype.card V) : G.secondAdjEigenvalue < G.largestEigenvalue := by
+  refine G.secondAdjEigenvalue_le_largestEigenvalue.lt_of_ne fun heq ↦ ?_
+  have hcount := hG.perronFrobenius.1
+  rw [adjSpectrum_def, Multiset.count_map, ← Finset.filter_val, Finset.card_val] at hcount
+  -- the indices `0` and `1` both carry the value `θ₁`
+  refine (Finset.one_lt_card.2 ⟨⟨0, Fintype.card_pos⟩, ?_, ⟨1, h⟩, ?_, by simp⟩).ne' hcount
+  · simp [largestEigenvalue_def]
+  · simp [← heq, G.secondAdjEigenvalue_eq h]
+
+/-- A connected Ramanujan graph for the parameter `q` has `θ₂ ≤ 2 √q`. The Ramanujan property
+exempts `|θ₂| = q + 1`, but `θ₂ = q + 1` would force `θ₁ > q + 1 ≥ 2 √q`, against the property
+for `θ₁`, and `θ₂ = -(q + 1)` is negative. -/
+theorem IsRamanujan.secondAdjEigenvalue_le_two_mul_sqrt {q : ℕ} (hR : G.IsRamanujan q)
+    (hG : G.Connected) : G.secondAdjEigenvalue ≤ 2 * √q := by
+  have := hG.nonempty
+  rcases lt_or_ge (Fintype.card V) 2 with hV | hV
+  · rw [G.secondAdjEigenvalue_of_card_lt_two hV]
+    positivity
+  have hle (i) (hi : |G.adjEigenvalues i| ≠ q + 1) : G.adjEigenvalues i ≤ 2 * √q :=
+    (le_abs_self _).trans ((G.isRamanujan_iff_adjEigenvalues q).1 hR i hi)
+  have hlt := hG.secondAdjEigenvalue_lt_largestEigenvalue hV
+  rw [G.secondAdjEigenvalue_eq hV, largestEigenvalue_def] at hlt
+  rw [G.secondAdjEigenvalue_eq hV]
+  by_cases habs : |G.adjEigenvalues ⟨1, hV⟩| = q + 1
+  · rcases (abs_eq (by positivity)).1 habs with h | h
+    · -- `θ₁ > q + 1`, so the Ramanujan bound applies to `θ₁`, and `2 √q ≤ q + 1`
+      rw [h] at hlt
+      have h1 := hle ⟨0, Fintype.card_pos⟩
+        (by rw [abs_of_pos (by linarith [q.cast_nonneg (α := ℝ)])]; exact hlt.ne')
+      nlinarith [sq_nonneg (√(q : ℝ) - 1), Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) q)]
+    · linarith [Real.sqrt_nonneg (q : ℝ)]
+  · exact hle _ habs
 
 /-- In a connected `k`-regular graph, `k` is a simple adjacency eigenvalue: it has multiplicity
 `1` in the adjacency spectrum. -/

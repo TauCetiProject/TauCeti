@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.PontryaginThom.DivisorLine
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FramedTube
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.Tube
+public import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
 
 /-!
 # The first Chern class of a line from the winding numbers of a section around the cores of tubes
@@ -84,10 +85,27 @@ charges of `s` as its charges, so
 
 (`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension`), where `i_!(U_(N i))`
 is the tubular extension of the Thom class of `N i` (`TauCeti.tubeExtension`), every torsion class
-included. By `TauCeti.Topology.VectorBundle.Thom.PoincareDual`, the tubular extension of a Thom
-class caps a fundamental class of `Y` to the image of a fundamental class of the core, so this
-formula is the cohomological form of the comparison of `c₁(E)` with the cycle `∑ i, wᵢ [Cᵢ]` of the
-cores, for cores whose normal bundles need not be trivial; the capped statement is not made here.
+included.
+
+When `Y` is a closed oriented `m`-manifold, this is the comparison of `c₁(E)` with the cycle
+`∑ i, wᵢ [Cᵢ]` of the cores in integral Poincaré duality. Read `c₁(E)` in unit coefficients
+(`TopCat.uliftIntegralCohomologyEquiv`). The tubular extension of the Thom class of `N i` is then
+the tubular extension of its integral Thom class
+(`TauCeti.VectorBundleOrientation.uliftIntegralCohomologyEquiv_tubeExtension_thomClass`), whose
+Poincaré dual is `(f i)_* i^![Y]_ℤ` (`TauCeti.poincareDualEquiv_tubeExtension`), for the shriek
+map `i^!` of the tube `Φ i`. So
+
+`PD(c₁(E)) = [Y]_ℤ ⌢ c₁(E) = ∑ i, wᵢ • (f i)_* i^![Y]_ℤ`
+
+(`TauCeti.poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass`), with no hypothesis
+on the cores beyond those above. When the cores are closed connected oriented `p`-manifolds,
+`2 + p = m`, the class `i^![Y]_ℤ` is `[S i]_ℤ` or `-[S i]_ℤ`
+(`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`), for a sign depending on the
+orientations, so `PD(c₁(E)) = ∑ i, εᵢ wᵢ • (f i)_*[S i]_ℤ` for signs `εᵢ = ±1`
+(`TauCeti.exists_poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass_eq_sum`). This
+is the integral comparison `PD(c₁(E)) = Σ wᵢ [Cᵢ]` up to signs `εᵢ = ±1`, fixed by the orientations
+of `Y`, `N i` and `S i` but not determined here, for cores whose normal bundles need not be
+trivial, such as exceptional spheres.
 
 ## Main results
 
@@ -104,6 +122,10 @@ cores, for cores whose normal bundles need not be trivial; the capped statement 
   a section vanishing nowhere off closed tubes about the cores.
 * `TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension`:
   `c₁(E) = ∑ i, wᵢ • i_!(U_(N i))` for tubes on oriented plane bundles.
+* `TauCeti.poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass`,
+  `TauCeti.exists_poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass_eq_sum`:
+  `PD(c₁(E)) = ∑ i, wᵢ • (f i)_* i^![Y]_ℤ` for tubes on oriented plane bundles in a closed oriented
+  manifold, and `i^![Y]_ℤ = ±[S i]_ℤ` for closed connected oriented cores.
 
 ## References
 
@@ -410,6 +432,90 @@ theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension
     hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd _ x
       φ hφ).trans (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
   exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
+
+section PoincareDual
+
+variable [T2Space Y] [CompactSpace Y] {EY : Type} [NormedAddCommGroup EY] [NormedSpace ℝ EY]
+  [FiniteDimensional ℝ EY] [ChartedSpace EY Y] {p m : ℕ} (oY : HomologicalOrientation Y EY m)
+  (hm : finrank ℝ EY = m)
+
+/-- **The Poincaré dual of the first Chern class of a line is the cycle of the cores of tubes
+weighted by the winding numbers of a section.** Let `Y` be a closed oriented `m`-manifold, let
+`Φ i` be finitely many tubes with closed path-connected cores `f i (S i)` on oriented plane bundles
+`N i`, the image of each tube missing the cores of the others, and let `s` be a section of a
+complex line bundle `E → Y` vanishing nowhere off the union of the cores. Then, with `c₁(E)` read
+in unit coefficients,
+
+`PD(c₁(E)) = [Y]_ℤ ⌢ c₁(E) = ∑ i, wᵢ • (f i)_* i^![Y]_ℤ`,
+
+where `wᵢ` is the winding number of `s` around the core of `Φ i`, its zero charge on a positively
+oriented normal disc, and `i^![Y]_ℤ ∈ H_p(S i; ℤ)`, `2 + p = m`, is the image of the integral
+fundamental class of `Y` under the shriek map of `Φ i` for the integral Thom class of `N i`. -/
+theorem poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass (h : 2 + p = m)
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    (hf : ∀ i, IsClosed (range (f i)))
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j)))
+    (hs₀ : ∀ y ∉ ⋃ i, range (f i), s y ≠ 0) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i)) :
+    oY.poincareDualEquiv hm h
+        (TopCat.uliftIntegralCohomologyEquiv (TopCat.of Y) 2
+          (lineFirstChernClass ℂ E (finrank_self ℂ))) =
+      ∑ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((Φ i).tubeNormalDisc (x i) (φ i)) •
+        ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom (f i))
+          (tubeShriek ℂ (N i) (𝟙_ (ModuleCat.{0} ℤ)) (hΦ i) (hΦf i) (hf i) 2 p m h
+            ((oN i).intThomClass Complex.finrank_real_complex) (oY.intFundamentalClass hm)) := by
+  rw [lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension hs oN hΦ hΦf hf hd hs₀ x φ
+    hφ, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_zsmul, map_zsmul,
+    VectorBundleOrientation.uliftIntegralCohomologyEquiv_tubeExtension_thomClass]
+  exact congrArg (_ • ·) (poincareDualEquiv_tubeExtension oY hm (hΦ i) (hΦf i) (hf i) h _)
+
+/-- **The Poincaré dual of the first Chern class of a line is a signed cycle of closed cores.**
+In the setting of
+`TauCeti.poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass`, let the cores
+`S i` be closed connected oriented `p`-manifolds, `2 + p = m`. Then there are signs `εᵢ = ±1`
+such that, with `c₁(E)` read in unit coefficients,
+
+`PD(c₁(E)) = ∑ i, εᵢ wᵢ • (f i)_*[S i]_ℤ`,
+
+where `wᵢ` is the winding number of `s` around the core of `Φ i`. -/
+theorem exists_poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass_eq_sum
+    {G : ι → Type} [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace ℝ (G i)]
+    [∀ i, FiniteDimensional ℝ (G i)] [∀ i, ChartedSpace (G i) (S i)] [∀ i, T2Space (S i)]
+    [∀ i, CompactSpace (S i)] (oS : ∀ i, HomologicalOrientation (S i) (G i) p)
+    (hG : ∀ i, finrank ℝ (G i) = p) (h : 2 + p = m)
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    (hf : ∀ i, IsClosed (range (f i)))
+    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j)))
+    (hs₀ : ∀ y ∉ ⋃ i, range (f i), s y ≠ 0) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i)) :
+    ∃ ε : ι → ℤ, (∀ i, ε i = 1 ∨ ε i = -1) ∧
+      oY.poincareDualEquiv hm h
+          (TopCat.uliftIntegralCohomologyEquiv (TopCat.of Y) 2
+            (lineFirstChernClass ℂ E (finrank_self ℂ))) =
+        ∑ i, (ε i * (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge
+          ((Φ i).tubeNormalDisc (x i) (φ i))) •
+          ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+            (TopCat.ofHom (f i)) ((oS i).intFundamentalClass (hG i)) := by
+  -- The shriek image of `[Y]_ℤ` is `εᵢ • [S i]_ℤ` for a sign `εᵢ`.
+  have hsh (i : ι) : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
+      tubeShriek ℂ (N i) (𝟙_ (ModuleCat.{0} ℤ)) (hΦ i) (hΦf i) (hf i) 2 p m h
+        ((oN i).intThomClass Complex.finrank_real_complex) (oY.intFundamentalClass hm) =
+        ε • (oS i).intFundamentalClass (hG i) :=
+    (tubeShriek_intFundamentalClass_eq_or_eq_neg oY hm (hΦ i) (hΦf i) (hf i)
+      Complex.finrank_real_complex (oS i) (hG i) h
+      ((oN i).isThomClass_intThomClass Complex.finrank_real_complex)).elim
+        (fun h' ↦ ⟨1, Or.inl rfl, by simp [h']⟩) (fun h' ↦ ⟨-1, Or.inr rfl, by simp [h']⟩)
+  choose ε hε using hsh
+  refine ⟨ε, fun i ↦ (hε i).1, ?_⟩
+  rw [poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass hs oN oY hm h hΦ hΦf hf
+    hd hs₀ x φ hφ]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(hε i).2, map_zsmul, smul_smul, mul_comm]
+
+end PoincareDual
 
 end Tube
 
