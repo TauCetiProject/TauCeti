@@ -92,10 +92,9 @@ theorem ker_evalOne :
     RingHom.ker (evalOne I : I.extendedReesAlgebra →+* R) = Ideal.span {tInv I - 1} := by
   classical
   ext f
-  rw [RingHom.mem_ker, Ideal.mem_span_singleton']
+  rw [RingHom.mem_ker, AlgHom.coe_toRingHom, Ideal.mem_span_singleton']
   constructor
-  · intro h0
-    have heval : evalOne I f = 0 := h0
+  · intro heval
     rw [evalOne_apply, laurentEval_one_eq_sum, Finsupp.sum] at heval
     choose g hg hmem using exists_T_sub_one_eq I
     let z (n : ℤ) : I.extendedReesAlgebra :=
@@ -120,8 +119,7 @@ theorem ker_evalOne :
 /-- An element is a multiple of the parameter minus one exactly when it vanishes at one. -/
 theorem mem_span_tInv_sub_one_iff {f : I.extendedReesAlgebra} :
     f ∈ Ideal.span {tInv I - 1} ↔ evalOne I f = 0 := by
-  rw [← ker_evalOne, RingHom.mem_ker]
-  rfl
+  rw [← ker_evalOne, RingHom.mem_ker, AlgHom.coe_toRingHom]
 
 /-- The coordinate ring of the deformation fibre over one is the original ring. -/
 noncomputable def quotientSpanTInvSubOneEquiv :
@@ -132,7 +130,9 @@ noncomputable def quotientSpanTInvSubOneEquiv :
 /-- The fibre identification sends the class of an element to its value at one. -/
 @[simp]
 theorem quotientSpanTInvSubOneEquiv_mk (f : I.extendedReesAlgebra) :
-    quotientSpanTInvSubOneEquiv I (Ideal.Quotient.mk _ f) = evalOne I f := (rfl)
+    quotientSpanTInvSubOneEquiv I (Ideal.Quotient.mk _ f) = evalOne I f := by
+  simp only [quotientSpanTInvSubOneEquiv, AlgEquiv.trans_apply,
+    Ideal.quotientEquivAlgOfEq_mk, Ideal.quotientKerAlgEquivOfSurjective_mk]
 
 /-- The inverse fibre identification sends scalars to the algebra map. -/
 @[simp]
