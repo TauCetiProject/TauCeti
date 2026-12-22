@@ -15,7 +15,7 @@ For a diameter `0 ≤ ε`, an initial displacement with `ε ≤ ‖a‖` and a t
 the two-body map is the time integral of its velocity,
 `B_s(a, u)₁ = a + ∫₀ˢ B_r(a, u)₂ dr` (`TauCeti.HardSphere.twoBodyMap_fst_eq_add_integral`). The
 relative speed is conserved, so the displacement in time `s` is at most `s ‖u‖`
-(`TauCeti.HardSphere.norm_twoBodyMap_fst_sub_le`), so its norm is at most `‖a‖ + s ‖u‖`
+(`TauCeti.HardSphere.norm_twoBodyMap_fst_sub_le`), and the position has norm at most `‖a‖ + s ‖u‖`
 (`TauCeti.HardSphere.norm_twoBodyMap_fst_le`). From a contact state the motion is free with the
 final velocity (`TauCeti.HardSphere.twoBodyMap_fst_sub_smul_snd_of_norm_eq`).
 
@@ -115,7 +115,7 @@ theorem norm_twoBodyMap_fst_le {ε s : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε 
   (norm_le_norm_add_norm_sub' _ a).trans (add_le_add_right (norm_twoBodyMap_fst_sub_le hε ha hs) _)
 
 /-- From a contact state, `‖a‖ = ε`, the two-body map is free motion from `a` with the velocity it
-ends with: a collision takes place at once. -/
+ends with: a collision, if there is one, happens at time `0`. -/
 theorem twoBodyMap_fst_sub_smul_snd_of_norm_eq {ε : ℝ} (s : ℝ) {a : E} (ha : ‖a‖ = ε) (u : E) :
     (twoBodyMap ε s a u).1 - s • (twoBodyMap ε s a u).2 = a := by
   by_cases h : HasCollisionBy ε s a u

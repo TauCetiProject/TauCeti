@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 
 /-!
 # Measure-preserving maps onto their image
 
 A map `f` that preserves the measure of the images of all measurable subsets of a measurable set
 `A` is measure preserving from the measure restricted to `A` to the measure restricted to `f '' A`
-(`Measurable.measurePreserving_restrict_image`); the image need not be measurable. Conversely, a
+(`Measurable.measurePreserving_restrict_image`); the image need not be measurable. This is the case
+of density `1` of `MeasureTheory.Measure.map_withDensity_eq_restrict_image`. Conversely, a
 map on a standard Borel space that is measure preserving from `μ` restricted to `U` to `ν`
 restricted to `V`, and injective on `U`, preserves the measure of the images of the measurable
 subsets of `U` that it maps into `V` (`MeasureTheory.MeasurePreserving.measure_image_of_injOn`).
@@ -36,10 +38,12 @@ measurable set `A` is measure preserving from `μ` restricted to `A` to `ν` res
 theorem _root_.Measurable.measurePreserving_restrict_image (hf : Measurable f) {A : Set α}
     (hA : MeasurableSet A) (h : ∀ B ⊆ A, MeasurableSet B → ν (f '' B) = μ B) :
     MeasurePreserving f (μ.restrict A) (ν.restrict (f '' A)) := by
-  refine ⟨hf, Measure.ext fun T hT ↦ ?_⟩
-  rw [Measure.map_apply hf hT, Measure.restrict_apply (hf hT), Measure.restrict_apply hT,
-    ← h _ inter_subset_right ((hf hT).inter hA), inter_comm (f ⁻¹' T) A,
-    image_inter_preimage, inter_comm (f '' A) T]
+  have hfA : Measurable (A.domRestrict f) := by
+    rw [domRestrict_eq]
+    exact hf.comp measurable_subtype_coe
+  have hmap := Measure.map_withDensity_eq_restrict_image (J := 1) μ ν hA hfA fun B hB hBA ↦ by
+    simpa using h B hBA hB
+  exact ⟨hf, by rwa [withDensity_one] at hmap⟩
 
 /-- A map that is measure preserving from `μ` restricted to `U` to `ν` restricted to `V`, and
 injective on `U`, preserves the measure of the image of every measurable subset of `U` that it maps
