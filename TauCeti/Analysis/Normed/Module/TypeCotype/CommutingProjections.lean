@@ -155,10 +155,8 @@ private theorem sum_units_smul_ite_eq {N : ℕ} (ε : Fin N → ℤˣ) (u v : E)
       · exact absurd (by simp [A, h]) hk
       · rw [h, Units.neg_smul, one_smul]
   simp_rw [hsign]
-  rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const, Finset.filter_mem_eq_inter,
-    Finset.univ_inter, Finset.filter_not, Finset.filter_mem_eq_inter, Finset.univ_inter,
-    ← Finset.compl_eq_univ_sdiff, Finset.card_compl, Fintype.card_fin, smul_neg,
-    ← sub_eq_add_neg, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul]
+  simp [Finset.sum_ite, Finset.filter_notMem_eq_sdiff, ← Finset.compl_eq_univ_sdiff,
+    Finset.card_compl, sub_eq_add_neg, Nat.cast_smul_eq_nsmul]
 
 open scoped IsMulCommutative in
 /-- Draw `N` independent projections with law `w` and let `Q j` be the product of those at the

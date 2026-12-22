@@ -45,7 +45,7 @@ theorem sum_prod_smul_prod {κ ι S R : Type*} [Fintype κ] [DecidableEq κ] [Fi
   simp_rw [h1]
   rw [← prod_sum fun k i ↦ w i • (if k ∈ B then f i else 1)]
   simp_rw [h2]
-  rw [prod_ite, prod_const, prod_const, smul_pow, one_pow, filter_mem_eq_inter, univ_inter,
-    filter_not, filter_mem_eq_inter, univ_inter, ← compl_eq_univ_sdiff, mul_smul_one]
+  rw [prod_ite, prod_const, prod_const]
+  simp [filter_notMem_eq_sdiff, compl_eq_univ_sdiff, smul_pow]
 
 end Fintype
