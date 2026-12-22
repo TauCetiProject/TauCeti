@@ -91,33 +91,49 @@ theorem linearIndependent_halfGenerator_pow (i : I)
     LinearIndependent R fun n : ℕ => halfGenerator χ hχ i ^ n :=
   (transcendental_iff_injective.mpr (aeval_halfGenerator_injective χ hχ i h)).linearIndependent_pow
 
+/-- With at most one simple generator, an algebra map out of the free algebra kills the radical of
+Lusztig's form as soon as it kills every power `θᵢⁿ` of norm zero. This supplies the radical
+relations for a tuple of operators in rank one, at an arbitrary parameter. -/
+theorem lift_eq_zero_of_mem_halfRadical_of_subsingleton [Subsingleton I] {A : Type*} [Semiring A]
+    [Algebra R A] {g : I → A}
+    (hg : ∀ (i : I) (n : ℕ), freePairing χ (ι R i ^ n) (ι R i ^ n) = 0 → g i ^ n = 0)
+    {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) : FreeAlgebra.lift R g x = 0 := by
+  rcases isEmpty_or_nonempty I with hI | ⟨⟨i⟩⟩
+  · have hinv : (Algebra.ofId R (FreeAlgebra R I)).comp algebraMapInv =
+        AlgHom.id R (FreeAlgebra R I) := by
+      exact FreeAlgebra.hom_ext (funext fun j => isEmptyElim j)
+    have hε := mem_halfRadical.1 hx 1
+    rw [freePairing_one_right] at hε
+    rw [← AlgHom.id_apply (R := R) x, ← hinv]
+    simp [hε]
+  · let : Nonempty I := ⟨i⟩
+    have hsurj : Function.Surjective (aeval (ι R i) : Polynomial R →ₐ[R] FreeAlgebra R I) := by
+      rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval,
+        ← Set.range_eq_singleton (f := ι R) (fun j => congrArg (ι R) (Subsingleton.elim j i))]
+      exact FreeAlgebra.adjoin_range_ι R I
+    obtain ⟨p, rfl⟩ := hsurj x
+    have hχ (j k : I) : χ j k = χ k j := by rw [Subsingleton.elim j k]
+    have hz := (halfMk_eq_zero_iff χ hχ _).2 hx
+    rw [← aeval_algHom_apply, halfMk_ι] at hz
+    rw [← aeval_algHom_apply, FreeAlgebra.lift_ι_apply, aeval_eq_sum_range]
+    refine Finset.sum_eq_zero fun n _ => ?_
+    have hn := halfPairing_generator_pow_aeval χ hχ i n p
+    rw [hz, map_zero, eq_comm, mul_eq_zero] at hn
+    rcases hn with hn | hn
+    · rw [hg i n hn, smul_zero]
+    · rw [hn, zero_smul]
+
 /-- For at most one simple generator, nonzero norms of its powers force the radical of
 the free pairing to vanish. -/
 theorem halfIdeal_eq_bot_of_subsingleton [Subsingleton I]
     (h : ∀ (i : I) (n : ℕ), freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
     halfIdeal χ hχ = ⊥ := by
   refine le_antisymm (fun x hx => Ideal.mem_bot.mpr ?_) bot_le
-  rcases isEmpty_or_nonempty I with hI | hI
-  · have hinv : (Algebra.ofId R (FreeAlgebra R I)).comp algebraMapInv =
-        AlgHom.id R (FreeAlgebra R I) := by
-      exact FreeAlgebra.hom_ext (funext fun j => isEmptyElim j)
-    have hε := (mem_halfRadical.1 ((mem_halfIdeal χ hχ).1 hx)) 1
-    rw [freePairing_one_right] at hε
-    calc
-      x = algebraMap R (FreeAlgebra R I) (algebraMapInv x) :=
-        (DFunLike.congr_fun hinv x).symm
-      _ = 0 := by simp [hε]
-  · obtain ⟨i⟩ := hI
-    let : Nonempty I := ⟨i⟩
-    have hsurj : Function.Surjective (aeval (ι R i) : Polynomial R →ₐ[R] FreeAlgebra R I) := by
-      rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval,
-        ← Set.range_eq_singleton (f := ι R) (fun j => congrArg (ι R) (Subsingleton.elim j i))]
-      exact FreeAlgebra.adjoin_range_ι R I
-    obtain ⟨p, rfl⟩ := hsurj x
-    have hz := (halfMk_eq_zero_iff χ hχ _).2 ((mem_halfIdeal χ hχ).1 hx)
-    rw [← aeval_algHom_apply, halfMk_ι] at hz
-    have hp : p = 0 := aeval_halfGenerator_injective χ hχ i (h i) (hz.trans (map_zero _).symm)
-    simp [hp]
+  have hid : FreeAlgebra.lift R (ι R) = AlgHom.id R (FreeAlgebra R I) :=
+    FreeAlgebra.hom_ext (funext fun i => by simp)
+  simpa only [hid, AlgHom.id_apply] using
+    lift_eq_zero_of_mem_halfRadical_of_subsingleton χ (g := ι R)
+    (fun i n hn => (h i n hn).elim) ((mem_halfIdeal χ hχ).1 hx)
 
 end Pairing
 
