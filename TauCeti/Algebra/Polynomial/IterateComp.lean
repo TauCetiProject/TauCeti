@@ -16,8 +16,8 @@ public import Mathlib.Algebra.Polynomial.Derivative
 iteration count. `Polynomial.iterate_comp_mul_X_succ` factors successive
 iterates, `Polynomial.iterate_comp_X_pow` computes the iterates of a power of `X`, and
 `Polynomial.derivative_iterate_comp_X_of_derivative_eq_C` computes their derivative for a
-polynomial with constant derivative. The iterates of evaluation at a polynomial `Q` over `O`
-commute with `O`-algebra maps (`Polynomial.algHom_iterate_aeval`) and fix `0` when `Q(0) = 0`
+polynomial with constant derivative. The iterates of evaluation at a polynomial `Q` over `R`
+commute with `R`-algebra maps (`Polynomial.algHom_iterate_aeval`) and fix `0` when `Q(0) = 0`
 (`Polynomial.iterate_aeval_zero`). We use Mathlib's `Polynomial.map_comp`,
 `Polynomial.IsMonicOfDegree.comp`, and `Polynomial.derivative_comp`.
 -/
@@ -72,11 +72,12 @@ theorem derivative_iterate_comp_X_of_derivative_eq_C {p : R[X]} {c : R}
 
 section Aeval
 
-variable {O : Type*} [CommRing O] {A : Type*} [CommRing A] [Algebra O A] {Q : O[X]}
+variable {A : Type*} [Semiring A] [Algebra R A] {Q : R[X]}
 
-/-- An `O`-algebra map commutes with the iterates of evaluation at `Q`. -/
-theorem algHom_iterate_aeval {B : Type*} [CommRing B] [Algebra O B] (f : A →ₐ[O] B) (n : ℕ)
-    (a : A) : f ((fun c ↦ aeval c Q)^[n] a) = (fun c ↦ aeval c Q)^[n] (f a) :=
+/-- An `R`-algebra map commutes with the iterates of evaluation at `Q`. -/
+theorem algHom_iterate_aeval {B : Type*} [Semiring B] [Algebra R B] {F : Type*} [FunLike F A B]
+    [AlgHomClass F R A B] (f : F) (n : ℕ) (a : A) :
+    f ((fun c ↦ aeval c Q)^[n] a) = (fun c ↦ aeval c Q)^[n] (f a) :=
   Function.Semiconj.iterate_right (fun c ↦ (aeval_algHom_apply f c Q).symm) n a
 
 /-- If `Q(0) = 0`, every iterate of evaluation at `Q` fixes `0`. -/
