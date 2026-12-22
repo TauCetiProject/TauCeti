@@ -66,6 +66,11 @@ local notation "SF" => sphere (0 : F) 1
 local notation "W" => WithLp 2 (E × F)
 local notation "incl" => ((↑) : sphere (0 : W) 1 → W)
 local notation "∇₀" => leviCivitaConnection 𝓘(ℝ, W) W
+/-- The metric `a² g_{S^p} + b² g_{S^q}` of the link: the product of the round metrics of radii
+`|a|` and `|b|`, which is the metric induced by `TauCeti.Manifold.sphereProdMap`. -/
+local notation "gProd" ha:max hb:max =>
+  ContMDiffRiemannianMetric.prodTangentSpace (sphereRoundMetricOfRadius _ (Iff.mpr abs_pos ha))
+    (sphereRoundMetricOfRadius _ (Iff.mpr abs_pos hb))
 
 /-! ### The cone as a subset of `E × F` -/
 
@@ -118,12 +123,12 @@ private theorem fact_finrank_prod [FiniteDimensional ℝ E] [FiniteDimensional �
 theorem isMinimalImmersion_parametrization_sphereProdMap_iff [FiniteDimensional ℝ E]
     [FiniteDimensional ℝ F] (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
-      ⟨(sphereProdMetric hab ha hb).cone.toRiemannianMetric⟩
+      ⟨(gProd ha hb).cone.toRiemannianMetric⟩
     IsMinimalImmersion Icone ∇₀ (parametrization (incl ∘ sphereProdMap hab)) ↔
       p * b ^ 2 = q * a ^ 2 :=
   have := fact_finrank_prod (E := E) (F := F) (p := p) (q := q)
   (isMinimalImmersion_parametrization_sphere_iff (n := p + q + 1)
-    (sphereProdMetric hab ha hb)).trans
+    (gProd ha hb)).trans
     (isMinimalImmersion_sphereProdMap_iff hab ha hb)
 
 variable [MeasurableSpace (sphere (0 : E) 1 × sphere (0 : F) 1)]
@@ -150,12 +155,12 @@ private theorem ambientStable_parametrization_sphereProdMap_iff [FiniteDimension
     (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) (hmin : p * b ^ 2 = q * a ^ 2)
     (hp : p ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
-      ⟨(sphereProdMetric hab ha hb).cone.toRiemannianMetric⟩
+      ⟨(gProd ha hb).cone.toRiemannianMetric⟩
     letI : IsContinuousRiemannianBundle
         (ℝ × (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q)))
         (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
       instIsContinuousRiemannianBundle
-        (sphereProdMetric hab ha hb).cone.toContinuousRiemannianMetric
+        (gProd ha hb).cone.toContinuousRiemannianMetric
     let μ := riemannianVolume Icone (radiusDomain × (SE × SF))
     let χ := parametrization (incl ∘ sphereProdMap hab)
     (IsAmbientStable (I := Icone) ∇₀ χ μ ↔ 6 ≤ p + q) ∧
@@ -173,7 +178,7 @@ private theorem ambientStable_parametrization_sphereProdMap_iff [FiniteDimension
     sphereProdEmbedding hab ha hb
   have hf : ⇑f = sphereProdMap hab := coe_sphereProdEmbedding hab ha hb
   clear_value f
-  have h := ambientStable_iff_of_linkSecondFundamentalFormNormSq_eq (sphereProdMetric hab ha hb) f
+  have h := ambientStable_iff_of_linkSecondFundamentalFormNormSq_eq (gProd ha hb) f
     (m := m) (by rw [finrank_prod, finrank_euclideanSpace_fin, finrank_euclideanSpace_fin, hm])
     (c := p + q)
   rw [hf] at h
@@ -189,12 +194,12 @@ theorem isAmbientStable_parametrization_sphereProdMap_iff [FiniteDimensional ℝ
     (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) (hmin : p * b ^ 2 = q * a ^ 2)
     (hp : p ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
-      ⟨(sphereProdMetric hab ha hb).cone.toRiemannianMetric⟩
+      ⟨(gProd ha hb).cone.toRiemannianMetric⟩
     letI : IsContinuousRiemannianBundle
         (ℝ × (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q)))
         (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
       instIsContinuousRiemannianBundle
-        (sphereProdMetric hab ha hb).cone.toContinuousRiemannianMetric
+        (gProd ha hb).cone.toContinuousRiemannianMetric
     IsAmbientStable (I := Icone) ∇₀ (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume Icone (radiusDomain × (SE × SF))) ↔ 6 ≤ p + q :=
   (ambientStable_parametrization_sphereProdMap_iff hab ha hb hmin hp).1
@@ -207,12 +212,12 @@ theorem isAmbientStrictlyStable_parametrization_sphereProdMap_iff [FiniteDimensi
     (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) (hmin : p * b ^ 2 = q * a ^ 2)
     (hp : p ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
-      ⟨(sphereProdMetric hab ha hb).cone.toRiemannianMetric⟩
+      ⟨(gProd ha hb).cone.toRiemannianMetric⟩
     letI : IsContinuousRiemannianBundle
         (ℝ × (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q)))
         (fun z : radiusDomain × (SE × SF) ↦ TangentSpace Icone z) :=
       instIsContinuousRiemannianBundle
-        (sphereProdMetric hab ha hb).cone.toContinuousRiemannianMetric
+        (gProd ha hb).cone.toContinuousRiemannianMetric
     IsAmbientStrictlyStable (I := Icone) ∇₀ (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume Icone (radiusDomain × (SE × SF))) ambientRadialWeight ↔ 6 ≤ p + q :=
   (ambientStable_parametrization_sphereProdMap_iff hab ha hb hmin hp).2
@@ -245,12 +250,12 @@ theorem isAmbientStrictlyStable_simonsCone [FiniteDimensional ℝ E] [FiniteDime
     [MeasurableSpace (sphere (0 : E) 1 × sphere (0 : F) 1)]
     [BorelSpace (sphere (0 : E) 1 × sphere (0 : F) 1)] (hab : a ^ 2 + a ^ 2 = 1) (ha : a ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace ISimons z) :=
-      ⟨(sphereProdMetric hab ha ha).cone.toRiemannianMetric⟩
+      ⟨(gProd ha ha).cone.toRiemannianMetric⟩
     letI : IsContinuousRiemannianBundle
         (ℝ × (EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)))
         (fun z : radiusDomain × (SE × SF) ↦ TangentSpace ISimons z) :=
       instIsContinuousRiemannianBundle
-        (sphereProdMetric hab ha ha).cone.toContinuousRiemannianMetric
+        (gProd ha ha).cone.toContinuousRiemannianMetric
     IsAmbientStrictlyStable (I := ISimons) ∇₀
       (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume ISimons (radiusDomain × (SE × SF))) ambientRadialWeight := by
@@ -264,12 +269,12 @@ theorem not_isAmbientStable_cliffordCone [FiniteDimensional ℝ E] [FiniteDimens
     [MeasurableSpace (sphere (0 : E) 1 × sphere (0 : F) 1)]
     [BorelSpace (sphere (0 : E) 1 × sphere (0 : F) 1)] (hab : a ^ 2 + a ^ 2 = 1) (ha : a ≠ 0) :
     letI : RiemannianBundle (fun z : radiusDomain × (SE × SF) ↦ TangentSpace IClifford z) :=
-      ⟨(sphereProdMetric hab ha ha).cone.toRiemannianMetric⟩
+      ⟨(gProd ha ha).cone.toRiemannianMetric⟩
     letI : IsContinuousRiemannianBundle
         (ℝ × (EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)))
         (fun z : radiusDomain × (SE × SF) ↦ TangentSpace IClifford z) :=
       instIsContinuousRiemannianBundle
-        (sphereProdMetric hab ha ha).cone.toContinuousRiemannianMetric
+        (gProd ha ha).cone.toContinuousRiemannianMetric
     ¬ IsAmbientStable (I := IClifford) ∇₀ (parametrization (incl ∘ sphereProdMap hab))
       (riemannianVolume IClifford (radiusDomain × (SE × SF))) := by
   rw [isAmbientStable_parametrization_sphereProdMap_iff hab ha ha rfl one_ne_zero]

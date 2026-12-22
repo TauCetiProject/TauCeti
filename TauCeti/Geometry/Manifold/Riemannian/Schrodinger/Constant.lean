@@ -26,14 +26,13 @@ functions. So the lowest eigenvalue of the Schrödinger operator `-Δ - c` with 
 public section
 
 open Bundle MeasureTheory Set
-open scoped ContDiff Manifold
+open scoped Manifold
 
 namespace TauCeti.Manifold
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M] [CompactSpace M]
-  [SecondCountableTopology M] [Nonempty M]
+  [IsManifold I 1 M] [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [Nonempty M]
 
 /-- **The least Rayleigh quotient of `-Δ - c` on a closed Riemannian manifold is `-c`**, attained
 by the constant functions. -/
