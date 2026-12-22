@@ -58,7 +58,8 @@ steps of index `t ≥ 0` and carries `H` onto `H'` identifies `ψ_H` with `ψ_{H
 * `TauCeti.GroupFiltration.strictMono_herbrandPsi`,
   `TauCeti.GroupFiltration.continuous_herbrandPsi`,
   `TauCeti.GroupFiltration.surjective_herbrandPsi`: `ψ_H` is a strictly increasing continuous
-  bijection of `ℝ` when every `G(t)·H` has finite index.
+  bijection of `ℝ` when every `G(t)·H` has finite index; it maps `[0, ∞)` onto itself
+  (`TauCeti.GroupFiltration.image_herbrandPsi_Ici_zero`).
 * `TauCeti.GroupFiltration.lipschitzOnWith_herbrandPsi`,
   `TauCeti.GroupFiltration.lipschitzWith_herbrandPsi`: `ψ_H` is Lipschitz on `(-∞, u]` with
   constant `[G : G(u)·H] / f_H`, and Lipschitz with constant `[G : H] / f_H` for `H` of finite
@@ -358,6 +359,11 @@ every `t ≥ 0`, then `herbrandPsiOrderIso` is the identity order isomorphism. -
 theorem herbrandPsiOrderIso_eq_refl (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F 0 ⊔ H).index) :
     F.herbrandPsiOrderIso H = OrderIso.refl ℝ :=
   OrderIso.ext (herbrandPsi_eq_id h)
+
+variable (F H) in
+/-- `ψ_H` maps `[0, ∞)` onto itself, when every `G(t)·H` has finite index. -/
+theorem image_herbrandPsi_Ici_zero : F.herbrandPsi H '' Ici 0 = Ici 0 := by
+  rw [← coe_herbrandPsiOrderIso, OrderIso.image_Ici, coe_herbrandPsiOrderIso, herbrandPsi_zero]
 
 end FiniteIndexSup
 

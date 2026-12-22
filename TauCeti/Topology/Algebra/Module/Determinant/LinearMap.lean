@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
@@ -13,6 +14,9 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import TauCeti.LinearAlgebra.Determinant.IdSub
 import TauCeti.LinearAlgebra.Determinant.OneAddCompSelf
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Determinants of continuous linear maps read from linear maps
@@ -28,6 +32,10 @@ determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the m
 `1 ∓ LinearMap.toMatrix' f`. It also records the determinant of `(u, w) ↦ (A u - w, B w - u)` on
 `M × M`, which is `det (1 - B ∘L A)` times that of the exchange of factors
 (`LinearMap.det_prodMap_sub_prodComm`).
+
+For an endomorphism `M` of the real plane of determinant one, reading `det (1 ∓ M)` from the matrix
+of `M` gives `det (1 + M) ≥ 0` when some nonzero power of `M` has the eigenvalue `1`; by continuity
+of the determinant, `det (1 + ·)` is then positive near `M`, unless `M` has the eigenvalue `-1`.
 
 ## Main results
 
@@ -46,6 +54,9 @@ determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the m
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
   `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
   of the matrix `1 ∓ LinearMap.toMatrix' f`.
+* `ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`: `det (1 + ·) > 0`
+  near an endomorphism of the plane of determinant one, without the eigenvalue `-1`, some nonzero
+  power of which has the eigenvalue `1`.
 -/
 
 public section
@@ -143,5 +154,36 @@ theorem det_one_add_eq_det_one_add_toMatrix' (f : (n → R) →L[R] n → R) :
     LinearMap.toMatrix'_one]
 
 end toMatrix'
+
+section FinTwo
+
+open Topology
+
+/-- **`det (1 + N) > 0` near a map with a power of eigenvalue `1`.** Let `P` be a linear map of the
+plane of determinant one with `det (1 - Pⁿ) = 0` for some `n ≠ 0`, such as the return map of a
+fixed point of an area-preserving map whose rotation is a multiple of `2π / n`. Then
+`|trace P| ≤ 2` (`Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`), so
+`det (1 + P) = 2 + trace P ≥ 0`, and if `-1` is not an eigenvalue of `P`, then `det (1 + N) > 0`
+for every `N` close to `P`. This is `Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`
+read through the matrix of `P`, which depends continuously on `P`. -/
+theorem eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero {P : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
+    (hdet : P.det = 1) {n : ℕ} (hn : n ≠ 0) (hPn : (1 - P ^ n).det = 0)
+    (hP : (1 + P).det ≠ 0) : ∀ᶠ N in 𝓝 P, 0 < (1 + N).det := by
+  -- Reading a map as its matrix is the continuous linear map `toMatrixCLM`, which carries the
+  -- matrix statement back to `P`.
+  have hM (N : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ) : toMatrixCLM (Pi.basisFun ℝ (Fin 2)) N =
+      LinearMap.toMatrix' (N : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) := by
+    rw [toMatrixCLM_apply, LinearMap.toMatrix_eq_toMatrix']
+  have hB : (toMatrixCLM (Pi.basisFun ℝ (Fin 2)) P).det = 1 := by rwa [det_toMatrixCLM]
+  -- The matrix of `Pⁿ` is the `n`-th power of the matrix of `P`.
+  have hBn : (1 - toMatrixCLM (Pi.basisFun ℝ (Fin 2)) P ^ n).det = 0 := by
+    rwa [hM, ← LinearMap.toMatrix'_pow, ← toLinearMap_pow,
+      ← det_one_sub_eq_det_one_sub_toMatrix']
+  rw [det_one_add_eq_det_one_add_toMatrix', ← hM] at hP
+  exact ((toMatrixCLM _).continuous.continuousAt.eventually
+    (Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero hB hn hBn hP)).mono
+    fun N hN ↦ by rwa [det_one_add_eq_det_one_add_toMatrix', ← hM]
+
+end FinTwo
 
 end ContinuousLinearMap

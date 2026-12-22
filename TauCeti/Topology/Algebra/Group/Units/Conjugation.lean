@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Units.Conjugation
+public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Ring.Basic
 
 /-!
-# Closed kernels of conjugation actions
+# Continuity and closed kernels of conjugation actions
 
 For a closed subgroup of the units of a topological ring, the condition that
 conjugation fixes each element of `V` modulo a closed submodule `W` is closed.
+
+At a fixed element, conjugation and each power of conjugation minus the identity
+depend continuously on the unit. This lets the proof in `Subgroup.Radical.Powers`
+extend unipotence modulo the radical to the closure.
 -/
 
 public section
@@ -39,3 +44,23 @@ theorem isClosed_conjugationKernel [TopologicalSpace A] [IsTopologicalRing A]
     hw.preimage ((Units.continuous_conj_apply _).sub continuous_const))
 
 end Subgroup
+
+/-- Conjugation of a continuous function by a continuous family of units is continuous. -/
+theorem Continuous.conjLinear_apply (R : Type*) {A X : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [TopologicalSpace A] [ContinuousMul A] [TopologicalSpace X]
+    {f : X → Aˣ} {g : X → A} (hf : Continuous f) (hg : Continuous g) :
+    Continuous (fun x ↦ Units.conjLinear R (f x) (g x)) := by
+  simp only [Units.conjLinear_apply, Units.inv_eq_val_inv]
+  exact ((Units.continuous_val.comp hf).mul hg).mul (Units.continuous_coe_inv.comp hf)
+
+/-- For fixed `x`, each power of the difference between conjugation and the identity
+acts continuously as the unit varies. -/
+theorem TauCeti.continuous_pow_conjLinear_sub_one (R : Type*) {A : Type*}
+    [CommSemiring R] [Ring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalRing A]
+    (x : A) (n : ℕ) :
+    Continuous (fun g : Aˣ ↦ ((Units.conjLinear R g - 1) ^ n) x) := by
+  induction n with
+  | zero => simpa using (continuous_const (y := x) : Continuous (fun _ : Aˣ ↦ x))
+  | succ n ih =>
+    simp only [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self]
+    exact (Continuous.conjLinear_apply R continuous_id ih).sub ih

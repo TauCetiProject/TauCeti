@@ -141,6 +141,26 @@ theorem signedEquiv_a2TwelfthSign_conj (v : Fin 12 → ℤˣ) (e : Equiv.Perm (F
     rcases Int.units_eq_one_or (a2TwelfthSign (e a)) with h | h <;> simp [h]
   linear_combination ((v a : ℤ) * (a2TwelfthSign a : ℤ) * x (p a) : ZMod 3) * hsq
 
+/-- On every glue word, reading the signed table action in ternary Golay coordinates
+recovers the original signed permutation. -/
+theorem a2TwelfthGolayIsometry_golayAut (v : Fin 12 → ℤˣ) (e : Equiv.Perm (Fin 12))
+    (w : a2TwelfthGlueModule) :
+    a2TwelfthGolayIsometry (fun j ↦ a2TwelfthGolayAutSign v e
+        ((a2TwelfthDestinationToSource * e * a2TwelfthDestinationToSource⁻¹).symm j) •
+      w ((a2TwelfthDestinationToSource * e * a2TwelfthDestinationToSource⁻¹).symm j)) =
+      signedEquiv (R := ZMod 3) v e (a2TwelfthGolayIsometry w) := by
+  set p := a2TwelfthDestinationToSource
+  set u := a2TwelfthGolayAutSign v e
+  -- The glue words of `A₂` are ternary words, on which signs act by multiplication.
+  have hw : (fun j ↦ u ((p * e * p⁻¹).symm j) • w ((p * e * p⁻¹).symm j) :
+      Fin 12 → ZMod 3) = signedEquiv (R := ZMod 3) u (p * e * p⁻¹) w :=
+    funext fun j ↦ by
+      simp only [signedEquiv_apply (R := ZMod 3) u _ w j, Units.smul_def]
+      exact zsmul_eq_mul (_ : ZMod 3) _
+  exact ((a2TwelfthGolayIsometry_eq_signedEquiv _).trans (congrArg _ hw)).trans <|
+    (signedEquiv_a2TwelfthSign_conj v e w).trans
+      (congrArg (signedEquiv v e) (a2TwelfthGolayIsometry_eq_signedEquiv w).symm)
+
 /-- **A monomial automorphism of the ternary Golay code preserves the glue subgroup of
 `A₂¹²`.**  If the signed permutation `signedEquiv v e` preserves `TernaryGolay.code`, then, for
 `p = a2TwelfthDestinationToSource` and `s = a2TwelfthSign`, multiplying the label in table
@@ -154,21 +174,12 @@ theorem mem_a2TwelfthGlueSubgroup_golayAut_iff (v : Fin 12 → ℤˣ) (e : Equiv
         w ((a2TwelfthDestinationToSource * e * a2TwelfthDestinationToSource⁻¹).symm j) :
         a2TwelfthGlueModule) ∈ a2TwelfthGlueSubgroup ↔ w ∈ a2TwelfthGlueSubgroup := by
   rw [mem_a2TwelfthGlueSubgroup_iff, mem_a2TwelfthGlueSubgroup_iff]
-  set p := a2TwelfthDestinationToSource
-  set u := a2TwelfthGolayAutSign v e
-  -- The glue words of `A₂` are ternary words, on which signs act by multiplication.
-  have hw : (fun j ↦ u ((p * e * p⁻¹).symm j) • w ((p * e * p⁻¹).symm j) :
-      Fin 12 → ZMod 3) = signedEquiv (R := ZMod 3) u (p * e * p⁻¹) w :=
-    funext fun j ↦ by
-      simp only [signedEquiv_apply (R := ZMod 3) u _ w j, Units.smul_def]
-      exact zsmul_eq_mul (_ : ZMod 3) _
-  refine (iff_of_eq (congrArg (· ∈ TernaryGolay.code)
-    (((a2TwelfthGolayIsometry_eq_signedEquiv _).trans (congrArg _ hw)).trans
-      (signedEquiv_a2TwelfthSign_conj v e w)))).trans ?_
-  conv_lhs => rw [← (mem_monomialAut.mp he).2, Submodule.mem_map_equiv,
-    LinearEquiv.symm_apply_apply]
-  exact iff_of_eq (congrArg (· ∈ TernaryGolay.code)
-    (a2TwelfthGolayIsometry_eq_signedEquiv w).symm)
+  rw [a2TwelfthGolayIsometry_golayAut]
+  have hmem (x : Fin 12 → ZMod 3) :
+      signedEquiv v e x ∈ TernaryGolay.code ↔ x ∈ TernaryGolay.code := by
+    conv_lhs => rw [← (mem_monomialAut.mp he).2, Submodule.mem_map_equiv,
+      LinearEquiv.symm_apply_apply]
+  exact hmem _
 
 /-- **A monomial automorphism of the ternary Golay code induces an isometry of `A₂¹²`.**  Let the
 signed permutation `signedEquiv v e`, scaling Golay coordinate `a` by `v a` and moving it to
