@@ -28,9 +28,10 @@ LA_h(E) ≃ₗᵢ ∏_{a ∈ ZMod (pʰ)} E⟨w⟩,      c ↦ (∑ₙ c(a, n) w�
 with the maximum of the Gauss norms on the product
 (`TauCeti.AnalyticStage.restrictedSeriesEquiv`). It is the composite of currying
 `C₀(ZMod (pʰ) × ℕ, E) ≃ C₀(ZMod (pʰ), C₀(ℕ, E))`, of the finite product
-`C₀(ZMod (pʰ), F) ≃ (ZMod (pʰ) → F)`, and, on each factor, of the inverse of the unit-radius
-coefficient isometry of restricted series. No `ℤ_p`-structure on `E` is involved: the
-identification is linear and isometric over every seminormed ring acting boundedly on `E`.
+`C₀(ZMod (pʰ), F) ≃ (ZMod (pʰ) → F)`, and, on each factor, of the inverse of the one-variable
+coefficient isometry `TauCeti.MvPowerSeries.IsRestrictedFamily.Gauss.coeffNatLinearIsometryEquiv`.
+No `ℤ_p`-structure on `E` is involved: the identification is linear and isometric over every
+seminormed ring acting boundedly on `E`.
 
 Under this identification, stage evaluation is evaluation of restricted series: on the disc of
 `a`, the value of `TauCeti.AnalyticStage.eval S c` at `a.val + pʰ w` is the value
@@ -81,15 +82,6 @@ open MvPowerSeries.IsRestrictedFamily (Gauss)
 
 variable {p h : ℕ} {E : Type*} [NormedAddCommGroup E]
 
-/-- The exponent `n` of a one-variable series, as the monomial exponent `Finsupp.single () n` in
-the discrete exponent space of restricted families. -/
-private noncomputable def exponentHomeomorph : ℕ ≃ₜ WithDiscreteTopology (Unit →₀ ℕ) :=
-  Homeomorph.ofDiscrete ((Finsupp.uniqueEquiv ()).symm.trans (WithTopology.equiv _ ⊥).symm)
-
-private theorem exponentHomeomorph_symm_toTopology (t : Unit →₀ ℕ) :
-    exponentHomeomorph.symm (WithTopology.toTopology ⊥ t) = t () :=
-  (rfl)
-
 variable (S : Type*) [SeminormedRing S] [Module S E] [IsBoundedSMul S E]
 
 section Equiv
@@ -107,8 +99,7 @@ noncomputable def restrictedSeriesEquiv :
   toLinearEquiv :=
     ((ZeroAtInftyContinuousMap.curryEquiv S E).trans
       (ZeroAtInftyContinuousMap.equivFunOnFintype S C₀(ℕ, E))).toLinearEquiv.trans <|
-      .piCongrRight fun _ ↦ ((ZeroAtInftyContinuousMap.congrLeft S E exponentHomeomorph).trans
-        (Gauss.coeffLinearIsometryEquiv S).symm).toLinearEquiv
+      .piCongrRight fun _ ↦ (Gauss.coeffNatLinearIsometryEquiv S).symm.toLinearEquiv
   norm_map' c := by
     rw [← ((ZeroAtInftyContinuousMap.curryEquiv S E).trans
       (ZeroAtInftyContinuousMap.equivFunOnFintype S C₀(ℕ, E))).norm_map c]
@@ -120,7 +111,7 @@ on that disc: its coefficient of the monomial `t` is `c(a, t ())`. -/
 @[simp]
 theorem restrictedSeriesEquiv_apply (c : AnalyticStage p h E) (a : ZMod (p ^ h))
     (t : Unit →₀ ℕ) : restrictedSeriesEquiv p h E S c a t = c (a, t ()) := by
-  simp [restrictedSeriesEquiv, exponentHomeomorph_symm_toTopology]
+  simp [restrictedSeriesEquiv]
 
 /-- The inverse of `restrictedSeriesEquiv S` reads the coefficient of `wⁿ` in the series of the
 disc of `a`. -/
@@ -162,8 +153,7 @@ theorem familyEval_restrictedSeriesEquiv {R : Type*} [CommSemiring R] [Module R 
     (c : AnalyticStage p h E) (a : ZMod (p ^ h)) (w : R) :
     MvPowerSeries.familyEval (fun _ : Unit ↦ w) (restrictedSeriesEquiv p h E S c a) =
       ∑' n, w ^ n • c (a, n) := by
-  rw [MvPowerSeries.familyEval_def, ← (Finsupp.uniqueEquiv ()).symm.tsum_eq]
-  simp
+  simp [MvPowerSeries.familyEval_unit]
 
 end Equiv
 
