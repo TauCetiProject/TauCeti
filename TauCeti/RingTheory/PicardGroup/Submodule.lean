@@ -21,7 +21,8 @@ nonzerodivisor near that prime
 (`Ideal.algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton`). The isomorphism `I ⊗ J ≃ I * J`
 of invertible submodules of an algebra is multiplication (`Submodule.coe_tensorEquivMul_tmul`).
 An invertible ideal cancels from colon ideals, `(I J : I) = J`
-(`Ideal.mul_colon_eq_of_invertible`).
+(`Ideal.mul_colon_eq_of_invertible`). Products and powers of invertible ideals of a commutative ring
+are invertible (`Ideal.invertible_mul`, `Ideal.invertible_pow`).
 -/
 
 public section
@@ -118,5 +119,27 @@ theorem algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton {B S : Type*} [
     linear_combination (c * a : B) * hf.symm + f * hc
   exact (IsLocalization.mk'_eq_zero_iff _ _).mpr
     ⟨⟨c * t, m.primeCompl.mul_mem c.property ht⟩, hcta⟩
+
+section Mul
+
+variable {R : Type*} [CommRing R] (I J : Ideal R) [Module.Invertible R I]
+
+/-- **The product of two invertible ideals is an invertible module**: invertible ideals are flat, so
+multiplication `I ⊗ J → I J` is an isomorphism. -/
+instance invertible_mul [Module.Invertible R J] : Module.Invertible R ↥(I * J) :=
+  .congr (Submodule.LinearDisjoint.of_left_le_one_of_flat (M := I) (N := J)
+    (by rw [one_eq_top]; exact le_top)).mulMap
+
+/-- **The powers of an invertible ideal are invertible modules.** -/
+instance invertible_pow (n : ℕ) : Module.Invertible R ↥(I ^ n) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, one_eq_top]
+    exact .congr Submodule.topEquiv.symm
+  | succ n ih =>
+    rw [pow_succ]
+    exact invertible_mul _ _
+
+end Mul
 
 end Ideal

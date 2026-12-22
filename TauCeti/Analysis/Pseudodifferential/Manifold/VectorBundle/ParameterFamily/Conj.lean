@@ -31,9 +31,9 @@ their powers are continuous by the fixed-metric theorem
 `TauCeti.IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow`.
 
 Everything here is stated for the fixed Hermitian metric of `E`. Conjugation by bundle
-automorphisms `G` is how families of Hermitian metrics `h(G ·, G ·)` are to be reduced to a fixed
-metric, but `L²` sections and realizations for a metric other than the instance one are not
-formalized, so no statement here is about a varying metric. Families of densities are
+automorphisms `G` reduces families of Hermitian metrics `h(G ·, G ·)` to the fixed metric; that
+reduction is `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Metric`.
+Families of densities are
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Density`.
 
 ## References

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Disintegration
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -30,6 +31,8 @@ target and on `ker A`, so integrals of products factor in these coordinates.
 
 * `LinearMap.quasiMeasurePreserving_of_surjective`: a surjective linear map is quasi-measure
   preserving for additive Haar measures on its source and target.
+* `LinearIsometry.quasiMeasurePreserving_adjoint`: in particular, so is the adjoint of a linear
+  isometric embedding of finite-dimensional inner product spaces.
 * `ContinuousLinearMap.map_linearCoord`: in the linear coordinates
   `ContinuousLinearMap.linearCoord` `x ↦ (A x, P x)` of a surjective linear map `A`, an additive
   Haar measure on the source is a positive multiple `ContinuousLinearMap.linearScale` of the
@@ -64,6 +67,18 @@ theorem LinearMap.quasiMeasurePreserving_of_surjective (L : E →ₗ[𝕜] F)
   exact ⟨L.continuous_of_finiteDimensional.aemeasurable, hc ▸ smul_absolutelyContinuous⟩
 
 end QuasiMeasurePreserving
+
+/-- The adjoint of a linear isometric embedding `ι` between finite-dimensional inner product spaces
+is quasi-measure-preserving for additive Haar measures, since it is surjective: `ι* ∘ ι = id`. -/
+theorem LinearIsometry.quasiMeasurePreserving_adjoint {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] [MeasurableSpace E]
+    [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+    [MeasurableSpace F] [BorelSpace F] (ι : F →ₗᵢ[𝕜] E) (μ : Measure E) [μ.IsAddHaarMeasure]
+    (ν : Measure F) [ν.IsAddHaarMeasure] :
+    QuasiMeasurePreserving (LinearMap.adjoint ι.toLinearMap) μ ν :=
+  have : ProperSpace E := FiniteDimensional.proper_rclike 𝕜 E
+  (LinearMap.adjoint ι.toLinearMap).quasiMeasurePreserving_of_surjective
+    (Function.LeftInverse.surjective (g := ι) (LinearMap.congr_fun ι.adjoint_comp_self')) μ ν
 
 namespace ContinuousLinearMap
 
