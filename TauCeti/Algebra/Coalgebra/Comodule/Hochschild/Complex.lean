@@ -309,4 +309,19 @@ theorem exactAt_hochschildComplex_succ_iff (n : ℕ) :
         (ModuleCat.ofHom (hochschildDifferential R H M n)).hom w = z) ↔ _
   simp only [ModuleCat.hom_ofHom]
 
+/-- Exactness of the Hochschild complex in positive degree is exactness of the two
+successive differentials as functions. -/
+theorem exactAt_hochschildComplex_succ_iff_exact (n : ℕ) :
+    (hochschildComplex R H M).ExactAt (n + 1) ↔
+      Function.Exact (hochschildDifferential R H M n)
+        (hochschildDifferential R H M (n + 1)) := by
+  constructor
+  · intro h c
+    refine ⟨(exactAt_hochschildComplex_succ_iff R H M n).mp h c, ?_⟩
+    rintro ⟨b, rfl⟩
+    exact LinearMap.congr_fun
+      (hochschildDifferential_comp_hochschildDifferential R H M n) b
+  · intro h
+    exact (exactAt_hochschildComplex_succ_iff R H M n).mpr fun z hz ↦ (h z).mp hz
+
 end TauCeti.Comodule

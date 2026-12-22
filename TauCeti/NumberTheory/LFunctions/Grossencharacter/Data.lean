@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Data.DedekindZeta
+public import TauCeti.NumberTheory.LFunctions.Data.DedekindZeta.Rat
 public import TauCeti.NumberTheory.LFunctions.Data.Growth
 public import TauCeti.NumberTheory.LFunctions.Data.Series
 public import TauCeti.NumberTheory.LFunctions.Grossencharacter.Conductor
@@ -46,7 +47,9 @@ presentation of the inverse character is the dual card
 unitary completion is the reflected one and its root number is the conjugate. When the unitary
 part is trivial the card is the Dedekind zeta card away from the coefficient at zero
 (`grossencharacterData_eqOffZero_dedekindZetaData`), its root number is `1`, and its completion
-is `completedDedekindZeta`.
+is `completedDedekindZeta`. Over `ℚ` it is then the Riemann zeta card with its completion in
+meromorphic normal form (`grossencharacterData_rat_of_unitaryPart_eq_one`), even for the odd norm
+powers, whose presentation conductor contains the real place.
 
 ## Main definitions
 
@@ -65,6 +68,9 @@ is `completedDedekindZeta`.
   the dual card.
 * `TauCeti.LFunctions.grossencharacterData_eqOffZero_dedekindZetaData`: a trivial unitary part
   gives the Dedekind zeta card.
+* `TauCeti.LFunctions.grossencharacterData_rat_of_unitaryPart_eq_one`,
+  `TauCeti.LFunctions.grossencharacterData_normPow_rat`: over `ℚ`, a trivial unitary part, in
+  particular a norm power, gives the Riemann zeta card.
 
 ## References
 
@@ -315,6 +321,29 @@ theorem grossencharacterData_eqOffZero_dedekindZetaData (χ : Grossencharacter K
       simp [hn]
   rw [hded] at hoff
   rwa [hcard]
+
+/-- **Over `ℚ`, a trivial unitary part gives the Riemann zeta card**, with its completed function
+put in meromorphic normal form: conductor `1`, the single real gamma shift `0` and root number
+`1`. This holds whatever the parity of the algebraic exponent, so in particular for the norm
+powers `N^m` with `m` odd, whose presentation conductor contains the real place. -/
+theorem grossencharacterData_rat_of_unitaryPart_eq_one {𝔣 : Modulus ℚ}
+    (χ : Grossencharacter ℚ 𝔣) (h : χ.toHeckeCharacter.unitaryPart = 1) :
+    grossencharacterData χ =
+      { riemannZetaData with completed := toMeromorphicNFOn completedRiemannZeta Set.univ } :=
+  ((grossencharacterData_eqOffZero_dedekindZetaData χ h).trans dedekindZetaData_rat_eqOffZero).eq
+    (by simp)
+
+/-- **The card of the norm power `N^m` over `ℚ` is the Riemann zeta card**, with its completed
+function put in meromorphic normal form, for every `m : ℤ`. Its conductor is `1` and its real
+gamma shift is `0` even for odd `m`, where the presentation conductor of
+`Grossencharacter.normPow ℚ m` is the narrow modulus
+(`Grossencharacter.conductor_normPow_of_odd`): the card reads the unitary part, which is
+trivial. -/
+theorem grossencharacterData_normPow_rat (m : ℤ) :
+    grossencharacterData (Grossencharacter.normPow ℚ m) =
+      { riemannZetaData with completed := toMeromorphicNFOn completedRiemannZeta Set.univ } :=
+  grossencharacterData_rat_of_unitaryPart_eq_one _ <| by
+    simpa using HeckeCharacter.unitaryPart_normPow_ofReal (K := ℚ) (-m)
 
 /-! ### The completions and the root number -/
 
