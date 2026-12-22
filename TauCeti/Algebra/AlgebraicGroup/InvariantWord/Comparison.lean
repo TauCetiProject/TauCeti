@@ -158,6 +158,7 @@ private theorem bijective_ιCocycle : Function.Bijective (ιCocycle N φ hφ q e
   exact ⟨F.down, (hi F.down).symm.trans hF⟩
 
 include e in
+/-- For a free group with a finite basis, the comparison is bijective. -/
 private theorem bijective_cocycleComparison :
     Function.Bijective (cocycleComparison N φ hφ q) := by
   refine (Function.Bijective.of_comp_iff _ (bijective_ιCocycle N φ hφ q e)).mp ?_
