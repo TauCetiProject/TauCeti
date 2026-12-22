@@ -315,24 +315,26 @@ variable {e₁ : V' →+ Additive (Points (R := R) A.hom)}
 /-- **The homological Hodge structure does not depend on the uniformisation**, up to isomorphism:
 for two uniformisations of the same group scheme, the comparison morphisms induced by the identity
 are inverse to each other. -/
+@[simp]
 theorem homologicalHodgeHom_id_comp_homologicalHodgeHom_id :
     (h₁.homologicalHodgeHom h hℂ₁ hℂ (𝟙 A)).comp (h.homologicalHodgeHom h₁ hℂ hℂ₁ (𝟙 A)) =
-      Hodge.HodgeStructure.Hom.id _ :=
-  haveI : IsMonHom (Iso.refl A).hom := inferInstanceAs (IsMonHom (𝟙 A))
-  homologicalHodgeHom_inv_comp_hom h h₁ hℂ hℂ₁ (Iso.refl A)
+      Hodge.HodgeStructure.Hom.id _ := by
+  rw [← homologicalHodgeHom_comp]
+  simp only [Category.comp_id, homologicalHodgeHom_id]
 
 /-- **The cohomological Hodge structure does not depend on the uniformisation**, up to
 isomorphism: for two uniformisations of the same group scheme, the comparison morphisms induced by
 the identity are inverse to each other. -/
+@[simp]
 theorem cohomologicalHodgeHom_id_comp_cohomologicalHodgeHom_id :
     haveI := h.free_toIntSubmodule_ker
     haveI := h.finite_toIntSubmodule_ker
     haveI := h₁.free_toIntSubmodule_ker
     haveI := h₁.finite_toIntSubmodule_ker
     (h.cohomologicalHodgeHom h₁ hℂ hℂ₁ (𝟙 A)).comp (h₁.cohomologicalHodgeHom h hℂ₁ hℂ (𝟙 A)) =
-      Hodge.HodgeStructure.Hom.id _ :=
-  haveI : IsMonHom (Iso.refl A).hom := inferInstanceAs (IsMonHom (𝟙 A))
-  cohomologicalHodgeHom_hom_comp_inv h h₁ hℂ hℂ₁ (Iso.refl A)
+      Hodge.HodgeStructure.Hom.id _ := by
+  rw [← cohomologicalHodgeHom_comp]
+  simp only [Category.comp_id, cohomologicalHodgeHom_id]
 
 end Independence
 

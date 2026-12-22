@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Immer
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
@@ -77,8 +76,7 @@ nonzero integer `m`.
 * `TauCeti.SchemePointTopology.IsUniformization.isZLattice_toIntSubmodule_ker`,
   `TauCeti.SchemePointTopology.IsUniformization.isZLattice`: the kernel of a uniformisation is a
   full lattice, in the form of `IsZLattice`; for finite-dimensional `V` it is free
-  (`free_toIntSubmodule_ker`) and finitely generated (`finite_toIntSubmodule_ker`) of rank
-  `2 * dim V` (`finrank_toIntSubmodule_ker`).
+  (`free_toIntSubmodule_ker`) and finitely generated (`finite_toIntSubmodule_ker`).
 * `TauCeti.SchemePointTopology.IsUniformization.natCard_torsionBy`: for a commutative group scheme
   `A` uniformised by a finite-dimensional `V`, the `Nat.card` of the points of `A(R)` killed by an
   integer `m` is `|m| ^ (2 * dim V)`; for `m ≠ 0` this is their number, and for `m = 0` it says
@@ -198,13 +196,6 @@ theorem finite_toIntSubmodule_ker [FiniteDimensional ℂ V] (h : IsUniformizatio
   have := h.discreteTopology_ker
   have := h.isZLattice_toIntSubmodule_ker
   ZLattice.module_finite ℝ _
-
-/-- The kernel of a uniformisation by `V` has rank twice the complex dimension of `V`. -/
-theorem finrank_toIntSubmodule_ker [FiniteDimensional ℂ V] (h : IsUniformization e) :
-    finrank ℤ e.ker.toIntSubmodule = 2 * finrank ℂ V :=
-  have := h.discreteTopology_ker
-  have := h.isZLattice_toIntSubmodule_ker
-  ZLattice.finrank_eq_two_mul_finrank_complex _
 
 /-- **The linear factor through a uniformisation is unique.** Two `ℂ`-linear maps to `V` that
 agree after a uniformisation by `V` are equal. -/
