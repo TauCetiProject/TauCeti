@@ -78,14 +78,6 @@ variable {Y : Type*} [TopologicalSpace Y]
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-- Convert sphere-fixing for an ambient isotopy to sphere-fixing for its bundled time slices. -/
-theorem homeomorph_apply_eq_self_of_norm_eq_one
-    (Φ : AmbientIsotopy (closedBall (0 : E) 1))
-    (hΦ : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
-      Φ.toContinuousMap (t, x) = x) (t : I) (x : closedBall (0 : E) 1)
-    (hx : ‖(x : E)‖ = 1) : Φ.homeomorph t x = x := by
-  simpa only [homeomorph_apply] using hΦ t x hx
-
 variable [NormedSpace ℝ E]
 
 /-- Extend a sphere-fixed ambient isotopy of the closed unit ball by the identity
@@ -96,9 +88,9 @@ noncomputable def extendClosedBall
       Φ.toContinuousMap (t, x) = x) : AmbientIsotopy E :=
   ofContinuousFamily
     (fun t => (Φ.homeomorph t).extendClosedBall
-      (Φ.homeomorph_apply_eq_self_of_norm_eq_one hΦ t))
+      (by simpa only [homeomorph_apply] using hΦ t))
     (Homeomorph.continuous_extendClosedBall Φ.homeomorph
-      (Φ.homeomorph_apply_eq_self_of_norm_eq_one hΦ)
+      (by simpa only [homeomorph_apply] using hΦ)
       (by simpa only [homeomorph_apply] using Φ.toContinuousMap.continuous))
     (by
       have hΦs : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 →
@@ -106,7 +98,7 @@ noncomputable def extendClosedBall
         fun t x hx => Φ.symm_apply_eq_self_iff.mpr (hΦ t x hx)
       simpa only [Homeomorph.symm_extendClosedBall, homeomorph_symm] using
         Homeomorph.continuous_extendClosedBall Φ.symm.homeomorph
-          (Φ.symm.homeomorph_apply_eq_self_of_norm_eq_one hΦs)
+          (by simpa only [homeomorph_apply] using hΦs)
           (by simpa only [homeomorph_apply] using Φ.symm.toContinuousMap.continuous))
     (by
       ext x
@@ -120,7 +112,7 @@ theorem homeomorph_extendClosedBall
       Φ.toContinuousMap (t, x) = x) (t : I) :
     (Φ.extendClosedBall hΦ).homeomorph t =
       (Φ.homeomorph t).extendClosedBall
-        (Φ.homeomorph_apply_eq_self_of_norm_eq_one hΦ t) :=
+        (by simpa only [homeomorph_apply] using hΦ t) :=
   homeomorph_ofContinuousFamily _ _ _ _ t
 
 /-- Extending the inverse ambient isotopy gives the inverse ambient extension. -/
