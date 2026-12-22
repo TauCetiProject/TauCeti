@@ -70,14 +70,15 @@ theorem laurentFractionInvert_algebraMap (p : R[T;T⁻¹]) :
 /-- The automorphism `T ↦ T⁻¹` of `K` is its own inverse. -/
 @[simp]
 theorem laurentFractionInvert_symm :
-    (laurentFractionInvert R K).symm = laurentFractionInvert R K :=
-  (rfl)
+    (laurentFractionInvert R K).symm = laurentFractionInvert R K := by
+  rw [laurentFractionInvert, IsFractionRing.ringEquivOfRingEquiv_symm, AlgEquiv.toRingEquiv_symm,
+    invert_symm]
 
 /-- `T ↦ T⁻¹` is an involution of a ring of fractions of `R[T;T⁻¹]`. -/
 @[simp]
 theorem laurentFractionInvert_laurentFractionInvert (x : K) :
-    laurentFractionInvert R K (laurentFractionInvert R K x) = x :=
-  (laurentFractionInvert R K).symm_apply_apply x
+    laurentFractionInvert R K (laurentFractionInvert R K x) = x := by
+  simpa only [laurentFractionInvert_symm] using (laurentFractionInvert R K).symm_apply_apply x
 
 /-- `T ↦ T⁻¹` is an involution of a ring of fractions of `R[T;T⁻¹]`, as a statement on functions. -/
 theorem laurentFractionInvert_involutive : Function.Involutive (laurentFractionInvert R K) :=
