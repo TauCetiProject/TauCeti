@@ -29,9 +29,9 @@ number. A finite place of `Ω` is read as a valuation subring `A` of `Ω`.
   `N`, places `A i` of `Ω` above them and arithmetic Frobenius elements `φ i ∈ U` at `A i`; the set
   `I ⊆ G` is the union of the inertia groups above the primes not dividing `N` other than the
   `v i`; the inertia group of every place above a prime not dividing `N` lies in `U`; and for every
-  number field `F` between `K` and the fixed field of `U`, the principal finite ideles and the
-  finite ideles that are units away from the primes dividing `N` generate all finite ideles,
-  `F^× · U_F^T = 𝔸_{F,f}^×` (equivalently, the primes of `F` dividing `N` generate the class group
+  number field `F` between `K` and the fixed field of `U`, the finite ideles that are units away
+  from the primes dividing `N` and the principal finite ideles generate all finite ideles,
+  `U_F^T · F^× = 𝔸_{F,f}^×` (equivalently, the primes of `F` dividing `N` generate the class group
   of `F`).
 * The Frobenius elements of split places *detect roots*
   (`TauCeti.GaloisRep.SplitPlaces.FrobeniiDetectRoots`) if every `y ∈ Ωˣ` with `y ^ m` an `N`-unit
@@ -109,6 +109,8 @@ noncomputable def nUnits : Subgroup Ωˣ :=
 
 variable {Ω N}
 
+/-- **Membership in the `N`-units.** `x` is an `N`-unit exactly when it has valuation `1` at every
+place `A` of `Ω` at which `N` has valuation `1`. -/
 @[simp]
 theorem mem_nUnits_iff {x : Ωˣ} :
     x ∈ nUnits Ω N ↔
@@ -198,8 +200,8 @@ variable (K Ω : Type*) [Field K] [Field Ω] [Algebra K Ω]
 `place i` of `Ω` above it with an arithmetic Frobenius element `φ i ∈ U`. The set `I` is the union
 of the inertia groups of the places above the other primes not dividing `N`. The inertia group of
 every place above a prime not dividing `N` lies in `U`. For every number field `F` between `K` and
-the fixed field of `U`, the principal finite ideles and the finite ideles that are units away from
-the primes dividing `N` generate all finite ideles. -/
+the fixed field of `U`, the finite ideles that are units away from the primes dividing `N` and the
+principal finite ideles generate all finite ideles. -/
 structure SplitPlaces where
   /-- `U` fixes the `m`-th roots of unity. -/
   smul_eq_of_pow_eq_one : ∀ g ∈ U, ∀ ζ : Ω, ζ ^ m = 1 → g • ζ = ζ
@@ -229,13 +231,13 @@ structure SplitPlaces where
   /-- The inertia group of every place over a prime not dividing `N` lies in `U`. -/
   inertiaGroup_le {w : HeightOneSpectrum (𝓞 K)} {A : ValuationSubring Ω} :
     (N : 𝓞 K) ∉ w.asIdeal → A.LiesOver w → A.inertiaGroup G ≤ U
-  /-- For every number field `F` between `K` and the fixed field of `U`, the principal finite
-  ideles and the finite ideles that are units away from the primes dividing `N` generate all
-  finite ideles. -/
-  range_unitEmbedding_sup_sIntegralUnits_eq_top (F : IntermediateField K Ω) [NumberField F] :
+  /-- For every number field `F` between `K` and the fixed field of `U`, the finite ideles that
+  are units away from the primes dividing `N` and the principal finite ideles generate all finite
+  ideles. -/
+  sIntegralUnits_sup_range_unitEmbedding_eq_top (F : IntermediateField K Ω) [NumberField F] :
     (∀ g ∈ U, ∀ x : F, g • (x : Ω) = x) →
-      (FiniteAdeleRing.unitEmbedding (𝓞 F) F).range ⊔
-          FiniteAdeleRing.sIntegralUnits (𝓞 F) F {w | (N : 𝓞 F) ∈ w.asIdeal} = ⊤
+      FiniteAdeleRing.sIntegralUnits (𝓞 F) F {w | (N : 𝓞 F) ∈ w.asIdeal} ⊔
+          (FiniteAdeleRing.unitEmbedding (𝓞 F) F).range = ⊤
 
 variable {K Ω m N I U ι}
 
