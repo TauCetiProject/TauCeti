@@ -22,7 +22,8 @@ group of similitudes (`TauCeti.GeneralLinear.similitudeHopfIdeal`). This file pr
 rigidity statements for the standard representation of `GSp(G)`, both from the action of the
 symplectic transvections `x ↦ x + G(v, x) v`.
 
-* `GSp(G)` has exactly one invariant line of nondegenerate bilinear similitude forms: if `GSp(G) ⊆ GSim(G')`, then `G'` is a multiple of `G`
+* `GSp(G)` has exactly one invariant line of nondegenerate bilinear similitude forms: if
+  `GSp(G) ⊆ GSim(G')`, then `G'` is a multiple of `G`
   (`TauCeti.GeneralLinear.exists_eq_smul_of_similitudeHopfIdeal_le`).
 * A matrix commuting with `GSp(G)` is scalar
   (`TauCeti.GeneralLinear.mem_range_scalar_of_forall_commute`,
