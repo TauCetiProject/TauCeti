@@ -278,7 +278,10 @@ theorem hasIntegrableTerms_localDatum {F : Type*} [Ring F] [Nontrivial F] [Topol
     (hπ.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
       (LocallyConstant.mem_compactlySupported.1 Ψ.property)) g (fun z hz ↦ ?_)
     (W.dataVacuum_mem_finitePart _) hv
-  rw [Matrix.map_mul]
+  have hz' : (of (Function.curry z)).map π = of (Function.curry (π ∘ z)) := by
+    ext
+    simp
+  rw [Matrix.map_mul, hz']
   exact h_supp (π ∘ z) hz
 
 include hθ hθ₀ hy in

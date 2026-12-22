@@ -343,15 +343,21 @@ theorem inv_frame_snd_adelicUnipotent_mul_adelicLevi_smul_mul_fromCols_mul_fromB
           (c.2ᴴ * ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E])) 0
           ((V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E]) *
             ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E])) := by
+    -- `γ` is the product of the finite components of `n(c, b)` and `m(m, g₀)`.
+    have h_factor : (γ : Matrix n n 𝔸ᶠ[E]) =
+        ((D.finiteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 b.2 :
+          GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+          ((D.finiteSplitting.levi (m.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+            (adelicUnitaryGroup.finitePart E s₀ g₀)) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
+      rw [hγ, hg, Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd,
+        Units.val_mul]
     have hk : (γ : Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k =
         D.finiteSplitting.k * (m.2 : Matrix p p 𝔸ᶠ[E]) := by
-      rw [hγ, hg, Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd,
-        Units.val_mul, Matrix.mul_assoc, levi_mul_k, ← Matrix.mul_assoc, unipotent_mul_k]
+      rw [h_factor, Matrix.mul_assoc, levi_mul_k, ← Matrix.mul_assoc, unipotent_mul_k]
     have hι : (γ : Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.ι =
         (D.finiteSplitting.ι + D.finiteSplitting.k * c.2ᴴ) *
           ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E]) := by
-      rw [hγ, hg, Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd,
-        Units.val_mul, Matrix.mul_assoc, levi_mul_ι, ← Matrix.mul_assoc, unipotent_mul_ι,
+      rw [h_factor, Matrix.mul_assoc, levi_mul_ι, ← Matrix.mul_assoc, unipotent_mul_ι,
         Matrix.mul_one, MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart]
     rw [mul_fromCols, hk, hι, fromCols_map, mul_fromCols, fromCols_mul_fromBlocks]
     simp only [finiteSplitting_k, finiteSplitting_ι, coe_units_inv, Matrix.add_mul,
