@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
@@ -37,6 +38,16 @@ fibre `V(J)` (`AlgebraicGeometry.Scheme.IdealSheafData.existsUnique_flat_comap_e
 commutes with flat base change by
 `AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_isPullback_of_flat`, and on affine opens it
 is the contraction of ideals described by `AlgebraicGeometry.Scheme.IdealSheafData.ideal_map`.
+
+*Change of the base.* Let `g : T ⟶ S` be a morphism from another integral scheme, `X' = X ×_S T`,
+and `γ` a map from the generic fibre of `X'` over `T` to `X_η` compatible with the projection
+`X' ⟶ X`; for dominant `g` it exists and is unique
+(`TauCeti.AlgebraicGeometry.existsUnique_comp_eq_comp_of_isPullback`). Over a base `S` whose
+stalks are valuation rings, the closure of the inverse image of `V(J)` along `γ` is the base change
+of the closure of `V(J)`, whether or not `g` is flat
+(`AlgebraicGeometry.Scheme.IdealSheafData.map_comap_eq_comap_map_of_isPullback` and
+`AlgebraicGeometry.Scheme.IdealSheafData.exists_isPullback_subschemeι_map_comap`): the base change
+of the closure is flat over `T`, with generic fibre the inverse image of `V(J)`.
 
 ## References
 
@@ -120,6 +131,61 @@ theorem existsUnique_flat_comap_eq (h : IsPullback ι q p (S.fromSpecStalk (gene
   rintro I ⟨hI, rfl⟩
   exact (map_comap_of_isPullback_of_flat h I).symm
 
+variable {X' T Xη' : Scheme.{u}} {p' : X' ⟶ T} {ι' : Xη' ⟶ X'} {g : T ⟶ S} {g' : X' ⟶ X}
+  [IsIntegral T] {q' : Xη' ⟶ Spec T.functionField} {γ : Xη' ⟶ Xη}
+
+/-- **Closures of generic subschemes commute with change of the base.** Let `p : X ⟶ S` be a
+morphism to an integral scheme whose stalks are valuation rings, `X' = X ×_S T` its base change to
+an integral scheme `T`, and `V(J)` a closed subscheme of the generic fibre of `X`. The closure in
+`X'` of the inverse image of `V(J)` in the generic fibre of `X'` is the base change of the closure
+of `V(J)` in `X`. -/
+theorem map_comap_eq_comap_map_of_isPullback (J : Xη.IdealSheafData)
+    (hX : IsPullback g' p' p g) (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) (hγ : γ ≫ ι = ι' ≫ g') :
+    (J.comap γ).map ι' = (J.map ι).comap g' := by
+  have hJ := flat_subschemeι_map_comp hS h J
+  have : IsSchemeTheoreticallyDominant (S.fromSpecStalk (genericPoint S)) := .of_isDominant _
+  have : IsSchemeTheoreticallyDominant (T.fromSpecStalk (genericPoint T)) := .of_isDominant _
+  -- The base change of the closure of `V(J)` is flat over `T`, with generic fibre `V(J.comap γ)`.
+  have : Flat (((J.map ι).comap g').subschemeι ≫ p') :=
+    MorphismProperty.of_isPullback ((J.map ι).isPullback_subschemeMap_comap p hX) hJ
+  refine ((eq_map_iff_comap_eq_of_isPullback h').2 ?_).symm
+  rw [← comap_comp, ← hγ, comap_comp, (eq_map_iff_comap_eq_of_isPullback h).1 rfl]
+
+/-- The closure of the base change of `V(J)` is a base change of the closure of `V(J)`, compatibly
+with the structure morphisms to `T` and `S`. -/
+theorem exists_isPullback_subschemeι_map_comap (J : Xη.IdealSheafData)
+    (hX : IsPullback g' p' p g) (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) (hγ : γ ≫ ι = ι' ≫ g') :
+    ∃ a : ((J.comap γ).map ι').subscheme ⟶ (J.map ι).subscheme,
+      IsPullback a (((J.comap γ).map ι').subschemeι ≫ p') ((J.map ι).subschemeι ≫ p) g := by
+  rw [map_comap_eq_comap_map_of_isPullback hS J hX h h' hγ]
+  exact ⟨_, (J.map ι).isPullback_subschemeMap_comap p hX⟩
+
 end Scheme.IdealSheafData
 
 end AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+variable {X S Xη X' T Xη' : Scheme.{u}} {p : X ⟶ S} {ι : Xη ⟶ X} {p' : X' ⟶ T} {ι' : Xη' ⟶ X'}
+  {g : T ⟶ S} {g' : X' ⟶ X} [IsIntegral S] [IsIntegral T]
+  {q : Xη ⟶ Spec S.functionField} {q' : Xη' ⟶ Spec T.functionField}
+
+/-- **The map of generic fibres.** Let `X' = X ×_S T` be the base change of `X` along a dominant
+morphism `g : T ⟶ S` of integral schemes. The projection `X' ⟶ X` restricts to a unique morphism
+from the generic fibre of `X'` over `T` to the generic fibre of `X` over `S`. -/
+theorem existsUnique_comp_eq_comp_of_isPullback [IsDominant g] (hX : IsPullback g' p' p g)
+    (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) :
+    ∃! γ : Xη' ⟶ Xη, γ ≫ ι = ι' ≫ g' := by
+  have : Mono ι := h.mono_fst_of_mono
+  refine ⟨h.lift (ι' ≫ g') (q' ≫ Spec.map g.functionFieldMap) ?_, h.lift_fst _ _ _,
+    fun γ hγ ↦ ?_⟩
+  · rw [Category.assoc, hX.w, reassoc_of% h'.w, Category.assoc,
+      g.SpecMap_functionFieldMap_fromSpecStalk]
+  · rw [← cancel_mono ι, hγ, h.lift_fst]
+
+end TauCeti.AlgebraicGeometry
