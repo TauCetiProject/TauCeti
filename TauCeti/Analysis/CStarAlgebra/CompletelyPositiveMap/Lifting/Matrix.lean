@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Choi
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
 import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.CompletelyPositive
 import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.Matrix
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
 import TauCeti.Analysis.CStarAlgebra.GNS.FiniteDimensional
 import TauCeti.Analysis.CStarAlgebra.State.Space
 
@@ -37,8 +38,8 @@ replaces `s` by `(1 - u) s (1 - u)`. For `g t = 1 - 1 / √(max 1 t)` this has n
   `M_n(ℂ)` lift to completely positive contractions.
 * `CompletelyPositiveMap.exists_lift_of_finiteDimensional`: the same for a finite-dimensional
   unital C⋆-algebra.
-* `CompletelyPositiveMap.exists_unital_lift`: a completely positive contractive lifting of a unital
-  map can be changed into a unital one.
+* `CompletelyPositiveMap.exists_unital_lift`: a completely positive lifting of a unital map, on a
+  nonzero unital C⋆-algebra, can be changed into a unital one.
 
 ## References
 
@@ -56,10 +57,7 @@ namespace CompletelyPositiveMap
 
 section Lift
 
-variable {n B C F : Type*} [Fintype n]
-  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
-  [FunLike F B C] [NonUnitalAlgHomClass F ℂ B C] [StarHomClass F B C]
+variable {n B C F : Type*} [Fintype n] [NonUnitalCStarAlgebra B]
 
 /-- The cut-off `t ↦ 1 - 1 / √(max 1 t)`, which vanishes on `(-∞, 1]`. -/
 private noncomputable def cutoff (t : ℝ) : ℝ := 1 - (√(max 1 t))⁻¹
@@ -80,7 +78,6 @@ private theorem abs_one_sub_cutoff_mul_le {t : ℝ} (ht : 0 ≤ t) :
   rw [h, Real.norm_of_nonneg (by positivity)]
   exact div_le_one_of_le₀ (le_max_right 1 t) (by positivity)
 
-omit [PartialOrder B] [StarOrderedRing B] in
 /-- The compression `(1 - u) s (1 - u)` of `s ≥ 0` by the cut-off `u` of `s` is a contraction. -/
 private theorem norm_compress_cutoff_le {s : B} (hs : IsSelfAdjoint s)
     (hs0 : ∀ t ∈ quasispectrum ℝ s, 0 ≤ t) :
@@ -95,6 +92,19 @@ private theorem norm_compress_cutoff_le {s : B} (hs : IsSelfAdjoint s)
   refine norm_cfcₙ_le fun t ht => ?_
   convert abs_one_sub_cutoff_mul_le (hs0 t ht) using 2
   ring
+
+/-- A `⋆`-homomorphism `q` kills the cut-off of `s ≥ 0` if `‖q s‖ ≤ 1`. -/
+private theorem map_cutoff_eq_zero [NonUnitalCStarAlgebra C] [FunLike F B C]
+    [NonUnitalAlgHomClass F ℂ B C] [StarHomClass F B C] (q : F) {s : B} (hs : IsSelfAdjoint s)
+    (h : ‖q s‖ ≤ 1) : q (cfcₙ cutoff s) = 0 := by
+  rw [NonUnitalStarAlgHomClass.map_cfcₙ (S := ℂ) q cutoff s continuous_cutoff.continuousOn
+    (cutoff_of_le_one zero_le_one) (map_continuous q) hs (hs.map q),
+    cfcₙ_congr (g := 0) fun t ht => cutoff_of_le_one ?_, cfcₙ_zero]
+  exact (Real.le_norm_self t).trans <| (quasispectrum.norm_le_norm_of_mem ht).trans h
+
+variable [PartialOrder B] [StarOrderedRing B]
+  [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+  [FunLike F B C] [NonUnitalAlgHomClass F ℂ B C] [StarHomClass F B C]
 
 /-- A positive matrix `x` over `C` with `‖∑ xᵢᵢ‖ ≤ 1` lifts through a surjective `⋆`-homomorphism
 `q : B → C` to a positive matrix `y` over `B` with `‖∑ yᵢᵢ‖ ≤ 1`. -/
@@ -115,14 +125,7 @@ private theorem exists_nonneg_map_eq_norm_sum_diag_le_one (q : F) (hq : Function
   -- Multiply `z` on the right by `1 - u`, where `u` is a function of `s` with `q u = 0`.
   set u : B := cfcₙ cutoff s with hu
   have hu_sa : star u = u := (cfcₙ_predicate cutoff s : IsSelfAdjoint _).star_eq
-  have hcut0 : cutoff 0 = 0 := cutoff_of_le_one zero_le_one
-  have hqu : q u = 0 := by
-    rw [hu, NonUnitalStarAlgHomClass.map_cfcₙ (S := ℂ) q cutoff s
-      continuous_cutoff.continuousOn hcut0 (map_continuous q) hs0.isSelfAdjoint
-      (hs0.isSelfAdjoint.map q)]
-    rw [cfcₙ_congr (g := 0) fun t ht => cutoff_of_le_one ?_, cfcₙ_zero]
-    exact (Real.le_norm_self t).trans <|
-      (quasispectrum.norm_le_norm_of_mem ht).trans (hqs ▸ hx1)
+  have hqu : q u = 0 := map_cutoff_eq_zero q hs0.isSelfAdjoint (hqs ▸ hx1)
   let z' : CStarMatrix n n B := ofMatrix (Matrix.of fun i j => z i j - z i j * u)
   have hz' (i j : n) : (star z' * z') i j =
       (star z * z) i j - u * (star z * z) i j - (star z * z) i j * u +
@@ -186,28 +189,42 @@ variable {A B C F : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [FunLike F B C] [NonUnitalAlgHomClass F ℂ B C] [StarHomClass F B C]
 
 /-- **Unital liftings.** Let `q : B → C` be a `⋆`-homomorphism of unital C⋆-algebras and `ψ` a
-completely positive contraction from a nonzero unital C⋆-algebra into `B` with `q (ψ 1) = 1`. Then
-`q ∘ ψ` also lifts to a unital completely positive map: add to `ψ` the map
-`a ↦ ω(a) (1 - ψ 1)` for a state `ω`.
+completely positive map from a nonzero unital C⋆-algebra into `B` with `q (ψ 1) = 1`. Then `q ∘ ψ`
+also lifts to a unital completely positive map. After compressing `ψ` to a contraction, add to it
+the map `a ↦ ω(a) (1 - ψ 1)` for a state `ω`.
 
 The domain must be nonzero: no map from the zero algebra to a nonzero `B` is unital, even
 when `C = 0`. -/
-theorem exists_unital_lift [Nontrivial A] (ψ : A →CP B) (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖) (q : F)
-    (hq : q (ψ 1) = 1) : ∃ ψ' : A →CP B, ψ' 1 = 1 ∧ ∀ a, q (ψ' a) = q (ψ a) := by
-  have h0 : 0 ≤ ψ 1 := map_nonneg ψ zero_le_one
-  have h1 : 0 ≤ 1 - ψ 1 := sub_nonneg.2 <| (CStarAlgebra.norm_le_one_iff_of_nonneg _ h0).1 <|
-    (CompletelyPositiveMapClass.norm_map_one_le_one_iff ψ).2 hψ
+theorem exists_unital_lift [Nontrivial A] (ψ : A →CP B) (q : F) (hq : q (ψ 1) = 1) :
+    ∃ ψ' : A →CP B, ψ' 1 = 1 ∧ ∀ a, q (ψ' a) = q (ψ a) := by
+  have hψ1 : 0 ≤ ψ 1 := map_nonneg ψ zero_le_one
   have hq1 : q 1 = 1 := by simpa [hq] using (map_mul q 1 (ψ 1)).symm
+  -- Compress `ψ` by `1 - u`, for the cut-off `u` of `ψ 1`, to get a contraction `ψ₁`.
+  set u : B := cfcₙ cutoff (ψ 1)
+  have hu : star u = u := (cfcₙ_predicate cutoff (ψ 1) : IsSelfAdjoint _).star_eq
+  have hqu : q u = 0 := map_cutoff_eq_zero q hψ1.isSelfAdjoint (hq ▸ CStarRing.norm_one_le)
+  let ψ₁ : A →CP B := (conj (1 - u)).comp ψ
+  have hψ₁ (a : A) : ψ₁ a = (1 - u) * ψ a * (1 - u) := by simp [ψ₁, hu]
+  have hqψ₁ (a : A) : q (ψ₁ a) = q (ψ a) := by simp [hψ₁, hq1, hqu]
+  have h1 : 0 ≤ 1 - ψ₁ 1 := by
+    refine sub_nonneg.2 <| (CStarAlgebra.norm_le_one_iff_of_nonneg _
+      (map_nonneg ψ₁ zero_le_one)).1 ?_
+    convert norm_compress_cutoff_le hψ1.isSelfAdjoint
+      fun t ht => quasispectrum_nonneg_of_nonneg _ hψ1 t ht using 2
+    rw [hψ₁]
+    noncomm_ring
+  -- Add `θ a = ω(a) (1 - ψ₁ 1)` for a state `ω` of `A`.
   obtain ⟨f, hf⟩ := TauCeti.stateSpace_nonempty (A := A)
   obtain ⟨ω, -, hω⟩ := TauCeti.mem_stateSpace_iff_exists_positiveLinearMap.mp hf
   have hω1 : ω 1 = 1 := by
     rw [← (TauCeti.mem_stateSpace_iff_map_one.mp hf).2, ← hω]
     simp
-  let θ : A →CP B := (conj (CFC.sqrt (1 - ψ 1))).comp (ω.toCompletelyPositiveMapOfId B)
-  have hθ (a : A) : θ a = ω a • (1 - ψ 1) := by
-    simp [θ, (CFC.sqrt_nonneg (1 - ψ 1)).isSelfAdjoint.star_eq, CFC.sqrt_mul_sqrt_self _ h1]
-  refine ⟨ψ + θ, by simp [hθ, hω1], fun a => ?_⟩
-  rw [_root_.add_apply, hθ, map_add, map_smul, map_sub, hq, hq1, sub_self, smul_zero, add_zero]
+  let θ : A →CP B := (conj (CFC.sqrt (1 - ψ₁ 1))).comp (ω.toCompletelyPositiveMapOfId B)
+  have hθ (a : A) : θ a = ω a • (1 - ψ₁ 1) := by
+    simp [θ, (CFC.sqrt_nonneg (1 - ψ₁ 1)).isSelfAdjoint.star_eq, CFC.sqrt_mul_sqrt_self _ h1]
+  refine ⟨ψ₁ + θ, by simp [hθ, hω1], fun a => ?_⟩
+  rw [_root_.add_apply, hθ, map_add, map_smul, map_sub, hqψ₁, hqψ₁, hq, hq1, sub_self, smul_zero,
+    add_zero]
 
 end Unital
 
