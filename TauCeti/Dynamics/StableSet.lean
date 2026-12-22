@@ -509,7 +509,7 @@ theorem preimage_unstableSet : f ⁻¹' f.unstableSet (f x) = f.unstableSet x :=
   Set.ext fun _ ↦ apply_mem_unstableSet_iff
 
 /-- A homeomorphism carries the unstable set of `x` onto the unstable set of `f x`. -/
-theorem image_unstableSet_self : f '' f.unstableSet x = f.unstableSet (f x) := by
+theorem image_unstableSet : f '' f.unstableSet x = f.unstableSet (f x) := by
   rw [← preimage_unstableSet, image_preimage_eq _ f.surjective]
 
 /-- For a homeomorphism, the unstable set of the backward orbit of `x` is the unstable set of

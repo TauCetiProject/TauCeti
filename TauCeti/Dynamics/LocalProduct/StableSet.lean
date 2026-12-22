@@ -17,7 +17,8 @@ asymptotic to that of `x` ends up `δ`-close to it. If the local stable sets of 
 exponentially with a rate `ρ < 1`, the two sets are equal, and the points of `W^s(x)` approach the
 orbit of `x` at every exponential rate above `log ρ`. In particular a homeomorphism with hyperbolic
 local product structure (Bowen's axioms (A2) and (A3)) has
-`W^s(x) = W^s_{<0}(x) = ⋃ n, f^{-n}(W^s_δ(f^n x))`, and the same for the unstable sets.
+`W^s(x) = W^s_{<0}(x) = ⋃ n, f^{-n}(W^s_δ(f^n x))`, and the same for the unstable sets. For a
+homeomorphism, the local unstable set of the backward orbit of `x` is the local unstable set of `x`.
 
 ## Main results
 
@@ -30,6 +31,8 @@ local product structure (Bowen's axioms (A2) and (A3)) has
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_stableSet_eq` and
   `Homeomorph.HasHyperbolicLocalProductStructure.exists_unstableSet_eq`: the case of a homeomorphism
   with hyperbolic local product structure.
+* `Homeomorph.localUnstableSetOfBackwardOrbit_eq`: the local unstable set of the backward orbit
+  `n ↦ f.symm^[n] x` of a homeomorphism is `f.localUnstableSet x`.
 -/
 
 public section

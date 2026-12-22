@@ -30,6 +30,8 @@ times a step of length at most `t`. The norm lifts to a `1`-Lipschitz function o
 * `AddCircle.exists_abs_lt_and_eq_add_of_dist_lt`: a point within distance `ε` of `y` is `y + e`
   for a real `e` with `|e| < ε`.
 * `AddCircle.norm_nsmul_of_mul_norm_le`: `‖n • x‖ = n * ‖x‖` when `n * ‖x‖ ≤ |p| / 2`.
+* `AddCircle.norm_two_pow_nsmul_of_forall_le`: `‖2 ^ k • x‖ = 2 ^ k * ‖x‖` when all `‖2 ^ j • x‖`
+  with `j < k` are at most `|p| / 4`.
 * `AddCircle.exists_le_norm_two_pow_nsmul`: a nonzero point killed by `2 ^ n` has a multiple
   `2 ^ k • x`, `k < n`, of norm at least `|p| / 4`.
 -/
