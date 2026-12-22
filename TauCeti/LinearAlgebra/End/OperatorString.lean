@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Module.LinearMap.End
+import Mathlib.Data.Set.Function
 
 /-!
 # Strings of a pair of operators
@@ -64,9 +65,8 @@ structure IsOperatorString (G H : End R V) (v : ℕ → V) (N : ℕ) : Prop wher
 /-- A subgroup stable under a linear map is stable under its powers. -/
 private theorem pow_apply_mem {S : AddSubgroup V} (hG : ∀ x ∈ S, G x ∈ S) (k : ℕ) {x : V}
     (hx : x ∈ S) : (G ^ k) x ∈ S := by
-  induction k with
-  | zero => simpa
-  | succ k ih => rw [pow_succ', mul_apply_eq_comp]; exact hG _ ih
+  rw [pow_apply_eq_iterate]
+  exact Set.MapsTo.iterate (s := S) (fun x hx => hG x hx) k hx
 
 namespace IsOperatorString
 
@@ -171,15 +171,12 @@ theorem apply_zero_mem_of_sum_mem (hw : ∀ n, IsOperatorString G H (w n) (N n))
 
 /-- For a sum `x` of members `w n n` of strings, `x - G (H x)` is the first vector `w 0 0` of the
 string for `n = 0`. -/
-theorem sum_sub_left_right (hw : ∀ n, IsOperatorString G H (w n) (N n))
-    (hN : ∀ n, w n 0 ≠ 0 → n ≤ N n) (m : ℕ) :
+theorem sum_sub_left_right (hw : ∀ n, IsOperatorString G H (w n) (N n)) (m : ℕ) :
     ∑ n ∈ range (m + 1), w n n - G (H (∑ n ∈ range (m + 1), w n n)) = w 0 0 := by
   have hs (n : ℕ) : G (H (w (n + 1) (n + 1))) = w (n + 1) (n + 1) := by
-    by_cases h0 : w (n + 1) 0 = 0
-    · rw [← (hw (n + 1)).pow_left_apply_zero, h0]
-      simp
-    · have hn := hN _ h0
-      rw [(hw (n + 1)).right_apply_succ n (by omega), (hw (n + 1)).left_apply_eq]
+    by_cases hn : n + 1 ≤ N (n + 1)
+    · rw [(hw (n + 1)).right_apply_succ n (by omega), (hw (n + 1)).left_apply_eq]
+    · rw [(hw (n + 1)).eq_zero (n + 1) (by omega), map_zero, map_zero]
   rw [sum_range_succ', map_add, map_add, (hw 0).right_apply_zero, map_zero, add_zero, map_sum,
     map_sum, sum_congr rfl fun n _ => hs n, add_sub_cancel_left]
 
