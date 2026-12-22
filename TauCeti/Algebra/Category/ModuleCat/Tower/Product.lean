@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Exact
+public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # The product functor on towers of modules
@@ -157,8 +158,6 @@ theorem shortExact_limι_shiftNatTrans {F : ModuleTower.{v} R} (hF : Subsingleto
     (exact_lim_subtype_shift F)
   mono_f := (ModuleCat.mono_iff_injective _).2 F.lim.injective_subtype
   epi_g := (ModuleCat.epi_iff_surjective _).2 (F.subsingleton_limOne_iff.1 hF)
-
-instance : (Functor.const ℕᵒᵖ : ModuleCat.{v} R ⥤ ModuleTower.{v} R).Additive where
 
 variable {R} in
 /-- The limit of the constant tower on `M` is `M`, naturally in `M`. -/

@@ -225,11 +225,10 @@ theorem transition_comp_quotientTowerComplexEvalIso_hom (n : ℕ)
     ext i : 1
     simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f, evaluation_map_app,
       evalSeqSMulIso_hom_f, HomologicalComplex.smul_f_apply, HomologicalComplex.id_f]
-    -- In degree `i` the tower is `(seqSMul a).obj (K.X i)`, which is by definition the
-    -- `Functor.ofOpSequence` of the multiplications by the `aⱼ`, so its transition is `aₙ`.
-    have h := Functor.ofOpSequence_map_homOfLE_succ (X := fun _ ↦ K.X i)
-      (fun j ↦ a j • 𝟙 (K.X i)) n
-    exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm)
+    -- In degree `i` the tower is `(seqSMul a).obj (K.X i)`, by definition of
+    -- `Functor.mapHomologicalComplex`.
+    exact (Category.comp_id _).trans
+      ((seqSMul_obj_map_homOfLE_succ a (K.X i) n).trans (Category.id_comp _).symm)
   have htarget : (NatTrans.mapHomologicalComplex ((evaluation ℕᵒᵖ (ModuleCat.{v} A)).map
         (homOfLE (Nat.le_succ n)).op) _).app
           (((Functor.const ℕᵒᵖ).mapHomologicalComplex (.up ℤ)).obj K) ≫
@@ -336,7 +335,11 @@ theorem toDerivedLimitQuotientTower_app (K : CochainComplex (ModuleCat.{v} A) �
     (toDerivedLimitQuotientTower a).app (Q.obj K) =
       Q.map ((toHomotopyLimitQuotientTowerComplex a).app K) ≫
         (derivedLimitQuotientTowerFactors a).inv.app K := by
-  rw [toDerivedLimitQuotientTower, Localization.liftNatTrans_app]
+  rw [toDerivedLimitQuotientTower, Localization.liftNatTrans_app, Localization.Lifting.id_iso,
+    Functor.rightUnitor_hom_app]
+  -- The first factor is now the identity of `(Q ⋙ 𝟭 _).obj K`, which is `Q.obj K` by definition.
+  -- The last one is the component of `derivedLimitQuotientTowerFactors a`, the lifting isomorphism
+  -- chosen in the definition of `toDerivedLimitQuotientTower`.
   exact Category.id_comp _
 
 /-- The projection `Rlim (K / (a₀ ⋯ aₙ₋₁)) ⟶ K / (a₀ ⋯ aₙ₋₁)` onto the mapping cone of

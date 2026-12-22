@@ -64,11 +64,18 @@ def seqSMul : ModuleCat.{v} R ⥤ ModuleTower.{v} R where
     rw [Functor.ofOpSequence_map_homOfLE_succ, Functor.ofOpSequence_map_homOfLE_succ]
     exact h
 
+/-- The structure map of `M ←a₀ M ←a₁ M ← ⋯` from the `(n + 1)`-st to the `n`-th term is
+multiplication by `aₙ`, as a morphism of `ModuleCat R`. -/
+@[simp]
+theorem seqSMul_obj_map_homOfLE_succ (M : ModuleCat.{v} R) (n : ℕ) :
+    ((seqSMul a).obj M).map (homOfLE (Nat.le_succ n)).op = (a n • 𝟙 M : M ⟶ M) :=
+  Functor.ofOpSequence_map_homOfLE_succ _ n
+
 /-- The transitions of `M ←a₀ M ←a₁ M ← ⋯` are the multiplications by the `aₙ`. -/
 @[simp]
 theorem seqSMul_transition (M : ModuleCat.{v} R) (n : ℕ) :
     ((seqSMul a).obj M).transition n = (a n • LinearMap.id : M →ₗ[R] M) := by
-  simp only [seqSMul, transition_def, Functor.ofOpSequence_map_homOfLE_succ]
+  rw [transition_def, seqSMul_obj_map_homOfLE_succ]
   -- `ModuleCat.hom_smul`, stated for the carrier `M` of the terms of the tower.
   rfl
 
@@ -108,8 +115,7 @@ def seqSMulToConst : seqSMul.{v} a ⟶ Functor.const ℕᵒᵖ where
     have h : (a n • 𝟙 M) ≫ ((∏ k ∈ range n, a k) • 𝟙 M) =
         ((∏ k ∈ range (n + 1), a k) • 𝟙 M) ≫ 𝟙 M := by
       rw [Linear.smul_comp, Category.id_comp, smul_smul, prod_range_succ_comm, Category.comp_id]
-    dsimp only [seqSMul]
-    rw [Functor.ofOpSequence_map_homOfLE_succ, Functor.const_obj_map]
+    rw [seqSMul_obj_map_homOfLE_succ, Functor.const_obj_map]
     exact h
   naturality M N f := by
     refine NatTrans.ext (funext fun n ↦ ?_)
@@ -141,12 +147,6 @@ private theorem smul_mk_succ (n : ℕ) :
       Localization.mk 1 (∏ k ∈ range n, a k) := by
   rw [Localization.smul_mk, Localization.mk_eq_mk_iff, Localization.r_iff_exists]
   exact ⟨1, by simp [prod_range_succ, mul_comm]⟩
-
-private theorem localizationSequentialCocone_ι_app_one (n : ℕ) :
-    ((Algebra.linearMap R (Localization S)).localizationSequentialCocone a).ι.app n (1 : R) =
-      Localization.mk 1 (∏ k ∈ range n, a k) := by
-  rw [LinearMap.localizationSequentialCocone_ι_app, ← IsLocalization.mk'_eq_mk',
-    Localization.mk_eq_mk']
 
 /-- The map from `Hom_R(S⁻¹R, Y)` to the limit of `Y ←a₀ Y ←a₁ Y ← ⋯` sending `φ` to the family of
 its values at the elements `1 / (a₀ ⋯ aₙ₋₁)` of `S⁻¹R`. -/
@@ -189,8 +189,8 @@ theorem localizationHomToLim_bijective
   · intro φ ψ hφ
     refine hc.hom_ext fun n ↦ ModuleCat.hom_ext (LinearMap.ext_ring ?_)
     have := congr_fun (congrArg Subtype.val hφ) n
-    rw [localizationHomToLim_apply_coe, localizationHomToLim_apply_coe,
-      ← localizationSequentialCocone_ι_app_one] at this
+    rw [localizationHomToLim_apply_coe, localizationHomToLim_apply_coe, Localization.mk_eq_mk',
+      ← LinearMap.localizationSequentialCocone_algebraLinearMap_ι_app] at this
     exact this
   · intro y
     let s : Limits.Cocone ((ModuleCat.of R R).smulSequence fun n ↦ (a n : R)) :=
@@ -206,8 +206,11 @@ theorem localizationHomToLim_bijective
             exact ((LinearMap.toSpanSingleton_apply R Y _ _).trans hy).trans
               ((LinearMap.toSpanSingleton_apply R Y _ _).trans (one_smul R _)).symm }
     refine ⟨hc.desc s, Subtype.ext (funext fun n ↦ ?_)⟩
-    refine (localizationHomToLim_apply_coe a Y _ n).trans
-      ((congrArg _ (localizationSequentialCocone_ι_app_one a n).symm).trans ?_)
+    have hn : Localization.mk 1 (∏ k ∈ range n, a k) =
+        ((Algebra.linearMap R (Localization S)).localizationSequentialCocone a).ι.app n
+          (1 : R) := by
+      rw [LinearMap.localizationSequentialCocone_algebraLinearMap_ι_app, Localization.mk_eq_mk']
+    refine (localizationHomToLim_apply_coe a Y _ n).trans ((congrArg _ hn).trans ?_)
     refine (ConcreteCategory.congr_hom (hc.fac s n) (1 : R)).trans ?_
     simp only [s, NatTrans.ofSequence_app]
     exact (LinearMap.toSpanSingleton_apply R Y _ _).trans (one_smul R _)
