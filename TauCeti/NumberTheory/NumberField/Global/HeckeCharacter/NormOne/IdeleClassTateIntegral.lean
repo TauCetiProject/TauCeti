@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.FiniteTateIntegral
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalUnfolding
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
-import TauCeti.NumberTheory.NumberField.Global.Ideles.ArchimedeanZetaIntegral
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
 import TauCeti.NumberTheory.NumberField.Global.Ideles.MeasurePreserving
 
@@ -391,6 +390,21 @@ theorem integral_eq_of_poisson_of_one_le
       Continuous fun x : ℝ ↦ (((ideleNorm c : ℝ≥0) : ℝ) : ℂ) ^ (x : ℂ) :=
     continuous_const.cpow Complex.continuous_ofReal fun _ ↦
       Complex.ofReal_mem_slitPlane.2 (coe_ideleNorm_pos c)
+  -- A Mellin integral `x ↦ ∫ W |·|^x` converging at `x = 1` and `x = 2` is continuous on `[1, 2]`.
+  have h_int {W : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ → ℂ}
+      (h₁ : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ ↦
+        W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ))
+        (m₁.prod (m₂.prod η)))
+      (h₂ : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ ↦
+        W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ) ^
+          ((2 : ℝ) : ℂ)) (m₁.prod (m₂.prod η))) :
+      ContinuousOn (fun x : ℝ ↦ ∫ q, W q *
+        (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ) ^ (x : ℂ)
+        ∂m₁.prod (m₂.prod η)) (Icc 1 2) :=
+    (continuousOn_integral_mul_cpow_of_integrable (fun _ ↦ coe_ideleNorm_pos _) one_lt_two
+      (by simpa only [Real.rpow_one] using h₁)
+      (by simpa only [Complex.ofReal_cpow (coe_ideleNorm_pos _).le] using h₂)).comp
+      Complex.continuous_ofReal.continuousOn fun y hy ↦ by simpa using hy
   -- The values for `x > 1`, with the partial L-value in place of the Euler product.
   have h_gt (y : ℝ) (hy : 1 < y) := h_val y (by simpa using hy)
   rcases hx.eq_or_lt with rfl | hx
@@ -399,21 +413,15 @@ theorem integral_eq_of_poisson_of_one_le
       (h_diff.continuous.comp hr).continuousOn
     refine ⟨h_one (h_left _ Complex.continuous_ofReal)
         (((continuous_const.mul (h_c k)).continuousOn.mul
-          ((continuousOn_integral_mul_ideleNorm_cpow one_lt_two (by simpa using hZ₁)
-            (hZ (2 : ℝ) (by simp))).comp Complex.continuous_ofReal.continuousOn
-            fun y hy ↦ by simpa using hy)).mul
+          (h_int hZ₁ (hZ (2 : ℝ) (by simp)))).mul
           (hL.mul continuousOn_const)) fun y hy ↦ ?_,
       h_one (h_left _ (continuous_const.sub Complex.continuous_ofReal))
         (((continuous_const.mul (h_c k')).continuousOn.mul
-          ((continuousOn_integral_mul_ideleNorm_cpow one_lt_two (by simpa using hZ₁')
-            (hZ' (2 : ℝ) (by simp))).comp Complex.continuous_ofReal.continuousOn
-            fun y hy ↦ by simpa using hy)).mul
+          (h_int hZ₁' (hZ' (2 : ℝ) (by simp)))).mul
           (hL.mul continuousOn_const)) fun y hy ↦ ?_⟩
-    · simp only [Pi.mul_apply]
-      rw [normOnePartialLValue_of_one_lt _ _ _ hy.1]
+    · simp only [Pi.mul_apply, normOnePartialLValue_of_one_lt _ _ _ hy.1]
       exact (h_gt y hy.1).1
-    · simp only [Pi.mul_apply]
-      rw [normOnePartialLValue_of_one_lt _ _ _ hy.1]
+    · simp only [Pi.mul_apply, normOnePartialLValue_of_one_lt _ _ _ hy.1]
       exact (h_gt y hy.1).2
   · rw [normOnePartialLValue_of_one_lt _ _ _ hx]
     exact h_gt x hx
