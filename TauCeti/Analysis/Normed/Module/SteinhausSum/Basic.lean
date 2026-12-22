@@ -62,6 +62,8 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
 * `TauCeti.steinhausMoment_circle_smul`: `@[simp]` invariance under coordinatewise `Circle`
   scalings.
 * `TauCeti.steinhausMoment_smul_le`: complex phase contraction for `1 ≤ p` and `‖c j‖ ≤ 1`.
+* `TauCeti.steinhausMoment_fin_cons_zero`, `TauCeti.steinhausMoment_le_fin_cons`: prepending
+  a zero coordinate preserves the moment, and suppressing a coordinate costs no factor for `1 ≤ p`.
 * `TauCeti.RadBound`, `TauCeti.radBound_iff`: finite Rademacher `p`-bound for a family of bounded
   complex linear maps and its defining characterization.
 * `TauCeti.RadBound.norm_le`: every operator in a family with `RadBound p S C` (`0 < p`) has
@@ -369,6 +371,26 @@ theorem steinhausMoment_update_smul_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : F
   split_ifs
   · exact hc
   · simp
+
+/-- Prepending a zero vector leaves the Steinhaus moment unchanged at every real exponent. -/
+@[simp]
+theorem steinhausMoment_fin_cons_zero (p : ℝ) {n : ℕ} (x : Fin n → E) :
+    steinhausMoment p (Fin.cons 0 x) = steinhausMoment p x := by
+  have hr := independentPhases_addCircle (ι := Fin (n + 1))
+  have hfull := hr.eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+    (Equiv.refl _) (Fin.cons 0 x) p
+  have htail := (hr.precomp (Fin.succ_injective n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+    (Equiv.refl _) x p
+  simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, smul_zero, zero_add,
+    Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] at hfull htail
+  exact (ENNReal.ofReal_eq_ofReal_iff (steinhausMoment_nonneg _) (steinhausMoment_nonneg _)).mp
+    (hfull.symm.trans htail)
+
+/-- Suppressing one independently randomized coordinate costs no factor for `1 ≤ p`. -/
+theorem steinhausMoment_le_fin_cons {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n → E) (y : E) :
+    steinhausMoment p x ≤ steinhausMoment p (Fin.cons y x) := by
+  simpa only [zero_smul, Fin.update_cons_zero, steinhausMoment_fin_cons_zero] using
+    steinhausMoment_update_smul_le hp (Fin.cons y x) 0 (c := 0) (by simp)
 
 /-- Each coordinate's norm is bounded by the Steinhaus `p`-th moment for `1 ≤ p`. -/
 theorem norm_le_steinhausMoment {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n → E) (i : Fin n) :

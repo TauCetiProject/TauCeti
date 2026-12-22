@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.InitialValue
-public import TauCeti.Analysis.Normed.Module.SteinhausSum.Cons
+public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
+
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Steinhaus randomization including the initial value
 
 Inserting an independent first sign absorbs the initial value of a Paley–Walsh path into
-a zero-start path. This preserves the spatial Lᵖ norm of its Steinhaus moment when the
-original initial value is randomized as a separate coordinate. Consequently either
+a zero-start path. This preserves the spatial Lᵖ seminorm of its Steinhaus moment when the
+original initial value is randomized as a separate coordinate. The phase and spatial exponents
+may differ. Consequently either
 one-sided phase-randomized cube estimate holds with exactly the same constant for paths
 with arbitrary initial value. In the upper estimate the initial randomized term can also
 be suppressed. This is the symmetrization needed for generation-randomized Haar shifts.
@@ -22,7 +25,9 @@ Paley–Walsh increments.
 
 The construction and the terminal-norm identity are those of
 `TauCeti.Probability.Martingale.PaleyWalsh.InitialValue`; only the independent randomization
-is changed from real signs to unit-circle phases.
+is changed from real signs to unit-circle phases. The one-sided equivalence and suppression
+bound adapt the real-sign formalization in
+`TauCeti.Analysis.Normed.Module.UMD.Randomized.InitialValue`.
 
 ## References
 
@@ -89,30 +94,28 @@ theorem eLpNorm_steinhausMoment_paleyWalsh_symmetrized
   have htail : MeasurePreserving (Fin.tail : (Fin (n + 1) → Bool) → (Fin n → Bool))
       (uniformOn Set.univ) (uniformOn Set.univ) := by
     simp_rw [Probability.uniformOn_univ_pi]
-    simpa [Function.comp_def, MeasurableEquiv.piFinSuccAbove, Fin.consEquiv] using
-      (measurePreserving_snd (μ := uniformOn (Set.univ : Set Bool))
-      (ν := Measure.pi fun _ : Fin n ↦ uniformOn (Set.univ : Set Bool))).comp
-        (measurePreserving_piFinSuccAbove
-          (fun _ : Fin (n + 1) ↦ uniformOn (Set.univ : Set Bool)) 0)
+    exact measurePreserving_pi_comp_embedding
+      (fun _ : Fin (n + 1) ↦ uniformOn (Set.univ : Set Bool)) (Fin.succEmb n)
   exact eLpNorm_comp_measurePreserving (g := fun ω : Fin n → Bool ↦
     ENNReal.ofReal (steinhausMoment p (Fin.cons x (fun i : Fin n ↦
       paleyWalshIncrement (finiteWordBits n) v i ω)))) (.of_discrete) htail
 
 /-- Either one-sided Steinhaus cube test on zero-start paths is equivalent to the test
 which independently randomizes the initial value together with the differences.
-The same constant works separately in each direction. -/
+The same constant works separately in each direction, with independent phase and spatial
+exponents. -/
 theorem paleyWalshCube_steinhaus_bound_zero_start_iff_with_initial_value
-    (upper : Bool) (p : ℝ) (C : ℝ≥0∞) :
+    (upper : Bool) (p : ℝ) (q C : ℝ≥0∞) :
     (∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E),
-      let D := eLpNorm (paleyWalshCube 0 v n) (.ofReal p) (uniformOn Set.univ)
+      let D := eLpNorm (paleyWalshCube 0 v n) q (uniformOn Set.univ)
       let R := eLpNorm (fun ω ↦ ENNReal.ofReal (steinhausMoment p (fun i : Fin n ↦
-        paleyWalshIncrement (finiteWordBits n) v i ω))) (.ofReal p) (uniformOn Set.univ)
+        paleyWalshIncrement (finiteWordBits n) v i ω))) q (uniformOn Set.univ)
       (if upper then R else D) ≤ C * (if upper then D else R)) ↔
     (∀ (n : ℕ) (x : E) (v : (k : ℕ) → (Fin k → Bool) → E),
-      let D := eLpNorm (paleyWalshCube x v n) (.ofReal p) (uniformOn Set.univ)
+      let D := eLpNorm (paleyWalshCube x v n) q (uniformOn Set.univ)
       let R := eLpNorm (fun ω ↦ ENNReal.ofReal (steinhausMoment p (Fin.cons x
         (fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n) v i ω))))
-          (.ofReal p) (uniformOn Set.univ)
+          q (uniformOn Set.univ)
       (if upper then R else D) ≤ C * (if upper then D else R)) := by
   constructor
   · intro h n x v
@@ -124,18 +127,20 @@ theorem paleyWalshCube_steinhaus_bound_zero_start_iff_with_initial_value
     simpa only [steinhausMoment_fin_cons_zero] using h n 0 v
 
 /-- An upper zero-start phase-randomized cube bound controls randomization of the
-differences by the terminal norm of a path with arbitrary initial value, with no loss. -/
+differences by the terminal norm of a path with arbitrary initial value, with no loss.
+The phase and spatial exponents may be chosen independently. -/
 theorem eLpNorm_steinhausMoment_paleyWalshIncrement_le_with_initial_value
-    {p : ℝ} (hp : 1 ≤ p) {C : ℝ≥0∞}
+    {p : ℝ} (hp : 1 ≤ p) {q C : ℝ≥0∞}
     (h : ∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E),
       eLpNorm (fun ω ↦ ENNReal.ofReal (steinhausMoment p (fun i : Fin n ↦
-        paleyWalshIncrement (finiteWordBits n) v i ω))) (.ofReal p) (uniformOn Set.univ) ≤
-      C * eLpNorm (paleyWalshCube 0 v n) (.ofReal p) (uniformOn Set.univ))
+        paleyWalshIncrement (finiteWordBits n) v i ω))) q (uniformOn Set.univ) ≤
+      C * eLpNorm (paleyWalshCube 0 v n) q (uniformOn Set.univ))
     (n : ℕ) (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) :
     eLpNorm (fun ω ↦ ENNReal.ofReal (steinhausMoment p (fun i : Fin n ↦
-      paleyWalshIncrement (finiteWordBits n) v i ω))) (.ofReal p) (uniformOn Set.univ) ≤
-      C * eLpNorm (paleyWalshCube x v n) (.ofReal p) (uniformOn Set.univ) := by
-  have ht := (paleyWalshCube_steinhaus_bound_zero_start_iff_with_initial_value true p C).mp h n x v
+      paleyWalshIncrement (finiteWordBits n) v i ω))) q (uniformOn Set.univ) ≤
+      C * eLpNorm (paleyWalshCube x v n) q (uniformOn Set.univ) := by
+  have ht :=
+    (paleyWalshCube_steinhaus_bound_zero_start_iff_with_initial_value true p q C).mp h n x v
   refine le_trans (eLpNorm_mono_eNorm (.of_discrete) (fun ω ↦ ?_)) ht
   simpa only [eNorm_eq_self] using ENNReal.ofReal_le_ofReal
     (steinhausMoment_le_fin_cons hp (fun i : Fin n ↦
