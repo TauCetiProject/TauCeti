@@ -34,7 +34,8 @@ sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`). For `a ≤ b
 The harmonic numbers are nonnegative (`TauCeti.harmonic_nonneg`) and increase
 (`TauCeti.harmonic_monotone`), and
 `a - b ≤ a * (H_a - H_b)` for all natural `a` and `b`, that is, `H_a - H_b ≥ (a - b) / a` for
-`a > 0` (`TauCeti.natCast_sub_le_mul_harmonic_sub`).
+`a > 0` (`TauCeti.natCast_sub_le_mul_harmonic_sub`). The first `n` harmonic numbers sum to
+`n H_n - n` (`TauCeti.sum_range_harmonic`).
 
 The alternating binomial sum `∑_{1 ≤ j ≤ n} (−1)^{j−1} C(n, j) / j` equals `H_n`
 (`TauCeti.ratCast_harmonic_eq_sum_range_choose`); this identity is adapted from
@@ -82,6 +83,17 @@ theorem harmonic_monotone : Monotone harmonic :=
 /-- The harmonic numbers are nonnegative. -/
 theorem harmonic_nonneg (n : ℕ) : 0 ≤ harmonic n := by
   simpa using harmonic_monotone n.zero_le
+
+/-- The first `n` harmonic numbers sum to `∑_{i < n} H_i = n H_n - n`. -/
+theorem sum_range_harmonic (n : ℕ) :
+    ∑ i ∈ Finset.range n, harmonic i = n * harmonic n - n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, harmonic_succ]
+    push_cast
+    field_simp
+    ring
 
 /-- For natural numbers `a` and `b`, the difference `H_a - H_b` is at least `(a - b) / a`;
 this is stated without division, so that it also holds for `a = 0`. -/
