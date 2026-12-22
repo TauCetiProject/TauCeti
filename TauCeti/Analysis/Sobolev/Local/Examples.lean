@@ -165,7 +165,7 @@ theorem not_memWkpLoc_two_norm (hp : 2 ≤ p) (h0 : (0 : ℂ) ∈ interior U) :
     refine Real.rpow_le_rpow (by positivity) ?_ (by norm_num)
     rw [norm_norm]
     -- The tangential direction `I * z` is orthogonal to `z`.
-    refine inv_norm_le_norm_fderiv_fderiv_norm hz0 (mul_ne_zero Complex.I_ne_zero hz0) ?_
+    refine inv_norm_le_norm_fderiv_fderiv_norm (mul_ne_zero Complex.I_ne_zero hz0) ?_
     simp only [Complex.inner, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
       Complex.conj_re, Complex.conj_im]
     ring
@@ -433,9 +433,7 @@ theorem memWkpLoc_one_log_norm_iff {Ω : Opens ℂ} (h0 : (0 : ℂ) ∈ Ω) :
     fun_prop
   -- Pointwise, the weak derivative of `log ‖z‖` has norm `‖z‖⁻¹`, both sides being `0` at `0`.
   have hnorm (z : ℂ) : ‖(‖z‖ ^ 2)⁻¹ • innerSL ℝ z‖ = ‖z‖⁻¹ := by
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp
-    rw [← (hasFDerivAt_log_norm_of_ne hz).fderiv, norm_fderiv_log_norm_of_ne hz]
+    rw [← fderiv_log_norm, norm_fderiv_log_norm]
   simp only [memWkpLoc_succ_iff_of_isOpen, memWkpLoc_zero_iff]
   rw [← memLpLoc_norm_inv_iff hU]
   constructor

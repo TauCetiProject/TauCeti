@@ -301,7 +301,7 @@ theorem HasWeakFDerivOn.neg_finrank_lt_sub_one_mul_of_integrableOn [Nontrivial E
     refine hint.congr ?_
     filter_upwards [ae_restrict_of_ae hae', ae_restrict_mem measurableSet_ball,
       ae_restrict_of_ae (Measure.ae_ne μ (0 : E))] with x hx hxb hx0
-    rw [hx ⟨hxb, hx0⟩, norm_fderiv_norm_rpow_of_ne s hx0,
+    rw [hx ⟨hxb, hx0⟩, norm_fderiv_norm_rpow s (.inl hx0),
       Real.mul_rpow (abs_nonneg s) (Real.rpow_nonneg (norm_nonneg x) _),
       ← Real.rpow_mul (norm_nonneg x)]
   have hpos : (0 : ℝ) < |s| ^ p := Real.rpow_pos_of_pos (abs_pos.2 hs0) _
