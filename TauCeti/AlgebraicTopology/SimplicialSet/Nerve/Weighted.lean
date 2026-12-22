@@ -7,48 +7,52 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Over
-public import TauCeti.AlgebraicTopology.SimplicialSet.Pullback
+import TauCeti.AlgebraicTopology.SimplicialSet.FrontFace
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # The weighted nerve of a diagram of simplicial sets
 
-For a functor `Φ : B ⥤ SSet` on a category `B`, the weighted nerve `SSet.weightedNerve Φ` is the
-simplicial set whose `n`-simplices are the strings `b₀ ⟶ ⋯ ⟶ bₙ` of composable arrows of `B` with
-maps `τ_j : Δ[j] ⟶ Φ.obj b_j` for `0 ≤ j ≤ n`, such that for `i ≤ j` the map `τ_i` followed by
-`Φ.obj b_i ⟶ Φ.obj b_j` is the restriction of `τ_j` to the face of the first `i + 1` vertices. It
-is a simplicial set over the nerve of `B` whose fibre over `b` is `Φ.obj b`, and a model of the
-Grothendieck construction of a strict diagram: an edge from `(b, x)` to `(b', y)` is a morphism
-`f : b ⟶ b'` with an edge from the image of `x` under `Φ.map f` to `y`.
+For a functor `Φ : B ⥤ SSet` on a category `B`, the weighted nerve `Φ.weightedNerve`
+(`CategoryTheory.Functor.weightedNerve`) is the simplicial set whose `n`-simplices are the strings
+`b₀ ⟶ ⋯ ⟶ bₙ` of composable arrows of `B` with maps `τ_j : Δ[j] ⟶ Φ.obj b_j` for `0 ≤ j ≤ n`, such
+that for `i ≤ j` the map `τ_i` followed by `Φ.obj b_i ⟶ Φ.obj b_j` is the restriction of `τ_j` to
+the face of the first `i + 1` vertices. It is a simplicial set over the nerve of `B` whose fibre
+over `b` is `Φ.obj b`, and a model of the Grothendieck construction of a strict diagram: an edge
+from `(b, x)` to `(b', y)` is a morphism `f : b ⟶ b'` with an edge from the image of `x` under
+`Φ.map f` to `y`.
 
 By the Yoneda lemma a map `Δ[j] ⟶ Φ.obj b_j` is a `j`-simplex of `Φ.obj b_j`. The simplices are
-defined with these simplices (`SSet.weightedNerve.Simplex`), on which the simplicial operators
-compute, and `SSet.weightedNerve.simplexEquiv` translates to maps out of standard simplices.
+defined with these simplices (`weightedNerve.Simplex`), on which the simplicial operators compute,
+and `weightedNerve.simplexEquiv` translates to maps out of standard simplices.
 
 For `B` with objects in `Type u` and morphisms in `Type v` the nerve of `B` is in `SSet.{max u v}`,
 so the values of the diagrams are in `SSet.{max u v}` as well.
 
 ## Main definitions
 
-* `SSet.weightedNerve Φ`: the weighted nerve, with its projection `SSet.weightedNerve.π Φ` to
-  `nerve B`.
-* `SSet.weightedNerve.simplexEquiv`: its simplices as strings with families of maps.
-* `SSet.weightedNerve.map`: the map induced by a natural transformation of diagrams.
-* `SSet.weightedNerve.baseChange`: the map induced by a functor to the indexing category.
-* `SSet.weightedNerve.ι`, `SSet.weightedNerve.fiberIso`: the inclusion of `Φ.obj b`, and the
-  isomorphism of the fibre over `b` with it.
-* `SSet.weightedNerve.vertexEquiv`, `SSet.weightedNerve.edgeEquiv`: the vertices and the edges.
-* `SSet.weightedNerve.constIso`: the weighted nerve of a constant diagram is a product.
-* `SSet.overPullback p`: for `p : E ⟶ nerve B`, the diagram `b ↦ E ×_{N(B)} N(B/b)`.
-* `SSet.toWeightedNerve p`: the comparison map from `E` to the weighted nerve of this diagram.
+The names below that start with `weightedNerve` are in the namespace `CategoryTheory.Functor`.
+
+* `weightedNerve Φ`: the weighted nerve, with its projection `weightedNerve.π Φ` to `nerve B`.
+* `weightedNerve.simplexEquiv`: its simplices as strings with families of maps.
+* `weightedNerve.map`: the map induced by a natural transformation of diagrams.
+* `weightedNerve.baseChange`: the map induced by a functor to the indexing category.
+* `weightedNerve.ι`, `weightedNerve.fiberIso`: the inclusion of `Φ.obj b`, and the isomorphism of
+  the fibre over `b` with it.
+* `weightedNerve.vertexEquiv`, `weightedNerve.edgeEquiv`: the vertices and the edges.
+* `weightedNerve.constIso`: the weighted nerve of a constant diagram is a product.
+* `SSet.toWeightedNerve p`: for `p : E ⟶ nerve B`, the comparison map from `E` to the weighted nerve
+  of the diagram `SSet.overPullback p`, which is `b ↦ E ×_{N(B)} N(B/b)`.
 
 ## Main results
 
-* `SSet.weightedNerve.isPullback_baseChange`: the weighted nerve of `U ⋙ Φ` is the pullback of the
+* `weightedNerve.isPullback_baseChange`: the weighted nerve of `U ⋙ Φ` is the pullback of the
   weighted nerve of `Φ` along `nerveMap U`.
-* `SSet.weightedNerve.fiberIso_hom_naturality`: the isomorphism of the fibres is natural in `Φ`.
-* `SSet.weightedNerve.isIso_ι`: over a category with one object and one morphism the weighted nerve
-  is the value of the diagram.
+* `weightedNerve.baseChange_id`, `weightedNerve.baseChange_comp`: base change along the identity and
+  along a composite.
+* `weightedNerve.fiberIso_hom_naturality`: the isomorphism of the fibres is natural in `Φ`.
+* `weightedNerve.isIso_ι`: over a category with one object and one morphism the weighted nerve is
+  the value of the diagram.
 * `SSet.toWeightedNerve_π`: the comparison map is a map over `nerve B`.
 
 ## References
@@ -60,46 +64,21 @@ so the values of the diagrams are in `SSet.{max u v}` as well.
 
 public section
 
-open CategoryTheory Limits Opposite Simplicial MonoidalCategory CartesianMonoidalCategory
+open CategoryTheory Limits Opposite Simplicial MonoidalCategory CartesianMonoidalCategory SSet
 
-universe w v u
+universe v u
 
-namespace SSet
+namespace CategoryTheory.Functor
 
 variable {B : Type u} [Category.{v} B]
 
 namespace weightedNerve
 
-/-- The front face of full dimension of a simplex is the simplex. -/
-private lemma map_subinterval_self (X : SSet.{w}) {n : ℕ} (h : 0 + n ≤ n) (x : X _⦋n⦌) :
-    X.map (SimplexCategory.subinterval 0 n h).op x = x :=
-  congr(X.map (Quiver.Hom.op $(TauCeti.SimplexCategory.subinterval_zero_eq_id h)) x).trans
-    (Functor.map_id_apply _ _ _)
-
-/-- A front face of a front face is a front face. -/
-private lemma map_subinterval_map_subinterval (X : SSet.{w}) {i j n : ℕ} (h : 0 + i ≤ j)
-    (h' : 0 + j ≤ n) (x : X _⦋n⦌) :
-    X.map (SimplexCategory.subinterval 0 i h).op (X.map (SimplexCategory.subinterval 0 j h').op x) =
-      X.map (SimplexCategory.subinterval 0 i (by omega)).op x := by
-  rw [← Functor.map_comp_apply, ← op_comp,
-    TauCeti.SimplexCategory.subinterval_comp_subinterval 0 i 0 0 h h' rfl]
-
-/-- The front face at `j` of the reindexing of a simplex along `f` is the reindexing of the front
-face at `f j`. -/
-private lemma map_restrictFront_map_subinterval (X : SSet.{w}) {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
-    (j : Fin (m + 1)) (x : X _⦋n⦌) :
-    X.map (SimplexCategory.restrictFront f j).op (X.map (SimplexCategory.subinterval 0
-      (f.toOrderHom j) ((Nat.zero_add _).trans_le (f.toOrderHom j).is_le)).op x) =
-      X.map (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op
-        (X.map f.op x) := by
-  rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
-    SimplexCategory.restrictFront_comp_subinterval]
-
 /-- An `n`-simplex of the weighted nerve of `Φ : B ⥤ SSet`: a string `b₀ ⟶ ⋯ ⟶ bₙ` of composable
 arrows of `B` and, for each `j`, a `j`-simplex of `Φ.obj b_j`, that is a map `Δ[j] ⟶ Φ.obj b_j`. For
 `i ≤ j`, the map `Φ.obj b_i ⟶ Φ.obj b_j` sends the `i`-simplex to the front face `0, …, i` of the
-`j`-simplex. See `SSet.weightedNerve.simplexEquiv` for the description by maps out of standard
-simplices. -/
+`j`-simplex. See `CategoryTheory.Functor.weightedNerve.simplexEquiv` for the description by maps out
+of standard simplices. -/
 structure Simplex (Φ : B ⥤ SSet.{max u v}) (n : ℕ) where
   /-- The underlying string of composable arrows. -/
   base : ComposableArrows B n
@@ -152,6 +131,7 @@ def map {m : ℕ} (s : Simplex Φ n) (f : ⦋m⦌ ⟶ ⦋n⦌) : Simplex Φ m wh
     rw [← SimplexCategory.subinterval_comp_restrictFront f h, h₄] at h₃
     exact h₂.trans ((congrArg _ h₁).trans h₃.symm)
 
+@[simp]
 lemma map_id (s : Simplex Φ n) : s.map (𝟙 ⦋n⦌) = s :=
   mk_congr fun j ↦ (congr((Φ.obj (s.base.obj j)).map
     $(congrArg Quiver.Hom.op (SimplexCategory.restrictFront_id j)) (s.fib j))).trans
@@ -181,7 +161,7 @@ open weightedNerve
 /-- The weighted nerve of a diagram `Φ : B ⥤ SSet` of simplicial sets. Its `n`-simplices are the
 strings `b₀ ⟶ ⋯ ⟶ bₙ` of composable arrows of `B` with maps `Δ[j] ⟶ Φ.obj b_j` for `0 ≤ j ≤ n`,
 compatible with the arrows of the string and the inclusions of the front faces; see
-`SSet.weightedNerve.Simplex`. -/
+`CategoryTheory.Functor.weightedNerve.Simplex`. -/
 -- As for `nerve`, the type of simplices must reduce, so that their components can be accessed.
 @[expose]
 def weightedNerve (Φ : B ⥤ SSet.{max u v}) : SSet.{max u v} where
@@ -255,17 +235,17 @@ def simplexEquiv (n : ℕ) :
       Σ b : ComposableArrows B n, {τ : ∀ j : Fin (n + 1), Δ[j] ⟶ Φ.obj (b.obj j) //
         ∀ ⦃i j : Fin (n + 1)⦄ (h : i ≤ j), τ i ≫ Φ.map (b.map (homOfLE h)) =
           stdSimplex.map (SimplexCategory.subinterval 0 i (by simpa using h)) ≫ τ j} where
-  toFun s := ⟨s.base, fun j ↦ yonedaEquiv.symm (s.fib j), fun i j h ↦ by
-    rw [yonedaEquiv_symm_comp, ← yonedaEquiv_symm_map]
+  toFun s := ⟨s.base, fun j ↦ SSet.yonedaEquiv.symm (s.fib j), fun i j h ↦ by
+    rw [SSet.yonedaEquiv_symm_comp, ← SSet.yonedaEquiv_symm_map]
     exact congrArg _ (s.map_app_fib h)⟩
   invFun p :=
     { base := p.1
-      fib j := yonedaEquiv (p.2.val j)
+      fib j := SSet.yonedaEquiv (p.2.val j)
       map_app_fib {i j} h := by
-        rw [yonedaEquiv_naturality, ← p.2.property h, yonedaEquiv_comp] }
-  left_inv s := by exact Simplex.mk_congr fun j ↦ yonedaEquiv.apply_symm_apply _
+        rw [SSet.yonedaEquiv_naturality, ← p.2.property h, SSet.yonedaEquiv_comp] }
+  left_inv s := by exact Simplex.mk_congr fun j ↦ SSet.yonedaEquiv.apply_symm_apply _
   right_inv p := Sigma.ext rfl (heq_of_eq (Subtype.ext (funext fun j ↦
-    yonedaEquiv.symm_apply_apply _)))
+    SSet.yonedaEquiv.symm_apply_apply _)))
 
 @[simp]
 lemma simplexEquiv_apply_fst {n : ℕ} (s : (weightedNerve Φ) _⦋n⦌) :
@@ -273,7 +253,7 @@ lemma simplexEquiv_apply_fst {n : ℕ} (s : (weightedNerve Φ) _⦋n⦌) :
 
 @[simp]
 lemma simplexEquiv_apply_snd_coe {n : ℕ} (s : (weightedNerve Φ) _⦋n⦌) (j : Fin (n + 1)) :
-    (simplexEquiv Φ n s).2.val j = yonedaEquiv.symm (s.fib j) := (rfl)
+    (simplexEquiv Φ n s).2.val j = SSet.yonedaEquiv.symm (s.fib j) := (rfl)
 
 @[simp]
 lemma simplexEquiv_symm_apply_base {n : ℕ} (p) :
@@ -281,7 +261,7 @@ lemma simplexEquiv_symm_apply_base {n : ℕ} (p) :
 
 @[simp]
 lemma simplexEquiv_symm_apply_fib {n : ℕ} (p) (j : Fin (n + 1)) :
-    ((simplexEquiv Φ n).symm p).fib j = yonedaEquiv (p.2.val j) := (rfl)
+    ((simplexEquiv Φ n).symm p).fib j = SSet.yonedaEquiv (p.2.val j) := (rfl)
 
 /-- A simplicial operator `f` sends the family `τ` to the family whose `j`-th member is the map
 `Δ[j] ⟶ Δ[f j]` that `f` induces, followed by `τ (f j)`. -/
@@ -290,7 +270,7 @@ lemma simplexEquiv_map_snd_coe {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (s : (weigh
     (simplexEquiv Φ m ((weightedNerve Φ).map f.op s)).2.val j =
       stdSimplex.map (SimplexCategory.restrictFront f j) ≫
         (simplexEquiv Φ n s).2.val (f.toOrderHom j) :=
-  yonedaEquiv_symm_map _ _
+  SSet.yonedaEquiv_symm_map _ _
 
 end Hom
 
@@ -321,6 +301,19 @@ lemma baseChange_app_fib {n : SimplexCategoryᵒᵖ} (s : (weightedNerve (U ⋙ 
 @[reassoc]
 lemma map_whiskerLeft_baseChange (α : Φ ⟶ Ψ) :
     map (Functor.whiskerLeft U α) ≫ baseChange Ψ U = baseChange Φ U ≫ map α := (rfl)
+
+variable (Φ) in
+/-- Base change along the identity functor is the map induced by the unitor `𝟭 B ⋙ Φ ≅ Φ`. -/
+@[simp]
+lemma baseChange_id : baseChange Φ (𝟭 B) = map Φ.leftUnitor.hom := (rfl)
+
+variable (Φ) in
+/-- Base change along `V ⋙ U` is base change along `U` after base change along `V`, up to the
+associator `(V ⋙ U) ⋙ Φ ≅ V ⋙ U ⋙ Φ`. -/
+@[reassoc]
+lemma baseChange_comp {B'' : Type u} [Category.{v} B''] (V : B'' ⥤ B') :
+    baseChange Φ (V ⋙ U) =
+      map (Functor.associator V U Φ).hom ≫ baseChange (U ⋙ Φ) V ≫ baseChange Φ U := (rfl)
 
 variable (Φ) in
 /-- The weighted nerve of `U ⋙ Φ` is the pullback of the weighted nerve of `Φ` along the map of
@@ -369,7 +362,7 @@ lemma ι_app_fib (b : B) {n : SimplexCategoryᵒᵖ} (x : (Φ.obj b).obj n) (j :
 /-- The last simplex of the family of `ι Φ b x` is `x`. -/
 lemma ι_app_fib_last (b : B) {n : ℕ} (x : (Φ.obj b) _⦋n⦌) :
     dsimp% ((ι Φ b).app (op ⦋n⦌) x).fib (Fin.last n) = x :=
-  map_subinterval_self (Φ.obj b) _ x
+  map_subinterval_self (Φ.obj b) x
 
 @[reassoc (attr := simp)]
 lemma ι_map (α : Φ ⟶ Ψ) (b : B) : ι Φ b ≫ map α = α.app b ≫ ι Ψ b :=
@@ -377,7 +370,7 @@ lemma ι_map (α : Φ ⟶ Ψ) (b : B) : ι Φ b ≫ map α = α.app b ≫ ι Ψ 
     Simplex.mk_congr fun _ ↦ (α.app b).naturality_apply _ x
 
 @[reassoc (attr := simp)]
-lemma ι_π (b : B) : ι Φ b ≫ π Φ = const (nerveEquiv.symm b) := (rfl)
+lemma ι_π (b : B) : ι Φ b ≫ π Φ = SSet.const (nerveEquiv.symm b) := (rfl)
 
 lemma ι_app_injective (b : B) (n : SimplexCategoryᵒᵖ) : Function.Injective ((ι Φ b).app n) := by
   intro x y h
@@ -429,11 +422,8 @@ lemma fiberIso_hom_ι (b : B) :
 lemma fiberIso_hom_naturality (α : Φ ⟶ Ψ) (b : B) :
     fiber.map (map α) (map_π α) (nerveEquiv.symm b) ≫ (fiberIso Ψ b).hom =
       (fiberIso Φ b).hom ≫ α.app b := by
-  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq, ← cancel_mono (Subcomplex.ι _),
-    Category.assoc, Category.assoc]
-  exact (congrArg ((fiberIso Φ b).inv ≫ ·) (fiber.map_ι (map α) (map_π α) _)).trans
-    ((fiberIso_inv_ι_assoc _ _).trans ((ι_map α b).trans
-      (congrArg (α.app b ≫ ·) (fiberIso_inv_ι b).symm)))
+  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq, ← cancel_mono (Subcomplex.ι _)]
+  simp [fiber.map_ι (map α) (map_π α) (nerveEquiv.symm b)]
 
 /-- Over a category with at most one object and no nonidentity morphism, the weighted nerve of a
 diagram is its value at an object. -/
@@ -472,6 +462,8 @@ lemma vertexEquiv_ι_app (b : B) (x : (Φ.obj b) _⦋0⦌) :
   (vertexEquiv Φ).apply_symm_apply ⟨b, x⟩
 
 /-- The source of a `1`-simplex of the weighted nerve. -/
+-- The priority is higher than that of `vertexEquiv_apply`.
+@[simp high]
 lemma vertexEquiv_δ_one (s : (weightedNerve Φ) _⦋1⦌) :
     vertexEquiv Φ ((weightedNerve Φ).δ 1 s) = ⟨s.base.obj 0, s.fib 0⟩ :=
   Sigma.ext rfl (heq_of_eq (.trans
@@ -480,28 +472,25 @@ lemma vertexEquiv_δ_one (s : (weightedNerve Φ) _⦋1⦌) :
     (Functor.map_id_apply _ _ _)))
 
 /-- The target of a `1`-simplex of the weighted nerve. -/
+-- The priority is higher than that of `vertexEquiv_apply`.
+@[simp high]
 lemma vertexEquiv_δ_zero (s : (weightedNerve Φ) _⦋1⦌) :
     vertexEquiv Φ ((weightedNerve Φ).δ 0 s) =
       ⟨s.base.obj 1, (Φ.obj (s.base.obj 1)).δ 0 (s.fib 1)⟩ := by
   have : SimplexCategory.restrictFront (SimplexCategory.δ (0 : Fin 2)) 0 =
       SimplexCategory.δ (0 : Fin 2) := by
-    ext v : 3
-    fin_cases v
-    exact Fin.ext (SimplexCategory.val_restrictFront_toOrderHom_apply _ _ _)
+    refine .trans ?_ ((SimplexCategory.restrictFront_comp_subinterval (SimplexCategory.δ 0) 0).trans
+      (by simp))
+    exact (Category.comp_id _).symm.trans
+      congr(_ ≫ $((TauCeti.SimplexCategory.subinterval_zero_eq_id (n := 1) le_rfl).symm))
   exact Sigma.ext rfl (heq_of_eq congr((Φ.obj (s.base.obj 1)).map (Quiver.Hom.op $this) (s.fib 1)))
-
-private lemma subinterval_zero_zero_one :
-    SimplexCategory.subinterval 0 0 (Nat.zero_le 1) = SimplexCategory.δ (1 : Fin 2) := by
-  ext v
-  fin_cases v
-  rfl
 
 /-- The `1`-simplex in the family of a `1`-simplex of the weighted nerve starts at the image of the
 vertex in the family. -/
 lemma map_hom_app_fib_zero (s : (weightedNerve Φ) _⦋1⦌) :
     (Φ.map s.base.hom).app _ (s.fib 0) = (Φ.obj (s.base.obj 1)).δ 1 (s.fib 1) :=
   (s.map_app_fib (i := 0) (j := 1) (Fin.zero_le _)).trans
-    congr((Φ.obj (s.base.obj 1)).map (Quiver.Hom.op $subinterval_zero_zero_one) (s.fib 1))
+    (map_subinterval_eq_δ_last _ (s.fib 1))
 
 variable {b b' : B} {x : (Φ.obj b) _⦋0⦌} {y : (Φ.obj b') _⦋0⦌}
 
@@ -517,15 +506,14 @@ def edgeMk (f : b ⟶ b') (e : (Φ.obj b').Edge ((Φ.map f).app _ x) y) :
         | ⟨0, _⟩ => x
         | ⟨1, _⟩ => e.edge
       map_app_fib {i j} h := by
-        have key (c : B) {n : ℕ} (h : 0 + n ≤ n) (z : (Φ.obj c) _⦋n⦌) :
-            (Φ.map (𝟙 c)).app _ z = (Φ.obj c).map (SimplexCategory.subinterval 0 n h).op z := by
+        have key (c : B) {n : ℕ} (z : (Φ.obj c) _⦋n⦌) : (Φ.map (𝟙 c)).app _ z =
+            (Φ.obj c).map (SimplexCategory.subinterval 0 n (Nat.zero_add n).le).op z := by
           rw [map_subinterval_self, Φ.map_id, NatTrans.id_app, ConcreteCategory.id_apply]
         match i, j, h with
-        | ⟨0, _⟩, ⟨0, _⟩, _ => exact key b _ x
+        | ⟨0, _⟩, ⟨0, _⟩, _ => exact key b x
         | ⟨0, _⟩, ⟨1, _⟩, _ =>
-          refine e.src_eq.symm.trans ?_
-          exact congr((Φ.obj b').map (Quiver.Hom.op $(subinterval_zero_zero_one.symm)) e.edge)
-        | ⟨1, _⟩, ⟨1, _⟩, _ => exact key b' _ e.edge }
+          exact e.src_eq.symm.trans (map_subinterval_eq_δ_last _ e.edge).symm
+        | ⟨1, _⟩, ⟨1, _⟩, _ => exact key b' e.edge }
     (by
       exact (vertexEquiv Φ).injective ((vertexEquiv_δ_one _).trans (vertexEquiv_ι_app b x).symm))
     (by
@@ -604,7 +592,7 @@ def constProj : weightedNerve ((Functor.const B).obj X) ⟶ X where
   naturality _ _ f := ConcreteCategory.hom_ext _ _ fun s ↦ by
     have h₁ : s.fib (f.unop.toOrderHom (Fin.last _)) = _ := s.map_app_fib (Fin.le_last _)
     exact (congrArg _ h₁).trans ((map_restrictFront_map_subinterval X f.unop _ _).trans
-      (map_subinterval_self X _ _))
+      (map_subinterval_self X _))
 
 @[simp]
 lemma constProj_app {n : SimplexCategoryᵒᵖ} (s : (weightedNerve ((Functor.const B).obj X)).obj n) :
@@ -617,15 +605,15 @@ private lemma isIso_lift_constProj :
   rw [isIso_iff_bijective]
   constructor
   · rintro ⟨b, x, hx⟩ ⟨b', y, hy⟩ h
-    obtain rfl : b = b' := congrArg Prod.snd h
+    obtain rfl : b = b' := congrArg _root_.Prod.snd h
     exact Simplex.mk_congr fun j ↦ (hx (Fin.le_last j)).trans
-      ((congrArg _ (congrArg Prod.fst h)).trans (hy (Fin.le_last j)).symm)
+      ((congrArg _ (congrArg _root_.Prod.fst h)).trans (hy (Fin.le_last j)).symm)
   · rintro ⟨x, b⟩
     exact ⟨{ base := b
              fib j := X.map
               (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op x
              map_app_fib _ := (map_subinterval_map_subinterval X _ _ x).symm },
-      Prod.ext (map_subinterval_self X _ x) rfl⟩
+      _root_.Prod.ext (map_subinterval_self X x) rfl⟩
 
 variable (B) in
 /-- The weighted nerve of the constant diagram at `X` is the product of `X` with the nerve of the
@@ -646,52 +634,13 @@ end Const
 
 end weightedNerve
 
-section OverPullback
+end CategoryTheory.Functor
 
-variable {E : SSet.{max u v}} (p : E ⟶ nerve B)
+namespace SSet
 
-/-- For a simplicial set `E` over the nerve of `B`, the diagram that sends an object `b` to the
-pullback of `E` along the nerve of the forgetful functor `Over b ⥤ B`. A morphism `f` acts by
-composition with `f` on the objects over `b`. -/
-@[expose, simps obj]
-noncomputable def overPullback : B ⥤ SSet.{max u v} where
-  obj b := pullback p (nerve.overForget b)
-  map f := pullback.map _ _ _ _ (𝟙 E) (nerveMap (Over.map f)) (𝟙 _) (by simp) (by simp)
-  map_id b := by
-    ext : 1 <;> simp [Over.mapId_eq]
-  map_comp f g := by
-    ext : 1 <;> simp [Over.mapComp_eq]
+open FunctorToTypes
 
-@[reassoc, simp]
-lemma overPullback_map_fst {b b' : B} (f : b ⟶ b') :
-    (overPullback p).map f ≫ pullback.fst p (nerve.overForget b') = pullback.fst _ _ :=
-  (pullback.lift_fst _ _ _).trans (Category.comp_id _)
-
-@[reassoc, simp]
-lemma overPullback_map_snd {b b' : B} (f : b ⟶ b') :
-    (overPullback p).map f ≫ pullback.snd p (nerve.overForget b') =
-      pullback.snd _ _ ≫ nerveMap (Over.map f) :=
-  pullback.lift_snd _ _ _
-
-/-- The action of the diagram `overPullback p` on pairs of simplices. -/
-private lemma overPullback_map_pullbackMk {b b' : B} (f : b ⟶ b') {n : ℕ} (x : E _⦋n⦌)
-    (y : ComposableArrows (Over b) n) (h) :
-    ((overPullback p).map f).app _ (pullbackMk (f := p) (g := nerve.overForget b) x y h) =
-      pullbackMk (g := nerve.overForget b') x (y ⋙ Over.map f) (h.trans
-        congr(($(nerveMap_overMap_comp_overForget f)).app (op ⦋n⦌) y).symm) := by
-  refine pullback_app_ext ?_ ?_
-  · exact congr(($(overPullback_map_fst p f)).app _ _).trans
-      ((fst_app_pullbackMk _ _ _).trans (fst_app_pullbackMk _ _ _).symm)
-  · refine congr(($(overPullback_map_snd p f)).app _ _).trans ?_
-    exact (congrArg ((nerveMap (Over.map f)).app _) (snd_app_pullbackMk _ _ _)).trans
-      (snd_app_pullbackMk _ _ _).symm
-
-/-- Equal pairs of simplices give equal simplices of the pullback. -/
-private lemma pullbackMk_congr {X Y Z : SSet.{w}} {f : X ⟶ Z} {g : Y ⟶ Z} {n : ℕ}
-    {x x' : X _⦋n⦌} {y y' : Y _⦋n⦌} (hx : x = x') (hy : y = y') (h : f.app _ x = g.app _ y) :
-    pullbackMk x y h = pullbackMk x' y' (hx ▸ hy ▸ h) := by
-  subst hx hy
-  rfl
+variable {B : Type u} [Category.{v} B] {E : SSet.{max u v}} (p : E ⟶ nerve B)
 
 /-- The `j`-th simplex in the family of the image of `σ` under `toWeightedNerve p`. -/
 private noncomputable def toWeightedNerveFib {n : ℕ} (σ : E _⦋n⦌) (j : Fin (n + 1)) :
@@ -700,23 +649,13 @@ private noncomputable def toWeightedNerveFib {n : ℕ} (σ : E _⦋n⦌) (j : Fi
     ((p.app _ σ).frontOver j) ((p.naturality_apply _ σ).trans
       (ComposableArrows.overForget_app_frontOver _ j).symm)
 
-private lemma fst_app_toWeightedNerveFib {n : ℕ} (σ : E _⦋n⦌) (j : Fin (n + 1)) :
-    (pullback.fst p (nerve.overForget _)).app _ (toWeightedNerveFib p σ j) =
-      E.map (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op σ :=
-  fst_app_pullbackMk _ _ _
-
-private lemma snd_app_toWeightedNerveFib {n : ℕ} (σ : E _⦋n⦌) (j : Fin (n + 1)) :
-    (pullback.snd p (nerve.overForget _)).app _ (toWeightedNerveFib p σ j) =
-      (p.app _ σ).frontOver j :=
-  snd_app_pullbackMk _ _ _
-
 private lemma map_toWeightedNerveFib {n : ℕ} (σ : E _⦋n⦌) {i j : Fin (n + 1)} (h : i ≤ j) :
     ((overPullback p).map ((p.app _ σ).map (homOfLE h))).app _ (toWeightedNerveFib p σ i) =
       ((overPullback p).obj ((p.app _ σ).obj j)).map
         (SimplexCategory.subinterval 0 i (by simpa using h)).op (toWeightedNerveFib p σ j) := by
   refine (overPullback_map_pullbackMk p _ _ _ _).trans ?_
   refine Eq.trans ?_ (map_pullbackMk _ _ _ _).symm
-  exact pullbackMk_congr (weightedNerve.map_subinterval_map_subinterval E _ _ σ).symm
+  exact pullbackMk_congr (map_subinterval_map_subinterval E _ _ σ).symm
     (ComposableArrows.frontOver_comp_map (p.app _ σ) h) _
 
 private lemma toWeightedNerveFib_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (σ : E _⦋n⦌) (j : Fin (m + 1))
@@ -727,13 +666,13 @@ private lemma toWeightedNerveFib_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (σ :
         (SimplexCategory.restrictFront f j).op (toWeightedNerveFib p σ (f.toOrderHom j)) := by
   refine (overPullback_map_pullbackMk p _ _ _ _).trans ?_
   refine Eq.trans ?_ (map_pullbackMk _ _ _ _).symm
-  exact pullbackMk_congr (weightedNerve.map_restrictFront_map_subinterval E f j σ).symm
+  exact pullbackMk_congr (map_restrictFront_map_subinterval E f j σ).symm
     ((ComposableArrows.frontOver_comp_map_eqToHom h j).trans
       (ComposableArrows.frontOver_whiskerLeft (p.app _ σ) f j)) _
 
 /-- The image of an `n`-simplex `σ` under `toWeightedNerve p`. -/
 private noncomputable def toWeightedNerveSimplex {n : ℕ} (σ : E _⦋n⦌) :
-    weightedNerve.Simplex (overPullback p) n where
+    Functor.weightedNerve.Simplex (overPullback p) n where
   base := p.app _ σ
   fib := toWeightedNerveFib p σ
   map_app_fib := map_toWeightedNerveFib p σ
@@ -741,20 +680,20 @@ private noncomputable def toWeightedNerveSimplex {n : ℕ} (σ : E _⦋n⦌) :
 private lemma toWeightedNerveSimplex_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (σ : E _⦋n⦌) :
     toWeightedNerveSimplex p (E.map f.op σ) = (toWeightedNerveSimplex p σ).map f := by
   have h : p.app _ (E.map f.op σ) = (nerve B).map f.op (p.app _ σ) := p.naturality_apply f.op σ
-  refine weightedNerve.Simplex.ext h fun j ↦ ?_
-  rw [weightedNerve.Simplex.map_fib]
+  refine Functor.weightedNerve.Simplex.ext h fun j ↦ ?_
+  rw [Functor.weightedNerve.Simplex.map_fib]
   exact toWeightedNerveFib_map p f σ j h
 
 /-- The comparison map from a simplicial set `E` over the nerve of `B` to the weighted nerve of the
 diagram `b ↦ E ×_{N(B)} N(B/b)`. It sends a simplex `σ` over `b₀ ⟶ ⋯ ⟶ bₙ` to the family whose
 `j`-th member is the pair of the restriction of `σ` to its first `j + 1` vertices and the string
 `b₀ ⟶ ⋯ ⟶ b_j` with its maps to `b_j`. -/
-noncomputable def toWeightedNerve : E ⟶ weightedNerve (overPullback p) where
+noncomputable def toWeightedNerve : E ⟶ (overPullback p).weightedNerve where
   app n := ↾fun σ ↦ toWeightedNerveSimplex (n := n.unop.len) p σ
   naturality _ _ f := ConcreteCategory.hom_ext _ _ fun σ ↦ toWeightedNerveSimplex_map p f.unop σ
 
 @[reassoc (attr := simp)]
-lemma toWeightedNerve_π : toWeightedNerve p ≫ weightedNerve.π _ = p := (rfl)
+lemma toWeightedNerve_π : toWeightedNerve p ≫ Functor.weightedNerve.π _ = p := (rfl)
 
 @[simp]
 lemma toWeightedNerve_app_base {n : SimplexCategoryᵒᵖ} (σ : E.obj n) :
@@ -767,7 +706,7 @@ lemma fst_toWeightedNerve_app_fib {n : SimplexCategoryᵒᵖ} (σ : E.obj n)
     (j : Fin (n.unop.len + 1)) :
     dsimp% (pullback.fst p (nerve.overForget _)).app _ (((toWeightedNerve p).app n σ).fib j) =
       E.map (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op σ :=
-  fst_app_toWeightedNerveFib (n := n.unop.len) p σ j
+  fst_app_pullbackMk _ _ _
 
 /-- The second component of the `j`-th simplex of the image of `σ` is the front face
 `b₀ ⟶ ⋯ ⟶ b_j` of the string under `σ`, with its maps to `b_j`. -/
@@ -776,8 +715,6 @@ lemma snd_toWeightedNerve_app_fib {n : SimplexCategoryᵒᵖ} (σ : E.obj n)
     (j : Fin (n.unop.len + 1)) :
     dsimp% (pullback.snd p (nerve.overForget _)).app _ (((toWeightedNerve p).app n σ).fib j) =
       ((toWeightedNerve p).app n σ).base.frontOver j :=
-  snd_app_toWeightedNerveFib (n := n.unop.len) p σ j
-
-end OverPullback
+  snd_app_pullbackMk _ _ _
 
 end SSet

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.RestrictFront
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
+public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
 
 /-!
 # The nerve of an over category
@@ -24,6 +25,9 @@ string. This is `CategoryTheory.ComposableArrows.frontOver`. It lifts the front 
 to the nerve of `Over b_j`, and it is compatible with the arrows of the string and with the
 simplicial operators.
 
+For a simplicial set `E` over `nerve B`, the pullbacks of `E` along the maps
+`nerve (Over b) ⟶ nerve B` form a diagram `SSet.overPullback` of simplicial sets on `B`.
+
 ## Main declarations
 
 * `CategoryTheory.nerve.overForget`: the map from the nerve of `Over b` to the nerve of `B`.
@@ -32,6 +36,8 @@ simplicial operators.
 * `CategoryTheory.ComposableArrows.frontOver_comp_map`: composing the structure maps with an arrow
   of the string gives a front face of a longer front face.
 * `CategoryTheory.ComposableArrows.frontOver_whiskerLeft`: the front faces of a reindexed string.
+* `SSet.overPullback p`: for `p : E ⟶ nerve B`, the diagram `b ↦ E ×_{N(B)} N(B/b)`.
+* `SSet.overPullback_map_pullbackMk`: its action on pairs of simplices.
 -/
 
 public section
@@ -56,7 +62,9 @@ lemma nerve.overForget_app (b : B) {n : SimplexCategoryᵒᵖ} (s : (nerve (Over
 /-- Composing the structure maps with a morphism of `B` does not change the underlying string. -/
 @[reassoc (attr := simp)]
 lemma nerveMap_overMap_comp_overForget {b b' : B} (f : b ⟶ b') :
-    nerveMap (Over.map f) ≫ nerve.overForget b' = nerve.overForget b := (rfl)
+    nerveMap (Over.map f) ≫ nerve.overForget b' = nerve.overForget b :=
+  SSet.hom_ext fun _ ↦ ConcreteCategory.hom_ext _ _ fun s ↦
+    congrArg (s ⋙ ·) (Over.mapForget_eq f)
 
 namespace ComposableArrows
 
@@ -97,14 +105,15 @@ def frontOver {n : ℕ} (s : ComposableArrows B n) (j : Fin (n + 1)) :
 lemma frontOver_comp_forget {n : ℕ} (s : ComposableArrows B n) (j : Fin (n + 1)) :
     s.frontOver j ⋙ Over.forget (s.obj j) =
       s.whiskerLeft (SimplexCategory.toCat.map (SimplexCategory.subinterval 0 j
-        ((Nat.zero_add _).trans_le j.is_le))).toFunctor := (rfl)
+        ((Nat.zero_add _).trans_le j.is_le))).toFunctor :=
+  Functor.toOver_comp_forget _ _ _ fun _ ↦ (s.map_comp _ _).symm
 
 /-- The map to the nerve of `B` sends `s.frontOver j` to the front face of `s`. -/
 @[simp]
 lemma overForget_app_frontOver {n : ℕ} (s : ComposableArrows B n) (j : Fin (n + 1)) :
     dsimp% (nerve.overForget (s.obj j)).app (op ⦋j⦌) (s.frontOver j) =
       (nerve B).map (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op s :=
-  (rfl)
+  s.frontOver_comp_forget j
 
 /-- The structure maps of `s.frontOver j` are the arrows of `s` to its `j`-th object. -/
 @[simp]
@@ -145,3 +154,46 @@ lemma frontOver_whiskerLeft {m n : ℕ} (s : ComposableArrows B n) (f : ⦋m⦌ 
 end ComposableArrows
 
 end CategoryTheory
+
+namespace SSet
+
+open Limits FunctorToTypes
+
+variable {B : Type u} [Category.{v} B] {E : SSet.{max u v}} (p : E ⟶ nerve B)
+
+/-- For a simplicial set `E` over the nerve of `B`, the diagram that sends an object `b` to the
+pullback of `E` along the nerve of the forgetful functor `Over b ⥤ B`. A morphism `f` acts by
+composition with `f` on the objects over `b`. -/
+@[expose, simps obj]
+noncomputable def overPullback : B ⥤ SSet.{max u v} where
+  obj b := pullback p (nerve.overForget b)
+  map f := pullback.map _ _ _ _ (𝟙 E) (nerveMap (Over.map f)) (𝟙 _) (by simp) (by simp)
+  map_id b := by
+    ext : 1 <;> simp [Over.mapId_eq]
+  map_comp f g := by
+    ext : 1 <;> simp [Over.mapComp_eq]
+
+@[reassoc, simp]
+lemma overPullback_map_fst {b b' : B} (f : b ⟶ b') :
+    (overPullback p).map f ≫ pullback.fst p (nerve.overForget b') = pullback.fst _ _ :=
+  (pullback.lift_fst _ _ _).trans (Category.comp_id _)
+
+@[reassoc, simp]
+lemma overPullback_map_snd {b b' : B} (f : b ⟶ b') :
+    (overPullback p).map f ≫ pullback.snd p (nerve.overForget b') =
+      pullback.snd _ _ ≫ nerveMap (Over.map f) :=
+  pullback.lift_snd _ _ _
+
+/-- The action of the diagram `overPullback p` on pairs of simplices: it keeps the simplex of `E`
+and composes the structure maps of the string with the morphism of `B`. -/
+@[simp]
+lemma overPullback_map_pullbackMk {b b' : B} (f : b ⟶ b') {n : SimplexCategoryᵒᵖ} (x : E.obj n)
+    (y : (nerve (Over b)).obj n) (h : p.app n x = (nerve.overForget b).app n y) :
+    ((overPullback p).map f).app n (pullbackMk x y h) =
+      pullbackMk (f := p) (g := nerve.overForget b') x ((nerveMap (Over.map f)).app n y) (h.trans
+        congr(($(nerveMap_overMap_comp_overForget f)).app n y).symm) := by
+  refine pullback_app_ext ?_ ?_
+  · exact congr(($(overPullback_map_fst p f)).app n _).trans (by simp)
+  · exact congr(($(overPullback_map_snd p f)).app n _).trans (by simp)
+
+end SSet
