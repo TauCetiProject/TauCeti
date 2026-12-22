@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.Algebra.Group.Pointwise
+public import TauCeti.MeasureTheory.Group.Convolution.Basic
 
 /-!
 # Supports of convolution-type parametric integrals over a group
@@ -27,6 +28,8 @@ parametric integral is supported in `K * L`, and for compact `K` and `L` both th
   `G × G`.
 * `TauCeti.hasCompactSupport_integral_of_inv_mul_mem`: the parametric integral is compactly
   supported.
+* `MeasureTheory.support_mconvolution_subset`: the convolution `f ⋆ₘ[μ] g` is supported in
+  `support f * support g`.
 -/
 
 public section
@@ -86,3 +89,16 @@ theorem hasCompactSupport_integral_of_inv_mul_mem [NormedSpace ℝ E] [Measurabl
   (hK.mul hL).closure_of_subset (support_integral_subset_mul μ hF)
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- The convolution `f ⋆ₘ[μ] g` is supported in the pointwise product `support f * support g`.
+No measurability or invariance is needed. -/
+theorem support_mconvolution_subset {G 𝕜 : Type*} [Group G] [MeasurableSpace G] [RCLike 𝕜]
+    (f g : G → 𝕜) (μ : Measure G) : support (f ⋆ₘ[μ] g) ⊆ support f * support g := by
+  rw [show f ⋆ₘ[μ] g = fun x ↦ ∫ y, f y * g (y⁻¹ * x) ∂μ from funext mconvolution_def]
+  exact TauCeti.support_integral_subset_mul μ fun _ _ h ↦
+    TauCeti.mem_support_and_inv_mul_mem_support h (fun hf ↦ by rw [hf, zero_mul])
+      fun hg ↦ by rw [hg, mul_zero]
+
+end MeasureTheory
