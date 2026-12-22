@@ -27,8 +27,9 @@ divisible by `|Γ_f ∩ g K₀ g⁻¹|` for every `g`.
 
 Let `w : J → places` be a family of places and `K_S ⊆ K₀` the integral elements supported away
 from `S`. The forms of `D` fixed by the kernel of reduction `K_S → ∏_j GL_n(k_{w j})` are the forms
-of principal level at the `w j` (`TauCeti.FramedHermitianSpace.BaseLevel.formsOfLevel`). Reduction
-is onto when the `w j` are distinct, split, pairwise non-conjugate and off `S`
+of principal level at the `w j`
+(`TauCeti.FramedHermitianSpace.BaseLevel.formsOfPrincipalLevel`). Reduction is onto when the `w j`
+are distinct, split, pairwise non-conjugate and off `S`
 (`TauCeti.FramedHermitianSpace.BaseLevel.residueHom_surjective`), as for Taylor–Wiles places.
 The product of the residue groups then acts on the forms of principal level
 (`TauCeti.FramedHermitianSpace.BaseLevel.residueRep`), and its fixed forms are those fixed by all
@@ -47,7 +48,7 @@ every lattice of forms cut out by ultrametric conditions on values, such as the 
   `TauCeti.FramedHermitianSpace.BaseLevel.ofAlgebraicModularForms`: those of all forms.
 * `TauCeti.FramedHermitianSpace.BaseLevel.awayLevel`: the subgroup `K_S`.
 * `TauCeti.FramedHermitianSpace.BaseLevel.residueHom`: reduction `K_S → ∏_j GL_n(k_{w j})`.
-* `TauCeti.FramedHermitianSpace.BaseLevel.formsOfLevel`,
+* `TauCeti.FramedHermitianSpace.BaseLevel.formsOfPrincipalLevel`,
   `TauCeti.FramedHermitianSpace.BaseLevel.formsOfBaseLevel`: the forms of principal level at the
   places `w j` and the forms of base level.
 * `TauCeti.FramedHermitianSpace.BaseLevel.residueRep`: the action of `∏_j GL_n(k_{w j})`.
@@ -217,12 +218,12 @@ theorem residueHom_surjective (hw : Function.Injective w) (hconj : ∀ i j, (w i
 
 /-- The **forms of principal level** at the places `w j`: the forms of the type fixed by the
 elements of `K_S` that reduce to `1` at every `w j`. -/
-def formsOfLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) :=
+def formsOfPrincipalLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) :=
   D.forms ⊓ invariants ((𝒞).comp ((D.residueHom w).ker.map D.awayLevel.subtype).subtype)
 
 /-- The forms of principal level are the forms of the type invariant under the kernel of
 reduction. -/
-theorem formsOfLevel_def : D.formsOfLevel w =
+theorem formsOfPrincipalLevel_def : D.formsOfPrincipalLevel w =
     D.forms ⊓ invariants ((𝒞).comp ((D.residueHom w).ker.map D.awayLevel.subtype).subtype) :=
   (rfl)
 
@@ -233,9 +234,10 @@ def formsOfBaseLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coeffici
 /-- A form lies in the forms of principal level when it is a form of the type fixed by the
 elements of `K_S` that reduce to `1` at the places `w j`. -/
 @[simp]
-theorem mem_formsOfLevel_iff {f : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} :
-    f ∈ D.formsOfLevel w ↔ f ∈ D.forms ∧ ∀ k : D.awayLevel, D.residueHom w k = 1 → 𝒞 k f = f := by
-  simp only [formsOfLevel, Submodule.mem_inf, mem_invariants, MonoidHom.comp_apply,
+theorem mem_formsOfPrincipalLevel_iff {f : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} :
+    f ∈ D.formsOfPrincipalLevel w ↔
+      f ∈ D.forms ∧ ∀ k : D.awayLevel, D.residueHom w k = 1 → 𝒞 k f = f := by
+  simp only [formsOfPrincipalLevel, Submodule.mem_inf, mem_invariants, MonoidHom.comp_apply,
     Subgroup.coe_subtype]
   exact and_congr_right fun _ ↦ ⟨fun h k hk ↦ h ⟨k, k, hk, rfl⟩,
     fun h ⟨_, k, hk, hkg⟩ ↦ hkg ▸ h k hk⟩
@@ -248,8 +250,9 @@ theorem mem_formsOfBaseLevel_iff {f : coindV V.finiteRationalEmbedding (V.coeffi
     Subgroup.coe_subtype]
 
 /-- The forms of base level are forms of principal level. -/
-theorem formsOfBaseLevel_le_formsOfLevel : D.formsOfBaseLevel ≤ D.formsOfLevel w := fun _ hf ↦
-  (D.mem_formsOfLevel_iff w).2 ⟨(D.mem_formsOfBaseLevel_iff.1 hf).1,
+theorem formsOfBaseLevel_le_formsOfPrincipalLevel :
+    D.formsOfBaseLevel ≤ D.formsOfPrincipalLevel w := fun _ hf ↦
+  (D.mem_formsOfPrincipalLevel_iff w).2 ⟨(D.mem_formsOfBaseLevel_iff.1 hf).1,
     fun k _ ↦ (D.mem_formsOfBaseLevel_iff.1 hf).2 k⟩
 
 /-- The **action of `∏_j GL_n(k_{w j})`** on the forms of principal level at the places `w j`,
@@ -257,7 +260,7 @@ when reduction maps `K_S` onto it: an element acts by right translation by any o
 `K_S`. -/
 noncomputable def residueRep (hsurj : Function.Surjective (D.residueHom w)) :
     Representation R (∀ j, GL ι (ResidueField ((w j).adicCompletionIntegers E)))
-      (D.formsOfLevel w) :=
+      (D.formsOfPrincipalLevel w) :=
   (𝒞).quotientToInvariantsInf (D.residueHom w) hsurj D.forms D.apply_mem_forms
 
 variable {w}
@@ -265,7 +268,7 @@ variable {w}
 /-- The reduction of `k ∈ K_S` acts as right translation by `k`. -/
 @[simp]
 theorem coe_residueRep_residueHom_apply (hsurj : Function.Surjective (D.residueHom w))
-    (k : D.awayLevel) (y : D.formsOfLevel w) :
+    (k : D.awayLevel) (y : D.formsOfPrincipalLevel w) :
     (D.residueRep w hsurj (D.residueHom w k) y : coindV _ _) = 𝒞 k y :=
   (𝒞).quotientToInvariantsInf_apply_apply _ _ _ _ k y
 
@@ -273,8 +276,8 @@ theorem coe_residueRep_residueHom_apply (hsurj : Function.Surjective (D.residueH
 in which the reduction of each `k ∈ K_S` acts as right translation by `k`. -/
 theorem residueRep_unique (hsurj : Function.Surjective (D.residueHom w))
     {σ : Representation R (∀ j, GL ι (ResidueField ((w j).adicCompletionIntegers E)))
-      (D.formsOfLevel w)}
-    (hσ : ∀ (k : D.awayLevel) (y : D.formsOfLevel w),
+      (D.formsOfPrincipalLevel w)}
+    (hσ : ∀ (k : D.awayLevel) (y : D.formsOfPrincipalLevel w),
       (σ (D.residueHom w k) y : coindV _ _) = 𝒞 k y) :
     σ = D.residueRep w hsurj :=
   (𝒞).quotientToInvariantsInf_unique _ hsurj _ _ hσ
@@ -286,7 +289,7 @@ theorem residueRep_apply_mem (hsurj : Function.Surjective (D.residueHom w)) {R' 
     [SMul R' R] [SMulCommClass R R' (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))]
     [IsScalarTower R' R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))]
     {Λ : Submodule R' (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))}
-    (hΛ : ∀ k : D.awayLevel, ∀ f ∈ Λ, 𝒞 k f ∈ Λ) (x) {y : D.formsOfLevel w}
+    (hΛ : ∀ k : D.awayLevel, ∀ f ∈ Λ, 𝒞 k f ∈ Λ) (x) {y : D.formsOfPrincipalLevel w}
     (hy : (y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) ∈ Λ) :
     (D.residueRep w hsurj x y : coindV _ _) ∈ Λ := by
   have h := ((𝒞).quotientToInvariantsEndPreserving (D.residueHom w) hsurj D.forms
@@ -296,7 +299,7 @@ theorem residueRep_apply_mem (hsurj : Function.Surjective (D.residueHom w)) {R' 
 
 /-- **The fixed forms of the residue action are the forms of base level.** -/
 theorem mem_formsOfBaseLevel_iff_forall_residueRep_eq
-    (hsurj : Function.Surjective (D.residueHom w)) (y : D.formsOfLevel w) :
+    (hsurj : Function.Surjective (D.residueHom w)) (y : D.formsOfPrincipalLevel w) :
     (y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) ∈ D.formsOfBaseLevel ↔
       ∀ x, D.residueRep w hsurj x y = y :=
   (𝒞).mem_inf_invariants_iff_forall_quotientToInvariantsInf_eq _ _ _ _ y
@@ -310,7 +313,7 @@ theorem exists_higman_operator [Finite J] (hS : ∀ j, w j ∉ D.places)
     (hsurj : Function.Surjective (D.residueHom w)) {Δ : Type*} [Group Δ] [Fintype Δ]
     {ψ : Δ →* ∀ j, GL ι (ResidueField ((w j).adicCompletionIntegers E))}
     (hψ : Function.Injective ψ) :
-    ∃ (u : finiteAdelicUnitaryGroup E ι → ℕ) (Ψ : Module.End R (D.formsOfLevel w)),
+    ∃ (u : finiteAdelicUnitaryGroup E ι → ℕ) (Ψ : Module.End R (D.formsOfPrincipalLevel w)),
       (∀ y g, (Ψ y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)).val g =
         u g • (y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)).val g) ∧
       ∑ d : Δ, D.residueRep w hsurj (ψ d⁻¹) * Ψ * D.residueRep w hsurj (ψ d) = c := by
@@ -332,16 +335,16 @@ theorem exists_higman_operator [Finite J] (hS : ∀ j, w j ∉ D.places)
       obtain ⟨hu₀, hu₁⟩ := mem_residueLevel_iff.1 hu
       exact hcomm ⟨u, hu₀⟩ (MonoidHom.mem_ker.2 (Subgroup.mem_bot.1 hu₁))
   -- and it commutes with the kernel of reduction, so it keeps the forms of principal level
-  have hmaps (y) (hy : y ∈ D.formsOfLevel w) : Ψ₀ y ∈ D.formsOfLevel w := by
-    rw [mem_formsOfLevel_iff] at hy ⊢
+  have hmaps (y) (hy : y ∈ D.formsOfPrincipalLevel w) : Ψ₀ y ∈ D.formsOfPrincipalLevel w := by
+    rw [mem_formsOfPrincipalLevel_iff] at hy ⊢
     refine ⟨D.forms_le_comap Ψ₀ hamf
-      (fun k hk ↦ hcomm ⟨k, hk.1⟩ (residuePi_eq_one_of_mem_supportedOn hS hk.2)) hy.1,
+      (fun k hk ↦ hcomm ⟨k, hk.1⟩ (residuePi_eq_one_of_mem_supportedOn _ hS hk.2)) hy.1,
       fun k hk ↦ ?_⟩
     have h := LinearMap.congr_fun (hcomm (Subgroup.inclusion D.awayLevel_le k)
       (MonoidHom.mem_ker.2 ((D.residueHom_apply w k).symm.trans hk))).eq y
     rw [Subgroup.coe_inclusion, mul_apply_eq_comp, mul_apply_eq_comp, hy.2 k hk] at h
     exact h
-  let Ψ : Module.End R (D.formsOfLevel w) := Ψ₀.restrict hmaps
+  let Ψ : Module.End R (D.formsOfPrincipalLevel w) := Ψ₀.restrict hmaps
   refine ⟨u, Ψ, fun y g ↦ hΨ₀ y g, ?_⟩
   -- lift each `ψ d` to `K_S` and compare with the identity of `Ψ₀`
   choose lift hlift using fun d ↦ hsurj (ψ d)

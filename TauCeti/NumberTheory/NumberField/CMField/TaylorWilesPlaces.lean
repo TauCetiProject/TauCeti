@@ -51,7 +51,7 @@ structure TaylorWilesPlaces (E J : Type*) [Field E] [NumberField E] [IsCMField E
   /-- The Frobenius datum at the place `w j`. -/
   frobeniusDatum : J → FrobeniusDatum E
   /-- The places `w j` are pairwise distinct. -/
-  injective_place : Function.Injective fun j ↦ (frobeniusDatum j).place
+  place_injective : Function.Injective fun j ↦ (frobeniusDatum j).place
   /-- No place `w i` is conjugate to any `w j`, including `w i` itself, so each `w j` is split. -/
   conjPlace_ne (i j : J) : (frobeniusDatum i).place.conjPlace ≠ (frobeniusDatum j).place
   /-- `m` divides `q_{w j} - 1`. -/
