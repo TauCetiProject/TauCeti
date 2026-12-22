@@ -52,8 +52,8 @@ nondegenerate although its polar form is zero.
 * `QuadraticForm.polarDiscr_comp`, `QuadraticForm.halfDiscr_comp`,
   `QuadraticForm.normalizedDiscr_comp`: pulling `q` back along a linear map `f` multiplies the
   discriminants by the square of the determinant of the matrix of `f`.
-* `QuadraticForm.bijective_of_isUnit_polarDiscr_comp`: so a linear map between free modules of the
-  same finite rank along which `q` pulls back to a form with unit `disc` is bijective.
+* `QuadraticForm.bijective_of_isUnit_normalizedDiscr_comp`: so a linear map between free modules
+  of the same finite rank along which `q` pulls back to a nondegenerate form is bijective.
 * `QuadraticForm.polarDiscr_baseChange`, `QuadraticForm.halfDiscr_baseChange`,
   `QuadraticForm.IsDiscrNondegenerate.baseChange`: compatibility with base change.
 * `QuadraticForm.isDiscrNondegenerate_iff`: nondegeneracy can be read in any basis;
@@ -140,16 +140,6 @@ theorem polarDiscr_comp {N : Type*} [AddCommGroup N] [Module R N] (q : Quadratic
     LinearMap.BilinForm.toMatrix_comp b' b (polarBilin q) f f
   rw [polarDiscr, polarDiscr, QuadraticMap.polarBilin_comp, h, det_mul, det_mul, det_transpose]
   ring
-
-/-- **A linear map pulling `q` back to a form with unit discriminant is bijective.** If `N` and
-`M` have bases indexed by the same finite type and `q ∘ f` has unit `disc`, then `f : N → M` is
-bijective: by `QuadraticForm.polarDiscr_comp` the determinant of its matrix is a unit. -/
-theorem bijective_of_isUnit_polarDiscr_comp {N : Type*} [AddCommGroup N] [Module R N]
-    (q : QuadraticForm R M) (b : Basis ι R N) (b' : Basis ι R M) (f : N →ₗ[R] M)
-    (h : IsUnit (polarDiscr (q.comp f) b)) : Function.Bijective f := by
-  rw [polarDiscr_comp q b b' f] at h
-  exact (LinearMap.isUnit_det_toMatrix_iff_bijective b b' f).mp
-    ((isUnit_pow_iff two_ne_zero).mp (isUnit_of_mul_isUnit_left h))
 
 /-- Pulling `q` back along a linear map `f` multiplies `disc'(q)` by the square of the
 determinant of the matrix of `f`. For `f = id` this is `QuadraticForm.halfDiscr_basis_change`. -/
@@ -245,6 +235,16 @@ theorem normalizedDiscr_comp {N : Type*} [AddCommGroup N] [Module R N] (q : Quad
   rcases Nat.even_or_odd (Fintype.card ι) with hι | hι
   · rw [normalizedDiscr_of_even hι, normalizedDiscr_of_even hι, polarDiscr_comp q b b']
   · rw [normalizedDiscr_of_odd hι, normalizedDiscr_of_odd hι, halfDiscr_comp q b b']
+
+/-- **A linear map pulling `q` back to a nondegenerate form is bijective.** If `N` and `M` have
+bases indexed by the same finite type and the normalized discriminant of `q ∘ f` is a unit, then
+`f : N → M` is bijective. Nothing is assumed of `2`. -/
+theorem bijective_of_isUnit_normalizedDiscr_comp {N : Type*} [AddCommGroup N] [Module R N]
+    (q : QuadraticForm R M) (b : Basis ι R N) (b' : Basis ι R M) (f : N →ₗ[R] M)
+    (h : IsUnit (normalizedDiscr (q.comp f) b)) : Function.Bijective f := by
+  rw [normalizedDiscr_comp q b b' f] at h
+  exact (LinearMap.isUnit_det_toMatrix_iff_bijective b b' f).mp
+    ((isUnit_pow_iff two_ne_zero).mp (isUnit_of_mul_isUnit_left h))
 
 /-- Changing the basis multiplies `normalizedDiscr` by the square of a unit. -/
 theorem normalizedDiscr_basis_change (q : QuadraticForm R M) (b b' : Basis ι R M) :

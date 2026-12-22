@@ -10,9 +10,10 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Even
 public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Odd
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 
 /-!
-# Nondegeneracy of the standard split forms
+# Nondegeneracy of the standard split forms, and splitting by hyperbolic families
 
 The standard split forms `TauCeti.splitEvenForm` and `TauCeti.splitOddForm` are nondegenerate in
 the sense of `QuadraticForm.IsDiscrNondegenerate` over every commutative ring, with no
@@ -21,11 +22,12 @@ coordinate vectors, the polar form of `(f, x) ↦ f x` has Gram matrix `fromBloc
 determinant `±1`. The form `((f, x), z) ↦ f x + z²` is `xᵀ A x` for the block-diagonal matrix with
 blocks `fromBlocks 0 1 0 0` and `1`, so its half-discriminant is `det (fromBlocks 0 1 1 0) * 1`.
 
-Conversely, a quadratic form `q` on a free module of rank `2n` with `n` mutually orthogonal
-hyperbolic pairs `(eᵢ, fᵢ)` is isometric to `TauCeti.splitEvenForm`: the map
-`(φ, u) ↦ Σ φ(δᵢ) eᵢ + Σ uᵢ fᵢ` carries the split form to `q`, and it is bijective because the
-split form has unit discriminant (`QuadraticForm.bijective_of_isUnit_polarDiscr_comp`). Again no
-invertibility of `2` is needed.
+This nondegeneracy gives a criterion for an even-rank form to be split. Let `q` be a quadratic
+form on a free module of rank `2n` with `n` mutually orthogonal hyperbolic pairs `(eᵢ, fᵢ)`, and
+let `δᵢ` be the coordinate vectors of `Kⁿ`. The map `(φ, u) ↦ Σ φ(δᵢ) eᵢ + Σ uᵢ fᵢ` carries the
+split form to `q`, and it is bijective because the split form is nondegenerate
+(`QuadraticForm.bijective_of_isUnit_normalizedDiscr_comp`). So `q` is isometric to
+`TauCeti.splitEvenForm`, again with no invertibility of `2`.
 
 ## Main results
 
@@ -36,7 +38,8 @@ invertibility of `2` is needed.
 
 ## References
 
-* B. Conrad, *Reductive group schemes*, Appendix C.1.
+* B. Conrad, *Reductive group schemes*, Appendix C.1 for nondegeneracy; Lemma C.2.1 and
+  Remark C.2.3 for the normal form in even rank through hyperbolic planes.
 -/
 
 public section
@@ -74,50 +77,51 @@ variable {K n} in
 open _root_.QuadraticMap in
 /-- **A full hyperbolic family splits a quadratic form.** If a free module `W` of rank `2n` carries
 `n` mutually orthogonal hyperbolic pairs `(e i, f i)` for `q`, then `q` is isometric to the
-standard split even form `TauCeti.splitEvenForm K n`, through `(φ, u) ↦ Σ φ(δᵢ) eᵢ + Σ uᵢ fᵢ`.
-No invertibility of `2` is needed. -/
+standard split even form `TauCeti.splitEvenForm K n`. No invertibility of `2` is needed. -/
 theorem _root_.QuadraticMap.IsHyperbolicFamily.equivalent_splitEvenForm {W : Type*}
     [AddCommGroup W] [Module K W] [Module.Free K W] [Module.Finite K W] {q : QuadraticForm K W}
     {e f : Fin n → W} (h : IsHyperbolicFamily q e f) (hn : finrank K W = 2 * n) :
     q.Equivalent (splitEvenForm K n) := by
   -- The map `(φ, u) ↦ Σ φ(δᵢ) eᵢ + Σ uᵢ fᵢ` carries the split form to `q`.
-  let Φ : SplitEvenSpace K n →ₗ[K] W :=
-    LinearMap.coprod ((Fintype.linearCombination K e) ∘ₗ
-      LinearMap.pi fun i ↦ LinearMap.applyₗ (Pi.single i 1)) (Fintype.linearCombination K f)
+  let Φ : SplitEvenSpace K n →ₗ[K] W := (splitEvenDualBasis K n).constr K (Sum.elim e f)
   have hΦ (x) : q (Φ x) = splitEvenForm K n x := by
     obtain ⟨φ, u⟩ := x
     have hsum : Φ (φ, u) = ∑ i, (φ (Pi.single i 1) • e i + u i • f i) := by
-      simp [Φ, Fintype.linearCombination_apply, Finset.sum_add_distrib]
+      have hx : (φ, u) = ∑ i, (φ (Pi.single i 1) • splitEvenDualBasis K n (Sum.inl i) +
+          u i • splitEvenDualBasis K n (Sum.inr i)) := by
+        ext i <;> simp [Prod.fst_sum, Prod.snd_sum, Pi.single_apply]
+      simp only [hx, map_sum, map_add, map_smul, Φ, Basis.constr_basis, Sum.elim_inl, Sum.elim_inr]
     -- The planes of the family are mutually orthogonal.
     have horth : Set.Pairwise ((Finset.univ : Finset (Fin n)) : Set (Fin n)) fun i j ↦
         q.IsOrtho (φ (Pi.single i 1) • e i + u i • f i) (φ (Pi.single j 1) • e j + u j • f j) :=
       fun i _ j _ hij ↦ by
         dsimp only
-        rw [← isOrtho_polarBilin]
-        change polar q _ _ = 0
+        rw [← isOrtho_polarBilin, polarBilin_apply_apply]
         simp [polar_add_left, polar_add_right, polar_smul_left, polar_smul_right,
           h.polar_left_left hij, h.polar_left_right_of_ne hij, h.polar_right_left_of_ne hij,
           h.polar_right_right hij]
     rw [hsum, map_sum_of_pairwise_isOrtho q _ _ horth, splitEvenForm_apply]
-    conv_rhs => rw [← Finset.univ_sum_single u, map_sum]
+    conv_rhs => rw [pi_eq_sum_univ' u, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [show Pi.single i (u i) = u i • (Pi.single i 1 : Fin n → K) by
-      ext j; simp [Pi.single_apply], map_smul, smul_eq_mul]
-    simp [QuadraticMap.map_add, QuadraticMap.map_smul, polar_smul_left, polar_smul_right,
-      h.left_isotropic i, h.right_isotropic i, h.polar_left_right i, mul_comm]
-  -- It is bijective because the split form has unit discriminant.
+    rw [QuadraticForm.apply_smul_add_smul_of_polar_eq_one (h.left_isotropic i)
+      (h.right_isotropic i) (h.polar_left_right i), map_smul, smul_eq_mul, mul_comm]
+  -- It is bijective because the split form is nondegenerate.
   rcases subsingleton_or_nontrivial K with hK | hK
   · have : Subsingleton W := Module.subsingleton K W
     have : Subsingleton (SplitEvenSpace K n) := Module.subsingleton K _
     exact ⟨{ toLinearEquiv := LinearEquiv.ofSubsingleton _ _
              map_app' := fun _ ↦ Subsingleton.elim _ _ }⟩
-  have hunit : IsUnit (polarDiscr (q.comp Φ) (splitEvenDualBasis K n)) := by
-    rw [show q.comp Φ = splitEvenForm K n from QuadraticMap.ext hΦ]
-    exact (isDiscrNondegenerate_iff_of_even (splitEvenDualBasis K n) (by simp)).mp
-      (isDiscrNondegenerate_splitEvenForm K n)
-  have hbij := bijective_of_isUnit_polarDiscr_comp q (splitEvenDualBasis K n)
+  have hunit : IsUnit (normalizedDiscr (q.comp Φ) (splitEvenDualBasis K n)) := by
+    rw [show q.comp Φ = splitEvenForm K n from
+      QuadraticMap.ext fun x ↦ by rw [QuadraticMap.comp_apply, hΦ]]
+    exact (isDiscrNondegenerate_iff _).mp (isDiscrNondegenerate_splitEvenForm K n)
+  have hbij := bijective_of_isUnit_normalizedDiscr_comp q (splitEvenDualBasis K n)
     ((finBasisOfFinrankEq K W (hn.trans (two_mul n))).reindex finSumFinEquiv.symm) Φ hunit
-  exact ⟨({ toLinearEquiv := LinearEquiv.ofBijective Φ hbij, map_app' := hΦ } :
-    (splitEvenForm K n).IsometryEquiv q).symm⟩
+  let E : (splitEvenForm K n).IsometryEquiv q :=
+    { toLinearEquiv := LinearEquiv.ofBijective Φ hbij
+      map_app' := fun x ↦ by
+        rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply,
+          hΦ] }
+  exact ⟨E.symm⟩
 
 end TauCeti
