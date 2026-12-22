@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 
@@ -54,6 +55,8 @@ construction of the Langlands dual group with its Galois action.
   its maps of weights and coweights are the inverses of the maps of coweights and weights of `f`.
 * `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`: `f` and `autFlip P f` preserve the
   pairing of weights with coweights.
+* `RootPairing.Equiv.fixedSubmodule_weightMap_autFlip`: `autFlip P f` fixes exactly the coweights
+  fixed by the coweight-space map of `f`.
 * `RootPairing.Equiv.autFlip_reflection` and `RootPairing.Equiv.autFlip_mem_weylGroup_iff`:
   `autFlip` sends reflections to reflections of the flipped pairing and identifies the Weyl groups
   of `P` and `P.flip`.
@@ -334,6 +337,15 @@ pairing: `⟨f x, (autFlip P f) y⟩ = ⟨x, y⟩`, so `autFlip P f` is the cont
 theorem toLinearMap_weightEquiv_autFlip (f : P.Aut) (x : M) (y : N) :
     P.toLinearMap (f.weightEquiv x) ((autFlip P f).weightEquiv y) = P.toLinearMap x y := by
   rw [toLinearMap_weightEquiv, weightEquiv_autFlip, LinearEquiv.apply_symm_apply]
+
+/-- `autFlip P f` fixes exactly the coweights fixed by the coweight-space map of `f`, since it acts
+on coweights by the inverse of that map (`RootPairing.Equiv.weightEquiv_autFlip`). -/
+@[simp]
+theorem fixedSubmodule_weightMap_autFlip (f : P.Aut) :
+    LinearMap.fixedSubmodule (autFlip P f).weightMap = LinearMap.fixedSubmodule f.coweightMap := by
+  ext y
+  rw [LinearMap.mem_fixedSubmodule_iff, LinearMap.mem_fixedSubmodule_iff, ← weightEquiv_apply,
+    weightEquiv_autFlip, LinearEquiv.symm_apply_eq, coweightEquiv_apply, eq_comm]
 
 /-- `autFlip` sends the reflection in the root `αᵢ` to the reflection of the flipped pairing in
 its root `αᵢ^∨`. -/
