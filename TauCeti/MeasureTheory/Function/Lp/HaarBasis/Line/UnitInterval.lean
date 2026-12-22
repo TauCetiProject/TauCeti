@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
-public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line
+public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic.RealLine
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.Data.Nat.Log
@@ -136,7 +136,7 @@ theorem gridPiece_ae_eq_haarFun_smul_haarCoeff {k i : ℕ} (hi : i < 2 ^ k) (f :
 /-- Finite scalar combinations of the standard line Haar projections inside `[0,1)`
 have exactly the seminorm of the corresponding unit-interval Haar polynomial.
 The exponent may be zero or infinity, and the scalars may be real or complex. -/
-theorem eLpNorm_sum_gridPiece_eq_haarFun_smul_haarCoeff {𝕜 : Type*} [Monoid 𝕜]
+theorem eLpNorm_sum_smul_gridPiece_eq_eLpNorm_sum_haarFun_smul {𝕜 : Type*} [Monoid 𝕜]
     [DistribMulAction 𝕜 E] [SMulCommClass 𝕜 ℝ E]
     (s : Finset (ℕ × ℕ)) (hs : ∀ j ∈ s, j.2 < 2 ^ j.1)
     (a : ℕ × ℕ → 𝕜) (f : ℝ → E) (p : ℝ≥0∞) :
