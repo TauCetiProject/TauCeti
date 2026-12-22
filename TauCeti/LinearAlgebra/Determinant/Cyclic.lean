@@ -30,8 +30,13 @@ downstairs. This is the linear algebra in the good-orbit criterion of J. Pardon,
 
 For a finite cyclic group, `LinearMap.orientationCharacter_comp_detLineAction_eq_one_iff`
 tests triviality of the whole character on a generator. For groups of odd order,
-`LinearMap.orientationLineCongr_detLineAction_of_odd` gives triviality on the orientation
-line over any coefficient ring.
+`MonoidHom.orientationLineCongr_apply_of_odd` shows that the action on the orientation
+line is trivial over any coefficient ring `S`. For a map `T` over `K`, the specialization is
+
+```lean
+(T.detLineAction h).orientationLineCongr_apply_of_odd (K := K) (V := T.detLine) (R := S) hG
+  ((Fintype.card_fin 1).trans T.finrank_detLine.symm) g x
+```
 
 The calculation uses `LinearMap.detLineCongr_apply_eq_det_smul` on the kernel and cokernel
 and `Matrix.sign_det_aeval` to count the positive real characteristic roots of a finite-order
@@ -126,19 +131,6 @@ end Real
 section Group
 
 variable {G : Type*} [Group G]
-
-/-- A group of odd order acts trivially on the orientation line of the determinant line,
-over any coefficient ring. This includes the deck groups of odd-degree cyclic covers. -/
-theorem orientationLineCongr_detLineAction_of_odd {K E F : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [AddCommGroup E] [Module K E] [AddCommGroup F] [Module K F]
-    (T : E →ₗ[K] F) {ρ : G →* (E ≃ₗ[K] E)} {σ : G →* (F ≃ₗ[K] F)}
-    (h : ∀ g, T ∘ₗ (ρ g).toLinearMap = (σ g).toLinearMap ∘ₗ T)
-    (hG : Odd (Nat.card G)) (g : G) {S : Type*} [Ring S]
-    (x : TauCeti.orientationLine S K T.detLine (Fin 1)) :
-    LinearEquiv.orientationLineCongr (𝕜 := K) (M := T.detLine) (N := T.detLine)
-      (ι := Fin 1) (T.detLineAction h g) S x = x := by
-  exact (T.detLineAction h).orientationLineCongr_apply_of_odd (K := K) (V := T.detLine) (R := S) hG
-    ((Fintype.card_fin 1).trans T.finrank_detLine.symm) g x
 
 /-- **Cyclic orientation criterion.** The character on a finite cyclic group is trivial
 exactly when the full index and the index fixed by a generator have the same parity. -/
