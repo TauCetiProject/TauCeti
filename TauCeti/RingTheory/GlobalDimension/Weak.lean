@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Preadditive.ModCat.CategoryAlgebra
 public import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Weak
 public import TauCeti.RingTheory.Flat.Balanced.Dimension
 public import TauCeti.RingTheory.GlobalDimension
@@ -30,6 +31,13 @@ by this equivalence (`TauCeti.flatDimension_eq_smallModel`). Hence the weak glob
 is the weak global dimension of that category (`TauCeti.weakGlobalDimension_eq_smallModel`, and
 `TauCeti.weakGlobalDimension_eq_singleObj` for modules in the universe of `A`), and the main
 results are deduced from the theory over preadditive categories:
+* `TauCeti.weakGlobalDimension_eq_of_equivalence`: **the weak global dimension is a Morita
+  invariant.** If the left `A`-modules are equivalent to the modules over an essentially small
+  preadditive category `C`, then the weak global dimension of `A` is that of `C`, by the Morita
+  invariance over preadditive categories (`TauCeti.ModCat.weakGlobalDimension_eq_of_equivalence`).
+  In particular, by Mitchell's equivalence `TauCeti.CategoryAlgebra.moduleCatEquivModCat`, the
+  category algebra of a preadditive category with finitely many objects has the weak global
+  dimension of the category (`TauCeti.weakGlobalDimension_categoryAlgebra`).
 
 * `TauCeti.weakGlobalDimension_mulOpposite`: **the weak global dimension makes no distinction
   between left and right modules**, `wgldim Aᵐᵒᵖ = wgldim A`. The small model of
@@ -66,7 +74,8 @@ results are deduced from the theory over preadditive categories:
 * T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
   §5D: Theorem (5.58), p. 184, for the bound by the left and right global dimensions, Example
   (5.62a), p. 185, for weak global dimension `0`, Theorem (5.63), p. 185, for the left-right
-  symmetry, and Theorem (5.69), p. 187, for the test on cyclic right modules; §4B, Theorem
+  symmetry, and Theorem (5.69), p. 187, for the test on cyclic right modules; §18A, p. 482, for
+  the Morita invariance of the weak global dimension; §4B, Theorem
   (4.21), p. 128, for von Neumann regular rings as the rings over which every module is flat.
 * T. Y. Lam, *A first course in noncommutative rings*, Graduate Texts in Mathematics 131,
   Springer, 1991, Theorem (4.23), p. 65, for the characterizations of von Neumann regular rings
@@ -81,7 +90,7 @@ open CategoryTheory Limits
 
 open scoped SmallModel
 
-universe t v u
+universe t v u u'
 
 namespace TauCeti
 
@@ -116,6 +125,17 @@ theorem weakGlobalDimension_eq_smallModel :
   · have h := ModCat.flatDimension_eq_of_iso (E.counitIso.app F)
     rw [Functor.comp_obj, ← flatDimension_eq_smallModel, Functor.id_obj] at h
     exact h ▸ flatDimension_le_weakGlobalDimension _
+
+variable {A} in
+/-- **The weak global dimension is a Morita invariant.** If the left `A`-modules are equivalent to
+the modules over an essentially small preadditive category `C`, then the weak global dimension of
+`A` is that of `C`. -/
+theorem weakGlobalDimension_eq_of_equivalence {C : Type u'} [Category.{v} C] [Preadditive C]
+    [EssentiallySmall.{v} C] (E : ModuleCat.{v} A ≌ ModCat.{v} C) :
+    weakGlobalDimension.{v} A = ModCat.weakGlobalDimension C := by
+  rw [weakGlobalDimension_eq_smallModel]
+  exact ModCat.weakGlobalDimension_eq_of_equivalence
+    ((moduleCatEquivModCatSmallModel.{v} A).symm.trans E)
 
 /-- The weak global dimension is at most `d` iff every left module has flat dimension at
 most `d`. -/
@@ -233,6 +253,13 @@ theorem weakGlobalDimension_eq_singleObj (A : Type u) [Ring A] :
     weakGlobalDimension.{u} A = ModCat.weakGlobalDimension (SingleObj Aᵐᵒᵖ) := by
   rw [weakGlobalDimension_eq_smallModel,
     (equivSmallModel.{u} (SingleObj Aᵐᵒᵖ)).weakGlobalDimension_eq]
+
+/-- The category algebra of a preadditive category with finitely many objects has the weak global
+dimension of the category, as its left modules are the modules over the category
+(`TauCeti.CategoryAlgebra.moduleCatEquivModCat`). -/
+theorem weakGlobalDimension_categoryAlgebra (C : Type u) [Category.{v} C] [Preadditive C]
+    [Finite C] : weakGlobalDimension.{v} (CategoryAlgebra C) = ModCat.weakGlobalDimension C :=
+  weakGlobalDimension_eq_of_equivalence (CategoryAlgebra.moduleCatEquivModCat.{v} C)
 
 /-! ### Von Neumann regular rings -/
 

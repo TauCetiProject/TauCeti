@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.SpecialFunctions.Legendre.Measure
+public import TauCeti.NumericalAnalysis.Quadrature.Interpolatory
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.DiscreteOrthogonality
@@ -103,15 +104,16 @@ theorem ccNode_rev {n : ℕ} (hn : n ≠ 0) (j : Fin (n + 1)) : ccNode n j.rev =
   rw [ccNode_def, ccNode_def, Fin.val_rev, hj]
   exact Chebyshev.node_sub hn (by omega)
 
-/-- The Clenshaw–Curtis weights: `w_j = ∫ ℓ_j` against `legendreMeasure`, where `ℓ_j` is the
-Lagrange basis polynomial of the node `x_j` among the `n + 1` Chebyshev points. -/
+/-- The Clenshaw–Curtis weights, the interpolatory weights of the Chebyshev points for
+`legendreMeasure`: `w_j = ∫ ℓ_j` against `legendreMeasure`, where `ℓ_j` is the Lagrange basis
+polynomial of the node `x_j` among the `n + 1` Chebyshev points. -/
 def ccWeight (n : ℕ) (j : Fin (n + 1)) : ℝ :=
-  ∫ t, (Lagrange.basis univ (ccNode n) j).eval t ∂legendreMeasure
+  interpWeight legendreMeasure (ccNode n) j
 
 /-- The defining formula of `TauCeti.ccWeight`. -/
 theorem ccWeight_def (n : ℕ) (j : Fin (n + 1)) :
     ccWeight n j = ∫ t, (Lagrange.basis univ (ccNode n) j).eval t ∂legendreMeasure :=
-  (rfl)
+  interpWeight_def _ _ _
 
 /-- The Clenshaw–Curtis rule with `n + 1` points integrates every polynomial of degree at most `n`
 exactly. -/

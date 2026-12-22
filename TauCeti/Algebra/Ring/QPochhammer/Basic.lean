@@ -126,6 +126,17 @@ theorem qFactorial_succ (q : R) (n : ℕ) :
     qFactorial q (n + 1) = qFactorial q n * ∑ j ∈ range (n + 1), q ^ j := by
   simp [qFactorial_def, prod_range_succ]
 
+/-- Raising the entry `m v` of a family `m` by one, for `v ∈ s`, multiplies the product of the
+q-factorials `[m b]_q!` over `b ∈ s` by the q-integer `[m v + 1]_q`. -/
+theorem prod_qFactorial_add_ite {ι : Type*} [DecidableEq ι] (q : R) {s : Finset ι} {v : ι}
+    (hv : v ∈ s) (m : ι → ℕ) :
+    ∏ b ∈ s, qFactorial q (m b + if v = b then 1 else 0) =
+      (∏ b ∈ s, qFactorial q (m b)) * ∑ j ∈ range (m v + 1), q ^ j := by
+  rw [← mul_prod_erase s _ hv, ← mul_prod_erase s (fun b ↦ qFactorial q (m b)) hv,
+    ite_eq_left rfl, qFactorial_succ, mul_right_comm]
+  congr 2
+  exact prod_congr rfl fun b hb ↦ by rw [ite_eq_right (ne_of_mem_erase hb).symm, add_zero]
+
 /-- The q-factorial as the product `[n]_q! = ∏_{d = 1}^{n} [d]_q` over `Icc 1 n`. -/
 theorem qFactorial_eq_prod_Icc (q : R) (n : ℕ) :
     qFactorial q n = ∏ d ∈ Icc 1 n, ∑ j ∈ range d, q ^ j := by

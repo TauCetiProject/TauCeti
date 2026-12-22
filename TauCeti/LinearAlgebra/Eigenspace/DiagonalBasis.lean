@@ -59,6 +59,10 @@ algebraic closedness, and the answer names the basis vectors involved.
   by the basis vectors it contains.
 * `Module.Basis.exists_apply_eq_and_mem_span_singleton`: a nonzero eigenvector of `f` is a
   multiple of a single basis vector, whose eigenvalue is its eigenvalue.
+* `Module.Basis.iSup_eigenspace_eq_top` gives the spanning identity indexed by all scalars.
+* `Module.Basis.mem_eigenspace_iff_of_apply_eq_smul` characterizes membership by vanishing of
+  coordinates at other eigenvalues. `Module.Basis.pos_of_hasEigenvalue` transfers positivity of
+  the diagonal entries to every eigenvalue.
 * `Module.Basis.eigenspace_eq_span_image` and `Module.Basis.finrank_eigenspace_eq_card`: with
   repeated eigenvalues allowed, the `μ`-eigenspace is spanned by the basis vectors of eigenvalue
   `μ`, and its dimension is their number.
@@ -165,6 +169,17 @@ private theorem support_repr_sub_smul_subset [DecidableEq ι] (b : Module.Basis 
   refine Finset.mem_erase.2 ⟨?_, Finsupp.mem_support_iff.2 (right_ne_zero_of_mul hk0)⟩
   rintro rfl
   exact hk0 (by rw [sub_self, zero_mul])
+
+/-- The eigenspaces indexed by an eigenbasis span the whole module. -/
+theorem _root_.Module.End.iSup_eigenspace_eq_top_of_basis
+    (b : Module.Basis ι K V)
+    {d : ι → K} (hb : ∀ i, f (b i) = d i • b i) :
+    (⨆ i, Module.End.eigenspace f (d i)) = ⊤ := by
+  rw [← top_le_iff, ← b.span_eq]
+  apply Submodule.span_le.mpr
+  rintro _ ⟨i, rfl⟩
+  exact (le_iSup (fun i ↦ Module.End.eigenspace f (d i)) i)
+    (Module.End.mem_eigenspace_iff.mpr (hb i))
 
 end CoordinateSubtraction
 
@@ -293,8 +308,16 @@ end CancelMulZero
 
 section Eigenspace
 
-variable [CommRing K] [IsCancelMulZero K] [AddCommGroup V] [Module K V] {f : Module.End K V}
+variable [CommRing K] [AddCommGroup V] [Module K V] {f : Module.End K V}
   {a : ι → K}
+
+/-- If a basis diagonalizes an endomorphism, its eigenspaces span the module. -/
+theorem _root_.Module.Basis.iSup_eigenspace_eq_top (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) : (⨆ r : K, Module.End.eigenspace f r) = ⊤ :=
+  (Submodule.eq_top_iff_forall_basis_mem b).mpr fun i ↦
+    Submodule.mem_iSup_of_mem (a i) (Module.End.mem_eigenspace_iff.mpr (hf i))
+
+variable [IsCancelMulZero K]
 
 /-- **The joint eigenspaces of a family of endomorphisms diagonal in a basis are coordinate
 subspaces**: if `f j (b i) = a i j • b i`, the joint eigenspace `⨅ j, (f j).eigenspace (c j)` is
@@ -333,6 +356,27 @@ theorem _root_.Module.Basis.eigenspace_eq_span_image (b : Module.Basis ι K V)
     f.eigenspace μ = Submodule.span K (b '' {i | a i = μ}) := by
   simpa [funext_iff] using b.iInf_eigenspace_eq_span_image (κ := Unit) (f := fun _ => f)
     (a := fun i _ => a i) (fun i _ => hf i) fun _ => μ
+
+/-- A vector belongs to the eigenspace of `r` if and only if its coordinates
+at all other eigenvalues vanish. -/
+theorem _root_.Module.Basis.mem_eigenspace_iff_of_apply_eq_smul (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) {r : K} {x : V} :
+    x ∈ f.eigenspace r ↔ ∀ i, a i ≠ r → b.repr x i = 0 := by
+  rw [b.eigenspace_eq_span_image hf, b.mem_span_image]
+  simp [Set.subset_def, not_imp_comm]
+
+/-- If each basis vector has positive weight, every eigenvalue is positive. -/
+theorem _root_.Module.Basis.pos_of_hasEigenvalue [LT K] (b : Module.Basis ι K V)
+    (hf : ∀ i, f (b i) = a i • b i) (hpos : ∀ i, 0 < a i)
+    (r : K) (hr : f.HasEigenvalue r) : 0 < r := by
+  obtain ⟨x, hx⟩ := hr.exists_hasEigenvector
+  obtain ⟨he, hne⟩ := Module.End.hasEigenvector_iff.mp hx
+  by_contra h
+  apply hne
+  refine b.forall_coord_eq_zero_iff.mp fun i ↦ ?_
+  apply (b.mem_eigenspace_iff_of_apply_eq_smul hf).mp he i
+  intro hi
+  exact h (hi ▸ hpos i)
 
 /-- **The eigenspace dimensions of an endomorphism diagonal in a basis count basis vectors**: the
 `μ`-eigenspace has dimension the number of basis vectors of eigenvalue `μ`. When there are

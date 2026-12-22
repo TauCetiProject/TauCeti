@@ -59,8 +59,6 @@ classes along the parts.
 * `TauCeti.HomologicalOrientation.fundamentalClass_eq_sum_mapFundamentalClass_comap`: if `M` is
   compact and the union of the disjoint ranges of finitely many open embeddings of compact spaces,
   its fundamental class is the sum of the images of the fundamental classes of the pieces.
-* `TauCeti.HomologicalOrientation.localDegree_comap_comp`: excision, the local degree at `y` is
-  unchanged on restricting to an open subset containing the fibre over `y`.
 * `TauCeti.HomologicalOrientation.isLocallyConstant_localDegree`: the local degree of a proper
   map is locally constant, so it equals the degree on a preconnected target
   (`TauCeti.HomologicalOrientation.localDegree_eq_degree`).
@@ -76,8 +74,8 @@ classes along the parts.
   as well, `localDegree (g ∘ f) z = deg f * localDegree g z`, as soon as `f` is proper onto a
   preconnected `N` and the fibre of `g` over `z` is compact
   (`TauCeti.HomologicalOrientation.localDegree_comp`).
-* `TauCeti.HomologicalOrientation.localDegree_comap`: the local degree is natural under open
-  embeddings of the source whose range contains the fibre, and so only depends on the map near
+* `TauCeti.HomologicalOrientation.localDegree_comap`: excision, the local degree is natural under
+  open embeddings of the source whose range contains the fibre, and so only depends on the map near
   the fibre (`TauCeti.HomologicalOrientation.localDegree_congr`).
 * `TauCeti.HomologicalOrientation.localDegree_eq_sum`: the local degree is additive over finitely
   many open sets covering a compact fibre and meeting it in pairwise disjoint parts.
@@ -186,10 +184,11 @@ theorem mem_range_of_localDegree_ne_zero (hF : finrank ℝ F = n) {f : C(M, N)} 
     (h : o.localDegree o' hE f y ≠ 0) : y ∈ range f :=
   by_contra fun hy ↦ h (o.localDegree_eq_zero_of_notMem_range o' hE hF f hy)
 
-/-- **Excision for the local degree**: if `j : M' → M` is an open embedding whose image contains
-the fibre of `f : M → N` over `y`, then `f ∘ j` has the same local degree at `y` as `f`, for the
-orientation `o` pulled back along `j`. -/
-theorem localDegree_comap_comp (hF : finrank ℝ F = n) {M' : Type} [TopologicalSpace M']
+/-- **Excision for the local degree**: the local degree is natural under open embeddings of the
+source. If `j : M' → M` is an open embedding whose image contains the fibre of `f : M → N` over
+`y`, then `f ∘ j` has the same local degree at `y` as `f`, for the orientation `o` pulled back
+along `j`. -/
+theorem localDegree_comap (hF : finrank ℝ F = n) {M' : Type} [TopologicalSpace M']
     [T2Space M'] [ChartedSpace E M'] {j : C(M', M)} (hj : IsOpenEmbedding j) (f : C(M, N))
     {y : N} (hy : f ⁻¹' {y} ⊆ range j) :
     (o.comap hj).localDegree o' hE (f.comp j) y = o.localDegree o' hE f y := by
@@ -358,7 +357,7 @@ theorem fundamentalClass_eq_sum_mapFundamentalClass_comap [CompactSpace M] {ι :
       ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) n :
         ModuleCat.{0} ℤ))) _).trans ?_
   rw [Finset.sum_eq_single k (fun i _ hik ↦ ?_) (by simp)]
-  · have h := o.localDegree_comap_comp o hE hE (hj k) (ContinuousMap.id M) (y := y)
+  · have h := o.localDegree_comap o hE hE (hj k) (ContinuousMap.id M) (y := y)
       (by simpa using hk)
     rw [ContinuousMap.id_comp, localDegree_id] at h
     refine (singularHomologyToLocalHomology_mapFundamentalClass _ o hE (j k) y).trans ?_
@@ -446,32 +445,6 @@ theorem degree_comp (hF : finrank ℝ F = n) (hG : finrank ℝ G = n) [Preconnec
   · rw [degree_of_isEmpty, degree_of_isEmpty, zero_mul]
   · rw [degree_eq_localDegree_some _ _ hE _ h, degree_eq_localDegree_some _ _ hF _ h,
       localDegree_comp o o' o'' hE hF hG (hg.isCompact_preimage isCompact_singleton) hf, mul_comm]
-
-/-- **The local degree is natural under open embeddings of the source.** Let `j : U → M` be an open
-embedding, with `U` oriented by `o.comap hj`. If the fibre of `f` over `y` lies in the range of
-`j`, then `f ∘ j` has the same local degree at `y` as `f`. -/
-theorem localDegree_comap (hF : finrank ℝ F = n) {U : Type} [TopologicalSpace U] [T2Space U]
-    [ChartedSpace E U] {j : C(U, M)} (hj : IsOpenEmbedding j) (f : C(M, N)) {y : N}
-    (hyj : f ⁻¹' {y} ⊆ range j) :
-    (o.comap hj).localDegree o' hE (f.comp j) y = o.localDegree o' hE f y := by
-  -- `j` maps the fibre of `f ∘ j` onto the fibre of `f`, so both are compact or neither is.
-  by_cases hy : IsCompact (f ⁻¹' {y})
-  swap
-  · rw [localDegree_of_not_isCompact o o' hE f hy, localDegree_of_not_isCompact _ o' hE _
-      fun hK ↦ hy (image_preimage_eq_of_subset hyj ▸ hK.image j.continuous)]
-  have hK : IsCompact ((f.comp j) ⁻¹' {y}) := hj.isInducing.isCompact_preimage' hy hyj
-  -- `j` carries the fundamental class of `U` along the fibre of `f ∘ j` to that of `M` along the
-  -- fibre of `f`.
-  have hj' (T : Set M) (hT : j '' ((f.comp j) ⁻¹' {y}) = T) (hTc : IsCompact T)
-      (h : j ⁻¹' T ⊆ (f.comp j) ⁻¹' {y}) :
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) j h n
-        ((o.comap hj).fundamentalClassOn hE hK) = o.fundamentalClassOn hE hTc := by
-    subst hT
-    exact o.localHomologyMap_fundamentalClassOn_comap hE hj hK
-  rw [localDegree_eq_iff (o.comap hj) o' hE hF _ hK, ← localHomologyMap_comp
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) j f (subset_refl (j ⁻¹' (f ⁻¹' {y}))) (subset_refl _),
-    ModuleCat.comp_apply, hj' _ (image_preimage_eq_of_subset hyj) hy,
-    localHomologyMap_fundamentalClassOn_preimage_singleton o o' hE f hy]
 
 /-- **The local degree only depends on the map near the fibre**: if `g` agrees with `f` on a
 neighbourhood of the fibre of `f` over `y` and has no further points over `y`, then `f` and `g`

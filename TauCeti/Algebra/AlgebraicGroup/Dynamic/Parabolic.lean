@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 
 import Mathlib.Algebra.Group.End
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
@@ -49,10 +50,11 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 
 ## Main declarations
 
-* `TauCeti.Cocharacter.conjugate`: conjugation by the generic point `l(T)`.
 * `TauCeti.Cocharacter.parabolic`, `TauCeti.Cocharacter.levi` and
   `TauCeti.Cocharacter.unipotent`: the three dynamic subgroups.
 * `TauCeti.Cocharacter.limit`: the limit homomorphism `P(l)(A) → G(A)`.
+* `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
+  of a point has the value `l(u) · g · l(u)⁻¹` at each unit `u`.
 * `TauCeti.Cocharacter.limit_of_mem_levi` and `TauCeti.Cocharacter.limit_mem_levi`: the limit is
   a retraction of the dynamic parabolic onto its Levi subgroup.
 * `TauCeti.Cocharacter.coeff_coeff_conjugate_conjugate`: the cocycle identity for conjugation by
@@ -72,9 +74,9 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 13.
 
-The polynomial and Laurent point maps are developed for bialgebras in
-`TauCeti.Algebra.AlgebraicGroup.Dynamic.Points`. The subgroup constructions here additionally
-use the antipode, and are formulated for possibly noncommutative Hopf algebras as well.
+The point maps and conjugation by the generic point (`TauCeti.Cocharacter.conjugate`) are
+defined in `TauCeti.Algebra.AlgebraicGroup.Dynamic.Points`. The subgroup constructions here
+apply to possibly noncommutative Hopf algebras as well.
 -/
 
 public section
@@ -92,19 +94,6 @@ variable [_root_.HopfAlgebra R H]
 
 /-! ### Conjugation by the generic point -/
 
-variable (A) in
-/-- **Conjugation by the generic point of a cocharacter**: the group homomorphism
-`G(A) → G(A[T;T⁻¹])` sending an `A`-point `g` to `l(T) · g · l(T)⁻¹`. -/
-noncomputable def conjugate (l : H →ₐc[R] LaurentPolynomial R) :
-    WithConv (H →ₐ[R] A) →* WithConv (H →ₐ[R] LaurentPolynomial A) :=
-  (MulAut.conj (genericPoint A l)).toMonoidHom.comp (constPoint A)
-
-/-- Conjugation by the generic point acts as `g ↦ l(T) · g · l(T)⁻¹`. -/
-@[simp]
-theorem conjugate_apply (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
-    conjugate A l g = genericPoint A l * constPoint A g * (genericPoint A l)⁻¹ := by
-  rw [conjugate, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-
 section Naturality
 
 variable (φ : A →ₐ[R] B) (l : H →ₐc[R] LaurentPolynomial R)
@@ -121,20 +110,27 @@ theorem mapValue_conjugate {C : Type*} [CommSemiring C] [Algebra R C]
     mapValue_pointsHom, constPoint_apply, ← AlgHom.mapValue_apply, AlgHom.mapValue_comp,
     MonoidHom.comp_apply]
 
-/-- Evaluating generic conjugation at the Laurent parameter one recovers the original point. -/
-theorem mapValue_laurentEval_one_conjugate (g : WithConv (H →ₐ[R] A)) :
-    AlgHom.mapValue ((laurentEval (R := A) (1 : Aˣ)).restrictScalars R)
-      (conjugate A l g) = g := by
-  set e : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) (1 : Aˣ)).restrictScalars R
+/-- Evaluating generic conjugation at a unit `u` is conjugation by the value of the cocharacter
+at `u`. -/
+theorem _root_.BialgHom.mapValue_laurentEval_conjugate (u : Aˣ) (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue ((laurentEval (R := A) u).restrictScalars R) (conjugate A l g) =
+      pointsHom A l u * g * (pointsHom A l u)⁻¹ := by
+  set e : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) u).restrictScalars R
   rw [mapValue_conjugate]
-  have hu : Units.map e.toMonoidHom (LaurentPolynomial.genericUnit A) = 1 := by
-    ext
-    simp [e]
+  have hu : Units.map e.toMonoidHom (LaurentPolynomial.genericUnit A) = u :=
+    (LaurentPolynomial.map_genericUnit A (laurentEval (R := A) u)).trans
+      (laurentEvalEquiv_symm_laurentEval u)
   have hc : e.comp (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) = AlgHom.id R A := by
     ext a
     simp [e]
   rw [hu, hc]
   simp
+
+/-- Evaluating generic conjugation at the Laurent parameter one recovers the original point. -/
+theorem mapValue_laurentEval_one_conjugate (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue ((laurentEval (R := A) (1 : Aˣ)).restrictScalars R)
+      (conjugate A l g) = g := by
+  simpa using l.mapValue_laurentEval_conjugate 1 g
 
 /-- **Conjugation by the generic point is natural in the value algebra.** -/
 theorem mapValue_conjugate_mapAlgHom (g : WithConv (H →ₐ[R] A)) :
@@ -223,20 +219,29 @@ theorem limit_apply_eq_coeff_conjugate (g : parabolic A l) (h : H) :
   exact (Finsupp.mapDomain_apply_of_injective
     (Nat.castEmbedding (R := ℤ)).injective _ 0).symm
 
+/-- Evaluating the extending conjugation family at a unit `u` gives the conjugate of the original
+point by the value of the cocharacter at `u`. -/
+theorem toConv_aeval_unit_comp_extend (g : parabolic A l) (u : Aˣ) :
+    toConv (((Polynomial.aeval (u : A)).restrictScalars R).comp (extend A l g).ofConv) =
+      pointsHom A l u * g.val * (pointsHom A l u)⁻¹ := by
+  rw [← AlgHom.mapValue_apply]
+  let e : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) u).restrictScalars R
+  have he : e.comp (Polynomial.toLaurentAlg.restrictScalars R) =
+      (Polynomial.aeval (u : A)).restrictScalars R := by
+    simpa only [e, AlgHom.restrictScalars_comp] using
+      congrArg (fun φ : Polynomial A →ₐ[A] A ↦ φ.restrictScalars R)
+        (laurentEval_comp_toLaurentAlg (R := A) u)
+  rw [← he, AlgHom.mapValue_comp, MonoidHom.comp_apply,
+    AlgHom.mapValue_apply (Polynomial.toLaurentAlg.restrictScalars R),
+    ← ofPolyPoint_apply, ofPolyPoint_extend]
+  exact l.mapValue_laurentEval_conjugate u g.val
+
 /-- Evaluating the extending conjugation family at one recovers the original point. -/
 @[simp]
 theorem toConv_aeval_one_comp_extend (g : parabolic A l) :
     toConv (((Polynomial.aeval (1 : A)).restrictScalars R).comp (extend A l g).ofConv) =
       g.val := by
-  rw [← AlgHom.mapValue_apply]
-  let e : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) (1 : Aˣ)).restrictScalars R
-  have he : e.comp (Polynomial.toLaurentAlg.restrictScalars R) =
-      (Polynomial.aeval (1 : A)).restrictScalars R := by
-    ext a <;> simp [e]
-  rw [← he, AlgHom.mapValue_comp, MonoidHom.comp_apply,
-    AlgHom.mapValue_apply (Polynomial.toLaurentAlg.restrictScalars R),
-    ← ofPolyPoint_apply, ofPolyPoint_extend]
-  exact mapValue_laurentEval_one_conjugate l g.val
+  simpa using toConv_aeval_unit_comp_extend g 1
 
 /-! ### The Levi and unipotent parts -/
 
@@ -607,19 +612,11 @@ theorem commute_pointsHom_of_mem_levi (l : H →ₐc[R] LaurentPolynomial R)
     {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) (t : Aˣ) :
     Commute g (pointsHom A l t) := by
   let ψ : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) t).restrictScalars R
-  have hconst : ψ.comp (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) =
-      AlgHom.id R A := by
-    ext a
-    simp [ψ]
-  have hunit : Units.map ψ.toMonoidHom (LaurentPolynomial.genericUnit A) = t := by
-    ext
-    simp [ψ]
   have h := congrArg (AlgHom.mapValue (H := H) ψ) (mem_levi_iff.mp hg)
   have heval : AlgHom.mapValue ψ (Cocharacter.constPoint A g) = g := by
     ext a
     simp [constPoint_apply, ψ]
-  simp only [mapValue_conjugate, hunit, hconst, AlgHom.mapValue_id,
-    MonoidHom.id_apply, heval] at h
+  rw [l.mapValue_laurentEval_conjugate t g, heval] at h
   exact ((mul_inv_eq_iff_eq_mul).mp h).symm
 
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic, on points.** A point `p` of

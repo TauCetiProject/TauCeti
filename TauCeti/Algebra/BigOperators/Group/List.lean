@@ -25,6 +25,11 @@ entry `y`. If every entry `y` has `f y ∈ V y`, and multiplying `f y` onto `V z
 whenever `z` is an entry of `l` with `r y z`, then the product of the `f y` along the list lies in
 the set `V x` attached to its first entry.
 
+The product of the first `m + n` terms of a sequence splits after the first `m`
+(`List.prod_range_add`). A sequence can be chosen term by term, each term depending on the product
+of the previous ones, while every initial product keeps a given property
+(`List.exists_seq_prod_range_of_selector`).
+
 `List.prod_map_mul` splits the product of a list of pairwise products `f i * g i` into the product
 of the `f i` times the product of the `g i`, in a commutative monoid. The same splitting holds in
 any monoid as soon as each `g i` commutes with the first factors `f j` of the later entries, since
@@ -117,6 +122,10 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
 * `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
   boundary products of a rectangular grid.
+* `MonoidHom.foldr_ofFn_mul_map`: the right fold `x₀ * σ (x₁ * σ (x₂ * ⋯))` of a tuple is the
+  ordered product of the `σ^[i] xᵢ`.
+* `MonoidHom.exists_ofFn_tail_mul_map`: the tails of this right fold satisfy the recurrence
+  `T j = x j * σ (T (j + 1))`, with `T 0` the ordered product and `T n = 1`.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 * `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
@@ -128,6 +137,41 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 public section
 
 namespace List
+
+section Range
+
+variable {M : Type*} [Monoid M]
+
+/-- The product of the first `m + n` terms of a sequence is the product of the first `m` terms
+times the product of the `n` terms after them. -/
+@[to_additive /-- The sum of the first `m + n` terms of a sequence is the sum of the first `m`
+terms plus the sum of the `n` terms after them. -/]
+theorem prod_range_add (x : ℕ → M) (m n : ℕ) :
+    ((range (m + n)).map x).prod =
+      ((range m).map x).prod * ((range n).map fun i ↦ x (m + i)).prod := by
+  simp [range_add, Function.comp_def]
+
+/-- Iterating a selector `f` from `1`: if a predicate `Q` holds at `1` and passes from `c` to
+`c * f c`, there is a sequence `x` whose initial products all satisfy `Q`, each term being the
+value of `f` at the initial product before it. -/
+@[to_additive /-- Iterating a selector `f` from `0`: if a predicate `Q` holds at `0` and passes from
+`c` to `c + f c`, there is a sequence `x` whose initial sums all satisfy `Q`, each term being the
+value of `f` at the initial sum before it. -/]
+theorem exists_seq_prod_range_of_selector {Q : M → Prop} {f : M → M} (h1 : Q 1)
+    (hf : ∀ c, Q c → Q (c * f c)) :
+    ∃ x : ℕ → M, (∀ n, Q ((range n).map x).prod) ∧ ∀ n, x n = f ((range n).map x).prod := by
+  -- The initial products are the iterates of `c ↦ c * f c` from `1`.
+  let c : ℕ → M := fun n ↦ (fun c ↦ c * f c)^[n] 1
+  have hprod (n : ℕ) : ((range n).map fun k ↦ f (c k)).prod = c n := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [prod_range_succ, ih]
+      exact (Function.iterate_succ_apply' (fun c : M ↦ c * f c) n 1).symm
+  have hQ : Set.MapsTo (fun c ↦ c * f c) {c | Q c} {c | Q c} := hf
+  exact ⟨fun k ↦ f (c k), fun n ↦ by rw [hprod]; exact hQ.iterate n h1, fun n ↦ by rw [hprod]⟩
+
+end Range
 
 section IsChain
 
@@ -635,6 +679,39 @@ theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
 end PairProd
 
 end List
+
+namespace MonoidHom
+
+variable {M : Type*} [Monoid M]
+
+/-- For a monoid endomorphism `σ`, the right fold `x₀ * σ (x₁ * σ (x₂ * ⋯))` of a tuple `x` is the
+ordered product of the terms `σ^[i] (x i)`. -/
+theorem foldr_ofFn_mul_map (σ : M →* M) {n : ℕ} (x : Fin n → M) :
+    (List.ofFn x).foldr (fun y acc ↦ y * σ acc) 1 =
+      (List.ofFn fun i : Fin n ↦ (⇑σ)^[(i : ℕ)] (x i)).prod := by
+  induction n with
+  | zero => simp only [List.ofFn_zero, List.foldr_nil, List.prod_nil]
+  | succ n ih =>
+    simp only [List.ofFn_succ, List.foldr_cons, List.prod_cons]
+    rw [ih, map_list_prod, List.map_ofFn]
+    simp only [Fin.val_zero, Function.iterate_zero_apply, Fin.val_succ, Function.comp_def,
+      Function.iterate_succ_apply']
+
+/-- For a monoid endomorphism `σ` and a tuple `x : Fin n → M`, there are elements `T k` with
+`T 0` the ordered product of the `σ^[i] (x i)`, `T j = x j * σ (T (j + 1))` for each `j < n`, and
+`T n = 1`. -/
+theorem exists_ofFn_tail_mul_map (σ : M →* M) {n : ℕ} (x : Fin n → M) :
+    ∃ T : ℕ → M, T 0 = (List.ofFn fun i : Fin n ↦ (⇑σ)^[(i : ℕ)] (x i)).prod ∧
+      (∀ j : Fin n, T j = x j * σ (T ((j : ℕ) + 1))) ∧ T n = 1 := by
+  refine ⟨fun k ↦ ((List.ofFn x).drop k).foldr (fun y acc ↦ y * σ acc) 1, ?_, ?_, ?_⟩
+  · simpa only [List.drop_zero] using σ.foldr_ofFn_mul_map x
+  · intro j
+    have hj : (j : ℕ) < (List.ofFn x).length := by rw [List.length_ofFn]; exact j.isLt
+    simp only [List.drop_eq_getElem_cons hj, List.foldr_cons, List.getElem_ofFn, Fin.eta]
+  · have h : (List.ofFn x).drop n = [] := List.drop_eq_nil_of_le (Nat.le_of_eq List.length_ofFn)
+    simp only [h, List.foldr_nil]
+
+end MonoidHom
 
 namespace Prod
 

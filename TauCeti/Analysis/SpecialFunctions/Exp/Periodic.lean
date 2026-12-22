@@ -41,6 +41,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.exp_two_pi_mul_I_mul_add_intCast`: `exp (2 π i (z + k)) = exp (2 π i z)` for an
   integer `k`.
 * `Complex.exp_two_pi_mul_I_mul_eq_one_iff`: `exp (2 π i z) = 1` iff `z` is an integer.
+* `Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff`: `exp (2 π i z) = exp (2 π i w)` iff
+  `z - w` is an integer.
 * `Complex.exp_neg_two_pi_mul_I_mul_add_intCast`: `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for
   an integer `k`.
 * `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_mul_I`: `exp (-2 π i (k + y i)) = exp (2 π y)` for
@@ -51,6 +53,10 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_abs_re_lt_one`: pole-exclusion lemmas
   for `exp (-2 π i z) - 1` off the real axis, strictly between integers, and near an integer.
 * `Complex.exp_two_pi_mul_I_mul_pow`: `(exp (2π i a)) ^ n = exp (2π i n a)` for `a : ℂ` and `n : ℕ`.
+* `Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one`: if
+  `exp (2 π i r) ^ n = 1`, then `n * r` is an integer, including `n = 0`.
+* `Complex.exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one`: for
+  `0 ≤ r < 1` and positive `t`, that integer lies in `[0, t)`.
 * `Complex.exp_two_pi_mul_I_mul_zpow_mul_exp`:
   `exp (2 π i τ) ^ k * exp (2 π i (x τ + y)) = exp (2 π i ((k + x) τ + y))` for an integer `k`
   and arbitrary complex `x`, `y` and `τ`.
@@ -58,6 +64,7 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`.
 * `Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq`: `exp (2 π i τ) = exp (π i τ) ^ 2`.
 * `Complex.norm_exp_two_pi_mul_I_mul`: `‖q‖ = exp (-2 π Im τ)` for `q = exp (2 π i τ)`.
+* `Complex.norm_exp_two_pi_mul_I_mul_eq_one_iff`: `‖exp (2 π i τ)‖ = 1` iff `τ` is real.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add`: for real `x` and complex `y`,
   `‖exp (2 π i (x τ + y))‖ = exp (-2 π Im y) ‖q‖ ^ x`;
   `Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal` is the case of real `y`, where the
@@ -136,6 +143,14 @@ theorem exp_two_pi_mul_I_mul_eq_one_iff {z : ℂ} :
   · obtain ⟨k, hk⟩ := exp_eq_one_iff.mp h
     exact ⟨k, mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination hk)⟩
   · rw [hm, mul_comm (2 * π * I : ℂ), exp_int_mul_two_pi_mul_I]
+
+/-- `exp (2 π i z) = exp (2 π i w)` if and only if `z - w` is an integer: an exponent `r` with
+`exp (2 π i r)` a given nonzero number is determined exactly up to adding an integer. -/
+theorem exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff {z w : ℂ} :
+    cexp (2 * π * I * z) = cexp (2 * π * I * w) ↔ ∃ m : ℤ, z = w + m := by
+  rw [exp_eq_exp_iff_exists_int]
+  refine exists_congr fun m ↦ ⟨fun h ↦ ?_, fun h ↦ by rw [h]; ring⟩
+  exact mul_left_cancel₀ two_pi_I_ne_zero (by linear_combination h)
 
 /-- `exp (-(2 π i (z + k))) = exp (-(2 π i z))` for an integer `k`. -/
 @[simp]
@@ -229,6 +244,11 @@ theorem norm_exp_two_pi_mul_I_mul (τ : ℂ) :
     ‖cexp (2 * π * I * τ)‖ = Real.exp (-(2 * π * τ.im)) := by
   simp [norm_exp]
 
+/-- `exp (2 π i τ)` lies on the unit circle exactly when `τ` is real. -/
+theorem norm_exp_two_pi_mul_I_mul_eq_one_iff {τ : ℂ} : ‖cexp (2 * π * I * τ)‖ = 1 ↔ τ.im = 0 := by
+  rw [norm_exp_two_pi_mul_I_mul, Real.exp_eq_one_iff, neg_eq_zero,
+    mul_eq_zero_iff_left (by positivity)]
+
 /-- `‖exp (2 π i (x τ + y))‖ = exp (-2 π Im y) ‖q‖ ^ x` for `q = exp (2 π i τ)`, real `x` and
 complex `y` and `τ`. -/
 theorem norm_exp_two_pi_mul_I_mul_ofReal_mul_add (x : ℝ) (y τ : ℂ) :
@@ -260,6 +280,31 @@ theorem exp_two_pi_mul_I_mul_ofReal_eq_one_iff (x : ℝ) :
     cexp (2 * π * I * x) = 1 ↔ ∃ n : ℤ, x = n := by
   rw [exp_two_pi_mul_I_mul_eq_one_iff (z := (x : ℂ))]
   exact_mod_cast Iff.rfl
+
+/-- If the shift exponential has `n`-th power one, then `n * r` has an integral lift.
+This also applies to `n = 0`. -/
+theorem exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (n : ℕ) (r : ℝ)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ n = 1) :
+    ∃ z : ℤ, (n : ℝ) * r = z := by
+  rw [exp_two_pi_mul_I_mul_pow] at h
+  exact (exp_two_pi_mul_I_mul_ofReal_eq_one_iff _).mp (by simpa [mul_assoc] using h)
+
+/-- For the normalized representative `0 ≤ r < 1`, the integral lift lies in the canonical
+residue interval `0 ≤ z < t`. -/
+theorem exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r : ℝ)
+    (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
+    ∃ z : ℤ, (t : ℝ) * r = z ∧ 0 ≤ z ∧ z < t := by
+  obtain ⟨z, hz⟩ := exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ) r h
+  refine ⟨z, hz, ?_, ?_⟩
+  · have hz0 : (0 : ℝ) ≤ z := by
+      rw [← hz]
+      exact mul_nonneg (by positivity) hr0
+    exact_mod_cast hz0
+  · have hzlt : (z : ℝ) < t := by
+      rw [← hz]
+      nlinarith [show (0 : ℝ) < t by positivity]
+    exact_mod_cast hzlt
 
 /-- Off the real axis, `exp (2 π i (x τ + y)) = 1` for real `x` and `y` if and only if `x = 0` and
 `y` is an integer: the imaginary part `x Im τ` of `x τ + y` must vanish. This holds in both the

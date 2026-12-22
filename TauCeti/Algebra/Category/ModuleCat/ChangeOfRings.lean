@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.Ring.Basic
@@ -18,7 +19,9 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.DirectSum.IsCompl
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Change of rings
@@ -31,7 +34,7 @@ It also records three facts about Mathlib's extension of scalars `ModuleCat.exte
 
 * Extension of scalars is additive.
 * Extension of scalars carries multiplication by a scalar to multiplication by its image
-  (`ModuleCat.extendScalars_map_smul_id`). This transports the curvature equations of a
+  (`ModuleCat.extendScalars_map_smul`). This transports the curvature equations of a
   matrix factorization when its components are extended along a ring map, so the resulting
   factorization has the image potential.
 * Extension of scalars to a localization `T⁻¹R` is localization: for an `R`-module `M`,
@@ -157,17 +160,16 @@ end Additive
 
 section SMul
 
-variable {S : Type u} {T : Type v} [CommRing S] [CommRing T] {w : S}
-
-/-- Scalar extension sends multiplication by a scalar to multiplication by its image. -/
-@[simp] theorem extendScalars_map_smul_id (f : S →+* T) (M : ModuleCat.{u} S) :
-    (extendScalars f).map (w • 𝟙 M) = f w • 𝟙 _ := by
+/-- Extending scalars transports scalar multiples of morphisms along the ring map. -/
+@[simp] theorem extendScalars_map_smul {S : Type u} {T : Type v} [CommRing S] [CommRing T]
+    (f : S →+* T) {N P : ModuleCat.{w} S} (r : S) (g : N ⟶ P) :
+    (extendScalars f).map (r • g) = f r • (extendScalars f).map g := by
   let _ : Algebra S T := f.toAlgebra
   apply hom_ext
-  -- Expose the underlying base-changed linear map after forgetting the category wrapper.
-  change (w • (LinearMap.id : M →ₗ[S] M)).baseChange T =
-    (f w) • (LinearMap.id : TensorProduct S T M →ₗ[T] TensorProduct S T M)
-  rw [LinearMap.baseChange_smul, LinearMap.baseChange_id]
+  -- Forget the categorical wrappers to apply the linear base-change formula.
+  change (r • g.hom).baseChange T = f r • g.hom.baseChange T
+  rw [LinearMap.baseChange_smul]
+  -- The algebra induced by f has structure map f, and the two scalar actions agree.
   rfl
 
 end SMul
@@ -311,6 +313,14 @@ theorem extendScalarsAlgebraMapIso_inv_naturality {M N : ModuleCat.{w} R} (g : M
     exact (ExtendScalars.map_tmul (algebraMap R S) g s x).symm
   | add x y hx hy => simp_all
 
+/-- Naturality of the scalar extension identification, evaluated on a pure tensor. -/
+theorem extendScalars_map_extendScalarsAlgebraMapIso_inv_tmul {M N : ModuleCat.{w} R}
+    (g : M ⟶ N) (s : S) (z : M) :
+    (extendScalars (algebraMap R S)).map g ((extendScalarsAlgebraMapIso M).inv (s ⊗ₜ[R] z)) =
+      (extendScalarsAlgebraMapIso N).inv (s ⊗ₜ[R] g z) := by
+  rw [← ModuleCat.comp_apply, ← extendScalarsAlgebraMapIso_inv_naturality,
+    ModuleCat.comp_apply, ModuleCat.ofHom_apply, LinearMap.baseChange_tmul]
+
 /-- `extendScalarsAlgebraMapIso` is natural: it carries the extension of scalars of an `R`-linear
 map `φ` to its base change `S ⊗[R] φ`. -/
 @[reassoc]
@@ -321,6 +331,35 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
     Category.comp_id]
 
 end AlgebraMap
+
+/-- Morphisms between extensions of scalars along a surjective ring map lift if the
+source is projective. -/
+theorem exists_extendScalars_map_eq {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    (f : R →+* S) (hf : Function.Surjective f)
+    {N P : ModuleCat.{w} R} [Module.Projective R N]
+    (g : (extendScalars f).obj N ⟶ (extendScalars f).obj P) :
+    ∃ g' : N ⟶ P, (extendScalars f).map g' = g := by
+  let _ : Algebra R S := f.toAlgebra
+  let eN := ModuleCat.extendScalarsAlgebraMapIso (S := S) N
+  let eP := ModuleCat.extendScalarsAlgebraMapIso (S := S) P
+  let bN := TauCeti.BalancedExtension.tensorProductEquiv R S N
+  let bP := TauCeti.BalancedExtension.tensorProductEquiv R S P
+  let u := eN.inv ≫ g ≫ eP.hom
+  -- Under f.toAlgebra the structure map algebraMap R S is definitionally f.
+  obtain ⟨l, hl⟩ := TauCeti.BalancedExtension.exists_map_eq_of_surjective
+    (f := algebraMap R S) (show Function.Surjective (algebraMap R S) from hf)
+    (bP.symm.toLinearMap ∘ₗ u.hom ∘ₗ bN.toLinearMap)
+  have he : l.baseChange S = u.hom := by
+    refine LinearMap.ext fun x ↦ ?_
+    obtain ⟨z, rfl⟩ := bN.surjective x
+    rw [← TauCeti.BalancedExtension.tensorProductEquiv_map, hl]
+    exact bP.apply_symm_apply _
+  refine ⟨ModuleCat.ofHom l, (cancel_mono eP.hom).mp ?_⟩
+  refine (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality
+    (S := S) (ModuleCat.ofHom l)).trans ?_
+  rw [ModuleCat.hom_ofHom, he, ModuleCat.ofHom_hom]
+  simp only [u]
+  exact Iso.hom_inv_id_assoc eN (g ≫ eP.hom)
 
 section Finsupp
 
@@ -427,6 +466,25 @@ instance free_extendScalars_obj (M : ModuleCat.{w} R) [Module.Free R M] :
     Module.Free S ((extendScalars f).obj M) := by
   let _ : Algebra R S := f.toAlgebra
   exact Module.Free.of_equiv (extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
+
+/-- The rank after extension of scalars is pulled back along the map on prime spectra. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj (M : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] (p : PrimeSpectrum S) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) p =
+      Module.rankAtStalk (R := R) M (PrimeSpectrum.comap f p) := by
+  let := f.toAlgebra
+  exact (congrFun (Module.rankAtStalk_eq_of_equiv
+    (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv) p).trans
+      (Module.rankAtStalk_baseChange p)
+
+/-- Extension of scalars preserves equality of local rank functions. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] [Module.Finite R N] [Module.Flat R N]
+    (h : Module.rankAtStalk (R := R) M = Module.rankAtStalk N) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) =
+      Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) := by
+  ext p
+  rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
 
 end FiniteProjective
 
@@ -640,6 +698,20 @@ theorem ExtendScalars.coe_basisSpanImageOneTmul_apply {M : ModuleCat.{w} R}
   -- `LinearEquiv.ofEq` and `Submodule.toBaseChange` act on `1 ⊗ bᵢ` as the identity of elements.
   rfl
 
+/-- The canonical map into scalar extension is injective for a flat module and a
+faithful scalar action. -/
+theorem ExtendScalars.oneTmul_injective (N : ModuleCat.{w} R) [Algebra R S]
+    [FaithfulSMul R S] [Module.Flat R N] :
+    Function.Injective (ExtendScalars.oneTmul (algebraMap R S) N) := by
+  intro x y he
+  rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply] at he
+  let i := extendScalarsAlgebraMapIso (R := R) (S := S) N
+  apply Module.Flat.tensorProduct_mk_injective R N S
+  rw [TensorProduct.mk_apply, TensorProduct.mk_apply]
+  apply (ModuleCat.mono_iff_injective i.inv).mp inferInstance
+  rw [extendScalarsAlgebraMapIso_inv_tmul, extendScalarsAlgebraMapIso_inv_tmul]
+  exact he
+
 end Cyclic
 
 section Comp
@@ -739,29 +811,17 @@ scalars of a `σ`-semilinear map `g : M → N`: the `σ'`-semilinear map
 noncomputable def ExtendScalars.mapSemilinear {M N : ModuleCat.{w} R}
     (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N) :
     (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f).obj N :=
-  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`, and `σ'` is
-  -- `σ`-semilinear over `R`, so Mathlib's semilinear `TensorProduct.map` applies.
+  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`.
   letI := f.toAlgebra
-  let σR : S →ₛₗ[σ] S :=
-    { toFun := σ'
-      map_add' := map_add σ'
-      map_smul' r s := by
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul]
-        rw [← RingHom.comp_apply, h, RingHom.comp_apply] }
-  let φ : TensorProduct R S M →ₛₗ[σ'] TensorProduct R S N :=
-    { TensorProduct.map σR g with
-      map_smul' s x := by
-        induction x using TensorProduct.inductionOn with
-        | tmul t m => simp [σR, TensorProduct.smul_tmul']
-        | add x y hx hy => simp_all }
-  φ
+  LinearMap.baseChangeₛₗ (A := S) (B := S) (τ := σ') g fun r ↦ RingHom.congr_fun h r
 
 variable {f} {M N : ModuleCat.{w} R} (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N)
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_tmul (s : S) (m : M) :
     ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R,f] g m :=
-  (rfl)
+  letI := f.toAlgebra
+  LinearMap.baseChangeₛₗ_tmul (A := S) (B := S) (τ := σ') g (fun r ↦ RingHom.congr_fun h r) s m
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_oneTmul (m : M) :

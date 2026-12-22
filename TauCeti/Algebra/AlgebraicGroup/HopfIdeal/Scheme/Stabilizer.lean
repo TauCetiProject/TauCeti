@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Classification
 public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # The Hopf ideal of a scheme-theoretic stabilizer
@@ -35,6 +36,8 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
   stabilizing points, over every value algebra.
 * `TauCeti.SchemeAction.inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff`: the fibres
   of the orbit map on points are the left cosets of the stabilizer.
+* `CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom`: the stabilizer of a point of the
+  base scheme is the whole group.
 
 ## References
 
@@ -159,6 +162,19 @@ theorem mapMulEquiv_mul_comp_orbitMap (A : CommAlgCat.{u} R)
     Spec.mapMulEquiv (g * n.val) ≫ orbitMap _ x = Spec.mapMulEquiv g ≫ orbitMap _ x :=
   ((inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g (g * n.val)).mp
     (by simp)).symm
+
+/-- **The stabilizer of a point of the base is everything.** If the structure morphism of `X` is
+an isomorphism, so that `X` is the base scheme itself, then every point of `Spec H` fixes `x` and
+the scheme-theoretic stabilizer of `x` is the whole group. -/
+@[simp]
+theorem _root_.CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom [IsIso X.hom] :
+    stabilizerHopfIdeal H x = ⊥ :=
+  le_bot_iff.mp <| (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A g _ ↦
+    (mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g).mpr <|
+      (mem_stabilizerPoints_iff _ x _).mpr <| by
+        ext1
+        rw [← cancel_mono X.hom]
+        simp only [Over.comp_left, Category.assoc, Over.w]
 
 end SchemeAction
 

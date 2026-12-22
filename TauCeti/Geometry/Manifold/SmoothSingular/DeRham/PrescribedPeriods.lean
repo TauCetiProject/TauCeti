@@ -146,7 +146,7 @@ theorem exists_smoothHomologyPeriodHom_eq
   rw [LinearMap.toAddMonoidHom_coe, ← hf, smoothHomologyPeriodHom_homologyπ
     (φ.val.isSmoothForm.of_le (by simp)) ((mem_closedForms I _).mp φ.property),
     eq_add_of_sub_eq hz]
-  simpa [HomologicalComplex.iCycles_d_apply] using ConcreteCategory.congr_hom hbf z
+  simpa [HomologicalComplex.moduleCat_d_iCycles_apply] using ConcreteCategory.congr_hom hbf z
 
 /-- **Closed forms with prescribed periods, on cochains.** A real cochain `g` on the integral smooth
 singular `p`-chains of `M` that vanishes on boundaries agrees on cycles with the integration cochain

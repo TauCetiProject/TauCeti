@@ -34,6 +34,7 @@ is, first entering `A` at time `n`, inside `B`. These sets are disjoint, so `μ 
 ## Main results
 
 * `TauCeti.inducedMap_mem`: points with finite return time return to `A`.
+* `TauCeti.mapsTo_inducedMap`: the induced map sends `A` into `A`.
 * `TauCeti.exists_iterate_inducedMap_eq`: visits to `A` are iterates of the induced map.
 * `TauCeti.measurable_inducedMap`.
 * `TauCeti.measure_inter_inducedMap_preimage`: `μ (A ∩ inducedMap T A ⁻¹' B) = μ B` for
@@ -79,6 +80,12 @@ theorem inducedMap_eq_self_of_positiveReturnTime_eq_top {T : X → X} {A : Set X
 theorem inducedMap_mem {T : X → X} {A : Set X} {x : X} (h : positiveReturnTime T A x ≠ ⊤) :
     inducedMap T A x ∈ A :=
   iterate_toNat_positiveReturnTime_mem h
+
+/-- The induced map sends `A` into `A`: a point of `A` either returns to `A` or is fixed. -/
+theorem mapsTo_inducedMap (T : X → X) (A : Set X) : MapsTo (inducedMap T A) A A := fun x hx ↦ by
+  by_cases h : positiveReturnTime T A x = ⊤
+  · rwa [inducedMap_eq_self_of_positiveReturnTime_eq_top h]
+  · exact inducedMap_mem h
 
 /-- **Visits to `A` are induced iterates.** If the orbit of `x` is in `A` at time `n`, then
 `T^[n] x` is an iterate of `x` under the induced map. -/
@@ -191,7 +198,7 @@ omit [MeasurableSpace X] in
 theorem preimage_firstEntrySet_sdiff (n : ℕ) :
     T ⁻¹' firstEntrySet T A B n \ A = firstEntrySet T A B (n + 1) := by
   ext x
-  simp only [Set.mem_sdiff, mem_preimage, mem_firstEntrySet_iff]
+  simp only [Set.mem_sdiff, mem_preimage, mem_firstEntrySet_iff, ← Function.iterate_succ_apply]
   constructor
   · rintro ⟨⟨h, hB⟩, hx⟩
     refine ⟨fun i hi ↦ ?_, hB⟩

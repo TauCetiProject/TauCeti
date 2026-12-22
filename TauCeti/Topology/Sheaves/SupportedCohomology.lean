@@ -109,6 +109,13 @@ abbrev TopologicalSpace.Closeds.complInclusion {X : TopCat.{u}} (S : Closeds X) 
     W ⊓ S.compl ⟶ W :=
   homOfLE inf_le_left
 
+/-- The preimage of the complement `W ∖ S` of a closed subset `S` in an open `W` is the complement
+of the preimage of `S` in the preimage of `W`. -/
+lemma TopologicalSpace.Closeds.map_inf_compl {X Y : TopCat.{u}} (f : X ⟶ Y) (S : Closeds Y)
+    (W : Opens Y) :
+    (Opens.map f).obj (W ⊓ S.compl) = (Opens.map f).obj W ⊓ (S.preimage f.hom.continuous).compl :=
+  (rfl)
+
 namespace CategoryTheory
 
 namespace Sheaf

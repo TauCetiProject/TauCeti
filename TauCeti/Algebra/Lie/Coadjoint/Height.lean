@@ -104,6 +104,8 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlaneDecomposition.ker_heightHessian_eq_ker_ad_iff`: nondegeneracy.
 * `TauCeti.IsRootPlaneDecomposition.exists_mem_apply_ne_zero`: with nonzero roots, a separating
   invariant form stays separating on `t`.
+* `TauCeti.IsRootPlaneDecomposition.separatingLeft_restrict`: so its restriction to `t` is
+  separating.
 * `TauCeti.IsRootPlaneDecomposition.isCompl_iSup`: with nonzero roots and an invariant form,
   `L = t ⊕ ⨆ i, E_i`.
 * `TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`,
@@ -369,6 +371,19 @@ theorem exists_mem_apply_ne_zero [NoZeroDivisors R] (hD : IsRootPlaneDecompositi
       LinearMap.mem_ker.2 <| (hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB (hα i)
         (fun H' ↦ hD.lie_eq_zero H'.property hv) ⟨w, hw⟩
   exact hv0 (hsep v fun w ↦ LinearMap.mem_ker.1 (hle (hD.sup_eq_top ▸ Submodule.mem_top)))
+
+/-- **The restriction of a separating invariant form to `t` is separating.** In a root-plane
+decomposition with nonzero roots for a separating invariant form `B`, the form `B` restricted to
+`t` has trivial left radical. -/
+theorem separatingLeft_restrict [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0) :
+    (B.restrict t).SeparatingLeft := by
+  intro v hv
+  rw [← Submodule.coe_eq_zero]
+  by_contra hv0
+  obtain ⟨H, hH, hne⟩ := hD.exists_mem_apply_ne_zero hB hsep hα v.property hv0
+  -- The restriction evaluates on the underlying vectors, so this says `B v H = 0`.
+  exact hne (hv ⟨H, hH⟩)
 
 /-- **The root planes are a complement of `t`.** In a root-plane decomposition with nonzero roots
 for an invariant form, `L = t ⊕ ⨆ i, E i`. A vector `x = Σ v_i` of `t` lying in the sum of the

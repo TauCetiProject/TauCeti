@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Contact.Contactomorphism
 public import TauCeti.Geometry.Contact.Family
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 
 /-!
 # Gray stability for families of contact forms
@@ -408,6 +408,13 @@ hyperplane does not move (`TauCeti.SmoothForm.mem_grayPartialDiffeomorph_source`
 (`TauCeti.SmoothForm.mpullback_grayPartialDiffeomorph_apply`). No compactness is needed. -/
 def grayPartialDiffeomorph (s t : ℝ) : PartialDiffeomorph I I M M ∞ :=
   timeDependentFlowPartialDiffeomorph le_top (contMDiff_grayVectorField hc) s t
+
+/-- Gray's partial isotopy is the time map of the Gray vector field as a partial
+diffeomorphism. -/
+theorem grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph (s t : ℝ) :
+    grayPartialDiffeomorph hc s t =
+      timeDependentFlowPartialDiffeomorph le_top (contMDiff_grayVectorField hc) s t :=
+  (rfl)
 
 /-- Gray's partial isotopy is the time-dependent flow of the Gray vector field. -/
 @[simp]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
+public import TauCeti.Geometry.Diffeomorphism.Rectangle
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc.Deriv
 public import TauCeti.Geometry.Manifold.Instances.Rectangle
@@ -37,6 +38,12 @@ the plane through the inclusion `R ⊆ ℝ²`, as a `C^m` map `V_f : R → ℝ �
   identity near a set `s`, for instance the boundary of `R`, then `V_f = (1, 0)` near `s`
   (`Diffeomorph.eventually_horizontalPushforward_eq_of_mem_nhdsFixingSubgroup`), and
   `V_1 = (1, 0)` (`Diffeomorph.horizontalPushforward_one`).
+* **Chain rule.** `V_(f ∘ k)` at `f (k p)` is the image in the plane of `df_{k p} (dk_p ∂ₓ)`
+  (`Diffeomorph.horizontalPushforward_mul_apply_apply`).
+* **Horizontal `V_f` preserves the horizontal segments**: if `f` is the identity near the boundary
+  of `R` and `V_f` has vanishing second coordinate everywhere, then `f` maps every horizontal
+  segment to itself
+  (`Diffeomorph.mem_horizontalRectangleDiff_of_horizontalPushforward_snd_eq_zero`).
 * **`V_f` depends continuously on `f`** for the weak Whitney topologies
   (`Diffeomorph.continuous_horizontalPushforward`). It is assembled from continuous operations:
   the derivative along the interval factor (`ContMDiffMap.derivIcc`), pairing, inversion of
@@ -137,6 +144,26 @@ theorem horizontalPushforward_apply_apply
   · exact (mvfderiv_coe_fst_rectangle_apply hf _).trans (subtypeValIccTangentEquiv_apply _ _)
   · exact (mvfderiv_coe_snd_rectangle_apply hf _).trans (subtypeValIccTangentEquiv_apply _ _)
 
+/-- **The chain rule for the pushforward of the horizontal field**: the pushforward of `∂ₓ` along
+`f ∘ k` at `f (k p)` is the image in the plane of the tangent vector `df_{k p} (dk_p ∂ₓ)`. -/
+theorem horizontalPushforward_mul_apply_apply (hmn : m + 1 ≤ n)
+    (f k : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d))
+    (p : Icc a b × Icc c d) :
+    (f * k).horizontalPushforward hmn (f (k p)) = subtypeValRectangleTangentEquiv (f (k p))
+      (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f (k p)
+        (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) k p
+          ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)))) := by
+  have hn : n ≠ 0 := (zero_lt_one.trans_le (le_trans le_add_self hmn)).ne'
+  have hcomp : mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) (f * k) p =
+      (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f (k p)).comp
+        (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) k p) := by
+    rw [coe_mul]
+    exact mfderiv_comp p (f.contMDiff.mdifferentiableAt hn) (k.contMDiff.mdifferentiableAt hn)
+  rw [← mul_apply, horizontalPushforward_apply_apply, hcomp]
+  -- `rw [ContinuousLinearMap.comp_apply]` fails since the codomain of the composite is the tangent
+  -- space at `f (k p)`, not at `(f * k) p`; the two points agree by definition.
+  rfl
+
 /-- **The pushforward of the horizontal field never vanishes**, including on the boundary and at
 the corners of the rectangle. -/
 theorem horizontalPushforward_ne_zero
@@ -229,5 +256,38 @@ theorem continuous_horizontalPushforward (hmn : m + 1 ≤ n) :
     (I := (𝓡∂ 1).prod (𝓡∂ 1)) (M := Icc a b × Icc c d) (F := ℝ) (F' := ℝ) (n := m))
     (h1.prodMk h2)
   exact Continuous.comp continuous_comp_manifoldWeakWhitney (hpair.prodMk hinv)
+
+/-- **A diffeomorphism whose pushforward of `∂ₓ` is horizontal preserves the horizontal
+segments**: a diffeomorphism of the rectangle equal to the identity near the boundary, such that
+`f_* ∂ₓ` has vanishing second coordinate everywhere, maps every horizontal segment `[a, b] × {y}`
+to itself. -/
+theorem mem_horizontalRectangleDiff_of_horizontalPushforward_snd_eq_zero (hmn : m + 1 ≤ n)
+    {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
+    (hf : f ∈ nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)))
+    (h : ∀ y, (f.horizontalPushforward hmn y).2 = 0) : f ∈ horizontalRectangleDiff a b c d n := by
+  have hn : n ≠ 0 := (zero_lt_one.trans_le (le_trans le_add_self hmn)).ne'
+  refine (mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero hn).2 ⟨hf, fun p v ↦ ?_⟩
+  -- The image `w` of `(1, 0)` is horizontal: its pushforward to the plane has second
+  -- coordinate `0`, and that coordinate is a nonzero multiple of the second component of `w`.
+  set w := mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
+    ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2))
+  have hw : w.2 = 0 := by
+    have h := h (f p)
+    rw [horizontalPushforward_apply_apply] at h
+    have h' : (if ((f p).2 : ℝ) < d then (1 : ℝ) else -1) * w.2 0 = 0 :=
+      (congrArg Prod.snd (subtypeValRectangleTangentEquiv_apply (f p) w)).symm.trans h
+    have hs : (if ((f p).2 : ℝ) < d then (1 : ℝ) else -1) ≠ 0 := by split_ifs <;> norm_num
+    exact PiLp.ext fun i ↦ by rw [Subsingleton.elim i 0]; exact (mul_eq_zero.1 h').resolve_left hs
+  -- Every tangent vector of `[a, b]` is a multiple of `1`, so `(v, 0)` is a multiple of `(1, 0)`.
+  have hv : mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p (v, 0) =
+      mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.1 v • w := by
+    have hvv : ((v, 0) : TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) p) =
+        mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.1 v •
+          ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) :=
+      Prod.ext (eq_mvfderiv_subtypeVal_smul_one_Icc p.1 v) (smul_zero _).symm
+    exact (congrArg _ hvv).trans
+      ((mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p).map_smul _ _)
+  rw [hv]
+  exact (Prod.smul_snd _ w).trans (by rw [hw, smul_zero])
 
 end Diffeomorph

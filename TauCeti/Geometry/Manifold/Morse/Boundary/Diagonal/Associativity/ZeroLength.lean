@@ -188,7 +188,7 @@ theorem exists_morseTreeSlice_inter_eq_image_of_fst_eq_zero
   obtain ⟨Um, Tm, cm, hUm, hxUm, hTm, h0Tm, hcm, hfstm, heqm⟩ :=
     exists_inter_eq_image_of_fst_eq_zero hX₀ hX₃ hX₁ hX₂ hf₀ (by omega)
       (Φ := fun y ↦ hY.flow (-y.1) y.2) (by simp)
-      ((hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd)).of_le (by simp))
+      (hY.contMDiff_flow_neg_fst.of_le (by simp))
       rfl ⟨hp, hs, by simpa using hq, by simpa using hr⟩ h0.snd_bot_rotate
   -- The trees of the second shape, `Φ_{Y'}^t(w) ∈ W^s(r) ∩ W^s(s)` with
   -- `w ∈ W^u(p) ∩ W^s(q)`, likewise.

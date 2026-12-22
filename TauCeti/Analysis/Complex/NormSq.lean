@@ -32,7 +32,9 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
 
 * `RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`: under a ring homomorphism to `ℂ`, a square
   root of an integer `D` has norm `√|D|`.
+* `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
+* `Complex.norm_one_add_ofReal_mul_sq`: `‖1 + t z‖ ^ 2 = 1 + 2 t Re z + t ^ 2 ‖z‖ ^ 2` for real `t`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
   `w ^ 2 - 2 (re r) w + normSq r`, with real coefficients.
@@ -79,6 +81,15 @@ theorem norm_sq_add_I_mul_div_sqrt_two (x y : ℝ) :
   rw [Complex.sq_norm, map_div₀, normSq_ofReal, mul_comm I,
     normSq_add_mul_I, Real.mul_self_sqrt (by norm_num)]
 
+open scoped ComplexConjugate in
+/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
+theorem sq_norm_add_mul_conj (μ z : ℂ) :
+    ‖z + μ * conj z‖ ^ 2 =
+      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
+        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
+  ring
+
 /-- The squared norm of `z + t` for a complex number `z` and real `t`. -/
 theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
     ‖z + (t : ℂ)‖ ^ 2 = ‖z‖ ^ 2 + t ^ 2 + 2 * t * z.re := by
@@ -87,6 +98,14 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
     _ = _ := by
       rw [normSq_add, normSq_ofReal, re_ofReal_mul, conj_re, normSq_eq_norm_sq]
       ring
+
+/-- The squared norm of `1 + t z` for a complex number `z` and real `t`, a real translate of the
+real multiple `t z`. -/
+theorem norm_one_add_ofReal_mul_sq (z : ℂ) (t : ℝ) :
+    ‖1 + (t : ℂ) * z‖ ^ 2 = 1 + 2 * t * z.re + t ^ 2 * ‖z‖ ^ 2 := by
+  rw [add_comm, ← ofReal_one, norm_add_ofReal_sq, norm_mul, norm_real, Real.norm_eq_abs,
+    mul_pow, sq_abs, re_ofReal_mul]
+  ring
 
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by

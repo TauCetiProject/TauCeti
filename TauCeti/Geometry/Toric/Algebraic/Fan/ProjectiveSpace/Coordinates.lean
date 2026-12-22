@@ -210,7 +210,7 @@ noncomputable def projectiveSpaceDualSemigroupEquiv (hi : IsIntegralLattice i) (
         (by simpa using j.property)
     have hm' := (mem_dualSemigroup_projectiveSpaceCone b hi _ _).1 m'.property j
         (by simpa using j.property)
-    simp only [AddSubmonoid.coe_add, AddMonoidHom.add_apply, Pi.add_apply]
+    simp only [AddSubmonoid.coe_add, add_apply, Pi.add_apply]
     exact Int.toNat_add hm hm'
 
 /-- The exponent of a ratio is the nonnegative pairing with its ray. -/

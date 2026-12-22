@@ -68,6 +68,8 @@ the group algebra to the vanishing of the norm map.
 * `Representation.asAlgebraHom_apply` and `Representation.apply_asAlgebraHom_apply`: over any
   monoid, `a` sends `x` to the finite sum `Σ_g a_g ρ(g) x`, and the translate by `g` of this
   vector is `Σ_{g'} a_{g'} ρ(g g') x`.
+* `Representation.mem_annihilator_asModule_iff`: the annihilator of the module of `ρ` consists of
+  the elements that act by zero.
 * `Representation.asAlgebraHom_mem_of_coeff_mem`: this action preserves membership in a
   submodule over a smaller scalar semiring when the coefficients and translates on the support
   belong to that semiring and submodule, respectively.
@@ -186,11 +188,10 @@ theorem mem_centralizer_range_asAlgebraHom_iff (ρ : Representation k G V) {x : 
 noncomputable def intertwiningMapEquivCentralizer (ρ : Representation k G V) :
     ρ.IntertwiningMap ρ ≃ₐ[k] Subalgebra.centralizer k (Set.range ρ.asAlgebraHom) :=
   (IntertwiningMap.equivAlgEnd ρ).trans
-    ((TauCeti.centralizerLsmulAlgEquivEnd (M := ρ.asModule) Set.univ
-      (Algebra.adjoin_univ k _)).symm.trans
+    ((TauCeti.centralizerRangeLsmulAlgEquivEnd k (MonoidAlgebra k G) ρ.asModule).symm.trans
       (((ρ.asModuleEquiv.conjAlgEquiv k).subalgebraMap _).trans
         (Subalgebra.equivOfEq _ _ (by
-          rw [AlgEquiv.map_centralizer, Set.image_univ, ← Set.range_comp]
+          rw [AlgEquiv.map_centralizer, ← Set.range_comp]
           refine congrArg (fun f : MonoidAlgebra k G → Module.End k V ↦
             Subalgebra.centralizer k (Set.range f)) (funext fun a ↦ LinearMap.ext fun x ↦ ?_)
           simp [LinearEquiv.conjAlgEquiv_apply, asModuleEquiv_map_smul]))))
@@ -202,7 +203,7 @@ theorem val_intertwiningMapEquivCentralizer_apply (ρ : Representation k G V)
     (ρ.intertwiningMapEquivCentralizer f).val = f.toLinearMap := by
   simp only [intertwiningMapEquivCentralizer, AlgEquiv.trans_apply,
     Subalgebra.equivOfEq_apply, AlgEquiv.subalgebraMap_apply_coe,
-    TauCeti.centralizerLsmulAlgEquivEnd_symm_apply]
+    TauCeti.centralizerRangeLsmulAlgEquivEnd_symm_apply]
   -- The remaining conjugation is through the identity type synonym `ρ.asModule`;
   -- Mathlib's `equivAlgEnd` preserves the underlying function by construction.
   rfl
@@ -246,6 +247,16 @@ theorem asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (
     ρ.asAlgebraHom a x = a.coeff.sum fun g c ↦ c • ρ g x := by
   simp [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum, LinearMap.coe_sum,
     Finset.sum_apply]
+
+/-- An element of the monoid algebra annihilates the module of a representation exactly when it acts
+by zero. -/
+theorem mem_annihilator_asModule_iff (ρ : Representation k G V) {a : MonoidAlgebra k G} :
+    a ∈ Module.annihilator (MonoidAlgebra k G) ρ.asModule ↔ ρ.asAlgebraHom a = 0 := by
+  rw [Module.mem_annihilator]
+  refine ⟨fun h ↦ LinearMap.ext fun v ↦ ?_, fun h v ↦ ρ.asModuleEquiv.injective ?_⟩
+  · rw [← ρ.asModuleEquiv.apply_symm_apply v, ← ρ.asModuleEquiv_map_smul, h, map_zero,
+      LinearMap.zero_apply]
+  · rw [ρ.asModuleEquiv_map_smul, h, LinearMap.zero_apply, map_zero]
 
 /-- The translate by `g` of the action of `a` on `x` is `Σ_{g'} a_{g'} ρ(g g') x`. -/
 theorem apply_asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (g : G)

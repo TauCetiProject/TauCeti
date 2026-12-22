@@ -1043,7 +1043,8 @@ theorem nonempty_linearEquiv_radical_of_equivalent_zero_prod (Q : QuadraticMap R
   obtain ⟨e⟩ := h
   have hrad :
       LinearMap.range (LinearMap.inl R T N) = Q.radical.map e.toLinearEquiv.toLinearMap := by
-    rw [← LinearMap.ker_snd, ← Submodule.comap_bot, Submodule.comap_snd, ← hQ', ← radical_zero_prod]
+    rw [LinearMap.range_inl, ← LinearMap.ker_snd, ← Submodule.comap_bot, Submodule.comap_snd, ← hQ',
+      ← radical_zero_prod]
     exact e.map_radical.symm
   exact ⟨((LinearEquiv.ofInjective _ LinearMap.inl_injective).trans
     (LinearEquiv.ofEq _ _ hrad)).trans (e.toLinearEquiv.submoduleMap Q.radical).symm⟩

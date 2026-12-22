@@ -18,9 +18,10 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
+import TauCeti.Geometry.Manifold.Instances.Icc.Rectangle
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Separation
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Instances.Real
@@ -133,53 +134,14 @@ abbrev horizontalRectangleDiff : Subgroup
 
 /-! ### The horizontal displacement, extended to the plane -/
 
-/-- The nearest point projection of the plane onto the rectangle `[a, b] × [c, d]`. -/
-private def projRect (z : ℝ × ℝ) : Icc a b × Icc c d :=
-  (projIcc a b (Fact.out : a < b).le z.1, projIcc c d (Fact.out : c < d).le z.2)
-
-/-- The inclusion of the rectangle `[a, b] × [c, d]` into the plane. -/
-private def toPlane (p : Icc a b × Icc c d) : ℝ × ℝ :=
-  ((p.1 : ℝ), (p.2 : ℝ))
-
-private theorem projRect_toPlane (p : Icc a b × Icc c d) : projRect (toPlane p) = p :=
-  Prod.ext (projIcc_val (Fact.out : a < b).le _) (projIcc_val (Fact.out : c < d).le _)
-
-private theorem toPlane_projRect {z : ℝ × ℝ} (hz : z ∈ Icc a b ×ˢ Icc c d) :
-    toPlane (projRect (a := a) (b := b) (c := c) (d := d) z) = z :=
-  Prod.ext (congrArg Subtype.val (projIcc_of_mem (Fact.out : a < b).le hz.1))
-    (congrArg Subtype.val (projIcc_of_mem (Fact.out : c < d).le hz.2))
-
-private theorem continuous_projRect :
-    Continuous (projRect (a := a) (b := b) (c := c) (d := d)) :=
-  (continuous_projIcc.comp continuous_fst).prodMk (continuous_projIcc.comp continuous_snd)
-
-private theorem contMDiffOn_projRect :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod (𝓡∂ 1)) n (projRect (a := a) (b := b) (c := c) (d := d))
-      (Icc a b ×ˢ Icc c d) :=
-  (contMDiffOn_projIcc.comp (contDiff_fst.contMDiff.contMDiffOn)
-      fun (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc c d) ↦ hz.1).prodMk
-    (contMDiffOn_projIcc.comp (contDiff_snd.contMDiff.contMDiffOn)
-      fun (z : ℝ × ℝ) (hz : z ∈ Icc a b ×ˢ Icc c d) ↦ hz.2)
-
-/-- A point of the plane off the open rectangle projects to the boundary of the rectangle. -/
-private theorem projRect_mem_boundary {z : ℝ × ℝ} (hz : z ∉ Ioo a b ×ˢ Ioo c d) :
-    projRect z ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d) := by
-  rw [ModelWithCorners.boundary_prod, boundary_Icc, boundary_Icc]
-  -- `boundary_prod` is stated with `Set.prod`; `×ˢ` unfolds to it definitionally, and this
-  -- restatement lets `mem_prod` and `simp` apply.
-  change projRect z ∈ univ ×ˢ _ ∪ _ ×ˢ univ
-  simp only [mem_prod, mem_Ioo, not_and_or, not_lt] at hz
-  rcases hz with (h | h) | h | h <;>
-    simp [projRect, projIcc_of_le_left, projIcc_of_right_le, h, Subtype.ext_iff]
-
 /-- The horizontal displacement `(x, y) ↦ f₁ (x, y) - x` of a self-map `f` of the rectangle,
 extended to the plane through the nearest point projection. -/
 private def hDisp (f : Icc a b × Icc c d → Icc a b × Icc c d) (z : ℝ × ℝ) : ℝ :=
-  ((f (projRect z)).1 : ℝ) - (projRect (a := a) (b := b) (c := c) (d := d) z).1
+  ((f (projIccProd z)).1 : ℝ) - (projIccProd (a := a) (b := b) (c := c) (d := d) z).1
 
-private theorem hDisp_toPlane (f : Icc a b × Icc c d → Icc a b × Icc c d)
-    (p : Icc a b × Icc c d) : hDisp f (toPlane p) = ((f p).1 : ℝ) - p.1 := by
-  rw [hDisp, projRect_toPlane]
+private theorem hDisp_valIccProd (f : Icc a b × Icc c d → Icc a b × Icc c d)
+    (p : Icc a b × Icc c d) : hDisp f (valIccProd p) = ((f p).1 : ℝ) - p.1 := by
+  rw [hDisp, projIccProd_valIccProd]
 
 section Displacement
 
@@ -191,8 +153,8 @@ private theorem hDisp_eventuallyEq_zero
     (hf : f ∈ Diffeomorph.nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)))
     {z : ℝ × ℝ} (hz : z ∉ Ioo a b ×ˢ Ioo c d) : hDisp f =ᶠ[𝓝 z] fun _ ↦ 0 := by
   have h := (Diffeomorph.mem_nhdsFixingSubgroup_iff.mp hf).filter_mono
-    (nhds_le_nhdsSet (projRect_mem_boundary hz))
-  filter_upwards [(continuous_projRect.tendsto z).eventually h] with w hw
+    (nhds_le_nhdsSet (projIccProd_mem_boundary hz))
+  filter_upwards [(continuous_projIccProd.tendsto z).eventually h] with w hw
   rw [hDisp, hw, sub_self]
 
 private theorem hDisp_eq_zero
@@ -213,7 +175,7 @@ private theorem contDiff_hDisp
       (contMDiff_subtypeVal_Icc.comp (contMDiff_fst.comp f.contMDiff)).sub
         (contMDiff_subtypeVal_Icc.comp contMDiff_fst)
     have hon : ContDiffOn ℝ n (hDisp f) (Icc a b ×ˢ Icc c d) :=
-      contMDiffOn_iff_contDiffOn.mp (hg.comp_contMDiffOn contMDiffOn_projRect)
+      contMDiffOn_iff_contDiffOn.mp (hg.comp_contMDiffOn contMDiffOn_projIccProd)
     exact hon.contDiffAt (prod_mem_nhds (Icc_mem_nhds hz.1.1 hz.1.2) (Icc_mem_nhds hz.2.1 hz.2.2))
   · exact contDiffAt_const.congr_of_eventuallyEq (hDisp_eventuallyEq_zero hf hz)
 
@@ -222,13 +184,15 @@ corresponding map for `f`. -/
 private theorem add_hDisp_inv (hf : f ∈ horizontalRectangleDiff a b c d n) (z : ℝ × ℝ) :
     z.1 + hDisp f z + hDisp ⇑f⁻¹ (z.1 + hDisp f z, z.2) = z.1 := by
   by_cases hz : z ∈ Icc a b ×ˢ Icc c d
-  · obtain ⟨p, rfl⟩ : ∃ p, toPlane p = z := ⟨projRect z, toPlane_projRect hz⟩
-    have hfp : ((toPlane p).1 + hDisp f (toPlane p), (toPlane p).2) = toPlane (f p) := by
-      rw [hDisp_toPlane]
-      exact Prod.ext (by simp only [toPlane]; ring)
-        (by simp only [toPlane, Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2 p])
-    rw [hfp, hDisp_toPlane, hDisp_toPlane, Diffeomorph.inv_apply, Diffeomorph.symm_apply_apply]
-    simp only [toPlane]
+  · obtain ⟨p, rfl⟩ : ∃ p, valIccProd p = z := ⟨projIccProd z, valIccProd_projIccProd hz⟩
+    have hfp :
+        ((valIccProd p).1 + hDisp f (valIccProd p), (valIccProd p).2) = valIccProd (f p) := by
+      rw [hDisp_valIccProd]
+      exact Prod.ext (by simp only [fst_valIccProd]; ring)
+        (by simp only [snd_valIccProd, Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2 p])
+    rw [hfp, hDisp_valIccProd, hDisp_valIccProd, Diffeomorph.inv_apply,
+      Diffeomorph.symm_apply_apply]
+    simp only [fst_valIccProd]
     ring
   · have hz' : z ∉ Ioo a b ×ˢ Ioo c d := fun h ↦ hz ⟨Ioo_subset_Icc_self h.1,
       Ioo_subset_Icc_self h.2⟩
@@ -333,8 +297,8 @@ private theorem invFun_straightenLine_mem (hn : n ≠ 0)
 coordinate. -/
 private theorem coe_convexComb_eq_straightenLine (t : unitInterval) (p : Icc a b × Icc c d) :
     (Icc.convexComb (f p).1 p.1 t : ℝ) = straightenLine f t ((p.2 : ℝ), (p.1 : ℝ)) := by
-  have h := hDisp_toPlane f p
-  simp only [toPlane] at h
+  have h := hDisp_valIccProd f p
+  rw [valIccProd_apply] at h
   rw [Icc.coe_convexComb, straightenLine, h]
   ring
 
@@ -507,8 +471,7 @@ private theorem apply_bot_top_eq {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1
   have hfix := Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ hf
   refine ⟨Diffeomorph.apply_eq_of_mem_fixingSubgroup hfix ?_,
     Diffeomorph.apply_eq_of_mem_fixingSubgroup hfix ?_⟩ <;>
-  · rw [ModelWithCorners.boundary_prod, boundary_Icc, boundary_Icc]
-    exact Or.inr ⟨by simp, mem_univ _⟩
+    exact (mem_boundary_Icc_prod_iff _).2 (by simp)
 
 open Fact.Manifold in
 /-- **The diffeomorphisms of a rectangle preserving the horizontal segments are those whose
