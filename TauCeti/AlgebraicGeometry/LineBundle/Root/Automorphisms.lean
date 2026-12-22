@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Root.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.GlobalSections
+public import TauCeti.CategoryTheory.Aut.Conjugation
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -37,64 +37,7 @@ noncomputable section
 
 variable {X : Scheme.{u}}
 
-namespace InvertibleSheaf
-
-/-- The global units act by scalar automorphisms in the core of invertible sheaves. -/
-def unitsGlobalSectionsMulEquivCoreAut (M : InvertibleSheaf X) :
-    Γ(X, ⊤)ˣ ≃* Aut (Core.mk M) :=
-  ((Scheme.Modules.unitsGlobalSectionsMulEquivAut M.obj).trans
-    ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M).symm).trans
-      (Core.autMulEquiv (Core.mk M)).symm
-
-/-- On the underlying sheaf, the core automorphism of a global unit is scalar multiplication. -/
-@[simp]
-lemma unitsGlobalSectionsMulEquivCoreAut_apply_hom (M : InvertibleSheaf X) (a : Γ(X, ⊤)ˣ) :
-    (unitsGlobalSectionsMulEquivCoreAut M a).asIso.hom.iso.hom.hom =
-      M.obj.globalSectionsSmul a := by
-  let e := ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M).symm
-    (Scheme.Modules.unitsGlobalSectionsMulEquivAut M.obj a)
-  have h := Core.autMulEquiv_symm_apply_asIso (Core.mk M) e
-  calc
-    _ = e.asIso.hom.hom :=
-      (congrArg (fun i : Core.mk M ≅ Core.mk M ↦ i.hom.iso.hom.hom) h).trans
-        (congrArg (fun i : M ≅ M ↦ i.hom.hom) (Core.isoMk_hom_iso e.asIso))
-    _ = _ := by
-      have h' := MulEquiv.apply_symm_apply
-        ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M)
-        (Scheme.Modules.unitsGlobalSectionsMulEquivAut M.obj a)
-      simpa only [Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply_asIso_hom,
-        ObjectProperty.ι_map, Scheme.Modules.unitsGlobalSectionsMulEquivAut_apply_hom, e] using
-        congrArg (fun e : Aut M.obj ↦ e.asIso.hom) h'
-
-end InvertibleSheaf
-
 namespace LineBundle
-
-/-- The power functor on automorphisms of a line bundle is the power map on global units. -/
-@[simp]
-lemma powerFunctor_mapAut_unitsGlobalSectionsMulEquivCoreAut (M : InvertibleSheaf X)
-    (a : Γ(X, ⊤)ˣ) (n : ℕ) :
-    (powerFunctor X n).mapAut (Core.mk M) (M.unitsGlobalSectionsMulEquivCoreAut a) =
-      (tensorPow M n).unitsGlobalSectionsMulEquivCoreAut (a ^ n) := by
-  apply Aut.ext
-  apply Iso.ext
-  apply Core.hom_ext
-  apply ObjectProperty.hom_ext
-  simp only [Functor.mapAut_apply_asIso, Functor.mapIso_hom, powerFunctor_map_iso,
-    tensorPowMapIso_hom, InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut_apply_hom,
-    Units.val_pow_eq_pow_val]
-  induction n with
-  | zero =>
-    simp only [tensorPowMap_zero, pow_zero, Scheme.Modules.globalSectionsSmul_one]
-    rfl
-  | succ n ih =>
-    rw [tensorPowMap_succ]
-    -- The tensor product of maps in the full subcategory is computed on modules.
-    change (M.unitsGlobalSectionsMulEquivCoreAut a).asIso.hom.iso.hom.hom ⊗ₘ
-      (tensorPowMap (M.unitsGlobalSectionsMulEquivCoreAut a).asIso.hom.iso.hom n).hom =
-      (M.obj ⊗ (tensorPow M n).obj).globalSectionsSmul ((a : Γ(X, ⊤)) ^ (n + 1))
-    rw [InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut_apply_hom, ih,
-      Scheme.Modules.tensorHom_globalSectionsSmul, pow_succ']
 
 namespace Root
 
@@ -134,6 +77,13 @@ lemma rootsOfUnityMulEquivAut_apply_hom (R : Root L n) (a : rootsOfUnity n Γ(X,
     InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut_apply_hom] using
     congrArg (fun e : Aut R.left ↦ e.asIso.hom.iso.hom.hom) h
 
+/-- An automorphism of a root is multiplication by the root of unity corresponding to it. -/
+@[simp]
+lemma globalSectionsSmul_rootsOfUnityMulEquivAut_symm (R : Root L n) (g : Aut R) :
+    R.lineBundle.obj.globalSectionsSmul (R.rootsOfUnityMulEquivAut.symm g : Γ(X, ⊤)ˣ) =
+      g.asIso.hom.left.iso.hom.hom := by
+  rw [← rootsOfUnityMulEquivAut_apply_hom, MulEquiv.apply_symm_apply]
+
 /-- Pullback of roots carries a scalar automorphism to multiplication by the pulled-back scalar. -/
 @[simp]
 lemma pullback_mapAut_rootsOfUnityMulEquivAut {Y : Scheme.{u}} (f : Y ⟶ X)
@@ -169,18 +119,13 @@ lemma mapIso_mapAut_rootsOfUnityMulEquivAut {K : InvertibleSheaf X} (e : L ≅ K
 lemma autMulEquivOfIso_rootsOfUnityMulEquivAut {R S : Root L n} (e : R ≅ S)
     (a : rootsOfUnity n Γ(X, ⊤)) :
     Aut.autMulEquivOfIso e (R.rootsOfUnityMulEquivAut a) = S.rootsOfUnityMulEquivAut a := by
-  apply Aut.ext
-  apply Iso.ext
+  rw [Aut.autMulEquivOfIso_eq_iff]
   apply hom_ext
   apply Iso.ext
   apply ObjectProperty.hom_ext
-  simp only [Aut.autMulEquivOfIso_apply_asIso, Iso.trans_hom, Iso.symm_hom,
-    CostructuredArrow.comp_left, coreCategory_comp_iso, ObjectProperty.FullSubcategory.comp_hom,
-    rootsOfUnityMulEquivAut_apply_hom]
-  rw [Scheme.Modules.globalSectionsSmul_naturality]
-  -- The underlying morphisms of the root isomorphism are inverse.
-  exact (((projection L n) ⋙ Core.inclusion _ ⋙
-    (SheafOfModules.isInvertible X).ι).mapIso e).inv_hom_id_assoc _
+  simp only [CostructuredArrow.comp_left, coreCategory_comp_iso, Iso.trans_hom,
+    ObjectProperty.FullSubcategory.comp_hom, rootsOfUnityMulEquivAut_apply_hom]
+  exact Scheme.Modules.globalSectionsSmul_naturality _ _
 
 end Root
 

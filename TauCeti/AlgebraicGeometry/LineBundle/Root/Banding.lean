@@ -46,6 +46,8 @@ def abelianBanding (L : InvertibleSheaf X) (n : ℕ) (J : GrothendieckTopology S
         (restrictRootsOfUnity f.left.appTop.hom n a)
     rw [Functor.comp_mapAut, pullback_mapAut_rootsOfUnityMulEquivAut,
       mapIso_mapAut_rootsOfUnityMulEquivAut]
+    -- On objects, `restriction` is by definition `pullback` followed by `mapIso`. Rewriting with
+    -- `Functor.comp_obj` is not type correct, as the types of both sides depend on this object.
     rfl
   autMulEquivOfIso_mulEquiv e a := autMulEquivOfIso_rootsOfUnityMulEquivAut e a
 

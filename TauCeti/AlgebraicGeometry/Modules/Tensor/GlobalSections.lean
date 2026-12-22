@@ -41,12 +41,8 @@ lemma tensorHom_globalSectionsSmul (M N : X.Modules) (r s : Γ(X, ⊤)) :
         ((M ⊗ N).globalSectionsSmul (r * s)).app U.unop (tmulRight M n m) := by
     rw [tensorHom_def, Hom.comp_app, ConcreteCategory.comp_apply,
       whiskerRight_app_tmulRight, whiskerLeft_app_tmulRight]
-    rw [globalSectionsSmul_app, globalSectionsSmul_app, globalSectionsSmul_app]
-    -- Evaluate the three scalar endomorphisms on sections.
-    change tmulRight M (X.presheaf.map U.unop.leTop.op s • n)
-      (X.presheaf.map U.unop.leTop.op r • m) =
-        X.presheaf.map U.unop.leTop.op (r * s) • tmulRight M n m
-    rw [tmulRight_smul, LinearMap.map_smul, map_mul, mul_smul, smul_comm]
+    rw [globalSectionsSmul_app, globalSectionsSmul_app, globalSectionsSmul_app, smul_apply,
+      smul_apply, smul_apply, tmulRight_smul, LinearMap.map_smul, map_mul, mul_smul, smul_comm]
   -- The tensor map of the forgetful functor computes the sectionwise tensor map used by
   -- `tmulRight`.
   rw [tmulRight_apply] at h

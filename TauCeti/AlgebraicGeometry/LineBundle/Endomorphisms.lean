@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.CategoryTheory.Core
 
 /-!
 # Endomorphisms and automorphisms of an invertible sheaf
@@ -47,7 +48,9 @@ still act on the rigidified bundle.
 * `Scheme.Modules.existsUnique_eq_inv_comp_globalSectionsSmul_comp_hom`: through trivializations,
   every morphism between trivial sheaves is multiplication by a unique global function;
 * `Scheme.Modules.globalSectionsActionRingEquiv`: the ring isomorphism `Γ(X, 𝒪_X) ≃+* End M`;
-* `Scheme.Modules.unitsGlobalSectionsMulEquivAut`: the group isomorphism `Γ(X, 𝒪_X)ˣ ≃* Aut M`.
+* `Scheme.Modules.unitsGlobalSectionsMulEquivAut`: the group isomorphism `Γ(X, 𝒪_X)ˣ ≃* Aut M`;
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.unitsGlobalSectionsMulEquivCoreAut`: the same
+  isomorphism for the automorphisms of `M` in the core of the category of invertible sheaves.
 
 ## References
 
@@ -289,3 +292,53 @@ end Invertible
 end
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+noncomputable section
+
+variable {X : Scheme.{u}}
+
+/-- The global units act by scalar automorphisms in the core of invertible sheaves. -/
+def unitsGlobalSectionsMulEquivCoreAut (M : InvertibleSheaf X) :
+    Γ(X, ⊤)ˣ ≃* Aut (Core.mk M) :=
+  ((Scheme.Modules.unitsGlobalSectionsMulEquivAut M.obj).trans
+    ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M).symm).trans
+      (Core.autMulEquiv (Core.mk M)).symm
+
+/-- On the underlying sheaf, the core automorphism of a global unit is scalar multiplication. -/
+@[simp]
+lemma unitsGlobalSectionsMulEquivCoreAut_apply_hom (M : InvertibleSheaf X) (a : Γ(X, ⊤)ˣ) :
+    (unitsGlobalSectionsMulEquivCoreAut M a).asIso.hom.iso.hom.hom =
+      M.obj.globalSectionsSmul a := by
+  let e := ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M).symm
+    (Scheme.Modules.unitsGlobalSectionsMulEquivAut M.obj a)
+  have h := Core.autMulEquiv_symm_apply_asIso (Core.mk M) e
+  calc
+    _ = e.asIso.hom.hom :=
+      (congrArg (fun i : Core.mk M ≅ Core.mk M ↦ i.hom.iso.hom.hom) h).trans
+        (congrArg (fun i : M ≅ M ↦ i.hom.hom) (Core.isoMk_hom_iso e.asIso))
+    _ = _ := by
+      have h' := MulEquiv.apply_symm_apply
+        ((SheafOfModules.isInvertible X).fullyFaithfulι.autMulEquivOfFullyFaithful M)
+        (Scheme.Modules.unitsGlobalSectionsMulEquivAut M.obj a)
+      simpa only [Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply_asIso_hom,
+        ObjectProperty.ι_map, Scheme.Modules.unitsGlobalSectionsMulEquivAut_apply_hom, e] using
+        congrArg (fun e : Aut M.obj ↦ e.asIso.hom) h'
+
+/-- An automorphism in the core of invertible sheaves is multiplication by the global unit
+corresponding to it. -/
+@[simp]
+lemma globalSectionsSmul_unitsGlobalSectionsMulEquivCoreAut_symm (M : InvertibleSheaf X)
+    (g : Aut (Core.mk M)) :
+    M.obj.globalSectionsSmul (M.unitsGlobalSectionsMulEquivCoreAut.symm g) =
+      g.asIso.hom.iso.hom.hom := by
+  rw [← unitsGlobalSectionsMulEquivCoreAut_apply_hom, MulEquiv.apply_symm_apply]
+
+end
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
