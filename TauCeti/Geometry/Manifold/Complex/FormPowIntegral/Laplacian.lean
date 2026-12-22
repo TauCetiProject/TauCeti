@@ -103,8 +103,8 @@ theorem Compatible.formPowIntegral_complexLaplacian_eq
     funext x
     refine (hκ.complexLaplacian_smul_wedgePow_apply hm (hu x)).trans ?_
     ext v
-    rw [Pi.smul_apply, _root_.smul_apply, _root_.smul_apply, RoughForm.cast_apply,
-      RoughForm.wedge_comm, Even.neg_one_pow ⟨2 * m, by ring⟩]
+    simp only [Pi.smul_apply, _root_.smul_apply, RoughForm.cast_apply]
+    rw [RoughForm.wedge_comm, Even.neg_one_pow ⟨2 * m, by ring⟩]
     simp
   rw [h]
   exact integralTopForm_smul _ _ _

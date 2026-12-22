@@ -86,7 +86,7 @@ theorem IsOfType.compContinuousLinearMap_eq_smul (hJ : ∀ v, J (J v) = -v) (h :
     (fun t ↦ (hg t).deriv) (Real.pi / 2) 0
   simp only [f, Real.cos_pi_div_two, Real.sin_pi_div_two, Real.cos_zero, Real.sin_zero, zero_smul,
     one_smul, zero_add, add_zero, ofReal_zero, mul_zero, exp_zero] at hconst
-  rw [compContinuousLinearMap_apply, smul_apply, ← hconst, smul_smul]
+  rw [compContinuousLinearMap_apply, Function.comp_def, smul_apply, ← hconst, smul_smul]
   have hp : I ^ p = exp (p * (Real.pi / 2 * I)) := by
     rw [exp_natCast_mul, exp_pi_div_two_mul_I]
   have hq : (-I) ^ q = exp (q * (-Real.pi / 2 * I)) := by
@@ -98,7 +98,6 @@ theorem IsOfType.compContinuousLinearMap_eq_smul (hJ : ∀ v, J (J v) = -v) (h :
     push_cast
     ring
   rw [hE, one_smul]
-  rfl
 
 /-- The inverse `-J` of the complex structure acts on forms of type `(p,q)` as `(-i)^p i^q`. -/
 theorem IsOfType.compContinuousLinearMap_neg_eq_smul (hJ : ∀ v, J (J v) = -v)

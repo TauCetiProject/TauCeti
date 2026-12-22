@@ -99,31 +99,9 @@ theorem IsOfType.wedgeWith (hμ₁ : ∀ (c : ℂ) a b, μ (c • a) b = c • �
 /-- A real two-form invariant under `J` has type `(1,1)`. -/
 theorem isOfType_mapCoeff_ofRealCLM_one_one {α : SmoothForm I M ℝ 2}
     (hα : ∀ x (v w : TangentSpace I x), α.val x ![J x v, J x w] = α.val x ![v, w]) :
-    (SmoothForm.mapCoeff Complex.ofRealCLM α).IsOfType J 1 1 := by
-  refine isOfType_iff_forall.2 ⟨rfl, fun x ↦
-    ContinuousAlternatingMap.isOfType_iff.2 ⟨rfl, ?_⟩⟩
-  ext v
-  have hJ (w : TangentSpace I x) : J x (J x w) = -w := DFunLike.congr_fun (J.square_neg x) w
-  have h := hα x (v 0) (J x (v 1))
-  have hneg : α.val x ![J x (v 0), -v 1] = -α.val x ![J x (v 0), v 1] := by
-    have e (b c : TangentSpace I x) :
-        Function.update ![J x (v 0), b] 1 c = ![J x (v 0), c] := by
-      funext i
-      fin_cases i <;> rfl
-    have h := (α.val x).toAlternatingMap.map_update_neg ![J x (v 0), v 1] 1 (v 1)
-    rw [e, e] at h
-    exact h
-  rw [hJ, hneg] at h
-  have h₀ : Function.update v 0 (J x (v 0)) = ![J x (v 0), v 1] := by
-    funext i
-    fin_cases i <;> rfl
-  have h₁ : Function.update v 1 (J x (v 1)) = ![v 0, J x (v 1)] := by
-    funext i
-    fin_cases i <;> rfl
-  rw [ContinuousLinearMap.alternatingDerivation_apply, Fin.sum_univ_two, h₀, h₁]
-  simp only [mapCoeff_val_apply, ContinuousLinearMap.compContinuousAlternatingMap_coe,
-    Function.comp_apply, Complex.ofRealCLM_apply, ← h]
-  simp
+    (SmoothForm.mapCoeff Complex.ofRealCLM α).IsOfType J 1 1 :=
+  isOfType_iff_forall.2 ⟨rfl, fun x ↦ (ContinuousAlternatingMap.isOfType_one_one_iff
+    fun w ↦ DFunLike.congr_fun (J.square_neg x) w).2 fun v w ↦ by simp [hα]⟩
 
 /-- The powers of a real two-form of type `(1,1)` have type `(m,m)`. -/
 theorem IsOfType.mapCoeff_ofRealCLM_wedgePow {α : SmoothForm I M ℝ 2}

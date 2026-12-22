@@ -75,9 +75,8 @@ theorem SmoothTwoForm.Compatible.formPowIntegral_esymm_relEigenvalueFunction
   ext v
   have h := hκ.pairedWedge_wedgePow_add_ddbarForm_eq_esymm_mul (hχ x) (hφ x)
     (Nat.add_sub_cancel' hk) v
-  rw [Pi.smul_apply, _root_.smul_apply, _root_.smul_apply, RoughForm.cast_apply,
-    RoughForm.wedge_def, RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply,
-    SmoothForm.wedgePow_apply]
+  simp only [Pi.smul_apply, _root_.smul_apply, RoughForm.cast_apply, RoughForm.wedge_def,
+    RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply]
   refine Eq.trans ?_ (congrArg ((((finrank ℂ E).choose k : ℕ) : ℝ) • ·) h.symm)
   have hC : (k.factorial * (finrank ℂ E - k).factorial / (finrank ℂ E).factorial : ℝ) =
       ((finrank ℂ E).choose k : ℝ)⁻¹ := by
