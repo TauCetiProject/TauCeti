@@ -25,9 +25,10 @@ tensor product theorem. There `A` is the subalgebra of the quantum group generat
 `Kᵢ Fᵢ` for the `i` with `ℓᵢ ≥ 2`, `S` is a simple module of restricted highest weight and `V` is a
 Frobenius pullback. These generators act on `V` by `0`, so `A` acts on `S ⊗ V` through `S`. A
 `B`-submodule of `S ⊗ V` is an `A`-submodule, hence of the form `S ⊗ W`, and it remains to see that
-`W` is stable under the operators by which `B` acts on `V`. A divided power acts on `S ⊗ V` by a sum
-`∑ j ≤ n, aₙⱼ ⊗ cⱼ`, and `TauCeti.apply_mem_multiplicitySubspace_of_sum_map_mem` deduces from
-`aₙₙ ≠ 0` that `W` is stable under every `cₙ`.
+`W` is stable under the operators by which `B` acts on `V`. The elements `Eᵢ^(n)` and
+`Kᵢ^n Fᵢ^(n)` act on `S ⊗ V` by sums `∑ j ≤ n, aₙⱼ ⊗ cⱼ`, and
+`TauCeti.apply_mem_multiplicitySubspace_of_sum_map_mem` deduces from `aₙₙ ≠ 0` that `W` is stable
+under every `cₙ`.
 
 ## Main definitions
 
