@@ -20,8 +20,9 @@ a regular level no longer than the mean length over the chosen interval. A singl
 be chosen regular for each of countably many differentiable side restrictions and away from
 prescribed corner values.
 The side derivatives are taken within the given parameter sets, so endpoints can use
-one-sided derivatives. Eilenberg's inequality supplies a measurable length bound using only
-the two-dimensional Hausdorff measure and the Lipschitz bound in the slab of allowed levels.
+one-sided derivatives. For each Hausdorff exponent `d`, Eilenberg's inequality bounds the
+`d`-dimensional measure of a level using the Lipschitz bound and the `(1 + d)`-dimensional
+Hausdorff measure of the slab of allowed levels.
 -/
 
 public section
@@ -95,19 +96,20 @@ end Mean
 variable [EMetricSpace M] [LindelofSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
   [IsManifold I n M] [MeasurableSpace M] [BorelSpace M]
 
-/-- An integral bound on actual level lengths gives a short regular level while also excluding
-critical intersections with prescribed sides and the prescribed corner values. -/
-theorem exists_short_regularLevel_of_lintegral_le {a b : ℝ} (hab : a < b)
+/-- An integral bound on the `d`-dimensional Hausdorff measures of the levels gives a regular level
+with measure at most the corresponding average bound, transverse to the prescribed sides and
+avoiding the prescribed corner values. -/
+theorem exists_short_regularLevel_of_lintegral_le {a b d : ℝ} (hab : a < b)
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
     (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
     (hγ : ∀ i s, s ∈ S i → HasDerivWithinAt (f ∘ γ i) (γ' i s) (S i) s)
     {B : Set ℝ} (hB : B.Countable)
-    (hμ : AEMeasurable (fun t ↦ μH[1] (D ∩ f ⁻¹' {t})) (volume.restrict (Ioo a b)))
-    {A : ℝ≥0∞} (hA : ∫⁻ t in Ioo a b, μH[1] (D ∩ f ⁻¹' {t}) ≤ A) :
+    (hμ : AEMeasurable (fun t ↦ μH[d] (D ∩ f ⁻¹' {t})) (volume.restrict (Ioo a b)))
+    {A : ℝ≥0∞} (hA : ∫⁻ t in Ioo a b, μH[d] (D ∩ f ⁻¹' {t}) ≤ A) :
     ∃ t ∈ Ioo a b, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
       (∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0) ∧
-      μH[1] (D ∩ f ⁻¹' {t}) ≤ A / ENNReal.ofReal (b - a) := by
+      μH[d] (D ∩ f ⁻¹' {t}) ≤ A / ENNReal.ofReal (b - a) := by
   obtain ⟨t, ht, htB, htreg, htγ, htlen⟩ :=
     exists_regularLevel_le_setLAverage ((Measure.measure_Ioo_pos volume).2 hab).ne'
       measure_Ioo_lt_top.ne hμ hn hf γ S hγ hB
@@ -116,8 +118,9 @@ theorem exists_short_regularLevel_of_lintegral_le {a b : ℝ} (hab : a < b)
   gcongr
 
 /-- A Lipschitz bound on the slab of allowed levels gives a regular transverse level whose
-Hausdorff length is controlled by the Hausdorff area of that slab. -/
-theorem exists_short_regularLevel_of_lipschitzOnWith {a b : ℝ} (hab : a < b)
+`d`-dimensional Hausdorff measure is controlled by the `(1 + d)`-dimensional Hausdorff measure
+of that slab. On a surface, `d = 1` bounds the length of the level by the area of the slab. -/
+theorem exists_short_regularLevel_of_lipschitzOnWith {a b d : ℝ} (hab : a < b)
     (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
     (γ : J → ℝ → M) (S : J → Set ℝ) {γ' : J → ℝ → ℝ}
@@ -126,10 +129,10 @@ theorem exists_short_regularLevel_of_lipschitzOnWith {a b : ℝ} (hab : a < b)
     (hK : LipschitzOnWith K f (D ∩ f ⁻¹' Ioo a b)) :
     ∃ t ∈ Ioo a b, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
       (∀ i s, s ∈ S i → f (γ i s) = t → γ' i s ≠ 0) ∧
-      μH[1] (D ∩ f ⁻¹' {t}) ≤ (2 * K * μH[2] (D ∩ f ⁻¹' Ioo a b)) /
+      μH[d] (D ∩ f ⁻¹' {t}) ≤ (2 * K * μH[1 + d] (D ∩ f ⁻¹' Ioo a b)) /
         ENNReal.ofReal (b - a) := by
   obtain ⟨g, hgm, hg, hgi⟩ := hK.exists_measurable_hausdorffMeasure_inter_preimage_le
-    (t := 1) volume
+    (t := d) volume
   obtain ⟨t, ht, htB, htreg, htγ, htlen⟩ :=
     exists_regularLevel_le_setLAverage ((Measure.measure_Ioo_pos volume).2 hab).ne'
       measure_Ioo_lt_top.ne hgm.aemeasurable hn hf γ S hγ hB
@@ -138,8 +141,8 @@ theorem exists_short_regularLevel_of_lipschitzOnWith {a b : ℝ} (hab : a < b)
   rw [setLAverage_eq, Real.volume_Ioo] at htlen
   refine ⟨t, ht, htB, htreg, htγ, ((hslab ▸ hg t).trans htlen).trans ?_⟩
   gcongr
-  have hgi' : ∫⁻ y, g y ≤ 2 * K * μH[2] (D ∩ f ⁻¹' Ioo a b) := by
-    simpa [Real.volume_ball, one_add_one_eq_two] using hgi
+  have hgi' : ∫⁻ y, g y ≤ 2 * K * μH[1 + d] (D ∩ f ⁻¹' Ioo a b) := by
+    simpa [Real.volume_ball] using hgi
   exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans hgi'
 
 end TauCeti.Manifold
