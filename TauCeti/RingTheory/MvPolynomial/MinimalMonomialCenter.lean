@@ -149,34 +149,6 @@ section Chart
 
 variable {R : Type*} [CommSemiring R]
 
-/-- In the chart of the pivot variable `Xₚ` of the blowup with coordinate centre `s`, the
-pullback of a monomial is the monomial times `Xₚ` to the sum of its exponents along the other
-centre variables. -/
-theorem coordinateBlowupSubst_monomial [DecidableEq σ] (s : Finset σ) (p : σ) (e : σ →₀ ℕ)
-    (c : R) :
-    coordinateBlowupSubst (s : Set σ) p (monomial e c) =
-      X p ^ (∑ j ∈ s.erase p, e j) * monomial e c := by
-  have hX (i : σ) (n : ℕ) : coordinateBlowupSubst (R := R) (s : Set σ) p (X i ^ n) =
-      X p ^ (if i ∈ s.erase p then n else 0) * X i ^ n := by
-    rw [map_pow]
-    by_cases hi : i ∈ s.erase p
-    · obtain ⟨hip, his⟩ := Finset.mem_erase.mp hi
-      rw [coordinateBlowupSubst_X_of_mem _ _ (Finset.mem_coe.mpr his) hip, mul_pow, mul_comm]
-      simp only [hi, ↓reduceIte]
-    · simp only [hi, ↓reduceIte, pow_zero, one_mul]
-      by_cases hip : i = p
-      · rw [hip, coordinateBlowupSubst_X_pivot]
-      · rw [coordinateBlowupSubst_X_of_notMem _ _ fun his ↦
-          hi (Finset.mem_erase.mpr ⟨hip, Finset.mem_coe.mp his⟩)]
-  have hsum : ∑ i ∈ e.support, (if i ∈ s.erase p then e i else 0) = ∑ j ∈ s.erase p, e j := by
-    rw [Finset.sum_ite_mem]
-    refine Finset.sum_subset Finset.inter_subset_right fun j hj hj' ↦ ?_
-    by_contra h
-    exact hj' (Finset.mem_inter.mpr ⟨Finsupp.mem_support_iff.mpr h, hj⟩)
-  rw [monomial_eq, map_mul, algHom_C, algebraMap_eq, Finsupp.prod, map_prod,
-    Finset.prod_congr rfl fun i _ ↦ hX i (e i), Finset.prod_mul_distrib,
-    Finset.prod_pow_eq_pow_sum, hsum, mul_left_comm]
-
 /-- In the chart of the pivot variable `Xₚ` of the blowup with coordinate centre `s` containing
 `p`, if the exponents along `s` add up to at least `d`, then the pullback of the monomial `Xᵉ` is
 `Xₚ ^ d` times the monomial with the exponents `monomialControlledExponent e d s p`. -/
@@ -188,8 +160,8 @@ theorem coordinateBlowupSubst_monomial_eq_X_pow_mul {e : σ →₀ ℕ} {d : ℕ
   rw [coordinateBlowupSubst_monomial, monomial_eq_X_pow_mul_monomial_erase p e,
     monomial_eq_X_pow_mul_monomial_erase p (monomialControlledExponent e d s p),
     monomialControlledExponent_apply_self, monomialControlledExponent,
-    Finsupp.erase_update_eq_erase, ← mul_assoc, ← mul_assoc, ← pow_add, ← pow_add,
-    Finset.sum_erase_add s e hp, Nat.add_sub_of_le hd]
+    Finsupp.erase_update_eq_erase]
+  simp only [← mul_assoc, ← pow_add, Finset.sum_erase_add s e hp, Nat.add_sub_of_le hd]
 
 end Chart
 
@@ -238,14 +210,8 @@ theorem orderAt_monomialControlledExponent_lt (hs : IsMinimalMonomialCenter e d 
   have h := natCast_add_orderAt_monomialControlledExponent (c := c) hp hs.le_sum hb
   have hle := orderAt_monomial_le_orderAt_monomial e c
     (a := fun i ↦ eval b (coordinateBlowupSubst (s : Set σ) p (X i))) (b := b) fun i hi ↦ by
-      by_cases his : i ∈ s ∧ i ≠ p
-      · rw [coordinateBlowupSubst_X_of_mem _ _ (Finset.mem_coe.mpr his.1) his.2]
-        simp [hi]
-      · by_cases hip : i = p
-        · subst hip
-          simp [hb]
-        · rw [coordinateBlowupSubst_X_of_notMem _ _ fun h ↦ his ⟨Finset.mem_coe.mp h, hip⟩]
-          simp [hi]
+      rw [coordinateBlowupSubst_X]
+      split_ifs <;> simp [hi]
   have hlt := hs.sum_erase_lt hp
   simp only [orderAt_monomial _ hc] at h hle ⊢
   norm_cast at h hle ⊢
