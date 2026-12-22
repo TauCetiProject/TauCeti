@@ -31,7 +31,7 @@ finite on compact sets. The transverse factor is unique among s-finite measures.
 restricts the first coordinate to a compact cell of positive Haar measure, takes the second
 marginal, and normalizes by the Haar measure of the cell.
 The comparison over compact windows uses Mathlib's
-`MeasureTheory.Measure.measure_mul_measure_eq` from `Mathlib.MeasureTheory.Group.Prod`.
+`MeasureTheory.measure_eq_div_smul` from `Mathlib.MeasureTheory.Group.Prod`.
 
 On a locally compact Hausdorff group `G` that is not assumed second countable, `borel (G × G)` can
 be strictly larger than the product σ-algebra `borel G × borel G`, so `G` need not satisfy
@@ -220,11 +220,8 @@ theorem isMulLeftInvariant_map_fst_restrict_prod
     map_fst_restrict_prod_apply μ univ T (hA.preimage (measurable_const_mul a)), inter_univ,
     map_fst_restrict_prod_apply μ univ T hA, inter_univ]
   have heq := congrArg (fun m : Measure (G × F) ↦ m (A ×ˢ T)) (hμ a)
-  have hpre : (fun p : G × F ↦ (a * p.1, p.2)) ⁻¹' (A ×ˢ T) =
-      ((a * ·) ⁻¹' A) ×ˢ T := by
-    ext p
-    simp only [mem_preimage, mem_prod]
-  rwa [map_apply ((measurable_fst.const_mul a).prodMk measurable_snd) (hA.prod hT), hpre] at heq
+  rwa [map_apply ((measurable_fst.const_mul a).prodMk measurable_snd) (hA.prod hT),
+    ← prod_preimage_left] at heq
 
 variable [TopologicalSpace G] [Group G] [MeasurableSpace G]
   [MeasurableMul₂ G] [MeasurableInv G] [OpensMeasurableSpace G] [T2Space G] [SigmaCompactSpace G]
@@ -242,14 +239,10 @@ private theorem measure_prod_eq_of_subset_compact (η : Measure G) [η.IsHaarMea
   have : IsFiniteMeasureOnCompacts mT :=
     isFiniteMeasureOnCompacts_map_fst_restrict_prod μ hK hTK
   have : mT.IsMulLeftInvariant := isMulLeftInvariant_map_fst_restrict_prod μ hμ hT
-  have hmarg := measure_mul_measure_eq mT η C A hC0 hCfin
-  simp only [mT, map_fst_restrict_prod_apply μ univ T hC,
-    map_fst_restrict_prod_apply μ univ T hA, inter_univ] at hmarg
-  calc
-    μ (A ×ˢ T) = (η C)⁻¹ * (η C * μ (A ×ˢ T)) := by
-      rw [← mul_assoc, ENNReal.inv_mul_cancel hC0 hCfin, one_mul]
-    _ = (η C)⁻¹ * (μ (C ×ˢ T) * η A) := by rw [← hmarg]
-    _ = η A * ((η C)⁻¹ * μ (C ×ˢ T)) := by ac_rfl
+  have hmarg := congrArg (fun m : Measure G ↦ m A) (measure_eq_div_smul mT η hC0 hCfin)
+  simp only [mT, smul_apply, smul_eq_mul, map_fst_restrict_prod_apply μ univ T hC,
+    map_fst_restrict_prod_apply μ univ T hA, inter_univ, ENNReal.div_eq_inv_mul] at hmarg
+  exact hmarg.trans (mul_comm _ _)
 
 variable [OpensMeasurableSpace F] [T2Space F] [SigmaCompactSpace F]
 
