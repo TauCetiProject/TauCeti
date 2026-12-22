@@ -44,7 +44,7 @@ theorem extendZero_of_mem [Zero F] (u : C(s, F)) {x : X} (hx : x ∈ s) :
 
 /-- On the set the extension by zero is the given function. -/
 @[simp]
-theorem extendZero_coe [Zero F] (u : C(s, F)) (x : s) : u.extendZero x = u x :=
+theorem extendZero_apply [Zero F] (u : C(s, F)) (x : s) : u.extendZero x = u x :=
   u.extendZero_of_mem x.property
 
 /-- Outside the set the extension by zero vanishes. -/
