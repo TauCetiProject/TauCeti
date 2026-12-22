@@ -63,7 +63,8 @@ omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
 /-- Read the exponential image of the first frame's vector in the second normal chart. -/
 theorem normalFrameTransition_apply (a b : Frames) (r : ℝ) (v : V) :
     normalFrameTransition a b r v =
-      b.frame.symm (riemannianLog I M b.proj (ball 0 r) (riemannianExp I M a.proj (a.frame v))) := by
+      b.frame.symm (riemannianLog I M b.proj (ball 0 r)
+        (riemannianExp I M a.proj (a.frame v))) := by
   rw [normalFrameTransition]
 
 omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
@@ -137,7 +138,8 @@ private theorem contMDiffAt_transitionPair (τa τb : Triv) [MemTrivializationAt
   have hq : ContMDiffAt (C.prod 𝓘(ℝ, V)) I ∞ (fun q : Par × V ↦ q.1.1.1) q₀ :=
     contMDiffAt_fst.fst.fst
   have hx : τa.symmL ℝ a₀.proj (OrthonormalFrameBundle.coord τa a₀ v₀) ∈
-      expDomain I M a₀.proj := by simpa only [OrthonormalFrameBundle.symmL_coord τa a₀ hτa] using hdom
+      expDomain I M a₀.proj := by
+    simpa only [OrthonormalFrameBundle.symmL_coord τa a₀ hτa] using hdom
   exact contMDiffAt_fst.snd.fst.prodMk ((contMDiffAt_exp_in_trivialization τa hτa hx).comp q₀
     (hq.prodMk (hA.clm_apply (contMDiffAt_snd (I := C)))))
 
@@ -223,7 +225,8 @@ theorem tendstoContDiffAt_normalFrameTransition {ι : Type*} {l : Filter ι}
       with q hq hq'
     exact mem_normalDomainPairs.2 ⟨hq, hq'⟩
   refine hjet.congr_of_eventuallyEq ?_ ?_
-  · filter_upwards [tendsto_fst.eventually (OrthonormalFrameBundle.eventually_proj_mem_baseSet ha hτa),
+  · filter_upwards [tendsto_fst.eventually
+      (OrthonormalFrameBundle.eventually_proj_mem_baseSet ha hτa),
       tendsto_fst.eventually (OrthonormalFrameBundle.eventually_proj_mem_baseSet hb hτb),
       (tendsto_nhdsWithin_iff.2 ⟨hmove, tendsto_fst.eventually hU⟩).eventually hlog]
       with p hp hp' hh
