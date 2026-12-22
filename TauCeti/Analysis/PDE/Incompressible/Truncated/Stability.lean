@@ -279,7 +279,7 @@ theorem exists_re_inner_sub_truncatedNavierStokesField_le (hs : (finrank ℝ E :
   set C₄ := ‖(toZeroAtInfty hs' : H^{s - 1}(E, E_ℂ) →L[ℂ] _)‖
   refine ⟨C₁ + C₂ * C₃ + C₂ * C₄, by positivity, fun {ν N x y} hν hx hy ↦ ?_⟩
   have he : truncatedSolenoidalRealProjectionCLM N s (x - y) = x - y := by rw [map_sub, hx, hy]
-  obtain ⟨hNe, hPe, hce⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 he
+  obtain ⟨hNe, -, hce⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 he
   obtain ⟨-, hPx, hcx⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hx
   obtain ⟨-, -, hcy⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hy
   set e := x - y with hed
@@ -308,13 +308,11 @@ theorem exists_re_inner_sub_truncatedNavierStokesField_le (hs : (finrank ℝ E :
       C₂ * (C₄ * ‖inclusion (by linarith : s - 1 ≤ s) e‖ * ‖P y‖ + ‖e‖ * (C₃ * ‖y‖)) * ‖e‖ :=
     (neg_le_abs _).trans ((Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans
       (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right (h₂ hW hPY hWA (h₃ hY)) (norm_nonneg _))))
-  -- The viscous term is dissipative.
-  have hΔ : (⟪e, ((ν : ℂ) • laplacianTruncationCLM N s e)⟫_ℂ).re ≤ 0 := by
-    rw [inner_smul_right, Complex.re_ofReal_mul, ← inner_conj_symm, Complex.conj_re]
-    exact mul_nonpos_of_nonneg_of_nonpos hν (re_inner_laplacianTruncationCLM_self_nonpos _ _)
-  rw [hF, inner_add_right, inner_neg_right, ← inner_truncationCLM_left, hNe,
-    ← inner_lerayProjectionCLM_left, hPe, inner_add_right, Complex.add_re, Complex.neg_re,
-    Complex.add_re]
+  -- The projections drop out and the viscous term is dissipative.
+  rw [hF]
+  refine (re_inner_neg_truncationCLM_lerayProjectionCLM_add_smul_laplacianTruncationCLM_le hν he
+    _).trans ?_
+  rw [inner_add_right, Complex.add_re]
   have h₅ : 0 ≤ C₁ * ‖y‖ * ‖e‖ ^ 2 + C₂ * C₃ * ‖x‖ * ‖e‖ ^ 2 +
       C₂ * C₄ * (‖x‖ + ‖y‖) * ‖e‖ ^ 2 +
       (C₁ + C₂ * C₃) * ‖inclusion (by linarith : s - 1 ≤ s) e‖ * ‖P y‖ * ‖e‖ := by positivity

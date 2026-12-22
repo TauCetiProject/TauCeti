@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.Mass.Normal
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Distribution.Flat.Pushforward
+import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
 # Pushforward of normal currents along Lipschitz maps
@@ -43,6 +44,10 @@ support, such sequences exist with derivatives bounded by `L` on the support
 (`LipschitzOnWith.exists_contDiff_dist_lt_norm_fderiv_le`), and
 
 * `Distribution.mass_lipschitzPushforward_le`: `M(f_# T) ≤ L ^ k M(T)`;
+* `Distribution.mass_lipschitzPushforward_le_lintegral`: `M(f_# T) ≤ ∫ ρ ^ k d‖T‖`, where `‖T‖` is
+  the mass measure and `ρ(x)` bounds the Lipschitz constants of `f` near `x`;
+* `Distribution.mass_lipschitzPushforward_le_lintegral_of_hasStrictFDerivAt`:
+  `M(f_# T) ≤ ∫ ‖Df‖ ^ k d‖T‖` for `f` strictly differentiable at the points of the support;
 * `Distribution.lipschitzPushforward_comp_extDerivCLM`: `∂ (f_# T) = f_# (∂ T)`;
 * `Distribution.dsupport_lipschitzPushforward_subset`: `spt (f_# T) ⊆ f (spt T)`;
 * `Distribution.isNormal_lipschitzPushforward`: `f_# T` is normal;
@@ -77,7 +82,7 @@ public section
 
 noncomputable section
 
-open Set Filter TopologicalSpace TestFunction
+open Set Filter MeasureTheory TopologicalSpace TestFunction
 open scoped Distributions Topology NNReal ENNReal BoundedContinuousFunction
 
 namespace Distribution
@@ -539,7 +544,7 @@ theorem lipschitzPushforward_add {S : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[�
     (lipschitzPushforward (T + S) f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
       lipschitzPushforward T f + lipschitzPushforward S f := by
   -- One approximating sequence and one cutoff serve `T`, `S` and `T + S`.
-  obtain ⟨g, hg, hgf, hgL⟩ := hf.exists_seq_contDiff_tendstoUniformlyOn (hTc.union hSc)
+  obtain ⟨g, hg, hgf, hgL, -⟩ := hf.exists_seq_contDiff_tendstoUniformlyOn (hTc.union hSc)
     (by rw [nhdsSet_union]; exact mem_sup.2 ⟨hTU, hSU⟩)
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) (hTc.union hSc)
     (union_subset hTΩ hSΩ)
@@ -595,22 +600,84 @@ private theorem exists_cutoff_seq_contDiff (hKc : IsCompact (dsupport T))
       (∀ j, ContDiffOn ℝ (⊤ : ℕ∞) (g j) Ω) ∧ TendstoUniformlyOn g f atTop (dsupport T) ∧
         ∀ j, ∀ x ∈ dsupport T, ‖fderiv ℝ (g j) x‖ ≤ L := by
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hKc hKΩ
-  obtain ⟨g, hg, hgf, hgL⟩ := hf.exists_seq_contDiff_tendstoUniformlyOn hKc hU
+  obtain ⟨g, hg, hgf, hgL, -⟩ := hf.exists_seq_contDiff_tendstoUniformlyOn hKc hU
   exact ⟨χ, hχ, g, fun j ↦ (hg j).contDiffOn, hgf, hgL⟩
 
-/-- **The mass of a Lipschitz pushforward**: if `f` is `L`-Lipschitz on a neighbourhood of the
-support of a normal current `T` with compact support in `Ω`, then `M(f_# T) ≤ L ^ k M(T)`. -/
-theorem mass_lipschitzPushforward_le (hT : IsNormal T) (hKc : IsCompact (dsupport T))
-    (hKΩ : dsupport T ⊆ Ω) (hf : LipschitzOnWith L f U) (hU : U ∈ 𝓝ˢ (dsupport T)) :
-    mass (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤ L ^ k * mass T := by
-  obtain ⟨χ, hχ, g, hg, hgf, hgL⟩ := exists_cutoff_seq_contDiff hKc hKΩ hf hU
+/-- **The mass of a Lipschitz pushforward as an integral**: let `ρ` be such that, for every `x` in
+the support of `T`, every `K > ρ x` is a Lipschitz constant of `f` near `x`. Then
+`M(f_# T) ≤ ∫ ρ ^ k d‖T‖`. No measurability of `ρ` is assumed. -/
+theorem mass_lipschitzPushforward_le_lintegral [MeasurableSpace E] [BorelSpace E] {ρ : E → ℝ≥0}
+    (hρ : ∀ x ∈ dsupport T, ∀ K : ℝ≥0, ρ x < K → ∃ V ∈ 𝓝 x, LipschitzOnWith K f V) :
+    mass (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
+      ∫⁻ x, (ρ x : ℝ≥0∞) ^ k ∂massMeasure T := by
+  -- The pushforward is zero unless `T` is normal with compact support in `Ω`.
+  by_cases hT : IsNormal T
+  swap
+  · simp [lipschitzPushforward_of_not_isNormal hT]
+  by_cases hK : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  swap
+  · simp [lipschitzPushforward_of_not_isCompact_and_subset hK]
+  obtain ⟨hKc, hKΩ⟩ := hK
+  obtain ⟨L, U, hU, hf⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
+    ⟨ρ x + 1, hρ x hx _ (lt_add_one _)⟩
+  borelize E'
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hKc hKΩ
+  obtain ⟨g, hg, hgf, hgL, hgρ⟩ :=
+    hf.exists_seq_contDiff_tendstoUniformlyOn hKc hU
   have hTf := hasLocallyFiniteMass_of_mass_ne_top T hT.mass_ne_top
-  exact (mass_le_liminf (fs := fun j ↦ ⇑(T ∘L (cutoffPullbackCLM χ (g j) (hg j) :
-      𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] _)))
-    (tendsto_lipschitzPushforward hT hχ hg hgf hgL)).trans
-    (liminf_le_of_frequently_le' (Frequently.of_forall fun j ↦
-      mass_comp_cutoffPullbackCLM_le_of_forall_mem_dsupport hTf
-        (fun x hx ↦ by simp [hχ.self_of_nhdsSet x hx]) (hgL j)))
+  have hle (j : ℕ) := mass_comp_cutoffPullbackCLM_le_lintegral (Ω' := Ω') hTf (χ := χ)
+    (fun x hx ↦ by simp [hχ.self_of_nhdsSet x hx]) (hΦ := (hg j).contDiffOn)
+  calc mass (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)
+      ≤ liminf (fun j ↦ mass (T ∘L (cutoffPullbackCLM χ (g j) (hg j).contDiffOn :
+          𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] _))) atTop :=
+        mass_le_liminf (fs := fun j ↦ ⇑(T ∘L (cutoffPullbackCLM χ (g j) (hg j).contDiffOn :
+          𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] _)))
+          (tendsto_lipschitzPushforward hT hχ (fun j ↦ (hg j).contDiffOn) hgf hgL)
+    _ ≤ limsup (fun j ↦ ∫⁻ x, ‖fderiv ℝ (g j) x‖ₑ ^ k ∂massMeasure T) atTop :=
+        (liminf_le_liminf (.of_forall hle)).trans liminf_le_limsup
+    _ ≤ ∫⁻ x, limsup (fun j ↦ ‖fderiv ℝ (g j) (x : E)‖ₑ ^ k) atTop ∂massMeasure T := by
+        refine limsup_lintegral_le (fun _ ↦ (L : ℝ≥0∞) ^ k) (fun j ↦ ?_) (fun j ↦ ?_) ?_
+        · exact ((measurable_fderiv ℝ (g j)).eNorm.pow_const k).comp measurable_subtypeVal
+        · filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx
+          gcongr
+          exact eNorm_le_coe.2 (hgL j x hx)
+        · rw [lintegral_const, massMeasure_univ hTf]
+          exact ENNReal.mul_ne_top (by simp) hT.mass_ne_top
+    _ ≤ ∫⁻ x, (ρ x : ℝ≥0∞) ^ k ∂massMeasure T := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx
+        refine ge_of_tendsto (((ENNReal.continuous_pow k).comp
+          ENNReal.continuous_coe).continuousWithinAt (s := Ioi (ρ x)) (x := ρ x)) ?_
+        filter_upwards [self_mem_nhdsWithin] with K hK
+        obtain ⟨V, hV, hKV⟩ := hρ x hx K hK
+        refine limsup_le_of_le (h := (hgρ x hx K V hV hKV).mono fun j hj ↦ ?_)
+        rw [Function.comp_apply]
+        gcongr
+        exact eNorm_le_coe.2 hj
+
+/-- **The mass of a pushforward along a strictly differentiable map as an integral**: if `f` has
+strict derivative `f' x` at every point `x` of the support of `T`, then
+`M(f_# T) ≤ ∫ ‖f' x‖ ^ k d‖T‖(x)`. A map of class `C¹` at the points of the support satisfies the
+hypothesis with `f' = fderiv ℝ f`, by `ContDiffAt.hasStrictFDerivAt_fderiv`. -/
+theorem mass_lipschitzPushforward_le_lintegral_of_hasStrictFDerivAt [MeasurableSpace E]
+    [BorelSpace E] {f' : E → E →L[ℝ] E'} (hf : ∀ x ∈ dsupport T, HasStrictFDerivAt f (f' x) x) :
+    mass (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
+      ∫⁻ x, ‖f' x‖ₑ ^ k ∂massMeasure T :=
+  mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ ‖f' x‖₊)
+    fun x hx K hK ↦ (hf x hx).exists_lipschitzOnWith_of_nnNorm_lt K hK
+
+/-- **The mass of a Lipschitz pushforward**: if `f` is `L`-Lipschitz on a neighbourhood of the
+support of `T`, then `M(f_# T) ≤ L ^ k M(T)`. -/
+theorem mass_lipschitzPushforward_le (hf : LipschitzOnWith L f U) (hU : U ∈ 𝓝ˢ (dsupport T)) :
+    mass (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤ L ^ k * mass T := by
+  by_cases hT : IsNormal T
+  swap
+  · simp [lipschitzPushforward_of_not_isNormal hT]
+  borelize E
+  rw [← massMeasure_univ (hasLocallyFiniteMass_of_mass_ne_top T hT.mass_ne_top),
+    ← lintegral_const]
+  exact mass_lipschitzPushforward_le_lintegral (ρ := fun _ ↦ L) fun x hx K hK ↦
+    ⟨U, mem_nhdsSet_iff_forall.1 hU x hx, hf.weaken hK.le⟩
 
 /-- **The pushforward commutes with the boundary**: `∂ (f_# T) = f_# (∂ T)` for a normal
 `(k + 1)`-current `T` with compact support in `Ω` and a map `f` Lipschitz on a neighbourhood of
@@ -679,18 +746,17 @@ theorem isNormal_lipschitzPushforward (hT : IsNormal T) (hKc : IsCompact (dsuppo
     (hKΩ : dsupport T ⊆ Ω) (hf : LipschitzOnWith L f U) (hU : U ∈ 𝓝ˢ (dsupport T)) :
     IsNormal (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) := by
   have hfin {j : ℕ} {S : 𝓓(Ω, E [⋀^Fin j]→L[ℝ] F) →L[ℝ] ℝ} (hS : IsNormal S)
-      (hSc : IsCompact (dsupport S)) (hSΩ : dsupport S ⊆ Ω) (hSU : U ∈ 𝓝ˢ (dsupport S)) :
+      (hSU : U ∈ 𝓝ˢ (dsupport S)) :
       mass (lipschitzPushforward S f : 𝓓(Ω', E' [⋀^Fin j]→L[ℝ] F) →L[ℝ] ℝ) ≠ ⊤ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hS.mass_ne_top)
-      (mass_lipschitzPushforward_le hS hSc hSΩ hf hSU)
+      (mass_lipschitzPushforward_le hf hSU)
   cases k with
-  | zero => exact isNormal_finZero_iff.2 (hfin hT hKc hKΩ hU)
+  | zero => exact isNormal_finZero_iff.2 (hfin hT hU)
   | succ k =>
     have hsub : dsupport (T ∘L extDerivCLM) ⊆ dsupport T := dsupport_comp_extDerivCLM_subset T
-    refine isNormal_succ_iff.2 ⟨hfin hT hKc hKΩ hU, ?_⟩
+    refine isNormal_succ_iff.2 ⟨hfin hT hU, ?_⟩
     rw [lipschitzPushforward_comp_extDerivCLM hT hKc hKΩ hf hU]
-    exact hfin hT.comp_extDerivCLM (hKc.of_isClosed_subset isClosed_dsupport hsub)
-      (hsub.trans hKΩ) (nhdsSet_mono hsub hU)
+    exact hfin hT.comp_extDerivCLM (nhdsSet_mono hsub hU)
 
 omit [CompleteSpace F] in
 /-- Smooth approximations of a map which is Lipschitz near the support and sends it into the
@@ -780,7 +846,7 @@ theorem lipschitzPushforward_lipschitzPushforward {E'' : Type*} [NormedAddCommGr
   have hSK' : dsupport (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ⊆ K' :=
     (dsupport_lipschitzPushforward_subset hT hKc hKΩ hf hU).trans (hfK'.trans interior_subset)
   obtain ⟨χ, hχ, fs, hfs, hfsf, hfsL, hfsK'⟩ := exists_cutoff_seq_contDiff_mapsTo hKc hKΩ hf hU hfK'
-  obtain ⟨gs, hgs, hgsg, hgsL⟩ := hg.exists_seq_contDiff_tendstoUniformlyOn hK'c
+  obtain ⟨gs, hgs, hgsg, hgsL, -⟩ := hg.exists_seq_contDiff_tendstoUniformlyOn hK'c
     (mem_of_superset ((isOpen_interior.mem_nhdsSet).2 fun y hy ↦ (hK' hy).1) interior_subset)
   obtain ⟨χ', hχ', -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hK'c fun y hy ↦ (hK' hy).2
   -- The diagonal composites converge to `g ∘ f` on the support.
