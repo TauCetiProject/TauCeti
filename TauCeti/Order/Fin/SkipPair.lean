@@ -47,9 +47,16 @@ theorem val_skipPair (a : Fin (k + 1)) (i : Fin k) :
 theorem strictMono_skipPair (a : Fin (k + 1)) : StrictMono (skipPair a) :=
   (strictMono_succAbove a.castSucc).comp (strictMono_succAbove a)
 
+@[simp]
+theorem skipPair_lt_skipPair_iff {a : Fin (k + 1)} {i j : Fin k} :
+    skipPair a i < skipPair a j ↔ i < j :=
+  (strictMono_skipPair a).lt_iff_lt
+
+@[simp]
 theorem skipPair_ne_castSucc (a : Fin (k + 1)) (i : Fin k) : skipPair a i ≠ a.castSucc :=
   succAbove_ne a.castSucc _
 
+@[simp]
 theorem skipPair_ne_succ (a : Fin (k + 1)) (i : Fin k) : skipPair a i ≠ a.succ := by
   rw [skipPair_def, ← succAbove_of_le_castSucc a.castSucc a le_rfl]
   exact succAbove_right_injective.ne (succAbove_ne a i)

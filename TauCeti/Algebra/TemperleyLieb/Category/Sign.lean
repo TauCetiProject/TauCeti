@@ -138,6 +138,28 @@ theorem signFunctorOfAddEqZero_map_cap :
   rw [← linearize_map_cap, signFunctorOfAddEqZero_map_linearize_map, TLDiagCat.diagram_cap,
     TLDiagram.sign_cap, Units.neg_smul, one_smul, linearize_map_cap]
 
+private theorem diagBasis_of_eq_linearize_map {n m : ℕ} (x : PlanarMatching (n + m)) :
+    diagBasis (of n : TLCat R δ) (of m) x =
+      (linearize R δ).map (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m) :=
+  diagBasis_eq_linearize_map x
+
+/-- The value of the sign functor on a basis diagram, as a morphism `of n ⟶ of m`: the sign functor
+sends `of n` to `of n` by definition (`signFunctorOfAddEqZero_obj_of`). -/
+private theorem signFunctorOfAddEqZero_map_diagBasis_of {n m : ℕ} (x : PlanarMatching (n + m)) :
+    (signFunctorOfAddEqZero h).map (diagBasis (of n) (of m) x) =
+      ((⟨x, 0⟩ : TLDiagram n m).sign •
+        (linearize R δ').map (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m) : of n ⟶ of m) := by
+  rw [diagBasis_of_eq_linearize_map]
+  exact signFunctorOfAddEqZero_map_linearize_map h _
+
+private theorem units_smul_whiskerRight {X Y : TLCat R δ} (u : ℤˣ) (t : X ⟶ Y) (Z : TLCat R δ) :
+    (u • t) ▷ Z = u • (t ▷ Z) := by
+  rw [Units.smul_def, Units.smul_def, zsmul_whiskerRight]
+
+private theorem whiskerLeft_units_smul {X Y : TLCat R δ} (u : ℤˣ) (Z : TLCat R δ) (t : X ⟶ Y) :
+    Z ◁ (u • t) = u • (Z ◁ t) := by
+  rw [Units.smul_def, Units.smul_def, whiskerLeft_zsmul]
+
 /-- The sign functor on the tensor product of two diagrams. -/
 private theorem tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom {A B A' B' : TLDiagCat}
     (f : A ⟶ B) (g : A' ⟶ B') :
@@ -166,18 +188,12 @@ theorem signFunctorOfAddEqZero_map_whiskerRight {X Y : TLCat R δ} (f : X ⟶ Y)
     obtain ⟨n⟩ := X
     obtain ⟨m⟩ := Y
     obtain ⟨k⟩ := Z
-    let g : TLDiagCat.of n ⟶ TLDiagCat.of m := TLDiagCat.Hom.mk ⟨x, 0⟩
-    have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h g (𝟙 (TLDiagCat.of k))
+    have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h
+      (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m) (𝟙 (TLDiagCat.of k))
     rw [TLDiagCat.diagram_id, TLDiagram.sign_id, mul_one, tensorHom_id, linearize_map_whiskerRight,
-      linearize_map_whiskerRight] at key
-    have hb : (linearize R δ).map g = diagBasis (of n) (of m) x :=
-      (diagBasis_eq_linearize_map x).symm
-    have hg := signFunctorOfAddEqZero_map_linearize_map h g
-    have hu (u : ℤˣ) (t : (of n : TLCat R δ') ⟶ of m) : (u • t) ▷ of k = u • (t ▷ of k) := by
-      rw [Units.smul_def, Units.smul_def, zsmul_whiskerRight]
-    rw [hb] at key hg
-    refine Eq.trans ?_ key.symm
-    exact congrArg (TLDiagram.tensorSign m k • ·) ((congrArg (· ▷ of k) hg).trans (hu _ _))
+      linearize_map_whiskerRight, ← diagBasis_of_eq_linearize_map] at key
+    rw [signFunctorOfAddEqZero_map_diagBasis_of, units_smul_whiskerRight]
+    exact key.symm
 
 /-- **The sign functor and left whiskering**: they commute up to the 2-cochain
 `(-1) ^ (n * k.choose 2)`. -/
@@ -197,18 +213,12 @@ theorem signFunctorOfAddEqZero_map_whiskerLeft (Z : TLCat R δ) {X Y : TLCat R �
     obtain ⟨n⟩ := X
     obtain ⟨m⟩ := Y
     obtain ⟨k⟩ := Z
-    let g : TLDiagCat.of n ⟶ TLDiagCat.of m := TLDiagCat.Hom.mk ⟨x, 0⟩
-    have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h (𝟙 (TLDiagCat.of k)) g
+    have key := tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom h (𝟙 (TLDiagCat.of k))
+      (TLDiagCat.Hom.mk ⟨x, 0⟩ : .of n ⟶ .of m)
     rw [TLDiagCat.diagram_id, TLDiagram.sign_id, one_mul, id_tensorHom, linearize_map_whiskerLeft,
-      linearize_map_whiskerLeft] at key
-    have hb : (linearize R δ).map g = diagBasis (of n) (of m) x :=
-      (diagBasis_eq_linearize_map x).symm
-    have hg := signFunctorOfAddEqZero_map_linearize_map h g
-    have hu (u : ℤˣ) (t : (of n : TLCat R δ') ⟶ of m) : of k ◁ (u • t) = u • (of k ◁ t) := by
-      rw [Units.smul_def, Units.smul_def, whiskerLeft_zsmul]
-    rw [hb] at key hg
-    refine Eq.trans ?_ key.symm
-    exact congrArg (TLDiagram.tensorSign k m • ·) ((congrArg (of k ◁ ·) hg).trans (hu _ _))
+      linearize_map_whiskerLeft, ← diagBasis_of_eq_linearize_map] at key
+    rw [signFunctorOfAddEqZero_map_diagBasis_of, whiskerLeft_units_smul]
+    exact key.symm
 
 /-- The sign functors at `δ` and at `δ'` are inverse to each other. -/
 @[simp]

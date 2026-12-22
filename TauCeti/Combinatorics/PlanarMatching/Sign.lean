@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Generator
-import TauCeti.Combinatorics.PlanarMatching.DyckWord
+import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weight
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Nat.Choose.Basic
-import TauCeti.Order.Fin.SkipPair
-import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # The sign of a Temperley–Lieb diagram
@@ -20,7 +19,8 @@ defines that sign and proves the laws it satisfies.
 Number the boundary points of a planar matching `x` from `0`. The two ends of an arc have opposite
 parities (`TauCeti.PlanarMatching.odd_val_add_val_apply`), because the points between them are
 matched among themselves. The **opening sign** `x.openingSign` is the product of `(-1) ^ p` over
-the arcs `{p < q}` of `x`. Contracting the consecutive points `a` and `a + 1` multiplies it by
+the arcs `{p < q}` of `x`, an instance of the weight `TauCeti.PerfectMatching.weight` of a perfect
+matching. Contracting the consecutive points `a` and `a + 1` multiplies it by
 `(-1) ^ (a + 1)`, and by a further `-1` if this closes a circle.
 
 The **sign** of a diagram `f : n → m` with `c` circles is
@@ -58,18 +58,19 @@ namespace TauCeti
 
 namespace PlanarMatching
 
-open Fin (exists_skipPair_eq skipPair skipPair_def skipPair_ne_castSucc skipPair_ne_succ
-  strictMono_skipPair val_skipPair)
+open Fin (exists_skipPair_eq skipPair skipPair_def skipPair_lt_skipPair_iff skipPair_ne_castSucc
+  skipPair_ne_succ strictMono_skipPair val_skipPair)
 
 variable {k l : ℕ}
 
 /-- The **opening sign** of a planar matching: the product of `(-1) ^ p` over the arcs `{p, q}`
 with `p < q`, where the boundary points are numbered from `0`. -/
 def openingSign (x : PlanarMatching k) : ℤˣ :=
-  ∏ i : Fin k, if i < x.val.val i then (-1) ^ (i : ℕ) else 1
+  x.val.weight fun p _ => (-1) ^ (p : ℕ)
 
 theorem openingSign_def (x : PlanarMatching k) :
-    x.openingSign = ∏ i : Fin k, if i < x.val.val i then (-1) ^ (i : ℕ) else 1 := (rfl)
+    x.openingSign = ∏ i : Fin k, if i < x.val.val i then (-1) ^ (i : ℕ) else 1 :=
+  x.val.weight_def _
 
 @[simp]
 theorem openingSign_cast (h : k = l) (x : PlanarMatching k) :
@@ -112,14 +113,7 @@ private theorem openingSign_eq_mul_restSign : x.openingSign =
 
 private theorem openingSign_contract_eq_prod : (x.contract a).openingSign =
     ∏ i, if skipPair a i < skipPair a ((x.contract a).val.val i) then (-1) ^ (i : ℕ) else 1 := by
-  simp only [openingSign_def, (strictMono_skipPair a).lt_iff_lt]
-
-/-- `succAbove_succAbove_contract_val` in terms of `Fin.skipPair`. -/
-private theorem skipPair_contract_val (i : Fin k) : skipPair a ((x.contract a).val.val i) =
-    if x.val.val (skipPair a i) = a.castSucc then x.val.val a.succ
-    else if x.val.val (skipPair a i) = a.succ then x.val.val a.castSucc
-    else x.val.val (skipPair a i) := by
-  simpa only [← skipPair_def] using x.succAbove_succAbove_contract_val a i
+  simp only [openingSign_def, skipPair_lt_skipPair_iff]
 
 /-- When `a` and `a + 1` are partners, contracting them leaves the other arcs unchanged. -/
 private theorem openingSign_contract_of_eq (hx : x.val.val a.castSucc = a.succ) :
@@ -239,17 +233,9 @@ theorem openingSign_glueMiddle {n p : ℕ} (m : ℕ) (x : PlanarMatching (n + m 
     rw [glueMiddle_succ, ih, openingSign_contract, openingSign_cast, glueMiddleCircles_succ,
       mul_assoc, ← pow_add]
     congr 2
-    rw [Nat.choose_succ_succ' (m + 1) 1, Nat.choose_one_right]
+    rw [Nat.succ_choose_two (m + 1)]
     simp only [Fin.castSucc_mk, Fin.succ_mk]
     ring
-
-/-- Half of the points of a planar matching are the first end of their arc. -/
-private theorem prod_ite_lt_neg_one (y : PlanarMatching l) :
-    (∏ i : Fin l, if i < y.val.val i then (-1 : ℤˣ) else 1) = (-1) ^ (l / 2) := by
-  have h := y.two_mul_card_filter_lt_apply
-  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one]
-  congr 1
-  omega
 
 /-- **The opening sign and block insertion.** Inserting a block of `l` points before position `a`
 multiplies the opening signs, with a further factor `(-1) ^ a` for each of the `l / 2` arcs of the
@@ -276,12 +262,9 @@ theorem openingSign_insertBlock {a b : ℕ} (x : PlanarMatching (a + b)) (y : Pl
       Nat.add_lt_add_iff_left]
   have h₄ : (∏ i : Fin l, if i < y.val.val i then (-1 : ℤˣ) ^ (a + i : ℕ) else 1) =
       y.openingSign * (-1) ^ (a * (l / 2)) := by
-    rw [openingSign_def, mul_comm a, pow_mul, ← prod_ite_lt_neg_one y, ← Finset.prod_pow,
-      ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun i _ => ?_
-    split_ifs
-    · rw [pow_add, mul_comm]
-    · simp
+    have h := y.val.weight_mul (fun _ _ => (-1 : ℤˣ) ^ a) fun p _ => (-1) ^ (p : ℕ)
+    rw [PerfectMatching.weight_const, Fintype.card_fin, ← pow_mul, mul_comm] at h
+    simpa only [PerfectMatching.weight_def, ← pow_add, openingSign_def] using h
   rw [openingSign_def, Fin.prod_univ_add, Fin.prod_univ_add]
   simp only [h₁, h₂, h₃, Fin.val_castAdd, Fin.val_natAdd, h₄]
   rw [openingSign_def x, Fin.prod_univ_add]
@@ -299,8 +282,7 @@ theorem openingSign_nested (n : ℕ) : (nested n).openingSign = (-1) ^ n.choose 
     omega
   rw [openingSign_def, Fin.prod_univ_add]
   simp only [h₁, h₂, ite_true, ite_false, Finset.prod_const_one, mul_one, Fin.val_castAdd]
-  rw [Finset.prod_pow_eq_pow_sum, Fin.sum_univ_eq_sum_range (fun i => i), Finset.sum_range_id,
-    Nat.choose_two_right]
+  rw [Finset.prod_pow_eq_pow_sum, Fin.sum_val_eq_choose_two]
 
 end PlanarMatching
 
@@ -350,16 +332,14 @@ theorem sign_comp (f : TLDiagram n m) (g : TLDiagram m p) :
     (f.comp g).sign = f.sign * g.sign := by
   have h : Even (n + m) := nonempty_iff.mp ⟨f⟩
   have h₁ : Even (m * n + (m + 1).choose 2 + m.choose 2) := by
-    have h₂ : (m + 1).choose 2 = m + m.choose 2 := by
-      rw [Nat.choose_succ_succ' m 1, Nat.choose_one_right]
-    rw [h₂]
+    rw [Nat.succ_choose_two]
     grind
   simp only [sign_def, matching_comp, circles_comp, PlanarMatching.openingSign_glueMiddle,
     PlanarMatching.openingSign_append]
-  have h₃ : (-1 : ℤˣ) ^ (m * n + (m + 1).choose 2) = (-1) ^ m.choose 2 := by
+  have h₂ : (-1 : ℤˣ) ^ (m * n + (m + 1).choose 2) = (-1) ^ m.choose 2 := by
     rw [← mul_left_inj ((-1 : ℤˣ) ^ m.choose 2), ← pow_add, h₁.neg_one_pow, Int.units_mul_self]
   generalize PlanarMatching.glueMiddleCircles m (f.matching.append g.matching) = c
-  simp only [pow_add _ _ c, h₃, pow_add _ (n.choose 2), pow_add _ (m.choose 2),
+  simp only [pow_add _ _ c, h₂, pow_add _ (n.choose 2), pow_add _ (m.choose 2),
     pow_add _ f.circles]
   generalize (-1 : ℤˣ) ^ c = c', (-1 : ℤˣ) ^ n.choose 2 = u, (-1 : ℤˣ) ^ m.choose 2 = v,
     (-1 : ℤˣ) ^ f.circles = f', (-1 : ℤˣ) ^ g.circles = g'

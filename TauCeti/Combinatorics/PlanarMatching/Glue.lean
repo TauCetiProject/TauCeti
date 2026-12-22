@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Basic
-import TauCeti.Order.Fin.SkipPair
+public import TauCeti.Order.Fin.SkipPair
 import TauCeti.Order.Interval.Set.Fin
 
 /-!
@@ -35,8 +35,7 @@ Temperley–Lieb diagrams.
 
 ## Main results
 
-* `TauCeti.PlanarMatching.succAbove_succAbove_contract_val`: the partner of a point after
-  contraction.
+* `TauCeti.PlanarMatching.skipPair_contract_val`: the partner of a point after contraction.
 * `TauCeti.PlanarMatching.glueMiddle_append_nested`,
   `TauCeti.PlanarMatching.glueMiddle_nested_append`: gluing next to a fully nested matching
   changes nothing.
@@ -64,8 +63,7 @@ namespace TauCeti
 
 namespace PlanarMatching
 
-open Fin (skipPair skipPair_def skipPair_ne_castSucc skipPair_ne_succ strictMono_skipPair
-  val_skipPair)
+open Fin (skipPair skipPair_ne_castSucc skipPair_ne_succ strictMono_skipPair val_skipPair)
 
 variable {k l : ℕ}
 
@@ -367,19 +365,17 @@ def contract (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) : PlanarMatching k :
       rw [PerfectMatching.ofInvolutive_apply, skipPair_contractFun]⟩
 
 /-- The partner of a point after contraction: list the boundary points other than `a` and
-`a + 1` in order by `a.castSucc.succAbove ∘ a.succAbove`; a point whose partner in `x` was `a` is
+`a + 1` in order by `Fin.skipPair a`; a point whose partner in `x` was `a` is
 now joined to the partner of `a + 1`, a point whose partner was `a + 1` to the partner of `a`, and
 every other point keeps its partner. -/
-theorem succAbove_succAbove_contract_val (x : PlanarMatching (k + 2)) (a : Fin (k + 1))
-    (i : Fin k) :
-    a.castSucc.succAbove (a.succAbove ((x.contract a).val.val i)) =
-      if x.val.val (a.castSucc.succAbove (a.succAbove i)) = a.castSucc then x.val.val a.succ
-      else if x.val.val (a.castSucc.succAbove (a.succAbove i)) = a.succ then x.val.val a.castSucc
-      else x.val.val (a.castSucc.succAbove (a.succAbove i)) := by
+theorem skipPair_contract_val (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) (i : Fin k) :
+    skipPair a ((x.contract a).val.val i) =
+      if x.val.val (skipPair a i) = a.castSucc then x.val.val a.succ
+      else if x.val.val (skipPair a i) = a.succ then x.val.val a.castSucc
+      else x.val.val (skipPair a i) := by
   have h := skipPair_contractFun x a i
   rw [(isAdjacentReconnect x a).apply_of_ne _ (skipPair_ne_castSucc a i)
     (skipPair_ne_succ a i)] at h
-  simp only [skipPair_def] at h
   rw [contract, PerfectMatching.ofInvolutive_apply]
   exact h
 

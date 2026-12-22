@@ -94,31 +94,16 @@ private theorem card_closing_le_card_opening (x : PlanarMatching k) (j : ℕ) :
     dyckStep_eq_D_iff, x.val.apply_apply] at ha ⊢
   exact ⟨lt_trans (Fin.lt_def.mp ha.2) ha.1, ha.2⟩
 
-/-- The partner map exchanges the points where an arc closes and the points where an arc opens. -/
-theorem card_filter_apply_lt (x : PlanarMatching k) :
-    #{a : Fin k | x.val.val a < a} = #{a : Fin k | a < x.val.val a} := by
-  refine card_nbij' x.val.val x.val.val (fun a ha => ?_) (fun a ha => ?_)
-    (fun a _ => x.val.apply_apply a) (fun a _ => x.val.apply_apply a)
-  all_goals
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, x.val.apply_apply] at ha ⊢
-    exact ha
-
-/-- Arcs open at half of the boundary points. -/
-theorem two_mul_card_filter_lt_apply (x : PlanarMatching k) :
-    2 * #{a : Fin k | a < x.val.val a} = k := by
-  have h : #{a : Fin k | ¬ a < x.val.val a} = #{a : Fin k | x.val.val a < a} :=
-    congrArg card (filter_congr fun a _ =>
-      not_lt.trans ⟨fun h => h.lt_of_ne (x.val.apply_ne a), le_of_lt⟩)
-  have h' := card_filter_add_card_filter_not (s := univ) (fun a : Fin k => a < x.val.val a)
-  rw [h, card_filter_apply_lt, card_univ, Fintype.card_fin] at h'
-  omega
-
-/-- Over the whole boundary there are as many down steps as up steps. -/
+/-- Over the whole boundary, the partner map exchanges the closing and the opening points. -/
 private theorem card_closing_eq_card_opening (x : PlanarMatching k) :
     #{a : Fin k | (a : ℕ) < k ∧ x.dyckStep a = D} =
       #{a : Fin k | (a : ℕ) < k ∧ x.dyckStep a = U} := by
-  simpa only [dyckStep_eq_D_iff, dyckStep_eq_U_iff, Fin.is_lt, true_and] using
-    x.card_filter_apply_lt
+  refine card_nbij' x.val.val x.val.val (fun a ha => ?_) (fun a ha => ?_)
+    (fun a _ => x.val.apply_apply a) (fun a _ => x.val.apply_apply a)
+  all_goals
+    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, dyckStep_eq_U_iff,
+      dyckStep_eq_D_iff, x.val.apply_apply, Fin.is_lt] at ha ⊢
+    exact ha
 
 /-- The **Dyck word of a planar matching**: the steps `dyckStep x 0, …, dyckStep x (k - 1)`, an up
 step where an arc opens and a down step where it closes. -/
