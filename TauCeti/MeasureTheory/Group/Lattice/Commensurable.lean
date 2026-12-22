@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.MeasureTheory.Group.Lattice
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.Algebra.Group.Subgroup.MulOpposite
+import TauCeti.GroupTheory.Commensurable
 import TauCeti.Topology.Algebra.Group.Cocompact
 
 /-!
@@ -104,8 +105,8 @@ theorem isLattice_iff_of_isFiniteRelIndex (h : Γ ≤ Λ) [Γ.IsFiniteRelIndex �
 
 /-- **Commensurable subgroups are lattices together.** -/
 theorem Commensurable.isLattice_iff (h : Commensurable Γ Λ) : Γ.IsLattice μ ↔ Λ.IsLattice μ := by
-  have : (Γ ⊓ Λ).IsFiniteRelIndex Γ := ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
-  have : (Γ ⊓ Λ).IsFiniteRelIndex Λ := ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
+  have := h.isFiniteRelIndex_inf_left
+  have := h.isFiniteRelIndex_inf_right
   exact (isLattice_iff_of_isFiniteRelIndex inf_le_left).symm.trans
     (isLattice_iff_of_isFiniteRelIndex inf_le_right)
 

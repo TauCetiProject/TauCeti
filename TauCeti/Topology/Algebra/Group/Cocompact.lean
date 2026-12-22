@@ -13,6 +13,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.GroupTheory.Commensurable
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Maps.Proper.Basic
@@ -163,8 +164,8 @@ theorem compactSpace_quotient_iff_of_isFiniteRelIndex {G : Type*} [Group G] [Top
 theorem Commensurable.compactSpace_quotient_iff {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] {Γ Λ : Subgroup G} (h : Commensurable Γ Λ) :
     CompactSpace (G ⧸ Γ) ↔ CompactSpace (G ⧸ Λ) := by
-  have : (Γ ⊓ Λ).IsFiniteRelIndex Γ := ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
-  have : (Γ ⊓ Λ).IsFiniteRelIndex Λ := ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
+  have := h.isFiniteRelIndex_inf_left
+  have := h.isFiniteRelIndex_inf_right
   exact (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_left).symm.trans
     (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_right)
 
