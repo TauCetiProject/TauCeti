@@ -21,11 +21,11 @@ cohomology of the ideles place by place.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.forall_nsmul_semilocalUnitsCohomology_two_eq_zero_iff`: at a
-  finite place, `H²` of the semi-local units is killed by `m` exactly when the local degree divides
-  `m`.
-* `NumberField.InfinitePlace.forall_nsmul_infiniteSemilocalUnitsCohomology_two_eq_zero_iff`: the
-  same at an infinite place.
+* `forall_nsmul_groupCohomology_two_semilocalUnitsRep_eq_zero_iff`, in the namespace
+  `IsDedekindDomain.HeightOneSpectrum`: at a finite place, `H²` of the semi-local units is
+  killed by `m` exactly when the local degree divides `m`.
+* `forall_nsmul_groupCohomology_two_infiniteSemilocalUnitsRep_eq_zero_iff`, in the namespace
+  `NumberField.InfinitePlace`: the same at an infinite place.
 
 ## References
 
@@ -51,7 +51,7 @@ variable {F K : Type} [Field F] [NumberField F] [Field K] [NumberField K] [Algeb
 /-- At a finite place `v` of `F` with a place `w` of `K` above it, `H²` of the semi-local units is
 killed by `m` exactly when the local degree, the order of the decomposition group of `w`, divides
 `m`. -/
-theorem forall_nsmul_semilocalUnitsCohomology_two_eq_zero_iff (v : HeightOneSpectrum (𝓞 F))
+theorem forall_nsmul_groupCohomology_two_semilocalUnitsRep_eq_zero_iff (v : HeightOneSpectrum (𝓞 F))
     (w : HeightOneSpectrum (𝓞 K)) [w.asIdeal.LiesOver v.asIdeal] (m : ℕ) :
     (∀ a : groupCohomology (semilocalUnitsRep K v) 2, m • a = 0) ↔
       Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w.asIdeal) ∣ m := by
@@ -77,7 +77,7 @@ variable {F K : Type} [Field F] [NumberField F] [Field K] [NumberField K] [Algeb
 /-- At an infinite place `v` of `F` with a place `w` of `K` above it, `H²` of the semi-local units
 is killed by `m` exactly when the local degree, the order of the decomposition group of `w`,
 divides `m`. -/
-theorem forall_nsmul_infiniteSemilocalUnitsCohomology_two_eq_zero_iff (v : InfinitePlace F)
+theorem forall_nsmul_groupCohomology_two_infiniteSemilocalUnitsRep_eq_zero_iff (v : InfinitePlace F)
     (w : InfinitePlace K) [w.LiesOver v] (m : ℕ) :
     (∀ a : groupCohomology (infiniteSemilocalUnitsRep K v) 2, m • a = 0) ↔
       Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w) ∣ m := by

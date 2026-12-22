@@ -163,7 +163,7 @@ theorem forall_nsmul_map_idelesToIdeleClass_eq_zero_iff (n : ℕ) :
     classical
     refine ⟨fun w ↦ ?_, fun w ↦ ?_⟩
     · let v := w.under (𝓞 F)
-      refine (v.forall_nsmul_semilocalUnitsCohomology_two_eq_zero_iff w n).1 fun a ↦ ?_
+      refine (v.forall_nsmul_groupCohomology_two_semilocalUnitsRep_eq_zero_iff w n).1 fun a ↦ ?_
       obtain ⟨x, hx, hx'⟩ :=
         exists_groupCohomology_map_semilocal_eq (K := F) K 2 (DFinsupp.single v a) 0
       have h0 : n • x = 0 := v.eq_zero_of_map_idelesToIdeleClass_eq_zero_of_forall_ne
@@ -174,7 +174,8 @@ theorem forall_nsmul_map_idelesToIdeleClass_eq_zero_iff (n : ℕ) :
           (β := fun v : HeightOneSpectrum (𝓞 F) ↦ groupCohomology (semilocalUnitsRep K v) 2)
           (i := v) (b := a), ← hx, ← map_nsmul, h0, map_zero]
     · let v := w.comap (algebraMap F K)
-      refine (v.forall_nsmul_infiniteSemilocalUnitsCohomology_two_eq_zero_iff w n).1 fun a ↦ ?_
+      refine (v.forall_nsmul_groupCohomology_two_infiniteSemilocalUnitsRep_eq_zero_iff w n).1
+        fun a ↦ ?_
       obtain ⟨x, hx, hx'⟩ := exists_groupCohomology_map_semilocal_eq (K := F) K 2 0 (Pi.single v a)
       have h0 : n • x = 0 := v.eq_zero_of_map_idelesToIdeleClass_eq_zero_of_forall_ne
         (by rw [map_nsmul]; exact h x)
@@ -187,13 +188,23 @@ theorem forall_nsmul_map_idelesToIdeleClass_eq_zero_iff (n : ℕ) :
       refine eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero K 2 (fun v ↦ ?_) (fun v ↦ ?_)
       · obtain ⟨w, rfl⟩ := HeightOneSpectrum.under_surjective (𝓞 F) (𝓞 K) v
         rw [map_nsmul]
-        exact (HeightOneSpectrum.forall_nsmul_semilocalUnitsCohomology_two_eq_zero_iff
+        exact (HeightOneSpectrum.forall_nsmul_groupCohomology_two_semilocalUnitsRep_eq_zero_iff
           _ w n).2 (hfin w) _
       · obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := K) v
         rw [map_nsmul]
-        exact (InfinitePlace.forall_nsmul_infiniteSemilocalUnitsCohomology_two_eq_zero_iff
+        exact (InfinitePlace.forall_nsmul_groupCohomology_two_infiniteSemilocalUnitsRep_eq_zero_iff
           _ w n).2 (hinf w) _
     rw [← map_nsmul, h0, map_zero]
+
+/-- The order of the image of `H²(G, I_K) → H²(G, C_K)` is the additive order of this map, because
+`H²(G, C_K)` is cyclic. -/
+private theorem natCard_range_map_idelesToIdeleClass_eq_addOrderOf :
+    let f := (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom
+    Nat.card (LinearMap.range f) = addOrderOf f.toAddMonoidHom := by
+  intro f
+  have := isAddCyclic_groupCohomology_two_ideleClassRep F K
+  rw [← AddMonoidHom.card_range_eq_addOrderOf]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by simp [f])
 
 /-- **The order of the image of `H²(G, I_K) → H²(G, C_K)` is the least common multiple of the
 local degrees.** For a finite Galois extension `K/F` of number fields with group `G`, the order of
@@ -207,12 +218,10 @@ theorem natCard_range_map_idelesToIdeleClass_dvd_iff (n : ℕ) :
       (∀ w : HeightOneSpectrum (𝓞 K),
         Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w.asIdeal) ∣ n) ∧
       ∀ w : InfinitePlace K, Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w) ∣ n := by
-  let f := (map (A := idelesRep F K) (MonoidHom.id _) (idelesToIdeleClass F K) 2).hom.toAddMonoidHom
-  have := isAddCyclic_groupCohomology_two_ideleClassRep F K
-  rw [← forall_nsmul_map_idelesToIdeleClass_eq_zero_iff]
-  refine (iff_of_eq (congrArg (· ∣ n) f.card_range_eq_addOrderOf)).trans ?_
-  rw [addOrderOf_dvd_iff_nsmul_eq_zero, AddMonoidHom.ext_iff]
-  simp [f]
+  rw [← forall_nsmul_map_idelesToIdeleClass_eq_zero_iff,
+    natCard_range_map_idelesToIdeleClass_eq_addOrderOf, addOrderOf_dvd_iff_nsmul_eq_zero,
+    AddMonoidHom.ext_iff]
+  simp
 
 /-- **When every class of `H²(G, C_K)` lifts to the ideles.** For a finite Galois extension `K/F`
 of number fields with group `G`, the map `H²(G, I_K) → H²(G, C_K)` is surjective exactly when every
@@ -233,11 +242,13 @@ theorem surjective_map_idelesToIdeleClass_iff :
     Nat.finite_of_card_ne_zero (hc ▸ Module.finrank_pos.ne')
   have hA := natCard_range_map_idelesToIdeleClass_dvd_iff F K
   refine f.surjective_iff_addOrderOf_eq_natCard.trans ?_
-  rw [hc, ← f.card_range_eq_addOrderOf]
+  rw [hc, ← natCard_range_map_idelesToIdeleClass_eq_addOrderOf]
   refine ⟨fun h n hfin hinf ↦ ?_, fun h ↦ ?_⟩
   · rw [← h]
     exact (hA n).2 ⟨hfin, hinf⟩
-  · exact Nat.dvd_antisymm (hc ▸ AddSubgroup.card_addSubgroup_dvd_card _)
+  · have hG (H : Subgroup (K ≃ₐ[F] K)) : Nat.card H ∣ Module.finrank F K :=
+      H.card_subgroup_dvd_card.trans (IsGalois.card_aut_eq_finrank F K).dvd
+    exact Nat.dvd_antisymm ((hA _).2 ⟨fun _ ↦ hG _, fun _ ↦ hG _⟩)
       (h _ ((hA _).1 dvd_rfl).1 ((hA _).1 dvd_rfl).2)
 
 end TauCeti.ClassFieldTheory
