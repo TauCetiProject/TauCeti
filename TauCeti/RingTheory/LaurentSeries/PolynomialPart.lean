@@ -18,7 +18,9 @@ suppose that its coefficients come from a ring `R` with an algebra structure `R 
 principal part and constant term of any Laurent series `F` can be matched by a polynomial in `y`,
 of degree at most the order of the pole of `F`, and this polynomial has coefficients in `R` as soon
 as the principal part and constant term of `F` do
-(`TauCeti.LaurentSeries.exists_natDegree_le_and_coeff_aeval_eq`).
+(`TauCeti.LaurentSeries.exists_natDegree_le_and_coeff_aeval_eq`). The series `y` is often given as
+`X⁻¹ u` for a power series `u` with constant term `1`; the hypotheses are then conditions on `u`
+(`TauCeti.LaurentSeries.exists_natDegree_le_and_coeff_aeval_single_mul_eq`).
 
 This is the algebra behind the statement that a function on a compact Riemann surface of genus `0`
 whose only pole is that of a coordinate `y` is a polynomial in `y`: the difference of the function
@@ -74,5 +76,23 @@ theorem exists_natDegree_le_and_coeff_aeval_eq {y : LaurentSeries K}
     refine ⟨P + C c * X ^ (N + 1), natDegree_add_le_of_degree_le (hP.trans N.le_succ)
       (natDegree_C_mul_X_pow_le c (N + 1)), fun n hn ↦ ?_⟩
     rw [map_add, HahnSeries.coeff_add, hPF n hn, HahnSeries.coeff_sub, sub_add_cancel]
+
+/-- **Matching a principal part by a polynomial in `X⁻¹ u`.** This is
+`TauCeti.LaurentSeries.exists_natDegree_le_and_coeff_aeval_eq` for `y = X⁻¹ u`, where `u` is a power
+series with constant term `1` and coefficients in the image of `R`. -/
+theorem exists_natDegree_le_and_coeff_aeval_single_mul_eq {u : PowerSeries K}
+    (hu : ∀ n, u.coeff n ∈ (algebraMap R K).range) (hu₁ : u.constantCoeff = 1)
+    {F : LaurentSeries K} {N : ℕ} (hN : ∀ n < -(N : ℤ), F.coeff n = 0)
+    (hF : ∀ n ≤ 0, F.coeff n ∈ (algebraMap R K).range) :
+    ∃ P : R[X], P.natDegree ≤ N ∧
+      ∀ n ≤ 0, (aeval (HahnSeries.single (-1) 1 * (u : LaurentSeries K)) P).coeff n =
+        F.coeff n := by
+  have hcoeff (n : ℤ) : (HahnSeries.single (-1) 1 * (u : LaurentSeries K)).coeff n =
+      (u : LaurentSeries K).coeff (n + 1) := by
+    rw [HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add]
+  exact exists_natDegree_le_and_coeff_aeval_eq
+    (mul_mem (single_mem_coeffSubring.mpr (one_mem _)) (coe_mem_coeffSubring.mpr hu))
+    (fun n hn ↦ by rw [hcoeff, PowerSeries.coeff_coe, ite_eq_left (by omega)])
+    (by simp [hcoeff, PowerSeries.coeff_coe, hu₁]) hN hF
 
 end TauCeti.LaurentSeries

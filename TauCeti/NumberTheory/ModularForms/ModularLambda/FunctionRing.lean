@@ -216,14 +216,9 @@ private theorem exists_aeval_eq_of_isBoundedAtImInfty {f : ℍ → ℂ} (hf : Is
     ∃ P : R[X], aeval (Λ₁₆)⁻¹ P = f := by
   have hy := isWeakForm_inv_modularLambda_div_sixteen
   obtain ⟨u, hu₁, hu⟩ := exists_laurentQExpansion_inv_modularLambda_div_sixteen
-  have hcoeff (n : ℤ) : (UpperHalfPlane.laurentQExpansion 2 (Λ₁₆)⁻¹).coeff n =
-      (u.map (Int.castRingHom ℂ) : LaurentSeries ℂ).coeff (n + 1) := by
-    rw [hu, HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add]
   obtain ⟨N, hN⟩ := UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction 2 f
-  obtain ⟨P, -, hP⟩ := exists_natDegree_le_and_coeff_aeval_eq
-    (laurentQExpansion_inv_modularLambda_div_sixteen_mem (algebraMap R ℂ).range)
-    (fun n hn ↦ by rw [hcoeff, PowerSeries.coeff_coe, ite_eq_left (by omega)])
-    (by simp [hcoeff, PowerSeries.coeff_coe, hu₁])
+  obtain ⟨P, -, hP⟩ := exists_natDegree_le_and_coeff_aeval_single_mul_eq (R := R)
+    (u := u.map (Int.castRingHom ℂ)) (by simp) (by simp [hu₁])
     (fun n hn ↦ UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hN hn)
     fun n _ ↦ mem_coeffSubring.mp hR n
   refine ⟨P, (sub_eq_zero.mp (eq_zero_of_tendsto_zero (hf.sub (hy.aeval P)) ?_ ?_)).symm⟩
@@ -231,8 +226,8 @@ private theorem exists_aeval_eq_of_isBoundedAtImInfty {f : ℍ → ℂ} (hf : Is
     have hz (n : ℤ) (hn : n ≤ 0) :
         (UpperHalfPlane.laurentQExpansion 2 (f - aeval (Λ₁₆)⁻¹ P)).coeff n = 0 := by
       rw [UpperHalfPlane.laurentQExpansion_sub (meromorphicAt hf) (meromorphicAt (hy.aeval P)),
-        UpperHalfPlane.laurentQExpansion_aeval (meromorphicAt hy), HahnSeries.coeff_sub, hP n hn,
-        sub_self]
+        UpperHalfPlane.laurentQExpansion_aeval (meromorphicAt hy), hu, HahnSeries.coeff_sub,
+        hP n hn, sub_self]
     rw [← hz 0 le_rfl]
     exact UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero two_pos
       (by simpa using hd.periodic_level) (meromorphicAt hd)

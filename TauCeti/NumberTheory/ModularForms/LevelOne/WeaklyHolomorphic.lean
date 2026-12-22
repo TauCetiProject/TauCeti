@@ -35,10 +35,11 @@ polynomials, are recognised as integral polynomials in `j`.
 
 The Laurent expansion of `j` is `q⁻¹ + ⋯` with integer coefficients, so a polynomial `P` over `R`
 can be chosen such that `P(j)` has the same principal part and constant term as `f`
-(`TauCeti.LaurentSeries.exists_natDegree_le_and_coeff_aeval_eq`). Then `f - P(j)` is a weakly
-holomorphic modular function without a pole at `i∞`. Its cusp function is analytic at `0`, so it
-has a limit at `i∞` and is constant (`TauCeti.ModularForm.levelOne_eq_of_tendsto_atImInfty`), and
-the constant is its constant term, which is `0`.
+(`TauCeti.LaurentSeries.exists_natDegree_le_and_coeff_aeval_single_mul_eq`). Then `f - P(j)` is a
+weakly holomorphic modular function without a pole at `i∞`. Its cusp function is analytic at `0`,
+so it has a limit at `i∞` and is constant
+(`TauCeti.ModularForm.levelOne_eq_of_tendsto_atImInfty`), and the constant is its constant term,
+which is `0`.
 
 ## Main results
 
@@ -155,13 +156,12 @@ theorem exists_natDegree_le_and_aeval_j_eq {f : ℍ → ℂ} (hf : MDiff f)
     (hN : ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0)
     (hR : ∀ n ≤ 0, (UpperHalfPlane.laurentQExpansion 1 f).coeff n ∈ (algebraMap R ℂ).range) :
     ∃ P : R[X], P.natDegree ≤ N ∧ ∀ τ, aeval (j τ) P = f τ := by
-  have hjcoeff (n : ℤ) : (UpperHalfPlane.laurentQExpansion 1 j).coeff n =
-      (qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ) : LaurentSeries ℂ).coeff (n + 1) := by
-    rw [laurentQExpansion_j, HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add]
-  obtain ⟨P, hPdeg, hP⟩ := exists_natDegree_le_and_coeff_aeval_eq
-    (laurentQExpansion_j_mem_coeffSubring (algebraMap R ℂ).range)
-    (fun n hn ↦ by rw [hjcoeff, PowerSeries.coeff_coe, ite_eq_left (by omega)])
-    (by simpa [hjcoeff, PowerSeries.coeff_coe] using qExpansion_qParam_mul_j_coeff_zero)
+  obtain ⟨P, hPdeg, hP⟩ := exists_natDegree_le_and_coeff_aeval_single_mul_eq (R := R)
+    (u := qExpansion 1 fun τ : ℍ ↦ 𝕢 1 τ * j τ)
+    (fun n ↦ by
+      obtain ⟨m, hm⟩ := exists_qExpansion_qParam_mul_j_coeff_eq_intCast n
+      exact hm ▸ intCast_mem _ m)
+    (by simpa using qExpansion_qParam_mul_j_coeff_zero)
     (fun n hn ↦ UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hN hn) hR
   refine ⟨P, hPdeg, fun τ ↦ ?_⟩
   -- `f - P(j)` has no pole at `i∞` and constant term `0`
@@ -171,7 +171,7 @@ theorem exists_natDegree_le_and_aeval_j_eq {f : ℍ → ℂ} (hf : MDiff f)
   have hz (n : ℤ) (hn : n ≤ 0) : (UpperHalfPlane.laurentQExpansion 1 g).coeff n = 0 := by
     rw [UpperHalfPlane.laurentQExpansion_sub hmer (meromorphicAt_cuspFunction_aeval_j P),
       laurentQExpansion_aeval_j, ← TauCeti.LaurentSeries.algebraMap_eq_C_comp, ← aeval_def,
-      HahnSeries.coeff_sub, hP n hn, sub_self]
+      laurentQExpansion_j, HahnSeries.coeff_sub, hP n hn, sub_self]
   have hg := eq_laurentQExpansion_coeff_zero (hf.sub (mdifferentiable_aeval_j P))
     (fun γ τ ↦ by simp only [Pi.sub_apply, hinv, j_smul_SL2Z]) hgmer (by
       rw [← UpperHalfPlane.orderTop_laurentQExpansion hgmer]

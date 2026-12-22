@@ -159,8 +159,8 @@ theorem mem_coeffSubfield_iff_mem_coeffSubring {F : LaurentSeries L} :
 subfield are those with rational coefficients. -/
 theorem mem_coeffSubfield_bot_iff [CharZero L] {F : LaurentSeries L} :
     F ∈ coeffSubfield (⊥ : Subfield L) ↔ F ∈ coeffSubring (algebraMap ℚ L).range := by
-  rw [mem_coeffSubfield_iff_mem_coeffSubring, Subfield.bot_eq_of_charZero]
-  rfl
+  simp only [mem_coeffSubfield_iff_mem_coeffSubring, mem_coeffSubring, Subfield.mem_toSubring,
+    Subfield.bot_eq_of_charZero, RingHom.mem_fieldRange, RingHom.mem_range]
 
 /-- A Laurent series lies in `coeffSubfield K` exactly when all its coefficients lie in `K`. -/
 @[simp]
