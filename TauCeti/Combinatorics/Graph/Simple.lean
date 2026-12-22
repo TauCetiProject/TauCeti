@@ -44,6 +44,8 @@ induced subgraph predicates, simplicity, and edge-set finiteness, along with can
   reconstructed from the underlying simple graph to the original simple multigraph.
 * `Graph.Iso.toSimpleGraphIso`: an arbitrary multigraph isomorphism induces an isomorphism of
   underlying simple graphs.
+* `SimpleGraph.Iso.toGraphIso`: conversely, an isomorphism of simple graphs induces an
+  isomorphism of their multigraph realizations `Graph.ofSimpleGraph`.
 * `SimpleGraph.Subgraph.toGraph` and `Graph.toSimpleGraphSubgraph`: the correspondence between
   subgraphs of `G` and graphs below `Graph.ofSimpleGraph G`.
 * `SimpleGraph.Subgraph.toSimpleGraphToGraphIso`: canonical simple-graph isomorphism
@@ -739,5 +741,74 @@ theorem toOfSimpleGraphFinset_map_val
   rw [h, Finset.map_refl]
 
 end OfSimpleGraphFinset
+
+namespace Iso
+
+variable {W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+
+/-- An isomorphism of simple graphs induces an isomorphism of their multigraph realizations. It
+acts on vertices as the given isomorphism and sends an edge to the image of its unordered pair of
+ends. -/
+def toGraphIso (φ : G ≃g G') : Graph.Iso (Graph.ofSimpleGraph G) (Graph.ofSimpleGraph G') where
+  vertexEquiv := G.ofSimpleGraphVertexEquiv.symm.trans (φ.toEquiv.trans G'.ofSimpleGraphVertexEquiv)
+  edgeEquiv := (Graph.ofSimpleGraphEdgeSetEquiv G).trans
+    (φ.mapEdgeSet.trans (Graph.ofSimpleGraphEdgeSetEquiv G').symm)
+  map_isLink_iff e x y := by
+    obtain ⟨e, he⟩ := e
+    rw [Graph.edgeSet_ofSimpleGraph] at he
+    have hφe : Sym2.map φ e ∈ G'.edgeSet := (φ.mapEdgeSet ⟨e, he⟩).property
+    simp only [Graph.ofSimpleGraph_isLink, Equiv.trans_apply,
+      Graph.coe_ofSimpleGraphEdgeSetEquiv_symm_apply, Graph.coe_ofSimpleGraphEdgeSetEquiv_apply,
+      mapEdgeSet_apply, Hom.mapEdgeSet_coe, RelEmbedding.coe_toRelHom, RelIso.coe_toRelEmbedding,
+      ofSimpleGraphVertexEquiv_apply_val, ofSimpleGraphVertexEquiv_symm_apply,
+      RelIso.coe_fn_toEquiv, he, hφe, and_true]
+    exact (Sym2.map.injective φ.injective).eq_iff (b := s(x.val, y.val))
+
+/-- The induced multigraph isomorphism acts on vertices as the simple-graph isomorphism. -/
+@[simp]
+theorem coe_toGraphIso_vertexEquiv_apply (φ : G ≃g G') (x : (Graph.ofSimpleGraph G).vertexSet) :
+    (φ.toGraphIso.vertexEquiv x : W) = φ x :=
+  (rfl)
+
+/-- The induced multigraph isomorphism maps the unordered pair of ends of an edge. -/
+@[simp]
+theorem coe_toGraphIso_edgeEquiv_apply (φ : G ≃g G') (e : (Graph.ofSimpleGraph G).edgeSet) :
+    (φ.toGraphIso.edgeEquiv e : Sym2 W) = Sym2.map φ e :=
+  (rfl)
+
+/-- The inverse of the induced multigraph isomorphism acts on vertices as the inverse of the
+simple-graph isomorphism. -/
+@[simp]
+theorem coe_toGraphIso_vertexEquiv_symm_apply (φ : G ≃g G')
+    (x : (Graph.ofSimpleGraph G').vertexSet) :
+    (φ.toGraphIso.vertexEquiv.symm x : V) = φ.symm x :=
+  (rfl)
+
+/-- The inverse of the induced multigraph isomorphism maps the unordered pair of ends of an edge
+along the inverse of the simple-graph isomorphism. -/
+@[simp]
+theorem coe_toGraphIso_edgeEquiv_symm_apply (φ : G ≃g G') (e : (Graph.ofSimpleGraph G').edgeSet) :
+    (φ.toGraphIso.edgeEquiv.symm e : Sym2 V) = Sym2.map φ.symm e :=
+  (rfl)
+
+/-- The identity simple-graph isomorphism induces the identity multigraph isomorphism. -/
+@[simp]
+theorem toGraphIso_refl : (Iso.refl : G ≃g G).toGraphIso = Graph.Iso.refl _ := by
+  ext <;> simp
+
+/-- Inverting a simple-graph isomorphism inverts the induced multigraph isomorphism. -/
+@[simp]
+theorem toGraphIso_symm (φ : G ≃g G') : φ.symm.toGraphIso = φ.toGraphIso.symm := by
+  ext x : 2 <;> apply Subtype.ext <;> simp
+
+/-- Composing simple-graph isomorphisms composes the induced multigraph isomorphisms. -/
+@[simp]
+theorem toGraphIso_comp {X : Type*} {G'' : SimpleGraph X} (φ : G ≃g G') (ψ : G' ≃g G'') :
+    (ψ.comp φ).toGraphIso = φ.toGraphIso.trans ψ.toGraphIso := by
+  ext x : 2 <;> apply Subtype.ext
+  · simp
+  · simp [Sym2.map_map]
+
+end Iso
 
 end SimpleGraph
