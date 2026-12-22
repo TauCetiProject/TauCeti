@@ -270,14 +270,14 @@ theorem isContravariant_contravariantForm : IsContravariant D q (contravariantFo
       map_mul, unop_mul, mul_smul]
 
 /-- `(u_λ, x⁻ u_λ) = ε(x)`. -/
-theorem contravariantForm_highestVector_negativeHalf_smul (x : H) :
+@[simp] theorem contravariantForm_highestVector_negativeHalf_smul (x : H) :
     contravariantForm hq hlam (highestVector D q lam)
       (negativeHalf D q x • highestVector D q lam) = halfAugmentation _ _ x := by
   rw [(isContravariant_contravariantForm hq hlam).apply_negativeHalf_smul_right
     e_smul_highestVector, contravariantForm_highestVector, mul_one]
 
 /-- `(x⁻ u_λ, u_λ) = ε(x)`. -/
-theorem contravariantForm_negativeHalf_smul_highestVector (x : H) :
+@[simp] theorem contravariantForm_negativeHalf_smul_highestVector (x : H) :
     contravariantForm hq hlam (negativeHalf D q x • highestVector D q lam)
       (highestVector D q lam) = halfAugmentation _ _ x := by
   rw [(isContravariant_contravariantForm hq hlam).apply_negativeHalf_smul_left
@@ -338,7 +338,7 @@ theorem contravariantForm_eq_zero_of_mem_weightSpace (hgen : IsGenericQuantumPar
   exact (isContravariant_contravariantForm hq hlam).apply_eq_zero_of_zpow_ne hy hv hw
 
 /-- `(fᵢ u_λ, fᵢ u_λ) = [⟨λ, hᵢ⟩]ᵢ`, the quantum integer at `qᵢ`. -/
-theorem contravariantForm_normalizedF_smul_highestVector (i : ι) :
+@[simp] theorem contravariantForm_normalizedF_smul_highestVector (i : ι) :
     contravariantForm hq hlam (normalizedF D q i • highestVector D q lam)
         (normalizedF D q i • highestVector D q lam) =
       quantumInteger (q ^ D.symmetrizer i) (D.coweight lam i) := by
