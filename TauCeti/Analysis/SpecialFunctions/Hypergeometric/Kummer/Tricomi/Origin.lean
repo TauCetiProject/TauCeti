@@ -60,13 +60,18 @@ open scoped Real Topology
 
 namespace Complex
 
+/-- The bracket-formula expression for the remainder of Tricomi's function after its constant
+term at the origin, as a function of `(z, b)`; see `kummerU_sub_eq`. -/
+private def kummerURem (a : ℂ) (q : ℂ × ℂ) : ℂ :=
+  π / sin (π * q.2) *
+    ((regularizedHGFun {a} {q.2} q.1 - (Gamma q.2)⁻¹) * (Gamma (a - q.2 + 1))⁻¹ -
+      q.1 ^ (1 - q.2) * regularizedHGFun {a - q.2 + 1} {2 - q.2} q.1 * (Gamma a)⁻¹)
+
 /-- The remainder of Tricomi's function after its constant term at the origin, written through
 the bracket formula. -/
 private theorem kummerU_sub_eq {a b z : ℂ} (hb : ∀ n : ℤ, b ≠ n) (hz : z ≠ 0) :
-    kummerU a b z - Gamma (1 - b) * (Gamma (a - b + 1))⁻¹ =
-      π / sin (π * b) *
-        ((regularizedHGFun {a} {b} z - (Gamma b)⁻¹) * (Gamma (a - b + 1))⁻¹ -
-          z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z * (Gamma a)⁻¹) := by
+    kummerU a b z - Gamma (1 - b) * (Gamma (a - b + 1))⁻¹ = kummerURem a (z, b) := by
+  rw [kummerURem]
   have hΓ : Gamma b ≠ 0 :=
     Gamma_ne_zero fun m h => hb (-m) (by rw [h, Int.cast_neg, Int.cast_natCast])
   have hrefl : Gamma (1 - b) = π / sin (π * b) * (Gamma b)⁻¹ := by
@@ -75,12 +80,6 @@ private theorem kummerU_sub_eq {a b z : ℂ} (hb : ∀ n : ℤ, b ≠ n) (hz : z
   rw [kummerU_eq_div_sin a hb hz, hrefl]
   simp only [div_eq_mul_inv]
   ring
-
-/-- The right-hand side of `kummerU_sub_eq`, as a function of `(z, b)`. -/
-private def kummerURem (a : ℂ) (q : ℂ × ℂ) : ℂ :=
-  π / sin (π * q.2) *
-    ((regularizedHGFun {a} {q.2} q.1 - (Gamma q.2)⁻¹) * (Gamma (a - q.2 + 1))⁻¹ -
-      q.1 ^ (1 - q.2) * regularizedHGFun {a - q.2 + 1} {2 - q.2} q.1 * (Gamma a)⁻¹)
 
 /-- At a noninteger `b` with `Re b < 1`, the remainder tends to `0` jointly in `(z, b)`. -/
 private theorem tendsto_kummerURem (a : ℂ) {b : ℂ} (hb : ∀ n : ℤ, b ≠ n) (hre : b.re < 1) :
@@ -128,8 +127,7 @@ private theorem tendsto_kummerU_nhdsWithin_zero_of_ne_intCast (a : ℂ) {b : ℂ
   rw [add_zero] at hR'
   refine hR'.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with z hz
-  rw [kummerURem, ← kummerU_sub_eq hbZ hz]
-  ring
+  rw [← kummerU_sub_eq hbZ hz, add_sub_cancel]
 
 /-- A point of the closed disc of radius `r` about an integer `n` has real part at most `n + r`. -/
 private theorem re_le_of_mem_closedBall_intCast {n : ℤ} {r : ℝ} {b : ℂ}
@@ -181,7 +179,7 @@ private theorem tendsto_kummerU_intCast_nhdsWithin_zero (a : ℂ) {n : ℤ} (hn 
     (diffContOnCl_kummerU_sub a z hn) (C := ε / 2)
     (fun b hb => by
       rw [frontier_ball _ (by norm_num)] at hb
-      rw [kummerU_sub_eq (hS b hb) (hzS)]
+      rw [kummerU_sub_eq (hS b hb) hzS]
       exact (hz b hb).le)
     (subset_closure (mem_ball_self (by norm_num)))
   rw [dist_eq_norm]
