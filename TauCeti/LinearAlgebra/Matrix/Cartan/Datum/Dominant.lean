@@ -128,10 +128,14 @@ theorem exists_coweight_pos_and_forall_ne_eq_zero [Finite ι] (i : ι) :
   obtain ⟨n, hn, lam, hlam⟩ := D.exists_coweight_eq_mul (v := Pi.single i 1)
     (by rw [D.span_coweight_eq_top]; exact Submodule.mem_top)
   refine ⟨lam, ?_, fun j hj => ?_⟩
-  · have hi : D.coweight lam i = n := by exact_mod_cast (hlam i).trans (by simp)
-    rw [hi]
+  · have hi := hlam i
+    rw [Pi.single_eq_same, mul_one] at hi
+    have hi' : D.coweight lam i = n := by exact_mod_cast hi
+    rw [hi']
     exact_mod_cast hn
-  · exact_mod_cast (hlam j).trans (by simp [hj] : (n : ℚ) * Pi.single (M := fun _ => ℚ) i 1 j = 0)
+  · have hj' := hlam j
+    rw [Pi.single_eq_of_ne hj, mul_zero] at hj'
+    exact_mod_cast hj'
 
 /-- For a finite index set, every `i` and every bound `n` admit a dominant weight with `⟨λ, hᵢ⟩ ≥ n`
 that vanishes on the other simple coroots. -/
