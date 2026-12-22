@@ -27,8 +27,8 @@ arbitrarily long words in `E₀` and `E₁` act by nonzero operators.
 
 * `IsTypeOneWeightModule.inOint_of_finite_setOf_weightSpace_ne_bot`: a type-1 weight module with
   finitely many weights lies in `O_int`, for every `q`.
-* `IsTypeOneWeightModule.inOint_of_finite_of_isGeneric`: for generic `q`, a finite-dimensional
-  type-1 weight module lies in `O_int`.
+* `IsTypeOneWeightModule.inOint_of_finite_of_isGenericQuantumParameter`: for generic `q`, a
+  finite-dimensional type-1 weight module lies in `O_int`.
 
 Both are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 
@@ -71,7 +71,7 @@ theorem IsTypeOneWeightModule.inOint_of_finite_setOf_weightSpace_ne_bot
     exact ⟨l, fun w hw => hl w hw.ge⟩
 
 /-- **A finite-dimensional type-1 weight module lies in `O_int`** when `q` is generic. -/
-theorem IsTypeOneWeightModule.inOint_of_finite_of_isGeneric [Module.Finite K M]
+theorem IsTypeOneWeightModule.inOint_of_finite_of_isGenericQuantumParameter [Module.Finite K M]
     (hq : IsGenericQuantumParameter q) (hM : IsTypeOneWeightModule D q M) : InOint D q M :=
   hM.inOint_of_finite_setOf_weightSpace_ne_bot
     (WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_weightSpace hq))

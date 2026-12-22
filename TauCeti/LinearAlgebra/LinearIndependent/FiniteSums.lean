@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 
