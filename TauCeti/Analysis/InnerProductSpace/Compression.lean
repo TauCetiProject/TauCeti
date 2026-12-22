@@ -41,6 +41,10 @@ in particular to a complete subspace, is invertible, with an explicit bound on t
 For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
 
+Sandwiched compositions obey `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`
+(`ContinuousLinearMap.norm_adjoint_comp_comp_le`), so compressing along a linear isometry does
+not increase the operator norm (`ContinuousLinearMap.norm_compression_le`).
+
 Compressions model operators on a trial subspace in the Rayleigh–Ritz procedure, and compress
 representations to invariant subspaces.
 -/
