@@ -241,9 +241,11 @@ theorem subsingleton_of_subsingleton {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
 
 end Exact
 
+-- Not an instance: the search for `Epi (Φ.map i)` would run for every `Subsingleton` goal about
+-- these groups, and it times out for the free sheaves on the site of opens of a scheme.
 /-- The groups `Extⁿ(coker (Φ i), F)` vanish when `Φ i` is an epimorphism, for instance when `i` is
 an isomorphism. -/
-instance subsingleton_of_epi [Epi (Φ.map i)] (n : ℕ) : Subsingleton (RelativeExt Φ i F n) :=
+theorem subsingleton_of_epi [Epi (Φ.map i)] (n : ℕ) : Subsingleton (RelativeExt Φ i F n) :=
   subsingleton_ext_of_isZero_left (isZero_relativeCokernel Φ i) F n
 
 /-- If `Φ U` is zero, the map `Extⁿ(coker (Φ i), F) ⟶ Extⁿ(Φ V, F)` is bijective. -/
