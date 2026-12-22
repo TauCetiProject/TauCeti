@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.WeightIdeal
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 

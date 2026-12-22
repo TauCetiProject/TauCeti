@@ -23,6 +23,8 @@ follows that `I_μ` is compatible with morphisms of Cartan data.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightLeftIdeal`: the left ideal `I_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightCoordinates`: the coordinates in `f ⊗ f` of an element
   of `U` modulo `I_μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightQuotientEquiv`: the linear equivalence
+  `U ⧸ I_μ ≃ f ⊗ f` given by the coordinates.
 
 ## Main results
 
@@ -208,6 +210,28 @@ theorem mem_weightLeftIdeal_iff (hq : q ≠ 0) {μ : X} {u : U} :
 theorem eq_zero_of_halvesMul_mem_weightLeftIdeal (hq : q ≠ 0) {μ : X} {t : H ⊗[K] H}
     (ht : halvesMul D q t ∈ weightLeftIdeal D q μ) : t = 0 := by
   rwa [mem_weightLeftIdeal_iff hq, weightCoordinates_halvesMul] at ht
+
+/-- **The quotient of `U` by the left ideal of a weight is `f ⊗ f`**, through the coordinates at the
+weight. So every element of `U` is congruent modulo `I_μ` to exactly one element of `U⁻U⁺`. -/
+def weightQuotientEquiv (hq : q ≠ 0) (μ : X) : (U ⧸ weightLeftIdeal D q μ) ≃ₗ[K] H ⊗[K] H :=
+  (Submodule.Quotient.restrictScalarsEquiv K (weightLeftIdeal D q μ)).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ (LinearMap.ker (weightCoordinates D hq μ))
+      (Submodule.ext fun _ => mem_weightLeftIdeal_iff hq) ≪≫ₗ
+    (weightCoordinates D hq μ).quotKerEquivOfSurjective
+      (Function.LeftInverse.surjective (weightCoordinates_halvesMul hq μ))
+
+/-- The equivalence sends the class of `u` to the coordinates of `u`. -/
+@[simp]
+theorem weightQuotientEquiv_mk (hq : q ≠ 0) (μ : X) (u : U) :
+    weightQuotientEquiv hq μ (Submodule.Quotient.mk u) = weightCoordinates D hq μ u :=
+  (rfl)
+
+/-- The inverse equivalence sends `x ⊗ z` to the class of `x(F) z(E)`. -/
+@[simp]
+theorem weightQuotientEquiv_symm_apply (hq : q ≠ 0) (μ : X) (t : H ⊗[K] H) :
+    (weightQuotientEquiv hq μ).symm t =
+      (Submodule.Quotient.mk (halvesMul D q t) : U ⧸ weightLeftIdeal D q μ) := by
+  rw [LinearEquiv.symm_apply_eq, weightQuotientEquiv_mk, weightCoordinates_halvesMul]
 
 /-- If `x` has degree `β`, that is `K_y x = q^⟨β, y⟩ x K_y` for all `y`, then right multiplication
 by `x` carries the left ideal of `μ + β` into the left ideal of `μ`. -/
