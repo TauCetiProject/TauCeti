@@ -389,19 +389,23 @@ theorem tendsto_exp_neg_mul_pow_div_factorial {x : ℝ} (hx : 0 ≤ x) :
   -- `1 / √(2πn)`.
   refine squeeze_zero' (.of_forall fun n => by positivity) ?_ hlim
   filter_upwards [eventually_ge_atTop 1] with n hn
-  have hN : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have : (0 : ℝ) < n := Nat.cast_pos.2 hn
   have hx1 : (x * rexp (1 - x)) ^ n ≤ 1 := by
     refine pow_le_one₀ (by positivity) ?_
-    have h := mul_le_mul_of_nonneg_right (add_one_le_exp (x - 1)) (exp_pos (1 - x)).le
-    rwa [sub_add_cancel, ← Real.exp_add, sub_add_sub_cancel, sub_self, Real.exp_zero] at h
-  have hterm : rexp (-(n * x)) * ((n : ℝ) * x) ^ n = (x * rexp (1 - x)) ^ n * (n / rexp 1) ^ n := by
-    rw [← mul_pow, ← mul_neg, Real.exp_natCast_mul, ← mul_pow, Real.exp_sub, Real.exp_neg]
+    rcases eq_or_ne x 1 with rfl | h1
+    · simp
+    · exact (mul_exp_one_sub_lt_one h1).le
+  have hexp : rexp (-(n * x)) = rexp (1 - x) ^ n / rexp 1 ^ n := by
+    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_sub]
     congr 1
-    field_simp
-  rw [← mul_div_assoc, hterm, div_le_iff₀ (by positivity), inv_mul_eq_div,
-    le_div_iff₀' (sqrt_pos.2 (mul_pos two_pi_pos hN))]
-  calc √(2 * π * n) * ((x * rexp (1 - x)) ^ n * (n / rexp 1) ^ n)
-      ≤ √(2 * π * n) * (1 * (n / rexp 1) ^ n) := by gcongr
-    _ ≤ n ! := by rw [one_mul]; exact Stirling.le_factorial_stirling n
+    ring
+  calc rexp (-(n * x)) * (((n : ℝ) * x) ^ n / n !)
+      = (x * rexp (1 - x)) ^ n * ((n / rexp 1) ^ n / n !) := by
+        rw [hexp]
+        ring
+    _ ≤ 1 * ((n / rexp 1) ^ n / (√(2 * π * n) * (n / rexp 1) ^ n)) := by
+        gcongr
+        exact Stirling.le_factorial_stirling n
+    _ = (√(2 * π * n))⁻¹ := by field_simp
 
 end TauCeti

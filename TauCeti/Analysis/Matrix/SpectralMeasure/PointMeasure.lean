@@ -119,9 +119,7 @@ measure: it is the point measure of the tuple `z`. -/
 theorem eigenvaluePointMeasure_eq_ofTuple {A : Matrix n n ℂ} {k : ℕ} {z : Fin k → ℂ}
     (h : A.charpoly.roots = Finset.univ.val.map z) :
     A.eigenvaluePointMeasure = PointMeasure.ofTuple z := by
-  rw [eigenvaluePointMeasure_def, h, Multiset.map_map, PointMeasure.ofTuple_def,
-    Finset.sum_eq_multiset_sum]
-  simp only [Function.comp_def]
+  rw [eigenvaluePointMeasure_def, h, PointMeasure.ofTuple_eq_sum_map_dirac]
 
 /-- The eigenvalue point measure of a diagonal matrix is the point measure of its diagonal
 entries. -/

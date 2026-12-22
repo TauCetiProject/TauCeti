@@ -11,7 +11,6 @@ public import TauCeti.Probability.Determinantal.PointProcess
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Kernel
 import Mathlib.Analysis.Complex.Isometry
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.Probability.Determinantal.Correlation
 import TauCeti.Probability.Determinantal.Map
 import TauCeti.Probability.RandomMatrices.Ginibre.Eigenvalues
@@ -79,15 +78,10 @@ theorem map_eigenvaluePointMeasure_ginibreComplex (n : ℕ) :
     (ginibreComplex n n).map eigenvaluePointMeasure =
       (determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k).map
         PointMeasure.ofTuple := by
-  have hG : (fun z : Fin n → ℂ ↦ ((Finset.univ.val.map z).map PointMeasure.dirac).sum) =
-      PointMeasure.ofTuple := by
-    funext z
-    rw [← roots_charpoly_diagonal, ← eigenvaluePointMeasure_def, eigenvaluePointMeasure_diagonal]
   have h := map_comp_roots_charpoly_ginibreComplex (n := n)
     (G := fun m ↦ (m.map PointMeasure.dirac).sum)
-    (by rw [hG]; exact PointMeasure.measurable_ofTuple)
-  simp only [hG, ← eigenvaluePointMeasure_def] at h
-  exact h
+    (by simpa only [← PointMeasure.ofTuple_eq_sum_map_dirac] using PointMeasure.measurable_ofTuple)
+  simpa only [← PointMeasure.ofTuple_eq_sum_map_dirac, ← eigenvaluePointMeasure_def] using h
 
 /-- The point process of the eigenvalues of a complex Ginibre matrix and the point process of the
 determinantal ensemble of the Ginibre functions are identically distributed. So every measurable
