@@ -205,11 +205,9 @@ theorem weight_opens [OpensMeasurableSpace E] : weight V W = V univ := by
 omit [MeasurableSpace E] in
 /-- The pairs of `W × G(E, k)` whose point lies in a compact subset of `W` form a compact set. -/
 theorem isCompact_setOf_coe_fst_mem [FiniteDimensional ℝ E] {K : Set E} (hK : IsCompact K)
-    (hKW : K ⊆ W) : IsCompact {p : W × grassmannian ℝ E k | (p.1 : E) ∈ K} := by
-  have h : IsCompact ((↑) ⁻¹' K : Set W) := by
-    rwa [Subtype.isCompact_iff, image_preimage_eq_inter_range, Subtype.range_coe,
-      inter_eq_left.mpr hKW]
-  exact isProperMap_fst_of_compactSpace.isCompact_preimage h
+    (hKW : K ⊆ W) : IsCompact {p : W × grassmannian ℝ E k | (p.1 : E) ∈ K} :=
+  isProperMap_fst_of_compactSpace.isCompact_preimage
+    (Topology.IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKW))
 
 variable [BorelSpace E]
 
