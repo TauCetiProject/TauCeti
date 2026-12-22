@@ -98,8 +98,7 @@ theorem norm_eq_sSup (v : antiperiodicSections 𝕜) (a : ℝ) :
 /-- Circle functions act by pointwise multiplication after pullback to the real line. -/
 instance : SMul C(𝕋, 𝕜) (antiperiodicSections 𝕜) where
   smul g v := ofFun (fun t ↦ g t * v.val t)
-    ⟨(g.continuous.comp (AddCircle.continuous_mk' 1)).mul v.val.continuous,
-      fun t ↦ by simp⟩
+    ⟨by exact (AddCircle.continuous_comp_coe g).mul v.val.continuous, fun t ↦ by simp⟩
 
 @[simp]
 theorem smul_apply (g : C(𝕋, 𝕜)) (v : antiperiodicSections 𝕜) (t : ℝ) :
@@ -117,15 +116,12 @@ instance : Module C(𝕋, 𝕜) (antiperiodicSections 𝕜) :=
 def pairing [StarRing 𝕜] [ContinuousStar 𝕜] (v w : antiperiodicSections 𝕜) : C(𝕋, 𝕜) :=
   let f := fun t ↦ star (v.val t) * w.val t
   have hp : Function.Periodic f 1 := fun t ↦ by simp [f]
-  ⟨AddCircle.liftIco 1 0 f, AddCircle.liftIco_continuous (hp 0).symm
-    (v.val.continuous.star.mul w.val.continuous).continuousOn⟩
+  ⟨hp.lift, continuous_coinduced_dom.mpr (v.val.continuous.star.mul w.val.continuous)⟩
 
 @[simp]
 theorem pairing_apply [StarRing 𝕜] [ContinuousStar 𝕜] (v w : antiperiodicSections 𝕜) (t : ℝ) :
-    pairing v w t = star (v.val t) * w.val t := by
-  unfold pairing
-  exact AddCircle.liftIco_coe_apply_of_periodic
-    (f := fun x ↦ star (v.val x) * w.val x) (p := (1 : ℝ)) (fun x ↦ by simp) 0 t
+    pairing v w t = star (v.val t) * w.val t :=
+  (rfl)
 
 section
 variable [StarRing 𝕜] [ContinuousStar 𝕜]
@@ -192,20 +188,17 @@ def mobiusEquiv : antiperiodicSections ℝ ≃ₗ[R] mobiusSections ℝ where
   invFun w := ofFun (mobiusSectionCoeff w.val)
     ⟨continuous_mobiusSectionCoeff _, antiperiodic_mobiusSectionCoeff _⟩
   map_add' v w := by
-    ext i x
-    induction x using QuotientAddGroup.induction_on with | H t => ?_
+    refine Subtype.ext (funext fun i ↦ AddCircle.continuousMap_ext_coe fun t ↦ ?_)
     simp [toSection_apply, mul_add]
   map_smul' g v := by
-    ext i x
-    induction x using QuotientAddGroup.induction_on with | H t => ?_
+    refine Subtype.ext (funext fun i ↦ AddCircle.continuousMap_ext_coe fun t ↦ ?_)
     simp [toSection_apply, mul_left_comm]
   left_inv v := by
     ext t
     simp [mobiusSectionCoeff_apply, toSection_apply]
     linear_combination v.val t * cos_sq_add_sin_sq (π * t)
   right_inv w := by
-    ext i x
-    induction x using QuotientAddGroup.induction_on with | H t => ?_
+    refine Subtype.ext (funext fun i ↦ AddCircle.continuousMap_ext_coe fun t ↦ ?_)
     obtain ⟨h₀, h₁⟩ := apply_eq_mobiusSectionCoeff_mul w.property t
     fin_cases i <;> simp [toSection_apply, mul_comm, h₀, h₁]
 
@@ -228,8 +221,7 @@ theorem mobiusEquiv_symm_apply (w : mobiusSections ℝ) (t : ℝ) :
 /-- The descended pairing is the pointwise Euclidean product of the two sections. -/
 theorem pairing_eq_dotProduct (v w : antiperiodicSections ℝ) :
     pairing v w = (mobiusEquiv v).val ⬝ᵥ (mobiusEquiv w).val := by
-  ext x
-  induction x using QuotientAddGroup.induction_on with | H t => ?_
+  refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
   simp [dotProduct, Fin.sum_univ_two]
   linear_combination -v.val t * w.val t * cos_sq_add_sin_sq (π * t)
 
@@ -258,8 +250,7 @@ def complexEquiv : S ≃ₗᵢ[S] antiperiodicSections ℂ where
   map_add' g h := add_smul g h phase
   map_smul' g h := mul_smul g h phase
   left_inv g := by
-    ext x
-    induction x using QuotientAddGroup.induction_on with | H t => ?_
+    refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
     rw [pairing_apply, smul_apply, mul_comm, mul_assoc, phase_mul_star, mul_one]
   right_inv v := by
     ext t
