@@ -388,7 +388,10 @@ theorem memSobolev_natCast_iff_exists_wkp_re_im (hp : 1 < p) (hp_top : p ≠ ∞
     hu.exists_wkp_value_ae_eq_comp hp hp_top Complex.imCLM⟩, fun ⟨⟨v, hv⟩, ⟨w, hw⟩⟩ ↦ ?_⟩
   rw [memSobolev_iff_ofReal_re_im, Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top,
     Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top]
-  exact ⟨⟨v, hv.trans (Complex.reCLM.coeFn_compLp u).symm⟩,
-    ⟨w, hw.trans (Complex.imCLM.coeFn_compLp u).symm⟩⟩
+  refine ⟨⟨v, ?_⟩, ⟨w, ?_⟩⟩
+  · filter_upwards [hv, Complex.reCLM.coeFn_compLp u] with x h₁ h₂
+    rw [h₁, h₂, Complex.reCLM_apply]
+  · filter_upwards [hw, Complex.imCLM.coeFn_compLp u] with x h₁ h₂
+    rw [h₁, h₂, Complex.imCLM_apply]
 
 end TemperedDistribution
