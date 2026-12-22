@@ -108,8 +108,10 @@ theorem memLp_two_hermiteFunction (n : ℕ) : MemLp (hermiteFunction n) 2 volume
       rw [pow_two, ← Real.exp_add]; congr 1; ring
     rw [hermiteFunction_def, div_pow, mul_pow, henv, eval_pow, eval_hermiteDilated]
   rw [hfun]
-  exact (by simpa [-eval_pow] using Polynomial.integrable_eval_mul_exp_neg_mul_sq (𝕜 := ℝ) (hermiteDilated n ^ 2) one_pos :
-    Integrable fun x : ℝ => (hermiteDilated n ^ 2).eval x * Real.exp (-x ^ 2)).div_const _
+  have hint : Integrable fun x : ℝ => (hermiteDilated n ^ 2).eval x * Real.exp (-x ^ 2) := by
+    simpa [-eval_pow] using
+      Polynomial.integrable_eval_mul_exp_neg_mul_sq (𝕜 := ℝ) (hermiteDilated n ^ 2) one_pos
+  exact hint.div_const _
 
 /-- **Integrability of translated products.** For all indices `a, b` and shifts `x, y`, the product
 `z ↦ ψₐ(x + z) ψ_b(y + z)` is integrable: translation preserves `L²` membership, and a product of
