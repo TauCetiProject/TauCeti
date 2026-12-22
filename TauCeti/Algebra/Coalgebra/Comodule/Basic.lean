@@ -35,7 +35,7 @@ point on a comodule over a coordinate Hopf algebra.
 
 ## Main results
 
-* `TensorProduct.rTensor_coact_coassoc_apply`: coassociativity of the coaction of a comodule `V`
+* `TauCeti.Comodule.rTensor_coact_coassoc_apply`: coassociativity of the coaction of a comodule `V`
   on `V ⊗ W`, for a module `W`.
 
 ## References
@@ -128,6 +128,34 @@ theorem coact_coassoc_symm :
         coact (R := R) (C := C) (M := M) =
       (coact (R := R) (C := C) (M := M)).rTensor C ∘ₗ coact (R := R) (C := C) (M := M) :=
   LinearMap.ext coassoc_symm_apply
+
+/-- Coassociativity of the `C`-comodule `M` on `M ⊗ W`: up to associators, the coaction of `M`
+applied twice is the coaction followed by the comultiplication of `C`. -/
+theorem rTensor_coact_coassoc_apply {W : Type*} [AddCommMonoid W] [Module R W] (x : M ⊗[R] W) :
+    (coact (R := R) (C := C) (M := M)).rTensor (C ⊗[R] W)
+        (TensorProduct.assoc R M C W ((coact (R := R) (C := C) (M := M)).rTensor W x)) =
+      (TensorProduct.assoc R M C (C ⊗[R] W)).symm
+        (((TensorProduct.assoc R C C W).toLinearMap ∘ₗ
+          (Coalgebra.comul (R := R) (A := C)).rTensor W).lTensor M
+            (TensorProduct.assoc R M C W ((coact (R := R) (C := C) (M := M)).rTensor W x))) := by
+  -- Coassociativity on `M`, tensored with `W`.
+  have hco : (TensorProduct.assoc R M C C).toLinearMap.rTensor W
+      (((coact (R := R) (C := C) (M := M)).rTensor C).rTensor W
+        ((coact (R := R) (C := C) (M := M)).rTensor W x)) =
+      ((Coalgebra.comul (R := R) (A := C)).lTensor M).rTensor W
+        ((coact (R := R) (C := C) (M := M)).rTensor W x) := by
+    simp only [← LinearMap.rTensor_comp_apply]
+    exact congrArg (fun e : M →ₗ[R] M ⊗[R] (C ⊗[R] C) ↦ e.rTensor W x) coact_coassoc
+  -- The comultiplication moves through the associator.
+  have hnat := LinearMap.congr_fun (LinearMap.lTensor_rTensor_comp_assoc _
+    (Coalgebra.comul (R := R) (A := C)))
+    ((coact (R := R) (C := C) (M := M)).rTensor W x)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hnat
+  rw [LinearMap.lTensor_comp_apply, hnat, ← hco, LinearMap.rTensor_tensor]
+  -- The pentagon identity for the associators.
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+    TensorProduct.assoc_tensor, LinearEquiv.trans_apply, ← LinearEquiv.coe_lTensor,
+    ← LinearEquiv.coe_rTensor]
 
 /-- Coassociativity of a coaction `m ↦ ∑ m₀ ⊗ m₁`, read through three linear maps:
 `∑ e(m₀) ⊗ f(m₁) ⊗ g(m₂)` may be computed by first applying `g` to the coefficients `m₁` of `m`,
@@ -438,44 +466,3 @@ theorem coactComponentEndOfCentral_apply (q : C →ₗ[R] R)
   rfl
 
 end LinearMap
-
-open scoped TensorProduct
-
-open TauCeti.Comodule
-
-namespace TensorProduct
-
-variable {R D V W : Type*} [CommSemiring R]
-variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
-variable [AddCommMonoid V] [Module R V] [TauCeti.Comodule R D V]
-variable [AddCommMonoid W] [Module R W]
-
-/-- Coassociativity of the `D`-comodule `V` on `V ⊗ W`: up to associators, the coaction of `V`
-applied twice is the coaction followed by the comultiplication of `D`. -/
-theorem rTensor_coact_coassoc_apply (x : V ⊗[R] W) :
-    (coact (R := R) (C := D) (M := V)).rTensor (D ⊗[R] W)
-        (TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x)) =
-      (TensorProduct.assoc R V D (D ⊗[R] W)).symm
-        (((TensorProduct.assoc R D D W).toLinearMap ∘ₗ
-          (Coalgebra.comul (R := R) (A := D)).rTensor W).lTensor V
-            (TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x))) := by
-  -- Coassociativity on `V`, tensored with `W`.
-  have hco : (TensorProduct.assoc R V D D).toLinearMap.rTensor W
-      (((coact (R := R) (C := D) (M := V)).rTensor D).rTensor W
-        ((coact (R := R) (C := D) (M := V)).rTensor W x)) =
-      ((Coalgebra.comul (R := R) (A := D)).lTensor V).rTensor W
-        ((coact (R := R) (C := D) (M := V)).rTensor W x) := by
-    simp only [← LinearMap.rTensor_comp_apply]
-    exact congrArg (fun e : V →ₗ[R] V ⊗[R] (D ⊗[R] D) ↦ e.rTensor W x) coact_coassoc
-  -- The comultiplication moves through the associator.
-  have hnat := LinearMap.congr_fun (LinearMap.lTensor_rTensor_comp_assoc _
-    (Coalgebra.comul (R := R) (A := D)))
-    ((coact (R := R) (C := D) (M := V)).rTensor W x)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hnat
-  rw [LinearMap.lTensor_comp_apply, hnat, ← hco, LinearMap.rTensor_tensor]
-  -- The pentagon identity for the associators.
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-    TensorProduct.assoc_tensor, LinearEquiv.trans_apply, ← LinearEquiv.coe_lTensor,
-    ← LinearEquiv.coe_rTensor]
-
-end TensorProduct

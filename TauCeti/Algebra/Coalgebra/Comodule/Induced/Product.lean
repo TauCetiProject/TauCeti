@@ -83,6 +83,7 @@ private theorem lTensor_eq_of_lTensor_mapComul {t : V ⊗[R] C} {x : V ⊗[R] W}
       (Coalgebra.counit (R := R) (A := D)).rTensor W) ∘ₗ (f : C →ₗ[R] D).mapComul g :=
     LinearMap.ext fun c ↦
       (LinearMap.lid_rTensor_counit_mapComul (CoalgHomClass.counit_comp f) g c).symm
+  -- `coactComponent` does not unfold outside its file, so `coactComponent_apply` rewrites it.
   have hc : LinearMap.tensorComponent (Coalgebra.counit (R := R) (A := D)) ∘ₗ
       coact (R := R) (C := D) (M := V) = LinearMap.id :=
     LinearMap.ext fun v ↦ (coactComponent_apply _ v).symm.trans
@@ -113,13 +114,17 @@ private theorem mem_induced_of_lTensor_mapComul
   have hfg : (f : C →ₗ[R] D).mapComul ((f : C →ₗ[R] D).mapComul g) =
       ((TensorProduct.assoc R D D W).toLinearMap ∘ₗ
         (Coalgebra.comul (R := R) (A := D)).rTensor W) ∘ₗ (f : C →ₗ[R] D).mapComul g := by
+    -- Coassociativity for the regular comodule `C`, with `f` a coalgebra morphism.
     ext c
+    have h := lTensor_map_comp_comul_rTensor_coact (M := C) (f : C →ₗ[R] D) (f : C →ₗ[R] D) g c
+    rw [instSelf_coact, CoalgHomClass.map_comp_comul, LinearMap.rTensor_comp_apply,
+      ← LinearMap.comp_apply (g := g.lTensor C), LinearMap.rTensor_comp_lTensor,
+      ← LinearMap.mapComul_def, ← LinearMap.mapComul_apply] at h
     rw [← LinearMap.lTensor_comp_rTensor_comp_comul (f : C →ₗ[R] D) ((f : C →ₗ[R] D).mapComul g)]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-    exact LinearMap.lTensor_mapComul_rTensor_comul (CoalgHomClass.map_comp_comul f) g c
-  refine (mem_induced_iff f).2 ((LinearMap.lTensor_bijective (V ⊗[R] D) hg).injective
+    exact h
+  refine (mem_induced_iff f).2 ((TensorProduct.map_bijective Function.bijective_id hg).injective
     ((lTensor_equalizer_iff _ t).2 ?_))
-  rw [ht, TensorProduct.rTensor_coact_coassoc_apply, LinearEquiv.apply_symm_apply, ← ht,
+  rw [ht, rTensor_coact_coassoc_apply, LinearEquiv.apply_symm_apply, ← ht,
     ← LinearMap.lTensor_comp_apply, hfg]
 
 /-- If `C` is flat over `R` and `(f ⊗ g) ∘ Δ` is bijective, then the restriction of
@@ -127,7 +132,9 @@ private theorem mem_induced_of_lTensor_mapComul
 private theorem bijective_lTensor_comp_subtype_induced
     (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g)) :
     Function.Bijective (g.lTensor V ∘ₗ SMulMemClass.subtype (induced f V)) := by
-  have hb := LinearMap.lTensor_bijective V hg
+  have hb : Function.Bijective (((f : C →ₗ[R] D).mapComul g).lTensor V) := by
+    rw [LinearMap.lTensor_def]
+    exact TensorProduct.map_bijective Function.bijective_id hg
   refine ⟨fun s t hst ↦ Subtype.ext (hb.injective ?_), fun x ↦ ?_⟩
   · rw [LinearMap.comp_apply, LinearMap.comp_apply, SMulMemClass.subtype_apply,
       SMulMemClass.subtype_apply] at hst

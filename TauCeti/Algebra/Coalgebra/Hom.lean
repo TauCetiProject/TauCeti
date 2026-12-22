@@ -14,9 +14,7 @@ A linear map is a coalgebra homomorphism if its composite with a coalgebra homom
 is one and the latter map has injective tensor square.
 
 For linear maps `f` and `g` on a coalgebra, `LinearMap.mapComul` applies `f ⊗ g` after
-comultiplication. If `f` preserves the counit or the comultiplication, `f.mapComul g` satisfies the
-corresponding law (`LinearMap.lid_rTensor_counit_mapComul`,
-`LinearMap.lTensor_mapComul_rTensor_comul`).
+comultiplication.
 -/
 
 public section
@@ -99,17 +97,5 @@ theorem lid_rTensor_counit_mapComul {C D : Type*} [AddCommMonoid C] [Module R C]
       g c := by
   rw [mapComul_apply, rTensor_map, hf, ← lTensor_comp_rTensor, comp_apply,
     Coalgebra.rTensor_counit_comul, lTensor_tmul, TensorProduct.lid_tmul, one_smul]
-
-/-- If `f` preserves the comultiplication, `h = (f ⊗ g) ∘ Δ` satisfies
-`(id ⊗ h) ∘ (f ⊗ id) ∘ Δ = (Δ ⊗ id) ∘ h`, up to the associator. -/
-theorem lTensor_mapComul_rTensor_comul {C D : Type*} [AddCommMonoid C] [Module R C]
-    [Coalgebra R C] [AddCommMonoid D] [Module R D] [CoalgebraStruct R D] {f : C →ₗ[R] D}
-    (hf : TensorProduct.map f f ∘ₗ Coalgebra.comul = Coalgebra.comul ∘ₗ f) (g : C →ₗ[R] W)
-    (c : C) :
-    (f.mapComul g).lTensor D (f.rTensor C (Coalgebra.comul c)) =
-      TensorProduct.assoc R D D W
-        ((Coalgebra.comul (R := R) (A := D)).rTensor W (f.mapComul g c)) := by
-  rw [mapComul_apply, rTensor_map, ← hf, ← map_rTensor, ← TensorProduct.map_map_assoc,
-    Coalgebra.coassoc_apply, map_lTensor, ← mapComul_def, ← comp_apply, lTensor_comp_rTensor]
 
 end LinearMap
