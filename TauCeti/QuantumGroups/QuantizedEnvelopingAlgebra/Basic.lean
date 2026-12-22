@@ -508,7 +508,7 @@ noncomputable def negativeHalf :
   rw [← halfMk_ι, negativeHalf_halfMk, FreeAlgebra.lift_ι_apply]
 
 /-- Conjugation `u ↦ K_y u K_(-y)` as an algebra endomorphism. -/
-private noncomputable def conjK (y : Y) :
+noncomputable def conjK (y : Y) :
     QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q where
   toFun u := k D q y * u * k D q (-y)
   map_one' := by simp
@@ -519,7 +519,7 @@ private noncomputable def conjK (y : Y) :
   commutes' c := by
     simp [Algebra.algebraMap_eq_smul_one]
 
-private theorem conjK_apply (y : Y) (u : QuantizedEnvelopingAlgebra D q) :
+@[simp] theorem conjK_apply (y : Y) (u : QuantizedEnvelopingAlgebra D q) :
     conjK D q y u = k D q y * u * k D q (-y) := (rfl)
 
 /-- Conjugating the positive half by `K_y` rescales each generator `θᵢ` by `q^⟨αᵢ, y⟩`. -/
@@ -532,7 +532,7 @@ theorem k_mul_positiveHalf_mul_k_neg (y : Y)
       (positiveHalf D q).comp (halfScale _ (cartanBraiding_symm D q)
         (fun i => q ^ D.pairing (D.root i) y)) :=
     half_algHom_ext_generators _ _ fun i => by
-      simp [conjK_apply, k_mul_e_mul_k_neg]
+      simp [k_mul_e_mul_k_neg]
   exact DFunLike.congr_fun h v
 
 /-- The commutator of a raising generator with an element of the negative half, in terms of

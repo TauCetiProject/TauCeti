@@ -118,6 +118,29 @@ theorem saitoBraidOperator_k (i : ι) (y : Y) :
   rw [← kashiwaraEquiv_k, saitoBraidOperator_kashiwaraEquiv]
   simp
 
+/-- `(Tᵢ^S)⁻¹(eᵢ) = -Kᵢ⁻¹ fᵢ`. -/
+@[simp]
+theorem saitoBraidOperator_symm_normalizedE_self (i : ι) :
+    (saitoBraidOperator hgen i).symm (normalizedE D q i) =
+      -(simpleKInv D q i * normalizedF D q i) := by
+  rw [← kashiwaraEquiv_e, saitoBraidOperator_symm_kashiwaraEquiv]
+  simp
+
+/-- `(Tᵢ^S)⁻¹(fᵢ) = -eᵢ Kᵢ`. -/
+@[simp]
+theorem saitoBraidOperator_symm_normalizedF_self (i : ι) :
+    (saitoBraidOperator hgen i).symm (normalizedF D q i) =
+      -(normalizedE D q i * simpleK D q i) := by
+  rw [← kashiwaraEquiv_f, saitoBraidOperator_symm_kashiwaraEquiv]
+  simp
+
+/-- `(Tᵢ^S)⁻¹(K_y) = K_(sᵢ y)`. -/
+@[simp]
+theorem saitoBraidOperator_symm_k (i : ι) (y : Y) :
+    (saitoBraidOperator hgen i).symm (k D q y) = k D q (D.coreflection i y) := by
+  rw [← kashiwaraEquiv_k, saitoBraidOperator_symm_kashiwaraEquiv]
+  simp
+
 /-- `Tᵢ^S(Kⱼ) = Kⱼ Kᵢ^(-aᵢⱼ)`, written additively in the torus. -/
 theorem saitoBraidOperator_simpleK (i j : ι) :
     saitoBraidOperator hgen i (simpleK D q j) =
@@ -156,37 +179,37 @@ theorem saitoBraidOperator_normalizedF_of_ne {i j : ι} (hij : i ≠ j) :
 
 /-! ### Comparison with Lusztig's braid operators -/
 
-omit [DecidableEq ι] in
-/-- For `j ≠ i`, `sᵢ(dⱼhⱼ) = dⱼhⱼ + n dᵢhᵢ` with `n = -aᵢⱼ`. -/
-private theorem coreflection_simpleTorus_of_ne {i j : ι} (hij : i ≠ j) :
-    D.coreflection i (D.simpleTorus j) =
-      D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i := by
-  rw [D.coreflection_simpleTorus, ← natCast_zsmul, D.natCast_toNat_neg_cartan hij, neg_smul,
-    sub_eq_add_neg]
-
-/-- `Tᵢ^S(eⱼ) = qᵢ^(aᵢⱼ) Tᵢ(eⱼ)` for `j ≠ i`. -/
-private theorem saitoBraidOperator_normalizedE_eq_smul {i j : ι} (hij : i ≠ j) :
+/-- `Tᵢ^S(eⱼ) = qᵢ^(aᵢⱼ) Tᵢ(eⱼ)`. -/
+private theorem saitoBraidOperator_normalizedE_eq_smul (i j : ι) :
     saitoBraidOperator hgen i (normalizedE D q j) =
       (q ^ D.symmetrizer i) ^ D.cartan i j • braidOperator hgen i (normalizedE D q j) := by
+  rcases eq_or_ne i j with rfl | hij
+  · rw [saitoBraidOperator_normalizedE_self, ← map_smul, ← zpow_pairing_simpleTorus,
+      ← k_mul_normalizedE_mul_k_neg, normalizedE_def]
+    simp [normalizedF_def, simpleK_def, simpleKInv_def, mul_assoc]
   have hT : braidOperator hgen i (normalizedE D q j) =
       k D q (-(D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i)) *
         adStringE D q i j (-D.cartan i j).toNat := by
     rw [normalizedE_def, map_mul, simpleKInv_def, braidOperator_k, map_neg,
-      coreflection_simpleTorus_of_ne hij, braidOperator_e_of_ne hgen hij]
+      D.coreflection_simpleTorus_of_ne hij, braidOperator_e_of_ne hgen hij]
   rw [hT, ← kashiwaraEquiv_e, saitoBraidOperator_kashiwaraEquiv, braidOperator_e_of_ne hgen hij,
     kashiwaraEquiv_adStringE, D.natCast_toNat_neg_cartan hij]
   congr 2
   ring
 
-/-- `Tᵢ^S(fⱼ) = qᵢ^(-aᵢⱼ) Tᵢ(fⱼ)` for `j ≠ i`. -/
-private theorem saitoBraidOperator_normalizedF_eq_smul {i j : ι} (hij : i ≠ j) :
+/-- `Tᵢ^S(fⱼ) = qᵢ^(-aᵢⱼ) Tᵢ(fⱼ)`. -/
+private theorem saitoBraidOperator_normalizedF_eq_smul (i j : ι) :
     saitoBraidOperator hgen i (normalizedF D q j) =
       (q ^ D.symmetrizer i) ^ (-D.cartan i j) • braidOperator hgen i (normalizedF D q j) := by
+  rcases eq_or_ne i j with rfl | hij
+  · rw [saitoBraidOperator_normalizedF_self, ← map_smul, ← zpow_neg_pairing_simpleTorus,
+      ← k_mul_normalizedF_mul_k_neg, normalizedF_def]
+    simp [normalizedE_def, simpleK_def, simpleKInv_def, mul_assoc]
   have hT : braidOperator hgen i (normalizedF D q j) =
       (-q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat • (adStringF D q i j (-D.cartan i j).toNat *
         k D q (D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i)) := by
     rw [normalizedF_def, map_mul, simpleK_def, braidOperator_k,
-      coreflection_simpleTorus_of_ne hij, braidOperator_f_of_ne hgen hij, smul_mul_assoc]
+      D.coreflection_simpleTorus_of_ne hij, braidOperator_f_of_ne hgen hij, smul_mul_assoc]
   rw [hT, ← kashiwaraEquiv_f, saitoBraidOperator_kashiwaraEquiv, braidOperator_f_of_ne hgen hij,
     map_smul, kashiwaraEquiv_adStringF, D.natCast_toNat_neg_cartan hij, smul_comm]
   congr 3
@@ -197,27 +220,15 @@ generic. -/
 theorem saitoBraidOperator_eq_braidOperator_conj (i : ι) (x : QuantizedEnvelopingAlgebra D q) :
     saitoBraidOperator hgen i x =
       braidOperator hgen i (simpleK D q i * x * simpleKInv D q i) := by
-  induction x using normalized_induction D q with
-  | algebraMap' c => simp [← Algebra.commutes c (simpleK D q i), mul_assoc]
-  | e j =>
-    rcases eq_or_ne i j with rfl | hij
-    · rw [saitoBraidOperator_normalizedE_self, normalizedE_def, simpleK_mul_simpleKInv_assoc]
-      simp [normalizedF_def, simpleK_def, simpleKInv_def, D.coreflection_simpleTorus_self,
-        mul_assoc]
-    · rw [saitoBraidOperator_normalizedE_eq_smul hgen hij, simpleK_def, simpleKInv_def,
-        k_mul_normalizedE_mul_k_neg, zpow_pairing_simpleTorus, map_smul]
-  | f j =>
-    rcases eq_or_ne i j with rfl | hij
-    · rw [saitoBraidOperator_normalizedF_self, normalizedF_def, ← mul_assoc,
-        mul_assoc _ (simpleK D q i), simpleK_mul_simpleKInv, mul_one]
-      simp [normalizedE_def, simpleK_def, simpleKInv_def, D.coreflection_simpleTorus_self]
-    · rw [saitoBraidOperator_normalizedF_eq_smul hgen hij, simpleK_def, simpleKInv_def,
-        k_mul_normalizedF_mul_k_neg, zpow_neg_pairing_simpleTorus, map_smul]
-  | k y => simp [simpleK_def, simpleKInv_def]
-  | add a b ha hb => rw [map_add, ha, hb, ← map_add, mul_add, add_mul]
-  | mul a b ha hb =>
-    rw [map_mul, ha, hb, ← map_mul]
-    simp only [mul_assoc, simpleKInv_mul_simpleK_assoc]
+  have h : (saitoBraidOperator hgen i).toAlgHom =
+      (braidOperator hgen i).toAlgHom.comp (conjK D q (D.simpleTorus i)) := by
+    refine hom_ext_normalized D q (fun j ↦ ?_) (fun j ↦ ?_) fun y ↦ ?_
+    · simpa [k_mul_normalizedE_mul_k_neg, zpow_pairing_simpleTorus] using
+        saitoBraidOperator_normalizedE_eq_smul hgen i j
+    · simpa [k_mul_normalizedF_mul_k_neg, zpow_pairing_simpleTorus] using
+        saitoBraidOperator_normalizedF_eq_smul hgen i j
+    · simp
+  simpa [simpleK_def, simpleKInv_def] using DFunLike.congr_fun h x
 
 /-- On the elements of weight `β`, Saito's braid automorphism is `q^⟨β, dᵢ hᵢ⟩` times
 Lusztig's. -/
