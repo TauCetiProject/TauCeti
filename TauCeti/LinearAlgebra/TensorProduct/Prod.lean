@@ -42,6 +42,9 @@ the product of its base changes to `A` and to `B`.
   `M ≃ (A ⊗[R] M) × (B ⊗[R] M)` for every `R`-module `M`.
 * `TensorProduct.prodRight_rTensor`: `TensorProduct.prodRight` commutes with `f.rTensor` for a
   linear map `f` of the left factor.
+* `TensorProduct.rTensor_fst_prod_rTensor_snd`, `TensorProduct.fst_prodLeft`,
+  `TensorProduct.snd_prodLeft`: `TensorProduct.prodLeft` has components `fst.rTensor` and
+  `snd.rTensor`.
 -/
 
 public section
@@ -214,5 +217,35 @@ theorem prodRight_rTensor (f : M₁ →ₗ[R] M₁') (x : M₁ ⊗[R] (M₂ × M
     ext <;> simp
 
 end RTensor
+
+section ProdLeft
+
+variable {R M₁ M₂ N : Type*} [CommSemiring R] [AddCommMonoid M₁] [AddCommMonoid M₂]
+  [AddCommMonoid N] [Module R M₁] [Module R M₂] [Module R N]
+
+/-- Pairing `(LinearMap.fst R M₁ M₂).rTensor N` and `(LinearMap.snd R M₁ M₂).rTensor N` equals
+`TensorProduct.prodLeft R R M₁ M₂ N`. -/
+theorem rTensor_fst_prod_rTensor_snd :
+    ((LinearMap.fst R M₁ M₂).rTensor N).prod ((LinearMap.snd R M₁ M₂).rTensor N) =
+      (prodLeft R R M₁ M₂ N).toLinearMap :=
+  TensorProduct.ext' fun _ _ ↦ rfl
+
+/-- The first component of `TensorProduct.prodLeft R R M₁ M₂ N t` is
+`(LinearMap.fst R M₁ M₂).rTensor N t`. -/
+@[simp]
+theorem fst_prodLeft (t : (M₁ × M₂) ⊗[R] N) :
+    (prodLeft R R M₁ M₂ N t).1 = (LinearMap.fst R M₁ M₂).rTensor N t :=
+  congrArg Prod.fst (LinearMap.congr_fun (rTensor_fst_prod_rTensor_snd (R := R) (M₁ := M₁)
+    (M₂ := M₂) (N := N)).symm t)
+
+/-- The second component of `TensorProduct.prodLeft R R M₁ M₂ N t` is
+`(LinearMap.snd R M₁ M₂).rTensor N t`. -/
+@[simp]
+theorem snd_prodLeft (t : (M₁ × M₂) ⊗[R] N) :
+    (prodLeft R R M₁ M₂ N t).2 = (LinearMap.snd R M₁ M₂).rTensor N t :=
+  congrArg Prod.snd (LinearMap.congr_fun (rTensor_fst_prod_rTensor_snd (R := R) (M₁ := M₁)
+    (M₂ := M₂) (N := N)).symm t)
+
+end ProdLeft
 
 end TensorProduct
