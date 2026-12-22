@@ -780,8 +780,8 @@ theorem natCast_le_orderAt_zero_iff {n : ℕ} :
   simp only [le_orderAt_iff, taylor_zero, Nat.cast_lt, mem_support_iff]
   exact forall_congr' fun γ ↦ by rw [← not_lt, not_imp_not]
 
-/-- For a nonzero natural number `c`, `n ≤ c ord₀(p)` exactly when every exponent in the support
-of `p` has total degree at least `n / c`. -/
+/-- For a nonzero natural number `c`, `n ≤ c ord₀(p)` exactly when every exponent `γ` in the
+support of `p` satisfies `n ≤ c |γ|`. -/
 theorem natCast_le_mul_orderAt_zero_iff {c n : ℕ} (hc : c ≠ 0) :
     (n : ℕ∞) ≤ c * p.orderAt 0 ↔ ∀ γ ∈ p.support, n ≤ c * γ.degree := by
   rcases eq_or_ne p 0 with rfl | hp
