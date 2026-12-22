@@ -242,6 +242,7 @@ theorem mem_linearLieAlgebra_comap_iff {S : Type*} [NormedRing S] [NormedAlgebra
     exact NormedSpace.map_exp e he _
   simp only [mem_linearLieAlgebra_iff, mem_comap, hexp]
 
+open scoped Matrix.Norms.L2Operator in
 /-- For every subgroup `G` of the units, closed or not, `x` lies in the Lie algebra of `G` exactly
 when `exp (t • x) ∈ G` for every real `t`. -/
 theorem mem_linearLieSubalgebra_iff :
