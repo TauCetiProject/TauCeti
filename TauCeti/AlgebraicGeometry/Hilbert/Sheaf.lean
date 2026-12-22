@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Hilbert.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.BaseChangeSection
 
 /-!
 # The Hilbert functor is a Zariski sheaf
@@ -67,16 +68,12 @@ private lemma compatible_idealSheaves {T : Over S} {ι : Type*} {Z : ι → Over
   have hcomm : a' ≫ g i = b' ≫ g j := Over.OverMorphism.ext hab₁
   have key := congrArg Subtype.val (hx i j V a' b' hcomm)
   simp only [hilbertFunctor_map_val] at key
-  let s : W ⟶ pullback V.hom f := pullback.lift (𝟙 W)
-    (a ≫ pullback.snd (Z i).hom f) (by simp [V, Category.assoc, pullback.condition])
-  have hs₁ : s ≫ ((Over.pullback f).map a').left = a := by
-    apply pullback.hom_ext <;> simp [s, a', Over.pullback_map_left]
-  have hs₂ : s ≫ ((Over.pullback f).map b').left = b := by
-    apply pullback.hom_ext
-    · simp [s, b', Over.pullback_map_left]
-    · simpa only [Category.assoc, hsnd, s, pullback.lift_snd] using hab₂
+  let point : V ⟶ Over.mk f := Over.homMk (a ≫ pullback.snd (Z i).hom f)
+    (by simp [V, Category.assoc, pullback.condition])
+  have hs₁ := graphSection_comp_pullback_map_eq_of_fst_snd point a' a rfl rfl
+  have hs₂ := graphSection_comp_pullback_map_eq_of_fst_snd point b' b rfl hab₂.symm
   rw [← hs₁, ← hs₂, Scheme.IdealSheafData.comap_comp, Scheme.IdealSheafData.comap_comp]
-  exact congrArg (Scheme.IdealSheafData.comap · s) key
+  exact congrArg (Scheme.IdealSheafData.comap · (graphSection point)) key
 
 /-- Hilbert families satisfy the sheaf condition for every jointly surjective family of
 open immersions of test schemes. -/

@@ -15,7 +15,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Neighborhood
 import TauCeti.Analysis.Convex.StdSimplex.Boundary
-import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+import TauCeti.Geometry.Convex.ConvexSpace.Topology
 import TauCeti.Probability.Distributions.LogisticNormal.Chart
 
 /-!
@@ -107,18 +107,13 @@ open Convexity
 
 /-- The renormalized positive parts `(y v)⁺ / ∑_w (y w)⁺` of the coordinates of a point of
 `ℝ^ι` with a positive coordinate, as a point of the standard simplex. -/
-private def posPartSimplex (y : ι → ℝ) (hy : 0 < ∑ v, max (y v) 0) : StdSimplex ℝ ι where
-  weights := Finsupp.equivFunOnFinite.symm (normalizeWeights fun v ↦ max (y v) 0)
-  nonneg v := by
-    rw [Finsupp.coe_equivFunOnFinite_symm, normalizeWeights_apply]
-    exact div_nonneg (le_max_right _ _) hy.le
-  total := by
-    rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
-    simpa only [Finsupp.coe_equivFunOnFinite_symm] using sum_normalizeWeights hy.ne'
+private noncomputable def posPartSimplex (y : ι → ℝ) (hy : 0 < ∑ v, max (y v) 0) :
+    StdSimplex ℝ ι :=
+  StdSimplex.normalize (fun v ↦ max (y v) 0) (fun _ ↦ le_max_right _ _) hy.ne'
 
 private theorem posPartSimplex_weights (y : ι → ℝ) (hy : 0 < ∑ v, max (y v) 0) :
-    ⇑(posPartSimplex y hy).weights = normalizeWeights fun v ↦ max (y v) 0 :=
-  Finsupp.coe_equivFunOnFinite_symm _
+    ⇑(posPartSimplex y hy).weights = normalizeWeights fun v ↦ max (y v) 0 := by
+  rw [posPartSimplex, StdSimplex.coe_weights_normalize]
 
 omit [Fintype ι] in
 /-- The weights of a point of the standard simplex are their own positive parts. -/

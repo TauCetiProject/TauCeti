@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Mk
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Logic.Function.Iterate
@@ -297,7 +296,7 @@ theorem basis_apply (b : Module.Basis ι L V) (i : Fin f) (k : ι) :
   rcases eq_or_ne j i with rfl | hj
   · simp only [↓reduceIte, Module.Basis.repr_self, Finsupp.single_apply, Prod.mk.injEq, true_and]
     split_ifs <;> simp [iterate_map_one, iterate_map_zero]
-  · simp [hj, Ne.symm hj, iterate_map_zero]
+  · simp [hj, iterate_map_zero]
 
 instance [Module.Finite L V] : Module.Finite L (IndSpace σ f V) :=
   .of_basis (basis (σ := σ) (Module.finBasis L V))

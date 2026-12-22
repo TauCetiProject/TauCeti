@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 public import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 
 /-!
 # Semisimple unipotent affine groups are trivial
@@ -65,6 +66,16 @@ theorem IsSemisimplePoint.eq_one_of_isUnipotent {g : WithConv (H →ₐ[k] L)}
   rw [map_one, LinearMap.GeneralLinearGroup.ofLinearEquiv_one]
   exact ((isSemisimplePoint_def g).mp hsemisimple M).eq_one_of_isUnipotent
     ((isUnipotentPoint_def g).mp hunipotent M)
+
+/-- Over a perfect field, every point is semisimple exactly when the identity is the only
+unipotent point: the unipotent part of a point is a unipotent point. -/
+theorem forall_isSemisimplePoint_iff_forall_isUnipotentPoint_eq_one [PerfectField L] :
+    (∀ g : WithConv (H →ₐ[k] L), IsSemisimplePoint g) ↔
+      ∀ g : WithConv (H →ₐ[k] L), IsUnipotentPoint g → g = 1 := by
+  refine ⟨fun h g hg ↦ (h g).eq_one_of_isUnipotent hg, fun h g ↦ ?_⟩
+  rw [isSemisimplePoint_iff_unipotentPart_eq_one]
+  exact h _ ((isUnipotentPoint_def _).mpr
+    fun M ↦ Point.isUnipotent_pointsAction_unipotentPart k H L g M)
 
 end HopfAlgebra
 

@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 
 /-!
-# The global Artin map on finite ideles concentrated at one place
+# Global Artin maps at a finite place
 
 For a number field `K` and a finite place `v`, let `ι_v : K_vˣ → 𝔸_{K,f}^×` be the embedding of
 the units of the completion as finite ideles concentrated at `v`
@@ -32,8 +32,11 @@ layerwise statements give the statement in `G_K^ab`.
   finite Galois extension `L/K`, the restriction of `Art_K(ι_v(x))` is the inverse of the local
   Artin symbol `localArtinAt K L v x`.
 * `TauCeti.ClassFieldTheory.finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_mk_eq_geometricArtinMap`
-  (the main result): if `σ ∈ G_{K_v}` represents the geometric local Artin symbol of `x`, then
-  `Art_K(ι_v(x))` is the class of the image of `σ` in `G_K`.
+  compares a representative `σ` of the geometric local Artin symbol of `x` with its global class.
+* `TauCeti.ClassFieldTheory.absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap`
+  gives the corresponding arithmetic formula on the idele class group. Inverting the representative
+  cancels the inversion in the finite-idele map. Restriction to finite abelian layers identifies
+  the images from the separable and algebraic closures.
 
 ## Provenance
 
@@ -95,5 +98,37 @@ theorem finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_mk_eq_geometricArtinMap
     ContinuousMulEquiv.apply_symm_apply,
     ← decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap IsSepClosed.lift τ σ,
     hσ, geometricArtinMap_apply, map_inv, localArtinAt_apply]
+
+section
+
+variable (v : HeightOneSpectrum (𝓞 K))
+  [Algebra (AlgebraicClosure K) (AlgebraicClosure (v.adicCompletion K))]
+  [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure (v.adicCompletion K))]
+
+local notation "F" => HeightOneSpectrum.adicCompletion K v
+
+/-- At a finite place, any representative of the arithmetic local Artin symbol of `x`
+maps to a representative of the absolute global Artin symbol of the idele class
+concentrated at this place with component `x`. -/
+theorem absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap
+    (x : Fˣ) {σ : Field.absoluteGaloisGroup F}
+    (hσ : (σ : Field.absoluteGaloisGroupAbelianization F) = artinMap F x) :
+    absoluteGlobalArtinMap K (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x) =
+      (Field.absoluteGaloisGroup.mapOfAlgebra K F σ :
+        Field.absoluteGaloisGroupAbelianization K) := by
+  let τ : SeparableClosure K →ₐ[K] SeparableClosure F := IsSepClosed.lift
+  have h := finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_mk_eq_geometricArtinMap
+    v (x := x) τ (σ := σ⁻¹) (by rw [geometricArtinMap_apply, ← hσ, QuotientGroup.mk_inv])
+  rw [finiteIdeleArtinMap_apply, ← v.ofAdicCompletion_eq_ofFiniteIdele] at h
+  simp only [map_inv, QuotientGroup.mk_inv, inv_inj] at h
+  rw [IdeleClassGroup.ofAdicCompletion_apply, h]
+  -- The two choices of closure embedding give the same class in the abelianization.
+  refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
+  rw [decompositionRestrict_mk_mapOfAlgebra,
+    decompositionRestrict_mk_eq_restrictNormalHom_separableClosure IsSepClosed.lift,
+    ContinuousMulEquiv.apply_symm_apply,
+    decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap IsSepClosed.lift τ]
+
+end
 
 end TauCeti.ClassFieldTheory

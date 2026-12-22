@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Geometry.Manifold.Morse.Hessian
+public import TauCeti.Geometry.Manifold.Morse.MinimallyDegenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Analysis.Calculus.Morse.WeightMomentNormSq
 import TauCeti.Analysis.Normed.Operator.Surjective
@@ -30,8 +30,8 @@ tangent space at *every* point of `C` is a maximal subspace on which the Hessian
 positive semidefinite. This is the local input to Kirwan's Morse theory of the norm-square
 stratification.
 
-This file proves this condition near every critical point `x₀`
-(`TauCeti.SmoothTwoForm.IsMomentMap.exists_minimizingManifold_norm_apply_sq`): there is a
+This file proves this condition, `TauCeti.IsMinimallyDegenerateAt`, near every critical point `x₀`
+(`TauCeti.SmoothTwoForm.IsMomentMap.isMinimallyDegenerateAt_norm_apply_sq`): there is a
 submanifold `Σ` through `x₀` on which, near `x₀`, `f` is bounded below by `f x₀`, which contains
 every nearby critical point, and on which the critical points are exactly the points where this
 minimum is attained; and at every critical point `y` near `x₀` the tangent space of `Σ` at `y` is
@@ -187,23 +187,11 @@ private theorem criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex
         (fderiv ℝ Φ (ψ x₀) (mvfderiv I' ψ x₀ v)).2 i = 0) →
       finrank ℝ K + manifoldMorseIndex I' f x₀ = finrank ℝ E' := by
   have hn : (∞ : WithTop ℕ∞) ≠ 0 := by simp
-  have : FiniteDimensional ℝ (TangentSpace I' x₀) := inferInstanceAs (FiniteDimensional ℝ E')
-  -- The critical Hessian of `f` at `x₀` is the Hessian of `f ∘ ψ⁻¹` read through `dψ_{x₀}`.
-  have hQ := toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph (κ := ψ)
-    (by simp) hx₀ψ (hfM x₀) hx₀
-  have hcH (v : TangentSpace I' x₀) : criticalHessian I' f x₀ v v =
-      hessianQuadraticForm (f ∘ ψ.symm) (ψ x₀) (mvfderiv I' ψ x₀ v) := by
-    have h₁ : criticalHessian I' f x₀ v v = ((hessianQuadraticForm (f ∘ ψ.symm) (ψ x₀)).comp
-        (mfderiv I' 𝓘(ℝ, N) ψ x₀ : TangentSpace I' x₀ →ₗ[ℝ] TangentSpace 𝓘(ℝ, N) (ψ x₀))) v := by
-      simpa using congr($hQ v)
-    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply ψ x₀ v,
-      NormedSpace.fromTangentSpace_apply]
-    exact h₁.trans (QuadraticMap.comp_apply _ _ _)
-  have hidx : manifoldMorseIndex I' f x₀ = morseIndex (f ∘ ψ.symm) (ψ x₀) := by
-    rw [manifoldMorseIndex_eq_sigNeg_criticalHessian, hQ, morseIndex_def]
-    exact QuadraticForm.sigNeg_comp_of_surjective _ (ψ.isInvertible_mfderiv hn hx₀ψ).surjective
+  -- The critical Hessian and Morse index of `f` at `x₀` are those of `f ∘ ψ⁻¹` at `ψ x₀`.
+  have hidx : manifoldMorseIndex I' f x₀ = morseIndex (f ∘ ψ.symm) (ψ x₀) :=
+    manifoldMorseIndex_eq_morseIndex_comp_symm (by simp) hx₀ψ (hfM x₀) hx₀
   refine ⟨fun v hv ↦ ?_, fun K hK ↦ ?_⟩
-  · rw [hcH]
+  · rw [criticalHessian_apply_self_eq_hessianQuadraticForm_comp_symm (by simp) hx₀ψ (hfM x₀) hx₀]
     exact hessianQuadraticForm_nonneg_of_eventuallyEq_norm_add_sum_smul_sq_comp hf hΦ hR hcrit hv
   -- `K` is the preimage of `Σ₀` under `dΦ_{ψ x₀} ∘ dψ_{x₀}`.
   obtain rfl : K = (((⊤ : Submodule ℝ W).prod
@@ -289,38 +277,19 @@ end Chart
 /-- **Minimal degeneracy of the norm square of a torus moment map.** Let a compact commutative Lie
 group `G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary,
 preserving `σ`, with moment map `μ`, and let `T : 𝔤* → V` be a linear map into a real inner
-product space. Let `x₀` be a critical point of `f = ‖T ∘ μ‖²`. Then there are a map `Ψ` from `M`
-to a Euclidean space and a linear subspace `S` such that `Ψ` is smooth at `x₀` and has surjective
-differential at every point near `x₀`, so that near `x₀` the set `Σ = Ψ⁻¹ S` is a `C¹`
-submanifold, with tangent space `(dΨ_y)⁻¹ S` at `y`, and:
-
-* near `x₀`, `f` is bounded below by `f x₀` on `Σ`;
-* near `x₀`, the critical points of `f` are exactly the points of `Σ` where `f = f x₀`;
-* at every critical point `y` of `f` near `x₀`, the critical Hessian of `f` at `y` is positive
-  semidefinite on the tangent space `K_y = (dΨ_y)⁻¹ S` of `Σ` at `y`, and
-  `dim K_y + ind_y f = dim M`, so that `K_y` is a maximal subspace on which the critical Hessian is
-  positive semidefinite (`TauCeti.finrank_add_morseIndex_le`, read in the preferred chart).
-
-This is Kirwan's minimal degeneracy near `x₀`: the critical set of `f` near `x₀` is the set where
-`f` attains its minimum on `Σ`, and the tangent space of `Σ` is maximal for the Hessian at each of
-its points, not only at `x₀`. -/
-theorem exists_minimizingManifold_norm_apply_sq
+product space. Then `f = ‖T ∘ μ‖²` is minimally degenerate (`TauCeti.IsMinimallyDegenerateAt`) at
+each of its critical points `x₀`: there are a map `Ψ` from `M` to a Euclidean space, smooth at `x₀`
+with surjective differential near `x₀`, and a linear subspace `S` such that, near `x₀`, `f ≥ f x₀`
+on `Σ = Ψ⁻¹ S`, the critical points of `f` are the points of `Σ` where `f = f x₀`, and at each of
+them the tangent space `(dΨ_y)⁻¹ S` of `Σ` is a maximal subspace on which the critical Hessian of
+`f` is positive semidefinite. -/
+theorem isMinimallyDegenerateAt_norm_apply_sq
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (T : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] V) {x₀ : M}
     (hx₀ : mvfderiv I' (fun y ↦ ‖T (μ y)‖ ^ 2) x₀ = 0) :
-    ∃ (m : ℕ) (Ψ : M → EuclideanSpace ℝ (Fin m)) (S : Submodule ℝ (EuclideanSpace ℝ (Fin m))),
-      ContMDiffAt I' 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) ∞ Ψ x₀ ∧
-      (∀ᶠ y in 𝓝 x₀, Surjective (mvfderiv I' Ψ y)) ∧
-      (∀ᶠ x in 𝓝 x₀, Ψ x ∈ S → ‖T (μ x₀)‖ ^ 2 ≤ ‖T (μ x)‖ ^ 2) ∧
-      (∀ᶠ x in 𝓝 x₀, mvfderiv I' (fun y ↦ ‖T (μ y)‖ ^ 2) x = 0 ↔
-        Ψ x ∈ S ∧ ‖T (μ x)‖ ^ 2 = ‖T (μ x₀)‖ ^ 2) ∧
-      ∀ᶠ y in 𝓝 x₀, mvfderiv I' (fun y ↦ ‖T (μ y)‖ ^ 2) y = 0 →
-        (∀ v : TangentSpace I' y, mvfderiv I' Ψ y v ∈ S →
-          0 ≤ criticalHessian I' (fun y ↦ ‖T (μ y)‖ ^ 2) y v v) ∧
-        finrank ℝ (S.comap (mvfderiv I' Ψ y : TangentSpace I' y →ₗ[ℝ] EuclideanSpace ℝ (Fin m))) +
-          manifoldMorseIndex I' (fun y ↦ ‖T (μ y)‖ ^ 2) y = finrank ℝ E' := by
+    IsMinimallyDegenerateAt I' (fun y ↦ ‖T (μ y)‖ ^ 2) x₀ := by
   obtain ⟨n, ψ, W, _, s, ν, w, Φ, R, hx₀ψ, hΦ, hR, hf⟩ :=
     exists_eventuallyEq_norm_add_sum_smul_sq_comp h hσ hG T x₀
   have hfM : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 := h.contMDiff_two_norm_apply_sq T
@@ -356,7 +325,8 @@ theorem exists_minimizingManifold_norm_apply_sq
     refine ⟨u, ?_⟩
     rw [hD.self_of_nhds, hu]
     simpa using congr(e $(DFunLike.congr_fun hR (e.symm z)))
-  refine ⟨_, Ψ, S, hΨ, ((isRegularPoint_iff_surjective_mvfderiv.2 hsurj).eventually_isRegularPoint
+  refine isMinimallyDegenerateAt_iff.2 ⟨hx₀, _, Ψ, S, hΨ,
+    ((isRegularPoint_iff_surjective_mvfderiv.2 hsurj).eventually_isRegularPoint
       hΨ (by simp)).mono fun _ hy ↦ isRegularPoint_iff_surjective_mvfderiv.1 hy,
     hA.mono fun x hx hxS ↦ hx.1 ((hmem _).1 hxS), hA.mono fun x hx ↦ by rw [hx.2, hmem],
     (hB.and hD).mono fun y ⟨hBy, hDy⟩ hy₀ ↦

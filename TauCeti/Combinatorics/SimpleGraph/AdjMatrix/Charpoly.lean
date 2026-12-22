@@ -5,21 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Derivative
 import TauCeti.LinearAlgebra.Matrix.Determinant.SparseRowCol
 
 /-!
-# The characteristic polynomial of a graph with an isolated or a pendant vertex
+# The characteristic polynomial of a graph: vertex deletion
 
 Write `p_G = det(t I - A)` for the characteristic polynomial of the adjacency matrix `A` of a
 finite simple graph `G`, over a commutative ring. If `v` is an isolated vertex, the column of `A`
 at `v` vanishes, and the characteristic polynomial factors as `t` times that of the graph
 `G - v` induced on the other vertices: `p_G = t p_{G - v}`. On a single vertex this reads
 `p_{K₁} = t`, the characteristic polynomial of the empty graph being `1`. If `v` is a pendant
-vertex, of degree `1` with neighbour `u`, then `p_G = t p_{G - v} - p_{G - u - v}`.
+vertex, of degree `1` with neighbour `u`, then `p_G = t p_{G - v} - p_{G - u - v}`. For every
+graph, the derivative of `p_G` is the sum of the characteristic polynomials of the vertex-deleted
+graphs: `p_G' = ∑_v p_{G - v}`.
 
 ## Main results
 
@@ -29,11 +33,12 @@ vertex, of degree `1` with neighbour `u`, then `p_G = t p_{G - v} - p_{G - u - v
   `p_G = t p_{G - v}`.
 * `SimpleGraph.charpoly_adjMatrix_of_leaf`: if `v` has degree `1` and neighbour `u`, then
   `p_G = t p_{G - v} - p_{G - u - v}`.
+* `SimpleGraph.derivative_charpoly_adjMatrix`: `p_G' = ∑_v p_{G - v}`.
 
 ## References
 
 * D. Cvetkovic, P. Rowlinson, S. Simic, *An Introduction to the Theory of Graph Spectra*,
-  Cambridge University Press (2010), Section 2.3, and Theorem 2.2.1, p. 30.
+  Cambridge University Press (2010), Section 2.3, Theorem 2.2.1, p. 30, and Theorem 2.3.1, p. 35.
 * N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press (1993), Additional
   result 2a, p. 11.
 
@@ -106,5 +111,19 @@ theorem charpoly_adjMatrix_of_leaf (R : Type*) [CommRing R] {u v : V} (huv : G.A
     submatrix_charmatrix_adjMatrix, ← charpoly, ← charpoly]
   simp [charmatrix_apply_eq, charmatrix_apply_ne _ _ _ huv.ne,
     charmatrix_apply_ne _ _ _ huv.ne.symm, huv, huv.symm]
+
+/-- **The derivative of the characteristic polynomial of a graph.** Over a commutative ring,
+`p_G' = ∑_v p_{G - v}`, where `G - v` is the graph induced on `{v}ᶜ`: the principal submatrix of
+the adjacency matrix off `v` is the adjacency matrix of `G - v`. -/
+theorem derivative_charpoly_adjMatrix (R : Type*) [CommRing R] :
+    derivative (G.adjMatrix R).charpoly =
+      ∑ v, ((G.induce ({v}ᶜ : Set V)).adjMatrix R).charpoly := by
+  rw [derivative_charpoly]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  let e : {w // w ≠ v} ≃ ({v}ᶜ : Set V) :=
+    Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff.symm
+  rw [← charpoly_reindex e, ← submatrix_adjMatrix_induce, reindex_apply, submatrix_submatrix]
+  -- `e` changes only the membership proof, so `Subtype.val ∘ e.symm = Subtype.val`.
+  rfl
 
 end SimpleGraph

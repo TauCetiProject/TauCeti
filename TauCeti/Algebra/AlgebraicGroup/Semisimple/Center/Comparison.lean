@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Isogeny
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 
@@ -23,7 +22,7 @@ of `H` is adjoint, the existing central-isogeny comparison gives the isomorphism
 No centrality hypothesis on the given isogeny or splitting hypothesis on the groups is needed.
 
 The construction follows the represented-quotient comparison in
-`Semisimple.Center.Isogeny`, using the centrality theorem from `Isogeny.Central`.
+`Center.RepresentableQuotient`, using the centrality theorem from `Isogeny.Central`.
 
 ## References
 
@@ -49,7 +48,7 @@ noncomputable def centerQuotientIsoOfIsIsogeny
     (hK : semisimpleCommHopfAlgProperty k K)
     (f : H.obj ⟶ K.obj) (hf : CommHopfAlgCat.IsIsogeny f) :
     H.centerQuotient.obj ≅ K.centerQuotient.obj := by
-  exact hK.centerQuotientIsoOfIsCentralIsogeny (H.centerQuotientι ≫ f)
+  exact FiniteTypeCommHopfAlgCat.centerQuotientIsoOfIsCentralIsogeny (H.centerQuotientι ≫ f)
     ((hH.isCentralIsogeny_centerQuotientι.isIsogeny.comp hf).isCentralIsogeny_of_charZero
       hK.geometricallyConnected)
     ((adjointSemisimpleCommHopfAlgProperty_iff _).mp hH.adjointSemisimple_centerQuotient)
@@ -85,7 +84,7 @@ theorem centerQuotientIsoOfIsIsogeny_hom_unique
     (g : H.centerQuotient.obj ⟶ K.centerQuotient.obj)
     (hg : g ≫ K.centerQuotientι = H.centerQuotientι ≫ f) :
     g = (hH.centerQuotientIsoOfIsIsogeny hK f hf).hom := by
-  apply hK.centerQuotientIsoOfIsCentralIsogeny_hom_unique
+  apply FiniteTypeCommHopfAlgCat.centerQuotientIsoOfIsCentralIsogeny_hom_unique
   exact hg
 
 /-- The identity isogeny induces the identity comparison of adjoint forms. -/

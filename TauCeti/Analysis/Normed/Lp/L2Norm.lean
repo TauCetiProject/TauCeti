@@ -26,9 +26,17 @@ norm properties and the Cauchy–Schwarz inequality for the pairing `∑' x, f x
 * `TauCeti.l2Norm_neg`, `TauCeti.l2Norm_smul`: `‖-f‖₂ = ‖f‖₂` and `‖c • f‖₂ = |c| ‖f‖₂`.
 * `TauCeti.l2Norm_eq_zero_iff`, `TauCeti.l2Norm_pos_iff`: for square-summable `f`, `‖f‖₂ = 0`
   exactly when `f = 0`.
+* `TauCeti.l2Norm_finsupp_pos`: a nonzero finitely supported `f` has `0 < ‖f‖₂`.
+* `TauCeti.summable_mul_of_summable_sq`: the pairing `∑' x, f x * h x` of square-summable
+  functions is over a summable family.
 * `TauCeti.abs_tsum_mul_le_l2Norm_mul_l2Norm`: the Cauchy–Schwarz inequality
   `|∑' x, f x * h x| ≤ ‖f‖₂ ‖h‖₂`.
 * `TauCeti.l2Norm_add_le`: the triangle inequality `‖f + h‖₂ ≤ ‖f‖₂ + ‖h‖₂`.
+* `TauCeti.abs_le_l2Norm`: each value of a square-summable `f` is at most `‖f‖₂` in absolute
+  value.
+* `TauCeti.l2Norm_le_l2Norm_of_abs_le`: `‖f‖₂ ≤ ‖h‖₂` when `|f| ≤ |h|` pointwise and `h` is square
+  summable.
+* `TauCeti.l2Norm_pi_single`: `‖Pi.single a c‖₂ = |c|`.
 -/
 
 public section
@@ -86,12 +94,26 @@ theorem l2Norm_eq_norm_lp {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
 /-- For square-summable `f`, `‖f‖₂ = 0` exactly when `f = 0`. -/
 theorem l2Norm_eq_zero_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
     l2Norm f = 0 ↔ f = 0 := by
-  rw [l2Norm_eq_norm_lp hf, norm_eq_zero, lp.eq_zero_iff_coeFn_eq_zero]
+  rw [l2Norm_eq_norm_lp hf, norm_eq_zero, lp.eq_zero_iff_coeFn_eq_zero, lp.coe_mk]
 
 /-- For square-summable `f`, `‖f‖₂` is positive exactly when `f ≠ 0`. -/
 theorem l2Norm_pos_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
     0 < l2Norm f ↔ f ≠ 0 := by
   rw [(l2Norm_nonneg f).lt_iff_ne', Ne, l2Norm_eq_zero_iff hf]
+
+/-- A nonzero finitely supported real function has positive `ℓ²` norm. -/
+theorem l2Norm_finsupp_pos {f : α →₀ ℝ} (hf : f ≠ 0) : 0 < l2Norm ⇑f :=
+  (l2Norm_pos_iff (summable_of_ne_finset_zero (s := f.support) fun _ hx ↦ by
+    simp [Finsupp.notMem_support_iff.1 hx])).2
+    (FunLike.coe_zero_iff.not.2 hf)
+
+/-- The pointwise product of two square-summable real functions is summable, since
+`|f x * h x| ≤ f x ^ 2 + h x ^ 2`. -/
+theorem summable_mul_of_summable_sq {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
+    (hh : Summable fun x ↦ h x ^ 2) : Summable fun x ↦ f x * h x :=
+  (hf.add hh).of_norm_bounded fun x ↦ by
+    rw [Real.norm_eq_abs, abs_mul]
+    nlinarith [sq_nonneg (|f x| - |h x|), sq_abs (f x), sq_abs (h x)]
 
 /-- **Cauchy–Schwarz inequality** for the `ℓ²` pairing of square-summable real functions:
 `|∑' x, f x * h x| ≤ ‖f‖₂ ‖h‖₂`. -/
@@ -110,6 +132,29 @@ theorem l2Norm_add_le {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
     l2Norm_eq_norm_lp (memℓp_two_iff_summable_sq.1 hfh)]
   refine le_of_eq_of_le ?_ (norm_add_le _ _)
   apply congrArg norm
-  rw [lp.ext_iff, lp.coeFn_add]
+  rw [lp.ext_iff, FunLike.coe_add, lp.coe_mk, lp.coe_mk, lp.coe_mk]
+
+/-- Each value of a square-summable real function is bounded by its `ℓ²` norm:
+`|f x| ≤ ‖f‖₂`. -/
+theorem abs_le_l2Norm {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) (x : α) : |f x| ≤ l2Norm f := by
+  rw [l2Norm_def, ← Real.sqrt_sq_eq_abs]
+  exact Real.sqrt_le_sqrt (hf.le_tsum x fun _ _ ↦ sq_nonneg _)
+
+/-- The `ℓ²` norm is monotone in the absolute values: if `|f x| ≤ |h x|` for every `x` and `h` is
+square summable, then `‖f‖₂ ≤ ‖h‖₂`. -/
+theorem l2Norm_le_l2Norm_of_abs_le {f h : α → ℝ} (hh : Summable fun x ↦ h x ^ 2)
+    (hfh : ∀ x, |f x| ≤ |h x|) : l2Norm f ≤ l2Norm h := by
+  have hle (x : α) : f x ^ 2 ≤ h x ^ 2 := sq_le_sq.2 (hfh x)
+  rw [l2Norm_def, l2Norm_def]
+  exact Real.sqrt_le_sqrt ((hh.of_nonneg_of_le (fun _ ↦ sq_nonneg _) hle).tsum_le_tsum hle hh)
+
+/-- The `ℓ²` norm of `Pi.single a c`, the function with value `c` at `a` and `0` elsewhere, is
+`|c|`. -/
+@[simp]
+theorem l2Norm_pi_single [DecidableEq α] (a : α) (c : ℝ) : l2Norm (Pi.single a c) = |c| := by
+  have hsq : (fun x ↦ (Pi.single a c : α → ℝ) x ^ 2) = Pi.single a (c ^ 2) := by
+    funext x
+    by_cases hx : x = a <;> simp [hx]
+  rw [l2Norm_def, hsq, tsum_pi_single, Real.sqrt_sq_eq_abs]
 
 end TauCeti

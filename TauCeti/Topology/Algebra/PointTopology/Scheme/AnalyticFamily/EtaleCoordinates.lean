@@ -155,7 +155,7 @@ group scheme with `φ w = 1`, read over `Spec 𝕜` along the inclusion `𝕜 �
 infinitesimal point for the projection `𝕜[ε] → 𝕜`. -/
 theorem IsJet.overHomOfAlgHom_mem_infinitesimalPoints (hx : IsJet φ w v x) (hw : φ w = 1) :
     overHomOfAlgHom (inlAlgHom k 𝕜 𝕜) x ∈
-      infinitesimalPoints A (CommRingCat.ofHom (fstHom k 𝕜 𝕜).toRingHom) _ := by
+      infinitesimalPoints A (Spec.map (CommRingCat.ofHom (fstHom k 𝕜 𝕜).toRingHom)) _ := by
   -- Modulo `ε`, the jet and the unit point over `𝕜[ε]` are both the unit point.
   have h1 : mapAlgHom (fstHom k 𝕜 𝕜) x = mapAlgHom (fstHom k 𝕜 𝕜) 1 := by
     rw [hx.mapAlgHom_fstHom, hw, mapAlgHom_one]
@@ -174,7 +174,7 @@ theorem IsAnalyticFamilyAt.fderiv_sectionValue_comp_eq_mulVec {n : Type*} [Finty
     (hU : (1 : Points (R := 𝕜) A.hom).val (IsLocalRing.closedPoint 𝕜) ∈ U) (g : A ⟶ A)
     (F : P →L[𝕜] P)
     (hF : ∀ p, φ (F p) = SchemePointTopology.map g.left (Over.w g) (φ p)) (M : Matrix n n 𝕜)
-    (hM : ∀ y ∈ infinitesimalPoints A (CommRingCat.ofHom (fstHom k 𝕜 𝕜).toRingHom)
+    (hM : ∀ y ∈ infinitesimalPoints A (Spec.map (CommRingCat.ofHom (fstHom k 𝕜 𝕜).toRingHom))
         (Spec.map (CommRingCat.ofHom (inlAlgHom k 𝕜 𝕜).toRingHom) ≫ Spec.algebraMap k 𝕜),
       unitCoordinates z (y ≫ g) =
         M.map (CommRingCat.ofHom (inlAlgHom k 𝕜 𝕜).toRingHom) *ᵥ unitCoordinates z y) (v : P) :

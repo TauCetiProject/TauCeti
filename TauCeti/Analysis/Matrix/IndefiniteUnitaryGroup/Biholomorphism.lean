@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -39,7 +41,8 @@ action (`TauCeti.Matrix.indefiniteUnitaryGroup.ker_ballHomeomorph`).
 ## Main results
 
 * `Matrix.GeneralLinearGroup.differentiableAt_ballMap`: the fractional linear map is complex
-  differentiable wherever its denominator does not vanish.
+  differentiable wherever its denominator does not vanish, and
+  `Matrix.GeneralLinearGroup.contDiffAt_ballMap`: it is smooth there.
 * `Matrix.GeneralLinearGroup.differentiableOn_ballMap_closedBall`: for `g ∈ U(1, q)`, it is
   differentiable on the closed unit ball.
 * `Matrix.GeneralLinearGroup.differentiableOn_ballMap_ball`: the same on the open unit ball.
@@ -70,33 +73,44 @@ open TauCeti.Matrix
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
   {g : GL (Fin 1 ⊕ q) 𝕜} {w : EuclideanSpace 𝕜 q}
 
-/-- The lifted map `w ↦ g (1, w)` is differentiable: it is affine. -/
-private theorem differentiable_mulVec_sumElim_one (g : GL (Fin 1 ⊕ q) 𝕜) :
-    Differentiable 𝕜 fun w : EuclideanSpace 𝕜 q =>
+/-- The lifted map `w ↦ g (1, w)` is smooth: it is affine. -/
+private theorem contDiff_mulVec_sumElim_one (g : GL (Fin 1 ⊕ q) 𝕜) {n : WithTop ℕ∞} :
+    ContDiff 𝕜 n fun w : EuclideanSpace 𝕜 q =>
       (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp := by
-  have hlift : Differentiable 𝕜 fun w : EuclideanSpace 𝕜 q =>
+  have hlift : ContDiff 𝕜 n fun w : EuclideanSpace 𝕜 q =>
       (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) :=
-    differentiable_pi.2 fun j => by
+    contDiff_pi.2 fun j => by
       rcases j with j | j
-      · exact differentiable_const _
-      · exact (PiLp.proj 2 (fun _ : q => 𝕜) j).differentiable
+      · exact contDiff_const
+      · exact contDiff_piLp_apply (p := 2) (E := fun _ : q => 𝕜)
   exact (LinearMap.toContinuousLinearMap
-    (mulVecLin (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜))).differentiable.comp hlift
+    (mulVecLin (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜))).contDiff.comp hlift
+
+/-- The denominator `w ↦ a + bᵀ w` is smooth. -/
+theorem contDiff_ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) {n : WithTop ℕ∞} :
+    ContDiff 𝕜 n (ballMapDenom g) := by
+  have h := (contDiff_apply (𝕜 := 𝕜) (n := n) (F' := fun _ : Fin 1 ⊕ q => 𝕜)
+    (Sum.inl 0)).comp (contDiff_mulVec_sumElim_one g)
+  rwa [show ballMapDenom g = _ from funext (ballMapDenom_def g)]
+
+/-- The fractional linear map is smooth wherever its denominator does not vanish. -/
+theorem contDiffAt_ballMap (hw : ballMapDenom g w ≠ 0) {n : WithTop ℕ∞} :
+    ContDiffAt 𝕜 n (ballMap g) w := by
+  refine (contDiffAt_piLp 2).2 fun i => ?_
+  simp only [ballMap_apply, div_eq_mul_inv]
+  exact ((contDiff_apply (𝕜 := 𝕜) (F' := fun _ : Fin 1 ⊕ q => 𝕜) (Sum.inr i)).comp
+    (contDiff_mulVec_sumElim_one g)).contDiffAt.mul
+    ((contDiff_ballMapDenom g).contDiffAt.inv hw)
 
 /-- The denominator `w ↦ a + bᵀ w` is differentiable. -/
 theorem differentiable_ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) :
-    Differentiable 𝕜 (ballMapDenom g) := by
-  have h := (differentiable_apply (𝕜 := 𝕜) (Sum.inl 0 : Fin 1 ⊕ q)).comp
-    (differentiable_mulVec_sumElim_one g)
-  rwa [show ballMapDenom g = _ from funext (ballMapDenom_def g)]
+    Differentiable 𝕜 (ballMapDenom g) :=
+  (contDiff_ballMapDenom g (n := 1)).differentiable one_ne_zero
 
 /-- The fractional linear map is differentiable wherever its denominator does not vanish. -/
 theorem differentiableAt_ballMap (hw : ballMapDenom g w ≠ 0) :
-    DifferentiableAt 𝕜 (ballMap g) w := by
-  refine (differentiableAt_piLp 2).2 fun i => ?_
-  simp only [ballMap_apply, div_eq_mul_inv]
-  exact ((differentiable_apply _).comp (differentiable_mulVec_sumElim_one g)).differentiableAt.mul
-    ((differentiable_ballMapDenom g).differentiableAt.inv hw)
+    DifferentiableAt 𝕜 (ballMap g) w :=
+  (contDiffAt_ballMap hw (n := 1)).differentiableAt one_ne_zero
 
 /-- An element of `U(1, q)` acts on the closed unit ball by a differentiable map. -/
 theorem differentiableOn_ballMap_closedBall (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) :

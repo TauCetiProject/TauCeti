@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -31,7 +32,8 @@ Equivariant morphisms carry orbit images onto orbit images. Lifts of ambient
 translations through a monomorphism give automorphisms with the same group laws
 and preserve the induced base morphism.
 
-No finite-type, smoothness, reducedness or connectedness assumption is needed.
+The orbit morphism is locally of finite type when `G` is (`locallyOfFiniteType_orbitMap`). The
+other statements need no finite-type, smoothness, reducedness or connectedness assumption.
 These statements supply the invariant sets on which local closedness and
 orbit-dimension arguments can be made with additional geometric hypotheses;
 no subscheme structure or comparison with rational-point orbits is asserted here.
@@ -67,6 +69,12 @@ theorem mem_orbit (x : 𝟙_ (Over S) ⟶ X) (p : X.left) :
 /-- The geometric orbit is the full range of the orbit morphism. -/
 theorem orbit_def (x : 𝟙_ (Over S) ⟶ X) :
     orbit G x = Set.range (orbitMap G x).left := (rfl)
+
+/-- The orbit morphism is locally of finite type when the acting monoid is. -/
+instance locallyOfFiniteType_orbitMap [LocallyOfFiniteType G.hom] (x : 𝟙_ (Over S) ⟶ X) :
+    LocallyOfFiniteType (orbitMap G x).left :=
+  have : LocallyOfFiniteType (G.left ↘ S) := ‹LocallyOfFiniteType G.hom›
+  (orbitMap G x).left.locallyOfFiniteType_of_isOver S
 
 /-- The orbit morphism sends a section `g` of `G` to the translate `g • x`, as a morphism of
 underlying schemes. -/

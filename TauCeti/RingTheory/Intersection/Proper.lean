@@ -67,8 +67,6 @@ theorem mk_mem_nonZeroDivisors_of_radical_eq (hR : IsCohenMacaulay R R)
     Ideal.Quotient.mk (span {f}) g ∈ nonZeroDivisors (R ⧸ span {f}) := by
   have hle : span {f, g} ≤ maximalIdeal R := (le_radical (I := span {f, g})).trans_eq hfg
   have hann : Module.annihilator R R = ⊥ := Module.annihilator_eq_bot.mpr inferInstance
-  have hlist : ofList [f, g] = span {f, g} := by
-    rw [ofList_cons, ofList_singleton, ← span_insert]
   have hrs : RingTheory.Sequence.IsRegular R [f, g] :=
     hR.isRegular_of_le_radical (rs := [f, g])
       (by
@@ -77,7 +75,7 @@ theorem mk_mem_nonZeroDivisors_of_radical_eq (hR : IsCohenMacaulay R R)
         rcases hr with rfl | rfl
         · exact hle (subset_span (by simp))
         · exact hle (subset_span (by simp)))
-      (by simpa only [hlist, hann, sup_bot_eq] using hfg.ge)
+      (by simpa only [ofList_pair, hann, sup_bot_eq] using hfg.ge)
       (by simp [Module.supportDim_self_eq_ringKrullDim, hd])
   have hg := IsWeaklyRegular.isLeftRegular_mk_ofList (rs := [f]) hrs.toIsWeaklyRegular
   rw [ofList_singleton] at hg

@@ -151,9 +151,8 @@ theorem inv_mul_basisModification_mem_pLowerCentralSeries
     g⁻¹ * basisModification w g ∈ pLowerCentralSeries p (freeProP p X) m := by
   -- The quotient by the closed subgroup `λ_m(F)` is Hausdorff, so two continuous homomorphisms
   -- into it agreeing on the generators are equal.
-  have h : (⟨QuotientGroup.mk' (pLowerCentralSeries p (freeProP p X) m),
-        QuotientGroup.continuous_mk⟩ : freeProP p X →ₜ* _).comp (basisModification w) =
-      ⟨QuotientGroup.mk' _, QuotientGroup.continuous_mk⟩ :=
+  have h : (QuotientTopGroup.mk (pLowerCentralSeries p (freeProP p X) m)).comp
+      (basisModification w) = QuotientTopGroup.mk _ :=
     hom_ext fun i ↦ by
       rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, basisModification_of]
       exact QuotientGroup.mk_mul_of_mem _ (w i).property
@@ -552,22 +551,25 @@ theorem basisModificationDelta_eq_gradedPow_add_sum [Fintype X] (hm : 1 ≤ m)
   -- Both sides are linear in `ρ`; compare them on the standard basis of `gr_1(F)`.
   have key : (basisModificationDelta p X hm).flip v =
       (gradedPowAddMonoidHom p (freeProP p X) hm).toZModLinearMap p ∘ₗ
-          (∑ i, (Finsupp.lapply (Sum.inl i) ∘ₗ (degreeOneBasis p X).repr.toLinearMap).smulRight
+          (∑ i, (FunLike.evalLinearMap _ _ (Sum.inl i) ∘ₗ (degreeOneBasis p
+              X).repr.toLinearMap).smulRight
             (v i)) +
         ∑ i, gradedBracketLinear p (freeProP p X) m 0 (v i) ∘ₗ degreeOneDeriv p X i := by
     refine (degreeOneBasis p X).ext fun b ↦ ?_
     simp only [LinearMap.flip_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
       LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Module.Basis.repr_self,
-          Finsupp.lapply_apply,
+          FunLike.evalLinearMap_apply,
       AddMonoidHom.coe_toZModLinearMap, gradedPowAddMonoidHom_apply, gradedBracketLinear_apply,
       Finsupp.single_apply]
     rcases b with j | jk
     · rw [basisModificationDelta_degreeOneBasis_inl]
-      simp only [Sum.inl.injEq, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq,
-        Finset.mem_univ, ite_true, degreeOneDeriv_degreeOneBasis_inl]
+      simp only [Sum.inl.injEq, ite_smul, one_smul, zero_smul,
+        degreeOneDeriv_degreeOneBasis_inl]
       congr 1
-      rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [ite_eq_right (Ne.symm hij), map_zero])
-        (fun h ↦ (h (Finset.mem_univ j)).elim), ite_eq_left rfl, map_nsmul]
+      · rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [ite_eq_right hij])
+          (fun h ↦ (h (Finset.mem_univ j)).elim), ite_eq_left rfl]
+      · rw [Finset.sum_eq_single j (fun i _ hij ↦ by rw [ite_eq_right (Ne.symm hij), map_zero])
+          (fun h ↦ (h (Finset.mem_univ j)).elim), ite_eq_left rfl, map_nsmul]
     · rw [basisModificationDelta_degreeOneBasis_inr]
       simp only [reduceCtorEq, ite_false, zero_smul, Finset.sum_const_zero, gradedPow_zero,
         zero_add, degreeOneDeriv_degreeOneBasis_inr, map_sub, Finset.sum_sub_distrib]
@@ -580,7 +582,7 @@ theorem basisModificationDelta_eq_gradedPow_add_sum [Fintype X] (hm : 1 ≤ m)
           (fun h ↦ (h (Finset.mem_univ _)).elim), ite_eq_left rfl]
   have h := LinearMap.congr_fun key ρ
   simpa only [LinearMap.flip_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
-    LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+    LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
     AddMonoidHom.coe_toZModLinearMap, gradedPowAddMonoidHom_apply, gradedBracketLinear_apply]
     using h
 
@@ -711,14 +713,14 @@ theorem degreeZeroBasis_repr_degreeOneDeriv (ρ : gradedPiece p (freeProP p X) 1
         -- If `b = i` then `a < b = i < k`, so the coordinate of `ξ_a` at `k` vanishes.
         have hak : b = i → a ≠ k := fun hb ha ↦ ((hab.trans_eq hb).trans hik).ne ha
         split_ifs <;> subst_vars <;>
-          simp_all [Finsupp.single_apply, hik.ne]
+          simp_all [Finsupp.single_apply, hik.ne, @eq_comm _ k]
       · rw [degreeOneForm_dualBasis_self, Module.Basis.repr_self]
         split_ifs <;> subst_vars <;> simp_all
       · rw [degreeOneForm_dualBasis_of_gt _ hki, Module.Basis.repr_self]
         -- If `a = i` then `k < i = a < b`, so the coordinate of `ξ_b` at `k` vanishes.
         have hbk : a = i → b ≠ k := fun ha hb ↦ ((hki.trans_eq ha.symm).trans hab).ne hb.symm
         split_ifs <;> subst_vars <;>
-          simp_all [Finsupp.single_apply, hki.ne']
+          simp_all [Finsupp.single_apply, hki.ne', @eq_comm _ k]
   have := LinearMap.congr_fun key ρ
   simpa only [LinearMap.comp_apply, LinearMap.flip_apply, Module.Basis.coord_apply] using this
 
@@ -741,9 +743,9 @@ theorem span_range_degreeOneDeriv_eq_top_iff_nondegenerate_degreeOneForm
     rw [Function.comp_apply, LinearEquiv.apply_symm_apply]
     ext k
     rw [Module.Basis.equivFun_apply, Fintype.linearCombination_apply, map_sum,
-      Finsupp.finsetSum_apply, Matrix.vecMul, dotProduct]
+      sum_apply, Matrix.vecMul, dotProduct]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul, degreeZeroBasis_repr_degreeOneDeriv, hM,
+    rw [map_smul, smul_apply, smul_eq_mul, degreeZeroBasis_repr_degreeOneDeriv, hM,
       LinearMap.BilinForm.toMatrix_apply]
   rw [← Fintype.range_linearCombination, LinearMap.range_eq_top, hD,
     Function.Surjective.of_comp_iff' (degreeZeroBasis p X).equivFun.symm.bijective,

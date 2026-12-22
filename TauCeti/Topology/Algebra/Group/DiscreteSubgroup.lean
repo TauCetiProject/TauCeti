@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.LocalAtTarget
 public import Mathlib.Topology.LocallyFinite
@@ -37,6 +38,12 @@ open Topology
 
 namespace Subgroup
 
+/-- Inverting the generator preserves discreteness of the cyclic subgroup. -/
+instance instDiscreteTopologyZPowersInv {G : Type*} [Group G] [TopologicalSpace G]
+    (q : G) [DiscreteTopology (zpowers q)] : DiscreteTopology (zpowers q⁻¹) := by
+  rw [zpowers_inv]
+  infer_instance
+
 section Trace
 
 variable {G : Type*} [Group G] [TopologicalSpace G] (Γ : Subgroup G) [DiscreteTopology Γ]
@@ -60,6 +67,8 @@ theorem locallyFinite_singleton [IsTopologicalGroup G] :
     ⟨x⁻¹ * b, ⟨x⁻¹ * a, ha, by simp [mul_assoc]⟩, hb⟩)
 
 /-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
+@[to_additive /-- A discrete additive subgroup of a σ-compact `T₁` topological additive group is
+countable. -/]
 theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace G] [T1Space G] :
     Countable Γ :=
   have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace

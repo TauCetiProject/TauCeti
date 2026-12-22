@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.BinaryQuadraticForm.NormalizedAction
+public import TauCeti.NumberTheory.BinaryQuadraticForm.NormalizedAction.Basic
 import TauCeti.Algebra.QuadraticDiscriminant
 
 /-!

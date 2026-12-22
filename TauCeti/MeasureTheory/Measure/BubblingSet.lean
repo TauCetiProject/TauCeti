@@ -89,8 +89,13 @@ The factor `2` comes from counting the concentration points in the strip against
 the two adjacent periods about them
 (`TauCeti.card_mul_le_two_mul_of_forall_eventually_le_setIntegral_ball_of_periodic`).
 
-These translates lie in a band `|s| ≤ a` (`TauCeti.exists_forall_lt_abs_fst_notMem`), and their
-complement `{y | (y.1, fract y.2) ∉ Z}` is open (`TauCeti.isOpen_setOf_fract_snd_notMem`). If the
+These translates lie in a band `|s| ≤ a` (`TauCeti.exists_forall_lt_abs_fst_notMem`), so two
+limits of the same maps off them agree on the vertical lines far out along either end
+(`TauCeti.eventually_forall_eq_of_forall_fract_snd_notMem`); a loop pinned by every limit of maps
+far out along an end is therefore the end loop of their limit off these translates
+(`TauCeti.eq_of_forall_fract_snd_notMem_tendsto` and
+`TauCeti.eq_comp_neg_of_forall_fract_snd_notMem_tendsto`). Their complement
+`{y | (y.1, fract y.2) ∉ Z}` is open (`TauCeti.isOpen_setOf_fract_snd_notMem`). If the
 densities `fₖ` converge locally uniformly on this complement to a function `f` of period one,
 then no energy is created in the limit: `f` is integrable over the strip, and along a subsequence
 every point `z ∈ Z` carries a mass `m z ≥ δ`, the limit of the integrals of `fₖ` over small discs
@@ -536,6 +541,83 @@ theorem exists_forall_lt_abs_fst_notMem (Z : Finset (ℝ × ℝ)) :
     ∃ a, ∀ y : ℝ × ℝ, a < |y.1| → (y.1, Int.fract y.2) ∉ Z :=
   ⟨∑ z ∈ Z, |z.1|, fun y hy hyZ ↦ hy.not_ge (Finset.single_le_sum (f := fun z : ℝ × ℝ ↦ |z.1|)
     (a := (y.1, Int.fract y.2)) (fun _ _ ↦ abs_nonneg _) hyZ)⟩
+
+/-- The point reflection `y ↦ -y` carries the complement of the translates of the reflected set
+`Z' = {(-s, fract (-t)) | (s, t) ∈ Z}` into the complement of the translates `Z + (0, n)` of `Z`:
+the reflection maps translates of points of `Z'` to translates of points of `Z`. -/
+theorem neg_mem_setOf_fract_snd_notMem {Z : Finset (ℝ × ℝ)} {y : ℝ × ℝ}
+    (hy : y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z.image fun z ↦ (-z.1, Int.fract (-z.2))}) :
+    -y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} := fun h ↦ hy <| Finset.mem_image.2
+  ⟨_, h, by
+    -- `fract (-fract (-t)) = fract (-(-t)) = fract t`.
+    have ht := Int.fract_sub_fract (0 : ℝ) (-y.2)
+    rw [zero_sub, zero_sub, neg_neg] at ht
+    simp only [Prod.fst_neg, Prod.snd_neg, neg_neg, ht]⟩
+
+/-- If maps `wₙ` converge to `v` at every point off the translates `Z + (0, n)` of a finite set
+`Z`, then eventually along any filter `l'` on `ℝ` that eventually avoids each point, such as `atTop`
+or `atBot`, they converge to `v` at `(s, 0)`. -/
+theorem eventually_tendsto_of_forall_fract_snd_notMem {X ι : Type*} [TopologicalSpace X]
+    {l : Filter ι} {w : ι → ℝ × ℝ → X} {v : ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)}
+    (h : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) l (𝓝 (v z)))
+    {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :
+    ∀ᶠ s in l', Tendsto (fun n ↦ w n (s, 0)) l (𝓝 (v (s, 0))) := by
+  filter_upwards [(Finset.eventually_all Z).2 fun z _ ↦ hl' z.1] with s hs
+  exact h _ fun hz ↦ hs _ hz rfl
+
+/-- Two limits `v` and `v'` in a Hausdorff space of the same maps `wₙ`, at every point off the
+translates `Z + (0, n)` and `Z' + (0, n)` of two finite sets, agree on every circle `{s} × ℝ`,
+eventually along any filter `l'` on `ℝ` that eventually avoids each point, such as `atTop` or
+`atBot`. -/
+theorem eventually_forall_eq_of_forall_fract_snd_notMem {X ι : Type*} [TopologicalSpace X]
+    [T2Space X] {l : Filter ι} [l.NeBot] {w : ι → ℝ × ℝ → X} {v v' : ℝ × ℝ → X}
+    {Z Z' : Finset (ℝ × ℝ)}
+    (h : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) l (𝓝 (v z)))
+    (h' : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'}, Tendsto (fun n ↦ w n z) l (𝓝 (v' z)))
+    {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :
+    ∀ᶠ s in l', ∀ t, v' (s, t) = v (s, t) := by
+  filter_upwards [(Finset.eventually_all (Z ∪ Z')).2 fun z _ ↦ hl' z.1] with s hs t
+  exact tendsto_nhds_unique (h' _ fun hz ↦ hs _ (Finset.mem_union_right _ hz) rfl)
+    (h _ fun hz ↦ hs _ (Finset.mem_union_left _ hz) rfl)
+
+/-- **A loop pinned by every limit far out along the end is the end loop of a limit.** Let a loop
+`γ₀` be pinned by every map `g` approximated by the `wₙ` at `t = 0` far out along `s → ∞`,
+measured through `e`: `γ₀ = x` whenever `x` satisfies `P` and the loops of `g` converge at `t = 0`
+to `x 0` through `e`. If the `wₙ` converge pointwise to `v` off the translates `Z + (0, n)` of a
+finite set `Z`, and the loops of `v` converge at `t = 0` to `y 0` as `s → ∞`, with `P y`, then
+`γ₀ = y`. -/
+theorem eq_of_forall_fract_snd_notMem_tendsto {X F : Type*} [TopologicalSpace X]
+    [TopologicalSpace F] {e : X → F} (he : Continuous e) {P : (ℝ → X) → Prop} {γ₀ y : ℝ → X}
+    {w : ℕ → ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → X}
+    (hbase : ∀ ⦃g : ℝ × ℝ → X⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (w n (s, 0))) atTop (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃x : ℝ → X⦄, P x → Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x)
+    (hw : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) atTop (𝓝 (v z)))
+    (hy : P y) (hvy : Tendsto (fun s ↦ v (s, 0)) atTop (𝓝 (y 0))) : γ₀ = y :=
+  hbase ((eventually_tendsto_of_forall_fract_snd_notMem hw fun _ ↦ eventually_ne_atTop _).mono
+    fun _ h ↦ (he.tendsto _).comp h) hy ((he.tendsto _).comp hvy)
+
+/-- **A loop pinned by every limit far out along the reflected end is the reversed end loop of a
+limit.** The form of `eq_of_forall_fract_snd_notMem_tendsto` for the end `s → -∞` read in the
+reflected coordinates `w ↦ -w`: if `γ₀` is pinned by every map approximated by the reflected maps
+`w ↦ wₙ(-w)` far out along `s → ∞`, the loops of the limit `v` converge at `t = 0` to `y 0` as
+`s → -∞`, and the reversed loop `t ↦ y (-t)` satisfies `P`, then `γ₀ = fun t ↦ y (-t)`. -/
+theorem eq_comp_neg_of_forall_fract_snd_notMem_tendsto {X F : Type*} [TopologicalSpace X]
+    [TopologicalSpace F] {e : X → F} (he : Continuous e) {P : (ℝ → X) → Prop} {γ₀ y : ℝ → X}
+    {w : ℕ → ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → X}
+    (hbase : ∀ ⦃g : ℝ × ℝ → X⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (w n (-(s, 0)))) atTop (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃x : ℝ → X⦄, P x → Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x)
+    (hw : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) atTop (𝓝 (v z)))
+    (hy : P fun t ↦ y (-t)) (hvy : Tendsto (fun s ↦ v (s, 0)) atBot (𝓝 (y 0))) :
+    γ₀ = fun t ↦ y (-t) :=
+  hbase (g := fun w ↦ v (-w))
+    ((tendsto_neg_atTop_atBot.eventually
+      ((eventually_tendsto_of_forall_fract_snd_notMem hw fun _ ↦ eventually_ne_atBot _).mono
+        fun _ h ↦ (he.tendsto _).comp h)).mono fun s hs ↦ by
+      simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using hs) hy
+    (by simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using
+      (he.tendsto _).comp (hvy.comp tendsto_neg_atTop_atBot))
 
 /-- A band `ℝ × (a, a + 1)` with `a ∈ (-1, 0)`, and a translate `τ z = z + (0, n)` of every point
 `z` of a finite set `Z` in the strip `ℝ × [0, 1)` into it, such that the translates of `Z` in the

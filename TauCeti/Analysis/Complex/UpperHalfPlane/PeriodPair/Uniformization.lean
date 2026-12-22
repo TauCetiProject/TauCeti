@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Normed.Field.ZPowers
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Algebra.Module.ZLattice.Quotient
-import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic.Manifold
 
 /-!

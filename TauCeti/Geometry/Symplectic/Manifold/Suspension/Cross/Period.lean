@@ -9,9 +9,9 @@ public import TauCeti.Geometry.Manifold.DeRham.MappingTorus
 public import TauCeti.Geometry.Manifold.DeRham.Wedge
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Homology
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
+public import TauCeti.Geometry.Manifold.SmoothSingular.Torus
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Basic
 import TauCeti.Geometry.Manifold.DeRham.MappingTorus.TimeClass
-import TauCeti.Geometry.Manifold.SmoothSingular.Torus
 
 /-!
 # Periods of the suspension forms on the cross summand
@@ -74,6 +74,8 @@ No compactness of `M` and no nondegeneracy of `σ` is needed.
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.suspensionClosedForm_eq_add`: `Ω = ds ∧ dt + ω_v` as closed forms.
+* `TauCeti.SmoothMappingTorus.wedgeTimeForm_eq_mpullback_prodMap`: `ds ∧ dt` is pulled back from
+  the torus `(ℝ / ℤ)²` along `id × p`.
 * `SmoothMappingTorus.closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero`:
   `ω_v` has zero period on every cross product with a positive-degree class of the circle.
 * `SmoothMappingTorus.closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilinear`:
@@ -164,6 +166,20 @@ theorem suspensionClosedForm_eq_add (hσc : σ.IsClosed) :
   Subtype.ext (by rw [Submodule.coe_add, coe_verticalForm, coe_suspensionClosedForm,
     coe_wedgeTimeForm, suspensionForm_def])
 
+omit [FiniteDimensional ℝ E] [SigmaCompactSpace M] in
+variable (φ) in
+/-- The form `ds ∧ dt` on `(ℝ / ℤ) × Y_φ` is the area form `ds ∧ dt` of the torus `(ℝ / ℤ)²` pulled
+back along `id × p`, for the projection `p : Y_φ → ℝ / ℤ`. -/
+theorem wedgeTimeForm_eq_mpullback_prodMap :
+    wedgeTimeForm φ = closedForms.mpullback (Prod.map id (proj φ))
+      (contMDiff_id.prodMap (contMDiff_proj φ)) 2 (AddCircle.wedgeTimeForm 1 1) := by
+  have h := SmoothForm.mpullback_prodMap_wedge_mpullback_fst_snd
+    (contMDiff_id (I := 𝓘(ℝ)) (M := UnitAddCircle)) (contMDiff_proj φ)
+    (AddCircle.timeForm 1) (AddCircle.timeForm 1)
+  rw [SmoothForm.mpullback_id, LinearMap.id_apply, ← timeForm_def] at h
+  exact Subtype.ext (by
+    rw [coe_wedgeTimeForm, closedForms.coe_mpullback, AddCircle.coe_wedgeTimeForm]; exact h.symm)
+
 /-- **The vertical form has zero period on the cross summand.** For a class `α` of positive degree
 of the circle `ℝ / ℤ`, such as its fundamental class, and any class `a` of the mapping torus of
 complementary degree, the period of `ω_v` on the cross product `α × a` vanishes. -/
@@ -191,7 +207,7 @@ theorem closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilin
       closedFormHomologyPeriod (wedgeTimeForm φ)
         (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
           (TopCat.of (SmoothMappingTorus φ)) p q 2 h α a) := by
-  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, AddMonoidHom.add_apply,
+  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, add_apply,
     closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero hσc h hp, add_zero]
 
 /-- **The period of `ds ∧ dt` on `[ℝ / ℤ] × c` is the time period of `c`.** For a class
@@ -204,15 +220,6 @@ theorem closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear_fun
         (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
           (TopCat.of (SmoothMappingTorus φ)) 1 1 2 rfl (AddCircle.fundamentalClass 1) c) =
       timePeriodHom φ c := by
-  -- `ds ∧ dt` is pulled back from the torus along `id × p`.
-  have hT : wedgeTimeForm φ = closedForms.mpullback (Prod.map id (proj φ))
-      (contMDiff_id.prodMap (contMDiff_proj φ)) 2 (AddCircle.wedgeTimeForm 1 1) := by
-    have h := SmoothForm.mpullback_prodMap_wedge_mpullback_fst_snd
-      (contMDiff_id (I := 𝓘(ℝ)) (M := UnitAddCircle)) (contMDiff_proj φ)
-      (AddCircle.timeForm 1) (AddCircle.timeForm 1)
-    rw [SmoothForm.mpullback_id, LinearMap.id_apply, ← timeForm_def] at h
-    exact Subtype.ext (by
-      rw [coe_wedgeTimeForm, closedForms.coe_mpullback, AddCircle.coe_wedgeTimeForm]; exact h.symm)
   have hmap : (⟨Prod.map id (proj φ), continuous_id.prodMap (contMDiff_proj φ).continuous⟩ :
       C(UnitAddCircle × SmoothMappingTorus φ, UnitAddCircle × UnitAddCircle)) =
       (ContinuousMap.id UnitAddCircle).prodMap ⟨proj φ, (contMDiff_proj φ).continuous⟩ := rfl
@@ -228,7 +235,7 @@ theorem closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear_fun
     rw [map_zsmul, ← addCircleProdFundamentalClass_def, map_zsmul,
       AddCircle.closedFormHomologyPeriod_wedgeTimeForm_addCircleProdFundamentalClass]
     simp
-  rw [hT, closedFormHomologyPeriod_mpullback, hmap,
+  rw [wedgeTimeForm_eq_mpullback_prodMap, closedFormHomologyPeriod_mpullback, hmap,
     TopCat.singularHomologyCrossBilinear_naturality_right, hc, hk, intCast_intTimePeriodHom]
 
 /-- **The period of `Ω` on `[ℝ / ℤ] × c` is the time period of `c`.** For a class
