@@ -11,7 +11,6 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Normed.Algebra.Exponential.Tripotent
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.LinearAlgebra.Matrix.RowCol
 
@@ -240,12 +239,8 @@ theorem fromBlocksHom_mul_boost_mul_inv (x : unitaryGroup (Fin 1) 𝕜 × unitar
   have hU : replicateCol (Fin 1) (ballMap (fromBlocksHom (Fin 1) q 𝕜 (a, A) :
       GL (Fin 1 ⊕ q) 𝕜) u).ofLp = (A : Matrix q q 𝕜) * replicateCol (Fin 1) u.ofLp *
         (a : Matrix (Fin 1) (Fin 1) 𝕜)ᴴ := by
-    have ha' : ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ =
-        star ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0) := by
-      refine inv_eq_of_mul_eq_one_left ?_
-      simpa [Matrix.mul_apply] using congrFun (congrFun ha 0) 0
     ext i j
-    rw [Fin.fin_one_eq_zero j, ballMap_fromBlocksHom, ha']
+    rw [Fin.fin_one_eq_zero j, ballMap_fromBlocksHom, UnitaryGroup.inv_apply_zero_zero]
     simp [Matrix.mul_apply, mulVec, dotProduct, mul_comm]
   rw [mul_inv_eq_iff_eq_mul]
   refine unitaryGroupOf.ext ?_
@@ -359,12 +354,6 @@ theorem ballMap_boost_sinh_smul_zero {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ =
 
 /-! ### The Cartan decomposition -/
 
-/-- `|tanh t| = tanh |t|`. -/
-private theorem abs_tanh (t : ℝ) : |Real.tanh t| = Real.tanh |t| := by
-  rcases abs_cases t with ⟨ht, h0⟩ | ⟨ht, h0⟩
-  · rw [ht, abs_of_nonneg (Real.tanh_nonneg_iff.2 h0)]
-  · rw [ht, ← abs_neg, ← Real.tanh_neg, abs_of_nonneg (Real.tanh_nonneg_iff.2 (by linarith))]
-
 /-- **The Cartan decomposition of `U(1, q)` on the ball.** Let `v` be a unit vector. Every
 `g ∈ U(1, q)` is a product `k₁ * exp (t Y_v) * k₂` with `k₁, k₂ ∈ U(1) × U(q)` and `t ≥ 0`, where
 `exp (t Y_v)` is the boost of parameter `sinh t • v`. -/
@@ -405,6 +394,6 @@ theorem norm_ballMap_zero_eq_tanh_abs {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ 
     hk₂, Subgroup.coe_mul, ballMap_mul_of_mem (boost _).property (by simp),
     norm_ballMap_fromBlocksHom, ballMap_boost_sinh_smul_zero hv, norm_smul, hv, mul_one,
     RCLike.norm_ofReal]
-  exact abs_tanh t
+  exact Real.abs_tanh t
 
 end TauCeti.Matrix.indefiniteUnitaryGroup

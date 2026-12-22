@@ -16,8 +16,9 @@ import TauCeti.Topology.Algebra.GroupAction.Quotient
 Over `ℝ` or `ℂ` (any `RCLike` field `𝕜`), the group `U(1, q)` acts on the unit ball of
 `EuclideanSpace 𝕜 q` by the fractional linear maps `ballMap`, transitively on the open ball and
 with the block-diagonal subgroup `U(1) × U(q)` as the stabilizer of the centre
-(`TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball`). This file proves that the action is jointly
-continuous and that the orbit map of the centre is a homeomorphism of
+(`TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball`), and the action is jointly continuous
+(`TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry`). This file proves that
+the orbit map of the centre is a homeomorphism of
 `U(1, q) ⧸ (U(1) × U(q))` with the open ball: its inverse is the class of the continuous section
 `w ↦ boost ((1 - ‖w‖²)^(-1/2) • w)`.
 
@@ -43,8 +44,6 @@ every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂
 
 ## Main results
 
-* `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballMap_uncurry_closedBall`: the action on the
-  closed ball is jointly continuous.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph_injective`: the action of
   `PU(1, q)` is faithful.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_eq_mul_boost_mul` and
@@ -69,38 +68,6 @@ namespace TauCeti.Matrix
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
 
 namespace indefiniteUnitaryGroup
-
-/-! ### Joint continuity of the action -/
-
-/-- **The action of `U(1, q)` on the closed unit ball is jointly continuous.** -/
-theorem continuous_ballMap_uncurry_closedBall :
-    Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
-      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦ ballMap (p.1 : GL (Fin 1 ⊕ q) 𝕜) p.2 := by
-  have hg : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
-      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦
-        ((p.1 : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) :=
-    (Units.continuous_val.comp continuous_subtypeVal).comp continuous_fst
-  have hw : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
-      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦
-        (Sum.elim 1 (p.2 : EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜) :=
-    continuous_sumElim_one_ofLp.comp (continuous_subtypeVal.comp continuous_snd)
-  have hm := hg.matrix_mulVec hw
-  have h (i : q) : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
-      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦ ballMap (p.1 : GL (Fin 1 ⊕ q) 𝕜) p.2 i := by
-    simp only [ballMap_apply, ballMapDenom_def]
-    refine ((continuous_apply _).comp hm).div ((continuous_apply _).comp hm) fun p ↦ ?_
-    rw [← ballMapDenom_def]
-    exact ballMapDenom_ne_zero p.1.property (mem_closedBall_zero_iff.1 p.2.property)
-  exact (PiLp.continuous_toLp 2 _).comp (continuous_pi h)
-
-/-- **The action of `U(1, q)` on the open unit ball is jointly continuous.** -/
-theorem continuous_ballHomeomorph_uncurry :
-    Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 × ball (0 : EuclideanSpace 𝕜 q) 1 ↦
-      ballHomeomorph 𝕜 q p.1 p.2 := by
-  rw [continuous_induced_rng]
-  refine (continuous_ballMap_uncurry_closedBall.comp (continuous_fst.prodMk
-    ((continuous_inclusion ball_subset_closedBall).comp continuous_snd))).congr fun p ↦ ?_
-  exact (coe_ballHomeomorph_apply _ _).symm
 
 /-! ### `U(1, q) / (U(1) × U(q))` -/
 
@@ -261,29 +228,14 @@ theorem isCompact_originStabilizer :
   rw [originStabilizer_eq_map, Subgroup.coe_map]
   exact (isCompact_range_fromBlocksHom).image QuotientGroup.continuous_mk
 
-/-- For `a ∈ U(1)`, the entry `a⁻¹` is `star a`. -/
-private theorem inv_apply_zero_zero_eq_star (a : unitaryGroup (Fin 1) 𝕜) :
-    ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ = star ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0) := by
-  refine inv_eq_of_mul_eq_one_left ?_
-  simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self a) 0) 0
-
-/-- For `a ∈ U(1)` and `D ∈ U(q)`, the matrix `a⁻¹ D` is unitary. -/
-private theorem inv_smul_mem_unitaryGroup (a : unitaryGroup (Fin 1) 𝕜) (D : unitaryGroup q 𝕜) :
-    ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜) ∈ unitaryGroup q 𝕜 := by
-  have ha : star ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0) * (a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0 = 1 := by
-    simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self a) 0) 0
-  rw [inv_apply_zero_zero_eq_star, mem_unitaryGroup_iff', star_smul, star_star,
-    smul_mul_smul_comm, mul_comm, ha, one_smul]
-  exact UnitaryGroup.star_mul_self D
-
 /-- The class of `diag(a, D)` is the class of `diag(1, a⁻¹ D)`. -/
 private theorem mk_fromBlocksHom_one_inv_smul (a : unitaryGroup (Fin 1) 𝕜) (D : unitaryGroup q 𝕜) :
     (fromBlocksHom (Fin 1) q 𝕜 (1, ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜),
-      inv_smul_mem_unitaryGroup a D⟩) :
+      UnitaryGroup.inv_apply_zero_zero_smul_mem_unitaryGroup a D⟩) :
       ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = fromBlocksHom (Fin 1) q 𝕜 (a, D) := by
-  have ha : star ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0) * (a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0 = 1 := by
-    simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self a) 0) 0
-  let u : unitary 𝕜 := ⟨(a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0, Unitary.mem_iff_star_mul_self.2 ha⟩
+  have hu := UnitaryGroup.apply_zero_zero_mem_unitary a
+  have ha := Unitary.star_mul_self_of_mem hu
+  let u : unitary 𝕜 := ⟨(a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0, hu⟩
   refine QuotientGroup.eq.2 ?_
   rw [center_eq_range_scalarHom]
   refine ⟨u, ?_⟩
@@ -295,7 +247,7 @@ private theorem mk_fromBlocksHom_one_inv_smul (a : unitaryGroup (Fin 1) 𝕜) (D
   · simp [u]
   · simp [u]
   · simp only [scalar_apply, mul_diagonal, fromBlocks_apply₂₂, Matrix.smul_apply, smul_eq_mul, u,
-      inv_apply_zero_zero_eq_star]
+      UnitaryGroup.inv_apply_zero_zero]
     linear_combination (D : Matrix q q 𝕜) i j * ha
 
 variable (𝕜 q) in
@@ -358,7 +310,7 @@ theorem coe_unitaryGroupEquivOriginStabilizer_symm_mk_fromBlocksHom
   have h : (unitaryGroupEquivOriginStabilizer 𝕜 q).symm
       ⟨fromBlocksHom (Fin 1) q 𝕜 (a, D), mk_mem_originStabilizer_iff.2 ⟨(a, D), rfl⟩⟩ =
         ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ • (D : Matrix q q 𝕜),
-      inv_smul_mem_unitaryGroup a D⟩ := by
+      UnitaryGroup.inv_apply_zero_zero_smul_mem_unitaryGroup a D⟩ := by
     rw [ContinuousMulEquiv.symm_apply_eq]
     exact Subtype.ext (mk_fromBlocksHom_one_inv_smul a D).symm
   rw [h]

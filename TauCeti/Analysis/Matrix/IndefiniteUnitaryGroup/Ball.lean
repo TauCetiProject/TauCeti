@@ -51,12 +51,17 @@ The main results:
   `sphereHomeomorph` on the closed ball and on the boundary sphere), and
   `TauCeti.Matrix.indefiniteUnitaryGroup.ker_ballHomeomorph`: its kernel is the centre of
   `U(1, q)`, the unit scalars, so the action of `PU(1, q)` is faithful.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballMap_uncurry_closedBall` and
+  `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry`: the action on the
+  closed ball and on the open ball is jointly continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.eqOn_ballMap_ball_iff`: two elements of `U(1, q)` act in
   the same way on the open ball exactly when they have the same image in `PU(1, q)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_zero_eq_zero_iff`: the stabilizer of the origin
   is the block-diagonal subgroup `U(1) × U(q)`, which acts by the unitary linear maps
   `w ↦ a⁻¹ D w` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_fromBlocksHom`), which preserve
-  the norm (`TauCeti.Matrix.indefiniteUnitaryGroup.norm_ballMap_fromBlocksHom`).
+  the norm (`TauCeti.Matrix.indefiniteUnitaryGroup.norm_ballMap_fromBlocksHom`). Here the entry
+  `a` of `U(1)` is unitary (`Matrix.UnitaryGroup.apply_zero_zero_mem_unitary`), so
+  `a⁻¹ = star a` (`Matrix.UnitaryGroup.inv_apply_zero_zero`).
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_linearIsometryEquiv`: conversely, every
   unitary linear map of `EuclideanSpace 𝕜 q` is the map of such a block-diagonal element.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_zero_eq`: `U(1, q)` acts transitively on
@@ -194,7 +199,7 @@ theorem ballMap_zero_apply (g : GL (Fin 1 ⊕ q) 𝕜) (i : q) :
 
 omit [Fintype q] [DecidableEq q] in
 /-- The homogeneous lift `w ↦ (1, w)` is continuous. -/
-theorem continuous_sumElim_one_ofLp :
+private theorem continuous_sumElim_one_ofLp :
     Continuous fun w : EuclideanSpace 𝕜 q => (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) :=
   continuous_pi fun j => by
     rcases j with j | j
@@ -530,6 +535,38 @@ theorem coe_sphereHomeomorph_symm_apply (g : indefiniteUnitaryGroup (Fin 1) q �
       ballMap (g : GL (Fin 1 ⊕ q) 𝕜)⁻¹ w :=
   (rfl)
 
+/-! ### Joint continuity of the action -/
+
+/-- **The action of `U(1, q)` on the closed unit ball is jointly continuous.** -/
+theorem continuous_ballMap_uncurry_closedBall :
+    Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦ ballMap (p.1 : GL (Fin 1 ⊕ q) 𝕜) p.2 := by
+  have hg : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦
+        ((p.1 : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) :=
+    (Units.continuous_val.comp continuous_subtypeVal).comp continuous_fst
+  have hw : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦
+        (Sum.elim 1 (p.2 : EuclideanSpace 𝕜 q).ofLp : Fin 1 ⊕ q → 𝕜) :=
+    continuous_sumElim_one_ofLp.comp (continuous_subtypeVal.comp continuous_snd)
+  have hm := hg.matrix_mulVec hw
+  have h (i : q) : Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 ×
+      closedBall (0 : EuclideanSpace 𝕜 q) 1 ↦ ballMap (p.1 : GL (Fin 1 ⊕ q) 𝕜) p.2 i := by
+    simp only [ballMap_apply, ballMapDenom_def]
+    refine ((continuous_apply _).comp hm).div ((continuous_apply _).comp hm) fun p ↦ ?_
+    rw [← ballMapDenom_def]
+    exact ballMapDenom_ne_zero p.1.property (mem_closedBall_zero_iff.1 p.2.property)
+  exact (PiLp.continuous_toLp 2 _).comp (continuous_pi h)
+
+/-- **The action of `U(1, q)` on the open unit ball is jointly continuous.** -/
+theorem continuous_ballHomeomorph_uncurry :
+    Continuous fun p : indefiniteUnitaryGroup (Fin 1) q 𝕜 × ball (0 : EuclideanSpace 𝕜 q) 1 ↦
+      ballHomeomorph 𝕜 q p.1 p.2 := by
+  rw [continuous_induced_rng]
+  refine (continuous_ballMap_uncurry_closedBall.comp (continuous_fst.prodMk
+    ((continuous_inclusion ball_subset_closedBall).comp continuous_snd))).congr fun p ↦ ?_
+  exact (coe_ballHomeomorph_apply _ _).symm
+
 /-- **The kernel of the action on the ball is the centre**: an element of `U(1, q)` acts
 trivially on the open unit ball exactly when it is a unit scalar. -/
 theorem ker_ballHomeomorph :
@@ -594,6 +631,27 @@ theorem ballMap_zero_eq_zero_iff {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
     rw [ballMap_zero_apply, PiLp.zero_apply, div_eq_zero_iff]
     exact Or.inl (by simpa [toBlocks₂₁] using congrFun (congrFun h i) 0)
 
+/-- The single entry of a `1 × 1` unitary matrix is unitary. -/
+theorem _root_.Matrix.UnitaryGroup.apply_zero_zero_mem_unitary {R : Type*} [CommRing R]
+    [StarRing R] (a : unitaryGroup (Fin 1) R) : (a : Matrix (Fin 1) (Fin 1) R) 0 0 ∈ unitary R :=
+  Unitary.mem_iff_star_mul_self.2 <| by
+    simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self a) 0) 0
+
+/-- The inverse of the single entry of a `1 × 1` unitary matrix is its conjugate. -/
+theorem _root_.Matrix.UnitaryGroup.inv_apply_zero_zero {K : Type*} [Field K] [StarRing K]
+    (a : unitaryGroup (Fin 1) K) :
+    ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ = star ((a : Matrix (Fin 1) (Fin 1) K) 0 0) :=
+  inv_eq_of_mul_eq_one_left <|
+    Unitary.star_mul_self_of_mem (UnitaryGroup.apply_zero_zero_mem_unitary a)
+
+/-- For `a ∈ U(1)` and `D ∈ U(q)`, the matrix `a⁻¹ D` is unitary. -/
+theorem _root_.Matrix.UnitaryGroup.inv_apply_zero_zero_smul_mem_unitaryGroup {K : Type*} [Field K]
+    [StarRing K] (a : unitaryGroup (Fin 1) K) (D : unitaryGroup q K) :
+    ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ • (D : Matrix q q K) ∈ unitaryGroup q K := by
+  rw [UnitaryGroup.inv_apply_zero_zero]
+  exact Unitary.smul_mem_of_mem (Unitary.star_mem (UnitaryGroup.apply_zero_zero_mem_unitary a))
+    D.property
+
 /-- The block-diagonal element `diag(a, D)` of `U(1, q)` acts on the ball by the unitary linear
 map `w ↦ a⁻¹ D w`. -/
 theorem ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q 𝕜)
@@ -610,13 +668,8 @@ theorem norm_ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGrou
     (w : EuclideanSpace 𝕜 q) :
     ‖ballMap (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = ‖w‖ := by
   have hd : ‖ballMapDenom (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = 1 := by
-    have h : star ((x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0) *
-        (x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0 = 1 := by
-      simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self x.1) 0) 0
-    have h' : ‖(x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0‖ = 1 := by
-      have h2 := congrArg norm h
-      rw [norm_mul, norm_star, norm_one, ← sq] at h2
-      exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
+    have h' : ‖(x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0‖ = 1 :=
+      CStarRing.norm_of_mem_unitary (UnitaryGroup.apply_zero_zero_mem_unitary x.1)
     simpa [ballMapDenom_def, mulVec, dotProduct, Fintype.sum_sum_type] using h'
   have h := one_sub_norm_ballMap_sq (fromBlocksHom (Fin 1) q 𝕜 x).property
     (norm_ne_zero_iff.1 (hd.trans_ne one_ne_zero))
