@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.DirectLimit
 public import TauCeti.ModelTheory.Fraisse.ExtensionRich
 public import TauCeti.ModelTheory.Fraisse.Representative
 
@@ -31,17 +32,18 @@ the stage and the target over the substructure
 finitely generated structures through a stage (`FirstOrder.Language.DirectLimit.exists_of_comp_eq`)
 then gives the direct limit the finite extension property for the class
 (`FirstOrder.Language.ServesExtensionRequests.extend_embedding`). So the images of the stages form
-an extension-rich family, and the direct limit is ultrahomogeneous. With coverage, its age is the
-isomorphism closure, and it is a Fraïssé limit
+an extension-rich family, and the direct limit is ultrahomogeneous. With coverage and finitely
+generated representatives, its age is the isomorphism closure, and it is a Fraïssé limit
 (`FirstOrder.Language.ServesExtensionRequests.isFraisseLimit`).
 
 Stage membership cannot be dropped. A stage that embeds into no member of the class serves every
-request on it vacuously: for the class of finite graphs, the constant sequence at an infinite graph
-serves all requests.
+request on it vacuously: for the class of finite graphs, the constant sequence at the disjoint union
+of the Rado graph and an isolated vertex serves all requests and covers every finite graph, but its
+limit is not ultrahomogeneous, since the isolated vertex does not extend to an edge.
 
 The sequences are indexed by `ℕ`, so that the direct limit lives in the universe of its stages and
-of the class. The facts about the stage images and the factorization through a stage hold for any
-directed system, and are stated in that generality. No countability of the language is used
+of the class. The cofinality of the stage images holds for any directed system, and is stated in
+that generality. No countability of the language is used
 except to state the Fraïssé limit, and the direct limit may be finite or empty.
 
 ## Main definitions
@@ -52,8 +54,6 @@ except to state the Fraïssé limit, and the direct limit may be finite or empty
 
 ## Main results
 
-* `FirstOrder.Language.DirectLimit.exists_of_comp_eq`: an embedding of a finitely generated
-  structure into a direct limit factors through the canonical map of a stage.
 * `FirstOrder.Language.DirectLimit.fgCofinal_range_of`: every finitely generated substructure of a
   direct limit lies in the image of a stage.
 * `FirstOrder.Language.ServesExtensionRequests.extend_embedding_stage`: requests over finitely
@@ -92,11 +92,6 @@ variable {ι : Type*} [Preorder ι] {G : ι → Type w} [∀ i, L.Structure (G i
   {f : ∀ i j, i ≤ j → G i ↪[L] G j} [IsDirectedOrder ι] [DirectedSystem G fun i j h => f i j h]
   [Nonempty ι]
 
-/-- The canonical map of a stage, composed with a transition map into it, is the canonical map of
-the earlier stage. This is `FirstOrder.Language.DirectLimit.of_f` as an equation of embeddings. -/
-theorem of_comp_f {i j : ι} (hij : i ≤ j) : (of L ι G f j).comp (f i j hij) = of L ι G f i :=
-  Embedding.ext fun _ => of_f
-
 /-- Every finitely generated substructure of the direct limit lies in the image of a stage: the
 images of the stages form a cofinal family, in the sense of `FirstOrder.Language.FGCofinal`. This
 restates `FirstOrder.Language.DirectLimit.exists_fg_substructure_in_Sigma` for that predicate. -/
@@ -104,24 +99,6 @@ theorem fgCofinal_range_of : FGCofinal fun i => (of L ι G f i).toHom.range :=
   fgCofinal_iff.2 fun S hS =>
     let ⟨i, _, hT⟩ := exists_fg_substructure_in_Sigma S hS
     ⟨i, hT ▸ Hom.map_le_range⟩
-
-/-- **Factorization through a stage.** An embedding of a finitely generated structure into the
-direct limit is the composite of an embedding into some stage with the canonical map of that
-stage. -/
-theorem exists_of_comp_eq {A : Type*} [L.Structure A] (hA : FG L A)
-    (e : A ↪[L] DirectLimit G f) : ∃ i, ∃ g : A ↪[L] G i, (of L ι G f i).comp g = e := by
-  obtain ⟨i, hi⟩ := fgCofinal_iff.1 (fgCofinal_range_of (f := f)) _ (hA.range e.toHom)
-  refine ⟨i, (of L ι G f i).equivRange.symm.toEmbedding.comp
-    (Embedding.codRestrict _ e fun x => hi ⟨x, rfl⟩), ?_⟩
-  ext x
-  rw [Embedding.comp_apply, Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
-    ← Embedding.equivRange_apply, Language.Equiv.apply_symm_apply, Embedding.codRestrict_apply]
-
-/-- The direct limit of a countable system of countable structures is countable. -/
-instance [Countable ι] [∀ i, Countable (G i)] : Countable (DirectLimit G f) :=
-  Function.Surjective.countable (f := fun x : Σ i, G i => of L ι G f x.1 x.2) fun z =>
-    let ⟨i, x, h⟩ := exists_of z
-    ⟨⟨i, x⟩, h⟩
 
 end DirectLimit
 
