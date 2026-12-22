@@ -60,8 +60,7 @@ theorem lintegral_ofReal_add_rpow_neg_mul_rpow {s p l : ℝ} (hs : 0 < s) (hsp :
       positivity
   -- The substitution `t = l x` costs the factor `l ^ (-s)`.
   have hscale := setLIntegral_comp_mul_left_mul_rpow (fun t => ENNReal.ofReal ((l + t) ^ (-p))) hl
-    (S := Ioi 0) (T := Ioi 0) measurableSet_Ioi (fun x => by simp [mul_pos_iff_of_pos_left hl])
-    Ioi_subset_Ici_self (s - 1)
+    (S := Ioi 0) (T := Ioi 0) (fun x => by simp [mul_pos_iff_of_pos_left hl]) (s - 1)
   have hleft : ∫⁻ x in Ioi (0 : ℝ), ENNReal.ofReal ((l + l * x) ^ (-p)) *
       ENNReal.ofReal (x ^ (s - 1)) =
         ENNReal.ofReal (l ^ (-p)) * ENNReal.ofReal (beta s (p - s)) := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.RootString.G2.Basic
 public import TauCeti.RingTheory.Nilpotent.RootString.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # The Chevalley commutator relation in type `G₂`
@@ -18,8 +19,7 @@ Let `V` be a module over a `ℚ`-algebra `A`, let `M ≤ V` be an additive subgr
 x * y = y * x + z,   x * z = z * x + 2 • w,   x * w = w * x + 3 • v,   w * z = z * w + 3 • s,
 ```
 
-`v` and `s` commuting with `x`, `y` commuting with `z`, `w` commuting with `v`, and `s` commuting
-with `z`, `w`, and `v`. The integral divided-power exponentials of the six elements act on
+`x` commuting with `v`, and `y` commuting with `z`. The integral divided-power exponentials act on
 `R ⊗[ℤ] M` over every commutative ring `R`, by `TauCeti.baseChangeExp`. The main result below is the
 **Chevalley commutator relation in type `G₂`**
 
@@ -64,6 +64,8 @@ namespace TauCeti
 
 open Finset TensorProduct
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 universe u v
 
 variable {A : Type*} [Ring A] [Algebra ℚ A]
@@ -77,9 +79,8 @@ transported to the integral operators obtained by restricting divided powers to 
 subgroup. -/
 theorem integralDividedPower_mul_integralDividedPower_of_commutator_eq_three_nsmul
     {x y z w v s : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v) (hzs : Commute z s)
-    (hws : Commute w s) (hvs : Commute v s)
+    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
+    (hxv : Commute x v) (hyz : Commute y z)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -103,69 +104,16 @@ theorem integralDividedPower_mul_integralDividedPower_of_commutator_eq_three_nsm
   congr 1
   simpa only [mul_assoc] using
     Associative.dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul
-      hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs m n
+      hxy hxz hxw hwz hxv hyz m n
 
 /-! ## The generating-function form of the straightening rule -/
 
-/-- Summing over the truncated region
-`{(m, n, b, c, d, e) | m, n < N, (b, c, d, e) ∈ chainG2Index m n}` is the same as summing over the
-slice `{(a, b, c, d, e, q) | a + b + c + d + 2e < N, q + b + 2c + 3d + 3e < N}` of the hypercube,
-the summand transported along
-`(m, n, b, c, d, e) ↦ (n - b - c - d - 2e, b, c, d, e, m - b - 2c - 3d - 3e)`. For `N = 0` both
-sides are empty sums.
-
-This is the six-variable analogue of `sum_chainLeTwoIndex_diag_flip` in
-`TauCeti.RingTheory.Nilpotent.RootString.Basic`, whose name it follows: the inner index set is
-`Associative.chainG2Index m n` rather than `Associative.chainLeTwoIndex m n`. -/
-private theorem sum_chainG2Index_diag_flip {B : Type*} [AddCommMonoid B]
-    (F : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → B) (N : ℕ) :
-    ∑ w ∈ (range N ×ˢ range N).sigma (fun mn => Associative.chainG2Index mn.1 mn.2),
-        F (w.1.2 - w.2.1 - w.2.2.1 - w.2.2.2.1 - 2 * w.2.2.2.2, w.2.1, w.2.2.1, w.2.2.2.1,
-          w.2.2.2.2, w.1.1 - w.2.1 - 2 * w.2.2.1 - 3 * w.2.2.2.1 - 3 * w.2.2.2.2) =
-      ∑ w ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N with
-        w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 + 2 * w.2.2.2.2.1 < N ∧
-          w.2.2.2.2.2 + w.2.1 + 2 * w.2.2.1 + 3 * w.2.2.2.1 + 3 * w.2.2.2.2.1 < N, F w := by
-  refine Finset.sum_nbij'
-    (fun w => (w.1.2 - w.2.1 - w.2.2.1 - w.2.2.2.1 - 2 * w.2.2.2.2, w.2.1, w.2.2.1, w.2.2.2.1,
-      w.2.2.2.2, w.1.1 - w.2.1 - 2 * w.2.2.1 - 3 * w.2.2.2.1 - 3 * w.2.2.2.2))
-    (fun w => ⟨(w.2.2.2.2.2 + w.2.1 + 2 * w.2.2.1 + 3 * w.2.2.2.1 + 3 * w.2.2.2.2.1,
-      w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 + 2 * w.2.2.2.2.1),
-      (w.2.1, w.2.2.1, w.2.2.2.1, w.2.2.2.2.1)⟩) ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨⟨m, n⟩, b, c, d, e⟩ hw
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainG2Index] at hw
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-    omega
-  · rintro ⟨a, b, c, d, e, q⟩ hw
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hw
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainG2Index]
-    omega
-  · rintro ⟨⟨m, n⟩, b, c, d, e⟩ hw
-    obtain ⟨h1, h2⟩ := Associative.mem_chainG2Index.mp (Finset.mem_sigma.mp hw).2
-    -- Restate the two bounds with the pair projections reduced, so that `omega` can use them.
-    have hbn : b + c + d + 2 * e ≤ n := h1
-    have hbm : b + 2 * c + 3 * d + 3 * e ≤ m := h2
-    have e1 : m - b - 2 * c - 3 * d - 3 * e + b + 2 * c + 3 * d + 3 * e = m := by omega
-    have e2 : n - b - c - d - 2 * e + b + c + d + 2 * e = n := by omega
-    simp [e1, e2]
-  · rintro ⟨a, b, c, d, e, q⟩ _
-    have e1 : a + b + c + d + 2 * e - b - c - d - 2 * e = a := by omega
-    have e2 : q + b + 2 * c + 3 * d + 3 * e - b - 2 * c - 3 * d - 3 * e = q := by omega
-    simp [e1, e2]
-  · rintro ⟨⟨m, n⟩, b, c, d, e⟩ _
-    rfl
-
--- The combinatorial core: a truncated left factor times a truncated right factor is the reordered
--- sextuple product, once the truncation is wide enough that the reindexed hypercube contains no
--- extra nonzero terms. The reindexing is
--- `(m, n, b, c, d, e) ↦ (n - b - c - d - 2e, b, c, d, e, m - b - 2c - 3d - 3e)`, and the monomial
--- `t ^ m u ^ n` factors accordingly as
--- `u ^ a (t u) ^ b (t ^ 2 u) ^ c (t ^ 3 u) ^ d (t ^ 3 u ^ 2) ^ e t ^ q`.
--- The proof is the six-factor analogue of the argument in
--- `TauCeti.RingTheory.Nilpotent.RootString.Basic`, and follows it step for step.
-private theorem sum_smul_mul_sum_smul_of_chainG2Order {R : Type*} [CommRing R]
-    {B : Type*} [Ring B] [Algebra R B] (Dx Dy Dz Dw Dv Ds : ℕ → B) (N : ℕ)
+/-- The finite generating-function identity for the `chainG2Index` straightening rule.
+The four correction factors have bidegrees `(1,1)`, `(2,1)`, `(3,1)` and `(3,2)`. -/
+private theorem sum_smul_mul_sum_smul_of_chainG2Order {R : Type*} [CommMonoid R]
+    {B : Type*} [NonUnitalNonAssocSemiring B] [DistribSMul R B] [IsScalarTower R R B]
+    [IsScalarTower R B B] [SMulCommClass R B B]
+    (Dx Dy Dz Dw Dv Ds : ℕ → B) (N : ℕ)
     (hno : ∀ m n, Dx m * Dy n =
       ∑ p ∈ Associative.chainG2Index m n,
         Dy (n - p.1 - p.2.1 - p.2.2.1 - 2 * p.2.2.2) * Dz p.1 * Dw p.2.1 * Dv p.2.2.1 *
@@ -178,61 +126,20 @@ private theorem sum_smul_mul_sum_smul_of_chainG2Order {R : Type*} [CommRing R]
       (∑ a ∈ range N, u ^ a • Dy a) * (∑ b ∈ range N, (t * u) ^ b • Dz b) *
         (∑ c ∈ range N, (t ^ 2 * u) ^ c • Dw c) * (∑ d ∈ range N, (t ^ 3 * u) ^ d • Dv d) *
         (∑ e ∈ range N, (t ^ 3 * u ^ 2) ^ e • Ds e) * (∑ q ∈ range N, t ^ q • Dx q) := by
-  classical
-  set G : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ → B := fun w =>
-    (u ^ w.1 * (t * u) ^ w.2.1 * (t ^ 2 * u) ^ w.2.2.1 * (t ^ 3 * u) ^ w.2.2.2.1 *
-        (t ^ 3 * u ^ 2) ^ w.2.2.2.2.1 * t ^ w.2.2.2.2.2) •
-      (Dy w.1 * Dz w.2.1 * Dw w.2.2.1 * Dv w.2.2.2.1 * Ds w.2.2.2.2.1 * Dx w.2.2.2.2.2) with hG
-  -- Step 1: expand the reordered product over the full hypercube of indices.
-  have hbox : ∑ w ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N, G w =
-      (∑ a ∈ range N, u ^ a • Dy a) * (∑ b ∈ range N, (t * u) ^ b • Dz b) *
-        (∑ c ∈ range N, (t ^ 2 * u) ^ c • Dw c) * (∑ d ∈ range N, (t ^ 3 * u) ^ d • Dv d) *
-        (∑ e ∈ range N, (t ^ 3 * u ^ 2) ^ e • Ds e) * (∑ q ∈ range N, t ^ q • Dx q) := by
-    rw [mul_assoc, mul_assoc, mul_assoc, mul_assoc, Finset.sum_mul_sum, Finset.sum_mul_sum,
-      Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_mul_sum]
-    simp only [hG, Finset.sum_product, Finset.mul_sum, smul_mul_smul_comm, mul_assoc]
-  -- Step 2: expand the original product over the reindexing domain.
-  have hsrc : ∑ w ∈ (range N ×ˢ range N).sigma
-        (fun mn => Associative.chainG2Index mn.1 mn.2),
-        (t ^ w.1.1 * u ^ w.1.2) •
-          (Dy (w.1.2 - w.2.1 - w.2.2.1 - w.2.2.2.1 - 2 * w.2.2.2.2) * Dz w.2.1 * Dw w.2.2.1 *
-            Dv w.2.2.2.1 * Ds w.2.2.2.2 *
-            Dx (w.1.1 - w.2.1 - 2 * w.2.2.1 - 3 * w.2.2.2.1 - 3 * w.2.2.2.2)) =
-      (∑ m ∈ range N, t ^ m • Dx m) * (∑ n ∈ range N, u ^ n • Dy n) := by
-    rw [Finset.sum_sigma, Finset.sum_mul_sum]
-    simp only [Finset.sum_product, smul_mul_smul_comm, hno, Finset.smul_sum]
-  -- Step 3: the reindexing itself, onto the part of the hypercube it covers.
-  have hbij : ∑ w ∈ (range N ×ˢ range N).sigma
-        (fun mn => Associative.chainG2Index mn.1 mn.2),
-        (t ^ w.1.1 * u ^ w.1.2) •
-          (Dy (w.1.2 - w.2.1 - w.2.2.1 - w.2.2.2.1 - 2 * w.2.2.2.2) * Dz w.2.1 * Dw w.2.2.1 *
-            Dv w.2.2.2.1 * Ds w.2.2.2.2 *
-            Dx (w.1.1 - w.2.1 - 2 * w.2.2.1 - 3 * w.2.2.2.1 - 3 * w.2.2.2.2)) =
-      ∑ w ∈ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N ×ˢ range N with
-        w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 + 2 * w.2.2.2.2.1 < N ∧
-          w.2.2.2.2.2 + w.2.1 + 2 * w.2.2.1 + 3 * w.2.2.2.1 + 3 * w.2.2.2.2.1 < N, G w := by
-    rw [← sum_chainG2Index_diag_flip G N]
-    refine Finset.sum_congr rfl ?_
-    -- On the region `m = q + (b + 2c + 3d + 3e)`, `n = a + (b + c + d + 2e)`, so the scalar
-    -- `t ^ m * u ^ n` is `G`'s `u ^ a * (t * u) ^ b * (t ^ 2 * u) ^ c * (t ^ 3 * u) ^ d *
-    -- (t ^ 3 * u ^ 2) ^ e * t ^ q`.
-    rintro ⟨⟨m, n⟩, b, c, d, e⟩ hw
-    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_range,
-      Associative.mem_chainG2Index] at hw
-    obtain ⟨a, rfl⟩ : ∃ a, n = a + (b + c + d + 2 * e) := ⟨n - b - c - d - 2 * e, by omega⟩
-    obtain ⟨q, rfl⟩ : ∃ q, m = q + (b + 2 * c + 3 * d + 3 * e) :=
-      ⟨m - b - 2 * c - 3 * d - 3 * e, by omega⟩
-    have h1 : a + (b + c + d + 2 * e) - b - c - d - 2 * e = a := by omega
-    have h2 : q + (b + 2 * c + 3 * d + 3 * e) - b - 2 * c - 3 * d - 3 * e = q := by omega
-    simp only [hG, h1, h2]
-    congr 1
+  rw [sum_mul_sum]
+  simp only [smul_mul_smul_comm, hno, smul_sum]
+  rw [sum_range_weighted_diag_flip_of_eq_zero (range N ×ˢ range N ×ˢ range N ×ˢ range N)
+    (fun ⟨b, c, d, e⟩ => b + 2 * c + 3 * d + 3 * e) (fun ⟨b, c, d, e⟩ => b + c + d + 2 * e)]
+  · conv_rhs => simp only [sum_mul_sum, ← sum_product']
+    simp only [sum_product, smul_mul_smul_comm, Nat.sub_sub, Nat.add_sub_cancel]
     simp only [mul_pow, pow_add, pow_mul]
-    ring
-  -- Step 4: off that part the summand vanishes, so the slice already carries the whole sum.
-  rw [← hsrc, hbij, ← hbox]
-  exact Finset.sum_filter_of_ne fun w _ hne => by
-    by_contra h
-    exact hne (by simp [hG, hzero w.1 w.2.1 w.2.2.1 w.2.2.2.1 w.2.2.2.2.1 w.2.2.2.2.2 (by omega)])
+    simp only [mul_assoc, mul_left_comm, mul_comm]
+  · rintro m hm n hn ⟨b, c, d, e⟩
+    simp only [Associative.mem_chainG2Index, mem_product, mem_range]
+    omega
+  · rintro a _ ⟨b, c, d, e⟩ _ q _ h
+    dsimp only at h
+    simp only [Nat.sub_sub, Nat.add_sub_cancel, hzero a b c d e q (by omega), smul_zero]
 
 /-! ## The Chevalley commutator relation -/
 
@@ -276,21 +183,19 @@ private theorem mul_eq_zero_of_le_of_chainG2Order {B : Type*} [MulZeroClass B]
 x * y = y * x + z,   x * z = z * x + 2 • w,   x * w = w * x + 3 • v,   w * z = z * w + 3 • s,
 ```
 
-with `v` and `s` commuting with `x`, `y` commuting with `z`, `w` commuting with `v`, and `s`
-commuting with `z`, `w`, and `v`, then over every commutative ring `R` the integral divided-power
-exponentials on `R ⊗[ℤ] M` satisfy
+with `x` commuting with `v` and `y` commuting with `z`, then over every commutative ring `R`
+the integral divided-power exponentials on `R ⊗[ℤ] M` satisfy
 
 ```text
 E_x(t) E_y(u) = E_y(u) E_z(t * u) E_w(t ^ 2 * u) E_v(t ^ 3 * u) E_s(t ^ 3 * u ^ 2) E_x(t).
 ```
 
-No factorial is inverted in `R`: the relation holds in every characteristic. -/
+If either input is non-nilpotent, both sides vanish. Otherwise the bracket relations
+force all four corrections to be nilpotent. The relation holds in every characteristic. -/
 theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul
     {x y z w v s : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v) (hzs : Commute z s)
-    (hws : Commute w s) (hvs : Commute v s)
-    (hz : IsNilpotent z) (hw : IsNilpotent w)
+    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
+    (hxv : Commute x v) (hyz : Commute y z)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -302,32 +207,23 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) * baseChangeExp v M hMv (t ^ 3 * u) *
         baseChangeExp s M hMs (t ^ 3 * u ^ 2) * baseChangeExp x M hMx t := by
-  classical
-  -- If `x` or `y` is not nilpotent, its exponential is zero and both sides vanish.
   by_cases hx : IsNilpotent x
-  swap
-  · simp [baseChangeExp_eq_zero_of_not_isNilpotent hx M hMx]
+  case neg => rw [baseChangeExp_eq_zero_of_not_isNilpotent hx, zero_mul, mul_zero]
   by_cases hy : IsNilpotent y
-  swap
-  · simp [baseChangeExp_eq_zero_of_not_isNilpotent hy M hMy]
+  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
-  obtain ⟨kz, hkz⟩ := hz
-  obtain ⟨kw, hkw⟩ := hw
-  obtain ⟨kv, hkv⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hxw hxv hwv ⟨kx, hkx⟩
-  obtain ⟨ks, hks⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hwz hws hzs ⟨kw, hkw⟩
-  set N := kx + ky + kz + 2 * kw + 3 * kv + 3 * ks
-  have hxN : x ^ N = 0 := pow_eq_zero_of_le (by omega) hkx
-  have hyN : y ^ N = 0 := pow_eq_zero_of_le (by omega) hky
-  have hzN : z ^ N = 0 := pow_eq_zero_of_le (by omega) hkz
-  have hwN : w ^ N = 0 := pow_eq_zero_of_le (by omega) hkw
-  have hvN : v ^ N = 0 := pow_eq_zero_of_le (by omega) hkv
-  have hsN : s ^ N = 0 := pow_eq_zero_of_le (by omega) hks
-  rw [baseChangeExp_of_pow_eq_zero x M hMx hxN, baseChangeExp_of_pow_eq_zero y M hMy hyN,
-    baseChangeExp_of_pow_eq_zero z M hMz hzN, baseChangeExp_of_pow_eq_zero w M hMw hwN,
-    baseChangeExp_of_pow_eq_zero v M hMv hvN, baseChangeExp_of_pow_eq_zero s M hMs hsN]
+  obtain ⟨hkz, hkw, hkv, hks⟩ :=
+    Associative.pow_eq_zero_of_g2_root_string hxy hxz hxw hwz hxv hyz hkx
+      (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
+      (.nat_of_hasUniqueDiv (Nat.factorial_ne_zero _))
+  let N := kx + ky + kx + 2 * (kx * (kx + 1)) + 3 * kx + 3 * kx
+  rw [baseChangeExp_of_pow_eq_zero x M hMx (k := N) (pow_eq_zero_of_le (by omega) hkx),
+    baseChangeExp_of_pow_eq_zero y M hMy (k := N) (pow_eq_zero_of_le (by omega) hky),
+    baseChangeExp_of_pow_eq_zero z M hMz (k := N) (pow_eq_zero_of_le (by omega) hkz),
+    baseChangeExp_of_pow_eq_zero w M hMw (k := N) (pow_eq_zero_of_le (by omega) hkw),
+    baseChangeExp_of_pow_eq_zero v M hMv (k := N) (pow_eq_zero_of_le (by omega) hkv),
+    baseChangeExp_of_pow_eq_zero s M hMs (k := N) (pow_eq_zero_of_le (by omega) hks)]
   refine sum_smul_mul_sum_smul_of_chainG2Order (R := R)
     (fun n => (integralDividedPower x M n (hMx n)).baseChange R)
     (fun n => (integralDividedPower y M n (hMy n)).baseChange R)
@@ -338,7 +234,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul
   · intro m n
     have h := congrArg (fun f : Module.End ℤ M => (Module.End.baseChangeHom ℤ R M) f)
       (integralDividedPower_mul_integralDividedPower_of_commutator_eq_three_nsmul
-        M hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs hMx hMy hMz hMw hMv hMs m n)
+        M hxy hxz hxw hwz hxv hyz hMx hMy hMz hMw hMv hMs m n)
     simp only [map_mul, map_sum] at h
     exact h
   · -- Outside the truncation the reordered sextuple has a vanishing factor.
@@ -353,14 +249,12 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul
 /-- The conjugation form of the Chevalley commutator relation in type `G₂`: conjugating the
 base-changed exponential of `y` by that of `x` multiplies it by the base-changed exponentials of
 `z`, `w`, `v`, and `s`, at the parameters `t * u`, `t ^ 2 * u`, `t ^ 3 * u`, and `t ^ 3 * u ^ 2`.
-No nilpotence of `y` is needed; when `y` is nilpotent these exponentials form a one-parameter
-subgroup. -/
+Nilpotence of `x` is required only when `y` is nilpotent, since otherwise both sides vanish. -/
 theorem baseChangeExp_conj_of_commutator_eq_three_nsmul
     {x y z w v s : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v) (hzs : Commute z s)
-    (hws : Commute w s) (hvs : Commute v s)
-    (hx : IsNilpotent x) (hz : IsNilpotent z) (hw : IsNilpotent w)
+    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
+    (hxv : Commute x v) (hyz : Commute y z)
+    (hx : IsNilpotent y → IsNilpotent x)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -372,8 +266,11 @@ theorem baseChangeExp_conj_of_commutator_eq_three_nsmul
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) * baseChangeExp v M hMv (t ^ 3 * u) *
         baseChangeExp s M hMs (t ^ 3 * u ^ 2) := by
-  rw [baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul M hxy hxz hxw hwz hxv hxs hyz
-      hwv hzs hws hvs hz hw hMx hMy hMz hMw hMv hMs t u,
+  by_cases hy : IsNilpotent y
+  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
+  specialize hx hy
+  rw [baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul M hxy hxz hxw hwz hxv hyz
+      hMx hMy hMz hMw hMv hMs t u,
     mul_assoc, ← baseChangeExp_add x M hMx hx t (-t), add_neg_cancel,
     baseChangeExp_zero x M hMx hx, mul_one]
 

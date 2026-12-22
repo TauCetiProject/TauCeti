@@ -169,7 +169,8 @@ theorem kMethodConst_eq {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {q : ℝ≥0∞} (hq0 
   rw [lintegral_add_left ((by fun_prop : Measurable fun s : ℝ =>
       ENNReal.ofReal (Real.exp ((1 - θ) * r * s))).indicator measurableSet_Iic),
     lintegral_indicator measurableSet_Iic, lintegral_indicator measurableSet_Iic.compl, compl_Iic,
-    lintegral_Iic_ofReal_exp_mul (by positivity), lintegral_Ioi_ofReal_exp_neg_mul (by positivity),
+    lintegral_Iic_ofReal_exp_mul (by positivity) 0, mul_zero, Real.exp_zero, one_div,
+    lintegral_Ioi_ofReal_exp_neg_mul (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
   congr 1
@@ -182,8 +183,6 @@ theorem kMethodConst_eq {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {q : ℝ≥0∞} (hq0 
 theorem kMethodConst_ne_zero (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) : kMethodConst θ q ≠ 0 := by
   rw [kMethodConst, Ne, eLpNorm_eq_zero_iff hq]
   intro h
-  have : (ae multHaar).NeBot :=
-    ae_neBot.2 fun h0 => by simpa [h0] using multHaar_Icc_one_exp_one
   obtain ⟨t, ht, hft⟩ := (ae_pos_multHaar.and h).exists
   exact (mul_pos (Real.rpow_pos_of_pos ht _) (lt_min one_pos ht)).ne' hft
 
@@ -337,6 +336,17 @@ theorem kMethodENorm_eq_zero_iff [T1Space V] (hq : q ≠ 0) {u : C.SumSpace} :
   have h' := kMethodConst_mul_enorm_le_kMethodENorm (θ := θ) (q := q) u
   rw [h, nonpos_iff_eq_zero, mul_eq_zero, or_iff_right (kMethodConst_ne_zero θ hq)] at h'
   exact norm_eq_zero.1 (by rw [← toReal_eNorm, h', ENNReal.toReal_zero])
+
+/-- Exchanging the endpoints and replacing `θ` by `1 - θ` preserves the `K`-method norm. -/
+@[simp]
+theorem kMethodENorm_swap [T1Space V] (θ : ℝ) (q : ℝ≥0∞) (u : C.SumSpace) :
+    C.swap.kMethodENorm (1 - θ) q (C.sumSwap u) = C.kMethodENorm θ q u := by
+  rw [kMethodENorm_def, kMethodENorm_def,
+    ← eLpNorm_rpow_mul_comp_inv_multHaar (a := θ) fun t ↦ C.kFunctional t u]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [ae_pos_multHaar] with t ht
+  rw [kFunctional_swap ht, ← mul_assoc, ← Real.rpow_add_one ht.ne']
+  ring_nf
 
 /-- On the intersection, `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖`. -/
 theorem kMethodENorm_fstToSum_interFst_le (x : C.inter) :

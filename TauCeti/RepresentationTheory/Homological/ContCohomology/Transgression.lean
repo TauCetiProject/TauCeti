@@ -678,7 +678,7 @@ theorem exists_isTransgressionLift_of_explicitInfl2_eq_zero
       ((z : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (g, h) : M) - g • (a : M) :=
     fun g h => by
       have := hf g h
-      simp only [cocyclesMap2_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
+      simp only [cocyclesMap2_apply, QuotientTopGroup.mk_apply,
         AddSubgroup.coe_subtype] at this
       rw [← this, d1_apply]
       simp only [f₀, smul_sub]
@@ -1023,7 +1023,7 @@ theorem explicitInfl2_injective_of_subsingleton (hN : IsClosed (N : Set G))
     [Subsingleton (H1ConjInvariants G M N)] :
     Function.Injective (explicitInfl2 G M N) := by
   rw [← AddMonoidHom.ker_eq_bot_iff, ← fiveTerm_exact_H2Q G M N hN, AddMonoidHom.range_eq_bot_iff]
-  exact AddMonoidHom.ext fun x ↦ by rw [Subsingleton.elim x 0, map_zero, AddMonoidHom.zero_apply]
+  exact AddMonoidHom.ext fun x ↦ by rw [Subsingleton.elim x 0, map_zero, zero_apply]
 
 /-- **The order count of the five-term sequence.** The sequence
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.Codifferential
 public import TauCeti.Analysis.Distribution.TestFunction.ExtDeriv
+import TauCeti.Analysis.Calculus.DifferentialForm.HodgeLaplacian
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 
 /-!
 # The codifferential of test forms
@@ -28,6 +30,8 @@ square-integrable forms are tested.
 
 * `Orientation.testCodifferentialCLM`: the codifferential `𝓓(Ω, Λᵏ⁺¹) →L[ℝ] 𝓓(Ω, Λᵏ)`.
 * `Orientation.testCodifferentialCLM_apply`: pointwise it is `Orientation.codifferential`.
+* `Orientation.testCodifferentialCLM_postcompCLM_toSpanSingleton_ιMulti`: on a scalar test
+  times a simple covector, the codifferential is a signed sum of directional derivatives.
 * `Orientation.testCodifferentialCLM_neg_orientation`: `δ` does not depend on the orientation.
 * `Orientation.testCodifferentialCLM_testCodifferentialCLM`: `δ (δ ψ) = 0`.
 * `Orientation.integral_alternatingFormInner_extDerivCLM_eq_testCodifferentialCLM`:
@@ -104,6 +108,31 @@ theorem testCodifferentialCLM_comp_testCodifferentialCLM {l' : ℕ}
       𝓓(Ω, V [⋀^Fin (k + 1 + 1)]→L[ℝ] ℝ) →L[ℝ] 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) = 0 := by
   ext ψ : 1
   exact o.testCodifferentialCLM_testCodifferentialCLM hkl hkl' ψ
+
+open exteriorPower LineDeriv
+
+/-- On a scalar test function times the form dual to `v₀ ∧ ⋯ ∧ vₖ`, the codifferential
+differentiates the scalar in each direction `vᵢ` and deletes that vector, with sign
+`(-1) ^ (i + 1)`. This relates testing against the codifferential to testing coefficients
+against directional derivatives. -/
+theorem testCodifferentialCLM_postcompCLM_toSpanSingleton_ιMulti
+    (hkl : k + 1 + l = finrank ℝ V) (φ : 𝓓(Ω, ℝ)) (v : Fin (k + 1) → V) :
+    o.testCodifferentialCLM hkl (postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ
+      (alternatingFormEquiv V (k + 1) (ιMulti ℝ (k + 1) v))) φ) =
+      -∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) •
+        postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ
+          (alternatingFormEquiv V k (ιMulti ℝ k (i.removeNth v)))) (∂_{v i} φ) := by
+  let α := alternatingFormEquiv V (k + 1) (ιMulti ℝ (k + 1) v)
+  have hα : o.codifferential hkl (fun _ ↦ α) = 0 := by
+    simpa using o.codifferential_const_add hkl α 0
+  ext x : 1
+  have hd := o.codifferential_function_smul hkl (φ.contDiff.differentiable (by simp) x)
+    (differentiableAt_const α)
+  rw [hα, Pi.zero_apply, smul_zero, zero_sub] at hd
+  simp only [testCodifferentialCLM_apply, postcompCLM_apply, Function.comp_def,
+    ContinuousLinearMap.toSpanSingleton_apply, hd, α, ← alternatingFormEquiv_koszulDifferential,
+    koszulDifferential_ιMulti, map_sum, map_smul, innerₗ_apply_apply, inner_gradient_left,
+    mul_smul, neg_apply, sum_apply, smul_apply, lineDerivOp_apply_eq_fderiv]
 
 variable [MeasurableSpace V] [BorelSpace V]
 

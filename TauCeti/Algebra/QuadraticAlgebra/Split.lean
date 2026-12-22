@@ -5,6 +5,7 @@ Authors: Wentao Li
 -/
 module
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
+import Mathlib.Algebra.QuadraticAlgebra.AlgHom
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
 
@@ -18,9 +19,9 @@ The construction reuses Mathlib's change of generator and the elementary splitti
 
 When `2` is invertible and `a` is the square of a unit `u`, the roots of
 `QuadraticAlgebra R a 0` are `u` and `-u`. Its inverse splitting uses the half-sum and
-rescaled half-difference. None of these maps requires a field hypothesis on `R`. Under this
-splitting the norm and trace become the product and sum of the two coordinates, and the
-quadratic involution exchanges them.
+rescaled half-difference. None of these maps requires a field hypothesis on `R`. Under any
+injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R`, the norm becomes the product of
+the two coordinates, the trace becomes their sum, and the quadratic involution exchanges them.
 -/
 
 public section
@@ -55,40 +56,41 @@ theorem algEquivProdOfIdempotent_symm_apply (z : R × R) :
     (algEquivProdOfIdempotent (R := R)).symm z = ⟨z.2, z.1 - z.2⟩ := by
   simp [algEquivProdOfIdempotent]
 
-/-- A quadratic algebra splits by evaluation at two roots whose difference is a unit. -/
-noncomputable def algEquivProdOfRoots {a b : R} (r s : R)
-    (h : IsUnit (r - s)) (ha : a = -(r * s)) (hb : b = r + s) :
+/-- A quadratic algebra splits by evaluation at two roots whose difference is a unit `d`. -/
+def algEquivProdOfRoots {a b : R} (r s : R)
+    (d : Rˣ) (hd : (d : R) = r - s) (ha : a = -(r * s)) (hb : b = r + s) :
     QuadraticAlgebra R a b ≃ₐ[R] R × R :=
-  (changeGeneratorEquiv 0 1 h.unit s
-    (by rw [h.unit_spec, ha]; ring) (by rw [h.unit_spec, hb]; ring)).trans
+  (changeGeneratorEquiv 0 1 d s
+    (by rw [hd, ha]; ring) (by rw [hd, hb]; ring)).trans
     algEquivProdOfIdempotent
 
 /-- Splitting evaluates each element at the two roots. -/
 @[simp]
 theorem algEquivProdOfRoots_apply {a b : R} (r s : R)
-    (h : IsUnit (r - s)) (ha : a = -(r * s)) (hb : b = r + s) (z : QuadraticAlgebra R a b) :
-    algEquivProdOfRoots r s h ha hb z = (z.re + r * z.im, z.re + s * z.im) := by
-  ext <;> simp [algEquivProdOfRoots] <;> ring
+    (d : Rˣ) (hd : (d : R) = r - s) (ha : a = -(r * s)) (hb : b = r + s)
+    (z : QuadraticAlgebra R a b) :
+    algEquivProdOfRoots r s d hd ha hb z = (z.re + r * z.im, z.re + s * z.im) := by
+  ext <;> simp [algEquivProdOfRoots, hd] <;> ring
 
 /-- The inverse splitting divides the coordinate difference and interpolation numerator by
 the unit root difference. -/
 @[simp]
 theorem algEquivProdOfRoots_symm_apply {a b : R} (r s : R)
-    (h : IsUnit (r - s)) (ha : a = -(r * s)) (hb : b = r + s) (z : R × R) :
-    (algEquivProdOfRoots r s h ha hb).symm z =
-      ⟨(r * z.2 - s * z.1) * (h.unit⁻¹ : Rˣ), (z.1 - z.2) * (h.unit⁻¹ : Rˣ)⟩ := by
+    (d : Rˣ) (hd : (d : R) = r - s) (ha : a = -(r * s)) (hb : b = r + s) (z : R × R) :
+    (algEquivProdOfRoots r s d hd ha hb).symm z =
+      ⟨(r * z.2 - s * z.1) * (d⁻¹ : Rˣ), (z.1 - z.2) * (d⁻¹ : Rˣ)⟩ := by
   rw [AlgEquiv.symm_apply_eq, algEquivProdOfRoots_apply]
+  have hmul : (r - s) * (d⁻¹ : Rˣ) = 1 := by rw [← hd, Units.mul_inv]
   ext
-  · linear_combination -z.1 * h.mul_val_inv
-  · linear_combination -z.2 * h.mul_val_inv
+  · linear_combination -z.1 * hmul
+  · linear_combination -z.2 * hmul
 
 /-- With `2` invertible, `QuadraticAlgebra R a 0` with `a = u²` for a unit `u` splits by
 sending its square-root generator to `(u, -u)`. -/
-noncomputable def algEquivProdOfSq [Invertible (2 : R)] {a : R}
+def algEquivProdOfSq [Invertible (2 : R)] {a : R}
     (u : Rˣ) (ha : a = (u : R) ^ 2) : QuadraticAlgebra R a 0 ≃ₐ[R] R × R :=
-  algEquivProdOfRoots (u : R) (-(u : R))
-    (by convert (isUnit_of_invertible (2 : R)).mul u.isUnit using 1; ring)
-    (by rw [ha]; ring) (by simp)
+  algEquivProdOfRoots (u : R) (-(u : R)) (unitOfInvertible (2 : R) * u)
+    (by rw [Units.val_mul, val_unitOfInvertible]; ring) (by rw [ha]; ring) (by ring)
 
 /-- The unit-square specialization evaluates at the two opposite square roots. -/
 @[simp]
@@ -103,30 +105,55 @@ theorem algEquivProdOfSq_symm_apply [Invertible (2 : R)] {a : R} (u : Rˣ)
     (ha : a = (u : R) ^ 2) (z : R × R) :
     (algEquivProdOfSq u ha).symm z =
       ⟨⅟(2 : R) * (z.1 + z.2), (u⁻¹ : Rˣ) * ⅟(2 : R) * (z.1 - z.2)⟩ := by
-  rw [AlgEquiv.symm_apply_eq, algEquivProdOfSq_apply]
-  ext <;> simp only [mul_assoc, Units.mul_inv_cancel_left]
-  · linear_combination -z.1 * invOf_mul_self (2 : R)
-  · linear_combination -z.2 * invOf_mul_self (2 : R)
+  rw [algEquivProdOfSq, algEquivProdOfRoots_symm_apply]
+  have hmul : (u : R) * (u⁻¹ : Rˣ) = 1 := Units.mul_inv u
+  have hinv : (((unitOfInvertible (2 : R) * u)⁻¹ : Rˣ) : R) = (u⁻¹ : Rˣ) * ⅟(2 : R) := by
+    rw [mul_inv_rev, Units.val_mul, val_inv_unitOfInvertible]
+  ext
+  · dsimp only
+    rw [hinv]
+    linear_combination ⅟(2 : R) * (z.1 + z.2) * hmul
+  · dsimp only
+    rw [hinv]
+    ring
 
-/-- In the unit-square splitting, the norm is the product of the two coordinates. -/
-theorem norm_eq_fst_mul_snd_algEquivProdOfSq [Invertible (2 : R)] {a : R} (u : Rˣ)
-    (ha : a = (u : R) ^ 2) (z : QuadraticAlgebra R a 0) :
-    norm z = (algEquivProdOfSq u ha z).1 * (algEquivProdOfSq u ha z).2 := by
-  rw [algEquivProdOfSq_apply, norm_def]
-  linear_combination (-z.im * z.im) * ha
-
-/-- In the unit-square splitting, the trace is the sum of the two coordinates. -/
-theorem trace_eq_fst_add_snd_algEquivProdOfSq [Invertible (2 : R)] {a : R} (u : Rˣ)
-    (ha : a = (u : R) ^ 2) (z : QuadraticAlgebra R a 0) :
-    trace z = (algEquivProdOfSq u ha z).1 + (algEquivProdOfSq u ha z).2 := by
-  rw [algEquivProdOfSq_apply, trace_def]
+/-- Under any injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R`, the norm is the
+product of the two coordinates. -/
+theorem norm_eq_fst_mul_snd_of_algHom_prod {F : Type*} {a b : R}
+    [FunLike F (QuadraticAlgebra R a b) (R × R)]
+    [AlgHomClass F R (QuadraticAlgebra R a b) (R × R)]
+    (f : F) (hf : Function.Injective f) (z : QuadraticAlgebra R a b) :
+    norm z = (f z).1 * (f z).2 := by
+  let g : QuadraticAlgebra R a b →ₐ[R] QuadraticAlgebra R 0 1 :=
+    algEquivProdOfIdempotent.symm.toAlgHom.comp (AlgHom.ofClass f)
+  rw [← norm_algHom g (algEquivProdOfIdempotent.symm.injective.comp hf) z]
+  simp [g, norm_def]
   ring
 
-/-- The unit-square splitting turns the quadratic involution into the exchange of the two
-factors. -/
-theorem algEquivProdOfSq_star [Invertible (2 : R)] {a : R} (u : Rˣ)
-    (ha : a = (u : R) ^ 2) (z : QuadraticAlgebra R a 0) :
-    algEquivProdOfSq u ha (star z) = (algEquivProdOfSq u ha z).swap := by
-  ext <;> simp [sub_eq_add_neg]
+/-- Under any injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R`, the trace is the
+sum of the two coordinates. -/
+theorem trace_eq_fst_add_snd_of_algHom_prod {F : Type*} {a b : R}
+    [FunLike F (QuadraticAlgebra R a b) (R × R)]
+    [AlgHomClass F R (QuadraticAlgebra R a b) (R × R)]
+    (f : F) (hf : Function.Injective f) (z : QuadraticAlgebra R a b) :
+    trace z = (f z).1 + (f z).2 := by
+  let g : QuadraticAlgebra R a b →ₐ[R] QuadraticAlgebra R 0 1 :=
+    algEquivProdOfIdempotent.symm.toAlgHom.comp (AlgHom.ofClass f)
+  rw [← trace_algHom g (algEquivProdOfIdempotent.symm.injective.comp hf) z]
+  simp [g, trace_def]
+  ring
+
+/-- Any injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R` turns the quadratic
+involution into exchanging the two factors. -/
+theorem algHom_prod_star_eq_swap {F : Type*} {a b : R}
+    [FunLike F (QuadraticAlgebra R a b) (R × R)]
+    [AlgHomClass F R (QuadraticAlgebra R a b) (R × R)]
+    (f : F) (hf : Function.Injective f) (z : QuadraticAlgebra R a b) :
+    f (star z) = (f z).swap := by
+  let g : QuadraticAlgebra R a b →ₐ[R] QuadraticAlgebra R 0 1 :=
+    algEquivProdOfIdempotent.symm.toAlgHom.comp (AlgHom.ofClass f)
+  have h := congrArg algEquivProdOfIdempotent
+    (algHom_star g (algEquivProdOfIdempotent.symm.injective.comp hf) z)
+  simpa [g, Prod.swap] using h
 
 end QuadraticAlgebra

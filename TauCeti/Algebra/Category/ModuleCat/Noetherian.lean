@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.RingTheory.Noetherian.Defs
 
 import Mathlib.Algebra.Category.ModuleCat.Subobject
+import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Subobject.Equivalence
 
 /-!
@@ -19,7 +20,8 @@ A bundled module is a Noetherian object of `ModuleCat R` (Mathlib's `IsNoetheria
 subobjects satisfy the ascending chain condition) exactly when it is a Noetherian module, since
 `ModuleCat.subobjectModule M` identifies its subobjects with its submodules
 (`ModuleCat.isNoetherianObject_iff`). This is the Noetherian counterpart of
-`ModuleCat.isArtinianObject_iff`.
+`ModuleCat.isArtinianObject_iff`. Over a Noetherian ring the object property is equivalent to
+finite generation (`ModuleCat.isNoetherianObject_iff_finite`).
 -/
 
 public section
@@ -38,5 +40,12 @@ variable {R : Type v} [Ring R]
 theorem isNoetherianObject_iff (M : ModuleCat.{u} R) :
     IsNoetherianObject M ↔ IsNoetherian R M := by
   rw [isNoetherianObject_iff_of_orderIso (subobjectModule M), isNoetherian_iff]
+
+/-- Over a Noetherian ring, the Noetherian objects of the module category are exactly
+the finitely generated modules. -/
+theorem isNoetherianObject_iff_finite [IsNoetherianRing R] (M : ModuleCat.{u} R) :
+    isNoetherianObject M ↔ Module.Finite R M :=
+  (isNoetherianObject.is_iff M).symm.trans <| (isNoetherianObject_iff M).trans
+    ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
 
 end ModuleCat

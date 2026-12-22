@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Exact.LongSequence
+import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Logic.Function.BijectiveUpTo
 
 /-!
@@ -326,20 +327,6 @@ lemma bijective_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
       (hg₃ := exact_precompLinearMap_mk₀_g_f σ hS (n + 1))
       (hi₁ := (h₂ n).surjective) (hi₂ := h₁ n) (hi₄ := h₂ (n + 1)) (hi₅ := (h₁ (n + 1)).injective)
 
-/-- The long exact sequence in `ExtWithAction σ` induced by a short exact sequence `hS`. -/
-private noncomputable def longExactSeq {B' : Type*} [Semiring B'] {G' : C} (σ' : B' →+* End G')
-    {S : ShortComplex C} (hS : S.ShortExact) : TauCeti.LongExactSeq where
-  A n := ExtWithAction σ' S.X₃ n
-  B n := ExtWithAction σ' S.X₂ n
-  C n := ExtWithAction σ' S.X₁ n
-  f n := (precompLinearMap σ' (mk₀ S.g) (zero_add n)).toAddMonoidHom
-  g n := (precompLinearMap σ' (mk₀ S.f) (zero_add n)).toAddMonoidHom
-  δ n := (precompLinearMap σ' hS.extClass (add_comm 1 n)).toAddMonoidHom
-  exact_f_g n := exact_precompLinearMap_mk₀_g_f σ' hS n
-  exact_g_delta n := exact_precompLinearMap_mk₀_f_extClass σ' hS n
-  exact_delta_f n := exact_precompLinearMap_extClass_mk₀_g σ' hS n
-  injective_f := have := hS.epi_g; precomp_mk₀_injective_of_epi G' S.g
-
 /-- The long exact sequence in `M ⊗[A] ExtWithAction ρ` induced by a short exact sequence `hS`
 for a flat `A`-module `M`. -/
 private noncomputable def longExactSeq_lTensor {A' : Type*} [CommRing A'] (M' : Type*)
@@ -366,7 +353,7 @@ lemma bijectiveUpTo_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) 
     (h₁ : TauCeti.BijectiveUpTo (fun n ↦ (φ S.X₁ n : _ → _)) r) :
     TauCeti.BijectiveUpTo (fun n ↦ (φ S.X₃ n : _ → _)) (r + 1) :=
   TauCeti.LongExactSeq.IsHom.four_lemma
-    (L := longExactSeq_lTensor M ρ hS) (L' := longExactSeq σ hS)
+    (L := longExactSeq_lTensor M ρ hS) (L' := hS.extContravariantLongExactSeq G)
     { comm_f_apply := fun n x ↦ DFunLike.congr_fun (hφ (mk₀ S.g) (zero_add n)) x
       comm_g_apply := fun n x ↦ DFunLike.congr_fun (hφ (mk₀ S.f) (zero_add n)) x
       comm_delta_apply := fun n x ↦ DFunLike.congr_fun (hφ hS.extClass (add_comm 1 n)) x }

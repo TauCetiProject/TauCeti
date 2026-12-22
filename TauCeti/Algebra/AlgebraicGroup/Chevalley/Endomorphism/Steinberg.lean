@@ -183,7 +183,7 @@ Chevalley sign `ε_α` of `σ`. -/
   (t.isStandard_chevalleyGraphAut ht hσ K).rootParamHom_eq_of_map_rootSubgroupPoints fun u => by
     simp
 
-variable [RootableBy Kˣ ℕ]
+variable [IsRootableBy Kˣ ℕ]
 
 /-- The scaling unit of the graph automorphism at `α` is the Chevalley sign `ε_α` of `σ`. -/
 @[simp] theorem IsStandard.rootUnit_chevalleyGraphAut (α : Fin t.numRoots) :

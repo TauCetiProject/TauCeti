@@ -10,20 +10,22 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Idempotents
+import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.Connected.Translation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Descent
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Normality of the identity component
 
-Let `H` be a commutative Hopf algebra of finite type over an algebraically closed field. The
-connected component of the counit point is preserved by conjugation, so its defining Hopf ideal
-is normal.
+Let `H` be a commutative Hopf algebra of finite type over a field. The connected component of the
+counit point is preserved by conjugation, so its defining Hopf ideal is normal. No smoothness or
+perfectness hypothesis is needed.
 
-The proof first constructs the homeomorphism of `Spec H` induced by conjugation by a rational
-point, using inversion and right translation. It then tests the universal conjugate of the
-component idempotent on algebraically closed points of
+Over an algebraically closed field, the proof first constructs the homeomorphism of `Spec H`
+induced by conjugation by a rational point, using inversion and right translation. It then tests
+the universal conjugate of the component idempotent on algebraically closed points of
 
 ```text
 H ⊗[k] (H / I),
@@ -32,6 +34,11 @@ H ⊗[k] (H / I),
 where `I` cuts out the identity component. Conjugation preserves that component, so every such
 evaluation is one. The affine Nullstellensatz and idempotence promote this pointwise calculation
 to membership in `H ⊗ I`.
+
+Over a general field `k`, the formation of the identity component commutes with extension to an
+algebraic closure (`TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal`), and
+normality of a closed subgroup descends along field extensions
+(`TauCeti.CommHopfAlgCat.isNormal_of_baseChangeHopfIdeal`).
 
 ## Main declaration
 
@@ -184,11 +191,9 @@ private theorem map_id_quotient_conjugation_componentIdempotent_eq_one
   rw [hleft, hright, toConv_ofConv] at hcomp
   exact hcomp.trans heval
 
-/-- The Hopf ideal cutting out the identity component is normal: its coordinate ideal is stable
-under conjugation. Consequently it may be used in the normal fppf quotient construction. -/
-theorem isNormal_identityComponentHopfIdeal :
-    letI : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-    letI : LocallyConnectedSpace (PrimeSpectrum H) := inferInstance
+/-- Over an algebraically closed field, the Hopf ideal cutting out the identity component is
+normal. This is the geometric case, from which the general one descends. -/
+private theorem isNormal_identityComponentHopfIdeal_of_isAlgClosed :
     (identityComponentHopfIdeal (k := k) (H := H)).IsNormal := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   let _ : LocallyConnectedSpace (PrimeSpectrum H) := inferInstance
@@ -226,5 +231,19 @@ theorem isNormal_identityComponentHopfIdeal :
     rw [Ideal.ker_tensorProduct_map_id_quotient]
   rw [hker_eq] at hmem
   exact hmem
+
+omit [IsAlgClosed k] in
+/-- **The identity component is a normal subgroup.** For an affine group of finite type over a
+field, the Hopf ideal cutting out the identity component is normal: its coordinate ideal is stable
+under conjugation. Consequently it may be used in the normal fppf quotient construction. No
+smoothness or perfectness hypothesis is needed. -/
+theorem isNormal_identityComponentHopfIdeal :
+    (identityComponentHopfIdeal (k := k) (H := H)).IsNormal := by
+  -- Normality descends from the algebraic closure, where the identity component of the base
+  -- change is the base change of the identity component.
+  apply CommHopfAlgCat.isNormal_of_baseChangeHopfIdeal (K := AlgebraicClosure k)
+    (H := CommHopfAlgCat.of k H)
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal]
+  exact isNormal_identityComponentHopfIdeal_of_isAlgClosed
 
 end TauCeti.HopfAlgebra

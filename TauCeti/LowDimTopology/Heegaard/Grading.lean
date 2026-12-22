@@ -695,7 +695,7 @@ theorem T_smul_mem_infinityGradedPiece {q : ℚ} {c : H.Generator →₀ R[T;T�
     (T m : R[T;T⁻¹]) • c ∈ H.infinityGradedPiece R gr (q - 2 * m) := by
   rw [mem_infinityGradedPiece_iff] at hc ⊢
   intro x k hk
-  rw [Finsupp.smul_apply, smul_eq_mul, T_mul, coeff_mul_T] at hk
+  rw [smul_apply, smul_eq_mul, T_mul, coeff_mul_T] at hk
   have := hc x (k - m) hk
   push_cast at this
   linarith
@@ -706,7 +706,7 @@ theorem X_smul_mem_infinityGradedPiece {q : ℚ} {c : H.Generator →₀ R[T;T�
     (X : R[X]) • c ∈ H.infinityGradedPiece R gr (q - 2) := by
   have hX : (X : R[X]) • c = (T 1 : R[T;T⁻¹]) • c := by
     ext x
-    simp only [Finsupp.smul_apply, X_smul_eq_T_one_mul, smul_eq_mul]
+    simp only [smul_apply, X_smul_eq_T_one_mul, smul_eq_mul]
   simpa [hX] using T_smul_mem_infinityGradedPiece hc 1
 
 /-- **The inclusion of `CF⁻` into `CF^∞` has degree `0`.** -/

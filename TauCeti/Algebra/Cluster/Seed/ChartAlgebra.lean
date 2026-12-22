@@ -365,13 +365,13 @@ omit [Fintype I] [DecidableEq I] in
 /-- The allowed chart exponents with the mutable coordinate at `row k` omitted. -/
 noncomputable def exchangeCoefficientExponents (S : Set {i : I // i ∉ Set.range row})
     (k : K) : AddSubmonoid (I →₀ ℤ) :=
-  chartExponents row S ⊓ (Finsupp.applyAddHom (row k)).ker.toAddSubmonoid
+  chartExponents row S ⊓ (FunLike.evalAddMonoidHom _ (row k)).ker.toAddSubmonoid
 
 omit [Fintype I] [DecidableEq I] in
 /-- The exchange coefficient exponents are the chart exponents whose `row k` entry is zero. -/
 theorem exchangeCoefficientExponents_def (S : Set {i : I // i ∉ Set.range row}) (k : K) :
     exchangeCoefficientExponents S k =
-      chartExponents row S ⊓ (Finsupp.applyAddHom (row k)).ker.toAddSubmonoid :=
+      chartExponents row S ⊓ (FunLike.evalAddMonoidHom _ (row k)).ker.toAddSubmonoid :=
   (rfl)
 
 omit [Fintype I] [DecidableEq I] in

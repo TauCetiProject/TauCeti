@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DualJacobiTrudi
 
 /-!
@@ -41,11 +42,20 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
   `m ≥ 0`, and `0` for `m < 0`.
 * `TauCeti.SymmetricFunction.esymmInt R m`: the elementary symmetric function `e_m` for `m ≥ 0`,
   and `0` for `m < 0`.
+* `TauCeti.SymmetricFunction.hsymmToeplitz R n`: the Toeplitz matrix `(h_(j - i))_(0 ≤ i, j < n)`.
+* `TauCeti.SymmetricFunction.esymmToeplitz R n`: the signed Toeplitz matrix
+  `((-1)^(j - i) e_(j - i))_(0 ≤ i, j < n)`.
 * `TauCeti.stableOmega R n`: the degree-`n` linear involution induced by `ω`, sending `s_μ` to
   `s_(μᵗ)`.
 
 ## Main results
 
+* `TauCeti.SymmetricFunction.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt`: the integer-indexed
+  `h`--`e` relation `∑_(k = i)^j h_(k - i) (-1)^(j - k) e_(j - k) = δ_(ij)` in `Λ_R`.
+* `TauCeti.SymmetricFunction.hsymmToeplitz_mul_esymmToeplitz`: the two Toeplitz matrices are
+  inverse to each other.
+* `TauCeti.SymmetricFunction.det_esymmToeplitz`: the signed elementary Toeplitz matrix has
+  determinant `1`.
 * `TauCeti.SymmetricFunction.of_stableSchur_eq_det_hsymmInt`,
   `TauCeti.SymmetricFunction.of_stableSchur_shapePartition_eq_det_hsymmInt`: **the Jacobi--Trudi
   identity** `s_μ = det (h_(μᵢ - i + j))` in `Λ_R`.
@@ -64,8 +74,9 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
 * `TauCeti.SymmetricFunction.of_stableSchur_singletonSecondRow_eq_hsymm`,
   `TauCeti.SymmetricFunction.of_stableSchur_conjugate_singletonSecondRow_eq_esymm`:
   `s_{(n + 1, 1)} = h_{n + 1} h₁ - h_{n + 2}` and `s_{(2, 1ⁿ)} = e_{n + 1} e₁ - e_{n + 2}`.
-* `TauCeti.SymmetricFunction.omega_of`, `TauCeti.SymmetricFunction.omega_apply`,
-  `TauCeti.SymmetricFunction.lmap_stableOmega`: `ω` acts degree by degree as `TauCeti.stableOmega`.
+* `TauCeti.SymmetricFunction.omega_comp_lof`, `TauCeti.SymmetricFunction.omega_of`,
+  `TauCeti.SymmetricFunction.omega_apply`, `TauCeti.SymmetricFunction.lmap_stableOmega`: `ω` acts
+  degree by degree as `TauCeti.stableOmega`.
 * `TauCeti.stableOmega_stableSchur`, `TauCeti.stableOmega_stableEsymm`,
   `TauCeti.stableOmega_stableHsymm`, `TauCeti.stableOmega_stablePsum`,
   `TauCeti.stableOmega_stablePsumPart`, `TauCeti.stableOmega_stableSymmetricMul`,
@@ -193,6 +204,88 @@ theorem map_esymmInt {S : Type*} [CommSemiring S] (f : R →+* S) (m : ℤ) :
   split_ifs <;> simp
 
 end CommSemiring
+
+/-! ### The `h`--`e` convolution and the `h` and signed `e` Toeplitz matrices -/
+
+section ToeplitzSemiring
+
+variable (R : Type*) [CommSemiring R]
+
+/-- The **Toeplitz matrix of complete homogeneous symmetric functions**
+`(h_{j - i})_{0 ≤ i, j < n}`, with negative indices read as `0`. -/
+noncomputable def hsymmToeplitz (n : ℕ) : Matrix (Fin n) (Fin n) (SymmetricFunction R) :=
+  Matrix.of fun i j => hsymmInt R (((j : ℕ) : ℤ) - (i : ℕ))
+
+/-- The entry of `TauCeti.SymmetricFunction.hsymmToeplitz` at `(i, j)`. -/
+@[simp]
+theorem hsymmToeplitz_apply (n : ℕ) (i j : Fin n) :
+    hsymmToeplitz R n i j = hsymmInt R (((j : ℕ) : ℤ) - (i : ℕ)) := by
+  simp [hsymmToeplitz]
+
+end ToeplitzSemiring
+
+section Toeplitz
+
+variable (R : Type*) [CommRing R]
+
+/-- **The integer-indexed `h`--`e` convolution** in `Λ_R`:
+`∑_{k = i}^{j} h_{k - i} · (-1)^{j - k} e_{j - k} = δ_{ij}`, the sum being empty for `j < i`. -/
+theorem sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt {i j : ℕ} :
+    ∑ k ∈ Finset.Icc i j,
+        hsymmInt R ((k : ℤ) - i) *
+          ((-1 : SymmetricFunction R) ^ ((j : ℤ) - k).toNat * esymmInt R ((j : ℤ) - k)) =
+      if i = j then 1 else 0 := by
+  refine ext_specialization fun d => ?_
+  rw [apply_ite (specialization R d), map_one, map_zero,
+    ← TauCeti.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt (σ := Fin d) R]
+  simp
+
+/-- The **signed Toeplitz matrix of elementary symmetric functions**
+`((-1)^{j - i} e_{j - i})_{0 ≤ i, j < n}`, with negative indices read as `0`. -/
+noncomputable def esymmToeplitz (n : ℕ) : Matrix (Fin n) (Fin n) (SymmetricFunction R) :=
+  Matrix.of fun i j =>
+    (-1 : SymmetricFunction R) ^ (((j : ℕ) : ℤ) - (i : ℕ)).toNat * esymmInt R ((j : ℕ) - (i : ℕ))
+
+/-- The entry of `TauCeti.SymmetricFunction.esymmToeplitz` at `(i, j)`. -/
+@[simp]
+theorem esymmToeplitz_apply (n : ℕ) (i j : Fin n) :
+    esymmToeplitz R n i j =
+      (-1 : SymmetricFunction R) ^ (((j : ℕ) : ℤ) - (i : ℕ)).toNat *
+        esymmInt R ((j : ℕ) - (i : ℕ)) := by
+  simp [esymmToeplitz]
+
+/-- The sign of an entry of the signed elementary Toeplitz matrix may be written as
+`(-1)^{i + j}`: the two agree on and above the diagonal, and below it the entry vanishes. -/
+theorem esymmToeplitz_apply_eq_neg_one_pow_add_mul (n : ℕ) (i j : Fin n) :
+    esymmToeplitz R n i j =
+      (-1 : SymmetricFunction R) ^ ((i : ℕ) + j) * esymmInt R ((j : ℕ) - (i : ℕ)) := by
+  rw [esymmToeplitz_apply]
+  rcases le_or_gt (i : ℕ) j with hij | hij
+  · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hij
+    rw [show (((j : ℕ) : ℤ) - (i : ℕ)).toNat = d by omega,
+      show (i : ℕ) + j = d + 2 * i by omega]
+    simp [pow_add, pow_mul]
+  · rw [esymmInt_of_neg (by omega), mul_zero, mul_zero]
+
+/-- The signed Toeplitz matrix `((-1)^{j - i} e_{j - i})` is upper unitriangular, so its
+determinant is `1`. -/
+@[simp]
+theorem det_esymmToeplitz (n : ℕ) : (esymmToeplitz R n).det = 1 := by
+  rw [Matrix.det_of_isUpperTriangular fun i j (h : j < i) ↦ by
+    rw [esymmToeplitz_apply, esymmInt_of_neg (by have := Fin.lt_def.mp h; omega), mul_zero]]
+  exact Finset.prod_eq_one fun i _ ↦ by simp
+
+/-- **The Toeplitz matrices of `h` and signed `e` are inverse** in `Λ_R`:
+`(h_{j - i}) · ((-1)^{j - i} e_{j - i}) = 1`. This is the matrix form of the `h`--`e` convolution
+`TauCeti.SymmetricFunction.sum_Icc_hsymmInt_mul_neg_one_pow_mul_esymmInt`, and follows from its
+finite-variable version `TauCeti.hsymmToeplitz_mul_esymmToeplitz` by specialization. -/
+theorem hsymmToeplitz_mul_esymmToeplitz (n : ℕ) :
+    hsymmToeplitz R n * esymmToeplitz R n = 1 := by
+  refine Matrix.ext fun i j => ext_specialization fun d => ?_
+  have h := congrFun (congrFun (TauCeti.hsymmToeplitz_mul_esymmToeplitz (Fin d) R n) i) j
+  simpa [Matrix.mul_apply, Matrix.one_apply, apply_ite (specialization R d)] using h
+
+end Toeplitz
 
 /-! ### The Jacobi--Trudi identities and `ω(s_μ) = s_(μᵗ)` -/
 
@@ -415,6 +508,14 @@ theorem stableSchurBasis_repr_stableOmega {n : ℕ} (f : stableSymmetricSubmodul
 
 namespace SymmetricFunction
 
+/-- **`ω` preserves the grading, as linear maps**: on the degree-`n` component of `Λ_R`, `ω` acts
+as `TauCeti.stableOmega R n`. -/
+theorem omega_comp_lof (n : ℕ) :
+    (omega R).toLinearMap ∘ₗ DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n =
+      DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n ∘ₗ
+        (stableOmega R n).toLinearMap :=
+  (stableSchurBasis R n).ext fun μ => by simp [DirectSum.lof_eq_of]
+
 /-- **`ω` preserves the grading**: on a symmetric function `f` of degree `n`, `ω` acts in degree
 `n` by `TauCeti.stableOmega R n`.
 
@@ -423,11 +524,8 @@ Not a `simp` lemma: `TauCeti.SymmetricFunction.omega_of_stableEsymm`,
 and `TauCeti.SymmetricFunction.omega_of_stableSchur` rewrite `omega` directly on the standard
 families without passing through `TauCeti.stableOmega`. -/
 theorem omega_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
-    omega R (DirectSum.of _ n f) = DirectSum.of _ n (stableOmega R n f) := by
-  have h : (omega R).toLinearMap.comp (DirectSum.lof R ℕ _ n) =
-      (DirectSum.lof R ℕ _ n).comp (stableOmega R n).toLinearMap :=
-    (stableSchurBasis R n).ext fun μ => by simp [DirectSum.lof_eq_of]
-  exact DFunLike.congr_fun h f
+    omega R (DirectSum.of _ n f) = DirectSum.of _ n (stableOmega R n f) :=
+  DFunLike.congr_fun (omega_comp_lof R n) f
 
 /-- **As a linear map on `Λ_R`, `ω` is the direct sum of the degreewise maps
 `TauCeti.stableOmega R n`.** -/

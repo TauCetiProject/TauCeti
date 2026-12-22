@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
+import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Landen
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
@@ -78,6 +79,8 @@ identity turn the first forms for `θ₁` and `θ₄` into the second forms, and
 * `TauCeti.deriv_jacobiThetaTwo_mul_jacobiThetaFour_sub`:
   `θ₂′(z) θ₄(z) - θ₂(z) θ₄′(z) = -θ₃²(0) θ₁(z) θ₃(z)`.
 * `TauCeti.hasDerivAt_jacobiThetaTwo_div_jacobiThetaFour`: the derivative of `θ₂/θ₄`.
+* `TauCeti.jacobiThetaFour_mul_deriv_deriv_sub_deriv_sq`: the second logarithmic derivative of
+  `θ₄`, `θ₄²(0)(θ₄θ₄′′ - θ₄′²)(z) = θ₄²(z)θ₄(0)θ₄′′(0) - θ₁²(z)θ₁′²(0)`.
 
 All the identities hold for every `τ`: for `τ.im ≤ 0` the four theta functions are the junk value
 `0`. In the derivative of `θ₂/θ₄` the hypothesis `θ₄(z|τ) ≠ 0` forces `0 < τ.im`.
@@ -105,6 +108,9 @@ whose proofs from Watson's identities and the Landen products are adapted from
   pp. 9–11.
 * NIST *Digital Library of Mathematical Functions*, 20.7.6–20.7.10 and 20.7.25,
   <https://dlmf.nist.gov/20.7>.
+* The second derivative of the `θ₄` addition formula is adapted from B. Braams, `lean-DLMF`,
+  `DLMF/JacobiElliptic/Related/EpsilonTheta.lean` (`thetaFour_second_relation`),
+  <https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -504,5 +510,53 @@ theorem hasDerivAt_jacobiThetaTwo_div_jacobiThetaFour {z τ : ℂ} (hz : jacobiT
   rw [← deriv_jacobiThetaTwo_mul_jacobiThetaFour_sub]
   exact (differentiable_jacobiThetaTwo hτ z).hasDerivAt.div
     (differentiable_jacobiThetaFour hτ z).hasDerivAt hz
+
+/-! ### The second logarithmic derivative of `θ₄` -/
+
+/-- **The second logarithmic derivative of `θ₄`**: for all `z` and `τ`, with primes for derivatives
+in `z`, `θ₄²(0)(θ₄(z)θ₄′′(z) - θ₄′(z)²) = θ₄²(z)θ₄(0)θ₄′′(0) - θ₁²(z)θ₁′(0)²`. It is the
+addition formula `θ₄(z + w)θ₄(z - w)θ₄²(0) = θ₄²(z)θ₄²(w) - θ₁²(z)θ₁²(w)` differentiated twice
+in `w` at `w = 0`. For `τ.im ≤ 0` both sides are `0`. -/
+theorem jacobiThetaFour_mul_deriv_deriv_sub_deriv_sq (z τ : ℂ) :
+    jacobiThetaFour 0 τ ^ 2 * (jacobiThetaFour z τ * deriv (deriv (jacobiThetaFour · τ)) z -
+        deriv (jacobiThetaFour · τ) z ^ 2) =
+      jacobiThetaFour z τ ^ 2 * jacobiThetaFour 0 τ * deriv (deriv (jacobiThetaFour · τ)) 0 -
+        jacobiThetaOne z τ ^ 2 * deriv (jacobiThetaOne · τ) 0 ^ 2 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [jacobiThetaFour_undef _ hτ, jacobiThetaOne_undef _ hτ]
+  set f := (jacobiThetaFour · τ)
+  set g := (jacobiThetaOne · τ)
+  have hf : Differentiable ℂ f := differentiable_jacobiThetaFour hτ
+  have hg : Differentiable ℂ g := differentiable_jacobiThetaOne hτ
+  have f1 (x : ℂ) := (hf x).hasDerivAt
+  have f2 (x : ℂ) := (hf.deriv x).hasDerivAt
+  have g1 (x : ℂ) := (hg x).hasDerivAt
+  have g2 (x : ℂ) := (hg.deriv x).hasDerivAt
+  have hf0 : deriv f 0 = 0 := Function.Even.deriv_zero fun x ↦ jacobiThetaFour_neg x τ
+  have hg0 : g 0 = 0 := jacobiThetaOne_zero τ
+  -- first derivatives in `w` of both sides of the addition formula
+  have hL (w : ℂ) : HasDerivAt (fun w ↦ f (z + w) * f (z - w) * f 0 ^ 2)
+      ((deriv f (z + w) * f (z - w) - f (z + w) * deriv f (z - w)) * f 0 ^ 2) w := by
+    convert (((f1 (z + w)).comp_const_add z w).mul ((f1 (z - w)).comp_const_sub z w)).mul_const
+      (f 0 ^ 2) using 1
+    ring
+  have hR (w : ℂ) : HasDerivAt (fun w ↦ f z ^ 2 * f w ^ 2 - g z ^ 2 * g w ^ 2)
+      (f z ^ 2 * (2 * f w * deriv f w) - g z ^ 2 * (2 * g w * deriv g w)) w := by
+    convert (((f1 w).pow 2).const_mul (f z ^ 2)).sub (((g1 w).pow 2).const_mul (g z ^ 2)) using 1
+    simp only [Nat.cast_ofNat]
+    ring
+  have hLR : (fun w ↦ (deriv f (z + w) * f (z - w) - f (z + w) * deriv f (z - w)) * f 0 ^ 2) =
+      fun w ↦ f z ^ 2 * (2 * f w * deriv f w) - g z ^ 2 * (2 * g w * deriv g w) :=
+    funext fun w ↦ (hL w).unique ((hR w).congr_of_eventuallyEq (.of_forall fun w ↦ by
+      simpa [f, g] using jacobiThetaFour_add_mul_jacobiThetaFour_sub' z w τ))
+  -- second derivatives at `w = 0`
+  have hL2 := ((((f2 (z + 0)).comp_const_add z 0).mul ((f1 (z - 0)).comp_const_sub z 0)).sub
+    (((f1 (z + 0)).comp_const_add z 0).mul ((f2 (z - 0)).comp_const_sub z 0))).mul_const
+    (f 0 ^ 2)
+  have hR2 := ((((f1 0).const_mul 2).mul (f2 0)).const_mul (f z ^ 2)).sub
+    ((((g1 0).const_mul 2).mul (g2 0)).const_mul (g z ^ 2))
+  have h := hL2.unique (hR2.congr_of_eventuallyEq (.of_forall fun w ↦ congrFun hLR w))
+  simp only [add_zero, sub_zero, hf0, hg0] at h
+  linear_combination h / 2
 
 end TauCeti

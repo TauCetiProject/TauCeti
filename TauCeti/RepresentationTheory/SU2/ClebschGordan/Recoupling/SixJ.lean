@@ -19,6 +19,11 @@ import TauCeti.RepresentationTheory.SU2.ClebschGordan.SpecialValues
 * `TauCeti.SU2.recouplingCoefficient_eq_sixJ`: **the recoupling theorem** [Edmonds, (6.1.5)],
   `((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M) =
   (-1)^{j₁ + j₂ + j₃ + J} √((2j₁₂ + 1)(2j₂₃ + 1)) {j₁ j₂ j₁₂; j₃ J j₂₃}` for every `M`.
+* `TauCeti.SU2.sum_sixJ_mul_sixJ`: **the orthogonality of the 6-j symbols** [Edmonds, (6.2.9)],
+  `Σ_{j₃} (2j₃ + 1)(2l₃ + 1) {j₁ j₂ j₃; l₁ l₂ l₃} {j₁ j₂ j₃; l₁ l₂ l₃'} = δ_{l₃ l₃'}` for admissible
+  `(j₁, l₂, l₃)` and `(l₁, j₂, l₃)`, the orthogonality of the recoupling matrix
+  (`TauCeti.SU2.sum_recouplingCoefficient_mul_recouplingCoefficient`) through the recoupling
+  theorem.
 
 ## Proof
 
@@ -27,8 +32,8 @@ in `j₁₂`, whose coefficient of `j₁₂ - 1` is positive, so they agree once
 the range of `j₁₂`. For the 6-j symbol the recursion is
 `TauCeti.SU2.sixJRecursion_sixJDivTriangle_eq_zero`. When `j₁ + j₂ ≤ j₃ + J` the top is the
 stretched `j₁₂ = j₁ + j₂`: there the recoupling coefficient is a quotient `C₂ C₃ / C₁` of three
-Clebsch–Gordan coefficients (`TauCeti.SU2.recouplingCoefficient_mul_clebschGordan_right_top` at
-`m₁₂ = j₁₂`) and the 6-j symbol is a single term of Racah's sum. Otherwise the row symmetry
+Clebsch–Gordan coefficients (`TauCeti.SU2.sum_clebschGordan_mul_coupledRightCoeff` at
+`m₁₂ = j₁₂`, `M = J`) and the 6-j symbol is a single term of Racah's sum. Otherwise the row symmetry
 `TauCeti.SU2.recouplingCoefficient_swap_rows` exchanges `(j₁, j₂)` with `(j₃, J)`.
 
 ## Implementation notes
@@ -38,8 +43,8 @@ The recursion of the recoupling coefficient follows the operator argument of [SG
 vectors, so pairing the two gives the recursion. It is proved at `M = J`; by
 `TauCeti.SU2.recouplingCoefficient_eq_of_le` the recoupling coefficient is the same at every `M`.
 
-By `TauCeti.SU2.recouplingCoefficient_mul_clebschGordan_left_top` the recoupling coefficient at
-`M = J` is the projection of the left coupled vector at `m₁ = j₁` on the coefficients
+By `TauCeti.SU2.sum_clebschGordan_mul_coupledLeftCoeff` the recoupling coefficient at `M = J`, times
+a top coefficient, is the projection of the left coupled vector at `m₁ = j₁` on the coefficients
 `(j₂ m₂ j₃ m₃ | j₂₃ m₂₃)`. At `m₁ = j₁` and `M = J` both coefficients of the left coupled vector are
 single terms of Racah's sum [Edmonds, §3.6], so the vector has a closed form (the *profile*). The
 operator `2 J₂·J₃`, whose eigenvectors are the coefficients of spin `j₂₃`
@@ -66,11 +71,11 @@ states the theorem without admissibility hypotheses.
 ## References
 
 * [Edmonds] A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press,
-  1957, §3.6 and §6.1, (6.1.5), p. 92.
+  1957, §3.6, §6.1, (6.1.5), p. 92, and (6.2.9), p. 96.
 * [SG] K. Schulten, R. G. Gordon, *Exact recursive evaluation of 3j- and 6j-coefficients for
   quantum-mechanical coupling of angular momenta*, J. Math. Phys. 16 (1975), 1961–1970, Appendix.
 * NIST Digital Library of Mathematical Functions, §34.4 (the 6-j symbol),
-  <https://dlmf.nist.gov/34.4>.
+  <https://dlmf.nist.gov/34.4>, and (34.5.14) (its orthogonality), <https://dlmf.nist.gov/34.5>.
 -/
 
 public section
@@ -635,7 +640,7 @@ private theorem sixJRecursion_recouplingCoefficientDivTriangle_eq_zero_of_isTria
       triangleCoefficient a b e' * triangleCoefficient e' c D) * clebschGordan a f D a l₀ D =
         ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
           clebschGordan b c f q r l₀ * leftTop a b c e' D q r := fun e' ↦ by
-    rw [div_mul_eq_mul_div, recouplingCoefficient_mul_clebschGordan_left_top, sum_div]
+    rw [div_mul_eq_mul_div, ← sum_clebschGordan_mul_coupledLeftCoeff, sum_div]
     refine sum_congr rfl fun q _ ↦ ?_
     rw [sum_div]
     refine sum_congr rfl fun r _ ↦ ?_
@@ -733,9 +738,8 @@ private theorem recouplingCoefficient_stretched_div {x y z u v w : ℕ} (hf : y 
       clebschGordan (x + y) (x + z) (y + z) (x + y) (z - u) w *
         clebschGordan (u + v) (y + z) (v + w) (u + v) w (v + w) /
           clebschGordan (u + v + (x + y)) (x + z) (v + w) (u + v + (x + y)) (z - u) (v + w) := by
-  have hE := recouplingCoefficient_mul_clebschGordan_right_top (u + v) (x + y) (x + z)
-    (u + v + (x + y)) (y + z) (v + w)
-  rw [show (v + w + (x + z) - (u + v + (x + y))) / 2 = z - u by omega] at hE
+  have hE := (sum_clebschGordan_mul_coupledRightCoeff (u + v) (x + y) (x + z)
+    (u + v + (x + y)) (y + z) (v + w) (v + w) (u + v + (x + y)) (z - u)).symm
   -- Only `(m₁, m₂) = (j₁, j₂)` contributes to the stretched coefficient at its top.
   rw [sum_eq_single (u + v) (fun p hp hpa ↦ sum_eq_zero fun q hq ↦ by
       rw [clebschGordan_eq_zero_of_ne (by simp only [mem_range] at hp hq; omega), zero_mul])
@@ -932,5 +936,43 @@ theorem recouplingCoefficient_eq_sixJ (d₁ d₂ d₃ d₁₂ d₂₃ D : ℕ) {
       recouplingCoefficient_eq_sixJ_of_le h.le ((isTriad_rotate _ _ _).1 h₁₂₃)
         ((isTriad_rotate _ _ _).1 ((isTriad_rotate _ _ _).1 h₁₂₃')) ((isTriad_rotate _ _ _).1 h₂₃),
       sixJ_swap_rows d₁ d₂ d₁₂ d₃ D d₂₃, show d₃ + D + d₁ + d₂ = d₁ + d₂ + d₃ + D by ring]
+
+/-! ### Orthogonality of the 6-j symbols -/
+
+/-- **Orthogonality of the 6-j symbols** [Edmonds, (6.2.9); DLMF 34.5.14]: for doubled spins with
+`(j₁, l₂, l₃)` and `(l₁, j₂, l₃)` admissible,
+`Σ_{j₃} (2j₃ + 1)(2l₃ + 1) {j₁ j₂ j₃; l₁ l₂ l₃} {j₁ j₂ j₃; l₁ l₂ l₃'} = δ_{l₃ l₃'}`, the sum over
+all `j₃ ≤ j₁ + j₂`. -/
+theorem sum_sixJ_mul_sixJ {a b d e f f' : ℕ} (h₁ : IsTriad a e f) (h₂ : IsTriad d b f) :
+    ∑ c ∈ range (a + b + 1),
+        ((c + 1) * (f + 1) : ℝ) * sixJ a b c d e f * sixJ a b c d e f' =
+      if f = f' then 1 else 0 := by
+  -- By the recoupling theorem each term is `√(2l₃ + 1)/√(2l₃' + 1)` times a product of two
+  -- recoupling coefficients, and the factor is `1` wherever the sum is nonzero.
+  have hterm (c : ℕ) : ((c + 1) * (f + 1) : ℝ) * sixJ a b c d e f * sixJ a b c d e f' =
+      Real.sqrt ((f : ℝ) + 1) / Real.sqrt ((f' : ℝ) + 1) *
+        (recouplingCoefficient a b d c f e e * recouplingCoefficient a b d c f' e e) := by
+    rw [recouplingCoefficient_eq_sixJ _ _ _ _ _ _ le_rfl,
+      recouplingCoefficient_eq_sixJ _ _ _ _ _ _ le_rfl,
+      Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity)]
+    have hs : ((-1 : ℝ) ^ ((a + b + d + e) / 2)) ^ 2 = 1 := by
+      rw [← pow_mul, mul_comm, (even_two_mul _).neg_one_pow]
+    have hf' : Real.sqrt ((f' : ℝ) + 1) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
+    -- Regroup into the squared sign, the squares of `√(2j₃ + 1)` and `√(2l₃ + 1)`, and
+    -- `√(2l₃' + 1)/√(2l₃' + 1)`; each of these is evaluated directly.
+    symm
+    trans ((-1 : ℝ) ^ ((a + b + d + e) / 2)) ^ 2 * Real.sqrt ((c : ℝ) + 1) ^ 2 *
+        Real.sqrt ((f : ℝ) + 1) ^ 2 * (Real.sqrt ((f' : ℝ) + 1) / Real.sqrt ((f' : ℝ) + 1)) *
+        (sixJ a b c d e f * sixJ a b c d e f')
+    · ring
+    · rw [hs, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), div_self hf']
+      ring
+  rw [sum_congr rfl fun c _ ↦ hterm c, ← mul_sum,
+    sum_recouplingCoefficient_mul_recouplingCoefficient ((isTriad_comm _ _ _).1 h₂)
+      ((isTriad_comm _ _ _).1 ((isTriad_rotate _ _ _).1 ((isTriad_rotate _ _ _).1 h₁))) le_rfl]
+  split_ifs with h
+  · subst h
+    exact (mul_one _).trans (div_self (Real.sqrt_pos.2 (by positivity)).ne')
+  · exact mul_zero _
 
 end TauCeti.SU2
