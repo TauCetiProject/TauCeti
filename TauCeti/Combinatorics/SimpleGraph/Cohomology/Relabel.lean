@@ -131,6 +131,7 @@ theorem firstCohomologyRelabel_comp {X : Type*} {I : SimpleGraph X}
 
 /-- For additive coefficients, relabelling the class of a cochain gives the class of its
 relabelling, the class being taken by the linear class map. -/
+@[simp]
 theorem firstCohomologyRelabel_mkLinear {R B : Type*} [Semiring R] [AddCommGroup B] [Module R B]
     (e : G ≃g H) (σ : Additive (G.oneCochains (Multiplicative B))) :
     Additive.ofMul (firstCohomologyRelabel (Multiplicative B) e

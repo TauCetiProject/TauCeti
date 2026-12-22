@@ -314,6 +314,7 @@ variable {W : Type*} {H' : SimpleGraph W} (φ : H ≃g H') {R A}
 simple-graph isomorphism, the orientation being transported along the induced multigraph
 isomorphism: the edge cochain of a relabelled dart cochain is the original edge cochain read
 through the inverse edge map. -/
+@[simp]
 theorem oneCochainsEquiv_oneCochainsRelabel [Semiring R] [Module R A]
     (σ : Additive (H.oneCochains (Multiplicative A))) :
     (φ.toGraphIso.orientationEquiv o).oneCochainsEquiv R A
@@ -328,7 +329,6 @@ theorem oneCochainsEquiv_oneCochainsRelabel [Semiring R] [Module R A]
 /-- The value-preserving identification commutes with relabelling first cohomology along a
 simple-graph isomorphism: the relabelled class of a dart cochain corresponds to the class of its
 edge cochain read through the inverse edge map, for the transported orientation. -/
-@[simp]
 theorem firstCohomologyEquiv_firstCohomologyRelabel_mkLinear [Ring R] [Module R A]
     (σ : Additive (H.oneCochains (Multiplicative A))) :
     (φ.toGraphIso.orientationEquiv o).firstCohomologyEquiv R A
