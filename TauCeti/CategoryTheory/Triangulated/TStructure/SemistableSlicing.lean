@@ -31,8 +31,9 @@ stability condition in Bridgeland's Proposition 5.3. It is stated for a class `P
 so that it applies both to stability functions and to weak stability functions.
 
 When `P` is the class of all nonzero objects of the heart and `φ` is `1`, the slices are the slices
-`t.heart.slice` of the heart (`CategoryTheory.Triangulated.TStructure.semistableSlice_one`), and the
-slicing is the slicing `t.slicing` of the t-structure.
+`t.heart.slice` of the heart
+(`CategoryTheory.Triangulated.TStructure.semistableSlice_not_isZero_const_one`), which are those of
+the slicing `t.slicing` of the t-structure.
 
 ## Main definitions
 
@@ -43,11 +44,13 @@ slicing is the slicing `t.slicing` of the t-structure.
 
 ## Main results
 
-* `CategoryTheory.Triangulated.TStructure.semistableSlice_iff_of_mem_Ioc`: for `ψ ∈ (0, 1]`, the
-  nonzero objects of the slice of phase `ψ` are the nonzero objects of `P` of phase `ψ`, when `P` is
-  closed under isomorphisms and has no nonzero morphisms to smaller phases.
-* `CategoryTheory.Triangulated.TStructure.exists_hnFiltration_semistableSlice`: a
-  Harder–Narasimhan filtration in the heart gives one in `C`, with respect to the slices.
+* `CategoryTheory.Triangulated.TStructure.semistableSlice_iff_exists_iso`: for `ψ ∈ (0, 1]`, the
+  nonzero objects of the slice of phase `ψ` are the nonzero objects isomorphic to an object of `P`
+  of phase `ψ`. They are the nonzero objects of `P` of phase `ψ` when `P` is closed under
+  isomorphisms and has no nonzero morphisms to smaller phases
+  (`CategoryTheory.Triangulated.TStructure.semistableSlice_iff_of_mem_Ioc`).
+* `CategoryTheory.Triangulated.TStructure.exists_hnFiltration_of_heart`: a Harder–Narasimhan
+  filtration in the heart gives one in `C`, whose phases are those of its nonzero factors.
 * `CategoryTheory.Triangulated.TStructure.nonempty_hnFiltration_semistableSlice`: every bounded
   object of `C` has a Harder–Narasimhan filtration with respect to the slices.
 * `CategoryTheory.Triangulated.TStructure.tStructure_semistableSlicing`: the t-structure at `0` of
@@ -61,10 +64,13 @@ slicing is the slicing `t.slicing` of the t-structure.
   *Stability conditions in families*, Publ. Math. IHÉS 133 (2021), Lemma 14.4, for weak stability
   functions.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
-  `0f72cbc2`, file `EquivalenceReverse.lean` of the folder
-  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Heart/` (MIT licence), which
-  builds slices and filtrations in `C` from a weak stability function on a heart. The definitions
-  here are different, and the statements and proofs are new.
+  `0f72cbc2`, files `Heart/EquivalenceReverse.lean`, `Heart/HomVanishing.lean` and
+  `HarderNarasimhan/Ambient.lean` of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/` (MIT licence), for the
+  slices `ambientPhasePredicate` given by a weak stability function on a heart, their shift and
+  hom-vanishing axioms, and the filtrations `toAmbientNormalizedHN` and
+  `ambientHN_exists_of_bounded`; the statements and proofs here are redone for a class `P` and a
+  phase `φ`, on Tau Ceti's filtrations.
 -/
 
 public section
@@ -109,7 +115,7 @@ instance (ψ : ℝ) : (t.semistableSlice P φ ψ).IsClosedUnderIsomorphisms wher
 /-- For the class of all nonzero objects of the heart, with constant phase `1`, the slices are the
 slices `t.heart.slice` of the heart. -/
 @[simp]
-theorem semistableSlice_one :
+theorem semistableSlice_not_isZero_const_one :
     t.semistableSlice (fun X ↦ ¬ IsZero X) (fun _ ↦ 1) = t.heart.slice := by
   ext ψ X
   rw [semistableSlice_def, slice_def]
@@ -133,6 +139,13 @@ lemma semistableSlice_shift_iff (ψ : ℝ) (a : ℤ) (X : C) :
     exact ⟨n - a, Y, hY, by push_cast; linarith,
       ⟨((shiftFunctorAdd' C a (n - a) n (by lia)).app X).symm ≪≫ e⟩⟩
 
+/-- The shift by `a` of the slice of phase `ψ` is the slice of phase `ψ - a`. -/
+@[simp]
+lemma semistableSlice_shift (ψ : ℝ) (a : ℤ) :
+    (t.semistableSlice P φ ψ).shift a = t.semistableSlice P φ (ψ - a) := by
+  ext X
+  rw [prop_shift_iff, ← t.semistableSlice_shift_iff P φ (ψ - a) a, sub_add_cancel]
+
 variable {P φ}
 
 /-- An object of `P` lies in the slice of its phase. -/
@@ -142,38 +155,45 @@ lemma semistableSlice_phase {X : t.heart.FullSubcategory} (hX : P X) :
 
 section Phase
 
-variable (hφ : ∀ X, P X → φ X ∈ Set.Ioc (0 : ℝ) 1) [P.HomVanishing φ]
+variable (hφ : ∀ X, P X → φ X ∈ Set.Ioc (0 : ℝ) 1)
 
 include hφ
 
-/-- For a phase `ψ ∈ (0, 1]`, the slice of phase `ψ` is made of the zero objects and of the objects
-of `P` of phase `ψ`, when `P` is closed under isomorphisms and there are no nonzero morphisms from
-an object of `P` to an object of `P` of smaller phase. -/
-lemma semistableSlice_iff_of_mem_Ioc [P.IsClosedUnderIsomorphisms] {ψ : ℝ}
-    (hψ : ψ ∈ Set.Ioc (0 : ℝ) 1) (X : C) :
-    t.semistableSlice P φ ψ X ↔ IsZero X ∨ ∃ h : t.heart X, P ⟨X, h⟩ ∧ φ ⟨X, h⟩ = ψ := by
-  refine ⟨fun hX ↦ or_iff_not_imp_left.2 fun hX' ↦ ?_, ?_⟩
-  · obtain ⟨n, Y, hY, hn, ⟨e⟩⟩ := ((t.semistableSlice_def P φ ψ X).1 hX).resolve_left hX'
+/-- When `φ` takes values in `(0, 1]` on `P`, the slice of a phase `ψ ∈ (0, 1]` is made of the zero
+objects and of the objects isomorphic to an object of `P` of phase `ψ`. -/
+lemma semistableSlice_iff_exists_iso {ψ : ℝ} (hψ : ψ ∈ Set.Ioc (0 : ℝ) 1) (X : C) :
+    t.semistableSlice P φ ψ X ↔ IsZero X ∨ ∃ Y, P Y ∧ φ Y = ψ ∧ Nonempty (X ≅ Y.obj) := by
+  refine (t.semistableSlice_def P φ ψ X).trans (or_congr_right ⟨?_, ?_⟩)
+  · rintro ⟨n, Y, hY, hn, ⟨e⟩⟩
     -- `ψ` and `ψ + n` both lie in `(0, 1]`
     obtain rfl : n = 0 := by
       have h₁ : (n : ℝ) < 1 := by linarith [(hφ _ hY).2, hψ.1]
       have h₂ : (-1 : ℝ) < n := by linarith [(hφ _ hY).1, hψ.2]
       norm_cast at h₁ h₂
       lia
-    let e₀ : X ≅ Y.obj := ((shiftFunctorZero C ℤ).app X).symm ≪≫ e
-    let Z : t.heart.FullSubcategory := ⟨X, t.heart.prop_of_iso e₀.symm Y.property⟩
-    let e' : Z ≅ Y := t.heart.isoMk e₀
-    have hZ : P Z := P.prop_of_iso e'.symm hY
-    -- the isomorphisms `Z ≅ Y` are not zero, so `Y` and `Z` have the same phase
-    have hZ' : ¬ IsZero Z := fun h ↦ hX' (t.heart.ι.map_isZero h)
-    have h₁ : φ Z ≤ φ Y := not_lt.1 fun h ↦
-      hZ' (.of_mono_eq_zero e'.hom (HomVanishing.hom_eq_zero e'.hom hZ hY h))
-    have h₂ : φ Y ≤ φ Z := not_lt.1 fun h ↦
-      hZ' (.of_epi_eq_zero e'.inv (HomVanishing.hom_eq_zero e'.inv hY hZ h))
-    exact ⟨Z.property, hZ, by simpa using (h₁.antisymm h₂).trans hn⟩
-  · rintro (hX | ⟨h, hP, rfl⟩)
-    · exact Or.inl hX
-    · exact t.semistableSlice_phase hP
+    exact ⟨Y, hY, by simpa using hn, ⟨((shiftFunctorZero C ℤ).app X).symm ≪≫ e⟩⟩
+  · rintro ⟨Y, hY, hn, ⟨e⟩⟩
+    exact ⟨0, Y, hY, by simpa using hn, ⟨(shiftFunctorZero C ℤ).app X ≪≫ e⟩⟩
+
+variable [P.HomVanishing φ]
+
+/-- When `φ` takes values in `(0, 1]` on `P`, `P` is closed under isomorphisms and there are no
+nonzero morphisms from an object of `P` to an object of `P` of smaller phase, the slice of a phase
+`ψ ∈ (0, 1]` is made of the zero objects and of the objects of `P` of phase `ψ`. -/
+lemma semistableSlice_iff_of_mem_Ioc [P.IsClosedUnderIsomorphisms] {ψ : ℝ}
+    (hψ : ψ ∈ Set.Ioc (0 : ℝ) 1) (X : C) :
+    t.semistableSlice P φ ψ X ↔ IsZero X ∨ ∃ h : t.heart X, P ⟨X, h⟩ ∧ φ ⟨X, h⟩ = ψ := by
+  rw [t.semistableSlice_iff_exists_iso hφ hψ]
+  refine or_congr_right' fun hX ↦ ⟨?_, fun ⟨h, hP, hψ⟩ ↦ ⟨_, hP, hψ, ⟨Iso.refl _⟩⟩⟩
+  rintro ⟨Y, hY, rfl, ⟨e⟩⟩
+  let Z : t.heart.FullSubcategory := ⟨X, t.heart.prop_of_iso e.symm Y.property⟩
+  let e' : Z ≅ Y := t.heart.isoMk e
+  have hZ : P Z := P.prop_of_iso e'.symm hY
+  -- the isomorphisms `Z ≅ Y` are not zero, so `Y` and `Z` have the same phase
+  have hZ' : ¬ IsZero Z := fun h ↦ hX (t.heart.ι.map_isZero h)
+  exact ⟨Z.property, hZ, le_antisymm
+    (not_lt.1 fun h ↦ hZ' (.of_mono_eq_zero e'.hom (HomVanishing.hom_eq_zero e'.hom hZ hY h)))
+    (not_lt.1 fun h ↦ hZ' (.of_epi_eq_zero e'.inv (HomVanishing.hom_eq_zero e'.inv hY hZ h)))⟩
 
 /-- When `φ` takes values in `(0, 1]` on `P` and there are no nonzero morphisms from an object of
 `P` to an object of `P` of smaller phase, there are no nonzero morphisms from an object of a slice
@@ -205,49 +225,52 @@ end Slice
 variable [IsTriangulated C] {P : ObjectProperty t.heart.FullSubcategory}
   {φ : t.heart.FullSubcategory → ℝ}
 
-/-- A Harder–Narasimhan filtration of an object `E` of the heart of `t`, for a class `P` and a phase
-function `φ`, gives a Harder–Narasimhan filtration of `E` in `C` with respect to the slices: its
-factors are the nonzero factors of the filtration in the heart, with the same phases. -/
-theorem exists_hnFiltration_semistableSlice {E : t.heart.FullSubcategory}
-    (F : Abelian.HNFiltration P φ E) :
-    ∃ H : HNFiltration (t.semistableSlice P φ) E.obj,
-      ∀ i, ∃ j < F.n, H.phase i = φ (F.factor j) := by
-  suffices ∀ k ≤ F.n, ∃ H : HNFiltration (t.semistableSlice P φ)
-      (F.chain k : t.heart.FullSubcategory).obj, ∀ i, ∃ j < k, H.phase i = φ (F.factor j) by
+/-- Let `Q` be a family of classes of objects of `C` such that `Q (φ X)` contains `X` for every
+object `X` of `P`. A Harder–Narasimhan filtration of an object `E` of the heart of `t`, for the
+class `P` and the phase function `φ`, gives a Harder–Narasimhan filtration of `E` in `C` for the
+family `Q`, whose phases are those of the nonzero factors of the filtration in the heart. -/
+theorem exists_hnFiltration_of_heart {Q : ℝ → ObjectProperty C} (hQ : ∀ X, P X → Q (φ X) X.obj)
+    {E : t.heart.FullSubcategory} (F : Abelian.HNFiltration P φ E) :
+    ∃ H : HNFiltration Q E.obj,
+      Set.range H.phase = (fun j ↦ φ (F.factor j)) '' {j | j < F.n ∧ ¬ IsZero (F.factor j)} := by
+  suffices ∀ k ≤ F.n, ∃ H : HNFiltration Q (F.chain k : t.heart.FullSubcategory).obj,
+      Set.range H.phase = (fun j ↦ φ (F.factor j)) '' {j | j < k ∧ ¬ IsZero (F.factor j)} by
     obtain ⟨H, hH⟩ := this F.n le_rfl
-    exact ⟨H.ofIso (t.heart.ι.mapIso
-      (Subobject.isoOfEq _ _ (F.chain_eq_top _ le_rfl) ≪≫ asIso (⊤ : Subobject E).arrow)), hH⟩
+    let e := Subobject.isoOfEq _ _ (F.chain_eq_top _ le_rfl) ≪≫ asIso (⊤ : Subobject E).arrow
+    exact ⟨H.ofIso (t.heart.ι.mapIso e), by rw [HNFiltration.range_ofIso_phase, hH]⟩
   intro k hk
   induction k with
   | zero =>
-    refine ⟨.ofIsZero (t.heart.ι.map_isZero ?_), fun i ↦ i.elim0⟩
+    refine ⟨.ofIsZero (t.heart.ι.map_isZero ?_), by simp⟩
     rw [F.chain_zero]
     exact (isZero_zero _).of_iso Subobject.botCoeIsoZero
   | succ k ih =>
     obtain ⟨H, hH⟩ := ih (by lia)
-    -- the triangle of the short exact sequence `0 → Eₖ → Eₖ₊₁ → Eₖ₊₁ / Eₖ → 0` of the heart
-    let := t.hasHeartFullSubcategory
-    let S := ShortComplex.cokernelSequence (Subobject.ofLE _ _ (F.monotone_chain k.le_succ))
-    obtain ⟨δ, hδ⟩ := (t.shortExact_iff_exists_distTriang S).1 (cokernelSequence_shortExact _)
-    by_cases h₀ : IsZero (F.factor k).obj
-    · have : IsIso (t.ιHeart.map S.f) := (Triangle.isZero₃_iff_isIso₁ _ hδ).1 h₀
-      let e := asIso (t.ιHeart.map S.f)
-      exact ⟨H.ofIso e,
-        fun i ↦ (hH i).imp fun j hj ↦ ⟨hj.1.trans k.lt_succ_self, hj.2⟩⟩
-    · refine ⟨H.snoc _ _ δ hδ (t.semistableSlice_phase (F.isSemistable_factor k hk)) h₀ fun i ↦ ?_,
-        fun i ↦ ?_⟩
-      · obtain ⟨j, hj, h⟩ := hH i
-        exact (F.phase_factor_lt hj hk).trans_eq h.symm
-      · rcases i.eq_castSucc_or_eq_last with ⟨i, rfl⟩ | rfl
-        · obtain ⟨j, hj, h⟩ := hH i
-          exact ⟨j, hj.trans k.lt_succ_self, (Fin.snoc_castSucc (α := fun _ ↦ ℝ) _ _ _).trans h⟩
-        · exact ⟨k, k.lt_succ_self, Fin.snoc_last (α := fun _ ↦ ℝ) _ _⟩
+    -- the triangle of the short exact sequence `0 → Eₖ → Eₖ₊₁ → Eₖ₊₁ / Eₖ → 0` of the heart; for
+    -- the heart structure `t.hasHeartFullSubcategory`, `t.ιHeart` is `t.heart.ι` by definition
+    let f := Subobject.ofLE _ _ (F.monotone_chain k.le_succ)
+    obtain ⟨δ, hδ⟩ : ∃ δ, Triangle.mk f.hom (cokernel.π f).hom δ ∈ distTriang C :=
+      let := t.hasHeartFullSubcategory
+      (t.shortExact_iff_exists_distTriang (.cokernelSequence f)).1 (cokernelSequence_shortExact f)
+    by_cases h₀ : IsZero (F.factor k)
+    · have : IsIso f.hom := (Triangle.isZero₃_iff_isIso₁ _ hδ).1 (t.heart.ι.map_isZero h₀)
+      refine ⟨H.ofIso (asIso f.hom), ?_⟩
+      rw [HNFiltration.range_ofIso_phase, hH]
+      congr! 2 with j
+      grind
+    · refine ⟨H.snoc (φ := φ (F.factor k)) _ _ δ hδ (hQ _ (F.isSemistable_factor k hk))
+        (fun h ↦ h₀ (h.of_full_of_faithful_of_isZero t.heart.ι _)) fun i ↦ ?_, ?_⟩
+      · obtain ⟨j, ⟨hj, -⟩, h⟩ := hH.subset (Set.mem_range_self i)
+        exact (F.phase_factor_lt hj hk).trans_eq h
+      · have h_insert : {j | j < k + 1 ∧ ¬ IsZero (F.factor j)} =
+            insert k {j | j < k ∧ ¬ IsZero (F.factor j)} := by
+          ext j
+          grind
+        rw [HNFiltration.range_snoc_phase, hH, h_insert, Set.image_insert_eq]
 
 /-- When `φ` takes values in `(0, 1]` on `P` and every object of the heart has a Harder–Narasimhan
 filtration with respect to `P` and `φ`, every bounded object `E` of `C` has a Harder–Narasimhan
-filtration with respect to the slices (Bridgeland, proof of Proposition 5.3): the filtration of `E`
-by its cohomology objects, refined by the Harder–Narasimhan filtrations of these objects in the
-heart. -/
+filtration with respect to the slices (Bridgeland, proof of Proposition 5.3). -/
 theorem nonempty_hnFiltration_semistableSlice (hφ : ∀ X, P X → φ X ∈ Set.Ioc (0 : ℝ) 1)
     (hHN : Abelian.HasHNProperty P φ) {E : C} (hE : t.bounded E) :
     Nonempty (HNFiltration (t.semistableSlice P φ) E) := by
@@ -260,12 +283,13 @@ theorem nonempty_hnFiltration_semistableSlice (hφ : ∀ X, P X → φ X ∈ Set
     have h := F.mem_factor i
     rw [← hm, slice_intCast, prop_shift_iff] at h
     obtain ⟨G⟩ := hHN.nonempty_hnFiltration ⟨_, h⟩
-    obtain ⟨H, hH⟩ := t.exists_hnFiltration_semistableSlice G
+    obtain ⟨H, hH⟩ := t.exists_hnFiltration_of_heart (fun _ ↦ t.semistableSlice_phase) G
     let H' := H.shift (m - 1) fun ψ X ↦ (t.semistableSlice_shift_iff P φ ψ (m - 1) X).2
     have hH' (j : Fin H'.n) : H'.phase j ∈ Set.Ioc (m - 1 : ℝ) m := by
-      obtain ⟨k, hk, h⟩ := hH (j.cast (HNFiltration.shift_n _ _ _))
+      obtain ⟨k, ⟨hk, -⟩, h⟩ :=
+        hH.subset (Set.mem_range_self (j.cast (HNFiltration.shift_n _ _ _)))
       have h' := hφ _ (G.isSemistable_factor k hk)
-      rw [HNFiltration.shift_phase_eq_add, h]
+      rw [HNFiltration.shift_phase_eq_add, ← h]
       push_cast
       constructor <;> linarith [h'.1, h'.2]
     exact ⟨m, H'.ofIso ((shiftFunctorCompIsoId C (1 - m) (m - 1) (by lia)).app _), hm.symm, hH'⟩
@@ -303,11 +327,11 @@ Proposition 5.3). -/
 theorem tStructure_semistableSlicing : (t.semistableSlicing ht hφ hHN).tStructure 0 = t := by
   refine (eq_of_heart_le t ht fun X hX ↦ ?_).symm
   obtain ⟨F⟩ := hHN.nonempty_hnFiltration ⟨X, hX⟩
-  obtain ⟨H, hH⟩ := t.exists_hnFiltration_semistableSlice F
-  rw [Slicing.heart_tStructure, zero_add]
-  refine (Slicing.interval_iff _).2 ⟨H, fun i ↦ ?_⟩
-  obtain ⟨j, hj, h⟩ := hH i
-  rw [h]
+  obtain ⟨H, hH⟩ := t.exists_hnFiltration_of_heart (fun _ ↦ t.semistableSlice_phase) F
+  rw [Slicing.heart_tStructure, zero_add, Slicing.interval_iff, semistableSlicing_P]
+  refine ⟨H, fun i ↦ ?_⟩
+  obtain ⟨j, ⟨hj, -⟩, h⟩ := hH.subset (Set.mem_range_self i)
+  rw [← h]
   exact hφ _ (F.isSemistable_factor j hj)
 
 end CategoryTheory.Triangulated.TStructure

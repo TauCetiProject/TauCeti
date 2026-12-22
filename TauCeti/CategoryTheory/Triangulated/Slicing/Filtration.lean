@@ -30,8 +30,8 @@ slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
 Filtrations can also be put together. When `E → E' → A → E⟦1⟧` is a distinguished triangle and `E`
 has a filtration whose phases are greater than those of a filtration of `A`, the two give a
 filtration of `E'` (`TauCeti.HNFiltration.exists_of_distTriang`); so filtrations of the factors of a
-filtration of `E` with decreasing phases give a finer filtration of `E`
-(`TauCeti.HNFiltration.exists_of_forall_factor`).
+filtration of `E`, with phases that decrease from one factor to the next, give a filtration of `E`
+with all of their phases (`TauCeti.HNFiltration.exists_of_forall_factor`).
 
 ## Main results
 
@@ -70,6 +70,11 @@ filtration of `E` with decreasing phases give a finer filtration of `E`
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
   §3, the paragraph after Definition 3.3.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, file `FiltrationOperations.lean` of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Foundation/Slicing/`
+  (MIT licence), for `HNFiltration.exists_of_distinguished_triangle`; the statement and proof of
+  `TauCeti.HNFiltration.exists_of_distTriang` are redone on Tau Ceti's filtrations.
 -/
 
 public section
@@ -117,7 +122,7 @@ theorem exists_of_distTriang [IsTriangulated C] {E' A : C} (F : HNFiltration P E
   | zero =>
     have : IsIso f := (Triangle.isZero₃_iff_isIso₁ _ hT).1 (G.isZero_of_n_eq_zero hn)
     have : IsEmpty (Fin G.n) := by rw [hn]; infer_instance
-    exact ⟨F.ofIso (asIso f), (Set.union_eq_left.2 (by simp [Set.range_eq_empty])).symm⟩
+    exact ⟨F.ofIso (asIso f), by simp [Set.range_eq_empty]⟩
   | succ n ih =>
     have : NeZero G.n := ⟨by omega⟩
     -- the last triangle `A' → A → B → A'⟦1⟧` of the filtration of `A`, and the octahedron on the
@@ -129,22 +134,16 @@ theorem exists_of_distTriang [IsTriangulated C] {E' A : C} (F : HNFiltration P E
     obtain ⟨E'', f'', h'', hT''⟩ := distinguished_cocone_triangle₁ (g ≫ G.isoSuccTop.inv ≫ p)
     have hE'' := (Triangulated.someOctahedron' rfl hT hT' hT'').mem
     obtain ⟨H, hH⟩ := ih (G.truncate (Fin.castSucc ⊤)) hE'' (fun i j ↦ hφ i _) (by simp [hn])
+    rw [range_truncate_phase] at hH
     have hlt (i : Fin H.n) : G.phase ⊤ < H.phase i := by
-      obtain ⟨j, hj⟩ | ⟨j, hj⟩ := (Set.mem_union _ _ _).1 (hH.subset (Set.mem_range_self i))
+      obtain ⟨j, hj⟩ | ⟨j, hj, hj'⟩ := hH.subset (Set.mem_range_self i)
       · exact (hφ j ⊤).trans_eq hj
-      · exact (G.phase_strictAnti (Fin.val_fin_lt.1 j.isLt)).trans_eq hj
-    refine ⟨H.snoc _ _ _ hT'' (G.mem_factor ⊤) (G.not_isZero_factor ⊤) hlt,
-      (Fin.range_snoc _ _).trans ?_⟩
-    rw [hH, ← Set.union_insert]
-    congr 1
-    ext x
-    constructor
-    · rintro (rfl | ⟨j, rfl⟩)
-      exacts [⟨_, rfl⟩, ⟨_, rfl⟩]
-    · rintro ⟨j, rfl⟩
-      obtain rfl | hj := eq_or_ne j ⊤
-      · exact Or.inl rfl
-      · exact Or.inr ⟨⟨j, Fin.val_fin_lt.2 (lt_top_iff_ne_top.2 hj)⟩, rfl⟩
+      · exact (G.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.1 hj)).trans_eq hj'
+    have h_univ : insert ⊤ {j : Fin G.n | j.castSucc < Fin.castSucc ⊤} = Set.univ := by
+      ext j
+      simpa using eq_or_lt_of_le (le_top (a := j))
+    refine ⟨H.snoc _ _ _ hT'' (G.mem_factor ⊤) (G.not_isZero_factor ⊤) hlt, ?_⟩
+    rw [range_snoc_phase, hH, ← Set.union_insert, ← Set.image_insert_eq, h_univ, Set.image_univ]
 
 /-- **Refinement of Harder–Narasimhan filtrations.** Given a Harder–Narasimhan filtration of `E` for
 a family `P` and Harder–Narasimhan filtrations of its factors for a family `Q`, such that every
@@ -158,7 +157,7 @@ theorem exists_of_forall_factor [IsTriangulated C] {Q : ℝ → ObjectProperty C
   suffices ∀ k : Fin (F.n + 1), ∃ H : HNFiltration Q (F.obj k),
       Set.range H.phase = ⋃ (i : Fin F.n) (_ : i.castSucc < k), Set.range (G i).phase by
     obtain ⟨H, hH⟩ := this (Fin.last _)
-    exact ⟨H.ofIso F.isoTop, hH.trans (by simp [Fin.castSucc_lt_last])⟩
+    exact ⟨H.ofIso F.isoTop, by simp [hH, Fin.castSucc_lt_last]⟩
   intro k
   induction k using Fin.induction with
   | zero => exact ⟨.ofIsZero F.isZero_obj_zero, by simp⟩
