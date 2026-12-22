@@ -94,6 +94,12 @@ theorem restrictInvariantPolynomialFamilies_apply
     (restrictInvariantPolynomialFamilies f : Seq ν → MvPolynomial (Fin ν.degree) k) i =
       (f : (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k) i := (rfl)
 
+/-- Restriction precomposes the underlying polynomial family with the sequence coercion. -/
+@[simp]
+theorem val_restrictInvariantPolynomialFamilies
+    (f : invariantPolynomialFamilies I (Fin ν.degree) k) :
+    (restrictInvariantPolynomialFamilies f).val = fun i : Seq ν => f.val i := (rfl)
+
 /-- The invariant algebra of fixed-content polynomial families is the Young-subgroup invariant
 algebra at any chosen sequence. The equivalence evaluates the family at that sequence. -/
 def contentPolynomialInvariantsEquiv (i : Seq ν) : contentPolynomialInvariants ν k ≃ₐ[k]

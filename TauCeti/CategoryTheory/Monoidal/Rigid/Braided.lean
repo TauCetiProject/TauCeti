@@ -147,34 +147,7 @@ theorem braiding_comp_tensor_evaluation (X X' Y Y' : C) [ExactPairing X X']
       (X ⊗ Y) ◁ ((β_ X' Y').inv ≫ (β_ Y' X').inv) ⊗≫
         X ◁ (((β_ Y Y').hom ≫ ε_ Y Y') ▷ X') ⊗≫ (β_ X X').hom ≫ ε_ X X' := by
   rw [ExactPairing.tensor_evaluation]
-  -- Expand the braiding of `X ⊗ Y` past `Y' ⊗ X'` into four elementary crossings. By
-  -- `braiding_whiskerRight_comp_whiskerLeft`, the crossing of `X` past `Y'` is traded for one of
-  -- `X'` under `Y'`, after which the loop of `X` closes. The crossings of `Y` past `Y' ⊗ X'` and of
-  -- `X'` under `Y'` are then rearranged, by naturality of the braiding, into a crossing of `Y'`
-  -- under `X'` followed by those of `Y` past `X' ⊗ Y'`, and the loop of `Y` closes in the same way.
-  calc
-    _ = 𝟙 _ ⊗≫ X ◁ (β_ Y Y').hom ▷ X' ⊗≫ (X ⊗ Y') ◁ (β_ Y X').hom ⊗≫
-          ((β_ X Y').hom ▷ X' ≫ (α_ Y' X X').hom ≫ Y' ◁ ((β_ X X').hom ≫ ε_ X X')) ▷ Y ⊗≫
-            ε_ Y Y' := by
-      calc
-        _ = 𝟙 _ ⊗≫ X ◁ (β_ Y Y').hom ▷ X' ⊗≫
-              ((β_ X Y').hom ▷ (Y ⊗ X') ≫ (Y' ⊗ X) ◁ (β_ Y X').hom) ⊗≫
-                Y' ◁ ((β_ X X').hom ≫ ε_ X X') ▷ Y ⊗≫ ε_ Y Y' := by
-          rw [braiding_tensor_right_hom (X ⊗ Y) Y' X', braiding_tensor_left_hom X Y Y',
-            braiding_tensor_left_hom X Y X']
-          monoidal
-        _ = _ := by rw [← whisker_exchange]; monoidal
-    _ = 𝟙 _ ⊗≫ X ◁ ((β_ Y Y').hom ▷ X' ⊗≫ Y' ◁ (β_ Y X').hom ⊗≫ (β_ X' Y').inv ▷ Y) ⊗≫
-          (((β_ X X').hom ≫ ε_ X X') ▷ (Y' ⊗ Y) ≫ 𝟙_ C ◁ ε_ Y Y') ⊗≫ 𝟙 (𝟙_ C) := by
-      rw [braiding_whiskerRight_comp_whiskerLeft, braiding_tensorUnit_left]; monoidal
-    _ = 𝟙 _ ⊗≫ X ◁ ((β_ Y (Y' ⊗ X')).hom ≫ (β_ X' Y').inv ▷ Y) ⊗≫
-          ((X ⊗ X') ◁ ε_ Y Y' ≫ ((β_ X X').hom ≫ ε_ X X') ▷ 𝟙_ C) ⊗≫ 𝟙 (𝟙_ C) := by
-      rw [← whisker_exchange, braiding_tensor_right_hom Y Y' X']; monoidal
-    _ = 𝟙 _ ⊗≫ X ◁ (Y ◁ (β_ X' Y').inv ⊗≫
-          ((β_ Y X').hom ▷ Y' ≫ (α_ X' Y Y').hom ≫ X' ◁ ((β_ Y Y').hom ≫ ε_ Y Y'))) ⊗≫
-            ((β_ X X').hom ≫ ε_ X X') := by
-      rw [← braiding_naturality_right, braiding_tensor_right_hom Y X' Y']; monoidal
-    _ = _ := by rw [braiding_whiskerRight_comp_whiskerLeft, braiding_tensorUnit_left]; monoidal
+  exact braiding_comp_whiskerLeft_whiskerRight_comp (ε_ X X') (ε_ Y Y')
 
 /-- After the double braiding `β_{X,Y} ≫ β_{Y,X}` of `X ⊗ Y`, the braided evaluation of the tensor
 product pairing `(X ⊗ Y, Y' ⊗ X')` nests the braided evaluation of `(Y, Y')` inside that of

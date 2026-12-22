@@ -288,7 +288,7 @@ private theorem norm_idealTerm_vonMangoldt_primeIdealPow (P : HeightOneSpectrum 
       Real.log (Ideal.absNorm P.asIdeal) * ‖PowerSeries.coeff e (D.localLogDerivSeries P) *
         ((Ideal.absNorm P.asIdeal : ℂ) ^ (-s)) ^ e‖ := by
   rw [idealTerm_vonMangoldt_primeIdealPow, norm_mul, Complex.norm_real, Real.norm_of_nonneg
-    (Real.log_nonneg (by exact_mod_cast (NumberField.HeightOneSpectrum.one_lt_absNorm P).le))]
+    (Real.log_nonneg (by exact_mod_cast (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top).le))]
 
 /-- **The local majorant for `Λ_D`.** If the ideal series of `D` converges absolutely at a real
 point `σ < Re(s)` and the prime-power tail of `D` at `P` has absolute sum at most `1/2` at `s`,
@@ -305,7 +305,7 @@ private theorem tsum_norm_idealTerm_vonMangoldt_le
   set F := D.localPowerSeries P
   set r : ℝ := ‖(Ideal.absNorm P.asIdeal : ℂ) ^ (-s)‖
   set L : ℝ := Real.log (Ideal.absNorm P.asIdeal)
-  have hL : 0 < L := Real.log_pos (by exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm P)
+  have hL : 0 < L := Real.log_pos (by exact_mod_cast Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)
   -- The weighted coefficients of `F` are the ideal terms of `D` along the powers of `P`.
   have hterm (n : ℕ) : ‖PowerSeries.coeff n F‖ * r ^ n =
       ‖idealTerm K D.toIdealArithmeticFunction s (P.primeIdealPow n)‖ := by

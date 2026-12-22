@@ -23,6 +23,11 @@ rational matrices, with rational `n × m` matrices as labels. Testing a Fourier 
 at a given label keeps only terms indexed by that label. In a theta expansion the labels
 are square Gram matrices, so this retains all frames with the specified Gram matrix.
 
+`TauCeti.GlobalNumberFields.quotientMean_inv_mul_tsum_adeleAddChar_trace_mul` is the same
+extraction for the mean (`AddSubgroup.quotientMean`) over adelic matrices written by their
+archimedean and finite components, the form in which Fourier coefficients along the centre of a
+unipotent radical are defined (`TauCeti.IsotropicSplitting.centerCoeff`).
+
 For adelic matrices written by their archimedean and finite components,
 `eq_zero_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_zero` is
 Fourier uniqueness: a continuous function, invariant under the rational matrices, all of whose
@@ -173,7 +178,7 @@ noncomputable def adeleMatrixProdQuotientChar :
     refine DFunLike.ext _ _ fun q ↦ ?_
     induction q using QuotientAddGroup.induction_on with | H x => ?_
     rw [AddChar.quotientLift_mk, AddChar.compAddMonoidHom_apply, one_apply,
-      matrixProdTracePairing_zero, AddMonoidHom.zero_apply, AddChar.map_zero_eq_one]
+      matrixProdTracePairing_zero, zero_apply, AddChar.map_zero_eq_one]
   map_add_eq_mul' R S := by
     refine DFunLike.ext _ _ fun q ↦ ?_
     induction q using QuotientAddGroup.induction_on with | H x => ?_
@@ -305,5 +310,76 @@ theorem integral_inv_mul_integral_tsum_adeleMatrixQuotientChar_mul {ι X : Type*
     (fun i ↦ aestronglyMeasurable_sub_adeleMatrixQuotientChar (μ := μ) (T i) B) hk hs
   rw [adeleMatrixQuotientChar_fiber T B] at h
   simpa only [smul_eq_mul] using h
+
+omit [MeasurableSpace (Matrix m n 𝔸[K] ⧸ principalMatrixSubgroup K m n)]
+  [BorelSpace (Matrix m n 𝔸[K] ⧸ principalMatrixSubgroup K m n)] in
+/-- **Fourier extraction on the quotient of adelic matrices given by their components.** Let the
+adelic `m × n` matrices `M` be written by their archimedean and finite components `M_∞`, `M_f`,
+and let `ψ(tr(T M)) = ψ((tr(T M_∞), tr(T M_f)))` for a rational `n × m` matrix `T`. For an
+absolutely summable family `c` and rational labels `T i`, the mean over `M` modulo the rational
+matrices of `ψ(tr(B M))⁻¹ ∑ᵢ ψ(tr(Tᵢ M)) cᵢ` is the sum of the `cᵢ` with `Tᵢ = B`. -/
+theorem quotientMean_inv_mul_tsum_adeleAddChar_trace_mul {ι : Type*} (T : ι → Matrix n m K)
+    (B : Matrix n m K) (c : ι → ℂ) (hc : Summable fun i ↦ ‖c i‖) :
+    (principalMatrixProdSubgroup K m n).quotientMean (fun M ↦
+      (adeleAddChar K ((B.map (algebraMap K _) * M.1).trace,
+        (B.map (algebraMap K _) * M.2).trace) : ℂ)⁻¹ *
+        ∑' i, (adeleAddChar K (((T i).map (algebraMap K _) * M.1).trace,
+          ((T i).map (algebraMap K _) * M.2).trace) : ℂ) * c i) =
+      ∑' i : ↑({i | T i = B} : Set ι), c i := by
+  let pair (L : Matrix n m K) (M : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) : 𝔸[K] :=
+    ((L.map (algebraMap K _) * M.1).trace, (L.map (algebraMap K _) * M.2).trace)
+  -- The characters of the quotient, through the quotient of the matrices over `𝔸`.
+  have hsymm (M : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
+      (Matrix.prodAddEquiv m n _ _).symm.toAddMonoidHom M = (Matrix.prodEquiv m n _ _).symm M := by
+    rw [AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, ← Matrix.toEquiv_prodAddEquiv,
+      AddEquiv.coe_toEquiv_symm]
+  let e : (Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) ⧸
+      principalMatrixProdSubgroup K m n →+ Matrix m n 𝔸[K] ⧸ principalMatrixSubgroup K m n :=
+    QuotientAddGroup.map _ _ (Matrix.prodAddEquiv m n _ _).symm.toAddMonoidHom fun M hM ↦ by
+      obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup K).mp hM
+      refine (mem_principalMatrixSubgroup K).mpr ⟨q, ?_⟩
+      rw [hsymm, ← prodEquiv_map_algebraMap, Equiv.symm_apply_apply]
+  let χ (L : Matrix n m K) := (adeleMatrixQuotientChar L).compAddMonoidHom e
+  have hχ (L : Matrix n m K) (M : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
+      χ L M = adeleAddChar K (pair L M) := by
+    rw [AddChar.compAddMonoidHom_apply, QuotientAddGroup.map_mk, adeleMatrixQuotientChar_mk,
+      trace_map_mul_eq_prodEquiv, hsymm, Equiv.apply_symm_apply]
+  have h_cont (L : Matrix n m K) : Continuous (χ L) := by
+    refine QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp ?_
+    simp only [Function.comp_def, hχ, pair]
+    fun_prop
+  -- `χ L` is trivial exactly when `L = 0`, since `e` is onto.
+  have hS (i : ι) : χ (T i - B) = 1 ↔ i ∈ ({i | T i = B} : Set ι) := by
+    rw [Set.mem_ofPred_eq, ← sub_eq_zero (a := T i)]
+    refine ⟨fun h1 ↦ adeleAddChar_trace_map_mul_injective (funext fun x ↦ ?_), fun h0 ↦ ?_⟩
+    · simpa [hχ, pair, trace_map_mul_eq_prodEquiv] using DFunLike.congr_fun h1
+        (Matrix.prodAddEquiv m n _ _ x :
+          (Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) ⧸ principalMatrixProdSubgroup K m n)
+    · refine DFunLike.ext _ _ fun q ↦ ?_
+      induction q using QuotientAddGroup.induction_on with | H M => ?_
+      simp only [hχ, h0, pair, Matrix.map_zero _ (map_zero _), Matrix.zero_mul, trace_zero,
+        one_apply]
+      exact AddChar.map_zero_eq_one _
+  -- The integrand at `M` is the series of the characters `χ (T i - B)` at the coset of `M`.
+  have hF (M : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
+      (adeleAddChar K (pair B M) : ℂ)⁻¹ * ∑' i, (adeleAddChar K (pair (T i) M) : ℂ) * c i =
+        ∑' i, (χ (T i - B) M : ℂ) • c i := by
+    simp only [hχ, smul_eq_mul, ← tsum_mul_left]
+    refine tsum_congr fun i ↦ ?_
+    rw [← mul_assoc, ← Circle.coe_inv, ← Circle.coe_mul, ← AddChar.map_neg_eq_inv,
+      ← AddChar.map_add_eq_mul]
+    congr 3
+    refine Prod.ext ?_ ?_ <;>
+      simp only [pair, Matrix.map_sub _ (map_sub _), Matrix.sub_mul, trace_sub, AdeleRing.fst_sub,
+        AdeleRing.snd_sub, neg_add_eq_sub]
+  let : MeasurableSpace ((Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) ⧸
+    principalMatrixProdSubgroup K m n) := borel _
+  have : BorelSpace ((Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) ⧸
+    principalMatrixProdSubgroup K m n) := ⟨rfl⟩
+  refine (congrArg _ (funext hF)).trans <|
+    (AddSubgroup.quotientMean_comp_mk _ (Measure.addHaarMeasure ⊤)
+      (fun q ↦ ∑' i, (χ (T i - B) q : ℂ) • c i)).trans ?_
+  exact (AddChar.tsum_eq_integral_tsum_smul (Measure.addHaarMeasure ⊤)
+    (fun i ↦ (Circle.measurable_coe.comp (h_cont _).measurable).aestronglyMeasurable) hc hS).symm
 
 end TauCeti.GlobalNumberFields
