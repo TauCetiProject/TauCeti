@@ -33,6 +33,8 @@ components of `k` at `Q`. The restriction `υ_1` of a splitting character `υ` t
 
 ## Main results
 
+* `TauCeti.CMType.normOneWeightCharacter_detNormOne`: the weight characters are `1` at `det g` for
+  every `g ∈ G_f`.
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_eq_semilocalCharacter`:
   `ν(det k) = χ_Q(det k_Q)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.normOneAutomorphicRestriction_detNormOne`:
@@ -70,6 +72,14 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 local notation "U" => MonoidHom.ker
   (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E))
 
+/-- The weight characters are trivial at the determinants of points of `G_f`, whose infinite
+components are `1`. -/
+@[simp]
+theorem normOneWeightCharacter_detNormOne (Φ : CMType E) (e : InfinitePlace E → ℤ)
+    (g : finiteAdelicUnitaryGroup E ι) : Φ.normOneWeightCharacter e (detNormOne E ι g) = 1 :=
+  Φ.normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one e fun w ↦ by
+    rw [coe_detNormOne, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele]
+
 /-- **Characters on determinants of `K₀`.** If `ν` has weight `e` and tame part `ψ` on `Q`, then
 for `k ∈ K₀`, `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`. -/
 theorem HasWeightTamePart.apply_detNormOne {Q : Finset (HeightOneSpectrum (𝓞 E))}
@@ -81,11 +91,7 @@ theorem HasWeightTamePart.apply_detNormOne {Q : Finset (HeightOneSpectrum (𝓞 
       integralUnits (𝓞 E) E := by
     rw [coe_detNormOne, IdeleGroup.toFiniteIdele_ofFiniteIdele]
     exact det_mem_integralUnits k
-  -- The infinite components of `det k` are `1`, so the weight character is trivial there.
-  have hw : Φ.normOneWeightCharacter e (detNormOne E ι k) = 1 := by
-    rw [← Circle.coe_eq_one, coe_normOneWeightCharacter_apply, coe_detNormOne]
-    simp
-  rw [h.apply _ hk, hw, one_mul]
+  rw [h.apply _ hk, normOneWeightCharacter_detNormOne, one_mul]
   refine Finset.prod_congr rfl fun v _ ↦ congrArg (ψ v) ?_
   rw [← integralUnitsReduction_det]
   congr 1
@@ -149,16 +155,11 @@ theorem apply_detNormOne_eq_semilocalCharacter (h : Φ.HasWeightTamePart e ψ ν
       (finiteAdelicUnitaryGroup.detNormOne E ι k : IdeleGroup (𝓞 E) E) =
         GeneralLinearGroup.det (k : GL ι (FiniteAdeleRing (𝓞 E) E)) := by
     rw [finiteAdelicUnitaryGroup.coe_detNormOne, IdeleGroup.toFiniteIdele_ofFiniteIdele]
-  -- the infinite components of `det k` are `1`, so the weight character is trivial there
-  have hw : Φ.normOneWeightCharacter e (finiteAdelicUnitaryGroup.detNormOne E ι k) = 1 := by
-    rw [← Circle.coe_eq_one, coe_normOneWeightCharacter_apply,
-      finiteAdelicUnitaryGroup.coe_detNormOne]
-    simp
   refine (h.apply_eq_mul_semilocalCharacter hS _ ?_).trans ?_
   · rw [hfin]
     exact integralAdelicUnitaryGroup.det_mem_integralUnits ⟨k, hk⟩
-  rw [hw, Circle.coe_one, one_mul, hfin, GeneralLinearGroup.val_det_apply, RingHom.map_det,
-    RingHom.mapMatrix_apply]
+  rw [normOneWeightCharacter_detNormOne, Circle.coe_one, one_mul, hfin,
+    GeneralLinearGroup.val_det_apply, RingHom.map_det, RingHom.mapMatrix_apply]
 
 end TauCeti.CMType.HasWeightTamePart
 
