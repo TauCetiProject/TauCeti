@@ -6,21 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Completion
-public import TauCeti.Analysis.StarAlgebra.GNS.Banach
-public import TauCeti.Analysis.StarAlgebra.GNS.Uniqueness
+public import TauCeti.Analysis.Normed.Algebra.Completion
+public import TauCeti.Analysis.StarAlgebra.GNS.AutomaticContinuity
+public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
+import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
 # The GNS representation of a continuous positive functional on a normed star algebra
 
-On a seminormed star algebra `A` with continuous involution, a continuous positive functional
-`φ : StarPositiveFunctional A` extends by continuity to a positive functional `φ.completion hφ`
-on the metric completion `UniformSpace.Completion A`. Positivity passes to the extension because
-`x ↦ star x * x` is continuous and the nonnegative complex numbers form a closed set. Continuity
-of `φ` is a genuine hypothesis here: on an incomplete normed star algebra a positive functional
-need not be bounded.
+On a topological star algebra `A` with a compatible uniform structure, a continuous positive
+functional `φ : StarPositiveFunctional A` extends by continuity to a positive functional
+`φ.completion hφ` on the completion `UniformSpace.Completion A`. Positivity passes to the
+extension because `x ↦ star x * x` is continuous and the nonnegative complex numbers form a closed
+set. No unit and no norm are needed for this. Continuity of `φ` is a genuine hypothesis here: on
+an incomplete normed star algebra a positive functional need not be bounded.
 
-When `A` is unital, its completion is a unital complex Banach star algebra, so the extension is
-the only positive functional on the completion that agrees with `φ` on `A`
+The completed GNS spaces of `φ` and of its extension are the same:
+`TauCeti.StarPositiveFunctional.hilbertGNSCompletionEquiv` is the unitary from `φ.HilbertGNS`
+onto `(φ.completion hφ).HilbertGNS` sending the class of `a` to the class of `a`. It is the only
+such unitary (`TauCeti.StarPositiveFunctional.eq_hilbertGNSCompletionEquiv`), and it intertwines
+left multiplication by `a` on the two spaces whenever both are bounded. Its density statement
+uses that the class map of any continuous positive functional on a topological star algebra is
+continuous (`TauCeti.StarPositiveFunctional.continuous_hilbertClassMap`).
+
+When `A` is a unital seminormed algebra, its completion is a unital complex Banach star algebra,
+so the extension is the only positive functional on the completion that agrees with `φ` on `A`
 (`TauCeti.StarPositiveFunctional.eq_completion`): positive functionals on Banach star algebras
 are automatically continuous. The bounds proved for Banach star algebras then restrict to `A`:
 
@@ -32,13 +42,10 @@ are automatically continuous. The bounds proved for Banach star algebras then re
 * `TauCeti.StarPositiveFunctional.exists_gns_of_continuous`: for an isometric involution, `φ` is
   the vector functional of a contractive unital cyclic `⋆`-representation on a Hilbert space.
 
-The representation is the GNS representation of `φ` itself, on `φ.HilbertGNS`, and it is the same
-as the GNS representation of the extension:
-`TauCeti.StarPositiveFunctional.hilbertGNSCompletionEquiv` is the unitary from `φ.HilbertGNS`
-onto `(φ.completion hφ).HilbertGNS` sending the class of `a` to the class of `a` and
-intertwining the two representations. Its density statement uses that the class map of any
-continuous positive functional on a topological star algebra is continuous
-(`TauCeti.StarPositiveFunctional.continuous_hilbertClassMap`).
+The representation is the GNS representation of `φ` itself, on `φ.HilbertGNS`, and the unitary
+above intertwines it with the GNS representation of the extension. The statements for Banach
+star algebras in `TauCeti.Analysis.StarAlgebra.GNS.Banach` are the special case in which
+continuity of `φ` is automatic.
 
 ## References
 
@@ -59,10 +66,11 @@ namespace TauCeti.StarPositiveFunctional
 
 section Completion
 
-variable {A : Type u} [NonUnitalSeminormedRing A] [NormedSpace ℂ A] [StarRing A] [ContinuousStar A]
+variable {A : Type u} [NonUnitalRing A] [Module ℂ A] [UniformSpace A] [IsUniformAddGroup A]
+  [IsTopologicalRing A] [UniformContinuousConstSMul ℂ A] [StarRing A] [ContinuousStar A]
   (φ : StarPositiveFunctional A) (hφ : Continuous φ)
 
-/-- The extension by continuity of a continuous positive functional on a seminormed star algebra
+/-- The extension by continuity of a continuous positive functional on a topological star algebra
 to the completion. It is positive because `x ↦ star x * x` is continuous and the nonnegative
 complex numbers form a closed set. -/
 def completion : StarPositiveFunctional (Completion A) where
@@ -85,13 +93,6 @@ theorem completion_coe (a : A) : φ.completion hφ a = φ a :=
 theorem continuous_completion : Continuous (φ.completion hφ) :=
   (⟨φ.toLinearMap, hφ⟩ : A →L[ℂ] ℂ).fromCompletion.continuous
 
-/-- Restricting the extension of `φ` along the canonical map into the completion gives
-back `φ`. -/
-@[simp]
-theorem completion_comp_coe :
-    (φ.completion hφ).comp (Completion.coeNonUnitalStarAlgHom ℂ (E := A)) = φ :=
-  ext fun a => by simp [comp_apply]
-
 /-- **Uniqueness of continuous extensions.** Every continuous positive functional on the
 completion that agrees with `φ` on `A` is the extension of `φ`. -/
 theorem eq_completion_of_continuous (ψ : StarPositiveFunctional (Completion A))
@@ -99,7 +100,101 @@ theorem eq_completion_of_continuous (ψ : StarPositiveFunctional (Completion A))
   ext fun x => congrFun (Completion.denseRange_coe.equalizer hψ
     (φ.continuous_completion hφ) (funext fun a => by simp [h])) x
 
+section HilbertGNS
+
+variable [StarModule ℂ A] [IsScalarTower ℂ A A]
+
+/-- The class of `a` in the completed GNS space of the extension of `φ` has the norm of the class
+of `a` in the completed GNS space of `φ`. -/
+private theorem norm_hilbertClassMap_completion_coe (a : A) :
+    ‖(φ.completion hφ).hilbertClassMap (a : Completion A)‖ = ‖φ.hilbertClassMap a‖ := by
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
+  rw [norm_hilbertClassMap_sq, norm_hilbertClassMap_sq, ← Completion.coe_star,
+    ← Completion.coe_mul', completion_coe]
+
+/-- **The GNS space of `φ` is the GNS space of its extension.** The unitary from the completed
+GNS space of a continuous positive functional `φ` onto that of its extension to the completion
+of `A`, sending the class of `a` to the class of `a`. -/
+def hilbertGNSCompletionEquiv : φ.HilbertGNS ≃ₗᵢ[ℂ] (φ.completion hφ).HilbertGNS :=
+  (LinearEquiv.refl ℂ A).extendOfIsometry φ.hilbertClassMap
+    ((φ.completion hφ).hilbertClassMap ∘ₗ (Completion.toComplL (S := ℂ)).toLinearMap)
+    φ.denseRange_hilbertClassMap
+    ((φ.completion hφ).denseRange_hilbertClassMap.comp Completion.denseRange_coe
+      ((φ.completion hφ).continuous_hilbertClassMap (φ.continuous_completion hφ)))
+    (φ.norm_hilbertClassMap_completion_coe hφ)
+
+/-- The GNS unitary of the completion sends the class of `a` to the class of `a`. -/
+@[simp]
+theorem hilbertGNSCompletionEquiv_hilbertClassMap (a : A) :
+    φ.hilbertGNSCompletionEquiv hφ (φ.hilbertClassMap a) =
+      (φ.completion hφ).hilbertClassMap (a : Completion A) :=
+  LinearEquiv.extendOfIsometry_eq _ _ _ _ _ _ a
+
+/-- The inverse GNS unitary of the completion sends the class of `a` to the class of `a`. -/
+@[simp]
+theorem hilbertGNSCompletionEquiv_symm_hilbertClassMap (a : A) :
+    (φ.hilbertGNSCompletionEquiv hφ).symm ((φ.completion hφ).hilbertClassMap (a : Completion A)) =
+      φ.hilbertClassMap a := by
+  rw [LinearIsometryEquiv.symm_apply_eq, hilbertGNSCompletionEquiv_hilbertClassMap]
+
+/-- A linear isometric equivalence sending the class of each `a` to the class of `a` is the GNS
+unitary of the completion. -/
+theorem eq_hilbertGNSCompletionEquiv (U : φ.HilbertGNS ≃ₗᵢ[ℂ] (φ.completion hφ).HilbertGNS)
+    (hU : ∀ a : A, U (φ.hilbertClassMap a) = (φ.completion hφ).hilbertClassMap (a : Completion A)) :
+    U = φ.hilbertGNSCompletionEquiv hφ :=
+  LinearIsometryEquiv.ext fun v => congrFun (φ.denseRange_hilbertClassMap.equalizer U.continuous
+    (φ.hilbertGNSCompletionEquiv hφ).continuous (funext fun a => by simp [hU])) v
+
+/-- The GNS unitary of the completion intertwines bounded GNS left multiplication by `a` on the
+GNS space of `φ` with bounded GNS left multiplication by `a` on that of its extension. -/
+theorem hilbertGNSCompletionEquiv_hilbertLeftMul {a : A} (ha : Continuous (φ.leftMul a))
+    (ha' : Continuous ((φ.completion hφ).leftMul (a : Completion A))) (v : φ.HilbertGNS) :
+    φ.hilbertGNSCompletionEquiv hφ (φ.hilbertLeftMul ha v) =
+      (φ.completion hφ).hilbertLeftMul ha' (φ.hilbertGNSCompletionEquiv hφ v) := by
+  refine φ.denseRange_hilbertClassMap.induction_on v
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun b => ?_
+  simp [Completion.coe_mul']
+
+end HilbertGNS
+
 end Completion
+
+section Unital
+
+variable {A : Type u} [Ring A] [Algebra ℂ A] [UniformSpace A] [IsUniformAddGroup A]
+  [IsTopologicalRing A] [UniformContinuousConstSMul ℂ A] [StarRing A] [ContinuousStar A]
+  [StarModule ℂ A] (φ : StarPositiveFunctional A) (hφ : Continuous φ)
+
+/-- The GNS unitary of the completion sends the cyclic vector to the cyclic vector. -/
+@[simp]
+theorem hilbertGNSCompletionEquiv_hilbertCyclicVector :
+    φ.hilbertGNSCompletionEquiv hφ φ.hilbertCyclicVector =
+      (φ.completion hφ).hilbertCyclicVector := by
+  rw [hilbertCyclicVector_def, hilbertGNSCompletionEquiv_hilbertClassMap, Completion.coe_one,
+    hilbertCyclicVector_def]
+
+/-- The inverse GNS unitary of the completion sends the cyclic vector to the cyclic vector. -/
+@[simp]
+theorem hilbertGNSCompletionEquiv_symm_hilbertCyclicVector :
+    (φ.hilbertGNSCompletionEquiv hφ).symm (φ.completion hφ).hilbertCyclicVector =
+      φ.hilbertCyclicVector := by
+  rw [LinearIsometryEquiv.symm_apply_eq, hilbertGNSCompletionEquiv_hilbertCyclicVector]
+
+end Unital
+
+section Seminormed
+
+variable {A : Type u} [NonUnitalSeminormedRing A] [NormedSpace ℂ A] [StarRing A]
+  [ContinuousStar A] (φ : StarPositiveFunctional A) (hφ : Continuous φ)
+
+/-- Restricting the extension of `φ` along the canonical map into the completion gives
+back `φ`. -/
+@[simp]
+theorem completion_comp_coe :
+    (φ.completion hφ).comp (Completion.coeNonUnitalStarAlgHom ℂ (E := A)) = φ :=
+  ext fun a => by simp [comp_apply]
+
+end Seminormed
 
 variable {A : Type u} [SeminormedRing A] [NormedAlgebra ℂ A] [StarRing A]
   (φ : StarPositiveFunctional A) (hφ : Continuous φ)
@@ -143,71 +238,31 @@ theorem norm_boundedRepresentation_le_sqrt_of_continuous (a : A) :
   rw [← Complex.ofReal_pow, Real.sq_sqrt (norm_nonneg _)]
   exact φ.apply_star_mul_star_mul_mul_le_of_continuous hφ a b
 
-/-- The GNS representation of the extension of `φ`, restricted to `A` along the canonical map into
-the completion. Its vector functional at the cyclic vector is `φ`. -/
-private def completionRepresentation :
-    A →⋆ₙₐ[ℂ] ((φ.completion hφ).HilbertGNS →L[ℂ] (φ.completion hφ).HilbertGNS) :=
-  ((φ.completion hφ).boundedRepresentation
-    (φ.completion hφ).continuous_leftMul).toNonUnitalStarAlgHom.comp
-      (Completion.coeNonUnitalStarAlgHom ℂ)
-
-private theorem completionRepresentation_apply (a : A) :
-    φ.completionRepresentation hφ a =
-      (φ.completion hφ).boundedRepresentation (φ.completion hφ).continuous_leftMul
-        (a : Completion A) := by
-  simp [completionRepresentation]
-
-private theorem completionRepresentation_apply_hilbertCyclicVector (a : A) :
-    φ.completionRepresentation hφ a (φ.completion hφ).hilbertCyclicVector =
-      (φ.completion hφ).hilbertClassMap (a : Completion A) := by
-  simp [completionRepresentation_apply]
-
-private theorem denseRange_completionRepresentation :
-    DenseRange fun a : A =>
-      φ.completionRepresentation hφ a (φ.completion hφ).hilbertCyclicVector := by
-  simp_rw [completionRepresentation_apply_hilbertCyclicVector]
-  exact (φ.completion hφ).denseRange_hilbertClassMap.comp Completion.denseRange_coe
-    ((φ.completion hφ).continuous_hilbertClassMap (φ.continuous_completion hφ))
-
-private theorem inner_completionRepresentation (a : A) :
-    ⟪(φ.completion hφ).hilbertCyclicVector,
-      φ.completionRepresentation hφ a (φ.completion hφ).hilbertCyclicVector⟫_ℂ = φ a := by
-  rw [completionRepresentation_apply_hilbertCyclicVector,
-    inner_hilbertCyclicVector_hilbertClassMap, completion_coe]
-
-/-- **The GNS space of `φ` is the GNS space of its extension.** The unitary from the completed
-GNS space of a continuous positive functional `φ` onto that of its extension to the completion
-of `A`, sending the class of `a` to the class of `a`. -/
-def hilbertGNSCompletionEquiv : φ.HilbertGNS ≃ₗᵢ[ℂ] (φ.completion hφ).HilbertGNS :=
-  φ.hilbertGNSEquiv (φ.completionRepresentation hφ) (φ.completion hφ).hilbertCyclicVector
-    (φ.denseRange_completionRepresentation hφ) (φ.inner_completionRepresentation hφ)
-
-/-- The GNS unitary of the completion sends the class of `a` to the class of `a`. -/
-@[simp]
-theorem hilbertGNSCompletionEquiv_hilbertClassMap (a : A) :
-    φ.hilbertGNSCompletionEquiv hφ (φ.hilbertClassMap a) =
-      (φ.completion hφ).hilbertClassMap (a : Completion A) := by
-  rw [hilbertGNSCompletionEquiv, hilbertGNSEquiv_hilbertClassMap,
-    completionRepresentation_apply_hilbertCyclicVector]
-
-/-- The GNS unitary of the completion sends the cyclic vector to the cyclic vector. -/
-@[simp]
-theorem hilbertGNSCompletionEquiv_hilbertCyclicVector :
-    φ.hilbertGNSCompletionEquiv hφ φ.hilbertCyclicVector =
-      (φ.completion hφ).hilbertCyclicVector := by
-  rw [hilbertCyclicVector_def, hilbertGNSCompletionEquiv_hilbertClassMap, Completion.coe_one,
-    hilbertCyclicVector_def]
-
 /-- The GNS unitary of the completion intertwines the GNS representation of `φ` with that of its
 extension to the completion. -/
 @[simp]
 theorem hilbertGNSCompletionEquiv_boundedRepresentation (a : A) (v : φ.HilbertGNS) :
     φ.hilbertGNSCompletionEquiv hφ
         (φ.boundedRepresentation (φ.continuous_leftMul_of_continuous hφ) a v) =
-      (φ.completion hφ).boundedRepresentation (φ.completion hφ).continuous_leftMul
+      (φ.completion hφ).boundedRepresentation
+        ((φ.completion hφ).continuous_leftMul_of_continuous (φ.continuous_completion hφ))
         (a : Completion A) (φ.hilbertGNSCompletionEquiv hφ v) := by
-  rw [boundedRepresentation_apply, hilbertGNSCompletionEquiv, hilbertGNSEquiv_hilbertLeftMul,
-    completionRepresentation_apply]
+  rw [boundedRepresentation_apply, boundedRepresentation_apply,
+    hilbertGNSCompletionEquiv_hilbertLeftMul]
+
+/-- The inverse GNS unitary of the completion intertwines the GNS representation of the extension
+of `φ` to the completion with that of `φ`. -/
+@[simp]
+theorem hilbertGNSCompletionEquiv_symm_boundedRepresentation (a : A)
+    (w : (φ.completion hφ).HilbertGNS) :
+    (φ.hilbertGNSCompletionEquiv hφ).symm
+        ((φ.completion hφ).boundedRepresentation
+          ((φ.completion hφ).continuous_leftMul_of_continuous (φ.continuous_completion hφ))
+          (a : Completion A) w) =
+      φ.boundedRepresentation (φ.continuous_leftMul_of_continuous hφ) a
+        ((φ.hilbertGNSCompletionEquiv hφ).symm w) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, hilbertGNSCompletionEquiv_boundedRepresentation,
+    LinearIsometryEquiv.apply_symm_apply]
 
 end ContinuousStar
 
