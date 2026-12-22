@@ -237,7 +237,7 @@ def quasiSplitLattice : SymplecticOLattice (𝓞 F) (Fin (n + n) → F) where
   adjoint a x y := by
     -- the action of `𝓞 F` on `F^(2n)` is through its inclusion in `F`
     have h (b : 𝓞 F) (z : Fin (n + n) → F) : b • z = (b : F) • z := (algebraMap_smul F b z).symm
-    rw [h, h, quasiSplitPairing_adjoint, RingOfIntegers.coe_star]
+    rw [h, h, quasiSplitPairing_adjoint, coe_star_ringOfIntegers]
 
 @[simp]
 theorem pairing_quasiSplitLattice : (quasiSplitLattice F n).pairing = quasiSplitPairing F n :=
