@@ -141,6 +141,7 @@ private theorem measurable_factorialMeasure_restrict [StandardBorelSpace S] {K :
 are measurable, the `n`th factorial power `ξ ↦ ξ⁽ⁿ⁾` is a measurable map from point measures to
 the measures on `Fin n → S`. Hence `ω ↦ N(ω)⁽ⁿ⁾` is measurable for a measurable point process `N`,
 and the factorial moment measure `B ↦ 𝔼 N⁽ⁿ⁾(B)` is the mixture of a measurable family. -/
+@[fun_prop]
 theorem measurable_factorialMeasure [StandardBorelSpace S] [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (n : ℕ) :
     Measurable fun ξ : PointMeasure S ↦ (ξ : Measure S).factorialMeasure n := by
