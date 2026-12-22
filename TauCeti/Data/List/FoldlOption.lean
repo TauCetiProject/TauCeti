@@ -45,9 +45,7 @@ theorem bind_foldlM_eq_bind_foldlM {g : ι → α → Option α} {g' : ι → β
   induction w generalizing x with
   | nil => exact (Option.bind_fun_some (ψ x)).symm
   | cons i w ih =>
-    change ((g i x).bind _).bind ψ = (ψ x).bind fun y ↦ (g' i y).bind _
-    rw [Option.bind_assoc]
-    simp only [ih]
+    simp only [foldlM_cons, Option.bind_eq_bind, Option.bind_assoc, ih]
     rw [← Option.bind_assoc, h, Option.bind_assoc]
 
 end List
