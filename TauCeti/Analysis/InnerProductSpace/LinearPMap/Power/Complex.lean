@@ -56,12 +56,12 @@ power** `A^s` (`LinearPMap.posCpow`), an unbounded operator:
 * `A^s` acts on an eigenvector of `A` for the eigenvalue `λ > 0` as multiplication by `λ ^ s`
   (`LinearPMap.posCpow_apply_of_apply_eq_smul`).
 
-**Invariance.** A bounded operator `X` with `X A ⊆ B X` intertwines the complex negative powers,
-`X A^{-s} = B^{-s} X` (`LinearPMap.Intertwines.comp_negCpow`), and, when `A^{-s}` and `B^{-s}` are
-both injective or both noninjective, the positive ones (`LinearPMap.Intertwines.posCpow`). In
-particular a bounded operator commuting with `A` commutes with all its complex powers
-(`LinearPMap.commute_negCpow`, `LinearPMap.posCpow_apply_of_commute`), as for the spectral powers
-(`LinearPMap.commute_negPow`, `LinearPMap.posPow_apply_of_commute`).
+**Invariance.** For `0 < re s`, a bounded operator `X` with `X A ⊆ B X` intertwines the complex
+negative powers, `X A^{-s} = B^{-s} X` (`LinearPMap.Intertwines.comp_negCpow`), and, when `A^{-s}`
+and `B^{-s}` are both injective or both noninjective, the positive ones `A^s` and `B^s`
+(`LinearPMap.Intertwines.posCpow`). In particular a bounded operator commuting with `A` commutes
+with all its complex powers (`LinearPMap.commute_negCpow`, `LinearPMap.posCpow_apply_of_commute`),
+as for the spectral powers (`LinearPMap.commute_negPow`, `LinearPMap.posPow_apply_of_commute`).
 
 ## References
 
