@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Extending orthonormal rows to a unitary matrix
@@ -34,9 +35,8 @@ at most the number of columns of `C`.
   written as a submatrix of the identity matrix times an invertible orthogonal matrix.
 * `Matrix.exists_conjTranspose_mul_self_eq_one_and_mul_eq_zero`: orthonormal vectors in the kernel
   of a matrix of small rank.
-* `Matrix.card_le_card_of_mul_eq_one`: a matrix with a left inverse has at least as many rows as
-  columns, in particular a matrix with orthonormal columns
-  (`Matrix.card_le_card_of_conjTranspose_mul_self_eq_one`).
+* `Matrix.card_le_card_of_conjTranspose_mul_self_eq_one`: a matrix with orthonormal columns has at
+  least as many rows as columns.
 
 ## Attribution
 
@@ -108,14 +108,6 @@ theorem exists_orthogonal_mul_eq_mul_submatrix_one {m n : Type*} [Fintype m] [De
   rw [hsel, hQfac]
 
 omit [DecidableEq n] in
-/-- A matrix with a left inverse has at least as many rows as columns. -/
-theorem card_le_card_of_mul_eq_one {R κ : Type*} [CommRing R] [Nontrivial R] [Fintype κ]
-    [DecidableEq κ] {B : Matrix κ n R} {A : Matrix n κ R} (h : B * A = 1) :
-    Fintype.card κ ≤ Fintype.card n := by
-  have h_rank := (rank_mul_le_right B A).trans A.rank_le_card_height
-  rwa [h, rank_one] at h_rank
-
-omit [DecidableEq n] in
 /-- A matrix with orthonormal columns has at least as many rows as columns. -/
 theorem card_le_card_of_conjTranspose_mul_self_eq_one {κ : Type*} [Fintype κ] [DecidableEq κ]
     {O : Matrix n κ 𝕜} (hO : Oᴴ * O = 1) : Fintype.card κ ≤ Fintype.card n :=
@@ -150,6 +142,8 @@ theorem exists_conjTranspose_mul_self_eq_one_and_mul_eq_zero {κ : Type*} [Finty
     simp [gram_apply, Matrix.mul_apply, PiLp.inner_apply, RCLike.inner_apply', -RCLike.inner_apply]
   · have hK_mem (x : EuclideanSpace 𝕜 n) : x ∈ K ↔ C *ᵥ x.ofLp = 0 := by simp [K]
     ext i k
-    exact congrFun ((hK_mem _).1 (stdOrthonormalBasis 𝕜 K (f k)).property) i
+    have h : C *ᵥ (b k).ofLp = 0 := (hK_mem (b k)).1 (stdOrthonormalBasis 𝕜 K (f k)).property
+    -- the entry of `C * O` at `(i, k)` is the entry of `C *ᵥ b k` at `i`
+    simpa [Matrix.mul_apply, mulVec, dotProduct] using congrFun h i
 
 end Matrix

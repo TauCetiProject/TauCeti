@@ -78,6 +78,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   matrix-vector multiplication.
 * `Matrix.finite_of_mulVec_surjective`: a matrix whose `mulVec` is surjective has finitely many
   rows.
+* `Matrix.card_le_card_of_mul_eq_one`: over a nontrivial commutative ring, a matrix with a left
+  inverse has at least as many rows as columns.
 * `Matrix.mulVec_surjective_iff_linearIndependent_row`: over a field, `A.mulVec` is surjective
   exactly when the rows of `A` are linearly independent.
 * `Matrix.toLin_surjective_iff_linearIndependent_row`: the same surjectivity criterion in any
@@ -564,6 +566,17 @@ theorem rank_eq_card_iff_mulVec_injective (B : Matrix m n R) :
     linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 end FullColumnRank
+
+section LeftInverse
+
+/-- A matrix with a left inverse has at least as many rows as columns. -/
+theorem card_le_card_of_mul_eq_one {R m n : Type*} [CommRing R] [Nontrivial R] [Fintype m]
+    [Fintype n] [DecidableEq n] {B : Matrix n m R} {A : Matrix m n R} (h : B * A = 1) :
+    Fintype.card n ≤ Fintype.card m := by
+  have h_rank := (rank_mul_le_right B A).trans A.rank_le_card_height
+  rwa [h, rank_one] at h_rank
+
+end LeftInverse
 
 section FiniteRows
 

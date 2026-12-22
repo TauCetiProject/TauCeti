@@ -21,19 +21,19 @@ columns by `κ`. For `u ∈ ℂ^ι` the entries of `Oᴴ u` are the coordinates 
 `O`. A unitary matrix that has these columns among its own turns `u` into `Oᴴ u` and `#ι - #κ`
 further coordinates, and preserves Lebesgue measure and the length `|u|² = ∑ i, |u i|²`.
 
-It follows that the negative power `|Oᴴ u|^{-2 (#κ - 1)}` is integrable over balls: in `ℂ^κ` the
-measure of the shell `|x|² = r` has density `π ^ #κ r ^ (#κ - 1) / (#κ - 1)!` in `r`, which cancels
-this power exactly.
+It follows that, for nonempty `κ`, the negative power `|Oᴴ u|^{-2 (#κ - 1)}` is integrable over
+balls: in `ℂ^κ` the measure of the shell `|x|² = r` has density `π ^ #κ r ^ (#κ - 1) / (#κ - 1)!`
+in `r`, which cancels this power exactly.
 
 ## Main results
 
 * `Matrix.exists_measurePreserving_prod_fst_eq_conjTranspose_mulVec`: `u ↦ Oᴴ u` is the first
   component of a map from `ℂ^ι` to `ℂ^κ × ℂ^(#ι - #κ)` that preserves the measure and the length.
-* `Matrix.setLIntegral_inv_sum_norm_sq_conjTranspose_mulVec_pow_le`: the integral of
-  `|Oᴴ u|^{-2 (#κ - 1)}` over the ball `|u|² ≤ a` is at most
+* `Matrix.setLIntegral_inv_sum_norm_sq_conjTranspose_mulVec_pow_le`: for nonempty `κ`, the integral
+  of `|Oᴴ u|^{-2 (#κ - 1)}` over the ball `|u|² ≤ a` is at most
   `π ^ #ι / (#κ - 1)! * a ^ (#ι - #κ + 1)`.
-* `Matrix.setLIntegral_pi_inv_sum_norm_sq_conjTranspose_mulVec_pow_le`: the same over the vectors
-  with entries of modulus at most `R`, with `a = #ι R ^ 2`.
+* `Matrix.setLIntegral_pi_inv_sum_norm_sq_conjTranspose_mulVec_pow_le`: the same, again for
+  nonempty `κ`, over the vectors with entries of modulus at most `R`, with `a = #ι R ^ 2`.
 
 ## Attribution
 
@@ -93,8 +93,8 @@ theorem exists_measurePreserving_prod_fst_eq_conjTranspose_mulVec [DecidableEq �
     rw [← sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one hg u, ← σ.sum_comp, Fintype.sum_sum_type]
 
 /-- **The negative power `|Oᴴ u|^{-2 (#κ - 1)}` is integrable over balls.** Let `O` have orthonormal
-columns indexed by `κ`. The integral of this power over the vectors `u ∈ ℂ^ι` with `|u|² ≤ a` is at
-most `π ^ #ι / (#κ - 1)! * a ^ (#ι - #κ + 1)`. -/
+columns indexed by a nonempty `κ`. The integral of this power over the vectors `u ∈ ℂ^ι` with
+`|u|² ≤ a` is at most `π ^ #ι / (#κ - 1)! * a ^ (#ι - #κ + 1)`. -/
 theorem setLIntegral_inv_sum_norm_sq_conjTranspose_mulVec_pow_le [DecidableEq κ] [Nonempty κ]
     (O : Matrix ι κ ℂ) (hO : Oᴴ * O = 1) (a : ℝ) :
     ∫⁻ u : ι → ℂ in {u | ∑ i, ‖u i‖ ^ 2 ≤ a},
@@ -146,11 +146,11 @@ theorem setLIntegral_inv_sum_norm_sq_conjTranspose_mulVec_pow_le [DecidableEq κ
             π ^ Fintype.card ι / (s)! * a ^ (d + 1) := by
           rw [h_eq]
           ring
-        rw [Complex.volume_closedBall_pi _ (Real.sqrt_nonneg a), Real.sq_sqrt ha, Fintype.card_fin,
+        rw [Complex.volume_pi_closedBall _ (Real.sqrt_nonneg a), Real.sq_sqrt ha, Fintype.card_fin,
           ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), h_real]
 
-/-- The integral of `|Oᴴ u|^{-2 (#κ - 1)}`, for `O` with orthonormal columns indexed by `κ`, over
-the vectors `u ∈ ℂ^ι` with entries of modulus at most `R` is at most
+/-- The integral of `|Oᴴ u|^{-2 (#κ - 1)}`, for `O` with orthonormal columns indexed by a
+nonempty `κ`, over the vectors `u ∈ ℂ^ι` with entries of modulus at most `R` is at most
 `π ^ #ι / (#κ - 1)! * (#ι R ^ 2) ^ (#ι - #κ + 1)`. -/
 theorem setLIntegral_pi_inv_sum_norm_sq_conjTranspose_mulVec_pow_le [DecidableEq κ] [Nonempty κ]
     (O : Matrix ι κ ℂ) (hO : Oᴴ * O = 1) (R : ℝ) :
