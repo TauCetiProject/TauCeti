@@ -30,8 +30,13 @@ parameters `κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable s
   partition and the unique centre whose cube contains a given point.
 * `TauCeti.DyadicSystem.mem_cube_iff_eq_centerOf`: uniqueness of the level-`k` cube containing a
   given point.
-* `TauCeti.DyadicSystem.parent_eq_centerOf`, `TauCeti.DyadicSystem.parent_centerOf`:
-  characterization of `parent` in terms of `centerOf`.
+* `TauCeti.DyadicSystem.parent_eq_centerOf`, `TauCeti.DyadicSystem.parent_centerOf`,
+  `TauCeti.DyadicSystem.parent_eq_iff`, `TauCeti.DyadicSystem.iUnion_cube_parent_eq`:
+  characterization of `parent` and decomposition of each cube into its children.
+* `TauCeti.DyadicSystem.cube_centerOf_subset_cube_centerOf`,
+  `TauCeti.DyadicSystem.cube_subset_cube_centerOf`,
+  `TauCeti.DyadicSystem.cube_subset_cube_iff`: cross-level nesting and uniqueness of the
+  containing ancestor cube for `k ≤ l`.
 
 ## References
 
@@ -155,6 +160,41 @@ theorem parent_eq_centerOf (k : ℤ) (w : 𝒟.centers (k + 1)) :
 theorem parent_centerOf (k : ℤ) (x : X) :
     𝒟.parent k (𝒟.centerOf (k + 1) x) = 𝒟.centerOf k x :=
   𝒟.mem_cube_iff_eq_centerOf.1 (𝒟.cube_subset_parent k _ (𝒟.mem_cube_centerOf (k + 1) x))
+
+/-- `z` is the parent of `w` if and only if `cube (k + 1) w ⊆ cube k z`. -/
+theorem parent_eq_iff {k : ℤ} {w : 𝒟.centers (k + 1)} {z : 𝒟.centers k} :
+    𝒟.parent k w = z ↔ 𝒟.cube (k + 1) w ⊆ 𝒟.cube k z :=
+  ⟨fun h ↦ h ▸ 𝒟.cube_subset_parent k w,
+   fun h ↦ (𝒟.parent_eq_centerOf k w).trans
+     (𝒟.mem_cube_iff_eq_centerOf.1 (h (𝒟.center_mem_cube _ w))).symm⟩
+
+/-- Every level-`k` cube is the union of its level-`(k + 1)` child cubes. -/
+theorem iUnion_cube_parent_eq (k : ℤ) (z : 𝒟.centers k) :
+    ⋃ (w : 𝒟.centers (k + 1)) (_ : 𝒟.parent k w = z), 𝒟.cube (k + 1) w = 𝒟.cube k z :=
+  Subset.antisymm (iUnion₂_subset fun _ hw ↦ hw ▸ 𝒟.cube_subset_parent k _) fun x hx ↦
+    mem_iUnion₂.2 ⟨𝒟.centerOf (k + 1) x,
+      (𝒟.parent_centerOf k x).trans (𝒟.mem_cube_iff_eq_centerOf.1 hx).symm,
+      𝒟.mem_cube_centerOf (k + 1) x⟩
+
+/-- Cross-level nesting at a point: for `k ≤ l`, the level-`l` cube containing `x` is contained
+in the level-`k` cube containing `x`. -/
+theorem cube_centerOf_subset_cube_centerOf {k l : ℤ} (h : k ≤ l) (x : X) :
+    𝒟.cube l (𝒟.centerOf l x) ⊆ 𝒟.cube k (𝒟.centerOf k x) :=
+  antitone_int_of_succ_le (f := fun m ↦ 𝒟.cube m (𝒟.centerOf m x)) (fun m ↦
+    𝒟.parent_centerOf m x ▸ 𝒟.cube_subset_parent m (𝒟.centerOf (m + 1) x)) h
+
+/-- Cross-level nesting: for `k ≤ l`, every level-`l` cube is contained in the level-`k` cube
+of its centre. -/
+theorem cube_subset_cube_centerOf {k l : ℤ} (h : k ≤ l) (w : 𝒟.centers l) :
+    𝒟.cube l w ⊆ 𝒟.cube k (𝒟.centerOf k w.val) := by
+  simpa only [centerOf_center] using 𝒟.cube_centerOf_subset_cube_centerOf h w.val
+
+/-- Uniqueness of the containing ancestor cube: for `k ≤ l`, `cube l w ⊆ cube k z` if and only
+if `z = centerOf k w.val`. -/
+theorem cube_subset_cube_iff {k l : ℤ} (h : k ≤ l) {w : 𝒟.centers l} {z : 𝒟.centers k} :
+    𝒟.cube l w ⊆ 𝒟.cube k z ↔ z = 𝒟.centerOf k w.val :=
+  ⟨fun hsub ↦ 𝒟.mem_cube_iff_eq_centerOf.1 (hsub (𝒟.center_mem_cube l w)),
+   fun hz ↦ hz ▸ 𝒟.cube_subset_cube_centerOf h w⟩
 
 end DyadicSystem
 
