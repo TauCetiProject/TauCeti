@@ -125,7 +125,9 @@ classical solution on `a +ᵥ D`. Spatial translates by the elements of a period
 case `a = (0, λ)`. This is the Galilean transformation without rotation and boost. -/
 theorem IsSolution.comp_sub (h : e.IsSolution D U) (a : ℝ × EuclideanSpace ℝ (Fin n)) :
     e.IsSolution (a +ᵥ D) (fun q ↦ U (q - a)) := by
-  simpa [neg_add_eq_sub] using h.galilean (.refl ℝ _) 0 a
+  have h' := h.galilean (.refl ℝ _) 0 a
+  rw [galileanEquiv_refl_zero, ContinuousAffineEquiv.coe_constVAdd, image_vadd] at h'
+  simpa [neg_add_eq_sub] using h'
 
 end EquationOfState
 
