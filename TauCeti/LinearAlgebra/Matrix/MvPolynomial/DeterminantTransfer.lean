@@ -134,13 +134,13 @@ theorem detTransfer_apply (F : MvPolynomial (Fin n × Fin n) R) (a b : Fin n × 
         (F * monomial (truncatedExponent _ q b) 1) :
           MvPolynomial (Fin n) (MvPolynomial (Fin n × Fin n) R)).coeff
         (Finsupp.equivFunOnFinite.symm fun _ ↦ q - 1)).coeff (truncatedExponent _ q a) := by
-  rw [detTransfer_eq, LinearMap.truncatedMatrix_apply, transfer_apply, shift]
+  rw [detTransfer_eq, truncatedMatrix_apply, transfer_apply, shift]
 
 /-- The determinant transfer commutes with homomorphisms of semirings. -/
 theorem detTransfer_map {S : Type*} [CommSemiring S] (F : MvPolynomial (Fin n × Fin n) R)
     (f : R →+* S) : detTransfer q (map f F) = (detTransfer q F).map f := by
   ext a b
-  simp only [Matrix.map_apply, detTransfer_eq, LinearMap.truncatedMatrix_apply, transfer_apply]
+  simp only [Matrix.map_apply, detTransfer_eq, truncatedMatrix_apply, transfer_apply]
   have h : map f F * monomial (truncatedExponent _ q b) 1 =
       map f (F * monomial (truncatedExponent _ q b) 1) := by simp
   rw [h, shift_map, coeff_map, coeff_map]
@@ -318,7 +318,7 @@ theorem detTransfer_det_pow_mulVec_single (hq : 0 < q) :
     detTransfer q ((mvPolynomialX (Fin n) (Fin n) R).det ^ (q - 1)) *ᵥ
       Pi.single (staircaseExponent n hq) 1 = Pi.single (staircaseExponent n hq) 1 := by
   refine _root_.funext fun a ↦ ?_
-  rw [mulVec_single_one, col_apply, detTransfer_eq, LinearMap.truncatedMatrix_apply,
+  rw [mulVec_single_one, col_apply, detTransfer_eq, truncatedMatrix_apply,
     transfer_det_staircase hq a, coeff_monomial, Pi.single_apply]
   exact if_congr ⟨fun h ↦ (truncatedExponent _ _).injective h, fun h ↦ h ▸ rfl⟩ rfl rfl
 
