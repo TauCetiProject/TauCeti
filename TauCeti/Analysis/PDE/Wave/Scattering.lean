@@ -36,8 +36,8 @@ solutions of semilinear wave equations.
 * `TauCeti.HomogeneousH1.waveProfile_wavePropagator`,
   `TauCeti.HomogeneousH1.waveProfile_wavePropagator_self`: the profiles of a free wave are
   constant in time.
-* `TauCeti.HomogeneousH1.exists_waveProfile_zero_eq`: every pair of `L²` profiles is attained at
-  time `0` by energy data.
+* `TauCeti.HomogeneousH1.exists_waveProfile_time_zero_eq`: every pair of `L²` profiles is
+  attained at time `0` by energy data.
 * `TauCeti.HomogeneousH1.norm_waveProfile_one_sq_add_norm_waveProfile_neg_one_sq`: the two profiles
   of energy data `x` have combined squared norm `2 ‖x‖²`.
 * `TauCeti.HomogeneousH1.ScattersInEnergySpace l x`: the curve `x` in `\dot H^1 × L²` scatters
@@ -295,7 +295,7 @@ prescribed wave profiles `φ` (for `s = 1`) and `φ'` (for `s = -1`) at time `0`
 `2π ‖ξ‖ 𝓕 f = (φ + φ') / 2` and `𝓕 g = i (φ' - φ) / 2`. With
 `TauCeti.HomogeneousH1.waveProfile_wavePropagator` this gives the free wave `S(t) w` with
 prescribed constant profiles. -/
-theorem exists_waveProfile_zero_eq (φ φ' : Lp ℂ 2 (volume : Measure E)) :
+theorem exists_waveProfile_time_zero_eq (φ φ' : Lp ℂ 2 (volume : Measure E)) :
     ∃ w : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E)),
       waveProfile 1 0 (sqrtNegLaplacianFourierEquiv E w.fst) (𝓕 w.snd) = φ ∧
         waveProfile (-1) 0 (sqrtNegLaplacianFourierEquiv E w.fst) (𝓕 w.snd) = φ' := by
@@ -316,7 +316,7 @@ theorem scattersInEnergySpace_iff_exists_tendsto_sub_wavePropagator :
   refine ⟨fun h ↦ ?_, fun ⟨w, h⟩ s hs ↦ ⟨_, tendsto_waveProfile_of_tendsto_sub_wavePropagator hs h⟩⟩
   obtain ⟨φ, hφ⟩ := h 1 (.inl rfl)
   obtain ⟨φ', hφ'⟩ := h (-1) (.inr rfl)
-  obtain ⟨w, hw, hw'⟩ := exists_waveProfile_zero_eq φ φ'
+  obtain ⟨w, hw, hw'⟩ := exists_waveProfile_time_zero_eq φ φ'
   refine ⟨w, tendsto_zero_iff_norm_tendsto_zero.2 <|
     squeeze_zero (fun _ ↦ norm_nonneg _) (fun t ↦ norm_le_norm_waveProfile_add_norm_waveProfile t _)
       ?_⟩
