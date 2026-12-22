@@ -44,6 +44,8 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 
 * `RootPairing.IsIndivisible`: the root indexed by `i` is not twice a root.
 * `RootPairing.indivisible`: the root pairing of the indivisible roots.
+* `RootPairing.Base.indivisible`: a base of a root pairing all of whose roots are indivisible, as a
+  base of the indivisible subsystem.
 
 ## Main results
 
@@ -167,6 +169,39 @@ instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
 theorem indivisible_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S]
     (i j : {i // P.IsIndivisible i}) : P.indivisible.pairingIn S i j = P.pairingIn S i j :=
   (rfl)
+
+variable {P} in
+/-- When every root is indivisible, a function of the indices has the same image on a set of indices
+as on the corresponding set in the subtype of indivisible indices. -/
+private theorem image_map_subtypeUnivEquiv_symm {X : Type*} (h : ∀ i, P.IsIndivisible i)
+    (s : Finset ι) (f : ι → X) : (fun i : {i // P.IsIndivisible i} ↦ f i) ''
+      (s.map (Equiv.subtypeUnivEquiv h).symm.toEmbedding) = f '' s := by
+  rw [Finset.coe_map, image_image]
+  rfl
+
+variable {P} in
+/-- A base of a root pairing in which every root is indivisible, as a base of the indivisible
+subsystem. -/
+def Base.indivisible (b : P.Base) (h : ∀ i, P.IsIndivisible i) : P.indivisible.Base where
+  support := b.support.map (Equiv.subtypeUnivEquiv h).symm.toEmbedding
+  linearIndepOn_root := by
+    rw [Finset.coe_map]
+    exact LinearIndepOn.image_of_comp _ _ b.linearIndepOn_root
+  linearIndepOn_coroot := by
+    rw [Finset.coe_map]
+    exact LinearIndepOn.image_of_comp _ _ b.linearIndepOn_coroot
+  root_mem_or_neg_mem i := by
+    have := b.root_mem_or_neg_mem i
+    rwa [← image_map_subtypeUnivEquiv_symm h] at this
+  coroot_mem_or_neg_mem i := by
+    have := b.coroot_mem_or_neg_mem i
+    rwa [← image_map_subtypeUnivEquiv_symm h] at this
+
+variable {P} in
+@[simp]
+theorem Base.mem_support_indivisible {b : P.Base} {h : ∀ i, P.IsIndivisible i}
+    {i : {i // P.IsIndivisible i}} : i ∈ (b.indivisible h).support ↔ (i : ι) ∈ b.support := by
+  simp [Base.indivisible, Finset.mem_map_equiv]
 
 /-- An element of the Weyl group of the indivisible subsystem permutes the indivisible roots by its
 action on the weight space. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
+public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 public import Mathlib.Algebra.Module.Submodule.Union
 
 /-!
@@ -32,6 +33,11 @@ abelian subspaces of `𝔭` to the statement that every element of `𝔭` is `K_
 
 * `Submodule.exists_forall_restrictedRoots_apply_ne_zero`: a finite-dimensional Lie algebra over an
   infinite field has a regular element in each submodule `𝔞`.
+* `Submodule.eigenspace_ad_eq_iSup_restrictedRootSpace`: if the restricted root spaces span `𝔤₀`,
+  the eigenspace of `ad H`, `H ∈ 𝔞`, of eigenvalue `c` is the sum of the `𝔤_μ` with `μ(H) = c`;
+  `Submodule.ker_ad_eq_iSup_restrictedRootSpace` and
+  `Submodule.nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace` are the forms for the centralizer
+  of `H` and for the sum of the eigenspaces with nonnegative eigenvalue.
 * `Submodule.ker_ad_eq_restrictedRootSpace_zero`: if the restricted root spaces span `𝔤₀`, the
   centralizer of a regular `H` is `𝔤_0`.
 * `LieEquiv.IsCartanInvolution.ker_ad_eq_restrictedRootSpace_zero`: the same for an abelian
@@ -74,6 +80,58 @@ theorem exists_forall_restrictedRoots_apply_ne_zero {K L : Type*} [Field K] [Inf
 variable {R L : Type*} [CommRing R] [IsDomain R] [LieRing L] [LieAlgebra R L] [IsTorsionFree R L]
   {𝔞 : Submodule R L}
 
+/-- The restricted root space `𝔤_μ` lies in the eigenspace of `ad H`, `H ∈ 𝔞`, of eigenvalue
+`μ(H)`. -/
+theorem restrictedRootSpace_le_eigenspace_ad {R L : Type*} [CommRing R] [LieRing L]
+    [LieAlgebra R L] {𝔞 : Submodule R L} (H : 𝔞) (μ : Dual R 𝔞) :
+    𝔞.restrictedRootSpace μ ≤ (ad R L (H : L)).eigenspace (μ H) :=
+  restrictedRootSpace_eq_iInf.trans_le (iInf_le _ H)
+
+/-- **The eigenspaces of `ad H`, `H ∈ 𝔞`.** If the restricted root spaces of `𝔞` span `𝔤₀`, the
+eigenspace of `ad H` of eigenvalue `c` is the sum of the restricted root spaces `𝔤_μ` with
+`μ(H) = c`. -/
+theorem eigenspace_ad_eq_iSup_restrictedRootSpace
+    (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) (H : 𝔞) (c : R) :
+    (ad R L (H : L)).eigenspace c = ⨆ (μ : Dual R 𝔞) (_ : μ H = c), 𝔞.restrictedRootSpace μ := by
+  set f : End R L := ad R L H
+  set A := ⨆ (μ : Dual R 𝔞) (_ : μ H = c), 𝔞.restrictedRootSpace μ
+  set E := ⨆ d ∈ ({c}ᶜ : Set R), f.eigenspace d
+  have hA : A ≤ f.eigenspace c :=
+    iSup₂_le fun μ hμ ↦ hμ ▸ restrictedRootSpace_le_eigenspace_ad H μ
+  -- Every other restricted root space lies in an eigenspace of `ad H` of eigenvalue `≠ c`, so
+  -- `𝔤₀ = A ⊔ E`, and `E` meets the `c`-eigenspace of `ad H` trivially.
+  have htop : A ⊔ E = ⊤ := by
+    refine eq_top_iff.mpr (hspan.symm.le.trans (iSup_le fun μ ↦ ?_))
+    by_cases hμ : μ H = c
+    · exact le_sup_of_le_left (le_iSup₂_of_le μ hμ le_rfl)
+    · exact le_sup_of_le_right
+        (le_iSup₂_of_le (μ H) hμ (restrictedRootSpace_le_eigenspace_ad H μ))
+  have hdisj : Disjoint (f.eigenspace c) E :=
+    (End.eigenspaces_iSupIndep f).disjoint_biSup (y := {c}ᶜ) (x := c) (by simp)
+  refine le_antisymm ?_ hA
+  rw [← inf_top_eq (f.eigenspace c), ← htop, inf_comm, sup_inf_assoc_of_le _ hA,
+    hdisj.symm.eq_bot, sup_bot_eq]
+
+/-- **The centralizer of an element of `𝔞`.** If the restricted root spaces of `𝔞` span `𝔤₀`, the
+centralizer `ker (ad H)` of `H ∈ 𝔞` is the sum of the restricted root spaces `𝔤_μ` with
+`μ(H) = 0`. -/
+theorem ker_ad_eq_iSup_restrictedRootSpace
+    (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) (H : 𝔞) :
+    LinearMap.ker (ad R L (H : L)) =
+      ⨆ (μ : Dual R 𝔞) (_ : μ H = 0), 𝔞.restrictedRootSpace μ := by
+  rw [← End.eigenspace_zero, eigenspace_ad_eq_iSup_restrictedRootSpace hspan]
+
+/-- If the restricted root spaces of `𝔞` span `𝔤₀`, the sum of the eigenspaces of `ad H`, `H ∈ 𝔞`,
+with nonnegative eigenvalue is the sum of the restricted root spaces `𝔤_μ` with `μ(H) ≥ 0`. -/
+theorem nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace [LE R]
+    (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) (H : 𝔞) :
+    (ad R L (H : L)).nonnegEigenspaces =
+      ⨆ (μ : Dual R 𝔞) (_ : 0 ≤ μ H), 𝔞.restrictedRootSpace μ := by
+  refine le_antisymm (End.nonnegEigenspaces_le_iff.mpr fun c hc ↦ ?_) (iSup₂_le fun μ hμ ↦
+    (restrictedRootSpace_le_eigenspace_ad H μ).trans (End.eigenspace_le_nonnegEigenspaces _ hμ))
+  rw [eigenspace_ad_eq_iSup_restrictedRootSpace hspan]
+  exact iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ (hμ ▸ hc) le_rfl
+
 /-- **The centralizer of a regular element.** If the restricted root spaces of `𝔞` span `𝔤₀` and
 no restricted root vanishes on `H ∈ 𝔞`, then the centralizer `ker (ad H)` of `H` is the
 centralizer `𝔤_0` of `𝔞`. -/
@@ -81,28 +139,13 @@ theorem ker_ad_eq_restrictedRootSpace_zero
     (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) {H : 𝔞}
     (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) :
     LinearMap.ker (ad R L (H : L)) = 𝔞.restrictedRootSpace 0 := by
-  set f : End R L := ad R L H
-  set E := ⨆ c ∈ ({0}ᶜ : Set R), f.eigenspace c
-  have h0 : 𝔞.restrictedRootSpace 0 ≤ LinearMap.ker f :=
-    fun x hx ↦ LinearMap.mem_ker.mpr (mem_restrictedRootSpace_zero.mp hx H)
-  -- Every restricted root space other than `𝔤_0` lies in an eigenspace of `ad H` with nonzero
-  -- eigenvalue, so `𝔤₀ = 𝔤_0 ⊔ E`, and `E` meets the kernel of `ad H` trivially.
-  have htop : 𝔞.restrictedRootSpace 0 ⊔ E = ⊤ := by
-    refine eq_top_iff.mpr (hspan.symm.le.trans (iSup_le fun μ ↦ ?_))
-    by_cases hμ0 : μ = 0
-    · exact hμ0 ▸ le_sup_left
-    by_cases hbot : 𝔞.restrictedRootSpace μ = ⊥
-    · exact hbot.le.trans bot_le
-    refine le_sup_of_le_right
-      (le_iSup₂_of_le (μ H) (hH μ (mem_restrictedRoots.mpr ⟨hμ0, hbot⟩)) ?_)
-    rw [restrictedRootSpace_eq_iInf]
-    exact iInf_le _ H
-  have hdisj : Disjoint (LinearMap.ker f) E := by
-    have := (End.eigenspaces_iSupIndep f).disjoint_biSup (y := {0}ᶜ) (x := 0) (by simp)
-    rwa [End.eigenspace_zero] at this
-  refine le_antisymm ?_ h0
-  rw [← inf_top_eq (LinearMap.ker f), ← htop, inf_comm, sup_inf_assoc_of_le _ h0,
-    hdisj.symm.eq_bot, sup_bot_eq]
+  rw [ker_ad_eq_iSup_restrictedRootSpace hspan]
+  refine le_antisymm (iSup₂_le fun μ hμ ↦ ?_) (le_iSup₂_of_le 0 (LinearMap.zero_apply H) le_rfl)
+  by_cases hμ0 : μ = 0
+  · exact hμ0 ▸ le_rfl
+  by_cases hbot : 𝔞.restrictedRootSpace μ = ⊥
+  · exact hbot.le.trans bot_le
+  exact absurd hμ (hH μ (mem_restrictedRoots.mpr ⟨hμ0, hbot⟩))
 
 end Submodule
 
