@@ -16,13 +16,11 @@ Two groups act on the F-symbols with fixed fusion rules `N` over a commutative s
 relabelings of `N`, that is, the automorphisms `N.Equiv N`, and the normalized gauges
 `N.gaugeGroup R`. A relabeling also acts on the gauges, by moving the invertible matrix on each
 fusion space to the relabeled fusion space, and relabeling F-symbols is equivariant for this action:
-`(g • P).reindex σ = g.reindex σ • P.reindex σ`. Hence the two actions combine to an action of the
-semidirect product, in which `(g, σ)` sends `P` to `g • P.reindex σ`.
+`(g • P).reindex σ = gaugeGroup.reindex σ g • P.reindex σ`. Hence the two actions combine to an
+action of the semidirect product, in which `(g, σ)` sends `P` to `g • P.reindex σ`.
 
 ## Main definitions
 
-* `TauCeti.FusionRules.Equiv.instGroup`: the group of automorphisms of fusion rules, with
-  `σ * τ` the relabeling by `τ` followed by `σ`.
 * `TauCeti.FusionRules.gaugeGroup.reindex`: transport of normalized gauges along an isomorphism of
   fusion rules, as a group homomorphism.
 * `TauCeti.FusionRules.relabelingGaugeGroup`: the semidirect product of the normalized gauges and
@@ -51,34 +49,6 @@ variable {ι : Type u} {ι' : Type u'} {ι'' : Type u''} {N : FusionRules ι} {N
   {N'' : FusionRules ι''}
 
 namespace FusionRules
-
-namespace Equiv
-
-/-- The automorphisms of fusion rules form a group; `σ * τ` is `τ` followed by `σ`. -/
-instance instGroup : Group (N.Equiv N) where
-  mul σ τ := τ.trans σ
-  one := Equiv.refl N
-  inv σ := σ.symm
-  mul_assoc σ τ ρ := (trans_assoc ρ τ σ).symm
-  one_mul σ := trans_refl σ
-  mul_one σ := refl_trans σ
-  inv_mul_cancel σ := self_trans_symm σ
-
-theorem mul_def (σ τ : N.Equiv N) : σ * τ = τ.trans σ := (rfl)
-
-theorem one_def : (1 : N.Equiv N) = Equiv.refl N := (rfl)
-
-theorem inv_def (σ : N.Equiv N) : σ⁻¹ = σ.symm := (rfl)
-
-@[simp]
-theorem mul_apply (σ τ : N.Equiv N) (a : ι) : (σ * τ) a = σ (τ a) := by
-  rw [mul_def, trans_apply]
-
-@[simp]
-theorem one_apply (a : ι) : (1 : N.Equiv N) a = a := by
-  rw [one_def, refl_apply]
-
-end Equiv
 
 namespace gaugeGroup
 
@@ -154,14 +124,14 @@ end Semiring
 
 variable [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] {R : Type v} [CommSemiring R]
 
-/-- The change of the right composite fusion basis commutes with relabeling. -/
-theorem right_reindex_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
-    (right (reindex σ g) a b c d).val =
-      (right g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)).val.submatrix
-        (σ.symm.rightCongr a b c d) (σ.symm.rightCongr a b c d) := by
-  ext ⟨f, k, l⟩ ⟨f', k', l'⟩
-  rw [right_val, right_val, Matrix.submatrix_apply, Equiv.rightCongr_mk, Equiv.rightCongr_mk]
-  obtain rfl | h := eq_or_ne f f'
+/-- The change of the left composite fusion basis commutes with relabeling. -/
+theorem left_reindex_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
+    (left (reindex σ g) a b c d).val =
+      (left g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)).val.submatrix
+        (σ.symm.leftCongr a b c d) (σ.symm.leftCongr a b c d) := by
+  ext ⟨e, i, j⟩ ⟨e', i', j'⟩
+  rw [left_val, left_val, Matrix.submatrix_apply, Equiv.leftCongr_mk, Equiv.leftCongr_mk]
+  obtain rfl | h := eq_or_ne e e'
   · simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, reindex_val,
       Matrix.submatrix_apply]
   · rw [Matrix.blockDiagonal'_apply_ne _ _ _ h,
@@ -175,6 +145,33 @@ theorem left_reindex_inv_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : �
   ext ⟨e, i, j⟩ ⟨e', i', j'⟩
   rw [left_inv_val, left_inv_val, Matrix.submatrix_apply, Equiv.leftCongr_mk, Equiv.leftCongr_mk]
   obtain rfl | h := eq_or_ne e e'
+  · simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, reindex_inv,
+      Matrix.submatrix_apply]
+  · rw [Matrix.blockDiagonal'_apply_ne _ _ _ h,
+      Matrix.blockDiagonal'_apply_ne _ _ _ ((EquivLike.injective σ.symm).ne h)]
+
+/-- The change of the right composite fusion basis commutes with relabeling. -/
+theorem right_reindex_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
+    (right (reindex σ g) a b c d).val =
+      (right g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)).val.submatrix
+        (σ.symm.rightCongr a b c d) (σ.symm.rightCongr a b c d) := by
+  ext ⟨f, k, l⟩ ⟨f', k', l'⟩
+  rw [right_val, right_val, Matrix.submatrix_apply, Equiv.rightCongr_mk, Equiv.rightCongr_mk]
+  obtain rfl | h := eq_or_ne f f'
+  · simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, reindex_val,
+      Matrix.submatrix_apply]
+  · rw [Matrix.blockDiagonal'_apply_ne _ _ _ h,
+      Matrix.blockDiagonal'_apply_ne _ _ _ ((EquivLike.injective σ.symm).ne h)]
+
+/-- The inverse change of the right composite fusion basis commutes with relabeling. -/
+theorem right_reindex_inv_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
+    ((right (reindex σ g) a b c d)⁻¹).val =
+      ((right g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d))⁻¹).val.submatrix
+        (σ.symm.rightCongr a b c d) (σ.symm.rightCongr a b c d) := by
+  ext ⟨f, k, l⟩ ⟨f', k', l'⟩
+  rw [right_inv_val, right_inv_val, Matrix.submatrix_apply, Equiv.rightCongr_mk,
+    Equiv.rightCongr_mk]
+  obtain rfl | h := eq_or_ne f f'
   · simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, reindex_inv,
       Matrix.submatrix_apply]
   · rw [Matrix.blockDiagonal'_apply_ne _ _ _ h,

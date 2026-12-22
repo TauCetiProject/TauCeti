@@ -31,6 +31,8 @@ F-symbols and R-symbols can be transported in two independent directions.
 
 * `TauCeti.FusionRules.Equiv N N'`: isomorphisms of fusion rules, with `refl`, `symm` and `trans`
   and their groupoid laws.
+* `TauCeti.FusionRules.Equiv.instGroup`: the group of automorphisms of fusion rules, with `σ * τ`
+  the relabeling by `τ` followed by `σ`.
 * `TauCeti.FusionRules.Equiv.finCongr`, `TauCeti.FusionRules.Equiv.leftCongr` and
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
@@ -183,6 +185,34 @@ theorem self_trans_symm (σ : N.Equiv N') : σ.trans σ.symm = Equiv.refl N :=
 @[simp]
 theorem symm_trans_self (σ : N.Equiv N') : σ.symm.trans σ = Equiv.refl N' :=
   ext σ.apply_symm_apply
+
+/-- The automorphisms of fusion rules form a group; `σ * τ` is `τ` followed by `σ`. -/
+instance instGroup : Group (N.Equiv N) where
+  mul σ τ := τ.trans σ
+  one := Equiv.refl N
+  inv σ := σ.symm
+  mul_assoc σ τ ρ := (trans_assoc ρ τ σ).symm
+  one_mul σ := trans_refl σ
+  mul_one σ := refl_trans σ
+  inv_mul_cancel σ := self_trans_symm σ
+
+theorem mul_def (σ τ : N.Equiv N) : σ * τ = τ.trans σ := (rfl)
+
+theorem one_def : (1 : N.Equiv N) = Equiv.refl N := (rfl)
+
+theorem inv_def (σ : N.Equiv N) : σ⁻¹ = σ.symm := (rfl)
+
+@[simp]
+theorem mul_apply (σ τ : N.Equiv N) (a : ι) : (σ * τ) a = σ (τ a) := by
+  rw [mul_def, trans_apply]
+
+@[simp]
+theorem one_apply (a : ι) : (1 : N.Equiv N) a = a := by
+  rw [one_def, refl_apply]
+
+@[simp]
+theorem inv_apply (σ : N.Equiv N) (a : ι) : σ⁻¹ a = σ.symm a := by
+  rw [inv_def]
 
 /-- The identification `Fin N_{ab}^c ≃ Fin N'_{σa σb}^{σc}` of the index sets of the fusion
 spaces induced by an isomorphism of fusion rules. -/
