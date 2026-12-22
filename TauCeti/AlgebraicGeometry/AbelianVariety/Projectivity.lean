@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Translation
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
@@ -21,9 +22,13 @@ import TauCeti.Topology.JacobsonSpace
 # Projectivity from an affine Cartier complement on an abelian variety
 
 Over an algebraically closed field, the intersections of opposite translates of any nonempty
-affine open cover an abelian variety. If the ideal sheaf of its reduced boundary has trivial
-cube, the translated sums supply affine Cartier complements of one line-bundle class. The
-divisor line bundle of twice the original boundary is then ample.
+affine open cover an abelian variety. By the theorem of the cube, the translated sums of its
+reduced boundary supply affine Cartier complements of one line-bundle class. The divisor line
+bundle of the boundary is then ample
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isAmple_of_isAffineOpen_support_compl`), and the abelian
+variety, which therefore carries an ample line bundle
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple`), is projective
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isProjectiveOver`).
 
 ## References
 
@@ -84,8 +89,7 @@ private theorem iSup_preimage_mulRight_inf_preimage_mulRight_inv
 open LineBundleClass hiding mk in
 private theorem isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl
     {I : A.toScheme.IdealSheafData}
-    (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl)
-    (hc : cubeClass (G := A.toOver) (LineBundleClass.mk hI.toInvertibleSheaf) = 1) :
+    (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl) :
     let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
     ((LineBundleClass.mk hI.toInvertibleSheaf.dual) ^ 2).IsAmple ∧
       A.toScheme.IsProjectiveOver k := by
@@ -104,7 +108,7 @@ private theorem isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl
       rw [mk_toInvertibleSheaf_mul (hJ a) (hJ a⁻¹),
         ← hI.pullback_mk_toInvertibleSheaf (hJ a),
         ← hI.pullback_mk_toInvertibleSheaf (hJ a⁻¹),
-        pullback_mulRight_mul_pullback_mulRight_inv hc a]
+        pullback_mulRight_mul_pullback_mulRight_inv (cubeClass_eq_one _) a]
     rw [← inv_mk, hclass, mk_tensorProduct, ← inv_mk, pow_two, _root_.mul_inv_rev]
   have hcompl (a : P) : (J a * J a⁻¹).support.compl =
       ((mulRight a).hom.left ⁻¹ᵁ I.support.compl) ⊓
@@ -129,42 +133,29 @@ private theorem isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl
 
 open LineBundleClass hiding mk in
 /-- An affine Cartier complement on an abelian variety over an algebraically closed field
-has ample divisor line bundle if its ideal sheaf has trivial cube. -/
-theorem isAmple_of_isAffineOpen_support_compl_of_cubeClass_eq_one {I : A.toScheme.IdealSheafData}
-    (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl)
-    (hc : cubeClass (G := A.toOver) (LineBundleClass.mk hI.toInvertibleSheaf) = 1) :
+has ample divisor line bundle. -/
+theorem isAmple_of_isAffineOpen_support_compl {I : A.toScheme.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (hU : IsAffineOpen I.support.compl) :
     (LineBundleClass.mk hI.toInvertibleSheaf.dual).IsAmple :=
   (isAmple_pow_iff (by decide : 0 < 2)).mp
-    (A.isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl hI hU hc).1
+    (A.isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl hI hU).1
 
-open LineBundleClass hiding mk in
-/-- Over an algebraically closed field, an abelian variety is projective if the ideal of the
-reduced boundary of a nonempty affine open has trivial cube. -/
-theorem isProjectiveOver_of_cubeClass_vanishingIdeal_compl_eq_one {U : A.toScheme.Opens}
-    (hU : IsAffineOpen U) (hU₀ : (U : Set A.toScheme).Nonempty)
-    (hc : cubeClass (G := A.toOver)
-      (LineBundleClass.mk (IsEffectiveCartier.toInvertibleSheaf
-        (A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU hU₀))) =
-      1) :
+/-- Every abelian variety over an algebraically closed field carries an ample line bundle. -/
+theorem exists_isAmple : ∃ c : LineBundleClass A.toScheme, c.IsAmple := by
+  obtain ⟨U, hU, h₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top A.zeroPoint)
+  have hcom : (vanishingIdeal U.compl).support.compl = U := support_compl_vanishingIdeal_compl U
+  exact ⟨_, A.isAmple_of_isAffineOpen_support_compl
+    (A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU ⟨A.zeroPoint, h₀⟩)
+    (hcom.symm ▸ hU)⟩
+
+/-- Every abelian variety over an algebraically closed field is projective. -/
+theorem isProjectiveOver :
     let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
     A.toScheme.IsProjectiveOver k := by
-  let I : A.toScheme.IdealSheafData :=
-    vanishingIdeal U.compl
-  have hI : I.IsEffectiveCartier :=
-    A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU hU₀
-  have hcom : I.support.compl = U := support_compl_vanishingIdeal_compl U
-  exact (A.isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl hI
-    (hcom.symm ▸ hU) hc).2
-
-open LineBundleClass in
-/-- The cube theorem for line-bundle classes on an abelian variety implies its projectivity
-over an algebraically closed field. -/
-theorem isProjectiveOver_of_forall_cubeClass_eq_one
-    (hc : ∀ c : LineBundleClass A.toScheme, cubeClass (G := A.toOver) c = 1) :
-    let : A.toScheme.Over (Spec (.of k)) := OverClass.fromOver A.toOver
-    A.toScheme.IsProjectiveOver k := by
-  obtain ⟨U, hU, h₀, -⟩ := exists_isAffineOpen_mem_and_subset
-    (Opens.mem_top A.zeroPoint)
-  exact A.isProjectiveOver_of_cubeClass_vanishingIdeal_compl_eq_one hU ⟨A.zeroPoint, h₀⟩ (hc _)
+  obtain ⟨U, hU, h₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top A.zeroPoint)
+  have hcom : (vanishingIdeal U.compl).support.compl = U := support_compl_vanishingIdeal_compl U
+  exact (A.isAmple_sq_and_isProjectiveOver_of_isAffineOpen_support_compl
+    (A.toOver.hom.isEffectiveCartier_vanishingIdeal_compl_of_isAffineOpen hU ⟨A.zeroPoint, h₀⟩)
+    (hcom.symm ▸ hU)).2
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
