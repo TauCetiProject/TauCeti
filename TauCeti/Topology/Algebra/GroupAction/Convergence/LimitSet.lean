@@ -11,7 +11,7 @@ import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.DerivedSet
 import Mathlib.Topology.DiscreteSubset
-import TauCeti.Topology.Algebra.MulAction.Orbit
+import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # Limit sets of convergence groups
