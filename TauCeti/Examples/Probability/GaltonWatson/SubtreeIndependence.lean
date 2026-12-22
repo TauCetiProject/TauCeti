@@ -51,6 +51,12 @@ theorem offspringLaw_eq :
 def twin (T : LocallyFiniteTree) : LocallyFiniteTree :=
   prune fun u ↦ if u = [] then 2 else T.val u.tail
 
+/-- The defining equation of `twin`: the root has degree `2`, and the degrees below each of its two
+children are those of `T`. -/
+theorem twin_def (T : LocallyFiniteTree) :
+    twin T = prune fun u ↦ if u = [] then 2 else T.val u.tail :=
+  (rfl)
+
 theorem measurable_twin : Measurable twin := by
   refine measurable_prune.comp (measurable_pi_iff.2 fun u ↦ ?_)
   by_cases hu : u = []
@@ -62,6 +68,12 @@ copies of one and the same BGW tree. -/
 noncomputable def twinLaw : Measure LocallyFiniteTree :=
   (2 : ℝ≥0∞)⁻¹ • dirac (leaf ()).toLocallyFinite +
     (2 : ℝ≥0∞)⁻¹ • (bgwLaw offspringLaw).map twin
+
+/-- The defining equation of `twinLaw`, as an equal mixture. -/
+theorem twinLaw_def :
+    twinLaw = (2 : ℝ≥0∞)⁻¹ • dirac (leaf ()).toLocallyFinite +
+      (2 : ℝ≥0∞)⁻¹ • (bgwLaw offspringLaw).map twin :=
+  (rfl)
 
 /-- Under `twinLaw`, the number of children of the root has the offspring law. -/
 theorem map_rootDegree_twinLaw : twinLaw.map rootDegree = offspringLaw := by

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -130,10 +132,11 @@ theorem map_foldl_child_restrict_setOf_truncate_eq_bgwLaw (n : ℕ) (t : PlaneTr
       bgwLaw ν {T | T.truncate n = t} • Measure.pi fun _ ↦ bgwLaw ν := by
   have hsub : Measurable fun (T : LocallyFiniteTree)
       (u : {u ∈ t.vertices.toFinset | u.length = n}) ↦ u.val.foldl child T := by fun_prop
-  ext S hS
-  rw [map_apply hsub hS, restrict_apply (hsub hS), Set.inter_comm, smul_apply, smul_eq_mul,
-    ← bgwLaw_setOf_truncate_eq_and_mem ν n t hS, Set.ofPred_and, ← Set.preimage_ofPred_eq,
-    Set.ofPred_mem_eq]
+  refine (map_restrict_eq_smul_iff hsub).mpr fun S hS ↦ ?_
+  rw [← bgwLaw_setOf_truncate_eq_and_mem ν n t hS]
+  congr 1
+  ext T
+  simp [and_comm]
 
 /-- **The branching property at generation `n`, conditional form.** Given that the truncation of
 the BGW tree at height `n` is `t`, an event of positive probability, the subtrees at the vertices
@@ -143,9 +146,11 @@ theorem map_foldl_child_cond_setOf_truncate_eq_bgwLaw {n : ℕ} {t : PlaneTree U
     ((bgwLaw ν)[|{T | T.truncate n = t}]).map
         (fun T (u : {u ∈ t.vertices.toFinset | u.length = n}) ↦ u.val.foldl child T) =
       Measure.pi fun _ ↦ bgwLaw ν := by
-  rw [ProbabilityTheory.cond, Measure.map_smul _ (by fun_prop),
-    map_foldl_child_restrict_setOf_truncate_eq_bgwLaw, smul_smul,
-    ENNReal.inv_mul_cancel ht (measure_ne_top _ _), one_smul]
+  have h : HasLaw (fun T (u : {u ∈ t.vertices.toFinset | u.length = n}) ↦ u.val.foldl child T)
+      (bgwLaw ν {T | T.truncate n = t} • Measure.pi fun _ ↦ bgwLaw ν)
+      ((bgwLaw ν).restrict {T | T.truncate n = t}) :=
+    ⟨by fun_prop, map_foldl_child_restrict_setOf_truncate_eq_bgwLaw ν n t⟩
+  exact (h.cond_of_restrict ht (measure_ne_top _ _)).map_eq
 
 /-- The probability that the truncation of the BGW tree at height `n` is `t` and that, for every
 vertex `u` of `t` of depth `n`, the subtree at `u` lies in `A u`. Only the sets `A u` at these
