@@ -11,7 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
-import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.MonoidAlgebra.Torsion
 import TauCeti.RepresentationTheory.Basic
@@ -48,8 +49,9 @@ The consequence is the characterization of neat semisimple points by their cycli
 over an algebraically closed field, the Zariski closure of the powers of a semisimple point is
 (geometrically) connected exactly when the point is neat. A connected closure always forces
 neatness (`TauCeti.HopfAlgebra.isNeatPoint_of_connectedSpace`), since a torsion element of `Λ_γ`
-gives a nontrivial idempotent of `k[Λ_γ] ⊆ O(S)`. For the converse, `k[Λ_γ]` is a domain after any
-extension of scalars when `Λ_γ` is torsion free.
+gives a nontrivial idempotent of `k[Λ_γ] ⊆ O(S)`. For the converse, `k[Λ_γ]` is a domain when
+`Λ_γ` is torsion free, and over an algebraically closed field connectedness of `S` is geometric
+connectedness.
 
 Both hypotheses of the converse are needed. Over `k` of characteristic `p > 0`, the unipotent
 point `γ = !![1, 1; 0, 1]` of `GL₂` is neat (its only eigenvalue is `1`), but `γᵖ = 1`, so its
@@ -96,8 +98,7 @@ section Closure
 variable {k : Type u} {H : Type v} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 
 /-- Two functions on the closure `S` of the powers of `γ` are equal when they agree at every power
-`γⁿ`: `TauCeti.HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero` applied to their
-difference. -/
+`γⁿ`. -/
 private theorem eq_of_forall_liftQuotientPoint_zpow_apply_eq {γ : WithConv (H →ₐ[k] k)}
     {x y : CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
       (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))}
@@ -185,11 +186,12 @@ private theorem liftQuotientPoint_eigenvalueSubgroupAlgHom (γ : WithConv (H →
     CommHopfAlgCat.liftQuotientPoint_mk, ofConv_zpow_choose]
 
 /-- **The characters of the closure are linearly independent.** The algebra map `k[Λ_γ] → O(S)` is
-injective: the characters `n ↦ zⁿ` of `ℤ` attached to distinct `z` are linearly independent. -/
+injective. -/
 theorem eigenvalueSubgroupAlgHom_injective (γ : WithConv (H →ₐ[k] k)) :
     Function.Injective (eigenvalueSubgroupAlgHom γ) := by
   rw [injective_iff_map_eq_zero]
   intro p hp
+  -- The characters `n ↦ zⁿ` of `ℤ` attached to distinct `z` are linearly independent.
   -- The character `ofAdd n ↦ zⁿ` of `Multiplicative ℤ` attached to `z`.
   let χ : eigenvalueSubgroup γ → Multiplicative ℤ →* k := fun z ↦
     (Units.coeHom k).comp (zpowersHom kˣ (z : kˣ))
@@ -224,13 +226,12 @@ private theorem exists_eigenvalueSubgroupAlgHom_eq [IsAlgClosed k]
     {γ : WithConv (H →ₐ[k] k)} (hγ : IsSemisimplePoint γ) (f : H) :
     ∃ p : MonoidAlgebra k (eigenvalueSubgroup γ),
       ∀ n : ℤ, (p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k)) = (γ ^ n).ofConv f := by
-  obtain ⟨N, hfN, _, hNf⟩ := exists_finite_subcomodule_ofConv_eq (R := k) f
-  set ρ := Comodule.basePointsRepresentation (R := k) (H := H) N
-  set φ : Module.Dual k N := Coalgebra.counit ∘ₗ SMulMemClass.subtype N
-  -- `γ` acts on `N` diagonalizably, and the claim is additive in the vector of `N`.
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := k) f
+  set ρ := Comodule.basePointsRepresentation (R := k) (H := H) M
+  -- `γ` acts on `M` diagonalizably, and the claim is additive in the vector of `M`.
   have htop := Module.End.IsSemisimple.iSup_eigenspace_eq_top
-    (hγ.isSemisimple_basePointsRepresentation (M := N))
-  have key : ∀ x : N, ∃ p : MonoidAlgebra k (eigenvalueSubgroup γ),
+    (hγ.isSemisimple_basePointsRepresentation (M := M))
+  have key : ∀ x : M, ∃ p : MonoidAlgebra k (eigenvalueSubgroup γ),
       ∀ n : ℤ, (p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k)) = φ (ρ (γ ^ n) x) := by
     intro x
     have hx : x ∈ ⨆ μ : k, (ρ γ).eigenspace μ := htop ▸ Submodule.mem_top
@@ -253,8 +254,8 @@ private theorem exists_eigenvalueSubgroupAlgHom_eq [IsAlgClosed k]
       refine ⟨p + q, fun n ↦ ?_⟩
       rw [MonoidAlgebra.coeff_add, Finsupp.sum_add_index' (fun _ ↦ zero_mul _)
         (fun _ _ _ ↦ add_mul _ _ _), hp, hq, map_add, map_add]
-  obtain ⟨p, hp⟩ := key ⟨f, hfN⟩
-  exact ⟨p, fun n ↦ by rw [hp, hNf]⟩
+  obtain ⟨p, hp⟩ := key m
+  exact ⟨p, fun n ↦ by rw [hp, Comodule.apply_matrixCoefficient]⟩
 
 /-- **Functions on the closure of a semisimple point are spanned by characters.** Over an
 algebraically closed field, for semisimple `γ` the algebra map `k[Λ_γ] → O(S)` is surjective. -/
@@ -292,13 +293,13 @@ section ConnectedSpace
 variable {k : Type u} {H : Type v} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 
 /-- **A connected cyclic closure forces neatness.** If the Zariski closure of the powers of `γ` is
-connected, then `γ` is neat. No semisimplicity is needed: a torsion element of the eigenvalue
-group would give a nontrivial idempotent of `k[Λ_γ]`, which embeds in the reduced coordinate ring
-of the closure. -/
+connected, then `γ` is neat; no semisimplicity is assumed. -/
 theorem isNeatPoint_of_connectedSpace {γ : WithConv (H →ₐ[k] k)}
     [ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
       (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))))] :
     IsNeatPoint γ := by
+  -- A torsion element of the eigenvalue group would give a nontrivial idempotent of `k[Λ_γ]`,
+  -- which embeds in the reduced coordinate ring of the closure.
   have hinj := eigenvalueSubgroupAlgHom_injective γ
   have : ConnectedSpace (PrimeSpectrum (MonoidAlgebra k (eigenvalueSubgroup γ))) :=
     (eigenvalueSubgroupAlgHom γ).toRingHom.connectedSpace_primeSpectrum_of_injective hinj
@@ -321,16 +322,12 @@ theorem geometricallyConnected_quotient_vanishingIdeal_zpowers [IsAlgClosed k]
     geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
         (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))) := by
-  -- The coordinate ring is `k[Λ_γ]`, which remains a domain after every extension of scalars
-  -- since `Λ_γ` is torsion free.
+  -- The coordinate ring is `k[Λ_γ]`, which is a domain since `Λ_γ` is torsion free.
   have : IsMulTorsionFree (eigenvalueSubgroup γ) :=
     (isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup γ).mp hneat
-  rw [geometricallyConnectedCommHopfAlgProperty_iff]
-  intro K _ _
-  let e := ((Algebra.TensorProduct.congr (eigenvalueSubgroupAlgEquiv hγ).symm AlgEquiv.refl).trans
-    (Algebra.TensorProduct.comm k _ K)).toRingEquiv.trans
-      (MonoidAlgebra.scalarTensorEquiv k K).toRingEquiv
-  exact (PrimeSpectrum.homeomorphOfRingEquiv e).connectedSpace_iff.mpr inferInstance
+  rw [geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace]
+  exact (PrimeSpectrum.homeomorphOfRingEquiv
+    (eigenvalueSubgroupAlgEquiv hγ).symm.toRingEquiv).connectedSpace_iff.mpr inferInstance
 
 /-- **Neat semisimple points are those with connected cyclic closure.** Over an algebraically
 closed field, the Zariski closure of the powers of a semisimple point `γ` is geometrically

@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 
 /-!
 # The eigenvalue group of a point
@@ -26,16 +23,14 @@ It is the set of eigenvalues in `k` of `γ` on the finite-dimensional representa
 (`TauCeti.HopfAlgebra.mem_eigenvalueSubgroup_of_hasEigenvalue` and
 `TauCeti.HopfAlgebra.exists_hasEigenvalue_of_mem_eigenvalueSubgroup`), with no semisimplicity
 hypothesis: an eigenvector gives a matrix coefficient realizing its eigenvalue, and conversely `z`
-is a root of the minimal polynomial of `γ` on a finite-dimensional subcomodule of the regular
-comodule containing `f`. Hence `γ` is neat in the sense of `TauCeti.HopfAlgebra.IsNeatPoint`
-exactly when `Λ_γ` is torsion free
+is a root of the minimal polynomial of `γ` on a finite-dimensional comodule having `f` as a matrix
+coefficient (`TauCeti.FGComoduleCat.exists_matrixCoefficient_eq`). Hence `γ` is neat in the sense
+of `TauCeti.HopfAlgebra.IsNeatPoint` exactly when `Λ_γ` is torsion free
 (`TauCeti.HopfAlgebra.isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup`).
 
 ## Main declarations
 
 * `TauCeti.HopfAlgebra.eigenvalueSubgroup`: the group `Λ_γ` of values `z` with `f(γⁿ) = zⁿ`.
-* `TauCeti.HopfAlgebra.exists_finite_subcomodule_ofConv_eq`: a function is the counit coefficient
-  of itself in a finitely generated subcomodule of the regular comodule.
 * `TauCeti.HopfAlgebra.mem_eigenvalueSubgroup_of_hasEigenvalue`,
   `TauCeti.HopfAlgebra.exists_hasEigenvalue_of_mem_eigenvalueSubgroup`: `Λ_γ` is the set of
   eigenvalues of `γ` on finite-dimensional comodules.
@@ -104,8 +99,7 @@ theorem mem_eigenvalueSubgroup_of_hasEigenvalue {M : Type*} [AddCommGroup M] [Mo
     inv_mul_cancel_left₀ hφ]
 
 /-- **Neatness from a torsion-free eigenvalue group.** If the eigenvalue group of `γ` is torsion
-free, then `γ` is neat: the eigenvalue subgroups of `γ` on the finite-dimensional representations
-are contained in the eigenvalue group. -/
+free, then `γ` is neat. -/
 theorem isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup {γ : WithConv (H →ₐ[k] k)}
     (h : IsMulTorsionFree (eigenvalueSubgroup γ)) : IsNeatPoint γ := by
   rw [isMulTorsionFree_iff_not_isOfFinOrder] at h
@@ -127,43 +121,27 @@ theorem isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup {γ : WithConv (H →
 
 end EigenvalueSubgroup
 
-section FiniteSubcomodule
-
-variable {R : Type u} {H : Type v} [CommRing R] [Semiring H] [_root_.HopfAlgebra R H]
-  [Module.Projective R H]
-
-/-- Every function `f` lies in a finitely generated subcomodule `N` of the regular comodule, on
-which its value at each base-valued point `g` is the counit applied to `g` acting on `f`. -/
-theorem exists_finite_subcomodule_ofConv_eq (f : H) :
-    ∃ (N : Subcomodule R H H) (hfN : f ∈ N), Module.Finite R N ∧
-      ∀ g : WithConv (H →ₐ[R] R), g.ofConv f = (Coalgebra.counit ∘ₗ SMulMemClass.subtype N)
-        (Comodule.basePointsRepresentation (R := R) (H := H) N g ⟨f, hfN⟩) := by
-  obtain ⟨N, hN, hfN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := R) (C := H) f
-  refine ⟨N, hfN, Module.Finite.equiv N.toSubmoduleEquiv.symm, fun g ↦ ?_⟩
-  rw [← Comodule.apply_matrixCoefficient, Comodule.matrixCoefficient_counit_comp_subtype]
-
-end FiniteSubcomodule
-
 section Ring
 
 variable {k : Type u} {H : Type v} [Field k] [Ring H] [_root_.HopfAlgebra k H]
 
-/-- **Elements of the eigenvalue group are eigenvalues.** If `f(γⁿ) = zⁿ` for every `n`, then `z`
-is an eigenvalue of `γ` on a finite-dimensional subcomodule of the regular comodule containing `f`:
-it is a root of the minimal polynomial of the action of `γ` there. -/
+/-- **Elements of the eigenvalue group are eigenvalues.** Every `z` in the eigenvalue group of `γ`
+is an eigenvalue of `γ` on some finite-dimensional comodule. -/
 theorem exists_hasEigenvalue_of_mem_eigenvalueSubgroup {γ : WithConv (H →ₐ[k] k)} {z : kˣ}
     (hz : z ∈ eigenvalueSubgroup γ) :
-    ∃ N : Subcomodule k H H, Module.Finite k N ∧
-      (Comodule.basePointsRepresentation (R := k) (H := H) N γ).HasEigenvalue (z : k) := by
+    ∃ M : FGComoduleCat.{u, v, v} k H,
+      (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue (z : k) := by
   obtain ⟨f, hf⟩ := hz
-  obtain ⟨N, hfN, hN, hNf⟩ := exists_finite_subcomodule_ofConv_eq (R := k) f
-  refine ⟨N, hN, ?_⟩
-  set T := Comodule.basePointsRepresentation (R := k) (H := H) N γ
-  set φ : Module.Dual k N := Coalgebra.counit ∘ₗ SMulMemClass.subtype N
-  have hpow (i : ℕ) : φ ((T ^ i) ⟨f, hfN⟩) = (z : k) ^ i := by
-    rw [← map_pow, ← hNf, ← zpow_natCast, hf, zpow_natCast, Units.val_pow_eq_pow_val]
+  -- `f` is a matrix coefficient of a finite-dimensional comodule `M`, and `z` is a root of the
+  -- minimal polynomial of `γ` on `M`.
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := k) f
+  refine ⟨M, ?_⟩
+  set T := Comodule.basePointsRepresentation (R := k) (H := H) M γ
+  have hpow (i : ℕ) : φ ((T ^ i) m) = (z : k) ^ i := by
+    rw [← map_pow, ← Comodule.apply_matrixCoefficient, ← zpow_natCast, hf, zpow_natCast,
+      Units.val_pow_eq_pow_val]
   rw [Module.End.hasEigenvalue_iff_isRoot]
-  have h0 := congrArg (fun A : Module.End k N ↦ φ (A ⟨f, hfN⟩)) (minpoly.aeval k T)
+  have h0 := congrArg (fun A : Module.End k M ↦ φ (A m)) (minpoly.aeval k T)
   simp only [Polynomial.aeval_eq_sum_range, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
     map_smul, hpow, smul_eq_mul, LinearMap.zero_apply, map_zero] at h0
   rw [Polynomial.IsRoot, Polynomial.eval_eq_sum_range]
@@ -176,21 +154,18 @@ section Neat
 variable {k H : Type u} [Field k] [Ring H] [_root_.HopfAlgebra k H]
 
 /-- **Neatness via the eigenvalue group.** A rational point is neat exactly when its eigenvalue
-group is torsion free: the eigenvalue subgroups of `γ` on the finite-dimensional representations
-are contained in the eigenvalue group, and every element of the eigenvalue group is an eigenvalue
-on some finite-dimensional representation. -/
+group is torsion free. -/
 theorem isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup (γ : WithConv (H →ₐ[k] k)) :
     IsNeatPoint γ ↔ IsMulTorsionFree (eigenvalueSubgroup γ) := by
   refine ⟨fun hγ ↦ ?_, isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup⟩
   rw [isMulTorsionFree_iff_not_isOfFinOrder]
   rintro ⟨z, hz⟩ hz1 hfin
-  obtain ⟨N, hN, hzN⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
-  have h := LinearMap.GeneralLinearGroup.isNeat_iff.mp
-    ((isNeatPoint_def γ).mp hγ (FGComoduleCat.of (R := k) (C := H) N)) z
+  obtain ⟨M, hzM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
+  have h := LinearMap.GeneralLinearGroup.isNeat_iff.mp ((isNeatPoint_def γ).mp hγ M) z
   refine hz1 (Subtype.ext (h ?_ ((eigenvalueSubgroup γ).subtype.isOfFinOrder hfin)))
   rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction]
   refine Subgroup.subset_closure ?_
-  exact (Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ _).mpr hzN
+  exact (Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ _).mpr hzM
 
 end Neat
 
