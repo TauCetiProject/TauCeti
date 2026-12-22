@@ -12,9 +12,9 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.LevelDilation
 public import TauCeti.GroupTheory.SemidirectProduct.Graph
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
+public import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
 public import TauCeti.MeasureTheory.Group.Measure
-public import TauCeti.MeasureTheory.Group.SemidirectGraph
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.Prod
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
@@ -76,6 +76,8 @@ in the coordinates `(u, h) ↦ u ι(h)`, is invariant under inversion.
 * `TauCeti.isMulRightInvariant_of_isHaarMeasure_besselU`,
   `TauCeti.isInvInvariant_of_isHaarMeasure_besselU`: every Haar measure on `U` is right invariant
   and invariant under inversion.
+* `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion_of_isClosed`: conjugation by
+  `ι(h)`, for `h ∈ U(κ)`, preserves every Haar measure on a closed subgroup normalised by `ι`.
 * `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion`: conjugation by `ι(h)`, for
   `h ∈ U(κ)`, preserves every Haar measure on `U`.
 * `TauCeti.hasOrbitCutoff_of_isHaarMeasure_besselU`: the action of `U` on `G_N` by left
@@ -207,6 +209,43 @@ instance hasOrbitCutoff_besselU0Volume
 
 end BesselU0
 
+/-! ### Conjugation by `ι(U(κ))` -/
+
+section SplitInclusionConj
+
+variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero N]
+  {V : Subgroup (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))}
+  [IsClosed (V : Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))]
+  [MeasurableSpace V] [BorelSpace V]
+
+/-- **Conjugation by `ι(U(κ))` preserves Haar measures.** Let `V` be a closed subgroup of the
+unitary group of `splitGram ϱ (middleGram N)` normalised by the image of `ι`, such as `U` or `U⁰`.
+For `h ∈ U(κ)`, the automorphism `u ↦ ι(h) u ι(h)⁻¹` of `V` preserves every Haar measure `ν` on
+`V`: the image of `ι` is a compact group normalising `V`. -/
+theorem measurePreserving_semidirectGraphAction_splitInclusion_of_isClosed (ν : Measure V)
+    [ν.IsHaarMeasure] (hV : ∀ h : unitaryGroup κ ℂ, splitInclusion ϱ N h ∈
+      Subgroup.normalizer (V : Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))))
+    (h : unitaryGroup κ ℂ) :
+    MeasurePreserving (V.semidirectGraphAction (splitInclusion ϱ N) hV h) ν ν := by
+  have hT : (splitInclusion (κ := κ) ϱ N).range ≤ Subgroup.normalizer (V : Set _) := by
+    rintro _ ⟨h, rfl⟩
+    exact hV h
+  -- `ν` is regular, as `V` is a locally compact metrizable group.
+  have : TopologicalSpace.PseudoMetrizableSpace
+      (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
+    .subtype (X := GL (BesselIndex ϱ κ) ℂ) (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
+  have : TopologicalSpace.PseudoMetrizableSpace V :=
+    .subtype (X := unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) V
+  have : LocallyCompactSpace V := (IsClosed.isClosedEmbedding_subtypeVal ‹_›).locallyCompactSpace
+  have h_mp := measurePreserving_normalizerConj_of_forall_exists_conj_mem ν hT
+    (isCompact_range (continuous_splitInclusion ϱ N)) (fun t ht ↦ ⟨1, one_mem _, by simpa using ht⟩)
+    (MonoidHom.mem_range.2 ⟨h, rfl⟩)
+  convert h_mp using 1
+  ext u
+  simp [Subgroup.semidirectGraphAction_apply_val]
+
+end SplitInclusionConj
+
 /-! ### Haar measures on `U` -/
 
 section BesselU
@@ -272,17 +311,8 @@ theorem measurePreserving_semidirectGraphAction_splitInclusion
       Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) : Set _)) (h : unitaryGroup κ ℂ) :
     MeasurePreserving
       ((besselU ϱ (middleGram (κ := κ) N)).semidirectGraphAction (splitInclusion ϱ N) hU h)
-      ν ν := by
-  have hT : (splitInclusion (κ := κ) ϱ N).range ≤
-      Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) : Set _) := by
-    rintro _ ⟨h, rfl⟩
-    exact hU h
-  have h_mp := Measure.measurePreserving_normalizerConj_of_forall_exists_conj_mem ν hT
-    (isCompact_range (continuous_splitInclusion ϱ N)) (fun t ht ↦ ⟨1, one_mem _, by simpa using ht⟩)
-    (MonoidHom.mem_range.2 ⟨h, rfl⟩)
-  convert h_mp using 1
-  ext u
-  simp [Subgroup.semidirectGraphAction_apply_val]
+      ν ν :=
+  measurePreserving_semidirectGraphAction_splitInclusion_of_isClosed ν hU h
 
 /-- **The action of `U` on `G_N` by left multiplication has an orbit cutoff** for every Haar
 measure `ν` on `U`: a measurable `β : G_N → ℝ≥0∞` with `∫⁻ u, β (u • y) ∂ν = 1` for every `y`. -/
@@ -308,25 +338,8 @@ theorem measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume
     (h : unitaryGroup κ ℂ) :
     MeasurePreserving ((besselU0 ϱ (middleGram (κ := κ) N)).semidirectGraphAction
       (splitInclusion ϱ N) splitInclusion_mem_normalizer_besselU0 h)
-      (besselU0Volume ϱ κ N) (besselU0Volume ϱ κ N) := by
-  have hT : (splitInclusion (κ := κ) ϱ N).range ≤
-      Subgroup.normalizer (besselU0 ϱ (middleGram (κ := κ) N) : Set _) := by
-    rintro _ ⟨h, rfl⟩
-    exact splitInclusion_mem_normalizer_besselU0 h
-  have : TopologicalSpace.PseudoMetrizableSpace
-      (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-    .subtype (X := GL (BesselIndex ϱ κ) ℂ) (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-  have : TopologicalSpace.PseudoMetrizableSpace (besselU0 ϱ (middleGram (κ := κ) N)) :=
-    .subtype (X := unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-      (besselU0 ϱ (middleGram (κ := κ) N))
-  have : LocallyCompactSpace (besselU0 ϱ (middleGram (κ := κ) N)) :=
-    (isClosed_besselU0 (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal.locallyCompactSpace
-  have h_mp := measurePreserving_normalizerConj_of_forall_exists_conj_mem
-    (besselU0Volume ϱ κ N) hT (isCompact_range (continuous_splitInclusion ϱ N))
-    (fun t ht ↦ ⟨1, one_mem _, by simpa using ht⟩) (MonoidHom.mem_range.2 ⟨h, rfl⟩)
-  convert h_mp using 1
-  ext u
-  simp [Subgroup.semidirectGraphAction_apply_val]
+      (besselU0Volume ϱ κ N) (besselU0Volume ϱ κ N) :=
+  measurePreserving_semidirectGraphAction_splitInclusion_of_isClosed _ _ h
 
 variable [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
 
