@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Algebra.Order.Module.FiniteDisjointNorming
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Topology.ContinuousMap.Lattice
@@ -52,15 +52,6 @@ section Measure
 
 variable [MeasurableSpace X] [BorelSpace X]
 
-omit [T2Space X] in
-private theorem measureReal_le_integral_of_continuous {μ : Measure X} [IsFiniteMeasure μ]
-    {f : C(X, ℝ)} {s : Set X} (h0 : ∀ x, 0 ≤ f x) (h1 : ∀ x ∈ s, 1 ≤ f x) :
-    μ.real s ≤ ∫ x, f x ∂μ := by
-  have hn := ae_of_all μ h0
-  exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (integral_nonneg_of_ae hn)).1
-    ((f.continuous.integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace f)).measure_le_integral hn h1)
-
 private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     (μ : ℕ → Measure X) [∀ n, IsFiniteMeasure (μ n)]
     (hrep : ∀ n f, ψ n f = ∫ x, f x ∂μ n)
@@ -71,14 +62,10 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     (hνrep : ∀ f, ρ f = ∫ x, f x ∂νρ)
     {Z : Set X} (hZ : IsClosed Z) (hZρ : νρ.real Z ≤ 1 / 8) (M L : ℕ) :
     ∃ j : ℕ, 2 * (M + L) + 2 ≤ j ∧ (∑ i ∈ P j, (μ i).real Z) < ((j : ℝ) + 1) / 4 := by
-  have hZlt : νρ Z < ENNReal.ofReal (3 / 16) := by
-    rw [← ENNReal.ofReal_toReal (measure_ne_top νρ Z), ENNReal.ofReal_lt_ofReal_iff (by norm_num),
-      ← measureReal_def]
-    linarith
+  have hZlt : νρ Z < ENNReal.ofReal (3 / 16) :=
+    (ENNReal.lt_ofReal_iff_toReal_lt (measure_ne_top νρ Z)).2 (hZρ.trans_lt (by norm_num))
   obtain ⟨O, hZO, hOopen, hOν⟩ := Set.exists_isOpen_lt_of_lt Z _ hZlt
-  have hOreal : νρ.real O < 3 / 16 := by
-    simpa only [measureReal_def, ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 3 / 16)] using
-      (ENNReal.toReal_lt_toReal (measure_ne_top νρ O) ENNReal.ofReal_ne_top).2 hOν
+  have hOreal : νρ.real O < 3 / 16 := ENNReal.toReal_lt_of_lt_ofReal hOν
   obtain ⟨g, hg0, hg1, hg01⟩ := exists_continuous_zero_one_of_isClosed hOopen.isClosed_compl hZ
     (disjoint_compl_left_iff_subset.2 hZO)
   have hρg : ρ g < 3 / 16 := by
@@ -99,8 +86,9 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
   have hsumZ : ∑ i ∈ S, (μ i).real Z < ((j : ℝ) + 1) / 4 := by
     have h1 : ∀ i ∈ S, (μ i).real Z ≤ ψ i g := fun i _ => by
       rw [hrep]
-      exact measureReal_le_integral_of_continuous (f := g) (fun x ↦ (hg01 x).1)
-        (fun _ hx ↦ (hg1 hx).ge)
+      exact (g.continuous.integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace g)).measureReal_le_integral
+          (ae_of_all _ fun x ↦ (hg01 x).1) (fun _ hx ↦ (hg1 hx).ge)
     have h2 := Finset.sum_le_sum h1
     rw [one_div, inv_mul_lt_iff₀ hj1] at hjavg
     linarith
@@ -127,9 +115,9 @@ private theorem exists_fin_embedding_of_small_sum (S : Finset ℕ) (m : ℕ → 
     have hhalf : ((S.filter fun i => 1 / 2 < m i).card : ℝ) * (1 / 2) <
         ((j : ℝ) + 1) / 4 := by
       calc ((S.filter fun i => 1 / 2 < m i).card : ℝ) * (1 / 2)
-          = ∑ _i ∈ S.filter fun i => 1 / 2 < m i, (1 / 2 : ℝ) := by simp
-        _ ≤ ∑ i ∈ S.filter fun i => 1 / 2 < m i, m i :=
-            Finset.sum_le_sum fun i hi => (Finset.mem_filter.1 hi).2.le
+        _ ≤ ∑ i ∈ S.filter fun i => 1 / 2 < m i, m i := by
+          simpa only [nsmul_eq_mul] using Finset.card_nsmul_le_sum
+            (S.filter fun i => 1 / 2 < m i) m (1 / 2) fun i hi => (Finset.mem_filter.1 hi).2.le
         _ ≤ ∑ i ∈ S, m i := Finset.sum_le_sum_of_subset_of_nonneg
             (Finset.filter_subset _ _) fun i _ _ => hm i
         _ < _ := hsumZ
@@ -178,8 +166,9 @@ private theorem exists_urysohn_norming_off_closed {L : ℕ} (ψ : ℕ → C(X, �
     intro t
     rw [hrep]
     have h1 : (μ (e t)).real C ≤ ∫ x, w x ∂μ (e t) :=
-      measureReal_le_integral_of_continuous (f := w) (fun x ↦ (hw01 x).1)
-        (fun _ hx ↦ (hw1 hx).ge)
+      (w.continuous.integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace w)).measureReal_le_integral
+          (ae_of_all _ fun x ↦ (hw01 x).1) (fun _ hx ↦ (hw1 hx).ge)
     have h2 : (μ (e t)).real (K t) ≤ (μ (e t)).real C :=
       measureReal_mono (Set.subset_iUnion K t)
     have h3 : (7 / 16 : ℝ) < (μ (e t)).real (K t) :=
@@ -312,6 +301,25 @@ private theorem exists_block_average_state (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ
   exact ⟨ρ, hρmem, hρ'⟩
 
 omit [CompactSpace X] [T2Space X] [BorelSpace X] in
+private theorem accumulated_mass_bound (ν : Measure X) (Z D : ℕ → Set X)
+    (hzero : Z 0 = ∅) (hsucc : ∀ m, Z (m + 1) = Z m ∪ D m)
+    (hstep : ∀ m, IsClosed (Z m) ∧ ν.real (Z m) ≤ 1 / 8 →
+      IsClosed (D m) ∧ ν.real (D m) ≤ (1 / 2) ^ (m + 4)) :
+    ∀ m, IsClosed (Z m) ∧ ν.real (Z m) ≤ 1 / 8 := by
+  have inv : ∀ m, IsClosed (Z m) ∧ ν.real (Z m) ≤ 1 / 8 - (1 / 2) ^ (m + 3) := by
+    intro m
+    induction m with
+    | zero => rw [hzero]; simp only [isClosed_empty, measureReal_empty, true_and]; norm_num
+    | succ m ih =>
+      obtain ⟨hc, hm⟩ := hstep m ⟨ih.1, ih.2.trans (sub_le_self _ (by positivity))⟩
+      rw [hsucc]
+      refine ⟨ih.1.union hc, ?_⟩
+      have heq : (1 / 2 : ℝ) ^ (m + 3) = 2 * (1 / 2) ^ (m + 4) := by ring
+      change ν.real (Z m ∪ D m) ≤ 1 / 8 - (1 / 2) ^ (m + 4)
+      linarith only [ih.2, measureReal_union_le (μ := ν) (Z m) (D m), heq, hm]
+  exact fun m ↦ ⟨(inv m).1, (inv m).2.trans (sub_le_self _ (by positivity))⟩
+
+omit [CompactSpace X] [T2Space X] [BorelSpace X] in
 private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ : Measure X)
     (step : ∀ (Z : Set X) (M k : ℕ), ∃ (n : ℕ) (h : C(X, ℝ)) (D : Set X),
       (IsClosed Z ∧ νρ.real Z ≤ 1 / 8) → (M ≤ n ∧ IsClosed D ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
@@ -326,23 +334,12 @@ private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ 
   have hseq0 : seq 0 = (∅, 0) := rfl
   have hseqs : ∀ m, seq (m + 1) =
       ((seq m).1 ∪ Df (seq m).1 (seq m).2 m, nf (seq m).1 (seq m).2 m + 1) := fun m => rfl
-  -- The accumulated mass stays below the geometric budget at each step.
-  have hinv : ∀ m, IsClosed (seq m).1 ∧ νρ.real (seq m).1 ≤ 1 / 8 - (1 / 2) ^ (m + 3) := by
-    intro m
-    induction m with
-    | zero => rw [hseq0]; simp only [isClosed_empty, measureReal_empty, true_and]; norm_num
-    | succ m ih =>
-      have hZ : IsClosed (seq m).1 ∧ νρ.real (seq m).1 ≤ 1 / 8 :=
-        ⟨ih.1, ih.2.trans (by linarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 2) (m + 3)])⟩
-      obtain ⟨_, hclosed, _, _, _, _, _, hsmall⟩ := hprop (seq m).1 (seq m).2 m hZ
-      rw [hseqs]
-      refine ⟨ih.1.union hclosed, ?_⟩
-      have h1 := measureReal_union_le (μ := νρ) (seq m).1 (Df (seq m).1 (seq m).2 m)
-      have h2 : (1 / 2 : ℝ) ^ (m + 3) = 2 * (1 / 2) ^ (m + 1 + 3) := by ring
-      have h4 : (1 / 2 : ℝ) ^ (m + 4) = (1 / 2) ^ (m + 1 + 3) := by ring_nf
-      linarith only [ih.2, h1, h2, hsmall, h4]
-  have hZ : ∀ m, IsClosed (seq m).1 ∧ νρ.real (seq m).1 ≤ 1 / 8 := fun m =>
-    ⟨(hinv m).1, (hinv m).2.trans (by linarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 2) (m + 3)])⟩
+  have hZ : ∀ m, IsClosed (seq m).1 ∧ νρ.real (seq m).1 ≤ 1 / 8 := by
+    apply accumulated_mass_bound νρ (fun m ↦ (seq m).1) (fun m ↦ Df (seq m).1 (seq m).2 m)
+      (congrArg Prod.fst hseq0) (fun m ↦ congrArg Prod.fst (hseqs m))
+    intro m hm
+    obtain ⟨_, hc, _, _, _, _, _, hs⟩ := hprop (seq m).1 (seq m).2 m hm
+    exact ⟨hc, hs⟩
   set σ : ℕ → ℕ := fun m => nf (seq m).1 (seq m).2 m
   set H : ℕ → C(X, ℝ) := fun m => hf (seq m).1 (seq m).2 m
   set D : ℕ → Set X := fun m => Df (seq m).1 (seq m).2 m

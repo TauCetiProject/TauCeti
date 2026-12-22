@@ -80,9 +80,8 @@ theorem MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoin
     (hdis : Pairwise (fun i j ↦ Disjoint (D i) (D j))) :
     ∃ i, μ.real (D i) ≤ μ.real univ / Fintype.card ι := by
   classical
-  have hsum : ∑ i, μ.real (D i) ≤ μ.real univ := by
-    rw [← measureReal_biUnion_finset (fun i _ j _ hij ↦ hdis hij) (fun i _ ↦ hD i)]
-    exact measureReal_mono (subset_univ _)
+  have hsum : ∑ i, μ.real (D i) ≤ μ.real univ :=
+    sum_measureReal_le_measureReal_univ (fun i _ ↦ hD i) (fun i _ j _ hij ↦ hdis hij)
   have hcard : (Fintype.card ι : ℝ) ≠ 0 := by
     exact_mod_cast Fintype.card_ne_zero
   obtain ⟨i, _, hi⟩ : ∃ i ∈ (Finset.univ : Finset ι),

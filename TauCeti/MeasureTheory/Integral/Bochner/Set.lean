@@ -128,6 +128,12 @@ public section
 open MeasureTheory Function Set
 open scoped ENNReal
 
+/-- An integrable nonnegative function majorizing one on a set bounds its real measure. -/
+theorem MeasureTheory.Integrable.measureReal_le_integral {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} {f : α → ℝ} (hf : Integrable f μ)
+    (h0 : ∀ᵐ x ∂μ, 0 ≤ f x) (h1 : ∀ x ∈ s, 1 ≤ f x) : μ.real s ≤ ∫ x, f x ∂μ :=
+  ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae h0) (hf.measure_le_integral h0 h1)
+
 namespace TauCeti
 
 /-- The parametric integral `s ↦ ∫ r, F s r` of a jointly continuous integrand which vanishes
