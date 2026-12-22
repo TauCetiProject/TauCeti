@@ -19,6 +19,7 @@ import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Integral Euler products `∏ (1 - X ^ r) ^ (-e r)`
@@ -61,6 +62,9 @@ calculation in these proofs uses the existing `PowerSeries.coeff_expand` and
   `expand r _ ↑(invOneSubPow R 1 ^ e)` is `(1 - X ^ r) ^ (-e)`.
 * `PowerSeries.X_pow_dvd_expand_invOneSubPow_zpow_sub`: `(1 - X ^ r) ^ (-k) = 1 + k X ^ r` modulo
   `X ^ (r + 1)`.
+* `PowerSeries.hasProd_expand_invOneSubPow_one` and
+  `PowerSeries.hasProd_expand_invOneSubPow_zpow_natCard_fiber`: the Euler product counting
+  assignments of a given total weight, before and after grouping equal weights.
 * `PowerSeries.multipliable_expand_invOneSubPow_zpow`: the integral Euler product exists
   for every exponent sequence.
 * `PowerSeries.hasProd_expand_invOneSubPow_zpow_iff`: an integral Euler product converges to `f`
@@ -139,6 +143,29 @@ theorem X_pow_dvd_expand_invOneSubPow_zpow_sub (r : ℕ) (hr : r ≠ 0) (k : ℤ
   · have := coeff_expand_mul m hr (↑(invOneSubPow R 1 ^ k) : R⟦X⟧) 1
     rw [mul_one, coeff_one_invOneSubPow_zpow] at this
     simp [this, coeff_one, hr]
+
+variable [TopologicalSpace R] {ι : Type*} {m : ι → ℕ+}
+
+/-- For positive weights with finite sublevel sets, the product of the geometric series
+`(1 - X ^ m c)⁻¹` counts assignments of multiplicities of total weight `n`. -/
+theorem hasProd_expand_invOneSubPow_one (hm : ∀ n : ℕ, {c | (m c : ℕ) ≤ n}.Finite) :
+    HasProd (fun c ↦ expand (m c) (m c).ne_zero (↑(invOneSubPow R 1) : R⟦X⟧))
+      (mk fun n ↦ (#((hm n).toFinset.weightedFinsuppAntidiag m n) : R)) := by
+  simpa [coeff_prod_expand] using hasProd_expand hm (f := fun _ ↦ (↑(invOneSubPow R 1) : R⟦X⟧))
+    (fun _ ↦ by rw [← coeff_zero_eq_constantCoeff_apply, coeff_invOneSubPow_one])
+
+/-- Grouping the geometric factors by weight gives the Euler product whose exponent at `r`
+is the number of indices of weight `r`. -/
+theorem hasProd_expand_invOneSubPow_zpow_natCard_fiber
+    (hm : ∀ n : ℕ, {c | (m c : ℕ) ≤ n}.Finite) :
+    HasProd (fun r : ℕ+ ↦ expand r r.ne_zero
+      (↑(invOneSubPow R 1 ^ (Nat.card (m ⁻¹' {r}) : ℤ)) : R⟦X⟧))
+      (mk fun n ↦ (#((hm n).toFinset.weightedFinsuppAntidiag m n) : R)) := by
+  have hf (r : ℕ+) : (m ⁻¹' {r}).Finite :=
+    (hm r).subset fun c (hc : m c = r) ↦ le_of_eq (congrArg PNat.val hc)
+  refine ((hasProd_expand_invOneSubPow_one hm).pow_natCard_fiber
+    (F := fun r : ℕ+ ↦ expand r r.ne_zero (↑(invOneSubPow R 1) : R⟦X⟧)) hf).congr_fun fun r ↦ ?_
+  rw [zpow_natCast, Units.val_pow_eq_pow_val, map_pow]
 
 end CommRing
 

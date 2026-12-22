@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.ButcherTree.Finite
 public import TauCeti.RingTheory.PowerSeries.ColoredEuler
-import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Counting rooted trees
@@ -22,9 +21,10 @@ This proves finiteness by induction and gives one geometric factor per possible 
 * `mul_treeCount_eq_sum` gives the divisor-sum recurrence from the logarithmic derivative.
 * `treeCount_values` gives both the individual and cumulative counts through order ten.
 
-Grouping by order follows `TauCeti.hasProd_expand_invOneSubPow_zpow_placeCount` for function
-fields. The recurrence and its analogue `TauCeti.mul_effectiveDivisorCount_eq_sum`
-both follow from `PowerSeries.natCast_mul_coeff_eq_sum_of_hasProd`.
+Grouping by order here and by degree in `TauCeti.hasProd_expand_invOneSubPow_zpow_placeCount`
+both use `PowerSeries.hasProd_expand_invOneSubPow_zpow_natCard_fiber`. The recurrence and
+its analogue `TauCeti.mul_effectiveDivisorCount_eq_sum` both follow from
+`PowerSeries.natCast_mul_coeff_eq_sum_of_hasProd`.
 
 ## References
 
@@ -64,25 +64,15 @@ theorem hasProd_expand_invOneSubPow_zpow_treeCount :
       (PowerSeries.mk fun n ↦ (treeCount (n + 1) : ℤ)) := by
   have hm (n : ℕ) : {t | (orderPNat t : ℕ) ≤ n}.Finite := by
     simpa only [coe_orderPNat] using finite_setOf_order_le n
-  have hp : HasProd (fun t ↦ expand (orderPNat t) (orderPNat t).ne_zero
-      (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧)) (PowerSeries.mk fun n ↦ (treeCount (n + 1) : ℤ)) := by
-    convert hasProd_expand hm (f := fun _ ↦ (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧))
-      (fun _ ↦ by rw [← coeff_zero_eq_constantCoeff_apply, coeff_invOneSubPow_one]) using 1
-    ext n
-    have e := childMultiplicityEquiv (n := n) fun t ht ↦
-      (hm n).mem_toFinset.mpr (by simpa using ht)
-    rw [coeff_mk, coeff_mk, coeff_prod_expand, treeCount_def, ← Nat.card_congr e,
-      Nat.card_eq_finsetCard]
-    simp
-  have hf (r : ℕ+) : orderPNat ⁻¹' {r} = {t : ButcherTree | t.order = r} := by
-    ext t
-    rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, ← PNat.coe_inj, coe_orderPNat]
-  have hfin (r : ℕ+) : (orderPNat ⁻¹' {r}).Finite := by
-    rw [hf]
-    exact Set.finite_coe_iff.mp (finite_order_eq r)
-  refine (hp.pow_natCard_fiber (F := fun r : ℕ+ ↦ expand r r.ne_zero
-    (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧)) hfin).congr_fun fun r ↦ ?_
-  rw [hf, Set.coe_ofPred, treeCount_def, zpow_natCast, Units.val_pow_eq_pow_val, map_pow]
+  have hf (r : ℕ+) : Nat.card (orderPNat ⁻¹' {r}) = treeCount r := by
+    rw [treeCount_def]
+    refine Nat.card_congr (Equiv.subtypeEquivRight fun t ↦ ?_)
+    rw [Set.mem_preimage, Set.mem_singleton_iff, ← PNat.coe_inj, coe_orderPNat]
+  have hc (n : ℕ) : #((hm n).toFinset.weightedFinsuppAntidiag orderPNat n) = treeCount (n + 1) := by
+    rw [← Nat.card_eq_finsetCard, treeCount_def]
+    exact Nat.card_congr (childMultiplicityEquiv fun t ht ↦
+      (hm n).mem_toFinset.mpr (by simpa using ht))
+  simpa only [hf, hc] using hasProd_expand_invOneSubPow_zpow_natCard_fiber (R := ℤ) hm
 
 /-- The Euler product through child order `N` counts trees correctly through order `N + 1`. -/
 theorem coeff_finiteEulerInverse_treeCount (R : Type*) [CommRing R] {n N : ℕ} (hn : n ≤ N) :

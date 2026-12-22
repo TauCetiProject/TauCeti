@@ -13,9 +13,6 @@ public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.FieldTheory.FunctionField.Divisor.Basic
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.RingTheory.PowerSeries.EulerTransform
-import TauCeti.RingTheory.PowerSeries.Expand
-import TauCeti.RingTheory.PowerSeries.InvOneSubPow
-import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # The zeta series of a function field over a finite field
@@ -210,6 +207,15 @@ private theorem effectiveDivisorCount_eq_card_weightedFinsuppAntidiag
   rw [effectiveDivisorCount_def, himage,
     Set.ncard_image_of_injective _ WeilDivisor.ofFinsupp_injective, Set.ncard_coe_finset]
 
+private theorem zetaSeries_eq_mk_card_weightedFinsuppAntidiag (hF : IsFunctionField k F)
+    [Finite k] :
+    zetaSeries k F = mk fun n ↦
+      (#((Place.finite_setOf_degree_le hF n).toFinset.weightedFinsuppAntidiag
+        (degreePNat hF) n) : ℤ) := by
+  ext n
+  rw [coeff_zetaSeries, coeff_mk, effectiveDivisorCount_eq_card_weightedFinsuppAntidiag hF
+    (fun _ hP ↦ (Place.finite_setOf_degree_le hF n).mem_toFinset.mpr hP)]
+
 /-- **The Euler product of the zeta series**: `Z_F(T) = ∏_P (1 - T ^ deg P)⁻¹` over all places
 `P`, converging coefficientwise. The factor at `P` is the geometric series `(1 - X)⁻¹` expanded
 at `X ^ deg P`. -/
@@ -217,31 +223,18 @@ theorem hasProd_zetaSeries (hF : IsFunctionField k F) [Finite k] :
     HasProd (fun P : Place k F ↦ expand P.degree
         (Nat.one_le_iff_ne_zero.mp (P.one_le_degree_of_isFunctionField hF))
         (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧)) (zetaSeries k F) := by
-  have hm (n : ℕ) : {P | ((degreePNat hF P : ℕ)) ≤ n}.Finite := by
-    simpa only [coe_degreePNat] using Place.finite_setOf_degree_le hF n
-  have h := hasProd_expand hm (f := fun _ ↦ (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧))
-    fun _ ↦ by rw [← coeff_zero_eq_constantCoeff_apply, coeff_invOneSubPow_one]
-  have hz : (mk fun n ↦ coeff n (∏ P ∈ (hm n).toFinset, expand (degreePNat hF P)
-      (degreePNat hF P).ne_zero (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧))) = zetaSeries k F := by
-    ext n
-    rw [coeff_zetaSeries, coeff_mk, coeff_prod_expand]
-    simp only [coeff_invOneSubPow_one, prod_const_one, sum_const, nsmul_eq_mul, mul_one]
-    exact_mod_cast (effectiveDivisorCount_eq_card_weightedFinsuppAntidiag hF fun P hP ↦
-      (hm n).mem_toFinset.mpr (by simpa only [Set.mem_ofPred_eq, coe_degreePNat] using hP)).symm
-  rw [hz] at h
-  simpa only [coe_degreePNat] using h
+  rw [zetaSeries_eq_mk_card_weightedFinsuppAntidiag hF]
+  exact hasProd_expand_invOneSubPow_one (m := degreePNat hF) (Place.finite_setOf_degree_le hF)
 
 /-- **The Euler product grouped by degree**: `Z_F(T) = ∏_{d ≥ 1} (1 - T ^ d) ^ (-B_d)`, where `B_d`
 is the number of places of degree `d`. -/
 theorem hasProd_expand_invOneSubPow_zpow_placeCount (hF : IsFunctionField k F) [Finite k] :
     HasProd (fun r : ℕ+ ↦ expand r r.ne_zero
         (↑(invOneSubPow ℤ 1 ^ (placeCount k F r : ℤ)) : ℤ⟦X⟧)) (zetaSeries k F) := by
-  have hfib (r : ℕ+) : (degreePNat hF ⁻¹' {r}).Finite := by
-    simpa only [degreePNat_preimage_singleton] using Place.finite_setOf_degree_eq hF r
-  refine ((hasProd_zetaSeries hF).pow_natCard_fiber (g := degreePNat hF)
-    (F := fun r : ℕ+ ↦ expand r r.ne_zero (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧)) hfib).congr_fun fun r ↦ ?_
-  rw [degreePNat_preimage_singleton, Nat.card_coe_set_eq, ← placeCount_def, zpow_natCast,
-    Units.val_pow_eq_pow_val, map_pow]
+  rw [zetaSeries_eq_mk_card_weightedFinsuppAntidiag hF]
+  refine (hasProd_expand_invOneSubPow_zpow_natCard_fiber (m := degreePNat hF)
+    (Place.finite_setOf_degree_le hF)).congr_fun fun r ↦ ?_
+  rw [degreePNat_preimage_singleton, Nat.card_coe_set_eq, placeCount_def]
 
 /-! ### The logarithmic derivative -/
 
