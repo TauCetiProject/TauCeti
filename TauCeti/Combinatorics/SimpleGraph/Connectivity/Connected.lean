@@ -437,7 +437,7 @@ theorem natCard_connectedComponent_lt_of_adj {V : Type*} [Finite V] {G : SimpleG
   have := Fintype.ofFinite G.ConnectedComponent
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   exact Fintype.card_lt_of_surjective_not_injective G.connectedComponentMk
-    (fun c ↦ let ⟨v, hv⟩ := c.nonempty_supp; ⟨v, (c.mem_supp_iff v).mp hv⟩)
+    (fun c ↦ (ConnectedComponent.exists (p := fun d ↦ d = c)).mp ⟨c, rfl⟩)
     fun hinj ↦ h.ne (hinj (ConnectedComponent.connectedComponentMk_eq_of_adj h))
 
 /-- A graph whose support has an infinite complement has infinitely many connected components,
