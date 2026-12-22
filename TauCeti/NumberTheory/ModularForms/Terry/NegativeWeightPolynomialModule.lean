@@ -104,7 +104,7 @@ theorem residue_eq (d : NegativeEvenWeightData k) :
 @[expose] def generator (d : NegativeEvenWeightData k) (τ : ℍ) : ℂ :=
   E₄ τ ^ d.a * E₆ τ ^ d.b * discriminant τ ^ d.ell
 
-/-- The discriminant factor of the canonical generator is nonzero on the upper half-plane. -/
+/-- The pointwise expression of the canonical generator. -/
 theorem generator_eq (d : NegativeEvenWeightData k) (τ : ℍ) :
     d.generator τ = E₄ τ ^ d.a * E₆ τ ^ d.b * discriminant τ ^ d.ell :=
   rfl
@@ -124,11 +124,8 @@ theorem isWeakForm_generator (d : NegativeEvenWeightData k) :
 
 end NegativeEvenWeightData
 
-/-- Evaluation of a polynomial at the modular invariant, as a function on `ℍ`. -/
-@[expose] def aevalJ (P : ℂ[X]) (τ : ℍ) : ℂ := P.eval (j τ)
-
 /-- A polynomial in `j` is a level-one weak form of weight zero. -/
-theorem isWeakForm_aevalJ (P : ℂ[X]) : IsWeakForm ⊤ 0 (aevalJ P) := by
+theorem isWeakForm_aeval_j (P : ℂ[X]) : IsWeakForm ⊤ 0 (fun τ ↦ aeval (j τ) P) := by
   have hj : IsWeakForm ⊤ 0 j := by
     have hE4cube : IsWeakForm ⊤ 12 (fun τ : ℍ ↦ E₄ τ ^ 3) := by
       convert isWeakForm_E₄.pow 3 using 1
@@ -142,22 +139,22 @@ theorem isWeakForm_aevalJ (P : ℂ[X]) : IsWeakForm ⊤ 0 (aevalJ P) := by
   | add p q hp hq =>
       convert hp.add hq using 1
       funext τ
-      exact eval_add
+      simp only [map_add, Pi.add_apply]
   | monomial n a =>
       convert (hj.pow n).smul a using 1
       · ring
       · ext τ
-        simp [aevalJ]
+        simp
 
 /-- Multiplying the canonical generator by a polynomial in `j` gives a weak form of weight `k`. -/
-theorem isWeakForm_generator_mul_aevalJ (d : NegativeEvenWeightData k) (P : ℂ[X]) :
-    IsWeakForm ⊤ k (fun τ ↦ d.generator τ * aevalJ P τ) := by
-  convert d.isWeakForm_generator.mul (isWeakForm_aevalJ P) using 1
+theorem isWeakForm_generator_mul_aeval_j (d : NegativeEvenWeightData k) (P : ℂ[X]) :
+    IsWeakForm ⊤ k (fun τ ↦ d.generator τ * aeval (j τ) P) := by
+  convert d.isWeakForm_generator.mul (isWeakForm_aeval_j P) using 1
   ring
 
 /-- Distinct polynomials give distinct multiples of the canonical generator. -/
-theorem generator_mul_aevalJ_injective (d : NegativeEvenWeightData k) :
-    Function.Injective fun (P : ℂ[X]) (τ : ℍ) ↦ d.generator τ * aevalJ P τ := by
+theorem generator_mul_aeval_j_injective (d : NegativeEvenWeightData k) :
+    Function.Injective fun (P : ℂ[X]) (τ : ℍ) ↦ d.generator τ * aeval (j τ) P := by
   intro P Q hPQ
   apply sub_eq_zero.mp
   apply eq_zero_of_infinite_isRoot
@@ -173,7 +170,7 @@ theorem generator_mul_aevalJ_injective (d : NegativeEvenWeightData k) :
     exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ hE4) (pow_ne_zero _ hE6))
       (zpow_ne_zero _ (discriminant_ne_zero τ))
   have h := mul_left_cancel₀ hs (congrFun hPQ τ)
-  simpa [IsRoot, aevalJ, sub_eq_zero] using h
+  simpa [IsRoot, sub_eq_zero, coe_aeval_eq_eval] using h
 
 namespace NegativeEvenWeightData
 
@@ -364,7 +361,7 @@ private theorem _root_.TauCeti.ModularForm.NegativeEvenWeightData.exists_polynom
       (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) (⊤ : Subgroup SL(2, ℤ)))
       (k + 12 * (m : ℤ)))
     (hF : (F : ℍ → ℂ) = fun τ ↦ f τ * discriminant τ ^ m) :
-    ∃ P : ℂ[X], P.natDegree ≤ D ∧ f = fun τ ↦ d.generator τ * aevalJ P τ := by
+    ∃ P : ℂ[X], P.natDegree ≤ D ∧ f = fun τ ↦ d.generator τ * aeval (j τ) P := by
   have hweight : k + 12 * (m : ℤ) =
       ((4 * d.a + 6 * d.b + 12 * D : ℕ) : ℤ) := by
     have hw := d.weight_eq
@@ -394,8 +391,8 @@ private theorem _root_.TauCeti.ModularForm.NegativeEvenWeightData.exists_polynom
       intro r _
       rw [d.holomorphicBasis_apply,
         ← d.generator_mul_jpow_mul_discriminant_pow m D r hD (by omega)]
-    _ = (d.generator τ * aevalJ P τ) * discriminant τ ^ m := by
-      simp only [P, aevalJ, eval_finsetSum, eval_monomial]
+    _ = (d.generator τ * aeval (j τ) P) * discriminant τ ^ m := by
+      simp only [P, map_sum, aeval_monomial, Algebra.algebraMap_self_apply]
       rw [Finset.mul_sum, Finset.sum_mul]
       apply Finset.sum_congr rfl
       intro r _
@@ -404,9 +401,9 @@ private theorem _root_.TauCeti.ModularForm.NegativeEvenWeightData.exists_polynom
 /-- Every level-one weak form of the given negative even weight is a polynomial multiple of the
 canonical generator.  Clearing by a sufficiently large power of `Δ` first puts the form in the
 honest holomorphic basis, so the construction includes removability at both elliptic points. -/
-theorem exists_eq_generator_mul_aevalJ (d : NegativeEvenWeightData k) {f : ℍ → ℂ}
+theorem exists_eq_generator_mul_aeval_j (d : NegativeEvenWeightData k) {f : ℍ → ℂ}
     (hf : IsWeakForm ⊤ k f) :
-    ∃ P : ℂ[X], f = fun τ ↦ d.generator τ * aevalJ P τ := by
+    ∃ P : ℂ[X], f = fun τ ↦ d.generator τ * aeval (j τ) P := by
   have hlarge : ∀ᶠ m : ℕ in atTop, Int.toNat (-d.ell) ≤ m :=
     eventually_ge_atTop (Int.toNat (-d.ell))
   obtain ⟨m, ⟨F, hF⟩, hm⟩ :=
@@ -429,8 +426,8 @@ theorem exists_mdifferentiable_ellipticQuotientExtension
     ∃ g : ℍ → ℂ, MDiff g ∧
       f = (fun tau ↦ E₄ tau ^ d.a * E₆ tau ^ d.b * discriminant tau ^ d.ell * g tau) ∧
       ∀ tau, d.generator tau ≠ 0 → g tau = f tau / d.generator tau := by
-  obtain ⟨P, hP⟩ := d.exists_eq_generator_mul_aevalJ hf
-  refine ⟨aevalJ P, Polynomial.mdifferentiable_aeval_j P, ?_, ?_⟩
+  obtain ⟨P, hP⟩ := d.exists_eq_generator_mul_aeval_j hf
+  refine ⟨(fun τ ↦ aeval (j τ) P), Polynomial.mdifferentiable_aeval_j P, ?_, ?_⟩
   · simpa only [generator] using hP
   · intro tau hgen
     rw [congrFun hP tau]
@@ -463,59 +460,59 @@ theorem exists_mdifferentiableAt_I_ellipticQuotientExtension
 
 /-- Polynomials act on weak forms by multiplication with their evaluations at `j`. -/
 instance : SMul ℂ[X] (weakFormSpace k) where
-  smul P f := ⟨aevalJ P * (f : ℍ → ℂ),
-    (show IsWeakForm ⊤ k (aevalJ P * (f : ℍ → ℂ)) from by
-      convert (isWeakForm_aevalJ P).mul f.property using 1
+  smul P f := ⟨(fun τ ↦ aeval (j τ) P) * (f : ℍ → ℂ),
+    (show IsWeakForm ⊤ k ((fun τ ↦ aeval (j τ) P) * (f : ℍ → ℂ)) from by
+      convert (isWeakForm_aeval_j P).mul f.property using 1
       ring)⟩
 
 /-- The natural `ℂ[j]`-module structure on weak forms, presented as a `ℂ[X]`-module. -/
 instance : Module ℂ[X] (weakFormSpace k) where
   one_smul f := by
     ext τ
-    change aevalJ 1 τ * (f : ℍ → ℂ) τ = (f : ℍ → ℂ) τ
-    simp [aevalJ]
+    change aeval (j τ) 1 * (f : ℍ → ℂ) τ = (f : ℍ → ℂ) τ
+    simp
   mul_smul P Q f := by
     ext τ
-    change aevalJ (P * Q) τ * (f : ℍ → ℂ) τ =
-      aevalJ P τ * (aevalJ Q τ * (f : ℍ → ℂ) τ)
-    simp only [aevalJ, eval_mul]
+    change aeval (j τ) (P * Q) * (f : ℍ → ℂ) τ =
+      aeval (j τ) P * (aeval (j τ) Q * (f : ℍ → ℂ) τ)
+    simp only [map_mul]
     exact mul_assoc _ _ _
   smul_zero P := by
     ext τ
-    change aevalJ P τ * 0 = 0
+    change aeval (j τ) P * 0 = 0
     ring
   smul_add P f g := by
     ext τ
-    change aevalJ P τ * ((f : ℍ → ℂ) τ + (g : ℍ → ℂ) τ) =
-      aevalJ P τ * (f : ℍ → ℂ) τ + aevalJ P τ * (g : ℍ → ℂ) τ
+    change aeval (j τ) P * ((f : ℍ → ℂ) τ + (g : ℍ → ℂ) τ) =
+      aeval (j τ) P * (f : ℍ → ℂ) τ + aeval (j τ) P * (g : ℍ → ℂ) τ
     ring
   add_smul P Q f := by
     ext τ
-    change aevalJ (P + Q) τ * (f : ℍ → ℂ) τ =
-      aevalJ P τ * (f : ℍ → ℂ) τ + aevalJ Q τ * (f : ℍ → ℂ) τ
-    simp [aevalJ]
+    change aeval (j τ) (P + Q) * (f : ℍ → ℂ) τ =
+      aeval (j τ) P * (f : ℍ → ℂ) τ + aeval (j τ) Q * (f : ℍ → ℂ) τ
+    simp
     ring
   zero_smul f := by
     ext τ
-    change aevalJ 0 τ * (f : ℍ → ℂ) τ = 0
-    simp [aevalJ]
+    change aeval (j τ) 0 * (f : ℍ → ℂ) τ = 0
+    simp
 
 /-- Multiplication by the canonical generator, as a `ℂ[j]`-linear map. -/
 def generatorModuleMap (d : NegativeEvenWeightData k) :
     ℂ[X] →ₗ[ℂ[X]] weakFormSpace k where
-  toFun P := ⟨fun τ ↦ d.generator τ * aevalJ P τ,
-    isWeakForm_generator_mul_aevalJ d P⟩
+  toFun P := ⟨fun τ ↦ d.generator τ * aeval (j τ) P,
+    isWeakForm_generator_mul_aeval_j d P⟩
   map_add' P Q := by
     ext τ
-    change d.generator τ * aevalJ (P + Q) τ =
-      d.generator τ * aevalJ P τ + d.generator τ * aevalJ Q τ
-    simp [aevalJ]
+    change d.generator τ * aeval (j τ) (P + Q) =
+      d.generator τ * aeval (j τ) P + d.generator τ * aeval (j τ) Q
+    simp
     ring
   map_smul' P Q := by
     ext τ
-    change d.generator τ * aevalJ (P * Q) τ =
-      aevalJ P τ * (d.generator τ * aevalJ Q τ)
-    simp [aevalJ]
+    change d.generator τ * aeval (j τ) (P * Q) =
+      aeval (j τ) P * (d.generator τ * aeval (j τ) Q)
+    simp
     ring
 
 /-- All level-one weak forms of negative even weight form a free rank-one `ℂ[j]`-module,
@@ -524,10 +521,10 @@ def generatorModuleEquiv (d : NegativeEvenWeightData k) :
     ℂ[X] ≃ₗ[ℂ[X]] weakFormSpace k :=
   LinearEquiv.ofBijective d.generatorModuleMap ⟨by
     intro P Q h
-    apply generator_mul_aevalJ_injective d
+    apply generator_mul_aeval_j_injective d
     exact congrArg Subtype.val h, by
     rintro ⟨f, hf⟩
-    obtain ⟨P, hP⟩ := d.exists_eq_generator_mul_aevalJ hf
+    obtain ⟨P, hP⟩ := d.exists_eq_generator_mul_aeval_j hf
     exact ⟨P, Subtype.ext hP.symm⟩⟩
 
 /-- The weak-form module is free over `ℂ[j]`. -/
@@ -713,47 +710,6 @@ private theorem deltaTailInt_constantCoeff : deltaTailInt.constantCoeff = 1 := b
 private theorem isUnit_deltaTailInt : IsUnit deltaTailInt := by
   rw [PowerSeries.isUnit_iff_constantCoeff, deltaTailInt_constantCoeff]
   exact isUnit_one
-
-private theorem isUnit_deltaInt_laurent :
-    IsUnit ((HahnSeries.ofPowerSeries ℤ ℤ) deltaInt) := by
-  rw [deltaInt_eq_X_mul_deltaTailInt, map_mul]
-  apply IsUnit.mul
-  · refine ⟨{
-      val := (HahnSeries.ofPowerSeries ℤ ℤ) PowerSeries.X
-      inv := HahnSeries.single (-1) 1
-      val_inv := ?_
-      inv_val := ?_ }, rfl⟩
-    · ext n
-      rw [HahnSeries.ofPowerSeries_X, HahnSeries.single_mul_single]
-      simp
-    · ext n
-      rw [HahnSeries.ofPowerSeries_X, HahnSeries.single_mul_single]
-      simp
-  · exact isUnit_deltaTailInt.map (HahnSeries.ofPowerSeries ℤ ℤ)
-
-private theorem laurentQExpansion_discriminant_zpow_mem_int (m : ℤ) :
-    UpperHalfPlane.laurentQExpansion 1 (fun tau ↦ discriminant tau ^ m) ∈
-      (HahnSeries.mapRingHom (Int.castRingHom ℂ) :
-        LaurentSeries ℤ →+* LaurentSeries ℂ).rangeS := by
-  let u := isUnit_deltaInt_laurent.unit
-  refine ⟨↑(u ^ m), ?_⟩
-  change (HahnSeries.mapRingHom (Int.castRingHom ℂ)) ↑(u ^ m) =
-    UpperHalfPlane.laurentQExpansion 1 ((fun tau ↦ discriminant tau) ^ m)
-  rw [UpperHalfPlane.laurentQExpansion_zpow (f := fun tau ↦ discriminant tau)
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL).meromorphicAt m]
-  rw [UpperHalfPlane.laurentQExpansion_of_analyticAt (f := fun tau ↦ discriminant tau)
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL)]
-  let F : LaurentSeries ℤ →+* LaurentSeries ℂ :=
-    HahnSeries.mapRingHom (Int.castRingHom ℂ)
-  calc
-    F ↑(u ^ m) = ↑(Units.map F.toMonoidHom (u ^ m)) := rfl
-    _ = ↑((Units.map F.toMonoidHom u) ^ m) := by rw [map_zpow]
-    _ = (F ↑u) ^ m := Units.val_zpow_eq_zpow_val _ _
-    _ = _ := by
-      rw [isUnit_deltaInt_laurent.unit_spec]
-      rw [HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries, map_deltaInt]
 
 private noncomputable def eFourInt : PowerSeries ℤ :=
   1 + 240 * TauCeti.divisorSumSeries 3
@@ -1061,11 +1017,11 @@ theorem eq_zero_of_hasPoleAtMost_of_add_ell_neg (d : NegativeEvenWeightData k)
 
 /-- The exact polynomial cutoff obtained from a native cusp-order bound.  No separate
 nonnegativity hypothesis is needed: below the minimal pole order the form is zero. -/
-theorem exists_eq_generator_mul_aevalJ_of_hasPoleAtMost (d : NegativeEvenWeightData k)
+theorem exists_eq_generator_mul_aeval_j_of_hasPoleAtMost (d : NegativeEvenWeightData k)
     {N : ℕ} {f : ℍ → ℂ} (hf : IsWeakForm ⊤ k f)
     (hbound : ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0) :
     ∃ P : ℂ[X], P.natDegree ≤ Int.toNat ((N : ℤ) + d.ell) ∧
-      f = fun τ ↦ d.generator τ * aevalJ P τ := by
+      f = fun τ ↦ d.generator τ * aeval (j τ) P := by
   have hclear :=
     d.hasPoleAtMost_of_isWeakForm_of_meromorphicOrderAt_cuspFunction_ge_neg hf hbound
   by_cases hN : 0 ≤ (N : ℤ) + d.ell
@@ -1076,7 +1032,7 @@ theorem exists_eq_generator_mul_aevalJ_of_hasPoleAtMost (d : NegativeEvenWeightD
     refine ⟨0, by simp, ?_⟩
     rw [hfzero]
     funext tau
-    simp [aevalJ]
+    simp
 
 /-- A canonical generator times a power of `j` is a standard Laurent monomial. -/
 theorem generator_mul_jpow_eq_standardMonomial (d : NegativeEvenWeightData k) (r : ℕ)
@@ -1189,26 +1145,26 @@ def weightNegTenData : NegativeEvenWeightData (-10) :=
   simp [weightNegTenData, generator]
 
 /-- Every weight `-12` level-one weak form is `Δ⁻¹ P(j)`. -/
-theorem exists_eq_discriminant_zpow_neg_one_mul_aevalJ {f : ℍ → ℂ}
+theorem exists_eq_discriminant_zpow_neg_one_mul_aeval_j {f : ℍ → ℂ}
     (hf : IsWeakForm ⊤ (-12) f) :
-    ∃ P : ℂ[X], f = fun tau ↦ discriminant tau ^ (-1 : ℤ) * aevalJ P tau := by
-  simpa using weightNegTwelveData.exists_eq_generator_mul_aevalJ hf
+    ∃ P : ℂ[X], f = fun tau ↦ discriminant tau ^ (-1 : ℤ) * aeval (j tau) P := by
+  simpa using weightNegTwelveData.exists_eq_generator_mul_aeval_j hf
 
 /-- Every weight `-2` level-one weak form is `(E₄ E₆ / Δ) P(j)`. -/
-theorem exists_eq_E₄_mul_E₆_mul_discriminant_zpow_neg_one_mul_aevalJ {f : ℍ → ℂ}
+theorem exists_eq_E₄_mul_E₆_mul_discriminant_zpow_neg_one_mul_aeval_j {f : ℍ → ℂ}
     (hf : IsWeakForm ⊤ (-2) f) :
     ∃ P : ℂ[X], f = fun tau ↦
-      E₄ tau * E₆ tau * discriminant tau ^ (-1 : ℤ) * aevalJ P tau := by
+      E₄ tau * E₆ tau * discriminant tau ^ (-1 : ℤ) * aeval (j tau) P := by
   simpa only [weightNegTwoData_generator] using
-    weightNegTwoData.exists_eq_generator_mul_aevalJ hf
+    weightNegTwoData.exists_eq_generator_mul_aeval_j hf
 
 /-- Every weight `-10` level-one weak form is `(E₄² E₆ / Δ²) P(j)`. -/
-theorem exists_eq_E₄_sq_mul_E₆_mul_discriminant_zpow_neg_two_mul_aevalJ {f : ℍ → ℂ}
+theorem exists_eq_E₄_sq_mul_E₆_mul_discriminant_zpow_neg_two_mul_aeval_j {f : ℍ → ℂ}
     (hf : IsWeakForm ⊤ (-10) f) :
     ∃ P : ℂ[X], f = fun tau ↦
-      E₄ tau ^ 2 * E₆ tau * discriminant tau ^ (-2 : ℤ) * aevalJ P tau := by
+      E₄ tau ^ 2 * E₆ tau * discriminant tau ^ (-2 : ℤ) * aeval (j tau) P := by
   simpa only [weightNegTenData_generator] using
-    weightNegTenData.exists_eq_generator_mul_aevalJ hf
+    weightNegTenData.exists_eq_generator_mul_aeval_j hf
 
 end NegativeEvenWeightData
 
