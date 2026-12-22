@@ -16,9 +16,14 @@ A group `G` acting on a semiring `S` by ring automorphisms is represented by
 `MulSemiringAction.toRingAut G S`. This file reads off the kernel of that representation: an
 element lies in it exactly when it fixes every element of `S`, so a faithful action has trivial
 kernel. When `S` is moreover generated over a base ring `R` by a single element `ξ` and a monoid
-acts faithfully by `R`-algebra maps, the action is already determined by where it sends `ξ`.
+acts faithfully by `R`-algebra maps, the action is already determined by where it sends `ξ`. For a
+monoid acting on `S`, the ring endomorphisms `MulSemiringAction.toRingHom` of its elements multiply
+like the elements.
 
 ## Main results
+
+* `TauCeti.MulSemiringAction.toRingHom_one`, `TauCeti.MulSemiringAction.toRingHom_mul`: the
+  identity acts by the identity, and a product by the composition.
 
 * `TauCeti.MulSemiringAction.mem_ker_toRingAut_iff`: membership in the kernel is acting trivially
   on every element.
@@ -33,6 +38,25 @@ acts faithfully by `R`-algebra maps, the action is already determined by where i
 public section
 
 namespace TauCeti.MulSemiringAction
+
+section Monoid
+
+variable {M : Type*} [Monoid M] {S : Type*} [Semiring S] [MulSemiringAction M S]
+
+variable (M S) in
+/-- The identity of a monoid acts by the identity ring endomorphism. -/
+@[simp]
+theorem toRingHom_one : _root_.MulSemiringAction.toRingHom M S 1 = RingHom.id S :=
+  RingHom.ext (one_smul M)
+
+/-- A product in a monoid acts by the composition of the ring endomorphisms of its factors. -/
+@[simp]
+theorem toRingHom_mul (g h : M) :
+    _root_.MulSemiringAction.toRingHom M S (g * h) =
+      (_root_.MulSemiringAction.toRingHom M S g).comp (_root_.MulSemiringAction.toRingHom M S h) :=
+  RingHom.ext (mul_smul g h)
+
+end Monoid
 
 variable {G : Type*} [Group G] {S : Type*} [Semiring S] [MulSemiringAction G S]
 

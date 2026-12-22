@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
+import TauCeti.Analysis.Normed.Module.TypeCotype.Length
 
 /-!
 # Optimal type-one and cotype-infinity constants
@@ -16,6 +17,10 @@ at every moment. On a nonzero space it equals one at every nonzero moment. If th
 invariant under negation, its cotype-infinity constant equals one at every moment at least one.
 In particular these formulas cover real signs and complex uniform phases, and include the
 essential-supremum moment. The constants on the zero space are zero, as in the basic API.
+
+For a sign-symmetric unimodular law, the optimal cotype constant at any sequence exponent is an
+admissible multiplier even when it is infinite, because a tuple with vanishing random norm is
+zero (`TauCeti.TypeCotype.ofReal_norm_toLp_le_cot_mul_of_ae_norm_eq_one`).
 
 ## References
 
@@ -91,6 +96,23 @@ theorem cot_top_le_one_of_ae_norm_eq_one
     (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s) : cot E ν ∞ s ≤ 1 := by
   rw [cot_def]
   exact iSup_le fun _ ↦ cotypeAt_top_le_one_of_ae_norm_eq_one hν hs
+
+/-- For a sign-symmetric unimodular probability law and a moment at least one, the optimal
+cotype constant is an admissible multiplier at every sequence exponent, even when it is
+infinite: a tuple with vanishing random norm is zero. -/
+theorem ofReal_norm_toLp_le_cot_mul_of_ae_norm_eq_one {ι : Type*} [Fintype ι]
+    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s) {q : ℝ≥0∞} (x : ι → E) :
+    ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ cot E ν q s * lawNorm ν s x := by
+  rcases ne_or_eq (cot E ν q s) ∞ with hc | hc
+  · exact ((MemLp.of_bound aestronglyMeasurable_id 1
+      (hν.mono fun _ hz ↦ hz.le)).cotypeAt_card_le_iff (ι := ι) hc).1 (cotypeAt_le_cot _) x
+  rcases eq_or_ne (lawNorm ν s x) 0 with h0 | h0
+  · have hx : x = 0 := funext fun i ↦ eNorm_eq_zero.1 <| nonpos_iff_eq_zero.1 <|
+      h0 ▸ eNorm_le_lawNorm_of_ae_norm_eq_one hν hs x i
+    rw [PiLp.norm_eq_zero_iff.mpr (by simp [hx]), ENNReal.ofReal_zero]
+    exact zero_le
+  · rw [hc, ENNReal.top_mul h0]
+    exact le_top
 
 /-- On a nonzero space, a sign-symmetric unimodular law has optimal cotype-infinity
 constant one at every moment at least one, including infinity. -/

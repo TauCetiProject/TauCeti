@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.LocallyNilpotent
 
 /-!
 # The rank-one string decomposition
@@ -187,15 +188,6 @@ private theorem f_pow_smul_mem_fNil {x : M} (hx : x ∈ fNil D q i) (k : ℕ) :
   Module.End.mapsTo_maxGenEigenspace_of_comm
     ((Commute.self_pow (f D q i) k).map (Algebra.lsmul K K M)) 0 hx
 
-/-- If `Fᵢᴷ u = 0` for `u ∈ M_λ`, then `Fᵢᴷ⁺¹ Eᵢ u = 0`. -/
-private theorem e_smul_mem_fNil {u : M} (hu : u ∈ weightSpace D q M lam)
-    (hF : u ∈ fNil D q i) : e D q i • u ∈ fNil D q i := by
-  obtain ⟨N, hN⟩ := (mem_fNil i).mp hF
-  have h0 : f D q i ^ (N + 1) • u = 0 := by rw [pow_succ', mul_smul, hN, smul_zero]
-  have h := e_smul_f_pow_succ_smul hu i N
-  rw [h0, hN, smul_zero, smul_zero, add_zero] at h
-  exact (mem_fNil i).mpr ⟨N + 1, h.symm⟩
-
 variable (D q) in
 /-- The span `Wⱼ` of the vectors `Fᵢ ^ (k + j) yₖ`. -/
 private noncomputable def stringSpan (y : ℕ → M) (j : ℕ) : Submodule K M :=
@@ -349,7 +341,8 @@ private theorem exists_pow_string (hgen : IsGenericQuantumParameter (q ^ D.symme
   | succ N ih =>
     intro lam u hu hN hFu
     obtain ⟨B, y, hy, hey, hFy, hx⟩ := ih (lam + D.root i) (e D q i • u)
-      (e_smul_mem_weightSpace hu i) (by rwa [← mul_smul, ← pow_succ]) (e_smul_mem_fNil i hu hFu)
+      (e_smul_mem_weightSpace hu i) (by rwa [← mul_smul, ← pow_succ])
+      ((mem_fNil i).mpr (exists_f_pow_smul_e_smul_eq_zero i ((mem_fNil i).mp hFu)))
     have hy' : ∀ k, y k ∈ weightSpace D q M (lam + (k + 1) • D.root i) := fun k => by
       simpa [weight_add_root_add] using hy k
     rcases le_or_gt 0 (D.pairing lam (D.coroot i)) with hl | hl
