@@ -129,19 +129,6 @@ variable [TopologicalSpace G] [ChartedSpace HG G] [Group G]
   [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
-/-- A tensorial form multiplied by a smooth function constant along the orbits is tensorial. -/
-theorem IsAdTensorialForm.funSMulₗ {k : ℕ}
-    {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k} (hη : IsAdTensorialForm η)
-    (u : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; ℝ⟯) (hu : ∀ (g : G) x, u (op g • x) = u x) :
-    IsAdTensorialForm (SmoothForm.funSMulₗ u η) where
-  apply_update_rightFundamentalVectorField x v i ξ := by
-    rw [SmoothForm.coe_funSMulₗ, smul_apply, hη.apply_update_rightFundamentalVectorField,
-      smul_zero]
-  apply_mfderiv_op_smul g x v := by
-    rw [SmoothForm.coe_funSMulₗ, smul_apply, smul_apply, hη.apply_mfderiv_op_smul, hu]
-    -- The adjoint action is read as a linear map of the model space.
-    exact (map_smul (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
-
 /-! ### The affine path as a connection on the cylinder -/
 
 section Cylinder

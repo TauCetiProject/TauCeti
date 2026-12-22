@@ -174,49 +174,29 @@ theorem curvaturePairing_eq_chernWeilForm (hA : IsConnectionForm A) {L : EG →L
   -- The tangent spaces of the total space are read in the model space `EB × EG`.
   refine (ContinuousMultilinearMap.multilinearWedgePow_one_apply (E := EB × EG) f.val
     ((gaugeCurvature β A).val x) v).trans ?_
-  rw [hf, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
-  rfl
+  -- The degree `2 * 1` reduces to `2`, so the reindexing `Fin.cast` is the identity.
+  rw [hf, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, Fin.cast_refl]
+  exact congrArg (fun w ↦ L ((gaugeCurvature β A).val x w)) (Function.comp_id v)
 
 /-! ### Closedness -/
 
 section Closed
 
-omit [IB.Boundaryless] [IG.Boundaryless] [FiniteDimensional ℝ EG] in
-/-- Every family of tangent vectors of the base lifts to horizontal vectors at each point of the
-fibre. -/
-private theorem exists_horizontal_lift (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P)
-    {ι : Type*} (v : ι → TangentSpace IB (proj G P x)) :
-    ∃ w : ι → TangentSpace (IB.prod IG) x, (∀ i, A.val x ![w i] = 0) ∧
-      ∀ i, mfderiv (IB.prod IG) IB (proj G P) x (w i) = v i := by
-  have h (i : ι) : ∃ w : TangentSpace (IB.prod IG) x, A.val x ![w] = 0 ∧
-      mfderiv (IB.prod IG) IB (proj G P) x w = v i := by
-    obtain ⟨u, hu⟩ := (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv
-      (by simp) x (v i)
-    obtain ⟨w, z, hw, hz, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1
-      (hA.isCompl_horizontalDistribution x).codisjoint u
-    refine ⟨w, mem_horizontalDistribution.1 hw, ?_⟩
-    rw [← hu, map_add, show mfderiv (IB.prod IG) IB (proj G P) x z = 0 from hz, add_zero]
-  choose w hw using h
-  exact ⟨w, fun i ↦ (hw i).1, fun i ↦ (hw i).2⟩
-
 /-- **Chern–Weil forms are closed** (Dupont, Proposition 9.3). -/
 theorem isClosed_chernWeilForm (hA : IsConnectionForm A) (f : Lie.invariantPolynomials IG G W k) :
     (hA.chernWeilForm hβ f).IsClosed := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  -- The Leibniz form of the Jacobi identity, read through the bilinear map `β`.
-  have hJ (a b c : GroupLieAlgebra IG G) : β a (β b c) = β (β a b) c + β b (β a c) := by
-    rw [hβ b c, hβ a b, hβ a c, hβ, hβ, hβ]
-    exact leibniz_lie a b c
   rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero]
   refine SmoothBundleForm.ext fun b v ↦ ?_
   obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-  obtain ⟨w, hw, hwv⟩ := hA.exists_horizontal_lift x v
+  choose w hw hwv using fun i ↦ hA.exists_mem_horizontalDistribution_mfderiv_proj_eq x (v i)
   obtain rfl : (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (w i)) = v := funext hwv
   rw [← SmoothForm.mpullback_apply _ (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG),
     ← SmoothForm.mextDerivₗ_mpullback, hA.mpullback_proj_chernWeilForm]
   exact SmoothForm.mextDerivₗ_multilinearWedgePow_apply_eq_zero f.val
-    (S := {u | A.val x ![u] = 0}) (fun v hv ↦ mextDerivₗ_gaugeCurvature_apply_eq_zero β
-      (Lie.skew_of_eq_lie hβ) hJ A hv) hw
+    (S := horizontalDistribution A x) (fun v hv ↦ mextDerivₗ_gaugeCurvature_apply_eq_zero β
+      (Lie.skew_of_eq_lie hβ) (Lie.leibniz_of_eq_lie hβ) A fun i ↦
+        mem_horizontalDistribution.1 (hv i)) hw
 
 end Closed
 
@@ -227,6 +207,28 @@ section Naturality
 variable {B' : Type*} {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
   {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
   [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B'] [IB'.Boundaryless]
+
+omit [IB'.Boundaryless] in
+/-- Pulling the Chern–Weil form of `A` back along `u : B' → B` and then to the total space of `P'`
+gives `f(F ∧ ⋯ ∧ F)` for the curvature `F` of `Φ^* A`, where `Φ : P' → P` lies over `u`. -/
+private theorem mpullback_proj_mpullback_chernWeilForm (hA : IsConnectionForm A)
+    {EG' : Type*} [NormedAddCommGroup EG'] [NormedSpace ℝ EG']
+    {HG' : Type*} [TopologicalSpace HG'] {IG' : ModelWithCorners ℝ EG' HG'}
+    {G' : Type*} [Group G'] [TopologicalSpace G'] [ChartedSpace HG' G'] [LieGroup IG' ∞ G']
+    {P' : B' → Type*} [TopologicalSpace (TotalSpace G' P')] [∀ b, TopologicalSpace (P' b)]
+    [FiberBundle G' P'] [ContMDiffFiberBundle ∞ G' P' IB' IG']
+    {Φ : ManifoldTotalSpace G' P' → ManifoldTotalSpace G P}
+    (hΦ : ContMDiff (IB'.prod IG') (IB.prod IG) ∞ Φ) {u : B' → B} (hu : ContMDiff IB' IB ∞ u)
+    (hΦu : ∀ x, proj G P (Φ x) = u (proj G' P' x)) (f : Lie.invariantPolynomials IG G W k) :
+    SmoothForm.mpullback (proj G' P') (ManifoldTotalSpace.contMDiff_proj ∞ G' P' IB' IG')
+        (SmoothForm.mpullback u hu (hA.chernWeilForm hβ f)) =
+      SmoothForm.multilinearWedgePow f.val (gaugeCurvature β (SmoothForm.mpullback Φ hΦ A)) := by
+  have hcomp : proj G P ∘ Φ = u ∘ proj G' P' := funext hΦu
+  rw [SmoothForm.mpullback_mpullback,
+    ← SmoothForm.mpullback_congr ((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).comp hΦ) _ hcomp,
+    ← SmoothForm.mpullback_mpullback Φ (proj G P) hΦ
+      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG), hA.mpullback_proj_chernWeilForm,
+    SmoothForm.mpullback_multilinearWedgePow, mpullback_gaugeCurvature]
 
 /-- **Naturality of Chern–Weil forms under homomorphisms and bundle maps.** Let `P'` be a principal
 `G'`-bundle over `B'` with connection form `A'`, let `φ : G' → G` be a smooth homomorphism, and let
@@ -256,18 +258,14 @@ theorem mpullback_chernWeilForm_of_eq_mapCoeff (hA : IsConnectionForm A)
   have hL (a b : EG') : L (β' a b) = β (L a) (L b) := by
     refine (congrArg L (hβ' a b)).trans (Eq.trans ?_ (hβ (L a) (L b)).symm)
     exact ContMDiffMonoidMorphism.groupLieAlgebraMap_lie φ a b
-  have hcomp : proj G P ∘ Φ = u ∘ proj G' P' := funext hΦu
-  rw [eq_chernWeilForm_iff, Lie.coe_invariantPolynomialComap, SmoothForm.mpullback_mpullback,
-    ← SmoothForm.mpullback_congr ((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).comp hΦ) _ hcomp,
-    ← SmoothForm.mpullback_mpullback Φ (proj G P) hΦ
-      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG), hA.mpullback_proj_chernWeilForm,
-    SmoothForm.mpullback_multilinearWedgePow, mpullback_gaugeCurvature, hΦA]
+  rw [eq_chernWeilForm_iff, Lie.coe_invariantPolynomialComap,
+    mpullback_proj_mpullback_chernWeilForm hA hΦ hu hΦu, hΦA]
   exact (congrArg (SmoothForm.multilinearWedgePow f.val) (mapCoeff_gaugeCurvature β' β L hL A').symm
     ).trans (SmoothForm.multilinearWedgePow_mapCoeff f.val L (gaugeCurvature β' A'))
 
-/-- **Naturality of Chern–Weil forms under pullback.** For a smooth equivariant map `Φ : P' → P` of
-principal `G`-bundles over `u : B' → B`, the Chern–Weil forms of `A` pull back along `u` to those of
-the connection form `Φ^* A`. -/
+/-- **Naturality of Chern–Weil forms under pullback.** For a smooth map `Φ : P' → P` of principal
+`G`-bundles over `u : B' → B` such that `Φ^* A` is a connection form (for example, `Φ`
+equivariant), the Chern–Weil forms of `A` pull back along `u` to those of `Φ^* A`. -/
 theorem mpullback_chernWeilForm (hA : IsConnectionForm A)
     {P' : B' → Type*} [TopologicalSpace (TotalSpace G P')] [∀ b, TopologicalSpace (P' b)]
     [FiberBundle G P'] [∀ b, MulAction Gᵐᵒᵖ (P' b)] [PrincipalBundle G P']
@@ -277,18 +275,14 @@ theorem mpullback_chernWeilForm (hA : IsConnectionForm A)
     (hΦu : ∀ x, proj G P (Φ x) = u (proj G P' x))
     (hA' : IsConnectionForm (SmoothForm.mpullback Φ hΦ A))
     (f : Lie.invariantPolynomials IG G W k) :
-    SmoothForm.mpullback u hu (hA.chernWeilForm hβ f) = hA'.chernWeilForm hβ f := by
-  have hcomp : proj G P ∘ Φ = u ∘ proj G P' := funext hΦu
-  rw [eq_chernWeilForm_iff, SmoothForm.mpullback_mpullback,
-    ← SmoothForm.mpullback_congr ((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).comp hΦ) _ hcomp,
-    ← SmoothForm.mpullback_mpullback Φ (proj G P) hΦ
-      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG), hA.mpullback_proj_chernWeilForm,
-    SmoothForm.mpullback_multilinearWedgePow, mpullback_gaugeCurvature]
+    SmoothForm.mpullback u hu (hA.chernWeilForm hβ f) = hA'.chernWeilForm hβ f :=
+  (eq_chernWeilForm_iff hA').2 (mpullback_proj_mpullback_chernWeilForm hA hΦ hu hΦu f)
 
 end Naturality
 
 /-- **Gauge invariance of Chern–Weil forms**: the pullback of `A` along the gauge transformation
 `x ↦ x · u(x)` has the same Chern–Weil forms as `A`. -/
+@[simp]
 theorem chernWeilForm_mpullback_gaugeMap (hA : IsConnectionForm A)
     {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG)
     (f : Lie.invariantPolynomials IG G W k) :

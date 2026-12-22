@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
+public import TauCeti.Analysis.Normed.Module.Multilinear.SMulFinAdd
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
-import TauCeti.LinearAlgebra.Multilinear.Polarization
 
 /-!
 # Invariant polynomials on the Lie algebra of a Lie group
@@ -27,7 +26,8 @@ In characteristic zero, a symmetric multilinear map is determined by its diagona
 
 Scalar-valued invariant polynomials multiply (`TauCeti.Lie.invariantPolynomialMul`), by
 symmetrizing the tensor product of the polarizations, and invariant polynomials pull back along Lie
-group homomorphisms (`TauCeti.Lie.invariantPolynomialComap`). A representation
+group homomorphisms (`TauCeti.Lie.invariantPolynomialComap`), functorially and compatibly with
+products. A representation
 `ρ : G → A` in a normed algebra, such as the matrices, and a trace `τ` on `A` give the invariant
 polynomials `X ↦ τ((dρ X)^k)` (`TauCeti.Lie.traceInvariantPolynomial`). For `k = 2` the
 polarization is `(X, Y) ↦ τ(dρ X * dρ Y)`
@@ -81,6 +81,7 @@ theorem mem_invariantPolynomials_iff {f : E [×k]→L[𝕜] W} :
   Iff.rfl
 
 /-- An invariant polynomial is unchanged when `Ad_g` is applied to all arguments. -/
+@[simp]
 theorem invariantPolynomials_apply_adjoint (f : invariantPolynomials I G W k) (g : G)
     (v : Fin k → E) :
     f.val (fun i ↦ adjointContinuousLinearMap (I := I) g (v i)) = f.val v :=
@@ -97,22 +98,11 @@ section Polarization
 
 variable [CharZero 𝕜]
 
-/-- Symmetric continuous multilinear maps with the same diagonal values are equal. -/
-private theorem eq_of_apply_const_eq {f f' : E [×k]→L[𝕜] W} (hf : f ∈ symmetric 𝕜 E W (Fin k))
-    (hf' : f' ∈ symmetric 𝕜 E W (Fin k)) (h : ∀ X : E, f (fun _ ↦ X) = f' fun _ ↦ X) :
-    f = f' := by
-  have : HasUniqueDiv W := .of_isTorsionFree 𝕜 W
-  have h0 := MultilinearMap.eq_zero_of_apply_const_eq_zero
-    (f := f.toMultilinearMap - f'.toMultilinearMap)
-    (fun v σ ↦ congrArg₂ (· - ·) (mem_symmetric.1 hf v σ) (mem_symmetric.1 hf' v σ))
-    fun X ↦ sub_eq_zero.2 (h X)
-  exact ContinuousMultilinearMap.toMultilinearMap_injective (sub_eq_zero.1 h0)
-
 /-- **Polarization** (Dupont, Proposition 9.1): in characteristic zero an invariant polynomial `f`
 is determined by its values `f(X, …, X)`. -/
 theorem invariantPolynomials_ext {f f' : invariantPolynomials I G W k}
     (h : ∀ X : E, f.val (fun _ ↦ X) = f'.val fun _ ↦ X) : f = f' :=
-  Subtype.ext (eq_of_apply_const_eq f.property.1 f'.property.1 h)
+  Subtype.ext (eq_of_mem_symmetric_of_apply_const_eq f.property.1 f'.property.1 h)
 
 /-- In characteristic zero, a symmetric continuous multilinear map is an invariant polynomial
 exactly when its diagonal values are invariant, `P(Ad_g X) = P(X)`. -/
@@ -123,7 +113,8 @@ theorem mem_invariantPolynomials_iff_apply_const {f : E [×k]→L[𝕜] W}
         f (fun _ ↦ (adjointContinuousLinearMap (I := I) g : E →L[𝕜] E) X) = f fun _ ↦ X := by
   refine ⟨fun h g X ↦ h.2 g fun _ ↦ X, fun h ↦ ⟨hf, fun g v ↦ ?_⟩⟩
   let L : E →L[𝕜] E := adjointContinuousLinearMap (I := I) g
-  exact DFunLike.congr_fun (eq_of_apply_const_eq (f := f.compContinuousLinearMap fun _ ↦ L)
+  exact DFunLike.congr_fun (eq_of_mem_symmetric_of_apply_const_eq
+    (A := f.compContinuousLinearMap fun _ ↦ L)
     (mem_symmetric.2 fun v σ ↦ mem_symmetric.1 hf (fun i ↦ L (v i)) σ) hf (h g)) v
 
 /-- The invariant polynomial with prescribed invariant diagonal values `f(X, …, X)`: the
@@ -170,6 +161,33 @@ theorem coe_invariantPolynomialComap (φ : G' →* G) (f : invariantPolynomials 
     (invariantPolynomialComap (I := I) (I' := I') φ f).val =
       f.val.compContinuousLinearMap fun _ ↦ (φ.groupLieAlgebraMap I' I : E' →L[𝕜] E) := (rfl)
 
+/-- The pullback `φ^* f` evaluates `f` on the images under `dφ`. -/
+theorem invariantPolynomialComap_apply (φ : G' →* G) (f : invariantPolynomials I G W k)
+    (v : Fin k → E') :
+    (invariantPolynomialComap (I := I) (I' := I') φ f).val v =
+      f.val fun i ↦ φ.groupLieAlgebraMap I' I (v i) := (rfl)
+
+/-- Pullback along the identity is the identity. -/
+@[simp]
+theorem invariantPolynomialComap_id :
+    invariantPolynomialComap (I := I) (I' := I) (W := W) (k := k) (MonoidHom.id G) =
+      LinearMap.id :=
+  LinearMap.ext fun f ↦ Subtype.ext <| ContinuousMultilinearMap.ext fun v ↦
+    (invariantPolynomialComap_apply _ f v).trans <| congrArg f.val <| funext fun i ↦
+      DFunLike.congr_fun MonoidHom.groupLieAlgebraMap_id (v i)
+
+/-- **Functoriality of the pullback**: pulling back along `ψ ∘ φ` is pulling back along `ψ`, then
+along `φ`, for homomorphisms differentiable at the identity. -/
+theorem invariantPolynomialComap_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''} {G'' : Type*}
+    [TopologicalSpace G''] [ChartedSpace H'' G''] [Group G''] [LieGroup I'' 1 G''] (ψ : G' →* G)
+    (φ : G'' →* G') (hψ : MDifferentiableAt I' I ψ 1) (hφ : MDifferentiableAt I'' I' φ 1) :
+    invariantPolynomialComap (I := I) (I' := I'') (W := W) (k := k) (ψ.comp φ) =
+      (invariantPolynomialComap (I' := I'') φ).comp (invariantPolynomialComap (I' := I') ψ) :=
+  LinearMap.ext fun f ↦ Subtype.ext <| ContinuousMultilinearMap.ext fun v ↦
+    (invariantPolynomialComap_apply _ f v).trans <| congrArg f.val <| funext fun i ↦
+      DFunLike.congr_fun (MonoidHom.groupLieAlgebraMap_comp ψ φ hψ hφ) (v i)
+
 end Comap
 
 /-! ### Products -/
@@ -178,22 +196,14 @@ section Mul
 
 variable [CharZero 𝕜]
 
-/-- The continuous multilinear map `(v, w) ↦ f(v) g(w)` in `k + l` arguments. -/
-private def tensorMul (f : E [×k]→L[𝕜] 𝕜) (g : E [×l]→L[𝕜] 𝕜) : E [×(k + l)]→L[𝕜] 𝕜 :=
-  (f.smulRight g).uncurrySum.domDomCongr finSumFinEquiv
-
-omit [CharZero 𝕜] in
-private theorem tensorMul_apply (f : E [×k]→L[𝕜] 𝕜) (g : E [×l]→L[𝕜] 𝕜) (v : Fin (k + l) → E) :
-    tensorMul f g v = f (fun i ↦ v (Fin.castAdd l i)) * g fun j ↦ v (Fin.natAdd k j) :=
-  rfl
-
 /-- The **product of invariant polynomials**, of degree `k + l`. Its polarization is the
 symmetrization of `(X, Y) ↦ f(X) g(Y)`, and its value at `X` is `f(X, …, X) g(X, …, X)`
 (`TauCeti.Lie.invariantPolynomialMul_apply_const`). -/
 def invariantPolynomialMul (f : invariantPolynomials I G 𝕜 k) (g : invariantPolynomials I G 𝕜 l) :
     invariantPolynomials I G 𝕜 (k + l) :=
-  invariantPolynomialOfDiagonal (tensorMul f.val g.val) fun a X ↦
-    congrArg₂ (· * ·) (f.property.2 a fun _ ↦ X) (g.property.2 a fun _ ↦ X)
+  invariantPolynomialOfDiagonal (f.val.smulFinAdd g.val) fun a X ↦
+    (smulFinAdd_apply f.val g.val _).trans <| (congrArg₂ (· • ·) (f.property.2 a fun _ ↦ X)
+      (g.property.2 a fun _ ↦ X)).trans (smulFinAdd_apply f.val g.val fun _ ↦ X).symm
 
 /-- The polarization of a product of invariant polynomials is the average of
 `f(v_{σ 1}, …, v_{σ k}) g(v_{σ (k + 1)}, …, v_{σ (k + l)})` over the permutations `σ`. -/
@@ -202,16 +212,29 @@ theorem invariantPolynomialMul_apply (f : invariantPolynomials I G 𝕜 k)
     (invariantPolynomialMul f g).val v = ((k + l).factorial : 𝕜)⁻¹ *
       ∑ σ : Equiv.Perm (Fin (k + l)),
         f.val (fun i ↦ v (σ (Fin.castAdd l i))) * g.val fun j ↦ v (σ (Fin.natAdd k j)) := by
-  refine (symmetrize_apply (tensorMul f.val g.val) v).trans ?_
-  rw [Fintype.card_perm, Fintype.card_fin, smul_eq_mul]
-  rfl
+  rw [invariantPolynomialMul, coe_invariantPolynomialOfDiagonal, symmetrize_apply,
+    Fintype.card_perm, Fintype.card_fin, smul_eq_mul]
+  simp only [Function.comp_apply, smulFinAdd_apply, smul_eq_mul]
 
 /-- The value of a product of invariant polynomials is the product of the values. -/
 @[simp]
 theorem invariantPolynomialMul_apply_const (f : invariantPolynomials I G 𝕜 k)
     (g : invariantPolynomials I G 𝕜 l) (X : E) :
-    (invariantPolynomialMul f g).val (fun _ ↦ X) = f.val (fun _ ↦ X) * g.val fun _ ↦ X :=
-  symmetrize_apply_const (tensorMul f.val g.val) X
+    (invariantPolynomialMul f g).val (fun _ ↦ X) = f.val (fun _ ↦ X) * g.val fun _ ↦ X := by
+  rw [invariantPolynomialMul, coe_invariantPolynomialOfDiagonal, symmetrize_apply_const,
+    smulFinAdd_apply, smul_eq_mul]
+
+/-- Pullback along a homomorphism is compatible with products of invariant polynomials. -/
+theorem invariantPolynomialComap_invariantPolynomialMul {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' 1 G']
+    (φ : G' →* G) (f : invariantPolynomials I G 𝕜 k) (g : invariantPolynomials I G 𝕜 l) :
+    invariantPolynomialComap (I' := I') φ (invariantPolynomialMul f g) =
+      invariantPolynomialMul (invariantPolynomialComap φ f) (invariantPolynomialComap φ g) :=
+  invariantPolynomials_ext fun X ↦ by
+    simp only [invariantPolynomialMul_apply_const, invariantPolynomialComap_apply]
+    -- The values `dφ X` lie in the Lie algebra `GroupLieAlgebra I G`, a synonym of `E`.
+    exact invariantPolynomialMul_apply_const f g _
 
 end Mul
 
@@ -228,11 +251,17 @@ private def traceMul (ρ : G →* A) (τ : A →L[𝕜] W) (k : ℕ) : E [×k]�
       fun _ ↦ (mvfderiv I ρ 1 : E →L[𝕜] A))
 
 omit [LieGroup I 1 G] [CharZero 𝕜] in
+/-- The defining equation of `traceMul`. (`simp` cannot apply `compContinuousLinearMap_apply` here,
+since `dρ` is typed on the tangent space at `1`, a synonym of `E`.) -/
+private theorem traceMul_apply (ρ : G →* A) (τ : A →L[𝕜] W) (v : Fin k → E) :
+    traceMul (I := I) ρ τ k v =
+      τ (MultilinearMap.mkPiAlgebraFin 𝕜 k A fun i ↦ mvfderiv I ρ 1 (v i)) :=
+  (rfl)
+
+omit [LieGroup I 1 G] [CharZero 𝕜] in
 private theorem traceMul_apply_const (ρ : G →* A) (τ : A →L[𝕜] W) (X : E) :
     traceMul (I := I) ρ τ k (fun _ ↦ X) = τ ((mvfderiv I ρ 1 X) ^ k) := by
-  refine congrArg τ ((ContinuousMultilinearMap.mkPiAlgebraFin_apply (R := 𝕜) _).trans ?_)
-  rw [List.ofFn_const, List.prod_replicate]
-  rfl
+  rw [traceMul_apply, MultilinearMap.mkPiAlgebraFin_apply_const]
 
 /-- The invariant polynomial `X ↦ τ((dρ X)^k)` of a homomorphism `ρ` from `G` to the
 multiplicative monoid of a normed algebra `A` and a trace `τ` on `A`, a continuous linear map with
@@ -241,13 +270,10 @@ matrix group this is `X ↦ tr(X^k)`. -/
 def traceInvariantPolynomial (ρ : G →* A) (τ : A →L[𝕜] W) (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (k : ℕ) : invariantPolynomials I G W k :=
   invariantPolynomialOfDiagonal (traceMul (I := I) ρ τ k) fun g X ↦ by
-    have hinv : ρ g⁻¹ * ρ g = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
-    have hinv' : ρ g * ρ g⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
-    let u : Aˣ := ⟨ρ g, ρ g⁻¹, hinv', hinv⟩
     refine (traceMul_apply_const ρ τ _).trans (Eq.trans ?_ (traceMul_apply_const ρ τ X).symm)
     refine (congrArg (fun a : A ↦ τ (a ^ k)) (ρ.mvfderiv_adjointContinuousLinearMap g X)).trans ?_
-    refine (congrArg τ (Units.conj_pow u (mvfderiv I ρ 1 X) k)).trans ?_
-    rw [hτ, ← mul_assoc, Units.inv_mul, one_mul]
+    rw [← MonoidHom.coe_toHomUnits ρ g, ← MonoidHom.coe_toHomUnits ρ g⁻¹, map_inv, Units.conj_pow,
+      hτ, ← mul_assoc, Units.inv_mul, one_mul]
 
 /-- The polarization of `X ↦ τ((dρ X)^k)` is the average of `τ(dρ X_{σ 1} * ⋯ * dρ X_{σ k})` over
 the permutations `σ`. -/
@@ -256,9 +282,9 @@ theorem traceInvariantPolynomial_apply (ρ : G →* A) (τ : A →L[𝕜] W)
     (traceInvariantPolynomial (I := I) ρ τ hτ k).val v =
       (k.factorial : 𝕜)⁻¹ • ∑ σ : Equiv.Perm (Fin k),
         τ (List.ofFn fun i ↦ mvfderiv I ρ 1 (v (σ i))).prod := by
-  refine (symmetrize_apply (traceMul (I := I) ρ τ k) v).trans ?_
-  rw [Fintype.card_perm, Fintype.card_fin]
-  rfl
+  rw [traceInvariantPolynomial, coe_invariantPolynomialOfDiagonal, symmetrize_apply,
+    Fintype.card_perm, Fintype.card_fin]
+  simp only [Function.comp_apply, traceMul_apply, MultilinearMap.mkPiAlgebraFin_apply]
 
 /-- The value at `X` of the trace polynomial is `τ((dρ X)^k)`. -/
 @[simp]

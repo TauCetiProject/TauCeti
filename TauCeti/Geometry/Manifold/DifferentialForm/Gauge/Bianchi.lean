@@ -174,13 +174,11 @@ theorem mextDerivₗ_gaugeCurvature_apply_eq_zero (hβ : ∀ a b, β a b = -β b
   have h := gaugeCovariantExtDeriv_val_apply β A (gaugeCurvature β A) x v
   rw [gaugeCovariantExtDeriv_gaugeCurvature β hβ hJ, SmoothForm.wedgeWith_apply,
     Finset.sum_eq_zero fun σ _ ↦ ?_, smul_zero, add_zero] at h
-  · rw [mextDerivₗ_apply, ← h]
-    rfl
+  · rw [mextDerivₗ_apply, ← h, ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply]
   · have h0 : (fun i : Fin 1 ↦ (v ∘ Fin.cast (Nat.add_comm 1 2)) (σ (Fin.castAdd 2 i))) =
-        ![v (Fin.cast (Nat.add_comm 1 2) (σ 0))] := by
+        ![v (Fin.cast (Nat.add_comm 1 2) (σ (Fin.castAdd 2 0)))] := by
       funext i
-      rw [Subsingleton.elim i 0]
-      rfl
+      rw [Subsingleton.elim i 0, Matrix.cons_val_fin_one, Function.comp_apply]
     rw [h0, hv, map_zero, zero_apply, smul_zero]
 
 /-- **The covariant derivative squares to the curvature.** On `𝔨`-valued functions,

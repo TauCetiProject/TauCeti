@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.MultilinearPow
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Pow
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
@@ -126,11 +126,13 @@ theorem multilinearWedgePow_zero (f : V [×0]→L[ℝ] W) (φ : SmoothForm I M V
     (multilinearWedgePow f φ).val = RoughForm.ofFunction I fun _ ↦ f 0 := roughPow_zero f φ.val
 
 /-- `f(φ ∧ ⋯ ∧ φ)` is additive in the multilinear map `f`. -/
+@[simp]
 theorem add_multilinearWedgePow (f f' : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) :
     multilinearWedgePow (f + f') φ = multilinearWedgePow f φ + multilinearWedgePow f' φ :=
   Subtype.ext <| funext fun x ↦ f.add_multilinearWedgePow (E := E) f' (φ.val x)
 
 /-- `f(φ ∧ ⋯ ∧ φ)` is homogeneous in the multilinear map `f`. -/
+@[simp]
 theorem smul_multilinearWedgePow (c : ℝ) (f : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) :
     multilinearWedgePow (c • f) φ = c • multilinearWedgePow f φ :=
   Subtype.ext <| funext fun x ↦ f.smul_multilinearWedgePow (E := E) c (φ.val x)
@@ -152,8 +154,8 @@ theorem multilinearWedgePow_mapCoeff (f : V [×k]→L[ℝ] W) (L : V' →L[ℝ] 
   Subtype.ext <| funext fun x ↦ by
     have h : (mapCoeff L φ).val x = L.compContinuousAlternatingMap (φ.val x) := by
       ext v
-      rw [coe_mapCoeff, RoughForm.mapCoeff_apply]
-      rfl
+      rw [coe_mapCoeff, RoughForm.mapCoeff_apply,
+        ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply]
     rw [multilinearWedgePow_apply, multilinearWedgePow_apply, h]
     exact f.multilinearWedgePow_compContinuousAlternatingMap (E := E) L (φ.val x)
 
@@ -189,15 +191,29 @@ private theorem mextDerivₗ_multilinearWedgePow_apply_eq_zero_aux {φ : SmoothF
     refine (congrArg (fun η : SmoothForm I M _ (m * k + m + 1) ↦ η.val x v)
       (mextDerivₗ_wedgeWith (ContinuousLinearMap.id ℝ (V →L[ℝ] _))
         (multilinearWedgePow (k := k) f.curryRight φ) φ)).trans ?_
-    rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply, Submodule.coe_smul, Pi.smul_apply,
-      _root_.smul_apply, cast_apply, cast_apply, wedgeWith_apply, wedgeWith_apply,
-      Finset.sum_eq_zero fun σ _ ↦ ?_, Finset.sum_eq_zero fun σ _ ↦ ?_, smul_zero, smul_zero,
-      smul_zero, add_zero]
-    · rw [hφ (fun j ↦ (v ∘ Fin.cast _) (σ (Fin.natAdd (m * k) j))) fun i ↦ hv _, map_zero,
-        smul_zero]
-    · rw [mextDerivₗ_multilinearWedgePow_apply_eq_zero_aux hφ k f.curryRight
-        (v := fun i ↦ (v ∘ Fin.cast _) (σ (Fin.castAdd m i))) fun i ↦ hv _, map_zero, zero_apply,
-        smul_zero]
+    simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply, Submodule.coe_smul,
+      Pi.smul_apply, _root_.smul_apply, cast_apply, wedgeWith_apply]
+    -- Each of the two Leibniz terms is a sum of terms with a factor `d(f'(φ ∧ ⋯ ∧ φ))` or `dφ`.
+    have h₁ : ∑ σ : Equiv.Perm (Fin (m * k + 1 + m)), Equiv.Perm.sign σ •
+        (ContinuousLinearMap.id ℝ (V →L[ℝ] _))
+          ((mextDerivₗ I (m * k) (multilinearWedgePow (k := k) f.curryRight φ)).val x
+            fun i ↦ (v ∘ Fin.cast (by ring)) (σ (Fin.castAdd m i)))
+          (φ.val x fun j ↦ (v ∘ Fin.cast (by ring)) (σ (Fin.natAdd (m * k + 1) j))) = 0 :=
+      Finset.sum_eq_zero fun σ _ ↦ by
+        rw [mextDerivₗ_multilinearWedgePow_apply_eq_zero_aux hφ k f.curryRight
+          (v := fun i ↦ (v ∘ Fin.cast _) (σ (Fin.castAdd m i))) fun i ↦ hv _, map_zero,
+          zero_apply, smul_zero]
+    have h₂ : ∑ σ : Equiv.Perm (Fin (m * k + (m + 1))), Equiv.Perm.sign σ •
+        (ContinuousLinearMap.id ℝ (V →L[ℝ] _))
+          ((multilinearWedgePow (k := k) f.curryRight φ).val x
+            fun i ↦ (v ∘ Fin.cast (by ring)) (σ (Fin.castAdd (m + 1) i)))
+          ((mextDerivₗ I m φ).val x fun j ↦ (v ∘ Fin.cast (by ring)) (σ (Fin.natAdd (m * k) j))) =
+        0 :=
+      Finset.sum_eq_zero fun σ _ ↦ by
+        rw [hφ (fun j ↦ (v ∘ Fin.cast _) (σ (Fin.natAdd (m * k) j))) fun i ↦ hv _, map_zero,
+          smul_zero]
+    rw [h₁, h₂]
+    simp only [smul_zero, add_zero]
 
 /-- **The derivative of `f(φ ∧ ⋯ ∧ φ)` vanishes where `dφ` does.** If, at a point `x`, the
 derivative `dφ` vanishes on every family of tangent vectors in a set `S`, then so does

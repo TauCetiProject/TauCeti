@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
-public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
 
 /-!
 # Evaluating a multilinear map on the wedge powers of a form
@@ -15,8 +15,9 @@ Let `f` be a continuous `k`-linear map `V × ⋯ × V → W` and `φ` a continuo
 degree `m` with values in `V`. This file studies `f(φ ∧ ⋯ ∧ φ)`, the wedge
 `ContinuousMultilinearMap.multilinearWedge` along `f` of `k` copies of `φ`, as a form of degree
 `m * k` (`ContinuousMultilinearMap.multilinearWedgePow`). For the curvature two-form `φ` of a
-connection and an `Ad`-invariant symmetric `f` this is the Chern–Weil form of `f`, of degree
-`2 * k`.
+connection and an `Ad`-invariant symmetric `f` this is the form of degree `2 * k` on the total space
+whose descent to the base is the Chern–Weil form of `f`
+(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm`).
 
 The main result is the recursion `f(φ^{k+1}) = f'(φ^k) ∧ φ`
 (`ContinuousMultilinearMap.multilinearWedgePow_succ`), where `f'` is `f` curried in its last
@@ -150,10 +151,13 @@ theorem multilinearWedgePow_one_apply (f : V [×1]→L[ℝ] W) (φ : E [⋀^Fin 
         Perm.sign σ • φ (v ∘ Fin.cast (mul_one m).symm) :=
       (φ.toAlternatingMap.map_perm _ _).trans (by rw [Perm.sign_permCongr]; rfl)
     simp only [hσ, hperm, hlin, smul_smul, Int.units_mul_self, one_smul]
-  have hcard : (((m * 1).factorial : ℕ) : ℝ) = m.factorial := by rw [mul_one]
-  rw [multilinearWedgePow_apply_block, Finset.sum_congr rfl fun σ _ ↦ hterm σ, Finset.sum_const,
-    Finset.card_univ, Fintype.card_perm, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ, hcard,
-    pow_one, smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
+  rw [multilinearWedgePow_apply_block, Finset.sum_congr rfl fun σ _ ↦ hterm σ]
+  -- The sum has `(m * 1)! = m!` equal terms, which cancel the factor `(m!)⁻¹`.
+  have hcard : (Finset.univ : Finset (Perm (Fin (m * 1)))).card = m.factorial := by
+    simp [Fintype.card_perm]
+  have hm : (m.factorial : ℝ) ≠ 0 := by positivity
+  rw [Finset.sum_const, hcard, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, pow_one,
+    inv_mul_cancel₀ hm, one_smul]
 
 /-- **Recursion for `f(φ ∧ ⋯ ∧ φ)`.** With `f` curried in its last argument, `f(φ^{k+1})` is the
 paired wedge of `f.curryRight (φ^k)`, a form with values in `V →L[ℝ] W`, with `φ` along the
@@ -196,10 +200,14 @@ theorem multilinearWedgePow_succ (f : V [×(k + 1)]→L[ℝ] W) (φ : E [⋀^Fin
     | cast i => simp only [Fin.snoc_castSucc, hb, hel]
   have hS (τ : Perm (Fin (m * k))) : ∑ σ, G (σ * e τ) = ∑ σ, G σ :=
     Equiv.sum_comp (Equiv.mulRight (e τ)) G
+  -- Summing over `τ` first, each of the `(m * k)!` inner sums is the sum of all the terms `G σ`.
+  have hsum : ∑ σ, ∑ τ, G (σ * e τ) = ((m * k).factorial : ℝ) • ∑ σ, G σ := calc
+    ∑ σ, ∑ τ, G (σ * e τ) = ∑ _τ : Perm (Fin (m * k)), ∑ σ, G σ :=
+      Finset.sum_comm.trans (Finset.sum_congr rfl fun τ _ ↦ hS τ)
+    _ = ((m * k).factorial : ℝ) • ∑ σ, G σ := by
+      simp [Fintype.card_perm, ← Nat.cast_smul_eq_nsmul ℝ]
   rw [ContinuousAlternatingMap.pairedWedge_apply, Finset.sum_congr rfl fun σ _ ↦ hG σ,
-    ← Finset.smul_sum, Finset.sum_comm, Finset.sum_congr rfl fun τ _ ↦ hS τ, Finset.sum_const,
-    Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
-    multilinearWedgePow_apply_block, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, smul_smul]
+    ← Finset.smul_sum, hsum, multilinearWedgePow_apply_block, smul_smul, smul_smul]
   congr 1
   have h₁ : ((m * k).factorial : ℝ) ≠ 0 := by positivity
   have h₂ : (m.factorial : ℝ) ≠ 0 := by positivity

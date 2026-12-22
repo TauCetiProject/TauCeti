@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Topology.Algebra.Module.Multilinear.Topology
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
+import TauCeti.LinearAlgebra.Multilinear.Polarization
 
 /-!
 # Symmetrization of continuous multilinear maps
@@ -44,6 +45,8 @@ it is the symmetrization of finite jets `TauCeti.symmetrizeJets`
   characteristic zero.
 * `ContinuousMultilinearMap.range_symmetrize`: in characteristic zero its range is the submodule
   of symmetric maps.
+* `ContinuousMultilinearMap.eq_of_mem_symmetric_of_apply_const_eq`: in characteristic zero, a
+  symmetric map is determined by its values on the diagonal (polarization).
 * `ContinuousMultilinearMap.symmetrize_domDomCongr`: permuting the arguments of a map does not
   change its symmetrization.
 * `ContinuousMultilinearMap.map_symmetrize_of_forall_domDomCongr`: in characteristic zero, a
@@ -182,6 +185,19 @@ map itself. -/
 theorem symmetrize_eq_self_iff [CharZero 𝕜] {A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G} :
     symmetrize 𝕜 ι F G A = A ↔ A ∈ symmetric 𝕜 F G ι :=
   ⟨fun h ↦ h ▸ symmetrize_mem_symmetric A, fun h ↦ symmetrize_eq_self (mem_symmetric.1 h)⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **Polarization**: over a field of characteristic zero, two symmetric maps with the same values
+on the diagonal are equal. -/
+theorem eq_of_mem_symmetric_of_apply_const_eq [Finite ι] [CharZero 𝕜]
+    {A A' : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G} (hA : A ∈ symmetric 𝕜 F G ι)
+    (hA' : A' ∈ symmetric 𝕜 F G ι) (h : ∀ x : F, A (fun _ ↦ x) = A' fun _ ↦ x) : A = A' := by
+  have : HasUniqueDiv G := .of_isTorsionFree 𝕜 G
+  have h0 := MultilinearMap.eq_zero_of_apply_const_eq_zero
+    (f := A.toMultilinearMap - A'.toMultilinearMap)
+    (fun v σ ↦ congrArg₂ (· - ·) (mem_symmetric.1 hA v σ) (mem_symmetric.1 hA' v σ))
+    fun x ↦ sub_eq_zero.2 (h x)
+  exact toMultilinearMap_injective (sub_eq_zero.1 h0)
 
 /-- **The range of the symmetrization** is the submodule of symmetric maps, over a field of
 characteristic zero. -/
