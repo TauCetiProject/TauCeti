@@ -1,0 +1,245 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
+public import Mathlib.Analysis.Normed.Operator.Basic
+
+/-!
+# The operator norm of a linear map for two given seminorms
+
+For seminorms `ν` on a real vector space `V` and `ν'` on `W`, `ν.opNorm ν' A` is the least constant
+`c ≥ 0` with `ν' (A v) ≤ c * ν v` for all `v`. The seminorms are arguments, not instances, so that
+one linear map can be measured with varying norms, as is the differential of a map between
+manifolds with the norms of the tangent spaces at `x` and at `f x`. As for
+`ContinuousLinearMap.opNorm`, it is an infimum, and it is `0` when no bound exists.
+
+## Main results
+
+* `Seminorm.apply_le_opNorm_mul`, `Seminorm.opNorm_le`: the bound and its optimality.
+* `Seminorm.opNorm_normSeminorm`: for the norms of two normed spaces this is the usual operator
+  norm.
+* `Seminorm.opNorm_comp`: invariance under surjective linear changes of variable, in particular
+  under linear coordinates.
+* `Seminorm.mul_norm_le_opNorm`, `Seminorm.opNorm_le_mul_norm`: comparison with the usual operator
+  norm, for seminorms comparable with the given norms.
+* `Seminorm.tendsto_opNorm`: joint continuity in the two seminorms, for uniform convergence on the
+  unit ball, and in the linear map, for the operator norm.
+-/
+
+public section
+
+open Filter Topology
+
+namespace Seminorm
+
+section Algebra
+
+variable {V W V₂ W₂ : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+  [AddCommGroup V₂] [Module ℝ V₂] [AddCommGroup W₂] [Module ℝ W₂]
+  {ν : Seminorm ℝ V} {ν' : Seminorm ℝ W} {A : V →ₗ[ℝ] W} {c : ℝ}
+
+/-- The operator norm of a linear map `A` for the seminorm `ν` on the source and `ν'` on the
+target: the infimum of the `c ≥ 0` with `ν' (A v) ≤ c * ν v` for all `v`. -/
+noncomputable def opNorm (ν : Seminorm ℝ V) (ν' : Seminorm ℝ W) (A : V →ₗ[ℝ] W) : ℝ :=
+  sInf {c | 0 ≤ c ∧ ∀ v, ν' (A v) ≤ c * ν v}
+
+/-- Unfolding characterization of `Seminorm.opNorm`. -/
+theorem opNorm_def : ν.opNorm ν' A = sInf {c | 0 ≤ c ∧ ∀ v, ν' (A v) ≤ c * ν v} := by rfl
+
+private theorem bddBelow_opNorm : BddBelow {c | 0 ≤ c ∧ ∀ v, ν' (A v) ≤ c * ν v} :=
+  ⟨0, fun _ h ↦ h.1⟩
+
+/-- The operator norm for two seminorms is nonnegative. -/
+theorem opNorm_nonneg : 0 ≤ ν.opNorm ν' A :=
+  Real.sInf_nonneg fun _ h ↦ h.1
+
+/-- A bound for the linear map bounds the operator norm. -/
+theorem opNorm_le (hc : 0 ≤ c) (h : ∀ v, ν' (A v) ≤ c * ν v) : ν.opNorm ν' A ≤ c :=
+  csInf_le bddBelow_opNorm ⟨hc, h⟩
+
+/-- A linear map which is bounded for the two seminorms is bounded with constant its operator
+norm. -/
+theorem apply_le_opNorm_mul (h : ∀ v, ν' (A v) ≤ c * ν v) (v : V) :
+    ν' (A v) ≤ ν.opNorm ν' A * ν v := by
+  rcases (apply_nonneg ν v).eq_or_lt with hv | hv
+  · simpa [← hv] using h v
+  · rw [← div_le_iff₀ hv]
+    refine le_csInf ⟨max c 0, le_max_right _ _, fun w ↦ (h w).trans ?_⟩ fun b hb ↦
+      (div_le_iff₀ hv).2 (hb.2 v)
+    gcongr
+    exact le_max_left _ _
+
+/-- A linear map which multiplies the seminorm by the constant `c` has operator norm `c`, unless
+the seminorm of the source is zero. -/
+theorem opNorm_eq_of_forall_apply_eq (h : ∀ v, ν' (A v) = c * ν v) (hν : ∃ v, ν v ≠ 0) :
+    ν.opNorm ν' A = c := by
+  obtain ⟨v, hv⟩ := hν
+  have hv' : 0 < ν v := lt_of_le_of_ne (apply_nonneg ν v) hv.symm
+  have hc : 0 ≤ c := nonneg_of_mul_nonneg_left ((apply_nonneg ν' (A v)).trans_eq (h v)) hv'
+  exact (opNorm_le hc fun w ↦ (h w).le).antisymm
+    (le_of_mul_le_mul_right ((h v).ge.trans (apply_le_opNorm_mul (fun w ↦ (h w).le) v)) hv')
+
+/-- The operator norm of the zero map is zero. -/
+@[simp]
+theorem opNorm_zero : ν.opNorm ν' (0 : V →ₗ[ℝ] W) = 0 :=
+  (opNorm_le le_rfl fun v ↦ by simp).antisymm opNorm_nonneg
+
+/-- **Change of variables.** The operator norm does not change when the source and the target are
+read through linear maps `e` and `e'` intertwining `A'` with `A`, if `e` is surjective. -/
+theorem opNorm_comp {e : V₂ →ₗ[ℝ] V} (he : Function.Surjective e) {e' : W₂ →ₗ[ℝ] W}
+    {A' : V₂ →ₗ[ℝ] W₂} (h : ∀ v, e' (A' v) = A (e v)) :
+    (ν.comp e).opNorm (ν'.comp e') A' = ν.opNorm ν' A := by
+  simp only [opNorm_def, Seminorm.comp_apply, h]
+  congr! 4 with c
+  exact (he.forall (p := fun v ↦ ν' (A v) ≤ c * ν v)).symm
+
+end Algebra
+
+section Normed
+
+variable {V W : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] [SeminormedAddCommGroup W]
+  [NormedSpace ℝ W]
+
+/-- For the norms of two normed spaces, `Seminorm.opNorm` is the usual operator norm. -/
+@[simp]
+theorem opNorm_normSeminorm (A : V →L[ℝ] W) :
+    (normSeminorm ℝ V).opNorm (normSeminorm ℝ W) A.toLinearMap = ‖A‖ := by
+  rw [opNorm_def, A.norm_def]
+  rfl
+
+variable {ν : Seminorm ℝ V} {ν' : Seminorm ℝ W} {A : V →L[ℝ] W} {c C c' C' : ℝ}
+
+private theorem apply_le_of_bounds (hc : 0 < c) (hC' : 0 ≤ C') (hν : ∀ v, c * ‖v‖ ≤ ν v)
+    (hν' : ∀ w, ν' w ≤ C' * ‖w‖) (v : V) : ν' (A.toLinearMap v) ≤ C' / c * ‖A‖ * ν v := by
+  have h : ‖v‖ ≤ ν v / c := (le_div_iff₀ hc).2 (by rw [mul_comm]; exact hν v)
+  calc ν' (A v) ≤ C' * ‖A v‖ := hν' _
+    _ ≤ C' * (‖A‖ * (ν v / c)) := by gcongr; exact A.le_opNorm_of_le h
+    _ = C' / c * ‖A‖ * ν v := by ring
+
+/-- If `ν` is bounded below and `ν'` above by multiples of the norms, then `ν.opNorm ν' A` is
+bounded above by a multiple of `‖A‖`. -/
+theorem opNorm_le_mul_norm (hc : 0 < c) (hC' : 0 ≤ C') (hν : ∀ v, c * ‖v‖ ≤ ν v)
+    (hν' : ∀ w, ν' w ≤ C' * ‖w‖) : ν.opNorm ν' A.toLinearMap ≤ C' / c * ‖A‖ :=
+  opNorm_le (by positivity) (apply_le_of_bounds hc hC' hν hν')
+
+/-- If `ν` and `ν'` are comparable with the norms, then `ν.opNorm ν' A` is bounded below by a
+positive multiple of `‖A‖`. -/
+theorem mul_norm_le_opNorm (hc : 0 < c) (hC : 0 < C) (hν : ∀ v, c * ‖v‖ ≤ ν v ∧ ν v ≤ C * ‖v‖)
+    (hc' : 0 < c') (hC' : 0 ≤ C') (hν' : ∀ w, c' * ‖w‖ ≤ ν' w ∧ ν' w ≤ C' * ‖w‖) :
+    c' / C * ‖A‖ ≤ ν.opNorm ν' A.toLinearMap := by
+  have hb := apply_le_opNorm_mul
+    (apply_le_of_bounds (A := A) hc hC' (fun v ↦ (hν v).1) fun w ↦ (hν' w).2)
+  have hle : ‖A‖ ≤ C / c' * ν.opNorm ν' A.toLinearMap := by
+    refine A.opNorm_le_bound (mul_nonneg (by positivity) opNorm_nonneg) fun v ↦ ?_
+    have h : ‖A v‖ ≤ ν.opNorm ν' A.toLinearMap * (C * ‖v‖) / c' :=
+      (le_div_iff₀ hc').2 <| by
+        rw [mul_comm]
+        exact ((hν' _).1.trans (hb v)).trans
+          (mul_le_mul_of_nonneg_left (hν v).2 opNorm_nonneg)
+    exact h.trans_eq (by ring)
+  calc c' / C * ‖A‖ ≤ c' / C * (C / c' * ν.opNorm ν' A.toLinearMap) := by gcongr
+    _ = ν.opNorm ν' A.toLinearMap := by field_simp
+
+/-- Perturbation of the operator norm: if `N` and the seminorm `w ↦ P (A w)` move by at most
+`δ * ‖v‖`, and `N₀` is bounded below by `c * ‖v‖`, then the operator norm moves by `O(δ)`. -/
+private theorem abs_opNorm_sub_le {W₁ W₂ : Type*} [AddCommGroup W₁] [Module ℝ W₁] [AddCommGroup W₂]
+    [Module ℝ W₂] {N N₀ : Seminorm ℝ V} {P : Seminorm ℝ W₁} {P₀ : Seminorm ℝ W₂}
+    {A : V →ₗ[ℝ] W₁} {A₀ : V →ₗ[ℝ] W₂} {K δ : ℝ} (hc : 0 < c) (hN₀ : ∀ v, c * ‖v‖ ≤ N₀ v)
+    (hP₀ : ∀ v, P₀ (A₀ v) ≤ K * N₀ v) (hδ : 0 ≤ δ) (hδc : δ ≤ c / 2)
+    (hN : ∀ v, |N v - N₀ v| ≤ δ * ‖v‖) (hP : ∀ v, |P (A v) - P₀ (A₀ v)| ≤ δ * ‖v‖) :
+    |N.opNorm P A - N₀.opNorm P₀ A₀| ≤ 2 * δ / c * (N₀.opNorm P₀ A₀ + 1) := by
+  set q := N₀.opNorm P₀ A₀
+  have hq : 0 ≤ q := opNorm_nonneg
+  have hq₀ := apply_le_opNorm_mul hP₀
+  have hv (v : V) : ‖v‖ ≤ 2 / c * N v := by
+    have h1 := abs_le.1 (hN v)
+    have h2 := hN₀ v
+    have h3 : δ * ‖v‖ ≤ c / 2 * ‖v‖ := by gcongr
+    have h4 : c * ‖v‖ ≤ 2 * N v := by linarith
+    calc ‖v‖ = c * ‖v‖ / c := by field_simp
+      _ ≤ 2 * N v / c := by gcongr
+      _ = 2 / c * N v := by ring
+  -- The bound of `A` for `N` and `P`.
+  have h₁ (v : V) : P (A v) ≤ (q + 2 * δ / c * (q + 1)) * N v := by
+    have h1 := (abs_le.1 (hP v)).2
+    have h2 := (abs_le.1 (hN v)).1
+    have h3 : q * N₀ v ≤ q * (N v + δ * ‖v‖) := by gcongr; linarith
+    calc P (A v) ≤ q * N v + δ * (q + 1) * ‖v‖ := by linarith [hq₀ v]
+      _ ≤ q * N v + δ * (q + 1) * (2 / c * N v) := by gcongr; exact hv v
+      _ = (q + 2 * δ / c * (q + 1)) * N v := by ring
+  have hle : N.opNorm P A ≤ q + 2 * δ / c * (q + 1) := opNorm_le (by positivity) h₁
+  have hδ1 : 2 * δ / c ≤ 1 := (div_le_one hc).2 (by linarith)
+  have hle' : N.opNorm P A ≤ 2 * q + 1 := hle.trans <| by
+    nlinarith [mul_le_mul_of_nonneg_right hδ1 (by linarith : 0 ≤ q + 1)]
+  -- The bound of `A₀` for `N₀` and `P₀`.
+  have hq' : q ≤ N.opNorm P A + 2 * δ / c * (q + 1) := by
+    have hr : 0 ≤ N.opNorm P A := opNorm_nonneg
+    refine opNorm_le (by positivity) fun v ↦ ?_
+    have h1 := (abs_le.1 (hP v)).1
+    have h2 := (abs_le.1 (hN v)).2
+    have h3 : N.opNorm P A * N v ≤ N.opNorm P A * (N₀ v + δ * ‖v‖) := by gcongr; linarith
+    have h4 : ‖v‖ ≤ N₀ v / c := (le_div_iff₀ hc).2 (by rw [mul_comm]; exact hN₀ v)
+    calc P₀ (A₀ v) ≤ N.opNorm P A * N₀ v + δ * (N.opNorm P A + 1) * ‖v‖ := by
+          linarith [apply_le_opNorm_mul h₁ v]
+      _ ≤ N.opNorm P A * N₀ v + δ * (2 * q + 1 + 1) * (N₀ v / c) := by gcongr
+      _ = (N.opNorm P A + 2 * δ / c * (q + 1)) * N₀ v := by ring
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- **Joint continuity of the operator norm.** Let seminorms `N x` on `V` and `P x` on `W` converge
+to `N₀` and `P₀` uniformly on the unit balls, let `N₀` be bounded below and `P₀` above by positive
+multiples of the norms, and let continuous linear maps `T x : V →L[ℝ] W` converge to `T₀`. Then the
+operator norms of `T x` for `N x` and `P x` converge to that of `T₀` for `N₀` and `P₀`. -/
+theorem tendsto_opNorm {X : Type*} {l : Filter X} {N : X → Seminorm ℝ V} {N₀ : Seminorm ℝ V}
+    {P : X → Seminorm ℝ W} {P₀ : Seminorm ℝ W} {T : X → V →L[ℝ] W} {T₀ : V →L[ℝ] W}
+    (hc : 0 < c) (hN₀ : ∀ v, c * ‖v‖ ≤ N₀ v) (hP₀ : ∀ w, P₀ w ≤ C * ‖w‖)
+    (hN : ∀ ε > 0, ∀ᶠ x in l, ∀ v, |N x v - N₀ v| ≤ ε * ‖v‖)
+    (hP : ∀ ε > 0, ∀ᶠ x in l, ∀ w, |P x w - P₀ w| ≤ ε * ‖w‖) (hT : Tendsto T l (𝓝 T₀)) :
+    Tendsto (fun x ↦ (N x).opNorm (P x) (T x).toLinearMap) l
+      (𝓝 (N₀.opNorm P₀ T₀.toLinearMap)) := by
+  set C₁ := max C 0
+  have hC₁ : 0 ≤ C₁ := le_max_right _ _
+  have hP₁ (w : W) : P₀ w ≤ C₁ * ‖w‖ := (hP₀ w).trans (by gcongr; exact le_max_left _ _)
+  -- The seminorms `v ↦ P x (T x v)` converge uniformly on the unit ball.
+  have hPT : ∀ δ > 0, ∀ᶠ x in l, ∀ v, |P x (T x v) - P₀ (T₀ v)| ≤ δ * ‖v‖ := fun δ hδ ↦ by
+    set L := ‖T₀‖ + 1 + C₁
+    have hL : 0 < L := by positivity
+    set η := min 1 (δ / L)
+    have hη : 0 < η := by positivity
+    have hηL : η * L ≤ δ := (le_div_iff₀ hL).1 (min_le_right _ _)
+    filter_upwards [hP η hη, Metric.tendsto_nhds.1 hT η hη] with x hx hTx v
+    rw [dist_eq_norm] at hTx
+    have hTn : ‖T x‖ ≤ ‖T₀‖ + 1 := by
+      have := norm_le_insert' (T x) T₀
+      linarith [min_le_left 1 (δ / L)]
+    calc |P x (T x v) - P₀ (T₀ v)|
+        ≤ |P x (T x v) - P₀ (T x v)| + |P₀ (T x v) - P₀ (T₀ v)| := abs_sub_le _ _ _
+      _ ≤ η * ‖T x v‖ + P₀ (T x v - T₀ v) := add_le_add (hx _) (abs_sub_map_le_sub _ _ _)
+      _ ≤ η * ((‖T₀‖ + 1) * ‖v‖) + C₁ * (η * ‖v‖) := by
+          gcongr
+          · exact (T x).le_of_opNorm_le hTn v
+          · refine (hP₁ _).trans ?_
+            gcongr
+            exact (T x - T₀).le_of_opNorm_le hTx.le v
+      _ = η * L * ‖v‖ := by ring
+      _ ≤ δ * ‖v‖ := by gcongr
+  set q := N₀.opNorm P₀ T₀.toLinearMap
+  have hq : 0 ≤ q := opNorm_nonneg
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  set δ := min (c / 2) (ε * c / (4 * (q + 1)))
+  have hδ : 0 < δ := by positivity
+  filter_upwards [hN δ hδ, hPT δ hδ] with x hNx hPx
+  rw [Real.dist_eq]
+  refine (abs_opNorm_sub_le hc hN₀ (apply_le_of_bounds hc hC₁ hN₀ hP₁) hδ.le (min_le_left _ _)
+    hNx hPx).trans_lt ?_
+  have hδ' : δ * (4 * (q + 1)) ≤ ε * c := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
+  rw [div_mul_eq_mul_div, div_lt_iff₀ hc]
+  nlinarith [mul_pos hε hc]
+
+end Normed
+
+end Seminorm

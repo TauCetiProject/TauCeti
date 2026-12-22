@@ -25,6 +25,7 @@ evaluation on the tangent bundle) applies.
 
 * `TauCeti.isContinuousTangentNorm_modelSpace`: the norm of `E`, on `E` viewed as a manifold
   modelled on itself.
+* `TauCeti.isContinuousTangentNorm_const`: any seminorm on `E` comparable with the norm.
 * `TauCeti.isContinuousTangentNorm_norm`: the norms of a continuous Riemannian metric.
 -/
 
@@ -62,6 +63,23 @@ theorem isContinuousTangentNorm_modelSpace :
     -- As above, on the tangent spaces at `b` and `b₀`, both type synonyms for `E`, the goal is by
     -- definition the following one about `E`.
     change |‖v‖ - ‖v‖| ≤ ε * ‖v‖
+    rw [sub_self, abs_zero]
+    positivity
+
+/-- On a real normed space viewed as a manifold modelled on itself, every seminorm comparable with
+the norm of the space is a compatible continuous tangent norm, constant in the base point. It need
+not come from an inner product. -/
+theorem isContinuousTangentNorm_const {ν₀ : Seminorm ℝ E} {c C : ℝ} (hc : 0 < c)
+    (h : ∀ v, c * ‖v‖ ≤ ν₀ v ∧ ν₀ v ≤ C * ‖v‖) :
+    IsContinuousTangentNorm 𝓘(ℝ, E) E fun _ ↦ ν₀ where
+  exists_bounds _ := ⟨c, hc, C, fun v ↦ by
+    rw [TangentBundle.symmL_model_space]
+    -- As in `isContinuousTangentNorm_modelSpace`, the goal is by definition one about `E`.
+    exact h v⟩
+  eventually_abs_sub_le b₀ ε hε := Filter.Eventually.of_forall fun b v ↦ by
+    rw [TangentBundle.symmL_model_space, TangentBundle.symmL_model_space]
+    -- As above, on the tangent spaces at `b` and `b₀`.
+    change |ν₀ v - ν₀ v| ≤ ε * ‖v‖
     rw [sub_self, abs_zero]
     positivity
 
