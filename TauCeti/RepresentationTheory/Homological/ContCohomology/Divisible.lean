@@ -44,7 +44,7 @@ theorem subsingleton_continuousCohomology_of_divisible_of_forall_isAddTorsion (n
       [DistribMulAction G A] [ContinuousSMul G A], IsAddTorsion A →
         Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G A)))
     (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction G M] [ContinuousSMul G M] [DivisibleBy M ℕ] :
+    [DistribMulAction G M] [ContinuousSMul G M] [IsDivisibleBy M ℕ] :
     Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G M)) := by
   suffices hz : ∀ x : continuousCohomology (n + 1) (ofDiscreteModule ℤ G M), x = 0 from
     ⟨fun x y ↦ (hz x).trans (hz y).symm⟩
@@ -69,15 +69,16 @@ theorem subsingleton_continuousCohomology_of_divisible_of_forall_isAddTorsion (n
       incl_equivariant := K.restrictDistribMulAction_coe_smul hK
       proj_equivariant := fun g m ↦ smul_comm k g m
       incl_injective := K.subtype_injective
-      proj_surjective := DivisibleBy.surjective_smul M ℕ (Nat.ne_of_gt hk)
+      proj_surjective := IsDivisibleBy.surjective_smul M ℕ (Nat.ne_of_gt hk)
       exact := fun m ↦ by
         simp only [← AddMonoidHom.mem_ker, Set.mem_range]
         exact ⟨fun hm ↦ ⟨⟨m, hm⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.property⟩ }
-  have hmap : coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) (n + 1) =
+  have hmap : (continuousCohomologyFunctor _ _ (n + 1)).map
+    (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) =
       k • 𝟙 (continuousCohomology (n + 1) (ofDiscreteModule ℤ G M)) :=
     coeffMap_nsmulAddMonoidHom (G := G) k (n + 1)
   apply S.coeffMap_proj_injective (n := n + 1)
-  simpa only [hmap, TopModuleCat.hom_nsmul, smul_apply, TopModuleCat.hom_id,
-    ContinuousLinearMap.id_apply, smul_zero] using hx
+  simpa only [hmap, TopModuleCat.hom_nsmul, smul_apply, continuousCohomologyFunctor_obj,
+    TopModuleCat.hom_id, ContinuousLinearMap.id_apply, _root_.map_zero] using hx
 
 end TauCeti.ContinuousCohomology

@@ -52,6 +52,9 @@ of the structure sheaf of `Spec` over basic opens
 ## Main results
 
 * `AlgebraicGeometry.Proj.map_congr`: `Proj.map f` depends only on `f`.
+* `AlgebraicGeometry.Proj.map_asHomogeneousIdeal`: the point map contracts homogeneous primes.
+* `AlgebraicGeometry.Proj.preimage_map_zeroLocus`: inverse images of zero loci are defined by
+  the images of their equations.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_eq`: the point of `Proj A` defined by `φ` on the
   chart `D₊(f)` agrees with the one defined on the chart `D₊(g)`.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_comp_map`: `Proj.map f` sends the point defined
@@ -71,6 +74,8 @@ of the structure sheaf of `Spec` over basic opens
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
   `AlgebraicGeometry.Proj.val_awayToSection_mk_apply`.
+* `AlgebraicGeometry.Proj.map_awayToSection_mk_eq_map_awayToSection_mk`: the functions `g / fⁿ`
+  and `g' / f'ⁿ'` agree on `D₊(f) ⊓ D₊(f')` when `fⁿ g' = f'ⁿ' g`.
 * `AlgebraicGeometry.Proj.toSpecZero_preimage_basicOpen`: the inverse image of the basic open
   `D(r)` of a degree-zero element under `Proj A ⟶ Spec A₀` is the standard open `D₊(r)`.
 * `AlgebraicGeometry.Proj.toSpecZero_appLE_basicOpen`: on `D₊(f)`, the functions pulled back
@@ -210,6 +215,33 @@ theorem SpecMap_awayLift_awayι_comp_map {R : Type u} [CommRing R] (f : 𝒜 →
   subst hst
   rw [awayι_comp_map _ _ hd _ hs, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
     Away.lift_comp_map]
+
+section PointMap
+
+open _root_.ProjectiveSpectrum HomogeneousIdeal
+
+/-- The point map on projective spectra pulls homogeneous primes back along the graded map. -/
+@[simp]
+theorem map_asHomogeneousIdeal (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (y : ProjectiveSpectrum ℬ) :
+    (Proj.map f hf y : ProjectiveSpectrum 𝒜).asHomogeneousIdeal =
+      y.asHomogeneousIdeal.comap f :=
+  -- Mathlib's `Proj.map` uses `ProjectiveSpectrum.comap f hf` as its base map,
+  -- whose `toFun` is `ProjectiveSpectrum.comapFun f hf`.
+  ProjectiveSpectrum.comapFun_asHomogeneousIdeal f hf y
+
+/-- The inverse image of a projective zero locus is cut out by the images of its equations. -/
+theorem preimage_map_zeroLocus (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (I : Ideal A) :
+    Proj.map f hf ⁻¹' (zeroLocus 𝒜 I) = zeroLocus ℬ (I.map f.toRingHom) := by
+  refine Set.ext fun (y : ProjectiveSpectrum ℬ) ↦ ?_
+  refine (mem_zeroLocus 𝒜 (Proj.map f hf y) I).trans ?_
+  rw [map_asHomogeneousIdeal f hf y]
+  refine Iff.trans ?_ (mem_zeroLocus ℬ y _).symm
+  exact (Ideal.map_le_iff_le_comap (f := f.toRingHom) (I := I)
+    (K := y.asHomogeneousIdeal.toIdeal)).symm
+
+end PointMap
 
 /-- `Proj.map f` lies over `Spec` of the ring homomorphism `𝒜 0 →+* ℬ 0` induced by `f` on the
 degree-zero parts. -/
@@ -406,6 +438,21 @@ theorem val_awayToSection_mk_apply {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : �
     ((awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)).val x).val =
       Localization.mk g ⟨f ^ n, fun h ↦ x.property (x.val.isPrime.mem_of_pow_mem n h)⟩ :=
   (rfl)
+
+/-- On `D₊(f) ⊓ D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` agree when
+`fⁿ g' = f'ⁿ' g`. -/
+theorem map_awayToSection_mk_eq_map_awayToSection_mk {f f' : A} {d d' : ℕ} (hf : f ∈ 𝒜 d)
+    (hf' : f' ∈ 𝒜 d') (n n' : ℕ) (g g' : A) (hg : g ∈ 𝒜 (n • d)) (hg' : g' ∈ 𝒜 (n' • d'))
+    (h : f ^ n * g' = f' ^ n' * g) :
+    (Proj 𝒜).presheaf.map (homOfLE (inf_le_left : basicOpen 𝒜 f ⊓ basicOpen 𝒜 f' ≤ _)).op
+        (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)) =
+      (Proj 𝒜).presheaf.map (homOfLE (inf_le_right : basicOpen 𝒜 f ⊓ basicOpen 𝒜 f' ≤ _)).op
+        (awayToSection 𝒜 f' (Away.mk 𝒜 hf' n' g' hg')) := by
+  refine Proj.ext _ _ _ (funext fun x ↦ val_injective _ ?_)
+  refine (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.1⟩).trans
+    ((Localization.mk_eq_mk_iff.mpr ?_).trans
+      (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
+  exact Localization.r_iff_exists.mpr ⟨1, by simp [h, mul_comm]⟩
 
 /-- On the standard chart `D₊(f)`, the function `g / fⁿ` is invertible exactly on `D₊(fg)`. -/
 theorem basicOpen_awayToSection_mk {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : ℕ) (g : A)

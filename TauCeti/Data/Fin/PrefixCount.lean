@@ -32,6 +32,8 @@ tuple doing as well is monotone.
 * `Finset.card_filter_val_lt_le_add`: from `j` to `m` the count grows by at most `m - j`.
 * `Finset.card_filter_val_lt_eq_add`: it grows by exactly `m - j` when `S` contains every index
   with value from `j` to `m`.
+* `Fin.card_subtype_le_of_forall_val_lt`: a property of indices that forces the value below `d`
+  holds for at most `d` indices.
 * `Fin.card_filter_le_val_lt`: `min n b - a` indices of `Fin n` have value in `[a, b)`.
 * `Fin.card_filter_val_lt_and_notMem_Ico`: when `a ≤ n`, `a - min (a - o) j` indices of `Fin n`
   lie below `a` and outside `[o, o + j)`.
@@ -129,6 +131,12 @@ theorem card_filter_val_lt_eq_add {n : ℕ} (S : Finset (Fin n)) {j m : ℕ} (hj
 end Finset
 
 namespace Fin
+
+/-- If every index satisfying `P` has value below `d`, then at most `d` indices satisfy `P`. -/
+theorem card_subtype_le_of_forall_val_lt {n d : ℕ} {P : Fin n → Prop}
+    [Fintype {i // P i}] (h : ∀ i, P i → i.val < d) : Fintype.card {i // P i} ≤ d :=
+  (Fintype.card_subtype_mono P (fun i ↦ i.val < d) h).trans
+    ((Fintype.card_subtype _).trans_le (Finset.card_filter_val_lt_le univ d))
 
 /-- The number of indices of `Fin n` with value in `[a, b)` is `min n b - a`. -/
 theorem card_filter_le_val_lt (n a b : ℕ) :
@@ -297,5 +305,15 @@ theorem card_filter_castSucc_lt_insert_max_last {n : ℕ} (j : Fin n) (t : Finse
     _ = n - j.val := by
         rw [Fin.card_Ioi]
         simp
+
+end Fin
+
+namespace Fin
+
+/-- The full set of cuts before a position in `Fin (n + 1)` has cardinality its index. -/
+@[simp]
+theorem card_filter_castSucc_lt {n : ℕ} (i : Fin (n + 1)) :
+    ((Finset.univ : Finset (Fin n)).filter (·.castSucc < i)).card = i.val :=
+  card_filter_val_lt.trans (min_eq_right (Nat.le_of_lt_succ i.isLt))
 
 end Fin

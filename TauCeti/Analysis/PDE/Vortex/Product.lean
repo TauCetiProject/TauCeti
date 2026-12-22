@@ -91,6 +91,12 @@ theorem sectionValue_mulField (x y : ℂ → EuclideanSpace ℝ (Fin 4)) (z : �
   rw [sectionValue_apply, mulField_apply_two, mulField_apply_three]
   apply Complex.ext <;> simp <;> ring
 
+/-- The tensor product of fields is commutative. -/
+theorem mulField_comm (x y : ℂ → EuclideanSpace ℝ (Fin 4)) : mulField x y = mulField y x := by
+  funext z
+  ext i
+  fin_cases i <;> simp [add_comm, mul_comm]
+
 /-- The section coordinates of the product field are differentiable where those of the factors
 are. -/
 theorem differentiableAt_mulField_apply_two {z : ℂ}

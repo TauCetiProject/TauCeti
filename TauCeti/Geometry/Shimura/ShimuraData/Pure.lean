@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.CartanInvolution
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
 public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
@@ -82,6 +83,22 @@ theorem IsNontrivialOnRationalQuotients.innerConjugationIso_iff
   simpa only [ht] using ((MulAction.injective p).ne_iff :
     p • (CommHopfAlgCat.baseChangeMap f ≫ h) ≠ p • t ↔ _)
 
+/-- The rational nontriviality condition passes to rational quotients of the target: a quotient of
+the quotient is a quotient of the original group. -/
+theorem IsNontrivialOnRationalQuotients.baseChangeMap_comp_of_faithfullyFlat
+    {B : CommHopfAlgCat.{0} ℚ} {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
+    (hh : IsNontrivialOnRationalQuotients h) (f : B ⟶ A)
+    (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) :
+    IsNontrivialOnRationalQuotients (CommHopfAlgCat.baseChangeMap f ≫ h) := by
+  constructor
+  intro Q g hg hQ
+  have hcomp : CommHopfAlgCat.baseChangeMap (K := ℝ) (g ≫ f) =
+      CommHopfAlgCat.baseChangeMap g ≫ CommHopfAlgCat.baseChangeMap f :=
+    (CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)).map_comp g f
+  rw [← Category.assoc, ← hcomp]
+  exact hh.comp_ne (g ≫ f)
+    (RingHom.FaithfullyFlat.stableUnderComposition _ _ hg hf) hQ
+
 /-- SV3 holds for a map to a trivial rational group, which has no nontrivial quotients. -/
 theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
     {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
@@ -106,10 +123,10 @@ structure PureDatum where
   sv1 (h : X.orbit) : DeligneTorus.HasShimuraAdjointHodgeTypes h.val
   /-- SV2 is the Cartan condition on the adjoint group. -/
   sv2 (h : X.orbit) : DeligneTorus.IsCartanInvolutionAtI
-    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h.val)
+    (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h.val)
   /-- SV3 excludes a trivial projection to a rational simple adjoint factor. -/
   sv3 (h : X.orbit) : IsNontrivialOnRationalQuotients
-    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h.val)
+    (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h.val)
 
 namespace PureDatum
 
@@ -129,16 +146,16 @@ def ofHom (G : ReductiveCommHopfAlgCat.{0} ℚ)
     (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.obj ⟶ S₀)
     (h₁ : DeligneTorus.HasShimuraAdjointHodgeTypes h)
     (h₂ : DeligneTorus.IsCartanInvolutionAtI
-      (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+      (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h))
     (h₃ : IsNontrivialOnRationalQuotients
-      (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h)) : PureDatum := by
+      (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h)) : PureDatum := by
   let X := ShimuraData.ConjugacyClass.ofHom h
   have axioms (x : X.orbit) :
       DeligneTorus.HasShimuraAdjointHodgeTypes x.val ∧
       DeligneTorus.IsCartanInvolutionAtI
-        (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ x.val) ∧
+        (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ x.val) ∧
       IsNontrivialOnRationalQuotients
-        (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ x.val) := by
+        (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ x.val) := by
     have hx := (Set.ext_iff.mp (ShimuraData.ConjugacyClass.orbit_ofHom h) x.val).mp x.property
     obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp hx
     rw [← hg, CommHopfAlgCat.Hom.comp_smul]
@@ -153,9 +170,9 @@ variable (G : ReductiveCommHopfAlgCat.{0} ℚ)
   (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.obj ⟶ S₀)
   (h₁ : DeligneTorus.HasShimuraAdjointHodgeTypes h)
   (h₂ : DeligneTorus.IsCartanInvolutionAtI
-    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+    (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h))
   (h₃ : IsNontrivialOnRationalQuotients
-    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+    (CommHopfAlgCat.baseChangeMap G.obj.centerQuotientι ≫ h))
 
 /-- The representative used to construct a pure Shimura datum is a point of that datum. -/
 def ofHom.point : (ofHom G h h₁ h₂ h₃).Point :=
@@ -204,6 +221,27 @@ theorem id_comap (D : PureDatum) : (𝟙 D : D ⟶ D).comap = 𝟙 _ :=
 @[simp]
 theorem comp_comap (f : D ⟶ E) (g : E ⟶ F) : (f ≫ g).comap = g.comap ≫ f.comap :=
   (rfl)
+
+/-- A morphism of pure Shimura data with injective coordinate morphism is an epimorphism. -/
+theorem epi_of_injective_comap (f : D ⟶ E)
+    (hf : Function.Injective f.comap.hom) : Epi f where
+  left_cancellation g h he := by
+    have := ConcreteCategory.mono_of_injective f.comap hf
+    apply hom_ext
+    rw [← cancel_mono f.comap, ← comp_comap, ← comp_comap, he]
+
+/-- A morphism of pure Shimura data is an isomorphism exactly when its coordinate morphism is:
+the inverse group homomorphism automatically preserves the marked classes. -/
+theorem isIso_iff_isIso_comap (f : D ⟶ E) : IsIso f ↔ IsIso f.comap := by
+  constructor
+  · intro
+    exact ⟨(inv f).comap, by rw [← comp_comap, IsIso.inv_hom_id, id_comap],
+      by rw [← comp_comap, IsIso.hom_inv_id, id_comap]⟩
+  · intro
+    let g : E ⟶ D := ⟨inv f.comap, by
+      rw [← f.map_X, ← ShimuraData.ConjugacyClass.map_comp, ← (Fℝ).map_comp, IsIso.inv_hom_id,
+        (Fℝ).map_id, ShimuraData.ConjugacyClass.map_id]⟩
+    exact ⟨g, hom_ext (IsIso.inv_hom_id f.comap), hom_ext (IsIso.hom_inv_id f.comap)⟩
 
 /-- A datum morphism acts on actual members of the marked conjugacy classes. -/
 def Hom.mapPoint (f : D ⟶ E) : D.Point → E.Point :=

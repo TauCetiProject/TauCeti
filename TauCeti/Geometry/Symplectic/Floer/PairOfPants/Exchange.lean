@@ -70,8 +70,9 @@ rotation of the end at `∞` under `σ`. The main results are:
 * `TauCeti.Floer.contDiffAt_exchangePerturbation_apply`: for `C^n` Hamiltonians on a normed
   space, the components of the family are `C^n` jointly in the parameter `c`, the domain point of
   `S`, in real coordinates, and the target point; in particular every member is `C^n` jointly in
-  the domain point and the target point (`TauCeti.Floer.contDiffAt_uncurry_exchangePerturbation`),
-  and so is the translated plane datum on all of `ℂ`
+  the domain point and the target point (`TauCeti.Floer.contDiffAt_uncurry_exchangePerturbation`,
+  and on `S × V`, `TauCeti.Floer.contDiffOn_uncurry_exchangePerturbation`), and so is the
+  translated plane datum on all of `ℂ`
   (`TauCeti.Floer.contDiff_uncurry_negativePlanePerturbation_sub`).
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_exchangePerturbation_le`: for
   Hamiltonians on a manifold with a smooth two-form, such as a closed symplectic manifold, the
@@ -567,6 +568,16 @@ theorem contDiffAt_uncurry_exchangePerturbation {n : ℕ∞} (hH : ∀ q, Period
   (contDiffAt_exchangePerturbation_apply hH hHs c hz x v).comp (z, x)
     (f := fun p : (ℝ × ℝ) × V ↦ (c, p)) (by fun_prop)
 
+/-- **The family is `C^n` on `S × V`.** For period-one `C^n` Hamiltonians on a normed space, the
+member `c` of the family is `C^n` on `S × V`, jointly in the domain point of `S = ℂ ∖ {0, 1}`, in
+real coordinates, and the target point. -/
+theorem contDiffOn_uncurry_exchangePerturbation {n : ℕ∞} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ n (uncurry (H q))) (c : ℝ) (v : ℂ) :
+    ContDiffOn ℝ n
+      (uncurry fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x v)
+      (thricePuncturedSphereReal ×ˢ univ) := fun p hp ↦
+  (contDiffAt_uncurry_exchangePerturbation hH hHs c hp.1 p.2 v).contDiffWithinAt
+
 end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm
@@ -574,7 +585,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer MeasureTheory
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Puncture → ℝ → M → ℝ}
 
 /-- **Curvature of a datum plus a far-away translated plane datum.** Let `K` be a perturbation

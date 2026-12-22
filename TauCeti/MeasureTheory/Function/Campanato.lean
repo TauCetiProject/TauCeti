@@ -235,7 +235,7 @@ theorem ae_norm_sub_setAverage_le_of_holderOnWith {K α : ℝ≥0} {r : ℝ}
       calc dist z y ≤ dist z x + dist y x := dist_triangle_right _ _ _
         _ ≤ 2 * r := by linarith [mem_closedBall.1 hz.1, mem_closedBall.1 hy.1]
     exact (hf.dist_le hz.2 hy.2).trans
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg hzy α.property) K.property)
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg hzy α.val_nonneg) K.val_nonneg)
   rcases eq_or_ne (μ.restrict Ω (closedBall x r)) 0 with h0 | h0
   · simp [Measure.restrict_eq_zero.2 h0]
   have hfin : μ.restrict Ω (closedBall x r) ≠ ⊤ :=
@@ -271,7 +271,7 @@ private lemma one_sub_two_rpow_neg_pos (hα : 0 < α) : 0 < 1 - (2 : ℝ) ^ (-α
 /-- For `α > 0` the constant `2ⁿ / (c (1 - 2^(-α)))` of Campanato's estimates is nonnegative. -/
 lemma two_pow_div_mul_one_sub_two_rpow_neg_nonneg {n : ℕ} (hα : 0 < α) :
     0 ≤ (2 : ℝ) ^ n / (c * (1 - 2 ^ (-α))) :=
-  div_nonneg (by positivity) (mul_nonneg c.property (one_sub_two_rpow_neg_pos hα).le)
+  div_nonneg (by positivity) (mul_nonneg c.val_nonneg (one_sub_two_rpow_neg_pos hα).le)
 
 /-- Comparing the averages over `closedBall y ε ⊆ closedBall x r` for `r ≤ 2 ε` costs at most
 `2ⁿ / c` times the mean oscillation on `closedBall x r`, all with respect to `μ.restrict Ω`, if
@@ -813,7 +813,7 @@ private lemma sq_norm_setAverage_ball_inter_le {κ θ C₂ R V t : ℝ} (hκ : 0
   have hθR : θ * R ≤ R := mul_le_of_le_one_left hR.le hθ1
   have hθR0 : 0 < θ * R := ht.trans_le htθ
   have hV0 : 0 ≤ V := (integral_nonneg fun _ => by positivity).trans hΦR
-  have hcc : 0 ≤ cc := div_nonneg (by positivity) (mul_nonneg c.property
+  have hcc : 0 ≤ cc := div_nonneg (by positivity) (mul_nonneg c.val_nonneg
     (sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hκ))).le)
   have hsub : ∀ r ≤ R, ball z r ∩ Ω ⊆ ball z R ∩ Ω := fun r hr =>
     inter_subset_inter_left _ (ball_subset_ball hr)

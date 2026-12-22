@@ -82,9 +82,8 @@ theorem ofSpecZBaseChangeIso_inv_app_left_fst_fst {S S' : Scheme.{u}} (f : S' �
   -- The underlying morphism over `S'` is a component of `Over.pullbackCompIsoOfEq`.
   have h : ((ofSpecZBaseChangeIso f).inv.app X).hom.hom =
       (Over.pullbackCompIsoOfEq (specULiftZIsTerminal.hom_ext (f ≫ specULiftZIsTerminal.from S)
-        (specULiftZIsTerminal.from S'))).inv.app X.X := by
-    rw [Over.pullbackCompIsoOfEq_inv_app]
-    exact Over.mapGrpPullbackCompOfEq_inv_app_hom_hom _ _ _
+        (specULiftZIsTerminal.from S'))).inv.app X.X :=
+    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app _ _ _
   exact (congrArg (fun φ ↦ φ.left ≫ _) h).trans
     (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _)
 

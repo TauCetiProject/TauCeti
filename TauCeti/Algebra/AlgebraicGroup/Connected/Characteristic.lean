@@ -34,7 +34,7 @@ namespace TauCeti.HopfAlgebra
 
 universe u v
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 /-- An isomorphism of affine groups identifies their identity components: a Hopf algebra
 isomorphism carries the defining Hopf ideal of the identity component onto that of the target. -/
@@ -42,16 +42,9 @@ theorem apply_mem_identityComponentHopfIdeal_iff {H K : Type v} [CommRing H]
     [_root_.HopfAlgebra k H] [Algebra.FiniteType k H] [CommRing K] [_root_.HopfAlgebra k K]
     [Algebra.FiniteType k K] (e : H ≃ₐc[k] K) {x : H} :
     e x ∈ identityComponentHopfIdeal (k := k) (H := K) ↔
-      x ∈ identityComponentHopfIdeal (k := k) (H := H) := by
-  let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  let _ : IsNoetherianRing K := Algebra.FiniteType.isNoetherianRing k K
-  let E : H ≃+* K := e.toAlgEquiv.toRingEquiv
-  have hpt : PrimeSpectrum.comap (E.symm : K →+* H) (Bialgebra.augmentationPoint k H) =
-      Bialgebra.augmentationPoint k K :=
-    (AlgHom.comap_kernelPoint (Bialgebra.counitAlgHom k H) e.symm.toBialgHom.toAlgHom).trans
-      (congrArg AlgHom.kernelPoint (BialgHom.counitAlgHom_comp e.symm.toBialgHom))
-  rw [mem_identityComponentHopfIdeal, mem_identityComponentHopfIdeal, ← hpt]
-  exact PrimeSpectrum.apply_mem_connectedComponentIdeal_iff E _
+      x ∈ identityComponentHopfIdeal (k := k) (H := H) :=
+  ⟨fun h ↦ by simpa using apply_mem_identityComponentHopfIdeal e.symm.toBialgHom h,
+    apply_mem_identityComponentHopfIdeal e.toBialgHom⟩
 
 variable {H : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H]
 

@@ -147,7 +147,7 @@ theorem coe_decompose_gradeBy_ne_zero_iff (x : R[M]) (i : ι) :
     (DirectSum.decompose (gradeBy R f) x i : R[M]) ≠ 0 ↔
       ∃ m ∈ x.coeff.support, f m = i := by
   rw [Ne, ← coeff_eq_zero, Finsupp.ext_iff, not_forall]
-  simp only [Finsupp.zero_apply, coeff_decompose_gradeBy, ite_eq_right_iff, Classical.not_imp,
+  simp only [zero_apply, coeff_decompose_gradeBy, ite_eq_right_iff, Classical.not_imp,
     ← Finsupp.mem_support_iff]
   exact ⟨fun ⟨m, hfi, hm⟩ ↦ ⟨m, hm, hfi⟩, fun ⟨m, hm, hfi⟩ ↦ ⟨m, hfi, hm⟩⟩
 
@@ -286,6 +286,7 @@ theorem decompose_grade_curryAlgEquiv_symm_single {S M N : Type*} [CommSemiring 
     (DirectSum.decompose (grade S) ((curryAlgEquiv S).symm (single d f)) (k, m') : S[M × N]) =
       if d = k then single (d, m') (f.coeff m') else 0 := by
   rw [grade.decompose_apply, coeff_curryAlgEquiv_symm, coeff_single, Finsupp.single_apply]
+  simp only [eq_comm (a := k)]
   split_ifs with h <;> [rw [h]; simp]
 
 /-- Mapping coefficients along an additive monoid homomorphism preserves every graded piece of

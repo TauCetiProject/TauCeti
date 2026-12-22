@@ -9,11 +9,8 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -409,71 +406,21 @@ theorem coulombEnergyFReduced_ode (ε : ℝ) (ℓ : ℕ) (z : ℂ) :
 
 /-! ### Uniqueness of entire solutions of the reduced equation -/
 
-/-- The derivatives `D n = ψ⁽ⁿ⁾(0)` of an entire solution of the reduced Coulomb equation satisfy
-`(ℓ + 1) D 1 + D 0 = 0` and `(n + 2ℓ + 3) D (n + 2) + 2 D (n + 1) + ε (n + 1) D n = 0`. -/
-private theorem iteratedDeriv_zero_of_coulomb_ode {ε : ℝ} {ℓ : ℕ} {ψ : ℂ → ℂ}
-    (hψ : Differentiable ℂ ψ)
-    (hode : ∀ z, z * deriv (deriv ψ) z + (2 * ℓ + 2) * deriv ψ z + (2 + ε * z) * ψ z = 0) :
-    ((ℓ : ℂ) + 1) * iteratedDeriv 1 ψ 0 + iteratedDeriv 0 ψ 0 = 0 ∧
-      ∀ n : ℕ, ((n : ℂ) + 2 * ℓ + 3) * iteratedDeriv (n + 2) ψ 0 +
-        2 * iteratedDeriv (n + 1) ψ 0 + ε * (n + 1) * iteratedDeriv n ψ 0 = 0 := by
-  refine ⟨by simpa using (by linear_combination hode 0 / 2 :
-    ((ℓ : ℂ) + 1) * deriv ψ 0 + ψ 0 = 0), fun n ↦ ?_⟩
-  have hc : ContDiff ℂ ∞ ψ := hψ.contDiff
-  have h0' : ContDiff ℂ (n + 1) ψ := hc.of_le (mod_cast le_top)
-  have h1' : ContDiff ℂ (n + 1) (deriv ψ) := (hc.iterate_deriv 1).of_le (mod_cast le_top)
-  have h2' : ContDiff ℂ (n + 1) (deriv (deriv ψ)) := (hc.iterate_deriv 2).of_le (mod_cast le_top)
-  -- the `(n + 1)`-th derivative of `z G(z)` at `0` is `(n + 1) G⁽ⁿ⁾(0)`
-  have hmul : ∀ {G : ℂ → ℂ}, ContDiff ℂ (n + 1) G →
-      iteratedDeriv (n + 1) (fun z ↦ z * G z) 0 = (n + 1) * iteratedDeriv n G 0 := by
-    intro G hG
-    simpa using iteratedDeriv_pow_sub_smul (a := 0) (n + 1) 1 hG.contDiffAt
-  have hE : (fun z ↦ z * deriv (deriv ψ) z + ((2 * ℓ + 2) * deriv ψ z +
-      (2 * ψ z + ε * (z * ψ z)))) = fun _ ↦ 0 := funext fun z ↦ by linear_combination hode z
-  have h := congrArg (fun F ↦ iteratedDeriv (n + 1) F 0) hE
-  simp only [iteratedDeriv_const, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false] at h
-  rw [iteratedDeriv_fun_add (by fun_prop) (by fun_prop), hmul h2',
-    iteratedDeriv_fun_add (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field,
-    iteratedDeriv_fun_add (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field,
-    iteratedDeriv_const_mul_field, hmul h0'] at h
-  simp only [iteratedDeriv_succ'] at h ⊢
-  linear_combination h
-
 /-- An entire solution `ψ` of the reduced Coulomb equation
 `z ψ'' + (2ℓ + 2) ψ' + (2 + ε z) ψ = 0` with `ψ(0) = α₀` is `∑ α_k z^k`. -/
 theorem hasSum_coulombEnergyCoeff_of_ode {ε : ℝ} {ℓ : ℕ} {ψ : ℂ → ℂ} (hψ : Differentiable ℂ ψ)
     (h0 : ψ 0 = coulombEnergyCoeff ε ℓ 0)
     (hode : ∀ z, z * deriv (deriv ψ) z + (2 * ℓ + 2) * deriv ψ z + (2 + ε * z) * ψ z = 0)
     (z : ℂ) : HasSum (fun k ↦ (coulombEnergyCoeff ε ℓ k : ℂ) * z ^ k) (ψ z) := by
-  obtain ⟨h1, hrec⟩ := iteratedDeriv_zero_of_coulomb_ode hψ hode
-  -- `ψ⁽ⁿ⁾(0) = n! α_n`, by two-step induction
-  have hmain : ∀ n, iteratedDeriv n ψ 0 = n ! * coulombEnergyCoeff ε ℓ n ∧
-      iteratedDeriv (n + 1) ψ 0 = (n + 1)! * coulombEnergyCoeff ε ℓ (n + 1) := by
-    intro n
-    induction n with
-    | zero =>
-      have hα := congrArg (fun x : ℝ ↦ (x : ℂ)) (coulombEnergyCoeff_one_mul ε ℓ)
-      push_cast at hα
-      have hl : (ℓ : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero ℓ
-      refine ⟨by simpa using h0, mul_left_cancel₀ hl ?_⟩
-      rw [iteratedDeriv_zero, h0] at h1
-      linear_combination h1 - hα
-    | succ n ih =>
-      refine ⟨ih.2, ?_⟩
-      have h := hrec n
-      have hα := congrArg (fun x : ℝ ↦ (x : ℂ)) (coulombEnergyCoeff_recurrence ε ℓ n)
-      push_cast at hα
-      rw [ih.1, ih.2] at h
-      have hne : (n : ℂ) + 2 * ℓ + 3 ≠ 0 := by exact_mod_cast (by omega : n + 2 * ℓ + 3 ≠ 0)
-      apply mul_left_cancel₀ hne
-      simp only [Nat.factorial_succ, Nat.cast_mul] at h ⊢
-      push_cast at h ⊢
-      linear_combination h - ((n : ℂ) + 1) * n ! * hα
-  convert Complex.hasSum_taylorSeries_of_entire hψ 0 z using 1
-  funext k
-  rw [sub_zero, smul_eq_mul, smul_eq_mul, (hmain k).1]
-  have : (k ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
-  field_simp
+  refine hasSum_mul_pow_of_ode (b := 2 * ℓ + 2) (c := 2) (d := ε) hψ hode (fun n ↦ ?_) h0 ?_
+    (fun n ↦ ?_) z
+  · exact_mod_cast (by omega : n + (2 * ℓ + 2) ≠ 0)
+  · have hα := congrArg (fun x : ℝ ↦ (x : ℂ)) (coulombEnergyCoeff_one_mul ε ℓ)
+    push_cast at hα
+    linear_combination 2 * hα
+  · have hα := congrArg (fun x : ℝ ↦ (x : ℂ)) (coulombEnergyCoeff_recurrence ε ℓ n)
+    push_cast at hα
+    linear_combination hα
 
 /-- An entire solution of the reduced Coulomb equation with value `α₀` at `0` is
 `TauCeti.coulombEnergyFReduced`. -/
@@ -488,7 +435,7 @@ theorem eq_coulombEnergyFReduced_of_ode {ε : ℝ} {ℓ : ℕ} {ψ : ℂ → ℂ
 
 /-- For `ε κ² = -1`, the Kummer form `2^{ℓ+1} e^{-z/κ} 𝐌(ℓ + 1 - κ, 2ℓ + 2, 2z/κ)` solves the
 reduced Coulomb equation `z ψ'' + (2ℓ + 2) ψ' + (2 + ε z) ψ = 0`: it is `2κ⁻¹ e^{-z/κ}` times
-Kummer's equation at `2z/κ`. -/
+Kummer's equation at `2z/κ` (`Complex.exp_neg_mul_regularizedHGFun_singleton_ode` at `c = κ⁻¹`). -/
 private theorem coulombKummer_ode {ε : ℝ} {κ : ℂ} (hεκ : (ε : ℂ) * κ ^ 2 = -1) (ℓ : ℕ)
     (z : ℂ) :
     let u := fun w : ℂ ↦ 2 ^ (ℓ + 1) * cexp (-w / κ) *
@@ -498,42 +445,18 @@ private theorem coulombKummer_ode {ε : ℝ} {κ : ℂ} (hεκ : (ε : ℂ) * κ
   have hκ : κ ≠ 0 := by
     rintro rfl
     simp at hεκ
-  set a : ℂ := (ℓ : ℂ) + 1 - κ
-  set b : ℂ := 2 * (ℓ : ℂ) + 2
-  set F := regularizedHGFun {a} {b}
-  set F₁ := regularizedHGFun {a + 1} {b + 1}
-  set F₂ := regularizedHGFun {a + 1 + 1} {b + 1 + 1}
   set C : ℂ := 2 ^ (ℓ + 1)
-  have hx : ∀ w : ℂ, HasDerivAt (fun w : ℂ ↦ 2 * w / κ) (2 / κ) w := fun w ↦ by
-    simpa using ((hasDerivAt_id w).const_mul 2).div_const κ
-  have he : ∀ w : ℂ, HasDerivAt (fun w : ℂ ↦ cexp (-w / κ)) (cexp (-w / κ) * (-1 / κ)) w :=
-    fun w ↦ by simpa [neg_div] using ((hasDerivAt_id w).neg.div_const κ).cexp
-  have hF : ∀ w : ℂ, HasDerivAt (fun w ↦ F (2 * w / κ)) (a * F₁ (2 * w / κ) * (2 / κ)) w :=
-    fun w ↦ (hasDerivAt_regularizedHGFun_singleton a b _).comp w (hx w)
-  have hF₁ : ∀ w : ℂ, HasDerivAt (fun w ↦ F₁ (2 * w / κ))
-      ((a + 1) * F₂ (2 * w / κ) * (2 / κ)) w :=
-    fun w ↦ (hasDerivAt_regularizedHGFun_singleton (a + 1) (b + 1) _).comp w (hx w)
-  have hu' : deriv u = fun w ↦ C * (cexp (-w / κ) * (-1 / κ)) * F (2 * w / κ) +
-      C * cexp (-w / κ) * (a * F₁ (2 * w / κ) * (2 / κ)) :=
-    funext fun w ↦ (((he w).const_mul C).mul (hF w)).deriv
-  have hu'' : deriv (deriv u) z =
-      C * (cexp (-z / κ) * (-1 / κ) * (-1 / κ)) * F (2 * z / κ) +
-        C * (cexp (-z / κ) * (-1 / κ)) * (a * F₁ (2 * z / κ) * (2 / κ)) +
-      (C * (cexp (-z / κ) * (-1 / κ)) * (a * F₁ (2 * z / κ) * (2 / κ)) +
-        C * cexp (-z / κ) * (a * ((a + 1) * F₂ (2 * z / κ) * (2 / κ)) * (2 / κ))) := by
-    rw [hu']
-    exact (((((he z).mul_const (-1 / κ)).const_mul C).mul (hF z)).add
-      (((he z).const_mul C).mul (((hF₁ z).const_mul a).mul_const (2 / κ)))).deriv
-  -- Kummer's equation at `2z/κ`
-  have hK := regularizedHGFun_singleton_ode a b (2 * z / κ)
-  rw [Function.iterate_succ_apply', Function.iterate_one, deriv_regularizedHGFun_singleton,
-    ((hasDerivAt_regularizedHGFun_singleton (a + 1) (b + 1) _).const_mul a).deriv] at hK
-  rw [hu'', hu']
+  set v := fun w : ℂ ↦
+    cexp (-κ⁻¹ * w) * regularizedHGFun {(ℓ : ℂ) + 1 - κ} {2 * (ℓ : ℂ) + 2} (2 * κ⁻¹ * w)
+  have hu : u = fun w ↦ C * v w := funext fun w ↦ by
+    simp only [u, v]
+    rw [show -w / κ = -κ⁻¹ * w by ring, show 2 * w / κ = 2 * κ⁻¹ * w by ring, mul_assoc]
+  -- `e^{-z/κ} 𝐌(a, b, 2z/κ)` solves Kummer's equation with an exponential factor at `c = κ⁻¹`
+  have h := exp_neg_mul_regularizedHGFun_singleton_ode ((ℓ : ℂ) + 1 - κ) (2 * (ℓ : ℂ) + 2) κ⁻¹ z
   have hc : κ⁻¹ * κ = 1 := inv_mul_cancel₀ hκ
-  simp only [u, a, b] at hK ⊢
-  linear_combination (2 * κ⁻¹ * C * cexp (-z / κ)) * hK +
-    (C * cexp (-z / κ) * F (2 * z / κ) * z * κ⁻¹ ^ 2) * hεκ -
-    (C * cexp (-z / κ) * F (2 * z / κ) * (z * ε * (1 + κ⁻¹ * κ) + 2)) * hc
+  rw [hu, deriv_const_mul_field', deriv_const_mul_field']
+  linear_combination C * h + (C * v z * z * κ⁻¹ ^ 2) * hεκ -
+    (C * v z * (z * ε * (1 + κ⁻¹ * κ) + 2)) * hc
 
 /-- For `ε κ² = -1` (that is, `κ = ±(-1/ε)^{1/2}`), the reduced function is
 `ψ(z) = 2^{ℓ+1} e^{-z/κ} 𝐌(ℓ + 1 - κ, 2ℓ + 2, 2z/κ)`. -/

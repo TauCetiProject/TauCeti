@@ -555,7 +555,7 @@ noncomputable def hodgeTateMapsEquivPi {ι : Type*} [Finite ι]
   map_smul' a f := by
     ext i
     simp only [Pi.smul_apply, RingHom.id_apply, SetLike.val_smul]
-    rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+    rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, FunLike.coe_smul, Pi.smul_apply,
       algebraMap_smul]
 
 @[simp]

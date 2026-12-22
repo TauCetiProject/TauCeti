@@ -98,21 +98,4 @@ theorem HasWeakLineDerivOn.ae_eq_on_eq_real
   filter_upwards [hzero] with t ht heq
   exact sub_eq_zero.mp (ht (by simp [heq]))
 
-/-- For a real source, a weak Fréchet derivative vanishes almost everywhere on the preimage
-of any countable set. The exceptional set may depend on that set of values. -/
-theorem HasWeakFDerivOn.ae_eq_zero_on_preimage_real {Du : ℝ → ℝ →L[ℝ] F}
-    (hu : HasWeakFDerivOn μ Ω u Du) {C : Set F} (hC : C.Countable) :
-    ∀ᵐ t ∂μ.restrict Ω, u t ∈ C → Du t = 0 := by
-  filter_upwards [(hu.hasWeakLineDerivOn 1).ae_eq_zero_on_preimage_real hC] with t ht hval
-  exact ContinuousLinearMap.ext_ring (by simpa only [zero_apply] using ht hval)
-
-/-- For a real source, weak Fréchet derivatives agree almost everywhere on the equality set
-of the functions. The equality set need not be open or measurable. -/
-theorem HasWeakFDerivOn.ae_eq_on_eq_real {Du Dv : ℝ → ℝ →L[ℝ] F}
-    (hu : HasWeakFDerivOn μ Ω u Du) (hv : HasWeakFDerivOn μ Ω v Dv) :
-    ∀ᵐ t ∂μ.restrict Ω, u t = v t → Du t = Dv t := by
-  have hzero := (hu.sub hv).ae_eq_zero_on_preimage_real (countable_singleton (0 : F))
-  filter_upwards [hzero] with t ht heq
-  exact sub_eq_zero.mp (ht (by simp [heq]))
-
 end TauCeti

@@ -32,7 +32,8 @@ complex `(Ω^•(T), d + dφ ∧)` becomes the Koszul complex of the twisted Eul
 is how it is represented here: the complex is
 `TauCeti.koszulCochainDifferential (twistedEuler φ)` on `Finset K → LaurentRing R K`, whose
 square vanishes by `TauCeti.koszulCochainDifferential_koszulCochainDifferential`. (The comparison
-with the module of Kähler differentials of the Laurent ring is not formalized here.) Its top
+with the module of Kähler differentials of the Laurent ring is
+`TauCeti.LaurentRing.sum_koszulCochainDifferential_twistedEuler_smul_dlog`.) Its top
 cohomology `H^n_dR(T, E^φ)` is the cokernel `R[x^{±1}] ⧸ ∑ᵢ range (θ_i + θ_i φ)`
 (`TauCeti.koszulTopCohomologyEquiv`).
 
@@ -75,7 +76,7 @@ variable {R K : Type*} [CommRing R]
 monomial `x^m` by the exponent `m_i`. It is the weight derivation of the `i`-th coordinate of the
 exponent lattice. -/
 noncomputable def eulerDerivation (i : K) : Derivation R (LaurentRing R K) (LaurentRing R K) :=
-  weightDerivation ((Int.castAddHom R).comp (Finsupp.applyAddHom i))
+  weightDerivation ((Int.castAddHom R).comp (FunLike.evalAddMonoidHom (K →₀ ℤ) i))
 
 /-- The coefficient of `x^m` in `θ_i f` is `m_i` times that of `f`. -/
 @[simp]
@@ -188,13 +189,13 @@ private theorem residue_single (m : K →₀ ℤ) (r : k) :
   simp [residue, coeff_single, Finsupp.linearCombination_single]
 
 private theorem residue_one : residue (1 : LaurentRing k K) = 1 := by
-  rw [one_def, residue_single, Finsupp.coe_zero, Pi.zero_apply, residueCoeff_zero, one_mul]
+  rw [one_def, residue_single, FunLike.coe_zero, Pi.zero_apply, residueCoeff_zero, one_mul]
 
 private theorem residue_comp_twistedEuler [CharZero k] :
     residue ∘ₗ twistedEuler (X default : LaurentRing k K) default = 0 := by
   refine lhom_ext' fun m ↦ LinearMap.ext fun r ↦ ?_
   simp only [LinearMap.comp_apply, lsingle_apply, twistedEuler_X_single, map_add, residue_single,
-    LinearMap.zero_apply, Finsupp.add_apply, Finsupp.single_eq_same]
+    LinearMap.zero_apply, add_apply, Finsupp.single_eq_same]
   rw [add_comm (1 : ℤ)]
   linear_combination r * intCast_mul_residueCoeff_add (k := k) (m default)
 

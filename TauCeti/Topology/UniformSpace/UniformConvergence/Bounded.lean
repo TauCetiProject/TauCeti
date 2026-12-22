@@ -34,6 +34,9 @@ If the limit is continuous at `c` with `‖f c‖ < R`, then on one ball around 
 eventually, every term of a family converging uniformly near `c` have norm at most `R`
 (`ContinuousAt.exists_ball_eventually_forall_norm_le_of_tendstoUniformlyOn`).
 
+If maps converge uniformly on a set to a limit of norm at most `c` there, then eventually they all
+have norm at most `c + 1` there (`TendstoUniformlyOn.eventually_forall_norm_le_add_one`).
+
 A sequence of maps continuous on a compact set `K` and converging uniformly on `K` is uniformly
 bounded on `K` (`TendstoUniformlyOn.exists_forall_norm_le_of_isCompact`): far out, every term is
 within `2` of one fixed term, and the finitely many remaining terms are bounded.
@@ -170,6 +173,18 @@ theorem ContinuousAt.exists_ball_eventually_forall_norm_le_of_tendstoUniformlyOn
     have h₁ := hi x (Metric.ball_subset_ball (min_le_right _ _) hx)
     rw [dist_eq_norm] at h₁
     linarith [hfη x hx, norm_sub_norm_le (F i x) (f x), norm_sub_rev (f x) (F i x)]
+
+/-- If maps `F i` converge uniformly on `s` to `f` and `‖f x‖ ≤ c` on `s`, then eventually
+`‖F i x‖ ≤ c + 1` on `s`. -/
+theorem _root_.TendstoUniformlyOn.eventually_forall_norm_le_add_one {ι α E : Type*}
+    [SeminormedAddCommGroup E] {F : ι → α → E} {f : α → E} {l : Filter ι} {s : Set α} {c : ℝ}
+    (h : TendstoUniformlyOn F f l s) (hf : ∀ x ∈ s, ‖f x‖ ≤ c) :
+    ∀ᶠ i in l, ∀ x ∈ s, ‖F i x‖ ≤ c + 1 := by
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h 1 one_pos] with i hi x hx
+  have := hi x hx
+  rw [dist_eq_norm'] at this
+  calc ‖F i x‖ ≤ ‖f x‖ + ‖F i x - f x‖ := norm_le_insert' _ _
+    _ ≤ c + 1 := add_le_add (hf x hx) this.le
 
 /-- A sequence of maps continuous on a compact set `K` that converges uniformly on `K` is uniformly
 bounded on `K`. No continuity of the limit is needed. -/

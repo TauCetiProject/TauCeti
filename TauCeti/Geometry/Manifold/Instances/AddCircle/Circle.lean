@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.Topology.Instances.AddCircle.Cover
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!

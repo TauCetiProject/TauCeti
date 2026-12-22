@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
-import TauCeti.Analysis.SpecialFunctions.Bessel.J
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.SinPowMoments
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Sin.PowMoments
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerSeries
 
@@ -44,7 +44,7 @@ the Bessel function: `𝐉_n(z) = J_n(z)` (DLMF 11.10.29).
 
 The series come from expanding `cos(z sin θ)` and `sin(z sin θ)` in powers of `sin θ` and
 integrating termwise against `cos νθ` and `sin νθ`, with the sine-power moments of
-`TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.SinPowMoments` and the series
+`TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Sin.PowMoments` and the series
 `Complex.hasSum_regularizedHGFun_one_pair`. The integer order follows from Bessel's integral
 `∫₀^{2π} e^{i(nθ − z sin θ)} dθ = 2π J_n(z)` (`Complex.integral_exp_mul_sub_mul_sin_mul_I`) and the
 full-period integral DLMF 11.10.3.

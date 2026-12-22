@@ -129,6 +129,23 @@ theorem factorialDvdPowIdeal_le_comap {S : Type*} [CommSemiring S] (f : R →+* 
     factorialDvdPowIdeal R ≤ (factorialDvdPowIdeal S).comap f :=
   fun _ hx ↦ map_mem_factorialDvdPowIdeal f hx
 
+/-- The canonical `S ⧸ factorialDvdPowIdeal S`-algebra structure on `B ⧸ factorialDvdPowIdeal B`
+for any `S`-algebra `B`, built via `Ideal.Quotient.algebraQuotientOfLEComap`. -/
+@[instance_reducible]
+noncomputable def factorialDvdPowQuotientAlgebra (S B : Type*) [CommRing S] [CommRing B]
+    [Algebra S B] :
+    Algebra (S ⧸ factorialDvdPowIdeal S) (B ⧸ factorialDvdPowIdeal B) :=
+  Ideal.Quotient.algebraQuotientOfLEComap (factorialDvdPowIdeal_le_comap (algebraMap S B))
+
+/-- On cosets, the structure map of `factorialDvdPowQuotientAlgebra` applies `algebraMap S B`. -/
+@[simp]
+theorem factorialDvdPowQuotientAlgebra_algebraMap_mk {S B : Type*} [CommRing S] [CommRing B]
+    [Algebra S B] (s : S) :
+    @algebraMap (S ⧸ factorialDvdPowIdeal S) (B ⧸ factorialDvdPowIdeal B) _ _
+        (factorialDvdPowQuotientAlgebra S B) (Ideal.Quotient.mk (factorialDvdPowIdeal S) s) =
+      Ideal.Quotient.mk (factorialDvdPowIdeal B) (algebraMap S B s) := by
+  rfl
+
 /-- If `x ∈ 𝔡(R)`, `n ≠ 0`, `n !` is regular in `R`, and `n ! * y = x ^ n`, then `y ∈ 𝔡(R)`. -/
 theorem mem_factorialDvdPowIdeal_of_factorial_mul_eq_pow {x y : R}
     (hx : x ∈ factorialDvdPowIdeal R) {n : ℕ} (hn : n ≠ 0)

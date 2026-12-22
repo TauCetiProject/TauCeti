@@ -147,6 +147,12 @@ theorem DenseOnCompacts.of_approx {S T : Set (X → Y)} (hT : DenseOnCompacts T)
   refine ⟨h, hh, fun x hx => (dist_triangle _ (g x) _).trans_lt ?_⟩
   simpa [add_halves] using add_lt_add (hfg x hx) (hgh x hx)
 
+/-- A family that is dense on compact sets approximates every continuous function uniformly on
+compact sets. -/
+theorem DenseOnCompacts.mem_closureOnCompacts {S : Set (X → Y)} (hS : DenseOnCompacts S)
+    {f : X → Y} (hf : Continuous f) : f ∈ closureOnCompacts S :=
+  fun _ hK _ hε => hS hK hf.continuousOn hε
+
 /-- On a normal Hausdorff space, approximation by continuous maps on all compact sets agrees
 with density in the compact-open topology, for a target admitting Tietze extension. -/
 theorem dense_iff_denseOnCompacts [NormalSpace X] [T2Space X] [TietzeExtension.{u, v} Y]

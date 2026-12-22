@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
@@ -150,6 +151,47 @@ theorem rlp_map_of_leftAnodyneExtensions [Quasicategory C] (p : K ⟶ C) {j : L 
   rw [← restrictionMap_fst j (terminal.from C) p]
   exact MorphismProperty.comp_mem _ _ _ (rlp_restrictionMap j hj _ p) (rlp_of_isIso _ _)
 
+/-- For an inner fibration over a quasicategory and a left anodyne map `k : L ⟶ K`,
+if relative cone restriction along `i ≫ k` is a trivial fibration for a diagram `σ`, then
+restriction along `i` is a trivial fibration for the induced diagram `k ≫ σ`. -/
+theorem rlp_restrictionMap_of_comp {M X S : SSet.{u}} {p : X ⟶ S} {σ : K ⟶ X}
+    [Quasicategory S] [InnerFibration p] {i : M ⟶ L}
+    {k : L ⟶ K} (hk : leftAnodyneExtensions k)
+    (h : (monomorphisms SSet.{u}).rlp (restrictionMap (i ≫ k) p σ)) :
+    (monomorphisms SSet.{u}).rlp (restrictionMap i p (k ≫ σ)) := by
+  refine rlp_restrictionMap_iff.mpr fun {A B} j _ a b c ha hab hac hbc ↦ ?_
+  have hc : join.inr B L ≫ c = k ≫ σ ≫ p := by
+    rw [join.inr_comp_eq_of_map_id_comp_eq hac.symm, ← Category.assoc, ha, Category.assoc]
+  let r : slice (σ ≫ p) ⟶ slice (k ≫ σ ≫ p) := map k (𝟙 _) (by simp)
+  have : IsSplitEpi r := isSplitEpi_of_rlp_monomorphisms
+    (rlp_map_of_leftAnodyneExtensions (σ ≫ p) hk)
+  let d := homEquiv.symm ⟨c, hc⟩ ≫ section_ r
+  have hdr : d ≫ r = homEquiv.symm ⟨c, hc⟩ := by simp [d]
+  have hd : join.map (𝟙 B) k ≫ (homEquiv d).val = c := by
+    simpa only [r, homEquiv_comp_map_coe, Category.comp_id, Equiv.apply_symm_apply] using
+      congrArg (fun F ↦ (homEquiv F).val) hdr
+  have compatible : homEquiv.symm ⟨a, ha⟩ ≫ map (𝟙 L) p (q := k ≫ σ ≫ p) (by simp) =
+      (j ≫ d) ≫ r := by
+    rw [Category.assoc j d r, hdr]
+    exact hom_ext (by simp [hac])
+  let t := pullback.lift (homEquiv.symm ⟨a, ha⟩) (j ≫ d) compatible
+  have := isSplitEpi_of_rlp_monomorphisms (rlp_restrictionMap k hk p σ)
+  let e := t ≫ section_ (restrictionMap k p σ)
+  have he : e ≫ restrictionMap k p σ = t := by simp [e]
+  have he₁ : join.map (𝟙 A) k ≫ (homEquiv e).val = a := by
+    rw [← homEquiv_comp_restrictionMap_fst_coe, ← Category.assoc, he, pullback.lift_fst,
+      Equiv.apply_symm_apply]
+  have he₂ : (homEquiv e).val ≫ p = join.map j (𝟙 K) ≫ (homEquiv d).val := by
+    rw [← homEquiv_comp_restrictionMap_snd_coe, ← Category.assoc, he, pullback.lift_snd,
+      homEquiv_comp_coe]
+  obtain ⟨l, hl₁, hl₂, hl₃⟩ := rlp_restrictionMap_iff.mp h j (homEquiv e).val b
+    (homEquiv d).val (homEquiv e).property
+    (by rw [← Category.id_comp (𝟙 A), join.map_comp_assoc, he₁, hab]) he₂
+    (by rw [← Category.id_comp (𝟙 B), join.map_comp_assoc, hd, hbc])
+  refine ⟨join.map (𝟙 B) k ≫ l, ?_, ?_, by rw [Category.assoc, hl₃, hd]⟩
+  · rw [← he₁, ← hl₁, join.map_id_comp_id_map_assoc]
+  · rw [← join.map_comp_assoc, Category.id_comp, hl₂]
+
 variable {m : ℕ} {j : Fin (m + 1)}
 
 /-- For a quasicategory `C`, a simplex `τ : Δ[m] ⟶ C` and `j < m`, **the restriction of cones
@@ -227,6 +269,42 @@ instance quasicategory [Quasicategory C] (p : K ⟶ C) : Quasicategory (coslice 
   quasicategory_of_innerFibration (π p)
 
 end coslice
+
+namespace join
+
+open MonoidalCategory
+
+variable {X Y : SSet.{u}} [C.Quasicategory]
+
+/-- A map from a join extends across the cylinder on its second factor given any
+homotopy of the second factor starting at the restriction of the map. -/
+theorem exists_extension_map_id_ι₀ (f : join X Y ⟶ C) (H : Y ⊗ Δ[1] ⟶ C)
+    (h : inr X Y ≫ f = ι₀ ≫ H) :
+    ∃ b : join X (Y ⊗ Δ[1]) ⟶ C, map (𝟙 X) ι₀ ≫ b = f ∧ inr _ _ ≫ b = H := by
+  let s := inl X Y ≫ f
+  let t : Y ⟶ coslice s := coslice.homEquiv.symm ⟨f, rfl⟩
+  have sq : CommSq t ι₀ (coslice.π s) H :=
+    ⟨by rw [coslice.comp_π, Equiv.apply_symm_apply, h]⟩
+  have := (leftAnodyneExtensions_ι₀ Y).hasLiftingProperty (coslice.π s)
+  refine ⟨(coslice.homEquiv sq.lift).val, ?_, ?_⟩
+  · rw [← coslice.homEquiv_comp_coe, sq.fac_left, Equiv.apply_symm_apply]
+  · rw [← coslice.comp_π, sq.fac_right]
+
+/-- A map from a join extends across the cylinder on its first factor given any
+homotopy of the first factor ending at the restriction of the map. -/
+theorem exists_extension_map_ι₁_id (f : join X Y ⟶ C) (H : X ⊗ Δ[1] ⟶ C)
+    (h : inl X Y ≫ f = ι₁ ≫ H) :
+    ∃ a : join (X ⊗ Δ[1]) Y ⟶ C, map ι₁ (𝟙 Y) ≫ a = f ∧ inl _ _ ≫ a = H := by
+  let s := inr X Y ≫ f
+  let t : X ⟶ slice s := slice.homEquiv.symm ⟨f, rfl⟩
+  have sq : CommSq t ι₁ (slice.π s) H :=
+    ⟨by rw [slice.comp_π, Equiv.apply_symm_apply, h]⟩
+  have := (rightAnodyneExtensions_ι₁ X).hasLiftingProperty (slice.π s)
+  refine ⟨(slice.homEquiv sq.lift).val, ?_, ?_⟩
+  · rw [← slice.homEquiv_comp_coe, sq.fac_left, Equiv.apply_symm_apply]
+  · rw [← slice.comp_π, sq.fac_right]
+
+end join
 
 namespace comma
 

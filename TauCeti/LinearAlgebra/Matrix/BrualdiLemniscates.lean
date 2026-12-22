@@ -30,6 +30,8 @@ regions `{z | ∏ i ∈ c.supportFinset, ‖z - A i i‖ ≤ ∏ i ∈ c.support
 
 ## Main statements
 
+* `Matrix.mem_brualdiSet_of_le_sum`: a point satisfying the weighted Geršgorin row inequalities of
+  a weakly irreducible matrix for a nonzero nonnegative weight vector lies in its Brualdi set.
 * `Matrix.spectrum_subset_brualdiSet`: **Brualdi's theorem**: every eigenvalue of a weakly
   irreducible square matrix over a normed field lies in its Brualdi set.
 * `Matrix.brualdiSet_subset_brauerSet`: for every square matrix `A`, the Brualdi set lies in the
@@ -105,6 +107,53 @@ theorem brualdiSet_subset_brauerSet (A : Matrix n n K) : A.brualdiSet ⊆ A.brau
     (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) hz
   exact mem_brauerSet.mpr ⟨i, c i, (Perm.mem_supportFinset_iff.mp hi).symm, hle⟩
 
+/-- If a nonzero nonnegative weight vector `v : n → ℝ` satisfies the weighted Geršgorin row
+inequality `‖z - A i i‖ * v i ≤ ∑ k ∈ univ.erase i, ‖A i k‖ * v k` at every row `i` of a weakly
+irreducible matrix `A`, then `z` lies in `A.brualdiSet`. -/
+theorem mem_brualdiSet_of_le_sum {A : Matrix n n K} (hA : A.IsWeaklyIrreducible) {z : K}
+    {v : n → ℝ} (hv : 0 ≤ v) (hv₀ : v ≠ 0)
+    (h : ∀ i, ‖z - A i i‖ * v i ≤ ∑ k ∈ univ.erase i, ‖A i k‖ * v k) :
+    z ∈ A.brualdiSet := by
+  classical
+  -- `s i` is a neighbour `k ≠ i` of `i` with `A i k ≠ 0` and `v k` maximal
+  have hS (i : n) : {k ∈ univ.erase i | A i k ≠ 0}.Nonempty := by
+    obtain ⟨k, hki, hk⟩ := hA.exists_ne_apply_ne_zero i
+    exact ⟨k, mem_filter.mpr ⟨mem_erase.mpr ⟨hki, mem_univ k⟩, hk⟩⟩
+  choose s hs hmax using fun i ↦ exists_max_image _ v (hS i)
+  have hsi (i : n) : s i ≠ i ∧ A i (s i) ≠ 0 := by
+    simpa only [mem_filter, mem_erase, mem_univ, and_true] using hs i
+  have hrow (i : n) : ‖z - A i i‖ * v i ≤ (∑ k ∈ univ.erase i, ‖A i k‖) * v (s i) := by
+    rw [sum_mul]
+    refine (h i).trans (sum_le_sum fun k hk ↦ ?_)
+    by_cases hAik : A i k = 0
+    · simp [hAik]
+    · exact mul_le_mul_of_nonneg_left (hmax i k (mem_filter.mpr ⟨hk, hAik⟩)) (norm_nonneg _)
+  by_cases hB : ∀ i, v i ≠ 0 → v (s i) ≠ 0
+  · -- the support of `v` is `s`-invariant, so it contains a circuit along `s`
+    obtain ⟨c, hc, hcs⟩ := Set.MapsTo.exists_isCycle (s := {i | v i ≠ 0}) hB
+      (fun i _ ↦ (hsi i).1) (Function.ne_iff.mp hv₀)
+    have hcv : ∏ i ∈ c.supportFinset, v (s i) = ∏ i ∈ c.supportFinset, v i := by
+      rw [← c.prod_comp _ v fun _ ha ↦ Perm.mem_supportFinset_iff.mpr ha]
+      exact prod_congr rfl fun i hi ↦ by rw [(hcs i hi).2]
+    refine mem_brualdiSet.mpr ⟨c, hc, fun i hi ↦ by rw [(hcs i hi).2]; exact (hsi i).2, ?_⟩
+    have hprod := prod_le_prod₀ (s := c.supportFinset)
+      (fun i _ ↦ mul_nonneg (norm_nonneg _) (hv i)) fun i _ ↦ hrow i
+    rw [prod_mul_distrib, prod_mul_distrib, hcv] at hprod
+    exact le_of_mul_le_mul_right hprod
+      (prod_pos fun i hi ↦ lt_of_le_of_ne (hv i) (Ne.symm (hcs i hi).1))
+  · -- some row gives `‖z - A i i‖ = 0`, and a circuit through `i` contains this factor
+    push Not at hB
+    obtain ⟨i, hvi, hvs⟩ := hB
+    have hdi : ‖z - A i i‖ = 0 := by
+      have := hrow i
+      rw [hvs, mul_zero] at this
+      exact le_antisymm (nonpos_of_mul_nonpos_left this (lt_of_le_of_ne (hv i) (Ne.symm hvi)))
+        (norm_nonneg _)
+    obtain ⟨c, hc, hic, hAc⟩ := isWeaklyIrreducible_iff.mp hA i
+    refine mem_brualdiSet.mpr ⟨c, hc, hAc, ?_⟩
+    rw [prod_eq_zero hic hdi]
+    exact prod_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _
+
 end SeminormedAddCommGroup
 
 section NormedField
@@ -116,43 +165,11 @@ normed field lies in the Brualdi set of `A`. The theorem is due to Brualdi (1982
 Varga 2001, Theorem C. -/
 theorem spectrum_subset_brualdiSet {A : Matrix n n K} (hA : A.IsWeaklyIrreducible) :
     spectrum K A ⊆ A.brualdiSet := by
-  classical
   intro μ hμ
   obtain ⟨x, hx0, hx⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
-  -- `s i` is a neighbour `k ≠ i` of `i` with `A i k ≠ 0` and `‖x k‖` maximal
-  have hS (i : n) : {k ∈ univ.erase i | A i k ≠ 0}.Nonempty := by
-    obtain ⟨k, hki, hk⟩ := hA.exists_ne_apply_ne_zero i
-    exact ⟨k, mem_filter.mpr ⟨mem_erase.mpr ⟨hki, mem_univ k⟩, hk⟩⟩
-  choose s hs hmax using fun i ↦ exists_max_image _ (fun k ↦ ‖x k‖) (hS i)
-  have hsi (i : n) : s i ≠ i ∧ A i (s i) ≠ 0 := by
-    simpa only [mem_filter, mem_erase, mem_univ, and_true] using hs i
-  have hrow (i : n) : ‖μ - A i i‖ * ‖x i‖ ≤ (∑ k ∈ univ.erase i, ‖A i k‖) * ‖x (s i)‖ :=
-    norm_sub_diag_mul_le_mul_of_mulVec_eq_smul hx i fun k hki hk ↦
-      hmax i k (mem_filter.mpr ⟨mem_erase.mpr ⟨hki, mem_univ k⟩, hk⟩)
-  by_cases hB : ∀ i, x i ≠ 0 → x (s i) ≠ 0
-  · -- the support of `x` is `s`-invariant, so it contains a circuit along `s`
-    obtain ⟨c, hc, hcs⟩ := Set.MapsTo.exists_isCycle (s := {i | x i ≠ 0}) hB
-      (fun i _ ↦ (hsi i).1) (Function.ne_iff.mp hx0)
-    have hcx : ∏ i ∈ c.supportFinset, ‖x (s i)‖ = ∏ i ∈ c.supportFinset, ‖x i‖ := by
-      rw [← c.prod_comp _ (fun i ↦ ‖x i‖) fun _ ha ↦ Perm.mem_supportFinset_iff.mpr ha]
-      exact prod_congr rfl fun i hi ↦ by rw [(hcs i hi).2]
-    refine mem_brualdiSet.mpr ⟨c, hc, fun i hi ↦ by rw [(hcs i hi).2]; exact (hsi i).2, ?_⟩
-    have hprod := prod_le_prod₀ (s := c.supportFinset) (fun i _ ↦ by positivity) fun i _ ↦ hrow i
-    rw [prod_mul_distrib, prod_mul_distrib, hcx] at hprod
-    exact le_of_mul_le_mul_right hprod
-      (prod_pos fun i hi ↦ norm_pos_iff.mpr (hcs i hi).1)
-  · -- some row gives `‖μ - A i i‖ = 0`, and a circuit through `i` contains this factor
-    push Not at hB
-    obtain ⟨i, hxi, hxs⟩ := hB
-    have hdi : ‖μ - A i i‖ = 0 := by
-      have := hrow i
-      rw [hxs, norm_zero, mul_zero] at this
-      exact le_antisymm (nonpos_of_mul_nonpos_left this (norm_pos_iff.mpr hxi))
-        (norm_nonneg _)
-    obtain ⟨c, hc, hic, hAc⟩ := isWeaklyIrreducible_iff.mp hA i
-    refine mem_brualdiSet.mpr ⟨c, hc, hAc, ?_⟩
-    rw [prod_eq_zero hic hdi]
-    exact prod_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _
+  refine mem_brualdiSet_of_le_sum hA (fun i ↦ norm_nonneg (x i)) ?_
+    (norm_sub_diag_mul_le_of_mulVec_eq_smul hx)
+  exact mt (fun h ↦ funext fun i ↦ norm_eq_zero.mp (congrFun h i)) hx0
 
 end NormedField
 

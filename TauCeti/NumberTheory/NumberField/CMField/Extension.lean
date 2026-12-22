@@ -7,14 +7,18 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
+import Mathlib.Algebra.Field.Shrink
+import Mathlib.Algebra.Ring.Shrink
+import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 
 /-!
 # Cyclotomic extensions and subfields of CM fields
 
 A field algebraic over `ℚ` is totally real or CM exactly when every product `c₁ c₂` of two
 complex conjugations of an algebraic closure of `ℚ` fixes it pointwise
-(`TauCeti.NumberField.isTotallyReal_or_isCMField_iff`). Two consequences follow.
+(`TauCeti.NumberField.isTotallyReal_or_isCMField_iff`). Three consequences follow.
 
 * A field embedded in a totally real or CM field is totally real or CM, since the products `c₁ c₂`
   fixing the larger field fix the smaller one. If the smaller field is totally complex, for
@@ -24,6 +28,9 @@ complex conjugations of an algebraic closure of `ℚ` fixes it pointwise
   when `K` is. Every complex conjugation inverts roots of unity, so each `c₁ c₂` fixes the roots of
   unity, as well as `K`, and hence the field `L` they generate over `K`. The set of orders of the
   adjoined roots of unity may be infinite.
+* For a CM field `E` in a normal extension `Ω` of `ℚ`, the fixed field of a subgroup of `Gal(Ω/E)`
+  that contains every product `c₁ c₂` of two complex conjugations of `Ω` is CM, since these
+  products fix it.
 
 ## Main results
 
@@ -35,6 +42,17 @@ complex conjugations of an algebraic closure of `ℚ` fixes it pointwise
 * `TauCeti.NumberField.isTotallyReal_or_isCMField_of_isCyclotomicExtension`: a cyclotomic
   extension of a totally real or CM field is totally real or CM.
 * `NumberField.IsCMField.of_isCyclotomicExtension`: a cyclotomic extension of a CM field is CM.
+* `TauCeti.NumberField.isCMField_fixedField`: the fixed field of a subgroup of `Gal(Ω/E)`
+  containing every product of two complex conjugations is CM.
+* `TauCeti.NumberField.IsCMField.induction_on_type`: a statement about a CM field follows from its
+  proof for the CM fields in `Type` isomorphic to it.
+
+## Provenance
+
+`isCMField_fixedField` generalises the instance `IsCMField (New.QZChar.stepField χ)` in
+`grh/src/Lib/ClassField/Grunwald.lean` of https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), through
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
 
 ## References
 
@@ -88,6 +106,31 @@ theorem isTotallyReal_or_isCMField_of_isCyclotomicExtension (S : Set ℕ) (K L :
   | add y z _ _ hy hz => simp only [map_add, hy, hz]
   | mul y z _ _ hy hz => simp only [map_mul, hy, hz]
 
+open IntermediateField in
+/-- **The fixed field of a subgroup containing every product of two complex conjugations is CM.**
+Let `E` be a CM field
+in a normal extension `Ω` of `ℚ`. If a subgroup `H` of `Gal(Ω/E)` contains every product `c₁ c₂`
+of two complex conjugations of `Ω`, then the fixed field of `H` is CM. -/
+theorem isCMField_fixedField {E Ω : Type*} [Field E] [CharZero E] [IsCMField E] [Field Ω]
+    [CharZero Ω] [Normal ℚ Ω] [Algebra E Ω] {H : Subgroup (Ω ≃ₐ[E] Ω)}
+    (hH : ∀ c₁ ∈ complexConjugations Ω, ∀ c₂ ∈ complexConjugations Ω, ∀ g : Ω ≃ₐ[E] Ω,
+      (∀ x, g x = c₁ (c₂ x)) → g ∈ H) :
+    IsCMField (fixedField H) := by
+  -- `E` embeds into `Ω`, which is algebraic over `ℚ`.
+  have : Algebra.IsIntegral ℚ E :=
+    .of_injective (IsScalarTower.toAlgHom ℚ E Ω) (algebraMap E Ω).injective
+  have : IsTotallyComplex (fixedField H) := isTotallyComplex_of_algebra E _
+  have : Algebra.IsIntegral ℚ (fixedField H) :=
+    .of_injective (IsScalarTower.toAlgHom ℚ (fixedField H) Ω) (fixedField H).val.injective
+  refine ((isTotallyReal_or_isCMField_iff (fixedField H).val.toRingHom).mpr
+    fun c₁ hc₁ c₂ hc₂ y ↦ ?_).resolve_left IsTotallyComplex.not_isTotallyReal
+  -- `c₁ c₂` fixes `E`, both acting on it as its complex conjugation, so it lies in `H`.
+  refine (mem_fixedField_iff H _).mp y.prop
+    (AlgEquiv.ofCommutes ((c₂ : Ω ≃+* Ω).trans (c₁ : Ω ≃+* Ω)) fun e ↦ ?_)
+    (hH c₁ hc₁ c₂ hc₂ _ fun _ ↦ rfl)
+  simp [apply_eq_complexConj_of_isCMField hc₂ (algebraMap E Ω),
+    apply_eq_complexConj_of_isCMField hc₁ (algebraMap E Ω)]
+
 end TauCeti.NumberField
 
 namespace NumberField.IsCMField
@@ -113,6 +156,25 @@ theorem of_isCyclotomicExtension (S : Set ℕ) (K L : Type*) [Field K] [CharZero
     (.inr ‹_›)).resolve_left IsTotallyComplex.not_isTotallyReal
 
 end NumberField.IsCMField
+
+namespace TauCeti.NumberField.IsCMField
+
+/-- **Reduction to CM fields in `Type`.** A proposition `P` about a CM field `L : Type*` follows
+from its proof for every CM field `L' : Type` with a ring isomorphism `L' ≃+* L`. Such a field
+exists, namely the copy `Shrink L` of `L`; this transports results that rely on the norm index
+theorem, which is available for fields in `Type`. -/
+theorem induction_on_type (L : Type*) [Field L] [NumberField L] [IsCMField L] {P : Prop}
+    (h : ∀ (L' : Type) [Field L'] [NumberField L'] [IsCMField L'], (L' ≃+* L) → P) : P := by
+  have : Small.{0} L := Module.Finite.small.{0} ℚ L
+  let e : Shrink.{0} L ≃+* L := Shrink.ringEquiv L
+  have : NumberField (Shrink.{0} L) := .of_ringEquiv L (Shrink.{0} L) e.symm
+  have : IsTotallyComplex (Shrink.{0} L) := ⟨fun w ↦
+    (InfinitePlace.isComplex_equivOfRingEquiv_iff e w).mp (IsTotallyComplex.isComplex _)⟩
+  let : Algebra (Shrink.{0} L) L := e.toRingHom.toAlgebra
+  have : IsCMField (Shrink.{0} L) := NumberField.IsCMField.of_algebra _ L
+  exact h _ e
+
+end TauCeti.NumberField.IsCMField
 
 namespace IntermediateField
 
