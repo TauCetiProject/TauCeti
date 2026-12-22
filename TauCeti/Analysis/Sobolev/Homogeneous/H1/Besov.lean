@@ -52,13 +52,6 @@ namespace TauCeti.HomogeneousH1
 
 variable {q : ℝ≥0∞}
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem one_lt_finrank_mul (hd : 2 < finrank ℝ E) :
-    (1 : ℝ) < finrank ℝ E * (2 : ℝ≥0∞).toReal⁻¹ := by
-  have : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hd
-  rw [ENNReal.toReal_ofNat]
-  linarith
-
 /-- The blocks of `√(-Δ) f` are the Riesz derivatives of the blocks of the realisation of `f`. -/
 theorem homogeneousLittlewoodPaleyBlock_invSqrtNegLaplacian_symm
     (φ : ContDiffBump (0 : E)) (hq : q ≠ ∞)
@@ -92,8 +85,10 @@ def equivHomogeneousSobolevSpace (φ : ContDiffBump (0 : E)) (hd : 2 < finrank �
     HomogeneousH1 E ≃ₗᵢ[ℂ] HomogeneousSobolevSpace ℂ φ 1 2 :=
   haveI := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)
   invSqrtNegLaplacian.symm.trans
-    (HomogeneousSobolevSpace.equivLp ℂ φ ENNReal.ofNat_ne_top (one_lt_finrank_mul hd)).symm
+    (HomogeneousSobolevSpace.equivLp ℂ φ ENNReal.ofNat_ne_top
+      (one_lt_finrank_mul_inv_toReal_two hd)).symm
 
+@[simp]
 theorem equivHomogeneousSobolevSpace_symm_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
     (u : HomogeneousSobolevSpace ℂ φ 1 2) :
     haveI := Module.nontrivial_of_finrank_pos (R := ℝ) (pos_of_gt hd)

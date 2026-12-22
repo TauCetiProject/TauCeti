@@ -9,7 +9,6 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Fourier.LittlewoodPaley.L2SquareFunction
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # `Lᵖ` functions in homogeneous Besov spaces of order zero
@@ -73,15 +72,12 @@ theorem exists_toDistr_eq_toTemperedDistribution_and_norm_le_two (φ : ContDiffB
   refine ⟨√L, Real.sqrt_nonneg _, fun f ↦ ?_⟩
   have hsum := φ.hasSum_norm_fourierMultiplierCLM_littlewoodPaley_sq hm f
   -- The square function is bounded by `L ‖f‖²`, because at most `L` cutoffs overlap.
-  have hle : ∑' j, ‖Lp.fourierMultiplierCLM G (m j) f‖ ^ 2 ≤ L * ‖f‖ ^ 2 := by
-    rw [hsum.tsum_eq, ← Lp.norm_fourier_eq f, Lp.norm_sq_eq_integral_of_ae_eq .rfl,
-      ← integral_const_mul]
-    refine integral_mono_of_nonneg (.of_forall fun ξ ↦ ?_) ?_ (.of_forall fun ξ ↦ ?_)
-    · exact mul_nonneg ((φ.hasSum_sq_littlewoodPaley ξ).nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _)
-    · exact ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable _)).1
-        (Lp.memLp _)).const_mul _
-    · exact mul_le_mul_of_nonneg_right
-        (hasSum_le_of_sum_le (φ.hasSum_sq_littlewoodPaley ξ) fun t ↦ hL t ξ) (sq_nonneg _)
+  have hle : ∑' j, ‖Lp.fourierMultiplierCLM G (m j) f‖ ^ 2 ≤ L * ‖f‖ ^ 2 :=
+    Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq hm
+      (.of_forall fun ξ ↦ by
+        simpa only [Complex.norm_real, Real.norm_eq_abs, sq_abs] using
+          φ.hasSum_sq_littlewoodPaley ξ)
+      (.of_forall fun ξ ↦ hasSum_le_of_sum_le (φ.hasSum_sq_littlewoodPaley ξ) fun t ↦ hL t ξ) f
   -- The norms of the blocks, as a sequence in `ℓ²(ℤ)`.
   let b : lp (fun _ : ℤ ↦ ℝ) 2 := ⟨fun j ↦ ‖Lp.fourierMultiplierCLM G (m j) f‖,
     (memℓp_gen_iff (by simp)).2 (by simpa using hsum.summable)⟩
