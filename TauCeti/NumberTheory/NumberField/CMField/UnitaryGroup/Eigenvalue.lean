@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 
@@ -26,10 +25,6 @@ the field `E[X]/(q)` is then again CM, and its root `r` satisfies `star r * r = 
 carry the Hasse principle for self-adjoint ideles used to make norm roots of characteristic
 polynomials of unitary matrices rational.
 
-The conjugate transpose on square matrices over a CM field is proper: `star M * M = 0` forces
-`M = 0`, since this holds under a complex embedding. So `Matrix.aeval_self_radical_charpoly`
-applies: a normal matrix over a CM field is killed by the radical of its characteristic polynomial.
-
 ## Main results
 
 * `TauCeti.NumberField.IsCMField.norm_eq_one_of_isRoot_charpoly_map`: the complex roots of the
@@ -42,8 +37,6 @@ applies: a normal matrix over a CM field is killed by the radical of its charact
   `r` has `star r * r = 1`.
 * `TauCeti.NumberField.IsCMField.adjoinRoot_mk_eq_star_root_of_dvd_charpoly`: a polynomial `v`
   with `v * X ≡ 1` modulo `q` represents `star r`.
-* `TauCeti.NumberField.IsCMField.instIsProperStarMatrix`: the conjugate transpose on square
-  matrices over a CM field is proper.
 
 ## Provenance
 
@@ -111,21 +104,5 @@ theorem adjoinRoot_mk_eq_star_root_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E
     exact hv
   exact mul_right_cancel₀ (right_ne_zero_of_mul_eq_one h1)
     (h1.trans (adjoinRoot_star_root_mul_root_eq_one_of_dvd_charpoly hγ hq).symm)
-
-open scoped ComplexOrder in
-/-- Over a CM field `E`, the conjugate transpose on square matrices is proper: `star M * M = 0`
-forces `M = 0`. -/
-instance instIsProperStarMatrix : IsProperStar (Matrix n n E) where
-  eq_zero_of_star_mul_self_eq_zero {M} hM := by
-    -- Under a complex embedding `φ`, `star M * M` becomes `(M.map φ)ᴴ * M.map φ`.
-    let φ : E →+* ℂ := (IsAlgClosed.lift : E →ₐ[ℚ] ℂ).toRingHom
-    have hφ : Function.Semiconj φ star star := fun x ↦ by
-      rw [_root_.NumberField.IsCMField.star_eq_complexConj, complexEmbedding_complexConj,
-        Complex.star_def]
-    have h0 : (M.map φ)ᴴ * M.map φ = 0 := by
-      rw [← conjTranspose_map _ hφ, ← Matrix.map_mul, ← star_eq_conjTranspose, hM,
-        Matrix.map_zero _ (map_zero φ)]
-    exact map_injective φ.injective <| (conjTranspose_mul_self_eq_zero.mp h0).trans
-      (Matrix.map_zero _ (map_zero φ)).symm
 
 end TauCeti.NumberField.IsCMField

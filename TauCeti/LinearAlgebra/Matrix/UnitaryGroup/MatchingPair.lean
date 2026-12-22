@@ -179,7 +179,8 @@ theorem isCoprime (hz : IsNormRoot n σ q u D P z) {γ : unitary (Matrix n n R)}
   have hP : P.Monic := hγ ▸ charpoly_monic _
   have := hP.free_adjoinRoot
   have := hP.finite_adjoinRoot
-  obtain ⟨d, -, hd⟩ := hz.exists_mem_eq_norm_aeval hγ (AdjoinRoot.eval₂_root P)
+  obtain ⟨d, -, hd⟩ := hz.exists_mem_eq_norm_aeval hγ (a := AdjoinRoot.root P)
+    (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self])
   have hu := Algebra.isUnit_norm_iff.mp (hd ▸ d.isUnit)
   rw [AdjoinRoot.aeval_eq, AdjoinRoot.isUnit_mk_iff_isCoprime] at hu
   exact hu.symm
