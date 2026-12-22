@@ -71,6 +71,8 @@ characteristic.
   transfers to finite-dimensionality over `k(X)`.
 * `TauCeti.ratFuncAlgebraOfTranscendental_eq_liftAlgebra`: when `x` is the image of `X` under a
   `k[X]`-algebra structure, the structure is Mathlib's `RatFunc.liftAlgebra`.
+* `TauCeti.isScalarTower_ratFunc_liftAlgebra`: under `RatFunc.liftAlgebra`, the constants act
+  through `k(X)`.
 * `TauCeti.coe_algEquivOfTranscendental_algebraMap_X_apply`,
   `TauCeti.algebraMap_algEquivOfTranscendental_algebraMap_X_symm_apply`, and
   `TauCeti.algEquivOfTranscendental_algebraMap_X_smul`: conversely, every `k(X)`-algebra
@@ -525,6 +527,15 @@ theorem ratFuncAlgebraOfTranscendental_eq_liftAlgebra [Algebra k[X] F] [IsScalar
       rw [← IsScalarTower.coe_toAlgHom' k k[X] F, Polynomial.aeval_algHom_apply,
         Polynomial.aeval_X_left_apply]
   exact congrArg (· r) h
+
+open scoped _root_.RatFunc in
+/-- For a field `F` that is a faithful `k[X]`-algebra, the constants `k` act on `F` through
+Mathlib's scoped `RatFunc.liftAlgebra` structure of `k(X)` on `F`. -/
+instance isScalarTower_ratFunc_liftAlgebra [Algebra k[X] F] [IsScalarTower k k[X] F]
+    [FaithfulSMul k[X] F] : IsScalarTower k (RatFunc k) F :=
+  IsScalarTower.of_algebraMap_eq fun c ↦ by
+    rw [IsScalarTower.algebraMap_apply k k[X] (RatFunc k),
+      ← IsScalarTower.algebraMap_apply k[X] (RatFunc k), ← IsScalarTower.algebraMap_apply k k[X]]
 
 /-- **The polynomial ring is the base of a rational function field**: if `x` is transcendental over
 `k` and `k(x)` is the whole field `F`, then `F` is the fraction field of `k[X]`, with `k[X]` acting

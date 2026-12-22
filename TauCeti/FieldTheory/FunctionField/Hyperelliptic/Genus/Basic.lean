@@ -9,8 +9,8 @@ public import TauCeti.FieldTheory.FunctionField.Different.Divisor
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
--- Proof-only: the degree of a place in terms of its restriction and relative degree.
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
+-- Proof-only: the place at infinity of `y ^ n = f(x)` for `n` prime to `deg f`.
+import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 -- Proof-only: the Hurwitz genus formula over `k(x)` and the conorm degree formula.
 import TauCeti.FieldTheory.FunctionField.Different.Hurwitz
 -- Proof-only: ramification index and different exponent of `y ^ n = u` for prime `n`.
@@ -21,8 +21,6 @@ import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 -- Proof-only: every place of `k(x)` has a place of `F` above it.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
--- Proof-only: a rational place forces exact constants in every characteristic.
-import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 -- Proof-only: a totally ramified finite separable extension has no new constants.
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 -- Proof-only: the degree of a radical extension from the order of the radicand.
@@ -44,7 +42,9 @@ This file computes the invariants of `F / k` from the ramification of `F / k(x)`
 * for `m ≥ 5`, `F / k` is a hyperelliptic function field.
 
 For odd `m`, the place at infinity is totally ramified with a unique rational place above it
-in every characteristic, without squarefreeness; these models also have exact constants.
+in every characteristic, without squarefreeness; these models also have exact constants. These
+are the case `n = 2` of the corresponding facts for `y ^ n = f(x)` with `n` prime to `deg f`
+(`TauCeti.Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime`).
 
 The local input is the ramification of the radical extension `y ^ 2 = f` at a place `P` of `k(x)`
 (`TauCeti.Place.ramificationIdx_eq_of_pow_eq_of_prime` and
@@ -158,12 +158,8 @@ and without squarefreeness. -/
 theorem finrank_ratFunc_eq_two_of_sq_eq_of_odd {f : k[X]}
     (hodd : Odd f.natDegree) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    Module.finrank (RatFunc k) F = 2 := by
-  refine (Place.infty k).valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one hgen hy ?_
-  rw [Valuation.ord_def, ← Place.ord_def]
-  simp only [Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg,
-    Int.gcd_natCast_natCast]
-  exact hodd.coprime_two_left.gcd_eq_one
+    Module.finrank (RatFunc k) F = 2 :=
+  finrank_ratFunc_eq_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy
 
 /-! ### Ramification and the different of `y ^ 2 = f` -/
 
@@ -180,16 +176,8 @@ theorem Place.isTotallyRamified_of_sq_eq_of_odd {f : k[X]}
     letI : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by
       rw [finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy]
       exact Nat.zero_lt_two)
-    P.restrict k (RatFunc k) = Place.infty k → P.IsTotallyRamified (RatFunc k) := by
-  have hrank := finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy
-  have : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by omega)
-  intro hP
-  have hcoprime : Int.gcd (2 : ℕ) ((Place.infty k).ord (algebraMap k[X] (RatFunc k) f)) = 1 := by
-    simp only [Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg,
-      Int.gcd_natCast_natCast]
-    exact hodd.coprime_two_left.gcd_eq_one
-  exact Place.isTotallyRamified_of_pow_eq_of_gcd_ord_eq_one k (RatFunc k)
-    hrank hy two_ne_zero (by simpa only [hP] using hcoprime)
+    P.restrict k (RatFunc k) = Place.infty k → P.IsTotallyRamified (RatFunc k) :=
+  Place.isTotallyRamified_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy
 
 /-- An odd-degree polynomial model has a unique place above infinity; that place has degree
 one. No squarefreeness, separability, or characteristic assumption is needed. -/
@@ -201,29 +189,16 @@ theorem Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd {f : k[X]}
       rw [finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy]
       exact Nat.zero_lt_two)
     ∃ P : Place k F, P.restrict k (RatFunc k) = Place.infty k ∧ P.degree = 1 ∧
-      ∀ Q : Place k F, Q.restrict k (RatFunc k) = Place.infty k → Q = P := by
-  have hrank := finrank_ratFunc_eq_two_of_sq_eq_of_odd hodd hgen hy
-  have : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by omega)
-  have hF : IsFunctionField k F := isFunctionField_iff_functionField.mpr inferInstance
-  obtain ⟨P, hP⟩ := Place.restrict_surjective_of_finiteDimensional
-    (IsFunctionField.ratFunc k) hF (Place.infty k)
-  -- Eliminate the lambda in the surjectivity statement before rewriting the restriction.
-  have hP : P.restrict k (RatFunc k) = Place.infty k := hP
-  have htot := P.isTotallyRamified_of_sq_eq_of_odd hodd hgen hy hP
-  refine ⟨P, hP, ?_, fun Q hQ ↦ Place.eq_of_isTotallyRamified k (RatFunc k) htot
-    (hQ.trans hP.symm)⟩
-  rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k), hP,
-    Place.degree_infty, Place.relativeDegree_eq_one_of_isTotallyRamified k (RatFunc k) htot]
+      ∀ Q : Place k F, Q.restrict k (RatFunc k) = Place.infty k → Q = P :=
+  Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy
 
 /-- The constants of an odd-degree polynomial model are exactly `k`.
 No squarefreeness, separability, or characteristic assumption is needed. -/
 theorem isIntegrallyClosedIn_of_sq_eq_of_odd {f : k[X]} (hodd : Odd f.natDegree) {y : F}
     (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    IsIntegrallyClosedIn k F := by
-  obtain ⟨P, -, hdegree, -⟩ := Place.existsUnique_restrict_eq_infty_of_sq_eq_of_odd
-    hodd hgen hy
-  exact P.isIntegrallyClosedIn_of_degree_eq_one hdegree
+    IsIntegrallyClosedIn k F :=
+  isIntegrallyClosedIn_of_pow_eq_of_coprime hodd.coprime_two_left hgen hy
 
 end OddDegree
 
