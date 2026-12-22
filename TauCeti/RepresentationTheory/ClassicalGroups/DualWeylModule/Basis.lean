@@ -13,7 +13,6 @@ import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
-import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 
 /-!
 # The standard bideterminant basis of the dual Weyl module
@@ -43,8 +42,6 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
 ## Main definitions
 
 * `TauCeti.DualWeylModule.ssytFilling`: a bounded semistandard tableau as a filling by rows.
-* `TauCeti.DualWeylModule.fillingWeight`: the content of a filling, the number of its cells
-  holding each row.
 * `TauCeti.DualWeylModule.standardBasis`: the standard bideterminant basis.
 
 ## Main results
@@ -65,11 +62,9 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
   image of `∇_R`.
 * `TauCeti.DualWeylModule.mem_span_bideterminant_ssytFilling_of_map`: saturation, for an
   injective change of coefficients (for instance a domain in its field of fractions).
-* `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant_fillingWeight` and
-  `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant_filling`: the bideterminant
-  of every filling is a weight vector, the diagonal matrices acting on it through the content of
-  the filling; `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant` and
-  `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant` are the case of a tableau.
+* `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant` and
+  `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant`: standard bideterminants
+  are weight vectors, the diagonal matrices acting through the content of the tableau.
 * `TauCeti.DualWeylModule.eval_columnMinor_highestWeight` and
   `TauCeti.DualWeylModule.eval_bideterminant_highestWeight_eq_one`: evaluating a column minor of
   the highest-weight tableau at a matrix `M` gives the leading minor of `M` of size `μ.colLen j`,
@@ -377,39 +372,11 @@ theorem hasLeadingTerm_bideterminant_extend (h : μ.InterlacedBy ν) (hμ : μ.c
     ← sum_borderExponent h hμ]
   exact MonomialOrder.HasLeadingTerm.prod fun j _ => hasLeadingTerm_columnMinor_extend h hμ T j
 
-/-- The **content** of a filling `T` of the Young diagram `μ` by the rows of the `N × n` matrix of
-variables: at the row `a`, the number of cells of `μ` that `T` fills with `a`, counted column by
-column. -/
-def fillingWeight (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) : ℕ :=
-  ∑ j ∈ range (μ.rowLen 0), (univ.filter fun i : Fin (μ.colLen j) =>
-    T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) = a).card
-
-/-- The defining formula of `TauCeti.DualWeylModule.fillingWeight`: the number of cells filled
-with `a`, counted column by column. -/
-theorem fillingWeight_apply (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) :
-    fillingWeight T a = ∑ j ∈ range (μ.rowLen 0), (univ.filter fun i : Fin (μ.colLen j) =>
-      T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) = a).card :=
-  (rfl)
-
-/-- The content monomial of a filling is the product of its entries, column by column. -/
-theorem prod_pow_fillingWeight {M : Type*} [CommMonoid M]
-    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (u : Fin N → M) :
-    (∏ a, u a ^ fillingWeight T a) =
-      ∏ j ∈ range (μ.rowLen 0), ∏ i : Fin (μ.colLen j),
-        u (T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) := by
-  classical
-  simp only [fillingWeight, ← Finset.prod_pow_eq_pow_sum]
-  rw [Finset.prod_comm]
-  refine Finset.prod_congr rfl fun j _ => ?_
-  simpa only [Finset.prod_const] using
-    (Finset.prod_fiberwise' (univ : Finset (Fin (μ.colLen j)))
-      (fun i => T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) u)
-
 /-- The content of the filling of a semistandard tableau is the content of the tableau. -/
 theorem fillingWeight_ssytFilling_apply (T : BoundedSSYT N μ) (a : Fin N) :
     fillingWeight (ssytFilling T) a = SemistandardYoungTableau.content T.val a := by
   classical
-  rw [fillingWeight, SemistandardYoungTableau.content_apply, Finset.card_eq_sum_card_fiberwise
+  rw [fillingWeight_apply, SemistandardYoungTableau.content_apply, Finset.card_eq_sum_card_fiberwise
     (f := Prod.snd) (t := range (μ.rowLen 0)) fun c hc => Finset.mem_range.mpr
       (YoungDiagram.mem_iff_lt_rowLen.mp (μ.up_left_mem (Nat.zero_le _) le_rfl
         ((YoungDiagram.mem_cells _).mp (Finset.mem_filter.mp hc).1)))]
@@ -422,29 +389,6 @@ theorem fillingWeight_ssytFilling_apply (T : BoundedSSYT N μ) (a : Fin N) :
     obtain ⟨⟨hc, ha⟩, rfl⟩ := hc
     refine ⟨⟨c.1, YoungDiagram.mem_iff_lt_colLen.mp hc⟩, ?_, rfl⟩
     simp [Fin.ext_iff, ha]
-
-/-- **Bideterminants are weight vectors.** The bideterminant of a filling `T` is weighted
-homogeneous of degree `fillingWeight T a` for the row weight `rowWeight a`. -/
-theorem isWeightedHomogeneous_bideterminant_fillingWeight (hμ : μ.colLen 0 ≤ n)
-    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) :
-    IsWeightedHomogeneous (rowWeight a) (bideterminant R μ hμ T) (fillingWeight T a) := by
-  rw [bideterminant_eq_prod_range R μ hμ T le_rfl, fillingWeight]
-  exact IsWeightedHomogeneous.prod _ _ _ fun j _ => by
-    rw [columnMinor_def]
-    exact isWeightedHomogeneous_mvPolynomialMinor R a _ _
-
-/-- **The torus acts on bideterminants by their content.** Replacing the matrix of variables `x`
-by `diagonal t * x` multiplies the bideterminant of a filling `T` by `∏ a, t a ^ c_a`,
-`c_a = fillingWeight T a`. -/
-theorem mvPolynomialMulLeft_diagonal_bideterminant_filling (hμ : μ.colLen 0 ≤ n)
-    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (t : Fin N → R) :
-    Matrix.mvPolynomialMulLeft (Matrix.diagonal t) (bideterminant R μ hμ T) =
-      (∏ a, t a ^ fillingWeight T a) • bideterminant R μ hμ T := by
-  rw [Matrix.mvPolynomialMulLeft_diagonal]
-  refine IsMultiHomogeneous.rescale_eq_prod_pow_smul
-    (isMultiHomogeneous_iff_forall_isWeightedHomogeneous.mpr fun a => ?_) t
-  rw [← funext (rowWeight_apply (n := n) a)]
-  exact isWeightedHomogeneous_bideterminant_fillingWeight hμ T a
 
 /-- **Standard bideterminants are weight vectors.** The bideterminant of a tableau `T` has degree
 `content T a` in the row `a`, the number of entries of `T` equal to `a`. -/
