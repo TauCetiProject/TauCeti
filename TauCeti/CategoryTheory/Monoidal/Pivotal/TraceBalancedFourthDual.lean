@@ -217,7 +217,7 @@ theorem eq_traceBalancedFourthDualNatIso
 
 
 /-- For any simple-object comparison, its two trace scalars characterize the fourth-dual map. -/
-theorem traceBalancedFourthDualNatIso_hom_app_of_comparison_trace (X : C) [Simple X]
+theorem smul_traceBalancedFourthDualNatIso_hom_app_of_trace (X : C) [Simple X]
     (a : X ≅ (Xᘁ : C)ᘁ) (γ δ : k)
     (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C))
     (hδ : doubleDualTrace (rightAdjointMate a.inv) = δ • 𝟙 (𝟙_ C)) :
@@ -270,7 +270,7 @@ theorem doubleDualTrace_whiskerRight_comp_traceBalancedFourthDualNatIso_hom_app 
         (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom)) := by
   obtain ⟨γ, hγ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace a.hom)
   obtain ⟨δ, hδ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace (rightAdjointMate a.inv))
-  have h := traceBalancedFourthDualNatIso_hom_app_of_comparison_trace k X a γ δ hγ.symm hδ.symm
+  have h := smul_traceBalancedFourthDualNatIso_hom_app_of_trace k X a γ δ hγ.symm hδ.symm
   simpa [hγ.symm, hδ.symm, Linear.comp_smul, Linear.smul_comp] using h
 
 /-- At the unit, the trace-balanced comparison is the fourth-dual unit isomorphism. -/

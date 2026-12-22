@@ -299,12 +299,17 @@ theorem squaredNorm_rightAdjointMate_symm
   -- The mate uses the explicitly selected RightRigidCategory dual instances.
   -- Expand its trace and the inverse unit comparison at the concrete carrier.
   erw [doubleDualTrace_rightAdjointMate, doubleRightDualFunctor_η]
-  -- Move coevaluation through the right mate, then cancel the chosen dual transport.
-  erw [MonoidalCategory.whiskerLeft_comp, ← Category.assoc, ← Category.assoc,
-    ExactPairing.coevaluation_comp_rightMate, Category.assoc, Category.assoc,
-    ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
-    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom,
-    ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
+  -- Expose the mate next to coevaluation using a uniform left-associated normal form.
+  erw [MonoidalCategory.whiskerLeft_comp]
+  simp only [← Category.assoc]
+  erw [ExactPairing.coevaluation_comp_rightMate]
+  -- Restore the right-associated normal form, then cancel the chosen dual transport.
+  simp only [Category.assoc]
+  erw [← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation]
+  simp only [← Category.assoc]
+  erw [ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom]
+  -- Close the remaining canonical unit pairing.
+  erw [ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
 
 end RightRigid
 

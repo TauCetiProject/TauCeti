@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Functor
+public import TauCeti.CategoryTheory.Functor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Opposite
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
@@ -647,37 +648,6 @@ theorem fourthDualNatIsoOfDoubleDual_app
   -- The residual equality only unfolds the same component carriers in the inverse direction.
   rfl
 
-/-- A natural isomorphism from the identity commutes with its endofunctor on components. -/
-theorem _root_.CategoryTheory.Iso.hom_app_obj_of_id
-    {C : Type u} [Category.{v} C] {F : C ⥤ C} (e : 𝟭 C ≅ F) (X : C) :
-    e.hom.app (F.obj X) = F.map (e.hom.app X) := by
-  exact (cancel_epi (e.hom.app X)).1 (e.hom.naturality (e.hom.app X))
-
-/-- The inverse component of an identity comparison also commutes with its endofunctor. -/
-theorem _root_.CategoryTheory.Iso.inv_app_obj_of_id
-    {C : Type u} [Category.{v} C] {F : C ⥤ C} (e : 𝟭 C ≅ F) (X : C) :
-    e.inv.app (F.obj X) = F.map (e.inv.app X) := by
-  apply (cancel_epi (e.hom.app (F.obj X))).1
-  rw [Iso.hom_inv_id_app, Iso.hom_app_obj_of_id, ← F.map_comp,
-    Iso.hom_inv_id_app, F.map_id]
-  -- Only the identity functor's object aliases remain in the two identity morphisms.
-  rfl
-
-/-- Naturality of a double-dual comparison makes its component at the double dual
-agree with the double right-adjoint mate of its original component. -/
-theorem _root_.CategoryTheory.Iso.hom_app_doubleRightDual
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    (a : 𝟭 C ≅ doubleRightDualFunctor C) (X : C) :
-    a.hom.app ((Xᘁ : C)ᘁ) = (a.hom.app X)ᘁᘁ := by
-  exact Iso.hom_app_obj_of_id a X
-
-/-- The inverse comparison is compatible with taking the double right-adjoint mate. -/
-theorem _root_.CategoryTheory.Iso.inv_app_doubleRightDual
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    (a : 𝟭 C ≅ doubleRightDualFunctor C) (X : C) :
-    a.inv.app ((Xᘁ : C)ᘁ) = (a.inv.app X)ᘁᘁ := by
-  exact Iso.inv_app_obj_of_id a X
-
 /-- The induced fourth-dual comparison at a right dual is the mate of its inverse.
 No monoidality or trace normalization is needed for this duality compatibility. -/
 theorem fourthDualNatIsoOfDoubleDual_hom_app_rightDual
@@ -687,12 +657,13 @@ theorem fourthDualNatIsoOfDoubleDual_hom_app_rightDual
       ((fourthDualNatIsoOfDoubleDual a).inv.app X)ᘁ := by
   let y : (Xᘁ : C) ⟶ (((Xᘁ : C)ᘁ : C)ᘁ) := a.hom.app (Xᘁ : C)
   let z : (Xᘁ : C)ᘁ ⟶ X := a.inv.app X
+  -- The double-dual object aliases unfold to iterated right duals; compute maps explicitly.
   have hy : a.hom.app ((((Xᘁ : C)ᘁ : C)ᘁ)) = yᘁᘁ :=
-    Iso.hom_app_doubleRightDual a (Xᘁ : C)
+    (Iso.hom_app_obj_of_id a (Xᘁ : C)).trans (doubleRightDualFunctor_map _)
   let w : (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ (Xᘁ : C)ᘁ :=
     a.inv.app ((Xᘁ : C)ᘁ)
   have hz : w = zᘁᘁ :=
-    Iso.inv_app_doubleRightDual a X
+    (Iso.inv_app_obj_of_id a X).trans (doubleRightDualFunctor_map _)
   have hn := a.hom.naturality (rightAdjointMate z)
   -- Naturality at the typed map z has these concrete triple-dual endpoints.
   change rightAdjointMate z ≫ a.hom.app ((((Xᘁ : C)ᘁ : C)ᘁ)) =
@@ -712,10 +683,11 @@ theorem fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual
       ((fourthDualNatIsoOfDoubleDual a).hom.app X)ᘁᘁ := by
   let x : X ⟶ (Xᘁ : C)ᘁ := a.hom.app X
   let y : (((Xᘁ : C)ᘁ : C)ᘁ) ⟶ (Xᘁ : C) := a.inv.app (Xᘁ : C)
+  -- Only the functor object aliases unfold; the map equalities use the public computation rule.
   have hx : a.hom.app ((Xᘁ : C)ᘁ) = xᘁᘁ :=
-    Iso.hom_app_doubleRightDual a X
+    (Iso.hom_app_obj_of_id a X).trans (doubleRightDualFunctor_map _)
   have hy : a.inv.app ((((Xᘁ : C)ᘁ : C)ᘁ)) = yᘁᘁ :=
-    Iso.inv_app_doubleRightDual a (Xᘁ : C)
+    (Iso.inv_app_obj_of_id a (Xᘁ : C)).trans (doubleRightDualFunctor_map _)
   rw [fourthDualNatIsoOfDoubleDual_hom_app, fourthDualNatIsoOfDoubleDual_hom_app]
   -- Identify the iterated functor objects before rewriting the components.
   change a.hom.app ((Xᘁ : C)ᘁ) ≫ (a.inv.app ((((Xᘁ : C)ᘁ : C)ᘁ)))ᘁ = (x ≫ yᘁ)ᘁᘁ
