@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 import Mathlib.Topology.Instances.ZMod
 import TauCeti.Analysis.Normed.Field.UnitSphere
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
-import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
