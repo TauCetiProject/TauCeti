@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
+public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.OpenSet
 public import Mathlib.Topology.ContinuousMap.Units
-import Mathlib.Topology.Compactification.OnePoint.Basic
-import TauCeti.Analysis.Normed.Algebra.Spectrum
 
 /-!
 # The idempotent of an invertible linear loop
@@ -33,11 +31,12 @@ The idempotent is unique up to a path of idempotents for homotopies through inve
 `1 + (z - 1) x`. The idempotent of `1 + (z - 1) e`, for `e` idempotent, is `e` itself
 (`IsIdempotentElem.linearLoopIdempotent_eq`), and the construction is natural for continuous
 homomorphisms of algebras when the loop `1 + (z - 1) a` is invertible
-(`ContinuousAlgHom.map_linearLoopIdempotent`). Applying naturality in the Banach algebra `C(X, A)`
-for the compact space `X` of a convergent sequence and its limit shows that the idempotent depends
-continuously on `a` where the loop is invertible (`TauCeti.continuousAt_linearLoopIdempotent`).
-Hence idempotents joined by a path of invertible linear loops are joined by a path of idempotents
-(`TauCeti.exists_path_isIdempotentElem`).
+(`ContinuousAlgHom.map_linearLoopIdempotent`). The idempotent depends continuously on `a` where the
+loop is invertible (`TauCeti.continuousAt_linearLoopIdempotent`), a case of the continuity of the
+Riesz idempotent of the part of the spectrum in an open set
+(`TauCeti.continuousAt_rieszIdempotent_spectrumOpenClopens`). Hence idempotents joined by a path of
+invertible linear loops are joined by a path of idempotents
+(`IsIdempotentElem.exists_path_isIdempotentElem`).
 
 ## Main definitions
 
@@ -50,8 +49,8 @@ Hence idempotents joined by a path of invertible linear loops are joined by a pa
   when the spectrum of `a` does not meet the line `re μ = 1/2`.
 * `TauCeti.isUnit_one_add_sub_one_smul_segment`: the homotopy to the loop of the idempotent.
 * `TauCeti.exists_joined_const_mul_idempotent_loop`: the statement for loops `a + z b`.
-* `TauCeti.continuousAt_linearLoopIdempotent`, `TauCeti.exists_path_isIdempotentElem`: continuity,
-  and uniqueness of the idempotent up to a path.
+* `TauCeti.continuousAt_linearLoopIdempotent`, `IsIdempotentElem.exists_path_isIdempotentElem`:
+  continuity, and uniqueness of the idempotent up to a path.
 
 ## References
 
@@ -126,26 +125,33 @@ theorem _root_.IsIdempotentElem.re_ne_half_of_mem_spectrum {e : A} (he : IsIdemp
   intro μ hμ
   rcases he.spectrum_subset ℂ hμ with rfl | rfl <;> norm_num
 
-open Classical in
+/-- The frontier of the half-plane `1/2 < re μ` misses the spectrum of `a` exactly when the spectrum
+does not meet the line `re μ = 1/2`. -/
+private theorem disjoint_frontier_halfPlane_spectrum_iff {a : A} :
+    Disjoint (frontier {μ : ℂ | 1 / 2 < μ.re}) (spectrum ℂ a) ↔
+      ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2 := by
+  rw [Complex.frontier_setOfPred_lt_re, Set.disjoint_right]
+  simp only [mem_ofPred_eq, ne_eq]
+
 /-- The part of the spectrum of `a` in the half-plane `1/2 < re μ`, as a clopen subset of the
 spectrum when the spectrum does not meet the line `re μ = 1/2`
 (`TauCeti.mem_spectrumHalfPlaneClopens`), and `⊥` otherwise. -/
 def spectrumHalfPlaneClopens (a : A) : Clopens (spectrum ℂ a) :=
-  if h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2 then
-    ⟨Subtype.val ⁻¹' {μ : ℂ | 1 / 2 < μ.re}, isClopen_preimage_val
-      (isOpen_lt continuous_const continuous_re) (by
-        rw [Complex.frontier_setOfPred_lt_re]
-        exact Set.disjoint_left.2 fun μ hμ hσ ↦ h μ hσ hμ)⟩
-  else ⊥
+  spectrumOpenClopens a {μ : ℂ | 1 / 2 < μ.re}
+
+theorem spectrumHalfPlaneClopens_def (a : A) :
+    spectrumHalfPlaneClopens a = spectrumOpenClopens a {μ : ℂ | 1 / 2 < μ.re} := (rfl)
 
 theorem mem_spectrumHalfPlaneClopens {a : A} (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2)
     {x : spectrum ℂ a} : x ∈ spectrumHalfPlaneClopens a ↔ 1 / 2 < (x : ℂ).re := by
-  rw [spectrumHalfPlaneClopens, dite_eq_left h, ← SetLike.mem_coe, Clopens.coe_mk, mem_preimage,
-    mem_ofPred_eq]
+  rw [spectrumHalfPlaneClopens_def, mem_spectrumOpenClopens (isOpen_lt continuous_const
+    continuous_re) (disjoint_frontier_halfPlane_spectrum_iff.2 h), mem_ofPred_eq]
 
-theorem spectrumHalfPlaneClopens_eq_bot_of_not {a : A} (h : ¬∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
-    spectrumHalfPlaneClopens a = ⊥ := by
-  rw [spectrumHalfPlaneClopens, dite_eq_right h]
+theorem spectrumHalfPlaneClopens_eq_bot_of_exists_re_eq_half {a : A}
+    (h : ∃ μ ∈ spectrum ℂ a, μ.re = 1 / 2) : spectrumHalfPlaneClopens a = ⊥ := by
+  rw [spectrumHalfPlaneClopens_def, spectrumOpenClopens_eq_bot_of_not_disjoint]
+  rw [disjoint_frontier_halfPlane_spectrum_iff]
+  exact fun h' ↦ h.elim fun μ hμ ↦ h' μ hμ.1 hμ.2
 
 end Algebra
 
@@ -157,7 +163,7 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 spectrum of `a` in the half-plane `1/2 < re μ`. It is meaningful when the loop is invertible, that
 is, when the spectrum of `a` does not meet the line `re μ = 1/2`
 (`TauCeti.forall_isUnit_one_add_sub_one_smul_iff`), and is `0` otherwise
-(`TauCeti.linearLoopIdempotent_eq_zero_of_not`). -/
+(`TauCeti.linearLoopIdempotent_eq_zero_of_exists_re_eq_half`). -/
 def linearLoopIdempotent (a : A) : A :=
   rieszIdempotent a (spectrumHalfPlaneClopens a)
 
@@ -165,9 +171,10 @@ theorem linearLoopIdempotent_def (a : A) :
     linearLoopIdempotent a = rieszIdempotent a (spectrumHalfPlaneClopens a) :=
   (rfl)
 
-theorem linearLoopIdempotent_eq_zero_of_not {a : A} (h : ¬∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
-    linearLoopIdempotent a = 0 := by
-  rw [linearLoopIdempotent_def, spectrumHalfPlaneClopens_eq_bot_of_not h, rieszIdempotent_bot]
+theorem linearLoopIdempotent_eq_zero_of_exists_re_eq_half {a : A}
+    (h : ∃ μ ∈ spectrum ℂ a, μ.re = 1 / 2) : linearLoopIdempotent a = 0 := by
+  rw [linearLoopIdempotent_def, spectrumHalfPlaneClopens_eq_bot_of_exists_re_eq_half h,
+    rieszIdempotent_bot]
 
 theorem isIdempotentElem_linearLoopIdempotent (a : A) :
     IsIdempotentElem (linearLoopIdempotent a) :=
@@ -227,68 +234,17 @@ theorem _root_.ContinuousAlgHom.map_linearLoopIdempotent {B : Type*} [NormedRing
     [NormedAlgebra ℂ B] [CompleteSpace B] (φ : A →A[ℂ] B) {a : A}
     (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
     φ (linearLoopIdempotent a) = linearLoopIdempotent (φ a) := by
-  have hσ : spectrum ℂ (φ a) ⊆ spectrum ℂ a := AlgHom.spectrum_apply_subset φ a
-  rw [linearLoopIdempotent_def, linearLoopIdempotent_def, rieszIdempotent_def, rieszIdempotent_def,
-    φ.map_holomorphicCalculus]
-  congr 1
-  refine holomorphicGerms.eq_indicator_of_isIdempotentElem
-    ((holomorphicGerms.isIdempotentElem_indicator _).map _) fun x hx ↦ ?_
-  rw [holomorphicGerms.eval_restrict, holomorphicGerms.eval_indicator_eq_one_iff,
-    mem_spectrumHalfPlaneClopens h, mem_spectrumHalfPlaneClopens fun μ hμ ↦ h μ (hσ hμ)]
-
-/-- Continuity of the idempotent of a linear loop in families over a compact space, by
-naturality for the evaluations of the Banach algebra `C(X, A)`. -/
-private theorem continuous_linearLoopIdempotent_comp_of_compactSpace {X : Type*}
-    [TopologicalSpace X] [CompactSpace X] {f : X → A} (hf : Continuous f)
-    (h : ∀ x, ∀ μ ∈ spectrum ℂ (f x), μ.re ≠ 1 / 2) :
-    Continuous fun x ↦ linearLoopIdempotent (f x) := by
-  -- Apply the construction in the Banach algebra `C(X, A)` and evaluate at the points of `X`.
-  let F : C(X, A) := ⟨f, hf⟩
-  have hF : ∀ μ ∈ spectrum ℂ F, μ.re ≠ 1 / 2 :=
-    forall_isUnit_one_add_sub_one_smul_iff.1 fun z hz ↦
-      (ContinuousMap.isUnit_iff_forall_isUnit _).2 fun x ↦ by
-        simpa [F] using forall_isUnit_one_add_sub_one_smul_iff.2 (h x) z hz
-  let ev (x : X) : C(X, A) →A[ℂ] A :=
-    ⟨AlgHom.ofLinearMap (ContinuousMap.evalCLM ℂ x).toLinearMap rfl fun _ _ ↦ rfl,
-      (ContinuousMap.evalCLM ℂ x).continuous⟩
-  have heval (x : X) : linearLoopIdempotent (f x) = linearLoopIdempotent F x :=
-    ((ev x).map_linearLoopIdempotent hF).symm
-  simpa only [heval] using (linearLoopIdempotent F).continuous
+  simpa only [linearLoopIdempotent_def, spectrumHalfPlaneClopens_def] using
+    φ.map_rieszIdempotent_spectrumOpenClopens (isOpen_lt continuous_const continuous_re)
+      (disjoint_frontier_halfPlane_spectrum_iff.2 h)
 
 /-- **Continuity of the idempotent of a linear loop**: where the linear loop `1 + (z - 1) a` is
 invertible, its idempotent depends continuously on `a`. -/
 theorem continuousAt_linearLoopIdempotent {a : A} (h : ∀ μ ∈ spectrum ℂ a, μ.re ≠ 1 / 2) :
     ContinuousAt linearLoopIdempotent a := by
-  -- the spectra of the elements near `a` do not meet the line either
-  have hev : ∀ᶠ b in 𝓝 a, ∀ μ ∈ spectrum ℂ b, μ.re ≠ 1 / 2 := by
-    filter_upwards [spectrum.eventually_disjoint_of_isClosed
-      (isClosed_eq continuous_re continuous_const) (Set.disjoint_left.2 fun μ hμ hσ ↦ h μ hσ hμ)]
-      with b hb μ hμ hre using Set.disjoint_left.1 hb hre hμ
-  -- a sequence converging to `a`, modified where the loop is not invertible, together with its
-  -- limit is a family over the compact space `OnePoint ℕ`
-  refine tendsto_nhds_iff_seq_tendsto.2 fun u hu ↦ ?_
-  classical
-  have hu' : ∀ᶠ n in atTop, ∀ μ ∈ spectrum ℂ (u n), μ.re ≠ 1 / 2 := hu.eventually hev
-  let v : OnePoint ℕ → A := fun x ↦
-    x.elim a fun n ↦ if ∀ μ ∈ spectrum ℂ (u n), μ.re ≠ 1 / 2 then u n else a
-  have hvn (n : ℕ) : v n = if ∀ μ ∈ spectrum ℂ (u n), μ.re ≠ 1 / 2 then u n else a := rfl
-  have hvu : (fun n : ℕ ↦ v n) =ᶠ[atTop] u := by
-    filter_upwards [hu'] with n hn
-    rw [hvn, ite_eq_left hn]
-  have hv : Continuous v :=
-    (OnePoint.continuous_iff_from_nat v).2 (hu.congr' hvu.symm)
-  have hvgap : ∀ x, ∀ μ ∈ spectrum ℂ (v x), μ.re ≠ 1 / 2 := by
-    intro x
-    induction x with
-    | infty => exact h
-    | coe n =>
-      by_cases hn : ∀ μ ∈ spectrum ℂ (u n), μ.re ≠ 1 / 2
-      · rwa [hvn, ite_eq_left hn]
-      · rwa [hvn, ite_eq_right hn]
-  refine ((OnePoint.continuous_iff_from_nat _).1
-    (continuous_linearLoopIdempotent_comp_of_compactSpace hv hvgap)).congr' ?_
-  filter_upwards [hvu] with n hn
-  exact congrArg linearLoopIdempotent hn
+  simpa only [← linearLoopIdempotent_def, ← spectrumHalfPlaneClopens_def] using
+    continuousAt_rieszIdempotent_spectrumOpenClopens (isOpen_lt continuous_const continuous_re)
+      (disjoint_frontier_halfPlane_spectrum_iff.2 h)
 
 /-- **Continuity of the idempotent of a linear loop** in families: if `f` is continuous and all
 loops `1 + (z - 1) f x` are invertible, then `x ↦ linearLoopIdempotent (f x)` is continuous. -/
@@ -301,8 +257,9 @@ theorem _root_.Continuous.linearLoopIdempotent {X : Type*} [TopologicalSpace X] 
 /-- **Uniqueness of the idempotent up to a path**: if the loops `(1 - e) + z e` and `(1 - f) + z f`
 of two idempotents are joined by a path of invertible linear loops `1 + (z - 1) (γ t)`, then `e` and
 `f` are joined by a path of idempotents. -/
-theorem exists_path_isIdempotentElem {e f : A} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
-    (γ : Path e f) (hγ : ∀ t, ∀ z : ℂ, ‖z‖ = 1 → IsUnit (1 + (z - 1) • γ t)) :
+theorem _root_.IsIdempotentElem.exists_path_isIdempotentElem {e f : A} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) (γ : Path e f)
+    (hγ : ∀ t, ∀ z : ℂ, ‖z‖ = 1 → IsUnit (1 + (z - 1) • γ t)) :
     ∃ δ : Path e f, ∀ t, IsIdempotentElem (δ t) :=
   ⟨⟨⟨fun t ↦ linearLoopIdempotent (γ t), γ.continuous.linearLoopIdempotent fun t ↦
       forall_isUnit_one_add_sub_one_smul_iff.1 (hγ t)⟩,
@@ -354,7 +311,8 @@ theorem exists_joined_const_mul_idempotent_loop {T : ℝ} [Fact (0 < T)] {a b : 
     exact c.isUnit.mul (isUnit_one_add_sub_one_smul_segment hgap t.property
       (by simp [AddCircle.fourier_apply]))
   let W : C(I, C(AddCircle T, A)ˣ) := ContinuousMap.unitsOfForallIsUnit hw
-  have hW (t : I) : (W t : C(AddCircle T, A)) = w t := IsUnit.unit_spec (hw t)
+  have hW (t : I) : (W t : C(AddCircle T, A)) = w t := by
+    rw [ContinuousMap.unitsOfForallIsUnit_apply, IsUnit.unit_spec]
   refine ⟨c, linearLoopIdempotent y, W 1, hc, isIdempotentElem_linearLoopIdempotent y,
     fun x ↦ ?_, ⟨⟨W, Units.ext (ContinuousMap.ext fun x ↦ ?_), rfl⟩⟩⟩
   · rw [hW, hwx]
