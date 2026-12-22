@@ -40,6 +40,8 @@ highest vector, is not treated here.
 
 ## Main definitions
 
+* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylRelations D K lam`: the relations of `v_λ`;
+  `TauCeti.QuantizedEnvelopingAlgebra.forall_mem_presentedWeylRelations_iff` lists them.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModule D K lam`: the module `W_A(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylHighestVector D K lam`: the generator `v_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylKernel D K lam`: the `A`-submodule
@@ -116,6 +118,28 @@ noncomputable def presentedWeylRelations : Set (integralForm D K) :=
       (⟨_, quantumDividedPower_e_mem_integralForm p.1 (p.2 + 1)⟩ : integralForm D K)) ∪
     {x | ∃ (i : ι) (n : ℕ), D.coweight lam i < n ∧
       x = ⟨_, quantumDividedPower_f_mem_integralForm i n⟩}
+
+variable {D K lam} in
+/-- A property holds for all the relations exactly when it holds for each of the five kinds. -/
+theorem forall_mem_presentedWeylRelations_iff {P : integralForm D K → Prop} :
+    (∀ x ∈ presentedWeylRelations D K lam, P x) ↔
+      (∀ y, P (⟨_, k_mem_integralForm y⟩ - algebraMap ℤ[T;T⁻¹] _ (T (D.pairing lam y)))) ∧
+      (∀ y c n, P (⟨_, toralBinomial_mem_integralForm y c n⟩ -
+        algebraMap ℤ[T;T⁻¹] _ (signedLaurentQuantumBinomial (D.pairing lam y + c) n))) ∧
+      (∀ i n, P (⟨_, simpleToralBinomial_mem_integralForm i n⟩ - algebraMap ℤ[T;T⁻¹] _
+        (powLaurentQuantumBinomial (D.symmetrizer i) (D.coweight lam i) n))) ∧
+      (∀ i r, P ⟨_, quantumDividedPower_e_mem_integralForm i (r + 1)⟩) ∧
+      ∀ (i : ι) (n : ℕ), D.coweight lam i < n →
+        P ⟨_, quantumDividedPower_f_mem_integralForm i n⟩ := by
+  constructor
+  · intro h
+    exact ⟨fun y => h _ (.inl <| .inl <| .inl <| .inl ⟨y, rfl⟩),
+      fun y c n => h _ (.inl <| .inl <| .inl <| .inr ⟨(y, c, n), rfl⟩),
+      fun i n => h _ (.inl <| .inl <| .inr ⟨(i, n), rfl⟩),
+      fun i r => h _ (.inl <| .inr ⟨(i, r), rfl⟩), fun i n hn => h _ (.inr ⟨i, n, hn, rfl⟩)⟩
+  · rintro ⟨hk, ht, hs, he, hf⟩ x
+      ((((⟨y, rfl⟩ | ⟨⟨y, c, n⟩, rfl⟩) | ⟨⟨i, n⟩, rfl⟩) | ⟨⟨i, r⟩, rfl⟩) | ⟨i, n, hn, rfl⟩)
+    exacts [hk y, ht y c n, hs i n, he i r, hf i n hn]
 
 /-- **The `U_A`-module `W_A(λ)`** with a generator `v_λ` and the relations
 `presentedWeylRelations D K lam` of a highest-weight vector of weight `λ`. -/
