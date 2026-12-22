@@ -113,7 +113,7 @@ theorem discreteTopology_iff_finrank_eq_finrank_span
   · intro hr
     have : DiscreteTopology L' := discreteTopology_of_span_eq_top_of_finrank_eq L' hs
       (e.finrank_eq.trans hr)
-    exact DiscreteTopology.of_continuous_injective (β := L')
+    exact DiscreteTopology.of_continuous_injective (Y := L')
       he' e.symm.injective
 
 end TauCeti

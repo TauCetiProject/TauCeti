@@ -31,6 +31,10 @@ the fibre-rectifiability statements accompanying the coarea formula:
   `LipschitzWith`, or `LocallyLipschitz`), then for `μ`-almost every `y : F` the fibre
   `s ∩ f ⁻¹' {y}` is countably `(n - m)`-rectifiable, for every additive Haar measure `μ` on `F`.
   Neither openness nor measurability of `s`, nor an inner product on `E` or `F`, is required.
+* **Almost everywhere on a rectifiable set.** If `s` is a countably `k`-rectifiable subset of an
+  extended metric space `X` and `g : X → F` is locally Lipschitz on `s`, then for `μ`-almost every
+  `y : F` the fibre `s ∩ g ⁻¹' {y}` is countably `(k - m)`-rectifiable, for every additive Haar
+  measure `μ` on `F`. Neither measurability of `s` nor finiteness of its measure is required.
 
 ## The argument
 
@@ -45,6 +49,10 @@ every `y` by
 `LipschitzWith.ae_euclideanHausdorffMeasure_compl_setOf_regular_inter_preimage_eq_zero`—makes almost
 every fibre of `g`, hence of `f` on `s`, countably `(n - m)`-rectifiable. Second countability then
 extends the result to locally Lipschitz maps on arbitrary sets.
+
+A countably `k`-rectifiable set is covered, up to an `μHE[k]`-null set, by Lipschitz images of
+subsets of `ℝᵏ`. The result for maps on `ℝᵏ` applies to each of them, and the uncovered part is null
+in almost every fibre.
 
 ## Main statements
 
@@ -61,6 +69,9 @@ extends the result to locally Lipschitz maps on arbitrary sets.
 * `LocallyLipschitzOn.ae_countablyRectifiable_inter_preimage`,
   `LocallyLipschitz.ae_countablyRectifiable_preimage`: almost every fibre of a locally Lipschitz map
   is countably `(dim E - dim F)`-rectifiable.
+* `LocallyLipschitzOn.ae_countablyRectifiable_inter_preimage_of_countablyRectifiable`: almost every
+  fibre of a locally Lipschitz map on a countably `k`-rectifiable set is countably
+  `(k - dim F)`-rectifiable.
 
 ## References
 
@@ -272,6 +283,38 @@ theorem ae_countablyRectifiable_inter_preimage {f : E → F} {s : Set E}
   filter_upwards [ae_all_iff.2 fun n ↦ (hK n).ae_countablyRectifiable_inter_preimage μ] with y hy
   rw [← inter_eq_left.2 hcov, inter_iUnion, iUnion_inter]
   exact CountablyRectifiable.iUnion hy
+
+/-- **Almost every fibre of a locally Lipschitz map on a countably `k`-rectifiable set is countably
+`(k - dim F)`-rectifiable.** No measurability or finiteness of the set is assumed. -/
+theorem ae_countablyRectifiable_inter_preimage_of_countablyRectifiable
+    {X : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X] {k : ℕ} {s : Set X}
+    {g : X → F} (hg : LocallyLipschitzOn s g) (hs : CountablyRectifiable k s) :
+    ∀ᵐ y ∂μ, CountablyRectifiable (k - finrank ℝ F) (s ∩ g ⁻¹' {y}) := by
+  classical
+  cases isEmpty_or_nonempty X
+  · exact .of_forall fun y ↦ by simp [eq_empty_of_isEmpty]
+  obtain ⟨A, f, hf, hcover⟩ := countablyRectifiable_iff.1 hs
+  choose K hK using hf
+  let φ (i : ℕ) (u : EuclideanSpace ℝ (Fin k)) : X :=
+    if h : u ∈ A i then f i ⟨u, h⟩ else Classical.arbitrary X
+  have hφ (i : ℕ) : LipschitzOnWith (K i) (φ i) (A i) := fun u hu v hv ↦ by
+    simpa only [φ, dite_eq_left hu, dite_eq_left hv, Subtype.edist_eq] using hK i ⟨u, hu⟩ ⟨v, hv⟩
+  have hgφ (i : ℕ) : LocallyLipschitzOn (A i ∩ φ i ⁻¹' s) (g ∘ φ i) :=
+    hg.comp (LipschitzOnWith.locallyLipschitzOn ((hφ i).mono inter_subset_left)) fun _ hu ↦ hu.2
+  have hpatch (i : ℕ) := (hgφ i).ae_countablyRectifiable_inter_preimage μ
+  rw [finrank_euclideanSpace_fin] at hpatch
+  filter_upwards [(hg.mono
+    sdiff_subset).ae_euclideanHausdorffMeasure_inter_preimage_eq_zero_of_le μ le_add_tsub hcover,
+    ae_all_iff.2 hpatch] with y hy hyn
+  refine ((CountablyRectifiable.of_null hy).union (.iUnion fun i ↦ (hyn i).image
+    ((hφ i).mono fun _ hu ↦ hu.1.1))).mono ?_
+  rintro x ⟨hxE, hxy⟩
+  by_cases hx : x ∈ ⋃ i, range (f i)
+  · obtain ⟨i, u, rfl⟩ := mem_iUnion.1 hx
+    have hu : φ i u = f i u := dite_eq_left u.property
+    exact Or.inr (mem_iUnion.2 ⟨i, u, ⟨⟨u.property, by rwa [mem_preimage, hu]⟩, by
+      simpa only [mem_preimage, comp_apply, hu] using hxy⟩, hu⟩)
+  · exact Or.inl ⟨⟨hxE, hx⟩, hxy⟩
 
 end LocallyLipschitzOn
 

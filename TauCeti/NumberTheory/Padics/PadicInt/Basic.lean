@@ -11,17 +11,21 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Module.Cardinality
 public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+public import Mathlib.Topology.Perfect
 public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.RingTheory.ProfiniteRing
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
+import Mathlib.Algebra.AlgebraicCard
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import Mathlib.Topology.Algebra.Module.PerfectSpace
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Topology.Perfect
 
 /-!
 # The `p`-adic integers: units, norms and local-global statements
@@ -54,6 +58,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   `PadicInt.tendsto_norm_p_pow_mul_cofinite`).
 * `PadicInt.not_isOpen_singleton_zero`, `PadicInt.not_isOpen_singleton_one_multiplicative`: `ℤ_p`
   is not discrete, as a ring or as the group `Multiplicative ℤ_[p]`.
+* `PadicInt.perfectSpace`: more strongly, `ℤ_p` has no isolated point, being an open subset of the
+  nontrivially normed field `ℚ_p`.
 * `PadicInt.isUnit_one_add_of_dvd`: `1 + x` is a unit of `ℤ_[p]` whenever `p ∣ x`.
 * `PadicInt.isUnit_of_dvd_one_sub_sq`: `d` is a unit of `ℤ_[p]` whenever `p ∣ 1 - d ^ 2`.
 * `PadicInt.isUnit_two`: `2` is a unit of `ℤ_[p]` for odd `p`.
@@ -91,6 +97,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   (`Ideal.mem_span_natCast_pow_smul_top_iff`, and
   `PadicInt.intCast_mem_span_natCast_pow_smul_top_iff` for integers).
 * `PadicInt.intCast_not_surjective`: not every `p`-adic integer is an integer.
+* `PadicInt.exists_units_transcendental`: some unit of `ℤ_[p]` is transcendental over `ℚ`.
 * `PadicInt.bijective_zsmul_quotient_intCast_range`: multiplication by `p` is bijective on
   `ℤ_[p] ⧸ ℤ`.
 * `PadicInt.inv_eq_inverse`, `PadicInt.continuous_inverse`: Mathlib's `PadicInt.inv` is
@@ -118,12 +125,17 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   `Real.rpow_intCast`.
 * `Padic.norm_ratCast_le_zpow_neg_iff`: a rational number `q` satisfies `‖q‖ ≤ p ^ (-N)` exactly
   when `q = 0` or `N ≤ v_p(q)`.
+* `Padic.norm_ratCast_eq_one_iff`: a rational number `q` has `‖q‖ = 1` exactly when `q ≠ 0` and
+  `v_p(q) = 0`.
 * `Padic.norm_ratCast_lt_norm_ratCast_iff`: for rational numbers, `‖q‖ < ‖r‖` exactly when
   `r ≠ 0` and either `q = 0` or `v_p(r) < v_p(q)`.
 * `PadicInt.norm_intCast_le_zpow_neg_iff`, `PadicInt.norm_intCast_lt_norm_intCast_iff`: the
   same comparisons for integers in `ℤ_[p]`, read off from `padicValInt`.
 * `PadicInt.norm_coe_sub_intCast`: the distance in `ℚ_[p]` from `x : ℤ_[p]` to an integer is its
   distance in `ℤ_[p]`.
+* `PadicInt.isInteger_iff_norm_le_one`, `PadicInt.isInteger_ratCast_iff`: a `p`-adic number lies in
+  `ℤ_[p]` exactly when its norm is at most `1`, and a rational number does exactly when its
+  `p`-adic valuation is nonnegative.
 * `PadicInt.aeval_coe_map`: evaluating an integer polynomial, with coefficients cast to `ℚ`, at
   `x : ℤ_[p]` in `ℚ_[p]` is the evaluation in `ℤ_[p]`.
 * `PadicInt.aeval_coe_minpoly_eq_zero_iff`: for `x` integral over `ℤ`, an element of `ℤ_[p]` is a
@@ -202,6 +214,12 @@ theorem not_isOpen_singleton_one_multiplicative : ¬IsOpen ({1} : Set (Multiplic
     convert h.preimage continuous_ofAdd
     ext x
     simp
+
+/-- The `p`-adic integers have no isolated point: `ℤ_[p]` is an open subset of the nontrivially
+normed field `ℚ_[p]`, which has none. -/
+instance perfectSpace : PerfectSpace ℤ_[p] :=
+  (isOpenEmbedding_coe (p := p)).isEmbedding.preperfect_range.1
+    isOpenEmbedding_coe.isOpen_range.preperfect
 
 /-- On `ι × ℕ` with `ι` finite, the weights `‖p‖ ^ j * C` tend to zero along the cofinite
 filter. -/
@@ -333,13 +351,21 @@ theorem bijective_zsmul_quotient_intCast_range :
     rw [mul_comm, hy]
     ring
 
+/-- Some unit of `ℤ_[p]` is transcendental over `ℚ`. The elements of `ℚ_[p]` algebraic over `ℚ`
+form a countable set, so the open ball of radius `1` about `1`, whose elements are units of
+`ℤ_[p]`, contains one outside it. -/
+theorem exists_units_transcendental (p : ℕ) [Fact p.Prime] :
+    ∃ u : ℤ_[p]ˣ, Transcendental ℚ ((u : ℤ_[p]) : ℚ_[p]) := by
+  obtain ⟨x, hx, hx1⟩ := ((Algebraic.countable ℚ ℚ_[p]).dense_compl ℚ_[p]).exists_mem_open
+    (U := Metric.ball 1 1) Metric.isOpen_ball (Metric.nonempty_ball.mpr one_pos)
+  have hlt : ‖x - 1‖ < ‖(1 : ℚ_[p])‖ := by simpa [dist_eq_norm] using hx1
+  exact ⟨mkUnits (by simpa using Padic.norm_eq_of_norm_sub_lt_right hlt), hx⟩
+
 /-- The unit ball contains a p-adic number outside the rational subfield. -/
 theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :
     ∃ a : ℤ_[p], (a : ℚ_[p]) ∉ Set.range (algebraMap ℚ ℚ_[p]) := by
-  have hd := (Set.countable_range (algebraMap ℚ ℚ_[p])).dense_compl ℚ_[p]
-  obtain ⟨a, hirr, ha⟩ := hd.exists_mem_open (U := Metric.ball (0 : ℚ_[p]) 1)
-    Metric.isOpen_ball (Metric.nonempty_ball.mpr (by norm_num))
-  exact ⟨⟨a, le_of_lt (by simpa using ha : ‖a‖ < 1)⟩, hirr⟩
+  obtain ⟨u, hu⟩ := exists_units_transcendental p
+  exact ⟨u, fun ⟨r, hr⟩ ↦ hu (hr ▸ isAlgebraic_algebraMap r)⟩
 
 /-- `2` is not a unit in `ℤ_2`. -/
 theorem not_isUnit_two : ¬IsUnit (2 : ℤ_[2]) := by
@@ -612,6 +638,16 @@ theorem norm_ratCast_le_zpow_neg_iff {q : ℚ} {N : ℤ} :
     zpow_le_zpow_iff_right₀ (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt), neg_le_neg_iff]
   simp [hq]
 
+/-- A rational number has `p`-adic norm `1` exactly when it is nonzero with `p`-adic valuation
+zero. -/
+theorem norm_ratCast_eq_one_iff {q : ℚ} : ‖(q : ℚ_[p])‖ = 1 ↔ q ≠ 0 ∧ padicValRat p q = 0 := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  have hp : (p : ℝ) ≠ 1 := (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt).ne'
+  rw [Padic.norm_eq_zpow_neg_valuation (Rat.cast_ne_zero.mpr hq), Padic.valuation_ratCast,
+    zpow_eq_one_iff_right₀ (Nat.cast_nonneg p) hp, neg_eq_zero]
+  simp [hq]
+
 /-- For rational numbers `q` and `r`, `‖q‖ < ‖r‖` in `ℚ_[p]` exactly when `r ≠ 0` and either
 `q = 0` or `v_p(r) < v_p(q)`. The case `q = 0` is separate because Mathlib's totalized
 `padicValRat p 0` is `0`. -/
@@ -675,6 +711,20 @@ theorem norm_intCast_lt_norm_intCast_iff {m n : ℤ} :
 `ℤ_[p]`. -/
 theorem norm_coe_sub_intCast (x : ℤ_[p]) (a : ℤ) : ‖(x : ℚ_[p]) - a‖ = ‖x - a‖ := by
   rw [← PadicInt.coe_intCast, ← PadicInt.coe_sub, ← PadicInt.norm_def]
+
+/-- A `p`-adic number is the image of a `p`-adic integer exactly when its norm is at most `1`. -/
+theorem isInteger_iff_norm_le_one {x : ℚ_[p]} : IsLocalization.IsInteger ℤ_[p] x ↔ ‖x‖ ≤ 1 :=
+  ⟨fun ⟨z, hz⟩ ↦ by rw [← hz, PadicInt.algebraMap_apply, ← PadicInt.norm_def]; exact z.norm_le_one,
+    fun h ↦ ⟨Padic.lift x h, by rw [PadicInt.algebraMap_apply, PadicInt.coe_lift]⟩⟩
+
+/-- A rational number is a `p`-adic integer exactly when its `p`-adic valuation is nonnegative. -/
+theorem isInteger_ratCast_iff {q : ℚ} :
+    IsLocalization.IsInteger ℤ_[p] (q : ℚ_[p]) ↔ 0 ≤ padicValRat p q := by
+  have h := Padic.norm_ratCast_le_zpow_neg_iff (p := p) (q := q) (N := 0)
+  rw [neg_zero, zpow_zero] at h
+  rw [isInteger_iff_norm_le_one, h, or_iff_right_iff_imp]
+  rintro rfl
+  simp
 
 open Polynomial in
 /-- Evaluating an integer polynomial, with coefficients cast to `ℚ`, at an element of `ℤ_[p]`

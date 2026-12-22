@@ -48,7 +48,8 @@ multiplicatively.
 * `TauCeti.ClassFieldTheory.mem_rayClassField_of_pow_eq_one`: `μ_n ⊆ K_𝔪` when `(n) ∣ 𝔪` and `𝔪`
   carries every real place.
 * `TauCeti.ClassFieldTheory.mem_rayClassField_spanNat_of_pow_eq_one`: `μ_n ⊆ K_(n)` for a totally
-  complex field.
+  complex field; in particular `K_(n)` has a primitive `n`-th root of unity
+  (`TauCeti.ClassFieldTheory.exists_isPrimitiveRoot_rayClassField_spanNat`).
 * `TauCeti.ClassFieldTheory.rayClassArtinEquiv_idealClass_apply_of_pow_eq_one`: the Artin symbol
   of `𝔞` raises `n`-th roots of unity in `K_𝔪` to the power `𝔑𝔞`.
 
@@ -163,6 +164,15 @@ theorem mem_rayClassField_spanNat_of_pow_eq_one [IsTotallyComplex K] [NeZero n]
     {ζ : SeparableClosure K} (hζ : ζ ^ n = 1) : ζ ∈ rayClassField (Modulus.spanNat K n) :=
   mem_rayClassField_of_pow_eq_one (Modulus.spanNat_finitePart (K := K) n).le
     (fun w ↦ absurd w.property (not_isReal_of_isTotallyComplex w.val)) hζ
+
+variable (K n) in
+/-- The ray class field of `(n)` of a totally complex field contains a primitive `n`-th root of
+unity. -/
+theorem exists_isPrimitiveRoot_rayClassField_spanNat [IsTotallyComplex K] [NeZero n] :
+    ∃ ζ : rayClassField (Modulus.spanNat K n), IsPrimitiveRoot ζ n := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (SeparableClosure K) n
+  exact ⟨⟨ζ, mem_rayClassField_spanNat_of_pow_eq_one hζ.pow_eq_one⟩,
+    hζ.of_map_of_injective (f := (rayClassField (Modulus.spanNat K n)).val) Subtype.val_injective⟩
 
 /-- The Artin symbol of a prime `𝔭` outside the support of `𝔪` raises `n`-th roots of unity of
 `K_𝔪` to the power `𝔑𝔭`: it is an arithmetic Frobenius at `𝔭`. -/
