@@ -28,7 +28,11 @@ The extended kernel is spanned by the tensors `1 ⊗ x` (`toSubmodule_baseChange
 Let `f : M → N` be linear over `R`, and let `V` be a point of `M` over `R` and `V'` a point of
 `N` over `A` of the same quotient rank. Suppose the kernel of `V'` contains `f(V)`. If the map
 `A ⊗[R] M → N` induced by `f` is surjective, the kernel is the span of `f(V)`
-(`toSubmodule_eq_span_of_span_le`). If this map is bijective, `f` restricts to a base change
+(`toSubmodule_eq_span_of_span_le`). Over any further `A`-algebra `C`, the inverse image of the
+extended kernel of `V'` along `C ⊗[R] M → C ⊗[A] N` is the extended kernel of `V`
+(`toSubmodule_baseChange_eq_comap_of_span_le`).
+
+If `A ⊗[R] M → N` is bijective, `f` restricts to a base change
 `V → V'` (`IsBaseChange.exists_isBaseChange_restrict_of_span_le`). Extending `V'`
 to any `A`-algebra `C` and cancelling `f` gives the extension of `V` to `C`
 (`IsBaseChange.grassmannianEquiv_baseChange_of_span_le`). For `C = A`, cancelling `f` is
@@ -113,6 +117,30 @@ theorem toSubmodule_baseChange_eq_span (P : G(k, M; R)) :
 variable {N : Type*} [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
   {f : M →ₗ[R] N}
 
+/-- If `A ⊗[R] M → N` is surjective and `f(V) ⊆ V'` for kernels of the same corank,
+then over any further `A`-algebra `C` the extension of `V` is the inverse image of the
+extension of `V'` along the map `C ⊗[R] M → C ⊗[A] N` sending `c ⊗ x` to `c ⊗ f x`. -/
+theorem toSubmodule_baseChange_eq_comap_of_span_le (hf : Function.Surjective (f.liftBaseChange A))
+    {V : G(k, M; R)} {V' : G(k, N; A)}
+    (h : Submodule.span A (f '' V.toSubmodule) ≤ V'.toSubmodule) (C : Type*) [CommRing C]
+    [Algebra A C] [Algebra R C] [IsScalarTower R A C] :
+    (V.baseChange C).toSubmodule = (V'.baseChange C).toSubmodule.comap
+      ((f.liftBaseChange A).baseChange C ∘ₗ
+        (AlgebraTensorModule.cancelBaseChange R A C C M).symm.toLinearMap) := by
+  -- Pulling back the quotient along this surjection preserves its rank.
+  rw [← toSubmodule_comap _ _ (by
+    rw [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+    exact ((f.liftBaseChange A).baseChange_surjective C hf).comp (LinearEquiv.surjective _))]
+  apply congrArg toSubmodule
+  apply eq_of_le
+  rw [toSubmodule_comap, toSubmodule_baseChange, Submodule.baseChange_le_iff_le_comap]
+  intro x hx
+  simp only [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    AlgebraTensorModule.cancelBaseChange_symm_tmul, LinearMap.baseChange_tmul,
+    LinearMap.liftBaseChange_one_tmul, toSubmodule_baseChange]
+  exact Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.span_image_le_iff.mp h x hx)
+
 /-- Suppose the comparison `A ⊗[R] M → N` induced by `f` is surjective. If the kernel of a
 point `V'` of `N` over `A` contains the image of the kernel of a point `V` of `M` over `R` of the
 same quotient rank, then it is the `A`-span of that image. -/
@@ -124,11 +152,12 @@ theorem toSubmodule_eq_span_of_span_le (hf : Function.Surjective (f.liftBaseChan
   have him : (V.baseChange A).toSubmodule.map F = Submodule.span A (f '' V.toSubmodule) := by
     rw [toSubmodule_baseChange_eq_span, Submodule.map_span, Set.image_image]
     simp only [F, TensorProduct.mk_apply, LinearMap.liftBaseChange_tmul, one_smul]
-  -- Pull the quotient back along the surjection. Its rank is unchanged.
-  have he : V.baseChange A = V'.comap F hf := eq_of_le (by
-    rw [toSubmodule_comap, ← Submodule.map_le_iff_le_comap, him]
-    exact h)
-  rw [← him, he, toSubmodule_comap, Submodule.map_comap_eq_of_surjective hf]
+  -- At C = A the comparison is F followed by the inverse of the unit isomorphism.
+  have he := toSubmodule_baseChange_eq_comap_of_span_le hf h A
+  rw [AlgebraTensorModule.baseChange_comp_cancelBaseChange_symm_self, Submodule.comap_comp] at he
+  rw [← Submodule.map_equiv_eq_comap_symm, ← LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    grassmannianCongr_lid_baseChange] at he
+  rw [← him, he, Submodule.map_comap_eq_of_surjective hf]
 
 /-- If the kernel of `V'` contains the image of the kernel of `V` under a base change `f`
 and the quotient ranks agree, then `f` restricts to a base change of the kernels. -/

@@ -65,6 +65,10 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   its weight is unique.
 * `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`,
   `TauCeti.IsWeilNumber.multiset_prod`: weights add under products and are negated by inverses.
+* `TauCeti.IsWeilNumber.abs_coeff_zero_minpoly`: the constant coefficient of the minimal
+  polynomial of a Weil `q`-number of weight `n` and degree `d` has absolute value `q ^ (n d / 2)`.
+* `TauCeti.isWeilNumber_ratCast_iff`: a rational number `r` is a Weil `q`-number of weight `n`
+  exactly when `1 < q` and `|r| = q ^ (n / 2)`.
 * `TauCeti.isWeilNumber_inv_iff`: `α⁻¹` is a Weil `q`-number of weight `n` if and only if `α` is
   one of weight `-n`.
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
@@ -315,6 +319,32 @@ theorem multiset_prod {s : Multiset K} (hq : 1 < q) (hs : ∀ α ∈ s, IsWeilNu
     exact (hs a (Multiset.mem_cons_self a s)).mul
       (ih fun α hα ↦ hs α (Multiset.mem_cons_of_mem hα))
 
+/-- The constant coefficient of the minimal polynomial over `ℚ` of a Weil `q`-number `α` of weight
+`n` has absolute value `q ^ (n d / 2)`, where `d` is the degree of `α`. Up to sign this coefficient
+is the norm of `α` from `ℚ(α)` to `ℚ`, the product of the complex conjugates of `α`. -/
+theorem abs_coeff_zero_minpoly (h : IsWeilNumber q n α) :
+    |((minpoly ℚ α).coeff 0 : ℝ)| = q ^ ((n * (minpoly ℚ α).natDegree : ℝ) / 2) := by
+  have hm : (minpoly ℚ α).Monic := minpoly.monic h.isIntegral
+  have hroots : ((minpoly ℚ α).aroots ℂ).map (‖·‖) =
+      Multiset.replicate (minpoly ℚ α).natDegree (q ^ ((n : ℝ) / 2)) := by
+    refine Multiset.eq_replicate.mpr ⟨?_, ?_⟩
+    · rw [Multiset.card_map, IsAlgClosed.card_aroots_eq_natDegree]
+    · simp only [Multiset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+      exact fun z hz ↦ h.norm_eq_of_mem_aroots hz
+  -- The constant coefficient, read in `ℂ`.
+  have hcoeff : |((minpoly ℚ α).coeff 0 : ℝ)| =
+      ‖((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0‖ := by
+    simp [coeff_map]
+  -- The constant coefficient of a monic split polynomial is, up to sign, the product of its roots.
+  have hprod : ‖((minpoly ℚ α).map (algebraMap ℚ ℂ)).coeff 0‖ =
+      (((minpoly ℚ α).aroots ℂ).map (‖·‖)).prod := by
+    rw [(IsAlgClosed.splits _).coeff_zero_eq_prod_roots_of_monic (hm.map _), norm_mul,
+      Multiset.norm_prod, aroots_def]
+    simp
+  rw [hcoeff, hprod, hroots, Multiset.prod_replicate, ← Real.rpow_mul_natCast h.pos.le]
+  congr 1
+  ring
+
 /-- The complex conjugate of the image of a Weil `q`-number `α` of weight `n` under a field
 embedding `σ` into `ℂ` is `q ^ n / σ α`. -/
 theorem conj_apply (h : IsWeilNumber q n α) (σ : K →+* ℂ) :
@@ -347,13 +377,18 @@ of weight `-n`. -/
 theorem isWeilNumber_inv_iff : IsWeilNumber q n α⁻¹ ↔ IsWeilNumber q (-n) α :=
   ⟨fun h ↦ by simpa only [inv_inv] using h.inv, fun h ↦ by simpa only [neg_neg] using h.inv⟩
 
+/-- A rational number `r` is a Weil `q`-number of weight `n` exactly when `1 < q` and
+`|r| = q ^ (n / 2)`: its only conjugate is `r` itself. -/
+theorem isWeilNumber_ratCast_iff {r : ℚ} :
+    IsWeilNumber q n (r : K) ↔ 1 < q ∧ |(r : ℝ)| = q ^ ((n : ℝ) / 2) := by
+  rw [← map_ratCast (algebraMap ℚ K), isWeilNumber_map_iff, isWeilNumber_iff_forall_norm_apply_eq]
+  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h σ ↦ ?_⟩
+  · simpa using h (Rat.castHom ℂ)
+  · simpa using h
+
 /-- A rational number `q > 1` is a Weil `q`-number of weight `2`. -/
-theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (q : K) := by
-  refine IsWeilNumber.of_aeval_eq_zero (P := X - C q) (by exact_mod_cast hq) (X_sub_C_ne_zero q)
-    (by simp) fun z hz ↦ ?_
-  rw [aroots_X_sub_C, Multiset.mem_singleton] at hz
-  rw [hz, eq_ratCast, Complex.norm_ratCast]
-  norm_num [(zero_lt_one.trans hq).le]
+theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (q : K) :=
+  isWeilNumber_ratCast_iff.mpr ⟨by exact_mod_cast hq, by norm_num [(zero_lt_one.trans hq).le]⟩
 
 /-- If `q > 1` is rational, then `q ^ k` is a Weil `q`-number of weight `2 * k` for every integer
 `k`. -/

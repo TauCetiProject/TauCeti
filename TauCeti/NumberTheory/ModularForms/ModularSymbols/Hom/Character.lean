@@ -166,7 +166,7 @@ theorem sub_neg_one_pow_smul_eq_zero_of_mem_symbCharSpace {k : ℕ}
   have hD := DFunLike.congr_fun (congrArg Subtype.val he) D
   simp only [Submodule.coe_smul, AddMonoidHom.smul_apply] at hD
   rw [Submodule.coe_smul, AddMonoidHom.smul_apply, sub_smul, hD, sub_self,
-    Submodule.coe_zero, AddMonoidHom.zero_apply]
+    Submodule.coe_zero, zero_apply]
 
 /-- The character space vanishes if the parity difference acts injectively on symbols,
 for instance if it is a unit. -/

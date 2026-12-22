@@ -45,6 +45,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
   invertible.
 * `Matrix.isFixedPt_jacobiMatrix_iff`: the fixed points of the Jacobi map are the solutions of
   `A *ᵥ x = b`.
+* `Matrix.jacobiMatrix_map`, `Matrix.sorMatrix_map`: a local ring homomorphism applied entrywise,
+  such as the coercion of real to complex matrices, commutes with the iteration matrices.
 * `Matrix.jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart`: the Jacobi
   matrix is `-(D⁻¹ * L + D⁻¹ * U)` when the diagonal entries of `A` are units.
 * `Matrix.sorMatrix A ω`, `Matrix.sorIterate A ω b x₀`: the SOR iteration matrix and the SOR
@@ -167,6 +169,16 @@ theorem jacobiMatrix_eq_nonsing_inv_mul_sub {A : Matrix ι ι R} (hD : IsUnit (d
     jacobiMatrix A = (diagonal A.diag)⁻¹ * (diagonal A.diag - A) := by
   rw [jacobiMatrix_def, inv_mul_eq_one_sub_inv_mul (sub_sub_cancel _ A).symm hD, sub_sub_cancel]
 
+/-- A local ring homomorphism applied entrywise commutes with the Jacobi matrix. For instance,
+the Jacobi matrix of a real matrix, viewed as a complex matrix, is the Jacobi matrix of the
+complex matrix. -/
+@[simp]
+theorem jacobiMatrix_map {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    [IsLocalHom f] (A : Matrix ι ι R) : (jacobiMatrix A).map f = jacobiMatrix (A.map f) := by
+  rw [jacobiMatrix_def, jacobiMatrix_def, Matrix.map_sub _ (map_sub f),
+    Matrix.map_one _ (map_zero f) (map_one f), Matrix.map_mul, map_nonsing_inv,
+    diagonal_map (map_zero f), diag_map, Function.comp_def]
+
 /-- If the diagonal entries of `A` are units, the fixed points of the Jacobi map
 `x ↦ jacobiMatrix A *ᵥ x + D⁻¹ *ᵥ b` are exactly the solutions of `A *ᵥ x = b`. -/
 theorem isFixedPt_jacobiMatrix_iff {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i))
@@ -255,6 +267,16 @@ theorem sorIterate_succ (A : Matrix ι ι R) (ω : R) (b x₀ : ι → R) (k : �
 theorem sorMatrix_zero {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) : sorMatrix A 0 = 1 := by
   rw [sorMatrix]
   simpa using nonsing_inv_mul _ (isUnit_det_diagonal_diag hA)
+
+/-- A local ring homomorphism applied entrywise commutes with the SOR matrix, the relaxation
+parameter being mapped too. -/
+@[simp]
+theorem sorMatrix_map {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    [IsLocalHom f] (A : Matrix ι ι R) (ω : R) :
+    (sorMatrix A ω).map f = sorMatrix (A.map f) (f ω) := by
+  rw [sorMatrix_def, sorMatrix_def, Matrix.map_mul, map_nonsing_inv]
+  congr 2 <;> ext i j <;> by_cases h : i = j <;>
+    simp [h, strictLowerPart_apply, strictUpperPart_apply, apply_ite f]
 
 end SOR
 

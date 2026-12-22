@@ -28,7 +28,9 @@ for the measure `|y - x| dμ(x)`, the *Christoffel transform* of `μ` (DLMF 18.2
 ## Main results
 
 * `kernelPolynomial_succ`: DLMF 18.2.16.
-* `pairing_kernelPolynomial_of_natDegree_le`: the reproducing property.
+* `pairing_kernelPolynomial_of_natDegree_le_of_lt_encard`,
+  `pairing_kernelPolynomial_of_natDegree_le`: the reproducing property.
+* `eq_kernelPolynomial_of_pairing`: uniqueness of the kernel polynomial from its pairings.
 * `sq_eval_le_cdKernel_self_mul_pairing`, `sq_eval_eq_cdKernel_self_mul_pairing_iff`: the bound on
   `q(y)²` and its equality case.
 * `inv_cdKernel_self_le`, `isGreatest_sq_eval`: the extremal property of the Christoffel function,
@@ -101,14 +103,39 @@ theorem coeff_kernelPolynomial (μ : Measure ℝ) (hp : ∀ ℓ ≤ n, (p ℓ).n
 
 /-! ### The extremal property of the Christoffel function -/
 
+/-- **Reproducing property (finite support).** For a measure `μ` with finite moments and an
+orthogonal system `p`, pairing a polynomial `q` of degree at most `n` and strictly less than the
+cardinality of the support of `μ` with the kernel polynomial `q_n` at `y` evaluates `q` at `y`. -/
+theorem pairing_kernelPolynomial_of_natDegree_le_of_lt_encard
+    (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) (hp : IsOrthogonal μ p)
+    (hq : q.natDegree ≤ n) (hcard : (q.natDegree : ℕ∞) < μ.support.encard) (y : ℝ) :
+    pairing μ q (kernelPolynomial μ p y n) = q.eval y := by
+  rw [pairing_def]
+  simp only [eval_kernelPolynomial, cdKernel_comm μ p n _ y]
+  exact integral_mul_cdKernel_of_natDegree_le_of_lt_encard hint hp hq hcard y
+
 /-- **Reproducing property.** Pairing a polynomial of degree at most `n` with the kernel polynomial
 `q_n` at `y` evaluates it at `y`. -/
 theorem pairing_kernelPolynomial_of_natDegree_le (hμ : IsOrthogonalityMeasure μ)
     (hp : IsOrthogonal μ p) (hq : q.natDegree ≤ n) (y : ℝ) :
-    pairing μ q (kernelPolynomial μ p y n) = q.eval y := by
-  rw [pairing_def]
-  simp only [eval_kernelPolynomial, cdKernel_comm μ p n _ y]
-  exact integral_mul_cdKernel_of_natDegree_le hμ hp hq y
+    pairing μ q (kernelPolynomial μ p y n) = q.eval y :=
+  pairing_kernelPolynomial_of_natDegree_le_of_lt_encard hμ.integrable_pow hp hq
+    (by simp [hμ.encard_support]) y
+
+/-- **Uniqueness of the kernel polynomial.** For a measure `μ` with finite moments and an
+orthogonal system `p`, a polynomial `q` of degree at most `n` and strictly less than the
+cardinality of the support of `μ` that satisfies `⟨q, p_i⟩ = p_i(y)` for every `i ≤ n` equals
+the kernel polynomial `kernelPolynomial μ p y n`. -/
+theorem eq_kernelPolynomial_of_pairing
+    (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) (hp : IsOrthogonal μ p)
+    (hq : q.natDegree ≤ n) (hcard : (q.natDegree : ℕ∞) < μ.support.encard) {y : ℝ}
+    (hpair : ∀ i ≤ n, pairing μ q (p i) = (p i).eval y) :
+    q = kernelPolynomial μ p y n := by
+  rw [eq_sum_pairing_of_natDegree_lt hint hp hcard, kernelPolynomial_def]
+  refine (sum_subset (range_subset_range.2 (Nat.succ_le_succ hq)) fun i _ hni ↦ ?_).trans
+    (sum_congr rfl fun i hi ↦ by rw [hpair i (mem_range_succ_iff.1 hi)])
+  rw [pairing_comm, hp.pairing_eq_zero_of_natDegree_lt hint
+    (Nat.lt_of_succ_le (not_lt.1 (mem_range.not.1 hni))), zero_div, C_0, zero_mul]
 
 /-- The squared norm of the kernel polynomial at `y` is `K_n(y, y)`, for an orthogonal system of
 a measure with finite moments. -/

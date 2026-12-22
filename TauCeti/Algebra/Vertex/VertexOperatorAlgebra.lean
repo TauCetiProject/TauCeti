@@ -142,6 +142,12 @@ theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by
   simpa only [neg_add_cancel] using
     (A.field_ncoeff_zero_field_conformalVector_apply v).trans (A.field_translation v).symm
 
+/-- The translation operator raises the weight by one: `T V_d ⊆ V_{d+1}`. -/
+theorem translation_apply_mem_grading {d : ℤ} {v : V} (hv : v ∈ A.grading d) :
+    A.translation v ∈ A.grading (d + 1) := by
+  have h := (A.hasWeight_field hv).map_mem (-2) A.vacuum_mem_grading_zero
+  rwa [← A.translation_apply, show (0 : ℤ) + d - -2 - 1 = d + 1 by ring] at h
+
 
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms

@@ -146,8 +146,8 @@ theorem closedFormHomologyPeriod_mul_integralTopForm_comm
     rw [← exactCompactlySupportedForms_eq_exactForms]
     exact (mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero o (hcs _)).2 hθ
   have h := DFunLike.congr_fun (closedFormHomologyPeriod_eq_zero_of_mem_exactForms θ hex) c
-  simp only [θ, closedFormHomologyPeriod_sub, closedFormHomologyPeriod_smul, AddMonoidHom.sub_apply,
-    AddMonoidHom.smul_apply, smul_eq_mul, AddMonoidHom.zero_apply] at h
+  simp only [θ, closedFormHomologyPeriod_sub, closedFormHomologyPeriod_smul, sub_apply,
+    AddMonoidHom.smul_apply, smul_eq_mul, zero_apply] at h
   linarith
 
 end Proportional

@@ -85,7 +85,7 @@ theorem apply_mem_eigenPart_of_commute_mod [FiniteDimensional K E]
   let W := A.eigenPart S (· ≠ r)
   have hw := eigenPart_mem_invtSubmodule hs (· ≠ r)
   suffices W ≤ W.comap u from fun _ hv ↦ this hv
-  apply le_of_forall_mem_eigenspace h hw
+  apply le_of_forall_mem_eigenspace (le_top.trans h.ge) hw
   intro a x hx he
   rw [Submodule.mem_comap]
   by_cases ha : a = r

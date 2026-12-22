@@ -139,6 +139,13 @@ theorem measurableSet_dyadicCube [Countable ι] (k : ℤ) (m : ι → ℤ) :
   rw [dyadicCube_eq_pi]
   exact MeasurableSet.univ_pi fun _ => measurableSet_Ico
 
+/-- The level-`k` dyadic index map `x ↦ (⌊xᵢ / 2ᵏ⌋)ᵢ` is measurable. -/
+@[fun_prop]
+theorem measurable_dyadicIndex (k : ℤ) : Measurable (dyadicIndex (ι := ι) k) :=
+  .of_eval fun i => by
+    simp only [dyadicIndex_apply]
+    exact Int.measurable_floor.comp ((measurable_pi_apply i).div_const _)
+
 /-- The dyadic index of level `k + 1` is obtained from the one of level `k` by halving and rounding
 down: the parent of a dyadic cube. -/
 theorem dyadicIndex_add_one (k : ℤ) (x : ι → ℝ) :
@@ -380,6 +387,17 @@ theorem volume_dyadicCube_pos (k : ℤ) (m : ι → ℤ) : 0 < volume (dyadicCub
 theorem volume_dyadicCube_ne_top (k : ℤ) (m : ι → ℤ) : volume (dyadicCube k m) ≠ ∞ := by
   rw [volume_dyadicCube]
   exact ENNReal.ofReal_ne_top
+
+/-- The sum of the real volumes of a pairwise disjoint family of dyadic cubes equals the real
+volume of their union. -/
+theorem tsum_volume_real_dyadicCube {T : Set (ℤ × (ι → ℤ))}
+    (hdisj : T.PairwiseDisjoint (fun p => dyadicCube p.1 p.2)) :
+    (∑' p : T, volume.real (dyadicCube p.val.1 p.val.2)) =
+      volume.real (⋃ p ∈ T, dyadicCube p.1 p.2) := by
+  have h1 := measure_biUnion (μ := volume) (Set.to_countable T) hdisj
+    (fun p _ => measurableSet_dyadicCube p.1 p.2)
+  rw [Measure.real_def, h1, ENNReal.tsum_toReal_eq (fun p => volume_dyadicCube_ne_top _ _)]
+  rfl
 
 /-- Passing to the next dyadic level multiplies the volume of a cube by `2ⁿ`. -/
 theorem volume_dyadicCube_add_one (k : ℤ) (m m' : ι → ℤ) :

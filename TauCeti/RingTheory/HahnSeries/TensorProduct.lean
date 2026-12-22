@@ -123,7 +123,7 @@ theorem tensorProductToHahnModule_bijective_of_basis {ι : Type*} [Finite ι]
              exact HahnSeries.map_add (b.coord i).toAddMonoidHom }
   have right : Function.RightInverse inv (tensorProductToHahnModule Γ R V) := by
     intro x
-    simp only [inv, AddMonoidHom.finsetSum_apply, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
+    simp only [inv, sum_apply, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
       map_sum, tensorProductToHahnModule_tmul]
     exact sum_map_coord_smul_single b x
   have left : Function.LeftInverse inv (tensorProductToHahnModule Γ R V) := by
@@ -135,7 +135,7 @@ theorem tensorProductToHahnModule_bijective_of_basis {ι : Type*} [Finite ι]
             b.repr v i • f := by
         ext g
         simp [smul_eq_mul, mul_comm]
-      simp only [inv, AddMonoidHom.finsetSum_apply, AddMonoidHom.coe_mk, ZeroHom.coe_mk, hc,
+      simp only [inv, sum_apply, AddMonoidHom.coe_mk, ZeroHom.coe_mk, hc,
         smul_tmul, ← tmul_sum, b.sum_repr]
     | add z w hz hw => simp only [map_add, hz, hw]
   exact ⟨left.injective, right.surjective⟩

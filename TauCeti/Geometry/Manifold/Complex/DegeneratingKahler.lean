@@ -56,6 +56,12 @@ theorem degeneratingKahlerForm_zero_left :
     degeneratingKahlerForm 0 κ t = t • κ :=
   degeneratingKahlerForm_def.trans (zero_add _)
 
+/-- For `χ = κ`, the background is `(1 + t) κ`. -/
+@[simp]
+theorem degeneratingKahlerForm_self :
+    degeneratingKahlerForm κ κ t = (1 + t) • κ := by
+  rw [degeneratingKahlerForm_def, add_smul, one_smul]
+
 /-- The spectrum of a scaled reference form has every entry equal to the scale. -/
 theorem Compatible.relEigenvalueFunction_degeneratingKahlerForm_zero_left
     (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) (x : X) :
@@ -131,14 +137,13 @@ theorem degeneratingKahlerVolume_zero :
 @[simp]
 theorem degeneratingKahlerVolume_zero_left :
     degeneratingKahlerVolume 0 κ t = t ^ finrank ℂ E * formPowIntegral κ 1 := by
-  simp only [degeneratingKahlerVolume_def, degeneratingKahlerForm_zero_left, formPowIntegral_def,
-    Pi.one_apply, one_smul]
-  have hwedge : (fun x ↦ (SmoothForm.wedgePow (t • κ) (finrank ℂ E)).val x) =
-      t ^ finrank ℂ E • (SmoothForm.wedgePow κ (finrank ℂ E)).val := by
-    funext x
-    simp only [SmoothForm.wedgePow_apply, SmoothForm.smul_toRoughForm, Pi.smul_apply,
-      ContinuousAlternatingMap.wedgePow_smul]
-  rw [hwedge, integralTopForm_smul]
+  rw [degeneratingKahlerVolume_def, degeneratingKahlerForm_zero_left, formPowIntegral_smul]
+
+/-- For `χ = κ`, the volume of the background is `V_t = (1 + t)^n V`, where `V = ∫ κ^n`. -/
+@[simp]
+theorem degeneratingKahlerVolume_self :
+    degeneratingKahlerVolume κ κ t = (1 + t) ^ finrank ℂ E * formPowIntegral κ 1 := by
+  rw [degeneratingKahlerVolume_def, degeneratingKahlerForm_self, formPowIntegral_smul]
 
 omit [FiniteDimensional ℂ E] in
 /-- The relative spectral product of the background is at least `t^n` for `t ≥ 0`. -/
