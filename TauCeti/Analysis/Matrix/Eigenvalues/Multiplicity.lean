@@ -72,8 +72,8 @@ theorem finrank_pointSpectralSubspace_toEuclideanLin (hA : A.IsHermitian) (Ω : 
       Finset.card {i | hA.eigenvalues i ∈ Ω} := by
   rw [(isSymmetric_toEuclideanLin_iff.mpr hA).finrank_pointSpectralSubspace finrank_euclideanSpace,
     Set.ncard_eq_toFinset_card', ← Fintype.card_subtype,
-    hA.card_eigenvalues_eq_card_eigenvalues₀ (· ∈ Ω), Set.toFinset_ofPred]
-  -- `eigenvalues₀` is the `eigenvalues` of `toEuclideanLin A` for another proof of `IsSymmetric`
-  rfl
+    hA.card_eigenvalues_eq_card_eigenvalues₀ (· ∈ Ω), Set.toFinset_ofPred,
+    -- `eigenvalues₀` is defined as the `eigenvalues` of the symmetric operator `toEuclideanLin A`
+    eigenvalues₀]
 
 end Matrix.IsHermitian
