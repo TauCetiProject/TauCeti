@@ -19,6 +19,9 @@ functions, for example when forming time-product almost-everywhere equivalence c
 We prove monotonicity in the filtration, inclusion of the predictable sigma algebra, and
 inclusion in the ambient product sigma algebra when countably many initial intervals cover
 time. Restriction to a finite horizon is characterized by testing only earlier endpoints.
+The section at time `t` of a progressive set is an event known at time `t`, and its part over a
+measurable set of times up to `t` is measurable for the product of the Borel sets of time and the
+events known at time `t`.
 No measure, completion, or right continuity of the filtration is required.
 
 ## References
@@ -68,6 +71,46 @@ theorem measurable_inclusion_progressive (F : Filtration ι m) (t : ι) :
     Measurable[Subtype.instMeasurableSpace.prod (F t), F.progressive]
       (fun p : Iic t × Ω => ((p.1 : ι), p.2)) :=
   Measurable.of_le_map (iInf_le _ t)
+
+/-- The time coordinate is progressive. -/
+theorem measurable_fst_progressive (F : Filtration ι m) :
+    Measurable[F.progressive] (Prod.fst : ι × Ω → ι) :=
+  F.measurable_progressive_iff.2 fun _ => measurable_subtypeVal.comp measurable_fst
+
+/-- The section at time `t` of a progressive set is an event known at time `t`. -/
+theorem _root_.MeasurableSet.preimage_prodMk_of_progressive {F : Filtration ι m}
+    {s : Set (ι × Ω)} (hs : MeasurableSet[F.progressive] s) (t : ι) :
+    MeasurableSet[F t] (Prod.mk t ⁻¹' s) :=
+  @measurable_prodMk_left _ _ _ (F t) (⟨t, le_rfl⟩ : Iic t) _
+    (F.measurableSet_progressive_iff.1 hs t)
+
+/-- The part of a progressive set over a measurable set `J` of times up to `t` is measurable
+for the product of the sigma algebra of `ι` and `F t`. This applies to the intervals `Iic t`,
+`Iio t`, `Icc s t` and `Ico s t`. -/
+theorem _root_.MeasurableSet.inter_prod_univ_of_progressive {F : Filtration ι m}
+    {s : Set (ι × Ω)} (hs : MeasurableSet[F.progressive] s) {t : ι} {J : Set ι}
+    (hJ : MeasurableSet J) (hJt : J ⊆ Iic t) :
+    MeasurableSet[(inferInstance : MeasurableSpace ι).prod (F t)] (s ∩ J ×ˢ univ) := by
+  have he : (Subtype.instMeasurableSpace.prod (F t) : MeasurableSpace (Iic t × Ω)) =
+      ((inferInstance : MeasurableSpace ι).prod (F t)).comap
+        (fun p : Iic t × Ω => ((p.1 : ι), p.2)) := by
+    simp only [MeasurableSpace.prod, Subtype.instMeasurableSpace, MeasurableSpace.comap_sup,
+      MeasurableSpace.comap_comp, Function.comp_def]
+  obtain ⟨u, hu, hus⟩ := he ▸ F.measurableSet_progressive_iff.1 hs t
+  have hsu : s ∩ J ×ˢ univ = u ∩ J ×ˢ univ := by
+    ext ⟨r, ω⟩
+    simp only [mem_inter_iff, mem_prod, mem_univ, and_true, and_congr_left_iff]
+    exact fun hr ↦ (Set.ext_iff.1 hus (⟨r, hJt hr⟩, ω)).symm
+  rw [hsu]
+  exact hu.inter (@MeasurableSet.prod _ _ _ (F t) _ _ hJ MeasurableSet.univ)
+
+/-- The set of points at which a progressive process takes its value in a measurable set is
+progressive. -/
+theorem _root_.MeasureTheory.IsProgressive.measurableSet_progressive_preimage
+    {F : Filtration ι m} [MeasurableSpace E] {X : ι → Ω → E} (hX : IsProgressive F X)
+    {s : Set E} (hs : MeasurableSet s) :
+    MeasurableSet[F.progressive] {p : ι × Ω | X p.1 p.2 ∈ s} :=
+  (F.measurable_progressive_iff (f := Function.uncurry X)).2 hX hs
 
 /-- Enlarging the filtration enlarges its progressive sigma algebra. -/
 theorem progressive_mono {F G : Filtration ι m} (h : F ≤ G) :
