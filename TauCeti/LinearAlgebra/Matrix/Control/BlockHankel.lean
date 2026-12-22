@@ -34,13 +34,9 @@ characterization of the sequences that have a realization.
 
 * `TauCeti.blockHankelMatrix M s t`: the block Hankel matrix with `s` block rows and `t` block
   columns of a sequence `M` of matrices.
-* `Matrix.extendedCtrbMatrix A B t`: the extended controllability matrix
-  `[B, A B, …, A ^ (t - 1) B]`.
 
 ## Main results
 
-* `Matrix.extendedCtrbMatrix_card`: with `Fintype.card n` block columns the extended
-  controllability matrix is `Matrix.ctrbMatrix`.
 * `Matrix.transpose_extendedCtrbMatrix_mul_pow_mul_extendedCtrbMatrix`: the factorization
   `O_s * A ^ j * R_t` of the block Hankel matrix of `k ↦ C * A ^ (k + j) * B`, with the special
   cases `Matrix.transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix` (`j = 0`) and
@@ -97,43 +93,9 @@ namespace Matrix
 
 variable {R : Type*} {m n p : Type*} [Fintype n] [DecidableEq n]
 
-section Semiring
-
-variable [Semiring R]
-
-/-- The extended controllability matrix `[B, A B, …, A ^ (t - 1) B]` of `(A, B)` with `t` block
-columns: its column `(k, j)` is column `j` of `A ^ k * B`. With `t = Fintype.card n` it is
-`Matrix.ctrbMatrix A B` (`Matrix.extendedCtrbMatrix_card`). The transpose of
-`extendedCtrbMatrix Aᵀ Cᵀ s` stacks `C, C A, …, C A ^ (s - 1)`. -/
-def extendedCtrbMatrix (A : Matrix n n R) (B : Matrix n m R) (t : ℕ) : Matrix n (Fin t × m) R :=
-  of fun i kj => (A ^ (kj.1 : ℕ) * B) i kj.2
-
-@[simp]
-theorem extendedCtrbMatrix_apply (A : Matrix n n R) (B : Matrix n m R) (t : ℕ) (i : n)
-    (k : Fin t) (j : m) : extendedCtrbMatrix A B t i (k, j) = (A ^ (k : ℕ) * B) i j :=
-  (rfl)
-
-end Semiring
-
 section CommSemiring
 
 variable [CommSemiring R]
-
-/-- With `Fintype.card n` block columns, the extended controllability matrix is the
-controllability matrix. -/
-theorem extendedCtrbMatrix_card (A : Matrix n n R) (B : Matrix n m R) :
-    extendedCtrbMatrix A B (Fintype.card n) = ctrbMatrix A B := by
-  ext i ⟨k, j⟩
-  simp
-
-/-- The entry `(k, i), j` of the transpose of the extended controllability matrix of `(Aᵀ, Cᵀ)`
-is the corresponding entry of `C * A ^ k`. It is a pre-simp lemma, so that `simp` uses it before
-`transpose_apply` unfolds the transpose. -/
-@[simp↓]
-theorem transpose_extendedCtrbMatrix_apply (A : Matrix n n R) (C : Matrix p n R) (s : ℕ)
-    (k : Fin s) (i : p) (j : n) :
-    (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ (k, i) j = (C * A ^ (k : ℕ)) i j := by
-  simp [← transpose_pow, ← transpose_mul]
 
 /-- **Factorization of block Hankel matrices.** The block Hankel matrix of the Markov sequence
 `k ↦ C * A ^ (k + j) * B` is `O_s * A ^ j * R_t`, where `R_t = extendedCtrbMatrix A B t` and

@@ -28,8 +28,11 @@ rank `N`.
 
 * `Matrix.reachableSubspace A B`: the supremum over `k : ℕ` of the column spaces of `A ^ k * B`.
 * `Matrix.IsControllable A B`: the reachable subspace is `⊤`.
-* `Matrix.ctrbMatrix A B`: the controllability matrix, whose column `(k, j)` is column `j` of
-  `A ^ k * B`, for `k < Fintype.card n`.
+* `Matrix.extendedCtrbMatrix A B t`: the extended controllability matrix
+  `[B, A B, …, A ^ (t - 1) B]` with `t` block columns, whose column `(k, j)` is column `j` of
+  `A ^ k * B`, for `k < t`.
+* `Matrix.ctrbMatrix A B`: the controllability matrix, the extended controllability matrix with
+  `Fintype.card n` block columns.
 
 ## Main results
 
@@ -57,6 +60,26 @@ namespace Matrix
 
 variable {R K : Type*} {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m]
 
+section Semiring
+
+variable [Semiring R]
+
+omit [Fintype m] in
+/-- The extended controllability matrix `[B, A B, …, A ^ (t - 1) B]` of `(A, B)` with `t` block
+columns: its column `(k, j)` is column `j` of `A ^ k * B`. With `t = Fintype.card n` it is
+`Matrix.ctrbMatrix A B` (`Matrix.extendedCtrbMatrix_card`). The transpose of
+`extendedCtrbMatrix Aᵀ Cᵀ s` stacks `C, C A, …, C A ^ (s - 1)`. -/
+def extendedCtrbMatrix (A : Matrix n n R) (B : Matrix n m R) (t : ℕ) : Matrix n (Fin t × m) R :=
+  of fun i kj => (A ^ (kj.1 : ℕ) * B) i kj.2
+
+omit [Fintype m] in
+@[simp]
+theorem extendedCtrbMatrix_apply (A : Matrix n n R) (B : Matrix n m R) (t : ℕ) (i : n)
+    (k : Fin t) (j : m) : extendedCtrbMatrix A B t i (k, j) = (A ^ (k : ℕ) * B) i j :=
+  (rfl)
+
+end Semiring
+
 section CommSemiring
 
 variable [CommSemiring R] (A : Matrix n n R) (B : Matrix n m R)
@@ -79,15 +102,21 @@ theorem isControllable_iff : IsControllable A B ↔ reachableSubspace A B = ⊤ 
 
 /-- The controllability matrix `[B, A B, …, A ^ (N - 1) B]` of `(A, B)`, with
 `N = Fintype.card n` and columns indexed by pairs `(k, j)`: its column `(k, j)` is column `j` of
-`A ^ k * B`. -/
+`A ^ k * B`. It is the extended controllability matrix with `N` block columns. -/
 def ctrbMatrix : Matrix n (Fin (Fintype.card n) × m) R :=
-  of fun i kj => (A ^ (kj.1 : ℕ) * B) i kj.2
+  extendedCtrbMatrix A B (Fintype.card n)
+
+omit [Fintype m] in
+/-- With `Fintype.card n` block columns, the extended controllability matrix is the
+controllability matrix. -/
+theorem extendedCtrbMatrix_card : extendedCtrbMatrix A B (Fintype.card n) = ctrbMatrix A B :=
+  (rfl)
 
 omit [Fintype m] in
 @[simp]
 theorem ctrbMatrix_apply (i : n) (k : Fin (Fintype.card n)) (j : m) :
     ctrbMatrix A B i (k, j) = (A ^ (k : ℕ) * B) i j :=
-  (rfl)
+  extendedCtrbMatrix_apply A B _ i k j
 
 omit [Fintype m] in
 /-- Mapping the entries of the controllability matrix along a ring homomorphism gives the
@@ -99,14 +128,24 @@ theorem ctrbMatrix_map {S : Type*} [CommSemiring S] (f : R →+* S) :
   simp only [ctrbMatrix_apply, Matrix.map_apply, ← Matrix.map_pow, ← Matrix.map_mul]
 
 omit [Fintype m] in
+/-- The entry `(k, i), j` of the transpose of the extended controllability matrix of `(Aᵀ, Cᵀ)`
+is the corresponding entry of `C * A ^ k`. It is a pre-simp lemma, so that `simp` uses it before
+`transpose_apply` unfolds the transpose. -/
+@[simp↓]
+theorem transpose_extendedCtrbMatrix_apply {p : Type*} (A : Matrix n n R) (C : Matrix p n R)
+    (s : ℕ) (k : Fin s) (i : p) (j : n) :
+    (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ (k, i) j = (C * A ^ (k : ℕ)) i j := by
+  simp [← transpose_pow, ← transpose_mul]
+
+omit [Fintype m] in
 /-- The entry `(k, i), j` of the transposed controllability matrix is the corresponding entry of
 `C * A ^ k`. It is a pre-simp lemma, so that `simp` uses it before `transpose_apply`
 unfolds the transpose. -/
 @[simp↓]
 theorem transpose_ctrbMatrix_apply {p : Type*} (A : Matrix n n R) (C : Matrix p n R)
     (k : Fin (Fintype.card n)) (i : p) (j : n) :
-    (ctrbMatrix Aᵀ Cᵀ)ᵀ (k, i) j = (C * A ^ (k : ℕ)) i j := by
-  simp [ctrbMatrix_apply, ← transpose_pow, ← transpose_mul]
+    (ctrbMatrix Aᵀ Cᵀ)ᵀ (k, i) j = (C * A ^ (k : ℕ)) i j :=
+  transpose_extendedCtrbMatrix_apply A C _ k i j
 
 omit [Fintype m] in
 /-- Application of the transpose of the controllability matrix of `(Aᵀ, Cᵀ)` agrees with the

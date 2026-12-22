@@ -62,6 +62,8 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   its moments.
 * `TauCeti.dotProduct_hankelMatrix_mulVec`: the Hankel form `ξ ⬝ᵥ (hankelMatrix m n *ᵥ η)` is the
   value `L_m (p_ξ * p_η)` of the Riesz functional, for the polynomials `p_ξ = ∑_{i<n} ξᵢ Xⁱ`.
+* `TauCeti.rieszFunctional_mul_eq_zero_of_forall_X_pow`: a Riesz functional vanishing on every
+  `q * X ^ i` vanishes on all multiples of `q`.
 * `TauCeti.hankelDet_eq_zero_of_recurrence`: if `m` satisfies a linear recurrence of order `r`,
   the Hankel determinants of size greater than `r` vanish.
 * `TauCeti.rieszFunctional_charPoly_mul_eq_zero`: the Riesz functional of a solution of a linear
@@ -358,6 +360,15 @@ theorem dotProduct_hankelMatrix_mulVec (m : ℕ → R) {n : ℕ} (ξ η : Fin n 
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   ring
 
+/-- If the Riesz functional of `m` vanishes on `q * X ^ i` for every `i`, then it vanishes on
+every multiple of `q`. -/
+theorem rieszFunctional_mul_eq_zero_of_forall_X_pow {m : ℕ → R} {q : R[X]}
+    (h : ∀ i, rieszFunctional m (q * X ^ i) = 0) (r : R[X]) : rieszFunctional m (q * r) = 0 := by
+  induction r using Polynomial.induction_on' with
+  | add r r' hr hr' => rw [mul_add, map_add, hr, hr', add_zero]
+  | monomial i a =>
+    rw [← C_mul_X_pow_eq_monomial, mul_left_comm, ← smul_eq_C_mul, map_smul, h i, smul_zero]
+
 end Riesz
 
 section Recurrence
@@ -394,12 +405,10 @@ multiples of the characteristic polynomial `X ^ r - ∑_{i<r} cᵢ Xⁱ` of `E`:
 `m (j + r) = ∑_{i<r} cᵢ m (j + i)` says exactly that `L_m (E.charPoly * X ^ j) = 0`. -/
 theorem rieszFunctional_charPoly_mul_eq_zero {E : LinearRecurrence R} {m : ℕ → R}
     (hE : E.IsSolution m) (q : R[X]) : rieszFunctional m (E.charPoly * q) = 0 := by
-  induction q using Polynomial.induction_on' with
-  | add p q hp hq => rw [mul_add, map_add, hp, hq, add_zero]
-  | monomial j a =>
-    simp only [LinearRecurrence.charPoly, sub_mul, Finset.sum_mul, monomial_mul_monomial, map_sub,
-      map_sum, rieszFunctional_monomial, add_comm _ j, hE j, Finset.mul_sum]
-    exact sub_eq_zero.mpr (Finset.sum_congr rfl fun i _ => by ring)
+  refine rieszFunctional_mul_eq_zero_of_forall_X_pow (fun j => ?_) q
+  simp only [LinearRecurrence.charPoly, sub_mul, Finset.sum_mul, ← monomial_one_right_eq_X_pow,
+    monomial_mul_monomial, mul_one, map_sub, map_sum, rieszFunctional_monomial, one_mul,
+    add_comm _ j, hE j, sub_self]
 
 /-- **Flat Hankel sections are recursively generated.** If the Hankel section of size `k + 1` has
 the same rank as its leading section of size `k`, then its last column is a combination of the
@@ -510,13 +519,10 @@ theorem exists_linearRecurrence_of_rank_hankelMatrix_le {K : Type*} [Field K] {m
     exact hj hc.symm
   have hqdeg : q.natDegree ≤ ρ :=
     natDegree_sum_le_of_forall_le _ _ fun j _ => (natDegree_monomial_le _).trans (by omega)
-  have hq (r : K[X]) : rieszFunctional m (q * r) = 0 := by
-    induction r using Polynomial.induction_on' with
-    | add r r' hr hr' => rw [mul_add, map_add, hr, hr', add_zero]
-    | monomial i a =>
-      simp only [q, Finset.sum_mul, monomial_mul_monomial, map_sum, rieszFunctional_monomial]
-      rw [← mul_zero a, ← hβ i, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ => by ring_nf
+  have hq : ∀ r, rieszFunctional m (q * r) = 0 := rieszFunctional_mul_eq_zero_of_forall_X_pow
+    fun i => by
+      simp only [q, Finset.sum_mul, ← monomial_one_right_eq_X_pow, monomial_mul_monomial, mul_one,
+        map_sum, rieszFunctional_monomial, add_comm _ i, mul_comm (β _) (m _), hβ i]
   -- normalize `q` to a monic polynomial, the characteristic polynomial of the recurrence
   obtain ⟨E, hEo, hE⟩ :=
     LinearRecurrence.exists_charPoly_eq_of_monic (monic_mul_leadingCoeff_inv hq0)
