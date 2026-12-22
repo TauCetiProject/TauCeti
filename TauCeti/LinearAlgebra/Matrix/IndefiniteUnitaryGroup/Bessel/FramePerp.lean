@@ -21,6 +21,16 @@ subspace of the positive middle block.
 The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 (`New.Filling.disjoint_colSpan_frameImage`, `New.Filling.finrank_linkedX₀_add_one`) in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
+
+The coordinates of the combinations of the frame and of its image, read through the frame Gram
+matrix (`TauCeti.besselFrameMatrix_mulVec_apply_besselFrame`,
+`TauCeti.besselFrameMatrix_mulVec_comp_besselFrame`, `TauCeti.frameGram_mulVec_apply`,
+`TauCeti.star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero`), are adapted from
+`New.frameImage_one_mulVec`, `New.Filling.frameImage_one_conjTranspose_mulVec_ratGram`,
+`New.Filling.form_frameImage_one` and `New.Filling.frameProducts_mulVec`
+(`src/New/Spanning/Unfolding/BesselLevelStructure.lean`, `src/New/Spanning/Unfolding/Terms.lean`)
+in https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from lsernau/grh-lean.
 -/
 
 public section
@@ -65,6 +75,41 @@ and fills the remaining coordinates with zeros. -/
       Sum.elim (a ∘ Fin.castSucc) (Sum.elim (Sum.elim 0 (fun _ ↦ a (Fin.last ϱ))) 0) := by
   ext (i | (i | ⟨⟩) | i) <;>
     simp [mulVec, dotProduct, Fin.sum_univ_castSucc, BesselIndex.z, eq_comm]
+
+/-- The combination of the frame with coefficients `c` has coordinate `c b` at `f_b`. -/
+theorem besselFrameMatrix_mulVec_apply_besselFrame {K : Type*} [NonAssocSemiring K]
+    (c : Fin (ϱ + 1) → K) (b : Fin (ϱ + 1)) :
+    (besselFrameMatrix (κ := κ) *ᵥ c) (besselFrame b) = c b := by
+  induction b using Fin.lastCases <;> simp [BesselIndex.z]
+
+/-- A vector without `e*`-coordinates and without coordinates in `X₀` is a combination of the
+frame `f = (e₀, …, e_{ϱ-1}, z)`, with its own frame coordinates as coefficients. -/
+theorem besselFrameMatrix_mulVec_comp_besselFrame {K : Type*} [NonAssocSemiring K]
+    {y : BesselIndex ϱ κ → K} (hy : ∀ a : Fin ϱ, y (.inr (.inr a)) = 0)
+    (hy₀ : ∀ i : κ, y (.inr (.inl (.inl i))) = 0) :
+    besselFrameMatrix *ᵥ (y ∘ besselFrame) = y := by
+  ext (a | (i | ⟨⟩) | a) <;> simp [hy, hy₀, BesselIndex.z]
+
+/-- The entry `a` of `Z c`, for the frame Gram matrix `Z` of `γ`, is the entry at the frame index
+`f_a` of `J (γ f c)`: the product of `f_a` with the combination of `γ f` with coefficients `c`. -/
+theorem frameGram_mulVec_apply {K : Type*} [CommRing K] [Fintype κ]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)
+    (c : Fin (ϱ + 1) → K) (a : Fin (ϱ + 1)) :
+    (frameGram T γ *ᵥ c) a =
+      (splitGram ϱ T *ᵥ (γ *ᵥ (besselFrameMatrix *ᵥ c))) (besselFrame a) := by
+  rw [mulVec_mulVec, mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
+  simp [mulVec, dotProduct]
+
+/-- The norm of a vector without `e*`-coordinates, for the split form of `diag(1_κ, -N)`, is
+the norm of its part in `X₀` minus `N` times the norm of its `z`-coordinate. -/
+theorem star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero {K : Type*}
+    [CommRing K] [StarRing K] [Fintype κ] {N : K} {y : BesselIndex ϱ κ → K}
+    (hy : ∀ a : Fin ϱ, y (.inr (.inr a)) = 0) :
+    star y ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ y =
+      star (fun i : κ ↦ y (.inr (.inl (.inl i)))) ⬝ᵥ (fun i : κ ↦ y (.inr (.inl (.inl i)))) -
+        N * (star (y (BesselIndex.z ϱ κ)) * y (BesselIndex.z ϱ κ)) := by
+  simp [dotProduct, mulVec, Fintype.sum_sum_type, hy, Matrix.one_apply, BesselIndex.z]
+  ring
 
 /-- The joint matrix with the standard Bessel frame followed by its image under `γ`. -/
 def besselFramePairMatrix {K : Type*} [NonAssocSemiring K] [Fintype κ]
