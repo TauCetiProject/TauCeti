@@ -53,9 +53,9 @@ drops by exactly `arg (b / a)` when `v` turns from `a` to `b` through the angle 
 appears. With `z` the velocity of a piecewise regular planar curve, these describe the
 tangent-angle lift of the curve along its arcs and across its corners.
 
-These are the forms in which the argument principle is used to count zeros by following the
-argument of a function along a contour, as in the classical proof of the Riemann–von Mangoldt
-formula, where only the difference of the argument at two points of a path enters.
+The logarithmic-integral and winding-number identities are used to count zeros by following
+the argument of a function along a contour, as in the classical proof of the
+Riemann–von Mangoldt formula.
 
 ## References
 
@@ -171,91 +171,12 @@ theorem sub_eq_integral_realWindingIntegrand_add_arg_div_sub_arg_div {z W : ℝ 
     (hslit : ∀ t ∈ uIcc a b, W t / z t ∈ slitPlane) :
     θ b - θ a = (∫ t in a..b, realWindingIntegrand (z t) (deriv z t)) +
       (W b / z b).arg - (W a / z a).arg := by
-  have hne (t : ℝ) (ht : t ∈ uIcc a b) : W t ≠ 0 ∧ z t ≠ 0 :=
-    div_ne_zero_iff.mp (slitPlane_ne_zero (hslit t ht))
-  set u : ℝ → ℂ := fun t ↦ exp (I * θ t) / z t
-  have hu (t : ℝ) (ht : t ∈ uIcc a b) : u t = ((‖W t‖⁻¹ : ℝ) : ℂ) * (W t / z t) := by
-    have hW : (‖W t‖ : ℂ) ≠ 0 := ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hne t ht).1)
-    simp only [u]
-    nth_rw 2 [hlift t ht]
-    push_cast
-    field_simp
-  have hpos (t : ℝ) (ht : t ∈ uIcc a b) : 0 < ‖W t‖⁻¹ := inv_pos.mpr (norm_pos_iff.mpr (hne t ht).1)
-  have hus (t : ℝ) (ht : t ∈ uIcc a b) : u t ∈ slitPlane := by
-    rw [hu t ht]
-    exact TauCeti.ofReal_mul_mem_slitPlane (hpos t ht) (hslit t ht)
-  have harg (t : ℝ) (ht : t ∈ uIcc a b) : (u t).arg = (W t / z t).arg := by
-    rw [hu t ht, arg_ofReal_mul (hpos t ht)]
-  have huc : ContinuousOn u (uIcc a b) :=
-    ((continuous_exp.comp_continuousOn (continuousOn_const.mul
-      (continuous_ofReal.comp_continuousOn hθ)))).div hz.continuousOn fun t ht ↦ (hne t ht).2
-  have hψ : ContinuousOn (fun t ↦ θ t - (u t).arg) (uIcc a b) :=
-    hθ.sub fun t ht ↦ (continuousAt_arg (hus t ht)).comp_continuousWithinAt (huc t ht)
-  have hψlift (t : ℝ) (ht : t ∈ uIcc a b) :
-      z t = ‖z t‖ * exp (I * ((θ t - (u t).arg : ℝ) : ℂ)) := by
-    have hz0 := (hne t ht).2
-    have hnu : ‖u t‖ = ‖z t‖⁻¹ := by
-      simp only [u, norm_div, norm_exp_I_mul_ofReal, one_div]
-    have hpolar : u t = ((‖z t‖⁻¹ : ℝ) : ℂ) * exp (I * (u t).arg) := by
-      rw [← hnu, mul_comm I]
-      exact (norm_mul_exp_arg_mul_I (u t)).symm
-    have hzu : z t = exp (I * θ t) / u t := by
-      simp only [u]
-      field_simp
-    generalize (u t).arg = A at hpolar
-    rw [hzu, hpolar]
-    push_cast
-    rw [mul_sub, exp_sub]
-    field_simp
-    simp [norm_exp_I_mul_ofReal]
-  have h := hz.integral_realWindingIntegrand_eq_sub (fun t ht ↦ (hne t ht).2) hψ hψlift
-  rw [harg a left_mem_uIcc, harg b right_mem_uIcc] at h
-  linarith
+  have hne (t : ℝ) (ht : t ∈ uIcc a b) : z t ≠ 0 :=
+    (div_ne_zero_iff.mp (slitPlane_ne_zero (hslit t ht))).2
+  obtain ⟨ψ, hψ, hψlift⟩ := TauCeti.Contour.exists_continuousOn_eq_norm_mul_exp
+    (a := min a b) (b := max a b) hz.continuousOn hne
+  rw [hz.integral_realWindingIntegrand_eq_sub hne hψ hψlift]
+  exact TauCeti.Contour.sub_eq_sub_add_arg_div_sub_arg_div isPreconnected_Icc
+    left_mem_uIcc right_mem_uIcc hθ hψ hlift hψlift hslit
 
 end AbsolutelyContinuousOnInterval
-
-namespace Complex
-
-/-- **The jump of a principal argument at a corner.** As `v` turns from `a` to `b` through the
-angle `arg (b / a)`, the principal argument of `w / v` drops by exactly `arg (b / a)`, provided
-`w / v` stays in the slit plane along the way. -/
-theorem arg_div_sub_arg_div_eq_arg_div {w a b : ℂ} (hb : b ≠ 0)
-    (h : ∀ r ∈ Icc (0 : ℝ) 1, w / (exp (↑(r * (b / a).arg) * I) * a) ∈ slitPlane) :
-    (w / a).arg - (w / b).arg = (b / a).arg := by
-  set α := (b / a).arg
-  set γ : ℝ → ℂ := fun r ↦ w / (exp (↑(r * α) * I) * a)
-  have hγ0 : γ 0 = w / a := by simp [γ]
-  have hw : w ≠ 0 ∧ a ≠ 0 := by
-    have h0 := slitPlane_ne_zero (h 0 ⟨le_rfl, zero_le_one⟩)
-    simpa [not_or] using h0
-  have hba : b / a ≠ 0 := div_ne_zero hb hw.2
-  have hγ1 : γ 1 = ((‖b / a‖ : ℝ) : ℂ) * (w / b) := by
-    have hn : (‖b / a‖ : ℂ) ≠ 0 := ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hba)
-    have hexp : exp (α * I) = b / a / ‖b / a‖ := by
-      rw [eq_div_iff hn, mul_comm]
-      exact norm_mul_exp_arg_mul_I (b / a)
-    simp only [γ, one_mul, hexp]
-    field_simp [hw.2]
-  have hcont : ContinuousOn (fun r ↦ (γ r).arg) (Icc 0 1) := by
-    have hγc : Continuous γ :=
-      continuous_const.div (by fun_prop) fun r ↦ mul_ne_zero (exp_ne_zero _) hw.2
-    exact fun r hr ↦
-      (continuousAt_arg (h r hr)).comp_continuousWithinAt (f := γ) hγc.continuousWithinAt
-  have hpolar (r : ℝ) : γ r = ‖γ r‖ * exp (I * ((w / a).arg - r * α : ℝ)) := by
-    have hγn : ‖γ r‖ = ‖w / a‖ := by
-      simp only [γ, div_mul_eq_div_div_swap, norm_div, norm_exp_ofReal_mul_I, div_one]
-    rw [hγn]
-    push_cast
-    rw [mul_sub, exp_sub, ← mul_div_assoc, mul_comm I, norm_mul_exp_arg_mul_I]
-    simp only [γ]
-    push_cast
-    ring_nf
-  have key := TauCeti.Contour.sub_eq_sub_of_eq_norm_mul_exp isPreconnected_Icc
-    (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
-    (fun r hr ↦ slitPlane_ne_zero (h r hr)) hcont (by fun_prop)
-    (fun r _ ↦ by rw [mul_comm I]; exact (norm_mul_exp_arg_mul_I (γ r)).symm)
-    (fun r _ ↦ hpolar r)
-  rw [hγ0, hγ1, arg_ofReal_mul (norm_pos_iff.mpr hba)] at key
-  linarith
-
-end Complex
