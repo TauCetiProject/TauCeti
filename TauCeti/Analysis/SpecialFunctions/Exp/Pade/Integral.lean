@@ -41,9 +41,10 @@ error of best rational approximation of `eˣ`.
 ## Implementation notes
 
 The integrals for `p` and `q` expand `(t + z)ᵐ` by the binomial theorem and use Euler's integral
-`∫₀^∞ tᵏ e^{-t} dt = k!` (`TauCeti.integral_pow_mul_exp_neg_mul_Ioi`). For real `z` the remainder
-follows from these by the substitution `t ↦ t + z` in the integral for `q`; for complex `z` that
-substitution would move the path of integration, so the proof goes through algebra instead.
+`∫₀^∞ tᵏ e^{-t} dt = k!`, summed term by term
+(`TauCeti.integral_finsetSum_mul_pow_mul_exp_neg_Ioi`). For real `z` the remainder follows from
+these by the substitution `t ↦ t + z` in the integral for `q`; for complex `z` that substitution
+would move the path of integration, so the proof goes through algebra instead.
 With `g(w) = wᵐ (z - w)ⁿ`, Hermite's integral (`Polynomial.hermiteIntegral_eq_sumIDeriv`) gives
 `z ∫₀¹ e^{(1-t)z} g(tz) dt = eᶻ G(0) - G(z)` for the sum `G = g + g' + g'' + ⋯` of all derivatives
 of `g`. By `Polynomial.integral_eval_add_mul_exp_neg_Ioi`, `G(a) = ∫₀^∞ g(t + a) e^{-t} dt`, and
@@ -71,14 +72,10 @@ namespace TauCeti
 theorem factorial_mul_eval_padeNum_eq_integral (m n : ℕ) (z : ℂ) :
     ((m + n)! : ℂ) * (padeNum m n).eval z =
       ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * ((t : ℂ) + z) ^ m * (Real.exp (-t) : ℂ) := by
-  -- The `j`-th binomial term of the integrand, a multiple of `t^(m + n - j) e^{-t}`.
-  have hint (j : ℕ) : Integrable (fun t : ℝ ↦ z ^ j * (m.choose j : ℂ) *
-      ((t ^ (m + n - j) * Real.exp (-(1 * t)) : ℝ) : ℂ)) (volume.restrict (Ioi 0)) :=
-    (integrableOn_pow_mul_exp_neg_mul_Ioi _ one_pos).ofReal.const_mul _
   symm
   calc ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * ((t : ℂ) + z) ^ m * (Real.exp (-t) : ℂ)
       = ∫ t in Ioi (0 : ℝ), ∑ j ∈ Finset.range (m + 1),
-          z ^ j * (m.choose j : ℂ) * ((t ^ (m + n - j) * Real.exp (-(1 * t)) : ℝ) : ℂ) := by
+          z ^ j * (m.choose j : ℂ) * (t : ℂ) ^ (m + n - j) * (Real.exp (-t) : ℂ) := by
         congr 1
         funext t
         rw [add_comm, add_pow, Finset.mul_sum, Finset.sum_mul]
@@ -86,15 +83,10 @@ theorem factorial_mul_eval_padeNum_eq_integral (m n : ℕ) (z : ℂ) :
         have hjm : m + n - j = n + (m - j) := by
           have := Finset.mem_range_succ_iff.1 hj
           omega
-        push_cast
-        rw [hjm, pow_add, one_mul]
+        rw [hjm, pow_add]
         ring
-    _ = ∑ j ∈ Finset.range (m + 1), z ^ j * (m.choose j : ℂ) * (m + n - j)! := by
-        rw [integral_finsetSum _ fun j _ ↦ hint j]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [integral_const_mul, integral_complex_ofReal,
-          integral_pow_mul_exp_neg_mul_Ioi _ one_pos]
-        simp
+    _ = ∑ j ∈ Finset.range (m + 1), z ^ j * (m.choose j : ℂ) * (m + n - j)! :=
+        integral_finsetSum_mul_pow_mul_exp_neg_Ioi _ _ _
     _ = ((m + n)! : ℂ) * (padeNum m n).eval z := by
         rw [padeNum_def, eval_finsetSum, Finset.mul_sum]
         refine Finset.sum_congr rfl fun j hj ↦ ?_
