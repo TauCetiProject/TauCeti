@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.Data.Set.Image
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.Topology.Compactness.Compact
@@ -85,8 +86,8 @@ the canonical cut along `S ∪ conj S`.
   an everywhere-integral unit.
 * `TauCeti.finiteAdelicUnitaryGroup.star_cutGL_preimage_conjPlace` and
   `TauCeti.finiteAdelicUnitaryGroup.star_det_cutGL_preimage_conjPlace`: for `g ∈ G_f`, the
-  conjugate of the cut of `g` along `conj S`, and of its determinant, is the inverse of that along
-  `S`.
+  conjugate transpose of the cut of `g` along `conj S` is the inverse of the cut along `S`, and
+  the conjugate of its determinant is the inverse of that determinant.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
   places, every `g ∈ G_f` is a product `a * b` with `a` supported on `S ∪ conj S` and `b` trivial
   there, with `a, b ∈ K₀` when `g ∈ K₀`.
@@ -281,8 +282,8 @@ theorem cutGL_indicatorOne_eq_one_of_mem_supportedOn {S T : Set (HeightOneSpectr
     FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint hST, zero_smul, sub_zero, one_smul,
     zero_add, Units.val_one]
 
-/-- For `g ∈ G_f`, `conj (g_{conj S}) = g_S⁻¹`, where `g_S` is the matrix equal to `g` at the places
-of `S` and to `1` elsewhere. -/
+/-- For `g ∈ G_f`, `(g_{conj S})* = g_S⁻¹`, where `g_S` is the matrix equal to `g` at the places
+of `S` and to `1` elsewhere and `h*` is the conjugate transpose of `h`. -/
 theorem star_cutGL_preimage_conjPlace (S : Set (HeightOneSpectrum (𝓞 E)))
     (g : finiteAdelicUnitaryGroup E ι) :
     star ((FiniteAdeleRing.isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL
@@ -305,10 +306,7 @@ theorem star_det_cutGL_preimage_conjPlace
           (g : GL ι 𝔸ᶠ[E]))) =
       (GeneralLinearGroup.det
         ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E])))⁻¹ := by
-  rw [← map_inv, ← star_cutGL_preimage_conjPlace]
-  ext
-  rw [Units.coe_star, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply,
-    Units.coe_star, star_eq_conjTranspose, det_conjTranspose]
+  rw [← map_inv, ← star_cutGL_preimage_conjPlace, GeneralLinearGroup.det_star]
 
 /-- For `g ∈ K₀`, the determinant of the cut of `g` along an idempotent finite adele `e`, such as
 the indicator `e_S` of a set `S` of finite places, is an everywhere-integral finite idele. -/
