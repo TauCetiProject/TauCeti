@@ -82,6 +82,23 @@ private theorem integrable_petermichl_scale_pair {a b : ℝ} (ha : 0 < a)
       exact hy (abs_le.mp hle)
     simp [hφ, g, indicator_of_notMem hy]
 
+/-- The pointwise logarithmic Petermichl convolution is Bochner integrable on every
+compact interval of positive scales, for locally integrable inputs. -/
+theorem intervalIntegrable_inv_smul_convolution_petermichlCorrelation {a b : ℝ}
+    (ha : 0 < a) (hb : 0 < b) {f : ℝ → X} (hf : LocallyIntegrable f) (x : ℝ) :
+    IntervalIntegrable (fun r : ℝ ↦ r⁻¹ •
+      ((fun y ↦ r⁻¹ * petermichlCorrelation (r⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x) volume a b := by
+  have hi := (integrable_petermichl_scale_pair (a := min a b) (b := max a b)
+    (lt_min ha hb) hf x).integral_prod_left
+  rw [intervalIntegrable_iff, uIoc]
+  apply hi.congr
+  filter_upwards with r
+  simp only [convolution_def, lsmul_apply, ← integral_smul, smul_smul]
+  congr 1
+  ext y
+  congr 1
+  simp [div_eq_mul_inv, pow_two, mul_assoc, mul_comm]
+
 variable [CompleteSpace X]
 
 /-- On locally integrable Banach-valued inputs, integration over a finite positive scale interval
