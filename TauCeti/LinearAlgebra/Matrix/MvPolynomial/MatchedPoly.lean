@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
-public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.StackedDet
 public import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Matched determinant polynomials
@@ -46,10 +44,10 @@ exchange identity between products of determinants.
   `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)` sends `matchedPoly j f η` to
   `(∏ τ, det (H τ) ^ card (ι τ)) • matchedPoly j f (η * K)`.
   `TauCeti.familyMvPolynomialSubst_one_right_matchedPoly` and
-  `TauCeti.familyMvPolynomialSubst_one_left_matchedPoly` are the cases `H = 1` and `K = 1`.
-* `TauCeti.stackedDet_submatrix_one`, `TauCeti.stackedDetAt_submatrix_one`: the stacked determinant
-  of the standard frame `(1 0)`, the matrix of some rows of the identity, over `X`, respectively
-  `X_τ`, is a minor of `X`, respectively `X_τ`.
+  `TauCeti.familyMvPolynomialSubst_one_left_matchedPoly` are the cases `H = 1` and `K = 1`, where
+  the column map `f`, respectively the row map `j`, may be arbitrary.
+* `TauCeti.stackedDetAt_submatrix_one`: the stacked determinant of the standard frame `(1 0)`, the
+  matrix of some rows of the identity, over `X_τ` is a minor of `X_τ`.
 
 ## Attribution
 
@@ -196,18 +194,19 @@ section Subst
 variable [Fintype N] [Fintype L] [Fintype l] [DecidableEq l] [Fintype m] [Fintype p]
   [DecidableEq p] [Fintype Φ] {ι : Φ → Type*} [∀ τ, Fintype (ι τ)]
 
-/-- The substitution `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)`, block diagonal for the splittings
-`j` of the rows and `f` of the columns, fixes the minor `y⁻_τ` and sends the block `y_τ` to
-`K τ * y_τ * H τ`. So it sends `matchedPoly j f η` to `matchedPoly j f (η * K)`, times
+omit [Fintype L] in
+/-- If an endomorphism `S` fixes the variables of the minors `y⁻_τ` and sends each block `y_τ` to
+`K τ * y_τ * H τ`, then it sends `matchedPoly j f η` to `matchedPoly j f (η * K)`, times
 `∏ τ, det (H τ) ^ card (ι τ)`. -/
-@[simp]
-theorem familyMvPolynomialSubst_matchedPoly (j : m ⊕ l ≃ N) (f : p ⊕ l ≃ L)
-    (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) (H : Φ → Matrix p p R) :
-    familyMvPolynomialSubst (fun τ ↦ (fromBlocks (K τ) 0 0 1).submatrix j.symm j.symm)
-        (fun τ ↦ (fromBlocks (H τ) 0 0 1).submatrix f.symm f.symm) (matchedPoly j f η) =
+private theorem map_matchedPoly_of_map_blocks (j : m ⊕ l → N) (f : p ⊕ l → L)
+    (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) (H : Φ → Matrix p p R)
+    (S : MvPolynomial (Φ × N × L) R →ₐ[R] MvPolynomial (Φ × N × L) R)
+    (hNeg : ∀ τ, (of fun a b ↦ (X (τ, j (inr a), f (inr b)) : MvPolynomial _ R)).map S =
+      of fun a b ↦ X (τ, j (inr a), f (inr b)))
+    (hPos : ∀ τ, (of fun a b ↦ (X (τ, j (inl a), f (inl b)) : MvPolynomial _ R)).map S =
+      (K τ).map C * (of fun a b ↦ X (τ, j (inl a), f (inl b))) * (H τ).map C) :
+    S (matchedPoly j f η) =
       (∏ τ : Φ, (H τ).det ^ card (ι τ)) • matchedPoly j f fun τ k ↦ η τ k * K τ := by
-  set S := familyMvPolynomialSubst (fun τ ↦ (fromBlocks (K τ) 0 0 1).submatrix j.symm j.symm)
-    (fun τ ↦ (fromBlocks (H τ) 0 0 1).submatrix f.symm f.symm) with hS
   -- The minor `y⁻_τ` is the determinant of the block of variables in the rows and columns `inr`.
   have hMinor (τ : Φ) : (variableMinor τ (j ∘ inr) (f ∘ inr) : MvPolynomial (Φ × N × L) R) =
       (of fun a b ↦ (X (τ, j (inr a), f (inr b)) : MvPolynomial (Φ × N × L) R)).det := by
@@ -215,17 +214,6 @@ theorem familyMvPolynomialSubst_matchedPoly (j : m ⊕ l ≃ N) (f : p ⊕ l ≃
     congr 1
     ext
     simp [mvPolynomialX_apply]
-  -- `S` fixes the variables of `y⁻_τ` and sends `y_τ` to `K τ * y_τ * H τ`.
-  have hNeg (τ : Φ) : (of fun a b ↦ (X (τ, j (inr a), f (inr b)) : MvPolynomial _ R)).map S =
-      of fun a b ↦ X (τ, j (inr a), f (inr b)) := by
-    ext a b
-    simp only [map_apply, of_apply, hS, familyMvPolynomialSubst_submatrix_X]
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-  have hPos (τ : Φ) : (of fun a b ↦ (X (τ, j (inl a), f (inl b)) : MvPolynomial _ R)).map S =
-      (K τ).map C * (of fun a b ↦ X (τ, j (inl a), f (inl b))) * (H τ).map C := by
-    ext a b
-    simp only [map_apply, of_apply, hS, familyMvPolynomialSubst_submatrix_X]
-    simp [Matrix.mul_apply, Fintype.sum_sum_type]
   have hC : (fun x ↦ S (C x)) = C := funext fun x ↦ algHom_C S x
   have hDet (τ : Φ) (k : ι τ) : S ((η τ k).map C * of fun a b ↦ X (τ, j (inl a), f (inl b))).det =
       C (H τ).det * ((η τ k * K τ).map C * of fun a b ↦ X (τ, j (inl a), f (inl b))).det := by
@@ -237,55 +225,60 @@ theorem familyMvPolynomialSubst_matchedPoly (j : m ⊕ l ≃ N) (f : p ⊕ l ≃
     AlgHom.mapMatrix_apply, hNeg, hDet, prod_mul_distrib, prod_const, card_univ, smul_eq_C_mul]
   ring
 
+/-- The substitution `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)`, block diagonal for the splittings
+`j` of the rows and `f` of the columns, fixes the minor `y⁻_τ` and sends the block `y_τ` to
+`K τ * y_τ * H τ`. So it sends `matchedPoly j f η` to `matchedPoly j f (η * K)`, times
+`∏ τ, det (H τ) ^ card (ι τ)`. -/
+@[simp]
+theorem familyMvPolynomialSubst_matchedPoly (j : m ⊕ l ≃ N) (f : p ⊕ l ≃ L)
+    (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) (H : Φ → Matrix p p R) :
+    familyMvPolynomialSubst (fun τ ↦ (fromBlocks (K τ) 0 0 1).submatrix j.symm j.symm)
+        (fun τ ↦ (fromBlocks (H τ) 0 0 1).submatrix f.symm f.symm) (matchedPoly j f η) =
+      (∏ τ : Φ, (H τ).det ^ card (ι τ)) • matchedPoly j f fun τ k ↦ η τ k * K τ := by
+  refine map_matchedPoly_of_map_blocks j f η K H _ (fun τ ↦ ?_) fun τ ↦ ?_
+  all_goals
+    ext a b
+    simp only [map_apply, of_apply, familyMvPolynomialSubst_submatrix_X]
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
 /-- The substitution `X_τ ↦ diag (K τ, 1) * X_τ`, block diagonal for the splitting `j` of the rows,
-sends `matchedPoly j f η` to `matchedPoly j f (η * K)`. -/
+sends `matchedPoly j f η` to `matchedPoly j f (η * K)`. The column map `f` is arbitrary. -/
 @[simp]
 theorem familyMvPolynomialSubst_one_right_matchedPoly [DecidableEq L] (j : m ⊕ l ≃ N)
-    (f : p ⊕ l ≃ L) (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) :
+    (f : p ⊕ l → L) (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) :
     familyMvPolynomialSubst (fun τ ↦ (fromBlocks (K τ) 0 0 1).submatrix j.symm j.symm)
         (fun _ ↦ 1) (matchedPoly j f η) = matchedPoly j f fun τ k ↦ η τ k * K τ := by
-  have h := familyMvPolynomialSubst_matchedPoly j f η K fun _ ↦ 1
-  simp only [fromBlocks_one, submatrix_one_equiv, det_one, one_pow, prod_const_one, one_smul] at h
-  exact h
+  refine (map_matchedPoly_of_map_blocks j f η K (fun _ ↦ 1) _ (fun τ ↦ ?_) fun τ ↦ ?_).trans
+    (by simp)
+  all_goals
+    ext a b
+    simp [Matrix.mul_apply, ← j.sum_comp, mvPolynomialX_apply, Matrix.one_apply, apply_ite C]
 
 /-- The substitution `X_τ ↦ X_τ * diag (H τ, 1)`, block diagonal for the splitting `f` of the
-columns, multiplies `matchedPoly j f η` by `∏ τ, det (H τ) ^ card (ι τ)`. -/
+columns, multiplies `matchedPoly j f η` by `∏ τ, det (H τ) ^ card (ι τ)`. The row map `j` is
+arbitrary. -/
 @[simp]
 theorem familyMvPolynomialSubst_one_left_matchedPoly [DecidableEq N]
-    (j : m ⊕ l ≃ N) (f : p ⊕ l ≃ L) (η : (τ : Φ) → ι τ → Matrix p m R) (H : Φ → Matrix p p R) :
+    (j : m ⊕ l → N) (f : p ⊕ l ≃ L) (η : (τ : Φ) → ι τ → Matrix p m R) (H : Φ → Matrix p p R) :
     familyMvPolynomialSubst (fun _ ↦ 1)
         (fun τ ↦ (fromBlocks (H τ) 0 0 1).submatrix f.symm f.symm) (matchedPoly j f η) =
       (∏ τ : Φ, (H τ).det ^ card (ι τ)) • matchedPoly j f η := by
   classical
-  have h := familyMvPolynomialSubst_matchedPoly j f η (fun _ ↦ 1) H
-  simp only [fromBlocks_one, submatrix_one_equiv, Matrix.mul_one] at h
-  exact h
+  refine (map_matchedPoly_of_map_blocks j f η (fun _ ↦ 1) H _ (fun τ ↦ ?_) fun τ ↦ ?_).trans
+    (by simp)
+  all_goals
+    ext a b
+    simp [Matrix.mul_apply, ← f.sum_comp, mvPolynomialX_apply, Matrix.one_apply, apply_ite C]
 
 end Subst
-
-section Frame
-
-variable [DecidableEq L]
-
-/-- The stacked determinant of the standard frame `(1 0)`, the rows `e ∘ inl` of the identity, over
-the variable matrix `X` is the minor of `X` in all rows and the columns `e ∘ inr`. -/
-@[simp]
-theorem stackedDet_submatrix_one [Fintype N] [DecidableEq N] [Fintype p] [DecidableEq p]
-    (e : p ⊕ N ↪ L) :
-    stackedDet ((1 : Matrix L L R).submatrix (e ∘ inl) id) e =
-      mvPolynomialMinor R id (e ∘ inr) := by
-  rw [stackedDet_def, map_submatrix_one, det_fromRows_submatrix_one,
-    mvPolynomialMinor_eq_det_submatrix]
 
 /-- The stacked determinant of the standard frame `(1 0)`, the rows `e ∘ inl` of the identity, over
 `X_τ` is the minor of `X_τ` in all rows and the columns `e ∘ inr`. -/
 @[simp]
-theorem stackedDetAt_submatrix_one [Fintype N] [DecidableEq N] [Fintype p] [DecidableEq p]
-    (e : p ⊕ N ↪ L) (τ : Φ) :
+theorem stackedDetAt_submatrix_one [DecidableEq L] [Fintype N] [DecidableEq N] [Fintype p]
+    [DecidableEq p] (e : p ⊕ N ↪ L) (τ : Φ) :
     stackedDetAt τ ((1 : Matrix L L R).submatrix (e ∘ inl) id) e =
       variableMinor τ id (e ∘ inr) := by
   rw [stackedDetAt_def, stackedDet_submatrix_one, variableMinor_def]
-
-end Frame
 
 end TauCeti
