@@ -350,12 +350,8 @@ theorem IsSaturating.exists_det_eq_mul_of_transpose {u' : GL n A} (h : IsSaturat
     (w₁ := 1) (w₂ := (transposeMulEquiv n g).unop) (c := (transposeMulEquiv n g).unop * u')
     (d := inverseTranspose u)
     (by rwa [Units.val_one]) (by rwa [Units.val_one])
-  have h_det : det (inverseTranspose u) = (det u)⁻¹ := by
-    rw [← map_inv]
-    ext
-    simp [val_det_apply, coe_inverseTranspose, -coe_units_inv]
   refine ⟨t, ?_⟩
-  rw [map_mul, map_one, one_mul, h_det, mul_assoc, mul_right_inj] at ht
+  rw [map_mul, map_one, one_mul, det_inverseTranspose, mul_assoc, mul_right_inj] at ht
   rw [← ht, mul_comm (det u'), mul_inv_cancel_left]
 
 end Matrix.GeneralLinearGroup

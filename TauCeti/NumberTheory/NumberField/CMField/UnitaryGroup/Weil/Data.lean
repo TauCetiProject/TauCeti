@@ -463,6 +463,12 @@ theorem integralUnits_le_ker_finitePart_adelicChar :
     integralUnits (𝓞 E) E ≤ W.adelicChar.finitePart.toMonoidHom.ker :=
   W.isSplitting.integralUnits_le_ker_finitePart_mul_normPow _
 
+/-- `χ_𝔸(x) = 1` for a unit `x` of `Ô`, as a finite idele with infinite part `1`. -/
+theorem finitePart_adelicChar_eq_one_of_mem_integralUnits {x : 𝔸ᶠ[E]ˣ}
+    (hx : x ∈ integralUnits (𝓞 E) E) :
+    W.adelicChar.finitePart x = 1 :=
+  MonoidHom.mem_ker.1 (W.integralUnits_le_ker_finitePart_adelicChar hx)
+
 /-- `|χ_𝔸(x)|² = [x]` on finite ideles. -/
 theorem norm_finitePart_adelicChar_sq (x : 𝔸ᶠ[E]ˣ) :
     ‖(W.adelicChar.finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) :=
