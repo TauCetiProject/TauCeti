@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
 # Adjoint Hodge components for the Deligne torus
@@ -14,7 +15,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 A homomorphism from the Deligne torus to a real affine algebraic group acts on the group's
 Lie algebra through the adjoint representation. We form the Hodge components of this action.
 Conjugating the homomorphism transports each component by the adjoint action of the
-conjugating point.
+conjugating point. The differential of a homomorphism of target groups maps components into
+components, and onto them when it is surjective.
 -/
 
 public section
@@ -143,6 +145,57 @@ theorem isInternal_adjointHodgeComponent (h : H ⟶ CommHopfAlgCat.of ℝ S) :
   let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
   unfold adjointHodgeComponent
   exact isInternal_hodgeComponent 𝔤
+
+section Functoriality
+
+variable {K : CommHopfAlgCat ℝ} [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K)]
+
+/-- The complexified differential of a group homomorphism carries adjoint Hodge components for
+`h` into those for the composite homomorphism. In coordinates the group homomorphism is `f`. -/
+theorem baseChange_dualCotangentMap_mem_adjointHodgeComponent (f : K ⟶ H)
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤}
+    (hv : v ∈ adjointHodgeComponent h p q) :
+    (Derivation.dualCotangentMap f.hom).baseChange ℂ v ∈ adjointHodgeComponent (f ≫ h) p q := by
+  rw [mem_adjointHodgeComponent_iff] at hv ⊢
+  let A := CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+  let φ := (IsScalarTower.toAlgHom ℝ ℂ A).toLinearMap
+  have hcomm : LinearMap.rTensor _ φ ((Derivation.dualCotangentMap f.hom).baseChange ℂ v) =
+      (Derivation.dualCotangentMap f.hom).lTensor A (LinearMap.rTensor _ φ v) :=
+    (LinearMap.congr_fun (LinearMap.rTensor_comp_lTensor _ φ (Derivation.dualCotangentMap f.hom))
+      v).trans (LinearMap.congr_fun
+        (LinearMap.lTensor_comp_rTensor _ φ (Derivation.dualCotangentMap f.hom)) v).symm
+  have hequiv := f.hom.lTensor_dualCotangentMap_adjointAction A
+    (h.mapPointsFunctor.app A splittingPoint) (LinearMap.rTensor _ φ v)
+  simp only [Derivation.hom_adjointAction] at hequiv
+  have hpoint := (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply f A
+    (h.mapPointsFunctor.app A splittingPoint)).trans (BialgHom.mapDomain_apply f.hom _).symm
+  rw [hcomm, CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply]
+  refine (congrArg (fun y ↦ (Derivation.adjointActionHom A y).val _) hpoint).trans
+    (hequiv.symm.trans ((congrArg _ hv).trans ?_))
+  simp only [← LinearMap.baseChange_eq_lTensor]
+  exact ((Derivation.dualCotangentMap f.hom).baseChange A).map_smul _ _
+
+/-- A surjective differential maps each adjoint Hodge component for `h` onto the corresponding
+component for the composite homomorphism. -/
+theorem map_baseChange_dualCotangentMap_adjointHodgeComponent (f : K ⟶ H)
+    (hf : Function.Surjective (Derivation.dualCotangentMap f.hom))
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) (p q : ℤ) :
+    (adjointHodgeComponent h p q).map ((Derivation.dualCotangentMap f.hom).baseChange ℂ) =
+      adjointHodgeComponent (f ≫ h) p q := by
+  have hle : (fun pq : ℤ × ℤ ↦ (adjointHodgeComponent h pq.1 pq.2).map
+      ((Derivation.dualCotangentMap f.hom).baseChange ℂ)) ≤
+        fun pq ↦ adjointHodgeComponent (f ≫ h) pq.1 pq.2 := fun pq ↦
+    Submodule.map_le_iff_le_comap.mpr fun v hv ↦
+      baseChange_dualCotangentMap_mem_adjointHodgeComponent f h hv
+  have htop : ⨆ pq : ℤ × ℤ, (adjointHodgeComponent h pq.1 pq.2).map
+      ((Derivation.dualCotangentMap f.hom).baseChange ℂ) = ⊤ := by
+    rw [← Submodule.map_iSup, (isInternal_adjointHodgeComponent h).submodule_iSup_eq_top,
+      Submodule.map_top, LinearMap.range_eq_top]
+    exact LinearMap.lTensor_surjective ℂ hf
+  exact congrFun (((isInternal_adjointHodgeComponent
+    (f ≫ h)).submodule_iSupIndep.le_iff_eq_of_iSup_eq_top htop).mp hle) (p, q)
+
+end Functoriality
 
 /-- For a commutative target group, the entire complexified Lie algebra has type `(0,0)`. -/
 @[simp]
