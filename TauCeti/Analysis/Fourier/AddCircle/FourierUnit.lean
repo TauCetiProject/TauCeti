@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Fourier.AddCircle
 /-!
 # The Fourier monomials as invertible loops in an algebra
 
-Let `A` be a complex normed algebra. The loop `zⁿ = fourier n`, with values in the scalars of `A`,
-is a unit of the algebra `C(AddCircle T, A)` of continuous loops in `A`, with inverse `z⁻ⁿ`. This
-file defines the unit `AddCircle.fourierUnit A n` and shows that it is the `n`-th power of
-`AddCircle.fourierUnit A 1`.
+Let `A` be a complex topological algebra. The loop `zⁿ = fourier n`, with values in the scalars
+of `A`, is a unit of the algebra `C(AddCircle T, A)` of continuous loops in `A`, with inverse
+`z⁻ⁿ`. This file defines the unit `AddCircle.fourierUnit A n` and shows that it is the `n`-th
+power of `AddCircle.fourierUnit A 1`.
 
 ## Main definitions
 
@@ -31,7 +31,8 @@ public section
 
 namespace AddCircle
 
-variable {T : ℝ} {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+variable {T : ℝ} {A : Type*} [Semiring A] [TopologicalSpace A] [ContinuousMul A] [Algebra ℂ A]
+  [ContinuousSMul ℂ A]
 
 /-- The product of the scalar loops `zᵐ` and `zⁿ` is `zᵐ⁺ⁿ`. -/
 private theorem fourier_smul_one_mul_fourier_smul_one (m n : ℤ) :
