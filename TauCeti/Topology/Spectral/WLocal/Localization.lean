@@ -54,6 +54,10 @@ def componentLabel (p : WLocalization X) : WithConstructibleTopology X := p.val.
 /-- The counit forgets the choice of specialization. -/
 def toBase (p : WLocalization X) : X := p.val.2
 
+/-- The inclusion into the mixed product pairs the component label with the base point. -/
+@[simp]
+theorem val_eq (p : WLocalization X) : p.val = (p.componentLabel, p.toBase) := (rfl)
+
 @[simp]
 theorem componentLabel_mk (x : WithConstructibleTopology X) (y : X) (h : (x, y) ∈ pairs X) :
     componentLabel (X := X) ⟨(x, y), h⟩ = x := (rfl)
@@ -237,12 +241,11 @@ theorem isSpectralMap_iff {g : Y → WLocalization X} :
   have hb := (PrespectralSpace.isTopologicalBasis (X := WithConstructibleTopology X)).prod
     (PrespectralSpace.isTopologicalBasis (X := X))
   have hi : IsInducing (Subtype.val : WLocalization X → _) := .subtypeVal
-  have hval : Subtype.val ∘ g = fun y ↦ ((componentLabel ∘ g) y, (toBase ∘ g) y) := rfl
   refine isSpectralMap_of_isTopologicalBasis (f := g) (hi.isTopologicalBasis hb) ?_ ?_
-  · rw [hi.continuous_iff, hval]
+  · simp only [hi.continuous_iff, comp_def, val_eq]
     exact hx.prodMk hy.continuous
   rintro _ ⟨_, ⟨U, ⟨-, hUc⟩, V, ⟨hVo, hVc⟩, rfl⟩, rfl⟩
-  rw [← preimage_comp, hval, mk_preimage_prod]
+  simp only [val_eq, mk_preimage_prod]
   exact (hVc.preimage_of_isOpen hy hVo).inter_left (hUc.isClosed.preimage hx)
 
 end Spectral
