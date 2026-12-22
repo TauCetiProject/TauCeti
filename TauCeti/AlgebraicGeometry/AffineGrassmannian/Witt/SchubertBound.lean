@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
 public import TauCeti.RingTheory.WittVector.TypeLocus
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
@@ -93,32 +94,7 @@ local notation "𝕎" => WittVector p
 
 section Ideal
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-
-/-- If the columns of `μ` are bounded by those of `ν`, the total of `μ` is at most that of `ν`. -/
-private theorem sum_le_sum_of_forall_sum_min_le {μ : ι → ℕ} {ν : κ → ℕ}
-    (h : ∀ k, ∑ i, min k (μ i) ≤ ∑ l, min k (ν l)) : ∑ i, μ i ≤ ∑ l, ν l := by
-  have h₁ : ∑ i, min (∑ j, μ j) (μ i) = ∑ i, μ i := Finset.sum_congr rfl fun i hi ↦
-    min_eq_right (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi)
-  exact h₁ ▸ (h _).trans (Finset.sum_le_sum fun _ _ ↦ min_le_right _ _)
-
-/-- The columns of a single part `c` are bounded by those of `ν` exactly when `c` is at most the
-total of `ν`. -/
-private theorem forall_sum_unit_min_le_iff {c : ℕ} {ν : κ → ℕ} :
-    (∀ k, ∑ _i : Unit, min k c ≤ ∑ l, min k (ν l)) ↔ c ≤ ∑ l, ν l := by
-  refine ⟨fun h ↦ by simpa using sum_le_sum_of_forall_sum_min_le (μ := fun _ : Unit ↦ c) h,
-    fun h k ↦ ?_⟩
-  rw [Finset.univ_unique, Finset.sum_singleton]
-  by_cases hk : ∃ l, k ≤ ν l
-  · obtain ⟨l, hl⟩ := hk
-    exact (min_le_left _ _).trans ((min_eq_left hl).ge.trans
-      (Finset.single_le_sum (f := fun l ↦ min k (ν l)) (fun _ _ ↦ Nat.zero_le _)
-        (Finset.mem_univ l)))
-  · push Not at hk
-    rw [Finset.sum_congr rfl fun l _ ↦ min_eq_right (hk l).le]
-    exact (min_le_right _ _).trans h
-
-variable {A : Type*} [CommRing A]
+variable {ι : Type*} [Fintype ι] {A : Type*} [CommRing A]
   [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))]
   {K : Type*} [Field K] [CharP K p] [PerfectRing K p]
 
@@ -165,9 +141,10 @@ theorem hasQuotientTypeLE_awayNatCastBaseChange_iff [DecidableEq ι] {μ : ι �
     exact_mod_cast h
   rw [hasQuotientTypeLE_iff_sum_min_le hΛK f, sup_le_iff,
     wittTypeLeIdeal_le_ker_iff ψ rfl (e₁.trans f), wittTypeLeIdeal_le_ker_iff ψ rfl (e₂.trans f'),
-    forall_sum_unit_min_le_iff, and_comm]
+    and_comm]
+  simp only [Finset.univ_unique, Finset.sum_singleton, Finset.forall_min_le_sum_min_iff]
   refine and_congr_right fun h ↦ ?_
-  have := sum_le_sum_of_forall_sum_min_le h
+  have := Finset.sum_le_sum_of_forall_sum_min_le h
   omega
 
 /-- **Demazure filtrations bound the quotient type.** If the quotient `W(A)^ι ⧸ Λ` of a lattice
@@ -273,13 +250,6 @@ theorem exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff_of_le_standard
     exact fun a ha ↦ by
       rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp (h ha), map_zero]
 
-omit [Fact p.Prime] in
-/-- The quotient of a coefficient ring by a radical ideal is a coefficient ring. -/
-private theorem isReducedFpAlgebra_quotient {J : Ideal A.obj} (hJ : J.IsRadical) :
-    isReducedFpAlgebra p (CommRingCat.of (A.obj ⧸ J)) :=
-  isReducedFpAlgebra_iff.mpr ⟨(Ideal.isRadical_iff_quotient_reduced J).mp hJ, by
-    rw [← map_natCast (Ideal.Quotient.mk J), (isReducedFpAlgebra_iff.mp A.property).2, map_zero]⟩
-
 /-- The quotient of a perfect coefficient ring by a radical ideal is perfect. The zero ring, which
 does not have characteristic `p`, is a separate case. -/
 private theorem perfectRing_quotient [PerfectRing A.obj p] {J : Ideal A.obj} (hJ : J.IsRadical) :
@@ -304,7 +274,8 @@ private theorem exists_ideal_map_mem_iff_of_perfectRing [PerfectRing A.obj p]
   set J := I₀.radical
   have hJ : J.IsRadical := I₀.radical_isRadical
   let A₁ : (isReducedFpAlgebra.{u} p).FullSubcategory :=
-    ⟨CommRingCat.of (A.obj ⧸ J), isReducedFpAlgebra_quotient hJ⟩
+    ⟨CommRingCat.of (A.obj ⧸ J),
+      isReducedFpAlgebra_quotient (isReducedFpAlgebra_iff.mp A.property).2 hJ⟩
   have : PerfectRing A₁.obj p := perfectRing_quotient hJ
   let π : A ⟶ A₁ := ObjectProperty.homMk (CommRingCat.ofHom (Ideal.Quotient.mk J))
   have hinc {A' : (isReducedFpAlgebra.{u} p).FullSubcategory} [PerfectRing A'.obj p] (f : A ⟶ A') :
@@ -320,12 +291,14 @@ private theorem exists_ideal_map_mem_iff_of_perfectRing [PerfectRing A.obj p]
       (schubertWittLatticeSubfunctor p n μ).obj A' ↔
         I₁.comap (Ideal.Quotient.mk J) ≤ RingHom.ker f.hom.hom := by
     let g : A₁ ⟶ A' := ObjectProperty.homMk (CommRingCat.ofHom (Ideal.Quotient.lift J f.hom.hom h))
+    have hgx (x : A.obj) : g.hom.hom (Ideal.Quotient.mk J x) = f.hom.hom x :=
+      Ideal.Quotient.lift_mk _ _ _
     have hg : π ≫ g = f := by
       ext x
-      rfl
+      exact hgx x
     have hker : RingHom.ker f.hom.hom = (RingHom.ker g.hom.hom).comap (Ideal.Quotient.mk J) := by
       ext x
-      rfl
+      rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.mem_ker, hgx]
     rw [hker, Ideal.comap_le_comap_iff_of_surjective _ Ideal.Quotient.mk_surjective, ← hI₁ g, ← hg,
       Functor.map_comp, ConcreteCategory.comp_apply]
   refine ⟨fun h ↦ (key fun x hx ↦ ?_).mp h, fun h ↦ (key ?_).mpr h⟩
@@ -351,9 +324,7 @@ theorem exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff
     (isReducedFpAlgebra_iff.mp A.property).2
   -- Take the ideal of the base change of `Λ` to the perfection `P` of `A`, and contract it to `A`.
   let P : (isReducedFpAlgebra.{u} p).FullSubcategory :=
-    ⟨CommRingCat.of (PerfectClosure A.obj p), isReducedFpAlgebra_iff.mpr
-      ⟨inferInstanceAs (IsReduced (PerfectClosure A.obj p)),
-        CharP.cast_eq_zero (PerfectClosure A.obj p) p⟩⟩
+    ⟨CommRingCat.of (PerfectClosure A.obj p), isReducedFpAlgebra_of_charP⟩
   have : PerfectRing P.obj p := inferInstanceAs (PerfectRing (PerfectClosure A.obj p) p)
   let π : A ⟶ P := ObjectProperty.homMk (CommRingCat.ofHom (PerfectClosure.of A.obj p))
   obtain ⟨I, hI⟩ := exists_ideal_map_mem_iff_of_perfectRing μ ((wittLatticeFunctor p n).map π Λ)

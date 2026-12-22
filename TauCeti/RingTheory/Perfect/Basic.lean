@@ -44,7 +44,7 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 * `Subring.coe_iterateFrobeniusEquiv_symm`: coercion from a perfect subring commutes with
   inverse iterated Frobenius.
 * `TauCeti.iterateFrobeniusEquiv_symm_dvd_of_le`: deeper roots of `x` divide shallower ones.
-* `TauCeti.isReduced_of_perfectRing`: a perfect ring of prime characteristic is reduced.
+* `TauCeti.isReduced_of_perfectRing`: a ring which is perfect for a prime `p` is reduced.
 * `TauCeti.mul_eq_zero_of_mul_pow_eq_zero_of_perfectRing`: `a * b ^ p = 0` implies `a * b = 0`.
 * `TauCeti.mul_iterateFrobeniusEquiv_symm_succ_eq_zero`: an element killing the `p ^ n`-th root
   of `x` also kills its `p ^ (n + 1)`-th root.

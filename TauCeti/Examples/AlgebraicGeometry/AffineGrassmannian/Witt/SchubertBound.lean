@@ -28,30 +28,28 @@ open ProjectiveLattice
 
 variable (p : ℕ) [Fact p.Prime]
 
-local notation "𝕎" => WittVector p
-
 /-- The dominance conditions for `(1, 1) ≤ (2, 0)`. -/
 example : schubertWittLatticeSubfunctor p 2 ![1, 1] ≤ schubertWittLatticeSubfunctor p 2 ![2, 0] :=
   schubertWittLatticeSubfunctor_mono (by simp) fun k ↦ by
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     omega
 
-/-- `𝔽_p` is a coefficient ring. -/
-theorem isReducedFpAlgebra_zmod : isReducedFpAlgebra p (CommRingCat.of (ZMod p)) :=
-  isReducedFpAlgebra_iff.mpr ⟨inferInstanceAs (IsReduced (ZMod p)), ZMod.natCast_self p⟩
-
 /-- The lattice `diag(p ^ 2, 1)` lies in `Gr_{≤(2, 0)}`. -/
 example : (diagonal (fun i ↦ ((![2, 0] i : ℕ) : ℤ))
-      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 (ZMod p))) :
-        ProjectiveLattice (𝕎 (ZMod p)) _ (Fin 2 → Localization.Away (p : 𝕎 (ZMod p)))) ∈
-    (schubertWittLatticeSubfunctor p 2 ![2, 0]).obj ⟨_, isReducedFpAlgebra_zmod p⟩ :=
+      (IsLocalization.Away.algebraMap_isUnit (p : WittVector p (ZMod p))) :
+        ProjectiveLattice (WittVector p (ZMod p)) _
+          (Fin 2 → Localization.Away (p : WittVector p (ZMod p)))) ∈
+    (schubertWittLatticeSubfunctor p 2 ![2, 0]).obj
+      ⟨_, isReducedFpAlgebra_of_charP (A := ZMod p)⟩ :=
   diagonal_mem_schubertWittLatticeSubfunctor _ _
 
 /-- The lattice `diag(p ^ 2, 1)` does not lie in `Gr_{≤(1, 1)}`: its quotient is cyclic. -/
 example : (diagonal (fun i ↦ ((![2, 0] i : ℕ) : ℤ))
-      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 (ZMod p))) :
-        ProjectiveLattice (𝕎 (ZMod p)) _ (Fin 2 → Localization.Away (p : 𝕎 (ZMod p)))) ∉
-    (schubertWittLatticeSubfunctor p 2 ![1, 1]).obj ⟨_, isReducedFpAlgebra_zmod p⟩ := by
+      (IsLocalization.Away.algebraMap_isUnit (p : WittVector p (ZMod p))) :
+        ProjectiveLattice (WittVector p (ZMod p)) _
+          (Fin 2 → Localization.Away (p : WittVector p (ZMod p)))) ∉
+    (schubertWittLatticeSubfunctor p 2 ![1, 1]).obj
+      ⟨_, isReducedFpAlgebra_of_charP (A := ZMod p)⟩ := by
   rw [mem_schubertWittLatticeSubfunctor_iff_hasQuotientTypeLE,
     hasQuotientTypeLE_diagonal_iff (WittVector.irreducible p)]
   rintro ⟨-, h⟩

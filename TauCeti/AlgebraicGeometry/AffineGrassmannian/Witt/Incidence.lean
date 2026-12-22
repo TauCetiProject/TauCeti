@@ -14,7 +14,7 @@ import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
-import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.Defs
 
 /-!
 # Inclusions of Witt vector lattices are closed conditions
@@ -118,8 +118,7 @@ theorem wittIncidenceIdeal_le_ker_iff {A' : Type*} [CommRing A'] [PerfectRing A'
   have hdvd (m : ℕ) (x : 𝕎 A) : WittVector.map f x ∈ Ideal.span {(p ^ m : 𝕎 A')} ↔
       ∀ i < m, x.coeff i ∈ RingHom.ker f := by
     rcases subsingleton_or_nontrivial A' with hs | hs
-    · have : Subsingleton (𝕎 A') := ⟨fun x y ↦ WittVector.ext fun _ ↦ Subsingleton.elim _ _⟩
-      simp [RingHom.mem_ker, Subsingleton.elim (WittVector.map f x) 0, Subsingleton.elim _ (0 : A')]
+    · simp [RingHom.mem_ker, Subsingleton.elim (WittVector.map f x) 0, Subsingleton.elim _ (0 : A')]
     · have : CharP A' p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA'
       simp [WittVector.mem_span_p_pow_iff_le_coeff_eq_zero, WittVector.map_coeff, RingHom.mem_ker]
   have hiff (m : ℕ) (h : (p ^ m : 𝕎 A) • v ∈ Λ') :=
@@ -167,8 +166,7 @@ theorem eq_of_le_of_forall_perfectField (h : Λ ≤ Λ')
   set I := fittingIdeal (𝕎 A.obj) (RelQuotient Λ' Λ) 0
   have hA := (isReducedFpAlgebra_iff.mp A.property).2
   rcases subsingleton_or_nontrivial A.obj with hs | hs
-  · have : Subsingleton (𝕎 A.obj) := ⟨fun x y ↦ WittVector.ext fun _ ↦ Subsingleton.elim _ _⟩
-    exact Subsingleton.elim _ _
+  · exact Subsingleton.elim _ _
   have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA
   have hsurj : Function.Surjective (WittVector.constantCoeff (p := p) (R := A.obj)) := fun a ↦
     ⟨WittVector.teichmuller p a, WittVector.teichmuller_coeff_zero p a⟩

@@ -36,6 +36,9 @@ term consists of the standard lattice alone.
 
 * `TauCeti.AffineGrassmannian.isReducedFpAlgebra p`: the reduced commutative rings in which
   `p = 0`, including the zero ring.
+* `TauCeti.AffineGrassmannian.isReducedFpAlgebra_of_charP`,
+  `TauCeti.AffineGrassmannian.isReducedFpAlgebra_quotient`: reduced rings of characteristic `p`,
+  and quotients of rings with `p = 0` by radical ideals, are such rings.
 * `TauCeti.AffineGrassmannian.wittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on reduced rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.wittLatticeFunctorStandard p n`: the standard lattice, as a natural
@@ -57,7 +60,6 @@ term consists of the standard lattice alone.
 public section
 
 open CategoryTheory
-open scoped nonZeroDivisors
 
 namespace TauCeti.AffineGrassmannian
 
@@ -79,14 +81,22 @@ theorem isReducedFpAlgebra_iff {A : CommRingCat.{u}} :
     isReducedFpAlgebra p A ↔ IsReduced A ∧ (p : A) = 0 :=
   Iff.rfl
 
-variable {p} [Fact p.Prime]
+variable {p} in
+/-- A reduced ring of characteristic `p` is a coefficient ring of the Witt vector lattice functor.
+For prime `p` the only other coefficient ring is the zero ring. -/
+theorem isReducedFpAlgebra_of_charP {A : Type u} [CommRing A] [IsReduced A] [CharP A p] :
+    isReducedFpAlgebra p (CommRingCat.of A) :=
+  isReducedFpAlgebra_iff.mpr ⟨inferInstanceAs (IsReduced A), CharP.cast_eq_zero A p⟩
 
-/-- For a reduced ring `A`, `W(A)` embeds in `W(A)[1/p]`. -/
-instance {A : Type*} [CommRing A] [IsReduced A] :
-    FaithfulSMul (𝕎 A) (Localization.Away (p : 𝕎 A)) :=
-  (faithfulSMul_iff_algebraMap_injective _ _).mpr
-    (IsLocalization.injective (M := Submonoid.powers (p : 𝕎 A)) _
-      (Submonoid.powers_le.mpr WittVector.p_mem_nonZeroDivisors_of_isReduced))
+variable {p} in
+/-- The quotient of a ring with `p = 0` by a radical ideal is a coefficient ring of the Witt vector
+lattice functor. -/
+theorem isReducedFpAlgebra_quotient {A : Type u} [CommRing A] (hA : (p : A) = 0) {J : Ideal A}
+    (hJ : J.IsRadical) : isReducedFpAlgebra p (CommRingCat.of (A ⧸ J)) :=
+  isReducedFpAlgebra_iff.mpr ⟨(Ideal.isRadical_iff_quotient_reduced J).mp hJ, by
+    rw [← map_natCast (Ideal.Quotient.mk J), hA, map_zero]⟩
+
+variable {p} [Fact p.Prime]
 
 /-- The coefficient rings of the Witt vector lattice functor are reduced. -/
 instance (A : (isReducedFpAlgebra.{u} p).FullSubcategory) : IsReduced A.obj :=

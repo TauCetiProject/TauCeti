@@ -508,6 +508,7 @@ theorem baseChange_standard [FaithfulSMul B K] (ι : Type*) [Finite ι] :
       (single_one_mem_standard (B := B) i)
 
 /-- Base change of lattices preserves inclusions. -/
+@[gcongr]
 theorem baseChange_mono {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) {Λ Λ' : ProjectiveLattice B K V}
     (h : Λ ≤ Λ') : Λ.baseChange B' S hf ≤ Λ'.baseChange B' S hf := by
   rw [← toSubmodule_le_toSubmodule, toSubmodule_baseChange, toSubmodule_baseChange]
