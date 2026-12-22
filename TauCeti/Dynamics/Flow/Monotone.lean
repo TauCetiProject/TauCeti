@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Compactness.Compact
+import TauCeti.Dynamics.Flow.OmegaLimit
 
 /-!
 # Monotone and strongly monotone flows with respect to a set
@@ -23,6 +25,9 @@ Wang and Wu, for which the relation is reflexive and symmetric but not transitiv
 * `Flow.IsMonotoneWrt φ e C`: the flow preserves the relation, at every time.
 * `Flow.IsStronglyMonotoneWrt φ e C`: the flow carries two distinct related points, after any
   positive time, to points whose difference lies in `interior C`.
+* `Flow.IsPseudoOrdered φ e C x`: two distinct points of the orbit of `x` are related. For a
+  semiflow the orbit is the forward orbit, and a point that is not pseudo-ordered has a forward
+  orbit no two distinct points of which are related.
 
 The phase space is a space `X` with a map `e` rather than a subset of `G` so that the same
 statements cover a semiflow on a subset `D ⊆ G` (`X = ↥D`, `e = Subtype.val`) and a flow on `G`
@@ -52,19 +57,32 @@ positive and a later time is an earlier one plus a nonnegative time.
 * `Flow.isMonotoneWrt_id_iff`, `Flow.isStronglyMonotoneWrt_id_iff`: for a flow on `G` whose time
   maps commute with subtraction, such as the flow of a linear vector field, (strong) monotonicity
   says that the time maps send `C` into `C` (send `C \ {0}` into `interior C` at positive times).
+* `Flow.not_isPseudoOrdered_iff`: a point is not pseudo-ordered exactly when its orbit is
+  unordered; `Flow.IsPseudoOrdered.not_forall_isFixedPt`: a pseudo-ordered point is not an
+  equilibrium.
+* `Flow.IsStronglyMonotoneWrt.isPseudoOrdered_interior_iff`,
+  `Flow.IsPseudoOrdered.closure_interior`: under a strongly monotone semiflow on a Hausdorff space,
+  a point pseudo-ordered with respect to `C` is pseudo-ordered with respect to `interior C`, and so
+  with respect to `closure (interior C)`.
+* `Flow.IsStronglyMonotoneWrt.isOpen_setOf_isPseudoOrdered`: the pseudo-ordered points of a
+  strongly monotone semiflow on a Hausdorff space form an open set.
+* `Flow.IsStronglyMonotoneWrt.sub_notMem_of_not_isPseudoOrdered`: if `x` is not pseudo-ordered
+  for a strongly monotone semiflow, then no two distinct points of its ω-limit set are related
+  (Feng–Wang–Wu, Theorem D).
 
 ## References
 
 * L. A. Sánchez, *Cones of rank 2 and the Poincaré–Bendixson property for a new class of
   monotone systems*, J. Differential Equations 246 (2009), 1978–1990, Definition 5.
 * L. Feng, Y. Wang, J. Wu, *Semiflows "monotone with respect to high-rank cones" on a Banach
-  space*, SIAM J. Math. Anal. 49 (2017); arXiv:1603.05129, Definition 2.2, Remark 3.2 and
-  Lemma 4.1.
+  space*, SIAM J. Math. Anal. 49 (2017); arXiv:1603.05129, Definitions 2.2 and 2.3, Remark 3.2,
+  Lemma 4.1 and Theorem D.
 -/
 
 public section
 
-open Function Set Topology
+open Filter Function Set Topology
+open scoped omegaLimit
 
 namespace Flow
 
@@ -85,6 +103,12 @@ points `x ≠ y` with `e x - e y ∈ C`, after any positive time `t`, to points 
 def IsStronglyMonotoneWrt [LT τ] [TopologicalSpace G] (φ : Flow τ X) (e : X → G) (C : Set G) :
     Prop :=
   ∀ ⦃x y : X⦄, x ≠ y → e x - e y ∈ C → ∀ ⦃t : τ⦄, 0 < t → e (φ t x) - e (φ t y) ∈ interior C
+
+/-- A point `x` is *pseudo-ordered* for a flow `φ`, with respect to `C` through `e`, when two
+distinct points of its orbit are related: `φ s x ≠ φ t x` and `e (φ s x) - e (φ t x) ∈ C` for
+some times `s` and `t`. For a semiflow the orbit is the forward orbit of `x`. -/
+def IsPseudoOrdered (φ : Flow τ X) (e : X → G) (C : Set G) (x : X) : Prop :=
+  ∃ s t, φ s x ≠ φ t x ∧ e (φ s x) - e (φ t x) ∈ C
 
 end Defs
 
@@ -170,6 +194,34 @@ theorem IsStronglyMonotoneWrt.pairwise_sub_mem_interior [LT τ] [TopologicalSpac
   obtain ⟨x', hx', rfl⟩ := hSt hx
   obtain ⟨y', hy', rfl⟩ := hSt hy
   exact hφ (fun h ↦ hxy (congrArg (φ t) h)) (hS x' hx' y' hy') ht
+
+section PseudoOrdered
+
+variable {D : Set G} {x : X}
+
+theorem isPseudoOrdered_iff :
+    IsPseudoOrdered φ e C x ↔ ∃ s t, φ s x ≠ φ t x ∧ e (φ s x) - e (φ t x) ∈ C :=
+  Iff.rfl
+
+/-- Being pseudo-ordered is monotone in the set `C`. -/
+theorem IsPseudoOrdered.mono (hx : IsPseudoOrdered φ e C x) (hCD : C ⊆ D) :
+    IsPseudoOrdered φ e D x :=
+  let ⟨s, t, hst, h⟩ := hx
+  ⟨s, t, hst, hCD h⟩
+
+/-- A pseudo-ordered point is not an equilibrium: its orbit has two distinct points. -/
+theorem IsPseudoOrdered.not_forall_isFixedPt (hx : IsPseudoOrdered φ e C x) :
+    ¬∀ t, IsFixedPt (φ t) x := fun h ↦
+  let ⟨s, t, hst, _⟩ := hx
+  hst ((h s).trans (h t).symm)
+
+/-- A point is not pseudo-ordered exactly when its orbit is *unordered*: no two distinct points of
+it are related. For a semiflow the orbit is the forward orbit. -/
+theorem not_isPseudoOrdered_iff {σ : Type*} [TopologicalSpace σ] [AddMonoid σ] {ψ : Flow σ X} :
+    ¬IsPseudoOrdered ψ e C x ↔ (orbit ψ x).Pairwise fun u v ↦ e u - e v ∉ C := by
+  simp [IsPseudoOrdered, Set.Pairwise, orbit_eq_range]
+
+end PseudoOrdered
 
 end Sub
 
@@ -278,6 +330,78 @@ theorem IsStronglyMonotoneWrt.exists_mem_nhds_forall_sub_mem [AddGroup G] [Topol
     isCompact_singleton (disjoint_singleton.2 hxy) (by simpa using h) hT
   exact ⟨U, hU.mem_nhds (singleton_subset_iff.1 hxU), V, hV.mem_nhds (singleton_subset_iff.1 hyV),
     hUV⟩
+
+/-! ### Pseudo-ordered points of a strongly monotone semiflow -/
+
+/-- Under a strongly monotone semiflow on a Hausdorff space, a point is pseudo-ordered with
+respect to `interior C` exactly when it is pseudo-ordered with respect to `C`: two distinct related
+points of its forward orbit, advanced by a small positive time, are still distinct and are related
+through `interior C`. -/
+theorem IsStronglyMonotoneWrt.isPseudoOrdered_interior_iff [T2Space X] [Sub G]
+    [TopologicalSpace G] (hφ : IsStronglyMonotoneWrt φ e C) {x : X} :
+    IsPseudoOrdered φ e (interior C) x ↔ IsPseudoOrdered φ e C x := by
+  refine ⟨fun hx ↦ hx.mono interior_subset, fun ⟨s, t, hst, h⟩ ↦ ?_⟩
+  -- The times `r` at which `φ (r + s) x ≠ φ (r + t) x` form an open set containing `0`.
+  have hopen : IsOpen {r : AddSubmonoid.nonneg ℝ | φ (r + s) x ≠ φ (r + t) x} :=
+    isOpen_ne_fun (by fun_prop) (by fun_prop)
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hopen 0 (by simpa using hst)
+  let r : AddSubmonoid.nonneg ℝ := ⟨ε / 2, AddSubmonoid.mem_nonneg.2 (by positivity)⟩
+  have hr : r ∈ Metric.ball 0 ε := by
+    rw [Metric.mem_ball, Subtype.dist_eq, AddSubmonoid.coe_zero, Real.dist_0_eq_abs,
+      abs_of_pos (half_pos hε)]
+    exact half_lt_self hε
+  refine ⟨r + s, r + t, hball hr, ?_⟩
+  simpa only [map_add] using hφ hst h (Subtype.coe_lt_coe.1 (half_pos hε) : (0 : _) < r)
+
+/-- Under a strongly monotone semiflow on a Hausdorff space, a point pseudo-ordered with respect to
+`C` is pseudo-ordered with respect to `closure (interior C)`. -/
+theorem IsPseudoOrdered.closure_interior [T2Space X] [Sub G] [TopologicalSpace G] {x : X}
+    (hx : IsPseudoOrdered φ e C x) (hφ : IsStronglyMonotoneWrt φ e C) :
+    IsPseudoOrdered φ e (closure (interior C)) x :=
+  (hφ.isPseudoOrdered_interior_iff.2 hx).mono subset_closure
+
+/-- The pseudo-ordered points of a strongly monotone semiflow on a Hausdorff space form an open
+set. -/
+theorem IsStronglyMonotoneWrt.isOpen_setOf_isPseudoOrdered [T2Space X] [Sub G]
+    [TopologicalSpace G] [ContinuousSub G] (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) :
+    IsOpen {x | IsPseudoOrdered φ e C x} := by
+  refine isOpen_iff_forall_mem_open.2 fun x hx ↦ ?_
+  obtain ⟨s, t, hst, h⟩ := hφ.isPseudoOrdered_interior_iff.2 hx
+  exact ⟨{y | φ s y ≠ φ t y ∧ e (φ s y) - e (φ t y) ∈ interior C},
+    fun y hy ↦ ⟨s, t, hy.1, interior_subset hy.2⟩,
+    (isOpen_ne_fun (φ.continuous_toFun s) (φ.continuous_toFun t)).inter
+      (isOpen_interior.preimage (by fun_prop)), hst, h⟩
+
+/-- (Feng–Wang–Wu, Theorem D.) If `φ` is a strongly monotone semiflow on a Hausdorff space and
+`x` is not pseudo-ordered, then the ω-limit set of `x` is unordered: `e p - e q ∉ C` for any two
+distinct points `p`, `q` of it. No compactness of the forward orbit and no hypothesis on `C` are
+needed. -/
+theorem IsStronglyMonotoneWrt.sub_notMem_of_not_isPseudoOrdered [T2Space X] [Sub G]
+    [TopologicalSpace G] [ContinuousSub G] (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e)
+    {x : X} (hx : ¬IsPseudoOrdered φ e C x) {p q : X} (hp : p ∈ ω atTop φ {x})
+    (hq : q ∈ ω atTop φ {x}) (hpq : p ≠ q) : e p - e q ∉ C := by
+  intro h
+  let T : AddSubmonoid.nonneg ℝ := ⟨1, AddSubmonoid.mem_nonneg.2 zero_le_one⟩
+  -- Points near `p` and near `q` are related at time `T`, and may be taken in disjoint sets.
+  have hW : {z : X × X | e (φ T z.1) - e (φ T z.2) ∈ interior C} ∈ 𝓝 (p, q) :=
+    (isOpen_interior.preimage (by fun_prop)).mem_nhds
+      (hφ hpq h (Subtype.coe_lt_coe.1 one_pos : 0 < T))
+  obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.1 hW
+  obtain ⟨U', V', hU', hV', hpU', hqV', hdisj⟩ := t2_separation hpq
+  -- The forward orbit of `x` visits both, at times `t₁ ≠ t₂`.
+  obtain ⟨t₁, ht₁U, ht₁U'⟩ := (((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hp).frequently
+    (inter_mem hU (hU'.mem_nhds hpU'))).exists
+  obtain ⟨t₂, ht₂V, ht₂V'⟩ := (((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hq).frequently
+    (inter_mem hV (hV'.mem_nhds hqV'))).exists
+  have ht : T + t₁ ≠ T + t₂ := fun h ↦ hdisj.ne_of_mem ht₁U' ht₂V' (by rw [add_left_cancel h])
+  have hrel : e (φ (T + t₁) x) - e (φ (T + t₂) x) ∈ C := by
+    simpa only [map_add] using interior_subset (hUV (mk_mem_prod ht₁U ht₂V))
+  by_cases heq : φ (T + t₁) x = φ (T + t₂) x
+  · -- The orbit is eventually periodic, so `p` and `q` lie on the forward orbit of `x`.
+    obtain ⟨a, rfl⟩ := φ.mem_orbit_iff.1 (omegaLimit_subset_orbit_of_apply_eq ht heq hp)
+    obtain ⟨b, rfl⟩ := φ.mem_orbit_iff.1 (omegaLimit_subset_orbit_of_apply_eq ht heq hq)
+    exact hx ⟨a, b, hpq, h⟩
+  · exact hx ⟨_, _, heq, hrel⟩
 
 end Semiflow
 
