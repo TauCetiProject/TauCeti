@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.WeilPolynomial.FrobeniusAngle
 public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.RingTheory.Polynomial.SqrtScaleRoots
 import TauCeti.NumberTheory.WeilNumber.Integral
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -61,7 +60,7 @@ theorem isSupersingular_one (q : ℕ) : IsSupersingular q 1 := fun j => by
   · simp
   · exact Or.inl (by simp [coeff_one, hj])
 
-/-- Supersingularity depends only on the coefficients up to sign. -/
+/-- `-P` is supersingular exactly when `P` is. -/
 @[simp]
 theorem isSupersingular_neg {q : ℕ} {P : ℤ[X]} : IsSupersingular q (-P) ↔ IsSupersingular q P := by
   simp [isSupersingular_iff, padicValInt]
@@ -123,7 +122,8 @@ theorem isSupersingular_iff_forall_isIntegral {q : ℕ} (hq : IsPrimePow q) {P :
     (hP : P.Monic) :
     IsSupersingular q P ↔ ∀ z ∈ P.aroots ℂ, IsIntegral ℤ (z ^ 2 / q) := by
   rw [isSupersingular_iff_forall_pow_dvd_coeff_sq hq,
-    hP.forall_pow_dvd_coeff_sq_iff_forall_isIntegral (K := ℂ) (Nat.cast_ne_zero.mpr hq.ne_zero)]
+    hP.forall_pow_dvd_coeff_sq_iff_forall_isIntegral (K := ℂ) (Nat.cast_ne_zero.mpr hq.ne_zero)
+      (IsAlgClosed.splits _)]
   simp
 
 /-- A divisor in `ℤ[X]` of a monic supersingular polynomial is supersingular. -/
@@ -138,8 +138,9 @@ theorem IsSupersingular.of_dvd {q : ℕ} {P Q : ℤ[X]} (h : IsSupersingular q P
   have hq : ((ordProj[q.minFac] q : ℕ) : ℤ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (pow_pos (Nat.minFac_pos q) _).ne'
   rw [isSupersingular_iff_forall_ordProj_pow_dvd_coeff_sq] at h ⊢
-  rw [hP.forall_pow_dvd_coeff_sq_iff_forall_isIntegral (K := ℂ) hq] at h
-  refine (hQ.forall_pow_dvd_coeff_sq_iff_forall_isIntegral (K := ℂ) hq).mpr fun z hz => h z ?_
+  rw [hP.forall_pow_dvd_coeff_sq_iff_forall_isIntegral (K := ℂ) hq (IsAlgClosed.splits _)] at h
+  refine (hQ.forall_pow_dvd_coeff_sq_iff_forall_isIntegral (K := ℂ) hq (IsAlgClosed.splits _)).mpr
+    fun z hz => h z ?_
   rw [aroots_def] at hz ⊢
   exact Multiset.mem_of_le (roots.le_of_dvd (hP.map _).ne_zero (Polynomial.map_dvd _ hQP)) hz
 
@@ -208,7 +209,8 @@ theorem IsWeilPolynomial.angleRank_eq_zero_iff_forall_pow_dvd_coeff_sq {q : ℕ}
       · simp
       · simp [Nat.sub_eq_zero_of_le h.le]
   rw [hP.angleRank_eq_zero_iff_forall_isIntegral,
-    hP.monic.forall_pow_dvd_coeff_sq_iff_forall_isIntegral (K := ℂ) (Nat.cast_ne_zero.mpr hq)]
+    hP.monic.forall_pow_dvd_coeff_sq_iff_forall_isIntegral (K := ℂ) (Nat.cast_ne_zero.mpr hq)
+      (IsAlgClosed.splits _)]
   simp
 
 /-- For a prime power `q`, a Weil `q`-polynomial has angle rank zero exactly when it is

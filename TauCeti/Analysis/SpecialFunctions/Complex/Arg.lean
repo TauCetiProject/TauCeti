@@ -18,6 +18,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Basic.Complex.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -214,24 +215,17 @@ theorem exists_arg_div_pi_eq_ratCast_iff (z : ℂ) :
   rcases eq_or_ne z 0 with rfl | hz
   · exact iff_of_true ⟨0, by simp⟩ ⟨1, one_pos, by simp⟩
   have key (m : ℕ) : z ^ (2 * m) = (‖z‖ : ℂ) ^ (2 * m) ↔
-      ∃ k : ℤ, arg z / Real.pi * m = k := by
+      Circle.exp (2 * Real.pi * (arg z / Real.pi)) ^ m = 1 := by
     have hn : (‖z‖ : ℂ) ^ (2 * m) ≠ 0 := pow_ne_zero _ (by simpa using hz)
+    have h2 : 2 * Real.pi * (arg z / Real.pi) = 2 * arg z := by field_simp
     conv_lhs => lhs; rw [← norm_mul_exp_arg_mul_I z]
-    rw [mul_pow, mul_eq_left₀ hn, ← exp_natCast_mul, exp_eq_one_iff]
-    refine exists_congr fun k => ?_
-    simp [Complex.ext_iff]
-    rw [div_mul_eq_mul_div, div_eq_iff Real.pi_ne_zero]
-    constructor <;> intro h <;> linarith
-  constructor
-  · rintro ⟨r, hr⟩
-    refine ⟨r.den, r.den_pos, (key _).mpr ⟨r.num, ?_⟩⟩
-    rw [hr]
-    exact_mod_cast r.mul_den_eq_num
-  · rintro ⟨m, hm, h⟩
-    obtain ⟨k, hk⟩ := (key m).mp h
-    refine ⟨k / m, ?_⟩
-    push_cast
-    rw [eq_div_iff (by positivity), hk]
+    rw [mul_pow, mul_eq_left₀ hn, h2, pow_mul, ← exp_natCast_mul 2, ← Circle.coe_inj,
+      Circle.coe_pow, Circle.coe_exp]
+    simp [mul_assoc]
+  simp only [key]
+  rw [← isOfFinOrder_iff_pow_eq_one, Circle.isOfFinOrder_exp_two_pi_mul_iff, Irrational, not_not,
+    Set.mem_range]
+  exact exists_congr fun r => eq_comm
 
 /-- The argument of a power, in units of `π`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even
 integer. -/
