@@ -61,22 +61,29 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {S : Finset (HeightOneSpectrum (𝓞 E))} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {J : Matrix ι ι (CompletionsAt E S)}
 
+/-- For `J = bᴴ b`, the isomorphism `h ↦ b⁻¹ h b` onto the unitary group of `J` from the unitary
+group of the identity matrix, written as the restriction to `T` of the identity matrix over the
+finite adeles. -/
+private noncomputable def conjGram {b : GL ι (CompletionsAt E S)}
+    (hb : star (b : Matrix ι ι (CompletionsAt E S)) * b = J) :
+    unitaryGroupOf ((1 : Matrix ι ι 𝔸ᶠ[E]).map (restrict S)) ≃* unitaryGroupOf J :=
+  unitaryGroupOf.conjEquiv (K := E) (t := 1) (b := b) one_ne_zero
+    (by simpa [Matrix.map_one] using hb)
+
 /-- The restriction of `g ∈ G_f` to the places of `T = S ∪ conj S`, followed by the conjugation
 `h ↦ b⁻¹ h b` onto the unitary group of `J = bᴴ b`. -/
 private noncomputable def restrictConj {b : GL ι (CompletionsAt E S)}
     (hb : star (b : Matrix ι ι (CompletionsAt E S)) * b = J) :
     finiteAdelicUnitaryGroup E ι →* unitaryGroupOf J :=
-  ((unitaryGroupOf.conjEquiv (K := E) (t := 1) (b := b)
-      (A := (1 : Matrix ι ι 𝔸ᶠ[E]).map (restrict S)) one_ne_zero
-      (by simpa [Matrix.map_one] using hb)).toMonoidHom.comp
-    (unitaryGroupOf.map restrict_star)).comp (Subgroup.inclusion unitaryGroupOf_one.ge)
+  ((conjGram hb).toMonoidHom.comp (unitaryGroupOf.map restrict_star)).comp
+    (Subgroup.inclusion unitaryGroupOf_one.ge)
 
 private theorem coe_restrictConj {b : GL ι (CompletionsAt E S)}
     (hb : star (b : Matrix ι ι (CompletionsAt E S)) * b = J)
     (g : finiteAdelicUnitaryGroup E ι) :
     (restrictConj hb g : GL ι (CompletionsAt E S)) =
       b⁻¹ * GeneralLinearGroup.map (restrict S) (g : GL ι 𝔸ᶠ[E]) * b := by
-  simp [restrictConj, unitaryGroupOf.conjEquiv_apply]
+  simp [restrictConj, conjGram, unitaryGroupOf.conjEquiv_apply]
 
 private theorem continuous_restrictConj {b : GL ι (CompletionsAt E S)}
     (hb : star (b : Matrix ι ι (CompletionsAt E S)) * b = J) :
@@ -92,21 +99,15 @@ integral off `T`: extend `b h b⁻¹` by the identity matrix. -/
 private theorem exists_mem_integralOn_restrictConj_eq {b : GL ι (CompletionsAt E S)}
     (hb : star (b : Matrix ι ι (CompletionsAt E S)) * b = J) (h : unitaryGroupOf J) :
     ∃ g ∈ integralOn E ι (conjClosure S)ᶜ, restrictConj hb g = h := by
-  have h_mem : b * h * b⁻¹ ∈ unitaryGroupOf ((1 : Matrix ι ι 𝔸ᶠ[E]).map (restrict S)) := by
-    have hb' : star ((b⁻¹ : GL ι (CompletionsAt E S)) : Matrix ι ι (CompletionsAt E S)) *
-        ((1 : E) • J) * (b⁻¹ : GL ι (CompletionsAt E S)) =
-          (1 : Matrix ι ι 𝔸ᶠ[E]).map (restrict S) := by
-      have hb₁ : star (b : Matrix ι ι (CompletionsAt E S)) * 1 * b = J := by rwa [mul_one]
-      simpa [star_eq_conjTranspose] using
-        conjTranspose_inv_mul_mul_mul_inv_mul hb₁ (1 : Matrix ι ι _) (1 : Matrix ι ι _)
-    simpa using unitaryGroupOf.inv_mul_mul_mem hb' h.property
-  refine ⟨Subgroup.inclusion unitaryGroupOf_one.le (extendUnitary 1 ⟨_, h_mem⟩),
-    mem_integralOn_iff.2 fun w hw ↦ ?_, Subtype.ext ?_⟩
+  refine ⟨Subgroup.inclusion unitaryGroupOf_one.le (extendUnitary 1 ((conjGram hb).symm h)),
+    mem_integralOn_iff.2 fun w hw ↦ ?_, ?_⟩
   · rw [finiteAdelicUnitaryGroup.proj_eq_map, Subgroup.coe_inclusion, coe_extendUnitary,
       map_proj_extendGL_eq_one_of_notMem _ hw]
     exact one_mem _
-  · rw [coe_restrictConj, Subgroup.coe_inclusion, coe_extendUnitary, map_restrict_extendGL]
-    group
+  · have h_incl (x : unitaryGroupOf (1 : Matrix ι ι 𝔸ᶠ[E])) :
+        Subgroup.inclusion unitaryGroupOf_one.ge
+          (Subgroup.inclusion unitaryGroupOf_one.le x) = x := Subtype.ext (by simp)
+    simp [restrictConj, h_incl]
 
 /-- An element of `G_f` that is integral off `T`, and has the same restriction to `T` as an
 element of `K₀`, lies in `K₀`. -/
