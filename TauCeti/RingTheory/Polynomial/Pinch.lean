@@ -74,17 +74,28 @@ modulo `q` is a constant. It is the inverse image of the constants under `R[X] �
 def pinch : Subalgebra R R[X] :=
   (⊥ : Subalgebra R (AdjoinRoot q)).comap (AdjoinRoot.mkₐ q)
 
+variable (q) in
+/-- The pinch along `q` is the inverse image of the constants under `R[X] → R[X]/(q)`. -/
+theorem pinch_def : pinch q = (⊥ : Subalgebra R (AdjoinRoot q)).comap (AdjoinRoot.mkₐ q) :=
+  (rfl)
+
+/-- A polynomial lies in the pinch along `q` exactly when its class in `R[X]/(q)` is a
+constant. -/
+theorem mem_pinch_iff_mk :
+    f ∈ pinch q ↔ ∃ c : R, algebraMap R (AdjoinRoot q) c = AdjoinRoot.mk q f := by
+  simp only [pinch_def, Subalgebra.mem_comap, AdjoinRoot.coe_mkₐ, Algebra.mem_bot, Set.mem_range]
+
+/-- The class of `f` in `R[X]/(q)` is the constant `c` exactly when `f = C c + q * h`. -/
+private theorem mk_eq_algebraMap_iff {c : R} :
+    AdjoinRoot.mk q f = algebraMap R (AdjoinRoot q) c ↔ ∃ h : R[X], f = C c + q * h := by
+  rw [AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, AdjoinRoot.mk_eq_mk]
+  exact exists_congr fun h ↦
+    ⟨fun hh ↦ by linear_combination hh, fun hh ↦ by linear_combination hh⟩
+
 /-- A polynomial lies in the pinch along `q` exactly when it is a constant plus a multiple
 of `q`. -/
 theorem mem_pinch_iff : f ∈ pinch q ↔ ∃ c : R, ∃ h : R[X], f = C c + q * h := by
-  simp only [pinch, Subalgebra.mem_comap, AdjoinRoot.coe_mkₐ, Algebra.mem_bot, Set.mem_range]
-  refine exists_congr fun c ↦ ?_
-  rw [AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, AdjoinRoot.mk_eq_mk]
-  constructor
-  · rintro ⟨h, hh⟩
-    exact ⟨-h, by linear_combination -hh⟩
-  · rintro ⟨h, rfl⟩
-    exact ⟨-h, by ring⟩
+  simp only [mem_pinch_iff_mk, eq_comm (a := algebraMap R (AdjoinRoot q) _), mk_eq_algebraMap_iff]
 
 @[simp]
 theorem C_mem_pinch (c : R) : C c ∈ pinch q :=
@@ -265,7 +276,8 @@ theorem algebraMap_pinchResidue (f : pinch q) :
   have key (e : (⊥ : Subalgebra R (AdjoinRoot q)) ≃ₐ[R] R)
       (x : (⊥ : Subalgebra R (AdjoinRoot q))) : algebraMap R (AdjoinRoot q) (e x) = x := by
     conv_rhs => rw [← e.symm_apply_apply x]
-    exact (congrArg Subtype.val (e.symm.commutes (e x))).symm
+    simpa only [Algebra.algebraMap_self_apply, Subalgebra.coe_algebraMap] using
+      (congrArg Subtype.val (e.symm.commutes (e x))).symm
   rw [pinchResidue, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, key, AlgHom.coe_codRestrict,
     AlgHom.comp_apply, Subalgebra.coe_val, AdjoinRoot.coe_mkₐ]
 
@@ -273,9 +285,7 @@ theorem algebraMap_pinchResidue (f : pinch q) :
 theorem pinchResidue_eq_iff {f : pinch q} {c : R} :
     pinchResidue hq hdeg f = c ↔ ∃ h : R[X], (f : R[X]) = C c + q * h := by
   rw [← (algebraMap_adjoinRoot_injective hq hdeg).eq_iff, algebraMap_pinchResidue,
-    AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, AdjoinRoot.mk_eq_mk]
-  exact exists_congr fun h ↦
-    ⟨fun hh ↦ by linear_combination hh, fun hh ↦ by linear_combination hh⟩
+    mk_eq_algebraMap_iff]
 
 /-- Every element of the pinch is its residue plus a multiple of `q`. -/
 theorem exists_eq_C_pinchResidue_add_mul (f : pinch q) :
