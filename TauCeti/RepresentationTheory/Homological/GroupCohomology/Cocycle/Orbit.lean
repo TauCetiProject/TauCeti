@@ -51,11 +51,13 @@ noncomputable def orbitEquivH1 (hk : Function.Surjective k)
   (Quotient.congr e.symm (orbitRel_iff_H1π_eq e k hk h)).trans
     (Setoid.quotientKerEquivOfSurjective (H1π M).hom (H1π_surjective M))
 
+/-- The orbit of `x` goes to the class of its cocycle. -/
 @[simp]
 theorem orbitEquivH1_mk (x : X) :
     orbitEquivH1 e k hk h (Quotient.mk'' x) = H1π M (e.symm x) :=
   (rfl)
 
+/-- The class of a cocycle `c` comes from the orbit of the point with cocycle `c`. -/
 @[simp]
 theorem orbitEquivH1_symm_H1π (c : cocycles₁ M) :
     (orbitEquivH1 e k hk h).symm (H1π M c) = Quotient.mk'' (e c) :=

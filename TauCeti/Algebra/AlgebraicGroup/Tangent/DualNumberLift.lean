@@ -41,8 +41,8 @@ As in `TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint`, the points have values i
 * `TauCeti.HopfAlgebra.PointDualNumberLift.coe_cocycleEquiv_symm_smul`: conjugation on cocycles.
 * `TauCeti.HopfAlgebra.PointDualNumberLift.smul_eq_self_iff_mem_invariants`: a lift's stabilizer
   is `H⁰`.
-* `TauCeti.HopfAlgebra.PointDualNumberDeformation.equivH1`: first-order deformations are the
-  orbits of lifts, are `H¹`.
+* `TauCeti.HopfAlgebra.PointDualNumberDeformation.equivH1`: the first-order
+  deformations, which are the orbits of lifts, correspond to the classes in `H¹(Γ, Lie(G)(B))`.
 
 ## References
 
@@ -79,11 +79,14 @@ variable {φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)}
 noncomputable instance : MulAction (tangentKer R A B) (PointDualNumberLift φ) :=
   MonoidHom.LiftThrough.conjugation (tangentKer_def R A B).le
 
+/-- The action of a tangent point on a lift is conjugation of its values. -/
 @[simp]
 theorem coe_smul_apply (t : tangentKer R A B) (σ : PointDualNumberLift φ) (γ : Γ) :
     (t • σ).val γ = t.val * σ.val γ * t.val⁻¹ :=
   MonoidHom.LiftThrough.conjugation_coe_smul_apply (tangentKer_def R A B).le t σ γ
 
+/-- Dividing the value of a lift at `γ` by the constant point of `φ γ` gives a point `1 + ε x` of
+`tangentKer`. -/
 theorem mul_dualNumberConstantPoint_inv_mem (σ : PointDualNumberLift φ) (γ : Γ) :
     σ.val γ * (dualNumberConstantPoint R A B (φ γ))⁻¹ ∈ tangentKer R A B := by
   rw [tangentKer_def, ← div_eq_mul_inv (G := Gε), MonoidHom.div_mem_ker_iff,
@@ -95,6 +98,7 @@ noncomputable def cocycleFun (σ : PointDualNumberLift φ) (γ : Γ) :
     Derivation R A (Bialgebra.CounitAlgebra R A B) :=
   ((derivationMulEquivTangentKer R A B).symm ⟨_, σ.mul_dualNumberConstantPoint_inv_mem γ⟩).toAdd
 
+/-- A lift is recovered from its cocycle: `(1 + ε c(γ)) φ(γ) = σ(γ)`. -/
 @[simp]
 theorem tangentPoint_cocycleFun_mul_dualNumberConstantPoint (σ : PointDualNumberLift φ) (γ : Γ) :
     (derivationMulEquivTangentKer R A B (.ofAdd (σ.cocycleFun γ))).val *
@@ -115,6 +119,8 @@ theorem cocycleFun_eq_iff (σ : PointDualNumberLift φ) (γ : Γ)
   · intro hx
     exact WithConv.tangentPoint_mul_dualNumberConstantPoint_injective (φ γ) hx
 
+/-- The cocycle of a lift satisfies the `1`-cocycle identity `c(γδ) = Ad(φ γ) c(δ) + c(γ)` of the
+adjoint representation. -/
 theorem cocycleFun_mul (σ : PointDualNumberLift φ) (γ δ : Γ) :
     σ.cocycleFun (γ * δ) = (σ.cocycleFun δ).adDerivation B (φ γ) + σ.cocycleFun γ := by
   rw [cocycleFun_eq_iff, σ.val.map_mul, φ.map_mul,
@@ -122,6 +128,7 @@ theorem cocycleFun_mul (σ : PointDualNumberLift φ) (γ δ : Γ) :
     ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint]
   exact Derivation.tangentPoint_mul_dualNumberConstantPoint_mul _ _ _ _
 
+/-- The cocycle of a lift vanishes at `1`. -/
 @[simp]
 theorem cocycleFun_one (σ : PointDualNumberLift φ) : σ.cocycleFun 1 = 0 := by
   rw [cocycleFun_eq_iff]
@@ -234,6 +241,7 @@ noncomputable def cocycleEquiv : cocycles₁ φ.adRep ≃ PointDualNumberLift φ
   right_inv σ := MonoidHom.LiftThrough.ext fun γ ↦
     σ.tangentPoint_cocycleFun_mul_dualNumberConstantPoint γ
 
+/-- The lift of a cocycle `c` has the value `(1 + ε c(γ)) φ(γ)` at `γ`. -/
 @[simp]
 theorem coe_cocycleEquiv_apply (c : cocycles₁ φ.adRep) (γ : Γ) :
     (cocycleEquiv φ c).val γ =
@@ -241,6 +249,7 @@ theorem coe_cocycleEquiv_apply (c : cocycles₁ φ.adRep) (γ : Γ) :
         dualNumberConstantPoint R A B (φ γ) :=
   (rfl)
 
+/-- The cocycle that corresponds to a lift `σ` is `σ.cocycleFun`. -/
 @[simp]
 theorem cocycleEquiv_symm_apply (σ : PointDualNumberLift φ) (γ : Γ) :
     (cocycleEquiv φ).symm σ γ = σ.cocycleFun γ :=
@@ -298,6 +307,7 @@ noncomputable def equivH1 : PointDualNumberDeformation φ ≃ H1 φ.adRep :=
     ((derivationMulEquivTangentKer R A B).surjective.comp Multiplicative.ofAdd.surjective)
     coe_cocycleEquiv_symm_smul
 
+/-- The deformation class of a lift goes to the class of its cocycle. -/
 @[simp]
 theorem equivH1_mk (σ : PointDualNumberLift φ) :
     equivH1 φ (Quotient.mk'' σ) = H1π φ.adRep ((cocycleEquiv φ).symm σ) :=
@@ -305,6 +315,7 @@ theorem equivH1_mk (σ : PointDualNumberLift φ) :
     ((derivationMulEquivTangentKer R A B).surjective.comp Multiplicative.ofAdd.surjective)
     coe_cocycleEquiv_symm_smul σ
 
+/-- The class of a cocycle `c` comes from the deformation class of the lift of `c`. -/
 @[simp]
 theorem equivH1_symm_H1π (c : cocycles₁ φ.adRep) :
     (equivH1 φ).symm (H1π φ.adRep c) = Quotient.mk'' (cocycleEquiv φ c) :=

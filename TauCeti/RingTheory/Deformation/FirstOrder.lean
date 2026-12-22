@@ -187,6 +187,7 @@ def ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) : DualNumberLift 
        rw [firstOrderMatrix_mul, map_mul, (mem_cocycles₁_iff X).1 X.property g h, add_comm,
          Rep.of_ρ, adRepresentation_apply] }, by ext1 g; simp⟩
 
+/-- The lift of a cocycle `X` has the value `(1 + ε X(g)) ρ(g)` at `g`. -/
 @[simp]
 theorem coe_ofCocycle_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
     (ofCocycle ρ X).val g = firstOrderMatrix (ρ g) (X g) :=
@@ -196,6 +197,7 @@ theorem coe_ofCocycle_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g 
 def cocycleFun (σ : DualNumberLift ρ) (g : G) : Matrix n n A :=
   (dualNumberEquiv (σ.val g : Matrix n n (DualNumber A))).snd * ((ρ g)⁻¹ : GL n A)
 
+/-- A lift is recovered from its cocycle `X`: its value at `g` is `(1 + ε X(g)) ρ(g)`. -/
 theorem coe_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
     σ.val g = firstOrderMatrix (ρ g) (σ.cocycleFun g) := by
   conv_lhs => rw [eq_firstOrderMatrix (σ.val g)]
@@ -262,6 +264,7 @@ def restrict (f : G' →* G) (σ : DualNumberLift ρ) : DualNumberLift (ρ.comp 
     rw [← MonoidHom.comp_assoc]
     exact congr_arg (·.comp f) σ.property⟩
 
+/-- The restriction of a lift along `f` has the value of the lift at `f g`. -/
 @[simp]
 theorem coe_restrict_apply (f : G' →* G) (σ : DualNumberLift ρ) (g : G') :
     (restrict f σ).val g = σ.val (f g) :=
@@ -329,6 +332,7 @@ the lift of the zero cocycle. -/
 noncomputable def const : DualNumberLift ρ :=
   ofCocycle ρ 0
 
+/-- The constant lift has the value `ρ(g)` at `g`, without an infinitesimal part. -/
 @[simp]
 theorem coe_const_apply (g : G) : (const ρ).val g = firstOrderMatrix (ρ g) 0 :=
   (rfl)

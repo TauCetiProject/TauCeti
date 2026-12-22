@@ -444,6 +444,28 @@ instance : SMulCommClass B (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlge
 
 end CommPointScalar
 
+section InclusionComponents
+
+variable {R A C : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [CommSemiring C]
+  [Algebra R C]
+
+/-- The first component of the inclusion of a point `g` into the dual-number points is `g`. -/
+lemma _root_.WithConv.fstHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] C)) :
+    (TrivSqZeroExt.fstHom R C C).toLinearMap ∘ₗ
+        (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap =
+      g.ofConv.toLinearMap := by
+  ext x
+  simp [AlgHom.mapValue_apply]
+
+/-- The second component of the inclusion of a point into the dual-number points is `0`. -/
+lemma _root_.WithConv.sndHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] C)) :
+    (TrivSqZeroExt.sndHom C C).restrictScalars R ∘ₗ
+        (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap = 0 := by
+  ext x
+  simp [AlgHom.mapValue_apply]
+
+end InclusionComponents
+
 section BialgebraCommTarget
 
 variable (R A B : Type*) [CommSemiring R] [Semiring A] [Bialgebra R A]
@@ -496,6 +518,7 @@ lemma dualNumberConstantPoint_def (g : WithConv (A →ₐ[R] Bialgebra.CounitAlg
   unfold dualNumberConstantPoint
   rfl
 
+/-- The constant point of `g` takes the constant values `g x`. -/
 @[simp]
 lemma dualNumberConstantPoint_apply (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B))
     (x : A) :
@@ -509,8 +532,8 @@ lemma fstHom_comp_dualNumberConstantPoint
     (TrivSqZeroExt.fstHom R (Bialgebra.CounitAlgebra R A B)
         (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
       (dualNumberConstantPoint R A B g).ofConv.toLinearMap = g.ofConv.toLinearMap := by
-  ext x
-  simp
+  rw [dualNumberConstantPoint_def]
+  exact WithConv.fstHom_comp_mapValue_inlAlgHom g
 
 /-- The infinitesimal component of a constant point is `0`. -/
 @[simp]
@@ -519,9 +542,10 @@ lemma sndHom_comp_dualNumberConstantPoint
     (TrivSqZeroExt.sndHom (Bialgebra.CounitAlgebra R A B)
         (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
       (dualNumberConstantPoint R A B g).ofConv.toLinearMap = 0 := by
-  ext x
-  simp
+  rw [dualNumberConstantPoint_def]
+  exact WithConv.sndHom_comp_mapValue_inlAlgHom g
 
+/-- The reduction of the constant point of `g` is `g`. -/
 @[simp]
 lemma dualNumberReduction_dualNumberConstantPoint
     (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
@@ -530,6 +554,7 @@ lemma dualNumberReduction_dualNumberConstantPoint
   ext x
   simp
 
+/-- The constant point map is a section of the reduction. -/
 @[simp]
 lemma dualNumberReduction_comp_dualNumberConstantPoint :
     (dualNumberReduction R A B).comp (dualNumberConstantPoint R A B) = MonoidHom.id _ :=
@@ -552,28 +577,6 @@ lemma Bialgebra.CounitAlgebra.toAlgHom_eq_one_ofConv :
     (AlgHom.convOne_apply a).symm
 
 end BialgebraCommTargetPoint
-
-section InclusionComponents
-
-variable {R A C : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [CommSemiring C]
-  [Algebra R C]
-
-/-- The first component of the inclusion of a point `g` into the dual-number points is `g`. -/
-lemma _root_.WithConv.fstHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] C)) :
-    (TrivSqZeroExt.fstHom R C C).toLinearMap ∘ₗ
-        (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap =
-      g.ofConv.toLinearMap := by
-  ext x
-  simp [AlgHom.mapValue_apply]
-
-/-- The second component of the inclusion of a point into the dual-number points is `0`. -/
-lemma _root_.WithConv.sndHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] C)) :
-    (TrivSqZeroExt.sndHom C C).restrictScalars R ∘ₗ
-        (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap = 0 := by
-  ext x
-  simp [AlgHom.mapValue_apply]
-
-end InclusionComponents
 
 section Hopf
 

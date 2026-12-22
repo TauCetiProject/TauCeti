@@ -48,6 +48,7 @@ theorem conjugation_coe_smul_apply {K : Subgroup E} (hK : K ≤ π.ker)
 
 instance : MulAction π.ker (LiftThrough π φ) := conjugation le_rfl
 
+/-- The action of the reduction kernel on a lift is conjugation of its values. -/
 @[simp]
 theorem coe_smul_apply (t : π.ker) (σ : LiftThrough π φ) (γ : Γ) :
     (t • σ).val γ = t.val * σ.val γ * t.val⁻¹ :=
