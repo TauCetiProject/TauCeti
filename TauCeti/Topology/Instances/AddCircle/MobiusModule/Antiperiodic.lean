@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Topology.Instances.AddCircle.MobiusModule.Complex
+import TauCeti.Topology.Instances.AddCircle.Coe
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Antiperiodic coordinates on the Möbius module
@@ -18,7 +19,9 @@ so the module inherits the uniform norm, computable on any closed unit interval.
 
 * `antiperiodicSections.mobiusEquiv` identifies the real module with
   `mobiusSections ℝ`, with inverse given by `mobiusSectionCoeff`.
-* `antiperiodicSections.complexEquiv` is an isometric trivialization by the half-turn phase.
+  Thus real sections are finite projective.
+* `antiperiodicSections.complexEquiv` is an isometric trivialization by the half-turn phase,
+  making complex sections finite free.
 * `antiperiodicSections.complexifyEquiv` transports `mobiusSectionsComplexTrivializationEquiv`
   to the antiperiodic model and acts by pointwise multiplication on pure tensors.
 
@@ -36,7 +39,7 @@ namespace TauCeti
 
 local notation "𝕋" => AddCircle (1 : ℝ)
 
-variable (𝕜 : Type*) [NormedRing 𝕜]
+variable (𝕜 : Type*) [SeminormedRing 𝕜]
 
 /-- Continuous coefficients changing sign after one turn of the circle. -/
 def antiperiodicSections : Submodule 𝕜 (ℝ →ᵇ 𝕜) where
@@ -78,14 +81,11 @@ theorem apply_add_one (v : antiperiodicSections 𝕜) (t : ℝ) : v.val (t + 1) 
 /-- The antiperiodicity condition is closed under uniform limits. -/
 theorem isClosed (𝕜 : Type*) [NormedRing 𝕜] :
     IsClosed (antiperiodicSections 𝕜 : Set (ℝ →ᵇ 𝕜)) := by
-  have he : (antiperiodicSections 𝕜 : Set (ℝ →ᵇ 𝕜)) =
-      ⋂ t : ℝ, {v : ℝ →ᵇ 𝕜 | v (t + 1) = -v t} := by
-    ext v
-    simp [Function.Antiperiodic]
-  rw [he]
-  exact isClosed_iInter fun t ↦ isClosed_eq (continuous_eval_const _) (continuous_eval_const _).neg
+  exact isClosed_forall_eq (f := fun t (v : ℝ →ᵇ 𝕜) ↦ v (t + 1))
+    (g := fun t v ↦ -v t) (fun _ ↦ continuous_eval_const _)
+    (fun _ ↦ (continuous_eval_const _).neg)
 
-instance [CompleteSpace 𝕜] : CompleteSpace (antiperiodicSections 𝕜) :=
+instance {𝕜 : Type*} [NormedRing 𝕜] [CompleteSpace 𝕜] : CompleteSpace (antiperiodicSections 𝕜) :=
   (isClosed 𝕜).completeSpace_coe
 
 /-- The uniform norm can be computed on any closed interval of length one. -/
@@ -106,13 +106,12 @@ theorem smul_apply (g : C(𝕋, 𝕜)) (v : antiperiodicSections 𝕜) (t : ℝ)
     (g • v).val t = g t * v.val t :=
   (rfl)
 
-instance : Module C(𝕋, 𝕜) (antiperiodicSections 𝕜) where
-  one_smul v := by ext t; simp
-  mul_smul f g v := by ext t; simp [mul_assoc]
-  smul_zero g := by ext t; simp
-  smul_add g v w := by ext t; simp [mul_add]
-  add_smul f g v := by ext t; simp [add_mul]
-  zero_smul v := by ext t; simp
+instance : Module C(𝕋, 𝕜) (antiperiodicSections 𝕜) :=
+  Module.ofMinimalAxioms
+    (fun g v w ↦ by ext t; simp [mul_add])
+    (fun f g v ↦ by ext t; simp [add_mul])
+    (fun f g v ↦ by ext t; simp [mul_assoc])
+    (fun v ↦ by ext t; simp)
 
 /-- The pointwise Hermitian product descends because the two signs cancel. -/
 def pairing [StarRing 𝕜] [ContinuousStar 𝕜] (v w : antiperiodicSections 𝕜) : C(𝕋, 𝕜) :=
@@ -127,6 +126,47 @@ theorem pairing_apply [StarRing 𝕜] [ContinuousStar 𝕜] (v w : antiperiodicS
   unfold pairing
   exact AddCircle.liftIco_coe_apply_of_periodic
     (f := fun x ↦ star (v.val x) * w.val x) (p := (1 : ℝ)) (fun x ↦ by simp) 0 t
+
+section
+variable [StarRing 𝕜] [ContinuousStar 𝕜]
+
+theorem pairing_add_left (u v w : antiperiodicSections 𝕜) :
+    pairing (u + v) w = pairing u w + pairing v w := by
+  apply AddCircle.continuousMap_ext_coe
+  intro t
+  simp [add_mul]
+
+theorem pairing_add_right (u v w : antiperiodicSections 𝕜) :
+    pairing u (v + w) = pairing u v + pairing u w := by
+  apply AddCircle.continuousMap_ext_coe
+  intro t
+  simp [mul_add]
+
+@[simp]
+theorem star_pairing (v w : antiperiodicSections 𝕜) :
+    star (pairing v w) = pairing w v := by
+  apply AddCircle.continuousMap_ext_coe
+  intro t
+  simp [star_mul]
+
+end
+
+section
+variable {A : Type*} [SeminormedCommRing A] [StarRing A] [ContinuousStar A]
+
+theorem pairing_smul_left (g : C(𝕋, A)) (v w : antiperiodicSections A) :
+    pairing (g • v) w = star g * pairing v w := by
+  apply AddCircle.continuousMap_ext_coe
+  intro t
+  simp [star_mul, mul_assoc, mul_left_comm]
+
+theorem pairing_smul_right (g : C(𝕋, A)) (v w : antiperiodicSections A) :
+    pairing v (g • w) = g * pairing v w := by
+  apply AddCircle.continuousMap_ext_coe
+  intro t
+  simp [mul_left_comm]
+
+end
 
 local notation "R" => C(𝕋, ℝ)
 
@@ -168,6 +208,12 @@ def mobiusEquiv : antiperiodicSections ℝ ≃ₗ[R] mobiusSections ℝ where
     induction x using QuotientAddGroup.induction_on with | H t => ?_
     obtain ⟨h₀, h₁⟩ := apply_eq_mobiusSectionCoeff_mul w.property t
     fin_cases i <;> simp [toSection_apply, mul_comm, h₀, h₁]
+
+instance : Module.Finite R (antiperiodicSections ℝ) :=
+  Module.Finite.equiv mobiusEquiv.symm
+
+instance : Module.Projective R (antiperiodicSections ℝ) :=
+  Module.Projective.of_equiv mobiusEquiv.symm
 
 @[simp]
 theorem mobiusEquiv_apply (v : antiperiodicSections ℝ) (i : Fin 2) (t : ℝ) :
@@ -221,12 +267,15 @@ def complexEquiv : S ≃ₗᵢ[S] antiperiodicSections ℂ where
   norm_map' g := by
     have h (t : ℝ) : ‖(g • phase).val t‖ = ‖g (t : 𝕋)‖ := by
       rw [smul_apply, phase_apply, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-    apply le_antisymm
-    · exact BoundedContinuousFunction.norm_le_of_nonempty.mpr fun t ↦
-        (h t).le.trans (g.norm_coe_le_norm _)
-    · refine (ContinuousMap.norm_le g (norm_nonneg _)).mpr fun x ↦ ?_
-      induction x using QuotientAddGroup.induction_on with | H t => ?_
-      exact (h t).symm.le.trans ((g • phase).val.norm_coe_le_norm t)
+    change ‖(g • phase).val‖ = ‖g‖
+    rw [BoundedContinuousFunction.norm_eq_iSup_norm, ContinuousMap.norm_eq_iSup_norm]
+    exact Function.Surjective.iSup_congr _ QuotientAddGroup.mk_surjective fun t ↦ (h t).symm
+
+instance : Module.Finite S (antiperiodicSections ℂ) :=
+  Module.Finite.equiv complexEquiv.toLinearEquiv
+
+instance : Module.Free S (antiperiodicSections ℂ) :=
+  Module.Free.of_equiv complexEquiv.toLinearEquiv
 
 @[simp]
 theorem complexEquiv_apply (g : S) (t : ℝ) :
@@ -257,15 +306,10 @@ def complexifyEquiv :
 @[simp]
 theorem complexifyEquiv_tmul (g : S) (v : antiperiodicSections ℝ) (t : ℝ) :
     (complexifyEquiv (BalancedExtension.tmul ι g v)).val t = g t * ↑(v.val t) := by
-  have h := phase_mul_star t
-  rw [phase_apply] at h
-  have hu := congrArg Complex.ofReal (cos_sq_add_sin_sq (π * t))
-  simp only [Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_one] at hu
+  have h := congrArg (fun f : S ↦ f t) star_mobiusComplexFrame_dotProduct_self
   simp [complexifyEquiv, dotProduct, Fin.sum_univ_two, mobiusComplexFrame_apply_mk,
-    -Complex.ofReal_cos, -Complex.ofReal_sin]
-  simp only [Complex.ofReal_mul, Complex.star_def] at h hu
-  linear_combination g (t : 𝕋) * ↑(v.val t) *
-    (((cos (π * t) : ℂ) ^ 2 + (sin (π * t) : ℂ) ^ 2) * h + hu)
+    -Complex.ofReal_cos, -Complex.ofReal_sin] at h ⊢
+  linear_combination g (t : 𝕋) * ↑(v.val t) * h
 
 /-- The inverse returns to the real projection coordinates after removing the phase. -/
 theorem complexifyEquiv_symm_apply (v : antiperiodicSections ℂ) :
