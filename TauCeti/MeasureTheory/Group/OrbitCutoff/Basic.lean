@@ -223,7 +223,6 @@ function `1`, so the cutoff measure of `μ` is `μ`. -/
 is the constant function `1`, so the cutoff measure of `μ` is `μ`. -/]
 theorem Measure.cutoffMeasure_count_of_subsingleton [Monoid H] [MulAction H X] [Subsingleton H]
     (μ : Measure X) : (count : Measure H).cutoffMeasure μ = μ := by
-  have : MeasurableSingletonClass H := ⟨fun _ ↦ Set.subsingleton_of_subsingleton.measurableSet⟩
   have h_sum (β : X → ℝ≥0∞) (x : X) : ∑' h : H, β (h • x) = β x := by
     rw [tsum_eq_single 1 fun h hh ↦ (hh (Subsingleton.elim h 1)).elim, one_smul]
   have : HasOrbitCutoff (count : Measure H) X :=

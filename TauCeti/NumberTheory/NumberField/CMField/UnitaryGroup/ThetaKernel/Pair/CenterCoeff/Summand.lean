@@ -16,15 +16,19 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Ratio
 Let `D` be an isotropic splitting of a framed hermitian space `V` over `V₀`. The Fourier coefficient
 along the centre of the unipotent radical of `D`, at `j ξ* J_T ξ`, of a theta lift from `G(T)` is an
 integral of the term of the rational matrix `ξ` over `Stab(ξ)(E) \ G(T)`
-(`TauCeti.IsotropicSplitting.centerCoeff_eq_integral_rationalFrameStabilizer`). This file computes
-the stabilizer in two cases:
+(`TauCeti.IsotropicSplitting.centerCoeff_eq_integral_rationalFrameStabilizer`). This file
+specializes this formula in two cases where the stabilizer is known:
 
 * `T = V₁ ⊕ V₂` and `ξ = (1; 0)`, with Gram matrix that of `V₁`: the stabilizer is the group of
-  rational points of `V₂`;
-* `ξ` has a right inverse: the stabilizer is trivial, and the integral is over all of `G(T)`.
+  rational points of `V₂`
+  (`TauCeti.FramedHermitianSpace.rationalFrameStabilizer_fromRows_one_zero`);
+* `ξ` has a right inverse: the stabilizer is trivial
+  (`TauCeti.FramedHermitianSpace.rationalFrameStabilizer_eq_bot_of_mul_eq_one`), and the integral is
+  over all of `G(T)`.
 
 For `ξ = 1` and `T = V₁` the second coefficient has the same index `j J₁` as the first, so the two
-formulas compare the theta lifts from `G(V₁ ⊕ V₂)` and from `G(V₁)`.
+formulas express the coefficients of the theta lifts from `G(V₁ ⊕ V₂)` and from `G(V₁)` at a common
+index.
 
 ## Main results
 
