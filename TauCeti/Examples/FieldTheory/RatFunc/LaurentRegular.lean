@@ -17,7 +17,8 @@ regular at `v = ∞` (the valuation ring of `TauCeti.Place.infty K`), and the su
 
 * `(1 − v²)/(1 − v⁴)` lies in `A₀` and has value `1` at `0`.
 * `v⁻¹` does not lie in `A₀`.
-* The quantum integer `[2] = v + v⁻¹` is fixed by `v ↦ v⁻¹` and lies neither in `A₀` nor in `A_∞`.
+* The quantum integer `[2] = v + v⁻¹` lies in the image `A` of `ℤ[v, v⁻¹]` in `K(v)`, is fixed by
+  `v ↦ v⁻¹`, and lies neither in `A₀` nor in `A_∞`.
 * Its inverse `[2]⁻¹ = v/(1 + v²)` lies in `v A₀ ∩ v⁻¹ A_∞`, which is stated as
   `v⁻¹ [2]⁻¹ ∈ A₀` and `v [2]⁻¹ ∈ A_∞`.
 -/
@@ -79,6 +80,12 @@ theorem inv_X_notMem_regularSubring : (RatFunc.X : RatFunc K)⁻¹ ∉ regularSu
 private theorem laurentToRatFunc_two : laurentToRatFunc K (.T 1 + .T (-1)) =
     RatFunc.X + RatFunc.X⁻¹ := by
   simp
+
+/-- `[2] = v + v⁻¹` lies in the image of `ℤ[v, v⁻¹]` in `K(v)`. -/
+theorem X_add_inv_X_mem_range : (RatFunc.X + RatFunc.X⁻¹ : RatFunc K) ∈
+    ((laurentToRatFunc K).toRingHom.comp
+      (AddMonoidAlgebra.mapRingHom ℤ (Int.castRingHom K))).range :=
+  ⟨LaurentPolynomial.T 1 + LaurentPolynomial.T (-1), by simp⟩
 
 /-- `[2] = v + v⁻¹` is fixed by `v ↦ v⁻¹`. -/
 theorem branchPointAut_X_add_inv_X :
