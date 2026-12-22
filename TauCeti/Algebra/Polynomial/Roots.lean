@@ -72,7 +72,7 @@ constant positive multiplicity `m`, the derivatives of order `m - 1` have the ro
 `isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`);
 this reduces the regularity of roots of constant multiplicity to that of simple roots. Also in
 characteristic zero, a nonzero polynomial vanishes at only finitely many natural numbers
-(`Polynomial.finite_natCast_isRoot`, `Polynomial.eventually_atTop_not_isRoot_natCast`),
+(`Polynomial.finite_isRoot_natCast`, `Polynomial.eventually_atTop_not_isRoot_natCast`),
 so two polynomials that agree at all large
 natural numbers are equal (`Polynomial.eq_of_eventually_eval_natCast_eq`). So `p(k) t(k) = 0` for
 large `k` forces `t(k) = 0` for large `k` when `p ≠ 0`
@@ -346,7 +346,7 @@ theorem eventually_atTop_not_isRoot_natCast {p : R[X]} (hp : p ≠ 0) :
 
 /-- The subtype of natural indices where a nonzero polynomial vanishes is finite
 in characteristic zero. -/
-theorem finite_natCast_isRoot {p : R[X]} (hp : p ≠ 0) :
+theorem finite_isRoot_natCast {p : R[X]} (hp : p ≠ 0) :
     Finite {n : ℕ // p.eval (n : R) = 0} := by
   have h := eventually_atTop_not_isRoot_natCast hp
   rw [← Nat.cofinite_eq_atTop, eventually_cofinite] at h

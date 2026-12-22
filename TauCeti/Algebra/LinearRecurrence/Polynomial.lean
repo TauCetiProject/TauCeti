@@ -115,7 +115,7 @@ theorem firstOrderRecurrenceData_surjective
 /-- A nonzero leading polynomial gives a finite-dimensional solution space. -/
 theorem finiteDimensional_ker_firstOrderRecurrenceMap [CharZero K] (hp : p ≠ 0) (q : K[X]) :
     FiniteDimensional K (ker (firstOrderRecurrenceMap p q)) := by
-  have := finite_natCast_isRoot hp
+  have := finite_isRoot_natCast hp
   exact FiniteDimensional.of_injective _ (firstOrderRecurrenceData_injective p q)
 
 /-- The dimension is at most one plus the number of distinct natural roots of the
@@ -123,7 +123,7 @@ nonzero leading polynomial. -/
 theorem finrank_ker_firstOrderRecurrenceMap_le [CharZero K] (hp : p ≠ 0) (q : K[X]) :
     finrank K (ker (firstOrderRecurrenceMap p q)) ≤
       Nat.card {n : ℕ // p.eval (n : K) = 0} + 1 := by
-  have := finite_natCast_isRoot hp
+  have := finite_isRoot_natCast hp
   let _ := Fintype.ofFinite {n : ℕ // p.eval (n : K) = 0}
   simpa [finrank_pi, Nat.card_eq_fintype_card] using
     finrank_le_finrank_of_injective (firstOrderRecurrenceData_injective p q)
@@ -134,7 +134,7 @@ theorem finrank_ker_firstOrderRecurrenceMap_eq [CharZero K] (hp : p ≠ 0)
     (hq : ∀ n : ℕ, p.eval (n : K) = 0 → q.eval (n : K) = 0) :
     finrank K (ker (firstOrderRecurrenceMap p q)) =
       Nat.card {n : ℕ // p.eval (n : K) = 0} + 1 := by
-  have := finite_natCast_isRoot hp
+  have := finite_isRoot_natCast hp
   let _ := Fintype.ofFinite {n : ℕ // p.eval (n : K) = 0}
   let e := LinearEquiv.ofBijective _ ⟨firstOrderRecurrenceData_injective p q,
     firstOrderRecurrenceData_surjective hq⟩
