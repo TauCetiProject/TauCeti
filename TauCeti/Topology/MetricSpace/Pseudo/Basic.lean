@@ -34,6 +34,9 @@ is Cauchy (`Cauchy.map_of_dist_le`).
 For families with varying index types, multiplication by a convergent factor preserves uniform
 convergence to a constant (`Filter.Tendsto.eventually_dist_mul_le`).
 
+A family converges to a cluster point `z` as soon as its distances to every point of a set whose
+closure contains `z` converge (`TauCeti.tendsto_of_mapClusterPt_of_tendsto_dist`).
+
 A family of maps into a pseudometric space separates points through some entourage exactly when
 it separates them through some positive distance
 (`TauCeti.exists_separating_entourage_iff_exists_pos_dist`).
@@ -139,6 +142,24 @@ theorem _root_.Filter.Tendsto.eventually_dist_mul_le {ι β : Type*} [PseudoMetr
     ((hf.comp tendsto_comap).mul ht) ε hε
   rw [eventually_comap] at h
   exact h.mono fun i hi a ↦ hi ⟨i, a⟩ rfl
+
+/-- Let `z` be a cluster point of a family `x`, and `D` a set with `z ∈ closure D` such that
+`dist (x i) d` converges for every `d ∈ D`. Then `x` converges to `z`. Fejér-type estimates make
+the distances to the points of a countable dense subset of a target set converge, and this turns
+them into convergence of the family as soon as it has a cluster point in the target set. -/
+theorem tendsto_of_mapClusterPt_of_tendsto_dist {x : ι → β} {D : Set β} {z : β}
+    (hz : z ∈ closure D) (hD : ∀ d ∈ D, ∃ r, Tendsto (fun i ↦ dist (x i) d) l (𝓝 r))
+    (hcl : MapClusterPt z l x) : Tendsto x l (𝓝 z) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  obtain ⟨d, hd, hzd⟩ := Metric.mem_closure_iff.1 hz (ε / 4) (by positivity)
+  obtain ⟨r, hr⟩ := hD d hd
+  -- Along the times when `x i` is within `ε / 4` of `z`, it is within `ε / 2` of `d`.
+  have hfreq : ∃ᶠ i in l, dist (x i) d ≤ ε / 2 :=
+    (mapClusterPt_iff_frequently.1 hcl _ (Metric.ball_mem_nhds z (by positivity : 0 < ε / 4))).mono
+      fun i hi ↦ by linarith [dist_triangle (x i) z d, Metric.mem_ball.1 hi]
+  have hrε : r < 3 * ε / 4 := (le_of_tendsto_of_frequently hr hfreq).trans_lt (by linarith)
+  filter_upwards [hr.eventually_lt_const hrε] with i hi
+  linarith [dist_triangle (x i) d z, dist_comm z d]
 
 /-- A family `g` of maps from a type `α` into a pseudometric space `β` separates points through
 some entourage exactly when it separates them through some distance `δ > 0`: two points are equal

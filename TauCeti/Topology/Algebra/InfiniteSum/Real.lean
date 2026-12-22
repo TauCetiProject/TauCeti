@@ -68,6 +68,8 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
 * `Summable.min_of_eventually_nonneg`, `Summable.tsum_max_sub_zero_eq`: capping a summable
   family by eventually nonnegative values keeps it summable, and the positive parts of
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
+* `TauCeti.frequently_abs_lt_of_summable_mul`: if `∑ a i * b i` converges and `∑ a i` diverges,
+  then `|b i| < ε` for infinitely many `i`, for every `ε > 0`.
 * `Antitone.tendsto_zero_of_summable_mul`: an antitone sequence `b` with `∑ a n * b n`
   convergent and `∑ a n` divergent tends to zero.
 * `Antitone.tendsto_zero_of_add_mul_le`: for nonnegative `a`, an antitone nonnegative sequence
@@ -234,6 +236,17 @@ theorem Summable.tsum_max_sub_zero_eq {ι : Type*} {f c : ι → ℝ} (hf : Summ
   rcases le_total (f i) (c i) with h | h
   · rw [max_eq_right (sub_nonpos.mpr h), min_eq_left h, sub_self]
   · rw [max_eq_left (sub_nonneg.mpr h), min_eq_right h]
+
+/-- If `∑ i, a i * b i` converges while `∑ i, a i` diverges, then `|b i| < ε` for infinitely many
+`i`, for every `ε > 0`. On `ℕ`, where `cofinite = atTop`, this says `liminf |b| = 0`: with step
+sizes `a` this is how `∑ a = ∞` and `∑ a * b < ∞` are used in stochastic approximation. -/
+theorem TauCeti.frequently_abs_lt_of_summable_mul {ι : Type*} {a b : ι → ℝ}
+    (hab : Summable fun i ↦ a i * b i) (ha : ¬ Summable a) {ε : ℝ} (hε : 0 < ε) :
+    ∃ᶠ i in cofinite, |b i| < ε := by
+  refine fun h ↦ ha ((hab.abs.mul_left ε⁻¹).of_norm_bounded_eventually ?_)
+  filter_upwards [h] with i hi
+  rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hε, mul_comm]
+  exact mul_le_mul_of_nonneg_left (not_lt.1 hi) (abs_nonneg _)
 
 /-- If `b` is antitone and `∑ n, a n * b n` converges while `∑ n, a n` diverges, then `b n → 0`:
 otherwise `|b n|` stays above a positive constant, which makes `∑ n, |a n|` converge. Adapted,
