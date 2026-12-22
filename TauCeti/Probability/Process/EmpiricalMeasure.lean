@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Probability.UniformOn
@@ -34,8 +35,8 @@ agrees with Mathlib's dynamical `MeasureTheory.empiricalMeasure`
 There is one construction, not three: the probability measures are *defined* from the finite
 measure, and the sequence form as a specialization, so they can never drift apart.
 
-The API covers evaluation, integration, the characteristic function, pushforward, continuity,
-measurability and finite support.
+The API covers evaluation, integration, the characteristic function, pushforward, products,
+continuity, measurability and finite support.
 Values are counted with multiplicity: the empirical measure depends only on the multiset of values,
 so it is invariant under reindexing. The empirical measure of a concatenation is the average of the
 empirical measures of its pieces weighted by their sizes. On a commutative additive group with
@@ -201,10 +202,11 @@ theorem map_empiricalFiniteMeasure {β : Type*} [MeasurableSpace β] {f : α →
 
 /-- The product of two empirical finite measures is the empirical finite measure of all pairs,
 indexed by the product of the two index types. -/
+@[simp]
 theorem empiricalFiniteMeasure_prod {β : Type*} [MeasurableSpace β] (x : κ → α) (y : κ' → β) :
-    (empiricalFiniteMeasure x : Measure α).prod (empiricalFiniteMeasure y : Measure β) =
-      (empiricalFiniteMeasure (fun p : κ × κ' ↦ (x p.1, y p.2)) : Measure (α × β)) := by
-  refine Measure.prod_eq fun s t hs ht ↦ ?_
+    (empiricalFiniteMeasure x).prod (empiricalFiniteMeasure y) =
+      empiricalFiniteMeasure (fun p : κ × κ' ↦ (x p.1, y p.2)) := by
+  refine FiniteMeasure.toMeasure_injective (Measure.prod_eq fun s t hs ht ↦ ?_)
   rw [empiricalFiniteMeasure_apply (hs.prod ht), empiricalFiniteMeasure_apply hs,
     empiricalFiniteMeasure_apply ht, Fintype.card_prod, Nat.cast_mul,
     ENNReal.mul_inv (by simp) (by simp), Fintype.sum_prod_type]

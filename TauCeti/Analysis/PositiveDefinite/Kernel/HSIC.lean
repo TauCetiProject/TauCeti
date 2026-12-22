@@ -35,6 +35,9 @@ its HSIC is `0`, while for `k = l = δ` the statistic is `1/4`.
 
 * `Matrix.PosSemidef.hsic_nonneg`: HSIC is nonnegative.
 * `Matrix.PosSemidef.hsic_eq_zero_of_eq_prod`: HSIC vanishes for a product of its marginals.
+* `Matrix.PosSemidef.hsic_eq_zero_iff`: HSIC vanishes exactly when the mean embeddings of the
+  measure and of the product of its marginals agree.
+* `Matrix.PosSemidef.hsic_prod`: HSIC vanishes for a product of probability measures.
 * `Matrix.PosSemidef.hsic_empirical_eq_trace`: the HSIC of the empirical law of a finite
   family of pairs is `n⁻² tr(K H L H)`.
 
@@ -83,6 +86,22 @@ theorem hsic_eq_zero_of_eq_prod (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemid
     {ρ : Measure (X × Y)} (hρ : ρ = ρ.fst.prod ρ.snd) : hk.hsic hl ρ = 0 := by
   rw [hsic_def, ← hρ, (hk.kronecker hl).mmd_self, sq, mul_zero]
 
+/-- HSIC vanishes exactly when the mean embeddings, for the product kernel, of `ρ` and of the
+product of its marginals agree. -/
+@[simp]
+theorem hsic_eq_zero_iff (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l)
+    {ρ : Measure (X × Y)} :
+    hk.hsic hl ρ = 0 ↔ (hk.kronecker hl).kernelMeanEmbedding ρ =
+      (hk.kronecker hl).kernelMeanEmbedding (ρ.fst.prod ρ.snd) :=
+  sq_eq_zero_iff.trans (hk.kronecker hl).mmd_eq_zero_iff
+
+/-- HSIC vanishes for a product of probability measures. -/
+@[simp]
+theorem hsic_prod (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l) (μ : Measure X)
+    (ν : Measure Y) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    hk.hsic hl (μ.prod ν) = 0 :=
+  hk.hsic_eq_zero_of_eq_prod hl (by rw [Measure.fst_prod, Measure.snd_prod])
+
 variable [MeasurableSingletonClass X] [MeasurableSingletonClass Y]
 
 /-- The mean embedding of the empirical law of `n` pairs minus that of the product of its
@@ -98,7 +117,8 @@ private theorem kernelMeanEmbedding_sub_eq_sum_centeringMatrix (hk : Matrix.PosS
         (hk.kronecker hl).kolmogorovFeature ((z a).1, (z b).2) := by
   rw [Measure.fst, Measure.snd, ← FiniteMeasure.toMeasure_map, ← FiniteMeasure.toMeasure_map,
     map_empiricalFiniteMeasure measurable_fst, map_empiricalFiniteMeasure measurable_snd,
-    empiricalFiniteMeasure_prod, (hk.kronecker hl).kernelMeanEmbedding_empiricalFiniteMeasure,
+    ← FiniteMeasure.toMeasure_prod, empiricalFiniteMeasure_prod,
+    (hk.kronecker hl).kernelMeanEmbedding_empiricalFiniteMeasure,
     (hk.kronecker hl).kernelMeanEmbedding_empiricalFiniteMeasure, Fintype.card_prod, Nat.cast_mul,
     mul_inv, Fintype.sum_prod_type]
   simp only [centeringMatrix_apply, sub_smul, ite_smul, one_smul, zero_smul, sum_sub_distrib,
