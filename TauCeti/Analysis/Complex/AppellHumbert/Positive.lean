@@ -62,6 +62,15 @@ and `ContinuousLinearMap.HasPositiveRiemannForm.eventually_nsmul_sub` /
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC).
 
+`TauCeti.AppellHumbertData.riemannForm_hermitianPart` and
+`TauCeti.AppellHumbertData.conj_hermitianPart_apply` are adapted from the private
+`New.ThetaTori.ThetaTorus.riemannForm_smul_add_pullForm` and the Hermitian symmetry step of
+`New.ThetaTori.ThetaTorus.isHermitianAction_smul_add_pullForm` (file
+`src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (lineage:
+grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), there stated for the
+averaged form of a theta torus and here for the Hermitian part of any Appell–Humbert datum.
+
 ## References
 
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, 2nd ed., Grundlehren 302, Springer, 2004,
