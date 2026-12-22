@@ -14,10 +14,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
