@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExteriorPower.Ideal
+public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
 import TauCeti.LinearAlgebra.Dimension.Pi
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.Prod.Top
 import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 import TauCeti.RingTheory.FractionalIdeal.Projective
+import TauCeti.RingTheory.Ideal.Operations.FinsetProd
 
 /-!
 # Steinitz's theorem for finite projective modules over a Dedekind domain
@@ -32,8 +35,9 @@ The proof combines three facts.
 * The product identity `I × J ≃ R × IJ` for nonzero ideals collapses such a product to
   `Rʳ × I` with `I` the product of the ideals (`Ideal.nonempty_pi_linearEquiv_pi_prod_prod`).
   This is the classical form of Steinitz's theorem, `Module.exists_linearEquiv_pi_prod_ideal`.
-* The top exterior power of `Rʳ × I` is `I` (`Ideal.exteriorPowerPiProdEquiv`), so the ideal
-  in the classical form is the determinant of `M`.
+* The top exterior power of `Rʳ × I` is `⋀ʳ Rʳ ⊗ ⋀¹ I ≃ I`
+  (`TauCeti.exteriorPower.wedgeTensorEquivOfFinrank`), so the ideal in the classical form is the
+  determinant of `M`.
 
 The rank used is `Module.finrank R M`, which for a finite flat module over a domain is its
 dimension after extension of scalars to the fraction field.
@@ -64,11 +68,6 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 namespace Ideal
 
-/-- A finite product of nonzero ideals of a domain is nonzero. -/
-private theorem prod_ne_bot {ι : Type*} {s : Finset ι} {J : ι → Ideal R}
-    (h : ∀ i ∈ s, J i ≠ ⊥) : ∏ i ∈ s, J i ≠ ⊥ := by
-  simpa only [← Submodule.zero_eq_bot] using Finset.prod_ne_zero_iff.mpr h
-
 /-- **The product identity for integral ideals.** For nonzero ideals `I` and `J` of a Dedekind
 domain, `I × J ≃ R × IJ`. -/
 theorem nonempty_prod_linearEquiv_prod_mul {I J : Ideal R} (hI : I ≠ ⊥) (hJ : J ≠ ⊥) :
@@ -96,7 +95,7 @@ theorem nonempty_pi_linearEquiv_pi_prod_prod :
   | r + 1, J, hJ => by
     obtain ⟨e⟩ := nonempty_pi_linearEquiv_pi_prod_prod (fun i : Fin (r + 1) ↦ J i.succ)
       fun i ↦ hJ i.succ
-    have hK : (∏ i : Fin (r + 1), J i.succ : Ideal R) ≠ ⊥ := prod_ne_bot fun i _ ↦ hJ i.succ
+    have hK : (∏ i : Fin (r + 1), J i.succ : Ideal R) ≠ ⊥ := by simp [hJ]
     obtain ⟨f⟩ := nonempty_prod_linearEquiv_prod_mul (hJ 0) hK
     have h : J 0 * ∏ i : Fin (r + 1), J i.succ = ∏ i, J i := (Fin.prod_univ_succ J).symm
     -- `J₀ × (Rʳ × K) ≃ Rʳ × (J₀ × K) ≃ Rʳ × (R × J₀ K) ≃ Rʳ⁺¹ × J₀ K`.
@@ -124,16 +123,22 @@ theorem exists_linearEquiv_pi_prod_ideal {r : ℕ} (hr : finrank R M = r + 1) :
   generalize finrank (FractionRing R) (FractionRing R ⊗[R] M) = n at J hJ e hrank
   obtain rfl : n = r + 1 := by rwa [Fintype.card_fin] at hrank
   obtain ⟨f⟩ := Ideal.nonempty_pi_linearEquiv_pi_prod_prod J hJ
-  exact ⟨∏ i, J i, Ideal.prod_ne_bot fun i _ ↦ hJ i, ⟨e ≪≫ₗ f⟩⟩
+  exact ⟨∏ i, J i, by simp [hJ], ⟨e ≪≫ₗ f⟩⟩
 
 /-- **Steinitz decomposition by the determinant.** A finite flat module `M` of rank `r + 1` over a
 Dedekind domain, that is a finitely generated projective module, is isomorphic to
 `Rʳ × ⋀ʳ⁺¹ M`, the free module of rank `r` plus its top exterior power. -/
 theorem nonempty_linearEquiv_pi_prod_exteriorPower {r : ℕ} (hr : finrank R M = r + 1) :
     Nonempty (M ≃ₗ[R] (Fin r → R) × ⋀[R]^(r + 1) M) := by
-  obtain ⟨I, -, ⟨e⟩⟩ := exists_linearEquiv_pi_prod_ideal M hr
-  exact ⟨e ≪≫ₗ (LinearEquiv.refl R _).prodCongr
-    ((I.exteriorPowerPiProdEquiv r).symm ≪≫ₗ (e.exteriorPower (r + 1)).symm)⟩
+  obtain ⟨I, hI, ⟨e⟩⟩ := exists_linearEquiv_pi_prod_ideal M hr
+  -- `I ≃ R ⊗ I ≃ ⋀ʳ Rʳ ⊗ ⋀¹ I ≃ ⋀ʳ⁺¹ (Rʳ × I)`.
+  let d : I ≃ₗ[R] ⋀[R]^(r + 1) ((Fin r → R) × I) :=
+    (TensorProduct.lid R I).symm ≪≫ₗ
+      TensorProduct.congr (Pi.basisFun R (Fin r)).exteriorPowerTopEquiv.symm
+        (exteriorPower.oneEquiv R I).symm ≪≫ₗ
+      TauCeti.exteriorPower.wedgeTensorEquivOfFinrank R (Fin r → R) I (finrank_fin_fun R)
+        (Ideal.finrank_eq_one_of_ne_bot hI) rfl
+  exact ⟨e ≪≫ₗ (LinearEquiv.refl R _).prodCongr (d ≪≫ₗ (e.exteriorPower (r + 1)).symm)⟩
 
 /-- **Rank and determinant classify finite projective modules over a Dedekind domain.** Two finite
 flat modules of the same rank `r + 1` are isomorphic exactly when their top exterior powers
