@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
-public import Mathlib.Analysis.Normed.Group.Continuity
+-- Supplies the topological additive-group instances used by the core corollary.
+public import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
 # Norm equality on graph-dense restrictions and cores
