@@ -88,12 +88,10 @@ theorem isCountablyGenerated_iff :
     CStarModule.IsCountablyGenerated Aᵐᵒᵖ (standardModule A) ↔
       ∃ a : A, CStarAlgebra.IsStrictlyPositive a := by
   rw [← CStarModule.isCountablyGenerated_self_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ .hilbertSum fun _ ↦ h⟩
-  -- `A` is the image of `H_A` under a coordinate projection.
-  let p := (hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) 0).adjoint
-  refine h.of_denseRange p.toContinuousLinearMap (Function.Surjective.denseRange fun a ↦
-    ⟨hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) 0 a, ?_⟩) p.map_smul_coeff
-  simp [p]
+  -- `A` embeds isometrically into `H_A` as the summand `0`.
+  exact ⟨.of_adjoint_comp_self_eq_id
+    (hilbertSum.adjoint_single_comp_single (A := Aᵐᵒᵖ) (E := fun _ : ℕ ↦ A) 0),
+    fun h ↦ .hilbertSum fun _ ↦ h⟩
 
 /-! ### The shift -/
 
@@ -115,34 +113,51 @@ private theorem shiftSeq_mem (n : ℕ) (a : Fin n → A) (b : standardModule A) 
   simpa only [shiftSeq_add] using summable_star_mul_self b
 
 variable (A) in
+/-- The underlying map `((a₁, …, aₙ), (b₀, b₁, …)) ↦ (a₁, …, aₙ, b₀, b₁, …)` of the shift. -/
+private noncomputable def shift (n : ℕ)
+    (z : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, C⋆ᵐᵒᵈ(Aᵐᵒᵖ, Fin n → A) × standardModule A)) : standardModule A :=
+  ⟨shiftSeq n (equiv Aᵐᵒᵖ (Fin n → A) (equiv Aᵐᵒᵖ _ z).1) (equiv Aᵐᵒᵖ _ z).2, shiftSeq_mem n _ _⟩
+
+/-- The shift is onto: `c` is the shift of its first `n` coordinates and of the rest of it. -/
+private theorem shift_surjective (n : ℕ) : Function.Surjective (shift A n) := fun c ↦ by
+  have hc : (fun k ↦ c (k + n) : HilbertSumCarrier fun _ : ℕ ↦ A) ∈ standardModule A :=
+    mem_standardModule_iff.mpr <| (summable_nat_add_iff n).mpr (summable_star_mul_self c)
+  refine ⟨(equiv Aᵐᵒᵖ _).symm ((equiv Aᵐᵒᵖ (Fin n → A)).symm fun k ↦ c k, ⟨_, hc⟩), ?_⟩
+  ext k
+  by_cases hk : k < n
+  · simp [shift, shiftSeq, hk]
+  · simp [shift, shiftSeq, hk, Nat.sub_add_cancel (not_lt.mp hk)]
+
+/-- The shift preserves inner products: the inner product of two shifts splits into the sum over
+the first `n` coordinates, which is the inner product in `A^n`, and the rest, which is the inner
+product in `H_A`. -/
+private theorem inner_shift (n : ℕ)
+    (z w : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, C⋆ᵐᵒᵈ(Aᵐᵒᵖ, Fin n → A) × standardModule A)) :
+    inner Aᵐᵒᵖ (shift A n z) (shift A n w) = inner Aᵐᵒᵖ z w := by
+  calc inner Aᵐᵒᵖ (shift A n z) (shift A n w)
+      = ∑ k ∈ Finset.range n, inner Aᵐᵒᵖ (shift A n z k) (shift A n w k) +
+          ∑' k, inner Aᵐᵒᵖ (shift A n z (k + n)) (shift A n w (k + n)) := by
+        rw [hilbertSum.inner_def, (hilbertSum.summable_inner _ _).sum_add_tsum_nat_add n]
+    _ = inner Aᵐᵒᵖ z.1 w.1 + inner Aᵐᵒᵖ z.2 w.2 := by
+        rw [pi_inner, hilbertSum.inner_def, Finset.sum_range]
+        simp [shift, shiftSeq_add, shiftSeq_fin]
+    _ = inner Aᵐᵒᵖ z w := (prod_inner z w).symm
+
+variable (A) in
 /-- The shift `((a₁, …, aₙ), (b₀, b₁, …)) ↦ (a₁, …, aₙ, b₀, b₁, …)`, a module unitary
 `A^n ⊕ H_A ≅ H_A`. -/
 noncomputable def shiftUnitary (n : ℕ) :
     CStarModuleUnitary Aᵐᵒᵖ C⋆ᵐᵒᵈ(Aᵐᵒᵖ, C⋆ᵐᵒᵈ(Aᵐᵒᵖ, Fin n → A) × standardModule A)
       (standardModule A) :=
-  .ofSurjective (fun z ↦ ⟨shiftSeq n (equiv Aᵐᵒᵖ (Fin n → A) (equiv Aᵐᵒᵖ _ z).1) (equiv Aᵐᵒᵖ _ z).2,
-      shiftSeq_mem n _ _⟩)
-    (fun c ↦ by
-      have hc : (fun k ↦ c (k + n) : HilbertSumCarrier fun _ : ℕ ↦ A) ∈ standardModule A :=
-        mem_standardModule_iff.mpr <|
-          (summable_nat_add_iff n).mpr (summable_star_mul_self c)
-      refine ⟨(equiv Aᵐᵒᵖ _).symm ((equiv Aᵐᵒᵖ (Fin n → A)).symm fun k ↦ c k, ⟨_, hc⟩), ?_⟩
-      ext k
-      by_cases hk : k < n
-      · simp [shiftSeq, hk]
-      · simp [shiftSeq, hk, Nat.sub_add_cancel (not_lt.mp hk)])
-    fun z w ↦ by
-      rw [hilbertSum.inner_def, ← (hilbertSum.summable_inner _ _).sum_add_tsum_nat_add n,
-        prod_inner, pi_inner, hilbertSum.inner_def, Finset.sum_range]
-      simp [shiftSeq_add, shiftSeq_fin]
+  .ofSurjective (shift A n) (shift_surjective n) (inner_shift n)
 
 /-- The coordinates of the shift: the first `n` are those of the vector of `A^n`, and the others are
 those of the sequence, `n` places back. -/
 theorem shiftUnitary_apply (n : ℕ)
     (z : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, C⋆ᵐᵒᵈ(Aᵐᵒᵖ, Fin n → A) × standardModule A)) (k : ℕ) :
     shiftUnitary A n z k = if h : k < n then z.1 ⟨k, h⟩ else z.2 (k - n) := by
-  simp only [shiftUnitary, CStarModuleUnitary.ofSurjective_apply, hilbertSum.mk_apply, shiftSeq,
-    equiv_pi_apply, equiv_fst, equiv_snd]
+  simp only [shiftUnitary, shift, CStarModuleUnitary.ofSurjective_apply, hilbertSum.mk_apply,
+    shiftSeq, equiv_pi_apply, equiv_fst, equiv_snd]
 
 /-- The first `n` coordinates of the shift are those of the vector of `A^n`. -/
 @[simp]

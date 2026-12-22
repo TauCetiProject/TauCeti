@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
+public import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Multiplier
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 
@@ -52,16 +53,19 @@ module-compact operators, that is, to the existence of a strictly positive eleme
   `CStarModule.isCountablyGenerated_of_topologicalClosure_eq_top` and the generating-sequence form
   `CStarModule.isCountablyGenerated_iff_exists_seq`, and its transport along continuous
   coefficient-linear maps with dense range (`CStarModule.IsCountablyGenerated.of_denseRange`) and
-  along module unitaries (`CStarModule.IsCountablyGenerated.of_unitary`). Complete separable
-  modules are countably generated (`CStarModule.isCountablyGenerated_of_separableSpace`).
+  along module unitaries (`CStarModule.IsCountablyGenerated.of_unitary`), and to a module embedded
+  by an adjointable isometry (`CStarModule.IsCountablyGenerated.of_adjoint_comp_self_eq_id`).
+  Complete separable modules are countably generated
+  (`CStarModule.isCountablyGenerated_of_separableSpace`).
 * `CStarModule.isCountablyGenerated_iff_exists_isStrictlyPositive`: for complete `E`, countable
   generation is equivalent to `K_A(E)` having a strictly positive element, with the two
   directions `CStarModule.IsCountablyGenerated.exists_isStrictlyPositive` and
   `CStarModule.isCountablyGenerated_of_exists_isStrictlyPositive`.
 * `CStarModule.isCountablyGenerated_iff_of_starAlgEquiv`: the same criterion read on any
   C⋆-algebra `⋆`-isomorphic to `K_A(E)`.
-* `CStarModule.IsCountablyGenerated.separableSpace`: a Hilbert space countably generated over `ℂ`
-  is separable, so for a nonseparable Hilbert space `H` the algebra `K(H)` is not σ-unital
+* `CStarModule.IsCountablyGenerated.separableSpace`: a countably generated module over a separable
+  C⋆-algebra is separable. In particular a Hilbert space countably generated over `ℂ` is
+  separable, so for a nonseparable Hilbert space `H` the algebra `K(H)` is not σ-unital
   (`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace`).
 
 ## References
@@ -158,6 +162,40 @@ theorem isCountablyGenerated_of_separableSpace [CompleteSpace E]
   choose y hy using fun x : E ↦ (existsUnique_inner_self_smul_eq (A := A) x).exists
   exact ⟨y '' s, hs.image y, hd.mono fun x hx ↦
     Submodule.subset_span ⟨_, y x, Set.mem_image_of_mem y hx, hy x⟩⟩
+
+/-- A countably generated Hilbert C⋆-module over a separable C⋆-algebra is separable: the vectors
+`a • x`, `a : A`, `x ∈ s`, form a separable set since `a ↦ a • x` is continuous, so their dense
+complex span is separable. Over a separable `A` this is the converse of
+`CStarModule.isCountablyGenerated_of_separableSpace`. -/
+theorem IsCountablyGenerated.separableSpace [TopologicalSpace.SeparableSpace A]
+    (h : IsCountablyGenerated A E) : TopologicalSpace.SeparableSpace E := by
+  obtain ⟨s, hs, hd⟩ := h
+  have := hs.to_subtype
+  have hset : {z | ∃ a : A, ∃ x ∈ s, a • x = z} = ⋃ x : s, Set.range fun a : A ↦ a • (x : E) := by
+    ext z
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_range, Subtype.exists, exists_prop]
+    exact ⟨fun ⟨a, x, hx, hz⟩ ↦ ⟨x, hx, a, hz⟩, fun ⟨x, hx, a, hz⟩ ↦ ⟨a, x, hx, hz⟩⟩
+  refine TopologicalSpace.IsSeparable.separableSpace_of_dense_span ?_ hd
+  rw [hset]
+  refine .iUnion fun x ↦ TopologicalSpace.isSeparable_range ?_
+  -- `a ↦ a • x` is additive and bounded by `‖x‖`
+  let f : A →+ E :=
+    { toFun := (· • (x : E))
+      map_zero' := (smulWithZero A E).zero_smul (x : E)
+      map_add' := fun a b ↦ CStarModule.add_smul a b (x : E) }
+  exact AddMonoidHomClass.continuous_of_bound f ‖(x : E)‖ fun a ↦
+    (CStarModule.norm_smul_le a (x : E)).trans_eq (mul_comm _ _)
+
+omit [StarOrderedRing A] in
+/-- Countable generation passes to a module embedded by an adjointable isometry `V`
+(`V* ∘ V = id`): the adjoint `V*` is onto. -/
+theorem IsCountablyGenerated.of_adjoint_comp_self_eq_id {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [SMul A F] [CStarModule A F] {V : AdjointableMap A E F}
+    (hV : V.adjoint.comp V = .id A E) (h : IsCountablyGenerated A F) :
+    IsCountablyGenerated A E :=
+  h.of_denseRange V.adjoint.toContinuousLinearMap
+    (Function.Surjective.denseRange fun x ↦ ⟨V x, by simpa using DFunLike.congr_fun hV x⟩)
+    V.adjoint.map_smul_coeff
 
 /-- **`K_A(E)` is σ-unital for countably generated `E`.** If a complete Hilbert C⋆-module `E` is
 countably generated, the C⋆-algebra `K_A(E)` of module-compact operators has a strictly positive
@@ -267,18 +305,6 @@ section HilbertSpace
 open scoped WithCStarModule
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-
-/-- A Hilbert space that is countably generated as a Hilbert `ℂ`-module is separable: the complex
-span of a countable set is separable. This is the converse of
-`CStarModule.isCountablyGenerated_of_separableSpace`. -/
-theorem IsCountablyGenerated.separableSpace (h : IsCountablyGenerated ℂ H) :
-    TopologicalSpace.SeparableSpace H := by
-  obtain ⟨s, hs, hd⟩ := isCountablyGenerated_iff.mp h
-  refine TopologicalSpace.isSeparable_univ_iff.mp ((hs.isSeparable.span (R := ℂ)).closure.mono ?_)
-  rw [← hd.closure_eq]
-  refine closure_mono (Submodule.span_le.mpr ?_)
-  rintro _ ⟨a, x, hx, rfl⟩
-  exact Submodule.smul_mem _ a (Submodule.subset_span hx)
 
 /-- For a nonseparable Hilbert space `H`, the algebra `K(H)` of compact operators is not σ-unital:
 it has no strictly positive element. -/

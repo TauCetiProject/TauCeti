@@ -11,13 +11,15 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 /-!
 # Adjointable maps out of a Hilbert direct sum
 
-A family of adjointable maps `T i : E i → F` with `∑ i, ‖T i‖ < ∞` assembles to an adjointable map
-`TauCeti.hilbertSum.desc T : hilbertSum A E → F`, `x ↦ ∑' i, T i (x i)`, the norm-convergent sum of
-the maps `T i ∘ (single i)*`. It restricts to `T i` on the `i`-th summand, and its adjoint is
-`y ↦ ((T i)* y)_i`.
+When the modules `E i` and `F` are complete, a family of adjointable maps `T i : E i → F` with
+`∑ i, ‖T i‖ < ∞` assembles to an adjointable map `TauCeti.hilbertSum.desc T : hilbertSum A E → F`,
+`x ↦ ∑' i, T i (x i)`, the norm-convergent sum of the maps `T i ∘ (single i)*`. It restricts to
+`T i` on the `i`-th summand, and its adjoint is `y ↦ ((T i)* y)_i`.
 
-Norm summability is sufficient, not necessary: the identity of `hilbertSum A E` restricts to the
-isometries `single A E i`. For an arbitrary family the assembled map need not be adjointable.
+An adjointable map restricting to each `T i` can exist without norm summability: the identity of
+`hilbertSum A E` restricts to the isometries `single A E i`. But `desc` only assembles summable
+families; otherwise it is the junk value `0`, and for an arbitrary family the pointwise sum
+`x ↦ ∑' i, T i (x i)` need not define a bounded map.
 
 ## Main declarations
 
@@ -49,10 +51,10 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 
 /-- The adjointable map out of the Hilbert direct sum assembled from a family `T i : E i → F` of
 adjointable maps, defined for every family as the sum `∑' i, T i ∘ (single i)*` in
-`AdjointableMap A (hilbertSum A E) F`. When the norms `‖T i‖` are summable this sum converges in
-norm (`TauCeti.hilbertSum.hasSum_desc`) and the map is `x ↦ ∑' i, T i (x i)`
-(`TauCeti.hilbertSum.hasSum_desc_apply`). If the sum does not converge, `desc T` is the junk
-value `0`. -/
+`AdjointableMap A (hilbertSum A E) F`. When the modules `E i` and `F` are complete and the norms
+`‖T i‖` are summable, this sum converges in norm (`TauCeti.hilbertSum.hasSum_desc`) and the map
+is `x ↦ ∑' i, T i (x i)` (`TauCeti.hilbertSum.hasSum_desc_apply`). If the sum does not converge,
+`desc T` is the junk value `0`. -/
 noncomputable def desc (T : ∀ i, AdjointableMap A (E i) F) : AdjointableMap A (hilbertSum A E) F :=
   ∑' i, (T i).comp (single A E i).adjoint
 

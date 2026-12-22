@@ -23,8 +23,8 @@ countably generated right Hilbert `A`-module. **Kasparov's stabilization theorem
 ## The proof
 
 The argument is that of Mingo and Phillips, as presented by Lance (Theorem 6.2). Let `y : ℕ → E` be
-a sequence of generators in which every generator occurs infinitely often. For positive weights
-`w n` decreasing fast enough,
+a sequence of generators in which every generator occurs infinitely often. For the positive
+weights `w n = 2⁻ⁿ (‖y n‖ + 1)⁻¹`, small enough that the components have norm at most `2⁻ⁿ`,
 `T a = ∑ n, w n • (y n (a n), (1 / 2) ^ n • single n (a n))`
 is an adjointable map `H_A → E ⊕ H_A`.
 
@@ -138,23 +138,10 @@ private theorem summable_norm_component (y : ℕ → E) :
 
 variable [CompleteSpace E]
 
-omit [StarOrderedRing A] in
-/-- An adjointable map has dense range if its range lies in no proper closed subspace. -/
-private theorem denseRange_of_forall_eq_top {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    [SMul Aᵐᵒᵖ F] [CStarModule Aᵐᵒᵖ F] [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul Aᵐᵒᵖ G]
-    [CStarModule Aᵐᵒᵖ G] (T : AdjointableMap Aᵐᵒᵖ F G)
-    (h : ∀ N : Submodule ℂ G, IsClosed (N : Set G) → (∀ x, T x ∈ N) → N = ⊤) : DenseRange T := by
-  have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr <|
-    h (LinearMap.range T.toContinuousLinearMap.toLinearMap).topologicalClosure
-      (Submodule.isClosed_topologicalClosure _) fun x ↦ Submodule.le_topologicalClosure _ <|
-        LinearMap.mem_range.mpr ⟨x, by simp⟩
-  rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe,
-    AdjointableMap.coe_toContinuousLinearMap] at hd
-
 private theorem denseRange_adjoint_desc_component (y : ℕ → E) :
     DenseRange (hilbertSum.desc (component (A := A) y)).adjoint := by
   have hT := summable_norm_component (A := A) y
-  refine denseRange_of_forall_eq_top _ fun N hNc hmem ↦
+  refine DenseRange.of_forall_isClosed_submodule_eq_top fun N hNc hmem ↦
     hilbertSum.eq_top_of_isClosed_of_single_mem hNc fun n a ↦ ?_
   have hc : (weight y n : ℂ) * (1 / 2) ^ n ≠ 0 :=
     mul_ne_zero (Complex.ofReal_ne_zero.mpr (weight_pos y n).ne') (by simp)
@@ -176,7 +163,7 @@ private theorem denseRange_desc_component {x : ℕ → E}
     DenseRange (hilbertSum.desc (component (A := A) fun n ↦ x n.unpair.1)) := by
   set y : ℕ → E := fun n ↦ x n.unpair.1 with hy
   have hT := summable_norm_component (A := A) y
-  refine denseRange_of_forall_eq_top _ fun N hNc hrange ↦ ?_
+  refine DenseRange.of_forall_isClosed_submodule_eq_top fun N hNc hrange ↦ ?_
   -- the unweighted components lie in the range
   have hmem (n : ℕ) (a : A) : AdjointableMap.inl Aᵐᵒᵖ E (standardModule A) (op a • y n) +
       ((1 / 2 : ℂ) ^ n) • AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)
@@ -251,10 +238,7 @@ theorem _root_.CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_
     [CompleteSpace E] (hA : ∃ a : A, CStarAlgebra.IsStrictlyPositive a) :
     CStarModule.IsCountablyGenerated Aᵐᵒᵖ E ↔
       ∃ V : AdjointableMap Aᵐᵒᵖ E (standardModule A), V.adjoint.comp V = .id Aᵐᵒᵖ E := by
-  refine ⟨fun h ↦ h.exists_adjoint_comp_self_eq_id_standardModule, fun ⟨V, hV⟩ ↦ ?_⟩
-  refine (standardModule.isCountablyGenerated_iff.mpr hA).of_denseRange
-    V.adjoint.toContinuousLinearMap (Function.Surjective.denseRange fun x ↦ ⟨V x, ?_⟩)
-    V.adjoint.map_smul_coeff
-  simpa using DFunLike.congr_fun hV x
+  exact ⟨fun h ↦ h.exists_adjoint_comp_self_eq_id_standardModule, fun ⟨_, hV⟩ ↦
+    (standardModule.isCountablyGenerated_iff.mpr hA).of_adjoint_comp_self_eq_id hV⟩
 
 end TauCeti
