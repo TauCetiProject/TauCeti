@@ -38,6 +38,8 @@ between symmetric rigid categories is pivotal for their canonical pivotal struct
   preserves the pivotal structure;
 * `CategoryTheory.Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom`:
   the pivotal condition in terms of the bidual comparison;
+* `CategoryTheory.Functor.map_pivotalIsoApp_whiskerRight_evaluation`: a pivotal functor preserves
+  the pairing of `X` with `Xᘁ` given by the pivotal isomorphism;
 * `CategoryTheory.Functor.isPivotal_id`, `CategoryTheory.Functor.isPivotal_id_iff_eq`, and
   `CategoryTheory.Functor.isPivotal_comp`: identities and composites of pivotal functors are
   pivotal, and `𝟭 C` is pivotal between two pivotal structures on `C` iff they agree;
@@ -109,6 +111,18 @@ theorem isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom :
   · rw [IsPivotal.map_pivotalIsoApp_hom, Category.assoc, ← mapDoubleRightDualIso_inv,
       Iso.inv_hom_id, Category.comp_id]
   · rw [← mapDoubleRightDualIso_inv, ← h X, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+
+/-- A pivotal monoidal functor carries the pairing `(φ_X ▷ Xᘁ) ≫ ε` of `X` with `Xᘁ` to that of
+`F X` with `(F X)ᘁ`, through the comparison `F Xᘁ ≅ (F X)ᘁ`. -/
+theorem map_pivotalIsoApp_whiskerRight_evaluation [F.IsPivotal] (X : C) :
+    μ F X Xᘁ ≫ F.map ((pivotalIsoApp X).hom ▷ Xᘁ ≫ ε_ Xᘁ Xᘁᘁ) ≫ Functor.OplaxMonoidal.η F =
+      F.obj X ◁ (F.mapRightDualIso X).hom ≫ (pivotalIsoApp (F.obj X)).hom ▷ (F.obj X)ᘁ ≫
+        ε_ (F.obj X)ᘁ (F.obj X)ᘁᘁ := by
+  rw [← F.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.mp inferInstance X,
+    comp_whiskerRight, Category.assoc, F.mapDoubleRightDualIso_hom_whiskerRight_evaluation,
+    whisker_exchange_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, Iso.hom_inv_id,
+    MonoidalCategory.whiskerLeft_id, Category.id_comp, F.map_comp, Category.assoc,
+    ← μ_natural_left_assoc]
 
 /-- The identity functor is pivotal. -/
 instance isPivotal_id : (𝟭 C).IsPivotal where
