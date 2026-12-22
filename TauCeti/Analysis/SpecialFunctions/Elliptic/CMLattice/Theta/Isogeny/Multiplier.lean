@@ -187,7 +187,9 @@ theorem norm_map_mul_sub_mul_weierstrassP_add_sigmaCorrection_le_one (h : L.IsCM
     simp only [coeff_derivative, coeff_zero_eq_constantCoeff_apply, map_neg, map_add,
       constantCoeff_C, constantCoeff_map, constantCoeff_taylorSeries, L.translatedX_zero, map_zero,
       add_zero, zero_add, Nat.cast_zero, Nat.cast_one, Nat.reduceAdd] at hg
-    linear_combination (-1 / 2 : K) * hg - coeff_two_logOf hΘ hΘ₁
+    have h_log : coeff 2 (logOf Θ) = coeff 2 Θ := by simp [coeff_two_logOf hΘ, hΘ₁]
+    linear_combination (-1 / 2 : K) * hg - h_log
+  have h_pow (s : K) : coeff 2 (powOf Θ s) = s * coeff 2 Θ := by simp [coeff_two_powOf hΘ, hΘ₁]
   -- The coefficients of `f = Θ(ι α X) Θ ^ (-ι (α conj α))`.
   set f := Θ.rescale (ι α) * powOf Θ (-ι (α * conj α))
   have hf := h.rescale_map_taylorSeries_translatedTheta_mul_powOf_mem_substSubring hd hsq ι hα
@@ -197,7 +199,7 @@ theorem norm_map_mul_sub_mul_weierstrassP_add_sigmaCorrection_le_one (h : L.IsCM
     simp only [f, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
       Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceSub, coeff_rescale,
       coeff_zero_eq_constantCoeff_apply, hΘ, hΘ₁, hΘ₂, constantCoeff_powOf hΘ, coeff_one_powOf hΘ,
-      coeff_two_powOf hΘ hΘ₁]
+      h_pow]
     simp only [map_div₀, map_mul, map_sub, map_add, map_ofNat]
     ring
   rw [← hf₂, ← Subring.mem_unitClosedBall]
