@@ -32,6 +32,7 @@ This file records small generic additions to Mathlib's `Setoid` API.
   attaches to `t` on `α ⧸ r` relates two points exactly when `t` relates their classes.
 * `Setoid.correspondence_self`, `Setoid.correspondence_top`, `Setoid.correspondence_symm_bot` and
   `Setoid.correspondence_symm_top`: `Setoid.correspondence` matches `r` with `⊥` and `⊤` with `⊤`.
+* `Function.Injective.ker_comp`: postcomposing with an injective map does not change the kernel.
 * `Quotient.congrRight_mk`, `Quotient.rel_out_congrRight_out`: `Quotient.congrRight` sends the
   class of `a` to the class of `a`, so a representative and the representative of its image are
   related.
@@ -225,3 +226,12 @@ theorem rel_out_congrRight_out (q : Quotient r) : r' q.out (Quotient.congrRight 
   rw [Quotient.out_eq', ← congrRight_mk e, Quotient.out_eq']
 
 end Quotient
+
+namespace Function.Injective
+
+/-- Postcomposing with an injective map does not change the kernel of a function. -/
+theorem ker_comp {α β γ : Type*} {f : β → γ} (hf : Function.Injective f) (g : α → β) :
+    Setoid.ker (f ∘ g) = Setoid.ker g :=
+  Setoid.ext fun _ _ ↦ hf.eq_iff
+
+end Function.Injective

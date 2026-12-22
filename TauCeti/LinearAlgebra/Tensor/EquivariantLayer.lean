@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.LinearMap.Equivariant
 public import TauCeti.Data.Fin.Tuple.Setoid
 public import TauCeti.RepresentationTheory.FunLeft
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Permutation-equivariant linear layers on tensors
@@ -129,7 +130,7 @@ theorem mem_equivariantMaps_iff_forall_toMatrix'_apply_eq_of_ker_eq :
         Setoid.ker (Fin.append a b) = Setoid.ker (Fin.append a' b') →
           toMatrix' T b a = toMatrix' T b' a' := by
   rw [T.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp]
-  refine ⟨fun hT a a' b b' h ↦ ?_, fun hT σ b a ↦ hT _ _ _ _ (σ.ker_append_comp a b)⟩
+  refine ⟨fun hT a a' b b' h ↦ ?_, fun hT σ b a ↦ hT _ _ _ _ (σ.injective.ker_append_comp a b)⟩
   obtain ⟨σ, hσ⟩ := Setoid.ker_eq_ker_iff_exists_perm_comp_eq.mp h
   rw [Fin.comp_append] at hσ
   obtain ⟨rfl, rfl⟩ := Fin.append_inj.mp hσ

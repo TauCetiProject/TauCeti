@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.Data.Setoid.Finite
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Setoid.Basic
 
 /-!
 # Equality patterns of pairs of tuples
@@ -15,8 +16,8 @@ import TauCeti.Data.Fin.Tuple.Basic
 The equality pattern of a pair of tuples `a : Fin k → β` and `b : Fin l → β` is the set partition
 `Setoid.ker (Fin.append a b)` of `Fin (k + l)`: two positions lie in one block when the entries
 there are equal. A partition is the pattern of some pair of tuples with values in `Fin n` exactly
-when it has at most `n` blocks, and relabelling both tuples by one permutation of the values keeps
-their pattern.
+when it has at most `n` blocks, and relabelling both tuples by one injective map of the values
+keeps their pattern.
 
 ## Main declarations
 
@@ -24,8 +25,8 @@ their pattern.
   some pair of tuples with values in `Fin n` exactly when it has at most `n` blocks.
 * `TauCeti.pairPattern`: the equality pattern of a pair of tuples with values in `Fin n`, as a
   partition with at most `n` blocks; every such partition arises (`TauCeti.pairPattern_surjective`).
-* `Equiv.Perm.ker_append_comp`: relabelling both tuples by the same permutation does not change
-  their equality pattern.
+* `Function.Injective.ker_append_comp`: relabelling both tuples by the same injective map does not
+  change their equality pattern.
 -/
 
 public section
@@ -64,14 +65,12 @@ theorem pairPattern_surjective {n k l : ℕ} :
 
 end TauCeti
 
-namespace Equiv.Perm
+namespace Function.Injective
 
-/-- Relabelling both tuples by the same permutation does not change their equality pattern. -/
-@[simp]
-theorem ker_append_comp {β : Type*} {k l : ℕ} (σ : Equiv.Perm β) (a : Fin k → β)
-    (b : Fin l → β) :
-    Setoid.ker (Fin.append (σ ∘ a) (σ ∘ b)) = Setoid.ker (Fin.append a b) := by
-  rw [← Fin.comp_append, eq_comm, Setoid.ker_eq_ker_iff_exists_perm_comp_eq]
-  exact ⟨σ, rfl⟩
+/-- Relabelling both tuples by the same injective map does not change their equality pattern. -/
+theorem ker_append_comp {β γ : Type*} {k l : ℕ} {f : β → γ} (hf : Function.Injective f)
+    (a : Fin k → β) (b : Fin l → β) :
+    Setoid.ker (Fin.append (f ∘ a) (f ∘ b)) = Setoid.ker (Fin.append a b) := by
+  rw [← Fin.comp_append, hf.ker_comp]
 
-end Equiv.Perm
+end Function.Injective
