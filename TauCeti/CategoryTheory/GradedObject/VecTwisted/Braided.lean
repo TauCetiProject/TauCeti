@@ -23,7 +23,8 @@ The braided structure restricts the braiding of all cocycle-twisted graded modul
 `TauCeti.TwistedGradedObject.braidedCategory`, to the full monoidal subcategory `Vec^ω_G`. It is a
 definition rather than an instance, since the associator cocycle does not determine the braiding
 scalars. A gauge between two abelian `3`-cocycles whose two-cochain intertwines their braiding
-scalars makes the gauge equivalence of `Vec^ω_G` braided (`VecTwisted.gaugeFunctorBraided`).
+scalars makes both functors of the gauge equivalence of `Vec^ω_G` braided
+(`VecTwisted.gaugeEquivalenceFunctorBraided`, `VecTwisted.gaugeEquivalenceInverseBraided`).
 
 ## References
 
@@ -125,5 +126,29 @@ def gaugeFunctorBraided {τ : GradedObject.AbelianCocycle (Additive G) R}
         gaugeFunctor_μ_hom, gaugeFunctor_μ_hom, gaugeFunctor_map_hom, braiding_hom_hom,
         braiding_hom_hom]
       exact scaleTensorObj_twistedBraiding_hom u.u σ.c τ.c X.obj Y.obj hu }
+
+/-- The forward functor of the gauge equivalence of `Vec^ω_G` given by a gauge intertwining the
+braiding scalars, `u g h * σ.c g h = τ.c g h * u h g`, is braided for the braidings given by `σ`
+and `τ`. -/
+@[instance_reducible]
+def gaugeEquivalenceFunctorBraided {τ : GradedObject.AbelianCocycle (Additive G) R}
+    (u : GradedObject.TwistingCocycle.Gauge σ.toTwistingCocycle τ.toTwistingCocycle)
+    (hu : ∀ g h, u.u g h * σ.c g h = τ.c g h * u.u h g) :
+    letI := braidedCategory σ
+    letI := braidedCategory τ
+    (gaugeEquivalence u).functor.Braided :=
+  gaugeFunctorBraided u hu
+
+/-- The inverse functor of the gauge equivalence of `Vec^ω_G` given by a gauge intertwining the
+braiding scalars, `u g h * σ.c g h = τ.c g h * u h g`, is braided for the braidings given by `τ`
+and `σ`. -/
+@[instance_reducible]
+def gaugeEquivalenceInverseBraided {τ : GradedObject.AbelianCocycle (Additive G) R}
+    (u : GradedObject.TwistingCocycle.Gauge σ.toTwistingCocycle τ.toTwistingCocycle)
+    (hu : ∀ g h, u.u g h * σ.c g h = τ.c g h * u.u h g) :
+    letI := braidedCategory σ
+    letI := braidedCategory τ
+    (gaugeEquivalence u).inverse.Braided :=
+  gaugeFunctorBraided u.symm (GradedObject.TwistingCocycle.Gauge.symm_u_mul_c hu)
 
 end TauCeti.VecTwisted

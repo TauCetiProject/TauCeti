@@ -24,7 +24,8 @@ its braiding acts on `δ_a ⊗ δ_b` by the scalar `σ.c a b`.
 
 A gauge between two abelian `3`-cocycles, a two-cochain `u` changing one associator cocycle into
 the other whose values also intertwine the braiding scalars, `u a b * σ.c a b = τ.c a b * u b a`,
-makes the change-of-cocycle functor braided.
+makes the change-of-cocycle functor braided. The reversed gauge then intertwines the braiding
+scalars too, so both functors of the gauge equivalence are braided.
 
 The braiding is a definition rather than an instance, since the twisting cocycle does not
 determine the braiding scalars.
@@ -37,6 +38,9 @@ determine the braiding scalars.
   `TwistedGradedObject σ.toTwistingCocycle C` given by an abelian `3`-cocycle `σ`.
 * `TauCeti.GradedObject.TwistingCocycle.Gauge.functorBraided`: the braided structure on the
   change-of-cocycle functor of a gauge intertwining the braiding scalars.
+* `TauCeti.GradedObject.TwistingCocycle.Gauge.equivalenceFunctorBraided` and
+  `TauCeti.GradedObject.TwistingCocycle.Gauge.equivalenceInverseBraided`: the braided structures
+  on both functors of the gauge equivalence of such a gauge.
 
 ## Main statements
 
@@ -313,6 +317,16 @@ namespace TauCeti.GradedObject.TwistingCocycle.Gauge
 
 open CategoryTheory.GradedObject CategoryTheory.GradedObject.Monoidal
 
+/-- If the two-cochain of a gauge from `σ` to `τ` intertwines their braiding scalars,
+`u a b * σ.c a b = τ.c a b * u b a`, then so does the two-cochain of the reversed gauge from `τ`
+to `σ`. -/
+lemma symm_u_mul_c {I : Type*} [AddCommMonoid I] {R : Type*} [CommMonoid R]
+    {σ τ : AbelianCocycle I R} {g : Gauge σ.toTwistingCocycle τ.toTwistingCocycle}
+    (hg : ∀ a b, g.u a b * σ.c a b = τ.c a b * g.u b a) (a b : I) :
+    g.symm.u a b * τ.c a b = σ.c a b * g.symm.u b a := by
+  rw [symm_u, symm_u, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
+  exact (hg a b).symm
+
 variable {I : Type*} [AddCommMonoid I] {R : Type*} [CommSemiring R]
   {σ τ : AbelianCocycle I R} (g : Gauge σ.toTwistingCocycle τ.toTwistingCocycle)
   (C : Type*) [Category* C] [MonoidalCategory C]
@@ -339,5 +353,23 @@ def functorBraided (hg : ∀ a b, g.u a b * σ.c a b = τ.c a b * g.u b a) :
       rw [gaugeFunctor_μ, gaugeFunctor_μ]
       simp only [functor_map, TwistedGradedObject.braiding_eq]
       exact scaleTensorObj_twistedBraiding_hom g.u σ.c τ.c X Y hg }
+
+/-- The forward functor of the gauge equivalence of a gauge intertwining the braiding scalars,
+`u a b * σ.c a b = τ.c a b * u b a`, is braided for the braidings given by `σ` and `τ`. -/
+@[instance_reducible]
+def equivalenceFunctorBraided (hg : ∀ a b, g.u a b * σ.c a b = τ.c a b * g.u b a) :
+    letI := TwistedGradedObject.braidedCategory σ C
+    letI := TwistedGradedObject.braidedCategory τ C
+    (g.equivalence C).functor.Braided :=
+  g.functorBraided C hg
+
+/-- The inverse functor of the gauge equivalence of a gauge intertwining the braiding scalars,
+`u a b * σ.c a b = τ.c a b * u b a`, is braided for the braidings given by `τ` and `σ`. -/
+@[instance_reducible]
+def equivalenceInverseBraided (hg : ∀ a b, g.u a b * σ.c a b = τ.c a b * g.u b a) :
+    letI := TwistedGradedObject.braidedCategory σ C
+    letI := TwistedGradedObject.braidedCategory τ C
+    (g.equivalence C).inverse.Braided :=
+  g.symm.functorBraided C (symm_u_mul_c hg)
 
 end TauCeti.GradedObject.TwistingCocycle.Gauge
