@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.RelNorm
 public import TauCeti.NumberTheory.NumberField.ArakelovDivisor.Green
 public import TauCeti.NumberTheory.NumberField.ArakelovDivisor.RelNorm
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # Push-forward of arithmetic divisors along `Spec 𝓞 L → Spec 𝓞 K`

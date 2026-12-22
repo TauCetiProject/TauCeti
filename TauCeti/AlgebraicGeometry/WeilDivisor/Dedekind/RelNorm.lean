@@ -12,9 +12,11 @@ public import TauCeti.RingTheory.FractionalIdeal.RelNorm
 # The norm of Weil divisors along an extension of Dedekind domains
 
 Let `B / A` be an integral extension of Dedekind domains. The **norm** of Weil divisors on
-`Spec B` is the proper push-forward of cycles along `Spec B → Spec A`: it sends the point divisor
-`[w]` of a height-one prime `w` of `B` to `f(w | v) [v]`, where `v = w ∩ A` is the prime below `w`
-and `f(w | v) = [κ(w) : κ(v)]` is the inertia degree (`Ideal.inertiaDeg`).
+`Spec B` sends the point divisor `[w]` of a height-one prime `w` of `B` to `f(w | v) [v]`, where
+`v = w ∩ A` is the prime below `w` and `f(w | v)` is the inertia degree (`Ideal.inertiaDeg`),
+the dimension of `κ(w)` over `κ(v)`, which is `0` by convention when that extension of residue
+fields is infinite. When the residue field extensions are finite, for instance when `B` is a
+finite `A`-module, this is the proper push-forward of cycles along `Spec B → Spec A`.
 
 For a finite torsion-free extension whose extension of fraction fields is separable, the norm
 corresponds to the relative norm `FractionalIdeal.relNorm` of invertible fractional ideals under
@@ -57,10 +59,11 @@ section Integral
 
 variable [Algebra.IsIntegral A B]
 
-/-- The **norm** of Weil divisors along an integral extension of Dedekind domains `B / A`: the
-proper push-forward of cycles along `Spec B → Spec A`, which sends the point divisor `[w]` of a
-height-one prime `w` of `B` to `f(w | v) [v]`, for `v = w ∩ A` the prime below `w` and
-`f(w | v)` the inertia degree. -/
+/-- The **norm** of Weil divisors along an integral extension of Dedekind domains `B / A`, which
+sends the point divisor `[w]` of a height-one prime `w` of `B` to `f(w | v) [v]`, for `v = w ∩ A`
+the prime below `w` and `f(w | v)` the inertia degree: the dimension of `κ(w)` over `κ(v)`, or `0`
+if it is infinite. When the residue field extensions are finite (for instance when `B` is a finite
+`A`-module) this is the proper push-forward of cycles along `Spec B → Spec A`. -/
 noncomputable def relNorm :
     WeilDivisor (HeightOneSpectrum B) →+ WeilDivisor (HeightOneSpectrum A) :=
   Finsupp.liftAddHom fun w ↦ zmultiplesHom _ (w.asIdeal.inertiaDeg A • ofPoint (w.under A))
@@ -99,9 +102,9 @@ theorem relNorm_relNorm {C : Type*} [CommRing C] [IsDedekindDomain C] [Algebra B
   rw [single_eq_zsmul_ofPoint, map_zsmul, map_zsmul]
   congr 1
   have hunder : (w.under B).under A = w.under A := HeightOneSpectrum.ext (Ideal.under_under _)
-  rw [AddMonoidHom.comp_apply, relNorm_ofPoint, map_nsmul, relNorm_ofPoint, relNorm_ofPoint,
-    hunder, smul_smul, under_asIdeal, mul_comm,
-    ← Ideal.inertiaDeg_tower (R := A) (w.asIdeal.under B) w.asIdeal]
+  simp only [AddMonoidHom.comp_apply, relNorm_ofPoint, map_nsmul, smul_smul, hunder,
+    under_asIdeal]
+  rw [mul_comm, ← Ideal.inertiaDeg_tower (R := A) (w.asIdeal.under B) w.asIdeal]
 
 end Integral
 
@@ -117,6 +120,7 @@ variable {A} [Module.Finite A B] [Module.IsTorsionFree A B]
 /-- **The divisor of a relative norm is the norm of the divisor.** Under the Weil ≃ Cartier
 dictionary, the relative norm of invertible fractional ideals is the norm of Weil divisors: the
 relative norm of a prime `w` is `v ^ f(w | v)` for the prime `v` below it. -/
+@[simp]
 theorem fractionalIdealDivisor_relNorm (I : (FractionalIdeal B⁰ L)ˣ) :
     fractionalIdealDivisor A K (Additive.ofMul (FractionalIdeal.relNorm A K I)) =
       relNorm A (fractionalIdealDivisor B L (Additive.ofMul I)) := by
@@ -130,16 +134,17 @@ theorem fractionalIdealDivisor_relNorm (I : (FractionalIdeal B⁰ L)ˣ) :
         Additive.ofMul (w.unitOfPrime L) := by
       rw [AddEquiv.symm_apply_eq, fractionalIdealDivisorAddEquiv_apply,
         fractionalIdealDivisor_unitOfPrime]
-    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, hw,
-      MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-      FractionalIdeal.relNorm_unitOfPrime_eq_pow, ofMul_pow, map_nsmul, relNorm_ofPoint]
-    rw [fractionalIdealDivisor_unitOfPrime]
-  rw [← h, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    ← fractionalIdealDivisorAddEquiv_apply B L (Additive.ofMul I), AddEquiv.symm_apply_apply,
+    simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, hw,
+      MonoidHom.toAdditive_apply_apply, toMul_ofMul, FractionalIdeal.relNorm_unitOfPrime_eq_pow,
+      ofMul_pow, map_nsmul, relNorm_ofPoint, fractionalIdealDivisor_unitOfPrime]
+  rw [← h]
+  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    ← fractionalIdealDivisorAddEquiv_apply, AddEquiv.symm_apply_apply,
     MonoidHom.toAdditive_apply_apply, toMul_ofMul]
 
 /-- **The norm of a principal divisor is principal**: the norm of the principal divisor of
 `x ∈ Lˣ` is the principal divisor of the field norm `N_{L/K}(x)`. -/
+-- Not `@[simp]`: the field `K` occurs only on the right-hand side, so `simp` cannot infer it.
 theorem relNorm_principalDivisor [Algebra K L] [Algebra A L] [IsScalarTower A K L]
     [IsScalarTower A B L] (x : Lˣ) :
     relNorm A ((OrderSystem.ofDedekindDomain B L).principalDivisor (Additive.ofMul x)) =
