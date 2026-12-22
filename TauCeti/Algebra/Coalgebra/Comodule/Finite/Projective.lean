@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoida
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 
 /-!
@@ -33,7 +34,8 @@ excursion data.
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.isProjective`: the property that the underlying module is projective. It is
-  closed under isomorphisms, retracts and finite products, and it is monoidal over a bialgebra.
+  closed under isomorphisms and retracts, under finite products over a commutative ring, and it is
+  monoidal over a bialgebra.
 * `CoalgHom.corestrictProjective`: corestriction of finite projective comodules.
 
 ## Main results
@@ -111,7 +113,7 @@ instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C :
     ext m
     simp only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.proj_apply, LinearMap.pi_apply,
       hom_toLinearMap_apply, LinearMap.id_apply]
-    exact sum_biproduct_ι_π_apply M m
+    exact (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).sum_map_ι_map_π_apply M m
 
 /-- Over a semisimple commutative ring, for example a field, the underlying module of each finitely
 generated comodule is projective. -/

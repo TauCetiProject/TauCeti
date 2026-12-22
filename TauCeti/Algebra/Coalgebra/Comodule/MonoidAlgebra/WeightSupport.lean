@@ -36,8 +36,9 @@ by these operations.
   `TauCeti.Comodule.HasWeightsIn.of_exact`: subobjects, quotients and extensions.
 * `TauCeti.Comodule.HasWeightsIn.tensor`: tensor products, for a submonoid of weights.
 * `TauCeti.Comodule.HasSplitWeight.tensor`: split weights multiply in a tensor product.
-* `TauCeti.Comodule.HasSplitWeight.baseChange` and `TauCeti.Comodule.HasWeightsIn.baseChange`: both
-  conditions are stable under base change of the coefficients.
+* `TauCeti.Comodule.HasSplitWeight.monoidAlgebraBaseChange` and
+  `TauCeti.Comodule.HasWeightsIn.monoidAlgebraBaseChange`: both conditions are stable under base
+  change of the coefficients.
 * `TauCeti.Comodule.hasWeightsIn_ofWeights_iff`: the diagonal comodule with weights `wt` has
   weights in `S` exactly when `wt` takes values in `S`.
 
@@ -319,8 +320,8 @@ section BaseChange
 variable {G : Type*} [CommMonoid G]
 
 /-- **Split weights are stable under base change of the coefficients.** -/
-theorem HasSplitWeight.baseChange [Comodule R (MonoidAlgebra R G) V] (A : Type*) [CommSemiring A]
-    [Algebra R A] {g : G} (h : HasSplitWeight R G V g) :
+theorem HasSplitWeight.monoidAlgebraBaseChange [Comodule R (MonoidAlgebra R G) V] (A : Type*)
+    [CommSemiring A] [Algebra R A] {g : G} (h : HasSplitWeight R G V g) :
     letI := monoidAlgebraBaseChange A ‹Comodule R (MonoidAlgebra R G) V›
     HasSplitWeight A G (A ⊗[R] V) g := by
   obtain ⟨v, hv, φ, hφ⟩ := h
@@ -328,9 +329,9 @@ theorem HasSplitWeight.baseChange [Comodule R (MonoidAlgebra R G) V] (A : Type*)
     by simp [hφ]⟩
 
 /-- Base change of the coefficients does not introduce new weights. -/
-theorem HasWeightsIn.baseChange {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-    [Comodule R (MonoidAlgebra R G) V] (A : Type*) [CommRing A] [Algebra R A] {S : Set G}
-    (h : HasWeightsIn R G V S) :
+theorem HasWeightsIn.monoidAlgebraBaseChange {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] [Comodule R (MonoidAlgebra R G) V] (A : Type*) [CommRing A] [Algebra R A]
+    {S : Set G} (h : HasWeightsIn R G V S) :
     letI := monoidAlgebraBaseChange A ‹Comodule R (MonoidAlgebra R G) V›
     HasWeightsIn A G (A ⊗[R] V) S := fun g hg ↦ by
   rw [weightSpace_monoidAlgebraBaseChange, h g hg, Submodule.baseChange_bot]

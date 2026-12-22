@@ -40,6 +40,8 @@ written multiplicatively, is `TauCeti.Comodule.monoidAlgebraBaseChange`.
 
 ## Main results
 
+* `TauCeti.Comodule.coact_monoidAlgebraBaseChange_tmul`: the coaction of the scalar extension of a
+  `k[G]`-comodule on `a ⊗ v`, for a weight vector `v`.
 * `TauCeti.Comodule.weightSpace_monoidAlgebraBaseChange`: the weight submodules of the scalar
   extension of a `k[G]`-comodule are the scalar extensions of the weight submodules.
 * `TauCeti.Comodule.addWeightSpace_addMonoidAlgebraBaseChange`: the weight submodules of the
@@ -88,14 +90,24 @@ noncomputable def monoidAlgebraBaseChange (c : Comodule k (MonoidAlgebra k G) V)
 
 variable {K}
 
+/-- If `v` has weight `g`, then `a ⊗ v` has weight `g` in the scalar extension: its coaction is
+`(a ⊗ v) ⊗ single g 1`. -/
+theorem coact_monoidAlgebraBaseChange_tmul (c : Comodule k (MonoidAlgebra k G) V)
+    (a : K) {g : G} {v : V} (hv : letI := c; v ∈ weightSpace k G V g) :
+    letI := monoidAlgebraBaseChange K c
+    coact (R := K) (C := MonoidAlgebra K G) (a ⊗ₜ[k] v) =
+      (a ⊗ₜ[k] v) ⊗ₜ[K] MonoidAlgebra.single g (1 : K) := by
+  let := c
+  rw [mem_weightSpace] at hv
+  simp [hv]
+
 /-- If `v` has weight `g`, then `a ⊗ v` has weight `g` in the scalar extension. -/
 theorem tmul_mem_weightSpace_monoidAlgebraBaseChange (c : Comodule k (MonoidAlgebra k G) V)
     (a : K) {g : G} {v : V} (hv : letI := c; v ∈ weightSpace k G V g) :
     letI := monoidAlgebraBaseChange K c
-    a ⊗ₜ[k] v ∈ weightSpace K G (K ⊗[k] V) g := by
-  let := c
-  rw [mem_weightSpace] at hv
-  simp [hv]
+    a ⊗ₜ[k] v ∈ weightSpace K G (K ⊗[k] V) g :=
+  letI := monoidAlgebraBaseChange K c
+  mem_weightSpace.mpr (coact_monoidAlgebraBaseChange_tmul c a hv)
 
 /-- **Weight submodules commute with scalar extension**: the `g`-weight submodule of the scalar
 extension of a `k[G]`-comodule `V` is the scalar extension of the `g`-weight submodule of `V`. -/
@@ -111,8 +123,9 @@ theorem weightSpace_monoidAlgebraBaseChange {k K V : Type*} [CommRing k] [CommRi
   have hid : DiagonalizableGroup.weightSpace V (CoalgHom.id k (MonoidAlgebra k G)) g =
       weightSpace k G V g := by
     ext v
-    rw [DiagonalizableGroup.mem_weightSpace, mem_weightSpace]
-    exact Eq.congr_left (LinearMap.congr_fun TensorProduct.map_id _)
+    rw [DiagonalizableGroup.mem_weightSpace, mem_weightSpace,
+      CoalgHom.toLinearMap_eq_ofClass, CoalgHom.id_toLinearMap, TensorProduct.map_id,
+      LinearMap.id_apply]
   rw [← hid, ← DiagonalizableGroup.weightSpace_baseChange V _ πK (fun c ↦ ?_) g]
   · exact (DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace (K ⊗[k] V) πK g).symm
   · exact (MonoidAlgebra.scalarTensorBialgEquiv_tmul k K 1 c).trans (one_smul K _)

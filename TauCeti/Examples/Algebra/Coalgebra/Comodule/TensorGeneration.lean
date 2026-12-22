@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.TensorGeneration
 import Mathlib.Algebra.Order.Monoid.Submonoid
 
@@ -61,16 +62,16 @@ theorem closure_range_one_neg_one :
 /-- **`χ₁ ⊕ χ₋₁` generates**: the representations of `𝔾_m` on finite projective modules are the
 retracts of finite sums of tensor powers of `χ₁ ⊕ χ₋₁`. -/
 theorem tensorPowRetractHull_standardSum :
-    tensorPowRetractHull (standardSum R) = isProjective R _ := by
-  rw [tensorPowRetractHull_ofWeights, closure_range_one_neg_one, inf_eq_left]
-  exact fun M _ ↦ by simp
+    tensorPowRetractHull (standardSum R) = isProjective R _ :=
+  tensorPowRetractHull_eq_isProjective _ (Set.forall_mem_range.mpr
+    (Comodule.hasSplitWeight_ofWeights (Pi.basisFun R _) _)) closure_range_one_neg_one
 
 /-- The representation `χ₁ ⊕ χ₋₁` over `ℤ` generates after base change to every commutative
 ring. -/
 example (A : Type) [CommRing A] :
     tensorPowRetractHull ((monoidAlgebraBaseChange ℤ (Multiplicative ℤ) A).obj (standardSum ℤ)) =
       isProjective A _ :=
-  tensorPowRetractHull_baseChange_eq_isProjective A _ (Set.forall_mem_range.mpr
+  tensorPowRetractHull_monoidAlgebraBaseChange_obj_eq_isProjective A _ (Set.forall_mem_range.mpr
     (Comodule.hasSplitWeight_ofWeights (Pi.basisFun ℤ _) _)) closure_range_one_neg_one
 
 /-- The character `χ_n` has weights in `S` exactly when `n` is in `S`. -/
