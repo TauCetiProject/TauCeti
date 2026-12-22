@@ -782,13 +782,6 @@ theorem toFun_eq_zero_of_window_eq_zero_of_effectiveBound
     F.toFun = 0 := by
   change F.toFun = (zero D k).toFun
   exact F.toFun_eq_of_window_eq_of_effectiveBound hbound (zero D k) hwindow
-/-- In a component whose upper bound lies below its lower cutoff, the retained window is empty. -/
-theorem window_component_vacuous (F : HolomorphicWeakVectorForm D k) {i : Fin d}
-    (h : D.upper k i < D.lower i) :
-    ∀ n, n ∈ D.componentWindow k i → F.coeff i n = 0 := by
-  intro n hn
-  rw [D.componentWindow_eq_empty h] at hn
-  simp at hn
 end HolomorphicWeakVectorForm
 
 
