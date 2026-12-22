@@ -31,8 +31,8 @@ integral PBW basis.
 
 * `toSubmodule_integralForm_eq_mul`: `U_A = U_A^- · U_A^0 · U_A^+`, when `v` is not a root of
   unity.
-* `toSubmodule_integralForm_eq_mul_opposite`: `U_A = U_A^+ · U_A^0 · U_A^-` under the same
-  hypothesis, by applying the Chevalley involution.
+* `toSubmodule_integralForm_eq_positive_mul_torus_mul_negative`: `U_A = U_A^+ · U_A^0 · U_A^-`
+  under the same hypothesis, by applying the Chevalley involution.
 * `toSubmodule_integralFormTorus_mul_integralFormNegative_le`,
   `toSubmodule_integralFormPositive_mul_integralFormTorus_le`: `U_A^0 U_A^- ⊆ U_A^- U_A^0` and
   `U_A^+ U_A^0 ⊆ U_A^0 U_A^+`.
@@ -230,53 +230,23 @@ theorem toSubmodule_integralForm_eq_mul (hv : IsGenericQuantumParameter v) :
 
 /-! ### The opposite order -/
 
-variable (D K) in
-/-- The Chevalley involution of `U_v` as a map of `ℤ[v, v⁻¹]`-algebras. -/
-private noncomputable def chevalleyAlgHom : U →ₐ[ℤ[T;T⁻¹]] U :=
-  (chevalleyInvolution D v).toAlgHom.restrictScalars ℤ[T;T⁻¹]
-
-private theorem chevalleyAlgHom_apply (x : U) :
-    chevalleyAlgHom D K x = chevalleyInvolution D v x := rfl
-
-private theorem map_chevalleyAlgHom_integralFormNegative :
-    (integralFormNegative D K).map (chevalleyAlgHom D K) = integralFormPositive D K := by
-  rw [integralFormPositive_def, integralFormNegative_def, AlgHom.map_adjoin, ← Set.range_comp]
-  congr 2
-  funext p
-  simp [chevalleyAlgHom_apply]
-
-private theorem map_chevalleyAlgHom_integralFormPositive :
-    (integralFormPositive D K).map (chevalleyAlgHom D K) = integralFormNegative D K := by
-  rw [integralFormPositive_def, integralFormNegative_def, AlgHom.map_adjoin, ← Set.range_comp]
-  congr 2
-  funext p
-  simp [chevalleyAlgHom_apply]
-
-private theorem map_chevalleyAlgHom_integralFormTorus_le :
-    (integralFormTorus D K).map (chevalleyAlgHom D K) ≤ integralFormTorus D K := by
-  rw [integralFormTorus_def, AlgHom.map_adjoin, ← integralFormTorus_def]
-  refine Algebra.adjoin_le ?_
-  rintro _ ⟨_, ⟨y, rfl⟩ | ⟨p, rfl⟩, rfl⟩
-  · simpa [chevalleyAlgHom_apply] using k_mem_integralFormTorus D (-y)
-  · simpa [chevalleyAlgHom_apply] using
-      toralBinomial_mem_integralFormTorus D (-p.1) p.2.1 p.2.2
-
 /-- **Triangular spanning of the integral form in the opposite order**: when `v` is not a root of
 unity, `U_A = U_A^+ · U_A^0 · U_A^-` as `ℤ[v, v⁻¹]`-submodules of `U_v`. -/
-theorem toSubmodule_integralForm_eq_mul_opposite (hv : IsGenericQuantumParameter v) :
+theorem toSubmodule_integralForm_eq_positive_mul_torus_mul_negative
+    (hv : IsGenericQuantumParameter v) :
     Subalgebra.toSubmodule (integralForm D K) = 𝒫 * 𝒯 * 𝒩 := by
   refine le_antisymm (fun x hx => ?_) ?_
   · have h := chevalleyInvolution_mem_integralForm ((Subalgebra.mem_toSubmodule _).mp hx)
     rw [← Subalgebra.mem_toSubmodule, toSubmodule_integralForm_eq_mul hv] at h
-    have h' := Submodule.mem_map_of_mem (f := (chevalleyAlgHom D K).toLinearMap) h
+    have h' := Submodule.mem_map_of_mem
+      (f := ((chevalleyInvolution D v).toAlgHom.restrictScalars ℤ[T;T⁻¹]).toLinearMap) h
     rw [Submodule.map_mul, Submodule.map_mul, ← Subalgebra.map_toSubmodule,
       ← Subalgebra.map_toSubmodule, ← Subalgebra.map_toSubmodule,
-      map_chevalleyAlgHom_integralFormNegative, map_chevalleyAlgHom_integralFormPositive] at h'
-    have hx' : (chevalleyAlgHom D K).toLinearMap (chevalleyInvolution D v x) = x :=
-      chevalleyInvolution_chevalleyInvolution D v x
-    rw [hx'] at h'
-    exact mul_le_mul' (mul_le_mul' le_rfl
-      (Subalgebra.toSubmodule.monotone map_chevalleyAlgHom_integralFormTorus_le)) le_rfl h'
+      map_chevalleyInvolution_integralFormNegative, map_chevalleyInvolution_integralFormTorus,
+      map_chevalleyInvolution_integralFormPositive] at h'
+    have hx' : ((chevalleyInvolution D v).toAlgHom.restrictScalars ℤ[T;T⁻¹]).toLinearMap
+        (chevalleyInvolution D v x) = x := by simp
+    rwa [hx'] at h'
   · exact mul_mul_le_integralForm (integralFormPositive_le_integralForm D K)
       (integralFormTorus_le_integralForm D) (integralFormNegative_le_integralForm D K)
 
