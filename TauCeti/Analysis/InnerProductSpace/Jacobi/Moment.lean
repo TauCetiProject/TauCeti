@@ -49,8 +49,9 @@ the `k`-th entry of `τᵏ e₀` is `a₀ ⋯ aₖ₋₁`, the inverse of the le
   problem exactly when `∫ pₘ pₙ dμ = δₘₙ` (Schmüdgen 2017, Theorem 5.14), and
   `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff_integral_firstKind` exactly when
   `∫ pₙ dμ = δₙ₀`.
-* `TauCeti.JacobiMatrix.sq_prod_le_jacobiMoment`: if the moment problem has a solution, then
-  `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ` (Schmüdgen 2017, (6.11)).
+* `TauCeti.JacobiMatrix.jacobiMoment_add`: `s_{j+k} = ⟪τʲ e₀, τᵏ e₀⟫`, from the Green sum, and
+  `TauCeti.JacobiMatrix.sq_prod_le_jacobiMoment`: the moment bound `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ`
+  (Schmüdgen 2017, (6.11)), for all real sequences `a` and `b`.
 
 ## References
 
@@ -148,6 +149,45 @@ theorem jacobiMoment_one : jacobiMoment a b 1 = b 0 := by
 theorem jacobiMoment_two : jacobiMoment a b 2 = b 0 ^ 2 + a 0 ^ 2 := by
   simp [jacobiMoment_def, Function.iterate_succ_apply']
   ring
+
+/-! ### The moments as inner products -/
+
+/-- `(τ^{j+k} e₀)₀ = ∑ₘ (τʲ e₀)ₘ (τᵏ e₀)ₘ`, the symmetry of the Jacobi expression on the finitely
+supported vectors `τʲ e₀`, through the Green sum. -/
+theorem jacobiExpr_iterate_add_single_apply_zero (j k : ℕ) :
+    (jacobiExpr a b)^[j + k] (Pi.single 0 1) 0 =
+      ∑ m ∈ range (j + 1),
+        (jacobiExpr a b)^[j] (Pi.single 0 1) m * (jacobiExpr a b)^[k] (Pi.single 0 1) m := by
+  induction j generalizing k with
+  | zero => simp
+  | succ j ih =>
+    have hz {m : ℕ} (hm : j < m) := jacobiExpr_iterate_single_apply_of_lt a b hm
+    have hG := sum_jacobiExpr_mul_sub a b ((jacobiExpr a b)^[j] (Pi.single 0 1))
+      ((jacobiExpr a b)^[k] (Pi.single 0 1)) (j + 1)
+    rw [wronskian_def, hz (by omega), hz (by omega), zero_mul, zero_mul, sub_zero, mul_zero,
+      sum_sub_distrib, sub_eq_zero, sum_range_succ (fun m ↦ _ * jacobiExpr a b _ m),
+      hz j.lt_succ_self, zero_mul, add_zero] at hG
+    rw [add_right_comm, add_assoc, ih, Function.iterate_succ_apply', ← hG]
+    simp only [Function.iterate_succ_apply']
+
+/-- The moments are the inner products `s_{j+k} = ⟪τʲ e₀, τᵏ e₀⟫`, a finite sum since `τʲ e₀`
+vanishes beyond the index `j`. -/
+theorem jacobiMoment_add (j k : ℕ) :
+    jacobiMoment a b (j + k) =
+      ∑ m ∈ range (j + 1),
+        ((jacobiExpr a b)^[j] (Pi.single 0 1) m).re *
+          ((jacobiExpr a b)^[k] (Pi.single 0 1) m).re := by
+  simp [jacobiMoment_def, jacobiExpr_iterate_add_single_apply_zero, Complex.re_sum,
+    Complex.mul_re, jacobiExpr_iterate_single_apply_im]
+
+/-- **The moment bound** (Schmüdgen 2017, (6.11)): `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ`, for all real sequences
+`a` and `b`. It is the last summand of `s₂ₙ = ‖τⁿ e₀‖²`, so no solution of the moment problem is
+needed. -/
+theorem sq_prod_le_jacobiMoment (n : ℕ) :
+    (∏ j ∈ range n, a j) ^ 2 ≤ jacobiMoment a b (2 * n) := by
+  rw [two_mul, jacobiMoment_add, sum_range_succ, jacobiExpr_iterate_single_apply_self,
+    ← Complex.ofReal_prod, Complex.ofReal_re, sq]
+  exact le_add_of_nonneg_left (sum_nonneg fun _ _ ↦ mul_self_nonneg _)
 
 end Vectors
 
@@ -342,31 +382,6 @@ theorem mem_jacobiMeasures_iff (ha : ∀ n, a n ≠ 0)
   simp only [← eval_mul, OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment hμ]
   rw [mem_jacobiMeasures_iff_rieszFunctional hμ,
     forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind_mul_firstKind ha]
-
-/-- **The moment bound** (Schmüdgen 2017, (6.11)): if `μ` solves the moment problem of the Jacobi
-matrix, then `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ`. This holds for every real sequence `a`. -/
-theorem sq_prod_le_jacobiMoment (hμ : μ ∈ jacobiMeasures a b) (n : ℕ) :
-    (∏ j ∈ range n, a j) ^ 2 ≤ jacobiMoment a b (2 * n) := by
-  have hpow : ∀ k, Integrable (fun x : ℝ ↦ x ^ k) μ := fun k ↦ ((mem_jacobiMeasures.1 hμ).2 k).1
-  have hL := (mem_jacobiMeasures_iff_rieszFunctional hpow).1 hμ
-  set c := ∏ j ∈ range n, a j with hc_def
-  rcases eq_or_ne c 0 with hc | hc
-  · rw [hc, ← ((mem_jacobiMeasures.1 hμ).2 (2 * n)).2]
-    simpa using integral_nonneg fun x ↦ (even_two_mul n).pow_nonneg x
-  have ha : ∀ j < n, a j ≠ 0 := fun j hj ↦ (prod_ne_zero_iff.1 hc) j (mem_range.2 hj)
-  have h0 : 0 ≤ rieszFunctional (moment id · μ)
-      ((X ^ n - C c * firstKind a b n) * (X ^ n - C c * firstKind a b n)) := by
-    rw [← OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment hpow]
-    exact integral_nonneg fun x ↦ by rw [eval_mul]; exact mul_self_nonneg _
-  have e : (X ^ n - C c * firstKind a b n) * (X ^ n - C c * firstKind a b n) =
-      X ^ (2 * n) - (2 * c) • (X ^ n * firstKind a b n) +
-        c ^ 2 • (firstKind a b n * firstKind a b n) := by
-    simp only [smul_eq_C_mul, C_mul, C_pow, C_ofNat]
-    ring
-  rw [e, map_add, map_sub, map_smul, map_smul, hL, apply_X_pow_mul_firstKind hL,
-    jacobiExpr_iterate_single_apply_self, ← Complex.ofReal_prod, Complex.ofReal_re, ← hc_def,
-    apply_firstKind_mul_self hL ha, smul_eq_mul, smul_eq_mul] at h0
-  nlinarith
 
 end Measures
 
