@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Normed.Ring.Multiset
 
 /-!
 # Point counts determined by a Weil polynomial
@@ -17,8 +18,9 @@ and let `q` and `r` be natural numbers. The *virtual curve count* is
 `N_r = q ^ r + 1 - ∑ αᵢ ^ r`, and the *virtual abelian-variety count* is
 `TauCeti.virtualAbvarCount hP r = (weilPower hP r).eval 1`, that is `A_r = ∏ (1 - αᵢ ^ r)`.
 The names come from the case where `P` is the Weil polynomial of a curve over a field with `q`
-elements: then `N_r` is the number of points of the curve over the extension of degree `r`, and
-`A_r` is the number of points of its Jacobian over that extension (Stichtenoth, §5.1). This file
+elements: then, for `0 < r`, `N_r` is the number of points of the curve over the extension of
+degree `r`, and `A_r` is the number of points of its Jacobian over that extension (Stichtenoth,
+§5.1). This file
 does not prove these facts; it treats the counts as functions of `P`. For an arbitrary `P` they are
 only integers: `(T ^ 2 - 2) ^ 2` is a Weil `2`-polynomial whose second curve count is `-3`.
 
@@ -31,6 +33,8 @@ polynomial of a curve of genus `g`, `n = 2 * g`.
 
 * `TauCeti.virtualCurveCount_eq`, `TauCeti.virtualAbvarCount_eq`, `TauCeti.abs_virtualAbvarCount`:
   the two counts in terms of the complex roots of `P`.
+* `TauCeti.virtualCurveCount_weilPower`, `TauCeti.virtualAbvarCount_weilPower`: the counts of the
+  `r`-th Weil power at `s` are the counts of `P` at `r * s`.
 * `TauCeti.IsWeilPolynomial.virtualCurveCount_sub_sq_le`: the Weil bound for the curve counts.
 * `TauCeti.IsWeilPolynomial.abs_virtualAbvarCount_le`,
   `TauCeti.IsWeilPolynomial.le_abs_virtualAbvarCount`: the bounds for the abelian counts.
@@ -53,16 +57,17 @@ variable {P : ℤ[X]}
 
 /-- The *virtual curve count* `q ^ r + 1 - ∑ αᵢ ^ r` of a monic integer polynomial `P`, where the
 `αᵢ` are the complex roots of `P` with multiplicity (`TauCeti.virtualCurveCount_eq`). The name
-comes from the Weil polynomial of a curve over a field with `q` elements, where this is the number
-of points of the curve over the extension of degree `r`; that is not proved here. -/
+comes from the Weil polynomial of a curve over a field with `q` elements, where, for `0 < r`, this
+is the number of points of the curve over the extension of degree `r`; that is not proved
+here. -/
 noncomputable def virtualCurveCount (q : ℕ) (hP : P.Monic) (r : ℕ) : ℤ :=
   q ^ r + 1 - weilPowerSum hP r
 
 /-- The *virtual abelian-variety count* `∏ (1 - αᵢ ^ r)` of a monic integer polynomial `P`: the
 value at `1` of its `r`-th Weil power. Here the `αᵢ` are the complex roots of `P` with multiplicity
 (`TauCeti.virtualAbvarCount_eq`). The name comes from the Weil polynomial of an abelian variety
-over a field with `q` elements, where this is the number of points of the abelian variety over the
-extension of degree `r`; that is not proved here. -/
+over a field with `q` elements, where, for `0 < r`, this is the number of points of the abelian
+variety over the extension of degree `r`; that is not proved here. -/
 noncomputable def virtualAbvarCount (hP : P.Monic) (r : ℕ) : ℤ :=
   (weilPower hP r).eval 1
 
@@ -100,6 +105,21 @@ theorem virtualAbvarCount_zero (hP : P.Monic) : virtualAbvarCount hP 0 = 0 ^ P.n
 theorem virtualAbvarCount_one (hP : P.Monic) : virtualAbvarCount hP 1 = P.eval 1 := by
   rw [virtualAbvarCount_def, weilPower_one]
 
+/-- The curve counts of the `r`-th Weil power of `P`, with base `q ^ r`, are the curve counts of
+`P` at the multiples of `r`. -/
+@[simp]
+theorem virtualCurveCount_weilPower (q : ℕ) (hP : P.Monic) (r s : ℕ) :
+    virtualCurveCount (q ^ r) (monic_weilPower hP r) s = virtualCurveCount q hP (r * s) := by
+  rw [virtualCurveCount_def, virtualCurveCount_def, weilPowerSum_weilPower, Nat.cast_pow,
+    ← pow_mul]
+
+/-- The abelian counts of the `r`-th Weil power of `P` are the abelian counts of `P` at the
+multiples of `r`. -/
+@[simp]
+theorem virtualAbvarCount_weilPower (hP : P.Monic) (r s : ℕ) :
+    virtualAbvarCount (monic_weilPower hP r) s = virtualAbvarCount hP (r * s) := by
+  rw [virtualAbvarCount_def, virtualAbvarCount_def, weilPower_weilPower]
+
 /-- **The curve count in terms of the roots.** `N_r = q ^ r + 1 - ∑ α ^ r`, the sum running over
 the complex roots `α` of `P` with multiplicity. -/
 theorem virtualCurveCount_eq (q : ℕ) (hP : P.Monic) (r : ℕ) :
@@ -116,6 +136,20 @@ theorem virtualAbvarCount_eq (hP : P.Monic) (r : ℕ) :
   rw [eval_one_map, algebraMap_int_eq, eq_intCast, eval_multiset_prod, Multiset.map_map] at h
   rw [virtualAbvarCount_def, h]
   simp
+
+/-- For the constant polynomial `1`, which has no roots, the curve count is `q ^ r + 1`. -/
+@[simp]
+theorem virtualCurveCount_monic_one (q r : ℕ) : virtualCurveCount q monic_one r = q ^ r + 1 := by
+  have h := virtualCurveCount_eq q (monic_one (R := ℤ)) r
+  rw [aroots_one, Multiset.map_zero, Multiset.sum_zero, sub_zero] at h
+  exact_mod_cast h
+
+/-- For the constant polynomial `1`, which has no roots, the abelian count is `1`. -/
+@[simp]
+theorem virtualAbvarCount_monic_one (r : ℕ) : virtualAbvarCount monic_one r = 1 := by
+  have h := virtualAbvarCount_eq (monic_one (R := ℤ)) r
+  rw [aroots_one, Multiset.map_zero, Multiset.prod_zero] at h
+  exact_mod_cast h
 
 /-- The absolute value of the abelian count is the product of the numbers `‖1 - α ^ r‖`, over the
 complex roots `α` of `P` with multiplicity. -/
@@ -151,9 +185,9 @@ theorem IsWeilPolynomial.virtualCurveCount_sub_sq_le {q : ℕ} (hP : IsWeilPolyn
 `|A_r| ≤ (√q ^ r + 1) ^ n`. -/
 theorem IsWeilPolynomial.abs_virtualAbvarCount_le {q : ℕ} (hP : IsWeilPolynomial q P) (r : ℕ) :
     |(virtualAbvarCount hP.monic r : ℝ)| ≤ (Real.sqrt q ^ r + 1) ^ P.natDegree := by
-  rw [abs_virtualAbvarCount, ← IsAlgClosed.card_aroots_eq_natDegree (B := ℂ) (p := P),
-    ← Multiset.prod_replicate, ← Multiset.map_const']
-  refine Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ norm_nonneg _) fun α hα ↦ ?_
+  rw [← Complex.norm_intCast, virtualAbvarCount_eq,
+    ← IsAlgClosed.card_aroots_eq_natDegree (B := ℂ) (p := P)]
+  refine Multiset.norm_prod_map_le_pow_card _ _ fun α hα ↦ ?_
   calc ‖1 - α ^ r‖ ≤ ‖(1 : ℂ)‖ + ‖α ^ r‖ := norm_sub_le _ _
     _ = Real.sqrt q ^ r + 1 := by
         rw [norm_one, norm_pow, hP.norm_eq_of_mem_aroots hα, add_comm]
@@ -162,31 +196,13 @@ theorem IsWeilPolynomial.abs_virtualAbvarCount_le {q : ℕ} (hP : IsWeilPolynomi
 `(√q ^ r - 1) ^ n ≤ |A_r|`. -/
 theorem IsWeilPolynomial.le_abs_virtualAbvarCount {q : ℕ} (hP : IsWeilPolynomial q P) (r : ℕ) :
     (Real.sqrt q ^ r - 1) ^ P.natDegree ≤ |(virtualAbvarCount hP.monic r : ℝ)| := by
-  by_cases h1 : 1 ≤ Real.sqrt q ^ r
-  swap
-  · -- Then `q = 0` and `r ≠ 0`. All roots are `0`, so `A_r = 1`, and the left side is `(-1) ^ n`.
-    obtain rfl : q = 0 := by
-      by_contra hq
-      have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hq
-      exact h1 (one_le_pow₀ (Real.one_le_sqrt.mpr hq1))
-    have hr : r ≠ 0 := by
-      rintro rfl
-      exact h1 (pow_zero _).ge
-    have hA : |(virtualAbvarCount hP.monic r : ℝ)| = 1 := by
-      rw [abs_virtualAbvarCount]
-      refine Multiset.prod_eq_one fun x hx ↦ ?_
-      obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.mp hx
-      have hα0 : α = 0 := by simpa using hP.norm_eq_of_mem_aroots hα
-      simp [hα0, hr]
-    calc (Real.sqrt (0 : ℕ) ^ r - 1) ^ P.natDegree = (-1) ^ P.natDegree := by simp [hr]
-      _ ≤ |(-1 : ℝ) ^ P.natDegree| := le_abs_self _
-      _ = |(virtualAbvarCount hP.monic r : ℝ)| := by simp [hA]
-  rw [abs_virtualAbvarCount, ← IsAlgClosed.card_aroots_eq_natDegree (B := ℂ) (p := P),
+  refine (le_abs_self _).trans ?_
+  rw [abs_pow, abs_virtualAbvarCount, ← IsAlgClosed.card_aroots_eq_natDegree (B := ℂ) (p := P),
     ← Multiset.prod_replicate, ← Multiset.map_const']
-  refine Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ sub_nonneg.mpr h1) fun α hα ↦ ?_
-  calc Real.sqrt q ^ r - 1 = ‖α ^ r‖ - ‖(1 : ℂ)‖ := by
+  refine Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ abs_nonneg _) fun α hα ↦ ?_
+  calc |Real.sqrt q ^ r - 1| = |‖α ^ r‖ - ‖(1 : ℂ)‖| := by
         rw [norm_one, norm_pow, hP.norm_eq_of_mem_aroots hα]
-    _ ≤ ‖α ^ r - 1‖ := norm_sub_norm_le _ _
+    _ ≤ ‖α ^ r - 1‖ := abs_norm_sub_norm_le _ _
     _ = ‖1 - α ^ r‖ := norm_sub_rev _ _
 
 end TauCeti
