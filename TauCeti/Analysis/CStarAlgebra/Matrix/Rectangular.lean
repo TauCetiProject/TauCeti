@@ -205,7 +205,7 @@ theorem norm_ofMatrix_scalarMulMul_le (α : Matrix l m ℂ) (x : Matrix m n A) (
 
 /-- The entrywise image of the scalar matrix `x` under `z ↦ z • a` has norm at most `‖x‖ ‖a‖`:
 it is the product of `x` and the diagonal matrix `diag(a, …, a)`. -/
-theorem norm_map_toSpanSingleton_le (a : A) (x : CStarMatrix n n ℂ) :
+theorem norm_map_toSpanSingleton_le (a : A) (x : CStarMatrix m n ℂ) :
     ‖x.map (LinearMap.toSpanSingleton ℂ A a)‖ ≤ ‖x‖ * ‖a‖ := by
   classical
   have h : x.map (LinearMap.toSpanSingleton ℂ A a) = ofMatrix (scalarMulMul (ofMatrix.symm x)

@@ -12,7 +12,8 @@ public import Mathlib.Topology.UniformSpace.Matrix
 
 Applying a map entrywise to the matrices `Matrix m n α` preserves uniform inducing maps and maps
 with dense range, for the entrywise uniformity and topology. For instance the matrices over a
-uniform space `α` are uniformly embedded and dense in the matrices over its completion.
+uniform space `α` are uniformly inducing (a uniform embedding when `α` is T0) and dense in the
+matrices over its completion.
 
 ## Main results
 
