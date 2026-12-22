@@ -31,7 +31,8 @@ The loop classes are therefore additive on conflations with values in a commutat
 `K₀(E)`, and the universal property of the exact Grothendieck group gives a homomorphism
 `ExactK0 E → K₀(E)` sending the class of `X` to the loop class of `X`. Quillen's theorem
 identifying `π₁(BQ(E), 0)` with `ExactK0 E` states that this homomorphism is an isomorphism; this
-file constructs the homomorphism and identifies its image.
+file constructs the homomorphism and identifies its image, and the theorem is proved in
+`TauCeti.CategoryTheory.Exact.QConstruction.KZero`.
 
 ## Main definitions
 
