@@ -60,7 +60,7 @@ public theorem smul_mem_fixedPoints_subgroup_iff_of_mem_normalizer (hb : b ∈ n
 
 /-- The automorphism `x ↦ b • x` of the fixed-point subgroup of `H` given by an element `b`
 normalizing `H`. -/
-@[expose] public def smulFixedPointsEquiv (hb : b ∈ normalizer H) :
+public def smulFixedPointsEquiv (hb : b ∈ normalizer H) :
     FixedPoints.subgroup H Γ ≃* FixedPoints.subgroup H Γ :=
   Subgroup.congrOfMapEq (MulDistribMulAction.toMulEquiv Γ b) <| by
     ext x
@@ -76,5 +76,11 @@ normalizing `H`. -/
 public theorem coe_smulFixedPointsEquiv (hb : b ∈ normalizer H) (x : FixedPoints.subgroup H Γ) :
     (smulFixedPointsEquiv hb x : Γ) = b • (x : Γ) :=
   Subgroup.coe_congrOfMapEq_apply _ _ x
+
+/-- The inverse of `TauCeti.smulFixedPointsEquiv` acts by `x ↦ b⁻¹ • x`. -/
+@[simp]
+public theorem coe_smulFixedPointsEquiv_symm (hb : b ∈ normalizer H)
+    (x : FixedPoints.subgroup H Γ) : ((smulFixedPointsEquiv hb).symm x : Γ) = b⁻¹ • (x : Γ) :=
+  eq_inv_smul_iff.2 (by rw [← coe_smulFixedPointsEquiv hb, MulEquiv.apply_symm_apply])
 
 end TauCeti

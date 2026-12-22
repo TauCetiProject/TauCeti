@@ -345,7 +345,9 @@ theorem glaubermanLift_eq_cyclicCorrespondentInv [IsCyclic S] (s : GroupComposit
       rw [← hx]
       exact (Subtype.val_injective.extend_apply θ 0 x).symm]
   funext g
-  exact glaubermanStep_apply_coe ⊥ ⊤ _ (f g)
+  have hfg : ((f g : FixedPoints.subgroup ((⊥ : Subgroup S).subgroupOf ⊤) Γ) : Γ) = g := by
+    simp [f]
+  rw [Function.comp_apply, ← glaubermanStep_apply_coe ⊥ ⊤ _ (f g), hfg]
 
 /-- **The trivial action**: if `S` is solvable and acts trivially on `Γ`, then `Λ(θ) = θ` for every
 composition series of `S`. -/

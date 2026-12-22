@@ -294,7 +294,9 @@ private theorem exists_map_eq_sign_mul_of_glaubermanStep_eq [(V.subgroupOf T).No
     MulEquiv.subgroupCongr
       ((FixedPoints.subgroup_subgroupOf hVU).trans (FixedPoints.subgroup_subgroupOf hVT).symm)
   have hχf : χ ∘ f = cyclicCorrespondentInv (U ⧸ V.subgroupOf U) _ :=
-    funext fun x ↦ (congrFun h x).symm.trans (glaubermanStep_apply_coe V U η x)
+    funext fun x ↦ by
+      rw [Function.comp_apply, ← glaubermanStep_apply_coe V U η x, h]
+      simp only [χ, f, MulEquiv.subgroupCongr_apply]
   have hf (q : U ⧸ V.subgroupOf U) (x : FixedPoints.subgroup (V.subgroupOf U) Γ) :
       f (q • x) = QuotientGroup.quotientMapSubgroupOfOfLe (le_refl V) hUT q • f x := by
     induction q using QuotientGroup.induction_on with

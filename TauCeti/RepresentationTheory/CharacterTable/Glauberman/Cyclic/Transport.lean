@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Correspondence
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # Transport of the cyclic Glauberman correspondence
@@ -69,13 +70,6 @@ theorem IsCanonicalExtension.comp_map_mulEquiv (hf : ∀ (s : S) (g : Γ), f (s 
 
 variable {f φ}
 
-omit [Finite Γ] in
-/-- An element of `Γ` is fixed by `S` exactly when its image under `f` is fixed by `S'`. -/
-private theorem mem_fixedPoints_subgroup_iff (hφ : Function.Surjective φ)
-    (hf : ∀ (s : S) (g : Γ), f (s • g) = φ s • f g) (g : Γ) :
-    f g ∈ FixedPoints.subgroup S' Γ' ↔ g ∈ FixedPoints.subgroup S Γ := by
-  simp only [FixedPoints.mem_subgroup, hφ.forall, ← hf, f.injective.eq_iff]
-
 variable [Finite S] [IsCyclic S]
 
 omit [MulDistribMulAction S Γ] [MulDistribMulAction S' Γ'] in
@@ -102,11 +96,8 @@ theorem cyclicCorrespondent_comp_mulEquiv_apply (hcop : (Nat.card Γ).Coprime (N
     (φ := MulDistribMulAction.toMulAut S' Γ') hcop' hχirr
     (mem_invariantIrreducibleCharacters_iff.1 hχ).2
   -- `f` restricts to an isomorphism of the fixed subgroups.
-  have hmap : (FixedPoints.subgroup S Γ).map (f : Γ →* Γ') = FixedPoints.subgroup S' Γ' := by
-    ext g'
-    obtain ⟨g, rfl⟩ := f.surjective g'
-    simpa using (mem_fixedPoints_subgroup_iff hφ hf g).symm
-  let δ : FixedPoints.subgroup S Γ ≃* FixedPoints.subgroup S' Γ' := Subgroup.congrOfMapEq f hmap
+  let δ : FixedPoints.subgroup S Γ ≃* FixedPoints.subgroup S' Γ' :=
+    Subgroup.congrOfMapEq f (FixedPoints.map_subgroup hφ hf)
   have hδ (t : FixedPoints.subgroup S Γ) : (δ t : Γ') = f t := by simp [δ]
   obtain ⟨a, ha⟩ := isCyclic_iff_exists_zpowers_eq_top.1 ‹IsCyclic S›
   have ha' : zpowers (φ a) = ⊤ := by
@@ -139,7 +130,7 @@ theorem cyclicCorrespondentInv_comp_mulEquiv (hcop : (Nat.card Γ).Coprime (Nat.
   rw [← cyclicCorrespondentInv_cyclicCorrespondent hcop hχf]
   congr 1
   funext x
-  have hx := (mem_fixedPoints_subgroup_iff hφ hf x).2 x.property
+  have hx := (FixedPoints.apply_mem_subgroup_iff hφ hf x).2 x.property
   rw [cyclicCorrespondent_comp_mulEquiv_apply hcop hφ hf hχ (x' := ⟨f x, hx⟩) rfl,
     cyclicCorrespondent_cyclicCorrespondentInv hcop' hβ', h x ⟨f x, hx⟩ rfl]
 

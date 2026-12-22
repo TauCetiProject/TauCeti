@@ -89,9 +89,9 @@ theorem exists_map_cyclicCorrespondent_eq_sign_mul {F : Type*} [CommRing F] [IsR
     refine ρ.map_character_pow_char_pow φ p (inr a * inl (x : Γ)) n ?_ ?_
     · rw [h₁ a ha x, ← hu, MulMemClass.coe_mul, SubringClass.coe_intCast]
     · have h := h₂ b hb' (y ^ p ^ n)
-      rw [← hσ] at h
-      rw [hpow, ← hb]
-      simpa [hxy, w] using h.symm
+      rw [← hσ, Function.comp_apply, map_mul, map_inr, map_inl, SubgroupClass.coe_pow, map_pow,
+        MonoidHom.coe_ofClass, hxy] at h
+      rw [hpow, ← hb, h, MulMemClass.coe_mul, SubringClass.coe_intCast]
   have key₂ : φ v ^ p ^ n = φ w :=
     σ.map_character_pow_char_pow φ p y n (hv.trans (congrFun hσ y).symm) rfl
   -- Extract `p ^ n`-th roots with the injective Frobenius of `F`.
