@@ -13,8 +13,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 import TauCeti.Topology.Algebra.PointTopology.Scheme.SectionValue
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.Topology.Algebra.PointTopology.Scheme.FiniteType
 import TauCeti.FieldTheory.IsAlgClosed.ULift
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
@@ -81,33 +81,22 @@ namespace TauCeti.ComplexAnalyticSpace
 variable {X Y : Scheme.{u}} {f : X ⟶ Spec (CommRingCat.of (ULift.{u} ℂ))}
   {g : Y ⟶ Spec (CommRingCat.of (ULift.{u} ℂ))}
 
-private theorem specAlgebraMap_self :
-    Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} ℂ) = 𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ))) := by
-  rw [Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-
 /-- A complex point of `X`, as a morphism over `Spec ℂ` from the analytic space `Spec ℂ`. -/
 private def pointHom (x : Points (R := ULift.{u} ℂ) f) :
     point.{u}.obj ⟶ Over.mk f.toLRSHom :=
-  Over.homMk x.val.toLRSHom
-    (congrArg Scheme.Hom.toLRSHom (x.property.trans specAlgebraMap_self))
-
-/-- The complex points of a scheme are determined by their images. -/
-private theorem points_ext {x y : Points (R := ULift.{u} ℂ) f}
-    (hxy : x.val (IsLocalRing.closedPoint (ULift.{u} ℂ)) =
-      y.val (IsLocalRing.closedPoint (ULift.{u} ℂ))) : x = y := by
-  refine Subtype.ext (Scheme.Hom.ext' (congrArg CommaMorphism.left
-    (over_hom_ext_of_base_eq (p := pointHom x) (q := pointHom y) ?_)))
-  ext z
-  obtain rfl : z = IsLocalRing.closedPoint (ULift.{u} ℂ) :=
-    Subsingleton.elim (α := PrimeSpectrum (ULift.{u} ℂ)) _ _
-  exact hxy
+  Over.homMk x.val.toLRSHom <|
+    (Scheme.Hom.comp_toLRSHom x.val f).symm.trans <|
+      (congrArg Scheme.Hom.toLRSHom (x.property.trans (Spec.algebraMap_self _))).trans
+        point_obj_hom.symm
 
 /-! ### Values of regular functions -/
 
 private theorem constantGerm_eq_germ (x : X) (c : ULift.{u} ℂ) :
-    constantGerm (Over.mk f.toLRSHom) x c =
+    constantGerm f.toLRSHom x c =
       X.presheaf.germ (f ⁻¹ᵁ ⊤) x trivial
         (f.app ⊤ ((Scheme.ΓSpecIso (CommRingCat.of (ULift.{u} ℂ))).inv c)) :=
+  -- The germ on the right is by definition that of a global section of the locally ringed space
+  -- underlying `X`.
   (constantGerm_apply _ _ _).trans (LocallyRingedSpace.stalkMap_toStalk_apply f.toLRSHom x c)
 
 /-- The value of `s` at a complex point is the constant from which its germ differs by a
@@ -115,8 +104,7 @@ non-unit. -/
 private theorem sectionValue_eq_of_not_isUnit (x : Points (R := ULift.{u} ℂ) f) {y : X}
     (hy : x.val (IsLocalRing.closedPoint (ULift.{u} ℂ)) = y) {U : X.Opens} (hU : y ∈ U)
     (s : Γ(X, U)) (c : ULift.{u} ℂ)
-    (h : ¬ IsUnit (X.presheaf.germ U y hU s -
-      (show X.presheaf.stalk y from constantGerm (Over.mk f.toLRSHom) y c))) :
+    (h : ¬ IsUnit (X.presheaf.germ U y hU s - constantGerm f.toLRSHom y c)) :
     x.val.sectionValue s = c := by
   subst hy
   by_contra hne
@@ -160,7 +148,9 @@ private theorem continuousAt_sectionValue_toOver
     have ht : ψ.left.stalkMap (ULift.up w.val) (X.presheaf.germ U _ hwU s) =
         (closedAnalyticSubspace.toOver.{u} J).left.presheaf.germ W (ULift.up w.val) hwU t :=
       LocallyRingedSpace.stalkMap_germ_apply ψ.left U _ hwU s
-    have hc := stalkMap_constantGerm ψ (ULift.up w.val) (ULift.up (h ⟨w.val.val, hO w⟩))
+    have hc := stalkMap_constantGerm ψ.left f.toLRSHom (ULift.up w.val)
+      (ULift.up (h ⟨w.val.val, hO w⟩))
+    rw [show ψ.left ≫ f.toLRSHom = (closedAnalyticSubspace.toOver.{u} J).hom from Over.w ψ] at hc
     refine (closedAnalyticSubspace.isUnit_sub_constantGerm_iff
       ((closedAnalyticSubspace.toOverStalkEquiv_germ (z := w.val) hwU t).trans (hh w)) _).mp
       ((congrArg₂ (fun a b ↦ a - b) ht hc) ▸ hu') ?_
@@ -188,8 +178,7 @@ def complexPoint (φ : A.obj ⟶ Over.mk f.toLRSHom) (a : A.obj.left) :
     Points (R := ULift.{u} ℂ) f :=
   ⟨⟨((A.pointHomEquiv.symm a).hom ≫ φ).left⟩, by
     refine Scheme.Hom.ext' ((Over.w ((A.pointHomEquiv.symm a).hom ≫ φ)).trans ?_)
-    rw [specAlgebraMap_self]
-    rfl⟩
+    rw [point_obj_hom, Spec.algebraMap_self]⟩
 
 /-- The image of `complexPoint φ a` is the image of `a` under `φ`. -/
 @[simp]
@@ -198,6 +187,7 @@ theorem complexPoint_val_closedPoint (φ : A.obj ⟶ Over.mk f.toLRSHom) (a : A.
   congrArg φ.left.base (pointHomEquiv_symm_base a)
 
 /-- The complex point of `a` along `l ≫ φ` is that of the image of `a` under `l` along `φ`. -/
+@[simp]
 theorem complexPoint_comp (l : A ⟶ B) (φ : B.obj ⟶ Over.mk f.toLRSHom) (a : A.obj.left) :
     complexPoint (l.hom ≫ φ) a = complexPoint φ (l.hom.left.base a) :=
   Subtype.ext <| Scheme.Hom.ext' <| congrArg CommaMorphism.left <|
@@ -253,7 +243,7 @@ theorem complexPoint_bijective : Function.Bijective (complexPoint φ) := by
 include hφ in
 /-- The comparison of the analytification of a scheme with the scheme is injective on points. -/
 theorem base_injective_of_bijective_comp : Function.Injective φ.left.base := fun a b hab ↦
-  (complexPoint_bijective φ hφ).injective <| points_ext <| by
+  (complexPoint_bijective φ hφ).injective <| Points.ext_of_apply_closedPoint <| by
     rw [complexPoint_val_closedPoint, complexPoint_val_closedPoint, hab]
 
 include hφ in
@@ -271,72 +261,22 @@ variable {n : ℕ} (I : Ideal (MvPolynomial (Fin n) ℂ))
 attribute [local instance] ULift.algebra'
 
 /-- The comparison of the affine analytic model of `I` with `Spec (ℂ[X] ⧸ I)`, with the structure
-morphism of the target written through the algebra structure over `ULift ℂ`. -/
+morphism of the target written through the algebra structure over `ULift ℂ`: this structure
+morphism is by definition the one in `Ideal.toSpecQuotient`. -/
 private def affineComparison : (I.toComplexAnalyticSpace.{u}).obj ⟶
     Over.mk (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom :=
   Over.homMk (I.toSpecQuotient).left (Over.w I.toSpecQuotient)
 
+private theorem affineComparison_left :
+    (affineComparison.{u} I).left = (I.toSpecQuotient.{u}).left :=
+  Over.homMk_left _ _
+
 private theorem complexPoint_affineComparison (a : (I.toComplexAnalyticSpace.{u}).obj.left) :
     complexPoint (affineComparison I) a = I.toComplexAnalyticSpacePointHomeomorph a := by
-  refine points_ext ?_
+  refine Points.ext_of_apply_closedPoint ?_
   rw [complexPoint_val_closedPoint, Ideal.toComplexAnalyticSpacePointHomeomorph_apply_val,
     Ideal.toComplexAnalyticSpacePointEquiv_apply_closedPoint]
-  rfl
-
-/-- A finitely generated algebra over `ULift ℂ` is the universe lift of a quotient of a polynomial
-ring over `ℂ`. -/
-private theorem exists_uliftMvPolynomialQuotient_algEquiv (A : Type u) [CommRing A]
-    [Algebra (ULift.{u} ℂ) A] [Algebra.FiniteType (ULift.{u} ℂ) A] :
-    ∃ (n : ℕ) (I : Ideal (MvPolynomial (Fin n) ℂ)),
-      Nonempty (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I) ≃ₐ[ULift.{u} ℂ] A) := by
-  obtain ⟨n, p, hp⟩ := (Algebra.FiniteType.iff_quotient_mvPolynomial'' (R := ULift.{u} ℂ)
-    (S := A)).mp inferInstance
-  let q : MvPolynomial (Fin n) ℂ →+* A :=
-    p.toRingHom.comp (MvPolynomial.map ULift.ringEquiv.{0, u}.symm.toRingHom)
-  have hq : Function.Surjective q := hp.comp
-    (MvPolynomial.map_surjective _ ULift.ringEquiv.{0, u}.symm.surjective)
-  have hC (c : ULift.{u} ℂ) : q (MvPolynomial.C c.down) = algebraMap (ULift.{u} ℂ) A c :=
-    (congrArg p (MvPolynomial.map_C _ _)).trans (p.commutes c)
-  exact ⟨n, RingHom.ker q, ⟨AlgEquiv.ofCommutes
-    (ULift.ringEquiv.trans (RingHom.quotientKerEquivOfSurjective hq)) hC⟩⟩
-
-/-- Continuity on the points of an affine chart may be tested after an isomorphism of coordinate
-algebras. -/
-private theorem continuous_comp_chartPoint_of_algEquiv {T : Type*} [TopologicalSpace T]
-    (F : Points (R := ULift.{u} ℂ) f → T) {A C : Type u} [CommRing A] [CommRing C]
-    [Algebra (ULift.{u} ℂ) A] [Algebra (ULift.{u} ℂ) C] (e : C ≃ₐ[ULift.{u} ℂ] A)
-    (i : Spec (.of A) ⟶ X) (hi : i ≫ f = Spec.algebraMap (ULift.{u} ℂ) A) [IsOpenImmersion i]
-    (hF : ∀ (j : Spec (.of C) ⟶ X) (hj : j ≫ f = Spec.algebraMap (ULift.{u} ℂ) C),
-      IsOpenImmersion j → Continuous (F ∘ chartPoint f (.of _ C) j hj)) :
-    Continuous (F ∘ chartPoint f (.of _ A) i hi) := by
-  have hj : (Spec.map (CommRingCat.ofHom e.symm.toAlgHom.toRingHom) ≫ i) ≫ f =
-      Spec.algebraMap (ULift.{u} ℂ) C := by
-    rw [Category.assoc, hi]
-    exact Spec.map_algHom_comp_map_algebraMap e.symm.toAlgHom
-  have : IsIso (Spec.map (CommRingCat.ofHom e.symm.toAlgHom.toRingHom)) :=
-    inferInstanceAs (IsIso (Spec.map e.symm.toRingEquiv.toCommRingCatIso.hom))
-  refine ((hF _ hj inferInstance).comp
-    (PointTopology.continuous_comap (R := ULift.{u} ℂ) e.toAlgHom)).congr fun a ↦ ?_
-  refine congrArg F ((chartPoint_spec_map_comp (R := ULift.{u} ℂ) (A := .of _ C) (C := .of _ A)
-    f i hi e.symm.toAlgHom hj (a.comp e.toAlgHom)).trans (congrArg _ ?_))
-  exact AlgHom.ext fun x ↦ congrArg a (e.apply_symm_apply x)
-
-/-- Continuity for the classical topology of a scheme locally of finite type is tested on charts
-by spectra of quotients of polynomial rings over `ℂ`. -/
-private theorem continuous_of_forall_mvPolynomial_chart [LocallyOfFiniteType f] {T : Type*}
-    [TopologicalSpace T] (F : Points (R := ULift.{u} ℂ) f → T)
-    (hF : ∀ (n : ℕ) (I : Ideal (MvPolynomial (Fin n) ℂ))
-      (j : Spec (.of (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))) ⟶ X)
-      (hj : j ≫ f = Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))),
-      IsOpenImmersion j →
-        Continuous (F ∘ chartPoint f (.of _ (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))) j hj)) :
-    Continuous F := by
-  refine (continuous_iff f F).mpr fun A i hi _ ↦ ?_
-  -- Present the coordinate ring of the chart as a quotient of a polynomial ring over `ℂ`.
-  have : LocallyOfFiniteType (Spec.algebraMap (ULift.{u} ℂ) A) := hi ▸ inferInstance
-  have : Algebra.FiniteType (ULift.{u} ℂ) A := LocallyOfFiniteType.Spec_algebraMap_iff.mp this
-  obtain ⟨n, I, ⟨e⟩⟩ := exists_uliftMvPolynomialQuotient_algEquiv A
-  exact continuous_comp_chartPoint_of_algEquiv F e i hi (hF n I)
+  exact congrArg (fun m ↦ m.base a) (affineComparison_left I)
 
 variable [LocallyOfFiniteType f]
 
@@ -348,9 +288,10 @@ theorem isHomeomorph_complexPoint : IsHomeomorph (complexPoint φ) := by
   let E := Equiv.ofBijective _ (complexPoint_bijective φ hφ)
   suffices h : Continuous E.symm from
     (Homeomorph.mk E (continuous_complexPoint φ) h).isHomeomorph
-  refine continuous_of_forall_mvPolynomial_chart _ fun n I j hj _ ↦ ?_
+  refine (continuous_iff_of_locallyOfFiniteType (S := ℂ) f _).mpr fun n I j hj _ ↦ ?_
   let ψ : (I.toComplexAnalyticSpace.{u}).obj ⟶ Over.mk f.toLRSHom :=
-    affineComparison I ≫ Over.homMk j.toLRSHom (congrArg Scheme.Hom.toLRSHom hj)
+    affineComparison I ≫ Over.homMk j.toLRSHom
+      ((Scheme.Hom.comp_toLRSHom j f).symm.trans (congrArg Scheme.Hom.toLRSHom hj))
   obtain ⟨l, hl⟩ := (hφ _).surjective ψ
   let H := I.toComplexAnalyticSpacePointHomeomorph.{u}
   let α := SchemePointTopology.affineHomeomorph (k := ULift.{u} ℂ) (R := ULift.{u} ℂ)
@@ -361,8 +302,8 @@ theorem isHomeomorph_complexPoint : IsHomeomorph (complexPoint φ) := by
   have h1 : complexPoint φ (l.hom.left.base (H.symm (α a))) = complexPoint ψ (H.symm (α a)) := by
     rw [← complexPoint_comp, ← hl]
   have h2 : complexPoint ψ (H.symm (α a)) = SchemePointTopology.map j hj (α a) := by
-    rw [complexPoint_map (affineComparison I) j hj ψ rfl, complexPoint_affineComparison,
-      Homeomorph.apply_symm_apply]
+    rw [complexPoint_map (affineComparison I) j hj ψ (Over.comp_left _ _),
+      complexPoint_affineComparison, Homeomorph.apply_symm_apply]
   refine Eq.trans ?_ (h1.trans h2).symm
   rw [chartPoint_eq_map_comp_homEquivAlgHom_symm]
   exact congrArg (SchemePointTopology.map j hj)
@@ -391,11 +332,12 @@ theorem range_base_eq_closedPoints :
   constructor
   · rintro ⟨b, rfl⟩
     have h := (pointEquivClosedPoint f ⟨(complexPoint φ b).val,
-      (complexPoint φ b).property.trans specAlgebraMap_self⟩).property
+      (complexPoint φ b).property.trans (Spec.algebraMap_self _)⟩).property
     rwa [pointEquivClosedPoint_apply_coe, complexPoint_val_closedPoint] at h
   · intro hx
     obtain ⟨b, hb⟩ := (complexPoint_bijective φ hφ).surjective
-      ⟨pointOfClosedPoint f x hx, (pointOfClosedPoint_comp f x hx).trans specAlgebraMap_self.symm⟩
+      ⟨pointOfClosedPoint f x hx,
+        (pointOfClosedPoint_comp f x hx).trans (Spec.algebraMap_self _).symm⟩
     refine ⟨b, ?_⟩
     rw [← complexPoint_val_closedPoint, hb]
     exact pointOfClosedPoint_apply f x hx _

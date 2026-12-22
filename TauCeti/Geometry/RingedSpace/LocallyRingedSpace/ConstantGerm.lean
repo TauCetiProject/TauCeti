@@ -8,15 +8,17 @@ module
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
+
 /-!
 # Germs of constants on locally ringed spaces over a field
 
-A locally ringed space `X` over `Spec K` has, at every point `x`, a ring homomorphism from `K` to
-the stalk at `x`: the germs at `x` of the constants. For `X = Spec K` with `K` a field, every germ
-is the germ of a constant. A local homomorphism from a stalk of `X` to a stalk of `Spec K` which
-preserves constants therefore sends a germ `t` to the unique constant `c` for which `t - c` is not
-a unit. So a morphism `Spec K ⟶ X` over `Spec K` is determined by its image in `X`. No finiteness
-of `X` is needed, and the residue fields of `X` may be larger than `K`.
+A morphism `f : X ⟶ Spec K` from a locally ringed space gives, at every point `x`, a ring
+homomorphism from `K` to the stalk at `x`: the germs at `x` of the constants. For `X = Spec K` with
+`K` a field, every germ is the germ of a constant. A local homomorphism from a stalk of `X` to a
+stalk of `Spec K` which preserves constants therefore sends a germ `t` to the unique constant `c`
+for which `t - c` is not a unit. So a morphism `Spec K ⟶ X` over `Spec K` is determined by its image
+in `X`. No finiteness of `X` is needed, and the residue fields of `X` may be larger than `K`.
 
 ## Main definitions
 
@@ -47,89 +49,73 @@ variable {K : Type u}
 
 section CommRing
 
-variable [CommRing K]
+variable [CommRing K] {X Y : LocallyRingedSpace.{u}}
 
-/-- **The germs of constants.** For a locally ringed space `X` over `Spec K` and a point `x`, the
-ring homomorphism from `K` to the stalk at `x` given by the structure morphism. -/
-def constantGerm (X : Over (Spec (CommRingCat.of K)).toLocallyRingedSpace) (x : X.left) :
-    K →+* X.left.presheaf.stalk x :=
-  (StructureSheaf.toStalk K (X.hom.base x) ≫ X.hom.stalkMap x).hom
+/-- **The germs of constants.** For a morphism `f : X ⟶ Spec K` from a locally ringed space and a
+point `x` of `X`, the ring homomorphism from `K` to the stalk at `x` given by `f`. -/
+def constantGerm (f : X ⟶ (Spec (CommRingCat.of K)).toLocallyRingedSpace) (x : X) :
+    K →+* X.presheaf.stalk x :=
+  (StructureSheaf.toStalk K (f.base x) ≫ f.stalkMap x).hom
 
 /-- The germ of a constant is its image under the stalk map of the structure morphism. -/
-theorem constantGerm_apply (X : Over (Spec (CommRingCat.of K)).toLocallyRingedSpace) (x : X.left)
-    (c : K) :
-    constantGerm X x c =
-      X.hom.stalkMap x (StructureSheaf.toStalk K (X.hom.base x) c) :=
+theorem constantGerm_apply (f : X ⟶ (Spec (CommRingCat.of K)).toLocallyRingedSpace) (x : X)
+    (c : K) : constantGerm f x c = f.stalkMap x (StructureSheaf.toStalk K (f.base x) c) :=
   (rfl)
 
 /-- Morphisms over `Spec K` pull germs of constants back to germs of constants. -/
 @[simp]
-theorem stalkMap_constantGerm {X Y : Over (Spec (CommRingCat.of K)).toLocallyRingedSpace}
-    (f : X ⟶ Y) (x : X.left) (c : K) :
-    f.left.stalkMap x (constantGerm Y (f.left.base x) c) = constantGerm X x c := by
-  have h := LocallyRingedSpace.stalkMap_congr_hom _ _ (Over.w f).symm x
-  rw [LocallyRingedSpace.stalkMap_comp] at h
-  rw [constantGerm_apply, constantGerm_apply, h]
-  exact congrArg (fun t ↦ f.left.stalkMap x (Y.hom.stalkMap (f.left.base x) t))
-    (StructureSheaf.toStalk_stalkSpecializes_apply (R := K)
-      (specializes_of_eq (by rw [← Over.w f]; rfl)) c).symm
+theorem stalkMap_constantGerm (g : X ⟶ Y)
+    (f : Y ⟶ (Spec (CommRingCat.of K)).toLocallyRingedSpace) (x : X) (c : K) :
+    g.stalkMap x (constantGerm f (g.base x) c) = constantGerm (g ≫ f) x c := by
+  rw [constantGerm_apply, constantGerm_apply]
+  exact (ConcreteCategory.congr_hom (LocallyRingedSpace.stalkMap_comp g f x)
+    (StructureSheaf.toStalk K (f.base (g.base x)) c)).symm
 
 /-- The identification of the stalks at equal points preserves the germs of constants. -/
 @[simp]
-theorem stalkSpecializes_constantGerm (X : Over (Spec (CommRingCat.of K)).toLocallyRingedSpace)
-    {x y : X.left} (h : x = y) (c : K) :
-    X.left.presheaf.stalkSpecializes (specializes_of_eq h) (constantGerm X y c) =
-      constantGerm X x c := by
+theorem stalkSpecializes_constantGerm (f : X ⟶ (Spec (CommRingCat.of K)).toLocallyRingedSpace)
+    {x y : X} (h : x = y) (c : K) :
+    X.presheaf.stalkSpecializes (specializes_of_eq h) (constantGerm f y c) =
+      constantGerm f x c := by
   subst h
   simp
 
 end CommRing
 
-variable [Field K]
+variable [Field K] {X : LocallyRingedSpace.{u}}
 
 /-- At most one constant differs from a given germ by a non-unit. -/
 theorem eq_of_not_isUnit_sub_constantGerm
-    (X : Over (Spec (CommRingCat.of K)).toLocallyRingedSpace) (x : X.left)
-    {t : X.left.presheaf.stalk x} {c d : K} (hc : ¬ IsUnit (t - constantGerm X x c))
-    (hd : ¬ IsUnit (t - constantGerm X x d)) : c = d := by
+    (f : X ⟶ (Spec (CommRingCat.of K)).toLocallyRingedSpace) (x : X)
+    {t : X.presheaf.stalk x} {c d : K} (hc : ¬ IsUnit (t - constantGerm f x c))
+    (hd : ¬ IsUnit (t - constantGerm f x d)) : c = d := by
   by_contra hcd
-  have h : constantGerm X x (d - c) ∈ IsLocalRing.maximalIdeal (X.left.presheaf.stalk x) := by
+  have h : constantGerm f x (d - c) ∈ IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
     have := sub_mem ((IsLocalRing.mem_maximalIdeal _).mpr hc)
       ((IsLocalRing.mem_maximalIdeal _).mpr hd)
     rwa [sub_sub_sub_cancel_left, ← map_sub] at this
   exact (IsLocalRing.mem_maximalIdeal _).mp h ((sub_ne_zero.mpr (Ne.symm hcd)).isUnit.map _)
 
-/-- The stalks of the structure sheaf of the spectrum of a field `K` are `K`. -/
-theorem toStalk_bijective_of_field (y : PrimeSpectrum K) :
-    Function.Bijective (StructureSheaf.toStalk K y).hom := by
-  exact IsField.localization_map_bijective (M := y.asIdeal.primeCompl)
-    (Rₘ := (Spec.structureSheaf K).presheaf.stalk y) (fun h ↦ h y.asIdeal.zero_mem)
-    (Field.toIsField K)
-
 /-- On the spectrum of a field `K`, every germ is constant. -/
-theorem constantGerm_id_bijective
-    (x : (Over.mk (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace)).left) :
-    Function.Bijective
-      (constantGerm (Over.mk (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace)) x) := by
-  have h : constantGerm (Over.mk (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace)) x =
+theorem constantGerm_id_bijective (x : (Spec (CommRingCat.of K)).toLocallyRingedSpace) :
+    Function.Bijective (constantGerm (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace) x) := by
+  have h : constantGerm (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace) x =
       (StructureSheaf.toStalk K x).hom :=
-    RingHom.ext fun c ↦ congrArg (fun k ↦ k.hom (StructureSheaf.toStalk K x c))
-      (LocallyRingedSpace.stalkMap_id _ x)
-  exact h ▸ toStalk_bijective_of_field x
+    RingHom.ext fun c ↦ ConcreteCategory.congr_hom (LocallyRingedSpace.stalkMap_id _ x)
+      (StructureSheaf.toStalk K x c)
+  exact h ▸ StructureSheaf.toStalk_bijective x
 
-/-- A morphism from `Spec K` over `Spec K` pulls a germ `t` back to a constant `c`, and `t - c` is
-not a unit. -/
-theorem exists_stalkMap_eq_constantGerm {X : Over (Spec (CommRingCat.of K)).toLocallyRingedSpace}
-    (p : Over.mk (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace) ⟶ X)
-    (x : (Over.mk (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace)).left)
-    (t : X.left.presheaf.stalk (p.left.base x)) :
-    ∃ c, p.left.stalkMap x t =
-        constantGerm (Over.mk (𝟙 (Spec (CommRingCat.of K)).toLocallyRingedSpace)) x c ∧
-      ¬ IsUnit (t - constantGerm X (p.left.base x) c) := by
-  obtain ⟨c, hc⟩ := (constantGerm_id_bijective x).surjective (p.left.stalkMap x t)
+/-- A section `p : Spec K ⟶ X` of `f : X ⟶ Spec K` pulls a germ `t` back to a constant `c`, and
+`t - c` is not a unit. -/
+theorem exists_stalkMap_eq_constantGerm
+    {f : X ⟶ (Spec (CommRingCat.of K)).toLocallyRingedSpace}
+    {p : (Spec (CommRingCat.of K)).toLocallyRingedSpace ⟶ X} (hp : p ≫ f = 𝟙 _)
+    (x : (Spec (CommRingCat.of K)).toLocallyRingedSpace) (t : X.presheaf.stalk (p.base x)) :
+    ∃ c, p.stalkMap x t = constantGerm (𝟙 _) x c ∧ ¬ IsUnit (t - constantGerm f (p.base x) c) := by
+  obtain ⟨c, hc⟩ := (constantGerm_id_bijective x).surjective (p.stalkMap x t)
   refine ⟨c, hc.symm, fun h ↦ ?_⟩
-  have h0 := h.map (p.left.stalkMap x).hom
-  rw [map_sub, stalkMap_constantGerm, hc, sub_self] at h0
+  have h0 := h.map (p.stalkMap x).hom
+  rw [map_sub, stalkMap_constantGerm, hp, hc, sub_self] at h0
   exact not_isUnit_zero h0
 
 /-- **Morphisms from `Spec K` over `Spec K` are determined by their image.** -/
@@ -141,14 +127,14 @@ theorem over_hom_ext_of_base_eq {X : Over (Spec (CommRingCat.of K)).toLocallyRin
   refine CommRingCat.hom_ext (RingHom.ext fun t ↦ ?_)
   have hx : p.left.base x = q.left.base x := congrArg (fun k ↦ k x) h
   let t' := X.left.presheaf.stalkSpecializes (specializes_of_eq hx.symm) t
-  obtain ⟨c, hc, hc'⟩ := exists_stalkMap_eq_constantGerm p x t
-  obtain ⟨d, hd, hd'⟩ := exists_stalkMap_eq_constantGerm q x t'
+  obtain ⟨c, hc, hc'⟩ := exists_stalkMap_eq_constantGerm (Over.w p) x t
+  obtain ⟨d, hd, hd'⟩ := exists_stalkMap_eq_constantGerm (Over.w q) x t'
   have hcd : c = d := by
-    refine eq_of_not_isUnit_sub_constantGerm X _ hc' fun hu ↦ hd' ?_
+    refine eq_of_not_isUnit_sub_constantGerm X.hom _ hc' fun hu ↦ hd' ?_
     have h0 := hu.map (X.left.presheaf.stalkSpecializes (specializes_of_eq hx.symm)).hom
     have h1 := map_sub (X.left.presheaf.stalkSpecializes (specializes_of_eq hx.symm)).hom t
-      (constantGerm X (p.left.base x) d)
-    exact (h1.trans (congrArg (t' - ·) (stalkSpecializes_constantGerm X hx.symm d))) ▸ h0
+      (constantGerm X.hom (p.left.base x) d)
+    exact (h1.trans (congrArg (t' - ·) (stalkSpecializes_constantGerm X.hom hx.symm d))) ▸ h0
   exact (hc.trans (congrArg _ hcd)).trans hd.symm
 
 end AlgebraicGeometry.LocallyRingedSpace

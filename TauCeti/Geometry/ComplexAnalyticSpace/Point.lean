@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Basic
-public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ConstantGerm
 public import Mathlib.Algebra.Field.ULift
 
-import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # The points of a complex analytic space as morphisms from `Spec ℂ`
@@ -34,8 +33,6 @@ As elsewhere, `ℂ` is replaced by its lift to the universe of the spaces.
 
 ## Main results
 
-* `TauCeti.closedAnalyticSubspace.isUnit_sub_constantGerm_iff`: in a local model, the class of a
-  holomorphic germ differs from the constant `c` by a unit exactly when its value is not `c`.
 * `TauCeti.ComplexAnalyticSpace.pointHomEquiv_symm_map`: the bijection is natural in `X`.
 -/
 
@@ -49,50 +46,6 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 open AlgebraicGeometry.LocallyRingedSpace
-
-namespace closedAnalyticSubspace
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
-  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
-  {J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
-
-/-- In a local model, the germ of the constant function `c` is the class of the germ of the
-constant holomorphic function `c`. -/
-@[simp]
-theorem toOverStalkEquiv_constantGerm (z : zeroLocus J) (c : ULift.{u} ℂ) :
-    toOverStalkEquiv J z (constantGerm (toOver.{u} J) (ULift.up z) c) =
-      Ideal.Quotient.mk _ ((holomorphicStructureSheaf I X).presheaf.germ ⊤ z.val (Opens.mem_top _)
-        (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c.down)) := by
-  let A := closedAnalyticSubspace J
-  let f : CommRingCat.of (ULift.{u} ℂ) ⟶ LocallyRingedSpace.Γ.obj (op A.ulift.{u}) :=
-    CommRingCat.ofHom (constRingHom J).ulift ≫ A.uliftΓIso.{u}.inv
-  have h₁ : constantGerm (toOver.{u} J) (ULift.up z) c =
-      A.ulift.{u}.presheaf.Γgerm (ULift.up z) (ULift.up (constRingHom J c.down)) := by
-    refine (constantGerm_apply _ _ _).trans ?_
-    refine (LocallyRingedSpace.stalkMap_toStalk_apply (toOver.{u} J).hom _ c).trans ?_
-    refine congrArg _ ((ConcreteCategory.congr_hom (A.ulift.{u}.Γ_map_toΓSpec_comp f) c).trans ?_)
-    exact (CommRingCat.comp_apply _ _ _).trans (A.uliftΓIso_inv_apply _)
-  refine (congrArg _ h₁).trans ((toOverStalkEquiv_germ (Opens.mem_top _) _).trans ?_)
-  rw [constRingHom_apply]
-  exact (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply
-      (F := (holomorphicStructureSheaf I X).presheaf) (J := J) (Z := zeroLocus J) ⊤ _
-      ⟨z, Opens.mem_top _⟩)
-
-/-- In a local model, the class of a holomorphic germ differs from the constant `c` by a unit
-exactly when the value of the germ is not `c`. -/
-theorem isUnit_sub_constantGerm_iff {z : zeroLocus J}
-    {t : (toOver.{u} J).left.presheaf.stalk (ULift.up z)}
-    {g : (holomorphicStructureSheaf I X).presheaf.stalk z.val}
-    (ht : toOverStalkEquiv J z t = Ideal.Quotient.mk _ g) (c : ULift.{u} ℂ) :
-    IsUnit (t - constantGerm (toOver.{u} J) (ULift.up z) c) ↔
-      holomorphicStructureSheaf.eval I X z.val g ≠ c.down := by
-  rw [← isUnit_map_iff (toOverStalkEquiv J z), map_sub, ht, toOverStalkEquiv_constantGerm,
-    ← map_sub, isUnit_quotient_mk_stalkIdeal_iff, map_sub, sub_ne_zero,
-    holomorphicStructureSheaf.eval_germ]
-  exact Iff.of_eq (congrArg (_ ≠ ·) (holomorphicStructureSheaf.algebraMap_apply _ _ _))
-
-end closedAnalyticSubspace
 
 /-! ### `Spec ℂ` as a complex analytic space -/
 
@@ -110,8 +63,8 @@ private instance : Unique pointModel.{u}.left where
   uniq _ := ULift.ext (Subtype.ext (Subtype.ext (Subsingleton.elim _ _)))
 
 private theorem constantGerm_pointModel_bijective (z : pointModel.{u}.left) :
-    Function.Bijective (constantGerm pointModel.{u} z) := by
-  refine ⟨(constantGerm pointModel.{u} z).injective, fun t ↦ ?_⟩
+    Function.Bijective (constantGerm pointModel.{u}.hom z) := by
+  refine ⟨(constantGerm pointModel.{u}.hom z).injective, fun t ↦ ?_⟩
   obtain ⟨z⟩ := z
   let e := closedAnalyticSubspace.toOverStalkEquiv.{u} _ z
   obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (e t)
@@ -132,9 +85,9 @@ private instance isIso_pointModel_hom : IsIso pointModel.{u}.hom := by
     Homeomorph.homeomorphOfUnique _ _
   have (z : pointModel.{u}.left) : IsIso (pointModel.{u}.hom.stalkMap z) := by
     refine (ConcreteCategory.isIso_iff_bijective _).mpr
-      ((Function.Bijective.of_comp_iff _ (toStalk_bijective_of_field _)).mp ?_)
+      ((Function.Bijective.of_comp_iff _ (StructureSheaf.toStalk_bijective _)).mp ?_)
     have h := constantGerm_pointModel_bijective z
-    rw [funext (constantGerm_apply pointModel.{u} z)] at h
+    rw [funext (constantGerm_apply pointModel.{u}.hom z)] at h
     exact h
   have hbase : (pointModel.{u}.hom.base : _ → _) = e :=
     funext fun _ ↦ Subsingleton.elim _ _
@@ -165,6 +118,13 @@ namespace ComplexAnalyticSpace
 @[expose] def point : ComplexAnalyticSpace.{u} :=
   ⟨Over.mk (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace),
     isComplexAnalyticSpace_id⟩
+
+/-- The structure morphism of the analytic space `Spec ℂ` is that of the scheme `Spec ℂ` over
+itself. -/
+theorem point_obj_hom :
+    point.{u}.obj.hom = Scheme.Hom.toLRSHom (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ)))) :=
+  -- The identity morphism of a scheme is by definition that of its locally ringed space.
+  (rfl)
 
 variable (X : ComplexAnalyticSpace.{u})
 
@@ -218,6 +178,7 @@ theorem pointHomEquiv_symm_base (x : X.obj.left) :
 
 /-- The morphism from `Spec ℂ` attached to the image of `x` under `f` is the one attached to `x`,
 followed by `f`. -/
+@[simp]
 theorem pointHomEquiv_symm_map {Y : ComplexAnalyticSpace.{u}} (f : X ⟶ Y) (x : X.obj.left) :
     Y.pointHomEquiv.symm (f.hom.left.base x) = X.pointHomEquiv.symm x ≫ f := by
   rw [Equiv.symm_apply_eq]

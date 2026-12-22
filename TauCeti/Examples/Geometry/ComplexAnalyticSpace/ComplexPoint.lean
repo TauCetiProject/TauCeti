@@ -28,19 +28,23 @@ universe u
 
 namespace TauCeti.ComplexAnalyticSpace
 
+/-- The analytic space `Spec ℂ` is the scheme `Spec ℂ`, as a locally ringed space over itself. -/
+noncomputable def pointIso : (point.{u}).obj ≅
+    Over.mk (Scheme.Hom.toLRSHom (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ))))) :=
+  Over.isoMk (Iso.refl _) ((Category.id_comp _).trans point_obj_hom.symm)
+
 /-- `Spec ℂ`, as an analytic space, has the universal property of the analytification of the scheme
 `Spec ℂ`. -/
-theorem bijective_comp_id_point (A : ComplexAnalyticSpace.{u}) :
-    Function.Bijective fun l : A ⟶ point ↦
-      l.hom ≫ (𝟙 point.obj : point.obj ⟶
-        Over.mk (Scheme.Hom.toLRSHom (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ)))))) :=
-  ⟨fun _ _ h ↦ ObjectProperty.hom_ext _ h, fun l ↦ ⟨ObjectProperty.homMk l, Category.comp_id l⟩⟩
+theorem bijective_comp_pointIso_hom (A : ComplexAnalyticSpace.{u}) :
+    Function.Bijective fun l : A ⟶ point ↦ l.hom ≫ pointIso.hom :=
+  ⟨fun _ _ h ↦ ObjectProperty.hom_ext _ ((cancel_mono pointIso.hom).mp h),
+    fun l ↦ ⟨ObjectProperty.homMk (l ≫ pointIso.inv), by simp⟩⟩
 
 /-- The analytic space `Spec ℂ` is homeomorphic to the space of complex points of the scheme
 `Spec ℂ`. -/
 noncomputable example : (point.{u}).obj.left ≃ₜ
     SchemePointTopology.Points (R := ULift.{u} ℂ) (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ)))) :=
-  complexPointHomeomorph _ bijective_comp_id_point
+  complexPointHomeomorph _ bijective_comp_pointIso_hom
 
 /-- `Spec ℂ(t)` has no complex point: a `ℂ`-algebra map `ℂ(t) → ℂ` sending `t` to `a` would send
 the unit `t - a` to `0`. -/

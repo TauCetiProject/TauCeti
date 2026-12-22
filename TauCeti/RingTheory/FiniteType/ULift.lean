@@ -15,11 +15,15 @@ The universe lift `f.ulift : ULift R →+* ULift S` of a ring homomorphism of fi
 finite type: it is `f` composed on both sides with the ring isomorphisms `ULift.ringEquiv`. For
 instance, the spectrum of a finitely generated algebra, lifted to a higher universe, stays locally
 of finite type over the lifted base.
+
+Conversely, a finitely generated algebra over the universe lift of `R` is the universe lift of a
+quotient of a polynomial ring over `R`
+(`Algebra.FiniteType.exists_uliftMvPolynomialQuotient_algEquiv`).
 -/
 
 public section
 
-universe u₁ u₂
+universe v u₁ u₂
 
 /-- The universe lift of a ring homomorphism of finite type is of finite type. -/
 theorem RingHom.FiniteType.ulift {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
@@ -27,3 +31,26 @@ theorem RingHom.FiniteType.ulift {R S : Type*} [CommRing R] [CommRing S] {f : R 
   -- `RingHom.ulift f` is defined as `f` conjugated by the ring isomorphisms `ULift.ringEquiv`.
   (RingHom.FiniteType.of_surjective _ ULift.ringEquiv.symm.surjective).comp
     (hf.comp (RingHom.FiniteType.of_surjective _ ULift.ringEquiv.surjective))
+
+section
+
+attribute [local instance] ULift.algebra'
+
+/-- A finitely generated algebra over the universe lift of `R` is the universe lift of a quotient of
+a polynomial ring over `R` in finitely many variables. -/
+theorem Algebra.FiniteType.exists_uliftMvPolynomialQuotient_algEquiv {R : Type v} [CommRing R]
+    (A : Type*) [CommRing A] [Algebra (ULift.{u₁} R) A] [Algebra.FiniteType (ULift.{u₁} R) A] :
+    ∃ (n : ℕ) (I : Ideal (MvPolynomial (Fin n) R)),
+      Nonempty (ULift.{u₂} (MvPolynomial (Fin n) R ⧸ I) ≃ₐ[ULift.{u₁} R] A) := by
+  obtain ⟨n, p, hp⟩ := (Algebra.FiniteType.iff_quotient_mvPolynomial'' (R := ULift.{u₁} R)
+    (S := A)).mp inferInstance
+  let q : MvPolynomial (Fin n) R →+* A :=
+    p.toRingHom.comp (MvPolynomial.map ULift.ringEquiv.{v, u₁}.symm.toRingHom)
+  have hq : Function.Surjective q := hp.comp
+    (MvPolynomial.map_surjective _ ULift.ringEquiv.{v, u₁}.symm.surjective)
+  have hC (c : ULift.{u₁} R) : q (MvPolynomial.C c.down) = algebraMap (ULift.{u₁} R) A c :=
+    (congrArg p (MvPolynomial.map_C _ _)).trans (p.commutes c)
+  exact ⟨n, RingHom.ker q, ⟨AlgEquiv.ofCommutes
+    (ULift.ringEquiv.trans (RingHom.quotientKerEquivOfSurjective hq)) hC⟩⟩
+
+end

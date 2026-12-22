@@ -93,6 +93,10 @@ theorem map_algHom_comp_map_algebraMap {R A B : Type u} [CommRing R] [CommRing A
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   exact congrArg _ (congrArg _ (RingHom.ext (AlgHomClass.commutes f)))
 
+/-- The structure morphism of `Spec R` as a scheme over itself is the identity. -/
+theorem algebraMap_self (R : Type u) [CommRing R] : Spec.algebraMap R R = 𝟙 (Spec (.of R)) := by
+  rw [Spec.algebraMap, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+
 /-- A rational point of an affine scheme over `R` splits its structure morphism. -/
 theorem map_algHom_comp_map_algebraMap_self {R A : Type u} [CommRing R] [CommRing A]
     [Algebra R A] (p : A →ₐ[R] R) :
