@@ -20,7 +20,7 @@ closed field, all finite-dimensional, every tracial functional on `A` is
 
 ## Main results
 
-* `TauCeti.Matrix.apply_eq_trace_smul_of_tracial`: a tracial linear map on a matrix algebra is
+* `Matrix.apply_eq_trace_smul_of_tracial`: a tracial linear map on a matrix algebra is
   `M ↦ trace M • τ (single i i 1)`.
 * `LinearMap.exists_forall_apply_eq_mul_trace_of_tracial`: a tracial functional on `End V` is a
   multiple of the trace.
@@ -34,8 +34,8 @@ namespace TauCeti
 
 /-- **Uniqueness of the matrix trace.** A tracial linear map `τ` on a matrix algebra sends `M` to
 `trace M • τ (single i i 1)`, for any index `i`. -/
-theorem Matrix.apply_eq_trace_smul_of_tracial {R N n : Type*} [CommSemiring R] [AddCommMonoid N]
-    [Module R N] [Fintype n] [DecidableEq n] (τ : Matrix n n R →ₗ[R] N)
+theorem _root_.Matrix.apply_eq_trace_smul_of_tracial {R N n : Type*} [CommSemiring R]
+    [AddCommMonoid N] [Module R N] [Fintype n] [DecidableEq n] (τ : Matrix n n R →ₗ[R] N)
     (hτ : ∀ x y, τ (x * y) = τ (y * x)) (i : n) (x : Matrix n n R) :
     τ x = x.trace • τ (Matrix.single i i 1) := by
   have hsingle (j k : n) :
