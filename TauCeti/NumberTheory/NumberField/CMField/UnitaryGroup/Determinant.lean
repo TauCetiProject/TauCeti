@@ -200,9 +200,9 @@ theorem toFiniteIdele_det (g : adelicUnitaryGroup E s) :
   ext1
   simp [coe_det]
 
+-- Not `@[simp]`: `simp` proves it from `det_ofFinite` and `coe_detNormOneIdele`.
 /-- On the finite adelic unitary group `G_f ⊆ G(s)`, the determinant is `detNormOne`:
 `det (1, g) = (1, det g)`. -/
-@[simp]
 theorem coe_det_ofFinite (g : finiteAdelicUnitaryGroup E n) :
     (det E s (ofFinite E s g) : IdeleGroup (𝓞 E) E) =
       finiteAdelicUnitaryGroup.detNormOne E n g := by
@@ -211,6 +211,7 @@ theorem coe_det_ofFinite (g : finiteAdelicUnitaryGroup E n) :
 
 /-- On the finite adelic unitary group `G_f ⊆ G(s)`, the determinant is `detNormOneIdele`, as a
 norm-one idele: `det (1, g) = (1, det g)`. -/
+@[simp]
 theorem det_ofFinite (g : finiteAdelicUnitaryGroup E n) :
     det E s (ofFinite E s g) = finiteAdelicUnitaryGroup.detNormOneIdele E g :=
   Subtype.ext <| by rw [coe_det_ofFinite, finiteAdelicUnitaryGroup.coe_detNormOneIdele]

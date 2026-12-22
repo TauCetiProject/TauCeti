@@ -25,7 +25,7 @@ lying in the support of a matrix `K` and together covering it, has the zero patt
 
 The permutation-matrix indicator `Matrix.permIndicator` is a polynomial in the entries of a
 square matrix that, at a `0`/`1` matrix, is `1` at the permutation matrices and `0` elsewhere,
-one row or column at a time by `Finset.sum_ite_mem_mul_prod_erase_one_sub_ite_mem`. Multiplying
+one row or column at a time by `Finset.sum_ite_mul_prod_erase_one_sub_ite`. Multiplying
 by it turns a sum over the `0`/`1` matrices into a sum over the permutations, as in the witnesses
 of Valiant's class `VNP` that sum over permutations.
 
@@ -217,11 +217,8 @@ theorem _root_.RingHom.map_permIndicator {B F : Type*} [CommRing B] [FunLike F A
 theorem permIndicator_of_ite_mem (T : Finset (ι × ι)) :
     (of fun a t ↦ if (a, t) ∈ T then (1 : A) else 0).permIndicator =
       if ∃ τ : Perm ι, ∀ a t, (a, t) ∈ T ↔ a = τ t then 1 else 0 := by
-  have hrow := fun a ↦ sum_ite_mem_mul_prod_erase_one_sub_ite_mem (R := A)
-    {t | (a, t) ∈ T}
-  have hcol := fun t ↦ sum_ite_mem_mul_prod_erase_one_sub_ite_mem (R := A)
-    {a | (a, t) ∈ T}
-  simp only [mem_filter, mem_univ, true_and] at hrow hcol
+  have hrow := fun a ↦ univ.sum_ite_mul_prod_erase_one_sub_ite (R := A) fun t ↦ (a, t) ∈ T
+  have hcol := fun t ↦ univ.sum_ite_mul_prod_erase_one_sub_ite (R := A) fun a ↦ (a, t) ∈ T
   rw [permIndicator_apply]
   simp only [of_apply, hrow, hcol, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one, card_eq_one]
   refine if_congr ⟨fun ⟨hr, hc⟩ ↦ ?_, fun ⟨τ, hτ⟩ ↦ ⟨fun a ↦ ⟨τ⁻¹ a, ?_⟩, fun t ↦ ⟨τ t, ?_⟩⟩⟩

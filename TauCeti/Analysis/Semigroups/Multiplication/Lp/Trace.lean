@@ -50,7 +50,7 @@ private theorem traceCoeff_sq_le {T t : ℝ} {F : ℝ → ℓ²(iota, ℝ)}
   have hprefix : (lambda i : ℝ) * responseCoeff lambda F t i ^ 2 ≤
       ∫ s in (0 : ℝ)..t, F s i ^ 2 := by
     simpa only [responseCoeff_def, zero_pow two_ne_zero, mul_zero, add_zero] using
-      spectralMode_trace_energy_le_of_memLp (lambda := (lambda i : ℝ)) (c := 0) ht.1
+      spectralMode_trace_energy_le_of_memLp (lambda := (lambda i : ℝ)) (a := 0) (c := 0) ht.1
         (hFi.restrict_of_subset (Ioc_subset_Ioc le_rfl ht.2))
   have hmono := intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2
     (Eventually.of_forall (fun s ↦ sq_nonneg (F s i)))

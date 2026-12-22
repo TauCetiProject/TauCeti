@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilR
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
 public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.IntegralOn
 
 /-!
 # Real points and levels of the Weil representation of a pair
@@ -40,10 +41,11 @@ by `ω_{a,b}(k, k′)` for `k`, `k′` in open subgroups of the finite unitary g
   `TauCeti.WeilData.pairWeilRep_ofInfinite_realIntegrated`: finite points act on `f`, and real
   points act on `v` by `ω_∞`.
 * `TauCeti.WeilData.pairWeilRep_realIntegrated`: the tensor law above.
-* `TauCeti.adelicUnitaryGroup.finitePart_onHom_mk_one_mem_integralOn`: `x ↦ x g⁻¹` is integral on
-  `A` when `g_f` is.
-* `TauCeti.WeilData.pairWeilRep_mk_one_projOn`: `ω_{a,b}(g, 1)` commutes with `P^A` when `g_f` is
-  integral on `A`.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_integralOn`,
+  `TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_supportedOn`: `x ↦ h x g⁻¹` is integral
+  (supported) on `A` when `g_f` and `h_f` are.
+* `TauCeti.WeilData.pairWeilRep_projOn`: `ω_{a,b}(g, h)` commutes with `P^A` when `g_f` and `h_f`
+  are integral on `A`.
 * `TauCeti.WeilData.exists_openSubgroup_pairWeilRep_ofFinite_eq_self`: levels of finite data.
 
 ## Attribution
@@ -101,23 +103,39 @@ theorem fockBlockUnitary_infinitePart_onHom (Φ : CMType E)
   rw [fockBlockUnitary_apply, Fock.piPairHom_apply]
   exact congrArg _ (funext fun w ↦ fockUnitaryAt_infinitePart_onHom Φ w p)
 
-/-- If `g ∈ G(s)` has finite part integral on `A`, then so has `x ↦ x g⁻¹`. -/
-theorem adelicUnitaryGroup.finitePart_onHom_mk_one_mem_integralOn
-    {A : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUnitaryGroup E s}
-    (hg : finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A) :
-    finitePart E (pairSigns s' s) (onHom E s s' (g, 1)) ∈
+/-- The finite part of `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`. -/
+theorem adelicUnitaryGroup.finitePart_onHom_eq_finitePart_onHom_ofFinite
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
+    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) =
+      finitePart E (pairSigns s' s) (onHom E s s'
+        (ofFinite E s (finitePart E s g), ofFinite E s' (finitePart E s' h))) :=
+  Subtype.ext <| Units.ext <| by simp
+
+/-- If `g ∈ G(s)` and `h ∈ G(s′)` have finite parts integral on `A`, then so has `x ↦ h x g⁻¹`. -/
+theorem adelicUnitaryGroup.finitePart_onHom_mem_integralOn
+    {A : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
+    (hg : finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A)
+    (hh : finitePart E s' h ∈ finiteAdelicUnitaryGroup.integralOn E n' A) :
+    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) ∈
       finiteAdelicUnitaryGroup.integralOn E (n' × n) A := by
-  rw [finiteAdelicUnitaryGroup.mem_integralOn_iff] at hg ⊢
+  rw [finitePart_onHom_eq_finitePart_onHom_ofFinite]
+  exact finitePart_onHom_ofFinite_mem_integralOn hg hh
+
+/-- If `g ∈ G(s)` and `h ∈ G(s′)` have finite parts supported on `A`, then so has
+`x ↦ h x g⁻¹`. -/
+theorem adelicUnitaryGroup.finitePart_onHom_mem_supportedOn
+    {A : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
+    (hg : finitePart E s g ∈ finiteAdelicUnitaryGroup.supportedOn E n A)
+    (hh : finitePart E s' h ∈ finiteAdelicUnitaryGroup.supportedOn E n' A) :
+    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) ∈
+      finiteAdelicUnitaryGroup.supportedOn E (n' × n) A := by
+  rw [finiteAdelicUnitaryGroup.mem_supportedOn_iff] at hg hh ⊢
   intro w hw
-  -- At `w`, the finite part is `1 ⊗ (g_w⁻¹)ᵀ`, the image of `1 ⊗ (h⁻¹)ᵀ` for an integral `h`.
-  obtain ⟨h, hh⟩ := hg w hw
-  refine ⟨GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose h), ?_⟩
-  rw [GeneralLinearGroup.map_kroneckerHom, map_one, GeneralLinearGroup.map_inverseTranspose, hh]
-  refine Units.ext (Matrix.ext fun i j ↦ ?_)
-  rw [finiteAdelicUnitaryGroup.proj_apply, coe_finitePart, coe_onHom_snd]
-  simp only [GeneralLinearGroup.coe_kroneckerHom, kroneckerMap_apply, Units.val_one,
-    Matrix.one_apply, OneMemClass.coe_one, Prod.snd_one]
-  split_ifs <;> simp [← map_inv]
+  -- At `w`, the finite part is `h_w ⊗ (g_w⁻¹)ᵀ`, and `g_w = 1`, `h_w = 1`.
+  rw [finitePart_onHom_eq_finitePart_onHom_ofFinite, finiteAdelicUnitaryGroup.proj_eq_map,
+    coe_finitePart_onHom_ofFinite_eq_kroneckerHom, GeneralLinearGroup.map_kroneckerHom,
+    GeneralLinearGroup.map_inverseTranspose, ← finiteAdelicUnitaryGroup.proj_eq_map,
+    ← finiteAdelicUnitaryGroup.proj_eq_map, hg w hw, hh w hw, map_one, Prod.mk_one_one, map_one]
 
 end Components
 
@@ -254,15 +272,17 @@ theorem exists_openSubgroup_pairWeilRep_ofFinite_eq_self {f : W.spaceOfData (pai
   rw [pairWeilRep_apply, hker, Units.val_one, one_smul]
   exact (hMM' hkk').2
 
-/-- If `g ∈ G(s)` has finite part integral on `A`, then `ω_{a,b}(g, 1)` commutes with `P^A`. -/
-theorem pairWeilRep_mk_one_projOn {A : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 E))}
-    {g : adelicUnitaryGroup E s}
+/-- If `g ∈ G(s)` and `h ∈ G(s′)` have finite parts integral on `A`, then `ω_{a,b}(g, h)` commutes
+with `P^A`. -/
+theorem pairWeilRep_projOn {A : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 E))}
+    {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
     (hg : adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A)
+    (hh : adelicUnitaryGroup.finitePart E s' h ∈ finiteAdelicUnitaryGroup.integralOn E n' A)
     (f : W.spaceOfData (pairSigns s' s)) :
-    W.pairWeilRep s s' a b h₄ h₇ (g, 1) (W.projOn (pairSigns s' s) A f) =
-      W.projOn (pairSigns s' s) A (W.pairWeilRep s s' a b h₄ h₇ (g, 1) f) := by
+    W.pairWeilRep s s' a b h₄ h₇ (g, h) (W.projOn (pairSigns s' s) A f) =
+      W.projOn (pairSigns s' s) A (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
   rw [pairWeilRep_apply, pairWeilRep_apply, map_smul,
-    W.dataWeilRep_projOn h₄ h₇ (finitePart_onHom_mk_one_mem_integralOn hg) f]
+    W.dataWeilRep_projOn h₄ h₇ (finitePart_onHom_mem_integralOn hg hh) f]
 
 end WeilData
 

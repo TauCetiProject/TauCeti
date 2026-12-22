@@ -190,24 +190,11 @@ theorem projOn_pairWeilRep_mk_ofFinite_one {A : Set (HeightOneSpectrum (𝓞 E))
   have hcoe : ((γHom : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
       (1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ
         (((γ⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
-    simp [γHom]
-  have hsupp : γHom ∈ finiteAdelicUnitaryGroup.supportedOn E (n' × n) (A ∪ conjPlace ⁻¹' A) := by
-    rw [finiteAdelicUnitaryGroup.mem_supportedOn_iff]
-    intro w hw
-    have hγinv : γ⁻¹ ∈ finiteAdelicUnitaryGroup.supportedOn E n (A ∪ conjPlace ⁻¹' A) :=
-      Subgroup.inv_mem _ hγ
-    have hγw := finiteAdelicUnitaryGroup.mem_supportedOn_iff.1 hγinv w hw
-    refine Units.ext (Matrix.ext fun ⟨i₁, i₂⟩ ⟨j₁, j₂⟩ ↦ ?_)
-    rw [finiteAdelicUnitaryGroup.proj_apply, hcoe]
-    simp only [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.transpose_apply,
-      Units.val_one]
-    by_cases hij : i₁ = j₁
-    · subst hij
-      have hji := congr_arg
-        (fun m : GL n (w.adicCompletion E) ↦ (m : Matrix n n (w.adicCompletion E)) j₂ i₂) hγw
-      rw [finiteAdelicUnitaryGroup.proj_apply, Units.val_one] at hji
-      simpa [Matrix.one_apply, eq_comm] using hji
-    · simp [hij]
+    simpa only [map_one, OneMemClass.coe_one, Units.val_one] using
+      adelicUnitaryGroup.coe_finitePart_onHom_ofFinite (s := s) (s' := s') γ 1
+  have hsupp : γHom ∈ finiteAdelicUnitaryGroup.supportedOn E (n' × n) (A ∪ conjPlace ⁻¹' A) :=
+    adelicUnitaryGroup.finitePart_onHom_mem_supportedOn
+      (by rwa [adelicUnitaryGroup.finitePart_ofFinite]) (by rw [map_one]; exact one_mem _)
   have hmult : W.finMultiplier (γHom : GL (n' × n) 𝔸ᶠ[E]) =
       conj (W.finMultiplier (γ : GL n 𝔸ᶠ[E])) ^ Fintype.card n' := by
     rw [W.finMultiplier_eq_pow_of_eq_one_kronecker
@@ -238,7 +225,7 @@ theorem weilMatrixCoeff_ofFinite_mul {A : Set (HeightOneSpectrum (𝓞 E))}
       W.vacuumCoeff (Fintype.card n') b γ * W.weilMatrixCoeff s s' b h₄ h₇ f f' g := by
   have hgf : W.projOn (pairSigns s' s) A (W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f) =
       W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f := by
-    rw [← W.pairWeilRep_mk_one_projOn 1 b h₄ h₇ hg f, hf]
+    rw [← W.pairWeilRep_projOn 1 b h₄ h₇ hg (by rw [map_one]; exact one_mem _) f, hf]
   have hprod : (adelicUnitaryGroup.ofFinite E s γ * g, (1 : adelicUnitaryGroup E s')) =
       (adelicUnitaryGroup.ofFinite E s γ, 1) * (g, 1) := by
     ext <;> simp
@@ -348,7 +335,7 @@ variable {s : n → ℤˣ} {s' : n' → ℤˣ} {b : normOneAutomorphicCharacters
 `b ∘ det` is trivial on `K₀`. -/
 theorem isSharp_dataVacuum (hs : ∀ i j, s i = s j)
     (hb : ∀ g ∈ integralAdelicUnitaryGroup E n,
-      (b.val (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s g)) : ℂ) = 1) :
+      (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E g) : ℂ) = 1) :
     W.IsSharp s s' b h₄ h₇ (integralAdelicUnitaryGroup E n) ∅ 1
       (W.dataVacuum (pairSigns s' s)) where
   inner_self_ne_zero := by
@@ -367,7 +354,7 @@ theorem isSharp_dataVacuum (hs : ∀ i j, s i = s j)
         (one_mem _)
     simp only [inf_idem, hK, ↓reduceIte]
     rw [weilMatrixCoeff_def, pairWeilRep_apply, pairCharacter_apply, Units.val_mul,
-      Units.val_inv_eq_inv_val, hb g hK, inv_one,
+      Units.val_inv_eq_inv_val, adelicUnitaryGroup.det_ofFinite, hb g hK, inv_one,
       ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite_one,
       W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇ hhomK]
     simp
@@ -419,7 +406,7 @@ theorem IsSharp.inf_supportedOn_le (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f) 
 theorem IsSharp.character_det_eq_one (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f)
     {k : finiteAdelicUnitaryGroup E n} (hkK : k ∈ integralAdelicUnitaryGroup E n)
     (hkS : k ∈ finiteAdelicUnitaryGroup.supportedOn E n (S₀ᶜ ∪ conjPlace ⁻¹' S₀ᶜ)) :
-    (b.val (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k)) : ℂ) = 1 := by
+    (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E k) : ℂ) = 1 := by
   have hkJ : k ∈ J := hf.inf_supportedOn_le ⟨hkK, hkS⟩
   have hkint : k ∈ finiteAdelicUnitaryGroup.integralOn E n S₀ᶜ :=
     finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S₀ᶜ hkK
@@ -430,8 +417,7 @@ theorem IsSharp.character_det_eq_one (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f
         1 * ReproducingModel.innerSL f f := by
       rw [one_mul, ← hf.weilMatrixCoeff_ofFinite_eq_vacuumCoeff_mul hkS, h1]
     exact mul_right_cancel₀ hf.inner_self_ne_zero heq
-  rwa [W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup _ _ hkK, inv_eq_one,
-    ← adelicUnitaryGroup.det_ofFinite (s := s)] at hvac
+  rwa [W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup _ _ hkK, inv_eq_one] at hvac
 
 open scoped Classical in
 /-- **Factorization of matrix coefficients for sharp data.** If `f` is sharp for `J` off `S₀` and
@@ -439,11 +425,10 @@ open scoped Classical in
 `u ∈ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`, and finite point `g` integral off `S₀`,
 `c_b(v ⊗ f, v ⊗ f; x u g) =
   ⟨v, ω_∞(x, 1) v⟩ · mc_{|n′|,b}(u) · (if g ∈ J ∩ K₀ then ⟨f, f⟩ else 0)`.
-Here `ω_∞` is the real Weil action `TauCeti.realPairWeil` of the pair with weights `γ`, `γ′`. The
-weight `γ` is arbitrary: it is the weight of the second group, whose component is `1` here, so the
-value does not depend on it. -/
+Here `ω_∞` is the real Weil action `TauCeti.realPairWeil` of the pair with weights `0`, `γ′`, the
+weights of the characters `1`, `b` of `ω_{1,b}`. -/
 theorem IsSharp.weilMatrixCoeff_realIntegrated_mul (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f)
-    {γ γ' : InfinitePlace E → ℤ}
+    {γ' : InfinitePlace E → ℤ}
     (hb : ∀ u : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 →
         (b.val u : ℂ) = Φ.normOneWeightCharacter γ' u)
@@ -457,7 +442,7 @@ theorem IsSharp.weilMatrixCoeff_realIntegrated_mul (hf : W.IsSharp s s' b h₄ h
         (W.realIntegrated (pairSigns s' s) v f) (W.realIntegrated (pairSigns s' s) v f)
         (adelicUnitaryGroup.ofInfinite E s x * adelicUnitaryGroup.ofFinite E s u *
           adelicUnitaryGroup.ofFinite E s g) =
-      ReproducingModel.innerSL v (realPairWeil Φ s s' γ γ' (x, 1) v) *
+      ReproducingModel.innerSL v (realPairWeil Φ s s' 0 γ' (x, 1) v) *
         W.vacuumCoeff (Fintype.card n') b u *
         if g ∈ J ⊓ integralAdelicUnitaryGroup E n then ReproducingModel.innerSL f f else 0 := by
   have h1a : ∀ t : normOneIdeles (maximalRealSubfield E) E,
@@ -470,15 +455,14 @@ theorem IsSharp.weilMatrixCoeff_realIntegrated_mul (hf : W.IsSharp s s' b h₄ h
   have hact : W.pairWeilRep s s' 1 b h₄ h₇
       (adelicUnitaryGroup.ofInfinite E s x * adelicUnitaryGroup.ofFinite E s (u * g), 1)
         (W.realIntegrated (pairSigns s' s) v f) =
-      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' γ γ' (x, 1) v)
+      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' 0 γ' (x, 1) v)
         (W.pairWeilRep s s' 1 b h₄ h₇ (adelicUnitaryGroup.ofFinite E s (u * g), 1) f) := by
-    have hreal_indep : realPairWeil Φ s s' 0 γ' (x, 1) v = realPairWeil Φ s s' γ γ' (x, 1) v := by
-      simp [realPairWeil_apply, Fock.piPairWeil_def, Fock.piPairCharacter_apply,
-        Fock.pairCharacter_apply]
-    have hpair := W.pairWeilRep_realIntegrated (1 : normOneAutomorphicCharacters E) b h₄ h₇ h1a hb
-      (adelicUnitaryGroup.ofInfinite E s x * adelicUnitaryGroup.ofFinite E s (u * g),
-        (1 : adelicUnitaryGroup E s')) v f
-    simpa [hreal_indep] using hpair
+    rw [W.pairWeilRep_realIntegrated (1 : normOneAutomorphicCharacters E) b h₄ h₇ h1a hb]
+    -- Read off the components of `(x · (u g), 1)`.
+    simp only [map_mul (adelicUnitaryGroup.infinitePart E s),
+      map_mul (adelicUnitaryGroup.finitePart E s), adelicUnitaryGroup.infinitePart_ofInfinite,
+      adelicUnitaryGroup.infinitePart_ofFinite, adelicUnitaryGroup.finitePart_ofInfinite,
+      adelicUnitaryGroup.finitePart_ofFinite, map_one, mul_one, one_mul]
   have hfinmem : W.pairWeilRep s s' 1 b h₄ h₇ (adelicUnitaryGroup.ofFinite E s (u * g), 1) f ∈
       W.finitePart (pairSigns s' s) := by
     rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite_one]

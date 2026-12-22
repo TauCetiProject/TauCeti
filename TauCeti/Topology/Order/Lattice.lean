@@ -27,6 +27,11 @@ In a conditionally complete linear order, near a point at which a finite family 
 only the indices attaining the supremum at that point can attain it
 (`TauCeti.eventually_forall_eq_ciSup_imp_eq_ciSup`); this localizes the supremum to the active
 indices, as in the computation of generalized derivatives of a pointwise maximum.
+
+If the suprema of finite families `f k`, indexed by possibly varying finite types, tend to `a`
+along a filter, then for every `y > a` eventually all members of the family lie below `y`
+(`TauCeti.eventually_forall_lt_of_tendsto_ciSup`), as for the eigenvalues of a sequence of
+matrices of growing size whose largest eigenvalue converges.
 -/
 
 public section
@@ -92,5 +97,13 @@ theorem eventually_forall_eq_ciSup_imp_eq_ciSup {α : Type*} [ConditionallyCompl
     exact lt_of_le_of_ne (le_ciSup (Finite.bddAbove_range fun j ↦ f j x) i) hi
   filter_upwards [(hc i).eventually_lt (hc k) hlt] with y hy hiy
   exact absurd (hiy ▸ le_ciSup (Finite.bddAbove_range fun j ↦ f j y) k) (not_le.2 hy)
+
+/-- If the suprema `⨆ j, f k j` of finite families tend to `a` along `l` and `a < y`, then
+eventually along `l` every member `f k j` of the family is less than `y`. -/
+theorem eventually_forall_lt_of_tendsto_ciSup {α κ : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] {ι : κ → Type*} [∀ k, Finite (ι k)]
+    {l : Filter κ} {f : ∀ k, ι k → α} {a y : α} (h : Tendsto (fun k ↦ ⨆ j, f k j) l (𝓝 a))
+    (hy : a < y) : ∀ᶠ k in l, ∀ j, f k j < y :=
+  (h.eventually_lt_const hy).mono fun k hk j ↦ (Finite.le_ciSup (f k) j).trans_lt hk
 
 end TauCeti

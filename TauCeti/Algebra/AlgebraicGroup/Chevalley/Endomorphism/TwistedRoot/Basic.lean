@@ -13,6 +13,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
 import TauCeti.Algebra.Group.Hom.TwistedNorm.Commute
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
 /-!
