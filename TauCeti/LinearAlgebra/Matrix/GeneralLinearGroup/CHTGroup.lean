@@ -12,6 +12,8 @@ public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import Mathlib.LinearAlgebra.Matrix.Transvection
+import TauCeti.Algebra.Lie.Matrix.NegTranspose
+import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
 
 /-!
 # The group `𝒢_n` of Clozel, Harris and Taylor
@@ -159,8 +161,7 @@ theorem left_j : (j n R).left = 1 := (rfl)
 /-- `j² = 1`. -/
 @[simp]
 theorem j_mul_j : j n R * j n R = 1 := by
-  rw [j, ← map_mul, ← ofAdd_add]
-  rfl
+  rw [j, ← map_mul, ofAdd_one_mul_ofAdd_one, map_one]
 
 /-- `j` is its own inverse. -/
 @[simp]
@@ -269,6 +270,12 @@ theorem map_j (f : R →+* S) : map f (j n R) = j n S := by
 @[simp]
 theorem right_map (f : R →+* S) (x : CHTGroup n R) : (map f x).right = x.right := (rfl)
 
+/-- `map f` applies `f` to the component in `GL_n(R) × Rˣ` entrywise. -/
+@[simp]
+theorem left_map (f : R →+* S) (x : CHTGroup n R) :
+    (map f x).left = (GeneralLinearGroup.map f x.left.1, Units.map f.toMonoidHom x.left.2) :=
+  (rfl)
+
 /-- The multiplier is natural in the coefficient ring. -/
 @[simp]
 theorem multiplier_map (f : R →+* S) (x : CHTGroup n R) :
@@ -289,19 +296,18 @@ end map
 
 section adjoint
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 variable (n R) in
 /-- The action of `{1, j}` on `Mₙ(R)`, with `j` acting by negative transpose `X ↦ -Xᵀ`. -/
 private noncomputable def negTransposeHom :
     Multiplicative (ZMod 2) →* (Matrix n n R ≃ₗ[R] Matrix n n R) :=
-  (zmodMonoidHomEquiv 2 _).symm ⟨(transposeLinearEquiv n n R R).trans (LinearEquiv.neg R), by
-    ext X : 1
-    simp [sq]⟩
+  (zmodMonoidHomEquiv 2 _).symm ⟨(negTransposeLieEquiv n R R).toLinearEquiv,
+    LinearEquiv.ext (negTransposeLieEquiv_involutive n R R)⟩
 
-omit [Fintype n] [DecidableEq n] in
-private theorem negTransposeHom_ofAdd_one (X : Matrix n n R) :
-    negTransposeHom n R (.ofAdd 1) X = -Xᵀ := by
-  rw [negTransposeHom, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
-  simp
+private theorem negTransposeHom_ofAdd_one :
+    negTransposeHom n R (.ofAdd 1) = (negTransposeLieEquiv n R R).toLinearEquiv :=
+  zmodMonoidHomEquiv_symm_apply_ofAdd_one _
 
 variable (n R) in
 /-- The action of the identity component `GL_n(R) × Rˣ` on `Mₙ(R)` by conjugation through the first
@@ -311,8 +317,16 @@ private noncomputable def conjHom : GL n R × Rˣ →* (Matrix n n R ≃ₗ[R] M
     (ConjAct.toConjAct.toMonoidHom.comp (MonoidHom.fst _ _))
 
 private theorem conjHom_apply (x : GL n R × Rˣ) (X : Matrix n n R) :
-    conjHom n R x X = x.1 * X * (x.1⁻¹ : GL n R) :=
-  ConjAct.units_smul_def _ _
+    conjHom n R x X = x.1 * X * (x.1⁻¹ : GL n R) := by
+  -- `conjHom n R x` is by definition the action of `ConjAct.toConjAct x.1` on `Mₙ(R)`
+  change ConjAct.toConjAct x.1 • X = _
+  exact ConjAct.units_smul_def _ _
+
+/-- Conjugation by `μ (g⁻¹)ᵀ` is conjugation by `g` intertwined with transpose. -/
+private theorem conjHom_smul_inverseTranspose (x : GL n R × Rˣ) (X : Matrix n n R) :
+    conjHom n R (x.2 • inverseTranspose x.1, x.2) X = (conjHom n R x Xᵀ)ᵀ := by
+  simp [conjHom_apply, Units.smul_def, Matrix.mul_assoc, transpose_mul, smul_smul, ← map_inv,
+    coe_inverseTranspose]
 
 variable (n R) in
 /-- The adjoint representation of `𝒢_n(R)` on `Mₙ(R) = Lie GL_n`: `(g, μ)` acts by conjugation by
@@ -323,13 +337,10 @@ noncomputable def adjoint : Representation R (CHTGroup n R) (Matrix n n R) :=
       ext x X : 2
       rcases Multiplicative.eq_one_or_eq_ofAdd_one c with rfl | rfl
       · simp
-      · simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, action_ofAdd_one,
-          involution_apply, MulAut.conj_apply, mul_apply_eq_comp, conjHom_apply,
-          negTransposeHom_ofAdd_one, ← map_inv]
-        rw [Units.smul_inv, Units.val_smul, Units.val_smul, coe_inverseTranspose, ← map_inv,
-          coe_inverseTranspose, inv_inv, inv_eq_of_mul_eq_one_right ofAdd_one_mul_ofAdd_one,
-          negTransposeHom_ofAdd_one]
-        simp [Units.smul_def, Matrix.mul_assoc, transpose_mul, smul_smul]
+      · have hsymm : (negTransposeLieEquiv n R R).toLinearEquiv.symm =
+            (negTransposeLieEquiv n R R).toLinearEquiv :=
+          LinearEquiv.ext fun X ↦ (LinearEquiv.symm_apply_eq _).mpr (by simp)
+        simp [negTransposeHom_ofAdd_one, hsymm, conjHom_smul_inverseTranspose]
 
 /-- `(g, μ)` acts on `Mₙ(R)` by conjugation by `g`. -/
 @[simp]
@@ -393,11 +404,12 @@ when `m = 1` and `S` is symmetric. -/
 theorem inl_mul_j_sq_eq_one_and_multiplier_eq_neg_one_iff (S : GL n R) (m : Rˣ) :
     (inl (S, m) * j n R) ^ 2 = 1 ∧ multiplier (inl (S, m) * j n R) = -1 ↔
       m = 1 ∧ (S : Matrix n n R).IsSymm := by
-  rw [multiplier_inl_mul_j, neg_inj, inl_mul_j_sq, ← inverseTranspose_inv_eq_iff_isSymm, and_comm]
+  rw [multiplier_inl_mul_j, neg_inj, sq_eq_one_iff_of_right_ne_one (by simp),
+    ← inverseTranspose_inv_eq_iff_isSymm, map_inv, inv_eq_iff_eq_inv, and_comm]
   refine and_congr_right fun hm ↦ ?_
   subst hm
-  rw [← map_one inl, inl_inj, one_pow, one_smul, Prod.ext_iff, map_inv, Prod.fst_one,
-    Prod.snd_one, and_iff_left rfl, mul_eq_one_iff_inv_eq, inv_eq_iff_eq_inv, eq_comm]
+  -- `j` sends `(S, 1)` to `((S⁻¹)ᵀ, 1)`, and `(S, 1)⁻¹ = (S⁻¹, 1)`
+  simp [Prod.ext_iff]
 
 end CHTGroup
 
