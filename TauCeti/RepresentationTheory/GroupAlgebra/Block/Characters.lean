@@ -15,6 +15,7 @@ import TauCeti.RepresentationTheory.GroupAlgebra.Split
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
 import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
 /-!
 # The ordinary characters of a block
@@ -160,8 +161,19 @@ end Defs
 
 section Idempotent
 
-variable {O G : Type*} [CommSemiring O] [Group G] {K : Type*} [Field K] [Algebra O K] [CharZero K]
+variable {O G : Type*} [CommSemiring O] [Group G] {K : Type*} [Field K] [Algebra O K]
   {b : Subalgebra.center O O[G]} {χ : G → K}
+
+/-- The image in `K[G]` of a central idempotent of `O[G]` acts on an irreducible representation as
+`0` or as `1`. -/
+private theorem asAlgebraHom_mapRingHom_eq_zero_or_eq_one (hb : IsIdempotentElem b) {V : Type*}
+    [AddCommGroup V] [Module K V] {ρ : Representation K G V} (hρ : ρ.IsIrreducible) :
+    ρ.asAlgebraHom (mapRingHom G (algebraMap O K) (b : O[G])) = 0 ∨
+      ρ.asAlgebraHom (mapRingHom G (algebraMap O K) (b : O[G])) = 1 :=
+  hρ.asAlgebraHom_eq_zero_or_eq_one (mapRingHom_mem_center G (algebraMap O K) b.property)
+    ((hb.map (Subalgebra.center O O[G]).val).map (mapRingHom G (algebraMap O K)))
+
+variable [CharZero K]
 
 /-- For a central idempotent `b`, the character of an irreducible representation `ρ` belongs to `b`
 exactly when `b` acts on `ρ` with nonzero trace. -/
@@ -171,14 +183,10 @@ theorem character_mem_blockCharacters_iff_trace_ne_zero (hb : IsIdempotentElem b
     ρ.character ∈ blockCharacters K (b : O[G]) ↔
       LinearMap.trace K V (ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b)) ≠ 0 := by
   rw [character_mem_blockCharacters_iff]
-  rcases hρ.asAlgebraHom_eq_zero_or_eq_one
-    (mapRingHom_mem_center G (algebraMap O K) b.property)
-    ((hb.map (Subalgebra.center O O[G]).val).map (mapRingHom G (algebraMap O K))) with h | h
+  rcases asAlgebraHom_mapRingHom_eq_zero_or_eq_one hb hρ with h | h
   · have := hρ.nontrivial
-    have h' : ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 0 := h
-    simp [h']
-  · have h' : ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := h
-    simp [h', hρ.natCast_finrank_ne_zero]
+    simp [h]
+  · simp [h, hρ.natCast_finrank_ne_zero]
 
 variable [Fintype G]
 
@@ -204,14 +212,11 @@ theorem mem_blockCharacters_iff_mul_eq (hb : IsIdempotentElem b) {f : ClassFunct
     (f : G → K) ∈ blockCharacters K (b : O[G]) ↔
       mapRingHom G (algebraMap O K) b * Representation.classFunctionIdempotent f =
         Representation.classFunctionIdempotent f := by
-  have hc : mapRingHom G (algebraMap O K) b ∈ Set.center K[G] :=
-    mapRingHom_mem_center G (algebraMap O K) b.property
-  have hi : IsIdempotentElem (mapRingHom G (algebraMap O K) (b : O[G])) :=
-    (hb.map (Subalgebra.center O O[G]).val).map (mapRingHom G (algebraMap O K))
   obtain ⟨n, ρ, hρ, hχ⟩ := mem_irreducibleCharacters_iff.mp hf
   obtain rfl : ClassFunction.ofCharacter ρ = f := Subtype.ext (by ext g; simp [← hχ])
   rw [← hχ, character_mem_blockCharacters_iff, ρ.classFunctionIdempotent_ofCharacter]
-  refine ⟨fun h ↦ ?_, fun h ↦ (hρ.asAlgebraHom_eq_zero_or_eq_one hc hi).resolve_left fun h0 ↦ ?_⟩
+  refine ⟨fun h ↦ ?_, fun h ↦
+    (asAlgebraHom_mapRingHom_eq_zero_or_eq_one hb hρ).resolve_left fun h0 ↦ ?_⟩
   · rw [← sub_eq_zero, ← sub_one_mul]
     exact ρ.mul_primitiveCentralIdempotent_eq_zero_of_asAlgebraHom_eq_zero (by simp [h])
   · -- If `b` acts as `0`, then `e_χ = b e_χ = 0`, although its coefficient at `1` is `χ(1)² / |G|`.
@@ -257,8 +262,8 @@ theorem mapRingHom_eq_finsum_classFunctionIdempotent [CharZero K] [Fintype G]
   have hfin : {f : ClassFunction K G | (f : G → K) ∈ blockCharacters K (b : O[G])}.Finite :=
     (hIrr.subset
       (blockCharacters_subset_irreducibleCharacters K _)).preimage Subtype.val_injective.injOn
-  change _ = ∑ᶠ f ∈ {f : ClassFunction K G | (f : G → K) ∈ blockCharacters K (b : O[G])}, _
-  rw [finsum_mem_eq_finite_toFinset_sum _ hfin]
+  rw [finsum_cond_eq_sum_of_cond_iff _ (t := hfin.toFinset) fun _ ↦
+    by simp [hfin.mem_toFinset]]
   -- Compare the actions on an irreducible representation `σ`: `e_χ` acts as `1` if `χ` is the
   -- character of `σ`, and as `0` otherwise.
   refine eq_of_forall_asAlgebraHom_eq fun n σ hσ ↦ ?_
@@ -284,8 +289,7 @@ theorem mapRingHom_eq_finsum_classFunctionIdempotent [CharZero K] [Fintype G]
   simp only [hfin.mem_toFinset, Set.mem_ofPred_eq, hmem, character_mem_blockCharacters_iff]
   split_ifs with h
   · exact h
-  · exact (hσ.asAlgebraHom_eq_zero_or_eq_one (mapRingHom_mem_center G (algebraMap O K) b.property)
-      ((hb.map (Subalgebra.center O O[G]).val).map (mapRingHom G (algebraMap O K)))).resolve_right h
+  · exact (asAlgebraHom_mapRingHom_eq_zero_or_eq_one hb hσ).resolve_right h
 
 end Split
 
@@ -293,8 +297,38 @@ end Split
 
 section Partition
 
-variable {O G : Type*} [CommRing O] [Group G] {K : Type*} [Field K] [Algebra O K] [CharZero K]
+variable {O G : Type*} [CommRing O] [Group G] {K : Type*} [Field K] [Algebra O K]
   {b b' : Subalgebra.center O O[G]}
+
+section Nonempty
+
+variable [Finite G] [NeZero (Nat.card G : K)]
+
+/-- **A central idempotent has a character exactly when it is nonzero over `K`**: it then acts as
+the identity on some irreducible representation over `K`. -/
+theorem blockCharacters_nonempty_iff (hb : IsIdempotentElem b) :
+    (blockCharacters K (b : O[G])).Nonempty ↔ mapRingHom G (algebraMap O K) b ≠ 0 := by
+  refine ⟨fun ⟨_, n, ρ, hρ, _, h⟩ h0 ↦ ?_, fun h0 ↦ ?_⟩
+  · have := hρ.nontrivial
+    simp [h0] at h
+  · by_contra hempty
+    refine h0 (eq_of_forall_asAlgebraHom_eq fun n ρ hρ ↦ ?_)
+    rw [map_zero]
+    exact (asAlgebraHom_mapRingHom_eq_zero_or_eq_one hb hρ).resolve_right
+      fun h ↦ hempty ⟨ρ.character, n, ρ, hρ, rfl, h⟩
+
+variable (K) in
+/-- **Every block has an ordinary character.** If `O` embeds in `K`, every nonzero central
+idempotent of `O[G]`, in particular every block idempotent, has a character over `K`. -/
+theorem blockCharacters_nonempty [FaithfulSMul O K] (hb : IsIdempotentElem b) (h0 : b ≠ 0) :
+    (blockCharacters K (b : O[G])).Nonempty :=
+  (blockCharacters_nonempty_iff hb).mpr <|
+    (map_ne_zero_iff _ (mapRingHom_injective (FaithfulSMul.algebraMap_injective O K))).mpr
+      (by simpa using h0)
+
+end Nonempty
+
+variable [CharZero K]
 
 /-- **Distinct blocks have no character in common.** -/
 theorem IsBlockIdempotent.disjoint_blockCharacters (hb : IsBlockIdempotent b)
@@ -310,65 +344,7 @@ theorem IsBlockIdempotent.disjoint_blockCharacters (hb : IsBlockIdempotent b)
   have := hρ.nontrivial
   simp [h, hχ'] at h1
 
-variable [Finite G]
-
-/-- **A central idempotent has a character exactly when it is nonzero over `K`**: it then acts as
-the identity on some irreducible representation over `K`. -/
-theorem blockCharacters_nonempty_iff (hb : IsIdempotentElem b) :
-    (blockCharacters K (b : O[G])).Nonempty ↔ mapRingHom G (algebraMap O K) b ≠ 0 := by
-  have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-  refine ⟨fun ⟨_, n, ρ, hρ, _, h⟩ h0 ↦ ?_, fun h0 ↦ ?_⟩
-  · have := hρ.nontrivial
-    simp [h0] at h
-  · by_contra hempty
-    refine h0 (eq_of_forall_asAlgebraHom_eq fun n ρ hρ ↦ ?_)
-    rw [map_zero]
-    exact (hρ.asAlgebraHom_eq_zero_or_eq_one (mapRingHom_mem_center G (algebraMap O K) b.property)
-      ((hb.map (Subalgebra.center O O[G]).val).map
-        (mapRingHom G (algebraMap O K)))).resolve_right
-          fun h ↦ hempty ⟨ρ.character, n, ρ, hρ, rfl, h⟩
-
-variable [FaithfulSMul O K]
-
-variable (K) in
-/-- **Every block has an ordinary character.** If `O` embeds in `K`, every nonzero central
-idempotent of `O[G]`, in particular every block idempotent, has a character over `K`. -/
-theorem blockCharacters_nonempty (hb : IsIdempotentElem b) (h0 : b ≠ 0) :
-    (blockCharacters K (b : O[G])).Nonempty :=
-  (blockCharacters_nonempty_iff hb).mpr <|
-    (map_ne_zero_iff _ (mapRingHom_injective (FaithfulSMul.algebraMap_injective O K))).mpr
-      (by simpa using h0)
-
-/-- Let `A` be a commutative ring that embeds in an Artinian commutative ring `B`, and `φ` a ring
-homomorphism from `A` to a nontrivial ring that sends every idempotent to `0` or `1`. Then `φ` sends
-some primitive idempotent of `A` to `1`. -/
-private theorem exists_isPrimitiveIdempotent_map_eq_one {A B E : Type*} [CommRing A] [CommRing B]
-    [IsArtinianRing B] [Ring E] [Nontrivial E] {F : A →+* B} (hF : Function.Injective F)
-    (φ : A →+* E) (h01 : ∀ a, IsIdempotentElem a → φ a = 0 ∨ φ a = 1) :
-    ∃ e, IsPrimitiveIdempotent e ∧ φ e = 1 := by
-  -- Among the idempotents sent to `1`, take `e` generating a minimal ideal of `B`.
-  obtain ⟨_, ⟨e, ⟨he, he1⟩, rfl⟩, hmin⟩ := IsArtinian.set_has_minimal
-    ((fun b ↦ Ideal.span {F b}) '' {b | IsIdempotentElem b ∧ φ b = 1})
-    ⟨_, 1, ⟨.one, map_one _⟩, rfl⟩
-  have key (f : A) (hf : IsIdempotentElem f) (hef : e * f = f) (hf1 : φ f = 1) : f = e := by
-    have hle : Ideal.span {F f} ≤ Ideal.span {F e} :=
-      Ideal.span_singleton_le_span_singleton.mpr ⟨F f, by rw [← map_mul, hef]⟩
-    obtain ⟨x, hx⟩ := Ideal.span_singleton_le_span_singleton.mp
-      (le_of_eq (eq_of_le_of_not_lt hle (hmin _ ⟨f, ⟨hf, hf1⟩, rfl⟩)).symm)
-    refine hF ?_
-    calc F f = F f * F e := by rw [← map_mul, mul_comm, hef]
-      _ = F e := by rw [hx, ← mul_assoc, ← map_mul, hf.eq]
-  refine ⟨e, isPrimitiveIdempotent_of_eq_zero_or_eq he
-    (fun h0 ↦ zero_ne_one ((map_zero φ).symm.trans (h0 ▸ he1))) fun f hf hef _ ↦ ?_, he1⟩
-  rcases h01 f hf with hf0 | hf1
-  · -- `f` is sent to `0`, so `e - f` is sent to `1`, and is `e` by minimality.
-    left
-    have := key (e - f)
-      (by rw [IsIdempotentElem, mul_sub, sub_mul, sub_mul, he.eq, hf.eq, hef, mul_comm f e, hef,
-        sub_self, sub_zero])
-      (by rw [mul_sub, he.eq, hef]) (by rw [map_sub, he1, hf0, sub_zero])
-    simpa using this
-  · exact Or.inr (key f hf hef hf1)
+variable [Finite G] [FaithfulSMul O K]
 
 /-- **Every irreducible character lies in exactly one block.** Let `O` be a commutative ring that
 embeds in `K` and `χ` the character of an irreducible representation of `G` over `K`. Exactly one
@@ -407,6 +383,7 @@ theorem blockCharacters_partition :
         (blockCharacters K (b : O[G])).Nonempty) ∧
       ∀ χ ∈ irreducibleCharacters K G,
         ∃! b : Subalgebra.center O O[G], IsBlockIdempotent b ∧ χ ∈ blockCharacters K (b : O[G]) :=
+  have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
   ⟨fun _ hb ↦ blockCharacters_nonempty K hb.isIdempotentElem hb.ne_zero,
     fun _ hχ ↦ existsUnique_isBlockIdempotent_mem_blockCharacters hχ⟩
 

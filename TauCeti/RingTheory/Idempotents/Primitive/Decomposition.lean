@@ -57,6 +57,9 @@ simple modules.
   an invariant of the ring.
 * `CompleteOrthogonalIdempotents.exists_surjective_of_isSimpleModule`: every simple module is a
   quotient of some `Aeᵢ`.
+* `TauCeti.exists_isPrimitiveIdempotent_map_eq_one`: a homomorphism out of a commutative ring
+  embedding in an Artinian one, sending every idempotent to `0` or `1`, sends some primitive
+  idempotent to `1`.
 
 ## References
 
@@ -229,5 +232,37 @@ theorem exists_completeOrthogonalIdempotents_isPrimitiveIdempotent [IsArtinianRi
     fun i ↦ isPrimitiveIdempotent_of_isIndecomposableModule (isIdempotentElem_idempotent V _) ?_⟩
   rw [Function.comp_apply, span_singleton_idempotent]
   exact hs _ (σ.symm i).property
+
+/-- **A homomorphism taking idempotents to `0` or `1` sends a primitive idempotent to `1`.** Let `A`
+be a commutative ring that embeds in an Artinian commutative ring `B`, and `φ` a ring homomorphism
+from `A` to a nontrivial ring that sends every idempotent to `0` or `1`. Then `φ` sends some
+primitive idempotent of `A` to `1`. The ring `A` itself need not be Artinian: for instance the
+center of `ℤ[G]` embeds in the center of `ℚ[G]`.
+
+Among the idempotents of `A` sent to `1`, take one, `e`, generating a minimal ideal of `B`. -/
+theorem exists_isPrimitiveIdempotent_map_eq_one {A B E : Type*} [CommRing A] [CommRing B]
+    [IsArtinianRing B] [Ring E] [Nontrivial E] {F : A →+* B} (hF : Function.Injective F)
+    (φ : A →+* E) (h01 : ∀ a, IsIdempotentElem a → φ a = 0 ∨ φ a = 1) :
+    ∃ e, IsPrimitiveIdempotent e ∧ φ e = 1 := by
+  obtain ⟨_, ⟨e, ⟨he, he1⟩, rfl⟩, hmin⟩ := IsArtinian.set_has_minimal
+    ((fun b ↦ Ideal.span {F b}) '' {b | IsIdempotentElem b ∧ φ b = 1})
+    ⟨_, 1, ⟨.one, map_one _⟩, rfl⟩
+  have key (f : A) (hf : IsIdempotentElem f) (hef : e * f = f) (hf1 : φ f = 1) : f = e := by
+    have hle : Ideal.span {F f} ≤ Ideal.span {F e} :=
+      Ideal.span_singleton_le_span_singleton.mpr ⟨F f, by rw [← map_mul, hef]⟩
+    obtain ⟨x, hx⟩ := Ideal.span_singleton_le_span_singleton.mp
+      (le_of_eq (eq_of_le_of_not_lt hle (hmin _ ⟨f, ⟨hf, hf1⟩, rfl⟩)).symm)
+    refine hF ?_
+    calc F f = F f * F e := by rw [← map_mul, mul_comm, hef]
+      _ = F e := by rw [hx, ← mul_assoc, ← map_mul, hf.eq]
+  refine ⟨e, isPrimitiveIdempotent_of_eq_zero_or_eq he
+    (fun h0 ↦ zero_ne_one ((map_zero φ).symm.trans (h0 ▸ he1))) fun f hf hef _ ↦ ?_, he1⟩
+  rcases h01 f hf with hf0 | hf1
+  · -- `f` is sent to `0`, so `e - f` is sent to `1`, and is `e` by minimality.
+    left
+    have := key (e - f) (hf.sub he (by rw [mul_comm, hef]) hef) (by rw [mul_sub, he.eq, hef])
+      (by rw [map_sub, he1, hf0, sub_zero])
+    simpa using this
+  · exact Or.inr (key f hf hef hf1)
 
 end TauCeti
