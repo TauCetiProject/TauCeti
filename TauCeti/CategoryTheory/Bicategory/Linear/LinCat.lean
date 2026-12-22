@@ -108,6 +108,12 @@ attribute [instance] Hom.additive Hom.linear
 instance : Quiver (LinCat.{w, v, u} R) where
   Hom := Hom
 
+/-- Two `1`-morphisms of `LinCat R` are equal when their underlying functors are. -/
+@[ext]
+theorem hom_ext {C D : LinCat.{w, v, u} R} {F G : C ⟶ D} (h : F.toFunctor = G.toFunctor) :
+    F = G :=
+  Hom.ext h
+
 /-- The hom-category of `LinCat R` between `C` and `D` is the full subcategory of the functor
 category `C ⥤ D` on the `R`-linear functors: a `2`-morphism `η : F ⟶ G` is a natural
 transformation `η.hom : F.toFunctor ⟶ G.toFunctor`. -/
@@ -277,7 +283,7 @@ def forget : StrictPseudofunctor (LinCat.{w, v, u} R) Cat.{v, u} :=
 theorem forget_map_injective {C D : LinCat.{w, v, u} R} :
     Function.Injective (forget.map : (C ⟶ D) → _) := by
   intro F G h
-  exact Hom.ext (congrArg Cat.Hom.toFunctor h)
+  exact hom_ext (congrArg Cat.Hom.toFunctor h)
 
 /-- Every natural transformation between `R`-linear functors is a `2`-morphism of `LinCat R`. -/
 instance forget_mapFunctor_full (C D : LinCat.{w, v, u} R) : (forget.mapFunctor C D).Full where
