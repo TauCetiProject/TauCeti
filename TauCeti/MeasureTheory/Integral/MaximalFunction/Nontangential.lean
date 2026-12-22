@@ -24,15 +24,16 @@ nontangential cone `dist y x ≤ α * ε`:
 
 `∫⁻ z, ‖k_ε z‖ₑ * ‖f (y - z)‖ₑ ∂μ ≤ (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * M f x`
 
-(`AntitoneOn.lintegral_eNorm_dilation_mul_le_of_dist_le`), where `M f` is the centred maximal
-function `TauCeti.maximalFunction`. When `ρ 0 ≠ ∞` and `∫⁻ z, ρ ‖z‖ ∂μ ≠ ∞`, finiteness of
+(`TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le`),
+where `M f` is the centred maximal function `TauCeti.maximalFunction`.
+When `ρ 0 ≠ ∞` and `∫⁻ z, ρ ‖z‖ ∂μ ≠ ∞`, finiteness of
 the shifted-profile constant `∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ` is established in
 `TauCeti.MeasureTheory.Integral.Radial.Shift`.
 
 ## Main declarations
 
-* `AntitoneOn.lintegral_eNorm_dilation_mul_le_of_dist_le`: nontangential `lintegral` bound for
-  dilated kernels in the cone `dist y x ≤ α * ε`.
+* `TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le`:
+  nontangential `lintegral` bound for dilated kernels in the cone `dist y x ≤ α * ε`.
 
 ## References
 
@@ -45,7 +46,7 @@ public section
 open MeasureTheory Metric Set Module
 open scoped ENNReal
 
-namespace AntitoneOn
+namespace TauCeti
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : ℝ → ℝ≥0∞}
@@ -58,15 +59,16 @@ measurable, then for every `ε > 0`, every `α : ℝ`, and every `y` with `dist 
 `∫⁻ z, ‖(ε ^ n)⁻¹ • k (ε⁻¹ • z)‖ₑ * ‖f (y - z)‖ₑ ∂μ ≤ (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * M f x`,
 
 where `n = finrank ℝ E`. -/
-theorem lintegral_eNorm_dilation_mul_le_of_dist_le (hρ : AntitoneOn ρ (Ici 0))
-    (hk : ∀ᵐ z ∂μ, ‖k z‖ₑ ≤ ρ ‖z‖) (hf : AEMeasurable (fun z => ‖f z‖ₑ) μ)
+theorem lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le
+    (hρ : AntitoneOn ρ (Ici 0)) (hk : ∀ᵐ z ∂μ, ‖k z‖ₑ ≤ ρ ‖z‖)
+    (hf : AEMeasurable (fun z => ‖f z‖ₑ) μ)
     {x y : E} {α ε : ℝ} (hε : 0 < ε) (hdist : dist y x ≤ α * ε) :
     ∫⁻ z, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • z)‖ₑ * ‖f (y - z)‖ₑ ∂μ ≤
-      (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * TauCeti.maximalFunction μ f x := by
+      (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x := by
   -- Handle the infinite-mass case first so the translated kernel is a.e. finite.
   by_cases hmass : ∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ = ∞
   · rw [hmass]
-    by_cases hM : TauCeti.maximalFunction μ f x = 0
+    by_cases hM : maximalFunction μ f x = 0
     · have hf0' : ∀ᵐ z ∂μ, ‖f (y - z)‖ₑ = 0 :=
         (Measure.measurePreserving_sub_left μ y).quasiMeasurePreserving.ae
           (TauCeti.ae_enorm_eq_zero_of_maximalFunction_eq_zero hf hM)
@@ -103,7 +105,7 @@ theorem lintegral_eNorm_dilation_mul_le_of_dist_le (hρ : AntitoneOn ρ (Ici 0))
       ENNReal.ofReal_toReal hw]
     congr 3; abel_nf
   rw [hshift]
-  exact TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction
+  exact lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction
     (hρ'_anti.antitoneOn _) hk₀ hf x hε
 
-end AntitoneOn
+end TauCeti
