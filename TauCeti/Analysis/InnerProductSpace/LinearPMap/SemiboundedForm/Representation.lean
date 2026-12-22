@@ -79,9 +79,10 @@ theorem denseRange_toFormSpace_domain_operator (hq : q.IsClosed)
     exact ⟨x, neg_injective (by simpa [neg_smul, sub_eq_add_neg, add_comm] using hx)⟩
   have h := hw _ (LinearMap.mem_range_self (toFormSpaceOfLE (q.domain_operator_le hd) hα) x)
   rw [toFormSpaceOfLE_apply, inner_toFormSpace, shiftedInner_def, form_eq_inner_operator] at h
+  have hu' : ⟪(u : H), (u : H)⟫_𝕜 = ⟪q.operator hd x + (α : 𝕜) • (x : H), (u : H)⟫_𝕜 := by
+    rw [hx]
   have hu : ⟪(u : H), (u : H)⟫_𝕜 = 0 := by
-    nth_rw 1 [← hx]
-    rw [inner_add_left, inner_smul_left, conj_ofReal]
+    rw [hu', inner_add_left, inner_smul_left, conj_ofReal]
     exact h
   have hu0 : u = 0 := Subtype.ext (inner_self_eq_zero.1 hu)
   rw [hu0, _root_.map_zero]
@@ -117,11 +118,28 @@ private theorem exists_isAdmissibleShift_and :
   · linarith [le_max_left (-γ) (-γ')]
   · linarith [le_max_right (-γ) (-γ')]
 
+/-- Convergence in a form space implies convergence of the underlying vectors. -/
+private theorem tendsto_coe_of_tendsto_toFormSpace {ι : Type*} {l : Filter ι} {α : ℝ}
+    (hα : q.IsAdmissibleShift α) {f : ι → q.domain} {u : q.domain}
+    (hf : Tendsto (fun n ↦ q.toFormSpace hα (f n)) l (𝓝 (q.toFormSpace hα u))) :
+    Tendsto (fun n ↦ (f n : H)) l (𝓝 (u : H)) := by
+  have hi := ((q.inclusion hα).continuous.tendsto _).comp hf
+  rw [inclusion_toFormSpace] at hi
+  exact hi.congr fun n ↦ q.inclusion_toFormSpace hα _
+
 section
 
 variable (hq : q.IsClosed) (hq' : q'.IsClosed)
   (hd : Dense (q.domain : Set H)) (hd' : Dense (q'.domain : Set H))
   (h : q.operator hd = q'.operator hd')
+
+include h in
+/-- Two forms representing the same operator agree on the domain of the operator. -/
+private theorem form_eq_form_of_operator_eq (x : (q.operator hd).domain)
+    (hx : (x : H) ∈ q'.domain) {v : q.domain} {v' : q'.domain} (hv : (v : H) = v') :
+    q.form ⟨x, q.domain_operator_le hd x.property⟩ v = q'.form ⟨x, hx⟩ v' := by
+  rw [q.form_eq_inner_operator hd x, q'.form_eq_inner_operator hd' ⟨x, h ▸ x.property⟩,
+    LinearPMap.congr_fun h x.property (h ▸ x.property), hv]
 
 include hq hq' h in
 /-- If `q` and `q'` represent the same operator, then a vector of the domain of `q` lies in that of
@@ -142,9 +160,8 @@ private theorem exists_tendsto_toFormSpace {α : ℝ} (hα : q.IsAdmissibleShift
   have hnorm (x : (q.operator hd).domain) : ‖J x‖ = ‖J' x‖ := by
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
     rw [toFormSpaceOfLE_apply, toFormSpaceOfLE_apply, norm_toFormSpace_sq, norm_toFormSpace_sq,
-      q.form_eq_inner_operator hd x,
-      q'.form_eq_inner_operator hd' ⟨x, h ▸ x.property⟩,
-      LinearPMap.congr_fun h x.property (h ▸ x.property)]
+      form_eq_form_of_operator_eq hd hd' h x (hle x.property)
+        (v := ⟨x, q.domain_operator_le hd x.property⟩) (v' := ⟨x, hle x.property⟩) rfl]
   obtain ⟨y, hy, hyu⟩ := mem_closure_iff_seq_limit.1
     (denseRange_toFormSpace_domain_operator hq hd hα (q.toFormSpace hα u))
   choose s hs using hy
@@ -164,29 +181,23 @@ private theorem exists_tendsto_toFormSpace {α : ℝ} (hα : q.IsAdmissibleShift
     hw.congr fun n ↦ toFormSpaceOfLE_apply hle hα' (s n)
   refine ⟨s, u', ?_, hs₀, hw'⟩
   -- Both limits are the limit of `s n` in `H`.
-  have h₁ : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 u') := by
-    have hi := ((q'.inclusion hα').continuous.tendsto _).comp hw'
-    rw [inclusion_toFormSpace] at hi
-    exact hi.congr fun n ↦ q'.inclusion_toFormSpace hα' _
-  have h₂ : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 u) := by
-    have hi := ((q.inclusion hα).continuous.tendsto _).comp hs₀
-    rw [inclusion_toFormSpace] at hi
-    exact hi.congr fun n ↦ q.inclusion_toFormSpace hα _
-  exact tendsto_nhds_unique h₁ h₂
+  exact tendsto_nhds_unique (tendsto_coe_of_tendsto_toFormSpace hα' hw')
+    (tendsto_coe_of_tendsto_toFormSpace hα hs₀)
+
+include hq hq' h in
+/-- If `q` and `q'` represent the same operator, then the domain of `q` lies in that of `q'`. -/
+private theorem domain_le_of_operator_eq : q.domain ≤ q'.domain := fun x hx ↦ by
+  obtain ⟨α, hα, hα'⟩ := exists_isAdmissibleShift_and (q := q) (q' := q')
+  obtain ⟨-, u', hu', -⟩ := exists_tendsto_toFormSpace hq hq' hd hd' h hα hα' ⟨x, hx⟩
+  have hx' := u'.property
+  rwa [hu'] at hx'
 
 include hq hq' h in
 /-- A closed form is determined by the operator it represents (Kato, Chapter VI, Theorem 2.7). -/
 theorem eq_of_operator_eq : q = q' := by
   obtain ⟨α, hα, hα'⟩ := exists_isAdmissibleShift_and (q := q) (q' := q')
-  have hle : q.domain ≤ q'.domain := fun x hx ↦ by
-    obtain ⟨-, u', hu', -⟩ := exists_tendsto_toFormSpace hq hq' hd hd' h hα hα' ⟨x, hx⟩
-    have hx' := u'.property
-    rwa [hu'] at hx'
-  have hle' : q'.domain ≤ q.domain := fun x hx ↦ by
-    obtain ⟨-, u', hu', -⟩ := exists_tendsto_toFormSpace hq' hq hd' hd h.symm hα' hα ⟨x, hx⟩
-    have hx' := u'.property
-    rwa [hu'] at hx'
-  refine ext_of_form_eq (le_antisymm hle hle') fun u v u' v' hu hv ↦ ?_
+  refine ext_of_form_eq (le_antisymm (domain_le_of_operator_eq hq hq' hd hd' h)
+    (domain_le_of_operator_eq hq' hq hd' hd h.symm)) fun u v u' v' hu hv ↦ ?_
   obtain ⟨s, u₁, hu₁, hs, hs'⟩ := exists_tendsto_toFormSpace hq hq' hd hd' h hα hα' u
   obtain ⟨t, v₁, hv₁, ht, ht'⟩ := exists_tendsto_toFormSpace hq hq' hd hd' h hα hα' v
   obtain rfl : u₁ = u' := Subtype.ext (hu₁.trans hu)
@@ -198,8 +209,7 @@ theorem eq_of_operator_eq : q = q' := by
   refine tendsto_nhds_unique (((hB q hα).tendsto (_, _)).comp (hs.prodMk_nhds ht))
     ((((hB q' hα').tendsto (_, _)).comp (hs'.prodMk_nhds ht')).congr fun n ↦ ?_)
   simp only [Function.comp_apply, formCLM_toFormSpace]
-  rw [q.form_eq_inner_operator hd (s n), q'.form_eq_inner_operator hd' ⟨s n, h ▸ (s n).property⟩,
-    LinearPMap.congr_fun h (s n).property (h ▸ (s n).property)]
+  exact (form_eq_form_of_operator_eq hd hd' h (s n) _ rfl).symm
 
 include hq hq' in
 /-- **A closed form is determined by its operator** (uniqueness in the representation theorem; Kato,
