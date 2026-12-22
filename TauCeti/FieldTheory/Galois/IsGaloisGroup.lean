@@ -94,6 +94,6 @@ theorem comap_toAlgAut_fixingSubgroup_fieldRange {Γ K L Ω : Type*} [Group Γ] 
       fixingSubgroup Γ (Set.range (algebraMap L Ω)) := by
   ext g
   simp [mem_fixingSubgroup_iff, IntermediateField.mem_fixingSubgroup_iff,
-    AlgHom.mem_fieldRange, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]
+    MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]
 
 end TauCeti

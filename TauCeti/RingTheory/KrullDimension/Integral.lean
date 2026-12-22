@@ -136,8 +136,8 @@ theorem _root_.Ideal.exists_isMaximal_height_add_one_le_of_ringEquiv_quotient
   let Nq : Ideal (T ⧸ Ideal.span {g}) := N.map (Ideal.Quotient.mk _)
   have : Nq.IsMaximal := Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
     (by simpa [Ideal.mk_ker, Ideal.span_singleton_le_iff_mem] using hgN)
-  let Nb : Ideal S := Nq.comap e
-  have : Nb.IsMaximal := Ideal.comap_isMaximal_of_surjective e e.surjective
+  let Nb : Ideal S := Nq.comap (e : S →+* T ⧸ Ideal.span {g})
+  have : Nb.IsMaximal := Ideal.comap_isMaximal_of_surjective _ e.surjective
   refine ⟨Nb.under R, Ideal.isMaximal_under_of_isIntegral_of_isMaximal Nb, ?_⟩
   rw [← Nb.height_eq_height_under_of_isIntegral_of_hasGoingDown, RingEquiv.height_comap]
   exact Ideal.height_map_quotientMk_span_singleton_add_one_le hg N hgN

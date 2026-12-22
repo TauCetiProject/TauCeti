@@ -39,6 +39,8 @@ would duplicate Mathlib's instance.
 
 * `ContinuousLinearMap.isLeast_ringOpNorm`: if a uniform bound exists, the operator norm is the
   least one.
+* `ContinuousLinearMap.ringOpNorm_le_iff_lipschitzWith`: for a map with a uniform bound, an
+  operator-norm bound `K` is the same as being `K`-Lipschitz.
 * `TauCeti.NormedRing.IsTate.bound_of_continuous`: over Tate scalars every continuous linear map
   between seminormed modules with contractive scalar actions has a uniform bound.
 * `ContinuousLinearMap.le_ringOpNorm`: `‖f x‖ ≤ ‖f‖ * ‖x‖` over Tate scalars.
@@ -84,7 +86,7 @@ theorem bound_of_forall_norm_lt (ϖ : PseudoUniformizer R) (f : 𝓕)
     {δ B : ℝ} (k : ℤ) (hδ : ‖(ϖ.unit : R)‖ ^ k < δ)
     (hf : ∀ x : E, ‖x‖ < δ → ‖f x‖ ≤ B) (x : E) :
     ‖f x‖ ≤ B * (‖(ϖ.unit : R)‖ ^ (k + 1))⁻¹ * ‖x‖ := by
-  have hB := nonneg_of_forall_norm_lt f ((zpow_pos ϖ.norm_pos k).trans hδ) hf
+  have hB := nonneg_of_forall_norm_lt ((zpow_pos ϖ.norm_pos k).trans hδ) hf
   set r := ‖(ϖ.unit : R)‖
   have hr0 : 0 < r := ϖ.norm_pos
   rcases eq_or_ne ‖x‖ 0 with hx | hx
@@ -227,6 +229,20 @@ theorem ringOpNorm_eq_of_bounds {f : E →SL[σ] F} {M : ℝ} (hM₀ : 0 ≤ M)
     ((le_csInf_iff ringOpNorm_bounds_bddBelow ⟨M, hM₀, h_above⟩).mpr
       fun N ⟨hN₀, hN⟩ ↦ h_below N hN₀ hN)
 
+/-- A `K`-Lipschitz map has operator norm at most `K`. -/
+theorem ringOpNorm_le_of_lipschitzWith (f : E →SL[σ] F) {K : NNReal} (hf : LipschitzWith K f) :
+    ‖f‖ ≤ K :=
+  ringOpNorm_le_bound f K.val_nonneg fun x ↦ hf.norm_le_mul (map_zero f) x
+
+/-- A map with some uniform bound has operator norm at most `K` exactly when it is
+`K`-Lipschitz. -/
+theorem ringOpNorm_le_iff_lipschitzWith (f : E →SL[σ] F) (h : ∃ C, ∀ x, ‖f x‖ ≤ C * ‖x‖)
+    {K : NNReal} : ‖f‖ ≤ K ↔ LipschitzWith K f :=
+  ⟨fun hK ↦ by
+      simpa using AddMonoidHomClass.lipschitz_of_bound f K fun x ↦
+        (le_ringOpNorm_of_exists_bound f h x).trans (mul_le_mul_of_nonneg_right hK (norm_nonneg x)),
+    ringOpNorm_le_of_lipschitzWith f⟩
+
 /-- The norm of the `0` operator is `0`. -/
 @[simp]
 theorem ringOpNorm_zero : ‖(0 : E →SL[σ] F)‖ = 0 :=
@@ -311,7 +327,7 @@ theorem ringOpNorm_le_of_forall_norm_lt (ϖ : PseudoUniformizer R) (f : E →L[R
     {δ B : ℝ} (k : ℤ) (hδ : ‖(ϖ.unit : R)‖ ^ k < δ)
     (hf : ∀ x : E, ‖x‖ < δ → ‖f x‖ ≤ B) :
     ‖f‖ ≤ B * (‖(ϖ.unit : R)‖ ^ (k + 1))⁻¹ := by
-  have hB := nonneg_of_forall_norm_lt f ((zpow_pos ϖ.norm_pos k).trans hδ) hf
+  have hB := nonneg_of_forall_norm_lt ((zpow_pos ϖ.norm_pos k).trans hδ) hf
   exact f.ringOpNorm_le_bound (by positivity)
     (ϖ.bound_of_forall_norm_lt f k hδ hf)
 

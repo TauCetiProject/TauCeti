@@ -39,7 +39,8 @@ into a unital C⋆-algebra in which `φ 1` has finite spectrum.
   (`CompletelyPositiveMap.submatrix_map_one`).
 * `CompletelyPositiveMap.compression`: the compression `T ↦ (⟪e i, T e j⟫)ᵢⱼ` of `B(H)` by a finite
   family of vectors, which is the map `T ↦ V⋆TV` for `V x = Σ xᵢ eᵢ`. It is unital when the family
-  is orthonormal (`CompletelyPositiveMap.compression_map_one`), and its normalized trace is
+  is orthonormal (`CompletelyPositiveMap.compression_map_one`), and then it is a contraction
+  (`CompletelyPositiveMap.norm_compression_apply_le`). Its normalized trace is
   `n⁻¹ Σᵢ ⟪eᵢ, T eᵢ⟫` (`CompletelyPositiveMap.normalizedTrace_compression`). For an orthonormal
   basis of the range `K` of a finite-rank projection `P` this is the compression `T ↦ PTP`, and
   its normalized trace is `Tr(TP) / Tr(P)`, the trace of `T` compressed to `K` divided by `dim K`
@@ -72,6 +73,7 @@ public section
 noncomputable section
 
 open scoped CStarAlgebra InnerProductSpace ComplexOrder Matrix
+open scoped WithCStarModule
 open CStarMatrix (ofMatrix)
 
 namespace CompletelyPositiveMap
@@ -269,6 +271,12 @@ theorem compression_map_one [DecidableEq n] {e : n → H} (he : Orthonormal ℂ 
     compression e 1 = 1 := by
   ext i j
   rw [compression_apply, one_apply_eq_self, orthonormal_iff_ite.mp he i j, CStarMatrix.one_apply]
+
+/-- The compression by an orthonormal family is a contraction: `‖(⟪e i, T e j⟫)ᵢⱼ‖ ≤ ‖T‖`. -/
+theorem norm_compression_apply_le {e : n → H} (he : Orthonormal ℂ e) (T : H →L[ℂ] H) :
+    ‖compression e T‖ ≤ ‖T‖ := by
+  classical
+  exact CompletelyPositiveMapClass.norm_map_le_of_map_one (compression e) (compression_map_one he) T
 
 /-- The normalized trace of the compression `(⟪e i, T e j⟫)ᵢⱼ` is `n⁻¹ Σᵢ ⟪e i, T e i⟫`. For an
 orthonormal basis of the range of a finite-rank projection `P` this is `Tr(TP) / Tr(P)`. -/

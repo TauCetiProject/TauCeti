@@ -65,6 +65,8 @@ The extension of the zero module is zero by the `Subsingleton` instances of
 
 ## Main results
 
+* `TauCeti.BalancedExtension.map_eq_lTensor`: the map induced by `g` is
+  `TauCeti.BalancedTensorProduct.lTensor`, the tensor product of `S` with `g`.
 * `TauCeti.BalancedExtension.map_surjective`: extension of scalars preserves surjections.
 * `TauCeti.BalancedExtension.map_comp_map_of_comp_eq_id`,
   `TauCeti.BalancedExtension.map_map_of_comp_eq_zero`: extension of scalars preserves retractions
@@ -348,6 +350,14 @@ theorem map_tmul (g : P →ₗ[R] P') (s : S) (p : P) : map f g (tmul f s p) = t
 theorem map_id : map f (LinearMap.id : P →ₗ[R] P) = LinearMap.id :=
   hom_ext fun p ↦ by simp
 
+/-- Extension of scalars acts on maps by tensoring on the left with `S`. -/
+theorem map_eq_lTensor (g : P →ₗ[R] P') :
+    ⇑(map f g) = BalancedTensorProduct.lTensor ℤ (Scalars f) g := by
+  funext x
+  induction x using induction_on with
+  | tmul s p => rw [map_tmul, tmul_def, tmul_def, BalancedTensorProduct.lTensor_tmul]
+  | add x y hx hy => rw [_root_.map_add, _root_.map_add, hx, hy]
+
 theorem map_comp (g : P →ₗ[R] P') (g' : P' →ₗ[R] P'') :
     map f (g'.comp g) = (map f g').comp (map f g) :=
   hom_ext fun p ↦ by simp
@@ -472,6 +482,14 @@ theorem smul_tmul' {C : Type*} [SMul C S] [SMul C (BalancedExtension f P)]
     c • tmul f s p = tmul f (c • s) p := by
   rw [tmul_eq_smul_one_tmul, ← smul_assoc, ← tmul_eq_smul_one_tmul]
 
+/-- Scalars from a commutative semiring `k` over which `φ : R → S` is a homomorphism of algebras
+move from the second factor of `S ⊗_R P` to the first. -/
+theorem tmul_smul' {k : Type*} [CommSemiring k] [Algebra k R] [Algebra k S] [Module k P]
+    [IsScalarTower k R P] {φ : R →ₐ[k] S} (s : S) (c : k) (p : P) :
+    tmul (RingHomClass.toRingHom φ) s (c • p) = tmul (RingHomClass.toRingHom φ) (c • s) p := by
+  rw [← algebraMap_smul R c p, tmul_smul, RingHom.coe_coe, AlgHom.commutes, ← Algebra.commutes,
+    ← Algebra.smul_def]
+
 variable (A : Type*) [CommSemiring A] [Algebra A S]
 
 variable (f P) in
@@ -580,6 +598,19 @@ theorem cancelBaseChange_comp_map {P' : Type*} [AddCommGroup P'] [Module R P'] (
   induction x using induction_on with
   | tmul s p => simp
   | add x y hx hy => rw [tmul_add, _root_.map_add, _root_.map_add, hx, hy]
+
+variable {f g} in
+/-- `T`-linear maps out of `T ⊗_S (S ⊗_R P)` agree once they agree on the tensors `1 ⊗ (1 ⊗ p)`. -/
+-- Above the priority of `hom_ext`, so that `ext` reduces to the tensors `1 ⊗ (1 ⊗ p)` instead of
+-- stopping at the tensors `1 ⊗ y` with `y : S ⊗_R P`.
+@[ext (high + 1)]
+theorem hom_ext₂ {M : Type*} [AddCommGroup M] [Module T M]
+    {φ ψ : BalancedExtension g (BalancedExtension f P) →ₗ[T] M}
+    (h : ∀ p, φ (tmul g 1 (tmul f 1 p)) = ψ (tmul g 1 (tmul f 1 p))) : φ = ψ :=
+  hom_ext fun y ↦ by
+    induction y using induction_on with
+    | tmul s p => rw [tmul_eq_smul_one_tmul s p, one_tmul_smul, map_smul, map_smul, h]
+    | add x y hx hy => rw [tmul_add, _root_.map_add, _root_.map_add, hx, hy]
 
 end Composition
 
@@ -713,7 +744,7 @@ noncomputable def basis {ι : Type*} (b : Module.Basis ι R P) :
       ext i
       simp only [e, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
         LinearEquiv.coe_addEquiv_apply, Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_apply,
-        Finsupp.smul_apply, tmul_def,
+        smul_apply, tmul_def,
         BalancedTensorProduct.finsuppScalarRight_tmul_apply, Scalars.op_smul_of,
         AddEquiv.symm_apply_apply, smul_eq_mul, mul_assoc]
     | add x y hx hy => simp only [smul_add, _root_.map_add, hx, hy]

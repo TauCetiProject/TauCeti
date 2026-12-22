@@ -30,7 +30,9 @@ Frobenius element `g ∈ Gal(PadicAlgCl p / K)` for `p ^ f` on `𝒪[PadicAlgCl 
 (`TauCeti.PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius`); here the residue field of `K`
 has `p ^ f` elements (`TauCeti.natCard_residueField_eq_pow_inertiaDegree`).
 
-We also record the shared root-of-unity criterion (`TauCeti.PadicAlgCl.isFrob_of_smul_rootOfUnity`),
+We also record the norm characterization of Frobenius elements
+(`TauCeti.PadicAlgCl.isFrob_iff`), the shared root-of-unity criterion
+(`TauCeti.PadicAlgCl.isFrob_of_smul_rootOfUnity`),
 inertia membership for automorphisms fixing `K^{ur}`
 (`TauCeti.PadicAlgCl.mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one`),
 and density of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}` in `K.fixingSubgroup`
@@ -73,6 +75,15 @@ theorem mem_decompositionGroup {Γ : Type*} [Group Γ] [MulSemiringAction Γ (Pa
   ext x
   simp only [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
     PadicAlgCl.mem_integerValuationSubring, IsIsometricSMul.norm_smul]
+
+/-- An element `σ` of a group acting isometrically on `PadicAlgCl p` is a `q`-Frobenius element
+for `𝒪[PadicAlgCl p]` if and only if `‖σ • x - x ^ q‖ < 1` whenever `‖x‖ ≤ 1`. -/
+theorem isFrob_iff {Γ : Type*} [Group Γ] [MulSemiringAction Γ (PadicAlgCl p)]
+    [IsIsometricSMul Γ (PadicAlgCl p)] {q : ℕ} {σ : Γ} :
+    (PadicAlgCl.integerValuationSubring p).IsFrob Γ q σ ↔
+      ∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ‖σ • x - x ^ q‖ < 1 := by
+  simp only [ValuationSubring.isFrob_iff, mem_decompositionGroup, true_and,
+    PadicAlgCl.mem_integerValuationSubring, PadicAlgCl.mem_nonunits_integerValuationSubring]
 
 /-- An isometric ring automorphism `σ ∈ Γ` of `PadicAlgCl p` that acts as `ζ ↦ ζ ^ q` on every
 root of unity `ζ` of order dividing `(p ^ f) ^ m - 1` (for some `f ≠ 0`) is a Frobenius element

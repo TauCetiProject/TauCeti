@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -41,6 +42,8 @@ one factor after the other.
 * `Matrix.transpose_map_mul_mul_mul` — `((M N) ^ σ)ᵀ Q (M N) = (N ^ σ)ᵀ ((M ^ σ)ᵀ Q M) N`.
 * `Matrix.det_transpose_map_mul_mul_mul` — for a ring endomorphism `σ` of a commutative ring, the
   change of basis `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+* `Matrix.det_star_mul_map_mul`: for a square matrix `g` over a commutative star ring and a ring
+  homomorphism `f`, the congruence determinant `det (g* f(J) g) = det g · conj(det g) · f(det J)`.
 * `Matrix.det_conjTranspose_fromCols_mul_mul_add_fromBlocks`: over a commutative star ring, a
   change of basis `k ↦ k C` in a Gram matrix `(k | p)ᴴ J (k | p)` with an added block multiplies
   its determinant by `star (det C) · det C`.
@@ -54,6 +57,8 @@ one factor after the other.
   similitude groups under multiplication and inversion.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
   a similitude `M J Mᵀ = r J` with unit multiplier satisfies `Mᵀ J M = r J`.
+* `TauCeti.transpose_smul_transpose_inv_mul_inv_mul_eq_smul`: the contragredient twisted by `θ`
+  scales the inverse Gram matrix by `μ⁻¹ θ²`.
 * `Matrix.smul_transpose_map_mul_mul_mul_eq` and
   `Matrix.smul_transpose_map_mul_mul_eq_of_mul_eq_one`: twisted similitudes
   `a • (g ^ σ)ᵀ Q g = e • Q'` between Gram matrices, possibly on different index types, compose,
@@ -154,6 +159,15 @@ theorem det_transpose_map_mul_mul_mul {m n R S : Type*} [Fintype m] [Fintype n] 
   rw [← RingHom.coe_coe σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
     RingHom.map_det, RingHom.mapMatrix_apply]
 
+/-- The congruence `g* f(J) g` of the image of a matrix `J` under a ring homomorphism `f` by a
+square matrix `g` has determinant `det g · conj(det g) · f(det J)`. -/
+theorem det_star_mul_map_mul {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [StarRing R] [CommRing S] (f : S →+* R) (g : Matrix n n R) (J : Matrix n n S) :
+    (star g * J.map f * g).det = g.det * star g.det * f J.det := by
+  rw [det_mul, det_mul, star_eq_conjTranspose, det_conjTranspose, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det]
+  ring
+
 /-- **Change of basis in a Gram matrix with an added block.** For `F = k C` with `C` square, the
 Gram matrix `(F | p)ᴴ J (F | p)` with `d` added on the block of `p` has determinant
 `star (det C) · det C` times that of `(k | p)ᴴ J (k | p)` with `d` added. -/
@@ -243,6 +257,23 @@ theorem transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul [DecidableEq n]
         simp only [← Matrix.mul_assoc, hJ, Matrix.neg_mul, Matrix.one_mul, neg_neg]
     _ = (r : R) • J := by
         rw [hJM, Matrix.mul_smul, Matrix.mul_one, neg_smul, neg_neg]
+
+/-- If a similitude `r` has multiplier `μ` for the Gram matrix `J`, its contragredient twisted
+by `θ` scales `J⁻¹` by `μ⁻¹ θ²`. The identity uses the totalized inverse for singular matrices. -/
+theorem _root_.TauCeti.transpose_smul_transpose_inv_mul_inv_mul_eq_smul {n R : Type*}
+    [Fintype n] [DecidableEq n] [CommRing R] {r J : Matrix n n R} {μ : Rˣ} (θ : R)
+    (h : rᵀ * J * r = (μ : R) • J) :
+    (θ • r⁻¹ᵀ)ᵀ * J⁻¹ * (θ • r⁻¹ᵀ) = (((μ⁻¹ : Rˣ) : R) * θ ^ 2) • J⁻¹ := by
+  by_cases hJ : IsUnit J.det
+  · have hinv := congrArg (fun M : Matrix n n R => M⁻¹) h
+    simp only [Matrix.mul_inv_rev, ← transpose_nonsing_inv, ← Matrix.mul_assoc] at hinv
+    rw [← Units.smul_def, inv_smul' J μ hJ, Units.smul_def] at hinv
+    calc
+      _ = θ ^ 2 • (r⁻¹ * J⁻¹ * r⁻¹ᵀ) := by
+        simp only [transpose_smul, transpose_transpose, Matrix.smul_mul, Matrix.mul_smul,
+          smul_smul, pow_two]
+      _ = _ := by rw [hinv, smul_smul, mul_comm]
+  · simp [nonsing_inv_apply_not_isUnit J hJ]
 
 section Twisted
 

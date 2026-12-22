@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # The characteristic function of a measure with a density
@@ -29,11 +30,16 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 
 ## Main results
 
+* `MeasureTheory.AEMeasurable.charFun_withDensity_ofReal`: the characteristic function for an
+  almost everywhere nonnegative measurable real density against an arbitrary measure.
 * `MeasureTheory.charFun_withDensity_eq_fourier`: the characteristic function of a measure with a
   density is the Fourier integral of the density at `-(2π)⁻¹ • t`.
 * `MeasureTheory.memLp_charFun_withDensity_two`: a finite measure with a square-integrable density
   has a square-integrable characteristic function.
 * `MeasureTheory.memLp_charFun_withDensity_two_of_ae_le`: the same for a bounded density.
+
+The real-density identity is adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/RandomFields/Spectral.lean`.
 
 ## References
 
@@ -44,9 +50,20 @@ function `φⁿ` whose square `|φ|²ⁿ` is integrable.
 public section
 
 open Complex
-open scoped ENNReal FourierTransform NNReal Real
+open scoped ENNReal FourierTransform NNReal Real RealInnerProductSpace
 
 namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E] [Inner ℝ E]
+
+/-- The characteristic function of `F` with an almost everywhere nonnegative measurable real
+density `k` is the Fourier integral of `k` against `F`. -/
+theorem AEMeasurable.charFun_withDensity_ofReal {F : Measure E} {k : E → ℝ}
+    (hk : AEMeasurable k F) (hk0 : ∀ᵐ ω ∂F, 0 ≤ k ω) (t : E) :
+    charFun (F.withDensity fun ω ↦ ENNReal.ofReal (k ω)) t =
+      ∫ ω, (k ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F := by
+  rw [charFun_apply, TauCeti.MeasureTheory.integral_withDensity_ofReal hk hk0]
+  simp_rw [Complex.real_smul]
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {g : V → ℝ≥0∞}
@@ -82,7 +99,7 @@ theorem memLp_charFun_withDensity_two (hg : AEMeasurable g)
       fun t ↦ 𝓕 (fun x ↦ ((g x).toReal : ℂ)) ((-(2 * π))⁻¹ • t) := by
     ext t
     rw [charFun_withDensity_eq_fourier hg (ae_lt_top' hg hlt), inv_neg]
-  rw [heq, memLp_iff, Measure.eLpNorm_comp_inv_smul volume _ hc]
+  rw [heq, memLp_iff_eLpNorm_of_ne_zero two_ne_zero, Measure.eLpNorm_comp_inv_smul volume _ hc]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hF.eLpNorm_lt_top
 
 /-- A measure `volume.withDensity g` with an almost everywhere bounded density has a

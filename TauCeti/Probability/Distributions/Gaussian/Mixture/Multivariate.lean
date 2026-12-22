@@ -303,8 +303,8 @@ positive-weight components has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_multivariateGaussianMixtureMeasure
     (hS : ∀ k, 0 < p.weights k → (S k).PosDef)
     (hX : HasLaw X (multivariateGaussianMixtureMeasure p m S) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_multivariateGaussianMixturePDF p m S).aemeasurable
-    (by rwa [multivariateGaussianMixtureMeasure_eq_withDensity hS] at hX)
+  HasLaw.hasPDF (by rwa [multivariateGaussianMixtureMeasure_eq_withDensity hS] at hX)
+    (measurable_multivariateGaussianMixturePDF p m S).aemeasurable
 
 /-- The canonical pdf of such a random vector agrees almost everywhere with the mixture
 density. -/
@@ -312,8 +312,8 @@ theorem pdf_eq_multivariateGaussianMixturePDF_of_hasLaw_multivariateGaussianMixt
     (hS : ∀ k, 0 < p.weights k → (S k).PosDef)
     (hX : HasLaw X (multivariateGaussianMixtureMeasure p m S) P) :
     pdf X P volume =ᵐ[volume] multivariateGaussianMixturePDF p m S :=
-  pdf_eq_of_hasLaw_withDensity (measurable_multivariateGaussianMixturePDF p m S).aemeasurable
-    (by rwa [multivariateGaussianMixtureMeasure_eq_withDensity hS] at hX)
+  HasLaw.pdf_eq (by rwa [multivariateGaussianMixtureMeasure_eq_withDensity hS] at hX)
+    (measurable_multivariateGaussianMixturePDF p m S).aemeasurable
 
 /-! ### Integration and transforms -/
 

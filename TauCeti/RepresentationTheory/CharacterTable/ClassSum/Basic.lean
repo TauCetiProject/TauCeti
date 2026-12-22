@@ -41,17 +41,17 @@ theorem classSum_eq_sum {k : Type*} [Semiring k] (C : ConjClasses G) :
 @[simp]
 theorem classSum_coeff {k : Type*} [Semiring k] (C : ConjClasses G) (g : G) :
     (classSum k C).coeff g = if ConjClasses.mk g = C then 1 else 0 := by
-  rw [classSum_eq_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [classSum_eq_sum, MonoidAlgebra.coeff_sum, sum_apply]
   simp only [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hg : ConjClasses.mk g = C
   · rw [ite_eq_left hg,
       Finset.sum_eq_single (⟨g, ConjClasses.mem_carrier_iff_mk_eq.mpr hg⟩ : C.carrier)]
     · simp
-    · exact fun b _ hb => ite_eq_right fun h => hb (Subtype.ext h)
+    · exact fun b _ hb => ite_eq_right fun h => hb (Subtype.ext h.symm)
     · simp
   · rw [ite_eq_right hg]
     refine Finset.sum_eq_zero fun c _ => ite_eq_right fun h => hg ?_
-    rw [← h]
+    rw [h]
     exact ConjClasses.mem_carrier_iff_mk_eq.mp c.property
 
 omit [Fintype G] [DecidableEq G] in
@@ -101,7 +101,7 @@ theorem classSum_mk_of_mem_center (k : Type*) [Semiring k] {g : G} (hg : g ∈ S
   ext x
   simp only [classSum_coeff, ConjClasses.mk_eq_mk_iff_isConj, MonoidAlgebra.of_apply,
     MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  exact if_congr ⟨fun h => (h.eq_of_right_mem_center hg).symm, fun h => h ▸ IsConj.refl x⟩
+  exact if_congr ⟨fun h => h.eq_of_right_mem_center hg, fun h => h ▸ IsConj.refl x⟩
     rfl rfl
 
 /-- The class sum of the conjugacy class of `1` is the unit of the group algebra: that class is the
@@ -111,7 +111,7 @@ theorem classSum_mk_one (k : Type*) [Semiring k] :
     classSum k (ConjClasses.mk (1 : G)) = 1 := by
   ext g
   simp [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-    ConjClasses.mk_eq_mk_iff_isConj, eq_comm]
+    ConjClasses.mk_eq_mk_iff_isConj]
 
 /-- Every class sum lies in the center of the group algebra. -/
 theorem classSum_mem_center (k : Type*) [CommSemiring k] (C : ConjClasses G) :

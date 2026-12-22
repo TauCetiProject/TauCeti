@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a PSS plane and their Sobolev embedding
@@ -43,6 +45,16 @@ with that cutoff is at most the `W^{1,2}` one
 `1` this gives the **far-end transfer on `W^{1,p}`**
 (`TauCeti.Floer.PSSPlane.farEndTransferW1p`), for `2 ≤ p < ∞`.
 
+Conversely, `Lᵖ` norms of orthonormal jets on the end are read in the end lift
+(`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). Beyond the height `0` the
+weighted conformal scale lies between `1` and `2π`, so beyond a height `T ≥ 0` the
+`Lᵖ(ℂ, ρ ds dt)` norm of the orthonormal jet of a map `f` is at most `2π (2π + 2)` times the `Lᵖ`
+norm on the strip of the jet of `f ∘ φ` beyond `T`, for `1 ≤ p < ∞`.
+Off the disc `|w| ≤ e^{2π T}` a point lies beyond the height `T` of the end
+(`TauCeti.Floer.PSSPlane.lt_fst_endLiftCoord_of_exp_lt_norm`), so for `1 ≤ p` the
+`Lᵖ(ℂ, ρ ds dt)` norm of a function is at most the sum of its norms on that disc and beyond the
+height `T` (`TauCeti.Floer.PSSPlane.eLpNorm_le_indicator_disc_add_indicator_end`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Appendix B.1,
@@ -72,12 +84,8 @@ theorem hasBoundedGeometry_cylindricalWeight :
       rw [inv_pow, Real.sq_sqrt (isWeight_cylindricalWeight.pos z (mem_univ z)).le,
         inv_cylindricalWeight]
     -- The complex distance between the two points is at most `r / 2`.
-    have hd : ‖Complex.equivRealProdCLM.symm y - Complex.equivRealProdCLM.symm z‖ ≤ r / 2 := by
-      rw [← map_sub]
-      refine (norm_equivRealProdCLM_symm_le_two_mul _).trans ?_
-      have h := mem_ball_iff_norm.1 hy
-      have h4 : (1 : ℝ) / 4 / √(cylindricalWeight z) = r / 4 := by ring
-      linarith
+    have hd : ‖Complex.equivRealProdCLM.symm y - Complex.equivRealProdCLM.symm z‖ ≤ r / 2 :=
+      (norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball hy).le.trans_eq (by ring)
     have hba : b ≤ a + r / 2 :=
       (norm_le_norm_add_norm_sub' _ (Complex.equivRealProdCLM.symm z)).trans (by linarith)
     have hab : a ≤ b + r / 2 := by
@@ -158,5 +166,43 @@ theorem coe_farEndTransferW1p (hp : 2 ≤ p) (hpt : p ≠ ∞) (x : CylinderSobo
   ConformalBandChart.coe_transferW1p _ _ _ _ _ _ _ x
 
 end FarEndTransferW1p
+
+/-! ### Orthonormal jets read in the end lift -/
+
+section EndLift
+
+open TauCeti.StripSobolev (jet stripMeasure)
+open TauCeti.ConformalSobolev (orthonormalJet areaMeasure)
+open TauCeti.Complex (realChart)
+open scoped Real
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **The disc and the end cover the plane**: for `1 ≤ p`, the `Lᵖ(ℂ, ρ ds dt)` norm of a function
+`F` is at most the sum of its norms on the disc `|w| ≤ e^{2π T}` and beyond the height `T` of the
+end. -/
+theorem eLpNorm_le_indicator_disc_add_indicator_end {E : Type*} [NormedAddCommGroup E]
+    (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : ℝ) :
+    eLpNorm F p (areaMeasure univ cylindricalWeight) ≤
+      eLpNorm ({z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}.indicator F)
+          p (areaMeasure univ cylindricalWeight) +
+        eLpNorm ({z : ℝ × ℝ | T < (endLiftCoord z).1}.indicator F) p
+          (areaMeasure univ cylindricalWeight) := by
+  set K := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}
+  set D := {z : ℝ × ℝ | T < (endLiftCoord z).1}
+  have hm (b : Bool) : NullMeasurableSet (cond b K D) (areaMeasure univ cylindricalWeight) := by
+    cases b
+    · exact (measurableSet_lt measurable_const measurable_endLiftCoord.fst).nullMeasurableSet
+    · exact (isCompact_setOf_norm_equivRealProdCLM_symm_le _).isClosed.nullMeasurableSet
+  -- Every point of the plane lies on the disc or beyond the height `T` of the end.
+  have hcover : ∀ᵐ z ∂areaMeasure univ cylindricalWeight, z ∈ ⋃ b : Bool, cond b K D :=
+    .of_forall fun z ↦ by
+      by_cases hzK : z ∈ K
+      · exact mem_iUnion.2 ⟨true, hzK⟩
+      · exact mem_iUnion.2 ⟨false, lt_fst_endLiftCoord_of_exp_lt_norm (not_le.1 hzK)⟩
+  simpa only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
+    eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
+
+end EndLift
 
 end TauCeti.Floer.PSSPlane

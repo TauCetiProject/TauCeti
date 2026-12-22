@@ -87,10 +87,8 @@ theorem eq_one_of_reductionHom_eq_one_of_pow_eq_one
       using congrArg Over.Hom.left hred
   have he : e.left ≫ G.hom = 𝟙 _ := e.w.trans Over.tensorUnit_hom
   have hfix := section_comp_eq_of_pow_eq_one_of_specialFiber G.hom t hbase hn hperiod hfib e.left he
-  have htranslate : e ≫ (leftTranslation P).hom = P := by
-    dsimp only [e]
-    rw [comp_leftTranslation_hom, mul_one, toUnit_unit, Category.id_comp]
-  exact Over.OverMorphism.ext ((congrArg Over.Hom.left htranslate).symm.trans hfix)
+  exact Over.OverMorphism.ext
+    ((congrArg Over.Hom.left (one_comp_leftTranslation_hom P)).symm.trans hfix)
 
 /-- The order of a torsion point reducing to the identity is a power of the residue characteristic
 exponent. Exponent one gives triviality of the torsion in residue characteristic zero. -/

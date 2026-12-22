@@ -256,7 +256,7 @@ theorem rpow_mul_measure_le_iSup_le_setLIntegral
     have hA : NullMeasurableSet A μ :=
       nullMeasurableSet_le aemeasurable_const (hf.aemeasurable_iSup_ofReal hcont)
     have hfull_top : ∫⁻ ω, ENNReal.ofReal (f T ω) ^ p ∂μ = ∞ := by
-      rw [memLp_iff, not_lt, top_le_iff] at hT
+      rw [memLp_iff_eLpNorm_of_ne_zero hp_ne0, not_lt, top_le_iff] at hT
       have heq := lintegral_rpow_enorm_eq_eLpNorm_rpow hp_ne0 ENNReal.ofReal_ne_top hfT_meas
       rw [ENNReal.toReal_ofReal hp0.le, hT, ENNReal.top_rpow_of_pos hp0] at heq
       exact (lintegral_congr fun ω ↦ by
@@ -498,7 +498,8 @@ theorem memLp_toReal_iSup_ofReal_posPart
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) (hT : MemLp ((f⁺) T) p μ) :
     MemLp (fun ω ↦ (⨆ t ≤ T, ENNReal.ofReal (f t ω)).toReal) p μ := by
   have := (hf.aemeasurable_iSup_ofReal hcont).ennreal_toReal.aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_toReal_iSup_ofReal_eq hf hcont p]
+  rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne',
+    eLpNorm_toReal_iSup_ofReal_eq hf hcont p]
   have hc_lt : p / (p - 1) < ∞ := ENNReal.div_lt_top hp_top (tsub_pos_of_lt hp).ne'
   exact (hf.eLpNorm_iSup_ofReal_le_mul_eLpNorm_posPart hcont hp hp_top).trans_lt
     (ENNReal.mul_lt_top hc_lt hT.eLpNorm_lt_top)

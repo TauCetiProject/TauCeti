@@ -9,15 +9,18 @@ public import Mathlib.Algebra.CharP.Two
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
+import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
+import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -81,6 +84,14 @@ structure that underpins the Arf invariant:
   characteristic two, `polar Q x x = 0`, so `Q.polarBilin` is alternating.
 * `QuadraticMap.map_add_eq_polar_of_map_eq`: in characteristic two, `Q (x + y) = polar Q x y`
   when `Q x = Q y`.
+* `LinearMap.BilinForm.isAlt_iff_exists_polarBilin_eq`,
+  `LinearMap.BilinForm.toQuadraticMap_eq_iff_exists_add_polarBilin_eq`: in characteristic two, the
+  alternating bilinear forms on a projective module are exactly the polar forms of quadratic forms,
+  so two bilinear forms have the same diagonal quadratic form exactly when they differ by a polar
+  form.
+* `QuadraticMap.IsTotallyIsotropic.exists_singular_pair_of_le_orthogonal_span_pair`: in
+  characteristic two, a totally isotropic subspace in the orthogonal complement of a pair
+  with nonzero polar pairing supplies two more independent vectors if its rank is at least two.
 * `QuadraticMap.toMatrix_polarBilin_eq_J_iff`: in characteristic two, `toMatrix b Q.polarBilin = J`
   if and only if each half is polar-isotropic and opposite halves pair by the Kronecker delta.
 * `TauCeti.nondegenerate_polarBilin_binaryQuadraticForm`: in characteristic two, every binary form
@@ -190,6 +201,39 @@ theorem orthogonal_range_inl_add_inr_prod_self [CharP R 2] {Q : QuadraticForm R 
 end CharTwoRing
 
 end QuadraticMap
+
+namespace LinearMap.BilinForm
+
+variable {R M : Type*} [CommRing R] [CharP R 2] [AddCommGroup M] [Module R M]
+  [Module.Projective R M]
+
+/-- In characteristic two, the alternating bilinear forms on a projective module are exactly the
+polar forms of quadratic forms: `B - B.flip` is the polar form of `x ↦ B x x`. -/
+theorem isAlt_iff_exists_polarBilin_eq {A : LinearMap.BilinForm R M} :
+    A.IsAlt ↔ ∃ Q : QuadraticForm R M, Q.polarBilin = A := by
+  refine ⟨fun hA ↦ ?_, ?_⟩
+  · obtain ⟨B, rfl⟩ := hA.exists_sub_flip_eq
+    refine ⟨B.toQuadraticMap, LinearMap.ext₂ fun x y ↦ ?_⟩
+    rw [QuadraticMap.polarBilin_apply_apply, LinearMap.BilinMap.polar_toQuadraticMap,
+      LinearMap.sub_apply, LinearMap.sub_apply, LinearMap.BilinForm.flip_apply, sub_eq_add_neg,
+      TauCeti.neg_eq_self_of_charTwo R]
+  · rintro ⟨Q, rfl⟩
+    exact Q.isAlt_polarBilin
+
+/-- In characteristic two, two bilinear forms on a projective module have the same diagonal
+quadratic form exactly when they differ by the polar form of a quadratic form. -/
+theorem toQuadraticMap_eq_iff_exists_add_polarBilin_eq {B B' : LinearMap.BilinForm R M} :
+    B.toQuadraticMap = B'.toQuadraticMap ↔ ∃ Q : QuadraticForm R M, B + Q.polarBilin = B' := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hA : (B' - B).IsAlt := LinearMap.BilinMap.toQuadraticMap_eq_zero.mp <| by
+      rw [LinearMap.BilinMap.toQuadraticMap_sub, h, sub_self]
+    obtain ⟨Q, hQ⟩ := isAlt_iff_exists_polarBilin_eq.mp hA
+    exact ⟨Q, by rw [hQ]; abel⟩
+  · rintro ⟨Q, rfl⟩
+    rw [LinearMap.BilinMap.toQuadraticMap_add,
+      LinearMap.BilinMap.toQuadraticMap_eq_zero.mpr Q.isAlt_polarBilin, add_zero]
+
+end LinearMap.BilinForm
 
 /-! ### Characteristic-two binary quadratic forms `[a, b]` -/
 
@@ -435,6 +479,46 @@ theorem isometryEquivPiBinaryQuadraticForm_symm_apply (Q : QuadraticForm R M)
   (rfl)
 
 end SymplecticDecomposition
+
+/-- In characteristic two, a pair with nonzero polar pairing can be extended by two
+independent singular vectors from any totally isotropic subspace of rank at least two
+in its polar orthogonal complement. The ambient space may be infinite-dimensional. -/
+theorem IsTotallyIsotropic.exists_singular_pair_of_le_orthogonal_span_pair
+    {K V : Type*} [Field K] [CharP K 2] [AddCommGroup V] [Module K V]
+    {Q : QuadraticForm K V} {U : Submodule K V} (hU : Q.IsTotallyIsotropic U)
+    {e f : V} (hef : polar Q e f ≠ 0)
+    (hUW : U ≤ LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {e, f}))
+    (hdim : 2 ≤ Module.rank K U) :
+    ∃ s₁ ∈ U, ∃ s₂ ∈ U, polar Q e s₁ = 0 ∧ polar Q f s₁ = 0 ∧ polar Q e s₂ = 0 ∧
+      polar Q f s₂ = 0 ∧ Q s₁ = 0 ∧ Q s₂ = 0 ∧ polar Q s₁ s₂ = 0 ∧
+      LinearIndependent K ![e, f, s₁, s₂] := by
+  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_rank (R := K) (M := U) (n := 2)
+    (by simpa using hdim)
+  let s₁ : V := v 0
+  let s₂ : V := v 1
+  have hu₁ : s₁ ∈ U := (v 0).property
+  have hu₂ : s₂ ∈ U := (v 1).property
+  have hli₂ : LinearIndependent K ![s₁, s₂] := by
+    simpa [linearIndependent_fin2, s₁, s₂] using hv.map' U.subtype (Submodule.ker_subtype U)
+  obtain ⟨hes₁, hfs₁⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hu₁)
+  obtain ⟨hes₂, hfs₂⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp (hUW hu₂)
+  rw [polarBilin_apply_apply] at hes₁ hfs₁ hes₂ hfs₂
+  refine ⟨s₁, hu₁, s₂, hu₂, hes₁, hfs₁, hes₂, hfs₂, hU.apply_eq_zero hu₁, hU.apply_eq_zero hu₂,
+    hU.polar_eq_zero hu₁ hu₂, ?_⟩
+  have hne : Q.polarBilin e f ≠ 0 := by rwa [polarBilin_apply_apply]
+  have htuple : ![e, f, s₁, s₂] = Fin.append ![e, f] ![s₁, s₂] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [htuple]
+  refine linearIndependent_fin_append.mpr
+    ⟨LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_mem_nonZeroDivisors
+      Q.isAlt_polarBilin hne.isUnit.mem_nonZeroDivisors, hli₂, ?_⟩
+  rw [Matrix.range_cons_cons_empty, Matrix.range_cons_cons_empty]
+  have hcompl := LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_isUnit
+    Q.isAlt_polarBilin hne.isUnit
+  have hspan : Submodule.span K {s₁, s₂} ≤ U :=
+    Submodule.span_le.mpr (Set.insert_subset hu₁ (Set.singleton_subset_iff.mpr hu₂))
+  exact hcompl.disjoint.mono_right (hspan.trans hUW)
 
 section CharTwoField
 

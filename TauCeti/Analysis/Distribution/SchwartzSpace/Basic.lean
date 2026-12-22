@@ -29,6 +29,9 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 
 * `SchwartzMap.one_add_norm_smul_sq_rpow_mul_norm_le`: `⟨c x⟩ ^ m ‖f x‖` is bounded by a finite
   supremum of Schwartz seminorms of `f` times `(1 + ‖x‖) ^ (-k)`.
+* `SchwartzMap.exists_one_add_norm_sq_rpow_mul_norm_le`: `⟨x⟩ ^ m ‖f x‖` is bounded, and
+  `SchwartzMap.exists_ball_eq_and_norm_sub_le`: if `f = a` near `0`, then `f = a` on a ball and
+  `‖f - a‖` is bounded.
 * `SchwartzMap.norm_le_add_seminorm_mul_inv_one_add_norm_pow`: `‖f x‖` is bounded by the sum of its
   `(0, 0)` and `(k, 0)` seminorms times `(1 + ‖x‖ ^ k)⁻¹`.
 * `SchwartzMap.integrable_norm_pow_mul_norm_sq`: `‖x‖ ^ k ‖f x‖²` is integrable.
@@ -151,6 +154,24 @@ theorem one_add_norm_smul_sq_rpow_mul_norm_le (c m : ℝ) (k : ℕ) (f : 𝓢(E,
     _ ≤ max 1 |c| ^ K * (1 + ‖x‖) ^ (-(k : ℝ)) * (2 ^ (K + k) * S) := by gcongr
     _ = _ := by ring
 
+/-- A Schwartz function absorbs every power `⟨x⟩ ^ m = (1 + ‖x‖ ^ 2) ^ (m / 2)` of the Japanese
+bracket: `⟨x⟩ ^ m ‖f x‖` is bounded. -/
+theorem exists_one_add_norm_sq_rpow_mul_norm_le (m : ℝ) (f : 𝓢(E, F)) :
+    ∃ C, ∀ x : E, (1 + ‖x‖ ^ 2) ^ (m / 2) * ‖f x‖ ≤ C := by
+  have h (x : E) := f.one_add_norm_smul_sq_rpow_mul_norm_le (𝕜 := ℝ) 1 m 0 x
+  simp only [one_smul, CharP.cast_eq_zero, neg_zero, Real.rpow_zero, mul_one] at h
+  exact ⟨_, h⟩
+
+open Topology in
+/-- If a Schwartz function equals `a` near `0`, then it equals `a` on a ball of radius `c > 0`
+around `0`, and `‖f x - a‖` is bounded. -/
+theorem exists_ball_eq_and_norm_sub_le {f : 𝓢(E, F)} {a : F} (hf : ∀ᶠ x in 𝓝 0, f x = a) :
+    ∃ c > 0, ∃ D, (∀ x : E, ‖x‖ < c → f x = a) ∧ ∀ x : E, ‖f x - a‖ ≤ D := by
+  obtain ⟨c, hc, hfc⟩ := Metric.eventually_nhds_iff.1 hf
+  refine ⟨c, hc, SchwartzMap.seminorm ℝ 0 0 f + ‖a‖, fun x hx ↦ hfc (by rwa [dist_zero_right]),
+    fun x ↦ ?_⟩
+  exact (norm_sub_le _ _).trans (add_le_add_left (f.norm_le_seminorm ℝ x) _)
+
 end Weight
 
 section SmulLeftPow
@@ -203,8 +224,9 @@ theorem integrable_norm_pow_mul_norm_sq (f : 𝓢(E, F)) (k : ℕ) :
 omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The squared `L²` norm of a Schwartz function is the integral of its squared pointwise norm. -/
 theorem norm_toLp_sq [OpensMeasurableSpace E] [SecondCountableTopologyEither E F] (f : 𝓢(E, F)) :
-    ‖f.toLp 2 μ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ :=
-  (f.memLp 2 μ).norm_toLp_sq
+    ‖f.toLp 2 μ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
+  rw [f.toLp_of_ne_zero two_ne_zero]
+  exact (f.memLp 2 two_ne_zero μ).norm_toLp_sq
 
 omit [SecondCountableTopology E] in
 /-- A Schwartz function vanishes if and only if the integral of its squared norm does, against a
@@ -225,7 +247,8 @@ the pointwise product `f x * g x` is integrable. -/
 theorem integrable_mul {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℝ A]
     [SecondCountableTopologyEither E A] (f g : 𝓢(E, A)) : Integrable (fun x ↦ f x * g x) μ :=
   -- `‖f x * g x‖ ≤ ‖f x‖ * sup ‖g‖`, and `f` is integrable since it lies in `L¹`.
-  ((memLp_one_iff_integrable.1 (f.memLp 1 μ)).norm.mul_const (SchwartzMap.seminorm ℝ 0 0 g)).mono'
+  ((memLp_one_iff_integrable.1 (f.memLp 1 one_ne_zero μ)).norm.mul_const
+      (SchwartzMap.seminorm ℝ 0 0 g)).mono'
     (f.continuous.mul g.continuous).aestronglyMeasurable
     (.of_forall fun x ↦ (norm_mul_le _ _).trans (by gcongr; exact g.norm_le_seminorm ℝ x))
 
@@ -757,8 +780,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 /-- The `Lᵖ` class of a smooth compactly supported function does not depend on whether it is
 built through `HasCompactSupport.toSchwartzMap` or from any proof of `Lᵖ` membership. -/
 theorem HasCompactSupport.toSchwartzMap_toLp {f : E → F} (hc : HasCompactSupport f)
-    (hf : ContDiff ℝ ∞ f) {p : ℝ≥0∞} (h : MemLp f p μ) :
+    (hf : ContDiff ℝ ∞ f) {p : ℝ≥0∞} (hp : p ≠ 0) (h : MemLp f p μ) :
     (hc.toSchwartzMap hf).toLp p μ = h.toLp f :=
-  Lp.ext (((hc.toSchwartzMap hf).coeFn_toLp p μ).trans h.coeFn_toLp.symm)
+  Lp.ext (((hc.toSchwartzMap hf).coeFn_toLp hp μ).trans h.coeFn_toLp.symm)
 
 end CompactSupport

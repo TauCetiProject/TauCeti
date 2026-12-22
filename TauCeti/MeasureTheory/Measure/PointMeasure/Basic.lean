@@ -56,6 +56,8 @@ finite measures are additive.
   point measure on a standard Borel space, indexed by the naturals below its total count.
 * `TauCeti.PointMeasure.mem_localConfig`: for measurable singletons, the local configuration of
   a point measure in a window with compact closure consists of the points of positive mass there.
+* `TauCeti.PointMeasure.measurableSpace_eq_comap`: the σ-algebra of point measures is induced by
+  the coercion to measures.
 * `TauCeti.PointMeasure.measurable_iff_count`: a family of point measures, with the measurable
   structure inherited from measure evaluation, is measurable exactly when its counts are.
 * `TauCeti.MarkedPointMeasure.measurable_iff`: a family of marked point measures, with the
@@ -212,6 +214,11 @@ theorem toMeasure_finsetSum {ι : Type*} (s : Finset ι) (ξ : ι → PointMeasu
 instance : MeasurableSpace (PointMeasure S) :=
   MeasurableSpace.comap toMeasure inferInstance
 
+/-- The σ-algebra of point measures is induced by the coercion to measures. -/
+theorem measurableSpace_eq_comap :
+    (inferInstance : MeasurableSpace (PointMeasure S)) =
+      MeasurableSpace.comap (toMeasure (S := S)) inferInstance := (rfl)
+
 /-- Measurability of a family of point measures is tested on its underlying measures. -/
 theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
     Measurable N ↔ Measurable fun ω ↦ (N ω : Measure S) :=
@@ -344,6 +351,12 @@ theorem natCast_toNat_count (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (c
     ((ξ.count A).toNat : ℝ≥0∞) = ξ.count A := by
   rw [← ENat.natCast_toNat (ξ.count_lt_top hA).ne, ENat.toNat_natCast, ENat.toENNReal_coe]
 
+/-- The powers of the count of a relatively compact set, read as a real number through its
+natural-number value, are the powers of the count in `ℝ≥0∞`. -/
+theorem ofReal_toNat_count_pow (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A))
+    (n : ℕ) : ENNReal.ofReal (((ξ.count A).toNat : ℝ) ^ n) = (ξ.count A : ℝ≥0∞) ^ n := by
+  rw [← ξ.natCast_toNat_count hA, ← Nat.cast_pow, ENNReal.ofReal_natCast, Nat.cast_pow]
+
 /-- Counting occurrences in a measurable set is a measurable operation. -/
 @[fun_prop]
 theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
@@ -354,6 +367,13 @@ theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
   ext ξ
   simp only [mem_preimage, mem_singleton_iff, Function.comp_apply, count_eq_iff,
     ENat.toENNReal_coe]
+
+/-- Any function of the natural-number value of the count of a measurable set is a measurable
+function of the point measure. -/
+theorem measurable_comp_toNat_count {β : Type*} [MeasurableSpace β] {A : Set S}
+    (hA : MeasurableSet A) (f : ℕ → β) :
+    Measurable fun ξ : PointMeasure S ↦ f (ξ.count A).toNat :=
+  (Measurable.of_discrete (f := fun a : ℕ∞ ↦ f a.toNat)).comp (measurable_count hA)
 
 /-- A family of point measures is measurable exactly when its counts on measurable sets are. -/
 theorem measurable_iff_count {Ω : Type*} [MeasurableSpace Ω] {N : Ω → PointMeasure S} :
@@ -558,6 +578,15 @@ instance : CoeOut (MarkedPointMeasure S E) (Measure (S × E)) := ⟨toMeasure⟩
 
 instance (ξ : MarkedPointMeasure S E) : IsFiniteMeasureOnCompacts (ξ : Measure (S × E)).fst :=
   ξ.property.1
+
+/-- A marked point measure is σ-finite when its ground space is σ-compact. -/
+instance [SigmaCompactSpace S] (ξ : MarkedPointMeasure S E) :
+    SigmaFinite (ξ : Measure (S × E)) := by
+  -- The ground measure `Measure.fst` is by definition the image under `Prod.fst`, and it is
+  -- locally finite on the σ-compact space `S`.
+  have h : SigmaFinite (ξ : Measure (S × E)).fst := inferInstance
+  rw [Measure.fst] at h
+  exact SigmaFinite.of_map _ measurable_fst.aemeasurable h
 
 /-- The underlying measure of a marked point measure is integer-valued. -/
 theorem isIntegerValued (ξ : MarkedPointMeasure S E) :

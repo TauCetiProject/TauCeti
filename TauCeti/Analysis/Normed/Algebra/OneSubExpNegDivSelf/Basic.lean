@@ -34,7 +34,7 @@ map.
 
 ## References
 
-* Mathlib's `spectrum.exp_mem_exp`, whose proof supplies the shifted-exponential series argument
+* Mathlib's `exp_mem_spectrum_exp`, whose proof supplies the shifted-exponential series argument
   adapted here.
 -/
 

@@ -32,7 +32,9 @@ All of these follow from a statement about an arbitrary map of topological pairs
 whose map on ambient spaces is an embedding and whose subspace is the full preimage of the subspace
 of `P'`: if the ambient space of `P'` has an open cover each of whose members lies in the subspace
 of `P'` or in the image of `f`, then `f` induces isomorphisms on relative singular homology
-(`TopPair.isIso_singularHomologyMap_of_open_cover`). In particular an open embedding `f : U ⟶ X`
+(`TopPair.isIso_singularHomologyMap_of_open_cover`). In particular this holds when `f` is an open
+embedding on ambient spaces and the subspace of `P'` is open and covers the complement of the image
+of `f` (`TopPair.isIso_singularHomologyMap_of_isOpenEmbedding`), so an open embedding `f : U ⟶ X`
 induces isomorphisms `Hₙ(U, f⁻¹ T) ≅ Hₙ(X, T)` for every open `T` whose complement lies in the
 image of `f` (`TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding`).
 
@@ -218,7 +220,6 @@ def excisionMap : interPair A B ⟶ ofSubset B :=
 @[simp]
 lemma excisionMap_fst_apply (x : (interPair A B).fst) : Hom.fst (excisionMap A B) x = x.val := (rfl)
 
-@[simp]
 lemma excisionMap_snd_apply (x : (interPair A B).snd) :
     (Hom.snd (excisionMap A B) x).val = x.val.val := (rfl)
 
@@ -300,7 +301,6 @@ lemma interPairMap_fst_apply (x : (interPair A B).fst) :
   congrArg Subtype.val (ofSubsetMap_fst_apply
     (TopCat.ofHom ⟨hA.restrict, g.hom.continuous.restrict hA⟩) (fun _ hx ↦ hB hx) x)
 
-@[simp]
 lemma interPairMap_snd_apply (x : (interPair A B).snd) :
     (Hom.snd (interPairMap g hA hB) x).val.val = g x.val.val :=
   congrArg Subtype.val (ofSubsetMap_snd_apply
@@ -319,8 +319,14 @@ lemma interPairMap_comp {Z : TopCat.{w}} (g' : Y ⟶ Z) {A'' B'' : Set Z}
     (hA'' : Set.MapsTo (g ≫ g') A A'') (hB'' : Set.MapsTo (g ≫ g') B B'') :
     interPairMap (g ≫ g') hA'' hB'' = interPairMap g hA hB ≫ interPairMap g' hA' hB' := by
   ext : 2
-  · exact Subtype.ext (Subtype.ext (by simp))
-  · exact Subtype.ext (by simp)
+  · exact Subtype.ext (Subtype.ext (by
+      erw [MorphismProperty.Comma.comp_left, ConcreteCategory.comp_apply, interPairMap_snd_apply,
+        interPairMap_snd_apply, interPairMap_snd_apply]
+      rfl))
+  · exact Subtype.ext (by
+      erw [MorphismProperty.Comma.comp_right, ConcreteCategory.comp_apply, interPairMap_fst_apply,
+        interPairMap_fst_apply, interPairMap_fst_apply]
+      rfl)
 
 /-- For subsets `U` and `B₁ ⊆ B₂` of `X`, the inclusion `(U, U ∩ B₁) ⟶ (U, U ∩ B₂)` is the map of
 excision data induced by the identity of `X`. -/
@@ -335,7 +341,11 @@ lemma ofSubsetMap_id_eq_interPairMap {U B₁ B₂ : Set X} (h : B₁ ⊆ B₂) :
 lemma interPairMap_comp_excisionMap :
     interPairMap g hA hB ≫ excisionMap A' B' = excisionMap A B ≫ ofSubsetMap g hB := by
   ext : 2
-  · exact Subtype.ext (by simp)
+  · refine Subtype.ext ?_
+    erw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
+      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    exact ((excisionMap_snd_apply A' B' _).trans ((interPairMap_snd_apply g hA hB _).trans
+      (congrArg g (excisionMap_snd_apply A B _).symm))).trans (ofSubsetMap_snd_apply g hB _).symm
   · exact (interPairMap_fst_apply g hA hB _).trans (ofSubsetMap_fst_apply g hB _).symm
 
 /-- The inclusion of pairs `(A, A ∩ B) ⟶ (X, C)` for `A ∩ B ⊆ C`. For `C = B` it is the excision
@@ -349,7 +359,6 @@ lemma interPairMapOfSubset_fst_apply {C : Set X} (h : A ∩ B ⊆ C) (x : (inter
     Hom.fst (interPairMapOfSubset h) x = x.val :=
   ofSubsetMap_fst_apply (X := TopCat.of A) _ _ x
 
-@[simp]
 lemma interPairMapOfSubset_snd_apply {C : Set X} (h : A ∩ B ⊆ C) (x : (interPair A B).snd) :
     (Hom.snd (interPairMapOfSubset h) x).val = x.val.val :=
   ofSubsetMap_snd_apply (X := TopCat.of A) _ _ x
@@ -652,7 +661,6 @@ theorem prodExcisionFst_fst :
       TopCat.ofHom ⟨fun p ↦ ⟨(p.1, p.2.val), Or.inr p.2.property⟩, by fun_prop⟩ :=
   (rfl)
 
-@[simp]
 theorem prodExcisionFst_fst_apply (p : X × B) :
     Hom.fst (prodExcisionFst A B) p = ⟨(p.1, p.2.val), Or.inr p.2.property⟩ :=
   (rfl)
@@ -664,7 +672,6 @@ theorem prodExcisionFst_snd :
         (CartesianMonoidalCategory.snd X (ofSubset B).snd p.val).val), p.property⟩, by fun_prop⟩ :=
   (rfl)
 
-@[simp]
 theorem prodExcisionFst_snd_apply
     (p : CartesianMonoidalCategory.fst X (ofSubset B).snd ⁻¹' A) :
     Hom.snd (prodExcisionFst A B) p = ⟨(p.val.1, p.val.2.val), p.property⟩ :=
@@ -808,6 +815,22 @@ end Prod
 
 section OpenEmbedding
 
+/-- **Excision along an open embedding.** Let `f : P ⟶ Q` be a map of pairs which is an open
+embedding on ambient spaces, with image `A`, and whose subspace is the full preimage of the
+subspace of `Q`. If the subspace `B` of `Q` is open and `A ∪ B` is the ambient space of `Q`, then
+`f` induces isomorphisms on relative singular homology: `A` and `B` are an open cover as in
+`TopPair.isIso_singularHomologyMap_of_open_cover`. -/
+theorem isIso_singularHomologyMap_of_isOpenEmbedding {P Q : TopPair.{w}} (f : P ⟶ Q)
+    (hf : IsOpenEmbedding (Hom.fst f))
+    (hsnd : ∀ x, Hom.fst f x ∈ Set.range Q.map → x ∈ Set.range P.map)
+    (hB : IsOpen (Set.range Q.map))
+    (hcov : Set.range (Hom.fst f) ∪ Set.range Q.map = Set.univ) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap f R n) :=
+  isIso_singularHomologyMap_of_open_cover R f hf.isEmbedding hsnd
+    (fun b ↦ cond b (Set.range (Hom.fst f)) (Set.range Q.map))
+    (Bool.forall_bool.2 ⟨hB, hf.isOpen_range⟩) (Set.union_eq_iUnion.symm.trans hcov)
+    (Bool.forall_bool.2 ⟨Or.inl subset_rfl, Or.inr subset_rfl⟩) n
+
 /-- **Excision along an open embedding.** Let `f : U ⟶ X` be an open embedding, `T ⊆ X` an open
 set whose complement lies in the image of `f`, and `S ⊆ U` the preimage of `T`. Then the map of
 pairs `(U, S) ⟶ (X, T)` induced by `f` is an isomorphism `Hₙ(U, S) ≅ Hₙ(X, T)` on relative
@@ -816,26 +839,14 @@ theorem isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding {U X : TopCat.{
     {f : U ⟶ X} (hf : IsOpenEmbedding f) {S : Set U} {T : Set X} (hST : Set.MapsTo f S T)
     (hTS : f ⁻¹' T ⊆ S) (hT : IsOpen T) (hTf : Tᶜ ⊆ Set.range f) (n : ℕ) :
     IsIso (TopPair.singularHomologyMap (ofSubsetMap f hST) R n) := by
-  refine isIso_singularHomologyMap_of_open_cover R _
-    (by rw [ofSubsetMap_fst]; exact hf.isEmbedding) ?_ ![T, Set.range f] ?_ ?_ ?_ n
-  · intro x hx
-    simp only [ofSubsetMap_fst_apply, range_ofSubset_map] at hx ⊢
+  refine isIso_singularHomologyMap_of_isOpenEmbedding R _ (by rwa [ofSubsetMap_fst])
+    (fun x hx ↦ ?_) ?_ ?_ n
+  · rw [ofSubsetMap_fst_apply, range_ofSubset_map] at hx
+    rw [range_ofSubset_map]
     exact hTS hx
-  · intro i
-    fin_cases i
-    exacts [hT, hf.isOpen_range]
-  · refine Set.eq_univ_of_forall fun x ↦ ?_
-    by_cases hx : x ∈ T
-    · exact Set.mem_iUnion.2 ⟨0, hx⟩
-    · exact Set.mem_iUnion.2 ⟨1, hTf hx⟩
-  -- the ambient space of `(X, T)` is `X` only after unfolding, so the two members of the cover
-  -- are compared with the subspace and the image by `exact` rather than by rewriting
-  · intro i
-    fin_cases i
-    · exact Or.inl fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
-    · refine Or.inr fun x hx ↦ ?_
-      rw [ofSubsetMap_fst]
-      exact hx
+  · rwa [range_ofSubset_map]
+  · rw [ofSubsetMap_fst, range_ofSubset_map, Set.union_comm, ← Set.compl_subset_iff_union]
+    exact hTf
 
 end OpenEmbedding
 

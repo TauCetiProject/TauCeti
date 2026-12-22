@@ -26,7 +26,8 @@ of `A°`, so `1 + A°°` consists of units
 (`IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian`). The topologically nilpotent elements
 of a Huber ring form an open set (`TauCeti.Huber.isOpen_setOf_isTopologicallyNilpotent`). Around a
 unit `u` the set of `x` with `u⁻¹x - 1` topologically nilpotent is then an open neighbourhood of
-`u` made of units, so the unit group is open. Closedness of maximal ideals is then immediate from
+`u` made of units, so the unit group is open. This step uses only that `1 + A°°` consists of units,
+and is stated in that form. Closedness of maximal ideals is then immediate from
 `Ideal.isClosed_of_isMaximal_of_isOpen_isUnit`, which holds over any topological ring, and so is
 the fact that the closure of a proper ideal is proper (`Ideal.closure_ne_top_of_isOpen_isUnit`).
 
@@ -48,6 +49,8 @@ form of Proposition 7.51 that survives the Tate case.
 
 * `IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian` : in a henselian ring `1 + A°°`
   consists of units.
+* `TauCeti.Huber.isOpen_setOf_isUnit_of_forall_isUnit_one_add` : the unit group of a Huber ring is
+  open as soon as `1 + A°°` consists of units.
 * `TauCeti.Huber.isOpen_setOf_isUnit` : the unit group of a henselian Huber ring is open.
 * `TauCeti.Huber.isClosed_of_isMaximal` : **Wedhorn Proposition 7.51, closedness half** — every
   maximal ideal of a henselian Huber ring is closed.
@@ -102,23 +105,31 @@ theorem IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian {A : Type*} [Comm
 namespace TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  [IsHenselian A]
 
-/-- **The unit group of a henselian Huber ring is open**, for instance of a complete Hausdorff
-one. -/
-theorem isOpen_setOf_isUnit : IsOpen {a : A | IsUnit a} := by
+/-- **Open unit group.** The unit group of a Huber ring is open as soon as `1 + a` is a unit for
+every topologically nilpotent `a`. -/
+theorem isOpen_setOf_isUnit_of_forall_isUnit_one_add
+    (h : ∀ a : A, IsTopologicallyNilpotent a → IsUnit (1 + a)) :
+    IsOpen {a : A | IsUnit a} := by
   rw [isOpen_iff_forall_mem_open]
   rintro u hu
   obtain ⟨u, rfl⟩ := (hu : IsUnit u)
   refine ⟨(fun x : A ↦ (↑u⁻¹ : A) * x - 1) ⁻¹' {a : A | IsTopologicallyNilpotent a},
     fun x hx ↦ ?_, ?_, ?_⟩
-  · have h1 : IsUnit ((↑u⁻¹ : A) * x) := by
-      simpa using (hx : IsTopologicallyNilpotent ((↑u⁻¹ : A) * x - 1)).isUnit_one_add_of_isHenselian
+  · have h1 : IsUnit ((↑u⁻¹ : A) * x) := by simpa using h _ hx
     simpa [← mul_assoc, u.mul_inv] using u.isUnit.mul h1
   · exact isOpen_setOf_isTopologicallyNilpotent.preimage
       ((continuous_const.mul continuous_id).sub continuous_const)
   · simp only [Set.mem_preimage, Set.mem_ofPred_eq, u.inv_mul, sub_self]
     exact IsTopologicallyNilpotent.zero
+
+variable [IsHenselian A]
+
+/-- **The unit group of a henselian Huber ring is open**, for instance of a complete Hausdorff
+one. -/
+theorem isOpen_setOf_isUnit : IsOpen {a : A | IsUnit a} :=
+  isOpen_setOf_isUnit_of_forall_isUnit_one_add fun _ ↦
+    IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian
 
 /-- **Wedhorn Proposition 7.51, closedness half**: every maximal ideal of a henselian Huber ring,
 for instance of a complete Hausdorff one, is closed. Wedhorn states it for a complete affinoid

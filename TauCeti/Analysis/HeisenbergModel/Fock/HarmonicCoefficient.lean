@@ -181,8 +181,7 @@ theorem innerSL_vacuum_weilRep_X_mul_eq_zero
     simp [diagonal_mul, mul_diagonal, hd k i hk hi hε]
   have hvac : innerSL (polyVector ε (X j * Q)) (weilRep ε u⁻¹ vacuum) = 0 := by
     simpa [polyVector_one] using innerSL_X_mul_weilRep u⁻¹ hd_inv 1 hQ
-  simp only [weilRep, weilRep_apply_eq] at hvac ⊢
-  rw [← innerSL_weilOp_inv, ← conj_innerSL, hvac, map_zero]
+  rw [← innerSL_weilRep_inv, ← conj_innerSL, hvac, map_zero]
 
 /-- Let `u ∈ U(ε)` satisfy `u_{ij} = 0` whenever `d i ≠ d j`, and let `P` satisfy `∂_i ∂_j P = 0`
 whenever `d i = d j` and `ε i ≠ ε j`. Then the coefficient of `ω_ε(u) v_P` against the vacuum is

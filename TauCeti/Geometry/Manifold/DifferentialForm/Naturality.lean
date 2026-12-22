@@ -18,6 +18,9 @@ continuously differentiable fixed-coefficient form. The pointwise and on-set for
 local hypotheses needed by later constructions, while the global theorem is the cochain-map law
 used by de Rham cohomology; in particular pullback preserves closed forms
 (`TauCeti.IsSmoothForm.mextDeriv_mpullback_eq_zero`).
+If a map pulls a one-form `θ` back to the differential `dp` of a function, it pulls `-θ` back to
+`d(-p)` (`TauCeti.mpullback_neg_eq_mextDeriv_ofFunction_neg`), as when the primitive of a
+symplectic form `σ = -dθ` is taken to be `-θ`.
 
 For a map from a subset `s` of a normed space, such as a cylinder `s ×ˢ Icc 0 1` or a simplex,
 the within-set pullback commutes with the flat exterior derivative within `s`
@@ -29,6 +32,11 @@ at the image of a point, with zero chart first jet there, then so does its pullb
 (`TauCeti.hasFDerivWithinAt_inChartAt_mpullback_of_apply_eq_zero`). This is how primitives
 vanishing to first order along a submanifold, such as the tube primitives used by the relative
 Moser theorem, are transported along diffeomorphisms.
+
+On an open subset `U`, if the differential of `f` at `y ∈ U` carries the exterior derivative of
+a one-form `β` on vectors of `ker α_y` to `c` times that of `α`, then so does the pullback of `β`
+along the restriction of `f` to `U`, compared with the restriction of `α`
+(`TauCeti.SmoothForm.mextDeriv_mpullback_comp_subtypeVal_apply_two_eq_mul`).
 
 ## References
 
@@ -60,7 +68,8 @@ theorem mpullback_mextDeriv_ofFunction_apply {f : M → M'} {x : M} (hf : MDiffe
       mextDeriv (RoughForm.ofFunction I (g ∘ f)) x := by
   ext v
   simp only [mpullback_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   rw [mfderiv_comp x hg hf]
   -- `NormedSpace.fromTangentSpace` is the identity of `F`
   rfl
@@ -74,13 +83,21 @@ theorem mpullback_mextDeriv_ofFunction {f : M → M'} (hf : MDifferentiable I I'
   ext x : 1
   exact mpullback_mextDeriv_ofFunction_apply (hf x) (hg _)
 
+/-- If a map pulls a one-form `θ` back to the differential `dp` of a function, it pulls `-θ` back
+to `d(-p)`: pullback is linear, and `d(-p) = -dp`. -/
+theorem mpullback_neg_eq_mextDeriv_ofFunction_neg {θ : RoughForm I' M' F 1} {f : M → M'}
+    {p : M → F} (h : mpullback I I' f θ = mextDeriv (RoughForm.ofFunction I p)) :
+    mpullback I I' f (-θ) = mextDeriv (RoughForm.ofFunction I fun x ↦ -p x) := by
+  rw [map_neg, h, ← mextDeriv_neg, ← RoughForm.ofFunction_neg, Pi.neg_def]
+
 /-- The pullback of the coordinate one-form `dz` of the real line along a real function `h` is
 the differential `dh`. -/
 theorem SmoothForm.mpullback_realLineCoordForm (h : M → ℝ) :
     TauCeti.mpullback I 𝓘(ℝ) h realLineCoordForm.val = mextDeriv (RoughForm.ofFunction I h) := by
   ext x v
   rw [TauCeti.mpullback_apply, realLineCoordForm_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 variable [IsManifold I 2 M] [IsManifold I' 2 M']
 
@@ -324,6 +341,26 @@ theorem mextDeriv_mpullback_comp_subtypeVal_apply_two {U : TopologicalSpace.Open
       mextDeriv φ.val (f x) ![mfderiv I I' f x v, mfderiv I I' f x w] := by
   rw [mextDeriv_mpullback_apply_two, Manifold.mfderiv_comp_subtype_val_apply,
     Manifold.mfderiv_comp_subtype_val_apply, Function.comp_apply]
+
+/-- **First-order data on an open subset: the exterior derivatives.** Let `f : M → M'` be smooth on
+an open subset `U` of `M`, and let `y ∈ U` with `dβ(df_y v, df_y w) = c dα(v, w)` for `v` and `w`
+in `ker α_y`. Then the same holds at `y` for the pullback of `β` along the restriction of `f` to
+`U` and the restriction of `α`. -/
+theorem mextDeriv_mpullback_comp_subtypeVal_apply_two_eq_mul {U : TopologicalSpace.Opens M}
+    {f : M → M'} (hf : ContMDiff I I' ∞ (f ∘ (Subtype.val : U → M))) {α : SmoothForm I M ℝ 1}
+    {β : SmoothForm I' M' ℝ 1} {y : U} {c : ℝ}
+    (h : ∀ v ∈ RoughForm.ker α.val y, ∀ w ∈ RoughForm.ker α.val y,
+      mextDeriv β.val (f y) ![mfderiv I I' f y v, mfderiv I I' f y w] =
+        c * mextDeriv α.val y ![v, w])
+    {v w : TangentSpace I y}
+    (hv : v ∈ RoughForm.ker (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y)
+    (hw : w ∈ RoughForm.ker (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y) :
+    mextDeriv (mpullback _ hf β).val y ![v, w] =
+      c * mextDeriv (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y ![v, w] := by
+  rw [RoughForm.mem_ker, coe_mpullback_subtype_val_apply] at hv hw
+  rw [mextDeriv_mpullback_comp_subtypeVal_apply_two, mextDeriv_mpullback_apply_two]
+  simpa only [Manifold.mfderiv_subtype_val_apply, Function.comp_apply] using
+    h v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw)
 
 end SmoothForm
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.FieldTheory.SquareClassGroup.Height.Rat
 import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 
 /-!
@@ -26,7 +27,8 @@ The class of a prime is represented by the continuous square-root character: its
 that these classes are nonzero over a genuinely infinite profinite Galois group.
 
 The arithmetic inputs are Mathlib's `Rat.isSquare_iff_even_factorization`, the squarefree
-decomposition `Rat.exists_squarefree_int_mul_sq`, and the distinct-prime square-class
+representatives `TauCeti.SquareClassGroup.exists_squarefree_squareClass_intCast_eq` of the
+rational square classes, and the distinct-prime square-class
 independence theorem `TauCeti.Multiquadratic.not_isSquare_prod_primes_of_injective`.
 
 ## References
@@ -53,19 +55,9 @@ theorem exists_squarefree_int_kummerClass
     (x : cohomF2 (AbsoluteGaloisGroup ℚ) 1) :
     ∃ (d : ℤ) (hd : (d : ℚ) ≠ 0), Squarefree d ∧
       kummerClass (Units.mk0 (d : ℚ) hd) = x := by
-  let a := Additive.toMul (Quotient.out ((kummerSquareClassEquiv ℚ).symm x))
-  have ha : kummerClass a = x := by
-    rw [← kummerSquareClassEquiv_squareClass]
-    simp [a]
-  obtain ⟨d, c, hd, hc, hdec⟩ := Rat.exists_squarefree_int_mul_sq a.ne_zero
-  have hd0 : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne_zero
-  let u := Units.mk0 (d : ℚ) hd0
-  let v := Units.mk0 c hc
-  have huv : a = u * v ^ 2 := Units.ext (by simpa [u, v] using hdec)
-  have hv : kummerClass (v ^ 2) = 0 :=
-    (kummerClass_eq_zero_iff_square ℚ).2 (Subgroup.mem_square.2 ⟨v, pow_two v⟩)
-  refine ⟨d, hd0, hd, ?_⟩
-  simpa only [huv, kummerClass_mul, hv, add_zero] using ha
+  obtain ⟨d, hd, h⟩ :=
+    SquareClassGroup.exists_squarefree_squareClass_intCast_eq ((kummerSquareClassEquiv ℚ).symm x)
+  exact ⟨d, _, hd, by rw [← kummerSquareClassEquiv_squareClass, h, AddEquiv.apply_symm_apply]⟩
 
 /-- The Kummer classes of any injective family of rational primes are linearly independent
 over `𝔽₂`. The indexing type may be infinite. -/

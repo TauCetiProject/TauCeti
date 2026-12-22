@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Topology.JacobsonSpace
 import TauCeti.RingTheory.FiniteType.ULift
+import Mathlib.RingTheory.Jacobson.Ring
 
 /-!
 # Closed points in the image of a finite-type morphism
@@ -20,13 +21,21 @@ on closed points is exactly the closed-point part of its full topological image.
 The file also records the affine charts of a morphism `X ⟶ Spec A` locally of finite type:
 every point lies in an affine open `Spec R ⟶ X` with `R` of finite type over `A`
 (`Scheme.Hom.exists_isOpenImmersion_finiteType`), and the sections over every affine open are of
-finite type over `A` (`Scheme.Hom.finiteType_ΓSpecIso_inv_comp_appLE`). For a quasi-compact
+finite type over `A` (`Scheme.Hom.finiteType_ΓSpecIso_inv_comp_appLE`). For a general morphism
+locally of finite type, the functions on an affine open `V ⊆ f⁻¹ U` over an affine open `U` are
+generated as a ring by `Γ(Y, U)` and finitely many functions
+(`Scheme.Hom.exists_finite_subring_closure_range_appLE_union_eq_top`), the form in which immersion
+criteria for maps to projective bundles are stated. For a quasi-compact
 source, `Scheme.Hom.exists_finite_affine_charts` gives a finite family of such charts. The structure
 morphism `Spec B ⟶ Spec k` of a `k`-algebra `B` is locally of finite type exactly when `B` is of
 finite type over `k` (`LocallyOfFiniteType.Spec_algebraMap_iff`, a case of
 `LocallyOfFiniteType.SpecMap_iff` for any ring map), and it is registered as an instance in the
 finite-type case (`LocallyOfFiniteType.Spec_algebraMap`), also after lifting both rings to a higher
 universe (`LocallyOfFiniteType.SpecMap_ulift_algebraMap`).
+
+`Scheme.Hom.exists_finite_extension_point` gives a point over a finite extension of the base
+field for every nonempty scheme locally of finite type over that field. Such points are used
+to represent field-valued Picard sections by line bundles after a finite extension.
 
 This complements Mathlib's `Scheme.Hom.closedPoints_subset_preimage_closedPoints` with the
 lifting direction, needed to compare rational and topological orbit images.
@@ -151,6 +160,35 @@ theorem exists_finite_affine_charts {K : Type u} [CommRing K] {X : Scheme.{u}}
     exact ⟨i, (𝒰.X i).isoSpec.hom y, by simp [φ, hy]⟩
 
 end Chart
+
+/-- For a morphism `f : X ⟶ Y` locally of finite type and affine opens `U` of `Y` and `V ⊆ f⁻¹ U`
+of `X`, finitely many functions on `V` generate `Γ(X, V)` as a ring together with the image of
+`Γ(Y, U)`. -/
+theorem exists_finite_subring_closure_range_appLE_union_eq_top {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyOfFiniteType f] {U : Y.Opens} (hU : IsAffineOpen U) {V : X.Opens}
+    (hV : IsAffineOpen V) (e : V ≤ f ⁻¹ᵁ U) :
+    ∃ (K : Type u) (_ : Finite K) (g : K → Γ(X, V)),
+      Subring.closure (Set.range (f.appLE U V e) ∪ Set.range g) = ⊤ := by
+  let := (f.appLE U V e).hom.toAlgebra
+  have : Algebra.FiniteType Γ(Y, U) Γ(X, V) := f.finiteType_appLE hU hV e
+  obtain ⟨G, hG⟩ := this.out
+  have h := Algebra.adjoin_eq_ring_closure (R := Γ(Y, U)) (A := Γ(X, V)) ↑G
+  rw [hG, Algebra.top_toSubring] at h
+  refine ⟨G, inferInstance, Subtype.val, ?_⟩
+  rw [Subtype.range_coe_subtype, Finset.setOfPred_mem]
+  exact h.symm
+
+/-- A nonempty scheme locally of finite type over a field has a point defined over a finite
+extension. The field point has finite composite to the base spectrum. -/
+theorem exists_finite_extension_point {k : Type u} [Field k] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of k)) [LocallyOfFiniteType f] [Nonempty X] :
+    ∃ (K : Type u) (_ : Field K) (g : Spec (.of K) ⟶ X), IsFinite (g ≫ f) := by
+  have := LocallyOfFiniteType.jacobsonSpace f
+  obtain ⟨y, -, hy⟩ := nonempty_inter_closedPoints
+    (Set.univ_nonempty : (Set.univ : Set X).Nonempty) isClosed_univ.isLocallyClosed
+  have := isClosed_singleton_iff_isClosedImmersion.mp hy
+  exact ⟨X.residueField y, inferInstance, X.fromSpecResidueField y,
+    isFinite_iff_locallyOfFiniteType_of_jacobsonSpace.mpr inferInstance⟩
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyOfFiniteType f] [JacobsonSpace Y]
 

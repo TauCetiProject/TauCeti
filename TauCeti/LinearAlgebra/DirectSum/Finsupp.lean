@@ -51,6 +51,12 @@ which identifies `(α →₀ R) ⊗[R] (β →₀ R)` with `α × β →₀ R`.
   `ι →₀ R`, for `ι ≃ α × β`, whose matrix coefficients split as those of `dA ⊗ 1 + εA ⊗ dB`
   corresponds to `dA ⊗ 1 + εA ⊗ dB` on `(α →₀ R) ⊗ (β →₀ R)`; with `εA = 1`, to
   `dA ⊗ 1 + 1 ⊗ dB`.
+* `domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_map`: a map from `ι →₀ R` to `ι' →₀ R`,
+  for `ι ≃ α × β` and `ι' ≃ α' × β'`, whose matrix coefficients split as those of `dA ⊗ dB`
+  corresponds to `dA ⊗ dB`.
+* `LinearMap.lTensor_mapRange_injective`: `N ⊗ (ι →₀ P) → N ⊗ (ι →₀ Q)` is injective when
+  `N ⊗ P → N ⊗ Q` is, since `TensorProduct.finsuppRight` identifies it with `f.lTensor N`
+  (that is, `1 ⊗ f`) coordinatewise.
 -/
 
 public section
@@ -106,7 +112,7 @@ theorem finsuppTensorFinsupp'_map_domLCongr_apply (e₁ : α ≃ α') (e₂ : β
       finsuppTensorFinsupp' R α β t (e₁.symm a, e₂.symm b) := by
   induction t with
   | tmul x y => simp [finsuppTensorFinsupp'_apply_apply]
-  | add t t' ht ht' => simp only [map_add, Finsupp.add_apply, ht, ht']
+  | add t t' ht ht' => simp only [map_add, add_apply, ht, ht']
 
 /-- **The coefficients of `TensorProduct.comm t`.** Under the identifications of
 `(α →₀ R) ⊗ (β →₀ R)` with `α × β →₀ R` and of `(β →₀ R) ⊗ (α →₀ R)` with `β × α →₀ R`, the
@@ -132,10 +138,10 @@ theorem finsuppTensorFinsupp'_rTensor_apply [Fintype α] (φ : (α →₀ R) →
     -- Expand `x` in the standard basis.
     conv_lhs => rw [LinearMap.rTensor_tmul, finsuppTensorFinsupp'_apply_apply,
       ← Finsupp.univ_sum_single x]
-    simp_rw [← Finsupp.smul_single_one _ (x _), map_sum, map_smul, Finsupp.coe_finsetSum,
+    simp_rw [← Finsupp.smul_single_one _ (x _), map_sum, map_smul, FunLike.coe_sum,
       Finset.sum_apply, Finset.sum_mul]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [finsuppTensorFinsupp'_apply_apply, Finsupp.smul_apply, smul_eq_mul]
+    rw [finsuppTensorFinsupp'_apply_apply, smul_apply, smul_eq_mul]
     ring
   | add x y hx hy => simp [hx, hy, add_mul, Finset.sum_add_distrib]
 
@@ -151,10 +157,10 @@ theorem finsuppTensorFinsupp'_lTensor_apply [Fintype β] (ψ : (β →₀ R) →
     -- Expand `y` in the standard basis.
     conv_lhs => rw [LinearMap.lTensor_tmul, finsuppTensorFinsupp'_apply_apply,
       ← Finsupp.univ_sum_single y]
-    simp_rw [← Finsupp.smul_single_one _ (y _), map_sum, map_smul, Finsupp.coe_finsetSum,
+    simp_rw [← Finsupp.smul_single_one _ (y _), map_sum, map_smul, FunLike.coe_sum,
       Finset.sum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [finsuppTensorFinsupp'_apply_apply, Finsupp.smul_apply, smul_eq_mul]
+    rw [finsuppTensorFinsupp'_apply_apply, smul_apply, smul_eq_mul]
     ring
   | add x y hx hy => simp [hx, hy, add_mul, Finset.sum_add_distrib]
 
@@ -168,7 +174,7 @@ theorem finsuppTensorFinsupp'_lid_rTensor_apply [Fintype α] (g : (α →₀ R) 
   induction t with
   | tmul x y =>
     -- Expand `x` in the standard basis.
-    rw [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, Finsupp.smul_apply, smul_eq_mul]
+    rw [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, smul_apply, smul_eq_mul]
     conv_lhs => rw [← Finsupp.univ_sum_single x]
     simp_rw [← Finsupp.smul_single_one _ (x _), map_sum, map_smul, smul_eq_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -186,7 +192,7 @@ theorem finsuppTensorFinsupp'_rid_lTensor_apply [Fintype β] (g : (β →₀ R) 
   induction t with
   | tmul x y =>
     -- Expand `y` in the standard basis.
-    rw [LinearMap.lTensor_tmul, TensorProduct.rid_tmul, Finsupp.smul_apply, smul_eq_mul]
+    rw [LinearMap.lTensor_tmul, TensorProduct.rid_tmul, smul_apply, smul_eq_mul]
     conv_lhs => rw [← Finsupp.univ_sum_single y]
     simp_rw [← Finsupp.smul_single_one _ (y _), map_sum, map_smul, smul_eq_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
@@ -199,7 +205,8 @@ namespace LinearMap
 /-- **Coordinates of `(α →₀ R) ⊗ (β →₀ R)`.** Evaluating the coordinate forms at `a` and at `b` on
 the two factors and multiplying reads the coefficient of `(a, b)`. -/
 theorem mul'_map_lapply_lapply (t : (α →₀ R) ⊗[R] (β →₀ R)) (a : α) (b : β) :
-    LinearMap.mul' R R (TensorProduct.map (Finsupp.lapply a) (Finsupp.lapply b) t) =
+    LinearMap.mul' R R (TensorProduct.map (FunLike.evalLinearMap R (α →₀ R) a)
+        (FunLike.evalLinearMap R (β →₀ R) b) t) =
       finsuppTensorFinsupp' R α β t (a, b) := by
   induction t with
   | tmul x y => simp [finsuppTensorFinsupp'_apply_apply]
@@ -261,7 +268,8 @@ theorem cupProduct_comp_eq_iff_comp_eq_rTensor_add_map_comp {M : Type*}
   -- Test the Leibniz rule against the coordinate forms: they read the coefficients of the two
   -- sides of the identity.
   refine LinearMap.ext fun m ↦ (finsuppTensorFinsupp' R α β).injective (Finsupp.ext fun x ↦ ?_)
-  have := congr($(h (Finsupp.lapply x.1) (Finsupp.lapply x.2)) m)
+  have := congr($(h (FunLike.evalLinearMap R (α →₀ R) x.1)
+    (FunLike.evalLinearMap R (β →₀ R) x.2)) m)
   simpa only [comp_apply, mul'_map_lapply_lapply, Prod.mk.eta] using this
 
 /-- **The Leibniz rule of the cup product along `Δ`.** Let `Δ : M → (α →₀ R) ⊗ (β →₀ R)` and let
@@ -303,7 +311,7 @@ theorem domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_rTensor_add_map {ι :
   refine Φ.symm.injective (Finsupp.ext fun j ↦ ?_)
   obtain ⟨⟨p', q'⟩, rfl⟩ := e.symm.surjective j
   simp [Φ, hd, finsuppTensorFinsupp'_symm_single_eq_tmul_single_one, Finsupp.single_apply,
-    finsuppTensorFinsupp'_apply_apply, Finsupp.domLCongr_apply, add_comm]
+    finsuppTensorFinsupp'_apply_apply, Finsupp.domLCongr_apply, add_comm, eq_comm]
 
 /-- **An endomorphism with split coefficients is `dA ⊗ 1 + 1 ⊗ dB`.** Let `e : ι ≃ α × β`. If the
 coefficient of `(p', q')` in the image under `d` of the basis vector `(p, q)` is the coefficient of
@@ -325,6 +333,30 @@ theorem domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_rTensor_add_lTensor {
     fun p p' q q' ↦ ?_
   rw [hd]
   by_cases h : p = p' <;> simp [h]
+
+/-- **A map with product coefficients is a tensor product of maps.** Let `e : ι ≃ α × β` and
+`e' : ι' ≃ α' × β'`. If the coefficient of `(p', q')` in the image under `d` of the basis vector
+`(p, q)` is the coefficient of `p'` in `dA p` times the coefficient of `q'` in `dB q`, then under
+the identifications of `ι →₀ R` with `(α →₀ R) ⊗ (β →₀ R)` along `e` and of `ι' →₀ R` with
+`(α' →₀ R) ⊗ (β' →₀ R)` along `e'`, the map `d` is `dA ⊗ dB`. This is the form of a chain map
+between product chain complexes on bases. -/
+theorem domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_map {ι ι' : Type*} (e : ι ≃ α × β)
+    (e' : ι' ≃ α' × β') (d : (ι →₀ R) →ₗ[R] ι' →₀ R) (dA : (α →₀ R) →ₗ[R] α' →₀ R)
+    (dB : (β →₀ R) →ₗ[R] β' →₀ R)
+    (hd : ∀ p p' q q', d (Finsupp.single (e.symm (p, q)) 1) (e'.symm (p', q')) =
+      dA (Finsupp.single p 1) p' * dB (Finsupp.single q 1) q') :
+    ((Finsupp.domLCongr e').trans (finsuppTensorFinsupp' R α' β').symm).toLinearMap ∘ₗ d =
+      TensorProduct.map dA dB ∘ₗ
+        ((Finsupp.domLCongr e).trans (finsuppTensorFinsupp' R α β).symm).toLinearMap := by
+  set Φ := (Finsupp.domLCongr e).trans (finsuppTensorFinsupp' R α β).symm
+  set Φ' := (Finsupp.domLCongr e').trans (finsuppTensorFinsupp' R α' β').symm
+  -- Compare both sides on basis vectors, coefficient by coefficient after applying `Φ'.symm`.
+  refine Finsupp.lhom_ext' fun i ↦ LinearMap.ext_ring ?_
+  obtain ⟨⟨p, q⟩, rfl⟩ := e.symm.surjective i
+  refine Φ'.symm.injective (Finsupp.ext fun j ↦ ?_)
+  obtain ⟨⟨p', q'⟩, rfl⟩ := e'.symm.surjective j
+  simp [Φ, Φ', hd, finsuppTensorFinsupp'_symm_single_eq_tmul_single_one,
+    finsuppTensorFinsupp'_apply_apply, Finsupp.domLCongr_apply]
 
 end FinsuppTensorFinsupp
 
@@ -350,7 +382,7 @@ theorem finsuppTensorFinsupp'_map_signReversal_apply (S₁ : Set α) [DecidableP
       finsuppTensorFinsupp'_apply_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       Finsupp.signReversal_apply, Finsupp.signReversal_apply]
     by_cases hq : q ∈ S₁ <;> by_cases hr : r ∈ S₂ <;> simp [hq, hr]
-  | add t t' ht ht' => simp only [map_add, Finsupp.add_apply, ht, ht', mul_add]
+  | add t t' ht ht' => simp only [map_add, add_apply, ht, ht', mul_add]
 
 /-- **The coefficients of `(ε ⊗ ψ) t` for a sign change `ε`.** The coefficient of `(q, r)` in the
 image of `t` under the tensor product of the sign change `Finsupp.signEquiv` by `ε` and of `ψ` is
@@ -365,6 +397,36 @@ theorem finsuppTensorFinsupp'_map_signEquiv_apply {β' : Type*} (ε : α → ℤ
     rw [TensorProduct.map_tmul, LinearMap.lTensor_tmul, finsuppTensorFinsupp'_apply_apply,
       finsuppTensorFinsupp'_apply_apply, LinearEquiv.coe_toLinearMap, Finsupp.signEquiv_apply,
       zsmul_eq_mul, mul_assoc]
-  | add t t' ht ht' => simp only [map_add, Finsupp.add_apply, ht, ht', mul_add]
+  | add t t' ht ht' => simp only [map_add, add_apply, ht, ht', mul_add]
 
 end SignReversal
+
+section MapRange
+
+open TensorProduct
+
+namespace LinearMap
+
+variable {A : Type*} [CommSemiring A] {N : Type*} [AddCommMonoid N] [Module A N]
+
+/-- Tensoring with `N` commutes with finitely supported families: if `N ⊗ P → N ⊗ Q` is injective,
+then so is `N ⊗ (ι →₀ P) → N ⊗ (ι →₀ Q)`. -/
+theorem lTensor_mapRange_injective {ι P Q : Type*} [AddCommMonoid P] [Module A P]
+    [AddCommMonoid Q] [Module A Q] {f : P →ₗ[A] Q} (hf : Function.Injective (f.lTensor N)) :
+    Function.Injective
+      ((Finsupp.mapRange.linearMap f : (ι →₀ P) →ₗ[A] ι →₀ Q).lTensor N) := by
+  classical
+  refine fun t t' ht ↦ (finsuppRight A A N P ι).injective ?_
+  ext i
+  have hcomm : f ∘ₗ FunLike.evalLinearMap A (ι →₀ P) i =
+      FunLike.evalLinearMap A (ι →₀ Q) i ∘ₗ
+        (Finsupp.mapRange.linearMap f : (ι →₀ P) →ₗ[A] ι →₀ Q) := by
+    ext j x
+    simp [Finsupp.single_apply, apply_ite f]
+  refine hf ?_
+  simpa [finsuppRight_apply, ← lTensor_comp_apply, hcomm] using
+    congr((FunLike.evalLinearMap A (ι →₀ Q) i).lTensor N $ht)
+
+end LinearMap
+
+end MapRange

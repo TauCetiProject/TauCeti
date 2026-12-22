@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.Basic
 public import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Holder.Jet.Bounds

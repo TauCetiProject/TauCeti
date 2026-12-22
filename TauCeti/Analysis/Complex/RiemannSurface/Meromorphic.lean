@@ -11,6 +11,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.ChartPullback
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
@@ -38,6 +39,17 @@ order is multiplied by the local multiplicity of `φ`:
 (`TauCeti.RiemannSurface.meromorphicOrderAt_comp`). This is the formula relating orders of a
 function upstairs and downstairs along a branched covering.
 
+A local biholomorphism `φ` at `x` (`IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x`) pulls the chart at
+`φ x` back to a chart at `x` of the maximal atlas in which `φ` reads as the identity
+(`IsLocalDiffeomorphAt.exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt`), and `F ∘ φ`
+reads in it as `F` reads in the chart at `φ x`. So pulling back along `φ` keeps meromorphy and
+orders (`TauCeti.RiemannSurface.meromorphicAt_comp_iff_of_isLocalDiffeomorphAt`,
+`TauCeti.RiemannSurface.meromorphicOrderAt_comp_of_isLocalDiffeomorphAt`), even when `F` is not
+meromorphic. This covers unramified maps, such as the projection of `ℂ` onto a complex torus. On
+the model space `ℂ`, meromorphy and orders are those of Mathlib
+(`TauCeti.RiemannSurface.meromorphicAt_iff_meromorphicAt`,
+`TauCeti.RiemannSurface.meromorphicOrderAt_eq_meromorphicOrderAt`).
+
 Orders also obey the local arithmetic used to bound poles: products add their orders, while the
 order of a sum is at least the minimum of the two orders. Thus sums preserve a fixed divisor bound,
 and products add the two divisor bounds.
@@ -50,6 +62,10 @@ and products add the two divisor bounds.
   `TauCeti.RiemannSurface.meromorphicOrderAt_eq_of_mem_maximalAtlas`: chart independence.
 * `TauCeti.RiemannSurface.tendsto_zero_iff_meromorphicOrderAt_pos`: the order is positive exactly
   where the function tends to zero.
+* `TauCeti.RiemannSurface.meromorphicOrderAt_eq_top_iff`: the order is `⊤` exactly when the
+  function vanishes on a punctured neighbourhood, and
+  `TauCeti.RiemannSurface.meromorphicOrderAt_eq_zero_of_continuousAt`: it is `0` at a point of
+  continuity with a nonzero value.
 * `TauCeti.RiemannSurface.MeromorphicAt.eventually_contMDiffAt`: a meromorphic function is
   holomorphic on a punctured neighbourhood of its centre.
 * `TauCeti.RiemannSurface.meromorphicAt_of_eventually_mdifferentiableAt`: a holomorphic function is
@@ -58,6 +74,12 @@ and products add the two divisor bounds.
   has nonnegative order there.
 * `TauCeti.RiemannSurface.MeromorphicAt.comp` and `TauCeti.RiemannSurface.meromorphicOrderAt_comp`:
   pullback along a holomorphic map, with the order formula.
+* `TauCeti.RiemannSurface.meromorphicAt_comp_iff_of_isLocalDiffeomorphAt` and
+  `TauCeti.RiemannSurface.meromorphicOrderAt_comp_of_isLocalDiffeomorphAt`: pullback along a local
+  biholomorphism keeps meromorphy and orders.
+* `TauCeti.RiemannSurface.meromorphicAt_iff_meromorphicAt` and
+  `TauCeti.RiemannSurface.meromorphicOrderAt_eq_meromorphicOrderAt`: on the model space `ℂ`,
+  meromorphy and orders are those of Mathlib.
 * `TauCeti.RiemannSurface.meromorphicAt_const`, `TauCeti.RiemannSurface.MeromorphicAt.add`,
   `.neg`, `.sub`, `.smul`, `.const_smul`, `.mul`, `.inv`, and `.pow`: arithmetic of local
   meromorphic sections.
@@ -119,6 +141,20 @@ theorem meromorphicOrderAt_of_not_meromorphicAt (hf : ¬ MeromorphicAt f x) :
     meromorphicOrderAt f x = 0 :=
   _root_.meromorphicOrderAt_of_not_meromorphicAt hf
 
+/-- On the model space `ℂ`, meromorphy in the sense of Riemann surfaces is Mathlib's
+`MeromorphicAt`. -/
+@[simp]
+theorem meromorphicAt_iff_meromorphicAt {f : ℂ → E} {z : ℂ} :
+    MeromorphicAt f z ↔ _root_.MeromorphicAt f z :=
+  Iff.rfl
+
+/-- On the model space `ℂ`, the order in the sense of Riemann surfaces is Mathlib's
+`meromorphicOrderAt`. -/
+@[simp]
+theorem meromorphicOrderAt_eq_meromorphicOrderAt {f : ℂ → E} {z : ℂ} :
+    meromorphicOrderAt f z = _root_.meromorphicOrderAt f z :=
+  (rfl)
+
 /-! ### Values on a punctured neighbourhood -/
 
 /-- Being meromorphic at `x` only depends on the values on a punctured neighbourhood of `x`. -/
@@ -143,6 +179,26 @@ theorem tendsto_zero_iff_meromorphicOrderAt_pos (hf : MeromorphicAt f x) :
     Tendsto f (𝓝[≠] x) (𝓝 0) ↔ 0 < meromorphicOrderAt f x := by
   rw [← (chartAt ℂ x).tendsto_comp_symm_nhdsNE_iff (mem_chart_source ℂ x)]
   exact _root_.tendsto_zero_iff_meromorphicOrderAt_pos hf
+
+/-- The order of a function at `x` is `⊤` exactly when the function vanishes on a punctured
+neighbourhood of `x`. -/
+theorem meromorphicOrderAt_eq_top_iff :
+    meromorphicOrderAt f x = ⊤ ↔ ∀ᶠ y in 𝓝[≠] x, f y = 0 := by
+  rw [meromorphicOrderAt_def, _root_.meromorphicOrderAt_eq_top_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ (tendsto_chartAt_symm_nhdsNE x).eventually h⟩
+  filter_upwards [(tendsto_chartAt_nhdsNE (H := ℂ) x).eventually h,
+    nhdsWithin_le_nhds ((chartAt ℂ x).open_source.mem_nhds (mem_chart_source ℂ x))] with y hy hys
+  simpa only [Function.comp_apply, (chartAt ℂ x).left_inv hys] using hy
+
+/-- A function continuous at `x` with a nonzero value there has order `0` at `x`. -/
+theorem meromorphicOrderAt_eq_zero_of_continuousAt (hf : ContinuousAt f x) (hx : f x ≠ 0) :
+    meromorphicOrderAt f x = 0 := by
+  by_cases hm : MeromorphicAt f x
+  · refine (_root_.tendsto_ne_zero_iff_meromorphicOrderAt_eq_zero hm).1 ⟨f x, hx, ?_⟩
+    simpa [Function.comp_apply, (chartAt ℂ x).left_inv (mem_chart_source ℂ x)] using
+      (hf.tendsto.comp ((chartAt ℂ x).tendsto_symm (mem_chart_source ℂ x))).mono_left
+        nhdsWithin_le_nhds
+  · exact meromorphicOrderAt_of_not_meromorphicAt hm
 
 section IsManifold
 
@@ -240,6 +296,30 @@ theorem meromorphicOrderAt_comp (hF : MeromorphicAt F (φ x))
     ← natCast_localMultiplicity hφ.self_of_nhds.continuousAt hnc,
     ENat.map_natCast, WithTop.coe_natCast]
   simp only [meromorphicOrderAt]
+
+/-! ### Pullback along a local biholomorphism -/
+
+/-- **Meromorphy is invariant under a local biholomorphism.** The pullback `F ∘ φ` of a function
+`F` along a local biholomorphism `φ` at `x` is meromorphic at `x` exactly when `F` is meromorphic
+at `φ x`. -/
+@[simp]
+theorem meromorphicAt_comp_iff_of_isLocalDiffeomorphAt
+    (hφ : IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x) :
+    MeromorphicAt (F ∘ φ) x ↔ MeromorphicAt F (φ x) := by
+  obtain ⟨e, he, hx, hex, heq⟩ := hφ.exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt
+  rw [meromorphicAt_iff_of_mem_maximalAtlas he hx, meromorphicAt_def, ← hex]
+  exact _root_.MeromorphicAt.meromorphicAt_congr ((heq.fun_comp F).filter_mono nhdsWithin_le_nhds)
+
+/-- **Orders are invariant under a local biholomorphism.** Pulling a function `F` back along a
+local biholomorphism `φ` at `x` keeps its order: `ord_x (F ∘ φ) = ord_{φ x} F`. This is the order
+formula `TauCeti.RiemannSurface.meromorphicOrderAt_comp` at a point of local multiplicity `1`,
+for every `F`, meromorphic or not. -/
+theorem meromorphicOrderAt_comp_of_isLocalDiffeomorphAt
+    (hφ : IsLocalDiffeomorphAt 𝓘(ℂ) 𝓘(ℂ) 1 φ x) :
+    meromorphicOrderAt (F ∘ φ) x = meromorphicOrderAt F (φ x) := by
+  obtain ⟨e, he, hx, hex, heq⟩ := hφ.exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt
+  rw [meromorphicOrderAt_eq_of_mem_maximalAtlas he hx, meromorphicOrderAt_def, ← hex]
+  exact _root_.meromorphicOrderAt_congr ((heq.fun_comp F).filter_mono nhdsWithin_le_nhds)
 
 end IsManifold
 

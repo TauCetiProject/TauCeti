@@ -52,7 +52,8 @@ variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K
 lies in the image of `GL₂(R)` exactly when `ϖ` divides the lower left entry of `w`. -/
 theorem diagGL_mul_map_mul_inv_mem_integralGL_iff (hπ : algebraMap R K ϖ = π)
     (w : GL (Fin 2) R) :
-    diagGL ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w * (diagGL ![π, 1])⁻¹ ∈
+    GeneralLinearGroup.diagonal ![π, 1] * GeneralLinearGroup.map (algebraMap R K) w *
+        (GeneralLinearGroup.diagonal ![π, 1])⁻¹ ∈
         HeckeRing.GLn.integralGL R K (Fin 2) ↔
       ϖ ∣ (w : Matrix (Fin 2) (Fin 2) R) 1 0 := by
   rw [HeckeRing.GLn.integralGL, MonoidHom.range_eq_map, ← GL2K0_top,
@@ -61,8 +62,8 @@ theorem diagGL_mul_map_mul_inv_mem_integralGL_iff (hπ : algebraMap R K ϖ = π)
 omit [FaithfulSMul R K] in
 /-- `diag(1, π)` is the conjugate of `diag(π, 1)` by the permutation matrix of the swap. -/
 private theorem diagGL_one_pi_eq (π : Kˣ) :
-    diagGL ![1, π] = GeneralLinearGroup.map (algebraMap R K)
-        (permutationGL (Equiv.swap (0 : Fin 2) 1)) * diagGL ![π, 1] *
+    GeneralLinearGroup.diagonal ![1, π] = GeneralLinearGroup.map (algebraMap R K)
+        (permutationGL (Equiv.swap (0 : Fin 2) 1)) * GeneralLinearGroup.diagonal ![π, 1] *
       (GeneralLinearGroup.map (algebraMap R K) (permutationGL (Equiv.swap (0 : Fin 2) 1)))⁻¹ := by
   rw [map_permutationGL, permutationGL_mul_diagGL_mul_inv]
   congr 1
@@ -76,19 +77,19 @@ double coset `U diag(π, 1) U` is the union of the right cosets `U !![π, 0; α 
 theorem doubleCoset_diagGL_eq_iUnion_rightCoset_lowerTriRep_union_rightCoset
     [(Ideal.span {ϖ}).IsMaximal] (hπ : algebraMap R K ϖ = π)
     (hα : Surjective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i)) :
-    doubleCoset (diagGL ![π, 1])
+    doubleCoset (GeneralLinearGroup.diagonal ![π, 1])
         (HeckeRing.GLn.integralGL R K (Fin 2) : Set (GL (Fin 2) K))
         (HeckeRing.GLn.integralGL R K (Fin 2)) =
       (⋃ i, op (lowerTriRep π (α i)) •
           (HeckeRing.GLn.integralGL R K (Fin 2) : Set (GL (Fin 2) K))) ∪
-        op (diagGL ![1, π]) •
+        op (GeneralLinearGroup.diagonal ![1, π]) •
           (HeckeRing.GLn.integralGL R K (Fin 2) : Set (GL (Fin 2) K)) := by
   set ι := GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)
   set s := permutationGL (k := R) (Equiv.swap (0 : Fin 2) 1)
   rw [Set.union_comm]
   -- index the cosets by `Option`, with `none` for `diag(1, π)`
   refine (doubleCoset_eq_iUnion_rightCosets_of_forall_exists _ _ _ _ ?_ fun o ↦ ?_).trans
-    (Set.iUnion_option fun o ↦ op (o.elim (diagGL ![1, π])
+    (Set.iUnion_option fun o ↦ op (o.elim (GeneralLinearGroup.diagonal ![1, π])
       fun i ↦ lowerTriRep π (α i)) • (ι.range : Set (GL (Fin 2) K)))
   · rintro _ ⟨w, rfl⟩
     by_cases h : ϖ ∣ (w : Matrix (Fin 2) (Fin 2) R) 1 1
@@ -135,7 +136,7 @@ theorem disjoint_rightCoset_lowerTriRep_rightCoset_diagGL (hπ : algebraMap R K 
     (hϖ : ¬IsUnit ϖ) (c : R) :
     Disjoint (op (lowerTriRep π c) •
         (HeckeRing.GLn.integralGL R K (Fin 2) : Set (GL (Fin 2) K)))
-      (op (diagGL ![1, π]) •
+      (op (GeneralLinearGroup.diagonal ![1, π]) •
         (HeckeRing.GLn.integralGL R K (Fin 2) : Set (GL (Fin 2) K))) := by
   set ι := GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)
   set s := permutationGL (k := R) (Equiv.swap (0 : Fin 2) 1)
@@ -143,8 +144,9 @@ theorem disjoint_rightCoset_lowerTriRep_rightCoset_diagGL (hπ : algebraMap R K 
   rw [mem_rightCoset_iff] at hy hy'
   have h := ι.range.mul_mem (ι.range.mul_mem (ι.range.inv_mem hy) hy') ⟨s, rfl⟩
   rw [diagGL_one_pi_eq (R := R) π] at h
-  have h' : diagGL ![π, 1] * ι (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) c * s) *
-      (diagGL ![π, 1])⁻¹ ∈ ι.range := by
+  have h' : GeneralLinearGroup.diagonal ![π, 1] * ι (transvectionUnit (one_ne_zero : (1 : Fin 2) ≠
+      0) c * s) *
+      (GeneralLinearGroup.diagonal ![π, 1])⁻¹ ∈ ι.range := by
     convert h using 1
     simp only [ι, s, lowerTriRep_def, map_mul, _root_.mul_inv_rev, inv_inv, mul_assoc,
       inv_mul_cancel_left, inv_mul_cancel, mul_one]

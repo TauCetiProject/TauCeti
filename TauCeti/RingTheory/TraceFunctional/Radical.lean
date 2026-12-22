@@ -33,15 +33,18 @@ public section
 
 namespace LinearMap
 
+/-- Precomposing a linear map `τ` with `τ (x * y) = τ (y * x)` with an algebra map preserves this
+identity. The values of `τ` lie in an arbitrary module; a tracial linear functional is the case of
+values in the scalars. -/
+theorem comp_algHom_mul_comm {R A B N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] [AddCommMonoid N] [Module R N] (τ : A →ₗ[R] N)
+    (hτ : ∀ x y, τ (x * y) = τ (y * x)) (f : B →ₐ[R] A) (x y : B) :
+    (τ ∘ₗ f.toLinearMap) (x * y) = (τ ∘ₗ f.toLinearMap) (y * x) := by
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, hτ]
+
 variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A]
   [Ring B] [Algebra R B]
 variable (τ : A →ₗ[R] R) (hτ : ∀ x y, τ (x * y) = τ (y * x))
-
-/-- Precomposing a tracial linear functional with an algebra map preserves traciality. -/
-theorem comp_algHom_mul_comm (hτ : ∀ x y, τ (x * y) = τ (y * x))
-    (f : B →ₐ[R] A) (x y : B) :
-    (τ ∘ₗ f.toLinearMap) (x * y) = (τ ∘ₗ f.toLinearMap) (y * x) := by
-  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, hτ]
 
 /-- The two-sided radical of the multiplication pairing of a tracial linear functional. -/
 def traceRadical : Ideal A where
@@ -134,6 +137,18 @@ theorem quotientTrace_nondegenerate (x : A ⧸ τ.traceRadical hτ)
   simpa only [← map_mul, Ideal.Quotient.mkₐ_eq_mk, quotientTrace_mk] using
     hx (Ideal.Quotient.mkₐ R (τ.traceRadical hτ) y)
 
+/-- A functional has nondegenerate multiplication pairing on the image of a trace quotient
+if its pullback vanishes only where the quotient trace vanishes. -/
+theorem quotientTrace_nondegenerate_range {B : Type*} [Semiring B] [Algebra R B]
+    (f : A ⧸ τ.traceRadical hτ →ₐ[R] B)
+    {σ : B →ₗ[R] R} (hf : ∀ a, σ (f a) = 0 → τ.quotientTrace hτ a = 0)
+    (x : B) (hx : x ∈ f.range) (h : ∀ y ∈ f.range, σ (x * y) = 0) : x = 0 := by
+  obtain ⟨a, rfl⟩ := f.mem_range.mp hx
+  have ha := τ.quotientTrace_nondegenerate hτ a fun b ↦ hf (a * b) (by
+    rw [map_mul]
+    exact h _ (f.mem_range_self b))
+  rw [ha, map_zero]
+
 /-- Representatives of a linearly independent family in the trace quotient induce linearly
 independent multiplication-pairing functionals on the original algebra. -/
 theorem linearIndependent_trace_mul_of_quotient
@@ -187,7 +202,7 @@ theorem comap_traceRadical_of_surjective (f : A →ₐ[R] B)
   intro x hx y
   obtain ⟨y, rfl⟩ := hsurj y
   have heq : σ (f (x * y)) = τ (x * y) := LinearMap.congr_fun hf _
-  simpa only [map_mul] using heq.trans (hx y)
+  simpa only [map_mul, RingHom.coe_coe] using heq.trans (hx y)
 
 end LinearMap
 
@@ -197,13 +212,13 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 
 /-- For an algebra character, the trace radical is exactly its kernel. -/
 theorem traceRadical_eq_ker (χ : A →ₐ[R] R) :
-    χ.toLinearMap.traceRadical (fun x y ↦ by simp [mul_comm]) = RingHom.ker χ := by
+    χ.toLinearMap.traceRadical (fun x y ↦ by simp [mul_comm]) = RingHom.ker (χ : A →+* R) := by
   ext x
   constructor
   · intro hx
     simpa using hx 1
   · intro hx y
-    simp only [RingHom.mem_ker] at hx
+    simp only [RingHom.mem_ker, RingHom.coe_coe] at hx
     simp [hx]
 
 end AlgHom

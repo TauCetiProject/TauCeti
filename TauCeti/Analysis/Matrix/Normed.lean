@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -53,7 +54,6 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
-* `Matrix.properSpace`: properness for the entrywise sup norm, scoped with the norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
   products, with a factor given by the inner dimension.
@@ -62,6 +62,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
   curves over geometric function fields*, §3.3, p. 721.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.norm_diagonal_apply_le`: each entry of `diagonal d` in row `i` has norm at most
+  `‖d i‖`.
 * `Matrix.linfty_opNorm_map_eq`: the `L∞` operator norm is invariant under norm-preserving
   entrywise maps.
 * `Matrix.linfty_opNorm_eq_norm_map_abs_mulVec_one`: the `L∞` operator norm of a real matrix is
@@ -143,6 +145,11 @@ theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintyp
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
 
+/-- Each entry of `diagonal d` in row `i` has norm at most `‖d i‖`. -/
+theorem norm_diagonal_apply_le {R n : Type*} [SeminormedAddGroup R] [DecidableEq n]
+    (d : n → R) (i j : n) : ‖diagonal d i j‖ ≤ ‖d i‖ := by
+  rcases eq_or_ne i j with rfl | hij <;> simp [*]
+
 section OperatorNormBounds
 
 open scoped Norms.Operator
@@ -174,7 +181,7 @@ entrywise absolute value of a real matrix. -/
 theorem linfty_opNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
     [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
     (hf : ∀ a, ‖f a‖ = ‖a‖) : ‖A.map f‖ = ‖A‖ :=
-  congr($(linfty_opNNNorm_map_eq A f fun a ↦ Subtype.ext <| hf a))
+  congr($(linfty_opNNNorm_map_eq A f fun a ↦ NNReal.eq <| hf a))
 
 /-- The `L∞` operator norm of a real matrix is the maximum norm of the vector of absolute row
 sums, `‖A‖ = ‖|A| *ᵥ 1‖`. -/
@@ -195,6 +202,34 @@ theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] 
   calc
     ∑ j, ‖A i j‖ ≤ ∑ _j : n, c := Finset.sum_le_sum fun j _ ↦ hA i j
     _ = Fintype.card n * c := by simp
+
+/-- A matrix bounded entrywise by `c |A| |B|` has `∞`-norm at most `c ‖A‖ ‖B‖`. The constant
+need not be nonnegative when the matrix has no entries. -/
+theorem linfty_opNorm_le_of_abs_le_mul_map_abs {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+    {M : Matrix m p ℝ} {A : Matrix m n ℝ} {B : Matrix n p ℝ} {c : ℝ}
+    (hc : Nonempty m → Nonempty p → 0 ≤ c)
+    (h : ∀ i j, |M i j| ≤ c * (A.map abs * B.map abs) i j) : ‖M‖ ≤ c * ‖A‖ * ‖B‖ := by
+  rcases isEmpty_or_nonempty m with hm | hm
+  · rw [Subsingleton.elim M 0, Subsingleton.elim A 0, norm_zero, norm_zero, mul_zero, zero_mul]
+  rcases isEmpty_or_nonempty p with hp | hp
+  · rw [Subsingleton.elim M 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
+  have hc := hc hm hp
+  have hprod := Matrix.mul_apply_nonneg (A := A.map abs) (B := B.map abs)
+    (fun _ _ ↦ abs_nonneg _) (fun _ _ ↦ abs_nonneg _)
+  refine linfty_opNorm_le_of_sum_norm_le (by positivity) fun i ↦ ?_
+  calc ∑ j, ‖M i j‖ ≤ ∑ j, c * ‖(A.map abs * B.map abs) i j‖ :=
+        Finset.sum_le_sum fun j _ ↦ by
+          rw [Real.norm_eq_abs, Real.norm_of_nonneg (hprod i j)]
+          exact h i j
+    _ = c * ∑ j, ‖(A.map abs * B.map abs) i j‖ := (Finset.mul_sum _ _ _).symm
+    _ ≤ c * ‖A.map abs * B.map abs‖ :=
+        mul_le_mul_of_nonneg_left (sum_norm_le_linfty_opNorm _ i) hc
+    _ ≤ c * (‖A.map abs‖ * ‖B.map abs‖) :=
+        mul_le_mul_of_nonneg_left (linfty_opNorm_mul _ _) hc
+    _ = c * ‖A‖ * ‖B‖ := by
+        rw [linfty_opNorm_map_eq A _ norm_abs_eq_norm,
+          linfty_opNorm_map_eq B _ norm_abs_eq_norm,
+          mul_assoc]
 
 end OperatorNormBounds
 
@@ -227,17 +262,6 @@ protected theorem linftyOpCompleteSpace {R p q : Type*} [NormedAddCommGroup R]
 namespace Norms.Operator
 attribute [scoped instance] Matrix.linftyOpCompleteSpace
 end Norms.Operator
-
-/-- Finite matrices over a proper space are a proper space for the entrywise sup norm. -/
-protected theorem properSpace {R p q : Type*} [SeminormedAddCommGroup R] [ProperSpace R]
-    [Fintype p] [Fintype q] :
-    @ProperSpace (Matrix p q R)
-      (Matrix.seminormedAddCommGroup (m := p) (n := q) (α := R)).toPseudoMetricSpace :=
-  inferInstanceAs (ProperSpace (p → q → R))
-
-namespace Norms.Elementwise
-attribute [scoped instance] Matrix.properSpace
-end Norms.Elementwise
 
 section
 

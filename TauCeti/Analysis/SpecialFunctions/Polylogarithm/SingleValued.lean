@@ -1,0 +1,473 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BernoulliCoeff
+public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BlochWigner
+import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Inversion
+import TauCeti.RingTheory.RootsOfUnity.Basic
+
+/-!
+# Zagier's single-valued polylogarithms
+
+For a weight `n ≥ 2`, Zagier's real single-valued polylogarithm is
+
+`Lₙ(z) = πₙ (∑_{k < n} cₖ Li_{n - k}(z) log^k |z|)`,
+
+where `cₖ = 2^k Bₖ / k!` are the Bernoulli coefficients `TauCeti.Polylog.bernoulliCoeff` (with
+`B₁ = -1 / 2`), `Liⱼ` is the principal polylogarithm `TauCeti.Polylog.polylog` (with its lower
+boundary values on the cut `(1, ∞)`), and the parity projection `πₙ` is the real part for odd `n`
+and the imaginary part for even `n`. Although each `Liⱼ` is many-valued, Zagier showed that this
+combination does not depend on the branch chosen, so that `Lₙ` is real analytic on `ℂ ∖ {0, 1}`,
+across the cut, and continuous on the Riemann sphere; these analytic properties are not proved in
+this file, and the functional equations below do not use them. The family supplies the real
+regulators of odd and even weight; in weight two it is the Bloch–Wigner dilogarithm.
+
+This file defines `Lₙ` (`TauCeti.Polylog.singleValued`) by the displayed finite sum at every point
+of `ℂ`, and its extension `TauCeti.Polylog.singleValuedSphere` to the Riemann sphere
+`OnePoint ℂ` by the value `0` at `∞`. No case distinction is needed at `0` and `1`: every `Liⱼ`
+vanishes at `0`, and at `1` the logarithm `log |1|` vanishes, so the sum reduces to
+`Liₙ(1) = ζ(n)`, whose imaginary part is zero. For `n ≥ 2` the endpoint values `Lₙ(0) = 0` and
+`Lₙ(1) = ζ(n)` (odd `n`) or `0` (even `n`) are therefore theorems rather than conventions; they are
+the values of the classical continuous extension of `Lₙ`.
+
+On the unit circle `log |z| = 0`, so `Lₙ(z) = πₙ(Liₙ(z))`: the parity projection of Mathlib's
+exponential zeta function, with Fourier series `∑ cos (k t) / k^n` in odd weight and
+`∑ sin (k t) / k^n` in even weight at `z = e^{it}`. In weight two, `c₀ = 1` and `c₁ = -1` give
+`L₂(z) = Im (Li₂(z) - Li₁(z) log |z|)`, which is the Bloch–Wigner function
+`TauCeti.Polylog.blochWigner`. Even weights vanish on the real axis: on `(-∞, 1]` every `Liⱼ` is
+real, and on the cut `(1, ∞)` the imaginary parts combine into a vanishing odd Bernoulli transform;
+from the closed-disc values `Liₙ(-1) = (2^{1 - n} - 1) ζ(n)`, odd weights do not vanish
+identically on the real axis: `L₃(-1) = -3 ζ(3) / 4`.
+
+The functional equations of `Lₙ` under conjugation, inversion and the `m`-th power map hold at
+every point of `ℂ`, in every weight `n ≠ 1` (conjugation in every weight). Conjugation acts on
+`Lₙ` by the sign `(-1)^{n - 1}`: off the cut the Bernoulli sum commutes with conjugation, and on
+the cut the even weights vanish. Inversion `z ↦ 1/z` acts by the same sign. Off `[0, 1]`,
+insert Bernoulli inversion of each `Li_{n - k}` into the sum, using `log |1/z| = -log |z|`; the
+Bernoulli-polynomial defect that remains has vanishing parity projection
+(`TauCeti.Polylog.ite_odd_re_im_sum_bernoulliCoeff_mul_aeval_bernoulli_eq_zero`). The interval
+`(0, 1)` follows by exchanging `z` and `1/z`, and the point `1` from the endpoint values.
+Distribution `Lₙ(z^m) = m^{n - 1} ∑_j Lₙ(ζ^j z)` follows termwise from distribution of the
+principal polylogarithms with their lower boundary values, since `log |z^m| = m log |z|`. At an
+`m`-th root of unity only the term `k = 0` survives.
+
+The definition is meant for `n ≥ 2`. In weight one the truncated sum is `-log |1 - z|`, which is
+neither `log |z|` nor Zagier's `P₁(z) = log |z| / 2 - log |1 - z|`, whose extra term `k = n` (with
+the auxiliary convention `Li₀ = -1/2`) has vanishing projection in every weight `n ≥ 2`; in weight
+zero the sum is empty.
+
+## Main definitions
+
+* `TauCeti.Polylog.singleValued`: Zagier's single-valued polylogarithm `Lₙ : ℂ → ℝ`.
+* `TauCeti.Polylog.singleValuedSphere`: its extension to `OnePoint ℂ` by `Lₙ(∞) = 0`.
+
+## Main results
+
+* `TauCeti.Polylog.singleValued_zero`: `Lₙ(0) = 0`.
+* `TauCeti.Polylog.singleValued_one_of_odd`, `TauCeti.Polylog.singleValued_one_of_even`:
+  `Lₙ(1) = ζ(n)` for odd `n ≥ 2`, and `Lₙ(1) = 0` for even `n`, a case of
+  `TauCeti.Polylog.singleValued_ofReal_of_even`: `Lₙ(x) = 0` for even `n` and every real `x`;
+  `TauCeti.Polylog.singleValued_one_pos_of_odd` and `TauCeti.Polylog.singleValued_three_one`
+  record `L₃(1) = ζ(3) > 0`.
+* `TauCeti.Polylog.singleValued_of_norm_eq_one`: on the unit circle, `Lₙ(z) = πₙ(Liₙ(z))`.
+* `TauCeti.Polylog.singleValued_exp_two_pi_mul_I`: `Lₙ(e^{2πia}) = πₙ(expZeta a n)`.
+* `TauCeti.Polylog.hasSum_singleValued_exp_mul_I_of_odd`,
+  `TauCeti.Polylog.hasSum_singleValued_exp_mul_I_of_even`: the Fourier series of `Lₙ` on the unit
+  circle.
+* `TauCeti.Polylog.singleValued_neg_one_of_odd`, `TauCeti.Polylog.singleValued_three_neg_one`:
+  `Lₙ(-1) = (2^{1 - n} - 1) ζ(n)` for odd `n ≥ 2`, so `L₃(-1) = -3 ζ(3) / 4`.
+* `TauCeti.Polylog.singleValued_two_eq_blochWigner`: `L₂ = D`.
+* `TauCeti.Polylog.singleValued_conj`: `Lₙ(conj z) = (-1)^{n - 1} Lₙ(z)` for every `z`.
+* `TauCeti.Polylog.singleValued_inv`: `Lₙ(z) + (-1)^n Lₙ(1/z) = 0` for every `z` and `n ≠ 1`, in
+  rewriting form `TauCeti.Polylog.singleValued_inv_eq`: `Lₙ(1/z) = (-1)^{n - 1} Lₙ(z)`, and
+  `TauCeti.Polylog.singleValued_inv_conj`: `Lₙ(1 / conj z) = Lₙ(z)`.
+* `TauCeti.Polylog.singleValued_distribution_of_isPrimitiveRoot`,
+  `TauCeti.Polylog.singleValued_distribution`: `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(ζ^j z)` for
+  every `z`, `m ≥ 1` and `n ≠ 1`.
+
+## References
+
+* Don Zagier, *Polylogarithms, Dedekind zeta functions and the algebraic K-theory of fields*,
+  in *Arithmetic Algebraic Geometry* (Texel, 1989), Progress in Mathematics 89,
+  Birkhäuser (1991), pp. 391–430, §7, (33), p. 413, and p. 414.
+* Joseph Oesterlé, *Polylogarithmes*, Séminaire Bourbaki, exposé 762, Astérisque 216 (1993),
+  §3.1, (18)–(19), p. 57, and §3.2, (20)–(24), pp. 57–58.
+* Alexander B. Goncharov and Daniil Rudenko, *Motivic correlators, cluster varieties and Zagier's
+  conjecture on ζ_F(4)*, arXiv:1803.08585, §1.1, (1), p. 3.
+-/
+
+public section
+
+open Finset Real
+open scoped ComplexConjugate OnePoint
+
+namespace TauCeti.Polylog
+
+/-- **Zagier's single-valued polylogarithm** `Lₙ(z)`: the real part (odd `n`) or the imaginary
+part (even `n`) of `∑_{k < n} cₖ Li_{n - k}(z) log^k |z|`, with the Bernoulli coefficients
+`cₖ = bernoulliCoeff k` and the principal polylogarithms. It takes the values `Lₙ(0) = 0`
+(`singleValued_zero`) and `Lₙ(1) = ζ(n)` for odd `n ≥ 2` or `0` for even `n`
+(`singleValued_one_of_odd`, `singleValued_one_of_even`), and in weight two it is the Bloch–Wigner
+function (`singleValued_two_eq_blochWigner`). It is meant for `n ≥ 2`. -/
+noncomputable def singleValued (n : ℕ) (z : ℂ) : ℝ :=
+  let w : ℂ := ∑ k ∈ range n,
+    (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
+  if Odd n then w.re else w.im
+
+/-- The defining finite Bernoulli sum of `singleValued`, at every point of `ℂ`. -/
+theorem singleValued_def (n : ℕ) (z : ℂ) :
+    singleValued n z =
+      let w : ℂ := ∑ k ∈ range n,
+        (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
+      if Odd n then w.re else w.im :=
+  (rfl)
+
+/-- In odd weight, `Lₙ(z)` is the real part of the Bernoulli sum. -/
+theorem singleValued_of_odd {n : ℕ} (hodd : Odd n) (z : ℂ) :
+    singleValued n z = (∑ k ∈ range n,
+      (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k).re := by
+  simp [singleValued_def, hodd]
+
+/-- In even weight, `Lₙ(z)` is the imaginary part of the Bernoulli sum. -/
+theorem singleValued_of_even {n : ℕ} (heven : Even n) (z : ℂ) :
+    singleValued n z = (∑ k ∈ range n,
+      (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k).im := by
+  simp [singleValued_def, Nat.not_odd_iff_even.mpr heven]
+
+/-- `Lₙ(0) = 0` in every weight. -/
+@[simp]
+theorem singleValued_zero (n : ℕ) : singleValued n 0 = 0 := by
+  simp [singleValued_def]
+
+/-- On the unit circle the logarithmic corrections vanish: for `n ≥ 1` and `‖z‖ = 1`,
+`Lₙ(z)` is the real part (odd `n`) or imaginary part (even `n`) of `Liₙ(z)`. This includes
+the point `z = 1`. -/
+theorem singleValued_of_norm_eq_one {n : ℕ} (hn : n ≠ 0) {z : ℂ} (hz : ‖z‖ = 1) :
+    singleValued n z = if Odd n then (polylog n z).re else (polylog n z).im := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  simp [singleValued_def, hz, Finset.sum_range_succ']
+
+/-- For odd `n ≥ 2`, the value of `Lₙ` at `1` is the zeta value `ζ(n)`. -/
+theorem singleValued_one_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
+    singleValued n 1 = (riemannZeta n).re := by
+  rw [singleValued_of_norm_eq_one (by omega) norm_one, polylog_one_eq_riemannZeta (by omega),
+    Int.cast_natCast]
+  simp [hodd]
+
+/-- For even `n`, `Lₙ` vanishes on the real axis. On `(-∞, 1]` every principal polylogarithm is
+real; on the cut `(1, ∞)`, `Im Li_{n - k}(x) = -π log^{n - k - 1} x / (n - k - 1)!` and the terms
+add up to `-π log^{n - 1} x ∑_{k < n} cₖ / (n - 1 - k)!`, which vanishes as `n - 1` is odd. -/
+theorem singleValued_ofReal_of_even {n : ℕ} (heven : Even n) (x : ℝ) :
+    singleValued n x = 0 := by
+  rw [singleValued_of_even heven, Complex.im_sum]
+  rcases le_or_gt x 1 with hx | hx
+  · refine Finset.sum_eq_zero fun k _ ↦ ?_
+    simp [Complex.mul_im, polylog_ofReal_im _ (Or.inr hx), ← Complex.ofReal_pow]
+  obtain _ | m := n
+  · simp
+  have hodd : Odd m := by simpa [Nat.even_add_one] using heven
+  have hsum := congrArg (fun q : ℚ ↦ -π * Real.log x ^ m * (q : ℝ))
+    (sum_bernoulliCoeff_div_factorial_eq_zero_of_odd hodd)
+  simp only [Rat.cast_sum, Finset.mul_sum, Rat.cast_zero, mul_zero] at hsum
+  rw [← hsum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  have hcast : ((m + 1 : ℕ) : ℤ) - k = ((m + 1 - k : ℕ) : ℤ) := by omega
+  rw [hcast, Complex.norm_real, Real.norm_of_nonneg (by linarith), ← Complex.ofReal_pow]
+  simp only [Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re, Complex.ratCast_im,
+    Complex.ratCast_re, polylog_ofReal_im_of_one_lt (by omega : 1 ≤ m + 1 - k) hx]
+  rw [show m + 1 - k - 1 = m - k by omega,
+    show Real.log x ^ m = Real.log x ^ (m - k) * Real.log x ^ k by
+      rw [← pow_add, Nat.sub_add_cancel hk]]
+  push_cast
+  ring
+
+/-- For even `n`, `Lₙ` vanishes at `1`. -/
+theorem singleValued_one_of_even {n : ℕ} (heven : Even n) : singleValued n 1 = 0 := by
+  exact_mod_cast singleValued_ofReal_of_even heven 1
+
+/-- For odd `n ≥ 2`, `Lₙ(1) = ζ(n)` is positive. -/
+theorem singleValued_one_pos_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
+    0 < singleValued n 1 := by
+  rw [singleValued_one_of_odd hn hodd]
+  exact_mod_cast riemannZeta_re_pos_of_one_lt (x := n) (by exact_mod_cast hn)
+
+/-- The trilogarithm keeps a zeta value at `1`: `L₃(1) = ζ(3)`. -/
+theorem singleValued_three_one : singleValued 3 1 = (riemannZeta 3).re := by
+  simpa using singleValued_one_of_odd (n := 3) (by norm_num) (by decide)
+
+/-- **`Lₙ` on the unit circle and exponential zeta.** For `n ≥ 2` and real `a`,
+`Lₙ(e^{2πia})` is the real part (odd `n`) or imaginary part (even `n`) of Mathlib's exponential
+zeta function `expZeta a n = ∑_{k ≥ 1} e^{2πiak} / k^n`. -/
+theorem singleValued_exp_two_pi_mul_I {n : ℕ} (hn : 2 ≤ n) (a : ℝ) :
+    singleValued n (Complex.exp (2 * π * Complex.I * a)) =
+      if Odd n then (HurwitzZeta.expZeta a n).re else (HurwitzZeta.expZeta a n).im := by
+  have h := polylog_exp_eq_expZeta (n := n) (by omega) a
+  rw [Int.cast_natCast] at h
+  rw [singleValued_of_norm_eq_one (by omega) (by simp [Complex.norm_exp]), h]
+
+/-- The terms of the disc series of `Liₙ` at a point `e^{it}` of the unit circle, with the real
+denominator `(k + 1)^n` split off. -/
+private theorem exp_mul_I_pow_div (n k : ℕ) (t : ℝ) :
+    Complex.exp (t * Complex.I) ^ (k + 1) / (k + 1 : ℂ) ^ (n : ℤ) =
+      Complex.exp (((k + 1) * t : ℝ) * Complex.I) / (((k + 1) ^ n : ℝ) : ℂ) := by
+  rw [← Complex.exp_natCast_mul, zpow_natCast]
+  push_cast
+  ring_nf
+
+/-- **Fourier series of `Lₙ` in odd weight**: for odd `n ≥ 2` and real `t`,
+`Lₙ(e^{it}) = ∑_{k ≥ 1} cos (k t) / k^n`. -/
+theorem hasSum_singleValued_exp_mul_I_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) (t : ℝ) :
+    HasSum (fun k : ℕ ↦ cos ((k + 1) * t) / (k + 1) ^ n)
+      (singleValued n (Complex.exp (t * Complex.I))) := by
+  rw [singleValued_of_norm_eq_one (by omega) (by simp [Complex.norm_exp])]
+  simp only [hodd, ↓reduceIte]
+  refine (Complex.hasSum_re (hasSum_polylog_of_norm_le_one (n := n) (by omega)
+    (z := Complex.exp (t * Complex.I)) (by simp [Complex.norm_exp]))).congr_fun fun k ↦ ?_
+  rw [exp_mul_I_pow_div, Complex.div_ofReal_re, Complex.exp_ofReal_mul_I_re]
+
+/-- **Fourier series of `Lₙ` in even weight**: for even `n ≥ 2` and real `t`,
+`Lₙ(e^{it}) = ∑_{k ≥ 1} sin (k t) / k^n`. -/
+theorem hasSum_singleValued_exp_mul_I_of_even {n : ℕ} (hn : 2 ≤ n) (heven : Even n) (t : ℝ) :
+    HasSum (fun k : ℕ ↦ sin ((k + 1) * t) / (k + 1) ^ n)
+      (singleValued n (Complex.exp (t * Complex.I))) := by
+  rw [singleValued_of_norm_eq_one (by omega) (by simp [Complex.norm_exp])]
+  simp only [Nat.not_odd_iff_even.mpr heven, ↓reduceIte]
+  refine (Complex.hasSum_im (hasSum_polylog_of_norm_le_one (n := n) (by omega)
+    (z := Complex.exp (t * Complex.I)) (by simp [Complex.norm_exp]))).congr_fun fun k ↦ ?_
+  rw [exp_mul_I_pow_div, Complex.div_ofReal_im, Complex.exp_ofReal_mul_I_im]
+
+/-- **`Lₙ` at `-1` in odd weight**: for odd `n ≥ 2`, `Lₙ(-1) = (2^{1 - n} - 1) ζ(n)`. Unlike
+the even weights, which vanish on the real axis (`singleValued_ofReal_of_even`), odd weights do not
+vanish identically on the real axis, as `2^{1 - n} - 1` and `ζ(n)` are nonzero. -/
+theorem singleValued_neg_one_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
+    singleValued n (-1) = ((2 : ℝ) ^ (1 - (n : ℤ)) - 1) * (riemannZeta n).re := by
+  rw [singleValued_of_norm_eq_one (by omega) (by simp),
+    polylog_neg_one_eq_mul_riemannZeta (by omega), Int.cast_natCast]
+  simp only [hodd, ↓reduceIte]
+  have h2 : (2 : ℂ) ^ (1 - (n : ℤ)) - 1 = ((2 ^ (1 - (n : ℤ)) - 1 : ℝ) : ℂ) := by
+    simp [Complex.ofReal_zpow]
+  rw [h2, Complex.re_ofReal_mul]
+
+/-- **The trilogarithm at `-1`**: `L₃(-1) = -3 ζ(3) / 4`. -/
+theorem singleValued_three_neg_one : singleValued 3 (-1) = -(3 / 4) * (riemannZeta 3).re := by
+  rw [singleValued_neg_one_of_odd (n := 3) (by norm_num) (by decide)]
+  norm_num
+
+/-- **Weight two is the Bloch–Wigner function**: `L₂(z) = D(z)` for every `z`, since `c₀ = 1`,
+`c₁ = -1` and `Im Li₁(z) = -arg (1 - z)`. -/
+theorem singleValued_two_eq_blochWigner (z : ℂ) : singleValued 2 z = blochWigner z := by
+  rw [blochWigner_eq_im_polylog_two_sub_polylog_one_mul_log,
+    singleValued_of_even (n := 2) (by decide)]
+  simp [Finset.sum_range_succ, sub_eq_add_neg]
+
+/-! ### Conjugation, inversion and distribution -/
+
+/-- The complex Bernoulli sum `∑_{k < n} cₖ Li_{n - k}(z) log^k |z|` whose parity projection is
+`Lₙ(z)`. -/
+private noncomputable def bernoulliSum (n : ℕ) (z : ℂ) : ℂ :=
+  ∑ k ∈ range n, (bernoulliCoeff k : ℂ) * polylog ((n : ℤ) - k) z * (Real.log ‖z‖ : ℂ) ^ k
+
+private theorem singleValued_eq_bernoulliSum (n : ℕ) (z : ℂ) :
+    singleValued n z = if Odd n then (bernoulliSum n z).re else (bernoulliSum n z).im :=
+  (rfl)
+
+/-- **Conjugation parity**: `Lₙ(conj z) = (-1)^{n - 1} Lₙ(z)` for every `z ∈ ℂ` and every weight
+`n`, including the cut `(1, ∞)`. -/
+@[simp]
+theorem singleValued_conj (n : ℕ) (z : ℂ) :
+    singleValued n (conj z) = (-1) ^ (n - 1) * singleValued n z := by
+  -- Off the cut the Bernoulli sum commutes with conjugation.
+  by_cases hz : z.im ≠ 0 ∨ z.re ≤ 1
+  · have hS : bernoulliSum n (conj z) = conj (bernoulliSum n z) := by
+      simp only [bernoulliSum, map_sum, map_mul, map_pow, Complex.conj_ofReal, map_ratCast,
+        Complex.norm_conj, polylog_conj _ (Or.inr hz)]
+    rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum, hS]
+    obtain _ | n := n
+    · simp [bernoulliSum]
+    rcases Nat.even_or_odd n with hn | hn
+    · simp [hn.add_one, hn.neg_one_pow]
+    · simp [Nat.not_odd_iff_even.mpr hn.add_one, hn.neg_one_pow]
+  -- On the cut `conj z = z`, and even weights vanish there.
+  · simp only [not_or, not_not, not_le] at hz
+    rw [Complex.conj_eq_iff_im.mpr hz.1]
+    rcases Nat.even_or_odd n with hn | hn
+    · have hzr : z = (z.re : ℂ) := Complex.ext (by simp) (by simp [hz.1])
+      rw [hzr, singleValued_ofReal_of_even hn, mul_zero]
+    · rw [(Nat.Odd.sub_odd hn odd_one).neg_one_pow, one_mul]
+
+/-- Inversion of `Lₙ` off `[0, 1]`, from Bernoulli inversion of each `Li_{n - k}` and the parity
+cancellation of the Bernoulli-polynomial defect. -/
+private theorem singleValued_add_neg_one_pow_mul_inv_of_not_mem {n : ℕ} (hn : 2 ≤ n) {z : ℂ}
+    (hz : ¬(z.im = 0 ∧ 0 ≤ z.re ∧ z.re ≤ 1)) :
+    singleValued n z + (-1) ^ n * singleValued n z⁻¹ = 0 := by
+  set L := Complex.log (-z)
+  have hLre : ((L.re : ℝ) : ℂ) = (Real.log ‖z‖ : ℂ) := by simp [L, Complex.log_re]
+  have hinv : Real.log ‖z⁻¹‖ = -Real.log ‖z‖ := by rw [norm_inv, Real.log_inv]
+  have key : bernoulliSum n z + (-1 : ℂ) ^ n * bernoulliSum n z⁻¹ =
+      ∑ k ∈ range n, (bernoulliCoeff k : ℂ) *
+        (-(2 * π * Complex.I) ^ (n - k) / ((n - k).factorial : ℂ) *
+          Polynomial.aeval ((1 / 2 : ℂ) + L / (2 * π * Complex.I))
+            (Polynomial.bernoulli (n - k))) * (L.re : ℂ) ^ k := by
+    rw [bernoulliSum, bernoulliSum, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun k hk ↦ ?_
+    have hk : k < n := mem_range.mp hk
+    have hcast : (n : ℤ) - k = ((n - k : ℕ) : ℤ) := by omega
+    have hpow : (-1 : ℂ) ^ n * (-(Real.log ‖z‖ : ℂ)) ^ k =
+        (-1) ^ (n - k) * (Real.log ‖z‖ : ℂ) ^ k := by
+      rw [neg_pow ((Real.log ‖z‖ : ℝ) : ℂ), ← mul_assoc, ← pow_add,
+        show n + k = (n - k) + 2 * k by omega, pow_add, pow_mul]
+      simp
+    rw [hcast, hLre, ← polylog_inversion (n - k) hz, hinv, Complex.ofReal_neg]
+    linear_combination ((bernoulliCoeff k : ℂ) * polylog ((n - k : ℕ) : ℤ) z⁻¹) * hpow
+  have hv := ite_odd_re_im_sum_bernoulliCoeff_mul_aeval_bernoulli_eq_zero hn L
+  dsimp only at hv
+  rw [← key] at hv
+  have hreal : (-1 : ℂ) ^ n = (((-1 : ℝ) ^ n : ℝ) : ℂ) := by norm_num
+  rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum]
+  rw [hreal] at hv
+  split_ifs at hv ⊢
+  · rwa [Complex.add_re, Complex.re_ofReal_mul] at hv
+  · rwa [Complex.add_im, Complex.im_ofReal_mul] at hv
+
+/-- **Inversion**: in every weight `n ≠ 1` and for every `z ∈ ℂ`, `Lₙ(z) + (-1)^n Lₙ(1/z) = 0`,
+so `L₂(1/z) = -L₂(z)` and `L₃(1/z) = L₃(z)`. At `0` it holds with `0⁻¹ = 0`. In weight one it
+fails: `L₁(z) - L₁(1/z) = -log |z|` for `z ≠ 0`. -/
+theorem singleValued_inv {n : ℕ} (hn : n ≠ 1) (z : ℂ) :
+    singleValued n z + (-1) ^ n * singleValued n z⁻¹ = 0 := by
+  obtain rfl | hn : n = 0 ∨ 2 ≤ n := by omega
+  · simp [singleValued_def]
+  -- Off `[0, 1]` this is Bernoulli inversion; on `(0, 1)` exchange `z` and `1/z`; at `0` and `1`
+  -- use the endpoint values.
+  by_cases hz : z.im = 0 ∧ 0 ≤ z.re ∧ z.re ≤ 1
+  swap
+  · exact singleValued_add_neg_one_pow_mul_inv_of_not_mem hn hz
+  obtain ⟨him, h0, h1⟩ := hz
+  have hzr : z = (z.re : ℂ) := Complex.ext (by simp) (by simp [him])
+  rcases h0.eq_or_lt with h0 | h0
+  · rw [hzr, ← h0]
+    simp
+  rcases h1.eq_or_lt with h1 | h1
+  · rw [hzr, h1, Complex.ofReal_one, inv_one]
+    rcases Nat.even_or_odd n with he | ho
+    · simp [singleValued_one_of_even he]
+    · simp [ho.neg_one_pow]
+  have hw : ¬(z⁻¹.im = 0 ∧ 0 ≤ z⁻¹.re ∧ z⁻¹.re ≤ 1) := by
+    rw [hzr, ← Complex.ofReal_inv, Complex.ofReal_re]
+    exact fun h ↦ (one_lt_inv₀ h0 |>.mpr h1).not_ge h.2.2
+  have h := singleValued_add_neg_one_pow_mul_inv_of_not_mem hn hw
+  rw [inv_inv] at h
+  have h2 : ((-1 : ℝ) ^ n) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
+  linear_combination (-1 : ℝ) ^ n * h - singleValued n z * h2
+
+/-- **Inversion** in rewriting form: in every weight `n ≠ 1` and for every `z ∈ ℂ`,
+`Lₙ(1/z) = (-1)^{n - 1} Lₙ(z)`, the same sign as under conjugation. -/
+@[simp]
+theorem singleValued_inv_eq {n : ℕ} (hn : n ≠ 1) (z : ℂ) :
+    singleValued n z⁻¹ = (-1) ^ (n - 1) * singleValued n z := by
+  obtain rfl | hn0 := eq_or_ne n 0
+  · simp [singleValued_def]
+  have h := singleValued_inv hn z
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have h2 : ((-1 : ℝ) ^ m) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
+  rw [pow_succ] at h
+  rw [Nat.add_sub_cancel]
+  linear_combination -(-1 : ℝ) ^ m * h - singleValued (m + 1) z⁻¹ * h2
+
+/-- **Reflection in the unit circle**: in every weight `n ≠ 1` and for every `z ∈ ℂ`,
+`Lₙ(1 / conj z) = Lₙ(z)`, since conjugation and inversion both act by the sign `(-1)^{n - 1}`. -/
+theorem singleValued_inv_conj {n : ℕ} (hn : n ≠ 1) (z : ℂ) :
+    singleValued n (conj z)⁻¹ = singleValued n z := by
+  rw [singleValued_inv_eq hn, singleValued_conj, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg,
+    one_pow, one_mul]
+
+/-- **Distribution** over the powers of a primitive `m`-th root of unity: in every weight `n ≠ 1`,
+for `m ≠ 0` and every `z ∈ ℂ`, `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(ζ^j z)`. In weight one it fails
+at `z = 1`, `m = 2`. -/
+theorem singleValued_distribution_of_isPrimitiveRoot {n : ℕ} (hn : n ≠ 1) {m : ℕ} {ζ : ℂ}
+    (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0) (z : ℂ) :
+    singleValued n (z ^ m) = (m : ℝ) ^ (n - 1) * ∑ j ∈ range m, singleValued n (ζ ^ j * z) := by
+  obtain rfl | hn : n = 0 ∨ 2 ≤ n := by omega
+  · simp [singleValued_def]
+  have hnorm (j : ℕ) : ‖ζ ^ j * z‖ = ‖z‖ := by
+    rw [norm_mul, norm_pow, hζ.norm'_eq_one hm, one_pow, one_mul]
+  have hlog : Real.log ‖z ^ m‖ = m * Real.log ‖z‖ := by rw [norm_pow, Real.log_pow]
+  -- Since `log |z^m| = m log |z|`, the `k`-th term of the Bernoulli sum gains the factor
+  -- `m^k m^{n - k - 1} = m^{n - 1}` from the distribution of `Li_{n - k}`. At an `m`-th root of
+  -- unity only the term `k = 0` survives, and `Liₙ` with `n ≥ 2` is finite at `1`.
+  have key : bernoulliSum n (z ^ m) =
+      (((m : ℝ) ^ (n - 1) : ℝ) : ℂ) * ∑ j ∈ range m, bernoulliSum n (ζ ^ j * z) := by
+    simp only [bernoulliSum, hnorm, hlog]
+    rw [sum_comm, mul_sum]
+    refine sum_congr rfl fun k hk ↦ ?_
+    have hk : k < n := mem_range.mp hk
+    have hpow : (m : ℂ) ^ ((n : ℤ) - k - 1) * (m : ℂ) ^ k = (((m : ℝ) ^ (n - 1) : ℝ) : ℂ) := by
+      rw [show (n : ℤ) - k - 1 = ((n - k - 1 : ℕ) : ℤ) by omega, zpow_natCast, ← pow_add,
+        show n - k - 1 + k = n - 1 by omega]
+      norm_num
+    have hd : (Real.log ‖z‖ : ℂ) ^ k = 0 ∨ polylog ((n : ℤ) - k) (z ^ m) =
+        (m : ℂ) ^ ((n : ℤ) - k - 1) * ∑ j ∈ range m, polylog ((n : ℤ) - k) (ζ ^ j * z) := by
+      rcases Nat.eq_zero_or_pos k with rfl | hk0
+      · exact Or.inr (polylog_distribution_of_isPrimitiveRoot _ hζ hm (Or.inr (by omega)))
+      by_cases hℓ : Real.log ‖z‖ = 0
+      · exact Or.inl (by simp [hℓ, hk0.ne'])
+      refine Or.inr (polylog_distribution_of_isPrimitiveRoot _ hζ hm (Or.inl fun h ↦ hℓ ?_))
+      have h1 : ‖z‖ ^ m = 1 := by rw [← norm_pow, h, norm_one]
+      rw [(pow_eq_one_iff_of_nonneg (norm_nonneg z) hm).mp h1, Real.log_one]
+    rcases hd with h0 | hd
+    · simp [Complex.ofReal_mul, mul_pow, h0]
+    · rw [hd, ← hpow, Complex.ofReal_mul, Complex.ofReal_natCast, mul_pow, mul_sum, mul_sum,
+        mul_sum, sum_mul]
+      refine sum_congr rfl fun j _ ↦ ?_
+      ring
+  simp only [singleValued_eq_bernoulliSum, key]
+  split_ifs
+  · rw [Complex.re_ofReal_mul, Complex.re_sum]
+  · rw [Complex.im_ofReal_mul, Complex.im_sum]
+
+/-- **Distribution** over the standard `m`-th roots of unity: in every weight `n ≠ 1`, for `0 < m`
+and every `z ∈ ℂ`, `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(e^{2πij/m} z)`. -/
+theorem singleValued_distribution {n : ℕ} (hn : n ≠ 1) (m : ℕ) (hm : 0 < m) (z : ℂ) :
+    singleValued n (z ^ m) = (m : ℝ) ^ (n - 1) *
+      ∑ j ∈ range m, singleValued n (Complex.exp (2 * π * Complex.I * j / m) * z) := by
+  rw [singleValued_distribution_of_isPrimitiveRoot hn (Complex.isPrimitiveRoot_exp m hm.ne')
+    hm.ne']
+  congr 1
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [← Complex.exp_natCast_mul]
+  ring_nf
+
+/- Distribution at `z = 1` with `m = 2` gives `ζ(3) = 4 (ζ(3) + L₃(-1))`, the relation that pins
+`L₃(-1) = -3 ζ(3) / 4`. -/
+example : singleValued 3 1 = 4 * (singleValued 3 1 + singleValued 3 (-1)) := by
+  have h := singleValued_distribution_of_isPrimitiveRoot (n := 3) (by norm_num)
+    (IsPrimitiveRoot.neg_one_iff.mpr (by norm_num : (2 : ℂ) ≠ 0)) two_ne_zero 1
+  norm_num [Finset.sum_range_succ] at h
+  exact h
+
+/-! ### The Riemann sphere -/
+
+/-- The extension of `Lₙ` to the Riemann sphere `OnePoint ℂ`, with value `0` at `∞`. -/
+noncomputable def singleValuedSphere (n : ℕ) : OnePoint ℂ → ℝ :=
+  fun p ↦ p.elim 0 (singleValued n)
+
+/-- At finite points, `singleValuedSphere n` is the planar `Lₙ`. -/
+@[simp]
+theorem singleValuedSphere_coe (n : ℕ) (z : ℂ) : singleValuedSphere n z = singleValued n z :=
+  (rfl)
+
+/-- At `∞`, `singleValuedSphere n` takes the value `0`. -/
+@[simp]
+theorem singleValuedSphere_infty (n : ℕ) : singleValuedSphere n ∞ = 0 :=
+  (rfl)
+
+end TauCeti.Polylog

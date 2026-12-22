@@ -34,8 +34,10 @@ vertex, the vertices are closed under prefixes, and `u ++ [j]` is a vertex exact
 `1 ≤ j ≤ t.degreeAt u` (`TauCeti.PlaneTree.append_singleton_mem_vertices_iff`); that `vertices`
 lists `t.size` addresses in strictly increasing lexicographic order; the identity
 `∑_{v ∈ t} k_v(t) + 1 = |t|` between degrees and size, with its forest form; the recursions
-of the generation sizes and the height over the children of the root; and the behaviour of
-fringe subtrees and grafting under concatenation of addresses and on sizes.
+of the generation sizes and the height over the children of the root; the splitting of a product
+over the vertices into the ancestors of a given vertex and the other vertices
+(`TauCeti.PlaneTree.prod_range_take_mul_prod_filter`); and the behaviour of fringe subtrees and
+grafting under concatenation of addresses and on sizes.
 
 Labels play no role in addresses, degrees, heights or generation sizes, so all definitions are
 made for arbitrary labels; unlabelled plane trees are the case `α = Unit`. These are the finite
@@ -217,6 +219,17 @@ theorem mem_vertices_of_append_mem {t : PlaneTree α} {u v : List ℕ}
   rw [mem_vertices_iff_isSome_fringe?, fringe?_append] at h
   exact mem_vertices_iff_isSome_fringe?.2 (Option.isSome_of_isSome_bind h)
 
+/-- A prefix of a vertex is a vertex. -/
+theorem take_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) (k : ℕ) :
+    u.take k ∈ t.vertices :=
+  mem_vertices_of_append_mem (v := u.drop k) (by rwa [List.take_append_drop])
+
+/-- The parent of a vertex is a vertex. -/
+theorem dropLast_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
+    u.dropLast ∈ t.vertices := by
+  rw [List.dropLast_eq_take]
+  exact take_mem_vertices hu _
+
 /-- A fringe subtree has at most as many vertices as the whole tree. -/
 theorem size_le_size_of_fringe?_eq_some {t s : PlaneTree α} {u : List ℕ}
     (h : t.fringe? u = some s) : s.size ≤ t.size := by
@@ -309,6 +322,20 @@ theorem map_degreeAt_vertices_node (a : α) (ts : PlaneForest α) :
     children_node]
   exact congrArg (ts.length :: ·) h
 
+/-- The degrees determine an unlabelled plane tree: two trees with the same number of children
+at every address are equal. -/
+theorem degreeAt_injective : Function.Injective (degreeAt : PlaneTree Unit → List ℕ → ℕ) := by
+  intro t s h
+  induction t generalizing s with
+  | step a ts ih =>
+    obtain ⟨b, ss⟩ := s
+    have hlen : ts.length = ss.length := by simpa using congrFun h []
+    obtain rfl : a = b := Subsingleton.elim a b
+    refine congrArg (node a) (List.ext_getElem hlen fun j hj hj' ↦ ?_)
+    refine ih _ (List.getElem_mem hj) (funext fun v ↦ ?_)
+    simpa [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem hj'] using
+      congrFun h ((j + 1) :: v)
+
 /-- The degree identity for a forest, from the degree identity for each of its trees. -/
 private theorem sum_flatMap_degreeAt_add_length_of_forall {f : PlaneForest α}
     (h : ∀ t ∈ f, (t.vertices.map t.degreeAt).sum + 1 = t.size) :
@@ -394,8 +421,22 @@ theorem exists_mem_vertices_length_eq_height (t : PlaneTree α) :
       refine ⟨(j + 1) :: u, succ_cons_mem_vertices_node.2 ⟨t, hj, hu⟩, ?_⟩
       rw [height_node, hmax, List.length_cons, hlen]
 
+/-- An address at depth at least the height has no children. -/
+theorem degreeAt_eq_zero_of_height_le_length {t : PlaneTree α} {u : List ℕ}
+    (h : t.height ≤ u.length) : t.degreeAt u = 0 := by
+  by_contra hne
+  have := length_le_height
+    (append_singleton_mem_vertices_iff.2 ⟨le_rfl, Nat.one_le_iff_ne_zero.2 hne⟩)
+  simp only [List.length_append, List.length_singleton] at this
+  omega
+
 /-- The number of vertices at depth `h`. -/
 def generationSize (t : PlaneTree α) (h : ℕ) : ℕ := t.vertices.countP (·.length = h)
+
+/-- Unfolding `TauCeti.PlaneTree.generationSize`. -/
+theorem generationSize_eq_countP (t : PlaneTree α) (h : ℕ) :
+    t.generationSize h = t.vertices.countP (·.length = h) := by
+  rw [generationSize]
 
 /-- The root is the only vertex at depth `0`. -/
 @[simp] theorem generationSize_zero (t : PlaneTree α) : t.generationSize 0 = 1 := by
@@ -473,6 +514,31 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
 /-- No address is listed twice. -/
 theorem nodup_vertices (t : PlaneTree α) : t.vertices.Nodup :=
   t.pairwise_lt_vertices.imp ne_of_lt
+
+/-! ### Products over ancestors -/
+
+/-- The product over the vertices of `t` of depth less than `h` splits into the product over the
+strict ancestors `v.take i`, `i < h`, of a vertex `v` of depth `h`, and the product over the other
+vertices. -/
+theorem prod_range_take_mul_prod_filter {M : Type*} [CommMonoid M] (g : List ℕ → M)
+    {h : ℕ} {t : PlaneTree α} {v : List ℕ} (hv : v ∈ t.vertices) (hvh : v.length = h) :
+    (∏ i ∈ Finset.range h, g (v.take i)) *
+        ∏ u ∈ (t.vertices.filter fun u ↦ u.length < h).toFinset with u ≠ v.take u.length, g u =
+      ((t.vertices.filter fun u ↦ u.length < h).map g).prod := by
+  rw [← List.prod_toFinset _ (t.nodup_vertices.filter _),
+    ← Finset.prod_filter_mul_prod_filter_not (t.vertices.filter fun u ↦ u.length < h).toFinset
+      (fun u ↦ u = v.take u.length) g]
+  congr 1
+  refine Finset.prod_nbij' (fun i ↦ v.take i) List.length ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
+  · intro i hi
+    have hi' := Finset.mem_range.1 hi
+    simp [take_mem_vertices hv, hvh, hi', hi'.le]
+  · intro u hu
+    simpa using (List.mem_filter.1 (List.mem_toFinset.1 (Finset.mem_filter.1 hu).1)).2
+  · intro i hi
+    simp [hvh, (Finset.mem_range.1 hi).le]
+  · intro u hu
+    exact (Finset.mem_filter.1 hu).2.symm
 
 /-! ### Grafting -/
 

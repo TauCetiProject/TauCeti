@@ -23,9 +23,10 @@ abelian category, such as the finitely generated projective modules, inherits th
 idempotents that makes indecomposability equivalent to the absence of nontrivial idempotent
 endomorphisms.
 
-The zero objects form a property stable under retracts, and stability under retracts is inherited
-by inverse images along functors; in particular, the objects that a functor sends to zero form a
-property stable under retracts. A property closed under subobjects is stable under retracts.
+The zero objects form a property stable under retracts; since stability under retracts passes to
+inverse images along functors (an instance in Mathlib), the objects that a functor sends to zero
+form a property stable under retracts too. A property closed under subobjects or under quotients is
+stable under retracts.
 
 Conversely, the essential image of a fully faithful functor out of an idempotent-complete category
 is stable under retracts: a retract of `F.obj Z` is cut out by an idempotent of `F.obj Z`, which
@@ -82,17 +83,17 @@ instance {C : Type*} [Category* C] : IsStableUnderRetracts (Limits.IsZero (C := 
     let := hY.hasZeroMorphisms
     hY.of_mono h.i
 
-/-- The inverse image of a property stable under retracts is stable under retracts, since
-functors preserve retracts. -/
-instance {C D : Type*} [Category* C] [Category* D] (P : ObjectProperty D)
-    [P.IsStableUnderRetracts] (F : C ⥤ D) : (P.inverseImage F).IsStableUnderRetracts where
-  of_retract h hY := P.prop_of_retract (h.map F) hY
-
 /-- A property closed under subobjects is stable under retracts, since the inclusion of a retract
 is a monomorphism. -/
 instance (priority := 100) isStableUnderRetracts_of_isClosedUnderSubobjects {C : Type*}
     [Category* C] (P : ObjectProperty C) [P.IsClosedUnderSubobjects] : P.IsStableUnderRetracts where
   of_retract h hY := P.prop_of_mono h.i hY
+
+/-- A property closed under quotients is stable under retracts, since the retraction of a retract
+is an epimorphism. -/
+instance (priority := 100) isStableUnderRetracts_of_isClosedUnderQuotients {C : Type*}
+    [Category* C] (P : ObjectProperty C) [P.IsClosedUnderQuotients] : P.IsStableUnderRetracts where
+  of_retract h hY := P.prop_of_epi h.r hY
 
 end CategoryTheory.ObjectProperty
 

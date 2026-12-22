@@ -105,7 +105,7 @@ private theorem mem_range_map_of_mk_mem {M : GL (Fin 2) K}
 `K₀(𝔭ᵏ)`: the preimage of `Γ ∩ diag(1, πᵏ) Γ diag(1, πᵏ)⁻¹` in `GL₂(R)` is `K₀(𝔭ᵏ)`. -/
 theorem comap_conj_smul_projectiveImage_eq_GL2K0 (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (k : ℕ) :
-    (MulAut.conj (ProjGenLinGroup.mk (diagGL ![1, π ^ k])) •
+    (MulAut.conj (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k])) •
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage).comap
       (ProjGenLinGroup.mk.comp (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K))) =
       GL2K0 (maximalIdeal R ^ k) := by
@@ -115,11 +115,13 @@ theorem comap_conj_smul_projectiveImage_eq_GL2K0 (hϖ : Irreducible ϖ) (hπ : a
   have hmax : maximalIdeal R ^ k = Ideal.span {ϖ ^ k} := by
     rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).mp hϖ, Ideal.span_singleton_pow]
   -- the entries of `diag(1, πᵏ)⁻¹ x diag(1, πᵏ)`
-  have hentry (i j : Fin 2) : ((diagGL ![1, π ^ k])⁻¹ *
-      GeneralLinearGroup.map (algebraMap R K) x * diagGL ![1, π ^ k] : GL (Fin 2) K) i j =
+  have hentry (i j : Fin 2) : ((GeneralLinearGroup.diagonal ![1, π ^ k])⁻¹ *
+      GeneralLinearGroup.map (algebraMap R K) x * GeneralLinearGroup.diagonal ![1,
+          π ^ k] : GL (Fin 2) K) i j =
         ((![1, π ^ k] i)⁻¹ : Kˣ) * algebraMap R K (x i j) * (![1, π ^ k] j : Kˣ) := by
     rw [← map_inv]
-    simp only [Units.val_mul, diagGL_coe, mul_diagonal, diagonal_mul, GeneralLinearGroup.map_apply,
+    simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul,
+        GeneralLinearGroup.map_apply,
       Pi.inv_apply]
   rw [Subgroup.mem_comap, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
   simp only [MulAut.smul_def, MulAut.conj_apply, inv_inv, MonoidHom.comp_apply,
@@ -156,7 +158,8 @@ theorem comap_conj_smul_projectiveImage_eq_GL2K0 (hϖ : Irreducible ϖ) (hπ : a
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
 /-- `diag(1, πᵏ)`, as a diagonal matrix of powers of `π` with exponents `(0, k)`. -/
 private theorem diagGL_pow_eq_diagGL_zpow (k : ℕ) :
-    diagGL ![1, π ^ k] = diagGL fun i ↦ π ^ (![0, (k : ℤ)] i) := by
+    GeneralLinearGroup.diagonal ![1, π ^ k] = GeneralLinearGroup.diagonal fun i ↦ π ^ (![0,
+        (k : ℤ)] i) := by
   congr 1
   ext i : 1
   fin_cases i <;> simp
@@ -166,7 +169,8 @@ omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
 `diag(1, πᵏ)`. -/
 private theorem diagGL_zpow_eq_scalar_mul_diagGL_pow {a : Fin 2 → ℤ} {c : ℤ} {k : ℕ}
     (h0 : a 0 = c) (h1 : a 1 = c + k) :
-    (diagGL fun i ↦ π ^ a i) = GeneralLinearGroup.scalar (Fin 2) (π ^ c) * diagGL ![1, π ^ k] := by
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) = GeneralLinearGroup.scalar (Fin 2) (π ^ c) *
+        GeneralLinearGroup.diagonal ![1, π ^ k] := by
   rw [← diagGL_const_mul]
   congr 1
   ext i : 1
@@ -175,12 +179,12 @@ private theorem diagGL_zpow_eq_scalar_mul_diagGL_pow {a : Fin 2 → ℤ} {c : �
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
 /-- The double coset of `diag(1, π⁰) = 1` is `Γ` itself. -/
 theorem doubleCoset_mk_diagGL_pow_zero :
-    doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ 0]))
+    doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ 0]))
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage =
       (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage := by
-  have h1 : diagGL ![1, π ^ 0] = 1 := by
-    rw [← map_one diagGL]
+  have h1 : GeneralLinearGroup.diagonal ![1, π ^ 0] = 1 := by
+    rw [← map_one GeneralLinearGroup.diagonal]
     congr 1
     ext i : 1
     fin_cases i <;> simp
@@ -190,7 +194,7 @@ theorem doubleCoset_mk_diagGL_pow_zero :
 double coset `Γ diag(1, πᵏ) Γ` for some `k : ℕ`, where `Γ` is the image of `GL₂(R)`. -/
 theorem exists_mem_doubleCoset_mk_diagGL_pow (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (g : PGL(2, K)) :
-    ∃ k : ℕ, g ∈ doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))
+    ∃ k : ℕ, g ∈ doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))
       (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
       (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage := by
   rw [MonoidHom.projectiveImage_def]
@@ -204,10 +208,11 @@ theorem exists_mem_doubleCoset_mk_diagGL_pow (hϖ : Irreducible ϖ) (hπ : algeb
   obtain ⟨a, ha, hM⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hπ M
   have ha01 : a 0 ≤ a 1 := ha (Fin.zero_le 1)
   refine ⟨(a 1 - a 0).toNat, ?_⟩
-  have hmk : ProjGenLinGroup.mk (diagGL fun i ↦ π ^ a i) =
-      ProjGenLinGroup.mk (diagGL ![1, π ^ (a 1 - a 0).toNat]) := by
-    have hD : (diagGL fun i ↦ π ^ a i) = GeneralLinearGroup.scalar (Fin 2) (π ^ a 0) *
-        diagGL ![1, π ^ (a 1 - a 0).toNat] :=
+  have hmk : ProjGenLinGroup.mk (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) =
+      ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ (a 1 - a 0).toNat]) := by
+    have hD : (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) =
+        GeneralLinearGroup.scalar (Fin 2) (π ^ a 0) *
+        GeneralLinearGroup.diagonal ![1, π ^ (a 1 - a 0).toNat] :=
       diagGL_zpow_eq_scalar_mul_diagGL_pow rfl (by omega)
     rw [hD, map_mul, ProjGenLinGroup.mk_scalar, one_mul]
   have h := Set.mem_image_of_mem ProjGenLinGroup.mk hM
@@ -217,18 +222,19 @@ theorem exists_mem_doubleCoset_mk_diagGL_pow (hϖ : Irreducible ϖ) (hπ : algeb
 of `PGL₂(K)` for distinct `k : ℕ` are disjoint, where `Γ` is the image of `GL₂(R)`. -/
 theorem eq_of_mem_doubleCoset_mk_diagGL_pow (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {g : PGL(2, K)} {k l : ℕ}
-    (hk : g ∈ doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))
+    (hk : g ∈ doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage)
-    (hl : g ∈ doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ l]))
+    (hl : g ∈ doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ l]))
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage) :
     k = l := by
   rw [MonoidHom.projectiveImage_def] at hk hl
   set f := ProjGenLinGroup.mk.comp (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K))
   -- two such double cosets meet only if their exponents agree, by uniqueness in `GL₂(K)`
-  have hkl : ProjGenLinGroup.mk (diagGL ![1, π ^ k]) ∈
-      doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ l])) f.range f.range := by
+  have hkl : ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]) ∈
+      doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1,
+          π ^ l])) f.range f.range := by
     rw [← doubleCoset_eq_of_mem hl, doubleCoset_eq_of_mem hk]
     exact mem_doubleCoset_self _ _ _
   obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hxy⟩ := mem_doubleCoset.mp hkl
@@ -238,14 +244,14 @@ theorem eq_of_mem_doubleCoset_mk_diagGL_pow (hϖ : Irreducible ϖ) (hπ : algebr
     (K := K) hϖ u.ne_zero
   have huv : u = Units.map (algebraMap R K : R →* K) v * π ^ j := Units.ext <| by
     simp [hv, ← hπ, Units.smul_def, Algebra.smul_def]
-  have hmem : (diagGL fun i ↦ π ^ (![0, (k : ℤ)] i)) ∈
-      doubleCoset (diagGL fun i ↦ π ^ (![j, (l : ℤ) + j] i))
+  have hmem : (GeneralLinearGroup.diagonal fun i ↦ π ^ (![0, (k : ℤ)] i)) ∈
+      doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ (![j, (l : ℤ) + j] i))
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).range
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).range := by
     refine mem_doubleCoset.mpr
       ⟨_, ⟨x, rfl⟩, _, ⟨y * GeneralLinearGroup.scalar (Fin 2) v, rfl⟩, ?_⟩
-    have hD : (diagGL fun i ↦ π ^ (![j, (l : ℤ) + j] i)) =
-        GeneralLinearGroup.scalar (Fin 2) (π ^ j) * diagGL ![1, π ^ l] :=
+    have hD : (GeneralLinearGroup.diagonal fun i ↦ π ^ (![j, (l : ℤ) + j] i)) =
+        GeneralLinearGroup.scalar (Fin 2) (π ^ j) * GeneralLinearGroup.diagonal ![1, π ^ l] :=
       diagGL_zpow_eq_scalar_mul_diagGL_pow (by simp) (by simp [add_comm])
     rw [← diagGL_pow_eq_diagGL_zpow, ← hu, huv, hD]
     simp only [map_mul, GeneralLinearGroup.map_scalar, mul_assoc]
@@ -267,7 +273,7 @@ a uniformizer of the discrete valuation ring `R` in its fraction field `K`. By
 `TauCeti.doubleCoset_mk_diagGL_pow_zero`, `k = 0` exactly for the elements of `Γ`. -/
 theorem existsUnique_mem_doubleCoset_mk_diagGL_pow (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (g : PGL(2, K)) :
-    ∃! k : ℕ, g ∈ doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))
+    ∃! k : ℕ, g ∈ doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))
       (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
       (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage :=
   let ⟨k, hk⟩ := exists_mem_doubleCoset_mk_diagGL_pow hϖ hπ g
@@ -277,8 +283,8 @@ omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
 /-- `diag(1, πᵏ)⁻¹` lies in the double coset of `diag(1, πᵏ)`: up to a scalar, it is the conjugate
 of `diag(1, πᵏ)` by the Weyl element. -/
 private theorem inv_mem_doubleCoset_mk_diagGL_pow (k : ℕ) :
-    (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))⁻¹ ∈
-      doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))
+    (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))⁻¹ ∈
+      doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage := by
   rw [MonoidHom.projectiveImage_def]
@@ -287,7 +293,7 @@ private theorem inv_mem_doubleCoset_mk_diagGL_pow (k : ℕ) :
   rw [← map_mul, ← map_mul, ← map_inv, ProjGenLinGroup.mk_eq_mk_iff]
   refine ⟨π ^ k, Units.ext ?_⟩
   rw [← map_inv]
-  simp only [Units.val_mul, GeneralLinearGroup.coe_scalar, diagGL_coe,
+  simp only [Units.val_mul, GeneralLinearGroup.coe_scalar, GeneralLinearGroup.coe_diagonal_apply,
     GeneralLinearGroup.val_map_apply, coe_gl2WeylElement]
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -301,13 +307,13 @@ theorem natCard_image_mk_doubleCoset_mk_diagGL_pow [Finite (ResidueField R)]
     Nat.card ((QuotientGroup.mk :
         PGL(2, K) → PGL(2, K) ⧸
           (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage) ''
-        doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))
+        doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))
           (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
           (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage) =
       Nat.card (ResidueField R) ^ (k - 1) * (Nat.card (ResidueField R) + 1) := by
   set f := ProjGenLinGroup.mk.comp (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K))
   set Γ := (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage with hΓ
-  set C := MulAut.conj (ProjGenLinGroup.mk (diagGL ![1, π ^ k])) • Γ
+  set C := MulAut.conj (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k])) • Γ
   -- the left cosets form the `Γ`-orbit of `diag(1, πᵏ) Γ`, whose stabilizer is `Γ ∩ C`
   rw [← preimage_orbit_eq_doubleCoset, Set.image_preimage_eq _ QuotientGroup.mk_surjective,
     Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf]
@@ -327,12 +333,13 @@ theorem natCard_image_mk_rightRel_doubleCoset_mk_diagGL_pow [Finite (ResidueFiel
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {k : ℕ} (hk : k ≠ 0) :
     Nat.card (Quotient.mk (QuotientGroup.rightRel
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage) ''
-        doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))
+        doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))
           (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
           (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage) =
       Nat.card (ResidueField R) ^ (k - 1) * (Nat.card (ResidueField R) + 1) := by
   set Γ := (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
-  set S := doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k])) (Γ : Set PGL(2, K)) Γ
+  set S := doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1,
+      π ^ k])) (Γ : Set PGL(2, K)) Γ
   -- inversion exchanges right and left cosets, and preserves `S`
   have hS : S⁻¹ = S := by
     rw [doubleCoset_inv]
@@ -351,7 +358,7 @@ theorem finite_image_mk_rightRel_doubleCoset_mk_diagGL_pow [Finite (ResidueField
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (k : ℕ) :
     (Quotient.mk (QuotientGroup.rightRel
         (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage) ''
-        doubleCoset (ProjGenLinGroup.mk (diagGL ![1, π ^ k]))
+        doubleCoset (ProjGenLinGroup.mk (GeneralLinearGroup.diagonal ![1, π ^ k]))
           (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage
           (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).projectiveImage).Finite := by
   rcases eq_or_ne k 0 with rfl | hk

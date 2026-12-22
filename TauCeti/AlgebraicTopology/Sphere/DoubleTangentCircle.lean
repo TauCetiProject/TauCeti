@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 public import TauCeti.AlgebraicTopology.Sphere.TangentCircle
 public import TauCeti.AlgebraicTopology.Sphere.TwoFieldFamily
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.LoopSpace
+import TauCeti.Data.Fin.Basic
 import TauCeti.Topology.MappingSpace.Sphere.Basic
 
 /-!

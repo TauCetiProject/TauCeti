@@ -13,6 +13,8 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Order.Compact
+import Mathlib.Tactic.Ring
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -33,9 +35,11 @@ the original family weighted by those multiplicities.
 A sum of two nonnegative real families is summable exactly when both are, so for nonnegative
 `μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
 and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
-then so do `x` and `∑ z`. A summable real family times a bounded one is summable, so a
-summable real family is square summable. Mixing families `ν i`, each nonnegative and summing
-to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
+then so do `x` and `∑ z`. If `∑ a` diverges and `∑ a i * b i` converges, then `|b i| < ε`
+for infinitely many `i`, for every `ε > 0`. A summable real family times a bounded one is
+summable, so a summable real family is square summable. Mixing families `ν i`, each
+nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a family
+summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -46,8 +50,16 @@ A square-summable real family is eventually small: `b i * C ≤ 1` for all but f
 Countably many continuous real functions on a `σ`-compact space admit positive weights making
 their weighted series summable at every point.
 
+A series of real functions monotone on `[a, b]` that converges at `a` and at `b` converges at
+every point of `[a, b]`, and its remainders `∑' i, f i x - ∑ i ∈ s, f i x` are monotone on
+`[a, b]`.
+
 The tails `∑_{m > n} a m` of a nonnegative summable sequence decrease, and satisfy a discrete
 analogue of the power-rule integral identity for tails.
+
+The finite binomial expansion is also expressed as an infinite sum over the natural numbers
+(`TauCeti.hasSum_choose_mul_pow_mul_pow`). For `x, s ≥ 0`, it equates the summability of the
+double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s)ⁿ`.
 
 ## Main results
 
@@ -58,11 +70,19 @@ analogue of the power-rule integral identity for tails.
 * `Summable.min_of_eventually_nonneg`, `Summable.tsum_max_sub_zero_eq`: capping a summable
   family by eventually nonnegative values keeps it summable, and the positive parts of
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
+* `Antitone.tendsto_zero_of_summable_mul`: an antitone sequence `b` with `∑ a n * b n`
+  convergent and `∑ a n` divergent tends to zero.
+* `Antitone.tendsto_zero_of_add_mul_le`: for nonnegative `a`, an antitone nonnegative sequence
+  `b` tends to zero when some nonnegative `d` satisfies `d (n + 1) + a n * b n ≤ d n` and `∑ a n`
+  diverges.
 * `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
   families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
 * `TauCeti.exists_pos_forall_summable_mul`: positive weights `c i` making `∑' i, c i * F i x`
   summable everywhere, for countably many continuous real functions `F i` on a `σ`-compact space.
+* `TauCeti.summable_of_monotoneOn_Icc`: a series of functions monotone on `[a, b]` that
+  converges at `a` and at `b` converges on `[a, b]`.
+* `TauCeti.monotoneOn_tsum_sub_sum`: the remainders of such a series are monotone on `[a, b]`.
 * `Summable.antitone_tsum_Ioi`: the tails `∑_{m > n} a m` of a nonnegative summable sequence
   decrease with `n`.
 * `Summable.mul_pow_tsum_Ioi`: the sequence `a m * (∑_{j > m} a j) ^ k` is summable for a
@@ -95,6 +115,8 @@ analogue of the power-rule integral identity for tails.
   bounded by a summable sequence is Cauchy.
 * `TauCeti.summable_and_tsum_le_of_shell_bounds`: a nonnegative family whose shells have partial
   sums bounded by a summable sequence is summable, with total at most the sum of the bounds.
+* `TauCeti.summable_and_tsum_le_of_le_mul`: if `0 ≤ f ≤ M g` with `M ≥ 0`, `g` summable and
+  `∑ g ≤ b`, then `f` is summable and `∑ f ≤ M b`.
 
 ## References
 
@@ -215,6 +237,56 @@ theorem Summable.tsum_max_sub_zero_eq {ι : Type*} {f c : ι → ℝ} (hf : Summ
   · rw [max_eq_right (sub_nonpos.mpr h), min_eq_left h, sub_self]
   · rw [max_eq_left (sub_nonneg.mpr h), min_eq_right h]
 
+namespace TauCeti
+
+/-- If `∑ i, a i * b i` converges while `∑ i, a i` diverges, then `|b i| < ε` for infinitely many
+`i`, for every `ε > 0`: otherwise `|a i| ≤ |a i * b i| / ε` for all but finitely many `i`, and
+`∑ i, a i` would converge. With weights `a`, the factor `b` thus has `liminf |b i| = 0`; unlike
+`Antitone.tendsto_zero_of_summable_mul`, no monotonicity of `b` is assumed, and `b` need not tend
+to `0`. -/
+theorem frequently_abs_lt_of_summable_mul {ι : Type*} {a b : ι → ℝ} (ha : ¬ Summable a)
+    (hab : Summable fun i ↦ a i * b i) {ε : ℝ} (hε : 0 < ε) : ∃ᶠ i in cofinite, |b i| < ε := by
+  by_contra h
+  refine ha ((hab.abs.mul_left ε⁻¹).of_norm_bounded_eventually ?_)
+  filter_upwards [not_frequently.1 h] with i hi
+  rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hε, mul_comm]
+  exact mul_le_mul_of_nonneg_left (not_lt.1 hi) (abs_nonneg _)
+
+end TauCeti
+
+/-- If `b` is antitone and `∑ n, a n * b n` converges while `∑ n, a n` diverges, then `b n → 0`:
+otherwise `|b n|` stays above a positive constant, which makes `∑ n, |a n|` converge. Adapted,
+with the sign hypotheses dropped, from `tendsto_zero_of_antitone_of_not_summable` in B. Braams,
+`lean-NASC`, `NASC/Optimization/FirstOrderAndNewton.lean`, <https://github.com/bjbraams/lean-NASC>.
+-/
+theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone b)
+    (hab : Summable fun n ↦ a n * b n) (ha : ¬ Summable a) : Tendsto b atTop (𝓝 0) := by
+  by_contra h
+  obtain ⟨c, hc, hev⟩ : ∃ c > 0, ∀ᶠ n in atTop, c ≤ |b n| := by
+    rcases tendsto_atTop_of_antitone hb with h' | ⟨l, hl⟩
+    · exact ⟨1, one_pos, (tendsto_abs_atBot_atTop.comp h').eventually_ge_atTop 1⟩
+    · have hl0 : l ≠ 0 := by
+        rintro rfl
+        exact h hl
+      exact ⟨|l| / 2, by positivity, hl.abs.eventually_const_le (half_lt_self (abs_pos.2 hl0))⟩
+  rw [← Nat.cofinite_eq_atTop] at hev
+  exact TauCeti.frequently_abs_lt_of_summable_mul ha hab hc (hev.mono fun _ hn ↦ not_lt.2 hn)
+
+/-- If a nonnegative sequence `d` decreases by at least `a n * b n` at each step, with `a n ≥ 0`,
+`b n ≥ 0`, `b` antitone and `∑ n, a n` divergent, then `b n → 0`: telescoping makes
+`∑ n, a n * b n ≤ d 0` summable. This is how the residuals of Fejér monotone iterations, with
+`d n` a squared distance to a fixed point, are shown to vanish. -/
+theorem Antitone.tendsto_zero_of_add_mul_le {a b d : ℕ → ℝ} (hb : Antitone b)
+    (ha : ∀ n, 0 ≤ a n) (hb₀ : ∀ n, 0 ≤ b n) (hd : ∀ n, 0 ≤ d n)
+    (hstep : ∀ n, d (n + 1) + a n * b n ≤ d n) (hdiv : ¬ Summable a) :
+    Tendsto b atTop (𝓝 0) := by
+  refine hb.tendsto_zero_of_summable_mul (summable_of_sum_range_le (c := d 0)
+    (fun n ↦ mul_nonneg (ha n) (hb₀ n)) fun n ↦ ?_) hdiv
+  calc ∑ k ∈ Finset.range n, a k * b k ≤ ∑ k ∈ Finset.range n, (d k - d (k + 1)) :=
+        Finset.sum_le_sum fun k _ ↦ by linarith [hstep k]
+    _ = d 0 - d n := Finset.sum_range_sub' d n
+    _ ≤ d 0 := sub_le_self _ (hd n)
+
 /-- Mixing nonnegative families `ν i`, each summing to one, with nonnegative summable weights
 `a i` gives a summable family `a i * ν i m` on the product. -/
 theorem Summable.prod_mul_of_hasSum_one {ι κ : Type*} {a : ι → ℝ} (ha : Summable a)
@@ -276,8 +348,7 @@ theorem Summable.tsum_Ioi_mul_pow_tsum_Ioi_le (ha : Summable a) (ha0 : ∀ m, 0 
     | zero => simp
     | succ M ih =>
       have hsplit : Ψ (n + M) = Ψ (n + M + 1) + a (n + M + 1) := by
-        rw [← hΨ, ← hΨ, (ha.subtype _).tsum_Ioi_eq_add]
-        ring
+        rw [← hΨ, ← hΨ, (ha.subtype _).tsum_Ioi_eq_add (not_isMax (n + M)), add_comm]
       -- Bernoulli's inequality `x ^ (k + 1) + (k + 1) x ^ k y ≤ (x + y) ^ (k + 1)`
       have hstep := pow_add_mul_le_add_pow (hΨ0 (n + M + 1))
         (by linarith [hΨ0 (n + M + 1), ha0 (n + M + 1)]) (k + 1)
@@ -296,6 +367,33 @@ theorem Summable.tsum_Ioi_mul_pow_tsum_Ioi_le (ha : Summable a) (ha0 : ∀ m, 0 
 end Tail
 
 namespace TauCeti
+
+open Finset in
+/-- `c (x + t)ⁿ = ∑ₖ (n choose k) c x^(n-k) tᵏ`, as a finitely supported sum over `k`. -/
+theorem hasSum_choose_mul_pow_mul_pow {𝕜 : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜]
+    (c x t : 𝕜) (n : ℕ) :
+    HasSum (fun k ↦ (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k) (c * (x + t) ^ n) := by
+  have h : c * (x + t) ^ n = ∑ k ∈ range (n + 1), (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k := by
+    rw [add_comm x t, add_pow, mul_sum]
+    exact sum_congr rfl fun k _ ↦ by ring
+  rw [h]
+  refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_
+  rw [mem_range, not_lt] at hk
+  rw [Nat.choose_eq_zero_of_lt (by lia)]
+  simp
+
+/-- For `x, s ≥ 0`, the double series `∑ (n choose k) aₙ x^(n-k) sᵏ` over `n` and `k` converges
+if and only if `∑ₙ aₙ (x + s)ⁿ` does. -/
+theorem summable_choose_mul_pow_mul_pow_iff (a : ℕ → ℝ) {x s : ℝ} (hx : 0 ≤ x)
+    (hs : 0 ≤ s) :
+    Summable (fun p : ℕ × ℕ ↦ (p.1.choose p.2 : ℝ) * a p.1 * x ^ (p.1 - p.2) * s ^ p.2) ↔
+      Summable fun n ↦ a n * (x + s) ^ n := by
+  rw [← summable_abs_iff, ← summable_abs_iff (f := fun n ↦ a n * (x + s) ^ n)]
+  simp only [abs_mul, abs_pow, Nat.abs_cast, abs_of_nonneg hx, abs_of_nonneg hs,
+    abs_of_nonneg (add_nonneg hx hs)]
+  rw [summable_prod_of_nonneg fun p ↦ by positivity]
+  simp only [fun n ↦ (hasSum_choose_mul_pow_mul_pow |a n| x s n).tsum_eq,
+    fun n ↦ (hasSum_choose_mul_pow_mul_pow |a n| x s n).summable, implies_true, true_and]
 
 /-- A sum of two nonnegative real families is summable exactly when both families are. -/
 theorem summable_add_iff_of_nonneg {ι : Type*} {f g : ι → ℝ} (hf : ∀ i, 0 ≤ f i)
@@ -444,6 +542,18 @@ theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
     exact (Finset.sum_le_sum fun j _ ↦ hshell t j).trans (hsum.sum_le_tsum J (fun j _ ↦ hb j))
   exact ⟨summable_of_sum_le hw hpartial, Real.tsum_le_of_sum_le hw hpartial⟩
 
+/-- A nonnegative family dominated by `M` times a summable family with sum at most `b` is summable,
+with sum at most `M b`. -/
+theorem summable_and_tsum_le_of_le_mul {α : Type*} {f g : α → ℝ} {M b : ℝ}
+    (hf : ∀ a, 0 ≤ f a) (hle : ∀ a, f a ≤ M * g a) (hM : 0 ≤ M) (hg : Summable g)
+    (hsum : ∑' a, g a ≤ b) : Summable f ∧ ∑' a, f a ≤ M * b := by
+  have hMg := hg.mul_left M
+  have hfs : Summable f := .of_nonneg_of_le hf hle hMg
+  refine ⟨hfs, ?_⟩
+  calc ∑' a, f a ≤ ∑' a, M * g a := hfs.tsum_le_tsum hle hMg
+    _ = M * ∑' a, g a := tsum_mul_left
+    _ ≤ M * b := mul_le_mul_of_nonneg_left hsum hM
+
 /-- Countably many continuous real functions on a `σ`-compact space admit positive weights `c i`
 for which the series `∑' i, c i * F i x` is summable at every point `x`. -/
 theorem exists_pos_forall_summable_mul {X ι : Type*} [TopologicalSpace X] [SigmaCompactSpace X]
@@ -474,6 +584,39 @@ theorem exists_pos_forall_summable_mul {X ι : Type*} [TopologicalSpace X] [Sigm
           mul_le_mul_of_nonneg_left (by linarith [hM i x hx]) (hc i).le
       _ = (1 / 2 : ℝ) ^ e i := div_mul_cancel₀ _ (by linarith [hM0 i])
   exact eventually_cofinite.2 (((Set.finite_Iio _).preimage he.injOn).subset hfin)
+
+section MonotoneSeries
+
+open Set
+
+variable {ι α : Type*} [Preorder α] {f : ι → α → ℝ} {a b : α}
+
+/-- A family of functions monotone on `[a, b]` that is summable at `a` and at `b` is summable at
+every point of `[a, b]`. -/
+theorem summable_of_monotoneOn_Icc {x : α}
+    (hf : ∀ i, MonotoneOn (f i) (Icc a b)) (ha : Summable fun i ↦ f i a)
+    (hb : Summable fun i ↦ f i b) (hx : x ∈ Icc a b) :
+    Summable fun i ↦ f i x := by
+  have hab : a ≤ b := hx.1.trans hx.2
+  have h : Summable fun i ↦ f i x - f i a :=
+    (hb.sub ha).of_nonneg_of_le
+      (fun i ↦ sub_nonneg.2 (hf i (left_mem_Icc.2 hab) hx hx.1))
+      (fun i ↦ sub_le_sub_right (hf i hx (right_mem_Icc.2 hab) hx.2) _)
+  simpa using h.add ha
+
+/-- If a series of functions monotone on `[a, b]` converges at `a` and at `b`, its remainders
+`∑' i, f i x - ∑ i ∈ s, f i x` are monotone on `[a, b]`. -/
+theorem monotoneOn_tsum_sub_sum (hf : ∀ i, MonotoneOn (f i) (Icc a b))
+    (ha : Summable fun i ↦ f i a) (hb : Summable fun i ↦ f i b) (s : Finset ι) :
+    MonotoneOn (fun x ↦ ∑' i, f i x - ∑ i ∈ s, f i x) (Icc a b) := by
+  intro x hx y hy hxy
+  have hsx := summable_of_monotoneOn_Icc hf ha hb hx
+  have hsy := summable_of_monotoneOn_Icc hf ha hb hy
+  have h := (hsy.sub hsx).sum_le_tsum s fun i _ ↦ sub_nonneg.2 (hf i hx hy hxy)
+  rw [hsy.tsum_sub hsx, Finset.sum_sub_distrib] at h
+  linarith
+
+end MonotoneSeries
 
 end TauCeti
 

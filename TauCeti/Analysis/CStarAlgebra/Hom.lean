@@ -30,8 +30,9 @@ equicontinuous. Pointwise convergence of such a family to a `⋆`-homomorphism, 
 therefore passes from a set to the closure of the `⋆`-subalgebra it generates
 (`NonUnitalStarAlgHom.tendsto_of_dense_adjoin`): it suffices to check it on generators.
 
-Contractivity (`NonUnitalStarAlgHom.dist_apply_le`) also shows that a sequence of them that is
-pointwise Cauchy on a dense set converges pointwise to a `⋆`-homomorphism
+Contractivity (`NonUnitalStarAlgHom.dist_apply_le`, or
+`NonUnitalStarAlgHom.norm_apply_le_add_norm_sub` for norms) also shows that a sequence of them
+that is pointwise Cauchy on a dense set converges pointwise to a `⋆`-homomorphism
 (`NonUnitalStarAlgHom.exists_tendsto_of_cauchySeq`), and that pointwise convergence passes to
 convergent arguments (`NonUnitalStarAlgHom.tendsto_apply_of_tendsto`).
 These are the limit steps of approximate intertwining arguments.
@@ -243,6 +244,12 @@ variable {F A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 theorem dist_apply_le (φ : F) (x y : A) : dist (φ x) (φ y) ≤ dist x y := by
   simpa only [dist_eq_norm, ← map_sub] using norm_apply_le φ (x - y)
 
+/-- Moving the argument of a `⋆`-homomorphism between C⋆-algebras from `x` to `y` raises the norm
+of its value by at most `‖y - x‖`. -/
+theorem norm_apply_le_add_norm_sub (φ : F) (x y : A) : ‖φ y‖ ≤ ‖φ x‖ + ‖y - x‖ :=
+  (norm_le_insert' (φ y) (φ x)).trans <| add_le_add le_rfl <| by
+    simpa only [dist_eq_norm] using dist_apply_le φ y x
+
 /-- A sequence of `⋆`-homomorphisms between C⋆-algebras that is pointwise Cauchy on a dense set
 converges pointwise on the whole source, and the pointwise limit is a `⋆`-homomorphism. -/
 theorem exists_tendsto_of_cauchySeq {f : ℕ → F} {S : Set A} (hS : Dense S)
@@ -300,8 +307,8 @@ variable {X C D : Type*} [NonUnitalNonAssocSemiring X] [DistribMulAction ℂ X] 
 theorem norm_apply_le_of_bijective (Ψ : X →⋆ₙₐ[ℂ] C) (hΦ : Function.Bijective Φ) (x : X) :
     ‖Ψ x‖ ≤ ‖Φ x‖ := by
   let e := StarAlgEquiv.ofBijective Φ hΦ
-  have hg : (ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
-  simpa only [comp_apply, hg] using norm_apply_le (Ψ.comp (ofClass e.symm)) (Φ x)
+  have hg : (.ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
+  simpa only [comp_apply, hg] using norm_apply_le (Ψ.comp (.ofClass e.symm)) (Φ x)
 
 /-- If a `⋆`-homomorphism `Φ` carries `X` bijectively onto a C⋆-algebra, every injective
 `⋆`-homomorphism `Ψ` from `X` into a C⋆-algebra satisfies `‖Ψ x‖ = ‖Φ x‖`: `Ψ ∘ Φ⁻¹` is
@@ -309,9 +316,9 @@ isometric. -/
 theorem norm_apply_eq_of_bijective {Ψ : X →⋆ₙₐ[ℂ] C} (hΨ : Function.Injective Ψ)
     (hΦ : Function.Bijective Φ) (x : X) : ‖Ψ x‖ = ‖Φ x‖ := by
   let e := StarAlgEquiv.ofBijective Φ hΦ
-  have hg : (ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
+  have hg : (.ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
   simpa only [comp_apply, hg] using
-    norm_map (Ψ.comp (ofClass e.symm)) (hΨ.comp e.symm.injective) (Φ x)
+    norm_map (Ψ.comp (.ofClass e.symm)) (hΨ.comp e.symm.injective) (Φ x)
 
 end NonUnitalStarAlgHom
 

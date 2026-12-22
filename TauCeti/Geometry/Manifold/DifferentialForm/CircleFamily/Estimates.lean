@@ -13,11 +13,12 @@ public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
-# Uniform estimates for the time forms of a family of tori on its real cover
+# Uniform estimates for the time and angle forms of a family of tori on its real cover
 
 Let `p i : E → ℝ_{>0}` be finitely many smooth positive period functions on a real normed space
 `E`, and let `TauCeti.TorusFamily p` be the family of the tori `∀ i, AddCircle (p i b)` over `E`,
-with its time forms `η_i` (`TauCeti.TorusFamily.timeForm`). On the real cover
+with its time forms `η_i` (`TauCeti.TorusFamily.timeForm`) and angle forms `β_i`
+(`TauCeti.TorusFamily.angleForm`). On the real cover
 `Q(b, t) = (b, ([t j]_(p j b))ⱼ)` of the family (`TauCeti.TorusFamily.representative`), the time
 form is `Q^* η_i = dt_i - (t i / p i b) • dp_i`
 (`TauCeti.TorusFamily.mpullback_representative_timeForm`). Read in the model space `E × (ι → ℝ)`
@@ -44,6 +45,14 @@ has derivatives bounded by those of `b ↦ Dp_i(b)`
 `b ↦ Dp_i(b)` is the `(m + 1)`-st derivative of `p_i`, which is why the hypothesis reaches the
 order `k + 1`.
 
+The angle form `β_i = η_i / p_i` is the differential of the normalized time on the real cover
+(`TauCeti.TorusFamily.mpullback_representative_angleForm`), so, read in the model space, it is the
+derivative `(b, t) ↦ d(t i / p i b)` of the normalized time
+(`TauCeti.TorusFamily.mpullback_representative_angleForm_eq_ofSubsingleton`), and its `k`-th
+iterated derivative is the `(k + 1)`-st iterated derivative of the normalized time. Under the same
+hypotheses, it is bounded by `((k+1)!)^2 C^(k+1) (R + 1) / ε^(k+2)`
+(`TauCeti.TorusFamily.norm_iteratedFDeriv_mpullback_representative_angleForm_le`).
+
 The lower bound `ε` on the period is essential: on a window `|t i| ≤ R`, the coefficient
 `t i / p i b` and its derivatives blow up as `p i b → 0` for fixed `t i ≠ 0`. The bounds on the
 derivatives of `p i` remain hypotheses, since a positive lower bound on a period function does not
@@ -58,6 +67,10 @@ window `|t i| ≤ R` is not, so the bound is stated on a window rather than on a
   real cover, evaluated on a tangent vector of the model space `E × (ι → ℝ)`, and as a map into the
   one-forms on it.
 * `TauCeti.TorusFamily.norm_iteratedFDeriv_mpullback_representative_timeForm_le`: the uniform
+  bound on its iterated derivatives.
+* `TauCeti.TorusFamily.mpullback_representative_angleForm_eq_ofSubsingleton`: the angle form on the
+  real cover, as a map into the one-forms on the model space.
+* `TauCeti.TorusFamily.norm_iteratedFDeriv_mpullback_representative_angleForm_le`: the uniform
   bound on its iterated derivatives.
 
 ## References
@@ -133,12 +146,10 @@ private theorem norm_iteratedFDeriv_snd_apply_div_period_le_of_le (i : ι) {k j 
   have hR : 0 ≤ R := (abs_nonneg _).trans hz
   -- The bound of order `j` is at most the bound of order `k`.
   have hmono : (j ! : ℝ) ^ 2 * C ^ j * (R + 1) / ε ^ (j + 1) ≤
-      (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) :=
-    div_le_div₀ (by positivity)
-      (mul_le_mul_of_nonneg_right (mul_le_mul (pow_le_pow_left₀ (by positivity)
-        (by exact_mod_cast Nat.factorial_le hj) 2) (pow_le_pow_right₀ hC hj) (by positivity)
-          (by positivity)) (by linarith))
-      (by positivity) (pow_le_pow_of_le_one hε.le hε₁ (by omega))
+      (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
+    rw [mul_div_right_comm, mul_div_right_comm _ (R + 1)]
+    exact mul_le_mul_of_nonneg_right (factorial_sq_mul_pow_div_pow_le_of_le hj hε hε₁ hC)
+      (by linarith)
   exact (norm_iteratedFDeriv_snd_apply_div_period_le p (hp i) (by exact_mod_cast le_top) hz hε hε₁
     hpz hC fun l hl₁ hl ↦ hD l hl₁ (hl.trans hj)).trans hmono
 
@@ -208,6 +219,55 @@ theorem norm_iteratedFDeriv_mpullback_representative_timeForm_le (i : ι) (k : �
     _ = _ := by
         rw [hXdef]
         ring
+
+include hp in
+/-- On the real cover `Q(b, t) = (b, ([t j]_(p j b))ⱼ)` of a family of tori over a normed space
+`E`, the angle form `β_i`, as a map into the one-forms on the model space `E × (ι → ℝ)`, is the
+derivative of the normalized time `(b, t) ↦ t i / p i b`. -/
+theorem mpullback_representative_angleForm_eq_ofSubsingleton (i : ι) :
+    (mpullback (𝓘(ℝ, E).prod 𝓘(ℝ, ι → ℝ)) (𝓘(ℝ, E).prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
+        (representative p) (angleForm p 𝓘(ℝ, E) i).val :
+          E × (ι → ℝ) → (E × (ι → ℝ)) [⋀^Fin 1]→L[ℝ] ℝ) = fun z ↦
+      ContinuousAlternatingMap.ofSubsingleton ℝ (E × (ι → ℝ)) ℝ 0
+        (fderiv ℝ (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) z) := by
+  funext z
+  rw [mpullback_representative_angleForm hp i, mextDeriv_ofFunction, ← modelWithCornersSelf_prod,
+    chartedSpaceSelf_prod, mvfderiv_eq_fderiv]
+  -- Both sides are `ofSubsingleton` of the derivative of the normalized time; the left one is
+  -- composed with the identification `NormedSpace.fromTangentSpace`, an identity whose source is
+  -- the tangent space of the cover only by definition, so no rewrite removes it.
+  rfl
+
+include hp in
+/-- **Uniform derivative bounds for the angle forms on the real cover.** Let the periods `p j` of
+a family of tori over a normed space `E` be smooth. At a point `(b, t)` of the real cover with
+`|t i| ≤ R`, `ε ≤ p i b` for some `0 < ε ≤ 1`, and `‖D^j p_i b‖ ≤ C` for `1 ≤ j ≤ k + 1` with
+`1 ≤ C`, the `k`-th iterated derivative of the pulled-back angle form
+`(b, t) ↦ Q^* β_i (b, t) = d(t i / p i b)`, as a map into the one-forms on the model space
+`E × (ι → ℝ)`, has norm at most `((k+1)!)^2 C^(k+1) (R + 1) / ε^(k+2)`. For `k = 0` this bounds
+the form itself. -/
+theorem norm_iteratedFDeriv_mpullback_representative_angleForm_le (i : ι) (k : ℕ)
+    {z : E × (ι → ℝ)} {R ε C : ℝ} (hz : |z.2 i| ≤ R) (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (hpz : ε ≤ p i z.1) (hC : 1 ≤ C)
+    (hD : ∀ j, 1 ≤ j → j ≤ k + 1 → ‖iteratedFDeriv ℝ j (fun x ↦ (p i x : ℝ)) z.1‖ ≤ C) :
+    ‖iteratedFDeriv ℝ k (F := (E × (ι → ℝ)) [⋀^Fin 1]→L[ℝ] ℝ)
+        (mpullback (𝓘(ℝ, E).prod 𝓘(ℝ, ι → ℝ)) (𝓘(ℝ, E).prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)))
+          (representative p) (angleForm p 𝓘(ℝ, E) i).val) z‖ ≤
+      ((k + 1) ! : ℝ) ^ 2 * C ^ (k + 1) * (R + 1) / ε ^ (k + 2) := by
+  -- The form is the derivative of the normalized time, read through the linear isometry between
+  -- covectors and alternating maps of one vector, so its `k`-th derivative is the `(k + 1)`-st
+  -- derivative of the normalized time.
+  have hfun : (fun z ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (E × (ι → ℝ)) ℝ 0
+      (fderiv ℝ (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) z)) =
+      ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E × (ι → ℝ)) (F := ℝ)
+        (0 : Fin 1) ∘
+        fderiv ℝ (fun w : E × (ι → ℝ) ↦ w.2 i / (p i w.1 : ℝ)) := by
+    funext w
+    simp
+  rw [mpullback_representative_angleForm_eq_ofSubsingleton hp i, hfun,
+    LinearIsometryEquiv.norm_iteratedFDeriv_comp_left, norm_iteratedFDeriv_fderiv]
+  exact norm_iteratedFDeriv_snd_apply_div_period_le p (hp i) (by exact_mod_cast le_top) hz hε hε₁
+    hpz hC hD
 
 end TorusFamily
 
