@@ -39,12 +39,8 @@ instance essentiallySmall_of_ambient [CategoryTheory.EssentiallySmall.{w} C] :
 essentially small. -/
 instance essentiallySmall_shiftClosure {A : Type*} [AddMonoid A] [HasShift C A] [Small.{w} A]
     [ObjectProperty.EssentiallySmall.{w} P] :
-    ObjectProperty.EssentiallySmall.{w} (P.shiftClosure A) where
-  exists_small_le' := by
-    obtain ⟨Q, _, -, hPQ⟩ := EssentiallySmall.exists_small_le.{w} P
-    refine ⟨.ofObj fun x : Subtype Q × A ↦ x.1.val⟦x.2⟧, inferInstance, ?_⟩
-    rintro X ⟨Y, a, e, hY⟩
-    obtain ⟨Z, hZ, ⟨e'⟩⟩ := hPQ Y hY
-    exact ⟨_, .mk (⟨Z, hZ⟩, a), ⟨e ≪≫ (shiftFunctor C a).mapIso e'⟩⟩
+    ObjectProperty.EssentiallySmall.{w} (P.shiftClosure A) :=
+  EssentiallySmall.of_le.{w} (Q := ⨆ a : A, P.map (shiftFunctor C a)) fun _ ⟨Y, a, e, hY⟩ ↦
+    (prop_iSup_iff _ _).2 ⟨a, Y, hY, ⟨e.symm⟩⟩
 
 end CategoryTheory.ObjectProperty

@@ -257,8 +257,8 @@ theorem IsCompactForCoproducts.eq_zero_of_comp_π {G : C} (hG : IsCompactForCopr
   rw [ha, _root_.map_zero]
 
 /-- The right orthogonal of a class of compact objects is closed under small coproducts. -/
-theorem isClosedUnderColimitsOfShape_rightOrthogonal {P : ObjectProperty C}
-    (hP : P ≤ IsCompactForCoproducts) (J : Type w) [Small.{v} J] :
+theorem isClosedUnderColimitsOfShape_rightOrthogonal_of_le_isCompactForCoproducts
+    {P : ObjectProperty C} (hP : P ≤ IsCompactForCoproducts) (J : Type w) [Small.{v} J] :
     P.rightOrthogonal.IsClosedUnderColimitsOfShape (Discrete J) := by
   classical
   refine .mk' ?_
