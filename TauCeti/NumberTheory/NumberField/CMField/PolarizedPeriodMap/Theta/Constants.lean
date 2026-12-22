@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Rieman
 
 Let `x` be a theta torus for PEL data `D` (`TauCeti.PolarizedPeriodMap.IsThetaTorus`), with period
 lattice `Λ_0`, level `r` (`TauCeti.PELData.paddedNorm`, `r ≥ 3`), `T = D.dualTorsion`, and let `ϑ`
-be a nonzero theta function of `(B, χ_D)` for `Λ_Λ`, with theta coordinates `θ_t`, `t ∈ T`
+be a theta function of `(B, χ_D)` for `Λ_Λ`, with theta coordinates `θ_t`, `t ∈ T`
 (`TauCeti.PolarizedPeriodMap.thetaCoord`). Let `v` be a valuation of `ℂ` at which `(B, χ_D)` for
 `Λ_0` has good reduction with level `r` (`TauCeti.AppellHumbertData.HasGoodReduction`), with
 `v (#T) = 1`. For every `s ∈ T` there is `u ∈ T` such that `θ_u (0)`, `θ_{-u} (0)` and
@@ -47,7 +47,7 @@ Adapted from `New.ThetaTori.ThetaTorus.exists_forall_valuation_thetaCoord_zero_l
 `New.ThetaTori.ThetaTorus.mul_sizeAt_le_inf_mul_thetaNorm_pow` in
 `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6` (lineage: grh-lean, https://github.com/lsernau/grh-lean, commit `72fead1`,
-Apache 2.0, Copyright 2026 Anthropic, PBC). Here `ϑ` is any nonzero theta function for `Λ_Λ`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). Here `ϑ` is any theta function for `Λ_Λ`,
 and the multiplicativity is applied to products of sizes over a finite index set
 (`TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.iSup_prod`).
 -/
