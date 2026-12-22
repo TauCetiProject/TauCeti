@@ -21,7 +21,7 @@ Powers of `cos (x / l)` tend to `1` when their natural exponents grow at most li
 The lower bound follows from Bernoulli's inequality and `1 - θ² / 2 ≤ cos θ`.
 
 For `G` differentiable at `0`, dividing by `sin² t` instead of `t²` changes `G t / t²` only by
-`O(1 / t)` as `t → 0⁺`, once the value `G 0` is used in the second quotient.
+`O(1 / t)` as `t → 0`, once the value `G 0` is used in the second quotient.
 
 On `ℂ`, `n sin (z / n) → z₀` as `n → ∞` and `z → z₀` jointly, since the divided difference of
 `sin` at `0` is continuous there with value `cos 0 = 1`.
@@ -29,7 +29,7 @@ On `ℂ`, `n sin (z / n) → z₀` as `n → ∞` and `z → z₀` jointly, sinc
 ## Main results
 
 * `Real.tendsto_cos_div_pow_of_le_mul`: `cos (x / l) ^ m l → 1` when `m l = O(l)`.
-* `DifferentiableAt.isBigO_div_sin_sq_sub`: `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0⁺` for `G`
+* `DifferentiableAt.isBigO_div_sin_sq_sub`: `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0` for `G`
   differentiable at `0`.
 * `Complex.tendsto_natCast_mul_sin_div_natCast`: `n sin (z / n) → z₀` as `n → ∞`, `z → z₀`.
 -/
@@ -65,20 +65,21 @@ theorem tendsto_cos_div_pow_of_le_mul {m : ℕ → ℕ} {C : ℝ}
 
 end Real
 
-/-- For `G` differentiable at `0`, `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0⁺`. -/
+/-- For `G` differentiable at `0`, `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0`. -/
 theorem DifferentiableAt.isBigO_div_sin_sq_sub {G : ℝ → ℝ} (hG : DifferentiableAt ℝ G 0) :
-    (fun t ↦ G t / Real.sin t ^ 2 - G 0 / t ^ 2) =O[𝓝[>] 0] fun t ↦ t⁻¹ := by
+    (fun t ↦ G t / Real.sin t ^ 2 - G 0 / t ^ 2) =O[𝓝 0] fun t ↦ t⁻¹ := by
   -- `G t / sin² t = H t / t²` with `H = G / sinc²` differentiable at `0` and `H 0 = G 0`,
   -- and `H t - H 0 = O(t)`.
   have hH : DifferentiableAt ℝ (fun t ↦ G t / Real.sinc t ^ 2) 0 := by
     fun_prop (disch := simp)
-  refine ((hH.isBigO_sub.mono nhdsWithin_le_nhds).mul
-    (isBigO_refl (fun t : ℝ ↦ (t ^ 2)⁻¹) _)).congr' (.of_forall fun t ↦ ?_) ?_
+  refine (hH.isBigO_sub.mul (isBigO_refl (fun t : ℝ ↦ (t ^ 2)⁻¹) _)).congr
+    (fun t ↦ ?_) (fun t ↦ ?_)
   · simp only [← Real.mul_sinc, Real.sinc_zero]
     ring
-  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    rw [sub_zero]
-    field_simp
+  · rw [sub_zero]
+    rcases eq_or_ne t 0 with rfl | ht
+    · simp
+    · field_simp
 
 namespace Complex
 

@@ -345,7 +345,8 @@ private theorem isBigO_sub_of_sin_sq_mul_eq {f : ℕ → ℝ} {G : ℝ → ℝ} 
   have hθ : Tendsto (fun r : ℕ ↦ π / (3 * r + c : ℕ)) atTop (𝓝[>] 0) :=
     (TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat pi_pos).comp
       (tendsto_atTop_mono (fun r ↦ show r ≤ 3 * r + c by omega) tendsto_id)
-  refine (hG.isBigO_div_sin_sq_sub.comp_tendsto hθ |>.congr' ?_ ?_).trans
+  refine (hG.isBigO_div_sin_sq_sub.comp_tendsto (hθ.mono_right nhdsWithin_le_nhds)
+    |>.congr' ?_ ?_).trans
     ((isBigO_refl _ _).const_mul_left π⁻¹)
   · filter_upwards [eventually_ge_atTop 2] with r hr
     have hs := (sin_pi_div_pos (x := (3 * r + c : ℕ))
