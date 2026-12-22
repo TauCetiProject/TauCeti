@@ -117,6 +117,19 @@ private theorem colTerm_toeplitz (k : ℕ) (m : E → F) (q : E × E) :
   simp only [colTerm, iteratedFDeriv_comp_const_sub, eNorm_smul, eNorm_pow, eNorm_neg, eNorm_one,
     one_pow, one_mul]
 
+/-- **A function of class `C^N` off the diagonal is `C^N` in each variable almost everywhere**,
+for a product measure whose second factor gives no mass to points. -/
+theorem _root_.ContDiffOn.ae_contDiffAt_slices_prod {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [MeasurableSpace X] [MeasurableEq X] {N : WithTop ℕ∞} {M : X × X → Y}
+    (hM : ContDiffOn 𝕜 N M {q | q.1 ≠ q.2}) (μ ν : Measure X) [NullSingletonClass ν] :
+    ∀ᵐ q : X × X ∂μ.prod ν,
+      ContDiffAt 𝕜 N (fun x ↦ M (x, q.2)) q.1 ∧ ContDiffAt 𝕜 N (fun y ↦ M (q.1, y)) q.2 := by
+  filter_upwards [Measure.ae_fst_ne_snd_prod μ ν] with q hq
+  have h := hM.contDiffAt ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hq)
+  exact ⟨h.comp q.1 (contDiffAt_id.prodMk contDiffAt_const),
+    h.comp q.2 (contDiffAt_const.prodMk contDiffAt_id)⟩
+
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- **A symbol of class `C^N` off the diagonal is `C^N` in each variable almost everywhere.** -/
@@ -129,10 +142,7 @@ theorem _root_.ContDiffOn.ae_contDiffAt_slices {N : WithTop ℕ∞} {M : E × E 
       (contDiff_const (c := f 0)).contDiffAt.congr_of_eventuallyEq
         (.of_forall fun y ↦ congrArg f (Subsingleton.elim y 0))
     exact .of_forall fun q ↦ ⟨h _ _, h _ _⟩
-  filter_upwards [Measure.ae_fst_ne_snd_prod (volume : Measure E) volume] with q hq
-  have h := hM.contDiffAt ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hq)
-  exact ⟨h.comp q.1 (contDiffAt_id.prodMk contDiffAt_const),
-    h.comp q.2 (contDiffAt_const.prodMk contDiffAt_id)⟩
+  exact hM.ae_contDiffAt_slices_prod _ _
 
 /-! ### Definitions -/
 
@@ -527,7 +537,7 @@ private theorem hms_comp_smul_add {t : ℝ} (ht : t ≠ 0) (a : E) (M : E × E �
   have hd (x y : E) : ‖t • x + a - (t • y + a)‖ₑ = ‖t‖ₑ * ‖x - y‖ₑ := by
     rw [add_sub_add_right_eq_sub, ← smul_sub, eNorm_smul]
   refine hms_congr (hem.prodMap hem) (mul_ne_zero hc hc)
-    (Measure.map_prodMap_self_eq_smul hem.measurable ENNReal.ofReal_ne_top he) (fun k q ↦ ?_)
+    (Measure.map_prodMap_eq_smul hem.measurable hem.measurable he he) (fun k q ↦ ?_)
     fun k q ↦ ?_
   · simp only [rowTerm, hD k (fun x ↦ M (x, t • q.2 + a))]
     simp only [Prod.map_fst, Prod.map_snd, hd, mul_pow]
@@ -561,9 +571,11 @@ private theorem hms_comp_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E) (M : E × 
     rw [← ofReal_norm, ← ofReal_norm]
     exact congrArg _ (U.norm_iteratedFDeriv_comp_right f x k)
   have hd (x y : E) : ‖U x - U y‖ₑ = ‖x - y‖ₑ := by rw [← map_sub, LinearIsometryEquiv.eNorm_map]
+  have hU : (volume : Measure E).map U = (1 : ℝ≥0∞) • volume := by
+    simpa using U.measurePreserving.map_eq
   refine hms_congr (U.toHomeomorph.measurableEmbedding.prodMap U.toHomeomorph.measurableEmbedding)
-    (by simp) (Measure.map_prodMap_self_eq_smul U.toHomeomorph.measurable ENNReal.one_ne_top
-      (by simpa using U.measurePreserving.map_eq)) (fun k q ↦ ?_) fun k q ↦ ?_
+    (by simp) (Measure.map_prodMap_eq_smul U.toHomeomorph.measurable U.toHomeomorph.measurable
+      hU hU) (fun k q ↦ ?_) fun k q ↦ ?_
   · simp [rowTerm, hD k (fun x ↦ M (x, U q.2)), hd]
   · simp [colTerm, hD k (fun y ↦ M (U q.1, y)), hd]
 

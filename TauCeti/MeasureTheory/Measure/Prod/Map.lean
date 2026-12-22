@@ -9,11 +9,11 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
-# Pushing a product measure forward by a square map
+# Pushing a product measure forward by a product of scaling maps
 
-If a measurable map `e` scales an s-finite measure, `μ.map e = c • μ` with `c ≠ ∞`, then its
-square `Prod.map e e` scales the product measure by `c * c`
-(`MeasureTheory.Measure.map_prodMap_self_eq_smul`).
+If measurable maps `e` and `f` scale measures, `μ.map e = c • μ` and `ν.map f = d • ν` with `ν`
+s-finite, then `Prod.map e f` scales the product measure by `c * d`
+(`MeasureTheory.Measure.map_prodMap_eq_smul`).
 -/
 
 public section
@@ -22,14 +22,13 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-/-- The square of a measurable map that scales an s-finite measure `μ` by `c ≠ ∞` scales
-`μ.prod μ` by `c * c`. -/
-theorem map_prodMap_self_eq_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ]
-    {e : α → α} (hem : Measurable e) {c : ℝ≥0∞} (hc : c ≠ ∞) (he : μ.map e = c • μ) :
-    (μ.prod μ).map (Prod.map e e) = (c * c) • μ.prod μ := by
-  have : SFinite (c • μ) := by
-    lift c to NNReal using hc
-    infer_instance
-  rw [← map_prod_map _ _ hem hem, he, prod_smul_left, prod_smul_right, smul_smul]
+/-- If measurable maps `e` and `f` scale measures `μ` and `ν` by `c` and `d`, with `ν`
+s-finite, then `Prod.map e f` scales `μ.prod ν` by `c * d`. -/
+theorem map_prodMap_eq_smul {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [SFinite ν] {e : α → α} {f : β → β}
+    (he' : Measurable e) (hf' : Measurable f) {c d : ℝ≥0∞} (he : μ.map e = c • μ)
+    (hf : ν.map f = d • ν) :
+    (μ.prod ν).map (Prod.map e f) = (c * d) • μ.prod ν := by
+  rw [← map_prod_map _ _ he' hf', he, hf, prod_smul_left, prod_smul_right, smul_smul]
 
 end MeasureTheory.Measure
