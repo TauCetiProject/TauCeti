@@ -73,10 +73,6 @@ private theorem isIndivisible_of_mem_support {i : ι} (hi : i ∈ b.support) :
 private noncomputable def indivisibleBase : P.indivisible.Base := by
   classical
   have hs (i : b.support) : P.IsIndivisible i := b.isIndivisible_of_mem_support i.property
-  let f (i : (b.support.subtype P.IsIndivisible)) : b.support :=
-    ⟨i, Finset.mem_subtype.mp i.property⟩
-  have hf : Injective f := fun i j h ↦
-    Subtype.ext (Subtype.ext (congrArg (fun k : b.support ↦ (k : ι)) h))
   have himage : Embedding.subtype P.IsIndivisible '' (b.support.subtype P.IsIndivisible) =
       b.support := by
     rw [← Finset.coe_map, Finset.subtype_map_of_mem fun i hi ↦ hs ⟨i, hi⟩]
@@ -90,11 +86,17 @@ private noncomputable def indivisibleBase : P.indivisible.Base := by
   exact
     { support := b.support.subtype P.IsIndivisible
       linearIndepOn_root := by
-        simp only [LinearIndepOn, indivisible_root]
-        exact LinearIndependent.comp b.linearIndepOn_root f hf
+        rw [show (P.indivisible.root : _ → M) = P.root ∘ Embedding.subtype P.IsIndivisible from
+          funext P.indivisible_root]
+        have h := b.linearIndepOn_root
+        rw [← himage] at h
+        exact h.comp_of_image (Embedding.injective _).injOn
       linearIndepOn_coroot := by
-        simp only [LinearIndepOn, indivisible_coroot]
-        exact LinearIndependent.comp b.linearIndepOn_coroot f hf
+        rw [show (P.indivisible.coroot : _ → N) = P.coroot ∘ Embedding.subtype P.IsIndivisible from
+          funext P.indivisible_coroot]
+        have h := b.linearIndepOn_coroot
+        rw [← himage] at h
+        exact h.comp_of_image (Embedding.injective _).injOn
       root_mem_or_neg_mem i := by
         rw [hroot, indivisible_root]
         exact b.root_mem_or_neg_mem i
