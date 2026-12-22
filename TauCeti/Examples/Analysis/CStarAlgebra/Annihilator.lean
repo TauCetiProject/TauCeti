@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Calkin
-public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.RingTheory.TwoSidedIdeal.Unitization
 public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Essential
 
