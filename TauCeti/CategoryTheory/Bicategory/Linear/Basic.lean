@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Bicategory.End
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Linear
+public import Mathlib.LinearAlgebra.BilinearMap
 
 /-!
 # Locally preadditive and locally linear bicategories
@@ -28,14 +29,14 @@ preadditive, respectively monoidal linear.
 
 ## Main definitions
 
-* `CategoryTheory.Bicategory.LocallyPreadditive`: whiskering is additive.
-* `CategoryTheory.Bicategory.LocallyLinear`: whiskering is `R`-linear.
+* `TauCeti.Bicategory.LocallyPreadditive`: whiskering is additive.
+* `TauCeti.Bicategory.LocallyLinear`: whiskering is `R`-linear.
 
 ## Main results
 
 * `CategoryTheory.Bicategory.precomp_additive`, `CategoryTheory.Bicategory.postcomp_additive`
   and their linear versions: the whiskering functors are additive and linear.
-* `CategoryTheory.Bicategory.LocallyLinear.hcomp`: horizontal composition of `2`-morphisms
+* `TauCeti.Bicategory.LocallyLinear.hcomp`: horizontal composition of `2`-morphisms
   as an `R`-bilinear map.
 * `CategoryTheory.Bicategory.instMonoidalPreadditiveHom`,
   `CategoryTheory.Bicategory.instMonoidalLinearHom`: the endomorphisms of an object form a
@@ -50,9 +51,9 @@ public section
 
 universe w' w v u
 
-namespace CategoryTheory.Bicategory
+namespace TauCeti.Bicategory
 
-open Category Limits MonoidalCategory
+open CategoryTheory Bicategory
 
 variable (B : Type u) [Bicategory.{w, v} B] [∀ a b : B, Preadditive (a ⟶ b)]
 
@@ -89,7 +90,13 @@ class LocallyLinear (R : Type w') [Semiring R] (B : Type u) [Bicategory.{w, v} B
 
 attribute [simp] LocallyLinear.whiskerLeft_smul LocallyLinear.smul_whiskerRight
 
-variable {B}
+end TauCeti.Bicategory
+
+namespace CategoryTheory.Bicategory
+
+open Category Limits MonoidalCategory TauCeti.Bicategory
+
+variable {B : Type u} [Bicategory.{w, v} B] [∀ a b : B, Preadditive (a ⟶ b)]
 
 section Preadditive
 
@@ -182,6 +189,14 @@ instance instMonoidalLinearHom (a : B) : MonoidalLinear R (a ⟶ a) where
 
 end Linear
 
+end CategoryTheory.Bicategory
+
+namespace TauCeti.Bicategory
+
+open CategoryTheory Bicategory
+
+variable {B : Type u} [Bicategory.{w, v} B] [∀ a b : B, Preadditive (a ⟶ b)]
+
 section Bilinear
 
 variable (R : Type w') [CommSemiring R] [∀ a b : B, Linear R (a ⟶ b)] [LocallyPreadditive B]
@@ -190,13 +205,8 @@ variable (R : Type w') [CommSemiring R] [∀ a b : B, Linear R (a ⟶ b)] [Local
 /-- Horizontal composition `η ▷ g ≫ f' ◁ θ` of `2`-morphisms of a locally `R`-linear
 bicategory, as an `R`-bilinear map. -/
 def LocallyLinear.hcomp {f f' : a ⟶ b} {g g' : b ⟶ c} :
-    (f ⟶ f') →ₗ[R] (g ⟶ g') →ₗ[R] (f ≫ g ⟶ f' ≫ g') where
-  toFun η :=
-    { toFun θ := η ▷ g ≫ f' ◁ θ
-      map_add' := by simp
-      map_smul' := by simp }
-  map_add' := by intros; ext; simp
-  map_smul' := by intros; ext; simp
+    (f ⟶ f') →ₗ[R] (g ⟶ g') →ₗ[R] (f ≫ g ⟶ f' ≫ g') :=
+  LinearMap.mk₂ R (fun η θ ↦ η ▷ g ≫ f' ◁ θ) (by simp) (by simp) (by simp) (by simp)
 
 /-- `LocallyLinear.hcomp R η θ` is the horizontal composite `η ▷ g ≫ f' ◁ θ`. -/
 @[simp]
@@ -208,4 +218,4 @@ theorem LocallyLinear.hcomp_apply_apply {f f' : a ⟶ b} {g g' : b ⟶ c} (η : 
 
 end Bilinear
 
-end CategoryTheory.Bicategory
+end TauCeti.Bicategory
