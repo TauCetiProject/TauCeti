@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Control
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TraceHomotopy
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Ring.Action.Invariant
 import TauCeti.Analysis.Normed.Group.Ultra
 
@@ -65,21 +66,6 @@ private theorem fixedPointsAddEquivSubring_smul (H : Subgroup G) [H.Normal]
     @SMul.smul _ _ ρ.toSMul q x) (H.fixedPointsSubringQuotientAction_toDistribMulAction
       (A := A)).symm
 
-attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
-private theorem fixedPointsAddEquivSubring_d0 (H : Subgroup G) [H.Normal]
-    (b : FixedPoints.addSubgroup H A) (q : G ⧸ H) :
-    fixedPointsAddEquivSubring H (d0 (G ⧸ H) (FixedPoints.addSubgroup H A) b q) =
-      d0 (G ⧸ H) (FixedPoints.subring A H) (fixedPointsAddEquivSubring H b) q := by
-  simp only [d0_apply, map_sub, fixedPointsAddEquivSubring_smul]
-
-attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
-private theorem fixedPointsAddEquivSubring_d1 (H : Subgroup G) [H.Normal]
-    (a : G ⧸ H → FixedPoints.addSubgroup H A) (q r : G ⧸ H) :
-    fixedPointsAddEquivSubring H (d1 (G ⧸ H) (FixedPoints.addSubgroup H A) a (q, r)) =
-      d1 (G ⧸ H) (FixedPoints.subring A H) (fun s ↦ fixedPointsAddEquivSubring H (a s))
-        (q, r) := by
-  simp only [d1_apply, map_add, map_sub, fixedPointsAddEquivSubring_smul]
-
 variable [IsUltrametricDist A]
 
 attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
@@ -94,7 +80,7 @@ private theorem exists_bounded_subring_trace_homotopy (H : Subgroup G) [H.Normal
       ∀ q, ‖d0 (G ⧸ H) (FixedPoints.subring A H) b q - a q‖ ≤ C * D := by
   let B := FixedPoints.subring A H
   let Q := G ⧸ H
-  let : SMulDistribClass Q B B := ⟨fun q x y ↦ smul_mul' q x y⟩
+  let : SMulDistribClass Q B B := TauCeti.MulSemiringAction.smulDistribClass_self Q B
   -- Choose a conjugate of maximal norm as the trace-one weight.
   obtain ⟨q₀, -, hmax⟩ := Finset.exists_max_image Finset.univ
     (fun q : Q ↦ ‖q • α‖) Finset.univ_nonempty
@@ -150,7 +136,7 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
     exact (fixedPointsAddEquivSubring_norm H (a q)).le.trans (ha q)
   have hdaB (q r : Q) : ‖d1 Q B aB (q, r)‖ ≤ D := by
     have he : e (d1 Q (FixedPoints.addSubgroup H A) a (q, r)) = d1 Q B aB (q, r) :=
-      fixedPointsAddEquivSubring_d1 H a q r
+      map_d1_apply e.toAddMonoidHom (fixedPointsAddEquivSubring_smul H) a q r
     rw [← he, fixedPointsAddEquivSubring_norm]
     exact hda q r
   obtain ⟨b, hb, hdefect⟩ := exists_bounded_subring_trace_homotopy H αB hsum hαB aB haB hdaB
@@ -159,7 +145,9 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
   refine ⟨b₀, ?_, fun q ↦ ?_⟩
   · rw [AddSubgroup.norm_coe, ← fixedPointsAddEquivSubring_norm H b₀, hb₀]
     exact hb
-  · rw [← fixedPointsAddEquivSubring_norm H, map_sub, fixedPointsAddEquivSubring_d0, hb₀]
+  · have he : e (d0 Q (FixedPoints.addSubgroup H A) b₀ q) = d0 Q B (e b₀) q :=
+      map_d0_apply e.toAddMonoidHom (fixedPointsAddEquivSubring_smul H) b₀ q
+    rw [← fixedPointsAddEquivSubring_norm H, map_sub, he, hb₀]
     exact hdefect q
 
 end Quotient
@@ -229,13 +217,9 @@ theorem exists_approx_preimage_norm_le_of_bounded_trace_one
     exact (hdefect q).trans hδC
   have happrox : ‖c g - φ (a q : A)‖ ≤ R / 2 := (ha g).le.trans hδR
   calc
-    ‖c g - d0 G E (φ (b : A)) g‖ =
-        ‖(c g - φ (a q : A)) - (d0 G E (φ (b : A)) g - φ (a q : A))‖ := by
-      congr 1
-      abel
-    _ ≤ max ‖c g - φ (a q : A)‖ ‖d0 G E (φ (b : A)) g - φ (a q : A)‖ :=
-      IsUltrametricDist.norm_sub_le_max _ _
-    _ ≤ R / 2 := max_le happrox herror
+    ‖c g - d0 G E (φ (b : A)) g‖ ≤ R / 2 :=
+      (IsUltrametricDist.norm_sub_le_max_norm_sub (c g) (φ (a q : A))
+        (d0 G E (φ (b : A)) g)).trans (max_le happrox herror)
     _ = R * (1 / 2) := by ring
 
 end OneStep
