@@ -12,15 +12,18 @@ public import Mathlib.Analysis.Complex.Angle
 
 For a nonzero complex number `a`, the unoriented angle between `a` and `a * w` is
 `arccos (Re w / |w|)` (`Complex.angle_self_mul_right`); for `w` in the open upper half-plane this
-is the argument of `w`. The file also records two rotation identities for `exp (-θ I)`: the
-rotation of a real multiple of `exp (θ I)` (`Complex.im_exp_neg_mul_mul_ofReal_mul_exp`), and the
-height of a horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
+is the argument of `w`. The file also records rotation identities for `exp (-θ I)`: the height of
+a rotated real multiple of `exp (ψ I)` (`Complex.im_exp_neg_mul_mul_ofReal_mul_exp_eq_mul_sin`),
+which is `0` for `ψ = θ` (`Complex.im_exp_neg_mul_mul_ofReal_mul_exp`), and the height of a
+horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
 
 ## Main results
 
 * `Complex.angle_self_mul_right`: `angle a (a * w) = arccos (w.re / ‖w‖)` for `a ≠ 0`.
 * `Complex.angle_ofReal_of_im_pos`: the angle from an upper-half-plane point to a positive real
   number equals the argument of the point.
+* `Complex.im_exp_neg_mul_mul_ofReal_mul_exp_eq_mul_sin`:
+  `(exp (-θ I) * (r * exp (ψ I))).im = r * sin (ψ - θ)`.
 * `Complex.im_exp_neg_mul_mul_ofReal_mul_exp`: `(exp (-θ I) * (r * exp (θ I))).im = 0`.
 * `Complex.im_exp_neg_mul_mul_sub`: the height of a horizontal step `y - x` (`x.im = y.im`) rotated
   by `exp (-θ * I)` is its signed length `(y - x).re` times `sin (-θ)`.
@@ -44,11 +47,18 @@ theorem angle_ofReal_of_im_pos {z : ℂ} {r : ℝ} (hz : 0 < z.im) (hr : 0 < r) 
   rw [angle_eq_abs_arg hz₀ (ofReal_ne_zero.mpr hr.ne'), arg_div_ofReal _ hr,
     abs_of_nonneg (arg_nonneg_iff.mpr hz.le)]
 
+/-- Rotating `r * exp (ψ I)`, for real `r`, by `exp (-θ I)` gives a number with imaginary part
+`r * sin (ψ - θ)`. -/
+theorem im_exp_neg_mul_mul_ofReal_mul_exp_eq_mul_sin (θ ψ r : ℝ) :
+    (Complex.exp (-θ * Complex.I) * ((r : ℂ) * Complex.exp (ψ * Complex.I))).im =
+      r * Real.sin (ψ - θ) := by
+  rw [mul_left_comm, ← Complex.exp_add, ← add_mul, Complex.im_ofReal_mul, ← Complex.ofReal_neg,
+    ← Complex.ofReal_add, Complex.exp_ofReal_mul_I_im, neg_add_eq_sub]
+
 /-- Rotating a real multiple of `exp (θ I)` by `exp (-θ I)` gives a real number. -/
 theorem im_exp_neg_mul_mul_ofReal_mul_exp (θ r : ℝ) :
     (Complex.exp (-θ * Complex.I) * ((r : ℂ) * Complex.exp (θ * Complex.I))).im = 0 := by
-  rw [mul_left_comm, ← Complex.exp_add, neg_mul, neg_add_cancel, Complex.exp_zero, mul_one,
-    Complex.ofReal_im]
+  rw [im_exp_neg_mul_mul_ofReal_mul_exp_eq_mul_sin, sub_self, Real.sin_zero, mul_zero]
 
 /-- **A horizontal step, rotated by `-θ`, has height `r * sin (-θ)`.**  If `x` and `y` have the same
 imaginary part, then after multiplying `y - x` by `exp (-θ * I)` its imaginary part is the signed

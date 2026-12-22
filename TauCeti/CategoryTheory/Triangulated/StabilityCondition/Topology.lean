@@ -37,7 +37,7 @@ nonzero `E` these are the stability conditions in which `E` is semistable.
 * `TauCeti.StabilityCondition.continuous_Z`, `TauCeti.StabilityCondition.continuous_slicing`: the
   central charge and the slicing are continuous; `Continuous.stabilityCondition_Z` and
   `Continuous.stabilityCondition_slicing` say so along every continuous map into the stability
-  conditions, in the form that `fun_prop` composes.
+  conditions, in the form that `fun_prop` and `continuity` compose.
 * `TauCeti.StabilityCondition.continuous_iff`: a map into the stability conditions is continuous
   exactly when its central charge and its slicing are.
 * `TauCeti.StabilityCondition.le_instTopologicalSpace_iff`: the topology is the coarsest one for
@@ -52,11 +52,13 @@ nonzero `E` these are the stability conditions in which `E` is semistable.
 * `TauCeti.StabilityCondition.isLocallyInjective_Z`: the central charge is locally injective.
 * `TauCeti.StabilityCondition.continuous_phiPlus`,
   `TauCeti.StabilityCondition.continuous_phiMinus`: the extreme phases of every object are
-  continuous.
+  continuous; `Continuous.stabilityCondition_phiPlus` and `Continuous.stabilityCondition_phiMinus`
+  are the composed forms.
 * `TauCeti.StabilityCondition.isClosed_setOf_exists_slicing_P`: the stability conditions with a
   slice that contains a given object form a closed set.
 * `TauCeti.StabilityCondition.continuous_toWeakPreStabilityCondition`: reading a stability
-  condition as a weak pre-stability condition is continuous.
+  condition as a weak pre-stability condition is continuous, with the composed form
+  `Continuous.stabilityCondition_toWeakPreStabilityCondition`.
 
 ## References
 
@@ -178,6 +180,22 @@ theorem continuous_phiMinus (E : C) :
     Continuous fun σ : StabilityCondition v ↦ σ.slicing.phiMinus E :=
   (Slicing.continuous_phiMinus E).comp' continuous_slicing
 
+/-- Along a continuous map `f` into the stability conditions, the extreme phase `x ↦ φ⁺_{f x}(E)` of
+every object `E` is continuous. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.stabilityCondition_phiPlus {X : Type*} [TopologicalSpace X]
+    {f : X → StabilityCondition v} (hf : Continuous f) (E : C) :
+    Continuous fun x ↦ (f x).slicing.phiPlus E :=
+  (continuous_phiPlus E).comp' hf
+
+/-- Along a continuous map `f` into the stability conditions, the extreme phase `x ↦ φ⁻_{f x}(E)` of
+every object `E` is continuous. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.stabilityCondition_phiMinus {X : Type*} [TopologicalSpace X]
+    {f : X → StabilityCondition v} (hf : Continuous f) (E : C) :
+    Continuous fun x ↦ (f x).slicing.phiMinus E :=
+  (continuous_phiMinus E).comp' hf
+
 /-- **The semistable locus is closed.** For every object `E`, the stability conditions with a slice
 that contains `E` form a closed set. For nonzero `E` these are the stability conditions in which
 `E` is semistable; a zero object lies in every slice. -/
@@ -209,5 +227,13 @@ theorem continuous_toWeakPreStabilityCondition :
     Continuous fun σ : StabilityCondition v ↦ σ.toWeakPreStabilityCondition :=
   WeakPreStabilityCondition.continuous_of_continuous_Z_of_continuous_slicing
     (by simpa using continuous_Z) (by simpa using continuous_slicing)
+
+/-- Along a continuous map `f` into the stability conditions, the weak pre-stability condition
+`x ↦ (f x).toWeakPreStabilityCondition` is continuous. -/
+@[continuity, fun_prop]
+theorem _root_.Continuous.stabilityCondition_toWeakPreStabilityCondition {X : Type*}
+    [TopologicalSpace X] {f : X → StabilityCondition v} (hf : Continuous f) :
+    Continuous fun x ↦ (f x).toWeakPreStabilityCondition :=
+  continuous_toWeakPreStabilityCondition.comp' hf
 
 end TauCeti.StabilityCondition

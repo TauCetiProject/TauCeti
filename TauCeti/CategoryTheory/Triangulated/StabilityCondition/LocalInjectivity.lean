@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
+import TauCeti.Analysis.Complex.Angle
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 
 /-!
@@ -73,18 +74,11 @@ private theorem le_phiPlus_of_Z_mem_line {E : C} (hE : ¬ IsZero E) {m φ : ℝ}
   -- `f z` is the imaginary part of `exp (-iπφ) z`. It vanishes at `Z(v[E])`, and it is negative at
   -- the central charge of every factor of `E`, as the phases of `E` lie in `(φ - 1, φ)`.
   let f : ℂ →+ ℝ := Complex.imAddGroupHom.comp
-    (AddMonoidHom.mulLeft (Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I)))
+    (AddMonoidHom.mulLeft (Complex.exp (-((Real.pi * φ : ℝ) : ℂ) * Complex.I)))
   have hf (r ψ : ℝ) : f ((r : ℂ) * Complex.exp (((Real.pi * ψ : ℝ) : ℂ) * Complex.I)) =
       r * Real.sin (Real.pi * (ψ - φ)) := by
-    have hexp : Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) *
-        Complex.exp (((Real.pi * ψ : ℝ) : ℂ) * Complex.I) =
-        Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
-      rw [← Complex.exp_add]
-      congr 1
-      push_cast
-      ring
     simp only [f, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, Complex.coe_imAddGroupHom]
-    rw [mul_left_comm, hexp, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
+    rw [Complex.im_exp_neg_mul_mul_ofReal_mul_exp_eq_mul_sin, mul_sub]
   refine (Finset.sum_neg (fun i _ ↦ ?_) ⟨⟨0, F.n_pos hE⟩, Finset.mem_univ _⟩).ne
     ((F.map_map_of_eq_sum_factor (f.comp σ.Z) v).symm.trans
       (by rw [AddMonoidHom.comp_apply, hZ, hf]; simp))

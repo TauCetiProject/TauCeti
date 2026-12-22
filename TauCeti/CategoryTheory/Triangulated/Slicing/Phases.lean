@@ -45,7 +45,8 @@ smallest phase `φ` with a nonzero map from `E` to an object of `P φ`. They are
 * `TauCeti.Slicing.phiMinus_eq_phiPlus_iff`: `φ⁻(E) = φ⁺(E)` exactly when `E` lies in some slice
   `P φ`. For nonzero `E`, `TauCeti.Slicing.P_iff_phiMinus_eq_and_phiPlus_eq` says that `E ∈ P φ`
   exactly when both extreme phases are `φ`.
-* `TauCeti.Slicing.phiPlus_injective`: a slicing is determined by the function `E ↦ φ⁺(E)`.
+* `TauCeti.Slicing.phiPlus_injective`, `TauCeti.Slicing.phiMinus_injective`: a slicing is
+  determined by the function `E ↦ φ⁺(E)`, and by the function `E ↦ φ⁻(E)`.
 * `TauCeti.Slicing.phiPlus_congr`, `TauCeti.Slicing.phiMinus_congr`: invariance under isomorphism.
 * `TauCeti.Slicing.phiPlus_shift`, `TauCeti.Slicing.phiMinus_shift`: shifting a nonzero object by
   `n` adds `n` to both extreme phases.
@@ -272,6 +273,21 @@ theorem phiPlus_injective : Function.Injective (phiPlus : Slicing C → C → �
     obtain ⟨B, f, hB, hf⟩ := (t.isLeast_phiMinus hE₀).1
     rw [← t.phiPlus_eq_of_mem (fun hB₀ ↦ hf (hB₀.eq_of_tgt _ _)) hB, ← h]
     exact s.le_phiPlus_of_hom_ne_zero hE hf
+  exact fun s t h ↦ Slicing.ext (funext fun φ ↦ le_antisymm (key h φ) (key h.symm φ))
+
+/-- **The phases `φ⁻` determine the slicing**: two slicings with the same value of `φ⁻` at every
+object are equal. -/
+theorem phiMinus_injective : Function.Injective (phiMinus : Slicing C → C → ℝ) := by
+  have key {s t : Slicing C} (h : s.phiMinus = t.phiMinus) (φ : ℝ) : s.P φ ≤ t.P φ := fun E hE ↦ by
+    by_cases hE₀ : IsZero E
+    · exact (t.P φ).prop_of_isZero hE₀
+    have hφ : t.phiMinus E = φ := (congrFun h E).symm.trans (s.phiMinus_eq_of_mem hE₀ hE)
+    refine (t.P_iff_phiMinus_eq_and_phiPlus_eq hE₀).2
+      ⟨hφ, le_antisymm ?_ (hφ.symm.trans_le (t.phiMinus_le_phiPlus E))⟩
+    -- Some `B` in `t.P (φ⁺_t(E))`, for which `φ⁻_s(B) = φ⁻_t(B) = φ⁺_t(E)`, maps nonzero to `E`.
+    obtain ⟨B, f, hB, hf⟩ := (t.isGreatest_phiPlus hE₀).1
+    rw [← t.phiMinus_eq_of_mem (fun hB₀ ↦ hf (hB₀.eq_of_src _ _)) hB, ← h]
+    exact s.phiMinus_le_of_hom_ne_zero hE hf
   exact fun s t h ↦ Slicing.ext (funext fun φ ↦ le_antisymm (key h φ) (key h.symm φ))
 
 /-- Shifting a nonzero object by `n` adds `n` to `φ⁺`. -/
