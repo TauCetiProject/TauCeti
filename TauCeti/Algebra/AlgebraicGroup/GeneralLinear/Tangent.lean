@@ -137,11 +137,7 @@ private theorem tangentPoint_matrix_fst (d : Derivation R (H (R := R) n)
       (1 : Matrix (Fin n) (Fin n)
         (Bialgebra.CounitAlgebra R (H (R := R) n) B)) i j := by
   let q := derivationMulEquivTangentKer R (H (R := R) n) B (.ofAdd d)
-  have hqmem : q.val ∈ (dualNumberReduction R (H (R := R) n) B).ker := by
-    rw [← tangentKer_def]
-    exact q.prop
-  have hq : dualNumberReduction R (H (R := R) n) B q.val = 1 :=
-    MonoidHom.mem_ker.mp hqmem
+  have hq := dualNumberReduction_tangentKer q
   have h := congrArg (pointsMulEquiv (R := R)
     (A := Bialgebra.CounitAlgebra R (H (R := R) n) B) n) hq
   rw [dualNumberReduction_def, pointsMulEquiv_mapValue] at h
