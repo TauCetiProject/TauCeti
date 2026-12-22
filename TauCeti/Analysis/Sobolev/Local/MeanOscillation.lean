@@ -35,8 +35,8 @@ be continuous. Only the weak derivative has to be locally `Lᵈ`; no integrabili
 integrability is used.
 
 The value at the centre of `B` of a mollification `φ ⋆ u`, where the bump `φ` has outer radius that
-of `B` and at most `K` times its inner radius, is a weighted average of `u` over `B`. The mean over
-`B` of the distance from `u` to it is therefore at most `1 + K ^ d` times the mean oscillation,
+of `B` and at most `κ` times its inner radius, is a weighted average of `u` over `B`. The mean over
+`B` of the distance from `u` to it is therefore at most `1 + κ ^ d` times the mean oscillation,
 and it also tends to `0` with the radius.
 
 Suppose now that `u` takes values in a set `K ⊆ F` almost everywhere. An average of `u` with a
@@ -88,8 +88,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- **Vanishing mean oscillation at the critical exponent.** Let `u` have a weak derivative on `Ω`
 which is locally `Lᵈ`, where `d` is the dimension of the source, and let `S ⊆ Ω` be compact. For
 every `ε > 0`, all small enough balls with centre in `S` lie in `Ω`, and the mean oscillation of `u`
-on them is at most `ε`. The decay comes from the absolute continuity of the integral of
-`‖Du‖ᵈ`. -/
+on them is at most `ε`. -/
 theorem HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_setAverage_ball_le
     (h : HasWeakFDerivOn μ Ω u Du) (hDu : MemLpLoc (finrank ℝ E) Ω Du μ) {S : Set E}
     (hS : IsCompact S) (hSΩ : S ⊆ Ω) {ε : ℝ≥0∞} (hε : 0 < ε) :
@@ -130,8 +129,7 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le
 /-- **Vanishing oscillation about the mollifications at the critical exponent.** If the weak
 derivative of `u` on `Ω` is locally `Lⁿ`, where `n` is the dimension of the source, then the mean
 oscillation of `u` about its mollifications tends to `0` with the radius, uniformly for centres in a
-compact subset of `Ω` and for bumps with `φ.rOut ≤ K φ.rIn`. No power of the radius appears in the
-bound. -/
+compact subset of `Ω` and for bumps with `φ.rOut ≤ K φ.rIn`. -/
 theorem HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_normed_convolution_le
     (h : HasWeakFDerivOn μ Ω u Du) (hDu : MemLpLoc (finrank ℝ E) Ω Du μ) {S : Set E}
     (hS : IsCompact S) (hSΩ : S ⊆ Ω) (K : ℝ) {ε : ℝ≥0∞} (hε : 0 < ε) :
