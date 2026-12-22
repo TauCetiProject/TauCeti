@@ -60,9 +60,10 @@ to show that a representation vanishes when its coefficients are orthogonal to t
   operators that are skew for `B`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq`: for a hermitian involution `J`, the
   adjoint of `ρ Z` for `B` is `ρ (J * Zᴴ * J)`.
-* `TauCeti.DiscreteSeries.IsDerivedAction.ker_le_comap`: if `j : X → H` carries `B` to an inner
-  product, the kernel of `j ∘ ι` is stable under `ρ`, so that `ρ` descends to the range of `j ∘ ι`
-  as `LieHom.onRange`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.ker_le_comap`: the kernel of `ι` is stable under `ρ`,
+  so that `ρ` descends to the range of `ι` as `LieHom.onRange`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.ker_eq_bot_of_inner_eq`: a linear map `j : X → H` that
+  carries `B` to an inner product is injective.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.exists_innerProductSpace`: `B` is the inner product of an
   inner product space linearly isomorphic to `X`, on which every `π g` is an isometry.
 * `TauCeti.DiscreteSeries.isCoeffMap_mulVecLin`: the defining representation `g ↦ (v ↦ g *ᵥ v)` is a
@@ -279,17 +280,30 @@ theorem IsDerivedAction.form_apply_eq (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : I
   ring
 
 /-- Let `ρ` be the derivative along `ι` of a unitary representation `π` of `U(J)` with invariant
-form `B`, for a hermitian involution `J`, and let `j : X → H` carry `B` to the inner product of
-`H`. Then the kernel of `j ∘ ι` is stable under every `ρ Y`, since `ρ Y` has the adjoint
-`ρ (J * Yᴴ * J)` for `B`. -/
-theorem IsDerivedAction.ker_le_comap {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : IsUnitaryRep A π B)
-    (hd : IsDerivedAction π ι ρ) (j : X →ₗ[ℂ] H) (hj : ∀ x y : X, ⟪j x, j y⟫_ℂ = B x y)
-    (Y : Matrix n n ℂ) : LinearMap.ker (j ∘ₗ ι) ≤ (LinearMap.ker (j ∘ₗ ι)).comap (ρ Y) := by
+form `B`, for a hermitian involution `J`. Then the kernel of `ι` is stable under every `ρ Y`: if
+`ι w = 0`, then `B (ι (ρ Y w)) (ι (ρ Y w)) = B (ι w) (ι (ρ (J * Yᴴ * J) (ρ Y w))) = 0`, and `B` is
+positive definite. -/
+theorem IsDerivedAction.ker_le_comap (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : IsUnitaryRep A π B)
+    (hd : IsDerivedAction π ι ρ) (Y : Matrix n n ℂ) :
+    LinearMap.ker ι ≤ (LinearMap.ker ι).comap (ρ Y) := by
   intro w hw
-  rw [LinearMap.mem_ker, LinearMap.comp_apply] at hw
-  rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.comp_apply, ← inner_self_eq_zero (𝕜 := ℂ),
-    hj, hd.form_apply_eq hJ hJJ hπ, ← hj, hw, inner_zero_left]
+  rw [LinearMap.mem_ker] at hw
+  rw [Submodule.mem_comap, LinearMap.mem_ker]
+  by_contra h
+  have hpos := hπ.pos _ h
+  rw [hd.form_apply_eq hJ hJJ hπ, hw, map_zero] at hpos
+  simp at hpos
+
+/-- A linear map `j : X → H` that carries the invariant form `B` of a unitary representation to the
+inner product of `H` is injective, since `B` is positive definite. -/
+theorem IsUnitaryRep.ker_eq_bot_of_inner_eq {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (hπ : IsUnitaryRep A π B) (j : X →ₗ[ℂ] H)
+    (hj : ∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) : LinearMap.ker j = ⊥ := by
+  refine LinearMap.ker_eq_bot'.2 fun x hx ↦ ?_
+  by_contra h
+  have hpos := hπ.pos x h
+  rw [← hj, hx, inner_zero_left, Complex.zero_re] at hpos
+  exact lt_irrefl _ hpos
 
 end Adjoint
 
