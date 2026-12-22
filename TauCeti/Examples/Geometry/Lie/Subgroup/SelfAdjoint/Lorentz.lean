@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.OrthogonalGroup
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The minimal parabolic subgroup of the Lorentz group
@@ -18,8 +20,8 @@ import TauCeti.Topology.Algebra.OrthogonalGroup
 Let `ι` be a finite type with `n - 1` elements. On `ℝ^ι × ℝ²` take the quadratic form
 `|x|² + 2 p q`, of signature `(n, 1)`, with matrix `J = lorentzForm ι`. The last two coordinates are
 along isotropic lines; an orthogonal change of basis turns `J` into `diag(1, …, 1, -1)`. Let
-`O(n, 1)` be the group of `g` with `gᵀ J g = J` (`lorentzGroup ι`) and let `G = SO₀(n, 1)` be its
-identity component (`specialLorentzGroup ι`).
+`O(n, 1)` be the group of `g` with `gᵀ J g = J` (`Matrix.unitaryGroupOf (lorentzForm ι)`) and let
+`G = SO₀(n, 1)` be its identity component (`specialLorentzGroup ι`).
 
 The matrix `Y = diag(0, …, 0, 1, -1)` (`boost ι`) spans a maximal abelian subspace `𝔞` of the
 symmetric part of the Lie algebra of `G`, in which it is regular. For the minimal parabolic subgroup
@@ -78,36 +80,16 @@ theorem lorentzForm_mul_self : lorentzForm ι * lorentzForm ι = 1 := by
   rw [lorentzForm, fromBlocks_multiply, ← fromBlocks_one]
   congr 1 <;> simp [one_fin_two]
 
-/-- The group `O(n, 1)` of the `g` with `gᵀ J g = J`. -/
-def lorentzGroup : Subgroup (GL (ι ⊕ Fin 2) ℝ) where
-  carrier := {g | (g : 𝕄)ᵀ * lorentzForm ι * g = lorentzForm ι}
-  one_mem' := by simp
-  mul_mem' {g h} hg hh := by
-    simp only [Set.mem_ofPred_eq] at hg hh ⊢
-    rw [Units.val_mul, transpose_mul]
-    calc _ = (h : 𝕄)ᵀ * ((g : 𝕄)ᵀ * lorentzForm ι * g) * h := by
-          simp only [mul_assoc]
-      _ = _ := by rw [hg, hh]
-  inv_mem' {g} hg := by
-    simp only [Set.mem_ofPred_eq] at hg ⊢
-    have h1 : (g : 𝕄) * ((g⁻¹ : GL (ι ⊕ Fin 2) ℝ) : 𝕄) = 1 := g.mul_inv
-    have h2 : ((g⁻¹ : GL (ι ⊕ Fin 2) ℝ) : 𝕄)ᵀ * (g : 𝕄)ᵀ = 1 := by
-      rw [← transpose_mul, h1, transpose_one]
-    calc _ = ((g⁻¹ : GL (ι ⊕ Fin 2) ℝ) : 𝕄)ᵀ *
-          ((g : 𝕄)ᵀ * lorentzForm ι * g) * ((g⁻¹ : GL (ι ⊕ Fin 2) ℝ) : 𝕄) := by rw [hg]
-      _ = (((g⁻¹ : GL (ι ⊕ Fin 2) ℝ) : 𝕄)ᵀ * (g : 𝕄)ᵀ) * lorentzForm ι *
-          (g * ((g⁻¹ : GL (ι ⊕ Fin 2) ℝ) : 𝕄)) := by simp only [mul_assoc]
-      _ = _ := by rw [h1, h2, one_mul, mul_one]
-
 /-- The group `SO₀(n, 1)`, the identity component of `O(n, 1)`. -/
 def specialLorentzGroup : Subgroup (GL (ι ⊕ Fin 2) ℝ) :=
-  (lorentzGroup ι).ambientConnectedComponentOfOne
+  (unitaryGroupOf (lorentzForm ι)).ambientConnectedComponentOfOne
 
 variable {ι}
 
-theorem mem_lorentzGroup {g : GL (ι ⊕ Fin 2) ℝ} :
-    g ∈ lorentzGroup ι ↔ (g : 𝕄)ᵀ * lorentzForm ι * g = lorentzForm ι :=
-  Iff.rfl
+/-- Membership in `O(n, 1)`, written with the transpose. -/
+theorem mem_unitaryGroupOf_lorentzForm {g : GL (ι ⊕ Fin 2) ℝ} :
+    g ∈ unitaryGroupOf (lorentzForm ι) ↔ (g : 𝕄)ᵀ * lorentzForm ι * g = lorentzForm ι := by
+  rw [mem_unitaryGroupOf_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
 
 /-- The pairing of two columns of `g` under the form. -/
 private theorem transpose_mul_lorentzForm_mul_apply (g : 𝕄) (i j : ι ⊕ Fin 2) :
@@ -116,33 +98,17 @@ private theorem transpose_mul_lorentzForm_mul_apply (g : 𝕄) (i j : ι ⊕ Fin
         g (.inr 0) i * g (.inr 1) j := by
   simp [Matrix.mul_apply, lorentzForm, Fintype.sum_sum_type, Matrix.one_apply, add_assoc]
 
-theorem isClosed_lorentzGroup : IsClosed (lorentzGroup ι : Set (GL (ι ⊕ Fin 2) ℝ)) :=
-  isClosed_eq ((Units.continuous_val.matrix_transpose.mul continuous_const).mul
-    Units.continuous_val) continuous_const
-
-theorem star_mem_lorentzGroup {g : GL (ι ⊕ Fin 2) ℝ} (hg : g ∈ lorentzGroup ι) :
-    star g ∈ lorentzGroup ι := by
-  rw [mem_lorentzGroup] at hg ⊢
-  rw [Units.coe_star, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-    transpose_transpose]
-  have h1 : lorentzForm ι * (g : 𝕄)ᵀ * lorentzForm ι * g = 1 := by
-    rw [mul_assoc, mul_assoc, ← mul_assoc (g : 𝕄)ᵀ, hg, lorentzForm_mul_self]
-  have h2 := mul_eq_one_comm.1 h1
-  calc _ = (g : 𝕄) * (lorentzForm ι * (g : 𝕄)ᵀ * lorentzForm ι) *
-        lorentzForm ι := by
-          simp only [mul_assoc, lorentzForm_mul_self, mul_one]
-    _ = _ := by rw [h2, one_mul]
-
 /-- `SO₀(n, 1)` is closed in the general linear group. -/
 theorem isClosed_specialLorentzGroup :
     IsClosed (specialLorentzGroup ι : Set (GL (ι ⊕ Fin 2) ℝ)) :=
-  Subgroup.isClosed_ambientConnectedComponentOfOne isClosed_lorentzGroup
+  Subgroup.isClosed_ambientConnectedComponentOfOne (isClosed_unitaryGroupOf _)
 
 /-- `SO₀(n, 1)` is stable under transposition. -/
 theorem star_mem_specialLorentzGroup {g : GL (ι ⊕ Fin 2) ℝ} (hg : g ∈ specialLorentzGroup ι) :
     star g ∈ specialLorentzGroup ι :=
   Subgroup.mapsTo_ambientConnectedComponentOfOne continuous_star
-    (fun _ h ↦ star_mem_lorentzGroup h) (star_one _) hg
+    (fun _ ↦ (star_mem_unitaryGroupOf_iff_of_mul_self_eq_one (lorentzForm_mul_self ι)).2)
+    (star_one _) hg
 
 instance instConnectedSpaceSpecialLorentzGroup : ConnectedSpace (specialLorentzGroup ι) :=
   Subgroup.connectedSpace_ambientConnectedComponentOfOne _
@@ -154,7 +120,7 @@ theorem transpose_mul_add_of_mem_linearLieAlgebra {X : 𝕄}
     Xᵀ * lorentzForm ι + lorentzForm ι * X = 0 := by
   have h : Xᵀ * lorentzForm ι = lorentzForm ι * (-X) := by
     refine (mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)).2 fun t ↦ ?_
-    have h1 := mem_lorentzGroup.1 (Subgroup.ambientConnectedComponentOfOne_le _
+    have h1 := mem_unitaryGroupOf_lorentzForm.1 (Subgroup.ambientConnectedComponentOfOne_le _
       (Subgroup.mem_linearLieAlgebra_iff.1 hX t))
     rw [expUnit_coe] at h1
     rw [← transpose_smul, exp_transpose, smul_neg]
@@ -164,7 +130,7 @@ theorem transpose_mul_add_of_mem_linearLieAlgebra {X : 𝕄}
 
 /-- The exponentials `exp (t Y)` lie in `SO₀(n, 1)`. -/
 theorem boost_mem_linearLieAlgebra : boost ι ∈ (specialLorentzGroup ι).linearLieAlgebra := by
-  have hO (t : ℝ) : expUnit (t • boost ι) ∈ lorentzGroup ι := by
+  have hO (t : ℝ) : expUnit (t • boost ι) ∈ unitaryGroupOf (lorentzForm ι) := by
     have h : (boost ι)ᵀ * lorentzForm ι = lorentzForm ι * (-boost ι) := by
       rw [boost, diagonal_transpose]
       ext i j
@@ -175,8 +141,8 @@ theorem boost_mem_linearLieAlgebra : boost ι ∈ (specialLorentzGroup ι).linea
       · simp [weight, lorentzForm]
       · fin_cases i <;> fin_cases j <;> simp [weight, lorentzForm]
     have h1 := (mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)).1 h t
-    rw [mem_lorentzGroup, expUnit_coe, ← exp_transpose, transpose_smul, h1, mul_assoc, smul_neg,
-      Matrix.exp_neg_mul_exp, mul_one]
+    rw [mem_unitaryGroupOf_lorentzForm, expUnit_coe, ← exp_transpose, transpose_smul, h1,
+      mul_assoc, smul_neg, Matrix.exp_neg_mul_exp, mul_one]
   refine Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦ ?_
   rw [specialLorentzGroup, ← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
   refine (isPreconnected_range (continuous_expUnit.comp
@@ -296,19 +262,20 @@ theorem rotation_mem (A : specialOrthogonalGroup ι ℝ) : rotation ι A ∈ spe
     ⟨1, map_one _⟩ ?_ ⟨A, rfl⟩
   rintro _ ⟨B, rfl⟩
   have hB : (B : Matrix ι ι ℝ)ᵀ * B = 1 := (mem_orthogonalGroup_iff' _ _).1 B.property.1
-  rw [SetLike.mem_coe, mem_lorentzGroup, coe_rotation, lorentzForm, fromBlocks_transpose,
-    fromBlocks_multiply, fromBlocks_multiply]
+  rw [SetLike.mem_coe, mem_unitaryGroupOf_lorentzForm, coe_rotation, lorentzForm,
+    fromBlocks_transpose, fromBlocks_multiply, fromBlocks_multiply]
   simp [hB]
 
 /-- For `g ∈ O(n, 1)` the vector `g (0, 1, -1)`, of square length `-2`, has distinct isotropic
 coordinates. -/
-private theorem isotropic_sub_ne_zero {g : GL (ι ⊕ Fin 2) ℝ} (hg : g ∈ lorentzGroup ι) :
+private theorem isotropic_sub_ne_zero {g : GL (ι ⊕ Fin 2) ℝ}
+    (hg : g ∈ unitaryGroupOf (lorentzForm ι)) :
     ((g : 𝕄) (.inr 0) (.inr 0) - (g : 𝕄) (.inr 0) (.inr 1)) -
       ((g : 𝕄) (.inr 1) (.inr 0) - (g : 𝕄) (.inr 1) (.inr 1)) ≠ 0 := by
   intro h0
   have h (i j : Fin 2) : (_ : ℝ) = lorentzForm ι (.inr i) (.inr j) :=
     (transpose_mul_lorentzForm_mul_apply (g : 𝕄) (.inr i) (.inr j)).symm.trans
-      (congrFun (congrFun (mem_lorentzGroup.1 hg) (.inr i)) (.inr j))
+      (congrFun (congrFun (mem_unitaryGroupOf_lorentzForm.1 hg) (.inr i)) (.inr j))
   have h00 : _ = (0 : ℝ) := h 0 0
   have h01 : _ = (1 : ℝ) := h 0 1
   have h10 : _ = (1 : ℝ) := h 1 0
@@ -337,10 +304,11 @@ private theorem continuous_entry (i j : ι ⊕ Fin 2) :
 
 /-- A continuous function on `O(n, 1)` without zeros keeps its sign on `SO₀(n, 1)`. -/
 private theorem pos_of_mem {f : GL (ι ⊕ Fin 2) ℝ → ℝ} (hf : Continuous f)
-    (h0 : ∀ g ∈ lorentzGroup ι, f g ≠ 0) (h1 : 0 < f 1) {g : GL (ι ⊕ Fin 2) ℝ}
+    (h0 : ∀ g ∈ unitaryGroupOf (lorentzForm ι), f g ≠ 0) (h1 : 0 < f 1) {g : GL (ι ⊕ Fin 2) ℝ}
     (hg : g ∈ specialLorentzGroup ι) : 0 < f g := by
   by_contra hle
-  obtain ⟨x, hx, hx0⟩ := (lorentzGroup ι).isPreconnected_ambientConnectedComponentOfOne
+  obtain ⟨x, hx, hx0⟩ :=
+    (unitaryGroupOf (lorentzForm ι)).isPreconnected_ambientConnectedComponentOfOne
     |>.intermediate_value hg (one_mem _) hf.continuousOn ⟨not_lt.1 hle, h1.le⟩
   exact h0 x (Subgroup.ambientConnectedComponentOfOne_le _ hx) hx0
 
@@ -351,7 +319,7 @@ theorem det_eq_one_of_mem {g : GL (ι ⊕ Fin 2) ℝ} (hg : g ∈ specialLorentz
     pos_of_mem (f := fun g ↦ (g : 𝕄).det) Units.continuous_val.matrix_det
       (fun g _ ↦ ((isUnit_iff_isUnit_det _).1 g.isUnit).ne_zero) (by simp) hg
   have h := congrArg Matrix.det
-    (mem_lorentzGroup.1 (Subgroup.ambientConnectedComponentOfOne_le _ hg))
+    (mem_unitaryGroupOf_lorentzForm.1 (Subgroup.ambientConnectedComponentOfOne_le _ hg))
   have hJ : (lorentzForm ι).det ≠ 0 := fun h0 ↦ by
     have := congrArg Matrix.det (lorentzForm_mul_self ι)
     simp [h0] at this
@@ -378,7 +346,7 @@ theorem range_rotation :
     obtain ⟨A, a, b, hAab⟩ := commute_boost_iff.1 (hkc _ (Submodule.mem_span_singleton_self _))
     have hO := Subgroup.ambientConnectedComponentOfOne_le _ hk
     have hab : a * b = 1 := by
-      have h := congrFun (congrFun (mem_lorentzGroup.1 hO) (.inr 0)) (.inr 1)
+      have h := congrFun (congrFun (mem_unitaryGroupOf_lorentzForm.1 hO) (.inr 0)) (.inr 1)
       rw [transpose_mul_lorentzForm_mul_apply, hAab] at h
       simpa [lorentzForm] using h
     rw [mem_unitarySubgroup_GL_iff, hAab, fromBlocks_transpose, fromBlocks_multiply,
@@ -471,9 +439,9 @@ private theorem continuous_horosphericalMatrix :
     · exact continuous_const
     · exact continuous_const
 
-private theorem horospherical_mem_lorentzGroup (v : Multiplicative (ι → ℝ)) :
-    horospherical ι v ∈ lorentzGroup ι := by
-  rw [mem_lorentzGroup, coe_horospherical]
+private theorem horospherical_mem_unitaryGroupOf (v : Multiplicative (ι → ℝ)) :
+    horospherical ι v ∈ unitaryGroupOf (lorentzForm ι) := by
+  rw [mem_unitaryGroupOf_lorentzForm, coe_horospherical]
   ext i j
   rw [transpose_mul_lorentzForm_mul_apply]
   rcases i with i | i <;> rcases j with j | j
@@ -497,14 +465,15 @@ theorem horospherical_mem (v : Multiplicative (ι → ℝ)) :
   refine (isPreconnected_range hc).subset_connectedComponentIn
     ⟨0, map_one _⟩ ?_ ⟨v.toAdd, rfl⟩
   rintro _ ⟨w, rfl⟩
-  exact horospherical_mem_lorentzGroup _
+  exact horospherical_mem_unitaryGroupOf _
 
 /-- An element of `O(n, 1)` that is block unipotent for the grading by `Y` is `horospherical v`,
 with `v` its last column. -/
-private theorem exists_horospherical_eq {u : GL (ι ⊕ Fin 2) ℝ} (hu : u ∈ lorentzGroup ι)
+private theorem exists_horospherical_eq {u : GL (ι ⊕ Fin 2) ℝ}
+    (hu : u ∈ unitaryGroupOf (lorentzForm ι))
     (h : ∀ i j, weight ι i ≤ weight ι j → (u : 𝕄) i j = (1 : 𝕄) i j) :
     ∃ v, horospherical ι v = u := by
-  have hO := mem_lorentzGroup.1 hu
+  have hO := mem_unitaryGroupOf_lorentzForm.1 hu
   have h11 (i j : ι) : (u : 𝕄) (.inl i) (.inl j) = (1 : Matrix ι ι ℝ) i j := by
     rw [h _ _ (by simp [weight])]
     simp [Matrix.one_apply]
