@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.AnalyticFamily
-import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 
 /-!
 # The Hermitian action of the integers on a theta torus
@@ -75,10 +74,9 @@ theorem IsThetaTorus.isHermitianAction (hx : x.IsThetaTorus) :
     exact mul_pos Real.pi_pos
       (ContinuousLinearMap.hasPositiveRiemannForm_iff.mp x.hasPositiveRiemannForm _ hu)
   exists_riemannForm_eq_intCast hl hm := by
-    obtain ⟨k, hk⟩ := LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule
-      (x.latticeOver_le_dualSubmodule_periodLattice bot_le hl) hm
+    obtain ⟨k, hk⟩ := AppellHumbertData.exists_riemannForm_eq_intCast _ ⟨_, hl⟩ ⟨_, hm⟩
     exact ⟨k, by rw [← ContinuousLinearMap.riemannForm_apply,
-      AppellHumbertData.riemannForm_hermitianPart, riemannForm_appellHumbertData, hk]⟩
+      AppellHumbertData.riemannForm_hermitianPart, hk]⟩
   apply_map c u v := by
     simp only [RingHom.comp_apply, AppellHumbertData.hermitianPart_apply,
       AppellHumbertData.complexBilinearPart_apply, form_appellHumbertData,

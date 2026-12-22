@@ -459,6 +459,7 @@ theorem re_hermitianPart_self (u : V) : (D.hermitianPart u u).re = π * D.rieman
   ring
 
 /-- The Hermitian part of `B` is Hermitian: `conj ((B - B₁) (u, v)) = (B - B₁) (v, u)`. -/
+@[simp]
 theorem conj_hermitianPart_apply (u v : V) :
     conj (D.hermitianPart u v) = D.hermitianPart v u := by
   rw [hermitianPart_apply, hermitianPart_apply, complexBilinearPart_apply,
