@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RingTheory.Perfectoid.Padic
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 /-!
@@ -24,6 +25,9 @@ This file lifts the Galois action of `Gal(PadicAlgCl p / K)` on `𝓞_ℂ_[p]`
   `PreTilt.map p (galoisEquiv s).toRingHom x`.
 * `TauCeti.PadicComplexInt.galoisPreTiltAction_toRingHom`: identifies
   `MulSemiringAction.toRingHom` with `PreTilt.map p (galoisEquiv s).toRingHom`.
+* `TauCeti.PadicComplexInt.toRingHom_wittVector_eq_map`: `σ ∈ Gal(PadicAlgCl p / K)` acts on
+  `W(𝓞_ℂ_[p]♭)`, through its action on `𝓞_ℂ_[p]` (`WittVector.mulSemiringAction`), by the map
+  induced by `galoisEquiv σ`.
 -/
 
 public section
@@ -64,5 +68,17 @@ theorem galoisPreTiltAction_toRingHom (s : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 
   RingHom.ext fun x ↦ galoisPreTiltAction_smul s x
 
 end
+
+/-- `σ ∈ Gal(PadicAlgCl p / K)` acts on `W(𝓞_ℂ_[p]♭)` by the map induced by its action
+`galoisEquiv σ` on `𝓞_ℂ_[p]`. -/
+@[simp]
+theorem toRingHom_wittVector_eq_map (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+        (WittVector p (PreTilt 𝓞_ℂ_[p] p)) σ =
+      WittVector.map (PreTilt.map p (galoisEquiv σ).toRingHom) := by
+  have h : MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] σ =
+      (galoisEquiv σ).toRingHom := RingHom.ext fun x ↦ smul_eq_galoisEquiv σ x
+  ext1 x
+  rw [MulSemiringAction.toRingHom_apply, WittVector.smul_def, PreTilt.toRingHom_eq_map, h]
 
 end TauCeti.PadicComplexInt

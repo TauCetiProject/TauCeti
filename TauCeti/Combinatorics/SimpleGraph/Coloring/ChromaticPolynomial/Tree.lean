@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Pendant
+import TauCeti.Combinatorics.SimpleGraph.Acyclic
 
 /-!
 # The chromatic polynomial of trees
@@ -56,8 +57,7 @@ theorem IsTree.chromaticPolynomial_eq [Fintype G.edgeSet] (hG : G.IsTree) :
     have : Nontrivial V := Finite.one_lt_card_iff_nontrivial.1 (by omega)
     obtain ⟨x, hx⟩ := hG.exists_vert_degree_one_of_nontrivial
     obtain ⟨y, hxy, hy⟩ := degree_eq_one_iff_existsUnique_adj.1 hx
-    have hG' : (G.induce {x}ᶜ).IsTree :=
-      ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hx, hG.isAcyclic.induce _⟩
+    have hG' : (G.induce {x}ᶜ).IsTree := hG.induce_compl_singleton_of_degree_eq_one hx
     have hcard : Nat.card ({x}ᶜ : Set V) = n + 1 := by
       rw [Nat.card_coe_set_eq, Set.ncard_compl, Set.ncard_singleton, hn, Nat.add_sub_cancel]
     have := Fintype.ofFinite (G.induce {x}ᶜ).edgeSet
