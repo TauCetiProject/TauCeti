@@ -54,7 +54,7 @@ continuous function has finite lower integral is finite on compact sets.
 * `TauCeti.isFiniteMeasureOnCompacts_of_lintegral_lt_top`: a measure against which every
   nonnegative compactly supported continuous function has finite lower integral is finite on
   compact sets.
-* `TauCeti.measure_eq_zero_of_forall_lintegral_eq_zero`: for a regular measure, an open set is null
+* `IsOpen.measure_eq_zero_of_forall_lintegral_eq_zero`: for a regular measure, an open set is null
   if the functions supported in it have integral zero.
 * `CompactlySupportedContinuousMap.integral_extendZero`: integrals of extensions by zero along
   open embeddings are integrals against pullback measures.
@@ -209,6 +209,16 @@ theorem IsCompact.exists_compactlySupported_nnreal_measure_le_lintegral {K U : S
           fun x hx ↦ by simp [hg, hφ_one hx]
     _ ≤ ∫⁻ x, g x ∂μ := setLIntegral_le_lintegral K _
 
+/-- For a regular measure `μ` on a locally compact `R1Space`, an open set `U` has measure zero if
+every nonnegative compactly supported continuous function with support in `U` has integral zero. -/
+theorem IsOpen.measure_eq_zero_of_forall_lintegral_eq_zero {μ : Measure X} [μ.Regular] {U : Set X}
+    (hU : IsOpen U) (h : ∀ f : C_c(X, ℝ≥0), tsupport f ⊆ U → ∫⁻ x, f x ∂μ = 0) : μ U = 0 := by
+  rw [hU.measure_eq_iSup_isCompact]
+  simp only [ENNReal.iSup_eq_zero]
+  intro K hKU hK
+  obtain ⟨g, hgU, hg⟩ := hK.exists_compactlySupported_nnreal_measure_le_lintegral hU hKU
+  exact nonpos_iff_eq_zero.1 ((hg μ).trans_eq (h g hgU))
+
 end Cutoff
 
 namespace TauCeti
@@ -223,19 +233,6 @@ theorem isFiniteMeasureOnCompacts_of_lintegral_lt_top {X : Type*} [TopologicalSp
   obtain ⟨g, -, hg⟩ := hK.exists_compactlySupported_nnreal_measure_le_lintegral isOpen_univ
     (Set.subset_univ K)
   exact (hg μ).trans_lt (h g)
-
-/-- For a regular measure `μ` on a locally compact Hausdorff space, an open set `U` has measure zero
-if every nonnegative compactly supported continuous function with support in `U` has integral
-zero. -/
-theorem measure_eq_zero_of_forall_lintegral_eq_zero {X : Type*} [TopologicalSpace X] [T2Space X]
-    [LocallyCompactSpace X] [MeasurableSpace X] [BorelSpace X] {μ : Measure X} [μ.Regular]
-    {U : Set X} (hU : IsOpen U)
-    (h : ∀ f : C_c(X, ℝ≥0), tsupport f ⊆ U → ∫⁻ x, f x ∂μ = 0) : μ U = 0 := by
-  rw [hU.measure_eq_iSup_isCompact]
-  simp only [ENNReal.iSup_eq_zero]
-  intro K hKU hK
-  obtain ⟨g, hgU, hg⟩ := hK.exists_compactlySupported_nnreal_measure_le_lintegral hU hKU
-  exact nonpos_iff_eq_zero.1 ((hg μ).trans_eq (h g hgU))
 
 /-- **Integrability against a function that is continuous on the support.** If `a` is continuous
 and vanishes off a compact set `K`, and `p` agrees on `K` with a continuous function `p'`, then

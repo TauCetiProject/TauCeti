@@ -278,7 +278,7 @@ theorem IsDisintegration.ae_star_dotProduct_mulVec [ContinuousStar A] [T2Space A
   have h_open : IsOpen {x : ι → A | ¬ star x ⬝ᵥ J *ᵥ x = ↑P.δ⁻¹ * β} :=
     isOpen_ne_fun (continuous_star.dotProduct (continuous_const.matrix_mulVec continuous_id))
       continuous_const
-  exact ae_iff.2 (measure_eq_zero_of_forall_lintegral_eq_zero h_open fun f hf ↦
+  exact ae_iff.2 (h_open.measure_eq_zero_of_forall_lintegral_eq_zero fun f hf ↦
     hl.lintegral_eq_zero P fun x hx ↦ hf hx)
 
 /-- If `M` has a left inverse `L` and pulls the form `J` back to `T`, then the pushforwards of a
