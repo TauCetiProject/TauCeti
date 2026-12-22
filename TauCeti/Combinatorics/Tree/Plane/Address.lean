@@ -34,8 +34,10 @@ vertex, the vertices are closed under prefixes, and `u ++ [j]` is a vertex exact
 `1 ≤ j ≤ t.degreeAt u` (`TauCeti.PlaneTree.append_singleton_mem_vertices_iff`); that `vertices`
 lists `t.size` addresses in strictly increasing lexicographic order; the identity
 `∑_{v ∈ t} k_v(t) + 1 = |t|` between degrees and size, with its forest form; the recursions
-of the generation sizes and the height over the children of the root; and the behaviour of
-fringe subtrees and grafting under concatenation of addresses and on sizes.
+of the generation sizes and the height over the children of the root; the splitting of a product
+over the vertices into the ancestors of a given vertex and the other vertices
+(`TauCeti.PlaneTree.prod_range_take_mul_prod_filter`); and the behaviour of fringe subtrees and
+grafting under concatenation of addresses and on sizes.
 
 Labels play no role in addresses, degrees, heights or generation sizes, so all definitions are
 made for arbitrary labels; unlabelled plane trees are the case `α = Unit`. These are the finite
@@ -512,6 +514,31 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
 /-- No address is listed twice. -/
 theorem nodup_vertices (t : PlaneTree α) : t.vertices.Nodup :=
   t.pairwise_lt_vertices.imp ne_of_lt
+
+/-! ### Products over ancestors -/
+
+/-- The product over the vertices of `t` of depth less than `h` splits into the product over the
+strict ancestors `v.take i`, `i < h`, of a vertex `v` of depth `h`, and the product over the other
+vertices. -/
+theorem prod_range_take_mul_prod_filter {M : Type*} [CommMonoid M] (g : List ℕ → M)
+    {h : ℕ} {t : PlaneTree α} {v : List ℕ} (hv : v ∈ t.vertices) (hvh : v.length = h) :
+    (∏ i ∈ Finset.range h, g (v.take i)) *
+        ∏ u ∈ (t.vertices.filter fun u ↦ u.length < h).toFinset with u ≠ v.take u.length, g u =
+      ((t.vertices.filter fun u ↦ u.length < h).map g).prod := by
+  rw [← List.prod_toFinset _ (t.nodup_vertices.filter _),
+    ← Finset.prod_filter_mul_prod_filter_not (t.vertices.filter fun u ↦ u.length < h).toFinset
+      (fun u ↦ u = v.take u.length) g]
+  congr 1
+  refine Finset.prod_nbij' (fun i ↦ v.take i) List.length ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
+  · intro i hi
+    have hi' := Finset.mem_range.1 hi
+    simp [take_mem_vertices hv, hvh, hi', hi'.le]
+  · intro u hu
+    simpa using (List.mem_filter.1 (List.mem_toFinset.1 (Finset.mem_filter.1 hu).1)).2
+  · intro i hi
+    simp [hvh, (Finset.mem_range.1 hi).le]
+  · intro u hu
+    exact (Finset.mem_filter.1 hu).2.symm
 
 /-! ### Grafting -/
 

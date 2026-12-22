@@ -9,13 +9,17 @@ public import TauCeti.Algebra.Module.GradedModule.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.LinearAlgebra.DirectSum.Basis
 public import TauCeti.Algebra.Homology.EulerCharacteristic.GradedDimension
+import TauCeti.Algebra.Bigraded.InternalGrading
 
 /-!
 # Counting homogeneous basis vectors
 
 A homogeneous basis restricts to a basis in each degree. Consequently the dimension of a
 homogeneous piece counts basis vectors of that degree, and the graded dimension of a finite
-homogeneous basis is the sum of its degree monomials.
+homogeneous basis is the sum of its degree monomials; it is defined for every internal grading
+of a finite-dimensional vector space (`TauCeti.InternalGrading.hasFiniteLaurentSupport`). The
+same holds for a family of submodules with a `DirectSum.Decomposition`
+(`Module.Basis.decompositionPiece`).
 
 Conversely, a basis `b` together with degrees `d` of its vectors grades the module
 (`TauCeti.InternalGrading.ofBasis b d`), with `b a` in degree `d a`. A linear map out of this
@@ -87,7 +91,38 @@ theorem isHomogeneous_iff_of_basis_mem [Add ι] {N : Type*} [AddCommMonoid N] [M
 
 end TauCeti.InternalGrading
 
+namespace Module.Basis
+
+open TauCeti.InternalGrading
+
+variable {R M ι α : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  [DecidableEq ι] (b : Module.Basis α R M) (d : α → ι)
+
+/-- For a family of submodules with a decomposition, the vectors of a homogeneous basis lying in
+a given piece form a basis of that piece. -/
+def decompositionPiece (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
+    (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) : Module.Basis {a // d a = p} R (ℳ p) :=
+  ((ofDecomposition ℳ).basisPiece b d
+    (fun a ↦ by rw [ofDecomposition_piece]; exact hb a) p).map
+      (LinearEquiv.ofEq _ _ (congrFun (ofDecomposition_piece ℳ) p))
+
+/-- The restricted homogeneous basis of a decomposition piece has the same vectors as the original
+basis. -/
+@[simp]
+theorem coe_decompositionPiece_apply (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
+    (hb : ∀ a, b a ∈ ℳ (d a)) (p : ι) (a : {a // d a = p}) :
+    (decompositionPiece b d ℳ hb p a : M) = b a.val := by
+  simp [decompositionPiece]
+
+end Module.Basis
+
 namespace TauCeti.InternalGrading
+
+/-- An internal grading of a finite-dimensional vector space has finite Laurent support. -/
+theorem hasFiniteLaurentSupport {K M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M]
+    [Module.Finite K M] (G : InternalGrading K M ℤ) :
+    HasFiniteLaurentSupport K fun p ↦ G.piece p :=
+  ⟨fun _ ↦ inferInstance, G.finite_support_finrank_piece⟩
 
 variable {K M α : Type*} [DivisionRing K] [AddCommGroup M] [Module K M]
   [Fintype α] (G : InternalGrading K M ℤ) (b : Module.Basis α K M) (d : α → ℤ)

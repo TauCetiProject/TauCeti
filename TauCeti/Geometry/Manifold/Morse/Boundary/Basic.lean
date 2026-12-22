@@ -273,7 +273,7 @@ theorem bijOn_levelPoint_morseTrajectorySlice_source {α : Type*} (Q : M → Pro
       ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
     rw [Subtype.ext ha]
   · rintro ⟨u, y⟩ ⟨a, hpa, hQ, hu, huc, hy⟩
-    have ha := mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_stableSet hu.2)
+    have ha := hX.mem_criticalPoints_of_mem_stableSet hu.2
     obtain ⟨hpa', hac⟩ := hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hu
     -- `u` is the level point of a point of the middle-level slice.
     obtain ⟨z, hz, hzu⟩ := (hX.bijOn_levelPoint_midpoint hpa' hac hc).surjOn ⟨hu, huc⟩

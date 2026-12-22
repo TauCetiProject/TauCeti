@@ -18,15 +18,18 @@ import TauCeti.Probability.Process.Version
 import TauCeti.Topology.Order.LeftRight
 
 /-!
-# Closed-set hitting times of continuous and right-continuous processes
+# Closed- and open-set hitting times of continuous and right-continuous processes
 
 For right-continuous paths (and in particular continuous paths), the first entrance into a closed
 set is attained whenever it is finite, and is strictly after the starting time whenever the initial
 value lies outside the target. Hitting a clopen set along an everywhere right-continuous adapted
 process on a densely ordered separable time axis is a stopping time on any raw filtration, without
-compact intervals, right continuity, or completion assumptions. When a natural-valued
-right-continuous path starts at or below `c` and jumps by at most one from earlier times, each
-finite closed-ray hit is attained with exact value `c` and strictly precedes the next level hit.
+compact intervals, right continuity, or completion assumptions. Along such a process, the first
+entrance into an open set happens strictly before time `t` on an event observed at time `t`, read
+off a countable dense set of earlier times, so it is a stopping time for every right-continuous
+filtration to which the process is adapted. When a natural-valued right-continuous path starts
+at or below `c` and jumps by at most one from earlier times, each finite closed-ray hit is attained
+with exact value `c` and strictly precedes the next level hit.
 
 For general closed targets of continuous paths on a compact time interval, entrance is equivalent
 to the minimum distance to the target being zero. Measuring that minimum on a second-countable
@@ -350,6 +353,72 @@ theorem Adapted.isStoppingTime_hittingAfter_of_isClopen_of_isRightContinuous
       exact fun u hu _ ↦ hat (hu.1.trans hu.2)
     rw [heq]
     exact @MeasurableSet.empty Ω (ℱ t)
+
+section OpenHit
+
+variable [DenselyOrdered ι] [TopologicalSpace.SeparableSpace ι]
+  [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {X : ι → Ω → E} {U : Set E}
+
+/-- An adapted process with everywhere right-continuous paths on a densely ordered separable time
+axis enters an open set `U` from time `a` strictly before time `t` on an event of `ℱ t`. The event
+is the union, over the times `q ∈ [a, t)` of a countable dense set, of `{X q ∈ U}`. No right
+continuity of the filtration is needed. -/
+theorem Adapted.measurableSet_hittingAfter_lt_of_isOpen_of_isRightContinuous (hX : Adapted ℱ X)
+    (hrc : ∀ ω, IsRightContinuous (X · ω)) (hU : IsOpen U) (a t : ι) :
+    MeasurableSet[ℱ t] {ω | Function.hittingAfter (X · ω) U a < t} := by
+  obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense ι
+  have heq : {ω | Function.hittingAfter (X · ω) U a < t} = ⋃ q ∈ D ∩ Ico a t, X q ⁻¹' U := by
+    ext ω
+    simp only [mem_ofPred_eq, Function.hittingAfter_lt_iff, mem_iUnion, mem_preimage,
+      mem_inter_iff, exists_prop]
+    constructor
+    · rintro ⟨u, hu, hUu⟩
+      have : (𝓝[>] u).NeBot := nhdsGT_neBot_of_exists_gt ⟨t, hu.2⟩
+      obtain ⟨q, hqD, hq, hUq⟩ := hD.exists_mem_Ioo_apply_mem hu.2 (hrc ω u) (hU.mem_nhds hUu)
+      exact ⟨q, ⟨hqD, hu.1.trans hq.1.le, hq.2⟩, hUq⟩
+    · rintro ⟨q, ⟨-, hq⟩, hUq⟩
+      exact ⟨q, hq, hUq⟩
+  rw [heq]
+  exact .biUnion (hDc.mono inter_subset_left) fun q hq ↦
+    (hX q).mono (ℱ.mono hq.2.2.le) le_rfl hU.measurableSet
+
+/-- First entrance into an open set by an adapted process with everywhere right-continuous paths
+on a densely ordered separable time axis is a stopping time for a right-continuous filtration.
+The time axis may have a largest element. For a raw filtration `ℱ`, apply it to
+`ℱ₊ = ℱ.rightCont`, to which the process stays adapted. -/
+theorem Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
+    [ℱ.IsRightContinuous] (hX : Adapted ℱ X)
+    (hrc : ∀ ω, IsRightContinuous (X · ω)) (hU : IsOpen U) (a : ι) :
+    IsStoppingTime ℱ (fun ω ↦ Function.hittingAfter (X · ω) U a) := by
+  have := SecondCountableTopology.of_separableSpace_orderTopology ι
+  have hlt := hX.measurableSet_hittingAfter_lt_of_isOpen_of_isRightContinuous hrc hU a
+  refine isStoppingTime_of_measurableSet_lt_of_isRightContinuous' hlt fun i hi ↦ ?_
+  -- A time isolated from the right is maximal, so the entrance time equals it exactly when the
+  -- path does not enter earlier and is in `U` at that time.
+  have hmax (u : ι) : ¬i < u := fun hiu ↦ (nhdsGT_neBot_of_exists_gt ⟨u, hiu⟩).ne hi
+  have heq : {ω | Function.hittingAfter (X · ω) U a = i} =
+      {ω | Function.hittingAfter (X · ω) U a < i}ᶜ ∩ {ω | a ≤ i ∧ X i ω ∈ U} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_compl_iff]
+    constructor
+    · intro h
+      obtain ⟨u, hau, hUu⟩ : ∃ u, a ≤ u ∧ X u ω ∈ U := by
+        by_contra! hno
+        exact WithTop.coe_ne_top (h.symm.trans (Function.hittingAfter_eq_top_iff.mpr hno))
+      have hiu : i ≤ u := WithTop.coe_le_coe.mp (h ▸ Function.hittingAfter_le_of_mem hau hUu)
+      obtain rfl : u = i := le_antisymm (not_lt.mp (hmax u)) hiu
+      exact ⟨h.not_lt, hau, hUu⟩
+    · rintro ⟨hlt, hai, hUi⟩
+      exact le_antisymm (Function.hittingAfter_le_of_mem hai hUi) (not_lt.mp hlt)
+  rw [heq]
+  refine (hlt i).compl.inter ?_
+  by_cases hai : a ≤ i
+  · simp only [hai, true_and]
+    exact hX i hU.measurableSet
+  · simp only [hai, false_and, ofPred_false, MeasurableSet.empty]
+
+end OpenHit
 
 section Stopping
 
