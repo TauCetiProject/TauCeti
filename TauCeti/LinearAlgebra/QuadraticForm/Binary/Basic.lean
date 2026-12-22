@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.SquareClass
 
@@ -114,6 +115,11 @@ isometric to the hyperbolic plane `[0, 0]`, in every characteristic.
 * `QuadraticMap.basisRepr_eq_binaryQuadraticForm`,
   `QuadraticMap.equivalent_binaryQuadraticForm_of_linearIndependent`: a basis `e₀, e₁` with
   `polar Q e₀ e₁ = 1` presents `Q` as `[Q e₀, Q e₁]`.
+* `QuadraticMap.det_polarBilin_pair`: the Gram determinant `4 Q(v) Q(w) - (polar Q v w)²` of a pair
+  of vectors.
+* `QuadraticMap.equivalent_restrict_span_binaryQuadraticForm_of_mem_nonZeroDivisors`: over a
+  commutative ring, if `polar Q v w = 1` and `1 - 4 Q(v) Q(w)` is a non-zero-divisor, then `Q` is
+  `[Q v, Q w]` on the span of `v, w`.
 * `QuadraticMap.exists_equivalent_binaryQuadraticForm`: over a field, a quadratic form on a plane
   with nonzero polar form is isometric to some `[a, b]`.
 * `QuadraticMap.exists_equivalent_binaryQuadraticForm_of_ne_zero`,
@@ -698,6 +704,37 @@ theorem basisRepr_eq_binaryQuadraticForm (Q : QuadraticForm R M) (e : Basis (Fin
     QuadraticMap.map_smul, polar_smul_left, polar_smul_right, he, binaryQuadraticForm_apply]
   simp only [smul_eq_mul]
   ring
+
+/-- The Gram determinant of the polar form on a pair `v, w` is `4 Q(v) Q(w) - (polar Q v w)²`. -/
+theorem det_polarBilin_pair (Q : QuadraticForm R M) (v w : M) :
+    (Matrix.of fun i j : Fin 2 ↦ Q.polarBilin (![v, w] i) (![v, w] j)).det =
+      4 * Q v * Q w - polar Q v w ^ 2 := by
+  rw [Matrix.det_fin_two]
+  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, polarBilin_apply_apply,
+    polar_self, polar_comm Q w v]
+  ring
+
+/-- If `polar Q v w = 1` and `1 - 4 Q(v) Q(w)` is a non-zero-divisor, for instance a unit, then on
+the span of `v, w` the quadratic form `Q` is isometric to the binary form `[Q v, Q w]`. -/
+theorem equivalent_restrict_span_binaryQuadraticForm_of_mem_nonZeroDivisors
+    (Q : QuadraticForm R M) {v w : M} (h : polar Q v w = 1)
+    (hd : 1 - 4 * Q v * Q w ∈ nonZeroDivisors R) :
+    (Q.restrict (Submodule.span R (Set.range ![v, w]))).Equivalent
+      (binaryQuadraticForm R (Q v) (Q w)) := by
+  have hli : LinearIndependent R ![v, w] := by
+    refine LinearMap.BilinForm.linearIndependent_of_det_mem_nonZeroDivisors Q.polarBilin
+      (G := .of fun i j ↦ Q.polarBilin (![v, w] i) (![v, w] j)) (fun _ _ ↦ by simp) ?_
+    rw [det_polarBilin_pair, h, one_pow, ← neg_sub, ← neg_one_mul]
+    exact mul_mem isUnit_one.neg.mem_nonZeroDivisors hd
+  let s := Basis.span hli
+  have hs0 : (s 0 : M) = v := by simp [s, Basis.span_apply]
+  have hs1 : (s 1 : M) = w := by simp [s, Basis.span_apply]
+  have h01 : polar (Q.restrict _) (s 0) (s 1) = 1 := by
+    simp only [polar, restrict_apply, Submodule.coe_add, hs0, hs1]
+    exact h
+  have hsQ := basisRepr_eq_binaryQuadraticForm _ s h01
+  rw [restrict_apply, restrict_apply, hs0, hs1] at hsQ
+  exact hsQ ▸ ⟨(Q.restrict _).isometryEquivBasisRepr s⟩
 
 end CommRing
 
