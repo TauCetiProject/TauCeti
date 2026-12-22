@@ -120,12 +120,12 @@ theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
 theorem normDiagonal_conj_transvection (r : Units.posSubgroup ℝ) (z : ℂ) :
     normDiagonal r * SpecialLinearGroup.transvection zero_ne_one z * (normDiagonal r)⁻¹ =
       SpecialLinearGroup.transvection zero_ne_one (((r.val : ℝ) : ℂ) * z) := by
-  apply Subtype.ext
+  have hdiag : (normDiagonal r).val.IsDiag := by
+    rw [normDiagonal_apply, diag2nUnit_coe]
+    exact isDiag_diagonal _
+  rw [mul_inv_eq_iff_eq_mul, diagonal_mul_transvection zero_ne_one hdiag]
+  congr 2
   rw [normDiagonal_apply, diag2nUnit_inv, ← sqrtUnit_mul_self]
-  simp only [SpecialLinearGroup.coe_mul, diag2nUnit_coe, transvection_coe]
-  rw [← Matrix.transvection, ← Matrix.transvection,
-    diagonal_mul_transvection_mul_diagonal (fun i ↦ by fin_cases i <;> simp)]
-  congr 1
   simp [mul_right_comm]
 
 end TauCeti.Langlands

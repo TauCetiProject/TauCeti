@@ -91,6 +91,7 @@ theorem conj_tangentMatrix_normDiagonal {n : ℕ}
         (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1)))
     g.val * N * (g⁻¹).val = ((r.val : ℝ) : ℂ) • N := by
   intro g N
+  dsimp only [g, N]
   rw [← GeneralLinear.tangentMatrix_adDerivation, adDerivation_mapDomain_normDiagonal, map_smul]
 
 end BialgHom
