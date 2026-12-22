@@ -39,7 +39,7 @@ variable {n : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTopo
 /-! ### Inclusions -/
 
 /-- The mixed Sobolev spaces decrease with the order. -/
-theorem sobolevSpace_mono (h : l ≤ k) : sobolevSpace Λ k ≤ sobolevSpace Λ l := fun x hx ↦ by
+theorem sobolevSpace_anti (h : l ≤ k) : sobolevSpace Λ k ≤ sobolevSpace Λ l := fun x hx ↦ by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
   rw [mem_sobolevSpace_iff_ae hF] at hx ⊢
   exact ⟨hx.1, (sobolevNormSq_mono F _ h).trans_lt hx.2⟩
@@ -58,7 +58,7 @@ private theorem norm_le_of_sobolevNormSq_le {x : sobolevSpace Λ k} {y : sobolev
 
 /-- **The inclusion** `Hᵏ_Λ → Hˡ_Λ` for `l ≤ k`. -/
 noncomputable def inclusion (h : l ≤ k) : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ l :=
-  (Submodule.inclusion (sobolevSpace_mono h)).mkContinuous 1 fun x ↦ by
+  (Submodule.inclusion (sobolevSpace_anti h)).mkContinuous 1 fun x ↦ by
     rw [one_mul]
     exact norm_le_of_sobolevNormSq_le fun F _ ↦ sobolevNormSq_mono F _ h
 

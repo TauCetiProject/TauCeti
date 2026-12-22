@@ -284,12 +284,12 @@ private theorem jet_injective : Injective (jet Λ k) := by
 
 variable (Λ k) in
 /-- The inner product of `Hᵏ_Λ`: the sum over the multi-indices `α` of order at most `k` of the `L²`
-inner products of the derivatives `∂^α` over a fundamental domain, see
-`inner_eq_sum_setIntegral`. It is Mathlib's inner product induced by an injective linear map into
-an `L²` space, which depends on the choice of a fundamental domain. The body of this definition
-hides that map, which the exposed body of an instance could not mention. -/
+inner products of the derivatives `∂^α` over a fundamental domain. It does not depend on the choice
+of the fundamental domain, see `inner_eq_sum_setIntegral`. -/
 @[instance_reducible]
 noncomputable def innerProductCore : InnerProductSpace.Core ℝ (sobolevSpace Λ k) :=
+  -- The inner product is induced by the private map `jet Λ k` into an `L²` space. The body of this
+  -- definition is not exposed, while that of an instance would be and could not mention `jet`.
   letI := NormedAddCommGroup.induced _ _ (jet Λ k) jet_injective
   letI := InnerProductSpace.induced (jet Λ k)
   InnerProductSpace.toCore
