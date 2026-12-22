@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus
 import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 import TauCeti.Dynamics.HyperbolicSet.Flow.Uniqueness
-import TauCeti.Geometry.Manifold.Instances.MappingTorus.FiberNorm
+import TauCeti.Geometry.Manifold.Instances.MappingTorus.Fiber.Norm
 import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Linearization
 
 /-!
@@ -59,17 +59,6 @@ section Anosov
 
 open SmoothMappingTorus
 
-/-- A natural power of a smooth `φ` is an iterate of `φ` seen as a `C¹` diffeomorphism. -/
-private theorem coe_zpow_natCast (φ : M ≃ₘ⟮I, I⟯ M) (n : ℕ) :
-    ⇑(φ ^ (n : ℤ)) = (⇑(φ.ofLE (m := 1) (by simp)))^[n] := by
-  rw [zpow_natCast, Diffeomorph.coe_pow, Diffeomorph.coe_ofLE]
-
-/-- A negative power of a smooth `φ` is an iterate of the inverse of `φ` seen as a `C¹`
-diffeomorphism. -/
-private theorem coe_zpow_neg_natCast (φ : M ≃ₘ⟮I, I⟯ M) (n : ℕ) :
-    ⇑(φ ^ (-(n : ℤ))) = (⇑(φ.ofLE (m := 1) (by simp)).symm)^[n] := by
-  rw [Diffeomorph.coe_zpow_neg_natCast, Diffeomorph.ofLE_symm, Diffeomorph.coe_ofLE]
-
 variable [CompactSpace M] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
   [RiemannianBundle (TangentSpace I : M → Type _)] {φ : M ≃ₘ⟮I, I⟯ M}
   [RiemannianBundle (TangentSpace (𝓘(ℝ).prod I) : SmoothMappingTorus φ → Type _)]
@@ -114,43 +103,6 @@ private theorem norm_mfderiv_mk_le {K C a : ℝ} (hK : 0 < K) (hC : 0 < C) (ha0 
         (hKv t ht x v).2]
     _ = _ := by ring
 
-omit [FiniteDimensional ℝ E] [RiemannianBundle (TangentSpace I : M → Type _)]
-  [IsContinuousRiemannianBundle (ℝ × E)
-    (TangentSpace (𝓘(ℝ).prod I) : SmoothMappingTorus φ → Type _)] in
-/-- If `t + s = r + k` for an integer `k`, the linearized flow at time `s` carries `Dι_t v` to
-`Dι_r (Dφᵏ v)`. The two vectors lie in the fibres over equal points written differently, so this is
-stated for their norms. -/
-private theorem norm_mfderiv_flow_mfderiv_mk {t s r : ℝ} {k : ℤ} (h : t + s = r + k) (x : M)
-    (v : TangentSpace I x) :
-    ‖mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (flow φ s) (mk φ t x)
-        (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v)‖ =
-      ‖mfderiv I (𝓘(ℝ).prod I) (mk φ r) ((φ ^ k) x) (mfderiv I I (φ ^ k) x v)‖ := by
-  have hcongr {y y' : SmoothMappingTorus φ} (hy : y = y')
-      (w : TangentSpace (𝓘(ℝ).prod I) y) (w' : TangentSpace (𝓘(ℝ).prod I) y')
-      (hw : (show ℝ × E from w) = w') : ‖w‖ = ‖w'‖ := by
-    subst hy
-    exact congrArg norm hw
-  refine (hcongr (flow_mk φ s t x) _ _ (mfderiv_flow_mfderiv_mk φ s t x v)).trans ?_
-  rw [h]
-  exact hcongr (mk_add_intCast φ r k x) _ _ (mfderiv_mk_add_intCast φ (by simp) r k x v)
-
-omit [CompactSpace M] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
-/-- A bound on the derivative of a map holds for an equal map. -/
-private theorem norm_mfderiv_le_of_eq {g g' : M → M} (h : g = g') {x : M} {v : TangentSpace I x}
-    {c : ℝ} (hc : ‖mfderiv I I g' x v‖ ≤ c) : ‖mfderiv I I g x v‖ ≤ c := by
-  subst h
-  exact hc
-
-omit [CompactSpace M] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
-  [RiemannianBundle (TangentSpace I : M → Type _)] in
-/-- Invariance of a family of subspaces under a map holds for an equal map. -/
-private theorem map_mfderiv_of_eq {g g' : M → M} (h : g = g')
-    {V : ∀ x : (univ : Set M), Submodule ℝ (TangentSpace I (x : M))}
-    (hV : ∀ x : (univ : Set M), (V x).map (mfderiv I I g' x).toLinearMap = V ⟨g' x, mem_univ _⟩)
-    (x : M) : (V ⟨x, mem_univ x⟩).map (mfderiv I I g x).toLinearMap = V ⟨g x, mem_univ _⟩ := by
-  subst h
-  exact hV ⟨x, mem_univ x⟩
-
 /-- **The splitting of a suspension flow.** A hyperbolic splitting of a smooth diffeomorphism `φ` of
 a compact manifold induces a hyperbolic splitting of the suspension flow, for any continuous metric
 on the mapping torus: its rate is `κ = -log λ`, and its subspaces at `[t, x]` are the images of
@@ -166,9 +118,12 @@ theorem HyperbolicSplitting.exists_flowHyperbolicSplitting_flow
         (S.unstable ⟨x, mem_univ x⟩).map
           (mfderiv I (𝓘(ℝ).prod I) (SmoothMappingTorus.mk φ t) x).toLinearMap := by
   obtain ⟨K, hK, hKv⟩ := exists_norm_mfderiv_mk_le φ
-  have hφ : ⇑φ = ⇑(φ.ofLE (m := 1) (by simp)) := (φ.coe_ofLE _).symm
-  have hP := map_mfderiv_of_eq hφ S.map_stable
-  have hQ := map_mfderiv_of_eq hφ S.map_unstable
+  have hP : ∀ x, (S.stable ⟨x, mem_univ x⟩).map (mfderiv I I φ x).toLinearMap =
+      S.stable ⟨φ x, mem_univ _⟩ :=
+    fun x ↦ φ.coe_ofLE (m := 1) (by simp) ▸ S.map_stable ⟨x, mem_univ x⟩
+  have hQ : ∀ x, (S.unstable ⟨x, mem_univ x⟩).map (mfderiv I I φ x).toLinearMap =
+      S.unstable ⟨φ x, mem_univ _⟩ :=
+    fun x ↦ φ.coe_ofLE (m := 1) (by simp) ▸ S.map_unstable ⟨x, mem_univ x⟩
   have hsplit (y : SmoothMappingTorus φ) :=
     isCompl_fiberSubspace φ (P := fun x ↦ S.stable ⟨x, mem_univ x⟩)
       (Q := fun x ↦ S.unstable ⟨x, mem_univ x⟩) hP hQ (fun x ↦ S.isCompl ⟨x, mem_univ x⟩) y
@@ -197,19 +152,21 @@ theorem HyperbolicSplitting.exists_flowHyperbolicSplitting_flow
     obtain ⟨v, hv, rfl⟩ := hv
     -- In time `s` the flow passes the fibre at height one `n` times.
     obtain ⟨n, r, hr, hrn⟩ := exists_add_natCast_eq (add_nonneg ht.1 hs)
-    refine (norm_mfderiv_flow_mfderiv_mk (k := n) (by rw [hrn, Int.cast_natCast]) x v).trans_le
+    refine (norm_mfderiv_flow_mfderiv_mk φ (k := n) (by rw [hrn, Int.cast_natCast]) x v).trans_le
       (norm_mfderiv_mk_le hK S.C_pos S.rate_pos S.rate_lt_one hKv ht hr (n := n)
         (by linarith [ht.1, hr.2]) ?_)
-    exact norm_mfderiv_le_of_eq (coe_zpow_natCast φ n) (S.norm_stable_le ⟨x, mem_univ x⟩ n v hv)
+    rw [zpow_natCast, Diffeomorph.coe_pow, ← φ.coe_ofLE (m := 1) (by simp)]
+    exact S.norm_stable_le ⟨x, mem_univ x⟩ n v hv
   · obtain ⟨t, ht, x, rfl⟩ := exists_mem_Icc_mk_eq φ y
     rw [fiberSubspace_mk φ (P := fun x ↦ S.unstable ⟨x, mem_univ x⟩) hQ] at hv
     obtain ⟨v, hv, rfl⟩ := hv
     obtain ⟨n, r, hr, hrn⟩ := exists_sub_natCast_eq (a := t + -s) (by linarith [ht.2])
-    refine (norm_mfderiv_flow_mfderiv_mk (k := -n) (by rw [hrn]; push_cast; ring) x v).trans_le
+    refine (norm_mfderiv_flow_mfderiv_mk φ (k := -n) (by rw [hrn]; push_cast; ring) x v).trans_le
       (norm_mfderiv_mk_le hK S.C_pos S.rate_pos S.rate_lt_one hKv ht hr (n := n)
         (by linarith [ht.2, hr.1]) ?_)
-    exact norm_mfderiv_le_of_eq (coe_zpow_neg_natCast φ n)
-      (S.norm_unstable_le ⟨x, mem_univ x⟩ n v hv)
+    rw [Diffeomorph.coe_zpow_neg_natCast, ← φ.symm.coe_ofLE (m := 1) (by simp),
+      ← Diffeomorph.ofLE_symm]
+    exact S.norm_unstable_le ⟨x, mem_univ x⟩ n v hv
 
 /-- If the smooth diffeomorphism `φ` has a hyperbolic splitting over the compact manifold `M`, then
 the whole mapping torus is a hyperbolic set of the suspension flow. -/

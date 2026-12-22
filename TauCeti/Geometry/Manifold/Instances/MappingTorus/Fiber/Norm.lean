@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.MappingTorus
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Topology.VectorBundle.DiscSphere
+import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Linearization
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
@@ -21,8 +22,14 @@ distort norms by a bounded factor, uniformly for `t ∈ [0, 1]`. Every point of 
 of the form `[t, x]` with `t ∈ [0, 1]`, so this compares growth rates on `M` with growth rates
 along the fibres.
 
+The linearized suspension flow moves fibre vectors along the fibres, and an integer shift of the
+height is the differential of a power of `φ`, so the norm of `DΦ_s (Dι_t v)` is that of
+`Dι_r (Dφᵏ v)` whenever `t + s = r + k`. This needs neither compactness nor a metric on `M`.
+
 ## Main results
 
+* `TauCeti.SmoothMappingTorus.norm_mfderiv_flow_mfderiv_mk`: if `t + s = r + k` for an integer `k`,
+  then `‖DΦ_s (Dι_t v)‖ = ‖Dι_r (Dφᵏ v)‖`.
 * `TauCeti.SmoothMappingTorus.exists_norm_mfderiv_mk_le`: the uniform comparison of the norms of `v`
   and of its image under the differential of `x ↦ [t, x]`, for `t ∈ [0, 1]`.
 -/
@@ -37,7 +44,32 @@ namespace TauCeti.SmoothMappingTorus
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [CompactSpace M] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
+
+section Flow
+
+variable [T2Space M] [LocallyCompactSpace M] [IsManifold I ∞ M] (φ : M ≃ₘ⟮I, I⟯ M)
+  [RiemannianBundle (TangentSpace (𝓘(ℝ).prod I) : SmoothMappingTorus φ → Type _)]
+
+/-- If `t + s = r + k` for an integer `k`, the linearized suspension flow at time `s` carries
+`Dι_t v` to `Dι_r (Dφᵏ v)`, where `ι_t` is the fibre inclusion `x ↦ [t, x]`. The two vectors lie in
+the tangent spaces at equal points written differently, so this is stated for their norms. -/
+theorem norm_mfderiv_flow_mfderiv_mk {t s r : ℝ} {k : ℤ} (h : t + s = r + k) (x : M)
+    (v : TangentSpace I x) :
+    ‖mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (flow φ s) (mk φ t x)
+        (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v)‖ =
+      ‖mfderiv I (𝓘(ℝ).prod I) (mk φ r) ((φ ^ k) x) (mfderiv I I (φ ^ k) x v)‖ := by
+  have hcongr {y y' : SmoothMappingTorus φ} (hy : y = y')
+      (w : TangentSpace (𝓘(ℝ).prod I) y) (w' : TangentSpace (𝓘(ℝ).prod I) y')
+      (hw : (show ℝ × E from w) = w') : ‖w‖ = ‖w'‖ := by
+    subst hy
+    exact congrArg norm hw
+  refine (hcongr (flow_mk φ s t x) _ _ (mfderiv_flow_mfderiv_mk φ s t x v)).trans ?_
+  rw [h]
+  exact hcongr (mk_add_intCast φ r k x) _ _ (mfderiv_mk_add_intCast φ (by simp) r k x v)
+
+end Flow
+
+variable [CompactSpace M] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
   (φ : M ≃ₘ⟮I, I⟯ M)

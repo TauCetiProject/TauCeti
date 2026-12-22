@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.MappingTorus
 import TauCeti.Topology.Instances.AddCircle.Flow
 
 /-!
-# Suspension flows are not mixing
+# Constant-roof suspension flows are not mixing
 
 If `M` is nonempty, the suspension flow `[t, x] ↦ [t + s, x]` on the mapping torus of any
 diffeomorphism `φ` of `M` is not topologically mixing
