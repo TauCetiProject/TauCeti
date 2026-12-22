@@ -282,42 +282,8 @@ theorem finMultiplier_eq_pow_of_eq_one_kronecker {m : Type*} [Fintype m] [Decida
     (hh : (h : Matrix (m × n) (m × n) 𝔸ᶠ[E]) =
       (1 : Matrix m m 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E])) :
     W.finMultiplier h = W.finMultiplier g ^ Fintype.card m := by
-  -- Reduce to `m = Fin k` by reindexing with `Fintype.equivFin m`.
-  have hfin : ∀ (k : ℕ) (h' : GL (Fin k × n) 𝔸ᶠ[E]),
-      (h' : Matrix (Fin k × n) (Fin k × n) 𝔸ᶠ[E]) =
-        (1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E]) →
-      W.finMultiplier h' = W.finMultiplier g ^ k := by
-    intro k
-    induction k with
-    | zero =>
-      intro h' _
-      have h1 : h' = 1 := Units.ext (by ext ⟨i, _⟩; exact i.elim0)
-      rw [h1, finMultiplier_one, pow_zero]
-    | succ k ih =>
-      intro h' hh'
-      let e : (Fin k × n) ⊕ n ≃ Fin (k + 1) × n :=
-        (Equiv.sumCongr (Equiv.refl _) (Equiv.uniqueProd n Unit).symm).trans
-          ((Equiv.sumProdDistrib (Fin k) Unit n).symm.trans
-            (Equiv.prodCongr
-              ((Equiv.optionEquivSumPUnit (Fin k)).symm.trans finSuccEquivLast.symm)
-              (Equiv.refl n)))
-      let hk : GL (Fin k × n) 𝔸ᶠ[E] := Units.mkOfMulEqOne
-        ((1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E]))
-        ((1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ ((g⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]))
-        (by rw [← Matrix.mul_kronecker_mul, mul_one, Units.mul_inv, Matrix.one_kronecker_one])
-      have heq : h' = e.reindexGL 𝔸ᶠ[E] (TauCeti.fromBlocksGL (hk, g)) := by
-        refine Units.ext (Matrix.ext fun ⟨i, a⟩ ⟨j, b⟩ ↦ ?_)
-        rw [hh', Matrix.kroneckerMap_apply, Equiv.coe_reindexGL, Matrix.submatrix_apply]
-        refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j <;>
-          simp [e, hk, TauCeti.coe_fromBlocksGL, Matrix.one_apply,
-            Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
-      rw [heq, finMultiplier_reindexGL, finMultiplier_fromBlocksGL, ih hk rfl, pow_succ]
-  let e : m × n ≃ Fin (Fintype.card m) × n :=
-    Equiv.prodCongr (Fintype.equivFin m) (Equiv.refl n)
-  rw [← W.finMultiplier_reindexGL e h]
-  refine hfin (Fintype.card m) (e.reindexGL 𝔸ᶠ[E] h) (Matrix.ext fun ⟨i, a⟩ ⟨j, b⟩ ↦ ?_)
-  rw [Equiv.coe_reindexGL, Matrix.submatrix_apply, hh]
-  simp [e, Matrix.kroneckerMap_apply, Matrix.one_apply]
+  simp only [finMultiplier, glMultiplier_eq_pow_of_eq_one_kronecker hh, map_pow,
+    Units.val_pow_eq_pow_val]
 
 /-! ### The finite multiplier on the finite unitary group -/
 
