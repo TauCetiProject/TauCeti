@@ -48,6 +48,10 @@ whose theta integrals are the constant terms of theta integrals along an isotrop
   `0`.
 * `TauCeti.WeilData.exists_enorm_pairTheta_localDatum_le`: the kernel of `D(v, Ψ)` at `(g, h)` is
   at most `C M_N(v)`, with `C` and `N` independent of `h` and `v`.
+* `TauCeti.WeilData.isTargetBounded_localDatum`: for `v` of finite moments, `D(v, Ψ)` is
+  target-bounded.
+* `TauCeti.WeilData.localThetaIntegral_add_left`: for a finite measure and `v` of finite moments,
+  `I(v, Ψ)` is additive in `Ψ`.
 * `TauCeti.WeilData.integrable_pairTheta_localDatum`: integrability of the kernel on `G(t) × Y`.
 * `TauCeti.WeilData.localThetaIntegral_integral`: the theta integral of an integral of Fock vectors
   is the integral of the theta integrals.
@@ -64,7 +68,10 @@ The bound on the kernel and the theta integral of an integral of Fock vectors ar
 `New.Exchange.integrable_theta_cone` and `New.Exchange.integral_coneKernel` in
 `src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of the same repository. There the family of
 Fock vectors is the integrand of a cone integral and `Ψ` is a standard row datum; here both are
-arbitrary.
+arbitrary. Target-boundedness and additivity are adapted from
+`New.Exchange.exists_linear_thetaLarge` in
+`src/New/Determinant/Exchange/EquivariantDifference.lean` of the same repository, where the theta
+integral is extended to a linear map of the datum.
 -/
 
 public section
@@ -184,7 +191,43 @@ theorem exists_enorm_pairTheta_localDatum_le (g : adelicUnitaryGroup E s) :
     exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (lt_add_one _).le)
       ENNReal.toReal_nonneg
 
+omit [MeasurableSpace (adelicUnitaryGroup E t)] in
+include hθ hΨ in
+/-- **Local data on matrices with left invertible transpose are target-bounded.** If `Ψ` is
+supported on `m × n` matrices `x` with `L xᵀ = 1` for some `L`, and `v` has finite moments, then
+the local datum `D(v, Ψ)` is target-bounded for the theta kernel of the pair. -/
+theorem isTargetBounded_localDatum
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+    (hv : Fock.HasFiniteMoments v) :
+    (W.pairThetaKernel a b h₄ h₇ hθ).IsTargetBounded (W.localDatum (pairSigns t s) hc h Ψ v) := by
+  rw [localDatum_def]
+  exact W.isTargetBounded_realIntegrated_schrodingerOp_of_onto h₄ h₇ a b hθ π hc
+    (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+      (LocallyConstant.mem_compactlySupported.1 Ψ.property))
+    (fun y hy ↦ hΨ (π ∘ y) hy) (W.dataVacuum_mem_finitePart (pairSigns t s)) hv
+
 end Bound
+
+section Add
+
+variable [Nontrivial F] [OpensMeasurableSpace (adelicUnitaryGroup E t)] [IsFiniteMeasure μ]
+
+/-- **The theta integral of a local datum is additive in the function**, for a finite measure, a
+Fock vector `v` of finite moments and functions `Ψ`, `Ψ'` supported on `m × n` matrices `x` with
+`L xᵀ = 1` for some `L`. -/
+theorem localThetaIntegral_add_left {Ψ Ψ' : LocallyConstant.compactlySupported ℂ (m × n → F) ℂ}
+    (hΨ : ∀ x, Ψ.val x ≠ 0 → ∃ L : Matrix m n F, L * (of (Function.curry x))ᵀ = 1)
+    (hΨ' : ∀ x, Ψ'.val x ≠ 0 → ∃ L : Matrix m n F, L * (of (Function.curry x))ᵀ = 1)
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+    (hv : Fock.HasFiniteMoments v) :
+    W.localThetaIntegral a h₄ h₇ hθ μ hc h (Ψ + Ψ') v =
+      W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ v + W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ' v := by
+  rw [localThetaIntegral_def, localDatum_add_left,
+    (W.isTargetBounded_localDatum a a h₄ h₇ hθ hc h hΨ hv).thetaIntegral_add μ
+      (W.isTargetBounded_localDatum a a h₄ h₇ hθ hc h hΨ' hv),
+    localThetaIntegral_def, localThetaIntegral_def]
+
+end Add
 
 section Integral
 
