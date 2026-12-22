@@ -6,34 +6,39 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.GeneratorIdentities
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode.Involutive
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 import Mathlib.Tactic
 
 /-!
 # The quantized enveloping algebra: checks
 
-These are checks from §1.1 and §1.2 of the roadmap QuantumEnvelopingAlgebras.
+These examples distinguish root data with the same Cartan matrix, normalization conventions for the
+Serre relations and for the commutator of `Eᵢ` and `Fᵢ`, and formulas for the coproduct and the
+antipode. Write `qᵢ = q^(dᵢ)`.
 
-* §1.1, empty `ι` and `Y = ℤ`: the toral generators give an isomorphism from the Laurent polynomial
+* For empty `ι` and `Y = ℤ`, the toral generators give an isomorphism from the Laurent polynomial
   algebra to the quantized enveloping algebra.
-* §1.1, rank one at `q = 2`: for the adjoint datum the coweight `ϖ = 1` gives `K_ϖ E K_(-ϖ) = 2E`,
+* In rank one at `q = 2`: for the adjoint datum the coweight `ϖ = 1` gives `K_ϖ E K_(-ϖ) = 2E`,
   while `K₁ = K_h` gives `K₁ E K₁⁻¹ = 4E`. For the simply connected datum no `K_y` acts on `E` by
   the scalar `2`.
-* §1.1, type `B₂` with `a₁₂ = -2`: the Serre element multiplied by `[3]_q!` has coefficients
-  `1, -[3]_q, [3]_q, -1`. At `q = 1` these are the classical `1, -3, 3, -1`, and the coefficients
-  `1, -1, 1, -1` of the sum without divided powers are not proportional to them unless `2 = 0`. The
-  case `aᵢⱼ = 0` of this check is
+* For `aᵢⱼ = -2` and `dᵢ = 1`, as in type `B₂`: if `[3]_q! ≠ 0`, the Serre element multiplied by
+  `[3]_q!` has coefficients `1, -[3]_q, [3]_q, -1`. The case `aᵢⱼ = 0` is
   `TauCeti.CartanDatum.serreLength_of_cartan_eq_zero` and
   `TauCeti.QuantizedEnvelopingAlgebra.serreSum_of_cartan_eq_zero`.
-* §1.1, type `B₂` with `d₂ = 2`: `E₂F₂ - F₂E₂ = (K_(2h₂) - K_(-2h₂))/(q² - q⁻²)`, which is not
-  `(K_(h₂) - K_(-h₂))/(q - q⁻¹)`.
-* §1.2: the middle coefficient of `Δ(Eᵢ^(2))` is `qᵢ`.
-* §1.2: replacing `S(Eᵢ) = -Kᵢ⁻¹Eᵢ` by `-EᵢKᵢ⁻¹` in `m (S ⊗ id) Δ(Eᵢ)` gives a nonzero element if
-  `q ≠ 0` and `qᵢ² ≠ 1`.
-* §1.2: the antipode is not an involution if `ι` is nonempty and `q` is nonzero and not a root of
-  unity.
+* The signed quantum binomials `(-1)^r [3 choose r]_q` specialize at `q = 1` to `1, -3, 3, -1`. The
+  coefficients `1, -1, 1, -1` of the sum without divided powers are not proportional to these unless
+  `2 = 0`.
+* For `dᵢ = 2`, as in type `B₂`: `EᵢFᵢ - FᵢEᵢ = (K_(2hᵢ) - K_(-2hᵢ))/(q² - q⁻²)`. If `q` is nonzero
+  and not a root of unity, this is not `(K_(hᵢ) - K_(-hᵢ))/(q - q⁻¹)`.
+* If `[2]_(qᵢ)! ≠ 0`, the middle coefficient of `Δ(Eᵢ^(2))` is `qᵢ`.
+* Replacing `S(Eᵢ) = -Kᵢ⁻¹Eᵢ` by `-EᵢKᵢ⁻¹` in `m (S ⊗ id) Δ(Eᵢ)` gives a nonzero element if `q ≠ 0`
+  and `qᵢ² ≠ 1`.
+* The antipode is not an involution if `ι` is nonempty and `q` is nonzero and not a root of unity.
 -/
 
 public section

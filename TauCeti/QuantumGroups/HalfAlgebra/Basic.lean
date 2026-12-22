@@ -232,6 +232,13 @@ theorem halfPairing_generator_generator (i j : I) :
       if i = j then 1 else 0 := by
   simpa only [halfGenerator, halfPairing_halfMk] using freePairing_ι_ι χ i j
 
+/-- Over a nontrivial ring, the generators of the half algebra are nonzero, since they have norm
+`1` for Lusztig's form. -/
+@[simp]
+theorem halfGenerator_ne_zero [Nontrivial R] (i : I) : halfGenerator χ hχ i ≠ 0 := by
+  intro h
+  simpa [h] using halfPairing_generator_generator χ hχ i i
+
 /-- The quotient preserves the coefficient ring faithfully. -/
 theorem half_algebraMap_injective : Function.Injective (algebraMap R (Half χ hχ)) := by
   have h : Function.LeftInverse (halfAugmentation χ hχ) (algebraMap R (Half χ hχ)) :=

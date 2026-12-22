@@ -41,12 +41,6 @@ section Pairing
 variable {R I : Type*} [CommRing R] [DecidableEq I] (χ : I → I → R)
 variable (hχ : ∀ i j, χ i j = χ j i)
 
-/-- Over a nontrivial ring, the generators of the half algebra are nonzero, since they have norm
-`1` for Lusztig's form. -/
-theorem halfGenerator_ne_zero [Nontrivial R] (i : I) : halfGenerator χ hχ i ≠ 0 := by
-  intro h
-  simpa [h] using halfPairing_generator_generator χ hχ i i
-
 /-- Pairing with the `n`th power of a simple generator extracts the `n`th coefficient of a
 polynomial in that generator, weighted by the norm of the power. -/
 theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :

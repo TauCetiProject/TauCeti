@@ -32,6 +32,11 @@ braided coproduct (`AddChar.lift_add_eq_zero_of_mem_halfRadical`); similarly for
 
 * `TauCeti.QuantizedEnvelopingAlgebra.counitAlgHom`, `comulAlgHom`: counit and coproduct, with
   `comulAlgHom_quantumDividedPower_e` and `comulAlgHom_quantumDividedPower_f`.
+* `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_e_pow`, `comulAlgHom_f_pow`: the coproducts of
+  `Eᵢⁿ` and `Fᵢⁿ`, for every parameter.
+* `TauCeti.QuantizedEnvelopingAlgebra.mul'_rTensor_antipodeLinearEquiv_symm_comulAlgHom_e`: the
+  inverse of the antipode in place of the antipode in `m (S ⊗ id) Δ(Eᵢ) = 0` gives
+  `(1 - qᵢ²) Kᵢ⁻¹ Eᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.instBialgebra`, `instHopfAlgebra`: Mathlib `Bialgebra` and
   `HopfAlgebra` structures, `comulAlgHom_antipodeLinearEquiv`, and `exists_antipode`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mapBialgHom`: functoriality under `CartanDatum.Hom`.
@@ -294,6 +299,53 @@ theorem comulAlgHom_quantumDividedPower_f {i : ι} {n : ℕ}
             simpleKInv D q i ^ a)) := by
   rw [map_quantumDividedPower, comulAlgHom_f, ← comulElemF, quantumDividedPower_comulElemF D q hn]
 
+/-- The coproduct of the powers of `Eᵢ`, for every parameter `q`:
+`Δ(Eᵢⁿ) = ∑_(a ≤ n) qᵢ^(a(n - a)) [n choose a]_(qᵢ) Eᵢ^a Kᵢ^(n - a) ⊗ Eᵢ^(n - a)`. -/
+theorem comulAlgHom_e_pow (i : ι) (n : ℕ) :
+    comulAlgHom D q (e D q i ^ n) = ∑ a ∈ range (n + 1),
+      ((q ^ D.symmetrizer i) ^ (a * (n - a)) * quantumBinomial (q ^ D.symmetrizer i) n a) •
+        ((e D q i ^ a * simpleK D q i ^ (n - a)) ⊗ₜ[K] (e D q i ^ (n - a))) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rcases n with _ | n
+    · simp [Algebra.TensorProduct.one_def]
+    · rw [e_zero, zero_pow n.succ_ne_zero, map_zero]
+      refine (sum_eq_zero fun a _ ↦ ?_).symm
+      rcases a with _ | a <;> simp
+  · rw [map_pow, comulAlgHom_e,
+      add_pow_of_mul_eq_smul_mul (pow_ne_zero _ hq) (comulElemE_summand_comm D q i)]
+    simp [Algebra.TensorProduct.tmul_pow]
+
+/-- The coproduct of the powers of `Fᵢ`, for every parameter `q`:
+`Δ(Fᵢⁿ) = ∑_(a ≤ n) qᵢ^(a(n - a)) [n choose a]_(qᵢ) Fᵢ^a ⊗ Fᵢ^(n - a) Kᵢ^(-a)`. -/
+theorem comulAlgHom_f_pow (i : ι) (n : ℕ) :
+    comulAlgHom D q (f D q i ^ n) = ∑ a ∈ range (n + 1),
+      ((q ^ D.symmetrizer i) ^ (a * (n - a)) * quantumBinomial (q ^ D.symmetrizer i) n a) •
+        ((f D q i ^ a) ⊗ₜ[K] (f D q i ^ (n - a) * simpleKInv D q i ^ a)) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rcases n with _ | n
+    · simp [Algebra.TensorProduct.one_def]
+    · rw [f_zero, zero_pow n.succ_ne_zero, map_zero]
+      refine (sum_eq_zero fun a _ ↦ ?_).symm
+      rcases a with _ | a <;> simp
+  · rw [map_pow, comulAlgHom_f, add_comm,
+      add_pow_of_mul_eq_smul_mul (pow_ne_zero _ hq) (comulElemF_summand_comm D q i),
+      ← sum_range_reflect]
+    refine sum_congr rfl fun a ha ↦ ?_
+    have ha' : a ≤ n := Nat.lt_succ_iff.1 (mem_range.1 ha)
+    rw [show n + 1 - 1 - a = n - a by omega, Nat.sub_sub_self ha', quantumBinomial_symm _ ha',
+      mul_comm (n - a) a]
+    simp [Algebra.TensorProduct.tmul_pow]
+
+/-- The coproduct of `Eᵢ²`, for every parameter `q`: the middle coefficient is `1 + qᵢ²`. -/
+theorem comulAlgHom_e_sq (i : ι) :
+    comulAlgHom D q (e D q i ^ 2) = (e D q i ^ 2) ⊗ₜ[K] 1 +
+      (1 + (q ^ D.symmetrizer i) ^ 2) • ((e D q i * simpleK D q i) ⊗ₜ[K] e D q i) +
+        (simpleK D q i ^ 2) ⊗ₜ[K] (e D q i ^ 2) := by
+  rw [map_pow, comulAlgHom_e, sq, add_mul, mul_add, mul_add, comulElemE_summand_comm]
+  simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  rw [add_smul, one_smul, sq (e D q i), sq (simpleK D q i)]
+  abel
+
 /-! ### Bialgebra, Hopf algebra, and functoriality -/
 
 /-- Coassociativity of `comulAlgHom`: `(Δ ⊗ id) ∘ Δ = (id ⊗ Δ) ∘ Δ`. -/
@@ -370,6 +422,14 @@ theorem comulAlgHom_antipodeLinearEquiv (x : QuantizedEnvelopingAlgebra D q) :
   simpa only [hopfAlgebra_antipode D q, bialgebra_comul,
     AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap] using
     TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply (R := K) x
+
+/-- The inverse antipode, with `S⁻¹(Eᵢ) = -EᵢKᵢ⁻¹`, is not a left antipode in general: in place of
+`m (S ⊗ id) Δ(Eᵢ) = 0` it gives `m (S⁻¹ ⊗ id) Δ(Eᵢ) = (1 - qᵢ²) Kᵢ⁻¹ Eᵢ`. -/
+theorem mul'_rTensor_antipodeLinearEquiv_symm_comulAlgHom_e (i : ι) :
+    LinearMap.mul' K (QuantizedEnvelopingAlgebra D q)
+        ((antipodeLinearEquiv D q).symm.toLinearMap.rTensor _ (comulAlgHom D q (e D q i))) =
+      (1 - (q ^ D.symmetrizer i) ^ 2) • (simpleKInv D q i * e D q i) := by
+  simp [e_mul_simpleKInv, sub_smul, zpow_ofNat, neg_add_eq_sub]
 
 /-- Existence and characterization of the bijective antipode of `U_q(D)`. -/
 theorem exists_antipode :

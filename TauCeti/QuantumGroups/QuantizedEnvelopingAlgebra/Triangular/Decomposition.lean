@@ -53,6 +53,13 @@ derivatives, this gives the decomposition by
   `U⁺` are copies of `f`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_k`, `torusAlgHom_injective`: the toral
   generators are linearly independent.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_eq_zero_iff`, `f_eq_zero_iff`: `Eᵢ = 0`, and `Fᵢ = 0`,
+  exactly at `q = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_e_mul_k_neg_eq_smul_iff`: for `q ≠ 0`,
+  `K_y Eᵢ K_(-y) = c Eᵢ` if and only if `c = q^⟨αᵢ, y⟩`; `k_mul_f_mul_k_neg_eq_smul_iff` is the same
+  for `Fᵢ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_sub_f_mul_e_self_eq_iff`: if `qᵢ - qᵢ⁻¹` is nonzero,
+  then `EᵢFᵢ - FᵢEᵢ = (K_(hᵢ) - K_(-hᵢ))/(q - q⁻¹)` if and only if `dᵢ = 1`.
 
 ## References
 
@@ -261,6 +268,77 @@ negative, toral and positive parts. -/
   simpa only [Subalgebra.coe_one, one_mul, mul_one, coe_torusPartEquiv_apply, torusAlgHom_single,
     one_smul] using
     triangularPartsEquiv_symm_mul hq 1 (torusPartEquiv D q (AddMonoidAlgebra.single y 1)) 1
+
+/-! ### When identities between generators hold -/
+
+section Generators
+
+variable (D q)
+
+/-- The generator `Eᵢ` vanishes exactly at the parameter `q = 0`. -/
+@[simp] theorem e_eq_zero_iff (i : ι) : e D q i = 0 ↔ q = 0 := by
+  refine ⟨fun h ↦ by_contra fun hq ↦ ?_, by rintro rfl; exact e_zero D i⟩
+  exact halfGenerator_ne_zero _ (cartanBraiding_symm D q) i
+    (positiveHalf_injective hq (by rw [positiveHalf_generator, h, map_zero]))
+
+/-- The generator `Fᵢ` vanishes exactly at the parameter `q = 0`. -/
+@[simp] theorem f_eq_zero_iff (i : ι) : f D q i = 0 ↔ q = 0 := by
+  refine ⟨fun h ↦ by_contra fun hq ↦ ?_, by rintro rfl; exact f_zero D i⟩
+  exact halfGenerator_ne_zero _ (cartanBraiding_symm D q) i
+    (negativeHalf_injective hq (by rw [negativeHalf_generator, h, map_zero]))
+
+variable {q}
+
+/-- For `q ≠ 0`, `K_y Eᵢ K_(-y) = c Eᵢ` if and only if `c = q^⟨αᵢ, y⟩`. -/
+theorem k_mul_e_mul_k_neg_eq_smul_iff (hq : q ≠ 0) (y : Y) (i : ι) (c : K) :
+    k D q y * e D q i * k D q (-y) = c • e D q i ↔ c = q ^ D.pairing (D.root i) y := by
+  rw [k_mul_e_mul_k_neg, smul_left_inj ((e_eq_zero_iff D q i).not.2 hq), eq_comm]
+
+/-- For `q ≠ 0`, `K_y Fᵢ K_(-y) = c Fᵢ` if and only if `c = q^(-⟨αᵢ, y⟩)`. -/
+theorem k_mul_f_mul_k_neg_eq_smul_iff (hq : q ≠ 0) (y : Y) (i : ι) (c : K) :
+    k D q y * f D q i * k D q (-y) = c • f D q i ↔ c = q ^ (-D.pairing (D.root i) y) := by
+  rw [k_mul_f_mul_k_neg, smul_left_inj ((f_eq_zero_iff D q i).not.2 hq), eq_comm]
+
+/-- Suppose that `qᵢ - qᵢ⁻¹` is nonzero, where `qᵢ = q^(dᵢ)`. Then the commutator
+`EᵢFᵢ - FᵢEᵢ = (K_(dᵢhᵢ) - K_(-dᵢhᵢ))/(qᵢ - qᵢ⁻¹)` equals `(K_(hᵢ) - K_(-hᵢ))/(q - q⁻¹)` if and
+only if `dᵢ = 1`. -/
+theorem e_mul_f_sub_f_mul_e_self_eq_iff {i : ι}
+    (hqi : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0) :
+    e D q i * f D q i - f D q i * e D q i =
+        (q - q⁻¹)⁻¹ • (k D q (D.coroot i) - k D q (-D.coroot i)) ↔ D.symmetrizer i = 1 := by
+  rw [e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def]
+  constructor
+  · intro h
+    by_contra hd
+    have hinj : ∀ m n : ℤ, m • D.coroot i = n • D.coroot i → m = n :=
+      fun _ _ h ↦ D.linearIndependent_coroot.smul_left_injective i h
+    have hpos := D.symmetrizer_pos i
+    have hS : D.simpleTorus i = (D.symmetrizer i : ℤ) • D.coroot i := by
+      rw [D.simpleTorus_def, natCast_zsmul]
+    have h₁ : -D.simpleTorus i ≠ D.simpleTorus i := fun h ↦ by
+      have := hinj (-D.symmetrizer i) (D.symmetrizer i) (by rw [neg_smul, ← hS, h])
+      omega
+    have h₂ : D.coroot i ≠ D.simpleTorus i := fun h ↦ by
+      have := hinj 1 (D.symmetrizer i) (by rw [one_smul, ← hS, h])
+      omega
+    have h₃ : -D.coroot i ≠ D.simpleTorus i := fun h ↦ by
+      have := hinj (-1) (D.symmetrizer i) (by rw [neg_one_smul, ← hS, h])
+      omega
+    -- Otherwise `K_(dᵢhᵢ)` is a combination of the toral generators at `-dᵢhᵢ`, `hᵢ` and `-hᵢ`.
+    have hk : k D q (D.simpleTorus i) = k D q (-D.simpleTorus i) +
+        ((q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹) * (q - q⁻¹)⁻¹) •
+          (k D q (D.coroot i) - k D q (-D.coroot i)) := by
+      rw [mul_smul, ← h, smul_inv_smul₀ hqi, add_sub_cancel]
+    refine (linearIndependent_k D q).notMem_span_image
+      (s := {-D.simpleTorus i, D.coroot i, -D.coroot i}) (x := D.simpleTorus i)
+      (by simp [h₁.symm, h₂.symm, h₃.symm]) ?_
+    rw [hk]
+    exact add_mem (Submodule.subset_span ⟨_, by simp, rfl⟩) (Submodule.smul_mem _ _
+      (sub_mem (Submodule.subset_span ⟨_, by simp, rfl⟩) (Submodule.subset_span ⟨_, by simp, rfl⟩)))
+  · intro hd
+    simp [D.simpleTorus_def, hd]
+
+end Generators
 
 /-! ### The opposite triangular decomposition -/
 
