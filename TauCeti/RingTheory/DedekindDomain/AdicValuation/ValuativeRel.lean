@@ -45,6 +45,8 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   `Valuation.Integers`, and `mem_maximalIdeal_integer_pow_iff` reads the powers of its maximal
   ideal as valuation bounds. `isUnit_natCast_integer_adicCompletion_iff` says a natural number is
   a unit of that ring exactly when it lies outside `v`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_mem_unitGroup_of_zpowers_residue_eq_top`: a unit of
+  `𝒪[K_v]` with generating residue, read in the unit group of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.residueFieldEquivAdicCompletion`: the residue field of the
   valuative relation is `R ⧸ v`; `residueFieldEquivAdicCompletion_apply_mk` describes it on a
   quotient representative.
@@ -157,6 +159,38 @@ instance isDiscreteValuationRing_integer_adicCompletion :
     IsDiscreteValuationRing 𝒪[v.adicCompletion K] :=
   IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
     (v.integerEquivAdicCompletionIntegers (K := K)).symm
+
+/-- **Generating residues in both rings of integers.** A unit `u` of the ring of integers of the
+valuative relation on `K_v` whose residue generates `𝓀[K_v]ˣ` is, read in the canonical ring of
+integers `𝒪_v` through `integer_eq_adicCompletionIntegers`, an element of its unit group whose
+residue generates the units of its residue field. -/
+theorem exists_mem_unitGroup_of_zpowers_residue_eq_top {u : 𝒪[v.adicCompletion K]ˣ}
+    (hu : Subgroup.zpowers (Units.map (IsLocalRing.residue 𝒪[v.adicCompletion K] :
+      𝒪[v.adicCompletion K] →* 𝓀[v.adicCompletion K]) u) = ⊤) :
+    ∃ (w : (v.adicCompletion K)ˣ)
+      (hw : w ∈ (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).valuationSubring.unitGroup),
+      w = Units.map (algebraMap 𝒪[v.adicCompletion K] (v.adicCompletion K) :
+        𝒪[v.adicCompletion K] →* v.adicCompletion K) u ∧
+      ∀ z, z ∈ Subgroup.zpowers ((Valued.v : Valuation (v.adicCompletion K)
+        ℤᵐ⁰).valuationSubring.unitGroupToResidueFieldUnits ⟨w, hw⟩) := by
+  set A := (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).valuationSubring
+  -- transport `u` along the equality of subrings, generalised so that it can be eliminated
+  suffices h : ∀ (S : Subring (v.adicCompletion K)) [IsLocalRing S],
+      𝒪[v.adicCompletion K] = S → ∃ u' : Sˣ, ((u' : S) : v.adicCompletion K) =
+        algebraMap 𝒪[v.adicCompletion K] (v.adicCompletion K) u ∧
+        Subgroup.zpowers (Units.map (IsLocalRing.residue S : S →* IsLocalRing.ResidueField S) u')
+          = ⊤ by
+    have : IsLocalRing A.toSubring := inferInstanceAs (IsLocalRing A)
+    obtain ⟨u', hu'1, hu'2⟩ := h A.toSubring (integer_eq_adicCompletionIntegers v)
+    refine ⟨A.unitGroupMulEquiv.symm u', (A.unitGroupMulEquiv.symm u').property, Units.ext hu'1,
+      fun z ↦ ?_⟩
+    have hz := hu'2 ▸ Subgroup.mem_top z
+    convert hz using 2
+    -- both sides reduce `u'` to the residue field of the same local ring `A`
+    ext
+    rfl
+  rintro S _ rfl
+  exact ⟨u, rfl, hu⟩
 
 /-- An element of the ring of integers of the valuative relation on `K_v` lies in the `n`-th power
 of its maximal ideal exactly when its valuation is at most `exp (-n)`. This is

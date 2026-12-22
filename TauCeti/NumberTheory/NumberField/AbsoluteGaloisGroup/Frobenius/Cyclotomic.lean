@@ -26,6 +26,8 @@ prime `ℓ` outside a prime `Q`, the `ℓ`-adic cyclotomic character takes the v
 
 * `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.apply_eq_pow_absNorm_of_pow_eq_one`: `σ ζ = ζ ^ q`
   for an arithmetic Frobenius `σ` at `Q` and an `n`-th root of unity `ζ` with `n ∉ Q`.
+* `TauCeti.GaloisRep.exists_natCard_eq_one_add_mul_of_apply_eq_self`: `N w ≡ 1 (mod q)` when a
+  Frobenius element above `w` fixes a primitive `q`-th root of unity.
 * `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm`: `χ_N(σ) = N(Q ∩ 𝓞 F) mod N`
   for an arithmetic Frobenius `σ` at `Q` with `N ∉ Q`.
 * `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq`: over `ℚ`,
@@ -61,6 +63,35 @@ theorem IsArithFrobAtIntegralPrime.apply_eq_pow_absNorm_of_pow_eq_one
   have : Infinite (𝓞 F) := .of_injective _ Nat.cast_injective
   rwa [AlgEquiv.toAlgHom_apply, coe_toIntegralClosure_apply, SubmonoidClass.coe_pow,
     ← Ideal.absNorm_eq_natCard] at hσx
+
+/-- **The norm at a Frobenius element fixing roots of unity.** If an arithmetic Frobenius element
+at a prime `Q` above the place `w` fixes a primitive `q`-th root of unity, where `q ∉ w`, then
+`N w = 1 + q * k` for some `k`. -/
+theorem exists_natCard_eq_one_add_mul_of_apply_eq_self
+    {w : IsDedekindDomain.HeightOneSpectrum (𝓞 F)} (hQw : Q.under (𝓞 F) = w.asIdeal)
+    (hσ : IsArithFrobAtIntegralPrime σ Q) {q : ℕ}
+    (hq : (q : 𝓞 F) ∉ w.asIdeal) {ζ : AlgebraicClosure F} (hζ : IsPrimitiveRoot ζ q)
+    (hσζ : DFunLike.coe (F := AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F) σ ζ = ζ) :
+    ∃ k : ℕ, Nat.card (𝓞 F ⧸ w.asIdeal) = 1 + q * k := by
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    exact hq (by simp)
+  have hqQ : (q : integralClosure (𝓞 F) (AlgebraicClosure F)) ∉ Q := by
+    intro h
+    exact hq (by rw [← hQw]; simpa [Ideal.mem_comap] using h)
+  have hpow := hσ.apply_eq_pow_absNorm_of_pow_eq_one hqQ hζ.pow_eq_one
+  rw [hQw] at hpow
+  have : Infinite (𝓞 F) := .of_injective _ Nat.cast_injective
+  have hcard1 : 1 ≤ Ideal.absNorm w.asIdeal :=
+    Nat.one_le_iff_ne_zero.2 (Ideal.absNorm_eq_zero_iff.not.2 w.ne_bot)
+  obtain ⟨k, hk⟩ : q ∣ Ideal.absNorm w.asIdeal - 1 := by
+    rw [← hζ.pow_eq_one_iff_dvd]
+    refine mul_right_cancel₀ (hζ.ne_zero hq0) ?_
+    rw [← pow_succ, Nat.sub_add_cancel hcard1, ← hpow, one_mul]
+    exact hσζ
+  refine ⟨k, ?_⟩
+  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
+  omega
 
 /-- **The cyclotomic character mod `N` at a Frobenius element.** If `σ ∈ G_F` is an arithmetic
 Frobenius at an ideal `Q` of `O` with `N ∉ Q`, then `χ_N(σ)` is the norm of `Q ∩ 𝓞 F` mod `N`. -/

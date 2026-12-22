@@ -6,19 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ContinuousExistence
-public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime
+public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Root
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.GlobalArtinMap
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.ArtinSymbol
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Existence
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Unit
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CharacterExtension
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Discrete.DiscreteLog
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
@@ -40,7 +41,10 @@ every neighbourhood `W` of `z` contains a Frobenius element `φ` of auxiliary pr
 `(Q, φ, γ, χ)` at a split prime `P ∉ R ∪ conj R` of prime norm, with `χ(φ) = 1`, relative to every
 set of places inside `S ∪ {w ∣ q}` (`TauCeti.GaloisRep.exists_isAuxPrimeData`).
 
-The construction follows the community proof.
+The statement adapts Gras and Munnier's Théorème 1.1 (a prime of degree one with a Frobenius
+element near a given element, carrying a cyclic character ramified only there) to the
+anticyclotomic setting: the character comes from `U(1)` and is ramified only at `P` and its
+conjugate. The construction is the following.
 
 1. Choose a finite `T ⊇ S ∪ conj S ∪ {w ∣ q}`, meeting `R` only there, such that the finite ideles
    that are units off `T` and `Eˣ` generate all finite ideles. The `T`-units are finitely
@@ -50,7 +54,8 @@ The construction follows the community proof.
    (`TauCeti.GaloisRep.apply_eq_self_of_mem_normalClosure_inertiaAbove`).
 3. Chebotarev gives a split place `P` of prime norm off `T ∪ R ∪ conj R` and a prime `Q` above it
    at which every arithmetic Frobenius element fixes `ζ` and the chosen roots and lies in `W`
-   (`TauCeti.GaloisRep.exists_forall_isArithFrobAtIntegralPrime_mem`). Then `N P ≡ 1 (mod q)` and
+   (`TauCeti.GaloisRep.exists_forall_isArithFrobAtIntegralPrime_mem`). Then `N P ≡ 1 (mod q)`
+   (`TauCeti.GaloisRep.exists_natCard_eq_one_add_mul_of_apply_eq_self`) and
    a Frobenius element `σ` at `Q` fixes a `q`-th root of every `T`-unit.
 4. Let `γ` be a tame generator at `Q` and `u` a unit at `P` with `Art_P(u) = γ`, whose residue
    generates (`TauCeti.GaloisRep.exists_unit_finiteIdeleArtinMap_eq_of_isTameGeneratorAt`). The
@@ -67,16 +72,12 @@ The construction follows the community proof.
 * `TauCeti.GaloisRep.exists_isFromU1_apply_eq_ofAdd_one`: a character from `U(1)` ramified at a
   split prime `P`, with value `1` at a tame generator, when a Frobenius element at `P` fixes a
   `q`-th root of every `T`-unit.
-* `TauCeti.GaloisRep.exists_unit_finiteIdeleArtinMap_eq_of_isTameGeneratorAt`: a tame generator at
-  a prime `Q` above `P` is the global Artin symbol of a unit at `P` whose residue generates.
 * `TauCeti.GaloisRep.apply_eq_self_of_mem_normalClosure_inertiaAbove`: the normal closure of the
   inertia above places off `T` and prime to `q` fixes the `q`-th roots of the `T`-units.
 * `TauCeti.GaloisRep.exists_isOpen_forall_apply_eq_self`: fixing `q`-th roots of the `T`-units
   is an open condition.
-* `TauCeti.GaloisRep.exists_natCard_eq_one_add_mul_of_apply_eq_self`: `N P ≡ 1 (mod q)` at a
-  prime with a Frobenius element fixing a primitive `q`-th root of unity.
-* `ValuationSubring.apply_eq_self_of_mem_map_inertiaSubgroup`: inertia at `A` fixes an element of
-  valuation `1` whose `n`-th power it fixes, for `n` a unit at `A`.
+* `TauCeti.GaloisRep.exists_pow_eq_apply_eq_self_of_closure_eq_top`: fixing roots of generators
+  of the `T`-units suffices.
 
 ## Provenance
 
@@ -90,6 +91,11 @@ prime `ℓ` and the places of `Eᵃˡᵍ` carry a chosen tame generator; here th
 places of `Eᵃˡᵍ` are primes of the integral closure of `𝓞 E`, and the tame generator is any element
 satisfying `ValuationSubring.IsTameGeneratorAt`. The subgroup fixing all `q`-th roots of `T`-units
 replaces the kernel of the cyclotomic character meet the stabilisers of the chosen roots.
+
+## References
+
+* G. Gras and A. Munnier, *Extensions cycliques `T`-totalement ramifiées*, Publ. Math. Fac. Sci.
+  Besançon, Théorie des Nombres (1998), Théorème 1.1.
 -/
 
 public section
@@ -97,67 +103,9 @@ public section
 open IsDedekindDomain NumberField
 open scoped WithZero ValuativeRel NumberField.AdeleRing Topology Pointwise
 
-namespace ValuationSubring
-
-variable {E Ω : Type*} [Field E] [NumberField E] [Field Ω] [Algebra E Ω] {A : ValuationSubring Ω}
-
-omit [NumberField E] in
-/-- **Inertia fixes Kummer roots.** Let `g` lie in the inertia group of `A` and `n` be a unit at
-`A`. If `y` has valuation `1` and `g` fixes `y ^ n`, then `g` fixes `y`: `g y / y` is an `n`-th
-root of unity congruent to `1` modulo the maximal ideal of `A`. -/
-theorem apply_eq_self_of_mem_map_inertiaSubgroup {g : Ω ≃ₐ[E] Ω}
-    (hg : g ∈ (A.inertiaSubgroup E).map (A.decompositionSubgroup E).subtype) {n : ℕ}
-    (hn : A.valuation n = 1) {y : Ω} (hy : A.valuation y = 1) (hyn : g (y ^ n) = y ^ n) :
-    g y = y := by
-  have hin : g ∈ A.inertiaGroup (Ω ≃ₐ[E] Ω) :=
-    (inertiaGroup_algEquiv_eq_map_inertiaSubgroup A).ge hg
-  have h1 := IsFrob.valuation_smul_sub_pow_lt_one _ A ((A.mem_inertiaGroup_iff _).1 hin) y hy.le
-  have hy0 : y ≠ 0 := fun h ↦ by simp [h] at hy
-  have hζn : (g y / y) ^ n = 1 := by
-    rw [div_pow, ← map_pow, hyn, div_self (pow_ne_zero _ hy0)]
-  have hζ1 : A.valuation (g y / y - 1) < 1 := by
-    have : g y / y - 1 = (g y - y) / y := by field_simp
-    rw [this, map_div₀, hy, div_one]
-    simpa [AlgEquiv.smul_def] using h1
-  have := A.valuation.eq_of_pow_eq_one_of_sub_lt_one hζn (one_pow n) hn hζ1
-  rwa [div_eq_one_iff_eq hy0] at this
-
-end ValuationSubring
-
 namespace TauCeti.GaloisRep
 
 variable {E : Type} [Field E] [NumberField E]
-
-/-! ### Frobenius elements and roots of unity -/
-
-/-- **The norm at a Frobenius element fixing roots of unity.** If an arithmetic Frobenius element
-at a prime `Q` above `w` fixes a primitive `q`-th root of unity, where `q ∉ w`, then
-`N w = 1 + q * k` for some `k`. -/
-theorem exists_natCard_eq_one_add_mul_of_apply_eq_self
-    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))} {w : HeightOneSpectrum (𝓞 E)}
-    (hQw : Q.under (𝓞 E) = w.asIdeal) {σ : Field.absoluteGaloisGroup E}
-    (hσ : IsArithFrobAtIntegralPrime σ Q) {q : ℕ} (hq : (q : 𝓞 E) ∉ w.asIdeal)
-    {ζ : AlgebraicClosure E} (hζ : IsPrimitiveRoot ζ q)
-    (hσζ : DFunLike.coe (F := AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) σ ζ = ζ) :
-    ∃ k : ℕ, Nat.card (𝓞 E ⧸ w.asIdeal) = 1 + q * k := by
-  have hq0 : q ≠ 0 := by
-    rintro rfl
-    exact hq (by simp)
-  have hqQ : (q : integralClosure (𝓞 E) (AlgebraicClosure E)) ∉ Q := by
-    intro h
-    exact hq (by rw [← hQw]; simpa [Ideal.mem_comap] using h)
-  have hpow := hσ.apply_eq_pow_absNorm_of_pow_eq_one hqQ hζ.pow_eq_one
-  rw [hQw] at hpow
-  have hcard1 : 1 ≤ Ideal.absNorm w.asIdeal :=
-    Nat.one_le_iff_ne_zero.2 (Ideal.absNorm_eq_zero_iff.not.2 w.ne_bot)
-  obtain ⟨k, hk⟩ : q ∣ Ideal.absNorm w.asIdeal - 1 := by
-    rw [← hζ.pow_eq_one_iff_dvd]
-    refine mul_right_cancel₀ (hζ.ne_zero hq0) ?_
-    rw [← pow_succ, Nat.sub_add_cancel hcard1, ← hpow, one_mul]
-    exact hσζ
-  refine ⟨k, ?_⟩
-  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-  omega
 
 /-! ### Kummer roots of `T`-units -/
 
@@ -193,7 +141,9 @@ theorem apply_eq_self_of_mem_normalClosure_inertiaAbove {q : ℕ} (hq : q ≠ 0)
     have hxA :=
       (ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff A hA _).mpr (hx w (hR'T w hw))
     have htA : A.valuation t = 1 := (pow_eq_one_iff_left hq).mp (by rw [← map_pow, ht, hxA])
-    exact A.apply_eq_self_of_mem_map_inertiaSubgroup hgA hqA htA (by rw [ht, AlgEquiv.commutes])
+    exact ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq _ A
+      ((ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup A).ge hgA) hqA htA
+      (by rw [AlgEquiv.smul_def, ht, AlgEquiv.commutes])
   exact Subgroup.normalClosure_le_normal hIU hz x hx t ht
 
 /-- **Fixed roots of generators.** If the `T`-units are generated by `s` and `σ` fixes a `q`-th
@@ -246,76 +196,6 @@ theorem exists_isOpen_forall_apply_eq_self {q : ℕ} (hq : q ≠ 0)
       fun u hu ↦ Set.mem_iInter₂.1 hσy u hu⟩⟩
 
 /-! ### The character at an auxiliary prime -/
-
-/-- A unit of `𝒪[K_v]` whose residue generates `𝓀[K_v]ˣ` is, read in the valuation subring of
-`Valued.v`, an element of its unit group whose residue generates. -/
-private theorem exists_mem_unitGroup_of_zpowers_residue_eq_top {v : HeightOneSpectrum (𝓞 E)}
-    {u : 𝒪[v.adicCompletion E]ˣ}
-    (hu : Subgroup.zpowers (Units.map (IsLocalRing.residue 𝒪[v.adicCompletion E] :
-      𝒪[v.adicCompletion E] →* 𝓀[v.adicCompletion E]) u) = ⊤) :
-    ∃ (w : (v.adicCompletion E)ˣ)
-      (hw : w ∈ (Valued.v : Valuation (v.adicCompletion E) ℤᵐ⁰).valuationSubring.unitGroup),
-      w = Units.map (algebraMap 𝒪[v.adicCompletion E] (v.adicCompletion E) :
-        𝒪[v.adicCompletion E] →* v.adicCompletion E) u ∧
-      ∀ z, z ∈ Subgroup.zpowers ((Valued.v : Valuation (v.adicCompletion E)
-        ℤᵐ⁰).valuationSubring.unitGroupToResidueFieldUnits ⟨w, hw⟩) := by
-  set A := (Valued.v : Valuation (v.adicCompletion E) ℤᵐ⁰).valuationSubring
-  -- `𝒪[K_v]` and `A` are the same subring, for two equivalent valuations
-  have hR : 𝒪[v.adicCompletion E] = A.toSubring := Subring.ext fun x ↦
-    (ValuativeRel.isEquiv (ValuativeRel.valuation (v.adicCompletion E))
-      (Valued.v : Valuation (v.adicCompletion E) ℤᵐ⁰)).le_one_iff_le_one
-  suffices h : ∀ (R : Subring (v.adicCompletion E)) [IsLocalRing R],
-      𝒪[v.adicCompletion E] = R → ∃ u' : Rˣ, ((u' : R) : v.adicCompletion E) =
-        algebraMap 𝒪[v.adicCompletion E] (v.adicCompletion E) u ∧
-        Subgroup.zpowers (Units.map (IsLocalRing.residue R : R →* IsLocalRing.ResidueField R) u')
-          = ⊤ by
-    have : IsLocalRing A.toSubring := inferInstanceAs (IsLocalRing A)
-    obtain ⟨u', hu'1, hu'2⟩ := h A.toSubring hR
-    refine ⟨A.unitGroupMulEquiv.symm u', (A.unitGroupMulEquiv.symm u').property, Units.ext hu'1,
-      fun z ↦ ?_⟩
-    have hz := hu'2 ▸ Subgroup.mem_top z
-    convert hz using 2
-    -- both sides reduce `u'` to the residue field of the same local ring `A`
-    ext
-    rfl
-  rintro R _ rfl
-  exact ⟨u, rfl, hu⟩
-
-/-- **A tame generator is an Artin symbol.** Let `γ ∈ G_E` be a tame generator at a prime `Q` of
-`O` above the place `P` of `E`. Then there is a unit `u` of the valuation ring of `E_P`, whose
-residue generates the multiplicative group of the residue field, such that the global Artin
-symbol of the finite idele concentrated at `P` with component `u` is the class of `γ` in
-`G_E^ab`. -/
-theorem exists_unit_finiteIdeleArtinMap_eq_of_isTameGeneratorAt
-    {P : HeightOneSpectrum (𝓞 E)} {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
-    [Q.IsPrime] [Q.LiesOver P.asIdeal] {γ : Field.absoluteGaloisGroup E}
-    (hγ : (Q.valuationSubringAtPrime (AlgebraicClosure E)).IsTameGeneratorAt P γ) :
-    ∃ (u : (P.adicCompletion E)ˣ)
-      (hu : u ∈ (Valued.v : Valuation (P.adicCompletion E) ℤᵐ⁰).valuationSubring.unitGroup),
-      (∀ z, z ∈ Subgroup.zpowers ((Valued.v : Valuation (P.adicCompletion E)
-        ℤᵐ⁰).valuationSubring.unitGroupToResidueFieldUnits ⟨u, hu⟩)) ∧
-      ClassFieldTheory.finiteIdeleArtinMap E (FiniteAdeleRing.unitsOfAdicCompletion E P u) =
-        (γ : Field.absoluteGaloisGroupAbelianization E) := by
-  -- read `Q` through a `p`-adic embedding `e`, generalising `p` so that `P` can be replaced
-  -- a `p`-adic embedding `e` inducing `Q`, with `p` generalised so that `P` can be replaced by
-  -- the place induced by `e`
-  obtain ⟨p, _, e, he, hP⟩ : ∃ (p : ℕ) (_ : Fact p.Prime)
-      (e : AlgebraicClosure E →+* PadicAlgCl p),
-      (PadicAlgCl.integerValuationSubring p).comap e =
-        Q.valuationSubringAtPrime (AlgebraicClosure E) ∧
-        (e.comp (algebraMap E (AlgebraicClosure E))).padicPrime p = P :=
-    ⟨_, ⟨CharP.prime_ringChar _⟩, ValuationSubring.exists_padicEmbedding_of_liesOver P Q⟩
-  rw [← he] at hγ
-  subst hP
-  obtain ⟨g, -, rfl⟩ := Subgroup.mem_map.1 hγ.mem_inertia
-  obtain ⟨u, hu, hArt⟩ :=
-    PadicAlgCl.exists_zpowers_residue_eq_top_and_geometricArtinMapAt_eq E e (γ := g) hγ
-  obtain ⟨w, hw, rfl, hgen⟩ := exists_mem_unitGroup_of_zpowers_residue_eq_top hu
-  refine ⟨_, hw, hgen, ?_⟩
-  rw [PadicAlgCl.finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq E e
-    AlgEquiv.refl hArt]
-  -- `G_E` is `Gal(Eᵃˡᵍ/E)`, so `AlgEquiv.refl.trans g` is `g` as an element of `G_E`
-  rfl
 
 open FiniteAdeleRing in
 /-- **A character from `U(1)` at an auxiliary prime.** Let `E` be a CM field and `T` a set of
@@ -390,10 +270,14 @@ theorem exists_isFromU1_apply_eq_ofAdd_one [IsCMField E] {q k : ℕ}
     rw [hg, hμArt]
 
 open FiniteAdeleRing in
-/-- **Auxiliary prime data at a Frobenius prime.** Under the hypotheses of
-`exists_isFromU1_apply_eq_ofAdd_one`, if moreover every arithmetic Frobenius element at `Q` lies in
-`W`, there are auxiliary prime data `(Q, φ, γ, χ)` at `P` for `q`, relative to every `T'` with
-`T' ∪ conj T' ⊆ T`, with `φ ∈ W` and `χ(φ) = 1`: `φ = σ γ ^ j` for a suitable `j`. -/
+/-- **Auxiliary prime data at a Frobenius prime.** Let `E` be a CM field, `q ≠ 0` and `T` a set of
+finite places such that the finite ideles that are units off `T` and `Eˣ` generate the finite
+ideles. Let `P ∉ T` be split, of norm `1 + q * k`, and `Q` a prime of `O` above `P` with an
+arithmetic Frobenius element `σ` fixing a `q`-th root of every `T`-unit, such that every
+arithmetic Frobenius element at `Q` lies in `W`. Then for a tame generator `γ` at `Q`
+(`exists_isTameGeneratorAt`) there are `φ ∈ W` and `χ` with `χ(φ) = 1` forming auxiliary prime
+data `(Q, φ, γ, χ)` at `P` for `q`, relative to every `T'` with `T' ∪ conj T' ⊆ T`: `χ` comes
+from `exists_isFromU1_apply_eq_ofAdd_one` and `φ = σ γ ^ j` for a suitable `j`. -/
 theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k : ℕ} [NeZero q]
     {T : Set (HeightOneSpectrum (𝓞 E))}
     (hT : sIntegralUnits (𝓞 E) E T ⊔ (unitEmbedding (𝓞 E) E).range = ⊤)
