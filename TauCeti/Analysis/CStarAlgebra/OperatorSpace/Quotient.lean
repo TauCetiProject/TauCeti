@@ -179,15 +179,8 @@ theorem isCompleteQuotient_mkQ : V.mkQ.IsCompleteQuotient :=
 contraction on `E ⧸ V`. -/
 theorem isCompleteContraction_liftQ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     [OperatorSpace F] {u : E →ₗ[ℂ] F} (hu : u.IsCompleteContraction) (h : V ≤ LinearMap.ker u) :
-    (V.liftQ u h).IsCompleteContraction := by
-  refine LinearMap.isCompleteContraction_def.2 fun m n x ↦ ?_
-  refine le_of_forall_gt fun c hc ↦ ?_
-  obtain ⟨y, rfl, hy⟩ := isCompleteQuotient_mkQ.exists_map_eq hc
-  have hmap : (y.map V.mkQ).map (V.liftQ u h) = y.map u := by
-    ext
-    simp
-  rw [hmap]
-  exact (hu.matrixNorm_map_le y).trans_lt hy
+    (V.liftQ u h).IsCompleteContraction :=
+  isCompleteQuotient_mkQ.isCompleteContraction_comp_iff.1 (by rwa [Submodule.liftQ_mkQ])
 
 end OperatorSpace
 

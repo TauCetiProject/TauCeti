@@ -41,6 +41,9 @@ closed subspace are complete quotient maps.
   contraction whose square amplifications lift the open unit ball is a complete quotient map.
 * `LinearMap.IsCompleteQuotient.exists_map_eq`: a complete quotient map lifts open balls of
   matrices over any finite index types.
+* `LinearMap.IsCompleteQuotient.isCompleteContraction_comp_iff`,
+  `LinearMap.IsCompleteQuotient.isCompleteQuotient_comp_iff`: for a complete quotient map `u`, the
+  composite `v ∘ₗ u` is a complete contraction, or a complete quotient map, if and only if `v` is.
 
 ## References
 
@@ -253,13 +256,29 @@ theorem IsCompleteQuotient.exists_map_eq {u : E →ₗ[ℂ] F} (hu : IsCompleteQ
 theorem isCompleteQuotient_id : IsCompleteQuotient (LinearMap.id : E →ₗ[ℂ] E) := fun m n ↦ by
   simp
 
+/-- Complete contractivity descends along a complete quotient map `u`: a linear map `v` is a
+complete contraction if and only if `v ∘ₗ u` is. -/
+theorem IsCompleteQuotient.isCompleteContraction_comp_iff {v : F →ₗ[ℂ] G} {u : E →ₗ[ℂ] F}
+    (hu : IsCompleteQuotient u) : IsCompleteContraction (v ∘ₗ u) ↔ IsCompleteContraction v := by
+  refine ⟨fun h m n y ↦ le_of_forall_gt fun c hc ↦ ?_, fun h ↦ h.comp hu.isCompleteContraction⟩
+  obtain ⟨x, rfl, hx⟩ := hu.exists_map_eq hc
+  rw [Matrix.map_map, ← coe_comp]
+  exact (h m n x).trans_lt hx
+
+/-- Being a complete quotient map descends along a complete quotient map `u`: a linear map `v` is a
+complete quotient map if and only if `v ∘ₗ u` is. -/
+theorem IsCompleteQuotient.isCompleteQuotient_comp_iff {v : F →ₗ[ℂ] G} {u : E →ₗ[ℂ] F}
+    (hu : IsCompleteQuotient u) : IsCompleteQuotient (v ∘ₗ u) ↔ IsCompleteQuotient v :=
+  forall₂_congr fun m n ↦ by
+    rw [show (fun x : Matrix (Fin m) (Fin n) E ↦ x.map (v ∘ₗ u)) =
+        (fun y ↦ y.map v) ∘ fun x ↦ x.map u from funext fun x ↦ by simp [Matrix.map_map],
+      Set.image_comp, hu m n]
+
 /-- The composite of complete quotient maps is a complete quotient map. -/
 @[grind ←]
 theorem IsCompleteQuotient.comp {v : F →ₗ[ℂ] G} {u : E →ₗ[ℂ] F}
     (hv : IsCompleteQuotient v) (hu : IsCompleteQuotient u) :
-    IsCompleteQuotient (v ∘ₗ u) := fun m n ↦ by
-  rw [show (fun x : Matrix (Fin m) (Fin n) E ↦ x.map (v ∘ₗ u)) =
-      (fun y ↦ y.map v) ∘ fun x ↦ x.map u from funext fun x ↦ by simp [Matrix.map_map],
-    Set.image_comp, hu m n, hv m n]
+    IsCompleteQuotient (v ∘ₗ u) :=
+  hu.isCompleteQuotient_comp_iff.2 hv
 
 end LinearMap
