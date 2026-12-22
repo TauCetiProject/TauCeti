@@ -140,10 +140,8 @@ theorem offspringMean_thinLaw :
 `s ↦ f(1 - p + p s)`, where `f` is the generating function of `ν`. -/
 theorem pgf_thinLaw [IsFiniteMeasure ν] {s : ℝ} (hs : |s| ≤ 1) :
     pgf id (thinLaw p ν) s = pgf id ν (1 - p + p * s) := by
-  have hint : Integrable (fun k : ℕ ↦ s ^ k) (thinLaw p ν) := by
-    refine Integrable.of_bound (C := 1) (by fun_prop) (Filter.Eventually.of_forall fun k ↦ ?_)
-    rw [Real.norm_eq_abs, abs_pow]
-    exact pow_le_one₀ (abs_nonneg _) hs
+  have hint : Integrable (fun k : ℕ ↦ s ^ k) (thinLaw p ν) :=
+    integrable_pow_of_abs_le_one (X := id) aemeasurable_id hs
   rw [pgf_def, pgf_def]
   simp only [id_eq]
   rw [thinLaw_def] at hint ⊢
