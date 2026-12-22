@@ -36,31 +36,33 @@ The Hodge structures are taken in any model `ιℂ : Λ → Λℂ` of the comple
 
 ## Main definitions
 
-* `TauCeti.SchemePointTopology.IsUniformization.almostComplexStructure`: multiplication by `i` on
+The declarations below are in the namespace `TauCeti.SchemePointTopology.IsUniformization`.
+
+* `almostComplexStructure`: multiplication by `i` on
   the realification of the kernel.
-* `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeStructure`,
-  `TauCeti.SchemePointTopology.IsUniformization.cohomologicalHodgeStructure`: the Hodge structures
+* `homologicalHodgeStructure`,
+  `cohomologicalHodgeStructure`: the Hodge structures
   on the kernel `Λ` and on `Hom(Λ, ℤ)`.
-* `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom`,
-  `TauCeti.SchemePointTopology.IsUniformization.cohomologicalHodgeHom`: the morphisms of Hodge
+* `homologicalHodgeHom`,
+  `cohomologicalHodgeHom`: the morphisms of Hodge
   structures induced by a homomorphism of group schemes.
 
 ## Main results
 
-* `TauCeti.SchemePointTopology.IsUniformization.hodgeNumber_homologicalHodgeStructure`,
-  `TauCeti.SchemePointTopology.IsUniformization.hodgeNumber_cohomologicalHodgeStructure`: the Hodge
+* `hodgeNumber_homologicalHodgeStructure`,
+  `hodgeNumber_cohomologicalHodgeStructure`: the Hodge
   numbers.
-* `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_id`,
-  `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_comp`, and their cohomological
+* `homologicalHodgeHom_id`,
+  `homologicalHodgeHom_comp`, and their cohomological
   versions: functoriality.
-* `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_inv_comp_hom`,
-  `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_hom_comp_inv`,
-  `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_id_comp_homologicalHodgeHom_id`:
+* `homologicalHodgeHom_inv_comp_hom`,
+  `homologicalHodgeHom_hom_comp_inv`,
+  `homologicalHodgeHom_id_comp_homologicalHodgeHom_id`:
   isomorphisms of group schemes, and changes of uniformisation, induce isomorphisms of Hodge
   structures.
-* `TauCeti.SchemePointTopology.IsUniformization.cohomologicalHodgeHom_hom_comp_inv`,
-  `TauCeti.SchemePointTopology.IsUniformization.cohomologicalHodgeHom_inv_comp_hom`,
-  `TauCeti.SchemePointTopology.IsUniformization.cohomologicalHodgeHom_id_comp_cohomologicalHodgeHom_id`:
+* `cohomologicalHodgeHom_hom_comp_inv`,
+  `cohomologicalHodgeHom_inv_comp_hom`,
+  `cohomologicalHodgeHom_id_comp_cohomologicalHodgeHom_id`:
   the same for the cohomological Hodge structures.
 
 ## References
