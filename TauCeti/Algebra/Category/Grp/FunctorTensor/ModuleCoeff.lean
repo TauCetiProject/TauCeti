@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 /-!
 # Flat values of module coefficient functors over `ℚ`-algebras
 
-For a commutative ring `k` that is a `ℚ`-algebra, every `k`-module is a `ℚ`-vector space, so
+For a ring `k` that is a `ℚ`-algebra, every `k`-module is a `ℚ`-vector space, so
 it has unique division and is flat over `ℤ`. Hence the abelian-group-valued functor
 `Functor.moduleCoeff F` underlying a functor `F : C ⥤ ModuleCat k` has flat values.
 
@@ -37,7 +37,7 @@ universe w v u
 
 namespace CategoryTheory.Functor
 
-variable {C : Type u} [Category.{v} C] {k : Type*} [CommRing k] [Algebra ℚ k]
+variable {C : Type u} [Category.{v} C] {k : Type*} [Ring k] [Algebra ℚ k]
 
 /-- Over a `ℚ`-algebra `k`, the values of a functor `F : C ⥤ ModuleCat k` are `ℚ`-vector spaces
 (through `algebraMap ℚ k`), so they have unique division and are flat over `ℤ`. -/

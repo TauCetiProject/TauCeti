@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.Grp.FunctorTensor.ModuleCoeff
-public import TauCeti.Algebra.Category.Grp.FunctorTensor.MulPairing
+public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.MulPairing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ExternalProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
 
@@ -14,7 +14,9 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
 # The cross product on Hodge cohomology
 
 Let `k` be a commutative ring. The exterior-algebra coefficients `(A, A^ι) ↦ ⋀_A A^ι` of Hodge
-cohomology carry the wedge product `⋀ ⊗ ⋀ ⟶ ⋀`. When `k` is a `ℚ`-algebra these coefficients have
+cohomology carry the wedge product `⋀ ⊗ ⋀ ⟶ ⋀`
+(`TauCeti.CommAlgCat.HodgePair.exteriorMulPairing`). When `k` is a `ℚ`-algebra these coefficients
+have
 flat values, and the external product of `Ext` classes along the wedge product gives the
 *cross product*
 ```
@@ -22,23 +24,26 @@ flat values, and the external product of `Ext` classes along the wedge product g
 ```
 for functors `N`, `N'` from commutative `k`-algebras to abelian groups such that `N` has flat
 values on square-zero extensions. Here `N ⊗ N'` is the objectwise tensor product. The cross
-product is `k`-bilinear.
+product is `k`-bilinear and compatible with pull-backs and with the scalings `s_c`.
 
 ## Main definitions
 
-* `TauCeti.CommAlgCat.HodgePair.exteriorMulPairing`: the wedge product `⋀ ⊗ ⋀ ⟶ ⋀` of the
-  exterior-algebra coefficients (`exteriorMulPairing_app_tmul`).
-* `CategoryTheory.Functor.hodgeCross x y h`: the cross product of `x ∈ H^a_Hdg(N)` and
-  `y ∈ H^b_Hdg(N')`, for `h : a + b = n`.
-* `CategoryTheory.Functor.hodgeCrossBilin`: the cross product as a `k`-bilinear map.
+* `CategoryTheory.Functor.hodgeCohomologyCross x y h`: the cross product of `x ∈ H^a_Hdg(N)` and
+  `y ∈ H^b_Hdg(N')`, for `h : a + b = n`, along the wedge product
+  `TauCeti.CommAlgCat.HodgePair.exteriorMulPairing`.
+* `CategoryTheory.Functor.hodgeCohomologyCrossBilin`: the cross product as a `k`-bilinear map.
 
 ## Main results
 
-* `CategoryTheory.Functor.toExt_hodgeCross`: the cross product is the external product of the
-  underlying `Ext` classes along `exteriorMulPairing`.
-* `CategoryTheory.Functor.smul_hodgeCross`, `CategoryTheory.Functor.hodgeCross_smul`: the cross
-  product is `k`-linear in each argument; with `add_hodgeCross` and `hodgeCross_add` it is
-  `k`-bilinear.
+* `CategoryTheory.Functor.toExt_hodgeCohomologyCross`: the cross product is the external product
+  of the underlying `Ext` classes along `exteriorMulPairing`.
+* `CategoryTheory.Functor.smul_hodgeCohomologyCross`,
+  `CategoryTheory.Functor.hodgeCohomologyCross_smul`: the cross product is `k`-linear in each
+  argument; with `add_hodgeCohomologyCross` and `hodgeCohomologyCross_add` it is `k`-bilinear.
+* `CategoryTheory.Functor.hodgeCohomologyPullback_hodgeCohomologyCross`: pulling a cross product
+  back along `α ⊗ β` is the cross product of the pull-backs along `α` and `β`.
+* `CategoryTheory.Functor.hodgeCohomologyScale_hodgeCohomologyCross`: the scaling `s_c` of a
+  cross product is the cross product of the scalings.
 
 ## References
 
@@ -57,70 +62,6 @@ universe t u
 
 open CategoryTheory Abelian TauCeti.Abelian TauCeti.CommAlgCat TensorProduct
 
-namespace TauCeti.CommAlgCat.HodgePair
-
-variable {k : Type u} [CommRing k]
-
-/-- The wedge product `⋀_A A^ι ⊗ ⋀_A A^ι ⟶ ⋀_A A^ι` of the exterior-algebra coefficients on Hodge
-pairs, sending `x ⊗ₜ y` to `x * y`: the multiplication pairing `Functor.mulPairing` of the
-exterior algebra functor `exteriorAlg`. -/
-noncomputable def exteriorMulPairing :
-    ((objectwiseTensor (HodgePair.{u} k)).obj exteriorAddCommGrp).obj exteriorAddCommGrp ⟶
-      exteriorAddCommGrp :=
-  -- `exteriorAddCommGrp` is `exteriorAlg` followed by the forgetful functors to `ModuleCat k`
-  -- and `AddCommGrpCat`; it agrees with the composite through `RingCat` used by `mulPairing`.
-  (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) RingCat.{u}).mulPairing
-
-/-- The wedge product sends `x ⊗ₜ y` to `x * y`. -/
-@[simp]
-theorem exteriorMulPairing_app_tmul (X : HodgePair.{u} k)
-    (x y : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
-    dsimp% only [Functor.comp_obj, AlgCat.forget₂_module_obj, ModuleCat.forget₂_obj]
-    exteriorMulPairing.app X
-      (show (((objectwiseTensor _).obj exteriorAddCommGrp).obj exteriorAddCommGrp).obj X from
-        x ⊗ₜ y) = x * y :=
-  Functor.mulPairing_app_tmul (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) RingCat.{u}) X x y
-
-/-- Scaling the first factor by `c : k` and then taking the wedge product is the wedge product
-followed by scaling by `c`. -/
-theorem exteriorAction_map_app_comp_exteriorMulPairing (c : k) :
-    ((objectwiseTensor _).map (exteriorAction c).asHom).app exteriorAddCommGrp ≫
-        exteriorMulPairing = exteriorMulPairing ≫ (exteriorAction (k := k) c).asHom :=
-  objectwiseTensor.hom_ext fun X (x y : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) ↦ by
-    have hx : (exteriorAction (k := k) c).asHom.app X x = c • x :=
-      Functor.moduleScalarAction_app_apply
-        (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) c X x
-    have hxy : (exteriorAction (k := k) c).asHom.app X (x * y) = c • (x * y) :=
-      Functor.moduleScalarAction_app_apply
-        (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) c X (x * y)
-    rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-      ConcreteCategory.comp_apply, exteriorMulPairing_app_tmul, hxy]
-    -- `objectwiseTensor.map_app_app_tmul` (by `rfl`): the left factor is acted on first.
-    exact (congrArg (fun z ↦ exteriorMulPairing.app X
-      (show (((objectwiseTensor _).obj exteriorAddCommGrp).obj exteriorAddCommGrp).obj X from
-        z ⊗ₜ y)) hx).trans ((exteriorMulPairing_app_tmul X (c • x) y).trans (smul_mul_assoc c x y))
-
-/-- Scaling the second factor by `c : k` and then taking the wedge product is the wedge product
-followed by scaling by `c`. -/
-theorem exteriorAction_obj_map_comp_exteriorMulPairing (c : k) :
-    ((objectwiseTensor _).obj exteriorAddCommGrp).map (exteriorAction c).asHom ≫
-        exteriorMulPairing = exteriorMulPairing ≫ (exteriorAction (k := k) c).asHom :=
-  objectwiseTensor.hom_ext fun X (x y : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) ↦ by
-    have hy : (exteriorAction (k := k) c).asHom.app X y = c • y :=
-      Functor.moduleScalarAction_app_apply
-        (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) c X y
-    have hxy : (exteriorAction (k := k) c).asHom.app X (x * y) = c • (x * y) :=
-      Functor.moduleScalarAction_app_apply
-        (exteriorAlg ⋙ forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) c X (x * y)
-    rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
-      ConcreteCategory.comp_apply, exteriorMulPairing_app_tmul, hxy]
-    -- `objectwiseTensor.obj_map_app_tmul` (by `rfl`): the right factor is acted on first.
-    exact (congrArg (fun z ↦ exteriorMulPairing.app X
-      (show (((objectwiseTensor _).obj exteriorAddCommGrp).obj exteriorAddCommGrp).obj X from
-        x ⊗ₜ z)) hy).trans ((exteriorMulPairing_app_tmul X x (c • y)).trans (mul_smul_comm c x y))
-
-end TauCeti.CommAlgCat.HodgePair
-
 namespace CategoryTheory.Functor
 
 variable {k : Type u} [CommRing k] [Algebra ℚ k] [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
@@ -131,7 +72,7 @@ variable {k : Type u} [CommRing k] [Algebra ℚ k] [HasExt.{t} (HodgePair.{u} k 
 the external product (`Abelian.Ext.externalProduct`) of the underlying `Ext` classes along the
 wedge product `HodgePair.exteriorMulPairing`, read on `sqZeroExt ⋙ (N ⊗ N')` through the equality
 `objectwiseTensor.comp_obj_obj` with `(sqZeroExt ⋙ N) ⊗ (sqZeroExt ⋙ N')`. -/
-noncomputable def hodgeCross (x : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b)
+noncomputable def hodgeCohomologyCross (x : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b)
     (h : a + b = n) : (((objectwiseTensor _).obj N).obj N').HodgeCohomology.{t} n :=
   (ExtWithAction.toExt _).symm
     ((Ext.mk₀ (eqToHom (objectwiseTensor.comp_obj_obj HodgePair.sqZeroExt N N'))).comp
@@ -141,62 +82,111 @@ noncomputable def hodgeCross (x : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomolo
 /-- The cross product is the external product of the underlying `Ext` classes along the wedge
 product. -/
 @[simp]
-theorem toExt_hodgeCross (x : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b)
+theorem toExt_hodgeCohomologyCross (x : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b)
     (h : a + b = n) :
-    ExtWithAction.toExt _ (hodgeCross x y h) =
+    ExtWithAction.toExt _ (hodgeCohomologyCross x y h) =
       (Ext.mk₀ (eqToHom (objectwiseTensor.comp_obj_obj HodgePair.sqZeroExt N N'))).comp
         (Ext.externalProduct HodgePair.exteriorMulPairing (ExtWithAction.toExt _ x)
           (ExtWithAction.toExt _ y) h) (zero_add n) :=
   AddEquiv.apply_symm_apply _ _
 
 /-- The cross product is additive in the first argument. -/
-theorem add_hodgeCross (x x' : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b)
-    (h : a + b = n) : hodgeCross (x + x') y h = hodgeCross x y h + hodgeCross x' y h := by
+theorem add_hodgeCohomologyCross (x x' : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b)
+    (h : a + b = n) :
+    hodgeCohomologyCross (x + x') y h =
+      hodgeCohomologyCross x y h + hodgeCohomologyCross x' y h := by
   apply (ExtWithAction.toExt _).injective
-  rw [_root_.map_add, toExt_hodgeCross, toExt_hodgeCross, toExt_hodgeCross, _root_.map_add,
+  rw [_root_.map_add, toExt_hodgeCohomologyCross, toExt_hodgeCohomologyCross,
+    toExt_hodgeCohomologyCross, _root_.map_add,
     Ext.add_externalProduct, Ext.comp_add]
 
 /-- The cross product is additive in the second argument. -/
-theorem hodgeCross_add (x : N.HodgeCohomology.{t} a) (y y' : N'.HodgeCohomology.{t} b)
-    (h : a + b = n) : hodgeCross x (y + y') h = hodgeCross x y h + hodgeCross x y' h := by
+theorem hodgeCohomologyCross_add (x : N.HodgeCohomology.{t} a) (y y' : N'.HodgeCohomology.{t} b)
+    (h : a + b = n) :
+    hodgeCohomologyCross x (y + y') h =
+      hodgeCohomologyCross x y h + hodgeCohomologyCross x y' h := by
   apply (ExtWithAction.toExt _).injective
-  rw [_root_.map_add, toExt_hodgeCross, toExt_hodgeCross, toExt_hodgeCross, _root_.map_add,
+  rw [_root_.map_add, toExt_hodgeCohomologyCross, toExt_hodgeCohomologyCross,
+    toExt_hodgeCohomologyCross, _root_.map_add,
     Ext.externalProduct_add, Ext.comp_add]
 
 /-- The cross product is `k`-linear in the first argument. -/
-theorem smul_hodgeCross (c : k) (x : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b)
-    (h : a + b = n) : hodgeCross (c • x) y h = c • hodgeCross x y h := by
+theorem smul_hodgeCohomologyCross (c : k) (x : N.HodgeCohomology.{t} a)
+    (y : N'.HodgeCohomology.{t} b)
+    (h : a + b = n) : hodgeCohomologyCross (c • x) y h = c • hodgeCohomologyCross x y h := by
   apply (ExtWithAction.toExt _).injective
-  rw [ExtWithAction.toExt_smul, toExt_hodgeCross, toExt_hodgeCross, ExtWithAction.toExt_smul,
+  rw [ExtWithAction.toExt_smul, toExt_hodgeCohomologyCross, toExt_hodgeCohomologyCross,
+    ExtWithAction.toExt_smul,
     Ext.comp_assoc_of_third_deg_zero, Ext.externalProduct_comp_mk₀,
     ← Ext.comp_mk₀_id (ExtWithAction.toExt _ y), Ext.externalProduct_comp_mk₀_left_right,
     Ext.comp_mk₀_id, CategoryTheory.Functor.map_id, Category.id_comp,
     HodgePair.exteriorAction_map_app_comp_exteriorMulPairing]
 
 /-- The cross product is `k`-linear in the second argument. -/
-theorem hodgeCross_smul (c : k) (x : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b)
-    (h : a + b = n) : hodgeCross x (c • y) h = c • hodgeCross x y h := by
+theorem hodgeCohomologyCross_smul (c : k) (x : N.HodgeCohomology.{t} a)
+    (y : N'.HodgeCohomology.{t} b)
+    (h : a + b = n) : hodgeCohomologyCross x (c • y) h = c • hodgeCohomologyCross x y h := by
   apply (ExtWithAction.toExt _).injective
-  rw [ExtWithAction.toExt_smul, toExt_hodgeCross, toExt_hodgeCross, ExtWithAction.toExt_smul,
+  rw [ExtWithAction.toExt_smul, toExt_hodgeCohomologyCross, toExt_hodgeCohomologyCross,
+    ExtWithAction.toExt_smul,
     Ext.comp_assoc_of_third_deg_zero, Ext.externalProduct_comp_mk₀,
     ← Ext.comp_mk₀_id (ExtWithAction.toExt _ x), Ext.externalProduct_comp_mk₀_left_right,
     Ext.comp_mk₀_id, CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
     HodgePair.exteriorAction_obj_map_comp_exteriorMulPairing]
 
+/-- Pull-backs commute with the cross product: for `α : M ⟶ N` and `β : M' ⟶ N'`, pulling the cross
+product of `x` and `y` back along `α ⊗ β : M ⊗ M' ⟶ N ⊗ N'` is the cross product of the
+pull-backs of `x` along `α` and of `y` along `β`. -/
+theorem hodgeCohomologyPullback_hodgeCohomologyCross
+    {M M' : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}}
+    [(HodgePair.sqZeroExt ⋙ M).HasFlatValues] (α : M ⟶ N) (β : M' ⟶ N')
+    (x : N.HodgeCohomology.{t} a) (y : N'.HodgeCohomology.{t} b) (h : a + b = n) :
+    NatTrans.hodgeCohomologyPullback
+        (((objectwiseTensor _).map α).app M' ≫ ((objectwiseTensor _).obj N).map β) n
+        (hodgeCohomologyCross x y h) =
+      hodgeCohomologyCross (NatTrans.hodgeCohomologyPullback α a x)
+        (NatTrans.hodgeCohomologyPullback β b y) h := by
+  apply (ExtWithAction.toExt _).injective
+  rw [NatTrans.toExt_hodgeCohomologyPullback, toExt_hodgeCohomologyCross,
+    toExt_hodgeCohomologyCross, NatTrans.toExt_hodgeCohomologyPullback,
+    NatTrans.toExt_hodgeCohomologyPullback, Ext.mk₀_comp_mk₀_assoc]
+  -- On a pure tensor `m ⊗ₜ m'` both sides of the square act as `α ⊗ β`; the `eqToHom`s are
+  -- identities, since `objectwiseTensor.comp_obj_obj` holds by `rfl`.
+  exact Ext.mk₀_comp_externalProduct _ _ _ _ _ _
+    (objectwiseTensor.hom_ext (M := HodgePair.sqZeroExt ⋙ M) (N := HodgePair.sqZeroExt ⋙ M')
+      fun _ _ _ ↦ rfl)
+
+/-- The scaling `s_c` of a cross product is the cross product of the scalings: on Hodge pairs it
+precomposes both factors with the scaling `(a, m) ↦ (a, c • m)` of the square-zero extensions. -/
+theorem hodgeCohomologyScale_hodgeCohomologyCross (c : k) (x : N.HodgeCohomology.{t} a)
+    (y : N'.HodgeCohomology.{t} b) (h : a + b = n) :
+    (((objectwiseTensor _).obj N).obj N').hodgeCohomologyScale c n (hodgeCohomologyCross x y h) =
+      hodgeCohomologyCross (N.hodgeCohomologyScale c a x) (N'.hodgeCohomologyScale c b y) h := by
+  apply (ExtWithAction.toExt _).injective
+  rw [toExt_hodgeCohomologyScale, toExt_hodgeCohomologyCross, toExt_hodgeCohomologyCross,
+    toExt_hodgeCohomologyScale, toExt_hodgeCohomologyScale, Ext.mk₀_comp_mk₀_assoc]
+  -- On a pure tensor both sides of the square apply `N` and `N'` to the scaling of the
+  -- square-zero extension; the `eqToHom`s are identities (`objectwiseTensor.comp_obj_obj`).
+  exact Ext.mk₀_comp_externalProduct _ _ _ _ _ _
+    (objectwiseTensor.hom_ext (M := HodgePair.sqZeroExt ⋙ N) (N := HodgePair.sqZeroExt ⋙ N')
+      fun _ _ _ ↦ rfl)
+
 variable (N N') in
 /-- The cross product `H^a_Hdg(N) →ₗ[k] H^b_Hdg(N') →ₗ[k] H^(a+b)_Hdg(N ⊗ N')`, as a `k`-bilinear
 map. -/
-noncomputable def hodgeCrossBilin (h : a + b = n) :
+noncomputable def hodgeCohomologyCrossBilin (h : a + b = n) :
     N.HodgeCohomology.{t} a →ₗ[k] N'.HodgeCohomology.{t} b →ₗ[k]
       (((objectwiseTensor _).obj N).obj N').HodgeCohomology.{t} n :=
-  LinearMap.mk₂ k (fun x y ↦ hodgeCross x y h) (fun x x' y ↦ add_hodgeCross x x' y h)
-    (fun c x y ↦ smul_hodgeCross c x y h) (fun x y y' ↦ hodgeCross_add x y y' h)
-    (fun c x y ↦ hodgeCross_smul c x y h)
+  LinearMap.mk₂ k (fun x y ↦ hodgeCohomologyCross x y h)
+    (fun x x' y ↦ add_hodgeCohomologyCross x x' y h)
+    (fun c x y ↦ smul_hodgeCohomologyCross c x y h) (fun x y y' ↦ hodgeCohomologyCross_add x y y' h)
+    (fun c x y ↦ hodgeCohomologyCross_smul c x y h)
 
-/-- The bilinear map `hodgeCrossBilin N N' h` evaluates to the cross product. -/
+/-- The bilinear map `hodgeCohomologyCrossBilin N N' h` evaluates to the cross product. -/
 @[simp]
-theorem hodgeCrossBilin_apply_apply (h : a + b = n) (x : N.HodgeCohomology.{t} a)
-    (y : N'.HodgeCohomology.{t} b) : hodgeCrossBilin N N' h x y = hodgeCross x y h :=
+theorem hodgeCohomologyCrossBilin_apply_apply (h : a + b = n) (x : N.HodgeCohomology.{t} a)
+    (y : N'.HodgeCohomology.{t} b) :
+    hodgeCohomologyCrossBilin N N' h x y = hodgeCohomologyCross x y h :=
   LinearMap.mk₂_apply ..
 
 end CategoryTheory.Functor
