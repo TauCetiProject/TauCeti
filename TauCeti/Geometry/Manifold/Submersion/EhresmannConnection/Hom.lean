@@ -22,7 +22,8 @@ horizontal lifts of the two connections, the second condition is equivalent to t
 `TauCeti.IsEhresmannConnectionHom.of_mfderiv_horizontalLift`). As `Φ` covers `φ`, its derivative
 also carries vertical vectors to vertical vectors, so it intertwines the projections of the
 splittings `T_x P = D x ⊕ ker (dπ_x)` and `T_y Q = D' y ⊕ ker (dρ_y)` onto their horizontal and
-vertical parts.
+vertical parts. Where the derivative of `Φ` is injective on vertical vectors, a tangent vector with
+horizontal image is therefore horizontal.
 
 The identity is a morphism and morphisms compose, so Ehresmann connections and their morphisms
 form a category. If `Φ` has a differentiable two-sided inverse `Φ'` and `φ` a differentiable left
@@ -48,6 +49,8 @@ holomorphic ones, so the same predicate describes morphisms of holomorphic conne
 * `TauCeti.IsEhresmannConnectionHom.mfderiv_projection` and
   `TauCeti.IsEhresmannConnectionHom.mfderiv_projection_ker`: a morphism intertwines the
   projections onto the horizontal and vertical parts.
+* `TauCeti.IsEhresmannConnectionHom.mem_of_mfderiv_mem`: a morphism whose derivative is injective on
+  the vertical vectors at a point reflects horizontality there.
 * `TauCeti.IsEhresmannConnectionHom.id` and `TauCeti.IsEhresmannConnectionHom.comp`: identities
   and composites of morphisms are morphisms.
 * `TauCeti.IsEhresmannConnectionHom.inverse` and `TauCeti.IsEhresmannConnectionHom.symm`: the
@@ -162,6 +165,17 @@ theorem mfderiv_projection_ker (x : P) (v : TangentSpace I x) :
     hD'.projection_ker_apply,
     h.mfderiv_apply_mfderiv_apply (hD.mdifferentiable x) (hD'.mdifferentiable _)]
 
+/-- **Morphisms injective on vertical vectors reflect horizontality.** If the derivative of a
+morphism `(Φ, φ)` is injective on the vertical space `ker (dπ_x)`, a tangent vector at `x` whose
+image is horizontal is horizontal: its vertical part is carried to the vertical part of the image,
+which vanishes. -/
+theorem mem_of_mfderiv_mem {x : P} (hinj : Set.InjOn (mfderiv I I' Φ x) (mfderiv I J π x).ker)
+    {v : TangentSpace I x} (hv : mfderiv I I' Φ x v ∈ D' (Φ x)) : v ∈ D x := by
+  refine (Submodule.projection_apply_eq_zero_iff (hD.isCompl_ker x).symm).1 <|
+    hinj (Submodule.projection_apply_mem _ _) (zero_mem _) ?_
+  rw [h.mfderiv_projection_ker hD hD', map_zero]
+  exact (Submodule.projection_apply_eq_zero_iff (hD'.isCompl_ker (Φ x)).symm).2 hv
+
 omit h
 
 /-- A covering pair of differentiable maps which intertwines the horizontal lifts,
@@ -229,26 +243,15 @@ theorem inverse [IsManifold I 1 P] [IsManifold I' 1 Q] {n n' : ℕ∞ω}
     conv_rhs => rw [← hr y]
     rw [← Function.comp_apply (f := ρ), h.comp_eq, Function.comp_apply, hφl]
   mfderiv_mem y w hw := by
-    -- With `x = Φ' y`, the derivative `dΦ_x` is injective and maps both `dΦ'_y w` and the
-    -- horizontal lift of `dπ (dΦ'_y w)` to `w`.
+    -- With `x = Φ' y`, the derivative `dΦ_x` is injective and maps `dΦ'_y w` to `w`, which is
+    -- horizontal, so `dΦ'_y w` is horizontal.
     have hw₀ : w ∈ D' (Φ (Φ' y)) := (hr y).symm ▸ hw
     have hinj : Injective (mfderiv I I' Φ (Φ' y)) :=
       mfderiv_injective_of_leftInverse (hΦ' _) (h.mdifferentiable (Φ' y)) hl
     have hw' : mfderiv I I' Φ (Φ' y) (mfderiv I' I Φ' y w) = w := by
       rw [← mfderiv_comp_apply y (h.mdifferentiable _) (hΦ' y), hr.comp_eq_id, mfderiv_id,
         ContinuousLinearMap.id_apply]
-    -- `w` is horizontal, so it is the horizontal lift of `dρ w = dφ (dπ (dΦ'_y w))`.
-    have hρw : mfderiv I' J' ρ (Φ (Φ' y)) w =
-        mfderiv J J' φ (π (Φ' y)) (mfderiv I J π (Φ' y) (mfderiv I' I Φ' y w)) := by
-      rw [← h.mfderiv_apply_mfderiv_apply (hD.mdifferentiable _) (hD'.mdifferentiable _), hw']
-    have hz : mfderiv I' I Φ' y w =
-        hD.horizontalLift (Φ' y) (mfderiv I J π (Φ' y) (mfderiv I' I Φ' y w)) := by
-      apply hinj
-      rw [hw', h.mfderiv_horizontalLift hD hD']
-      exact congrArg Subtype.val ((hD'.eq_horizontalLift_iff
-        (x := Φ (Φ' y)) (w := ⟨w, hw₀⟩)).2 hρw)
-    rw [hz]
-    exact Subtype.prop _
+    exact h.mem_of_mfderiv_mem hD hD' hinj.injOn (by rw [hw']; exact hw₀)
 
 /-- **Isomorphisms of Ehresmann connections.** If a pair of `C^m` diffeomorphisms, `m ≠ 0`, is a
 morphism of Ehresmann connections, then so is the pair of inverse diffeomorphisms. -/
