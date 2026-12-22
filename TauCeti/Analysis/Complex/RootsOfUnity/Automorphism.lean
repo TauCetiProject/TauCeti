@@ -66,6 +66,17 @@ theorem Units.coe_cyclotomicConjugate {N : ℕ} [NeZero N] (d : (ZMod N)ˣ)
   rw [map_pow, map_pow, hσ, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     Classical.choose_spec d.exists_ringEquiv_apply_stdAddChar_one]
 
+/-- On an `N`th root of unity `c`, the cyclotomic conjugate under `ζ_N ↦ ζ_N^d` is `c ^ d`. -/
+theorem Units.coe_cyclotomicConjugate_of_pow_eq_one {N : ℕ} [NeZero N] (d : (ZMod N)ˣ)
+    {c : Subfield.closure {z : ℂ | z ^ N = 1}} (hc : (c : ℂ) ^ N = 1) :
+    (d.cyclotomicConjugate c : ℂ) = (c : ℂ) ^ (d : ZMod N).val := by
+  obtain ⟨σ, hσ⟩ := d.exists_ringEquiv_apply_stdAddChar_one
+  rw [d.coe_cyclotomicConjugate (σ := (σ : ℂ →+* ℂ)) hσ]
+  obtain ⟨i, -, hi⟩ := (ZMod.isPrimitiveRoot_stdAddChar_one N).eq_pow_of_pow_eq_one hc
+  have hd : ZMod.stdAddChar (d : ZMod N) = ZMod.stdAddChar (1 : ZMod N) ^ (d : ZMod N).val := by
+    rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one, ZMod.natCast_zmod_val]
+  rw [← hi, map_pow, RingHom.coe_coe, hσ, hd, ← pow_mul, ← pow_mul, mul_comm]
+
 /-- Only `d = 1` fixes every cyclotomic constant, since `ζ_N ↦ ζ_N^d` fixes `ζ_N` only for
 `d = 1`. -/
 theorem Units.eq_one_of_forall_cyclotomicConjugate_apply_eq {N : ℕ} [NeZero N]
