@@ -29,10 +29,10 @@ left `Γ_V`-invariant, and `f g = ∫_{G_∞} F (z, g) dν(z)` is fixed by a lev
   `Γ_V \ G` as a class sum.
 * `TauCeti.FramedHermitianSpace.classIntegral_eq_relIndex_smul_integral`: the class integral as an
   integral over `Γ_V \ G`.
-* `TauCeti.FramedHermitianSpace.measureReal_univ_cutoffMeasure_of_isEmpty`: for a space of rank
-  zero, `Γ_V \ G` has the volume of `G_∞`.
-* `TauCeti.FramedHermitianSpace.isProbabilityMeasure_cutoffMeasure_of_isEmpty`: this volume is
-  one if `ν` has mass one.
+* `TauCeti.FramedHermitianSpace.cutoffMeasure_univ_of_isEmpty`: for a space of rank zero,
+  `Γ_V \ G` has the volume of `G_∞`, for any measure `ν` on `G_∞`.
+* `TauCeti.FramedHermitianSpace.measureReal_univ_cutoffMeasure_of_isEmpty`: the same for the
+  real-valued volume.
 * `TauCeti.standardGenusMass E n`: the mass `S_{Γ_{I_n,f},K₀}(1)` of the standard genus.
 * `TauCeti.standardGenusMass_pos`: `0 < mass(n)`.
 
@@ -46,11 +46,13 @@ and `standardGenusMass` follows `New.mass` of
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Unitary/Defs.lean
 and `standardGenusMass_pos` follows `New.mass_pos` of `grh/src/Lib/SiegelWeil/Mass.lean` there.
 
-`isProbabilityMeasure_cutoffMeasure_of_isEmpty` is adapted from
+`cutoffMeasure_univ_of_isEmpty` and `measureReal_univ_cutoffMeasure_of_isEmpty` are adapted from
 `New.Rows.integral_one_quotMeasure_of_isEmpty` in
 `src/New/Determinant/Exchange/ExplicitMatching.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
-which descends from grh-lean.
+which descends from grh-lean. The source integrates the constant `1` against a fixed measure of
+mass one at the infinite places; here `ν` is any measure, and the proof identifies the cutoff
+directly.
 -/
 
 public section
@@ -207,32 +209,37 @@ theorem classIntegral_eq_relIndex_smul_integral [Module ℚ W] [CompleteSpace W]
     smul_smul, h_index, inv_natCast_smul_eq ℚ ℝ]
 
 /-- **The volume of the quotient in rank zero.** If `V` has rank zero, then `Γ_V \ G`, with the
-measure `Γ_V.cutoffMeasure (ν × vol)`, has the same volume as `G_∞` with the Haar measure `ν`. All
-the groups are trivial here, but `ν` need not have mass one. -/
-theorem measureReal_univ_cutoffMeasure_of_isEmpty [IsEmpty ι]
-    (ν : Measure (infiniteAdelicUnitaryGroup E s)) [ν.IsHaarMeasure] :
-    (V.rationalPoints.cutoffMeasure (prodHaar E s ν)).real Set.univ = ν.real Set.univ := by
-  obtain rfl : s = 1 := Subsingleton.elim s 1
-  -- A space of rank zero is definite, so the volume is a class sum, with one class of weight one.
-  have : Subsingleton (DoubleCoset.Quotient (V.finiteRationalPoints :
-      Set (finiteAdelicUnitaryGroup E ι)) (integralAdelicUnitaryGroup E ι)) :=
-    Quotient.mk''_surjective.subsingleton
-  let : Unique (DoubleCoset.Quotient (V.finiteRationalPoints :
-      Set (finiteAdelicUnitaryGroup E ι)) (integralAdelicUnitaryGroup E ι)) :=
-    uniqueOfSubsingleton (DoubleCoset.mk _ _ 1)
-  have h := V.integral_cutoffMeasure_eq_doubleCosetClassSum ν (F := fun _ ↦ (1 : ℝ))
-    (f := fun _ ↦ ν.real Set.univ) continuous_const (fun _ _ _ ↦ rfl) (fun _ ↦ by simp)
-    (isUnitaryLevel_integralAdelicUnitaryGroup E ι) fun _ _ ↦ by
-      simp [mem_rightTranslationStabilizer]
-  simpa [doubleCosetClassSum_def, finsum_unique] using h
+measure `Γ_V.cutoffMeasure (ν × vol)`, has the same volume as `G_∞` with the measure `ν`, for any
+measure `ν` on `G_∞`. All the groups are trivial here, so the orbit cutoff is the constant `1` and
+`vol(G_f) = vol(K₀) = 1`. -/
+@[simp]
+theorem cutoffMeasure_univ_of_isEmpty [IsEmpty ι] (ν : Measure (infiniteAdelicUnitaryGroup E s)) :
+    V.rationalPoints.cutoffMeasure (prodHaar E s ν) Set.univ = ν Set.univ := by
+  have hβ : IsOrbitCutoff (count : Measure V.rationalPoints)
+      (fun _ : adelicUnitaryGroup E s ↦ 1) :=
+    isOrbitCutoff_count_iff.2 ⟨measurable_const, fun _ ↦ by
+      rw [tsum_eq_single 1 fun γ hγ ↦ (hγ (Subsingleton.elim γ 1)).elim]⟩
+  have := hβ.hasOrbitCutoff
+  have h_one (g : adelicUnitaryGroup E s) :
+      (count : Measure V.rationalPoints).orbitCutoff g = 1 := by
+    have := (isOrbitCutoff_count_iff.1 (isOrbitCutoff_orbitCutoff (X := adelicUnitaryGroup E s)
+      (count : Measure V.rationalPoints))).2 g
+    rwa [tsum_eq_single 1 fun γ hγ ↦ (hγ (Subsingleton.elim γ 1)).elim, one_smul] at this
+  have h_K₀ : (integralAdelicUnitaryGroup E ι : Set (finiteAdelicUnitaryGroup E ι)) = Set.univ :=
+    Set.eq_univ_of_forall fun k ↦ Subsingleton.elim 1 k ▸ one_mem _
+  rw [Subgroup.cutoffMeasure, cutoffMeasure_def, funext h_one, ← Pi.one_def, withDensity_one,
+    prodHaar_def, map_apply (map_continuous _).measurable MeasurableSet.univ, Set.preimage_univ,
+    ← Set.univ_prod_univ, prod_prod, ← h_K₀,
+    finiteAdelicUnitaryGroup.haar_integralAdelicUnitaryGroup, mul_one]
 
-/-- If `V` has rank zero and `ν` is a Haar probability measure on `G_∞`, then `Γ_V \ G` has volume
-one for the measure `Γ_V.cutoffMeasure (ν × vol)`. -/
-theorem isProbabilityMeasure_cutoffMeasure_of_isEmpty [IsEmpty ι]
-    (ν : Measure (infiniteAdelicUnitaryGroup E s)) [ν.IsHaarMeasure] [IsProbabilityMeasure ν] :
-    IsProbabilityMeasure (V.rationalPoints.cutoffMeasure (prodHaar E s ν)) := by
-  have h := (V.measureReal_univ_cutoffMeasure_of_isEmpty ν).trans probReal_univ
-  exact ⟨(ENNReal.toReal_eq_one_iff _).1 h⟩
+/-- **The real-valued volume of the quotient in rank zero.** If `V` has rank zero, then
+`Γ_V \ G`, with the measure `Γ_V.cutoffMeasure (ν × vol)`, has the same real-valued volume as
+`G_∞` with the measure `ν`; it is one if `ν` is a probability measure. -/
+@[simp]
+theorem measureReal_univ_cutoffMeasure_of_isEmpty [IsEmpty ι]
+    (ν : Measure (infiniteAdelicUnitaryGroup E s)) :
+    (V.rationalPoints.cutoffMeasure (prodHaar E s ν)).real Set.univ = ν.real Set.univ := by
+  rw [measureReal_def, measureReal_def, cutoffMeasure_univ_of_isEmpty]
 
 end FramedHermitianSpace
 
