@@ -28,9 +28,9 @@ central character `χ` exists exactly when `χ` is trivial on `Z(K)`. Only chara
 
 * `TauCeti.AdelicPoints.character_diagonal_eq_one`: the central character of a nonzero left
   `G(K)`-invariant function is trivial on `Z(K)`.
-* `TauCeti.AdelicPoints.exists_ne_zero_hasCentralCharacter_iff`: a character `χ` of `Z(𝔸_K)` is the
-  central character of a nonzero left `G(K)`-invariant function exactly when it is trivial on
-  `Z(K)`.
+* `TauCeti.AdelicPoints.exists_ne_zero_leftInvariant_hasCentralCharacter_iff`: a character `χ` of
+  `Z(𝔸_K)` is the central character of a nonzero left `G(K)`-invariant function exactly when it is
+  trivial on `Z(K)`.
 
 ## References
 
@@ -66,14 +66,14 @@ theorem character_diagonal_eq_one [NoZeroDivisors k]
 
 /-- A character `χ` of `Z(𝔸_K)` is the central character of a nonzero left `G(K)`-invariant function
 on `G(𝔸_K)` exactly when it is trivial on `Z(K)`. -/
-theorem exists_ne_zero_hasCentralCharacter_iff [NoZeroDivisors k] [Nontrivial k] :
+theorem exists_ne_zero_leftInvariant_hasCentralCharacter_iff [NoZeroDivisors k] [Nontrivial k] :
     (∃ f : AdelicPoints R K H → k, f ≠ 0 ∧ (∀ γ g, f (diagonal R K H γ * g) = f g) ∧
         HasCentralCharacter (centerPoints R K H) χ f) ↔
       ∀ (γ : WithConv (H →ₐ[K] K))
         (hγ : γ ∈ quotientPointsSubgroup H (centerDefiningIdeal H) (CommAlgCat.of K K)),
         χ ⟨diagonal R K H γ, (diagonal_mem_centerPoints_iff γ).2 hγ⟩ = 1 := by
   refine ⟨fun ⟨f, h0, hinv, hf⟩ γ hγ ↦ character_diagonal_eq_one hf hinv h0 hγ, fun h ↦ ?_⟩
-  obtain ⟨f, h0, hinv, hf⟩ := (exists_ne_zero_leftInvariant_hasCentralCharacter_iff
+  obtain ⟨f, h0, hinv, hf⟩ := (TauCeti.exists_ne_zero_leftInvariant_hasCentralCharacter_iff
     (k := k) (χ := χ) (Γ := (diagonal R K H).range) (centerPoints_le_center R K H)).2 (by
       rintro ⟨_, hz⟩ ⟨γ, rfl⟩
       exact h γ ((diagonal_mem_centerPoints_iff γ).1 hz))

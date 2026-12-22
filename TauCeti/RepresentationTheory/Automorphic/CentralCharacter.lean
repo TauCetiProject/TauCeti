@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.RepresentationTheory.Coinduced.Level
 
 /-!
 # Functions on a group with a central character
@@ -175,28 +176,28 @@ theorem exists_leftInvariant_hasCentralCharacter {Γ : Subgroup G}
     (hχ : ∀ z : Z, (z : G) ∈ Γ → χ z = 1) :
     ∃ f : G → k, f 1 = 1 ∧ (∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) ∧ HasCentralCharacter Z χ f := by
   classical
-  -- `F` sends `γ z` to `χ z` and vanishes off `Γ Z`.
-  let F : G → k := fun g ↦ if h : ∃ z : Z, g * (z : G)⁻¹ ∈ Γ then (χ h.choose : k) else 0
-  have hF {g : G} (z : Z) (hz : g * (z : G)⁻¹ ∈ Γ) : F g = χ z := by
-    have h : ∃ z : Z, g * (z : G)⁻¹ ∈ Γ := ⟨z, hz⟩
-    have hw : ((z * h.choose⁻¹ : Z) : G) ∈ Γ := by
-      convert Γ.mul_mem (Γ.inv_mem hz) h.choose_spec using 1
-      simp [mul_assoc]
-    have := hχ _ hw
-    rw [map_mul, map_inv, mul_inv_eq_one] at this
-    simp only [F, dite_eq_left h, this]
-  have hF0 {g : G} (h : ¬∃ z : Z, g * (z : G)⁻¹ ∈ Γ) : F g = 0 := dite_eq_right h
-  refine ⟨F, by simpa using hF (g := 1) 1 (by simp), fun γ hγ g ↦ ?_, fun z g ↦ ?_⟩
-  · by_cases h : ∃ z : Z, g * (z : G)⁻¹ ∈ Γ
-    · obtain ⟨z, hz⟩ := h
-      rw [hF z hz, hF z (by simpa [mul_assoc] using Γ.mul_mem hγ hz)]
-    · rw [hF0 h, hF0 fun ⟨z, hz⟩ ↦ h ⟨z, by simpa [mul_assoc] using Γ.mul_mem (Γ.inv_mem hγ) hz⟩]
-  · by_cases h : ∃ w : Z, g * (w : G)⁻¹ ∈ Γ
-    · obtain ⟨w, hw⟩ := h
-      rw [hF w hw, hF (w * z) (by simpa [mul_assoc] using hw), map_mul, Units.val_mul, mul_comm]
-    · have h' : ¬∃ w : Z, g * z * (w : G)⁻¹ ∈ Γ := fun ⟨w, hw⟩ ↦ h ⟨w * z⁻¹, by
-        simpa [mul_assoc] using hw⟩
-      rw [hF0 h, mul_zero, hF0 h']
+  -- Coinduce the trivial representation of `Γ` at character level `χ`, prescribing the value `1`
+  -- on the double coset `Γ Z` of the identity and `0` on the others.
+  let q₁ := DoubleCoset.mk Γ.subtype.range Z 1
+  let c := Function.update (fun q ↦ q.out) q₁ 1
+  have hc₁ : c q₁ = 1 := Function.update_self ..
+  have hc (q) : DoubleCoset.mk Γ.subtype.range Z (c q) = q := by
+    by_cases hq : q = q₁
+    · rw [hq, hc₁]
+    · rw [show c q = q.out from Function.update_of_ne hq .., DoubleCoset.out_eq']
+  obtain ⟨F, hF⟩ := (Representation.mem_range_weightSpaceCoindEval_iff
+    (Representation.trivial k Γ k) Γ.subtype ((Units.coeHom k).comp χ) hc
+    (m := Pi.single q₁ 1)).2 fun q γ z h ↦ by
+      by_cases hq : q = q₁
+      · -- Here `γ z = 1`, so `z = γ⁻¹` lies in `Γ ∩ Z`.
+        rw [hq, hc₁, mul_one, Subgroup.coe_subtype] at h
+        simp [hχ z (eq_inv_of_mul_eq_one_right h ▸ Γ.inv_mem γ.property)]
+      · rw [Pi.single_eq_of_ne hq, map_zero, smul_zero]
+  have h1 := congrFun hF q₁
+  rw [Representation.weightSpaceCoindEval_apply, hc₁, Pi.single_eq_same] at h1
+  refine ⟨F.val.val, h1, fun γ hγ g ↦ Representation.mem_coindV.1 F.val.property ⟨γ, hγ⟩ g,
+    fun z g ↦ ?_⟩
+  simpa using Representation.mem_weightSpace_coind_comp_subtype_iff.1 F.property z g
 
 end CommSemiring
 
