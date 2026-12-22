@@ -468,12 +468,16 @@ theorem exists_col_mem_insert_zero_and_span_range_col_eq [Finite n] (S : Set (n 
     · obtain ⟨a, rfl⟩ := hj
       simp [v, f.injective.extend_apply]
     · simp [v, Function.extend_apply' _ _ _ hj]
-  refine ⟨of fun i j ↦ v j i, fun j ↦ Set.insert_subset_insert hbS (hv j), ?_⟩
-  rw [← hspan]
+  have hcol : (of fun i j ↦ v j i).col = v := by
+    ext j i
+    rw [col_apply, of_apply]
+  refine ⟨of fun i j ↦ v j i, ?_, ?_⟩
+  · rw [hcol]
+    exact fun j ↦ Set.insert_subset_insert hbS (hv j)
+  rw [hcol, ← hspan]
   refine le_antisymm ?_ (Submodule.span_mono fun x hx ↦ ⟨f ⟨x, hx⟩, ?_⟩)
-  · exact (Submodule.span_mono (Set.range_subset_iff.2 fun j ↦ hv j)).trans_eq
-      (Submodule.span_insert_zero)
-  · exact funext fun i ↦ congrFun (f.injective.extend_apply Subtype.val 0 ⟨x, hx⟩) i
+  · exact (Submodule.span_mono (Set.range_subset_iff.2 hv)).trans_eq Submodule.span_insert_zero
+  · exact f.injective.extend_apply Subtype.val 0 ⟨x, hx⟩
 
 end Field
 

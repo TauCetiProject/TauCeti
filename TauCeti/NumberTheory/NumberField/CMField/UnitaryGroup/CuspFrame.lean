@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.Range
 A cusp frame of a framed Hermitian space with Gram matrix `J` is a pair of square matrices `X`
 and `Y` of lattice vectors whose columns span a nonzero totally isotropic subspace `A` and its
 orthogonal complement `A^⊥`. In matrix terms, `Xᴴ J X = 0`, `Xᴴ J Y = 0` and
-`Y * e + b * (Xᴴ * J) = 1` for some matrices `e` and `b`; the last identity says that the kernel of
+`Y * e + f * (Xᴴ * J) = 1` for some matrices `e` and `f`; the last identity says that the kernel of
 `Xᴴ J`, which is `A^⊥`, lies in the column space of `Y`. These are the hypotheses under which
 rational points cover the adelic unipotent radical of `A`, up to a small box.
 
@@ -23,16 +23,19 @@ The isotropic subspace comes from `FramedHermitianSpace.exists_short_isotropic_s
 spans `A` and `A^⊥` by lattice vectors of lengths at most `r ≤ R` with `r * R < δ`. Their columns
 are chosen among the spanning vectors, padded with zero columns
 (`Matrix.exists_col_mem_insert_zero_and_span_range_col_eq`), and `e`, `b` come from an inner
-inverse of `Xᴴ J` (`Matrix.exists_mul_add_mul_eq_one_of_ker_le_range`).
+inverse of `Xᴴ J` (`Matrix.exists_mul_add_mul_eq_one_of_ker_le_range`). Tau Ceti has no
+structure for cusp frames; the statement lists the conditions.
 
 ## Main results
 
+* `FramedHermitianSpace.conjTranspose_mul_gram_mul_apply`: the entries of `Xᴴ J Y` are the
+  pairings of the columns.
 * `FramedHermitianSpace.ker_mulVecLin_conjTranspose_mul_gram`: the kernel of `Xᴴ J` is the
   orthogonal complement of the column space of `X`.
 * `FramedHermitianSpace.exists_col_mem_lattice_and_span_range_col_eq`: a subspace spanned by short
   lattice vectors is the column space of a square matrix of short lattice vectors.
-* `FramedHermitianSpace.exists_cuspFrame`: a short lattice basis gives a cusp frame `X`, `Y`
-  with `X ≠ 0`, columns of lengths at most `r` and `R`, `r ≤ R` and `r * R < δ`.
+* `FramedHermitianSpace.exists_short_isotropic_matrix`: a short lattice basis gives a cusp frame
+  `X`, `Y` with `X ≠ 0`, columns of lengths at most `r` and `R`, `r ≤ R` and `r * R < δ`.
 
 ## Attribution
 
@@ -52,27 +55,23 @@ namespace TauCeti.FramedHermitianSpace
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
+/-- The entry `(i, j)` of `Xᴴ J Y` is the pairing of the column `i` of `X` with the column `j`
+of `Y`. -/
+theorem conjTranspose_mul_gram_mul_apply {κ κ' : Type*} (X : Matrix ι κ E) (Y : Matrix ι κ' E)
+    (i : κ) (j : κ') : (Xᴴ * (V.gram * Y)) i j = V.gramForm (X.col i) (Y.col j) := by
+  rw [gramForm_apply, Matrix.mul_apply]
+  simp only [conjTranspose_apply, Matrix.mul_apply, dotProduct, mulVec, col_apply, Pi.star_apply]
+
 /-- The kernel of `Xᴴ J` is the orthogonal complement of the column space of `X`. -/
-theorem ker_mulVecLin_conjTranspose_mul_gram (X : Matrix ι ι E) :
+theorem ker_mulVecLin_conjTranspose_mul_gram {κ : Type*} (X : Matrix ι κ E) :
     LinearMap.ker (Xᴴ * V.gram).mulVecLin =
       (span E (Set.range X.col)).orthogonalBilin V.gramForm := by
   ext v
-  have hXv : (Xᴴ * V.gram) *ᵥ v = fun i ↦ V.gramForm (X.col i) v := by
-    rw [← mulVec_mulVec]
-    ext i
-    rw [gramForm_apply]
-    rfl
-  rw [LinearMap.mem_ker, mulVecLin_apply, hXv, mem_orthogonalBilin]
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ funext fun i ↦ h _ (subset_span ⟨i, rfl⟩)⟩
-  induction hx using span_induction with
-  | mem x hx => obtain ⟨i, rfl⟩ := hx; exact congrFun h i
-  | zero => rw [gramForm_apply, star_zero, zero_dotProduct]
-  | add x y _ _ hx hy =>
-    simp only [gramForm_apply] at hx hy ⊢
-    rw [star_add, add_dotProduct, hx, hy, add_zero]
-  | smul c x _ hx =>
-    simp only [gramForm_apply] at hx ⊢
-    rw [star_smul, smul_dotProduct, hx, smul_zero]
+  rw [LinearMap.mem_ker, mulVecLin_apply, mem_orthogonalBilin_span, Set.forall_mem_range,
+    funext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [← mulVec_mulVec, Pi.zero_apply, gramForm_apply]
+  simp [mulVec, dotProduct]
 
 /-- A nonzero subspace `C` spanned by lattice vectors of length at most `t` is the column space of
 a square matrix whose columns are lattice vectors in `C` of length at most `t`. -/
@@ -98,42 +97,38 @@ theorem exists_col_mem_lattice_and_span_range_col_eq {C : Submodule E (ι → E)
   · exact h.2.2
 
 /-- If a rational lattice basis `b` of size `n + 2` is ordered by length `ℓ`, and
-`(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < δ ^ (n + 3)` with `0 ≤ δ ≤ 1`, there is a cusp frame of size
-`δ`: square matrices `X ≠ 0` and `Y` of lattice vectors with `Xᴴ J X = 0`, `Xᴴ J Y = 0` and
-`Y * e + b * (Xᴴ * J) = 1` for some `e` and `b`, the columns of `X` of length at most `r` and those
-of `Y` of length at most `R`, where `r ≤ R` and `r * R < δ`. -/
-theorem exists_cuspFrame {n : ℕ} (b : Basis (Fin (n + 2)) E (ι → E))
+`(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < δ ^ (n + 3)` with `0 ≤ δ ≤ 1`, there are square matrices `X ≠ 0`
+and `Y` of lattice vectors with `Xᴴ J X = 0`, `Xᴴ J Y = 0` and `Y * e + f * (Xᴴ * J) = 1` for some
+matrices `e` and `f`, the columns of `X` of length at most `r` and those of `Y` of length at most
+`R`, where `r ≤ R` and `r * R < δ`. -/
+theorem exists_short_isotropic_matrix {n : ℕ} (b : Basis (Fin (n + 2)) E (ι → E))
     (hb : ∀ i, b i ∈ V.lattice) (hs : Monotone (V.vectorLength ∘ b))
     {δ : ℝ} (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1)
     (hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 < δ ^ (n + 3)) :
-    ∃ (X Y e b : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * (V.gram * X) = 0 ∧
-      Xᴴ * (V.gram * Y) = 0 ∧ Y * e + b * (Xᴴ * V.gram) = 1 ∧
+    ∃ (X Y e f : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * (V.gram * X) = 0 ∧
+      Xᴴ * (V.gram * Y) = 0 ∧ Y * e + f * (Xᴴ * V.gram) = 1 ∧
       (∀ j, X.col j ∈ V.lattice) ∧ (∀ j, Y.col j ∈ V.lattice) ∧
       (∀ j, V.vectorLength (X.col j) ≤ r) ∧ (∀ j, V.vectorLength (Y.col j) ≤ R) ∧
       r ≤ R ∧ r * R < δ := by
   obtain ⟨A, r, R, hA, hAA, hrR, hrRδ, hXspan, hYspan⟩ :=
     V.exists_short_isotropic_subspace b hb hs hδ hδ₁ hsmall
   set B := A.orthogonalBilin V.gramForm
-  have hform (X Y : Matrix ι ι E) (i j : ι) :
-      (Xᴴ * (V.gram * Y)) i j = V.gramForm (X.col i) (Y.col j) := by
-    rw [gramForm_apply]
-    rfl
   obtain ⟨X, hXA, hXL, hXr, hXs⟩ := V.exists_col_mem_lattice_and_span_range_col_eq hXspan hA
   have hB0 : B ≠ ⊥ := fun h ↦ hA (eq_bot_iff.2 (hAA.trans h.le))
   obtain ⟨Y, hYB, hYL, hYR, hYs⟩ := V.exists_col_mem_lattice_and_span_range_col_eq hYspan hB0
-  obtain ⟨e, b', h_split⟩ := exists_mul_add_mul_eq_one_of_ker_le_range (x := Xᴴ * V.gram)
+  obtain ⟨e, f, h_split⟩ := exists_mul_add_mul_eq_one_of_ker_le_range (x := Xᴴ * V.gram)
     (y := Y) (by rw [ker_mulVecLin_conjTranspose_mul_gram, hXs, range_mulVecLin, hYs])
-  refine ⟨X, Y, e, b', r, R, ?_, ?_, ?_, h_split, hXL, hYL, hXr, hYR, hrR, hrRδ⟩
+  refine ⟨X, Y, e, f, r, R, ?_, ?_, ?_, h_split, hXL, hYL, hXr, hYR, hrR, hrRδ⟩
   · rintro rfl
     refine hA ?_
     rw [← hXs, span_eq_bot]
     rintro _ ⟨j, rfl⟩
-    rfl
+    simp
   · ext i j
-    rw [hform]
+    rw [conjTranspose_mul_gram_mul_apply]
     exact hAA (hXA j) _ (hXA i)
   · ext i j
-    rw [hform]
+    rw [conjTranspose_mul_gram_mul_apply]
     exact hYB j _ (hXA i)
 
 end TauCeti.FramedHermitianSpace

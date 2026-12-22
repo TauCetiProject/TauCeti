@@ -125,8 +125,8 @@ theorem exists_mul_add_mul_eq_one_of_ker_le_range [Fintype l] [DecidableEq n] {x
   obtain ⟨b, hb⟩ := x.exists_mul_mul_eq_self
   obtain ⟨e, he⟩ : ∃ e : Matrix l n K, y * e = 1 - b * x := by
     refine exists_mul_eq_of_range_le fun j ↦ h ?_
-    rw [← range_mulVecLin_one_sub_mul_of_mul_mul_eq_self hb, range_mulVecLin]
-    exact Submodule.subset_span ⟨j, rfl⟩
+    rw [← range_mulVecLin_one_sub_mul_of_mul_mul_eq_self hb]
+    exact col_mem_range_mulVecLin _ j
   exact ⟨e, b, by rw [he, sub_add_cancel]⟩
 
 end Field
