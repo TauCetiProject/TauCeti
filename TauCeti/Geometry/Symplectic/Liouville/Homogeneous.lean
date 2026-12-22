@@ -269,17 +269,10 @@ theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq
       (α - 1) • σ.hamiltonianVectorField F x := by
   obtain ⟨K, hK, hKF⟩ := isHomogeneousAtInfinity_iff_exists_isCompact.1 hFZ
   filter_upwards [hK.compl_mem_cocompact, hZ, hF] with x hx hZx hFx
-  -- The Hamiltonian vector field of a function `C²` at `x` is `C¹` at `x`.
-  have hX : MDifferentiableAt I I.tangent
-      (fun y ↦ (σ.hamiltonianVectorField F y : TangentBundle I M)) x := by
-    have hF' : ContMDiffAt I 𝓘(ℝ) (1 + 1) F x := by norm_num [hFx]
-    simp only [SmoothTwoForm.hamiltonianVectorField_def]
-    exact (((SmoothTwoForm.contMDiffAt_inverse_flat (hflat x)).of_le
-      (by simp : (1 : WithTop ℕ∞) ≤ ∞)).clm_bundle_apply
-        hF'.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
   exact SmoothTwoForm.mlieBracket_hamiltonianVectorField_eq_sub_one_smul_of_isInvertible hflat
     (congrFun (isLiouvilleVectorField_iff.1 hZσ) x)
-    (eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hx) hKF) hFx hZx hX
+    (eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hx) hKF) hFx hZx
+    (SmoothTwoForm.mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hflat x) hFx)
 
 /-- **Liouville fields and Hamiltonians homogeneous at infinity**, for a nondegenerate form on a
 finite-dimensional Hausdorff manifold. If `L_Z σ = σ` and `F` is homogeneous of degree `α` at
