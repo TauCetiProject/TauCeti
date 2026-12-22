@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Analysis.Sobolev.Trace.Cube
@@ -73,7 +72,7 @@ that for almost every `ω`, at every `x` in the ball of radius `ρ` at `x₀` an
 words of length at most `|D|`, then for `0 < ε` with `ε |D| < ρ`,
 `∫ ‖f [] x₀ ω‖² dω ≤ (2 / ε * (1 + (ε |L| Λ) ^ 2)) ^ |D| * K`. -/
 theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [MeasurableSpace Ω]
-    {σ : Measure Ω} [SFinite σ] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {σ : Measure Ω} [SFinite σ] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [Fintype L] [Fintype D]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V]
     {ν : Measure V}
@@ -110,9 +109,12 @@ theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [Measu
     filter_upwards [hderiv] with ω hω i hi d z t hzt
     obtain ⟨f', hf', hle⟩ := hω i hi _ hzt d
     refine ⟨f', ?_, hle⟩
-    have h := HasDerivAt.comp_sub_const (f := fun r : ℝ ↦ f i (T (update z d t) + r • b d) ω) t t
-      (by simpa using hf')
-    simpa only [← hline z d t] using h
+    have h0 : HasDerivAt (fun r : ℝ ↦ f i (T (update z d t) + r • b d) ω) f' (t - t) := by
+      simpa using hf'
+    have h := (h0.hasFDerivAt.comp (f := fun r : ℝ ↦ r - t) t (hasFDerivAt_sub_const t)).hasDerivAt
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, one_smul] at h
+    simpa only [Function.comp_def, ← hline z d t] using h
   have hupdate {z : D → ℝ} (hz : z ∈ Icc (0 : D → ℝ) fun j ↦ (0 : D → ℝ) j + ε) (d : D) {t : ℝ}
       (ht : t ∈ Icc ((0 : D → ℝ) d) ((0 : D → ℝ) d + ε)) : T (update z d t) ∈ ball x₀ ρ :=
     hcube ⟨le_update_iff.2 ⟨ht.1, fun j _ ↦ hz.1 j⟩, update_le_iff.2 ⟨ht.2, fun j _ ↦ hz.2 j⟩⟩
@@ -123,7 +125,7 @@ theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [Measu
   · filter_upwards [hderiv'] with ω hω i hi d z hz
     refine ⟨fun t ht ↦ ?_, fun t ht ↦ hω i hi d z t (hupdate hz d (Ioo_subset_Icc_self ht))⟩
     obtain ⟨f', hf', -⟩ := hω i hi d z t (hupdate hz d ht)
-    exact hf'.continuousAt.continuousWithinAt
+    exact hf'.hasFDerivAt.continuousAt.continuousWithinAt
   · have hg : Measurable fun x ↦ ∫⁻ ω, ‖f i x ω‖ₑ ^ 2 ∂σ :=
       ((hmeas i hi).eNorm.pow_const 2).lintegral_prod_right'
     calc
