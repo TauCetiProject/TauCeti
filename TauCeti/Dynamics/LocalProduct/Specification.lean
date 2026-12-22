@@ -34,8 +34,8 @@ orbits of bounded length, and mixing gives them in every large length. For a per
 uniqueness of the shadowing point makes it periodic.
 
 Bowen states the second result for *C-dense* basic sets, those in which the unstable set of every
-periodic point is dense. `Homeomorph.isTopologicallyMixing_of_dense_unstable` shows that this
-condition implies mixing.
+periodic point is dense. This condition implies mixing, by
+`Homeomorph.isTopologicallyMixing_of_dense_unstable`.
 
 ## Main results
 
@@ -47,8 +47,6 @@ condition implies mixing.
   mixing homeomorphisms.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isPeriodicPt_forall_dist_zpow_lt`: Bowen's
   specification property, with periodic shadowing points.
-* `Homeomorph.isTopologicallyMixing_of_dense_unstable`: a homeomorphism with dense periodic points
-  whose unstable sets are all dense is topologically mixing.
 
 ## References
 
@@ -64,43 +62,6 @@ open Function Set Filter TauCeti
 open scoped Topology
 
 namespace Homeomorph
-
-/-- If the periodic points of `f` are dense, and the unstable set of every periodic point is dense,
-then `f` is topologically mixing. The second condition is Bowen's *C-density*. -/
-theorem isTopologicallyMixing_of_dense_unstable {X : Type*} [PseudoMetricSpace X] {f : X ≃ₜ X}
-    (hd : Dense (periodicPts f))
-    (hu : ∀ p ∈ periodicPts f,
-      Dense {y | Tendsto (fun n ↦ dist (f.symm^[n] y) (f.symm^[n] p)) atTop (𝓝 0)}) :
-    IsTopologicallyMixing f := by
-  refine isTopologicallyMixing_iff.2 fun U V hU hUne hV hVne ↦ ?_
-  obtain ⟨p, hpU, hp⟩ := hd.inter_open_nonempty U hU hUne
-  obtain ⟨Q, hQ, hpQ⟩ := hp
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hU p hpU
-  -- for each residue `j` mod `Q`, a point of the unstable set of `p` that `f^[j]` maps into `V`
-  have hy (j : ℕ) : ∃ y, Tendsto (fun n ↦ dist (f.symm^[n] y) (f.symm^[n] p)) atTop (𝓝 0) ∧
-      f^[j] y ∈ V := by
-    obtain ⟨v, hv⟩ := hVne
-    obtain ⟨y, hyV, hy⟩ := (hu p ⟨Q, hQ, hpQ⟩).inter_open_nonempty (f^[j] ⁻¹' V)
-      (hV.preimage (f.continuous.iterate j)) ⟨f.symm^[j] v, by
-        rwa [mem_preimage, LeftInverse.iterate f.apply_symm_apply j v]⟩
-    exact ⟨y, hy, hyV⟩
-  choose y hy hyV using hy
-  have hpQ' : IsPeriodicPt f.symm Q p := by
-    have h := LeftInverse.iterate f.symm_apply_apply Q p
-    rwa [hpQ.eq] at h
-  have hlarge : ∀ᶠ n in atTop, ∀ j ∈ Finset.range Q,
-      dist (f.symm^[n] (y j)) (f.symm^[n] p) < r :=
-    (Finset.eventually_all _).2 fun j _ ↦ (hy j).eventually_lt_const hr
-  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hlarge
-  refine eventually_atTop.2 ⟨n₀ + Q, fun n hn ↦ ?_⟩
-  have hj := Nat.mod_lt n hQ
-  have hdiv : n % Q + Q * (n / Q) = n := Nat.mod_add_div n Q
-  refine ⟨f^[n] (f.symm^[Q * (n / Q)] (y (n % Q))), ⟨_, hball ?_, rfl⟩, ?_⟩
-  · have h := hn₀ (Q * (n / Q)) (by omega) (n % Q) (Finset.mem_range.2 hj)
-    rwa [(hpQ'.mul_const (n / Q)).eq] at h
-  · rw [← hdiv, iterate_add_apply, hdiv,
-      LeftInverse.iterate f.apply_symm_apply (Q * (n / Q)) _]
-    exact hyV _
 
 namespace HasHyperbolicLocalProductStructure
 
@@ -120,7 +81,7 @@ private theorem exists_shadowing_of_transitions (hf : f.HasHyperbolicLocalProduc
     (CompactSpace.uniformContinuous_of_continuous f.continuous) (half_pos hε)
   refine ⟨α / 2, half_pos hα, fun S hS k x length ↦ ?_⟩
   obtain ⟨ξ, start, hξ, h0, hstep, hseg⟩ := exists_pseudoOrbit_of_transitions (half_pos hα)
-    (fun _ ↦ hS) (fun i ↦ x (Fin.ofNat (k + 1) i)) (fun i ↦ length (Fin.ofNat (k + 1) i)) k
+    (k := k) (fun _ _ ↦ hS) (fun i ↦ x (Fin.ofNat (k + 1) i)) (fun i ↦ length (Fin.ofNat (k + 1) i))
   have hval (i : Fin (k + 1)) : Fin.ofNat (k + 1) i.val = i := Fin.ofNat_val_eq_self i
   rw [mul_div_cancel₀ α two_ne_zero] at hξ
   obtain ⟨y, hy⟩ := h ξ (∑ i, (start i.val + length i)) fun n _ ↦ hξ n
@@ -176,33 +137,6 @@ theorem hasStrongSpecification [Nonempty X] (hf : f.HasHyperbolicLocalProductStr
     obtain ⟨n, rfl, hj⟩ := hstep i j hij
     exact hj
 
-/-- A pseudo-orbit that returns to its starting point at the time `P > 0` is shadowed by a point
-with `f^[P] y = y`. -/
-private theorem exists_isPeriodicPt_shadowing (hf : f.HasHyperbolicLocalProductStructure)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ α > 0, ∀ (ξ : ℕ → X) (P : ℕ), 0 < P → (∀ t, dist (f (ξ t)) (ξ (t + 1)) < α) →
-      ξ P = ξ 0 → ∃ y, IsPeriodicPt f P y ∧ ∀ t < P, dist (f^[t] y) (ξ t) < ε := by
-  obtain ⟨δ, hδ, hexp⟩ := hf.exists_isExpansive
-  obtain ⟨α, hα, h⟩ := hf.existsUnique_forall_dist_zpow_le hexp
-    (lt_min (half_pos hδ) (half_pos hε)) (by linarith [min_le_left (δ / 2) (ε / 2)])
-  refine ⟨α, hα, fun ξ P hP hξ hP0 ↦ ?_⟩
-  have hP' : (0 : ℤ) < P := by exact_mod_cast hP
-  obtain ⟨y, hy, huniq⟩ := h (fun n ↦ ξ (n % P).toNat) fun n ↦ by
-    have h₀ := Int.emod_nonneg n hP'.ne'
-    have h₁ := Int.emod_lt_of_pos n hP'
-    have hsucc : (n + 1) % (P : ℤ) = (n % (P : ℤ) + 1) % P := by simp [Int.add_emod]
-    have hlt := hξ (n % P).toNat
-    rcases (show n % (P : ℤ) + 1 < P ∨ n % (P : ℤ) + 1 = P by omega) with hn | hn
-    · rwa [hsucc, Int.emod_eq_of_lt (by omega) hn, Int.toNat_add h₀ zero_le_one]
-    · rw [show (n % (P : ℤ)).toNat + 1 = P by omega, hP0] at hlt
-      rwa [hsucc, hn, Int.emod_self]
-  refine ⟨y, huniq _ fun n ↦ ?_, fun t ht ↦ ?_⟩
-  · have := hy (n + P)
-    rwa [Int.add_emod_right, ← zpow_iterate_apply] at this
-  · have := hy t
-    rw [zpow_natCast, coe_pow, Int.emod_eq_of_lt (by omega) (by omega), Int.toNat_natCast] at this
-    exact this.trans_lt ((min_le_right _ _).trans_lt (half_lt_self hε))
-
 /-- If each interval `[A i, B i]`, `i ≤ k`, is nonempty and ends before `A (i + 1)`, then it ends
 before all later `A j`. -/
 private theorem lt_of_segments {k M : ℕ} {A B : ℕ → ℤ} (hAB : ∀ i ≤ k, A i ≤ B i)
@@ -226,46 +160,42 @@ private theorem exists_isPeriodicPt_of_segments (hf : f.HasHyperbolicLocalProduc
       (∀ i ≤ k, B i + M < A (i + 1)) → z (k + 1) = z 0 →
         ∃ y, IsPeriodicPt f (A (k + 1) - A 0).toNat y ∧ ∀ i ≤ k, ∀ t : ℕ, A i + t ≤ B i →
           dist (f^[(A i - A 0).toNat + t] y) (f^[t] (z i)) < ε := by
-  obtain ⟨α, hα, hshadow⟩ := hf.exists_isPeriodicPt_shadowing hε
+  obtain ⟨α, hα, hshadow⟩ := hf.exists_isPeriodicPt_forall_dist_iterate_le_of_apply_eq (half_pos hε)
   obtain ⟨M, hM⟩ := eventually_atTop.1 (hmix.eventually_orbit_transitions (half_pos hα))
   refine ⟨M, fun k z A B hAB hBA hz ↦ ?_⟩
   have hBlast (i : ℕ) (hi : i ≤ k) : B i < A (k + 1) :=
     lt_of_segments hAB hBA i (k + 1) (by omega) le_rfl
   -- glue the segments with the prescribed gaps
   obtain ⟨ξ, start, hξ, h0, hstep, hseg⟩ := exists_pseudoOrbit_of_transitions (half_pos hα)
-    (S := fun i ↦ {n | i ≤ k → (n : ℤ) = A (i + 1) - B i - 1})
-    (fun i u v ↦ by
-      by_cases hi : i ≤ k
-      · have := hBA i hi
-        exact ⟨(A (i + 1) - B i - 1).toNat, fun _ ↦ Int.toNat_of_nonneg (by omega),
-          hM _ (by omega) u v⟩
-      · exact ⟨M, fun h ↦ absurd h hi, hM M le_rfl u v⟩)
-    z (fun i ↦ if i ≤ k then (B i - A i + 1).toNat else 1) (k + 1)
+    (S := fun i ↦ {n | (n : ℤ) = A (i + 1) - B i - 1}) (k := k + 1)
+    (fun i hi u v ↦ by
+      have := hBA i (by omega)
+      exact ⟨(A (i + 1) - B i - 1).toNat, Int.toNat_of_nonneg (by omega), hM _ (by omega) u v⟩)
+    z (fun i ↦ if i ≤ k then (B i - A i + 1).toNat else 1)
   rw [mul_div_cancel₀ α two_ne_zero] at hξ
   have hstart (i : ℕ) (hi : i ≤ k + 1) : (start i : ℤ) = A i - A 0 := by
     induction i with
     | zero => simp [h0]
     | succ i ih =>
       obtain ⟨n, hn, h⟩ := hstep i hi
-      have hn : (n : ℤ) = A (i + 1) - B i - 1 := hn (by omega)
+      have hn : (n : ℤ) = A (i + 1) - B i - 1 := hn
       have := hAB i (by omega)
       have := ih (by omega)
       rw [h, ite_eq_left (by omega)]
       omega
   have hlast := hstart (k + 1) le_rfl
   have hAB0 := hAB 0 (Nat.zero_le k)
-  have hB0 := hBlast 0 (Nat.zero_le k)
   have hzero : ξ (start (k + 1)) = ξ 0 := by
     have h₁ := hseg (k + 1) le_rfl 0 (by simp)
     have h₂ := hseg 0 (Nat.zero_le _) 0 (by rw [ite_eq_left (Nat.zero_le k)]; omega)
     rw [add_zero, iterate_zero, id_eq] at h₁ h₂
     rw [h₁, hz, ← h₂, h0]
-  obtain ⟨y, hyP, hy⟩ := hshadow ξ (start (k + 1)) (by omega) hξ hzero
+  obtain ⟨y, hyP, hy⟩ := hshadow ξ (start (k + 1)) (fun t _ ↦ hξ t) hzero
   refine ⟨y, by rwa [← hlast, Int.toNat_natCast], fun i hi t ht ↦ ?_⟩
   have hsi := hstart i (by omega)
   have := hBlast i hi
   rw [← hsi, Int.toNat_natCast, ← hseg i (by omega) t (by rw [ite_eq_left hi]; omega)]
-  exact hy _ (by omega)
+  exact (hy _ (by omega)).trans_lt (half_lt_self hε)
 
 /-- **Bowen's specification property.** Let `f` be a topologically mixing homeomorphism of a compact
 metric space with hyperbolic local product structure. For every `ε > 0` there is `M` such that for

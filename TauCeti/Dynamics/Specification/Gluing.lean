@@ -17,9 +17,9 @@ small for all `t`. With a shadowing lemma this gives specification properties.
 
 ## Main results
 
-* `TauCeti.exists_pseudoOrbit_of_transitions`: if for every `i` any two points are connected, up to
-  `α`, by an orbit segment whose length lies in the set `S i`, then any sequence of orbit segments
-  is glued into a `2 α`-pseudo-orbit in which the gap after the `i`-th segment lies in `S i`.
+* `TauCeti.exists_pseudoOrbit_of_transitions`: if for every `i < k` any two points are connected, up
+  to `α`, by an orbit segment whose length lies in the set `S i`, then `k + 1` orbit segments are
+  glued into a `2 α`-pseudo-orbit in which the gap after the `i`-th segment lies in `S i`.
 -/
 
 public section
@@ -70,14 +70,14 @@ private theorem exists_splice (hα : 0 < α) {ξ : ℕ → X}
       rw [← add_assoc, h₃ r, add_assoc _ r 1, h₃ (r + 1), iterate_succ_apply', dist_self]
       linarith
 
-/-- **Gluing orbit segments.** Suppose that for every `i` any two points `u` and `z` are connected,
-up to `α`, by an orbit segment with a length in `S i`. Let the segments
+/-- **Gluing orbit segments.** Suppose that for every `i < k` any two points `u` and `z` are
+connected, up to `α`, by an orbit segment with a length in `S i`. Let the segments
 `x i, …, f^[length i - 1] (x i)`, `i ≤ k`, be given. Then there are a `2 α`-pseudo-orbit `ξ` of `f`
 and start times `start i`, with `start 0 = 0` and `start (i + 1) - (start i + length i) ∈ S i`,
 such that `ξ` runs through the `i`-th segment from the time `start i` on. -/
-theorem exists_pseudoOrbit_of_transitions (hα : 0 < α) {S : ℕ → Set ℕ}
-    (hS : ∀ i, ∀ u z : X, ∃ n ∈ S i, ∃ w, dist w u < α ∧ dist (f^[n] w) z < α)
-    (x : ℕ → X) (length : ℕ → ℕ) (k : ℕ) :
+theorem exists_pseudoOrbit_of_transitions (hα : 0 < α) {S : ℕ → Set ℕ} {k : ℕ}
+    (hS : ∀ i < k, ∀ u z : X, ∃ n ∈ S i, ∃ w, dist w u < α ∧ dist (f^[n] w) z < α)
+    (x : ℕ → X) (length : ℕ → ℕ) :
     ∃ (ξ : ℕ → X) (start : ℕ → ℕ), (∀ t, dist (f (ξ t)) (ξ (t + 1)) < 2 * α) ∧ start 0 = 0 ∧
       (∀ i < k, ∃ n ∈ S i, start (i + 1) = start i + length i + n) ∧
       ∀ i ≤ k, ∀ t < length i, ξ (start i + t) = f^[t] (x i) := by
@@ -97,9 +97,9 @@ theorem exists_pseudoOrbit_of_transitions (hα : 0 < α) {S : ℕ → Set ℕ}
     · rw [Nat.le_zero.1 hi, zero_add]
     · rw [Nat.le_zero.1 hi]
   | succ k ih =>
-    obtain ⟨ξ, start, hξ, h0, hstep, hseg, hle⟩ := ih
+    obtain ⟨ξ, start, hξ, h0, hstep, hseg, hle⟩ := ih fun i hi ↦ hS i (by omega)
     -- connect the point reached at the end of the `k`-th segment to `x (k + 1)`
-    obtain ⟨n, hn, w, hw, hwz⟩ := hS k (f (ξ (start k + length k - 1))) (x (k + 1))
+    obtain ⟨n, hn, w, hw, hwz⟩ := hS k k.lt_succ_self (f (ξ (start k + length k - 1))) (x (k + 1))
     obtain ⟨ζ, hζ, hζξ, hζx⟩ := exists_splice hα hξ (T := start k + length k) (w := w)
       (fun s hs ↦ by rwa [hs, Nat.add_sub_cancel] at hw) hwz
     refine ⟨ζ, update start (k + 1) (start k + length k + n), hζ, ?_, fun i hi ↦ ?_,
