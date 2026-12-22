@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.ReidemeisterTorsion
 public import TauCeti.Topology.CWComplex.Classical.Circle
+import TauCeti.Algebra.Order.Group.ZMultiples
 import TauCeti.AlgebraicTopology.Cellular.EdgeIncidence
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The cellular torsion of the circle
@@ -60,29 +62,6 @@ namespace TauCeti
 
 /-! ### Paths in `ℝ` lifting the `1`-cell -/
 
-/-- A continuous path on `(-1, 1)` in `ℝ` avoiding the multiples of `P > 0` stays strictly between
-two consecutive multiples of `P`. -/
-private theorem exists_mapsTo_Ioo {P : ℝ} (hP : 0 < P) {γ : ℝ → ℝ}
-    (hγ : ContinuousOn γ (Ioo (-1) 1)) (hint : ∀ t ∈ Ioo (-1 : ℝ) 1, γ t ∉ zmultiples P) :
-    ∃ L ∈ zmultiples P, MapsTo γ (Ioo (-1) 1) (Ioo L (L + P)) := by
-  set L : ℝ := ⌊γ 0 / P⌋ * P
-  have hLM : L ∈ zmultiples P := ⟨⌊γ 0 / P⌋, zsmul_eq_mul _ _⟩
-  have hUM : L + P ∈ zmultiples P := add_mem hLM (AddSubgroup.mem_zmultiples P)
-  have h0 : γ 0 ∈ Ioo L (L + P) := by
-    refine ⟨lt_of_le_of_ne ((le_div_iff₀ hP).1 (Int.floor_le _)) fun h ↦
-      hint 0 (by norm_num) (h ▸ hLM), ?_⟩
-    have := (div_lt_iff₀ hP).1 (Int.lt_floor_add_one (γ 0 / P))
-    linarith
-  -- The image of the path is connected and contains `γ 0`, which lies strictly between `L` and
-  -- `L + P`, so it contains neither of them.
-  have hS : IsPreconnected (γ '' Ioo (-1) 1) := isPreconnected_Ioo.image _ hγ
-  have h0' : γ 0 ∈ γ '' Ioo (-1) 1 := ⟨0, by norm_num, rfl⟩
-  refine ⟨L, hLM, fun t ht ↦ ⟨lt_of_not_ge fun h ↦ ?_, lt_of_not_ge fun h ↦ ?_⟩⟩
-  · obtain ⟨u, hu, huL⟩ := hS.Icc_subset ⟨t, ht, rfl⟩ h0' ⟨h, h0.1.le⟩
-    exact hint u hu (huL ▸ hLM)
-  · obtain ⟨u, hu, huU⟩ := hS.Icc_subset h0' ⟨t, ht, rfl⟩ ⟨h0.2.le, h⟩
-    exact hint u hu (huU ▸ hUM)
-
 /-- A continuous path `γ` on `[-1, 1]` in `ℝ` whose interior avoids the multiples of `P > 0`, and
 meets every coset of `zmultiples P` other than `zmultiples P` itself, has endpoints at distance
 `P`. -/
@@ -92,13 +71,13 @@ private theorem sub_eq_or_sub_eq_neg_of_pos {P : ℝ} (hP : 0 < P) {γ : ℝ →
     (hsurj : ∀ z ∉ zmultiples P, ∃ t ∈ Ioo (-1 : ℝ) 1, γ t - z ∈ zmultiples P) :
     γ (-1) - γ 1 = P ∨ γ (-1) - γ 1 = -P := by
   -- The interior of the path lies strictly between consecutive multiples `L` and `L + P`.
-  obtain ⟨L, hLM, hL⟩ := exists_mapsTo_Ioo hP (hγ.mono Ioo_subset_Icc_self) hint
+  obtain ⟨L, hLM, hL'⟩ := (isPreconnected_Ioo.image γ (hγ.mono Ioo_subset_Icc_self))
+    |>.exists_mem_zmultiples_subset_Ioo hP fun _ ⟨t, ht, htx⟩ ↦ htx ▸ hint t ht
+  have hL : MapsTo γ (Ioo (-1) 1) (Ioo L (L + P)) := fun t ht ↦ hL' (mem_image_of_mem γ ht)
   -- It covers the open interval between `L` and `L + P`, on which the
   -- projection to `AddCircle P` is injective.
   have hcover : Ioo L (L + P) ⊆ γ '' Icc (-1) 1 := fun z hz ↦ by
-    have hzM : z ∉ zmultiples P := fun h ↦ hz.1.ne' <| AddCircle.injOn_coe_Ico P L
-      (Ioo_subset_Ico_self hz) ⟨le_rfl, by linarith⟩
-      (((QuotientAddGroup.eq_zero_iff z).2 h).trans ((QuotientAddGroup.eq_zero_iff L).2 hLM).symm)
+    have hzM := notMem_zmultiples_of_mem_Ioo hP hLM hz
     obtain ⟨t, ht, htz⟩ := hsurj z hzM
     exact ⟨t, Ioo_subset_Icc_self ht, AddCircle.injOn_coe_Ico P L (Ioo_subset_Ico_self (hL ht))
       (Ioo_subset_Ico_self hz) (QuotientAddGroup.eq_iff_sub_mem.2 htz)⟩
