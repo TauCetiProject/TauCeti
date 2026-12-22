@@ -23,8 +23,11 @@ need not be a weight, and for a weight `λ` and a root `β` put
 The **quantum Weyl dimension** of `λ` is the Laurent polynomial
 `d_λ(v) = ∑_μ χ(λ)_μ v^{(2ρ, μ)} ∈ ℤ[v, v⁻¹]` (`RootPairing.qWeylDimension`), the specialization
 of the Weyl character along `e^μ ↦ v^{(2ρ, μ)}`. It is defined for every weight `λ`, dominant or
-not. Its values `d_λ(q)` at roots of unity `q` are the quantum dimensions of the simple objects
-of the semisimplified category of tilting modules over the quantum group (Sawin).
+not. For `λ` in the fundamental alcove and `q` a root of unity of suitable order, its values
+`d_λ(q)` are the quantum dimensions of the simple objects of the semisimplified category of
+tilting modules over the quantum group (Sawin). For other `λ`, `d_λ(q)` is `±d_{λ'}(q)` for a
+weight `λ'` in the alcove, or `0` when `λ` lies on a wall for the dot action of the affine Weyl
+group; neither fact is proved here.
 
 The **quantum Weyl dimension formula** computes it as a product over the positive roots:
 
