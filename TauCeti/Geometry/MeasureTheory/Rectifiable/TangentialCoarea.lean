@@ -11,20 +11,22 @@ public import TauCeti.Analysis.InnerProductSpace.Coarea
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Coarea.Lipschitz
-import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # The coarea formula on countably rectifiable sets
 
-Let `E` be a countably `k`-rectifiable subset of a Euclidean space `V` whose `k`-dimensional
-Hausdorff measure is locally finite, and let `g : V → W` be locally Lipschitz on `E`, with values in
-a Euclidean space of dimension `r`. This file proves the weighted coarea formula
+Let `E` be a `μHE[k]`-null-measurable, countably `k`-rectifiable subset of a Euclidean space `V`
+whose `k`-dimensional Hausdorff measure is locally finite, and let `g : V → W` be locally Lipschitz
+on `E`, with values in a Euclidean space of dimension `r`. This file proves the weighted coarea
+formula
 
 `∫_E w J dμHE[k] = ∫_W (∫_(E ∩ g ⁻¹' {y}) w dμHE[k - r]) dy`,
 
 where `J` is the coarea Jacobian `J(D†)` of the approximate tangential derivative `D` of `g` along
-`E`. For `E = V` this is the coarea formula of `TauCeti.MeasureTheory.Function.Coarea.Lipschitz`. If
-`k < r`, then `J` is zero, and almost every fibre is null in dimension `0`, that is, empty.
+`E` (`TauCeti.tangentialCoareaJacobian`) and `w` is almost everywhere measurable. For `E = V` this
+is the coarea formula of `TauCeti.MeasureTheory.Function.Coarea.Lipschitz`. If `k < r`, then `J` is
+zero (`TauCeti.tangentialCoareaJacobian_eq_zero_of_lt_finrank`), and almost every fibre is null in
+dimension `0`, that is, empty.
 
 ## The argument
 
@@ -37,15 +39,14 @@ in almost every fibre.
 
 ## Main declarations
 
-* `TauCeti.tangentialCoareaJacobian`: the tangential coarea Jacobian.
 * `LipschitzWith.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul`: the area formula
   along almost every fibre of a Lipschitz map.
 * `LocallyLipschitzOn.lintegral_tangentialCoareaJacobian_mul_eq_lintegral_setLIntegral_fiber`: the
   weighted coarea formula.
 * `LocallyLipschitzOn.ae_ae_tangentialFDeriv_surjective_fiber`: the critical set is null in almost
   every fibre.
-* `LocallyLipschitzOn.integral_tangentialCoareaJacobian_eq_integral_measureReal_fiber`:
-  the real-valued coarea formula.
+* `integral_tangentialCoareaJacobian_eq_integral_euclideanHausdorffMeasure_real_inter_preimage`, in
+  the namespace `LocallyLipschitzOn`: the real-valued coarea formula.
 
 ## References
 
@@ -58,88 +59,6 @@ open Filter Function Metric MeasureTheory Measure Module Set
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
-
-section Jacobian
-
-variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup W] [InnerProductSpace ℝ W]
-  [FiniteDimensional ℝ W] {k : ℕ} {E E₁ E₂ : Set V} {g g₁ g₂ : V → W} {L : V →L[ℝ] W}
-  {x : V}
-
-/-- The **tangential coarea Jacobian** `J(D†)` of `g : V → W` along `E` at `x`, where
-`D = tangentialFDeriv k E g x` is the approximate tangential derivative, extended by zero to the
-orthogonal complement of the approximate tangent plane. It is `0` if `g` is not tangentially
-differentiable at `x`, unless `W` is trivial. -/
-noncomputable def tangentialCoareaJacobian (k : ℕ) (E : Set V) (g : V → W) (x : V) : ℝ :=
-  (tangentialFDeriv k E g x).adjoint.normDet
-
-theorem tangentialCoareaJacobian_def (k : ℕ) (E : Set V) (g : V → W) (x : V) :
-    tangentialCoareaJacobian k E g x = (tangentialFDeriv k E g x).adjoint.normDet := (rfl)
-
-/-- The tangential coarea Jacobian is nonnegative. -/
-theorem tangentialCoareaJacobian_nonneg (k : ℕ) (E : Set V) (g : V → W) (x : V) :
-    0 ≤ tangentialCoareaJacobian k E g x :=
-  LinearMap.normDet_nonneg _
-
-/-- The tangential coarea Jacobian is positive exactly where the tangential derivative is onto. -/
-theorem tangentialCoareaJacobian_pos_iff :
-    0 < tangentialCoareaJacobian k E g x ↔ Surjective (tangentialFDeriv k E g x) :=
-  ContinuousLinearMap.normDet_adjoint_pos_iff
-
-/-- An approximate tangential derivative computes the tangential coarea Jacobian. -/
-theorem HasTangentialFDerivAt.tangentialCoareaJacobian_eq (h : HasTangentialFDerivAt k E g L x) :
-    tangentialCoareaJacobian k E g x = L.adjoint.normDet := by
-  rw [tangentialCoareaJacobian, h.tangentialFDeriv_eq]
-
-/-- At a point with a unique approximate tangent `k`-plane, the tangential coarea Jacobian of a map
-with derivative `L` within `E` is the coarea Jacobian of `L` composed with the projection onto that
-plane. -/
-theorem _root_.HasFDerivWithinAt.tangentialCoareaJacobian_eq (hg : HasFDerivWithinAt g L E x)
-    (hu : ∃! P : Submodule ℝ V, IsApproximateTangentPlane k E x P) :
-    tangentialCoareaJacobian k E g x =
-      (L ∘L approximateTangentProjection k E x).adjoint.normDet :=
-  (HasTangentialFDerivAt.of_hasFDerivWithinAt hu hg).tangentialCoareaJacobian_eq
-
-/-- If `g` has no approximate tangential derivative along `E` at `x` and `W` is nontrivial, then the
-tangential coarea Jacobian is zero. -/
-@[simp] theorem tangentialCoareaJacobian_eq_zero_of_not_exists [Nontrivial W]
-    (h : ¬ ∃ L : V →L[ℝ] W, HasTangentialFDerivAt k E g L x) :
-    tangentialCoareaJacobian k E g x = 0 := by
-  rw [tangentialCoareaJacobian, tangentialFDeriv_eq_zero_of_not_exists h,
-    ContinuousLinearMap.normDet_adjoint_eq_zero_iff]
-  intro hs
-  obtain ⟨w, hw⟩ := exists_ne (0 : W)
-  obtain ⟨v, hv⟩ := hs w
-  exact hw (by simpa using hv.symm)
-
-/-- The tangential coarea Jacobian is at most `‖L‖ ^ dim W` for an approximate tangential
-derivative `L`. -/
-theorem HasTangentialFDerivAt.tangentialCoareaJacobian_le_opNorm_pow
-    (h : HasTangentialFDerivAt k E g L x) :
-    tangentialCoareaJacobian k E g x ≤ ‖L‖ ^ finrank ℝ W :=
-  h.tangentialCoareaJacobian_eq.trans_le L.normDet_adjoint_le_norm_pow
-
-/-- Null-set invariance of `tangentialCoareaJacobian` in `E`. -/
-theorem tangentialCoareaJacobian_congr_ae_set (h : E₁ =ᵐ[μHE[k]] E₂) (g : V → W) (x : V) :
-    tangentialCoareaJacobian k E₁ g x = tangentialCoareaJacobian k E₂ g x := by
-  rw [tangentialCoareaJacobian, tangentialCoareaJacobian, tangentialFDeriv_congr_ae_set h]
-
-/-- Germ invariance of `tangentialCoareaJacobian` in `E`. -/
-theorem tangentialCoareaJacobian_congr_nhds_set (h : E₁ =ᶠ[𝓝 x] E₂) (g : V → W) :
-    tangentialCoareaJacobian k E₁ g x = tangentialCoareaJacobian k E₂ g x := by
-  rw [tangentialCoareaJacobian, tangentialCoareaJacobian, tangentialFDeriv_congr_nhds_set h]
-
-/-- Restriction invariance of `tangentialCoareaJacobian` at `x ∈ E`. -/
-theorem tangentialCoareaJacobian_congr_of_eqOn (hg : EqOn g₁ g₂ E) (hx : x ∈ E) :
-    tangentialCoareaJacobian k E g₁ x = tangentialCoareaJacobian k E g₂ x := by
-  rw [tangentialCoareaJacobian, tangentialCoareaJacobian, tangentialFDeriv_congr_of_eqOn hg hx]
-
-/-- Almost-everywhere congruence of `tangentialCoareaJacobian` in `g`. -/
-theorem tangentialCoareaJacobian_congr_ae_fun (hg : g₁ =ᵐ[μHE[k].restrict E] g₂) :
-    tangentialCoareaJacobian k E g₁ =ᵐ[μHE[k].restrict E] tangentialCoareaJacobian k E g₂ :=
-  (tangentialFDeriv_congr_ae_fun hg).fun_comp fun L : V →L[ℝ] W ↦ L.adjoint.normDet
-
-end Jacobian
 
 section FibreArea
 
@@ -232,7 +151,7 @@ private lemma ae_tangentialCoareaJacobian_mul_normDet (hEm : NullMeasurableSet E
     simpa [approximateTangentProjection_eq,
       (Submodule.starProjection_apply_eq_zero_iff _).2 hv, eq_comm] using h
   have h := LinearMap.normDet_adjoint_mul_normDet (fderiv ℝ f u).toLinearMap L.toLinearMap hker
-  rw [← hcomp]
+  rw [← hcomp, tangentialCoareaJacobian_def]
   exact h
 
 /-- The weight that turns the coarea formula for `gExt ∘ f` on the parameter space into the coarea
@@ -349,13 +268,6 @@ variable (hg : LocallyLipschitzOn E g) (hE : CountablyRectifiable k E)
   (hEm : NullMeasurableSet E μHE[k]) [IsLocallyFiniteMeasure (μHE[k].restrict E)]
 include hg hE hEm
 
-/-- The tangential coarea Jacobian of a locally Lipschitz map on a rectifiable set is almost
-everywhere measurable. -/
-theorem aemeasurable_tangentialCoareaJacobian :
-    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
-  ContinuousLinearMap.continuous_normDet_adjoint.measurable.comp_aemeasurable
-    (hg.aemeasurable_tangentialFDeriv hE hEm)
-
 variable [MeasurableSpace W] [BorelSpace W]
 
 private lemma aemeasurable_and_lintegral_setLIntegral_fiber {w : V → ℝ≥0∞}
@@ -367,13 +279,10 @@ private lemma aemeasurable_and_lintegral_setLIntegral_fiber {w : V → ℝ≥0�
     hg.exists_disjoint_measurable_bilipschitz_extension_cover hE hEm
   have hp (n : ℕ) := patch_coarea_formula hEm (hgExt n).1 (hgExt n).2 (hBm n) (hbi n).1 (hbi n).2
     (hsubE n) (hg.aemeasurable_tangentialCoareaJacobian hE hEm) hw.measurable_mk
-  -- the part of `E` outside the patches or where `w` differs from its representative is null
-  set N := {x ∈ E | x ∉ ⋃ n, f n '' B n ∨ w x ≠ hw.mk w x}
-  have hN : μHE[k] N = 0 := by
-    refine measure_mono_null (t := (E \ ⋃ n, f n '' B n) ∪ {x | ¬(x ∈ E → w x = hw.mk w x)})
-      (fun x hx ↦ hx.2.imp (fun h ↦ ⟨hx.1, h⟩) fun h hcon ↦ h (hcon hx.1))
-      (measure_union_null (ae_subset.1 hcover_ae.symm.subset) ?_)
-    exact ae_iff.1 ((ae_restrict_iff'₀ hEm).1 hw.ae_eq_mk)
+  -- almost every point of `E` lies in a patch, and `w` agrees there with its representative
+  have hae : ∀ᵐ x ∂μHE[k], x ∈ E → x ∈ ⋃ n, f n '' B n ∧ w x = hw.mk w x := by
+    filter_upwards [hcover_ae.symm.subset, (ae_restrict_iff'₀ hEm).1 hw.ae_eq_mk] with x h₁ h₂ hx
+    exact ⟨h₁ hx, h₂ hx⟩
   have hTg (n : ℕ) (y : W) : MeasurableSet (f n '' B n ∩ g ⁻¹' {y}) := by
     have : f n '' B n ∩ g ⁻¹' {y} = f n '' B n ∩ gExt n ⁻¹' {y} := Set.ext fun x ↦
       and_congr_right fun hx ↦ by simp only [mem_preimage, (hgExt n).2 hx]
@@ -381,25 +290,19 @@ private lemma aemeasurable_and_lintegral_setLIntegral_fiber {w : V → ℝ≥0�
     exact (hTm n).inter ((hgExt n).1.continuous.measurable (measurableSet_singleton y))
   have hfib : (fun y ↦ ∫⁻ x in E ∩ g ⁻¹' {y}, w x ∂μHE[k - finrank ℝ W]) =ᵐ[volume]
       fun y ↦ ∑' n, ∫⁻ x in f n '' B n ∩ g ⁻¹' {y}, hw.mk w x ∂μHE[k - finrank ℝ W] := by
-    filter_upwards [(hg.mono (sep_subset E
-      _)).ae_euclideanHausdorffMeasure_sub_finrank_inter_preimage_eq_zero
-        volume hN] with y hy
-    have hy' := measure_eq_zero_iff_ae_notMem.1 hy
+    filter_upwards [hg.ae_ae_mem_inter_preimage_of_ae volume hae] with y hy
     rw [← lintegral_iUnion (fun n ↦ hTg n y) fun i j hij ↦
       (hdisj hij).mono inter_subset_left inter_subset_left, ← iUnion_inter]
     have hset : (E ∩ g ⁻¹' {y} : Set V) =ᵐ[μHE[k - finrank ℝ W]]
         ((⋃ n, f n '' B n) ∩ g ⁻¹' {y} : Set V) := by
-      filter_upwards [hy'] with x hx
-      refine ⟨fun h ↦ ⟨?_, h.2⟩, fun h ↦ ⟨iUnion_subset hsubE h.1, h.2⟩⟩
-      by_contra hcon
-      exact hx ⟨⟨h.1, Or.inl hcon⟩, h.2⟩
+      filter_upwards [hy] with x hx
+      exact ⟨fun h ↦ ⟨(hx h).1, h.2⟩, fun h ↦ ⟨iUnion_subset hsubE h.1, h.2⟩⟩
     rw [setLIntegral_congr hset]
     have hm : MeasurableSet ((⋃ n, f n '' B n) ∩ g ⁻¹' {y}) := by
       rw [iUnion_inter]
       exact .iUnion fun n ↦ hTg n y
-    refine lintegral_congr_ae ((ae_restrict_iff' hm).2 (hy'.mono fun x hx hxy ↦ ?_))
-    by_contra hcon
-    exact hx ⟨⟨iUnion_subset hsubE hxy.1, Or.inr hcon⟩, hxy.2⟩
+    exact lintegral_congr_ae ((ae_restrict_iff' hm).2 (hy.mono fun x hx hxy ↦
+      (hx ⟨iUnion_subset hsubE hxy.1, hxy.2⟩).2))
   refine ⟨(AEMeasurable.tsum fun n ↦ (hp n).1).congr hfib.symm, ?_⟩
   rw [lintegral_congr_ae hfib, lintegral_tsum fun n ↦ (hp n).1,
     lintegral_congr_ae (hw.ae_eq_mk.mono fun x hx ↦
@@ -415,9 +318,10 @@ theorem aemeasurable_setLIntegral_fiber_of_countablyRectifiable {w : V → ℝ�
   (hg.aemeasurable_and_lintegral_setLIntegral_fiber hE hEm hw).1
 
 /-- **The weighted coarea formula on a countably rectifiable set.** Let `g : V → W` be locally
-Lipschitz on a countably `k`-rectifiable set `E` of locally finite `k`-dimensional measure. The
-integral over `E` of a weight times the tangential coarea Jacobian of `g` is the integral over `W`
-of the `(k - dim W)`-dimensional integrals of the weight over the fibres of `g` in `E`. -/
+Lipschitz on a `μHE[k]`-null-measurable, countably `k`-rectifiable set `E` of locally finite
+`k`-dimensional measure, and let `w` be a weight that is almost everywhere measurable on `E`. The
+integral over `E` of `w` times the tangential coarea Jacobian of `g` is the integral over `W` of the
+`(k - dim W)`-dimensional integrals of `w` over the fibres of `g` in `E`. -/
 theorem lintegral_tangentialCoareaJacobian_mul_eq_lintegral_setLIntegral_fiber {w : V → ℝ≥0∞}
     (hw : AEMeasurable w (μHE[k].restrict E)) :
     ∫⁻ x in E, ENNReal.ofReal (tangentialCoareaJacobian k E g x) * w x ∂μHE[k] =
@@ -426,13 +330,13 @@ theorem lintegral_tangentialCoareaJacobian_mul_eq_lintegral_setLIntegral_fiber {
 
 /-- The measures of the fibres of a locally Lipschitz map on a rectifiable set are almost everywhere
 measurable. -/
-theorem aemeasurable_euclideanHausdorffMeasure_fiber_of_countablyRectifiable :
+theorem aemeasurable_euclideanHausdorffMeasure_inter_preimage_of_countablyRectifiable :
     AEMeasurable fun y : W ↦ μHE[k - finrank ℝ W] (E ∩ g ⁻¹' {y}) := by
   simpa using hg.aemeasurable_setLIntegral_fiber_of_countablyRectifiable hE hEm
     (w := fun _ ↦ 1) aemeasurable_const
 
 /-- **The coarea formula on a countably rectifiable set.** -/
-theorem lintegral_tangentialCoareaJacobian_eq_lintegral_euclideanHausdorffMeasure_fiber :
+theorem lintegral_tangentialCoareaJacobian_eq_lintegral_euclideanHausdorffMeasure_inter_preimage :
     ∫⁻ x in E, ENNReal.ofReal (tangentialCoareaJacobian k E g x) ∂μHE[k] =
       ∫⁻ y : W, μHE[k - finrank ℝ W] (E ∩ g ⁻¹' {y}) := by
   simpa using hg.lintegral_tangentialCoareaJacobian_mul_eq_lintegral_setLIntegral_fiber hE hEm
@@ -449,64 +353,46 @@ theorem ae_ae_tangentialFDeriv_surjective_fiber :
   have h0 := hg.lintegral_tangentialCoareaJacobian_mul_eq_lintegral_setLIntegral_fiber hE hEm
     (w := Z.indicator 1) (measurable_one.indicator hZ).aemeasurable
   rw [lintegral_congr_ae (g := 0) (hJ.ae_eq_mk.mono fun x hx ↦ ?_)] at h0
-  · have hN : μHE[k] {x ∈ E | tangentialCoareaJacobian k E g x ≠ hJ.mk _ x} = 0 :=
-      by simpa only [Classical.not_imp] using ae_iff.1 ((ae_restrict_iff'₀ hEm).1 hJ.ae_eq_mk)
-    have hae := (lintegral_eq_zero_iff'
+  · have hae := (lintegral_eq_zero_iff'
       (hg.aemeasurable_setLIntegral_fiber_of_countablyRectifiable hE hEm
         (measurable_one.indicator hZ).aemeasurable)).1 (h0.symm.trans (by simp))
-    filter_upwards [hae, (hg.mono (sep_subset E
-      _)).ae_euclideanHausdorffMeasure_sub_finrank_inter_preimage_eq_zero
-        volume hN] with y hy1 hy2
+    filter_upwards [hae, hg.ae_ae_mem_inter_preimage_of_ae volume
+      ((ae_restrict_iff'₀ hEm).1 hJ.ae_eq_mk)] with y hy1 hy2
     simp only [lintegral_indicator_one hZ, Pi.zero_apply, Measure.restrict_apply hZ] at hy1
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hy1, measure_eq_zero_iff_ae_notMem.1 hy2]
-      with x hx1 hx2 hxE
-    refine ContinuousLinearMap.normDet_adjoint_ne_zero_iff.1 fun hzero ↦ ?_
-    have heq : tangentialCoareaJacobian k E g x = hJ.mk _ x := by
-      by_contra hcon
-      exact hx2 ⟨⟨hxE.1, hcon⟩, hxE.2⟩
-    exact hx1 ⟨heq.symm.trans hzero, hxE⟩
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hy1, hy2] with x hx1 hx2 hxE
+    exact ContinuousLinearMap.normDet_adjoint_ne_zero_iff.1 fun hzero ↦
+      hx1 ⟨(hx2 hxE).symm.trans ((tangentialCoareaJacobian_def k E g x).trans hzero), hxE⟩
   · by_cases hxZ : x ∈ Z
-    · simp [hx, show hJ.mk _ x = 0 from hxZ]
+    · have h : hJ.mk _ x = 0 := by simpa only [Z, mem_ofPred_eq] using hxZ
+      simp [hx, h]
     · simp [hxZ]
 
 /-- Almost every fibre has finite measure if the tangential coarea Jacobian is integrable. -/
-theorem ae_euclideanHausdorffMeasure_fiber_lt_top_of_integrableOn
+theorem ae_euclideanHausdorffMeasure_inter_preimage_lt_top_of_countablyRectifiable_of_integrableOn
     (hint : IntegrableOn (tangentialCoareaJacobian k E g) E μHE[k]) :
     ∀ᵐ y : W, μHE[k - finrank ℝ W] (E ∩ g ⁻¹' {y}) < ∞ := by
-  refine ae_lt_top' (hg.aemeasurable_euclideanHausdorffMeasure_fiber_of_countablyRectifiable
-    hE hEm) ?_
-  rw [← hg.lintegral_tangentialCoareaJacobian_eq_lintegral_euclideanHausdorffMeasure_fiber hE hEm]
+  have hm := hg.aemeasurable_euclideanHausdorffMeasure_inter_preimage_of_countablyRectifiable hE hEm
+  refine ae_lt_top' hm ?_
+  rw [← hg.lintegral_tangentialCoareaJacobian_eq_lintegral_euclideanHausdorffMeasure_inter_preimage
+    hE hEm]
   exact hint.lintegral_lt_top.ne
 
 /-- **The real-valued coarea formula on a countably rectifiable set.** -/
-theorem integral_tangentialCoareaJacobian_eq_integral_measureReal_fiber
+theorem integral_tangentialCoareaJacobian_eq_integral_euclideanHausdorffMeasure_real_inter_preimage
     (hint : IntegrableOn (tangentialCoareaJacobian k E g) E μHE[k]) :
     ∫ x in E, tangentialCoareaJacobian k E g x ∂μHE[k] =
       ∫ y : W, μHE[k - finrank ℝ W].real (E ∩ g ⁻¹' {y}) := by
+  have hm := hg.aemeasurable_euclideanHausdorffMeasure_inter_preimage_of_countablyRectifiable hE hEm
+  have hfin :=
+    hg.ae_euclideanHausdorffMeasure_inter_preimage_lt_top_of_countablyRectifiable_of_integrableOn
+      hE hEm hint
   simp only [measureReal_def]
-  rw [integral_toReal
-      (hg.aemeasurable_euclideanHausdorffMeasure_fiber_of_countablyRectifiable hE hEm)
-      (hg.ae_euclideanHausdorffMeasure_fiber_lt_top_of_integrableOn hE hEm hint),
-    ← hg.lintegral_tangentialCoareaJacobian_eq_lintegral_euclideanHausdorffMeasure_fiber hE hEm]
+  rw [integral_toReal hm hfin,
+    ← hg.lintegral_tangentialCoareaJacobian_eq_lintegral_euclideanHausdorffMeasure_inter_preimage
+      hE hEm]
   exact integral_eq_lintegral_of_nonneg_ae
     (.of_forall fun x ↦ tangentialCoareaJacobian_nonneg k E g x) hint.aestronglyMeasurable
 
 end LocallyLipschitzOn
-
-namespace LipschitzOnWith
-
-variable {K : ℝ≥0}
-
-/-- At `μHE[k]`-almost every point of a countably `k`-rectifiable set `E`, the tangential coarea
-Jacobian of a map that is `K`-Lipschitz on `E` is at most `K ^ dim W`. -/
-theorem ae_tangentialCoareaJacobian_le (hg : LipschitzOnWith K g E)
-    (hE : CountablyRectifiable k E) (hEm : NullMeasurableSet E μHE[k])
-    [IsLocallyFiniteMeasure (μHE[k].restrict E)] :
-    ∀ᵐ x ∂μHE[k], x ∈ E → tangentialCoareaJacobian k E g x ≤ (K : ℝ) ^ finrank ℝ W :=
-  (hg.ae_hasTangentialFDerivAt_and_norm_le hE hEm).mono fun _ hx hxE ↦
-    (hx hxE).1.tangentialCoareaJacobian_le_opNorm_pow.trans
-      (pow_le_pow_left₀ (norm_nonneg _) (hx hxE).2 _)
-
-end LipschitzOnWith
 
 end RectifiableCoarea

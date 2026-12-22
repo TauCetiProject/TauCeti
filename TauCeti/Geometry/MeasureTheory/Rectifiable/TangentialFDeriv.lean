@@ -376,9 +376,9 @@ theorem tangentialFDeriv_congr_ae_fun (hg : g₁ =ᵐ[μHE[k].restrict E] g₂) 
     tangentialFDeriv k E g₁ =ᵐ[μHE[k].restrict E] tangentialFDeriv k E g₂ :=
   hg.mono fun _ hx => tangentialFDeriv_eq_of_iff fun _ => HasTangentialFDerivAt.congr_ae_fun hg hx
 
-/-- On a set where `G` is constant, the approximate tangent plane at a point where `G` has a
-surjective derivative, and where the plane has the complementary dimension, is the kernel of the
-derivative. -/
+/-- If `S` has a unique approximate tangent `(dim V - dim W)`-plane at `x ∈ S`, the map `G` is
+constant on `S`, and `G` has a surjective derivative `B` within `S` at `x`, then that plane is
+`ker B`. -/
 theorem approximateTangentPlane_eq_ker_of_eqOn_const {G : V → W} {S : Set V} {B : V →L[ℝ] W}
     (hx : x ∈ S) (hS : ∀ z ∈ S, G z = G x) (hG : HasFDerivWithinAt G B S x) (hB : Surjective B)
     (hu : ∃! P : Submodule ℝ V,
@@ -490,6 +490,114 @@ theorem tangentialJacobian_congr_ae_fun (hg : g₁ =ᵐ[μHE[k].restrict E] g₂
     tangentialJacobian k E g₁ =ᵐ[μHE[k].restrict E] tangentialJacobian k E g₂ :=
   hg.mono fun _ hx => tangentialJacobian_eq_of_iff
     (fun _ => HasTangentialFDerivAt.congr_ae_fun hg hx) rfl
+
+section CoareaJacobian
+
+variable [FiniteDimensional ℝ W]
+
+/-- The **tangential coarea Jacobian** `J(D†)` of `g : V → W` along `E` at `x`, where
+`D = tangentialFDeriv k E g x` is the approximate tangential derivative, extended by zero to the
+orthogonal complement of the approximate tangent plane. It is `0` if `g` is not tangentially
+differentiable at `x`, unless `W` is trivial. -/
+noncomputable def tangentialCoareaJacobian (k : ℕ) (E : Set V) (g : V → W) (x : V) : ℝ :=
+  (tangentialFDeriv k E g x).adjoint.normDet
+
+theorem tangentialCoareaJacobian_def (k : ℕ) (E : Set V) (g : V → W) (x : V) :
+    tangentialCoareaJacobian k E g x = (tangentialFDeriv k E g x).adjoint.normDet := (rfl)
+
+/-- The tangential coarea Jacobian is nonnegative. -/
+theorem tangentialCoareaJacobian_nonneg (k : ℕ) (E : Set V) (g : V → W) (x : V) :
+    0 ≤ tangentialCoareaJacobian k E g x :=
+  LinearMap.normDet_nonneg _
+
+/-- The tangential coarea Jacobian is positive exactly where the tangential derivative is onto. -/
+theorem tangentialCoareaJacobian_pos_iff :
+    0 < tangentialCoareaJacobian k E g x ↔ Surjective (tangentialFDeriv k E g x) :=
+  ContinuousLinearMap.normDet_adjoint_pos_iff
+
+/-- An approximate tangential derivative computes the tangential coarea Jacobian. -/
+theorem HasTangentialFDerivAt.tangentialCoareaJacobian_eq (h : HasTangentialFDerivAt k E g L x) :
+    tangentialCoareaJacobian k E g x = L.adjoint.normDet := by
+  rw [tangentialCoareaJacobian, h.tangentialFDeriv_eq]
+
+/-- At a point with a unique approximate tangent `k`-plane, the tangential coarea Jacobian of a map
+with derivative `L` within `E` is the coarea Jacobian of `L` composed with the projection onto that
+plane. -/
+theorem _root_.HasFDerivWithinAt.tangentialCoareaJacobian_eq (hg : HasFDerivWithinAt g L E x)
+    (hu : ∃! P : Submodule ℝ V, IsApproximateTangentPlane k E x P) :
+    tangentialCoareaJacobian k E g x =
+      (L ∘L approximateTangentProjection k E x).adjoint.normDet :=
+  (HasTangentialFDerivAt.of_hasFDerivWithinAt hu hg).tangentialCoareaJacobian_eq
+
+/-- If `g` has no approximate tangential derivative along `E` at `x` and `W` is nontrivial, then the
+tangential coarea Jacobian is zero. -/
+@[simp] theorem tangentialCoareaJacobian_eq_zero_of_not_exists [Nontrivial W]
+    (h : ¬ ∃ L : V →L[ℝ] W, HasTangentialFDerivAt k E g L x) :
+    tangentialCoareaJacobian k E g x = 0 := by
+  rw [tangentialCoareaJacobian, tangentialFDeriv_eq_zero_of_not_exists h,
+    ContinuousLinearMap.normDet_adjoint_eq_zero_iff]
+  intro hs
+  obtain ⟨w, hw⟩ := exists_ne (0 : W)
+  obtain ⟨v, hv⟩ := hs w
+  exact hw (by simpa using hv.symm)
+
+/-- The tangential coarea Jacobian is at most `‖L‖ ^ dim W` for an approximate tangential
+derivative `L`. -/
+theorem HasTangentialFDerivAt.tangentialCoareaJacobian_le_opNorm_pow
+    (h : HasTangentialFDerivAt k E g L x) :
+    tangentialCoareaJacobian k E g x ≤ ‖L‖ ^ finrank ℝ W :=
+  h.tangentialCoareaJacobian_eq.trans_le L.normDet_adjoint_le_norm_pow
+
+/-- If the approximate tangential derivative has rank less than `dim W`, then the tangential coarea
+Jacobian is zero. -/
+theorem tangentialCoareaJacobian_eq_zero_of_finrank_range_lt
+    (h : finrank ℝ (LinearMap.range (tangentialFDeriv k E g x).toLinearMap) < finrank ℝ W) :
+    tangentialCoareaJacobian k E g x = 0 := by
+  rw [tangentialCoareaJacobian, ContinuousLinearMap.normDet_adjoint_eq_zero_iff]
+  intro hs
+  rw [LinearMap.range_eq_top.2 hs, finrank_top] at h
+  exact h.false
+
+/-- The tangential coarea Jacobian along a `k`-dimensional set is zero if `k < dim W`. -/
+theorem tangentialCoareaJacobian_eq_zero_of_lt_finrank (h : k < finrank ℝ W) :
+    tangentialCoareaJacobian k E g x = 0 := by
+  have : Nontrivial W := Module.nontrivial_of_finrank_pos (R := ℝ) (Nat.zero_lt_of_lt h)
+  by_cases hL : ∃ L : V →L[ℝ] W, HasTangentialFDerivAt k E g L x
+  · obtain ⟨L, hL⟩ := hL
+    refine tangentialCoareaJacobian_eq_zero_of_finrank_range_lt (lt_of_le_of_lt ?_ h)
+    -- the derivative factors through the projection onto the `k`-dimensional tangent plane
+    have hP := (isApproximateTangentPlane_approximateTangentPlane
+      ⟨_, hL.isApproximateTangentPlane⟩).finrank_eq
+    refine le_trans ?_ hP.le
+    rw [← tangentialFDeriv_comp_approximateTangentProjection k E g x,
+      approximateTangentProjection_eq]
+    refine (Submodule.finrank_mono (?_ : _ ≤ Submodule.map (tangentialFDeriv k E g x).toLinearMap
+      (approximateTangentPlane k E x))).trans (Submodule.finrank_map_le _ _)
+    rintro _ ⟨v, rfl⟩
+    exact ⟨_, Submodule.starProjection_apply_mem _ v, rfl⟩
+  · exact tangentialCoareaJacobian_eq_zero_of_not_exists hL
+
+/-- Null-set invariance of `tangentialCoareaJacobian` in `E`. -/
+theorem tangentialCoareaJacobian_congr_ae_set (h : E₁ =ᵐ[μHE[k]] E₂) (g : V → W) (x : V) :
+    tangentialCoareaJacobian k E₁ g x = tangentialCoareaJacobian k E₂ g x := by
+  rw [tangentialCoareaJacobian, tangentialCoareaJacobian, tangentialFDeriv_congr_ae_set h]
+
+/-- Germ invariance of `tangentialCoareaJacobian` in `E`. -/
+theorem tangentialCoareaJacobian_congr_nhds_set (h : E₁ =ᶠ[𝓝 x] E₂) (g : V → W) :
+    tangentialCoareaJacobian k E₁ g x = tangentialCoareaJacobian k E₂ g x := by
+  rw [tangentialCoareaJacobian, tangentialCoareaJacobian, tangentialFDeriv_congr_nhds_set h]
+
+/-- Restriction invariance of `tangentialCoareaJacobian` at `x ∈ E`. -/
+theorem tangentialCoareaJacobian_congr_of_eqOn (hg : EqOn g₁ g₂ E) (hx : x ∈ E) :
+    tangentialCoareaJacobian k E g₁ x = tangentialCoareaJacobian k E g₂ x := by
+  rw [tangentialCoareaJacobian, tangentialCoareaJacobian, tangentialFDeriv_congr_of_eqOn hg hx]
+
+/-- Almost-everywhere congruence of `tangentialCoareaJacobian` in `g`. -/
+theorem tangentialCoareaJacobian_congr_ae_fun (hg : g₁ =ᵐ[μHE[k].restrict E] g₂) :
+    tangentialCoareaJacobian k E g₁ =ᵐ[μHE[k].restrict E] tangentialCoareaJacobian k E g₂ :=
+  (tangentialFDeriv_congr_ae_fun hg).fun_comp fun L : V →L[ℝ] W ↦ L.adjoint.normDet
+
+end CoareaJacobian
 
 end Jacobian
 end TauCeti

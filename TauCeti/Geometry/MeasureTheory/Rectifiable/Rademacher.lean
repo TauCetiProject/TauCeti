@@ -22,7 +22,8 @@ import TauCeti.Topology.EMetricSpace.Lipschitz
 Every locally Lipschitz map `g : V → W` on a countably `k`-rectifiable, `μHE[k]`-null-measurable
 set `E` with locally finite restricted measure `μHE[k].restrict E` is tangentially differentiable
 at `μHE[k]`-almost every point of `E`, and both `tangentialFDeriv k E g` and
-`tangentialJacobian k E g` are `μHE[k].restrict E`-a.e. measurable.
+`tangentialJacobian k E g` are `μHE[k].restrict E`-a.e. measurable, as is
+`tangentialCoareaJacobian k E g`.
 
 The proof refines a disjoint Borel bi-Lipschitz cover of `E` so that `g` extends globally as a
 Lipschitz map `gExt n` on each patch
@@ -188,6 +189,12 @@ theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensi
     (((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 5 1).mp hinj) ?_⟩
   simpa only [finrank_euclideanSpace_fin] using
     hf_w.tangentialJacobian_mul_normDet hinj hf_anti huB hsub hdens hdiff' hgf_w
+/-- Measurability of `tangentialCoareaJacobian` for `LocallyLipschitzOn`. -/
+theorem aemeasurable_tangentialCoareaJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
+  (ContinuousLinearMap.continuous_normDet_adjoint.measurable.comp_aemeasurable
+    (hg.aemeasurable_tangentialFDeriv hE hEm)).congr
+      (.of_forall fun x ↦ (tangentialCoareaJacobian_def k E g x).symm)
 omit hg in
 /-- Almost-everywhere additivity of `tangentialFDeriv` for locally Lipschitz maps on `E`. -/
 theorem tangentialFDeriv_add_ae_eq [NormedSpace ℝ W] [FiniteDimensional ℝ W] {g₁ g₂ : V → W}
@@ -242,6 +249,14 @@ theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ
 theorem ae_tangentialJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] : ∀ᵐ x ∂μHE[k],
     x ∈ E → J x ≤ (K : ℝ) ^ k := (hg.ae_hasTangentialFDerivAt_and_norm_le hE hEm).mono fun _ h hx =>
   (h hx).1.tangentialJacobian_le_opNorm_pow.trans (pow_le_pow_left₀ (norm_nonneg _) (h hx).2 _)
+/-- If `E` is countably `k`-rectifiable and `μHE[k]`-null-measurable, with `μHE[k]` locally finite
+on `E`, then the tangential coarea Jacobian of a map that is `K`-Lipschitz on `E` is at most
+`K ^ dim W` at `μHE[k]`-almost every point of `E`. -/
+theorem ae_tangentialCoareaJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    ∀ᵐ x ∂μHE[k], x ∈ E → tangentialCoareaJacobian k E g x ≤ (K : ℝ) ^ finrank ℝ W :=
+  (hg.ae_hasTangentialFDerivAt_and_norm_le hE hEm).mono fun _ h hx ↦
+    (h hx).1.tangentialCoareaJacobian_le_opNorm_pow.trans
+      (pow_le_pow_left₀ (norm_nonneg _) (h hx).2 _)
 /-- Measurability of `tangentialJacobian` for `LipschitzOnWith`. -/
 theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (J) (μHE[k].restrict E) :=

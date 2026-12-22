@@ -477,6 +477,20 @@ theorem ae_euclideanHausdorffMeasure_sub_finrank_inter_preimage_eq_zero
   exact nonpos_iff_eq_zero.1 (hA ▸ hausdorffMeasure_mono (by exact_mod_cast le_add_tsub) A)
 
 omit [FiniteDimensional ℝ Y] in
+/-- If `f` is locally Lipschitz on `A` and a property holds at `μHE[k]`-almost every point of `A`,
+then for almost every `y` it holds at almost every point of the fiber `A ∩ f ⁻¹' {y}` for the
+Hausdorff measure of dimension `k - finrank ℝ Y`. -/
+theorem ae_ae_mem_inter_preimage_of_ae (hf : LocallyLipschitzOn A f) {k : ℕ} {p : X → Prop}
+    (hp : ∀ᵐ x ∂μHE[k], x ∈ A → p x) :
+    ∀ᵐ y ∂μ, ∀ᵐ x ∂μHE[k - finrank ℝ Y], x ∈ A ∩ f ⁻¹' {y} → p x := by
+  have hN : μHE[k] {x ∈ A | ¬p x} = 0 := by simpa only [ae_iff, Classical.not_imp] using hp
+  have hae := (hf.mono
+    (sep_subset A _)).ae_euclideanHausdorffMeasure_sub_finrank_inter_preimage_eq_zero μ hN
+  filter_upwards [hae] with y hy
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hy] with x hx hxA
+  exact of_not_not fun hpx ↦ hx ⟨⟨hxA.1, hpx⟩, hxA.2⟩
+
+omit [FiniteDimensional ℝ Y] in
 /-- For a map `f` locally Lipschitz on a Lebesgue measurable subset `A` of an `n`-dimensional real
 inner product space with values in a real normed space `Y` carrying an additive Haar measure `μ`,
 if `n ≤ finrank ℝ Y + k`, then `μ`-almost every fiber `A ∩ f ⁻¹' {y}` is `μHE[k]`-null if and

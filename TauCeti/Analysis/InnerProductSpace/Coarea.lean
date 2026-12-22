@@ -25,8 +25,8 @@ rectifiable sets; see Federer, *Geometric Measure Theory*, 3.2.22.
 ## Main declarations
 
 * `ContinuousLinearEquiv.normDet_adjoint_fst_mul_normDet_symm`: the identity in coarea coordinates.
-* `LinearMap.exists_continuousLinearEquiv_withLp_prod_ker`: a surjective linear map and the
-  orthogonal projection onto its kernel form a system of coarea coordinates.
+* `LinearMap.exists_continuousLinearEquiv_withLp_prod_ker`: coarea coordinates
+  `U ≃ F × ker B` with first coordinate a given surjective linear map `B`.
 * `LinearMap.normDet_adjoint_mul_normDet`: the identity for a parametrized subspace.
 -/
 
@@ -126,31 +126,23 @@ variable {U V F : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Finit
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- A surjective linear map `B : U → F`, together with the orthogonal projection onto its kernel,
-is a system of coarea coordinates `U ≃ F × ker B`. The first coordinate is `B`, and the inverse
-restricts to the inclusion on the fibre `ker B`. -/
+omit [FiniteDimensional ℝ F] in
+/-- For a surjective linear map `B : U → F` there are coarea coordinates `U ≃ F × ker B`: an
+equivalence whose first coordinate is `B` and whose inverse restricts to the inclusion on the fibre
+`ker B`. -/
 theorem exists_continuousLinearEquiv_withLp_prod_ker (B : U →ₗ[ℝ] F) (hB : Function.Surjective B) :
     ∃ e : U ≃L[ℝ] WithLp 2 (F × ker B), (∀ u, (e u).fst = B u) ∧
       ∀ v : ker B, e.symm (WithLp.toLp 2 (0, v)) = v := by
-  let T : U →ₗ[ℝ] WithLp 2 (F × ker B) :=
-    (WithLp.linearEquiv 2 ℝ (F × ker B)).symm.toLinearMap ∘ₗ
-      B.prod (ker B).orthogonalProjectionOnto.toLinearMap
-  have hTker (v : ker B) : T v = WithLp.toLp 2 (0, v) := by
-    simp [T]
-  have hinj : Function.Injective T := by
-    refine (injective_iff_map_eq_zero T).2 fun u hu ↦ ?_
-    have hBu : B u = 0 := by simpa [T] using congrArg WithLp.fst hu
-    have h := hTker ⟨u, hBu⟩
-    have h' : (⟨u, hBu⟩ : ker B) = 0 := by simpa [hu] using congrArg WithLp.snd h.symm
-    simpa using congrArg Subtype.val h'
-  have hrank : Module.finrank ℝ U = Module.finrank ℝ (WithLp 2 (F × ker B)) := by
-    rw [(WithLp.linearEquiv 2 ℝ (F × ker B)).finrank_eq, Module.finrank_prod,
-      ← B.finrank_range_add_finrank_ker, range_eq_top.2 hB, finrank_top]
-  let e := (LinearEquiv.ofInjectiveOfFinrankEq T hinj hrank).toContinuousLinearEquiv
-  have he (u : U) : e u = T u :=
-    LinearMap.congr_fun (LinearEquiv.coe_ofInjectiveOfFinrankEq T hinj hrank) u
-  refine ⟨e, fun u ↦ by simp [he, T], fun v ↦ ?_⟩
-  rw [ContinuousLinearEquiv.symm_apply_eq, he, hTker]
+  let e := ((B.equivProdOfSurjectiveOfIsCompl (ker B).orthogonalProjectionOnto.toLinearMap
+    (range_eq_top.2 hB)
+    (range_eq_top.2 fun v ↦ ⟨v, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self v⟩)
+    (by simpa using (ker B).isCompl_orthogonal)).trans
+      (WithLp.linearEquiv 2 ℝ (F × ker B)).symm).toContinuousLinearEquiv
+  have he (u : U) : e u = WithLp.toLp 2 (B u, (ker B).orthogonalProjectionOnto u) := by
+    simp [e]
+  refine ⟨e, fun u ↦ congrArg WithLp.fst (he u), fun v ↦ ?_⟩
+  rw [ContinuousLinearEquiv.symm_apply_eq, he, mem_ker.1 v.property,
+    Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
 
 /-- If `L` vanishes on the orthogonal complement of `P`, then restricting `L` to `P` does not change
 its coarea Jacobian. -/
@@ -178,7 +170,7 @@ theorem normDet_adjoint_mul_normDet (A : U →ₗ[ℝ] V) (L : V →ₗ[ℝ] F)
   swap
   · have h : ker (A ∘ₗ (ker (L ∘ₗ A)).subtype) ≠ ⊥ := by
       obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hA
-      have hu' : A u = 0 := hu
+      have hu' : A u = 0 := mem_ker.1 hu
       refine (Submodule.ne_bot_iff _).2 ⟨⟨u, by simp [hu']⟩, by simp [hu'], ?_⟩
       simpa using hu0
     rw [normDet_eq_zero_iff_ker_ne_bot.2 hA, normDet_eq_zero_iff_ker_ne_bot.2 h, mul_zero, mul_zero]
@@ -211,10 +203,10 @@ theorem normDet_adjoint_mul_normDet (A : U →ₗ[ℝ] V) (L : V →ₗ[ℝ] F)
   have hnA (M : Submodule ℝ U) : (A'.toLinearMap ∘ₗ M.subtype).normDet =
       (A ∘ₗ M.subtype).normDet := by
     rw [← normDet_codRestrict (p := P) (f := A ∘ₗ M.subtype) fun u ↦ mem_range_self A u]
-    congr 1
+    exact congrArg normDet (LinearMap.ext fun u ↦ Subtype.ext (hA' u))
   have hnA' : A'.toLinearMap.normDet = A.normDet := by
     rw [← normDet_codRestrict (p := P) (f := A) A.mem_range_self]
-    congr 1
+    exact congrArg normDet (LinearMap.ext fun u ↦ Subtype.ext (hA' u))
   rw [h1, h2, normDet_subtype] at hU
   rw [h3, h4, normDet_adjoint_comp_subtype_of_orthogonal_le_ker L hL, comp_assoc, h2, hnA,
     normDet_comp_of_finrank_eq _ _ e.symm.toLinearEquiv.finrank_eq, hnA'] at hP
