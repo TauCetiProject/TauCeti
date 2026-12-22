@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+public import Mathlib.MeasureTheory.Measure.Restrict
+import TauCeti.MeasureTheory.Function.Gluing
+
+/-!
+# Gluing strongly measurable functions along countably many sets
+
+Let `S i` be countably many measurable sets and `f i` strongly measurable functions with values in
+a pseudometrizable space. There is a strongly measurable function whose value at each point of
+`⋃ i, S i` is the value of some `f i` with the point in `S i`, and which is a prescribed strongly
+measurable function off the union. If moreover `f i = f j` almost everywhere on `S i ∩ S j`, this
+function agrees almost everywhere with `f i` on `S i`, for every `i`.
+
+The codomain is not assumed separable, so this is not a consequence of the corresponding statement
+for measurable functions, `TauCeti.exists_measurable_eq_of_mem_iUnion`. Because the glued function
+only takes values of the pieces at the same point, every pointwise property of the pieces passes to
+it, for instance a uniform bound on the norm.
+
+## Main results
+
+* `TauCeti.exists_stronglyMeasurable_eq_of_mem_iUnion`: the strongly measurable selection, with no
+  compatibility required on overlaps.
+* `TauCeti.exists_stronglyMeasurable_forall_ae_eq_restrict`: gluing of strongly measurable
+  functions which agree almost everywhere on overlaps.
+-/
+
+public section
+
+open MeasureTheory Set TopologicalSpace
+
+namespace TauCeti
+
+variable {α β ι : Type*} [MeasurableSpace α] [TopologicalSpace β] [PseudoMetrizableSpace β]
+  [Countable ι] {S : ι → Set α} {f : ι → α → β} {f₀ : α → β}
+
+/-- Given countably many strongly measurable functions `f i` and measurable sets `S i`, there is a
+strongly measurable function whose value at each point of `⋃ i, S i` is the value of some `f i`
+with the point in `S i`, and which equals a given strongly measurable `f₀` off `⋃ i, S i`. No
+agreement on overlaps is required. -/
+theorem exists_stronglyMeasurable_eq_of_mem_iUnion (hS : ∀ i, MeasurableSet (S i))
+    (hf : ∀ i, StronglyMeasurable (f i)) (hf₀ : StronglyMeasurable f₀) :
+    ∃ g : α → β, StronglyMeasurable g ∧ (∀ x ∈ ⋃ i, S i, ∃ i, x ∈ S i ∧ g x = f i x) ∧
+      ∀ x ∉ ⋃ i, S i, g x = f₀ x := by
+  borelize β
+  -- Select among the `f i` on `S i` and `f₀` on the complement of the union.
+  obtain ⟨g, hgm, hg⟩ := exists_measurable_eq_of_mem_iUnion
+    (S := fun o : Option ι ↦ o.elim (⋃ i, S i)ᶜ S) (f := fun o ↦ o.elim f₀ f)
+    (Option.forall.2 ⟨(MeasurableSet.iUnion hS).compl, hS⟩)
+    (Option.forall.2 ⟨hf₀.measurable, fun i ↦ (hf i).measurable⟩)
+  simp only [iUnion_option, Option.elim_none, Option.elim_some, compl_union_self, mem_univ,
+    forall_true_left, Option.exists] at hg
+  have hmem (x : α) (hx : x ∈ ⋃ i, S i) : ∃ i, x ∈ S i ∧ g x = f i x :=
+    (hg x).resolve_left fun h ↦ h.1 hx
+  have hnot (x : α) (hx : x ∉ ⋃ i, S i) : g x = f₀ x :=
+    ((hg x).resolve_right fun ⟨i, hi, _⟩ ↦ hx (mem_iUnion_of_mem i hi)).2
+  refine ⟨g, stronglyMeasurable_iff_measurable_separable.2 ⟨hgm, ?_⟩, hmem, hnot⟩
+  refine (hf₀.isSeparable_range.union (.iUnion fun i ↦ (hf i).isSeparable_range)).mono ?_
+  rintro _ ⟨x, rfl⟩
+  by_cases hx : x ∈ ⋃ i, S i
+  · obtain ⟨i, -, hi⟩ := hmem x hx
+    exact .inr (mem_iUnion_of_mem i ⟨x, hi.symm⟩)
+  · exact .inl ⟨x, (hnot x hx).symm⟩
+
+/-- **Gluing strongly measurable functions.** If the strongly measurable functions `f i` agree
+almost everywhere on the overlaps `S i ∩ S j` of countably many measurable sets, there is a strongly
+measurable function which agrees almost everywhere with `f i` on `S i` for every `i`. At each point
+of `⋃ i, S i` its value is that of some `f i` with the point in `S i`, and off `⋃ i, S i` it equals
+a given strongly measurable `f₀`. -/
+theorem exists_stronglyMeasurable_forall_ae_eq_restrict {μ : Measure α}
+    (hS : ∀ i, MeasurableSet (S i)) (hf : ∀ i, StronglyMeasurable (f i))
+    (hf₀ : StronglyMeasurable f₀) (h : ∀ i j, f i =ᵐ[μ.restrict (S i ∩ S j)] f j) :
+    ∃ g : α → β, StronglyMeasurable g ∧ (∀ i, g =ᵐ[μ.restrict (S i)] f i) ∧
+      (∀ x ∈ ⋃ i, S i, ∃ i, x ∈ S i ∧ g x = f i x) ∧ ∀ x ∉ ⋃ i, S i, g x = f₀ x := by
+  obtain ⟨g, hgm, hg, hg₀⟩ := exists_stronglyMeasurable_eq_of_mem_iUnion hS hf hf₀
+  refine ⟨g, hgm, fun i ↦ ?_, hg, hg₀⟩
+  have hall : ∀ᵐ x ∂μ, ∀ j, x ∈ S j ∩ S i → f j x = f i x :=
+    ae_all_iff.2 fun j ↦ (ae_restrict_iff' ((hS j).inter (hS i))).1 (h j i)
+  filter_upwards [ae_restrict_of_ae hall, ae_restrict_mem (hS i)] with x hx hxi
+  obtain ⟨j, hxj, hj⟩ := hg x (mem_iUnion_of_mem i hxi)
+  exact hj.trans (hx j ⟨hxj, hxi⟩)
+
+end TauCeti
