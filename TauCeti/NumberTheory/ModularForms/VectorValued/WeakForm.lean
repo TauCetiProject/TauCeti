@@ -37,8 +37,8 @@ theorem slash_apply_eq_mulVec_iff (τ : ℍ) :
   rw [funext_iff]
   apply forall_congr'
   intro i
-  rw [SL_slash_apply, _root_.zpow_neg, ← div_eq_mul_inv, div_eq_iff (zpow_ne_zero _ (denom_ne_zero γ τ)),
-    Pi.smul_apply, smul_eq_mul, mul_comm]
+  rw [SL_slash_apply, _root_.zpow_neg, ← div_eq_mul_inv,
+    div_eq_iff (zpow_ne_zero _ (denom_ne_zero γ τ)), Pi.smul_apply, smul_eq_mul, mul_comm]
 
 /-- The zero function satisfies the slash identity for every weight and matrix. -/
 theorem zero_slash_eq_mulVec (τ : ℍ) (i : ι) :

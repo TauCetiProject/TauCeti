@@ -195,8 +195,12 @@ theorem exists_weakFrameColumn_of_det_ne_zero {d : ℕ} (ρ : SL(2, ℤ) →* GL
   refine ⟨m, a, b, hab, ?_, ?_, ?_, det_weakFrameColumn_ne_zero J hhol hdet a b m⟩
   · intro j i
     rw [← hweight j]
-    simpa only [weakFrameColumn_apply, Pi.mul_apply] using
-      ((isWeakForm_weakFrameScalar (a j) (b j) m).mono bot_le).mul (hJ j i)
+    have hcolumn : (fun τ ↦ weakFrameColumn J a b m j τ i) =
+        weakFrameScalar (a j) (b j) m * (fun τ ↦ J j τ i) := by
+      funext τ
+      rw [weakFrameColumn_apply, Pi.mul_apply]
+    rw [hcolumn]
+    exact ((isWeakForm_weakFrameScalar (a j) (b j) m).mono bot_le).mul (hJ j i)
   · intro j γ τ i
     rw [← hweight j]
     have hs := (isWeakForm_weakFrameScalar (a j) (b j) m).slash_eq γ (Subgroup.mem_top γ)
