@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Sign
 public import TauCeti.RingTheory.TensorProduct.QuadraticTwist
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
@@ -329,7 +330,9 @@ theorem quadraticTwistInvolution_mul_kummerTwistRotation_mul_quadraticTwistInvol
     (tensorProductCongr_kummerReflection_mul_kummerRotationBaseChange hy hgen hm σ hσ
       (1 : M ≃ₐ[F] M) ζ) (x : L ⊗[F] M)
   have h1 : restrictRootsOfUnity (1 : M ≃ₐ[F] M) m ζ = ζ := by ext; simp
-  simpa [h1, -map_inv] using h
+  rw [h1] at h
+  simpa only [AlgEquiv.mul_apply, AlgEquiv.restrictScalars_apply,
+    AlgEquiv.coe_quadraticTwistInvolution_apply, coe_kummerTwistRotation_apply] using h
 
 end Twist
 
@@ -359,24 +362,17 @@ private theorem sum_kummerRotationBaseChange_mem_range [CommRing M] [IsDomain M]
     rw [Finset.sum_comm]
     refine sum_mem fun i _ ↦ ?_
     simp only [← smul_tmul', map_smul, kummerRotationBaseChange_gen_pow_tmul]
+    have hpow (j : ℕ) : (((ζ ^ j : rootsOfUnity m M) : Mˣ) : M) ^ i = (((ζ : Mˣ) : M) ^ i) ^ j := by
+      rw [Subgroup.coe_pow, Units.val_pow_eq_pow_val, pow_right_comm]
+    simp only [hpow]
     by_cases hi : m / d ∣ i
     · obtain ⟨i, rfl⟩ := hi
       refine sum_mem fun j _ ↦ ⟨(p.coeff (m / d * i) • z ^ i) ⊗ₜ[F] c, ?_⟩
-      have hj : (((ζ ^ j : rootsOfUnity m M) : Mˣ) : M) ^ (m / d * i) = 1 := by
-        rw [Subgroup.coe_pow, Units.val_pow_eq_pow_val, pow_right_comm, pow_mul,
-          hζ.pow_eq_one, one_pow, one_pow]
-      rw [hj, one_mul]
-      simp [pow_mul, smul_tmul']
+      simp [pow_mul, hζ.pow_eq_one, smul_tmul']
     · -- The coefficient is a sum over the powers of a nontrivial root of unity, hence zero.
-      have hsum : ∑ j ∈ Finset.range (m / d), (((ζ : Mˣ) : M) ^ i) ^ j = 0 := by
-        have h1 : 1 - ((ζ : Mˣ) : M) ^ i ≠ 0 :=
-          sub_ne_zero.mpr fun h ↦ hi (hζ.dvd_of_pow_eq_one i h.symm)
-        refine (mul_eq_zero.mp ?_).resolve_left h1
-        rw [mul_neg_geom_sum, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow, sub_self]
-      have hpow (j : ℕ) : (((ζ ^ j : rootsOfUnity m M) : Mˣ) : M) ^ i =
-          (((ζ : Mˣ) : M) ^ i) ^ j := by
-        rw [Subgroup.coe_pow, Units.val_pow_eq_pow_val, pow_right_comm]
-      simp only [hpow]
+      have hsum : ∑ j ∈ Finset.range (m / d), (((ζ : Mˣ) : M) ^ i) ^ j = 0 :=
+        (geom_sum_eq_zero_iff_pow_eq_one (mt (hζ.dvd_of_pow_eq_one i) hi) _).mpr <| by
+          rw [pow_right_comm, hζ.pow_eq_one, one_pow]
       rw [← Finset.smul_sum, ← tmul_sum, ← Finset.sum_mul, hsum, zero_mul, tmul_zero, smul_zero]
       exact zero_mem _
 
