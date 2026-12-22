@@ -32,6 +32,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
   attaches to `t` on `α ⧸ r` relates two points exactly when `t` relates their classes.
 * `Setoid.correspondence_self`, `Setoid.correspondence_top`, `Setoid.correspondence_symm_bot` and
   `Setoid.correspondence_symm_top`: `Setoid.correspondence` matches `r` with `⊥` and `⊤` with `⊤`.
+* `Setoid.ker_comp_of_injective`: postcomposing with an injective function does not change the
+  kernel.
 * `Quotient.congrRight_mk`, `Quotient.rel_out_congrRight_out`: `Quotient.congrRight` sends the
   class of `a` to the class of `a`, so a representative and the representative of its image are
   related.
@@ -154,6 +156,11 @@ theorem correspondence_symm_top {α : Type*} (r : Setoid α) :
     r.correspondence.symm ⊤ = ⟨⊤, le_top⟩ :=
   Subtype.ext <| ext fun x y => by
     simp
+
+/-- Postcomposing with an injective function does not change the kernel. -/
+theorem ker_comp_of_injective {α β γ : Type*} {g : β → γ} (hg : Function.Injective g)
+    (f : α → β) : ker (g ∘ f) = ker f :=
+  ext fun _ _ => hg.eq_iff
 
 /-- The equivalence relations `y` that meet the relation with the two classes `{b}ᶜ` and `{b}`
 in `⊥` are `⊥` and the relations whose only nontrivial class is `{b, c}` for some `c ≠ b`. -/
