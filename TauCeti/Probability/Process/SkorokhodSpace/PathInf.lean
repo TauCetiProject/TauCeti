@@ -12,7 +12,8 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 
 For a real càdlàg path `x` and times `s ≤ t`, `TauCeti.Cadlag.pathInf x s t = inf_{[s,t]} x` is the
 infimum of `x` over the compact interval `[s, t]`, on which a càdlàg path is bounded. For `s > t`
-the interval is empty and `pathInf x s t` is the junk value `sInf ∅ = 0`.
+the interval is empty and `pathInf x s t` is the junk value `sInf ∅ = 0`
+(`TauCeti.Cadlag.pathInf_of_lt`).
 
 Read as a function of the starting time, `s ↦ inf_{[s,t]} x` is the future infimum of the path
 seen from time `t`. It is the basic quantity of the genealogy coded by a Lévy process without
@@ -79,6 +80,10 @@ theorem pathInf_lt_iff (hst : s ≤ t) {a : ℝ} :
 @[simp] theorem pathInf_self (t : ℝ≥0) : x.pathInf t t = x t := by
   simp [pathInf]
 
+/-- For `t < s` the interval `[s, t]` is empty and the infimum is the junk value `0`. -/
+theorem pathInf_of_lt (hts : t < s) : x.pathInf s t = 0 := by
+  rw [pathInf, Icc_eq_empty hts.not_ge, image_empty, Real.sInf_empty]
+
 /-- The infimum over `[s, t]` is nondecreasing in the starting time `s ≤ t`. -/
 theorem monotoneOn_pathInf_left (t : ℝ≥0) : MonotoneOn (x.pathInf · t) (Iic t) :=
   fun _ _ s' (hs't : s' ≤ t) hss' ↦ csInf_le_csInf (x.bddBelow_image_Icc _ t)
@@ -97,9 +102,13 @@ theorem pathInf_congr {y : Cadlag ℝ} (h : ∀ r, s ≤ r → r ≤ t → x r =
   rw [pathInf, pathInf, image_congr fun r (hr : r ∈ Icc s t) ↦ h r hr.1 hr.2]
 
 /-- Stopping the path at a time `u ≥ t` does not change its infimum over `[s, t]`. -/
-@[simp] theorem pathInf_stop {u : ℝ≥0} (htu : t ≤ u) :
+theorem pathInf_stop_of_le {u : ℝ≥0} (htu : t ≤ u) :
     (stop u x).pathInf s t = x.pathInf s t :=
   pathInf_congr fun r _ hrt ↦ by rw [stop_apply, min_eq_left (hrt.trans htu)]
+
+/-- The infimum over `[s, t]` reads the path up to time `t` only. -/
+@[simp] theorem pathInf_stop : (stop t x).pathInf s t = x.pathInf s t :=
+  pathInf_stop_of_le le_rfl
 
 /-- **Scaling of the infimum.** If `y r = a x (r / c)` with `a ≥ 0` and `c ≠ 0`, then
 `inf_{[c s, c t]} y = a inf_{[s, t]} x`. -/
@@ -107,16 +116,10 @@ theorem pathInf_mul_of_forall_apply_eq {y : Cadlag ℝ} {a : ℝ} {c : ℝ≥0} 
     (hc : c ≠ 0) (hy : ∀ r, y r = a * x (r / c)) (s t : ℝ≥0) :
     y.pathInf (c * s) (c * t) = a * x.pathInf s t := by
   have himage : y '' Icc (c * s) (c * t) = a • x '' Icc s t := by
-    ext v
-    simp only [mem_image, mem_Icc, mem_smul_set, smul_eq_mul, exists_exists_and_eq_and, hy]
-    constructor
-    · rintro ⟨r, ⟨hsr, hrt⟩, rfl⟩
-      refine ⟨r / c, ⟨?_, ?_⟩, rfl⟩
-      · rwa [le_div_iff₀ (pos_of_ne_zero hc), mul_comm]
-      · rwa [div_le_iff₀ (pos_of_ne_zero hc), mul_comm]
-    · rintro ⟨u, ⟨hsu, hut⟩, rfl⟩
-      exact ⟨c * u, ⟨mul_le_mul_right hsu c, mul_le_mul_right hut c⟩, by
-        rw [mul_div_cancel_left₀ u hc]⟩
+    rw [show ⇑y = (a * ·) ∘ x ∘ OrderIso.divRight₀ c (pos_of_ne_zero hc) from funext hy,
+      image_comp, image_comp, OrderIso.image_Icc]
+    simp only [OrderIso.divRight₀_apply, mul_div_cancel_left₀ _ hc]
+    simp only [← smul_eq_mul, image_smul]
   rw [pathInf, himage, Real.sInf_smul_of_nonneg ha, smul_eq_mul, pathInf]
 
 /-- For `s ≤ t`, the infimum over `[s, t]` is the infimum, over the rationals `q`, of `x q` when
@@ -164,7 +167,7 @@ theorem measurable_pathInf₂ (t : ℝ≥0) :
     ext ⟨y, s⟩
     split_ifs with hst
     · exact pathInf_eq_iInf_rat hst
-    · simp [pathInf, Icc_eq_empty hst]
+    · exact y.pathInf_of_lt (not_le.1 hst)
   rw [hfun]
   refine Measurable.ite (measurableSet_le measurable_snd measurable_const)
     (Measurable.iInf fun q ↦ Measurable.ite ?_ ((measurable_eval _).comp measurable_fst)

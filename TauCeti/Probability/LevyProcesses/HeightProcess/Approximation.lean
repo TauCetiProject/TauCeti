@@ -23,7 +23,7 @@ This file proves the deterministic properties of the approximation, valid on eve
 * it reads the path on `[0, t]` only (`TauCeti.heightApprox_congr`), so it is unchanged by
   stopping the path at `t` (`TauCeti.heightApprox_stop`);
 * it is Borel measurable in the path (`TauCeti.measurable_heightApprox`);
-* it is nonnegative, at most `t / ε`, and zero for `ε ≤ 0`;
+* it is nonnegative, at most `t / ε`, and zero for `ε ≤ 0` or at time `0`;
 * it scales exactly (`TauCeti.heightApprox_mul_of_forall_apply_eq`): if `y r = a x (r / c)` with
   `a > 0`, then `heightApprox ε y (c t) = (c / a) heightApprox (ε / a) x t`. For the stable
   scaling `a = c^{1/α}` this reads
@@ -77,6 +77,10 @@ theorem heightApprox_of_nonpos (hε : ε ≤ 0) (x : Cadlag ℝ) (t : ℝ≥0) :
 
 @[simp] theorem heightApprox_zero_left (x : Cadlag ℝ) (t : ℝ≥0) : heightApprox 0 x t = 0 :=
   heightApprox_of_nonpos le_rfl x t
+
+/-- At time `0` the interval `[0, 0]` is a single point, of Lebesgue measure zero. -/
+@[simp] theorem heightApprox_zero_right (ε : ℝ) (x : Cadlag ℝ) : heightApprox ε x 0 = 0 := by
+  rw [heightApprox, measure_mono_null (sep_subset _ _) (by simp), ENNReal.toReal_zero, zero_div]
 
 theorem heightApprox_nonneg (ε : ℝ) (x : Cadlag ℝ) (t : ℝ≥0) : 0 ≤ heightApprox ε x t := by
   rcases le_or_gt ε 0 with hε | hε
@@ -132,9 +136,7 @@ theorem heightApprox_mul_of_forall_apply_eq {a : ℝ} {c : ℝ≥0} (ha : 0 < a)
     (hy : ∀ r, y r = a * x (r / c)) (ε : ℝ) (t : ℝ≥0) :
     heightApprox ε y (c * t) = c / a * heightApprox (ε / a) x t := by
   rcases eq_or_ne c 0 with rfl | hc
-  · -- The interval `[0, 0 * t]` is a single point, of Lebesgue measure zero.
-    rw [heightApprox, measure_mono_null (sep_subset _ _) (by simp), ENNReal.toReal_zero, zero_div,
-      NNReal.coe_zero, zero_div, zero_mul]
+  · rw [zero_mul, heightApprox_zero_right, NNReal.coe_zero, zero_div, zero_mul]
   have hc' : (0 : ℝ) < c := NNReal.coe_pos.2 (pos_of_ne_zero hc)
   -- The set for `y` at time `c t` is the preimage of the set for `x` at time `t` and
   -- threshold `ε / a` under the dilation `s ↦ s / c`.
