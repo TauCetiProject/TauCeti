@@ -5,20 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
-import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Davies–Gaffney off-diagonal estimates for complex divergence-form operators
 
-Foundational exponential-weight gradient identities and bounds, weighted `L²` integrability,
-AM-GM cross-term bounds, and pointwise weighted coercivity estimates with decay rate
-`c = √λ / (4 Λ)` (`TauCeti.PDE.daviesGaffneyRate`).
+Foundational Davies–Gaffney decay rate, AM-GM cross-term bounds, and pointwise weighted
+coercivity estimates for complex divergence-form operators with decay rate `c = √λ / (4 Λ)`
+(`TauCeti.PDE.daviesGaffneyRate`). Companion exponential-weight gradient identities live in
+`TauCeti.Analysis.Calculus.Gradient.Exp`.
 
 ## References
 
@@ -32,12 +27,13 @@ public section
 
 noncomputable section
 
-open MeasureTheory
 open scoped InnerProductSpace
 
 namespace TauCeti.PDE
 
-/-- The explicit Davies–Gaffney exponential decay rate `c = √λ / (4 Λ)`. -/
+/-- The explicit Davies–Gaffney exponential decay rate `c = √λ / (4 Λ)`.
+Marked `@[expose]` so downstream Davies–Gaffney energy and off-diagonal estimates can unfold
+the closed-form ratio `Real.sqrt lam / (4 * Lam)` directly. -/
 @[expose] def daviesGaffneyRate (lam Lam : ℝ) : ℝ := Real.sqrt lam / (4 * Lam)
 
 /-- Positivity of the Davies–Gaffney decay rate `c = √λ / (4 Λ)`. -/
@@ -45,49 +41,6 @@ theorem daviesGaffneyRate_pos {lam Lam : ℝ} (hlam : 0 < lam) (hLam : 0 < Lam) 
     0 < daviesGaffneyRate lam Lam := by
   unfold daviesGaffneyRate
   positivity
-
-/-- Pointwise gradient chain rule for an exponential weight `x ↦ exp (c * φ x)`. -/
-theorem gradient_exp_const_mul {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] (φ : E → ℝ) (c : ℝ) (x : E) :
-    gradient (fun y => Real.exp (c * φ y)) x =
-      (c * Real.exp (c * φ x)) • gradient φ x := by
-  by_cases hφ : DifferentiableAt ℝ φ x
-  · have hfd : HasFDerivAt (fun y => Real.exp (c * φ y))
-        ((c * Real.exp (c * φ x)) • fderiv ℝ φ x) x := by
-      simpa [smul_smul, mul_comm, mul_left_comm, mul_assoc] using
-        (hφ.hasFDerivAt.const_mul c).exp
-    rw [gradient, hfd.fderiv, map_smul, gradient]
-  · by_cases hc : c = 0
-    · subst hc; simp [gradient]
-    · have hng : ¬ DifferentiableAt ℝ (fun y => Real.exp (c * φ y)) x := fun hg => by
-        have hlog := ((Real.differentiableAt_log (Real.exp_pos _).ne').comp x hg).const_mul c⁻¹
-        refine hφ (hlog.congr_of_eventuallyEq (.of_forall fun y => ?_))
-        simp [Real.log_exp, inv_mul_cancel_left₀ hc]
-      rw [gradient, fderiv_zero_of_not_differentiableAt hng, gradient,
-        fderiv_zero_of_not_differentiableAt hφ, map_zero, smul_zero]
-
-/-- Pointwise gradient norm bound for an exponential weight `x ↦ exp (c * φ x)` when `φ x ≤ M`
-and `‖∇φ x‖ ≤ L`. -/
-theorem norm_gradient_exp_const_mul_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] {φ : E → ℝ} {c M L : ℝ} {x : E} (hc : 0 ≤ c) (hφ : φ x ≤ M)
-    (hgrad : ‖gradient φ x‖ ≤ L) :
-    ‖gradient (fun y => Real.exp (c * φ y)) x‖ ≤ c * Real.exp (c * M) * L := by
-  rw [gradient_exp_const_mul, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (mul_nonneg hc (Real.exp_nonneg _))]
-  gcongr
-
-/-- Integrability of `exp (c * φ x) * ‖g x‖ ^ 2` for `g ∈ L²(μ)` and a.e. bounded-above
-measurable weight `φ`. -/
-@[fun_prop]
-theorem integrable_exp_mul_norm_sq {X F : Type*} [MeasurableSpace X] {μ : Measure X}
-    [NormedAddCommGroup F] {φ : X → ℝ} (hφ : AEStronglyMeasurable φ μ)
-    {c M : ℝ} (hc : 0 ≤ c) (hφ_le : ∀ᵐ x ∂μ, φ x ≤ M) {g : X → F} (hg : MemLp g 2 μ) :
-    Integrable (fun x => Real.exp (c * φ x) * ‖g x‖ ^ 2) μ := by
-  refine (hg.norm.integrable_sq).bdd_mul (c := Real.exp (c * M))
-    (Real.continuous_exp.comp_aestronglyMeasurable (aestronglyMeasurable_const.mul hφ))
-    (hφ_le.mono fun x hx => ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hx hc)
 
 /-- AM-GM bound for the Davies–Gaffney cross term with `α = daviesGaffneyRate lam Lam / t`:
 `2 α Λ t² a b ≤ (λ / 4) t² a² + (1 / 4) b²`. -/
