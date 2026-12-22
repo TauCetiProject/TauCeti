@@ -137,7 +137,7 @@ theorem exists_isMaximalAbelianIn_ge {𝔟 S : Submodule R L} (h𝔟 : 𝔟 ≤ 
 
 /-- Every element of `S` lies in a maximal abelian subspace of `S`. -/
 theorem exists_isMaximalAbelianIn_mem {S : Submodule R L} (hx : x ∈ S) :
-    ∃ 𝔱, 𝔱.IsMaximalAbelianIn S ∧ x ∈ 𝔱 := by
+    ∃ 𝔱 : Submodule R L, 𝔱.IsMaximalAbelianIn S ∧ x ∈ 𝔱 := by
   obtain ⟨𝔱, hx𝔱, h𝔱⟩ := exists_isMaximalAbelianIn_ge
     ((span_singleton_le_iff_mem _ _).mpr hx) fun a ha b hb ↦ by
       obtain ⟨r, rfl⟩ := mem_span_singleton.mp ha
