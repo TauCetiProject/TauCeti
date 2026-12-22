@@ -33,7 +33,8 @@ transpositions,
 a permutation transporting two points outside a fixed set to another such pair,
 the values of the three-cycle written as a product of two transpositions sharing a point,
 a characterization of permutations with a unique fixed point, functions constant on a permutation
-orbit, the orbit relation of an involution, a positive-power representative of a relation inside a
+orbit, properties invariant under a permutation (`Equiv.Perm.zpow_apply_iff_of_apply_iff`), the
+orbit relation of an involution, a positive-power representative of a relation inside a
 periodic orbit, a function whose difference `z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
 (`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), the
 vanishing sum of such a difference over a finite type and summation by parts along a permutation
@@ -143,6 +144,11 @@ theorem apply_eq_of_apply_eq (hσ : σ.SameCycle x y) (hf : ∀ z, f (σ z) = f 
   have hmap := Function.Semiconj.perm_zpow_right (τ := 1) (g := fun z => PLift.up (f z))
     (fun z => congrArg PLift.up (hf z)) k x
   exact congrArg PLift.down (by simpa only [_root_.one_zpow, Equiv.Perm.one_apply] using hmap.symm)
+
+/-- A property that is invariant under `σ` holds at `(σ ^ n) x` exactly when it holds at `x`. -/
+theorem _root_.Equiv.Perm.zpow_apply_iff_of_apply_iff (σ : Equiv.Perm α) {P : α → Prop}
+    (hP : ∀ z, P (σ z) ↔ P z) (n : ℤ) (x : α) : P ((σ ^ n) x) ↔ P x :=
+  iff_of_eq (apply_eq_of_apply_eq ⟨n, rfl⟩ fun z ↦ propext (hP z)).symm
 
 /-- Points in the same permutation cycle have the same minimal period. -/
 theorem minimalPeriod_eq (h : σ.SameCycle x y) :

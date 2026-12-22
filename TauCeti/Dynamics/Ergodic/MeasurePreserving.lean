@@ -26,6 +26,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
   `t = f ⁻¹' s` and `s`.
 * `MeasureTheory.MeasurePreserving.isFiniteMeasure` — a finite source measure makes the target of
   a measure-preserving map finite.
+* `MeasureTheory.MeasurePreserving.neZero` — the source of a measure-preserving map onto a nonzero
+  measure is nonzero.
 * `MeasureTheory.MeasurePreserving.trim_comap` — a measure-preserving map preserves the measures
   trimmed to a target sub-σ-algebra and its pullback on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
@@ -69,6 +71,10 @@ theorem symm_restrict_of_preimage_eq (e : α ≃ᵐ β) (he : MeasurePreserving 
 /-- A finite source measure makes the target of a measure-preserving map finite. -/
 theorem isFiniteMeasure [IsFiniteMeasure μ] (hf : MeasurePreserving f μ ν) : IsFiniteMeasure ν :=
   hf.map_eq ▸ Measure.isFiniteMeasure_map μ f
+
+/-- The source of a measure-preserving map onto a nonzero measure is nonzero. -/
+theorem neZero [NeZero ν] (hf : MeasurePreserving f μ ν) : NeZero μ :=
+  ⟨fun h ↦ NeZero.ne ν (by rw [← hf.map_eq, h, Measure.map_zero])⟩
 
 /-- A measure-preserving map also preserves the measures trimmed to a sub-σ-algebra of the target
 and its pullback on the source. -/

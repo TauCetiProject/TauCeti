@@ -233,19 +233,13 @@ theorem ae_suspensionMeasure_iff [SFinite μ] (hT : MeasurePreserving T μ μ)
   ⟨(quasiMeasurePreserving_proj h hT).ae, fun hP ↦ by
     simpa only [proj_toProd] using (quasiMeasurePreserving_toProd (h := h)).ae hP⟩
 
-/-- A property invariant under `T` is constant along the orbits of `T`. -/
-private theorem apply_zpow_iff_of_invariant {P : X → Prop} (hP : ∀ x, P (T x) ↔ P x) (n : ℤ)
-    (x : X) : P ((T.toEquiv ^ n) x) ↔ P x :=
-  iff_of_eq (Equiv.Perm.SameCycle.apply_eq_of_apply_eq (σ := T.toEquiv) ⟨n, rfl⟩
-    fun z ↦ propext (hP z)).symm
-
 /-- A property of the base coordinate that is invariant under `T` holds almost everywhere on the
 suspension space exactly when it holds almost everywhere on the base. -/
 theorem ae_suspensionMeasure_fst_iff [SFinite μ] (hT : MeasurePreserving T μ μ) {P : X → Prop}
     (hP : ∀ x, P (T x) ↔ P x) :
     (∀ᵐ q ∂suspensionMeasure h μ, P q.toProd.1) ↔ ∀ᵐ x ∂μ, P x := by
   rw [ae_suspensionMeasure_iff hT]
-  simp only [toProd_proj, apply_zpow_iff_of_invariant hP]
+  simp only [toProd_proj, T.toEquiv.zpow_apply_iff_of_apply_iff hP]
   refine ⟨fun hae ↦ ?_, fun hae ↦ Measure.quasiMeasurePreserving_fst.ae hae⟩
   filter_upwards [Measure.ae_ae_of_ae_prod hae] with x hx using hx.exists.choose_spec
 
@@ -276,8 +270,12 @@ private theorem aeconst_of_ergodic [SFinite μ] (hT : Ergodic T μ) {B : Set (Su
     · exact .inr (hs.mono fun u hu ↦ mt hu.1 hc)
   -- The lines almost contained in the preimage of `B` form a `T`-invariant set.
   set A : Set X := {x | ∀ᵐ s : ℝ, proj h (x, s) ∈ B}
-  have hA : MeasurableSet A :=
-    measurable_measure_prodMk_left (ν := (volume : Measure ℝ)) hW.compl (measurableSet_singleton 0)
+  have hA : MeasurableSet A := by
+    have hAW : A = (fun x ↦ volume (Prod.mk x ⁻¹' (proj h ⁻¹' B)ᶜ)) ⁻¹' {0} :=
+      Set.ext fun x ↦ measure_eq_zero_iff_ae_notMem.symm.trans' <| by
+        simp only [A, mem_ofPred_eq, mem_preimage, mem_compl_iff, not_not]
+    rw [hAW]
+    exact measurable_measure_prodMk_left hW.compl (measurableSet_singleton 0)
   have hTA : T ⁻¹' A = A := by
     ext x
     rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq,
@@ -307,7 +305,7 @@ theorem ergodicVAdd_suspensionMeasure_iff [SFinite μ] (h : IsSuspensionRoof T r
       refine Eq.eventuallyEqSet (Set.ext fun q ↦ ?_)
       obtain ⟨n, hn⟩ := exists_fst_vadd_eq t q
       simp only [mem_preimage, mem_ofPred_eq, hn]
-      exact apply_zpow_iff_of_invariant (P := (· ∈ A)) hP n _
+      exact T.toEquiv.zpow_apply_iff_of_apply_iff (P := (· ∈ A)) hP n _
   rw [eventuallyEmptyOrUniv_iff] at hconst ⊢
   exact hconst.imp (ae_suspensionMeasure_fst_iff hT (P := (· ∈ A)) hP).1
     (ae_suspensionMeasure_fst_iff hT (P := (· ∉ A)) fun x ↦ (hP x).not).1

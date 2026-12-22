@@ -11,9 +11,9 @@ public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
+import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
@@ -42,10 +42,10 @@ is the unique one satisfying the cocycle identity
 * `TauCeti.birkhoffSumInt_add_one`, `TauCeti.birkhoffSumInt_sub_one`, `TauCeti.birkhoffSumInt_add`,
   `TauCeti.birkhoffSumInt_neg`: the cocycle identity.
 * `TauCeti.birkhoffSumInt_congr`: the sums depend only on the observable along the orbit.
-* `TauCeti.birkhoffSumInt_comp`: naturality under maps intertwining two bijections.
+* `Function.Semiconj.birkhoffSumInt_comp`: naturality under maps intertwining two bijections.
 * `TauCeti.birkhoffSumInt_const`: the sums of a constant.
-* `TauCeti.nsmul_le_birkhoffSumInt`, `TauCeti.birkhoffSumInt_neg_natCast_le`: the bounds on the sums
-  of an observable that is bounded below.
+* `TauCeti.birkhoffSumInt_neg_natCast_le`: the bound on the sums at negative times of an observable
+  that is bounded below.
 * `TauCeti.measurable_birkhoffSumInt`: measurability along a measurable automorphism.
 -/
 
@@ -153,11 +153,10 @@ theorem birkhoffSumInt_congr {β : Type*} {S : Equiv.Perm β} {f : β → M} {x 
 
 /-- Birkhoff sums at integer times are natural in the system: a map intertwining `T` and `S` carries
 the sums of an observable of the target to those of its pullback. -/
-theorem birkhoffSumInt_comp {β : Type*} {S : Equiv.Perm β} {π : α → β}
-    (hπ : ∀ x, π (T x) = S (π x)) (f : β → M) (n : ℤ) (x : α) :
+theorem _root_.Function.Semiconj.birkhoffSumInt_comp {β : Type*} {T : Equiv.Perm α}
+    {S : Equiv.Perm β} {π : α → β} (hπ : Function.Semiconj π T S) (f : β → M) (n : ℤ) (x : α) :
     birkhoffSumInt T (f ∘ π) n x = birkhoffSumInt S f n (π x) :=
-  birkhoffSumInt_congr T (f ∘ π) (fun n ↦ congrArg f
-    (Function.Semiconj.perm_zpow_right (g := π) (σ := T) (τ := S) hπ n x)) n
+  birkhoffSumInt_congr T (f ∘ π) (fun n ↦ congrArg f (hπ.perm_zpow_right n x)) n
 
 /-- The Birkhoff sums of a constant are its multiples. -/
 theorem birkhoffSumInt_const (a : M) (n : ℤ) (x : α) :
@@ -171,17 +170,11 @@ section Order
 
 variable [PartialOrder M] [IsOrderedAddMonoid M] {T g} {a : M}
 
-/-- If `a ≤ g` then the Birkhoff sum of `g` over `n ≥ 0` steps is at least `n • a`. -/
-theorem nsmul_le_birkhoffSumInt (h : ∀ x, a ≤ g x) (n : ℕ) (x : α) :
-    n • a ≤ birkhoffSumInt T g n x := by
-  simpa [birkhoffSum] using Finset.card_nsmul_le_sum (Finset.range n) (fun k ↦ g (T^[k] x)) a
-    fun k _ ↦ h _
-
 /-- If `a ≤ g` then the Birkhoff sum of `g` at the time `-n ≤ 0` is at most `-(n • a)`. -/
 theorem birkhoffSumInt_neg_natCast_le (h : ∀ x, a ≤ g x) (n : ℕ) (x : α) :
     birkhoffSumInt T g (-n) x ≤ -(n • a) := by
-  rw [birkhoffSumInt_neg]
-  exact neg_le_neg (nsmul_le_birkhoffSumInt h n _)
+  rw [birkhoffSumInt_neg_natCast]
+  exact neg_le_neg (nsmul_le_birkhoffSum h n _)
 
 end Order
 

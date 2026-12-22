@@ -10,7 +10,7 @@ public import TauCeti.Dynamics.Ergodic.Factor
 public import TauCeti.Dynamics.Ergodic.SuspensionFlow.Measure
 import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
-import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 
 /-!
 # Suspension flows and factor maps of the base
@@ -23,9 +23,9 @@ which is also a factor map, so does the induced map
 
 Consequently the suspension flow depends, up to isomorphism mod null sets, only on the base system
 and on the roof modulo null sets
-(`TauCeti.isIsomorphicModNullVAdd_suspension_of_measurableEmbedding`): any two realizations of the
-base on which a given almost-everywhere defined roof satisfies the hypotheses of the construction
-give isomorphic flows.
+(`TauCeti.isIsomorphicModNullVAdd_suspensionMeasure_of_measurableEmbedding`): any two
+realizations of the base on which a given almost-everywhere defined roof satisfies the hypotheses of
+the construction give isomorphic flows.
 
 ## Main definitions
 
@@ -35,7 +35,7 @@ give isomorphic flows.
 
 * `TauCeti.isFactorMapVAdd_suspensionMap`: functoriality for factor maps.
 * `TauCeti.isIsomorphismModNullVAdd_suspensionMap`: functoriality for isomorphisms mod 0.
-* `TauCeti.isIsomorphicModNullVAdd_suspension_of_measurableEmbedding`: independence of the
+* `TauCeti.isIsomorphicModNullVAdd_suspensionMeasure_of_measurableEmbedding`: independence of the
   realization.
 -/
 
@@ -92,19 +92,10 @@ private theorem ae_forall_int (hT : MeasurePreserving T μ μ) (hπ : IsFactorMa
     (hr : r =ᵐ[μ] r' ∘ π) :
     ∀ᵐ x ∂μ, ∀ n : ℤ, π ((T.toEquiv ^ n) x) = (S.toEquiv ^ n) (π x) ∧
       r ((T.toEquiv ^ n) x) = r' (π ((T.toEquiv ^ n) x)) := by
-  have hq (n : ℤ) := (hT.toEquiv_zpow n).quasiMeasurePreserving
-  filter_upwards [ae_all_iff.2 fun n ↦ (hq n).ae hπ.comp_ae_eq, ae_all_iff.2 fun n ↦ (hq n).ae hr]
-    with x hx hrx n
-  refine ⟨?_, hrx n⟩
-  have hx' (n : ℤ) : π ((T.toEquiv ^ (n + 1)) x) = S.toEquiv (π ((T.toEquiv ^ n) x)) := by
-    rw [Equiv.Perm.zpow_add_one_apply]
-    exact hx n
-  induction n using Int.induction_on with
-  | zero => rfl
-  | succ n ih => rw [hx', ih, Equiv.Perm.zpow_add_one_apply]
-  | pred n ih =>
-    refine S.toEquiv.injective ?_
-    rw [← hx', ← Equiv.Perm.zpow_add_one_apply, sub_add_cancel, ih]
+  filter_upwards [ae_all_iff.2 (hπ.comp_zpow_ae_eq hT.quasiMeasurePreserving
+      (hT.symm T).quasiMeasurePreserving),
+    ae_all_iff.2 fun n : ℤ ↦ (hT.toEquiv_zpow n).quasiMeasurePreserving.ae hr] with x hx hrx n
+  exact ⟨hx n, hrx n⟩
 
 /-- If `T` preserves the s-finite measure `μ` and `π` intertwines `T` with `S` and matches the roofs
 almost everywhere, then the induced map preserves the suspension measures. -/
@@ -139,6 +130,21 @@ theorem isFactorMapVAdd_suspensionMap [SFinite μ] (h : IsSuspensionRoof T r)
   simp only [comp_apply, vadd_proj]
   rw [suspensionMap_proj hp, ← Prod.mk.eta (p := p), suspensionMap_proj hp, vadd_proj]
 
+/-- If the factor maps `π` and `ρ` of the bases match the roofs and `ρ ∘ π = id` almost everywhere,
+then the maps that they induce on the suspension spaces satisfy the same identity almost
+everywhere. -/
+private theorem suspensionMap_comp_ae_eq_id [SFinite μ] {ρ : Y → X} (hT : MeasurePreserving T μ μ)
+    (hS : MeasurePreserving S ν ν) (hπ : IsFactorMap π T S μ ν) (hρ : IsFactorMap ρ S T ν μ)
+    (hl : ρ ∘ π =ᵐ[μ] id) (hr : r =ᵐ[μ] r' ∘ π) (hr' : r' =ᵐ[ν] r ∘ ρ) :
+    suspensionMap h' h ρ ∘ suspensionMap h h' π =ᵐ[suspensionMeasure h μ] id := by
+  refine (ae_suspensionMeasure_iff hT).2 ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_forall_int hT hπ hr),
+    Measure.quasiMeasurePreserving_fst.ae
+      (hπ.measurePreserving.quasiMeasurePreserving.ae (ae_forall_int hS hρ hr')),
+    Measure.quasiMeasurePreserving_fst.ae hl] with p h₁ h₂ h₃
+  simp only [comp_apply, id] at h₃ ⊢
+  rw [← Prod.mk.eta (p := p), suspensionMap_proj h₁, suspensionMap_proj h₂, h₃]
+
 /-- **Suspension is functorial for isomorphisms mod 0.** Factor maps of the bases that are inverse
 to each other almost everywhere and match the roofs induce an isomorphism mod 0 of the suspension
 flows. -/
@@ -154,20 +160,9 @@ theorem isIsomorphismModNullVAdd_suspensionMap [SFinite μ] (h : IsSuspensionRoo
     filter_upwards [hρ.measurePreserving.quasiMeasurePreserving.ae hr, hr'] with y hy hy'
     simp only [comp_apply, id] at hy hy' ⊢
     rw [hy, hy']
-  refine ⟨isFactorMapVAdd_suspensionMap h h' hT hπ hr, isFactorMapVAdd_suspensionMap h' h hS hρ hrρ,
-    (ae_suspensionMeasure_iff hT).2 ?_, (ae_suspensionMeasure_iff hS).2 ?_⟩
-  · filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_forall_int hT hπ hr),
-      Measure.quasiMeasurePreserving_fst.ae
-        (hπ.measurePreserving.quasiMeasurePreserving.ae (ae_forall_int hS hρ hrρ)),
-      Measure.quasiMeasurePreserving_fst.ae hl] with p h₁ h₂ h₃
-    simp only [comp_apply, id] at h₃ ⊢
-    rw [← Prod.mk.eta (p := p), suspensionMap_proj h₁, suspensionMap_proj h₂, h₃]
-  · filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_forall_int hS hρ hrρ),
-      Measure.quasiMeasurePreserving_fst.ae
-        (hρ.measurePreserving.quasiMeasurePreserving.ae (ae_forall_int hT hπ hr)),
-      Measure.quasiMeasurePreserving_fst.ae hr'] with p h₁ h₂ h₃
-    simp only [comp_apply, id] at h₃ ⊢
-    rw [← Prod.mk.eta (p := p), suspensionMap_proj h₁, suspensionMap_proj h₂, h₃]
+  exact ⟨isFactorMapVAdd_suspensionMap h h' hT hπ hr, isFactorMapVAdd_suspensionMap h' h hS hρ hrρ,
+    suspensionMap_comp_ae_eq_id hT hS hπ hρ hl hr hrρ,
+    suspensionMap_comp_ae_eq_id hS hT hρ hπ hr' hrρ hr⟩
 
 /-- Isomorphic suspension measures have isomorphic normalisations. -/
 theorem isIsomorphicModNullVAdd_suspensionProbability
@@ -185,23 +180,17 @@ embeddings with conull image, of the same system `(Z, R, m)`, and let `r` and `r
 roofs over them that both represent the function `f` on `Z` almost everywhere. Then the suspension
 flows are isomorphic mod 0. This covers the choice of an invariant conull set, changes of the roof
 on a null set, and the comparison with the construction over the whole base. -/
-theorem isIsomorphicModNullVAdd_suspension_of_measurableEmbedding {Z : Type*} [MeasurableSpace Z]
-    {m : Measure Z} [SFinite m] [NeZero m] {R : Z → Z} {f : Z → ℝ} {i : X → Z} {j : Y → Z}
-    (h : IsSuspensionRoof T r) (h' : IsSuspensionRoof S r')
+theorem isIsomorphicModNullVAdd_suspensionMeasure_of_measurableEmbedding {Z : Type*}
+    [MeasurableSpace Z] {m : Measure Z} [SFinite m] [NeZero m] {R : Z → Z}
+    {f : Z → ℝ} {i : X → Z} {j : Y → Z} (h : IsSuspensionRoof T r) (h' : IsSuspensionRoof S r')
     (hiE : MeasurableEmbedding i) (hjE : MeasurableEmbedding j)
     (hi : IsFactorMap i T R μ m) (hj : IsFactorMap j S R ν m)
     (hT : MeasurePreserving T μ μ) (hr : r =ᵐ[μ] f ∘ i) (hr' : r' =ᵐ[ν] f ∘ j) :
     IsIsomorphicModNullVAdd ℝ (suspensionMeasure h μ) (suspensionMeasure h' ν) := by
-  have hX : Nonempty X := by
-    by_contra hX
-    rw [not_nonempty_iff] at hX
-    exact NeZero.ne m (by rw [← hi.measurePreserving.map_eq, Measure.eq_zero_of_isEmpty μ,
-      Measure.map_zero])
-  have hY : Nonempty Y := by
-    by_contra hY
-    rw [not_nonempty_iff] at hY
-    exact NeZero.ne m (by rw [← hj.measurePreserving.map_eq, Measure.eq_zero_of_isEmpty ν,
-      Measure.map_zero])
+  have _hμ₀ : NeZero μ := hi.measurePreserving.neZero
+  have _hν₀ : NeZero ν := hj.measurePreserving.neZero
+  have hX : Nonempty X := Measure.nonempty_of_neZero μ
+  have hY : Nonempty Y := Measure.nonempty_of_neZero ν
   have hi' := hi.isFactorMap_invFun_of_measurableEmbedding hiE
   have hii := hiE.comp_invFun_ae_eq_id_of_measurePreserving hi.measurePreserving
   have hj' := hj.isFactorMap_invFun_of_measurableEmbedding hjE

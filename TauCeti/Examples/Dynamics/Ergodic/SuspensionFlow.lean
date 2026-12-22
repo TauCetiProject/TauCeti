@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Equiv.Bool
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Basic
 public import TauCeti.Dynamics.Ergodic.IsomorphicModNull
@@ -28,8 +27,8 @@ Checks for the suspension flow of an automorphism `T` under a constant roof `c >
   by `t` (`bijective_toAddCircle`, `measurePreserving_toAddCircle`, `toAddCircle_vadd`).
 * **The swap of two points of equal mass, with roof `1`.** At time `1` the flow exchanges the two
   sheets (`one_vadd_swap`), so the space is a single closed orbit of length `2`
-  (`two_vadd_swap`, `exists_vadd_eq_swap`), of total mass `2` (`suspensionMeasure_univ_swap`). The
-  flow is ergodic, as the swap is (`ergodicVAdd_swap`).
+  (`isLeast_period_swap`, `exists_vadd_eq_swap`), of total mass `2`
+  (`suspensionMeasure_univ_swap`). The flow is ergodic, as the swap is (`ergodicVAdd_swap`).
 -/
 
 public section
@@ -138,13 +137,12 @@ theorem measurePreserving_toAddCircle [hc : Fact (0 < c)] :
 /-! ### The swap of two points -/
 
 /-- The swap of two points, as a measurable automorphism. -/
-def swap : Bool ≃ᵐ Bool where
-  toEquiv := Equiv.boolNot
-  measurable_toFun := measurable_from_top
-  measurable_invFun := measurable_from_top
+def swap : Bool ≃ᵐ Bool :=
+  .ofInvolutive not Bool.involutive_not measurable_from_top
 
 @[simp]
-theorem swap_apply (b : Bool) : swap b = !b := (rfl)
+theorem swap_apply (b : Bool) : swap b = !b :=
+  MeasurableEquiv.ofInvolutive_apply _ _ _ b
 
 /-- The roof `1` over the swap. -/
 theorem isSuspensionRoof_swap : IsSuspensionRoof swap fun _ ↦ 1 :=
@@ -218,12 +216,36 @@ theorem swapPhase_vadd (t : ℝ) (q : SuspensionSpace isSuspensionRoof_swap) :
       push_cast
       rw [sub_mul, Complex.exp_sub, one_mul, Complex.exp_pi_mul_I]
       ring
+  have hexp (n : ℤ) : Complex.exp (n * (π * Complex.I)) *
+      Complex.exp (π * (q.toProd.2 + t - n * 1 : ℝ) * Complex.I) =
+        Complex.exp (2 * π * (1 / 2 : ℝ) * t * Complex.I) *
+          Complex.exp (π * q.toProd.2 * Complex.I) := by
+    rw [← Complex.exp_add, ← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
   rw [swapPhase, swapPhase, vadd_def, toProd_proj, hsign, birkhoffSumInt_const, zsmul_eq_mul]
-  dsimp only
-  rw [mul_right_comm, ← Complex.exp_add, mul_left_comm (Complex.exp _),
-    ← Complex.exp_add, mul_comm]
-  congr 2
-  push_cast
-  ring
+  linear_combination (if q.toProd.1 then 1 else -1) * hexp _
+
+/-- The least period of every point is `2`, so the closed orbit has length `2`. -/
+theorem isLeast_period_swap (q : SuspensionSpace isSuspensionRoof_swap) :
+    IsLeast {t : ℝ | 0 < t ∧ t +ᵥ q = q} 2 := by
+  refine ⟨⟨two_pos, two_vadd_swap q⟩, fun t ⟨ht, htq⟩ ↦ ?_⟩
+  have h0 : swapPhase q ≠ 0 :=
+    mul_ne_zero (by split_ifs <;> simp) (Complex.exp_ne_zero _)
+  -- The eigenfunction `swapPhase` takes the same value at `t +ᵥ q` and `q`.
+  have h := swapPhase_vadd t q
+  rw [htq, eq_comm, mul_eq_right₀ h0, Complex.exp_eq_one_iff] at h
+  obtain ⟨n, hn⟩ := h
+  have hπI : (π : ℂ) * Complex.I ≠ 0 :=
+    mul_ne_zero (Complex.ofReal_ne_zero.2 Real.pi_ne_zero) Complex.I_ne_zero
+  have htn : t = 2 * n := by
+    have : (t : ℂ) = 2 * n := mul_right_cancel₀ hπI (by
+      push_cast at hn
+      linear_combination hn)
+    exact_mod_cast this
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hn1 : (1 : ℝ) ≤ n := mod_cast Int.cast_pos.1 hn0
+  linarith
 
 end TauCeti.Examples.SuspensionFlow

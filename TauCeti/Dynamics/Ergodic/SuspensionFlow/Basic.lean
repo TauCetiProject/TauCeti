@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.BirkhoffSum.Int
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
@@ -86,7 +87,7 @@ theorem isSuspensionRoof_of_le (T : X ≃ᵐ X) (hr : Measurable r) {c : ℝ} (h
     refine tendsto_atTop_mono' _ ?_ (tendsto_intCast_atTop_atTop.atTop_mul_const hc)
     filter_upwards [eventually_ge_atTop 0] with n hn
     lift n to ℕ using hn
-    simpa using nsmul_le_birkhoffSumInt (T := T.toEquiv) hcr n x
+    simpa using nsmul_le_birkhoffSum (f := T.toEquiv) hcr n x
   tendsto_atBot x := by
     refine tendsto_atBot_mono' _ ?_ ((tendsto_intCast_atBot_iff.2 tendsto_id).atBot_mul_const hc)
     filter_upwards [eventually_le_atBot 0] with n hn
@@ -118,8 +119,9 @@ theorem existsUnique_int (h : IsSuspensionRoof T r) (p : X × ℝ) :
     have h₂ := hmono.lt_iff_lt.1 (hn.trans_lt hm.2)
     omega
 
-/-- The number of times the vertical segment from `(x, 0)` to `(x, s)` crosses the roof: the unique
-`n : ℤ` with `S_n r x ≤ s < S_(n+1) r x`. -/
+/-- The signed number of crossings of the roof on the vertical line from `(x, 0)` to `(x, s)`: the
+unique `n : ℤ` with `S_n r x ≤ s < S_(n+1) r x`. It is nonnegative for `s ≥ 0`, and negative for
+`s < 0`, where the roof is crossed backwards. -/
 def crossings (h : IsSuspensionRoof T r) (p : X × ℝ) : ℤ :=
   (h.existsUnique_int p).choose
 
@@ -278,17 +280,17 @@ theorem proj_toProd_proj_add (p : X × ℝ) (t : ℝ) :
   ring
 
 /-- The **suspension flow**: `t +ᵥ (x, s)` is the projection of `(x, s + t)`. -/
-instance instAddAction : AddAction ℝ (SuspensionSpace h) where
+instance instVAdd : VAdd ℝ (SuspensionSpace h) where
   vadd t q := proj h (q.toProd.1, q.toProd.2 + t)
-  zero_vadd q := by
-    change proj h (q.toProd.1, q.toProd.2 + 0) = q
-    rw [add_zero, proj_toProd]
-  add_vadd s t q := by
-    change proj h _ = proj h ((proj h _).toProd.1, (proj h _).toProd.2 + s)
-    rw [proj_toProd_proj_add, add_assoc, add_comm s t]
 
 theorem vadd_def (t : ℝ) (q : SuspensionSpace h) :
     t +ᵥ q = proj h (q.toProd.1, q.toProd.2 + t) := (rfl)
+
+/-- The suspension flow is an action of `ℝ`. -/
+instance instAddAction : AddAction ℝ (SuspensionSpace h) where
+  zero_vadd q := by rw [vadd_def, add_zero, proj_toProd]
+  add_vadd s t q := by
+    rw [vadd_def (s + t), vadd_def s, vadd_def t, proj_toProd_proj_add, add_assoc, add_comm s t]
 
 /-- The projection carries vertical translation to the suspension flow. -/
 theorem vadd_proj (t : ℝ) (p : X × ℝ) : t +ᵥ proj h p = proj h (p.1, p.2 + t) :=
@@ -315,8 +317,8 @@ theorem exists_fst_vadd_eq (t : ℝ) (q : SuspensionSpace h) :
 @[fun_prop]
 theorem measurable_proj : Measurable (proj h) := by
   refine measurableEmbedding_toProd.measurable_comp_iff.1 ?_
-  refine Measurable.prodMk (f := fun p : X × ℝ ↦ (T.toEquiv ^ h.crossings p) p.1)
-    (g := fun p : X × ℝ ↦ p.2 - birkhoffSumInt T.toEquiv r (h.crossings p) p.1) ?_ ?_
+  simp only [comp_def, toProd_proj]
+  refine Measurable.prodMk ?_ ?_
   · exact (measurable_from_prod_countable_right (f := fun a : ℤ × X ↦ (T.toEquiv ^ a.1) a.2)
       T.measurable_toEquiv_zpow).comp (h.measurable_crossings.prodMk measurable_fst)
   · exact measurable_snd.sub ((measurable_from_prod_countable_right
@@ -345,8 +347,10 @@ theorem base_eq_proj (x : X) : base h x = proj h (x, 0) := by
 theorem mem_range_base {q : SuspensionSpace h} : q ∈ range (base h) ↔ q.toProd.2 = 0 :=
   ⟨fun ⟨x, hx⟩ ↦ by simp [← hx], fun hq ↦ ⟨q.toProd.1, by ext <;> simp [hq]⟩⟩
 
-theorem measurable_base : Measurable (base h) :=
-  measurableEmbedding_toProd.measurable_comp_iff.1 (measurable_id.prodMk measurable_const)
+theorem measurable_base : Measurable (base h) := by
+  refine measurableEmbedding_toProd.measurable_comp_iff.1 ?_
+  simp only [comp_def, toProd_base]
+  fun_prop
 
 /-- Every point is reached from the base point below it in time equal to its height. -/
 theorem snd_vadd_base (q : SuspensionSpace h) : q.toProd.2 +ᵥ base h q.toProd.1 = q := by

@@ -48,8 +48,7 @@ Integer powers of a measurable automorphism are measurable.
 * `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
   `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
 * `MeasurableEquiv.measurable_toEquiv_zpow`
-* `MeasurableEquiv.restrictInvariant`: the restriction of a measurable automorphism to an invariant
-  set
+* `MeasurableEquiv.subtypePerm`: the restriction of a measurable automorphism to an invariant set
 -/
 
 public section
@@ -235,15 +234,21 @@ theorem MeasurableEquiv.measurable_toEquiv_zpow {α : Type*} [MeasurableSpace α
     rw [zpow_sub_one, Equiv.Perm.coe_mul]
     exact ih.comp e.symm.measurable
 
-/-- The restriction of a measurable automorphism `e` to a set `s` with `e ⁻¹' s = s`. The set need
-not be measurable. -/
-def MeasurableEquiv.restrictInvariant {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α) {s : Set α}
-    (hs : e ⁻¹' s = s) : s ≃ᵐ s where
-  toEquiv := e.toEquiv.subtypeEquiv fun x ↦ (Set.ext_iff.1 hs x).symm
+/-- The restriction of a measurable automorphism to an invariant set, which need not be measurable.
+This is `Equiv.Perm.subtypePerm` for measurable equivalences. -/
+def MeasurableEquiv.subtypePerm {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α) {s : Set α}
+    (hs : ∀ x, e x ∈ s ↔ x ∈ s) : s ≃ᵐ s where
+  toEquiv := Equiv.Perm.subtypePerm (p := (· ∈ s)) e.toEquiv hs
   measurable_toFun := (e.measurable.comp measurable_subtypeVal).subtype_mk
   measurable_invFun := (e.symm.measurable.comp measurable_subtypeVal).subtype_mk
 
 @[simp]
-theorem MeasurableEquiv.coe_restrictInvariant_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
-    {s : Set α} (hs : e ⁻¹' s = s) (x : s) : (e.restrictInvariant hs x : α) = e x :=
+theorem MeasurableEquiv.coe_subtypePerm_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    {s : Set α} (hs : ∀ x, e x ∈ s ↔ x ∈ s) (x : s) : (e.subtypePerm hs x : α) = e x :=
+  (rfl)
+
+@[simp]
+theorem MeasurableEquiv.coe_subtypePerm_symm_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    {s : Set α} (hs : ∀ x, e x ∈ s ↔ x ∈ s) (x : s) :
+    ((e.subtypePerm hs).symm x : α) = e.symm x :=
   (rfl)
