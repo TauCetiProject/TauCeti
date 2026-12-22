@@ -82,9 +82,12 @@ theorem measurableSet_hasGrazingBy [SecondCountableTopology E] (ε s : ℝ) :
     MeasurableSet {p : E × E | HasGrazingBy ε s p.1 p.2} := by
   obtain hε | hε := lt_or_ge ε 0
   · -- No motion reaches a sphere of negative radius.
-    convert MeasurableSet.empty
-    exact eq_empty_of_forall_notMem fun p ⟨_, t, _, h, _⟩ ↦
-      hε.not_ge (h ▸ norm_nonneg (p.1 + t • p.2))
+    have hempty : {p : E × E | HasGrazingBy ε s p.1 p.2} = ∅ := by
+      refine eq_empty_of_forall_notMem fun p hp ↦ ?_
+      obtain ⟨-, t, -, h, -⟩ := hasGrazingBy_iff.1 hp
+      exact hε.not_ge ((norm_nonneg (p.1 + t • p.2)).trans_eq h)
+    rw [hempty]
+    exact .empty
   have hD : Measurable fun p : E × E ↦ collisionDiscriminant ε p.1 p.2 :=
     (contDiff_collisionDiscriminant (n := 0) ε).continuous.measurable
   have ht : Measurable fun p : E × E ↦ collisionTime ε p.1 p.2 := by
