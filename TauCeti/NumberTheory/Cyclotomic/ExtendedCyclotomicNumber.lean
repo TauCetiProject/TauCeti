@@ -544,6 +544,6 @@ example : ((T.realExtendedCyclotomicNumber ℚ 3 3 : T.realField ℚ 3) : Ω) = 
     rw [hinv]
     linear_combination hζ.pow_eq_one - hsum
   rw [← T.coe_algebraMap_realField, h, h3']
-  rfl
+  norm_cast
 
 end Examples
