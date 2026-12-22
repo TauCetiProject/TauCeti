@@ -69,8 +69,8 @@ open AlgebraicGeometry Scheme CategoryTheory Limits Opposite TopologicalSpace
 
 namespace CategoryTheory.Sheaf
 
-variable {X : Scheme.{u}} {A : Type*} [Category* A] {FA : A → A → Type*} {CA : A → Type u}
-  [∀ M N, FunLike (FA M N) (CA M) (CA N)] [ConcreteCategory.{u} A FA]
+variable {X : Scheme.{u}} {A : Type*} [Category* A] {FA : A → A → Type*} {CA : A → Type*}
+  [∀ M N, FunLike (FA M N) (CA M) (CA N)] [ConcreteCategory A FA]
   (F : Sheaf (smallEtaleTopology X) A) {U : X.Etale}
 
 /-- **The agreement locus of two sections of an étale sheaf.** For sections `s, t` of a sheaf `F`
