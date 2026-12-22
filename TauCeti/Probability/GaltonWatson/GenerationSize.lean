@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Probability.Independence.IdenticallyDistributed
 
 /-!
 # The generation sizes of the Bienaymé–Galton–Watson tree
@@ -77,16 +78,14 @@ theorem bgwLaw_setOf_truncate_eq_and_generationSize_succ_mem (n : ℕ) (t : Plan
   have hcard : G.card = t.generationSize n := by
     rw [hG, t.nodup_vertices.card_eq_countP, PlaneTree.generationSize_eq_countP]
   let S : (List ℕ → ℕ) → ℕ := fun d ↦ ∑ u ∈ G, d u
-  have hindep : iIndepFun (fun (u : List ℕ) (d : List ℕ → ℕ) ↦ d u)
-      (infinitePi fun _ : List ℕ ↦ ν) :=
-    iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
+  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := List ℕ)
   have hlaw : HasLaw S (ν.gwKernel (t.generationSize n)) (infinitePi fun _ : List ℕ ↦ ν) := by
     rw [gwKernel_apply, ← hcard]
-    simpa only [Finset.sum_fn] using hindep.hasLaw_finset_sum_convolutionPower
-      (fun u ↦ ⟨(measurable_pi_apply u).aemeasurable, infinitePi_map_eval _ u⟩) G
+    simpa only [Finset.sum_fn] using
+      hiid.iIndepFun.hasLaw_finset_sum_convolutionPower hiid.hasLaw G
   have hVS : IndepFun (fun (d : List ℕ → ℕ) (u : V) ↦ d u) S (infinitePi fun _ : List ℕ ↦ ν) := by
     simpa only [Function.comp_def, id_eq, Finset.sum_coe_sort G] using
-      (hindep.indepFun_finset V G hVG measurable_pi_apply).comp measurable_id
+      (hiid.iIndepFun.indepFun_finset V G hVG hiid.measurable).comp measurable_id
         (ψ := fun x : G → ℕ ↦ ∑ u, x u) (by fun_prop)
   have htrunc : prune ⁻¹' {T : LocallyFiniteTree | T.truncate n = t} =
       (fun (d : List ℕ → ℕ) (u : V) ↦ d u) ⁻¹' {x | ∀ u : V, x u = t.degreeAt u} := by
