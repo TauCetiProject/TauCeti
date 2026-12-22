@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.NavierStokesHsSolution.Existence
-import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
 import TauCeti.Analysis.ODE.ScalarComparison
 
 /-!
@@ -37,7 +36,7 @@ estimate. Since `Hˢ` embeds in `C¹`, the gradients of the truncated solutions 
 that of `u`, and the estimate passes to the limit. The equations are autonomous
 (`TauCeti.IsNavierStokesHsSolution.comp_add_const`), so the short-time estimate holds from every
 starting time, with a step bounded below on the compact interval `[a, b]`, and the steps chain
-(`TauCeti.le_mul_exp_integral_of_forall_le_mul_exp_integral`).
+(`IntervalIntegrable.le_mul_exp_integral_of_forall_le_mul_exp_integral`).
 
 ## Main declarations
 
@@ -71,56 +70,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {s : ℝ}
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
-
-/-- **The energy estimate for the truncated equations.** Let `s > d / 2 + 1`. There is `C ≥ 0` such
-that every solution `v` of the truncated equations on `[0, T]`, `ν ≥ 0`, whose real fields `V τ`
-satisfy `‖∇V(τ)‖ ≤ K τ` for a continuous `K`, has `‖v(t)‖ ≤ ‖v(0)‖ exp (C ∫₀ᵗ K)` on `[0, T]`. -/
-private theorem exists_norm_le_mul_exp_integral_of_isTruncatedNavierStokesSolution
-    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
-    ∃ C, 0 ≤ C ∧ ∀ {ν N T : ℝ} {v : ℝ → H^{s}(E, E_ℂ)} {V : ℝ → E → E} {K : ℝ → ℝ}, 0 ≤ ν →
-      IsTruncatedNavierStokesSolution (by linarith) ν N T v →
-      (∀ τ ∈ Icc 0 T, ∀ x, toZeroAtInfty (by linarith) (v τ) x =
-        complexificationOfRealₗᵢ E (V τ x)) →
-      ContinuousOn K (Icc 0 T) → (∀ τ ∈ Icc 0 T, ∀ x, ‖fderiv ℝ (V τ) x‖ ≤ K τ) →
-      ∀ t ∈ Icc 0 T, ‖v t‖ ≤ ‖v 0‖ * Real.exp (C * ∫ τ in 0..t, K τ) := by
-  have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
-  obtain ⟨C, hC, hE⟩ := exists_abs_re_inner_convectiveCLM_le hs
-  refine ⟨C, hC, fun {ν N T v V K} hν hv hV hK hVK t ht ↦ ?_⟩
-  -- `y = ‖v‖²` has derivative `2 Re ⟪v, F(v)⟫ ≤ 2 C K y`, where `F` is the truncated field.
-  have hy (τ : ℝ) (hτ : τ ∈ Icc 0 T) : HasDerivWithinAt (fun τ ↦ ‖v τ‖ ^ 2)
-      (2 * (⟪v τ, truncatedNavierStokesField hs0 ν N (v τ)⟫_ℂ).re) (Icc 0 T) τ :=
-    (hv.hasDerivWithinAt τ hτ).norm_sq_re_inner ℂ
-  have hle (τ : ℝ) (hτ : τ ∈ Icc 0 T) :
-      2 * (⟪v τ, truncatedNavierStokesField hs0 ν N (v τ)⟫_ℂ).re ≤ 2 * C * K τ * ‖v τ‖ ^ 2 := by
-    obtain ⟨hN, hP, -⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1
-      (hv.truncatedSolenoidalRealProjectionCLM_eq τ hτ)
-    have hB := hE hN (hV τ hτ) (hVK τ hτ)
-      (trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self hs (hV τ hτ) hP)
-    have hΔ : (⟪v τ, (ν : ℂ) • laplacianTruncationCLM N s (v τ)⟫_ℂ).re ≤ 0 := by
-      rw [inner_smul_right, Complex.re_ofReal_mul, ← inner_conj_symm, Complex.conj_re]
-      exact mul_nonpos_of_nonneg_of_nonpos hν (re_inner_laplacianTruncationCLM_self_nonpos _ _)
-    rw [truncatedNavierStokesField_def, inner_add_right, inner_neg_right,
-      ← inner_truncationCLM_left, hN, ← inner_lerayProjectionCLM_left, hP, Complex.add_re,
-      Complex.neg_re, ← inner_conj_symm, Complex.conj_re]
-    linarith [neg_le_abs (⟪convectiveCLM hs0 (v τ) (truncationCLM N (s + 1) s (v τ)), v τ⟫_ℂ).re]
-  -- Grönwall's inequality on `[0, t]`.
-  have hsub : Icc 0 t ⊆ Icc 0 T := Icc_subset_Icc_right ht.2
-  have hq : ContinuousOn (fun τ ↦ 2 * C * K τ) (Icc 0 t) := (hK.mono hsub).const_smul (2 * C)
-  have h := le_mul_exp_integral_of_deriv_le_mul ht.1 (f := fun τ ↦ ‖v τ‖ ^ 2)
-    (fun τ hτ ↦ (hy τ (hsub hτ)).continuousWithinAt.mono hsub) (hq.mono Ioo_subset_Icc_self)
-    (hq.intervalIntegrable_of_Icc ht.1)
-    (fun τ hτ ↦ (hy τ (hsub (Ioo_subset_Icc_self hτ))).hasDerivAt
-      (Icc_mem_nhds hτ.1 (hτ.2.trans_le ht.2)))
-    (fun τ hτ ↦ hle τ (hsub (Ioo_subset_Icc_self hτ)))
-  rw [intervalIntegral.integral_const_mul] at h
-  have hexp : Real.exp (C * ∫ τ in 0..t, K τ) ^ 2 = Real.exp (2 * C * ∫ τ in 0..t, K τ) := by
-    rw [← Real.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, hexp]
-  exact h
 
 /-- **The energy estimate on short time intervals.** Let `s > d / 2 + 1`, `s ≥ 2`. There are
 `C₀, C ≥ 0` such that every `Hˢ` solution on `[0, T]`, `ν ≥ 0`, with lift `w` and
@@ -241,7 +190,8 @@ theorem exists_norm_le_mul_exp_integral_of_isNavierStokesHsSolution
   -- Chain the steps.
   intro t ht
   simpa only [intervalIntegral.integral_const_mul] using
-    le_mul_exp_integral_of_forall_le_mul_exp_integral (f := fun t ↦ ‖w t‖) (k := fun τ ↦ C * k τ)
-      ((continuousOn_const.mul hk).intervalIntegrable_of_Icc (ht.1.trans ht.2)) hδ hstep ht
+    ((continuousOn_const.mul hk).intervalIntegrable_of_Icc (ht.1.trans ht.2)
+      ).le_mul_exp_integral_of_forall_le_mul_exp_integral (f := fun t ↦ ‖w t‖)
+        (k := fun τ ↦ C * k τ) hδ hstep ht
 
 end TauCeti

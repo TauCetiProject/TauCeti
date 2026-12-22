@@ -50,8 +50,8 @@ the differential inequality of Herbst's argument in the entropy method, Bouchero
   coefficient.
 * `TauCeti.le_mul_exp_integral_of_deriv_sq_le`: upper comparison for `Y ≥ 0` from
   `(Y²)' ≤ 2 K Y² + 2 c Y`.
-* `TauCeti.le_mul_exp_integral_of_forall_le_mul_exp_integral`: chaining bounds of the form
-  `f t ≤ f t₀ exp (∫_{t₀}^t k)` over steps of fixed length.
+* `IntervalIntegrable.le_mul_exp_integral_of_forall_le_mul_exp_integral`: chaining bounds of the
+  form `f t ≤ f t₀ exp (∫_{t₀}^t k)` over steps of fixed length.
 * `TauCeti.mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg`: time-weighted bound.
 * `TauCeti.le_of_frequently_deriv_add_div_nonneg`: comparison from arbitrarily early origins.
 * `TauCeti.eq_zero_on_interval_of_deriv_le_mul`: uniqueness for a nonnegative scalar energy.
@@ -273,8 +273,8 @@ theorem le_mul_exp_integral_of_deriv_sq_le {a t c : ℝ} (hat : a ≤ t) {Y y' K
 `[a, b]` and `δ > 0`. If `f t ≤ f t₀ exp (∫_{t₀}^t k)` whenever `a ≤ t₀ ≤ t ≤ b` and
 `t ≤ t₀ + δ`, then `f t ≤ f a exp (∫ₐᵗ k)` for every `t ∈ [a, b]`. This turns a bound proved only
 on short intervals, from every starting time, into a bound on the whole interval. -/
-theorem le_mul_exp_integral_of_forall_le_mul_exp_integral {a b δ : ℝ} {f k : ℝ → ℝ}
-    (hk : IntervalIntegrable k volume a b) (hδ : 0 < δ)
+theorem _root_.IntervalIntegrable.le_mul_exp_integral_of_forall_le_mul_exp_integral
+    {a b δ : ℝ} {f k : ℝ → ℝ} (hk : IntervalIntegrable k volume a b) (hδ : 0 < δ)
     (h : ∀ t₀ ∈ Icc a b, ∀ t ∈ Icc t₀ b, t ≤ t₀ + δ →
       f t ≤ f t₀ * Real.exp (∫ τ in t₀..t, k τ))
     {t : ℝ} (ht : t ∈ Icc a b) : f t ≤ f a * Real.exp (∫ τ in a..t, k τ) := by

@@ -13,7 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # `Hˢ` solutions of the Navier–Stokes equations: uniqueness, stability and the inviscid rate
@@ -213,12 +213,13 @@ theorem memLp_top_fderiv (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
   exact memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) (hu t ht)
 
 /-- The sup norm `‖∇u(t)‖_∞` of the gradient of an `Hˢ` solution bounds it at every point, since
-the gradient is continuous. -/
+the gradient is continuous (`ContinuousAt.eNorm_le_eLpNorm_top`). -/
 theorem norm_fderiv_le_lpNorm (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
-    (ht : t ∈ Icc a b) (x : E) : ‖fderiv ℝ (u t) x‖ ≤ lpNorm (fderiv ℝ (u t)) ∞ volume :=
-  (Continuous.ae_le_iff_le volume
-    ((h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv one_ne_zero).norm
-    continuous_const).1 (ae_le_lpNorm_exponent_top (h.memLp_top_fderiv ht)) x
+    (ht : t ∈ Icc a b) (x : E) : ‖fderiv ℝ (u t) x‖ ≤ lpNorm (fderiv ℝ (u t)) ∞ volume := by
+  rw [← toReal_eNorm, ← toReal_eLpNorm]
+  exact ENNReal.toReal_mono (h.memLp_top_fderiv ht).eLpNorm_ne_top
+    ((h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv
+      one_ne_zero).continuousAt.eNorm_le_eLpNorm_top
 
 /-- **The sup norm of the gradient is continuous in time.** For an `Hˢ` solution of the
 Navier–Stokes equations, `t ↦ ‖∇u(t)‖_∞` is continuous on `[a, b]`. -/
