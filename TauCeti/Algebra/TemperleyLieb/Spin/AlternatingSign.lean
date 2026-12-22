@@ -83,19 +83,21 @@ private theorem prod_spinSign_mul_prod_spinSign {j k : Fin n} (hjk : j ≠ k) {s
   refine (Finset.prod_subset (Finset.subset_univ _) fun l _ hl ↦ ?_).symm
   rw [h l hl, spinSign_mul_self]
 
-/-- Conjugation by `alternatingSign` sends a generator matrix at `q`, on two neighbouring strands,
-to minus the generator matrix at `-q`. -/
-theorem alternatingSign_mul_spinGenerator_mul (q : Rˣ) {j k : Fin n} (hjk : (k : ℕ) = j + 1) :
+/-- Conjugation by `alternatingSign` sends a generator matrix at `q`, on two strands of opposite
+parity, to minus the generator matrix at `-q`. -/
+theorem alternatingSign_mul_spinGenerator_mul (q : Rˣ) {j k : Fin n}
+    (hjk : Odd (k : ℕ) ↔ ¬ Odd (j : ℕ)) :
     alternatingSign R n * spinGenerator q j k * alternatingSign R n = -spinGenerator (-q) j k := by
   ext s t
   rw [alternatingSign_mul_mul_apply, mul_right_comm, Matrix.neg_apply, spinGenerator_apply,
     spinGenerator_apply]
   split_ifs with h
   swap; · rw [mul_zero, neg_zero]
-  refine (congrArg (· * _) (prod_spinSign_mul_prod_spinSign (by grind) h)).trans ?_
-  have hk : Odd (k : ℕ) ↔ ¬ Odd (j : ℕ) := by rw [hjk, Nat.odd_add_one]
+  refine (congrArg (· * _) (prod_spinSign_mul_prod_spinSign ?_ h)).trans ?_
+  · rintro rfl
+    exact iff_not_self hjk
   by_cases hj : Odd (j : ℕ) <;> cases s j <;> cases s k <;> cases t j <;> cases t k <;>
-    simp [spinSign, hk, hj]
+    simp [spinSign, hjk, hj]
 
 variable {δ δ' : R} (q : Rˣ) (hδ : δ = -((q : R) + ((q⁻¹ : Rˣ) : R)))
   (hδ' : δ' = -(((-q : Rˣ) : R) + (((-q)⁻¹ : Rˣ) : R)))
@@ -115,7 +117,7 @@ theorem alternatingSign_mul_spinRep_mul (x : TemperleyLieb R δ n) :
   induction x using TemperleyLieb.induction with
   | e i =>
     rw [spinRep_e, signEquivOfAddEqZero_e, map_neg, spinRep_e]
-    exact alternatingSign_mul_spinGenerator_mul q rfl
+    exact alternatingSign_mul_spinGenerator_mul q Nat.odd_add_one
   | algebraMap r =>
     rw [AlgHom.commutes, AlgEquiv.commutes, AlgHom.commutes, ← Algebra.commutes, mul_assoc, hJ,
       mul_one]
