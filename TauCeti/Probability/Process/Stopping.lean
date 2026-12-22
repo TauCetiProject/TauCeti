@@ -25,7 +25,9 @@ stopping time to an event known at that time by setting it to `⊤` outside (`pi
 a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
 either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 The event that a stopping time is finite is known at that time
-(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`).
+(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`), and a variable known at a stopping time `τ`
+is known at time `t` on the event `{τ ≤ t}`
+(`MeasureTheory.IsStoppingTime.stronglyMeasurable_indicator_le`).
 For a right-continuous filtration on a first-countable conditionally complete linear order with a
 bottom element, countable infima of stopping times are stopping times
 (`MeasureTheory.IsStoppingTime.biInf'`, `MeasureTheory.IsStoppingTime.iInf'`). Unlike Mathlib's
@@ -91,6 +93,15 @@ theorem isStoppingTime_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace 
     (ℱ : Filtration ι mΩ) : IsStoppingTime ℱ (fun _ ↦ (⊤ : WithTop ι)) :=
   fun _ ↦ by simp
 
+/-- A random time is finite exactly when it is at most some deterministic time. -/
+theorem iUnion_setOf_le_coe {ι Ω : Type*} [Preorder ι] (τ : Ω → WithTop ι) :
+    ⋃ t : ι, {ω | τ ω ≤ t} = {ω | τ ω < ⊤} := by
+  ext ω
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
+  refine ⟨fun ⟨t, ht⟩ ↦ ht.trans_lt (WithTop.coe_lt_top t), fun hω ↦ ?_⟩
+  lift τ ω to ι using WithTop.lt_top_iff_ne_top.1 hω with a
+  exact ⟨a, le_rfl⟩
+
 namespace IsStoppingTime
 
 /-- A stopping time for a filtration is also a stopping time for any larger filtration. -/
@@ -115,20 +126,20 @@ protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι]
     [(Filter.atTop : Filter ι).IsCountablyGenerated] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
     MeasurableSet[hτ.measurableSpace] {ω | τ ω < ⊤} := by
-  rcases isEmpty_or_nonempty ι with h | h
-  · have : {ω | τ ω < ⊤} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun ω hω ↦ isEmptyElim ((τ ω).untop (ne_of_lt hω))
-    rw [this]
-    exact @MeasurableSet.empty _ hτ.measurableSpace
-  · obtain ⟨u, hu⟩ := Filter.exists_seq_tendsto (Filter.atTop : Filter ι)
-    have : {ω | τ ω < ⊤} = ⋃ n, {ω | τ ω ≤ u n} := by
-      ext ω
-      simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-      refine ⟨fun hω ↦ ?_, fun ⟨n, hn⟩ ↦ hn.trans_lt (WithTop.coe_lt_top _)⟩
-      lift τ ω to ι using hω.ne with a
-      exact (hu.eventually_ge_atTop a).exists.imp fun n hn ↦ WithTop.coe_le_coe.2 hn
-    rw [this]
-    exact MeasurableSet.iUnion fun n ↦ hτ.measurableSet_le' (u n)
+  rw [← iUnion_setOf_le_coe]
+  exact @MeasurableSet.iUnion_of_monotone _ hτ.measurableSpace _ _ _ _ _
+    (fun _ _ hst _ hω ↦ le_trans hω (WithTop.coe_le_coe.2 hst)) hτ.measurableSet_le'
+
+/-- If `ξ` is known at the stopping time `τ`, then `ξ 1_{τ ≤ t}` is known at time `t`. -/
+theorem stronglyMeasurable_indicator_le {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace E]
+    [Zero E] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} {ξ : Ω → E}
+    (hτ : IsStoppingTime ℱ τ) (hξ : StronglyMeasurable[hτ.measurableSpace] ξ) (t : ι) :
+    StronglyMeasurable[ℱ t] ({ω | τ ω ≤ t}.indicator ξ) := by
+  have hτt : MeasurableSet[hτ.measurableSpace] {ω | τ ω ≤ t} := hτ.measurableSet_le' t
+  refine (hξ.indicator hτt).stronglyMeasurable_of_measurableSpace_le_on hτt (fun A hA ↦ ?_)
+    fun ω hω ↦ Set.indicator_of_notMem hω ξ
+  have h := ((hτ.measurableSet _).1 hA).2 t
+  rwa [Set.inter_right_comm, Set.inter_self] at h
 
 /-- The stopping σ-algebra of the identically infinite stopping time is `⨆ t, ℱ t`. -/
 @[simp]

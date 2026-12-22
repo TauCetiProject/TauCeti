@@ -23,15 +23,18 @@ semimartingales.
 Every path is a step function with at most one step, so the path properties hold for every random
 time and every `ξ`, without any measurability:
 
-* the paths are càdlàg (`MeasureTheory.isCadlag_singleJump`), with left limit `ξ 1_{S < t}` at `t`
-  (`MeasureTheory.tendsto_singleJump_nhdsLT`) and limit `ξ 1_{S < ∞}` at infinity
+* the paths are càdlàg (`MeasureTheory.isCadlag_singleJump`), converge to `ξ 1_{S < t}` at `t` from
+  the left (`MeasureTheory.tendsto_singleJump_nhdsLT`) and have limit `ξ 1_{S < ∞}` at infinity
   (`MeasureTheory.tendsto_singleJump_atTop`);
 * the total variation of a path is at most `‖ξ‖` (`MeasureTheory.eVariationOn_singleJump_le`);
 * stopping at `τ` keeps the jump exactly on the event `{S ≤ τ}`
-  (`MeasureTheory.stoppedProcess_singleJump`, `MeasureTheory.stopIndicator_singleJump`).
+  (`MeasureTheory.stoppedProcess_singleJump`), and stopping at `τ` while killing the process where
+  `τ = ⊥` keeps it exactly on `{⊥ < τ, S ≤ τ}` (`MeasureTheory.stopIndicator_singleJump`).
 
-Measurability enters only through adaptedness: if `S` is a stopping time and `ξ` is measurable with
-respect to the σ-algebra `𝓕_S` of events known at time `S`, then `singleJump S ξ` is adapted
+Measurability enters when `S` is a stopping time. The process is then in `L^p`, or integrable, at
+every time as soon as `ξ` is (`MeasureTheory.IsStoppingTime.memLp_singleJump`,
+`MeasureTheory.IsStoppingTime.integrable_singleJump`). If moreover `ξ` is measurable with respect to
+the σ-algebra `𝓕_S` of events known at time `S`, then `singleJump S ξ` is adapted
 (`MeasureTheory.stronglyAdapted_singleJump`).
 
 ## References
@@ -78,16 +81,29 @@ theorem singleJump_apply (S : Ω → WithTop ι) (ξ : Ω → E) (t : ι) (ω : 
   simp [singleJump_eq_indicator, indicator_apply]
 
 /-- From time `S` on, the single-jump process is `ξ`. -/
+@[simp]
 theorem singleJump_of_le (h : S ω ≤ t) : singleJump S ξ t ω = ξ ω :=
   indicator_of_mem (s := {ω | S ω ≤ t}) h ξ
 
-/-- The single-jump process vanishes at the times which are not after `S`. -/
+/-- The single-jump process vanishes at the times `t` for which `S ≤ t` fails. -/
+@[simp]
 theorem singleJump_of_not_le (h : ¬ S ω ≤ t) : singleJump S ξ t ω = 0 :=
   indicator_of_notMem (s := {ω | S ω ≤ t}) h ξ
 
 /-- On the paths where `S = ∞` there is no jump. -/
 theorem singleJump_of_eq_top (h : S ω = ⊤) : singleJump S ξ t ω = 0 :=
   singleJump_of_not_le (by simp [h])
+
+/-- The single-jump process of a jump which never occurs is zero. -/
+@[simp]
+theorem singleJump_const_top (ξ : Ω → E) : singleJump (fun _ ↦ (⊤ : WithTop ι)) ξ = 0 :=
+  funext₂ fun _ _ ↦ singleJump_of_eq_top rfl
+
+/-- The single-jump process of a jump at the initial time is constant in time. -/
+@[simp]
+theorem singleJump_const_bot [OrderBot ι] (ξ : Ω → E) :
+    singleJump (fun _ ↦ (⊥ : WithTop ι)) ξ = fun _ ↦ ξ :=
+  funext₂ fun _ _ ↦ singleJump_of_le bot_le
 
 /-- The single-jump process depends on `ξ` only through its values on `{S < ∞}`. -/
 theorem singleJump_congr (h : ∀ ω, S ω ≠ ⊤ → ξ ω = η ω) : singleJump S ξ = singleJump S η := by
@@ -114,30 +130,41 @@ theorem singleJump_comp [Zero F] (S : Ω → WithTop ι) (ξ : Ω → E) {g : E 
 end Values
 
 /-- Strictly before time `S`, the single-jump process vanishes. -/
+@[simp]
 theorem singleJump_of_lt [Preorder ι] [Zero E] {S : Ω → WithTop ι} {ξ : Ω → E} {t : ι} {ω : Ω}
     (h : t < S ω) : singleJump S ξ t ω = 0 :=
   singleJump_of_not_le h.not_ge
+
+/-- Restricting the jump to `{S < ∞}` does not change the single-jump process. -/
+@[simp]
+theorem singleJump_indicator_lt_top [Preorder ι] [Zero E] (S : Ω → WithTop ι) (ξ : Ω → E) :
+    singleJump S ({ω | S ω < ⊤}.indicator ξ) = singleJump S ξ :=
+  singleJump_congr fun _ hω ↦ indicator_of_mem (WithTop.lt_top_iff_ne_top.2 hω) ξ
 
 section Algebra
 
 variable [LE ι]
 
 /-- The single-jump process is additive in the jump. -/
+@[simp]
 theorem singleJump_add [AddZeroClass E] (S : Ω → WithTop ι) (ξ η : Ω → E) :
     singleJump S (ξ + η) = singleJump S ξ + singleJump S η :=
   funext fun _ ↦ indicator_add' _ _ _
 
 /-- The single-jump process of an opposite jump. -/
-theorem singleJump_neg [AddGroup E] (S : Ω → WithTop ι) (ξ : Ω → E) :
+@[simp]
+theorem singleJump_neg [NegZeroClass E] (S : Ω → WithTop ι) (ξ : Ω → E) :
     singleJump S (-ξ) = -singleJump S ξ :=
-  funext fun _ ↦ indicator_neg' _ _
+  funext fun t ↦ singleJump_comp S ξ neg_zero t
 
 /-- The single-jump process of a difference of jumps. -/
-theorem singleJump_sub [AddGroup E] (S : Ω → WithTop ι) (ξ η : Ω → E) :
-    singleJump S (ξ - η) = singleJump S ξ - singleJump S η :=
-  funext fun _ ↦ indicator_sub' _ _ _
+@[simp]
+theorem singleJump_sub [SubNegZeroMonoid E] (S : Ω → WithTop ι) (ξ η : Ω → E) :
+    singleJump S (ξ - η) = singleJump S ξ - singleJump S η := by
+  simp only [sub_eq_add_neg, singleJump_add, singleJump_neg]
 
 /-- The single-jump process of a scalar multiple of a jump. -/
+@[simp]
 theorem singleJump_const_smul {R : Type*} [Zero E] [SMulZeroClass R E] (S : Ω → WithTop ι) (c : R)
     (ξ : Ω → E) : singleJump S (c • ξ) = c • singleJump S ξ :=
   funext fun _ ↦ indicator_const_smul _ _ _
@@ -182,7 +209,7 @@ theorem isCadlag_singleJump [LinearOrder ι] [TopologicalSpace ι] [OrderClosedT
   | top => simpa only [singleJump_of_eq_top hS] using IsCadlag.const
   | coe a => simpa [singleJump_apply, hS] using TauCeti.isCadlag_ite_le a (ξ ω) 0
 
-/-- The left limit at `t` of a single-jump process is `ξ 1_{S < t}`. -/
+/-- A single-jump process converges to `ξ 1_{S < t}` at `t` from the left. -/
 theorem tendsto_singleJump_nhdsLT [LinearOrder ι] [TopologicalSpace ι] [OrderClosedTopology ι]
     [TopologicalSpace E] [Zero E] (S : Ω → WithTop ι) (ξ : Ω → E) (t : ι) (ω : Ω) :
     Tendsto (singleJump S ξ · ω) (𝓝[<] t) (𝓝 ({ω | S ω < t}.indicator ξ ω)) := by
@@ -201,19 +228,16 @@ as the jump has occurred. -/
 theorem tendsto_singleJump_atTop [Preorder ι] [TopologicalSpace E] [Zero E] (S : Ω → WithTop ι)
     (ξ : Ω → E) (ω : Ω) :
     Tendsto (singleJump S ξ · ω) atTop (𝓝 ({ω | S ω < ⊤}.indicator ξ ω)) := by
-  refine tendsto_const_nhds.congr' ?_
-  cases hS : S ω with
-  | top => simp [singleJump_of_eq_top hS, hS]
-  | coe a =>
-    filter_upwards [eventually_ge_atTop a] with s hs
-    rw [singleJump_of_le (hS ▸ WithTop.coe_le_coe.2 hs), indicator_of_mem (by simp [hS])]
+  have hmono : Monotone fun t : ι ↦ {ω | S ω ≤ t} := fun _ _ hst _ hω ↦
+    le_trans hω (WithTop.coe_le_coe.2 hst)
+  rw [← iUnion_setOf_le_coe]
+  exact (hmono.tendsto_indicator _ ξ ω).mono_right (pure_le_nhds _)
 
 /-- The total variation of a path of a single-jump process is at most the norm of its jump. -/
-theorem eVariationOn_singleJump_le [LinearOrder ι] [SeminormedAddCommGroup E] (S : Ω → WithTop ι)
+theorem eVariationOn_singleJump_le [LinearOrder ι] [SeminormedAddGroup E] (S : Ω → WithTop ι)
     (ξ : Ω → E) (ω : Ω) (s : Set ι) : eVariationOn (singleJump S ξ · ω) s ≤ ‖ξ ω‖ₑ := by
   classical
-  -- The path is the image of the monotone step function `1_{[S ω, ∞)}` by a map which is
-  -- `‖ξ ω‖`-Lipschitz on `{0, 1}`.
+  -- The path is the monotone step function `1_{[S ω, ∞)}` followed by a map on `{0, 1}`.
   let g : ι → ℝ := fun t ↦ if S ω ≤ t then 1 else 0
   let f : ℝ → E := fun x ↦ if x = 1 then ξ ω else 0
   have hg : Monotone g := fun a b hab ↦ by
@@ -221,24 +245,16 @@ theorem eVariationOn_singleJump_le [LinearOrder ι] [SeminormedAddCommGroup E] (
     · simp [g, ha, ha.trans (WithTop.coe_le_coe.2 hab)]
     · simp only [g, ha, ite_false]
       split_ifs <;> simp
-  have hf : LipschitzOnWith ‖ξ ω‖₊ f {0, 1} := by
-    rintro x (rfl | rfl) y (rfl | rfl) <;> simp [f, eNorm_eq_nnNorm, edist_dist]
-  have hvar : eVariationOn g s ≤ 1 := by
-    rw [eVariationOn.eq_biSup_inter_Icc]
-    refine iSup₂_le fun p hp ↦ ?_
-    rw [(hg.monotoneOn s).eVariationOn_eq hp.1 hp.2.1, ENNReal.ofReal_le_one]
-    simp only [g]
-    split_ifs <;> norm_num
   have hfg : (singleJump S ξ · ω) = f ∘ g := by
     ext t
-    by_cases h : S ω ≤ t <;> simp [singleJump_apply, f, g, h]
+    by_cases h : S ω ≤ t <;> simp [f, g, h]
   calc eVariationOn (singleJump S ξ · ω) s = eVariationOn (f ∘ g) s := by rw [hfg]
-    _ ≤ ‖ξ ω‖₊ * eVariationOn g s := hf.comp_eVariationOn_le fun t _ ↦ by
-        by_cases h : S ω ≤ t <;> simp [g, h]
-    _ ≤ ‖ξ ω‖ₑ := by grw [hvar, mul_one, eNorm_eq_nnNorm]
+    _ ≤ eVariationOn f {0, 1} := eVariationOn.comp_le_of_monotoneOn f g (hg.monotoneOn s)
+        fun t _ ↦ by by_cases h : S ω ≤ t <;> simp [g, h]
+    _ = ‖ξ ω‖ₑ := by simp [eVariationOn.pair, f, eNorm_eq_nnNorm]
 
 /-- The paths of a single-jump process have bounded variation. -/
-theorem boundedVariationOn_singleJump [LinearOrder ι] [SeminormedAddCommGroup E]
+theorem boundedVariationOn_singleJump [LinearOrder ι] [SeminormedAddGroup E]
     (S : Ω → WithTop ι) (ξ : Ω → E) (ω : Ω) (s : Set ι) :
     BoundedVariationOn (singleJump S ξ · ω) s :=
   ((eVariationOn_singleJump_le S ξ ω s).trans_lt eNorm_lt_top).ne
@@ -258,33 +274,23 @@ end Norm
 
 namespace IsStoppingTime
 
-variable {mΩ : MeasurableSpace Ω} [LinearOrder ι] {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι}
-  {ξ : Ω → E}
-
-/-- If `ξ` is known at the stopping time `S`, then `ξ 1_{S ≤ t}` is known at time `t`. -/
-theorem stronglyMeasurable_indicator_le [TopologicalSpace E] [Zero E] (hS : IsStoppingTime 𝓕 S)
-    (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (t : ι) :
-    StronglyMeasurable[𝓕 t] ({ω | S ω ≤ t}.indicator ξ) := by
-  have hSt : MeasurableSet[hS.measurableSpace] {ω | S ω ≤ t} := hS.measurableSet_le' t
-  refine (hξ.indicator hSt).stronglyMeasurable_of_measurableSpace_le_on hSt (fun A hA ↦ ?_)
-    fun ω hω ↦ indicator_of_notMem hω ξ
-  have h := ((hS.measurableSet _).1 hA).2 t
-  rwa [inter_right_comm, inter_self] at h
+variable {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι] [TopologicalSpace E]
+  [ESeminormedAddMonoid E] {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι} {ξ : Ω → E}
 
 /-- At every time, the `L^p` seminorm of a single jump at a stopping time is at most that of its
 size. -/
-theorem eLpNorm_singleJump_le [NormedAddCommGroup E] {μ : Measure Ω} (hS : IsStoppingTime 𝓕 S)
-    (ξ : Ω → E) (p : ℝ≥0∞) (t : ι) : eLpNorm (singleJump S ξ t) p μ ≤ eLpNorm ξ p μ :=
+theorem eLpNorm_singleJump_le (hS : IsStoppingTime 𝓕 S) (ξ : Ω → E) (p : ℝ≥0∞) (t : ι) :
+    eLpNorm (singleJump S ξ t) p μ ≤ eLpNorm ξ p μ :=
   eLpNorm_indicator_le ξ (𝓕.le t _ (hS.measurableSet_le t)).nullMeasurableSet
 
 /-- A single jump at a stopping time is in `L^p` at every time if its size is. -/
-theorem memLp_singleJump [NormedAddCommGroup E] {μ : Measure Ω} {p : ℝ≥0∞}
-    (hS : IsStoppingTime 𝓕 S) (hξ : MemLp ξ p μ) (t : ι) : MemLp (singleJump S ξ t) p μ :=
+theorem memLp_singleJump {p : ℝ≥0∞} (hS : IsStoppingTime 𝓕 S) (hξ : MemLp ξ p μ) (t : ι) :
+    MemLp (singleJump S ξ t) p μ :=
   hξ.indicator (𝓕.le t _ (hS.measurableSet_le t)).nullMeasurableSet
 
 /-- A single jump at a stopping time is integrable at every time if its size is. -/
-theorem integrable_singleJump [NormedAddCommGroup E] {μ : Measure Ω}
-    (hS : IsStoppingTime 𝓕 S) (hξ : Integrable ξ μ) (t : ι) : Integrable (singleJump S ξ t) μ :=
+theorem integrable_singleJump (hS : IsStoppingTime 𝓕 S) (hξ : Integrable ξ μ) (t : ι) :
+    Integrable (singleJump S ξ t) μ :=
   hξ.indicator (𝓕.le t _ (hS.measurableSet_le t))
 
 end IsStoppingTime
