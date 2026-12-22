@@ -155,20 +155,9 @@ theorem measurable_reflectionCount :
     measurableSet_le ((measurable_collisionTime n).comp measurable_snd) measurable_fst
   have hsucc (n : ℕ) : (fun p : ℝ × (ℂ × Circle) => T.reflectionCount p.2 p.1) ⁻¹' {n + 1} =
       {p | T.collisionTime p.2 (n + 1) ≤ p.1} \ {p | T.collisionTime p.2 (n + 2) ≤ p.1} := by
-    ext ⟨t, q⟩
-    refine ⟨fun h => ?_, fun h => reflectionCount_eq ⟨h.1, not_le.1 h.2⟩⟩
-    have h : sSup {n | T.collisionTime q n ≤ t} = n + 1 := (reflectionCount_def q t).symm.trans h
-    have hB : BddAbove {n | T.collisionTime q n ≤ t} := by
-      by_contra hB
-      rw [Nat.sSup_of_not_bddAbove hB] at h
-      omega
-    have hne : {n | T.collisionTime q n ≤ t}.Nonempty := by
-      by_contra hne
-      rw [not_nonempty_iff_eq_empty.1 hne, sSup_empty] at h
-      exact (Nat.succ_ne_zero n h.symm).elim
-    refine ⟨h ▸ Nat.sSup_mem hne hB, fun hle => ?_⟩
-    have := le_csSup hB hle
-    omega
+    ext p
+    simp only [mem_preimage, mem_singleton_iff, reflectionCount_eq_succ_iff, mem_Ico,
+      Set.mem_sdiff, mem_ofPred_eq, not_le]
   refine measurable_to_countable' fun n => ?_
   cases n with
   | succ n => exact hsucc n ▸ (hle _).diff (hle _)

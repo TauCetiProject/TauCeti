@@ -208,8 +208,7 @@ theorem PointsInward.exists_im_conj_mul_eq_zero {q : ℂ × Circle} (h : T.Point
   -- Up to the first vertex, the trajectory unfolds to a straight line.
   obtain ⟨g, hg, t, -, hv⟩ := h.exists_mem_unfoldingGroup_vertex hn
   refine ⟨g, hg, _, hv, ?_⟩
-  rw [AffineIsometryEquiv.symm_apply_apply, sub_add_cancel_left, mul_neg,
-    mul_left_comm, Circle.conj_coe_mul_self, mul_one, Complex.neg_im, Complex.ofReal_im, neg_zero]
+  simp [mul_left_comm, Circle.conj_coe_mul_self]
 
 /-- The states lying on the line in their own direction through a given point are null. -/
 private theorem prod_setOf_im_conj_mul_eq_zero (a : ℂ) :

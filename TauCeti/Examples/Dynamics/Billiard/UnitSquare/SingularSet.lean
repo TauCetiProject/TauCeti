@@ -182,19 +182,22 @@ theorem coe_quarterPoint :
     (quarterPoint : ℂ) = ((1 / 2 : ℝ) : ℂ) + ((1 / 4 : ℝ) : ℂ) * I :=
   (rfl)
 
+/-- The diagonal direction `exp(iπ/4)` in Cartesian form. -/
+private theorem coe_circleExp_pi_div_four :
+    (Circle.exp (Real.pi / 4) : ℂ) = ((√2 / 2 : ℝ) : ℂ) + ((√2 / 2 : ℝ) : ℂ) * I := by
+  rw [Circle.coe_exp, exp_ofReal_mul_I, Real.cos_pi_div_four, Real.sin_pi_div_four]
+
 /-- **From the center, the diagonal direction `exp(iπ/4)` is singular**: the trajectory reaches the
 vertex `1 + i`. -/
 theorem mk_centerPoint_mem_singularSet :
     PhaseSpace.mk (centerPoint, Circle.exp (Real.pi / 4)) ∈ unitSquareTable.singularSet := by
   refine (mk_mem_singularSet_iff center_mem_interior).2 ⟨√2 / 2, 1, 1, ?_⟩
-  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hdiag : √2 / 2 * (√2 / 2) = 1 / 2 := by linarith
-  rw [coe_centerPoint, center]
-  refine Complex.ext ?_ ?_
-  · rw [add_re, re_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_re, Real.cos_pi_div_four, hdiag]
+  have hdiag : ((√2 / 2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 / 2 := by
+    rw [← ofReal_mul, div_mul_div_comm, Real.mul_self_sqrt (by norm_num)]
     norm_num
-  · rw [add_im, im_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_im, Real.sin_pi_div_four, hdiag]
-    norm_num
+  rw [coe_centerPoint, center, coe_circleExp_pi_div_four, mul_add, ← mul_assoc, hdiag]
+  push_cast
+  ring
 
 /-- **From `1/2 + i/4`, the direction `exp(iπ/4)` is regular**: the points `x + iy` of its line
 satisfy `x − y = 1/4`, so none is a lattice point. -/
@@ -202,13 +205,9 @@ theorem mk_quarterPoint_notMem_singularSet :
     PhaseSpace.mk (quarterPoint, Circle.exp (Real.pi / 4)) ∉ unitSquareTable.singularSet := by
   rw [mk_mem_singularSet_iff (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))]
   rintro ⟨t, a, b, h⟩
-  rw [coe_quarterPoint] at h
+  rw [coe_quarterPoint, coe_circleExp_pi_div_four] at h
   have hre := congrArg re h
   have him := congrArg im h
-  rw [add_re _ (_ * _), re_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_re,
-    Real.cos_pi_div_four] at hre
-  rw [add_im _ (_ * _), im_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_im,
-    Real.sin_pi_div_four] at him
   have hab : (4 * (a - b) : ℝ) = 1 := by
     simp only [add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, intCast_re,
       intCast_im] at hre him
@@ -249,16 +248,13 @@ theorem not_isClosed_singularSet : ¬ IsClosed unitSquareTable.singularSet := by
     have h := (continuous_ofReal.tendsto 0).comp (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ))
     simpa using (h.const_mul x).const_sub (1 + I)
   have harg : arg (1 + I) = Real.pi / 4 := by
-    have h := arg_mul_cos_add_sin_mul_I (r := √2) (θ := Real.pi / 4) (by positivity)
-      ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
-    rw [← h]
-    congr 1
     have h2 : ((√2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 := by
-      norm_cast
-      rw [← mul_div_assoc, Real.mul_self_sqrt (by norm_num)]
+      rw [← ofReal_mul, ← mul_div_assoc, Real.mul_self_sqrt (by norm_num)]
       norm_num
-    rw [← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four, mul_add,
-      ← mul_assoc, h2, one_mul]
+    have h : (1 + I : ℂ) = (√2 : ℝ) * (Circle.exp (Real.pi / 4) : ℂ) := by
+      rw [coe_circleExp_pi_div_four, mul_add, ← mul_assoc, h2, one_mul]
+    rw [h, arg_ofReal_mul (by positivity), Circle.arg_exp (by linarith [Real.pi_pos])
+      (by linarith [Real.pi_pos])]
   have hdir : Tendsto (fun n : ℕ => Circle.exp (arg ((1 + I : ℂ) - x * ((n : ℝ)⁻¹ : ℝ)))) atTop
       (𝓝 (Circle.exp (Real.pi / 4))) := by
     rw [← harg]

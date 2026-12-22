@@ -139,6 +139,19 @@ instance instCountableUnfoldingGroup : Countable T.unfoldingGroup := by
   rw [unfoldingGroup_def, ← FreeGroup.range_lift_eq_closure]
   exact (MonoidHom.rangeRestrict_surjective _).countable
 
+/-- If `g` carries the straight line `x + t v` at time `T_n`, with its direction, to the `n`-th
+collision state, then it carries the line at time `T_n + r` to the point reached from that state by
+moving in a straight line for time `r`. -/
+private theorem collisionState_add_mul_eq {q : ℂ × Circle} {n : ℕ} {g : ℂ ≃ᵃⁱ[ℝ] ℂ}
+    (h₁ : (T.collisionState q n).1 = g (q.1 + T.collisionTime q n * (q.2 : ℂ)))
+    (h₂ : ((T.collisionState q n).2 : ℂ) = g.linearIsometryEquiv q.2) (r : ℝ) :
+    (T.collisionState q n).1 + r * ((T.collisionState q n).2 : ℂ) =
+      g (q.1 + ((T.collisionTime q n + r : ℝ) : ℂ) * q.2) := by
+  rw [h₁, h₂, ← Complex.real_smul (x := r), ← g.map_add_smul, Complex.real_smul]
+  congr 1
+  push_cast
+  ring
+
 /-- **The unfolded trajectory.** Until the trajectory of an inward state `(x, v)` reaches a
 vertex, its `n`-th collision state is the image `(g (x + T_n v), g₀ v)` of the state of the
 straight line at the collision time `T_n`, under an element `g` of the unfolding group with linear
@@ -159,9 +172,7 @@ theorem PointsInward.exists_mem_unfoldingGroup_collisionState {q : ℂ × Circle
       (hv n n.lt_succ_self)
     refine ⟨sideLineReflection s * g, mul_mem (sideLineReflection_mem_unfoldingGroup s) hg, ?_, ?_⟩
     · have hy : (T.collisionState q (n + 1)).1 = g (q.1 + T.collisionTime q (n + 1) * q.2) := by
-        rw [collisionTime_succ, Complex.ofReal_add, add_mul, ← add_assoc,
-          ← Complex.real_smul (z := (q.2 : ℂ)) (x := T.flightTime _ _), g.map_add_smul, ← h₁, ← h₂,
-          collisionState_succ_fst, Complex.real_smul]
+        rw [collisionState_succ_fst, collisionState_add_mul_eq h₁ h₂, collisionTime_succ]
       rw [AffineIsometryEquiv.coe_mul, Function.comp_apply, ← hy,
         sideLineReflection_eq_self (T.sideInterior_subset_side s hs)]
     · rw [collisionState_succ_snd_of_mem_sideInterior hs, Billiard.coe_directionReflection, h₂,
@@ -182,12 +193,9 @@ theorem PointsInward.exists_mem_unfoldingGroup_collisionState_succ {q : ℂ × C
         (T.trajectory q t).1 = g (q.1 + t * (q.2 : ℂ)) ∧
         ((T.trajectory q t).2 : ℂ) = g.linearIsometryEquiv q.2 := by
   obtain ⟨g, hg, h₁, h₂⟩ := h.exists_mem_unfoldingGroup_collisionState hv
-  have key (r : ℝ) : (T.collisionState q n).1 + r * ((T.collisionState q n).2 : ℂ) =
-      g (q.1 + ((T.collisionTime q n + r : ℝ) : ℂ) * q.2) := by
-    rw [Complex.ofReal_add, add_mul, ← add_assoc, ← Complex.real_smul (x := r),
-      ← Complex.real_smul (x := r), g.map_add_smul, ← h₁, ← h₂]
-  refine ⟨g, hg, by rw [collisionState_succ_fst, key, collisionTime_succ], fun t ht => ?_⟩
-  rw [trajectory_eq ht, key, add_sub_cancel]
+  refine ⟨g, hg, by rw [collisionState_succ_fst, collisionState_add_mul_eq h₁ h₂,
+    collisionTime_succ], fun t ht => ?_⟩
+  rw [trajectory_eq ht, collisionState_add_mul_eq h₁ h₂, add_sub_cancel]
   exact ⟨rfl, h₂⟩
 
 /-- **The first vertex reached, unfolded.** If the trajectory of an inward state `(x, v)` reaches

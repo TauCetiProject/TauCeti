@@ -320,6 +320,26 @@ theorem reflectionCount_eq {q : ℂ × Circle} {n : ℕ} {t : ℝ}
   by_contra! hnm
   exact (lt_of_lt_of_le ht.2 (monotone_collisionTime q hnm)).not_ge hm
 
+/-- The trajectory has made `n + 1` reflections exactly between the `(n+1)`-st and the `(n+2)`-nd
+collision times. The converse of `reflectionCount_eq` fails for `n = 0`, since `0` is also the junk
+value of `reflectionCount`. -/
+theorem reflectionCount_eq_succ_iff {q : ℂ × Circle} {n : ℕ} {t : ℝ} :
+    T.reflectionCount q t = n + 1 ↔
+      t ∈ Ico (T.collisionTime q (n + 1)) (T.collisionTime q (n + 2)) := by
+  refine ⟨fun h => ?_, reflectionCount_eq⟩
+  rw [reflectionCount_def] at h
+  have hB : BddAbove {n | T.collisionTime q n ≤ t} := by
+    by_contra hB
+    rw [Nat.sSup_of_not_bddAbove hB] at h
+    omega
+  have hne : {n | T.collisionTime q n ≤ t}.Nonempty := by
+    by_contra hne
+    rw [not_nonempty_iff_eq_empty.1 hne, sSup_empty] at h
+    exact (Nat.succ_ne_zero n h.symm).elim
+  refine ⟨h ▸ Nat.sSup_mem hne hB, not_le.1 fun hle => ?_⟩
+  have := le_csSup hB hle
+  omega
+
 /-- **Between two collisions the trajectory moves in a straight line at unit speed with constant
 direction.** -/
 theorem trajectory_eq {q : ℂ × Circle} {n : ℕ} {t : ℝ}
