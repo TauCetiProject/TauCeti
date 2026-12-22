@@ -73,15 +73,15 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.valued_star_apply`: the component of `conj a` at `w` has the
   valuation of the component of `a` at `conj w`, and `IsDedekindDomain.FiniteAdeleRing.adicOrd_star`
   is the corresponding statement for the orders of a finite idele.
+* `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`: a conjugation-invariant
+  invertible fractional ideal with even orders at the places fixed by conjugation is the fractional
+  ideal of `β conj β` for a finite idele `β`.
 * `IsDedekindDomain.FiniteAdeleRing.star_unit_eq_map`: conjugation on finite ideles is
   `Units.map` of the finite adele equivalence induced by `complexConj`.
 * `IsDedekindDomain.FiniteAdeleRing.star_mem_toFractionalIdeal_iff`: conjugation transports
   membership in the fractional ideal of a finite idele, and
   `IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_star`: the fractional ideal of `conj a` is
   the conjugate of that of `a`.
-* `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`: a conjugation-invariant
-  invertible fractional ideal with even orders at the places fixed by conjugation is the fractional
-  ideal of `β conj β` for a finite idele `β`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_unitsOfAdicCompletion_div_star_of_ne`,
