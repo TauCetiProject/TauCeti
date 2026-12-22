@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.Reflection
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
+import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 
 /-!
 # Symmetrizable Cartan data on full lattices
@@ -497,6 +498,13 @@ theorem list_sum_map_root_ne_zero {w : List ι} (hw : w ≠ []) :
   have := linearIndependent_iff'.mp D.linearIndependent_root w.toFinset _ h i
     (List.mem_toFinset.mpr hi)
   exact (List.count_pos_iff.mpr hi).ne' (by exact_mod_cast this)
+
+/-- The cone of nonnegative integral combinations of the simple roots is pointed. -/
+theorem eq_zero_of_mem_closure_of_neg_mem {x : X}
+    (h : x ∈ AddSubmonoid.closure (Set.range D.root))
+    (h' : -x ∈ AddSubmonoid.closure (Set.range D.root)) : x = 0 := by
+  rw [← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid] at h h'
+  exact (D.linearIndependent_root.restrict_scalars' ℕ).eq_zero_of_mem_natSpan_of_neg_mem h h'
 
 /-! ### Braid lengths -/
 

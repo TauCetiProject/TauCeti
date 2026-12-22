@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
+import TauCeti.GroupTheory.Coxeter.StrongExchange
 
 /-!
 # The root sequence of a reduced word
@@ -67,6 +68,13 @@ def inversionSet (w : D.weylGroup) : Set X :=
   {β | β ∈ D.realRoots ∧ β ∈ AddSubmonoid.closure (range D.root) ∧
     -D.weightAction w β ∈ AddSubmonoid.closure (range D.root)}
 
+theorem realRoots_def :
+    D.realRoots = {β | ∃ (w : D.weylGroup) (i : ι), D.weightAction w (D.root i) = β} := (rfl)
+
+theorem inversionSet_def (w : D.weylGroup) :
+    D.inversionSet w = {β | β ∈ D.realRoots ∧ β ∈ AddSubmonoid.closure (range D.root) ∧
+      -D.weightAction w β ∈ AddSubmonoid.closure (range D.root)} := (rfl)
+
 variable {D}
 
 theorem mem_realRoots_iff {β : X} :
@@ -78,22 +86,28 @@ theorem mem_inversionSet_iff {w : D.weylGroup} {β : X} :
 
 variable (D)
 
+@[simp]
 theorem root_mem_realRoots (i : ι) : D.root i ∈ D.realRoots := ⟨1, i, by simp⟩
 
 /-- The real roots are stable under the Weyl group. -/
 @[simp]
 theorem weightAction_mem_realRoots_iff (w : D.weylGroup) {β : X} :
     D.weightAction w β ∈ D.realRoots ↔ β ∈ D.realRoots := by
-  refine ⟨fun ⟨v, i, h⟩ ↦ ⟨w⁻¹ * v, i, ?_⟩, fun ⟨v, i, h⟩ ↦ ⟨w * v, i, ?_⟩⟩
-  · rw [map_mul, mul_apply_eq_comp, h, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
-      one_apply_eq_self]
-  · rw [map_mul, mul_apply_eq_comp, h]
+  exact ⟨fun ⟨v, i, h⟩ ↦ ⟨w⁻¹ * v, i, by simp [h]⟩, fun ⟨v, i, h⟩ ↦ ⟨w * v, i, by simp [h]⟩⟩
 
 /-- The real roots are stable under the simple reflections. -/
 @[simp]
 theorem reflection_mem_realRoots_iff (i : ι) {β : X} :
     D.reflection i β ∈ D.realRoots ↔ β ∈ D.realRoots := by
   rw [← D.weightAction_weylCoxeterSystem_simple, weightAction_mem_realRoots_iff]
+
+/-- The negative of a real root is a real root. -/
+@[simp]
+theorem neg_mem_realRoots_iff {β : X} : -β ∈ D.realRoots ↔ β ∈ D.realRoots := by
+  have h {β : X} (hβ : β ∈ D.realRoots) : -β ∈ D.realRoots := by
+    obtain ⟨w, i, rfl⟩ := hβ
+    exact ⟨_, i, D.weightAction_mul_simple_root w i⟩
+  exact ⟨fun hβ ↦ neg_neg β ▸ h hβ, h⟩
 
 /-- A real root is nonzero. -/
 theorem ne_zero_of_mem_realRoots {β : X} (hβ : β ∈ D.realRoots) : β ≠ 0 := by
@@ -197,11 +211,8 @@ theorem neg_weightAction_inv_mem_closure_of_mem_rootSeq {ω : List ι}
   have h₁ : D.weylCoxeterSystem.IsReduced (j :: ω₂) := by simpa using hω.drop ω₁.length
   rw [← mul_apply_eq_comp, ← map_mul, CoxeterSystem.wordProd_append, mul_inv_rev,
     inv_mul_cancel_right]
-  refine D.neg_weightAction_root_mem_closure ?_
-  rw [CoxeterSystem.isRightDescent_inv_iff, CoxeterSystem.IsLeftDescent,
-    CoxeterSystem.wordProd_cons, CoxeterSystem.simple_mul_simple_cancel_left,
-    ← CoxeterSystem.wordProd_cons, h₁.eq, List.length_cons]
-  exact Nat.lt_succ_of_le (D.weylCoxeterSystem.length_wordProd_le ω₂)
+  exact D.neg_weightAction_root_mem_closure
+    (D.weylCoxeterSystem.isRightDescent_inv_iff.mpr h₁.isLeftDescent_wordProd_cons)
 
 /-- **The roots of a reduced word are pairwise distinct.** -/
 theorem nodup_rootSeq {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω) :
@@ -231,8 +242,7 @@ theorem mem_rootSeq_of_mem_inversionSet (ω : List ι) {β : X}
       ⟨D.reflection i (D.weightAction w (D.root j)), ih ⟨?_, ?_, ?_⟩, D.reflection_reflection i _⟩
     · exact (D.reflection_mem_realRoots_iff i).mpr ⟨w, j, rfl⟩
     · exact D.reflection_weightAction_root_mem_closure hpos hne
-    · rwa [← D.weightAction_weylCoxeterSystem_simple, ← mul_apply_eq_comp, ← map_mul,
-        ← D.weylCoxeterSystem.inv_simple i, ← mul_inv_rev, ← CoxeterSystem.wordProd_cons]
+    · simpa [CoxeterSystem.wordProd_cons, mul_inv_rev] using hneg
 
 /-- **The roots of a reduced word are the inversions.** For a reduced word with product `w`, the
 roots `β_k` are exactly the positive real roots `β` with `w⁻¹ β` negative. -/
