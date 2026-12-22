@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import Mathlib.RingTheory.Trace.Defs
-public import TauCeti.LinearAlgebra.QuadraticForm.ProjectiveBaseChange
+public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
@@ -23,13 +23,13 @@ characteristic two, the sum depends on the basis, but its absolute trace
 `Algebra.trace (ZMod 2) k` does not, and that trace is the Arf invariant.
 
 This file computes the effect on that coordinate of the scalar extension
-`QuadraticForm.projectiveBaseChange` along an `k`-algebra `l`, which needs no inverse of `2`:
+`QuadraticForm.scalarExtension` along a `k`-algebra `l`, which needs no inverse of `2`:
 
 * the extended basis `b.baseChange l` is again a symplectic basis for the polar form of
-  `Q.projectiveBaseChange l` (`QuadraticForm.toMatrix_polarBilin_projectiveBaseChange_eq_J`);
+  `Q.scalarExtension l` (`QuadraticForm.toMatrix_polarBilin_scalarExtension_eq_J`);
 * when `l` is free over `k` and `k` is free over a base ring `F`, the trace to `F`
   of the extended sum is `Module.finrank k l` times the trace to `F` of the original sum
-  (`QuadraticForm.trace_sum_mul_projectiveBaseChange_eq_finrank_smul`).
+  (`QuadraticForm.trace_sum_mul_scalarExtension_eq_finrank_smul`).
 
 For finite fields `k ⊆ l` of characteristic two and `F = ZMod 2`, scalar extension therefore
 multiplies the absolute-trace Arf coordinate by the degree `[l : k]` modulo two. For example the
@@ -49,35 +49,35 @@ open TensorProduct
 namespace QuadraticForm
 
 variable {k l V ι : Type*} [CommRing k] [CommRing l] [Algebra k l]
-  [AddCommGroup V] [Module k V] [Module.Free k V] [Fintype ι]
+  [AddCommGroup V] [Module k V] [Fintype ι]
 
 /-- **Scalar extension of a symplectic basis.** If `b` is a symplectic basis for the polar form of
 `Q`, then its base change `b.baseChange l` is a symplectic basis for the polar form of
-`Q.projectiveBaseChange l`. -/
-theorem toMatrix_polarBilin_projectiveBaseChange_eq_J [DecidableEq ι] {Q : QuadraticForm k V}
+`Q.scalarExtension l`. -/
+theorem toMatrix_polarBilin_scalarExtension_eq_J [DecidableEq ι] {Q : QuadraticForm k V}
     {b : Module.Basis (ι ⊕ ι) k V}
     (hb : LinearMap.BilinForm.toMatrix b Q.polarBilin = Matrix.J ι k) :
-    LinearMap.BilinForm.toMatrix (b.baseChange l) (Q.projectiveBaseChange l).polarBilin =
+    LinearMap.BilinForm.toMatrix (b.baseChange l) (Q.scalarExtension l).polarBilin =
       Matrix.J ι l := by
-  rw [polarBilin_projectiveBaseChange, LinearMap.BilinForm.toMatrix_baseChange, hb, Matrix.map_J]
+  rw [polarBilin_scalarExtension, LinearMap.BilinForm.toMatrix_baseChange, hb, Matrix.map_J]
 
 /-- **Extension-degree law for the trace of the Arf sum.** Let `k` be free over a base ring `F`
 and `l` free over `k`. For a quadratic form `Q` on a free `k`-module and a basis
 `b` indexed by `ι ⊕ ι`, the trace to `F` of the sum `∑ i, Q' (b' (Sum.inl i)) * Q' (b' (Sum.inr i))`
-for `Q' = Q.projectiveBaseChange l` and `b' = b.baseChange l` is `Module.finrank k l` times
+for `Q' = Q.scalarExtension l` and `b' = b.baseChange l` is `Module.finrank k l` times
 the trace to `F` of the corresponding sum for `Q` and `b`.
 
 When `b` is a symplectic basis for the polar form of `Q`, so is `b.baseChange l` for that of
-`Q.projectiveBaseChange l` (`QuadraticForm.toMatrix_polarBilin_projectiveBaseChange_eq_J`).
+`Q.scalarExtension l` (`QuadraticForm.toMatrix_polarBilin_scalarExtension_eq_J`).
 For finite fields of characteristic two and `F = ZMod 2`, both sides are then the absolute-trace
 Arf coordinates. -/
-theorem trace_sum_mul_projectiveBaseChange_eq_finrank_smul (F : Type*) [CommRing F] [Algebra F k]
+theorem trace_sum_mul_scalarExtension_eq_finrank_smul (F : Type*) [CommRing F] [Algebra F k]
     [Algebra F l] [IsScalarTower F k l] [Module.Free F k] [Module.Free k l] (Q : QuadraticForm k V)
     (b : Module.Basis (ι ⊕ ι) k V) :
-    Algebra.trace F l (∑ i : ι, Q.projectiveBaseChange l (b.baseChange l (Sum.inl i)) *
-        Q.projectiveBaseChange l (b.baseChange l (Sum.inr i))) =
+    Algebra.trace F l (∑ i : ι, Q.scalarExtension l (b.baseChange l (Sum.inl i)) *
+        Q.scalarExtension l (b.baseChange l (Sum.inr i))) =
       Module.finrank k l • Algebra.trace F k (∑ i : ι, Q (b (Sum.inl i)) * Q (b (Sum.inr i))) := by
-  simp only [projectiveBaseChange_basis_baseChange, ← map_mul, ← map_sum]
+  simp only [scalarExtension_basis_baseChange, ← map_mul, ← map_sum]
   exact TauCeti.Algebra.trace_algebraMap_tower _
 
 end QuadraticForm
