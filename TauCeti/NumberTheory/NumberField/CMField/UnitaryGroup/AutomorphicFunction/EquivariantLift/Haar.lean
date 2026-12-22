@@ -122,21 +122,18 @@ theorem exists_isEquivariantLift_normPow_ne_zero (X : FramedHermitianSpace E s)
       (LocallyConstant.compactlySupported ℂ _ ℂ).subtype
   have hM (Ψ : LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ) :
       Ψ ∈ M ↔ ∀ y, Ψ.val y ≠ 0 → y ∈ U := by
-    rw [Submodule.mem_comap, Submodule.subtype_apply, LocallyConstant.mem_compactlySupportedIn]
-    exact ⟨fun h y hy ↦ by_contra fun hyU ↦ hy (h.2 y hyU), fun h ↦
-      ⟨LocallyConstant.mem_compactlySupported.1 Ψ.property,
-        fun y hyU ↦ by_contra fun hy ↦ hyU (h y hy)⟩⟩
+    rw [Submodule.mem_comap, Submodule.subtype_apply,
+      LocallyConstant.mem_compactlySupportedIn_iff_support_subset, Function.support_subset_iff]
+    exact and_iff_right (LocallyConstant.mem_compactlySupported.1 Ψ.property)
   let 𝒟 : LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ →ₗ[ℂ]
       adelicUnitaryGroup E s → ℂ :=
     LinearMap.pi fun _ ↦
       { toFun Ψ := ∫ y, Ψ.val y ∂μ
         map_add' Ψ Φ := integral_add (hint Ψ) (hint Φ)
         map_smul' c Ψ := integral_const_mul c _ }
-  have hunits : IsOpen {u : ∀ w : S, w.val.adicCompletion E | IsUnit u} := by
-    simp only [Pi.isUnit_iff, isUnit_iff_ne_zero, Set.ofPred_forall]
-    exact isOpen_iInter_of_finite fun w ↦ isOpen_ne.preimage (continuous_apply w)
   -- The frames form a nonempty open set, so they support a function with nonzero integral.
-  have hU : IsOpen U := (isOpen_unimodularFrames hunits).preimage
+  have hU : IsOpen U := (isOpen_unimodularFrames
+    IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range).preimage
     (continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_apply (i, j))
   obtain ⟨f⟩ : Nonempty (b ↪ m) := Function.Embedding.nonempty_of_card_le hbm
   have hy₀ : (fun p ↦ (1 : Matrix m m _).submatrix id f p.1 p.2) ∈ U :=
@@ -151,7 +148,9 @@ theorem exists_isEquivariantLift_normPow_ne_zero (X : FramedHermitianSpace E s)
   have h := mul_mem_unimodularFrames
     (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E]))
     ((hM Ψ).1 hΨ _ hy)
-  rwa [← of_curry_kroneckerHom_one_right_smul, smul_inv_smul] at h
+  rwa [← Matrix.mul_one (_ * _), ← transpose_one,
+    ← coe_one (R := ∀ w : S, w.val.adicCompletion E) (n := b), ← of_curry_kroneckerHom_smul,
+    smul_inv_smul] at h
 
 end FramedHermitianSpace
 

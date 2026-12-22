@@ -31,8 +31,6 @@ theta integrals of matched functions are of this kind.
 
 * `TauCeti.FramedHermitianSpace.IsEquivariantLift.add`, `.sub`, `.smul`: equivariant lifts are
   closed under sums, differences and constant multiples.
-* `TauCeti.FramedHermitianSpace.IsEquivariantLift.sub_smul`: a combination `𝒟 - c 𝒟'` of
-  equivariant lifts is one.
 
 ## Attribution
 
@@ -135,11 +133,6 @@ theorem smul (h : X.IsEquivariantLift S ξ M 𝒟) (c : ℂ) : X.IsEquivariantLi
   map_translate hΨ g hg x := by
     simp only [LinearMap.smul_apply, Pi.smul_apply, h.map_translate hΨ hg, smul_eq_mul]
     ring
-
-/-- A combination `𝒟 - c 𝒟'` of equivariant lifts on `M` is one. -/
-theorem sub_smul (h : X.IsEquivariantLift S ξ M 𝒟) (h' : X.IsEquivariantLift S ξ M 𝒟') (c : ℂ) :
-    X.IsEquivariantLift S ξ M (𝒟 - c • 𝒟') :=
-  h.sub (h'.smul c)
 
 end IsEquivariantLift
 
