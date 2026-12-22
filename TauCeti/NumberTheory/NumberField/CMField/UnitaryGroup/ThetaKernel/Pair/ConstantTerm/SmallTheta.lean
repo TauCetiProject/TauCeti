@@ -32,8 +32,8 @@ The statement is that of `New.Exchange.integral_thetaSmall_lineRadical_eq_mul_th
 `src/New/Determinant/Exchange/RemovingPlanes.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There `D` splits off one hyperbolic plane and the datum is read at the ramified places of a split
-tame character; here `D` has any rank and `S` is any finite set of places containing no place
-together with its conjugate.
+tame character; here `D` has any rank and `S` is any nonempty finite set of places containing no
+place together with its conjugate.
 -/
 
 public section
@@ -122,7 +122,13 @@ theorem IsBaseAdapted.quotientMean_centerCoeff_zero_thetaSmall [Nonempty S]
   rw [h_char] at hf ⊢
   exact hD.quotientMean_centerCoeff_zero_thetaIntegral_localDatum_eq_mul_thetaIntegral W T μ _ _
     h₄ h₇ hθ hθ₀ hT0 _ (readsAt_restrictAt hSf).comp_star hκ χ r hP _ _
-    (fun M ↦ by rw [LocallyConstant.compactlySupported.congrLeftₗ_apply]; exact hf' Mᵀ)
-    (fun M ↦ by rw [LocallyConstant.compactlySupported.congrLeftₗ_apply]; exact hf'₀ Mᵀ) y _ hf g₀
+    (fun M ↦ by
+      simpa only [LocallyConstant.compactlySupported.congrLeftₗ_apply,
+        Homeomorph.piCongrLeft_symm_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+        Matrix.transpose_apply] using hf' Mᵀ)
+    (fun M ↦ by
+      simpa only [LocallyConstant.compactlySupported.congrLeftₗ_apply,
+        Homeomorph.piCongrLeft_symm_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+        Matrix.transpose_apply] using hf'₀ Mᵀ) y _ hf g₀
 
 end TauCeti.IsotropicSplitting
