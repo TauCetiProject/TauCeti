@@ -21,8 +21,9 @@ twist of the representations of the quantized enveloping algebra depend on a sym
 
 A `CartanDatum.WeightForm` records the integer form `N(-, -)` and the scale `N > 0`. It is the
 analogue on `X` of `CartanDatum.ToralForm`, which is a form on the coweight lattice. The values on
-`ℤΦ × X` are determined by the scale, and in particular `(αᵢ, αⱼ) = dᵢaᵢⱼ`. The other values are a
-choice, for instance the trace form for `GLₙ`.
+`ℤΦ × X` are determined by the scale, and in particular `(αᵢ, αⱼ) = dᵢaᵢⱼ`. If `X/ℤΦ` is torsion,
+these determine the form. Otherwise the other values involve a choice; for `GLₙ` one can take the
+trace form.
 
 ## Main definitions
 
