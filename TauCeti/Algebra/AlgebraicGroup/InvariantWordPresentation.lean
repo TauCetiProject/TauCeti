@@ -451,6 +451,7 @@ theorem map_comp_ι (g : Γ →* Γ') (hg : q'.comp g = q) (γ : Fin n → Γ) :
 variable {N φ hφ} in
 /-- The homomorphism that a compatible family `F` for `Γ'` induces, after the homomorphism that `g`
 induces, is the homomorphism of the family `γ ↦ F (g ∘ γ)`. -/
+@[simp]
 theorem lift_comp_map {B : Type*} [CommSemiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ') → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ') (t : Fin m → FreeGroup (Fin n))
@@ -463,6 +464,21 @@ theorem lift_comp_map {B : Type*} [CommSemiring B] [Algebra k B]
   hom_ext fun γ f ↦ by
     rw [AlgHom.comp_apply, map_ι, lift_ι]
     exact (lift_ι (fun γ ↦ F (g ∘ γ)) (comp_freeGroupLift_comp_eq F compat g hg) γ f).symm
+
+variable {N φ hφ} in
+/-- The value of the homomorphism that a compatible family `F` for `Γ'` induces, at an element that
+comes from `Γ`. -/
+@[simp]
+theorem lift_map {B : Type*} [CommSemiring B] [Algebra k B]
+    (F : ∀ {n}, (Fin n → Γ') → invariants N φ hφ n →ₐ[k] B)
+    (compat : ∀ {m n} (γ : Fin n → Γ') (t : Fin m → FreeGroup (Fin n))
+      (f : invariants N φ hφ m) (h : invariants N φ hφ n),
+      (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q' (γ i)) →
+        f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
+    (g : Γ →* Γ') (hg : q'.comp g = q) (x : InvariantWordAlgebra N φ hφ q) :
+    lift q' F compat (map N φ hφ g hg x) =
+      lift q (fun γ ↦ F (g ∘ γ)) (comp_freeGroupLift_comp_eq F compat g hg) x :=
+  AlgHom.congr_fun (lift_comp_map F compat g hg) x
 
 /-- The identity of `Γ` induces the identity. -/
 @[simp]
@@ -514,6 +530,36 @@ theorem congr_symm_ι (e : Γ ≃* Γ') (he : q'.comp e.toMonoidHom = q) (γ : F
     (congr N φ hφ e he).symm (ι N φ hφ q' γ f) = ι N φ hφ q (e.symm ∘ γ) f := by
   rw [AlgEquiv.symm_apply_eq, congr_ι, ← Function.comp_assoc, MulEquiv.self_comp_symm,
     Function.id_comp]
+
+/-- The induced isomorphism is the homomorphism that `e` induces. -/
+@[simp]
+theorem toAlgHom_congr (e : Γ ≃* Γ') (he : q'.comp e.toMonoidHom = q) :
+    (congr N φ hφ e he : InvariantWordAlgebra N φ hφ q →ₐ[k] InvariantWordAlgebra N φ hφ q') =
+      map N φ hφ e.toMonoidHom he :=
+  hom_ext fun γ f ↦ (congr_ι N φ hφ e he γ f).trans (map_ι N φ hφ e.toMonoidHom he γ f).symm
+
+/-- The identity of `Γ` induces the identity isomorphism. -/
+@[simp]
+theorem congr_refl :
+    congr N φ hφ (MulEquiv.refl Γ) (MonoidHom.comp_id q) = AlgEquiv.refl :=
+  AlgEquiv.coe_toAlgHom_injective <| hom_ext fun γ f ↦
+    congr_ι N φ hφ (MulEquiv.refl Γ) (MonoidHom.comp_id q) γ f
+
+/-- The inverse isomorphism of groups induces the inverse isomorphism of algebras. -/
+theorem congr_symm (e : Γ ≃* Γ') (he : q'.comp e.toMonoidHom = q) :
+    (congr N φ hφ e he).symm =
+      congr N φ hφ e.symm (MonoidHom.ext fun x ↦ by simp [← he]) :=
+  AlgEquiv.coe_toAlgHom_injective <| hom_ext fun γ f ↦
+    (congr_symm_ι N φ hφ e he γ f).trans (congr_ι N φ hφ e.symm _ γ f).symm
+
+/-- A composite of isomorphisms of groups induces the composite of the induced isomorphisms. -/
+theorem congr_trans (e : Γ ≃* Γ') (he : q'.comp e.toMonoidHom = q) (e' : Γ' ≃* Γ'')
+    (he' : q''.comp e'.toMonoidHom = q') :
+    (congr N φ hφ e he).trans (congr N φ hφ e' he') =
+      congr N φ hφ (e.trans e') (MonoidHom.ext fun x ↦ by simp [← he, ← he']) :=
+  AlgEquiv.coe_toAlgHom_injective <| hom_ext fun γ f ↦
+    (congrArg (congr N φ hφ e' he') (congr_ι N φ hφ e he γ f)).trans <|
+      (congr_ι N φ hφ e' he' (e ∘ γ) f).trans (congr_ι N φ hφ (e.trans e') _ γ f).symm
 
 end Map
 
