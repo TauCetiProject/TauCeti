@@ -22,8 +22,9 @@ the adjacency graph of the complex.
 
 A family is normal when, for every finite set `S`, its members containing `S` (the star of `S`)
 induce a preconnected subgraph of the facet graph; for `S = ∅` this says that the facet graph is
-preconnected. Normal families are the abstract setting in which the diameter bounds of Larman and
-of Kalai and Kleitman hold.
+preconnected. Purity is not part of this definition. Normal families that are pure (all members
+have the same size) are the abstract setting in which the diameter bounds of Larman and of Kalai
+and Kleitman hold.
 
 ## Main definitions
 
@@ -50,7 +51,8 @@ of Kalai and Kleitman hold.
 * F. Santos, *Recent progress on the combinatorial diameter of polytopes and simplicial
   complexes*, TOP 21 (2013), 426-460; arXiv:1307.5900v1. The facet graph is the adjacency (dual)
   graph of Section 2.2, the distance bound is the count in the proof of Corollary 2.7, and normal
-  complexes are those of Definition 3.1.
+  complexes are those of Definition 3.1. Santos states normality for pure complexes; here purity
+  is a separate hypothesis rather than part of `Finset.IsNormalComplex`.
 -/
 
 public section
@@ -196,7 +198,9 @@ theorem mem_facetStar {C : Finset (Finset α)} {S : Finset α} {X : C} :
 
 /-- A family `C` of finite sets is a normal complex when, for every finite set `S`, the members of
 `C` containing `S` induce a preconnected subgraph of the facet graph. For `S = ∅` this says that
-the facet graph is preconnected, and for `S` contained in no member it holds trivially. -/
+the facet graph is preconnected, and for `S` contained in no member it holds trivially. Unlike
+Santos' Definition 3.1, purity is not part of this definition: results about normal pure
+complexes assume it as a separate hypothesis. -/
 def IsNormalComplex (C : Finset (Finset α)) : Prop :=
   ∀ S : Finset α, (C.facetGraph.induce (C.facetStar S)).Preconnected
 
