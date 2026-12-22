@@ -539,6 +539,7 @@ theorem mem_frameStabilizer_of_mul_k {g : adelicUnitaryGroup E s}
 
 /-- An adelic Levi element `m(a, g₀)` acts on `k` by `a`, so it fixes `e k` exactly when
 `e a = e 1`. -/
+@[simp]
 theorem adelicLevi_mem_frameStabilizer_iff {e : 𝔸[E]}
     {x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀} :
     D.adelicLevi x ∈ D.frameStabilizer e ↔
