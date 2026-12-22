@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.TranslationKernel
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 import TauCeti.AlgebraicGeometry.AbelianScheme.UnramifiedTorsion
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Sections in the pairing kernel of a theta structure over a local ring
@@ -78,12 +78,9 @@ theorem eq_one_of_mem_pairingKernel_of_comp_pow_eq_one (h : IsThetaStructure Lg 
     (q : W ⟶ 𝟙_ (Over (Spec (.of R)))) (hq : (q ≫ y) ^ m = 1) : y = 1 := by
   have hcard : IsUnit (((Nat.card H : ℕ) : ℤ) : Γ(Spec (.of R), ⊤)) :=
     (CommRingCat.isUnit_intCast_ΓSpec_iff (.of R) _).2 (by simpa using h.isUnit_card)
-  have : IsLocalRing Γ(Spec (.of R), ⊤) :=
-    (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv.isLocalRing
-  have := Scheme.connectedSpace_of_isLocalRing_Γ (Spec (.of R))
-  -- the underlying scheme of the unit object is `Spec R`, by definition
+  -- the underlying space of the unit object is the prime spectrum of `R`, by definition
   have : PreconnectedSpace (𝟙_ (Over (Spec (.of R)))).left :=
-    inferInstanceAs (PreconnectedSpace (Spec (.of R)))
+    inferInstanceAs (PreconnectedSpace (PrimeSpectrum R))
   refine A.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one hcard ?_
     (Nat.isCoprime_iff_coprime.2 hm) q ?_
   · rw [zpow_natCast]
