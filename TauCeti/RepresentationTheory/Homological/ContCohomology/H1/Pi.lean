@@ -39,7 +39,7 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G] {ι : Type*} {M : ι → Ty
 /-- **`H¹` of a product vanishes when `H¹` of each factor vanishes.** For an arbitrary index type
 `ι`, if `H¹(G, M i) = 0` for every `i`, then `H¹(G, ∏ i, M i) = 0`, where `G` acts on the product
 coordinatewise and the product carries the product topology. -/
-theorem subsingleton_H1_pi [∀ i, Subsingleton (H1 G (M i))] :
+instance subsingleton_H1_pi [∀ i, Subsingleton (H1 G (M i))] :
     Subsingleton (H1 G (∀ i, M i)) :=
   subsingleton_of_forall_eq 0 fun x ↦ by
     induction x using QuotientAddGroup.induction_on with

@@ -72,7 +72,7 @@ Hilbert 90 gives `H¹(H, Lˣ) = 0` without any finiteness assumption on `L/K`.
 * `TauCeti.explicitInfl1_bijective_of_addEquiv_pi_unitsCoeff`,
   `TauCeti.explicitInfl2_injective_of_addEquiv_pi_unitsCoeff`: for such `M` and `N` normal,
   inflation from `G_K ⧸ N` is bijective on `H¹` and injective on `H²`.
-* `TauCeti.hilbert90`: the preceding vanishing for Mathlib's canonical continuous cohomology.
+* `TauCeti.hilbert90`: `H¹(G_K, (Kˢ)ˣ) = 0` for Mathlib's canonical continuous cohomology.
 
 ## References
 
@@ -289,10 +289,9 @@ theorem subsingleton_H1_of_addEquiv_pi_unitsCoeff
     (he : ∀ n ∈ N, ∀ m : M, e (n • m) = n • e m) :
     Subsingleton (H1 N M) := by
   have := subsingleton_H1_unitsCoeff_of_isClosed K N hN
-  have : Subsingleton (H1 N (ι → UnitsCoeff K)) := subsingleton_H1_pi
   exact (explicitMap1Equiv N M N (ι → UnitsCoeff K) (ContinuousMulEquiv.refl N) e
     continuous_of_discreteTopology continuous_of_discreteTopology
-    fun n m ↦ he n n.property m).toEquiv.subsingleton_congr.2 this
+    fun n m ↦ he n n.property m).toEquiv.subsingleton_congr.2 inferInstance
 
 /-- **Inflation is bijective on `H¹` for a split torus.** Let `N` be a closed normal subgroup of
 `G_K`, let `M` be a discrete `G_K`-module on whose `N`-invariants `G_K ⧸ N` acts continuously,
