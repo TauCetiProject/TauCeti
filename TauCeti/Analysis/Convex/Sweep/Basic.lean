@@ -40,11 +40,11 @@ section Field
 variable {𝕜 V : Type*} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 /-- A transverse direction admits a linear height constant on the base. -/
-theorem exists_sweep_height {P : Set V} {n : V} (hP : P.Nonempty)
-    (hn : n ∉ vectorSpan 𝕜 P) :
+theorem exists_sweep_height {P : Set V} {n : V} (hn : n ∉ vectorSpan 𝕜 P) :
     ∃ (f : V →ₗ[𝕜] 𝕜) (c : 𝕜), f n = 1 ∧ ∀ x ∈ P, f x = c := by
   obtain ⟨f, hfn, hf⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hn inferInstance
-  obtain ⟨p, hp⟩ := hP
+  rcases P.eq_empty_or_nonempty with rfl | ⟨p, hp⟩
+  · exact ⟨(f n)⁻¹ • f, 0, by simp [hfn], by simp⟩
   refine ⟨(f n)⁻¹ • f, (f n)⁻¹ * f p, ?_, ?_⟩
   · simp [hfn]
   · intro x hx
@@ -59,8 +59,7 @@ theorem exists_sweep_height {P : Set V} {n : V} (hP : P.Nonempty)
 theorem sweep_coordinates_unique {P : Set V} {n : V} (hn : n ∉ vectorSpan 𝕜 P)
     {x x' : V} (hx : x ∈ affineSpan 𝕜 P) (hx' : x' ∈ affineSpan 𝕜 P) {t t' : 𝕜}
     (h : x - t • n = x' - t' • n) : x = x' ∧ t = t' := by
-  obtain ⟨f, c, hfn, hfP⟩ :=
-    exists_sweep_height ((affineSpan_nonempty 𝕜).mp ⟨x, hx⟩) hn
+  obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height hn
   have hfA : ∀ y ∈ affineSpan 𝕜 P, f y = c :=
     AffineMap.eqOn_affineSpan (f := f.toAffineMap) (g := AffineMap.const 𝕜 V c) hfP
   have hheight := congrArg f h
@@ -262,7 +261,7 @@ theorem sweepEquiv_symm_apply {P : Set V} {n : V} (hn : n ∉ vectorSpan 𝕜 P)
 theorem add_smul_notMem_sweep {P : Set V} {n x : V}
     (hn : n ∉ vectorSpan 𝕜 P) (hx : x ∈ P) {t : 𝕜} (ht : 0 < t) :
     x + t • n ∉ sweep 𝕜 P n := by
-  obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height ⟨x, hx⟩ hn
+  obtain ⟨f, c, hfn, hfP⟩ := exists_sweep_height hn
   intro h
   have hle := ((mem_sweep_iff_of_height f c hfn hfP).mp h).1
   have : c + t ≤ c := by simpa [hfP x hx, hfn] using hle

@@ -182,16 +182,15 @@ theorem Convex.addHaar_pos_iff_affineSpan_eq_top (hs : Convex ℝ s) :
 space `E` of dimension `n`, if a convex set `s` contains the ball of radius `r > 0` about `x` and
 the point `y`, then `dist y x * r ^ (n - 1) * μ (ball 0 1) ≤ 2 ^ (n + 1) * μ s` for every
 additive Haar measure `μ`. -/
-theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Convex ℝ s) {x y : E}
+theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le (hs : Convex ℝ s) {x y : E}
     {r : ℝ} (hr : 0 < r) (hball : ball x r ⊆ s) (hy : y ∈ s) :
     ENNReal.ofReal (dist y x * r ^ (finrank ℝ E - 1)) * μ (ball 0 1) ≤
       2 ^ (finrank ℝ E + 1) * μ s := by
   set n := finrank ℝ E
   set L := dist y x
-  have hL₀ : 0 ≤ L := dist_nonneg
-  rcases hL₀.eq_or_lt with hL | hL
-  · rw [← hL, zero_mul, ENNReal.ofReal_zero, zero_mul]
-    exact bot_le
+  rcases (dist_nonneg : 0 ≤ L).eq_or_lt with hL | hL
+  · simp [L, dist_eq_zero.1 hL.symm]
+  have : Nontrivial E := ⟨y, x, dist_pos.1 hL⟩
   -- The set `s` contains the balls of radius `r / 2` about the points of the segment from `x` to
   -- the midpoint of `x` and `y`. The centres `c j = x + (j * r / L) • (y - x)` for
   -- `j ≤ m = ⌊L / (2 * r)⌋` lie on that half-segment at mutual distance at least `r`, so the
@@ -240,13 +239,22 @@ theorem Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le [Nontrivial E] (hs : Conv
 
 /-- **The measure density property of a convex set.** In a finite-dimensional real normed space
 `E` of dimension `n`, let the convex set `s` contain the ball of radius `ρ > 0` about `z`, and let
-`x` lie in the closure of `s`. If `0 < r ≤ R` and `dist x z + ρ ≤ R`, then `s` fills at least the
-fraction `(ρ / R) ^ n` of `closedBall x r`, for every additive Haar measure `μ`: the closed ball
-contains the ball of radius `(r / R) ρ` about `x + (r / R) • (z - x)`, which lies in `s`. -/
+`x` lie in the closure of `s`. If `r ≤ R` and `dist x z + ρ ≤ R`, then `s` fills at least the
+fraction `(ρ / R) ^ n` of `closedBall x r`, for every additive Haar measure `μ`: for
+`0 < r` the closed ball contains the ball of radius `(r / R) ρ` about `x + (r / R) • (z - x)`, which
+lies in `s`, and for `r ≤ 0` both sides are zero in positive dimension. -/
 theorem Convex.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter
     (hs : Convex ℝ s) {x z : E} {ρ r R : ℝ} (hρ : 0 < ρ) (hball : ball z ρ ⊆ s)
-    (hx : x ∈ closure s) (hr : 0 < r) (hrR : r ≤ R) (hR : dist x z + ρ ≤ R) :
+    (hx : x ∈ closure s) (hrR : r ≤ R) (hR : dist x z + ρ ≤ R) :
     ENNReal.ofReal ((ρ / R) ^ finrank ℝ E) * μ (closedBall x r) ≤ μ (closedBall x r ∩ s) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have hs' : s = univ :=
+      Subsingleton.eq_univ_of_nonempty ((nonempty_ball.2 hρ).mono hball)
+    simp [hs', Module.finrank_zero_of_subsingleton]
+  rcases le_or_gt r 0 with hr | hr
+  · have h0 : μ (closedBall x r) = 0 :=
+      measure_mono_null (closedBall_subset_closedBall hr) (by simp)
+    simp [h0]
   have hR₀ : 0 < R := hr.trans_le hrR
   set t := r / R
   have ht₀ : 0 < t := div_pos hr hR₀
@@ -347,8 +355,6 @@ The interior hypothesis is essential: an unbounded proper subspace has zero ambi
 theorem isBounded_iff_measure_ne_top_of_convex (hs : Convex ℝ s)
     (hi : (interior s).Nonempty) : IsBounded s ↔ μ s ≠ ∞ := by
   refine ⟨fun hb ↦ hb.measure_lt_top.ne, fun hfin ↦ ?_⟩
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact (Set.toFinite s).isBounded
   obtain ⟨x, hx⟩ := hi
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx)
   have hunit : 0 < (μ (ball (0 : E) 1)).toReal :=
