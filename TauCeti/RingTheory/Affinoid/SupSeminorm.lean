@@ -46,6 +46,8 @@ that affinoid algebras are Jacobson rings.
 
 * `TauCeti.IsAffinoidAlgebra.pointNorm_le_norm`: `|f(x)| ≤ ‖f‖` for every complete ultrametric
   algebra norm on an affinoid algebra.
+* `TauCeti.IsAffinoidAlgebra.pointNorm_le_one_iff_and_one_le_pointNorm_iff`: if
+  `|(a - b)(x)| < 1`, then `|a(x)| ≤ 1 ↔ |b(x)| ≤ 1` and `1 ≤ |a(x)| ↔ 1 ≤ |b(x)|`.
 * `TauCeti.IsAffinoidAlgebra.isUnit_iff_forall_pointNorm_ne_zero`: `f` is a unit if and only if
   `|f(x)| ≠ 0` at every classical point `x`.
 * `MaximalSpectrum.pointNorm_inverse`: `|u⁻¹(x)| = |u(x)|⁻¹` for a unit `u`.
@@ -311,6 +313,18 @@ theorem pointNorm_add_le (hA : IsAffinoidAlgebra K A) (x : MaximalSpectrum A) (f
   have := hA.isAlgebraic_quotient x
   simp only [pointNorm, map_add]
   exact isNonarchimedean_spectralNorm _ _
+
+/-- Changing a function by less than one at a classical point `x` changes neither whether
+`|f(x)| ≤ 1` nor whether `1 ≤ |f(x)|`. -/
+theorem pointNorm_le_one_iff_and_one_le_pointNorm_iff (hA : IsAffinoidAlgebra K A)
+    {x : MaximalSpectrum A} {a b : A} (h : pointNorm K x (a - b) < 1) :
+    (pointNorm K x a ≤ 1 ↔ pointNorm K x b ≤ 1) ∧ (1 ≤ pointNorm K x a ↔ 1 ≤ pointNorm K x b) := by
+  have hab : pointNorm K x a ≤ max (pointNorm K x b) (pointNorm K x (a - b)) := by
+    simpa using hA.pointNorm_add_le x b (a - b)
+  have hba : pointNorm K x b ≤ max (pointNorm K x a) (pointNorm K x (a - b)) := by
+    have h := hA.pointNorm_add_le x a (b - a)
+    rwa [add_sub_cancel, ← neg_sub, MaximalSpectrum.pointNorm_neg] at h
+  constructor <;> constructor <;> intro hx <;> grind
 
 /-- **The units of an affinoid algebra are the functions without zeros**: `f` is a unit if and
 only if `|f(x)| ≠ 0` at every classical point `x`. -/

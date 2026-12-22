@@ -519,7 +519,7 @@ theorem isAffinoidOpenImmersion_and_isRungeImmersion_iff :
       exact hφ.stalkMap_bijective hxy
   -- So `π` represents a Weierstrass domain of `Sp W`, which is a Weierstrass domain of `Sp A`.
   obtain ⟨e, he⟩ := hπo.exists_isAffinoidSubdomainMap_laurentDomain hπ
-  obtain ⟨h', hh'⟩ := hι.exists_comp_laurentDomain_append hA.out he
-  exact ⟨k + 1, Fin.append f h', hh'⟩
+  obtain ⟨h', g', hh'⟩ := hι.exists_comp_laurentDomain_append hA.out he
+  exact ⟨k + 1, Fin.append f h', Subsingleton.elim g' ![] ▸ hh'⟩
 
 end AlgHom

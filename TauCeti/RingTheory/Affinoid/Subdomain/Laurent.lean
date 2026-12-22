@@ -156,19 +156,6 @@ theorem preimage_maximalSpectrumComap_laurentDomain {B : Type*} [CommRing B] [Al
   ext x
   simp
 
-/-- Changing a function by less than one at a classical point `x` changes neither whether
-`|f(x)| ≤ 1` nor whether `1 ≤ |f(x)|`. -/
-private theorem pointNorm_le_one_iff_and_one_le_pointNorm_iff {B : Type*} [CommRing B]
-    [Algebra K B] (hB : IsAffinoidAlgebra K B)
-    {x : MaximalSpectrum B} {a b : B} (h : pointNorm K x (a - b) < 1) :
-    (pointNorm K x a ≤ 1 ↔ pointNorm K x b ≤ 1) ∧ (1 ≤ pointNorm K x a ↔ 1 ≤ pointNorm K x b) := by
-  have hab : pointNorm K x a ≤ max (pointNorm K x b) (pointNorm K x (a - b)) := by
-    simpa using hB.pointNorm_add_le x b (a - b)
-  have hba : pointNorm K x b ≤ max (pointNorm K x a) (pointNorm K x (a - b)) := by
-    have h := hB.pointNorm_add_le x a (b - a)
-    rwa [add_sub_cancel, ← neg_sub, MaximalSpectrum.pointNorm_neg] at h
-  constructor <;> constructor <;> intro hx <;> grind
-
 variable {B : Type*} [NormedCommRing B] [NormedAlgebra K B] [IsUltrametricDist B] [CompleteSpace B]
 
 /-- **Laurent domains descend along maps with dense image.** Let `φ : A → B` be a `K`-algebra map

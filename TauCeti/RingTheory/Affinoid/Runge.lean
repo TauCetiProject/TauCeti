@@ -64,8 +64,8 @@ Weierstrass domain of `Sp A` is a Laurent (Weierstrass) domain of `Sp A`.
 * `TauCeti.IsAffinoidSubdomainMap.exists_comp_inter_laurentDomain`: a Laurent domain of an
   affinoid subdomain `U` whose inclusion is a Runge immersion is `U` intersected with a Laurent
   domain.
-* `TauCeti.IsAffinoidSubdomainMap.exists_comp_laurentDomain_append`: a Weierstrass domain of a
-  Weierstrass domain is a Weierstrass domain.
+* `TauCeti.IsAffinoidSubdomainMap.exists_comp_laurentDomain_append`: a Laurent (Weierstrass)
+  domain of a Weierstrass domain is a Laurent (Weierstrass) domain.
 
 ## References
 
@@ -433,20 +433,22 @@ theorem IsAffinoidSubdomainMap.exists_comp_inter_laurentDomain (hA : IsAffinoidA
   rwa [← hhg, ← hι.isAffinoidAlgebra.preimage_maximalSpectrumComap_laurentDomain,
     Set.image_preimage_eq_inter_range, hι.range_maximalSpectrumComap hA, Set.inter_comm] at hc
 
-/-- **Weierstrass domains of Weierstrass domains are Weierstrass domains.** If `ι : A → W`
-represents the Weierstrass domain `{x ∈ Sp A : |f(x)| ≤ 1}` and `ψ : W → C` represents a
-Weierstrass domain `{y ∈ Sp W : |h(y)| ≤ 1}`, then `ψ ∘ ι` represents the Weierstrass domain
-`{x ∈ Sp A : |f(x)| ≤ 1, |h'(x)| ≤ 1}` for a family `h'` in `A` of the length of `h`. -/
+/-- **Laurent domains of Weierstrass domains are Laurent domains.** If `ι : A → W` represents the
+Weierstrass domain `{x ∈ Sp A : |f(x)| ≤ 1}` and `ψ : W → C` represents a Laurent domain
+`L(h, g⁻¹)` of `Sp W`, then `ψ ∘ ι` represents the Laurent domain
+`{x ∈ Sp A : |f(x)| ≤ 1, |h'(x)| ≤ 1, |g'(x)| ≥ 1}` for families `h'`, `g'` in `A` of the lengths
+of `h`, `g`. In particular a Weierstrass domain of a Weierstrass domain is a Weierstrass domain. -/
 theorem IsAffinoidSubdomainMap.exists_comp_laurentDomain_append (hA : IsAffinoidAlgebra K A)
     {k : ℕ} {f : Fin k → A} {ι : A →ₐ[K] W} (hι : IsAffinoidSubdomainMap ι (laurentDomain K f ![]))
-    {ψ : W →ₐ[K] C} {h : Fin r → W} (hψ : IsAffinoidSubdomainMap ψ (laurentDomain K h ![])) :
-    ∃ h' : Fin r → A,
-      IsAffinoidSubdomainMap (ψ.comp ι) (laurentDomain K (Fin.append f h') ![]) := by
+    {ψ : W →ₐ[K] C} {h : Fin r → W} {g : Fin s → W}
+    (hψ : IsAffinoidSubdomainMap ψ (laurentDomain K h g)) :
+    ∃ (h' : Fin r → A) (g' : Fin s → A),
+      IsAffinoidSubdomainMap (ψ.comp ι) (laurentDomain K (Fin.append f h') g') := by
   obtain ⟨h', g', hc⟩ := hι.exists_comp_inter_laurentDomain hA hι.isRungeImmersion hψ
-  refine ⟨h', ?_⟩
+  refine ⟨h', g', ?_⟩
   convert hc using 1
   ext x
-  simp [Fin.forall_fin_add]
+  simp [Fin.forall_fin_add, and_assoc]
 
 end LaurentDomain
 
