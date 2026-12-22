@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.Homology.Bifunctor.TwoTermSupport
+public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.Algebra.Homology.HomologicalComplex.RightExact
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
@@ -41,8 +43,8 @@ degrees and the tensor product is right exact, so in degree zero this gives
 
 ## Main results
 
-* `TauCeti.DerivedDeRham.isZero_andreQuillenHomology_zero_of_surjective`: if `A → B` is
-  surjective, then `D_0(B|A, N) = 0`.
+* `TauCeti.DerivedDeRham.isZero_andreQuillenHomology_zero`: if `B` is formally unramified over
+  `A`, then `D_0(B|A, N) = 0`.
 
 ## References
 
@@ -134,7 +136,7 @@ private def andreQuillenHomologyZeroIsoApp (N : ModuleCat.{u} B) :
     (HomologicalComplex.homologyFunctor _ _ (-((0 : ℕ) : ℤ))).mapIso
       (((curriedTensor (ModuleCat.{u} B)).mapBifunctorSingleRowZeroNatIso N).app _) ≪≫
     (CotangentComplex.model A B).mapHomologyIsoOfDEqZero _ _
-      (CotangentComplex.model_d_eq_zero A B (by simp) _) ≪≫
+      (CochainComplex.d_eq_zero_of_isStrictlyLE (CotangentComplex.model A B) 0 (by simp) _) ≪≫
     (tensorLeft N).mapIso (((DerivedCategory.homologyFunctorFactors _ 0).app
       (CotangentComplex.model A B)).symm ≪≫ CotangentComplex.homologyZeroIso A B)
 
@@ -148,7 +150,8 @@ def andreQuillenHomologyZeroIso :
     have h₂ := Functor.mapBifunctorSingleRowZeroNatIso_hom_naturality
       (curriedTensor (ModuleCat.{u} B)) f (CotangentComplex.model A B)
     have h₃ := (CotangentComplex.model A B).mapHomologyIsoOfDEqZero_hom_naturality (-((0 : ℕ) : ℤ))
-      ((curriedTensor (ModuleCat.{u} B)).map f) (CotangentComplex.model_d_eq_zero A B (by simp) _)
+      ((curriedTensor (ModuleCat.{u} B)).map f)
+      (CochainComplex.d_eq_zero_of_isStrictlyLE (CotangentComplex.model A B) 0 (by simp) _)
     simp only [andreQuillenHomologyZeroIsoApp, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
       Category.assoc]
     rw [(andreQuillenHomologyModelIso A B 0).hom.naturality_assoc f]
@@ -171,17 +174,17 @@ lemma andreQuillenHomologyZeroIso_hom_app (N : ModuleCat.{u} B) :
           (((curriedTensor (ModuleCat.{u} B)).mapBifunctorSingleRowZeroNatIso N).hom.app _)
           (-((0 : ℕ) : ℤ)) ≫
         ((CotangentComplex.model A B).mapHomologyIsoOfDEqZero _ _
-          (CotangentComplex.model_d_eq_zero A B (by simp) _)).hom ≫
+          (CochainComplex.d_eq_zero_of_isStrictlyLE (CotangentComplex.model A B) 0 (by simp)
+            _)).hom ≫
         N ◁ ((DerivedCategory.homologyFunctorFactors _ 0).inv.app (CotangentComplex.model A B) ≫
           (CotangentComplex.homologyZeroIso A B).hom) :=
   (rfl)
 
-/-- If `A → B` is surjective, then André–Quillen homology in degree zero vanishes, since then
-`Ω_(B/A) = 0`. -/
-lemma isZero_andreQuillenHomology_zero_of_surjective (h : Function.Surjective (algebraMap A B))
-    (N : ModuleCat.{u} B) : IsZero ((andreQuillenHomology A B 0).obj N) := by
-  have : Subsingleton Ω[B⁄A] := KaehlerDifferential.subsingleton_of_surjective A B h
-  exact ((tensorLeft N).map_isZero
+/-- If `B` is formally unramified over `A`, for instance a quotient or a localization of `A`,
+then André–Quillen homology in degree zero vanishes, since then `Ω_(B/A) = 0`. -/
+lemma isZero_andreQuillenHomology_zero [FormallyUnramified A B] (N : ModuleCat.{u} B) :
+    IsZero ((andreQuillenHomology A B 0).obj N) :=
+  ((tensorLeft N).map_isZero
     (ModuleCat.isZero_of_subsingleton (ModuleCat.of B Ω[B⁄A]))).of_iso
       ((andreQuillenHomologyZeroIso A B).app N)
 
