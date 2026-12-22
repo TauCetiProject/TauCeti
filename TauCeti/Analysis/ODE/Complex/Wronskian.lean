@@ -250,7 +250,7 @@ theorem existsUnique_eqOn_sum_smul_of_derivWronskian_ne_zero (hU : IsPreconnecte
         ((hw i).analyticOnNhd a ha).contDiffAt.const_smul (c i)]
       simp only [iteratedDeriv_const_smul_field, smul_eq_mul]
       rw [← congrFun hc j]
-      simp [vecMul, dotProduct, M]
+      simp [vecMul_eq_sum, M]
   refine ⟨c, hyc, fun d hdy ↦ ?_⟩
   -- A second coefficient vector gives a nontrivial linear relation among the `wᵢ` near `a`,
   -- which would make the Wronskian vanish at `a`.

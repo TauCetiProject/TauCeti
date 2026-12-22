@@ -222,8 +222,7 @@ theorem hasDerivAt_derivWronskian {f : Fin (n + 1) → 𝕜 → 𝕜} {x : 𝕜}
   let B : 𝕜 → Fin (n + 1) → Fin (n + 1) → 𝕜 := fun y k l ↦ iteratedDeriv k (f l) y
   have hWB : derivWronskian f = fun y ↦ (of (B y)).det := by
     funext y
-    rw [derivWronskian_apply, ← det_transpose]
-    congr 1
+    rw [derivWronskian_apply, ← det_transpose, transpose_of]
   have hB (k l : Fin (n + 1)) : DifferentiableAt 𝕜 (fun y ↦ B y k l) x :=
     hf l k (Fin.is_le k)
   have hd : DifferentiableAt 𝕜 (fun y ↦ (of (B y)).det) x := by
@@ -239,8 +238,7 @@ theorem hasDerivAt_derivWronskian {f : Fin (n + 1) → 𝕜 → 𝕜} {x : 𝕜}
   -- Replacing row `k < n` by its derivative duplicates row `k + 1`, so those terms vanish.
   rw [Finset.sum_eq_zero fun k _ ↦ det_zero_of_row_eq (Fin.castSucc_lt_succ (i := k)).ne
       (by ext l; simp [B, updateRow_ne (Fin.castSucc_lt_succ (i := k)).ne']),
-    zero_add, ← det_transpose, ← updateRow_transpose]
-  congr 2
+    zero_add, ← det_transpose, ← updateRow_transpose, transpose_of, Fin.val_last]
 
 /-- **Abel's identity** at a point. If the derivatives of orders `0, …, n` of every `f i` are
 differentiable at `x`, and every `f i` satisfies the linear equation
