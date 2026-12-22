@@ -136,8 +136,9 @@ theorem positiveHalfInv_mul_f (i : ι) (x : H') :
           positiveHalfInv D hq (halfRemoveRight _ (cartanBraiding_symm D q⁻¹) i x) *
             simpleKInv D q i) := by
   have h := congrArg (chevalleyInvolution D q) (e_mul_negativeHalfInv hq i x)
-  simp only [negativeHalfInv_apply, simpleK_def, simpleKInv_def, map_add, map_sub, map_mul, map_smul,
-    chevalleyInvolution_e, chevalleyInvolution_k, chevalleyInvolution_negativeHalf, neg_neg] at h
+  simp only [negativeHalfInv_apply, simpleK_def, simpleKInv_def, map_add, map_sub, map_mul,
+    map_smul, chevalleyInvolution_e, chevalleyInvolution_k, chevalleyInvolution_negativeHalf,
+    neg_neg] at h
   simp only [positiveHalfInv_apply, simpleK_def, simpleKInv_def]
   rw [h, add_assoc, ← smul_add]
   simp
