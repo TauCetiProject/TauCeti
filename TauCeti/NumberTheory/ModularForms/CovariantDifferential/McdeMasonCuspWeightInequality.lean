@@ -7,51 +7,104 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
-public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.NumberTheory.Modular.Abelianization
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
+public import TauCeti.NumberTheory.ModularForms.Derivative.IndicialRecurrence
+public import TauCeti.NumberTheory.ModularForms.QExpansion.SeriesDerivative
+import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
-# The Mason cusp-weight inequality for covariant jets
+# A Mason-type cusp-weight inequality for the modular Wronskian
 
-This file isolates the two inputs in the determinant argument.  A semisimple cusp jet records
-the actual jet functions together with normally convergent, nonnegative-index power series after
-removing the common shift in each row.  A determinant-character datum records the actual
-Wronskian transformation law and an independently supplied exponent killing that character.
+Let `ρ : SL(2, ℤ) →* GL (Fin s) ℂ` be a representation and let `F = (F₀, …, F_{s-1})` be
+holomorphic functions on `ℍ` with `F i ∣[k] γ = ∑ₗ ρ(γ)ᵢₗ F l`, given by semisimple cusp expansions
+`F i (τ) = exp (2πi rᵢ τ) ∑_{n ≥ 0} aᵢ(n) qⁿ` with real shifts `rᵢ ≥ 0` and coefficient series
+that converge normally on `ℍ`. If the components are linearly independent, their modular
+Wronskian `W = det (∂_k^[j] F i)` (`TauCeti.modularWronskian`), built from the changing-weight
+Serre iterates `TauCeti.serreIter`, satisfies
 
-No irreducibility, distinctness of cusp shifts, finite image, or inferred character order is used.
+`12 ∑ᵢ rᵢ ≤ s (k + s - 1)`, hence `12 (∑ᵢ rᵢ) / s - (s - 1) ≤ k`.
+
+The proof derives every ingredient from `ρ`, `F` and the expansions:
+
+* Each Serre step `∂_w = D - (w / 12) E₂` keeps the shape of a row expansion: the new
+  coefficients are `(n + rᵢ) aᵢ(n)` minus `w / 12` times the Cauchy product with the `q`-series of
+  `E₂`, i.e. the formal Serre step `TauCeti.FormalSerre.serreStep`
+  (`TauCeti.ModularForm.MCDE.serreDerivative_shiftFactor_mul_tsum`). So every entry of the
+  Serre jet matrix has the cusp shift of its row
+  (`TauCeti.ModularForm.MCDE.SemisimpleCuspExpansion.serreJets`).
+* The Leibniz formula turns the jet expansions into `W = exp (2πi (∑ rᵢ) τ) · ∑ cₙ qⁿ`, without
+  assuming that any leading coefficient is nonzero.
+* `TauCeti.modularWronskian_slash` gives `W ∣[s (k + s - 1)] γ = det ρ(γ) · W`. Since
+  `det ∘ ρ` is a character of `SL(2, ℤ)`, its values have order dividing `12`
+  (`TauCeti.ModularGroup.apply_pow_twelve_eq_one`), so `W ^ 12` is a level-one modular form,
+  bounded at the cusp by the expansion. Comparing the value of the character at `T` with the
+  translation behaviour of the expansion makes `12 ∑ rᵢ` an integer.
+* `W ≠ 0` by `TauCeti.modularWronskian_ne_zero`, so the `q`-order of the nonzero form `W ^ 12`,
+  which is at least `12 ∑ rᵢ`, is bounded by the level-one Sturm bound in weight
+  `12 s (k + s - 1)`.
+
+No irreducibility of `ρ`, distinctness of the shifts, finite image or bound `rᵢ < 1` is used.
+The roadmap cites this kind of lower weight bound from Gannon, §3.4, Lemma 3.2(c), equation (42);
+the theorem here is the inequality stated above, under the hypotheses stated above.
+
+## Main definitions
+
+* `TauCeti.ModularForm.MCDE.SemisimpleCuspExpansion`: a semisimple cusp expansion of a finite
+  family of functions on `ℍ`.
+* `TauCeti.ModularForm.MCDE.ShiftedCuspMatrix`: a square matrix of functions with row-shifted
+  normally convergent `q`-expansions, and its determinant series.
+* `TauCeti.ModularForm.MCDE.SemisimpleCuspExpansion.serreJets`: the induced row-shifted
+  expansion of the Serre jet matrix `(∂_k^[j] F i)ᵢⱼ`.
+* `TauCeti.ModularForm.MCDE.modularWronskianPowForm`: the level-one modular form `W ^ 12`.
+
+## Main results
+
+* `TauCeti.ModularForm.MCDE.SemisimpleCuspExpansion.serreIter_eq`: the cusp expansions of the
+  Serre iterates.
+* `TauCeti.ModularForm.MCDE.mason_cusp_weight_inequality`: the inequality above.
+
+## References
+
+* T. Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458, as cited in the roadmap `ModularCovariantDifferentialEquations`.
 -/
 
 public noncomputable section
 
 open scoped Manifold Matrix MatrixGroups ModularForm UpperHalfPlane
 open Complex Matrix UpperHalfPlane
+open Function.Periodic (qParam)
 
 namespace TauCeti
 namespace ModularForm
 namespace MCDE
 
-/-- The standard level-one parameter `q = exp (2 π i τ)`. -/
-noncomputable def qParam (τ : ℍ) : ℂ :=
-  Complex.exp (2 * Real.pi * Complex.I * (τ : ℂ))
-
-/-- The fractional cusp factor belonging to a rational shift. -/
-noncomputable def shiftFactor (r : ℚ) (τ : ℍ) : ℂ :=
+/-- The fractional cusp factor `exp (2 π i r τ)` belonging to a real shift `r`. -/
+noncomputable def shiftFactor (r : ℝ) (τ : ℍ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * (r : ℂ) * (τ : ℂ))
 
-/-- Actual covariant jets with a normally convergent semisimple cusp expansion.  The power series
-indices are natural numbers, so negative integer indices are excluded by construction. -/
-structure SemisimpleCuspJets (s : ℕ) where
-  /-- The matrix of holomorphic jet functions. -/
-  jet : Matrix (Fin s) (Fin s) (ℍ → ℂ)
-  /-- The rational cusp shift attached to each row. -/
-  shift : Fin s → ℚ
+/-- For a nonnegative shift, the cusp factor has norm at most one on `ℍ`. -/
+theorem norm_shiftFactor_le_one {r : ℝ} (hr : 0 ≤ r) (τ : ℍ) : ‖shiftFactor r τ‖ ≤ 1 := by
+  rw [shiftFactor, Complex.norm_exp, Real.exp_le_one_iff]
+  have : 0 ≤ 2 * Real.pi * r * τ.im := by have := τ.im_pos.le; positivity
+  simpa using this
+
+/-- A square matrix of functions on `ℍ` whose row `i` is `exp (2πi rᵢ τ)` times power series in
+`q` that converge normally on `ℍ`. The indices are natural numbers, so negative powers of `q` are
+excluded by construction. -/
+structure ShiftedCuspMatrix (s : ℕ) where
+  /-- The entries. -/
+  entry : Matrix (Fin s) (Fin s) (ℍ → ℂ)
+  /-- The cusp shift attached to each row. -/
+  shift : Fin s → ℝ
   shift_nonneg : ∀ i, 0 ≤ shift i
-  shift_lt_one : ∀ i, shift i < 1
-  /-- The coefficients of the unshifted power series for each jet entry. -/
+  /-- The coefficients of the unshifted power series of each entry. -/
   coeff : Matrix (Fin s) (Fin s) (ℕ → ℂ)
-  summable_norm : ∀ i j τ, Summable (fun n ↦ ‖coeff i j n * qParam τ ^ n‖)
-  expansion : ∀ i j τ, jet i j τ =
-    shiftFactor (shift i) τ * ∑' n, coeff i j n * qParam τ ^ n
+  summable_norm : ∀ i j (τ : ℍ), Summable (fun n ↦ ‖coeff i j n * qParam 1 τ ^ n‖)
+  expansion : ∀ i j (τ : ℍ), entry i j τ =
+    shiftFactor (shift i) τ * ∑' n, coeff i j n * qParam 1 τ ^ n
 
 variable {s : ℕ}
 
@@ -115,554 +168,566 @@ private theorem hasSum_coeff_finset_prod {ι : Type*}
       apply htarget.hasSum_iff.mpr
       rw [tsum_congr hterm, hcSum.tsum_eq]
 
-theorem SemisimpleCuspJets.summable (E : SemisimpleCuspJets s) (i j) (τ : ℍ) :
-    Summable (fun n ↦ E.coeff i j n * qParam τ ^ n) :=
+theorem ShiftedCuspMatrix.summable (E : ShiftedCuspMatrix s) (i j) (τ : ℍ) :
+    Summable (fun n ↦ E.coeff i j n * qParam 1 τ ^ n) :=
   (E.summable_norm i j τ).of_norm
 
-/-- The formal power series of each unshifted jet component. -/
-noncomputable def SemisimpleCuspJets.coreSeries (E : SemisimpleCuspJets s) :
+/-- The formal power series of each unshifted entry. -/
+noncomputable def ShiftedCuspMatrix.coreSeries (E : ShiftedCuspMatrix s) :
     Matrix (Fin s) (Fin s) (PowerSeries ℂ) :=
   fun i j ↦ PowerSeries.mk (E.coeff i j)
 
 /-- The single ordinary power series obtained by taking the determinant formally. -/
-noncomputable def SemisimpleCuspJets.determinantSeries (E : SemisimpleCuspJets s) :
+noncomputable def ShiftedCuspMatrix.determinantSeries (E : ShiftedCuspMatrix s) :
     PowerSeries ℂ :=
   Matrix.det E.coreSeries
 
-/-- The matrix obtained by evaluating the unshifted jet power series. -/
-noncomputable def SemisimpleCuspJets.coreValue (E : SemisimpleCuspJets s) (τ : ℍ) :
+/-- The matrix obtained by evaluating the unshifted power series of the entries. -/
+noncomputable def ShiftedCuspMatrix.coreValue (E : ShiftedCuspMatrix s) (τ : ℍ) :
     Matrix (Fin s) (Fin s) ℂ :=
-  fun i j ↦ ∑' n, E.coeff i j n * qParam τ ^ n
+  fun i j ↦ ∑' n, E.coeff i j n * qParam 1 τ ^ n
 
-private theorem SemisimpleCuspJets.determinantSeries_converges
-    (E : SemisimpleCuspJets s) (τ : ℍ) :
-    Summable (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam τ ^ n‖) ∧
-      HasSum (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam τ ^ n)
+private theorem ShiftedCuspMatrix.determinantSeries_converges
+    (E : ShiftedCuspMatrix s) (τ : ℍ) :
+    Summable (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n‖) ∧
+      HasSum (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n)
         (Matrix.det (E.coreValue τ)) := by
   let p : Equiv.Perm (Fin s) → PowerSeries ℂ := fun σ ↦
     ∏ i, E.coreSeries (σ i) i
   let sgn : Equiv.Perm (Fin s) → ℂ := fun σ ↦
     (((Equiv.Perm.sign σ : ℤˣ) : ℤ) : ℂ)
   have hpData (σ : Equiv.Perm (Fin s)) := hasSum_coeff_finset_prod Finset.univ
-    (fun i ↦ E.coreSeries (σ i) i) (qParam τ)
-    (fun i _ ↦ by simpa [SemisimpleCuspJets.coreSeries] using E.summable_norm (σ i) i τ)
+    (fun i ↦ E.coreSeries (σ i) i) (qParam 1 τ)
+    (fun i _ ↦ by simpa [ShiftedCuspMatrix.coreSeries] using E.summable_norm (σ i) i τ)
   have hp (σ : Equiv.Perm (Fin s)) :
-      HasSum (fun n ↦ PowerSeries.coeff n (p σ) * qParam τ ^ n)
+      HasSum (fun n ↦ PowerSeries.coeff n (p σ) * qParam 1 τ ^ n)
         (∏ i, E.coreValue τ (σ i) i) := by
-    simpa [p, SemisimpleCuspJets.coreSeries, SemisimpleCuspJets.coreValue] using (hpData σ).2
+    simpa [p, ShiftedCuspMatrix.coreSeries, ShiftedCuspMatrix.coreValue] using (hpData σ).2
   have hpNorm (σ : Equiv.Perm (Fin s)) :
-      Summable (fun n ↦ ‖PowerSeries.coeff n (p σ) * qParam τ ^ n‖) := by
-    simpa [p, SemisimpleCuspJets.coreSeries] using (hpData σ).1
+      Summable (fun n ↦ ‖PowerSeries.coeff n (p σ) * qParam 1 τ ^ n‖) := by
+    simpa [p, ShiftedCuspMatrix.coreSeries] using (hpData σ).1
   have hall : HasSum
       (fun n ↦ ∑ σ : Equiv.Perm (Fin s),
-        sgn σ * PowerSeries.coeff n (p σ) * qParam τ ^ n)
+        sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n)
       (∑ σ : Equiv.Perm (Fin s), sgn σ * ∏ i, E.coreValue τ (σ i) i) := by
     exact hasSum_sum fun σ _ ↦ by
       simpa [mul_assoc] using (hp σ).mul_left (sgn σ)
   have hterm (n : ℕ) :
-      PowerSeries.coeff n E.determinantSeries * qParam τ ^ n =
+      PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n =
         ∑ σ : Equiv.Perm (Fin s),
-          sgn σ * PowerSeries.coeff n (p σ) * qParam τ ^ n := by
-    rw [SemisimpleCuspJets.determinantSeries, Matrix.det_apply']
+          sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n := by
+    rw [ShiftedCuspMatrix.determinantSeries, Matrix.det_apply']
     simp only [map_sum, PowerSeries.coeff_intCast_mul, p, sgn]
     rw [Finset.sum_mul]
   have hsignedNorm (σ : Equiv.Perm (Fin s)) : Summable (fun n ↦
-      ‖sgn σ * PowerSeries.coeff n (p σ) * qParam τ ^ n‖) := by
+      ‖sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n‖) := by
     simpa [norm_mul, mul_assoc] using (hpNorm σ).mul_left ‖sgn σ‖
   have hmajor : Summable (fun n ↦ ∑ σ : Equiv.Perm (Fin s),
-      ‖sgn σ * PowerSeries.coeff n (p σ) * qParam τ ^ n‖) :=
+      ‖sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n‖) :=
     summable_sum fun σ _ ↦ hsignedNorm σ
   have hallNorm : Summable (fun n ↦ ‖∑ σ : Equiv.Perm (Fin s),
-      sgn σ * PowerSeries.coeff n (p σ) * qParam τ ^ n‖) :=
+      sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n‖) :=
     hmajor.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ norm_sum_le _ _)
   have htargetNorm : Summable
-      (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam τ ^ n‖) :=
+      (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n‖) :=
     hallNorm.congr (fun n ↦ congrArg norm (hterm n).symm)
   have htarget : Summable
-      (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam τ ^ n) :=
+      (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n) :=
     htargetNorm.of_norm
   refine ⟨htargetNorm, htarget.hasSum_iff.mpr ?_⟩
   rw [tsum_congr hterm]
   simpa [sgn, Matrix.det_apply'] using hall.tsum_eq
 
-/-- The formal determinant series is normally convergent at every supplied cusp parameter. -/
-theorem SemisimpleCuspJets.summableNorm_determinantSeries
-    (E : SemisimpleCuspJets s) (τ : ℍ) :
-    Summable (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam τ ^ n‖) :=
+/-- The formal determinant series is normally convergent at every point of `ℍ`. -/
+theorem ShiftedCuspMatrix.summableNorm_determinantSeries
+    (E : ShiftedCuspMatrix s) (τ : ℍ) :
+    Summable (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n‖) :=
   (E.determinantSeries_converges τ).1
 
 /-- Normal convergence of the component expansions justifies all finite Cauchy products in the
-Leibniz determinant, producing an actual ordinary power-series expansion. -/
-theorem SemisimpleCuspJets.hasSum_determinantSeries (E : SemisimpleCuspJets s) (τ : ℍ) :
-    HasSum (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam τ ^ n)
+Leibniz determinant, producing an ordinary power-series expansion of the determinant. -/
+theorem ShiftedCuspMatrix.hasSum_determinantSeries (E : ShiftedCuspMatrix s) (τ : ℍ) :
+    HasSum (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n)
       (Matrix.det (E.coreValue τ)) :=
   (E.determinantSeries_converges τ).2
 
-/-- Raising the ordinary determinant series to the character-killing exponent keeps a normally
+/-- Raising the ordinary determinant series to a power keeps a normally
 convergent Cauchy product. -/
-theorem SemisimpleCuspJets.determinantSeries_pow_converges
-    (E : SemisimpleCuspJets s) (t : ℕ) (τ : ℍ) :
-    Summable (fun n ↦ ‖PowerSeries.coeff n (E.determinantSeries ^ t) * qParam τ ^ n‖) ∧
-      HasSum (fun n ↦ PowerSeries.coeff n (E.determinantSeries ^ t) * qParam τ ^ n)
+theorem ShiftedCuspMatrix.determinantSeries_pow_converges
+    (E : ShiftedCuspMatrix s) (t : ℕ) (τ : ℍ) :
+    Summable (fun n ↦ ‖PowerSeries.coeff n (E.determinantSeries ^ t) * qParam 1 τ ^ n‖) ∧
+      HasSum (fun n ↦ PowerSeries.coeff n (E.determinantSeries ^ t) * qParam 1 τ ^ n)
         (Matrix.det (E.coreValue τ) ^ t) := by
   have h := hasSum_coeff_finset_prod (Finset.range t) (fun _ ↦ E.determinantSeries)
-    (qParam τ) (fun _ _ ↦ E.summableNorm_determinantSeries τ)
-  have hdet : (∑' n, PowerSeries.coeff n E.determinantSeries * qParam τ ^ n) =
+    (qParam 1 τ) (fun _ _ ↦ E.summableNorm_determinantSeries τ)
+  have hdet : (∑' n, PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n) =
       Matrix.det (E.coreValue τ) := (E.hasSum_determinantSeries τ).tsum_eq
   simpa [Finset.prod_const, hdet] using h
 
-/-- The shifted determinant power series whose initial degree is the integral total shift. -/
-noncomputable def SemisimpleCuspJets.shiftedDeterminantSeries
-    (E : SemisimpleCuspJets s) (t m : ℕ) : PowerSeries ℂ :=
+/-- The power series `X ^ m * D ^ t`, where `D` is the determinant series. -/
+noncomputable def ShiftedCuspMatrix.shiftedDeterminantSeries
+    (E : ShiftedCuspMatrix s) (t m : ℕ) : PowerSeries ℂ :=
   PowerSeries.X ^ m * E.determinantSeries ^ t
 
-/-- Evaluating the shifted determinant power series gives `q^m` times the actual determinant
+/-- Evaluating the shifted determinant power series gives `q^m` times the determinant
 power.  No leading coefficient of the determinant series is assumed nonzero. -/
-theorem SemisimpleCuspJets.hasSum_shiftedDeterminantSeries
-    (E : SemisimpleCuspJets s) (t m : ℕ) (τ : ℍ) :
-    HasSum (fun n ↦ PowerSeries.coeff n (E.shiftedDeterminantSeries t m) * qParam τ ^ n)
-      (qParam τ ^ m * Matrix.det (E.coreValue τ) ^ t) := by
+theorem ShiftedCuspMatrix.hasSum_shiftedDeterminantSeries
+    (E : ShiftedCuspMatrix s) (t m : ℕ) (τ : ℍ) :
+    HasSum (fun n ↦ PowerSeries.coeff n (E.shiftedDeterminantSeries t m) * qParam 1 τ ^ n)
+      (qParam 1 τ ^ m * Matrix.det (E.coreValue τ) ^ t) := by
   let Xpow : PowerSeries ℂ := PowerSeries.X ^ m
   have hXterm (n : ℕ) :
-      PowerSeries.coeff n Xpow * qParam τ ^ n = if n = m then qParam τ ^ m else 0 := by
+      PowerSeries.coeff n Xpow * qParam 1 τ ^ n = if n = m then qParam 1 τ ^ m else 0 := by
     simp only [Xpow, PowerSeries.coeff_X_pow]
     split_ifs with hn
     · subst n; simp
     · simp
   have hXnorm : Summable
-      (fun n ↦ ‖PowerSeries.coeff n Xpow * qParam τ ^ n‖) := by
-    exact (hasSum_ite_eq m ‖qParam τ ^ m‖).summable.congr
+      (fun n ↦ ‖PowerSeries.coeff n Xpow * qParam 1 τ ^ n‖) := by
+    exact (hasSum_ite_eq m ‖qParam 1 τ ^ m‖).summable.congr
       (fun n ↦ by rw [hXterm]; split_ifs <;> simp)
-  have hXsum : HasSum (fun n ↦ PowerSeries.coeff n Xpow * qParam τ ^ n) (qParam τ ^ m) := by
-    exact (hasSum_ite_eq m (qParam τ ^ m)).congr_fun (fun n ↦ hXterm n)
+  have hXsum : HasSum (fun n ↦ PowerSeries.coeff n Xpow * qParam 1 τ ^ n) (qParam 1 τ ^ m) := by
+    exact (hasSum_ite_eq m (qParam 1 τ ^ m)).congr_fun (fun n ↦ hXterm n)
   let Ppow : PowerSeries ℂ := E.determinantSeries ^ t
   have hP := E.determinantSeries_pow_converges t τ
   have hprod := hasSum_coeff_finset_prod (Finset.univ : Finset (Fin 2))
-    ![Xpow, Ppow] (qParam τ) (by
+    ![Xpow, Ppow] (qParam 1 τ) (by
       intro i _
       fin_cases i
       · exact hXnorm
       · exact hP.1)
-  simpa [SemisimpleCuspJets.shiftedDeterminantSeries, Xpow, Ppow,
+  simpa [ShiftedCuspMatrix.shiftedDeterminantSeries, Xpow, Ppow,
     Fin.prod_univ_two, hXsum.tsum_eq, hP.2.tsum_eq] using hprod.2
 
-/-- The actual determinant of the supplied covariant jet matrix. -/
-noncomputable def SemisimpleCuspJets.wronskian (E : SemisimpleCuspJets s) (τ : ℍ) : ℂ :=
-  Matrix.det (fun i j ↦ E.jet i j τ)
+/-- The determinant of the matrix of entries. -/
+noncomputable def ShiftedCuspMatrix.det (E : ShiftedCuspMatrix s) (τ : ℍ) : ℂ :=
+  (Matrix.of fun i j ↦ E.entry i j τ).det
 
-/-- The determinant has the sum of the row shifts as its exponential prefactor.  Since the
+/-- The determinant has the sum of the row shifts as its exponential prefactor. Since the
 remaining factor is a determinant power series, cancellation of any number of leading
 coefficients is allowed. -/
-theorem SemisimpleCuspJets.wronskian_expansion (E : SemisimpleCuspJets s) (τ : ℍ) :
-    E.wronskian τ =
-      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ) * (τ : ℂ)) *
-        Matrix.det (E.coreValue τ) := by
+theorem ShiftedCuspMatrix.det_expansion (E : ShiftedCuspMatrix s) (τ : ℍ) :
+    E.det τ = shiftFactor (∑ i, E.shift i) τ * Matrix.det (E.coreValue τ) := by
   let D : Matrix (Fin s) (Fin s) ℂ := diagonal (fun i ↦ shiftFactor (E.shift i) τ)
-  have hmatrix : (fun i j ↦ E.jet i j τ) = D * E.coreValue τ := by
+  have hmatrix : (Matrix.of fun i j ↦ E.entry i j τ) = D * E.coreValue τ := by
     ext i j
-    simp [D, SemisimpleCuspJets.coreValue, E.expansion]
-  rw [SemisimpleCuspJets.wronskian, hmatrix, det_mul, det_diagonal]
+    simp [D, ShiftedCuspMatrix.coreValue, E.expansion]
+  rw [ShiftedCuspMatrix.det, hmatrix, det_mul, det_diagonal]
   congr 1
   simp only [shiftFactor, ← Complex.exp_sum]
   congr 1
   push_cast
   rw [Finset.mul_sum, Finset.sum_mul]
 
-/-- Translation by one multiplies the actual determinant by the exponential of the total row
-shift.  This is derived from the supplied convergent expansions, not assumed as character data. -/
-theorem SemisimpleCuspJets.wronskian_translate (E : SemisimpleCuspJets s) (τ : ℍ) :
-    E.wronskian ((1 : ℝ) +ᵥ τ) =
-      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ)) * E.wronskian τ := by
-  have hq : qParam ((1 : ℝ) +ᵥ τ) = qParam τ := by
-    rw [qParam, qParam, UpperHalfPlane.coe_vadd]
+/-- Translation by one multiplies the determinant by the exponential of the total row shift. -/
+theorem ShiftedCuspMatrix.det_translate (E : ShiftedCuspMatrix s) (τ : ℍ) :
+    E.det ((1 : ℝ) +ᵥ τ) =
+      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ)) * E.det τ := by
+  have hq : qParam 1 ((1 : ℝ) +ᵥ τ) = qParam 1 τ := by
+    rw [qParam, qParam, UpperHalfPlane.coe_vadd, Complex.ofReal_one, div_one, div_one]
     change Complex.exp (2 * Real.pi * Complex.I * ((1 : ℂ) + (τ : ℂ))) = _
     rw [show 2 * Real.pi * Complex.I * ((1 : ℂ) + (τ : ℂ)) =
       2 * Real.pi * Complex.I + 2 * Real.pi * Complex.I * (τ : ℂ) by ring]
     rw [Complex.exp_add, Complex.exp_two_pi_mul_I, one_mul]
   have hcore : E.coreValue ((1 : ℝ) +ᵥ τ) = E.coreValue τ := by
     ext i j
-    unfold SemisimpleCuspJets.coreValue
+    unfold ShiftedCuspMatrix.coreValue
     rw [hq]
-  rw [E.wronskian_expansion, E.wronskian_expansion, hcore]
-  rw [UpperHalfPlane.coe_vadd]
+  rw [E.det_expansion, E.det_expansion, hcore, shiftFactor, shiftFactor,
+    UpperHalfPlane.coe_vadd]
   change Complex.exp
-    (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ) * ((1 : ℂ) + (τ : ℂ))) * _ = _
-  rw [show 2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ) *
+    (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ) * ((1 : ℂ) + (τ : ℂ))) * _ = _
+  rw [show 2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ) *
       ((1 : ℂ) + (τ : ℂ)) =
-      2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ) +
-        2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ) * (τ : ℂ) by ring]
+      2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ) +
+        2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ) * (τ : ℂ) by ring]
   rw [Complex.exp_add]
   ring
 
-/-- Every unshifted component is represented by its supplied normally convergent series. -/
-theorem SemisimpleCuspJets.hasSum_coreValue (E : SemisimpleCuspJets s) (i j) (τ : ℍ) :
-    HasSum (fun n ↦ E.coeff i j n * qParam τ ^ n) (E.coreValue τ i j) := by
-  exact (E.summable i j τ).hasSum
-
-/-- Actual covariant jet columns.  Column `j` has supplied weight `k + 2j`, while `rho`
-accounts for the common component transformation on the left. -/
-structure CovariantJets (s : ℕ) (k : ℤ) where
-  /-- The matrix of covariant jet functions. -/
-  jet : Matrix (Fin s) (Fin s) (ℍ → ℂ)
-  /-- The representation governing the jet transformation law. -/
-  rho : GL (Fin 2) ℝ → Matrix (Fin s) (Fin s) ℂ
-  covariance : ∀ A : GL (Fin 2) ℝ,
-    A ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) → ∀ τ,
-      ((fun i j ↦ jet i j (A • τ)) : Matrix (Fin s) (Fin s) ℂ) =
-        fun i j ↦ (∑ l, rho A i l * jet l j τ) *
-          denom A τ ^ (k + 2 * (j : ℤ))
-
-/-- The determinant of the actual covariant jet matrix. -/
-noncomputable def CovariantJets.wronskian {k : ℤ} (J : CovariantJets s k) (τ : ℍ) : ℂ :=
-  Matrix.det (fun i j ↦ J.jet i j τ)
-
-lemma sum_covariantJet_weights (s : ℕ) (k : ℤ) :
-    (∑ j : Fin s, (k + 2 * (j : ℤ))) = (s : ℤ) * (k + (s : ℤ) - 1) := by
-  induction s generalizing k with
-  | zero => simp
-  | succ s ih =>
-      rw [Fin.sum_univ_succ]
-      simp only [Fin.val_zero, Int.ofNat_zero, mul_zero, add_zero]
-      have htail : (∑ j : Fin s, (k + 2 * (j.succ : ℤ))) =
-          (s : ℤ) * ((k + 2) + (s : ℤ) - 1) := by
-        calc
-          (∑ j : Fin s, (k + 2 * (j.succ : ℤ))) =
-              ∑ j : Fin s, ((k + 2) + 2 * (j : ℤ)) := by
-                apply Finset.sum_congr rfl
-                intro j _
-                simp only [Fin.val_succ, Nat.cast_add, Nat.cast_one]
-                ring
-          _ = (s : ℤ) * ((k + 2) + (s : ℤ) - 1) := ih (k + 2)
-      rw [htail]
-      push_cast
-      ring
-
-/-- Taking determinants of the supplied jet covariance gives the expected scalar covariance
-with character `det rho` and weight `s (k + s - 1)`. -/
-theorem CovariantJets.wronskian_transform {k : ℤ} (J : CovariantJets s k)
-    (A : GL (Fin 2) ℝ) (hA : A ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ))) (τ : ℍ) :
-    J.wronskian (A • τ) = (J.rho A).det *
-      denom A τ ^ ((s : ℤ) * (k + (s : ℤ) - 1)) * J.wronskian τ := by
-  let M : Matrix (Fin s) (Fin s) ℂ := fun i j ↦ J.jet i j τ
-  let R : Matrix (Fin s) (Fin s) ℂ := J.rho A
-  let D : Matrix (Fin s) (Fin s) ℂ :=
-    diagonal (fun j ↦ denom A τ ^ (k + 2 * (j : ℤ)))
-  have hmatrix : (fun i j ↦ J.jet i j (A • τ)) = (R * M) * D := by
-    rw [J.covariance A hA τ]
-    ext i j
-    rw [Matrix.mul_diagonal]
-    congr 1
-  rw [CovariantJets.wronskian, hmatrix, det_mul, det_mul, det_diagonal]
-  have hdenom : (∏ j : Fin s, (denom A τ : ℂ) ^ (k + 2 * (j : ℤ))) =
-      (denom A τ : ℂ) ^ ((s : ℤ) * (k + (s : ℤ) - 1)) := by
-    rw [← sum_covariantJet_weights]
-    have hprod (u : Finset (Fin s)) :
-        u.prod (fun j ↦ (denom A τ : ℂ) ^ (k + 2 * (j : ℤ))) =
-          (denom A τ : ℂ) ^ u.sum (fun j ↦ k + 2 * (j : ℤ)) := by
-      induction u using Finset.induction_on with
-      | empty => simp
-      | @insert j u hj ih =>
-          rw [Finset.prod_insert hj, Finset.sum_insert hj, ih]
-          exact (zpow_add₀ (denom_ne_zero A τ) _ _).symm
-    simpa using hprod Finset.univ
-  rw [hdenom]
-  dsimp [R, M]
-  rw [CovariantJets.wronskian]
+/-- If `m = t ∑ rᵢ`, then `det ^ t` is `q ^ m` times the `t`-th power of the determinant of the
+unshifted values. -/
+theorem ShiftedCuspMatrix.det_pow_eq (E : ShiftedCuspMatrix s) {t m : ℕ}
+    (hm : (m : ℝ) = t * ∑ i, E.shift i) (τ : ℍ) :
+    E.det τ ^ t = qParam 1 τ ^ m * Matrix.det (E.coreValue τ) ^ t := by
+  rw [E.det_expansion, mul_pow]
+  congr 1
+  rw [qParam, Complex.ofReal_one, div_one, shiftFactor, ← Complex.exp_natCast_mul,
+    ← Complex.exp_natCast_mul]
+  congr 1
+  have hmC : (m : ℂ) = (t : ℂ) * ((∑ i, E.shift i : ℝ) : ℂ) := by
+    exact_mod_cast hm
+  rw [hmC]
   ring
 
-/-- Transformation data for an actual determinant carrying a possibly nontrivial character. -/
-structure DeterminantCharacterData (K : ℤ) (t : ℕ) where
-  /-- The determinant function to which the scalar transformation law applies. -/
-  W : ℍ → ℂ
-  /-- The scalar character occurring in the determinant transformation law. -/
-  character : GL (Fin 2) ℝ → ℂ
-  covariance : ∀ γ : GL (Fin 2) ℝ, γ ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) →
-    W ∣[K] γ = character γ • W
-  killed : ∀ γ : GL (Fin 2) ℝ, γ ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) → character γ ^ t = 1
-  holomorphic_pow : MDiff (W ^ t)
-  bounded_pow : ∀ {c : OnePoint ℝ}
-    (_hc : IsCusp c (𝒮ℒ : Subgroup (GL (Fin 2) ℝ))), c.IsBoundedAt (W ^ t) (t * K)
+/-- The determinant of a row-shifted matrix with nonnegative shifts is bounded at `i∞`. -/
+theorem ShiftedCuspMatrix.isBoundedAtImInfty_det (E : ShiftedCuspMatrix s) :
+    IsBoundedAtImInfty E.det := by
+  rw [isBoundedAtImInfty_iff]
+  refine ⟨∑' n, ‖PowerSeries.coeff n E.determinantSeries * qParam 1 UpperHalfPlane.I ^ n‖, 1,
+    fun τ hτ ↦ ?_⟩
+  have hq : ‖qParam 1 τ‖ ≤ ‖qParam 1 UpperHalfPlane.I‖ := by
+    rw [Function.Periodic.norm_qParam, Function.Periodic.norm_qParam, Real.exp_le_exp, div_one,
+      div_one, UpperHalfPlane.coe_im, UpperHalfPlane.coe_im, UpperHalfPlane.I_im]
+    nlinarith [Real.pi_pos]
+  have hR : 0 ≤ ∑ i, E.shift i := Finset.sum_nonneg fun i _ ↦ E.shift_nonneg i
+  rw [E.det_expansion, norm_mul]
+  refine (mul_le_of_le_one_left (norm_nonneg _) (norm_shiftFactor_le_one hR τ)).trans ?_
+  rw [← (E.hasSum_determinantSeries τ).tsum_eq]
+  refine (norm_tsum_le_tsum_norm (E.summableNorm_determinantSeries τ)).trans ?_
+  refine Summable.tsum_le_tsum (fun n ↦ ?_) (E.summableNorm_determinantSeries τ)
+    (E.summableNorm_determinantSeries UpperHalfPlane.I)
+  rw [norm_mul, norm_mul, norm_pow, norm_pow]
+  gcongr
 
-/-- Build the determinant-character data directly from actual covariant jets. -/
-noncomputable def CovariantJets.determinantCharacterData {k : ℤ} (J : CovariantJets s k)
-    (t : ℕ) (hkilled : ∀ A, A ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) → (J.rho A).det ^ t = 1)
-    (hholo : MDiff (J.wronskian ^ t))
-    (hbdd : ∀ {c : OnePoint ℝ} (_hc : IsCusp c (𝒮ℒ : Subgroup (GL (Fin 2) ℝ))),
-      c.IsBoundedAt (J.wronskian ^ t) (t * ((s : ℤ) * (k + (s : ℤ) - 1)))) :
-    DeterminantCharacterData ((s : ℤ) * (k + (s : ℤ) - 1)) t where
-  W := J.wronskian
-  character A := (J.rho A).det
-  covariance A hA := by
-    ext τ
-    rw [_root_.ModularForm.slash_apply, J.wronskian_transform A hA]
-    have hdetA : A.det = 1 := Subgroup.HasDetOne.det_eq hA
-    simp [UpperHalfPlane.σ, hdetA]
-    field_simp [denom_ne_zero]
-  killed := hkilled
-  holomorphic_pow := hholo
-  bounded_pow := hbdd
+/-- The `q`-expansion of a level-one modular form agreeing with `det ^ t` is the integral shift
+times the power of the ordinary determinant series. -/
+theorem ShiftedCuspMatrix.qExpansion_eq_shiftedDeterminantSeries {K : ℤ} {t m : ℕ}
+    {𝓕 : Type*} [FunLike 𝓕 ℍ ℂ] [ModularFormClass 𝓕 𝒮ℒ K]
+    (E : ShiftedCuspMatrix s) (G : 𝓕) (hG : ∀ τ, G τ = E.det τ ^ t)
+    (hm : (m : ℝ) = t * ∑ i, E.shift i) :
+    qExpansion 1 G = E.shiftedDeterminantSeries t m := by
+  have hseries (τ : ℍ) :
+      HasSum (fun n ↦ PowerSeries.coeff n (E.shiftedDeterminantSeries t m) *
+        qParam 1 τ ^ n) (G τ) := by
+    have hs := E.hasSum_shiftedDeterminantSeries t m τ
+    simpa [qParam, hG, E.det_pow_eq hm τ, Function.Periodic.qParam] using hs
+  ext n
+  exact (ModularFormClass.qExpansion_coeff_unique one_pos one_mem_strictPeriods_SL hseries n).symm
 
-/-- Killing the determinant character constructs an honest native level-one modular form. -/
-@[expose]
-noncomputable def DeterminantCharacterData.modularForm {K : ℤ} {t : ℕ}
-    (D : DeterminantCharacterData K t) :
-      _root_.ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K) where
-  toFun := D.W ^ t
-  slash_action_eq' A hA := by
-    rw [_root_.ModularForm.pow_slash]
-    rw [D.covariance A hA]
-    ext τ
-    simp only [Pi.pow_apply, Pi.smul_apply, smul_eq_mul, mul_pow, D.killed A hA,
-      one_mul, Subgroup.HasDetOne.det_eq hA]
-    norm_num
-  holo' := D.holomorphic_pow
-  bdd_at_cusps' hc := D.bounded_pow hc
+/-- The `q`-order of a level-one modular form agreeing with `det ^ t` is at least the integral
+total shift `m = t ∑ rᵢ`. Extra leading cancellation can only increase this order. -/
+theorem ShiftedCuspMatrix.le_order_qExpansion {K : ℤ} {t m : ℕ}
+    {𝓕 : Type*} [FunLike 𝓕 ℍ ℂ] [ModularFormClass 𝓕 𝒮ℒ K]
+    (E : ShiftedCuspMatrix s) (G : 𝓕) (hG : ∀ τ, G τ = E.det τ ^ t)
+    (hm : (m : ℝ) = t * ∑ i, E.shift i) :
+    (m : ℕ∞) ≤ (qExpansion 1 G).order := by
+  rw [E.qExpansion_eq_shiftedDeterminantSeries G hG hm]
+  simp [ShiftedCuspMatrix.shiftedDeterminantSeries, PowerSeries.order_mul,
+    PowerSeries.order_X_pow]
+
+/-! ### Cusp expansions of the Serre iterates -/
+
+private theorem qParam_pow (τ : ℍ) (n : ℕ) :
+    qParam 1 τ ^ n = Complex.exp (2 * Real.pi * Complex.I * n * (τ : ℂ) / ((1 : ℝ) : ℂ)) := by
+  rw [qParam, ← Complex.exp_natCast_mul]
+  congr 1
+  ring
+
+/-- A `q`-series converging at every point of `ℍ` converges normally there. -/
+private theorem summable_norm_of_forall_summable {a : ℕ → ℂ}
+    (h : ∀ τ : ℍ, Summable fun n ↦ a n * qParam 1 τ ^ n) (τ : ℍ) :
+    Summable fun n ↦ ‖a n * qParam 1 τ ^ n‖ := by
+  have h' : ∀ τ : ℍ, Summable fun n : ℕ ↦
+      a n * Complex.exp (2 * Real.pi * Complex.I * n * (τ : ℂ) / ((1 : ℝ) : ℂ)) := fun τ ↦ by
+    simpa only [qParam_pow] using h τ
+  refine (TauCeti.UpperHalfPlane.summable_norm_mul_exp_of_summable_cexp one_pos h'
+    τ.im_pos).congr fun n ↦ ?_
+  rw [norm_mul, qParam_pow, TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_natCast_mul_div]
+  simp
+
+private theorem hasDerivAt_shiftFactor_comp (r : ℝ) {z : ℂ} (hz : 0 < z.im) :
+    HasDerivAt (shiftFactor r ∘ ofComplex)
+      (2 * Real.pi * Complex.I * r * Complex.exp (2 * Real.pi * Complex.I * r * z)) z := by
+  have h : HasDerivAt (fun w : ℂ ↦ Complex.exp (2 * Real.pi * Complex.I * r * w))
+      (Complex.exp (2 * Real.pi * Complex.I * r * z) * (2 * Real.pi * Complex.I * r)) z := by
+    simpa using ((hasDerivAt_id z).const_mul (2 * Real.pi * Complex.I * (r : ℂ))).cexp
+  refine (h.congr_of_eventuallyEq ?_).congr_deriv (by ring)
+  filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
+  simp [shiftFactor, ofComplex_apply_of_im_pos hw]
+
+private theorem mdifferentiable_shiftFactor (r : ℝ) : MDiff (shiftFactor r) :=
+  UpperHalfPlane.mdifferentiable_iff.mpr fun _ hz ↦
+    (hasDerivAt_shiftFactor_comp r hz).differentiableAt.differentiableWithinAt
+
+private theorem normalizedDerivOfComplex_shiftFactor (r : ℝ) :
+    Derivative.normalizedDerivOfComplex (shiftFactor r) = fun τ ↦ r * shiftFactor r τ := by
+  funext τ
+  rw [Derivative.normalizedDerivOfComplex, (hasDerivAt_shiftFactor_comp r τ.im_pos).deriv,
+    shiftFactor]
+  field_simp [Complex.two_pi_I_ne_zero]
+
+private theorem coeff_serreStep (w : ℤ) (r : ℝ) (P : PowerSeries ℂ) (n : ℕ) :
+    PowerSeries.coeff n (FormalSerre.serreStep w r formalE2 P) =
+      ((n : ℂ) + r) * PowerSeries.coeff n P -
+        (w : ℂ) * 12⁻¹ * PowerSeries.coeff n (formalE2 * P) := by
+  rw [FormalSerre.serreStep_def, map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
+    PowerSeries.coeff_X_mul_derivative]
+  ring
+
+private theorem hasSum_formalE2_mul (P : PowerSeries ℂ)
+    (hP : ∀ τ : ℍ, Summable fun n ↦ ‖PowerSeries.coeff n P * qParam 1 τ ^ n‖) (τ : ℍ) :
+    HasSum (fun n ↦ PowerSeries.coeff n (formalE2 * P) * qParam 1 τ ^ n)
+      (EisensteinSeries.E2 τ * ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n) := by
+  have hE2 (τ : ℍ) : HasSum (fun n ↦ PowerSeries.coeff n formalE2 * qParam 1 τ ^ n)
+      (EisensteinSeries.E2 τ) := by
+    simpa [qParam] using hasSum_formalE2 τ
+  have hprod := hasSum_coeff_finset_prod (Finset.univ : Finset (Fin 2)) ![formalE2, P]
+    (qParam 1 τ) (by
+      intro i _
+      fin_cases i
+      · exact summable_norm_of_forall_summable (fun τ ↦ (hE2 τ).summable) τ
+      · exact hP τ)
+  simpa [Fin.prod_univ_two, (hE2 τ).tsum_eq] using hprod.2
+
+/-- A row `exp (2πi r τ) ∑ aₙ qⁿ` with normally convergent coefficient series is holomorphic. -/
+theorem mdifferentiable_shiftFactor_mul_tsum (r : ℝ) (P : PowerSeries ℂ)
+    (hP : ∀ τ : ℍ, Summable fun n ↦ ‖PowerSeries.coeff n P * qParam 1 τ ^ n‖) :
+    MDiff fun τ ↦ shiftFactor r τ * ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n := by
+  have hg : ∀ τ : ℍ, HasSum (fun n : ℕ ↦ PowerSeries.coeff n P *
+      Complex.exp (2 * Real.pi * Complex.I * n * (τ : ℂ) / ((1 : ℝ) : ℂ)))
+      (∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n) := fun τ ↦ by
+    simpa only [qParam_pow] using (hP τ).of_norm.hasSum
+  exact (mdifferentiable_shiftFactor r).mul
+    (TauCeti.UpperHalfPlane.mdifferentiable_of_hasSum_cexp one_pos hg)
+
+/-- One changing-weight Serre step `∂_w` preserves the shape `exp (2πi r τ) ∑ aₙ qⁿ` of a row:
+the new coefficients are those of the formal Serre step `FormalSerre.serreStep w r formalE2 P`,
+that is `(n + r) aₙ` minus `w / 12` times the Cauchy product with the `q`-series of `E₂`, and they
+are again normally convergent. -/
+theorem serreDerivative_shiftFactor_mul_tsum (r : ℝ) (w : ℤ) (P : PowerSeries ℂ)
+    (hP : ∀ τ : ℍ, Summable fun n ↦ ‖PowerSeries.coeff n P * qParam 1 τ ^ n‖) :
+    (∀ τ : ℍ, Summable fun n ↦
+      ‖PowerSeries.coeff n (FormalSerre.serreStep w r formalE2 P) * qParam 1 τ ^ n‖) ∧
+    Derivative.serreDerivative (w : ℂ)
+        (fun τ ↦ shiftFactor r τ * ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n) =
+      fun τ ↦ shiftFactor r τ *
+        ∑' n, PowerSeries.coeff n (FormalSerre.serreStep w r formalE2 P) * qParam 1 τ ^ n := by
+  set g : ℍ → ℂ := fun τ ↦ ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n
+  have hg : ∀ τ : ℍ, HasSum (fun n : ℕ ↦ PowerSeries.coeff n P *
+      Complex.exp (2 * Real.pi * Complex.I * n * (τ : ℂ) / ((1 : ℝ) : ℂ))) (g τ) := fun τ ↦ by
+    convert (hP τ).of_norm.hasSum using 1
+    funext n
+    rw [qParam_pow]
+  have hgM : MDiff g := TauCeti.UpperHalfPlane.mdifferentiable_of_hasSum_cexp one_pos hg
+  have hDg (τ : ℍ) : HasSum (fun n : ℕ ↦ (n : ℂ) * PowerSeries.coeff n P * qParam 1 τ ^ n)
+      (Derivative.normalizedDerivOfComplex g τ) := by
+    simpa only [qParam_pow, Complex.ofReal_one, div_one] using
+      TauCeti.UpperHalfPlane.hasSum_normalizedDerivOfComplex_of_hasSum_cexp one_pos hg τ
+  have hstep (τ : ℍ) : HasSum
+      (fun n ↦ PowerSeries.coeff n (FormalSerre.serreStep w r formalE2 P) * qParam 1 τ ^ n)
+      (Derivative.normalizedDerivOfComplex g τ + r * g τ -
+        (w : ℂ) * 12⁻¹ * (EisensteinSeries.E2 τ * g τ)) := by
+    have h := ((hDg τ).add ((hP τ).of_norm.hasSum.mul_left (r : ℂ))).sub
+      ((hasSum_formalE2_mul P hP τ).mul_left ((w : ℂ) * 12⁻¹))
+    refine h.congr_fun fun n ↦ ?_
+    simp only [coeff_serreStep]
+    ring
+  refine ⟨summable_norm_of_forall_summable fun τ ↦ (hstep τ).summable, ?_⟩
+  have hfun : (fun τ ↦ shiftFactor r τ * g τ) = shiftFactor r * g := rfl
+  funext τ
+  rw [hfun, Derivative.serreDerivative_apply,
+    Derivative.normalizedDerivOfComplex_mul _ _ (mdifferentiable_shiftFactor r) hgM,
+    normalizedDerivOfComplex_shiftFactor, (hstep τ).tsum_eq]
+  simp only [Pi.add_apply, Pi.mul_apply]
+  ring
+
+/-- A semisimple cusp expansion of a family `F : Fin s → ℍ → ℂ`: each component is
+`exp (2πi rᵢ τ)` times a power series in `q` that converges normally on `ℍ`, with a real shift
+`rᵢ ≥ 0`. -/
+structure SemisimpleCuspExpansion (F : Fin s → ℍ → ℂ) where
+  /-- The cusp shift of each component. -/
+  shift : Fin s → ℝ
+  shift_nonneg : ∀ i, 0 ≤ shift i
+  /-- The coefficients of the unshifted power series of each component. -/
+  coeff : Fin s → ℕ → ℂ
+  summable_norm : ∀ i (τ : ℍ), Summable fun n ↦ ‖coeff i n * qParam 1 τ ^ n‖
+  expansion : ∀ i (τ : ℍ), F i τ = shiftFactor (shift i) τ * ∑' n, coeff i n * qParam 1 τ ^ n
+
+namespace SemisimpleCuspExpansion
+
+variable {F : Fin s → ℍ → ℂ}
+
+/-- The coefficient series of the Serre iterate `∂_k^[j] F i`: the formal iterated Serre
+operator `FormalSerre.serreIterate` with shift `rᵢ` and the `q`-series `formalE2` of `E₂`, applied
+to the coefficient series of `F i`. -/
+noncomputable def serreJetSeries (E : SemisimpleCuspExpansion F) (k : ℤ) (j : ℕ) (i : Fin s) :
+    PowerSeries ℂ :=
+  FormalSerre.serreIterate k (E.shift i) formalE2 j (PowerSeries.mk (E.coeff i))
+
+/-- **Cusp expansions of the Serre iterates.** The iterate `∂_k^[j] F i` has the same cusp shift
+as `F i`, with the normally convergent coefficient series `E.serreJetSeries k j i`. -/
+theorem serreIter_eq (E : SemisimpleCuspExpansion F) (k : ℤ) (j : ℕ) (i : Fin s) :
+    (∀ τ : ℍ, Summable fun n ↦
+      ‖PowerSeries.coeff n (E.serreJetSeries k j i) * qParam 1 τ ^ n‖) ∧
+    serreIter k j (F i) = fun τ ↦ shiftFactor (E.shift i) τ *
+      ∑' n, PowerSeries.coeff n (E.serreJetSeries k j i) * qParam 1 τ ^ n := by
+  induction j with
+  | zero =>
+      refine ⟨fun τ ↦ by simpa [serreJetSeries] using E.summable_norm i τ, ?_⟩
+      funext τ
+      simp [serreJetSeries, E.expansion i τ]
+  | succ j ih =>
+      have hjs : E.serreJetSeries k (j + 1) i =
+          FormalSerre.serreStep (k + 2 * j) (E.shift i) formalE2 (E.serreJetSeries k j i) := by
+        simp [serreJetSeries]
+      have h := serreDerivative_shiftFactor_mul_tsum (E.shift i) (k + 2 * j) _ ih.1
+      rw [hjs]
+      refine ⟨h.1, ?_⟩
+      rw [serreIter_succ, ih.2, ← h.2]
+
+/-- The components of a family with a semisimple cusp expansion are holomorphic. -/
+theorem mdifferentiable (E : SemisimpleCuspExpansion F) (i : Fin s) : MDiff (F i) := by
+  have h := (E.serreIter_eq 0 0 i).2
+  rw [serreIter_zero] at h
+  rw [h]
+  exact mdifferentiable_shiftFactor_mul_tsum _ _ (E.serreIter_eq 0 0 i).1
+
+/-- The Serre jet matrix `(∂_k^[j] F i)ᵢⱼ` with the row-shifted expansion of
+`serreIter_eq`. -/
+noncomputable def serreJets (E : SemisimpleCuspExpansion F) (k : ℤ) : ShiftedCuspMatrix s where
+  entry i j := serreIter k j (F i)
+  shift := E.shift
+  shift_nonneg := E.shift_nonneg
+  coeff i j := fun n ↦ PowerSeries.coeff n (E.serreJetSeries k j i)
+  summable_norm i j τ := (E.serreIter_eq k j i).1 τ
+  expansion i j τ := congrFun (E.serreIter_eq k j i).2 τ
 
 @[simp]
-theorem DeterminantCharacterData.modularForm_apply {K : ℤ} {t : ℕ}
-    (D : DeterminantCharacterData K t) (τ : ℍ) :
-    (D.modularForm : _root_.ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K)) τ =
-      D.W τ ^ t := rfl
+theorem shift_serreJets (E : SemisimpleCuspExpansion F) (k : ℤ) :
+    (E.serreJets k).shift = E.shift :=
+  (rfl)
 
-/-- Identifying the actual cusp jets with the covariant jets identifies their determinants. -/
-theorem wronskian_eq_of_jet_eq {k : ℤ} (E : SemisimpleCuspJets s) (J : CovariantJets s k)
-    (hjet : E.jet = J.jet) : E.wronskian = J.wronskian := by
+/-- The determinant of the Serre jet matrix is the modular Wronskian. -/
+theorem det_serreJets (E : SemisimpleCuspExpansion F) (k : ℤ) :
+    (E.serreJets k).det = modularWronskian k F := by
   funext τ
-  simp only [SemisimpleCuspJets.wronskian, CovariantJets.wronskian]
-  rw [hjet]
+  rw [modularWronskian_apply]
+  exact (rfl)
 
-/-- The determinant character at translation is forced by the actual semisimple cusp expansion.
-The nonzero determinant is used only to cancel one actual value. -/
-theorem CovariantJets.translation_character_of_cusp_expansion {k : ℤ}
-    (E : SemisimpleCuspJets s) (J : CovariantJets s k) (hjet : E.jet = J.jet)
-    (hW : J.wronskian ≠ 0) :
-    (J.rho (Matrix.SpecialLinearGroup.mapGL ℝ ModularGroup.T)).det =
-      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ)) := by
-  let T : GL (Fin 2) ℝ := Matrix.SpecialLinearGroup.mapGL ℝ ModularGroup.T
-  have hT : T ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) := ⟨ModularGroup.T, rfl⟩
-  have hEW := wronskian_eq_of_jet_eq E J hjet
-  have hex : ∃ τ : ℍ, J.wronskian τ ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hW (funext h)
-  obtain ⟨τ, hτ⟩ := hex
-  have htranslate : J.wronskian (T • τ) =
-      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ)) *
-        J.wronskian τ := by
-    change J.wronskian (ModularGroup.T • τ) = _
-    rw [← hEW, UpperHalfPlane.modular_T_smul]
-    exact E.wronskian_translate τ
-  have hcov := J.wronskian_transform T hT τ
-  rw [htranslate] at hcov
-  apply mul_right_cancel₀ hτ
-  simpa [T, UpperHalfPlane.denom, ModularGroup.coe_T, mul_assoc] using hcov.symm
+end SemisimpleCuspExpansion
 
-/-- The translation phase being killed says exactly that the scaled sum of rational shifts is an
-integer.  This is the only character-order consequence used below. -/
-theorem exists_int_eq_of_exp_two_pi_I_eq_one {x : ℚ}
+/-! ### The modular Wronskian as a level-one form -/
+
+variable {k : ℤ}
+
+/-- `det ∘ ρ` is a character of `SL(2, ℤ)`, so its values have order dividing `12`. -/
+theorem det_pow_twelve (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) (γ : SL(2, ℤ)) :
+    (ρ γ : Matrix (Fin s) (Fin s) ℂ).det ^ 12 = 1 := by
+  have h := congrArg Units.val
+    (TauCeti.ModularGroup.apply_pow_twelve_eq_one (Matrix.GeneralLinearGroup.det.comp ρ) γ)
+  simpa [Matrix.GeneralLinearGroup.val_det_apply] using h
+
+private theorem modularWronskian_pow_slash (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i))
+    (hρ : ∀ (γ : SL(2, ℤ)) i, F i ∣[k] γ = ∑ l, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i l • F l)
+    (γ : SL(2, ℤ)) :
+    (modularWronskian k F ^ 12) ∣[12 * ((s : ℤ) * (k + s - 1))] γ =
+      modularWronskian k F ^ 12 := by
+  have h := ModularForm.pow_slash_SL2 12 ((s : ℤ) * (k + s - 1)) γ (modularWronskian k F)
+  rw [Nat.cast_ofNat] at h
+  rw [h, modularWronskian_slash hF (hρ γ)]
+  funext τ
+  simp [mul_pow, det_pow_twelve ρ γ]
+
+/-- The twelfth power of the modular Wronskian of a family transforming under a representation
+`ρ` of `SL(2, ℤ)` and having a semisimple cusp expansion, as a level-one modular form of weight
+`12 s (k + s - 1)`. Invariance uses `det ρ(γ) ^ 12 = 1`; holomorphy and boundedness at the cusp
+come from the cusp expansion of the Serre jets. -/
+noncomputable def modularWronskianPowForm (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → ℍ → ℂ}
+    (hρ : ∀ (γ : SL(2, ℤ)) i, F i ∣[k] γ = ∑ l, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i l • F l)
+    (E : SemisimpleCuspExpansion F) :
+    _root_.ModularForm 𝒮ℒ (12 * ((s : ℤ) * (k + s - 1))) where
+  toFun := modularWronskian k F ^ 12
+  slash_action_eq' := fun _ ⟨γ, hγ⟩ ↦ hγ ▸ modularWronskian_pow_slash ρ E.mdifferentiable hρ γ
+  holo' := (mdifferentiable_modularWronskian E.mdifferentiable k).pow 12
+  bdd_at_cusps' hc := (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ by
+    rw [modularWronskian_pow_slash ρ E.mdifferentiable hρ γ, ← E.det_serreJets k]
+    obtain ⟨M, A, hMA⟩ := isBoundedAtImInfty_iff.mp (E.serreJets k).isBoundedAtImInfty_det
+    refine isBoundedAtImInfty_iff.mpr ⟨M ^ 12, A, fun τ hτ ↦ ?_⟩
+    rw [Pi.pow_apply, norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hMA τ hτ) 12
+
+@[simp]
+theorem modularWronskianPowForm_apply (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → ℍ → ℂ}
+    (hρ : ∀ (γ : SL(2, ℤ)) i, F i ∣[k] γ = ∑ l, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i l • F l)
+    (E : SemisimpleCuspExpansion F) (τ : ℍ) :
+    modularWronskianPowForm ρ hρ E τ = modularWronskian k F τ ^ 12 :=
+  (rfl)
+
+/-- Comparing the multiplier of the modular Wronskian at `T` with the translation behaviour of
+its cusp expansion identifies `det ρ(T)` with `exp (2πi ∑ rᵢ)`. -/
+theorem det_rho_T_eq (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → ℍ → ℂ}
+    (hρ : ∀ (γ : SL(2, ℤ)) i, F i ∣[k] γ = ∑ l, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i l • F l)
+    (E : SemisimpleCuspExpansion F) (hW : modularWronskian k F ≠ 0) :
+    (ρ ModularGroup.T : Matrix (Fin s) (Fin s) ℂ).det =
+      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ)) := by
+  obtain ⟨τ, hτ⟩ : ∃ τ, modularWronskian k F τ ≠ 0 := Function.ne_iff.mp hW
+  have hslash := congrFun (modularWronskian_slash E.mdifferentiable (hρ ModularGroup.T)) τ
+  rw [ModularForm.SL_slash_apply, UpperHalfPlane.modular_T_smul, ← E.det_serreJets k,
+    (E.serreJets k).det_translate, E.det_serreJets k] at hslash
+  have hdenom : UpperHalfPlane.denom ModularGroup.T τ = 1 := by
+    simp [UpperHalfPlane.denom, ModularGroup.coe_T]
+  rw [hdenom, _root_.one_zpow, mul_one, E.shift_serreJets] at hslash
+  exact (mul_right_cancel₀ hτ hslash).symm
+
+/-- `exp (2πi x) = 1` for a real `x` says exactly that `x` is an integer. -/
+private theorem exists_int_eq_of_exp_two_pi_I_eq_one {x : ℝ}
     (h : Complex.exp (2 * Real.pi * Complex.I * (x : ℂ)) = 1) :
     ∃ n : ℤ, x = n := by
   rcases Complex.exp_eq_one_iff.mp h with ⟨n, hn⟩
   refine ⟨n, ?_⟩
-  have hc : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-    exact mul_ne_zero
-      (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero))
-      Complex.I_ne_zero
   have hx : (x : ℂ) = (n : ℂ) := by
-    apply (mul_left_cancel₀ hc)
-    calc
-      (2 * Real.pi * Complex.I : ℂ) * (x : ℂ) =
-          2 * Real.pi * Complex.I * (x : ℂ) := by ring
-      _ = (n : ℂ) * (2 * Real.pi * Complex.I) := hn
-      _ = (2 * Real.pi * Complex.I : ℂ) * (n : ℂ) := by ring
+    apply mul_left_cancel₀ Complex.two_pi_I_ne_zero
+    rw [hn]
+    ring
   exact_mod_cast hx
 
-/-- The independently supplied character-killing exponent makes the scaled total cusp shift
-integral once the translation character is identified with its semisimple phase. -/
-theorem DeterminantCharacterData.scaled_shift_integral {K : ℤ} {t : ℕ}
-    (D : DeterminantCharacterData K t) (T : GL (Fin 2) ℝ)
-    (hT : T ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ))) (R : ℚ)
-    (hcharacter : D.character T = Complex.exp (2 * Real.pi * Complex.I * (R : ℂ))) :
-    ∃ n : ℤ, (t : ℚ) * R = n := by
-  apply exists_int_eq_of_exp_two_pi_I_eq_one
-  rw [show 2 * Real.pi * Complex.I * (((t : ℚ) * R : ℚ) : ℂ) =
-      (t : ℂ) * (2 * Real.pi * Complex.I * (R : ℂ)) by push_cast; ring,
-    Complex.exp_natCast_mul]
-  simpa [hcharacter] using D.killed T hT
+/-- **A Mason-type cusp-weight inequality.** Let `F : Fin s → ℍ → ℂ` transform in weight `k`
+under a representation `ρ : SL(2, ℤ) →* GL (Fin s) ℂ`, and have a semisimple cusp expansion `E`
+with shifts `rᵢ ≥ 0`. If the components are linearly independent, then
+`12 ∑ rᵢ ≤ s (k + s - 1)`, and so `12 (∑ rᵢ) / s - (s - 1) ≤ k` for `s > 0`.
 
-/-- The q-expansion of the native character-killed form is exactly the integral shift times the
-power of the ordinary determinant series. -/
-theorem DeterminantCharacterData.qExpansion_eq_shiftedDeterminantSeries {K : ℤ} {t m : ℕ}
-    (D : DeterminantCharacterData K t) (E : SemisimpleCuspJets s)
-    (hW : D.W = E.wronskian) (hm : (m : ℚ) = (t : ℚ) * ∑ i, E.shift i) :
-    qExpansion 1 D.modularForm = E.shiftedDeterminantSeries t m := by
-  have hphase (τ : ℍ) : E.wronskian τ ^ t =
-      qParam τ ^ m * Matrix.det (E.coreValue τ) ^ t := by
-    rw [E.wronskian_expansion, mul_pow]
-    congr 1
-    rw [qParam, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
-    congr 1
-    have hmC : (m : ℂ) = (t : ℂ) * ((∑ i, E.shift i : ℚ) : ℂ) := by
-      exact_mod_cast hm
-    rw [hmC]
-    ring
-  have hseries (τ : ℍ) :
-      HasSum (fun n ↦ PowerSeries.coeff n (E.shiftedDeterminantSeries t m) *
-        Function.Periodic.qParam 1 (τ : ℂ) ^ n) (D.modularForm τ) := by
-    have hs := E.hasSum_shiftedDeterminantSeries t m τ
-    simpa [qParam, DeterminantCharacterData.modularForm_apply, hW, hphase τ,
-      Function.Periodic.qParam] using hs
-  ext n
-  exact (ModularFormClass.qExpansion_coeff_unique one_pos one_mem_strictPeriods_SL hseries n).symm
-
-/-- The actual determinant expansion forces the q-order of the character-killed native form to be
-at least the integral total shift.  Extra leading cancellation in the determinant series can only
-increase this order. -/
-theorem DeterminantCharacterData.qExpansion_order_ge_totalShift {K : ℤ} {t m : ℕ}
-    (D : DeterminantCharacterData K t) (E : SemisimpleCuspJets s)
-    (hW : D.W = E.wronskian) (hm : (m : ℚ) = (t : ℚ) * ∑ i, E.shift i) :
-    (m : ℕ∞) ≤ (qExpansion 1 D.modularForm).order := by
-  rw [D.qExpansion_eq_shiftedDeterminantSeries E hW hm]
-  simp [SemisimpleCuspJets.shiftedDeterminantSeries, PowerSeries.order_mul,
-    PowerSeries.order_X_pow]
-
-end MCDE
-end ModularForm
-end TauCeti
-
-namespace ModularForm
-
-/-- A nonzero native level-one form cannot have q-order beyond the level-one Sturm bound. -/
-theorem sturm_qOrder_bound {K : ℤ} {t m : ℕ} (hK : 0 ≤ K)
-    (F : ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K))
-    (hF : F ≠ 0) (horder : (m : ℕ∞) ≤ (qExpansion 1 F).order) :
-    (12 * m : ℤ) ≤ (t : ℤ) * K := by
-  have hm : m ≤ ((t : ℤ) * K).toNat / 12 := by
+The proof applies the level-one Sturm bound to the nonzero form `W ^ 12`, where
+`W = modularWronskian k F`, whose `q`-order is at least the integer `12 ∑ rᵢ`. -/
+theorem mason_cusp_weight_inequality (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → ℍ → ℂ}
+    (hρ : ∀ (γ : SL(2, ℤ)) i, F i ∣[k] γ = ∑ l, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i l • F l)
+    (E : SemisimpleCuspExpansion F) (hli : LinearIndependent ℂ F) :
+    12 * ∑ i, E.shift i ≤ (s : ℝ) * (k + s - 1) ∧
+      (0 < s → 12 * (∑ i, E.shift i) / s - (s - 1) ≤ (k : ℝ)) := by
+  set R := ∑ i, E.shift i with hRdef
+  set K : ℤ := (s : ℤ) * (k + s - 1) with hKdef
+  have hW : modularWronskian k F ≠ 0 := modularWronskian_ne_zero E.mdifferentiable hli k
+  set G := modularWronskianPowForm ρ hρ E
+  obtain ⟨τ₀, hτ₀⟩ : ∃ τ, modularWronskian k F τ ≠ 0 := Function.ne_iff.mp hW
+  have hGτ₀ : G τ₀ ≠ 0 := by
+    rw [modularWronskianPowForm_apply]
+    exact pow_ne_zero 12 hτ₀
+  have hG : G ≠ 0 := fun h ↦ hGτ₀ (by rw [h]; rfl)
+  have hK : 0 ≤ K := by
+    by_contra hneg
+    have h := ModularFormClass.levelOne_neg_weight_eq_zero (by omega : 12 * K < 0) G
+    exact hGτ₀ (congrFun h τ₀)
+  -- `12 R` is an integer.
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, 12 * R = n := by
+    apply exists_int_eq_of_exp_two_pi_I_eq_one
+    rw [show 2 * Real.pi * Complex.I * (((12 * R : ℝ)) : ℂ) =
+        (12 : ℕ) * (2 * Real.pi * Complex.I * (R : ℂ)) by push_cast; ring,
+      Complex.exp_natCast_mul, ← det_rho_T_eq ρ hρ E hW]
+    exact det_pow_twelve ρ _
+  have hR : 0 ≤ R := Finset.sum_nonneg fun i _ ↦ E.shift_nonneg i
+  have hn0 : 0 ≤ n := by exact_mod_cast hn ▸ (by positivity : (0 : ℝ) ≤ 12 * R)
+  have hm : ((n.toNat : ℕ) : ℝ) = (12 : ℕ) * ∑ i, (E.serreJets k).shift i := by
+    rw [E.shift_serreJets, ← hRdef]
+    push_cast
+    rw [hn]
+    exact_mod_cast Int.toNat_of_nonneg hn0
+  have horder := (E.serreJets k).le_order_qExpansion G
+    (fun τ ↦ by rw [modularWronskianPowForm_apply, E.det_serreJets]) hm
+  -- The level-one Sturm bound in weight `12 K`.
+  have hsturm : n.toNat ≤ (12 * K).toNat / 12 := by
     by_contra hnot
-    have hlt : ((t : ℤ) * K).toNat / 12 < m := Nat.lt_of_not_ge hnot
-    have hsturm : (↑(((t : ℤ) * K).toNat / 12) : ℕ∞) < (qExpansion 1 F).order :=
-      (ENat.natCast_lt_natCast.mpr hlt).trans_le horder
-    exact hF (_root_.ModularForm.sturm_bound_levelOne hsturm)
-  have hweight : (((t : ℤ) * K).toNat : ℤ) = (t : ℤ) * K := by
-    rw [Int.toNat_of_nonneg]
-    exact mul_nonneg (Int.natCast_nonneg t) hK
-  omega
-
-end ModularForm
-
-namespace TauCeti
-namespace ModularForm
-namespace MCDE
-
-/-- Arithmetic conclusion of the Mason argument after character integrality and the native
-q-order lower bound have been established. -/
-theorem mason_shift_bound {K : ℤ} {t m : ℕ} {R : ℚ} (ht : 0 < t)
-    (hm : (m : ℚ) = (t : ℚ) * R) (hbound : (12 * m : ℤ) ≤ (t : ℤ) * K) :
-    12 * R ≤ (K : ℚ) := by
-  have hboundQ : (12 : ℚ) * (m : ℚ) ≤ (t : ℚ) * (K : ℚ) := by
-    exact_mod_cast hbound
-  rw [hm] at hboundQ
-  have htQ : (0 : ℚ) < t := by exact_mod_cast ht
+    exact hG (_root_.ModularForm.sturm_bound_levelOne
+      ((ENat.natCast_lt_natCast.mpr (Nat.lt_of_not_ge hnot)).trans_le horder))
+  have hle : (n : ℝ) ≤ K := by
+    have : n ≤ K := by omega
+    exact_mod_cast this
+  have hmain : 12 * R ≤ (s : ℝ) * (k + s - 1) := by
+    rw [hn]
+    simpa [hKdef] using hle
+  refine ⟨hmain, fun hs ↦ ?_⟩
+  have hsR : (0 : ℝ) < s := by exact_mod_cast hs
+  rw [sub_le_iff_le_add, div_le_iff₀ hsR]
   nlinarith
-
-/-- Substituting `K = s (k + s - 1)` into the scalar estimate gives the usual Mason lower
-bound on the original vector-valued weight. -/
-theorem mason_weight_lower_bound {s : ℕ} {k K : ℤ} {R : ℚ} (hs : 0 < s)
-    (hK : K = (s : ℤ) * (k + (s : ℤ) - 1)) (hshift : 12 * R ≤ (K : ℚ)) :
-    12 * R / (s : ℚ) - ((s : ℚ) - 1) ≤ (k : ℚ) := by
-  have hsQ : (0 : ℚ) < s := by exact_mod_cast hs
-  have hKQ : (K : ℚ) = (s : ℚ) * ((k : ℚ) + (s : ℚ) - 1) := by
-    exact_mod_cast hK
-  rw [sub_le_iff_le_add, div_le_iff₀ hsQ]
-  rw [hKQ] at hshift
-  nlinarith
-
-end MCDE
-end ModularForm
-end TauCeti
-
-namespace ModularForm
-
-/-- Scalar assembly lemma once an independently proved q-order lower bound is available.  The
-public endpoint below derives all of these inputs from the actual cusp jets. -/
-theorem mason_cusp_weight_inequality_of_qOrder {s t m : ℕ} {k K : ℤ} {R : ℚ}
-    (hs : 0 < s) (ht : 0 < t) (hKnonneg : 0 ≤ K)
-    (hK : K = (s : ℤ) * (k + (s : ℤ) - 1))
-    (hm : (m : ℚ) = (t : ℚ) * R)
-    (F : ModularForm (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K))
-    (hF : F ≠ 0) (horder : (m : ℕ∞) ≤ (qExpansion 1 F).order) :
-    12 * R ≤ (K : ℚ) ∧ 12 * R / (s : ℚ) - ((s : ℚ) - 1) ≤ (k : ℚ) := by
-  have hscalar := sturm_qOrder_bound hKnonneg F hF horder
-  have hshift := TauCeti.ModularForm.MCDE.mason_shift_bound ht hm hscalar
-  exact ⟨hshift, TauCeti.ModularForm.MCDE.mason_weight_lower_bound hs hK hshift⟩
-
-end ModularForm
-
-namespace TauCeti
-namespace ModularForm
-namespace MCDE
-
-/-- The genuine Mason cusp-weight endpoint.  It connects the actual semisimple cusp jets to the
-covariant jets, derives the translation character and integral total shift, constructs the native
-nonzero scalar form `W^t`, derives its q-order from the convergent determinant series (allowing
-arbitrary leading cancellation), and only then invokes the native level-one Sturm bound. -/
-theorem mason_cusp_weight_inequality {s t : ℕ} {k : ℤ}
-    (E : SemisimpleCuspJets s) (J : CovariantJets s k) (hjet : E.jet = J.jet)
-    (hs : 0 < s) (ht : 0 < t)
-    (hKnonneg : 0 ≤ (s : ℤ) * (k + (s : ℤ) - 1))
-    (hkilled : ∀ A, A ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) → (J.rho A).det ^ t = 1)
-    (hholo : MDiff (J.wronskian ^ t))
-    (hbdd : ∀ {c : OnePoint ℝ} (_hc : IsCusp c (𝒮ℒ : Subgroup (GL (Fin 2) ℝ))),
-      c.IsBoundedAt (J.wronskian ^ t)
-        (t * ((s : ℤ) * (k + (s : ℤ) - 1))))
-    (hW : J.wronskian ≠ 0) :
-    12 * (∑ i, E.shift i : ℚ) ≤ ((s : ℤ) * (k + (s : ℤ) - 1) : ℚ) ∧
-      12 * (∑ i, E.shift i : ℚ) / (s : ℚ) - ((s : ℚ) - 1) ≤ (k : ℚ) := by
-  let K : ℤ := (s : ℤ) * (k + (s : ℤ) - 1)
-  let D : DeterminantCharacterData K t :=
-    J.determinantCharacterData t hkilled hholo hbdd
-  let T : GL (Fin 2) ℝ := Matrix.SpecialLinearGroup.mapGL ℝ ModularGroup.T
-  have hT : T ∈ (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) := ⟨ModularGroup.T, rfl⟩
-  have hcharacter : D.character T =
-      Complex.exp (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℚ) : ℂ)) := by
-    simpa [D, T, CovariantJets.determinantCharacterData] using
-      J.translation_character_of_cusp_expansion E hjet hW
-  obtain ⟨n, hn⟩ := D.scaled_shift_integral T hT (∑ i, E.shift i) hcharacter
-  have hRnonneg : (0 : ℚ) ≤ ∑ i, E.shift i :=
-    Finset.sum_nonneg fun i _ ↦ E.shift_nonneg i
-  have hnnonneg : 0 ≤ n := by
-    have hprod : (0 : ℚ) ≤ (t : ℚ) * ∑ i, E.shift i :=
-      mul_nonneg (by positivity) hRnonneg
-    rw [hn] at hprod
-    exact_mod_cast hprod
-  let m : ℕ := n.toNat
-  have hm : (m : ℚ) = (t : ℚ) * ∑ i, E.shift i := by
-    calc
-      (m : ℚ) = (n : ℚ) := by
-        exact_mod_cast (show (m : ℤ) = n by simp [m, Int.toNat_of_nonneg hnnonneg])
-      _ = (t : ℚ) * ∑ i, E.shift i := hn.symm
-  have hEW := wronskian_eq_of_jet_eq E J hjet
-  have hDW : D.W = E.wronskian := by
-    rw [hEW]
-    rfl
-  have horder : (m : ℕ∞) ≤ (qExpansion 1 D.modularForm).order :=
-    D.qExpansion_order_ge_totalShift E hDW hm
-  have hF : D.modularForm ≠ 0 := by
-    intro hzero
-    have hex : ∃ τ : ℍ, J.wronskian τ ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hW (funext h)
-    obtain ⟨τ, hτ⟩ := hex
-    have hz := congrArg (fun F : _root_.ModularForm
-      (𝒮ℒ : Subgroup (GL (Fin 2) ℝ)) (t * K) ↦ F τ) hzero
-    have : J.wronskian τ ^ t = 0 := by
-      simpa [D, DeterminantCharacterData.modularForm_apply,
-        CovariantJets.determinantCharacterData] using hz
-    exact (pow_ne_zero t hτ) this
-  simpa [K, Int.cast_mul] using
-    (_root_.ModularForm.mason_cusp_weight_inequality_of_qOrder
-      hs ht hKnonneg rfl hm D.modularForm hF horder)
 
 end MCDE
 end ModularForm
