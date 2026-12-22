@@ -74,6 +74,8 @@ coboundary is normalized is normalized, since `(δφ)(1, 1) = φ 1`.
   `ψ(1, b) = ψ(1, 1) b` and `ψ(a, 1) = a ψ(1, 1)`.
 * `TauCeti.mem_hochschildBimoduleNormalizedCochains_one_of_hochschildBimoduleCoboundary_mem`: a
   `1`-cochain with normalized coboundary is normalized.
+* `TauCeti.mem_normalizedCochains_hochschildBimoduleCosimplicial_iff`: the normalized cochains are
+  the normalized cochains of the Hochschild cosimplicial module.
 * `TauCeti.quasiIso_hochschildBimoduleNormalizedCochainComplexι`: the inclusion of the normalized
   cochains is a quasi-isomorphism.
 * `TauCeti.exists_sub_hochschildBimoduleCoboundary_mem_hochschildBimoduleNormalizedCochains`,
@@ -148,7 +150,7 @@ end Cochains
 
 section Quotient
 
-variable (R A M : Type*) [CommRing R] [Ring A] [Module R A] [AddCommGroup M] [Module R M]
+variable (R A M : Type*) [CommRing R] [Ring A] [Module R A] [AddCommMonoid M] [Module R M]
 
 /-- **The normalized cochains are the multilinear maps on `A / R·1`**: a cochain vanishes whenever
 one of its arguments is `1` exactly when it factors through the quotient `A / R·1` in every
@@ -190,14 +192,13 @@ theorem hochschildBimoduleNormalizedCochainsEquiv_symm_apply_mk {n : ℕ}
 
 end Quotient
 
-/-! ### The coboundary of a normalized cochain -/
+/-! ### Scalar arguments -/
 
-section Coboundary
+section Scalars
 
-variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommGroup M]
-  [Module R M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M]
+  [Module R M]
 
-omit [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] in
 /-- **A normalized cochain vanishes when one of its arguments is a scalar.** -/
 theorem apply_eq_zero_of_mem_hochschildBimoduleNormalizedCochains_of_eq_algebraMap {n : ℕ}
     {ψ : (Fin n → A) →ₘₗ[R] M} (hψ : ψ ∈ hochschildBimoduleNormalizedCochains R A M n)
@@ -206,7 +207,6 @@ theorem apply_eq_zero_of_mem_hochschildBimoduleNormalizedCochains_of_eq_algebraM
     rw [eq_comm, Function.update_eq_self_iff, hi, Algebra.algebraMap_eq_smul_one]
   rw [ha, MultilinearMap.map_update_smul, hψ _ i (Function.update_self i 1 a), smul_zero]
 
-omit [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M] in
 /-- When every element of `A` is a scalar, as for `A = R`, there are no nonzero normalized cochains
 of positive degree. -/
 theorem hochschildBimoduleNormalizedCochains_succ_eq_bot
@@ -215,6 +215,15 @@ theorem hochschildBimoduleNormalizedCochains_succ_eq_bot
   (Submodule.eq_bot_iff _).2 fun _ hψ ↦ MultilinearMap.ext fun a ↦
     let ⟨r, hr⟩ := h (a 0)
     apply_eq_zero_of_mem_hochschildBimoduleNormalizedCochains_of_eq_algebraMap hψ a 0 r hr.symm
+
+end Scalars
+
+/-! ### The coboundary of a normalized cochain -/
+
+section Coboundary
+
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommGroup M]
+  [Module R M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
 
 /-- On a tuple with `aⱼ = 1`, a coface of a normalized cochain other than `∂ⱼ` and `∂ⱼ₊₁`
 vanishes: it evaluates the cochain on a tuple that still contains `1`. -/
@@ -373,9 +382,10 @@ instance mono_hochschildBimoduleNormalizedCochainComplexι :
 
 /-! ### The normalization theorem -/
 
+variable {R A M} in
 /-- The normalized cochains are the normalized cochains of the Hochschild cosimplicial module,
 those killed by every codegeneracy. -/
-private theorem mem_normalizedCochains_hochschildBimoduleCosimplicial_iff {n : ℕ}
+theorem mem_normalizedCochains_hochschildBimoduleCosimplicial_iff {n : ℕ}
     (ψ : (Fin n → A) →ₘₗ[R] M) :
     ψ ∈ (hochschildBimoduleCosimplicial R A M).normalizedCochains n ↔
       ψ ∈ hochschildBimoduleNormalizedCochains R A M n := by
@@ -389,48 +399,41 @@ private theorem mem_normalizedCochains_hochschildBimoduleCosimplicial_iff {n : �
     refine (CosimplicialObject.mem_normalizedCochains_succ _).trans (forall_congr' fun j ↦ ?_)
     exact Eq.congr_left (ConcreteCategory.congr_hom (hochschildBimoduleCosimplicial_σ R A M j) ψ)
 
-/-- The alternating sum of the cofaces of the Hochschild cosimplicial module is the Hochschild
-coboundary, as a morphism of modules. -/
-private theorem hochschildBimoduleCosimplicial_objD (n : ℕ) :
-    AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildBimoduleCosimplicial R A M) n =
-      ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
-  rw [← AlgebraicTopology.alternatingCofaceMapComplex_obj_d]
-  have h := (hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex R A M).hom.comm
-    n (n + 1)
-  rw [hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_hom_f,
-    hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_hom_f] at h
-  exact (cancel_epi (hochschildBimoduleCochainComplexXIso R A M n).hom).1
-    (h.trans (hochschildBimoduleCochainComplex_d R A M n))
-
-/-- The alternating sum of the cofaces of the Hochschild cosimplicial module is the Hochschild
-coboundary. -/
-private theorem objD_hochschildBimoduleCosimplicial_apply {n : ℕ} (ψ : (Fin n → A) →ₘₗ[R] M) :
-    AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildBimoduleCosimplicial R A M) n ψ =
-      hochschildBimoduleCoboundary R A M n ψ :=
-  ConcreteCategory.congr_hom (hochschildBimoduleCosimplicial_objD R A M n) ψ
-
 /-- The normalized Hochschild cochains and the normalized cochains of the Hochschild cosimplicial
 module, as isomorphic modules. -/
 private def hochschildBimoduleNormalizedCochainsIso (n : ℕ) :
     ModuleCat.of R (hochschildBimoduleNormalizedCochains R A M n) ≅
       (hochschildBimoduleCosimplicial R A M).normalizedCochainComplex.X n :=
   LinearEquiv.toModuleIso
-    { toFun ψ := ⟨ψ.val,
-        (mem_normalizedCochains_hochschildBimoduleCosimplicial_iff R A M ψ.val).2 ψ.property⟩
-      invFun ψ := ⟨ψ.val,
-        (mem_normalizedCochains_hochschildBimoduleCosimplicial_iff R A M ψ.val).1 ψ.property⟩
+    { toFun ψ := ⟨ψ.val, (mem_normalizedCochains_hochschildBimoduleCosimplicial_iff ψ.val).2
+        ψ.property⟩
+      invFun ψ := ⟨ψ.val, (mem_normalizedCochains_hochschildBimoduleCosimplicial_iff ψ.val).1
+        ψ.property⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
+
+/-- The identification of the normalized cochains does not change the underlying cochain. -/
+private theorem coe_hochschildBimoduleNormalizedCochainsIso_hom_apply {n : ℕ}
+    (ψ : hochschildBimoduleNormalizedCochains R A M n) :
+    Subtype.val ((hochschildBimoduleNormalizedCochainsIso R A M n).hom ψ :
+      (hochschildBimoduleCosimplicial R A M).normalizedCochains n) = ψ.val :=
+  rfl
 
 /-- The identification of the normalized cochains intertwines the differentials. -/
 private theorem hochschildBimoduleNormalizedCochainsIso_hom_d (n : ℕ) :
     (hochschildBimoduleNormalizedCochainsIso R A M n).hom ≫
         (hochschildBimoduleCosimplicial R A M).normalizedCochainComplex.d n (n + 1) =
       ModuleCat.ofHom (hochschildBimoduleNormalizedCoboundary R A M n) ≫
-        (hochschildBimoduleNormalizedCochainsIso R A M (n + 1)).hom :=
-  (whisker_eq _ ((hochschildBimoduleCosimplicial R A M).normalizedCochainComplex_d n)).trans <|
-    ModuleCat.hom_ext <| LinearMap.ext fun ψ ↦ Subtype.ext <|
-      objD_hochschildBimoduleCosimplicial_apply R A M ψ.val
+        (hochschildBimoduleNormalizedCochainsIso R A M (n + 1)).hom := by
+  refine ModuleCat.hom_ext <| LinearMap.ext fun ψ ↦ Subtype.ext ?_
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.congr_hom
+    ((hochschildBimoduleCosimplicial R A M).normalizedCochainComplex_d n),
+    coe_hochschildBimoduleNormalizedCochainsIso_hom_apply]
+  -- `CosimplicialObject.normalizedCochainComplex_d` types the restricted coface sum between the
+  -- modules of normalized cochains, which are the terms of the complex only definitionally, so
+  -- `ModuleCat.hom_ofHom` and `LinearMap.restrict_apply` cannot rewrite it; it is applied directly.
+  exact (objD_hochschildBimoduleCosimplicial_apply ψ.val).trans
+    (coe_hochschildBimoduleNormalizedCoboundary n ψ).symm
 
 /-- The normalized Hochschild cochain complex is the normalized cochain complex of the Hochschild
 cosimplicial module. -/
@@ -458,6 +461,11 @@ private theorem iso_comp_inclusionOfNormalizedCochainComplex_comp_iso :
     CosimplicialObject.inclusionOfNormalizedCochainComplex_f,
     hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_inv_f]
   -- Both sides are the inclusion of the normalized cochains, between the same identifications.
+  -- No further rewrite applies: `CosimplicialObject.inclusionOfNormalizedCochainComplex_f` types
+  -- the inclusion from `ModuleCat.of` of the normalized cochains, which is the term of
+  -- `CosimplicialObject.normalizedCochainComplex` only definitionally, so the composite is not
+  -- type-correct at instance transparency and `Category.assoc`, `Iso.inv_hom_id` and
+  -- `ModuleCat.hom_comp` do not match it.
   rfl
 
 /-- **The normalization theorem for Hochschild cochains**: the inclusion of the normalized
@@ -476,9 +484,10 @@ def homotopyEquivHochschildBimoduleNormalizedCochainComplex :
 theorem homotopyEquivHochschildBimoduleNormalizedCochainComplex_hom :
     (homotopyEquivHochschildBimoduleNormalizedCochainComplex R A M).hom =
       hochschildBimoduleNormalizedCochainComplexι R A M := by
-  exact (congrArg (fun f ↦ ((hochschildBimoduleNormalizedCochainComplexIso R A M).hom ≫ f) ≫ _)
-    (hochschildBimoduleCosimplicial R A M).homotopyEquivNormalizedCochainComplex_hom).trans
-    (iso_comp_inclusionOfNormalizedCochainComplex_comp_iso R A M)
+  rw [homotopyEquivHochschildBimoduleNormalizedCochainComplex, HomotopyEquiv.trans_hom,
+    HomotopyEquiv.trans_hom, CosimplicialObject.homotopyEquivNormalizedCochainComplex_hom]
+  dsimp only [HomotopyEquiv.ofIso, Iso.symm_hom]
+  exact iso_comp_inclusionOfNormalizedCochainComplex_comp_iso R A M
 
 /-- The inclusion of the normalized cochains into the Hochschild cochain complex is a
 quasi-isomorphism: the normalized cochains compute Hochschild cohomology. -/
@@ -497,12 +506,12 @@ theorem exists_sub_hochschildBimoduleCoboundary_mem_hochschildBimoduleNormalized
         hochschildBimoduleNormalizedCochains R A M (n + 1) := by
   obtain ⟨φ, hφ⟩ : ∃ φ : (Fin n → A) →ₘₗ[R] M, _ :=
     (hochschildBimoduleCosimplicial R A M).exists_objD_add_mem_normalizedCochains (z := ψ)
-      ((objD_hochschildBimoduleCosimplicial_apply R A M ψ).trans
+      ((objD_hochschildBimoduleCosimplicial_apply ψ).trans
         (mem_hochschildBimoduleCocycles_iff.1 hψ))
   refine ⟨-φ, ?_⟩
   rw [map_neg, sub_neg_eq_add, add_comm ψ]
-  exact (mem_normalizedCochains_hochschildBimoduleCosimplicial_iff R A M _).1
-    (objD_hochschildBimoduleCosimplicial_apply R A M φ ▸ hφ)
+  exact (mem_normalizedCochains_hochschildBimoduleCosimplicial_iff _).1
+    (objD_hochschildBimoduleCosimplicial_apply φ ▸ hφ)
 
 /-- **A normalized cochain that is a coboundary is the coboundary of a normalized cochain.** -/
 theorem exists_mem_hochschildBimoduleNormalizedCochains_hochschildBimoduleCoboundary_eq {n : ℕ}
@@ -513,10 +522,10 @@ theorem exists_mem_hochschildBimoduleNormalizedCochains_hochschildBimoduleCoboun
   obtain ⟨θ, hθ⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 h
   obtain ⟨φ, hφ, h⟩ :=
     (hochschildBimoduleCosimplicial R A M).exists_mem_normalizedCochains_objD_eq
-      ((mem_normalizedCochains_hochschildBimoduleCosimplicial_iff R A M ψ).2 hψ)
-      ((objD_hochschildBimoduleCosimplicial_apply R A M θ).trans hθ)
-  exact ⟨φ, (mem_normalizedCochains_hochschildBimoduleCosimplicial_iff R A M φ).1 hφ,
-    (objD_hochschildBimoduleCosimplicial_apply R A M φ).symm.trans h⟩
+      ((mem_normalizedCochains_hochschildBimoduleCosimplicial_iff ψ).2 hψ)
+      ((objD_hochschildBimoduleCosimplicial_apply θ).trans hθ)
+  exact ⟨φ, (mem_normalizedCochains_hochschildBimoduleCosimplicial_iff φ).1 hφ,
+    (objD_hochschildBimoduleCosimplicial_apply φ).symm.trans h⟩
 
 end Complex
 

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Dual
-public import TauCeti.RingTheory.HochschildCohomology.Normalized
-import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.RingTheory.HochschildCohomology.Normalized.Basic
 
 /-!
 # Normalized cochains with coefficients in the dual bimodule
@@ -23,11 +22,11 @@ condition concerns the last `n` arguments.
 The normalization theorem for coefficients in a bimodule therefore gives the normalization theorem
 for the complex underlying cyclic cohomology: the inclusion
 `TauCeti.normalizedHochschildCochainComplexι` of the normalized cochains is a homotopy equivalence.
+The identification `TauCeti.hochschildCochainComplexDualIso` of the full complexes is in
+`TauCeti.RingTheory.HochschildCohomology.Dual`.
 
 ## Main definitions
 
-* `TauCeti.hochschildCochainComplexDualIso`: the isomorphism of `hochschildCochainComplex R A N`
-  with the Hochschild cochain complex with coefficients in `A →ₗ[R] N`.
 * `TauCeti.normalizedHochschildCochainComplexDualIso`: the isomorphism of the normalized
   complexes.
 * `TauCeti.homotopyEquivNormalizedHochschildCochainComplex`: the homotopy equivalence between
@@ -41,8 +40,6 @@ for the complex underlying cyclic cohomology: the inclusion
   compatible with the inclusions of the normalized cochains.
 * `TauCeti.quasiIso_normalizedHochschildCochainComplexι`: the inclusion of the normalized
   cochains is a quasi-isomorphism.
-* `TauCeti.hochschildCohomologyDualEquiv`, `TauCeti.hochschildCohomologyDualEquiv_mk`: the
-  cohomology of `hochschildCochainComplex R A N` is `HHⁿ(A, Hom_R(A, N))`.
 
 ## References
 
@@ -57,9 +54,10 @@ open CategoryTheory TauCeti.DualBimodule
 
 namespace TauCeti
 
-variable (R A N : Type*) [CommRing R] [Semiring A] [Algebra R A] [AddCommGroup N] [Module R N]
+section Curry
 
-variable {R A N} in
+variable {R A N : Type*} [CommSemiring R] [Semiring A] [Module R A] [AddCommMonoid N] [Module R N]
+
 /-- Currying the first argument identifies the `N`-valued cochains vanishing when an argument other
 than the zeroth is `1` with the normalized cochains with coefficients in `A →ₗ[R] N`. -/
 theorem multilinearCurryFirstEquiv_mem_hochschildBimoduleNormalizedCochains_iff {n : ℕ}
@@ -75,37 +73,9 @@ theorem multilinearCurryFirstEquiv_mem_hochschildBimoduleNormalizedCochains_iff 
   · rw [multilinearCurryFirstEquiv_apply_apply, LinearMap.zero_apply]
     exact h _ i.succ (Fin.succ_ne_zero i) (by rwa [Fin.cons_succ])
 
-/-- Currying the first argument, as an isomorphism of modules of cochains. -/
-private def curryIso (n : ℕ) :
-    ModuleCat.of R (MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N) ≅
-      ModuleCat.of R ((Fin n → A) →ₘₗ[R] (A →ₗ[R] N)) :=
-  (multilinearCurryFirstEquiv (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N).toModuleIso
+end Curry
 
-/-- **The complex underlying cyclic cohomology is the Hochschild complex of the dual bimodule**:
-currying the first argument is an isomorphism of cochain complexes. -/
-def hochschildCochainComplexDualIso :
-    hochschildCochainComplex R A N ≅ hochschildBimoduleCochainComplex R A (A →ₗ[R] N) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ hochschildCochainComplexXIso R A N n ≪≫ curryIso R A N n ≪≫
-      (hochschildBimoduleCochainComplexXIso R A (A →ₗ[R] N) n).symm)
-    fun i j hij ↦ by
-      obtain rfl : i + 1 = j := hij
-      rw [← cancel_mono (hochschildBimoduleCochainComplexXIso R A (A →ₗ[R] N) (i + 1)).hom]
-      simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, hochschildBimoduleCochainComplex_d,
-        Iso.inv_hom_id, Iso.inv_hom_id_assoc, Category.comp_id, hochschildCochainComplex_d_assoc]
-      exact whisker_eq _ <| ModuleCat.hom_ext <| LinearMap.ext fun φ ↦
-        (multilinearCurryFirstEquiv_hochschildCoboundary φ).symm
-
-/-- On cochains, the isomorphism with the Hochschild complex of the dual bimodule curries the first
-argument. -/
-@[simp]
-theorem hochschildCochainComplexDualIso_hom_f_apply {n : ℕ}
-    (x : (hochschildCochainComplex R A N).X n) :
-    (hochschildBimoduleCochainComplexXIso R A (A →ₗ[R] N) n).hom
-        ((hochschildCochainComplexDualIso R A N).hom.f n x) =
-      multilinearCurryFirstEquiv (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N
-        ((hochschildCochainComplexXIso R A N n).hom x) :=
-  Iso.inv_hom_id_apply _ _
+variable (R A N : Type*) [CommRing R] [Semiring A] [Algebra R A] [AddCommGroup N] [Module R N]
 
 /-- Currying the first argument, as an isomorphism of modules of normalized cochains. -/
 private def normalizedCurryIso (n : ℕ) :
@@ -179,12 +149,10 @@ def homotopyEquivNormalizedHochschildCochainComplex :
 theorem homotopyEquivNormalizedHochschildCochainComplex_hom :
     (homotopyEquivNormalizedHochschildCochainComplex R A N).hom =
       normalizedHochschildCochainComplexι R A N := by
-  have h : (homotopyEquivNormalizedHochschildCochainComplex R A N).hom =
-      ((normalizedHochschildCochainComplexDualIso R A N).hom ≫
-        (homotopyEquivHochschildBimoduleNormalizedCochainComplex R A (A →ₗ[R] N)).hom) ≫
-          (hochschildCochainComplexDualIso R A N).inv := rfl
-  rw [h, homotopyEquivHochschildBimoduleNormalizedCochainComplex_hom, Iso.comp_inv_eq,
-    normalizedHochschildCochainComplexDualIso_hom_comp_ι]
+  rw [homotopyEquivNormalizedHochschildCochainComplex, HomotopyEquiv.trans_hom,
+    HomotopyEquiv.trans_hom, homotopyEquivHochschildBimoduleNormalizedCochainComplex_hom]
+  dsimp only [HomotopyEquiv.ofIso, Iso.symm_hom]
+  rw [Iso.comp_inv_eq, normalizedHochschildCochainComplexDualIso_hom_comp_ι]
 
 /-- The inclusion of the normalized cochains into the complex underlying cyclic cohomology is a
 quasi-isomorphism. -/
@@ -192,46 +160,5 @@ instance quasiIso_normalizedHochschildCochainComplexι :
     QuasiIso (normalizedHochschildCochainComplexι R A N) :=
   homotopyEquivNormalizedHochschildCochainComplex_hom R A N ▸
     (homotopyEquivNormalizedHochschildCochainComplex R A N).quasiIso_hom
-
-/-! ### Cohomology -/
-
-/-- Currying the first argument of a cochain sends cocycles to cocycles with coefficients in the
-dual bimodule. -/
-theorem multilinearCurryFirstEquiv_mem_hochschildBimoduleCocycles_iff {n : ℕ}
-    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N) :
-    multilinearCurryFirstEquiv (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N φ ∈
-        hochschildBimoduleCocycles R A (A →ₗ[R] N) n ↔
-      φ ∈ hochschildCocycles R A N n := by
-  rw [mem_hochschildBimoduleCocycles_iff, mem_hochschildCocycles_iff,
-    ← multilinearCurryFirstEquiv_hochschildCoboundary, LinearEquiv.map_eq_zero_iff]
-
-/-- **The cohomology of the complex underlying cyclic cohomology is `HHⁿ(A, Hom_R(A, N))`**, the
-Hochschild cohomology of `A` with coefficients in the dual bimodule. -/
-def hochschildCohomologyDualEquiv (n : ℕ) :
-    hochschildCohomology R A N n ≃ₗ[R] hochschildBimoduleCohomology R A (A →ₗ[R] N) n :=
-  (HomologicalComplex.homologyMapIso (hochschildCochainComplexDualIso R A N) n).toLinearEquiv
-
-/-- The identification with the cohomology of the dual bimodule sends the class of a cocycle to
-the class of the curried cocycle. -/
-@[simp]
-theorem hochschildCohomologyDualEquiv_mk {n : ℕ} (φ : hochschildCocycles R A N n) :
-    hochschildCohomologyDualEquiv R A N n (hochschildCohomology.mk R A N n φ) =
-      hochschildBimoduleCohomology.mk R A (A →ₗ[R] N) n
-        ⟨multilinearCurryFirstEquiv (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) N φ,
-          (multilinearCurryFirstEquiv_mem_hochschildBimoduleCocycles_iff R A N _).2
-            φ.property⟩ := by
-  let z := (hochschildCochainComplex R A N).moduleCatCyclesMk
-    ((hochschildCochainComplexXIso R A N n).inv φ.val) (n + 1) (CochainComplex.next ℕ n) (by
-      apply (hochschildCochainComplexXIso R A N (n + 1)).toLinearEquiv.injective
-      rw [Iso.toLinearEquiv_apply, hochschildCochainComplex_d_apply, Iso.inv_hom_id_apply, map_zero]
-      exact mem_hochschildCocycles_iff.1 φ.property)
-  have hz : (hochschildCochainComplexXIso R A N n).hom
-      ((hochschildCochainComplex R A N).iCycles n z) = φ := by
-    rw [HomologicalComplex.iCycles_moduleCatCyclesMk, Iso.inv_hom_id_apply]
-  rw [hochschildCohomology.mk_eq_homologyπ R A N φ z hz]
-  refine (HomologicalComplex.moduleCat_homologyMap_homologyπ _ n z).trans
-    (hochschildBimoduleCohomology.mk_eq_homologyπ R A _ _ _ ?_).symm
-  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
-    hochschildCochainComplexDualIso_hom_f_apply, hz]
 
 end TauCeti
