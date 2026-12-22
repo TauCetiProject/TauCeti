@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FrameCharacter
-import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum.Nondegenerate
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.AdeleMatrix
 
@@ -21,23 +20,26 @@ part multiplied by a finite idele `α`, is a moved frame `h⁻¹ x⁻¹ ξ m` of
 its unitary group.
 
 For Weil data `W` with idele `α`, the adelic vacuum does not vanish at these scaled columns `X(k)`
-exactly when the columns of `k⁻¹` are integral. The characters `β(2X(k), Z)`, for the `Z` that
-vanish at the finite places of `A ∪ conj A`, determine the columns at the infinite places and at the
-finite places outside `A ∪ conj A`.
+exactly when the finite parts of the right columns of `k⁻¹`, before scaling by `α`, are integral.
+The characters `β(2X(k), Z)`, for the `Z` that vanish at the finite places of `A ∪ conj A`,
+determine the right columns of `k⁻¹` at the infinite places and at the finite places outside
+`A ∪ conj A`.
 
 ## Main definitions
 
-* `TauCeti.adelicUnitaryGroup.scaledColumns`: the scaled right columns of `k⁻¹`.
+* `TauCeti.adelicUnitaryGroup.scaledInvToCols₂`: the scaled right columns of `k⁻¹`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.movedFrame_sumHom_one_mul`: the scaled columns are a moved frame.
-* `TauCeti.adelicUnitaryGroup.scaledColumns_sumHom_mul`: they are invariant under the unitary group
-  of the first summand.
-* `TauCeti.WeilData.adelicVacuum_scaledColumns_ne_zero_iff`: the adelic vacuum does not vanish at
-  the scaled columns exactly when the columns are integral.
-* `TauCeti.WeilData.toAdeleMatrix_eq_of_forall_adelicHeisenbergDatum_eq`: the characters determine
-  the columns away from `A ∪ conj A`.
+* `TauCeti.adelicUnitaryGroup.scaledInvToCols₂_sumHom_mul`: they are invariant under the unitary
+  group of the first summand.
+* `TauCeti.WeilData.adelicVacuum_scaledInvToCols₂_ne_zero_iff`: the adelic vacuum does not vanish at
+  the scaled columns exactly when the finite parts of the right columns of `k⁻¹`, before scaling by
+  `α`, are integral.
+* `TauCeti.WeilData.toAdeleMatrix_inv_inr_eq_away_of_forall_adelicHeisenbergDatum_eq`: if the
+  characters agree at the scaled right columns of `a⁻¹` and `b⁻¹`, then these columns agree away
+  from `A ∪ conj A`.
 
 ## Attribution
 
@@ -64,45 +66,62 @@ open adelicUnitaryGroup FramedHermitianSpace GlobalNumberFields
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ] {t : ι → ℤˣ} {t' : κ → ℤˣ}
 
-/-- The **scaled columns** of `k ∈ G(Sum.elim t t′)`: the right block of columns of the adelic
-matrix of `k⁻¹`, with the finite part multiplied by the finite idele `α`. -/
-def adelicUnitaryGroup.scaledColumns (α : 𝔸ᶠ[E]ˣ) (k : adelicUnitaryGroup E (Sum.elim t t')) :
+/-- The **scaled right columns of `k⁻¹`**, for `k ∈ G(Sum.elim t t′)`: the right block of columns of
+the adelic matrix of `k⁻¹`, with the finite part multiplied by the finite idele `α`. -/
+def adelicUnitaryGroup.scaledInvToCols₂ (α : 𝔸ᶠ[E]ˣ) (k : adelicUnitaryGroup E (Sum.elim t t')) :
     Matrix (ι ⊕ κ) κ (InfiniteAdeleRing E) × Matrix (ι ⊕ κ) κ 𝔸ᶠ[E] :=
-  (of fun i j ↦ (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ i (Sum.inr j)).1,
-    of fun i j ↦ α * (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ i (Sum.inr j)).2)
+  ((adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹).toCols₂.map Prod.fst,
+    (α : 𝔸ᶠ[E]) • (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹).toCols₂.map Prod.snd)
 
-/-- The components of the scaled columns at the infinite and at the finite places. -/
-theorem adelicUnitaryGroup.scaledColumns_def (α : 𝔸ᶠ[E]ˣ)
+/-- The scaled right columns of `k⁻¹` in terms of the right block of columns of its matrix. -/
+theorem adelicUnitaryGroup.scaledInvToCols₂_def (α : 𝔸ᶠ[E]ˣ)
     (k : adelicUnitaryGroup E (Sum.elim t t')) :
-    scaledColumns α k =
-      (of fun i j ↦ (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ i (Sum.inr j)).1,
-        of fun i j ↦ α * (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ i (Sum.inr j)).2) :=
+    scaledInvToCols₂ α k =
+      ((adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹).toCols₂.map Prod.fst,
+        (α : 𝔸ᶠ[E]) • (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹).toCols₂.map Prod.snd) :=
   (rfl)
 
-/-- The adelic vector of the scaled columns. -/
-theorem adelicUnitaryGroup.adelicUncurry_scaledColumns (α : 𝔸ᶠ[E]ˣ)
+/-- At the infinite places the scaled right columns of `k⁻¹` have the entries of `k⁻¹`. -/
+@[simp]
+theorem adelicUnitaryGroup.scaledInvToCols₂_fst_apply (α : 𝔸ᶠ[E]ˣ)
+    (k : adelicUnitaryGroup E (Sum.elim t t')) (i : ι ⊕ κ) (j : κ) :
+    (scaledInvToCols₂ α k).1 i j = (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ i (Sum.inr j)).1 := by
+  simp only [scaledInvToCols₂_def, Matrix.map_apply, toCols₂_apply]
+
+/-- At the finite places the scaled right columns of `k⁻¹` have the entries of `k⁻¹` times `α`. -/
+@[simp]
+theorem adelicUnitaryGroup.scaledInvToCols₂_snd_apply (α : 𝔸ᶠ[E]ˣ)
+    (k : adelicUnitaryGroup E (Sum.elim t t')) (i : ι ⊕ κ) (j : κ) :
+    (scaledInvToCols₂ α k).2 i j =
+      α * (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ i (Sum.inr j)).2 := by
+  simp only [scaledInvToCols₂_def, Matrix.smul_apply, Matrix.map_apply, toCols₂_apply, smul_eq_mul]
+
+/-- The adelic vector of the scaled right columns of `k⁻¹`. -/
+theorem adelicUnitaryGroup.adelicUncurry_scaledInvToCols₂ (α : 𝔸ᶠ[E]ˣ)
     (k : adelicUnitaryGroup E (Sum.elim t t')) :
-    adelicUncurry E (ι ⊕ κ) κ (scaledColumns α k) =
+    adelicUncurry E (ι ⊕ κ) κ (scaledInvToCols₂ α k) =
       (fun p ↦ (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ p.1 (Sum.inr p.2)).1,
         fun p ↦ α * (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ p.1 (Sum.inr p.2)).2) := by
-  rw [adelicUncurry_apply, scaledColumns_def]
-  rfl
+  rw [adelicUncurry_apply]
+  refine Prod.ext (funext fun p ↦ ?_) (funext fun p ↦ ?_)
+  · simp only [vec, transpose_apply, scaledInvToCols₂_fst_apply]
+  · simp only [vec, transpose_apply, scaledInvToCols₂_snd_apply]
 
-/-- The scaled columns do not change when `k` is multiplied on the left by `diag(u, 1)`. -/
-theorem adelicUnitaryGroup.scaledColumns_sumHom_mul (α : 𝔸ᶠ[E]ˣ) (u : adelicUnitaryGroup E t)
+/-- The scaled right columns of `k⁻¹` do not change when `k` is multiplied on the left by
+`diag(u, 1)`. -/
+@[simp]
+theorem adelicUnitaryGroup.scaledInvToCols₂_sumHom_mul (α : 𝔸ᶠ[E]ˣ) (u : adelicUnitaryGroup E t)
     (k : adelicUnitaryGroup E (Sum.elim t t')) :
-    scaledColumns α (adelicUnitaryGroup.sumHom E t t' (u, 1) * k) = scaledColumns α k := by
-  have h := (adelicUnitaryGroup.toCols₂_toAdeleMatrix_eq_iff_exists_inv_mul_eq_sumHom
-    (adelicUnitaryGroup.sumHom E t t' (u, 1) * k)⁻¹ k⁻¹).2 ⟨u, by simp⟩
-  have h' (i : ι ⊕ κ) (j : κ) := congrFun₂ h i j
-  simp only [toCols₂_apply] at h'
-  simp only [scaledColumns_def, h']
+    scaledInvToCols₂ α (adelicUnitaryGroup.sumHom E t t' (u, 1) * k) = scaledInvToCols₂ α k := by
+  rw [scaledInvToCols₂_def, scaledInvToCols₂_def,
+    (adelicUnitaryGroup.toCols₂_toAdeleMatrix_eq_iff_exists_inv_mul_eq_sumHom
+      (adelicUnitaryGroup.sumHom E t t' (u, 1) * k)⁻¹ k⁻¹).2 ⟨u, by simp⟩]
 
-/-- The scaled columns depend continuously on the point. -/
-theorem adelicUnitaryGroup.continuous_adelicUncurry_scaledColumns (α : 𝔸ᶠ[E]ˣ) :
+/-- The scaled right columns of `k⁻¹` depend continuously on `k`. -/
+theorem adelicUnitaryGroup.continuous_adelicUncurry_scaledInvToCols₂ (α : 𝔸ᶠ[E]ˣ) :
     Continuous fun k : adelicUnitaryGroup E (Sum.elim t t') ↦
-      adelicUncurry E (ι ⊕ κ) κ (scaledColumns α k) := by
-  simp only [adelicUncurry_scaledColumns]
+      adelicUncurry E (ι ⊕ κ) κ (scaledInvToCols₂ α k) := by
+  simp only [adelicUncurry_scaledInvToCols₂]
   have h (i j : ι ⊕ κ) : Continuous fun k : adelicUnitaryGroup E (Sum.elim t t') ↦
       adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ i j :=
     ((adelicUnitaryGroup.continuous_toAdeleMatrix _).comp continuous_inv).matrix_elem i j
@@ -118,7 +137,7 @@ private theorem mul_inv_fromBlocksGL_mul_fromRows {R : Type*} [CommRing R] [Alge
         ((((fromBlocksGL (x, x'))⁻¹ : GL (ι ⊕ κ) R) : Matrix (ι ⊕ κ) (ι ⊕ κ) R) *
           (fromRows 0 1 : Matrix (ι ⊕ κ) κ E).map (algebraMap E R)) *
       ((x' : Matrix κ κ R) * (g' : Matrix κ κ R) * scalar κ c) =
-      of fun i j ↦ c * A i (Sum.inr j) := by
+      c • A.toCols₂ := by
   have h1 : (fromRows 0 1 : Matrix (ι ⊕ κ) κ E).map (algebraMap E R) = fromRows 0 1 := by
     rw [fromRows_map, Matrix.map_zero _ (map_zero _), Matrix.map_one _ (map_zero _) (map_one _)]
   have h2 : (((fromBlocksGL ((1 : GL ι R), g'))⁻¹ : GL (ι ⊕ κ) R) : Matrix (ι ⊕ κ) (ι ⊕ κ) R) *
@@ -143,64 +162,65 @@ theorem FramedHermitianSpace.movedFrame_sumHom_one_mul (V : FramedHermitianSpace
         (V'.frame.1 * (g' : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).1,
           V'.frame.2 * (g' : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2 *
             GeneralLinearGroup.scalar κ α)
-        (adelicUnitaryGroup.sumHom E t t' (1, g') * k) = scaledColumns α k := by
+        (adelicUnitaryGroup.sumHom E t t' (1, g') * k) = scaledInvToCols₂ α k := by
   refine Prod.ext ?_ ?_
   · have h := mul_inv_fromBlocksGL_mul_fromRows (E := E)
       (((k : GL (ι ⊕ κ) (InfiniteAdeleRing E) × GL (ι ⊕ κ) 𝔸ᶠ[E]).1⁻¹ :
         GL (ι ⊕ κ) (InfiniteAdeleRing E)) : Matrix (ι ⊕ κ) (ι ⊕ κ) (InfiniteAdeleRing E))
       V.frame.1 V'.frame.1 (g' : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).1 1
-    simpa [movedFrame_def, scaledColumns_def] using h
+    refine Matrix.ext fun i j ↦ ?_
+    simpa [movedFrame_def] using congrFun₂ h i j
   · have h := mul_inv_fromBlocksGL_mul_fromRows (E := E)
       (((k : GL (ι ⊕ κ) (InfiniteAdeleRing E) × GL (ι ⊕ κ) 𝔸ᶠ[E]).2⁻¹ :
         GL (ι ⊕ κ) 𝔸ᶠ[E]) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E])
       V.frame.2 V'.frame.2 (g' : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2 α
-    simpa [movedFrame_def, scaledColumns_def] using h
+    refine Matrix.ext fun i j ↦ ?_
+    simpa [movedFrame_def] using congrFun₂ h i j
 
-/-- The vacuum does not vanish at the scaled columns of `k⁻¹` exactly when these columns are
-integral. -/
-theorem WeilData.adelicVacuum_scaledColumns_ne_zero_iff {Φ : CMType E} (W : WeilData Φ)
+/-- The vacuum does not vanish at the scaled right columns of `k⁻¹` exactly when the finite parts of
+the right columns of `k⁻¹`, before scaling by `α`, are integral. -/
+theorem WeilData.adelicVacuum_scaledInvToCols₂_ne_zero_iff {Φ : CMType E} (W : WeilData Φ)
     (k : adelicUnitaryGroup E (Sum.elim t t')) :
-    W.adelicVacuum ((ι ⊕ κ) × κ) (adelicUncurry E (ι ⊕ κ) κ (scaledColumns W.α k)) ≠ 0 ↔
+    W.adelicVacuum ((ι ⊕ κ) × κ) (adelicUncurry E (ι ⊕ κ) κ (scaledInvToCols₂ W.α k)) ≠ 0 ↔
       ∀ i j, (adelicUnitaryGroup.toAdeleMatrix E _ k⁻¹ i (Sum.inr j)).2 ∈
         integralAdeles (𝓞 E) E := by
-  rw [W.adelicVacuum_ne_zero_iff, mem_piIntegralAdeles, Prod.forall, adelicUncurry_scaledColumns]
+  rw [W.adelicVacuum_ne_zero_iff, mem_piIntegralAdeles, Prod.forall, adelicUncurry_scaledInvToCols₂]
   simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, Units.inv_mul_cancel_left]
 
-/-- The characters `β(2X, Z)` for the `Z` that vanish at the places of `A ∪ conj A` determine the
-right columns of `k⁻¹` away from these places. -/
-theorem WeilData.toAdeleMatrix_eq_of_forall_adelicHeisenbergDatum_eq {Φ : CMType E} (W : WeilData Φ)
+/-- Let `X(a)` and `X(b)` be the scaled right columns of `a⁻¹` and `b⁻¹`. If `β(2X(a), Z)` and
+`β(2X(b), Z)` agree for every `Z` that vanishes at the finite places of `A ∪ conj A`, then the right
+columns of `a⁻¹` and `b⁻¹` agree at the infinite places and at the finite places outside
+`A ∪ conj A`. -/
+theorem WeilData.toAdeleMatrix_inv_inr_eq_away_of_forall_adelicHeisenbergDatum_eq {Φ : CMType E}
+    (W : WeilData Φ)
     {A : Set (HeightOneSpectrum (𝓞 E))} {a b : adelicUnitaryGroup E (Sum.elim t t')}
     (h : ∀ Z : Matrix (ι ⊕ κ) κ (InfiniteAdeleRing E) × Matrix (ι ⊕ κ) κ 𝔸ᶠ[E],
       projectPlaces (A ∪ conjPlace ⁻¹' A) (adelicUncurry E (ι ⊕ κ) κ Z).2 = 0 →
         adelicHeisenbergDatum ((ι ⊕ κ) × κ) (W.j / 2) W.half_j_mem_skewAdjoint
             (pairSigns (Sum.elim t t') 1)
-            (adelicUncurry E (ι ⊕ κ) κ (scaledColumns W.α a + scaledColumns W.α a))
+            (adelicUncurry E (ι ⊕ κ) κ (scaledInvToCols₂ W.α a + scaledInvToCols₂ W.α a))
             (adelicUncurry E (ι ⊕ κ) κ Z) =
           adelicHeisenbergDatum ((ι ⊕ κ) × κ) (W.j / 2) W.half_j_mem_skewAdjoint
             (pairSigns (Sum.elim t t') 1)
-            (adelicUncurry E (ι ⊕ κ) κ (scaledColumns W.α b + scaledColumns W.α b))
+            (adelicUncurry E (ι ⊕ κ) κ (scaledInvToCols₂ W.α b + scaledInvToCols₂ W.α b))
             (adelicUncurry E (ι ⊕ κ) κ Z)) (i : ι ⊕ κ) (j : κ) :
     (adelicUnitaryGroup.toAdeleMatrix E _ a⁻¹ i (Sum.inr j)).1 =
         (adelicUnitaryGroup.toAdeleMatrix E _ b⁻¹ i (Sum.inr j)).1 ∧
       ∀ w ∉ A ∪ conjPlace ⁻¹' A, (adelicUnitaryGroup.toAdeleMatrix E _ a⁻¹ i (Sum.inr j)).2 w =
         (adelicUnitaryGroup.toAdeleMatrix E _ b⁻¹ i (Sum.inr j)).2 w := by
-  have hj : W.j / 2 ≠ 0 := by
-    have hj0 : W.j ≠ 0 := fun h0 ↦ by
-      have := W.apply_j_pos (Classical.arbitrary (InfinitePlace E))
-      simp [h0] at this
-    exact div_ne_zero hj0 two_ne_zero
+  have hj : W.j / 2 ≠ 0 := div_ne_zero W.j_ne_zero two_ne_zero
   obtain ⟨h₁, h₂⟩ := (forall_adelicHeisenbergDatum_eq_iff_projectPlaces W.half_j_mem_skewAdjoint hj
     _ A _ _).1 fun y hy ↦ by
       obtain ⟨Z, rfl⟩ := (adelicUncurry E (ι ⊕ κ) κ).surjective y
       exact h Z hy
-  rw [map_add, map_add, adelicUncurry_scaledColumns, adelicUncurry_scaledColumns] at h₁ h₂
+  rw [map_add, map_add, adelicUncurry_scaledInvToCols₂, adelicUncurry_scaledInvToCols₂] at h₁ h₂
   have two_cancel {R : Type} [CommRing R] [Algebra E R] {x y : R} (hxy : x + x = y + y) :
       x = y := by
     have h2 : IsUnit (algebraMap E R 2) := (IsUnit.mk0 (2 : E) two_ne_zero).map _
     refine h2.mul_left_cancel ?_
     rwa [map_ofNat, two_mul, two_mul]
   refine ⟨two_cancel ?_, fun w hw ↦ ?_⟩
-  · exact congrFun h₁ (i, j)
+  · simpa only [Prod.fst_add, Pi.add_apply] using congrFun h₁ (i, j)
   · have h_ij := congrArg (fun x : 𝔸ᶠ[E] ↦ x w) (congrFun h₂ (i, j))
     simp only [projectPlaces_apply, Set.mem_compl_iff, hw, not_false_eq_true, ite_true] at h_ij
     have h_unit : IsUnit ((W.α : 𝔸ᶠ[E]) w) := by
