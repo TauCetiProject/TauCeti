@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
@@ -20,10 +19,6 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 Let `V = (J, x)` be a hermitian space over a CM field `E` with an adelic frame `x`, of signs `s`.
 The determinant of the frame is the idele `d = (det x_∞, det x_f)`, and it has idele norm `1`. Its
 `p`-th power is the Jacobian of the change of variables `X ↦ x X` on adelic `n × p` matrices.
-
-## Main definitions
-
-* `TauCeti.FramedHermitianSpace.adelicFrame`: the frame as one matrix in `GL_n(𝔸)`.
 
 ## Main results
 
@@ -46,34 +41,6 @@ open IsDedekindDomain Matrix NumberField NumberField.IsCMField TauCeti.GlobalNum
 open scoped NumberField.AdeleRing AdeleGaloisAction NNReal
 
 namespace TauCeti.FramedHermitianSpace
-
-section AdelicFrame
-
-variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-  {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-
-/-- The frame of a space with an adelic frame, as one matrix in `GL_n(𝔸)`. -/
-def adelicFrame : GL ι 𝔸[E] :=
-  (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm V.frame
-
-/-- The adelic frame is the element of `GL_n(𝔸)` whose components are those of the frame. -/
-theorem adelicFrame_def :
-    V.adelicFrame = (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm V.frame :=
-  (rfl)
-
-/-- The archimedean component of the adelic frame is `x_∞`. -/
-@[simp]
-theorem map_fst_adelicFrame :
-    GeneralLinearGroup.map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame = V.frame.1 :=
-  unitsMap_fst_prodEquivGL_symm V.frame
-
-/-- The finite component of the adelic frame is `x_f`. -/
-@[simp]
-theorem map_snd_adelicFrame :
-    GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame = V.frame.2 :=
-  unitsMap_snd_prodEquivGL_symm V.frame
-
-end AdelicFrame
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)

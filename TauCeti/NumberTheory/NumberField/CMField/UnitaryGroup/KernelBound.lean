@@ -39,7 +39,7 @@ adelic unitary group `G_f`. Write `‖y_∞‖` for the size `∏_w ‖y_w‖` o
 * `TauCeti.FramedHermitianSpace.exists_tsum_norm_kernelTerm_le_mul_pow`: a smaller bound for the
   sum over a set of points at which the archimedean component is large.
 
-In particular these hold for the exponents `A = 8 n² + 1` and `B > 8 n²`.
+In particular the first two bounds hold for the exponents `A = 8 n² + 1` and `B > 8 n²`.
 
 The proof compares the sum with an integral. The box `levelBox s δ J` of the points within `δ` of
 the identity at every infinite place with finite part in an open subgroup `J` of
@@ -460,61 +460,10 @@ theorem exists_tsum_majorant_le {A : ℕ} (hA : 4 * Fintype.card ι ^ 2 < A)
     h_summable h_le
   exact ⟨h.1, h.2.trans_eq (mul_assoc _ _ _).symm⟩
 
-/-- **The kernel sums are bounded by a power of the height.** Let `k` be a function on `G_∞(s)`
-with `|k(z)| ‖z‖ ^ B` bounded, where `‖z‖` is the product of the operator norms at the infinite
-places and `B > 4 n²`, and let `φ` be a bounded compactly supported function on `G_f`.
-There is `C' ≥ 0` such that for every set `Z` of rational points and all `g, x ∈ G(s)` the sum of
-`|(k ⊗ φ)(g⁻¹ γ x)|` over `γ ∈ Z` converges and is at most `C' ht_V(x) ^ (4 f n²)`, where `f` is
-the number of infinite places. -/
-theorem exists_tsum_norm_kernelTerm_le {B : ℕ} (hB : 4 * Fintype.card ι ^ 2 < B)
-    {k : infiniteAdelicUnitaryGroup E s → ℂ} (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * size z ^ B ≤ C)
-    {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
-    (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) :
-    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ (Z : Set (unitaryGroupOf V.gram)) (g x : adelicUnitaryGroup E s),
-      Summable (fun γ ↦ ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖) ∧
-      ∑' γ, ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
-        C' * V.height x ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
-  have h_ind (Z : Set (unitaryGroupOf V.gram)) (γ : unitaryGroupOf V.gram) :
-      ‖(Z.indicator 1 γ : ℂ)‖ ≤ 1 :=
-    (norm_indicator_le_norm_self _ γ).trans_eq (by simp)
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- the only term is that of `γ = 1` at the identity
-    refine ⟨‖k (infinitePart E s 1)‖ * ‖φ (finitePart E s 1)‖, by positivity, fun Z g x ↦ ?_⟩
-    obtain ⟨h_summable, h_le⟩ := V.summable_and_tsum_le_of_isEmpty
-      (F := fun γ ↦ ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖) (norm_nonneg _) x
-      (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2)
-    refine ⟨h_summable, h_le.trans (mul_le_mul_of_nonneg_right ?_
-      (pow_nonneg (V.height_pos x).le _))⟩
-    rw [kernelTerm_def, Subsingleton.elim (g⁻¹ * V.rationalEmbedding 1 * x) 1, norm_mul, norm_mul]
-    exact mul_le_of_le_one_left (by positivity) (h_ind Z 1)
-  obtain ⟨C, hC⟩ := hk
-  have hC0 : 0 ≤ C := (mul_nonneg (norm_nonneg _) (pow_nonneg (size_nonneg _) _)).trans (hC 1)
-  obtain ⟨D, hD, h_sum⟩ := V.exists_tsum_majorant_le hB hφc hφb
-  refine ⟨C * D, mul_nonneg hC0 hD, fun Z g x ↦ ?_⟩
-  set y : unitaryGroupOf V.gram → adelicUnitaryGroup E s := fun γ ↦
-    g⁻¹ * V.rationalEmbedding γ * x
-  -- each term is at most `C` times the majorant of exponent `B`
-  have h_term (γ : unitaryGroupOf V.gram) : ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
-      C * majorant φ B (y γ) := by
-    -- the size is at least one, so its powers are positive
-    have := one_le_size (infinitePart E s (y γ))
-    have h_k : ‖k (infinitePart E s (y γ))‖ ≤ C / size (infinitePart E s (y γ)) ^ B :=
-      (le_div_iff₀ (by positivity)).2 (hC _)
-    rw [kernelTerm_def, norm_mul, norm_mul]
-    calc _ ≤ ‖k (infinitePart E s (y γ))‖ * ‖φ (finitePart E s (y γ))‖ :=
-          mul_le_of_le_one_left (by positivity) (h_ind Z γ)
-      _ ≤ C / size (infinitePart E s (y γ)) ^ B *
-            ‖φ (finitePart E s (y γ))‖ :=
-          mul_le_mul_of_nonneg_right h_k (norm_nonneg _)
-      _ = _ := by rw [majorant_def]; ring
-  obtain ⟨h_summable, h_le⟩ := h_sum g x
-  have h := summable_and_tsum_le_of_le_mul (fun _ ↦ norm_nonneg _) h_term hC0 h_summable h_le
-  exact ⟨h.1, h.2.trans_eq (mul_assoc _ _ _).symm⟩
-
 /-- **The kernel sum over points that are large at infinity.** Let `|k(z)| ‖z‖ ^ B` be bounded on
 `G_∞(s)`, where `B ≥ A + j` and `A > 4 n²`, and let `φ` be a bounded compactly supported function
-on `G_f`. There is `C ≥ 0` such that, if `ρ ‖(g⁻¹ γ x)_∞‖ ≥ 1` for all `γ ∈ Z` with
-`φ((g⁻¹ γ x)_f) ≠ 0`, the sum of `|(k ⊗ φ)(g⁻¹ γ x)|` over `γ ∈ Z` converges and is at most
+on `G_f`. There is `C ≥ 0` such that, for `ρ ≥ 0`, if `ρ ‖(g⁻¹ γ x)_∞‖ ≥ 1` for all `γ ∈ Z`
+with `φ((g⁻¹ γ x)_f) ≠ 0`, the sum of `|(k ⊗ φ)(g⁻¹ γ x)|` over `γ ∈ Z` converges and is at most
 `C ρ ^ j ht_V(x) ^ (4 f n²)`. -/
 theorem exists_tsum_norm_kernelTerm_le_mul_pow {A B j : ℕ}
     (hA : 4 * Fintype.card ι ^ 2 < A) (hB : A + j ≤ B)
@@ -576,6 +525,38 @@ theorem exists_tsum_norm_kernelTerm_le_mul_pow {A B j : ℕ}
   have h := summable_and_tsum_le_of_le_mul (fun _ ↦ norm_nonneg _) h_term (by positivity)
     h_summable h_le
   exact ⟨h.1, h.2.trans_eq (by ring)⟩
+
+/-- **The kernel sums are bounded by a power of the height.** Let `k` be a function on `G_∞(s)`
+with `|k(z)| ‖z‖ ^ B` bounded, where `‖z‖` is the product of the operator norms at the infinite
+places and `B > 4 n²`, and let `φ` be a bounded compactly supported function on `G_f`.
+There is `C' ≥ 0` such that for every set `Z` of rational points and all `g, x ∈ G(s)` the sum of
+`|(k ⊗ φ)(g⁻¹ γ x)|` over `γ ∈ Z` converges and is at most `C' ht_V(x) ^ (4 f n²)`, where `f` is
+the number of infinite places. -/
+theorem exists_tsum_norm_kernelTerm_le {B : ℕ} (hB : 4 * Fintype.card ι ^ 2 < B)
+    {k : infiniteAdelicUnitaryGroup E s → ℂ} (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * size z ^ B ≤ C)
+    {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
+    (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) :
+    ∃ C' : ℝ, 0 ≤ C' ∧ ∀ (Z : Set (unitaryGroupOf V.gram)) (g x : adelicUnitaryGroup E s),
+      Summable (fun γ ↦ ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖) ∧
+      ∑' γ, ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
+        C' * V.height x ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
+  have h_ind (Z : Set (unitaryGroupOf V.gram)) (γ : unitaryGroupOf V.gram) :
+      ‖(Z.indicator 1 γ : ℂ)‖ ≤ 1 :=
+    (norm_indicator_le_norm_self _ γ).trans_eq (by simp)
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- the only term is that of `γ = 1` at the identity
+    refine ⟨‖k (infinitePart E s 1)‖ * ‖φ (finitePart E s 1)‖, by positivity, fun Z g x ↦ ?_⟩
+    obtain ⟨h_summable, h_le⟩ := V.summable_and_tsum_le_of_isEmpty
+      (F := fun γ ↦ ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖) (norm_nonneg _) x
+      (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2)
+    refine ⟨h_summable, h_le.trans (mul_le_mul_of_nonneg_right ?_
+      (pow_nonneg (V.height_pos x).le _))⟩
+    rw [kernelTerm_def, Subsingleton.elim (g⁻¹ * V.rationalEmbedding 1 * x) 1, norm_mul, norm_mul]
+    exact mul_le_of_le_one_left (by positivity) (h_ind Z 1)
+  -- the previous bound with `j = 0` and `ρ = 1`
+  obtain ⟨C, hC, h⟩ := V.exists_tsum_norm_kernelTerm_le_mul_pow (j := 0) hB le_rfl hk hφc hφb
+  exact ⟨C, hC, fun Z g x ↦ by
+    simpa using h Z g x 1 zero_le_one fun γ _ _ ↦ by simpa using one_le_size _⟩
 
 end Measure
 

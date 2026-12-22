@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determinant
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Second
