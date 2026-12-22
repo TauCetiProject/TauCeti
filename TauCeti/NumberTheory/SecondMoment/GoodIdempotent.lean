@@ -35,6 +35,10 @@ elements are orthogonal idempotents, so `e₀` is idempotent; under the same hyp
   finitely many good tuples of degree `r`.
 * `TauCeti.SecondMoment.goodIdempotent_mem_center`: `e₀` is central.
 * `TauCeti.SecondMoment.isIdempotentElem_goodIdempotent`: `e₀` is idempotent.
+* `TauCeti.SecondMoment.tupleIdempotent_mul_goodIdempotent`,
+  `TauCeti.SecondMoment.goodIdempotent_mul_tupleIdempotent`: `e₀` absorbs the tuple element of a
+  good tuple; so the range of that element in a representation lies in the range of `e₀`
+  (`TauCeti.SecondMoment.range_tupleIdempotent_le_range_goodIdempotent`).
 * `TauCeti.SecondMoment.piTensor_mul_goodIdempotent_eq_zero`: a pure tensor with a hyperplane
   character sum, `χ ^ M = 1`, as one factor multiplies `e₀` to zero.
 
@@ -118,5 +122,58 @@ theorem piTensor_mul_goodIdempotent_eq_zero (T : ∀ w, MulChar (K w) ℂ) {n : 
   refine Finset.sum_eq_zero fun c hc ↦ piTensor_mul_tupleIdempotent_eq_zero T hT ?_ hχ hl hx
   exact (isAllowedLabel_iff.mp
     ((isGoodTuple_iff.mp (((Set.Finite.mem_toFinset _).mp hc).2 w)).1 ⟨w, rfl⟩)).2
+
+/-- **The good idempotent absorbs good tuple idempotents.** Let each `K w` be algebraically closed
+and each `T w` injective on the `(|k w| ^ deg P - 1)`-th roots of unity for irreducible `P` of
+degree at most `|n|`. If, for every `w`, the `c v` with `π v = π w` form a good tuple for `M`,
+then `e_c * e₀ = e_c`, where `e_c = ⊗_w e_{c_w}` is the tuple idempotent of `c`. -/
+theorem tupleIdempotent_mul_goodIdempotent [∀ w, IsAlgClosed (K w)] (T : ∀ w, MulChar (K w) ℂ)
+    {n : Type*} [Fintype n] [DecidableEq n]
+    (hT : ∀ w (P : (k w)[X]), Irreducible P → P.natDegree ≤ Fintype.card n →
+      Set.InjOn (T w) {x | x ^ (Nat.card (k w) ^ P.natDegree - 1) = 1})
+    {π : ι → J} {M : ℕ} {c : ∀ w, (k w)[X]}
+    (hc : ∀ w, IsGoodTuple M fun v : {v // π v = π w} ↦ c v) :
+    tupleIdempotent T n c * goodIdempotent T n π M = tupleIdempotent T n c := by
+  by_cases hdeg : ∀ w, (c w).natDegree = Fintype.card n
+  · rw [goodIdempotent_def]
+    exact (orthogonalIdempotents_tupleIdempotent T hT).mul_sum_of_mem
+      ((Set.Finite.mem_toFinset _).mpr ⟨hdeg, hc⟩)
+  -- A factor of wrong degree vanishes, and with it the tuple idempotent.
+  obtain ⟨w, hw⟩ := not_forall.mp hdeg
+  have h0 : tupleIdempotent T n c = 0 := by
+    ext g
+    simpa using Finset.prod_eq_zero (Finset.mem_univ w)
+      (by simp [labelIdempotent_eq_zero_of_natDegree_ne (T w) hw] :
+        (labelIdempotent (T w) n (c w)).coeff (g w) = 0)
+  rw [h0, zero_mul]
+
+/-- The good idempotent absorbs good tuple idempotents from the left as well, being central:
+`e₀ * e_c = e_c` under the hypotheses of `tupleIdempotent_mul_goodIdempotent`. -/
+theorem goodIdempotent_mul_tupleIdempotent [∀ w, IsAlgClosed (K w)] (T : ∀ w, MulChar (K w) ℂ)
+    {n : Type*} [Fintype n] [DecidableEq n]
+    (hT : ∀ w (P : (k w)[X]), Irreducible P → P.natDegree ≤ Fintype.card n →
+      Set.InjOn (T w) {x | x ^ (Nat.card (k w) ^ P.natDegree - 1) = 1})
+    {π : ι → J} {M : ℕ} {c : ∀ w, (k w)[X]}
+    (hc : ∀ w, IsGoodTuple M fun v : {v // π v = π w} ↦ c v) :
+    goodIdempotent T n π M * tupleIdempotent T n c = tupleIdempotent T n c := by
+  rw [← Subalgebra.mem_center_iff.mp (goodIdempotent_mem_center T n π M),
+    tupleIdempotent_mul_goodIdempotent T hT hc]
+
+/-- Under the hypotheses of `goodIdempotent_mul_tupleIdempotent`, any multiplicative map `f` from
+`ℂ[∏_w GL n (k w)]` to the endomorphisms of a module sends the tuple idempotent `e_c` of a good
+tuple `c` to an endomorphism whose range lies in the range of `f e₀`. -/
+theorem range_tupleIdempotent_le_range_goodIdempotent [∀ w, IsAlgClosed (K w)]
+    (T : ∀ w, MulChar (K w) ℂ) {n : Type*} [Fintype n] [DecidableEq n]
+    (hT : ∀ w (P : (k w)[X]), Irreducible P → P.natDegree ≤ Fintype.card n →
+      Set.InjOn (T w) {x | x ^ (Nat.card (k w) ^ P.natDegree - 1) = 1})
+    {π : ι → J} {M : ℕ} {c : ∀ w, (k w)[X]}
+    (hc : ∀ w, IsGoodTuple M fun v : {v // π v = π w} ↦ c v)
+    {R U F : Type*} [Semiring R] [AddCommMonoid U] [Module R U]
+    [FunLike F (MonoidAlgebra ℂ (∀ w, GL n (k w))) (Module.End R U)]
+    [MulHomClass F (MonoidAlgebra ℂ (∀ w, GL n (k w))) (Module.End R U)] (f : F) :
+    LinearMap.range (f (tupleIdempotent T n c)) ≤
+      LinearMap.range (f (goodIdempotent T n π M)) := by
+  rw [← goodIdempotent_mul_tupleIdempotent T hT hc, map_mul, Module.End.mul_eq_comp]
+  exact LinearMap.range_comp_le_range _ _
 
 end TauCeti.SecondMoment
