@@ -20,12 +20,12 @@ import Mathlib.Dynamics.TopologicalEntropy.Subset
 
 A map `T` is *entropy-expansive* at scale `ε` (`TauCeti.IsEntropyExpansive T ε`) when, for every
 `x`, the set `localStableSet T x ε` of points whose forward orbit stays within `ε` of that of `x`
-has topological entropy `0`. For a continuous map of a compact metric space, this suffices for the
-topological entropy to be finite and to be computed at the single scale `ε`.
+has topological entropy `0`. For a continuous map of a compact space and a positive scale `ε`, this
+suffices for the topological entropy to be finite and to be computed at the single scale `ε`.
 
-An expansive homeomorphism is entropy-expansive at every scale up to its expansive constant. The
-converse fails: every isometry of a compact space, for instance the identity of `[0, 1]`, is
-entropy-expansive at every scale.
+An expansive homeomorphism of a compact space, with expansive constant `δ`, is entropy-expansive at
+every scale `0 ≤ ε ≤ δ`. The converse fails: every map of a compact space which does not increase
+distances, for instance the identity of `[0, 1]`, is entropy-expansive at every scale `ε ≥ 0`.
 
 ## Main definitions
 
@@ -34,13 +34,19 @@ entropy-expansive at every scale.
 ## Main results
 
 * `TauCeti.IsEntropyExpansive.coverEntropy_eq_coverEntropyEntourage`,
-  `TauCeti.IsEntropyExpansive.coverEntropy_lt_top`: an entropy-expansive map at scale `ε` of a
-  compact space has finite entropy, equal to its entropy at the entourage `{p | dist p.1 p.2 ≤ ε}`.
-* `Homeomorph.isEntropyExpansive_iff`: for a homeomorphism of a compact space, the forward sets
-  can be replaced by the sets of points whose orbit stays within `ε` at all integer times.
-* `TauCeti.IsExpansive.isEntropyExpansive`: expansive homeomorphisms are entropy-expansive.
-* `TauCeti.IsEntropyExpansive.exists_iterate`: the iterates of an entropy-expansive map are
-  entropy-expansive at some scale.
+  `TauCeti.IsEntropyExpansive.coverEntropy_lt_top`: a continuous map of a compact space which is
+  entropy-expansive at a scale `ε > 0` has finite entropy, equal to its entropy at the entourage
+  `{p | dist p.1 p.2 ≤ ε}`.
+* `Homeomorph.isEntropyExpansive_iff`: for a homeomorphism of a compact space and `ε ≥ 0`, the
+  forward sets can be replaced by the sets of points whose orbit stays within `ε` at all integer
+  times.
+* `TauCeti.IsExpansive.isEntropyExpansive`: an expansive homeomorphism of a compact space is
+  entropy-expansive at every scale between `0` and its expansive constant.
+* `LipschitzWith.isEntropyExpansive`: a map of a compact space which does not increase distances
+  is entropy-expansive at every scale `ε ≥ 0`.
+* `TauCeti.IsEntropyExpansive.exists_isEntropyExpansive_iterate`: a uniformly continuous map which
+  is entropy-expansive at a positive scale has iterates `T^[k]`, `k ≥ 1`, which are
+  entropy-expansive at some positive scale.
 
 ## References
 
@@ -81,8 +87,8 @@ theorem IsEntropyExpansive.mono (h : IsEntropyExpansive T ε) (hε' : 0 ≤ ε')
 
 /-- A uniformly continuous map which is entropy-expansive at a positive scale has iterates
 `T^[k]`, `k ≥ 1`, which are entropy-expansive at some positive scale. -/
-theorem IsEntropyExpansive.exists_iterate (h : IsEntropyExpansive T ε) (hε : 0 < ε)
-    (hT : UniformContinuous T) {k : ℕ} (hk : 0 < k) :
+theorem IsEntropyExpansive.exists_isEntropyExpansive_iterate (h : IsEntropyExpansive T ε)
+    (hε : 0 < ε) (hT : UniformContinuous T) {k : ℕ} (hk : 0 < k) :
     ∃ δ > 0, IsEntropyExpansive T^[k] δ := by
   obtain ⟨δ, hδ, hsub⟩ := exists_localStableSet_iterate_subset hT hk hε
   refine ⟨δ, hδ, (isEntropyExpansive_iff_le hδ.le).2 fun x ↦ ?_⟩
@@ -116,11 +122,12 @@ theorem IsEntropyExpansive.coverEntropy_lt_top (h : IsEntropyExpansive T ε)
   exact coverEntropyEntourage_finite_of_isCompact_invariant isCompact_univ (mapsTo_univ _ _)
     (Metric.uniformity_basis_dist_le.mem_of_mem hε)
 
-/-- An isometry of a compact space is entropy-expansive at every scale `ε ≥ 0`. In particular the
-identity of a compact interval is entropy-expansive, although it is not expansive. -/
-theorem _root_.Isometry.isEntropyExpansive (hT : Isometry T) (hε : 0 ≤ ε) :
+/-- A map of a compact space which does not increase distances, such as an isometry, is
+entropy-expansive at every scale `ε ≥ 0`. In particular the identity of a compact interval is
+entropy-expansive, although it is not expansive. -/
+theorem _root_.LipschitzWith.isEntropyExpansive (hT : LipschitzWith 1 T) (hε : 0 ≤ ε) :
     IsEntropyExpansive T ε := fun x ↦
-  coverEntropy_eq_zero_of_lipschitzWith_one hT.lipschitzWith
+  coverEntropy_eq_zero_of_lipschitzWith_one hT
     (isCompact_univ.totallyBounded.subset (subset_univ _)) ⟨x, mem_localStableSet_self hε⟩
 
 /-- For a homeomorphism `f` of a compact space and `ε ≥ 0`, entropy-expansiveness at scale `ε` can
@@ -137,8 +144,8 @@ theorem _root_.Homeomorph.isEntropyExpansive_iff (f : X ≃ₜ X) (hε : 0 ≤ �
   · exact fun h ↦ (isEntropyExpansive_iff_le hε).2 fun x ↦
       (f.coverEntropy_localStableSet_le_iSup x ε).trans (iSup_le fun y ↦ (h y).le)
 
-/-- **Expansive homeomorphisms are entropy-expansive** at every scale up to the expansive
-constant. -/
+/-- **Expansive homeomorphisms are entropy-expansive.** An expansive homeomorphism of a compact
+space, with expansive constant `δ`, is entropy-expansive at every scale `0 ≤ ε ≤ δ`. -/
 theorem IsExpansive.isEntropyExpansive {f : X ≃ₜ X} {δ : ℝ} (h : IsExpansive f.toEquiv δ)
     (hε : 0 ≤ ε) (hεδ : ε ≤ δ) : IsEntropyExpansive f ε := by
   refine (f.isEntropyExpansive_iff hε).2 fun x ↦ ?_

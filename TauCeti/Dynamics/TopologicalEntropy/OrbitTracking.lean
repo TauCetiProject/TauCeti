@@ -8,12 +8,14 @@ module
 public import TauCeti.Dynamics.LocalProduct
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalEntourage
+import TauCeti.Topology.Compactness.DirectedFiber
 import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # Topological entropy at a fixed scale and the points tracking an orbit
 
-For a continuous map `T` of a compact metric space and `ε`, the topological entropy of a set `F` is
+For a continuous map `T` of a compact space and `ε ≥ 0`, the topological entropy of a set `F` is
 at most its entropy at the closed entourage `{p | dist p.1 p.2 ≤ ε}` plus the supremum over `x` of
 the entropies of the sets `W^s_ε(x)` of points whose forward orbit stays within `ε` of that of `x`
 (`TauCeti.coverEntropy_le_coverEntropyEntourage_add_iSup`). So the entropy missed at the scale `ε`
@@ -55,16 +57,18 @@ variable {X : Type u} [PseudoMetricSpace X] {T : X → X} {A B F : Set X} {δ ε
 points with the same symbol stay `δ`-close for the time `n`. -/
 private def HasCoding (T : X → X) (A : Set X) (δ : ℝ) (n : ℕ) (c : ℝ≥0∞) : Prop :=
   ∃ (ι : Type u) (_ : Fintype ι) (φ : A → ι), (Fintype.card ι : ℝ≥0∞) ≤ c ∧
-    ∀ a b : A, φ a = φ b → ∀ k < n, dist (T^[k] a) (T^[k] b) < δ
+    ∀ a b : A, φ a = φ b → ((a : X), (b : X)) ∈ dynEntourage T {p | dist p.1 p.2 < δ} n
 
 /-- One symbol for each orbit segment of a finite cover. -/
 private theorem hasCoding_of_forall_exists {E : Finset X}
     (hE : ∀ a ∈ A, ∃ z ∈ E, ∀ k < n, dist (T^[k] a) (T^[k] z) < δ / 2) :
     HasCoding T A δ n E.card := by
   choose z hz hzk using fun a : A ↦ hE a a.property
-  refine ⟨E, inferInstance, fun a ↦ ⟨z a, hz a⟩, by simp, fun a b hab k hk ↦ ?_⟩
+  refine ⟨E, inferInstance, fun a ↦ ⟨z a, hz a⟩, by simp,
+    fun a b hab ↦ mem_dynEntourage.2 fun k hk ↦ ?_⟩
   have h₁ := hzk a k hk
   rw [show z a = z b from congrArg Subtype.val hab] at h₁
+  rw [mem_ofPred]
   linarith [dist_triangle_right (T^[k] a) (T^[k] b) (T^[k] (z b)), hzk b k hk]
 
 /-- A coding for the time `m`, followed by a coding of the images for the time `n`. -/
@@ -74,14 +78,11 @@ private theorem HasCoding.comp {c₁ c₂ : ℝ≥0∞} (h₁ : HasCoding T A δ
   obtain ⟨ι₁, _, φ₁, hc₁, hφ₁⟩ := h₁
   obtain ⟨ι₂, _, φ₂, hc₂, hφ₂⟩ := h₂
   refine ⟨ι₁ × ι₂, inferInstance, fun a ↦ (φ₁ a, φ₂ ⟨T^[m] a, hAB a.property⟩), ?_,
-    fun a b hab k hk ↦ ?_⟩
+    fun a b hab ↦ ?_⟩
   · rw [Fintype.card_prod, Nat.cast_mul]
     gcongr
   · obtain ⟨hab₁, hab₂⟩ := Prod.ext_iff.1 hab
-    rcases lt_or_ge k m with hkm | hkm
-    · exact hφ₁ a b hab₁ k hkm
-    · have := hφ₂ _ _ hab₂ (k - m) (by omega)
-      rwa [← iterate_add_apply, ← iterate_add_apply, Nat.sub_add_cancel hkm] at this
+    exact dynEntourage_add_of_mem (hφ₁ a b hab₁) (hφ₂ _ _ hab₂)
 
 /-- A coding for each of the sets covering `F` gives a coding of `F`. -/
 private theorem hasCoding_of_cover {s : Finset X} {A : X → Set X}
@@ -98,7 +99,7 @@ private theorem hasCoding_of_cover {s : Finset X} {A : X → Set X}
   · obtain ⟨h₁, h₂⟩ := Sigma.mk.inj_iff.1 hab
     have h₁ : x a = x b := congrArg Subtype.val h₁
     have key : ∀ y (hya : (a : X) ∈ A y), y = x b → HEq (φ y ⟨a, hya⟩) (φ (x b) ⟨b, hxA b⟩) →
-        ∀ k < n, dist (T^[k] a) (T^[k] b) < δ := by
+        ((a : X), (b : X)) ∈ dynEntourage T {p | dist p.1 p.2 < δ} n := by
       rintro y hya rfl h
       exact hφ _ _ _ (eq_of_heq h)
     exact key _ (hxA a) h₁ h₂
@@ -113,8 +114,8 @@ private theorem HasCoding.coverMincard_le (h : HasCoding T A δ n c) :
   refine le_trans ?_ hc
   let t : Finset X := Finset.univ.image fun i : ι ↦ ((invFun φ i : A) : X)
   have ht : IsDynCoverOf T A {p | dist p.1 p.2 < δ} n t := fun a ha ↦ by
-    refine ⟨((invFun φ (φ ⟨a, ha⟩) : A) : X), by simp [t], mem_dynEntourage.2 fun k hk ↦ ?_⟩
-    exact hφ ⟨a, ha⟩ _ (invFun_eq ⟨_, rfl⟩).symm k hk
+    exact ⟨((invFun φ (φ ⟨a, ha⟩) : A) : X), by simp [t],
+      hφ ⟨a, ha⟩ _ (invFun_eq ⟨_, rfl⟩).symm⟩
   have hcard : coverMincard T A {p | dist p.1 p.2 < δ} n ≤ (Fintype.card ι : ℕ∞) :=
     ht.coverMincard_le_card.trans (by exact_mod_cast Finset.card_image_le)
   simpa using ENat.toENNReal_le.2 hcard
@@ -124,32 +125,6 @@ end Coding
 section Compact
 
 variable {X : Type u} [PseudoMetricSpace X] [CompactSpace X] {T : X → X}
-
-/-- Over a compact space, if the fibre over `y` of the intersection of a decreasing sequence of
-closed relations lies in an open set `U`, then so do the fibres of one of the relations over all
-points near `y`. -/
-private theorem exists_eventually_forall_mem_of_antitone {P : ℕ → Set (X × X)} (hP : Antitone P)
-    (hcl : ∀ N, IsClosed (P N)) {U : Set X} (hU : IsOpen U) {y : X}
-    (hy : ∀ w, (∀ N, (y, w) ∈ P N) → w ∈ U) :
-    ∃ N, ∀ᶠ u in 𝓝 y, ∀ w, (u, w) ∈ P N → w ∈ U := by
-  obtain ⟨N, hN⟩ := (isCompact_univ (X := X)).elim_directed_family_closed
-    (fun N ↦ {w | (y, w) ∈ P N} ∩ Uᶜ)
-    (fun N ↦ ((hcl N).preimage (by fun_prop)).inter hU.isClosed_compl)
-    (by
-      refine Set.disjoint_left.2 fun w _ hw ↦ ?_
-      rw [mem_iInter] at hw
-      exact (hw 0).2 (hy w fun N ↦ (hw N).1))
-    (directed_of_isDirected_le fun N N' h ↦ inter_subset_inter_left _ fun w hw ↦ hP h hw)
-  refine ⟨N, ?_⟩
-  have := (isCompact_univ (X := X)).eventually_forall_of_forall_eventually (x₀ := y)
-    (P := fun u w ↦ (u, w) ∈ P N → w ∈ U) fun w _ ↦ by
-      by_cases hw : w ∈ U
-      · filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds (hU.mem_nhds hw)]
-          with z hz _ using hz
-      · have hw' : (y, w) ∉ P N := fun h ↦ by
-          exact Set.disjoint_left.1 hN (mem_univ w) ⟨h, hw⟩
-        filter_upwards [(hcl N).isOpen_compl.mem_nhds hw'] with z hz h using (hz h).elim
-  filter_upwards [this] with u hu w using hu w (mem_univ w)
 
 /-- If the sets `⋂ N, P N` tracking the orbit of a point have entropy less than `log K` at a scale
 `δ`, there is `N` such that the points related to any `x` by `P N` follow, for some time
@@ -176,9 +151,9 @@ private theorem exists_forall_exists_segments (hT : Continuous T) {P : ℕ → S
       refine isOpen_iUnion fun z ↦ isOpen_const.inter ?_
       exact (finite_lt_nat m).isOpen_biInter fun k _ ↦
         isOpen_lt ((hT.iterate k).dist continuous_const) continuous_const
-    obtain ⟨N, hN⟩ := exists_eventually_forall_mem_of_antitone hP hcl hopen (y := y)
-      fun w hw ↦ by
-        obtain ⟨z, hz, hwz⟩ := hE hw
+    obtain ⟨N, hN⟩ := exists_eventually_preimage_prodMk_subset_of_directed hP.directed_ge hcl hopen
+      (y₀ := y) fun w hw ↦ by
+        obtain ⟨z, hz, hwz⟩ := hE (mem_iInter.1 hw)
         exact ⟨z, hz, fun k hk ↦ mem_dynEntourage.1 hwz k hk⟩
     refine ⟨N, m, hm₀, E, ?_, hN⟩
     rw [← hcard] at hm
@@ -221,7 +196,7 @@ private theorem exists_forall_hasCoding_mul_pow (hT : Continuous T) {A : ℕ →
     rcases le_or_gt n N with hn | hn
     · obtain ⟨ι, h, φ, hc, hφ⟩ := hC (A n x)
       exact ⟨ι, h, φ, hc.trans (le_mul_of_one_le_right' (one_le_pow₀ hK)),
-        fun a b hab k hk ↦ hφ a b hab k (hk.trans_le hn)⟩
+        fun a b hab ↦ dynEntourage_antitone T _ hn (hφ a b hab)⟩
     · obtain ⟨m, hm₀, hmN, E, hE, hw⟩ := hseg x
       obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le (hmN.trans hn.le)
       obtain ⟨ι, h, φ, hc, hφ⟩ := (hasCoding_of_forall_exists (hw _ hn.le)).comp
@@ -252,18 +227,16 @@ private theorem exists_forall_hasCoding_localStableSet (hT : Continuous T) {ε :
     (fun y ↦ by rw [hΦ]; exact hb y) (half_pos hδ)
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact ⟨1, one_pos, fun n x ↦ hX.elim x⟩
-  have hK : 1 ≤ EReal.exp b := by
-    rw [← EReal.exp_zero]
-    exact EReal.exp_monotone
-      ((coverEntropy_nonneg T ⟨x₀, mem_localStableSet_self hε⟩).trans (hb x₀).le)
+  have hK : 1 ≤ EReal.exp b := EReal.one_le_exp_iff.2
+    ((coverEntropy_nonneg T ⟨x₀, mem_localStableSet_self hε⟩).trans (hb x₀).le)
   exact exists_forall_hasCoding_mul_pow (A := fun n x ↦ {w | (x, w) ∈ P n}) hT
     (fun m n x w hw k hk ↦ by
       simpa only [← iterate_add_apply] using hw (k + m) (by omega)) hK hδ
     fun x ↦ (hN x).imp fun m ⟨hm₀, hm, E, hE, hw⟩ ↦
       ⟨hm₀, hm, E, hE, fun n hn w hwn ↦ hw w (hanti hn hwn)⟩
 
-/-- **Entropy at a fixed scale** (Bowen). For a continuous map `T` of a compact space, the
-topological entropy of a set `F` is at most its entropy at the entourage
+/-- **Entropy at a fixed scale** (Bowen). For a continuous map `T` of a compact space and
+`ε ≥ 0`, the topological entropy of a set `F` is at most its entropy at the entourage
 `{p | dist p.1 p.2 ≤ ε}` plus the supremum over `x` of the entropies of the sets
 `localStableSet T x ε` of points whose forward orbit stays within `ε` of that of `x`. -/
 theorem coverEntropy_le_coverEntropyEntourage_add_iSup (hT : Continuous T) (F : Set X) {ε : ℝ}
@@ -342,11 +315,9 @@ private theorem exists_forall_hasCoding_twoSided (f : X ≃ₜ X) {ε : ℝ} (h�
     (fun y ↦ by rw [hΓ]; exact hb y) (half_pos hδ)
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact ⟨0, 0, fun n x ↦ hX.elim x⟩
-  have hK : 1 ≤ EReal.exp b := by
-    rw [← EReal.exp_zero]
-    exact EReal.exp_monotone ((coverEntropy_nonneg f
-      (F := localStableSet f x₀ ε ∩ f.localUnstableSet x₀ ε)
-      ⟨x₀, mem_localStableSet_self hε, mem_localUnstableSet_self hε⟩).trans (hb x₀).le)
+  have hK : 1 ≤ EReal.exp b := EReal.one_le_exp_iff.2 ((coverEntropy_nonneg f
+    (F := localStableSet f x₀ ε ∩ f.localUnstableSet x₀ ε)
+    ⟨x₀, mem_localStableSet_self hε, mem_localUnstableSet_self hε⟩).trans (hb x₀).le)
   obtain ⟨C, -, hC⟩ := exists_forall_hasCoding_mul_pow (T := f) (K := EReal.exp b) (N := N)
     (A := fun n x ↦ {w | ∀ k : ℤ, -(N : ℤ) < k → k < n → dist ((f ^ k) x) ((f ^ k) w) ≤ ε})
     f.continuous
@@ -380,9 +351,7 @@ theorem coverEntropy_localStableSet_le_iSup (f : X ≃ₜ X) (x : X) (ε : ℝ) 
     (fun y ↦ (le_iSup (fun y ↦ coverEntropy f (localStableSet f y ε ∩ f.localUnstableSet y ε))
       y).trans_lt hb) hδ
   obtain ⟨C₀, -, hC₀⟩ := exists_forall_hasCoding f.continuous hδ N
-  have hK : 1 ≤ EReal.exp b := by
-    rw [← EReal.exp_zero]
-    exact EReal.exp_monotone (ha.trans hb.le)
+  have hK : 1 ≤ EReal.exp b := EReal.one_le_exp_iff.2 (ha.trans hb.le)
   -- after the time `N`, the forward orbits are close on both sides
   have hbound (n : ℕ) : (coverMincard f (localStableSet f x ε) {p | dist p.1 p.2 < δ} (N + n) :
       ℝ≥0∞) ≤ C₀ * C * EReal.exp b ^ (N + n) := by
