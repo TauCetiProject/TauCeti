@@ -243,8 +243,8 @@ private theorem IsStandard.exists_modular {P : ExactPairing X Y} (hP : P.IsStand
   refine ⟨dagger h, fun g ↦ ?_, fun g ↦ ?_⟩
   · rw [comp_whiskerRight, Category.assoc, ← coevaluation_comp_rightMate_assoc P P f,
       whisker_exchange_assoc, hη, comp_whiskerRight, Category.assoc]
-  · rw [P.isStandard_iff.1 hP, P.isStandard_iff.1 hP, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-      ← rightMate_comp_evaluation P P f, whisker_exchange_assoc, reassoc_of% hε,
+  · rw [P.isStandard_iff.1 hP, P.isStandard_iff.1 hP, MonoidalCategory.whiskerLeft_comp,
+      Category.assoc, ← rightMate_comp_evaluation P P f, whisker_exchange_assoc, reassoc_of% hε,
       MonoidalCategory.whiskerLeft_comp, Category.assoc]
 
 omit [MonoidalLinear ℂ C] in
@@ -316,7 +316,8 @@ theorem IsStandard.isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.IsS
     refine sub_eq_zero.1 (eq_zero_of_closure_add_closure_eq_zero (Y := Y) ?_)
     have h₃ (f : X ⟶ X) : η_ X Y ≫ ((a - b) ≫ f) ▷ Y ≫ dagger (η_ X Y) = 0 := by
       rw [Preadditive.sub_comp, sub_whiskerRight, Preadditive.sub_comp, Preadditive.comp_sub,
-        ← h₁, Q.isStandard_iff.1 hQ, h₂, hP.coevaluation_comp_whiskerRight_comp_dagger_comm f b, sub_self]
+        ← h₁, Q.isStandard_iff.1 hQ, h₂,
+        hP.coevaluation_comp_whiskerRight_comp_dagger_comm f b, sub_self]
     rw [hP.coevaluation_comp_whiskerRight_comp_dagger_comm (dagger (a - b)), h₃, add_zero]
   -- Hence the positive element `T T†` is its own inverse, so it is the identity.
   have hT : T.hom ≫ dagger T.hom = dagger T.inv ≫ T.inv := by rw [← ha, ← hb, hab]
