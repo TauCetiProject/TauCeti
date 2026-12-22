@@ -36,15 +36,12 @@ theorem exists_unique_normalized_shift (t : ℕ+) (r : ℝ)
     (hr0 : 0 ≤ r) (hr1 : r < 1)
     (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
     ∃! u : ℤ, (t : ℝ) * r = u ∧ 0 ≤ u ∧ u < t := by
-  obtain ⟨z, hzr⟩ :=
-    Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ) r h
-  refine ⟨z, ⟨hzr, ?_, ?_⟩, ?_⟩
-  -- Establish the residue bounds in ℝ using the exponential criterion, then transfer
-  -- them to ℤ with `exact_mod_cast`; the typed goals fix the coercion before rewriting.
-  · exact_mod_cast (show (0 : ℝ) ≤ z by rw [← hzr]; positivity)
-  · exact_mod_cast (show (z : ℝ) < t by rw [← hzr]; nlinarith [show (0 : ℝ) < t by positivity])
-  · intro y hy
-    exact_mod_cast hy.1.symm.trans hzr
+  obtain ⟨z, hzr, hz0, hz1⟩ :=
+    Complex.exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one t r hr0 hr1 h
+  refine ⟨z, ⟨hzr, hz0, hz1⟩, ?_⟩
+  intro y hy
+  -- Equality of the two real integer casts gives uniqueness of the integral residue.
+  exact_mod_cast hy.1.symm.trans hzr
 
 /-- The independently supplied congruence kernel forces the width-`w` monodromy to have
 order dividing `t` when its `t`-th power is `T^N`. -/
