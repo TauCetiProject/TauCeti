@@ -99,7 +99,7 @@ instance (f : R →+* S) : (mapFunctor P f).EssSurj where
     refine ⟨⟨Y.basis⟩, ⟨isoOfEquiv fun _ ↦ Equiv.refl _⟩⟩
 
 /-- An injective coefficient homomorphism makes base change faithful. -/
-theorem mapFunctorFaithful (f : R →+* S) (hf : Function.Injective f) :
+theorem mapFunctor_faithful_of_injective (f : R →+* S) (hf : Function.Injective f) :
     (mapFunctor P f).Faithful where
   map_injective h := by
     ext a i j
@@ -108,7 +108,7 @@ theorem mapFunctorFaithful (f : R →+* S) (hf : Function.Injective f) :
 /-- Base change is faithful exactly when the coefficient homomorphism is injective. -/
 theorem mapFunctor_faithful_iff (f : R →+* S) :
     (mapFunctor P f).Faithful ↔ Function.Injective f := by
-  refine ⟨fun h r s hrs ↦ ?_, mapFunctorFaithful P f⟩
+  refine ⟨fun h r s hrs ↦ ?_, mapFunctor_faithful_of_injective P f⟩
   let _ := h
   have heq : (mapFunctor P f).map (fun _ _ _ ↦ r : simple P N.unit ⟶ simple P N.unit) =
       (mapFunctor P f).map (fun _ _ _ ↦ s) := by
@@ -117,7 +117,7 @@ theorem mapFunctor_faithful_iff (f : R →+* S) :
   exact congr_apply ((mapFunctor P f).map_injective heq) N.unit default default
 
 /-- A surjective coefficient homomorphism makes base change full. -/
-theorem mapFunctorFull (f : R →+* S) (hf : Function.Surjective f) :
+theorem mapFunctor_full_of_surjective (f : R →+* S) (hf : Function.Surjective f) :
     (mapFunctor P f).Full where
   map_surjective g := by
     choose lift hlift using hf
@@ -126,7 +126,7 @@ theorem mapFunctorFull (f : R →+* S) (hf : Function.Surjective f) :
 /-- Base change is full exactly when the coefficient homomorphism is surjective. -/
 theorem mapFunctor_full_iff (f : R →+* S) :
     (mapFunctor P f).Full ↔ Function.Surjective f := by
-  refine ⟨fun h s ↦ ?_, mapFunctorFull P f⟩
+  refine ⟨fun h s ↦ ?_, mapFunctor_full_of_surjective P f⟩
   let _ := h
   obtain ⟨g, hg⟩ := (mapFunctor P f).map_surjective
     (X := simple P N.unit) (Y := simple P N.unit) (fun _ _ _ ↦ s)
@@ -137,8 +137,8 @@ theorem mapFunctor_full_iff (f : R →+* S) :
 /-- A ring isomorphism induces an equivalence of the underlying model categories. Its forward
 functor is the entrywise base change functor `mapFunctor P f.toRingHom`. -/
 def mapEquivalence (f : R ≃+* S) : Model P ≌ Model (P.map f.toRingHom) := by
-  letI := mapFunctorFaithful P f.toRingHom f.injective
-  letI := mapFunctorFull P f.toRingHom f.surjective
+  letI := mapFunctor_faithful_of_injective P f.toRingHom f.injective
+  letI := mapFunctor_full_of_surjective P f.toRingHom f.surjective
   letI : (mapFunctor P f.toRingHom).IsEquivalence := {}
   exact (mapFunctor P f.toRingHom).asEquivalence
 
