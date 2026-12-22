@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Range
+import TauCeti.LinearAlgebra.Span.Range
 
 /-!
 # F-crystals over a prism
@@ -77,7 +78,9 @@ to `A`-modules is faithful and reflects isomorphisms.
 * `TauCeti.Prismatic.FCrystal.OverPrism.frobenius_eq_zero_iff`: the Frobenius vanishes only when
   `L ⊗_A M` is zero.
 * `TauCeti.Prismatic.FCrystal.OverPrism.map_comp_linearization_hom_iff`: a module map intertwines
-  the linearizations exactly when it intertwines the Frobenii.
+  the linearizations exactly when it intertwines the Frobenii, so morphisms and isomorphisms can be
+  built from either square (`TauCeti.Prismatic.FCrystal.OverPrism.homMkOfFrobenius`,
+  `TauCeti.Prismatic.FCrystal.OverPrism.isoMkOfFrobenius`).
 * `TauCeti.Prismatic.FCrystal.OverPrism.isEffective_rankOne_iff`: the rank-one F-crystal with
   Frobenius `a ↦ u • (1 ⊗ φ a)` is effective exactly when `u` comes from `A`; in particular the
   unit F-crystal is effective (`TauCeti.Prismatic.FCrystal.OverPrism.isEffective_unit`).
@@ -213,12 +216,8 @@ theorem span_range_frobenius : Submodule.span L (Set.range M.frobenius) = ⊤ :=
 
 /-- The Frobenius of an F-crystal vanishes only when `L ⊗_A M` is zero. -/
 theorem frobenius_eq_zero_iff :
-    M.frobenius = 0 ↔ Subsingleton ((ModuleCat.extendScalars (algebraMap A L)).obj M.carrier) := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
-  have hbot : Submodule.span L (Set.range M.frobenius) = ⊥ :=
-    Submodule.span_eq_bot.mpr fun _ ⟨m, hm⟩ ↦ hm ▸ congrArg (· m) h
-  exact (Submodule.subsingleton_iff L).mp
-    (subsingleton_iff_bot_eq_top.mp (hbot.symm.trans M.span_range_frobenius))
+    M.frobenius = 0 ↔ Subsingleton ((ModuleCat.extendScalars (algebraMap A L)).obj M.carrier) :=
+  M.frobenius.eq_zero_iff_subsingleton_of_span_range_eq_top M.span_range_frobenius
 
 /-- An F-crystal is **effective** when its Frobenius has no poles: it takes values in the image of
 `M → L ⊗_A M`, `m ↦ 1 ⊗ m`. -/
@@ -288,7 +287,7 @@ variable {M N : OverPrism φ L}
 
 /-- The underlying module map of a morphism of F-crystals intertwines the linearized
 Frobenii: `φ_N ∘ (L ⊗ f) = (L ⊗ f) ∘ φ_M`. -/
-@[reassoc]
+@[reassoc (attr := simp, grind _=_)]
 theorem comm (f : M ⟶ N) :
     (ModuleCat.extendScalars ((algebraMap A L).comp φ)).map f.hom.hom ≫ N.linearization.hom =
       M.linearization.hom ≫ (ModuleCat.extendScalars (algebraMap A L)).map f.hom.hom :=
@@ -348,6 +347,20 @@ def isoMk (e : M.carrier ≅ N.carrier)
 
 @[simp] theorem isoMk_inv_hom_hom (e : M.carrier ≅ N.carrier) (h) :
     (isoMk e h).inv.hom.hom = e.inv :=
+  (rfl)
+
+/-- An isomorphism of F-crystals from a module isomorphism intertwining the Frobenii. -/
+def isoMkOfFrobenius (e : M.carrier ≅ N.carrier)
+    (h : ∀ m, (ModuleCat.extendScalars (algebraMap A L)).map e.hom (M.frobenius m) =
+      N.frobenius (e.hom m)) : M ≅ N :=
+  isoMk e ((map_comp_linearization_hom_iff e.hom).mpr h)
+
+@[simp] theorem isoMkOfFrobenius_hom_hom_hom (e : M.carrier ≅ N.carrier) (h) :
+    (isoMkOfFrobenius e h).hom.hom.hom = e.hom :=
+  (rfl)
+
+@[simp] theorem isoMkOfFrobenius_inv_hom_hom (e : M.carrier ≅ N.carrier) (h) :
+    (isoMkOfFrobenius e h).inv.hom.hom = e.inv :=
   (rfl)
 
 variable (φ L) in

@@ -88,17 +88,10 @@ private theorem oneTmul_mem_span_range_toOverPrismFrobenius (hE : IsUnit (algebr
   set P := Submodule.span L (Set.range (M.toOverPrismFrobenius L))
   obtain ⟨h, hM⟩ := M.exists_hasHeightLE
   -- `m ↦ 1 ⊗ m` carries the `S`-span of the image of `φ` into `P`.
-  have hspan (x : M) (hx : x ∈ Submodule.span S (Set.range M.frobenius)) :
-      ModuleCat.ExtendScalars.oneTmul (algebraMap S L) M.toModuleCat x ∈ P := by
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨y, rfl⟩ := hx
-      exact Submodule.subset_span ⟨y, rfl⟩
-    | zero => simp
-    | add x y _ _ hx hy => simpa using P.add_mem hx hy
-    | smul s x _ hx => simpa using P.smul_mem (algebraMap S L s) hx
-  have hm := hspan _ (LinearMap.hasHeightLE_iff.mp hM m)
-  rw [map_smulₛₗ, map_pow] at hm
+  have hm := Submodule.image_span_subset_span
+    (ModuleCat.ExtendScalars.oneTmul (algebraMap S L) M.toModuleCat) (Set.range M.frobenius)
+    ⟨_, LinearMap.hasHeightLE_iff.mp hM m, rfl⟩
+  rw [← Set.range_comp, map_smulₛₗ, map_pow] at hm
   exact (P.smul_mem_iff' (hE.pow h).unit).mp hm
 
 /-- The linearization `L ⊗_{S,σ} M → L ⊗_S M`, `s ⊗ m ↦ s • (1 ⊗ φ m)`, of the Frobenius of a
@@ -115,15 +108,12 @@ theorem bijective_linearization_toOverPrismFrobenius (hE : IsUnit (algebraMap S 
       Submodule.span_le]
     rintro _ ⟨m, rfl⟩
     exact oneTmul_mem_span_range_toOverPrismFrobenius hE M m
-  -- Source and target are free over `L` on the bases `1 ⊗ bᵢ`: precomposing `g` with the
-  -- identification of bases gives a surjective, hence injective, endomorphism of `L ⊗_S M`.
+  -- Source and target are free over `L` on the bases `1 ⊗ bᵢ`, so they are isomorphic, and a
+  -- surjective map between them is injective.
   let b := Module.Free.chooseBasis S M
-  let e := (ModuleCat.ExtendScalars.basis (algebraMap S L) b).equiv
-    (ModuleCat.ExtendScalars.basis ((algebraMap S L).comp σ) b) (Equiv.refl _)
-  have hinj := OrzechProperty.injective_of_surjective_endomorphism (g ∘ₗ e.toLinearMap)
-    (by simpa using hsurj.comp e.surjective)
-  refine ⟨fun x y hxy ↦ e.symm.injective (hinj ?_), hsurj⟩
-  simpa using hxy
+  let e := (ModuleCat.ExtendScalars.basis ((algebraMap S L).comp σ) b).equiv
+    (ModuleCat.ExtendScalars.basis (algebraMap S L) b) (Equiv.refl _)
+  exact OrzechProperty.bijective_of_surjective_of_injective e.toLinearMap g e.injective hsurj
 
 /-- The linearization `L ⊗_{S,σ} M → L ⊗_S M` of `m ↦ 1 ⊗ φ m` is an isomorphism when `E` is a
 unit of `L`. -/
