@@ -54,7 +54,7 @@ variable {V : Type*} (G : SimpleGraph V)
 
 /-- On a finite vertex type, `∑_{d ∣ m} d (P_d / d) = N_m` for `m ≠ 0`: the number of prime
 cycles of length `d` is `P_d / d`, and every closed non-backtracking walk of length `m` winds a
-prime cycle of length `d ∣ m`, starting at one of its `d` vertices. -/
+prime cycle of length `d ∣ m`, starting at one of its `d` positions. -/
 theorem sum_divisors_mul_primitiveCount_div [Finite V] {m : ℕ} (hm : m ≠ 0) :
     ∑ d ∈ m.divisors, (d : ℤ) * ((G.primitiveCount d / d : ℕ) : ℤ) =
       (G.closedNonBacktrackingCount m : ℤ) := by
