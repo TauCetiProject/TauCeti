@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Associated.EulerClass
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.RepresentationTheory.Compact.Commutative
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.VectorBundle.Associated.EulerClass.Weight
 
 /-!
 # Equivariant Euler classes of torus representations on the finite models
@@ -39,11 +43,18 @@ the iterated cup product `TopCat.degreeTwoCupMultilinear` of the weights
 (`TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_pi_characterLine`). It vanishes as
 soon as one weight is zero
 (`TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_pi_characterLine_eq_zero`): a
-coordinate on which the torus acts trivially carries a nowhere vanishing section. A
-finite-dimensional complex representation of `T` splits into
-weight lines (a splitting not constructed here), and for the isotropy representation at an
-isolated fixed point of a torus action these products of weights are the normal Euler classes that
-localization inverts.
+coordinate on which the torus acts trivially carries a nowhere vanishing section.
+
+Every finite-dimensional complex representation `V` of `T` on which `T` acts continuously splits
+into weight lines: it has a basis `b₀, …, b_r` on which `t` acts by `t • bⱼ = (∏ᵢ tᵢ ^ aʲᵢ) bⱼ` for
+integer weights `aʲ ∈ ℤ^ι` (`Representation.exists_basis_apply_eq_prod_zpow_smul_of_continuous`).
+So the equivariant Euler class of every such `V` is the product of its weights,
+`e(ETₙ ×_T V) = ∏ⱼ (∑ᵢ aʲᵢ uᵢ)`, computed from any weight basis
+(`TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_eq_degreeTwoCupMultilinear_of_basis`;
+for some integer weights,
+`TauCeti.ComplexProjectiveSpace.exists_complexEulerClass_torusModel_eq_degreeTwoCupMultilinear`).
+For the isotropy representation at an isolated fixed point of a torus action these products of
+weights are the normal Euler classes that localization inverts.
 
 Under the convention `x · t = t • x` the line of the coordinate character `t ↦ tᵢ` is the pulled
 back tautological line `pᵢ^* O(-1)`, so `uᵢ = -pᵢ^* h` for the positive hyperplane class
@@ -69,6 +80,11 @@ the pullback of the Euler class on the next one
   representation with weights `a⁰, …, aʳ` has Euler class `∏ⱼ (∑ᵢ aʲᵢ uᵢ)`.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_pi_characterLine_eq_zero`: it
   vanishes when one of the weights is zero.
+* `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_eq_degreeTwoCupMultilinear_of_basis`:
+  a representation with a weight basis of weights `a⁰, …, aʳ` has Euler class `∏ⱼ (∑ᵢ aʲᵢ uᵢ)`.
+* `TauCeti.ComplexProjectiveSpace.exists_complexEulerClass_torusModel_eq_degreeTwoCupMultilinear`:
+  every finite-dimensional complex representation of the torus has Euler class `∏ⱼ (∑ᵢ aʲᵢ uᵢ)`
+  for some integer weights `a⁰, …, aʳ`.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_eq_map_inclusion`: the Euler
   classes of a representation on the finite models are compatible with their inclusions.
 
@@ -145,6 +161,58 @@ theorem complexEulerClass_torusModel_eq_map_inclusion (hV : finrank ℂ V = r + 
           (AssociatedBundle (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι (n + 1))) V) hV) :=
   complexEulerClass_associatedBundle_eq_singularCohomologyMap _ _ _ torusModelInclusionFiber
     torusModelInclusionFiber_op_smul continuous_torusModelInclusionFiber hV
+
+/-- **The equivariant Euler class of a representation is the product of the weights of a weight
+basis.** On the finite torus model `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`, let `V` be a complex representation of
+the torus with a basis `b₀, …, b_r` on which `t` acts by `t • bⱼ = (∏ᵢ tᵢ ^ aʲᵢ) bⱼ`. Then
+`e(ETₙ ×_T V) = ∏ⱼ (∑ᵢ aʲᵢ pᵢ^* c)`, the iterated cup product of its weights. -/
+theorem complexEulerClass_torusModel_eq_degreeTwoCupMultilinear_of_basis [Fintype ι]
+    (b : Basis (Fin (r + 1)) ℂ V) (a : Fin (r + 1) → ι → ℤ)
+    (hb : ∀ (t : ι → sphere (0 : ℂ) 1) j, t • b j = (∏ i, (t i : ℂ) ^ a j i) • b j)
+    (hV : finrank ℂ V = r + 1) :
+    complexEulerClass V
+        (AssociatedBundle (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) V) hV =
+      (TopCat.of ((i : ι) → ComplexProjectiveSpace n)).degreeTwoCupMultilinear r fun j ↦
+        ∑ i, a j i • TopCat.singularCohomologyMap
+          (TopCat.ofHom (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i)) 2
+          (hopfLineFirstChernClass n) := by
+  -- The basis vector `bⱼ` has the weight of the character `∏ᵢ χᵢ ^ aʲᵢ`.
+  have hb' (t : ι → sphere (0 : ℂ) 1) (j : Fin (r + 1)) :
+      t • b j = ((∏ i, torusCoordinate i ^ a j i) t : ℂ) • b j := by
+    refine (hb t j).trans (congrArg (· • b j) ?_)
+    simp only [_root_.prod_apply, Circle.coe_prod, ContinuousMonoidHom.zpow_apply,
+      torusCoordinate_apply]
+    -- `torusCoordinate i t` is `t i` read in `Circle`, the unit sphere of `ℂ` by definition, so
+    -- its powers are those of `t i`.
+    exact Finset.prod_congr rfl fun i _ ↦ (Circle.coe_zpow _ _).symm
+  rw [PrincipalBundle.complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear_of_basis _ b
+    _ hb' hV]
+  simp only [characterFirstChernClass_torusModel_prod_zpow]
+
+/-- **The equivariant Euler class of a torus representation is a product of weights.** On the
+finite torus model `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`, every complex representation `V` of the torus of complex
+dimension `r + 1` on which the torus acts continuously has Euler class `∏ⱼ (∑ᵢ aʲᵢ pᵢ^* c)` for
+some integer weights `a⁰, …, aʳ ∈ ℤ^ι`. The proof takes for `a` the weights of a weight basis of
+`V`. -/
+theorem exists_complexEulerClass_torusModel_eq_degreeTwoCupMultilinear [Fintype ι]
+    (hV : finrank ℂ V = r + 1) :
+    ∃ a : Fin (r + 1) → ι → ℤ,
+      complexEulerClass V
+          (AssociatedBundle (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) V) hV =
+        (TopCat.of ((i : ι) → ComplexProjectiveSpace n)).degreeTwoCupMultilinear r fun j ↦
+          ∑ i, a j i • TopCat.singularCohomologyMap
+            (TopCat.ofHom (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i)) 2
+            (hopfLineFirstChernClass n) := by
+  -- `Circle` is the unit sphere of `ℂ` by definition, so the torus `ι → sphere (0 : ℂ) 1` is
+  -- `ι → Circle`.
+  obtain ⟨b, a, hb⟩ := Representation.exists_basis_apply_eq_prod_zpow_smul_of_continuous
+    (Representation.ofDistribMulAction ℂ (ι → sphere (0 : ℂ) 1) V)
+    fun f v ↦ (LinearMap.continuous_of_finiteDimensional f).comp
+      (show Continuous fun t : ι → sphere (0 : ℂ) 1 ↦ t • v from
+        continuous_id.smul continuous_const)
+  exact ⟨fun j ↦ a (finCongr hV.symm j),
+    complexEulerClass_torusModel_eq_degreeTwoCupMultilinear_of_basis (b.reindex (finCongr hV)) _
+      (fun t j ↦ by rw [Basis.reindex_apply]; exact hb t _) hV⟩
 
 end Representation
 

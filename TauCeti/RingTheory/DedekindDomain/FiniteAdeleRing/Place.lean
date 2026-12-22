@@ -103,6 +103,12 @@ def proj (v : HeightOneSpectrum R) : FiniteAdeleRing R K →A[K] v.adicCompletio
 theorem proj_apply (v : HeightOneSpectrum R) (a : FiniteAdeleRing R K) : proj K v a = a v :=
   (rfl)
 
+/-- The component at a finite place `v` of the diagonal image of `x ∈ K` in the finite adeles is
+the image of `x` in the completion at `v`. -/
+theorem algebraMap_apply_eq_algebraMap (x : K) (v : HeightOneSpectrum R) :
+    algebraMap K (FiniteAdeleRing R K) x v = algebraMap K (v.adicCompletion K) x :=
+  (proj K v).commutes x
+
 variable (K) in
 /-- The projection of integral finite adeles onto the integers of one completion. -/
 noncomputable def integralProj (v : HeightOneSpectrum R) :
@@ -436,6 +442,12 @@ theorem projectPlaces_projectPlaces_of_subset {S T : Set (HeightOneSpectrum R)} 
 theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)}
     (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
   rw [projectPlaces_projectPlaces_eq_inter, h.inter_eq, projectPlaces_empty]
+
+/-- An adelic vector is the sum of its projections onto `S` and onto the complement of `S`. -/
+@[simp]
+theorem projectPlaces_add_projectPlaces_compl (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S x + projectPlaces Sᶜ x = x := by
+  simp only [projectPlaces_eq_smul, ← one_sub_indicatorOne, smul_add_one_sub_smul]
 
 /-- Projection commutes with multiplication by a finite idele. -/
 @[simp]

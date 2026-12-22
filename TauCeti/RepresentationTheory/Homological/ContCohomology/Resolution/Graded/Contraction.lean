@@ -216,7 +216,7 @@ theorem coeffMap_gradedCohomologyClass [LocallyCompactSpace G] {Y : TopRep.{max 
     (F : M ⟶ M') (hF : LinearMap.IsHomogeneous F.hom.toLinearMap ℳ ℳ' 0) (hFd : d ≫ F = F ≫ d')
     (hι : ∀ x, F.hom (c.ι.hom x).val = (c'.ι.hom (b.hom x)).val)
     {n : ℕ} {z : M.V} (hz : z ∈ ℳ n) (hinv : ∀ g, M.ρ g z = z) (hdz : d.hom z = 0) :
-    TauCeti.ContinuousCohomology.coeffMap b n (c.gradedCohomologyClass z hz hinv hdz) =
+    (continuousCohomologyFunctor _ _ n).map b (c.gradedCohomologyClass z hz hinv hdz) =
       c'.gradedCohomologyClass (F.hom z)
         (by have h := hF.map_mem hz; rw [add_zero] at h; exact h)
         (fun g ↦ by rw [← hom_comm_apply, hinv])
@@ -251,7 +251,7 @@ theorem gradedCohomologyClass_map [LocallyCompactSpace G] {M' : TopRep.{max v w}
         (fun g ↦ by rw [← hom_comm_apply, hinv])
         (by rw [← comp_apply, ← hFd, comp_apply, hdz, map_zero]) =
       c.gradedCohomologyClass z hz hinv hdz := by
-  simpa [TauCeti.ContinuousCohomology.coeffMap_id] using
+  simpa [CategoryTheory.Functor.map_id] using
     (c.coeffMap_gradedCohomologyClass c' (𝟙 X) F hF hFd hι hz hinv hdz).symm
 
 /-- The class of a sum of homogeneous cocycles is the sum of their classes. -/
@@ -320,9 +320,9 @@ theorem coeffMap_gradedCohomologyClass_degreeCast {Y : TopRep.{max v w} k G} (b 
     {n n' : ℕ} (h : n = n') {z z' : M.V} (hzz : z' = z) (hz : z ∈ ℳ n) (hz' : z' ∈ ℳ n')
     (hinv : ∀ g, M.ρ g z = z) (hinv' : ∀ g, M.ρ g z' = z') (hdz : d.hom z = 0)
     (hdz' : d.hom z' = 0) :
-    TauCeti.ContinuousCohomology.coeffMap b n' (c.gradedCohomologyClass z' hz' hinv' hdz') =
+    (continuousCohomologyFunctor _ _ n').map b (c.gradedCohomologyClass z' hz' hinv' hdz') =
       (TauCeti.ContinuousCohomology.degreeCast Y h).hom
-        (TauCeti.ContinuousCohomology.coeffMap b n (c.gradedCohomologyClass z hz hinv hdz)) := by
+        ((continuousCohomologyFunctor _ _ n).map b (c.gradedCohomologyClass z hz hinv hdz)) := by
   subst h hzz
   simp
 

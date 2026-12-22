@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.PrModule
-public import TauCeti.NumberTheory.NewtonPolygon.Preparation
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.Splitting
+public import TauCeti.NumberTheory.NewtonPolygon.Factorization
+public import TauCeti.NumberTheory.NewtonPolygon.Preparation
+import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Reverse.Coprime
 import TauCeti.Analysis.Normed.Operator.Nonarchimedean.PrModule.Coprime
-import TauCeti.NumberTheory.NewtonPolygon.Factorization
+import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.Product
+import TauCeti.RingTheory.PowerSeries.Entire.Coprime
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
@@ -41,7 +46,8 @@ subspaces are nested: `M_(≤h) ⊆ M_(≤h')` whenever `h ≤ h'`, because the 
 smaller radius divides the one at the larger radius. Each slope `σ ≤ h` also has its own summand
 inside `M_(≤h)`: the slope-`σ` factor `g` of the pure slope factorisation of `Q_(≤h)` is coprime to
 its cofactor in `H_u`, and the Riesz–Coleman summand `ker g*(u)` has dimension the multiplicity of
-`σ`.
+`σ`. These summands form a direct sum equal to `M_(≤h)`, and their projectors add up to the
+finite-slope projector.
 
 **Invariant summands.** Conversely, let `u` be upper triangular for a bounded splitting
 `M = F ⊕ N` with `F` finite-dimensional, so that `H_u = Q * S` with `Q = det (1 - T u|_F)`
@@ -65,6 +71,8 @@ nilpotent does not change the Fredholm series.
   `dim M_(≤h) = N_h`.
 * `ContinuousLinearMap.IsPrCompact.range_le_range_of_le`: the finite-slope summands increase with
   the cutoff.
+* `ContinuousLinearMap.IsPrCompact.exists_isRieszColemanProjection_of_isPureSlopeFactorization`:
+  the pure-slope decomposition of the summand for any coprime polynomial factor of `H_u`.
 * `ContinuousLinearMap.IsPrCompact.exists_isRieszColemanProjection_pureSlope`: the summand of a
   single slope `σ ≤ h`, of dimension its multiplicity, inside the finite-slope summand at `h`.
 * `ContinuousLinearMap.IsPrCompact.isEntirePreparation_of_split`: a slope-separated invariant
@@ -132,6 +140,54 @@ variable {K M : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Comple
   (v : AddValuation K (WithTop ℝ)) {b : ℝ} (hb : 1 < b)
   (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀))
   [SeminormedAddCommGroup M] [Module K M] [IsBoundedSMul K M] {u : M →L[K] M}
+
+/-- **Direct sum of the pure-slope summands.** Suppose `H_u = Q * S` with `Q` polynomial,
+`S` entire and the two coprime among entire series. For a pure slope factorisation `g` of `Q`,
+the Riesz–Coleman projectors for the factors are orthogonal. Their ranges form a direct sum in `M`,
+of dimensions the multiplicities in `Q`. The sum over the distinct slopes of `Q` recovers
+the projector for `Q` and the corresponding subspaces span its range.
+
+At a cutoff `h`, take the preparation from
+`IsPrCompact.exists_isRieszColemanProjection_finiteSlope` and the factors from
+`Polynomial.exists_isPureSlopeFactorization`. Slopes absent from `Q` have factor `1`
+and projector zero, including every slope when the cutoff space is zero.
+
+This decomposition extends the cutoff case proposed by @jizhi-de-jichi in
+[PR #46711](https://github.com/TauCetiProject/TauCeti/pull/46711). -/
+theorem IsPrCompact.exists_isRieszColemanProjection_of_isPureSlopeFactorization
+    (hu : u.IsPrCompact) {Q : K[X]} {S : K⟦X⟧} {g : ℝ → K[X]}
+    (hS : S.IsEntire) (hQS : u.charPowerSeries = (Q : K⟦X⟧) * S)
+    (hcop : IsCoprime (IsEntire.polynomialHom Q) ⟨S, IsEntire.mem_subring.mpr hS⟩)
+    (hg : Q.IsPureSlopeFactorization v g) :
+    ∃ e : ℝ → M →L[K] M,
+      (∀ σ, IsRieszColemanProjection u (g σ) (e σ)) ∧
+      (∀ σ, Module.finrank K (e σ).range = (Q.newtonSlopes v).count σ) ∧
+      OrthogonalIdempotents e ∧ iSupIndep (fun σ ↦ (e σ).range) ∧
+      ∀ E, IsRieszColemanProjection u Q E →
+        (∑ σ ∈ (Q.newtonSlopes v).toFinset, e σ) = E ∧
+        (⨆ σ ∈ (Q.newtonSlopes v).toFinset, (e σ).range) = E.range := by
+  have hv₀ : ∀ x, v x = ⊤ → x = 0 := fun _ ↦ v.top_iff.mp
+  have hex (σ : ℝ) : ∃ F, IsRieszColemanProjection u (g σ) F ∧
+      Module.finrank K F.range = (Q.newtonSlopes v).count σ := by
+    obtain ⟨a, hga, hgaQ⟩ := hg.exists_isCoprime_mul_eq σ
+    have haS := (PowerSeries.isEntire_coe a).mul hS
+    have hcopσ := hS.isCoprime_of_isCoprime_mul_eq hcop hga hgaQ
+    have hH : u.charPowerSeries = (g σ : K⟦X⟧) * ((a : K⟦X⟧) * S) := by
+      rw [hQS, ← hgaQ, Polynomial.coe_mul, mul_assoc]
+    obtain ⟨F, hF⟩ := hu.exists_isRieszColemanProjection
+      (leadingCoeff_ne_zero.mpr (hg.apply_ne_zero σ)).isUnit haS hH hcopσ
+    refine ⟨F, hF, ?_⟩
+    rw [hF.finrank_range_of_isPrCompact hu haS hH hcopσ, hg.natDegree_apply hv₀]
+  choose e he hdim using hex
+  have hrev : Pairwise fun σ τ ↦ IsCoprime (g σ).reverse (g τ).reverse :=
+    fun _ _ h ↦ (hg.pairwise_isCoprime h).isRelPrime.reverse.isCoprime
+  have hprod : ∏ σ ∈ (Q.newtonSlopes v).toFinset, (g σ).reverse = Q.reverse := by
+    rw [← Polynomial.reverse_prod_of_domain, hg.prod_toFinset_eq hv₀]
+  refine ⟨e, he, hdim, ⟨fun σ ↦ (he σ).toIsSpectralProjection.isIdempotentElem, ?_⟩,
+    IsRieszColemanProjection.iSupIndep_range he hrev, fun E hE ↦ ?_⟩
+  · exact fun σ τ h ↦ (he σ).mul_eq_zero_of_isCoprime (he τ) (hrev h)
+  · exact ⟨hE.sum_eq_of_prod_reverse_eq (fun σ _ ↦ he σ) (hrev.set_pairwise _) hprod,
+      hE.iSup_range_eq_of_prod_reverse_eq (fun σ _ ↦ he σ) (hrev.set_pairwise _) hprod⟩
 
 include hb hv
 
@@ -208,23 +264,18 @@ theorem IsPrCompact.exists_isRieszColemanProjection_pureSlope (hu : u.IsPrCompac
       ∀ E' : M →L[K] M, IsRieszColemanProjection u Q E' → E.range ≤ E'.range := by
   have hN := hu.isMulDistinguished_finsum_newtonSlopeMultiplicity v hb hv h
   have hc : 0 < b ^ h := Real.rpow_pos_of_pos (zero_lt_one.trans hb) h
-  -- Split off the slope-`σ` factor `g σ` of `Q` together with a coprime cofactor `c`.
   obtain ⟨g, hg⟩ := Polynomial.exists_isPureSlopeFactorization v hb hv hQS.coeff_zero_eq_one
-  obtain ⟨c, hgc, hgcQ⟩ := hg.exists_isCoprime_mul_eq σ
-  have hdeg : (g σ).natDegree = u.charPowerSeries.newtonSlopeMultiplicity v σ := by
-    rw [hg.natDegree_apply (fun _ ↦ v.top_iff.mp), ← Polynomial.newtonSlopeMultiplicity_coe,
-      hQS.newtonSlopeMultiplicity_left v hb hv hN.toIsDistinguished]
-    simp [hσh]
-  have hlc : IsUnit (g σ).leadingCoeff :=
-    isUnit_iff_ne_zero.mpr (leadingCoeff_ne_zero.mpr (hg.apply_ne_zero σ))
-  have hcS : ((c : K⟦X⟧) * S).IsEntire := (PowerSeries.isEntire_coe c).mul hQS.isEntire
-  have hH : u.charPowerSeries = (g σ : K⟦X⟧) * ((c : K⟦X⟧) * S) := by
-    rw [hQS.eq_mul, ← hgcQ, Polynomial.coe_mul, mul_assoc]
-  have hcop := hQS.isCoprime_of_isCoprime_mul_eq hN hc hgc hgcQ
-  obtain ⟨E, hE⟩ := hu.exists_isRieszColemanProjection hlc hcS hH hcop
-  refine ⟨g σ, E, hg.coeff_zero σ, hg.newtonSlopes_eq σ, hdeg, ⟨c, hgcQ.symm⟩, hE, ?_,
-    fun E' hE' ↦ hE.range_le_range_of_dvd hE' hlc ⟨c, hgcQ.symm⟩⟩
-  rw [hE.finrank_range_of_isPrCompact hu hcS hH hcop, hdeg]
+  obtain ⟨e, he, hdim, -⟩ :=
+    hu.exists_isRieszColemanProjection_of_isPureSlopeFactorization v hQS.isEntire hQS.eq_mul
+      (hQS.isCoprime hN hc) hg
+  have hcount : (Q.newtonSlopes v).count σ = u.charPowerSeries.newtonSlopeMultiplicity v σ := by
+    rw [← Polynomial.newtonSlopeMultiplicity_coe,
+      hQS.newtonSlopeMultiplicity_left v hb hv hN.toIsDistinguished, ite_eq_left hσh]
+  refine ⟨g σ, e σ, hg.coeff_zero σ, hg.newtonSlopes_eq σ,
+    (hg.natDegree_apply (fun _ ↦ v.top_iff.mp) σ).trans hcount, hg.dvd σ, he σ,
+    (hdim σ).trans hcount, fun E' hE' ↦ ?_⟩
+  exact (he σ).range_le_range_of_dvd hE' (leadingCoeff_ne_zero.mpr (hg.apply_ne_zero σ)).isUnit
+    (hg.dvd σ)
 
 section Summand
 

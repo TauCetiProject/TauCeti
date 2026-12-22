@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Support
-public import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Compactly supported de Rham cohomology
@@ -538,10 +537,7 @@ theorem subsingleton_compactlySupportedDeRhamCohomology_of_finrank_lt [FiniteDim
     Subsingleton (compactlySupportedDeRhamCohomology I M k) := by
   refine subsingleton_of_forall_eq 0 fun c ↦ ?_
   obtain ⟨φ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I k c
-  -- Each tangent space `TangentSpace I x` is the model space `E`.
-  have hφ : φ = 0 := Subtype.ext <| Subtype.ext <| funext fun x ↦
-    ContinuousAlternatingMap.eq_zero_of_finrank_lt _ (by rw [Fintype.card_fin]; exact hk)
-  rw [hφ, map_zero]
+  rw [show φ = 0 from Subtype.ext (SmoothForm.eq_zero_of_finrank_lt hk _), map_zero]
 
 end Complex
 

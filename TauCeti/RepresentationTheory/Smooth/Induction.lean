@@ -50,6 +50,8 @@ function supported on `H * K` with value `σ h v` on `h * K`.
 * `TauCeti.SmoothRep.resIndHomEquiv_apply_hom_hom_apply_val_val` and
   `TauCeti.SmoothRep.resIndHomEquiv_symm_apply`: the two directions of Frobenius reciprocity,
   `f ↦ (v ↦ (g ↦ f (π g v)))` and composition with evaluation at `1`.
+* `TauCeti.SmoothRep.hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one`: a morphism to
+  `Ind_H^G σ` is determined by its values at `1`.
 * `TauCeti.SmoothRep.resIndHomEquiv_symm_comp` and `TauCeti.SmoothRep.resIndHomEquiv_comp`:
   naturality of Frobenius reciprocity in `π` and in `σ`.
 * `TauCeti.SmoothRep.eq_bot_of_forall_mem_indEvalOne_eq_zero`: evaluation at `1` vanishes on no
@@ -144,6 +146,13 @@ theorem indFunctor_map_hom_hom_apply_val_val {X Y : SmoothRep.{max v w} A H} (f 
 theorem indFunctor_obj_ρ_apply_val_val (X : SmoothRep.{max v w} A H) (g : G)
     (f : ((indFunctor A H).obj X).obj) (x : G) :
     ((((indFunctor A H).obj X).obj.ρ g) f).val.val x = f.val.val (x * g) := (rfl)
+
+/-- A morphism `φ` to a smooth induction is determined by its values at `1`: the value of `φ x` at
+`g` is the value of `φ (π g x)` at `1`. -/
+theorem hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} (φ : X ⟶ (indFunctor A H).obj Y) (x : X.obj) (g : G) :
+    (φ.hom.hom x).val.val g = (φ.hom.hom (X.obj.ρ g x)).val.val 1 := by
+  rw [Rep.hom_comm_apply, indFunctor_obj_ρ_apply_val_val, one_mul]
 
 /-- Two vectors of `Ind_H^G σ` are equal if they are equal as functions on `G`. -/
 @[ext]
@@ -312,6 +321,13 @@ theorem resIndAdjunction_counit_app_hom (Y : SmoothRep.{max v w} A H) :
   rw [← Adjunction.homEquiv_symm_id]
   ext x
   exact resIndHomEquiv_symm_apply_hom_apply (𝟙 _) x
+
+/-- The counit of `resIndAdjunction` sends `f` to `f 1`. -/
+theorem resIndAdjunction_counit_app_hom_hom_apply (Y : SmoothRep.{max v w} A H)
+    (f : ((indFunctor A H).obj Y).obj) :
+    ((resIndAdjunction A H).counit.app Y).hom.hom f = f.val.val 1 := by
+  rw [resIndAdjunction_counit_app_hom]
+  exact indEvalOne_hom_apply Y f
 
 end Frobenius
 

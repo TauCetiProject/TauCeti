@@ -99,7 +99,8 @@ theorem injective_sumElim_mixed {ι : Type*} {z : ι → X} (inj : (Sum.elim x z
     (Sum.elim (Sum.elim (Sum.elim (mixedFst x) (mixedSnd x)) z) (mixedSq x)).Injective := by
   obtain ⟨hx, hz, hxz⟩ := Sum.elim_injective.1 inj
   rintro (((i | i) | j) | k) (((i' | i') | j') | k') h <;>
-    simp [hx.eq_iff, hz.eq_iff, Fin.ext_iff, hxz, fun a b => (hxz a b).symm] at h ⊢ <;> lia
+    simp [hx.eq_iff, hz.eq_iff, Fin.ext_iff, hxz, fun a b => (hxz a b).symm] at h ⊢ <;>
+    lia -filterFacts
 
 end Vars
 

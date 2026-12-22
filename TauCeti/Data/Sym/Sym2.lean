@@ -90,6 +90,16 @@ theorem card_filter_eq_of_mk_eq [DecidableEq α] [DecidableEq β] {f : α → β
   rcases eq_iff.mp h with ⟨h₀, h₁⟩ | ⟨h₀, h₁⟩ <;>
     simp [Finset.card_filter, Fin.sum_univ_two, h₀, h₁, hf.eq_iff, add_comm, -Finset.sum_boole]
 
+/-- Two unordered pairs containing a common element `v` are equal if and only if their other
+endpoints are equal. -/
+theorem other_eq_other_iff {v : α} {z z' : Sym2 α} (hz : v ∈ z) (hz' : v ∈ z') :
+    Sym2.Mem.other hz = Sym2.Mem.other hz' ↔ z = z' := by
+  constructor
+  · intro h
+    rw [(Sym2.other_spec hz).symm, (Sym2.other_spec hz').symm, h]
+  · rintro rfl
+    rfl
+
 end Sym2
 
 namespace Set

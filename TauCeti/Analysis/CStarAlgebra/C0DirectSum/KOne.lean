@@ -97,7 +97,7 @@ theorem eq_one_of_forall_map_c0SumEval_eq_one {x : UnitizationKOne ℂ (lp.c0Sum
 @[simp] theorem map_c0SumEval_map_c0SumSingle_of_ne {i j : ι} (h : i ≠ j)
     (y : UnitizationKOne ℂ (A i)) : map (lp.c0SumEval A j) (map (lp.c0SumSingle A i) y) = 1 := by
   rw [← MonoidHom.comp_apply, ← map_comp, lp.c0SumEval_comp_c0SumSingle_of_ne h,
-    map_zero_eq_one, MonoidHom.one_apply]
+    map_zero_eq_one, one_apply]
 
 end UnitizationKOne
 

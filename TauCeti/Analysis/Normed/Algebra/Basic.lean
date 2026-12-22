@@ -42,6 +42,11 @@ theorem norm_algebraMap_le_norm_one_mul {R A : Type*} [SeminormedCommRing R]
   rw [Algebra.algebraMap_eq_smul_one, mul_comm]
   exact norm_smul_le a (1 : A)
 
+/-- The structure map of a seminormed algebra with a contractive scalar action is bounded. -/
+theorem isBounded_algebraMap {R A : Type*} [SeminormedCommRing R] [SeminormedRing A]
+    [Algebra R A] [IsBoundedSMul R A] : (algebraMap R A).IsBounded :=
+  exists_pos_bound_of_bound ‖(1 : A)‖ (f := algebraMap R A) norm_algebraMap_le_norm_one_mul
+
 /-- In a seminormed `R`-algebra `A` with a contractive scalar action and `‖(1 : A)‖ ≤ 1`, the
 structure map is contractive: `‖algebraMap R A a‖ ≤ ‖a‖`. -/
 theorem norm_algebraMap_le_of_norm_one_le_one {R A : Type*} [SeminormedCommRing R]

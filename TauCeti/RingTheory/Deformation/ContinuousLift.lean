@@ -300,6 +300,12 @@ theorem truncation_apply (ρ : ContinuousLift ρbar A) (m : ℕ) (g : G) (i j : 
     ρ.truncation m g i j = Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)) (ρ g i j) :=
   (rfl)
 
+/-- Reduction of a continuous lift is entrywise reduction of its matrices. -/
+theorem truncation_apply_eq_map (ρ : ContinuousLift ρbar A) (m : ℕ) (g : G) :
+    ρ.truncation m g = GeneralLinearGroup.map
+      (Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.obj.left ^ (m + 1))) (ρ g) :=
+  GeneralLinearGroup.ext fun i j ↦ truncation_apply ρ m g i j
+
 /-- The truncations of a continuous lift are compatible with the transition morphisms between the
 truncations of `A`. -/
 @[simp]

@@ -196,8 +196,12 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_finsetSum` — a product of finite sums of measures is the sum of the
   products of the summands;
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
+* `MeasureTheory.Measure.pi_dirac` — a finite product of Dirac measures is the Dirac measure at
+  the tuple of points;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
+* `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
+  with no σ-finiteness assumption;
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
   to a box with measurable sides is the product of the restrictions, with no σ-finiteness
   assumption;
@@ -208,6 +212,10 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   the product volumes;
 * `MeasureTheory.volume_preserving_sumFinOne` — combining two scalar coordinates and an `ι`-indexed
   vector into a function on `Fin 1 ⊕ ι ⊕ Fin 1` preserves `volume`.
+* `MeasureTheory.measurePreserving_piOptionEquivProd_symm`,
+  `MeasureTheory.measurePreserving_piOptionEquivProd_symm_restrict_pi` — adjoining the coordinate
+  at `none` carries `Measure.pi (μ ∘ some) ⊗ μ none` to `Measure.pi μ`, also for the restrictions
+  to boxes.
 
 ## Implementation
 
@@ -948,6 +956,16 @@ theorem pi_smul {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   refine pi_eq fun s _ ↦ ?_
   simp only [pi_pi, coe_nnreal_smul_apply, Finset.prod_mul_distrib, ENNReal.ofNNReal_finsetProd]
 
+/-- The finite product of Dirac measures at `a i` is the Dirac measure at `a`. -/
+@[simp]
+theorem pi_dirac {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (a : ∀ i, α i) :
+    (Measure.pi fun i ↦ Measure.dirac (a i)) = Measure.dirac a := by
+  refine pi_eq fun s hs ↦ ?_
+  classical
+  simp [dirac_apply' _ (.univ_pi hs), fun i ↦ dirac_apply' (a i) (hs i), Set.indicator,
+    Finset.prod_boole]
+
 /-- **Monotonicity of a product measure in its factors.** If `μ i ≤ ν i` for every `i`, then
 `Measure.pi μ ≤ Measure.pi ν`, for arbitrary factors: both sides come from Mathlib's outer
 measure `MeasureTheory.OuterMeasure.pi`, the largest outer measure bounded on boxes by the
@@ -959,6 +977,15 @@ theorem pi_mono {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hs, toMeasure_apply _ _ hs]
   refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) s
   exact (OuterMeasure.pi_pi_le _ t).trans (Finset.prod_le_prod fun i _ ↦ h i (t i))
+
+/-- **A product measure with a zero factor is zero.** If one factor `μ k` of a finite product
+measure vanishes, then so does `Measure.pi μ`, for arbitrary factors. -/
+theorem pi_eq_zero_of_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} {k : ι} (hk : μ k = 0) :
+    Measure.pi μ = 0 := by
+  rw [← measure_univ_eq_zero, ← Set.pi_univ univ]
+  refine le_antisymm ((pi_pi_le _ _).trans_eq ?_) bot_le
+  exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])
 
 /-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
 the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the
@@ -1062,5 +1089,31 @@ theorem volume_measurePreserving_sumElim_comp_symm {A η B κ : Type*} [MeasureS
     MeasurePreserving (fun p : (η → A) × (B → A) ↦ Sum.elim p.1 p.2 ∘ e.symm)
       ((volume : Measure (η → A)).prod (volume : Measure (B → A))) volume :=
   measurePreserving_sumElim_comp_symm (fun _ ↦ volume) e
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+variable {ι : Type*} [Fintype ι] {β : Option ι → Type*} [∀ i, MeasurableSpace (β i)]
+
+/-- Adjoining the coordinate at `none` carries the product of `Measure.pi fun i ↦ μ (some i)` and
+`μ none` to the product measure `Measure.pi μ`. -/
+theorem measurePreserving_piOptionEquivProd_symm (μ : ∀ i, Measure (β i))
+    [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (MeasurableEquiv.piOptionEquivProd β).symm
+      ((Measure.pi fun i ↦ μ (some i)).prod (μ none)) (Measure.pi μ) :=
+  ⟨(MeasurableEquiv.piOptionEquivProd β).symm.measurable, Measure.pi_map_piOptionEquivProd μ⟩
+
+/-- Adjoining the coordinate at `none` carries the product of the restrictions of
+`Measure.pi fun i ↦ μ (some i)` and of `μ none` to the sides of a box to the restriction of
+`Measure.pi μ` to the box. -/
+theorem measurePreserving_piOptionEquivProd_symm_restrict_pi (μ : ∀ i, Measure (β i))
+    [∀ i, SigmaFinite (μ i)] (s : ∀ i, Set (β i)) :
+    MeasurePreserving (MeasurableEquiv.piOptionEquivProd β).symm
+      (((Measure.pi fun i ↦ μ (some i)).restrict (Set.univ.pi fun i ↦ s (some i))).prod
+        ((μ none).restrict (s none)))
+      ((Measure.pi μ).restrict (Set.univ.pi s)) := by
+  rw [Measure.restrict_pi_pi, Measure.restrict_pi_pi]
+  exact measurePreserving_piOptionEquivProd_symm fun i ↦ (μ i).restrict (s i)
 
 end MeasureTheory

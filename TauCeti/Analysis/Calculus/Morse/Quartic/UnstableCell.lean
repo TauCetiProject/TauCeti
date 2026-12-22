@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Basic
 public import TauCeti.Topology.Compactification.SeparationMatrix
+public import TauCeti.Topology.Compactification.SeparationMatrix.Polytope
 
 /-!
 # The compactified unstable cell of the Euclidean quartic
@@ -67,7 +68,13 @@ fibre homeomorphism and the extended separation matrices on at most two indices
 (`TauCeti.IsSeparationMatrix.eq_zero`, `TauCeti.isSeparationMatrixHomeomorphEReal`). So the
 compactified cell is the square with its four vertices replaced by intervals, as in the octagon of
 the vertex-truncated square; the endpoints `±∞` of such an interval are the two twice-broken
-half-trajectories through the midpoints of the adjacent edges. This file does not construct corner
+half-trajectories through the midpoints of the adjacent edges. In any dimension, the fibre over
+a point of the cube with at most three coordinates at `±1` is the separation polytope of these
+coordinates (`TauCeti.quarticCompactifiedCellFiberHomeomorphSeparationPolytope`,
+`TauCeti.isSeparationMatrixHomeomorphSeparationPolytope`): for the cube `[-1, 1]³` it is a point
+over the open faces of dimension two and three, a segment over the open edges, and a hexagon
+over each of the eight vertices, whose six edges are the once-broken and whose six vertices the
+twice-broken trajectories from the origin to the vertex. This file does not construct corner
 charts of the compactified cell or its stratification by chains of critical points, whose
 combinatorics is `TauCeti.Analysis.Calculus.Morse.Quartic.Faces`.
 
@@ -79,6 +86,8 @@ combinatorics is `TauCeti.Analysis.Calculus.Morse.Quartic.Faces`.
   times.
 * `TauCeti.quarticCompactifiedCell`: the compactified unstable cell of the origin.
 * `TauCeti.quarticCompactifiedCellFiberHomeomorph`: its fibre over a point of the cube.
+* `TauCeti.quarticCompactifiedCellFiberHomeomorphSeparationPolytope`: its fibre over a point of
+  the cube with at most three coordinates at `±1`, as a polytope.
 
 ## Main results
 
@@ -123,6 +132,13 @@ def quarticCellTime (x : ℝ) : ℝ := -Real.log (1 - x ^ 2) / 2
 
 theorem quarticCellTime_apply (x : ℝ) : quarticCellTime x = -Real.log (1 - x ^ 2) / 2 :=
   (rfl)
+
+/-- In the open interval, `e^{2 ψ(x)} = 1 / (1 - x²)` for the arrival time `ψ`. -/
+theorem exp_quarticCellTime_sq {x : ℝ} (hx : |x| < 1) :
+    Real.exp (quarticCellTime x) ^ 2 = (1 - x ^ 2)⁻¹ := by
+  have h : 0 < 1 - x ^ 2 := by nlinarith [abs_nonneg x, sq_abs x]
+  rw [← Real.exp_natCast_mul, quarticCellTime_apply, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero,
+    Real.exp_neg, Real.exp_log h]
 
 @[simp]
 theorem quarticCellTime_neg (x : ℝ) : quarticCellTime (-x) = quarticCellTime x := by
@@ -318,6 +334,12 @@ private theorem of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι �
 theorem mem_Icc_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι → EReal}
     (h : (y, D) ∈ quarticCompactifiedCell ι) : y ∈ Icc (-1) 1 :=
   (of_mem_quarticCompactifiedCell h).1
+
+/-- The coordinates of a point of the compactified unstable cell lie in `[-1, 1]`. -/
+theorem abs_le_one_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι → EReal}
+    (h : (y, D) ∈ quarticCompactifiedCell ι) (k : ι) : |y k| ≤ 1 :=
+  have hy := mem_Icc_of_mem_quarticCompactifiedCell h
+  abs_le.2 ⟨hy.1 k, hy.2 k⟩
 
 /-- At a point `(y, D)` of the compactified unstable cell, the entries of `D` between coordinates
 not both at `±1` are differences of extended arrival times. -/
@@ -622,5 +644,32 @@ theorem quarticCompactifiedCellFiberHomeomorphEReal_apply {y : ι → ℝ}
   have := finite_of_forall_abs_eq_one_iff hA
   rw [quarticCompactifiedCellFiberHomeomorphEReal, Homeomorph.trans_apply,
     isSeparationMatrixHomeomorphEReal_apply, quarticCompactifiedCellFiberHomeomorph_apply_coe]
+
+/-- **The fibres of the compactified unstable cell over points with at most three coordinates
+at `±1`.** Over such a point `y` of the cube, the separation polytope map of the entries between
+the coordinates at `±1` is a homeomorphism from the fibre of the compactified unstable cell onto
+the separation polytope of these coordinates. Over a vertex of `[-1, 1]³` this is the hexagon
+`∑ i, x i = 0`, `|x i| ≤ 1` (`TauCeti.mem_separationPolytope_iff_forall_abs_le_one`), whose edges
+are the trajectories broken once and whose vertices are those broken twice. -/
+def quarticCompactifiedCellFiberHomeomorphSeparationPolytope {y : ι → ℝ}
+    [Fintype {i // |y i| = 1}] (hy3 : Fintype.card {i // |y i| = 1} ≤ 3)
+    (hy : y ∈ Icc (-1) 1) :
+    {D : ι → ι → EReal // (y, D) ∈ quarticCompactifiedCell ι} ≃ₜ
+      separationPolytope {i // |y i| = 1} :=
+  (quarticCompactifiedCellFiberHomeomorph hy).trans
+    (isSeparationMatrixHomeomorphSeparationPolytope hy3)
+
+@[simp]
+theorem quarticCompactifiedCellFiberHomeomorphSeparationPolytope_apply_coe {y : ι → ℝ}
+    [Fintype {i // |y i| = 1}] (hy3 : Fintype.card {i // |y i| = 1} ≤ 3)
+    (hy : y ∈ Icc (-1) 1)
+    (D : {D : ι → ι → EReal // (y, D) ∈ quarticCompactifiedCell ι}) :
+    (quarticCompactifiedCellFiberHomeomorphSeparationPolytope hy3 hy D :
+        {i // |y i| = 1} → ℝ) =
+      separationPolytopeMap fun i j : {i // |y i| = 1} ↦ D.val i j := by
+  rw [quarticCompactifiedCellFiberHomeomorphSeparationPolytope, Homeomorph.trans_apply,
+    isSeparationMatrixHomeomorphSeparationPolytope_apply_coe]
+  exact congrArg separationPolytopeMap
+    (funext₂ (quarticCompactifiedCellFiberHomeomorph_apply_coe hy D))
 
 end TauCeti
