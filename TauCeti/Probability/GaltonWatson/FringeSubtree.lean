@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.Tree
 
+import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Fringe
 import TauCeti.MeasureTheory.Group.Convolution.Countable
 
 /-!
@@ -62,6 +63,20 @@ namespace MeasureTheory.Measure
 
 open TauCeti TauCeti.PlaneTree
 
+/-- For the weights `k ↦ ν {k}`, the expected number of fringe subtrees equal to `s` in a simply
+generated tree, written with the convolution powers of `ν` and the law of the BGW tree. The factor
+`n` comes from Kemperman's formula `n P(|T| = n) = P(S_n = n - 1)` for the partition function. -/
+private theorem weight_mul_tsum_div_partitionFunction_eq (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    {n : ℕ} (hn : 1 ≤ n) (s : PlaneTree Unit) :
+    s.weight (fun k ↦ ν {k}) * (∑' x : {x : Fin (n - s.size) → ℕ // ∑ i, x i = n - s.size},
+        ∏ i, ν {x.val i}) / partitionFunction (fun k ↦ ν {k}) n =
+      n * ν.convolutionPower (n - s.size) {n - s.size} / ν.convolutionPower n {n - 1} *
+        bgwLaw ν {s.toLocallyFinite} := by
+  rw [← convolutionPower_apply_singleton, ← natCast_mul_bgwLaw_vertexCount ν hn,
+    bgwLaw_vertexCount, bgwLaw_singleton, ← weight_def,
+    ENNReal.mul_div_mul_left _ _ (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top n),
+    ← ENNReal.mul_div_right_comm, mul_comm (s.weight _)]
+
 /-- **Janson's fringe identity.** For a tree `s` with `k ≤ n` vertices, the expected number of
 fringe subtrees equal to `s` in the BGW tree conditioned to have `n` vertices is
 `n P(S_{n-k} = n - k) / P(S_n = n - 1) · P(T = s)`, where `S_m` is a sum of `m` independent
@@ -71,13 +86,8 @@ theorem lintegral_fringeCount (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : 
     ∫⁻ t, s.fringeCount t ∂ν.sizeConditionedLaw n =
       n * ν.convolutionPower (n - s.size) {n - s.size} / ν.convolutionPower n {n - 1} *
         bgwLaw ν {s.toLocallyFinite} := by
-  have hn : 1 ≤ n := s.size_pos.trans_le hs
-  have hZ : (n : ℝ≥0∞) * partitionFunction (fun k ↦ ν {k}) n = ν.convolutionPower n {n - 1} := by
-    rw [← bgwLaw_vertexCount, natCast_mul_bgwLaw_vertexCount ν hn]
   rw [sizeConditionedLaw_def, lintegral_fringeCount_simplyGeneratedLaw _ hs,
-    ← convolutionPower_apply_singleton, ← hZ, bgwLaw_singleton, ← weight_def,
-    ENNReal.mul_div_mul_left _ _ (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top n),
-    ← ENNReal.mul_div_right_comm, mul_comm (s.weight _)]
+    weight_mul_tsum_div_partitionFunction_eq ν (s.size_pos.trans_le hs)]
 
 /-- The expectation of an additive functional with a nonnegative toll function under the BGW tree
 conditioned to have `n` vertices. -/
@@ -89,8 +99,7 @@ theorem lintegral_fringeSum (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : �
           ν.convolutionPower n {n - 1} * bgwLaw ν {s.val.toLocallyFinite} * f s.val := by
   rw [sizeConditionedLaw_def, lintegral_fringeSum_simplyGeneratedLaw]
   refine tsum_congr fun s ↦ ?_
-  rw [← lintegral_fringeCount_simplyGeneratedLaw _ s.property, ← sizeConditionedLaw_def,
-    lintegral_fringeCount ν s.property]
+  rw [weight_mul_tsum_div_partitionFunction_eq ν (s.val.size_pos.trans_le s.property)]
 
 /-- The expectation of an additive functional under the BGW tree conditioned to have `n` vertices.
 The sum has finitely many terms, so the toll function need not be bounded. -/
@@ -102,7 +111,6 @@ theorem integral_fringeSum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
           ν.convolutionPower n {n - 1} * bgwLaw ν {s.val.toLocallyFinite}).toReal • f s.val := by
   rw [sizeConditionedLaw_def, integral_fringeSum_simplyGeneratedLaw]
   refine tsum_congr fun s ↦ ?_
-  rw [← lintegral_fringeCount_simplyGeneratedLaw _ s.property, ← sizeConditionedLaw_def,
-    lintegral_fringeCount ν s.property]
+  rw [weight_mul_tsum_div_partitionFunction_eq ν (s.val.size_pos.trans_le s.property)]
 
 end MeasureTheory.Measure

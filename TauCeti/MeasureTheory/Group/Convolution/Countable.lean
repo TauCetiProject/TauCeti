@@ -73,7 +73,7 @@ theorem lintegral_mconvolutionPower_eq_tsum (μ : Measure α) (n : ℕ) (f : α 
     refine tsum_congr fun x ↦ ?_
     rw [lintegral_countable', ← ENNReal.tsum_mul_right]
     refine tsum_congr fun y ↦ ?_
-    simp [Fin.snocEquiv, Fin.prod_univ_castSucc, mul_assoc, mul_comm (μ {y})]
+    simp [Fin.prod_univ_castSucc, mul_assoc, mul_comm (μ {y})]
 
 /-- On a countable commutative monoid with measurable singletons, the mass of the `n`-th
 convolution power of `μ` at `a` is the sum of the products `∏ i, μ {x i}` over the words `x` of
