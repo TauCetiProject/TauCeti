@@ -109,15 +109,22 @@ theorem augmentation_mvPowerSeries :
       (Algebra.ofId Λ k).comp (MvPowerSeries.constantCoeffAlgHom Λ) :=
   augmentation_mk' _ _ _
 
+/-- The augmentation of `Λ⟦X_i⟧` sends a series to the residue of its constant coefficient. This is
+the elementwise form of `augmentation_mvPowerSeries`. -/
+@[simp]
+theorem augmentation_mvPowerSeries_apply (f : MvPowerSeries σ Λ) :
+    (mvPowerSeries Λ σ hk).augmentation f = algebraMap Λ k (MvPowerSeries.constantCoeff f) := by
+  have h : (Algebra.ofId Λ k).comp (MvPowerSeries.constantCoeffAlgHom Λ) f =
+      algebraMap Λ k (MvPowerSeries.constantCoeff f) := by simp [Algebra.ofId_apply]
+  rw [augmentation_mvPowerSeries]
+  -- The carrier of `mvPowerSeries Λ σ hk` is `MvPowerSeries σ Λ` by definition.
+  exact h
+
 /-- The augmentation of `Λ⟦X_i⟧` kills the variables. -/
 @[simp]
 theorem augmentation_mvPowerSeriesX (i : σ) :
     (mvPowerSeries Λ σ hk).augmentation (mvPowerSeriesX hk i) = 0 := by
-  have h : (Algebra.ofId Λ k).comp (MvPowerSeries.constantCoeffAlgHom Λ)
-      (MvPowerSeries.X i : MvPowerSeries σ Λ) = 0 := by simp
-  rw [mvPowerSeriesX_def, augmentation_mvPowerSeries]
-  -- The carrier of `mvPowerSeries Λ σ hk` is `MvPowerSeries σ Λ` by definition.
-  exact h
+  rw [mvPowerSeriesX_def, augmentation_mvPowerSeries_apply, MvPowerSeries.constantCoeff_X, map_zero]
 
 /-- A morphism of `\hat{C}_Λ` out of `Λ⟦X_i⟧` sends the variables into the maximal ideal. -/
 theorem map_mvPowerSeriesX_mem (φ : mvPowerSeries Λ σ hk ⟶ A) (i : σ) :
