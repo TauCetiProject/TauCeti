@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Topology.Instances.Int
 public import Mathlib.Topology.MetricSpace.MetricSeparated
+public import TauCeti.Logic.ChainConnected
 
 /-!
 # Asymptotic dimension
@@ -16,9 +17,9 @@ A subset `s` of a pseudometric space has *dimension zero at scale `r`* if it is 
 uniformly bounded family of subsets that are pairwise more than `r` apart. A pseudometric space
 has *asymptotic dimension at most `n`* if at every scale `r` it is the union of `n + 1` sets of
 dimension zero at scale `r`: it can be painted with `n + 1` colours so that the patches of one
-colour are uniformly bounded and more than `r` apart. This is the large-scale analogue of the
-covering dimension introduced by Gromov. It is invariant under coarse equivalence, and so
-defined for finitely generated groups through their word metrics.
+colour are uniformly bounded and more than `r` apart. Asymptotic dimension, introduced by
+Gromov, is the large-scale analogue of covering dimension. It is invariant under coarse
+equivalence, and so defined for finitely generated groups through their word metrics.
 
 ## Main definitions
 
@@ -122,15 +123,7 @@ theorem IsSeparated.hasDimZeroAtScale (hs : IsSeparated r s) : HasDimZeroAtScale
     simp
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne a rfl b rfl
     have : (r : ℝ≥0∞) < edist a b := hs hx hy fun h ↦ hne (by rw [h])
-    rwa [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist] at this
-
-omit [PseudoMetricSpace X] in
-/-- A chain of steps inside `s` that starts in `s` stays in `s`. -/
-private theorem mem_of_reflTransGen {R : X → X → Prop} {x y : X}
-    (h : ReflTransGen (fun a b ↦ a ∈ s ∧ b ∈ s ∧ R a b) x y) (hx : x ∈ s) : y ∈ s := by
-  induction h with
-  | refl => exact hx
-  | tail _ hbc _ => exact hbc.2.1
+    rwa [edist_dist, ENNReal.coe_lt_ofReal] at this
 
 /-- **Chains.** A set `s` has dimension zero at scale `r` if and only if there is a bound `D`
 on the distance between any two points of `s` that are joined by a finite sequence of points of
@@ -162,12 +155,12 @@ theorem hasDimZeroAtScale_iff_reflTransGen :
     refine ⟨D, (fun x ↦ {y | ReflTransGen R x y}) '' s,
       fun x hx ↦ mem_sUnion.2 ⟨_, mem_image_of_mem _ hx, ReflTransGen.refl⟩, ?_, ?_⟩
     · rintro _ ⟨x, hx, rfl⟩ y hy z hz
-      exact hD y (mem_of_reflTransGen hy hx) z (mem_of_reflTransGen hz hx)
+      exact hD y (hy.mem_of_mem hx) z (hz.mem_of_mem hx)
         ((hsymm hy).trans hz)
     · rintro _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩ hne y hy z hz
       by_contra! hyz
       have hx'x : ReflTransGen R x' x := hz.trans <| hsymm <|
-        hy.tail ⟨mem_of_reflTransGen hy hx, mem_of_reflTransGen hz hx', hyz⟩
+        hy.tail ⟨hy.mem_of_mem hx, hz.mem_of_mem hx', hyz⟩
       refine hne (Set.ext fun w ↦ ⟨fun hw ↦ hx'x.trans hw, fun hw ↦ ?_⟩)
       exact (hsymm hx'x).trans hw
 
@@ -271,6 +264,7 @@ theorem asdim_eq_top_iff : asdim X = ⊤ ↔ ∀ n, ¬AsdimLE X n := by
 /-! ### Examples -/
 
 /-- A bounded space has asymptotic dimension `0`. -/
+@[simp]
 theorem asdim_eq_zero_of_boundedSpace [BoundedSpace X] : asdim X = 0 :=
   asdim_eq_zero_iff.2 <| asdimLE_zero_iff.2 (isBounded_univ.2 ‹_›).hasDimZeroAtScale
 
@@ -289,16 +283,15 @@ theorem hasDimZeroAtScale_univ_int_iff : HasDimZeroAtScale (univ : Set ℤ) r �
       | zero => exact ReflTransGen.refl
       | succ k ih =>
         refine ih.tail ⟨mem_univ _, mem_univ _, ?_⟩
-        rw [Int.dist_eq', Nat.cast_succ, sub_add_cancel_left, abs_neg, abs_one, Int.cast_one]
-        exact_mod_cast hr
+        simpa [Int.dist_eq'] using hr
     obtain ⟨k, hk⟩ := exists_nat_gt (D : ℝ)
-    have := hD 0 (mem_univ _) k (mem_univ _) (hchain k)
-    rw [Int.dist_eq', zero_sub, abs_neg, Nat.abs_cast, Int.cast_natCast] at this
+    have : (k : ℝ) ≤ D := by
+      simpa [Int.dist_eq'] using hD 0 (mem_univ _) k (mem_univ _) (hchain k)
     exact absurd (hk.trans_le this) (lt_irrefl _)
   · intro hr
     refine IsSeparated.hasDimZeroAtScale fun m _ n _ hmn ↦ ?_
     dsimp only
-    rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist]
+    rw [edist_dist, ENNReal.coe_lt_ofReal]
     exact (NNReal.coe_lt_one.2 hr).trans_le (Int.pairwise_one_le_dist hmn)
 
 /-- The integers do not have asymptotic dimension `0`. -/
@@ -358,6 +351,7 @@ theorem asdimLE_int_one : AsdimLE ℤ 1 := by
         exact Int.not_even_iff_odd.2 hq
 
 /-- The integers have asymptotic dimension `1`. -/
+@[simp]
 theorem asdim_int : asdim ℤ = 1 := by
   have := asdim_eq_coe_iff.2 ⟨asdimLE_int_one, fun m hm ↦ by
     obtain rfl : m = 0 := by omega
