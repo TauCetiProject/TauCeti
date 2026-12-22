@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Algebra.Order.Group.Defs
+import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
 import Mathlib.Tactic.Abel
 
@@ -120,6 +121,28 @@ theorem add_sum_range_le_lindley (w : α) (ξ : ℕ → α) (n : ℕ) :
     rw [sum_range_succ, ← add_assoc, lindley_succ]
     exact le_sup_of_le_left (add_le_add_left ih _)
 
+/-- Uniqueness in the discrete Skorokhod problem: if `z n = w + S n + l n` with `z ≥ 0`,
+`l 0 = 0`, `l` nondecreasing and `l` increasing only at times when `z` is `0`, then `z` is the
+Lindley recursion started at `w`. -/
+theorem eq_lindley_of_skorokhod {w : α} {ξ : ℕ → α} {z l : ℕ → α}
+    (hz : ∀ n, z n = w + (∑ i ∈ range n, ξ i) + l n) (hz0 : ∀ n, 0 ≤ z n) (hl0 : l 0 = 0)
+    (hl : Monotone l) (hcompl : ∀ n, l n < l (n + 1) → z (n + 1) = 0) : z = lindley w ξ := by
+  funext n
+  induction n with
+  | zero => simp [hz, hl0]
+  | succ n ih =>
+    have hstep : z n + ξ n = w + (∑ i ∈ range (n + 1), ξ i) + l n := by
+      rw [hz, sum_range_succ, ← add_assoc, add_right_comm]
+    rw [lindley_succ, ← ih]
+    rcases (hl n.le_succ).lt_or_eq with hlt | heq
+    · have hle : z n + ξ n ≤ z (n + 1) := by
+        rw [hstep, hz (n + 1)]
+        exact add_le_add_right hlt.le _
+      rw [hcompl n hlt] at hle ⊢
+      exact (sup_eq_right.mpr hle).symm
+    · rw [hstep, heq, ← hz (n + 1)]
+      exact (sup_eq_left.mpr (hz0 (n + 1))).symm
+
 end OrderedAddCommMonoidSup
 
 section OrderedAddCommMonoid
@@ -134,24 +157,13 @@ theorem lindley_zero_left_eq_sup' (ξ : ℕ → α) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [lindley_succ, ih]
-    apply le_antisymm
-    · obtain ⟨k, hk, hkeq⟩ :=
-        exists_mem_eq_sup' nonempty_range_add_one fun k ↦ ∑ i ∈ Ico k n, ξ i
-      have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-      rw [hkeq]
-      refine max_le ?_ ?_
-      · rw [← sum_Ico_succ_top hkn]
-        exact le_sup'_of_le _ (mem_range.mpr (by omega)) le_rfl
-      · exact le_sup'_of_le _ (self_mem_range_succ (n + 1)) (by simp)
-    · refine sup'_le _ _ fun k hk ↦ ?_
-      obtain hkn | rfl : k ≤ n ∨ k = n + 1 := by
-        have := mem_range.mp hk
-        omega
-      · rw [sum_Ico_succ_top hkn]
-        exact le_max_of_le_left
-          (add_le_add_left (le_sup' (fun k ↦ ∑ i ∈ Ico k n, ξ i) (mem_range.mpr (by omega))) _)
-      · simp
+    have hsplit := sup'_insert (b := n + 1) (s := range (n + 1)) nonempty_range_add_one
+      fun k ↦ ∑ i ∈ Ico k (n + 1), ξ i
+    simp only [← range_add_one, Ico_self, sum_empty] at hsplit
+    rw [hsplit, lindley_succ, ih, max_comm, apply_sup'_eq_sup'_comp nonempty_range_add_one (· + ξ n)
+      fun x y ↦ (max_add_add_right x y (ξ n)).symm]
+    exact congrArg (max 0) <| sup'_congr _ rfl fun k hk ↦
+      (sum_Ico_succ_top (Nat.lt_succ_iff.mp (mem_range.mp hk)) ξ).symm
 
 /-- For `w ≥ 0` the Lindley recursion started at `w` is the maximum of the walk `w + S n` and of
 the recursion started at `0`. -/
@@ -183,17 +195,10 @@ theorem lindley_zero_left_eq_sup'_sum_range_reflect (ξ : ℕ → α) (n : ℕ) 
     refine sum_congr rfl fun j hj ↦ ?_
     rw [mem_range] at hj
     exact congrArg ξ (by omega)
-  rw [lindley_zero_left_eq_sup']
-  apply le_antisymm
-  · refine sup'_le _ _ fun k hk ↦ ?_
-    rw [hsum k (Nat.lt_succ_iff.mp (mem_range.mp hk))]
-    exact le_sup' (fun m ↦ ∑ j ∈ range m, ξ (n - 1 - j)) (mem_range.mpr (by omega))
-  · refine sup'_le _ _ fun m hm ↦ ?_
-    have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
-    have hm' := hsum (n - m) (Nat.sub_le n m)
-    rw [Nat.sub_sub_self hmn] at hm'
-    rw [← hm']
-    exact le_sup' (fun k ↦ ∑ i ∈ Ico k n, ξ i) (mem_range.mpr (by omega))
+  rw [lindley_zero_left_eq_sup', sup'_congr _ rfl fun k hk ↦
+    hsum k (Nat.lt_succ_iff.mp (mem_range.mp hk))]
+  refine (sup'_comp_eq_image nonempty_range_add_one fun m ↦ ∑ j ∈ range m, ξ (n - 1 - j)).trans ?_
+  exact sup'_congr _ (range_image_pred_top_sub (n + 1)) fun _ _ ↦ rfl
 
 end OrderedAddCommMonoid
 
@@ -211,8 +216,7 @@ theorem lindley_succ_eq_zero_of_lt {w : α} {ξ : ℕ → α} {n : ℕ}
   rcases max_choice (lindley w ξ n + ξ n) 0 with hm | hm
   · have hreg : lindley w ξ n + ξ n - (w + ∑ i ∈ range (n + 1), ξ i) =
         lindley w ξ n - (w + ∑ i ∈ range n, ξ i) := by
-      rw [sum_range_succ]
-      abel
+      rw [sum_range_succ, ← add_assoc, add_sub_add_right_eq_sub]
     rw [hm, hreg] at h
     exact absurd h (lt_irrefl _)
   · exact hm
@@ -223,48 +227,14 @@ section OrderedAddCommGroupSup
 
 variable [AddCommGroup α] [SemilatticeSup α] [IsOrderedAddMonoid α]
 
-/-- Uniqueness in the discrete Skorokhod problem: if `z n = w + S n + l n` with `z ≥ 0`,
-`l 0 = 0`, `l` nondecreasing and `l` increasing only at times when `z` is `0`, then `z` is the
-Lindley recursion started at `w`. -/
-theorem eq_lindley_of_skorokhod {w : α} {ξ : ℕ → α} {z l : ℕ → α}
-    (hz : ∀ n, z n = w + (∑ i ∈ range n, ξ i) + l n) (hz0 : ∀ n, 0 ≤ z n) (hl0 : l 0 = 0)
-    (hl : Monotone l) (hcompl : ∀ n, l n < l (n + 1) → z (n + 1) = 0) : z = lindley w ξ := by
-  funext n
-  induction n with
-  | zero => simp [hz, hl0]
-  | succ n ih =>
-    have hstep : z (n + 1) = z n + ξ n + (l (n + 1) - l n) := by
-      rw [hz, hz, sum_range_succ]
-      abel
-    rw [lindley_succ, ← ih]
-    rcases (hl n.le_succ).lt_or_eq with hlt | heq
-    · have hz1 := hcompl n hlt
-      rw [hstep] at hz1
-      have hneg : z n + ξ n < 0 := by
-        rw [eq_neg_of_add_eq_zero_left hz1]
-        exact neg_neg_of_pos (sub_pos.mpr hlt)
-      rw [hcompl n hlt]
-      exact (sup_eq_right.mpr hneg.le).symm
-    · have hy : z (n + 1) = z n + ξ n := by
-        rw [hstep, heq, sub_self, add_zero]
-      rw [← hy]
-      exact (sup_eq_left.mpr (hz0 (n + 1))).symm
-
-end OrderedAddCommGroupSup
-
-section OrderedAddCommGroup
-
-variable [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
-
 /-- One step of the regulator `lindley w ξ n - (w + S n)` of the Lindley recursion adds
-`max (-y) 0` with `y = lindley w ξ n + ξ n`. -/
+`-y ⊔ 0` with `y = lindley w ξ n + ξ n`. -/
 theorem lindley_succ_sub_add_sum_range (w : α) (ξ : ℕ → α) (n : ℕ) :
     lindley w ξ (n + 1) - (w + ∑ i ∈ range (n + 1), ξ i) =
-      lindley w ξ n - (w + ∑ i ∈ range n, ξ i) + max (-(lindley w ξ n + ξ n)) 0 := by
-  have hmax : max (lindley w ξ n + ξ n) 0 =
-      lindley w ξ n + ξ n + max (-(lindley w ξ n + ξ n)) 0 := by
-    rw [← max_add_add_left, add_neg_cancel, add_zero, max_comm]
-  rw [lindley_succ, hmax, sum_range_succ]
+      lindley w ξ n - (w + ∑ i ∈ range n, ξ i) + (-(lindley w ξ n + ξ n) ⊔ 0) := by
+  have hsup := (OrderIso.addLeft (lindley w ξ n + ξ n)).map_sup (-(lindley w ξ n + ξ n)) 0
+  simp only [OrderIso.addLeft_apply, add_neg_cancel, add_zero] at hsup
+  rw [lindley_succ, sup_comm, ← hsup, sum_range_succ]
   abel
 
 /-- The regulator `lindley w ξ n - (w + S n)` of the Lindley recursion is nondecreasing. -/
@@ -272,7 +242,13 @@ theorem monotone_lindley_sub_add_sum_range (w : α) (ξ : ℕ → α) :
     Monotone fun n ↦ lindley w ξ n - (w + ∑ i ∈ range n, ξ i) := by
   refine monotone_nat_of_le_succ fun n ↦ ?_
   rw [lindley_succ_sub_add_sum_range]
-  exact le_add_of_nonneg_right (le_max_right _ _)
+  exact le_add_of_nonneg_right le_sup_right
+
+end OrderedAddCommGroupSup
+
+section OrderedAddCommGroup
+
+variable [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
 
 /-- **The discrete Skorokhod problem.** Let `w ≥ 0` and write `x n = w + ξ 0 + ... + ξ (n - 1)`.
 The Lindley recursion solves the reflection problem for `x`: it is nonnegative, and the regulator
