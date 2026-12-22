@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.FGModuleCat.Quotient
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
 public import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
-import TauCeti.Algebra.Category.FGModuleCat.Exact
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Noetherian
+import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Noetherian
 
@@ -25,8 +27,8 @@ import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Noetherian
   slopes (`wellFounded_quotient_rankOp`). Yet `k[x]` has no Harder–Narasimhan filtration
   (`isEmpty_hnFiltration_rankOp_polynomialModule`): no subobject of charge zero contains all the
   subobjects `k[x]/(p)`, whose charge is zero. So the Noetherian hypothesis of
-  `CategoryTheory.WeakStabilityFunction.hasHNProperty_of_isNoetherianObject` cannot be replaced by
-  these two chain conditions.
+  `CategoryTheory.WeakStabilityFunction.hasHNProperty_of_isNoetherianObject_of_isWF` cannot be
+  replaced by these two chain conditions.
 -/
 
 public section
@@ -49,7 +51,7 @@ theorem hasHNProperty_rank : (rank k).HasHNProperty := by
   have hN : (Set.range ((↑) : ℕ → ℝ)).IsWF := by
     rw [← Set.image_univ]
     exact ((Set.IsPWO.of_linearOrder Set.univ).image_of_monotone Nat.mono_cast).isWF
-  refine (rank k).hasHNProperty_of_isNoetherianObject fun E ↦ hN.mono
+  refine (rank k).hasHNProperty_of_isNoetherianObject_of_isWF fun E ↦ hN.mono
     (Set.range_subset_iff.2 fun A ↦ ⟨Module.finrank k[X] (A : FGModuleCat.{u} k[X]), ?_⟩)
   simp [rank_centralCharge_of]
 
@@ -79,43 +81,28 @@ section Torsion
 
 variable {k} (M : FGModuleCat.{u} k[X])
 
-/-- The short complex `0 → M_tors → M → M/M_tors → 0`, with `M_tors` the torsion submodule. -/
-abbrev torsionSequence : ShortComplex (FGModuleCat.{u} k[X]) where
-  X₁ := FGModuleCat.of k[X] (Submodule.torsion k[X] M)
-  X₂ := M
-  X₃ := FGModuleCat.of k[X] (M ⧸ Submodule.torsion k[X] M)
-  f := FGModuleCat.ofHom (Submodule.torsion k[X] M).subtype
-  g := FGModuleCat.ofHom (Submodule.torsion k[X] M).mkQ
-  zero := by
-    ext x
-    exact (Submodule.Quotient.mk_eq_zero _).2 x.property
-
-/-- The sequence `0 → M_tors → M → M/M_tors → 0` is short exact. -/
-theorem torsionSequence_shortExact : (torsionSequence M).ShortExact :=
-  (shortExact_map_isFG_ι_iff _).1 <| ModuleCat.shortComplex_shortExact _
-    (LinearMap.exact_subtype_mkQ _) (Submodule.injective_subtype _) (Submodule.mkQ_surjective _)
-
-instance : Mono (torsionSequence M).f :=
-  (torsionSequence_shortExact M).mono_f
-
 /-- **The Harder–Narasimhan filtration of `M` is `0 ⊂ M_tors ⊂ M`, with slopes `+∞ > 0`**, for
 `Z = i·rank` and `M` with `M_tors` neither `0` nor `M`. -/
 theorem hnFiltration_rank_of_torsion_ne (h₀ : Submodule.torsion k[X] M ≠ ⊥)
     (h₁ : Submodule.torsion k[X] M ≠ ⊤) (F : (rank k).HNFiltration M) :
-    F.n = 2 ∧ F.chain 1 = Subobject.mk (torsionSequence M).f ∧
+    F.n = 2 ∧
+      F.chain 1 =
+        Subobject.mk (FGModuleCat.quotientShortComplex M (Submodule.torsion k[X] M)).f ∧
       (rank k).slope (F.factor 0) = ⊤ ∧ (rank k).slope (F.factor 1) = 0 := by
-  have hT₀ : (rank k).zeroCharge (torsionSequence M).X₁ :=
+  let S := FGModuleCat.quotientShortComplex M (Submodule.torsion k[X] M)
+  have hS : S.ShortExact := FGModuleCat.shortExact_quotientShortComplex M _
+  have hT₀ : (rank k).zeroCharge S.X₁ :=
     (zeroCharge_rank_iff k).2 Submodule.torsion_isTorsion
-  have hT : (rank k).IsSemistable (torsionSequence M).X₁ :=
+  have hT : (rank k).IsSemistable S.X₁ :=
     WeakStabilityFunction.isSemistable_of_zeroCharge (fun h ↦ h₀
       (Submodule.subsingleton_iff_eq_bot.1 (FGModuleCat.isZero_iff_subsingleton.1 h))) hT₀
-  have : Module.IsTorsionFree k[X] (torsionSequence M).X₃ :=
+  have : Module.IsTorsionFree k[X] S.X₃ :=
     Submodule.QuotientTorsion.instIsTorsionFree
-  have hQ₀ : ¬ IsZero (torsionSequence M).X₃ := fun h ↦ h₁
+  have hQ₀ : ¬ IsZero S.X₃ := fun h ↦ h₁
     (Submodule.Quotient.subsingleton_iff.1 (FGModuleCat.isZero_iff_subsingleton.1 h))
   have hQ := isSemistable_rank_of_isTorsionFree k hQ₀
-  let A : (rank k).HNFiltration (torsionSequence M).X₁ := .single hT
-  let B : (rank k).HNFiltration (torsionSequence M).X₃ := .single hQ
+  let A : (rank k).HNFiltration S.X₁ := .single hT
+  let B : (rank k).HNFiltration S.X₃ := .single hQ
   have hA {i : ℕ} (hi : i < A.n) : (rank k).slope (A.factor i) = ⊤ :=
     (A.phase_factor_eq_of_isSemistable hT hi).trans ((rank k).slope_eq_top_of_zeroCharge hT₀)
   have hB {j : ℕ} (hj : j < B.n) : (rank k).slope (B.factor j) = 0 :=
@@ -124,7 +111,6 @@ theorem hnFiltration_rank_of_torsion_ne (h₀ : Submodule.torsion k[X] M ≠ ⊥
       (rank k).slope (B.factor j) < (rank k).slope (A.factor i) := by
     rw [hA hi, hB hj]
     exact WithTop.top_pos
-  have hS := torsionSequence_shortExact M
   have hφ := ObjectProperty.HomVanishing.phase_eq_of_iso (P := (rank k).IsSemistable) (rank k).slope
   obtain rfl := Subsingleton.elim F (.ofShortExact hS A B hφ h)
   refine ⟨by simp [A, B], ?_, ?_, ?_⟩
@@ -203,7 +189,7 @@ theorem slope_rankOp_quotientModule {p : k[X]} (hp : p ≠ 0) :
 
 /-- **`k[x]` has no Harder–Narasimhan filtration** for `Z = i·rank` on the opposite category,
 although both chain conditions hold. So in
-`CategoryTheory.WeakStabilityFunction.hasHNProperty_of_isNoetherianObject` the Noetherian
+`CategoryTheory.WeakStabilityFunction.hasHNProperty_of_isNoetherianObject_of_isWF` the Noetherian
 hypothesis cannot be replaced by the chain conditions `wellFounded_subobject_rankOp` and
 `wellFounded_quotient_rankOp`. -/
 theorem isEmpty_hnFiltration_rankOp_polynomialModule :

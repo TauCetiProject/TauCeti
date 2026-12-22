@@ -48,6 +48,9 @@ theorem shortExact_quotientShortComplex (N : Submodule A M) [Module.Finite A N] 
   have := h.hasHomology
   exact h.shortExact
 
+instance (N : Submodule A M) [Module.Finite A N] : Mono (quotientShortComplex M N).f :=
+  (shortExact_quotientShortComplex M N).mono_f
+
 variable {M} {T : FGModuleCat.{v} A}
 
 /-- Every map from the trace source is killed by the projection modulo its trace. -/
