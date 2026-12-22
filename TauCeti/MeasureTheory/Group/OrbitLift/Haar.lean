@@ -34,12 +34,12 @@ namespace MulAction
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
-  [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
+  [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [MulAction G X] [ContinuousSMul G X] {μ ν : Measure X} {y : X}
   [SMulInvariantMeasure G X μ] [DiscreteTopology (stabilizer G y)]
 
 /-- A nonzero invariant measure finite on compact sets lifts to a Haar measure. -/
-theorem OrbitLift.isHaarMeasure [MeasurableSpace G] [BorelSpace G]
+theorem OrbitLift.isHaarMeasure [MeasurableSpace G] [BorelSpace G] [MeasurableSMul G X]
     [IsFiniteMeasureOnCompacts μ] [NeZero μ] (a : OrbitLift G y μ) : a.measure.IsHaarMeasure := by
   have : Countable (stabilizer G y) :=
     TopologicalSpace.separableSpace_iff_countable.mp inferInstance
@@ -51,7 +51,8 @@ theorem OrbitLift.isHaarMeasure [MeasurableSpace G] [BorelSpace G]
 
 /-- On an orbit with discrete stabilizer, any invariant measure is a multiple of a nonzero
 invariant measure on that orbit if both measures are finite on compact sets. -/
-theorem invariant_measure_eq_smul_of_orbit [IsFiniteMeasureOnCompacts μ]
+theorem invariant_measure_eq_smul_of_orbit [@MeasurableSMul G X _ (borel G) _]
+    [IsFiniteMeasureOnCompacts μ]
     [IsFiniteMeasureOnCompacts ν] [NeZero ν] [SMulInvariantMeasure G X ν]
     (hμ : μ (orbit G y)ᶜ = 0) (hν : ν (orbit G y)ᶜ = 0) :
     ∃ c : ℝ≥0, μ = c • ν := by
@@ -83,7 +84,8 @@ theorem invariant_measure_eq_smul_of_orbit [IsFiniteMeasureOnCompacts μ]
   simpa using ha.symm
 
 /-- An orbit with discrete stabilizer carries at most one invariant probability. -/
-theorem invariant_probability_unique_of_orbit [IsProbabilityMeasure μ]
+theorem invariant_probability_unique_of_orbit [@MeasurableSMul G X _ (borel G) _]
+    [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν]
     [SMulInvariantMeasure G X ν] (hμ : μ (orbit G y)ᶜ = 0) (hν : ν (orbit G y)ᶜ = 0) :
     μ = ν := by

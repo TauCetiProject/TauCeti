@@ -155,7 +155,8 @@ theorem evalRightDualIso_eq_rightDualIso (f : α → C) (L : WindingWord α) :
     -- that of `L`; its left member `eval f (p :: L)` is `iteratedDual p.2 (f p.1) ⊗ eval f L` by
     -- definition, so the comparison lemma is applied as a term rather than by `rw`.
     rw [rightDualExactPairing_cons]
-    refine Eq.trans ?_ (ExactPairing.rightDualIso_exactPairingCongrRight_tensor _ _ _).symm
+    refine Eq.trans ?_ (ExactPairing.rightDualIso_exactPairingCongrRight_tensor
+      (X₁ := iteratedDual p.2 (f p.1)) (X₂ := eval f L) _ _ _).symm
     rw [← ih, ← iteratedDualRightDualIso_eq_rightDualIso, evalRightDualIso_cons]
     ext
     simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.trans_inv]
@@ -184,7 +185,8 @@ theorem evalLeftDualIso_eq_leftDualIso (f : α → C) (L : WindingWord α) :
     -- As for `evalRightDualIso_eq_rightDualIso`, the right member `eval f (p :: L)` of the nested
     -- pairing is a tensor product by definition, so the comparison lemma is applied as a term.
     rw [leftDualExactPairing_cons]
-    refine Eq.trans ?_ (ExactPairing.leftDualIso_exactPairingCongrLeft_tensor _ _ _).symm
+    refine Eq.trans ?_ (ExactPairing.leftDualIso_exactPairingCongrLeft_tensor
+      (Y₁ := iteratedDual p.2 (f p.1)) (Y₂ := eval f L) _ _ _).symm
     rw [← ih, ← iteratedDualLeftDualIso_eq_leftDualIso, evalLeftDualIso_cons]
     ext
     simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.trans_inv]
