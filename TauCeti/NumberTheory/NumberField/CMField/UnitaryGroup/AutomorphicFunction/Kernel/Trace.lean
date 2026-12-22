@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Kernel.Form
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.LevelOperator
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
-import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.OrthonormalBasis
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -82,14 +85,13 @@ private theorem exists_kernelForm [μ.IsMulLeftInvariant] (he : IsIdempotentKern
     (.intro hK fun _ hy ↦ Set.indicator_of_notMem hy _) (fun u hu y ↦ by
       simp only [Set.indicator, SetLike.mem_coe, mul_mem_cancel_right hu, Pi.one_apply]) x
 
-variable [IsFiniteMeasure (V.rationalPoints.cutoffMeasure (prodHaar E s μ))]
-
-variable [μ.IsHaarMeasure]
+variable [IsFiniteMeasure (V.rationalPoints.cutoffMeasure (prodHaar E s μ))] [μ.IsHaarMeasure]
 
 section Basis
 
 variable {J : Type*} [Fintype J] [DecidableEq J] (b : Module.Basis J ℂ (V.formsOfTypeOfLevel μ e K))
-  (hb : ∀ i j, V.formsPetersson μ (b i) (b j) = if i = j then 1 else 0)
+  (hb : ∀ i j, V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ))
+    (b i).val (b j).val = if i = j then 1 else 0)
 
 include hb
 
@@ -101,13 +103,16 @@ private theorem partialKernel_indicator_eq_sum (he : IsIdempotentKernel e μ)
       (finiteAdelicUnitaryGroup.haar E ι).real K * ∑ i, (b i).val x * conj ((b i).val g) := by
   obtain ⟨F, hFm, hF⟩ := V.exists_kernelForm he hB h_decay hK x
   have h_expand := congrArg (fun v : V.formsOfTypeOfLevel μ e K ↦ v.val g)
-    (LinearMap.sum_apply_smul_eq_of_orthonormal (h := V.formsPetersson μ) hb ⟨F, hFm⟩)
-  have h_eval : ∑ i, V.formsPetersson μ (b i) ⟨F, hFm⟩ * (b i).val g = F g := by
-    rw [← h_expand]
-    simp
+    (LinearMap.sum_apply_smul_eq_of_orthonormal
+      (h := (V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ))).domRestrict₁₂ _ _)
+      hb ⟨F, hFm⟩)
+  have h_eval : ∑ i, petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) (b i).val F *
+      (b i).val g = F g := by
+    refine Eq.trans ?_ h_expand
+    simp [LinearMap.domRestrict₁₂_apply]
   rw [← hF g, ← h_eval, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_mul, formsPetersson_apply, conj_petersson,
+  rw [map_mul, conj_petersson,
     V.petersson_eq_measureReal_mul_of_conj_eq_partialKernel he.integrable hK hF (b i).property,
     mul_assoc]
 
@@ -156,6 +161,42 @@ end Basis
 
 /-! ### The trace -/
 
+omit [IsFiniteMeasure (V.rationalPoints.cutoffMeasure (prodHaar E s μ))] in
+/-- The rational points act on `G(s)` with an orbit cutoff. -/
+private theorem hasOrbitCutoff_count [MeasurableSpace (adelicUnitaryGroup E s)]
+    [BorelSpace (adelicUnitaryGroup E s)] :
+    HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s) := by
+  have : IsClosed (V.rationalPoints : Set (adelicUnitaryGroup E s)) :=
+    V.rationalPoints.isClosed_of_discreteTopology
+  exact Subgroup.hasOrbitCutoff_of_isClosed _
+
+variable (μ e K) in
+/-- The forms of type `e` and level `K` have a basis that is orthonormal for the Petersson
+product. -/
+private theorem exists_basis_formsOfTypeOfLevel
+    [FiniteDimensional ℂ (V.formsOfTypeOfLevel μ e K)] :
+    ∃ b : Module.Basis (Fin (Module.finrank ℂ (V.formsOfTypeOfLevel μ e K))) ℂ
+        (V.formsOfTypeOfLevel μ e K),
+      ∀ i j, V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) (b i).val
+        (b j).val = if i = j then 1 else 0 := by
+  have : Countable V.rationalPoints := V.rationalPoints.countable_of_discreteTopology
+  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
+  have := V.hasOrbitCutoff_count
+  exact exists_basis_peterssonForm_orthonormal (prodHaar E s μ) _
+
+/-- The Petersson product of a form of type `e` and level `K` with an average over `K`. -/
+private theorem petersson_levelAverage (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
+    (v : V.formsOfTypeOfLevel μ e K) (F : V.BoundedAutomorphicFunction) :
+    petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v.val (V.levelAverage hK F) =
+      petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v.val F := by
+  have : (prodHaar E s μ).IsMulRightInvariant :=
+    V.rationalPoints.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
+  have : Countable V.rationalPoints := V.rationalPoints.countable_of_discreteTopology
+  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
+  have := V.hasOrbitCutoff_count
+  simpa only [peterssonForm_apply] using peterssonForm_levelAverage (μ := prodHaar E s μ) hK
+    (formsOfTypeOfLevel_le_boundedAutomorphicFunctionsOfLevel _ v.property) F
+
 variable [FiniteDimensional ℂ (V.formsOfTypeOfLevel μ e K)]
 
 /-- **The kernel is integrable on the diagonal.** Let `e` be an idempotent kernel with
@@ -169,7 +210,7 @@ theorem integrable_partialKernel_convIndicator_self (he : IsIdempotentKernel e �
     (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) :
     Integrable (fun x ↦ V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x)
       (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) := by
-  obtain ⟨b, hb⟩ := V.exists_basis_formsOfTypeOfLevel_orthonormal K μ e
+  obtain ⟨b, hb⟩ := V.exists_basis_formsOfTypeOfLevel μ e K
   simp only [V.partialKernel_convIndicator_eq_sum b hb he hB h_decay hK, mul_comm _ (conj _)]
   exact (integrable_finsetSum _ fun i _ ↦ V.integrable_conj_mul _ (b i).val
     (V.boundedAutomorphicRepresentation.asAlgebraHom a (b i).val)).const_mul _
@@ -190,19 +231,18 @@ theorem measureReal_mul_trace_levelOperator_eq_integral_partialKernel
       ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
         ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
   set ν := V.rationalPoints.cutoffMeasure (prodHaar E s μ)
-  obtain ⟨b, hb⟩ := V.exists_basis_formsOfTypeOfLevel_orthonormal K μ e
+  obtain ⟨b, hb⟩ := V.exists_basis_formsOfTypeOfLevel μ e K
   let Tb (i) := V.boundedAutomorphicRepresentation.asAlgebraHom a (b i).val
   have h_trace : LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) (V.levelOperator hK μ e a) =
-      ∑ i, V.formsPetersson μ (b i) (V.levelOperator hK μ e a (b i)) :=
-    LinearMap.trace_eq_sum_of_orthonormal (𝕜 := ℂ) (E := V.formsOfTypeOfLevel μ e K)
-      (h := V.formsPetersson μ) hb _
+      ∑ i, V.peterssonForm ν (b i).val (V.levelOperator hK μ e a (b i)).val :=
+    LinearMap.trace_eq_sum_of_orthonormal
+      (h := (V.peterssonForm ν).domRestrict₁₂ _ _) hb _
   simp only [V.partialKernel_convIndicator_eq_sum b hb he hB h_decay hK, mul_comm _ (conj _)]
   rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ V.integrable_conj_mul ν (b i).val (Tb i),
     h_trace]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [formsPetersson_apply, coe_levelOperator_apply, ← peterssonForm_apply,
-    V.peterssonForm_levelAverage hK (b i).property, peterssonForm_apply, petersson_def]
+  rw [peterssonForm_apply, coe_levelOperator_apply, V.petersson_levelAverage hK, petersson_def]
 
 /-- **The trace of an action that preserves the level.** Let `e` be an idempotent kernel with
 `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, let
@@ -221,7 +261,8 @@ theorem measureReal_mul_trace_eq_integral_partialKernel (he : IsIdempotentKernel
       ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
         ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
   have h : T = V.levelOperator hK μ e a := LinearMap.ext fun F ↦ Subtype.ext <| by
-    rw [V.coe_levelOperator_apply_of_mem hK μ e (hT F ▸ (T F).property), hT]
+    rw [V.coe_levelOperator_apply_of_mem hK μ e (hT F ▸
+      formsOfTypeOfLevel_le_boundedAutomorphicFunctionsOfLevel _ (T F).property), hT]
   rw [h, V.measureReal_mul_trace_levelOperator_eq_integral_partialKernel he hB h_decay hK a]
 
 end TauCeti.FramedHermitianSpace

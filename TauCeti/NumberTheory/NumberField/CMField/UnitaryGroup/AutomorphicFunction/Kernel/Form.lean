@@ -67,21 +67,6 @@ open adelicUnitaryGroup infiniteAdelicUnitaryGroup
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-/-- **The conjugate of the kernel.** Conjugating the kernel of `k ⊗ φ` over `Z` exchanges its two
-variables and replaces `k`, `φ` and `Z` by `z ↦ conj k(z⁻¹)`, `y ↦ conj φ(y⁻¹)` and `Z⁻¹`. -/
-theorem conj_partialKernel (k : infiniteAdelicUnitaryGroup E s → ℂ)
-    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (Z : Set (unitaryGroupOf V.gram))
-    (g x : adelicUnitaryGroup E s) :
-    conj (V.partialKernel k φ Z g x) =
-      V.partialKernel (fun z ↦ conj (k z⁻¹)) (fun y ↦ conj (φ y⁻¹)) Z⁻¹ x g := by
-  classical
-  rw [partialKernel_def, partialKernel_def, Complex.conj_tsum, ← (Equiv.inv _).tsum_eq]
-  refine tsum_congr fun γ ↦ ?_
-  have hpt : g⁻¹ * V.rationalEmbedding γ⁻¹ * x = (x⁻¹ * V.rationalEmbedding γ * g)⁻¹ := by
-    simp [mul_assoc]
-  rw [Equiv.inv_apply, kernelTerm_def, kernelTerm_def, hpt, map_inv, map_inv, map_mul, map_mul]
-  by_cases hγ : γ⁻¹ ∈ Z <;> simp [Set.indicator, hγ]
-
 section Form
 
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]

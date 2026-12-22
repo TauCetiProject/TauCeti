@@ -278,6 +278,12 @@ theorem mem_formsOfTypeOfLevel_iff (K : Subgroup (finiteAdelicUnitaryGroup E ι)
   rw [formsOfTypeOfLevel, Submodule.mem_inf, Subrepresentation.mem_toSubmodule,
     mem_boundedAutomorphicFunctionsOfLevel_iff]
 
+/-- Forms of type `e` and level `K` are bounded automorphic functions of level `K`. -/
+theorem formsOfTypeOfLevel_le_boundedAutomorphicFunctionsOfLevel
+    (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    V.formsOfTypeOfLevel μ e K ≤ V.boundedAutomorphicFunctionsOfLevel K :=
+  inf_le_right
+
 end FramedHermitianSpace
 
 end TauCeti

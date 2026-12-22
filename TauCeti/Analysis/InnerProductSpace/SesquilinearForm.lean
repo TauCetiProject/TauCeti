@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
-public import Mathlib.LinearAlgebra.Trace
 
 /-!
 # Sesquilinear forms on inner product spaces
@@ -36,9 +35,9 @@ It does not assume that the form being compared is already represented by an ope
 Conversely, a positive definite Hermitian form `h` on a vector space makes it an inner product
 space with inner product `h` (`LinearMap.IsSymm.innerProductCore`), and a sesquilinear form which
 is real diagonal in some basis is Hermitian (`LinearMap.isSymm_of_basis_diag`).
-On a finite-dimensional space such an `h` has an orthonormal basis `b`
-(`LinearMap.IsSymm.exists_basis_orthonormal`), in which the coordinates of `v` are `h (b i) v` and
-the trace of `T` is `∑ i, h (b i) (T (b i))` (`LinearMap.trace_eq_sum_of_orthonormal`).
+On a finite-dimensional space such an `h` has an orthonormal basis
+(`LinearMap.IsSymm.exists_basis_orthonormal`). Coordinates and traces in such a basis are in
+`TauCeti.LinearAlgebra.SesquilinearForm.OrthonormalBasis`.
 -/
 
 public section
@@ -224,35 +223,6 @@ theorem IsSymm.exists_basis_orthonormal [FiniteDimensional 𝕜 E] (hh : h.IsSym
   refine ⟨b.toBasis, fun i j ↦ ?_⟩
   rw [← hh.inner_ofCore_innerProductCore hpos, b.coe_toBasis]
   exact orthonormal_iff_ite.1 b.orthonormal i j
-
-section OrthonormalBasis
-
-variable {ι : Type*} [DecidableEq ι] {b : Module.Basis ι 𝕜 E}
-
-/-- In a basis `b` that is orthonormal for a sesquilinear form `h`, the coordinates of `v` are
-`h (b i) v`. -/
-theorem repr_apply_eq_of_orthonormal (hb : ∀ i j, h (b i) (b j) = if i = j then 1 else 0) (v : E)
-    (i : ι) : b.repr v i = h (b i) v := by
-  have h_coord : b.coord i = h (b i) := b.ext fun j ↦ by simp [hb, Finsupp.single_apply]
-  rw [← h_coord, b.coord_apply]
-
-variable [Fintype ι]
-
-/-- **Expansion in an orthonormal basis.** If the basis `b` is orthonormal for a sesquilinear form
-`h`, then `v = ∑ i, h (b i) v • b i`. -/
-theorem sum_apply_smul_eq_of_orthonormal (hb : ∀ i j, h (b i) (b j) = if i = j then 1 else 0)
-    (v : E) : ∑ i, h (b i) v • b i = v := by
-  simp only [← repr_apply_eq_of_orthonormal hb, b.sum_repr]
-
-/-- **The trace in an orthonormal basis.** If the basis `b` is orthonormal for a sesquilinear form
-`h`, then the trace of an endomorphism `T` is `∑ i, h (b i) (T (b i))`. -/
-theorem trace_eq_sum_of_orthonormal (hb : ∀ i j, h (b i) (b j) = if i = j then 1 else 0)
-    (T : Module.End 𝕜 E) : LinearMap.trace 𝕜 E T = ∑ i, h (b i) (T (b i)) := by
-  rw [LinearMap.trace_eq_matrix_trace 𝕜 b T]
-  simp only [Matrix.trace, Matrix.diag_apply, LinearMap.toMatrix_apply,
-    repr_apply_eq_of_orthonormal hb]
-
-end OrthonormalBasis
 
 end InnerProductCore
 
