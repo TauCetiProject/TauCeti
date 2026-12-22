@@ -25,16 +25,15 @@ finite part. Coefficients of data modulo `𝔪` split into a real and a finite f
 For the characters `x ↦ ψ_𝔪(x·b)` of `R_𝔪^ι`, with `ψ_𝔪` the primitive character of `R_𝔪`
 (`IsDedekindDomain.FiniteAdeleRing.completedIdealAddChar`), `F_b` is a translate `ϱ(finVec Y_b) vac`
 of the vacuum. Its coefficient against `ϱ_f(y)` is the phase `ψ₀(Y_b^* y)` if `y ∈ Ôⁱ` and `0`
-otherwise. The phases are the characters `b ↦ ψ_𝔪(b·(y mod 𝔪 Ô))`, so by orthogonality the sum
-over all `b` is `#R_𝔪^ι` if `y ∈ (𝔪 Ô)ⁱ` and `0` otherwise: summing over the characters keeps only
-the translations divisible by `𝔪`.
+otherwise (`TauCeti.WeilData.innerSL_dataHeisenbergRep_finVec_finHeisenbergOp`). The phases are
+the characters `b ↦ ψ_𝔪(b·(y mod 𝔪 Ô))`, so by orthogonality the sum over all `b` is `#R_𝔪^ι` if
+`y ∈ (𝔪 Ô)ⁱ` and `0` otherwise: summing over the characters keeps only the translations divisible
+by `𝔪`.
 
 ## Main results
 
 * `TauCeti.WeilData.innerSL_modDatum_dataHeisenbergRep_modDatum`: coefficients of data modulo `𝔪`
   split into a Fock coefficient and a coefficient of the finite parts.
-* `TauCeti.WeilData.innerSL_dataHeisenbergRep_finVec_finHeisenbergOp`: the coefficients of the
-  translates of the vacuum.
 * `TauCeti.WeilData.modDatum_completedIdealAddChar_dotProduct_vacuum`: the datum of a character
   modulo `𝔪` is a translate of the vacuum.
 * `TauCeti.WeilData.innerSL_modDatum_completedIdealAddChar_finHeisenbergOp_coe`,
@@ -89,7 +88,7 @@ theorem modDatum_vacuum_mem_finitePart
 
 /-- **Coefficients of data modulo `𝔪` split into a real and a finite factor**:
 `⟨v ⊗ (lift Ψ · vac), ϱ(z) (w ⊗ (lift Ψ′ · vac))⟩` is the Fock coefficient
-`⟨v, ϱ(ι⁻¹ z_∞) w⟩` times the coefficient `⟨lift Ψ · vac, ϱ(0, z_f) (lift Ψ′ · vac)⟩` of the
+`⟨v, ϱ(κ⁻¹ z_∞) w⟩` times the coefficient `⟨lift Ψ · vac, ϱ(0, z_f) (lift Ψ′ · vac)⟩` of the
 finite parts, the data modulo `𝔪` of the Fock vacuum. -/
 theorem innerSL_modDatum_dataHeisenbergRep_modDatum
     (Ψ Ψ' : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
@@ -117,42 +116,10 @@ theorem innerSL_modDatum_dataHeisenbergRep_modDatum
     W.projReal_eq_self_of_mem_finitePart ε hΨ,
     W.projReal_eq_self_of_mem_finitePart ε hz]
 
-omit [DecidableEq (InfinitePlace E)] in
-open scoped Classical in
-/-- **Coefficients of translates of the vacuum**: for finite vectors `Y`, `y`,
-`⟨ϱ(finVec Y) vac, ϱ_f(y) ϱ(finVec Y) vac⟩` is `ψ₀(Y* y)` if `y ∈ Ôⁿ` and `0` otherwise. -/
-theorem innerSL_dataHeisenbergRep_finVec_finHeisenbergOp (Y y : ι → 𝔸ᶠ[E]) :
-    ReproducingModel.innerSL (W.dataHeisenbergRep ε (W.finVec Y) (W.dataVacuum ε))
-        (W.finHeisenbergOp ε y (W.dataHeisenbergRep ε (W.finVec Y) (W.dataVacuum ε))) =
-      if y ∈ piIntegralAdeles (𝓞 E) E ι then (W.selfDualAddChar (star Y ⬝ᵥ y) : ℂ) else 0 := by
-  -- Move `ϱ_f(y)` past `ϱ_f(Y)`, cancel `ϱ_f(Y)` and read off the vacuum coefficient.
-  have key : ReproducingModel.innerSL (W.finHeisenbergOp ε Y (W.dataVacuum ε))
-      (W.finHeisenbergOp ε y (W.finHeisenbergOp ε Y (W.dataVacuum ε))) =
-        (W.selfDualAddChar (star Y ⬝ᵥ y) : ℂ) *
-          if y ∈ piIntegralAdeles (𝓞 E) E ι then 1 else 0 := by
-    rw [finHeisenbergOp_finHeisenbergOp_eq_smul_swap, map_smul, innerSL_finHeisenbergOp,
-      ← ReproducingModel.conj_innerSL, innerSL_finHeisenbergOp_dataVacuum]
-    split_ifs <;> simp
-  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
-  simp only [map_smulₛₗ, _root_.smul_apply, smul_eq_mul, RingHom.id_apply, key, ← mul_assoc]
-  split_ifs <;> simp
-
-omit [DecidableEq (InfinitePlace E)] in
-/-- The operator named by `integralBoxResidueLiftRange` is the operator named by the lift. -/
-theorem schrodingerOp_integralBoxResidueLiftRange
-    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
-    W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
-        (W.integralBoxResidueLiftRange h𝔪.indicatorOne_support_mul_star_eq_zero
-          𝔪.finitePart_ne_bot Ψ) =
-      W.schrodingerOp ε h𝔪.indicatorOne_support_mul_star_eq_zero
-        ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination
-          h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot Ψ⟩ :=
-  congrArg _ (Subtype.ext (W.coe_integralBoxResidueLiftRange _ _ Ψ))
-
 variable {t : (𝔸ᶠ[E])ˣ} (ht : toFractionalIdeal t = FractionalIdeal.mk0 E
   ⟨𝔪.finitePart, mem_nonZeroDivisors_of_ne_zero 𝔪.finitePart_ne_bot⟩)
 
-/-- **The datum of a character modulo `𝔪`**: for `u ∈ Ôⁿ`, the datum modulo `𝔪` of the Fock
+/-- **The datum of a character modulo `𝔪`**: for `u ∈ Ôⁱ`, the datum modulo `𝔪` of the Fock
 vacuum and the character `x ↦ ψ_𝔪(x·(u mod 𝔪 Ô))` is the translate `ϱ(finVec(y^*)) vac`, where
 `y` is the part above the support of `𝔪` of `t⁻¹ u`. -/
 theorem modDatum_completedIdealAddChar_dotProduct_vacuum (u : ι → integralAdeles (𝓞 E) E) :
@@ -161,7 +128,10 @@ theorem modDatum_completedIdealAddChar_dotProduct_vacuum (u : ι → integralAde
         (x ⬝ᵥ (Ideal.Quotient.mk _ ∘ u)) : ℂ)) ReproducingModel.vacuum =
       W.dataHeisenbergRep ε (W.finVec (star (projectPlaces (𝔪.support : Set _)
         fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * u i))) (W.dataVacuum ε) := by
-  rw [modDatum_vacuum, W.schrodingerOp_integralBoxResidueLiftRange h𝔪,
+  have hc := h𝔪.indicatorOne_support_mul_star_eq_zero
+  rw [modDatum_vacuum, (Subtype.ext (W.coe_integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot _) :
+      W.integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot _ =
+        ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination hc 𝔪.finitePart_ne_bot _⟩),
     W.schrodingerOp_integralBoxResidueLift_completedIdealAddChar_dotProduct, projOn_dataVacuum]
 
 /-- **Coefficients of the datum of a character at integral translations**: for
@@ -181,9 +151,7 @@ theorem innerSL_modDatum_completedIdealAddChar_finHeisenbergOp_coe
       completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
         𝔪.finitePart_ne_bot ht ((fun i ↦ Ideal.Quotient.mk _ (z i)) ⬝ᵥ b) := by
   set S : Set (HeightOneSpectrum (𝓞 E)) := ↑𝔪.support
-  obtain ⟨u, rfl⟩ : ∃ u : ι → integralAdeles (𝓞 E) E, Ideal.Quotient.mk _ ∘ u = b :=
-    ⟨fun i ↦ (Ideal.Quotient.mk_surjective (b i)).choose,
-      funext fun i ↦ (Ideal.Quotient.mk_surjective (b i)).choose_spec⟩
+  obtain ⟨u, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left b
   have hS : ∀ v : HeightOneSpectrum (𝓞 E), 𝔪.finitePart ≤ v.asIdeal → v ∈ S := fun v h ↦
     Finset.mem_coe.2 ((Modulus.mem_support_iff 𝔪 v).2 (Ideal.dvd_iff_le.2 h))
   -- The datum is a translate of the vacuum, whose coefficient is a phase; the place
@@ -216,9 +184,7 @@ theorem innerSL_modDatum_completedIdealAddChar_finHeisenbergOp_of_notMem
           (W.modDatum (ε := ε) h𝔪 (fun x ↦ (completedIdealAddChar W.selfDualAddChar
             W.forall_selfDualAddChar_mul_eq_one_iff 𝔪.finitePart_ne_bot ht (x ⬝ᵥ b) : ℂ))
             ReproducingModel.vacuum)) = 0 := by
-  obtain ⟨u, rfl⟩ : ∃ u : ι → integralAdeles (𝓞 E) E, Ideal.Quotient.mk _ ∘ u = b :=
-    ⟨fun i ↦ (Ideal.Quotient.mk_surjective (b i)).choose,
-      funext fun i ↦ (Ideal.Quotient.mk_surjective (b i)).choose_spec⟩
+  obtain ⟨u, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left b
   rw [W.modDatum_completedIdealAddChar_dotProduct_vacuum h𝔪 ht,
     innerSL_dataHeisenbergRep_finVec_finHeisenbergOp]
   simp only [hy, ite_false]
@@ -271,9 +237,9 @@ theorem sum_innerSL_modDatum_completedIdealAddChar_finHeisenbergOp
 
 open scoped Classical in
 /-- **The sum over the characters modulo `𝔪` of coefficients of data**: summing
-`⟨v ⊗ F_b, ϱ(z) (w ⊗ F_b)⟩` over all `b ∈ (Ô / 𝔪 Ô)ⁿ`, with `F_b` the datum of the character
-`x ↦ ψ_𝔪(x·b)`, gives the Fock coefficient `⟨v, ϱ(ι⁻¹ z_∞) w⟩` times `#(Ô / 𝔪 Ô)ⁿ · semi(y)⁻¹`
-if `y = α⁻¹ z_f` lies in `(𝔪 Ô)ⁿ`, and `0` otherwise. -/
+`⟨v ⊗ F_b, ϱ(z) (w ⊗ F_b)⟩` over all `b ∈ (Ô / 𝔪 Ô)ⁱ`, with `F_b` the datum of the character
+`x ↦ ψ_𝔪(x·b)`, gives the Fock coefficient `⟨v, ϱ(κ⁻¹ z_∞) w⟩` times `#(Ô / 𝔪 Ô)ⁱ · semi(y)⁻¹`
+if `y = α⁻¹ z_f` lies in `(𝔪 Ô)ⁱ`, and `0` otherwise. -/
 theorem sum_innerSL_modDatum_completedIdealAddChar_dataHeisenbergRep
     [Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)]
     (v w : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε))
