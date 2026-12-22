@@ -37,6 +37,8 @@ a minimal separator, which can be chosen among the neighbours of `a`.
 * `SimpleGraph.isSeparator_iff_exists_set`: `S` separates `a` from `b` exactly when it avoids `a`
   and `b` and some set containing `a` but not `b` is closed under passing to neighbours outside
   `S`.
+* `SimpleGraph.IsSeparator.mem_of_adj_of_adj`: a common neighbour of `a` and `b` lies in every
+  separator of `a` from `b`.
 * `SimpleGraph.isMinimalSeparator_iff`: a separator is minimal exactly when deleting any one of its
   vertices gives a set that no longer separates.
 * `SimpleGraph.IsSeparator.not_reachable_of_reachable`,
@@ -119,6 +121,15 @@ theorem IsSeparator.ne (h : G.IsSeparator a b S) : a ≠ b := by
 /-- No set separates two adjacent vertices. -/
 theorem IsSeparator.not_adj (h : G.IsSeparator a b S) : ¬G.Adj a b := fun hab ↦
   h.not_reachable (induce_adj.2 hab).reachable
+
+/-- A common neighbour of `a` and `b` lies in every set separating `a` from `b`. -/
+theorem IsSeparator.mem_of_adj_of_adj (h : G.IsSeparator a b S) {c : V} (hac : G.Adj a c)
+    (hcb : G.Adj c b) : c ∈ S := by
+  obtain ⟨v, hv, hvS⟩ := h.exists_mem_support (.cons hac (.cons hcb .nil))
+  simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
+    or_false] at hv
+  rcases hv with rfl | rfl | rfl
+  exacts [(h.left_notMem hvS).elim, hvS, (h.right_notMem hvS).elim]
 
 /-- No vertex is reachable from both `a` and `b` after deleting a separator of `a` from `b`. -/
 theorem IsSeparator.not_reachable_of_reachable (h : G.IsSeparator a b S) {v : V} (hv : v ∉ S)

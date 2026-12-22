@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
-/-! # The Hasse graph of the natural numbers
+public import Mathlib.Order.SuccPred.Int
+/-! # The Hasse graphs of the natural numbers and the integers
 
 On `ℕ`, covering is adjacency of consecutive natural numbers (`u + 1 = v ∨ v + 1 = u`), giving
-`DecidableRel` and `LocallyFinite` instances and `neighborFinset` formulas for `hasse ℕ`. -/
+`DecidableRel` and `LocallyFinite` instances and `neighborFinset` formulas for `hasse ℕ`. On `ℤ`,
+covering is likewise adjacency of consecutive integers (`SimpleGraph.hasse_int_adj`). -/
 public section
 namespace SimpleGraph
 /-- Two natural numbers are adjacent in `hasse ℕ` iff they differ by `1`. -/
 theorem hasse_nat_adj {u v : ℕ} : (hasse ℕ).Adj u v ↔ u + 1 = v ∨ v + 1 = u := by
   simp only [hasse_adj, Nat.covBy_iff_add_one_eq]
+/-- Two integers are adjacent in `hasse ℤ` iff they differ by `1`. -/
+theorem hasse_int_adj {u v : ℤ} : (hasse ℤ).Adj u v ↔ u + 1 = v ∨ v + 1 = u := by
+  simp only [hasse_adj, Order.covBy_iff_add_one_eq]
 instance instDecidableRelHasseNat : DecidableRel (hasse ℕ).Adj :=
   fun _ _ ↦ decidable_of_iff' _ hasse_nat_adj
 instance instLocallyFiniteHasseNat : LocallyFinite (hasse ℕ)

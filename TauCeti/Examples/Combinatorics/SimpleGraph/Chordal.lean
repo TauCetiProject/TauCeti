@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
 
-import Mathlib.Order.SuccPred.Int
+import TauCeti.Combinatorics.SimpleGraph.Hasse
 
 /-!
 # Examples of chordal graphs
@@ -28,8 +28,9 @@ perfect elimination orderings on the standard small examples.
   that is not a clique.
 * *The 4-cycle with a pendant vertex at each of its vertices*: `{1, 3}` is again a minimal `0`–`2`
   separator and not a clique, so by Dirac's separator theorem the graph is not chordal. Its subset
-  `{1}` already separates the pendant vertex `5` from every other vertex: minimal separators are
-  minimal for a fixed pair of vertices, not among all sets whose deletion disconnects the graph.
+  `{1}` already separates the pendant vertex `5` from every vertex other than `1`: minimal
+  separators are minimal for a fixed pair of vertices, not among all sets whose deletion
+  disconnects the graph.
 * *The two-way infinite path on `ℤ`* is chordal and not complete, and has no simplicial vertex, so
   Dirac's simplicial vertex theorem needs finiteness. The set `{1}` is its only minimal `0`–`2`
   separator; the set `{-1, 1}` of all neighbours of `0` also separates `0` from `2` but is not
@@ -96,7 +97,7 @@ example : (⊥ : SimpleGraph (Fin 2)).IsMinimalSeparator 0 1 ∅ ∧
     (⊥ : SimpleGraph (Fin 2)).IsClique ∅ := by
   refine ⟨isMinimalSeparator_def.2 ⟨isSeparator_iff_exists_set.2 ?_, fun _ _ _ ↦ by simp⟩,
     Set.pairwise_empty _⟩
-  exact ⟨id, id, {0}, rfl, by decide, by simp⟩
+  exact ⟨Set.notMem_empty _, Set.notMem_empty _, {0}, Set.mem_singleton _, by decide, by simp⟩
 
 /-! ### The diamond -/
 
@@ -105,7 +106,7 @@ abbrev diamond : SimpleGraph (Fin 4) :=
   (⊤ : SimpleGraph (Fin 4)).deleteEdges {s(0, 3)}
 
 /-- Two vertices of the diamond are adjacent when they are distinct and not `0` and `3`. -/
-theorem diamond_adj {u v : Fin 4} :
+private theorem diamond_adj {u v : Fin 4} :
     diamond.Adj u v ↔ u ≠ v ∧ ¬(u = 0 ∧ v = 3) ∧ ¬(u = 3 ∧ v = 0) := by
   simp [diamond, deleteEdges_adj]
 
@@ -127,26 +128,19 @@ example (v : Fin 4) : (diamond.IsSimplicial v ↔ v = 0 ∨ v = 3) ∧ ¬diamond
   decide
 
 /-- The only set separating `0` from `3` in the diamond is `{1, 2}`. -/
-theorem diamond_isSeparator_zero_three_iff {S : Set (Fin 4)} :
+private theorem diamond_isSeparator_zero_three_iff {S : Set (Fin 4)} :
     diamond.IsSeparator 0 3 S ↔ S = {1, 2} := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · -- the walks `0 1 3` and `0 2 3` each meet `S` in their middle vertex
     have h0 := h.left_notMem
     have h3 := h.right_notMem
-    have hmid (x : Fin 4) (hx : x = 1 ∨ x = 2) : x ∈ S := by
-      obtain ⟨v, hv, hvS⟩ := h.exists_mem_support
-        (.cons (v := x) (diamond_adj.2 (by rcases hx with rfl | rfl <;> decide))
-          (.cons (diamond_adj.2 (by rcases hx with rfl | rfl <;> decide)) .nil))
-      simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-        or_false] at hv
-      rcases hv with rfl | rfl | rfl
-      exacts [absurd hvS h0, hvS, absurd hvS h3]
+    have h1 := h.mem_of_adj_of_adj (c := 1) (diamond_adj.2 (by decide)) (diamond_adj.2 (by decide))
+    have h2 := h.mem_of_adj_of_adj (c := 2) (diamond_adj.2 (by decide)) (diamond_adj.2 (by decide))
     ext x
-    have := hmid 1 (.inl rfl)
-    have := hmid 2 (.inr rfl)
     fin_cases x <;> simp_all
   · rintro rfl
-    refine isSeparator_iff_exists_set.2 ⟨by decide, by decide, {0}, rfl, by decide, ?_⟩
+    refine isSeparator_iff_exists_set.2
+      ⟨by decide, by decide, {0}, Set.mem_singleton _, by decide, ?_⟩
     rintro u w rfl huw hw
     simp only [diamond_adj, Set.mem_insert_iff, Set.mem_singleton_iff] at huw hw ⊢
     revert w
@@ -192,7 +186,7 @@ example (v : Fin 4) : ¬(cycleGraph 4).IsSimplicial v := by
 /-- In `cycleGraph 4`, `{1, 3}` is a minimal `0`–`2` separator that is not a clique. -/
 example : (cycleGraph 4).IsMinimalSeparator 0 2 {1, 3} ∧ ¬(cycleGraph 4).IsClique {1, 3} := by
   refine ⟨isMinimalSeparator_iff.2 ⟨isSeparator_iff_exists_set.2
-    ⟨by decide, by decide, {0}, rfl, by decide, ?_⟩, ?_⟩, ?_⟩
+    ⟨by decide, by decide, {0}, Set.mem_singleton _, by decide, ?_⟩, ?_⟩, ?_⟩
   · rintro u w rfl huw hw
     simp only [cycleGraph_adj, Set.mem_insert_iff, Set.mem_singleton_iff] at huw hw ⊢
     revert w
@@ -200,12 +194,8 @@ example : (cycleGraph 4).IsMinimalSeparator 0 2 {1, 3} ∧ ¬(cycleGraph 4).IsCl
   · -- deleting `x` from `{1, 3}` reopens the walk `0 x 2`
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
     intro x hx h
-    obtain ⟨v, hv, hvS⟩ := h.exists_mem_support
-      (.cons (v := x) (cycleGraph_adj.2 (by rcases hx with rfl | rfl <;> decide))
-        (.cons (cycleGraph_adj.2 (by rcases hx with rfl | rfl <;> decide)) .nil))
-    simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-      or_false] at hv
-    rcases hv with rfl | rfl | rfl <;> rcases hx with rfl | rfl <;> simp at hvS
+    exact (h.mem_of_adj_of_adj (cycleGraph_adj.2 (by rcases hx with rfl | rfl <;> decide))
+      (cycleGraph_adj.2 (by rcases hx with rfl | rfl <;> decide))).2 (Set.mem_singleton x)
   · simp [isClique_insert, cycleGraph_adj]
 
 /-! ### The 4-cycle with pendant vertices -/
@@ -216,7 +206,7 @@ abbrev pendantCycle : SimpleGraph (Fin 8) :=
   fromRel fun u v ↦ (u.val < 4 ∧ v.val = (u.val + 1) % 4) ∨ v.val = u.val + 4
 
 /-- Adjacency in the 4-cycle with pendant vertices, unfolded from `SimpleGraph.fromRel`. -/
-theorem pendantCycle_adj {u v : Fin 8} :
+private theorem pendantCycle_adj {u v : Fin 8} :
     pendantCycle.Adj u v ↔ u ≠ v ∧ (((u.val < 4 ∧ v.val = (u.val + 1) % 4) ∨ v.val = u.val + 4) ∨
       ((v.val < 4 ∧ u.val = (v.val + 1) % 4) ∨ u.val = v.val + 4)) :=
   fromRel_adj ..
@@ -234,12 +224,8 @@ theorem pendantCycle_isMinimalSeparator :
   · -- deleting `x` from `{1, 3}` reopens the walk `0 x 2`
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
     intro x hx h
-    obtain ⟨v, hv, hvS⟩ := h.exists_mem_support
-      (.cons (v := x) (pendantCycle_adj.2 (by rcases hx with rfl | rfl <;> decide))
-        (.cons (pendantCycle_adj.2 (by rcases hx with rfl | rfl <;> decide)) .nil))
-    simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-      or_false] at hv
-    rcases hv with rfl | rfl | rfl <;> rcases hx with rfl | rfl <;> simp at hvS
+    exact (h.mem_of_adj_of_adj (pendantCycle_adj.2 (by rcases hx with rfl | rfl <;> decide))
+      (pendantCycle_adj.2 (by rcases hx with rfl | rfl <;> decide))).2 (Set.mem_singleton x)
   · simp [isClique_insert]
 
 /-- By Dirac's separator theorem, the 4-cycle with pendant vertices is not chordal. -/
@@ -248,20 +234,17 @@ example : ¬pendantCycle.IsChordal := fun h ↦
     (isChordal_iff_forall_isMinimalSeparator_isClique.1 h _ _ _ pendantCycle_isMinimalSeparator.1)
 
 /-- In the 4-cycle with pendant vertices, the single vertex `1`, a proper subset of the minimal
-`0`–`2` separator `{1, 3}`, separates its pendant vertex `5` from every other vertex. -/
+`0`–`2` separator `{1, 3}`, separates its pendant vertex `5` from every vertex other than `1` and
+`5`. -/
 example (b : Fin 8) (hb : b ≠ 1) (hb' : b ≠ 5) : pendantCycle.IsSeparator 5 b {1} := by
-  refine isSeparator_iff_exists_set.2 ⟨by decide, by simpa using hb, {5}, rfl, by simpa using hb',
-    ?_⟩
+  refine isSeparator_iff_exists_set.2 ⟨by decide, by simpa using hb, {5}, Set.mem_singleton _,
+    by simpa using hb', ?_⟩
   rintro u w rfl huw hw
   simp only [pendantCycle_adj, Set.mem_singleton_iff] at huw hw ⊢
   revert w
   decide
 
 /-! ### The two-way infinite path on `ℤ` -/
-
-/-- Two integers are adjacent on the path on `ℤ` when they differ by one. -/
-theorem hasse_int_adj {u v : ℤ} : (hasse ℤ).Adj u v ↔ v = u + 1 ∨ u = v + 1 := by
-  simp [hasse_adj, Order.covBy_iff_add_one_eq, eq_comm]
 
 /-- The two-way infinite path on `ℤ` is chordal, is not complete, and has no simplicial vertex:
 the conclusion of Dirac's simplicial vertex theorem fails without finiteness. -/
@@ -275,16 +258,12 @@ example : (hasse ℤ).IsChordal ∧ hasse ℤ ≠ ⊤ ∧ ∀ v, ¬(hasse ℤ).I
     lia
 
 /-- Every set separating `0` from `2` in the path on `ℤ` contains `1`. -/
-theorem hasse_int_one_mem_of_isSeparator {S : Set ℤ} (h : (hasse ℤ).IsSeparator 0 2 S) : 1 ∈ S := by
-  obtain ⟨v, hv, hvS⟩ := h.exists_mem_support
-    (.cons (v := 1) (hasse_int_adj.2 (by lia)) (.cons (hasse_int_adj.2 (by lia)) .nil))
-  simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
-    or_false] at hv
-  rcases hv with rfl | rfl | rfl
-  exacts [absurd hvS h.left_notMem, hvS, absurd hvS h.right_notMem]
+private theorem hasse_int_one_mem_of_isSeparator {S : Set ℤ} (h : (hasse ℤ).IsSeparator 0 2 S) :
+    1 ∈ S :=
+  h.mem_of_adj_of_adj (hasse_int_adj.2 (by lia)) (hasse_int_adj.2 (by lia))
 
 /-- The set `{1}` separates `0` from `2` in the path on `ℤ`. -/
-theorem hasse_int_isSeparator_singleton : (hasse ℤ).IsSeparator 0 2 {1} :=
+private theorem hasse_int_isSeparator_singleton : (hasse ℤ).IsSeparator 0 2 {1} :=
   isSeparator_iff_exists_set.2 ⟨by simp, by simp, Set.Iio 1, by simp, by simp,
     fun u w hu huw hw ↦ by
       simp only [Set.mem_Iio, Set.mem_singleton_iff, hasse_int_adj] at hu huw hw ⊢
