@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
-import Mathlib.GroupTheory.GroupAction.FixedPoints
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Axis
+
+import TauCeti.Analysis.Complex.Fuchsian.DilationPeriods
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Translation
 import TauCeti.Topology.Algebra.Order.Archimedean
 
 /-!
@@ -34,52 +37,14 @@ while the endpoint fixers are dilations whose signed shifts form a discrete subg
 
 public section
 
-open Matrix MulAction TauCeti.UpperHalfPlane
-open TauCeti (pslS pslS_inv pslS_mul_self)
-open Matrix.SpecialLinearGroup (dilation dilation_add dilation_inv dilation_zero dilation_zpow)
+open Matrix MulAction UpperHalfPlane TauCeti.UpperHalfPlane
+open TauCeti (translationLength)
+open Matrix.SpecialLinearGroup (dilation dilation_zpow)
 open scoped MatrixGroups OnePoint Pointwise
 
 namespace Subgroup
 
 variable {Γ : Subgroup PSL(2, ℝ)}
-
-/-- The conjugate of a dilation shifts the unit-speed parameter of the corresponding line. -/
-private theorem conj_dilation_smul_geodesicLine (p : PSL(2, ℝ)) (s t : ℝ) :
-    (p * ↑(dilation s) * p⁻¹) • geodesicLine p t = geodesicLine p (s + t) := by
-  rw [smul_geodesicLine, inv_mul_cancel_right, geodesicLine_mul_dilation]
-
-/-- The signed parameters of dilations along `geodesicLine p` that belong to `Γ`. -/
-private def dilationPeriods (Γ : Subgroup PSL(2, ℝ)) (p : PSL(2, ℝ)) : AddSubgroup ℝ where
-  carrier := {s | MulAut.conj p (↑(dilation s) : PSL(2, ℝ)) ∈ Γ}
-  zero_mem' := by simp
-  add_mem' hs ht := by
-    simpa only [Set.mem_ofPred_eq, dilation_add, QuotientGroup.mk_mul, map_mul]
-      using Γ.mul_mem hs ht
-  neg_mem' hs := by
-    simpa only [Set.mem_ofPred_eq, ← dilation_inv, QuotientGroup.mk_inv, map_inv]
-      using Γ.inv_mem hs
-
-private theorem mem_dilationPeriods {p : PSL(2, ℝ)} {s : ℝ} :
-    s ∈ dilationPeriods Γ p ↔ p * (↑(dilation s) : PSL(2, ℝ)) * p⁻¹ ∈ Γ :=
-  Iff.rfl
-
-private theorem discreteTopology_dilationPeriods [DiscreteTopology Γ] (p : PSL(2, ℝ)) :
-    DiscreteTopology (dilationPeriods Γ p) := by
-  have hmatrix : Continuous fun s : ℝ ↦ (dilation s : Matrix (Fin 2) (Fin 2) ℝ) := by
-    refine continuous_matrix fun i j ↦ ?_
-    fin_cases i <;> fin_cases j <;> simp only [Matrix.SpecialLinearGroup.coe_dilation] <;> fun_prop
-  have hdilation : Continuous fun s : ℝ ↦ (↑(dilation s) : PSL(2, ℝ)) :=
-    QuotientGroup.continuous_mk.comp (continuous_induced_rng.mpr hmatrix)
-  refine DiscreteTopology.of_continuous_injective
-    (f := fun s : dilationPeriods Γ p ↦
-      (⟨p * (↑(dilation s) : PSL(2, ℝ)) * p⁻¹, mem_dilationPeriods.mp s.property⟩ : Γ))
-    (continuous_induced_rng.mpr ((continuous_const.mul
-      (hdilation.comp continuous_subtypeVal)).mul continuous_const)) ?_
-  intro s t h
-  apply Subtype.ext
-  have hpoint := congrArg (fun a : Γ ↦ (a : PSL(2, ℝ)) • geodesicLine p 0) h
-  exact geodesicLine_injective p (by simpa only [conj_dilation_smul_geodesicLine, add_zero]
-    using hpoint)
 
 /-- If an element stabilizes the endpoint pair and its square can be one only when the element
 is one, it fixes both endpoints and is a dilation along the line. -/
@@ -94,49 +59,16 @@ private theorem exists_eq_conj_dilation_of_mem_stabilizer_pair
   · let b := MulAut.conj p⁻¹ (a : PSL(2, ℝ))
     have hb_smul (x : OnePoint ℝ) : b • x = p⁻¹ • ((a : PSL(2, ℝ)) • p • x) := by
       simp only [b, MulAut.conj_apply, inv_inv, mul_smul]
-    have hb₀ : b • ((0 : ℝ) : OnePoint ℝ) = ∞ := by
-      rw [hb_smul, h₀, inv_smul_smul]
-    have hb₁ : b • (∞ : OnePoint ℝ) = ((0 : ℝ) : OnePoint ℝ) := by
-      rw [hb_smul, h₁, inv_smul_smul]
-    obtain ⟨u, hu⟩ := exists_eq_dilation_of_smul_zero_of_smul_infty (k := b * pslS)
-      (by rw [mul_smul, pslS_smul_zero, hb₁]) (by rw [mul_smul, pslS_smul_infty, hb₀])
-    have hb : b = ↑(dilation u) * pslS := by
-      rw [← hu, mul_assoc, pslS_mul_self, mul_one]
-    have hb_sq : b ^ 2 = 1 := by
-      rw [hb, pow_two, mul_assoc, ← mul_assoc pslS, pslS_mul_dilation_mul_pslS,
-        ← QuotientGroup.mk_mul, ← dilation_add, add_neg_cancel, dilation_zero,
-        QuotientGroup.mk_one]
+    have hb_sq : b ^ 2 = 1 :=
+      sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero
+        (by rw [hb_smul, h₀, inv_smul_smul]) (by rw [hb_smul, h₁, inv_smul_smul])
     have ha_sq : a ^ 2 = 1 := by
       apply Subtype.ext
-      rw [Subgroup.coe_pow, Subgroup.coe_one, ← (MulAut.conj p⁻¹).injective.eq_iff,
-        map_pow, map_one]
-      exact hb_sq
+      apply (MulAut.conj p⁻¹).injective
+      simpa only [Subgroup.coe_pow, Subgroup.coe_one, map_pow, map_one] using hb_sq
     have hcontr : ((0 : ℝ) : OnePoint ℝ) = ∞ := (MulAction.injective p) (by
       simpa only [horder ha_sq, Subgroup.coe_one, one_smul] using h₀)
     exact (OnePoint.coe_ne_infty 0 hcontr).elim
-
-/-- A hyperbolic element translates positively on an axis directed from `p • 0` to `p • ∞`. -/
-private theorem exists_eq_conj_dilation_pos_of_two_lt_abs_trace {A : SL(2, ℝ)}
-    (htr : 2 < |(A : Matrix (Fin 2) (Fin 2) ℝ).trace|) :
-    ∃ (p : PSL(2, ℝ)) (s : ℝ), 0 < s ∧
-      (A : PSL(2, ℝ)) = p * (↑(dilation s) : PSL(2, ℝ)) * p⁻¹ := by
-  obtain ⟨p, s, hs, hA⟩ := exists_eq_conj_dilation_of_two_lt_abs_trace htr
-  rcases lt_or_gt_of_ne hs with hneg | hpos
-  · refine ⟨p * pslS, -s, neg_pos.mpr hneg, ?_⟩
-    have h := pslS_mul_dilation_mul_pslS (-s)
-    rw [neg_neg] at h
-    rw [hA, _root_.mul_inv_rev, pslS_inv, ← h]
-    group
-  · exact ⟨p, s, hpos, hA⟩
-
-/-- The ideal fixed-point set of a nontrivial conjugated dilation is its axis endpoint pair. -/
-private theorem fixedBy_conj_dilation (p : PSL(2, ℝ)) {s : ℝ} (hs : s ≠ 0) :
-    fixedBy (OnePoint ℝ) (p * ↑(dilation s) * p⁻¹) = {p • ((0 : ℝ) : OnePoint ℝ), p • ∞} := by
-  have hfix : fixedBy (OnePoint ℝ) (↑(dilation s) : PSL(2, ℝ)) =
-      {((0 : ℝ) : OnePoint ℝ), ∞} := by
-    ext x
-    rw [mem_fixedBy, Set.mem_insert_iff, Set.mem_singleton_iff, dilation_smul_eq_self_iff hs]
-  rw [← smul_fixedBy, hfix, Set.smul_set_insert, Set.smul_set_singleton]
 
 /-- The stabilizer in `Γ` of the unordered ideal fixed-point pair of a hyperbolic element is
 generated by an infinite-order translation `γ`. The axis `geodesicLine p` is directed from the
@@ -155,11 +87,12 @@ theorem exists_zpowers_eq_stabilizer_fixedBy_of_two_lt_abs_trace [DiscreteTopolo
       IsLeast {u : ℝ | 0 < u ∧
         ∃ a ∈ stabilizer Γ (fixedBy (OnePoint ℝ) (A : PSL(2, ℝ))),
           ∀ t : ℝ, a • geodesicLine p t = geodesicLine p (u + t)} ℓ := by
-  obtain ⟨p, s, hs, hconj⟩ := exists_eq_conj_dilation_pos_of_two_lt_abs_trace htr
+  obtain ⟨p, hs, hconj⟩ := exists_eq_conj_dilation_translationLength_of_two_lt_abs_trace htr
+  let s := translationLength ℍ (A : PSL(2, ℝ))
   let := discreteTopology_dilationPeriods (Γ := Γ) p
   have hs_mem : s ∈ dilationPeriods Γ p := mem_dilationPeriods.mpr (hconj ▸ hA)
-  have hperiods : dilationPeriods Γ p ≠ ⊥ := AddSubgroup.ne_bot_iff_exists_ne_zero.mpr
-    ⟨⟨s, hs_mem⟩, fun h ↦ hs.ne' (congrArg Subtype.val h)⟩
+  have hperiods : dilationPeriods Γ p ≠ ⊥ := fun h ↦ hs.ne'
+    (AddSubgroup.mem_bot.mp (h ▸ hs_mem))
   obtain ⟨ℓ, hℓ⟩ := AddSubgroup.exists_isLeast_pos_of_discreteTopology hperiods
   have hmul := AddSubgroup.zmultiples_eq_of_isLeast_mem_and_pos hℓ
   let γ : Γ := ⟨p * ↑(dilation ℓ) * p⁻¹, mem_dilationPeriods.mp hℓ.1.1⟩

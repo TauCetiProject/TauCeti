@@ -7,13 +7,17 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Covolume
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
+import TauCeti.Analysis.Complex.Fuchsian.DilationPeriods
 import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Thick
 import TauCeti.Analysis.Complex.Fuchsian.Margulis
 import TauCeti.Analysis.Complex.Fuchsian.ProperAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Displacement
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Translation
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.Topology.Algebra.Order.Archimedean
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -68,59 +72,13 @@ open Filter Metric TauCeti UpperHalfPlane Topology
 open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups
 
-open Matrix.SpecialLinearGroup (abs_le_dist_conj_dilation_smul dilation dilation_inv
+open Matrix.SpecialLinearGroup (abs_le_dist_conj_dilation_smul dilation
   dist_conj_dilation_smul_smul_I dist_dilation_smul_I)
 open Matrix.ProjectiveSpecialLinearGroup (IsParabolic)
 
 namespace Subgroup
 
 variable {Γ : Subgroup PSL(2, ℝ)}
-
-/-- If a conjugate `g = σ (z ↦ exp t * z) σ⁻¹` with `t ≠ 0` lies in `Γ`, then so does the
-conjugate `σ (z ↦ exp |t| * z) σ⁻¹`, which is `g` or `g⁻¹`. -/
-private theorem conj_dilation_abs_mem {g σ : PSL(2, ℝ)} {t : ℝ} (hg : g ∈ Γ)
-    (h : g = σ * ((dilation t : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹) (ht : t ≠ 0) :
-    σ * ((dilation |t| : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹ ∈ Γ := by
-  rcases lt_or_gt_of_ne ht with hneg | hpos
-  · have : σ * ((dilation |t| : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹ = g⁻¹ := by
-      rw [h, abs_of_neg hneg, ← dilation_inv, QuotientGroup.mk_inv]
-      group
-    rw [this]
-    exact Γ.inv_mem hg
-  · rwa [abs_of_pos hpos, ← h]
-
-/-- **A minimal dilation along an axis.** If `Γ` is discrete and contains the conjugate
-`σ (z ↦ exp s * z) σ⁻¹` for some `s > 0`, then among the `t > 0` with
-`σ (z ↦ exp t * z) σ⁻¹ ∈ Γ` there is a least one. -/
-private theorem exists_min_dilation [DiscreteTopology Γ] (σ : PSL(2, ℝ)) {s : ℝ} (hs : 0 < s)
-    (hmem : σ * ((dilation s : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹ ∈ Γ) :
-    ∃ s₀, 0 < s₀ ∧ s₀ ≤ s ∧ σ * ((dilation s₀ : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹ ∈ Γ ∧
-      ∀ t, 0 < t → σ * ((dilation t : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹ ∈ Γ → s₀ ≤ t := by
-  set T : Set ℝ := {t | 0 < t ∧ t ≤ s ∧ σ * ((dilation t : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹ ∈ Γ}
-  set K := closedBall (σ • I) s
-  have hfinΓ : {γ : Γ | ((γ • ·) '' K ∩ K).Nonempty}.Finite :=
-    ProperlyDiscontinuousSMul.finite_disjoint_inter_image (isCompact_closedBall _ _)
-      (isCompact_closedBall _ _)
-  -- the elements `σ (z ↦ exp t * z) σ⁻¹` with `t ∈ T` move `σ • I` at most `s`, and are distinct
-  have hfin : T.Finite := by
-    refine Set.Finite.of_finite_image (f := fun t ↦ σ * ((dilation t : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹)
-      ((hfinΓ.image Subtype.val).subset ?_) ?_
-    · rintro _ ⟨t, ⟨ht, hts, htΓ⟩, rfl⟩
-      refine ⟨⟨_, htΓ⟩, ?_, rfl⟩
-      refine ⟨_, ⟨σ • I, mem_closedBall_self hs.le, rfl⟩, ?_⟩
-      dsimp only
-      rw [mem_closedBall, Subgroup.mk_smul, dist_conj_dilation_smul_smul_I, abs_of_pos ht]
-      exact hts
-    · intro t ht t' ht' h
-      have hD : ((dilation t : SL(2, ℝ)) : PSL(2, ℝ)) = dilation t' := by
-        simpa using h
-      have := congrArg (fun g : PSL(2, ℝ) ↦ dist (g • I) I) hD
-      simpa only [pslMk_smul, dist_dilation_smul_I, abs_of_pos ht.1, abs_of_pos ht'.1] using this
-  obtain ⟨s₀, hs₀, hmin⟩ := Set.exists_min_image T id hfin ⟨s, hs, le_rfl, hmem⟩
-  refine ⟨s₀, hs₀.1, hs₀.2.1, hs₀.2.2, fun t ht htΓ ↦ ?_⟩
-  rcases le_total t s with hts | hst
-  · exact hmin t ⟨ht, hts, htΓ⟩
-  · exact hs₀.2.1.trans hst
 
 /-- **A point far from the axis of a short dilation.** If `s₀ > 0` is small, there is a point of
 `ℍ` moved exactly `1 / 4` by the dilation `z ↦ exp s₀ * z`, at least `1 / 4` by every dilation
@@ -168,11 +126,12 @@ private theorem exists_dist_dilation_smul_eq {s₀ : ℝ} (hs₀ : 0 < s₀)
 axis. If `s₀` is small, some point moved exactly `1 / 4` by `g` lies in the `1 / 4`-thick part
 of `Γ`. -/
 private theorem exists_mem_thickPart_dist_eq [DiscreteTopology Γ] (σ : PSL(2, ℝ)) {s₀ : ℝ}
-    (hs₀ : 0 < s₀) (hmem : σ * ((dilation s₀ : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹ ∈ Γ)
-    (hmin : ∀ t, 0 < t → σ * ((dilation t : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹ ∈ Γ → s₀ ≤ t)
+    (hmin : IsLeast {t : ℝ | t ∈ dilationPeriods Γ σ ∧ 0 < t} s₀)
     (hsmall : (Real.cosh s₀ - 1) * (2 + (Real.cosh (1 / 4) - 1)) ≤ Real.cosh (1 / 4) - 1) :
     ∃ y ∈ (thickPart Γ (1 / 4) : Set ℍ),
       dist ((σ * ((dilation s₀ : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹) • y) y = 1 / 4 := by
+  have hs₀ : 0 < s₀ := hmin.1.2
+  have hmem := mem_dilationPeriods.mp hmin.1.1
   obtain ⟨y, hy₀, hyt, hyX⟩ := exists_dist_dilation_smul_eq hs₀ hsmall
   have hfix : ∀ w : ℍ, (σ * ((dilation s₀ : SL(2, ℝ)) : PSL(2, ℝ)) * σ⁻¹) • w ≠ w := by
     intro w hw
@@ -208,7 +167,8 @@ private theorem exists_mem_thickPart_dist_eq [DiscreteTopology Γ] (σ : PSL(2, 
       apply hγ₁
       rw [← Subtype.coe_inj, hγ]
       simp
-    exact (hyt t (hmin _ (abs_pos.2 ht0) (conj_dilation_abs_mem γ.property hγ ht0))).not_gt hlt
+    have ht_mem : t ∈ dilationPeriods Γ σ := mem_dilationPeriods.mpr (hγ ▸ γ.property)
+    exact (hyt t (hmin.2 ⟨abs_mem_iff.mpr ht_mem, abs_pos.2 ht0⟩)).not_gt hlt
   · -- `γ` exchanges the ends of the axis, and so moves `σ • y` at least `1 / 4`
     rw [← hX, pslMk_smul] at hlt
     exact (hyX X h₀₀ h₁₁).not_gt hlt
@@ -285,21 +245,28 @@ theorem IsCofinite.exists_pos_le_dist_smul_of_two_lt_abs_trace (hΓ : Γ.IsCofin
   obtain ⟨δ, hδ, hδε, hδc⟩ := hev.exists
   refine ⟨δ, hδ, fun A hA htr z ↦ ?_⟩
   -- `A` is conjugate to a dilation, and some dilation along the same axis is minimal
-  obtain ⟨σ, s, hs, hAeq⟩ := TauCeti.UpperHalfPlane.exists_eq_conj_dilation_of_two_lt_abs_trace htr
-  obtain ⟨s₀, hs₀, hs₀s, hmem₀, hmin⟩ :=
-    exists_min_dilation σ (abs_pos.2 hs) (conj_dilation_abs_mem hA hAeq hs)
-  have hAz : |s| ≤ dist (A • z) z := by
-    rw [← pslMk_smul, hAeq]
-    exact abs_le_dist_conj_dilation_smul σ s z
-  refine le_trans ?_ (hs₀s.trans hAz)
+  obtain ⟨σ, hs, hAeq⟩ :=
+    TauCeti.UpperHalfPlane.exists_eq_conj_dilation_translationLength_of_two_lt_abs_trace htr
+  let s := translationLength ℍ (A : PSL(2, ℝ))
+  let := discreteTopology_dilationPeriods (Γ := Γ) σ
+  have hs_mem : s ∈ dilationPeriods Γ σ := mem_dilationPeriods.mpr (hAeq ▸ hA)
+  have hperiods : dilationPeriods Γ σ ≠ ⊥ := fun h ↦ hs.ne'
+    (AddSubgroup.mem_bot.mp (h ▸ hs_mem))
+  obtain ⟨s₀, hmin⟩ := AddSubgroup.exists_isLeast_pos_of_discreteTopology hperiods
+  have hs₀ : 0 < s₀ := hmin.1.2
+  have hAz : s ≤ dist (A • z) z := by
+    rw [← pslMk_smul]
+    exact translationLength_le_dist_smul ℍ (A : PSL(2, ℝ)) z
+  refine le_trans ?_ ((hmin.2 ⟨hs_mem, hs⟩).trans hAz)
   by_contra! hlt
   -- otherwise `s₀` is small, so the minimal dilation moves a thick point exactly `1 / 4`
   have hsmall : (Real.cosh s₀ - 1) * (2 + c₀) ≤ c₀ := by
     refine le_trans ?_ hδc
     gcongr
     exact Real.cosh_le_cosh.2 (by rw [abs_of_pos hs₀, abs_of_pos hδ]; exact hlt.le)
-  obtain ⟨y, hythick, hydist⟩ := exists_mem_thickPart_dist_eq σ hs₀ hmem₀ hmin hsmall
-  exact (hεs σ s₀ hs₀ hmem₀ y hythick hydist.le).not_gt (hlt.trans_le hδε)
+  obtain ⟨y, hythick, hydist⟩ := exists_mem_thickPart_dist_eq σ hmin hsmall
+  exact (hεs σ s₀ hs₀ (mem_dilationPeriods.mp hmin.1.1) y hythick hydist.le).not_gt
+    (hlt.trans_le hδε)
 
 /-- **Short displacements in a cofinite group are elliptic or parabolic.** For a cofinite
 `Γ ≤ PSL(2, ℝ)` there is `δ > 0` such that every element of `Γ` moving some point of `ℍ` a
