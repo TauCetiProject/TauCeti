@@ -109,11 +109,13 @@ variable {K : Type} [Field K] [NumberField K] {W₁ W₂ : WeierstrassCurve K} [
 
 /-! ### The global pairing -/
 
+-- The body is exposed because kernel checks in importing modules may unfold this definition, and
+-- an unexposed body refers to an auxiliary proof that is private to this module.
 /-- **The global duality pairing.** The sum over all places `v` of `K` of the local Tate pairings
 `H¹(K_v, E₁[φ]) × H¹(K_v, E₂[φ̂]) → ℤ/deg φ` (`placeTateKerWeilPairing`), as a pairing of the
 restricted products of the local cohomology groups relative to the local Kummer conditions of
 `φ` and of `φ̂`. The sum is finite since the local conditions are orthogonal. -/
-def restrictedTateKerWeilPairing :
+@[expose] def restrictedTateKerWeilPairing :
     (Πʳ v : GlobalNumberFields.Place K,
         [H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff,
           ((φ.baseChange v.Completion).localKummerCondition : Set _)]) →+
