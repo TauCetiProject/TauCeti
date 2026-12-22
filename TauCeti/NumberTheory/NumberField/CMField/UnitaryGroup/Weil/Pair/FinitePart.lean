@@ -67,15 +67,12 @@ variable (s s') in
 data, `(k, k′) ↦ ω_{a,b}((1, k), (1, k′))`. -/
 def finitePairWeilRep :
     Representation ℂ (finiteAdelicUnitaryGroup E n × finiteAdelicUnitaryGroup E n')
-      (W.finitePart (pairSigns s' s)) where
-  toFun p := (W.pairWeilRep s s' a b h₄ h₇ (ofFinite E s p.1, ofFinite E s' p.2)).restrict
-    fun _ hf ↦ W.pairWeilRep_ofFinite_mem_finitePart a b h₄ h₇ p.1 p.2 hf
-  map_one' := by
-    ext f : 2
-    simp [← Prod.one_eq_mk]
-  map_mul' p q := by
-    ext f : 2
-    simp [← Prod.mk_mul_mk]
+      (W.finitePart (pairSigns s' s)) :=
+  Representation.subrepresentation
+    ((W.pairWeilRep s s' a b h₄ h₇).toRepresentation.comp
+      ((ofFinite E s).prodMap (ofFinite E s')))
+    (W.finitePart (pairSigns s' s))
+    fun p _ hf ↦ W.pairWeilRep_ofFinite_mem_finitePart a b h₄ h₇ p.1 p.2 hf
 
 /-- `finitePairWeilRep` acts by `ω_{a,b}` at the finite points. -/
 @[simp]
@@ -87,7 +84,7 @@ theorem coe_finitePairWeilRep_apply
   (rfl)
 
 /-- **The representation of the finite points on the finite part is smooth.** -/
-theorem isSmooth_finitePairWeilRep : (W.finitePairWeilRep s s' a b h₄ h₇).IsSmooth where
+instance isSmooth_finitePairWeilRep : (W.finitePairWeilRep s s' a b h₄ h₇).IsSmooth where
   isOpen_stabilizer f := by
     obtain ⟨K, K', hK⟩ := W.exists_openSubgroup_pairWeilRep_ofFinite_eq_self a b h₄ h₇ f.property
     refine Subgroup.isOpen_mono (H₁ := (K.prod K').toSubgroup)

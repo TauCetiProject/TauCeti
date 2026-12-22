@@ -36,9 +36,19 @@ algebraic modular forms of weight `(μ, γ')` on `S` to those of weight `(μ, γ
 
 ## Main results
 
-* `TauCeti.WeilData.prodSchurJetMatrix_pairWeilRep_mul`: the equivariance of the Schur jet matrix
-  under rational points.
+* `TauCeti.WeilData.prodSchurJetMatrix_jetSeries_pairWeilRep_ofFinite_mul_of_mem_rationalPoints`:
+  the equivariance of the Schur jet matrix under rational points.
+* `TauCeti.FramedHermitianSpace.coords_coefficientRep_schurWeightRep`: the rational points on the
+  coefficients of a weight, in tableau coordinates.
 * `TauCeti.WeilData.coords_jetKernel_toHom_apply`: the kernel in tableau coordinates.
+
+## References
+
+* B. H. Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999), 61–93, for algebraic modular
+  forms on groups whose arithmetic subgroups are finite, such as definite unitary groups.
+* V. Bargmann, *On a Hilbert space of analytic functions and an associated integral transform,
+  part I*, Comm. Pure Appl. Math. 14 (1961), 187–214, for the pairing of the Fock space, by which
+  theta values at polynomial vectors are Taylor coefficients.
 
 ## Attribution
 
@@ -58,9 +68,27 @@ open NumberField NumberField.IsCMField Matrix
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 open TauCeti.DualWeylModule
 
-namespace TauCeti.WeilData
+namespace TauCeti
 
-open adelicUnitaryGroup ReproducingModel
+open adelicUnitaryGroup
+
+/-- **Rational points on the coefficients of a weight, in tableau coordinates.** A rational point
+`g` of `S` acts on the coordinates of a vector of weight `(μ, e)` by the matrix of
+`TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of the components of `g_∞`. -/
+theorem FramedHermitianSpace.coords_coefficientRep_schurWeightRep {E : Type*} [Field E]
+    [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)] {n : ℕ} (Φ : CMType E)
+    (S : FramedHermitianSpace E (1 : Fin n → ℤˣ)) (μ : InfinitePlace E → YoungDiagram)
+    (e : InfinitePlace E → ℤ) [∀ w, DecidableEq (BoundedSSYT n (μ w))] (g : unitaryGroupOf S.gram)
+    (v : WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
+    (S.coefficientRep (Φ.schurWeightRep n μ e) g v).coords =
+      (prodSchurRep (N := fun _ ↦ n) μ e fun w ↦ GeneralLinearGroup.map (starRingEnd ℂ)
+        (Φ.unitaryAt w 1 (infinitePart E 1 (S.rationalEmbedding g)) : GL (Fin n) ℂ)).val *ᵥ
+          v.coords := by
+  rw [S.coefficientRep_apply, Φ.coords_schurWeightRep_apply, S.infinitePart_rationalEmbedding]
+
+namespace WeilData
+
+open ReproducingModel
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : ℕ} [DecidableEq (InfinitePlace E)] (μ : InfinitePlace E → YoungDiagram)
@@ -74,7 +102,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 `Hom(S, T)` and let `a`, `b` have weights `γ`, `γ'` on norm-one ideles with trivial finite part.
 For rational points `g` of `S` and `h` of `T`, the Schur jet matrix of the jet series of
 `ω_{a,b}((1, g_f), (1, h_f)) f`, times `ρ_{γ'}(g_∞)`, is `ρ_γ(h_∞)` times that of `f`. -/
-theorem prodSchurJetMatrix_pairWeilRep_mul (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
+theorem prodSchurJetMatrix_jetSeries_pairWeilRep_ofFinite_mul_of_mem_rationalPoints
+    (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
     (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (a.val u : ℂ) = Φ.normOneWeightCharacter γ u)
     (hb : ∀ u : normOneIdeles (maximalRealSubfield E) E,
@@ -97,13 +126,11 @@ theorem prodSchurJetMatrix_pairWeilRep_mul (hθ : IsLatticeInvariant (S.hom T).r
         (Φ.unitaryAt w 1 (infinitePart E 1 h) : GL (Fin n') ℂ))⁻¹ := by
     refine (congrArg (prodSchurRep (N := fun _ ↦ n') μ γ) (funext fun w ↦ ?_)).trans (map_inv _ _)
     rw [Pi.inv_apply, map_inv, Subgroup.coe_inv, map_inv]
-  -- So it is enough to compute `ρ_γ(h_∞⁻¹) J' ρ_{γ'}(g_∞)`, with `J'` the matrix on the left.
-  refine (Matrix.one_mul _).symm.trans ((congrArg (· * _) (Units.mul_inv
-    (prodSchurRep (N := fun _ ↦ n') μ γ fun w ↦ GeneralLinearGroup.map (starRingEnd ℂ)
-      (Φ.unitaryAt w 1 (infinitePart E 1 h) : GL (Fin n') ℂ))).symm).trans ?_)
-  rw [Matrix.mul_assoc]
-  refine congrArg _ ?_
-  rw [← hinv, ← Matrix.mul_assoc]
+  -- So it is enough to compute `ρ_γ(h_∞⁻¹) (J' ρ_{γ'}(g_∞))`, with `J'` the matrix on the left.
+  let := (prodSchurRep (N := fun _ ↦ n') μ γ fun w ↦ GeneralLinearGroup.map (starRingEnd ℂ)
+    (Φ.unitaryAt w 1 (infinitePart E 1 h) : GL (Fin n') ℂ)).invertible
+  refine (Matrix.inv_mul_eq_iff_eq_mul_of_invertible _ _ _).1 ?_
+  rw [← Matrix.coe_units_inv, ← hinv, ← Matrix.mul_assoc]
   -- Compare the coefficients at `A` and `ξ`: both are theta values, and `θ` absorbs `(g, h)`.
   refine Matrix.ext_of_mulVec_single fun U ↦ dotProduct_eq _ _ fun A ↦ ?_
   have h₁ := W.pow_mul_map_pairWeilRep_realIntegrated_polyVector_prodSchurCoeffPoly μ a b
@@ -116,6 +143,17 @@ theorem prodSchurJetMatrix_pairWeilRep_mul (hθ : IsLatticeInvariant (S.hom T).r
   rw [h₂, W.pow_mul_map_realIntegrated_polyVector_prodSchurCoeffPoly] at h₁
   rw [dotProduct_comm, dotProduct_comm _ A, h₁, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec,
     Matrix.mul_assoc]
+
+omit [IsCMField E] [∀ w, DecidableEq (BoundedSSYT n' (μ w))] in
+/-- A matrix, read as a linear map between coordinate spaces of Weyl modules, multiplies the
+coordinates. -/
+private theorem coords_arrowCongr_toLin'
+    (M : Matrix (∀ w, BoundedSSYT n' (μ w)) (∀ w, BoundedSSYT n (μ w)) ℂ)
+    (v : WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
+    ((WeylCoord.toCoords _ μ).symm.arrowCongr (WeylCoord.toCoords _ μ).symm (Matrix.toLin' M)
+      v).coords = M *ᵥ v.coords := by
+  rw [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_symm, Matrix.toLin'_apply',
+    Matrix.mulVecLin_apply, WeylCoord.toCoords_apply, WeylCoord.toCoords_symm_apply]
 
 variable (a b) in
 /-- The **jet kernel** of a definite pair: the kernel `f ↦ J(f)` on the finite part of the space of
@@ -136,13 +174,15 @@ def jetKernel (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
     Matrix.toLin'.toLinearMap ∘ₗ prodSchurJetMatrix μ ∘ₗ W.jetSeries θ c ∘ₗ
       (W.finitePart (pairSigns 1 1)).subtype
   toHom_equivariant g h f v := by
-    have key := W.prodSchurJetMatrix_pairWeilRep_mul μ h₄ h₇ hθ ha hb c
-      (g := S.rationalEmbedding g) (h := T.rationalEmbedding h)
-      (S.rationalPoints_def ▸ MonoidHom.mem_range.2 ⟨g, rfl⟩)
-      (T.rationalPoints_def ▸ MonoidHom.mem_range.2 ⟨h, rfl⟩) f
-    refine (WeylCoord.toCoords _ μ).injective ?_
-    simpa [LinearEquiv.arrowCongr_apply] using congrArg (· *ᵥ v.coords) key
-  isSmooth := W.isSmooth_finitePairWeilRep a b h₄ h₇
+    have key := W.prodSchurJetMatrix_jetSeries_pairWeilRep_ofFinite_mul_of_mem_rationalPoints
+      μ h₄ h₇ hθ ha hb c (S.rationalEmbedding_mem_rationalPoints g)
+      (T.rationalEmbedding_mem_rationalPoints h) f
+    rw [S.finitePart_rationalEmbedding, T.finitePart_rationalEmbedding] at key
+    refine WeylCoord.ext ?_
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
+      coords_arrowCongr_toLin', FramedHermitianSpace.coords_coefficientRep_schurWeightRep,
+      coe_finitePairWeilRep_apply, mulVec_mulVec, key]
+  isSmooth := inferInstance
 
 section
 
@@ -167,8 +207,11 @@ theorem coords_jetKernel_toHom_apply
     (v : WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
     ((W.jetKernel μ a b h₄ h₇ hθ ha hb c).toHom f v).coords =
       prodSchurJetMatrix μ (W.jetSeries θ c f) *ᵥ v.coords := by
-  simp [jetKernel, LinearEquiv.arrowCongr_apply]
+  simp only [jetKernel, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
+    coords_arrowCongr_toLin']
 
 end
 
-end TauCeti.WeilData
+end WeilData
+
+end TauCeti
