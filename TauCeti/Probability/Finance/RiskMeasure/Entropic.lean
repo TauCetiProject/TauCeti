@@ -92,10 +92,8 @@ theorem entropicRisk_add_const [NeZero P] (hβ : β ≠ 0)
     entropicRisk P β (X + Function.const Ω m) = entropicRisk P β X - m := by
   have h : ∫ ω, exp (-(β * (X + Function.const Ω m) ω)) ∂P =
       exp (-(β * m)) * ∫ ω, exp (-(β * X ω)) ∂P := by
-    rw [← integral_const_mul]
-    congr 1 with ω
-    rw [← exp_add, Pi.add_apply, Function.const_apply]
-    ring_nf
+    simpa [ProbabilityTheory.mgf, mul_comm] using
+      ProbabilityTheory.mgf_add_const (X := X) (μ := P) (t := -β) m
   rw [entropicRisk_def, entropicRisk_def, h, log_mul (exp_pos _).ne' (integral_exp_pos hX).ne',
     log_exp]
   field_simp
