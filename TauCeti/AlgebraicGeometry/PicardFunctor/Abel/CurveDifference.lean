@@ -26,8 +26,9 @@ a genus-one curve without a rational point is allowed.
 When the components are representable, Yoneda turns these natural transformations into
 morphisms of schemes over `S`:
 
-* the section-free Abel morphism `abelMorphismToPicardComponent f : X ⟶ Pic¹_{X/S}`, which is
-  the Abel morphism `abelMorphism f` into the Picard scheme followed by the inclusion of `Pic¹`;
+* the section-free Abel morphism `abelMorphismToPicardComponent f : X ⟶ Pic¹_{X/S}`, whose
+  composite with the inclusion `Pic¹_{X/S} ⟶ Pic_{X/S}` is the Abel morphism `abelMorphism f`
+  when the Picard scheme is representable;
 * the curve difference `curveDifference f : X ×_S X ⟶ Pic⁰_{X/S}`, characterized on `T`-points by
   `j(x, y) = [y] - [x]` for every `T`, nonreduced ones included.
 
@@ -155,9 +156,8 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapToPicZeroFppf_a
   rw [← abelJacobiMapOfDegreeToPicZeroFppf_one_app_graphDivisorDegreeOne,
     relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app,
     abelMapOfDegreeToPicardDegreeFppf_app_val, abelMapOfDegreeToPicardDegreeFppf_app_val,
-    graphDivisorDegreeOne_app_apply_val, ← abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul]
-  simp only [pow_one]
-  rw [← abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul]
+    graphDivisorDegreeOne_app_apply_val]
+  simp only [pow_one, ← abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul]
 
 /-! ### The section-free Abel morphism into `Pic¹` -/
 
@@ -172,7 +172,16 @@ def abelMorphismToPicardComponent : Over.mk f ⟶ picardComponent f 1 :=
   (Functor.RepresentableBy.uliftYoneda (Over.mk f)).homOfNatTrans
     (picardComponentRepresentableBy f 1) (abelMapToPicOneFppf f)
 
+/-- The section-free Abel morphism corresponds to the class of the diagonal, the graph of the
+identity point of `X`. -/
+theorem picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val :
+    ((picardComponentRepresentableBy f 1).homEquiv (abelMorphismToPicardComponent f)).val =
+      (abelMapToPicFppf f).app (op (Over.mk f)) ⟨𝟙 _⟩ := by
+  rw [abelMorphismToPicardComponent, Functor.RepresentableBy.homEquiv_homOfNatTrans,
+    Functor.RepresentableBy.uliftYoneda_homEquiv_apply, abelMapToPicOneFppf_app_val]
+
 /-- **The section-free Abel morphism on `T`-points**: `a₁(x)` is the class of `𝒪(Γₓ)`. -/
+@[simp↓]
 theorem picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val
     {T : Over S} (x : T ⟶ Over.mk f) :
     ((picardComponentRepresentableBy f 1).homEquiv
@@ -188,9 +197,8 @@ theorem abelMorphismToPicardComponent_comp_picardComponentι [HasPicardScheme f]
     abelMorphismToPicardComponent f ≫ picardComponentι f 1 = abelMorphism f := by
   refine (picardSchemeRepresentableBy f).homEquiv.injective ?_
   rw [picardSchemeRepresentableBy_homEquiv_comp_picardComponentι,
-    picardSchemeRepresentableBy_homEquiv_abelMorphism, ← Category.id_comp
-      (abelMorphismToPicardComponent f),
-    picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val]
+    picardSchemeRepresentableBy_homEquiv_abelMorphism,
+    picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val]
 
 end PicOne
 
@@ -207,8 +215,19 @@ def curveDifference : Over.mk f ⊗ Over.mk f ⟶ picardComponent f 0 :=
   (Functor.RepresentableBy.uliftYoneda (Over.mk f ⊗ Over.mk f)).homOfNatTrans
     (picardComponentRepresentableBy f 0) (curveDifferenceToPicZeroFppf f)
 
+/-- The curve difference corresponds to `[𝒪(Γ_{pr₂})] - [𝒪(Γ_{pr₁})]`, its value at the identity
+point of `X ×_S X`. -/
+theorem picardComponentRepresentableBy_homEquiv_curveDifference_val :
+    ((picardComponentRepresentableBy f 0).homEquiv (curveDifference f)).val =
+      (abelMapToPicFppf f).app (op (Over.mk f ⊗ Over.mk f)) ⟨snd _ _⟩ -
+        (abelMapToPicFppf f).app (op (Over.mk f ⊗ Over.mk f)) ⟨fst _ _⟩ := by
+  rw [curveDifference, Functor.RepresentableBy.homEquiv_homOfNatTrans,
+    Functor.RepresentableBy.uliftYoneda_homEquiv_apply, curveDifferenceToPicZeroFppf_app_val,
+    Category.id_comp, Category.id_comp]
+
 /-- **The curve difference on `T`-points**: `j(x, y)` is the class of `𝒪(Γ_y) ⊗ 𝒪(Γₓ)⁻¹`, that
 is `[y] - [x]`. -/
+@[simp↓]
 theorem picardComponentRepresentableBy_homEquiv_lift_comp_curveDifference_val {T : Over S}
     (x y : T ⟶ Over.mk f) :
     ((picardComponentRepresentableBy f 0).homEquiv (lift x y ≫ curveDifference f)).val =
@@ -253,8 +272,7 @@ theorem lift_comp_diff_abelMorphismToPicardComponent [HasPicardComponent f 1] :
   rw [picardComponentRepresentableBy_homEquiv_diff_val,
     picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val,
     picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val,
-    ← Category.id_comp (curveDifference f), ← lift_fst_snd,
-    picardComponentRepresentableBy_homEquiv_lift_comp_curveDifference_val]
+    picardComponentRepresentableBy_homEquiv_curveDifference_val]
 
 section Pointed
 
@@ -267,14 +285,12 @@ theorem curveDifference_eq_difference :
     curveDifference f =
       GrpObj.difference (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f)) := by
   refine (picardComponentRepresentableBy f 0).homEquiv.injective (Subtype.ext ?_)
-  rw [← Category.id_comp (curveDifference f), ← lift_fst_snd,
-    picardComponentRepresentableBy_homEquiv_lift_comp_curveDifference_val,
-    GrpObj.difference_def, div_eq_mul_inv, picardComponentRepresentableBy_homEquiv_mul_val,
-    picardComponentRepresentableBy_homEquiv_inv_val,
-    ← relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroRepresentableBy_homEquiv,
-    ← relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroRepresentableBy_homEquiv,
-    homEquiv_comp_abelJacobi, homEquiv_comp_abelJacobi,
-    relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapToPicZeroFppf_app,
+  rw [picardComponentRepresentableBy_homEquiv_curveDifference_val, GrpObj.difference_def,
+    div_eq_mul_inv, picardComponentRepresentableBy_homEquiv_mul_val,
+    picardComponentRepresentableBy_homEquiv_inv_val]
+  simp only
+    [← relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroRepresentableBy_homEquiv,
+    homEquiv_comp_abelJacobi,
     relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapToPicZeroFppf_app]
   abel
 
