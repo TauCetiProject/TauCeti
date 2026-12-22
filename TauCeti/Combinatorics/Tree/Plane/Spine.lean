@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
+public import TauCeti.MeasureTheory.MeasurableSpace.List
+import Mathlib.Data.Fin.Tuple.Take
 
 /-!
 # Degree functions with a distinguished spine
@@ -33,7 +35,8 @@ tree.
   `h` and that its spine passes through `v` is a cylinder: it prescribes the first `h` spine steps,
   and the values of `f` at the vertices of `t` of depth less than `h` that are not ancestors
   of `v`.
-* `TauCeti.measurable_spinalDegrees`: `spinalDegrees s f` depends measurably on `(s, f)`.
+* `TauCeti.measurable_spineAddress` and `TauCeti.measurable_spinalDegrees`: `spineAddress s n`
+  depends measurably on `s`, and `spinalDegrees s f` on `(s, f)`.
 
 ## References
 
@@ -77,7 +80,8 @@ theorem spineAddress_succ (s : ℕ → ℕ × ℕ) (n : ℕ) :
 depth `i`. -/
 theorem take_spineAddress (s : ℕ → ℕ × ℕ) {i n : ℕ} (hi : i ≤ n) :
     (spineAddress s n).take i = spineAddress s i := by
-  apply List.ext_getElem <;> simp [spineAddress_def, hi]
+  rw [spineAddress_def, spineAddress_def]
+  exact (Fin.ofFn_take_eq_take_ofFn hi fun j : Fin n ↦ (s j).2).symm
 
 /-- The spine passes through `v` at depth `n` exactly when `v` has length `n` and its letters are
 the positions prescribed by the first `n` steps. -/
@@ -160,11 +164,17 @@ theorem truncate_prune_spinalDegrees_eq_and_spineAddress_eq_iff {h : ℕ} {t : P
 
 /-! ### Measurability -/
 
+/-- The address of the spine vertex at depth `n` depends measurably on the spine steps. -/
+@[fun_prop]
+theorem measurable_spineAddress (n : ℕ) :
+    Measurable fun s : ℕ → ℕ × ℕ ↦ spineAddress s n := by
+  simp only [spineAddress_def]
+  exact measurable_list_ofFn.comp (by fun_prop)
+
 /-- The event that the spine passes through `v` at depth `n` is measurable. -/
 theorem measurableSet_setOf_spineAddress_eq (n : ℕ) (v : List ℕ) :
-    MeasurableSet {s : ℕ → ℕ × ℕ | spineAddress s n = v} := by
-  simp only [spineAddress_eq_iff]
-  measurability
+    MeasurableSet {s : ℕ → ℕ × ℕ | spineAddress s n = v} :=
+  measurable_spineAddress n (measurableSet_singleton v)
 
 /-- The degree function with a distinguished spine depends measurably on the spine steps and on the
 degree function off the spine. -/

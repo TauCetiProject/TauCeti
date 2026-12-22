@@ -45,6 +45,9 @@ of law `spineStepLaw ν`, and an independent offspring field `f` of law `ν`. It
 * `MeasureTheory.Measure.isProbabilityMeasure_kestenLaw_iff` and
   `MeasureTheory.Measure.kestenLaw_eq_zero_iff`: `kestenLaw ν` is a probability measure when
   `0 < m < ∞`, and is zero otherwise.
+* `MeasureTheory.Measure.isZeroOrProbabilityMeasure_spinalLaw` and
+  `MeasureTheory.Measure.isZeroOrProbabilityMeasure_kestenLaw`: for every measure `ν` on `ℕ`, both
+  laws are either zero or probability measures.
 * `MeasureTheory.Measure.kestenLaw_dirac`: with `b ≥ 1` children at every vertex, Kesten's tree is
   the complete `b`-ary tree.
 
@@ -119,6 +122,25 @@ theorem spinalLaw_eq_zero (h : offspringMean ν = 0 ∨ offspringMean ν = ∞) 
     tauto
   rw [spinalLaw, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hstep,
     zero_prod]
+
+/-- `spinalLaw ν` is always either the zero measure or a probability measure. -/
+instance isZeroOrProbabilityMeasure_spinalLaw (ν : Measure ℕ) :
+    IsZeroOrProbabilityMeasure (spinalLaw ν) := by
+  by_cases hm : offspringMean ν = 0 ∨ offspringMean ν = ∞
+  · rw [spinalLaw_eq_zero hm]
+    infer_instance
+  by_cases hν : IsProbabilityMeasure ν
+  · have := isProbabilityMeasure_spinalLaw (not_or.1 hm).1 (not_or.1 hm).2
+    infer_instance
+  · rw [spinalLaw, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : List ℕ ↦ ν) fun h ↦ hν (h []), prod_zero]
+    infer_instance
+
+/-- `kestenLaw ν` is always either the zero measure or a probability measure. -/
+instance isZeroOrProbabilityMeasure_kestenLaw (ν : Measure ℕ) :
+    IsZeroOrProbabilityMeasure (kestenLaw ν) := by
+  rw [kestenLaw]
+  infer_instance
 
 /-- `kestenLaw ν` is zero exactly when the offspring mean is `0` or `∞`. -/
 theorem kestenLaw_eq_zero_iff [IsProbabilityMeasure ν] :
@@ -208,29 +230,6 @@ theorem kestenLaw_dirac {b : ℕ} (hb : b ≠ 0) :
 
 /-! ### Size biasing -/
 
-/-- The product over the vertices of `t` of depth less than `h` splits into the product over the
-strict ancestors `v.take i`, `i < h`, of a vertex `v` of depth `h`, and the product over the other
-vertices. -/
-private theorem prod_range_take_mul_prod_filter {M : Type*} [CommMonoid M] (g : List ℕ → M)
-    {h : ℕ} {t : PlaneTree Unit} {v : List ℕ} (hv : v ∈ t.vertices) (hvh : v.length = h) :
-    (∏ i ∈ Finset.range h, g (v.take i)) *
-        ∏ u ∈ (t.vertices.filter fun u ↦ u.length < h).toFinset with u ≠ v.take u.length, g u =
-      ((t.vertices.filter fun u ↦ u.length < h).map g).prod := by
-  rw [← List.prod_toFinset _ (t.nodup_vertices.filter _),
-    ← Finset.prod_filter_mul_prod_filter_not (t.vertices.filter fun u ↦ u.length < h).toFinset
-      (fun u ↦ u = v.take u.length) g]
-  congr 1
-  refine Finset.prod_nbij' (fun i ↦ v.take i) List.length ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
-  · intro i hi
-    have hi' := Finset.mem_range.1 hi
-    simp [PlaneTree.take_mem_vertices hv, hvh, hi', hi'.le]
-  · intro u hu
-    simpa using (List.mem_filter.1 (List.mem_toFinset.1 (Finset.mem_filter.1 hu).1)).2
-  · intro i hi
-    simp [hvh, (Finset.mem_range.1 hi).le]
-  · intro u hu
-    exact (Finset.mem_filter.1 hu).2.symm
-
 /-- **Size biasing with the spine marked.** Let `v` be a vertex at depth `h` of a finite plane tree
 `t`. Kesten's tree has truncation `t` at height `h` and its spine passes through `v` with
 probability `m ^ (-h)` times the probability that the BGW tree has truncation `t`. This does not
@@ -257,6 +256,13 @@ theorem spinalLaw_setOf_truncate_eq_and_spineAddress_eq [IsProbabilityMeasure ν
     ext x
     simp only [Set.mem_ofPred_eq, truncate_prune_spinalDegrees_eq_and_spineAddress_eq_iff hv hvh]
     simp [hS, ht, Set.mem_pi]
+  have hcyl : spinalLaw ν
+        {x | (prune (spinalDegrees x.1 x.2)).truncate h = t ∧ spineAddress x.1 h = v} =
+      (∏ i ∈ Finset.range h, spineStepLaw ν {(t.degreeAt (v.take i), v.getD i 0)}) *
+        ∏ u ∈ S with u ≠ v.take u.length, ν {t.degreeAt u} := by
+    rw [hset, spinalLaw, prod_prod, infinitePi_pi _ fun _ _ ↦ measurableSet_singleton _,
+      infinitePi_pi _ fun _ _ ↦ measurableSet_singleton _]
+  -- A step has the mass of the corresponding degree, divided by the mean.
   have hstep : ∀ i ∈ Finset.range h, spineStepLaw ν {(t.degreeAt (v.take i), v.getD i 0)} =
       ν {t.degreeAt (v.take i)} * (offspringMean ν)⁻¹ := by
     intro i hi
@@ -264,11 +270,16 @@ theorem spinalLaw_setOf_truncate_eq_and_spineAddress_eq [IsProbabilityMeasure ν
     have hmem := PlaneTree.take_mem_vertices hv (i + 1)
     rw [← List.take_concat_get' _ _ hi', PlaneTree.append_singleton_mem_vertices_iff] at hmem
     rw [spineStepLaw_singleton, ite_eq_left (by simpa [hi'] using hmem), div_eq_mul_inv]
-  rw [hset, spinalLaw, prod_prod, infinitePi_pi _ fun _ _ ↦ measurableSet_singleton _,
-    infinitePi_pi _ fun _ _ ↦ measurableSet_singleton _, Finset.prod_congr rfl hstep,
-    Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, bgwLaw_truncate ν ht,
-    ← prod_range_take_mul_prod_filter (fun u ↦ ν {t.degreeAt u}) hv hvh, div_eq_mul_inv,
-    ENNReal.inv_pow, mul_right_comm]
+  have hsteps : ∏ i ∈ Finset.range h, spineStepLaw ν {(t.degreeAt (v.take i), v.getD i 0)} =
+      (∏ i ∈ Finset.range h, ν {t.degreeAt (v.take i)}) * (offspringMean ν ^ h)⁻¹ := by
+    rw [Finset.prod_congr rfl hstep, Finset.prod_mul_distrib]
+    simp [ENNReal.inv_pow]
+  have hbgw : bgwLaw ν {T : LocallyFiniteTree | T.truncate h = t} =
+      (∏ i ∈ Finset.range h, ν {t.degreeAt (v.take i)}) *
+        ∏ u ∈ S with u ≠ v.take u.length, ν {t.degreeAt u} := by
+    rw [bgwLaw_truncate ν ht,
+      ← PlaneTree.prod_range_take_mul_prod_filter (fun u ↦ ν {t.degreeAt u}) hv hvh]
+  rw [hcyl, hsteps, hbgw, div_eq_mul_inv, mul_right_comm]
 
 /-- **Size biasing.** The truncation of Kesten's tree at height `h` is the finite plane tree `t`
 with probability `Z_h(t) m ^ (-h)` times that of the BGW tree, where `Z_h(t)` is the number of
@@ -299,12 +310,24 @@ theorem kestenLaw_truncate [IsProbabilityMeasure ν]
   have hcard : V.card = t.generationSize h := by
     rw [hV, List.toFinset_card_of_nodup (t.nodup_vertices.filter _),
       PlaneTree.generationSize_eq_countP, List.countP_eq_length_filter]
-  rw [kestenLaw, map_apply measurable_prune_spinalDegrees hcyl, measure_congr hsplit,
-    measure_biUnion_finset hdisj fun v _ ↦ (measurable_prune_spinalDegrees hcyl).inter
-      (measurable_fst (measurableSet_setOf_spineAddress_eq h v)),
-    Finset.sum_congr rfl fun v hv ↦ spinalLaw_setOf_truncate_eq_and_spineAddress_eq hm hm'
-      (by simp_all) (by simp_all), Finset.sum_const, hcard, nsmul_eq_mul]
-  simp only [div_eq_mul_inv]
-  ring
+  have hmass : ∀ v ∈ V, spinalLaw ν
+        {x | (prune (spinalDegrees x.1 x.2)).truncate h = t ∧ spineAddress x.1 h = v} =
+      bgwLaw ν {T : LocallyFiniteTree | T.truncate h = t} / offspringMean ν ^ h := by
+    intro v hv
+    obtain ⟨hvt, hvh⟩ := List.mem_filter.1 (List.mem_toFinset.1 (hV ▸ hv))
+    exact spinalLaw_setOf_truncate_eq_and_spineAddress_eq hm hm' hvt (of_decide_eq_true hvh)
+  calc kestenLaw ν {T : LocallyFiniteTree | T.truncate h = t}
+    _ = ∑ v ∈ V, spinalLaw ν
+          {x | (prune (spinalDegrees x.1 x.2)).truncate h = t ∧ spineAddress x.1 h = v} := by
+      rw [kestenLaw, map_apply measurable_prune_spinalDegrees hcyl, measure_congr hsplit,
+        measure_biUnion_finset hdisj fun v _ ↦ (measurable_prune_spinalDegrees hcyl).inter
+          (measurable_fst (measurableSet_setOf_spineAddress_eq h v))]
+    _ = t.generationSize h *
+          (bgwLaw ν {T : LocallyFiniteTree | T.truncate h = t} / offspringMean ν ^ h) := by
+      rw [Finset.sum_congr rfl hmass, Finset.sum_const, hcard, nsmul_eq_mul]
+    _ = t.generationSize h / offspringMean ν ^ h *
+          bgwLaw ν {T : LocallyFiniteTree | T.truncate h = t} := by
+      simp only [div_eq_mul_inv]
+      ring
 
 end MeasureTheory.Measure
