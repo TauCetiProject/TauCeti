@@ -9,16 +9,16 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Analysis.Normed.Operator.Basic
-public import TauCeti.Algebra.Order.Module.PositiveLinearMap
 import TauCeti.Analysis.Normed.Order.OrderUnit
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 
 /-!
 # Positive linear maps between spaces of continuous functions
 
-A positive linear map `L` of vector lattices satisfies `|L f| ≤ L |f|`. For spaces of real-valued
-continuous functions on compact spaces this gives `‖L f‖ ≤ ‖L 1‖ ‖f‖`, so that `L` is
-automatically continuous, and its operator norm is `‖L 1‖`.
+A positive linear map `L` from the real-valued continuous functions on a compact space is bounded
+by its value at `1`: pointwise `|L f y| ≤ ‖f‖ L 1 y`, and, when the target is also a space of
+continuous functions on a compact space, `‖L f‖ ≤ ‖L 1‖ ‖f‖`. So `L` is automatically
+continuous, and its operator norm is `‖L 1‖`.
 
 ## Main results
 

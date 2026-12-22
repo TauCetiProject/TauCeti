@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
+public import TauCeti.Algebra.Order.Module.PositiveLinearMap
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
 public import TauCeti.Topology.ContinuousMap.PositiveLinearMap
 import TauCeti.Topology.ContinuousOn.CompactDomination
@@ -146,7 +147,7 @@ theorem tendsto_of_forall_tendsto_test [Nontrivial X] (g a : ι → C(X, ℝ))
       simp [add_mul, Finset.sum_add_distrib]
     rw [hx]
     refine (add_nonneg (hP x y₁) (hP x y₂)).lt_of_ne' fun h ↦ hy ?_
-    obtain ⟨h1, h2⟩ := (add_eq_zero_iff_of_nonneg (hP x y₁) (hP x y₂)).mp h
+    obtain ⟨h1, h2⟩ := (add_eq_zero_iff_of_nonneg_left (hP x y₁) (hP x y₂)).mp h
     exact ((hP₀ x y₁).mp h1).symm.trans ((hP₀ x y₂).mp h2)
   · simp only [map_sum, map_smul]
     exact tendsto_finsetSum _ fun i _ ↦ (hL i).const_smul _
