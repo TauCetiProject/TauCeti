@@ -683,6 +683,18 @@ theorem mem_fixingOpenNormalSubgroup_iff (ι : L →ₐ[K] SeparableClosure K)
   rw [fixingOpenNormalSubgroup_toSubgroup ι, IntermediateField.mem_fixingSubgroup_iff]
   exact ⟨fun h x => h _ ⟨x, rfl⟩, fun h _ ⟨x, hx⟩ => hx ▸ h x⟩
 
+variable (L) in
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` normal and `M/K` Galois, the open normal subgroup of `G_K`
+cut out by `M` lies in the one cut out by `L`. -/
+theorem fixingOpenNormalSubgroup_le_of_isScalarTower (M : Type*) [Field M] [Algebra K M]
+    [Algebra L M] [IsScalarTower K L M] [FiniteDimensional K M] [IsGalois K M] :
+    fixingOpenNormalSubgroup K M ≤ fixingOpenNormalSubgroup K L := by
+  intro σ hσ
+  let ι : M →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  rw [mem_fixingOpenNormalSubgroup_iff ι] at hσ
+  rw [mem_fixingOpenNormalSubgroup_iff (ι.comp (IsScalarTower.toAlgHom K L M))]
+  exact fun x ↦ hσ (algebraMap L M x)
+
 end FixingNormalClosure
 
 end TauCeti

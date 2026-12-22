@@ -67,6 +67,8 @@ layer is cut out by a subextension that need not be normal.
   degree `[L : K]`.
 * `TauCeti.ClassFieldTheory.abelianizationCongr_layerGalEquiv`: the identification of the
   abelianized Galois group does not depend on the embedding.
+* `AlgHom.restrictNormalHom_layerGalEquiv`: in a tower, restriction of automorphisms corresponds
+  to the map of the Galois groups of the layers.
 * `TauCeti.ClassFieldTheory.levelNorm_unitsLevelEquiv`: for a finite extension `E/K` embedded in
   `Kˢ`, not necessarily normal, the norm `Formation.levelNorm` from the level of `Gal(Kˢ/E)` to the
   level of `G_K` is the field norm `N_{E/K}`.
@@ -198,6 +200,24 @@ theorem layerGalEquiv_comp (ι : L →ₐ[K] SeparableClosure K) (τ : Gal(L/K))
     layerGalEquiv (ι.comp (τ : L →ₐ[K] L)) γ = τ⁻¹ * layerGalEquiv ι γ * τ := by
   induction γ using QuotientGroup.induction_on with
   | H σ => rw [layerGalEquiv_mk, layerGalEquiv_mk, AlgHom.restrictNormalHom_comp]
+
+/-- **The identification of the Galois group commutes with inflation**: for a tower
+`K ⊆ L ⊆ M` with `L/K` and `M/K` finite Galois and a `K`-embedding `ι : M →ₐ[K] Kˢ`, restricting
+`layerGalEquiv ι γ` to `L` is applying `layerGalEquiv` of the restriction of `ι` to `L` to the image
+of `γ` in the Galois group of the layer of `L`. -/
+theorem _root_.AlgHom.restrictNormalHom_layerGalEquiv {M : Type*} [Field M] [Algebra K M]
+    [Algebra L M] [IsScalarTower K L M] [FiniteDimensional K M] [IsGalois K M]
+    (ι : M →ₐ[K] SeparableClosure K)
+    (T : LayerRefinement (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L))
+      (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K M)))
+    (γ : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K M)).Gal) :
+    AlgEquiv.restrictNormalHom L (layerGalEquiv ι γ) =
+      layerGalEquiv (ι.comp (IsScalarTower.toAlgHom K L M)) (T.galHom γ) := by
+  induction γ using QuotientGroup.induction_on with
+  | H σ =>
+    rw [LayerRefinement.galHom_mk, layerGalEquiv_mk, layerGalEquiv_mk,
+      ← AlgHom.restrictNormalHom_toAlgHom, AlgHom.restrictNormalHom_restrictNormalHom,
+      Subgroup.coe_inclusion]
 
 /-- **The abelianized Galois group of the layer is `Gal(L/K)^ab` independently of the
 embedding**: the identifications `layerGalEquiv ι` for different `ι` differ by inner

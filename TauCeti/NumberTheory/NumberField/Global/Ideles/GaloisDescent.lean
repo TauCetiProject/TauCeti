@@ -30,6 +30,10 @@ Both are the corresponding statements for adeles (`adeleExtension_injective`,
   injective.
 * `TauCeti.GlobalNumberFields.smul_ideleExtension`: the ideles extended from `K` are fixed by
   every automorphism of `L/K`.
+* `TauCeti.GlobalNumberFields.ideleClassEquiv_ideleClassExtension`: transport along
+  compatible field isomorphisms commutes with extension of idele classes.
+* `AlgEquiv.smul_ideleClassExtension`: extension of idele classes is Galois equivariant in a
+  tower.
 * `TauCeti.GlobalNumberFields.mem_range_ideleExtension_iff`: for `L/K` Galois, an idele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_bijective`: when `algebraMap K L` is
@@ -63,6 +67,33 @@ extended to `L`, and an automorphism `σ` of `L/K`. -/
 theorem smul_ideleExtension (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 K) K) :
     σ • ideleExtension K L x = ideleExtension K L x :=
   Units.ext <| by rw [coe_idele_smul, coe_ideleExtension, adeleGaloisAction_adeleExtension]
+
+/-- **Transport commutes with extension of idele classes.** If ring isomorphisms `e : K ≃+* K'`
+and `f : L ≃+* L'` of number fields are compatible with `K → L` and `K' → L'`, then transporting
+the extension of an idele class `c` of `K` along `f` is extending the transport of `c` along `e`. -/
+theorem ideleClassEquiv_ideleClassExtension {K' L' : Type*} [Field K'] [NumberField K'] [Field L']
+    [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (c : IdeleClassGroup (𝓞 K) K) (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) :
+    ideleClassEquiv f (ideleClassExtension K L c) =
+      ideleClassExtension K' L' (ideleClassEquiv e c) := by
+  induction c using QuotientGroup.induction_on with
+  | H a =>
+    rw [ideleClassExtension_mk, ideleClassEquiv_mk, ideleClassEquiv_mk, ideleClassExtension_mk]
+    refine congrArg _ (Units.ext ?_)
+    simp only [Units.coe_map, coe_ideleExtension]
+    exact adeleEquiv_adeleExtension K L hef a
+
+/-- **Extension of idele classes is Galois equivariant**: for number fields `K ⊆ L` over a field
+`F` with `K/F` normal, `σ ∈ Aut(L/F)` acts on the extension of an idele class `c` of `K` as the
+extension of the action of the restriction of `σ` to `K` on `c`. -/
+theorem _root_.AlgEquiv.smul_ideleClassExtension {F : Type*} [Field F] [Algebra F K] [Algebra F L]
+    [IsScalarTower F K L] [Normal F K] (σ : L ≃ₐ[F] L) (c : IdeleClassGroup (𝓞 K) K) :
+    σ • ideleClassExtension K L c =
+      ideleClassExtension K L (AlgEquiv.restrictNormalHom K σ • c) := by
+  rw [ideleClass_smul_eq_ideleClassEquiv σ,
+    ideleClass_smul_eq_ideleClassEquiv (AlgEquiv.restrictNormalHom K σ)]
+  exact ideleClassEquiv_ideleClassExtension K L c
+    fun x ↦ (AlgEquiv.restrictNormal_commutes σ K x).symm
 
 /-- **Galois descent for ideles**: for a Galois extension `L/K`, an idele of `L` is extended from
 an idele of `K` exactly when it is fixed by every element of `Gal(L/K)`. -/

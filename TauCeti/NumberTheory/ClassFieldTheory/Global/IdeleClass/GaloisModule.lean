@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.SIdeles
 public import TauCeti.NumberTheory.ClassFieldTheory.UnitsLayer
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
+import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 
 /-!
 # Every layer of the idele-class formation as a Galois module
@@ -69,6 +70,9 @@ quotient of the idele classes of a cyclic extension `E/F` of number fields, whic
   Galois extension `L/K` is `Hⁿ(Gal(L/K), C_L)`.
 * `AlgHom.globalLayerCohomologyEquiv_eq`: this identification does not depend on
   the embedding `ι : L →ₐ[K] Kˢ`.
+* `TauCeti.ClassFieldTheory.ideleClassInfl`: inflation
+  `Hⁿ(Aut(L/K), C_L) → Hⁿ(Aut(M/K), C_M)` in a tower, and
+  `AlgHom.ideleClassInfl_globalLayerCohomologyEquiv`: it corresponds to inflation of layers.
 * `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_ideleClassRep_iff_subsingleton_H`:
   `Hⁿ(Gal(L/K), C_L)` vanishes exactly when the cohomology of the layer does.
 
@@ -306,6 +310,73 @@ theorem NormalLayer.ideleClassCohomologyEquiv_trans_ideleClassCohomologyCongr_eq
     | H u => exact AlgEquiv.ext fun x ↦ Subtype.ext ((he u x).trans (he' u x).symm)
   rw [AlgEquiv.ideleClassCohomologyCongr_eq φ φ']
 
+/-! ### Inflation in a tower of extensions -/
+
+section Inflation
+
+open CategoryTheory
+
+variable (K L)
+variable (M : Type) [Field M] [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+  [Normal K L]
+
+/-- For a tower `K ⊆ L ⊆ M` with `L/K` normal, extension of idele classes `C_L → C_M`, as a
+morphism of representations of `Aut(M/K)`, where `Aut(M/K)` acts on `C_L` by restriction to
+`L`. -/
+def ideleClassInflHom :
+    Rep.res (AlgEquiv.restrictNormalHom L) (ideleClassRep K L) ⟶ ideleClassRep K M :=
+  Rep.ofHom
+    { toLinearMap := (GlobalNumberFields.ideleClassExtension L M).toAdditive.toIntLinearMap
+      isIntertwining' := fun σ ↦ LinearMap.ext fun c ↦
+        congrArg Additive.ofMul
+          (AlgEquiv.smul_ideleClassExtension L M σ (Additive.toMul c)).symm }
+
+/-- `ideleClassInflHom` is extension of idele classes. -/
+@[simp]
+theorem ideleClassInflHom_hom_apply (c : (ideleClassRep K L).V) :
+    (ideleClassInflHom K L M).hom c =
+      Additive.ofMul (GlobalNumberFields.ideleClassExtension L M (Additive.toMul c)) :=
+  (rfl)
+
+/-- **Inflation of idele-class cohomology**: for a tower `K ⊆ L ⊆ M` with `L/K` normal, the map
+`Hⁿ(Aut(L/K), C_L) → Hⁿ(Aut(M/K), C_M)` along restriction `Aut(M/K) → Aut(L/K)` and extension of
+idele classes `C_L → C_M`. -/
+def ideleClassInfl (n : ℕ) :
+    groupCohomology (ideleClassRep K L) n ⟶ groupCohomology (ideleClassRep K M) n :=
+  groupCohomology.map (AlgEquiv.restrictNormalHom L) (ideleClassInflHom K L M) n
+
+/-- `ideleClassInfl` is the cohomology map of restriction of automorphisms and
+`ideleClassInflHom`. -/
+theorem ideleClassInfl_def (n : ℕ) :
+    ideleClassInfl K L M n =
+      groupCohomology.map (AlgEquiv.restrictNormalHom L) (ideleClassInflHom K L M) n :=
+  (rfl)
+
+/-- Inflating from `L` to `L` does nothing. -/
+@[simp]
+theorem ideleClassInfl_self (n : ℕ) : ideleClassInfl K L L n = 𝟙 _ := by
+  have h : (ideleClassInflHom K L L).hom.toLinearMap =
+      (𝟙 (ideleClassRep K L) : ideleClassRep K L ⟶ ideleClassRep K L).hom.toLinearMap := by
+    refine LinearMap.ext fun c ↦ ?_
+    exact congrArg Additive.ofMul (DFunLike.congr_fun
+      (GlobalNumberFields.ideleClassExtension_self L) (Additive.toMul c))
+  rw [ideleClassInfl_def, groupCohomology.map_congr (AlgEquiv.restrictNormalHom_id K L) h n,
+    groupCohomology.map_id]
+
+/-- **Inflation is transitive** along a tower `K ⊆ L ⊆ M ⊆ N` with `L/K` and `M/K` normal. -/
+theorem ideleClassInfl_trans (N : Type) [Field N] [NumberField N] [Algebra K N] [Algebra L N]
+    [Algebra M N] [IsScalarTower K L N] [IsScalarTower K M N] [IsScalarTower L M N] [Normal K M]
+    (n : ℕ) :
+    ideleClassInfl K L N n = ideleClassInfl K L M n ≫ ideleClassInfl K M N n := by
+  rw [ideleClassInfl_def, ideleClassInfl_def, ideleClassInfl_def, ← groupCohomology.map_comp]
+  refine groupCohomology.map_congr
+    (IsScalarTower.AlgEquiv.restrictNormalHom_comp K L M N) ?_ n
+  refine LinearMap.ext fun c ↦ ?_
+  exact congrArg Additive.ofMul (DFunLike.congr_fun
+    (GlobalNumberFields.ideleClassExtension_comp L M N).symm (Additive.toMul c))
+
+end Inflation
+
 /-! ### The layer of a finite Galois extension -/
 
 section Layer
@@ -356,6 +427,70 @@ theorem _root_.AlgHom.globalLayerCohomologyEquiv_eq (ι ι' : L →ₐ[K] Separa
   exact DFunLike.congr_fun
     (NormalLayer.ideleClassCohomologyEquiv_trans_ideleClassCohomologyCongr_eq _ _ _ _ _
       ι.equivFieldRange.symm ι'.equivFieldRange.symm n) x
+
+/-- The inverse of `globalLayerCohomologyEquiv ι` transports a class to the image of `ι` along
+`ι` and then reads it on the layer. -/
+theorem globalLayerCohomologyEquiv_symm_apply (ι : L →ₐ[K] SeparableClosure K) (n : ℕ)
+    [NumberField ι.fieldRange] (y : groupCohomology (ideleClassRep K L) n) :
+    (globalLayerCohomologyEquiv ι n).symm y =
+      ((NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).ideleClassCohomologyEquiv
+        (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι)
+        (e := (layerGalEquiv ι).trans ι.equivFieldRange.autCongr)
+        (coe_autCongr_layerGalEquiv_mk_apply ι) n).symm
+        (ideleClassCohomologyCongr ι.equivFieldRange n y) := by
+  rw [AddEquiv.symm_apply_eq, globalLayerCohomologyEquiv_apply, AddEquiv.apply_symm_apply,
+    ← AddEquiv.trans_apply, ← AlgEquiv.ideleClassCohomologyCongr_trans,
+    AlgEquiv.self_trans_symm, AlgEquiv.ideleClassCohomologyCongr_self, AddEquiv.refl_apply]
+
+/-- **The identification with the cohomology of the layer commutes with inflation**: for a tower
+`K ⊆ L ⊆ M` with `L/K` and `M/K` finite Galois and any `K`-embeddings `ι` of `L` and `ι'` of `M`
+into `Kˢ`, inflating from the layer of `L` to the layer of `M` corresponds to
+`ideleClassInfl K L M`. -/
+theorem _root_.AlgHom.ideleClassInfl_globalLayerCohomologyEquiv {M : Type} [Field M]
+    [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
+    (ι : L →ₐ[K] SeparableClosure K) (ι' : M →ₐ[K] SeparableClosure K)
+    (T : LayerRefinement (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L))
+      (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K M)))
+    (n : ℕ)
+    (x : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).H (globalFormation K) n) :
+    ideleClassInfl K L M n (globalLayerCohomologyEquiv ι n x) =
+      globalLayerCohomologyEquiv ι' n (T.cohomologyInfl (globalFormation K) n x) := by
+  rw [AlgHom.globalLayerCohomologyEquiv_eq ι (ι'.comp (IsScalarTower.toAlgHom K L M))]
+  set j := ι'.comp (IsScalarTower.toAlgHom K L M) with hj
+  have := NumberField.of_ringEquiv _ _ j.equivFieldRange.toRingEquiv
+  have := NumberField.of_ringEquiv _ _ ι'.equivFieldRange.toRingEquiv
+  obtain ⟨y, rfl⟩ := (globalLayerCohomologyEquiv j n).symm.surjective x
+  rw [AddEquiv.apply_symm_apply, ← AddEquiv.symm_apply_eq, globalLayerCohomologyEquiv_symm_apply,
+    globalLayerCohomologyEquiv_symm_apply]
+  refine (NormalLayer.ideleClassCohomologyEquiv_symm_apply _ _ _ _ _).trans ?_
+  refine .trans ?_ (congrArg _ (NormalLayer.ideleClassCohomologyEquiv_symm_apply _ _ _ _ _)).symm
+  simp only [ideleClassCohomologyCongr_apply, ideleClassInfl_def,
+    LayerRefinement.cohomologyInfl_def, groupCohomology.mapIso_hom, ← ModuleCat.comp_apply,
+    ← groupCohomology.map_comp]
+  refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr ?_ ?_ n)) y
+  · refine MonoidHom.ext fun γ ↦ ?_
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_coe, MonoidHom.coe_ofClass,
+      MulEquiv.coe_toMonoidHom, MulEquiv.symm_symm, MulEquiv.trans_apply,
+      MulEquiv.symm_apply_apply]
+    exact AlgHom.restrictNormalHom_layerGalEquiv ι' T γ
+  · refine LinearMap.ext fun c ↦ Subtype.ext ?_
+    have hle : j.fieldRange ≤ ι'.fieldRange := by
+      rintro _ ⟨z, rfl⟩
+      exact ⟨algebraMap L M z, rfl⟩
+    let := (IntermediateField.inclusion hle).toRingHom.toAlgebra
+    have : IsScalarTower j.fieldRange ι'.fieldRange (SeparableClosure K) :=
+      .of_algebraMap_eq fun _ ↦ (rfl)
+    have h := GlobalNumberFields.ideleClassEquiv_ideleClassExtension L M
+      (e := (j.equivFieldRange : L ≃+* j.fieldRange))
+      (f := (ι'.equivFieldRange : M ≃+* ι'.fieldRange)) (Additive.toMul c)
+      fun z ↦ Subtype.ext (by simp [RingHom.algebraMap_toAlgebra, hj])
+    refine (congrArg (fun d ↦ ((ideleClassLevelEquiv
+      (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι') (.ofMul d) :
+        (globalFormation K).level _) : (globalFormation K).toRep.V)) h).trans ?_
+    refine (coe_ideleClassLevelEquiv_ideleClassExtension
+      (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup j)
+      (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι') _).trans ?_
+    exact (T.repHom_hom_apply_coe (globalFormation K) _).symm
 
 /-- **The idele-class cohomology of a finite Galois extension vanishes with that of its layer**:
 for `L/K` finite Galois, `Hⁿ(Gal(L/K), C_L)` is trivial exactly when `Hⁿ` of the layer of

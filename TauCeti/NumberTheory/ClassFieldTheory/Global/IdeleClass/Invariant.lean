@@ -34,6 +34,9 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `eq_ideleClassFundamentalClass_iff`, `zmultiples_ideleClassFundamentalClass`,
   `addOrderOf_ideleClassFundamentalClass`: the fundamental class is the class of invariant
   `1/[L:K]`, and it generates a group of order `[L:K]`.
+* `ideleClassInv_ideleClassInfl`: inflation in a tower `K ⊆ L ⊆ M` preserves the invariant.
+* `ideleClassInfl_ideleClassFundamentalClass`: the inflation of the fundamental class of `L/K` is
+  `[M:L]` times that of `M/K`.
 * `AlgEquiv.ideleClassInv_ideleClassCohomologyCongr`: the invariant map is preserved by
   `K`-isomorphisms of extensions.
 
@@ -150,6 +153,42 @@ theorem addOrderOf_ideleClassFundamentalClass :
     addOrderOf (ideleClassFundamentalClass K L) = Module.finrank K L := by
   rw [ideleClassFundamentalClass, AddEquiv.addOrderOf_eq,
     ClassFormation.addOrderOf_fundamentalClass, degree_ofOpenNormal_fixingOpenNormalSubgroup]
+
+/-! ### Inflation in a tower of extensions -/
+
+section Inflation
+
+variable (M : Type) [Field M] [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+  [IsGalois K M]
+
+/-- **Inflation preserves the invariant**: for a tower `K ⊆ L ⊆ M` with `L/K` and `M/K` finite
+Galois, the inflation of `x ∈ H²(Gal(L/K), C_L)` to `H²(Gal(M/K), C_M)` has the invariant of
+`x`. -/
+@[simp]
+theorem ideleClassInv_ideleClassInfl (x : groupCohomology (ideleClassRep K L) 2) :
+    ideleClassInv K M (ideleClassInfl K L M 2 x) = ideleClassInv K L x := by
+  let ι' : M →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  let ι := ι'.comp (IsScalarTower.toAlgHom K L M)
+  have T := LayerRefinement.ofOpenNormal (fixingOpenNormalSubgroup_le_of_isScalarTower (K := K) L M)
+  obtain ⟨y, rfl⟩ := (globalLayerCohomologyEquiv ι 2).surjective x
+  rw [AlgHom.ideleClassInfl_globalLayerCohomologyEquiv ι ι' T,
+    AlgHom.ideleClassInv_globalLayerCohomologyEquiv,
+    AlgHom.ideleClassInv_globalLayerCohomologyEquiv, globalInv_infl]
+
+/-- **Inflation of the fundamental class is scaled**: for a tower `K ⊆ L ⊆ M` with `L/K` and `M/K`
+finite Galois, the inflation of the fundamental class of `L/K` is `[M:L]` times the fundamental
+class of `M/K`. -/
+@[simp]
+theorem ideleClassInfl_ideleClassFundamentalClass :
+    ideleClassInfl K L M 2 (ideleClassFundamentalClass K L) =
+      Module.finrank L M • ideleClassFundamentalClass K M := by
+  refine ideleClassInv_injective K M ?_
+  rw [map_nsmul, ideleClassInv_ideleClassInfl, ideleClassInv_ideleClassFundamentalClass,
+    ideleClassInv_ideleClassFundamentalClass]
+  exact (AddCircle.nsmul_coe_period_div_of_mul_eq (1 : ℚ) (Module.finrank_mul_finrank K L M)
+    Module.finrank_pos).symm
+
+end Inflation
 
 /-! ### Isomorphisms of extensions -/
 
