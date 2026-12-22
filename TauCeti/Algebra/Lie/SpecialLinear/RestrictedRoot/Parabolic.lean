@@ -16,20 +16,16 @@ simple restricted roots `α_k = e_k - e_{k+1}`, `k < r`. A set `J` of simple roo
 into blocks: `k` and `k + 1` lie in the same block exactly when `k ∈ J`. This file proves that the
 standard parabolic subalgebra `𝔮_J` consists of the matrices that are upper triangular by blocks:
 the entry `X i j` with `j < i` vanishes unless every `k` with `j ≤ k < i` lies in `J`
-(`TauCeti.mem_specialLinearStandardParabolic_iff`).
+(`TauCeti.mem_specialLinearStandardParabolic_iff`). The proof reads the dynamical description of
+`𝔮_J` through `TauCeti.mem_nonnegEigenspaces_ad_specialLinearDiagonal_iff`.
 
 ## Main definitions
 
-* `TauCeti.specialLinearIndivisibleRestrictedRootBase`: the base of simple roots `e_k - e_{k+1}`, as
-  a base of the indivisible restricted roots.
 * `TauCeti.specialLinearStandardParabolic`: the standard parabolic subalgebra `𝔮_J` of a set `J` of
   simple roots, given by their indices `k < r`.
 
 ## Main results
 
-* `TauCeti.mem_nonnegEigenspaces_ad_specialLinearDiagonal_iff`: for a trace-zero diagonal `H`, the
-  sum of the eigenspaces of `ad H` with nonnegative eigenvalue consists of the `X` with `X i j = 0`
-  whenever `H i i < H j j`.
 * `TauCeti.mem_specialLinearStandardParabolic_iff`: `𝔮_J` is block upper triangular.
 * `TauCeti.toSubmodule_specialLinearStandardParabolic_eq_nonnegEigenspaces`: the dynamical
   description of `𝔮_J` by a diagonal matrix with weakly decreasing entries.
@@ -48,129 +44,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
 
 variable {r : ℕ}
-
-/-! ### Eigenspaces of a diagonal matrix -/
-
-/-- The restricted root spaces of the trace-zero diagonal matrices span `𝔰𝔩_{r+1}(ℝ)`. -/
-theorem iSup_restrictedRootSpace_specialLinearDiagonal_eq_top :
-    ⨆ μ : Dual ℝ (specialLinearDiagonal r ℝ), (specialLinearDiagonal r ℝ).restrictedRootSpace μ =
-      ⊤ :=
-  isCartanInvolution_cartanInvolution.iSup_restrictedRootSpace_eq_top
-    isMaximalAbelianInP_specialLinearDiagonal.le_cartanP
-    fun _ hx _ hy ↦ isMaximalAbelianInP_specialLinearDiagonal.lie_eq_zero hx hy
-
-/-- An element of the sum of the restricted root spaces `𝔤_μ` with `μ(H) ≥ 0` has zero `(i, j)`
-entry when `H i i < H j j`. -/
-private theorem apply_eq_zero_of_mem_nonnegEigenspaces (H : specialLinearDiagonal r ℝ)
-    {X : sl (Fin (r + 1)) ℝ}
-    (hX : X ∈ (ad ℝ (sl (Fin (r + 1)) ℝ) (H : sl (Fin (r + 1)) ℝ)).nonnegEigenspaces)
-    {i j : Fin (r + 1)} (hij : specialLinearRestrictedRoot r ℝ i j H < 0) :
-    (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 := by
-  rw [nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace
-    iSup_restrictedRootSpace_specialLinearDiagonal_eq_top] at hX
-  let e : sl (Fin (r + 1)) ℝ →ₗ[ℝ] ℝ :=
-    Matrix.entryLinearMap ℝ ℝ i j ∘ₗ (sl (Fin (r + 1)) ℝ).toSubmodule.subtype
-  suffices _ ≤ LinearMap.ker e from this hX
-  refine iSup₂_le fun μ hμ Y hY ↦ ?_
-  have h := mem_restrictedRootSpace_specialLinearDiagonal_iff.mp hY H i j
-  exact (mul_eq_zero.mp h).resolve_left
-    (sub_neg.mpr (hij.trans_le hμ)).ne
-
-/-- An element of the sum of the restricted root spaces `𝔤_μ` with `μ(H) > 0` has zero `(i, j)`
-entry when `H i i ≤ H j j`. -/
-private theorem apply_eq_zero_of_mem_positiveRestrictedRootSpace {H : specialLinearDiagonal r ℝ}
-    {X : sl (Fin (r + 1)) ℝ} (hX : X ∈ (specialLinearDiagonal r ℝ).positiveRestrictedRootSpace H)
-    {i j : Fin (r + 1)} (hij : specialLinearRestrictedRoot r ℝ i j H ≤ 0) :
-    (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 := by
-  let e : sl (Fin (r + 1)) ℝ →ₗ[ℝ] ℝ :=
-    Matrix.entryLinearMap ℝ ℝ i j ∘ₗ (sl (Fin (r + 1)) ℝ).toSubmodule.subtype
-  suffices _ ≤ LinearMap.ker e from this hX
-  refine positiveRestrictedRootSpace_le_iff.mpr fun μ hμ Y hY ↦ ?_
-  have h := mem_restrictedRootSpace_specialLinearDiagonal_iff.mp hY H i j
-  exact (mul_eq_zero.mp h).resolve_left
-    (sub_neg.mpr (hij.trans_lt hμ)).ne
-
-/-- **The eigenspaces of `ad H` with nonnegative eigenvalue**, for a trace-zero diagonal matrix `H`:
-their sum consists of the `X` with `X i j = 0` whenever `H i i < H j j`. -/
-theorem mem_nonnegEigenspaces_ad_specialLinearDiagonal_iff {H : specialLinearDiagonal r ℝ}
-    {X : sl (Fin (r + 1)) ℝ} :
-    X ∈ (ad ℝ (sl (Fin (r + 1)) ℝ) (H : sl (Fin (r + 1)) ℝ)).nonnegEigenspaces ↔
-      ∀ i j, specialLinearRestrictedRoot r ℝ i j H < 0 →
-        (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 := by
-  refine ⟨fun hX i j ↦ apply_eq_zero_of_mem_nonnegEigenspaces H hX, fun h ↦ ?_⟩
-  obtain ⟨q, hq, m, hm, rfl⟩ := mem_sup.mp (nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg
-    iSup_restrictedRootSpace_specialLinearDiagonal_eq_top H ▸ mem_top (x := X))
-  have hm0 : m = 0 := by
-    ext i j
-    rcases le_or_gt 0 (specialLinearRestrictedRoot r ℝ i j H) with hij | hij
-    · exact apply_eq_zero_of_mem_positiveRestrictedRootSpace hm (by rwa [map_neg, neg_nonpos])
-    · have := h i j hij
-      rwa [AddMemClass.coe_add, Matrix.add_apply, apply_eq_zero_of_mem_nonnegEigenspaces H hq hij,
-        zero_add] at this
-  rwa [hm0, add_zero]
-
-/-- **The positive restricted root space** of a trace-zero diagonal matrix `H` consists of the `X`
-with `X i j = 0` whenever `H i i ≤ H j j`. -/
-theorem mem_positiveRestrictedRootSpace_specialLinearDiagonal_iff {H : specialLinearDiagonal r ℝ}
-    {X : sl (Fin (r + 1)) ℝ} :
-    X ∈ (specialLinearDiagonal r ℝ).positiveRestrictedRootSpace H ↔
-      ∀ i j, specialLinearRestrictedRoot r ℝ i j H ≤ 0 →
-        (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 := by
-  refine ⟨fun hX i j ↦ apply_eq_zero_of_mem_positiveRestrictedRootSpace hX, fun h ↦ ?_⟩
-  obtain ⟨q, hq, m, hm, rfl⟩ := mem_sup.mp (nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg
-    iSup_restrictedRootSpace_specialLinearDiagonal_eq_top (-H) ▸ mem_top (x := X))
-  rw [neg_neg] at hm
-  have hq0 : q = 0 := by
-    ext i j
-    rcases le_or_gt (specialLinearRestrictedRoot r ℝ i j H) 0 with hij | hij
-    · have := h i j hij
-      rwa [AddMemClass.coe_add, Matrix.add_apply,
-        apply_eq_zero_of_mem_positiveRestrictedRootSpace hm hij, add_zero] at this
-    · exact apply_eq_zero_of_mem_nonnegEigenspaces (-H) hq (by rwa [map_neg, neg_lt_zero])
-  rwa [hq0, zero_add]
-
-/-! ### The base of simple roots -/
-
-variable (r) in
-/-- The base of simple restricted roots `e_k - e_{k+1}` of `𝔰𝔩_{r+1}(ℝ)`, as a base of the
-indivisible restricted roots; every restricted root of `𝔰𝔩_{r+1}(ℝ)` is indivisible. -/
-noncomputable def specialLinearIndivisibleRestrictedRootBase :
-    (specialLinearRestrictedRootPairing r).indivisible.Base :=
-  have : HasUniqueDiv (Dual ℝ (specialLinearDiagonal r ℝ)) := .of_isTorsionFree ℝ _
-  (specialLinearRestrictedRootBase r).indivisible
-    (specialLinearRestrictedRootPairing r).isIndivisible_of_isReduced
-
-theorem mem_support_specialLinearIndivisibleRestrictedRootBase
-    {i : {i // (specialLinearRestrictedRootPairing r).IsIndivisible i}} :
-    i ∈ (specialLinearIndivisibleRestrictedRootBase r).support ↔
-      ∃ k, specialLinearSimpleRestrictedRootIndex r k = i := by
-  rw [specialLinearIndivisibleRestrictedRootBase, RootPairing.Base.mem_support_indivisible,
-    specialLinearRestrictedRootBase_support, mem_simpleSupport]
-
-variable (r) in
-/-- The simple root `e_k - e_{k+1}`, `k < r`, as an element of the support of
-`TauCeti.specialLinearIndivisibleRestrictedRootBase`. -/
-def specialLinearSimpleRoot (k : Fin r) :
-    (specialLinearIndivisibleRestrictedRootBase r).support :=
-  have : HasUniqueDiv (Dual ℝ (specialLinearDiagonal r ℝ)) := .of_isTorsionFree ℝ _
-  ⟨⟨specialLinearSimpleRestrictedRootIndex r k,
-    (specialLinearRestrictedRootPairing r).isIndivisible_of_isReduced _⟩,
-    mem_support_specialLinearIndivisibleRestrictedRootBase.mpr ⟨k, rfl⟩⟩
-
-/-- The restricted root indexed by `TauCeti.specialLinearSimpleRoot r k` is `e_k - e_{k+1}`. -/
-theorem root_specialLinearSimpleRoot (k : Fin r) :
-    (specialLinearRestrictedRootPairing r).indivisible.root (specialLinearSimpleRoot r k) =
-      specialLinearRestrictedRoot r ℝ k.castSucc k.succ := by
-  have h : (specialLinearSimpleRoot r k).val.val = specialLinearSimpleRestrictedRootIndex r k := rfl
-  rw [RootPairing.indivisible_root, restrictedRootPairing_root, h,
-    specialLinearSimpleRestrictedRootIndex_def, coe_specialLinearRestrictedRootIndex]
-
-/-- The simple roots of `𝔰𝔩_{r+1}(ℝ)` are the `e_k - e_{k+1}`, `k < r`, without repetition. -/
-theorem specialLinearSimpleRoot_bijective : Function.Bijective (specialLinearSimpleRoot r) := by
-  refine ⟨fun k l h ↦ specialLinearSimpleRestrictedRootIndex_injective ?_, fun j ↦ ?_⟩
-  · exact congrArg (fun j : (specialLinearIndivisibleRestrictedRootBase r).support ↦ j.val.val) h
-  · obtain ⟨k, hk⟩ := mem_support_specialLinearIndivisibleRestrictedRootBase.mp j.property
-    exact ⟨k, Subtype.ext (Subtype.ext hk)⟩
 
 /-! ### Standard parabolic subalgebras -/
 
@@ -217,7 +90,7 @@ theorem mem_specialLinearStandardParabolic_iff {J : Set (Fin r)} {X : sl (Fin (r
     X ∈ specialLinearStandardParabolic r J ↔
       ∀ (i j : Fin (r + 1)) (k : Fin r), j ≤ k.castSucc → k.succ ≤ i → k ∉ J →
         (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 := by
-  obtain ⟨H, hH⟩ := exists_forall_root_apply_nonneg
+  obtain ⟨H, hH⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff
     (specialLinearIndivisibleRestrictedRootBase r) (specialLinearSimpleRoot r '' J)
   replace hH := forall_root_apply_iff.mp hH
   rw [← LieSubalgebra.mem_toSubmodule,

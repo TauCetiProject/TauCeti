@@ -18,7 +18,7 @@ on a `θ`-stable subalgebra `𝔰` the restriction of `B_θ` is a positive defin
 adjoint of every inner derivation is inner, and `𝔰` is reductive
 (`LieEquiv.IsCartanInvolution.hasCentralRadical_of_forall_apply_mem`). By the structure theorem for
 reductive Lie algebras, `𝔰 = 𝔷(𝔰) ⊕ [𝔰, 𝔰]` with `[𝔰, 𝔰]` semisimple
-(`TauCeti.LieAlgebra.isCompl_center_derivedSeries`).
+(`TauCeti.isCompl_center_derivedSeries`).
 
 ## References
 

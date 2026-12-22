@@ -30,12 +30,12 @@ of the coroots of `J`. As `𝔞_J` is central in `𝔩_J`, `𝔪_J` is an ideal 
 The nilradical of `𝔮_J` in the sense of the theory of Lie algebras, the largest nilpotent ideal
 `TauCeti.LieAlgebra.nilradical`, is `𝔫_J`. For the Killing form of `𝔤₀`, `𝔮_J` and `𝔫_J` are the
 orthogonal complements of each other, and every nilpotent ideal of `𝔮_J` is orthogonal to `𝔮_J`
-(`LieSubalgebra.killingForm_eq_zero_of_mem_isNilpotent_ideal`). Here `𝔤₀` is semisimple, having a
-Cartan involution, so `𝔮_J` is its own intersection with `[𝔤₀, 𝔤₀]`.
+(`LieSubalgebra.killingForm_eq_zero_of_mem_isNilpotent_ideal`).
 
 ## Main definitions
 
-* `LieEquiv.IsCartanInvolution.standardLeviCore`: the summand `𝔪_J` of `𝔩_J`.
+* `LieEquiv.IsCartanInvolution.standardLeviCore`: the summand `𝔪_J` of `𝔩_J`;
+  `LieEquiv.IsCartanInvolution.standardLeviCoreIdeal` is `𝔪_J` as an ideal of `𝔩_J`.
 
 ## Main results
 
@@ -95,16 +95,10 @@ variable {b J}
 private theorem killingForm_coroot_eq_zero_iff {j : b.support} {H : 𝔞} :
     killingForm ℝ L ((hθ.restrictedRootPairing h𝔞).indivisible.coroot j : L) H = 0 ↔
       (hθ.restrictedRootPairing h𝔞).indivisible.root j H = 0 := by
-  set μ : 𝔞.restrictedRoots := (j : {i // (hθ.restrictedRootPairing h𝔞).IsIndivisible i}).val
-  have hμ : (μ : Dual ℝ 𝔞) ≠ 0 := (mem_restrictedRoots.mp μ.property).1
-  have hpos := hθ.killingForm_apply_self_pos_of_mem_cartanP
-    (h𝔞.le_cartanP (hθ.restrictedCoroot h𝔞.le_cartanP μ).property)
-    (coe_eq_zero.not.mpr (hθ.restrictedCoroot_ne_zero h𝔞.le_cartanP hμ))
-  have h := LinearMap.congr_fun
-    (hθ.eq_smul_killingEquivDual_restrictedCoroot h𝔞.le_cartanP (μ : Dual ℝ 𝔞)) H
-  rw [LinearMap.smul_apply, killingEquivDual_apply_apply, smul_eq_mul] at h
   rw [RootPairing.indivisible_root, RootPairing.indivisible_coroot, restrictedRootPairing_root,
-    restrictedRootPairing_coroot, h, mul_eq_zero, or_iff_right (div_pos two_pos hpos).ne']
+    restrictedRootPairing_coroot]
+  exact hθ.killingForm_restrictedCoroot_eq_zero_iff h𝔞.le_cartanP (mem_restrictedRoots.mp
+    (j : {i // (hθ.restrictedRootPairing h𝔞).IsIndivisible i}).val.property).1
 
 /-- `𝔪_J` is orthogonal to `𝔞_J` for the Killing form. -/
 private theorem killingForm_eq_zero_of_mem_standardLeviCore {x H : L}
@@ -179,12 +173,23 @@ theorem lie_mem_standardLeviCore {x y : L} (hx : x ∈ standardLevi b J)
   rw [LieModule.traceForm_apply_lie_apply, ← lie_skew, mem_standardLevi_iff.mp hy.1 H hH, neg_zero,
     map_zero]
 
+variable (b J) in
+/-- The summand `𝔪_J` as an ideal of the standard Levi subalgebra `𝔩_J`. -/
+noncomputable def standardLeviCoreIdeal : LieIdeal ℝ (standardLevi b J) where
+  toSubmodule := (standardLeviCore b J).comap (standardLevi b J).toSubmodule.subtype
+  lie_mem {x _} hy := lie_mem_standardLeviCore x.property hy
+
+@[simp]
+theorem mem_standardLeviCoreIdeal {x : standardLevi b J} :
+    x ∈ standardLeviCoreIdeal b J ↔ (x : L) ∈ standardLeviCore b J :=
+  Iff.rfl
+
 /-! ### The Killing form on the parabolic subalgebra and its nilradical -/
 
 /-- `𝔮_J` and `𝔫_J` are orthogonal for the Killing form. -/
 theorem killingForm_eq_zero_of_mem_standardNilradical {x y : L} (hx : x ∈ standardParabolic b J)
     (hy : y ∈ standardNilradical b J) : killingForm ℝ L x y = 0 := by
-  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   rw [← LieSubalgebra.mem_toSubmodule,
     toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2,
     nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace (hθ.iSup_restrictedRootSpace_eq_top
@@ -203,7 +208,7 @@ theorem killingForm_eq_zero_of_mem_standardNilradical {x y : L} (hx : x ∈ stan
 theorem mem_standardParabolic_iff_forall_killingForm {x : L} :
     x ∈ standardParabolic b J ↔ ∀ n ∈ standardNilradical b J, killingForm ℝ L x n = 0 := by
   refine ⟨fun hx n ↦ killingForm_eq_zero_of_mem_standardNilradical hx, fun h ↦ ?_⟩
-  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   have hq := toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2
   have hn := standardNilradical_eq_positiveRestrictedRootSpace (fun j ↦ (hX j).1) fun j ↦ (hX j).2
   -- `𝔤₀ = 𝔮_J + θ 𝔫_J`.
@@ -244,7 +249,7 @@ theorem mem_standardNilradical_iff_forall_killingForm {x : L} :
 /-- `𝔫_J` is a nilpotent Lie algebra. -/
 instance isNilpotent_standardNilradicalIdeal :
     LieRing.IsNilpotent (standardNilradicalIdeal b J) := by
-  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   have hn := standardNilradical_eq_positiveRestrictedRootSpace (fun j ↦ (hX j).1) fun j ↦ (hX j).2
   have := hθ.lieRing_isNilpotent_positiveRestrictedRootSubalgebra X
   let f : standardNilradicalIdeal b J →ₗ⁅ℝ⁆ 𝔞.positiveRestrictedRootSubalgebra X :=

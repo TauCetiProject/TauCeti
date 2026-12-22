@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
+public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
@@ -69,6 +70,8 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_eigenspace_toEnd_add`: for a single `h : L`, an `ad h`-eigenvector of
   eigenvalue `a` maps an `h`-eigenvector of eigenvalue `b` in a module to one of eigenvalue
   `a + b`.
+* `LieAlgebra.lie_mem_nonnegEigenspaces_ad`: consequently the sum of the eigenspaces of `ad h`
+  with nonnegative eigenvalue is closed under the bracket.
 * `TauCeti.lie_pow_toEnd_eq_smul`: for a single `x : L`, applying an `x`-eigenvector `f` of
   eigenvalue `c` to an `x`-eigenvector of eigenvalue `a`, `k` times, gives an `x`-eigenvector of
   eigenvalue `a + k c`.
@@ -105,6 +108,23 @@ theorem lie_mem_eigenspace_toEnd_add {h x : L} {v : M} {a b : R}
   rw [Module.End.mem_eigenspace_iff, ad_apply] at hx
   rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply] at hv ⊢
   rw [leibniz_lie h x v, hx, hv, smul_lie, lie_smul, add_smul]
+
+/-- **The sum of the eigenspaces of `ad h` with nonnegative eigenvalue is closed under the
+bracket**, because the bracket adds eigenvalues. -/
+theorem _root_.LieAlgebra.lie_mem_nonnegEigenspaces_ad [PartialOrder R] [IsOrderedAddMonoid R]
+    {h x y : L} (hx : x ∈ (ad R L h).nonnegEigenspaces) (hy : y ∈ (ad R L h).nonnegEigenspaces) :
+    ⁅x, y⁆ ∈ (ad R L h).nonnegEigenspaces := by
+  have key {c : R} (hc : 0 ≤ c) {z : L} (hz : z ∈ (ad R L h).eigenspace c) :
+      (ad R L h).nonnegEigenspaces ≤ (ad R L h).nonnegEigenspaces.comap (ad R L z) :=
+    Module.End.nonnegEigenspaces_le_iff.mpr fun d hd w hw ↦
+      Module.End.eigenspace_le_nonnegEigenspaces _ (add_nonneg hc hd)
+        (lie_mem_eigenspace_toEnd_add hz hw)
+  have h' : (ad R L h).nonnegEigenspaces ≤ (ad R L h).nonnegEigenspaces.comap (ad R L y) :=
+    Module.End.nonnegEigenspaces_le_iff.mpr fun c hc z hz ↦ by
+      rw [Submodule.mem_comap, ad_apply, ← lie_skew, neg_mem_iff]
+      exact key hc hz hy
+  rw [← lie_skew, neg_mem_iff]
+  exact h' hx
 
 /-- The bracket of a simultaneous eigenvector of the `ad Hᵢ` of eigenvalues `χ` with a
 simultaneous eigenvector of the `Hᵢ` acting on a Lie module, of eigenvalues `ψ`, is a simultaneous

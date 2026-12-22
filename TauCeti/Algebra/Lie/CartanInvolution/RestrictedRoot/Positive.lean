@@ -51,6 +51,9 @@ and `𝔤₀ = 𝔨 ⊕ 𝔞 ⊕ 𝔫` are in `TauCeti.Algebra.Lie.CartanInvolut
   `𝔫⁻` are independent; `Submodule.disjoint_restrictedRootSpace_zero_positiveRestrictedRootSpace`
   and `Submodule.disjoint_positiveRestrictedRootSpace`: `𝔤_0 ∩ 𝔫 = 0`, and `𝔞 ∩ 𝔫 = 0` for abelian
   `𝔞`.
+* `Submodule.nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg`: if the restricted root
+  spaces span `𝔤₀`, then `𝔤₀` is the sum of `𝔫⁻` and the eigenspaces of `ad H₀` with nonnegative
+  eigenvalue.
 * `LieEquiv.map_positiveRestrictedRootSpace`: `θ 𝔫 = 𝔫⁻` for `𝔞 ⊆ 𝔭`.
 * `Submodule.lieRing_isNilpotent_positiveRestrictedRootSubalgebra`: `𝔫` is a nilpotent Lie
   algebra if `L` is torsion-free and Noetherian over a linearly ordered commutative ring;
@@ -219,6 +222,19 @@ theorem disjoint_restrictedRootSpace_zero_sup_positiveRestrictedRootSpace [IsDom
     (positiveRestrictedRootSpace_neg_le_iff.mpr fun μ hμ ↦ le_biSup _ hμ)
 
 end OrderedRing
+
+/-- If the restricted root spaces of `𝔞` span `𝔤₀`, then `𝔤₀` is the sum of the eigenspaces of
+`ad X`, `X ∈ 𝔞`, with nonnegative eigenvalue and the restricted root spaces of the roots negative at
+`X`. -/
+theorem nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg {R L : Type*} [CommRing R]
+    [LinearOrder R] [IsOrderedRing R] [LieRing L] [LieAlgebra R L] {𝔞 : Submodule R L}
+    (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) (X : 𝔞) :
+    (ad R L (X : L)).nonnegEigenspaces ⊔ 𝔞.positiveRestrictedRootSpace (-X) = ⊤ := by
+  refine eq_top_iff.mpr (hspan.symm.le.trans (iSup_le fun μ ↦ ?_))
+  rcases le_or_gt 0 (μ X) with hμ | hμ
+  · exact le_sup_of_le_left ((restrictedRootSpace_le_eigenspace_ad X μ).trans
+      (End.eigenspace_le_nonnegEigenspaces _ hμ))
+  · exact le_sup_of_le_right (positiveRestrictedRootSpace_neg_le_iff.mp le_rfl μ hμ)
 
 /-! ### Nilpotence of `𝔫` -/
 

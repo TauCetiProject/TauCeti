@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Positive
-public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RootPairing
 
 /-!
@@ -71,62 +70,6 @@ public section
 
 open LieAlgebra Module Set
 
-namespace LieAlgebra
-
-/-- **The sum of the eigenspaces of `ad h` with nonnegative eigenvalue is closed under the
-bracket**, because the bracket adds eigenvalues. -/
-theorem lie_mem_nonnegEigenspaces_ad {R L : Type*} [CommRing R] [PartialOrder R]
-    [IsOrderedAddMonoid R] [LieRing L] [LieAlgebra R L] {h x y : L}
-    (hx : x ∈ (ad R L h).nonnegEigenspaces) (hy : y ∈ (ad R L h).nonnegEigenspaces) :
-    ⁅x, y⁆ ∈ (ad R L h).nonnegEigenspaces := by
-  have key {c : R} (hc : 0 ≤ c) {z : L} (hz : z ∈ (ad R L h).eigenspace c) :
-      (ad R L h).nonnegEigenspaces ≤ (ad R L h).nonnegEigenspaces.comap (ad R L z) :=
-    End.nonnegEigenspaces_le_iff.mpr fun d hd w hw ↦
-      End.eigenspace_le_nonnegEigenspaces _ (add_nonneg hc hd)
-        (TauCeti.lie_mem_eigenspace_toEnd_add hz hw)
-  have h' : (ad R L h).nonnegEigenspaces ≤ (ad R L h).nonnegEigenspaces.comap (ad R L y) :=
-    End.nonnegEigenspaces_le_iff.mpr fun c hc z hz ↦ by
-      rw [Submodule.mem_comap, ad_apply, ← lie_skew, neg_mem_iff]
-      exact key hc hz hy
-  rw [← lie_skew, neg_mem_iff]
-  exact h' hx
-
-end LieAlgebra
-
-namespace Submodule
-
-/-- If the restricted root spaces of `𝔞` span `𝔤₀`, then `𝔤₀` is the sum of the eigenspaces of
-`ad X`, `X ∈ 𝔞`, with nonnegative eigenvalue and the restricted root spaces of the roots negative at
-`X`. -/
-theorem nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg {R L : Type*} [CommRing R]
-    [LinearOrder R] [IsOrderedRing R] [LieRing L] [LieAlgebra R L] {𝔞 : Submodule R L}
-    (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) (X : 𝔞) :
-    (ad R L (X : L)).nonnegEigenspaces ⊔ 𝔞.positiveRestrictedRootSpace (-X) = ⊤ := by
-  refine eq_top_iff.mpr (hspan.symm.le.trans (iSup_le fun μ ↦ ?_))
-  rcases le_or_gt 0 (μ X) with hμ | hμ
-  · exact le_sup_of_le_left ((restrictedRootSpace_le_eigenspace_ad X μ).trans
-      (End.eigenspace_le_nonnegEigenspaces _ hμ))
-  · exact le_sup_of_le_right (positiveRestrictedRootSpace_neg_le_iff.mp le_rfl μ hμ)
-
-end Submodule
-
-namespace LieEquiv
-
-open Submodule
-
-/-- For `𝔞 ⊆ 𝔭`, an automorphism `θ` maps the sum of the restricted root spaces `𝔤_μ` with
-`μ(X) ≥ 0` onto the sum of those with `μ(X) ≤ 0`. -/
-theorem map_iSup_nonneg_restrictedRootSpace {R L : Type*} [CommRing R] [PartialOrder R]
-    [IsOrderedAddMonoid R] [LieRing L] [LieAlgebra R L] {θ : L ≃ₗ⁅R⁆ L} {𝔞 : Submodule R L}
-    (h𝔞 : 𝔞 ≤ θ.cartanP) (X : 𝔞) :
-    (⨆ (μ : Dual R 𝔞) (_ : 0 ≤ μ X), 𝔞.restrictedRootSpace μ).map (θ : L →ₗ[R] L) =
-      ⨆ (μ : Dual R 𝔞) (_ : μ X ≤ 0), 𝔞.restrictedRootSpace μ := by
-  simp only [Submodule.map_iSup, map_restrictedRootSpace h𝔞]
-  exact le_antisymm (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by simpa using h) le_rfl)
-    (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by simpa using h) (by rw [neg_neg]))
-
-end LieEquiv
-
 namespace LieEquiv.IsCartanInvolution
 
 open Submodule
@@ -167,6 +110,7 @@ theorem root_mem_simpleRootSpan {j : b.support} (hj : j ∈ J) :
   subset_span ⟨j, hj, rfl⟩
 
 /-- A simple restricted root lies in the span of `J` only if it lies in `J`. -/
+@[simp]
 theorem root_mem_simpleRootSpan_iff {j : b.support} :
     (hθ.restrictedRootPairing h𝔞).indivisible.root j ∈ simpleRootSpan b J ↔ j ∈ J :=
   ⟨not_imp_not.mp fun hj ↦ b.linearIndepOn_root.linearIndependent.notMem_span_image hj,
@@ -184,23 +128,12 @@ theorem mem_standardNilradicalRoots : μ ∈ standardNilradicalRoots b J ↔ μ 
       μ ∉ simpleRootSpan b J :=
   Iff.rfl
 
-variable (b) in
-/-- Every restricted root is a nonnegative or a nonpositive integer combination of the simple
-restricted roots. -/
-theorem mem_or_neg_mem_closure_simpleRoots (hμ : μ ∈ 𝔞.restrictedRoots) :
-    μ ∈ AddSubmonoid.closure ((hθ.restrictedRootPairing h𝔞).indivisible.root '' b.support) ∨
-      -μ ∈ AddSubmonoid.closure
-        ((hθ.restrictedRootPairing h𝔞).indivisible.root '' b.support) := by
-  have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
-  simpa only [restrictedRootPairing_root] using
-    (hθ.restrictedRootPairing h𝔞).root_mem_or_neg_mem_closure_indivisible b ⟨μ, hμ⟩
-
 /-! ### Elements of the closed positive chamber -/
 
 variable (b J) in
 /-- For every set `J` of simple restricted roots, some element of the closed positive chamber is
 annihilated by exactly the simple roots of `J`. -/
-theorem exists_forall_root_apply_nonneg : ∃ X : 𝔞, ∀ j : b.support,
+theorem exists_forall_root_apply_nonneg_and_eq_zero_iff : ∃ X : 𝔞, ∀ j : b.support,
     0 ≤ (hθ.restrictedRootPairing h𝔞).indivisible.root j X ∧
       ((hθ.restrictedRootPairing h𝔞).indivisible.root j X = 0 ↔ j ∈ J) := by
   classical
@@ -226,7 +159,7 @@ theorem apply_eq_zero_of_mem_simpleRootSpan (hμ : μ ∈ simpleRootSpan b J)
 /-- On an element `X` of the closed positive chamber, a nonnegative integer combination of simple
 restricted roots is nonnegative, and it vanishes only if it lies in the span of the simple roots
 annihilating `X`. -/
-private theorem nonneg_and_mem_simpleRootSpan_of_mem_closure
+private theorem apply_nonneg_and_mem_simpleRootSpan_of_mem_closure
     (hX : ∀ j : b.support, 0 ≤ (hθ.restrictedRootPairing h𝔞).indivisible.root j X)
     (hJ : ∀ j : b.support, (hθ.restrictedRootPairing h𝔞).indivisible.root j X = 0 → j ∈ J)
     (hμ : μ ∈ AddSubmonoid.closure
@@ -255,27 +188,27 @@ theorem apply_eq_zero_iff_mem_simpleRootSpan (hμ : μ ∈ 𝔞.restrictedRoots)
     μ X = 0 ↔ μ ∈ simpleRootSpan b J := by
   refine ⟨fun h ↦ ?_, fun h ↦ apply_eq_zero_of_mem_simpleRootSpan h fun j hj ↦ (hJ j).mpr hj⟩
   rcases mem_or_neg_mem_closure_simpleRoots b hμ with hpos | hneg
-  · exact (nonneg_and_mem_simpleRootSpan_of_mem_closure hX (fun j ↦ (hJ j).mp) hpos).2 h
+  · exact (apply_nonneg_and_mem_simpleRootSpan_of_mem_closure hX (fun j ↦ (hJ j).mp) hpos).2 h
   · exact neg_mem_iff.mp <|
-      (nonneg_and_mem_simpleRootSpan_of_mem_closure hX (fun j ↦ (hJ j).mp) hneg).2 (by simpa)
+      (apply_nonneg_and_mem_simpleRootSpan_of_mem_closure hX (fun j ↦ (hJ j).mp) hneg).2 (by simpa)
 
 /-- For `X` in the closed positive chamber, annihilated by exactly the simple roots of `J`, the
 restricted roots nonnegative at `X` are the roots of `𝔮_J`. -/
-theorem nonneg_apply_iff_mem_standardParabolicRoots (hμ : μ ∈ 𝔞.restrictedRoots) :
+theorem apply_nonneg_iff_mem_standardParabolicRoots (hμ : μ ∈ 𝔞.restrictedRoots) :
     0 ≤ μ X ↔ μ ∈ standardParabolicRoots b J := by
   have h0 := apply_eq_zero_iff_mem_simpleRootSpan hX hJ hμ
   rw [mem_standardParabolicRoots, and_iff_right hμ, ← h0]
   refine ⟨fun h ↦ ?_, fun h ↦ h.elim
-    (fun h ↦ (nonneg_and_mem_simpleRootSpan_of_mem_closure hX (fun j ↦ (hJ j).mp) h).1)
+    (fun h ↦ (apply_nonneg_and_mem_simpleRootSpan_of_mem_closure hX (fun j ↦ (hJ j).mp) h).1)
     fun h ↦ h.ge⟩
   refine (mem_or_neg_mem_closure_simpleRoots b hμ).imp id fun hneg ↦ le_antisymm ?_ h
-  simpa using (nonneg_and_mem_simpleRootSpan_of_mem_closure hX (fun j ↦ (hJ j).mp) hneg).1
+  simpa using (apply_nonneg_and_mem_simpleRootSpan_of_mem_closure hX (fun j ↦ (hJ j).mp) hneg).1
 
 /-- For `X` in the closed positive chamber, annihilated by exactly the simple roots of `J`, the
 restricted roots positive at `X` are the roots of `𝔫_J`. -/
-theorem pos_apply_iff_mem_standardNilradicalRoots (hμ : μ ∈ 𝔞.restrictedRoots) :
+theorem apply_pos_iff_mem_standardNilradicalRoots (hμ : μ ∈ 𝔞.restrictedRoots) :
     0 < μ X ↔ μ ∈ standardNilradicalRoots b J := by
-  rw [lt_iff_le_and_ne, ne_comm, nonneg_apply_iff_mem_standardParabolicRoots hX hJ hμ, Ne,
+  rw [lt_iff_le_and_ne, ne_comm, apply_nonneg_iff_mem_standardParabolicRoots hX hJ hμ, Ne,
     apply_eq_zero_iff_mem_simpleRootSpan hX hJ hμ, mem_standardParabolicRoots,
     mem_standardNilradicalRoots]
   tauto
@@ -286,15 +219,11 @@ private theorem nonnegEigenspaces_ad_eq_sup : (ad ℝ L (X : L)).nonnegEigenspac
     𝔞.restrictedRootSpace 0 ⊔ ⨆ μ ∈ standardParabolicRoots b J, 𝔞.restrictedRootSpace μ := by
   rw [nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace (hθ.iSup_restrictedRootSpace_eq_top
     h𝔞.le_cartanP fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy)]
-  refine le_antisymm (iSup₂_le fun μ hμ ↦ ?_)
+  refine le_antisymm (iSup₂_restrictedRootSpace_le (fun _ ↦ le_sup_left) fun μ hμ h ↦
+      le_sup_of_le_right (le_iSup₂_of_le μ
+        ((apply_nonneg_iff_mem_standardParabolicRoots hX hJ hμ).mp h) le_rfl))
     (sup_le (le_iSup₂_of_le 0 le_rfl le_rfl) (iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ
-      ((nonneg_apply_iff_mem_standardParabolicRoots hX hJ hμ.1).mpr hμ) le_rfl))
-  by_cases hμ0 : μ = 0
-  · exact hμ0 ▸ le_sup_left
-  by_cases hbot : 𝔞.restrictedRootSpace μ = ⊥
-  · exact hbot.le.trans bot_le
-  exact le_sup_of_le_right (le_iSup₂_of_le μ ((nonneg_apply_iff_mem_standardParabolicRoots hX hJ
-    (mem_restrictedRoots.mpr ⟨hμ0, hbot⟩)).mp hμ) le_rfl)
+      ((apply_nonneg_iff_mem_standardParabolicRoots hX hJ hμ.1).mpr hμ) le_rfl))
 
 end Chamber
 
@@ -307,12 +236,9 @@ noncomputable def standardParabolic : LieSubalgebra ℝ L where
   toSubmodule :=
     𝔞.restrictedRootSpace 0 ⊔ ⨆ μ ∈ standardParabolicRoots b J, 𝔞.restrictedRootSpace μ
   lie_mem' {x y} hx hy := by
-    obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+    obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
     have h := nonnegEigenspaces_ad_eq_sup (fun j ↦ (hX j).1) fun j ↦ (hX j).2
-    change x ∈ (_ : Submodule ℝ L) at hx
-    change y ∈ (_ : Submodule ℝ L) at hy
-    change ⁅x, y⁆ ∈ (_ : Submodule ℝ L)
-    rw [← h] at hx hy ⊢
+    rw [Submodule.mem_carrier, SetLike.mem_coe, ← h] at hx hy ⊢
     exact lie_mem_nonnegEigenspaces_ad hx hy
 
 /-- The standard parabolic subalgebra is `𝔤_0 ⊕ ⨁_{μ ∈ Σ⁺ ∪ Σ_J} 𝔤_μ`. -/
@@ -351,6 +277,10 @@ variable (b J) in
 noncomputable def splitComponent : Submodule ℝ L :=
   (simpleRootSpan b J).dualCoannihilator.map 𝔞.subtype
 
+theorem splitComponent_def :
+    splitComponent b J = (simpleRootSpan b J).dualCoannihilator.map 𝔞.subtype :=
+  (rfl)
+
 theorem splitComponent_le : splitComponent b J ≤ 𝔞 :=
   map_subtype_le _ _
 
@@ -363,6 +293,12 @@ theorem coe_mem_splitComponent_iff : (X : L) ∈ splitComponent b J ↔
   rw [h, mem_dualCoannihilator]
   exact ⟨fun h j hj ↦ h _ (root_mem_simpleRootSpan hj),
     fun h μ hμ ↦ apply_eq_zero_of_mem_simpleRootSpan hμ h⟩
+
+/-- `𝔞_J` consists of the elements of `𝔞` on which every simple root of `J` vanishes. -/
+theorem mem_splitComponent_iff {x : L} : x ∈ splitComponent b J ↔
+    ∃ h : x ∈ 𝔞, ∀ j ∈ J, (hθ.restrictedRootPairing h𝔞).indivisible.root j ⟨x, h⟩ = 0 :=
+  ⟨fun hx ↦ ⟨splitComponent_le hx, (coe_mem_splitComponent_iff (X := ⟨x, _⟩)).mp hx⟩,
+    fun ⟨h, hx⟩ ↦ (coe_mem_splitComponent_iff (X := ⟨x, h⟩)).mpr hx⟩
 
 variable (b J) in
 /-- **The standard Levi subalgebra** `𝔩_J`, the centralizer in `𝔤₀` of the split component `𝔞_J`. -/
@@ -400,15 +336,11 @@ the sum of the restricted root spaces of the roots positive at `X`. -/
 theorem standardNilradical_eq_positiveRestrictedRootSpace :
     standardNilradical b J = 𝔞.positiveRestrictedRootSpace X := by
   refine le_antisymm (iSup₂_le fun μ hμ ↦ restrictedRootSpace_le_positiveRestrictedRootSpace
-    ((pos_apply_iff_mem_standardNilradicalRoots hX hJ hμ.1).mpr hμ))
-    (positiveRestrictedRootSpace_le_iff.mpr fun μ hμ ↦ ?_)
-  by_cases hbot : 𝔞.restrictedRootSpace μ = ⊥
-  · exact hbot.le.trans bot_le
-  have hμ0 : μ ≠ 0 := by
-    rintro rfl
-    exact lt_irrefl _ hμ
-  exact le_iSup₂_of_le μ ((pos_apply_iff_mem_standardNilradicalRoots hX hJ
-    (mem_restrictedRoots.mpr ⟨hμ0, hbot⟩)).mp hμ) le_rfl
+    ((apply_pos_iff_mem_standardNilradicalRoots hX hJ hμ.1).mpr hμ))
+    ?_
+  rw [positiveRestrictedRootSpace_eq_iSup]
+  exact iSup₂_restrictedRootSpace_le (fun h ↦ (lt_irrefl _ h).elim) fun μ hμ h ↦
+    le_iSup₂_of_le μ ((apply_pos_iff_mem_standardNilradicalRoots hX hJ hμ).mp h) le_rfl
 
 /-- For `X` in the closed positive chamber, annihilated by exactly the simple roots of `J`, `𝔩_J` is
 the centralizer of `X`. -/
@@ -419,17 +351,12 @@ theorem toSubmodule_standardLevi_eq_ker_ad :
       (coe_mem_splitComponent_iff.mpr fun j hj ↦ (hJ j).mpr hj))
   rw [ker_ad_eq_iSup_restrictedRootSpace (hθ.iSup_restrictedRootSpace_eq_top
     h𝔞.le_cartanP fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy)]
-  refine iSup₂_le fun μ hμ x hx ↦ mem_standardLevi_iff.mpr fun H hH ↦ ?_
-  rcases eq_or_ne x 0 with rfl | hx0
-  · exact lie_zero H
-  obtain ⟨H, rfl⟩ : ∃ H' : 𝔞, (H' : L) = H := ⟨⟨H, splitComponent_le hH⟩, rfl⟩
-  rw [mem_restrictedRootSpace.mp hx H]
-  suffices μ H = 0 by rw [this, zero_smul]
-  by_cases hμ0 : μ = 0
-  · rw [hμ0, LinearMap.zero_apply]
-  exact apply_eq_zero_of_mem_simpleRootSpan ((apply_eq_zero_iff_mem_simpleRootSpan hX hJ
-    (mem_restrictedRoots.mpr ⟨hμ0, (Submodule.ne_bot_iff _).mpr ⟨x, hx, hx0⟩⟩)).mp hμ)
-    (coe_mem_splitComponent_iff.mp hH)
+  refine iSup₂_restrictedRootSpace_le (fun _ x hx ↦ mem_standardLevi_iff.mpr fun H hH ↦
+      mem_restrictedRootSpace_zero.mp hx ⟨H, splitComponent_le hH⟩)
+    fun μ hμR hμ x hx ↦ mem_standardLevi_iff.mpr fun H hH ↦ ?_
+  obtain ⟨hH𝔞, hHJ⟩ := mem_splitComponent_iff.mp hH
+  rw [mem_restrictedRootSpace.mp hx ⟨H, hH𝔞⟩, apply_eq_zero_of_mem_simpleRootSpan
+    ((apply_eq_zero_iff_mem_simpleRootSpan hX hJ hμR).mp hμ) hHJ, zero_smul]
 
 end Chamber
 
@@ -440,21 +367,16 @@ of `𝔞` and the restricted root spaces of the roots in the span of `J`. -/
 theorem toSubmodule_standardLevi_eq_sup : (standardLevi b J).toSubmodule =
     𝔞.restrictedRootSpace 0 ⊔
       ⨆ μ ∈ 𝔞.restrictedRoots ∩ simpleRootSpan b J, 𝔞.restrictedRootSpace μ := by
-  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   have h0 {μ : Dual ℝ 𝔞} (hμ : μ ∈ 𝔞.restrictedRoots) :=
     apply_eq_zero_iff_mem_simpleRootSpan (fun j ↦ (hX j).1) (fun j ↦ (hX j).2) hμ
   rw [toSubmodule_standardLevi_eq_ker_ad (fun j ↦ (hX j).1) fun j ↦ (hX j).2,
     ker_ad_eq_iSup_restrictedRootSpace (hθ.iSup_restrictedRootSpace_eq_top
       h𝔞.le_cartanP fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy)]
-  refine le_antisymm (iSup₂_le fun μ hμ ↦ ?_)
+  refine le_antisymm (iSup₂_restrictedRootSpace_le (fun _ ↦ le_sup_left) fun μ hμ h ↦
+      le_sup_of_le_right (le_iSup₂_of_le μ ⟨hμ, (h0 hμ).mp h⟩ le_rfl))
     (sup_le (le_iSup₂_of_le 0 (LinearMap.zero_apply X) le_rfl)
       (iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ ((h0 hμ.1).mpr hμ.2) le_rfl))
-  by_cases hμ0 : μ = 0
-  · exact hμ0 ▸ le_sup_left
-  by_cases hbot : 𝔞.restrictedRootSpace μ = ⊥
-  · exact hbot.le.trans bot_le
-  have hμR := mem_restrictedRoots.mpr ⟨hμ0, hbot⟩
-  exact le_sup_of_le_right (le_iSup₂_of_le μ ⟨hμR, (h0 hμR).mp hμ⟩ le_rfl)
 
 variable (b J) in
 /-- **`𝔮_J = 𝔩_J + 𝔫_J`.** The sum is direct by
@@ -475,7 +397,7 @@ variable (b J) in
 /-- **`𝔩_J ∩ 𝔫_J = 0`.** -/
 theorem disjoint_standardLevi_standardNilradical :
     Disjoint (standardLevi b J).toSubmodule (standardNilradical b J) := by
-  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   rw [toSubmodule_standardLevi_eq_ker_ad (fun j ↦ (hX j).1) fun j ↦ (hX j).2,
     standardNilradical_eq_positiveRestrictedRootSpace (fun j ↦ (hX j).1) fun j ↦ (hX j).2,
     ← End.eigenspace_zero]
@@ -492,7 +414,7 @@ theorem standardLevi_le_standardParabolic : standardLevi b J ≤ standardParabol
 /-- **`𝔫_J` is an ideal of `𝔮_J`**: `[𝔮_J, 𝔫_J] ⊆ 𝔫_J`. -/
 theorem lie_mem_standardNilradical {x y : L} (hx : x ∈ standardParabolic b J)
     (hy : y ∈ standardNilradical b J) : ⁅x, y⁆ ∈ standardNilradical b J := by
-  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   rw [← LieSubalgebra.mem_toSubmodule,
     toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2,
     nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace (hθ.iSup_restrictedRootSpace_eq_top
@@ -520,6 +442,7 @@ theorem mem_standardNilradicalIdeal {x : standardParabolic b J} :
 /-! ### The Levi subalgebra and the Cartan involution -/
 
 /-- `𝔩_J` is stable under `θ`. -/
+@[simp]
 theorem apply_mem_standardLevi_iff {x : L} :
     θ x ∈ standardLevi b J ↔ x ∈ standardLevi b J := by
   have key {x : L} (hx : x ∈ standardLevi b J) : θ x ∈ standardLevi b J := by
@@ -531,7 +454,7 @@ variable (b J) in
 /-- **`𝔩_J = 𝔮_J ∩ θ 𝔮_J`.** -/
 theorem standardParabolic_inf_map_standardParabolic :
     standardParabolic b J ⊓ (standardParabolic b J).map θ.toLieHom = standardLevi b J := by
-  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+  obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   have hspan := hθ.iSup_restrictedRootSpace_eq_top h𝔞.le_cartanP
     fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy
   have hneg : (-ad ℝ L (X : L)).nonnegEigenspaces =
@@ -555,10 +478,10 @@ theorem restrictedRootSpace_le_standardParabolic_iff (hμ : μ ∈ 𝔞.restrict
     𝔞.restrictedRootSpace μ ≤ (standardParabolic b J).toSubmodule ↔
       μ ∈ standardParabolicRoots b J := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J
+  · obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
     rw [toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2]
       at h
-    rw [← nonneg_apply_iff_mem_standardParabolicRoots (fun j ↦ (hX j).1) (fun j ↦ (hX j).2) hμ]
+    rw [← apply_nonneg_iff_mem_standardParabolicRoots (fun j ↦ (hX j).1) (fun j ↦ (hX j).2) hμ]
     -- Otherwise `𝔤_μ` lies in an eigenspace of `ad X` of negative eigenvalue.
     by_contra hneg
     refine (mem_restrictedRoots.mp hμ).2 (disjoint_self.mp ?_)
@@ -582,8 +505,8 @@ theorem standardParabolic_le_standardParabolic_iff {J' : Set b.support} :
       ⟨hαR, .inr (neg_mem (root_mem_simpleRootSpan hj))⟩
     have hmem := (restrictedRootSpace_le_standardParabolic_iff (b := b) (J := J') hαR).mp
       (hle.trans h)
-    obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg b J'
-    have h0 := (nonneg_apply_iff_mem_standardParabolicRoots (fun j ↦ (hX j).1)
+    obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J'
+    have h0 := (apply_nonneg_iff_mem_standardParabolicRoots (fun j ↦ (hX j).1)
       (fun j ↦ (hX j).2) hαR).mpr hmem
     rw [LinearMap.neg_apply, neg_nonneg] at h0
     exact (hX j).2.mp (le_antisymm h0 (hX j).1)
