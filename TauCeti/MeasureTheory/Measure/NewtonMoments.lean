@@ -269,11 +269,15 @@ private lemma tendsto_integral_pow_sub_of_tendsto_finiteMeasure {ι : Type*} {l 
       (.of_forall fun _ _ hw => norm_pow_le_of_mem_closedBall hw k)
   simpa using (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ
     (.of_forall hμB) (.of_forall fun _ => (continuous_pow k).continuousOn)
-    fun _ hu => .of_forall fun _ _ _ => refl_mem_uniformity hu).sub hνk
+    TendstoUniformlyOn.const_left).sub hνk
 
-/-- If the measures `μ i` and the root counting measures `τ i` are eventually carried by a disc and
-converge narrowly, and the Newton variances tend to zero, then the signed integrals minus the root
-sums tend to zero. -/
+/-- Along an ultrafilter, let finite measures `μ i`, all carried by one disc, converge narrowly,
+let the root counting measures `τ i` of the Newton polynomials be eventually carried by that disc and
+converge narrowly, and let finite measures `ν i`, all carried by a fixed disc, have masses tending
+to zero, with `μ i` and `ν i` differing in total mass by `m`. If the Newton variances tend to zero
+and the continuous test functions `f i` converge uniformly on every disc to `g`, then the integrals
+of `f i` against `μ i` minus those against `ν i`, minus the sums of `f i` over the roots, tend to
+zero. -/
 private theorem tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure {𝕜 : Type*} [RCLike 𝕜]
     {ι : Type*} {U : Ultrafilter ι} {m : ℕ} {R : ℝ} {μ ν : ι → Measure ℂ}
     [∀ i, IsFiniteMeasure (μ i)] [∀ i, IsFiniteMeasure (ν i)]
@@ -307,7 +311,7 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure {𝕜 : 
   have hρ'mom (k : ℕ) (hk : k ≤ m) : ∫ w, w ^ k ∂(ρ' : Measure ℂ) = M₀ k :=
     tendsto_nhds_unique (FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall hρ'
       hτB (.of_forall fun _ => (continuous_pow k).continuousOn)
-      fun _ hu => .of_forall fun _ _ _ => refl_mem_uniformity hu)
+      TendstoUniformlyOn.const_left)
       ((tendsto_pi_nhds.1 hM k).congr fun i => by
         simp only [FiniteMeasure.toMeasure_mk]
         rw [hτ]
@@ -343,9 +347,10 @@ private theorem tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure {𝕜 : 
       simp [P, M, hτ, Multiset.integral_sum_map_dirac]
   simpa [hρρ'] using (hT₁.sub hT₂).sub hT₃
 
-/-- The compactness core of the moment lemma, along an ultrafilter: if the negative masses and the
-Newton variances tend to zero, then the signed measures and the root counting measures have the
-same limit against test functions converging uniformly on discs. -/
+/-- The compactness core of the moment lemma, along an ultrafilter: let the finite measures `μ i`
+and `ν i` be carried by a fixed disc and differ in total mass by `m`. If the negative masses and the
+Newton variances tend to zero, then for continuous test functions converging uniformly on every
+disc, the signed integrals minus the sums over the roots of the Newton polynomials tend to zero. -/
 private theorem tendsto_integral_sub_sum_roots {𝕜 : Type*} [RCLike 𝕜] {ι : Type*}
     {U : Ultrafilter ι} {m : ℕ} {R : ℝ} (hR : 0 ≤ R) {μ ν : ι → Measure ℂ}
     [∀ i, IsFiniteMeasure (μ i)] [∀ i, IsFiniteMeasure (ν i)]
@@ -410,7 +415,7 @@ theorem exists_forall_norm_integral_sub_sum_roots_le {𝕜 : Type*} [RCLike 𝕜
     fun n : ℕ => h (1 / (n + 1)) Nat.one_div_pos_of_nat
   obtain ⟨n, hn⟩ := exists_norm_integral_sub_sum_roots_lt (f := fun _ => g) hμR hνR hmass hνδ
     hvar (Ultrafilter.of_le atTop) (fun _ => hg)
-    (fun B u hu => Eventually.of_forall fun _ _ _ => refl_mem_uniformity hu) hε
+    (fun _ => TendstoUniformlyOn.const_left) hε
   exact (hgε n).not_gt hn
 
 /-! ### Measures with small tails -/
