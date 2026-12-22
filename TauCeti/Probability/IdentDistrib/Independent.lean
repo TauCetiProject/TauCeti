@@ -18,7 +18,10 @@ conditional law are conditionally exchangeable. This supplies joint symmetry fro
 marginal tangency when comparing martingale increments with independent copies.
 
 The finite-measure and standard Borel assumptions on the source are those of Mathlib's
-conditional-independence predicate. The target measurable spaces are arbitrary.
+conditional-independence predicate. On an infinite measure space, conditional independence
+can instead be tested on finite-measure conditioning events. A sigma-finite conditioning
+level then gives the same exchangeability conclusion. The target measurable spaces are
+arbitrary.
 
 ## References
 
@@ -89,3 +92,26 @@ theorem condIdentDistrib_swap {g : Ω → α} (hfg : CondIndepFun m hm f g μ)
   hfg.condIdentDistrib_prodMk hfg.symm h h.symm
 
 end ProbabilityTheory.CondIndepFun
+
+namespace TauCeti.CondIdentDistrib
+
+open scoped ENNReal
+
+variable {Ω α : Type*} {m mΩ : MeasurableSpace Ω} [StandardBorelSpace Ω]
+  [MeasurableSpace α] {μ : Measure Ω} {f g : Ω → α}
+
+/-- Conditional independence on every finite past event and equality of conditional laws
+imply conditional exchangeability on a sigma-finite conditioning level. The ambient measure
+may be infinite. The finite-measure instance in the hypothesis is supplied by the event. -/
+theorem swap_of_condIndepFun_restrict (h : CondIdentDistrib m f g μ) (hm : m ≤ mΩ)
+    [SigmaFinite (μ.trim hm)]
+    (hind : ∀ s, MeasurableSet[m] s → ∀ hs : μ s < ∞,
+      letI : IsFiniteMeasure (μ.restrict s) := ⟨by simpa using hs⟩
+      ProbabilityTheory.CondIndepFun m hm f g (μ.restrict s)) :
+    CondIdentDistrib m (fun ω ↦ (f ω, g ω)) (fun ω ↦ (g ω, f ω)) μ := by
+  apply (condIdentDistrib_iff_finite hm).2
+  intro s hs hfin
+  let : IsFiniteMeasure (μ.restrict s) := ⟨by simpa using hfin⟩
+  exact ((hind s hs hfin).condIdentDistrib_swap (h.restrict hm hs)).identDistrib
+
+end TauCeti.CondIdentDistrib

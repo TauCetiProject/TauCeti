@@ -40,6 +40,11 @@ namespace TauCeti.FactorSet
 variable {G M : Type*} [Group G] [CommGroup M] [MulDistribMulAction G M]
   [MeasurableSpace G] [MeasurableSpace M]
 
+/-- The trivial factor set is measurable for any measurable structures on `G` and `M`. -/
+@[fun_prop]
+theorem measurable_trivial : Measurable ⇑(trivial G M) :=
+  measurable_const' fun _ _ ↦ by simp
+
 namespace Extension
 
 variable (α : FactorSet G M)

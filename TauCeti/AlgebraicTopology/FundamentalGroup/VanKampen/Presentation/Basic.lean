@@ -141,7 +141,7 @@ def vanKampenQuotientEquiv (hCover : interior A ∪ interior B = univ)
     (hA : IsPathConnected A) (hB : IsPathConnected B) (hAB : IsPathConnected (A ∩ B)) :
     (FundamentalGroup A ⟨x, hxA⟩ ∗ FundamentalGroup B ⟨x, hxB⟩) ⧸
         vanKampenRelations A B x hxA hxB ≃* FundamentalGroup X x :=
-  QuotientGroup.liftEquiv _ (vanKampenLift_surjective hxA hxB hCover hA hB hAB)
+  QuotientGroup.liftEquiv _ (vanKampenLift_surjective hxA hxB hCover hAB)
     (ker_vanKampenLift hxA hxB hCover hA hB hAB).symm
 
 /-- The presentation isomorphism is induced by the canonical map from the free product. -/
@@ -280,7 +280,7 @@ def vanKampenWideQuotientEquiv (hU : ∀ y, ∃ i, U i ∈ 𝓝 y)
     (Monoid.CoprodI (fun i ↦ FundamentalGroup (U i) ⟨x, hCU i hx⟩)) ⧸
         vanKampenWideRelations C hCU hx ≃* FundamentalGroup X x :=
   QuotientGroup.liftEquiv _ (vanKampenWideLift_surjective hU (fun i ↦ hCU i hx)
-      (isPathConnected_inter_of_pairwise hUp hC hCU hUC))
+      (fun i j _ ↦ isPathConnected_inter_of_pairwise hUp hC hCU hUC i j))
     (ker_vanKampenWideLift hU hUp hC hUC).symm
 
 /-- The indexed presentation isomorphism is induced by the canonical free-product map. -/

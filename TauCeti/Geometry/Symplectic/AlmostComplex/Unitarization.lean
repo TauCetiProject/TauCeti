@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
-import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Analysis.Normed.Operator.ComplexSmulI
 
 /-!
 # Unitary normalization of complex-linear frames
@@ -133,10 +133,9 @@ theorem Compatible.metricChangeTransport_frameMetric_I_smul (hJ : ω.Compatible 
       Complex.I • (ω.frameMetric J φ).metricChangeTransport v := by
   -- The metric is invariant under the isometry `e : v ↦ i v`, so its transport is conjugated
   -- by `e`.
-  let e : G ≃ₗᵢ[ℝ] G :=
-    { toLinearEquiv := (Complex.smulIEquiv G).toLinearEquiv
-      norm_map' := fun v ↦ by simp [norm_smul] }
-  have he (u : G) : e u = Complex.I • u := Complex.smulIEquiv_apply u
+  let e := Complex.smulILinearIsometryEquiv G
+  -- `he` holds by unfolding the `let` of `e`.
+  have he (u : G) : e u = Complex.I • u := Complex.smulILinearIsometryEquiv_apply u
   have hk : (ω.frameMetric J φ).bilinearComp (e : G →L[ℝ] G) (e : G →L[ℝ] G) =
       ω.frameMetric J φ := by
     ext u w

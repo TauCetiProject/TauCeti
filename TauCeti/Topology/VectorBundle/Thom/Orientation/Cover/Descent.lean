@@ -208,7 +208,7 @@ def thomPairTwistedChainMap
     (hφ : TopPair.IsSemiInvariantCocycle (uliftIntUnitsSign.{w} k) φ) :
     (thomPair F E).singularChainComplex (ModuleCat.of k k) ⟶
       (twistedChainComplex (signLocalSystem F E k hι)).extend
-        (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) :=
+        (ComplexShape.embeddingDownAdd (finrank ℝ F)) :=
   ((thomPair F E).twistedChainComplexConstantIso (ModuleCat.of k k)).inv ≫
     ((thomPair F E).twistedChainComplexCoefficientIso
       ((isQuotientCoveringMap_coverThomPairMap_fst F E ι hι).ulift.associatedLocalSystemTrivialIso
@@ -223,7 +223,7 @@ def thomPairTwistedChainMap
         (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
         (p₀ := thomPairProj F _) (fun _ ↦ thomPairProj_smul _) (uliftIntUnitsSign k) hφ
         (fun _ ↦ thomPair_map_smul _)) ≫
-    ((ComplexShape.embeddingDownNatAdd (finrank ℝ F)).extendFunctor _).map
+    ((ComplexShape.embeddingDownAdd (finrank ℝ F)).extendFunctor _).map
       (twistedChainComplexCoefficientIso
         ((((isQuotientCoveringMap_proj hι).ulift.associatedLocalSystemFunctor
             (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
@@ -258,7 +258,7 @@ theorem thomPairTwistedChainMap_def
             (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E))
             (p₀ := thomPairProj F _) (fun _ ↦ thomPairProj_smul _) (uliftIntUnitsSign k) hφ
             (fun _ ↦ thomPair_map_smul _)) ≫
-        ((ComplexShape.embeddingDownNatAdd (finrank ℝ F)).extendFunctor _).map
+        ((ComplexShape.embeddingDownAdd (finrank ℝ F)).extendFunctor _).map
           (twistedChainComplexCoefficientIso
             ((((isQuotientCoveringMap_proj hι).ulift.associatedLocalSystemFunctor
                 (E := TopCat.of (VectorBundleOrientationCover F E ι))
@@ -321,7 +321,7 @@ def thomPairSingularHomologyIsoTwistedHomology
     homotopyEquivalences_le_quasiIso _ _ _
       (homotopyEquivalences_thomPairTwistedChainMap F E hι k hφ hu)
   asIso (HomologicalComplex.homologyMap (thomPairTwistedChainMap F E hι k hφ) (p + finrank ℝ F)) ≪≫
-    HomologicalComplex.extendHomologyIso _ _ (ComplexShape.embeddingDownNatAdd_f _ p)
+    HomologicalComplex.extendHomologyIso _ _ (ComplexShape.embeddingDownAdd_f _ p)
 
 variable (F E) in
 /-- The isomorphism `thomPairSingularHomologyIsoTwistedHomology` is the map induced in homology by
@@ -338,7 +338,7 @@ theorem thomPairSingularHomologyIsoTwistedHomology_hom
     (p : ℕ) :
     (thomPairSingularHomologyIsoTwistedHomology F E hι k hφ hu p).hom =
       HomologicalComplex.homologyMap (thomPairTwistedChainMap F E hι k hφ) (p + finrank ℝ F) ≫
-        (HomologicalComplex.extendHomologyIso _ _ (ComplexShape.embeddingDownNatAdd_f _ p)).hom :=
+        (HomologicalComplex.extendHomologyIso _ _ (ComplexShape.embeddingDownAdd_f _ p)).hom :=
   (rfl)
 
 variable (F E) in
@@ -372,7 +372,7 @@ def thomPairSingularCohomologyIsoTwistedCohomology
   (asIso (HomologicalComplex.homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k N).map
       (thomPairTwistedChainMap F E hι k hφ).op) (p + finrank ℝ F))).symm ≪≫
     ChainComplex.linearYonedaObjExtendHomologyIso N _
-      (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) (ComplexShape.embeddingDownNatAdd_f _ p)
+      (ComplexShape.embeddingDownAdd (finrank ℝ F)) (ComplexShape.embeddingDownAdd_f _ p)
 
 variable (F E) in
 /-- The inverse of `thomPairSingularCohomologyIsoTwistedCohomology` is the removal of the shift,
@@ -390,8 +390,8 @@ theorem thomPairSingularCohomologyIsoTwistedCohomology_inv
     (N : ModuleCat.{w} k) (p : ℕ) :
     (thomPairSingularCohomologyIsoTwistedCohomology F E hι k hφ hu N p).inv =
       (ChainComplex.linearYonedaObjExtendHomologyIso N _
-        (ComplexShape.embeddingDownNatAdd (finrank ℝ F))
-        (ComplexShape.embeddingDownNatAdd_f _ p)).inv ≫
+        (ComplexShape.embeddingDownAdd (finrank ℝ F))
+        (ComplexShape.embeddingDownAdd_f _ p)).inv ≫
         HomologicalComplex.homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k N).map
           (thomPairTwistedChainMap F E hι k hφ).op) (p + finrank ℝ F) :=
   (rfl)

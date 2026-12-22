@@ -9,7 +9,8 @@ public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
@@ -54,6 +55,7 @@ the law under `τ ↦ τ + 1` follows in the same way from the action of `T` on 
 
 * `TauCeti.ModularForm.modularLambda`: the modular `λ` function.
 * `TauCeti.ModularForm.differentiableAt_modularLambda`,
+  `TauCeti.ModularForm.analyticAt_modularLambda`,
   `TauCeti.ModularForm.mdifferentiable_modularLambda`: `λ` is holomorphic on `ℍ`.
 * `TauCeti.ModularForm.modularLambda_ne_zero`, `TauCeti.ModularForm.modularLambda_ne_one`: `λ`
   omits `0` and `1` on `ℍ`.
@@ -61,7 +63,8 @@ the law under `τ ↦ τ + 1` follows in the same way from the action of `T` on 
   `TauCeti.ModularForm.modularLambda_eq_mul_tprod_div_tprod`: the two product formulas.
 * `TauCeti.ModularForm.tendsto_modularLambda_div_exp`,
   `TauCeti.ModularForm.tendsto_modularLambda`: the behaviour at the cusp `i∞`.
-* `TauCeti.ModularForm.modularLambda_add_two`, `TauCeti.ModularForm.modularLambda_add_one`,
+* `TauCeti.ModularForm.periodic_modularLambda`,
+  `TauCeti.ModularForm.modularLambda_add_two`, `TauCeti.ModularForm.modularLambda_add_one`,
   `TauCeti.ModularForm.modularLambda_neg_one_div`, `TauCeti.ModularForm.modularLambda_I`: the
   transformation laws and `λ(i) = 1/2`.
 * `TauCeti.ModularForm.modularLambda_smul`, `TauCeti.ModularForm.modularLambda_slash`:
@@ -126,6 +129,12 @@ theorem differentiableAt_modularLambda {τ : ℂ} (hτ : 0 < τ.im) :
   rw [funext modularLambda_def]
   exact (((h₁.mul (h₂.pow 2)).div (h₃.pow 3)
     (pow_ne_zero _ (_root_.ModularForm.eta_ne_zero hτ))).pow 8).const_mul 16
+
+/-- The modular lambda function is analytic on the upper half-plane. -/
+theorem analyticAt_modularLambda {τ : ℂ} (hτ : 0 < τ.im) : AnalyticAt ℂ modularLambda τ :=
+  DifferentiableOn.analyticAt
+    (fun _ hz ↦ (differentiableAt_modularLambda hz).differentiableWithinAt)
+    (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hτ)
 
 /-- `λ` is holomorphic on the upper half-plane. -/
 theorem mdifferentiable_modularLambda :
@@ -245,6 +254,10 @@ theorem modularLambda_add_two (τ : ℂ) : modularLambda (τ + 2) = modularLambd
       = (cexp (π * I / 12) ^ 24) ^ 3 * ((cexp (π * I / 12) ^ 24) ^ 2)⁻¹ *
           (16 * (η (τ / 2) * η (2 * τ) ^ 2 / η τ ^ 3) ^ 8) := by ring
     _ = _ := by rw [hζ]; ring
+
+/-- The modular lambda function has period two. -/
+theorem periodic_modularLambda : Function.Periodic modularLambda 2 :=
+  modularLambda_add_two
 
 /-- `λ(-1/τ)` is the eta quotient `(η(τ/2)² η(2τ) / η(τ)³)⁸`, by the inversion law of `η`. -/
 private theorem modularLambda_neg_one_div_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
@@ -366,12 +379,8 @@ at `g ∞` to the cusp `i∞`. -/
 
 /-- `λ(τ + m) → 0` as `Im τ → ∞`, for every integer `m`. -/
 private theorem tendsto_modularLambda_T_zpow_smul (m : ℤ) :
-    Tendsto (fun τ : ℍ ↦ modularLambda ↑(T ^ m • τ)) UpperHalfPlane.atImInfty (𝓝 0) := by
-  refine tendsto_modularLambda.comp (tendsto_comap_iff.2 ?_)
-  have h : (fun τ : ℍ ↦ ((T ^ m • τ : ℍ) : ℂ).im) = UpperHalfPlane.im := funext fun τ ↦ by
-    rw [UpperHalfPlane.coe_im, im_T_zpow_smul]
-  simp only [Function.comp_def, h]
-  exact tendsto_comap
+    Tendsto (fun τ : ℍ ↦ modularLambda ↑(T ^ m • τ)) UpperHalfPlane.atImInfty (𝓝 0) :=
+  tendsto_modularLambda.comp (UpperHalfPlane.tendsto_coe_T_zpow_smul m)
 
 /-- `λ(γ h τ) = λ(h τ)` for `γ ∈ Γ(2)`, in the form needed for the coset decompositions. -/
 private theorem modularLambda_mul_smul {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma 2)
@@ -396,6 +405,15 @@ theorem tendsto_modularLambda_smul_nhds_one {g : SL(2, ℤ)} (ha : Even (g 0 0))
   rw [mul_assoc, modularLambda_mul_smul hγ, mul_smul, coe_S_smul,
     modularLambda_neg_one_div (T ^ m • τ).im_pos]
 
+/-- `λ(T S T ^ m τ) = (λ(τ + m) - 1) / λ(τ + m)`: this reduces `λ` at the cusps of `Γ(2)`
+equivalent to `1` to its behaviour at `i∞`. -/
+theorem modularLambda_T_mul_S_mul_T_zpow_smul (m : ℤ) (τ : ℍ) :
+    modularLambda ↑((T * S * T ^ m) • τ) =
+      (modularLambda ↑(T ^ m • τ) - 1) / modularLambda ↑(T ^ m • τ) := by
+  rw [mul_smul, mul_smul, coe_T_smul, modularLambda_add_one (S • T ^ m • τ).im_pos, coe_S_smul,
+    modularLambda_neg_one_div (T ^ m • τ).im_pos]
+  ring
+
 /-- **`λ` has a pole at the cusps of `Γ(2)` equivalent to `1`**: if the upper and lower left
 entries of `g ∈ SL(2, ℤ)` are both odd, then `‖λ(g τ)‖ → ∞` as `Im τ → ∞`. -/
 theorem tendsto_modularLambda_smul_cobounded {g : SL(2, ℤ)} (ha : Odd (g 0 0))
@@ -404,20 +422,17 @@ theorem tendsto_modularLambda_smul_cobounded {g : SL(2, ℤ)} (ha : Odd (g 0 0))
       (Bornology.cobounded ℂ) := by
   obtain ⟨γ, hγ, m, rfl⟩ :=
     CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_T_mul_S_mul_T_zpow ha hc
-  simp only [mul_assoc, modularLambda_mul_smul hγ]
-  -- With `x = λ(τ + m) → 0`, `λ(T S T ^ m τ) = (1 - x) / (-x)`, whose inverse tends to `0`.
-  set x := fun τ : ℍ ↦ modularLambda ↑(T ^ m • τ)
-  have hx : Tendsto x UpperHalfPlane.atImInfty (𝓝 0) := tendsto_modularLambda_T_zpow_smul _
-  have heq (τ : ℍ) : modularLambda ↑((T * (S * T ^ m)) • τ) = (1 - x τ) / (1 - x τ - 1) := by
-    rw [mul_smul, mul_smul, coe_T_smul, modularLambda_add_one (S • T ^ m • τ).im_pos, coe_S_smul,
-      modularLambda_neg_one_div (T ^ m • τ).im_pos]
-  have hinv : Tendsto (fun τ : ℍ ↦ (modularLambda (((T * (S * T ^ m)) • τ : ℍ) : ℂ))⁻¹)
+  simp only [show γ * T * S * T ^ m = γ * (T * S * T ^ m) by simp only [mul_assoc],
+    modularLambda_mul_smul hγ]
+  -- With `x = λ(τ + m) → 0`, `λ(T S T ^ m τ) = (x - 1) / x`, whose inverse tends to `0`.
+  have hx := tendsto_modularLambda_T_zpow_smul m
+  have hinv : Tendsto (fun τ : ℍ ↦ (modularLambda (((T * S * T ^ m) • τ : ℍ) : ℂ))⁻¹)
       UpperHalfPlane.atImInfty (𝓝[≠] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall fun τ ↦
       inv_ne_zero (modularLambda_ne_zero (UpperHalfPlane.im_pos _))⟩
-    have h := ((hx.const_sub 1).sub_const 1).div (hx.const_sub 1) (by norm_num)
-    rw [show ((1 : ℂ) - 0 - 1) / (1 - 0) = 0 by norm_num] at h
-    exact h.congr fun τ ↦ by rw [Pi.div_apply, heq, inv_div]
+    have h := hx.div (hx.sub_const 1) (by norm_num)
+    rw [zero_div] at h
+    exact h.congr fun τ ↦ by rw [Pi.div_apply, modularLambda_T_mul_S_mul_T_zpow_smul, inv_div]
   exact (tendsto_inv₀_nhdsNE_zero.comp hinv).congr fun τ ↦ inv_inv _
 
 end TauCeti.ModularForm

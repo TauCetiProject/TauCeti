@@ -364,7 +364,7 @@ private theorem eq_of_mapDomain_merge_eq {α β : Fin k × ZMod N →₀ ℕ}
         γ + single (D.varX D.letter) (γ (D.varY D.letter)) := by
     induction γ using induction_linear with
     | zero => simp
-    | add γ γ' hγ hγ' => grind [mapDomain_add, Finsupp.add_apply, Finsupp.single_add]
+    | add γ γ' hγ hγ' => grind [mapDomain_add, Finsupp.single_add]
     | single z n => by_cases hz : z = D.varY D.letter <;> simp [merge_def, hz, Ne.symm, add_comm]
   have h_pole_merge (γ : Fin k × ZMod N →₀ ℕ) : weight D.poleOrder (mapDomain D.merge γ) =
       weight D.poleOrder γ + γ (D.varY D.letter) * T.q := by
@@ -391,9 +391,9 @@ private theorem coeff_mergedCoeff_aeval_mainSubst (α : Fin k × ZMod N →₀ �
         monomial (mapDomain D.merge β) (monomial (single () (weight D.poleOrder β)) r) := by
       simp [mainSubst_apply, aeval_monomial, X, C_mul_monomial, monomial_pow, Finsupp.prod,
         ← monomial_sum_prod, mapDomain, weight_apply, Finsupp.sum, single_finsetSum]
-    have h_iff : mapDomain D.merge β = mapDomain D.merge α ∧
-        weight D.poleOrder β = weight D.poleOrder α ↔ β = α :=
-      ⟨fun h ↦ eq_of_mapDomain_merge_eq h.left h.right, fun h ↦ by simp [h]⟩
+    have h_iff : mapDomain D.merge α = mapDomain D.merge β ∧
+        weight D.poleOrder α = weight D.poleOrder β ↔ α = β :=
+      ⟨fun h ↦ (eq_of_mapDomain_merge_eq h.left.symm h.right.symm).symm, fun h ↦ by simp [h]⟩
     rw [h_image, mergedCoeff, coeff_uniqueAlgEquiv, coeff_monomial, coeff_monomial]
     split_ifs <;> simp_all [coeff_monomial]
   | add p p' hp hp' => simp [mergedCoeff_add, ← hp, ← hp']

@@ -13,16 +13,21 @@ import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Rational identities under inversion
 
-The rational identities in `x` hold in any division ring, since `x` commutes with `1 - x` and
-with the inverses of both. They use the total inverse, so they hold also at zero and one. In a
-division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
+The inversion formulas for `x / (1 - x)²` and `x² / (1 - x)³` hold in any division ring since
+`x` commutes with `1 - x` and with the inverses of both. The total inverse makes the formulas
+valid even at zero and one.
+For nonzero `x` and `x + 1`, `TauCeti.inv_mul_add_one_eq_inv_sub_inv` expresses the inverse of
+their product as a difference of reciprocals.
+In a division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
 `a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). In a field, two
 nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
-each other (`TauCeti.add_inv_eq_add_inv_iff`). Two square roots
+each other (`TauCeti.add_inv_eq_add_inv_iff`). This sum is the coefficient `a` for which
+`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`. Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
@@ -31,7 +36,8 @@ non-square of the base field does not lie in the base field
 (`TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare`). For `c ≠ 0` and `d ≠ 0` in a field,
 cancelling `c` in `1 - c * (x / (c * d))` yields `(d - x) / d` (`TauCeti.one_sub_mul_div_mul`) and
 the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
-(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
+(`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
+(`TauCeti.one_sub_inv_ne_zero`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
 The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
 For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
@@ -71,6 +77,24 @@ theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (h
     · rfl
     · rw [inv_inv, add_comm]
 
+/-- A root of the reciprocal quadratic with coefficient `a` is a nonzero element
+whose sum with its inverse is `a`. -/
+theorem sq_sub_mul_add_one_eq_zero_iff {K : Type*} [DivisionRing K] {a x : K} :
+    x ^ 2 - a * x + 1 = 0 ↔ x ≠ 0 ∧ a = x + x⁻¹ := by
+  by_cases hx : x = 0
+  · simp [hx]
+  rw [and_iff_right hx, ← mul_left_inj' (a := a) hx, add_mul, inv_mul_cancel₀ hx, sq,
+    sub_add_eq_add_sub, sub_eq_zero, eq_comm]
+
+/-- The discriminant of a reciprocal quadratic is the squared difference of a root
+and its inverse. -/
+theorem sq_sub_four_eq_sub_inv_sq {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 - 4 = (x - x⁻¹) ^ 2 := by
+  obtain ⟨hx, rfl⟩ := sq_sub_mul_add_one_eq_zero_iff.mp h
+  have hc : Commute x x⁻¹ := (mul_inv_cancel₀ hx).trans (inv_mul_cancel₀ hx).symm
+  rw [hc.add_sq, hc.sub_sq, mul_assoc, mul_inv_cancel₀ hx, mul_one, ← two_add_two_eq_four]
+  abel
+
 /-- **Two square roots of `-1` in a division ring that are not negatives of one another are
 conjugate.** The conjugating element is `1 - u * x`: it satisfies
 `u * (1 - u * x) = (1 - u * x) * x`, both sides being `x + u`, and it is nonzero exactly by the
@@ -108,6 +132,13 @@ theorem one_sub_mul_div_mul_ne_zero_iff {K : Type*} [Field K] {c d : K} (hc : c 
 
 variable {K : Type*} [DivisionRing K]
 
+/-- The partial fraction decomposition of `1 / (x * (x + 1))` holds in any division ring
+when both factors are nonzero, since `x` commutes with `x + 1`. -/
+theorem inv_mul_add_one_eq_inv_sub_inv {x : K} (hx : x ≠ 0) (hx' : x + 1 ≠ 0) :
+    (x * (x + 1))⁻¹ = x⁻¹ - (x + 1)⁻¹ := by
+  have hc : Commute x (x + 1) := (Commute.refl x).add_right (Commute.one_right x)
+  rw [hc.inv_sub_inv hx hx', add_sub_cancel_left, one_div]
+
 variable (K) in
 /-- An infinite division ring contains an element `l` with `l ^ 3 - l` a unit, namely any element
 other than `0`, `1` and `-1`. -/
@@ -123,6 +154,10 @@ theorem exists_isUnit_pow_three_sub_self [Infinite K] : ∃ l : K, IsUnit (l ^ 3
   exact mul_ne_zero (mul_ne_zero hl.1 (sub_ne_zero.mpr hl.2.1))
     (by rw [ne_eq, add_eq_zero_iff_eq_neg]; exact hl.2.2)
 
+/-- Away from `1`, `1 - x⁻¹` is nonzero, since `x⁻¹ = 1` only at `x = 1`. -/
+theorem one_sub_inv_ne_zero {x : K} (h1 : x ≠ 1) : 1 - x⁻¹ ≠ 0 :=
+  sub_ne_zero.2 (Ne.symm (inv_ne_one.2 h1))
+
 /-- Away from `0` and `1`, `1 - 1 / x` and `x / (x - 1)` are mutually inverse. -/
 theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
     (1 - 1 / x) * (x / (x - 1)) = 1 := by
@@ -132,7 +167,7 @@ theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
 /-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
 theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :
     z ^ n * (-z) ^ (-(j : ℤ)) = (-1) ^ j * z ^ (n - j) := by
-  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, ← inv_pow (-1 : K), inv_neg_one, ← mul_assoc,
+  rw [zpow_neg, zpow_natCast, neg_pow, mul_inv_rev, inv_neg_one_pow, ← mul_assoc,
     ← pow_sub₀ z hz hj]
   exact ((Commute.neg_one_left _).pow_left j).eq.symm
 

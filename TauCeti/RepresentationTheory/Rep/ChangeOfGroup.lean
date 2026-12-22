@@ -67,6 +67,8 @@ and restriction along a monoid isomorphism is an equivalence of representation c
   along the identity isomorphism of its monoid.
 * `Rep.isIntertwiningMap_res`: the identity map is intertwining along `f` between a restricted
   representation and the representation it restricts.
+* `Rep.isIntertwiningMap_hom_res`: the linear part of a morphism `M ⟶ Res(f)(N)` is intertwining
+  along `f`, the converse of `Representation.IsIntertwiningMap.toRes`.
 * `Rep.isIntertwiningMap_res_res` and `Rep.isIntertwiningMap_res_res_toRes_naturality`: the identity
   map is intertwining between the restrictions along two factorisations of one homomorphism,
   naturally in the representation.
@@ -237,6 +239,13 @@ def ofRes {e : G ≃* H} (hφ : M.ρ.IsIntertwiningMap (N.ρ.comp (e : G →* H)
 end IsIntertwiningMap
 
 end Representation
+
+open CategoryTheory in
+/-- The linear part of a morphism `M ⟶ Res(f)(N)` is an intertwining map along `f`. This is the
+converse of `Representation.IsIntertwiningMap.toRes`. -/
+theorem Rep.isIntertwiningMap_hom_res {f : G →* H} (φ : M ⟶ Rep.res f N) :
+    M.ρ.IsIntertwiningMap (N.ρ.comp f) φ.hom.toLinearMap :=
+  ⟨fun g v ↦ Rep.hom_comm_apply φ g v⟩
 
 open CategoryTheory in
 /-- The comparison morphisms `(isIntertwiningMap_res_res N hfg).toRes` from `Res(f₁)(Res(f₂)(N))`

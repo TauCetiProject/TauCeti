@@ -302,6 +302,15 @@ theorem addBasepointEpsilonClassEquiv_epsilonClass_zero (x : H.Generator) :
       (H.addBasepoint r₀).epsilonClass (H.addBasepointGenerator r₀ x 0) :=
   H.addBasepointEpsilonClassEquiv_epsilonClass r₀ x 0
 
+/-- The generator `(x, k)` of the diagram with an added basepoint lies in the class corresponding
+to `c` exactly when `x` lies in `c`. -/
+@[simp]
+theorem epsilonClass_addBasepointGenerator_eq_addBasepointEpsilonClassEquiv_iff {x : H.Generator}
+    {k : Fin 2} {c : H.EpsilonClass} :
+    (H.addBasepoint r₀).epsilonClass (H.addBasepointGenerator r₀ x k) =
+        H.addBasepointEpsilonClassEquiv r₀ c ↔ H.epsilonClass x = c := by
+  rw [← H.addBasepointEpsilonClassEquiv_epsilonClass r₀ x k, Equiv.apply_eq_iff_eq]
+
 /-- **Adding a basepoint transports the differences of `ε`-classes**: the difference of the
 images of two `ε`-classes is the image of their difference under the identification of curve
 homology groups. -/

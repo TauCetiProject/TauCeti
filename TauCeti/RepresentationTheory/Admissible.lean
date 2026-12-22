@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.RepresentationTheory.Irreducible
+import Mathlib.RingTheory.LittleWedderburn
 
 /-!
 # Multiplicities and admissible representations
@@ -38,6 +39,10 @@ for finitely generated invariants under compact open subgroups.
   subrepresentations, along injective intertwining maps and to finite direct sums.
 * `Representation.hasFiniteMultiplicities_of_finiteDimensional`: a finite-dimensional
   representation has finite multiplicities.
+* `Representation.HasFiniteMultiplicities.finite_intertwiningMap`,
+  `Representation.HasFiniteMultiplicities.isField_intertwiningMap_self`: over a finite field,
+  `Hom_G(σ, ρ)` is finite for irreducible `σ` when `ρ` has finite multiplicities, and the
+  endomorphism ring of an irreducible representation with finite multiplicities is a field.
 
 ## Implementation notes
 
@@ -54,6 +59,8 @@ with a nonzero map to `V` is isomorphic to its image.
 -/
 
 public section
+
+open scoped MonoidAlgebra
 
 namespace Representation
 
@@ -161,6 +168,28 @@ theorem directSum {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGro
   refine Module.Finite.of_injective c fun f f' h ↦ ?_
   ext w i
   exact congr($h i w)
+
+/-- Over a finite field, there are only finitely many intertwining maps from an irreducible
+representation `σ` to a representation `ρ` with finite multiplicities. -/
+theorem finite_intertwiningMap [Finite k] (hρ : ρ.HasFiniteMultiplicities) {W : Type w}
+    [AddCommGroup W] [Module k W] (σ : Representation k G W) [σ.IsIrreducible] :
+    Finite (IntertwiningMap σ ρ) :=
+  have := hρ.finiteDimensional σ
+  Module.finite_of_finite k
+
+/-- **The endomorphism ring of an irreducible representation with finite multiplicities over a
+finite field is a field.** For `k` finite and `ρ` irreducible with finite multiplicities, the ring
+`End_G(ρ)` of intertwining endomorphisms is a field; it is finite by
+`Representation.HasFiniteMultiplicities.finite_intertwiningMap`. -/
+theorem isField_intertwiningMap_self [Finite k] [ρ.IsIrreducible]
+    (hρ : ρ.HasFiniteMultiplicities) : IsField (IntertwiningMap ρ ρ) := by
+  -- `End_G(ρ)` is a division ring by Schur's lemma and finite, hence a field by Wedderburn's
+  -- little theorem.
+  have := hρ.finite_intertwiningMap ρ
+  -- Transport the field structure of the finite division ring `End_{k[G]}(ρ)` along `≃ₐ`.
+  let e := IntertwiningMap.equivAlgEnd ρ
+  have : Finite (Module.End k[G] ρ.asModule) := Finite.of_equiv _ e.toEquiv
+  exact MulEquiv.isField (Field.toIsField (Module.End k[G] ρ.asModule)) e.toMulEquiv
 
 end HasFiniteMultiplicities
 

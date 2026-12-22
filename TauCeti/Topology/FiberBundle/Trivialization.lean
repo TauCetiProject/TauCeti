@@ -38,6 +38,8 @@ fibre is a bijection onto the base.
   base set of the trivialization at `b`.
 * `IsCompact.exists_finset_subset_preimage_biUnion_baseSet`: a compact subset of the total
   space lies over a finite union of preferred trivializing base sets.
+* `FiberBundle.exists_finset_biUnion_baseSet_eq_univ`: over a compact base, finitely many
+  trivializations, with model fibre changed along a homeomorphism, cover the base.
 * `TauCeti.continuous_of_forall_exists_trivialization`: a locally trivial map is continuous.
 * `Homeomorph.toTrivialization`: a homeomorphism `Z ≃ₜ B × F` over `B` is a trivialization of the
   projection `Z → B` over all of `B`.
@@ -63,6 +65,9 @@ fibre is a bijection onto the base.
   `Bundle.Trivialization.op_snd_smul_symm_one`, and `Bundle.Trivialization.op_inv_mul_smul`: for a
   right-equivariant trivialization, the inverse turns right multiplication into the right action,
   recovers points over `e.baseSet` from the unit section, and transports points in the same fibre.
+* `Bundle.Trivialization.snd_smul_symm_one`: the left-action counterpart of
+  `Bundle.Trivialization.op_snd_smul_symm_one`, recovering points over `e.baseSet` from the unit
+  section of a left-equivariant trivialization.
 * `Bundle.Trivialization.symm_mk_coordChange`: the inverse of `e₂` undoes the coordinate change
   from `e₁` to `e₂`, landing on the point with the original fibre coordinate in `e₁`.
 * `Bundle.Trivialization.equivAt`: a trivialization as an equivalence between the fibre over a
@@ -272,6 +277,29 @@ theorem op_snd_smul_symm_one {G : Type*} [TopologicalSpace G] [MulOneClass G] [S
     op (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) = p :=
   (e.op_smul_symm_one hproj he hp (e p).2).trans (e.symm_apply_mk_proj (e.mem_source.2 hp))
 
+/-- Over the base set of a trivialization `e` whose fibre coordinate intertwines a left scalar
+multiplication on `Z` preserving `proj` with left multiplication on `G`, every point `p` is
+recovered by acting on the unit section `e.toOpenPartialHomeomorph.symm (proj p, 1)` by its fibre
+coordinate `(e p).2`. This is the counterpart for left actions of
+`Bundle.Trivialization.op_snd_smul_symm_one`. -/
+theorem snd_smul_symm_one {G : Type*} [TopologicalSpace G] [MulOneClass G] [SMul G Z]
+    (e : Trivialization G proj)
+    (hproj : ∀ (g : G) (p : Z), proj (g • p) = proj p)
+    (he : ∀ (g : G) (p : Z), proj p ∈ e.baseSet → (e (g • p)).2 = g * (e p).2)
+    {p : Z} (hp : proj p ∈ e.baseSet) :
+    (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) = p := by
+  have hw : proj (e.toOpenPartialHomeomorph.symm (proj p, 1)) = proj p := e.proj_symm_apply' hp
+  have hgw : proj ((e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1)) = proj p :=
+    (hproj _ _).trans hw
+  have hs : (e p).2 • e.toOpenPartialHomeomorph.symm (proj p, 1) ∈ e.source := by
+    rw [e.mem_source, hgw]
+    exact hp
+  have hw' : proj (e.toOpenPartialHomeomorph.symm (proj p, 1)) ∈ e.baseSet := by
+    rw [hw]
+    exact hp
+  rw [← e.symm_apply_mk_proj hs, hgw, he _ _ hw', e.apply_symm_apply' hp, mul_one,
+    e.symm_apply_mk_proj (e.mem_source.2 hp)]
+
 /-- Over the base set of a right-equivariant trivialization `e`, acting on `p` by
 `(e p).2⁻¹ * (e q).2` sends `p` to `q` whenever `proj p = proj q`. -/
 theorem op_inv_mul_smul {G : Type*} [TopologicalSpace G] [Group G] [SMul Gᵐᵒᵖ Z]
@@ -396,6 +424,20 @@ theorem IsCompact.exists_finset_subset_preimage_biUnion_baseSet
     (fun b ↦ (trivializationAt F E b).open_baseSet)
     (fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩)
   exact ⟨s, fun p hp ↦ hs (mem_image_of_mem _ hp)⟩
+
+/-- Over a compact base, finitely many trivializations of a fibre bundle cover the base, and their
+model fibre can be replaced by any homeomorphic space `F'`. -/
+theorem FiberBundle.exists_finset_biUnion_baseSet_eq_univ
+    {B : Type*} [TopologicalSpace B] [CompactSpace B] {F : Type*} [TopologicalSpace F]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+    [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+    {F' : Type*} [TopologicalSpace F'] (h : F ≃ₜ F') :
+    ∃ (s : Finset B) (t : B → Trivialization F' (π F E)), ⋃ b ∈ s, (t b).baseSet = univ := by
+  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
+    (fun b : B ↦ (trivializationAt F E b).baseSet)
+    (fun b ↦ (trivializationAt F E b).open_baseSet)
+    (fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩)
+  exact ⟨s, fun b ↦ (trivializationAt F E b).transFiberHomeomorph h, univ_subset_iff.1 hs⟩
 
 namespace Bundle.Trivialization
 

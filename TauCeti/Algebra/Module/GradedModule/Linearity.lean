@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.Nakayama
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 public import TauCeti.Algebra.Module.GradedModule.Resolution
 
 /-!

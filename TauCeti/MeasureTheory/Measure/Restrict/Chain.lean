@@ -35,6 +35,9 @@ gives one on a larger ball, with a constant controlled by the length of the chai
 * `TauCeti.ae_ae_le_pow_mul_of_forall_mem_closedBall`: in a proper real normed space, a
   comparison on every ball `B(z, ρ)` with `z ∈ closedBall x₀ r` gives one on `B(x₀, r)`, with
   constant `C ^ (2 * m + 2)` whenever `r < m ρ`.
+* `IsPreconnected.exists_ae_ae_le_mul_of_locally`: comparisons on a neighbourhood of every point
+  of a preconnected set `U`, uniform over a family of functions nonnegative on a compact
+  `K ⊆ U`, give one comparison on `K`, with a constant uniform over the family.
 * `TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`: a weak Harnack
   inequality `(⨍_B v^s)^{1/s} ≤ C₁ (v(x) + K)` on every ball `B` of radius `2R/N` centred in
   `closedBall x₀ R` gives one on `B(x₀, R)`.
@@ -157,6 +160,93 @@ theorem ae_ae_le_pow_mul_of_forall_mem_closedBall {E : Type*} [NormedAddCommGrou
   have hsub : ball x₀ r ⊆ ⋃ y ∈ t, ball y ρ := ball_subset_closedBall.trans hcover
   exact (ae_restrict_of_ae_restrict_of_subset hsub hU).mono fun x hx =>
     ae_restrict_of_ae_restrict_of_subset hsub hx
+
+section Preconnected
+
+variable [TopologicalSpace X] [μ.IsOpenPosMeasure]
+
+open scoped Topology
+
+/-- Comparisons on the neighbourhoods `V z` of the points `z` of a preconnected set `U`,
+uniform over a family of functions, propagate to a comparison between any two of these
+neighbourhoods. -/
+private theorem exists_ae_ae_le_mul_of_isPreconnected {ι : Type*} {U : Set X} {g : ι → X → ℝ}
+    {V : X → Set X} {C : X → ℝ} (hU : IsPreconnected U) (hV : ∀ z ∈ U, V z ∈ 𝓝 z)
+    (hC : ∀ z ∈ U, 0 ≤ C z)
+    (h : ∀ z ∈ U, ∀ i, ∀ᵐ x ∂μ.restrict (V z), ∀ᵐ y ∂μ.restrict (V z), g i y ≤ C z * g i x)
+    {z w : X} (hz : z ∈ U) (hw : w ∈ U) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ i, ∀ᵐ x ∂μ.restrict (V z), ∀ᵐ y ∂μ.restrict (V w), g i y ≤ c * g i x := by
+  -- `P z w`: one constant compares almost every value on `V z` with almost every value on `V w`.
+  let P : X → X → Prop := fun z w => ∃ c : ℝ, 0 ≤ c ∧
+    ∀ i, ∀ᵐ x ∂μ.restrict (V z), ∀ᵐ y ∂μ.restrict (V w), g i y ≤ c * g i x
+  refine hU.induction₂' P (fun z hz => ?_) ?_ hz hw
+  · -- A point `w` near `z` is compared with `z` through `V z ∩ V w`, a neighbourhood of `w`.
+    filter_upwards [nhdsWithin_le_nhds (interior_mem_nhds.2 (hV z hz)), self_mem_nhdsWithin]
+      with w hw hwU
+    have hI : μ (V z ∩ V w) ≠ 0 := (Measure.measure_pos_of_mem_nhds μ
+      (Filter.inter_mem (mem_interior_iff_mem_nhds.1 hw) (hV w hwU))).ne'
+    refine ⟨⟨C w * C z, mul_nonneg (hC w hwU) (hC z hz), fun i => ?_⟩,
+      ⟨C z * C w, mul_nonneg (hC z hz) (hC w hwU), fun i => ?_⟩⟩
+    · exact ae_ae_le_mul_trans (hC w hwU) hI
+        ((h z hz i).mono fun x hx =>
+          ae_restrict_of_ae_restrict_of_subset Set.inter_subset_left hx)
+        (ae_restrict_of_ae_restrict_of_subset Set.inter_subset_right (h w hwU i))
+    · exact ae_ae_le_mul_trans (hC z hz) hI
+        ((h w hwU i).mono fun x hx =>
+          ae_restrict_of_ae_restrict_of_subset Set.inter_subset_right hx)
+        (ae_restrict_of_ae_restrict_of_subset Set.inter_subset_left (h z hz i))
+  · -- Comparisons compose through `V w`, which has positive measure.
+    rintro z w v - hw - ⟨c, hc, hzw⟩ ⟨d, hd, hwv⟩
+    exact ⟨d * c, mul_nonneg hd hc, fun i => ae_ae_le_mul_trans hd
+      (Measure.measure_pos_of_mem_nhds μ (hV w hw)).ne' (hzw i) (hwv i)⟩
+
+/-- **Harnack chains over a preconnected set.** Let `μ` be positive on nonempty open sets, let
+`U` be preconnected and let `K ⊆ U` be compact. Let `g i` be a family of functions, each
+nonnegative almost everywhere on `K`. Suppose that every point of `U` has a neighbourhood `V` and
+a constant `C ≥ 0` such that, for every `i`, almost every `x, y ∈ V` satisfy
+`g i y ≤ C * g i x`. Then a single constant `C > 0` works on `K`: for every `i`, almost every
+`x, y ∈ K` satisfy `g i y ≤ C * g i x`. -/
+theorem _root_.IsPreconnected.exists_ae_ae_le_mul_of_locally {ι : Type*} {U K : Set X}
+    {g : ι → X → ℝ} (hU : IsPreconnected U) (hK : IsCompact K) (hKU : K ⊆ U)
+    (hg : ∀ i, ∀ᵐ x ∂μ.restrict K, 0 ≤ g i x)
+    (hloc : ∀ z ∈ U, ∃ V ∈ 𝓝 z, ∃ C : ℝ, 0 ≤ C ∧
+      ∀ i, ∀ᵐ x ∂μ.restrict V, ∀ᵐ y ∂μ.restrict V, g i y ≤ C * g i x) :
+    ∃ C : ℝ, 0 < C ∧ ∀ i, ∀ᵐ x ∂μ.restrict K, ∀ᵐ y ∂μ.restrict K, g i y ≤ C * g i x := by
+  choose! V hV C hC h using hloc
+  rcases K.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · exact ⟨1, one_pos, fun i => by simp⟩
+  -- Every point of `U` is compared with the base point `z₀`, in both directions.
+  choose! b hb hbP using fun w (hw : w ∈ U) =>
+    exists_ae_ae_le_mul_of_isPreconnected hU hV hC h (hKU hz₀) hw
+  choose! a ha haP using fun w (hw : w ∈ U) =>
+    exists_ae_ae_le_mul_of_isPreconnected hU hV hC h hw (hKU hz₀)
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover V fun w hw => hV w (hKU hw)
+  have htU : ∀ w ∈ t, w ∈ U := fun w hw => hKU (htK w hw)
+  set M := (∑ w ∈ t, b w) * ∑ w ∈ t, a w
+  have hb₀ : 0 ≤ ∑ w ∈ t, b w := Finset.sum_nonneg fun v hv => hb v (htU v hv)
+  have hM : ∀ w ∈ t, ∀ w' ∈ t, b w' * a w ≤ M + 1 := fun w hw w' hw' =>
+    (mul_le_mul (Finset.single_le_sum (fun v hv => hb v (htU v hv)) hw')
+      (Finset.single_le_sum (fun v hv => ha v (htU v hv)) hw) (ha w (htU w hw)) hb₀).trans
+      (le_add_of_nonneg_right zero_le_one)
+  refine ⟨M + 1, add_pos_of_nonneg_of_pos
+    (mul_nonneg hb₀ (Finset.sum_nonneg fun v hv => ha v (htU v hv))) one_pos, fun i => ?_⟩
+  -- Any two sets `V w`, `V w'` of the finite cover are compared through `V z₀`.
+  have hcover : ∀ᵐ x ∂μ.restrict (⋃ w ∈ t, V w), 0 ≤ g i x →
+      ∀ᵐ y ∂μ.restrict (⋃ w ∈ t, V w), g i y ≤ (M + 1) * g i x := by
+    rw [ae_restrict_biUnion_finset_iff]
+    intro w hw
+    filter_upwards [(Filter.eventually_all_finset t).2 fun w' hw' =>
+      ae_ae_le_mul_trans (hb w' (htU w' hw'))
+        (Measure.measure_pos_of_mem_nhds μ (hV z₀ (hKU hz₀))).ne' (haP w (htU w hw) i)
+        (hbP w' (htU w' hw') i)] with x hx hx0
+    rw [ae_restrict_biUnion_finset_iff]
+    intro w' hw'
+    filter_upwards [hx w' hw'] with y hy
+    exact hy.trans (mul_le_mul_of_nonneg_right (hM w hw w' hw') hx0)
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hKt hcover, hg i] with x hx hx0
+  exact ae_restrict_of_ae_restrict_of_subset hKt (hx hx0)
+
+end Preconnected
 
 section WeakHarnack
 

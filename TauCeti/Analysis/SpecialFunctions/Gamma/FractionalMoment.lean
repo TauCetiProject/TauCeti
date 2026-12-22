@@ -25,6 +25,8 @@ combine Euler's reflection formula at `q / 2`, Legendre's duplication formula at
 * `Real.two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one` divides the Gaussian absolute-moment
   coefficient `2^(q/2) Γ((q+1)/2) / √π` by `Γ(q+1)`, by Legendre's duplication formula at
   `(q + 1) / 2`.
+* `Real.Gamma_one_add_div_Gamma_one_add_div_two` gives the corresponding Gamma ratio when
+  `Γ(1 + q/2) ≠ 0`.
 -/
 
 public section
@@ -125,5 +127,26 @@ theorem two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one {q : ℝ} (hq : Gamma (
   calc 2 ^ (q / 2) * Gamma ((q + 1) / 2) / √π / Gamma (q + 1) * Gamma (q / 2 + 1)
       = 2 ^ (q / 2) * (Gamma ((q + 1) / 2) * Gamma (q / 2 + 1)) / √π / Gamma (q + 1) := by ring
     _ = 2 ^ (q / 2) * 2 ^ (-q) := by rw [hd]; field_simp
+
+/-- Legendre's duplication formula as a Gamma ratio, when the denominator is nonzero. -/
+theorem Gamma_one_add_div_Gamma_one_add_div_two {q : ℝ} (hq : Gamma (1 + q / 2) ≠ 0) :
+    Gamma (1 + q) / Gamma (1 + q / 2) =
+      2 ^ q * Gamma ((q + 1) / 2) / √π := by
+  have hpi : √π ≠ 0 := (sqrt_pos.mpr pi_pos).ne'
+  have hdup := Gamma_mul_Gamma_add_half ((q + 1) / 2)
+  rw [show (q + 1) / 2 + 1 / 2 = 1 + q / 2 by ring,
+    show 2 * ((q + 1) / 2) = 1 + q by ring,
+    show 1 - (1 + q) = -q by ring] at hdup
+  have hpow : (2 : ℝ) ^ q * 2 ^ (-q) = 1 := by
+    rw [← rpow_add (by norm_num : (0 : ℝ) < 2), add_neg_cancel, rpow_zero]
+  have hscaled :
+      2 ^ q * Gamma ((q + 1) / 2) * Gamma (1 + q / 2) = √π * Gamma (1 + q) := by
+    calc
+      _ = 2 ^ q * (Gamma ((q + 1) / 2) * Gamma (1 + q / 2)) := by ring
+      _ = 2 ^ q * (Gamma (1 + q) * 2 ^ (-q) * √π) := by rw [hdup]
+      _ = (2 ^ q * 2 ^ (-q)) * √π * Gamma (1 + q) := by ring
+      _ = √π * Gamma (1 + q) := by rw [hpow]; ring
+  apply (div_eq_div_iff hq hpi).2
+  simpa [mul_assoc, mul_comm, mul_left_comm] using hscaled.symm
 
 end Real

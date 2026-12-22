@@ -128,6 +128,12 @@ theorem ofHom_comp {A B C : Type u} [CommRing A] [TopologicalSpace A] [IsTopolog
     ofHom (g.comp f) = ofHom f ≫ ofHom g :=
   (rfl)
 
+/-- Converting the identity morphism of Huber pairs gives the identity categorical morphism. -/
+@[simp]
+theorem ofHom_id {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+    [IsHuberRing A] (S : Pair A) : ofHom (Pair.Hom.id S) = 𝟙 (of S) :=
+  (rfl)
+
 /-- `ofHom` is injective. -/
 @[simp]
 theorem ofHom_inj {A B : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]

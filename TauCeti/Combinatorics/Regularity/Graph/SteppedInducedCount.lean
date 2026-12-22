@@ -160,7 +160,7 @@ theorem abs_steppedInducedGraphCount3_sub_le {P Q : Finpartition (univ : Finset 
         rw [sum_comm]
         exact sum_congr rfl fun p _ ↦ by
           simpa [card_sdiff, ne_of_lt p.property, Nat.sub_sub] using
-            Fintype.sum_piFinset_apply_apply (ne_of_lt p.property) (fun _ ↦ univ) D
+            Fintype.sum_piFinset_apply_apply (ne_of_lt p.property) (fun _ ↦ (univ : Finset V)) D
     _ = 3 * Fintype.card V * ∑ x, ∑ y, D x y := by
         have hpairs : Fintype.card {p : Fin 3 × Fin 3 // p.1 < p.2} = 3 := by decide
         rw [sum_const, card_univ, hpairs, nsmul_eq_mul, nsmul_eq_mul, ← mul_assoc]
