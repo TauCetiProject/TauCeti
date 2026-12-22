@@ -60,12 +60,6 @@ variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
   [Invertible (2 : K)] {d : ι → ℕ} (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ] (b : P.Base)
 
-omit [Nonempty ι] [Invertible (2 : K)] [P.IsIrreducible] in
-/-- A root of `P_ℓ` is the coroot divided by its level. -/
-private theorem root'_levelPairing_eq_div (j : ι) (v : M) :
-    (P.levelPairing hd ℓ).root' j v = P.coroot' j v / rootLevel d ℓ j := by
-  rw [root'_levelPairing, inv_mul_eq_div]
-
 omit [Invertible (2 : K)] [P.IsIrreducible] in
 /-- The highest root of `P_ℓ` is nonnegative at a weight where every simple coroot is. -/
 private theorem root'_highestRoot_levelPairing_nonneg {u : M}
@@ -156,7 +150,7 @@ theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
           P.coroot' i (y + weylVector P b) ≤ m * rootLevel d ℓ i) := by
   set ρ := weylVector P b with hρdef
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
-  have hroot (j : ι) (v : M) := root'_levelPairing_eq_div hd (ℓ := ℓ) j v
+  have hroot (j : ι) (v : M) := P.root'_levelPairing_eq_div hd ℓ j v
   obtain ⟨v, ⟨⟨hv, hyA⟩, g, hg, hvg⟩, -⟩ :=
     b.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing hd
       (fun i hi ↦ by obtain ⟨n, hn⟩ := hx i hi; exact ⟨n, by rw [hn, Int.cast_natCast]⟩) hreg
@@ -210,7 +204,7 @@ private theorem affineCoreflection_highestRoot_weylVector_sub
       (∀ j (n : ℤ), P.coroot' j s ≠ n * rootLevel d ℓ j) ∧
       s ∉ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
-  have hroot (j : ι) (v : M) := root'_levelPairing_eq_div hd (ℓ := ℓ) j v
+  have hroot (j : ι) (v : M) := P.root'_levelPairing_eq_div hd ℓ j v
   have hsW : (P.levelPairing hd ℓ).affineCoreflection (b.levelPairing hd ℓ).highestRoot 1 ∈
       (P.levelPairing hd ℓ).affineWeylGroup := by
     simpa using (P.levelPairing hd ℓ).affineCoreflection_mem_affineWeylGroup
@@ -254,7 +248,7 @@ theorem exists_dominant_coroot'_highestRoot_add_weylVector_eq
         rootLevel d ℓ (b.levelPairing hd ℓ).highestRoot := by
   set θ := (b.levelPairing hd ℓ).highestRoot with hθ
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
-  have hroot (j : ι) (v : M) := root'_levelPairing_eq_div hd (ℓ := ℓ) j v
+  have hroot (j : ι) (v : M) := P.root'_levelPairing_eq_div hd ℓ j v
   have hρθ0 := root'_pos_of_isPos ((mem_fundamentalAlcove _ _).mp hρ).1
     (b.levelPairing hd ℓ).isPos_highestRoot
   obtain ⟨s, hs⟩ : ∃ s, s = (P.levelPairing hd ℓ).affineCoreflection θ 1 (weylVector P b) :=

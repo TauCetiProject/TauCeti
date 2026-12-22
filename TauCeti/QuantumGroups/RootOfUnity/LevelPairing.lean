@@ -275,6 +275,12 @@ theorem root'_levelPairing (i : ι) (x : M) :
     (P.levelPairing hd ℓ).root' i x = (rootLevel d ℓ i : K)⁻¹ * P.coroot' i x := by
   simp [root', coroot', levelPairing_toLinearMap, levelPairing_root]
 
+/-- The value of a root of the level-`ℓ` pairing is the value of the coroot divided by the level:
+`⟨x, β^∨⟩ / ℓ_β`. -/
+theorem root'_levelPairing_eq_div (i : ι) (x : M) :
+    (P.levelPairing hd ℓ).root' i x = P.coroot' i x / rootLevel d ℓ i := by
+  rw [root'_levelPairing, inv_mul_eq_div]
+
 /-- The lattice `M_ℓ` of the level-`ℓ` pairing is spanned by the `ℓ_β β`. -/
 theorem corootSpan_levelPairing_int :
     (P.levelPairing hd ℓ).corootSpan ℤ =
