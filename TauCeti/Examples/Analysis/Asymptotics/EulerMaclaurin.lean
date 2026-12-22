@@ -33,8 +33,9 @@ namespace TauCeti.Examples
 
 /-- The shifted Euler–Maclaurin formula of order `k ≥ 1` for `x ^ n` and one sample `θ ∈ [0, 1]`. -/
 theorem pow_eq_eulerMaclaurin (n : ℕ) {k : ℕ} (hk : 1 ≤ k) {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1) :
-    θ ^ n = (n + 1 : ℝ)⁻¹ + ∑ s ∈ Icc 1 k, bernoulliFun s θ / s ! *
-        (n.descFactorial (s - 1) - n.descFactorial (s - 1) * 0 ^ (n - (s - 1))) +
+    θ ^ n = (∫ x in (0 : ℝ)..1, x ^ n) + ∑ s ∈ Icc 1 k, bernoulliFun s θ / s ! *
+        (n.descFactorial (s - 1) * 1 ^ (n - (s - 1)) -
+          n.descFactorial (s - 1) * 0 ^ (n - (s - 1))) +
       (-1) ^ (k + 1) / k ! * ∫ x in (0 : ℝ)..1,
         bernoulliFun k (Int.fract (x - θ)) * (n.descFactorial k * x ^ (n - k)) := by
   have h := sum_range_add_eq_eulerMaclaurin_of_hasDerivAt (E := ℝ) (a := 0) (M := 1)
@@ -45,7 +46,8 @@ theorem pow_eq_eulerMaclaurin (n : ℕ) {k : ℕ} (hk : 1 ≤ k) {θ : ℝ} (hθ
       push_cast
       ring)
     ((by fun_prop : Continuous _).intervalIntegrable _ _)
-  simpa using h
+  simpa only [sum_range_one, Nat.descFactorial_zero, Nat.cast_zero, Nat.cast_one, Nat.sub_zero,
+    one_mul, zero_add, smul_eq_mul] using h
 
 /-- At order two and offset `1/4`, the remainder for `x ^ 3` is `3/64`. -/
 theorem eulerMaclaurin_remainder_cube :

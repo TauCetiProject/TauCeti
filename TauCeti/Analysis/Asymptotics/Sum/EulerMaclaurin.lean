@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.MeanValue
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.NumberTheory.ZetaValues
 
@@ -260,9 +261,14 @@ private theorem integral_bernoulliFun_fract_sub_smul {u u' : ℝ → E} {t θ : 
     (fun x hx => hderiv x ⟨hx.1, hx.2.trans_le hr⟩) hil
   have hr' := integral_bernoulliFun_sub_smul hr (t + θ) k (hu.mono hsr)
     (fun x hx => hderiv x ⟨hl.trans_lt hx.1, hx.2⟩) hir
-  rw [hsplit k huil huir, hsplit (k + 1) hil hir, hl', hr', ← bernoulliFun_eval_one_sub,
-    show t + θ - (t + θ - 1) = 1 by ring, show t - (t + θ - 1) = 1 - θ by ring,
-    show t + 1 - (t + θ) = 1 - θ by ring, sub_self, bernoulliFun_eval_one]
+  -- The kernels at the outer endpoints `t` and `t + 1` are both `Bₖ₊₁(1 - θ) = (-1)^(k+1) Bₖ₊₁(θ)`;
+  -- at the sample point they are `Bₖ₊₁(1)` from the left and `Bₖ₊₁(0)` from the right.
+  have hreflect : bernoulliFun (k + 1) (1 - θ) = (-1) ^ (k + 1) * bernoulliFun (k + 1) θ :=
+    bernoulliFun_eval_one_sub
+  simp only [show t + θ - (t + θ - 1) = 1 by ring, show t - (t + θ - 1) = 1 - θ by ring,
+    hreflect, bernoulliFun_eval_one] at hl'
+  simp only [show t + 1 - (t + θ) = 1 - θ by ring, sub_self, hreflect] at hr'
+  rw [hsplit k huil huir, hsplit (k + 1) hil hir, hl', hr']
   rcases eq_or_ne k 0 with rfl | hk
   · simp only [zero_add, ite_true]
     module
@@ -295,6 +301,8 @@ private theorem apply_add_eq_eulerMaclaurin {g : ℕ → ℝ → E} {t θ : ℝ}
     rw [ite_eq_right (by omega), zero_add] at h
     rw [ih (fun i hi => hcont i (by omega)) (fun i hi => hderiv i (by omega)) hgk, h,
       sum_Icc_succ_top (by omega), Nat.add_sub_cancel, Nat.factorial_succ, Nat.cast_mul]
+    -- The remainder sign `(-1)^(k+1)` of order `k` meets the factor `(-1)^(k+1)` from
+    -- `Bₖ₊₁(1 - θ) = (-1)^(k+1) Bₖ₊₁(θ)`; the two cancel, leaving the endpoint term `+Bₖ₊₁(θ)`.
     have hsq : ((-1 : ℝ) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by
       rw [← mul_pow]; simp
     simp only [div_eq_mul_inv, mul_inv, pow_succ _ (k + 1)]
@@ -436,24 +444,6 @@ theorem norm_sum_range_add_sub_eulerMaclaurin_le_of_hasDerivAt {g : ℕ → ℝ 
   simpa only [one_mul, inv_one, one_smul, one_pow, mul_one, add_assoc] using
     norm_sum_range_add_mul_sub_eulerMaclaurin_le_of_hasDerivAt one_pos hθ hk hcont hderiv hint
 
-omit [CompleteSpace E] in
-/-- The derivatives within `[a, b]` of a function of class `C^k` on `[a, b]` satisfy the hypotheses
-on the family `g` in the shifted Euler–Maclaurin formula. -/
-private theorem eulerMaclaurin_hypotheses_iteratedDerivWithin {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
-    {k : ℕ} (hf : ContDiffOn ℝ k f (Set.Icc a b)) :
-    (∀ i < k, ContinuousOn (iteratedDerivWithin i f (Set.Icc a b)) (Set.Icc a b)) ∧
-      (∀ i < k, ∀ x ∈ Set.Ioo a b, HasDerivAt (iteratedDerivWithin i f (Set.Icc a b))
-        (iteratedDerivWithin (i + 1) f (Set.Icc a b) x) x) ∧
-      IntervalIntegrable (iteratedDerivWithin k f (Set.Icc a b)) volume a b := by
-  rcases hab.eq_or_lt with rfl | hab'
-  · simp
-  have hcont (i : ℕ) (hi : i ≤ k) := hf.continuousOn_iteratedDerivWithin
-    (by exact_mod_cast hi) (uniqueDiffOn_Icc hab')
-  exact ⟨fun i hi => hcont i hi.le,
-    fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (by exact_mod_cast hi)
-      (Icc_mem_nhds hx.1 hx.2),
-    (hcont k le_rfl).intervalIntegrable_of_Icc hab⟩
-
 /-- **Shifted Euler–Maclaurin formula** for a function `f` of class `C^k` on `[a, a + M]`, `k ≥ 1`,
 with derivatives `f^{(i)}` taken within `[a, a + M]`: for every offset `θ ∈ [0, 1]`,
 `∑_{j<M} f(a + j + θ) = ∫_a^{a+M} f + ∑_{s=1}^k Bₛ(θ)/s! (f^{(s-1)}(a + M) - f^{(s-1)}(a))
@@ -467,10 +457,12 @@ theorem sum_range_add_eq_eulerMaclaurin {f : ℝ → E} {a θ : ℝ} (hθ : θ �
       ((-1) ^ (k + 1) / k ! : ℝ) • ∫ x in a..a + M,
         bernoulliFun k (Int.fract (x - (a + θ))) •
           iteratedDerivWithin k f (Set.Icc a (a + M)) x := by
-  obtain ⟨hcont, hderiv, hint⟩ :=
-    eulerMaclaurin_hypotheses_iteratedDerivWithin (le_add_of_nonneg_right M.cast_nonneg) hf
   simpa only [iteratedDerivWithin_zero] using
-    sum_range_add_eq_eulerMaclaurin_of_hasDerivAt hθ hk hcont hderiv hint
+    sum_range_add_eq_eulerMaclaurin_of_hasDerivAt hθ hk
+      (g := fun i => iteratedDerivWithin i f (Set.Icc a (a + M)))
+      (fun i hi => hf.continuousOn_iteratedDerivWithin_Icc (mod_cast hi.le))
+      (fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (mod_cast hi) (Icc_mem_nhds hx.1 hx.2))
+      (hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl (le_add_of_nonneg_right M.cast_nonneg))
 
 /-- **Remainder bound for the shifted Euler–Maclaurin formula.** For `f` of class `C^k` on
 `[a, a + M]`, `k ≥ 1`, the error of order `k` in `TauCeti.sum_range_add_eq_eulerMaclaurin` has norm
@@ -485,10 +477,12 @@ theorem norm_sum_range_add_sub_eulerMaclaurin_le {f : ℝ → E} {a θ : ℝ}
           iteratedDerivWithin (s - 1) f (Set.Icc a (a + M)) a))‖ ≤
       (⨆ v : Set.Icc (0 : ℝ) 1, |bernoulliFun k v|) / k ! *
         ∫ x in a..a + M, ‖iteratedDerivWithin k f (Set.Icc a (a + M)) x‖ := by
-  obtain ⟨hcont, hderiv, hint⟩ :=
-    eulerMaclaurin_hypotheses_iteratedDerivWithin (le_add_of_nonneg_right M.cast_nonneg) hf
   simpa only [iteratedDerivWithin_zero] using
-    norm_sum_range_add_sub_eulerMaclaurin_le_of_hasDerivAt hθ hk hcont hderiv hint
+    norm_sum_range_add_sub_eulerMaclaurin_le_of_hasDerivAt hθ hk
+      (g := fun i => iteratedDerivWithin i f (Set.Icc a (a + M)))
+      (fun i hi => hf.continuousOn_iteratedDerivWithin_Icc (mod_cast hi.le))
+      (fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (mod_cast hi) (Icc_mem_nhds hx.1 hx.2))
+      (hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl (le_add_of_nonneg_right M.cast_nonneg))
 
 /-- **Shifted Euler–Maclaurin formula with mesh `h > 0`** for a function `f` of class `C^k` on
 `[a, a + h M]`, `k ≥ 1`, with derivatives `f^{(i)}` taken within `[a, a + h M]`: for every offset
@@ -506,10 +500,13 @@ theorem sum_range_add_mul_eq_eulerMaclaurin {f : ℝ → E} {a h θ : ℝ} (hh :
       ((-1) ^ (k + 1) / k ! * h ^ (k - 1)) • ∫ x in a..a + h * M,
         bernoulliFun k (Int.fract ((x - a) / h - θ)) •
           iteratedDerivWithin k f (Set.Icc a (a + h * M)) x := by
-  obtain ⟨hcont, hderiv, hint⟩ :=
-    eulerMaclaurin_hypotheses_iteratedDerivWithin (le_add_of_nonneg_right (by positivity)) hf
   simpa only [iteratedDerivWithin_zero] using
-    sum_range_add_mul_eq_eulerMaclaurin_of_hasDerivAt hh hθ hk hcont hderiv hint
+    sum_range_add_mul_eq_eulerMaclaurin_of_hasDerivAt hh hθ hk
+      (g := fun i => iteratedDerivWithin i f (Set.Icc a (a + h * M)))
+      (fun i hi => hf.continuousOn_iteratedDerivWithin_Icc (mod_cast hi.le))
+      (fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (mod_cast hi) (Icc_mem_nhds hx.1 hx.2))
+      (hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl
+        (le_add_of_nonneg_right (by positivity)))
 
 /-- **Remainder bound for the shifted Euler–Maclaurin formula with mesh `h > 0`**, for `f` of class
 `C^k` on `[a, a + h M]`, `k ≥ 1`. The error of order `k` in
@@ -525,10 +522,13 @@ theorem norm_sum_range_add_mul_sub_eulerMaclaurin_le {f : ℝ → E} {a h θ : �
           iteratedDerivWithin (s - 1) f (Set.Icc a (a + h * M)) a))‖ ≤
       (⨆ v : Set.Icc (0 : ℝ) 1, |bernoulliFun k v|) / k ! * h ^ (k - 1) *
         ∫ x in a..a + h * M, ‖iteratedDerivWithin k f (Set.Icc a (a + h * M)) x‖ := by
-  obtain ⟨hcont, hderiv, hint⟩ :=
-    eulerMaclaurin_hypotheses_iteratedDerivWithin (le_add_of_nonneg_right (by positivity)) hf
   simpa only [iteratedDerivWithin_zero] using
-    norm_sum_range_add_mul_sub_eulerMaclaurin_le_of_hasDerivAt hh hθ hk hcont hderiv hint
+    norm_sum_range_add_mul_sub_eulerMaclaurin_le_of_hasDerivAt hh hθ hk
+      (g := fun i => iteratedDerivWithin i f (Set.Icc a (a + h * M)))
+      (fun i hi => hf.continuousOn_iteratedDerivWithin_Icc (mod_cast hi.le))
+      (fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (mod_cast hi) (Icc_mem_nhds hx.1 hx.2))
+      (hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl
+        (le_add_of_nonneg_right (by positivity)))
 
 /-- **Euler–Maclaurin formula** of order `k ≥ 1`. Let `g 0 = f` and suppose that, on `[a, n]`
 for integers `a ≤ n`, each `g i` with `i < k` is continuous and has derivative `g (i + 1)` at
@@ -604,25 +604,16 @@ theorem sum_Icc_eq_eulerMaclaurin {f : ℝ → E} {a n : ℤ} (han : a ≤ n) {m
           iteratedDerivWithin (2 * s - 1) f (Set.Icc a n) a) +
       ∫ x in a..n, ((bernoulli (2 * m) - bernoulliFun (2 * m) (Int.fract x)) / (2 * m)!) •
         iteratedDerivWithin (2 * m) f (Set.Icc a n) x := by
-  rcases han.lt_or_eq with han | rfl
-  swap
-  · simp [← add_smul]
-    norm_num
   set g : ℕ → ℝ → E := fun i => iteratedDerivWithin i f (Set.Icc a n) with hg
-  have han' : (a : ℝ) ≤ n := by exact_mod_cast han.le
-  have hU : UniqueDiffOn ℝ (Set.Icc (a : ℝ) n) := uniqueDiffOn_Icc (by exact_mod_cast han)
+  have han' : (a : ℝ) ≤ n := by exact_mod_cast han
   have hcont : ∀ i ≤ 2 * m, ContinuousOn (g i) (Set.Icc (a : ℝ) n) := fun i hi =>
-    hf.continuousOn_iteratedDerivWithin (by exact_mod_cast hi) hU
-  have hderiv : ∀ i < 2 * m, ∀ x ∈ Set.Ioo (a : ℝ) n, HasDerivAt (g i) (g (i + 1) x) x := by
-    intro i hi x hx
-    have hx' : Set.Icc (a : ℝ) n ∈ nhds x := Icc_mem_nhds hx.1 hx.2
-    have hd := hf.differentiableOn_iteratedDerivWithin (m := i) (by exact_mod_cast hi) hU x
-      (Set.Ioo_subset_Icc_self hx)
-    simp only [hg, iteratedDerivWithin_succ, derivWithin_of_mem_nhds hx']
-    exact (hd.differentiableAt hx').hasDerivAt
+    hf.continuousOn_iteratedDerivWithin_Icc (by exact_mod_cast hi)
+  have hderiv : ∀ i < 2 * m, ∀ x ∈ Set.Ioo (a : ℝ) n, HasDerivAt (g i) (g (i + 1) x) x :=
+    fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (by exact_mod_cast hi)
+      (Icc_mem_nhds hx.1 hx.2)
   have hint : ∀ i ≤ 2 * m, IntervalIntegrable (g i) volume a n := fun i hi =>
-    (hcont i hi).intervalIntegrable_of_Icc han'
-  have hEM := sum_Icc_eq_eulerMaclaurin_of_hasDerivAt (g := g) han.le (k := 2 * m) (by omega)
+    hf.intervalIntegrable_iteratedDerivWithin_Icc (by exact_mod_cast hi) han'
+  have hEM := sum_Icc_eq_eulerMaclaurin_of_hasDerivAt (g := g) han (k := 2 * m) (by omega)
     (fun i hi => hcont i hi.le) hderiv (hint _ le_rfl)
   -- The `s = m` term is absorbed into the remainder by
   -- `∫_a^n f^{(2m)} = f^{(2m-1)}(n) - f^{(2m-1)}(a)`.

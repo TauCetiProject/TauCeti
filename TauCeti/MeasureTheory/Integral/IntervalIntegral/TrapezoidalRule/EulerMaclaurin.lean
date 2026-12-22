@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.TrapezoidalRule
 public import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Data.Nat.Cast.SetInterval
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
+import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.NumberTheory.ZetaValues
@@ -217,14 +218,13 @@ private theorem trapezoid_natCast_sub_integral_of_odd_deriv_eq {g : ℝ → ℝ}
         iteratedDerivWithin (2 * m) g (Icc 0 (N : ℝ)) x := by
   set G := iteratedDerivWithin (2 * m) g (Icc 0 (N : ℝ)) with hG
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hU := uniqueDiffOn_Icc hN'
   have hGi : IntervalIntegrable G volume 0 N :=
-    (hg.continuousOn_iteratedDerivWithin le_rfl hU).intervalIntegrable_of_Icc hN'.le
+    hg.intervalIntegrable_iteratedDerivWithin_Icc le_rfl hN'.le
   -- `∫_0^N g^{(2m)} = g^{(2m-1)}(N) - g^{(2m-1)}(0)` vanishes by the hypothesis for `j = m - 1`
   have hFTC : ∫ x in (0 : ℝ)..N, G x = 0 := by
     have h2m : 2 * m = 2 * (m - 1) + 1 + 1 := by omega
     rw [hG, h2m, intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hN'.le
-      (hg.continuousOn_iteratedDerivWithin (by norm_cast; omega) hU)
+      (hg.continuousOn_iteratedDerivWithin_Icc (by norm_cast; omega))
       (fun x hx ↦ hg.hasDerivAt_iteratedDerivWithin (by norm_cast; omega) (Icc_mem_nhds hx.1 hx.2))
       (h2m ▸ hGi), hodd (m - 1) (by omega), sub_self]
   have hBG : IntervalIntegrable (fun x ↦ bernoulliFun (2 * m) (Int.fract x) / (2 * m)! * G x)
