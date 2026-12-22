@@ -286,7 +286,9 @@ theorem exists_presentation_localizationAway_of_fiber [Module.Flat R A]
   obtain ⟨g, hgq, hg⟩ :=
     MvPolynomial.exists_notMem_forall_mul_mem_of_map_ker_le hϕ ⟨s, hs⟩ hJ hJK
       (q.comap (ϕ : MvPolynomial (Fin m ⊕ σ) R →+* A))
-  obtain ⟨PT⟩ := nonempty_presentation_localizationAway hϕ hk hg
+  let PT := localizationAwayOfSurjective (Localization.Away (ϕ g)) hϕ g k
+    (fun l ↦ by rw [← RingHom.coe_coe ϕ, RingHom.mem_ker.mp (hk l), map_zero])
+    (fun x hx ↦ ⟨1, by simpa using hg x hx⟩)
   refine ⟨ϕ g, hgq, _, _, inferInstance, inferInstance,
     PT.reindex (Finite.equivFin _).symm (Finite.equivFin _).symm, ?_⟩
   simp only [Nat.card_fin, Nat.card_sum, Nat.card_eq_fintype_card (α := Unit), Fintype.card_unit,

@@ -112,7 +112,7 @@ private def extDerivPair (c : ModuleConnection d M)
   map_zero' := by ext; simp
   map_add' m m' := by
     ext
-    simp only [map_add, add_tmul, AddMonoidHom.coe_mk, ZeroHom.coe_mk, AddMonoidHom.add_apply]
+    simp only [map_add, add_tmul, AddMonoidHom.coe_mk, ZeroHom.coe_mk, add_apply]
     abel
 
 private theorem extDerivPair_apply (c : ModuleConnection d M) (m : M) (ξ : ExteriorAlgebra A Ω) :

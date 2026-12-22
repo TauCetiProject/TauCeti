@@ -403,7 +403,7 @@ theorem cut_univ (h : conjPlace ⁻¹' (Set.univ : Set (HeightOneSpectrum (𝓞 
 theorem cut_empty (h : conjPlace ⁻¹' (∅ : Set (HeightOneSpectrum (𝓞 E))) = ∅) :
     cut E ι ∅ h = 1 :=
   MonoidHom.ext fun g ↦ ext_proj fun w ↦ by
-    rw [proj_cut_of_notMem h g (Set.notMem_empty w), MonoidHom.one_apply, map_one]
+    rw [proj_cut_of_notMem h g (Set.notMem_empty w), one_apply, map_one]
 
 /-- Cutting along `T` and then along `S` is cutting along `S ∩ T`. -/
 @[simp]
