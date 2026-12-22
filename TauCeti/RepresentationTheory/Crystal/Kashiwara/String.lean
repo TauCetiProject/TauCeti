@@ -51,8 +51,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Unique ι] (D : Car
   (μ : X) {n : ℕ} (hμ : D.pairing μ (D.coroot default) = n)
 
 /-- The crystal `B(n) = {b₀, …, bₙ}` over a Cartan datum with one simple root `α`, for a weight
-`μ` with `⟨μ, h⟩ = n`: the element `bₖ` has weight `μ − kα`, `f bₖ = bₖ₊₁`, `ε bₖ = k` and
-`φ bₖ = n − k`. -/
+`μ` with `⟨μ, h⟩ = n`: the element `bₖ` has weight `μ − kα`, `f bₖ = bₖ₊₁` for `k < n` and
+`f bₙ = 0`, `e bₖ = bₖ₋₁` for `k > 0` and `e b₀ = 0`, `ε bₖ = k` and `φ bₖ = n − k`. -/
 def string : KashiwaraCrystal D (Fin (n + 1)) where
   wt k := μ - (k : ℕ) • D.root default
   e _ k := if (k : ℕ) = 0 then none else some ⟨k - 1, by omega⟩
@@ -71,10 +71,8 @@ def string : KashiwaraCrystal D (Fin (n + 1)) where
   wt_of_e_eq_some {i k l} h := by
     split_ifs at h with hk
     obtain rfl := Option.some_injective _ h
-    have hsucc : (k : ℕ) • D.root default = ((k : ℕ) - 1) • D.root default + D.root default := by
-      rw [← succ_nsmul, Nat.sub_add_cancel (Nat.pos_of_ne_zero hk)]
     dsimp only
-    rw [Subsingleton.elim i default, hsucc]
+    rw [Subsingleton.elim i default, ← add_sub_one_nsmul hk]
     abel
   ε_of_e_eq_some {i k l} h := by
     split_ifs at h with hk
@@ -114,9 +112,9 @@ theorem string_e_eq_none_iff : (string D μ hμ).e i k = none ↔ k = 0 := by
 /-- `f` vanishes only at `bₙ`. -/
 @[simp]
 theorem string_f_eq_none_iff : (string D μ hμ).f i k = none ↔ k = Fin.last n := by
-  have hk := k.isLt
-  simp only [string, dite_eq_right_iff, reduceCtorEq, imp_false, Fin.ext_iff, Fin.val_last]
-  omega
+  simp only [string, dite_eq_right_iff, reduceCtorEq, imp_false]
+  change ¬k < Fin.last n ↔ k = Fin.last n
+  rw [Fin.lt_last_iff_ne_last, not_ne_iff]
 
 @[simp]
 theorem string_e_zero : (string D μ hμ).e i 0 = none :=
