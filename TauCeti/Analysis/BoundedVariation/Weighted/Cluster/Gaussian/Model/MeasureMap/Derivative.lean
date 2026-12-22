@@ -85,8 +85,8 @@ theorem outerNormal_translatedModelCell_of_simpleTie (hq : 3 ≤ q) {i j : Fin q
   have h2 : (0 : ℝ) < (√2)⁻¹ := by positivity
   have hyz : ⟪y - z, modelInterfaceNormal i j⟫ =
       (√2)⁻¹ * (⟪y, modelCellNormal i j⟫ - ⟪x, modelCellNormal i j⟫) := by
-    rw [inner_sub_left, inner_modelInterfaceNormal_eq_of_mem_vadd_modelInterface hz]
-    simp only [modelInterfaceNormal_def, real_inner_smul_right, mul_sub]
+    rw [inner_sub_left, inner_modelInterfaceNormal_eq_of_mem_vadd_modelInterface hz,
+      modelInterfaceNormal_def, real_inner_smul_right y, real_inner_smul_right x, mul_sub]
   rw [hy, hyz]
   exact sub_neg.symm.trans (smul_neg_iff_of_pos_left h2).symm
 
