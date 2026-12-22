@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 
@@ -37,6 +38,8 @@ original path, using the same small-oscillation partition and interpolation mach
   changes with uniformly small displacement and aligned paths.
 * `TauCeti.Cadlag.tendsto_of_tendsto_orderIso`: pointwise convergence of the time changes suffices
   for the reverse implication.
+* `TauCeti.Cadlag.exists_orderIso_tendstoLocallyUniformly_of_tendsto`: time changes aligning
+  a J1-convergent family locally uniformly, with inverses tending uniformly to the identity.
 * `TauCeti.Cadlag.exists_orderIso_apply_eq_of_continuousAt`: time changes realizing J1
   convergence can be chosen to fix a continuity time of the limit.
 * `TauCeti.Cadlag.continuous_finStepPath`: fixed-jump step paths depend continuously on their
@@ -214,6 +217,27 @@ theorem tendsto_iff_exists_orderIso :
     exact iSup_congr fun t ↦ iSup_congr fun ht ↦ by rw [hi ht]
   · rintro ⟨r, hr, hx⟩
     exact tendsto_of_tendsto_orderIso (r := r) (OrderIso.tendsto_apply_of_tendsto_iSup_edist hr) hx
+
+/-- **Aligning a J1-convergent family.** If `x i → y` in the J1 topology, some time changes `r i`
+align the paths, `x i ∘ r i → y` locally uniformly, while their inverses tend uniformly to the
+identity. The inverses allow removal of the time changes where the limit is continuous. -/
+theorem exists_orderIso_tendstoLocallyUniformly_of_tendsto (h : Tendsto x l (𝓝 y)) :
+    ∃ r : ι → ℝ≥0 ≃o ℝ≥0, TendstoUniformly (fun i ↦ ⇑(r i).symm) id l ∧
+      TendstoLocallyUniformly (fun i t ↦ x i (r i t)) y l := by
+  obtain ⟨r, hr, hx⟩ := tendsto_iff_exists_orderIso.1 h
+  refine ⟨r, ?_, ?_⟩
+  · rw [EMetric.tendstoUniformly_iff]
+    intro ε hε
+    filter_upwards [hr.eventually_lt_const hε] with i hi t
+    simpa only [OrderIso.apply_symm_apply, id_eq] using
+      (le_iSup (fun s ↦ edist (r i s) s) ((r i).symm t)).trans_lt hi
+  · refine tendstoLocallyUniformly_of_forall_exists_nhds fun t ↦
+      ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t), ?_⟩
+    rw [EMetric.tendstoUniformlyOn_iff]
+    intro ε hε
+    filter_upwards [(hx (t + 1)).eventually_lt_const hε] with i hi s hs
+    rw [edist_comm]
+    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hi
 
 /-- If `x i ∘ m i → y` uniformly on bounded horizons, `y` is continuous at `s`, and `φ i` moves
 only times within `2 D i` of `s`, keeping them there, with `D i → 0`, then also
