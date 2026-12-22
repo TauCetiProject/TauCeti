@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Kronecker products of invertible matrices
@@ -77,12 +78,9 @@ matrices. -/
 theorem of_curry_kroneckerHom_smul (g : GL m R) (h : GL n R) (y : m × n → R) :
     of (Function.curry (kroneckerHom (g, h) • y)) =
       (g : Matrix m m R) * of (Function.curry y) * (h : Matrix n n R)ᵀ := by
-  -- By definition `y = vec (of (curry y))ᵀ`, and `of (curry (vec A)) = Aᵀ`.
-  have hy : vec (of (Function.curry y))ᵀ = y := rfl
-  have key := kronecker_mulVec_vec (h : Matrix n n R) (of (Function.curry y))ᵀ (g : Matrix m m R)
-  rw [hy, Matrix.mul_assoc, ← transpose_mul] at key
-  rw [Units.smul_def, smul_eq_mulVec, coe_kroneckerHom, key]
-  exact (transpose_mul _ _).trans (congrArg (· * _) (transpose_transpose _))
+  rw [Units.smul_def, smul_eq_mulVec, coe_kroneckerHom]
+  exact congrArg (fun v ↦ of (Function.curry v))
+    (kronecker_mulVec_uncurry (g : Matrix m m R) (of (Function.curry y)) (h : Matrix n n R))
 
 /-- The distributive action of a monoid `G` on `m × n → R` induced by a pair of matrix
 representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`. -/
