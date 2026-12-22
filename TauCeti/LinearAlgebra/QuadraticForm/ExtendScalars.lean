@@ -15,16 +15,18 @@ public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
-public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.FreeBaseChange
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
+import TauCeti.Logic.Function.Extend
 import TauCeti.RingTheory.MvPolynomial.DualNumber
 
 /-!
@@ -69,6 +71,10 @@ derived from this characterization. Anisotropy is not preserved in general: the 
 * `QuadraticForm.map_extendScalars`, `QuadraticForm.map_polar_extendScalars`: algebra
   homomorphisms carry values and polar pairings of the extension to `L` to those of the extension
   to their codomain.
+* `QuadraticForm.natDegree_extendScalars_le`, `QuadraticForm.natDegree_polar_extendScalars_le`:
+  over the polynomial ring `K[X]`, the value of the extension at a polynomial vector of degree at
+  most `D` has degree at most `2 D`, and the polar pairing of polynomial vectors of degrees at most
+  `D₁` and `D₂` has degree at most `D₁ + D₂`.
 * `QuadraticForm.algebraMap_comp_mem_radical_extendScalars`: the radical of `Q` lies in the radical
   of every extension.
 * `QuadraticForm.represents_extendScalars_of_apply_eq_zero_of_polarBilin_ne_zero`: over a field, a
@@ -120,7 +126,7 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct
+open scoped Polynomial TensorProduct
 
 open LinearMap (BilinForm)
 
@@ -309,20 +315,35 @@ theorem map_polar_extendScalars {M : Type*} [CommRing M] [Algebra K M]
     (Q : QuadraticForm K (ι → K)) (f : L →ₐ[K] M) (x y : ι → L) :
     f (polar (extendScalars L Q) x y) = polar (extendScalars M Q) (f ∘ x) (f ∘ y) := by
   have hadd : f ∘ (x + y) = f ∘ x + f ∘ y := funext fun i ↦ map_add f (x i) (y i)
-  rw [polar, polar, map_sub, map_sub, map_extendScalars, map_extendScalars, map_extendScalars,
-    hadd]
+  simp only [polar, map_sub, map_extendScalars, hadd]
+
+/-- The value of the extension of `Q` to the polynomial ring `K[X]` at a polynomial vector of
+degree at most `D` has degree at most `2 D`. -/
+theorem natDegree_extendScalars_le (Q : QuadraticForm K (ι → K)) {r : ι → K[X]} {D : ℕ}
+    (hr : ∀ i, (r i).natDegree ≤ D) : (extendScalars K[X] Q r).natDegree ≤ 2 * D := by
+  rw [extendScalars_apply_eq_aeval]
+  exact MvPolynomial.aeval_natDegree_le _ Q.totalDegree_toMvPolynomial_le r hr
+
+/-- The polar pairing of the extension of `Q` to the polynomial ring `K[X]` at polynomial vectors
+of degrees at most `D₁` and `D₂` has degree at most `D₁ + D₂`. -/
+theorem natDegree_polar_extendScalars_le (Q : QuadraticForm K (ι → K)) {x y : ι → K[X]}
+    {D₁ D₂ : ℕ} (hx : ∀ i, (x i).natDegree ≤ D₁) (hy : ∀ i, (y i).natDegree ≤ D₂) :
+    (polar (extendScalars K[X] Q) x y).natDegree ≤ D₁ + D₂ := by
+  rw [← polarBilin_apply_apply, ← Matrix.toBilin'_toMatrix' (polarBilin (extendScalars K[X] Q)),
+    toMatrix'_polarBilin_extendScalars]
+  exact Matrix.natDegree_toBilin'_map_le _ hx hy
 
 /-- A vector of the radical of `Q` lies in the radical of every extension of `Q`. -/
 theorem algebraMap_comp_mem_radical_extendScalars {Q : QuadraticForm K (ι → K)} {e : ι → K}
     (he : e ∈ Q.radical) : algebraMap K L ∘ e ∈ (extendScalars L Q).radical := by
-  have hpol : polarBilin (extendScalars L Q) (algebraMap K L ∘ e) = 0 := by
-    refine LinearMap.pi_ext fun i c ↦ ?_
-    have hsingle : (Pi.single i c : ι → L) = c • (algebraMap K L ∘ Pi.single i 1) := by
-      rw [← Pi.single_one_eq_algebraMap_comp K i, ← Pi.single_smul, smul_eq_mul, mul_one]
-    rw [LinearMap.zero_apply, polarBilin_apply_apply, hsingle, polar_smul_right,
-      polar_extendScalars_algebraMap_comp, ← polarBilin_apply_apply, he.2]
-    simp
-  exact ⟨by rw [extendScalars_apply_algebraMap_comp, he.1, map_zero], hpol⟩
+  obtain ⟨he0, hpe⟩ := mem_radical_iff.mp he
+  refine mem_radical_iff.mpr ⟨by rw [extendScalars_apply_algebraMap_comp, he0, map_zero],
+    LinearMap.pi_ext fun i c ↦ ?_⟩
+  have hsingle : (Pi.single i c : ι → L) = c • (algebraMap K L ∘ Pi.single i 1) := by
+    rw [← Pi.single_one_eq_algebraMap_comp K i, ← Pi.single_smul, smul_eq_mul, mul_one]
+  have hpol : polar Q e (Pi.single i 1) = 0 := by
+    rw [← polarBilin_apply_apply, hpe, LinearMap.zero_apply]
+  simp [hsingle, polar_extendScalars_algebraMap_comp, hpol]
 
 /-- Extension by zero along a map `s : κ → ι` commutes with extension of scalars: composing `Q`
 with extension by zero along `s` and then extending gives the extension of `Q` composed with
@@ -335,11 +356,9 @@ theorem extendScalars_comp_extendByZero (Q : QuadraticForm K (ι → K)) (s : κ
   have hext : Function.ExtendByZero.linearMap L L s (algebraMap K L ∘ v) =
       algebraMap K L ∘ Function.ExtendByZero.linearMap K K s v := by
     funext j
-    simp only [Function.ExtendByZero.linearMap_apply, Function.comp_apply,
-      Function.apply_extend (algebraMap K L) s 0 j]
-    congr 1
-    funext j
-    simp
+    rw [Function.ExtendByZero.linearMap_apply,
+      ← Function.comp_extend_zero (algebraMap K L) (map_zero _), Function.comp_apply,
+      Function.comp_apply, Function.ExtendByZero.linearMap_apply]
   rw [QuadraticMap.comp_apply, QuadraticMap.comp_apply, hext, extendScalars_apply_algebraMap_comp]
 
 /-- Extending scalars from `K` to itself does nothing. -/
@@ -604,17 +623,12 @@ every element of every commutative `K`-algebra after extension of scalars: if `b
 theorem represents_extendScalars_of_apply_eq_zero_of_polarBilin_ne_zero
     {Q : QuadraticForm K (ι → K)} {x : ι → K} (hx : Q x = 0) (hpx : polarBilin Q x ≠ 0)
     (L : Type*) [CommRing L] [Algebra K L] (c : L) : (extendScalars L Q).Represents c := by
-  obtain ⟨z, hz⟩ := DFunLike.ne_iff.mp hpx
-  rw [LinearMap.zero_apply, polarBilin_apply_apply] at hz
-  set y := (polar Q x z)⁻¹ • z
-  have hxy : polar Q x y = 1 := by rw [polar_smul_right, smul_eq_mul, inv_mul_cancel₀ hz]
-  set a := c - algebraMap K L (Q y)
-  refine (represents_iff _ _).mpr
-    (Set.mem_range.mpr ⟨a • (algebraMap K L ∘ x) + algebraMap K L ∘ y, ?_⟩)
-  rw [QuadraticMap.map_add (extendScalars L Q), QuadraticMap.map_smul, polar_smul_left,
-    extendScalars_apply_algebraMap_comp, extendScalars_apply_algebraMap_comp,
+  obtain ⟨y, hxy⟩ := LinearMap.surjective_iff_ne_zero.mpr hpx 1
+  rw [polarBilin_apply_apply] at hxy
+  refine (represents_iff _ _).mpr (Set.mem_range.mpr
+    ⟨(c - algebraMap K L (Q y)) • (algebraMap K L ∘ x) + algebraMap K L ∘ y, ?_⟩)
+  simp [QuadraticMap.map_add (extendScalars L Q), QuadraticMap.map_smul, polar_smul_left,
     polar_extendScalars_algebraMap_comp, hx, hxy]
-  simp [a]
 
 /-- Restricting `Q` to a coordinate hyperplane `x k = 0` along a vector `e` of the radical of `Q`
 with `e k ≠ 0` does not change the values of any extension of `Q`. -/
@@ -630,11 +644,10 @@ theorem extendScalars_apply_eq_comp_extendByZero {Q : QuadraticForm K (ι → K)
   have hext : Function.ExtendByZero.linearMap L L (Subtype.val (p := (· ≠ k))) (x' ∘ Subtype.val) =
       x' := by
     funext j
-    rw [Function.ExtendByZero.linearMap_apply]
-    by_cases hj : j = k
-    · subst hj
-      rw [hx', Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ a.property ha, Pi.zero_apply]
-    · exact Subtype.val_injective.extend_apply (g := x' ∘ Subtype.val) _ ⟨j, hj⟩
+    rw [Function.ExtendByZero.linearMap_apply, Function.extend_comp_eq_of_forall_notMem_range]
+    intro i hi
+    obtain rfl : i = k := by simpa using hi
+    rw [hx', Pi.zero_apply]
   have hx'_eq : x' = -(x k * algebraMap K L (e k)⁻¹) • (algebraMap K L ∘ e) + x := by
     rw [neg_smul, neg_add_eq_sub]
   rw [extendScalars_comp_extendByZero, QuadraticMap.comp_apply, hext, hx'_eq]

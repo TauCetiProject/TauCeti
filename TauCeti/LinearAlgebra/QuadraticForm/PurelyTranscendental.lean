@@ -36,9 +36,6 @@ polynomial `QuadraticMap.toMvPolynomial`.
   `QuadraticForm.anisotropic_extendScalars_ratFunc_iff`: the simp forms for the models
   `FractionRing (MvPolynomial σ K)` and, for a domain `K`, the field `RatFunc K`.
 
-* `Matrix.natDegree_toBilin'_map_le`: a bilinear form with constant coefficients, evaluated at
-  polynomial vectors of degrees at most `D₁` and `D₂`, has degree at most `D₁ + D₂`.
-
 ## References
 
 * R. Elman, N. Karpenko, A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
@@ -111,18 +108,5 @@ theorem anisotropic_extendScalars_fractionRing_mvPolynomial_iff {σ : Type*} :
 theorem anisotropic_extendScalars_ratFunc_iff [IsDomain K] :
     (extendScalars (RatFunc K) Q).Anisotropic ↔ Q.Anisotropic :=
   anisotropic_extendScalars_isFractionRing_polynomial_iff _
-
-open Polynomial in
-/-- A bilinear form with constant coefficients, evaluated at polynomial vectors of degrees at most
-`D₁` and `D₂`, has degree at most `D₁ + D₂`. -/
-theorem _root_.Matrix.natDegree_toBilin'_map_le {K : Type*} [CommRing K] (M : Matrix ι ι K)
-    {x y : ι → K[X]} {D₁ D₂ : ℕ}
-    (hx : ∀ i, (x i).natDegree ≤ D₁) (hy : ∀ i, (y i).natDegree ≤ D₂) :
-    (Matrix.toBilin' (M.map (algebraMap K K[X])) x y).natDegree ≤ D₁ + D₂ := by
-  rw [Matrix.toBilin'_apply]
-  refine natDegree_sum_le_of_forall_le _ _ fun i _ ↦ natDegree_sum_le_of_forall_le _ _ fun j _ ↦ ?_
-  refine (natDegree_mul_le).trans (add_le_add ((natDegree_mul_le).trans ?_) (hy j))
-  rw [Matrix.map_apply, algebraMap_eq, natDegree_C, add_zero]
-  exact hx i
 
 end QuadraticForm

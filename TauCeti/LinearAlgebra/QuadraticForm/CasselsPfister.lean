@@ -6,10 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.PurelyTranscendental
-public import TauCeti.LinearAlgebra.QuadraticForm.Representation
-import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.LinearAlgebra.QuadraticForm.Basis
-import Mathlib.RingTheory.Localization.Integer
 
 /-!
 # The Cassels–Pfister theorem
@@ -32,16 +28,17 @@ Clearing denominators, a value `h` over `K(t)` gives a polynomial vector `u` wit
 `Q(u) = f² h` for some nonzero `f ∈ K[t]`. For anisotropic `Q`, divide `u = f w + r` with every
 coordinate of `r` of degree less than that of `f`. If `r = 0` then `Q(w) = h`. Otherwise `Q(r)`
 is nonzero, because `Q` stays anisotropic over `K[t]`, and `Q(r) = f g` with `g ≠ 0` of smaller
-degree than `f`. Reflecting `u / f` in `r` gives the vector
+degree than `f`. Reflecting `u / f` in `r` and multiplying by `g` gives the vector
 `u' = (Q(w) - h) u + (2 f h - b_Q(u, w)) w` with `Q(u') = g² h`, and induction on the degree of
 the denominator applies. The pairing with a constant vector `s` is carried along: `b_Q(s, r)` is
 divisible by `f` and of smaller degree, hence zero.
 
 For isotropic `Q`, take a nonzero vector `e` with `Q(e) = 0`. Either `e` is outside the kernel of
 the polar form, and then `Q` contains a hyperbolic pair and represents every element of every
-`K`-algebra, or `e` lies in the radical of `Q` and has a nonzero coordinate `e k`. In the second
-case `Q(x) = Q(x - (x k / e k) e)`, so over every `K`-algebra `Q` has the same values as its
-restriction to the coordinate hyperplane `x k = 0`, and induction on the dimension applies.
+commutative `K`-algebra, or `e` lies in the radical of `Q` and has a nonzero coordinate `e k`. In
+the second case `Q(x) = Q(x - (x k / e k) e)`, so over every commutative `K`-algebra `Q` has the
+same values as its restriction to the coordinate hyperplane `x k = 0`, and induction on the
+dimension applies.
 
 ## Main results
 
@@ -70,27 +67,6 @@ open scoped Polynomial
 namespace QuadraticForm
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The value of the extension of `Q` at a polynomial vector of degree at most `D` has degree at
-most `2 D`. -/
-private theorem natDegree_extendScalars_le (Q : QuadraticForm K (ι → K)) {r : ι → K[X]} {D : ℕ}
-    (hr : ∀ i, (r i).natDegree ≤ D) : (extendScalars K[X] Q r).natDegree ≤ 2 * D := by
-  obtain ⟨B, rfl⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
-  rw [extendScalars_toQuadraticMap, LinearMap.BilinMap.toQuadraticMap_apply, two_mul]
-  exact Matrix.natDegree_toBilin'_map_le _ hr hr
-
-/-- The polar pairing of a constant vector with a polynomial vector of degree at most `D` has
-degree at most `D`. -/
-private theorem natDegree_polar_extendScalars_le (Q : QuadraticForm K (ι → K)) (s : ι → K)
-    {r : ι → K[X]} {D : ℕ} (hr : ∀ i, (r i).natDegree ≤ D) :
-    (polar (extendScalars K[X] Q) (algebraMap K K[X] ∘ s) r).natDegree ≤ D := by
-  have hs (i : ι) : ((algebraMap K K[X] ∘ s) i).natDegree ≤ 0 := by
-    rw [Function.comp_apply, algebraMap_eq, natDegree_C]
-  obtain ⟨B, rfl⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
-  rw [extendScalars_toQuadraticMap, LinearMap.BilinMap.polar_toQuadraticMap]
-  refine natDegree_add_le_of_degree_le ?_ ?_
-  · simpa only [zero_add] using Matrix.natDegree_toBilin'_map_le _ hs hr
-  · simpa only [add_zero] using Matrix.natDegree_toBilin'_map_le _ hr hs
 
 /-- One step of the Cassels–Pfister descent for anisotropic `Q`: if `Q(u) = f² h` and
 `b_Q(s, u) = f k` with `f ≠ 0`, then either `u / f` is already a polynomial vector with value `h`
@@ -130,8 +106,8 @@ private theorem exists_eq_or_exists_natDegree_lt {Q : QuadraticForm K (ι → K)
   set B := polar P u w
   set g := f * h - B + f * P w
   have hPr : P r = f * g := by
-    rw [hr_eq, sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add P, QuadraticMap.map_smul,
-      polar_smul_right, hu, smul_eq_mul, smul_eq_mul]
+    rw [hr_eq, sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add P]
+    simp only [QuadraticMap.map_smul, polar_smul_right, hu, smul_eq_mul]
     ring
   have hg : g ≠ 0 := fun hg0 ↦ hr (anisotropic_extendScalars_polynomial_iff.mpr hQ r
     (by rw [hPr, hg0, mul_zero]))
@@ -145,15 +121,15 @@ private theorem exists_eq_or_exists_natDegree_lt {Q : QuadraticForm K (ι → K)
       rw [hr_eq, polar_sub_right, polar_smul_right, hus, smul_eq_mul]
       ring
     by_contra hne
-    have h2 := natDegree_polar_extendScalars_le Q s hr_deg
+    have h2 := natDegree_polar_extendScalars_le Q (x := S) (D₁ := 0) (fun _ ↦ by simp [S]) hr_deg
     rw [h1, natDegree_mul hf (sub_ne_zero.mpr (Ne.symm hne))] at h2
     omega
   -- the reflection of `u / f` in `r`, scaled by `g`, has value `g² h` and pairing `g k`
   refine .inr ⟨g, hg, hg_deg, (P w - h) • u + (2 * f * h - B) • w, ?_, ?_⟩
-  · rw [QuadraticMap.map_add P, QuadraticMap.map_smul, QuadraticMap.map_smul, polar_smul_left,
-      polar_smul_right, hu, smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
+  · simp only [QuadraticMap.map_add P, QuadraticMap.map_smul, polar_smul_left, polar_smul_right,
+      hu, smul_eq_mul]
     ring
-  · rw [polar_add_right, polar_smul_right, polar_smul_right, hus, hSw, smul_eq_mul, smul_eq_mul]
+  · simp only [polar_add_right, polar_smul_right, hus, hSw, smul_eq_mul]
     ring
 
 /-- **The Cassels–Pfister descent with a fixed polar pairing** (Elman--Karpenko--Merkurjev,
@@ -189,7 +165,7 @@ theorem exists_extendScalars_polynomial_eq_of_eq_sq_mul (Q : QuadraticForm K (ι
   by_cases hpe : polarBilin Q e ≠ 0
   · exact Set.mem_range.mp ((represents_iff _ _).mp
       (represents_extendScalars_of_apply_eq_zero_of_polarBilin_ne_zero he hpe K[X] h))
-  have hrad : e ∈ Q.radical := ⟨he, not_not.mp hpe⟩
+  have hrad : e ∈ Q.radical := mem_radical_iff.mpr ⟨he, not_not.mp hpe⟩
   -- a nonzero coordinate `e k` of `e`
   obtain ⟨k, hk⟩ := Function.ne_iff.mp he0
   rw [Pi.zero_apply] at hk
