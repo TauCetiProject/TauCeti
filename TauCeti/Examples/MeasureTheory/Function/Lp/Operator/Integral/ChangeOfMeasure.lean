@@ -17,7 +17,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.ChangeO
   give `E₁₂`.
 * For the point mass at `0` and counting measure on two points, the isometry
   `U : L²(δ₀) → L²(count)` is not onto: `U U†` restricts a function to `{0}`
-  (`TauCeti.Examples.ChangeOfMeasure.coeFn_rnDerivL2Isometry_dirac_adjoint`).
+  (`TauCeti.Examples.ChangeOfMeasure.coeFn_rnDerivL2Isometry_dirac_apply_adjoint_apply`).
 * For the trivial σ-algebra on two points with counting measure, the compression of `E₀₀` to the
   constants has the constant kernel `1 / 4`
   (`TauCeti.Examples.ChangeOfMeasure.kernel_compression_bot`), the mean of the four entries.
@@ -95,12 +95,12 @@ theorem rnDeriv_dirac_count (x : Fin 2) :
 
 /-- **An isometry that is not unitary.** For the point mass at `0` and counting measure on two
 points, the projection `U U†` restricts a function to `{0}`. -/
-theorem coeFn_rnDerivL2Isometry_dirac_adjoint (f : Lp ℂ 2 (Measure.count : Measure (Fin 2)))
-    (x : Fin 2) :
+theorem coeFn_rnDerivL2Isometry_dirac_apply_adjoint_apply
+    (f : Lp ℂ 2 (Measure.count : Measure (Fin 2))) (x : Fin 2) :
     rnDerivL2Isometry ℂ dirac_absolutelyContinuous_count
       (((rnDerivL2Isometry ℂ dirac_absolutelyContinuous_count).toContinuousLinearMap†) f) x =
       if x = 0 then f 0 else 0 := by
-  rw [Measure.ae_count_iff.1 (coeFn_rnDerivL2Isometry_adjoint_apply ℂ
+  rw [Measure.ae_count_iff.1 (coeFn_rnDerivL2Isometry_apply_adjoint_apply ℂ
     dirac_absolutelyContinuous_count f) x]
   by_cases hx : x = 0 <;> simp [rnDeriv_dirac_count, hx]
 

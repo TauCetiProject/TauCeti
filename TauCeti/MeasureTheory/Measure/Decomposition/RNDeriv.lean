@@ -56,7 +56,10 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_smul`:
   `‖√(dν/dκ) • f‖_{L²(κ)} = ‖f‖_{L²(ν)}` for `ν ≪ κ`;
   `MeasureTheory.Measure.aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff` is the corresponding
-  statement for measurability. The real-valued cases have `mul` in place of `smul`.
+  statement for measurability and
+  `MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff` the one for membership in `L²`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp`: for `ν ≪ κ`, what holds
+  `ν`-almost everywhere holds `κ`-almost everywhere on the set where `dν/dκ ≠ 0`.
 * `MeasureTheory.Measure.integrable_sqrt_toReal_rnDeriv_mul`: `√(dμ/dκ · dν/dκ)` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
@@ -202,6 +205,31 @@ theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesg
     (withDensity_rnDeriv_le ν μ).absolutelyContinuous
   filter_upwards [h] with x hx using hx.ne'
 
+/-- For `ν ≪ κ`, a property that holds `ν`-almost everywhere holds at `κ`-almost every point where
+the density `dν/dκ` does not vanish. -/
+theorem AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp {ν κ : Measure α}
+    [HaveLebesgueDecomposition ν κ] (hνκ : ν ≪ κ) {P : α → Prop} (hP : ∀ᵐ x ∂ν, P x) :
+    ∀ᵐ x ∂κ, ν.rnDeriv κ x ≠ 0 → P x := by
+  rwa [← ae_withDensity_iff (measurable_rnDeriv ν κ), withDensity_rnDeriv_eq _ _ hνκ]
+
+/-- For σ-finite `ν`, the square root of the real density `dν/dκ` vanishes `κ`-almost everywhere
+exactly where the density does. -/
+theorem ae_sqrt_toReal_rnDeriv_eq_zero_iff (ν κ : Measure α) [SigmaFinite ν] :
+    ∀ᵐ x ∂κ, √(ν.rnDeriv κ x).toReal = 0 ↔ ν.rnDeriv κ x = 0 := by
+  filter_upwards [rnDeriv_lt_top ν κ] with x hx
+  rw [Real.sqrt_eq_zero ENNReal.toReal_nonneg, ENNReal.toReal_eq_zero_iff, or_iff_left hx.ne]
+
+/-- For `ν ≪ κ`, multiplication by `√(dν/dκ)` takes functions that agree `ν`-almost everywhere to
+functions that agree `κ`-almost everywhere. -/
+theorem AbsolutelyContinuous.sqrt_toReal_rnDeriv_smul_ae_eq {E : Type*} [Zero E]
+    [SMulWithZero ℝ E] {ν κ : Measure α} [HaveLebesgueDecomposition ν κ] (hνκ : ν ≪ κ)
+    {f g : α → E} (hfg : f =ᵐ[ν] g) :
+    (fun x ↦ √(ν.rnDeriv κ x).toReal • f x) =ᵐ[κ] fun x ↦ √(ν.rnDeriv κ x).toReal • g x := by
+  filter_upwards [hνκ.ae_rnDeriv_ne_zero_imp hfg] with x hx
+  by_cases h0 : ν.rnDeriv κ x = 0
+  · simp [h0]
+  · rw [hx h0]
+
 /-- For `ν ≪ κ`, a function `f` is `ν`-almost everywhere strongly measurable exactly when
 `√(dν/dκ) • f` is `κ`-almost everywhere strongly measurable. -/
 theorem aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff {E : Type*} [NormedAddCommGroup E]
@@ -251,19 +279,13 @@ theorem eLpNorm_sqrt_toReal_rnDeriv_smul {E : Type*} [NormedAddCommGroup E] [Nor
   · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
       (mt (aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff hνκ).mp hf)]
 
-/-- The real-valued case of
-`MeasureTheory.Measure.aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff`. -/
-theorem aestronglyMeasurable_sqrt_toReal_rnDeriv_mul_iff {ν κ : Measure α} [SigmaFinite ν]
-    [HaveLebesgueDecomposition ν κ] (hνκ : ν ≪ κ) {f : α → ℝ} :
-    AEStronglyMeasurable (fun x ↦ √(ν.rnDeriv κ x).toReal * f x) κ ↔
-      AEStronglyMeasurable f ν :=
-  aestronglyMeasurable_sqrt_toReal_rnDeriv_smul_iff hνκ
-
-/-- The real-valued case of `MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_smul`. -/
-theorem eLpNorm_sqrt_toReal_rnDeriv_mul {ν κ : Measure α} [SigmaFinite ν]
-    [HaveLebesgueDecomposition ν κ] (hνκ : ν ≪ κ) (f : α → ℝ) :
-    eLpNorm (fun x ↦ √(ν.rnDeriv κ x).toReal * f x) 2 κ = eLpNorm f 2 ν :=
-  eLpNorm_sqrt_toReal_rnDeriv_smul hνκ f
+/-- For `ν ≪ κ`, a function `f` is in `L²(ν)` exactly when `√(dν/dκ) • f` is in `L²(κ)`. -/
+theorem memLp_two_sqrt_toReal_rnDeriv_smul_iff {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ν κ : Measure α} [SigmaFinite ν] [HaveLebesgueDecomposition ν κ]
+    (hνκ : ν ≪ κ) {f : α → E} :
+    MemLp (fun x ↦ √(ν.rnDeriv κ x).toReal • f x) 2 κ ↔ MemLp f 2 ν := by
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_sqrt_toReal_rnDeriv_smul hνκ]
 
 /-- For `μ ≪ ν`, the `μ`-mass of a measurable set `A` is at most `C ν(A)` plus the `μ`-mass of
 the set where `dμ/dν > C`. -/

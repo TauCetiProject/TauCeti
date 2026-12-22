@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
-public import TauCeti.MeasureTheory.Function.ConditionalExpectation.TrimInclusion
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Trim.Inclusion
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Unitary
 public import TauCeti.MeasureTheory.Function.RnDerivL2Isometry
 import TauCeti.Analysis.InnerProductSpace.L2.Product
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Trim
 
@@ -120,8 +121,8 @@ private theorem rnDerivL2Isometry_prodMul_star (h₁ : ν₁ ≪ μ₁) (h₂ : 
   have hstar : star g =ᵐ[ν₂] fun y ↦ star (g y) := Lp.coeFn_star g
   refine Lp.ext ?_
   filter_upwards [coeFn_rnDerivL2Isometry 𝕜 (h₁.prod h₂) (prodMul f (star g)),
-    ae_rnDeriv_ne_zero_imp (h₁.prod h₂) (coeFn_prodMul f (star g)),
-    ae_rnDeriv_ne_zero_imp (h₁.prod h₂) (Measure.quasiMeasurePreserving_snd.ae hstar),
+    (h₁.prod h₂).ae_rnDeriv_ne_zero_imp (coeFn_prodMul f (star g)),
+    (h₁.prod h₂).ae_rnDeriv_ne_zero_imp (Measure.quasiMeasurePreserving_snd.ae hstar),
     Measure.rnDeriv_prod_ae_eq h₁ h₂,
     coeFn_prodMul (rnDerivL2Isometry 𝕜 h₁ f) (star (rnDerivL2Isometry 𝕜 h₂ g)),
     Measure.quasiMeasurePreserving_fst.ae (coeFn_rnDerivL2Isometry 𝕜 h₁ f),
@@ -207,7 +208,7 @@ theorem kernel_compCompₗ_adjoint_compMeasurePreservingₗᵢ
   rw [kernel_compCompₗ_adjoint_left
     (T := (compMeasurePreservingₗᵢ 𝕜 (Prod.map φ ψ) (hφ.prod hψ)).toContinuousLinearMap)
     (compMeasurePreservingₗᵢ_prodMul_star hφ hψ),
-    ← compMeasurePreservingₗᵢ_adjoint_apply (hφ.prod hψ)
+    ← compMeasurePreservingₗᵢ_apply_adjoint_apply (hφ.prod hψ)
       (by rw [hm₁φ, hm₂ψ]; exact (MeasurableSpace.comap_prodMap _ _).symm)]
   exact (coeFn_compMeasurePreserving _ (hφ.prod hψ)).symm
 

@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.MeasureTheory.Function.Lp.CastMeasure
+import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
@@ -17,17 +19,12 @@ Let `ν ≪ μ` with `ν` σ-finite, and let `h = dν/dμ` be the density. Multi
 linear isometry `U : L²(ν; E) → L²(μ; E)` (`TauCeti.rnDerivL2Isometry`). Its adjoint divides by `√h`
 on the set where `h ≠ 0`, which carries `ν` (`TauCeti.coeFn_adjoint_rnDerivL2Isometry`), and
 `U U†` is multiplication by the indicator of that set
-(`TauCeti.coeFn_rnDerivL2Isometry_adjoint_apply`). So `U` is unitary as soon as `μ ≪ ν` as well
-(`TauCeti.rnDerivL2IsometryEquiv`).
-
-`TauCeti.weightL2Isometry` is the corresponding equivalence for a measure presented as
-`μ.withDensity w` with `w > 0` almost everywhere. Here the density may vanish, so that the range
-may be a proper subspace.
+(`TauCeti.coeFn_rnDerivL2Isometry_apply_adjoint_apply`). The density may vanish, so the range may
+be a proper subspace. If `μ ≪ ν` as well, `U` is unitary (`TauCeti.rnDerivL2IsometryEquiv`): it is
+the equivalence `TauCeti.weightL2Isometry` for the weight `h`, which is then positive.
 
 ## Main declarations
 
-* `TauCeti.ae_rnDeriv_ne_zero_imp`: what holds `ν`-almost everywhere holds `μ`-almost everywhere
-  on the set where `dν/dμ ≠ 0`.
 * `TauCeti.rnDerivL2Isometry`: the isometry `g ↦ √(dν/dμ) g`.
 * `TauCeti.rnDerivL2IsometryEquiv`: the same map as a linear isometric equivalence for mutually
   absolutely continuous measures.
@@ -45,58 +42,67 @@ namespace TauCeti
 section Isometry
 
 variable {α E : Type*} {mα : MeasurableSpace α} {μ ν : Measure α}
-
-/-- If `ν ≪ μ`, a property that holds `ν`-almost everywhere holds at `μ`-almost every point where
-the density `dν/dμ` does not vanish. -/
-theorem ae_rnDeriv_ne_zero_imp [ν.HaveLebesgueDecomposition μ] (h : ν ≪ μ) {P : α → Prop}
-    (hP : ∀ᵐ x ∂ν, P x) : ∀ᵐ x ∂μ, ν.rnDeriv μ x ≠ 0 → P x := by
-  rw [← ae_withDensity_iff (Measure.measurable_rnDeriv ν μ), Measure.withDensity_rnDeriv_eq _ _ h]
-  exact hP
-
-variable [SigmaFinite ν] [ν.HaveLebesgueDecomposition μ]
-
-omit [ν.HaveLebesgueDecomposition μ] in
-/-- The density `dν/dμ` is nonzero exactly where its square root is. -/
-private theorem ae_sqrt_rnDeriv_ne_zero_iff :
-    ∀ᵐ x ∂μ, √(ν.rnDeriv μ x).toReal ≠ 0 ↔ ν.rnDeriv μ x ≠ 0 := by
-  filter_upwards [Measure.rnDeriv_lt_top ν μ] with x hx
-  rw [Real.sqrt_ne_zero ENNReal.toReal_nonneg, ENNReal.toReal_ne_zero]
-  exact and_iff_left hx.ne
-
-variable [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-private theorem memLp_sqrt_rnDeriv_smul (h : ν ≪ μ) (g : Lp E 2 ν) :
-    MemLp (fun x ↦ √(ν.rnDeriv μ x).toReal • g x) 2 μ := by
-  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, Measure.eLpNorm_sqrt_toReal_rnDeriv_smul h]
-  exact Lp.eLpNorm_lt_top g
+  [SigmaFinite ν] [ν.HaveLebesgueDecomposition μ] [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
 
 /-- **The isometry of an absolutely continuous measure.** For `ν ≪ μ`, multiplication by the
 square root of the density `dν/dμ` is a linear isometry `L²(ν; E) → L²(μ; E)`. -/
 def rnDerivL2Isometry (h : ν ≪ μ) : Lp E 2 ν →ₗᵢ[𝕜] Lp E 2 μ where
-  toFun g := (memLp_sqrt_rnDeriv_smul h g).toLp _
+  toFun g := ((Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff h).2 (Lp.memLp g)).toLp _
   map_add' f g := by
     rw [← MemLp.toLp_add, MemLp.toLp_eq_toLp_iff]
-    filter_upwards [ae_rnDeriv_ne_zero_imp h (Lp.coeFn_add f g),
-      ae_sqrt_rnDeriv_ne_zero_iff (ν := ν)] with x hx hx0
-    by_cases h0 : √(ν.rnDeriv μ x).toReal = 0
-    · simp [h0]
-    · rw [hx (hx0.1 h0), Pi.add_apply, Pi.add_apply, smul_add]
+    refine (h.sqrt_toReal_rnDeriv_smul_ae_eq (Lp.coeFn_add f g)).trans (.of_forall fun x ↦ ?_)
+    simp only [Pi.add_apply, smul_add]
   map_smul' c g := by
     rw [RingHom.id_apply, ← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff]
-    filter_upwards [ae_rnDeriv_ne_zero_imp h (Lp.coeFn_smul c g),
-      ae_sqrt_rnDeriv_ne_zero_iff (ν := ν)] with x hx hx0
-    by_cases h0 : √(ν.rnDeriv μ x).toReal = 0
-    · simp [h0]
-    · rw [hx (hx0.1 h0), Pi.smul_apply, Pi.smul_apply, smul_comm]
-  norm_map' g := (Lp.norm_toLp _ (memLp_sqrt_rnDeriv_smul h g)).trans <| by
-    rw [Lp.norm_def, Measure.eLpNorm_sqrt_toReal_rnDeriv_smul h]
+    refine (h.sqrt_toReal_rnDeriv_smul_ae_eq (Lp.coeFn_smul c g)).trans (.of_forall fun x ↦ ?_)
+    simp only [Pi.smul_apply, smul_comm c]
+  norm_map' g :=
+    (Lp.norm_toLp _ ((Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff h).2 (Lp.memLp g))).trans <| by
+      rw [Lp.norm_def, Measure.eLpNorm_sqrt_toReal_rnDeriv_smul h]
 
 /-- The isometry `L²(ν; E) → L²(μ; E)` is multiplication by `√(dν/dμ)`. -/
 theorem coeFn_rnDerivL2Isometry (h : ν ≪ μ) (g : Lp E 2 ν) :
     rnDerivL2Isometry 𝕜 h g =ᵐ[μ] fun x ↦ √(ν.rnDeriv μ x).toReal • g x :=
-  MemLp.coeFn_toLp (memLp_sqrt_rnDeriv_smul h g)
+  MemLp.coeFn_toLp _
+
+section Equiv
+
+variable [SigmaFinite μ]
+
+/-- **The unitary of two equivalent measures.** For σ-finite `ν ≪ μ` with `μ ≪ ν`, multiplication
+by `√(dν/dμ)` is a linear isometric equivalence `L²(ν; E) ≃ L²(μ; E)`. It is
+`TauCeti.weightL2Isometry` for the weight `dν/dμ`. -/
+def rnDerivL2IsometryEquiv (h : ν ≪ μ) (h' : μ ≪ ν) : Lp E 2 ν ≃ₗᵢ[𝕜] Lp E 2 μ :=
+  (castLpₗᵢ ((Measure.withDensity_rnDeriv_eq ν μ h).symm.trans
+      (withDensity_congr_ae (Measure.ofReal_toReal_rnDeriv ν μ).symm))).trans
+    (weightL2Isometry 𝕜 μ (fun x ↦ (ν.rnDeriv μ x).toReal)
+      (by filter_upwards [Measure.rnDeriv_pos' h', Measure.rnDeriv_lt_top ν μ] with x hx hx'
+          exact ENNReal.toReal_pos hx.ne' hx'.ne)
+      (Measure.measurable_rnDeriv ν μ).ennreal_toReal.aemeasurable)
+
+/-- As a map, the unitary of two equivalent measures is `TauCeti.rnDerivL2Isometry`. -/
+@[simp]
+theorem rnDerivL2IsometryEquiv_apply (h : ν ≪ μ) (h' : μ ≪ ν) (g : Lp E 2 ν) :
+    rnDerivL2IsometryEquiv 𝕜 h h' g = rnDerivL2Isometry 𝕜 h g := by
+  refine Lp.ext ?_
+  rw [rnDerivL2IsometryEquiv, LinearIsometryEquiv.trans_apply]
+  filter_upwards [coeFn_weightL2Isometry 𝕜 μ (fun x ↦ (ν.rnDeriv μ x).toReal) _ _ _,
+    coeFn_rnDerivL2Isometry 𝕜 h g] with x hx hx'
+  rw [hx, hx', coeFn_castLpₗᵢ]
+
+/-- The inverse of the unitary of two equivalent measures divides by `√(dν/dμ)`. -/
+theorem coeFn_rnDerivL2IsometryEquiv_symm (h : ν ≪ μ) (h' : μ ≪ ν) (f : Lp E 2 μ) :
+    (rnDerivL2IsometryEquiv 𝕜 h h').symm f =ᵐ[μ]
+      fun x ↦ (√(ν.rnDeriv μ x).toReal)⁻¹ • f x := by
+  rw [rnDerivL2IsometryEquiv, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply,
+    castLpₗᵢ_symm]
+  filter_upwards [coeFn_weightL2Isometry_symm 𝕜 μ (fun x ↦ (ν.rnDeriv μ x).toReal) _ _ f]
+    with x hx
+  rw [coeFn_castLpₗᵢ, hx]
+
+end Equiv
 
 end Isometry
 
@@ -113,22 +119,15 @@ private theorem exists_rnDerivL2Isometry_eq_indicator (h : ν ≪ μ) (f : Lp E 
       rnDerivL2Isometry 𝕜 h g =ᵐ[μ] {x | ν.rnDeriv μ x ≠ 0}.indicator f := by
   have hind : (fun x ↦ √(ν.rnDeriv μ x).toReal • (√(ν.rnDeriv μ x).toReal)⁻¹ • f x) =ᵐ[μ]
       {x | ν.rnDeriv μ x ≠ 0}.indicator f := by
-    filter_upwards [ae_sqrt_rnDeriv_ne_zero_iff (ν := ν) (μ := μ)] with x hx
+    filter_upwards [Measure.ae_sqrt_toReal_rnDeriv_eq_zero_iff ν μ] with x hx
     by_cases h0 : ν.rnDeriv μ x = 0
     · simp [h0]
-    · rw [Set.indicator_of_mem (by exact h0), smul_inv_smul₀ (hx.2 h0)]
-  have hmem : MemLp (fun x ↦ (√(ν.rnDeriv μ x).toReal)⁻¹ • f x) 2 ν := by
-    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
-      ← Measure.eLpNorm_sqrt_toReal_rnDeriv_smul h, eLpNorm_congr_ae hind]
-    exact ((Lp.memLp f).indicator
-      (Measure.measurable_rnDeriv ν μ
-        (measurableSet_singleton 0).compl).nullMeasurableSet).eLpNorm_lt_top
-  refine ⟨hmem.toLp _, hmem.coeFn_toLp, (coeFn_rnDerivL2Isometry 𝕜 h _).trans (.trans ?_ hind)⟩
-  filter_upwards [ae_rnDeriv_ne_zero_imp h hmem.coeFn_toLp,
-    ae_sqrt_rnDeriv_ne_zero_iff (ν := ν)] with x hx hx0
-  by_cases h0 : √(ν.rnDeriv μ x).toReal = 0
-  · simp [h0]
-  · rw [hx (hx0.1 h0)]
+    · rw [Set.indicator_of_mem (by exact h0), smul_inv_smul₀ (mt hx.1 h0)]
+  have hmem : MemLp (fun x ↦ (√(ν.rnDeriv μ x).toReal)⁻¹ • f x) 2 ν :=
+    (Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff h).1 <| .ae_eq hind.symm <|
+      (Lp.memLp f).indicator (Measure.measurable_rnDeriv ν μ (measurableSet_singleton 0).compl)
+  exact ⟨hmem.toLp _, hmem.coeFn_toLp, (coeFn_rnDerivL2Isometry 𝕜 h _).trans <|
+    (h.sqrt_toReal_rnDeriv_smul_ae_eq hmem.coeFn_toLp).trans hind⟩
 
 /-- For `f ∈ L²(μ)`, the vector `f` minus its restriction to `{dν/dμ ≠ 0}` is orthogonal to the
 range of the isometry. -/
@@ -156,31 +155,13 @@ theorem coeFn_adjoint_rnDerivL2Isometry (h : ν ≪ μ) (f : Lp E 2 μ) :
 
 /-- **The range projection.** For `U = rnDerivL2Isometry 𝕜 h`, the projection `U U†` is
 multiplication by the indicator of the set where `dν/dμ` does not vanish. -/
-theorem coeFn_rnDerivL2Isometry_adjoint_apply (h : ν ≪ μ) (f : Lp E 2 μ) :
+theorem coeFn_rnDerivL2Isometry_apply_adjoint_apply (h : ν ≪ μ) (f : Lp E 2 μ) :
     rnDerivL2Isometry 𝕜 h
         (ContinuousLinearMap.adjoint (rnDerivL2Isometry 𝕜 h).toContinuousLinearMap f) =ᵐ[μ]
       {x | ν.rnDeriv μ x ≠ 0}.indicator f := by
   obtain ⟨g, -, hgf⟩ := exists_rnDerivL2Isometry_eq_indicator 𝕜 h f
   rw [adjoint_rnDerivL2Isometry_eq 𝕜 h hgf]
   exact hgf
-
-/-- For mutually absolutely continuous measures the isometry is onto. -/
-theorem rnDerivL2Isometry_surjective [SigmaFinite μ] (h : ν ≪ μ) (h' : μ ≪ ν) :
-    Function.Surjective (rnDerivL2Isometry (E := E) 𝕜 h) := fun f ↦
-  ⟨_, Lp.ext <| (coeFn_rnDerivL2Isometry_adjoint_apply 𝕜 h f).trans <| by
-    filter_upwards [Measure.rnDeriv_pos' h'] with x hx
-    exact Set.indicator_of_mem hx.ne' _⟩
-
-/-- **The unitary of two equivalent measures.** For σ-finite `ν ≪ μ` with `μ ≪ ν`, multiplication
-by `√(dν/dμ)` is a linear isometric equivalence `L²(ν; E) ≃ L²(μ; E)`. -/
-def rnDerivL2IsometryEquiv [SigmaFinite μ] (h : ν ≪ μ) (h' : μ ≪ ν) :
-    Lp E 2 ν ≃ₗᵢ[𝕜] Lp E 2 μ :=
-  .ofSurjective (rnDerivL2Isometry 𝕜 h) (rnDerivL2Isometry_surjective 𝕜 h h')
-
-@[simp]
-theorem rnDerivL2IsometryEquiv_apply [SigmaFinite μ] (h : ν ≪ μ) (h' : μ ≪ ν) (g : Lp E 2 ν) :
-    rnDerivL2IsometryEquiv 𝕜 h h' g = rnDerivL2Isometry 𝕜 h g := by
-  rw [rnDerivL2IsometryEquiv, LinearIsometryEquiv.coe_ofSurjective]
 
 end Adjoint
 
