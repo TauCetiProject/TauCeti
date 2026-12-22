@@ -73,6 +73,9 @@ projection `diag(1, 0)` in a basis adapted to the two.
   idempotent matrix of trace `k` has rank `k`.
 * `Matrix.IsIdempotentElem.trace_eq_zero_iff`: over a domain of characteristic zero, an
   idempotent matrix has trace zero if and only if it is zero.
+* `Matrix.IsIdempotentElem.eq_of_mul_eq_of_rank_le`: over a local domain of characteristic
+  zero, an idempotent matrix absorbing an idempotent matrix of at least its rank on both sides
+  equals it.
 * `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ` of a finite
   free module, `2 rank ker (1 + σ) = rank M - tr σ` in `R`, applying the above to `f = 1 + σ`,
   whose square is `2 f`.
@@ -402,5 +405,22 @@ theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing
   rw [trace_mulVecLin_eq, htr, one_mul, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero,
     LinearMap.range_eq_bot] at h
   rw [h, mulVecLin_zero]
+
+/-- Over a local domain of characteristic zero, an idempotent matrix `e` that absorbs an
+idempotent matrix `f` on both sides, `e * f = f = f * e`, and has rank at most that of `f` equals
+`f`: the difference `e - f` is idempotent of rank `rank e - rank f`. -/
+theorem IsIdempotentElem.eq_of_mul_eq_of_rank_le {ι A : Type*} [Fintype ι] [CommRing A]
+    [IsLocalRing A] [IsDomain A] [CharZero A] {e f : Matrix ι ι A} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) (hef : e * f = f) (hfe : f * e = f) (hrank : e.rank ≤ f.rank) :
+    e = f := by
+  have hd : IsIdempotentElem (e - f) := hf.sub he hfe hef
+  have htr : ((e - f).rank : A) + f.rank = e.rank := by
+    rw [← IsIdempotentElem.trace_eq_rank hd, ← IsIdempotentElem.trace_eq_rank hf,
+      ← IsIdempotentElem.trace_eq_rank he, trace_sub, sub_add_cancel]
+  have h0 : (e - f).rank = 0 := by
+    have : (e - f).rank + f.rank = e.rank := by exact_mod_cast htr
+    omega
+  rw [← sub_eq_zero, ← IsIdempotentElem.trace_eq_zero_iff hd, IsIdempotentElem.trace_eq_rank hd,
+    h0, Nat.cast_zero]
 
 end Matrix
