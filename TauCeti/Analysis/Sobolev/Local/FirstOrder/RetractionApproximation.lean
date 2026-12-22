@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.Local.MeanOscillation
-import TauCeti.Analysis.Sobolev.Mollification.Basic
+import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -152,8 +152,6 @@ private theorem MemW1pLoc.exists_seq_mollification [FiniteDimensional ℝ F] {p 
     (memLp_indicator_iff_restrict hVo.measurableSet.nullMeasurableSet).2 huV
   have hW : MemLp (V.indicator Du) p μ :=
     (memLp_indicator_iff_restrict hVo.measurableSet.nullMeasurableSet).2 hDuV
-  have hwW : HasWeakFDerivOn μ ⟨V, hVo⟩ (V.indicator u) (V.indicator Du) :=
-    (hDu.mono (show (⟨V, hVo⟩ : Opens E) ≤ Ω from subset_closure.trans hVΩ)).indicator
   set φ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking hδ
   have hφ : ∀ j, (φ j).rOut ≤ 2 * (φ j).rIn := fun j =>
     (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hδ j).le
@@ -169,10 +167,11 @@ private theorem MemW1pLoc.exists_seq_mollification [FiniteDimensional ℝ F] {p 
       (hw.locallyIntegrable hp1)
   · exact (φ j).hasCompactSupport_normed.continuous_convolution_left _ (φ j).continuous_normed
       (hW.locallyIntegrable hp1)
-  · refine hwW.fderiv_convolution_left (hw.locallyIntegrable hp1) (hW.locallyIntegrable hp1) _
-      (φ j).contDiff_normed (φ j).hasCompactSupport_normed x fun y hy => hball j x hx ?_
-    rw [(φ j).tsupport_normed_eq, mem_closedBall, dist_zero_right] at hy
-    rwa [mem_closedBall, dist_eq_norm, sub_sub_cancel_left, norm_neg]
+  · -- The derivative of the mollification is the mollified weak derivative.
+    have hDuV' : HasWeakFDerivOn μ ⟨V, hVo⟩ u Du :=
+      hDu.mono (show (⟨V, hVo⟩ : Opens E) ≤ Ω from subset_closure.trans hVΩ)
+    simpa only [convolution_flip, Opens.coe_mk] using
+      hDuV'.fderiv_indicator_convolution_normed huV hDuV hp1 hp1 (φ j) x (hball j x hx)
   · refine (tendsto_eLpNorm_normed_convolution_sub_restrict hp (phi := φ) hr0 hδ
       (hw.restrict _)).congr fun j => eLpNorm_congr_ae ?_
     filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx

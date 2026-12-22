@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Compositions of operator fields in `Lᵖ`
@@ -25,7 +26,9 @@ if `A_j → A` in `L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B �
 `A_j B_j - A B = A_j (B_j - B) + (A_j - A) B`.
 This holds for every exponent `p`, including `p = ∞`. For `p < ∞` the convergence of `A_j` in `L^∞`
 can be replaced by convergence almost everywhere with a uniform bound
-(`TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp_of_ae_tendsto`), by dominated convergence.
+(`TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp_of_ae_tendsto`), by dominated convergence. For
+`p = 1` in integral form, over seminormed spaces and without measurability of `B_j`, see
+`TauCeti.tendsto_lintegral_enorm_clm_comp_sub`.
 
 A finite sum `x ↦ ∑ j, Ψ j ∘ H j x` of compositions of fields `H j ∈ Lᵖ` with fixed operators
 `Ψ j` lies in `Lᵖ` (`TauCeti.memLp_sum_clm_comp`), and so does a single composition
@@ -55,16 +58,6 @@ theorem eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm {A : X → F →L[𝕜] G} {
     eLpNorm_le_eLpNorm_top_mul_eLpNorm p (fun (a : F →L[𝕜] G) (b : E →L[𝕜] F) ↦ a.comp b) 1
       (ContinuousLinearMap.compL 𝕜 E F G).continuous₂ hA
       (Eventually.of_forall fun x ↦ by simpa using (A x).opNNNorm_comp_le (B x))
-
-/-- If `f j → 0` and `g j → 0` in `Lᵖ`, then `f j + g j → 0` in `Lᵖ`. -/
-private theorem tendsto_eLpNorm_add_of_tendsto {H : Type*} [NormedAddCommGroup H]
-    {f g : ι → X → H} (hf : Tendsto (fun j ↦ eLpNorm (f j) p ν) l (𝓝 0))
-    (hg : Tendsto (fun j ↦ eLpNorm (g j) p ν) l (𝓝 0)) :
-    Tendsto (fun j ↦ eLpNorm (f j + g j) p ν) l (𝓝 0) := by
-  have h := ENNReal.Tendsto.const_mul (hf.add hg) (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
-  rw [add_zero, mul_zero] at h
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
-    fun _ ↦ eLpNorm_add_le' p
 
 /-- **Products of operator fields converge in `Lᵖ`.** If `A_j → A` in `L^∞` with `A ∈ L^∞`, and
 `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then `A_j ∘ B_j → A ∘ B` in `Lᵖ`. -/
