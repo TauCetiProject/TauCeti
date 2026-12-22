@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Minuscule
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
--- The finite certificates evaluate the coroot tables.
-import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E6.Basic
-import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.Basic
+import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Bounds
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E6.HighestRoot
+-- The finite certificate evaluates the coroot table.
 import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Basic
 
 /-!
@@ -16,22 +18,8 @@ import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Basic
 
 A fundamental weight `ωₖ` of a root system is **minuscule** if it pairs with every coroot to `-1`,
 `0` or `1`, that is, if the coefficient of `αₖ^∨` in every coroot is `-1`, `0` or `1`. This file
-determines the minuscule fundamental weights of every Dynkin type. In the Bourbaki numbering
-`1, …, n` they are
-
-* every `ωₖ` in type `Aₙ`,
-* `ωₙ` in type `Bₙ`, the weight of the spin representation,
-* `ω₁` in type `Cₙ`, the weight of the vector representation,
-* `ω₁`, `ωₙ₋₁` and `ωₙ` in type `Dₙ`,
-* `ω₁` and `ω₆` in type `E₆`, and `ω₇` in type `E₇`,
-
-and there are none in types `E₈`, `F₄` and `G₂`. The nodes are those of
-`TauCeti.DynkinType.cartanMatrix`, numbered from `0`; the numbering of Mathlib's `CartanMatrix.D n`
-is the reverse of Bourbaki's.
-
-## Main definitions
-
-* `TauCeti.DynkinType.IsMinuscule`: the nodes whose fundamental weight is minuscule, by type.
+shows that the minuscule fundamental weights of every Dynkin type are those of the nodes listed in
+`TauCeti.DynkinType.IsMinuscule`.
 
 ## Main results
 
@@ -48,56 +36,29 @@ public section
 
 namespace TauCeti.DynkinType
 
-/-- The **nodes of a Dynkin type whose fundamental weight is minuscule**, in the numbering of
-`TauCeti.DynkinType.cartanMatrix`: see `TauCeti.DynkinType.isMinuscule_iff`. -/
-def IsMinuscule : (t : DynkinType) → Fin t.rank → Prop
-  | .A _, _ => True
-  | .B n, k => (k : ℕ) + 1 = n
-  | .C _, k => (k : ℕ) = 0
-  | .D n, k => (k : ℕ) ≤ 1 ∨ (k : ℕ) + 1 = n
-  | .E6, k => (k : ℕ) = 0 ∨ (k : ℕ) = 5
-  | .E7, k => (k : ℕ) = 6
-  | .E8, _ | .F4, _ | .G2, _ => False
-
-instance (t : DynkinType) (k : Fin t.rank) : Decidable (t.IsMinuscule k) :=
-  match t with
-  | .A _ => inferInstanceAs (Decidable True)
-  | .B n => inferInstanceAs (Decidable ((k : ℕ) + 1 = n))
-  | .C _ => inferInstanceAs (Decidable ((k : ℕ) = 0))
-  | .D n => inferInstanceAs (Decidable ((k : ℕ) ≤ 1 ∨ (k : ℕ) + 1 = n))
-  | .E6 => inferInstanceAs (Decidable ((k : ℕ) = 0 ∨ (k : ℕ) = 5))
-  | .E7 => inferInstanceAs (Decidable ((k : ℕ) = 6))
-  | .E8 | .F4 | .G2 => inferInstanceAs (Decidable False)
-
-@[simp] theorem isMinuscule_A {n : ℕ} (k : Fin n) : (A n).IsMinuscule k := trivial
-
-@[simp] theorem isMinuscule_B_iff {n : ℕ} {k : Fin n} :
-    (B n).IsMinuscule k ↔ (k : ℕ) + 1 = n := Iff.rfl
-
-@[simp] theorem isMinuscule_C_iff {n : ℕ} {k : Fin n} :
-    (C n).IsMinuscule k ↔ (k : ℕ) = 0 := Iff.rfl
-
-@[simp] theorem isMinuscule_D_iff {n : ℕ} {k : Fin n} :
-    (D n).IsMinuscule k ↔ (k : ℕ) ≤ 1 ∨ (k : ℕ) + 1 = n := Iff.rfl
-
-@[simp] theorem isMinuscule_E6_iff {k : Fin 6} : E6.IsMinuscule k ↔ (k : ℕ) = 0 ∨ (k : ℕ) = 5 :=
-  Iff.rfl
-
-@[simp] theorem isMinuscule_E7_iff {k : Fin 7} : E7.IsMinuscule k ↔ (k : ℕ) = 6 := Iff.rfl
-
-@[simp] theorem not_isMinuscule_E8 (k : Fin 8) : ¬ E8.IsMinuscule k := id
-
-@[simp] theorem not_isMinuscule_F4 (k : Fin 4) : ¬ F4.IsMinuscule k := id
-
-@[simp] theorem not_isMinuscule_G2 (k : Fin 2) : ¬ G2.IsMinuscule k := id
-
 /-! ### The coroot coordinates, type by type -/
 
+/-- An upper bound for a coordinate of all coroots is a bound for its absolute value, since the
+negative of a coroot is a coroot. -/
+private theorem abs_coroot_le {ι M : Type*} [AddCommGroup M] {n : ℕ}
+    (P : RootPairing ι ℤ M (Fin n → ℤ)) {k : Fin n} {c : ℤ} (h : ∀ j, P.coroot j k ≤ c) (j : ι) :
+    |P.coroot j k| ≤ c := by
+  obtain ⟨j', hj'⟩ := P.neg_coroot_mem j
+  have h' := h j'
+  rw [hj', Pi.neg_apply] at h'
+  exact abs_le.mpr ⟨neg_le.mp h', h j⟩
+
+/-- If the coroot at `j₀` has the largest `k`-th coordinate, it decides whether the bound holds. -/
+private theorem forall_abs_coroot_le_one_iff {ι M : Type*} [AddCommGroup M] {n : ℕ}
+    (P : RootPairing ι ℤ M (Fin n → ℤ)) {k : Fin n} {j₀ : ι}
+    (h₀ : ∀ j, P.coroot j k ≤ P.coroot j₀ k) :
+    (∀ j, |P.coroot j k| ≤ 1) ↔ P.coroot j₀ k ≤ 1 :=
+  ⟨fun h ↦ (le_abs_self _).trans (h j₀), fun h ↦ abs_coroot_le P fun j ↦ (h₀ j).trans h⟩
+
 private theorem abs_coroot_A_le_one {n : ℕ} (j : Fin (n * (n + 1))) (k : Fin n) :
-    |(typeASimplyConnectedRootDatum n).coroot j k| ≤ 1 := by
-  obtain ⟨p, rfl⟩ := (typeAIndexEquiv n).surjective j
-  rw [coroot_typeAIndexEquiv]
-  split_ifs <;> simp
+    |(typeASimplyConnectedRootDatum n).coroot j k| ≤ 1 :=
+  abs_coroot_le _ (fun j ↦ by
+    simpa using rootCoefficients_typeA_le_one j ⟨typeASimpleIndex n k, by simp⟩) j
 
 open TypeB in
 private theorem forall_abs_coroot_B_iff {n : ℕ} (k : Fin n) :
@@ -134,32 +95,16 @@ private theorem forall_abs_coroot_C_iff {n : ℕ} (k : Fin n) :
     simp only [signedCoweight_false, Pi.add_apply, coweight_apply] at hj
     rw [ite_eq_left (by omega), ite_eq_left (by omega)] at hj
     norm_num at hj
-  · intro hk j
-    obtain ⟨⟨a, c, s⟩, rfl⟩ := (typeCIndexEquiv n).surjective j
-    rcases lt_trichotomy a c with hac | rfl | hac
-    · rw [coroot_typeCIndexEquiv_of_lt hac]
-      cases s <;> simp only [signedCoweight_false, signedCoweight_true, Pi.sub_apply, Pi.neg_apply,
-        coweight_apply] <;> split_ifs <;> norm_num
-    · rw [coroot_typeCIndexEquiv_diag]
-      cases s <;> simp only [signedCoweight_false, signedCoweight_true, Pi.neg_apply,
-        coweight_apply] <;> split_ifs <;> norm_num
-    · rw [coroot_typeCIndexEquiv_of_gt hac]
-      have ha : ¬ (a : ℕ) ≤ k := by have := Fin.lt_def.mp hac; omega
-      cases s <;> simp only [signedCoweight_false, signedCoweight_true, Pi.add_apply, Pi.neg_apply,
-        coweight_apply, ite_eq_right ha] <;> split_ifs <;> norm_num
-
-/-- The entries `xᵢ` of a root `x` of type `Dₙ` and their sum `S` satisfy `|xᵢ| ≤ 1`, `|S| ≤ 2` and
-`|S - 2 xᵢ| ≤ 2`. -/
-private theorem abs_typeDRoot_le {n : ℕ} (x : TypeDRoot n) (i : Fin n) :
-    |x.val i| ≤ 1 ∧ |∑ j, x.val j| ≤ 2 ∧ |∑ j, x.val j - 2 * x.val i| ≤ 2 := by
-  obtain ⟨a, c, hac, hx⟩ := TypeDRoot.exists_eq_single_sub_or_add_or_neg_add x
-  have hac' : (a : ℕ) ≠ c := Fin.val_ne_of_ne hac
-  rcases hx with hx | hx | hx <;> rw [hx] <;>
-    simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, Finset.sum_sub_distrib,
-      Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_pi_single', Finset.mem_univ,
-      ite_true] <;>
-    simp only [Pi.single_apply, Fin.ext_iff, abs_le] <;>
-    split_ifs <;> omega
+  · -- twice the coordinate is the pairing with the long root `2e₀`
+    intro hk j
+    have h := abs_pairing_typeCSimplyConnectedRootDatum_le_two (typeCIndexEquiv n (k, k, false)) j
+    have hw : weight n k = Pi.single k 1 := by
+      ext i
+      simp [weight_apply, Pi.single_apply, Fin.ext_iff, hk, eq_comm]
+    rw [← RootPairing.root_coroot_eq_pairing, root_typeCIndexEquiv_of_not_lt (lt_irrefl k),
+      signedWeight_false, hw, toLinearMap_typeCSimplyConnectedRootDatum, add_dotProduct,
+      single_one_dotProduct, abs_le] at h
+    exact abs_le.mpr ⟨by omega, by omega⟩
 
 private theorem forall_abs_coroot_D_iff {n : ℕ} (hn : 4 ≤ n) (k : Fin n) :
     (∀ j, |(typeDSimplyConnectedRootDatum n hn).coroot j k| ≤ 1) ↔
@@ -180,9 +125,9 @@ private theorem forall_abs_coroot_D_iff {n : ℕ} (hn : 4 ≤ n) (k : Fin n) :
       Fin.le_def, zero_le, h1, ite_true] at hj
     norm_num at hj
   · intro hk j
-    have hx := abs_typeDRoot_le (typeDRootEquiv n hn j)
-    have hv := even_sum_typeDRoot (typeDRootEquiv n hn j)
     rw [coroot_typeDSimplyConnectedRootDatum, typeDSimpleRootCoordinates_apply]
+    generalize typeDRootEquiv n hn j = x
+    have hv := even_sum_typeDRoot x
     rcases (by omega : (k.rev : ℕ) = 0 ∨ (k.rev : ℕ) + 2 = n ∨ (k.rev : ℕ) + 1 = n) with
       h0 | h2 | h1
     · -- Bourbaki's node `1`: the coordinate is the first entry of the root
@@ -192,25 +137,29 @@ private theorem forall_abs_coroot_D_iff {n : ℕ} (hn : 4 ≤ n) (k : Fin n) :
         omega
       rw [typeDBourbakiSimpleRootCoordinates_of_add_two_lt _ _ (by omega), hI,
         Finset.sum_singleton]
-      exact (hx _).1
+      exact x.abs_apply_le_one _
     · -- Bourbaki's node `n - 1`: half the sum of the entries, minus the last entry
       have h := two_mul_typeDBourbakiSimpleRootCoordinates_of_add_two_eq (by omega) hv h2
-      have h' := (hx ⟨n - 1, by omega⟩).2.2
+      have h' := x.abs_sum_sub_two_mul_le_two ⟨n - 1, by omega⟩
       rw [abs_le] at h' ⊢
       omega
     · -- Bourbaki's node `n`: half the sum of the entries
       have h := two_mul_typeDBourbakiSimpleRootCoordinates_of_add_one_eq (by omega) hv h1
-      have h' := (hx k).2.1
+      have h' := x.abs_sum_le_two
       rw [abs_le] at h' ⊢
       omega
 
 private theorem forall_abs_coroot_E6_iff (k : Fin 6) :
-    (∀ j, |e6Coroot j k| ≤ 1) ↔ (k : ℕ) = 0 ∨ (k : ℕ) = 5 := by
-  revert k; decide +kernel
+    (∀ j, |e6SimplyConnectedRootDatum.coroot j k| ≤ 1) ↔ (k : ℕ) = 0 ∨ (k : ℕ) = 5 := by
+  rw [forall_abs_coroot_le_one_iff _ (j₀ := 35) fun j ↦ by simpa using e6Coroot_le_apply_35 j k,
+    e6SimplyConnectedRootDatum_coroot, e6Coroot_apply_35]
+  revert k; decide
 
 private theorem forall_abs_coroot_E7_iff (k : Fin 7) :
-    (∀ j, |e7Coroot j k| ≤ 1) ↔ (k : ℕ) = 6 := by
-  revert k; decide +kernel
+    (∀ j, |e7SimplyConnectedRootDatum.coroot j k| ≤ 1) ↔ (k : ℕ) = 6 := by
+  rw [forall_abs_coroot_le_one_iff _ (j₀ := 62) fun j ↦ by simpa using e7Coroot_le_apply_62 j k,
+    e7SimplyConnectedRootDatum_coroot, e7Coroot_apply_62]
+  revert k; decide
 
 private theorem not_forall_abs_coroot_E8 (k : Fin 8) : ¬ ∀ j, |e8Coroot j k| ≤ 1 := by
   intro h
@@ -246,10 +195,10 @@ theorem isMinuscule_iff_forall_abs_coroot_le_one {t : DynkinType} (ht : t.Valid)
     rw [simplyConnectedRootDatum_D]
     exact isMinuscule_D_iff.trans (forall_abs_coroot_D_iff (valid_D.mp ht) k).symm
   | E6 =>
-    simp only [simplyConnectedRootDatum_E6, e6SimplyConnectedRootDatum_coroot]
+    rw [simplyConnectedRootDatum_E6]
     exact isMinuscule_E6_iff.trans (forall_abs_coroot_E6_iff k).symm
   | E7 =>
-    simp only [simplyConnectedRootDatum_E7, e7SimplyConnectedRootDatum_coroot]
+    rw [simplyConnectedRootDatum_E7]
     exact isMinuscule_E7_iff.trans (forall_abs_coroot_E7_iff k).symm
   | E8 =>
     simp only [simplyConnectedRootDatum_E8, e8SimplyConnectedRootDatum_coroot]

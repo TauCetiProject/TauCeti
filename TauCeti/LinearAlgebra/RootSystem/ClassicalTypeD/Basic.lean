@@ -554,28 +554,6 @@ def typeDBourbakiSimpleRootCoordinates (n : ℕ) (hn : 2 ≤ n) (v : Fin n → �
   else if (k : ℕ) + 1 < n then typeDHalfTotal v - v ⟨n - 1, by omega⟩
   else typeDHalfTotal v
 
-/-- On the chain of the Bourbaki numbering except its last node, that is, for `k + 2 < n`, the
-coefficients are the partial sums of the entries. -/
-theorem typeDBourbakiSimpleRootCoordinates_of_add_two_lt (hn : 2 ≤ n) (v : Fin n → ℤ) {k : Fin n}
-    (hk : (k : ℕ) + 2 < n) :
-    typeDBourbakiSimpleRootCoordinates n hn v k = ∑ j ∈ Finset.Iic k, v j :=
-  ite_eq_left hk
-
-/-- At the last chain node of the Bourbaki numbering, twice the coefficient is the sum of the
-entries minus twice the last entry. -/
-theorem two_mul_typeDBourbakiSimpleRootCoordinates_of_add_two_eq (hn : 2 ≤ n) {v : Fin n → ℤ}
-    (hv : Even (∑ i, v i)) {k : Fin n} (hk : (k : ℕ) + 2 = n) :
-    2 * typeDBourbakiSimpleRootCoordinates n hn v k = ∑ i, v i - 2 * v ⟨n - 1, by omega⟩ := by
-  rw [typeDBourbakiSimpleRootCoordinates, ite_eq_right (by omega), ite_eq_left (by omega), mul_sub,
-    two_mul_typeDHalfTotal hv]
-
-/-- At the last node of the Bourbaki numbering, twice the coefficient is the sum of the entries. -/
-theorem two_mul_typeDBourbakiSimpleRootCoordinates_of_add_one_eq (hn : 2 ≤ n) {v : Fin n → ℤ}
-    (hv : Even (∑ i, v i)) {k : Fin n} (hk : (k : ℕ) + 1 = n) :
-    2 * typeDBourbakiSimpleRootCoordinates n hn v k = ∑ i, v i := by
-  rw [typeDBourbakiSimpleRootCoordinates, ite_eq_right (by omega), ite_eq_right (by omega),
-    two_mul_typeDHalfTotal hv]
-
 /-! ## The doubled fundamental coweights
 
 The coefficients of a root in the Bourbaki simple-root basis are read off the classical vector by
