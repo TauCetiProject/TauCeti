@@ -17,40 +17,44 @@ of `G` and `χ : K →* R` a character. The **delta form** at `x : G` made from 
 
 `δ_{x,v}(y) = ∑_{h ∈ H, x⁻¹ φ(h) y ∈ K} χ(x⁻¹ φ(h) y) • ρ(h)⁻¹ v`
 
-(`Representation.coindDeltaFun`). It is coinduced along `φ` and transforms by `χ` on the right, so
-it lies in the `χ`-weight space of the restriction to `K` of the coinduced representation; as a
-function of `v` it is linear (`Representation.coindDeltaForm`). The sum is a `finsum`: when it has
-infinitely many terms, the delta form is `0`.
+(`Representation.coindDeltaForm`). The sum is a `finsum`: when it has infinitely many terms, the
+delta form is `0`.
 
 For injective `φ` this is the delta form `TauCeti.deltaForm` of the subgroup `φ(H)`, acting on `V`
-through `ρ`. So it is supported on the double coset `φ(H) x K`, and if the stabiliser
-`φ(H) ∩ x K x⁻¹` is finite it is the reproducing kernel of evaluation at `x` for the
-stabiliser-weighted class sum: for a unitary `ρ` and a unitary character `χ`, the class-sum inner
-product of `δ_{x,v}` with a form `f` of the same level is `⟪v, f(x)⟫`. For algebraic modular forms
+through `ρ` (`Representation.coindDeltaForm_eq_deltaForm`), and its properties follow from those
+of `TauCeti.deltaForm`. It is coinduced along `φ` and transforms by `χ` on the right, so it lies
+in the `χ`-weight space of the restriction to `K` of the coinduced representation; as a function
+of `v` it is linear (`Representation.coindDeltaFormₗ`). It is supported on the double coset
+`φ(H) x K`, and if the stabiliser `φ(H) ∩ x K x⁻¹` is finite it is the reproducing kernel of
+evaluation at `x` for the stabiliser-weighted class sum: for a pairing `P` invariant under `ρ` and
+a character `χ` with `σ(χ(k)) χ(k) = 1`, the class sum of `P(δ_{x,v}, f)` for a form `f` of the
+same level is `P(v, f(x))`, and in particular the class-sum inner product of `δ_{x,v}` with `f` is
+`⟪v, f(x)⟫` for a unitary `ρ` and a unitary character `χ`. For algebraic modular forms
 these are the forms supported on one class, and the inner product formula is the reproducing
 property of Gross's class-sum inner product.
 
 ## Main definitions
 
-* `Representation.coindDeltaFun ρ φ χ x v`: the function `δ_{x,v}`.
-* `Representation.coindDeltaForm ρ φ χ x`: the linear map `v ↦ δ_{x,v}` into the `χ`-weight space
-  of the coinduced representation.
+* `Representation.coindDeltaForm ρ φ χ x v`: the function `δ_{x,v}`.
+* `Representation.coindDeltaFormₗ ρ φ χ hφ x`: for injective `φ`, the linear map `v ↦ δ_{x,v}`
+  into the `χ`-weight space of the coinduced representation.
 
 ## Main results
 
-* `Representation.coindDeltaFun_mul_left`, `Representation.coindDeltaFun_mul_right`: the two
+* `Representation.coindDeltaForm_eq_deltaForm`: for injective `φ`, `δ_{x,v}` is the delta form
+  `TauCeti.deltaForm` of `φ(H)`.
+* `Representation.coindDeltaForm_mul_left`, `Representation.coindDeltaForm_mul_right`: the two
   transformation laws `δ_{x,v}(φ(h) y) = ρ(h) δ_{x,v}(y)` and `δ_{x,v}(y k) = χ(k) • δ_{x,v}(y)`.
-* `Representation.coindDeltaFun_eq_zero_of_mk_ne`: `δ_{x,v}` vanishes off `φ(H) x K`, and
-  `Representation.coindDeltaFun_eq_zero_of_infinite`: its value is `0` where its sum has infinitely
-  many terms.
-* `Representation.coindDeltaFun_add`, `Representation.coindDeltaFun_smul`: it is linear in `v`,
-  with no finiteness assumption.
-* `Representation.doubleCosetClassSum_coindDeltaFun`: for injective `φ` and finite stabiliser of
-  `x`, the class sum of `g ↦ L g (δ_{x,v}(g))` is `L x v` for additive maps `L g` satisfying the
-  transformation law of `δ` at `(x, v)`.
-* `Representation.doubleCosetClassSum_inner_coindDeltaForm`,
-  `Representation.weightSpaceCoindClassSumInnerCore_inner_coindDeltaForm`: the reproducing
-  property `⟪δ_{x,v}, f⟫ = ⟪v, f(x)⟫` for the stabiliser-weighted class-sum inner product.
+* `Representation.coindDeltaForm_eq_zero_of_mk_ne`: `δ_{x,v}` vanishes off `φ(H) x K`.
+* `Representation.coindDeltaForm_add`, `Representation.coindDeltaForm_smul`: it is linear in `v`.
+* `Representation.doubleCosetClassSum_coindDeltaForm`: for a finite stabiliser of `x`, the class
+  sum of `g ↦ L g (δ_{x,v}(g))` is `L x v` for additive maps `L g` satisfying the transformation
+  law of `δ` at `(x, v)`.
+* `Representation.doubleCosetClassSum_pairing_coindDeltaForm`: the reproducing property
+  `P(δ_{x,v}, f) = P(v, f(x))` for an invariant pairing `P`, and
+  `Representation.doubleCosetClassSum_inner_coindDeltaForm`,
+  `Representation.weightSpaceCoindClassSumInnerCore_inner_coindDeltaForm`: its case
+  `⟪δ_{x,v}, f⟫ = ⟪v, f(x)⟫` for the stabiliser-weighted class-sum inner product.
 
 ## References
 
@@ -82,108 +86,117 @@ section Semiring
 variable {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
   (ρ : Representation R H V) (φ : H →* G) (χ : K →* R)
 
-/-! ### The delta form and its transformation laws -/
+/-! ### The delta form -/
 
 /-- **The delta form** at `x` made from `v`: `y ↦ ∑ χ(x⁻¹ φ(h) y) • ρ(h)⁻¹ v`, the sum over the
 `h ∈ H` with `x⁻¹ φ(h) y ∈ K`. It is a `finsum`, so it is `0` when it has infinitely many nonzero
-terms. -/
-noncomputable def coindDeltaFun (x : G) (v : V) (y : G) : V :=
+terms. For injective `φ` it is the delta form `TauCeti.deltaForm` of `φ(H)`
+(`Representation.coindDeltaForm_eq_deltaForm`). -/
+noncomputable def coindDeltaForm (x : G) (v : V) (y : G) : V :=
   ∑ᶠ h : {h : H // x⁻¹ * φ h * y ∈ K}, χ ⟨_, h.property⟩ • ρ (h : H)⁻¹ v
 
-/-- The rewrite lemma that expands `Representation.coindDeltaFun` into its defining `finsum`. -/
-theorem coindDeltaFun_def (x : G) (v : V) (y : G) :
-    coindDeltaFun ρ φ χ x v y =
+/-- The rewrite lemma that expands `Representation.coindDeltaForm` into its defining `finsum`. -/
+theorem coindDeltaForm_def (x : G) (v : V) (y : G) :
+    coindDeltaForm ρ φ χ x v y =
       ∑ᶠ h : {h : H // x⁻¹ * φ h * y ∈ K}, χ ⟨_, h.property⟩ • ρ (h : H)⁻¹ v :=
   (rfl)
 
-/-- **The delta form is coinduced**: `δ_{x,v}(φ(h₀) y) = ρ(h₀) δ_{x,v}(y)`. -/
-@[simp]
-theorem coindDeltaFun_mul_left (x : G) (v : V) (h₀ : H) (y : G) :
-    coindDeltaFun ρ φ χ x v (φ h₀ * y) = ρ h₀ (coindDeltaFun ρ φ χ x v y) := by
-  have hinj : Function.Injective (ρ h₀) := fun a b hab ↦ by
-    simpa only [inv_self_apply] using congrArg (ρ h₀⁻¹) hab
-  -- Reindex the sum at `φ(h₀) y` by `h ↦ h h₀⁻¹`.
-  let e : {h : H // x⁻¹ * φ h * y ∈ K} ≃ {h : H // x⁻¹ * φ h * (φ h₀ * y) ∈ K} :=
-    (_root_.Equiv.mulRight h₀⁻¹).subtypeEquiv fun h ↦ by simp [mul_assoc]
-  rw [coindDeltaFun_def, coindDeltaFun_def]
-  refine Eq.trans ?_ ((ρ h₀).toAddMonoidHom.map_finsum_of_injective hinj _).symm
-  rw [← finsum_comp_equiv e]
+/-- **The coinduced delta form is a delta form.** For injective `φ`, let `φ(H)` act on `V`
+through `ρ`, that is `φ(h) • w = ρ(h) w`. Then `δ_{x,v}` is the delta form `TauCeti.deltaForm` of
+the subgroup `φ(H)`. -/
+theorem coindDeltaForm_eq_deltaForm [SMul φ.range V] (hφ : Function.Injective φ)
+    (hsmul : ∀ (h : H) (w : V), φ.rangeRestrict h • w = ρ h w) (x : G) (v : V) :
+    coindDeltaForm ρ φ χ x v = deltaForm φ.range χ x v := by
+  funext y
+  let e := MonoidHom.ofInjective hφ
+  let f : {h : H // x⁻¹ * φ h * y ∈ K} ≃ {γ : φ.range // x⁻¹ * γ * y ∈ K} :=
+    e.toEquiv.subtypeEquiv fun h ↦ by simp [e, MonoidHom.ofInjective_apply]
+  rw [coindDeltaForm_def, deltaForm_def, ← finsum_comp_equiv f]
   refine finsum_congr fun h ↦ ?_
-  have hχ : χ ⟨_, (e h).property⟩ = χ ⟨_, h.property⟩ :=
-    congrArg χ (Subtype.ext (by simp [e, mul_assoc]))
-  rw [hχ]
-  simp [e, mul_apply_eq_comp]
+  have hf : (f h : φ.range) = φ.rangeRestrict (h : H) :=
+    Subtype.ext (by simp [f, e, MonoidHom.ofInjective_apply])
+  have hχ : χ ⟨_, (f h).property⟩ = χ ⟨_, h.property⟩ :=
+    congrArg χ (Subtype.ext (by simp [hf]))
+  rw [hχ, hf, ← map_inv, hsmul]
+
+/-- The action of `φ(H)` on `V` through `ρ`, for injective `φ`. It is not an instance, as it
+depends on the injectivity of `φ`. -/
+private noncomputable abbrev rangeAction {φ : H →* G} (hφ : Function.Injective φ) :
+    DistribMulAction φ.range V :=
+  DistribMulAction.compHom V (ρ.comp (MonoidHom.ofInjective hφ).symm.toMonoidHom)
+
+private theorem rangeAction_smul {φ : H →* G} (hφ : Function.Injective φ) (h : H) (w : V) :
+    letI := rangeAction ρ hφ
+    φ.rangeRestrict h • w = ρ h w := by
+  have he : φ.rangeRestrict h = MonoidHom.ofInjective hφ h :=
+    Subtype.ext (by rw [MonoidHom.coe_rangeRestrict, MonoidHom.ofInjective_apply])
+  -- `DistribMulAction.compHom` acts by `γ • w = ρ (e⁻¹ γ) w`, by definition.
+  change ρ ((MonoidHom.ofInjective hφ).symm (φ.rangeRestrict h)) w = ρ h w
+  rw [he, MulEquiv.symm_apply_apply]
+
+private theorem rangeAction_smulCommClass {φ : H →* G} (hφ : Function.Injective φ) :
+    letI := rangeAction ρ hφ
+    SMulCommClass R φ.range V :=
+  let _ := rangeAction ρ hφ
+  -- `γ • w` is `ρ (e⁻¹ γ) w`, by definition of `DistribMulAction.compHom`, a linear map.
+  ⟨fun r _ w ↦ ((ρ _).map_smul r w).symm⟩
+
+/-! ### The transformation laws -/
+
+variable {φ}
+
+/-- **The delta form is coinduced**: `δ_{x,v}(φ(h₀) y) = ρ(h₀) δ_{x,v}(y)`. -/
+theorem coindDeltaForm_mul_left (hφ : Function.Injective φ) (x : G) (v : V) (h₀ : H) (y : G) :
+    coindDeltaForm ρ φ χ x v (φ h₀ * y) = ρ h₀ (coindDeltaForm ρ φ χ x v y) := by
+  let _ := rangeAction ρ hφ
+  have _ := rangeAction_smulCommClass ρ hφ
+  rw [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeAction_smul ρ hφ), ← φ.coe_rangeRestrict h₀,
+    deltaForm_mul_left, rangeAction_smul ρ hφ]
 
 /-- **The delta form transforms by `χ` on the right**: `δ_{x,v}(y k) = χ(k) • δ_{x,v}(y)`. -/
-@[simp]
-theorem coindDeltaFun_mul_right (x : G) (v : V) (y : G) (k : K) :
-    coindDeltaFun ρ φ χ x v (y * k) = χ k • coindDeltaFun ρ φ χ x v y := by
-  -- The index sets at `y k` and at `y` are the same.
-  let e : {h : H // x⁻¹ * φ h * y ∈ K} ≃ {h : H // x⁻¹ * φ h * (y * k) ∈ K} :=
-    (_root_.Equiv.refl H).subtypeEquiv fun h ↦ by
-      rw [_root_.Equiv.refl_apply, ← mul_assoc, K.mul_mem_cancel_right k.property]
-  rw [coindDeltaFun_def, coindDeltaFun_def, ((Group.isUnit k).map χ).smul_finsum,
-    ← finsum_comp_equiv e]
-  refine finsum_congr fun h ↦ ?_
-  have hχ : χ ⟨_, (e h).property⟩ = χ k * χ ⟨_, h.property⟩ := by
-    rw [mul_comm, ← map_mul]
-    exact congrArg χ (Subtype.ext (by simp [e, mul_assoc]))
-  rw [hχ, mul_smul]
-  simp only [e, Equiv.subtypeEquiv_apply, _root_.Equiv.refl_apply]
+theorem coindDeltaForm_mul_right (hφ : Function.Injective φ) (x : G) (v : V) (y : G) (k : K) :
+    coindDeltaForm ρ φ χ x v (y * k) = χ k • coindDeltaForm ρ φ χ x v y := by
+  let _ := rangeAction ρ hφ
+  rw [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeAction_smul ρ hφ)]
+  exact deltaForm_mul_right χ x v y k fun _ ↦ Commute.all _ _
 
 /-- The delta form at `x` vanishes off the double coset `φ(H) x K`. -/
-@[simp]
-theorem coindDeltaFun_eq_zero_of_mk_ne {x y : G} (v : V)
+theorem coindDeltaForm_eq_zero_of_mk_ne (hφ : Function.Injective φ) {x y : G} (v : V)
     (hy : DoubleCoset.mk φ.range K y ≠ DoubleCoset.mk φ.range K x) :
-    coindDeltaFun ρ φ χ x v y = 0 := by
-  have : IsEmpty {h : H // x⁻¹ * φ h * y ∈ K} := ⟨fun h ↦ hy (DoubleCoset.eq.mpr
-    ⟨φ h, ⟨h, rfl⟩, (x⁻¹ * φ h * y)⁻¹, K.inv_mem h.property, by group⟩)⟩
-  rw [coindDeltaFun_def]
-  exact finsum_of_isEmpty _
+    coindDeltaForm ρ φ χ x v y = 0 := by
+  let _ := rangeAction ρ hφ
+  rw [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeAction_smul ρ hφ)]
+  exact deltaForm_eq_zero_of_mk_ne χ v hy
 
-/-- With infinitely many terms the delta form is the junk value `0` of `finsum`: every term made
-from `v ≠ 0` is nonzero, as `χ` takes unit values and `ρ(h)⁻¹` is injective. -/
-theorem coindDeltaFun_eq_zero_of_infinite {x y : G} (v : V)
-    (h : Infinite {h : H // x⁻¹ * φ h * y ∈ K}) : coindDeltaFun ρ φ χ x v y = 0 := by
-  by_cases hv : v = 0
-  · simp [coindDeltaFun_def, hv]
-  rw [coindDeltaFun_def]
-  refine finsum_of_infinite_support ?_
-  rw [Set.eq_univ_of_forall fun h ↦ Function.mem_support.2 fun h0 ↦ hv (by
-    simpa only [self_inv_apply, map_zero] using
-      congrArg (ρ (h : H)) (((Group.isUnit _).map χ).smul_eq_zero.1 h0))]
-  exact Set.infinite_univ
-
-/-- The delta form is additive in the vector it is made from. No finiteness is needed: with
-infinitely many terms all three delta forms are `0`. -/
-theorem coindDeltaFun_add (x : G) (v w : V) (y : G) :
-    coindDeltaFun ρ φ χ x (v + w) y = coindDeltaFun ρ φ χ x v y + coindDeltaFun ρ φ χ x w y := by
-  rcases finite_or_infinite {h : H // x⁻¹ * φ h * y ∈ K} with h | h
-  · simp only [coindDeltaFun_def, map_add, smul_add]
-    exact finsum_add_distrib (Set.toFinite _) (Set.toFinite _)
-  · simp only [coindDeltaFun_eq_zero_of_infinite ρ φ χ _ h, add_zero]
+/-- The delta form is additive in the vector it is made from: `δ_{x,v+w} = δ_{x,v} + δ_{x,w}`. -/
+theorem coindDeltaForm_add (hφ : Function.Injective φ) (x : G) (v w : V) :
+    coindDeltaForm ρ φ χ x (v + w) = coindDeltaForm ρ φ χ x v + coindDeltaForm ρ φ χ x w := by
+  let _ := rangeAction ρ hφ
+  simp only [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeAction_smul ρ hφ)]
+  exact deltaForm_add χ x v w
 
 /-- The delta form commutes with scalars: `δ_{x, r • v} = r • δ_{x,v}`. -/
-theorem coindDeltaFun_smul (x : G) (r : R) (v : V) (y : G) :
-    coindDeltaFun ρ φ χ x (r • v) y = r • coindDeltaFun ρ φ χ x v y := by
-  rcases finite_or_infinite {h : H // x⁻¹ * φ h * y ∈ K} with h | h
-  · simp only [coindDeltaFun_def, smul_finsum' r (Set.toFinite _), map_smul]
-    exact finsum_congr fun h ↦ smul_comm _ _ _
-  · simp only [coindDeltaFun_eq_zero_of_infinite ρ φ χ _ h, smul_zero]
+theorem coindDeltaForm_smul (hφ : Function.Injective φ) (x : G) (r : R) (v : V) :
+    coindDeltaForm ρ φ χ x (r • v) = r • coindDeltaForm ρ φ χ x v := by
+  let _ := rangeAction ρ hφ
+  have _ := rangeAction_smulCommClass ρ hφ
+  simp only [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeAction_smul ρ hφ)]
+  exact deltaForm_smul χ x r v
 
-/-- **The delta form as a vector of the coinduced character level**: `v ↦ δ_{x,v}`, a linear map
-into the `χ`-weight space of the restriction to `K` of the representation coinduced from `ρ`
-along `φ`. -/
-noncomputable def coindDeltaForm (x : G) : V →ₗ[R] weightSpace ((coind φ ρ).comp K.subtype) χ where
-  toFun v := ⟨⟨coindDeltaFun ρ φ χ x v, fun h y ↦ coindDeltaFun_mul_left ρ φ χ x v h y⟩,
-    mem_weightSpace_coind_comp_subtype_iff.mpr fun k y ↦ coindDeltaFun_mul_right ρ φ χ x v y k⟩
-  map_add' v w := Subtype.ext (Subtype.ext (funext (coindDeltaFun_add ρ φ χ x v w)))
-  map_smul' r v := Subtype.ext (Subtype.ext (funext (coindDeltaFun_smul ρ φ χ x r v)))
+/-- **The delta form as a vector of the coinduced character level**: for injective `φ`, the
+linear map `v ↦ δ_{x,v}` into the `χ`-weight space of the restriction to `K` of the
+representation coinduced from `ρ` along `φ`. -/
+noncomputable def coindDeltaFormₗ (hφ : Function.Injective φ) (x : G) :
+    V →ₗ[R] weightSpace ((coind φ ρ).comp K.subtype) χ where
+  toFun v := ⟨⟨coindDeltaForm ρ φ χ x v, fun h y ↦ coindDeltaForm_mul_left ρ χ hφ x v h y⟩,
+    mem_weightSpace_coind_comp_subtype_iff.mpr fun k y ↦ coindDeltaForm_mul_right ρ χ hφ x v y k⟩
+  map_add' v w := Subtype.ext (Subtype.ext (coindDeltaForm_add ρ χ hφ x v w))
+  map_smul' r v := Subtype.ext (Subtype.ext (coindDeltaForm_smul ρ χ hφ x r v))
 
-/-- The function underlying `Representation.coindDeltaForm` is `Representation.coindDeltaFun`. -/
+/-- The function underlying `Representation.coindDeltaFormₗ` is `Representation.coindDeltaForm`. -/
 @[simp]
-theorem coindDeltaForm_apply_val_val (x : G) (v : V) :
-    (coindDeltaForm ρ φ χ x v).val.val = coindDeltaFun ρ φ χ x v :=
+theorem coindDeltaFormₗ_apply_val_val (hφ : Function.Injective φ) (x : G) (v : V) :
+    (coindDeltaFormₗ ρ χ hφ x v).val.val = coindDeltaForm ρ φ χ x v :=
   (rfl)
 
 /-! ### The class sum of a delta form -/
@@ -191,37 +204,49 @@ theorem coindDeltaForm_apply_val_val (x : G) (v : V) :
 /-- **The class sum of a delta form.** Let `φ` be injective and `φ(H) ∩ x K x⁻¹` finite, and let
 `L g : V →+ W'` be additive maps to a `ℚ`-vector space with `L (φ(h) x k) (χ(k) • ρ(h) v) = L x v`.
 Then the stabiliser-weighted class sum of `g ↦ L g (δ_{x,v}(g))` is `L x v`. -/
-theorem doubleCosetClassSum_coindDeltaFun {W' : Type*} [AddCommGroup W'] [Module ℚ W']
+theorem doubleCosetClassSum_coindDeltaForm {W' : Type*} [AddCommGroup W'] [Module ℚ W']
     (hφ : Function.Injective φ) (x : G) [Finite (mackeySubgroup x K φ.range)] (v : V)
     (L : G → V →+ W') (hL : ∀ (h : H) (k : K), L (φ h * x * k) (χ k • ρ h v) = L x v) :
-    doubleCosetClassSum φ.range K (fun g ↦ L g (coindDeltaFun ρ φ χ x v g)) = L x v := by
-  -- Let `φ(H)` act on `V` through `ρ`; then `δ_{x,v}` is the delta form of `φ(H)`.
-  let e := MonoidHom.ofInjective hφ
-  let _ : SMul φ.range V := ⟨fun γ w ↦ ρ (e.symm γ) w⟩
-  have he (γ : φ.range) : (γ : G) = φ (e.symm γ) := by
-    rw [← MonoidHom.ofInjective_apply hφ, MulEquiv.apply_symm_apply]
-  have hδ (y : G) : coindDeltaFun ρ φ χ x v y = deltaForm φ.range χ x v y := by
-    let f : {h : H // x⁻¹ * φ h * y ∈ K} ≃ {γ : φ.range // x⁻¹ * γ * y ∈ K} :=
-      e.toEquiv.subtypeEquiv fun h ↦ by simp [e, MonoidHom.ofInjective_apply]
-    rw [coindDeltaFun_def, deltaForm_def, ← finsum_comp_equiv f]
-    refine finsum_congr fun h ↦ ?_
-    have hχ : χ ⟨_, (f h).property⟩ = χ ⟨_, h.property⟩ :=
-      congrArg χ (Subtype.ext (by simp [f, e, MonoidHom.ofInjective_apply]))
-    rw [hχ]
-    -- The local action of `φ(H)` is `ρ ∘ e.symm` by definition.
-    change _ = _ • ρ (e.symm (e h)⁻¹) v
-    rw [← map_inv, MulEquiv.symm_apply_apply]
-  simp only [hδ]
+    doubleCosetClassSum φ.range K (fun g ↦ L g (coindDeltaForm ρ φ χ x v g)) = L x v := by
+  let _ := rangeAction ρ hφ
+  rw [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeAction_smul ρ hφ)]
   refine doubleCosetClassSum_deltaForm x v L fun γ k ↦ ?_
-  rw [he γ]
-  exact hL _ k
+  obtain ⟨h, rfl⟩ := φ.rangeRestrict_surjective γ
+  rw [rangeAction_smul ρ hφ, φ.coe_rangeRestrict]
+  exact hL h k
 
 end Semiring
+
+section Pairing
+
+variable {R V M' : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] [AddCommGroup M']
+  [Module R M'] [Module ℚ M'] {ρ : Representation R H V} {φ : H →* G} {χ : K →* R}
+
+/-- **The reproducing property of a delta form, for a pairing.** Let `φ` be injective,
+`φ(H) ∩ x K x⁻¹` finite, `P` a `σ`-sesquilinear pairing invariant under `ρ` and `χ` a character
+with `σ(χ(k)) χ(k) = 1`. Then the stabiliser-weighted class sum of `P(δ_{x,v}, f)` is
+`P(v, f(x))` for every coinduced function `f` of level `(K, χ)`. -/
+theorem doubleCosetClassSum_pairing_coindDeltaForm (hφ : Function.Injective φ) {σ : R →+* R}
+    (P : V →ₛₗ[σ] V →ₗ[R] M') (hP : ∀ (h : H) (v w : V), P (ρ h v) (ρ h w) = P v w)
+    (hχ : ∀ k, σ (χ k) * χ k = 1) (x : G) [Finite (mackeySubgroup x K φ.range)] (v : V)
+    (f : weightSpace ((coind φ ρ).comp K.subtype) χ) :
+    doubleCosetClassSum φ.range K (fun g ↦ P (coindDeltaForm ρ φ χ x v g) (f.val.val g)) =
+      P v (f.val.val x) := by
+  let _ := rangeAction ρ hφ
+  rw [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeAction_smul ρ hφ)]
+  refine doubleCosetClassSum_pairing_deltaForm P v (fun γ ↦ ?_) hχ fun γ k ↦ ?_
+  · obtain ⟨h, rfl⟩ := φ.rangeRestrict_surjective γ
+    rw [rangeAction_smul ρ hφ, rangeAction_smul ρ hφ, hP]
+  · obtain ⟨h, rfl⟩ := φ.rangeRestrict_surjective γ
+    rw [rangeAction_smul ρ hφ, φ.coe_rangeRestrict]
+    exact weightSpaceCoind_val_mul_mul f h x k
+
+end Pairing
 
 section Inner
 
 variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-  {ρ : Representation 𝕜 H V} (φ : H →* G) {χ : K →* 𝕜}
+  {ρ : Representation 𝕜 H V} {φ : H →* G} {χ : K →* 𝕜}
 
 /-- **The reproducing property of a delta form.** For injective `φ`, a unitary representation
 `ρ`, a unitary character `χ` and a finite stabiliser `φ(H) ∩ x K x⁻¹`, the stabiliser-weighted
@@ -229,17 +254,12 @@ class sum of `⟪δ_{x,v}, f⟫` is `⟪v, f(x)⟫` for every coinduced function
 theorem doubleCosetClassSum_inner_coindDeltaForm (hφ : Function.Injective φ)
     (hρ : IsInvariantSesqForm ρ (innerₛₗ 𝕜)) (hχ : ∀ k, ‖χ k‖ = 1) (x : G)
     [Finite (mackeySubgroup x K φ.range)] (v : V) (f : weightSpace ((coind φ ρ).comp K.subtype) χ) :
-    doubleCosetClassSum φ.range K
-        (fun g ↦ ⟪(coindDeltaForm ρ φ χ x v).val.val g, f.val.val g⟫_𝕜) =
+    doubleCosetClassSum φ.range K (fun g ↦ ⟪coindDeltaForm ρ φ χ x v g, f.val.val g⟫_𝕜) =
       ⟪v, f.val.val x⟫_𝕜 := by
-  refine doubleCosetClassSum_coindDeltaFun ρ φ χ hφ x v
-    (fun g ↦ (innerₛₗ 𝕜).flip (f.val.val g) |>.toAddMonoidHom) fun h k ↦ ?_
-  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.flip_apply, innerₛₗ_apply_apply,
-    weightSpaceCoind_val_mul_mul f, inner_smul_left, inner_smul_right, ← mul_assoc]
-  have h1 : χ k * (starRingEnd 𝕜) (χ k) = 1 := by
-    simpa only [hχ, RCLike.ofReal_one, one_pow] using RCLike.mul_conj (χ k)
-  rw [h1, one_mul]
-  simpa only [innerₛₗ_apply_apply] using hρ.apply h v (f.val.val x)
+  refine doubleCosetClassSum_pairing_coindDeltaForm hφ (innerₛₗ 𝕜) (fun h v w ↦ ?_)
+    (fun k ↦ ?_) x v f
+  · exact hρ.apply h v w
+  · simpa only [hχ, RCLike.ofReal_one, one_pow] using RCLike.conj_mul (χ k)
 
 /-- **The reproducing property for the class-sum inner product** on a coinduced character level
 with finitely many classes and finite stabilisers: `⟪δ_{x,v}, f⟫ = ⟪v, f(x)⟫`, for injective `φ`,
@@ -250,14 +270,15 @@ theorem weightSpaceCoindClassSumInnerCore_inner_coindDeltaForm
       Finite (mackeySubgroup q.out K φ.range))
     (hφ : Function.Injective φ) (hρ : IsInvariantSesqForm ρ (innerₛₗ 𝕜)) (hχ : ∀ k, ‖χ k‖ = 1)
     (x : G) (v : V) (f : weightSpace ((coind φ ρ).comp K.subtype) χ) :
-    (weightSpaceCoindClassSumInnerCore ρ φ χ hstab).inner (coindDeltaForm ρ φ χ x v) f =
+    (weightSpaceCoindClassSumInnerCore ρ φ χ hstab).inner (coindDeltaFormₗ ρ χ hφ x v) f =
       ⟪v, f.val.val x⟫_𝕜 := by
   have := hstab (DoubleCoset.mk φ.range K x)
   have : Finite (mackeySubgroup x K φ.range) :=
     Finite.of_equiv _ (nonempty_mulEquiv_mackeySubgroup_of_mk_eq
       (DoubleCoset.out_eq' (DoubleCoset.mk φ.range K x))).some.toEquiv
   rw [weightSpaceCoindClassSumInnerCore_inner]
-  exact doubleCosetClassSum_inner_coindDeltaForm φ hφ hρ hχ x v f
+  simp only [coindDeltaFormₗ_apply_val_val]
+  exact doubleCosetClassSum_inner_coindDeltaForm hφ hρ hχ x v f
 
 end Inner
 
