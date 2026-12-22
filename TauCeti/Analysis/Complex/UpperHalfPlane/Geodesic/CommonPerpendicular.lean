@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Angle
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle
 
@@ -123,7 +123,7 @@ private theorem geodesicPerpendicularAt_one_iff_circleCenter_eq_zero {g : PSL(2,
   obtain ⟨μ, hμ, hv⟩ := exists_velocity_eq_smul_I_mul_sub_circleCenter ht hq hpq
   rw [geodesicPerpendicularAt_iff_inner_eq_zero hs ht, velocity_one,
     mul_comm Complex.I (Real.exp s : ℂ), ← Complex.real_smul, hv, real_inner_smul_left,
-    real_inner_smul_right, Complex.real_inner_I_left]
+    real_inner_smul_right, Complex.inner_mul_left_of_norm_eq_one Complex.norm_I]
   simp [Complex.sub_re, UpperHalfPlane.coe_re, hpre, hμ, Real.exp_ne_zero]
 
 /-- For a semicircle centered at zero, the right angle with the `a`, `b` semicircle is equivalent
@@ -187,9 +187,7 @@ theorem exists_commonPerpendicular_imaginaryAxis {a b : ℝ} {g : PSL(2, ℝ)}
     (mem_range_geodesicLine_iff_normSq_eq hn₀ hn₁ p).2 (by rw [hp_norm]; ring)
   have hqn : q ∈ Set.range (geodesicLine n) :=
     (mem_range_geodesicLine_iff_normSq_eq hn₀ hn₁ q).2 (by rw [hq_norm]; ring)
-  have hcx : c * x = r ^ 2 := by
-    rw [mul_comm c x]
-    exact div_mul_cancel₀ _ hc
+  have hcx : c * x = r ^ 2 := mul_div_cancel₀ _ hc
   have hqg : q ∈ Set.range (geodesicLine g) := by
     apply (mem_range_geodesicLine_iff_normSq_eq hg₀ hg₁ q).2
     change Complex.normSq (q : ℂ) = (a + b) * x - a * b
