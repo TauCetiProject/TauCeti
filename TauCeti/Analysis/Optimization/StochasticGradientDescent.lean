@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
 import TauCeti.Analysis.Optimization.LipschitzSmooth.Integrability
@@ -52,8 +52,11 @@ For a `μ`-strongly convex `K`-smooth `f` with `0 < μ` and minimizer `x⋆`, a 
 
 `E[‖x (n + 1) - x⋆‖ ^ 2] ≤ (1 - η n * μ) * E[‖x n - x⋆‖ ^ 2] + η n ^ 2 * σ ^ 2`.
 
-With a constant step this gives linear convergence of `E[‖x n - x⋆‖ ^ 2]` down to the noise floor
-`η * σ ^ 2 / μ`, and with the steps `2 / (μ * (n + n₀))`, `2 * K / μ ≤ n₀`, the rate `O(1 / n)`.
+With a constant step `η` this bounds `E[‖x n - x⋆‖ ^ 2]` by a geometrically decaying term
+`(1 - η * μ) ^ n * E[‖x 0 - x⋆‖ ^ 2]` plus the residual `η * σ ^ 2 / μ`; the first term decays only
+for `0 < η`, and `η = 0` gives no decay. With the steps `2 / (μ * (n + n₀))`, `2 * K / μ ≤ n₀`,
+it gives the rate `O(1 / n)`. For `0 < μ` the iterates are automatically square integrable,
+because the oracles are (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`).
 
 ## Main definitions
 
@@ -77,6 +80,8 @@ With a constant step this gives linear convergence of `E[‖x n - x⋆‖ ^ 2]` 
 * `TauCeti.IsSGD.condExp_norm_succ_sub_sq_le_of_strongConvexOn`,
   `TauCeti.IsSGD.integral_norm_succ_sub_sq_le_of_strongConvexOn`: the one-step bound for strongly
   convex smooth functions, conditionally and in expectation.
+* `TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`: for strongly convex `f` the iterates are in
+  `L²` without assumptions on `x 0`.
 * `TauCeti.sgd_strongConvex_constant_rate`, `TauCeti.sgd_strongConvex_rate`: the rates for strongly
   convex smooth functions with a constant step and with decreasing steps.
 
@@ -423,45 +428,54 @@ theorem integral_norm_succ_sub_sq_le_of_strongConvexOn [IsProbabilityMeasure P]
   rw [integral_add' hD (integrable_const _), integral_const_mul, integral_const, probReal_univ,
     one_smul]
 
+/-- For a `μ`-strongly convex differentiable function with `0 < μ` and minimizer `xstar`, every
+iterate of stochastic gradient descent is in `L²`, with no assumption on the starting point:
+`μ * ‖x n - xstar‖ ≤ ‖∇ f (x n)‖`, and the gradients are in `L²`. -/
+theorem memLp_iterate_of_strongConvexOn [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
+    (hμ : 0 < μ) (hs : StrongConvexOn Set.univ μ f) (hf : Differentiable ℝ f)
+    (hmin : ∀ y, f xstar ≤ f y) (n : ℕ) : MemLp (x n) 2 P := by
+  have hz : ∇ f xstar = 0 :=
+    IsLocalMin.hasGradientAt_eq_zero (Eventually.of_forall hmin) (hf xstar).hasGradientAt
+  have hle (y : E) : ‖y - xstar‖ ≤ ‖μ⁻¹ • ∇ f y‖ := by
+    have hmono := hs.le_inner_gradient_sub_of_differentiableAt (Set.mem_univ y)
+      (Set.mem_univ xstar) (hf y) (hf xstar)
+    rw [hz, sub_zero] at hmono
+    have hcs := real_inner_le_norm (∇ f y) (y - xstar)
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le), ← div_eq_inv_mul,
+      le_div_iff₀' hμ]
+    rcases (norm_nonneg (y - xstar)).eq_or_lt with h0 | h0
+    · rw [← h0, mul_zero]
+      exact norm_nonneg _
+    · nlinarith
+  have hsub : MemLp (fun ω ↦ x n ω - xstar) 2 P :=
+    ((h.memLp_gradient n).const_smul μ⁻¹).of_le
+      ((((h.adapted n).mono (ℱ.le n)).aestronglyMeasurable).sub aestronglyMeasurable_const)
+      (Eventually.of_forall fun ω ↦ by simpa using hle (x n ω))
+  simpa only [Pi.add_def, sub_add_cancel] using hsub.add (memLp_const xstar)
+
 end IsSGD
 
 variable {μ : ℝ} {xstar : E}
 
-/-- Either `xstar` is the only point of `E`, or every step size admissible for a `μ`-strongly
-convex `K`-smooth function satisfies `η * μ ≤ 1`, as the contraction factor `1 - η * μ` of a
-gradient step must then be nonnegative. -/
-private lemma forall_eq_or_mul_le_one (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f)
-    (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) :
-    (∀ y : E, y = xstar) ∨ ∀ η : ℝ, 0 ≤ η → η * K ≤ 1 → η * μ ≤ 1 := by
-  refine or_iff_not_imp_left.2 fun hne η hη hηK ↦ ?_
-  obtain ⟨y, hy⟩ := not_forall.1 hne
-  have hpos : 0 < ‖y - xstar‖ ^ 2 := by
-    have := norm_pos_iff.2 (sub_ne_zero.2 hy)
-    positivity
-  have := (sq_nonneg _).trans (hs.norm_gradientStep_sub_sq_le hμ hf hmin hη hηK y)
-  nlinarith
-
-omit [InnerProductSpace ℝ E] [CompleteSpace E] in
-/-- If `xstar` is the only point of `E`, every iterate is at distance `0` from it. -/
-private lemma integral_norm_sub_sq_eq_zero (htriv : ∀ y : E, y = xstar) (n : ℕ) :
-    ∫ ω, ‖x n ω - xstar‖ ^ 2 ∂P = 0 := by
-  simp [htriv (x n _)]
-
 /-- **The rate of stochastic gradient descent with a constant step on a strongly convex
 function.** Let `f` be `μ`-strongly convex and `K`-smooth with `0 < μ` and minimizer `xstar`.
-With a constant step size `0 ≤ η`, `η * K ≤ 1`, stochastic gradient descent started in `L²`
-satisfies `E[‖x n - xstar‖ ^ 2] ≤ (1 - η * μ) ^ n * E[‖x 0 - xstar‖ ^ 2] + η * σ ^ 2 / μ`: the
-mean squared distance decreases linearly down to the noise floor `η * σ ^ 2 / μ`. -/
+With a constant step size `0 ≤ η`, `η * K ≤ 1`, stochastic gradient descent satisfies
+`E[‖x n - xstar‖ ^ 2] ≤ (1 - η * μ) ^ n * E[‖x 0 - xstar‖ ^ 2] + η * σ ^ 2 / μ`: an upper bound by
+a term decaying geometrically for `0 < η` plus the residual `η * σ ^ 2 / μ`. For `η = 0` the
+bound does not decay. -/
 theorem sgd_strongConvex_constant_rate [IsProbabilityMeasure P] {η : ℝ}
     (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hμ : 0 < μ) (hs : StrongConvexOn Set.univ μ f)
     (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (hη : 0 ≤ η) (hηK : η * K ≤ 1)
-    (hx : MemLp (x 0) 2 P) (n : ℕ) :
+    (n : ℕ) :
     ∫ ω, ‖x n ω - xstar‖ ^ 2 ∂P ≤
       (1 - η * μ) ^ n * (∫ ω, ‖x 0 ω - xstar‖ ^ 2 ∂P) + η * σ ^ 2 / μ := by
-  rcases forall_eq_or_mul_le_one hμ.le hs hf hmin with htriv | hle
-  · simp only [integral_norm_sub_sq_eq_zero htriv, mul_zero, zero_add]
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have h0 (m : ℕ) (ω : Ω) : x m ω = xstar := Subsingleton.elim _ _
+    simp only [h0, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      integral_zero, mul_zero, zero_add]
     positivity
-  have hq : 0 ≤ 1 - η * μ := sub_nonneg.2 (hle η hη hηK)
+  have hx := h.memLp_iterate_of_strongConvexOn hμ hs hf.differentiable hmin 0
+  have hq : 0 ≤ 1 - η * μ := sub_nonneg.2 (hs.mul_le_one_of_lipschitzSmoothWith hμ.le hf hη hηK)
   induction n with
   | zero => simp only [pow_zero, one_mul, le_add_iff_nonneg_right]; positivity
   | succ n ih =>
@@ -476,28 +490,30 @@ theorem sgd_strongConvex_constant_rate [IsProbabilityMeasure P] {η : ℝ}
 /-- **The rate of stochastic gradient descent with decreasing steps on a strongly convex
 function.** Let `f` be `μ`-strongly convex and `K`-smooth with `0 < μ` and minimizer `xstar`, and
 let `n₀` be a natural number with `2 * K / μ ≤ n₀`. With the step sizes `2 / (μ * (n + n₀))`,
-stochastic gradient descent started in `L²` satisfies
+stochastic gradient descent satisfies
 `E[‖x n - xstar‖ ^ 2] ≤ max (n₀ * E[‖x 0 - xstar‖ ^ 2]) (4 * σ ^ 2 / μ ^ 2) / (n + n₀)`. -/
 theorem sgd_strongConvex_rate [IsProbabilityMeasure P] {n₀ : ℕ}
     (h : IsSGD ℱ P f (fun n ↦ 2 / (μ * (n + n₀))) σ x g) (hμ : 0 < μ)
     (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
-    (hmin : ∀ y, f xstar ≤ f y) (hn₀ : 2 * K / μ ≤ n₀) (hx : MemLp (x 0) 2 P) (n : ℕ) :
+    (hmin : ∀ y, f xstar ≤ f y) (hn₀ : 2 * K / μ ≤ n₀) (n : ℕ) :
     ∫ ω, ‖x n ω - xstar‖ ^ 2 ∂P ≤
       max (n₀ * ∫ ω, ‖x 0 ω - xstar‖ ^ 2 ∂P) (4 * σ ^ 2 / μ ^ 2) / (n + n₀) := by
   set v := max (n₀ * ∫ ω, ‖x 0 ω - xstar‖ ^ 2 ∂P) (4 * σ ^ 2 / μ ^ 2)
   have hη (k : ℕ) : 0 ≤ 2 / (μ * (k + n₀)) := by positivity
   have hηK (k : ℕ) : 2 / (μ * (k + n₀)) * K ≤ 1 := by
-    rcases (show (0 : ℝ) ≤ k + n₀ by positivity).eq_or_lt with hk | hk
-    · simp [← hk]
-    rw [div_mul_eq_mul_div, div_le_one (by positivity), ← div_le_iff₀' hμ]
-    linarith [(le_add_iff_nonneg_left (n₀ : ℝ)).2 k.cast_nonneg]
-  rcases forall_eq_or_mul_le_one hμ.le hs hf hmin with htriv | hle
-  · rw [integral_norm_sub_sq_eq_zero htriv]
+    rw [div_mul_eq_mul_div]
+    exact div_le_one_of_le₀
+      ((div_le_iff₀' hμ).mp (hn₀.trans (le_add_of_nonneg_left k.cast_nonneg))) (by positivity)
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have h0 (m : ℕ) (ω : Ω) : x m ω = xstar := Subsingleton.elim _ _
+    simp only [h0, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      integral_zero]
     exact div_nonneg ((le_max_right _ _).trans' (by positivity)) (by positivity)
+  have hx := h.memLp_iterate_of_strongConvexOn hμ hs hf.differentiable hmin 0
   -- Every step satisfies `η k * μ ≤ 1`, that is, `2 ≤ k + n₀`.
   have ha (k : ℕ) : 2 ≤ (k : ℝ) + n₀ := by
     have hk (k : ℕ) (hk : 0 < (k : ℝ) + n₀) : 2 ≤ (k : ℝ) + n₀ := by
-      have := hle _ (hη k) (hηK k)
+      have := hs.mul_le_one_of_lipschitzSmoothWith hμ.le hf (hη k) (hηK k)
       rwa [show 2 / (μ * (k + n₀)) * μ = 2 / (k + n₀) by field_simp, div_le_one hk] at this
     have h1 := hk 1 (by positivity)
     exact hk k (by push_cast at h1; linarith [k.cast_nonneg (α := ℝ)])

@@ -30,9 +30,12 @@ squared distance to a minimizer under the same step restriction. Its factor per 
 and equals one if any of them vanishes.
 
 For `0 ≤ μ`, `0 ≤ η` and `η * K ≤ 1`, a single gradient step also multiplies the squared distance
-to a minimizer by at most `1 - η * μ` (`StrongConvexOn.norm_gradientStep_sub_sq_le`). This
-restriction on the step does not involve `μ`, and the bound is linear in the squared distance, so
-it passes to expectations; it drives the rates of stochastic gradient descent.
+between two points by at most `1 - η * μ`
+(`StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le`), in particular the squared distance to
+a minimizer (`StrongConvexOn.norm_gradientStep_sub_sq_le`).
+This restriction on the step does not involve `μ`, and the bound is linear in the squared distance,
+so it passes to expectations; it drives the rates of stochastic gradient descent. On a nontrivial
+space such a step also satisfies `η * μ ≤ 1` (`StrongConvexOn.mul_le_one_of_lipschitzSmoothWith`).
 
 ## References
 
@@ -105,6 +108,25 @@ theorem gradientDescent_strongConvex_rate
   rw [sq_le_sq, NNReal.abs_eq]
   exact Real.coe_toNNReal_le _
 
+/-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ`, a gradient step with `0 ≤ η` and
+`η * K ≤ 1` multiplies the squared distance between any two points by at most `1 - η * μ`:
+`‖gradientStep f η x - gradientStep f η y‖ ^ 2 ≤ (1 - η * μ) * ‖x - y‖ ^ 2`. -/
+theorem _root_.StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le
+    (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hη : 0 ≤ η) (hηK : η * K ≤ 1) (x y : E) :
+    ‖gradientStep f η x - gradientStep f η y‖ ^ 2 ≤ (1 - η * μ) * ‖x - y‖ ^ 2 := by
+  -- Strong monotonicity and cocoercivity of the gradient.
+  have hmono := hs.le_inner_gradient_sub_of_differentiableAt (Set.mem_univ x)
+    (Set.mem_univ y) (hf.differentiable x) (hf.differentiable y)
+  have hco := (strongConvexOn_zero.mp (hs.mono hμ)).norm_gradient_sub_sq_le_mul_inner hf x y
+  have hI : 0 ≤ ⟪∇ f x - ∇ f y, x - y⟫_ℝ := (mul_nonneg hμ (sq_nonneg _)).trans hmono
+  have heq : gradientStep f η x - gradientStep f η y = x + (-η) • (∇ f x - ∇ f y) - y := by
+    rw [gradientStep_def, gradientStep_def, neg_smul, smul_sub]
+    abel
+  rw [heq, norm_add_smul_sub_sq]
+  nlinarith [mul_le_mul_of_nonneg_left hco (sq_nonneg η), mul_le_mul_of_nonneg_left hmono hη,
+    mul_nonneg (mul_nonneg hη hI) (sub_nonneg.2 hηK)]
+
 /-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`, a gradient
 step with `0 ≤ η` and `η * K ≤ 1` multiplies the squared distance to `xstar` by at most
 `1 - η * μ`: `‖gradientStep f η x - xstar‖ ^ 2 ≤ (1 - η * μ) * ‖x - xstar‖ ^ 2`. -/
@@ -114,14 +136,21 @@ theorem _root_.StrongConvexOn.norm_gradientStep_sub_sq_le
     ‖gradientStep f η x - xstar‖ ^ 2 ≤ (1 - η * μ) * ‖x - xstar‖ ^ 2 := by
   have hz := ((isMinOn_univ_iff.mpr hmin).isLocalMin Filter.univ_mem).hasGradientAt_eq_zero
     hf.differentiable.differentiableAt.hasGradientAt
-  -- Strong monotonicity and cocoercivity of the gradient, against `∇ f xstar = 0`.
-  have hmono := hs.le_inner_gradient_sub_of_differentiableAt (Set.mem_univ x)
-    (Set.mem_univ xstar) (hf.differentiable x) (hf.differentiable xstar)
-  have hco := (strongConvexOn_zero.mp (hs.mono hμ)).norm_gradient_sub_sq_le_mul_inner hf x xstar
-  rw [hz, sub_zero] at hmono hco
-  have hI : 0 ≤ ⟪∇ f x, x - xstar⟫_ℝ := (mul_nonneg hμ (sq_nonneg _)).trans hmono
-  rw [gradientStep_def, sub_eq_add_neg x, ← neg_smul, norm_add_smul_sub_sq]
-  nlinarith [mul_le_mul_of_nonneg_left hco (sq_nonneg η), mul_le_mul_of_nonneg_left hmono hη,
-    mul_nonneg (mul_nonneg hη hI) (sub_nonneg.2 hηK)]
+  have hfix : gradientStep f η xstar = xstar := by
+    rw [gradientStep_def, hz, smul_zero, sub_zero]
+  simpa only [hfix] using hs.norm_gradientStep_sub_gradientStep_sq_le hμ hf hη hηK x xstar
+
+/-- On a nontrivial space, a step size `0 ≤ η` with `η * K ≤ 1` for a `μ`-strongly convex,
+`K`-smooth function with `0 ≤ μ` also satisfies `η * μ ≤ 1`, so the contraction factor
+`1 - η * μ` of a gradient step is nonnegative. -/
+theorem _root_.StrongConvexOn.mul_le_one_of_lipschitzSmoothWith [Nontrivial E]
+    (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hη : 0 ≤ η) (hηK : η * K ≤ 1) : η * μ ≤ 1 := by
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne E
+  have hpos : 0 < ‖x - y‖ ^ 2 := by
+    have := norm_pos_iff.2 (sub_ne_zero.2 hxy)
+    positivity
+  have := (sq_nonneg _).trans (hs.norm_gradientStep_sub_gradientStep_sq_le hμ hf hη hηK x y)
+  nlinarith
 
 end TauCeti
