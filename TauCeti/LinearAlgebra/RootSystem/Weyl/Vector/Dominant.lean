@@ -43,7 +43,8 @@ theorem mem_dominantChamber_of_forall_exists_natCast [PartialOrder R] [IsOrdered
 simple coroots this is `TauCeti.add_weylVector_mem_openDominantChamber`. -/
 theorem coroot'_add_weylVector_pos [Finite ι] [LinearOrder R] [IsStrictOrderedRing R]
     [Invertible (2 : R)] [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced]
-    (hx : x ∈ dominantChamber P b) {j : ι} (hj : b.IsPos j) : 0 < P.coroot' j (x + weylVector P b) :=
+    (hx : x ∈ dominantChamber P b) {j : ι} (hj : b.IsPos j) :
+    0 < P.coroot' j (x + weylVector P b) :=
   coroot'_pos_of_mem_posRoots P b (add_weylVector_mem_openDominantChamber P b hx)
     ((mem_posRoots P b j).mpr hj)
 
