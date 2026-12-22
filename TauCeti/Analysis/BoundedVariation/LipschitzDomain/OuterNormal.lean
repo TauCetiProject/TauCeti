@@ -273,7 +273,7 @@ theorem IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq {μ : Measure
   have hred : ∀ᵐ y ∂volume.restrict S,
       e.symm (G y) ∈ U → e.symm (G y) ∈ reducedBoundary μ U Ω := by
     rw [ae_restrict_iff' hS, ae_iff]
-    have hnull := (ae_eq_set.1 (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) hn U)).1
+    have hnull := (ae_eq_set.1 (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) U)).1
     rw [← e.linearIsometryEquiv.finrank_snd] at hnull
     refine nonpos_iff_eq_zero.1 ?_
     refine (volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image γ _).trans ?_
@@ -311,7 +311,7 @@ theorem IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNor
     (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφU : tsupport φ ⊆ U) :
     ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F) =
       ∫ x in frontier Ω ∩ U, ⟪φ x, outerNormal volume U Ω x⟫ ∂μHE[finrank ℝ F - 1] := by
-  rw [setIntegral_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) hn U),
+  rw [setIntegral_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) U),
     ← integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hn
       (locallyIntegrableOn_indicator_const hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       (fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK) hφ hφc hφU,

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.BlowUp
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Hyperplane
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
@@ -17,17 +18,18 @@ import TauCeti.Topology.MetricSpace.Thickening
 /-!
 # The perimeter measure is Hausdorff measure on the reduced boundary
 
-Let `Ω` be an open set of a finite-dimensional real inner product space `E` of dimension
-`n ≥ 2`, and let `s` be a set of locally finite perimeter in `Ω`. This file proves De Giorgi's
+Let `Ω` be an open set of a finite-dimensional real inner product space `E` of dimension `n`, and
+let `s` be a set of locally finite perimeter in `Ω`. This file proves De Giorgi's
 representation of the perimeter measure `|Dχ_s|` (`TauCeti.variationMeasure`) as the
 `(n - 1)`-dimensional Euclidean Hausdorff measure `Hⁿ⁻¹ = μHE[n - 1]` of the reduced boundary
 `∂*s` (`TauCeti.reducedBoundary`):
 
 `|Dχ_s| = Hⁿ⁻¹ ⌊ ∂*s`
 
-as measures on `Ω` (`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary`), and in fact
-`|Dχ_s|(B) = Hⁿ⁻¹(B)` for every subset `B` of the reduced boundary, measurable or not
-(`TauCeti.variationMeasure_eq_euclideanHausdorffMeasure_image`). Consequently:
+as measures on `Ω` (`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary`), in every
+dimension. For `n ≥ 2`, in fact `|Dχ_s|(B) = Hⁿ⁻¹(B)` for every subset `B` of the reduced boundary,
+measurable or not (`TauCeti.variationMeasure_eq_euclideanHausdorffMeasure_image`). Consequently, for
+`n ≥ 2`:
 
 * `TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary`: `P(s; Ω) = Hⁿ⁻¹(∂*s)`;
 * `TauCeti.integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal`: the
@@ -61,6 +63,10 @@ every set of diameter `d` containing `x` has perimeter measure at most
 `(ω_{n-1} ((1 + 4 η) / 2) ^ (n - 1) + η) d ^ (n - 1)`. The comparison
 `MeasureTheory.Measure.measure_le_mul_hausdorffMeasure_of_le_mul_ediam_rpow`, which loses no
 covering constant, gives `|Dχ_s| ≤ Hⁿ⁻¹` on `∂*s` as `η → 0`.
+
+This argument uses dimension `n ≥ 2`. In dimension `n ≤ 1` the perimeter measure is counting
+measure on the reduced boundary, proved in
+`TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension`.
 
 ## References
 
@@ -441,11 +447,9 @@ theorem variationMeasure_eq_euclideanHausdorffMeasure_image (hn : 2 ≤ finrank 
   le_antisymm (variationMeasure_le_euclideanHausdorffMeasure_image hn hB)
     (euclideanHausdorffMeasure_image_le_variationMeasure hn hB)
 
-/-- **De Giorgi's representation of the perimeter measure, `|Dχ_s| = Hⁿ⁻¹ ⌊ ∂*s`.** In dimension
-`n ≥ 2`, the perimeter measure of `s` in `Ω` is the restriction of the `(n - 1)`-dimensional
-Euclidean Hausdorff measure to the reduced boundary, viewed as a measure on `Ω`. When `s` does not
-have locally finite perimeter in `Ω`, both sides vanish. -/
-theorem variationMeasure_eq_comap_restrict_reducedBoundary (hn : 2 ≤ finrank ℝ E) :
+/-- De Giorgi's representation `|Dχ_s| = Hⁿ⁻¹ ⌊ ∂*s` in dimension `n ≥ 2`. -/
+private theorem variationMeasure_eq_comap_restrict_reducedBoundary_of_two_le_finrank
+    (hn : 2 ≤ finrank ℝ E) :
     variationMeasure volume Ω (s.indicator 1) =
       (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)).comap (↑) := by
   have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
@@ -458,15 +462,27 @@ theorem variationMeasure_eq_comap_restrict_reducedBoundary (hn : 2 ≤ finrank �
     ← measure_inter_conull hR, ← image_inter_preimage]
   exact variationMeasure_eq_euclideanHausdorffMeasure_image hn fun y hy => hy.2
 
-/-- In dimension `n ≥ 2`, the Hausdorff measure restricted to the reduced boundary,
-evaluated on a measurable ambient set, equals the perimeter measure of its preimage in `Ω`. -/
-theorem restrict_reducedBoundary_apply (hn : 2 ≤ finrank ℝ E) {A : Set E}
+/-- **De Giorgi's representation of the perimeter measure, `|Dχ_s| = Hⁿ⁻¹ ⌊ ∂*s`.** The perimeter
+measure of `s` in `Ω` is the restriction of the `(n - 1)`-dimensional Euclidean Hausdorff measure to
+the reduced boundary, viewed as a measure on `Ω`. When `s` does not have locally finite perimeter
+in `Ω`, both sides vanish. In dimension `n ≤ 1` this is
+`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one`. -/
+theorem variationMeasure_eq_comap_restrict_reducedBoundary :
+    variationMeasure volume Ω (s.indicator 1) =
+      (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)).comap (↑) := by
+  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
+  · exact variationMeasure_eq_comap_restrict_reducedBoundary_of_two_le_finrank hn
+  · exact variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one hn
+
+/-- The Hausdorff measure restricted to the reduced boundary, evaluated on a measurable ambient set,
+equals the perimeter measure of its preimage in `Ω`. -/
+theorem restrict_reducedBoundary_apply {A : Set E}
     (hA : MeasurableSet A) :
     (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) A =
       variationMeasure volume Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' A) := by
   have e : MeasurableEmbedding ((↑) : Ω → E) :=
     MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
-  rw [variationMeasure_eq_comap_restrict_reducedBoundary hn, e.comap_apply,
+  rw [variationMeasure_eq_comap_restrict_reducedBoundary, e.comap_apply,
     image_preimage_eq_inter_range, Subtype.range_coe, Measure.restrict_apply hA,
     Measure.restrict_apply (hA.inter Ω.isOpen.measurableSet)]
   congr 1
@@ -483,8 +499,8 @@ theorem perimeter_eq_euclideanHausdorffMeasure_reducedBoundary (hn : 2 ≤ finra
   have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
     MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
   rw [perimeter_def, ← variationMeasure_univ hu hfin,
-    variationMeasure_eq_comap_restrict_reducedBoundary hn, hemb.comap_apply, image_univ,
-    Subtype.range_coe, Measure.restrict_apply Ω.isOpen.measurableSet,
+    variationMeasure_eq_comap_restrict_reducedBoundary_of_two_le_finrank hn, hemb.comap_apply,
+    image_univ, Subtype.range_coe, Measure.restrict_apply Ω.isOpen.measurableSet,
     inter_eq_right.2 reducedBoundary_subset]
 
 /-- **The Gauss–Green formula with surface measure, `Dχ_s = -ν_s Hⁿ⁻¹ ⌊ ∂*s`.** In dimension
@@ -504,7 +520,7 @@ theorem integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal
   have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
     MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
   rw [integral_trace_fderiv_mul_indicator_eq_integral_inner_outerNormal hu hfin hφ hc hs,
-    variationMeasure_eq_comap_restrict_reducedBoundary hn,
+    variationMeasure_eq_comap_restrict_reducedBoundary_of_two_le_finrank hn,
     ← hemb.integral_map (g := fun x => ⟪φ x, outerNormal volume Ω s x⟫), hemb.map_comap,
     Subtype.range_coe, Measure.restrict_restrict Ω.isOpen.measurableSet,
     inter_eq_right.2 reducedBoundary_subset]

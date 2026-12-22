@@ -19,11 +19,12 @@ import TauCeti.MeasureTheory.Covering.HausdorffDensity
 /-!
 # The essential boundary and the reduced boundary
 
-Let `E` be a finite-dimensional real inner product space of dimension `n ≥ 2` with an additive Haar
+Let `E` be a finite-dimensional real inner product space of dimension `n` with an additive Haar
 measure `μ`, and let `s` be a set of locally finite perimeter in an open set `Ω ⊆ E`. The reduced
 boundary `∂*s` (`TauCeti.reducedBoundary`) lies in the essential boundary `∂ᵉs`
-(`TauCeti.essentialBoundary`, see `TauCeti.reducedBoundary_subset_essentialBoundary`). This file
-proves **Federer's theorem**: in `Ω` the two differ by an `Hⁿ⁻¹`-null set,
+(`TauCeti.essentialBoundary`, see `TauCeti.reducedBoundary_subset_essentialBoundary`), and `s` has
+density `1/2` at each of its points (`TauCeti.hasDensityAt_of_mem_reducedBoundary`). For `n ≥ 2`
+this file proves **Federer's theorem**: in `Ω` the two differ by an `Hⁿ⁻¹`-null set,
 
 `Hⁿ⁻¹((∂ᵉs ∩ Ω) \ ∂*s) = 0`
 
@@ -34,6 +35,12 @@ where `Hⁿ⁻¹ = μHE[n - 1]` is the normalized Euclidean Hausdorff measure. E
 `P(s; Ω) = Hⁿ⁻¹(∂*s)` (`TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary`), this
 expresses the perimeter as the measure of the essential boundary, `P(s; Ω) = Hⁿ⁻¹(∂ᵉs ∩ Ω)`
 (`TauCeti.perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter`).
+
+The inclusion `∂*s ⊆ ∂ᵉs`, the density `1/2` on `∂*s`, the almost everywhere equality of `∂ᵉs ∩ Ω`
+and `∂*s` and its consequence for densities (`TauCeti.ae_forall_exists_hasDensityAt`) hold in every
+dimension: for `n ≤ 1` the two boundaries agree in `Ω` exactly
+(`TauCeti.reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one`). Each of the first three is
+proved once here, by splitting on the dimension.
 
 ## Proof
 
@@ -55,6 +62,8 @@ is carried by the reduced boundary (`TauCeti.ae_mem_reducedBoundary`).
 
 ## Main results
 
+* `TauCeti.reducedBoundary_subset_essentialBoundary`: `∂*s ⊆ ∂ᵉs`.
+* `TauCeti.hasDensityAt_of_mem_reducedBoundary`: `s` has density `1/2` at every point of `∂*s`.
 * `TauCeti.exists_pos_frequently_ofReal_mul_pow_le_perimeter_ball`: at a point of the essential
   boundary, `c r ^ (n - 1) ≤ P(s; ball x r)` for some `c > 0` and arbitrarily small `r > 0`.
 * `TauCeti.exists_pos_frequently_ofReal_mul_pow_le_variationMeasure_closedBall`: the perimeter
@@ -65,7 +74,7 @@ is carried by the reduced boundary (`TauCeti.ae_mem_reducedBoundary`).
   set.
 * `TauCeti.ae_forall_exists_hasDensityAt`: off an `Hⁿ⁻¹`-null set, countably many sets of
   locally finite perimeter each have density `0`, `1/2` or `1` at every point of `Ω`, with density
-  `1/2` exactly on the reduced boundary. This holds in every dimension.
+  `1/2` exactly on the reduced boundary.
 * `TauCeti.perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter`: the perimeter is the
   measure of the essential boundary, `P(s; Ω) = Hⁿ⁻¹(∂ᵉs ∩ Ω)`.
 
@@ -198,18 +207,44 @@ theorem euclideanHausdorffMeasure_essentialBoundary_inter_sdiff_reducedBoundary_
     isometry_subtypeVal.hausdorffMeasure_image (Or.inl (Nat.cast_nonneg _))]
   exact hA
 
-/-- **The essential and reduced boundaries agree up to an `Hⁿ⁻¹`-null set.** In dimension
-`n ≥ 2`, for a set `s` of locally finite perimeter in an open set `Ω`, the part of the essential
-boundary `∂ᵉs` in `Ω` and the reduced boundary `∂*s` agree `Hⁿ⁻¹`-almost everywhere. -/
-theorem essentialBoundary_inter_ae_eq_reducedBoundary (hn : 2 ≤ finrank ℝ E)
+/-- **The reduced boundary lies in the essential boundary.** For an additive Haar measure `μ`, at a
+point of the reduced boundary of `s` in an open set `Ω`, `s` has neither density zero nor density
+one. -/
+theorem reducedBoundary_subset_essentialBoundary :
+    reducedBoundary μ Ω s ⊆ essentialBoundary μ s := by
+  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
+  · exact reducedBoundary_subset_essentialBoundary_of_two_le_finrank hn
+  · exact reducedBoundary_subset_essentialBoundary_of_finrank_le_one hn
+
+/-- **Points of the reduced boundary have density one half.** For an additive Haar measure `μ`, at
+every point `x` of the reduced boundary of `s` in `Ω`,
+
+`μ(s ∩ closedBall x r) / μ(closedBall x r) → 1 / 2`     as `r → 0⁺`. -/
+theorem hasDensityAt_of_mem_reducedBoundary (hx : x ∈ reducedBoundary μ Ω s) :
+    HasDensityAt μ s x (1 / 2) := by
+  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
+  · exact hasDensityAt_of_mem_reducedBoundary_of_two_le_finrank hn hx
+  · exact hasDensityAt_of_mem_reducedBoundary_of_finrank_le_one hn hx
+
+/-- **The essential and reduced boundaries agree up to an `Hⁿ⁻¹`-null set.** For a set `s` of
+locally finite perimeter in an open set `Ω`, the part of the essential boundary `∂ᵉs` in `Ω` and the
+reduced boundary `∂*s` agree `Hⁿ⁻¹`-almost everywhere. In dimension `n ≤ 1` they are equal
+(`TauCeti.reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one`). -/
+theorem essentialBoundary_inter_ae_eq_reducedBoundary
     (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω μ)
     (hfin : ∀ K, IsCompact K → K ⊆ Ω →
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U (s.indicator 1) ≠ ∞) :
     (essentialBoundary μ s ∩ Ω : Set E) =ᵐ[μHE[finrank ℝ E - 1]] reducedBoundary μ Ω s := by
-  refine ae_eq_set.2
-    ⟨euclideanHausdorffMeasure_essentialBoundary_inter_sdiff_reducedBoundary_eq_zero hn hu hfin, ?_⟩
-  rw [sdiff_eq_empty.2 (subset_inter (reducedBoundary_subset_essentialBoundary hn)
-    reducedBoundary_subset), measure_empty]
+  refine ae_eq_set.2 ⟨?_, ?_⟩
+  · rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
+    · exact euclideanHausdorffMeasure_essentialBoundary_inter_sdiff_reducedBoundary_eq_zero hn hu
+        hfin
+    · rw [reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one hn
+        ((aemeasurable_indicator_const_iff (1 : ℝ)).1 hu.aestronglyMeasurable.aemeasurable)
+        (by simpa only [perimeter_def] using hfin), sdiff_self]
+      exact measure_empty
+  · rw [sdiff_eq_empty.2 (subset_inter reducedBoundary_subset_essentialBoundary
+      reducedBoundary_subset), measure_empty]
 
 /-- **Densities of sets of locally finite perimeter.** For countably many sets `s i` of locally
 finite perimeter in an open set `Ω`, off an `Hⁿ⁻¹`-null set every `s i` has density `0`, `1/2` or
@@ -222,17 +257,12 @@ theorem ae_forall_exists_hasDensityAt {ι : Type*} [Countable ι]
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U ((s i).indicator 1) ≠ ∞) :
     ∀ᵐ x ∂μHE[finrank ℝ E - 1], x ∈ Ω → ∀ i, ∃ d : ℝ≥0∞, (d = 0 ∨ d = 1 / 2 ∨ d = 1) ∧
       HasDensityAt μ (s i) x d ∧ (d = 1 / 2 ↔ x ∈ reducedBoundary μ Ω (s i)) := by
-  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
-  swap
-  · exact ae_of_all _ fun x hx i => exists_hasDensityAt_of_finrank_le_one hn
-      ((aemeasurable_indicator_const_iff (1 : ℝ)).1 (hu i).aestronglyMeasurable.aemeasurable)
-      (by simpa only [perimeter_def] using hfin i) hx
   have hne : (1 / 2 : ℝ≥0∞) ≠ 0 := by simp
   have hne1 : (1 / 2 : ℝ≥0∞) ≠ 1 := (ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).ne
-  filter_upwards [ae_all_iff.2 fun i => essentialBoundary_inter_ae_eq_reducedBoundary hn (hu i)
+  filter_upwards [ae_all_iff.2 fun i => essentialBoundary_inter_ae_eq_reducedBoundary (hu i)
     (hfin i)] with x hx hxΩ i
   by_cases hr : x ∈ reducedBoundary μ Ω (s i)
-  · exact ⟨1 / 2, Or.inr (Or.inl rfl), hasDensityAt_of_mem_reducedBoundary hn hr,
+  · exact ⟨1 / 2, Or.inr (Or.inl rfl), hasDensityAt_of_mem_reducedBoundary hr,
       iff_of_true rfl hr⟩
   · have hb : x ∉ essentialBoundary μ (s i) := fun hb => hr ((hx i).1 ⟨hb, hxΩ⟩)
     simp only [mem_essentialBoundary, not_and_or, not_not, mem_essentialInterior,
@@ -249,6 +279,6 @@ theorem perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter (hn : 2 �
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn volume U (s.indicator 1) ≠ ∞) :
     perimeter volume Ω s = μHE[finrank ℝ E - 1] (essentialBoundary volume s ∩ Ω) := by
   rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn hu hfin,
-    measure_congr (essentialBoundary_inter_ae_eq_reducedBoundary hn hu hfin)]
+    measure_congr (essentialBoundary_inter_ae_eq_reducedBoundary hu hfin)]
 
 end TauCeti

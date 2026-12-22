@@ -16,6 +16,7 @@ import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
 import TauCeti.Analysis.BoundedVariation.Sobolev.Basic
 import TauCeti.Analysis.Calculus.PowerGrowth
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -45,7 +46,7 @@ The constants depend only on `n`, `μ` and `t`. Together with the upper density 
 the ball is comparable to `r ^ (n - 1)`. These are the estimates behind the compactness of the
 blow-ups of `s` at points of `∂*s` in De Giorgi's structure theorem. As a first consequence, the
 reduced boundary lies in the essential boundary
-(`TauCeti.reducedBoundary_subset_essentialBoundary`).
+(`TauCeti.reducedBoundary_subset_essentialBoundary_of_two_le_finrank`).
 
 In dimension one, writing `μ = c • volume`, the perimeter bound takes the sharp form
 `c ≤ |Dχ_s| (closedBall x r)` for every small `r > 0`
@@ -297,8 +298,7 @@ theorem eventually_addHaarScalarFactor_le_variationMeasure_closedBall_of_finrank
   conv_rhs => rw [Measure.isAddLeftInvariant_eq_smul μ volume]
   rw [perimeter_def, totalVariationOn_smul_measure, ← perimeter_def]
   refine le_mul_of_one_le_right zero_le ?_
-  let e : ℝ ≃ₗᵢ[ℝ] E :=
-    (OrthonormalBasis.singleton (Fin 1) ℝ).equiv (stdOrthonormalBasis ℝ E) (finCongr hn.symm)
+  let e : ℝ ≃ₗᵢ[ℝ] E := .ofFinrankEq (by rw [finrank_self, hn])
   have he : MeasurePreserving e := e.measurePreserving
   rw [← e.perimeter_comap he e.symm.continuous.measurable]
   have hV : ((Opens.comap (ContinuousMap.ofClass e) ⟨ball x r, isOpen_ball⟩ : Opens ℝ) : Set ℝ) =
@@ -320,8 +320,9 @@ theorem eventually_addHaarScalarFactor_le_variationMeasure_closedBall_of_finrank
 
 /-- **The reduced boundary lies in the essential boundary.** Let `E` have dimension `n ≥ 2` and
 let `μ` be an additive Haar measure. At a point of the reduced boundary of `s` in an open set `Ω`,
-`s` has neither density zero nor density one. -/
-theorem reducedBoundary_subset_essentialBoundary (hn : 2 ≤ finrank ℝ E) :
+`s` has neither density zero nor density one. For every dimension see
+`TauCeti.reducedBoundary_subset_essentialBoundary`. -/
+theorem reducedBoundary_subset_essentialBoundary_of_two_le_finrank (hn : 2 ≤ finrank ℝ E) :
     reducedBoundary μ Ω s ⊆ essentialBoundary μ s := by
   intro x hx
   set q := NNReal.conjExponent (finrank ℝ E)

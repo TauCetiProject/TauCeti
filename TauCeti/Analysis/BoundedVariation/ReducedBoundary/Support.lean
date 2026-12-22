@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Analysis.BoundedVariation.DeGiorgi
-import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 
 /-!
 # Points of the reduced boundary lie in the support of `Hⁿ⁻¹ ⌊ ∂*s`
@@ -16,8 +15,7 @@ Let `Ω` be an open set of a real inner product space `E` of finite dimension `n
 Every point `x` of the reduced boundary `∂*s` lies in the support of the measure `Hⁿ⁻¹ ⌊ ∂*s`
 (`TauCeti.reducedBoundary_subset_support_restrict`): `x` lies in the support of the perimeter
 measure `|Dχ_s|` (`TauCeti.variationMeasure_preimage_closedBall_ne_zero`), which is `Hⁿ⁻¹ ⌊ ∂*s` by
-De Giorgi's theorem (`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary`, and
-`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one` for `n ≤ 1`).
+De Giorgi's theorem (`TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary`).
 
 Consequently `∂*s` lies in the closure of any set `T` containing `Hⁿ⁻¹`-almost every point of
 `∂*s` (`TauCeti.reducedBoundary_subset_closure_inter_of_ae`), so the closure of `∂*s` is the
@@ -42,16 +40,8 @@ theorem reducedBoundary_subset_support_restrict :
   intro x hx
   rw [Metric.nhds_basis_closedBall.mem_measureSupport]
   intro r hr
-  have hvar : variationMeasure volume Ω (s.indicator 1) =
-      (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)).comap ((↑) : Ω → E) := by
-    rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
-    · exact variationMeasure_eq_comap_restrict_reducedBoundary hn
-    · exact variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one hn
-  have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
-    MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
-  refine pos_iff_ne_zero.2 fun h0 => variationMeasure_preimage_closedBall_ne_zero hx hr ?_
-  rw [hvar, hemb.comap_apply]
-  exact measure_mono_null (image_preimage_subset _ _) h0
+  rw [restrict_reducedBoundary_apply measurableSet_closedBall, pos_iff_ne_zero]
+  exact variationMeasure_preimage_closedBall_ne_zero hx hr
 
 /-- The reduced boundary `∂*s` lies in the closure of `∂*s ∩ T` for every set `T` containing
 `Hⁿ⁻¹`-almost every point of `∂*s`. -/

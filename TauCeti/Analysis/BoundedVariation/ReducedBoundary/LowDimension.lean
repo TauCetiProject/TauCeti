@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 import TauCeti.Analysis.BoundedVariation.Coarea
 import TauCeti.Analysis.BoundedVariation.Isometry
 import TauCeti.Analysis.BoundedVariation.Rectifiable
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.Map
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -39,13 +40,13 @@ no reduced or essential boundary points, and the perimeter measure vanishes.
 
 ## Proof
 
-A linear isometry with `ℝ` transports the count of essential boundary points
-(`TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter_of_le`) to `E`. So the essential boundary
-is locally finite in `Ω`, and a small ball around a point `x` of `Ω` meets it at most in `x`. On the
-line, `s` is then almost everywhere `∅`, everything, or a half-line ending at `x` on the ball, which
-gives the density (`TauCeti.Real.exists_hasDensityAt_of_forall_mem_ball`). If `x` is not an
-essential boundary point, the perimeter measure of the ball vanishes, while every point of the
-reduced boundary charges each closed ball around it
+A linear isometry with `ℝ` (`LinearIsometryEquiv.ofFinrankEq`) transports the count of essential
+boundary points (`TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter_of_le`) to `E`. So the
+essential boundary is locally finite in `Ω`, and a small ball around a point `x` of `Ω` meets it at
+most in `x`. On the line, `s` is then almost everywhere `∅`, everything, or a half-line ending at
+`x` on the ball, which gives the density (`TauCeti.Real.exists_hasDensityAt_of_forall_mem_ball`).
+If `x` is not an essential boundary point, the perimeter measure of the ball vanishes, while every
+point of the reduced boundary charges each closed ball around it
 (`TauCeti.variationMeasure_preimage_closedBall_ne_zero`). If it is one, the ball has perimeter
 measure `c` and the punctured ball `0`, so `x` is an atom of the perimeter measure; the perimeter
 measure is concentrated on the reduced boundary (`TauCeti.ae_mem_reducedBoundary`), so `x` lies in
@@ -65,111 +66,20 @@ open scoped Topology ENNReal NNReal
 
 namespace TauCeti
 
-namespace Real
-
-variable {s : Set ℝ} {x : ℝ}
-
-/-- The half-line `(x, ∞)` has density `1/2` at its endpoint. -/
-theorem hasDensityAt_Ioi (x : ℝ) : HasDensityAt volume (Ioi x) x (1 / 2) := by
-  refine hasDensityAt_iff.2 (tendsto_const_nhds.congr' ?_)
-  filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-  have hI : Ioi x ∩ closedBall x r = Ioc x (x + r) := by
-    rw [Real.closedBall_eq_Icc]
-    ext y
-    simp only [mem_inter_iff, mem_Ioi, mem_Icc, mem_Ioc]
-    constructor
-    · rintro ⟨h1, -, h2⟩
-      exact ⟨h1, h2⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, by linarith, h2⟩
-  have hr2 : ENNReal.ofReal r ≠ 0 := (ENNReal.ofReal_pos.2 hr).ne'
-  rw [hI, Real.volume_Ioc, Real.volume_closedBall, add_sub_cancel_left,
-    ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-  exact (ENNReal.mul_div_mul_right 1 2 hr2 ENNReal.ofReal_ne_top).symm.trans (by rw [one_mul])
-
-/-- The half-line `(-∞, x)` has density `1/2` at its endpoint. -/
-theorem hasDensityAt_Iio (x : ℝ) : HasDensityAt volume (Iio x) x (1 / 2) := by
-  have h := (hasDensityAt_Ioi x).compl measurableSet_Ioi.nullMeasurableSet
-    (Metric.eventually_measure_closedBall_ne_zero_ne_top volume x)
-  rw [one_div, ENNReal.one_sub_inv_two, ← one_div, compl_Ioi] at h
-  exact h.congr_ae Iio_ae_eq_Iic.symm
-
-/-- **Densities at an isolated essential boundary point.** If no point of `B(x, ε)` other than `x`
-lies in the essential boundary of a null-measurable set `s ⊆ ℝ`, then `s` has density `0`, `1/2` or
-`1` at `x`: on the ball, `s` is almost everywhere `∅`, everything, or a half-line ending at `x`. -/
-theorem exists_hasDensityAt_of_forall_mem_ball (hs : NullMeasurableSet s) {ε : ℝ} (hε : 0 < ε)
-    (h : ∀ y ∈ ball x ε, y ∈ essentialBoundary volume s → y = x) :
-    ∃ d : ℝ≥0∞, (d = 0 ∨ d = 1 / 2 ∨ d = 1) ∧ HasDensityAt volume s x d := by
-  have hball : ∀ {y}, y ∈ ball x ε ↔ x - ε < y ∧ y < x + ε := by
-    intro y; rw [Real.ball_eq_Ioo, mem_Ioo]
-  -- a set agreeing with `s` almost everywhere on the ball has the densities of `s` at `x`
-  have key {t : Set ℝ} {d : ℝ≥0∞} (hd : HasDensityAt volume t x d)
-      (ht : ∀ᵐ y ∂(volume : Measure ℝ), y ∈ ball x ε → y ≠ x → (y ∈ s ↔ y ∈ t)) :
-      HasDensityAt volume s x d := by
-    have hloc (u : Set ℝ) : (u ∩ ball x ε : Set ℝ) =ᶠ[𝓝 x] u := by
-      refine eventuallyEqSet_iff.2 ?_
-      filter_upwards [ball_mem_nhds x hε] with y hy
-      simp [hy]
-    have hne : ∀ᵐ y ∂(volume : Measure ℝ), y ≠ x := by
-      simpa using (measure_eq_zero_iff_ae_notMem.1 (measure_singleton x))
-    refine ((hd.congr_of_eventuallyEq (hloc t).symm).congr_ae ?_).congr_of_eventuallyEq (hloc s)
-    refine eventuallyEqSet_iff.2 ?_
-    filter_upwards [ht, hne] with y hy hyx
-    exact and_congr_left fun hyB => (hy hyB hyx).symm
-  have hL := measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs
-    (a := x - ε) (b := x) fun y hy hyb =>
-      hy.2.ne (h y (hball.2 ⟨hy.1, by linarith [hy.1, hy.2]⟩) hyb)
-  have hR := measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs
-    (a := x) (b := x + ε) fun y hy hyb =>
-      hy.1.ne' (h y (hball.2 ⟨by linarith [hy.1, hy.2], hy.2⟩) hyb)
-  simp only [measure_eq_zero_iff_ae_notMem, mem_inter_iff, Set.mem_sdiff, mem_Ioo, not_and,
-    not_not] at hL hR
-  rcases hL with hL | hL <;> rcases hR with hR | hR
-  · refine ⟨0, Or.inl rfl, key (t := ∅) (by simp [hasDensityAt_iff]) ?_⟩
-    filter_upwards [hL, hR] with y hL hR hyB hyx
-    refine iff_of_false (fun hys => ?_) (notMem_empty y)
-    rcases hyx.lt_or_gt with hlt | hgt
-    · exact hL hys (hball.1 hyB).1 hlt
-    · exact hR hys hgt (hball.1 hyB).2
-  · refine ⟨1 / 2, Or.inr (Or.inl rfl), key (hasDensityAt_Ioi x) ?_⟩
-    filter_upwards [hL, hR] with y hL hR hyB hyx
-    rcases hyx.lt_or_gt with hlt | hgt
-    · exact iff_of_false (fun hys => hL hys (hball.1 hyB).1 hlt) (by simpa using hlt.le)
-    · exact iff_of_true (hR ⟨hgt, (hball.1 hyB).2⟩) hgt
-  · refine ⟨1 / 2, Or.inr (Or.inl rfl), key (hasDensityAt_Iio x) ?_⟩
-    filter_upwards [hL, hR] with y hL hR hyB hyx
-    rcases hyx.lt_or_gt with hlt | hgt
-    · exact iff_of_true (hL ⟨(hball.1 hyB).1, hlt⟩) hlt
-    · exact iff_of_false (fun hys => hR hys hgt (hball.1 hyB).2) (by simpa using hgt.le)
-  · refine ⟨1, Or.inr (Or.inr rfl), key (t := univ) (hasDensityAt_one_of_measure_compl_eq_zero
-      (Metric.eventually_measure_closedBall_ne_zero_ne_top volume x) (by simp)) ?_⟩
-    filter_upwards [hL, hR] with y hL hR hyB hyx
-    simp only [mem_univ, iff_true]
-    rcases hyx.lt_or_gt with hlt | hgt
-    · exact hL ⟨(hball.1 hyB).1, hlt⟩
-    · exact hR ⟨hgt, (hball.1 hyB).2⟩
-
-end Real
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
   {s : Set E} {x : E}
 
 /-! ### Dimension one -/
 
-/-- A one-dimensional inner product space is linearly isometric to the line. -/
-private noncomputable def lineEquiv (hn : finrank ℝ E = 1) : ℝ ≃ₗᵢ[ℝ] E :=
-  (OrthonormalBasis.singleton (Fin 1) ℝ).equiv (stdOrthonormalBasis ℝ E) (finCongr hn.symm)
-
-/-- The isometry with the line carries the essential boundary for `μ` to the one for Lebesgue
+/-- A linear isometry with the line carries the essential boundary for `μ` to the one for Lebesgue
 measure. -/
-private theorem essentialBoundary_preimage_lineEquiv (hn : finrank ℝ E = 1) (s : Set E) :
-    essentialBoundary volume (lineEquiv hn ⁻¹' s) = lineEquiv hn ⁻¹' essentialBoundary μ s := by
+private theorem essentialBoundary_preimage_linearIsometryEquiv (e : ℝ ≃ₗᵢ[ℝ] E) (s : Set E) :
+    essentialBoundary volume (e ⁻¹' s) = e ⁻¹' essentialBoundary μ s := by
   have hc : μ.addHaarScalarFactor volume ≠ 0 :=
     (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
   rw [Measure.isAddLeftInvariant_eq_smul μ volume, essentialBoundary_smul_measure hc]
-  exact essentialBoundary_preimage_isometryEquiv (lineEquiv hn).toIsometryEquiv
-    (lineEquiv hn).measurePreserving s
+  exact e.toIsometryEquiv.essentialBoundary_preimage e.measurePreserving s
 
 /-- **The perimeter in dimension one counts essential boundary points.** Let `E` have dimension one
 and let `μ = c • volume`. For `s` null-measurable on `Ω` and an open set `U ⊆ Ω`,
@@ -179,7 +89,7 @@ theorem perimeter_eq_mul_encard_essentialBoundary_inter_of_finrank_eq_one (hn : 
     perimeter μ U s =
       μ.addHaarScalarFactor volume * (essentialBoundary μ s ∩ U).encard := by
   have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
-  set e := lineEquiv hn
+  set e : ℝ ≃ₗᵢ[ℝ] E := .ofFinrankEq (by rw [finrank_self, hn])
   have he : MeasurePreserving e := e.measurePreserving
   have hcoe (V : Opens E) : ((Opens.comap (ContinuousMap.ofClass e) V : Opens ℝ) : Set ℝ) =
       e ⁻¹' V := Opens.coe_comap _ _
@@ -188,7 +98,7 @@ theorem perimeter_eq_mul_encard_essentialBoundary_inter_of_finrank_eq_one (hn : 
     ← e.perimeter_comap he e.symm.continuous.measurable,
     Real.perimeter_eq_encard_essentialBoundary_inter_of_le
       (Ω := Opens.comap (ContinuousMap.ofClass e) Ω) ?_ (Opens.comap_mono _ hU),
-    hcoe, essentialBoundary_preimage_lineEquiv (μ := μ) hn, ← preimage_inter,
+    hcoe, essentialBoundary_preimage_linearIsometryEquiv (μ := μ), ← preimage_inter,
     encard_preimage_of_injective_subset_range e.injective (by simp [e.surjective.range_eq])]
   rw [hcoe]
   exact (hs.mono_ac (hvμ.restrict _)).preimage
@@ -237,20 +147,20 @@ private theorem exists_hasDensityAt_of_finrank_eq_one (hn : finrank ℝ E = 1)
   have hc : μ.addHaarScalarFactor volume ≠ 0 :=
     (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
   have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
-  set e := lineEquiv hn with he_def
+  set e : ℝ ≃ₗᵢ[ℝ] E := .ofFinrankEq (by rw [finrank_self, hn])
   have he : MeasurePreserving e := e.measurePreserving
   have hs' : NullMeasurableSet (s ∩ Ω) volume :=
     ((nullMeasurableSet_restrict Ω.isOpen.measurableSet.nullMeasurableSet).1 hs).mono_ac hvμ
   obtain ⟨d, hd, hdens⟩ := Real.exists_hasDensityAt_of_forall_mem_ball (x := e.symm x)
     (hs'.preimage he.quasiMeasurePreserving) hρ fun y hy hyb => by
-      rw [essentialBoundary_preimage_lineEquiv (μ := μ) hn, mem_preimage, ← he_def] at hyb
+      rw [essentialBoundary_preimage_linearIsometryEquiv (μ := μ), mem_preimage] at hyb
       have hyx : e y ∈ ball x ρ := by
         rwa [mem_ball, ← e.symm.dist_map, e.symm_apply_apply, ← mem_ball]
       have hyb' := (mem_essentialBoundary_inter_iff_of_mem_nhds
         (Ω.isOpen.mem_nhds (hball hyx))).1 hyb
       rw [← mem_singleton_iff.1 (hF ⟨hyb', hyx⟩), e.symm_apply_apply]
   refine ⟨d, hd, ?_⟩
-  have h := (hasDensityAt_preimage_isometryEquiv e.toIsometryEquiv he).1 hdens
+  have h := (e.toIsometryEquiv.hasDensityAt_preimage he).1 hdens
   rw [← hasDensityAt_smul_measure hc, ← Measure.isAddLeftInvariant_eq_smul μ volume] at h
   have hxe : e.toIsometryEquiv (e.symm x) = x := e.apply_symm_apply x
   rw [hxe] at h
@@ -291,29 +201,8 @@ theorem variationMeasure_singleton_of_finrank_eq_one (hn : finrank ℝ E = 1)
 
 /-! ### Dimension at most one -/
 
-omit [μ.IsAddHaarMeasure] in
-/-- In dimension zero there are no reduced boundary points, since there are no unit vectors. -/
-private theorem reducedBoundary_eq_empty_of_finrank_eq_zero (hn : finrank ℝ E = 0) :
-    reducedBoundary μ Ω s = ∅ := by
-  have := finrank_zero_iff.1 hn
-  refine eq_empty_of_forall_notMem fun x hx => ?_
-  obtain ⟨-, ν, hν, -⟩ := mem_reducedBoundary.1 hx
-  rw [Subsingleton.elim ν 0, norm_zero] at hν
-  exact zero_ne_one hν
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- On a one-point space every set is open, so it has density `0` or `1` at the point. -/
-private theorem hasDensityAt_zero_or_one_of_subsingleton [Subsingleton E]
-    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (s : Set E) (x : E) :
-    HasDensityAt μ s x 0 ∨ HasDensityAt μ s x 1 := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · exact Or.inl (by simp [hasDensityAt_iff])
-  · rw [Subsingleton.eq_univ_of_nonempty hs]
-    exact Or.inr (hasDensityAt_one_of_measure_compl_eq_zero
-      (Metric.eventually_measure_closedBall_ne_zero_ne_top μ x) (by simp))
-
 /-- **In dimension at most one, the reduced boundary lies in the essential boundary**, for every
-set `s` and open set `Ω`. For dimension at least two see
+set `s` and open set `Ω`. For every dimension see
 `TauCeti.reducedBoundary_subset_essentialBoundary`. -/
 theorem reducedBoundary_subset_essentialBoundary_of_finrank_le_one (hn : finrank ℝ E ≤ 1) :
     reducedBoundary μ Ω s ⊆ essentialBoundary μ s := by
@@ -389,8 +278,8 @@ theorem exists_hasDensityAt_of_finrank_le_one (hn : finrank ℝ E ≤ 1)
     · exact h
     · exact (h1 hdens).elim
 
-/-- **Points of the reduced boundary have density one half, in dimension at most one.** For
-dimension at least two see `TauCeti.hasDensityAt_of_mem_reducedBoundary`. -/
+/-- **Points of the reduced boundary have density one half, in dimension at most one.** For every
+dimension see `TauCeti.hasDensityAt_of_mem_reducedBoundary`. -/
 theorem hasDensityAt_of_mem_reducedBoundary_of_finrank_le_one (hn : finrank ℝ E ≤ 1)
     (hx : x ∈ reducedBoundary μ Ω s) : HasDensityAt μ s x (1 / 2) := by
   obtain ⟨-, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
@@ -433,7 +322,7 @@ theorem variationMeasure_eq_smul_count_restrict_of_finrank_eq_one (hn : finrank 
 /-- **De Giorgi's structure theorem in dimension at most one.** In dimension `n ≤ 1`, for every set
 `s` and open set `Ω`, the perimeter measure `|Dχ_s|` of `s` in `Ω` is the zero-dimensional Euclidean
 Hausdorff measure, counting measure, restricted to the reduced boundary of `s` and transported to
-the subtype `Ω`. The case of dimension at least two is
+the subtype `Ω`. For every dimension see
 `TauCeti.variationMeasure_eq_comap_restrict_reducedBoundary`. -/
 theorem variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one
     (hn : finrank ℝ E ≤ 1) :

@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
+import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
 /-!
 # Essential boundary points on the line
@@ -39,12 +40,17 @@ value theorem so does the slope `|s ∩ (a, b]| / (b - a)`.
   essential boundary points a null-measurable set is null or conull.
 * `TauCeti.Real.ball_subset_essentialInterior_or_essentialExterior`: a ball without essential
   boundary points lies in the essential interior or in the essential exterior.
+* `TauCeti.Real.exists_ae_mem_iff_of_forall_mem_ball`: if at most the centre of a ball is an
+  essential boundary point, then on the ball the set is almost everywhere `∅`, everything, or a
+  half-line ending at the centre.
+* `TauCeti.Real.exists_hasDensityAt_of_forall_mem_ball`: consequently the set has density `0`,
+  `1/2` or `1` at the centre.
 -/
 
 public section
 
 open Filter Set MeasureTheory Metric Asymptotics
-open scoped Topology ENNReal Interval
+open scoped Topology ENNReal Interval RealInnerProductSpace
 
 namespace TauCeti.Real
 
@@ -221,5 +227,83 @@ theorem ball_subset_essentialInterior_or_essentialExterior (hs : NullMeasurableS
   rcases measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs h with h0 | h0
   · exact Or.inr (subset_essentialExterior_of_measure_inter_eq_zero isOpen_Ioo h0)
   · exact Or.inl (subset_essentialInterior_of_measure_sdiff_eq_zero isOpen_Ioo h0)
+
+/-- **At most the centre on the essential boundary.** If no point of `B(x, ε)` other than `x` lies
+in the essential boundary of a null-measurable set `s ⊆ ℝ`, then away from `x` the set `s` agrees
+almost everywhere on the ball with `∅`, the half-line `(x, ∞)`, the half-line `(-∞, x)` or `ℝ`. -/
+theorem exists_ae_mem_iff_of_forall_mem_ball (hs : NullMeasurableSet s) {ε : ℝ}
+    (h : ∀ y ∈ ball x ε, y ∈ essentialBoundary volume s → y = x) :
+    ∃ t ∈ ({∅, Ioi x, Iio x, univ} : Set (Set ℝ)),
+      ∀ᵐ y ∂(volume : Measure ℝ), y ∈ ball x ε → y ≠ x → (y ∈ s ↔ y ∈ t) := by
+  have hball : ∀ {y}, y ∈ ball x ε ↔ x - ε < y ∧ y < x + ε := by
+    intro y; rw [Real.ball_eq_Ioo, mem_Ioo]
+  have hL := measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs
+    (a := x - ε) (b := x) fun y hy hyb =>
+      hy.2.ne (h y (hball.2 ⟨hy.1, by linarith [hy.1, hy.2]⟩) hyb)
+  have hR := measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs
+    (a := x) (b := x + ε) fun y hy hyb =>
+      hy.1.ne' (h y (hball.2 ⟨by linarith [hy.1, hy.2], hy.2⟩) hyb)
+  simp only [measure_eq_zero_iff_ae_notMem, mem_inter_iff, Set.mem_sdiff, mem_Ioo, not_and,
+    not_not] at hL hR
+  rcases hL with hL | hL <;> rcases hR with hR | hR
+  · refine ⟨∅, by simp, ?_⟩
+    filter_upwards [hL, hR] with y hL hR hyB hyx
+    refine iff_of_false (fun hys => ?_) (notMem_empty y)
+    rcases hyx.lt_or_gt with hlt | hgt
+    · exact hL hys (hball.1 hyB).1 hlt
+    · exact hR hys hgt (hball.1 hyB).2
+  · refine ⟨Ioi x, by simp, ?_⟩
+    filter_upwards [hL, hR] with y hL hR hyB hyx
+    rcases hyx.lt_or_gt with hlt | hgt
+    · exact iff_of_false (fun hys => hL hys (hball.1 hyB).1 hlt) (by simpa using hlt.le)
+    · exact iff_of_true (hR ⟨hgt, (hball.1 hyB).2⟩) hgt
+  · refine ⟨Iio x, by simp, ?_⟩
+    filter_upwards [hL, hR] with y hL hR hyB hyx
+    rcases hyx.lt_or_gt with hlt | hgt
+    · exact iff_of_true (hL ⟨(hball.1 hyB).1, hlt⟩) hlt
+    · exact iff_of_false (fun hys => hR hys hgt (hball.1 hyB).2) (by simpa using hgt.le)
+  · refine ⟨univ, by simp, ?_⟩
+    filter_upwards [hL, hR] with y hL hR hyB hyx
+    simp only [mem_univ, iff_true]
+    rcases hyx.lt_or_gt with hlt | hgt
+    · exact hL ⟨(hball.1 hyB).1, hlt⟩
+    · exact hR ⟨hgt, (hball.1 hyB).2⟩
+
+/-- **Densities at an isolated essential boundary point.** If no point of `B(x, ε)` other than `x`
+lies in the essential boundary of a null-measurable set `s ⊆ ℝ`, then `s` has density `0`, `1/2` or
+`1` at `x`: on the ball, `s` is almost everywhere `∅`, everything, or a half-line ending at `x`
+(`TauCeti.Real.exists_ae_mem_iff_of_forall_mem_ball`), and a half-line has density `1/2` at its
+endpoint (`TauCeti.hasDensityAt_setOf_inner_lt`). -/
+theorem exists_hasDensityAt_of_forall_mem_ball (hs : NullMeasurableSet s) {ε : ℝ} (hε : 0 < ε)
+    (h : ∀ y ∈ ball x ε, y ∈ essentialBoundary volume s → y = x) :
+    ∃ d : ℝ≥0∞, (d = 0 ∨ d = 1 / 2 ∨ d = 1) ∧ HasDensityAt volume s x d := by
+  obtain ⟨t, ht, hst⟩ := exists_ae_mem_iff_of_forall_mem_ball hs h
+  -- `s` has the densities at `x` of the set `t` it agrees with almost everywhere on the ball
+  have key {d : ℝ≥0∞} (hd : HasDensityAt volume t x d) : HasDensityAt volume s x d := by
+    have hloc (u : Set ℝ) : (u ∩ ball x ε : Set ℝ) =ᶠ[𝓝 x] u := by
+      refine eventuallyEqSet_iff.2 ?_
+      filter_upwards [ball_mem_nhds x hε] with y hy
+      simp [hy]
+    have hne : ∀ᵐ y ∂(volume : Measure ℝ), y ≠ x := by
+      simpa using (measure_eq_zero_iff_ae_notMem.1 (measure_singleton x))
+    refine ((hd.congr_of_eventuallyEq (hloc t).symm).congr_ae ?_).congr_of_eventuallyEq (hloc s)
+    refine eventuallyEqSet_iff.2 ?_
+    filter_upwards [hst, hne] with y hy hyx
+    exact and_congr_left fun hyB => (hy hyB hyx).symm
+  simp only [mem_insert_iff, mem_singleton_iff] at ht
+  rcases ht with rfl | rfl | rfl | rfl
+  · exact ⟨0, Or.inl rfl, key (by simp [hasDensityAt_iff])⟩
+  · refine ⟨1 / 2, Or.inr (Or.inl rfl), key ?_⟩
+    have hI : {y : ℝ | ⟪y, -1⟫ < -x} = Ioi x := by ext y; simp
+    have h := hasDensityAt_setOf_inner_lt (μ := volume) (ν := (-1 : ℝ)) (by norm_num)
+      (x := x) (c := -x) (by simp)
+    rwa [hI] at h
+  · refine ⟨1 / 2, Or.inr (Or.inl rfl), key ?_⟩
+    have hI : {y : ℝ | ⟪y, 1⟫ < x} = Iio x := by ext y; simp
+    have h := hasDensityAt_setOf_inner_lt (μ := volume) (ν := (1 : ℝ)) one_ne_zero
+      (x := x) (c := x) (by simp)
+    rwa [hI] at h
+  · exact ⟨1, Or.inr (Or.inr rfl), key (hasDensityAt_one_of_measure_compl_eq_zero
+      (Metric.eventually_measure_closedBall_ne_zero_ne_top volume x) (by simp))⟩
 
 end TauCeti.Real

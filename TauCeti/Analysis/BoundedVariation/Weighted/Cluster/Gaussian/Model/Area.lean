@@ -104,24 +104,21 @@ theorem mem_essentialBoundary_translatedModelCell_of_simpleTie {q : ℕ} {i j : 
   simp only [mem_ofPred_eq, inner_modelCellNormal]
   linarith
 
-/-- **The interface of the model cluster is its closed face, up to a null set.** For `3 ≤ q`,
-so that the tangent space has dimension at least `2`, and distinct labels, the reduced-boundary
-interface `Σ_ij` of the model cluster `x + Ω^m` and the translated closed face `x + Σ^m_ij` agree
-up to an `H^{q−2}`-null set. -/
+/-- **The interface of the model cluster is its closed face, up to a null set.** For `3 ≤ q` and
+distinct labels, the reduced-boundary interface `Σ_ij` of the model cluster `x + Ω^m` and the
+translated closed face `x + Σ^m_ij` agree up to an `H^{q−2}`-null set. -/
 theorem modelCluster_interface_ae_eq_vadd_modelInterface {q : ℕ} (hq : 3 ≤ q)
     (x : simplexTangent (Fin q)) {i j : Fin q} (hij : i ≠ j) :
     (modelCluster (Nat.le_of_succ_le hq) x).interface i j =ᵐ[μHE[q - 2]]
       x +ᵥ modelInterface q i j := by
   set Ω := modelCluster (Nat.le_of_succ_le hq) x
   have hdim := finrank_simplexTangent_fin_sub_one q
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
   -- Off an `H^{q−2}`-null set, essential boundary points of a cell lie on its reduced boundary.
   have hred (k : Fin q) : ∀ᵐ z ∂μHE[q - 2],
       z ∈ essentialBoundary volume (translatedModelCell x k) →
         z ∈ reducedBoundary volume ⊤ (translatedModelCell x k) := by
     have h := essentialBoundary_inter_ae_eq_reducedBoundary (μ := volume)
-      (Ω := (⊤ : TopologicalSpace.Opens (simplexTangent (Fin q)))) hn
+      (Ω := (⊤ : TopologicalSpace.Opens (simplexTangent (Fin q))))
       (s := Ω.cell k) (locallyIntegrableOn_indicator_const
         ((Ω.nullMeasurableSet_cell k).mono Measure.restrict_le_self) 1)
       (Ω.exists_totalVariationOn_indicator_cell_ne_top contDiff_gaussianWeight k)

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.EssentialBoundary
 import TauCeti.Analysis.BoundedVariation.BlowUp
-import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -122,14 +121,10 @@ theorem ae_existsUnique_mem_reducedBoundary_of_mem_reducedBoundary_biUnion [Fini
     locallyIntegrableOn_indicator_const ((hm i).mono Measure.restrict_le_self) 1
   filter_upwards [ae_forall_exists_hasDensityAt hu hfin] with x hx hxS
   choose d hd01 hdens hdhalf using hx (reducedBoundary_subset hxS)
-  have hhalf : HasDensityAt μ (⋃ i ∈ S, s i) x (1 / 2) := by
-    rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
-    · exact hasDensityAt_of_mem_reducedBoundary hn hxS
-    · exact hasDensityAt_of_mem_reducedBoundary_of_finrank_le_one hn hxS
   -- The cells in `S` have densities adding up to `1/2`, all cells densities adding up to `1`.
   have hS : ∑ i ∈ S, d i = 1 / 2 :=
     (HasDensityAt.biUnion_finset (fun i _ => hdens i) (fun i _ j _ => hd i j)
-      fun i _ => hm i).unique hhalf
+      fun i _ => hm i).unique (hasDensityAt_of_mem_reducedBoundary hxS)
   have hall : ∑ i, d i = 1 := sum_eq_one_of_hasDensityAt hm hd hcov hdens
   have hT : ∑ i ∈ Finset.univ.filter (· ∉ S), d i = 1 / 2 := by
     have h := Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ S) d

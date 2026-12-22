@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Interface.Operator
 public import TauCeti.Examples.Analysis.BoundedVariation.Gaussian.Clusters
-import TauCeti.Analysis.BoundedVariation.OneDimensional.ReducedBoundary
-import TauCeti.Analysis.BoundedVariation.OneDimensional.Weighted
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
@@ -44,7 +43,7 @@ variable {a b : ℝ}
 private theorem reducedBoundary_cell (hab : a < b) (i : Fin 3) :
     reducedBoundary volume ⊤ ((threeIntervals hab).cell i) =
       essentialBoundary volume ((threeIntervals hab).cell i) := by
-  rw [Real.reducedBoundary_eq_essentialBoundary_inter
+  rw [reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one (Module.finrank_self ℝ).le
     (((threeIntervals hab).nullMeasurableSet_cell i).mono Measure.restrict_le_self)
     (by simpa only [perimeter_def] using
       (threeIntervals hab).exists_totalVariationOn_indicator_cell_ne_top contDiff_gaussianWeight i),
@@ -65,8 +64,8 @@ theorem reducedBoundary_cell_one (hab : a < b) :
 /-- The reduced boundary of `(b, ∞)` is `{b}`. -/
 theorem reducedBoundary_cell_two (hab : a < b) :
     reducedBoundary volume ⊤ ((threeIntervals hab).cell 2) = {b} := by
-  have h : (threeIntervals hab).cell 2 = Ioi b := threeIntervals_cell hab 2
-  rw [reducedBoundary_cell, h, (convex_Ioi b).essentialBoundary_eq_frontier (by simp), frontier_Ioi]
+  rw [reducedBoundary_cell, threeIntervals_cell, Matrix.cons_val_two, Matrix.tail_cons,
+    Matrix.head_cons, (convex_Ioi b).essentialBoundary_eq_frontier (by simp), frontier_Ioi]
 
 /-- The interface between `(−∞, a)` and `(a, b)` is `{a}`. -/
 theorem interface_zero_one (hab : a < b) : (threeIntervals hab).interface 0 1 = {a} := by

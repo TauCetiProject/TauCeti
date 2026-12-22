@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.BoundedVariation.Weighted.VariationMeasure
 public import TauCeti.Analysis.BoundedVariation.DeGiorgi
 public import TauCeti.Analysis.BoundedVariation.EssentialBoundary
-import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -64,12 +63,8 @@ theorem weightedPerimeter_eq_lintegral_reducedBoundary (hW : ContDiff ℝ 1 W)
     weightedPerimeter W Ω s =
       ∫⁻ x in reducedBoundary volume Ω s, ENNReal.ofReal (Real.exp (-W x))
         ∂μHE[finrank ℝ E - 1] := by
-  have hvar : variationMeasure volume Ω (s.indicator 1) =
-      (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)).comap ((↑) : Ω → E) := by
-    rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
-    · exact variationMeasure_eq_comap_restrict_reducedBoundary hn
-    · exact variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one hn
-  rw [weightedPerimeter_def, weightedVariation_eq_lintegral_variationMeasure hW hu hfin, hvar]
+  rw [weightedPerimeter_def, weightedVariation_eq_lintegral_variationMeasure hW hu hfin,
+    variationMeasure_eq_comap_restrict_reducedBoundary]
   refine (lintegral_subtype_comap (s := (Ω : Set E)) Ω.isOpen.measurableSet
     fun x => ENNReal.ofReal (Real.exp (-W x))).trans ?_
   rw [Measure.restrict_restrict Ω.isOpen.measurableSet, inter_eq_right.2 reducedBoundary_subset]
@@ -84,12 +79,8 @@ theorem weightedPerimeter_eq_lintegral_essentialBoundary_inter (hW : ContDiff �
     weightedPerimeter W Ω s =
       ∫⁻ x in essentialBoundary volume s ∩ Ω, ENNReal.ofReal (Real.exp (-W x))
         ∂μHE[finrank ℝ E - 1] := by
-  rw [weightedPerimeter_eq_lintegral_reducedBoundary hW hu hfin]
-  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
-  · rw [setLIntegral_congr (essentialBoundary_inter_ae_eq_reducedBoundary hn hu hfin)]
-  · rw [reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one hn
-      ((aemeasurable_indicator_const_iff (1 : ℝ)).1 hu.aestronglyMeasurable.aemeasurable)
-      (by simpa only [perimeter_def] using hfin)]
+  rw [weightedPerimeter_eq_lintegral_reducedBoundary hW hu hfin,
+    setLIntegral_congr (essentialBoundary_inter_ae_eq_reducedBoundary hu hfin)]
 
 /-- **Finite weighted perimeter gives locally finite perimeter.** For a `C¹` weight `W`, a
 null-measurable set `s` of finite weighted perimeter in `Ω` has locally finite perimeter there:
