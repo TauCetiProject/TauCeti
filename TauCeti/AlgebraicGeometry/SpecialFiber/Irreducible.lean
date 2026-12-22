@@ -102,10 +102,12 @@ codimension-one point lying over the closed point, is the ideal sheaf of the spe
 theorem vanishingIdeal_closure_eq_ker_specialFiberι (x : CodimensionOnePoint X)
     (hx : toBase x = closedPoint R) :
     vanishingIdeal ⟨closure {(x : X)}, isClosed_closure⟩ = (specialFiberι R toBase).ker := by
-  rw [ker_specialFiberι_of_isReduced]
+  rw [(specialFiberι R toBase).ker_eq_vanishingIdeal_closure_range]
   congr 1
-  exact TopologicalSpace.Closeds.ext (toBase.closure_eq_preimage_closedPoint_of_irreducibleSpace
-    hη x hx)
+  ext1
+  rw [TopologicalSpace.Closeds.coe_closure, range_specialFiberι]
+  exact (toBase.closure_eq_preimage_closedPoint_of_irreducibleSpace hη x hx).trans
+    ((isClosed_singleton_closedPoint R).preimage toBase.continuous).closure_eq.symm
 
 include hη in
 /-- **The component of an irreducible reduced special fibre has order one at regular points.**

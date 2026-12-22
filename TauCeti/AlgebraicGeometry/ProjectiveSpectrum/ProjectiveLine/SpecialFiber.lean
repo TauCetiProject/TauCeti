@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Regular
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Irreducible
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Reduced
-public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 /-!
 # The special fibre of the projective line over a local ring
@@ -18,16 +16,18 @@ Let `R` be a local ring with residue field `k`. The special fibre of the project
 the projective line `ℙ¹_k` (`TauCeti.AlgebraicGeometry.projectiveLine.specialFiberIso`), since the
 formation of `ℙ¹` commutes with base change. Hence it is integral and, `k` being a field, regular.
 
-Over a discrete valuation ring `R` this makes `ℙ¹_R` a regular model whose special fibre is a single
+Over a discrete valuation ring `R`, `ℙ¹_R` is regular
+(`TauCeti.AlgebraicGeometry.projectiveLine.isRegular`) with all points of codimension at most two
+(`TauCeti.AlgebraicGeometry.projectiveLine.coheight_le_two`), and its special fibre is a single
 reduced component `C ≅ ℙ¹_k`:
 
-* `ℙ¹_R` is regular (`TauCeti.AlgebraicGeometry.projectiveLine.isRegular`) and all its points have
-  codimension at most two (`TauCeti.AlgebraicGeometry.projectiveLine.coheight_le_two`);
 * the component has multiplicity one
   (`TauCeti.AlgebraicGeometry.projectiveLine.specialFiberMultiplicity_eq_one`), and order one at
   every point of the special fibre
   (`TauCeti.AlgebraicGeometry.projectiveLine.stalkOrder_vanishingIdeal_closure_eq_one`);
-* the closed points of the special fibre have two-dimensional local rings
+* the generic point of the special fibre is not closed
+  (`TauCeti.AlgebraicGeometry.projectiveLine.not_isClosed_singleton_of_base_eq_closedPoint`), and
+  the closed points of the special fibre have two-dimensional local rings
   (`TauCeti.AlgebraicGeometry.projectiveLine.ringKrullDim_stalk_eq_two`). The point at infinity of
   the special fibre, the image of the closed point under the infinity section, is such a closed
   point (`TauCeti.AlgebraicGeometry.projectiveLine.isClosed_singleton_infinitySection_closedPoint`);
@@ -63,17 +63,6 @@ universe u
 
 variable (R : Type u) [CommRing R]
 
-/-- **The projective line over a regular ring is a regular scheme.** Its local rings are regular
-(`TauCeti.AlgebraicGeometry.projectiveLine.isRegularLocalRing_stalk`) and it is Noetherian. -/
-instance isRegular [IsRegularRing R] : IsRegular (projectiveLine R) where
-  isRegularLocalRing_stalk _ := inferInstance
-
-/-- Over a Noetherian ring of dimension at most one, every point of the projective line has
-codimension at most two. -/
-theorem coheight_le_two [IsNoetherianRing R] [Ring.KrullDimLE 1 R] (x : projectiveLine R) :
-    coheight x ≤ 2 :=
-  (projectiveLine R ↘ Spec (.of R)).coheight_le_add_one_of_krullDimLE x
-
 section LocalRing
 
 variable [IsLocalRing R]
@@ -100,11 +89,29 @@ lemma specialFiberIso_hom_over :
       (specialFiber R (projectiveLine R ↘ Spec (.of R))).hom :=
   IsPullback.isoIsPullback_hom_snd _ _ _ _
 
-/-- The special fibre of `ℙ¹_R` over a local ring is integral, being `ℙ¹` over the residue
-field. In particular it is irreducible and reduced. -/
+/-- Under `specialFiberIso`, the base-change projection `ℙ¹_k ⟶ ℙ¹_R` is the inclusion of the
+special fibre. -/
+@[reassoc (attr := simp)]
+lemma specialFiberIso_inv_specialFiberι :
+    (specialFiberIso R).inv ≫ specialFiberι R (projectiveLine R ↘ Spec (.of R)) =
+      baseChangeProjection R (ResidueField R) :=
+  IsPullback.isoIsPullback_inv_fst _ _ _ _
+
+/-- Under `specialFiberIso`, the structure morphism of `ℙ¹_k` is that of the special fibre. This is
+not a simp lemma, because simp rewrites the structure morphism of the special fibre on its left side
+to a pullback projection. -/
+@[reassoc]
+lemma specialFiberIso_inv_over :
+    (specialFiberIso R).inv ≫ (specialFiber R (projectiveLine R ↘ Spec (.of R))).hom =
+      projectiveLine (ResidueField R) ↘ Spec (.of (ResidueField R)) :=
+  IsPullback.isoIsPullback_inv_snd _ _ _ _
+
+/-- The special fibre of `ℙ¹_R` over a local ring is integral, as a base change of the
+geometrically integral morphism `ℙ¹_R ⟶ Spec R` to a field. In particular it is irreducible and
+reduced. -/
 instance isIntegral_specialFiber :
     IsIntegral (specialFiber R (projectiveLine R ↘ Spec (.of R))).left :=
-  IsIntegral.of_isIso (specialFiberIso R).inv
+  GeometricallyIntegral.geometrically_isIntegral _ _ _ (isPullback_specialFiber R _)
 
 /-- The special fibre of `ℙ¹_R` over a local ring is regular, being `ℙ¹` over the residue
 field. -/
@@ -155,6 +162,28 @@ theorem stalkOrder_vanishingIdeal_closure_eq_one (x : CodimensionOnePoint (proje
   exact (projectiveLine R ↘ Spec (.of R)).stalkOrder_vanishingIdeal_closure_specialFiberι_eq_one
     (base_genericPoint_ne_closedPoint R) x hx z
 
+/-- **The generic point of the special fibre of `ℙ¹_R` is not closed.** Over a discrete valuation
+ring, a codimension-one point `x` of `ℙ¹_R` lying over the closed point is the generic point of the
+special fibre `ℙ¹_k`, which has more than one point. -/
+theorem not_isClosed_singleton_of_base_eq_closedPoint (x : CodimensionOnePoint (projectiveLine R))
+    (hx : (projectiveLine R ↘ Spec (.of R)) x = closedPoint R) :
+    ¬IsClosed {(x : projectiveLine R)} := by
+  intro h
+  have hcl := (projectiveLine R ↘ Spec (.of R)).closure_eq_preimage_closedPoint_of_irreducibleSpace
+    (base_genericPoint_ne_closedPoint R) x hx
+  rw [h.closure_eq, ← range_specialFiberι] at hcl
+  have := isClosedImmersion_specialFiberι R (projectiveLine R ↘ Spec (.of R))
+  have hinj : Function.Injective (baseChangeProjection R (ResidueField R)) := by
+    rw [← specialFiberIso_inv_specialFiberι]
+    exact (Scheme.Hom.isClosedEmbedding _).injective
+  -- Every point of `ℙ¹_k` maps to `x`, but `ℙ¹_k` has two distinct points.
+  have hmem (c : projectiveLine (ResidueField R)) :
+      baseChangeProjection R (ResidueField R) c = x := by
+    rw [← Set.mem_singleton_iff, hcl, ← specialFiberIso_inv_specialFiberι, Scheme.Hom.comp_apply]
+    exact Set.mem_range_self _
+  obtain ⟨a, b, hab⟩ := (inferInstance : Nontrivial (projectiveLine (ResidueField R)))
+  exact hab (hinj ((hmem a).trans (hmem b).symm))
+
 /-- **Closed points of the special fibre of `ℙ¹_R` have two-dimensional local rings.** Over a
 discrete valuation ring, a closed point `p` of `ℙ¹_R` lying in the special fibre has a local ring
 of Krull dimension two: it is a proper specialization of the generic point of the special fibre,
@@ -166,26 +195,13 @@ theorem ringKrullDim_stalk_eq_two {p : projectiveLine R} (hp : IsClosed {p})
   obtain ⟨ξ, hξ⟩ := (projectiveLine R ↘ Spec (.of R)).nonempty_setOf_base_eq_closedPoint hη
   have hcl := (projectiveLine R ↘ Spec (.of R)).closure_eq_preimage_closedPoint_of_irreducibleSpace
     hη ξ hξ
-  -- The generic point `ξ` of the special fibre is not closed, since `ℙ¹_k` has two points.
-  have hne : p ≠ ξ := by
-    intro h
-    subst h
-    rw [hp.closure_eq, ← range_specialFiberι] at hcl
-    have := isClosedImmersion_specialFiberι R (projectiveLine R ↘ Spec (.of R))
-    obtain ⟨a, b, hab⟩ := (inferInstance : Nontrivial (projectiveLine (ResidueField R)))
-    have hmem (c : projectiveLine (ResidueField R)) :
-        ((specialFiberIso R).inv ≫ specialFiberι R _) c = ξ := by
-      rw [Scheme.Hom.comp_apply, ← Set.mem_singleton_iff, hcl]
-      exact Set.mem_range_self _
-    exact hab (((specialFiberIso R).inv ≫ specialFiberι R _).isClosedEmbedding.injective
-      ((hmem a).trans (hmem b).symm))
   have hξp : (ξ : projectiveLine R) ⤳ p :=
     specializes_iff_mem_closure.mpr (hcl ▸ hpc : p ∈ closure {(ξ : projectiveLine R)})
-  have h2 := coheight_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hξp)
-    (mt Scheme.le_iff_specializes.mp fun h ↦ hne (h.antisymm hξp).eq))
-  rw [ξ.property, one_add_one_eq_two] at h2
+  -- `p` is closed but `ξ` is not, so `p` is a proper specialization of `ξ`.
+  have h2 := ξ.two_le_coheight_of_specializes hξp fun h ↦
+    not_isClosed_singleton_of_base_eq_closedPoint R ξ hξ ((h.antisymm hξp).eq ▸ hp)
   rw [ringKrullDim_stalk_eq_coheight, le_antisymm (coheight_le_two R p) h2]
-  rfl
+  norm_cast
 
 end DiscreteValuationRing
 
