@@ -416,7 +416,7 @@ theorem HasCorrelationBound.of_measurableEquiv [Nonempty X]
     ⟨by simpa using h.1.const_mul (max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2), fun t ht ↦
       (h.isCorrelationBound ht).of_measurableEquiv e he hμ (hconj t)⟩
 
-omit [VAdd ℝ X] in
+omit [MetricSpace X] [VAdd ℝ X] in
 /-- The image of the measure of an empty space is zero, so every action is exponentially mixing for
 it. -/
 private theorem isExponentiallyMixing_of_isEmpty [IsEmpty X] {π : X → Y}
@@ -624,6 +624,7 @@ theorem HasMapCorrelationBound.of_measurableEquiv [Nonempty X] (h : HasMapCorrel
     ⟨by simpa using h.1.const_mul (max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2), fun n ↦
       (h.isCorrelationBound n).of_measurableEquiv e he hμ (hconj.iterate_right n)⟩
 
+omit [MetricSpace X] in
 /-- The image of the measure of an empty space is zero, so every map is exponentially mixing for
 it. -/
 private theorem isExponentiallyMixingMap_of_isEmpty [IsEmpty X] {π : X → Y}
