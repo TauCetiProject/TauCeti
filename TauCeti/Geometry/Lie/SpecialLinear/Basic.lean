@@ -205,9 +205,10 @@ differential of the inclusion into the general linear group. -/
 theorem coe_realLieAlgebraLieEquiv_apply
     (D : LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :
     ((realLieAlgebraLieEquiv n D : LieAlgebra.SpecialLinear.sl n ℝ) : Matrix n n ℝ) =
-      unitsLieAlgebraLieEquiv (lieMap (toGLRealSmoothHom n ℝ) D) :=
-  ((LieAlgebra.SpecialLinear.sl n ℝ).restrictScalarsIncl_apply ℝ _).trans
-    (coe_lieAlgebraLieEquiv_apply n ℝ D)
+      unitsLieAlgebraLieEquiv (lieMap (toGLRealSmoothHom n ℝ) D) := by
+  simp only [realLieAlgebraLieEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply,
+    LieEquiv.ofInjective_apply, LieSubalgebra.restrictScalarsIncl_apply]
+  exact coe_lieAlgebraLieEquiv_apply n ℝ D
 
 variable {n 𝕜} in
 /-- **The adjoint action of the special linear group is conjugation.** The differential at the

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.RealRank
 public import TauCeti.Geometry.Lie.SpecialLinear.Basic
-import Mathlib.Algebra.Lie.Semisimple.Lemmas
 import TauCeti.Algebra.Lie.GeneralLinear.Radical
 import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RealRank
 
