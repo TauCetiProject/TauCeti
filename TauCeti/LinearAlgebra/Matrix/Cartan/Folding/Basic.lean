@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
 public import TauCeti.LinearAlgebra.FixedSubmodule.Permutation
 public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.Basic
+import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -264,7 +265,7 @@ theorem posDef_foldedGramMatrix (hB : B.PosDef) : (B.foldedGramMatrix σ).PosDef
   classical
   -- `G` is a congruence of `B` by the matrix of the linearly independent folded simple roots.
   rw [foldedGramMatrix_eq_mul_mul_transpose, ← conjTranspose_eq_transpose_of_trivial]
-  exact (TauCeti.Matrix.posDef_map_intCast hB).mul_mul_conjTranspose_same
+  exact (Matrix.posDef_map_intCast_iff.2 hB).mul_mul_conjTranspose_same
     (Matrix.vecMul_injective_iff.mpr σ.linearIndependent_orbitMean)
 
 variable {B σ}

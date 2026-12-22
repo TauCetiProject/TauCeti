@@ -24,6 +24,8 @@ control into equicontinuity of the original sequence.
 
 Equicontinuity within a neighbourhood of `x₀` is equicontinuity at `x₀`
 (`EquicontinuousWithinAt.equicontinuousAt`), as for continuity.
+For an equicontinuous family at a point, a graph meeting a small neighbourhood of a pair
+controls the value at its first coordinate (`EquicontinuousAt.exists_nhds_graphOn_inter`).
 
 `EquicontinuousOn.of_injOn_comp` transfers equicontinuity through a continuous map injective
 on a common compact image, using that such a map is uniformly inducing on the image
@@ -57,6 +59,19 @@ open Filter Function Set Topology
 open scoped Uniformity
 
 variable {ι X α : Type*} [TopologicalSpace X] [UniformSpace α]
+
+/-- A graph meeting a sufficiently small neighbourhood of a pair forces the value at
+the first coordinate into a prescribed neighbourhood of the second, uniformly in the family. -/
+theorem EquicontinuousAt.exists_nhds_graphOn_inter {F : ι → X → α} {x : X} {y : α}
+    (hF : EquicontinuousAt F x) {U : Set α}
+    (hU : U ∈ 𝓝 y) :
+    ∃ W ∈ 𝓝 (x, y), ∀ i, (univ.graphOn (F i) ∩ W).Nonempty → F i x ∈ U := by
+  obtain ⟨V, hV, t, ht, hsub⟩ := exists_mem_nhds_ball_subset_of_mem_nhds hU
+  refine ⟨_, prod_mem_nhds (hF t ht) hV, ?_⟩
+  rintro i ⟨⟨a, b⟩, hg, ha, hb⟩
+  have he : F i a = b := (mem_graphOn.mp hg).2
+  subst b
+  exact hsub _ hb (ha i)
 
 /-- A family equicontinuous at `x₀` within a neighbourhood of `x₀` is equicontinuous at `x₀`. -/
 theorem EquicontinuousWithinAt.equicontinuousAt {F : ι → X → α} {S : Set X} {x₀ : X}

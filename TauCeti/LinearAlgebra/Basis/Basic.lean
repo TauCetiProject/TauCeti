@@ -36,6 +36,8 @@ vectors indexed by `ι`.
   the two disjoint blocks of a sum-indexed basis has both coefficient families zero.
 * `Module.Basis.mem_span_image_iff_repr_eq_zero`: a vector lies in the span of the basis vectors
   indexed by `s` exactly when its coordinates outside `s` vanish.
+* `Module.Basis.map_span_image_le_iff`: the same criterion for the image of the span of a family
+  under a linear map.
 * `Module.Basis.repr_map_eq_of_map_basis`: a linear map carrying one basis to another preserves
   coordinates.
 * `Module.Basis.repr_apply_eq_sum`: expanding a vector in a finite basis `c` and reading a
@@ -157,6 +159,16 @@ theorem eq_zero_of_linearCombination_inl_eq_inr {κ : Type*} [Fintype ι] [Finty
   have hx : e x = 0 := Submodule.disjoint_def.mp hdis (e x) ⟨x, rfl⟩ ⟨y, h.symm⟩
   exact ⟨he (hx.trans (e.map_zero).symm), hf (h.symm.trans (hx.trans (f.map_zero).symm))⟩
 
+/-- A linear map `f` sends the span of the vectors `v j`, `j ∈ t`, into the span of the basis
+vectors `b i`, `i ∈ s`, exactly when for each `j ∈ t` the coordinates of `f (v j)` outside `s`
+vanish. -/
+theorem map_span_image_le_iff {κ N S : Type*} [Semiring S] {σ : S →+* R}
+    [RingHomSurjective σ] [AddCommMonoid N] [Module S N] (b : Basis ι R M)
+    (f : N →ₛₗ[σ] M) {v : κ → N} {s : Set ι} {t : Set κ} :
+    (Submodule.span S (v '' t)).map f ≤ Submodule.span R (b '' s) ↔
+      ∀ j ∈ t, ∀ i ∉ s, b.repr (f (v j)) i = 0 := by
+  simp only [Submodule.map_span_le, Set.forall_mem_image, b.mem_span_image_iff_repr_eq_zero]
+
 /-- A linear map carrying one basis to another preserves the corresponding coordinates. -/
 theorem repr_map_eq_of_map_basis {N F : Type*} [AddCommMonoid N] [Module R N]
     [FunLike F M N] [LinearMapClass F R M N]
@@ -194,6 +206,15 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : �
   split_ifs with hi
   · rfl
   · exact (hf hi).symm
+
+/-- The coordinate of a finitely supported combination of scaled basis vectors is the
+corresponding coefficient times the scaling factor. -/
+theorem repr_finsuppSum_smul_apply (b : Basis ι R M) (c : ι →₀ R) (f : ι → R) (i : ι) :
+    b.repr (c.sum fun j r ↦ r • (f j • b j)) i = c i * f i := by
+  rw [Finsupp.sum]
+  simp only [smul_smul]
+  exact b.repr_finsetSum_smul_self_apply c.support (fun j ↦ c j * f j) fun hi ↦ by
+    rw [Finsupp.notMem_support_iff.mp hi, zero_mul]
 
 /-- Expanding a finite linear combination `∑ j ∈ s, c j • u j` in a finite basis `b`.
 The multiplication order holds over any (possibly noncommutative) semiring. -/

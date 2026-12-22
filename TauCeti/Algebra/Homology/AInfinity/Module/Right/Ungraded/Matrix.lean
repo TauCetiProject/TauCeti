@@ -51,8 +51,10 @@ the matrix module over `X` of the matrix module of `Y`
 (`TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`).
 
 The matrix module of a strictly unital module is strictly unital for the diagonal matrices of
-units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`). Along a matrix `β`, the
-`z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
+units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`); more generally its higher
+operations vanish when one input matrix has only units and zeros as entries
+(`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix_act_eq_zero`). Along a matrix `β`,
+the `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
 unit for the column `z` of `β` and fixes the `z`-component of the input; see
 `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`.
 
@@ -572,21 +574,31 @@ theorem matrixAct_one_diagonal_apply (v : X → A) (φ : X → M) (z : X) :
 
 variable {S : Type*} {ι : S → A} {Mm}
 
-/-- **The matrix module of a strictly unital module is strictly unital** for the diagonal
-matrices of units. -/
-theorem IsStrictlyUnital.matrix (hMm : Mm.IsStrictlyUnital ι) :
-    (Mm.matrix X).IsStrictlyUnital fun e : X → S => Matrix.diagonal fun x => ι (e x) := by
-  refine (isStrictlyUnital_iff _).2 fun n hn F i e hFi => ?_
+/-- **Units and zeros kill the higher operations of the matrix module.** For a strictly unital
+module `M`, the operation `m_{n+1}`, `n ≥ 2`, of its matrix module vanishes as soon as one input
+matrix has only units `ι s` and zeros as entries: along every path, that entry kills the operation
+of `M`, by strict unitality or by multilinearity. -/
+theorem IsStrictlyUnital.matrix_act_eq_zero (hMm : Mm.IsStrictlyUnital ι) {n : ℕ} (hn : 2 ≤ n)
+    {F : Fin n → Matrix X X A} {i : Fin n} (hFi : ∀ x x', F i x x' = 0 ∨ ∃ s, F i x x' = ι s) :
+    (Mm.matrix X).act n F = 0 := by
   refine LinearMap.ext fun φ => funext fun z => ?_
   rw [matrix_act, matrixAct_apply, LinearMap.zero_apply, Pi.zero_apply]
   refine Finset.sum_eq_zero fun x _ => ?_
   split_ifs
-  · by_cases hx : x i.castSucc = x i.succ
-    · rw [hMm.act_eq_zero hn (i := i) (s := e (x i.castSucc)) (by simp [hFi, ← hx]),
-        LinearMap.zero_apply]
-    · rw [(Mm.act n).map_coord_zero i (by simp [hFi, Matrix.diagonal_apply_ne _ hx]),
-        LinearMap.zero_apply]
+  · rcases hFi (x i.castSucc) (x i.succ) with h | ⟨s, h⟩
+    · rw [(Mm.act n).map_coord_zero i h, LinearMap.zero_apply]
+    · rw [hMm.act_eq_zero hn h, LinearMap.zero_apply]
   · rfl
+
+/-- **The matrix module of a strictly unital module is strictly unital** for the diagonal
+matrices of units. -/
+theorem IsStrictlyUnital.matrix (hMm : Mm.IsStrictlyUnital ι) :
+    (Mm.matrix X).IsStrictlyUnital fun e : X → S => Matrix.diagonal fun x => ι (e x) :=
+  (isStrictlyUnital_iff _).2 fun _ hn _ _ e hFi => hMm.matrix_act_eq_zero X hn fun x x' => by
+    rw [hFi]
+    by_cases hx : x = x'
+    · exact Or.inr ⟨e x, by rw [hx, Matrix.diagonal_apply_eq]⟩
+    · exact Or.inl (Matrix.diagonal_apply_ne _ hx)
 
 /-- Suppose the operations of `M` with algebra inputs agree with those of a strictly unital
 module for which `ι s` is a cycle. If `ι s` fixes the column `z` on the right and fixes the

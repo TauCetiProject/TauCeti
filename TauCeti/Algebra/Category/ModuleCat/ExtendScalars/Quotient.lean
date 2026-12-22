@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -26,6 +27,9 @@ the quotient map `R → R ⧸ J` gives `(R ⧸ J) ⊗[R] M ≃ M ⧸ J • M`, a
   reduces to zero along `R → R ⧸ J`.
 * `Ideal.extendScalars_mk_map_eq_zero_iff`: a linear map reduces to zero along `R → R ⧸ J`
   exactly when its range lies in `J` times its target.
+* `Ideal.extendScalars_mk_map_smul_eq_zero`: for `r ∈ J`, the multiples of `r` reduce to zero.
+* `Ideal.exists_eq_smul_of_extendScalars_mk_map_eq_zero`: a morphism from a projective module that
+  reduces to zero modulo `r` is a multiple of `r`.
 * `Ideal.oneTmul_mk_surjective`, `Ideal.oneTmul_mk_eq_zero_iff` and
   `Ideal.oneTmul_mk_mem_map_smul_top`: the reduction map `m ↦ 1 ⊗ m`
   (`ModuleCat.ExtendScalars.oneTmul`) along `R → R ⧸ J` is surjective, has kernel `J • M`, and
@@ -83,6 +87,13 @@ theorem extendScalars_mk_map_eq_zero_iff {N P : ModuleCat.{v} R} (φ : N ⟶ P) 
   exact ⟨fun h ↦ by simpa using congrArg ModuleCat.Hom.hom h, fun h ↦ by simp [h]⟩
 
 variable {J} in
+/-- Extension of scalars along `R → R ⧸ J` kills the multiples of each element of `J`. -/
+@[simp high]
+theorem extendScalars_mk_map_smul_eq_zero {r : R} (hr : r ∈ J) {N P : ModuleCat.{v} R}
+    (g : N ⟶ P) : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map (r • g) = 0 := by
+  rw [ModuleCat.extendScalars_map_smul, Ideal.Quotient.eq_zero_iff_mem.2 hr, zero_smul]
+
+variable {J} in
 /-- The extension of scalars of the regular module along `R → R ⧸ J` is nonzero when `J ≠ ⊤`. -/
 theorem not_isZero_extendScalars_mk_of_ne_top (hJ : J ≠ ⊤) :
     ¬ Limits.IsZero ((ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj (ModuleCat.of R R)) := by
@@ -101,7 +112,7 @@ theorem extendScalars_mk_map_ofHom_mulLeft_eq_zero {r : R} (hr : r ∈ J) :
       (ModuleCat.ofHom (LinearMap.mulLeft R r)) = 0 := by
   have h : ModuleCat.ofHom (LinearMap.mulLeft R r) = r • 𝟙 (ModuleCat.of R R) := by
     ext; simp
-  rw [h, ModuleCat.extendScalars_map_smul_id, Ideal.Quotient.eq_zero_iff_mem.2 hr, zero_smul]
+  rw [h, extendScalars_mk_map_smul_eq_zero hr]
 
 section OneTmul
 
@@ -144,5 +155,19 @@ theorem oneTmul_mk_mem_map_smul_top {I : Ideal R} {m : M'} (hm : m ∈ (I • �
     exact add_mem hm hm'
 
 end OneTmul
+
+/-- A morphism from a projective module that reduces to zero modulo `r` is a multiple of `r`. -/
+theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.{v} R}
+    [Module.Projective R N] (g : N ⟶ P)
+    (hg : (ModuleCat.extendScalars (Ideal.Quotient.mk (Ideal.span {r}))).map g = 0) :
+    ∃ h : N ⟶ P, g = r • h := by
+  have h : g.hom ∈ LinearMap.ker (LinearMap.compRight (M := N) R
+      (Ideal.span {algebraMap R R r} • (⊤ : Submodule R P)).mkQ) := by
+    rw [LinearMap.mem_ker, LinearMap.compRight_apply, ← LinearMap.range_le_ker_iff,
+      Submodule.ker_mkQ]
+    simpa only [Algebra.algebraMap_self_apply] using (extendScalars_mk_map_eq_zero_iff g).mp hg
+  rw [TauCeti.ker_compRight_mkQ_eq_smul_top_of_projective] at h
+  obtain ⟨h, -, hh⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
+  exact ⟨ModuleCat.ofHom h, ModuleCat.hom_ext hh.symm⟩
 
 end Ideal
