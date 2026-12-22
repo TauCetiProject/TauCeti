@@ -44,13 +44,13 @@ theorem isGlancing_iff :
 
 /-- The base point of a glancing vector lies on the boundary. -/
 theorem IsGlancing.mem_boundary (h : IsGlancing z) : z.proj ∈ (𝓡∂ (n + 1)).boundary M :=
-  h.choose
+  h.fst
 
 /-- At a known boundary point only tangency needs to be tested. -/
 theorem isGlancing_iff_mem_boundaryTangentSpace (z : TangentBundle (𝓡∂ (n + 1)) M)
     (h : z.proj ∈ (𝓡∂ (n + 1)).boundary M) :
     IsGlancing z ↔ z.snd ∈ boundaryTangentSpace ⟨z.proj, h⟩ :=
-  ⟨fun hz ↦ hz.choose_spec, fun hv ↦ ⟨h, hv⟩⟩
+  ⟨fun hz ↦ hz.snd, fun hv ↦ ⟨h, hv⟩⟩
 
 /-- The zero vector is glancing exactly over the boundary. -/
 @[simp]
@@ -91,12 +91,16 @@ theorem range_tangentMap_subtypeVal_boundary :
   ext w
   constructor
   · rintro ⟨⟨q, u⟩, rfl⟩
+    simp only [mem_ofPred_eq, isGlancing_iff, tangentMap_proj, tangentMap_snd]
     exact ⟨q.property, mfderiv_subtypeVal_mem_boundaryTangentSpace q u⟩
   · obtain ⟨x, v⟩ := w
     rintro ⟨hx, hv⟩
     rw [boundaryTangentSpace_def, LinearMap.mem_range] at hv
     obtain ⟨u, hu⟩ := hv
-    exact ⟨⟨⟨x, hx⟩, u⟩, TotalSpace.mk_inj.mpr hu⟩
+    rw [ContinuousLinearMap.coe_coe] at hu
+    refine ⟨⟨⟨x, hx⟩, u⟩, TotalSpace.ext tangentMap_proj (heq_of_eq ?_)⟩
+    rw [tangentMap_snd]
+    exact hu
 
 variable [IsManifold (𝓡∂ (n + 1)) 1 M]
 
@@ -144,13 +148,15 @@ theorem isGlancing_tangentMap_iff {N : Type*} [TopologicalSpace N]
     {k : WithTop ℕ∞} (hk : k ≠ 0) (Φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N)
     (z : TangentBundle (𝓡∂ (n + 1)) M) :
     IsGlancing (tangentMap (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) Φ z) ↔ IsGlancing z := by
-  have hb : Φ z.proj ∈ (𝓡∂ (n + 1)).boundary N ↔ z.proj ∈ (𝓡∂ (n + 1)).boundary M := by
+  obtain ⟨x, v⟩ := z
+  simp only [isGlancing_iff, tangentMap_proj, tangentMap_snd]
+  have hb : Φ x ∈ (𝓡∂ (n + 1)).boundary N ↔ x ∈ (𝓡∂ (n + 1)).boundary M := by
     rw [← mem_preimage, Φ.preimage_boundary hk]
   constructor
-  · intro h
-    have hz := hb.mp h.mem_boundary
-    exact ⟨hz, (mfderiv_mem_boundaryTangentSpace_iff hk Φ ⟨z.proj, hz⟩).mp h.choose_spec⟩
+  · rintro ⟨hy, hv⟩
+    have hz := hb.mp hy
+    exact ⟨hz, (mfderiv_mem_boundaryTangentSpace_iff hk Φ ⟨x, hz⟩).mp hv⟩
   · rintro ⟨hz, hv⟩
-    exact ⟨hb.mpr hz, (mfderiv_mem_boundaryTangentSpace_iff hk Φ ⟨z.proj, hz⟩).mpr hv⟩
+    exact ⟨hb.mpr hz, (mfderiv_mem_boundaryTangentSpace_iff hk Φ ⟨x, hz⟩).mpr hv⟩
 
 end TauCeti
