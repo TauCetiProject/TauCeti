@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.ClassFormation
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.GaloisModule
 
 /-!
 # The invariant map of the idele classes of a finite Galois extension
@@ -28,15 +27,15 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 
 ## Main results
 
-* `ideleClassInv_globalLayerCohomologyEquiv`: the invariant map agrees with `globalInv` for every
-  embedding.
+* `AlgHom.ideleClassInv_globalLayerCohomologyEquiv`: the invariant map agrees with `globalInv` for
+  every embedding.
 * `ideleClassInv_injective`, `range_ideleClassInv`: the invariant map is an isomorphism onto the
   `[L:K]`-torsion of `ℚ/ℤ`.
 * `eq_ideleClassFundamentalClass_iff`, `zmultiples_ideleClassFundamentalClass`,
   `addOrderOf_ideleClassFundamentalClass`: the fundamental class is the class of invariant
   `1/[L:K]`, and it generates a group of order `[L:K]`.
-* `ideleClassInv_ideleClassCohomologyCongr`: the invariant map is preserved by `K`-isomorphisms of
-  extensions.
+* `AlgEquiv.ideleClassInv_ideleClassCohomologyCongr`: the invariant map is preserved by
+  `K`-isomorphisms of extensions.
 
 ## References
 
@@ -62,7 +61,7 @@ variable [NumberField K] [NumberField L]
 
 /-- **The invariant map of the idele classes** `H²(Gal(L/K), C_L) → ℚ/ℤ` of a finite Galois
 extension of number fields: the global invariant of the layer of `L/K`, read through
-`globalLayerCohomologyEquiv`. By `ideleClassInv_globalLayerCohomologyEquiv` every embedding
+`globalLayerCohomologyEquiv`. By `AlgHom.ideleClassInv_globalLayerCohomologyEquiv` every embedding
 `L →ₐ[K] Kˢ` gives this map. -/
 def ideleClassInv : groupCohomology (ideleClassRep K L) 2 →+ AddCircle (1 : ℚ) :=
   (globalInv K (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L))).comp
@@ -74,10 +73,10 @@ variable {K L}
 /-- For every `K`-embedding `ι : L →ₐ[K] Kˢ`, the invariant of a class of the layer of `L/K` is
 the same when the class is read in `H²(Gal(L/K), C_L)` along `ι`. -/
 @[simp]
-theorem ideleClassInv_globalLayerCohomologyEquiv (ι : L →ₐ[K] SeparableClosure K)
+theorem _root_.AlgHom.ideleClassInv_globalLayerCohomologyEquiv (ι : L →ₐ[K] SeparableClosure K)
     (x : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).H (globalFormation K) 2) :
     ideleClassInv K L (globalLayerCohomologyEquiv ι 2 x) = globalInv K _ x := by
-  rw [ideleClassInv, globalLayerCohomologyEquiv_eq ι
+  rw [ideleClassInv, AlgHom.globalLayerCohomologyEquiv_eq ι
     (IsSepClosed.lift : L →ₐ[K] SeparableClosure K), AddMonoidHom.comp_apply,
     AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_apply_apply]
 
@@ -112,10 +111,10 @@ variable {K L}
 /-- For every `K`-embedding `ι : L →ₐ[K] Kˢ`, the fundamental class of the layer of `L/K`, read
 in `H²(Gal(L/K), C_L)` along `ι`, is the fundamental class of `L/K`. -/
 @[simp]
-theorem globalLayerCohomologyEquiv_fundamentalClass (ι : L →ₐ[K] SeparableClosure K) :
+theorem _root_.AlgHom.globalLayerCohomologyEquiv_fundamentalClass (ι : L →ₐ[K] SeparableClosure K) :
     globalLayerCohomologyEquiv ι 2 ((globalClassFormation K).fundamentalClass _) =
       ideleClassFundamentalClass K L := by
-  rw [ideleClassFundamentalClass, globalLayerCohomologyEquiv_eq ι
+  rw [ideleClassFundamentalClass, AlgHom.globalLayerCohomologyEquiv_eq ι
     (IsSepClosed.lift : L →ₐ[K] SeparableClosure K)]
 
 variable (K L)
@@ -125,12 +124,13 @@ variable (K L)
 theorem ideleClassInv_ideleClassFundamentalClass :
     ideleClassInv K L (ideleClassFundamentalClass K L) =
       ((1 / Module.finrank K L : ℚ) : AddCircle (1 : ℚ)) := by
-  rw [ideleClassFundamentalClass, ideleClassInv_globalLayerCohomologyEquiv,
+  rw [ideleClassFundamentalClass, AlgHom.ideleClassInv_globalLayerCohomologyEquiv,
     ← globalClassFormation_inv, ClassFormation.inv_fundamentalClass,
     degree_ofOpenNormal_fixingOpenNormalSubgroup]
 
 variable {K L} in
 /-- The fundamental class of `L/K` is characterized by its invariant `1/[L:K]`. -/
+@[simp]
 theorem eq_ideleClassFundamentalClass_iff (x : groupCohomology (ideleClassRep K L) 2) :
     x = ideleClassFundamentalClass K L ↔
       ideleClassInv K L x = ((1 / Module.finrank K L : ℚ) : AddCircle (1 : ℚ)) := by
@@ -170,7 +170,7 @@ private theorem ideleClassInv_congr_cohomologyEquiv
   subst hV
   let ι : M →ₐ[K] SeparableClosure K := IsSepClosed.lift
   have := NumberField.of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  rw [← ideleClassInv_globalLayerCohomologyEquiv ι, globalLayerCohomologyEquiv_apply]
+  rw [← AlgHom.ideleClassInv_globalLayerCohomologyEquiv ι, globalLayerCohomologyEquiv_apply]
   exact congrArg _ (DFunLike.congr_fun
     (NormalLayer.ideleClassCohomologyEquiv_trans_ideleClassCohomologyCongr_eq _ _ _ _ _
       φ ι.equivFieldRange.symm 2) x)
@@ -178,23 +178,23 @@ private theorem ideleClassInv_congr_cohomologyEquiv
 /-- **The invariant map is preserved by isomorphisms of extensions**: for a `K`-isomorphism
 `e : L ≃ₐ[K] M`, the identification `ideleClassCohomologyCongr e` keeps the invariant. -/
 @[simp]
-theorem ideleClassInv_ideleClassCohomologyCongr (e : L ≃ₐ[K] M)
+theorem _root_.AlgEquiv.ideleClassInv_ideleClassCohomologyCongr (e : L ≃ₐ[K] M)
     (x : groupCohomology (ideleClassRep K L) 2) :
     ideleClassInv K M (ideleClassCohomologyCongr e 2 x) = ideleClassInv K L x := by
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   have := NumberField.of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
   obtain ⟨y, rfl⟩ := (globalLayerCohomologyEquiv ι 2).surjective x
-  rw [ideleClassInv_globalLayerCohomologyEquiv, globalLayerCohomologyEquiv_apply,
-    ← AddEquiv.trans_apply, ← ideleClassCohomologyCongr_trans]
+  rw [AlgHom.ideleClassInv_globalLayerCohomologyEquiv, globalLayerCohomologyEquiv_apply,
+    ← AddEquiv.trans_apply, ← AlgEquiv.ideleClassCohomologyCongr_trans]
   exact ideleClassInv_congr_cohomologyEquiv
-    (fixingOpenNormalSubgroup_eq_of_algEquiv e) _ _ _ y
+    e.fixingOpenNormalSubgroup_eq _ _ _ y
 
 /-- A `K`-isomorphism of extensions takes the fundamental class to the fundamental class. -/
 @[simp]
-theorem ideleClassCohomologyCongr_ideleClassFundamentalClass (e : L ≃ₐ[K] M) :
+theorem _root_.AlgEquiv.ideleClassCohomologyCongr_ideleClassFundamentalClass (e : L ≃ₐ[K] M) :
     ideleClassCohomologyCongr e 2 (ideleClassFundamentalClass K L) =
       ideleClassFundamentalClass K M := by
-  rw [eq_ideleClassFundamentalClass_iff, ideleClassInv_ideleClassCohomologyCongr,
+  rw [eq_ideleClassFundamentalClass_iff, AlgEquiv.ideleClassInv_ideleClassCohomologyCongr,
     ideleClassInv_ideleClassFundamentalClass, e.toLinearEquiv.finrank_eq]
 
 end TauCeti.ClassFieldTheory

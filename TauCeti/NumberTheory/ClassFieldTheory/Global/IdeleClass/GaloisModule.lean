@@ -37,9 +37,9 @@ along `ι`. A `K`-isomorphism of extensions identifies the cohomology of their i
 (`ideleClassCohomologyCongr`), so the cohomology of the layer is `Hⁿ(Gal(L/K), C_L)`
 (`globalLayerCohomologyEquiv`). Inner automorphisms act trivially on cohomology, so neither
 identification depends on the chosen isomorphism of extensions or on `ι`
-(`ideleClassCohomologyCongr_eq`, `globalLayerCohomologyEquiv_eq`). This is the form in which
-vanishing statements on the layers of
-`globalFormation K`, such as that of `H¹`, apply to the idele classes of a finite Galois extension.
+(`AlgEquiv.ideleClassCohomologyCongr_eq`, `AlgHom.globalLayerCohomologyEquiv_eq`).
+This is the form in which vanishing statements on the layers of `globalFormation K`, such as that
+of `H¹`, apply to the idele classes of a finite Galois extension.
 
 The reductions of `TauCeti.NumberTheory.ClassFieldTheory.Formation.PrimeDegree` derive the
 vanishing of `H¹` and the bound `#H² ∣ [U : V]` for a layer from the two fundamental inequalities
@@ -63,11 +63,11 @@ quotient of the idele classes of a cyclic extension `E/F` of number fields, whic
   quotient of the layer is `h(C_E)`.
 * `TauCeti.ClassFieldTheory.ideleClassCohomologyCongr`: a `K`-isomorphism `L ≃ₐ[K] M` identifies
   `Hⁿ(Aut(L/K), C_L)` with `Hⁿ(Aut(M/K), C_M)`.
-* `TauCeti.ClassFieldTheory.ideleClassCohomologyCongr_eq`: this identification does not depend on
+* `AlgEquiv.ideleClassCohomologyCongr_eq`: this identification does not depend on
   the isomorphism `L ≃ₐ[K] M`.
 * `TauCeti.ClassFieldTheory.globalLayerCohomologyEquiv`: the cohomology of the layer of a finite
   Galois extension `L/K` is `Hⁿ(Gal(L/K), C_L)`.
-* `TauCeti.ClassFieldTheory.globalLayerCohomologyEquiv_eq`: this identification does not depend on
+* `AlgHom.globalLayerCohomologyEquiv_eq`: this identification does not depend on
   the embedding `ι : L →ₐ[K] Kˢ`.
 * `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_ideleClassRep_iff_subsingleton_H`:
   `Hⁿ(Gal(L/K), C_L)` vanishes exactly when the cohomology of the layer does.
@@ -237,7 +237,8 @@ theorem ideleClassCohomologyCongr_apply (e : L ≃ₐ[K] M) (n : ℕ)
 
 /-- `ideleClassCohomologyCongr` takes a composite of isomorphisms of extensions to the composite
 of the identifications. -/
-theorem ideleClassCohomologyCongr_trans {N : Type} [Field N] [NumberField N] [Algebra K N]
+theorem _root_.AlgEquiv.ideleClassCohomologyCongr_trans
+    {N : Type} [Field N] [NumberField N] [Algebra K N]
     (e : L ≃ₐ[K] M) (f : M ≃ₐ[K] N) (n : ℕ) :
     ideleClassCohomologyCongr (e.trans f) n =
       (ideleClassCohomologyCongr e n).trans (ideleClassCohomologyCongr f n) := by
@@ -246,39 +247,36 @@ theorem ideleClassCohomologyCongr_trans {N : Type} [Field N] [NumberField N] [Al
     ideleClassCohomologyCongr_apply]
   simp only [groupCohomology.mapIso_hom]
   rw [← ModuleCat.comp_apply, ← groupCohomology.map_comp]
-  refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr rfl ?_ n)) x
+  refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr
+    (by rw [← AlgEquiv.autCongr_trans, MulEquiv.symm_trans, MulEquiv.toMonoidHom_trans]) ?_ n)) x
   ext c
   induction c using Additive.rec with
   | ofMul c =>
     exact congrArg Additive.ofMul (DFunLike.congr_fun
       (GlobalNumberFields.ideleClassEquiv_trans (e : L ≃+* M) (f : M ≃+* N)) c).symm
 
-/-- An automorphism of `L/K` acts trivially on `Hⁿ(Aut(L/K), C_L)`: it acts by conjugation on the
-group and on the idele classes, and inner automorphisms act trivially on cohomology. -/
+/-- An automorphism of `L/K` acts trivially on `Hⁿ(Aut(L/K), C_L)`: `τ` acts by conjugation on
+`Aut(L/K)` and by transport along `τ` on `C_L`, and such a pair acts trivially on cohomology. -/
 @[simp]
-theorem ideleClassCohomologyCongr_self (τ : L ≃ₐ[K] L) (n : ℕ) :
+theorem _root_.AlgEquiv.ideleClassCohomologyCongr_self (τ : L ≃ₐ[K] L) (n : ℕ) :
     ideleClassCohomologyCongr τ n = AddEquiv.refl _ := by
   ext x
   rw [ideleClassCohomologyCongr_apply, AddEquiv.refl_apply, groupCohomology.mapIso_hom,
     TauCeti.groupCohomology.map_eq_id_of_inner τ _
       (fun σ ↦ AlgEquiv.ext fun x ↦ by simp [AlgEquiv.autCongr_apply, AlgEquiv.aut_inv]) _ _ ?_ n,
     ModuleCat.id_apply]
-  intro c
-  induction c using Additive.rec with
-  | ofMul c =>
-    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
-    rw [ideleClassRep_ρ_mk]
-    exact congrArg Additive.ofMul (GlobalNumberFields.ideleClassEquiv_mk (τ : L ≃+* L) a)
+  exact fun c ↦ congrArg Additive.ofMul
+    (GlobalNumberFields.ideleClass_smul_eq_ideleClassEquiv τ (Additive.toMul c)).symm
 
 /-- **The identification of the idele-class cohomology of isomorphic extensions does not depend on
 the isomorphism**: any two `K`-isomorphisms `L ≃ₐ[K] M` give the same
 `ideleClassCohomologyCongr`. -/
-theorem ideleClassCohomologyCongr_eq (e e' : L ≃ₐ[K] M) (n : ℕ) :
+theorem _root_.AlgEquiv.ideleClassCohomologyCongr_eq (e e' : L ≃ₐ[K] M) (n : ℕ) :
     ideleClassCohomologyCongr e n = ideleClassCohomologyCongr e' n := by
   have h : e.trans (e.symm.trans e') = e' := AlgEquiv.ext fun x ↦ by simp
   ext x
-  rw [← h, ideleClassCohomologyCongr_trans, ideleClassCohomologyCongr_self, AddEquiv.trans_apply,
-    AddEquiv.refl_apply]
+  rw [← h, AlgEquiv.ideleClassCohomologyCongr_trans, AlgEquiv.ideleClassCohomologyCongr_self,
+    AddEquiv.trans_apply, AddEquiv.refl_apply]
 
 end Congr
 
@@ -306,7 +304,7 @@ theorem NormalLayer.ideleClassCohomologyEquiv_trans_ideleClassCohomologyCongr_eq
     refine MulEquiv.ext fun γ ↦ ?_
     induction γ using QuotientGroup.induction_on with
     | H u => exact AlgEquiv.ext fun x ↦ Subtype.ext ((he u x).trans (he' u x).symm)
-  rw [ideleClassCohomologyCongr_eq φ φ']
+  rw [AlgEquiv.ideleClassCohomologyCongr_eq φ φ']
 
 /-! ### The layer of a finite Galois extension -/
 
@@ -349,7 +347,7 @@ theorem globalLayerCohomologyEquiv_apply (ι : L →ₐ[K] SeparableClosure K) (
 /-- **The identification of the cohomology of the layer of a finite Galois extension with that of
 its idele classes does not depend on the embedding**: `globalLayerCohomologyEquiv ι n` is the same
 for every `K`-embedding `ι : L →ₐ[K] Kˢ`. -/
-theorem globalLayerCohomologyEquiv_eq (ι ι' : L →ₐ[K] SeparableClosure K) (n : ℕ) :
+theorem _root_.AlgHom.globalLayerCohomologyEquiv_eq (ι ι' : L →ₐ[K] SeparableClosure K) (n : ℕ) :
     globalLayerCohomologyEquiv ι n = globalLayerCohomologyEquiv ι' n := by
   have := NumberField.of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
   have := NumberField.of_ringEquiv _ _ ι'.equivFieldRange.toRingEquiv
