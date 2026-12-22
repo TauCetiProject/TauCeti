@@ -19,7 +19,8 @@ import Mathlib.Tactic.FieldSimp
 /-!
 # Metrics in spheroidal coordinates
 
-The pullbacks of the Euclidean inner product by `prolateMap` and `oblateMap` are diagonal.
+The pullbacks of the Euclidean inner product by `prolateMap` and `oblateMap` are diagonal
+where the respective cylindrical radicand is positive.
 `TauCeti.inner_fderiv_prolateMap` and `TauCeti.inner_fderiv_oblateMap` give all three squared
 scale factors and orthogonality in one formula each. These are the metric coefficients
 needed to express the Laplacian in the two coordinate systems.
@@ -90,18 +91,33 @@ private theorem fderiv_chart_apply (c : ℝ) (h : (p.1 ^ 2 + a) * (1 - p.2.1 ^ 2
   have hi := hasFDerivAt_id (𝕜 := ℝ) p
   have hr := ((((hi.fst.pow 2).add_const a).mul
     ((hi.snd.fst.pow 2).const_sub 1)).sqrt h).const_mul c
-  have hx := hr.mul hi.snd.snd.cos
-  have hy := hr.mul hi.snd.snd.sin
+  have hp := hr.prodMk hi.snd.snd
+  simp only [Pi.mul_def, id_eq] at hp
+  have hxy := (hasFDerivAt_complexPolarCoord_symm _).comp p hp.differentiableAt.hasFDerivAt
   have hz := (hi.fst.const_mul c).mul hi.snd.fst
-  ext i
-  simp only [Pi.mul_def, id_eq] at hx hy hz
-  rw [← hd.fderiv_piLp_apply]
-  fin_cases i <;> simp only [chart, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, fderivComplexPolarCoordSymm_apply]
-  all_goals
-    simp only [hx.fderiv, hy.fderiv, hz.fderiv, ContinuousLinearMap.comp_id, Nat.add_one_sub_one,
+  have hpv : fderiv ℝ (fun q : ℝ × ℝ × ℝ ↦
+      (c * √((q.1 ^ 2 + a) * (1 - q.2.1 ^ 2)), q.2.2)) p v =
+      (c * ((p.1 * (1 - p.2.1 ^ 2) * v.1 - p.2.1 * (p.1 ^ 2 + a) * v.2.1) /
+        √((p.1 ^ 2 + a) * (1 - p.2.1 ^ 2))), v.2.2) := by
+    rw [hp.fderiv]
+    simp only [ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_id, Nat.add_one_sub_one,
       pow_one, nsmul_eq_mul, Nat.cast_ofNat, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coe_snd', smul_eq_mul, neg_apply, ContinuousLinearMap.coe_fst']
+    ring_nf
+  have hx := DFunLike.congr_fun (Complex.reCLM.hasFDerivAt.comp p hxy).fderiv v
+  have hy := DFunLike.congr_fun (Complex.imCLM.hasFDerivAt.comp p hxy).fderiv v
+  simp only [ContinuousLinearMap.comp_apply, hpv] at hx hy
+  ext i
+  rw [← hd.fderiv_piLp_apply]
+  fin_cases i <;> simp only [chart, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  -- The real and imaginary projections of the inverse polar map reduce to the chart entries.
+  · exact hx
+  · exact hy
+  · simp only [Pi.mul_def, id_eq] at hz
+    simp only [hz.fderiv, ContinuousLinearMap.comp_id, add_apply, smul_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', smul_eq_mul,
+      ContinuousLinearMap.coe_fst']
     ring
 
 private theorem inner_fderiv_chart (c : ℝ) (h : 0 < (p.1 ^ 2 + a) * (1 - p.2.1 ^ 2))
