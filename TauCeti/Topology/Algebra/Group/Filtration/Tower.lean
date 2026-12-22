@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Filtration.Restrict
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
-import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import TauCeti.GroupTheory.Index.Basic
 
 /-!
@@ -68,14 +67,8 @@ the restricted filtration. -/
 theorem index_sup_eq_mul_index_restrict_sup (hH : H' ≤ H) (t : ℝ) :
     (F t ⊔ H').index =
       (F t ⊔ H).index * (F.restrict H (F.herbrandPsi H t) ⊔ H'.subgroupOf H).index := by
-  have hsup : (F t).subgroupOf H ⊔ H'.subgroupOf H = (F t ⊔ H').subgroupOf H := by
-    refine Subgroup.map_injective H.subtype_injective ?_
-    rw [Subgroup.map_sup, Subgroup.subgroupOf_map_subtype, Subgroup.subgroupOf_map_subtype,
-      Subgroup.subgroupOf_map_subtype, inf_of_le_left hH, sup_comm (F t) H',
-      Subgroup.sup_inf_assoc_of_le_of_normal _ hH, sup_comm]
-  rw [restrict_herbrandPsi, hsup, ← Subgroup.relIndex, mul_comm,
-    ← Subgroup.relIndex_sup_left_of_le le_sup_left H,
-    Subgroup.relIndex_mul_index (sup_le_sup_left hH _)]
+  rw [restrict_herbrandPsi]
+  exact Subgroup.index_sup_eq_mul_index_sup_subgroupOf hH
 
 /-- If every `G(t)·H'` has finite index and `H' ≤ H`, then every `H(w)·H'` has finite index in
 `H`, for the restricted filtration of `H`. -/
