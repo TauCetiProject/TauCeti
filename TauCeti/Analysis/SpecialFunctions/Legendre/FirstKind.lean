@@ -374,16 +374,14 @@ private theorem legendreEquation_mul_regularizedGaussHypergeometric {ν μ z : �
     ∀ᶠ x in 𝓝 z, (1 - x ^ 2) * deriv^[2] w x - 2 * x * deriv w x +
       (ν * (ν + 1) - μ ^ 2 / (1 - x ^ 2)) * w x = 0 := by
   intro w
-  have hz₂ : 1 + z ≠ 0 := by
-    rintro h
-    rw [show 1 - z = 2 by linear_combination -h] at hz
-    norm_num at hz
-  -- Near `z`, `w` is `p` times the hypergeometric series at `(1 - x) / 2`.
-  have hball : ∀ᶠ x in 𝓝 z, ‖1 - x‖ < 2 :=
-    (continuous_const.sub continuous_id).norm.continuousAt.eventually_lt continuousAt_const hz
   have hnorm {x : ℂ} (hx : ‖1 - x‖ < 2) : ‖(1 - x) / 2‖ < 1 := by
     rw [norm_div, RCLike.norm_ofNat]
     linarith
+  have hz₂ : 1 + z ≠ 0 := slitPlane_ne_zero
+    (one_sub_one_sub_div_two_mem_slitPlane_iff.mp (one_sub_mem_slitPlane_of_norm_lt_one (hnorm hz)))
+  -- Near `z`, `w` is `p` times the hypergeometric series at `(1 - x) / 2`.
+  have hball : ∀ᶠ x in 𝓝 z, ‖1 - x‖ < 2 :=
+    (continuous_const.sub continuous_id).norm.continuousAt.eventually_lt continuousAt_const hz
   have hw : w =ᶠ[𝓝 z] fun x =>
       p x * regularizedGaussHGFun (ν + 1) (-ν) (1 - μ) ((1 - x) / 2) := by
     filter_upwards [hball] with x hx
@@ -426,9 +424,7 @@ theorem ferrersP_legendreEquation (ν μ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ sli
   refine (analyticOnNhd_ferrersP ν μ).legendreEquation_of_preconnected_of_eventually
     isConnected_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane.isPreconnected ?_ h0 ?_
     ⟨hz₁, hz₂⟩
-  · rintro x ⟨hx₁, hx₂⟩
-    rw [show 1 - x ^ 2 = (1 - x) * (1 + x) by ring]
-    exact mul_ne_zero (slitPlane_ne_zero hx₁) (slitPlane_ne_zero hx₂)
+  · exact fun _ hx => slitPlane_ne_zero (one_sub_sq_mem_slitPlane_iff.mpr hx)
   -- Near `0` the equation follows from Gauss's equation for the hypergeometric series.
   exact legendreEquation_mul_regularizedGaussHypergeometric zero_ne_one (by norm_num)
     ((hD.eventually_mem h0).mono fun y hy => hasDerivAt_one_add_div_one_sub_cpow μ hy.1 hy.2)

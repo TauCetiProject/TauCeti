@@ -103,26 +103,17 @@ theorem differentiableOn_one_add_div_one_sub_cpow (s : ℂ) :
   exact ((differentiableOn_const 1).add differentiableOn_id).div
     ((differentiableOn_const 1).sub differentiableOn_id) fun z hz => slitPlane_ne_zero hz.1
 
-/-- A principal power `g ^ (μ / 2)` of a function `g` with logarithmic derivative `2 / (1 - x²)`
-has logarithmic derivative `μ / (1 - x²)`. -/
-private theorem hasDerivAt_cpow_div_two {g : ℂ → ℂ} {x : ℂ} (μ : ℂ)
-    (hg : HasDerivAt g (g x * (2 / (1 - x ^ 2))) x) (hx : g x ∈ slitPlane) :
-    HasDerivAt (fun y => g y ^ (μ / 2)) (g x ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
-  refine (hg.cpow_const hx).congr_deriv ?_
-  rw [cpow_sub _ _ (slitPlane_ne_zero hx), cpow_one]
-  field_simp [slitPlane_ne_zero hx]
-
 /-- On the doubly cut plane, the prefactor `((1 + x) / (1 - x))^{μ/2}` of the Ferrers function of
 the first kind has logarithmic derivative `μ / (1 - x²)`. -/
 theorem hasDerivAt_one_add_div_one_sub_cpow (μ : ℂ) {x : ℂ} (hx₁ : 1 - x ∈ slitPlane)
     (hx₂ : 1 + x ∈ slitPlane) :
     HasDerivAt (fun y => ((1 + y) / (1 - y)) ^ (μ / 2))
       (((1 + x) / (1 - x)) ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
-  refine hasDerivAt_cpow_div_two μ ?_ (one_add_div_one_sub_mem_slitPlane_iff.2 ⟨hx₁, hx₂⟩)
-  refine (((hasDerivAt_id' x).const_add 1).div ((hasDerivAt_id' x).const_sub 1)
-    (slitPlane_ne_zero hx₁)).congr_deriv ?_
-  have h : 1 - x ^ 2 = (1 - x) * (1 + x) := by ring
-  rw [h]
+  have hq := one_add_div_one_sub_mem_slitPlane_iff.2 ⟨hx₁, hx₂⟩
+  refine ((((hasDerivAt_id' x).const_add 1).div ((hasDerivAt_id' x).const_sub 1)
+    (slitPlane_ne_zero hx₁)).cpow_const hq).congr_deriv ?_
+  rw [Pi.div_apply, cpow_sub _ _ (slitPlane_ne_zero hq), cpow_one,
+    show 1 - x ^ 2 = (1 - x) * (1 + x) by ring]
   field_simp [slitPlane_ne_zero hx₁, slitPlane_ne_zero hx₂]
   ring
 
@@ -174,11 +165,11 @@ theorem hasDerivAt_add_one_div_sub_one_cpow (μ : ℂ) {x : ℂ} (hx : x - 1 ∈
       (((x + 1) / (x - 1)) ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
   have hx₁ := slitPlane_ne_zero hx
   have hx₂ := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hx)
-  refine hasDerivAt_cpow_div_two μ ?_ (add_one_div_sub_one_mem_slitPlane hx)
-  refine (((hasDerivAt_id' x).add_const 1).div ((hasDerivAt_id' x).sub_const 1) hx₁).congr_deriv
-    ?_
-  have h : 1 - x ^ 2 = -((x - 1) * (x + 1)) := by ring
-  rw [h]
+  have h := TauCeti.hasDerivAt_sub_div_sub_cpow (α := -1) (γ := 1) (a := μ / 2)
+    (by simpa only [sub_neg_eq_add] using add_one_div_sub_one_mem_slitPlane hx)
+  simp only [sub_neg_eq_add] at h
+  refine h.congr_deriv ?_
+  rw [show 1 - x ^ 2 = -((x - 1) * (x + 1)) by ring]
   field_simp
   ring
 
