@@ -27,11 +27,12 @@ properties. They give the vanishing and nonvanishing of maps between the steps, 
 slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
 `TauCeti.Slicing.phiMinus` with the first and last phases of any filtration with a factor.
 
-Filtrations can also be put together. When `E → E' → A → E⟦1⟧` is a distinguished triangle and `E`
-has a filtration whose phases are greater than those of a filtration of `A`, the two give a
-filtration of `E'` (`TauCeti.HNFiltration.exists_of_distTriang`); so filtrations of the factors of a
-filtration of `E`, with phases that decrease from one factor to the next, give a filtration of `E`
-with all of their phases (`TauCeti.HNFiltration.exists_of_forall_factor`).
+When `C` satisfies the octahedral axiom, filtrations can also be put together. When
+`E → E' → A → E⟦1⟧` is a distinguished triangle and `E` has a filtration whose phases are greater
+than those of a filtration of `A`, the two give a filtration of `E'`
+(`TauCeti.HNFiltration.exists_of_distTriang`); so filtrations of the factors of a filtration of `E`,
+with phases that decrease from one factor to the next, give a filtration of `E` with all of their
+phases (`TauCeti.HNFiltration.exists_of_forall_factor`).
 
 ## Main results
 
@@ -139,11 +140,12 @@ theorem exists_of_distTriang [IsTriangulated C] {E' A : C} (F : HNFiltration P E
       obtain ⟨j, hj⟩ | ⟨j, hj, hj'⟩ := hH.subset (Set.mem_range_self i)
       · exact (hφ j ⊤).trans_eq hj
       · exact (G.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.1 hj)).trans_eq hj'
-    have h_univ : insert ⊤ {j : Fin G.n | j.castSucc < Fin.castSucc ⊤} = Set.univ := by
-      ext j
-      simpa using eq_or_lt_of_le (le_top (a := j))
+    have h_insert : insert (G.phase ⊤) (G.phase '' {j | j.castSucc < Fin.castSucc ⊤}) =
+        Set.range G.phase := by
+      rw [← Set.image_insert_eq, ← Set.image_univ]
+      exact congrArg _ (Set.insert_Iio.trans Set.Iic_top)
     refine ⟨H.snoc _ _ _ hT'' (G.mem_factor ⊤) (G.not_isZero_factor ⊤) hlt, ?_⟩
-    rw [range_snoc_phase, hH, ← Set.union_insert, ← Set.image_insert_eq, h_univ, Set.image_univ]
+    rw [range_snoc_phase, hH, ← Set.union_insert, h_insert]
 
 /-- **Refinement of Harder–Narasimhan filtrations.** Given a Harder–Narasimhan filtration of `E` for
 a family `P` and Harder–Narasimhan filtrations of its factors for a family `Q`, such that every

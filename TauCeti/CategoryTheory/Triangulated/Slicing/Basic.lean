@@ -401,6 +401,13 @@ lemma shift_phase_eq_add (F : HNFiltration P E) (a : ℤ)
     (F.shift a hP).phase j = F.phase (j.cast (F.shift_n a hP)) + a :=
   (rfl)
 
+/-- The phases of `F.shift a hP` are those of `F`, increased by `a`. -/
+@[simp]
+lemma range_shift_phase (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) :
+    Set.range (F.shift a hP).phase = (· + (a : ℝ)) '' Set.range F.phase :=
+  Set.range_comp (· + (a : ℝ)) F.phase
+
 /-- A shifted filtration has a factor whenever the original filtration has a factor. -/
 instance (F : HNFiltration P E) [NeZero F.n] (a : ℤ)
     (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) : NeZero (F.shift a hP).n :=
@@ -528,12 +535,11 @@ def truncate (F : HNFiltration P E) (k : Fin (F.n + 1)) : HNFiltration P (F.obj 
   mem_factor i := F.mem_factor _
 
 /-- The phases of the truncation of `F` at the step `Eₖ` are the first `k` phases of `F`. -/
+@[simp]
 lemma range_truncate_phase (F : HNFiltration P E) (k : Fin (F.n + 1)) :
-    Set.range (F.truncate k).phase = F.phase '' {j | j.castSucc < k} := by
-  ext x
-  -- the factors of `F.truncate k` are the first `k` factors of `F`, by definition
-  exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.castLE (Nat.le_of_lt_succ k.isLt), j.isLt, hj⟩,
-    fun ⟨j, hj, h⟩ ↦ ⟨⟨j, hj⟩, h⟩⟩
+    Set.range (F.truncate k).phase = F.phase '' {j | j.castSucc < k} :=
+  -- the phases of `F.truncate k` are `F.phase ∘ Fin.castLE _`, by definition
+  (Set.range_comp F.phase _).trans (congrArg (F.phase '' ·) (Fin.range_castLE _))
 
 /-- **Cutting a filtration at a phase.** For every real `φ`, some step `Eₖ` of a
 Harder–Narasimhan filtration separates the factors of phase greater than `φ`, those before it, from

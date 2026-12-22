@@ -26,9 +26,9 @@ Suppose that `t` is bounded, that there is no nonzero morphism from an object of
 respect to `P` and `φ`. Then the slices form a slicing `t.semistableSlicing ht hφ hHN` of `C`, whose
 t-structure at `0` is `t`. The filtration of an object of `C` refines the filtration by its
 cohomology objects, whose factors are shifts of objects of the heart, by the Harder–Narasimhan
-filtrations of these objects. This is the passage from a stability function on a bounded heart to a
-stability condition in Bridgeland's Proposition 5.3. It is stated for a class `P` and a phase `φ`,
-so that it applies both to stability functions and to weak stability functions.
+filtrations of these objects. This is the slicing of the stability condition that Bridgeland's
+Proposition 5.3 attaches to a stability function on a bounded heart. It is stated for a class `P`
+and a phase `φ`, so that it applies both to stability functions and to weak stability functions.
 
 When `P` is the class of all nonzero objects of the heart and `φ` is `1`, the slices are the slices
 `t.heart.slice` of the heart
@@ -114,7 +114,6 @@ instance (ψ : ℝ) : (t.semistableSlice P φ ψ).IsClosedUnderIsomorphisms wher
 
 /-- For the class of all nonzero objects of the heart, with constant phase `1`, the slices are the
 slices `t.heart.slice` of the heart. -/
-@[simp]
 theorem semistableSlice_not_isZero_const_one :
     t.semistableSlice (fun X ↦ ¬ IsZero X) (fun _ ↦ 1) = t.heart.slice := by
   ext ψ X
@@ -139,7 +138,15 @@ lemma semistableSlice_shift_iff (ψ : ℝ) (a : ℤ) (X : C) :
     exact ⟨n - a, Y, hY, by push_cast; linarith,
       ⟨((shiftFunctorAdd' C a (n - a) n (by lia)).app X).symm ≪≫ e⟩⟩
 
-/-- The shift by `a` of the slice of phase `ψ` is the slice of phase `ψ - a`. -/
+/-- The shift axiom of a slicing for the slices: `X⟦1⟧` lies in the slice of phase `ψ + 1` exactly
+when `X` lies in the slice of phase `ψ`. -/
+@[simp]
+lemma semistableSlice_shift_one_iff (ψ : ℝ) (X : C) :
+    t.semistableSlice P φ (ψ + 1) (X⟦(1 : ℤ)⟧) ↔ t.semistableSlice P φ ψ X :=
+  mod_cast t.semistableSlice_shift_iff P φ ψ 1 X
+
+/-- The shift axiom of a slicing as an equality of properties: the objects `X` such that `X⟦a⟧` lies
+in the slice of phase `ψ` are those of the slice of phase `ψ - a`. -/
 @[simp]
 lemma semistableSlice_shift (ψ : ℝ) (a : ℤ) :
     (t.semistableSlice P φ ψ).shift a = t.semistableSlice P φ (ψ - a) := by
@@ -251,13 +258,15 @@ theorem exists_hnFiltration_of_heart {Q : ℝ → ObjectProperty C} (hQ : ∀ X,
     let f := Subobject.ofLE _ _ (F.monotone_chain k.le_succ)
     obtain ⟨δ, hδ⟩ : ∃ δ, Triangle.mk f.hom (cokernel.π f).hom δ ∈ distTriang C :=
       let := t.hasHeartFullSubcategory
-      (t.shortExact_iff_exists_distTriang (.cokernelSequence f)).1 (cokernelSequence_shortExact f)
+      t.exists_distTriang_of_shortExact (cokernelSequence_shortExact f)
     by_cases h₀ : IsZero (F.factor k)
     · have : IsIso f.hom := (Triangle.isZero₃_iff_isIso₁ _ hδ).1 (t.heart.ι.map_isZero h₀)
-      refine ⟨H.ofIso (asIso f.hom), ?_⟩
-      rw [HNFiltration.range_ofIso_phase, hH]
-      congr! 2 with j
-      grind
+      -- the zero factor `Eₖ₊₁ / Eₖ` adds no phase
+      have h_eq : {j | j < k + 1 ∧ ¬ IsZero (F.factor j)} =
+          {j | j < k ∧ ¬ IsZero (F.factor j)} := by
+        ext j
+        grind
+      exact ⟨H.ofIso (asIso f.hom), by rw [HNFiltration.range_ofIso_phase, hH, h_eq]⟩
     · refine ⟨H.snoc (φ := φ (F.factor k)) _ _ δ hδ (hQ _ (F.isSemistable_factor k hk))
         (fun h ↦ h₀ (h.of_full_of_faithful_of_isZero t.heart.ι _)) fun i ↦ ?_, ?_⟩
       · obtain ⟨j, ⟨hj, -⟩, h⟩ := hH.subset (Set.mem_range_self i)
@@ -267,6 +276,20 @@ theorem exists_hnFiltration_of_heart {Q : ℝ → ObjectProperty C} (hQ : ∀ X,
           ext j
           grind
         rw [HNFiltration.range_snoc_phase, hH, h_insert, Set.image_insert_eq]
+
+/-- When `φ` takes values in `(0, 1]` on `P` and every object of the heart has a Harder–Narasimhan
+filtration with respect to `P` and `φ`, every object of the heart has a Harder–Narasimhan filtration
+in `C` with respect to the slices, with phases in `(0, 1]`. -/
+private lemma exists_hnFiltration_semistableSlice_of_heart
+    (hφ : ∀ X, P X → φ X ∈ Set.Ioc (0 : ℝ) 1) (hHN : Abelian.HasHNProperty P φ) {X : C}
+    (hX : t.heart X) :
+    ∃ H : HNFiltration (t.semistableSlice P φ) X, ∀ i, H.phase i ∈ Set.Ioc (0 : ℝ) 1 := by
+  obtain ⟨F⟩ := hHN.nonempty_hnFiltration ⟨X, hX⟩
+  obtain ⟨H, hH⟩ := t.exists_hnFiltration_of_heart (fun _ ↦ t.semistableSlice_phase) F
+  refine ⟨H, fun i ↦ ?_⟩
+  obtain ⟨j, ⟨hj, -⟩, h⟩ := hH.subset (Set.mem_range_self i)
+  rw [← h]
+  exact hφ _ (F.isSemistable_factor j hj)
 
 /-- When `φ` takes values in `(0, 1]` on `P` and every object of the heart has a Harder–Narasimhan
 filtration with respect to `P` and `φ`, every bounded object `E` of `C` has a Harder–Narasimhan
@@ -282,17 +305,13 @@ theorem nonempty_hnFiltration_semistableSlice (hφ : ∀ X, P X → φ X ∈ Set
     obtain ⟨m, hm⟩ := t.heart.exists_intCast_eq_of_slice (F.mem_factor i) (F.not_isZero_factor i)
     have h := F.mem_factor i
     rw [← hm, slice_intCast, prop_shift_iff] at h
-    obtain ⟨G⟩ := hHN.nonempty_hnFiltration ⟨_, h⟩
-    obtain ⟨H, hH⟩ := t.exists_hnFiltration_of_heart (fun _ ↦ t.semistableSlice_phase) G
-    let H' := H.shift (m - 1) fun ψ X ↦ (t.semistableSlice_shift_iff P φ ψ (m - 1) X).2
-    have hH' (j : Fin H'.n) : H'.phase j ∈ Set.Ioc (m - 1 : ℝ) m := by
-      obtain ⟨k, ⟨hk, -⟩, h⟩ :=
-        hH.subset (Set.mem_range_self (j.cast (HNFiltration.shift_n _ _ _)))
-      have h' := hφ _ (G.isSemistable_factor k hk)
-      rw [HNFiltration.shift_phase_eq_add, ← h]
-      push_cast
-      constructor <;> linarith [h'.1, h'.2]
-    exact ⟨m, H'.ofIso ((shiftFunctorCompIsoId C (1 - m) (m - 1) (by lia)).app _), hm.symm, hH'⟩
+    obtain ⟨H, hH⟩ := t.exists_hnFiltration_semistableSlice_of_heart hφ hHN h
+    refine ⟨m, (H.shift (m - 1) fun ψ X ↦ (t.semistableSlice_shift_iff P φ ψ (m - 1) X).2).ofIso
+      ((shiftFunctorCompIsoId C (1 - m) (m - 1) (by lia)).app _), hm.symm, ?_⟩
+    rw [← Set.range_subset_iff, HNFiltration.range_ofIso_phase, HNFiltration.range_shift_phase]
+    rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
+    push_cast
+    constructor <;> linarith [(hH k).1, (hH k).2]
   choose m G hm hG using key
   obtain ⟨H, -⟩ := F.exists_of_forall_factor G fun i j hij k l ↦ by
     have h := F.phase_strictAnti hij
@@ -312,7 +331,7 @@ def semistableSlicing : Slicing C where
   P := t.semistableSlice P φ
   isClosedUnderIsomorphisms _ := inferInstance
   containsZero _ := inferInstance
-  shift_iff ψ X := mod_cast t.semistableSlice_shift_iff P φ ψ 1 X
+  shift_iff := t.semistableSlice_shift_one_iff P φ
   hom_eq_zero := t.semistableSlice_hom_eq_zero hφ
   nonempty_hnFiltration E := t.nonempty_hnFiltration_semistableSlice hφ hHN (ht E)
 
@@ -326,12 +345,7 @@ Proposition 5.3). -/
 @[simp]
 theorem tStructure_semistableSlicing : (t.semistableSlicing ht hφ hHN).tStructure 0 = t := by
   refine (eq_of_heart_le t ht fun X hX ↦ ?_).symm
-  obtain ⟨F⟩ := hHN.nonempty_hnFiltration ⟨X, hX⟩
-  obtain ⟨H, hH⟩ := t.exists_hnFiltration_of_heart (fun _ ↦ t.semistableSlice_phase) F
   rw [Slicing.heart_tStructure, zero_add, Slicing.interval_iff, semistableSlicing_P]
-  refine ⟨H, fun i ↦ ?_⟩
-  obtain ⟨j, ⟨hj, -⟩, h⟩ := hH.subset (Set.mem_range_self i)
-  rw [← h]
-  exact hφ _ (F.isSemistable_factor j hj)
+  exact t.exists_hnFiltration_semistableSlice_of_heart hφ hHN hX
 
 end CategoryTheory.Triangulated.TStructure
