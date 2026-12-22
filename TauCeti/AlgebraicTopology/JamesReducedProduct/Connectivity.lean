@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.JamesReducedProduct.CWComplex
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Subtype
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 import TauCeti.Topology.CWComplex.Classical.Normal
+import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
 # Connectivity of the stages of the James reduced product
