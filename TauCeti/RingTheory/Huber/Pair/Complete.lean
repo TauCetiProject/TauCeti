@@ -30,6 +30,8 @@ hypothesis used in the integral tilt and Fontaine's map.
 ## Main results
 
 * `TauCeti.Huber.IsRingOfIntegralElements.isBounded`: a plus ring in a uniform ring is bounded.
+* `TauCeti.Huber.IsRingOfIntegralElements.isUniform_iff_isBounded`: if the ambient ring has a
+  pseudouniformiser, it is uniform exactly when one given plus ring is bounded.
 * `TauCeti.Huber.IsRingOfIntegralElements.isAdicComplete_span_singleton`: completeness for a
   pseudouniformiser.
 * `IsRingOfIntegralElements.isAdicComplete_span_singleton_of_isTopologicallyNilpotent`: in a
@@ -73,6 +75,18 @@ theorem IsRingOfIntegralElements.not_isUnit_natCast_of_isTopologicallyNilpotent
     (h : IsRingOfIntegralElements Aplus) (p : ℕ) (hp : IsTopologicallyNilpotent (p : A)) :
     ¬ IsUnit (p : Aplus) :=
   h.not_isUnit_of_isTopologicallyNilpotent (by simpa using hp)
+
+omit [IsUniform A] in
+/-- **Uniformity is detected on any ring of integral elements.** If the ambient ring has a
+pseudouniformiser `ϖ`, it is uniform exactly when a given ring of integral elements `A⁺` is
+bounded, because `ϖ A° ⊆ A°° ⊆ A⁺`. -/
+theorem IsRingOfIntegralElements.isUniform_iff_isBounded (h : IsRingOfIntegralElements Aplus)
+    {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) : IsUniform A ↔ IsBounded (Aplus : Set A) := by
+  refine ⟨fun _ ↦ h.isBounded, fun hb ↦ isUniform_iff.mpr ?_⟩
+  refine ((isBounded_singleton (↑hϖ.isUnit.unit⁻¹ : A)).mul hb).subset fun x hx ↦ ?_
+  exact ⟨_, rfl, x * ϖ, h.mem_of_isTopologicallyNilpotent
+    (hx.isTopologicallyNilpotent_mul hϖ.isTopologicallyNilpotent), by
+      simp [mul_comm x, ← mul_assoc]⟩
 
 end TauCeti.Huber
 
