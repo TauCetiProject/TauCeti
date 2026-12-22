@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Integral
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Decay.Basic
 
 /-!
 # Theta integrals of local data
@@ -27,6 +29,13 @@ datum (`TauCeti.WeilData.localDatum`) and `μ` is a measure on `G(t)`. For a spl
 this is the theta integral `I_𝔠(v, Ψ)` of `𝔠`; the constant terms of these integrals along
 isotropic lines are computed from the line terms of their data.
 
+If `Ψ` is supported on matrices `x` with `L xᵀ = 1` for some `L`, the theta kernel of `D(v, Ψ)` at
+`(g, h)` is bounded by a moment of `v`, uniformly in `h`. So for a finite measure `μ` and a family
+`v_y` of Fock vectors over a measure space `(Y, ρ)` all of whose moments are integrable in `y`, the
+theta integral may be computed under the integral over `Y`:
+`I(∫ v_y dρ(y), Ψ)(g) = ∫ I(v_y, Ψ)(g) dρ(y)`. This applies to the cone integrals of a Fock vector,
+whose theta integrals are the constant terms of theta integrals along an isotropic line.
+
 ## Main definitions
 
 * `TauCeti.WeilData.localThetaIntegral`: the theta integral `I(v, Ψ)` of a local datum.
@@ -36,6 +45,11 @@ isotropic lines are computed from the line terms of their data.
 * `TauCeti.WeilData.localThetaIntegral_smul_right`, `TauCeti.WeilData.localThetaIntegral_smul_left`
   and the `_zero` lemmas: `I(v, Ψ)` is homogeneous in `v` and in `Ψ`, and vanishes when either is
   `0`.
+* `TauCeti.WeilData.exists_enorm_pairTheta_localDatum_le`: the kernel of `D(v, Ψ)` at `(g, h)` is
+  at most `C M_N(v)`, with `C` and `N` independent of `h` and `v`.
+* `TauCeti.WeilData.integrable_pairTheta_localDatum`: integrability of the kernel on `G(t) × Y`.
+* `TauCeti.WeilData.localThetaIntegral_integral`: the theta integral of an integral of Fock vectors
+  is the integral of the theta integrals.
 
 ## References
 
@@ -45,6 +59,11 @@ descended from https://github.com/lsernau/grh-lean). There the character of the 
 representation is `ν⁻¹ υ₁^⌊n/2⌋` for the bundled split tame character `𝔠 = (ν, A)`, the finite
 places are read through the completions at `A` and the measure is the quotient measure of
 `[U(T)]`; here the character `a`, the reading map `π` and the measure `μ` are parameters.
+The bound on the kernel and the theta integral of an integral of Fock vectors are adapted from
+`New.Exchange.integrable_theta_cone` and `New.Exchange.integral_coneKernel` in
+`src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of the same repository. There the family of
+Fock vectors is the integrand of a cone integral and `Ψ` is a standard row datum; here both are
+arbitrary.
 -/
 
 public section
@@ -52,7 +71,8 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
-open MeasureTheory NumberField
+open Matrix MeasureTheory NumberField
+open scoped ENNReal
 open TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NumberField.AdeleRing
 
@@ -67,7 +87,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [Ring F]
   {Φ : CMType E} (W : WeilData Φ) {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m]
   [DecidableEq m] [DecidableEq (InfinitePlace E)] {s : n → ℤˣ} {t : m → ℤˣ}
   {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E t}
-  (a : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
   (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
   [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t))
@@ -129,6 +149,118 @@ theorem localThetaIntegral_smul_left (Ψ : LocallyConstant.compactlySupported �
   rw [localThetaIntegral_def, localDatum_smul_left,
     FramedHermitianSpace.ThetaKernel.thetaIntegral_smul,
     localThetaIntegral_def]
+
+section Bound
+
+variable [Nontrivial F] {Ψ : LocallyConstant.compactlySupported ℂ (m × n → F) ℂ}
+  (hΨ : ∀ x, Ψ.val x ≠ 0 → ∃ L : Matrix m n F, L * (of (Function.curry x))ᵀ = 1)
+
+omit [MeasurableSpace (adelicUnitaryGroup E t)] in
+include hθ hΨ in
+/-- **The theta kernel of a local datum is bounded by a moment of the Fock vector.** If `Ψ` is
+supported on `m × n` matrices `x` with `L xᵀ = 1` for some `L`, then for every `g` there are `N` and
+a finite `C` with `|θ(ω_{a,b}(g, h) D(v, Ψ))| ≤ C M_N(v)` for all `h` and all Fock vectors `v`. -/
+theorem exists_enorm_pairTheta_localDatum_le (g : adelicUnitaryGroup E s) :
+    ∃ (N : ℕ) (C : ℝ≥0∞), C ≠ ⊤ ∧ ∀ (x : adelicUnitaryGroup E t)
+      (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))),
+      ‖W.pairTheta a b h₄ h₇ θ (W.localDatum (pairSigns t s) hc h Ψ v) (g, x)‖ₑ ≤
+        C * Fock.moment N v := by
+  obtain ⟨B, N, C, h_decay⟩ := W.exists_norm_pairTheta_mul_height_pow_le_of_onto h₄ h₇ a b hθ π hc
+    (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+      (LocallyConstant.mem_compactlySupported.1 Ψ.property))
+    (fun y hy ↦ hΨ (π ∘ y) hy) (W.dataVacuum_mem_finitePart (pairSigns t s)) 0
+  -- The added `1` makes the bound infinite when the moment is.
+  refine ⟨N, ENNReal.ofReal (|C * S.height g ^ B| + 1), ENNReal.ofReal_ne_top, fun x v ↦ ?_⟩
+  by_cases hv : Fock.moment N v = ⊤
+  · rw [hv, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
+    exact le_top
+  · have h_le := h_decay v g x hv
+    rw [pow_zero, mul_one] at h_le
+    rw [localDatum_def, ← ENNReal.ofReal_toReal hv, ← ENNReal.ofReal_mul (by positivity),
+      ← ofReal_norm]
+    refine ENNReal.ofReal_le_ofReal (h_le.trans ?_)
+    rw [mul_right_comm]
+    exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (lt_add_one _).le)
+      ENNReal.toReal_nonneg
+
+end Bound
+
+section Integral
+
+variable [Nontrivial F] {Ψ : LocallyConstant.compactlySupported ℂ (m × n → F) ℂ}
+  (hΨ : ∀ x, Ψ.val x ≠ 0 → ∃ L : Matrix m n F, L * (of (Function.curry x))ᵀ = 1)
+  [OpensMeasurableSpace (adelicUnitaryGroup E t)] [IsFiniteMeasure μ]
+  {Y : Type*} [MeasurableSpace Y] {ρ : Measure Y}
+  {v : Y → Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+  (hv : AEStronglyMeasurable v ρ) (hv_moment : ∀ N, ∫⁻ y, Fock.moment N (v y) ∂ρ ≠ ⊤)
+
+include hθ hΨ hv hv_moment in
+/-- **The theta kernel of a family of local data is integrable.** Let `Ψ` be supported on `m × n`
+matrices `x` with `L xᵀ = 1` for some `L`, let `μ` be a finite measure on `G(t)`, and let `v_y` be a
+strongly measurable family of Fock vectors over `(Y, ρ)` with `∫ M_N(v_y) dρ(y) < ∞` for every `N`.
+Then `(x, y) ↦ θ(ω_{a,b}(g, x) D(v_y, Ψ))` is integrable on `G(t) × Y` for every `g`. -/
+theorem integrable_pairTheta_localDatum (g : adelicUnitaryGroup E s) :
+    Integrable (fun p : adelicUnitaryGroup E t × Y ↦
+      W.pairTheta a b h₄ h₇ θ (W.localDatum (pairSigns t s) hc h Ψ (v p.2)) (g, p.1))
+      (μ.prod ρ) := by
+  obtain ⟨N, C, hC, h_le⟩ := W.exists_enorm_pairTheta_localDatum_le a b h₄ h₇ hθ hc h hΨ g
+  have h_cont : Continuous (Function.uncurry fun (x : adelicUnitaryGroup E t)
+      (w : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) ↦
+      W.pairTheta a b h₄ h₇ θ (W.localDatum (pairSigns t s) hc h Ψ w) (g, x)) :=
+    (W.continuous_pairTheta a b h₄ h₇ θ).comp
+      (((W.continuous_localDatum _ hc h Ψ).comp continuous_snd).prodMk
+        (continuous_const.prodMk continuous_fst))
+  refine ⟨h_cont.comp_aestronglyMeasurable₂ measurable_fst.aestronglyMeasurable hv.comp_snd,
+    hasFiniteIntegral_iff_eNorm.2 ?_⟩
+  calc ∫⁻ p, ‖W.pairTheta a b h₄ h₇ θ (W.localDatum (pairSigns t s) hc h Ψ (v p.2)) (g, p.1)‖ₑ
+        ∂μ.prod ρ
+      ≤ ∫⁻ p : adelicUnitaryGroup E t × Y, C * Fock.moment N (v p.2) ∂μ.prod ρ :=
+        lintegral_mono fun p ↦ h_le p.1 (v p.2)
+    _ ≤ ∫⁻ _ : adelicUnitaryGroup E t, ∫⁻ y, C * Fock.moment N (v y) ∂ρ ∂μ :=
+        lintegral_prod_le _
+    _ < ⊤ := by
+        rw [lintegral_const, lintegral_const_mul' _ _ hC]
+        exact ENNReal.mul_lt_top (ENNReal.mul_lt_top hC.lt_top (hv_moment N).lt_top)
+          (measure_lt_top μ _)
+
+variable [SFinite ρ]
+
+include hΨ hv hv_moment in
+/-- **The theta integral of an integral of Fock vectors, over the product.** Under the hypotheses of
+`integrable_pairTheta_localDatum`, the theta integral at `g` of the local datum of `∫ v_y dρ(y)` is
+the integral of `θ(ω_{a,a}(g, x) D(v_y, Ψ))` over `(x, y) ∈ G(t) × Y`. -/
+theorem localThetaIntegral_integral_eq_integral_prod (g : adelicUnitaryGroup E s) :
+    W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ (∫ y, v y ∂ρ) g =
+      ∫ p : adelicUnitaryGroup E t × Y,
+        W.pairTheta a a h₄ h₇ θ (W.localDatum (pairSigns t s) hc h Ψ (v p.2)) (g, p.1)
+          ∂μ.prod ρ := by
+  have hv_int := (Fock.hasFiniteMoments_integral hv hv_moment).1
+  have h_datum : Integrable (fun y ↦ W.localDatum (pairSigns t s) hc h Ψ (v y)) ρ := by
+    simp only [localDatum_def]
+    exact ((W.realIntegrated (pairSigns t s)).flip _).integrable_comp hv_int
+  rw [integral_prod _ (W.integrable_pairTheta_localDatum a a h₄ h₇ hθ μ hc h hΨ hv hv_moment g),
+    localThetaIntegral_apply]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [pairTheta_apply]
+  rw [W.localDatum_integral _ hc h Ψ hv_int]
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply] using
+    ((θ.comp ((W.pairWeilRep s t a a h₄ h₇).toContRepresentation (g, x))).integral_comp_comm
+      h_datum).symm
+
+include hΨ hv hv_moment in
+/-- **The theta integral of an integral of Fock vectors** is the integral of the theta integrals.
+Let `Ψ` be supported on `m × n` matrices `x` with `L xᵀ = 1` for some `L`, let `μ` be a finite
+measure on `G(t)`, and let `v_y` be a strongly measurable family of Fock vectors over `(Y, ρ)` with
+`∫ M_N(v_y) dρ(y) < ∞` for every `N`. Then `I(∫ v_y dρ(y), Ψ)(g) = ∫ I(v_y, Ψ)(g) dρ(y)`. -/
+theorem localThetaIntegral_integral (g : adelicUnitaryGroup E s) :
+    W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ (∫ y, v y ∂ρ) g =
+      ∫ y, W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ (v y) g ∂ρ := by
+  rw [W.localThetaIntegral_integral_eq_integral_prod a h₄ h₇ hθ μ hc h hΨ hv hv_moment,
+    integral_prod_symm _
+      (W.integrable_pairTheta_localDatum a a h₄ h₇ hθ μ hc h hΨ hv hv_moment g)]
+  simp only [localThetaIntegral_apply, pairTheta_apply]
+
+end Integral
 
 end WeilData
 

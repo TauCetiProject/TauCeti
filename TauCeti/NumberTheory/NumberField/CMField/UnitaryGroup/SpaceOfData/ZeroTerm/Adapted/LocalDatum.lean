@@ -125,6 +125,21 @@ theorem localDatum_smul_right (Ψ : LocallyConstant.compactlySupported ℂ (n �
     W.localDatum s hc h Ψ (c • v) = c • W.localDatum s hc h Ψ v := by
   simp [localDatum_def]
 
+/-- The local datum is a continuous function of the Fock vector. -/
+@[fun_prop]
+theorem continuous_localDatum (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) :
+    Continuous (W.localDatum s hc h Ψ) := by
+  simp only [funext (W.localDatum_def s hc h Ψ)]
+  fun_prop
+
+/-- **The local datum of an integral of Fock vectors** is the integral of the local data. -/
+theorem localDatum_integral (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    {Y : Type*} [MeasurableSpace Y] {ρ : Measure Y}
+    {v : Y → Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)} (hv : Integrable v ρ) :
+    W.localDatum s hc h Ψ (∫ y, v y ∂ρ) = ∫ y, W.localDatum s hc h Ψ (v y) ∂ρ := by
+  simp only [localDatum_def]
+  exact (((W.realIntegrated s).flip _).integral_comp_comm hv).symm
+
 /-- The local datum of the function `0` is `0`. -/
 @[simp]
 theorem localDatum_zero_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
