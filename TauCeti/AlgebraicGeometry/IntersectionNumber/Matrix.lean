@@ -502,26 +502,20 @@ theorem stalkOrder_vanishingIdeal_closure_eq_one_of_specialFiberIntersectionMatr
       closure {((j : CodimensionOnePoint X) : X)}) :
     (vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)},
       isClosed_closure⟩).stalkOrder x = 1 := by
-  let I := vanishingIdeal ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩
-  let J := vanishingIdeal ⟨closure {((j : CodimensionOnePoint X) : X)}, isClosed_closure⟩
-  have hm :=
-    toBase.stalkIdeal_sup_stalkIdeal_eq_maximalIdeal_of_specialFiberIntersectionMatrix_eq_one
-      hX hη hij h hx
-  have h1 : 1 ≤ I.stalkOrder x := (I.one_le_stalkOrder_iff x).mpr (by simpa [I] using hx.1)
-  refine le_antisymm (Order.le_of_lt_add_one (lt_of_not_ge fun h2 ↦ ?_)) h1
-  -- If `I_x ⊆ 𝔪²` then `𝔪 = J_x + 𝔪²`, so `𝔪 = J_x` is principal by Nakayama's lemma, and the
-  -- local ring would have dimension at most one.
-  replace h2 : I.stalkIdeal x ≤ maximalIdeal _ ^ 2 := (I.natCast_le_stalkOrder_iff x 2).mp h2
-  have hmJ : maximalIdeal (X.presheaf.stalk x) ≤ J.stalkIdeal x := by
-    refine Submodule.le_of_le_smul_of_le_jacobson (IsNoetherian.noetherian _)
-      (ringJacobson_eq_maximalIdeal _).ge ?_
-    rw [smul_eq_mul, ← sq]
-    calc maximalIdeal _ = I.stalkIdeal x ⊔ J.stalkIdeal x := hm.symm
-      _ ≤ J.stalkIdeal x ⊔ maximalIdeal _ ^ 2 := sup_le (h2.trans le_sup_right) le_sup_left
+  -- With local equations `f` of `Cᵢ` and `g` of `Cⱼ`, the pair `f, g` generates the maximal ideal
+  -- of a two-dimensional local ring, so `f` does not lie in its square.
+  obtain ⟨f, -, hf⟩ := (isEffectiveCartier_vanishingIdeal_closure_singleton
+    (i : CodimensionOnePoint X).property).exists_stalkIdeal_eq_span_singleton x
   obtain ⟨g, -, hg⟩ := (isEffectiveCartier_vanishingIdeal_closure_singleton
     (j : CodimensionOnePoint X).property).exists_stalkIdeal_eq_span_singleton x
-  refine not_isPrincipal_maximalIdeal_of_one_lt_ringKrullDim ?_
-    ⟨g, (le_antisymm hmJ (hm ▸ le_sup_right)).trans hg⟩
+  have hfg : Ideal.span {f, g} = maximalIdeal (X.presheaf.stalk x) := by
+    rw [Ideal.span_insert, ← hf, ← hg,
+      toBase.stalkIdeal_sup_stalkIdeal_eq_maximalIdeal_of_specialFiberIntersectionMatrix_eq_one
+        hX hη hij h hx]
+  rw [IdealSheafData.stalkOrder_def, hf, Ideal.localOrder_span_singleton_eq_one_iff]
+  refine ⟨TauCeti.IsLocalRing.mem_maximalIdeal_of_span_pair_eq_maximalIdeal hfg,
+    TauCeti.IsLocalRing.notMem_sq_of_span_pair_eq_maximalIdeal
+      (not_isPrincipal_maximalIdeal_of_one_lt_ringKrullDim ?_) hfg⟩
   rw [CodimensionOnePoint.ringKrullDim_stalk_eq_two_of_mem_closure_inter_closure (hX x)
     (fun h ↦ hij (Subtype.ext h)) hx]
   decide
