@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Flow
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Diffeotopy
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
 # Positive Legendrian isotopies
@@ -20,6 +21,8 @@ contact form evaluated on the time derivative of the motion has a well-defined s
 nonnegative, negative and nonpositive Legendrian isotopies are defined using that sign.
 Multiplying the defining contact form by a positive function preserves all four properties, and
 reversing time exchanges positive with negative and nonnegative with nonpositive isotopies.
+An ambient diffeotopy preserving the contact structure moves Legendrian embeddings through
+Legendrian embeddings.
 The motion of a Legendrian embedding under the complete Reeb flow for duration `a` has the sign
 of `a`, since the contact form evaluates to one on the Reeb vector field.
 
@@ -242,6 +245,27 @@ end SmoothIsotopy
 
 namespace Diffeotopy
 
+/-- An ambient diffeotopy whose time slices preserve a contact structure `D` moves every Legendrian
+embedding through Legendrian embeddings. It suffices that the differentials of the time slices
+carry `D` into itself at the points of the embedded submanifold. -/
+theorem isLegendrian_smoothIsotopy [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+    {D : (y : M) → Submodule ℝ (TangentSpace I y)} {f : C^∞⟮J, N; I, M⟯} (Φ : Diffeotopy I ∞ M)
+    (hf : IsLegendrianEmbedding J D f)
+    (hΦ : ∀ t x, ∀ v ∈ D (f x), mfderiv I I (Φ.timeSlice t) (f x) v ∈ D (Φ.timeSlice t (f x))) :
+    (Φ.smoothIsotopy f hf.isSmoothEmbedding).IsLegendrian D := by
+  rw [SmoothIsotopy.isLegendrian_iff]
+  intro t
+  have heq : (fun x ↦ Φ.smoothIsotopy f hf.isSmoothEmbedding (t, x)) = Φ.timeSlice t ∘ f := by
+    funext x
+    rw [smoothIsotopy_apply, Function.comp_apply, timeSlice_apply]
+  have hslice := isSmoothEmbedding_diffeomorph_comp hf.isSmoothEmbedding (Φ.timeSlice t)
+  rw [heq, isLegendrianEmbedding_iff_of_isSmoothEmbedding hslice]
+  exact ⟨hf.isContactDistribution, hslice.isImmersion,
+    hf.isHorizontalMap.comp_left
+      (fun y ↦ (Φ.timeSlice t).contMDiff.mdifferentiable (by simp) (f y))
+      (f.contMDiff.mdifferentiable (by simp)) (hΦ t),
+    hf.two_mul_finrank_add_one⟩
+
 variable [IsManifold I 1 M] {n : ℕ∞ω} [IsManifold I n M] {f : C^n⟮J, N; I, M⟯}
 
 /-- The contact velocity of an isotopy induced on an embedding by an ambient diffeotopy is the
@@ -293,23 +317,10 @@ theorem isLegendrian_globalFlowDiffeotopy_smoothIsotopy
     (hf : IsLegendrianEmbedding J α.kerDistribution f) (a : ℝ) :
     ((globalFlowDiffeotopy (n := ⊤) le_top hα.contMDiff_reebVectorField hc a).smoothIsotopy
       f hf.isSmoothEmbedding).IsLegendrian α.kerDistribution := by
-  set Φ := globalFlowDiffeotopy (n := ⊤) le_top hα.contMDiff_reebVectorField hc a with hΦ
-  rw [SmoothIsotopy.isLegendrian_iff]
-  intro t
-  have hD : IsContactDistribution I 1 α.kerDistribution :=
-    hα.isContactDistribution_kerDistribution
-  have hψ (y : M) (v : TangentSpace I y) :
-      v ∈ α.kerDistribution y ↔
-        mfderiv I I (Φ.timeSlice t) y v ∈ α.kerDistribution (Φ.timeSlice t y) := by
-    rw [hΦ, Diffeotopy.timeSlice_globalFlowDiffeotopy]
-    exact (hα.mfderiv_flowOf_reebVectorField_mem_kerDistribution_iff
-      (hc.mem_flowDomain _ _) v).symm
-  have heq : (fun x ↦ Φ.smoothIsotopy f hf.isSmoothEmbedding (t, x)) =
-      (Φ.timeSlice t) ∘ f := by
-    funext x
-    rw [Diffeotopy.smoothIsotopy_apply, Function.comp_apply, Diffeotopy.timeSlice_apply]
-  rw [heq]
-  exact (isLegendrianEmbedding_diffeomorph_comp_iff (Φ.timeSlice t) hD hD hψ).2 hf
+  refine Diffeotopy.isLegendrian_smoothIsotopy _ hf fun t x v hv ↦ ?_
+  rw [Diffeotopy.timeSlice_globalFlowDiffeotopy]
+  exact (hα.mfderiv_flowOf_reebVectorField_mem_kerDistribution_iff
+    (hc.mem_flowDomain _ _) v).2 hv
 
 /-- Flowing a Legendrian embedding along the complete Reeb flow for positive duration gives
 a positive Legendrian isotopy. -/
