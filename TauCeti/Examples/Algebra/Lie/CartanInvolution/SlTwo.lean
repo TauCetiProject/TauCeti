@@ -92,18 +92,18 @@ example :
   simp [SpecialLinear.isCartanInvolution_refl_iff]
 
 /-- The element `Z = diag(log √2, -log √2)` of `𝔰𝔩₂(ℝ)`. -/
-noncomputable def slTwoLogSqrtTwo : sl (Fin 2) ℝ :=
+private noncomputable def slTwoLogSqrtTwo : sl (Fin 2) ℝ :=
   ⟨!![Real.log √2, 0; 0, -Real.log √2], by simp [mem_sl_iff, trace_fin_two]⟩
 
 /-- `Z = diag(log √2, -log √2)` is in `𝔭`, being symmetric. -/
-theorem slTwoLogSqrtTwo_mem_cartanP : slTwoLogSqrtTwo ∈ (θ₂).cartanP := by
+private theorem slTwoLogSqrtTwo_mem_cartanP : slTwoLogSqrtTwo ∈ (θ₂).cartanP := by
   rw [SpecialLinear.mem_cartanP_cartanInvolution_iff]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [slTwoLogSqrtTwo]
 
 /-- `e^{ad Z}` for `Z = diag(log √2, -log √2)` scales the upper right entry of a matrix in `𝔰𝔩₂(ℝ)`
 by `2` and the lower left entry by `1/2`: it is conjugation by `h = diag(√2, 1/√2)`. -/
-theorem coe_normedExp_ad_slTwoLogSqrtTwo_apply (X : sl (Fin 2) ℝ) :
+private theorem coe_normedExp_ad_slTwoLogSqrtTwo_apply (X : sl (Fin 2) ℝ) :
     ((LieDerivation.ad ℝ _ slTwoLogSqrtTwo).normedExp X : Matrix (Fin 2) (Fin 2) ℝ) =
       !![X.val 0 0, 2 * X.val 0 1; X.val 1 0 / 2, X.val 1 1] := by
   -- Split `X` into its diagonal, upper and lower parts, which are eigenvectors of `ad Z`.
@@ -123,13 +123,12 @@ theorem coe_normedExp_ad_slTwoLogSqrtTwo_apply (X : sl (Fin 2) ℝ) :
   have hU : LieDerivation.ad ℝ _ slTwoLogSqrtTwo U = Real.log 2 • U := Subtype.ext <| by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [U, slTwoLogSqrtTwo, LieRing.of_associative_ring_bracket, ← hlog]
-    ring
+      simp [U, slTwoLogSqrtTwo, LieRing.of_associative_ring_bracket, ← hlog, add_mul, mul_comm]
   have hV : LieDerivation.ad ℝ _ slTwoLogSqrtTwo V = (-Real.log 2) • V := Subtype.ext <| by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [V, slTwoLogSqrtTwo, LieRing.of_associative_ring_bracket, ← hlog]
-    ring
+      simp [V, slTwoLogSqrtTwo, LieRing.of_associative_ring_bracket, ← hlog, add_mul, mul_comm,
+        sub_eq_add_neg]
   conv_lhs => rw [hX]
   rw [map_add, map_add, LieDerivation.normedExp_apply_of_apply_eq_zero _ hD,
     LieDerivation.normedExp_apply_of_apply_eq_smul _ hU,

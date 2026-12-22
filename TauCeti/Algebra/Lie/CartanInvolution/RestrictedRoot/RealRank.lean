@@ -90,9 +90,7 @@ variable {ι : Type*} [DecidableEq ι] {I : ι → LieIdeal ℝ L}
 private theorem lieModuleProjection_mem (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
     (hθ : θ.IsCartanInvolution) (h : DirectSum.IsInternal fun i ↦ (I i).toSubmodule) (i : ι)
     {x : L} (hx : x ∈ 𝔞) : h.lieModuleProjection i x ∈ 𝔞 := by
-  have hmem : h.lieModuleProjection i x ∈ I i := by
-    rw [← h.lieModuleProjection_range i]
-    exact (LieModuleHom.mem_range _ _).mpr ⟨x, rfl⟩
+  have hmem : h.lieModuleProjection i x ∈ I i := h.lieModuleProjection_apply_mem i x
   have hker : x - h.lieModuleProjection i x ∈ (h.lieModuleProjection i).ker := by
     rw [LieModuleHom.mem_ker, map_sub, h.lieModuleProjection_apply_apply, sub_self]
   -- `θ` preserves the ideal `I i` and the kernel of the projection, so it commutes with the
@@ -118,14 +116,12 @@ theorem comap_subtype_of_isInternal (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
   refine (isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).mem_of_forall_lie_eq_zero
     (hθ.mem_cartanP_restrictIdeal.mp (h𝔟 hy)) fun a ha ↦ ?_
   -- `[y, a]` lies in `I i`, so it is `[y, aᵢ]`, with `aᵢ ∈ 𝔞 ∩ I i ⊆ 𝔟`.
-  have hai : h.lieModuleProjection i a ∈ I i := by
-    rw [← h.lieModuleProjection_range i]
-    exact (LieModuleHom.mem_range _ _).mpr ⟨a, rfl⟩
   have hya : ⁅(y : L), a⁆ = 0 := by
     rw [← h.lieModuleProjection_apply_of_mem i (lie_mem_left ℝ L (I i) y a y.property),
       LieModuleHom.map_lie]
     exact congrArg Subtype.val
-      (hab y hy ⟨_, hai⟩ (hle (h𝔞.lieModuleProjection_mem hθ h i ha)))
+      (hab y hy ⟨_, h.lieModuleProjection_apply_mem i a⟩
+        (hle (h𝔞.lieModuleProjection_mem hθ h i ha)))
   rw [← lie_skew, neg_eq_zero]
   exact hya
 
@@ -139,9 +135,8 @@ theorem finrank_eq_sum_of_isInternal [Fintype ι] (h𝔞 : θ.IsMaximalAbelianIn
   have hsup : ⨆ i, 𝔞 ⊓ (I i).toSubmodule = 𝔞 := by
     refine le_antisymm (iSup_le fun i ↦ inf_le_left) fun x hx ↦ ?_
     rw [← h.sum_lieModuleProjection_apply x]
-    refine sum_mem fun i _ ↦ mem_iSup_of_mem i ⟨h𝔞.lieModuleProjection_mem hθ h i hx, ?_⟩
-    rw [LieSubmodule.coe_toSubmodule, SetLike.mem_coe, ← h.lieModuleProjection_range i]
-    exact (LieModuleHom.mem_range _ _).mpr ⟨x, rfl⟩
+    exact sum_mem fun i _ ↦ mem_iSup_of_mem i
+      ⟨h𝔞.lieModuleProjection_mem hθ h i hx, h.lieModuleProjection_apply_mem i x⟩
   have hind : iSupIndep fun i ↦ 𝔞 ⊓ (I i).toSubmodule :=
     h.submodule_iSupIndep.mono fun _ ↦ inf_le_right
   conv_lhs => rw [← hsup, TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep hind]
@@ -174,7 +169,9 @@ theorem realRank_eq_sum_of_isInternal {ι : Type*} [Fintype ι] [DecidableEq ι]
     (h𝔞.comap_subtype_of_isInternal hθ h i).finrank_eq_realRank
       (hθ.isCartanInvolution_restrictIdeal (I i))
 
-/-- **The real rank is additive over the simple ideals** of a real semisimple Lie algebra. -/
+/-- **The real rank is additive over the simple ideals** of a real semisimple Lie algebra. There are
+finitely many simple ideals (`LieAlgebra.IsSemisimple.finite_atoms`), so `Fintype.ofFinite` supplies
+the `Fintype` instance. -/
 theorem realRank_eq_sum_atoms [Fintype {I : LieIdeal ℝ L // IsAtom I}] :
     realRank L = ∑ I : {I : LieIdeal ℝ L // IsAtom I}, realRank (I : LieIdeal ℝ L) := by
   classical

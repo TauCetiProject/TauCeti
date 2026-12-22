@@ -49,8 +49,9 @@ description of the `-1`-eigenspace of `θ_D` (`LieEquiv.cartanP_derivedSeriesCon
 * `LieEquiv.isMaximalAbelianInP_iff_existsUnique_eq_cartanP_inf_center_sup_map`: the maximal
   abelian subspaces of `𝔭` are exactly the subspaces `(𝔭 ∩ 𝔷(𝔤₀)) + 𝔞'`, each for a unique `𝔞'`.
 * `LieEquiv.IsMaximalAbelianInP.finrank_eq_add`: `dim 𝔞 = dim (𝔭 ∩ 𝔷(𝔤₀)) + dim (𝔞 ∩ [𝔤₀, 𝔤₀])`.
-* `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank_add`: for a reductive Cartan involution of
-  a real Lie algebra, `dim 𝔞 = realRank [𝔤₀, 𝔤₀] + dim (𝔭 ∩ 𝔷(𝔤₀))`.
+* `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank_add`: for a finite-dimensional maximal abelian
+  subspace `𝔞` of `𝔭` of a reductive Cartan involution of a real Lie algebra,
+  `dim 𝔞 = realRank [𝔤₀, 𝔤₀] + dim (𝔭 ∩ 𝔷(𝔤₀))`.
 
 ## References
 

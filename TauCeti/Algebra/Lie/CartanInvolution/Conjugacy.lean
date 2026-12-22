@@ -35,12 +35,10 @@ conjugate `e^{ad Z} θ e^{-ad Z}` is `|ν|⁻¹ θ`, while `σ` is `ν⁻¹ θ`,
 
 ## Main results
 
-* `LieEquiv.IsCartanInvolution.eq_of_commute`: two commuting Cartan involutions are equal.
 * `LieEquiv.IsCartanInvolution.exists_conj_normedExp_ad_commute`: a Cartan involution can be
   conjugated by some `e^{ad Z}`, `Z ∈ 𝔭`, to commute with a given involutive automorphism.
-* `LieEquiv.IsCartanInvolution.exists_conj_normedExp_ad_eq`: **conjugacy of Cartan involutions**.
-* `LieEquiv.IsCartanInvolution.eq_refl_of_killingForm_neg`: the only Cartan involution of a compact
-  Lie algebra is the identity.
+* `LieEquiv.IsCartanInvolution.exists_conj_normedExp_ad_eq`: **conjugacy of Cartan involutions**,
+  since two commuting Cartan involutions are equal (`LieEquiv.IsCartanInvolution.eq_of_commute`).
 
 ## References
 
@@ -54,35 +52,6 @@ open LieAlgebra Module
 
 namespace LieEquiv.IsCartanInvolution
 
-/-! ### Commuting Cartan involutions -/
-
-section Commute
-
-variable {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [LieRing L]
-  [LieAlgebra K L] {θ θ' : L ≃ₗ⁅K⁆ L}
-
-/-- **Two commuting Cartan involutions are equal.** -/
-theorem eq_of_commute (hθ : θ.IsCartanInvolution) (hθ' : θ'.IsCartanInvolution)
-    (h : ∀ x, θ' (θ x) = θ (θ' x)) : θ = θ' := by
-  refine LieEquiv.ext fun x ↦ ?_
-  -- `y = θ x - θ' x` satisfies `θ' y = -θ y`, so `B(y, θ y)` and `-B(y, θ y)` are both negative
-  -- unless `y = 0`.
-  by_contra hne
-  have hy : θ x - θ' x ≠ 0 := sub_ne_zero.mpr hne
-  have hθy : θ' (θ x - θ' x) = -θ (θ x - θ' x) := by
-    rw [map_sub, map_sub, hθ.involutive, hθ'.involutive, h, neg_sub]
-  have h₁ := hθ.killingForm_apply_apply_neg hy
-  have h₂ := hθ'.killingForm_apply_apply_neg hy
-  rw [hθy, map_neg] at h₂
-  exact h₁.not_gt (neg_neg_iff_pos.mp h₂)
-
-/-- **The only Cartan involution of a compact Lie algebra is the identity.** -/
-theorem eq_refl_of_killingForm_neg (hθ : θ.IsCartanInvolution)
-    (h : ∀ x : L, x ≠ 0 → killingForm K L x x < 0) : θ = LieEquiv.refl :=
-  eq_refl_of_cartanP_eq_bot hθ.involutive (hθ.cartanP_eq_bot_iff.mpr h)
-
-end Commute
-
 /-! ### Conjugacy -/
 
 variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ θ' σ : L ≃ₗ⁅ℝ⁆ L}
@@ -95,7 +64,7 @@ private theorem exists_basis_apply_apply_eq_smul (hθ : θ.IsCartanInvolution)
       (∀ i, ν i ≠ 0) ∧ ∀ i, σ (θ (b i)) = ν i • b i := by
   have := hθ.finiteDimensional
   let ω : Module.End ℝ L := (θ.trans σ : L ≃ₗ⁅ℝ⁆ L).toLinearEquiv.toLinearMap
-  have hω (x : L) : ω x = σ (θ x) := rfl
+  have hω (x : L) : ω x = σ (θ x) := by simp [ω]
   -- `σ θ` is self-adjoint for `B_θ`, as `σ` and `θ` are involutions preserving `B`.
   have hB {φ : L ≃ₗ⁅ℝ⁆ L} (hφ : Function.Involutive φ) (x y : L) :
       killingForm ℝ L (φ x) y = killingForm ℝ L x (φ y) := by
@@ -108,18 +77,6 @@ private theorem exists_basis_apply_apply_eq_smul (hθ : θ.IsCartanInvolution)
   have h := hb i
   rw [hi, zero_smul] at h
   exact (θ.trans σ).injective (h.trans (map_zero _).symm)
-
-/-- If `ad Z` anticommutes with an involution `θ` of a Lie algebra with nondegenerate Killing form,
-then `θ Z = -Z`. -/
-private theorem mem_cartanP_of_lie_apply_eq_neg [IsKilling ℝ L] (hθ : Function.Involutive θ) {Z : L}
-    (h : ∀ x, ⁅Z, θ x⁆ = -θ ⁅Z, x⁆) : Z ∈ θ.cartanP := by
-  rw [mem_cartanP, ← sub_eq_zero, sub_neg_eq_add]
-  -- `ad (θ Z) = θ (ad Z) θ = -ad Z`, and `ad` is injective.
-  have had : ad ℝ L (θ Z + Z) = 0 := LinearMap.ext fun x ↦ by
-    have hx : ⁅θ Z, x⁆ = θ ⁅Z, θ x⁆ := by rw [map_lie, hθ]
-    rw [ad_apply, add_lie, hx, h, map_neg, hθ, neg_add_cancel, LinearMap.zero_apply]
-  exact (IsKilling.killingForm_nondegenerate ℝ L).1 _ fun y ↦ by
-    rw [killingForm_apply_apply, had, LinearMap.zero_comp, map_zero]
 
 /-- `σ` acts on the `μ`-eigenspace of `σ θ` as `μ⁻¹ θ`. -/
 private theorem apply_eq_of_apply_apply_eq (hσ : Function.Involutive σ) {v : L} {μ : ℝ}
@@ -144,8 +101,8 @@ private theorem exists_mem_cartanP_lie_eq_log_smul (hθ : θ.IsCartanInvolution)
   have := hθ.isKilling
   obtain ⟨n, b, ν, hν, hb⟩ := hθ.exists_basis_apply_apply_eq_smul hσ
   let ω : L →ₗ[ℝ] L := (θ.trans σ : L ≃ₗ⁅ℝ⁆ L).toLinearEquiv.toLinearMap
-  have hω (x : L) : ω x = σ (θ x) := rfl
-  have hbω (i : Fin n) : ω (b i) = algebraMap ℝ ℝ (ν i) • b i := hb i
+  have hω (x : L) : ω x = σ (θ x) := by simp [ω]
+  have hbω (i : Fin n) : ω (b i) = algebraMap ℝ ℝ (ν i) • b i := by simpa [hω] using hb i
   let F : ℝ → ℝ := fun t ↦ Real.log t / 2
   -- The logarithm is additive, so this scaling is a derivation; it is inner as the Killing form
   -- is nondegenerate.
@@ -184,25 +141,32 @@ theorem exists_conj_normedExp_ad_commute [FiniteDimensional ℝ L] (hθ : θ.IsC
   -- On an eigenvector of eigenvalue `μ`, the conjugate `e^D θ e^{-D}` is `|μ|⁻¹ θ`.
   have hconj {v : L} {μ : ℝ} (hμ : μ ≠ 0) (hv : σ (θ v) = μ • v) :
       D.normedExp.conj θ v = |μ|⁻¹ • θ v := by
+    -- `e^{-D}` scales `v`, and `e^D` scales `θ v`, by `exp (-(log μ / 2))`, of square `|μ|⁻¹`.
     have h₁ : (-D).normedExp v = Real.exp (-(Real.log μ / 2)) • v := by
       rw [Real.exp_eq_exp_ℝ]
       exact (-D).normedExp_apply_of_apply_eq_smul (by simp [hD hv])
     have h₂ : D.normedExp (θ v) = Real.exp (-(Real.log μ / 2)) • θ v := by
       rw [Real.exp_eq_exp_ℝ]
       exact D.normedExp_apply_of_apply_eq_smul (by rw [hD (hθv hμ hv), Real.log_inv, neg_div])
-    rw [conj_apply, LieDerivation.symm_normedExp, h₁, map_smul, map_smul, h₂, smul_smul,
-      ← Real.exp_add, ← neg_add, add_halves, Real.exp_neg, Real.exp_log_eq_abs hμ]
+    have hexp : Real.exp (-(Real.log μ / 2)) * Real.exp (-(Real.log μ / 2)) = |μ|⁻¹ := by
+      rw [← Real.exp_add, ← neg_add, add_halves, Real.exp_neg, Real.exp_log_eq_abs hμ]
+    rw [conj_apply, LieDerivation.symm_normedExp, h₁, map_smul, map_smul, h₂, smul_smul, hexp]
   have h : (σ : L →ₗ[ℝ] L) ∘ₗ (D.normedExp.conj θ : L →ₗ[ℝ] L) =
       (D.normedExp.conj θ : L →ₗ[ℝ] L) ∘ₗ (σ : L →ₗ[ℝ] L) := b.ext fun i ↦ by
     have hμ := hν i
     -- Both sides are the sign of `ν i` times `b i`.
     have hc : |ν i|⁻¹ * ν i = (ν i)⁻¹ * |(ν i)⁻¹|⁻¹ := by
       rw [abs_inv, inv_inv]
-      field_simp
-      exact (sq_abs _).symm
-    simpa [hconj hμ (hb i), apply_eq_of_apply_apply_eq hσ hμ (hb i),
-      hconj (inv_ne_zero hμ) (hθv hμ (hb i)), hb i, smul_smul, hθ.involutive (b i)] using
-        congrArg (· • b i) hc
+      rcases hμ.lt_or_gt with hneg | hpos
+      · rw [abs_of_neg hneg, inv_neg, neg_mul, mul_neg]
+      · rw [abs_of_pos hpos]
+    have hl : σ (D.normedExp.conj θ (b i)) = (|ν i|⁻¹ * ν i) • b i := by
+      rw [hconj hμ (hb i), map_smul, hb i, smul_smul]
+    have hr : D.normedExp.conj θ (σ (b i)) = ((ν i)⁻¹ * |(ν i)⁻¹|⁻¹) • b i := by
+      rw [apply_eq_of_apply_apply_eq hσ hμ (hb i), map_smul,
+        hconj (inv_ne_zero hμ) (hθv hμ (hb i)), hθ.involutive (b i), smul_smul]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
+    rw [hl, hr, hc]
   exact LinearMap.congr_fun h x
 
 /-- **Conjugacy of Cartan involutions.** Any two Cartan involutions `θ` and `θ'` of a real Lie

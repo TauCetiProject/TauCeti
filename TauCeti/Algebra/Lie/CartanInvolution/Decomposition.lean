@@ -44,6 +44,8 @@ self-adjoint.
   transport along intertwining Lie equivalences.
 * `LieEquiv.eq_refl_of_cartanP_eq_bot`: an involutive automorphism with zero `-1`-eigenspace
   is the identity.
+* `LieEquiv.mem_cartanP_of_lie_apply_eq_neg`: when the Killing form is nondegenerate, `Z ∈ 𝔭`
+  as soon as `ad Z` anticommutes with an involution `θ`.
 * `LieEquiv.isCompl_fixedSubalgebra_cartanP`: `L = 𝔨 ⊕ 𝔭` for an involution when `2` is a unit.
 * `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`: the bracket
   relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
@@ -146,6 +148,18 @@ theorem eq_refl_of_cartanP_eq_bot (hθ : Function.Involutive θ) (h : θ.cartanP
   have hx : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ x
   rw [h, Submodule.mem_bot, sub_eq_zero] at hx
   exact hx.symm
+
+/-- If `ad Z` anticommutes with an involution `θ` of a Lie algebra with nondegenerate Killing form,
+then `Z ∈ 𝔭`, that is `θ Z = -Z`. -/
+theorem mem_cartanP_of_lie_apply_eq_neg [IsKilling R L] (hθ : Function.Involutive θ) {Z : L}
+    (h : ∀ x, ⁅Z, θ x⁆ = -θ ⁅Z, x⁆) : Z ∈ θ.cartanP := by
+  rw [mem_cartanP, ← sub_eq_zero, sub_neg_eq_add]
+  -- `ad (θ Z) = θ (ad Z) θ = -ad Z`, and `ad` is injective.
+  have had : ad R L (θ Z + Z) = 0 := LinearMap.ext fun x ↦ by
+    have hx : ⁅θ Z, x⁆ = θ ⁅Z, θ x⁆ := by rw [map_lie, hθ]
+    rw [ad_apply, add_lie, hx, h, map_neg, hθ, neg_add_cancel, LinearMap.zero_apply]
+  exact (IsKilling.killingForm_nondegenerate R L).1 _ fun y ↦ by
+    rw [killingForm_apply_apply, had, LinearMap.zero_comp, map_zero]
 
 variable (θ) in
 /-- For an involution of a Lie algebra over a ring in which `2` is a unit, the fixed subalgebra

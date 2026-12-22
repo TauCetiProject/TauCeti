@@ -143,6 +143,7 @@ theorem normedExp_zero : (0 : LieDerivation 𝕜 L L).normedExp = LieEquiv.refl 
   LieEquiv.ext fun _ ↦ normedExp_apply_of_apply_eq_zero _ rfl
 
 /-- The inverse of the exponential of `D` is the exponential of `-D`. -/
+@[simp]
 theorem symm_normedExp (D : LieDerivation 𝕜 L L) : D.normedExp.symm = (-D).normedExp := by
   let _ := auxNormedAddCommGroup 𝕜 L
   let _ := auxNormedSpace 𝕜 L
@@ -165,23 +166,21 @@ theorem _root_.LieEquiv.conj_normedExp (e : L ≃ₗ⁅𝕜⁆ L') {D : LieDeriv
     {D' : LieDerivation 𝕜 L' L'} (h : ∀ x, D' (e x) = e (D x)) :
     e.conj D.normedExp = D'.normedExp := by
   let b := finBasis 𝕜 L
+  -- In the basis `b.map e`, a map intertwined with `f` by `e` has the matrix of `f` in `b`.
+  have key (f : L →ₗ[𝕜] L) (f' : L' →ₗ[𝕜] L') (hf : ∀ x, f' (e x) = e (f x)) :
+      LinearMap.toMatrix (b.map e.toLinearEquiv) (b.map e.toLinearEquiv) f' =
+        LinearMap.toMatrix b b f := by
+    rw [LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right]
+    congr 1
+    ext x
+    simpa [hf] using e.toLinearEquiv.symm_apply_apply (f x)
   refine eq_normedExp_of_toMatrix_eq (b.map e.toLinearEquiv) ?_
-  have h₁ : LinearMap.toMatrix (b.map e.toLinearEquiv) (b.map e.toLinearEquiv)
-      (e.conj D.normedExp : L' →ₗ[𝕜] L') =
-        LinearMap.toMatrix b b (D.normedExp : L →ₗ[𝕜] L) := by
-    ext i j
-    simp only [LinearMap.toMatrix_apply, Basis.map_apply, Basis.map_repr]
-    exact congrArg (fun y ↦ b.repr y i)
-      (show e.symm (e.conj D.normedExp (e (b j))) = D.normedExp (b j) by simp)
-  have h₂ : LinearMap.toMatrix (b.map e.toLinearEquiv) (b.map e.toLinearEquiv)
-      (D' : L' →ₗ[𝕜] L') = LinearMap.toMatrix b b (D : L →ₗ[𝕜] L) := by
-    ext i j
-    simp only [LinearMap.toMatrix_apply, Basis.map_apply, Basis.map_repr]
-    exact congrArg (fun y ↦ b.repr y i) (show e.symm (D' (e (b j))) = D (b j) by simp [h])
-  rw [h₁, h₂, toMatrix_normedExp]
+  rw [key (D.normedExp : L →ₗ[𝕜] L) _ fun x ↦ by simp [LieEquiv.conj_apply], key _ _ h,
+    toMatrix_normedExp]
 
 /-- An isomorphism `e` of Lie algebras carries the inner automorphism `e^{ad x}` to
 `e^{ad (e x)}`. -/
+@[simp]
 theorem _root_.LieEquiv.conj_normedExp_ad (e : L ≃ₗ⁅𝕜⁆ L') (x : L) :
     e.conj (ad 𝕜 L x).normedExp = (ad 𝕜 L' (e x)).normedExp :=
   e.conj_normedExp fun y ↦ by simpa using (e.map_lie x y).symm
