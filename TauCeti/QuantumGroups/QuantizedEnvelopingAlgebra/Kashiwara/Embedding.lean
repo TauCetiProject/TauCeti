@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Antipode
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
@@ -54,43 +55,37 @@ namespace CartanDatum
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
 
 /-- The exponent `c(ν) = Σ νᵢ dᵢ - (ν, ν) / 2` comparing the products of the `Fᵢ Kᵢ` with those of
-the `Fᵢ` in degree `ν`. Here `(ν, ν) = ⟨Σ νᵢ αᵢ, Σ νᵢ dᵢ hᵢ⟩`, which is even
+the `Fᵢ` in degree `ν`. It is the negative half of
+`SymmetrizableDatum.braidedAntipodeSquareExponent`, which is even
 (`two_mul_kashiwaraExponent`). -/
 def kashiwaraExponent (ν : ι →₀ ℕ) : ℤ :=
-  Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν -
-    D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.degreeTorus ν) / 2
+  -(D.toSymmetrizableDatum.braidedAntipodeSquareExponent
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) / 2)
 
 lemma kashiwaraExponent_def (ν : ι →₀ ℕ) :
-    D.kashiwaraExponent ν = Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν -
-      D.pairing (Finsupp.linearCombination ℤ D.root
-        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.degreeTorus ν) / 2 := (rfl)
+    D.kashiwaraExponent ν =
+      -(D.toSymmetrizableDatum.braidedAntipodeSquareExponent
+          (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) / 2) := (rfl)
 
 @[simp]
 lemma kashiwaraExponent_zero : D.kashiwaraExponent 0 = 0 := by
   simp [kashiwaraExponent_def]
 
-/-- `⟨Σ νⱼ αⱼ, dᵢ hᵢ⟩ = ⟨αᵢ, Σ νⱼ dⱼ hⱼ⟩`. -/
-lemma pairing_linearCombination_root_simpleTorus (ν : ι →₀ ℕ) (i : ι) :
-    D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.simpleTorus i) =
-      D.pairing (D.root i) (D.degreeTorus ν) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add μ ν hμ hν => simp only [map_add, LinearMap.add_apply, hμ, hν, degreeTorus_add]
-  | single j n => simp [D.pairing_root_simpleTorus_comm i j]
-
 /-- Adding a simple root changes the exponent by `c(αᵢ + ν) = c(ν) - (αᵢ, ν)`. -/
 lemma kashiwaraExponent_single_add (i : ι) (ν : ι →₀ ℕ) :
     D.kashiwaraExponent (Finsupp.single i 1 + ν) =
       D.kashiwaraExponent ν - D.pairing (D.root i) (D.degreeTorus ν) := by
-  have hroot : Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) (Finsupp.single i 1)) =
-      D.root i := by simp
-  simp only [kashiwaraExponent_def, map_add, LinearMap.add_apply, degreeTorus_add,
-    degreeTorus_single, one_smul, pairing_linearCombination_root_simpleTorus,
-    Finsupp.linearCombination_single, hroot, pairing_root_simpleTorus_self]
-  lia
+  have hsingle : Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) (Finsupp.single i 1) =
+      Finsupp.single i 1 := by simp
+  rw [kashiwaraExponent_def, kashiwaraExponent_def, map_add, hsingle,
+    D.toSymmetrizableDatum.braidedAntipodeSquareExponent_add,
+    D.toSymmetrizableDatum.braidedAntipodeSquareExponent_single, zero_add,
+    show D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm (Finsupp.single i 1)
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
+      D.pairing (D.root i) (D.degreeTorus ν) by
+    simpa using (D.pairing_linearCombination_root_degreeTorus (Finsupp.single i 1) ν).symm,
+    Int.add_mul_ediv_left _ _ (by decide)]
+  ring
 
 /-- The form `(ν, ν)` is even, so `c(ν)` is determined by `2 c(ν) = 2 Σ νᵢ dᵢ - (ν, ν)`. -/
 lemma two_mul_kashiwaraExponent (ν : ι →₀ ℕ) :
@@ -98,29 +93,18 @@ lemma two_mul_kashiwaraExponent (ν : ι →₀ ℕ) :
       2 * Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν -
         D.pairing (Finsupp.linearCombination ℤ D.root
           (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.degreeTorus ν) := by
-  suffices h : Even (D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.degreeTorus ν)) by
-    rw [kashiwaraExponent_def, mul_sub, Int.mul_ediv_cancel' h.two_dvd]
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add μ ν hμ hν =>
-    have hcomm : D.pairing (Finsupp.linearCombination ℤ D.root
-        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)) (D.degreeTorus ν) =
-        D.pairing (Finsupp.linearCombination ℤ D.root
-          (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.degreeTorus μ) := by
-      clear hμ hν
-      induction ν using Finsupp.induction_linear with
-      | zero => simp
-      | add ν₁ ν₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂, degreeTorus_add]
-      | single j n =>
-        rw [degreeTorus_single, map_nsmul, pairing_linearCombination_root_simpleTorus]
-        simp
-    simp only [map_add, LinearMap.add_apply, degreeTorus_add, hcomm]
-    grind
-  | single i n =>
-    refine ⟨n * (n * D.symmetrizer i), ?_⟩
-    simp
-    ring
+  have hdvd := D.toSymmetrizableDatum.two_dvd_braidedAntipodeSquareExponent
+    (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
+  rw [kashiwaraExponent_def, mul_neg, Int.mul_ediv_cancel' hdvd,
+    SymmetrizableDatum.braidedAntipodeSquareExponent_def,
+    D.pairing_linearCombination_root_degreeTorus, toSymmetrizableDatum_symmetrizer]
+  have hwt : Finsupp.weight (fun i => (D.symmetrizer i : ℤ))
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
+      Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν := by
+    rw [Finsupp.weight_apply, Finsupp.linearCombination_apply]
+    simp [Finsupp.mapRange.addMonoidHom_apply, Finsupp.sum_mapRange_index]
+  rw [hwt]
+  ring
 
 /-- In rank one, `c(n αᵢ) = -dᵢ n (n - 1)`. -/
 @[simp]
@@ -139,7 +123,7 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 /-- The automorphism `Fᵢ ↦ Fᵢ Kᵢ` multiplies `x⁻`, for `x` of degree `ν`, by
 `q^(c(ν)) K_(κν)`. -/
-theorem kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece (hq : q ≠ 0) {ν : ι →₀ ℕ}
+theorem kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece {ν : ι →₀ ℕ}
     {x : Half (cartanBraiding D q) (cartanBraiding_symm D q)}
     (hx : x ∈ halfGradedPiece _ (cartanBraiding_symm D q) ν) :
     kashiwaraEquiv D q (negativeHalf D q x) =
@@ -157,11 +141,13 @@ theorem kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece (hq : q ≠ 0) {ν : 
   | nil => simp
   | cons i l ih =>
     simp only [List.map_cons, List.prod_cons, List.sum_cons]
+    rcases eq_or_ne q 0 with rfl | hq
+    · simp [negativeHalf_generator]
     set ν := (l.map fun i => Finsupp.single i 1).sum
     set x := (l.map (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q))).prod
     have hx : x ∈ halfGradedPiece _ (cartanBraiding_symm D q) ν := by
       rw [halfGradedPiece_eq_wordSpan]
-      exact (GradedAlgebra.wordSpan_le_iff ν _).1 le_rfl l rfl
+      exact GradedAlgebra.prod_mem_wordSpan _ _ l
     have hk := k_mul_of_mem_gradedPiece (D.simpleTorus i) (negativeHalf_mem_gradedPiece hx)
     rw [map_neg, map_neg, LinearMap.neg_apply,
       D.pairing_linearCombination_root_simpleTorus] at hk
@@ -202,7 +188,7 @@ theorem kashiwaraEmbedding_of_mem_halfGradedPiece (hq : q ≠ 0) {ν : ι →₀
       (negativeHalf D q ((halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
         (cartanBraiding_inv_mul_cancel D hq)).symm x) * k D q (D.degreeTorus ν)) := by
   rw [kashiwaraEmbedding_apply]
-  exact kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece D hq
+  exact kashiwaraEquiv_negativeHalf_of_mem_halfGradedPiece D
     (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hx)
 
 /-- Kashiwara's embedding is injective. -/
