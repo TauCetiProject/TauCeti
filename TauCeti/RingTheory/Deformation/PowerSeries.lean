@@ -152,10 +152,8 @@ theorem exists_map_mvPowerSeriesX_eq (x : σ → maximalIdeal A.obj.left) :
   -- Both maps to `k` agree on constants and kill the variables.
   have hπ : A.augmentation.comp ψ =
       (Algebra.ofId Λ k).comp (MvPowerSeries.constantCoeffAlgHom Λ) :=
-    AlgHom.toRingHom_injective (MvPowerSeries.ringHom_ext_of_mem (J := (⊥ : Ideal k))
-      (RingHom.ext fun r ↦ ((A.augmentation.comp ψ).commutes r).trans
-        (by simp [Algebra.ofId_apply]))
-      (fun i ↦ (hψ i).trans (by simp)) fun i ↦ Ideal.mem_bot.mpr (hψ i))
+    MvPowerSeries.algHom_ext_of_mem (J := (⊥ : Ideal k)) (fun i ↦ (hψ i).trans (by simp))
+      fun i ↦ Ideal.mem_bot.mpr (hψ i)
   refine ⟨homMk' ψ (hπ.trans (augmentation_mvPowerSeries hk).symm), fun i ↦ ?_⟩
   rw [mvPowerSeriesX_def]
   -- The carrier of `mvPowerSeries Λ σ hk` is `MvPowerSeries σ Λ` by definition.
