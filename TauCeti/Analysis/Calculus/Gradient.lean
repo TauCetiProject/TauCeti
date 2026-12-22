@@ -397,9 +397,13 @@ theorem gradient_mul_norm_sq_add {E : Type*} [NormedAddCommGroup E] [InnerProduc
 
 /-- The gradient of the half square `x ↦ x ^ 2 / 2` on `ℝ` is the identity. -/
 @[simp]
-theorem gradient_sq_div_two : ∇ (fun x : ℝ => x ^ 2 / 2) = id := by
+theorem gradient_sq_div_two : ∇ (fun x : ℝ ↦ x ^ 2 / 2) = id := by
   funext y
-  simpa [Real.norm_eq_abs, sq_abs, div_eq_inv_mul] using gradient_mul_norm_sq_add (E := ℝ) 1 0 y
+  have hf : (fun x : ℝ ↦ x ^ 2 / 2) = fun x : ℝ ↦ 1 / 2 * ‖x‖ ^ 2 + 0 := by
+    funext x
+    rw [Real.norm_eq_abs, sq_abs]
+    ring
+  rw [hf, gradient_mul_norm_sq_add, one_smul, id]
 
 /-- **The Hessian is symmetric.** If a real function `f` is differentiable near `x` and its
 gradient has derivative `H` at `x`, then `H` is a symmetric operator:

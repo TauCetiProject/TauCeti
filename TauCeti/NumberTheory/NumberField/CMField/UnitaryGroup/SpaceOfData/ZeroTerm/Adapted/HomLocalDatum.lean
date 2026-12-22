@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ReadsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
+public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
 
 /-!
 # Slices of local data standard in an integral frame
@@ -29,6 +30,13 @@ is the vacuum constant of the slices if `z` is integral and `0` otherwise. The i
 frame variable are evaluated by orthogonality of characters on `O`
 (`TauCeti.ReadsAt.setIntegral_addChar_mul`).
 
+For a multiplicative character `χ` of `O` and an integral `n′ × n₀` matrix `r`, the function
+`M ↦ χ⁻¹(det (r Iᵀ Mᵀ))` on integral `M`, extended by zero, is the standard column datum of `r Iᵀ`
+read on transposes (`Subring.standardColDatum`), for the block `I` of the adapted frame. It depends
+on `M` only through `M I`, so its slices are the local data of the standard column datum of `r`.
+When the datum is read through `π ∘ conj`, the matrix `r Iᵀ` is `r I^∨` for the dual rows `I^∨` of
+the adapted frame read through `π`.
+
 ## Main definitions
 
 * `TauCeti.IsotropicSplitting.adaptedFrame`: the integral frame over `O` of a base-adapted
@@ -36,8 +44,12 @@ frame variable are evaluated by orthogonality of characters on `O`
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.adaptedFrame_dualI_eq_transpose`: the dual rows `I^∨` of the adapted
+  frame read through `π` are the transpose of the block `I` read through `π ∘ conj`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`: the slice of a local
   datum standard in the adapted frame.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource_standardColDatum`: the
+  slice of the local datum of the standard column datum of `r Iᵀ`.
 
 ## References
 
@@ -47,7 +59,13 @@ at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/gr
 states the result for the slices of the theta functional and the fixed volume on a semilocal
 field; here `T` is any family with the mixed law of the induced splitting, and the integrals over
 `O` are taken against the Haar measure on `F` giving `O` mass one, which exists since `O` is
-compact (`TauCeti.ReadsAt.isCompact`).
+compact (`TauCeti.ReadsAt.isCompact`). The transposition of the frames read through `π` and
+`π ∘ conj` and the slices of standard column data are adapted from
+`New.Exchange.homSlice_localDatum_stdColDatum` in
+`src/New/Determinant/Exchange/RemovingPlanes.lean` of the same repository and commit, stated there
+for the slices of the theta functional along one hyperbolic plane, at the ramified places of a
+split tame character; here `T` is any family with the mixed law, the splitting has any rank, and
+`π` reads any set of places disjoint from its conjugate.
 -/
 
 public section
@@ -65,8 +83,11 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} {D : IsotropicSplitting V.gram V₀.gram p}
-  {F : Type*} [Ring F] [TopologicalSpace F] {O : Subring F}
-  {A : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}
+  {A : Set (HeightOneSpectrum (𝓞 E))}
+
+section Ring
+
+variable {F : Type*} [Ring F] [TopologicalSpace F] {O : Subring F} {π : 𝔸ᶠ[E] →+* F}
 
 /-! ### The adapted frame -/
 
@@ -119,6 +140,16 @@ def adaptedFrame : IntegralFrame O n n₀ p where
 
 @[simp] theorem adaptedFrame_dualL :
     (adaptedFrame hD h).dualL = D.finiteSplitting.lCoord.map π := (rfl)
+
+/-- The dual rows `I^∨` of the adapted frame read through `π` are the transpose of the block `I` of
+the adapted frame read through `π ∘ conj`: both are read from `x⁻¹ ι x₀`, whose coordinates are its
+conjugate transpose. -/
+theorem adaptedFrame_dualI_eq_transpose :
+    (adaptedFrame hD h).dualI = (adaptedFrame hD h.comp_star).Iᵀ := by
+  ext i j
+  simp only [adaptedFrame_dualI, adaptedFrame_I, map_apply, transpose_apply, RingHom.comp_apply,
+    starRingEnd_apply, ιCoord_def, inv_one, Matrix.one_mul, Matrix.mul_one]
+  rw [← conjTranspose_apply]
 
 end AdaptedFrame
 
@@ -207,6 +238,73 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
   simp only [h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
   congr 1
   simp only [mem_integralBox_iff_forall_mem, h.mem_integralAdeles_iff, forall_and]
+
+end Ring
+
+/-! ### Standard column data -/
+
+section ColumnDatum
+
+variable {F : Type*} [CommRing F] [TopologicalSpace F] {O : Subring F} {π : 𝔸ᶠ[E] →+* F}
+  {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7) {U : FramedHermitianSpace E s'}
+  {T : ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) →
+    W.spaceOfData (pairSigns s' s) →L[ℂ] W.spaceOfData (pairSigns s' s₀)}
+
+include h₄ h₇ in
+open scoped Classical in
+/-- **The slice of a local datum with a standard column datum.** Let `D` be base-adapted, `T` have
+the mixed law of the induced splitting of `Hom(V, U)` over `Hom(V₀, U)`, `T_0 ≠ 0`, and
+`T_0 vac = c vac₀`. Let `π` read `A`, with `A` disjoint from its conjugate, let `χ` be a
+multiplicative character of `O`, `r` an integral `n′ × n₀` matrix and `P` the integral matrix `Iᵀ`
+for the block `I` of the adapted frame. If `Ψ(M) = χ⁻¹(det (r P Mᵀ))` and `Ψ₀(w) = χ⁻¹(det (r wᵀ))`
+on integral matrices, both `0` elsewhere, then `T_{(t⁻¹)* κ(a, z)}(v ⊗ (Ψ ∘ π)·vac)` is `c` times
+the local datum `v[a] ⊗ (Ψ₀ ∘ π)·vac₀` if `z` is integral, and `0` otherwise; here
+`t = (x_U*)⁻¹ ⊗ 1` and `v[a]` is the value of `v` at `a` in the real mixed model of the induced
+splitting. -/
+theorem IsBaseAdapted.apply_localDatum_homSource_standardColDatum [DecidableEq (InfinitePlace E)]
+    (hD : IsBaseAdapted V V₀ D) (hT : (D.homSource U).IsMixedLaw W T) (hT0 : T 0 ≠ 0)
+    (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0) (h : ReadsAt O A π)
+    {c : ℂ} (hcD : T 0 (W.dataVacuum (pairSigns s' s)) = c • W.dataVacuum _) (χ : MulChar O ℂ)
+    (r : Matrix n' n₀ O) {P : Matrix n₀ n O}
+    (hP : P.map Subtype.val = (adaptedFrame hD h).Iᵀ)
+    (Ψ : LocallyConstant.compactlySupported ℂ (n' × n → F) ℂ)
+    (Ψ₀ : LocallyConstant.compactlySupported ℂ (n' × n₀ → F) ℂ)
+    (hΨ : ∀ M : Matrix n' n F, Ψ.val (fun q ↦ M q.1 q.2) = O.standardColDatum χ (r * P) Mᵀ)
+    (hΨ₀ : ∀ w : Matrix n' n₀ F, Ψ₀.val (fun q ↦ w q.1 q.2) = O.standardColDatum χ r wᵀ)
+    (a : InfinitePlace E × (n' × p) → ℂ) (z : n' × p → 𝔸ᶠ[E])
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))) :
+    T ((adelicInvStar (U.homScaling p)).adelicMulVec (W.coordEquiv (a, z)))
+        (W.localDatum _ hc h Ψ v) =
+      (if ∀ q, z q ∈ integralAdeles (𝓞 E) E then c else 0) •
+        W.localDatum _ hc h Ψ₀
+          (((isAdapted_homSource D U hD).mixedModel W h₄ h₇ hT hT0).slice a v) := by
+  -- The datum reads only the block `M I` of `M` in the adapted frame.
+  let G : Matrix n' (p ⊕ n₀) F → ℂ := fun X ↦ O.standardColDatum χ r X.toCols₂ᵀ
+  refine hD.apply_localDatum_homSource W h₄ h₇ hT hT0 hc h hcD Ψ Ψ₀ G a z
+    (fun M _ ↦ ?_) (fun w ↦ ?_) v
+  · rw [hΨ, IntegralFrame.stdDatum_apply]
+    split_ifs with hM
+    · obtain ⟨M₀, hM₀⟩ : ∃ M₀ : Matrix n n' O, M₀.map Subtype.val = Mᵀ :=
+        exists_map_subtype_val_eq fun i j ↦ hM j i
+      rw [← hM₀, ← O.standardColDatum_mul_left, Matrix.map_val_mul, hP, hM₀]
+      simp only [G, mul_fromCols, toCols₂_fromCols, transpose_mul]
+    · rw [O.standardColDatum_eq_dite]
+      split_ifs with h'
+      · exact absurd (fun i j ↦ h' j i) hM
+      · rfl
+  · have hw := hΨ₀ (of fun i d ↦ w (i, d))
+    simp only [of_apply] at hw
+    rw [hw]
+    simp only [G, toCols₂_fromCols]
+    split_ifs with hw'
+    · rfl
+    · rw [O.standardColDatum_eq_dite]
+      split_ifs with h'
+      · exact absurd (fun q : n' × n₀ ↦ h' q.2 q.1) hw'
+      · rfl
+
+end ColumnDatum
 
 end IsotropicSplitting
 

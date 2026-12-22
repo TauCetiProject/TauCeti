@@ -11,48 +11,74 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Calculus.Gradient
 
 /-!
-# Examples of the one-step bounds of stochastic gradient descent
+# Examples of stochastic gradient descent
 
 With variance bound `σ = 0` stochastic gradient descent is gradient descent: the oracle is almost
 surely the gradient, every step is almost surely a gradient step, and conversely gradient descent
 is stochastic gradient descent with `σ = 0`. On it the one-step bound for smooth functions is the
 sufficient decrease of a gradient step.
 
-On the half square `x ↦ x ^ 2 / 2` on `ℝ`, with the oracle `x n + ξ n` for noise `ξ n` equal to
-`M` or `-M` almost surely, independent of the past and centred (Rademacher noise of amplitude
-`M`), the conditional variance of the oracle is exactly `M ^ 2`, and
+Let `f` have gradient `∇ f y = μ • y`, for instance `f y = μ / 2 * ‖y‖ ^ 2`; the moment
+computations below use only this hypothesis. Since `∇ f` is `0` wherever `f` is not differentiable,
+their optimization interpretation also needs `f` to be differentiable: then
+`f y = μ / 2 * ‖y‖ ^ 2 + c` for a constant `c`, so that `0` is a critical point of `f`, and its
+minimizer when `0 < μ`. If the oracle of stochastic gradient descent has conditional variance
+exactly `σ ^ 2`, the comparison of a stochastic step with the exact gradient step towards `u = 0`
+(`TauCeti.IsSGD.condExp_norm_succ_sub_sq_le_gradientStep`) becomes an equality: the
+conditional mean square of the next iterate is `(1 - η n * μ) ^ 2 * ‖x n‖ ^ 2 + η n ^ 2 * σ ^ 2`
+(`TauCeti.Examples.StochasticGradientDescent.condExp_norm_succ_sq`). With a constant step `η` the
+second moments are therefore known exactly
+(`TauCeti.Examples.StochasticGradientDescent.integral_norm_sq_eq`), and these computations test the
+constants of the general theory.
 
-`E[x (n + 1) ^ 2 | ℱ n] = (1 - η n) ^ 2 * x n ^ 2 + η n ^ 2 * M ^ 2`.
-
-For `M = 1` this is `(1 - η n) ^ 2 * x n ^ 2 + η n ^ 2`. The one-step bound for smooth functions is
-an equality here, while the one for convex functions at the minimizer `0` is the exact value plus
-`η n * x n ^ 2`, an overestimate when `0 ≤ η n`. After a step of size `η n ≠ 0` the second moment
-of the iterate is at least `η n ^ 2 * M ^ 2`, however small `x n` is: for a fixed nonzero step,
-unbiasedness alone gives no upper bound on the next second moment that is independent of the
-noise amplitude `M`.
-
-All declarations are in the namespace `TauCeti.Examples.StochasticGradientDescent`.
+* **The noise floor is attained.** With `η * μ = 1` one step reaches `0` up to noise,
+  and `E[‖x (n + 1)‖ ^ 2] = η ^ 2 * σ ^ 2 = η * σ ^ 2 / μ` for every `n`
+  (`TauCeti.Examples.StochasticGradientDescent.integral_norm_succ_sq_of_mul_eq_one`). When
+  `f` is differentiable and `0 < μ`, so that `f` is strongly convex with minimizer `0`, this is
+  the floor `η * σ ^ 2 / μ` in the rate of stochastic gradient descent with a constant step on a
+  strongly convex function.
+* **A constant step leaves a positive floor.** For `0 < η * μ < 2` the second moments tend to
+  `η * σ ^ 2 / (μ * (2 - η * μ))`
+  (`TauCeti.Examples.StochasticGradientDescent.tendsto_integral_norm_sq`), which is positive when
+  `σ ≠ 0`. So the iterates do not converge in mean square to `0`, the minimizer of `f` when
+  `f` is differentiable and `0 < μ`, which is why convergence needs decreasing steps.
+* **Rademacher noise.** On `ℝ`, with `f x = x ^ 2 / 2` and the oracle `x n + ξ n` for noise
+  `ξ n` taking the values `±M`, independent of the past and centred, the process is stochastic
+  gradient descent with `σ = M` (`TauCeti.Examples.StochasticGradientDescent.isSGD_rademacher`),
+  the conditional variance of the oracle is exactly `M ^ 2`, and
+  `E[x (n + 1) ^ 2 | ℱ n] = (1 - η n) ^ 2 * x n ^ 2 + η n ^ 2 * M ^ 2`
+  (`TauCeti.Examples.StochasticGradientDescent.condExp_succ_sq_rademacher`); for `M = 1` this is
+  `(1 - η n) ^ 2 * x n ^ 2 + η n ^ 2`. The one-step bound for smooth functions is an equality
+  here, while the one for convex functions at the minimizer `0` is the exact value plus
+  `η n * x n ^ 2`, an overestimate when `0 ≤ η n`.
+* **Unbiasedness alone is not enough.** After a step of size `η n ≠ 0` under Rademacher noise of
+  amplitude `M`, the second moment of the iterate is at least `η n ^ 2 * M ^ 2`, however small
+  `x n` is: for a fixed nonzero step, unbiasedness alone gives no upper bound on the next second
+  moment that is independent of the noise amplitude `M`.
 
 ## References
 
 * L. Bottou, F. E. Curtis and J. Nocedal, *Optimization methods for large-scale machine learning*,
-  SIAM Rev. 60 (2018), 223–311, Lemmas 4.2 and 4.4.
+  SIAM Rev. 60 (2018), 223–311, Lemmas 4.2 and 4.4 (the one-step bounds) and Theorem 4.6 (the
+  noise floor of a constant step).
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory TauCeti
+open Filter Finset MeasureTheory ProbabilityTheory Topology
 open scoped Gradient NNReal
 
 namespace TauCeti.Examples.StochasticGradientDescent
+
+variable {E Ω : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {m₀ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℕ m₀} {f : E → ℝ} {μ σ : ℝ}
+  {x g : ℕ → Ω → E}
 
 /-! ### Variance zero -/
 
 section VarianceZero
 
-variable {E Ω : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-  {m₀ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℕ m₀} {f : E → ℝ} {K : ℝ≥0}
-  {η : ℕ → ℝ} {x g : ℕ → Ω → E}
+variable {K : ℝ≥0} {η : ℕ → ℝ}
 
 /-- With `σ = 0`, every step of stochastic gradient descent is almost surely a gradient step. -/
 example [SigmaFiniteFiltration P ℱ] (h : IsSGD ℱ P f η 0 x g) (n : ℕ) :
@@ -81,7 +107,103 @@ example [IsProbabilityMeasure P] (hf : LipschitzSmoothWith ℝ K f) (η : ℝ) (
 
 end VarianceZero
 
-/-! ### The half square with Rademacher noise -/
+/-! ### An isotropic quadratic with exact conditional variance -/
+
+/-- **One step on an isotropic quadratic.** Let `∇ f y = μ • y` and let the oracle have
+conditional variance exactly `σ ^ 2`. Then one step of stochastic gradient descent started in `L²`
+satisfies `E[‖x (n + 1)‖ ^ 2 | ℱ n] = (1 - η n * μ) ^ 2 * ‖x n‖ ^ 2 + η n ^ 2 * σ ^ 2`. -/
+theorem condExp_norm_succ_sq [IsFiniteMeasure P] {η : ℕ → ℝ} (h : IsSGD ℱ P f η σ x g)
+    (hgrad : ∀ y, ∇ f y = μ • y)
+    (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
+    (hx : MemLp (x 0) 2 P) (n : ℕ) :
+    P[fun ω ↦ ‖x (n + 1) ω‖ ^ 2 | ℱ n] =ᵐ[P] fun ω ↦
+      (1 - η n * μ) ^ 2 * ‖x n ω‖ ^ 2 + η n ^ 2 * σ ^ 2 := by
+  have hsplit := h.condExp_norm_sub_smul_oracle_sq n (h.adapted n).aestronglyMeasurable
+    (h.memLp_iterate hx n) (η n)
+  simp only [← h.step] at hsplit
+  filter_upwards [hsplit, hvar n] with ω h₁ h₂
+  rw [h₁, h₂, hgrad, smul_smul, show x n ω - (η n * μ) • x n ω = (1 - η n * μ) • x n ω by
+    rw [sub_smul, one_smul], norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+
+/-- The expected squared norm of the iterates on an isotropic quadratic obeys the exact recursion
+`E[‖x (n + 1)‖ ^ 2] = (1 - η n * μ) ^ 2 * E[‖x n‖ ^ 2] + η n ^ 2 * σ ^ 2`. -/
+theorem integral_norm_succ_sq [IsProbabilityMeasure P] {η : ℕ → ℝ} (h : IsSGD ℱ P f η σ x g)
+    (hgrad : ∀ y, ∇ f y = μ • y)
+    (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
+    (hx : MemLp (x 0) 2 P) (n : ℕ) :
+    ∫ ω, ‖x (n + 1) ω‖ ^ 2 ∂P =
+      (1 - η n * μ) ^ 2 * (∫ ω, ‖x n ω‖ ^ 2 ∂P) + η n ^ 2 * σ ^ 2 := by
+  rw [← integral_condExp (ℱ.le n), integral_congr_ae (condExp_norm_succ_sq h hgrad hvar hx n),
+    integral_add ((((h.memLp_iterate hx n).integrable_norm_pow two_ne_zero)).const_mul _)
+      (integrable_const _), integral_const_mul, integral_const, probReal_univ, one_smul]
+
+/-- **The exact second moments with a constant step.** On an isotropic quadratic with exact
+conditional variance `σ ^ 2`, stochastic gradient descent with constant step `η` started in `L²`
+satisfies `E[‖x n‖ ^ 2] = ((1 - η * μ) ^ 2) ^ n * E[‖x 0‖ ^ 2] +
+η ^ 2 * σ ^ 2 * ∑_{i < n} ((1 - η * μ) ^ 2) ^ i`. -/
+theorem integral_norm_sq_eq [IsProbabilityMeasure P] {η : ℝ}
+    (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hgrad : ∀ y, ∇ f y = μ • y)
+    (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
+    (hx : MemLp (x 0) 2 P) (n : ℕ) :
+    ∫ ω, ‖x n ω‖ ^ 2 ∂P = ((1 - η * μ) ^ 2) ^ n * (∫ ω, ‖x 0 ω‖ ^ 2 ∂P) +
+      η ^ 2 * σ ^ 2 * ∑ i ∈ range n, ((1 - η * μ) ^ 2) ^ i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [integral_norm_succ_sq h hgrad hvar hx n, ih, sum_range_succ', pow_zero, pow_succ']
+    simp only [pow_succ']
+    rw [← mul_sum]
+    ring
+
+/-- **The noise floor is attained.** On an isotropic quadratic with exact conditional variance
+`σ ^ 2`, a step `η n = 1 / μ` lands the next iterate at mean square distance
+`E[‖x (n + 1)‖ ^ 2] = η n ^ 2 * σ ^ 2 = η n * σ ^ 2 / μ` from `0`, whatever the distribution of
+`x n`. When `f` is moreover differentiable, `0` is its critical point, and its minimizer when
+`0 < μ`. -/
+theorem integral_norm_succ_sq_of_mul_eq_one [IsProbabilityMeasure P] {η : ℕ → ℝ}
+    (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • y)
+    (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
+    (hx : MemLp (x 0) 2 P) {n : ℕ} (hημ : η n * μ = 1) :
+    ∫ ω, ‖x (n + 1) ω‖ ^ 2 ∂P = η n ^ 2 * σ ^ 2 := by
+  rw [integral_norm_succ_sq h hgrad hvar hx n, hημ]
+  ring
+
+/-- **A constant step leaves a positive floor.** On an isotropic quadratic with exact conditional
+variance `σ ^ 2` and a constant step `η` with `0 < η * μ < 2`, the second moments of stochastic
+gradient descent started in `L²` tend to `η * σ ^ 2 / (μ * (2 - η * μ))`, whatever the start. When
+`σ ≠ 0` this limit is positive, so the iterates do not converge in mean square to `0`, which is
+the minimizer of `f` when `f` is moreover differentiable and `0 < μ`. -/
+theorem tendsto_integral_norm_sq [IsProbabilityMeasure P] {η : ℝ}
+    (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hgrad : ∀ y, ∇ f y = μ • y)
+    (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
+    (hx : MemLp (x 0) 2 P) (hημ₀ : 0 < η * μ) (hημ₂ : η * μ < 2) :
+    Tendsto (fun n ↦ ∫ ω, ‖x n ω‖ ^ 2 ∂P) atTop (𝓝 (η * σ ^ 2 / (μ * (2 - η * μ)))) := by
+  set r := (1 - η * μ) ^ 2 with hr
+  have hr₀ : 0 ≤ r := sq_nonneg _
+  have hr₁ : r < 1 := by
+    rw [hr, sq_lt_one_iff_abs_lt_one, abs_lt]
+    constructor <;> linarith
+  have hlim : Tendsto (fun n ↦ r ^ n * (∫ ω, ‖x 0 ω‖ ^ 2 ∂P) +
+      η ^ 2 * σ ^ 2 * ∑ i ∈ range n, r ^ i) atTop
+      (𝓝 (0 * (∫ ω, ‖x 0 ω‖ ^ 2 ∂P) + η ^ 2 * σ ^ 2 * (1 - r)⁻¹)) :=
+    ((tendsto_pow_atTop_nhds_zero_of_lt_one hr₀ hr₁).mul_const _).add
+      (((hasSum_geometric_of_lt_one hr₀ hr₁).tendsto_sum_nat).const_mul _)
+  have hval : 0 * (∫ ω, ‖x 0 ω‖ ^ 2 ∂P) + η ^ 2 * σ ^ 2 * (1 - r)⁻¹ =
+      η * σ ^ 2 / (μ * (2 - η * μ)) := by
+    have hμ : μ ≠ 0 := by rintro rfl; simp at hημ₀
+    have h2 : 2 - η * μ ≠ 0 := by linarith
+    rw [hr, show 1 - (1 - η * μ) ^ 2 = η * μ * (2 - η * μ) by ring]
+    field_simp
+    ring
+  rw [hval] at hlim
+  exact hlim.congr fun n ↦ (integral_norm_sq_eq h hgrad hvar hx n).symm
+
+
+/-! ### Rademacher noise on the real line -/
+
+section Rademacher
+
+variable {x ξ : ℕ → Ω → ℝ} {η : ℕ → ℝ} {M : ℝ}
 
 /-- The half square on `ℝ` is `1`-smooth, the constant `K = 1` of the one-step bound below; its
 gradient is the identity by `TauCeti.gradient_sq_div_two`. -/
@@ -90,74 +212,75 @@ example : LipschitzSmoothWith ℝ 1 fun x : ℝ ↦ x ^ 2 / 2 :=
     rw [gradient_sq_div_two]
     exact LipschitzWith.id
 
-section Rademacher
-
-variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
-  {ℱ : Filtration ℕ m₀} {η : ℕ → ℝ} {M : ℝ} {x ξ : ℕ → Ω → ℝ}
-
-/-- **Rademacher noise.** Let `ξ n` take almost surely the values `M` and `-M`, be revealed at
-time `n + 1`, be independent of the past `ℱ n` and have mean `0`. Then
-`x (n + 1) = x n - η n * (x n + ξ n)` is stochastic gradient descent on the half square, with
-variance bound `σ = M`. -/
-theorem isSGD_sq_div_two (hx₀ : StronglyMeasurable[ℱ 0] (x 0)) (hx : MemLp (x 0) 2 P)
-    (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n * (x n ω + ξ n ω))
-    (hξ : ∀ n, StronglyMeasurable[ℱ (n + 1)] (ξ n))
-    (hpm : ∀ n, ∀ᵐ ω ∂P, ξ n ω = M ∨ ξ n ω = -M)
+/-- **Rademacher noise gives stochastic gradient descent.** On `ℝ`, let `ξ n` take the values
+`±M`, be revealed at time `n + 1`, independent of the past `ℱ n` and centred. Then the recursion
+`x (n + 1) = x n - η n * (x n + ξ n)`, started at a square integrable point known at time `0`, is
+stochastic gradient descent on `x ↦ x ^ 2 / 2` with the oracle `x n + ξ n` and `σ = M`. -/
+theorem isSGD_rademacher [IsProbabilityMeasure P] (hx₀ : StronglyMeasurable[ℱ 0] (x 0))
+    (hx : MemLp (x 0) 2 P) (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n * (x n ω + ξ n ω))
+    (hξ : ∀ n, StronglyMeasurable[ℱ (n + 1)] (ξ n)) (hξ₁ : ∀ n ω, |ξ n ω| = M)
     (hind : ∀ n, Indep ((borel ℝ).comap (ξ n)) (ℱ n) P) (hmean : ∀ n, ∫ ω, ξ n ω ∂P = 0) :
-    IsSGD ℱ P (fun x ↦ x ^ 2 / 2) η M x fun n ω ↦ x n ω + ξ n ω := by
-  have hsq (n : ℕ) : (fun ω ↦ ξ n ω ^ 2) =ᵐ[P] fun _ ↦ M ^ 2 :=
-    (hpm n).mono fun _ h ↦ sq_eq_sq_iff_eq_or_eq_neg.mpr h
-  have h := IsSGD.of_indep_noise (K := 1) (f := fun x : ℝ ↦ x ^ 2 / 2) (η := η) (σ := M)
-    (by rw [gradient_sq_div_two]; exact LipschitzWith.id) hx₀ hx (fun n ω ↦ by simp [hstep]) hξ
-    (fun n ↦ (memLp_two_iff_integrable_sq ((hξ n).mono (ℱ.le _)).aestronglyMeasurable).2 <|
-      (integrable_const _).congr (hsq n).symm)
-    hind hmean (fun n ↦ by simp [integral_congr_ae (hsq n)])
-  simpa using h
+    IsSGD ℱ P (fun x : ℝ ↦ x ^ 2 / 2) η M x (fun n ω ↦ x n ω + ξ n ω) := by
+  have hL : LipschitzWith 1 (∇ fun x : ℝ ↦ x ^ 2 / 2) := by
+    rw [gradient_sq_div_two]
+    exact LipschitzWith.id
+  have hξ₂ (n : ℕ) : MemLp (ξ n) 2 P :=
+    .of_bound ((hξ n).mono (ℱ.le _)).aestronglyMeasurable M
+      (.of_forall fun ω ↦ ((Real.norm_eq_abs _).trans (hξ₁ n ω)).le)
+  have h := IsSGD.of_indep_noise (σ := M) hL hx₀ hx (by simpa using hstep)
+    hξ hξ₂ hind hmean fun n ↦ by simp [Real.norm_eq_abs, hξ₁]
+  simpa only [gradient_sq_div_two, id] using h
 
-/-- The conditional variance of the Rademacher oracle is exactly `M ^ 2`, so `M ^ 2` is the
-smallest admissible value of `σ ^ 2`: if the same process is stochastic gradient descent with
-variance bound `σ`, then `M ^ 2 ≤ σ ^ 2`. -/
-example {σ : ℝ} (hpm : ∀ n, ∀ᵐ ω ∂P, ξ n ω = M ∨ ξ n ω = -M)
-    (h : IsSGD ℱ P (fun x ↦ x ^ 2 / 2) η σ x fun n ω ↦ x n ω + ξ n ω) (n : ℕ) :
-    M ^ 2 ≤ σ ^ 2 := by
-  have hv : (fun ω ↦ ‖x n ω + ξ n ω - ∇ (fun x : ℝ ↦ x ^ 2 / 2) (x n ω)‖ ^ 2) =ᵐ[P]
-      fun _ ↦ M ^ 2 :=
-    (hpm n).mono fun _ h ↦ by simp [sq_eq_sq_iff_eq_or_eq_neg.mpr h]
-  have h' := (condExp_congr_ae hv).symm.trans_le (h.variance n)
-  rw [condExp_const (ℱ.le n)] at h'
-  exact h'.exists.choose_spec
+/-- Under Rademacher noise of amplitude `M` the conditional variance of the oracle is exactly
+`M ^ 2`. -/
+theorem condExp_noise_sq_rademacher [IsFiniteMeasure P] (hξ₁ : ∀ n ω, |ξ n ω| = M) (n : ℕ) :
+    P[fun ω ↦ ‖(x n ω + ξ n ω) - ∇ (fun x : ℝ ↦ x ^ 2 / 2) (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P]
+      fun _ ↦ M ^ 2 := by
+  have hc : (fun ω ↦ ‖(x n ω + ξ n ω) - ∇ (fun x : ℝ ↦ x ^ 2 / 2) (x n ω)‖ ^ 2) =
+      fun _ ↦ M ^ 2 := by
+    funext ω
+    rw [gradient_sq_div_two, id, add_sub_cancel_left, Real.norm_eq_abs, hξ₁]
+  rw [hc, condExp_const (ℱ.le n)]
 
-variable (hx₀ : StronglyMeasurable[ℱ 0] (x 0)) (hx : MemLp (x 0) 2 P)
-  (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n * (x n ω + ξ n ω))
-  (hξ : ∀ n, StronglyMeasurable[ℱ (n + 1)] (ξ n)) (hpm : ∀ n, ∀ᵐ ω ∂P, ξ n ω = M ∨ ξ n ω = -M)
-  (hind : ∀ n, Indep ((borel ℝ).comap (ξ n)) (ℱ n) P) (hmean : ∀ n, ∫ ω, ξ n ω ∂P = 0)
-include hx₀ hx hstep hξ hpm hind hmean
-
-/-- **The exact conditional second moment.** With Rademacher noise of amplitude `M`,
+/-- **One step under Rademacher noise.** For stochastic gradient descent on `x ↦ x ^ 2 / 2` with
+Rademacher noise of amplitude `M`,
 `E[x (n + 1) ^ 2 | ℱ n] = (1 - η n) ^ 2 * x n ^ 2 + η n ^ 2 * M ^ 2`. -/
-theorem condExp_sq_succ (n : ℕ) :
-    P[fun ω ↦ x (n + 1) ω ^ 2 | ℱ n] =ᵐ[P]
-      fun ω ↦ (1 - η n) ^ 2 * x n ω ^ 2 + η n ^ 2 * M ^ 2 := by
-  have h := isSGD_sq_div_two hx₀ hx hstep hξ hpm hind hmean
-  have hsplit := h.condExp_norm_sub_smul_oracle_sq n (h.adapted n).aestronglyMeasurable
-    (h.memLp_iterate hx n) (η n)
-  have hl : (fun ω ↦ ‖x n ω - η n • (x n ω + ξ n ω)‖ ^ 2) = fun ω ↦ x (n + 1) ω ^ 2 :=
-    funext fun ω ↦ by simp [hstep]
-  have hv : (fun ω ↦ ‖x n ω + ξ n ω - ∇ (fun x : ℝ ↦ x ^ 2 / 2) (x n ω)‖ ^ 2) =ᵐ[P]
-      fun _ ↦ M ^ 2 :=
-    (hpm n).mono fun _ h ↦ by simp [sq_eq_sq_iff_eq_or_eq_neg.mpr h]
-  rw [hl] at hsplit
-  filter_upwards [hsplit, condExp_congr_ae (m := ℱ n) hv] with ω hω hv'
-  rw [hω, hv', condExp_const (ℱ.le n), gradient_sq_div_two, id, Real.norm_eq_abs, sq_abs,
-    smul_eq_mul]
-  ring
+theorem condExp_succ_sq_rademacher [IsProbabilityMeasure P] (hx₀ : StronglyMeasurable[ℱ 0] (x 0))
+    (hx : MemLp (x 0) 2 P) (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n * (x n ω + ξ n ω))
+    (hξ : ∀ n, StronglyMeasurable[ℱ (n + 1)] (ξ n)) (hξ₁ : ∀ n ω, |ξ n ω| = M)
+    (hind : ∀ n, Indep ((borel ℝ).comap (ξ n)) (ℱ n) P) (hmean : ∀ n, ∫ ω, ξ n ω ∂P = 0)
+    (n : ℕ) :
+    P[fun ω ↦ x (n + 1) ω ^ 2 | ℱ n] =ᵐ[P] fun ω ↦
+      (1 - η n) ^ 2 * x n ω ^ 2 + η n ^ 2 * M ^ 2 := by
+  have h := condExp_norm_succ_sq (μ := 1)
+    (isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean) (by simp)
+    (fun n ↦ condExp_noise_sq_rademacher hξ₁ n) hx n
+  simpa only [Real.norm_eq_abs, sq_abs, mul_one] using h
 
-omit hpm in
-/-- For `M = 1`, uniform noise on `{-1, 1}`, the conditional second moment is
-`(1 - η n) ^ 2 * x n ^ 2 + η n ^ 2`. -/
-example (hpm : ∀ n, ∀ᵐ ω ∂P, ξ n ω = 1 ∨ ξ n ω = -1) (n : ℕ) :
-    P[fun ω ↦ x (n + 1) ω ^ 2 | ℱ n] =ᵐ[P] fun ω ↦ (1 - η n) ^ 2 * x n ω ^ 2 + η n ^ 2 := by
-  simpa using condExp_sq_succ hx₀ hx hstep hξ hpm hind hmean n
+/-- Since the conditional variance of the Rademacher oracle is exactly `M ^ 2`, `M ^ 2` is the
+smallest admissible value of `σ ^ 2`: if the process is stochastic gradient descent with variance
+bound `σ`, then `M ^ 2 ≤ σ ^ 2`. -/
+example [IsProbabilityMeasure P] (hξ₁ : ∀ n ω, |ξ n ω| = M)
+    (h : IsSGD ℱ P (fun x ↦ x ^ 2 / 2) η σ x fun n ω ↦ x n ω + ξ n ω) (n : ℕ) :
+    M ^ 2 ≤ σ ^ 2 :=
+  ((condExp_noise_sq_rademacher hξ₁ n).symm.trans_le (h.variance n)).exists.choose_spec
+
+variable [IsProbabilityMeasure P] (hx₀ : StronglyMeasurable[ℱ 0] (x 0)) (hx : MemLp (x 0) 2 P)
+  (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n * (x n ω + ξ n ω))
+  (hξ : ∀ n, StronglyMeasurable[ℱ (n + 1)] (ξ n))
+  (hind : ∀ n, Indep ((borel ℝ).comap (ξ n)) (ℱ n) P) (hmean : ∀ n, ∫ ω, ξ n ω ∂P = 0)
+include hx₀ hx hstep hξ hind hmean
+
+/-- For noise uniform on `{-1, 1}` the process is stochastic gradient descent with `σ = 1`, and
+`E[x (n + 1) ^ 2 | ℱ n] = (1 - η n) ^ 2 * x n ^ 2 + η n ^ 2`. -/
+example (hξ₁ : ∀ n ω, |ξ n ω| = 1) (n : ℕ) :
+    IsSGD ℱ P (fun x : ℝ ↦ x ^ 2 / 2) η 1 x (fun n ω ↦ x n ω + ξ n ω) ∧
+      P[fun ω ↦ x (n + 1) ω ^ 2 | ℱ n] =ᵐ[P] fun ω ↦ (1 - η n) ^ 2 * x n ω ^ 2 + η n ^ 2 :=
+  ⟨isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean, by
+    simpa using condExp_succ_sq_rademacher hx₀ hx hstep hξ hξ₁ hind hmean n⟩
+
+variable (hξ₁ : ∀ n ω, |ξ n ω| = M)
+include hξ₁
 
 /-- The one-step bound for smooth functions, `TauCeti.IsSGD.condExp_apply_succ_le` with `K = 1`
 and `σ = M`, is an equality on the half square with Rademacher noise. -/
@@ -169,7 +292,7 @@ example (n : ℕ) :
     funext fun ω ↦ by simp [div_eq_inv_mul]
   rw [hhalf]
   filter_upwards [condExp_smul (μ := P) (2⁻¹ : ℝ) (fun ω ↦ x (n + 1) ω ^ 2) (ℱ n),
-    condExp_sq_succ hx₀ hx hstep hξ hpm hind hmean n] with ω h₁ h₂
+    condExp_succ_sq_rademacher hx₀ hx hstep hξ hξ₁ hind hmean n] with ω h₁ h₂
   simp only [Pi.smul_apply, smul_eq_mul, ← div_eq_inv_mul] at h₁
   rw [h₁, h₂, gradient_sq_div_two, id, Real.norm_eq_abs, sq_abs]
   ring
@@ -184,7 +307,7 @@ example (n : ℕ) :
       ‖x n ω - 0‖ ^ 2 - 2 * η n * (x n ω ^ 2 / 2 - 0 ^ 2 / 2) +
         η n ^ 2 * (‖∇ (fun x : ℝ ↦ x ^ 2 / 2) (x n ω)‖ ^ 2 + M ^ 2) - η n * x n ω ^ 2 := by
   simp only [sub_zero, Real.norm_eq_abs, sq_abs]
-  filter_upwards [condExp_sq_succ hx₀ hx hstep hξ hpm hind hmean n] with ω hω
+  filter_upwards [condExp_succ_sq_rademacher hx₀ hx hstep hξ hξ₁ hind hmean n] with ω hω
   rw [hω, gradient_sq_div_two, id]
   ring
 
@@ -195,11 +318,11 @@ is independent of the noise amplitude `M`, although every oracle is unbiased. -/
 example (n : ℕ) :
     ∫ ω, x (n + 1) ω ^ 2 ∂P = (1 - η n) ^ 2 * ∫ ω, x n ω ^ 2 ∂P + η n ^ 2 * M ^ 2 ∧
       η n ^ 2 * M ^ 2 ≤ ∫ ω, x (n + 1) ω ^ 2 ∂P := by
-  have h := isSGD_sq_div_two hx₀ hx hstep hξ hpm hind hmean
+  have h := isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean
   have hi : Integrable (fun ω ↦ x n ω ^ 2) P := (h.memLp_iterate hx n).integrable_sq
   have he : ∫ ω, x (n + 1) ω ^ 2 ∂P = (1 - η n) ^ 2 * ∫ ω, x n ω ^ 2 ∂P + η n ^ 2 * M ^ 2 := by
-    rw [← integral_condExp (ℱ.le n), integral_congr_ae (condExp_sq_succ hx₀ hx hstep hξ hpm hind
-      hmean n), integral_add (hi.const_mul _) (integrable_const _), integral_const_mul,
+    rw [← integral_condExp (ℱ.le n), integral_congr_ae (condExp_succ_sq_rademacher hx₀ hx hstep hξ
+      hξ₁ hind hmean n), integral_add (hi.const_mul _) (integrable_const _), integral_const_mul,
       integral_const, probReal_univ, one_smul]
   refine ⟨he, he ▸ le_add_of_nonneg_left (mul_nonneg (sq_nonneg _) ?_)⟩
   exact integral_nonneg fun _ ↦ sq_nonneg _
