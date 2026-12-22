@@ -132,11 +132,11 @@ private theorem IsTrajectory.negVelocities_comp_neg (hZ : IsTrajectory d ε J Z)
     exact hZ.normalVelocity_pos (-t) ht i j (contactPairs_negVelocities ε (Z (-t)) ▸ hij)
   continuousWithinAt_Iio t ht := (continuous_negVelocities.tendsto _).comp
     ((hZ.continuousWithinAt_Ioi (-t) ht).tendsto.comp
-      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
+      (continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
   tendsto_contactScatter t ht := by
     rw [contactScatter_negVelocities]
     exact (continuous_negVelocities.tendsto _).comp ((hZ.tendsto_contactScatter (-t) ht).comp
-      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
+      (continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
 
 /-- **Reversing the time and the velocities** of a left-continuous trajectory gives a trajectory. -/
 private theorem IsLeftContinuousTrajectory.negVelocities_comp_neg
@@ -151,11 +151,11 @@ private theorem IsLeftContinuousTrajectory.negVelocities_comp_neg
     exact hY.normalVelocity_neg (-t) ht i j (contactPairs_negVelocities ε (Y (-t)) ▸ hij)
   continuousWithinAt_Ioi t ht := (continuous_negVelocities.tendsto _).comp
     ((hY.continuousWithinAt_Iio (-t) ht).tendsto.comp
-      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
+      (continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
   tendsto_contactScatter t ht := by
     rw [contactScatter_negVelocities]
     exact (continuous_negVelocities.tendsto _).comp ((hY.tendsto_contactScatter (-t) ht).comp
-      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
+      (continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
 
 /-! ### The correspondence of the two conventions -/
 

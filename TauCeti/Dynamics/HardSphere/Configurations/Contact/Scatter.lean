@@ -28,8 +28,9 @@ For every diameter `ε`, `σ_M` and `ℛ` are involutions
 when `0 < ε` and `ε` is below the injectivity radius the contact normals are unit vectors and each
 `σ_ν` is an involution; otherwise every contact normal is `0`, since the displacement at contact
 is `0` (`ε = 0`) or has no short lift (`ε` at least the injectivity radius), and `σ_0` is the
-identity. Without contacts `σ_M` is the identity and `ℛ(X, V) = (X, −V)`
-(`TauCeti.HardSphere.contactScatter_of_contactPairs_eq_empty`,
+identity. Hence `σ_M` commutes with the change of sign of the velocities
+(`TauCeti.HardSphere.contactScatter_negVelocities`). Without contacts `σ_M` is the identity and
+`ℛ(X, V) = (X, −V)` (`TauCeti.HardSphere.contactScatter_of_contactPairs_eq_empty`,
 `TauCeti.HardSphere.reversal_of_contactPairs_eq_empty`).
 
 ## References
@@ -222,6 +223,15 @@ theorem reversal_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin
 
 theorem reversal_involutive (ε : ℝ) : Involutive (reversal (N := N) (X := X) d ε) :=
   reversal_reversal ε
+
+/-- **The contact scattering commutes with the change of sign of the velocities.** -/
+theorem contactScatter_negVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    contactScatter d ε (negVelocities Z) = negVelocities (contactScatter d ε Z) := by
+  -- The reversal `ℛ = −σ_M` is an involution, so `σ_M(−σ_M W) = −W`; take `W = σ_M Z`.
+  have h := reversal_reversal (d := d) ε (contactScatter d ε Z)
+  simp only [reversal_eq_negVelocities_comp, Function.comp_apply,
+    contactScatter_contactScatter] at h
+  rw [← h, negVelocities_negVelocities]
 
 /-- **Without contacts the contact scattering is the identity.** -/
 theorem contactScatter_of_contactPairs_eq_empty {ε : ℝ}

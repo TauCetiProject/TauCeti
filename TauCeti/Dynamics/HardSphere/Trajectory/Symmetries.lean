@@ -110,7 +110,8 @@ theorem IsTrajectory.translatePositions (hZ : IsTrajectory d ε J Z) (y : X) :
     IsTrajectory d ε J fun t ↦ HardSphere.translatePositions y (Z t) := by
   have hcont := continuous_translatePositions (N := N) (V := EuclideanSpace ℝ (Fin d)) y
   exact
-    { mem_hardCoreSet := fun t ht ↦ by simpa using hZ.mem_hardCoreSet t ht
+    { mem_hardCoreSet := fun t ht ↦
+        (translatePositions_mem_hardCoreSet_iff y _).2 (hZ.mem_hardCoreSet t ht)
       fst_eq_add_cover_integral := fun s hs t ht hst i ↦ by
         simp only [translatePositions_apply]
         rw [hZ.fst_eq_add_cover_integral s hs t ht hst i, add_right_comm]
@@ -169,37 +170,6 @@ theorem IsTrajectory.boost (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
         exact hlim nhdsWithin_le_nhds (hZ.tendsto_contactScatter t ht) }
 
 /-! ### Time reversal -/
-
-/-- At a time of an order-connected `J` that is neither the least time of `J` nor a velocity jump,
-the contact scattering fixes the state of a trajectory. -/
-theorem IsTrajectory.contactScatter_eq_self (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
-    {p t : ℝ} (hp : p ∈ J) (hpt : p < t) (ht : t ∈ J) (hjump : t ∉ velocityJumps J Z) :
-    contactScatter d ε (Z t) = Z t := by
-  have hne : (𝓝[J ∩ Iio t] t).NeBot := by
-    refine NeBot.mono (nhdsLT_neBot_of_exists_lt ⟨p, hpt⟩) (nhdsWithin_le_of_mem ?_)
-    exact mem_of_superset (Ioo_mem_nhdsLT hpt) fun r hr ↦ ⟨hJ.out hp ht (Ioo_subset_Icc_self hr),
-      hr.2⟩
-  have hev : ∀ᶠ r in 𝓝[J] t, ∀ i, (Z r i).2 = (Z t i).2 :=
-    by_contra fun h ↦ hjump (mem_velocityJumps_iff.2 ⟨ht, h⟩)
-  obtain ⟨r, hr, hr'⟩ := ((hev.filter_mono (nhdsWithin_mono t inter_subset_left)).and
-    (hZ.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio hJ ht)).exists
-  refine funext fun i ↦ Prod.ext (contactScatter_fst ε _ i) ?_
-  rw [← hr i, hr', freeFlow_snd]
-
-/-- **The contact scattering fixes the state of a trajectory** on an order-connected `J` away from
-finitely many times in every bounded interval. -/
-theorem IsTrajectory.finite_contactScatter_ne (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
-    (a b : ℝ) : ({t ∈ J | contactScatter d ε (Z t) ≠ Z t} ∩ Icc a b).Finite := by
-  -- The exceptional times are velocity jumps, or the least time of `J`.
-  have hleast : {t ∈ J | ∀ p ∈ J, t ≤ p}.Finite :=
-    Subsingleton.finite fun s hs t ht ↦ le_antisymm (hs.2 t ht.1) (ht.2 s hs.1)
-  refine ((hZ.finite_velocityJumps hJ a b).union hleast).subset fun t ht ↦ ?_
-  by_cases h : ∀ p ∈ J, t ≤ p
-  · exact Or.inr ⟨ht.1.1, h⟩
-  · push Not at h
-    obtain ⟨p, hp, hpt⟩ := h
-    exact Or.inl ⟨by_contra fun hjump ↦ ht.1.2 (hZ.contactScatter_eq_self hJ hp hpt ht.1.1 hjump),
-      ht.2⟩
 
 /-- At a time where the contact scattering fixes the state, the reversal changes the sign of the
 velocities. -/
@@ -280,12 +250,12 @@ theorem IsTrajectory.reversal (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
     rw [ContinuousWithinAt, congrFun (reversal_eq_negVelocities_comp ε) (Z (-t)),
       Function.comp_apply]
     exact hZ.tendsto_reversal hJ self_notMem_Ioi ((hZ.tendsto_contactScatter (-t) ht).comp
-      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
+      (continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
   tendsto_contactScatter t ht := by
     -- Rewrite only the limit, the scattered reversal of the state at `-t`.
     rw [congrFun (reversal_eq_negVelocities_comp ε) (Z (-t)), Function.comp_apply,
       contactScatter_negVelocities, contactScatter_contactScatter]
     exact hZ.tendsto_reversal hJ self_notMem_Iio ((hZ.continuousWithinAt_Ioi (-t) ht).tendsto.comp
-      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
+      (continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
 
 end TauCeti.HardSphere

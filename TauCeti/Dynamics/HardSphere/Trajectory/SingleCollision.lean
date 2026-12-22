@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Trajectory.Basic
+import TauCeti.Order.Interval.Set.UnorderedInterval
 
 /-!
 # Hard-sphere trajectories with a single collision
@@ -14,10 +15,8 @@ Let `W` be a weakly separated state whose contact pairs form a matching and are 
 free motion of `W` is strictly separated at the positive times of a set `J` and that of its contact
 scattering `σ_M W` at the negative times of `J`, then the path that follows the free motion of
 `σ_M W` before time `0` and that of `W` from time `0` on is a hard-sphere trajectory on `J`
-(`TauCeti.HardSphere.isTrajectory_freeFlow_ite`). On a set of nonnegative times this is the free
-motion from the outgoing state `W` (`TauCeti.HardSphere.isTrajectory_freeFlow_of_outgoing`). These
-trajectories show that the notion of trajectory is not empty in the presence of contacts, and
-describe the motion of two spheres.
+(`TauCeti.HardSphere.isTrajectory_freeFlow_ite`). These trajectories show that the notion of
+trajectory is not empty in the presence of contacts, and describe the motion of two spheres.
 -/
 
 public section
@@ -32,50 +31,6 @@ variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [Measure
   [BorelSpace X] [FlatPositionSpace d X] {ε : ℝ} {J : Set ℝ}
   {W : Fin N → X × EuclideanSpace ℝ (Fin d)}
 
-/-- **Free motion from an outgoing contact state**: if the contact pairs of `W` form a matching and
-are outgoing, and the free motion of `W` is strictly separated at the positive times of `J`, it is a
-trajectory on a set `J` of nonnegative times. -/
-theorem isTrajectory_freeFlow_of_outgoing (hJ : J ⊆ Ici 0) (hW : W ∈ hardCoreSet ε N)
-    (hM : IsContactMatching ε W)
-    (hout : ∀ i j, s(i, j) ∈ contactPairs ε W → 0 < normalVelocity d ε W i j)
-    (h : ∀ t ∈ J, 0 < t → freeFlow d X N t W ∈ openHardCoreSet ε N) :
-    IsTrajectory d ε J fun t ↦ freeFlow d X N t W := by
-  have hpos : IsTrajectory d ε (J ∩ Ioi 0) fun t ↦ freeFlow d X N t W :=
-    isTrajectory_freeFlow fun t ht ↦ h t ht.1 ht.2
-  have hcont : Continuous fun t ↦ freeFlow d X N t W :=
-    (freeFlow d X N).continuous continuous_id continuous_const
-  have hcase : ∀ t ∈ J, t = 0 ∨ t ∈ J ∩ Ioi 0 := fun t ht ↦
-    (hJ ht : (0 : ℝ) ≤ t).eq_or_lt.imp Eq.symm fun h ↦ ⟨ht, h⟩
-  refine
-    { mem_hardCoreSet := fun t ht ↦ ?_
-      fst_eq_add_cover_integral := fun s _ t _ _ i ↦ ?_
-      exists_snd_eq := ⟨∅, empty_subset _, fun _ _ ↦ by simp, fun _ _ _ _ _ _ _ _ i ↦ by
-        simp only [freeFlow_snd]⟩
-      isContactMatching := fun t ht ↦ ?_
-      normalVelocity_pos := fun t ht ↦ ?_
-      continuousWithinAt_Ioi := fun t _ ↦ hcont.continuousWithinAt
-      tendsto_contactScatter := fun t ht ↦ ?_ }
-  · rcases hcase t ht with rfl | ht
-    exacts [by simpa only [Flow.map_zero_apply] using hW, hpos.mem_hardCoreSet t ht]
-  · simp only [freeFlow_apply, intervalIntegral.integral_const, add_assoc, ← map_add, ← add_smul,
-      add_sub_cancel]
-  · rcases hcase t ht with rfl | ht
-    exacts [by simpa only [Flow.map_zero_apply] using hM, hpos.isContactMatching t ht]
-  · rcases hcase t ht with rfl | ht
-    exacts [by simpa only [Flow.map_zero_apply] using hout, hpos.normalVelocity_pos t ht]
-  · rcases hcase t ht with rfl | ht'
-    · -- There are no times of `J` before `0`.
-      have : J ∩ Iio 0 = ∅ := by
-        ext r
-        simp only [mem_inter_iff, mem_Iio, mem_empty_iff_false, iff_false, not_and, not_lt]
-        exact fun hr ↦ hJ hr
-      rw [this, nhdsWithin_empty]
-      exact tendsto_bot
-    · rw [contactScatter_of_contactPairs_eq_empty
-        ((contactPairs_eq_empty_iff_mem_openHardCoreSet (hpos.mem_hardCoreSet t ht')).2
-          (h t ht ht'.2))]
-      exact hcont.continuousAt.continuousWithinAt.tendsto
-
 /-- Between the times `0` and `a`, the velocities of the free motion of `U` before time `0` and of
 `V` from time `0` on are those of the side of `0` where `a` lies. -/
 private theorem integral_freeFlow_ite_snd (U V : Fin N → X × EuclideanSpace ℝ (Fin d)) (a : ℝ)
@@ -86,13 +41,7 @@ private theorem integral_freeFlow_ite_snd (U V : Fin N → X × EuclideanSpace �
   have hc : EqOn (fun _ ↦ ((if a < 0 then U else V) i).2)
       (fun r ↦ (freeFlow d X N r (if r < 0 then U else V) i).2) (uIoo 0 a) := by
     intro r hr
-    have hra : r < 0 ↔ a < 0 := by
-      rcases le_total 0 a with h | h
-      · rw [uIoo_of_le h] at hr
-        exact iff_of_false hr.1.le.not_gt h.not_gt
-      · rw [uIoo_of_ge h] at hr
-        exact iff_of_true hr.2 (hr.1.trans hr.2)
-    simp only [freeFlow_snd, hra]
+    simp only [freeFlow_snd, lt_iff_lt_of_mem_uIoo hr]
   refine ⟨intervalIntegrable_const.congr_uIoo hc, ?_⟩
   rw [← intervalIntegral.integral_congr_uIoo hc, intervalIntegral.integral_const, sub_zero]
 

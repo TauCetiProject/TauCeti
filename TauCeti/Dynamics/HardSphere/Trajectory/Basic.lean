@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Scatter
 public import TauCeti.Dynamics.HardSphere.Configurations.SignedContact
 public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
+public import TauCeti.Topology.Codiscrete
+import TauCeti.Order.Interval.Set.UnorderedInterval
 
 /-!
 # Hard-sphere trajectories
@@ -41,7 +43,10 @@ every order-connected set of times without contacts
 (`TauCeti.HardSphere.IsTrajectory.snd_eq_of_contactPairs_eq_empty`). The velocities are interval
 integrable (`TauCeti.HardSphere.IsTrajectory.intervalIntegrable_snd`), and their jumps
 (`TauCeti.HardSphere.velocityJumps`) are finite in number in every bounded interval
-(`TauCeti.HardSphere.IsTrajectory.finite_velocityJumps`).
+(`TauCeti.HardSphere.IsTrajectory.finite_velocityJumps`). Away from these jumps and the least time
+of `J`, the contact scattering fixes the state
+(`TauCeti.HardSphere.IsTrajectory.contactScatter_eq_self`), so it does so away from finitely many
+times in every bounded interval (`TauCeti.HardSphere.IsTrajectory.finite_contactScatter_ne`).
 Positions that are the time integrals of piecewise constant velocities are continuous on an
 order-connected `J` (`TauCeti.HardSphere.continuousOn_fst_of_exists_snd_eq`), in particular along a
 trajectory (`TauCeti.HardSphere.IsTrajectory.continuousOn_fst`).
@@ -62,24 +67,6 @@ A free motion that stays strictly separated is a trajectory
 public section
 
 open Filter MeasureTheory Set Topology
-
-namespace TauCeti
-
-/-- A set of reals that is finite in every bounded interval avoids a punctured neighbourhood of
-every real. -/
-theorem eventually_nhdsNE_notMem_of_finite_inter_Icc {T : Set ℝ}
-    (hT : ∀ a b, (T ∩ Icc a b).Finite) (t : ℝ) : ∀ᶠ r in 𝓝[≠] t, r ∉ T := by
-  filter_upwards [nhdsNE_le_codiscrete t (hT (t - 1) (t + 1)).compl_mem_codiscrete,
-    nhdsWithin_le_nhds (Icc_mem_nhds (sub_one_lt t) (lt_add_one t))] with r hr hr' hrT
-  exact hr ⟨hrT, hr'⟩
-
-/-- Changing the sign of the time maps the times of `-J ∩ A` near `t` to the times of `J ∩ B` near
-`-t`, when `-A ⊆ B`. -/
-theorem tendsto_neg_nhdsWithin_inter {J A B : Set ℝ} {t : ℝ} (h : ∀ r ∈ A, -r ∈ B) :
-    Tendsto (Neg.neg : ℝ → ℝ) (𝓝[Neg.neg ⁻¹' J ∩ A] t) (𝓝[J ∩ B] (-t)) :=
-  continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun r hr ↦ ⟨hr.1, h r hr.2⟩
-
-end TauCeti
 
 namespace TauCeti.HardSphere
 
@@ -252,13 +239,7 @@ theorem IsTrajectory.intervalIntegrable_snd (hZ : IsTrajectory d ε J Z) (hJ : J
     (c := ((if b < a then contactScatter d ε (Z a) else Z a) i).2)) fun r hr ↦ ?_
   have h : Z r = freeFlow d X N (r - a) (if r < a then contactScatter d ε (Z a) else Z a) :=
     hball (hsub (uIoo_subset_uIcc_self hr))
-  have hrb : r < a ↔ b < a := by
-    rcases le_total a b with hab | hab
-    · rw [uIoo_of_le hab] at hr
-      exact iff_of_false hr.1.not_gt hab.not_gt
-    · rw [uIoo_of_ge hab] at hr
-      exact iff_of_true hr.2 (hr.1.trans hr.2)
-  simp only [h, freeFlow_snd, hrb]
+  simp only [h, freeFlow_snd, lt_iff_lt_of_mem_uIoo hr]
 
 /-- The **velocity jumps** of a path on `J`: the times of `J` near which the velocities within `J`
 are not constant. -/
@@ -293,6 +274,37 @@ theorem IsTrajectory.finite_velocityJumps (hZ : IsTrajectory d ε J Z)
   exact hT (J ∩ Metric.ball t δ) inter_subset_left (hJ.inter (convex_ball t δ).ordConnected)
     (disjoint_left.2 fun q hq ↦ hball q hq.2) r hr t
     ⟨velocityJumps_subset ht.1, Metric.mem_ball_self hδ⟩
+
+/-- At a time of an order-connected `J` that is neither the least time of `J` nor a velocity jump,
+the contact scattering fixes the state of a trajectory. -/
+theorem IsTrajectory.contactScatter_eq_self (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
+    {p t : ℝ} (hp : p ∈ J) (hpt : p < t) (ht : t ∈ J) (hjump : t ∉ velocityJumps J Z) :
+    contactScatter d ε (Z t) = Z t := by
+  have hne : (𝓝[J ∩ Iio t] t).NeBot := by
+    refine NeBot.mono (nhdsLT_neBot_of_exists_lt ⟨p, hpt⟩) (nhdsWithin_le_of_mem ?_)
+    exact mem_of_superset (Ioo_mem_nhdsLT hpt) fun r hr ↦ ⟨hJ.out hp ht (Ioo_subset_Icc_self hr),
+      hr.2⟩
+  have hev : ∀ᶠ r in 𝓝[J] t, ∀ i, (Z r i).2 = (Z t i).2 :=
+    by_contra fun h ↦ hjump (mem_velocityJumps_iff.2 ⟨ht, h⟩)
+  obtain ⟨r, hr, hr'⟩ := ((hev.filter_mono (nhdsWithin_mono t inter_subset_left)).and
+    (hZ.eventually_eq_freeFlow_contactScatter_nhdsWithin_Iio hJ ht)).exists
+  refine funext fun i ↦ Prod.ext (contactScatter_fst ε _ i) ?_
+  rw [← hr i, hr', freeFlow_snd]
+
+/-- **The contact scattering fixes the state of a trajectory** on an order-connected `J` away from
+finitely many times in every bounded interval. -/
+theorem IsTrajectory.finite_contactScatter_ne (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
+    (a b : ℝ) : ({t ∈ J | contactScatter d ε (Z t) ≠ Z t} ∩ Icc a b).Finite := by
+  -- The exceptional times are velocity jumps, or the least time of `J`.
+  have hleast : {t ∈ J | ∀ p ∈ J, t ≤ p}.Finite :=
+    Subsingleton.finite fun s hs t ht ↦ le_antisymm (hs.2 t ht.1) (ht.2 s hs.1)
+  refine ((hZ.finite_velocityJumps hJ a b).union hleast).subset fun t ht ↦ ?_
+  by_cases h : ∀ p ∈ J, t ≤ p
+  · exact Or.inr ⟨ht.1.1, h⟩
+  · push Not at h
+    obtain ⟨p, hp, hpt⟩ := h
+    exact Or.inl ⟨by_contra fun hjump ↦ ht.1.2 (hZ.contactScatter_eq_self hJ hp hpt ht.1.1 hjump),
+      ht.2⟩
 
 /-- **Free motion between contacts**: on an order-connected `J`, a trajectory that has no contact
 at the times of `J` after `s` is the free motion of its state at `s` from `s` on,

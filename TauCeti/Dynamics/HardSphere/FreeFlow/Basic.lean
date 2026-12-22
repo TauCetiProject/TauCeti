@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import TauCeti.Dynamics.HardSphere.Configurations
 public import TauCeti.Dynamics.HardSphere.PositionSpace
 
 /-!
@@ -68,15 +69,6 @@ theorem freeFlow_comp (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
   funext i
   simp only [freeFlow_apply, Function.comp_apply]
 
-/-- Translate the positions of all particles by the same displacement. -/
-def translatePositions {Y V : Type*} [Add Y] (a : Y) (Z : Fin N → Y × V) :
-    Fin N → Y × V := fun i ↦ ((Z i).1 + a, (Z i).2)
-
-/-- Common translation adds the same displacement at each label. -/
-@[simp]
-theorem translatePositions_apply {Y V : Type*} [Add Y] (a : Y) (Z : Fin N → Y × V)
-    (i : Fin N) : translatePositions a Z i = ((Z i).1 + a, (Z i).2) := (rfl)
-
 /-- Add the same boost to every velocity, keeping positions fixed. -/
 def boostVelocities {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V) :
     Fin N → Y × V := fun i ↦ ((Z i).1, (Z i).2 + c)
@@ -85,14 +77,6 @@ def boostVelocities {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V) :
 @[simp]
 theorem boostVelocities_apply {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V)
     (i : Fin N) : boostVelocities c Z i = ((Z i).1, (Z i).2 + c) := (rfl)
-
-/-- A common translation of the positions is continuous. -/
-@[fun_prop]
-theorem continuous_translatePositions {Y V : Type*} [TopologicalSpace Y] [TopologicalSpace V]
-    [Add Y] [ContinuousAdd Y] (a : Y) :
-    Continuous (translatePositions a : (Fin N → Y × V) → Fin N → Y × V) :=
-  continuous_pi fun i ↦ ((continuous_apply i).fst.add continuous_const).prodMk
-    (continuous_apply i).snd
 
 /-- A common boost of the velocities is continuous. -/
 @[fun_prop]
@@ -106,7 +90,7 @@ theorem continuous_boostVelocities {Y V : Type*} [TopologicalSpace Y] [Topologic
 theorem freeFlow_translatePositions (t : ℝ) (a : X) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     freeFlow d X N t (translatePositions a Z) = translatePositions a (freeFlow d X N t Z) := by
   funext i
-  simp only [freeFlow_apply, translatePositions]
+  simp only [freeFlow_apply, translatePositions_apply]
   rw [add_right_comm]
 
 /-- A Galilean boost adds its covered free displacement to the original free motion. -/
@@ -115,6 +99,7 @@ theorem freeFlow_boostVelocities (t : ℝ) (c : EuclideanSpace ℝ (Fin d))
     freeFlow d X N t (boostVelocities c Z) =
       translatePositions (cover (t • c)) (boostVelocities c (freeFlow d X N t Z)) := by
   funext i
-  simp only [freeFlow_apply, translatePositions, boostVelocities, smul_add, map_add, add_assoc]
+  simp only [freeFlow_apply, translatePositions_apply, boostVelocities, smul_add, map_add,
+    add_assoc]
 
 end TauCeti.HardSphere

@@ -22,7 +22,8 @@ Boltzmann equation from hard sphere dynamics*, (1.1). The strict version is used
 Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, Chapter 4.
 
 The velocity negation `(X, V) ↦ (X, −V)` (`TauCeti.HardSphere.negVelocities`) is an involution
-that keeps both hard-core sets.
+that keeps both hard-core sets. In a normed group, a common translation of the positions
+(`TauCeti.HardSphere.translatePositions`) also keeps both hard-core sets.
 -/
 
 public section
@@ -161,16 +162,6 @@ theorem mem_openHardCoreSet_iff_norm {Z : Fin N → Y × V} :
     Z ∈ openHardCoreSet ε N ↔ Pairwise fun i j ↦ ε < ‖(Z i).1 - (Z j).1‖ := by
   simp only [mem_openHardCoreSet_iff, dist_eq_norm]
 
-/-- Translating every position by the same vector preserves and reflects weak separation. -/
-theorem translate_mem_hardCoreSet_iff (a : Y) (Z : Fin N → Y × V) :
-    (fun i ↦ (a + (Z i).1, (Z i).2)) ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
-  simp only [mem_hardCoreSet_iff, dist_eq_norm, add_sub_add_left_eq_sub]
-
-/-- Common translation preserves and reflects strict separation. -/
-theorem translate_mem_openHardCoreSet_iff (a : Y) (Z : Fin N → Y × V) :
-    (fun i ↦ (a + (Z i).1, (Z i).2)) ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N := by
-  simp only [mem_openHardCoreSet_iff, dist_eq_norm, add_sub_add_left_eq_sub]
-
 end Normed
 end HardSphere
 
@@ -217,5 +208,36 @@ theorem preimage_negVelocities_openHardCoreSet [PseudoMetricSpace Y] [Neg V] (ε
     negVelocities ⁻¹' openHardCoreSet ε N = (openHardCoreSet ε N : Set (Fin N → Y × V)) := by
   ext Z
   simp only [Set.mem_preimage, mem_openHardCoreSet_iff, negVelocities_apply]
+
+/-- Translate the positions of all particles by the same displacement. -/
+def translatePositions [Add Y] (a : Y) (Z : Fin N → Y × V) : Fin N → Y × V :=
+  fun i ↦ ((Z i).1 + a, (Z i).2)
+
+/-- Common translation adds the same displacement at each label. -/
+@[simp]
+theorem translatePositions_apply [Add Y] (a : Y) (Z : Fin N → Y × V) (i : Fin N) :
+    translatePositions a Z i = ((Z i).1 + a, (Z i).2) :=
+  (rfl)
+
+/-- A common translation of the positions is continuous. -/
+@[fun_prop]
+theorem continuous_translatePositions [TopologicalSpace Y] [TopologicalSpace V] [Add Y]
+    [ContinuousAdd Y] (a : Y) :
+    Continuous (translatePositions a : (Fin N → Y × V) → Fin N → Y × V) :=
+  continuous_pi fun i ↦ ((continuous_apply i).fst.add continuous_const).prodMk
+    (continuous_apply i).snd
+
+/-- A common translation of the positions preserves and reflects weak separation. -/
+theorem translatePositions_mem_hardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)
+    (Z : Fin N → Y × V) : translatePositions a Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
+  simp only [mem_hardCoreSet_iff, translatePositions_apply, dist_eq_norm,
+    add_sub_add_right_eq_sub]
+
+/-- A common translation of the positions preserves and reflects strict separation. -/
+theorem translatePositions_mem_openHardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)
+    (Z : Fin N → Y × V) :
+    translatePositions a Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N := by
+  simp only [mem_openHardCoreSet_iff, translatePositions_apply, dist_eq_norm,
+    add_sub_add_right_eq_sub]
 
 end TauCeti.HardSphere
