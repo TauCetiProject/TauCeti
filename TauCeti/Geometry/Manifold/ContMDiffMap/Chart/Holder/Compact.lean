@@ -84,6 +84,10 @@ private theorem pieceDeriv_apply (i : A.ι) (f : A.CkHolderSpace k α F) (z : A.
       le_rfl z.val :=
   HolderSpace.ofBoundedContinuousFunction_apply _ _ _
 
+private theorem pieceDeriv_smul_apply (i : A.ι) (c : 𝕜) (f : A.CkHolderSpace k α F)
+    (z : A.piece i) : pieceDeriv i (c • f) z = c • pieceDeriv i f z := by
+  simp only [pieceDeriv_apply, map_smul, ContMDiffMap.chartIteratedFDeriv_smul, _root_.smul_apply]
+
 variable [IsScalarTower ℝ 𝕜 (E [×k]→L[𝕜] F)] [NormedSpace ℝ (A.CkHolderSpace k α F)]
   [IsScalarTower ℝ 𝕜 (A.CkHolderSpace k α F)]
 
@@ -96,8 +100,8 @@ private noncomputable def pieceDerivL (i : A.ι) :
         simp only [HolderSpace.add_apply, pieceDeriv_apply, map_add,
           ContMDiffMap.chartIteratedFDeriv_add, _root_.add_apply]
       map_smul' c f := HolderSpace.ext fun z ↦ by
-        rw [← algebraMap_smul 𝕜 c f]
-        simp [pieceDeriv_apply, ContMDiffMap.chartIteratedFDeriv_smul] }
+        simpa only [algebraMap_smul, RingHom.id_apply, HolderSpace.smul_apply] using
+          pieceDeriv_smul_apply i (algebraMap ℝ 𝕜 c) f z }
     2 fun f ↦ by
       refine (HolderSpace.norm_le_of_norm_le_of_norm_sub_le (norm_nonneg f) (norm_nonneg f)
         (fun z ↦ ?_) fun z w ↦ ?_).trans_eq (two_mul _).symm
