@@ -60,8 +60,8 @@ variable [TopologicalSpace A] [IsTopologicalRing A]
 character of `O`. If `Φ` and `Ψ` are matched over `O` and `Ψ` is locally constant, then `Φ` is
 locally constant. -/
 theorem isLocallyConstant_row {C : Type*} [CommMonoidWithZero C] {χ : MulChar O C}
-    {Φ : Matrix a (b ⊕ a) A → C} {Ψ : Matrix (b ⊕ a) b A → C} (hOo : IsOpen (O : Set A))
-    (hOc : IsCompact (O : Set A)) (hχ : IsLocallyConstant χ) (h : O.AreMatrixPartners χ Φ Ψ)
+    {Φ : Matrix a (b ⊕ a) A → C} {Ψ : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners χ Φ Ψ)
+    (hOo : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A)) (hχ : IsLocallyConstant χ)
     (hΨ : IsLocallyConstant Ψ) : IsLocallyConstant Φ := by
   rcases subsingleton_or_nontrivial C with _ | _
   · exact IsLocallyConstant.of_constant _ fun _ _ ↦ Subsingleton.elim _ _
@@ -105,9 +105,9 @@ nonarchimedean local fields. If `Φ` and `Ψ` are matched over `O` and `Ψ` is l
 `(Φ, Ψ)` is a same-section pair, for any representatives `r` of `GL a A ⧸ GL a O` and `s` of
 `GL b A ⧸ GL b O`. -/
 theorem mem_sameSectionPairs {χ : MulChar A ℂ} {Φ : Matrix a (b ⊕ a) A → ℂ}
-    {Ψ : Matrix (b ⊕ a) b A → ℂ} (hOo : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A))
-    (hχ : IsLocallyConstant (χ.domRestrict O)) (h : O.AreMatrixPartners (χ.domRestrict O) Φ Ψ)
-    (hΨ : IsLocallyConstant Ψ)
+    {Ψ : Matrix (b ⊕ a) b A → ℂ} (h : O.AreMatrixPartners (χ.domRestrict O) Φ Ψ)
+    (hOo : IsOpen (O : Set A)) (hOc : IsCompact (O : Set A))
+    (hχ : IsLocallyConstant (χ.domRestrict O)) (hΨ : IsLocallyConstant Ψ)
     {r : GL a A ⧸ (GeneralLinearGroup.map (n := a) O.subtype).range → GL a A}
     (hr : ∀ q, QuotientGroup.mk (r q) = q)
     {s : GL b A ⧸ (GeneralLinearGroup.map (n := b) O.subtype).range → GL b A}

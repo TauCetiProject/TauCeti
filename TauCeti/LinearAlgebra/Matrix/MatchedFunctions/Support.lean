@@ -54,10 +54,7 @@ theorem exists_mem_unimodularFrames_of_row_ne_zero (h : O.AreMatrixPartners χ �
   obtain ⟨g, hg⟩ := h.row_support Zᵀ hZ
   refine ⟨g⁻¹.val.toRows₂ᵀ, mem_unimodularFrames_iff.mpr ⟨g.val.toCols₂ᵀ, ?_⟩, ?_⟩
   · have hg₁ : g⁻¹.val.toRows₂ * g.val.toCols₂ = 1 := by
-      refine Matrix.ext fun i j ↦ ?_
-      simpa only [Matrix.mul_apply, toRows₂_apply, toCols₂_apply, Matrix.one_apply,
-        Sum.inr.injEq] using
-        congrFun₂ g.toRows₂_coe_inv_mul_self i (Sum.inr j)
+      rw [← toCols₂_mul, g.toRows₂_coe_inv_mul_self, toCols₂_toRows₂, toBlocks₂₂_one]
     rw [← transpose_mul, hg₁, transpose_one]
   · simpa only [transpose_map, transpose_transpose, Subring.coe_subtype] using
       congrArg transpose hg
