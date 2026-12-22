@@ -92,14 +92,14 @@ structure Hom (X Y : RelativeHopfModuleCat.{w} R H A) where
   /-- The underlying `A`-linear map. -/
   hom : X →ₗ[A] Y
   /-- The underlying map commutes with the coactions. -/
-  coact_hom (x : X) : coact (R := R) (C := H) (hom x) =
+  map_coact (x : X) : coact (R := R) (C := H) (hom x) =
     (hom.restrictScalars R).rTensor H (coact x)
 
 instance : Category (RelativeHopfModuleCat.{w} R H A) where
   Hom := Hom
   id _ := ⟨LinearMap.id, fun x ↦ by simp⟩
   comp f g := ⟨g.hom ∘ₗ f.hom, fun x ↦ by
-    rw [LinearMap.comp_apply, g.coact_hom, f.coact_hom, ← LinearMap.rTensor_comp_apply,
+    rw [LinearMap.comp_apply, g.map_coact, f.map_coact, ← LinearMap.rTensor_comp_apply,
       LinearMap.restrictScalars_comp]⟩
 
 variable {X Y Z : RelativeHopfModuleCat.{w} R H A}
@@ -126,7 +126,6 @@ abbrev homMk (f : X →ₗ[A] Y) (hf : ∀ x, coact (R := R) (C := H) (f x) =
   ⟨f, hf⟩
 
 /-- The isomorphism given by an `A`-linear equivalence that commutes with the coactions. -/
-@[expose]
 def isoMk (e : X ≃ₗ[A] Y) (he : ∀ x, coact (R := R) (C := H) (e x) =
     (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : X ≅ Y where
   hom := homMk e.toLinearMap he
@@ -151,28 +150,31 @@ theorem isoMk_inv_hom (e : X ≃ₗ[A] Y) (he) :
 instance : Zero (X ⟶ Y) := ⟨homMk 0 fun x ↦ by simp⟩
 
 instance : Add (X ⟶ Y) := ⟨fun f g ↦ homMk (f.hom + g.hom) fun x ↦ by
-  rw [LinearMap.add_apply, map_add, f.coact_hom, g.coact_hom, LinearMap.restrictScalars_add,
+  rw [LinearMap.add_apply, map_add, f.map_coact, g.map_coact, LinearMap.restrictScalars_add,
     LinearMap.rTensor_add, LinearMap.add_apply]⟩
 
 instance : Neg (X ⟶ Y) := ⟨fun f ↦ homMk (-f.hom) fun x ↦ by
-  -- Both sides are the additive inverse of the coaction of `f x`.
-  refine left_neg_eq_right_neg (a := coact (f.hom x)) ?_ ?_
-  · rw [← map_add, LinearMap.neg_apply, neg_add_cancel, map_zero]
-  · rw [f.coact_hom, ← LinearMap.add_apply, ← LinearMap.rTensor_add,
-      ← LinearMap.restrictScalars_add, add_neg_cancel]
-    simp⟩
+  rw [LinearMap.neg_apply, map_neg, f.map_coact, LinearMap.restrictScalars_neg,
+    LinearMap.rTensor_neg, LinearMap.neg_apply]⟩
 
 instance : Sub (X ⟶ Y) := ⟨fun f g ↦ homMk (f.hom - g.hom) fun x ↦ by
-  rw [sub_eq_add_neg]
-  exact (f + -g).coact_hom x⟩
+  rw [LinearMap.sub_apply, map_sub, f.map_coact, g.map_coact, sub_eq_add_neg f.hom,
+    LinearMap.restrictScalars_add, LinearMap.restrictScalars_neg, ← sub_eq_add_neg,
+    LinearMap.rTensor_sub, LinearMap.sub_apply]⟩
 
 instance : SMul R (X ⟶ Y) := ⟨fun c f ↦ homMk (c • f.hom) fun x ↦ by
-  rw [LinearMap.smul_apply, map_smul, f.coact_hom, LinearMap.restrictScalars_smul,
+  rw [LinearMap.smul_apply, map_smul, f.map_coact, LinearMap.restrictScalars_smul,
     LinearMap.rTensor_smul, LinearMap.smul_apply]⟩
 
-instance : SMul ℕ (X ⟶ Y) := ⟨nsmulRec⟩
+instance : SMul ℕ (X ⟶ Y) := ⟨fun n f ↦ homMk (n • f.hom) fun x ↦ by
+  rw [LinearMap.smul_apply, map_nsmul, f.map_coact, LinearMap.restrictScalars_smul]
+  exact (LinearMap.congr_fun
+    (map_nsmul (LinearMap.rTensorHom (R := R) (N := X) (P := Y) H) n _) _).symm⟩
 
-instance : SMul ℤ (X ⟶ Y) := ⟨zsmulRec nsmulRec⟩
+instance : SMul ℤ (X ⟶ Y) := ⟨fun n f ↦ homMk (n • f.hom) fun x ↦ by
+  rw [LinearMap.smul_apply, map_zsmul, f.map_coact, LinearMap.restrictScalars_smul]
+  exact (LinearMap.congr_fun
+    (map_zsmul (LinearMap.rTensorHom (R := R) (N := X) (P := Y) H) n _) _).symm⟩
 
 @[simp]
 theorem zero_hom : (0 : X ⟶ Y).hom = 0 :=
@@ -195,16 +197,12 @@ theorem smul_hom (c : R) (f : X ⟶ Y) : (c • f).hom = c • f.hom :=
   (rfl)
 
 @[simp]
-theorem nsmul_hom (n : ℕ) (f : X ⟶ Y) : (n • f).hom = n • f.hom := by
-  induction n with
-  | zero => exact (zero_nsmul f.hom).symm
-  | succ n ih => rw [succ_nsmul, ← ih]; rfl
+theorem nsmul_hom (n : ℕ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
+  (rfl)
 
 @[simp]
-theorem zsmul_hom (n : ℤ) (f : X ⟶ Y) : (n • f).hom = n • f.hom := by
-  cases n with
-  | ofNat n => rw [Int.ofNat_eq_natCast, natCast_zsmul]; exact nsmul_hom n f
-  | negSucc n => rw [negSucc_zsmul, ← nsmul_hom]; rfl
+theorem zsmul_hom (n : ℤ) (f : X ⟶ Y) : (n • f).hom = n • f.hom :=
+  (rfl)
 
 instance : AddCommGroup (X ⟶ Y) :=
   Function.Injective.addCommGroup (M₁ := X ⟶ Y) (fun f ↦ f.hom) hom_injective zero_hom add_hom
@@ -233,8 +231,7 @@ instance : Linear R (RelativeHopfModuleCat.{w} R H A) where
 /-! ### The forgetful functor -/
 
 variable (R H A) in
-/-- The functor that forgets the coaction. For commutative `H` and `A` it is the pullback of
-equivariant modules along `Spec A → [Spec A / Spec H]`. -/
+/-- The functor to `A`-modules that forgets the coaction. -/
 @[expose, simps]
 def toModuleCat : RelativeHopfModuleCat.{w} R H A ⥤ ModuleCat.{w} A where
   obj X := .of A X
@@ -248,7 +245,7 @@ instance : (toModuleCat.{w} R H A).Additive where
 instance : (toModuleCat.{w} R H A).ReflectsIsomorphisms where
   reflects {X Y} f _ := by
     let e : X ≃ₗ[A] Y := (asIso ((toModuleCat R H A).map f)).toLinearEquiv
-    exact (isoMk e f.coact_hom).isIso_hom
+    exact (isoMk e f.map_coact).isIso_hom
 
 /-! ### Idempotents split -/
 
@@ -266,7 +263,7 @@ private theorem rangeCoact_rangeRestrict (p : X ⟶ X) (hp : p ≫ p = p) (x : X
     LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun (congrArg Hom.hom hp) x)
   calc rangeCoact p (p.hom.rangeRestrict x)
       = (p.hom.rangeRestrict.restrictScalars R).rTensor H (coact (p.hom x)) := rfl
-    _ = _ := by rw [p.coact_hom, ← LinearMap.rTensor_comp_apply, h]
+    _ = _ := by rw [p.map_coact, ← LinearMap.rTensor_comp_apply, h]
 
 /-- **Idempotents split** in the category of relative Hopf modules. -/
 instance instIsIdempotentComplete : IsIdempotentComplete (RelativeHopfModuleCat.{w} R H A) where
@@ -285,7 +282,7 @@ instance instIsIdempotentComplete : IsIdempotentComplete (RelativeHopfModuleCat.
     · intro y
       obtain ⟨x, rfl⟩ := p.hom.surjective_rangeRestrict y
       rw [hr, ← LinearMap.rTensor_comp_apply]
-      exact p.coact_hom x
+      exact p.map_coact x
     · refine hom_ext (LinearMap.ext fun y ↦ Subtype.ext ?_)
       obtain ⟨x, rfl⟩ := p.hom.surjective_rangeRestrict y
       exact LinearMap.congr_fun (congrArg Hom.hom hp) x

@@ -41,6 +41,8 @@ with its own coaction.
 
 * `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_baseTensor`: `M ⊗[A] N` is a relative Hopf
   module.
+* `TauCeti.IsRelativeHopfModule.coact_apply_of_toLinearMap_eq`: an `A`-linear map which underlies a
+  morphism of comodules commutes with the coactions.
 
 ## References
 
@@ -253,7 +255,7 @@ variable [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
 
 omit [ComoduleAlgebra R H A] [IsRelativeHopfModule R H A M] [IsRelativeHopfModule R H A M'] in
 /-- The compatibility with the coactions, for the `A`-linear map of a morphism of comodules. -/
-private theorem coact_apply_of_toLinearMap_eq (f : M →ₗ[A] M') (φ : Comodule.Hom R H M M')
+theorem coact_apply_of_toLinearMap_eq (f : M →ₗ[A] M') (φ : Comodule.Hom R H M M')
     (hf : φ.toLinearMap = f.restrictScalars R) (m : M) :
     coact (R := R) (C := H) (f m) = (f.restrictScalars R).rTensor H (coact m) := by
   rw [LinearMap.rTensor_def, ← hf, φ.map_coact_apply, ← φ.coe_toLinearMap, hf,
