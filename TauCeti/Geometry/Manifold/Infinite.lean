@@ -12,9 +12,10 @@ import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 /-!
 # Nonempty manifolds of positive dimension are infinite
 
-A nonempty manifold modelled, through a model with corners, on a nontrivial real normed space has
-infinitely many points (`ModelWithCorners.infinite_of_nontrivial`). For a manifold modelled on the
-normed space `E` itself, take the model with corners `𝓘(ℝ, E)`.
+A nonempty manifold modelled, through a model with corners, on a nontrivial normed space over a
+nontrivially normed field has infinitely many points (`ModelWithCorners.infinite_of_nontrivial`).
+For a manifold modelled on the normed space `E` over `𝕜` itself, take the model with corners
+`𝓘(𝕜, E)`.
 -/
 
 public section
@@ -22,11 +23,12 @@ public section
 open Set
 open scoped Filter Topology
 
-/-- A nonempty manifold, possibly with boundary and corners, modelled on a nontrivial real normed
-space has infinitely many points. -/
-theorem ModelWithCorners.infinite_of_nontrivial {E H M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [Nontrivial E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-    [TopologicalSpace M] [ChartedSpace H M] [Nonempty M] : Infinite M := by
+/-- A nonempty manifold, possibly with boundary and corners, modelled on a nontrivial normed space
+over a nontrivially normed field has infinitely many points. -/
+theorem ModelWithCorners.infinite_of_nontrivial {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E] [TopologicalSpace H]
+    (I : ModelWithCorners 𝕜 E H) [TopologicalSpace M] [ChartedSpace H M] [Nonempty M] :
+    Infinite M := by
   obtain ⟨x⟩ := ‹Nonempty M›
   refine not_finite_iff_infinite.1 fun _ ↦ ?_
   -- The chart target is finite, but it is a neighbourhood of the chart point in `range I`,
