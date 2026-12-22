@@ -10,7 +10,6 @@ public import Mathlib.Order.WithBot
 public import TauCeti.Computability.Priority.TruePath
 import Mathlib.Order.Filter.AtTopBot.ModEq
 import Mathlib.Order.Filter.Cofinite
-import Mathlib.Order.Preorder.Finite
 
 /-!
 # Regression examples: trees of strategies and the true path
@@ -90,19 +89,20 @@ example : ¬ ∃ o, IsLiminfOutcome (fun s => [fin s]) [] o := by
 
 section Alternating
 
-variable {O : Type*} [LinearOrder O] [OrderBot O] {o : O}
+variable {O : Type*} {o : O}
 
 /-- The guesses `[⊥], [o, ⊥], [⊥, ⊥, ⊥], [o, ⊥, ⊥, ⊥], …`: at the root they alternate between the
 least outcome and `o`, and they continue with a tail of least outcomes whose length is the stage. -/
-def alternating (o : O) (s : ℕ) : List O := (if Even s then ⊥ else o) :: List.replicate s ⊥
+def alternating [Bot O] (o : O) (s : ℕ) : List O := (if Even s then ⊥ else o) :: List.replicate s ⊥
 
 /-- Unfolding lemma for `TauCeti.Examples.TruePath.alternating`. -/
-theorem alternating_def (o : O) (s : ℕ) :
+theorem alternating_def [Bot O] (o : O) (s : ℕ) :
     alternating o s = (if Even s then ⊥ else o) :: List.replicate s ⊥ :=
   (rfl)
 
 /-- Every node visited infinitely often has the liminf outcome `⊥`. -/
-theorem isLiminfOutcome_alternating {β : List O} (hβ : (visits (alternating o) β).Infinite) :
+theorem isLiminfOutcome_alternating [Preorder O] [OrderBot O] {β : List O}
+    (hβ : (visits (alternating o) β).Infinite) :
     IsLiminfOutcome (alternating o) β ⊥ := by
   have hl : leftVisits (alternating o) β ⊥ = ∅ := by ext; simp
   refine isLiminfOutcome_iff.2 ⟨?_, hl ▸ finite_empty⟩
@@ -118,34 +118,34 @@ theorem isLiminfOutcome_alternating {β : List O} (hβ : (visits (alternating o)
     rw [List.replicate_succ', ← hs.2.2]
 
 /-- The alternating guesses have a true path. -/
-theorem hasLiminfs_alternating (o : O) : HasLiminfs (alternating o) :=
+theorem hasLiminfs_alternating [Preorder O] [OrderBot O] (o : O) : HasLiminfs (alternating o) :=
   hasLiminfs_iff.2 fun _ hβ => ⟨⊥, isLiminfOutcome_alternating hβ⟩
 
 /-- The true path of the alternating guesses is `⊥, ⊥, …`. -/
-@[simp] theorem node_alternating (n : ℕ) :
+@[simp] theorem node_alternating [PartialOrder O] [OrderBot O] (n : ℕ) :
     node (hasLiminfs_alternating o) n = List.replicate n ⊥ := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [node_succ, ih, List.replicate_succ', (isLiminfOutcome_truePath _ n).unique
-      (isLiminfOutcome_alternating (infinite_visits_node _ n))]
+    -- an outcome above `⊥` has the infinitely many visits to `⊥` on its left
+    have h : truePath (hasLiminfs_alternating o) n = ⊥ := by
+      by_contra hne
+      exact (isLiminfOutcome_iff.1 (isLiminfOutcome_alternating (infinite_visits_node _ n))).1
+        ((isLiminfOutcome_iff.1 (isLiminfOutcome_truePath _ n)).2.subset fun s hs =>
+          mem_leftVisits.2 ⟨⊥, bot_lt_iff_ne_bot.2 hne, mem_visits.1 hs⟩)
+    rw [node_succ, ih, List.replicate_succ', h]
 
 /-- The node `[o]` is initialized exactly at the even stages. -/
-theorem initializedAt_alternating_iff (ho : ⊥ < o) {s : ℕ} :
+theorem initializedAt_alternating_iff [Preorder O] [OrderBot O] (ho : ⊥ < o) {s : ℕ} :
     InitializedAt (alternating o) [o] s ↔ Even s := by
-  rw [initializedAt_iff, leftOf_iff]
-  refine ⟨fun ⟨η, a, b, hlt, h₁, h₂⟩ => of_not_not fun hs => ?_, fun hs =>
-    ⟨[], o, ⊥, ho, by simp [alternating_def, hs], by simp⟩⟩
-  -- the branching node is the root, where an odd stage takes the outcome `o`
-  obtain rfl : η = [] := List.eq_nil_of_length_eq_zero (by simpa using h₂.length_le)
-  simp only [alternating_def, hs, ite_false, List.nil_append, List.cons_prefix_cons] at h₁ h₂
-  exact hlt.ne (h₁.1.trans h₂.1.symm)
+  by_cases hs : Even s <;> simp [initializedAt_iff, alternating_def, hs, ho]
 
 -- The node `[o]` lies to the right of the true path, and is visited and initialized infinitely
 -- often.
-example (ho : ⊥ < o) : LeftOf (node (hasLiminfs_alternating o) 1) [o] ∧
-    (visits (alternating o) [o]).Infinite ∧ {s | InitializedAt (alternating o) [o] s}.Infinite := by
-  refine ⟨leftOf_iff.2 ⟨[], o, ⊥, ho, by simp, by simp⟩, ?_, ?_⟩
+example [PartialOrder O] [OrderBot O] (ho : ⊥ < o) :
+    LeftOf (node (hasLiminfs_alternating o) 1) [o] ∧ (visits (alternating o) [o]).Infinite ∧
+      {s | InitializedAt (alternating o) [o] s}.Infinite := by
+  refine ⟨by simp [ho], ?_, ?_⟩
   · exact infinite_of_not_even fun s hs => by simp [alternating_def, hs]
   · exact infinite_of_even fun s hs => (initializedAt_alternating_iff ho).2 hs
 

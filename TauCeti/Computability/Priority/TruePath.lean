@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Defs.LinearOrder
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.Lattice.Nat
+import Mathlib.Order.Monotone.Basic
 
 /-!
 # Trees of strategies and the true path
@@ -53,6 +54,9 @@ priority in a linear list of requirements.
   are visited finitely often.
 * `TauCeti.Priority.TruePath.eq_node_or_leftOf_of_infinite_visits`: a node visited infinitely often
   lies on the true path or to its right.
+* `TauCeti.Priority.TruePath.LeftOf.irrefl`, `TauCeti.Priority.TruePath.LeftOf.trans`,
+  `TauCeti.Priority.TruePath.prefix_or_prefix_or_leftOf_or_leftOf`: the left-of relation is a strict
+  order, and two nodes that it does not compare are comparable under extension.
 * `TauCeti.Priority.TruePath.finite_initializedAt_node`: a node on the true path is initialized
   finitely often.
 
@@ -209,10 +213,9 @@ theorem isLiminfOutcome_truePath (n : ℕ) : IsLiminfOutcome δ (node h n) (true
   (liminfOutcome (h _ (nodeAux h n).property)).property
 
 /-- The nodes of the true path form a chain. -/
-theorem node_prefix_node {m n : ℕ} (hmn : m ≤ n) : node h m <+: node h n := by
-  induction n, hmn using Nat.le_induction with
-  | base => exact List.prefix_refl _
-  | succ n _ ih => exact ih.trans (node_succ h n ▸ List.prefix_append _ _)
+theorem node_prefix_node {m n : ℕ} (hmn : m ≤ n) : node h m <+: node h n :=
+  Nat.rel_of_forall_rel_succ_of_le (· <+: ·)
+    (fun n => node_succ h n ▸ List.prefix_append _ _) hmn
 
 /-- **The true path is a single branch**: a node below one of its nodes is its node of that
 length. -/
@@ -237,6 +240,30 @@ theorem LeftOf.mono {γ' β' : List O} (h : LeftOf γ β) (hγ : γ <+: γ') (h�
   obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
   exact ⟨η, o, o', hlt, h₁.trans hγ, h₂.trans hβ⟩
 
+/-- No node lies to the left of the root. -/
+@[simp] theorem not_leftOf_nil : ¬ LeftOf γ [] := by
+  rintro ⟨η, o, o', -, -, h⟩
+  simp at h
+
+/-- The root lies to the left of no node. -/
+@[simp] theorem not_nil_leftOf : ¬ LeftOf [] β := by
+  rintro ⟨η, o, o', -, h, -⟩
+  simp at h
+
+/-- The left-of relation is the lexicographic comparison at the first difference: it compares the
+first outcomes, and passes to the tails when they agree. -/
+@[simp] theorem cons_leftOf_cons_iff {a b : O} :
+    LeftOf (a :: γ) (b :: β) ↔ a < b ∨ a = b ∧ LeftOf γ β := by
+  constructor
+  · rintro ⟨_ | ⟨c, η⟩, o, o', hlt, h₁, h₂⟩
+    · simp only [List.nil_append, List.cons_prefix_cons] at h₁ h₂
+      exact .inl (h₁.1 ▸ h₂.1 ▸ hlt)
+    · simp only [List.cons_append, List.cons_prefix_cons] at h₁ h₂
+      exact .inr ⟨h₁.1.symm.trans h₂.1, η, o, o', hlt, h₁.2, h₂.2⟩
+  · rintro (hlt | ⟨rfl, η, o, o', hlt, h₁, h₂⟩)
+    · exact ⟨[], b, a, hlt, by simp, by simp⟩
+    · exact ⟨a :: η, o, o', hlt, by simpa using h₁, by simpa using h₂⟩
+
 /-- `β` is **initialized** at stage `s` when the guess `δ s` lies strictly left of `β`. -/
 def InitializedAt (δ : ℕ → List O) (β : List O) (s : ℕ) : Prop := LeftOf (δ s) β
 
@@ -260,6 +287,51 @@ theorem finite_visits_of_leftOf_node {n : ℕ} (hγ : LeftOf γ (node h n)) : (v
 
 end Order
 
+/-! ### The left-of relation is a strict order -/
+
+section Preorder
+
+variable [Preorder O]
+
+/-- No node lies to the left of itself. -/
+@[simp] theorem LeftOf.irrefl (β : List O) : ¬ LeftOf β β := by
+  induction β with
+  | nil => simp
+  | cons a β ih => simp [ih]
+
+/-- Being to the left is transitive. -/
+theorem LeftOf.trans {α : List O} (h : LeftOf α β) (h' : LeftOf β γ) : LeftOf α γ := by
+  induction β generalizing α γ with
+  | nil => simp at h
+  | cons b β ih =>
+    obtain _ | ⟨a, α⟩ := α
+    · simp at h
+    obtain _ | ⟨c, γ⟩ := γ
+    · simp at h'
+    rw [cons_leftOf_cons_iff] at h h' ⊢
+    rcases h with h | ⟨rfl, h⟩ <;> rcases h' with h' | ⟨rfl, h'⟩
+    · exact .inl (h.trans h')
+    · exact .inl h
+    · exact .inl h'
+    · exact .inr ⟨rfl, ih h h'⟩
+
+/-- Two nodes do not each lie to the left of the other. -/
+theorem LeftOf.asymm (h : LeftOf γ β) : ¬ LeftOf β γ := fun h' => LeftOf.irrefl _ (h.trans h')
+
+/-- A node does not extend a node to its right. -/
+theorem LeftOf.not_right_prefix (h : LeftOf γ β) : ¬ β <+: γ := fun hp =>
+  LeftOf.irrefl _ (h.mono (List.prefix_refl _) hp)
+
+/-- A node does not extend a node to its left. -/
+theorem LeftOf.not_left_prefix (h : LeftOf γ β) : ¬ γ <+: β := fun hp =>
+  LeftOf.irrefl _ (h.mono hp (List.prefix_refl _))
+
+/-- **A stage that initializes a node does not visit it.** -/
+theorem InitializedAt.notMem_visits (h : InitializedAt δ β s) : s ∉ visits δ β :=
+  LeftOf.not_right_prefix h
+
+end Preorder
+
 section LinearOrder
 
 variable [LinearOrder O]
@@ -272,29 +344,29 @@ theorem IsLiminfOutcome.unique {o' : O} (h : IsLiminfOutcome δ β o)
   · exact h.1 (h'.2.subset fun s hs => ⟨o, hlt, hs⟩)
   · exact h'.1 (h.2.subset fun s hs => ⟨o', hlt, hs⟩)
 
-/-- Two nodes of the same length are equal or one lies left of the other. -/
-theorem eq_or_leftOf_or_leftOf (h : β.length = γ.length) : β = γ ∨ LeftOf β γ ∨ LeftOf γ β := by
-  induction β using List.reverseRecOn generalizing γ with
-  | nil => exact .inl (List.eq_nil_of_length_eq_zero h.symm).symm
-  | append_singleton β a ih =>
-    obtain rfl | ⟨γ, b, rfl⟩ := γ.eq_nil_or_concat'
-    · simp at h
-    have hβ := List.prefix_append β [a]
-    have hγ := List.prefix_append γ [b]
-    rcases ih (by simpa using h) with rfl | hl | hl
-    · rcases lt_trichotomy a b with hab | rfl | hab
-      · exact .inr (.inl ⟨β, b, a, hab, List.prefix_refl _, List.prefix_refl _⟩)
-      · exact .inl rfl
-      · exact .inr (.inr ⟨β, a, b, hab, List.prefix_refl _, List.prefix_refl _⟩)
-    · exact .inr (.inl (hl.mono hβ hγ))
-    · exact .inr (.inr (hl.mono hγ hβ))
+/-- **Any two nodes are comparable**: one extends the other, or one lies to the left of the
+other. -/
+theorem prefix_or_prefix_or_leftOf_or_leftOf (β γ : List O) :
+    β <+: γ ∨ γ <+: β ∨ LeftOf β γ ∨ LeftOf γ β := by
+  induction β generalizing γ with
+  | nil => exact .inl List.nil_prefix
+  | cons a β ih =>
+    obtain _ | ⟨b, γ⟩ := γ
+    · exact .inr (.inl List.nil_prefix)
+    rcases lt_trichotomy a b with hab | rfl | hab
+    · simp [hab]
+    · simpa using ih γ
+    · simp [hab]
 
 /-- **The true path is the leftmost path visited infinitely often**: a node visited infinitely often
 lies on the true path or strictly to its right. -/
 theorem eq_node_or_leftOf_of_infinite_visits (h : HasLiminfs δ) (hγ : (visits δ γ).Infinite) :
-    γ = node h γ.length ∨ LeftOf (node h γ.length) γ :=
-  (eq_or_leftOf_or_leftOf (by simp)).imp_right fun hl =>
-    hl.resolve_left fun hl => hγ (finite_visits_of_leftOf_node h hl)
+    γ = node h γ.length ∨ LeftOf (node h γ.length) γ := by
+  rcases prefix_or_prefix_or_leftOf_or_leftOf γ (node h γ.length) with hp | hp | hl | hl
+  · exact .inl (hp.eq_of_length (by simp))
+  · exact .inl (hp.eq_of_length (by simp)).symm
+  · exact absurd (finite_visits_of_leftOf_node h hl) hγ
+  · exact .inr hl
 
 end LinearOrder
 
