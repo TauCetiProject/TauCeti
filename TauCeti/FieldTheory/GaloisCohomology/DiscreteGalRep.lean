@@ -29,6 +29,7 @@ ring `R`:
   `M` along `TauCeti.absoluteGaloisGroupRestrictEquiv F` to obtain an object of
   `TopRep R (Field.absoluteGaloisGroup F)`, together with `galRepOfModuleEquiv`,
   `galRepOfModuleEquiv_smul`, and `galRepOfModuleH0Equiv` / `H1Equiv` / `H2Equiv`.
+* `TauCeti.galRepOfModuleMap`: the morphism of an equivariant `R`-linear map.
 -/
 
 public noncomputable section
@@ -84,6 +85,56 @@ theorem galRepOfModuleEquiv_smul (g : Field.absoluteGaloisGroup F) (x : M) :
       (ofDiscreteModule R (AbsoluteGaloisGroup F) M).ρ
       (absoluteGaloisGroupRestrictEquiv F :
         Field.absoluteGaloisGroup F →* AbsoluteGaloisGroup F) g x).symm
+
+section Map
+
+variable {R F M} {N P : Type u} [AddCommGroup N] [Module R N] [TopologicalSpace N]
+  [DiscreteTopology N] [DistribMulAction (AbsoluteGaloisGroup F) N]
+  [SMulCommClass (AbsoluteGaloisGroup F) R N] [ContinuousSMul R N]
+  [AddCommGroup P] [Module R P] [TopologicalSpace P] [DiscreteTopology P]
+  [DistribMulAction (AbsoluteGaloisGroup F) P] [SMulCommClass (AbsoluteGaloisGroup F) R P]
+  [ContinuousSMul R P]
+
+/-- Morphisms out of `galRepOfModule R F M` are determined by their values on `M`. -/
+theorem galRepOfModule_hom_ext {X : TopRep.{u} R (Field.absoluteGaloisGroup F)}
+    {f g : galRepOfModule R F M ⟶ X}
+    (h : ∀ x, f.hom (galRepOfModuleEquiv R F M x) = g.hom (galRepOfModuleEquiv R F M x)) :
+    f = g :=
+  TopRep.hom_ext <| DFunLike.ext _ _ <| (galRepOfModuleEquiv R F M).surjective.forall.2 h
+
+/-- The morphism of representations of `Field.absoluteGaloisGroup F` given by an
+`AbsoluteGaloisGroup F`-equivariant `R`-linear map of discrete modules. -/
+def galRepOfModuleMap (f : M →ₗ[R] N)
+    (hf : ∀ (g : AbsoluteGaloisGroup F) (x : M), f (g • x) = g • f x) :
+    galRepOfModule R F M ⟶ galRepOfModule R F N :=
+  (TopRep.resFunctor
+    (absoluteGaloisGroupRestrictEquiv F : Field.absoluteGaloisGroup F →* AbsoluteGaloisGroup F)).map
+      (ofDiscreteModuleMap f hf)
+
+/-- `galRepOfModuleMap f hf` acts on underlying modules as `f`. -/
+@[simp]
+theorem galRepOfModuleMap_hom_galRepOfModuleEquiv (f : M →ₗ[R] N)
+    (hf : ∀ (g : AbsoluteGaloisGroup F) (x : M), f (g • x) = g • f x) (x : M) :
+    (galRepOfModuleMap f hf).hom (galRepOfModuleEquiv R F M x) =
+      galRepOfModuleEquiv R F N (f x) :=
+  (rfl)
+
+@[simp]
+theorem galRepOfModuleMap_id :
+    galRepOfModuleMap (LinearMap.id (R := R) (M := M)) (fun _ _ ↦ rfl) =
+      𝟙 (galRepOfModule R F M) :=
+  (rfl)
+
+/-- `galRepOfModuleMap` preserves composition. -/
+@[simp]
+theorem galRepOfModuleMap_comp_galRepOfModuleMap (f : M →ₗ[R] N)
+    (hf : ∀ (g : AbsoluteGaloisGroup F) (x : M), f (g • x) = g • f x) (f' : N →ₗ[R] P)
+    (hf' : ∀ (g : AbsoluteGaloisGroup F) (x : N), f' (g • x) = g • f' x) :
+    galRepOfModuleMap f hf ≫ galRepOfModuleMap f' hf' =
+      galRepOfModuleMap (f'.comp f) (fun g x ↦ by simp only [LinearMap.comp_apply, hf, hf']) :=
+  (rfl)
+
+end Map
 
 attribute [local instance] TopRep.distribMulAction
 

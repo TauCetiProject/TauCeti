@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule
-public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import Mathlib.FieldTheory.SeparableClosure
 
 /-!
@@ -36,7 +36,7 @@ variable {K : Type u} [Field K]
 /-- The additive group of points of an abelian variety over the separable closure of its base
 field. -/
 noncomputable abbrev geometricPoints (A : AbelianVariety K) :=
-  Additive (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))) ⟶ A.toOver)
+  A.Points (SeparableClosure K)
 
 /-- The integral `ℓ`-adic Tate module, formed from the `ℓ`-power torsion in the points of `A`
 over the separable closure. -/
