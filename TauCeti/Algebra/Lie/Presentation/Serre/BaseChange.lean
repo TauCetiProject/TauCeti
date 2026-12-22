@@ -68,7 +68,8 @@ private theorem exists_serreOfBaseChange :
         ∀ i, g (1 ⊗ₜ serreF R CM i) = serreF A CM i := by
   let _ : Module R (Matrix.ToLieAlgebra A CM) := Module.compHom _ (algebraMap R A)
   have _ : IsScalarTower R A (Matrix.ToLieAlgebra A CM) := .of_compHom R A _
-  -- `LieAlgebra.restrictScalars` is not exposed, so its scalar action would not be the one above.
+  -- The body of `LieAlgebra.restrictScalars` is not exposed, so Lean would not identify its scalar
+  -- action with the one above.
   let _ : LieAlgebra R (Matrix.ToLieAlgebra A CM) :=
     { lie_smul r x y := lie_smul (algebraMap R A r) x y }
   let g := LieHom.liftBaseChange A
