@@ -123,8 +123,8 @@ section Free
 variable {M : Type*} [Semiring K] [StrongRankCondition K] [AddCommMonoid M] [Module K M]
   [Module.Finite K M]
 
-/-- **The coefficients of the formal character add up to the rank of the module**, when the pieces
-are free, as they are over a division ring. -/
+/-- **The coefficients of the formal character add up to the rank of the module**, when the
+coefficients satisfy the strong rank condition and the pieces are free, as over a division ring. -/
 theorem sum_formalCharacter_coeff_eq_finrank (G : InternalGrading K M X)
     [∀ μ, Module.Free K (G.piece μ)] :
     (G.formalCharacter.coeff.sum fun _ n ↦ n) = (finrank K M : ℤ) := by
@@ -197,7 +197,8 @@ section Prod
 variable {M N : Type*} [Semiring K] [StrongRankCondition K] [AddCommMonoid M] [Module K M]
   [Module.Finite K M] [AddCommMonoid N] [Module K N] [Module.Finite K N]
 
-/-- **The formal character is additive on products** of graded modules with free pieces. -/
+/-- **The formal character is additive on products** of graded modules with free pieces, when the
+coefficients satisfy the strong rank condition. -/
 @[simp]
 theorem formalCharacter_prod (G : InternalGrading K M X) (H : InternalGrading K N X)
     [∀ μ, Module.Free K (G.piece μ)] [∀ μ, Module.Free K (H.piece μ)] :
