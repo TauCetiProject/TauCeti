@@ -35,7 +35,9 @@ inverse image as the base change from `R` to `S`. This is the affine-cover input
 and base change. In `pullbackSectionsEquiv`, the module structures are caller parameters, including
 at the top open.
 Use `pullbackSectionsEquiv` for extension of scalars along the coordinate-ring map, and
-`isBaseChange_pullbackSections` for extension along the original base-ring map `R ⟶ S`.
+`isBaseChange_pullbackSections` for extension along the original base-ring map `R ⟶ S`. On global
+sections the pullback carries the action of `R` to that of `S` through `algebraMap R S`
+(`TauCeti.AlgebraicGeometry.pullbackSections_base_smul_of_commSq`).
 More generally, for affine opens `U` and `V ≤ g⁻¹ U`, pulling back sections and restricting them
 to `V` is a base change along `Γ(X, U) → Γ(Y, V)`, even when `g⁻¹ U` is not affine
 (`isBaseChange_pullbackSectionsLE`); this is the case of the cartesian-square statement below with
@@ -1406,5 +1408,25 @@ theorem isIso_sectionsPullbackExtend_app (M : X.Modules) [M.IsQuasicoherent] {W 
   exact h
 
 end SectionsPullbackExtend
+
+section GlobalSectionsSMul
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- In a commuting square over affine bases, pullback of global sections carries the action of the
+base ring `R` to the action of the base ring `A`. The scalar action uses the carrier over `⊤`,
+definitionally the inverse image of `⊤`. -/
+theorem pullbackSections_base_smul_of_commSq {A : Type u} [CommRing A] [Algebra R A]
+    {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {j : Y ⟶ X}
+    (H : CommSq j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A))
+    (M : X.Modules) (r : R) (s : Γ(M, ⊤)) :
+    j.pullbackSections M ⊤ (r • s) =
+      HSMul.hSMul (β := Γ((Scheme.Modules.pullback j).obj M, ⊤))
+        (algebraMap R A r) (j.pullbackSections M ⊤ s) :=
+  ((j.pullbackSections M ⊤).map_smulₛₗ _ s).trans
+    (congrArg (fun c : Γ(Y, ⊤) ↦ HSMul.hSMul (β := Γ((Scheme.Modules.pullback j).obj M, ⊤))
+      c (j.pullbackSections M ⊤ s)) (Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq H.w r))
+
+end GlobalSectionsSMul
 
 end TauCeti.AlgebraicGeometry
