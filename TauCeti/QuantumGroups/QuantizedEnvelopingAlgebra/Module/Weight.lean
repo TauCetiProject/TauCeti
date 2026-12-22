@@ -52,6 +52,9 @@ direct sums, and under submodules.
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
   and the divided powers `quantumDividedPower_e_smul_mem_weightSpace`,
   `quantumDividedPower_f_smul_mem_weightSpace`.
+* `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.list_prod_quantumDividedPower_f_smul_mem_weightSpace`: a word
+  in the `Fᵢ`, or in their divided powers, lowers the weight by the weight of the word.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent.
@@ -326,6 +329,19 @@ theorem list_prod_f_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpa
     simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
     rw [add_comm, ← sub_sub]
     exact f_smul_mem_weightSpace ih i
+
+/-- The word `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ)` in the divided powers lowers the weight by
+`n₁ α_(i₁) + ⋯ + nₖ α_(iₖ)`. -/
+theorem list_prod_quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M}
+    (hm : m ∈ weightSpace D q M mu) (d : ι → K) (l : List (ι × ℕ)) :
+    (l.map fun p => quantumDividedPower (d p.1) (f D q p.1) p.2).prod • m ∈
+      weightSpace D q M (mu - (l.map fun p => p.2 • D.root p.1).sum) := by
+  induction l with
+  | nil => simpa using hm
+  | cons p l ih =>
+    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
+    rw [add_comm, ← sub_sub]
+    exact quantumDividedPower_f_smul_mem_weightSpace ih p.1 p.2 _
 
 /-- An element `z⁺` of the positive half acts on a vector killed by every `Eᵢ` by the scalar
 `ε(z)`, the augmentation of `z`. -/

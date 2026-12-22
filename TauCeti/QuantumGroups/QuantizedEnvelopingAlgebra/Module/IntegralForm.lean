@@ -9,13 +9,10 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
 
 /-!
-# Divided powers and the integral form on weight vectors
+# The integral form on weight vectors
 
-Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` with weight spaces `M_μ`. A word in
-the divided powers `Fᵢ^(n)` lowers the weight by the weight of the word
-(`list_prod_quantumDividedPower_f_smul_mem_weightSpace`).
-
-For `q = v` the image of `T` in a field `K` over `A = ℤ[v, v⁻¹]`, and Lusztig's integral form `U_A`:
+Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` with weight spaces `M_μ`. For
+`q = v` the image of `T` in a field `K` over `A = ℤ[v, v⁻¹]`, and Lusztig's integral form `U_A`:
 
 * `[K_y; c choose m]` acts on a vector of weight `μ` by the Laurent Gaussian
   `[⟨μ, y⟩ + c choose m]_v`, when `[m]_v! ≠ 0` (`toralBinomial_smul_of_mem_weightSpace`);
@@ -37,29 +34,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
   {K : Type*} [Field K]
-
-/-! ### Words in the divided powers -/
-
-section Weight
-
-variable {q : K} {M : Type*} [AddCommGroup M] [Module K M]
-  [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-  {mu : X} {m : M}
-
-/-- The word `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ)` in the divided powers lowers the weight by
-`n₁ α_(i₁) + ⋯ + nₖ α_(iₖ)`. -/
-theorem list_prod_quantumDividedPower_f_smul_mem_weightSpace (hm : m ∈ weightSpace D q M mu)
-    (d : ι → K) (l : List (ι × ℕ)) :
-    (l.map fun p => quantumDividedPower (d p.1) (f D q p.1) p.2).prod • m ∈
-      weightSpace D q M (mu - (l.map fun p => p.2 • D.root p.1).sum) := by
-  induction l with
-  | nil => simpa using hm
-  | cons p l ih =>
-    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
-    rw [add_comm, ← sub_sub]
-    exact quantumDividedPower_f_smul_mem_weightSpace ih p.1 p.2 _
-
-end Weight
 
 /-! ### The integral form on highest-weight vectors -/
 
