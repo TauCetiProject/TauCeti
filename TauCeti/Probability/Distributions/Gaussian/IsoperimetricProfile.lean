@@ -46,10 +46,12 @@ the junk value `0` at the levels `0` and `1`, where `φ` would give `φ(0)` inst
   `[0, 1]` and local Lipschitz continuity on `(0, 1)`;
 * `TauCeti.Probability.gaussianIsoperimetricProfile_add_le`,
   `TauCeti.Probability.gaussianIsoperimetricProfile_add_lt`,
+  `TauCeti.Probability.gaussianIsoperimetricProfile_sum_le`,
   `TauCeti.Probability.ofReal_gaussianIsoperimetricProfile_tsum_le`,
   `TauCeti.Probability.ofReal_gaussianIsoperimetricProfile_tsum_lt` — subadditivity
-  `I(u + v) ≤ I(u) + I(v)`, strict for `0 < u, v < 1`, and its countable form for masses in
-  `[0, ∞]`, strict when two masses are positive and the total is at most `1`.
+  `I(u + v) ≤ I(u) + I(v)`, strict for `0 < u, v < 1`, its finite form for nonnegative masses,
+  and its countable form for masses in `[0, ∞]`, strict when two masses are positive and the
+  total is at most `1`.
 
 ## References
 
@@ -332,6 +334,14 @@ theorem gaussianIsoperimetricProfile_add_le {v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤
   · rw [gaussianIsoperimetricProfile_of_notMem_Ioo fun h =>
       h1 ⟨by linarith [h.2], by linarith [h.2]⟩]
     exact add_nonneg (gaussianIsoperimetricProfile_nonneg u) (gaussianIsoperimetricProfile_nonneg v)
+
+/-- **Finite subadditivity of the Gaussian isoperimetric function.** For nonnegative masses
+`v i`, `I(∑ v i) ≤ ∑ I(v i)`. -/
+theorem gaussianIsoperimetricProfile_sum_le {ι : Type*} (s : Finset ι) {v : ι → ℝ}
+    (hv : ∀ i ∈ s, 0 ≤ v i) :
+    gaussianIsoperimetricProfile (∑ i ∈ s, v i) ≤ ∑ i ∈ s, gaussianIsoperimetricProfile (v i) :=
+  Finset.le_sum_of_subadditive_on_pred _ (0 ≤ ·) gaussianIsoperimetricProfile_zero.le
+    (fun _ _ => gaussianIsoperimetricProfile_add_le) (fun _ _ => add_nonneg) v hv
 
 /-- Subadditivity of `x ↦ I(x)` read on `[0, ∞]`, where `I(∞) = I(0) = 0`. -/
 private theorem ofReal_gaussianIsoperimetricProfile_toReal_add_le (x y : ℝ≥0∞) :
