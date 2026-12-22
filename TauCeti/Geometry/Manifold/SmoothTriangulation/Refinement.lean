@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Refinement
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.StarImmersion
 
 /-!
 # Smooth triangulations under geometric refinement
@@ -16,6 +17,19 @@ a smooth triangulation, with the same differentiability exponent. Each new simpl
 an old one; its barycentric map is linear and injective on the directions of the new simplex.
 This permits subdivisions chosen to agree with prescribed triangulations on overlaps in the
 construction of smooth triangulations.
+
+The same holds for star immersions into a normed space: composing a star immersion of `K` with
+the refinement homeomorphism gives a star immersion of the subdivision, since each closed simplex
+of the subdivision maps affinely into a closed simplex of `K`, carrying segments to segments.
+
+## Main results
+
+In the namespace `Geometry.SimplicialComplex.IsSubdivision`:
+
+* `isSmoothTriangulation_coordinateRealizationHomeomorph_trans`: a finite geometric refinement of
+  a smooth triangulation is a smooth triangulation.
+* `isStarImmersion_comp_coordinateRealizationHomeomorph`: a finite geometric refinement of a star
+  immersion is a star immersion.
 
 References: Munkres, *Elementary Differential Topology*, Chapter II, Sections 8 and 10;
 Rourke–Sanderson, *Introduction to Piecewise-Linear Topology*, Chapter 2.
@@ -48,11 +62,14 @@ theorem isSimplexImmersion_comp_coordinateRealizationHomeomorph
     TauCeti.IsSimplexImmersion I n
       (f ∘ h.coordinateRealizationHomeomorph hJ ∘ faceInclusion J.vertexScheme ρ) := by
   classical
-  obtain ⟨σ, hs⟩ := h.exists_face_support_subset_coordinateRealizationHomeomorph hJ ρ
+  obtain ⟨σ, φ, hφ, -⟩ := h.exists_coordinateRealizationHomeomorph_comp_lineMap_eq hJ ρ
   let e := h.coordinateRealizationHomeomorph hJ
-  let φ : StandardSimplex ρ.val → StandardSimplex σ.val := fun x =>
-    ⟨(e (faceInclusion J.vertexScheme ρ x)).val,
-      Realization.mem_convexHull_of_support_subset K _ (hs x)⟩
+  have hφv (x : StandardSimplex ρ.val) :
+      (φ x : ι →₀ ℝ) = (e (faceInclusion J.vertexScheme ρ x)).val := by
+    rw [← faceInclusion_val K σ, hφ]
+  have hs (x : StandardSimplex ρ.val) :
+      (e (faceInclusion J.vertexScheme ρ x)).val.support ⊆ σ.val :=
+    hφv x ▸ (φ x).support_subset
   let p : ρ.val → ι → ℝ := fun a => a.val.val
   let L : (ρ.val → ℝ) →ₗ[ℝ] (σ.val → ℝ) :=
     Fintype.linearCombination ℝ fun a b => p a b
@@ -71,13 +88,13 @@ theorem isSimplexImmersion_comp_coordinateRealizationHomeomorph
   have hfactor : f ∘ e ∘ faceInclusion J.vertexScheme ρ =
       (f ∘ faceInclusion K σ) ∘ φ := by
     funext x
-    simp only [comp_apply, φ, faceInclusion_mk_val]
+    simp only [comp_apply, hφ, e]
   rw [hfactor]
   refine (hf σ).comp_linear L (fun x => funext fun b => ?_) (fun v hv hv0 => ?_)
   · have he := congrFun (h.coe_coordinateRealizationHomeomorph_apply hJ
       (faceInclusion J.vertexScheme ρ x)) b
-    rw [realizationToAmbient_faceInclusion] at he
-    simpa only [φ, L, p, Fintype.linearCombination_apply, Finset.sum_apply,
+    rw [realizationToAmbient_faceInclusion, ← hφv] at he
+    simpa only [L, p, Fintype.linearCombination_apply, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul] using he
   · have hsum : ∑ a, v a • p a = 0 := by
       ext i
@@ -99,5 +116,30 @@ theorem isSmoothTriangulation_coordinateRealizationHomeomorph_trans
   TauCeti.isSmoothTriangulation_iff.mpr fun ρ =>
     h.isSimplexImmersion_comp_coordinateRealizationHomeomorph hJ
       (TauCeti.isSmoothTriangulation_iff.mp hf) ρ
+
+/-- A finite geometric refinement preserves star immersions: composing a `Cⁿ` star immersion of
+`K` with the refinement homeomorphism gives a `Cⁿ` star immersion of the subdivision. -/
+theorem isStarImmersion_comp_coordinateRealizationHomeomorph {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F]
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) {f : Realization K → F} (hf : TauCeti.IsStarImmersion n f) :
+    TauCeti.IsStarImmersion n (f ∘ h.coordinateRealizationHomeomorph hJ) := by
+  refine TauCeti.isStarImmersion_iff.mpr ⟨h.isSimplexImmersion_comp_coordinateRealizationHomeomorph
+    hJ hf.isSimplexImmersion, fun ρ ρ' b x b' y u hb hx hy => ?_⟩
+  set e := h.coordinateRealizationHomeomorph hJ
+  obtain ⟨σ, φ, hφ, hline⟩ := h.exists_coordinateRealizationHomeomorph_comp_lineMap_eq hJ ρ
+  obtain ⟨σ', φ', hφ', hline'⟩ := h.exists_coordinateRealizationHomeomorph_comp_lineMap_eq hJ ρ'
+  -- Read the two segments in closed simplices of `K`, and apply the star condition of `f`.
+  rw [comp_assoc, hline] at hx
+  rw [comp_assoc, hline'] at hy
+  have hbb : (φ b : ι →₀ ℝ) = φ' b' := by
+    rw [← faceInclusion_val K σ, ← faceInclusion_val K σ', hφ, hφ',
+      show faceInclusion J.vertexScheme ρ b = faceInclusion J.vertexScheme ρ' b' from
+        Subtype.ext (by rw [faceInclusion_val, faceInclusion_val, hb])]
+  have hxy := (TauCeti.isStarImmersion_iff.mp hf).2 σ σ' _ _ _ _ u hbb hx hy
+  have hfx : faceInclusion J.vertexScheme ρ x = faceInclusion J.vertexScheme ρ' y :=
+    e.injective (by rw [← hφ, ← hφ']; exact Subtype.ext (by rw [faceInclusion_val,
+      faceInclusion_val, hxy]))
+  rw [← faceInclusion_val _ ρ x, ← faceInclusion_val _ ρ' y, hfx]
 
 end Geometry.SimplicialComplex.IsSubdivision

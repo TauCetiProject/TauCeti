@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+import TauCeti.CategoryTheory.Category.Basic
 
 /-!
 # Isomorphisms and base change of objects over a base
@@ -42,6 +43,8 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
   `CategoryTheory.Over.mapObjMkIdHom` its forward morphism for the identity lift.
 * `CategoryTheory.Over.mapCompOfHom`: for `p : Z' ⟶ Z` over `U`, the identification of
   `Over.map Z'.hom` with `Over.map p.left ⋙ Over.map Z.hom`.
+* `CategoryTheory.Over.map_obj_hom_of_comp`: a lift of a structure map remains a lift
+  after composing to the base.
 * `CategoryTheory.Over.isPullback_pullback_map_left`: base change of a morphism over `S` is a
   pullback of it.
 * `CategoryTheory.Over.exists_comp_pullback_map_eq_iff`: factorization through a morphism `i`
@@ -70,6 +73,13 @@ universe w v u
 namespace CategoryTheory
 
 namespace Over
+
+/-- A lift of a structure map remains a lift after composing the base maps. -/
+theorem map_obj_hom_of_comp {C : Type u} [Category.{v} C] {S S' T : C}
+    {r : S' ⟶ T} {q : T ⟶ S} {p : S' ⟶ S} (hq : r ≫ q = p)
+    {Z : Over T} {a : Z.left ⟶ S'} (ha : a ≫ r = Z.hom) :
+    a ≫ p = ((Over.map q).obj Z).hom :=
+  Category.comp_eq_of_comp_eq ha hq (Over.map_obj_hom (f := q) (U := Z)).symm
 
 /-- A commutative square with a side over `S` remains commutative after composing to `S`. -/
 theorem Hom.comp_hom_eq_of_comm {C : Type u} [Category.{v} C] {S A B : C}

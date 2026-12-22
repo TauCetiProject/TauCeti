@@ -42,6 +42,8 @@ hyperbolic planes in `Hom(S′, T′)`, and `Hom(S′, T′)` splits over the or
   `TauCeti.IsotropicSplitting.homPlane_coreVec_removeHyperbolic_kVec`: the vectors of the planes,
   carried into `Hom(S′, T′)`, are the vectors `k_X α kCoord_A` and `l_X α lCoord_A` of the
   splittings induced by `A` and by `X`.
+* `TauCeti.IsotropicSplitting.onHom_adelicLevi_smul_homTarget_lVec`: the Levi elements
+  `(m_A(u, g), m_X(v, h))` map the plane vector `l_X (v* Z (u⁻¹)*) lCoord_A` to `l_X Z lCoord_A`.
 
 ## References
 
@@ -50,7 +52,9 @@ Ported from `New.Exchange.planeSplitting` and the frame computations of
 community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean), where they are stated for one line in each
-space (`p = q = Unit`); here the frames have any rank.
+space (`p = q = Unit`); here the frames have any rank. The Levi action on the plane vectors,
+`TauCeti.IsotropicSplitting.onHom_adelicLevi_smul_homTarget_lVec`, is adapted from
+`New.Exchange.lineLevi_inv_mul_lAdelic_mul_levi` in the same file.
 -/
 
 public section
@@ -200,6 +204,55 @@ theorem homPlane_coreVec_removeHyperbolic_kVec
     homTarget_l, h₁, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _),
     ← Matrix.map_mul, homPlane_ι_mul_removeHyperbolic_k, mulVec_inv_frame_hom_mul_map_kronecker]
   simp [Matrix.mul_assoc]
+
+/-- **Levi elements on the plane vectors `l_X Z lCoord_A`**: the pair `(m_A(u, g), m_X(v, h))`,
+acting by `x ↦ m_X(v, h) x m_A(u, g)⁻¹`, maps the vector `x⁻¹ l (v* Z (u⁻¹)* lCoord_A)` of the
+splitting of `Hom(S′, T′)` induced by `X` to `x⁻¹ l (Z lCoord_A)`, for every adelic `q × p` matrix
+`Z`. -/
+theorem onHom_adelicLevi_smul_homTarget_lVec (u : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
+    (g : adelicUnitaryGroup E s) (v : GL q (InfiniteAdeleRing E) × GL q 𝔸ᶠ[E])
+    (h : adelicUnitaryGroup E t) (Z : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E]) :
+    adelicUnitaryGroup.onHom E s' t' (A.adelicLevi (u, g), X.adelicLevi (v, h)) •
+        (X.homTarget S').lVec (adelicUncurry E q n'
+          ((v.1 : Matrix q q _)ᴴ * Z.1 * ((u.1⁻¹ : GL p _) : Matrix p p _)ᴴ *
+              A.lCoord.map (algebraMap E _),
+            (v.2 : Matrix q q _)ᴴ * Z.2 * ((u.2⁻¹ : GL p _) : Matrix p p _)ᴴ *
+              A.lCoord.map (algebraMap E _))) =
+      (X.homTarget S').lVec (adelicUncurry E q n'
+        (Z.1 * A.lCoord.map (algebraMap E _), Z.2 * A.lCoord.map (algebraMap E _))) := by
+  -- In each component, `m_X(v, h) l_X = l_X (v⁻¹)*` and `lCoord_A x m_A(u, g)⁻¹ = u* lCoord_A x`.
+  have hl₁ (Y : Matrix q n' (InfiniteAdeleRing E)) :
+      ((X.adelicLevi (v, h) : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]).1 : Matrix m' m' _) *
+        (X.infiniteSplitting.l * Y) = X.infiniteSplitting.l * ((v.1 : Matrix q q _)⁻¹ᴴ * Y) := by
+    rw [← Matrix.mul_assoc, adelicLevi_fst, levi_mul_l, Matrix.mul_assoc]
+  have hl₂ (Y : Matrix q n' 𝔸ᶠ[E]) :
+      ((X.adelicLevi (v, h) : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]).2 : Matrix m' m' _) *
+        (X.finiteSplitting.l * Y) = X.finiteSplitting.l * ((v.2 : Matrix q q _)⁻¹ᴴ * Y) := by
+    rw [← Matrix.mul_assoc, adelicLevi_snd, levi_mul_l, Matrix.mul_assoc]
+  have hc₁ : A.lCoord.map (algebraMap E _) * ((S'.frame.1 : Matrix n' n' (InfiniteAdeleRing E)) *
+      (((A.adelicLevi (u, g) : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ : GL n' _) :
+        Matrix n' n' _)) =
+      (u.1 : Matrix p p _)ᴴ * (A.lCoord.map (algebraMap E _) * (S'.frame.1 : Matrix n' n' _)) := by
+    rw [← Matrix.mul_assoc, ← infiniteSplitting_lCoord, adelicLevi_fst,
+      A.infiniteSplitting.lCoord_mul_inv_of_mul_k _ u.1
+        (A.infiniteSplitting.levi_mul_k (u.1, adelicUnitaryGroup.infinitePart E s g)),
+      infiniteSplitting_lCoord]
+  have hc₂ : A.lCoord.map (algebraMap E _) * ((S'.frame.2 : Matrix n' n' 𝔸ᶠ[E]) *
+      (((A.adelicLevi (u, g) : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) :
+        Matrix n' n' _)) =
+      (u.2 : Matrix p p _)ᴴ * (A.lCoord.map (algebraMap E _) * (S'.frame.2 : Matrix n' n' _)) := by
+    rw [← Matrix.mul_assoc, ← finiteSplitting_lCoord, adelicLevi_snd,
+      A.finiteSplitting.lCoord_mul_inv_of_mul_k _ u.2 (A.finiteSplitting.levi_mul_k
+        (u.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+          (adelicUnitaryGroup.finitePart E s g))),
+      finiteSplitting_lCoord]
+  rw [homTarget_lVec, homTarget_lVec, adelicUnitaryGroup.onHom_smul_adelicUncurry]
+  congr 1
+  -- `(v⁻¹)* v* = 1` and `(u⁻¹)* u* = 1` in each component.
+  refine Prod.ext ?_ ?_ <;>
+    simp only [Matrix.mul_assoc, hl₁, hl₂, hc₁, hc₂] <;>
+    simp only [Matrix.coe_units_inv, conjTranspose_nonsing_inv, det_conjTranspose, isUnit_star,
+      isUnits_det_units, nonsing_inv_mul_cancel_left]
 
 end PlaneVectors
 

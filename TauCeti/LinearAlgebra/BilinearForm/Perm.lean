@@ -77,8 +77,9 @@ theorem exists_eq_mul_sum_mul_of_forall_comp_perm (B : LinearMap.BilinForm K (ι
       subst hσi hσj
       exact hg σ i₀ j₀
     exact ⟨B (f i₀) (f i₀) - B (f i₀) (f j₀), fun u hu' v hv' ↦ by
-      rw [hexp u v hu' hv', sum_sum_mul_mul_eq_sub_mul_sum
-        ((mem_singleParityCheckCode K ι).1 hv') hdiag hoff]⟩
+      rw [hexp u v hu' hv', Finset.univ.sum_sum_mul_mul_eq_sum_mul_sub
+        ((mem_singleParityCheckCode K ι).1 hv') (fun i _ ↦ hdiag i) (fun i _ j _ ↦ hoff i j),
+        mul_comm]⟩
   · -- With at most one coordinate, a vector of coordinate sum `0` is `0`.
     refine ⟨0, fun u hu' v _ ↦ ?_⟩
     have : Subsingleton ι := ⟨fun i j ↦ by_contra fun h ↦ hne ⟨i, j, h⟩⟩
