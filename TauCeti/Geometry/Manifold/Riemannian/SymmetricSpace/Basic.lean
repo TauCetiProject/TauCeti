@@ -119,6 +119,16 @@ theorem RiemannianIsometry.IsSymmetryAt.mul_self {Φ : Isom I M} {p : M} (hΦ : 
     Φ * Φ = 1 :=
   RiemannianIsometry.ext fun x ↦ by simpa using hΦ.involutive x
 
+/-- A symmetry is its own inverse in the isometry group. -/
+theorem RiemannianIsometry.IsSymmetryAt.inv_eq {Φ : Isom I M} {p : M} (hΦ : Φ.IsSymmetryAt p) :
+    Φ⁻¹ = Φ :=
+  inv_eq_of_mul_eq_one_right hΦ.mul_self
+
+/-- A symmetry is its own inverse isometry. -/
+theorem RiemannianIsometry.IsSymmetryAt.symm_eq {Φ : Isom I M} {p : M} (hΦ : Φ.IsSymmetryAt p) :
+    Φ.symm = Φ :=
+  hΦ.inv_eq
+
 section GeodesicSymmetry
 
 variable [IsRiemannianSymmetricSpace I M]
@@ -139,7 +149,18 @@ theorem geodesicSymmetry_geodesicSymmetry (p x : M) :
 theorem geodesicSymmetry_mul_self (p : M) : geodesicSymmetry I p * geodesicSymmetry I p = 1 :=
   (isSymmetryAt_geodesicSymmetry p).mul_self
 
+/-- The geodesic symmetry at `p` is its own inverse in the isometry group. -/
+@[simp]
+theorem geodesicSymmetry_inv (p : M) : (geodesicSymmetry I p)⁻¹ = geodesicSymmetry I p :=
+  (isSymmetryAt_geodesicSymmetry p).inv_eq
+
+/-- The geodesic symmetry at `p` is its own inverse isometry. -/
+@[simp]
+theorem geodesicSymmetry_symm (p : M) : (geodesicSymmetry I p).symm = geodesicSymmetry I p :=
+  (isSymmetryAt_geodesicSymmetry p).symm_eq
+
 /-- The geodesic symmetry at `p` has differential `-1` at `p`. -/
+@[simp]
 theorem mfderiv_geodesicSymmetry_apply (p : M) (v : TangentSpace I p) :
     mfderiv I I (geodesicSymmetry I p) p v = (-v : TangentSpace I p) :=
   (isSymmetryAt_geodesicSymmetry p).mfderiv_apply v

@@ -62,8 +62,8 @@ theorem isSymmetryAt_pointReflection (p : F) :
         AffineIsometryEquiv.pointReflection_apply, vsub_eq_sub, vadd_eq_add]
       abel
     rw [h, mfderiv_eq_fderiv, fderiv_const_sub, fderiv_fun_id]
-    -- The left side is `-id` conjugated by the identifications `NormedSpace.fromTangentSpace` of the
-    -- tangent spaces with `F`, which are the identity by definition.
+    -- The left side is `-id` conjugated by the identifications `NormedSpace.fromTangentSpace` of
+    -- the tangent spaces with `F`, which are the identity by definition.
     rfl
 
 /-- **Euclidean space is a Riemannian symmetric space.** -/
