@@ -19,13 +19,14 @@ We also record left/right cancellation of global-section maps of an isomorphism
 (`iso_inv_c_app_top_comp_hom`, `iso_hom_c_app_top_comp_inv`) and stalk locality inherited from a
 factorization (`isLocalHom_stalkMap_of_comp_eq`). The range on points of a composite is the image
 of the range of the first morphism (`range_comp_base`), so it lies in the range of the second one
-(`range_comp_base_subset`). Descent along quotient maps is in
+(`range_comp_base_subset`). The points of `X` sent into an open subset by a composite are described
+through the factors (`range_base_subset_map_iff`, `base_mem_iff_of_comp_eq`). Descent along quotient maps is in
 `TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
 -/
 
 public section
 
-open CategoryTheory Opposite
+open CategoryTheory Opposite TopologicalSpace
 
 namespace AlgebraicGeometry
 
@@ -43,6 +44,20 @@ theorem range_comp_base_subset {X Y Z : LocallyRingedSpace} (f : X ⟶ Y) (g : Y
     Set.range (f ≫ g).base ⊆ Set.range g.base := by
   rw [range_comp_base]
   exact Set.image_subset_range _ _
+
+/-- The range on points of `f` lies in the preimage under `g` of an open subset `W` exactly when
+the range of `f ≫ g` lies in `W`. -/
+theorem range_base_subset_map_iff {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z}
+    {W : Opens Z} :
+    Set.range f.base ⊆ ((Opens.map g.base).obj W : Set Y) ↔
+      Set.range (f ≫ g).base ⊆ (W : Set Z) := by
+  rw [range_comp_base, Opens.map_coe, Set.image_subset_iff]
+
+/-- If `f ≫ g = h`, then `g` sends the image of a point under `f` into `W` exactly when `h` sends
+the point into `W`. -/
+theorem base_mem_iff_of_comp_eq {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (e : f ≫ g = h) {W : Opens Z} {x : X} : g.base (f.base x) ∈ W ↔ h.base x ∈ W := by
+  rw [← e, comp_base, ConcreteCategory.comp_apply]
 
 /-- **A morphism of locally ringed spaces which is surjective on points and a monomorphism on
 sections is an epimorphism.** -/
