@@ -51,7 +51,8 @@ lemma ι_mapBifunctorShift₁Iso_hom_f_add (p q i : ℤ) (h : p + q = i) :
 identification of the shift by `0` with the identity functor. -/
 lemma mapBifunctorShift₁Iso_zero_hom :
     (mapBifunctorShift₁Iso K L F 0).hom =
-      mapBifunctorMap (L₁ := K) ((shiftFunctorZero (CochainComplex C₁ ℤ) ℤ).hom.app K) (𝟙 L) F (.up ℤ) ≫
+      mapBifunctorMap (L₁ := K) ((shiftFunctorZero (CochainComplex C₁ ℤ) ℤ).hom.app K) (𝟙 L) F
+          (.up ℤ) ≫
         (shiftFunctorZero (CochainComplex D ℤ) ℤ).inv.app (mapBifunctor K L F) := by
   ext i p q h
   simp [ι_mapBifunctorShift₁Iso_hom_f K L F 0 p q i h p i (by lia) (by lia),
@@ -66,7 +67,8 @@ lemma mapBifunctorShift₂Iso_zero_hom {C₁ C₂ D : Type*} [Category* C₁] [C
     (K : CochainComplex C₁ ℤ) (L : CochainComplex C₂ ℤ) (F : C₁ ⥤ C₂ ⥤ D)
     [F.PreservesZeroMorphisms] [∀ X₁ : C₁, (F.obj X₁).Additive] [HasMapBifunctor K L F] :
     (mapBifunctorShift₂Iso K L F 0).hom =
-      mapBifunctorMap (L₂ := L) (𝟙 K) ((shiftFunctorZero (CochainComplex C₂ ℤ) ℤ).hom.app L) F (.up ℤ) ≫
+      mapBifunctorMap (L₂ := L) (𝟙 K) ((shiftFunctorZero (CochainComplex C₂ ℤ) ℤ).hom.app L) F
+          (.up ℤ) ≫
         (shiftFunctorZero (CochainComplex D ℤ) ℤ).inv.app (mapBifunctor K L F) := by
   ext i p q h
   simp [ι_mapBifunctorShift₂Iso_hom_f K L F 0 p q i h q i (by lia) (by lia),
