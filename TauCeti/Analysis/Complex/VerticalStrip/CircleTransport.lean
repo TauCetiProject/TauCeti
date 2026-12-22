@@ -68,6 +68,18 @@ def stripBoundaryToDisk (θ : ℝ) (h₀ h₁ : ℝ → ℝ) (w : ℂ) : ℝ :=
   else if halfPlaneCoord θ w < 0 then h₁ (-Real.log (halfPlaneCoord θ w) / π)
   else max (⨆ t, h₀ t) (⨆ t, h₁ t)
 
+private theorem stripBoundaryToDisk_of_pos {w : ℂ} (hw : 0 < halfPlaneCoord θ w) :
+    stripBoundaryToDisk θ h₀ h₁ w = h₀ (-Real.log (halfPlaneCoord θ w) / π) := by
+  rw [stripBoundaryToDisk, ite_eq_left hw]
+
+private theorem stripBoundaryToDisk_of_neg {w : ℂ} (hw : halfPlaneCoord θ w < 0) :
+    stripBoundaryToDisk θ h₀ h₁ w = h₁ (-Real.log (halfPlaneCoord θ w) / π) := by
+  rw [stripBoundaryToDisk, ite_eq_right (lt_asymm hw), ite_eq_left hw]
+
+private theorem stripBoundaryToDisk_of_eq_zero {w : ℂ} (hw : halfPlaneCoord θ w = 0) :
+    stripBoundaryToDisk θ h₀ h₁ w = max (⨆ t, h₀ t) (⨆ t, h₁ t) := by
+  rw [stripBoundaryToDisk, ite_eq_right hw.not_gt, ite_eq_right hw.not_lt]
+
 private theorem halfPlaneCoord_stripToDisk (hθ : θ ∈ Ioo 0 1) {z : ℂ}
     (hz : z ∈ verticalClosedStrip 0 1) :
     halfPlaneCoord θ (stripToDisk θ z) = (exp (π * I * z)).re := by
@@ -81,12 +93,10 @@ theorem stripBoundaryToDisk_stripToDisk_mul_I (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     rw [ofReal_exp]
     congr 1
     push_cast
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination (↑π * ↑t) * I_sq
   have hx : halfPlaneCoord θ (stripToDisk θ (t * I)) = Real.exp (-(π * t)) := by
     rw [halfPlaneCoord_stripToDisk hθ (by simp [mem_verticalClosedStrip_iff]), hexp, ofReal_re]
-  rw [stripBoundaryToDisk, hx, ite_eq_left (Real.exp_pos _), Real.log_exp, neg_neg,
+  rw [stripBoundaryToDisk_of_pos (hx ▸ Real.exp_pos _), hx, Real.log_exp, neg_neg,
     mul_div_cancel_left₀ t Real.pi_ne_zero]
 
 /-- On the line `re z = 1`, the transported function takes the value of `h₁`. -/
@@ -97,15 +107,13 @@ theorem stripBoundaryToDisk_stripToDisk_one_add_mul_I (hθ : θ ∈ Ioo 0 1) (t 
     rw [mul_add, mul_one, exp_add, exp_pi_mul_I, ofReal_exp, neg_one_mul]
     congr 2
     push_cast
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination (↑π * ↑t) * I_sq
   have hx : halfPlaneCoord θ (stripToDisk θ (1 + t * I)) = -Real.exp (-(π * t)) := by
     rw [halfPlaneCoord_stripToDisk hθ (by simp [mem_verticalClosedStrip_iff]), hexp, neg_re,
       ofReal_re]
   have hneg : -Real.exp (-(π * t)) < 0 := neg_lt_zero.2 (Real.exp_pos _)
-  rw [stripBoundaryToDisk, hx, ite_eq_right (lt_asymm hneg), ite_eq_left hneg,
-    Real.log_neg_eq_log, Real.log_exp, neg_neg, mul_div_cancel_left₀ t Real.pi_ne_zero]
+  rw [stripBoundaryToDisk_of_neg (hx ▸ hneg), hx, Real.log_neg_eq_log, Real.log_exp, neg_neg,
+    mul_div_cancel_left₀ t Real.pi_ne_zero]
 
 /-- At the point `1` of the circle, the transported function takes the value
 `max (⨆ t, h₀ t) (⨆ t, h₁ t)`. -/
@@ -120,19 +128,19 @@ theorem stripBoundaryToDisk_one :
 theorem stripBoundaryToDisk_exp_two_pi_mul_I_mul :
     stripBoundaryToDisk θ h₀ h₁ (exp (2 * π * I * θ)) = max (⨆ t, h₀ t) (⨆ t, h₁ t) := by
   have h0 : exp (π * I * θ) - conj (exp (π * I * θ)) * exp (2 * π * I * θ) = 0 := by
-    rw [← exp_conj, ← exp_add, map_mul, map_mul, conj_ofReal, conj_ofReal, conj_I]
-    ring_nf
+    rw [← exp_conj, ← exp_add, map_mul, map_mul, conj_ofReal, conj_ofReal, conj_I, sub_eq_zero]
+    congr 1
+    ring
   simp [stripBoundaryToDisk, halfPlaneCoord, h0]
 
 /-- If `h₀` and `h₁` are bounded above, so is the transported function, by
 `max (⨆ t, h₀ t) (⨆ t, h₁ t)`. -/
 theorem stripBoundaryToDisk_le (hb₀ : BddAbove (range h₀)) (hb₁ : BddAbove (range h₁)) (w : ℂ) :
     stripBoundaryToDisk θ h₀ h₁ w ≤ max (⨆ t, h₀ t) (⨆ t, h₁ t) := by
-  unfold stripBoundaryToDisk
-  split_ifs
-  · exact le_max_of_le_left (le_ciSup hb₀ _)
-  · exact le_max_of_le_right (le_ciSup hb₁ _)
-  · exact le_rfl
+  rcases lt_trichotomy 0 (halfPlaneCoord θ w) with hx | hx | hx
+  · exact (stripBoundaryToDisk_of_pos hx).trans_le (le_max_of_le_left (le_ciSup hb₀ _))
+  · exact (stripBoundaryToDisk_of_eq_zero hx.symm).le
+  · exact (stripBoundaryToDisk_of_neg hx).trans_le (le_max_of_le_right (le_ciSup hb₁ _))
 
 /-- Upper semicontinuous functions `h₀` and `h₁` that are bounded above transport to an upper
 semicontinuous function on `ℂ`. Away from the two separating points the transported function is
@@ -160,16 +168,14 @@ theorem upperSemicontinuous_stripBoundaryToDisk (hc₀ : UpperSemicontinuous h�
       hev] with v hv hv'
     rwa [hv']
   rcases lt_trichotomy 0 (halfPlaneCoord θ w) with hx | hx | hx
-  · refine hloc hc₀ hx.ne' (ite_eq_left hx) ?_
+  · refine hloc hc₀ hx.ne' (stripBoundaryToDisk_of_pos hx) ?_
     filter_upwards [(hc hx.ne').eventually (lt_mem_nhds hx)] with v hv
-    exact ite_eq_left hv
+    exact stripBoundaryToDisk_of_pos hv
   · -- At a separating point the function takes its largest value.
-    rw [stripBoundaryToDisk, ite_eq_right (fun h ↦ h.ne hx),
-      ite_eq_right (fun h ↦ h.ne hx.symm)] at hy
+    rw [stripBoundaryToDisk_of_eq_zero hx.symm] at hy
     exact Eventually.of_forall fun v ↦ (stripBoundaryToDisk_le hb₀ hb₁ v).trans_lt hy
-  · refine hloc hc₁ hx.ne
-      (by rw [stripBoundaryToDisk, ite_eq_right (lt_asymm hx), ite_eq_left hx]) ?_
+  · refine hloc hc₁ hx.ne (stripBoundaryToDisk_of_neg hx) ?_
     filter_upwards [(hc hx.ne).eventually (gt_mem_nhds hx)] with v hv
-    rw [stripBoundaryToDisk, ite_eq_right (lt_asymm hv), ite_eq_left hv]
+    exact stripBoundaryToDisk_of_neg hv
 
 end TauCeti.Complex.HadamardThreeLines

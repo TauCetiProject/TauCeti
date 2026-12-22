@@ -34,8 +34,9 @@ points where the lines meet at infinity. This file allows *upper semicontinuous*
   Lean's convention `log 0 = 0` when `ε = 0`).
 
 Since the average over the circle is the harmonic measure of the strip seen from `θ`, the last
-bound is the logarithmic estimate `log ‖u‖_θ ≤ ∫ log (‖gⱼ‖ + ε) dω_θ` against the harmonic
-measure `ω_θ` of the two boundary lines. This is the input for comparing the complex
+bound is the estimate `‖u‖_θ ≤ exp ∫ log (‖gⱼ‖ + ε) dω_θ` against the harmonic measure `ω_θ` of
+the two boundary lines, which for `u ≠ 0` is the logarithmic estimate
+`log ‖u‖_θ ≤ ∫ log (‖gⱼ‖ + ε) dω_θ`. This is the input for comparing the complex
 interpolation space of a couple of finite `ℓ^q` sums with the `ℓ^q` sum of the interpolation
 spaces, and, through Hölder's inequality, for bounding the interpolation norm by `L^q` norms of
 the boundary traces.
@@ -130,10 +131,11 @@ theorem norm_le_exp_circleAverage_stripBoundaryToDisk (hθ : θ ∈ Ioo 0 1)
     (fun t ↦ by rw [stripBoundaryToDisk_stripToDisk_one_add_mul_I hθ]; exact hg₁ t)
 
 /-- **Logarithmic boundary bound.** Let `0 < θ < 1` and let `F` be a bounded-boundary strip
-function with traces `g` and `F θ = u`. For `ε ≥ 0`, `log ‖u‖_θ` is at most the average over the
-unit circle of the regularized logarithms `log (‖g₀ t‖ + ε)` and `log (‖g₁ t‖ + ε)` of the boundary
-norms, transported to the circle along `stripToDisk θ`. At `ε = 0` a zero of a boundary trace
-contributes `log 0 = 0`. -/
+function with traces `g` and `F θ = u`. For `ε ≥ 0`, `‖u‖_θ` is at most `exp` of the average over
+the unit circle of the regularized logarithms `log (‖g₀ t‖ + ε)` and `log (‖g₁ t‖ + ε)` of the
+boundary norms, transported to the circle along `stripToDisk θ`; for `u ≠ 0` this says that
+`log ‖u‖_θ` is at most that average. At `ε = 0` a zero of a boundary trace contributes
+`log 0 = 0`. -/
 theorem norm_le_exp_circleAverage_log_add (hθ : θ ∈ Ioo 0 1)
     {u : C.ComplexMethodSpace θ} {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)}
     (hF : C.IsBoundedStripFunction F g) (hu : toSum u = F θ) {ε : ℝ} (hε : 0 ≤ ε) :

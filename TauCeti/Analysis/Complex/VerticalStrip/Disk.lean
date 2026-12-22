@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Hadamard
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Log
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
@@ -90,18 +91,17 @@ theorem exp_pi_mul_I_mul_sub_conj_ne_zero (hθ : θ ∈ Ioo 0 1)
 theorem div_one_sub_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalClosedStrip 0 1) :
     (exp (π * I * θ) - conj (exp (π * I * θ)) * stripToDisk θ z) / (1 - stripToDisk θ z) =
       exp (π * I * z) := by
-  have hden := exp_pi_mul_I_mul_sub_conj_ne_zero hθ hz
-  have ha : exp (π * I * θ) - conj (exp (π * I * θ)) ≠ 0 := by
-    rw [sub_conj]
-    exact mul_ne_zero (ofReal_ne_zero.2 (by linarith [exp_pi_mul_I_mul_ofReal_im_pos hθ]))
-      I_ne_zero
-  have h1 : 1 - (exp (π * I * z) - exp (π * I * θ)) /
-      (exp (π * I * z) - conj (exp (π * I * θ))) ≠ 0 := by
-    rw [one_sub_div hden, sub_sub_sub_cancel_left]
-    exact div_ne_zero ha hden
-  rw [stripToDisk_def, div_eq_iff h1]
-  field_simp
-  ring
+  have hpos := exp_pi_mul_I_mul_ofReal_im_pos hθ
+  have h := TauCeti.moebius_inv_moebius (a := (1 : ℂ)) (b := -exp (π * I * θ)) (c := 1)
+      (d := -conj (exp (π * I * θ)))
+      (by
+        convert TauCeti.sub_conj_ne_zero_of_im_nonneg hpos.le hpos using 1
+        ring)
+      (by simpa only [one_mul, sub_eq_add_neg] using exp_pi_mul_I_mul_sub_conj_ne_zero hθ hz)
+  simp only [one_mul, ← sub_eq_add_neg] at h
+  rw [stripToDisk_def]
+  convert h using 1
+  congr 1 <;> ring
 
 /-- `stripToDisk θ` is holomorphic at every point of the closed strip. -/
 theorem differentiableAt_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalClosedStrip 0 1) :
