@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Adjoint.Complexification
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 import TauCeti.Geometry.Lie.EnvelopingAlgebra.Center
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -62,7 +62,7 @@ theorem map_centralAction_of_mem_connectedComponent (M : GKModule ((complexAd I 
       UniversalEnvelopingAlgebra.centralAction ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) V z (M.ρ g v) :=
   M.map_centralAction_of_map_eq (by
     rw [toLieHom_comp]
-    exact map_complexAd_eq_self_of_mem_center hg z.property) v
+    exact map_complexAd_eq_self_of_mem_connectedComponent_of_mem_center hg z.property) v
 
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when `K` maps to
 the identity component of `G`. -/
