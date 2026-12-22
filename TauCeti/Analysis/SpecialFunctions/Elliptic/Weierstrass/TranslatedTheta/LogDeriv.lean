@@ -179,10 +179,9 @@ theorem derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta {B : Ty
         (-PowerSeries.logOf ((TauCeti.taylorSeries (L.translatedTheta t) 0).map ι))) =
       PowerSeries.C (ι (℘[L] t + L.sigmaCorrection)) +
         (TauCeti.taylorSeries (L.translatedX t) 0).map ι := by
-  have h₁ := L.constantCoeff_map_taylorSeries_translatedTheta ht (RingHom.id ℂ)
-  rw [PowerSeries.map_id, id_eq] at h₁
-  rw [← PowerSeries.map_logOf ι h₁, ← map_neg, PowerSeries.derivative_map,
-    PowerSeries.derivative_map, L.derivative_derivative_neg_logOf_taylorSeries_translatedTheta ht,
+  rw [← PowerSeries.map_logOf ι (L.constantCoeff_taylorSeries_translatedTheta ht), ← map_neg,
+    PowerSeries.derivative_map, PowerSeries.derivative_map,
+    L.derivative_derivative_neg_logOf_taylorSeries_translatedTheta ht,
     map_add, PowerSeries.map_C]
 
 end PeriodPair
