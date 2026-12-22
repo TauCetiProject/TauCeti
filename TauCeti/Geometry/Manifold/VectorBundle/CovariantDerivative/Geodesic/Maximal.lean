@@ -1,0 +1,457 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Regularity
+public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Topology.FiberBundle.Separation
+import TauCeti.Topology.Order.Interval.Basic
+
+/-!
+# Maximal geodesics and the geodesic flow of a connection
+
+Let `∇` be a connection on the tangent bundle of a manifold `M`. The maximal geodesic of `∇` with
+initial point `p` and initial velocity `v` is the projection to `M` of the maximal integral curve
+of the geodesic spray `CovariantDerivative.geodesicSpray` through `(p, v)`, and its interval of
+definition is the maximal interval of that integral curve. Both definitions make sense for every
+connection. For a `C¹` connection on a Hausdorff manifold without boundary the curve is a geodesic
+on its interval, and every geodesic with the same initial data is a restriction of it.
+
+The geodesics assemble into a flow on `TM`. Its domain is open in `TM × ℝ`, it is `C^n` for a `C^n`
+connection with `1 ≤ n ≤ ∞`, and it satisfies the flow law on its domain. Since the geodesic
+equation is homogeneous, rescaling the initial velocity rescales time:
+`γ_{c v}(t) = γ_v (c t)` for all real `c` and `t`.
+
+No metric appears, so the results apply to the Levi-Civita connection of a pseudo-Riemannian metric
+of any signature, through the instance `ContMDiffCovariantDerivative` provided by
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.contMDiffCovariantDerivative`.
+
+## Main definitions
+
+* `CovariantDerivative.geodesicInterval`: the maximal interval of definition of the geodesic with
+  given initial data.
+* `CovariantDerivative.maximalGeodesic`: **the maximal geodesic** with given initial data, with
+  junk value the initial point outside its interval.
+
+## Main results
+
+* `CovariantDerivative.IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq`: **uniqueness of
+  geodesics** on a preconnected parameter set, whose endpoints may belong to it.
+* `CovariantDerivative.isGeodesicOn_maximalGeodesic` and
+  `CovariantDerivative.IsGeodesicOn.eqOn_maximalGeodesic`: the maximal geodesic is a geodesic and
+  extends every geodesic with the same initial data.
+* `CovariantDerivative.mem_geodesicInterval_iff`: the maximal interval is the union of the open
+  intervals on which there is a geodesic with the given initial data.
+* `CovariantDerivative.isOpen_setOf_mem_geodesicInterval` and
+  `CovariantDerivative.contMDiffOn_maximalGeodesic`: **the geodesic flow** has open domain and is
+  `C^n` there.
+* `CovariantDerivative.maximalGeodesic_add`: the flow law.
+* `CovariantDerivative.mem_geodesicInterval_smul_iff` and
+  `CovariantDerivative.maximalGeodesic_smul`: **the rescaling law.**
+
+## References
+
+* S. Kobayashi, K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Wiley, 1963, Ch. III.
+* B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press, 1983,
+  Ch. 3.
+-/
+
+public section
+
+open Bundle Module Set
+open TauCeti TauCeti.Manifold
+open scoped ContDiff Manifold Topology
+
+noncomputable section
+
+namespace CovariantDerivative
+
+variable
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+section Definitions
+
+variable [IsManifold I 2 M] (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
+
+/-- **The maximal interval of a geodesic**: the maximal interval of definition of the integral
+curve of the geodesic spray of `cov` through `(p, v)`. For a `C¹` connection on a Hausdorff manifold
+without boundary it is the union of the open intervals around `0` carrying a geodesic with initial
+point `p` and initial velocity `v`; see `CovariantDerivative.mem_geodesicInterval_iff`. -/
+protected def geodesicInterval (p : M) (v : TangentSpace I p) : Set ℝ :=
+  maximalIntegralCurveInterval cov.geodesicSpray (TotalSpace.mk' E p v)
+
+/-- **The maximal geodesic** of the connection `cov` with initial point `p` and initial velocity
+`v`: the projection to `M` of the maximal integral curve of the geodesic spray through `(p, v)`.
+Outside `CovariantDerivative.geodesicInterval cov p v` it takes the junk value `p`. -/
+protected def maximalGeodesic (p : M) (v : TangentSpace I p) (t : ℝ) : M :=
+  (maximalIntegralCurve cov.geodesicSpray (TotalSpace.mk' E p v) t).proj
+
+/-- The maximal interval of a geodesic is that of the integral curve of the spray. -/
+theorem geodesicInterval_def (p : M) (v : TangentSpace I p) :
+    cov.geodesicInterval p v =
+      maximalIntegralCurveInterval cov.geodesicSpray (TotalSpace.mk' E p v) :=
+  (rfl)
+
+/-- The maximal geodesic is the projection of the maximal integral curve of the spray. -/
+protected theorem maximalGeodesic_def (p : M) (v : TangentSpace I p) (t : ℝ) :
+    cov.maximalGeodesic p v t =
+      (maximalIntegralCurve cov.geodesicSpray (TotalSpace.mk' E p v) t).proj :=
+  (rfl)
+
+/-- The maximal interval of a geodesic is open. -/
+protected theorem isOpen_geodesicInterval (p : M) (v : TangentSpace I p) :
+    IsOpen (cov.geodesicInterval p v) :=
+  isOpen_maximalIntegralCurveInterval
+
+/-- The maximal interval of a geodesic is order-connected. -/
+protected theorem ordConnected_geodesicInterval (p : M) (v : TangentSpace I p) :
+    (cov.geodesicInterval p v).OrdConnected :=
+  ordConnected_maximalIntegralCurveInterval
+
+/-- The maximal interval of a geodesic is preconnected. -/
+protected theorem isPreconnected_geodesicInterval (p : M) (v : TangentSpace I p) :
+    IsPreconnected (cov.geodesicInterval p v) :=
+  isPreconnected_maximalIntegralCurveInterval
+
+/-- Outside its interval of definition the maximal geodesic takes its initial point as junk
+value. -/
+@[simp]
+theorem maximalGeodesic_of_notMem {p : M} {v : TangentSpace I p} {t : ℝ}
+    (ht : t ∉ cov.geodesicInterval p v) : cov.maximalGeodesic p v t = p := by
+  rw [CovariantDerivative.maximalGeodesic_def, maximalIntegralCurve_eq_of_not_mem ht]
+
+/-- The maximal geodesic starts at its initial point. -/
+@[simp]
+protected theorem maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
+    cov.maximalGeodesic p v 0 = p := by
+  rw [CovariantDerivative.maximalGeodesic_def, maximalIntegralCurve_zero]
+
+end Definitions
+
+section Extension
+
+variable [IsManifold I 2 M] {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+  {γ : ℝ → M} {s : Set ℝ} {a b : ℝ} {p : M} {v : TangentSpace I p}
+
+omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
+/-- On a neighbourhood of a parameter, the velocity lift within the neighbourhood is the
+unrestricted one. -/
+private theorem curveVelocityLiftWithin_of_mem_nhds {t : ℝ} (hs : s ∈ 𝓝 t) :
+    curveVelocityLiftWithin I γ s t = curveVelocityLift I γ t := by
+  rw [curveVelocityLiftWithin_apply, curveVelocityLift_apply, curveVelocityWithin_of_mem_nhds hs]
+
+/-- The velocity lift of a geodesic on an open interval, as an integral curve of the spray with the
+prescribed initial value. -/
+private theorem IsGeodesicOn.isMIntegralCurveOn_and_eq (hγ : cov.IsGeodesicOn γ (Ioo a b))
+    (h0 : (0 : ℝ) ∈ Ioo a b) (hv : curveVelocityLift I γ 0 = TotalSpace.mk' E p v) :
+    IsMIntegralCurveOn (curveVelocityLiftWithin I γ (Ioo a b)) cov.geodesicSpray (Ioo a b) ∧
+      curveVelocityLiftWithin I γ (Ioo a b) 0 = TotalSpace.mk' E p v :=
+  ⟨(cov.isMIntegralCurveOn_curveVelocityLiftWithin_iff hγ.uniqueDiffOn hγ.contMDiffOn).2 hγ,
+    (curveVelocityLiftWithin_of_mem_nhds (isOpen_Ioo.mem_nhds h0)).trans hv⟩
+
+/-- An open interval around `0` carrying a geodesic with initial data `(p, v)` is contained in the
+maximal interval. -/
+theorem IsGeodesicOn.subset_geodesicInterval (hγ : cov.IsGeodesicOn γ (Ioo a b))
+    (h0 : (0 : ℝ) ∈ Ioo a b) (hv : curveVelocityLift I γ 0 = TotalSpace.mk' E p v) :
+    Ioo a b ⊆ cov.geodesicInterval p v :=
+  have h := hγ.isMIntegralCurveOn_and_eq h0 hv
+  h.1.subset_maximalIntegralCurveInterval h0 h.2
+
+/-- A geodesic defined for all time has all of `ℝ` as its maximal interval. -/
+theorem IsGeodesicOn.geodesicInterval_eq_univ (hγ : cov.IsGeodesicOn γ univ)
+    (hv : curveVelocityLift I γ 0 = TotalSpace.mk' E p v) : cov.geodesicInterval p v = univ := by
+  refine eq_univ_of_forall fun t ↦ ?_
+  have hc : (0 : ℝ) < |t| + 1 := by positivity
+  exact (hγ.mono (uniqueDiffOn_Ioo _ _) (subset_univ _)).subset_geodesicInterval
+    ⟨neg_lt_zero.2 hc, hc⟩ hv (abs_lt.1 (lt_add_one |t|))
+
+omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
+/-- The velocity lift of a constant curve is the zero vector at its value. -/
+private theorem curveVelocityLift_const (p : M) :
+    curveVelocityLift I (fun _ : ℝ ↦ p) 0 = TotalSpace.mk' E p (0 : TangentSpace I p) := by
+  rw [curveVelocityLift_apply, curveVelocity_const]
+
+variable (cov) in
+/-- The geodesic with zero initial velocity is defined for all time. -/
+@[simp]
+protected theorem geodesicInterval_zero (p : M) :
+    cov.geodesicInterval p (0 : TangentSpace I p) = univ :=
+  (cov.isGeodesicOn_const uniqueDiffOn_univ p).geodesicInterval_eq_univ (curveVelocityLift_const p)
+
+end Extension
+
+variable [T2Space M] [IsManifold I ∞ M]
+
+section Uniqueness
+
+variable {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+  [ContMDiffCovariantDerivative cov 1] {γ δ : ℝ → M} {s : Set ℝ} {a b : ℝ}
+  {p : M} {v : TangentSpace I p}
+
+/-- Two geodesics of a `C¹` connection on a preconnected parameter set, with the same position and
+velocity at one parameter, have the same position and velocity at every parameter. -/
+theorem IsGeodesicOn.eqOn_curveVelocityLiftWithin
+    (hγ : cov.IsGeodesicOn γ s) (hδ : cov.IsGeodesicOn δ s) (hs : IsPreconnected s) (ha : a ∈ s)
+    (h : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) :
+    EqOn (curveVelocityLiftWithin I γ s) (curveVelocityLiftWithin I δ s) s := by
+  have hγ' := (cov.isMIntegralCurveOn_curveVelocityLiftWithin_iff
+    hγ.uniqueDiffOn hγ.contMDiffOn).2 hγ
+  have hδ' := (cov.isMIntegralCurveOn_curveVelocityLiftWithin_iff
+    hδ.uniqueDiffOn hδ.contMDiffOn).2 hδ
+  exact hγ'.eqOn_of_isPreconnected hδ' hs ha
+    (fun _ _ ↦ cov.contMDiff_geodesicSpray.contMDiffAt) h
+
+/-- **Uniqueness of geodesics.** Two geodesics of a `C¹` connection on a preconnected parameter set,
+with the same position and velocity at one parameter, agree. That parameter may be an endpoint of
+the parameter set. -/
+theorem IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq
+    (hγ : cov.IsGeodesicOn γ s) (hδ : cov.IsGeodesicOn δ s) (hs : IsPreconnected s) (ha : a ∈ s)
+    (h : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) : EqOn γ δ s :=
+  fun _ ht ↦ by
+    simpa only [curveVelocityLiftWithin_proj] using
+      congrArg TotalSpace.proj (hγ.eqOn_curveVelocityLiftWithin hδ hs ha h ht)
+
+variable [I.Boundaryless]
+
+/-- **The maximal geodesic extends every geodesic with the same initial data.** -/
+theorem IsGeodesicOn.eqOn_maximalGeodesic (hγ : cov.IsGeodesicOn γ (Ioo a b))
+    (h0 : (0 : ℝ) ∈ Ioo a b) (hv : curveVelocityLift I γ 0 = TotalSpace.mk' E p v) :
+    EqOn (cov.maximalGeodesic p v) γ (Ioo a b) := by
+  have h := hγ.isMIntegralCurveOn_and_eq h0 hv
+  intro t ht
+  rw [CovariantDerivative.maximalGeodesic_def,
+    h.1.eqOn_maximalIntegralCurve cov.contMDiff_geodesicSpray h0 h.2 ht,
+    curveVelocityLiftWithin_proj]
+
+/-- A geodesic defined for all time is the maximal geodesic with its initial data. -/
+theorem IsGeodesicOn.maximalGeodesic_eq (hγ : cov.IsGeodesicOn γ univ)
+    (hv : curveVelocityLift I γ 0 = TotalSpace.mk' E p v) : cov.maximalGeodesic p v = γ := by
+  funext t
+  have hc : (0 : ℝ) < |t| + 1 := by positivity
+  exact (hγ.mono (uniqueDiffOn_Ioo _ _) (subset_univ _)).eqOn_maximalGeodesic
+    ⟨neg_lt_zero.2 hc, hc⟩ hv (abs_lt.1 (lt_add_one |t|))
+
+end Uniqueness
+
+section Maximal
+
+variable [I.Boundaryless] (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
+  [ContMDiffCovariantDerivative cov 1] {p : M} {v : TangentSpace I p} {t u : ℝ}
+
+/-- The initial time belongs to the maximal interval of a geodesic. -/
+@[simp]
+protected theorem zero_mem_geodesicInterval (p : M) (v : TangentSpace I p) :
+    (0 : ℝ) ∈ cov.geodesicInterval p v :=
+  zero_mem_maximalIntegralCurveInterval cov.contMDiff_geodesicSpray.contMDiffAt
+
+/-- The maximal interval of a geodesic is a neighbourhood of the initial time. -/
+theorem geodesicInterval_mem_nhds (p : M) (v : TangentSpace I p) :
+    cov.geodesicInterval p v ∈ 𝓝 (0 : ℝ) :=
+  (cov.isOpen_geodesicInterval p v).mem_nhds (cov.zero_mem_geodesicInterval p v)
+
+/-- The maximal integral curve of the spray, on the maximal interval of the geodesic. -/
+private theorem isMIntegralCurveOn_geodesicInterval (p : M) (v : TangentSpace I p) :
+    IsMIntegralCurveOn (maximalIntegralCurve cov.geodesicSpray (TotalSpace.mk' E p v))
+      cov.geodesicSpray (cov.geodesicInterval p v) :=
+  isMIntegralCurveOn_maximalIntegralCurve cov.contMDiff_geodesicSpray
+
+/-- **The maximal geodesic is a geodesic** on its interval of definition. -/
+theorem isGeodesicOn_maximalGeodesic (p : M) (v : TangentSpace I p) :
+    cov.IsGeodesicOn (cov.maximalGeodesic p v) (cov.geodesicInterval p v) :=
+  isGeodesicOn_proj_of_isMIntegralCurveOn cov (cov.isOpen_geodesicInterval p v).uniqueDiffOn
+    (cov.isMIntegralCurveOn_geodesicInterval p v)
+
+/-- **The geodesic flow is the velocity of the maximal geodesics**: on the interval of definition,
+the maximal integral curve of the spray through `(p, v)` is the velocity lift of the maximal
+geodesic. -/
+protected theorem maximalIntegralCurve_geodesicSpray (ht : t ∈ cov.geodesicInterval p v) :
+    maximalIntegralCurve cov.geodesicSpray (TotalSpace.mk' E p v) t =
+      curveVelocityLift I (cov.maximalGeodesic p v) t := by
+  have hopen := cov.isOpen_geodesicInterval p v
+  rw [cov.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn (hopen.uniqueDiffOn t ht)
+    (cov.isMIntegralCurveOn_geodesicInterval p v) ht,
+    curveVelocityLiftWithin_of_mem_nhds (hopen.mem_nhds ht)]
+  rfl
+
+/-- The maximal geodesic has the prescribed initial position and velocity, as an equality in the
+tangent bundle. -/
+theorem curveVelocityLift_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
+    curveVelocityLift I (cov.maximalGeodesic p v) 0 = TotalSpace.mk' E p v := by
+  rw [← cov.maximalIntegralCurve_geodesicSpray (cov.zero_mem_geodesicInterval p v),
+    maximalIntegralCurve_zero]
+
+/-- The maximal geodesic has the prescribed initial velocity. -/
+@[simp]
+protected theorem curveVelocity_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
+    curveVelocity I (cov.maximalGeodesic p v) 0 = v := by
+  have h := cov.curveVelocityLift_maximalGeodesic_zero p v
+  rw [curveVelocityLift_apply] at h
+  exact eq_of_heq (TotalSpace.ext_iff.mp h).2
+
+/-- **The maximal interval is the union of the intervals of definition of geodesics**: a time lies
+in it exactly when some geodesic with initial data `(p, v)`, defined on an open interval around `0`,
+reaches that time. -/
+protected theorem mem_geodesicInterval_iff :
+    t ∈ cov.geodesicInterval p v ↔ ∃ (γ : ℝ → M) (a b : ℝ), cov.IsGeodesicOn γ (Ioo a b) ∧
+      (0 : ℝ) ∈ Ioo a b ∧ curveVelocityLift I γ 0 = TotalSpace.mk' E p v ∧ t ∈ Ioo a b := by
+  refine ⟨fun ht ↦ ?_, fun ⟨γ, a, b, hγ, h0, hv, ht⟩ ↦ hγ.subset_geodesicInterval h0 hv ht⟩
+  obtain ⟨a, b, hab, hsub⟩ := (cov.isOpen_geodesicInterval p v).exists_Ioo_subset_of_uIcc_subset
+    ((cov.ordConnected_geodesicInterval p v).uIcc_subset (cov.zero_mem_geodesicInterval p v) ht)
+  exact ⟨cov.maximalGeodesic p v, a, b,
+    (cov.isGeodesicOn_maximalGeodesic p v).mono (uniqueDiffOn_Ioo a b) hsub, hab left_mem_uIcc,
+    cov.curveVelocityLift_maximalGeodesic_zero p v, hab right_mem_uIcc⟩
+
+/-- **Existence of geodesics.** A `C¹` connection has a geodesic with any prescribed initial point
+and velocity, on a symmetric open interval around `0`. -/
+theorem exists_isGeodesicOn_Ioo (p : M) (v : TangentSpace I p) :
+    ∃ ε > (0 : ℝ), ∃ γ : ℝ → M, cov.IsGeodesicOn γ (Ioo (-ε) ε) ∧
+      curveVelocityLift I γ 0 = TotalSpace.mk' E p v := by
+  obtain ⟨ε, hε, hsub⟩ := Metric.mem_nhds_iff.1 (cov.geodesicInterval_mem_nhds p v)
+  rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hsub
+  exact ⟨ε, hε, cov.maximalGeodesic p v,
+    (cov.isGeodesicOn_maximalGeodesic p v).mono (uniqueDiffOn_Ioo _ _) hsub,
+    cov.curveVelocityLift_maximalGeodesic_zero p v⟩
+
+/-! ### Constant geodesics -/
+
+/-- The geodesic with zero initial velocity is constant. -/
+@[simp]
+protected theorem maximalGeodesic_zero_velocity (p : M) :
+    cov.maximalGeodesic p (0 : TangentSpace I p) = fun _ ↦ p :=
+  (cov.isGeodesicOn_const uniqueDiffOn_univ p).maximalGeodesic_eq (curveVelocityLift_const p)
+
+/-! ### The rescaling law -/
+
+/-- Rescaling time in a maximal geodesic: for every real `c`, the curve `t ↦ γ_v (c t)` is a
+geodesic with initial velocity `c v` on an open interval containing `0` and any time `t` for which
+`c t` lies in the interval of `γ_v`. -/
+private theorem exists_isGeodesicOn_comp_mul {c : ℝ} (ht : c * t ∈ cov.geodesicInterval p v) :
+    ∃ a b : ℝ, cov.IsGeodesicOn (cov.maximalGeodesic p v ∘ fun r ↦ c * r) (Ioo a b) ∧
+      (0 : ℝ) ∈ Ioo a b ∧ t ∈ Ioo a b ∧
+      curveVelocityLift I (cov.maximalGeodesic p v ∘ fun r ↦ c * r) 0 =
+        TotalSpace.mk' E p (c • v) := by
+  have hγ := cov.isGeodesicOn_maximalGeodesic p v
+  have hopen : IsOpen ((fun r : ℝ ↦ c * r) ⁻¹' cov.geodesicInterval p v) :=
+    (cov.isOpen_geodesicInterval p v).preimage (continuous_const_mul c)
+  have hsub : uIcc 0 t ⊆ (fun r : ℝ ↦ c * r) ⁻¹' cov.geodesicInterval p v := by
+    rw [← image_subset_iff, image_const_mul_uIcc, mul_zero]
+    exact (cov.ordConnected_geodesicInterval p v).uIcc_subset
+      (cov.zero_mem_geodesicInterval p v) ht
+  obtain ⟨a, b, hab, hmaps⟩ := hopen.exists_Ioo_subset_of_uIcc_subset hsub
+  refine ⟨a, b, ?_, hab left_mem_uIcc, hab right_mem_uIcc, ?_⟩
+  · simpa only [add_zero] using hγ.comp_affine c 0 (uniqueDiffOn_Ioo a b)
+      (fun r hr ↦ by simpa only [add_zero, mem_preimage] using hmaps hr)
+  · have hd : MDifferentiableAt 𝓘(ℝ, ℝ) I (cov.maximalGeodesic p v) (c * 0) := by
+      rw [mul_zero]
+      exact (hγ.mdifferentiableOn 0 (cov.zero_mem_geodesicInterval p v)).mdifferentiableAt
+        (cov.geodesicInterval_mem_nhds p v)
+    rw [curveVelocityLift_apply, curveVelocity_comp (hasDerivAt_const_mul c) hd,
+      Function.comp_apply, mul_zero]
+    -- Scaling the fibre by `c` is a map of the tangent bundle, applied here to the initial data.
+    have h := cov.curveVelocityLift_maximalGeodesic_zero p v
+    rw [curveVelocityLift_apply] at h
+    exact congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (c • z.snd)) h
+
+/-- **The rescaling law for the interval of definition**: for `c ≠ 0`, the geodesic with initial
+velocity `c v` is defined at time `t` exactly when the one with initial velocity `v` is defined at
+time `c t`. -/
+protected theorem mem_geodesicInterval_smul_iff {c : ℝ} (hc : c ≠ 0) :
+    t ∈ cov.geodesicInterval p (c • v) ↔ c * t ∈ cov.geodesicInterval p v := by
+  have key {w : TangentSpace I p} {d r : ℝ} (h : d * r ∈ cov.geodesicInterval p w) :
+      r ∈ cov.geodesicInterval p (d • w) := by
+    obtain ⟨a, b, hγ, h0, hr, hv⟩ := cov.exists_isGeodesicOn_comp_mul h
+    exact hγ.subset_geodesicInterval h0 hv hr
+  refine ⟨fun h ↦ ?_, key⟩
+  have h' := key (w := c • v) (d := c⁻¹) (r := c * t) (by rwa [inv_mul_cancel_left₀ hc])
+  rwa [inv_smul_smul₀ hc] at h'
+
+/-- **The rescaling law** `γ_{c v}(t) = γ_v (c t)`, for all real `c` and `t`. Where one side is
+outside its interval of definition so is the other, unless `c = 0`, and both take the junk value
+`p`. -/
+protected theorem maximalGeodesic_smul (p : M) (v : TangentSpace I p) (c t : ℝ) :
+    cov.maximalGeodesic p (c • v) t = cov.maximalGeodesic p v (c * t) := by
+  by_cases ht : c * t ∈ cov.geodesicInterval p v
+  · obtain ⟨a, b, hγ, h0, ht', hv⟩ := cov.exists_isGeodesicOn_comp_mul ht
+    exact hγ.eqOn_maximalGeodesic h0 hv ht'
+  · have hc : c ≠ 0 := by
+      rintro rfl
+      exact ht (by simp)
+    rw [cov.maximalGeodesic_of_notMem ht,
+      cov.maximalGeodesic_of_notMem (mt (cov.mem_geodesicInterval_smul_iff hc).1 ht)]
+
+/-! ### The flow law -/
+
+/-- **The maximal interval after restarting a geodesic**: starting from the position and velocity
+which the geodesic has at time `t` translates the maximal interval by `-t`. -/
+protected theorem mem_geodesicInterval_maximalGeodesic_iff (ht : t ∈ cov.geodesicInterval p v) :
+    u ∈ cov.geodesicInterval (cov.maximalGeodesic p v t)
+        (curveVelocity I (cov.maximalGeodesic p v) t) ↔ t + u ∈ cov.geodesicInterval p v := by
+  rw [geodesicInterval_def, ← curveVelocityLift_apply, ← cov.maximalIntegralCurve_geodesicSpray ht]
+  exact mem_maximalIntegralCurveInterval_maximalIntegralCurve_iff cov.contMDiff_geodesicSpray ht
+
+/-- **The flow law for geodesics**: following the geodesic for time `t`, and then the geodesic
+starting from the position and velocity reached there for time `u`, is following the first geodesic
+for time `t + u`. -/
+protected theorem maximalGeodesic_add (ht : t ∈ cov.geodesicInterval p v)
+    (htu : t + u ∈ cov.geodesicInterval p v) :
+    cov.maximalGeodesic p v (t + u) =
+      cov.maximalGeodesic (cov.maximalGeodesic p v t)
+        (curveVelocity I (cov.maximalGeodesic p v) t) u := by
+  rw [CovariantDerivative.maximalGeodesic_def,
+    maximalIntegralCurve_add cov.contMDiff_geodesicSpray ht htu,
+    cov.maximalIntegralCurve_geodesicSpray ht, curveVelocityLift_apply,
+    ← CovariantDerivative.maximalGeodesic_def]
+
+/-! ### Dependence on the initial data -/
+
+omit [T2Space M] [I.Boundaryless] [ContMDiffCovariantDerivative cov 1] in
+/-- The domain of the maximal flow of the geodesic spray consists of the pairs `(z, t)` for which
+the geodesic with initial velocity `z` is defined at time `t`. -/
+protected theorem maximalIntegralCurveFlowDomain_geodesicSpray :
+    maximalIntegralCurveFlowDomain cov.geodesicSpray =
+      {q : TangentBundle I M × ℝ | q.2 ∈ cov.geodesicInterval q.1.proj q.1.snd} := by
+  ext q
+  rw [mem_maximalIntegralCurveFlowDomain]
+  rfl
+
+/-- **The domain of the geodesic flow is open**: the pairs of a tangent vector and a time at which
+its geodesic is defined form an open subset of `TM × ℝ`. -/
+theorem isOpen_setOf_mem_geodesicInterval :
+    IsOpen {q : TangentBundle I M × ℝ | q.2 ∈ cov.geodesicInterval q.1.proj q.1.snd} := by
+  rw [← CovariantDerivative.maximalIntegralCurveFlowDomain_geodesicSpray]
+  exact isOpen_maximalIntegralCurveFlowDomain cov.contMDiff_geodesicSpray
+
+omit [ContMDiffCovariantDerivative cov 1] in
+/-- **The geodesic flow of a `C^n` connection is `C^n`** on its open domain in `TM × ℝ`, for
+`1 ≤ n ≤ ∞`. -/
+protected theorem contMDiffOn_maximalIntegralCurve_geodesicSpray {n : ℕ∞} (hn : 1 ≤ n)
+    [ContMDiffCovariantDerivative cov n] :
+    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I.tangent n
+      (fun q : TangentBundle I M × ℝ ↦ maximalIntegralCurve cov.geodesicSpray q.1 q.2)
+      {q | q.2 ∈ cov.geodesicInterval q.1.proj q.1.snd} := by
+  rw [← CovariantDerivative.maximalIntegralCurveFlowDomain_geodesicSpray]
+  exact contMDiffOn_maximalIntegralCurve hn cov.contMDiff_geodesicSpray
+
+omit [ContMDiffCovariantDerivative cov 1] in
+/-- **Dependence of geodesics on the initial data**: for a `C^n` connection, `1 ≤ n ≤ ∞`, the point
+reached at time `t` by the geodesic with initial velocity `z` is a `C^n` function of `(z, t)` on the
+domain of the geodesic flow. -/
+protected theorem contMDiffOn_maximalGeodesic {n : ℕ∞} (hn : 1 ≤ n)
+    [ContMDiffCovariantDerivative cov n] :
+    ContMDiffOn (I.tangent.prod 𝓘(ℝ, ℝ)) I n
+      (fun q : TangentBundle I M × ℝ ↦ cov.maximalGeodesic q.1.proj q.1.snd q.2)
+      {q | q.2 ∈ cov.geodesicInterval q.1.proj q.1.snd} :=
+  (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x)).comp_contMDiffOn
+    (cov.contMDiffOn_maximalIntegralCurve_geodesicSpray hn)
+
+end Maximal
+
+end CovariantDerivative
+
+end

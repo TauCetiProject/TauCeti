@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Basic
-public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Change
-import TauCeti.Geometry.Manifold.VectorBundle.Submersion
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Spray
 
 /-!
 # The geodesic spray
@@ -19,22 +16,17 @@ it becomes a first-order equation on the tangent bundle, for the vector field
 
 `S (x, v) = (v, -Γ_x (v, v))`
 
-on `TM` called the **geodesic spray**.  This file constructs `S` for the Levi-Civita connection of
+on `TM` called the **geodesic spray**.  The spray of an arbitrary connection on the tangent bundle
+is `CovariantDerivative.geodesicSpray`.  This file specializes it to the Levi-Civita connection of
 the ambient Riemannian bundle instance, identifies velocity lifts of `C²` geodesics with integral
 curves of `S`, and shows that every integral curve is a velocity lift.
 
-A vector field on a manifold assigns to a point a vector of the model space, read in the chart at
-that point; the tangent-bundle chart at `z = (x, v)` reads the base direction in the extended
-chart of `M` at `x` and the fibre direction in the tangent-bundle trivialization at `x`, over
-which `v` is its own coordinate.  So the displayed formula *is* the definition of
-`TauCeti.Manifold.geodesicSpray`, with `Γ` the model-space Christoffel map
-`TauCeti.Manifold.christoffelMap` of the Levi-Civita connection in the trivialization at the base
-point of the argument — the same moving-chart convention as
-`CovariantDerivative.alongCurveWithin` and `TauCeti.Manifold.IsGeodesicCurveOn`.  Its compatibility
-on overlapping tangent-bundle charts is `TauCeti.Manifold.tangentCoordChange_geodesicSpray`; the
-derivative term in the tangent lift cancels the inhomogeneous term in
-`TauCeti.Manifold.christoffelMap_coordChange`.  That this formula solves the intended problem is
-the content of
+The displayed formula is the value of `S` in the tangent-bundle chart centred at `(x, v)`
+(`TauCeti.Manifold.geodesicSpray_apply`), with `Γ` the model-space Christoffel map
+`TauCeti.Manifold.christoffelMap` of the Levi-Civita connection in the trivialization at `x`, and
+it holds in every overlapping tangent-bundle chart
+(`TauCeti.Manifold.tangentCoordChange_geodesicSpray`).  That this formula solves the intended
+problem is the content of
 `TauCeti.Manifold.isMIntegralCurveOn_curveVelocityLiftWithin_iff` and
 `TauCeti.Manifold.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn`: on a parameter set with
 unique derivatives, velocity lifts of `C²` geodesics are integral curves of `S`, while arbitrary
@@ -47,15 +39,14 @@ geodesic, and every integral curve of `S` is the velocity lift of its projection
 of that projection, and hence its geodesic equation without a separate `C²` assumption, is
 established in `TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness`.
 
-The unpacking of a curve into `TM` into its base curve and its fibre coordinate is
-`TauCeti.Manifold.hasMFDerivWithinAt_totalSpace_curve_iff`, proved for an arbitrary fibre bundle.
-
 ## Main definitions and results
 
 * `TauCeti.Manifold.geodesicSpray`: **the geodesic spray** of the ambient Riemannian bundle
   instance, a vector field on the tangent bundle, with `TauCeti.Manifold.geodesicSpray_apply` its
   preferred-chart formula and `TauCeti.Manifold.tangentCoordChange_geodesicSpray` its formula in
   every overlapping tangent-bundle chart.
+* `TauCeti.Manifold.geodesicSpray_eq_leviCivitaConnection`: it is the spray of the Levi-Civita
+  connection in the sense of `CovariantDerivative.geodesicSpray`.
 * `TauCeti.Manifold.hasMFDerivWithinAt_curveVelocityLiftWithin_iff`: at one parameter, the
   velocity lift of a `C²` curve solves the spray equation exactly when the covariant derivative of
   the velocity along the curve vanishes.
@@ -89,7 +80,6 @@ variable
 /-! ### The spray -/
 
 variable [FiniteDimensional ℝ E] [IsManifold I 2 M]
-  [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
@@ -100,55 +90,27 @@ the Levi-Civita connection in the tangent-bundle trivialization at `x`.  Both co
 in the tangent-bundle chart centred at the argument, in which the base direction is read in the
 extended chart of `M` at `x` and the fibre direction in the trivialization at `x`. -/
 def geodesicSpray (z : TangentBundle I M) : TangentSpace I.tangent z :=
-  (z.snd, -christoffelMap (finBasis ℝ E)
-    ((leviCivitaConnection I M).isCovariantDerivativeOn
-      (s := (trivializationAt E (TangentSpace I) z.proj).baseSet)) z.proj z.snd z.snd)
+  (leviCivitaConnection I M).geodesicSpray z
 
-/-- **The chart formula for the geodesic spray**, restating the definition, whose body is not
-exposed across the module boundary. -/
+/-- **The Riemannian geodesic spray is the spray of the Levi-Civita connection**, in the sense of
+`CovariantDerivative.geodesicSpray`. -/
+theorem geodesicSpray_eq_leviCivitaConnection :
+    geodesicSpray I M = (leviCivitaConnection I M).geodesicSpray :=
+  (rfl)
+
+/-- **The chart formula for the geodesic spray**, in the preferred chart at the argument. -/
 theorem geodesicSpray_apply (z : TangentBundle I M) :
     geodesicSpray I M z =
       (z.snd, -christoffelMap (finBasis ℝ E)
         ((leviCivitaConnection I M).isCovariantDerivativeOn
           (s := (trivializationAt E (TangentSpace I) z.proj).baseSet)) z.proj z.snd z.snd) :=
-  (rfl)
+  CovariantDerivative.geodesicSpray_apply _ z
 
 /-- The geodesic spray vanishes on the zero section of the tangent bundle. -/
 @[simp]
 theorem geodesicSpray_zero (x : M) :
-    geodesicSpray I M (TotalSpace.mk' E x 0) = 0 := by
-  rw [geodesicSpray_apply]
-  -- Reduce the projections of the displayed total-space point; they have no rewriting lemma.
-  change (0, -christoffelMap (finBasis ℝ E)
-    ((leviCivitaConnection I M).isCovariantDerivativeOn
-      (s := (trivializationAt E (TangentSpace I) x).baseSet)) x 0 0) = (0, 0)
-  rw [map_zero]
-  rw [neg_zero]
-  rfl
-
-/- **Chart independence of the spray formula.**  On the overlap of the preferred charts at `x`
-and `x₀`, the tangent lift of the coordinate change sends the second-order vector
-`(u, -Γˣ(u, u))` to `(A u, -Γˣ⁰(A u, A u))`.  Its vertical component is the derivative of
-`y ↦ A_y u` in the base direction `u`, plus `A` applied to the old vertical component. -/
-private theorem geodesicSpray_coordChange {x x₀ : M}
-    (hx₀ : x ∈ (extChartAt I x₀).source) (u : TangentSpace I x) :
-    let A := tangentCoordChange I x x₀ x
-    let Γ := christoffelMap (finBasis ℝ E)
-      ((leviCivitaConnection I M).isCovariantDerivativeOn
-        (s := (trivializationAt E (TangentSpace I) x).baseSet)) x
-    let Γ₀ := christoffelMap (finBasis ℝ E)
-      ((leviCivitaConnection I M).isCovariantDerivativeOn
-        (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) x
-    (A u, mvfderiv I (fun y ↦ tangentCoordChange I x x₀ y u) x u - A (Γ u u)) =
-      (A u, -Γ₀ (A u) (A u)) := by
-  dsimp only
-  have h := christoffelMap_coordChange (finBasis ℝ E) hx₀ u u
-    ((leviCivitaConnection I M).isCovariantDerivativeOn
-      (s := (trivializationAt E (TangentSpace I) x₀).baseSet))
-    ((leviCivitaConnection I M).isCovariantDerivativeOn
-      (s := (trivializationAt E (TangentSpace I) x).baseSet))
-  rw [h]
-  simp only [neg_sub]
+    geodesicSpray I M (TotalSpace.mk' E x 0) = 0 :=
+  CovariantDerivative.geodesicSpray_zero _ x
 
 /-- **The geodesic spray has the same formula in every overlapping tangent-bundle chart.**
 Transporting the value defined in the preferred chart at `(x, u)` to the chart based at `x₀`
@@ -161,23 +123,8 @@ theorem tangentCoordChange_geodesicSpray {x x₀ : M}
       let v := tangentCoordChange I x x₀ x u
       (v, -christoffelMap (finBasis ℝ E)
         ((leviCivitaConnection I M).isCovariantDerivativeOn
-          (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) x v v) := by
-  rw [geodesicSpray_apply]
-  have hT := tangentCoordChange_tangent_apply (I := I) (M := M) hx₀ u
-    (-christoffelMap (finBasis ℝ E)
-      ((leviCivitaConnection I M).isCovariantDerivativeOn
-        (s := (trivializationAt E (TangentSpace I) x).baseSet)) x u u)
-  simp only [continuousLinearMapAt_trivializationAt_self] at hT
-  -- Reduce the projections of the displayed total-space point so that the general tangent-chart
-  -- formula applies; these projections have no separate rewriting lemma.
-  change tangentCoordChange I.tangent (TotalSpace.mk' E x u) (TotalSpace.mk' E x₀ 0)
-      (TotalSpace.mk' E x u)
-        (u, -christoffelMap (finBasis ℝ E)
-          ((leviCivitaConnection I M).isCovariantDerivativeOn
-            (s := (trivializationAt E (TangentSpace I) x).baseSet)) x u u) = _
-  rw [hT]
-  simpa only [map_neg, ← sub_eq_add_neg] using
-    geodesicSpray_coordChange (I := I) (M := M) hx₀ u
+          (s := (trivializationAt E (TangentSpace I) x₀).baseSet)) x v v) :=
+  CovariantDerivative.tangentCoordChange_geodesicSpray _ hx₀ u
 
 /-- **The geodesic equation as an integral-curve equation.**  The velocity lift of a `C²` curve
 solves the equation of the geodesic spray at a parameter of its set exactly when its covariant
@@ -186,32 +133,8 @@ theorem hasMFDerivWithinAt_curveVelocityLiftWithin_iff
     (hs : UniqueDiffOn ℝ s) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s) (ht : t ∈ s) :
     HasMFDerivWithinAt 𝓘(ℝ, ℝ) I.tangent (curveVelocityLiftWithin I γ s) s t
         ((1 : ℝ →L[ℝ] ℝ).smulRight (geodesicSpray I M (curveVelocityLiftWithin I γ s t))) ↔
-      accelerationWithin (leviCivitaConnection I M) γ s t = 0 := by
-  have hxbase := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)
-  have hγd : MDifferentiableOn 𝓘(ℝ, ℝ) I γ s := hγ.mdifferentiableOn (by norm_num)
-  rw [geodesicSpray_apply, curveVelocityLiftWithin_snd, curveVelocityLiftWithin_proj,
-    accelerationWithin_eq_zero_iff (leviCivitaConnection I M) γ hγd ht,
-    derivWithin_extChartAt_comp_curve (hγd t ht).continuousWithinAt]
-  -- the fibre reading of the velocity lift is the derivative of the chart reading of the curve
-  have hsec : (fun r ↦ (trivializationAt E (TangentSpace I) (γ t)
-      (curveVelocityLiftWithin I γ s r)).2) =ᶠ[𝓝[s] t]
-      derivWithin (extChartAt I (γ t) ∘ γ) s := by
-    filter_upwards [(hγd t ht).continuousWithinAt.preimage_mem_nhdsWithin
-        ((trivializationAt E (TangentSpace I) (γ t)).open_baseSet.mem_nhds hxbase),
-      sectionCoord_curveVelocityWithin_eventuallyEq γ hγd ht hxbase] with r hr hr'
-    rw [← hr', curveVelocityLiftWithin_apply, sectionCoord_apply]
-    exact (Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hr _).symm
-  have hcont := ContMDiffOn.continuousOn_curveVelocityLiftWithin (hγ.of_le one_le_two)
-    hs.uniqueMDiffOn t ht
-  refine ((hasMFDerivWithinAt_totalSpace_curve_iff (F := E)
-    (V := fun x : M ↦ TangentSpace I x)).trans (and_iff_right hcont)).trans ?_
-  simp only [curveVelocityLiftWithin_proj]
-  refine (and_iff_right (hasDerivWithinAt_extChartAt_comp_curve
-    (hasMFDerivWithinAt_curveVelocityWithin (hγd t ht)))).trans <|
-    (hsec.hasDerivWithinAt_iff_of_mem ht).trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [h.derivWithin (hs t ht), neg_add_cancel]
-  · rw [← eq_neg_of_add_eq_zero_left h]
-    exact hasDerivWithinAt_derivWithin_extChartAt_comp_curve (hγ t ht) hs ht
+      accelerationWithin (leviCivitaConnection I M) γ s t = 0 :=
+  CovariantDerivative.hasMFDerivWithinAt_curveVelocityLiftWithin_iff _ hs hγ ht
 
 /-- **Geodesics are the base curves of the spray.**  The velocity lift of a `C²` curve is an
 integral curve of the geodesic spray on a parameter set with unique derivatives exactly when the
@@ -220,10 +143,8 @@ theorem isMIntegralCurveOn_curveVelocityLiftWithin_iff
     (hs : UniqueDiffOn ℝ s) (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s) :
     IsMIntegralCurveOn (curveVelocityLiftWithin I γ s) (geodesicSpray I M) s ↔
       IsGeodesicCurveOn I γ s := by
-  refine ⟨fun h ↦ ⟨hs, hγ, fun r hr ↦
-      (hasMFDerivWithinAt_curveVelocityLiftWithin_iff hs hγ hr).1 (h r hr)⟩, fun h r hr ↦ ?_⟩
-  exact (hasMFDerivWithinAt_curveVelocityLiftWithin_iff hs hγ hr).2
-    (h.accelerationWithin_eq_zero r hr)
+  rw [isGeodesicCurveOn_iff_isGeodesicOn]
+  exact CovariantDerivative.isMIntegralCurveOn_curveVelocityLiftWithin_iff _ hs hγ
 
 /-- **An integral curve of the spray is a velocity lift.**  At a parameter at which the parameter
 set has unique derivatives, an integral curve of the geodesic spray is the velocity lift of the
@@ -232,9 +153,7 @@ theorem eq_curveVelocityLiftWithin_of_isMIntegralCurveOn {z : ℝ → TangentBun
     (hs : UniqueDiffWithinAt ℝ s t) (h : IsMIntegralCurveOn z (geodesicSpray I M) s)
     (ht : t ∈ s) :
     z t = curveVelocityLiftWithin I (fun r ↦ (z r).proj) s t :=
-  eq_curveVelocityLiftWithin_of_hasMFDerivWithinAt hs (h t ht) <| by
-    rw [Bundle.mfderiv_proj, geodesicSpray_apply]
-    rfl
+  CovariantDerivative.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn _ hs h ht
 
 /-! ### All-time geodesics and the spray -/
 
