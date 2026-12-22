@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.Real
 # The block sum `Spinᶜ(m) × Spinᶜ(n) → Spinᶜ(m + n)`
 
 The standard form on `ℝᵐ⁺ⁿ` is the orthogonal sum of the standard forms on `ℝᵐ` and `ℝⁿ`, by
-concatenation of coordinates (the inverse of `CliffordAlgebra.realCliffordSplitIsometry m n 0 0`).
+concatenation of coordinates (the inverse of `TauCeti.realCliffordSplitIsometry m n 0 0`).
 Through this isometry the homomorphism `CliffordAlgebra.spinCGroupProd` into the `Spinᶜ` group of an
 orthogonal sum becomes the **block sum**
 
