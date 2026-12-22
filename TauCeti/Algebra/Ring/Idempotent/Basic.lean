@@ -53,6 +53,10 @@ operator and restricts it to a scalar.
 
 * `IsIdempotentElem.mul_add_mul_add_mul_eq`: if `e` and `e + y` are idempotents, then
   `e y + y e + y y = y`.
+* `IsIdempotentElem.mul_sub_eq_zero_of_mul_eq_self`: if `q` is idempotent and `q * p = q`,
+  then `q * (p - q) = 0`.
+* `IsIdempotentElem.sub_mul_eq_zero_of_mul_eq_self`: if `q` is idempotent and `p * q = q`,
+  then `(p - q) * q = 0`.
 * `IsIdempotentElem.mul_add_one_sub_mul`: elements of the form `e x + (1 - e) y`, with `x` and `y`
   commuting with `e`, multiply componentwise.
 * `IsIdempotentElem.mul_add_one_sub_mul_mul_add_one_sub`: `x ↦ p * x + 1 - p` is multiplicative
@@ -102,6 +106,18 @@ theorem mul_add_mul_add_mul_eq {R : Type*} [NonUnitalNonAssocRing R] {e y : R}
   rw [mul_add, add_mul, add_mul, he.eq] at h
   have h' : e + (e * y + y * e + y * y) = e + y := by rw [← h]; abel
   exact add_left_cancel h'
+
+/-- If right multiplication by `p` fixes an idempotent `q`, then `q * (p - q) = 0`. -/
+@[simp]
+theorem mul_sub_eq_zero_of_mul_eq_self {R : Type*} [NonUnitalNonAssocRing R]
+    {p q : R} (hq : IsIdempotentElem q) (hqp : q * p = q) : q * (p - q) = 0 := by
+  rw [mul_sub, hqp, hq.eq, sub_self]
+
+/-- If left multiplication by `p` fixes an idempotent `q`, then `(p - q) * q = 0`. -/
+@[simp]
+theorem sub_mul_eq_zero_of_mul_eq_self {R : Type*} [NonUnitalNonAssocRing R]
+    {p q : R} (hq : IsIdempotentElem q) (hpq : p * q = q) : (p - q) * q = 0 := by
+  rw [sub_mul, hpq, hq.eq, sub_self]
 
 section Ring
 

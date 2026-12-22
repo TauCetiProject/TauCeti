@@ -120,9 +120,9 @@ theorem coeffMap_piTensorProductReindex_gradedCohomologyClass [LocallyCompactSpa
     (hz : z ∈ PiTensorProduct.totalDegreePiece I ℳ n)
     (hinv : ∀ g, ((toSmoothDiscrete R G).obj (DiscreteRep.piTensorProduct M)).obj.ρ g z = z)
     (hdz : (smoothPiTensorProductDifferential M d).hom.hom z = 0) :
-    ContinuousCohomology.coeffMap ((toSmoothDiscrete R G).map
+    (continuousCohomologyFunctor _ _ n).map ((toSmoothDiscrete R G).map
         (DiscreteRep.piTensorProductReindex X e : DiscreteRep.piTensorProduct X ⟶
-          DiscreteRep.piTensorProduct fun j ↦ X (e.symm j))).hom n
+          DiscreteRep.piTensorProduct fun j ↦ X (e.symm j))).hom
         ((cI).gradedCohomologyClass z hz hinv hdz) =
       (cJ).gradedCohomologyClass (PiTensorProduct.reindex R (fun i ↦ (M i).V) e z)
         ((PiTensorProduct.reindex_mem_totalDegreePiece_iff ℳ e n z).2 hz)
@@ -207,8 +207,8 @@ theorem coeffMap_piTensorProductSubsingletonEquiv_gradedCohomologyClass [Locally
     (hz : z ∈ PiTensorProduct.totalDegreePiece I ℳ n)
     (hinv : ∀ g, ((toSmoothDiscrete R G).obj (DiscreteRep.piTensorProduct M)).obj.ρ g z = z)
     (hdz : (smoothPiTensorProductDifferential M d).hom.hom z = 0) :
-    ContinuousCohomology.coeffMap ((toSmoothDiscrete R G).map
-        (DiscreteRep.mkIso (DiscreteRep.piTensorProductSubsingletonEquiv X i₀)).hom).hom n
+    (continuousCohomologyFunctor _ _ n).map ((toSmoothDiscrete R G).map
+        (DiscreteRep.mkIso (DiscreteRep.piTensorProductSubsingletonEquiv X i₀)).hom).hom
         ((smoothPiTensorProductContraction.{u, v, max u w x, x} M d hM hdd X ℳ hρ hd a ha π h hh
           hπa hπ hneg hdh).gradedCohomologyClass z hz hinv hdz) =
       c.gradedCohomologyClass (PiTensorProduct.subsingletonEquiv i₀ z)
@@ -277,8 +277,8 @@ theorem gradedCohomologyClass_subsingletonEquiv_symm [LocallyCompactSpace G]
           (congrArg _ (hxinv g)))
         ((smoothPiTensorProductDifferential_subsingletonEquiv_symm.{u, v, w, x} M d
           i₀ x).trans ((congrArg _ hdx).trans (map_zero _))) =
-      ContinuousCohomology.coeffMap ((toSmoothDiscrete R G).map
-        (DiscreteRep.mkIso (DiscreteRep.piTensorProductSubsingletonEquiv X i₀)).inv).hom n
+      (continuousCohomologyFunctor _ _ n).map ((toSmoothDiscrete R G).map
+        (DiscreteRep.mkIso (DiscreteRep.piTensorProductSubsingletonEquiv X i₀)).inv).hom
         (c.gradedCohomologyClass x hx hxinv hdx) := by
   -- The identification of the coefficients carries the class to the class of the factor.
   have h := (coeffMap_piTensorProductSubsingletonEquiv_gradedCohomologyClass.{u, v, w, x} M d hM
@@ -293,7 +293,7 @@ theorem gradedCohomologyClass_subsingletonEquiv_symm [LocallyCompactSpace G]
   -- Its inverse carries it back, since the coefficient maps form a functor.
   rw [← h]
   exact ((toSmoothDiscrete R G ⋙ ObjectProperty.ι _ ⋙
-    ContinuousCohomology.continuousCohomologyFunctor R G n).mapIso
+    continuousCohomologyFunctor R G n).mapIso
       (DiscreteRep.mkIso (DiscreteRep.piTensorProductSubsingletonEquiv X i₀))).hom_inv_id_apply
         _ |>.symm
 
@@ -475,7 +475,7 @@ theorem gradedCohomologyClass_smoothPiTensorProductConsPairing [LocallyCompactSp
   let e := (OrderIso.finSuccSumLex k).toEquiv
   let ι : Unit ⊕ Fin k → Fin (k + 1) := fun s ↦ e.symm (toLex s)
   -- Reindexing the coefficients is an isomorphism, so it is injective on cohomology.
-  apply (ConcreteCategory.bijective_of_isIso ((ContinuousCohomology.continuousCohomologyFunctor R G
+  apply (ConcreteCategory.bijective_of_isIso ((continuousCohomologyFunctor R G
     (p + q)).map ((toSmoothDiscrete R G).map (DiscreteRep.piTensorProductReindex X e :
       DiscreteRep.piTensorProduct X ⟶ DiscreteRep.piTensorProduct fun j ↦ X (e.symm j))).hom)).1
   refine (coeffMap_piTensorProductReindex_gradedCohomologyClass.{u, v, max u w, 0} M d hM hdd X ℳ
@@ -484,7 +484,7 @@ theorem gradedCohomologyClass_smoothPiTensorProductConsPairing [LocallyCompactSp
     (smoothPiTensorProductLexPairing.{u, v, max u w, 0} fun s ↦ X (ι s))
     ((toSmoothDiscrete R G).map (DiscreteRep.mkIso (DiscreteRep.piTensorProductSubsingletonEquiv
       (fun i ↦ X (ι (.inl i))) ())).inv).hom (𝟙 _) _ (fun b b' ↦ ?_) p q _ _).symm
-  · rw [ContinuousCohomology.coeffMap_id.{u, v, max u w}]
+  · rw [CategoryTheory.Functor.map_id]
     -- The first factor, as a tensor product with a single factor.
     refine Eq.trans ?_ (congrArg₂ (fun t t' ↦ (smoothPiTensorProductLexPairing.{u, v, max u w, 0}
       fun s ↦ X (ι s)).cup p q t t')

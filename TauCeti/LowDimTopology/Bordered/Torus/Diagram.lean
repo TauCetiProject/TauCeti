@@ -303,7 +303,7 @@ theorem borderClass_solidTorus (D : Fin 2 → ℤ) :
 /-- The generator occupies the arc `0`, through which the `β`-circle passes. -/
 @[simp]
 theorem occupied_solidTorus (x : solidTorus.Generator) : solidTorus.occupied x = {0} :=
-  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq rfl
 
 /-- The generator leaves the arc `1` unoccupied. -/
 theorem compl_occupied_solidTorus (x : solidTorus.Generator) : (solidTorus.occupied x)ᶜ = {1} := by
@@ -359,11 +359,9 @@ corners. -/
 theorem eulerMeasure_solidTorus_single_one :
     solidTorus.eulerMeasure (fun _ ↦ 1) (Pi.single 1 1) = -1 / 2 := by
   have hcorner : solidTorus.cornerCount 1 = 6 := by
-    rw [cornerCount_eq_card, card_filter, card_filter, Fintype.sum_prod_type,
-      Fintype.sum_prod_type]
-    simp only [Fintype.univ_unit, sum_singleton, Fin.sum_univ_four, Fin.sum_univ_two,
-      cornerRegion_eq, borderCornerRegion_zero, borderCornerRegion_one, solidTorus_alphaNext,
-      solidTorus_alphaLeft, solidTorus_alphaRight, solidTorus_borderRegion]
+    rw [cornerCount_eq_sum_sum_add_sum]
+    simp only [Fintype.univ_unit, sum_singleton, Fin.sum_univ_four, cornerRegion_eq,
+      solidTorus_alphaNext, solidTorus_alphaLeft, solidTorus_alphaRight, solidTorus_borderRegion]
     decide
   rw [eulerMeasure_single, hcorner]
   norm_num
@@ -911,7 +909,7 @@ by the generator of `TauCeti.BorderedHeegaardRegionSystem.solidTorus`. -/
 @[simp]
 theorem occupied_dualSolidTorus (x : dualSolidTorus.Generator) :
     dualSolidTorus.occupied x = {1} :=
-  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq rfl
 
 /-- **The periodic domains of the dual solid-torus diagram** are the multiples of the region `1`:
 the domains with multiplicity zero at the region of the basepoint. -/
@@ -1040,7 +1038,7 @@ theorem mirrorSolidTorus_borderRegion_zero : mirrorSolidTorus.borderRegion 0 = 0
 @[simp]
 theorem occupied_mirrorSolidTorus (x : mirrorSolidTorus.Generator) :
     mirrorSolidTorus.occupied x = {0} :=
-  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton_of_alpha_eq rfl
 
 /-- **The periodic domains of the mirror solid-torus diagram** are the multiples of the region `1`:
 the domains with multiplicity zero at the region of the basepoint. -/
@@ -1074,6 +1072,14 @@ theorem not_admissible_mirrorSolidTorus : ¬mirrorSolidTorus.Admissible :=
   not_admissible_of_mem_periodicDomains (P := Pi.single 1 1)
     (mem_periodicDomains_mirrorSolidTorus_iff.2 (by simp)) (Pi.single_nonneg.2 zero_le_one)
     (Pi.single_ne_zero_iff.2 one_ne_zero)
+
+/-- Both regions of the mirror solid-torus diagram are hexagons. -/
+theorem cornerCount_mirrorSolidTorus (r : Fin 2) : mirrorSolidTorus.cornerCount r = 6 := by
+  rw [cornerCount_eq_sum_sum_add_sum]
+  simp only [Fintype.univ_unit, sum_singleton, Fin.sum_univ_four, cornerRegion_eq,
+    mirrorSolidTorus_alphaNext, mirrorSolidTorus_alphaLeft, mirrorSolidTorus_alphaRight,
+    mirrorSolidTorus_borderRegion]
+  fin_cases r <;> decide
 
 end BorderedHeegaardRegionSystem
 

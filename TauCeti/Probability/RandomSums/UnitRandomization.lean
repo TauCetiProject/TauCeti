@@ -26,6 +26,11 @@ random norm with law `g` as an iterated norm:
 including `p = ∞`, and for every finite family of vectors in a normed space. The integrand
 depends measurably on the coefficients (`MeasureTheory.Measure.measurable_lawNorm_smul`).
 
+More generally, one unit may be shared by all coordinates in a fiber of a map `σ : ι → κ`.
+Then the inner random norm is that of the tuple of fiber sums `∑ i with σ i = j, zᵢ • yᵢ`
+(`MeasureTheory.Measure.lawNorm_eq_eLpNorm_lawNorm_sum_fiber`). This lets estimates for sums
+with distinct terms absorb tuples with repeated terms, such as repeated operators.
+
 Typical choices are a standard real or complex Gaussian law for `g` and the law of a uniform
 sign or a uniform phase for `u`. The identity lets estimates for unit coefficients, applied for
 each fixed value of the `zᵢ`, be integrated into estimates for Gaussian coefficients.
@@ -34,6 +39,10 @@ The same conditioning identity holds for independent field-symmetric vector summ
 different laws, with one arbitrary reference summand
 (`ProbabilityTheory.iIndepFun.eLpNorm_lawNorm_eq_eLpNorm_sum_of_ne`). It transfers
 deterministic unit-coefficient estimates to sums of independent symmetric vectors.
+
+For a field-symmetric law `g` and `1 ≤ p ≤ ∞`, the contraction principle follows: multiplying
+the vectors by scalars of norm at most `M` multiplies the random norm by at most `M`
+(`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`).
 
 ## References
 
@@ -44,13 +53,57 @@ deterministic unit-coefficient estimates to sums of independent symmetric vector
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
   {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
+
+/-- Conditioning on field-symmetric coefficients, with one unit for each fiber of a map
+`σ : ι → κ`: the random norm with a field-symmetric law `g` is the `Lᵖ(g)` norm of the random
+norms, with an almost surely unimodular law `u`, of the tuples indexed by `κ` whose `j`-th entry
+is the sum of the rescaled vectors `zᵢ • yᵢ` over the fiber `σ i = j`. -/
+theorem lawNorm_eq_eLpNorm_lawNorm_sum_fiber {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hg : TauCeti.SymmetricLaw 𝕜 id g) (hu : ∀ᵐ c ∂u, ‖c‖ = 1) (σ : ι → κ) (y : ι → E) :
+    lawNorm g p y = eLpNorm (fun z : ι → 𝕜 ↦ lawNorm u p (fun j ↦ ∑ i with σ i = j, z i • y i))
+      p (Measure.pi fun _ : ι ↦ g) := by
+  set P := (Measure.pi fun _ : ι ↦ g).prod (Measure.pi fun _ : κ ↦ u)
+  have hfst (i : ι) : MeasurePreserving (fun ω : (ι → 𝕜) × (κ → 𝕜) ↦ ω.1 i) P g :=
+    (measurePreserving_eval _ i).comp measurePreserving_fst
+  have hsnd (j : κ) : MeasurePreserving (fun ω : (ι → 𝕜) × (κ → 𝕜) ↦ ω.2 j) P u :=
+    (measurePreserving_eval _ j).comp measurePreserving_snd
+  -- The `g`-coordinates on the product space are independent and field-symmetric.
+  have hind : iIndepFun (fun i (ω : (ι → 𝕜) × (κ → 𝕜)) ↦ ω.1 i) P :=
+    (iIndepFun_iff_hasLaw_pi_pi fun i ↦ (hfst i).hasLaw).2 measurePreserving_fst.hasLaw
+  have hsym (i : ι) : TauCeti.SymmetricLaw 𝕜 (fun ω : (ι → 𝕜) × (κ → 𝕜) ↦ ω.1 i) P :=
+    hg.of_identDistrib ((hfst i).hasLaw.identDistrib (MeasurePreserving.id g).hasLaw)
+  -- The units attached to the fibers are independent of the `g`-coordinates.
+  have hindU : IndepFun (fun (ω : (ι → 𝕜) × (κ → 𝕜)) (i : ι) ↦ ω.2 (σ i)) (fun ω ↦ ω.1) P :=
+    (indepFun_prod (X := id) (Y := fun (w : κ → 𝕜) (i : ι) ↦ w (σ i)) measurable_id
+      (Measurable.of_eval fun i ↦ measurable_pi_apply (σ i))).symm
+  have hrand := hind.randomize_joint (U := fun i ω ↦ ω.2 (σ i)) hsym hindU
+    (fun i ↦ (hsnd (σ i)).measurable.aemeasurable)
+    fun i ↦ (hsnd (σ i)).quasiMeasurePreserving.ae hu
+  -- Compare the norms of the two random sums through their common law.
+  have hΦ : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • y i := by fun_prop
+  have hlaw := (hrand.comp hΦ.norm.measurable).eLpNorm_eq p
+  simp only [Function.comp_def] at hlaw
+  rw [eLpNorm_norm _ (by fun_prop), eLpNorm_norm _ (by fun_prop)] at hlaw
+  rw [lawNorm_def, ← eLpNorm_comp_measurePreserving hΦ.aestronglyMeasurable
+    (measurePreserving_fst (μ := Measure.pi fun _ : ι ↦ g) (ν := Measure.pi fun _ : κ ↦ u)),
+    Function.comp_def, ← hlaw,
+    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (by fun_prop)]
+  -- Collect the summands of each fiber under the unit of that fiber.
+  have hsum (z : ι → 𝕜) (w : κ → 𝕜) :
+      ∑ i, (w (σ i) * z i) • y i = ∑ j, w j • ∑ i with σ i = j, z i • y i := by
+    rw [← Finset.sum_fiberwise Finset.univ σ]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [(Finset.mem_filter.1 hi).2, mul_smul]
+  simp only [lawNorm_def, smul_eq_mul, hsum]
 
 /-- Conditioning on field-symmetric coefficients: the random norm with a field-symmetric law
 `g` is the `Lᵖ(g)` norm of the random norms, with an almost surely unimodular law `u`, of the
@@ -59,33 +112,8 @@ theorem lawNorm_eq_eLpNorm_lawNorm_smul (hg : TauCeti.SymmetricLaw 𝕜 id g)
     (hu : ∀ᵐ c ∂u, ‖c‖ = 1) (y : ι → E) :
     lawNorm g p y = eLpNorm (fun z : ι → 𝕜 ↦ lawNorm u p (fun i ↦ z i • y i)) p
       (Measure.pi fun _ : ι ↦ g) := by
-  set P := (Measure.pi fun _ : ι ↦ g).prod (Measure.pi fun _ : ι ↦ u)
-  have hfst (i : ι) : MeasurePreserving (fun ω : (ι → 𝕜) × (ι → 𝕜) ↦ ω.1 i) P g :=
-    (measurePreserving_eval _ i).comp measurePreserving_fst
-  have hsnd (i : ι) : MeasurePreserving (fun ω : (ι → 𝕜) × (ι → 𝕜) ↦ ω.2 i) P u :=
-    (measurePreserving_eval _ i).comp measurePreserving_snd
-  -- The `g`-coordinates on the product space are independent and field-symmetric.
-  have hind : iIndepFun (fun i (ω : (ι → 𝕜) × (ι → 𝕜)) ↦ ω.1 i) P := by
-    rw [iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (hfst i).measurable.aemeasurable]
-    simp only [(hfst _).map_eq]
-    exact measurePreserving_fst.map_eq
-  have hsym (i : ι) : TauCeti.SymmetricLaw 𝕜 (fun ω : (ι → 𝕜) × (ι → 𝕜) ↦ ω.1 i) P :=
-    hg.of_identDistrib ((hfst i).hasLaw.identDistrib (MeasurePreserving.id g).hasLaw)
-  -- The unit coordinates are independent of the `g`-coordinates.
-  have hindU : IndepFun (fun ω : (ι → 𝕜) × (ι → 𝕜) ↦ ω.2) (fun ω ↦ ω.1) P :=
-    (indepFun_prod (X := id) (Y := id) measurable_id measurable_id).symm
-  have hrand := hind.randomize_joint (U := fun i ω ↦ ω.2 i) hsym hindU
-    (fun i ↦ (hsnd i).measurable.aemeasurable) fun i ↦ (hsnd i).quasiMeasurePreserving.ae hu
-  -- Compare the norms of the two random sums through their common law.
-  have hΦ : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • y i := by fun_prop
-  have hlaw := (hrand.comp hΦ.norm.measurable).eLpNorm_eq p
-  simp only [Function.comp_def] at hlaw
-  rw [eLpNorm_norm _ (by fun_prop), eLpNorm_norm _ (by fun_prop)] at hlaw
-  rw [lawNorm_def, ← eLpNorm_comp_measurePreserving hΦ.aestronglyMeasurable
-    (measurePreserving_fst (μ := Measure.pi fun _ : ι ↦ g) (ν := Measure.pi fun _ : ι ↦ u)),
-    Function.comp_def, ← hlaw,
-    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (by fun_prop)]
-  simp only [lawNorm_def, smul_eq_mul, mul_smul]
+  classical
+  simpa [Finset.sum_filter] using lawNorm_eq_eLpNorm_lawNorm_sum_fiber (p := p) hg hu id y
 
 omit [IsProbabilityMeasure u] in
 /-- The `u`-random norms of a tuple rescaled by scalar coefficients depend measurably on
@@ -97,6 +125,32 @@ theorem measurable_lawNorm_smul [SigmaFinite u] (y : ι → E) :
   convert hf.eLpNorm_prod_right (p := p) (ν := Measure.pi fun _ : ι ↦ u) using 1
   funext z
   rw [lawNorm_def, eLpNorm_eNorm _ (by fun_prop)]
+
+/-- **Contraction principle.** For a field-symmetric coefficient law `g` and `1 ≤ p ≤ ∞`,
+multiplying the vectors of a tuple by scalars of norm at most `M` multiplies the random norm
+by at most `M`. No moment of `g` is needed. -/
+theorem lawNorm_smul_le_of_forall_norm_le (hg : TauCeti.SymmetricLaw 𝕜 id g) (hp : 1 ≤ p)
+    {a : ι → 𝕜} {M : ℝ≥0} (ha : ∀ i, ‖a i‖ ≤ M) (y : ι → E) :
+    lawNorm g p (a • y) ≤ M * lawNorm g p y := by
+  borelize E
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
+  · simp [lawNorm_of_isEmpty]
+  -- The summands `zᵢ • yᵢ` are independent and field-symmetric under the product law.
+  have hind : iIndepFun (fun i (z : ι → 𝕜) ↦ z i • y i) (Measure.pi fun _ : ι ↦ g) :=
+    (iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id).comp
+      (fun i (c : 𝕜) ↦ c • y i) fun _ ↦ by fun_prop
+  have hsym (i : ι) (c : 𝕜) (hc : ‖c‖ = 1) : IdentDistrib (fun z : ι → 𝕜 ↦ c • z i • y i)
+      (fun z ↦ z i • y i) (Measure.pi fun _ : ι ↦ g) (Measure.pi fun _ : ι ↦ g) := by
+    have hcoord : IdentDistrib (fun z : ι → 𝕜 ↦ z i) id (Measure.pi fun _ : ι ↦ g) g :=
+      (measurePreserving_eval _ i).hasLaw.identDistrib (MeasurePreserving.id g).hasLaw
+    have h := TauCeti.symmetricLaw_iff.1 (TauCeti.SymmetricLaw.of_identDistrib hcoord hg) c hc
+    simpa only [Function.comp_def, smul_assoc] using h.comp (measurable_smul_const (y i))
+  have heq : (fun z : ι → 𝕜 ↦ ∑ i, z i • (a • y) i) = fun z ↦ ∑ i, a i • z i • y i :=
+    funext fun z ↦ Finset.sum_congr rfl fun i _ ↦ by rw [Pi.smul_apply', smul_comm]
+  rw [lawNorm_def, lawNorm_def, heq]
+  exact hind.eLpNorm_sum_smul_le_of_phase_invariant_except_one
+    (fun i ↦ (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • y i).aestronglyMeasurable) j
+    (fun i _ ↦ hsym i) ha hp
 
 end MeasureTheory.Measure
 

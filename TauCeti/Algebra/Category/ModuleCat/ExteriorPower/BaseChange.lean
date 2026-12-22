@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.ExteriorPower
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 
@@ -23,6 +24,7 @@ powers of quasicoherent sheaves on affine schemes.
 For finite projective modules, `projectiveDeterminant` also commutes with arbitrary extension
 of scalars, compatibly with `projectiveDeterminantOfExteriorPower` and
 `projectiveDeterminantComponent`. Neither flatness nor constant rank is required.
+These base changes are compatible with `ModuleCat.extendScalarsComp`.
 
 ## References
 
@@ -236,5 +238,106 @@ theorem projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom
     map_smul, algebraMap_rankIdempotent (A := S) n]
 
 end
+
+section Composition
+
+universe u
+
+variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T] (f : R →+* S) (g : S →+* T)
+
+/-- Exterior base change along two maps agrees with base change along their composite. -/
+theorem exteriorPowerBaseChange_comp (M : ModuleCat.{u} R) (n : ℕ)
+    (x : M.exteriorPower n) :
+    exteriorPowerBaseChange g n _ (exteriorPowerBaseChange f n M x) =
+      ModuleCat.exteriorPower.map ((ModuleCat.extendScalarsComp f g).hom.app M) n
+        (exteriorPowerBaseChange (g.comp f) n M x) := by
+  let P (y : M.exteriorPower n) := exteriorPowerBaseChange g n _ (exteriorPowerBaseChange f n M y) =
+    ModuleCat.exteriorPower.map ((ModuleCat.extendScalarsComp f g).hom.app M) n
+      (exteriorPowerBaseChange (g.comp f) n M y)
+  change P x
+  have span : ∀ y : M.exteriorPower n,
+      y ∈ Submodule.span R
+        (Set.range (fun m : Fin n → M ↦ ModuleCat.exteriorPower.mk (M := M) m)) :=
+    fun y ↦ _root_.exteriorPower.mem_span_ιMulti (R := R) (M := M) (n := n) y
+  refine Submodule.span_induction (p := fun y _ ↦ P y) ?_ ?_ ?_ ?_ (span x)
+  · rintro _ ⟨m, rfl⟩
+    simp only [P, exteriorPowerBaseChange_mk]
+    refine (exteriorPowerBaseChange_mk g n ((ModuleCat.extendScalars f).obj M)
+      (fun i ↦ (1 : S) ⊗ₜ[R,f] m i)).trans ?_
+    symm
+    refine (ModuleCat.exteriorPower.map_mk ((ModuleCat.extendScalarsComp f g).hom.app M)
+      (fun i ↦ (1 : T) ⊗ₜ[R,g.comp f] m i)).trans ?_
+    exact congrArg (ModuleCat.exteriorPower.mk (M := (ModuleCat.extendScalars g).obj
+      ((ModuleCat.extendScalars f).obj M))) (funext fun i ↦
+        ModuleCat.extendScalarsComp_hom_app_one_tmul f g M (m i))
+  · simp [P]
+  · intro a b _ _ ha hb
+    simp only [P] at *
+    simp only [map_add, ha, hb]
+  · intro a b _ hb
+    simp only [P] at *
+    simp only [map_smulₛₗ, RingHom.id_apply, RingHom.comp_apply, hb]
+
+/-- The image of a determinant vector under extension of scalars on the unit tensor. -/
+private noncomputable def projectiveDeterminantBaseChangeOne (M : ModuleCat.{u} R)
+    [Module.Finite R M] [Module.Projective R M]
+    (x : projectiveDeterminant R M) : projectiveDeterminant S ((ModuleCat.extendScalars f).obj M) :=
+  (extendScalarsProjectiveDeterminantIso f M).hom ((1 : S) ⊗ₜ[R,f] x)
+
+/-- The degree component of determinant base change is exterior base change. -/
+private theorem projectiveDeterminantComponent_baseChangeOne (M : ModuleCat.{u} R)
+    [Module.Finite R M] [Module.Projective R M]
+    (n : ℕ) (x : projectiveDeterminant R M) :
+    projectiveDeterminantComponent n (projectiveDeterminantBaseChangeOne f M x) =
+    exteriorPowerBaseChange f n M (projectiveDeterminantComponent n x) :=
+  by
+    have h := projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom f n M 1 x
+    have e := exteriorPowerBaseChange_apply f n M (projectiveDeterminantComponent n x)
+    exact h.trans e.symm
+
+private theorem component_map {A B : ModuleCat.{u} T}
+    [Module.Finite T A] [Module.Projective T A] [Module.Finite T B] [Module.Projective T B]
+    (e : A ⟶ B) (h : Module.rankAtStalk (R := T) A = Module.rankAtStalk B)
+    (n : ℕ) (y : projectiveDeterminant T A) :
+    ModuleCat.exteriorPower.map e n (projectiveDeterminantComponent n y) =
+      projectiveDeterminantComponent n (e.hom.projectiveDeterminantMap h y) :=
+  (LinearMap.projectiveDeterminantComponent_projectiveDeterminantMap e.hom h n y).symm
+
+/-- Determinant base change respects composition of ring homomorphisms. -/
+theorem extendScalarsProjectiveDeterminantIso_comp (M : ModuleCat.{u} R)
+    [Module.Finite R M] [Module.Projective R M] :
+    (ModuleCat.extendScalarsComp f g).hom.app (ModuleCat.of R (projectiveDeterminant R M)) ≫
+      (ModuleCat.extendScalars g).map (extendScalarsProjectiveDeterminantIso f M).hom ≫
+      (extendScalarsProjectiveDeterminantIso g ((ModuleCat.extendScalars f).obj M)).hom =
+    (extendScalarsProjectiveDeterminantIso (g.comp f) M).hom ≫
+      ModuleCat.ofHom (LinearMap.projectiveDeterminantMap (Q := (ModuleCat.extendScalars g).obj
+        ((ModuleCat.extendScalars f).obj M))
+          ((ModuleCat.extendScalarsComp f g).hom.app M).hom
+          (Module.rankAtStalk_eq_of_equiv
+            ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv)) := by
+  refine ModuleCat.extendScalarsComp_hom_ext f g _ _ _ _ fun x ↦ ?_
+  let N := (ModuleCat.extendScalars f).obj M
+  refine projectiveDeterminant.ext_component fun n ↦ ?_
+  let e : (ModuleCat.extendScalars (g.comp f)).obj M ⟶
+      (ModuleCat.extendScalars g).obj N := (ModuleCat.extendScalarsComp f g).hom.app M
+  let y := projectiveDeterminantBaseChangeOne (g.comp f) M x
+  refine Eq.trans (projectiveDeterminantComponent_baseChangeOne g N n
+    (projectiveDeterminantBaseChangeOne f M x)) ?_
+  refine Eq.trans ?_ (component_map (A := (ModuleCat.extendScalars (g.comp f)).obj M)
+    (B := (ModuleCat.extendScalars g).obj N) e
+      (Module.rankAtStalk_eq_of_equiv ((ModuleCat.extendScalarsComp f g).app M).toLinearEquiv) n y)
+  calc
+    _ = exteriorPowerBaseChange g n N
+        (exteriorPowerBaseChange f n M (projectiveDeterminantComponent n x)) :=
+      congrArg (exteriorPowerBaseChange g n N)
+        (projectiveDeterminantComponent_baseChangeOne f M n x)
+    _ = ModuleCat.exteriorPower.map e n
+        (exteriorPowerBaseChange (g.comp f) n M (projectiveDeterminantComponent n x)) :=
+      exteriorPowerBaseChange_comp f g M n _
+    _ = ModuleCat.exteriorPower.map e n (projectiveDeterminantComponent n y) :=
+      congrArg (ModuleCat.exteriorPower.map e n)
+        (projectiveDeterminantComponent_baseChangeOne (g.comp f) M n x).symm
+
+end Composition
 
 end TauCeti

@@ -58,6 +58,8 @@ what makes the sum over all orbits in that bracket finite coefficient by coeffic
   `TauCeti.SignedSym.pderiv_generator_basis_of_ne`, `TauCeti.SignedSym.pderiv_mul`:
   `∂x_j/∂x_i = δ_ij` and the Leibniz rule.
 * `TauCeti.SignedSym.eq_pderiv`: these characterize the partial derivative.
+* `TauCeti.SignedSym.isHomogeneous_pderiv`: the partial derivative along `x_i` has degree `-i.1`,
+  and `TauCeti.SignedSym.isHomogeneous_pderiv_fst`: over a parity grading, it has parity `i.1`.
 * `TauCeti.SignedSym.pderiv_pderiv_comm`: partial derivatives supercommute, and
   `TauCeti.SignedSym.pderiv_pderiv_self_of_odd`: an odd one squares to zero.
 * `TauCeti.SignedSym.finite_setOf_pderiv_ne_zero`: only finitely many partial derivatives of an
@@ -312,5 +314,18 @@ theorem finite_setOf_pderiv_ne_zero (a : SignedSym G) : {i | pderiv b i a ≠ 0}
   exact Finset.support_sum _ _
 
 end PartialDerivative
+
+section Parity
+
+variable {G : InternalGrading R V (ZMod 2)} {α : ZMod 2 → Type*}
+  (b : (p : ZMod 2) → Module.Basis (α p) R (G.piece p))
+
+/-- Over a parity grading, the partial derivative along `x_i` has the parity `i.1` of `x_i`: the
+case of `TauCeti.SignedSym.isHomogeneous_pderiv` where `-i.1 = i.1`. -/
+theorem isHomogeneous_pderiv_fst (i : Σ p, α p) :
+    LinearMap.IsHomogeneous (pderiv b i) (signedSymPiece G) (signedSymPiece G) i.1 := by
+  simpa only [ZMod.neg_eq_self_mod_two] using isHomogeneous_pderiv b i
+
+end Parity
 
 end TauCeti.SignedSym

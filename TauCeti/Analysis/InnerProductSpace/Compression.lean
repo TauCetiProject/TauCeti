@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.InnerProductSpace.Continuous
 
 /-!
 # Compressions of operators
@@ -22,7 +24,10 @@ to the orthogonal complement of an eigenvector creates no new eigenvalues
 (`ContinuousLinearMap.hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton`), and
 compressing an operator that commutes with linear isometries eventually shifting a dense set into a
 subspace does not decrease its norm
-(`Submodule.norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL`).
+(`Submodule.norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL`). Furthermore, an operator in
+the commutant of a star-preserving family `π` whose vectors `π a (X ξ)` span a dense subspace is
+uniquely determined by the compressions `(T ∘L π a).compression X`
+(`TauCeti.eq_of_commute_of_compression_comp_eq`).
 
 For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
@@ -319,3 +324,34 @@ theorem norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL
     _ ≤ ‖T‖ := by simpa only [hx, hy, mul_one] using hbound (y, x)
 
 end Submodule
+
+namespace TauCeti
+
+/-- If a star-preserving family `π` of operators on `E` and an operator `X : F →L[𝕜] E` have dense
+linear span `{π a (X ξ)}`, then any operator `T` commuting with every `π a` is uniquely determined
+by the compressions `a ↦ (T ∘L π a).compression X`. -/
+theorem eq_of_commute_of_compression_comp_eq {A G : Type*} [Star A]
+    [FunLike G A (E →L[𝕜] E)] [StarHomClass G A (E →L[𝕜] E)] (π : G) (X : F →L[𝕜] E)
+    (hmin :
+      (Submodule.span 𝕜 {x : E | ∃ (a : A) (ξ : F), x = π a (X ξ)}).topologicalClosure = ⊤)
+    {T₁ T₂ : E →L[𝕜] E} (hcomm₁ : ∀ a, Commute T₁ (π a)) (hcomm₂ : ∀ a, Commute T₂ (π a))
+    (heq : ∀ a, (T₁ ∘L π a).compression X = (T₂ ∘L π a).compression X) : T₁ = T₂ := by
+  have hdense : Dense (Submodule.span 𝕜 {x : E | ∃ (a : A) (ξ : F), x = π a (X ξ)} : Set E) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.2 hmin
+  have hX (ξ : F) : T₁.adjoint (X ξ) = T₂.adjoint (X ξ) := by
+    refine hdense.eq_of_inner_left_of_span ?_
+    rintro _ ⟨a, η, rfl⟩
+    simp only [ContinuousLinearMap.adjoint_inner_left]
+    simpa only [ContinuousLinearMap.inner_compression_apply,
+      ContinuousLinearMap.comp_apply] using congrArg (inner 𝕜 ξ) (DFunLike.congr_fun (heq a) η)
+  have hadj_comm (T : E →L[𝕜] E) (hT : ∀ a, Commute T (π a)) (a : A) :
+      Commute T.adjoint (π a) := by
+    rw [← ContinuousLinearMap.star_eq_adjoint, commute_star_comm, ← map_star]
+    exact hT (star a)
+  have hadj : T₁.adjoint = T₂.adjoint := by
+    refine ContinuousLinearMap.ext_on hdense ?_
+    rintro _ ⟨a, ξ, rfl⟩
+    rw [(hadj_comm T₁ hcomm₁ a).apply_apply, (hadj_comm T₂ hcomm₂ a).apply_apply, hX ξ]
+  exact ContinuousLinearMap.adjoint.injective hadj
+
+end TauCeti
