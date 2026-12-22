@@ -21,7 +21,7 @@ coaction with the Hopf pairing gives the fundamental `U_q(sl₂)` representation
 * `TauCeti.OqSL2.fundamentalComodule`: the right comodule with fundamental coefficient matrix.
 * `TauCeti.UqSl2.pairedAction_fundamentalComodule_eq_mulVecLin`: its paired action is the
   fundamental representation on column vectors.
-* `TauCeti.UqSl2.pairedAction_normalizedBasis_equivFun`: normalized coordinates
+* `TauCeti.UqSl2.pairedAction_fundamentalComodule_normalizedBasis_equivFun`: normalized coordinates
   intertwine the positive fundamental ladder action and the paired action.
 -/
 
@@ -63,7 +63,7 @@ namespace TauCeti.UqSl2
 
 /-- For positive real `q`, normalized coordinates intertwine the positive fundamental ladder
 action with the action obtained from the fundamental right comodule by the Hopf pairing. -/
-theorem pairedAction_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)
+theorem pairedAction_fundamentalComodule_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)
     (hd : q - q⁻¹ ≠ 0) (x : UqSl2 (q : ℂ)) (v : LadderModule (q : ℂ) 1 1) :
     letI : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
     pairedAction (by exact_mod_cast hd)
