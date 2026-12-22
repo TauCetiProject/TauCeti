@@ -77,15 +77,7 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasSum
     simp only [g, Finset.sum_apply, Pi.smul_apply, Matrix.mulVec, dotProduct]
     apply Finset.sum_congr rfl
     intro j _hj
-    simp only [smul_eq_mul]
-    calc
-      (∑ z, P l j y z * (q ^ m l j * f j z)) =
-          ∑ z, q ^ m l j * (P l j y z * f j z) := by
-        apply Finset.sum_congr rfl
-        intro z _hz
-        ring
-      _ = q ^ m l j * ∑ z, P l j y z * f j z :=
-        (Finset.mul_sum _ _ _).symm]
+    simp only [smul_eq_mul, Finset.mul_sum, mul_left_comm]]
   rw [Matrix.mulVec_sum]
   have hblocks :
       (∑ j, G *ᵥ ((q ^ m l j) • (P l j *ᵥ f j))) =

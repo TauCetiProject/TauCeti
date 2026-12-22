@@ -105,13 +105,9 @@ theorem shift_zpow_on_compact {X : Type*} [TopologicalSpace X]
 
 theorem finset_sum {X A : Type*} {s : Set X} (t : Finset A)
     (u : A → ℤ → X → ℂ) (h : ∀ i ∈ t, HasNormalMajorantOn (u i) s) :
-    HasNormalMajorantOn (fun n z ↦ ∑ i ∈ t, u i n z) s := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa using zero s
-  | @insert i t hi ih =>
-      simpa [Finset.sum_insert, hi] using (h i (Finset.mem_insert_self i t)).add
-        (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+    HasNormalMajorantOn (fun n z ↦ ∑ i ∈ t, u i n z) s :=
+  (Finset.sum_induction u (HasNormalMajorantOn · s) (fun _ _ ↦ add) (zero s) h).congr
+    fun n z ↦ by simp only [Finset.sum_apply]
 
 end HasNormalMajorantOn
 /-- Normal convergence is preserved by one rectangular block. -/
