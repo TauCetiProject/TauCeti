@@ -45,19 +45,20 @@ open scoped Topology
 namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-  {g : ℕ → Ω → ℂ} {Y : Ω → ℂ}
+  {g : ℕ → Ω → ℂ}
 
 section Distribution
 
-variable [IsProbabilityMeasure μ]
+variable [IsProbabilityMeasure μ] {Ω' : Type*} [MeasurableSpace Ω']
+  {ν : Measure Ω'} [IsProbabilityMeasure ν] {Y : Ω' → ℂ}
 
 /-- The real projection determines the limiting scale, and hence the whole circular law. -/
 private theorem exists_tendsto_sum_norm_sq_and_hasLaw (hi : iIndepFun g μ)
     (hg : ∀ i, HasLaw (g i) properComplexGaussianScalar μ) (b : ℕ → ℂ)
     (hY : TendstoInDistribution (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω)
-      atTop Y (fun _ ↦ μ) μ) :
+      atTop Y (fun _ ↦ μ) ν) :
     ∃ c : ℝ, 0 ≤ c ∧ Tendsto (fun n ↦ ∑ i ∈ Finset.range n, ‖b i‖ ^ 2) atTop (𝓝 c) ∧
-      HasLaw Y (properComplexGaussianScalar.map fun z ↦ (√c : ℂ) * z) μ := by
+      HasLaw Y (properComplexGaussianScalar.map fun z ↦ (√c : ℂ) * z) ν := by
   let s : ℕ → ℝ := fun n ↦ ∑ i ∈ Finset.range n, ‖b i‖ ^ 2
   have hs (n : ℕ) : 0 ≤ s n := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hlaw (n : ℕ) : HasLaw (fun ω ↦ ∑ i ∈ Finset.range n, b i * g i ω)
@@ -76,7 +77,7 @@ private theorem exists_tendsto_sum_norm_sq_and_hasLaw (hi : iIndepFun g μ)
   have hr := hY.continuous_comp Complex.continuous_re
   obtain ⟨_, v, _, hv, _⟩ :=
     exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
-      (l := atTop) (μ := μ.map fun ω ↦ (Y ω).re) (m := fun _ ↦ 0)
+      (l := atTop) (μ := ν.map fun ω ↦ (Y ω).re) (m := fun _ ↦ 0)
       (v := fun n ↦ (s n / 2).toNNReal) fun u ↦ by
         simpa only [Function.comp_def, (hproj _).map_eq] using hr.tendsto_charFun u
   have hc : Tendsto s atTop (𝓝 (2 * (v : ℝ))) := by
@@ -98,12 +99,12 @@ private theorem exists_tendsto_sum_norm_sq_and_hasLaw (hi : iIndepFun g μ)
 private theorem hasSum_norm_sq_and_hasLaw (hi : iIndepFun g μ)
     (hg : ∀ i, HasLaw (g i) properComplexGaussianScalar μ) (b : ℕ → ℂ)
     (hY : TendstoInDistribution (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω)
-      atTop Y (fun _ ↦ μ) μ) :
-    HasSum (fun i ↦ ‖b i‖ ^ 2) (∫ ω, ‖Y ω‖ ^ 2 ∂μ) ∧
+      atTop Y (fun _ ↦ μ) ν) :
+    HasSum (fun i ↦ ‖b i‖ ^ 2) (∫ ω, ‖Y ω‖ ^ 2 ∂ν) ∧
       HasLaw Y (properComplexGaussianScalar.map
-        fun z ↦ (√(∫ ω, ‖Y ω‖ ^ 2 ∂μ) : ℂ) * z) μ := by
+        fun z ↦ (√(∫ ω, ‖Y ω‖ ^ 2 ∂ν) : ℂ) * z) ν := by
   obtain ⟨c, hc, ht, hlaw⟩ := exists_tendsto_sum_norm_sq_and_hasLaw hi hg b hY
-  have hm : ∫ ω, ‖Y ω‖ ^ 2 ∂μ = c := by
+  have hm : ∫ ω, ‖Y ω‖ ^ 2 ∂ν = c := by
     have h := hlaw.integral_comp (f := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop)
     rw [integral_map (by fun_prop) (by fun_prop)] at h
     simp only [Function.comp_def, norm_mul, Complex.norm_real, Real.norm_eq_abs,
@@ -115,27 +116,30 @@ private theorem hasSum_norm_sq_and_hasLaw (hi : iIndepFun g μ)
 
 /-- **Circular Gaussian series limits are circular Gaussian.** If the partial sums of
 `∑ i, bᵢ gᵢ` with independent standard circular Gaussian `gᵢ` converge in distribution to `Y`,
+where `Y` may live on a different probability space,
 then `Y` has the law of a standard circular Gaussian multiplied by `√(𝔼 ‖Y‖²)`.
 The assertion includes the zero-variance case and assumes no moments of `Y`. -/
 theorem hasLaw_of_tendstoInDistribution_sum_mul_properComplexGaussianScalar (hi : iIndepFun g μ)
     (hg : ∀ i, HasLaw (g i) properComplexGaussianScalar μ) (b : ℕ → ℂ)
     (hY : TendstoInDistribution (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω)
-      atTop Y (fun _ ↦ μ) μ) :
+      atTop Y (fun _ ↦ μ) ν) :
     HasLaw Y (properComplexGaussianScalar.map
-      fun z ↦ (√(∫ ω, ‖Y ω‖ ^ 2 ∂μ) : ℂ) * z) μ :=
+      fun z ↦ (√(∫ ω, ‖Y ω‖ ^ 2 ∂ν) : ℂ) * z) ν :=
   (hasSum_norm_sq_and_hasLaw hi hg b hY).2
 
 /-- **Second moments of circular Gaussian series.** If the partial sums of `∑ i, bᵢ gᵢ`
-with independent standard circular Gaussian `gᵢ` converge in distribution to `Y`, then
-`∑ i, ‖bᵢ‖²` converges to `𝔼 ‖Y‖²`. -/
+with independent standard circular Gaussian `gᵢ` converge in distribution to `Y`, possibly on a
+different probability space, then `∑ i, ‖bᵢ‖²` converges to `𝔼 ‖Y‖²`. -/
 theorem hasSum_norm_sq_of_tendstoInDistribution_sum_mul_properComplexGaussianScalar
     (hi : iIndepFun g μ) (hg : ∀ i, HasLaw (g i) properComplexGaussianScalar μ) (b : ℕ → ℂ)
     (hY : TendstoInDistribution (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω)
-      atTop Y (fun _ ↦ μ) μ) :
-    HasSum (fun i ↦ ‖b i‖ ^ 2) (∫ ω, ‖Y ω‖ ^ 2 ∂μ) :=
+      atTop Y (fun _ ↦ μ) ν) :
+    HasSum (fun i ↦ ‖b i‖ ^ 2) (∫ ω, ‖Y ω‖ ^ 2 ∂ν) :=
   (hasSum_norm_sq_and_hasLaw hi hg b hY).1
 
 end Distribution
+
+variable {Y : Ω → ℂ}
 
 /-- **Circular Gaussian series limits are circular Gaussian.** If the partial sums of
 `∑ i, bᵢ gᵢ` with independent standard circular Gaussian `gᵢ` converge in probability to `Y`,
