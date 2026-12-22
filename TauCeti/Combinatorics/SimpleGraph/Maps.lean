@@ -372,6 +372,11 @@ theorem deleteEdges_apply {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g 
     (s : Set (Sym2 V)) (v : V) : φ.deleteEdges s v = φ v :=
   (rfl)
 
+@[simp]
+theorem deleteEdges_symm_apply {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
+    (s : Set (Sym2 V)) (w : W) : (φ.deleteEdges s).symm w = φ.symm w :=
+  (rfl)
+
 variable {G : SimpleGraph V}
 
 /-- An automorphism of `G` moves its edges by `SimpleGraph.Iso.mapEdgeSet`. -/

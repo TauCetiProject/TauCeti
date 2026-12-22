@@ -141,7 +141,7 @@ agree once the deleted vertices are matched by `τ`. -/
 theorem isHypomorphic_comap_iff {G : SimpleGraph V} {H : SimpleGraph W} (τ : V ≃ W) :
     G.IsHypomorphic (H.comap τ) ↔
       ∀ v : V, Nonempty (G.induce ({v}ᶜ : Set V) ≃g H.induce ({τ v}ᶜ : Set W)) := by
-  refine forall_congr' fun v => ?_
+  refine isHypomorphic_iff.trans <| forall_congr' fun v => ?_
   -- Pulling back along `τ` and deleting `v` is isomorphic to deleting `τ v`.
   let e : (H.comap τ).induce ({v}ᶜ : Set V) ≃g H.induce ({τ v}ᶜ : Set W) :=
     (Iso.comap τ H).induce (τ.bijOn fun _ => by simp)

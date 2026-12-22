@@ -195,7 +195,7 @@ theorem Iso.isEdgeHypomorphic (i : G ≃g H) : G.IsEdgeHypomorphic H :=
 /-- Edge-reconstructibility transfers along an isomorphism `φ : G ≃g G'`: a graph `H'`
 edge-hypomorphic to `G'` pulls back along `φ` to a graph edge-hypomorphic to `G`. -/
 private theorem IsEdgeReconstructible.of_iso {G' : SimpleGraph W} (hG : G.IsEdgeReconstructible)
-    (φ : G ≃g G') : G'.IsEdgeReconstructible := fun H' h =>
+    (φ : G ≃g G') : G'.IsEdgeReconstructible := isEdgeReconstructible_iff.2 fun H' h =>
   (hG.nonempty_iso ((isEdgeHypomorphic_congr φ (Iso.comap φ.toEquiv H')).2 h)).map fun i =>
     φ.symm.trans (i.trans (Iso.comap φ.toEquiv H'))
 
