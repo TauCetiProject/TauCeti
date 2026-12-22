@@ -22,8 +22,8 @@ The points `s` of `S` for which the restriction of `a` to the fibre `X_s` is amp
 subset of `S`, the *ample locus* `TauCeti.AlgebraicGeometry.LineBundleClass.ampleLocus f a`. It is
 the largest open of `S` over which `a` is relatively ample
 (`TauCeti.AlgebraicGeometry.LineBundleClass.le_ampleLocus_iff`), and its formation commutes with
-base change (`TauCeti.AlgebraicGeometry.LineBundleClass.ampleLocus_of_isPullback`). In particular
-`a` is relatively ample as soon as it is ample on every fibre
+base change (`TauCeti.AlgebraicGeometry.LineBundleClass.ampleLocus_pullback_of_isPullback`). In
+particular `a` is relatively ample as soon as it is ample on every fibre
 (`TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_forall_isAmple_pullback_fiberι`).
 The morphism `f` is not assumed flat, and `S` is arbitrary.
 
@@ -48,8 +48,8 @@ fields is faithfully flat.
   locus exactly when `a` is relatively ample over `U`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_iff_forall_isAmple_pullback_fiberι`:
   relative ampleness is ampleness on all fibres.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.ampleLocus_of_isPullback`: the ample locus commutes
-  with base change.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.ampleLocus_pullback_of_isPullback`: the ample locus
+  commutes with base change.
 
 ## References
 
@@ -216,7 +216,7 @@ theorem ampleLocus_pow {n : ℕ} (hn : 0 < n) : ampleLocus f (a ^ n) = ampleLocu
 
 /-- **The ample locus commutes with base change.** If `f' : X' ⟶ S'` is the base change of `f` along
 `g : S' ⟶ S`, then the ample locus of the pullback of `a` to `X'` is the preimage of that of `a`. -/
-theorem ampleLocus_of_isPullback {X' S' : Scheme.{u}} {f' : X' ⟶ S'} [IsProper f']
+theorem ampleLocus_pullback_of_isPullback {X' S' : Scheme.{u}} {f' : X' ⟶ S'} [IsProper f']
     [LocallyOfFinitePresentation f'] {g : S' ⟶ S} {g' : X' ⟶ X} (H : IsPullback g' f' f g) :
     ampleLocus f' (pullback g' a) = g ⁻¹ᵁ ampleLocus f a :=
   Opens.ext <| Set.ext fun s' ↦ isAmple_pullback_fiberι_iff_of_isPullback H a s'
@@ -224,7 +224,8 @@ theorem ampleLocus_of_isPullback {X' S' : Scheme.{u}} {f' : X' ⟶ S'} [IsProper
 /-- **The ample locus is the largest open over which the class is relatively ample.** -/
 theorem le_ampleLocus_iff {U : S.Opens} :
     U ≤ ampleLocus f a ↔ (pullback (f ⁻¹ᵁ U).ι a).IsRelativelyAmple (f ∣_ U) := by
-  rw [← ampleLocus_eq_top_iff, ampleLocus_of_isPullback (isPullback_morphismRestrict f U).flip]
+  rw [← ampleLocus_eq_top_iff,
+    ampleLocus_pullback_of_isPullback (isPullback_morphismRestrict f U).flip]
   -- `U.ι` sends a point `s` of the scheme `U` to `s.val`. The lemma `Scheme.Opens.ι_apply` saying
   -- so is stated for points of the subtype `U` of `S`, not of the carrier of `U.toScheme`, so it
   -- does not rewrite here; both sides are membership of `s.val` by definition.
