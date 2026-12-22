@@ -52,6 +52,12 @@ theorem risk_eq_integral_integral (hL : Integrable (L θ) (κ ∘ₘ P θ)) :
   rw [risk_def]
   exact Measure.integral_bind κ.aemeasurable hL
 
+/-- For finitely many actions, the risk is the sum of the losses weighted by the action
+probabilities. -/
+theorem risk_eq_sum [Fintype A] [MeasurableSingletonClass A] [IsFiniteMeasure (κ ∘ₘ P θ)] :
+    risk P L κ θ = ∑ a, (κ ∘ₘ P θ).real {a} * L θ a := by
+  simp only [risk_def, integral_fintype Integrable.of_finite, smul_eq_mul]
+
 /-- A bound on the absolute loss bounds the absolute risk under a probability law. -/
 theorem abs_risk_le [IsProbabilityMeasure (κ ∘ₘ P θ)] {C : ℝ}
     (hL : ∀ᵐ a ∂(κ ∘ₘ P θ), |L θ a| ≤ C) : |risk P L κ θ| ≤ C := by

@@ -106,7 +106,7 @@ theorem condExp_sub_sub_mul_sq (hN : IsFilteredPoissonProcess ℱ α N P) (hst :
 theorem martingale_compensated (hN : IsFilteredPoissonProcess ℱ α N P) :
     Martingale (fun t ω ↦ N t ω - (α : ℝ) * t) ℱ P := by
   have := hN.isProbabilityMeasure
-  refine ⟨fun t ↦ (hN.stronglyAdapted t).sub stronglyMeasurable_const, fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ (hN.stronglyAdapted t).sub stronglyMeasurable_const, fun {s t} hst ↦ ?_⟩
   have hi (u : ℝ≥0) := (hN.memLp_eval u 1).integrable (by simp)
   have hdiff := MeasureTheory.condExp_sub (m := ℱ s) (hi t) (hi s)
   have hlin := MeasureTheory.condExp_sub (m := ℱ s) (hi t)
@@ -149,7 +149,7 @@ theorem martingale_compensated_sq_sub (hN : IsFilteredPoissonProcess ℱ α N P)
     Martingale (fun t ω ↦ (N t ω - (α : ℝ) * t) ^ 2 - (α : ℝ) * t) ℱ P := by
   have := hN.isProbabilityMeasure
   refine ⟨fun t ↦ ((hN.martingale_compensated.stronglyAdapted t).pow 2).sub
-    stronglyMeasurable_const, fun s t hst ↦ ?_⟩
+    stronglyMeasurable_const, fun {s t} hst ↦ ?_⟩
   have hi := (hN.memLp_compensated t 2).integrable_sq
   have hlin := MeasureTheory.condExp_sub (m := ℱ s) hi (integrable_const ((α : ℝ) * t))
   simp only [Pi.sub_def] at hlin

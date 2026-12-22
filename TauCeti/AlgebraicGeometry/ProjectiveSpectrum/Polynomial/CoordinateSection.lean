@@ -81,12 +81,11 @@ on the standard open of the denominator. -/
 theorem awayXRatio_smul_polynomialCoordinateSection (i j : I) :
     awayToSection 𝒜 (MvPolynomial.X i) (TauCeti.MvPolynomial.awayXRatio i j) •
         polynomialCoordinateSection D[i] i = polynomialCoordinateSection D[i] j := by
-  rw [polynomialCoordinateSection_def D[i] i,
-    twistingSheaf.toTwistingSheaf_eq_chartGenerator_one (hU := le_rfl),
-    polynomialCoordinateSection_def D[i] j, TauCeti.MvPolynomial.awayXRatio_def]
-  exact (twistingSheaf.toTwistingSheaf_eq_smul_chartGenerator 1
+  rw [polynomialCoordinateSection_def D[i] i, polynomialCoordinateSection_def D[i] j,
+    TauCeti.MvPolynomial.awayXRatio_def]
+  exact twistingSheaf.awayMk_smul_toTwistingSheaf_one
+    ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩
     ⟨MvPolynomial.X j, MvPolynomial.X_mem_homogeneousSubmodule j⟩
-    (MvPolynomial.X_mem_homogeneousSubmodule i)).symm
 
 end AlgebraicGeometry.Proj
 

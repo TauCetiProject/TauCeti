@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
-import Mathlib.Analysis.InnerProductSpace.LinearMap
+import Mathlib.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.FejerMonotone
+import TauCeti.Analysis.InnerProductSpace.WeakSpace
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
-import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Topology.Algebra.InfiniteSum.Real
-import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # The Krasnosel'skii–Mann iteration
@@ -71,24 +70,14 @@ theorem LipschitzOnWith.apply_eq_self_of_tendsto_toWeakSpace {T : E → E} {D : 
         show T (u n) - T z = (u n - z) + (T (u n) - u n + d) by simp only [d]; abel] at h
     nlinarith [norm_add_sq (𝕜 := 𝕜) (u n - z) (T (u n) - u n + d), norm_nonneg (u n - z),
       norm_nonneg ((u n - z) + (T (u n) - u n + d))]
-  -- The pairing of the bounded sequence `u n - z` with the null sequence of residuals vanishes.
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hweak.isBounded_range_of_toWeakSpace
-  have hr0 : Tendsto (fun n ↦ RCLike.re ⟪u n - z, T (u n) - u n⟫_𝕜) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (fun n ↦ ?_) (by simpa using hres.norm.const_mul (C + ‖z‖))
-    calc ‖RCLike.re ⟪u n - z, T (u n) - u n⟫_𝕜‖ ≤ ‖u n - z‖ * ‖T (u n) - u n‖ :=
-          (RCLike.norm_re_le_norm _).trans (norm_inner_le_norm _ _)
-      _ ≤ (C + ‖z‖) * ‖T (u n) - u n‖ := mul_le_mul_of_nonneg_right
-          ((_root_.norm_sub_le _ _).trans (add_le_add_left (hC _ (mem_range_self n)) _))
-          (norm_nonneg _)
-  -- The pairing of `u n - z` with the fixed vector `d` vanishes by weak convergence.
-  have hd0 : Tendsto (fun n ↦ RCLike.re ⟪u n - z, d⟫_𝕜) atTop (𝓝 0) := by
-    have h := (TauCeti.tendsto_toWeakSpace_iff_forall_re_eval_tendsto.1 hweak
-      (innerSL 𝕜 d)).sub_const (RCLike.re ⟪d, z⟫_𝕜)
-    simp only [innerSL_apply_apply, sub_self] at h
-    refine h.congr fun n ↦ ?_
-    rw [← map_sub, ← inner_sub_right, inner_re_symm]
-  have hlim := ((hres.add_const d).norm.pow 2).add ((hr0.add hd0).const_mul 2)
-  simp only [zero_add, add_zero, mul_zero, ← map_add, ← inner_add_right] at hlim
+  -- The pairing of `u n - z`, weakly null, with `T (u n) - u n + d`, converging to `d`, vanishes.
+  have hpair : Tendsto (fun n ↦ RCLike.re ⟪u n - z, T (u n) - u n + d⟫_𝕜) atTop (𝓝 0) := by
+    have h := (hweak.inner_of_toWeakSpace (hres.add_const d)).sub
+      (tendsto_const_nhds (x := z).inner (hres.add_const d))
+    simpa only [Function.comp_def, sub_self, map_zero, ← inner_sub_left] using
+      (RCLike.continuous_re.tendsto _).comp h
+  have hlim := ((hres.add_const d).norm.pow 2).add (hpair.const_mul 2)
+  simp only [zero_add, add_zero, mul_zero] at hlim
   have hd : ‖d‖ ^ 2 ≤ 0 := le_of_tendsto' hlim hsq
   exact (sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp
     (le_antisymm hd (sq_nonneg _))))).symm
@@ -153,22 +142,15 @@ private theorem krasnoselskiiMann_fejer_residual {D : Set E} (hDc : Convex ℝ D
   refine ⟨hmem, fun y hy hTy n ↦ pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
     two_ne_zero |>.mp <| (hstep hy hTy n).trans (sub_le_self _ (mul_nonneg (hw n) (sq_nonneg _))),
     ?_⟩
-  -- The weighted squared residuals are summable, by telescoping at one fixed point.
   obtain ⟨p, hp, hTp⟩ := hfix
-  have hsum : Summable fun n ↦ θ n * (1 - θ n) * ‖T (x n) - x n‖ ^ 2 := by
-    refine summable_of_sum_range_le (c := ‖x 0 - p‖ ^ 2)
-      (fun n ↦ mul_nonneg (hw n) (sq_nonneg _)) fun n ↦ ?_
-    calc ∑ k ∈ Finset.range n, θ k * (1 - θ k) * ‖T (x k) - x k‖ ^ 2
-        ≤ ∑ k ∈ Finset.range n, (‖x k - p‖ ^ 2 - ‖x (k + 1) - p‖ ^ 2) :=
-          Finset.sum_le_sum fun k _ ↦ by linarith [hstep hp hTp k]
-      _ = ‖x 0 - p‖ ^ 2 - ‖x n - p‖ ^ 2 := Finset.sum_range_sub' (fun k ↦ ‖x k - p‖ ^ 2) n
-      _ ≤ ‖x 0 - p‖ ^ 2 := sub_le_self _ (sq_nonneg _)
-  -- The squared residuals decrease, so they tend to zero.
+  -- The squared residuals decrease.
   have hanti : Antitone fun n ↦ ‖T (x n) - x n‖ ^ 2 := antitone_nat_of_succ_le fun n ↦ by
     rw [hx n]
     exact pow_le_pow_left₀ (norm_nonneg _) (norm_kmStep_residual_le hDc hTD hT (hmem n) (hθ n)) 2
+  -- The squared distance to `p` drops by the weighted squared residual, so the residuals vanish.
   rw [tendsto_zero_iff_norm_tendsto_zero]
-  simpa using (hanti.tendsto_zero_of_summable_mul hsum hdiv).sqrt
+  simpa using (hanti.tendsto_zero_of_add_mul_le (d := fun n ↦ ‖x n - p‖ ^ 2) hw
+    (fun n ↦ sq_nonneg _) (fun n ↦ sq_nonneg _) (fun n ↦ by linarith [hstep hp hTp n]) hdiv).sqrt
 
 variable [CompleteSpace E]
 

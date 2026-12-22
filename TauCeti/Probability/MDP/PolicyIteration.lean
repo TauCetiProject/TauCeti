@@ -121,7 +121,7 @@ theorem norm_value_ofDet_sub_optimalValue_le_of_isGreedy_value (hγ : γ < 1) (�
   have h₃ := M.norm_iterate_bellman_sub_optimalValue_le hγ (M.value γ σ) 1
   rw [Function.iterate_one, pow_one] at h₃
   have h₄ := neg_le_of_abs_le <| (lp.infty_abs_apply_sub_le_norm _ _ s).trans h₃
-  simp only [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs]
+  simp only [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs]
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-! ### Policy iteration -/

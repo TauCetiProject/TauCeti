@@ -69,7 +69,9 @@ spirit as the antitonicity above, the inverse square root of a real `x` is at mo
 `‖x‖ₑ ^ (-1/2)`, with equality for `x > 0`. Two bounds on kernels `1 / √d` with `d` a product
 of three linear factors follow: at infinity the kernel decays like `y ^ (-3/2)`, and near three
 distinct poles the product of the factors `‖z - eᵢ‖ₑ ^ (-1/2)` is controlled by their sum,
-since at most one of them can be large.
+since at most one of them can be large. For `0 < c`, the inverse square root of `c⁻¹ m` is
+`√c m^(-1/2)` for every real `m`, with `0⁻¹ = ∞`; this is the scaling law of a length scale
+`m^(-1/2)` built from a curvature quantity `m` that scales like `c⁻¹`.
 
 Writing `a ^ p = a ^ (p - q) * a ^ q` for `a ≠ 0, ∞`, a bound `a ^ (p - q) ≤ b ^ (p - q)` turns into
 `a ^ p ≤ b ^ (p - q) * a ^ q`. Applied to `a = ‖f x‖ₑ` and integrated, this compares `Lᵖ` and
@@ -86,6 +88,9 @@ the corresponding bound in the limit of the `Lᵖ` seminorms. This is a case of 
 `ε → 0`, so that a constant factor does not change an exponential rate in large deviations.
 Dually, `ε⁻¹ ^ d → ∞` as `ε → 0⁺` for `d > 0`, so a finite constant factor in a power-law bound
 `c * ε⁻¹ ^ d` is absorbed by any larger exponent `d'`, as in box-counting estimates.
+Likewise `n ^ c → ∞` along the naturals for `c > 0`, so a quantity bounded below by `a * n ^ c`
+at every positive natural `n`, with `a ≠ 0`, is infinite; this makes an optimal constant infinite
+once it is shown to grow like a positive power of a length.
 A nonnegative real power, being monotone and continuous on `ℝ≥0∞`, commutes with lower limits
 along any nontrivial filter. A product of powers `a ^ r * b ^ s` with `0 < r` and `0 ≤ s` tends to
 `0` when `a → 0` and `b` is eventually bounded by a finite constant. Its geometric-mean case
@@ -104,6 +109,9 @@ for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur k
 For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
 `x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
+For `t > 0` and `r ≥ 0`, the power `ofReal t ^ r` times the Chebyshev factor
+`ofReal ((t / 2) ^ (-r)) * x ^ r` at half height is `(2 * x) ^ r`; this turns a weak-type bound
+used at height `t / 2` into one at height `t`.
 
 For a finite `x`, or a negative exponent `q`, the extended product `x * x ^ q` is the image under
 `ENNReal.ofReal` of the real product `x.toReal * x.toReal ^ q`; both sides vanish at `x = 0` and,
@@ -132,6 +140,10 @@ which integrates to a triangle inequality for `∫ ‖·‖ᵖ`.
 For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0∞` is at most the
 `p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family.
 
+On the dyadic block `2^k ≤ y ≤ 2^{k+1}` in `ℝ≥0∞`, the power `y^t` lies within a factor `2^{|t|}`
+of `2^{tk}`, for every real `t`; this compares a weight `(n + 1)^t` with its dyadic condensation.
+The real counterparts on dyadic intervals `[2^{-(k+1)}, 2^{-k}]` are in `Pow/Scaling.lean`.
+
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
 For `γ > 0`, a monotone `a : ℝ → ℝ≥0∞` that is nonzero somewhere and a finite cutoff
@@ -153,10 +165,14 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.mul_rpow_lt_of_lt_rpow_of_le_mul`: `C H < A ^ (1 / q)` and `A ≤ L H` give
   `C A ^ (1 / p) < L` for conjugate `p, q` and `0 < A < ∞`.
 * `ENNReal.rpow_le_rpow_sub_one_mul`: `a ^ r ≤ b ^ (r - 1) * a` for `a ≤ b` and `1 ≤ r`.
+* `ENNReal.rpow_eq_iSup_min_natCast_rpow`: `x ^ r = ⨆ n : ℕ, min x n ^ r` for `0 < r`, the
+  truncation of a power at finite heights.
 * `ENNReal.rpow_one_sub_le_of_le_mul_rpow`: `m ≤ K * m ^ p` gives `m ^ (1 - p) ≤ K` for a finite
   `m` and `p < 1`.
 * `ENNReal.rpow_mul_le_rpow_of_mul_le_mul_rpow`: `x a ≤ c a ^ θ` gives
   `x ^ (1 - θ)⁻¹ a ≤ c ^ (1 - θ)⁻¹` for a finite `a` and `θ < 1`.
+* `ENNReal.le_rpow_of_le_mul_rpow_one_sub_inv`: `m ≤ K m ^ (1 - 1/a)` gives `m ≤ K ^ a` for a
+  finite `m` and `0 < a`.
 * `ENNReal.rpow_le_of_le_rpow_mul_rpow`: `X ≤ (Z X ^ a) ^ s` gives `X ^ b ≤ Z` for a finite `X`
   when `s⁻¹ = b + a` and `b, s > 0`.
 * `ENNReal.rpow_mul_rpow_one_sub`: `x ^ p * x ^ (1 - p) = x` for `p ∈ [0, 1]`.
@@ -189,6 +205,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
+* `ENNReal.rpow_le_rpow_neg_mul_of_le_mul`: `a ≤ c * b` gives `b ^ s ≤ c ^ (-s) * a ^ s` for
+  `c ≠ 0, ∞` and `s ≤ 0`.
 * `ENNReal.rpow_le_self_of_one_le`: `x ^ z ≤ x` for `1 ≤ x` and `z ≤ 1`.
 * `ENNReal.rpow_inv_sub_inv_ne_top`: `a ^ (1/q - 1/p)` is finite for finite `a` and `0 < q ≤ p`.
 * `ENNReal.rpow_le_rpow_sub_mul_rpow`: `a ^ (p - q) ≤ b ^ (p - q)` gives
@@ -224,6 +242,9 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every `q ≥ 0`.
 * `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
   `0 ≤ p`.
+* `ENNReal.rpow_le_two_rpow_abs_mul_two_rpow_mul`,
+  `ENNReal.two_rpow_mul_le_two_rpow_abs_mul_rpow`: on the dyadic block `2^k ≤ y ≤ 2^{k+1}`,
+  `y^t` and `2^{tk}` are each at most `2^{|t|}` times the other, for every real `t`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -364,6 +385,12 @@ theorem min_sum_rpow_le {ι : Type*} [LinearOrder ι] (s : Finset ι) (b : ι �
           rw [add_comm, ← mul_assoc]
           gcongr
 
+/-- A positive power `x ^ r` is the supremum of the powers of the truncations `min x n` at the
+natural heights `n`: this removes a truncation at finite heights by monotone convergence. -/
+theorem rpow_eq_iSup_min_natCast_rpow (x : ℝ≥0∞) {r : ℝ} (hr : 0 < r) :
+    x ^ r = ⨆ n : ℕ, min x n ^ r := by
+  rw [← iSup_rpow_of_pos hr, ← inf_iSup_eq, iSup_natCast, inf_top_eq]
+
 /-- If `m ≤ K * m ^ p` for a finite `m` and an exponent `p < 1`, then `m ^ (1 - p) ≤ K`: the
 factor `m ^ p` cancels. -/
 theorem rpow_one_sub_le_of_le_mul_rpow {m K : ℝ≥0∞} {p : ℝ} (hp : p < 1) (hm : m ≠ ∞)
@@ -390,6 +417,15 @@ theorem rpow_mul_le_rpow_of_mul_le_mul_rpow {x a c : ℝ≥0∞} {θ : ℝ} (hθ
         rw [mul_rpow_of_nonneg _ _ hr.le, ← rpow_mul, mul_inv_cancel₀ (sub_pos.2 hθ1).ne',
           rpow_one]
     _ ≤ c ^ (1 - θ)⁻¹ := rpow_le_rpow h' hr.le
+
+/-- If `m ≤ K * m ^ (1 - a⁻¹)` for a finite `m` and `0 < a`, then `m ≤ K ^ a`: the factor
+`m ^ (1 - a⁻¹)` cancels and the remaining `m ^ a⁻¹ ≤ K` is raised to the power `a`. -/
+theorem le_rpow_of_le_mul_rpow_one_sub_inv {m K : ℝ≥0∞} {a : ℝ} (ha : 0 < a) (hm : m ≠ ∞)
+    (h : m ≤ K * m ^ (1 - a⁻¹)) : m ≤ K ^ a := by
+  have h' := rpow_one_sub_le_of_le_mul_rpow (by linarith [inv_pos.2 ha]) hm h
+  rw [_root_.sub_sub_cancel] at h'
+  calc m = (m ^ a⁻¹) ^ a := (rpow_inv_rpow ha.ne' m).symm
+    _ ≤ K ^ a := rpow_le_rpow h' ha.le
 
 /-- From `X ≤ (Z X^a)^s` with `X` finite and `s⁻¹ = b + a`, `b > 0`, cancelling `X^a` gives
 `X^b ≤ Z`. -/
@@ -587,6 +623,13 @@ theorem ofReal_mul_rpow {a : ℝ} (ha : 0 ≤ a) (r d : ℝ) :
     ENNReal.ofReal (a * r) ^ d = ENNReal.ofReal a ^ d * ENNReal.ofReal r ^ d := by
   rw [ofReal_mul ha, mul_rpow_of_ne_top ofReal_ne_top ofReal_ne_top]
 
+/-- Squaring `ENNReal.ofReal (x ^ s) * b` doubles the exponent of the real weight `x ≥ 0`. -/
+theorem sq_ofReal_rpow_mul {x : ℝ} (hx : 0 ≤ x) (s : ℝ) (b : ℝ≥0∞) :
+    (ENNReal.ofReal (x ^ s) * b) ^ 2 = ENNReal.ofReal (x ^ (2 * s)) * b ^ 2 := by
+  rw [mul_pow, ← ofReal_pow (Real.rpow_nonneg hx s), mul_comm (2 : ℝ)]
+  congr 2
+  exact (Real.rpow_mul_natCast hx s 2).symm
+
 /-- For nonnegative bases and exponents, `ENNReal.ofReal` commutes with a product of real powers
 `a ^ p * b ^ q`. -/
 theorem ofReal_rpow_mul_ofReal_rpow {a b p q : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hp : 0 ≤ p)
@@ -630,6 +673,19 @@ theorem ofReal_rpow_le {x p : ℝ} (hx : 0 ≤ x) :
   · rcases eq_or_ne p 0 with rfl | hp <;> simp [Real.zero_rpow, *]
   · rw [ofReal_rpow_of_pos hx_pos]
 
+/-- For `t > 0` and any real `r`, `ofReal t ^ r * (ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r`:
+the power `t ^ r` of a height cancels the factor `(t / 2) ^ (-r)` of Chebyshev's inequality at half
+that height, up to `2 ^ r`. -/
+theorem ofReal_rpow_mul_ofReal_half_rpow_neg_mul {t : ℝ} (ht : 0 < t) (r : ℝ) (x : ℝ≥0∞) :
+    ENNReal.ofReal t ^ r * (ENNReal.ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r := by
+  have h2 : t ^ r * (t / 2) ^ (-r) = 2 ^ r := by
+    rw [Real.rpow_neg (half_pos ht).le, Real.div_rpow ht.le zero_le_two]
+    field_simp
+  -- The factor `2` is neither `0` nor `∞`, so `(2 * x) ^ r = 2 ^ r * x ^ r` for every `r`.
+  rw [← mul_assoc, ofReal_rpow_of_pos ht, ← ofReal_mul (by positivity), h2,
+    ← ofReal_rpow_of_pos two_pos, ofReal_ofNat]
+  simp [mul_rpow_eq_ite]
+
 /-- For `p ∈ [0, 1]`, the weighted geometric mean `x ^ (1 - p) * y ^ p` dominates `min x y`. -/
 theorem min_le_rpow_one_sub_mul_rpow (x y : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) :
     min x y ≤ x ^ (1 - p) * y ^ p :=
@@ -644,6 +700,16 @@ theorem rpow_le_rpow_of_nonpos {x y : ℝ≥0∞} {z : ℝ} (hxy : x ≤ y) (hz 
   obtain ⟨w, hw, rfl⟩ : ∃ w, 0 ≤ w ∧ z = -w := ⟨-z, neg_nonneg.mpr hz, (neg_neg z).symm⟩
   rw [rpow_neg, rpow_neg]
   exact ENNReal.inv_le_inv.mpr (rpow_le_rpow hxy hw)
+
+/-- If `a ≤ c * b` with `c ≠ 0, ∞` and `s ≤ 0`, then `b ^ s ≤ c ^ (-s) * a ^ s`: a nonpositive power
+is antitone, and the factor `c` comes out as `c ^ s`. -/
+theorem rpow_le_rpow_neg_mul_of_le_mul {a b c : ℝ≥0∞} {s : ℝ} (hc₀ : c ≠ 0) (hc : c ≠ ∞)
+    (hab : a ≤ c * b) (hs : s ≤ 0) : b ^ s ≤ c ^ (-s) * a ^ s := by
+  calc
+    b ^ s = c ^ (-s) * (b ^ s * c ^ s) := by
+      rw [mul_comm (b ^ s), ← mul_assoc, ← rpow_add _ _ hc₀ hc, neg_add_cancel, rpow_zero, one_mul]
+    _ = c ^ (-s) * (c * b) ^ s := by rw [mul_comm c b, mul_rpow_of_ne_zero_of_ne_top b hc₀ hc]
+    _ ≤ c ^ (-s) * a ^ s := _root_.mul_le_mul_right (rpow_le_rpow_of_nonpos hab hs) _
 
 /-- A real power at most `1` of an extended real `x ≥ 1` is at most `x`: the `ℝ≥0∞` counterpart of
 `Real.rpow_le_self_of_one_le`. No sign condition on the exponent is needed. -/
@@ -705,6 +771,18 @@ theorem continuous_const_rpow (a : ℝ≥0∞) (h0 : a ≠ 0) (htop : a ≠ ∞)
   simp_rw [ofReal_rpow_of_pos ha]
   exact continuous_ofReal.comp (Real.continuous_const_rpow ha.ne')
 
+/-- At a positive exponent `y`, the power `p ↦ x ^ p` is continuous in the real exponent for
+every base `x`, including `0` and `∞`, whose powers are constant near `y`. -/
+theorem continuousAt_const_rpow_of_pos (x : ℝ≥0∞) {y : ℝ} (hy : 0 < y) :
+    ContinuousAt (fun p : ℝ ↦ x ^ p) y := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · exact continuousAt_const.congr ((eventually_gt_nhds hy).mono fun p hp ↦
+      (zero_rpow_of_pos hp).symm)
+  rcases eq_or_ne x ∞ with rfl | htop
+  · exact continuousAt_const.congr ((eventually_gt_nhds hy).mono fun p hp ↦
+      (top_rpow_of_pos hp).symm)
+  exact (continuous_const_rpow x h0 htop).continuousAt
+
 /-- For a finite nonzero `c`, the roots `c ^ (1 / p)` tend to `1` as the real exponent `p` tends
 to infinity. -/
 theorem tendsto_rpow_one_div_atTop {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) :
@@ -761,6 +839,16 @@ theorem eventually_mul_inv_rpow_le {c : ℝ≥0∞} (hc : c ≠ ∞) {d d' : ℝ
   calc c * (ε : ℝ≥0∞)⁻¹ ^ d ≤ (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d := by gcongr
     _ = (ε : ℝ≥0∞)⁻¹ ^ d' := by rw [← rpow_add _ _ h0 htop, sub_add_cancel]
 
+/-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
+`c > 0`, is infinite. -/
+theorem eq_top_of_forall_mul_natCast_rpow_le {c : ℝ} (hc : 0 < c) {a T : ℝ≥0∞} (ha : a ≠ 0)
+    (h : ∀ n : ℕ, n ≠ 0 → a * (n : ℝ≥0∞) ^ c ≤ T) : T = ∞ := by
+  have hlim := Tendsto.const_mul ((tendsto_rpow_at_top hc).comp tendsto_nat_nhds_top)
+    (Or.inl top_ne_zero) (a := a)
+  rw [mul_top ha] at hlim
+  exact top_le_iff.1 (le_of_tendsto hlim
+    (Filter.eventually_atTop.2 ⟨1, fun n hn ↦ h n (Nat.one_le_iff_ne_zero.1 hn)⟩))
+
 /-- The inverse square root of a real `x` is at most `‖x‖ₑ ^ (-1/2)`, as a value in `ℝ≥0∞`. The two
 agree for `x > 0`; for `x ≤ 0` the left side is `0`. -/
 theorem ofReal_inv_sqrt_le_enorm_rpow (x : ℝ) : ENNReal.ofReal (√x)⁻¹ ≤ ‖x‖ₑ ^ (-2⁻¹ : ℝ) := by
@@ -768,6 +856,17 @@ theorem ofReal_inv_sqrt_le_enorm_rpow (x : ℝ) : ENNReal.ofReal (√x)⁻¹ ≤
   · simp [Real.sqrt_eq_zero'.mpr hx]
   rw [Real.inv_sqrt_eq_rpow, ← ofReal_rpow_of_pos hx, Real.eNorm_of_nonneg hx.le]
   norm_num
+
+/-- For `0 < c`, `(c⁻¹ m)^(-1/2) = √c m^(-1/2)` in `ℝ≥0∞`, with `0⁻¹ = ∞`. -/
+theorem ofReal_inv_mul_inv_rpow_inv_two {c : ℝ} (hc : 0 < c) (m : ℝ) :
+    (ENNReal.ofReal (c⁻¹ * m))⁻¹ ^ (2⁻¹ : ℝ) =
+      ENNReal.ofReal (Real.sqrt c) * (ENNReal.ofReal m)⁻¹ ^ (2⁻¹ : ℝ) := by
+  rw [ENNReal.ofReal_mul (inv_nonneg.2 hc.le),
+    ENNReal.mul_inv (Or.inl (ENNReal.ofReal_pos.2 (inv_pos.2 hc)).ne')
+      (Or.inl ENNReal.ofReal_ne_top),
+    ← ENNReal.ofReal_inv_of_pos (inv_pos.2 hc), inv_inv,
+    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+    ENNReal.ofReal_rpow_of_nonneg hc.le (by norm_num), Real.sqrt_eq_rpow, one_div]
 
 /-- If `y > 0` and `y³ ≤ 2 |d|`, then `1 / √d ≤ √2 y^(-3/2)`, as values in `ℝ≥0∞`. This is the
 decay at infinity of a kernel `1 / √d(x)` for a cubic `d` with leading coefficient `4`, with
@@ -922,6 +1021,42 @@ theorem rpow_le_rpow_tsum_rpow_div {ι : Type*} (a : ι → ℝ≥0∞) (j : ι)
   rw [← rpow_rpow_div_cancel (a j) p hr.ne']
   gcongr
   exact le_tsum (fun i => a i ^ r) j
+
+/-- `(2^{k+1})^t = 2^t 2^{tk}` for every real `t`. -/
+theorem two_pow_succ_rpow (t : ℝ) (k : ℕ) :
+    ((2 : ℝ≥0∞) ^ (k + 1)) ^ t = 2 ^ t * 2 ^ (t * k) := by
+  rw [← rpow_natCast_mul, ← rpow_add _ _ two_ne_zero ofNat_ne_top]
+  congr 1
+  push_cast
+  ring
+
+private theorem one_le_two_rpow_abs (t : ℝ) : 1 ≤ (2 : ℝ≥0∞) ^ |t| := by
+  simpa using rpow_le_rpow_of_exponent_le one_le_two (abs_nonneg t)
+
+/-- On the dyadic block `2^k ≤ y ≤ 2^{k+1}`, the power `y^t` is at most `2^{|t|}` times its value
+`2^{tk}` at the left end, for every real `t`. -/
+theorem rpow_le_two_rpow_abs_mul_two_rpow_mul {y : ℝ≥0∞} {k : ℕ} (h₁ : 2 ^ k ≤ y)
+    (h₂ : y ≤ 2 ^ (k + 1)) (t : ℝ) : y ^ t ≤ 2 ^ |t| * 2 ^ (t * k) := by
+  rcases le_total 0 t with ht | ht
+  · calc y ^ t ≤ ((2 : ℝ≥0∞) ^ (k + 1)) ^ t := rpow_le_rpow h₂ ht
+      _ = 2 ^ |t| * 2 ^ (t * k) := by rw [abs_of_nonneg ht, two_pow_succ_rpow]
+  · calc y ^ t ≤ ((2 : ℝ≥0∞) ^ k) ^ t := rpow_le_rpow_of_nonpos h₁ ht
+      _ ≤ 2 ^ |t| * 2 ^ (t * k) := by
+        rw [mul_comm t, rpow_natCast_mul]
+        exact le_mul_of_one_le_left' (one_le_two_rpow_abs t)
+
+/-- On the dyadic block `2^k ≤ y ≤ 2^{k+1}`, the value `2^{tk}` of the power `y^t` at the left end
+is at most `2^{|t|} y^t`, for every real `t`. -/
+theorem two_rpow_mul_le_two_rpow_abs_mul_rpow {y : ℝ≥0∞} {k : ℕ} (h₁ : 2 ^ k ≤ y)
+    (h₂ : y ≤ 2 ^ (k + 1)) (t : ℝ) : (2 : ℝ≥0∞) ^ (t * k) ≤ 2 ^ |t| * y ^ t := by
+  rcases le_total 0 t with ht | ht
+  · rw [mul_comm t, rpow_natCast_mul]
+    exact (rpow_le_rpow h₁ ht).trans (le_mul_of_one_le_left' (one_le_two_rpow_abs t))
+  · have h : (2 : ℝ≥0∞) ^ (t * k) = 2 ^ |t| * ((2 : ℝ≥0∞) ^ (k + 1)) ^ t := by
+      rw [two_pow_succ_rpow, abs_of_nonpos ht, ← mul_assoc,
+        ← rpow_add _ _ two_ne_zero ofNat_ne_top, neg_add_cancel, rpow_zero, one_mul]
+    rw [h]
+    exact mul_le_mul' le_rfl (rpow_le_rpow_of_nonpos h₂ ht)
 
 end ENNReal
 

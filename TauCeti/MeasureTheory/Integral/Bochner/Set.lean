@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Basic.Real.Sign
@@ -20,7 +21,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 Mathlib's `continuousOn_integral_of_compact_support` gives continuity of a parametric integral on
 a set. This file records its global form: a jointly continuous integrand which vanishes unless the
 integration variable lies in a fixed compact set has a continuous parametric integral, against any
-measure which is finite on compact sets. It also records that the indicator function of a
+measure which is finite on compact sets. So does the integral of a function against a jointly
+continuous kernel with values in the unit circle, by dominated convergence. It also
+records that the indicator function of a
 bounded interval `[a, b)` is integrable against a locally finite measure, that the integral of
 `|f|` over a set splits along the sign of `f`, that an integral over a set splits along finitely
 many disjoint measurable subsets, that an almost everywhere positive function has positive
@@ -48,6 +51,11 @@ their `L¹` distance.
 
 * `TauCeti.continuous_integral_of_compact_support`: the parametric integral of a jointly
   continuous integrand which vanishes unless `r ∈ K`, for compact `K`, is continuous.
+* `TauCeti.continuousOn_setIntegral_of_isCompact_of_subset`: if an integrand is jointly
+  continuous on a parameter set times a measurable compact `K`, integrating over any
+  fixed subset of `K` is continuous on the parameter set.
+* `TauCeti.continuous_integral_mul_circle`: the integral `x ↦ ∫ f(y) k(x, y) dμ(y)` of a function
+  `f` against a jointly continuous `Circle`-valued kernel `k` is continuous.
 * `TauCeti.integrable_indicator_Ico_one`: the indicator function of `[a, b)` is integrable.
 * `MeasureTheory.Measure.integral_sign_sub_sub_sign_sub_div_two`: the integral of the half
   difference of two shifted signs gives the open interval mass with half weight at each endpoint.
@@ -59,6 +67,8 @@ their `L¹` distance.
   `TauCeti.setIntegral_inv_pos`: if `λ ≤ a ≤ M` almost everywhere on a set `s` of finite measure,
   with `λ > 0`, then `μ(s) / M ≤ ∫_s a⁻¹ ≤ μ(s) / λ`; the lower bound `a ≥ λ` alone gives the
   upper bound, and `∫_s a⁻¹ > 0` when `μ s > 0`.
+* `TauCeti.abs_setIntegral_inv_mul_le`: if `λ ≤ a` almost everywhere on `s`, with `λ > 0`, then
+  `|∫_s a⁻¹ G| ≤ λ⁻¹ ∫_s |G|` for every `G` integrable on `s`.
 * `TauCeti.le_setIntegral_Icc_add_of_le_mul`: if `m ≤ K σ` on `[a, a + K]`, with `K > 0`, then
   `m ≤ ∫_a^{a+K} σ`.
 * `TauCeti.setIntegral_le_mul_add_mul_of_le`: a pointwise bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` on a
@@ -86,6 +96,8 @@ their `L¹` distance.
   exponential `exp (t x I)` are integrable on a set of finite measure.
 * `MeasureTheory.setIntegral_eq_setIntegral_sdiff_iUnion_add_sum`: an integral over `T` splits along
   finitely many pairwise disjoint measurable subsets of `T` and the rest of `T`.
+* `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
+  `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
   with a function `g` bounded by `S` on `V ⊆ Ω` is at most `S ∫_Ω |f|`.
 * `MeasureTheory.setLIntegral_enorm_sq_eq_ofReal_setIntegral`: the Lebesgue integral of `‖f‖ₑ ^ 2`
@@ -127,6 +139,52 @@ theorem continuous_integral_of_compact_support {X Y E : Type*} [TopologicalSpace
     Continuous fun s => ∫ r, F s r ∂μ :=
   continuousOn_univ.mp <| continuousOn_integral_of_compact_support hK hFc.continuousOn
     fun s r _ hr => by_contra fun h => hr (hF s r h)
+
+/-- A parametric set integral over `S ⊆ K` is continuous when `K` is measurable and compact
+and the integrand is jointly continuous on the parameter set times `K`. -/
+theorem continuousOn_setIntegral_of_isCompact_of_subset {P N F : Type*}
+    [TopologicalSpace P] [TopologicalSpace N] [MeasurableSpace N] [OpensMeasurableSpace N]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure N} [IsFiniteMeasureOnCompacts μ] {A : Set P} {S K : Set N}
+    {f : P → N → F} (hK : IsCompact K) (hKm : MeasurableSet K) (hSK : S ⊆ K)
+    (hf : ContinuousOn (uncurry f) (A ×ˢ K)) :
+    ContinuousOn (fun t ↦ ∫ x in S, f t x ∂μ) A := by
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  let ν : Measure K := (μ.restrict S).comap Subtype.val
+  have hν : ν univ = (μ.restrict S) K := by
+    rw [Measure.comap_apply _ Subtype.val_injective
+      (fun _ hs ↦ hKm.subtype_image hs) _ MeasurableSet.univ, image_univ, Subtype.range_coe]
+  have : IsFiniteMeasure ν := ⟨hν ▸ lt_of_le_of_lt (Measure.restrict_le_self _) hK.measure_lt_top⟩
+  have hmap : Continuous (fun p : P × K ↦ (p.1, p.2.val)) :=
+    continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)
+  have hcont : ContinuousOn (uncurry fun (t : P) (x : K) ↦ f t x) (A ×ˢ univ) :=
+    hf.comp hmap.continuousOn (fun p hp ↦ ⟨hp.1, p.2.property⟩)
+  refine (continuousOn_integral_of_compact_support (μ := ν) isCompact_univ hcont
+    (fun _ _ _ hx ↦ (hx (mem_univ _)).elim)).congr ?_
+  intro t _
+  simp only [ν, integral_subtype_comap hKm, Measure.restrict_restrict hKm,
+    inter_eq_right.mpr hSK]
+
+/-- Integrating a function against a jointly continuous kernel with values in the unit circle gives
+a continuous function: by dominated convergence if the function is integrable, and otherwise no
+product with the kernel is integrable, so every integral is `0`. -/
+theorem continuous_integral_mul_circle {X Y : Type*} [TopologicalSpace X]
+    [FirstCountableTopology X] [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
+    {μ : Measure Y} {k : X → Y → Circle} (hk : Continuous fun p : X × Y ↦ (k p.1 p.2 : ℂ))
+    (f : Y → ℂ) : Continuous fun x ↦ ∫ y, f y * k x y ∂μ := by
+  have hkx (x : X) : Continuous fun y ↦ (k x y : ℂ) :=
+    hk.comp (continuous_const.prodMk continuous_id)
+  by_cases hf : Integrable f μ
+  · refine continuous_of_dominated (bound := fun y ↦ ‖f y‖) (fun x ↦ ?_) (fun x ↦ ?_) hf.norm ?_
+    · exact hf.aestronglyMeasurable.mul (hkx x).aestronglyMeasurable
+    · exact Filter.Eventually.of_forall fun y ↦ by simp
+    · exact Filter.Eventually.of_forall fun y ↦
+        continuous_const.mul (hk.comp (continuous_id.prodMk continuous_const))
+  · -- dividing by the kernel would make `f` integrable
+    refine continuous_const.congr fun x ↦ (integral_undef fun h ↦ hf ?_).symm
+    refine (h.mul_bdd (c := 1) ((hkx x).inv₀ fun y ↦ Circle.coe_ne_zero _).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun y ↦ by simp)).congr (Filter.Eventually.of_forall fun y ↦ ?_)
+    exact mul_inv_cancel_right₀ (Circle.coe_ne_zero _) (f y)
 
 /-- The indicator function of a bounded interval `[a, b)` is integrable against a locally finite
 measure. -/
@@ -270,6 +328,17 @@ theorem setIntegral_inv_pos (hs₀ : μ s ≠ 0) (hs : μ s ≠ ∞) (hlam : 0 <
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
   setIntegral_pos_of_ae_pos hs₀ (Integrable.of_bound ha.aemeasurable.inv.aestronglyMeasurable _
     (hlama.norm_inv_le_inv hlam)) (hlama.mono fun _ ht => inv_pos.2 (hlam.trans_le ht))
+
+/-- If `a ≥ λ > 0` almost everywhere on `s`, then `|∫_s a⁻¹ G| ≤ λ⁻¹ ∫_s |G|` for every `G`
+integrable on `s`. -/
+theorem abs_setIntegral_inv_mul_le (hlam : 0 < lam) (hlama : ∀ᵐ t ∂μ.restrict s, lam ≤ a t)
+    {G : α → ℝ} (hG : IntegrableOn G s μ) :
+    |∫ t in s, (a t)⁻¹ * G t ∂μ| ≤ lam⁻¹ * ∫ t in s, |G t| ∂μ := by
+  rw [← Real.norm_eq_abs, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hG.abs.const_mul _) ?_
+  filter_upwards [hlama.norm_inv_le_inv hlam] with t ht
+  rw [norm_mul, Real.norm_eq_abs (G t)]
+  exact mul_le_mul_of_nonneg_right ht (abs_nonneg _)
 
 end Reciprocal
 
@@ -501,6 +570,26 @@ theorem setIntegral_eq_setIntegral_sdiff_iUnion_add_sum {α E ι : Type*} [Measu
   rw [setIntegral_union disjoint_sdiff_left (MeasurableSet.iUnion hAm)
     (hf.mono_set sdiff_subset) (hf.mono_set (iUnion_subset hAT)),
     integral_iUnion_fintype hAm hAd fun i ↦ hf.mono_set (hAT i)]
+
+/-- Subtracting a constant `c` from a function integrable on a set `s` of finite measure subtracts
+`μ(s) • c` from its integral over `s`. -/
+theorem setIntegral_sub_const {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure α} {s : Set α} {f : α → E} (hs : μ s ≠ ∞)
+    (hf : IntegrableOn f s μ) (c : E) :
+    ∫ x in s, (f x - c) ∂μ = ∫ x in s, f x ∂μ - μ.real s • c := by
+  rw [integral_sub hf (integrableOn_const hs), setIntegral_const]
+
+/-- An almost everywhere upper bound on a measurable set `t` bounds the integral over
+any finite-measure intersection `s ∩ t` by the mass of `t` under `μ.restrict s` times the bound. -/
+theorem IntegrableOn.setIntegral_inter_le_of_ae_le_const {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [PartialOrder E]
+    [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] [ClosedIciTopology E]
+    {μ : Measure α} {s t : Set α} {f : α → E} {c : E} (hf : IntegrableOn f (s ∩ t) μ)
+    (ht : MeasurableSet t) (hfin : μ (s ∩ t) ≠ ∞) (hle : ∀ᵐ x ∂μ, x ∈ t → f x ≤ c) :
+    ∫ x in s ∩ t, f x ∂μ ≤ (μ.restrict s).real t • c := by
+  rw [measureReal_restrict_apply ht, inter_comm t s, ← setIntegral_const]
+  exact setIntegral_mono_ae_restrict hf (integrableOn_const hfin)
+    (ae_restrict_of_ae_restrict_of_subset inter_subset_right ((ae_restrict_iff' ht).2 hle))
 
 /-- The pairing of an integrable function `f` on `Ω` with a function `g` bounded by `S` on
 `V ⊆ Ω` is at most `S ∫_Ω |f|`. -/

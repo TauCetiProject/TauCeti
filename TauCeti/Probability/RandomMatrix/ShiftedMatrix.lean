@@ -49,6 +49,15 @@ theorem row_addInvSqrtCardSmulEntries {n : Type*} [Fintype n]
   funext j
   simp only [Matrix.row_apply, addInvSqrtCardSmulEntries_apply]
 
+/-- Shifting the entry array of a matrix `M` by the scalar matrix `-z` gives `M / √(card n) - z`,
+with the real scaling written as a complex scalar. -/
+theorem addInvSqrtCardSmulEntries_neg_smul_one {n : Type*} [Fintype n] [DecidableEq n] (z : ℂ)
+    (M : Matrix n n ℂ) :
+    (-(z • 1) : Matrix n n ℂ).addInvSqrtCardSmulEntries (fun ij ↦ M ij.1 ij.2) =
+      Complex.ofReal ((Real.sqrt (Fintype.card n))⁻¹) • M - z • 1 := by
+  ext i j
+  simp [Complex.real_smul, sub_eq_neg_add]
+
 /-- Scaling an array by a fixed factor and adding a fixed shift is continuous in the entries. -/
 theorem continuous_addInvSqrtCardSmulEntries {n : Type*} [Fintype n]
     (D : Matrix n n ℂ) : Continuous D.addInvSqrtCardSmulEntries := by

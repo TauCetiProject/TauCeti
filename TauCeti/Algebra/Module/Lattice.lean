@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import Mathlib.Algebra.Module.LocalizedModule.Int
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
+import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
@@ -49,8 +50,8 @@ of `L`.
   the images of its lattice coordinates.
 * `Module.Basis.toAddSubgroup_eq_closure_range_extendOfIsFullLattice`: the additive
   closure of an extended lattice basis is the lattice's underlying additive subgroup.
-* `Submodule.IsFullLattice.relIndex_ne_zero`: a full `ℤ`-lattice has finite index in every
-  full `ℤ`-lattice.
+* `Submodule.IsFullLattice.isFiniteRelIndex`: a full `ℤ`-lattice has finite relative index in
+  every `ℤ`-lattice.
 * `Submodule.IsFullLattice.relIndex_span_eq_abs_det_mul`: the indices of a full `ℤ`-lattice
   in the `ℤ`-spans of two `ℚ`-bases differ by the determinant of the change of basis.
 * `Submodule.toAddSubgroup_submoduleOf`: taking the underlying additive subgroup commutes
@@ -67,6 +68,10 @@ of `L`.
 * `Submodule.isFullLattice_comap_of_isLocalization`: pullback of a full lattice along an injective
   linear map over a localization of a Noetherian commutative ring.
 * `Submodule.isFullLattice_comap`: the specialization to the total ring of fractions.
+* `Submodule.isFullLattice_comap_single`, `Submodule.isFullLattice_map_proj`: a full lattice in
+  `ι → A` meets each coordinate line, and projects onto each coordinate, in a full lattice.
+* `Submodule.isFullLattice_map_mkQ`: a full lattice projects onto a full lattice in the quotient
+  by a subspace.
 * `Module.Finite.of_isFullLattice`: a module containing a full lattice is finite.
 * `Submodule.finrank_eq_finrank`: a full lattice and its ambient space have the
   same finrank.
@@ -74,7 +79,12 @@ of `L`.
   maps linear over both scalar rings moves (full) lattices to (full) lattices.
 * `Submodule.IsFullLattice.pi`: the product of a finite family of full lattices is a full lattice.
 * `Submodule.IsFullLattice.prod`: the product of two full lattices is a full lattice.
+* `Submodule.IsFullLattice.mul`: in an algebra over the fraction field, the product `M N` of two
+  full lattices is a full lattice; `Submodule.IsFullLattice.span_singleton_mul` and
+  `Submodule.IsFullLattice.mul_span_singleton` multiply a full lattice by a unit on either side.
 * `Submodule.IsFullLattice.map`: a linear equivalence sends a full lattice to a full lattice.
+* `Submodule.IsFullLattice.inf_of_fg`: over a domain, the intersection of two full lattices is a
+  full lattice once it is finitely generated.
 * `LinearEquiv.extendOfIsFullLattice`: extension of an `R`-linear equivalence between
   full submodules to their ambient `K`-modules.
 * `LinearEquiv.extendOfIsFullLattice_apply_mem`, `LinearEquiv.extendOfIsFullLattice_symm_apply_mem`,
@@ -298,32 +308,37 @@ theorem _root_.Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijec
     ((LinearMap.ker_eq_bot.mpr hbij.1).trans_le bot_le)
     (le_top.trans_eq (LinearMap.range_eq_top.mpr hbij.2).symm)
 
+/-- The sum of a full lattice and a lattice of arbitrary rank is full. -/
+instance (priority := low) _root_.Submodule.IsFullLattice.sup_left {R K V : Type*}
+    [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [AddCommGroup V]
+    [Module R V] [Module K V] [IsScalarTower R K V] (L M : Submodule R V)
+    [L.IsFullLattice K] [M.IsLattice K] : (L ⊔ M).IsFullLattice K :=
+  Submodule.IsFullLattice.of_le K le_sup_left
+
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
-/-- A full `ℤ`-submodule has finite index in every full `ℤ`-submodule: its index is that of its
-intersection with it. -/
-theorem _root_.Submodule.IsFullLattice.relIndex_ne_zero {N M : Submodule ℤ V} [N.IsFullLattice ℚ]
-    [M.IsFullLattice ℚ] : N.toAddSubgroup.relIndex M.toAddSubgroup ≠ 0 := by
-  classical
-  -- needed for the `IsFullLattice.inf` instance on `N ⊓ M`
-  have := Module.Finite.of_isFullLattice (R := ℤ) (A := ℚ) N
-  have key {P : Submodule ℤ V} [P.IsFullLattice ℚ] (hle : P ≤ M) :
-      P.toAddSubgroup.relIndex M.toAddSubgroup ≠ 0 := by
-    have := _root_.Submodule.IsLattice.free ℚ M
-    have := _root_.Submodule.IsLattice.finite ℚ M
-    have := _root_.Submodule.IsLattice.free ℚ P
-    let bM := Module.Free.chooseBasis ℤ M
-    let eM := bM.extendOfIsFullLattice ℚ
-    let bP := (Module.Free.chooseBasis ℤ P).reindex
-      (((Module.Free.chooseBasis ℤ P).extendOfIsFullLattice ℚ).indexEquiv eM)
-    have hidx := AddSubgroup.relIndex_eq_abs_det _ _ ((Submodule.toAddSubgroup_le _ _).mpr hle)
-      (bP.extendOfIsFullLattice ℚ) eM bP.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
-      bM.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
+/-- A full integer lattice has finite relative index in any integer lattice, since the
+sum of the two lattices is full. -/
+instance _root_.Submodule.IsFullLattice.isFiniteRelIndex (L M : Submodule ℤ V)
+    [L.IsFullLattice ℚ] [M.IsLattice ℚ] :
+    L.toAddSubgroup.IsFiniteRelIndex M.toAddSubgroup where
+  relIndex_ne_zero := by
+    classical
+    rw [← AddSubgroup.relIndex_sup_left, ← Submodule.sup_toAddSubgroup]
+    have := _root_.Submodule.IsLattice.free ℚ (L ⊔ M)
+    have := _root_.Submodule.IsLattice.finite ℚ (L ⊔ M)
+    have := _root_.Submodule.IsLattice.free ℚ L
+    let b := Module.Free.chooseBasis ℤ ↥(L ⊔ M)
+    let e := b.extendOfIsFullLattice ℚ
+    let bL := (Module.Free.chooseBasis ℤ L).reindex
+      (((Module.Free.chooseBasis ℤ L).extendOfIsFullLattice ℚ).indexEquiv e)
+    have hidx := AddSubgroup.relIndex_eq_abs_det _ _
+      ((Submodule.toAddSubgroup_le L (L ⊔ M)).mpr le_sup_left)
+      (bL.extendOfIsFullLattice ℚ) e bL.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
+      b.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
     intro h
     rw [h, Nat.cast_zero, eq_comm, abs_eq_zero] at hidx
-    exact (eM.isUnit_det _).ne_zero hidx
-  rw [← AddSubgroup.inf_relIndex_right]
-  exact key (P := N ⊓ M) inf_le_right
+    exact (e.isUnit_det _).ne_zero hidx
 
 /-- **Indices of a common full sublattice differ by a determinant.** If a full `ℤ`-submodule `N`
 lies in the `ℤ`-spans of two `ℚ`-bases `b` and `c`, then its index in the span of `b` is
@@ -610,6 +625,29 @@ theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
     let := h
     exact isFullLattice_map S f.toLinearMap f.surjective
 
+/-- Over a domain `R` with fraction field `A`, the intersection of two full lattices is a full
+lattice as soon as it is finitely generated. Mathlib's `Submodule.IsFullLattice.inf` is the case of
+a Noetherian `R`, whose rank count this reuses. -/
+theorem IsFullLattice.inf_of_fg [IsDomain R] (S T : Submodule R V) [S.IsFullLattice A]
+    [T.IsFullLattice A] (h : (S ⊓ T).FG) : (S ⊓ T).IsFullLattice A := by
+  have := IsLattice.of_fg A h
+  apply IsFullLattice.of_rank_le
+  have := IsLattice.finite A S
+  have h := rank_sup_add_rank_inf_eq S T
+  rw [IsFullLattice.rank_eq A (S ⊔ T), ← IsFullLattice.rank_eq A S,
+    IsFullLattice.rank_eq A T] at h
+  exact (Cardinal.eq_of_add_eq_add_left h (rank_lt_aleph0 R S)).ge
+
+/-- A full lattice in `ι → A` projects onto a full lattice in each coordinate. -/
+instance isFullLattice_map_proj {ι : Type*} (L : Submodule R (ι → A)) [L.IsFullLattice A]
+    (i : ι) : (L.map ((LinearMap.proj i : (ι → A) →ₗ[A] A).restrictScalars R)).IsFullLattice A :=
+  isFullLattice_map L _ (LinearMap.proj_surjective i)
+
+/-- A full lattice projects onto a full lattice in the quotient by a subspace. -/
+instance isFullLattice_map_mkQ (L : Submodule R V) [L.IsFullLattice A] (W : Submodule A V) :
+    (L.map (W.mkQ.restrictScalars R)).IsFullLattice A :=
+  isFullLattice_map L _ W.mkQ_surjective
+
 end Map
 
 section Pointwise
@@ -706,6 +744,12 @@ theorem isFullLattice_comap [IsFractionRing R A] [IsNoetherianRing R]
     (S.comap (f.restrictScalars R)).IsFullLattice A :=
   isFullLattice_comap_of_isLocalization (nonZeroDivisors R) S f hf
 
+/-- A full lattice in `ι → A` meets each coordinate line in a full lattice. -/
+instance isFullLattice_comap_single [IsFractionRing R A] [IsNoetherianRing R] {ι : Type*}
+    [DecidableEq ι] (L : Submodule R (ι → A)) [L.IsFullLattice A] (i : ι) :
+    (L.comap ((LinearMap.single A (fun _ : ι ↦ A) i).restrictScalars R)).IsFullLattice A :=
+  isFullLattice_comap L _ (Pi.single_injective (M := fun _ : ι ↦ A) i)
+
 end Comap
 
 section Pi
@@ -738,6 +782,53 @@ instance IsFullLattice.prod (M : Submodule R V) (N : Submodule R W) [M.IsFullLat
       Submodule.prod_top]
 
 end Prod
+
+section Mul
+
+open scoped Pointwise
+
+section Units
+
+variable {R F E : Type*} [CommRing R] [CommRing F] [Ring E] [Algebra R F] [Algebra F E]
+  [Algebra R E] [IsScalarTower R F E]
+
+/-- Multiplying a full lattice on the left by a unit of `E` gives a full lattice. -/
+instance IsFullLattice.span_singleton_mul (M : Submodule R E) [M.IsFullLattice F] (u : Eˣ) :
+    (span R {(u : E)} * M).IsFullLattice F := by
+  rw [Submodule.span_singleton_mul]
+  exact IsFullLattice.pointwise_smul M u
+
+/-- Multiplying a full lattice on the right by a unit of `E` gives a full lattice. -/
+instance IsFullLattice.mul_span_singleton (M : Submodule R E) [M.IsFullLattice F] (u : Eˣ) :
+    (M * span R {(u : E)}).IsFullLattice F := by
+  have : M * span R {(u : E)} =
+      M.map ((u.mulRightLinearEquiv F : E →ₗ[F] E).restrictScalars R) := by
+    ext x
+    simp [mem_mul_span_singleton]
+  rw [this]
+  infer_instance
+
+end Units
+
+section FractionRing
+
+variable {R F E : Type*} [CommRing R] [Field F] [Ring E] [Algebra R F] [IsFractionRing R F]
+  [Algebra F E] [Algebra R E] [IsScalarTower R F E]
+
+/-- **Products of lattices are lattices.** Over a fraction field `F` of `R`, the product of two
+full `R`-lattices in an `F`-algebra is a full `R`-lattice. -/
+instance IsFullLattice.mul (M N : Submodule R E) [M.IsFullLattice F] [N.IsFullLattice F] :
+    (M * N).IsFullLattice F where
+  __ := IsLattice.of_fg F ((IsLattice.fg F M).mul (IsLattice.fg F N))
+  span_eq_top := by
+    -- `x = x * 1` lies in `span F M * span F N = span F (M * N)`
+    refine eq_top_iff.2 fun x _ => span_mono (mul_subset_mul (M := M) (N := N)) ?_
+    rw [← span_mul_span, IsFullLattice.span_eq_top, IsFullLattice.span_eq_top, ← mul_one x]
+    exact mul_mem_mul mem_top mem_top
+
+end FractionRing
+
+end Mul
 
 section Span
 

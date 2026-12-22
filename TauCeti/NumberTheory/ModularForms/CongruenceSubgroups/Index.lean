@@ -40,6 +40,12 @@ The count by primitive determinant-N representatives uses Xiangmiao Yin’s form
 * `CongruenceSubgroup.Gamma0_four_index`: `[SL₂(ℤ) : Γ₀(4)] = 6`.
 * `CongruenceSubgroup.Gamma0_index_dvd_of_dvd`: `M ∣ N` implies
   `[SL₂(ℤ) : Γ₀(M)] ∣ [SL₂(ℤ) : Γ₀(N)]`.
+* `CongruenceSubgroup.upperGamma0`: the transpose `Γ⁰(N)` of `Γ₀(N)`, cut out by `N ∣ b`
+  (`CongruenceSubgroup.mem_upperGamma0_iff_dvd`), with the same index as `Γ₀(N)`
+  (`CongruenceSubgroup.upperGamma0_index`), so `p + 1` for prime `p`
+  (`CongruenceSubgroup.upperGamma0_prime_index`).
+* `CongruenceSubgroup.relIndex_eq_index_of_Gamma_le`: for coprime `M` and `N`, a subgroup
+  containing `Γ(M)` has the same index in any subgroup containing `Γ(N)` as in `SL₂(ℤ)`.
 * `CongruenceSubgroup.Gamma0_relIndex_Gamma0_of_coprime`: for coprime `a` and `b`,
   `[Γ₀(b) : Γ₀(a) ⊓ Γ₀(b)] = [SL₂(ℤ) : Γ₀(a)]`.
 * `CongruenceSubgroup.Gamma0_index_mul_of_coprime`: the index of `Γ₀` is multiplicative in the
@@ -254,33 +260,55 @@ theorem Gamma0_four_index : (Gamma0 4).index = 6 := by
 theorem Gamma0_index_dvd_of_dvd {M N : ℕ} (h : M ∣ N) : (Gamma0 M).index ∣ (Gamma0 N).index :=
   Subgroup.index_dvd_of_le (Gamma0_le_Gamma0_of_dvd h)
 
+/-! ### The transpose `Γ⁰(N)` of `Γ₀(N)` -/
+
+/-- `Γ⁰(N)`, the subgroup of `SL₂(ℤ)` whose upper right entry vanishes modulo `N`. It is the
+transpose of `Γ₀(N)`, realised as the preimage of `Γ₀(N)` under conjugation by `S`. -/
+def upperGamma0 (N : ℕ) : Subgroup SL(2, ℤ) :=
+  (Gamma0 N).comap (MulAut.conj ModularGroup.S).toMonoidHom
+
+/-- A matrix lies in `Γ⁰(N)` exactly when `N` divides its upper right entry. -/
+@[simp]
+theorem mem_upperGamma0_iff_dvd {N : ℕ} {γ : SL(2, ℤ)} :
+    γ ∈ upperGamma0 N ↔ (N : ℤ) ∣ γ 0 1 := by
+  rw [upperGamma0, Subgroup.mem_comap, mem_Gamma0_iff_dvd]
+  simp [ModularGroup.coe_S, coe_mul, coe_inv, adjugate_fin_two, Matrix.mul_apply,
+    Fin.sum_univ_two, Matrix.vecMul, dotProduct]
+
+/-- `Γ(N) ≤ Γ⁰(N)`. -/
+theorem Gamma_le_upperGamma0 (N : ℕ) : Gamma N ≤ upperGamma0 N := fun γ hγ ↦
+  Gamma_le_Gamma0 N ((Gamma_normal N).conj_mem γ hγ ModularGroup.S)
+
+/-- `Γ⁰(N)` and `Γ₀(N)` have the same index in `SL₂(ℤ)`. -/
+theorem upperGamma0_index (N : ℕ) : (upperGamma0 N).index = (Gamma0 N).index :=
+  Subgroup.index_comap_of_surjective _ (MulAut.conj ModularGroup.S).surjective
+
+/-- `[SL₂(ℤ) : Γ⁰(p)] = p + 1` for prime `p`. -/
+theorem upperGamma0_prime_index {p : ℕ} (hp : p.Prime) : (upperGamma0 p).index = p + 1 := by
+  rw [upperGamma0_index, Gamma0_prime_index p hp]
+
 /-! ### The index of `Γ₀(N)` at every level -/
+
+open scoped Pointwise in
+/-- A subgroup containing `Γ(M)` has the same index in every subgroup containing `Γ(N)`, for
+coprime `M` and `N`, as in `SL₂(ℤ)`: `[B : K ⊓ B] = [SL₂(ℤ) : K]`. -/
+theorem relIndex_eq_index_of_Gamma_le {M N : ℕ} (hMN : Nat.Coprime M N)
+    {K B : Subgroup SL(2, ℤ)} (hK : Gamma M ≤ K) (hB : Gamma N ≤ B) :
+    K.relIndex B = K.index := by
+  -- `Γ(M) ⊔ Γ(N) = Γ(1) = ⊤` and `Γ(M) ≤ K`, so `Γ(N)` and `K` generate everything
+  have hsup : Gamma N ⊔ K = ⊤ := top_unique <| by
+    rw [← Gamma_one_top, ← hMN.gcd_eq_one, Gamma_gcd_eq_sup, sup_comm]
+    exact sup_le_sup_left hK _
+  -- `Γ(N)` is normal, so `B K ⊇ Γ(N) K = Γ(N) ⊔ K = SL₂(ℤ)`
+  refine Subgroup.relIndex_eq_index_of_mul_eq_univ (Set.eq_univ_of_univ_subset ?_)
+  rw [← Subgroup.coe_top, ← hsup, Subgroup.normal_mul]
+  exact Set.mul_subset_mul_right hB
 
 /-- For coprime levels `a` and `b`, `Γ₀(a)` has the same index in `Γ₀(b)` as in `SL₂(ℤ)`:
 `[Γ₀(b) : Γ₀(a) ⊓ Γ₀(b)] = [SL₂(ℤ) : Γ₀(a)]`. -/
 theorem Gamma0_relIndex_Gamma0_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
-    (Gamma0 a).relIndex (Gamma0 b) = (Gamma0 a).index := by
-  -- a zero level forces the other level to be `1`, where `Γ₀(1) = ⊤`
-  rcases eq_or_ne a 0 with rfl | ha
-  · obtain rfl := Nat.coprime_zero_left _ |>.mp hab
-    simp
-  have : NeZero a := ⟨ha⟩
-  -- `Γ(a) ⊔ Γ(b) = Γ(1) = ⊤` and `Γ(a) ≤ Γ₀(a)`, so `Γ₀(a)` and `Γ(b)` generate everything
-  have hsup : Gamma0 a ⊔ Gamma b = ⊤ := top_unique <| by
-    rw [← Gamma_one_top, ← hab.gcd_eq_one, Gamma_gcd_eq_sup]
-    exact sup_le_sup_right (Gamma_le_Gamma0 a) _
-  have hΓ : (Gamma0 a).relIndex (Gamma b) = (Gamma0 a).index := by
-    rw [← Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal, hsup,
-      Subgroup.relIndex_top_right]
-  have hne : (Gamma0 a).relIndex ⊤ ≠ 0 := by
-    rw [Subgroup.relIndex_top_right]
-    exact Subgroup.FiniteIndex.index_ne_zero
-  refine le_antisymm ?_ ?_
-  · rw [← Subgroup.relIndex_top_right]
-    exact Subgroup.relIndex_le_of_le_right le_top hne
-  · rw [← hΓ]
-    exact Subgroup.relIndex_le_of_le_right (Gamma_le_Gamma0 b)
-      (Subgroup.relIndex_ne_zero_trans hne (by simp))
+    (Gamma0 a).relIndex (Gamma0 b) = (Gamma0 a).index :=
+  relIndex_eq_index_of_Gamma_le hab (Gamma_le_Gamma0 a) (Gamma_le_Gamma0 b)
 
 /-- **The index of `Γ₀` is multiplicative in the level.** For coprime `a` and `b`,
 `[SL₂(ℤ) : Γ₀(a b)] = [SL₂(ℤ) : Γ₀(a)] · [SL₂(ℤ) : Γ₀(b)]`. -/

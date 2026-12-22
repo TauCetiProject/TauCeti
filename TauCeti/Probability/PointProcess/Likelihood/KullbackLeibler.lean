@@ -61,8 +61,8 @@ theorem llr_poissonConfigLaw [NullSingletonClass (μ.restrict W)]
   have hmass : ∫⁻ u in Set.univ, ρ u ∂μ.restrict W = ν W := by
     rw [← withDensity_apply _ MeasurableSet.univ, heq, Measure.restrict_apply_univ]
   -- Use the restricted measures on the whole space, so the window need not be measurable.
-  have hdens := poissonConfigLaw_withDensity_eq (μ.restrict W) MeasurableSet.univ
-    (measure_ne_top _ _) hρ
+  have hdens := poissonConfigLaw_withDensity_eq (μ.restrict W) (W := Set.univ)
+    (measure_ne_top _ _) hρ.aemeasurable
   rw [heq, poissonConfigLaw_restrict_univ, poissonConfigLaw_restrict_univ] at hdens
   have hrn := Measure.rnDeriv_withDensity (poissonConfigLaw μ W)
     (measurable_poissonConfigDensity (μ.restrict W) Set.univ hρ)

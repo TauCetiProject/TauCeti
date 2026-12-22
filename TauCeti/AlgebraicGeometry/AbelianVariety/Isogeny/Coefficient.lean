@@ -39,7 +39,8 @@ theorem IsIsogeny.isIso_coefficientFunctor_map_of_isUnit_finrank (R : Type v) [C
     {f : A ⟶ B} (hf : IsIsogeny f)
     (hu : IsUnit ((Hom.toSchemeHom f).finrank B.zeroPoint : R)) :
     IsIso ((coefficientFunctor R).map f) := by
-  obtain ⟨g, hA, hB⟩ := hf.exists_comp_eq_mulBy_finrank
+  obtain ⟨g, hA, hB⟩ := hf.exists_comp_eq_mulBy_deg
+  rw [deg_eq_finrank hf B.zeroPoint] at hA hB
   exact isIso_coefficientFunctor_map_of_isUnit_of_comp_eq_mulBy_of_comp_eq_mulBy R
     (n := ((Hom.toSchemeHom f).finrank B.zeroPoint : ℤ)) (by simpa only [Int.cast_natCast] using hu)
     hA hB

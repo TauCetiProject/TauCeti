@@ -15,7 +15,7 @@ import TauCeti.Algebra.Homology.Linear
 
 Let `k` be a principal ideal domain, `R` a projective `k`-module and `V` an injective torsion-free
 `k`-module, such as `ℚ`, `ℝ` or `ℂ` over `k = ℤ`; these are divisible abelian groups, hence
-injective (`AddCommGrpCat.injective_as_module_iff`, `AddCommGrpCat.injective_of_divisible`).
+injective (`AddCommGrpCat.injective_as_module_iff`, `AddCommGrpCat.injective_of_isDivisibleBy`).
 Write `Hⁿ(X; R, M)` for the singular cohomology with chains over `R` and values in `M`. For any
 `k`-module `V`, changing the values along `k → V`, `1 ↦ v`, sends a class `c ∈ Hⁿ(X; R, k)` to a
 class of `Hⁿ(X; R, V)`, and these combine into the `k`-linear map

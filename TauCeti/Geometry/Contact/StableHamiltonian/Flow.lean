@@ -519,14 +519,14 @@ transverse section `{g = g p}`, the projection along `R(p)` conjugates
 specified return time `T`, including covered periods. -/
 theorem kerSectionEquivKerDistribution_conj_normalReturnDerivative
     (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
-    (hp : flowOf (α.characteristicVectorField ω) T p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (hp : flowOf (α.characteristicVectorField ω) T p = p)
     (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0)
     {hK : LinearMap.range (returnDerivative (α.characteristicVectorField ω) g T p) ≤
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} :
     (h.kerSectionEquivKerDistribution hgv).conj
         (normalReturnDerivative (α.characteristicVectorField ω) g T p hK) =
       h.linearizedReturn hT hp :=
-  equivOfIsCompl_conj_normalReturnDerivative (contMDiff_one_characteristicVectorField h) hT hp hg
+  equivOfIsCompl_conj_normalReturnDerivative (contMDiff_one_characteristicVectorField h) hT hp
     hgv (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
     (h.coe_linearizedReturn_apply hT hp)
 
@@ -535,7 +535,7 @@ characteristic vector field (`dg_p(R(p)) ≠ 0`), the normal return derivative o
 same characteristic polynomial as the linearized return map on `ξ_p`. -/
 theorem charpoly_normalReturnDerivative_eq
     (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
-    (hp : flowOf (α.characteristicVectorField ω) T p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (hp : flowOf (α.characteristicVectorField ω) T p = p)
     (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0)
     {hK : LinearMap.range (returnDerivative (α.characteristicVectorField ω) g T p) ≤
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} :
@@ -544,21 +544,21 @@ theorem charpoly_normalReturnDerivative_eq
   have hX : (X - 1 : ℝ[X]) ≠ 0 := X_sub_C_ne_zero 1
   refine mul_left_cancel₀ hX ?_
   rw [← charpoly_mfderiv_flowOf_eq_X_sub_one_mul (contMDiff_one_characteristicVectorField h) hT hp
-      hg hgv (h := hK),
+      hgv (h := hK),
     h.charpoly_mfderiv_flowOf_characteristicVectorField hT hp]
 
 /-- Every eigenvalue (including `1`) of the normal return derivative of any transverse section
 is an eigenvalue of the linearized return map on `ξ_p`, and conversely. -/
 theorem hasEigenvalue_normalReturnDerivative_iff
     (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
-    (hp : flowOf (α.characteristicVectorField ω) T p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (hp : flowOf (α.characteristicVectorField ω) T p = p)
     (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0)
     {hK : LinearMap.range (returnDerivative (α.characteristicVectorField ω) g T p) ≤
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} (μ : ℝ) :
     (normalReturnDerivative (α.characteristicVectorField ω) g T p hK).HasEigenvalue μ ↔
       (h.linearizedReturn hT hp).HasEigenvalue μ := by
   rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    h.charpoly_normalReturnDerivative_eq hT hp hg hgv]
+    h.charpoly_normalReturnDerivative_eq hT hp hgv]
 
 /-- Every nonzero eigenvalue (in particular `μ = 1`) of the return derivative `returnDerivative`
 on `T_p M` of a transverse section is an eigenvalue of the linearized return map on `ξ_p`, and
@@ -570,10 +570,8 @@ theorem hasEigenvalue_returnDerivative_iff
     (returnDerivative (α.characteristicVectorField ω) g T p).HasEigenvalue μ ↔
       (h.linearizedReturn hT hp).HasEigenvalue μ := by
   have hK := range_returnDerivative_le_ker (contMDiff_one_characteristicVectorField h) hT hp hg hgv
-  rw [← h.hasEigenvalue_normalReturnDerivative_iff hT hp hg hgv (hK := hK) μ,
-    Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    charpoly_returnDerivative_eq_X_mul hgv (h := hK), IsRoot.def, IsRoot.def, eval_mul, eval_X,
-    mul_eq_zero, or_iff_right hμ]
+  rw [← h.hasEigenvalue_normalReturnDerivative_iff hT hp hgv (hK := hK) μ]
+  exact (TauCeti.hasEigenvalue_normalReturnDerivative_iff (h := hK) hμ).symm
 
 /-- The linearized return map at a return time `T` has no eigenvalue `1` iff some local
 transverse section through `p` has a return derivative without eigenvalue `1` for the branch at
@@ -619,6 +617,11 @@ theorem characteristicFlow_def :
 theorem characteristicFlow_apply (t : ℝ) (x : M) :
     h.characteristicFlow hc t x = flowOf (α.characteristicVectorField ω) t x := by
   rw [characteristicFlow, ← flowOf_eq_globalFlow]
+
+/-- The time-`t` map of the complete characteristic flow is the local flow at time `t`. -/
+theorem characteristicFlow_eq_flowOf (t : ℝ) :
+    (h.characteristicFlow hc t : M → M) = flowOf (α.characteristicVectorField ω) t :=
+  funext (h.characteristicFlow_apply hc t)
 
 /-- The characteristic flow has no rest points, since the characteristic vector field vanishes
 nowhere. -/

@@ -44,6 +44,8 @@ characterizes the next order of differentiability of the original curve.
   through the source of an extended chart lies in the source of the tangent-bundle chart over it.
 * `TauCeti.Manifold.curveVelocityLift_eq_of_mdifferentiableAt_if_le`: two real curves meeting at
   `c`, whose concatenation at `c` is differentiable there, have the same velocity at `c`.
+* `TauCeti.Manifold.curveVelocity_cast_eq_of_curveVelocityLift_eq`: equality of the velocity
+  lifts at `0` and `1` gives endpoint matching of the velocities.
 -/
 
 public section
@@ -111,6 +113,16 @@ theorem curveVelocityLift_proj (γ : 𝕜 → M) (t : 𝕜) :
 theorem curveVelocityLift_snd (γ : 𝕜 → M) (t : 𝕜) :
     (curveVelocityLift I γ t).snd = curveVelocity I γ t := by
   rw [curveVelocityLift_apply]
+
+/-- Velocity matching at any two parameter values from equality of their velocity lifts. -/
+theorem curveVelocity_cast_eq_of_curveVelocityLift_eq {s t : 𝕜} (h : γ t = γ s)
+    (hvel : curveVelocityLift I γ s = curveVelocityLift I γ t) :
+    h ▸ curveVelocity I γ t = curveVelocity I γ s := by
+  have h' : (TotalSpace.mk' E (γ s) (curveVelocity I γ s) : TangentBundle I M) =
+      TotalSpace.mk' E (γ t) (curveVelocity I γ t) := by
+    rw [← curveVelocityLift_apply (I := I) γ s, ← curveVelocityLift_apply (I := I) γ t]
+    exact hvel
+  exact eq_of_heq (rec_heq_of_heq h (TotalSpace.ext_iff.mp h').2.symm)
 
 /-- Two curves which agree within `s` near `t`, and at `t`, have the same velocity lift within
 `s` at `t`. No differentiability is assumed; the velocities are compared as points of the tangent

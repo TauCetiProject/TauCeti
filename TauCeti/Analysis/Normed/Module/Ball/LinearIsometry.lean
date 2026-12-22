@@ -9,13 +9,14 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Topology.MetricSpace.Isometry
 
 /-!
-# Linear isometries of the closed unit ball
+# Linear isometries of the closed unit ball and of the exterior of a ball
 
 A (semi)linear isometry preserves norms, so it maps the closed unit ball into the closed unit
 ball. This file records the restriction to the closed unit balls, independently of any manifold
 structure: it is an isometry, hence a topological embedding when the source is normed. These are
 the point-set facts behind the smooth embedding of closed balls induced by a linear isometry, the
-flat disc that a great circle bounds.
+flat disc that a great circle bounds. Likewise a linear isometry maps the exterior of a closed ball
+about the origin into the exterior of the closed ball of the same radius.
 
 ## Main definitions
 
@@ -26,6 +27,8 @@ flat disc that a great circle bounds.
 
 * `LinearIsometry.isometry_unitClosedBallMap`, `LinearIsometry.isEmbedding_unitClosedBallMap`:
   the restriction is an isometry, hence (for a normed source) a topological embedding.
+* `LinearIsometry.mapsTo_compl_closedBall_zero`: a linear isometry maps the exterior of a closed
+  ball about the origin into the exterior of the closed ball of the same radius.
 -/
 
 public section
@@ -55,6 +58,12 @@ theorem isometry_unitClosedBallMap (f : E →ₛₗᵢ[σ₁₂] F) : Isometry f
 /-- The restriction of a linear isometry to the closed unit balls is continuous. -/
 theorem continuous_unitClosedBallMap (f : E →ₛₗᵢ[σ₁₂] F) : Continuous f.unitClosedBallMap :=
   f.isometry_unitClosedBallMap.continuous
+
+/-- A linear isometry maps the exterior of a closed ball about the origin into the exterior of the
+closed ball of the same radius. -/
+theorem mapsTo_compl_closedBall_zero (f : E →ₛₗᵢ[σ₁₂] F) (r : ℝ) :
+    Set.MapsTo f (closedBall 0 r)ᶜ (closedBall 0 r)ᶜ := fun x hx ↦ by
+  simpa only [Set.mem_compl_iff, mem_closedBall_zero_iff, f.norm_map] using hx
 
 end Seminormed
 

@@ -7,18 +7,18 @@ module
 
 public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
+import TauCeti.GroupTheory.Perm.MultipleTransitivity
 import TauCeti.GroupTheory.Perm.SylowFour
-import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 
 /-!
-# Primitivity of the transitive groups of degree at most six
+# Primitivity of the transitive groups of degree at most seven
 
-The reference subgroups `TauCeti.referenceSubgroup` of degree at most six represent the
-transitive subgroups of the symmetric groups on at most six points. This file determines which of
+The reference subgroups `TauCeti.referenceSubgroup` of degree at most seven represent the
+transitive subgroups of the symmetric groups on at most seven points. This file determines which of
 them act primitively.
 
-In prime degree every transitive group is primitive, which settles the degrees two, three and
-five, and the one-point action of degree one is primitive by Mathlib's convention. In degree
+In prime degree every transitive group is primitive, which settles the degrees two, three, five
+and seven, and the one-point action of degree one is primitive by Mathlib's convention. In degree
 four, the alternating group `4T4` and the symmetric group `4T5` are primitive, while the cyclic
 group `4T1`, the Klein four-group `4T2` and the dihedral group `4T3` are not: the dihedral group
 of order eight is the image of the imprimitive wreath product `C₂ ≀ S₂`, which preserves a
@@ -33,7 +33,7 @@ is doubly transitive, hence primitive.
 
 Primitivity of a permutation group with a transitive-group label depends only on the label
 (`TauCeti.TransitiveGroupLabel.isPreprimitive_iff`), so the table applies to every transitive
-subgroup of degree at most five and to every labelled subgroup of degree six.
+subgroup of degree at most five and to every labelled subgroup of degree six or seven.
 
 ## Main results
 
@@ -174,23 +174,13 @@ private theorem not_isPreprimitive_referenceSubgroup_six {j : TransitiveGroupInd
   · simpa using h.ge (Set.mem_univ (1 : Fin 6))
 
 /-- A transitive subgroup of `Equiv.Perm (Fin 6)` containing the five-cycle `(0 1 2 3 5)` is
-primitive: the powers of the five-cycle fix `4` and move any other point to any other, so the
-group is doubly transitive. -/
+primitive: the five-cycle is a cycle with the unique fixed point `4`
+(`TauCeti.isPreprimitive_of_isCycle_mem_of_existsUnique_fixedPoint`). -/
 private theorem isPreprimitive_of_mem_six (G : Subgroup (Perm (Fin 6)))
-    [IsPretransitive G (Fin 6)] (hc : c[0, 1, 2, 3, 5] ∈ G) : IsPreprimitive G (Fin 6) := by
-  have hcycle : ∀ x y : Fin 6, x ≠ 4 → y ≠ 4 →
-      ∃ k : Fin 5, ((c[0, 1, 2, 3, 5] : Perm (Fin 6)) ^ (k : ℕ)) x = y := by
-    decide
-  have hfix : (c[0, 1, 2, 3, 5] : Perm (Fin 6)) 4 = 4 := by decide
-  refine isPreprimitive_of_is_two_pretransitive
-    ((SubMulAction.ofStabilizer.isMultiplyPretransitive (a := (4 : Fin 6))).mpr ?_)
-  rw [is_one_pretransitive_iff]
-  refine ⟨fun x y ↦ ?_⟩
-  obtain ⟨k, hk⟩ := hcycle x y x.property y.property
-  refine ⟨⟨⟨_, G.pow_mem hc k⟩, ?_⟩, Subtype.ext ?_⟩
-  · rw [mem_stabilizer_iff, Subgroup.mk_smul, Perm.smul_def,
-      Perm.pow_apply_eq_self_of_apply_eq_self hfix]
-  · simpa only [SubMulAction.val_smul, Subgroup.mk_smul, Perm.smul_def] using hk
+    [IsPretransitive G (Fin 6)] (hc : c[0, 1, 2, 3, 5] ∈ G) : IsPreprimitive G (Fin 6) :=
+  isPreprimitive_of_isCycle_mem_of_existsUnique_fixedPoint G
+    (Cycle.isCycle_formPerm _ _ ((Cycle.nontrivial_coe_nodup_iff (by decide)).2 (by decide))) hc
+    ⟨4, by decide, by decide⟩
 
 /-- **The primitivity column of the transitive groups of degree six.** Of the sixteen reference
 subgroups `referenceSubgroup 6 j`, one for each conjugacy class of transitive subgroups of the

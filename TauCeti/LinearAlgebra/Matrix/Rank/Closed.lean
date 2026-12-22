@@ -114,7 +114,8 @@ theorem uncurry_mem_zeroLocus_determinantalIdeal_iff [Finite n] {m t : Type*} [F
     exact h _ _
   · -- A nonzero `t`-minor bounds the rank from below by `card t`.
     have := Fintype.ofFinite n
-    exact h.not_ge ((rank_of_det_ne_zero hdet).symm.trans_le (rank_submatrix_le Y row col))
+    exact h.not_ge
+      ((rank_of_det_ne_zero hdet).symm.trans_le (rank_submatrix_le_of_finite_width Y row col))
 
 /-- **Rank bounds are Zariski closed.** If `rank (Z ^ j) ≤ r` for every matrix `Z` of a set `S`,
 then `rank (Y ^ j) ≤ r` for every `Y` on which all polynomials vanishing on `S` vanish. -/

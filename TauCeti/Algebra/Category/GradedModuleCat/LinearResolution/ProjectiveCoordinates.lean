@@ -7,9 +7,15 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.HomCoordinate
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Basic
+public import TauCeti.Algebra.Category.GradedModuleCat.MinimalResolution
 
 /-!
 # Projective coordinates of linear resolution terms
+
+The object `GradedProjectiveResolution.finiteProjectiveTerm` packages any finitely generated
+resolution term as a finite graded projective. Its class shifts by `qᵈ` under regrading by `d`
+(`of_finiteProjectiveTerm_shiftObj`). For minimal resolutions with bounded-below terms,
+`IsMinimal.finiteProjectiveTermIso` identifies these objects degree by degree.
 
 For a projective basis `[A eᵢ]` and a finite-dimensional degree-zero target `N` with vanishing
 off-diagonal idempotent dimensions `gdim(eⱼ • N) = 0` for `j ≠ i`, a finite term `Pₙ` of a linear
@@ -68,6 +74,130 @@ def finiteProjectiveTerm
 theorem finiteProjectiveTerm_obj
     (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading) (n : ℕ)
     [Module.Finite A (r.X n)] : (r.finiteProjectiveTerm n).obj = r.termObj n := (rfl)
+
+variable (r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading)
+
+/-- Shifting a resolution to `M{d}` multiplies the class of each resolution term by `qᵈ`. -/
+@[simp]
+theorem of_finiteProjectiveTerm_shiftObj (d : ℤ) (n : ℕ) [Module.Finite A (r.X n)] :
+    LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        ((r.shiftObj d).finiteProjectiveTerm n) =
+      (T d : LaurentPolynomial ℤ) •
+        LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+          (r.finiteProjectiveTerm n) := by
+  have hterm : (r.shiftObj d).finiteProjectiveTerm n =
+      ⟨(r.finiteProjectiveTerm n).obj.shiftObj d,
+        gradedFiniteProjectiveModules_shiftObj (r.finiteProjectiveTerm n).property d⟩ :=
+    ObjectProperty.FullSubcategory.ext (by simp)
+  rw [hterm]
+  exact laurentK0_projective_of_shiftObj (r.finiteProjectiveTerm n) d
+
+variable [DirectSum.Decomposition 𝒜]
+  {r₁ r₂ : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading}
+
+section TermIso
+
+variable (hr₁ : r₁.IsMinimal) (hr₂ : r₂.IsMinimal)
+  (hb₁ : ∀ m, ∃ b : ℤ, ∀ p < b, (r₁.grading m).piece p = ⊥)
+  (hb₂ : ∀ m, ∃ b : ℤ, ∀ p < b, (r₂.grading m).piece p = ⊥) (n : ℕ)
+  [Module.Finite A (r₁.X n)] [Module.Finite A (r₂.X n)]
+
+include hr₁ hr₂ hb₁ hb₂
+
+/-- Any two minimal graded projective resolutions of `M` with bounded-below terms have isomorphic
+finite-projective terms in any homological degree `n` where both `n`th terms are finitely
+generated. -/
+def IsMinimal.finiteProjectiveTermIso :
+    r₁.finiteProjectiveTerm n ≅ r₂.finiteProjectiveTerm n :=
+  (gradedFiniteProjectiveModules 𝒜).fullyFaithfulι.preimageIso <|
+    eqToIso (r₁.finiteProjectiveTerm_obj n) ≪≫
+      hr₁.termObjIso hr₂ hb₁ hb₂ n ≪≫
+      eqToIso (r₂.finiteProjectiveTerm_obj n).symm
+
+/-- The underlying morphism of `(finiteProjectiveTermIso ...).hom` is `(termObjIso ...).hom`
+conjugated by `eqToHom` along `finiteProjectiveTerm_obj`. -/
+@[simp]
+theorem IsMinimal.finiteProjectiveTermIso_hom_hom :
+    (hr₁.finiteProjectiveTermIso hr₂ hb₁ hb₂ n).hom.hom =
+      eqToHom (r₁.finiteProjectiveTerm_obj n) ≫
+        (hr₁.termObjIso hr₂ hb₁ hb₂ n).hom ≫
+        eqToHom (r₂.finiteProjectiveTerm_obj n).symm := by
+  rw [← ObjectProperty.ι_map]
+  exact ((gradedFiniteProjectiveModules 𝒜).fullyFaithfulι.map_preimage _).trans
+    (by simp only [Iso.trans_hom, eqToIso.hom])
+
+/-- Including `finiteProjectiveTermIso` into `GradedModuleCat 𝒜` recovers `termObjIso`
+conjugated by `eqToIso` along `finiteProjectiveTerm_obj`. -/
+@[simp]
+theorem IsMinimal.mapIso_finiteProjectiveTermIso :
+    (gradedFiniteProjectiveModules 𝒜).ι.mapIso
+        (hr₁.finiteProjectiveTermIso hr₂ hb₁ hb₂ n) =
+      eqToIso (r₁.finiteProjectiveTerm_obj n) ≪≫
+        hr₁.termObjIso hr₂ hb₁ hb₂ n ≪≫
+        eqToIso (r₂.finiteProjectiveTerm_obj n).symm :=
+  Iso.ext <| by
+    rw [Functor.mapIso_hom, ObjectProperty.ι_map, finiteProjectiveTermIso_hom_hom]
+    simp only [Iso.trans_hom, eqToIso.hom]
+
+/-- The underlying morphism of `(finiteProjectiveTermIso ...).inv` is `(termObjIso ...).inv`
+conjugated by `eqToHom` along `finiteProjectiveTerm_obj`. -/
+@[simp]
+theorem IsMinimal.finiteProjectiveTermIso_inv_hom :
+    (hr₁.finiteProjectiveTermIso hr₂ hb₁ hb₂ n).inv.hom =
+      eqToHom (r₂.finiteProjectiveTerm_obj n) ≫
+        (hr₁.termObjIso hr₂ hb₁ hb₂ n).inv ≫
+        eqToHom (r₁.finiteProjectiveTerm_obj n).symm := by
+  rw [← ObjectProperty.ι_map]
+  exact (congrArg Iso.inv (hr₁.mapIso_finiteProjectiveTermIso hr₂ hb₁ hb₂ n)).trans
+    (by simp only [Iso.trans_inv, eqToIso.inv, Category.assoc])
+
+/-- Any two minimal graded projective resolutions of `M` with bounded-below terms have equal term
+classes in `K₀^gr(proj A)` in any homological degree `n` where both `n`th terms are finitely
+generated. -/
+theorem IsMinimal.of_finiteProjectiveTerm_eq :
+    LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        (r₁.finiteProjectiveTerm n) =
+      LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        (r₂.finiteProjectiveTerm n) :=
+  LaurentK0.of_congr.{uA} _ (hr₁.finiteProjectiveTermIso hr₂ hb₁ hb₂ n)
+
+end TermIso
+
+section Nonnegative
+
+variable [∀ n, Module.Finite A (r₁.X n)] [∀ n, Module.Finite A (r₂.X n)]
+
+/-- Over a nonnegatively graded algebra, any two minimal graded projective resolutions of `M` with
+finitely generated terms have isomorphic finite-projective terms in every homological degree. -/
+def IsMinimal.finiteProjectiveTermIsoOfNonneg
+    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hr₁ : r₁.IsMinimal) (hr₂ : r₂.IsMinimal) (n : ℕ) :
+    r₁.finiteProjectiveTerm n ≅ r₂.finiteProjectiveTerm n :=
+  hr₁.finiteProjectiveTermIso hr₂
+    (fun _ ↦ InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 hneg)
+    (fun _ ↦ InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 hneg) n
+
+/-- `finiteProjectiveTermIsoOfNonneg` specializes `finiteProjectiveTermIso` using the automatic
+lower bounds on finitely generated modules over a nonnegatively graded algebra. -/
+@[simp]
+theorem IsMinimal.finiteProjectiveTermIsoOfNonneg_eq_finiteProjectiveTermIso
+    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hr₁ : r₁.IsMinimal) (hr₂ : r₂.IsMinimal) (n : ℕ) :
+    hr₁.finiteProjectiveTermIsoOfNonneg hneg hr₂ n =
+      hr₁.finiteProjectiveTermIso hr₂
+        (fun _ ↦ InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 hneg)
+        (fun _ ↦ InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 hneg) n :=
+  (rfl)
+
+/-- Over a nonnegatively graded algebra, any two minimal graded projective resolutions of `M` with
+finitely generated terms have equal term classes in `K₀^gr(proj A)` in every homological degree. -/
+theorem IsMinimal.of_finiteProjectiveTerm_eq_of_nonneg
+    (hneg : ∀ p < 0, 𝒜 p = ⊥) (hr₁ : r₁.IsMinimal) (hr₂ : r₂.IsMinimal) (n : ℕ) :
+    LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        (r₁.finiteProjectiveTerm n) =
+      LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
+        (r₂.finiteProjectiveTerm n) :=
+  LaurentK0.of_congr.{uA} _ (hr₁.finiteProjectiveTermIsoOfNonneg hneg hr₂ n)
+
+end Nonnegative
 
 end GradedProjectiveResolution
 

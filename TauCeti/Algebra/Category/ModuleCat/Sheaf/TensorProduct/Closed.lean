@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Colimits
 public import Mathlib.CategoryTheory.Monoidal.Braided.Reflection
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.MonoidalClosed
@@ -32,10 +33,10 @@ the sheafification of the presheaf internal Hom.
   underlying `R`;
 * `TauCeti.SheafOfModules.monoidalClosed` gives the closed structure on sheaves of modules;
 * `TauCeti.SheafOfModules.monoidalPreadditive` makes tensoring additive in each variable;
-* `SheafOfModules.ihom_obj` identifies its internal Hom object with the sheafification of the
-  presheaf internal Hom;
-* `SheafOfModules.dual` and `SheafOfModules.dualIso` give the internal-Hom dual and its action on
-  isomorphisms.
+* `SheafOfModules.ihom_obj` and `SheafOfModules.ihom_map` describe the internal Hom on objects
+  and morphisms by sheafification.
+* `SheafOfModules.dual` is the internal Hom into the unit. An isomorphism `e : M ≅ N` induces
+  `M.dual ≅ N.dual` by evaluating `e.ihomCongrLeft` at the unit.
 
 The use of the special adjoint functor theorem and Day reflection follows the construction of
 closed monoidal structures on sheaf categories in Mathlib's
@@ -44,22 +45,15 @@ closed monoidal structures on sheaf categories in Mathlib's
 
 public section
 
-open CategoryTheory Limits MonoidalCategory MonoidalClosed PresheafOfModules
-
-namespace TauCeti
+open CategoryTheory
 
 universe u
 
 noncomputable section
 
-variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
-variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [HasWeakSheafify J AddCommGrpCat.{u}]
-  [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C} (R : Sheaf J CommRingCat.{u})
 
-namespace SheafOfModules
-
-variable (R : Sheaf J CommRingCat.{u})
+namespace TauCeti.SheafOfModules
 
 /-- The closed monoidal structure on presheaves of modules over the ring presheaf underlying `R`,
 transferred from `TauCeti.PresheafOfModules.monoidalClosed` so that instance search finds it at
@@ -73,20 +67,27 @@ instance presheafMonoidalClosed :
 closed structure on presheaves of modules by Day's reflection theorem. -/
 instance monoidalClosed : MonoidalClosed (SheafOfModules.{u} (ringCatSheaf R)) :=
   Monoidal.Reflective.monoidalClosed
-    (PresheafOfModules.sheafificationAdjunction (R := ringCatSheaf R)
-      (R₀ := (ringCatSheaf R).obj) (J := J) (𝟙 (ringCatSheaf R).obj))
+    (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj))
 
 /-- The tensor product of sheaves of modules is additive in each variable. -/
 instance monoidalPreadditive : MonoidalPreadditive (SheafOfModules.{u} (ringCatSheaf R)) :=
   monoidalPreadditive_of_isLeftAdjoint _
 
-variable {R}
+end TauCeti.SheafOfModules
+
+namespace SheafOfModules
+
+open TauCeti.SheafOfModules (ringCatSheaf)
+
+variable {R} (M : SheafOfModules.{u} (ringCatSheaf R))
+
+-- Day reflection chooses the composite of the inclusion, presheaf internal Hom and
+-- sheafification as its right adjoint. Both formulas thus hold by definition.
 
 /-- The internal Hom of sheaves of modules is the sheafification of the internal Hom of their
 underlying presheaves of modules. -/
 @[simp]
-theorem _root_.SheafOfModules.ihom_obj
-    (M N : SheafOfModules.{u} (ringCatSheaf R)) :
+theorem ihom_obj (N : SheafOfModules.{u} (ringCatSheaf R)) :
     (ihom M).obj N =
       (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).obj
         ((ihom M.val).obj N.val) := rfl
@@ -94,64 +95,15 @@ theorem _root_.SheafOfModules.ihom_obj
 /-- On morphisms, the internal Hom of sheaves of modules is induced by sheafification from the
 internal Hom of presheaves of modules. -/
 @[simp]
-theorem _root_.SheafOfModules.ihom_map
-    (M : SheafOfModules.{u} (ringCatSheaf R)) {N P : SheafOfModules.{u} (ringCatSheaf R)}
-    (f : N ⟶ P) :
+theorem ihom_map {N P : SheafOfModules.{u} (ringCatSheaf R)} (f : N ⟶ P) :
     (ihom M).map f =
       (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map
         ((ihom M.val).map f.val) := rfl
 
 /-- The internal-Hom dual of a sheaf of modules. -/
-abbrev _root_.SheafOfModules.dual
-    (M : _root_.SheafOfModules.{u} (ringCatSheaf R)) :
-    _root_.SheafOfModules.{u} (ringCatSheaf R) :=
-  (ihom M).obj (_root_.SheafOfModules.unit (ringCatSheaf R))
-
-/-- An isomorphism of sheaves induces an isomorphism of their duals. -/
-def _root_.SheafOfModules.dualIso {M N : _root_.SheafOfModules.{u} (ringCatSheaf R)}
-    (e : M ≅ N) : M.dual ≅ N.dual :=
-  asIso ((pre e.inv).app (_root_.SheafOfModules.unit (ringCatSheaf R)))
-
-/-- The forward map on duals induced by an isomorphism is precomposition with its inverse. -/
-@[simp]
-theorem _root_.SheafOfModules.dualIso_hom
-    {M N : _root_.SheafOfModules.{u} (ringCatSheaf R)} (e : M ≅ N) :
-    (_root_.SheafOfModules.dualIso e).hom =
-      (pre e.inv).app (_root_.SheafOfModules.unit (ringCatSheaf R)) := by
-  simp only [_root_.SheafOfModules.dualIso, asIso_hom]
-
-/-- The inverse map on duals induced by an isomorphism is precomposition with its forward map. -/
-@[simp]
-theorem _root_.SheafOfModules.dualIso_inv
-    {M N : _root_.SheafOfModules.{u} (ringCatSheaf R)} (e : M ≅ N) :
-    (_root_.SheafOfModules.dualIso e).inv =
-      (pre e.hom).app (_root_.SheafOfModules.unit (ringCatSheaf R)) := by
-  rw [_root_.SheafOfModules.dualIso, asIso_inv]
-  apply IsIso.inv_eq_of_hom_inv_id
-  rw [← NatTrans.comp_app, ← pre_map, e.hom_inv_id, pre_id, NatTrans.id_app]
-
-/-- Transport of the internal-Hom dual preserves identity isomorphisms. -/
-@[simp]
-theorem _root_.SheafOfModules.dualIso_refl
-    (M : _root_.SheafOfModules.{u} (ringCatSheaf R)) :
-    _root_.SheafOfModules.dualIso (R := R) (Iso.refl M) = Iso.refl M.dual := by
-  apply Iso.ext
-  simp [pre_id]
-
-/-- Transport of the internal-Hom dual preserves composition of isomorphisms. -/
-@[simp]
-theorem _root_.SheafOfModules.dualIso_trans
-    {M N P : _root_.SheafOfModules.{u} (ringCatSheaf R)} (e : M ≅ N) (e' : N ≅ P) :
-    _root_.SheafOfModules.dualIso (R := R) (e ≪≫ e') =
-      _root_.SheafOfModules.dualIso (R := R) e ≪≫ _root_.SheafOfModules.dualIso (R := R) e' := by
-  apply Iso.ext
-  rw [Iso.trans_hom, _root_.SheafOfModules.dualIso_hom (R := R) (e ≪≫ e'),
-    _root_.SheafOfModules.dualIso_hom (R := R) e,
-    _root_.SheafOfModules.dualIso_hom (R := R) e', Iso.trans_inv, pre_map]
-  rfl
+abbrev dual : SheafOfModules.{u} (ringCatSheaf R) :=
+  (ihom M).obj (unit (ringCatSheaf R))
 
 end SheafOfModules
 
 end
-
-end TauCeti

@@ -71,7 +71,7 @@ theorem LinearIndependent.of_eq_add_mem_span_image_Iio {x z : ι → M}
   have hsum (h : ι →₀ R) (hs : h.support ⊆ s) :
       Finsupp.linearCombination R d h j = ∑ l ∈ s, h l * d l j := by
     rw [Finsupp.linearCombination_apply_of_mem_supported R (Finset.coe_subset.2 hs),
-      Finsupp.finsetSum_apply]
+      sum_apply]
     simp
   -- The changes of `f` and `g` agree at `j`: above `j` the coefficients agree, and `d l` vanishes
   -- at `j` unless `j < l`.
@@ -83,5 +83,5 @@ theorem LinearIndependent.of_eq_add_mem_span_image_Iio {x z : ι → M}
       rw [hfl]
     · rw [(Finsupp.mem_supported' _ _).1 (hd l) j hjl, mul_zero, mul_zero]
   have hj' := DFunLike.congr_fun hfg' j
-  rw [Finsupp.add_apply, Finsupp.add_apply, hd_eq] at hj'
+  rw [add_apply, add_apply, hd_eq] at hj'
   exact Finsupp.mem_neLocus.1 hjmax.prop (add_right_cancel hj')

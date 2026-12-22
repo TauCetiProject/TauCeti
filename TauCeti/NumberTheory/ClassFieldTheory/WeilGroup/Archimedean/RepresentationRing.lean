@@ -158,6 +158,11 @@ theorem character_ind (w : ℤ) : character (ind w) = (T w + T (-w), 0) :=
 theorem sign_mul_self : sign * sign = 1 :=
   character_injective (by simp)
 
+/-- `e² = 1`, as a square. -/
+@[simp]
+theorem sign_sq : sign ^ 2 = 1 := by
+  rw [sq, sign_mul_self]
+
 /-- `e I_w = I_w`. -/
 @[simp]
 theorem sign_mul_ind (w : ℤ) : sign * ind w = ind w :=
@@ -250,19 +255,19 @@ private def coeffs : RealWeilRepRing →+ (Irr → ℤ) :=
     have hx := two_dvd_coeff_zero_add x
     have hy := two_dvd_coeff_zero_add y
     cases i <;> simp only [coeffFun, map_add, Prod.fst_add, Prod.snd_add,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Pi.add_apply] <;> omega
+      AddMonoidAlgebra.coeff_add, add_apply, Pi.add_apply] <;> omega
 
 private theorem coeffs_basisFun (j : Irr) : coeffs (basisFun j) = Pi.single j 1 := by
   funext i
   rcases j with _ | _ | w'
-  · cases i <;> simp [coeffs, coeffFun, basisFun, ← T_zero, T_apply, @eq_comm ℤ 0]
-  · cases i <;> simp [coeffs, coeffFun, basisFun, ← T_zero, T_apply, @eq_comm ℤ 0]
+  · cases i <;> simp [coeffs, coeffFun, basisFun, ← T_zero, T_apply]
+  · cases i <;> simp [coeffs, coeffFun, basisFun, ← T_zero, T_apply]
   · rcases i with _ | _ | w
-    · simp [coeffs, coeffFun, basisFun]
-    · simp [coeffs, coeffFun, basisFun]
+    · simp [coeffs, coeffFun, basisFun, @eq_comm ℤ 0]
+    · simp [coeffs, coeffFun, basisFun, @eq_comm ℤ 0]
     · rcases eq_or_ne w' w with rfl | h
       · simp [coeffs, coeffFun, basisFun]
-      · simp [coeffs, coeffFun, basisFun, h, h.symm]
+      · simp [coeffs, coeffFun, basisFun, h.symm]
 
 private theorem linearIndependent_basisFun : LinearIndependent ℤ basisFun := by
   refine LinearIndependent.of_comp coeffs.toIntLinearMap ?_
@@ -334,12 +339,16 @@ theorem basis_sign : basis .sign = sign :=
 theorem basis_ind (w : ℕ+) : basis (.ind w) = ind w :=
   basis_eq_basisFun (.ind w)
 
+/-- For a nonzero integer `w`, the basis vector labelled `ind |w|` is `I_w`. -/
+theorem basis_ind_natAbs {w : ℤ} (hw : w ≠ 0) : basis (.ind w.natAbs.toPNat') = ind w := by
+  rw [basis_ind, PNat.toPNat'_coe (Int.natAbs_pos.2 hw), Int.natCast_natAbs, ind_abs]
+
 private theorem basis_repr_eq_coeffs (x : RealWeilRepRing) (i : Irr) :
     basis.repr x i = coeffs x i := by
   have : basis.coord i = LinearMap.proj i ∘ₗ coeffs.toIntLinearMap :=
     basis.ext fun j ↦ by
       rw [Basis.coord_apply, Basis.repr_self]
-      simp [basis_eq_basisFun, coeffs_basisFun, Finsupp.single_apply, Pi.single_apply, eq_comm]
+      simp [basis_eq_basisFun, coeffs_basisFun, Finsupp.single_apply, Pi.single_apply]
   simpa using LinearMap.congr_fun this x
 
 /-- The coefficient of `1` is the average of the constant term of the restriction to the circle
@@ -384,6 +393,27 @@ theorem mem_effectiveCone_iff {x : RealWeilRepRing} :
     dsimp only
     rw [hn, natCast_zsmul]
     exact AddSubmonoid.nsmul_mem _ (AddSubmonoid.subset_closure (Set.mem_range_self i)) n
+
+/-- Every basis vector is effective. -/
+theorem basis_mem_effectiveCone (i : Irr) : basis i ∈ effectiveCone :=
+  AddSubmonoid.subset_closure (Set.mem_range_self i)
+
+/-- The trivial character is effective. -/
+@[simp]
+theorem one_mem_effectiveCone : (1 : RealWeilRepRing) ∈ effectiveCone :=
+  basis_one ▸ basis_mem_effectiveCone .one
+
+/-- The sign character is effective. -/
+@[simp]
+theorem sign_mem_effectiveCone : sign ∈ effectiveCone :=
+  basis_sign ▸ basis_mem_effectiveCone .sign
+
+/-- Every `I_w` is effective, also `I₀ = 1 + e`. -/
+@[simp]
+theorem ind_mem_effectiveCone (w : ℤ) : ind w ∈ effectiveCone := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · exact ind_zero ▸ add_mem one_mem_effectiveCone sign_mem_effectiveCone
+  · exact basis_ind_natAbs hw ▸ basis_mem_effectiveCone _
 
 /-! ### The weight filtration -/
 
@@ -449,7 +479,7 @@ theorem ind_mul_self_notMem_filtration {w : ℕ} (hw : 0 < w) :
   obtain ⟨u, hu⟩ : ∃ u : ℕ+, (u : ℕ) = 2 * w := ⟨(2 * w).toPNat (by omega), rfl⟩
   have := h (.ind u) (by
     rw [basis_repr_ind, hu]
-    simp only [map_add, character_ind, Prod.fst_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    simp only [map_add, character_ind, Prod.fst_add, AddMonoidAlgebra.coeff_add, add_apply,
       T_apply]
     split_ifs <;> omega)
   rw [Irr.motivicWeight_ind, hu] at this

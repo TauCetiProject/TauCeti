@@ -177,7 +177,7 @@ private theorem det_minorFamily (i j : ι) (h : p j = q i) :
     · simp [Basis.toMatrix_apply, minorFamily]
     · simp [Basis.toMatrix_apply, minorFamily, LinearMap.toMatrix_apply,
         splitEquiv_inr]
-    · simp [Basis.toMatrix_apply, minorFamily, Finsupp.single_apply, Matrix.one_apply, eq_comm]
+    · simp [Basis.toMatrix_apply, minorFamily, Finsupp.single_apply, Matrix.one_apply]
   rw [this, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one]
 
 /-- The bracket in degree `j` of a boundary basis `b₁` of `Bⱼ = d (Cᵢ)` made of the images of the

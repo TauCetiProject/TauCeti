@@ -85,8 +85,8 @@ def IsCompatibleFamily : Prop :=
     φ (r ≫ g) (R.downward_closed hg r) = (pullFunctorComp J F g r (r ≫ g) rfl).hom.app A ≫
       (pullFunctor J F r).map (φ g hg) ≫ (pullFunctorComp J F g r (r ≫ g) rfl).inv.app B
 
-/-- A family is compatible exactly when pullback along each arrow in the sieve agrees with the
-composition isomorphisms. -/
+/-- A family is compatible exactly when, for every `g` in the sieve and every `r : T' ⟶ T`,
+`φ (r ≫ g)` is the pullback of `φ g` along `r`, through the composition isomorphisms. -/
 lemma isCompatibleFamily_iff : IsCompatibleFamily φ ↔
     ∀ ⦃T : C⦄ (g : T ⟶ U) (hg : R g) ⦃T' : C⦄ (r : T' ⟶ T),
       φ (r ≫ g) (R.downward_closed hg r) = (pullFunctorComp J F g r (r ≫ g) rfl).hom.app A ≫

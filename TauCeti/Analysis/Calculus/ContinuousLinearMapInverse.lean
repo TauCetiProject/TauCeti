@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -23,9 +24,8 @@ linear maps at an invertible base point, including its action on a varying vecto
 analytic input for differentiating a vector-field pullback along a parametric family. For families
 on a general domain, with values in the `𝕜'`-linear maps and differentiated over a subfield `𝕜`, it
 gives the smoothness of the inverse family and the derivative formula `∂ᵥ(f⁻¹) = -f⁻¹ (∂ᵥ f) f⁻¹`.
-The last part works in an arbitrary normed algebra: it shows that the ring inverse of a `C^n`
-family of units is `C^n`, and computes the velocity `Z * C - C * Z` of a family that intertwines a
-curve through `1` with the constant `C`; the latter involves no inversion.
+The last part works in an arbitrary normed algebra. It shows that the ring inverse of a `C^n`
+family of units is `C^n` and computes the iterated derivatives of the inverse of an affine pencil.
 
 ## Main results
 
@@ -71,9 +71,6 @@ curve through `1` with the constant `C`; the latter involves no inversion.
   affine pencil, at any parameter where the pencil is a unit;
   `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`, and
   `TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul` gives those of `r • (1 - r • P)⁻¹`.
-* `DifferentiableAt.deriv_eq_mul_sub_mul_of_mul_eq_mul`: a family `K` with `K t * P t = P t * C`
-  and `P` of velocity `Z` through `1` has velocity `Z * C - C * Z` at that point.
-
 -/
 
 public section
@@ -103,26 +100,10 @@ theorem ContinuousLinearMap.isInvertible_of_norm_sub_lt [CompleteSpace E]
   have hreal : ‖A - (L : E →L[𝕜] F)‖ < ‖(L.symm : F →L[𝕜] E)‖⁻¹ := by
     rw [← NNReal.coe_lt_coe] at h
     simpa using h
-  have hnorm : ‖(L.symm : F →L[𝕜] E).comp A - 1‖ < 1 :=
-    calc
-      ‖(L.symm : F →L[𝕜] E).comp A - 1‖ =
-          ‖(L.symm : F →L[𝕜] E).comp (A - (L : E →L[𝕜] F))‖ := by
-        congr 1
-        ext x
-        simp
-      _ ≤ ‖(L.symm : F →L[𝕜] E)‖ * ‖A - (L : E →L[𝕜] F)‖ :=
-          ContinuousLinearMap.opNorm_comp_le _ _
-      _ < ‖(L.symm : F →L[𝕜] E)‖ * ‖(L.symm : F →L[𝕜] E)‖⁻¹ :=
-          mul_lt_mul_of_pos_left hreal hpos
-      _ = 1 := mul_inv_cancel₀ hpos.ne'
-  let _ : Nontrivial E := not_subsingleton_iff_nontrivial.mp (by
-    intro hE
-    let _ := hE
-    exact hpos.ne' (norm_of_subsingleton _))
-  let u : (E →L[𝕜] E)ˣ := Units.ofNearby 1 ((L.symm : F →L[𝕜] E).comp A) (by simpa using hnorm)
-  refine ⟨(ContinuousLinearEquiv.unitsEquiv 𝕜 E u).trans L, ?_⟩
-  ext x
-  simp [u, ContinuousLinearEquiv.unitsEquiv_apply]
+  apply isInvertible_of_norm_symm_comp_sub_id_lt_one (A := L)
+  rw [← L.coe_symm_comp_coe, ← comp_sub]
+  refine (opNorm_comp_le _ _).trans_lt ?_
+  rwa [← lt_inv_mul_iff₀ hpos, mul_one]
 
 /-- A continuous linear map within `‖L⁻¹‖⁻¹ / 2` of a continuous linear equivalence `L` is
 invertible. This is the shape in which Mathlib's inverse function theorem supplies the estimate. -/
@@ -564,19 +545,5 @@ theorem TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul (P : R) (j : �
   rw [hsum, hcast, key, Nat.factorial_succ]
   push_cast
   module
-
-omit [HasSummableGeomSeries R] in
-/-- If `K t * P t = P t * C` for all `t`, `P t₀ = 1`, `P` has derivative `Z` at `t₀` and `K` is
-differentiable at `t₀`, then `K` has derivative `Z * C - C * Z` at `t₀`. -/
-theorem DifferentiableAt.deriv_eq_mul_sub_mul_of_mul_eq_mul {P K : 𝕜 → R} {Z C : R} {t₀ : 𝕜}
-    (hK : DifferentiableAt 𝕜 K t₀) (hP : HasDerivAt P Z t₀) (hKP : ∀ t, K t * P t = P t * C)
-    (hP0 : P t₀ = 1) : deriv K t₀ = Z * C - C * Z := by
-  have hK0 : K t₀ = C := by simpa [hP0] using hKP t₀
-  have hL : HasDerivAt (fun t => K t * P t) (deriv K t₀ * P t₀ + K t₀ * Z) t₀ :=
-    hK.hasDerivAt.mul hP
-  have heq := hL.unique ((hP.mul (hasDerivAt_const t₀ C)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall hKP))
-  simp only [hP0, hK0, mul_one, mul_zero, add_zero] at heq
-  exact eq_sub_of_add_eq heq
 
 end RingInverse

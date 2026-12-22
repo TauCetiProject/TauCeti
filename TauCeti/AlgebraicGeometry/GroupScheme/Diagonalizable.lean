@@ -31,6 +31,8 @@ a free `ℤ`-module and a finitely generated algebra over a Noetherian ring. Lik
 formation of `D_S(M)` commutes with base change, over an affine base `Spec R` it is `Spec R[M]`, and
 so its fibre at a point `s` is `Spec κ(s)[M]`; these identifications are natural in `M`.
 
+When `M` is finite the group algebra has a finite basis, so `D_S(M)` is finite over `S`.
+
 ## Main declarations
 
 * `TauCeti.GroupScheme.diagonalizable`: the group scheme `D_S(M)` over `S`.
@@ -40,6 +42,7 @@ so its fibre at a point `s` is `Spec κ(s)[M]`; these identifications are natura
   `locallyOfFinitePresentation_diagonalizable`: `D_S(M)` is affine, flat and of finite
   presentation over `S`; it is commutative by `TauCeti.GroupScheme.isCommMonObj_ofSpecZ`. With
   `TauCeti.GroupScheme.surjective_hom_of_monObj`, it is faithfully flat over `S`.
+* `TauCeti.GroupScheme.isFinite_diagonalizable`: finiteness for finite `M`.
 * `TauCeti.GroupScheme.diagonalizableFst`: the projection `D_S(M) ⟶ D_ℤ(M)`, with the
   extensionality lemma `diagonalizable_hom_ext`.
 * `TauCeti.GroupScheme.diagonalizableBaseChangeIso`: the base change of `D_S(M)` along
@@ -136,6 +139,13 @@ instance isAffineHom_diagonalizable : IsAffineHom (diagonalizable S M).X.hom :=
   ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @IsAffineHom) S <| by
     rw [DiagonalizableGroup.groupScheme_def,
       morphismProperty_hopfSpec_obj_X_hom_iff (P := @IsAffineHom) (ULift.{u} ℤ)]
+    infer_instance
+
+/-- A diagonalizable group scheme with finite character group is finite over its base. -/
+instance isFinite_diagonalizable (A : Type u) [AddCommGroup A] [Finite A] :
+    IsFinite (diagonalizable S A).X.hom :=
+  ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @IsFinite) S <| by
+    rw [DiagonalizableGroup.groupScheme_def, ← moduleFinite_iff_isFinite_hopfSpec]
     infer_instance
 
 /-- `D_S(M)` is flat over `S`, since `ℤ[M]` is a free `ℤ`-module. -/
@@ -242,9 +252,8 @@ theorem diagonalizableBaseChangeMap_diagonalizableFst :
   -- `diagonalizableToPullback` is a component of `Over.pullbackCompIsoOfEq`
   have h : (diagonalizableBaseChangeIso M f).inv.hom.hom =
       (Over.pullbackCompIsoOfEq (specULiftZIsTerminal.hom_ext (f ≫ specULiftZIsTerminal.from S)
-        (specULiftZIsTerminal.from S'))).inv.app _ := by
-    rw [Over.pullbackCompIsoOfEq_inv_app]
-    exact Over.mapGrpPullbackCompOfEq_inv_app_hom_hom _ _ _
+        (specULiftZIsTerminal.from S'))).inv.app _ :=
+    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app _ _ _
   have h' : diagonalizableToPullback M f = _ := congrArg (fun φ ↦ φ.left) h
   rw [← diagonalizableToPullback_fst, Category.assoc, h']
   exact Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _

@@ -44,6 +44,14 @@ function of a sphere, over the loop chains is the example: the DG Morse homology
 coefficients in the chains on its loops is that of a point, the homology of the total space of the
 path fibration.
 
+An augmentation is multiplicative, so it turns the matrix product of two continuation cocycles
+into the product of the matrices of their augmentations
+(`TauCeti.ContinuationCocycle.augmentation_comp_ν`). In particular a continuation cocycle whose
+augmentation is the Kronecker matrix, such as the one of a change of collapse map of a
+Barraud–Cornea cocycle under the Morse–Smale condition, leaves the augmentations of the entries of
+a continuation cocycle it is composed with unchanged
+(`TauCeti.ContinuationCocycle.augmentation_comp_ν_of_augmentation_ν_eq_one`).
+
 ## Main definitions
 
 * `TauCeti.TwistingCocycle.twistedCochainComplexHomologyEquivOfAugmentation`: for a generator `q`
@@ -60,6 +68,10 @@ path fibration.
   with `ε(u q) = 0` are boundaries, the twisted homology vanishes outside degree `-ind q`.
 * `TauCeti.TwistingCocycle.twistedCochainComplexHomologyEquivOfAugmentation_homologyπ`: the
   equivalence sends the class of a cycle `u` to `ε(u q)`.
+* `TauCeti.ContinuationCocycle.augmentation_comp_ν`: the augmentation of a composite of
+  continuation cocycles is the matrix product of the augmentations of its factors.
+* `TauCeti.ContinuationCocycle.augmentation_comp_ν_of_augmentation_ν_eq_one`: composing with a
+  continuation cocycle of Kronecker augmentation does not change augmentations.
 
 ## References
 
@@ -247,5 +259,34 @@ theorem twistedDifferential_single_one_of_forall_eq_or_eq [DecidableEq P] (hind 
 end TwoGenerators
 
 end TwistingCocycle
+
+/-! ### The augmentation of a composite of continuation cocycles -/
+
+namespace ContinuationCocycle
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {𝒜 : ℤ → Submodule R A}
+  [GradedAlgebra 𝒜] {d : A →ₗ[R] A} (h : IsDGAlgebra 𝒜 d) (e : DGAlgAugmentation h)
+  {P Q S : Type*} [Fintype P] [Fintype Q] [Fintype S] {ind : P → ℤ} {indQ : Q → ℤ}
+  {indS : S → ℤ} {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
+  {mS : TwistingCocycle 𝒜 d S indS}
+
+/-- **The augmentation of a composite of continuation cocycles** is the matrix product of the
+augmentations of its factors, since an augmentation is multiplicative. -/
+theorem augmentation_comp_ν (ν₁ : ContinuationCocycle mP mQ) (ν₂ : ContinuationCocycle mQ mS)
+    (x : P) (y : S) : e ((ν₁.comp h ν₂).ν x y) = ∑ z, e (ν₁.ν x z) * e (ν₂.ν z y) := by
+  simp only [comp_ν, Matrix.mul_apply, Matrix.of_apply, map_sum, map_mul]
+
+/-- **A continuation cocycle with Kronecker augmentation does not change augmentations.** If the
+augmentations of the entries of `ν₁` in the row of `x` are those of the Kronecker matrix, then
+composing `ν₂` with `ν₁` on the left (the composite `ν₁.comp h ν₂`) leaves the augmentations of the
+entries of `ν₂` in that row unchanged. -/
+theorem augmentation_comp_ν_of_augmentation_ν_eq_one [DecidableEq P] {indP' : P → ℤ}
+    {mP' : TwistingCocycle 𝒜 d P indP'} {ν₁ : ContinuationCocycle mP mP'} {x : P}
+    (hν₁ : ∀ z, e (ν₁.ν x z) = (1 : Matrix P P R) x z) (ν₂ : ContinuationCocycle mP' mS)
+    (y : S) : e ((ν₁.comp h ν₂).ν x y) = e (ν₂.ν x y) := by
+  simp only [augmentation_comp_ν, hν₁, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
+end ContinuationCocycle
 
 end TauCeti

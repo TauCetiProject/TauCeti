@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Chebyshev
+import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.LcmUpto
 
 /-!
@@ -15,6 +19,10 @@ This file records elementary consequences of linear upper bounds `θ y ≤ c * y
 `ψ y ≤ c * y` on `[2, ∞)` for Mathlib's Chebyshev functions `Chebyshev.theta` and `Chebyshev.psi`.
 Since `0 < θ 2 ≤ ψ 2`, any such bound forces `0 < c`, and since both `θ` and `ψ` vanish below
 `2`, the linear bound extends automatically from `[2, ∞)` to `[0, ∞)`.
+
+The two summatory functions `∑_{n ≤ x} Λ(n) log n` and `∑_{n ≤ x} (Λ * Λ)(n)` are written
+through `ψ`: the first by Abel summation, the second by Dirichlet's hyperbola method split at `√x`.
+Together they reduce Selberg's sum `∑_{n ≤ x} ((Λ * Λ)(n) - Λ(n) log n)` to values of `ψ`.
 
 It also records the differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` for `y ≤ x` as sums over the
 integers, respectively the primes, of the interval `(y, x]`.
@@ -29,9 +37,14 @@ integers, respectively the primes, of the interval `(y, x]`.
   differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` as sums over the integers and primes of `(y, x]`.
 * `Chebyshev.theta_eq_sum_Ioc_ite`: `θ(x)` as a sum over all positive integers `n ≤ x` of the
   prime indicator times `log n`.
+* `Chebyshev.theta_ten`: `θ(10) = log 210`.
 * `Chebyshev.psi_le_mul_log_four`: the unconditional bound `ψ x ≤ x log 4` for `x ≥ 0`. It
   follows Mathlib's `Chebyshev.theta_le_log4_mul_x`, with `Nat.lcmUpto_le_four_pow` in place of
   `primorial_le_four_pow`.
+* `Chebyshev.sum_vonMangoldt_mul_log_eq_psi_mul_log_sub_integral`: Abel summation,
+  `∑_{n ≤ x} Λ(n) log n = ψ(x) log x - ∫_1^x ψ(t) dt / t`.
+* `Chebyshev.sum_vonMangoldt_mul_vonMangoldt_eq_two_mul_sum_sub_sq`: Dirichlet's hyperbola method
+  for `Λ * Λ`, `∑_{n ≤ x} (Λ * Λ)(n) = 2 ∑_{a ≤ √x} Λ(a) ψ(x / a) - ψ(√x)²`.
 * `Chebyshev.psi_natCast_eq_sum_Icc`: `ψ(N) = ∑_{n=1}^N Λ(n)` for natural `N`, and
   `Chebyshev.sum_Icc_vonMangoldt_sq_le`: the second moment `∑_{n=1}^N Λ(n)² ≤ ψ(N) log N`.
 -/
@@ -100,6 +113,12 @@ theorem theta_sub_theta_eq_sum_Ioc {y x : ℝ} (hyx : y ≤ x) :
   rw [theta, theta, sum_filter, sum_filter, sum_filter,
     ← sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_mono hyx), add_sub_cancel_left]
 
+/-- `θ(10) = log 210`, the logarithm of the primorial `2 · 3 · 5 · 7`. -/
+theorem theta_ten : θ 10 = log 210 := by
+  rw [theta_eq_log_primorial, show ⌊(10 : ℝ)⌋₊ = 10 by norm_num,
+    show primorial 10 = 210 by decide]
+  norm_num
+
 /-- Chebyshev's bound for the second Chebyshev function: `ψ x ≤ x log 4` for every real
 cutoff `x ≥ 0`. -/
 theorem psi_le_mul_log_four {x : ℝ} (hx : 0 ≤ x) : ψ x ≤ x * Real.log 4 := by
@@ -110,5 +129,51 @@ theorem psi_le_mul_log_four {x : ℝ} (hx : 0 ≤ x) : ψ x ≤ x * Real.log 4 :
     _ = (⌊x⌋₊ : ℝ) * Real.log 4 := Real.log_pow ..
     _ ≤ x * Real.log 4 := mul_le_mul_of_nonneg_right (Nat.floor_le hx)
       (Real.log_nonneg (by norm_num))
+
+/-! ### Summatory functions of `Λ log` and `Λ * Λ` -/
+
+/-- **Abel summation for `Λ log`**: for every real `x`,
+`∑_{n ≤ x} Λ(n) log n = ψ(x) log x - ∫_1^x ψ(t) dt / t`. For `x < 1` both sides vanish, since `ψ`
+vanishes on `[x, 1]`. -/
+theorem sum_vonMangoldt_mul_log_eq_psi_mul_log_sub_integral (x : ℝ) :
+    ∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n * log n = ψ x * log x - ∫ t in (1 : ℝ)..x, ψ t / t := by
+  rcases lt_or_ge x 1 with hx | hx
+  · have hI : ∫ t in (1 : ℝ)..x, ψ t / t = ∫ _ in (1 : ℝ)..x, (0 : ℝ) :=
+      intervalIntegral.integral_congr fun t ht ↦ by
+        rw [Set.uIcc_of_ge hx.le] at ht
+        rw [psi_eq_zero_of_le_one ht.2, zero_div]
+    simp [hI, Nat.floor_eq_zero.2 hx, psi_eq_zero_of_le_one hx.le]
+  have hint : MeasureTheory.IntegrableOn (deriv log) (Set.Icc 1 x) := by
+    rw [deriv_log']
+    exact (continuousOn_inv₀.mono fun t (ht : t ∈ Set.Icc 1 x) ↦
+      (one_pos.trans_le ht.1).ne').integrableOn_Icc
+  have h := sum_mul_eq_sub_sub_integral_mul Λ zero_le_one hx
+    (fun t ht ↦ differentiableAt_log (one_pos.trans_le ht.1).ne') hint
+  rw [Nat.floor_one, log_one, zero_mul, sub_zero, ← psi_eq_sum_Icc,
+    ← intervalIntegral.integral_of_le hx, deriv_log'] at h
+  simp_rw [← psi_eq_sum_Icc, inv_mul_eq_div] at h
+  -- The term `n = 1` of the sum over `Ioc 0 ⌊x⌋₊` vanishes, as `log 1 = 0`.
+  have hsub : ∑ n ∈ Ioc 1 ⌊x⌋₊, Λ n * log n = ∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n * log n := by
+    refine sum_subset (Ioc_subset_Ioc_left zero_le_one) fun n hn hn1 ↦ ?_
+    have : n = 1 := by simp only [mem_Ioc] at hn hn1; omega
+    simp [this]
+  rw [← hsub, mul_comm (ψ x)]
+  simp_rw [mul_comm (Λ _)]
+  exact h
+
+/-- **Dirichlet's hyperbola method for `Λ * Λ`**: for every real `x`,
+`∑_{n ≤ x} (Λ * Λ)(n) = 2 ∑_{a ≤ √x} Λ(a) ψ(x / a) - ψ(√x)²`. -/
+theorem sum_vonMangoldt_mul_vonMangoldt_eq_two_mul_sum_sub_sq (x : ℝ) :
+    ∑ n ∈ Ioc 0 ⌊x⌋₊, (Λ * Λ) n = 2 * ∑ a ∈ Ioc 0 ⌊√x⌋₊, Λ a * ψ (x / a) - ψ √x ^ 2 := by
+  have h := ArithmeticFunction.sum_Ioc_mul_add_mul_eq_sum_sum_add_sum_sum Λ Λ
+    (Nat.sqrt_le ⌊x⌋₊) (Nat.lt_succ_sqrt ⌊x⌋₊)
+  have hψ (a : ℕ) : ψ (x / a) = ∑ b ∈ Ioc 0 (⌊x⌋₊ / a), Λ b := by
+    rw [psi, Nat.floor_div_natCast]
+  have hcomm : ∑ b ∈ Ioc 0 ⌊x⌋₊.sqrt, (∑ a ∈ Ioc 0 (⌊x⌋₊ / b), Λ a) * Λ b =
+      ∑ b ∈ Ioc 0 ⌊x⌋₊.sqrt, Λ b * ∑ a ∈ Ioc 0 (⌊x⌋₊ / b), Λ a :=
+    sum_congr rfl fun _ _ ↦ mul_comm _ _
+  rw [Real.nat_floor_real_sqrt_eq_nat_sqrt_floor, psi, Real.nat_floor_real_sqrt_eq_nat_sqrt_floor]
+  simp_rw [hψ]
+  linear_combination h + hcomm
 
 end Chebyshev

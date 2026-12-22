@@ -7,9 +7,14 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Embedding
 public import TauCeti.MeasureTheory.Function.Lp.Curry
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
-# Randomized embeddings into product Bochner spaces
+# Rademacher sums in Bochner spaces
+
+For `1 ≤ p < ∞`, the Rademacher `p`-th moment of a finite family `g` in `Lᵖ(μ; E)` can be computed
+pointwise: by Fubini's identity `TauCeti.lintegral_ofReal_rademacherMoment_rpow`, its `p`-th power
+is the integral of the `p`-th powers of the Rademacher `p`-th moments of the values `g i ω`.
 
 A finite family `d i` of Bochner `Lᵖ` functions with norms bounded below by `θ > 0`
 gives a linear embedding of the real finite supremum space into `Lᵖ` on the product
@@ -35,6 +40,48 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+section Pointwise
+
+variable {ι α E : Type*} [Fintype ι] [DecidableEq ι] {m : MeasurableSpace α} {μ : Measure α}
+  [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+omit [Fact (1 ≤ p)] in
+/-- The `p`-th powers of the pointwise Rademacher `p`-th moments of a finite family in `Lᵖ(μ; E)`
+form an almost everywhere measurable function. -/
+theorem aemeasurable_ofReal_rademacherMoment_rpow (g : ι → Lp E p μ) :
+    AEMeasurable (fun ω ↦ ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω) ^ p.toReal)
+      μ := by
+  simp_rw [ofReal_rademacherMoment_rpow _ ENNReal.toReal_nonneg]
+  fun_prop
+
+/-- Fubini's identity for Rademacher moments in `Lᵖ`, `1 ≤ p < ∞`: the `p`-th power of the
+Rademacher `p`-th moment of a finite family `g` in `Lᵖ(μ; E)` is the integral of the `p`-th powers
+of the Rademacher `p`-th moments of the pointwise values `g i ω`. -/
+theorem lintegral_ofReal_rademacherMoment_rpow (hp : p ≠ ∞) (g : ι → Lp E p μ) :
+    ∫⁻ ω, ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω) ^ p.toReal ∂μ =
+      ENNReal.ofReal (rademacherMoment p.toReal g) ^ p.toReal := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  have hm := ofReal_rademacherMoment_toLp hp (fun i ↦ Lp.memLp (g i))
+  simp only [Lp.toLp_coeFn] at hm
+  rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
+    (fun i ↦ Lp.aestronglyMeasurable (g i))] at hm
+  have hsign (ω : α) :
+      eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • g i ω) p (uniformOn Set.univ) =
+        ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω) := by
+    simpa only [ENNReal.ofReal_toReal hp] using
+      eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hq (fun i ↦ g i ω)
+  simp_rw [hsign] at hm
+  have hmeas : AEStronglyMeasurable
+      (fun ω ↦ ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω)) μ := by
+    apply ENNReal.continuous_ofReal.comp_aestronglyMeasurable
+    simp only [rademacherMoment_def, Finset.expect_eq_sum_div_card]
+    fun_prop
+  simpa only [eNorm_eq_self, ← hm] using
+    lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hmeas
+
+end Pointwise
 
 variable {ι Ω E : Type*} [Fintype ι] [DecidableEq ι]
   [MeasurableSpace (ι → ℤˣ)] [MeasurableSingletonClass (ι → ℤˣ)]

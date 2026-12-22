@@ -75,6 +75,11 @@ theorem mem_lagrangeSpace_iff {f : EuclideanSpace ℝ (Fin d) → ℝ} :
       ∀ i, ∃ q ∈ polynomialsDegLE (Fin d) k, EqOn f q (M.cell i).closedInterior :=
   Iff.rfl
 
+/-- The Lagrange spaces increase with the degree. -/
+theorem lagrangeSpace_mono : Monotone M.lagrangeSpace := fun _ _ h _ hf ↦
+  (M.mem_lagrangeSpace_iff).2 ⟨((M.mem_lagrangeSpace_iff).1 hf).1, fun i ↦
+    (((M.mem_lagrangeSpace_iff).1 hf).2 i).imp fun _ hq ↦ ⟨polynomialsDegLE_mono _ h hq.1, hq.2⟩⟩
+
 /-- Every piecewise polynomial function is continuous on the mesh region, including its
 boundary. -/
 theorem continuousOn_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → ℝ}

@@ -202,8 +202,7 @@ theorem coeff_Q_leading {i j : I} (h : i ≠ j) :
     simp at he0
     omega
   rw [Q_of_cartan_ne_zero P h hz]
-  simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
-    Ne.symm (hleft _ _), Ne.symm hright]
+  simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial, hleft, hright]
 
 /-- Extracting a lower coefficient recovers the recorded parameter without interference
 from the two leading terms. -/
@@ -222,7 +221,7 @@ theorem coeff_Q_lower {i j : I} (h : i ≠ j)
   have hp : (p : ℕ) ≠ edgeDegree A i j := Nat.ne_of_lt p.isLt
   have hq : (q : ℕ) ≠ edgeDegree A j i := Nat.ne_of_lt q.isLt
   simp [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
-    Finsupp.ext_iff, Fin.forall_fin_two, ← Fin.ext_iff, ite_and, hp.symm, hq.symm]
+    Finsupp.ext_iff, Fin.forall_fin_two, ← Fin.ext_iff, ite_and, hp, hq]
 
 /-- A parameter polynomial for distinct colours cannot vanish over a nonzero ring. -/
 theorem Q_ne_zero [Nontrivial k] {i j : I} (h : i ≠ j) : P.Q i j ≠ 0 := by

@@ -19,8 +19,9 @@ intersection of its members is smoothly contractible, hence connected. The inter
 `C.openSet (i 0) × ⋯ × C.openSet (i n)` of an ordered tuple `i` of indices, the open indexing a
 factor of the Čech complex of `C`, is such a finite intersection, possibly with repeated indices.
 So every tuple intersection is preconnected: connected when nonempty, and empty otherwise
-(`TauCeti.SmoothGoodCover.isPreconnected_pi_openSet`), and simply connected when nonempty
-(`TauCeti.SmoothGoodCover.simplyConnectedSpace_pi_openSet`).
+(`TauCeti.SmoothGoodCover.isPreconnected_pi_openSet`), and contractible, hence simply connected,
+when nonempty (`TauCeti.SmoothGoodCover.contractibleSpace_pi_openSet`,
+`TauCeti.SmoothGoodCover.simplyConnectedSpace_pi_openSet`).
 
 Consequently, for the constant sheaf `A_M` with value `A`, the constant section map
 `A ⟶ A_M(C.openSet (i 0) × ⋯ × C.openSet (i n))` (`TauCeti.Topology.cechTupleConstantSection`)
@@ -44,8 +45,9 @@ surjective.
 
 * `TauCeti.SmoothGoodCover.isPreconnected_pi_openSet`: every finite product of members of a smooth
   good cover is preconnected.
-* `TauCeti.SmoothGoodCover.simplyConnectedSpace_pi_openSet`: every nonempty finite product of
-  members of a smooth good cover is simply connected.
+* `TauCeti.SmoothGoodCover.contractibleSpace_pi_openSet`,
+  `TauCeti.SmoothGoodCover.simplyConnectedSpace_pi_openSet`: every nonempty finite product of
+  members of a smooth good cover is contractible, hence simply connected.
 * `TauCeti.SmoothGoodCover.cechTupleConstantSection_bijective_iff`: over a tuple intersection of a
   smooth good cover, the constant section map of a constant sheaf is bijective exactly when the
   intersection is nonempty.
@@ -88,17 +90,23 @@ theorem isPreconnected_pi_openSet {J : Type*} [Finite J] [Nonempty J] (i : J →
   · exact (C.isConnected_inf s hs hW).isPreconnected
 
 /-- Every nonempty finite product `C.openSet (i j₁) × ⋯ × C.openSet (i jₖ)` of members of a smooth
-good cover, repetitions allowed, is simply connected: it is a nonempty finite intersection of
-members, which is smoothly contractible. -/
+good cover, repetitions allowed, is contractible: it is a nonempty finite intersection of members,
+which is smoothly contractible. -/
+theorem contractibleSpace_pi_openSet {J : Type*} [Finite J] [Nonempty J] (i : J → C.Index)
+    (hne : ((∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) : Set (TopCat.of M)).Nonempty) :
+    ContractibleSpace ↥(∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) :=
+  CompleteLattice.finite_product_of_forall_finset_inf
+    (p := fun W : Opens (TopCat.of M) ↦
+      (W : Set (TopCat.of M)).Nonempty → ContractibleSpace W) C.openSet
+    (fun s hs hW ↦ C.contractibleSpace_inf s hs hW) i hne
+
+/-- Every nonempty finite product `C.openSet (i j₁) × ⋯ × C.openSet (i jₖ)` of members of a smooth
+good cover, repetitions allowed, is simply connected: it is contractible. -/
 theorem simplyConnectedSpace_pi_openSet {J : Type*} [Finite J] [Nonempty J] (i : J → C.Index)
     (hne : ((∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) : Set (TopCat.of M)).Nonempty) :
-    SimplyConnectedSpace ↥(∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) := by
-  refine CompleteLattice.finite_product_of_forall_finset_inf
-    (p := fun W : Opens (TopCat.of M) ↦
-      (W : Set (TopCat.of M)).Nonempty → SimplyConnectedSpace W) C.openSet
-    (fun s hs hW ↦ ?_) i hne
-  have := C.contractibleSpace_inf s hs hW
-  exact SimplyConnectedSpace.ofContractible _
+    SimplyConnectedSpace ↥(∏ᶜ fun j ↦ C.openSet (i j) : Opens (TopCat.of M)) :=
+  have := C.contractibleSpace_pi_openSet i hne
+  SimplyConnectedSpace.ofContractible _
 
 variable {D : Type*} [Category* D] {FD : D → D → Type*} {CD : D → Type*}
   [∀ X Y, FunLike (FD X Y) (CD X) (CD Y)] [ConcreteCategory D FD]

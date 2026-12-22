@@ -286,7 +286,7 @@ theorem boundaryOn_comp_boundaryOn (s : Set ℝ) [s.OrdConnected] (n : ℕ) :
   let _ := Fintype.ofFinite (MorseGenerators E f (n + 1) s)
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
   rw [LinearMap.comp_apply, boundaryOn_apply_eq_sum, LinearMap.zero_apply,
-    Finsupp.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
   simp only [boundaryOn_single_apply, mul_assoc, ← Finset.mul_sum]
   refine mul_eq_zero_of_right _ ?_
   rw [← C.sum_coeff_mul_coeff p.val r.val]
@@ -375,7 +375,7 @@ theorem boundaryOn_eq_zero {s : Set ℝ}
     (hs : ∀ p q : criticalPoints 𝓘(ℝ, E) f, f p ∈ s → f q ∈ s → f p = f q) (n : ℕ) :
     C.boundaryOn s n = 0 :=
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
-    rw [boundaryOn_single_apply, LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply,
+    rw [boundaryOn_single_apply, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply,
       C.coeff_eq_zero_of_value_le (hs p.val q.val p.property.2 q.property.2).le,
       mul_zero]
 

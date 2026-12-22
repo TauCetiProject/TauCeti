@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 public import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
+import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
+import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
+import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 
@@ -37,6 +40,17 @@ becomes trivial after a field extension is trivial
 or geometrically integral, and no dimension bound or cohomological finiteness assumption is
 needed.
 
+A rational point removes the obstruction to surjectivity. If the fibre `X_k = Spec k ×_S X` over a
+field-valued point `Spec k ⟶ S` is integral, universally closed and quasi-separated over `k` and has
+a `k`-rational point, then the `k`-valued sections of the relative Picard sheaf are exactly the
+line-bundle classes on `X_k`
+(`TauCeti.AlgebraicGeometry.relativePicardFppfSheafObjMulEquivOfSection`). Indeed the rational point
+rigidifies line bundles on every base change of `X_k`, so the relative Picard presheaf of
+`X_k ⟶ Spec k` is already an fppf sheaf
+(`TauCeti.AlgebraicGeometry.isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms`),
+and the relative Picard sheaf of `X_k` over `k` is that of `X` over `S` restricted to schemes over
+`Spec k` (`TauCeti.AlgebraicGeometry.relativePicardFppfSheafBaseChangeIso`).
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.picardSheafPoints`: the group `Pic_{X/S}(S)`;
@@ -47,6 +61,10 @@ needed.
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_injective`: more generally, at a
   field-valued point `Spec k ⟶ S` whose fibre is integral, universally closed and
   quasi-separated over `k`, the map `Pic(X_k) / Pic(Spec k) → Pic_{X/S}(Spec k)` is injective;
+* `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_bijective_of_section`: it is bijective
+  when moreover the fibre has a `k`-rational point;
+* `TauCeti.AlgebraicGeometry.relativePicardFppfSheafObjMulEquivOfSection`: in that case
+  `Pic_{X/S}(Spec k)` is the Picard group `Pic(X_k)` of the fibre;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_bijective_of_isAlgClosed`: at a
   geometric point `Spec K ⟶ S`, with `K` algebraically closed, this map is bijective for every
   `f`, since every fppf cover of `Spec K` splits; so every section of `Pic_{X/S}` over `Spec K` is
@@ -141,6 +159,91 @@ theorem relativePicardToFppfSheaf_app_injective {k : Type u} [Field k] (g : Spec
   have ha : a = 1 := LineBundleClass.pullback_injective (X := pullback g f)
     (fX := pullback.fst g f) (T := Spec (.of K)) H (by rw [hψ, LineBundleClass.pullback_one])
   rw [ha, relativePicardAddPresheafMk_one]
+
+section RationalPoint
+
+variable {k : Type u} [Field k] (g : Spec (.of k) ⟶ S) [IsIntegral (pullback g f)]
+  [UniversallyClosed (pullback.fst g f)] [QuasiSeparated (pullback.fst g f)]
+  (σ : Spec (.of k) ⟶ pullback g f) (hσ : σ ≫ pullback.fst g f = 𝟙 _)
+
+include hσ in
+/-- **Field-valued points of the relative Picard sheaf, with a rational point.** If
+`g : Spec k ⟶ S` is a point of `S` with values in a field whose fibre `X_k = Spec k ×_S X` is
+integral, universally closed and quasi-separated over `k` and has a `k`-rational point `σ`, then
+the canonical map `Pic(X_k) / Pic(Spec k) → Pic_{X/S}(Spec k)` is bijective. Without the rational
+point it need not be surjective: for the pointless real conic, `Pic(X) = 2ℤ` while
+`Pic_{X/ℝ}(ℝ) = ℤ`. -/
+theorem relativePicardToFppfSheaf_app_bijective_of_section :
+    Function.Bijective ((relativePicardToFppfSheaf f).app (op (Over.mk g))) := by
+  refine ⟨relativePicardToFppfSheaf_app_injective f g, ?_⟩
+  -- Rigidified along `σ`, the relative Picard presheaf of `X_k ⟶ Spec k` is an fppf sheaf.
+  have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms
+    (pullback.fst g f) σ hσ (hasTrivialRigidifiedAutomorphisms_of_universallyClosed _ σ hσ)
+  -- Its sections over `Spec k` map onto those of the relative Picard sheaf of `X` over `g`,
+  -- through the base change of the relative Picard sheaves along `g`.
+  have h := ConcreteCategory.congr_hom (NatTrans.congr_app
+    (relativePicardToFppfSheaf_comp_baseChangeIso_hom f g) (op (Over.mk (𝟙 _))))
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app] at h
+  have hsurj : Function.Surjective ((relativePicardToFppfSheaf f).app
+      ((Over.map g).op.obj (op (Over.mk (𝟙 _))))) := fun y ↦ by
+    obtain ⟨x, hx⟩ := (ConcreteCategory.bijective_of_isIso
+      ((relativePicardToFppfSheaf (pullback.fst g f)).app (op (Over.mk (𝟙 _))) ≫
+        (relativePicardFppfSheafBaseChangeIso f g).hom.hom.app (op (Over.mk (𝟙 _))))).2 y
+    rw [ConcreteCategory.comp_apply, h] at hx
+    exact ⟨_, hx⟩
+  have e : (Over.map g).obj (Over.mk (𝟙 (Spec (.of k)))) = Over.mk g :=
+    congrArg Over.mk (Category.id_comp g)
+  rwa [Functor.op_obj, e] at hsurj
+
+/-- **The relative Picard sheaf at a field-valued point with a rational point.** If
+`g : Spec k ⟶ S` is a point of `S` with values in a field whose fibre `X_k = Spec k ×_S X` is
+integral, universally closed and quasi-separated over `k` and has a `k`-rational point `σ`, then
+the sections of the relative Picard fppf sheaf of `X` over `g`, written multiplicatively, form the
+Picard group of `X_k`. The inverse sends a line-bundle class to its section
+(`relativePicardFppfSheafObjMulEquivOfSection_symm_apply`). -/
+def relativePicardFppfSheafObjMulEquivOfSection :
+    Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g))) ≃*
+      LineBundleClass (pullback g f) :=
+  have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
+    inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of k))))
+  -- The sheafification map at `g`, read on `Pic(X_k) / Pic(Spec k)` written additively, is
+  -- bijective; invert it and identify `Pic(X_k) / Pic(Spec k)` with `Pic(X_k)`.
+  let e : Additive ((relativePicardPresheaf f).obj (op (Over.mk g))) ≃+
+      (relativePicardFppfSheaf f).obj.obj (op (Over.mk g)) :=
+    ((eqToIso (relativePicardAddPresheaf_eq f).symm).app _).addCommGroupIsoToAddEquiv.trans
+      (AddEquiv.ofBijective ((relativePicardToFppfSheaf f).app (op (Over.mk g))).hom
+        (relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ))
+  e.toMultiplicative.symm.trans ((MulEquiv.multiplicativeAdditive _).trans
+    (relativePicardPresheafObjMulEquiv f (op (Over.mk g))))
+
+/-- The inverse of `relativePicardFppfSheafObjMulEquivOfSection` sends a line-bundle class on
+`X_k` to the image of the section it represents under the canonical map to the sheafification. -/
+@[simp]
+lemma relativePicardFppfSheafObjMulEquivOfSection_symm_apply (a : LineBundleClass (pullback g f)) :
+    (relativePicardFppfSheafObjMulEquivOfSection f g σ hσ).symm a =
+      Multiplicative.ofAdd ((relativePicardToFppfSheaf f).app (op (Over.mk g))
+        (relativePicardAddPresheafMk f (op (Over.mk g)) a)) := by
+  have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
+    inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of k))))
+  rw [relativePicardAddPresheafMk_eq]
+  simp only [relativePicardFppfSheafObjMulEquivOfSection, MulEquiv.symm_trans_apply]
+  rw [relativePicardPresheafObjMulEquiv_symm_apply]
+  -- Both sides apply the same additive maps to the class of `a`.
+  rfl
+
+/-- `relativePicardFppfSheafObjMulEquivOfSection` sends a section of the relative Picard sheaf
+over `g` to a line-bundle class on `X_k` whose image under the canonical map to the sheafification
+is that section. -/
+@[simp]
+lemma relativePicardToFppfSheaf_app_mk_relativePicardFppfSheafObjMulEquivOfSection
+    (s : Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g)))) :
+    (relativePicardToFppfSheaf f).app (op (Over.mk g)) (relativePicardAddPresheafMk f
+        (op (Over.mk g)) (relativePicardFppfSheafObjMulEquivOfSection f g σ hσ s)) = s.toAdd := by
+  refine Multiplicative.ofAdd.injective ?_
+  rw [← relativePicardFppfSheafObjMulEquivOfSection_symm_apply f g σ hσ, MulEquiv.symm_apply_apply,
+    ofAdd_toAdd]
+
+end RationalPoint
 
 section GeometricPoint
 

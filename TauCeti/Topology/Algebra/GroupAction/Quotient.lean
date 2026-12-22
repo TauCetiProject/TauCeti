@@ -9,6 +9,7 @@ public import Mathlib.Data.Bundle
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Homeomorph.Quotient
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
+public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Homeomorph.Quotient
@@ -49,6 +50,23 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `H`-invariant open set moved into itself only by elements of `H`, the map `S / H → X / G` of
   orbit spaces is an open embedding. For `H = ⊥` this recovers
   `TauCeti.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`.
+* `SubMulAction.eventually_exists_smul_mem_and_smul_mem_of_isEmbedding`: if the map
+  `S / H → X / G` of orbit spaces is a topological embedding, then near each point of `S`, every
+  point whose orbit meets `S` has translates in `S` arbitrarily close to it. This is a partial
+  converse of the embedding criterion `SubMulAction.isEmbedding_orbitRelQuotientMap`: it recovers
+  the local-return hypothesis `hloc`, but not the hypothesis `hS` that only elements of `H` carry a
+  point of `S` into `S`.
+* `MulActionHom.isOpenEmbedding_orbitRelQuotientMap`: an equivariant open embedding descends to an
+  open embedding of orbit spaces when the acting-group map is surjective. For instance, an
+  inclusion `p ≤ q` of invariant subsets with `p` open induces an open embedding `p / G → q / G`
+  (`SubMulAction.isOpenEmbedding_orbitRelQuotientMap_inclusionOfLE`). More generally, for
+  invariant subsets `Z` and `U` with `U` open, the orbits of `Z ∩ U` form an open subset of the
+  orbit space of `Z` (`SubMulAction.isOpenEmbedding_orbitRelQuotientMap_inclusionOfLE_inf`).
+* `SubMulAction.orbitRelQuotientHomeomorphClosure`: for an open slice `S` for a subgroup `H`, the
+  orbit space `S / H` is homeomorphic to the orbit space under `G` of the union of the translates
+  of `S`, by sending the `H`-orbit of a point to its `G`-orbit; it is the map of orbit spaces
+  induced by `SubMulAction.toClosure` (`SubMulAction.coe_orbitRelQuotientHomeomorphClosure`), an
+  open embedding (`SubMulAction.isOpenEmbedding_orbitRelQuotientMap_toClosure`).
 * `SubMulAction.isEmbedding_orbitRelQuotientMap`: for a slice `S` for `H` that need not be open,
   the map `S / H → X / G` is a topological embedding as soon as a point near `s ∈ S` whose orbit
   meets `S` has a translate in `S` near `s`. The orbit-type pieces of the orbit space of a proper
@@ -195,6 +213,39 @@ theorem _root_.SubMulAction.isEmbedding_orbitRelQuotientMap {H : Subgroup G}
     exact fun hy ↦ ⟨y, mem_iUnion.mpr ⟨1, by simpa only [mem_preimage, one_smul] using hE y hy⟩,
       rfl⟩
 
+/-- **Embedded slices return near themselves.** Let `S` be an `H`-invariant subset of `X` whose
+orbit map `S / H → X / G` is a topological embedding. Then near every point `s` of `S`, every point
+whose `G`-orbit meets `S` has a translate in `S` lying in any prescribed neighbourhood of `s`. This
+is a partial converse of the criterion `SubMulAction.isEmbedding_orbitRelQuotientMap`: it recovers
+the local-return hypothesis `hloc`, but not the hypothesis `hS` that only elements of `H` carry a
+point of `S` into `S`. -/
+theorem _root_.SubMulAction.eventually_exists_smul_mem_and_smul_mem_of_isEmbedding {H : Subgroup G}
+    (S : SubMulAction H X) (hS : IsEmbedding S.orbitRelQuotientMap) {s : X} (hs : s ∈ S)
+    {O : Set X} (hO : O ∈ 𝓝 s) :
+    ∀ᶠ y in 𝓝 s, (∃ g : G, g • y ∈ S) → ∃ g : G, g • y ∈ S ∧ g • y ∈ O := by
+  have : ContinuousConstSMul H S :=
+    ⟨fun k ↦ ((continuous_const_smul (k : G)).comp continuous_subtypeVal).subtype_mk _⟩
+  -- The orbits through the points of `S` in the interior of `O` form an open set `A` of `S / H`.
+  set A : Set (orbitRel.Quotient H S) :=
+    Quotient.mk (orbitRel H S) '' (Subtype.val ⁻¹' interior O)
+  have hA : IsOpen A := isOpenMap_quotient_mk'_mul _
+    (isOpen_interior.preimage continuous_subtypeVal)
+  -- It is the trace of an open set `B` of `X / G`.
+  obtain ⟨B, hB, hBA⟩ := hS.isInducing.isOpen_iff.1 hA
+  have hsB : Quotient.mk (orbitRel G X) s ∈ B := by
+    rw [← S.orbitRelQuotientMap_mk ⟨s, hs⟩, ← mem_preimage, hBA]
+    exact ⟨⟨s, hs⟩, mem_interior_iff_mem_nhds.2 hO, rfl⟩
+  filter_upwards [(hB.preimage continuous_quot_mk).mem_nhds hsB] with y hy ⟨g, hg⟩
+  -- The `H`-orbit of `g • y ∈ S` lies over `B`, so it contains a point of `S ∩ interior O`.
+  have hgy : Quotient.mk (orbitRel H S) ⟨g • y, hg⟩ ∈ A := by
+    rw [← hBA, mem_preimage, S.orbitRelQuotientMap_mk]
+    rwa [show Quotient.mk (orbitRel G X) (g • y) = Quotient.mk (orbitRel G X) y from
+      Quotient.sound (orbitRel_apply.2 ⟨g, rfl⟩)]
+  obtain ⟨z, hzO, hz⟩ := hgy
+  obtain ⟨k, -, hkz⟩ := S.quotientMk_eq_quotientMk_iff_exists_mem_smul_eq.1 hz.symm
+  refine ⟨k * g, ?_, ?_⟩ <;> rw [mul_smul, hkz]
+  exacts [z.property, interior_subset hzO]
+
 end Slice
 
 /-- An equivariant embedding descends to an embedding of orbit spaces when the map of acting
@@ -212,6 +263,107 @@ theorem _root_.MulActionHom.isEmbedding_orbitRelQuotientMap
   obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hx)
   obtain ⟨k, hk⟩ := hσ g⁻¹
   exact ⟨k • x, by simpa [map_smulₛₗ, hk] using congrArg (fun z ↦ g⁻¹ • z) hg.symm⟩
+
+/-- An equivariant open embedding descends to an open embedding of orbit spaces when the map of
+acting groups is surjective and the target action is by homeomorphisms. -/
+theorem _root_.MulActionHom.isOpenEmbedding_orbitRelQuotientMap
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] [ContinuousConstSMul H Y]
+    {σ : G → H} (φ : X →ₑ[σ] Y) (hφ : Topology.IsOpenEmbedding φ)
+    (hσ : Function.Surjective σ) : Topology.IsOpenEmbedding φ.orbitRelQuotientMap := by
+  refine ⟨φ.isEmbedding_orbitRelQuotientMap hφ.isEmbedding hσ, ?_⟩
+  -- The range downstairs is the image of the open range upstairs under the open projection.
+  rw [φ.range_orbitRelQuotientMap]
+  exact isOpenMap_quotient_mk'_mul _ hφ.isOpen_range
+
+section SliceSaturation
+
+open Set Topology
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
+
+/-- For invariant subsets `p ≤ q` of `X` with `p` open, the map `p / G → q / G` of orbit spaces
+induced by the inclusion is an open embedding. -/
+theorem _root_.SubMulAction.isOpenEmbedding_orbitRelQuotientMap_inclusionOfLE
+    {p q : SubMulAction G X} (h : p ≤ q) (hp : IsOpen (p : Set X)) :
+    IsOpenEmbedding (SubMulAction.inclusionOfLE h).orbitRelQuotientMap :=
+  (SubMulAction.inclusionOfLE h).isOpenEmbedding_orbitRelQuotientMap
+    (by simpa using IsOpenEmbedding.inclusion h (hp.preimage continuous_subtypeVal))
+    Function.surjective_id
+
+/-- **Orbits of the part of an invariant set in an open invariant set.** For invariant subsets `Z`
+and `U` of `X` with `U` open, the map `(Z ∩ U) / G → Z / G` of orbit spaces induced by the
+inclusion is an open embedding. This is
+`SubMulAction.isOpenEmbedding_orbitRelQuotientMap_inclusionOfLE` for a set that is only open
+relative to `Z`. -/
+theorem _root_.SubMulAction.isOpenEmbedding_orbitRelQuotientMap_inclusionOfLE_inf
+    (Z : SubMulAction G X) {U : SubMulAction G X} (hU : IsOpen (U : Set X)) :
+    IsOpenEmbedding (SubMulAction.inclusionOfLE (inf_le_left : Z ⊓ U ≤ Z)).orbitRelQuotientMap := by
+  refine MulActionHom.isOpenEmbedding_orbitRelQuotientMap _ ?_ Function.surjective_id
+  rw [SubMulAction.coe_inclusionOfLE]
+  refine IsOpenEmbedding.inclusion inf_le_left ?_
+  -- Inside `Z`, the points of `Z ∩ U` are those lying in the open set `U`.
+  convert hU.preimage continuous_subtypeVal using 1
+  ext x
+  exact and_iff_right x.property
+
+/-- The invariant subset generated by an open set is open. -/
+theorem _root_.SubMulAction.isOpen_closure {s : Set X} (hs : IsOpen s) :
+    IsOpen (SubMulAction.closure G s : Set X) := by
+  rw [SubMulAction.coe_closure_eq_iUnion_smul]
+  exact isOpen_iUnion fun g ↦ hs.smul g
+
+variable {H : Subgroup G} (S : SubMulAction H X)
+
+/-- The map from the orbit space of an open slice `S` for `H` to the orbit space of the union of
+its translates is an open embedding: composed with the open embedding of the latter into `X / G`,
+it is the open embedding `S / H → X / G`. -/
+theorem _root_.SubMulAction.isOpenEmbedding_orbitRelQuotientMap_toClosure
+    (hS_open : IsOpen (S : Set X)) (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H) :
+    IsOpenEmbedding S.toClosure.orbitRelQuotientMap := by
+  refine IsOpenEmbedding.of_comp _
+    ((SubMulAction.closure G (S : Set X)).inclusion.isOpenEmbedding_orbitRelQuotientMap
+      (SubMulAction.isOpen_closure hS_open).isOpenEmbedding_subtypeVal Function.surjective_id) ?_
+  rw [S.orbitRelQuotientMap_inclusion_comp_orbitRelQuotientMap_toClosure]
+  exact S.isOpenEmbedding_orbitRelQuotientMap hS_open hS
+
+/-- **Orbit spaces of open slices.** Let `S` be an open `H`-invariant subset of `X` such that every
+element of `G` carrying a point of `S` into `S` lies in `H`. Then sending the `H`-orbit of a point
+of `S` to its `G`-orbit in the union `⋃ g, g • S` of the translates of `S`, the `G`-invariant
+subset generated by `S`, is a homeomorphism of orbit spaces `S / H ≃ₜ (⋃ g, g • S) / G`. -/
+noncomputable def _root_.SubMulAction.orbitRelQuotientHomeomorphClosure
+    (hS_open : IsOpen (S : Set X)) (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H) :
+    orbitRel.Quotient H S ≃ₜ orbitRel.Quotient G (SubMulAction.closure G (S : Set X)) :=
+  (S.isOpenEmbedding_orbitRelQuotientMap_toClosure hS_open hS).isEmbedding.toHomeomorphOfSurjective
+    S.orbitRelQuotientMap_toClosure_surjective
+
+/-- The homeomorphism `S / H ≃ₜ (⋃ g, g • S) / G` is the map of orbit spaces induced by the
+inclusion `SubMulAction.toClosure` of `S` into the union of its translates. -/
+theorem _root_.SubMulAction.coe_orbitRelQuotientHomeomorphClosure (hS_open : IsOpen (S : Set X))
+    (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H) :
+    ⇑(S.orbitRelQuotientHomeomorphClosure hS_open hS) = S.toClosure.orbitRelQuotientMap :=
+  (rfl)
+
+/-- The homeomorphism `S / H ≃ₜ (⋃ g, g • S) / G` sends the `H`-orbit of `s` to the `G`-orbit of
+`s`. -/
+@[simp]
+theorem _root_.SubMulAction.orbitRelQuotientHomeomorphClosure_mk (hS_open : IsOpen (S : Set X))
+    (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H) (s : S) :
+    S.orbitRelQuotientHomeomorphClosure hS_open hS (Quotient.mk _ s) =
+      Quotient.mk _ ⟨s, SubMulAction.subset_closure s.property⟩ := by
+  simp [SubMulAction.coe_orbitRelQuotientHomeomorphClosure]
+
+/-- The inverse of the homeomorphism `S / H ≃ₜ (⋃ g, g • S) / G` sends the `G`-orbit of `t` to the
+`H`-orbit of any translate `g • t` lying in `S`. -/
+theorem _root_.SubMulAction.orbitRelQuotientHomeomorphClosure_symm_mk
+    (hS_open : IsOpen (S : Set X)) (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H)
+    (t : SubMulAction.closure G (S : Set X)) {g : G} (hg : g • (t : X) ∈ S) :
+    (S.orbitRelQuotientHomeomorphClosure hS_open hS).symm (Quotient.mk _ t) =
+      Quotient.mk _ ⟨g • (t : X), hg⟩ := by
+  rw [Homeomorph.symm_apply_eq, SubMulAction.orbitRelQuotientHomeomorphClosure_mk]
+  exact Quotient.sound (orbitRel_apply.mpr ⟨g⁻¹, Subtype.ext (inv_smul_smul g (t : X))⟩)
+
+end SliceSaturation
 
 section Compact
 

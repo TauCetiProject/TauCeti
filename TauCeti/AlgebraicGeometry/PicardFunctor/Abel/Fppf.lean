@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicZero
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
 
 /-!
 # Abel–Jacobi maps into the degree-zero Picard fppf sheaf
@@ -25,6 +24,9 @@ maps induced by the corresponding morphisms of schemes.
 
 * `TauCeti.AlgebraicGeometry.abelJacobiMapOfDegreeToPicZeroFppf`: the normalized degree-`d` Abel
   map into the degree-zero Picard fppf sheaf;
+* `relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app`:
+  in the full Picard fppf sheaf, the normalized map is the degree-`d` Abel map minus the class
+  of `d` copies of the base-point divisor;
 * `TauCeti.AlgebraicGeometry.abelJacobiMapToPicZeroFppf`: the Abel–Jacobi map from the functor of
   points of `X` into that sheaf;
 * `whiskerRight_graphDivisorDegreeOne_comp_abelJacobiMapOfDegreeToPicZeroFppf_one`:
@@ -106,6 +108,22 @@ lemma relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapOfDegreeToPicZero
   rw [relativePicardDegreeZeroToFppfSheafAddHom_apply,
     relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app]
   exact (abelJacobiMapOfDegreeToPicZeroFppf_app_apply f hx₀ d (ULift.up D)).symm
+
+/-- In the full relative Picard sheaf, the normalized Abel map is the degree-`d` Abel map
+translated by the negative of the class of the degree-`d` base-point divisor. -/
+theorem relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app {d : ℕ}
+    {T : (Over S)ᵒᵖ} (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T) :
+    (relativePicardDegreeZeroFppfSheafι f).hom.app T
+        ((abelJacobiMapOfDegreeToPicZeroFppf f hx₀ d).app T (ULift.up D)) =
+      ((abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up D)).val -
+        ((abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up
+          ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj
+            f hx₀ d T⟩)).val := by
+  rw [abelJacobiMapOfDegreeToPicZeroFppf_app_apply,
+    relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf_mk]
+  rw [abelJacobiMapOfDegreeToPicZero_app_apply_val, abelJacobiMapOfDegree_app_apply,
+    relativePicardToFppfSheafOfMul_app_div]
+  simp only [abelMapOfDegreeToPicardDegreeFppf_app_val, ← abelMapMonoidHom_apply, map_pow]
 
 /-- The value of the normalized Abel map depends only on the degree and the underlying divisor. -/
 lemma abelJacobiMapOfDegreeToPicZeroFppf_app_congr {d e : ℕ} (h : d = e) {T : (Over S)ᵒᵖ}

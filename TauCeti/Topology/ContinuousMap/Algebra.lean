@@ -40,7 +40,7 @@ theorem ringInverse_apply {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero 
     [TopologicalSpace M₀] [ContinuousMul M₀] {f : C(X, M₀)} (hf : IsUnit f) (x : X) :
     f⁻¹ʳ x = (f x)⁻¹ʳ :=
   hf.map_ringInverse
-    ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀) X (fun _ ↦ M₀)))
+    ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀)))
 
 section Displacement
 

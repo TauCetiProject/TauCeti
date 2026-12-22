@@ -48,7 +48,7 @@ theorem rpow_inv_nnratCast_mem_Ioo {x : ℝ≥0} (hx : x ∈ Set.Ioo 0 1) {q : �
 theorem rpow_inv_nnratCast_le_rpow_inv_nnratCast {x : ℝ≥0} (hx : x ≤ 1) {q q' : ℚ≥0}
     (hq : q ≠ 0) (hqq' : q ≤ q') : x ^ ((q : ℝ)⁻¹) ≤ x ^ ((q' : ℝ)⁻¹) := by
   rw [← coe_le_coe, coe_rpow, coe_rpow]
-  exact Real.rpow_le_rpow_of_exponent_ge' x.property hx (by positivity)
+  exact Real.rpow_le_rpow_of_exponent_ge' x.val_nonneg hx (by positivity)
     (inv_anti₀ (by positivity) (by exact_mod_cast hqq'))
 
 end NNReal

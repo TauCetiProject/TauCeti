@@ -14,7 +14,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyCompari
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.QuotientMap
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Unramified
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.NormalClosure
-import TauCeti.GroupTheory.GroupAction.Quotient
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!

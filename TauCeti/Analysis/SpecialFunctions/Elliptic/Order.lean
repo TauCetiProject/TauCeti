@@ -36,6 +36,8 @@ function is periodic (`Function.Periodic.divisor`).
 * `PeriodPair.IsEllipticFunction.ellipticOrder_eq_zero_iff_forall_meromorphicOrderAt_nonneg` and
   `PeriodPair.IsEllipticFunction.ellipticOrder_eq_zero_iff`: an elliptic function has order `0`
   exactly when it has no pole, and exactly when it is constant off a discrete set.
+* `PeriodPair.IsEllipticFunction.neg_ellipticOrder_le_meromorphicOrderAt`: every pole of an
+  elliptic function has order at most the order of the function.
 * `PeriodPair.IsEllipticFunction.two_le_ellipticOrder`: a non-constant elliptic function has
   order at least `2` (Whittaker–Watson §20.13, p. 432; Freitag–Busam Proposition V.1.6, p. 257),
   because a single simple pole would carry a nonzero residue, against Liouville's second theorem.
@@ -185,6 +187,21 @@ theorem finsum_toNat_divisor_sub_const (hf : L.IsEllipticFunction f) (a c : ℂ)
     rw [← Finset.sum_sub_distrib]
     simpa [Int.toNat_sub_toNat_neg] using hsum
   exact_mod_cast sub_eq_zero.1 hsub
+
+/-- Every pole of an elliptic function has order at most the order of the function: its pole
+order is that at the representative of the point in the period parallelogram with corner `0`. -/
+theorem neg_ellipticOrder_le_meromorphicOrderAt (hf : L.IsEllipticFunction f) (z : ℂ) :
+    ((-L.ellipticOrder f : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f z := by
+  obtain ⟨⟨l, hl⟩, hzl, -⟩ := L.existsUnique_add_mem_periodParallelogram 0 z
+  have h := L.toNat_neg_divisor_le_ellipticOrder f hzl
+  rw [(hf.periodic l hl).divisor z,
+    divisor_apply (meromorphicOn_univ.2 hf.meromorphic) (mem_univ z)] at h
+  cases hz : meromorphicOrderAt f z with
+  | top => exact le_top
+  | coe k =>
+    rw [hz, WithTop.untop₀_coe] at h
+    rw [WithTop.coe_le_coe]
+    omega
 
 /-- An elliptic function has order `0` exactly when it has no pole at all. -/
 theorem ellipticOrder_eq_zero_iff_forall_meromorphicOrderAt_nonneg

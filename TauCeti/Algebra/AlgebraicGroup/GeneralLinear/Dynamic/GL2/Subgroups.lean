@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.GL2.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 
 /-!
 # The dynamic Levi and unipotent subgroups of `GL₂`
@@ -55,15 +56,6 @@ universe u v
 
 variable {R : Type u} [CommRing R]
 variable {A : Type v} [CommRing A] [Algebra R A]
-
-private theorem upperRightHom_eq_transvectionUnit (b : A) :
-    Matrix.GeneralLinearGroup.upperRightHom b =
-      transvectionUnit (by decide : (0 : Fin 2) ≠ 1) b := by
-  apply Matrix.GeneralLinearGroup.ext
-  intro i j
-  rw [coe_transvectionUnit]
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.GeneralLinearGroup.upperRightHom, Matrix.transvection, Matrix.single]
 
 /-- A point belongs to the dynamic Levi subgroup for `t ↦ diag(t, 1)` exactly when its matrix is
 diagonal. -/

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
 # Casts, zero divisors and supports of arithmetic functions
@@ -26,6 +28,10 @@ such as the numbers coprime to a given one.
   divisors have no zero divisors.
 * `ArithmeticFunction.support_mul_subset`: if `F` and `G` are supported on a set of indices closed
   under multiplication, so is `F * G`.
+* `ArithmeticFunction.IsMultiplicative.of_factorization_prod`: an arithmetic function that is a
+  product of local factors over the factorization of each `n ≠ 0` is multiplicative.
+* `ArithmeticFunction.IsMultiplicative.abs_apply_le_of_prime_pow`: a bound
+  `|f(p ^ k)| ≤ g(p ^ k)` at the prime powers between multiplicative functions holds at every `n`.
 
 ## References
 
@@ -94,5 +100,30 @@ theorem support_mul_subset {R : Type*} [Semiring R] {T : Set ℕ}
   obtain ⟨⟨d, e⟩, hde, hne⟩ := exists_ne_zero_of_sum_ne_zero hn
   rw [← (Nat.mem_divisorsAntidiagonal.mp hde).1]
   exact hT d (hF (left_ne_zero_of_mul hne)) e (hG (right_ne_zero_of_mul hne))
+
+/-- **A product of local factors over the factorization is multiplicative**: if
+`f n = ∏ p ∈ n.primeFactors, g p (v_p(n))` for each `n ≠ 0`, then `f` is multiplicative. -/
+theorem IsMultiplicative.of_factorization_prod {R : Type*} [CommMonoidWithZero R]
+    {f : ArithmeticFunction R} (g : ℕ → ℕ → R)
+    (hf : ∀ n, n ≠ 0 → f n = n.factorization.prod g) : f.IsMultiplicative := by
+  refine IsMultiplicative.iff_ne_zero.mpr ⟨?_, fun {m n} hm hn hmn ↦ ?_⟩
+  · rw [hf 1 one_ne_zero, Nat.factorization_one, Finsupp.prod_zero_index]
+  · rw [hf _ (mul_ne_zero hm hn), hf m hm, hf n hn,
+      TauCeti.Nat.factorization_prod_mul_of_coprime g hmn]
+
+/-- **Comparison of multiplicative functions at the prime powers.** If `|f(p ^ k)| ≤ g(p ^ k)` for
+every prime power `p ^ k` with `k ≠ 0`, then `|f(n)| ≤ g(n)` for every `n`: both sides are
+products over the factorization of `n`. -/
+theorem IsMultiplicative.abs_apply_le_of_prime_pow {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {f g : ArithmeticFunction R} (hf : f.IsMultiplicative)
+    (hg : g.IsMultiplicative) (h : ∀ p k : ℕ, p.Prime → k ≠ 0 → |f (p ^ k)| ≤ g (p ^ k))
+    (n : ℕ) : |f n| ≤ g n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [hf.multiplicative_factorization f hn, hg.multiplicative_factorization g hn, Finsupp.prod,
+    Finsupp.prod, Finset.abs_prod]
+  exact Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun p hp ↦
+    h p _ (Nat.prime_of_mem_primeFactors (Nat.support_factorization n ▸ hp))
+      (Finsupp.mem_support_iff.1 hp)
 
 end ArithmeticFunction

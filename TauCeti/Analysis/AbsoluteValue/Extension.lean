@@ -9,11 +9,14 @@ public import Mathlib.Analysis.Normed.Field.WithAbs
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
+import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 import TauCeti.RingTheory.Artinian.EquivPi
 import TauCeti.RingTheory.NormTrace.BaseChange
+import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 
 /-!
@@ -50,6 +53,14 @@ global norm is the product of the local ones (`IsArtinianRing.norm_eq_prod_norm_
 
 (`AbsoluteValue.prod_extension_pow_finrank`). These are the local identities from which the product
 formula over `K` gives the product formula over `L` for the places above the nonarchimedean ones.
+In that product formula the places of `L` are normalized as the absolute values of the local norms,
+`AbsoluteValue.normalizedExtension hv P = extension hv P ^ [L_P : K_v]`, which multiply to
+`v (N_{L/K} y)` (`AbsoluteValue.prod_normalizedExtension`) and are still pairwise distinct
+(`AbsoluteValue.normalizedExtension_injective`).
+
+If `v` is at most `1` on the coefficients of the minimal polynomial of `y` over `K`, then `y` is
+integral over the valuation subring of `v`, so every extension of `v` is at most `1` at `y`
+(`AbsoluteValue.extension_apply_le_one_of_coeff_minpoly`).
 
 ## Main definitions
 
@@ -57,6 +68,7 @@ formula over `K` gives the product formula over `L` for the places above the non
   `P` of `v.Completion ⊗[K] L`.
 * `AbsoluteValue.maximalSpectrumEquivLiesOver hv`: the bijection between the maximal ideals of
   `v.Completion ⊗[K] L` and the absolute values on `L` lying over `v`.
+* `AbsoluteValue.normalizedExtension hv P`: the extension raised to the local degree.
 
 ## Main results
 
@@ -71,6 +83,9 @@ formula over `K` gives the product formula over `L` for the places above the non
 * `AbsoluteValue.finite_setOf_liesOver`: `v` has finitely many extensions to `L`.
 * `AbsoluteValue.prod_extension_pow_finrank`:
   `∏_P (extension hv P y) ^ [L_P : K_v] = v (N_{L/K} y)`.
+* `AbsoluteValue.prod_normalizedExtension`: `∏_P normalizedExtension hv P y = v (N_{L/K} y)`.
+* `AbsoluteValue.extension_apply_le_one_of_coeff_minpoly`: an extension is at most `1` at an
+  element whose minimal polynomial has coefficients of absolute value at most `1`.
 
 ## References
 
@@ -281,6 +296,90 @@ theorem prod_extension_pow_finrank [IsReduced (v.Completion ⊗[K] L)]
         v (Algebra.norm K y) := by
   simp_rw [extension_pow_finrank, ← norm_prod, ← IsArtinianRing.norm_eq_prod_norm_quotient,
     TauCeti.Algebra.norm_baseChange_tmul, Completion.norm_algebraMap]
+
+/-- If `v` is at most `1` on the coefficients of the minimal polynomial of `y ∈ L` over `K`, then
+every extension of `v` to `L` is at most `1` at `y`: such a `y` is integral over the valuation
+subring of `v`. -/
+theorem extension_apply_le_one_of_coeff_minpoly (y : L)
+    (h : ∀ n, v ((minpoly K y).coeff n) ≤ 1) : extension hv P y ≤ 1 := by
+  let R := v.valuationSubring hv
+  let : Algebra R L := ((algebraMap K L).comp (algebraMap R K)).toAlgebra
+  have : IsScalarTower R K L := .of_algebraMap_eq fun _ ↦ rfl
+  -- The minimal polynomial of `y` has coefficients in `R`, so `y` is integral over `R`.
+  have hlifts : minpoly K y ∈ Polynomial.lifts (algebraMap R K) :=
+    (Polynomial.lifts_iff_coeff_lifts _).mpr fun n ↦
+      ⟨⟨_, (mem_valuationSubring_iff hv).mpr (h n)⟩, rfl⟩
+  have hint : IsIntegral R y :=
+    (Algebra.IsIntegral.isIntegral (R := K) y).of_minpoly_mem_lifts hlifts
+  refine (isNonarchimedean_extension hv P).apply_le_one_of_isIntegral (fun r ↦ ?_) hint
+  rw [IsScalarTower.algebraMap_apply R K L, extension_algebraMap]
+  exact (mem_valuationSubring_iff hv).mp r.property
+
+/-! ### Normalized extensions -/
+
+/-- The *normalized* absolute value on `L` above `v` attached to the maximal ideal `P` of
+`v.Completion ⊗[K] L`: `AbsoluteValue.extension hv P` raised to the local degree `[L_P : K_v]`,
+which is the absolute value of the local norm `N_{L_P/K_v}` (`normalizedExtension_apply_eq_norm`).
+On `K` it is `v ^ [L_P : K_v]` (`normalizedExtension_algebraMap`). -/
+noncomputable def normalizedExtension : AbsoluteValue L ℝ :=
+  (extension hv P).nonarchRpow (isNonarchimedean_extension hv P)
+    (Nat.cast_pos.mpr
+      (Module.finrank_pos (R := v.Completion) (M := v.Completion ⊗[K] L ⧸ P.asIdeal)))
+
+theorem normalizedExtension_apply (y : L) :
+    normalizedExtension hv P y =
+      extension hv P y ^ finrank v.Completion (v.Completion ⊗[K] L ⧸ P.asIdeal) := by
+  rw [normalizedExtension, nonarchRpow_apply, Real.rpow_natCast]
+
+/-- The normalized absolute value `AbsoluteValue.normalizedExtension hv P y` is the absolute value
+of the local norm `N_{L_P / K_v}` of `y`. -/
+theorem normalizedExtension_apply_eq_norm (y : L) :
+    normalizedExtension hv P y =
+      ‖Algebra.norm v.Completion (Ideal.Quotient.mk P.asIdeal ((1 : v.Completion) ⊗ₜ[K] y))‖ := by
+  rw [normalizedExtension_apply, extension_pow_finrank]
+
+/-- On `K`, the normalized absolute value above `v` attached to `P` is `v ^ [L_P : K_v]`. -/
+@[simp]
+theorem normalizedExtension_algebraMap (a : K) :
+    normalizedExtension hv P (algebraMap K L a) =
+      v a ^ finrank v.Completion (v.Completion ⊗[K] L ⧸ P.asIdeal) := by
+  rw [normalizedExtension_apply, extension_algebraMap]
+
+/-- The normalized absolute value `AbsoluteValue.normalizedExtension hv P` is nonarchimedean. -/
+theorem isNonarchimedean_normalizedExtension : IsNonarchimedean (normalizedExtension hv P) :=
+  isNonarchimedean_nonarchRpow _ _ _
+
+/-- Distinct maximal ideals of `v.Completion ⊗[K] L` give distinct normalized absolute values on
+`L`. -/
+theorem normalizedExtension_injective : Function.Injective (normalizedExtension (L := L) hv) := by
+  intro P Q h
+  refine extension_injective hv ?_
+  -- The two extensions are equivalent, being equivalent to equal normalized absolute values.
+  have hP : (extension hv P).IsEquiv (normalizedExtension hv P) := isEquiv_nonarchRpow _ _ _
+  have hQ : (extension hv Q).IsEquiv (normalizedExtension hv Q) := isEquiv_nonarchRpow _ _ _
+  have heq : (extension hv P).IsEquiv (extension hv Q) := hP.trans (h ▸ hQ.symm)
+  by_cases hv' : v.IsNontrivial
+  · -- Equivalent absolute values agreeing at a value `≠ 1` of `v` are equal.
+    obtain ⟨a, ha, ha1⟩ := hv'
+    exact heq.eq_of_apply_eq ((map_ne_zero_iff _ (algebraMap K L).injective).mpr ha)
+      (by rwa [extension_algebraMap]) (by rw [extension_algebraMap, extension_algebraMap])
+  · -- Over a trivial `v`, both extensions are trivial.
+    have htriv (R : MaximalSpectrum (v.Completion ⊗[K] L)) :
+        ¬ (extension hv R).IsNontrivial :=
+      (isNontrivial_iff_of_liesOver (extension hv R) v).not.mpr hv'
+    ext y
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    · rw [(not_isNontrivial_iff _).mp (htriv P) y hy, (not_isNontrivial_iff _).mp (htriv Q) y hy]
+
+/-- **The local norm formula** at a nonarchimedean absolute value `v`, for the normalized
+absolute values: if `v.Completion ⊗[K] L` is reduced, then
+`∏_P normalizedExtension hv P y = v (N_{L/K} y)`. -/
+theorem prod_normalizedExtension [IsReduced (v.Completion ⊗[K] L)]
+    [Fintype (MaximalSpectrum (v.Completion ⊗[K] L))] (y : L) :
+    ∏ P : MaximalSpectrum (v.Completion ⊗[K] L), normalizedExtension hv P y =
+      v (Algebra.norm K y) := by
+  simp_rw [normalizedExtension_apply, prod_extension_pow_finrank]
 
 /-! When `K_v` is geometrically reduced over `K`, as for the completions of a generalized global
 field, the reducedness hypothesis above holds for every finite extension `L`. -/

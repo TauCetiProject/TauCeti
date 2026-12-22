@@ -167,10 +167,10 @@ theorem unblockedDifferential_comp_XHomotopy_add_XHomotopy_comp (k : Fin n) :
     rw [XHomotopy_apply_apply, Finsupp.sum_fintype _ _ fun _ => zero_mul _]
     simp
   simp only [LinearMap.add_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
-    LinearMap.smul_apply, LinearMap.id_apply, Finsupp.add_apply, Finsupp.smul_apply,
+    LinearMap.smul_apply, LinearMap.id_apply, add_apply, smul_apply,
     Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, h₁, h₂,
-    ← G.sum_unblockedCoefficient_mul_XHomotopyCoefficient_add R k x z,
     ← Finset.sum_add_distrib]
+  simp only [eq_comm (a := z), ← G.sum_unblockedCoefficient_mul_XHomotopyCoefficient_add R k x z]
   exact Finset.sum_congr rfl fun y _ => add_comm _ _
 
 /-- In characteristic two, the `m`-step component-path `X`-homotopy satisfies

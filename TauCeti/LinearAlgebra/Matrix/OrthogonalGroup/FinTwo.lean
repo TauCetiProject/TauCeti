@@ -31,7 +31,10 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 ## Main definitions
 
 * `TauCeti.orthogonalPhase g`: the phase `z(g) = g₀₀ - i g₁₀` of `g ∈ O(2)`.
-* `TauCeti.orthogonalSign g`: `det g = ±1`, as an integer.
+* `TauCeti.orthogonalSign g`: `det g = ±1`, as an integer, and `TauCeti.orthogonalSignHom`, the
+  same sign as a homomorphism `O(2) →* ℤˣ`.
+* `TauCeti.orthogonalSignChar δ`: the character `g ↦ (det g) ^ δ` of `O(2)` with values in `ℂˣ`,
+  for `δ ∈ ZMod 2`.
 * `TauCeti.orthogonalRotation θ`: the rotation `r_θ = exp(θJ)`, of phase `e^{iθ}`.
 
 ## Main results
@@ -321,6 +324,30 @@ theorem orthogonalSign_mul (g h : orthogonalGroup (Fin 2) ℝ) :
 @[simp]
 theorem orthogonalSign_one : orthogonalSign 1 = 1 :=
   orthogonalSign_of_det_eq_one (by simp)
+
+/-- The sign `g ↦ det g = ±1` of `O(2)`, as a homomorphism to `ℤˣ`. -/
+def orthogonalSignHom : orthogonalGroup (Fin 2) ℝ →* ℤˣ where
+  toFun g := ⟨orthogonalSign g, orthogonalSign g, orthogonalSign_mul_self g,
+    orthogonalSign_mul_self g⟩
+  map_one' := Units.ext orthogonalSign_one
+  map_mul' g h := Units.ext (orthogonalSign_mul g h)
+
+/-- The value of `TauCeti.orthogonalSignHom` is the sign. -/
+@[simp]
+theorem coe_orthogonalSignHom (g : orthogonalGroup (Fin 2) ℝ) :
+    (orthogonalSignHom g : ℤ) = orthogonalSign g :=
+  (rfl)
+
+/-- The character `g ↦ (det g) ^ δ` of `O(2)`, with values `±1` in `ℂˣ`: trivial for `δ = 0`, the
+determinant for `δ = 1`. -/
+def orthogonalSignChar (δ : ZMod 2) : orthogonalGroup (Fin 2) ℝ →* ℂˣ :=
+  (Units.map (Int.castRingHom ℂ : ℤ →* ℂ)).comp orthogonalSignHom ^ δ.val
+
+/-- The value of `TauCeti.orthogonalSignChar δ` at `g` is `(det g) ^ δ`. -/
+@[simp]
+theorem coe_orthogonalSignChar_apply (δ : ZMod 2) (g : orthogonalGroup (Fin 2) ℝ) :
+    (orthogonalSignChar δ g : ℂ) = (orthogonalSign g : ℂ) ^ δ.val := by
+  simp [orthogonalSignChar]
 
 /-- The reflection `A = diag(1, -1)` has phase `1`. -/
 @[simp]

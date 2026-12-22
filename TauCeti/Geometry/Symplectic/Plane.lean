@@ -37,6 +37,8 @@ bracket.
   the symplectic orientation exactly when `ω(e₀, e₁) > 0`.
 * `TauCeti.SymplecticForm.exists_basis_coe_eq_of_apply_eq_one`,
   `TauCeti.SymplecticForm.exists_eq_smul_add_smul`: a pair `(q, p)` with `ω(q, p) = 1` is a basis.
+* `TauCeti.SymplecticForm.apply_eq_of_apply_apply_eq_one`: for an almost complex structure `J`,
+  a positively oriented pair `(v₁, v₂)`, orthonormal for `ω(·, J ·)`, has `v₂ = J v₁`.
 * `TauCeti.SymplecticForm.exists_isSymplectomorphism_forall_apply_eq_of_pair`: endomorphisms acting
   by the same matrix on such pairs are conjugate by a linear symplectomorphism.
 * `TauCeti.SymplecticForm.exists_apply_eq_smul_of_apply_eq_zero`: a nonzero `v` with
@@ -310,6 +312,29 @@ theorem linearMap_ext_of_apply_eq_one (hV : finrank ℝ V = 2) {q p : V} (h : ω
   ext v
   obtain ⟨x, y, rfl⟩ := exists_eq_smul_add_smul hV h v
   simp [hq, hp]
+
+/-- In a symplectic plane with an almost complex structure `J`, let `v₁` satisfy
+`ω(v₁, J v₁) = 1`. A vector `v₂` with `ω(v₁, J v₂) = 0`, `ω(v₂, J v₂) = 1` and `ω(v₁, v₂) > 0` is
+`J v₁`. When `ω(·, J ·)` is an inner product, this says that a positively oriented orthonormal basis
+`(v₁, v₂)` for the symplectic orientation is `(v₁, J v₁)`. -/
+theorem apply_eq_of_apply_apply_eq_one (hV : finrank ℝ V = 2) {J : AlmostComplexStructure V}
+    {v₁ v₂ : V} (h₁ : ω v₁ (J v₁) = 1) (h₁₂ : ω v₁ (J v₂) = 0) (h₂ : ω v₂ (J v₂) = 1)
+    (hpos : 0 < ω v₁ v₂) : J v₁ = v₂ := by
+  -- Write `v₂ = a v₁ + b J v₁` in the basis `(v₁, J v₁)`; then `J v₂ = -b v₁ + a J v₁`.
+  obtain ⟨a, b, rfl⟩ := exists_eq_smul_add_smul hV h₁ v₂
+  have hJ : J (a • v₁ + b • J v₁) = (-b) • v₁ + a • J v₁ := by
+    simp only [map_add, map_smul, J.apply_apply]
+    module
+  have e (c d : ℝ) : ω v₁ (c • v₁ + d • J v₁) = d := by
+    simp [h₁]
+  -- The three pairings are `a`, `a ^ 2 + b ^ 2` and `b`.
+  rw [hJ, e] at h₁₂
+  rw [hJ, ω.apply_smul_add_smul, h₁] at h₂
+  rw [e] at hpos
+  have ha : a = 0 := by linarith
+  have hb : b = 1 := by nlinarith
+  rw [ha, hb]
+  simp
 
 /-- On a symplectic plane, a nonzero vector `v` with `ω(A v, v) = 0` is an eigenvector of `A`. -/
 theorem exists_apply_eq_smul_of_apply_eq_zero (hV : finrank ℝ V = 2) {A : Module.End ℝ V}

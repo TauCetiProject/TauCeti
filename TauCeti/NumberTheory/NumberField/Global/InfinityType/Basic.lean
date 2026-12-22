@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.RingTheory.AlgebraicCharacter
+public import TauCeti.NumberTheory.NumberField.Embeddings
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
@@ -315,6 +316,27 @@ theorem coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType 
   rw [embeddingCharacter, coe_algebraicCharacter_apply]
   -- Reindex the product over `ℚ`-algebra maps by the ring embeddings they come from.
   exact Fintype.prod_equiv (RingHom.equivRatAlgHom (R := K) (S := ℂ)).symm _ _ fun _ ↦ rfl
+
+/-- An indexed family of embeddings gives the same character product after transport
+to the complex embeddings by a compatible equivalence. -/
+theorem _root_.RingHom.coe_embeddingCharacter_comp_symm_of_equiv [NumberField K]
+    {Ω : Type*} [Field Ω] {α : Type*} [Fintype α] (ι : Ω →+* ℂ) (l : α → (K →+* Ω))
+    (e : α ≃ (K →+* ℂ)) (he : ∀ τ, e τ = ι.comp (l τ)) (m : α → ℤ) (x : Kˣ) :
+    (embeddingCharacter (m ∘ e.symm) x : ℂ) = ι (∏ τ, l τ (x : K) ^ m τ) := by
+  rw [coe_embeddingCharacter_apply, map_prod]
+  refine (Fintype.prod_equiv e _ _ fun τ ↦ ?_).symm
+  rw [Function.comp_apply, Equiv.symm_apply_apply, he]
+  simp [map_zpow₀]
+
+/-- Transporting an infinity type along an embedding of an algebraically closed field into
+`ℂ` identifies its embedding character with the corresponding monomial in that field. -/
+theorem coe_embeddingCharacter_comp_symm [NumberField K] {Ω : Type*}
+    [Field Ω] [CharZero Ω] [IsAlgClosed Ω] (ι : Ω →+* ℂ)
+    (m : (K →+* Ω) → ℤ) (x : Kˣ) :
+    (embeddingCharacter (m ∘ (ι.compLeftEquiv (K := K)).symm) x : ℂ) =
+      ι (∏ τ : K →+* Ω, τ (x : K) ^ m τ) :=
+  ι.coe_embeddingCharacter_comp_symm_of_equiv id (ι.compLeftEquiv (K := K))
+    ι.compLeftEquiv_apply m x
 
 /-- The values of an embedding character are algebraic over `ℚ`: they are monomials in the
 conjugates of an element of `K`. -/

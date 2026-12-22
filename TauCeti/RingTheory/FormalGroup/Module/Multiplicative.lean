@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.Module.Height.RestrictScalars
-public import TauCeti.RingTheory.PowerSeries.Binomial
+public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.MvPowerSeries.Derivative

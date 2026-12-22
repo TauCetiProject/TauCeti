@@ -72,14 +72,14 @@ least two. Choosing `a, b` with `f, a, b` weakly regular, `C_a` and `C_b` are fo
 of `A` restricting to the given isomorphism, hence an isomorphism, as restriction reflects
 isomorphisms in depth at least two. Purity therefore passes from `A ⧸ (f)` to `A`.
 
-Completeness along `f` can then be dropped. For `A` Noetherian of depth at least three, a finite
-étale cover of the punctured spectrum extends exactly when its base change to the punctured
-spectrum of the `𝔪`-adic completion `Â` extends
-(`TauCeti.IsLocalRing.extends_iff_completion_extends_of_two_le_depth`). The completion is flat
-over `A`, so it again has depth at least three and `f` stays regular on it, and it is complete
-along `f`. Pulling the extension over `Spec (A ⧸ (f))` back to `Spec (Â ⧸ (f))`, through the
-square of local rings `A → A ⧸ (f) → Â ⧸ (f)` and `A → Â → Â ⧸ (f)`
-(`TauCeti.IsLocalRing.pullbackPuncturedComp`), the complete case applies to `Â`.
+Completeness along `f` can then be dropped. For `A` Noetherian, a finite étale cover of the
+punctured spectrum extends exactly when its base change to the punctured spectrum of the
+`𝔪`-adic completion `Â` extends (`TauCeti.IsLocalRing.extends_iff_completion_extends`). The
+completion is flat over `A`, so it again has depth at least three and `f` stays regular on it,
+and it is complete along `f`. Pulling the extension over `Spec (A ⧸ (f))` back to
+`Spec (Â ⧸ (f))`, through the square of local rings `A → A ⧸ (f) → Â ⧸ (f)` and
+`A → Â → Â ⧸ (f)` (`TauCeti.IsLocalRing.pullbackPuncturedComp`), the complete case applies to
+`Â`.
 
 ## Main results
 
@@ -440,7 +440,7 @@ theorem extends_of_extends_quotient_span_singleton (hf : IsSMulRegular A f)
   have hdepth' : 3 ≤ depth (ModuleCat.of Â Â) := by
     rw [depth_eq_add_of_flat (R := A)]
     exact hdepth.trans le_self_add
-  rw [extends_iff_completion_extends_of_two_le_depth (le_trans (by norm_num) hdepth) V]
+  rw [extends_iff_completion_extends V]
   refine extends_of_extends_quotient_of_isAdicComplete hf.of_flat hdepth' _ ?_
   -- Pull the extension over `Spec (A ⧸ (f))` back to `Spec (Â ⧸ (f))`, through the square of
   -- local rings `A → A ⧸ (f) → Â ⧸ (f)` and `A → Â → Â ⧸ (f)`.

@@ -8,11 +8,14 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
@@ -71,6 +74,13 @@ therefore vanishes nowhere on the slit punctured disc for two Frobenius solution
 solution with `a₀ ≠ 0` together with the logarithmic solution with `c ≠ 0` when `N = 0` and
 `b₀ ≠ 0` when `N ≥ 1`, as in DLMF's normalization
 (`TauCeti.regularSingular_log_wronskian_ne_zero`).
+
+Conversely, at the exponent `0` the Taylor coefficients of an entire solution of
+`z w'' + b w' + (c + d z) w = 0` satisfy the Frobenius recursion
+(`TauCeti.iteratedDeriv_zero_recurrence_of_ode`), which determines them from `w(0)` when `b` is not
+a nonpositive integer, so that `w` is the sum of its Frobenius series
+(`TauCeti.hasSum_mul_pow_of_ode`). In particular such a solution vanishing at `0` vanishes
+identically (`Complex.eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul`).
 
 ## Implementation notes
 
@@ -271,7 +281,7 @@ theorem le_radius_ofScalars_of_regularSingular {ρ : ℂ} {fs gs es a : ℕ → 
       (mem_range.2 hk)
     linarith
   have hbound := norm_mul_pow_le_mul_choose (a := a) (q := fun s ↦
-      (ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) t.property
+      (ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) t.val_nonneg
     (le_max_of_le_right (le_max_right _ _)) hq
     (fun n ↦ (hMf n).trans (le_max_left _ _)) (fun n ↦ (hMg n).trans (le_max_right _ _)) hMe hm
     (by simp only [B]; linarith [sum_nonneg fun k (_ : k ∈ range s₂) ↦
@@ -1326,4 +1336,91 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
     (hrec (-1)) (by simp) (by simp) (by simpa using hz) (by simp)
   norm_num at h ⊢
   linear_combination h
+
+/-! ### Taylor coefficients of entire solutions -/
+
+open scoped ContDiff in
+/-- **The Frobenius recursion at the exponent `0` for entire solutions.** The Taylor coefficients
+at `0` of an entire solution `w` of `z w'' + b w' + (c + d z) w = 0` satisfy
+`b w'(0) + c w(0) = 0` and `(n + 1 + b) w⁽ⁿ⁺²⁾(0) + c w⁽ⁿ⁺¹⁾(0) + d (n + 1) w⁽ⁿ⁾(0) = 0`: these are
+the equation and its `(n + 1)`-th derivative at `0`. -/
+theorem iteratedDeriv_zero_recurrence_of_ode {w : ℂ → ℂ} {b c d : ℂ} (hw : Differentiable ℂ w)
+    (hode : ∀ z, z * deriv (deriv w) z + b * deriv w z + (c + d * z) * w z = 0) :
+    b * iteratedDeriv 1 w 0 + c * iteratedDeriv 0 w 0 = 0 ∧
+      ∀ n : ℕ, ((n : ℂ) + 1 + b) * iteratedDeriv (n + 2) w 0 + c * iteratedDeriv (n + 1) w 0 +
+        d * (n + 1) * iteratedDeriv n w 0 = 0 := by
+  refine ⟨by simpa using hode 0, fun n ↦ ?_⟩
+  have hc : ContDiff ℂ ∞ w := hw.contDiff
+  have h0' : ContDiff ℂ (n + 1) w := hc.of_le (mod_cast le_top)
+  have h1' : ContDiff ℂ (n + 1) (deriv w) := (hc.iterate_deriv 1).of_le (mod_cast le_top)
+  have h2' : ContDiff ℂ (n + 1) (deriv (deriv w)) := (hc.iterate_deriv 2).of_le (mod_cast le_top)
+  -- the `(n + 1)`-th derivative of `z G(z)` at `0` is `(n + 1) G⁽ⁿ⁾(0)`
+  have hmul : ∀ {G : ℂ → ℂ}, ContDiff ℂ (n + 1) G →
+      iteratedDeriv (n + 1) (fun z ↦ z * G z) 0 = (n + 1) * iteratedDeriv n G 0 := by
+    intro G hG
+    simpa using iteratedDeriv_pow_sub_smul (a := 0) (n + 1) 1 hG.contDiffAt
+  have hE : (fun z ↦ z * deriv (deriv w) z + (b * deriv w z + (c * w z + d * (z * w z)))) =
+      fun _ ↦ 0 := funext fun z ↦ by linear_combination hode z
+  have h := congrArg (fun F ↦ iteratedDeriv (n + 1) F 0) hE
+  simp only [iteratedDeriv_const, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false] at h
+  rw [iteratedDeriv_fun_add (by fun_prop) (by fun_prop), hmul h2',
+    iteratedDeriv_fun_add (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field,
+    iteratedDeriv_fun_add (by fun_prop) (by fun_prop), iteratedDeriv_const_mul_field,
+    iteratedDeriv_const_mul_field, hmul h0'] at h
+  simp only [iteratedDeriv_succ'] at h ⊢
+  linear_combination h
+
+open scoped Nat in
+/-- **Entire solutions are their Frobenius series at the exponent `0`.** Let `w` be an entire
+solution of `z w'' + b w' + (c + d z) w = 0`, where `b` is not a nonpositive integer, and let `α`
+satisfy the Frobenius recursion `b α₁ + c α₀ = 0`,
+`(n + 2)(n + 1 + b) αₙ₊₂ + c αₙ₊₁ + d αₙ = 0` with `α₀ = w(0)`. Then `w(z) = ∑ αₙ zⁿ` for every
+complex `z`. -/
+theorem hasSum_mul_pow_of_ode {w : ℂ → ℂ} {b c d : ℂ} {α : ℕ → ℂ} (hw : Differentiable ℂ w)
+    (hode : ∀ z, z * deriv (deriv w) z + b * deriv w z + (c + d * z) * w z = 0)
+    (hb : ∀ n : ℕ, (n : ℂ) + b ≠ 0) (h0 : w 0 = α 0) (h1 : b * α 1 + c * α 0 = 0)
+    (hrec : ∀ n : ℕ, ((n : ℂ) + 2) * ((n : ℂ) + 1 + b) * α (n + 2) + c * α (n + 1) +
+      d * α n = 0)
+    (z : ℂ) : HasSum (fun n ↦ α n * z ^ n) (w z) := by
+  obtain ⟨hw1, hwrec⟩ := iteratedDeriv_zero_recurrence_of_ode hw hode
+  -- `w⁽ⁿ⁾(0) = n! αₙ`, by two-step induction
+  have hmain : ∀ n, iteratedDeriv n w 0 = n ! * α n ∧
+      iteratedDeriv (n + 1) w 0 = (n + 1)! * α (n + 1) := by
+    intro n
+    induction n with
+    | zero =>
+      refine ⟨by simpa using h0, mul_left_cancel₀ (by simpa using hb 0) ?_⟩
+      rw [iteratedDeriv_zero, h0] at hw1
+      linear_combination hw1 - h1
+    | succ n ih =>
+      refine ⟨ih.2, mul_left_cancel₀ (by simpa [add_assoc] using hb (n + 1)) ?_⟩
+      have h := hwrec n
+      rw [ih.1, ih.2] at h
+      simp only [Nat.factorial_succ, Nat.cast_mul] at h ⊢
+      push_cast at h ⊢
+      linear_combination h - ((n : ℂ) + 1) * n ! * hrec n
+  convert Complex.hasSum_taylorSeries_of_entire hw 0 z using 1
+  funext k
+  rw [sub_zero, smul_eq_mul, smul_eq_mul, (hmain k).1]
+  have : (k ! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
+  field_simp
+
 end TauCeti
+
+namespace Complex
+
+/-- An entire solution of `z w'' + b w' + (c + d z) w = 0` that vanishes at `0` vanishes
+identically, when `b` is not a nonpositive integer: it is the sum of the zero Frobenius series
+(`TauCeti.hasSum_mul_pow_of_ode`). The derivatives are given as `w'` and `w''`. -/
+theorem eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul {w w' w'' : ℂ → ℂ} {b c d : ℂ}
+    (hb : ∀ n : ℕ, b + n ≠ 0) (hw : ∀ z, HasDerivAt w (w' z) z)
+    (hw' : ∀ z, HasDerivAt w' (w'' z) z)
+    (hode : ∀ z, z * w'' z + b * w' z + (c + d * z) * w z = 0) (h0 : w 0 = 0) : w = 0 := by
+  have hd : deriv w = w' := funext fun z ↦ (hw z).deriv
+  have hd' : deriv w' = w'' := funext fun z ↦ (hw' z).deriv
+  funext z
+  exact (TauCeti.hasSum_mul_pow_of_ode (α := 0) (fun z ↦ (hw z).differentiableAt)
+    (fun z ↦ by rw [hd, hd']; exact hode z) (fun n ↦ by rw [add_comm]; exact hb n)
+    (by simpa using h0) (by simp) (by simp) z).unique (by simp)
+
+end Complex

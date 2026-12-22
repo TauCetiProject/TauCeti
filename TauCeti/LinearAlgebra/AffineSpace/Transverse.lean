@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -19,19 +20,25 @@ subspace at most once, counted by its affine parameter. More generally, the
 affine span of finitely many points meets an affine subspace at most once when
 the edge vectors from the first point are linearly independent modulo the
 subspace's direction. Any two affine subspaces with disjoint directions also
-meet in at most one point. For a line transverse to a level hyperplane, the
-contact parameter is the height difference divided by the normal velocity.
+meet in at most one point, and so do two distinct lines. For a line transverse to a
+level hyperplane, the contact parameter is the height difference divided by the
+normal velocity, and an affine subspace meets every level set of a linear form that does not
+vanish on its direction.
 
 ## Main results
 
 * `AffineSubspace.subsingleton_inter_of_disjoint_direction`: affine subspaces with disjoint
   directions meet in at most one point.
+* `AffineSubspace.subsingleton_inter_of_finrank_direction_eq_one`: two distinct lines meet in at
+  most one point.
 * `AffineSubspace.subsingleton_preimage_lineMap`: a line whose direction is not in the direction
   of `S` meets `S` for at most one parameter.
 * `AffineSubspace.subsingleton_affineSpan_range_inter`: the affine span of finitely many points
   whose edge vectors are independent modulo the direction of `S` meets `S` at most once.
 * `LinearMap.eq_div_of_apply_add_smul_eq`: the contact parameter of a transverse line with a
   level hyperplane.
+* `AffineSubspace.exists_mem_apply_eq_of_mem_direction`: an affine subspace meets every level set
+  of a linear form that does not vanish on its direction.
 
 In particular, a segment whose direction is outside the affine direction of a wall meets the
 wall in at most one point.
@@ -122,5 +129,31 @@ theorem subsingleton_preimage_lineMap (S : AffineSubspace k P) {x y : P}
   rw [AffineMap.lineMap_apply, AffineMap.lineMap_apply,
     vadd_vsub_vadd_cancel_right, ← sub_smul] at hd
   exact h ((S.direction.smul_mem_iff (sub_ne_zero.mpr hst)).mp hd)
+
+/-- Two distinct lines, affine subspaces whose directions have dimension `1`, meet in at most one
+point. -/
+theorem subsingleton_inter_of_finrank_direction_eq_one {S T : AffineSubspace k P}
+    (hS : Module.finrank k S.direction = 1) (hT : Module.finrank k T.direction = 1)
+    (hST : S ≠ T) : ((S : Set P) ∩ T).Subsingleton := by
+  rintro x ⟨hxS, hxT⟩ y ⟨hyS, hyT⟩
+  by_contra hxy
+  -- Each of the two directions is spanned by `x -ᵥ y`.
+  have hspan {U : AffineSubspace k P} (hU : Module.finrank k U.direction = 1) (hxU : x ∈ U)
+      (hyU : y ∈ U) : U.direction = k ∙ (x -ᵥ y) :=
+    eq_span_singleton_of_mem_of_finrank_eq_one hU (vsub_mem_direction hxU hyU)
+      (vsub_ne_zero.mpr hxy)
+  exact hST (ext_of_direction_eq ((hspan hS hxS hyS).trans (hspan hT hxT hyT).symm)
+    ⟨x, hxS, hxT⟩)
+
+/-- An affine subspace of a vector space meets every level set of a linear form `φ` that does
+not vanish on some vector `v` of its direction. -/
+theorem exists_mem_apply_eq_of_mem_direction {ℓ : AffineSubspace k V} {v : V}
+    (hv : v ∈ ℓ.direction) (φ : V →ₗ[k] k) (hφ : φ v ≠ 0) (c : k) : ∃ x ∈ ℓ, φ x = c := by
+  obtain ⟨p, hp⟩ : (ℓ : Set V).Nonempty := by
+    refine (nonempty_iff_ne_bot ℓ).mpr fun hbot ↦ hφ ?_
+    rw [hbot, direction_bot, Submodule.mem_bot] at hv
+    rw [hv, map_zero]
+  refine ⟨((c - φ p) / φ v) • v +ᵥ p, vadd_mem_of_mem_direction (Submodule.smul_mem _ _ hv) hp, ?_⟩
+  simp [vadd_eq_add, div_mul_cancel₀ _ hφ]
 
 end AffineSubspace

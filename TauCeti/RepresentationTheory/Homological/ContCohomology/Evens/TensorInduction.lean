@@ -446,9 +446,9 @@ private theorem tensorContraction_class_graph [LocallyCompactSpace G]
     (hdz : (smoothTensorInducedGradedResolutionDifferential U.toSubgroup U.isOpen'
       (twoTransversal U hU s hs) (characterCoeff U)).hom.hom
         (PiTensorProduct.tprod ℤ fun _ ↦ characterTotal U α hα) = 0) :
-    ContinuousCohomology.coeffMap
+    (continuousCohomologyFunctor _ _ n).map
       (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen'
-        (twoTransversal U hU s hs)).hom.hom n
+        (twoTransversal U hU s hs)).hom.hom
       ((tensorContraction U hU s hs).gradedCohomologyClass _ hz hinv hdz) =
         (eqToHom (congrArg (fun n ↦ continuousCohomology n (trivialF2 G)) hn.symm)).hom
           (graphClass U hU α hα) := by
@@ -465,10 +465,10 @@ private theorem tensorContraction_class_graph [LocallyCompactSpace G]
   have hF (g : G) (a : B.obj.V) : f (B.obj.ρ g a) = f a :=
     (TopRep.hom_comm_apply F g a).trans (trivialF2_ρ_apply_apply G g _)
   let c := tensorContraction U hU s hs
-  refine (congrArg (fun x ↦ ContinuousCohomology.coeffMap F 2 x)
+  refine (congrArg (fun x ↦ (continuousCohomologyFunctor _ _ 2).map F x)
     (c.gradedCohomologyClass_def _ hz hinv hdz)).trans ?_
   rw [← c.explicitH2AddEquivContinuousCohomologyOfDiscrete_explicitCocycle2]
-  rw [ContinuousCohomology.coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   rw [B.obj.explicitH2AddEquivContinuousCohomologyOfDiscrete_map
     (trivialF2 G) (ContinuousMonoidHom.id G) F f (fun _ ↦ rfl)]
   rw [explicitMap2_mk]
@@ -522,9 +522,8 @@ theorem smoothTensorInducedDiagonalClass_eq_graphClass
         Subgroup.isComplement_range_left (Subgroup.indexTwoTransversal_mk hU hs)⟩
     let A : SmoothDiscreteTopRep ℤ U.toSubgroup :=
       ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩
-    ContinuousCohomology.coeffMap
+    (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * 1)).map
       (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom
-        (Fintype.card (G ⧸ U.toSubgroup) * 1)
       (smoothTensorInducedDiagonalClass U.toSubgroup U.isOpen' t A
         (trivialF2_add_self U.toSubgroup)
         z hz hinv hdz) =

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Seminorm
@@ -52,6 +53,8 @@ Sobolev functions and density results comparing different domains are not proved
   inclusion and the lower-order projection with zero-boundary codomains.
 * `TauCeti.wkp0Submodule_subset_of_isClosed`: the closure induction principle used to extend a
   closed property from test functions to `W^{k,p}_0(Ω)`.
+* `TauCeti.Wkp.firstOrder_ofExponentLEL_mem_w1p0Submodule`: on a set of finite measure, lowering
+  the exponent keeps the first-order part in `W^{1,p}_0(Ω)`.
 
 ## References
 
@@ -448,6 +451,17 @@ theorem Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq {k : ℕ} {u : Wkp mu Om
     rw [Wkp.value_firstOrder]
     exact h.symm
   exact hu ▸ hv
+
+/-- On a set of finite measure, lowering the exponent of `u ∈ W^{k+1,q}(Ω)` to `p ≤ q` keeps the
+first-order part of `u` in the zero-boundary space: if it lies in `W^{1,q}_0(Ω)`, then that of the
+image lies in `W^{1,p}_0(Ω)`. -/
+theorem Wkp.firstOrder_ofExponentLEL_mem_w1p0Submodule {q : ENNReal} [Fact (1 ≤ q)]
+    [IsFiniteMeasure (mu.restrict (Omega : Set E))] (hpq : p ≤ q) {k : ℕ}
+    {u : Wkp mu Omega q (k + 1)} (hu : Wkp.firstOrder k u ∈ w1p0Submodule mu Omega q) :
+    Wkp.firstOrder k (Wkp.ofExponentLEL hpq (k + 1) u) ∈ w1p0Submodule mu Omega p :=
+  Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq (W1p.ofExponentLE_mem_w1p0Submodule hpq hu) (by
+    rw [W1p.coeFn_value_ofExponentLE, Wkp.value_firstOrder]
+    exact (Wkp.value_ofExponentLEL_ae hpq (k + 1) u).symm)
 
 /-- The Sobolev space `W^{k,p}_0(Ω)`, the closure of `C_c^∞(Ω)` in `W^{k,p}(Ω)`. -/
 noncomputable abbrev Wkp0 (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens E)

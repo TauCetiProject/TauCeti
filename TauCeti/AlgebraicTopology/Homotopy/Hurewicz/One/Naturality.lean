@@ -142,15 +142,9 @@ theorem hurewicz₁_fundamentalGroupMulEquivOfPath {x x' : X} (p : Path x x')
   rw [← Path.Homotopic.Quotient.mk_symm,
     ← Path.Homotopic.Quotient.mk_trans, ← Path.Homotopic.Quotient.mk_trans, hurewicz₁_mk,
     hurewicz₁_mk]
-  congr 1
-  refine (loopClass_eq_iff _ _).2 ?_
-  have h₁ := pathChain_add_sub_trans_mem_boundaries₁ R p.symm (γ.trans p)
-  have h₂ := pathChain_add_sub_trans_mem_boundaries₁ R γ p
-  have h₃ := pathChain_add_symm_mem_boundaries₁ R p.symm
-  rw [Path.symm_symm] at h₃
-  have := add_mem (sub_mem (neg_mem h₁) h₂) h₃
-  convert this using 1
-  abel
+  have h := loopClass_trans_trans_symm (R := R) p.symm γ
+  rw [Path.symm_symm] at h
+  rw [h]
 
 /-- Changing the base point along a path does not change the singular homology class supplied
 by the degree-one Hurewicz isomorphism. -/
