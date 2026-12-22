@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Differentials
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.CartierDivisor.IdealSheaf
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Anticanonical
 
 /-!
 # Log Calabi–Yau pairs
@@ -95,8 +96,10 @@ structure IsLogCalabiYauPair (D : X.IdealSheafData) : Prop where
   geometricallyIntegral : GeometricallyIntegral (X ↘ Spec (.of k))
   /-- The boundary is a normal crossings divisor relative to `k`. -/
   isRelativeNormalCrossings : D.IsRelativeNormalCrossings (X ↘ Spec (.of k))
-  /-- The canonical class is `-D`: `ω_X ≅ 𝒪_X(-D)`, that is `ω_X(D) ≅ 𝒪_X`. -/
-  mk_canonicalBundle_eq :
+  /-- **The canonical class of a log Calabi–Yau pair** is `-D`: `ω_X ≅ 𝒪_X(-D)`, that is
+  `ω_X(D) ≅ 𝒪_X`. By proof irrelevance this applies to every witness that `D` is effective
+  Cartier. -/
+  mk_canonicalBundle :
     LineBundleClass.mk (X.canonicalBundle k n) =
       LineBundleClass.mk isRelativeNormalCrossings.isEffectiveCartier.toInvertibleSheaf
 
@@ -110,7 +113,7 @@ theorem isLogCalabiYauPair_iff :
           LineBundleClass.mk (X.canonicalBundle k n) =
             LineBundleClass.mk hD.isEffectiveCartier.toInvertibleSheaf :=
   ⟨fun h ↦ ⟨h.isProjectiveOver, h.geometricallyIntegral, h.isRelativeNormalCrossings,
-    h.mk_canonicalBundle_eq⟩, fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
+    h.mk_canonicalBundle⟩, fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
 
 namespace IsLogCalabiYauPair
 
@@ -123,12 +126,6 @@ theorem isIntegral (hD : D.IsLogCalabiYauPair k n) : IsIntegral X :=
   have := hD.geometricallyIntegral
   GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
 
-/-- **The canonical class of a log Calabi–Yau pair** is the class of the ideal sheaf
-`𝒪_X(-D)` of its boundary, for any witness that the boundary is effective Cartier. -/
-theorem mk_canonicalBundle (hD : D.IsLogCalabiYauPair k n) (hI : D.IsEffectiveCartier) :
-    LineBundleClass.mk (X.canonicalBundle k n) = LineBundleClass.mk hI.toInvertibleSheaf :=
-  hD.mk_canonicalBundle_eq
-
 /-- The canonical class of a log Calabi–Yau pair is the class of the determinant of the sheaf of
 relative differentials, so `det Ω_{X/k} ≅ 𝒪_X(-D)`. -/
 theorem mk_det_relativeDifferentials (hD : D.IsLogCalabiYauPair k n)
@@ -137,7 +134,7 @@ theorem mk_det_relativeDifferentials (hD : D.IsLogCalabiYauPair k n)
     LineBundleClass.mk
         (FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)) =
       LineBundleClass.mk hI.toInvertibleSheaf := by
-  rw [← LineBundleClass.mk_canonicalBundle_eq_mk_det k n, hD.mk_canonicalBundle hI]
+  rw [← LineBundleClass.mk_canonicalBundle_eq_mk_det k n, hD.mk_canonicalBundle]
 
 end IsLogCalabiYauPair
 
@@ -147,22 +144,12 @@ geometrically integral over `k` with trivial canonical class. -/
 theorem isLogCalabiYauPair_top_iff :
     (⊤ : X.IdealSheafData).IsLogCalabiYauPair k n ↔
       X.IsProjectiveOver k ∧ GeometricallyIntegral (X ↘ Spec (.of k)) ∧
-        LineBundleClass.mk (X.canonicalBundle k n) = 1 := by
+        LineBundleClass.mk (X.canonicalBundle k n) = 1 :=
   have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of k))
-  -- The unit ideal sheaf, the ideal sheaf of the empty divisor, has trivial class.
-  have htop [IsIntegral X] :
-      LineBundleClass.mk (isEffectiveCartier_top X).toInvertibleSheaf = 1 := by
-    rw [← inv_inv (LineBundleClass.mk _), ← IsEffectiveCartier.toLineBundleClass_toCartierDivisor,
-      IsEffectiveCartier.toCartierDivisor_top, Scheme.CartierDivisor.toLineBundleClass_zero,
-      inv_one]
-  constructor
-  · intro hD
-    have := hD.isIntegral
-    exact ⟨hD.isProjectiveOver, hD.geometricallyIntegral,
-      (hD.mk_canonicalBundle (isEffectiveCartier_top X)).trans htop⟩
-  · rintro ⟨hP, hG, hK⟩
-    have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
-    exact ⟨hP, hG, isRelativeNormalCrossings_top _, hK.trans htop.symm⟩
+  ⟨fun hD ↦ ⟨hD.isProjectiveOver, hD.geometricallyIntegral,
+      hD.mk_canonicalBundle.trans LineBundleClass.mk_toInvertibleSheaf_top⟩,
+    fun ⟨hP, hG, hK⟩ ↦ ⟨hP, hG, isRelativeNormalCrossings_top _,
+      hK.trans LineBundleClass.mk_toInvertibleSheaf_top.symm⟩⟩
 
 variable (k n) in
 /-- **A smooth anticanonical divisor is the boundary of a log Calabi–Yau pair.** If `D` is smooth
@@ -205,7 +192,7 @@ theorem IsLogCalabiYauPair.finrank_cohomology_zero_subscheme_add_two_mul_genus
   -- The canonical class has degree `2g - 2`, and it is the class of the ideal sheaf of `D`.
   have hdeg : LineBundleClass.eulerDegree k (LineBundleClass.mk hI.toInvertibleSheaf) =
       2 * (X.genus k : ℤ) - 2 := by
-    rw [← hD.mk_canonicalBundle hI, LineBundleClass.eulerDegree_mk,
+    rw [← hD.mk_canonicalBundle, LineBundleClass.eulerDegree_mk,
       ← eulerDegree_relativeDifferentials_of_smooth (k := k) (X := X)]
     exact InvertibleSheaf.eulerDegree_congr k
       (eqToIso (Scheme.canonicalBundle_obj k X 1) ≪≫ differentialFormsOneIso k X ≪≫
@@ -242,7 +229,7 @@ theorem classIntersectionNumber_mk_canonicalBundle_self (hD : D.IsLogCalabiYauPa
   have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
   have hdim : topologicalKrullDim X ≤ 2 :=
     (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 2)).le
-  rw [hD.mk_canonicalBundle hI, classIntersectionNumber_inv_inv k hdim]
+  rw [hD.mk_canonicalBundle, classIntersectionNumber_inv_inv k hdim]
 
 /-- **The smooth boundary of a log Calabi–Yau surface has genus one.** If `(X, D)` is a log
 Calabi–Yau pair of dimension two whose boundary `D` is a smooth geometrically connected curve,
@@ -254,17 +241,11 @@ theorem genus_subscheme_eq_one [X.IsProjectiveOver k] (hD : D.IsLogCalabiYauPair
       k (InvertibleSheaf.trivial D.subscheme).obj 1
     D.subscheme.genus k = 1 := by
   have := hD.isIntegral
-  have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
   have hI := hD.isEffectiveCartier
-  have hdim : topologicalKrullDim X ≤ 2 :=
-    (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 2)).le
-  have h := hI.two_mul_genus_sub_two_eq_classIntersectionNumber (k := k)
-  have hinv := classIntersectionNumber_inv_right k hdim (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-  rw [inv_inv] at hinv
-  dsimp only at h
-  rw [hD.mk_det_relativeDifferentials hI, hinv, add_neg_cancel] at h
+  have h := hI.two_mul_genus_sub_two_eq_classIntersectionNumber_sub (k := k)
+    (d := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹)
+    (by rw [inv_inv]; exact hD.mk_det_relativeDifferentials hI)
+  rw [sub_self] at h
   omega
 
 /-- **Smooth rational curves on a log Calabi–Yau surface.** If `(X, D)` is a log Calabi–Yau pair
@@ -278,17 +259,8 @@ theorem classIntersectionNumber_boundary_eq_self_add_two (hD : D.IsLogCalabiYauP
         2 := by
   have := hD.isProjectiveOver
   have := hD.isIntegral
-  have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-  have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
-  have hdim : topologicalKrullDim X ≤ 2 :=
-    (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 2)).le
-  have h := hC.classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two (k := k) e
-  have hinv := classIntersectionNumber_inv_right k hdim (LineBundleClass.mk hC.toInvertibleSheaf)⁻¹
-    (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-  rw [inv_inv] at hinv
-  dsimp only at h
-  rw [hD.mk_det_relativeDifferentials hI, hinv] at h
-  omega
+  exact hC.classIntersectionNumber_eq_self_add_two_of_anticanonical e
+    (by rw [inv_inv]; exact hD.mk_det_relativeDifferentials hI)
 
 end IsLogCalabiYauPair
 
