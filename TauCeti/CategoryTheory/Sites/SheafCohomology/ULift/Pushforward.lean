@@ -179,8 +179,8 @@ lemma extZeroUliftFreeYonedaSheafEquiv_extUliftFreeYonedaSheafPushforward
       extZeroUliftFreeYonedaSheafEquiv F (u.obj V) x := by
   obtain ⟨f, rfl⟩ := Ext.addEquiv₀.symm.surjective x
   rw [Ext.addEquiv₀_symm_apply, extUliftFreeYonedaSheafPushforward_apply, Ext.mapExactFunctor_mk₀,
-    Ext.mk₀_comp_mk₀, extZeroUliftFreeYonedaSheafEquiv_apply, extZeroUliftFreeYonedaSheafEquiv_apply,
-    Ext.addEquiv₀_mk₀, Ext.addEquiv₀_mk₀,
+    Ext.mk₀_comp_mk₀, extZeroUliftFreeYonedaSheafEquiv_apply,
+    extZeroUliftFreeYonedaSheafEquiv_apply, Ext.addEquiv₀_mk₀, Ext.addEquiv₀_mk₀,
     uliftFreeYonedaSheafSectionsEquiv_uliftFreeYonedaSheafToPushforward_comp_map]
 
 end
@@ -286,8 +286,8 @@ theorem extUliftFreeYonedaSheafPushforward_bijective [PreservesFiniteLimits L]
       adj.extEquiv ((Ext.mk₀ (adj.uliftFreeYonedaSheafIso V).hom).comp x (zero_add n)) =
         u.extUliftFreeYonedaSheafPushforward.{w₁, w₂} J K F V n x := by
     rw [Adjunction.extEquiv_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-      Ext.mk₀_comp_mk₀_assoc, ← adj.homEquiv_unit, homEquiv_uliftFreeYonedaSheafIso_hom,
-      Functor.extUliftFreeYonedaSheafPushforward_apply]
+      Ext.mk₀_comp_mk₀_assoc, Functor.extUliftFreeYonedaSheafPushforward_apply,
+      ← adj.homEquiv_uliftFreeYonedaSheafIso_hom, adj.homEquiv_unit]
   have h' : ⇑(u.extUliftFreeYonedaSheafPushforward.{w₁, w₂} J K F V n) = adj.extEquiv ∘
       TauCeti.extAddEquivOfIso (adj.uliftFreeYonedaSheafIso V).symm (Iso.refl F) n := by
     funext x
@@ -342,19 +342,21 @@ theorem extUliftFreeYonedaSheafPushforward_bijective_overMap
   -- `Over.map g` is an equivalence onto the slice of `Over Y` over `g`, followed by the forgetful
   -- functor of that slice (`Over.iteratedSliceBackward_forget`), so restriction along it has as
   -- left adjoint restriction along the inverse equivalence followed by extension from the slice.
-  let e := (Over.mk g).iteratedSliceEquiv
+  let e : Over (Over.mk g) ≌ Over X := (Over.mk g).iteratedSliceEquiv
   have : e.inverse.IsDenseSubsite (J.over X) ((J.over Y).over (Over.mk g)) :=
     inferInstanceAs ((Over.mk g).iteratedSliceEquiv.inverse.IsDenseSubsite
       (J.over (Over.mk g).left) _)
   have : e.functor.IsContinuous ((J.over Y).over (Over.mk g)) (J.over X) :=
     inferInstanceAs ((Over.mk g).iteratedSliceEquiv.functor.IsContinuous _
       (J.over (Over.mk g).left))
-  let adj := ((e.toAdjunction.sheafPushforwardContinuous AddCommGrpCat.{max w v}
+  let i : e.inverse ⋙ Over.forget (Over.mk g) ≅ Over.map g :=
+    eqToIso (Over.iteratedSliceBackward_forget (Over.mk g))
+  let adj := ((e.toAdjunction.sheafPushforwardContinuous (E := AddCommGrpCat.{max w v})
       ((J.over Y).over (Over.mk g)) (J.over X)).comp
     ((Over.forget (Over.mk g)).sheafAdjunctionContinuous AddCommGrpCat.{max w v}
       ((J.over Y).over (Over.mk g)) (J.over Y))).ofNatIsoRight
-    (Functor.sheafPushforwardContinuousComp' (eqToIso (Over.iteratedSliceBackward_forget _))
-      AddCommGrpCat.{max w v} (J.over X) ((J.over Y).over (Over.mk g)) (J.over Y))
+    (Functor.sheafPushforwardContinuousComp' i AddCommGrpCat.{max w v} (J.over X)
+      ((J.over Y).over (Over.mk g)) (J.over Y))
   exact adj.extUliftFreeYonedaSheafPushforward_bijective F V n
 
 end over
