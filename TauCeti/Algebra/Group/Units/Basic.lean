@@ -92,6 +92,11 @@ end TauCeti
 
 namespace Units
 
+/-- Conjugating by `b` and then by `a` gives conjugation by `a * b`. -/
+theorem conj_conj {M : Type*} [Monoid M] (a b : Mˣ) (y : M) :
+    a.val * (b.val * y * ↑(b⁻¹)) * ↑(a⁻¹) = (a * b).val * y * ↑((a * b)⁻¹) := by
+  simp only [mul_inv_rev, Units.val_mul, mul_assoc]
+
 /-- A monoid homomorphism maps a unit to another unit when it maps their values. -/
 theorem map_eq_of_val_eq {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
     [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) :
@@ -147,6 +152,11 @@ theorem smul_mul_inv_smul {M α : Type*} [Monoid M] [Mul α] [MulAction M α]
     [IsScalarTower M α α] [SMulCommClass M α α] (c : Mˣ) (a b : α) :
     (c • a) * (c⁻¹ • b) = a * b := by
   rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm, Units.mul_inv, one_smul]
+
+/-- The value of an integer power of a unit factors at any intermediate exponent. -/
+theorem val_zpow_eq_val_zpow_mul_val_zpow_sub {M : Type*} [Monoid M] (u : Mˣ) (k i : ℤ) :
+    ((u ^ k : Mˣ) : M) = ((u ^ i : Mˣ) : M) * ((u ^ (k - i) : Mˣ) : M) := by
+  rw [← val_mul, ← zpow_add, show i + (k - i) = k by omega]
 
 /-- Successive scalar actions by integer powers of a unit `u` combine by adding the exponents. -/
 theorem val_zpow_smul_val_zpow_smul {M α : Type*} [Monoid M] [MulAction M α]

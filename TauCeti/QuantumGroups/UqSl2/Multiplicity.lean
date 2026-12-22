@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.UqSl2.LocallyFinite
 
+
 /-!
 # Hom spaces and endomorphism algebras of `U_q(sl₂)`-modules
 
@@ -25,7 +26,7 @@ consequences.
   `End_U(V) ≃ ∏_(m,ε) M_a(ℂ)`, where `a = dim Hom_U(L_m^ε, V)` is the multiplicity of `L_m^ε` in
   `V`; for finite-dimensional `V` only finitely many factors are nonzero.
 * For finite-dimensional `V`, and `W` finite-dimensional or more generally with finite-dimensional
-  multiplicity spaces,
+  multiplicity spaces where the source multiplicity is nonzero,
   `dim Hom_U(V, W) = ∑_(m,ε) dim Hom_U(L_m^ε, V) · dim Hom_U(L_m^ε, W)`.
 
 Both are the specializations of the general statements for a semisimple module over an
@@ -43,9 +44,10 @@ complete list of finite-dimensional simple `UqSl2 q`-modules supplied by the cla
 * `TauCeti.UqSl2.nonempty_end_algEquiv_pi_matrix_ladderModule`: at a generic parameter, the
   endomorphism algebra of a locally finite module with finite-dimensional multiplicity spaces is a
   product of full matrix algebras whose sizes are the multiplicities.
-* `TauCeti.UqSl2.finrank_linearMap_eq_finsum_ladderModule`: at a generic parameter, the dimension
-  of the space of maps between finite-dimensional modules is the sum over `(m, ε)` of the products
-  of the multiplicities of `L_m^ε`.
+* `TauCeti.UqSl2.finrank_linearMap_eq_finsum_ladderModule`: at a generic parameter and for
+  finite-dimensional `V`, the Hom dimension is the sum over `(m, ε)` of the products of the
+  multiplicities of the signed ladder module `L_m^ε` in `V` and in `W`; target multiplicities
+  need only be finite where the source multiplicity is nonzero.
 
 ## References
 
@@ -72,7 +74,9 @@ noncomputable def linearMapEquivPiLinearMapLadderModule (hq : IsGenericQuantumPa
       (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) →ₗ[ℂ]
         (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) :=
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule (m := p.1) (ε := p.2) hq
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule (m := p.1) (ε := p.2)
+      (quantumFactorial_ne_zero hq _)
   linearMapEquivPiLinearMap ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
@@ -97,7 +101,9 @@ theorem linearMapEquivPiLinearMapLadderModule_symm_apply_apply (hq : IsGenericQu
     (φ : LadderModule q m ε →ₗ[UqSl2 q] V) (v : LadderModule q m ε) :
     (linearMapEquivPiLinearMapLadderModule hq).symm T (φ v) = T (m, ε) φ v := by
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule (m := p.1) (ε := p.2) hq
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule (m := p.1) (ε := p.2)
+      (quantumFactorial_ne_zero hq _)
   exact linearMapEquivPiLinearMap_symm_apply_apply ℂ
     (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
@@ -150,27 +156,30 @@ theorem nonempty_end_algEquiv_pi_matrix_ladderModule (hq : IsGenericQuantumParam
       Matrix (Fin (Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V)))
         (Fin (Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V))) ℂ) := by
   have := isSemisimpleModule_of_isLocallyFiniteModule hq (V := V)
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule (m := p.1) (ε := p.2) hq
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule (m := p.1) (ε := p.2)
+      (quantumFactorial_ne_zero hq _)
   exact nonempty_end_algEquiv_pi_matrix ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
 
-/-- **The dimension of a hom space.** At a generic parameter, for a finite-dimensional
-`UqSl2 q`-module `V` and a `UqSl2 q`-module `W` with finite-dimensional multiplicity spaces, for
-instance a finite-dimensional one,
-`dim Hom_U(V, W) = ∑_(m,ε) dim Hom_U(L_m^ε, V) · dim Hom_U(L_m^ε, W)`: the multiplicities of
-each signed ladder module `L_m^ε` in `V` and in `W` multiply, and only finitely many terms are
-nonzero. -/
+/-- At a generic parameter and for finite-dimensional `V`, the dimension of `Hom_U(V, W)`
+is the finite-support sum of the products of signed ladder multiplicities. Target multiplicities
+need be finite-dimensional only where the source multiplicity is nonzero; `W` may be infinite. -/
 theorem finrank_linearMap_eq_finsum_ladderModule (hq : IsGenericQuantumParameter q)
     [FiniteDimensional ℂ V]
-    [∀ p : ℕ × ℤˣ, FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W)] :
+    (hW : ∀ p : ℕ × ℤˣ,
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) ≠ 0 →
+      FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W)) :
     Module.finrank ℂ (V →ₗ[UqSl2 q] W) =
       ∑ᶠ p : ℕ × ℤˣ, Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) *
         Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) := by
   have := isSemisimpleModule_of_finiteDimensional hq (V := V)
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule (m := p.1) (ε := p.2) hq
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule (m := p.1) (ε := p.2)
+      (quantumFactorial_ne_zero hq _)
   exact finrank_linearMap_eq_finsum ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
-    (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
+    (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N)) hW
 
 end TauCeti.UqSl2

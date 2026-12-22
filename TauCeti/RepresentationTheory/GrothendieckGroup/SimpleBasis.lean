@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.CompositionFactors
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 
 /-!
@@ -78,10 +79,9 @@ private noncomputable def jordanHolderInvariant :
     ExactK0.AdditiveInvariant (finiteModulesExactStructure R) ℤ where
   obj M := jordanHolderMultiplicity R M S
   map_conflation {T} hT := by
-    have hshort := (finiteModulesExactStructure_conflation_iff R T).mp hT
-    have hexact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hshort.exact
-    exact_mod_cast jordanHolderMultiplicity_eq_add_of_exact T.f.hom.hom T.g.hom.hom
-      hshort.moduleCat_injective_f hshort.moduleCat_surjective_g hexact
+    exact_mod_cast jordanHolderMultiplicity_eq_add_of_shortExact R
+      ((shortExact_map_isFG_ι_iff R).mp
+        ((finiteModulesExactStructure_conflation_iff R T).mp hT)) S
 
 /-- The **Jordan--Hölder coordinate** of a fixed module `S` on `G₀(mod R)`. On the class of
 `M` it is the multiplicity `[M : S]`. It is useful as a simple coordinate when `S` is simple, but
@@ -110,9 +110,10 @@ theorem jordanHolderCoordinate_eq_zero_of_not_isSimpleModule (hS : ¬ IsSimpleMo
     jordanHolderCoordinate R S = 0 := by
   refine ExactK0.hom_ext fun M ↦ ?_
   rw [jordanHolderCoordinate_of, jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule _ hS,
-    Nat.cast_zero, AddMonoidHom.zero_apply]
+    Nat.cast_zero, zero_apply]
 
 end Coordinate
+
 
 section CoordinateClasses
 
@@ -307,7 +308,7 @@ theorem simpleClassBasis_repr_apply (hexhaustive : IsExhaustiveSimpleFamily S)
     (fun x i ↦ jordanHolderCoordinate R (S i) x) (fun x y ↦ funext fun i ↦ map_add _ x y)
     (fun c x ↦ funext fun i ↦ map_zsmul _ c x) (fun j ↦ funext fun k ↦ ?_) x i
   rw [simpleClassBasis_apply, Finsupp.single_apply]
-  exact jordanHolderCoordinate_exactK0OfFamily S hnoniso k j
+  exact (jordanHolderCoordinate_exactK0OfFamily S hnoniso k j).trans (if_congr eq_comm rfl rfl)
 
 include hnoniso in
 /-- **`G₀(mod R)` is a free `ℤ`-module**, on the classes of an exhaustive family of pairwise

@@ -36,7 +36,12 @@ the two charts of the Riemann sphere (`TauCeti.contMDiff_onePoint_iff`,
 `TauCeti.isPseudoholomorphic_onePoint_iff`). On the plane this is the smoothness of `C¹`
 pseudoholomorphic planes (`TauCeti.contMDiff_of_mfderiv_stdComplexLineImag_eq`); at `∞`, read in
 the inverted chart, it is the removal of the singularity at infinity
-(`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`).
+(`IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`). The extension needs
+the Cauchy–Riemann equation only near `∞`: a smooth plane that is `J₀`-holomorphic outside a disc,
+with integrable area density there, extends to a smooth map of the Riemann sphere whose expression
+in the inverted chart is pseudoholomorphic at `∞`
+(`IsNondegenerate.exists_tendsto_cocompact_and_contMDiff_onePoint`). This applies to solutions of
+Floer equations whose data are standard near `∞`.
 
 The bubble theorems state the finiteness of the area as a bound on its lower Lebesgue integral
 `∫⁻ ω(∂ₛw, ∂ₜw)` by the mass lost at the bubbling point. For a `J₀`-holomorphic plane the area
@@ -70,6 +75,9 @@ structure comes from the compactness of `M`
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `IsNondegenerate.exists_tendsto_cocompact_and_contMDiff_onePoint`: a smooth plane in a closed
+  manifold, holomorphic outside a disc with integrable area density there, extends to a smooth map
+  of the Riemann sphere.
 * `IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint`: a `C¹` pseudoholomorphic plane
   of integrable area density in a closed manifold extends to a smooth pseudoholomorphic map of the
   Riemann sphere.
@@ -113,6 +121,73 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M}
 
+/-- **A smooth plane, holomorphic near infinity with finite area there, is a smooth sphere.** Let
+`ω` be a nondegenerate two-form on a closed manifold `M` taming a smooth almost complex structure
+`J₀`, uniformly tame with respect to an injective differentiable map `e : M → F`. Let
+`w : ℝ × ℝ → M` be a smooth map which is `J₀`-holomorphic at every point `z` with `‖z‖ > T`, in
+complex coordinates, with integrable area density `ω(∂ₛw, ∂ₜw)` on that exterior. Then there is a
+smooth map `v` of the Riemann sphere `OnePoint ℂ` into `M` which is `w` on the plane, read in the
+real coordinates `Complex.equivRealProdCLM`, whose value at `∞` is the limit of `w` at infinity,
+and whose expression `v ∘ invChart.symm` in the inverted chart is pseudoholomorphic at `0`, the
+coordinate of `∞`. Away from `∞` no equation is imposed on `w`: this applies to solutions of a
+Floer equation whose data are standard near `∞`, as on the three-pole sphere of the comparison
+between the pair-of-pants product and the quantum product. -/
+theorem IsNondegenerate.exists_tendsto_cocompact_and_contMDiff_onePoint
+    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
+    {T : ℝ} {w : ℝ × ℝ → M} (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w)
+    (hhol : ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (w z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w z).toLinearMap)
+    (hint : IntegrableOn (fun y ↦ (SmoothBundleForm.eval₂ ω (w y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag) : ℝ))
+      (equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ)) :
+    ∃ v : OnePoint ℂ → M, (∀ z : ℂ, v z = w (equivRealProdCLM z)) ∧
+      Tendsto w (cocompact (ℝ × ℝ)) (𝓝 (v ∞)) ∧ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v ∧
+      IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) J₀
+        (v ∘ invChart.symm) 0 := by
+  -- The removal of the singularity at infinity, applied outside a disc of positive radius `T'`.
+  set T' := max T 1
+  have hT' : 0 < T' := lt_max_of_lt_right one_pos
+  have hS : equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) T')ᶜ ⊆
+      equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ :=
+    preimage_mono (compl_subset_compl.2 (closedBall_subset_closedBall (le_max_left _ _)))
+  obtain ⟨q, hq, hgs, hgh⟩ := hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀
+    he he_inj hc hJc (T := T') (hw.of_le (by simp)).contMDiffOn (fun y hy ↦ hhol y (hS hy))
+    (hint.mono_set hS)
+  set g : ℝ × ℝ → M := update (fun y ↦ w (realChart (fun ζ ↦ ζ⁻¹) y)) 0 q
+  set D : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' ball 0 T'⁻¹
+  have h0D : equivRealProdCLM 0 ∈ D := by
+    rw [mem_preimage, ContinuousLinearEquiv.symm_apply_apply]
+    exact mem_ball_self (inv_pos.2 hT')
+  have hgD := hgs.contMDiffAt ((isOpen_ball.preimage equivRealProdCLM.symm.continuous).mem_nhds h0D)
+  -- In the inverted chart of the Riemann sphere, the extension of `w` by `q` at `∞` is the filled
+  -- map `g` read in complex coordinates.
+  have hg : (fun x : OnePoint ℂ ↦ x.elim q fun z ↦ w (equivRealProdCLM z)) ∘ invChart.symm =
+      g ∘ equivRealProdCLM := by
+    funext z
+    rcases eq_or_ne z 0 with rfl | hz
+    · simp only [comp_apply, invChart_symm_zero, elim_infty, map_zero, g, update_self]
+    · have hz' : equivRealProdCLM z ≠ 0 := (map_ne_zero_iff _ equivRealProdCLM.injective).2 hz
+      simp only [comp_apply, invChart_symm_of_ne_zero hz, elim_some, g, update_of_ne hz',
+        realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
+  -- The filled map `g` is `J₀`-holomorphic at `0`.
+  have hgh₀ : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.product ℝ) J₀ g
+      (equivRealProdCLM 0) := by
+    refine isPseudoholomorphicAt_iff_isComplexLinearMap.2
+      ⟨_, (hgD.mdifferentiableAt (by simp)).hasMFDerivAt, ?_⟩
+    rw [SmoothAlmostComplexStructure.product_almostComplexStructureAt, ← perturbedMFDeriv_zero]
+    exact hgh _ h0D
+  have hRs : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℝ × ℝ) (⊤ : ℕ∞) equivRealProdCLM :=
+    equivRealProdCLM.contDiff.contMDiff
+  exact ⟨fun x ↦ x.elim q fun z ↦ w (equivRealProdCLM z), fun _ ↦ rfl, hq,
+    contMDiff_onePoint_iff.2 ⟨hw.comp hRs, hg ▸ hgD.comp 0 (hRs 0)⟩,
+    hg ▸ hgh₀.comp ((isPseudoholomorphic_iff.1 isPseudoholomorphic_equivRealProdCLM) 0)⟩
+
 /-- **A finite-energy pseudoholomorphic plane in a closed manifold is a pseudoholomorphic
 sphere.** Let `ω` be a nondegenerate two-form on a closed manifold `M` taming a smooth almost
 complex structure `J₀`, uniformly tame with respect to an injective differentiable map `e : M → F`.
@@ -136,47 +211,22 @@ theorem IsNondegenerate.exists_contMDiff_isPseudoholomorphic_onePoint
     ∃ v : OnePoint ℂ → M, (∀ z : ℂ, v z = w (equivRealProdCLM z)) ∧
       Tendsto w (cocompact (ℝ × ℝ)) (𝓝 (v ∞)) ∧ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v ∧
       IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ v := by
-  -- The removal of the singularity at infinity, applied outside the unit disc.
-  obtain ⟨q, hq, hgs, hgh⟩ := hω.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv J₀ hJ₀
-    he he_inj hc hJc (T := 1) hw.contMDiffOn
+  -- A `C¹` `J₀`-holomorphic plane is smooth, so the extension across infinity applies.
+  have hws := contMDiff_of_mfderiv_stdComplexLineImag_eq hw hCR
+  obtain ⟨v, hvw, hq, hv, hvinf⟩ := hω.exists_tendsto_cocompact_and_contMDiff_onePoint J₀ hJ₀ he
+    he_inj hc hJc (T := 1) hws
     (fun y _ ↦ by
       rw [perturbedMFDeriv_zero]
       exact isComplexLinearMap_mfderiv_of_stdComplexLineImag_eq (hCR y))
     hint.integrableOn
-  set g : ℝ × ℝ → M := update (fun y ↦ w (realChart (fun ζ ↦ ζ⁻¹) y)) 0 q
-  set D : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' ball 0 1⁻¹
-  have h0D : equivRealProdCLM 0 ∈ D := by
-    rw [mem_preimage, ContinuousLinearEquiv.symm_apply_apply]
-    simp
-  have hgD := hgs.contMDiffAt ((isOpen_ball.preimage equivRealProdCLM.symm.continuous).mem_nhds h0D)
-  -- In the inverted chart of the Riemann sphere, the extension of `w` by `q` at `∞` is the filled
-  -- map `g` read in complex coordinates.
-  have hg : (fun x : OnePoint ℂ ↦ x.elim q fun z ↦ w (equivRealProdCLM z)) ∘ invChart.symm =
-      g ∘ equivRealProdCLM := by
-    funext z
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp only [comp_apply, invChart_symm_zero, elim_infty, map_zero, g, update_self]
-    · have hz' : equivRealProdCLM z ≠ 0 := (map_ne_zero_iff _ equivRealProdCLM.injective).2 hz
-      simp only [comp_apply, invChart_symm_of_ne_zero hz, elim_some, g, update_of_ne hz',
-        realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
-  -- The plane `w` is smooth and `J₀`-holomorphic, and so is `g` at `0`.
-  have hws := contMDiff_of_mfderiv_stdComplexLineImag_eq hw hCR
+  -- On the plane, `v` is the holomorphic plane `w` read in complex coordinates.
+  have hvw' : (fun z : ℂ ↦ v z) = fun z ↦ w (equivRealProdCLM z) := funext hvw
   have hwh (y : ℝ × ℝ) : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.product ℝ) J₀ w y :=
     (isPseudoholomorphicAt_stdComplexLine_iff J₀ w y).2
       ⟨_, ((hws y).mdifferentiableAt (by simp)).hasMFDerivAt, hCR y⟩
-  have hgh₀ : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.product ℝ) J₀ g
-      (equivRealProdCLM 0) := by
-    refine isPseudoholomorphicAt_iff_isComplexLinearMap.2
-      ⟨_, (hgD.mdifferentiableAt (by simp)).hasMFDerivAt, ?_⟩
-    rw [SmoothAlmostComplexStructure.product_almostComplexStructureAt, ← perturbedMFDeriv_zero]
-    exact hgh _ h0D
   have hRe := isPseudoholomorphic_iff.1 isPseudoholomorphic_equivRealProdCLM
-  have hRs : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℝ × ℝ) (⊤ : ℕ∞) equivRealProdCLM :=
-    equivRealProdCLM.contDiff.contMDiff
-  refine ⟨fun x ↦ x.elim q fun z ↦ w (equivRealProdCLM z), fun _ ↦ rfl, hq,
-    contMDiff_onePoint_iff.2 ⟨hws.comp hRs, hg ▸ hgD.comp 0 (hRs 0)⟩,
-    isPseudoholomorphic_onePoint_iff.2 ⟨isPseudoholomorphic_iff.2 fun z ↦ (hwh _).comp (hRe z),
-      hg ▸ hgh₀.comp (hRe 0)⟩⟩
+  exact ⟨v, hvw, hq, hv, isPseudoholomorphic_onePoint_iff.2
+    ⟨hvw' ▸ isPseudoholomorphic_iff.2 fun z ↦ (hwh _).comp (hRe z), hvinf⟩⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The area density `ω(∂ₛw, ∂ₜw)` of a plane solving `∂ₜw = J₀(w) ∂ₛw` is nonnegative when `ω`

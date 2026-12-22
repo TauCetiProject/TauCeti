@@ -44,6 +44,8 @@ those fibres.
   continuous form is bounded on compact sets.
 * `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
   at most the product of the comasses.
+* `TauCeti.RoughForm.norm_cast_apply`: transporting a form along an equality of degrees does not
+  change its comass.
 * `TauCeti.alternatingFormInner_tangentSpace_model`: on a real inner product space with its
   standard Riemannian metric, the Gram pairing of forms on a tangent space is that of forms on the
   space itself.
@@ -68,6 +70,14 @@ theorem RoughForm.norm_wedge_apply_le (φ : RoughForm I M ℝ 1) (ψ : RoughForm
     ‖φ.wedge ψ x‖ ≤ ‖φ x‖ * ‖ψ x‖ := by
   rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def]
   exact ContinuousAlternatingMap.norm_wedge_le_norm_mul_norm _ _
+
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
+/-- Transporting a form along an equality of degrees does not change its comass. -/
+theorem RoughForm.norm_cast_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {a b : ℕ}
+    (h : a = b) (φ : RoughForm I M F a) (x : M) :
+    ‖LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M F q) h φ x‖ = ‖φ x‖ := by
+  subst h
+  rfl
 
 section Continuous
 

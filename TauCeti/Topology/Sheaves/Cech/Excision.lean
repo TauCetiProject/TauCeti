@@ -81,25 +81,28 @@ variable {f : X ⟶ Y} {S : Set Y} {P : Y.Presheaf A} {Q : X.Presheaf A}
 of `f` or disjoint from `S`, refined by a family `W ≤ f⁻¹ U` which agrees with `f⁻¹ U` on the
 members meeting `S`, is an isomorphism, when `P` and `Q` vanish off `S` and `f⁻¹ S` and `α` is an
 isomorphism over the range of `f`. -/
-private theorem isIso_cechComplexPullback_comp_cechComplexMap
+private theorem isIso_cechComplexPullbackAlong_comp_cechComplexMap
     (hα : ∀ O : Opens Y, (O : Set Y) ⊆ Set.range f → IsIso (α.app (op O)))
     (hP : ∀ O : Opens Y, Disjoint (O : Set Y) S → IsZero (P.obj (op O)))
     (hQ : ∀ O : Opens X, Disjoint (O : Set X) (f ⁻¹' S) → IsZero (Q.obj (op O)))
     {ι : Type u} {U : ι → Opens Y} {W : ι → Opens X} (hle : ∀ i, W i ≤ (Opens.map f).obj (U i))
     (hU : ∀ i, (U i : Set Y) ⊆ Set.range f ∨ Disjoint (U i : Set Y) S)
     (hW : ∀ i, ¬Disjoint (U i : Set Y) S → W i = (Opens.map f).obj (U i)) :
-    IsIso (cechComplexPullback f U α ≫ cechComplexMap Q
+    IsIso (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+      (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q
       (⟨id, fun i ↦ homOfLE (hle i)⟩ :
         FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i))) := by
   set φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i) :=
     ⟨id, fun i ↦ homOfLE (hle i)⟩
-  have (n : ℕ) : IsIso ((cechComplexPullback f U α ≫ cechComplexMap Q φ).f n) := by
+  have (n : ℕ) : IsIso ((Functor.cechComplexPullbackAlong (Opens.map f) U Q
+    (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q φ).f n) := by
     -- in degree `n` the comparison is the product of its maps `c a` on the tuples of members
     let c (a : Fin (n + 1) → ι) := α.app (op (∏ᶜ fun j ↦ U (a j))) ≫
       Q.map (inv (piComparison (Opens.map f) fun j ↦ U (a j))).op ≫
         Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op
-    have e : (cechComplexPullback f U α ≫ cechComplexMap Q φ).f n = Limits.Pi.map c :=
-      Pi.hom_ext _ _ fun a ↦ (cechComplexPullback_comp_cechComplexMap_f_π f U α φ n a).trans
+    have e : (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+      (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q φ).f n = Limits.Pi.map c :=
+      Pi.hom_ext _ _ fun a ↦ (cechComplexPullbackAlong_comp_cechComplexMap_f_π f U α φ n a).trans
         (Pi.map_π c a).symm
     have (a : Fin (n + 1) → ι) : IsIso (c a) := by
       by_cases h : ∃ j, Disjoint (U (a j) : Set Y) S
@@ -187,8 +190,8 @@ private theorem exists_splitting_of_isOpenEmbedding [Nonempty X] {τ : Type u} (
   refine ⟨⟨Y, U.opens, U.isOpenCover, Y, W, hWcov,
     (⟨Function.invFun f, fun y ↦ homOfLE (hWV y)⟩ :
       FormalCoproduct.mk _ W ⟶ V.toFormalCoproduct) ≫ ψ,
-    ⟨id, fun y ↦ homOfLE (hle y)⟩, ?_⟩, ⟨⟨id, fun y ↦ homOfLE (hU₀ y)⟩⟩⟩
-  refine isIso_cechComplexPullback_comp_cechComplexMap hα hP hQ hle (fun y ↦ ?_) fun y hy ↦ ?_
+    ⟨id, fun y ↦ homOfLE (hle y)⟩, ?_⟩, ⟨PointOpenCover.homOfOpensLE hU₀⟩⟩
+  refine isIso_cechComplexPullbackAlong_comp_cechComplexMap hα hP hQ hle (fun y ↦ ?_) fun y hy ↦ ?_
   · by_cases hy : y ∈ Set.range f
     · exact Or.inl ((hUf y hy).trans (Set.image_subset_range _ _))
     · exact Or.inr (hUS y hy)

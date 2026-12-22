@@ -24,6 +24,10 @@ the use of Fourier transforms of tempered distributions in their rigidity theory
 Only bounds on the integer intervals are needed; bounds on all translated unit
 intervals imply this hypothesis directly.
 
+Restricting a measure of temperate growth to a set keeps temperate growth
+(`MeasureTheory.Measure.HasTemperateGrowth.restrict`), so for instance Lebesgue measure on a
+half-line defines a tempered distribution, the Heaviside function.
+
 ## References
 
 * William Feller, *An Introduction to Probability Theory and Its Applications*, vol. II,
@@ -37,6 +41,11 @@ open MeasureTheory Set
 open scoped NNReal
 
 namespace MeasureTheory.Measure
+
+/-- The restriction of a measure of temperate growth to a set has temperate growth. -/
+instance HasTemperateGrowth.restrict {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    (μ : Measure E) [μ.HasTemperateGrowth] (s : Set E) : (μ.restrict s).HasTemperateGrowth :=
+  ⟨⟨μ.integrablePower, (integrable_pow_neg_integrablePower μ).restrict⟩⟩
 
 /-- Uniformly bounded masses on the integer unit intervals imply integrability of every
 inverse power of `1 + ‖x‖` of order greater than one. The measure may have atoms. -/

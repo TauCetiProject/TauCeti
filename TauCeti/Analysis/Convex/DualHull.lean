@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 -- spaces, and compactness of convex hulls.
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Analysis.Convex.Caratheodory
 
 /-!
@@ -36,6 +37,13 @@ set `D ⊆ V` (`IsCompact.mem_convexHull_image_of_dense`): the directions in whi
 form a closed set, because `s` is compact. This is the form in which the statement is used for
 moment maps of torus actions, where only a dense set of generic directions is directly accessible.
 
+For a finite family the same description holds on every real vector space, of any dimension
+(`Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le`): the functionals of the family and
+every functional they dominate vanish on the common kernel of the family, so the question passes
+to the quotient by that kernel, which is finite-dimensional. This is the form in which Clarke's
+generalized gradient of a finite maximum of smooth functions is identified with a convex hull of
+derivatives.
+
 ## Main results
 
 * `IsCompact.mem_convexHull_image_iff_forall_exists_apply_le`: a functional lies in the convex hull
@@ -43,6 +51,10 @@ moment maps of torus actions, where only a dense set of generic directions is di
   direction.
 * `IsCompact.mem_convexHull_image_of_dense`: for a topological `V`, domination in a dense set of
   directions suffices.
+* `Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le`: the same characterization for a
+  finite family of functionals on a real vector space of any dimension.
+* `Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le'`: the same for a finite family of
+  continuous functionals.
 
 ## References
 
@@ -118,3 +130,63 @@ theorem IsCompact.mem_convexHull_image_of_dense [TopologicalSpace V] [IsTopologi
     ext w
     simp
   exact closure_minimal (fun w hw ↦ hp w hw) hcl (hD.closure_eq ▸ mem_univ v)
+
+/-- **Convex hulls of finitely many functionals by support functions.** For a finite family `ν` of
+linear functionals on a real vector space of any dimension, a functional `p` lies in the convex
+hull of `ν '' s` exactly when for every vector `v` some `x ∈ s` has `p v ≤ ν x v`. -/
+theorem Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le {W X : Type*}
+    [AddCommGroup W] [Module ℝ W] {s : Set X} (hs : s.Finite) {ν : X → Dual ℝ W}
+    {p : Dual ℝ W} : p ∈ convexHull ℝ (ν '' s) ↔ ∀ v, ∃ x ∈ s, p v ≤ ν x v := by
+  refine ⟨fun hp v ↦ ?_, fun hp ↦ ?_⟩
+  · obtain ⟨_, ⟨x, hx, rfl⟩, hle⟩ :=
+      ((Dual.eval ℝ W v).convexOn convex_univ).exists_ge_of_mem_convexHull (subset_univ _) hp
+    exact ⟨x, hx, by rwa [Dual.eval_apply, Dual.eval_apply] at hle⟩
+  -- The family and `p` vanish on the common kernel `K` of the family, and `W ⧸ K` embeds in
+  -- `s → ℝ`, so it is finite-dimensional.
+  have : Finite s := hs.to_subtype
+  let K := LinearMap.ker (LinearMap.pi fun x : s ↦ ν x)
+  have hK (x : X) (hx : x ∈ s) : K ≤ LinearMap.ker (ν x) :=
+    (LinearMap.ker_pi _).le.trans (iInf_le (fun y : s ↦ LinearMap.ker (ν y)) ⟨x, hx⟩)
+  have hpK : K ≤ LinearMap.ker p := fun v hv ↦ by
+    obtain ⟨x, hx, h⟩ := hp v
+    obtain ⟨y, hy, h'⟩ := hp (-v)
+    rw [LinearMap.mem_ker.1 (hK x hx hv)] at h
+    rw [map_neg, map_neg, LinearMap.mem_ker.1 (hK y hy hv)] at h'
+    exact LinearMap.mem_ker.2 (le_antisymm h (by linarith))
+  have : FiniteDimensional ℝ (W ⧸ K) :=
+    Module.Finite.equiv (LinearMap.quotKerEquivRange _).symm
+  -- In the quotient, `s` with the discrete topology is a compact index set.
+  let _ : TopologicalSpace s := ⊥
+  have : DiscreteTopology s := ⟨rfl⟩
+  have hmem := (isCompact_univ.mem_convexHull_image_iff_forall_exists_apply_le
+    (ν := fun x : s ↦ K.liftQ (ν x) (hK x x.property)) (p := K.liftQ p hpK)
+    fun _ ↦ (continuous_of_discreteTopology).continuousOn).2 fun v ↦ by
+      induction v using Submodule.Quotient.induction_on with | H v => ?_
+      obtain ⟨x, hx, h⟩ := hp v
+      exact ⟨⟨x, hx⟩, mem_univ _, by simpa using h⟩
+  -- Composing with the quotient map carries the hull in `Dual ℝ (W ⧸ K)` back to `Dual ℝ W`.
+  have hν : (K.mkQ.dualMap ∘ fun x : s ↦ K.liftQ (ν x) (hK x x.property)) = fun x : s ↦ ν x := by
+    ext
+    simp
+  have himage : K.mkQ.dualMap '' ((fun x : s ↦ K.liftQ (ν x) (hK x x.property)) '' univ) =
+      ν '' s := by
+    rw [image_univ, ← range_comp, hν, ← image_eq_range]
+  have hp' : K.mkQ.dualMap (K.liftQ p hpK) = p := by
+    rw [LinearMap.dualMap_apply', Submodule.liftQ_mkQ]
+  have hmem' := mem_image_of_mem K.mkQ.dualMap hmem
+  rwa [LinearMap.image_convexHull, himage, hp'] at hmem'
+
+/-- **Convex hulls of finitely many continuous functionals by support functions.** For a finite
+family `ν` of continuous linear functionals on a real topological vector space of any dimension,
+a functional `p` lies in the convex hull of `ν '' s` exactly when for every vector `v` some
+`x ∈ s` has `p v ≤ ν x v`. -/
+theorem Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le' {W X : Type*}
+    [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] {s : Set X} (hs : s.Finite)
+    {ν : X → StrongDual ℝ W} {p : StrongDual ℝ W} :
+    p ∈ convexHull ℝ (ν '' s) ↔ ∀ v, ∃ x ∈ s, p v ≤ ν x v := by
+  -- Forgetting continuity is an injective linear map to `Dual ℝ W`, which commutes with hulls.
+  let e := topDualPairing ℝ W
+  have he : Function.Injective e := topDualPairing_injective
+  rw [← he.mem_set_image, e.image_convexHull, image_image,
+    hs.mem_convexHull_image_iff_forall_exists_apply_le]
+  simp only [e, topDualPairing_apply]

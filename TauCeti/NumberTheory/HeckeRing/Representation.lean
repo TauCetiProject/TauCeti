@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Normalizer
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 /-!
 # Hecke sums on representations
@@ -133,7 +133,7 @@ noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂) (ρ : Represen
       have hright (x k : G) (hk : k ∈ Γ₂) : f (x * k) = f x :=
         indicator_doubleCoset_mul_right (D.rep : G) x hk
       have hleft (k : Γ₁) (x : G) : (1 : Γ₁ →* R) k * f (k * x) = f x := by
-        rw [MonoidHom.one_apply, one_mul]
+        rw [one_apply, one_mul]
         exact indicator_doubleCoset_mul_left (D.rep : G) x k.property
       have hv : (v : V) ∈ weightSpace (ρ.comp Γ₂.subtype) 1 := by
         simpa only [weightSpace_one] using v.property

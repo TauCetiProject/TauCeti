@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Topology.VectorBundle.Complex.Structure
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
@@ -30,10 +31,10 @@ the intrinsic normal spaces `N_x = T_{f x} N ⧸ range (df_x)`
 quotient almost complex structure (`TauCeti.AlmostComplexStructure.quotient`), as
 `TauCeti.SmoothEmbedding.normalComplexStructureAt_toLinearMap` records, so it squares to `-1`. In
 other words the normal projection `T_{f x} N → N_x` is complex linear
-(`TauCeti.AlmostComplexStructure.isComplexLinearMap_mkQ`). If `g = f ∘ φ` is another such
-embedding, the normal maps from `g` to `f` induced by the identity of `N` intertwine the two
-normal complex structures
-(`TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt_of_comp_right`).
+(`TauCeti.AlmostComplexStructure.isComplexLinearMap_mkQ`). A map `v` with `v ∘ f = g ∘ u` near
+`x`, pseudoholomorphic at `f x`, induces a complex linear normal map from the normal space of `f`
+at `x` to that of `g` at `u x` (`TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt`). For
+`v` the identity this covers reparametrizations `g = f ∘ φ`.
 
 These complex structures vary smoothly. With the intrinsic normal bundle of a `C^n` embedding,
 which is a `C^m` vector bundle for `m + 1 ≤ n`, the map `ν ↦ J_N ν` of total spaces is `C^m`
@@ -69,10 +70,10 @@ the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` of `T_{f x} N` intertwine 
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_toLinearMap`: `J_N` is the quotient almost
   complex structure.
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_normalComplexStructureAt`: `J_N (J_N ν) = -ν`.
-* `TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt_of_comp_right`: the normal maps of a
-  reparametrization are complex linear.
 * `TauCeti.SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt`: the tangent spaces of a
   pseudoholomorphic embedding are `J`-invariant.
+* `TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt`: the normal maps induced by a
+  pseudoholomorphic map are complex linear.
 * `TauCeti.SmoothEmbedding.contMDiff_normalComplexStructureAt`: `J_N` is `C^m` on total spaces.
 * `TauCeti.SmoothEmbedding.contMDiff_normalComplexStructure`: `J_N` is a `C^m` section of the
   endomorphism bundle of the normal bundle.
@@ -97,7 +98,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti.SmoothEmbedding
 
@@ -182,38 +183,6 @@ theorem normalComplexStructureAt_comp_self {x : M}
 
 end Fibre
 
-/-! ### Reparametrizations -/
-
-section Reparametrization
-
-variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {I₀ : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] {n' : ℕ∞ω}
-  {f : SmoothEmbedding I I' n M N} {g : SmoothEmbedding I₀ I' n' M' N} {φ : M' → M}
-  {J : SmoothAlmostComplexStructure I' N}
-
-/-- **The normal maps of a reparametrization are complex linear.** If `f ∘ φ = g`, the normal map
-at `x` from `g` to `f`, induced by the identity of `N`, intertwines the normal complex structures
-`J_N [w] = [J w]` of `g` and of `f`. -/
-theorem normalMap_normalComplexStructureAt_of_comp_right (hn : n ≠ 0) (hn' : n' ≠ 0)
-    (h : f ∘ φ = g) {x : M'}
-    (hJg : MapsTo (J (g x)) (g.isImmersion.tangentRange x hn') (g.isImmersion.tangentRange x hn'))
-    (hJf : MapsTo (J (f (φ x))) (f.isImmersion.tangentRange (φ x) hn)
-      (f.isImmersion.tangentRange (φ x) hn))
-    (a : g.isImmersion.NormalSpace x hn') :
-    g.normalMap f (u := φ) (v := _root_.id) hn' hn (.of_eq h.symm)
-        (g.normalComplexStructureAt hn' J x hJg a) =
-      f.normalComplexStructureAt hn J (φ x) hJf
-        (g.normalMap f (u := φ) (v := _root_.id) hn' hn (.of_eq h.symm) a) := by
-  obtain ⟨w, rfl⟩ := g.isImmersion.normalClass_surjective x hn' a
-  rw [normalComplexStructureAt_normalClass, normalMap_normalClass, normalMap_normalClass,
-    normalComplexStructureAt_normalClass, mfderiv_id]
-  -- Both sides are normal classes of `J (f (φ x)) w`, once `g x` is read as `f (φ x)`.
-  congr 1
-  rw [← h, Function.comp_apply]
-  rfl
-
-end Reparametrization
-
 /-! ### Pseudoholomorphic embeddings -/
 
 section Pseudoholomorphic
@@ -229,6 +198,39 @@ theorem mapsTo_tangentRange_of_isPseudoholomorphicAt (hf : IsPseudoholomorphicAt
   exact ⟨j x w, hf.mfderiv_apply_commute w⟩
 
 end Pseudoholomorphic
+
+/-! ### Normal maps along pseudoholomorphic maps -/
+
+section NormalMap
+
+variable {E' H' M' V' G' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {I₁ : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+  [NormedAddCommGroup V'] [NormedSpace ℝ V'] [TopologicalSpace G']
+  {I'' : ModelWithCorners ℝ V' G'} [TopologicalSpace N'] [ChartedSpace G' N']
+  [IsManifold I'' ∞ N'] {n' : ℕ∞ω} {f : SmoothEmbedding I I' n M N}
+  {g : SmoothEmbedding I₁ I'' n' M' N'} {u : M → M'} {v : N → N'}
+  {J : SmoothAlmostComplexStructure I' N} {K : SmoothAlmostComplexStructure I'' N'}
+
+/-- **The normal maps are complex linear.** If `v ∘ f = g ∘ u` near `x` and `v` is
+pseudoholomorphic at `f x`, the normal map induced by `dv` at `x`
+(`TauCeti.SmoothEmbedding.normalMap`) intertwines the normal complex structures `J_N [w] = [J w]`
+of `f` and `K_N [w] = [K w]` of `g`. -/
+theorem normalMap_normalComplexStructureAt (hn : n ≠ 0) (hn' : n' ≠ 0) {x : M}
+    (h : v ∘ f =ᶠ[𝓝 x] g ∘ u) (hvx : IsPseudoholomorphicAt J K v (f x))
+    (hJ : MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
+    (hK : MapsTo (K (g (u x))) (g.isImmersion.tangentRange (u x) hn')
+      (g.isImmersion.tangentRange (u x) hn'))
+    (a : f.isImmersion.NormalSpace x hn) :
+    f.normalMap g hn hn' h (f.normalComplexStructureAt hn J x hJ a) =
+      g.normalComplexStructureAt hn' K (u x) hK (f.normalMap g hn hn' h a) := by
+  obtain ⟨w, rfl⟩ := f.isImmersion.normalClass_surjective x hn a
+  rw [normalComplexStructureAt_normalClass, normalMap_normalClass, normalMap_normalClass,
+    normalComplexStructureAt_normalClass, hvx.mfderiv_apply_commute w]
+  -- Both sides are normal classes of `K (v (f x)) (dv w)`, once `v (f x)` is read as `g (u x)`.
+  exact congrArg _ (apply_eq_of_tangentSpaceCast
+    (fun y t ↦ tangentSpaceCast I'' y (g (u x)) (K y t)) h.self_of_nhds rfl)
+
+end NormalMap
 
 /-! ### Smoothness of the normal complex structure -/
 
@@ -373,13 +375,14 @@ theorem normalRepresentative_normalComplexStructureAt
     f.normalRepresentative x hn (f.normalComplexStructureAt hn J x hJ ν) =
       J (f x) (f.normalRepresentative x hn ν) := by
   refine ((f.normalRepresentative_eq_iff x hn _ _).2 ⟨?_, ?_⟩)
-  · rw [Submodule.mem_orthogonal]
-    intro u hu
-    -- `⟪u, J r⟫ = ⟪J u, J (J r)⟫ = -⟪J u, r⟫`, and `J u` is again tangent.
-    rw [← hJg]
-    simp only [SmoothAlmostComplexStructure.apply_apply, inner_neg_right,
-      Submodule.inner_right_of_mem_orthogonal (hJ hu)
-        (f.normalRepresentative_mem_orthogonal x hn ν), neg_zero]
+  · -- `J` is orthogonal and squares to `-1`, so it preserves the orthogonal complement of the
+    -- `J`-invariant tangent space.
+    have hK : f.isImmersion.tangentRange x hn ∈
+        Module.End.invtSubmodule (J.toEndomorphism (f x)).toLinearMap :=
+      (Module.End.mem_invtSubmodule _).2 fun _ hv ↦ hJ hv
+    exact Submodule.mem_comap.1 ((Module.End.mem_invtSubmodule _).1
+      (Submodule.orthogonal_mem_invtSubmodule_of_inner_map_map hJg (J.apply_apply (f x)) hK)
+      (f.normalRepresentative_mem_orthogonal x hn ν))
   · rw [← normalComplexStructureAt_normalClass hJ, normalClass_normalRepresentative]
 
 /-- **The orthogonal splitting is complex linear.** If `f` is pseudoholomorphic at `x` and `J` is

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 public import TauCeti.RingTheory.Etale.Reduced
 import Mathlib.RingTheory.Etale.Descent
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
@@ -119,8 +120,6 @@ private theorem algebraEtale_coinvariants_of_le_identityComponentHopfIdeal_of_is
   let _ : IsReduced C := Algebra.FormallyUnramified.isReduced_of_field k C
   let e := AlgEquiv.ofInjective f (componentCoordinateMap_injective H)
   let _ : IsReduced f.range := isReduced_of_injective e.symm.toRingHom e.symm.injective
-  let _ : Module.Finite k f.range := Module.Finite.of_surjective
-    f.rangeRestrict.toLinearMap f.rangeRestrict_surjective
   have hsub : I.coinvariants ≤ f.range := (HopfIdeal.coinvariants_mono hI).trans_eq
     (coinvariants_identityComponentHopfIdeal_eq_range H)
   let j := Subalgebra.inclusion hsub

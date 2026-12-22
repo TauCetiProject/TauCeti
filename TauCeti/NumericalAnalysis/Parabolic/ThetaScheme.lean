@@ -38,6 +38,8 @@ chosen sequence.
   same initial value agree, if the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate on `S`.
 * `TauCeti.IsThetaSchemeSolution.norm_succ_le`: **stability of the θ-scheme step** for
   `θ ≥ 1/2`, `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖` if `a` is nonnegative on `S` and `k ≥ 0`.
+* `TauCeti.IsThetaSchemeSolution.norm_le_add_sum`: summed over the steps,
+  `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`.
 * `TauCeti.IsThetaSchemeSolution.norm_map_sub_eq_zero_of_step_zero`: with step `k = 0`,
   `ι (U n - U 0)` has seminorm `0` for every `n`.
 * `TauCeti.existsUnique_isThetaSchemeSolution_of_nondegenerate`: on a finite-dimensional trial
@@ -293,6 +295,17 @@ theorem IsThetaSchemeSolution.norm_succ_le (h : IsThetaSchemeSolution ι a S θ 
   rcases le_total θ 1 with hθ1 | hθ1
   · exact h.norm_succ_le_of_le_one hθ hθ1 hnn hk n
   · exact h.norm_succ_le_of_one_le hθ1 hnn hk n
+
+/-- **Stability of the θ-scheme**, for `θ ≥ 1/2`. If the form `a` is nonnegative on the trial
+space and `0 ≤ k`, then `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`. -/
+theorem IsThetaSchemeSolution.norm_le_add_sum (h : IsThetaSchemeSolution ι a S θ k F U)
+    (hθ : 1 / 2 ≤ θ) (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k * ∑ j ∈ Finset.range n, ‖F j‖ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, mul_add]
+    linarith [h.norm_succ_le hθ hnn hk n]
 
 /-- One step of the θ-scheme is uniquely solvable on a finite-dimensional trial space on which
 the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate. -/

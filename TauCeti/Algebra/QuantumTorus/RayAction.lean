@@ -193,10 +193,10 @@ private theorem basis_repr_monomial_mul_aeval (hβ : β.IsAlt) {n : L}
   induction P using Polynomial.induction_on' with
   | add P Q hP hQ =>
     rw [map_add (Polynomial.aeval (monomial u β n)) P Q, mul_add, (basis u β).repr.map_add,
-      Finsupp.add_apply, hP, hQ, Polynomial.coeff_add, mul_add]
+      add_apply, hP, hQ, Polynomial.coeff_add, mul_add]
   | monomial i c =>
     rw [Polynomial.aeval_monomial, ← Algebra.smul_def, Algebra.mul_smul_comm, monomial_pow hβ,
-      monomial_mul_monomial, smul_smul, map_smul, basis_repr_monomial, Finsupp.smul_apply,
+      monomial_mul_monomial, smul_smul, map_smul, basis_repr_monomial, smul_apply,
       Finsupp.single_apply, add_right_inj, hinj.eq_iff, smul_eq_mul]
     split_ifs with h
     · subst h

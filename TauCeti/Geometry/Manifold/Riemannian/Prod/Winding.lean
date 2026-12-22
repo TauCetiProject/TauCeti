@@ -40,14 +40,14 @@ theorem ofReal_mul_abs_circleDegree_fst_le_pathELength {r : ℝ} (hr : 0 < r)
     letI : RiemannianBundle (TangentSpace (𝓡 1) : Circle → Type _) :=
       ⟨(sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr).toRiemannianMetric⟩
     ENNReal.ofReal (2 * Real.pi * r *
-      |(((ContinuousMap.fst (α := Circle) (β := M)).comp γ).circleDegree : ℝ)|) ≤
+      |(((ContinuousMap.fst (X := Circle) (Y := M)).comp γ).circleDegree : ℝ)|) ≤
       pathELength ((𝓡 1).prod I) (γ ∘ Circle.exp) a (a + 2 * Real.pi) := by
   let : RiemannianBundle (TangentSpace (𝓡 1) : Circle → Type _) :=
     ⟨(sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr).toRiemannianMetric⟩
   refine (ofReal_mul_abs_circleDegree_le_pathELength hr
-    ((ContinuousMap.fst (α := Circle) (β := M)).comp γ) hγ.fst a).trans ?_
+    ((ContinuousMap.fst (X := Circle) (Y := M)).comp γ) hγ.fst a).trans ?_
   have hθ := hγ.comp (contMDiff_circleExp (m := 1))
-  have hproj : (((ContinuousMap.fst (α := Circle) (β := M)).comp γ) ∘ Circle.exp) =
+  have hproj : (((ContinuousMap.fst (X := Circle) (Y := M)).comp γ) ∘ Circle.exp) =
       Prod.fst ∘ (γ ∘ Circle.exp) := by
     funext t
     simp only [Function.comp_apply, ContinuousMap.comp_apply, ContinuousMap.fst_apply]
@@ -58,7 +58,7 @@ theorem ofReal_mul_abs_circleDegree_fst_le_pathELength {r : ℝ} (hr : 0 < r)
 circumference of the circle factor. -/
 theorem ofReal_circumference_le_pathELength_of_circleDegree_fst_eq_one {r : ℝ} (hr : 0 < r)
     (γ : C(Circle, Circle × M)) (hγ : ContMDiff (𝓡 1) ((𝓡 1).prod I) 1 γ)
-    (hd : ((ContinuousMap.fst (α := Circle) (β := M)).comp γ).circleDegree = 1) (a : ℝ) :
+    (hd : ((ContinuousMap.fst (X := Circle) (Y := M)).comp γ).circleDegree = 1) (a : ℝ) :
     letI : RiemannianBundle (TangentSpace (𝓡 1) : Circle → Type _) :=
       ⟨(sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr).toRiemannianMetric⟩
     ENNReal.ofReal (2 * Real.pi * r) ≤
