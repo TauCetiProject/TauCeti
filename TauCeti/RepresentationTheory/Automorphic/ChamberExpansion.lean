@@ -237,31 +237,35 @@ variable {P Q : Type*} {ι : P → Type*} [Fintype P] [Fintype Q] [DecidableEq Q
   [∀ p, Fintype (ι p)] [∀ p, DecidableEq (ι p)]
   {ℓ : ∀ p, ι p → E →L[ℝ] ℝ} {a : ∀ p, Finset (ι p) → ℂˣ}
   {π : ∀ p, Finset (ι p) → E →L[ℝ] E} {d : P → E → F} {q : Q → E → F}
+  {A G : Type*} [NormedAddCommGroup A] [NormedSpace ℂ A]
+  [NormedAddCommGroup G] [NormedSpace ℂ G]
   (face : (Σ p, Finset (ι p)) → Q)
   (h : ∀ p, IsChamberExpansion (ℓ p) (a p) (π p) (d p) (fun t ↦ q (face ⟨p, t⟩)))
+  (B : A →L[ℂ] F →L[ℂ] G)
 
 include h
 
 /-- **Splitting off the walls.** At a parameter where all wall forms are nonzero,
 group a weighted sum of chamber expansions by the supplied labels `face ⟨p, t⟩`.
 Terms with the same label share a coefficient. The inner sum uses the complementary
-coordinates and their own normalizations. The scalar weights are arbitrary. -/
-theorem sum_inv_theta_smul_eq_sum_fiberwise (c : P → ℂ) {x : E}
+coordinates and their own normalizations. A bilinear pairing allows
+both scalar weights and ordered operator products. -/
+theorem sum_inv_theta_smul_eq_sum_fiberwise (c : P → A) {x : E}
     (hx : ∀ p i, ℓ p i x ≠ 0) :
-    ∑ p, (theta (ℓ p) univ (a p ∅) x)⁻¹ • c p • d p x =
-      ∑ y, (∑ u : {u // face u = y},
-        c u.val.1 / theta (ℓ u.val.1) u.val.2ᶜ (a u.val.1 u.val.2) x) • q y x := by
-  let w := fun u : Σ p, Finset (ι p) ↦ c u.1 / theta (ℓ u.1) u.2ᶜ (a u.1 u.2) x
+    ∑ p, (theta (ℓ p) univ (a p ∅) x)⁻¹ • B (c p) (d p x) =
+      ∑ y, B (∑ u : {u // face u = y},
+        (theta (ℓ u.val.1) u.val.2ᶜ (a u.val.1 u.val.2) x)⁻¹ • c u.val.1) (q y x) := by
+  let w := fun u : Σ p, Finset (ι p) ↦ (theta (ℓ u.1) u.2ᶜ (a u.1 u.2) x)⁻¹ • c u.1
   calc
-    _ = ∑ u, w u • q (face u) x := by
+    _ = ∑ u, B (w u) (q (face u) x) := by
       rw [Fintype.sum_sigma]
       refine sum_congr rfl fun p _ ↦ ?_
-      rw [smul_comm, (h p).inv_theta_smul_eq_sum (hx p), smul_sum]
-      simp only [w, div_eq_mul_inv, mul_smul]
+      rw [← map_smul, (h p).inv_theta_smul_eq_sum (hx p), map_sum]
+      simp only [w, map_smul, _root_.smul_apply]
     _ = _ := by
       rw [← Fintype.sum_fiberwise face]
       refine sum_congr rfl fun y _ ↦ ?_
-      rw [sum_smul]
+      rw [map_sum, _root_.sum_apply]
       exact sum_congr rfl fun u _ ↦ by rw [u.property]
 
 /-- **Continuous splitting.** Suppose the wall forms are nonzero and `C y`
@@ -269,33 +273,33 @@ continuously regularizes the partial sum for each label `y`. A continuous functi
 agrees with the weighted chamber sum off the walls exactly when it equals the sum
 of these regularizations acting on the shared coefficients everywhere, including
 at zero. This is the regrouping step in Arthur's (17.8). -/
-theorem eq_sum_iff_of_continuous (hℓ : ∀ p i, ℓ p i ≠ 0) (c : P → E → ℂ)
-    {C : Q → E → ℂ} (hC : ∀ y, Continuous (C y))
+theorem eq_sum_iff_of_continuous (hℓ : ∀ p i, ℓ p i ≠ 0) (c : P → E → A)
+    {C : Q → E → A} (hC : ∀ y, Continuous (C y))
     (hreg : ∀ y x, (∀ p i, ℓ p i x ≠ 0) →
       C y x = ∑ u : {u // face u = y},
-        c u.val.1 x / theta (ℓ u.val.1) u.val.2ᶜ (a u.val.1 u.val.2) x)
-    {g : E → F} (hg : Continuous g) :
-    g = (fun x ↦ ∑ y, C y x • q y x) ↔
+        (theta (ℓ u.val.1) u.val.2ᶜ (a u.val.1 u.val.2) x)⁻¹ • c u.val.1 x)
+    {g : E → G} (hg : Continuous g) :
+    g = (fun x ↦ ∑ y, B (C y x) (q y x)) ↔
       ∀ x, (∀ p i, ℓ p i x ≠ 0) →
-        g x = ∑ p, (theta (ℓ p) univ (a p ∅) x)⁻¹ • c p x • d p x := by
+        g x = ∑ p, (theta (ℓ p) univ (a p ∅) x)⁻¹ • B (c p x) (d p x) := by
   have hd := ContinuousLinearMap.dense_setOf_forall_apply_ne_zero
     (f := fun u : Σ p, ι p ↦ ℓ u.1 u.2) (fun u ↦ hℓ u.1 u.2)
   simp only [Sigma.forall] at hd
   have he (x) (hx : ∀ p i, ℓ p i x ≠ 0) :
-      ∑ p, (theta (ℓ p) univ (a p ∅) x)⁻¹ • c p x • d p x = ∑ y, C y x • q y x := by
-    rw [sum_inv_theta_smul_eq_sum_fiberwise face h (fun p ↦ c p x) hx]
+      ∑ p, (theta (ℓ p) univ (a p ∅) x)⁻¹ • B (c p x) (d p x) = ∑ y, B (C y x) (q y x) := by
+    rw [sum_inv_theta_smul_eq_sum_fiberwise face h B (fun p ↦ c p x) hx]
     exact sum_congr rfl fun y _ ↦ by rw [hreg y x hx]
   refine ⟨fun h' x hx ↦ by rw [h']; exact (he x hx).symm, fun h' ↦ ?_⟩
   refine Continuous.ext_on hd hg (continuous_finsetSum _ fun y _ ↦ ?_)
     (fun x hx ↦ (h' x hx).trans (he x hx))
   by_cases hy : ∃ u, face u = y
   · obtain ⟨⟨p, t⟩, rfl⟩ := hy
-    exact (hC _).smul ((h p).continuous t)
+    exact (B.continuous.comp (hC _)).clm_apply ((h p).continuous t)
   -- Unused labels have zero partial sum, so no regularity of their q is required.
   have hzero : C y = 0 := by
     have : IsEmpty {u // face u = y} := ⟨fun u ↦ hy ⟨_, u.property⟩⟩
     exact Continuous.ext_on hd (hC y) continuous_zero fun x hx ↦ by simp [hreg y x hx]
-  simp only [hzero, Pi.zero_apply, zero_smul]
+  simp only [hzero, Pi.zero_apply, map_zero, _root_.zero_apply]
   exact continuous_const
 
 end Splitting

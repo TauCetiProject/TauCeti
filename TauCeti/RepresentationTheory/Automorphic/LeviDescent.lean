@@ -143,22 +143,12 @@ theorem regularizedSum_eq_sum_of_isCorootExpansion [Fintype P] [FiniteDimensiona
     (continuous_const.smul (continuous_finsetSum _ fun p _ ↦ (hq p).continuous univ)) ?_) x
   intro y hy
   have hr (p) (i) : ⟪(b p i : E), y⟫ ≠ 0 := hy ⟨p, i⟩
-  have hr' (p) (i) : innerSL ℝ y (b p i : E) ≠ 0 := by
-    rw [innerSL_apply_apply, real_inner_comm]
-    exact hr p i
-  rw [Function.comp_apply, h.regularizedSum_eq _ _ hr']
-  -- Use the ambient chamber basis to compute the full normalization on its span.
+  rw [Function.comp_apply, h.regularizedSum_innerSL_eq μ (hμ := fun _ ↦ inferInstance) y hr]
   let A := fun p (s : Finset (ι p)) ↦
     ((b p).linearIndependent_coe_basis.comp (Subtype.val : ↥s → ι p)
       Subtype.val_injective).arthurNormalization (μ _)
-  have he (p) : ((b p).arthurTheta (μ V) (V.imaginaryRestriction (innerSL ℝ y)))⁻¹ •
-      c p (innerSL ℝ y) =
-      ∑ t, (theta (fun i ↦ innerSL ℝ (b p i : E)) tᶜ (A p tᶜ) y)⁻¹ • q p t y := by
-    refine Eq.trans ?_ ((hq p).inv_theta_smul_eq_sum (a := fun t ↦ A p tᶜ) (x := y) (hr p))
-    congr 2
-    rw [theta_def, compl_empty, (b p).arthurNormalization_univ μ,
-      Basis.arthurTheta_eq_prod_div_covolume]
-    simp [finrank_eq_card_basis (b p), real_inner_comm y, prod_mul_distrib, div_mul_eq_mul_div]
+  have he (p) := (hq p).inv_theta_smul_eq_sum (a := fun t ↦ A p tᶜ) (x := y) (hr p)
+  simp only [compl_empty, A] at he
   simp_rw [he]
   -- Group presentations by face on both sides, keeping only full chambers on the right.
   let face := fun u : Σ p, Finset (ι p) ↦ (b u.1).dualFace ↑(u.2ᶜ)
