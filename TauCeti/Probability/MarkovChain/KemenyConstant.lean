@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Probability.Kernel.Matrix.Spectral
@@ -41,6 +42,15 @@ the sum running over the complex characteristic roots `λ` of `P`, counted with 
 one copy of `1` removed. No reversibility or aperiodicity is needed, and the trace does not depend
 on `π`.
 
+Every characteristic root `λ` of `P` has `‖λ‖ ≤ 1`, and for `λ ≠ 1` this is equivalent to
+`re (1 - λ)⁻¹ ≥ 1 / 2`, with `re (1 - λ)⁻¹ = 1 / 2` exactly when `‖λ‖ = 1`
+(`Complex.one_half_le_re_inv_one_sub_iff`, `Complex.re_inv_one_sub_eq_one_half_iff`). For an
+irreducible chain on `n` states the `n - 1` roots in the sum all differ from `1`, so taking real
+parts gives Hunter's lower bound `(n - 1) / 2 ≤ trace Z`, with equality exactly when every
+characteristic root of `P` lies on the unit circle. This happens exactly when the chain moves
+deterministically along a permutation of the states
+(`ProbabilityTheory.Kernel.forall_norm_eq_one_of_mem_aroots_charpoly_transitionMatrix_iff`).
+
 ## Main declarations
 
 * `ProbabilityTheory.Kernel.rootMultiplicity_one_charpoly_transitionMatrix`: for an irreducible
@@ -48,13 +58,21 @@ on `π`.
 * `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_sum_roots_of_isUnit` and
   `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_sum_roots`: the eigenvalue formula
   `trace Z = ∑ (1 - λ)⁻¹` for Kemeny's constant.
+* `ProbabilityTheory.Kernel.card_sub_one_div_two_le_trace_fundamentalMatrix`: Hunter's lower bound
+  `(n - 1) / 2 ≤ trace Z` for an irreducible chain on `n` states.
+* `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_card_sub_one_div_two_iff`: equality holds
+  exactly for a chain that moves deterministically along a permutation of the states.
 
 ## References
 
 * J. J. Hunter, *The role of Kemeny's constant in properties of Markov chains*, Comm. Statist.
   Theory Methods 43 (2014), 1309–1321 (arXiv:1208.4716), equation (9), where the formula is
   written for `trace (1 - P + Π)⁻¹ = 1 + trace Z` and attributed to Levene and Loizou, to Hunter
-  (2006) and to Doyle.
+  (2006) and to Doyle; pp. 5–6 for the lower bound, in the form `trace (1 - P + Π)⁻¹ ≥ (n + 1) / 2`,
+  and p. 9 for a periodic chain of period `n` attaining it.
+* D. Bini, J. J. Hunter, G. Latouche, B. Meini and P. Taylor, *Why is Kemeny's constant a
+  constant?*, arXiv:1711.03313v2, Remark 4.2, where the bound is stated for the mean time
+  `∑ y, π(y) E_x τ_y` to hit a target drawn from `π`.
 * J. G. Kemeny and J. L. Snell, *Finite Markov Chains*, Van Nostrand, 1960, Chapter IV.
 -/
 
@@ -121,5 +139,72 @@ theorem trace_fundamentalMatrix_eq_sum_roots [IsIrreducible Measure.count κ] :
       (((κ.transitionMatrix.charpoly.aroots ℂ).erase 1).map fun z ↦ (1 - z)⁻¹).sum :=
   trace_fundamentalMatrix_eq_sum_roots_of_isUnit
     (isUnit_one_sub_transitionMatrix_add_stationaryMatrix π)
+
+/-- The real form of the eigenvalue formula, with the facts on the roots behind Hunter's bound:
+for an irreducible chain, Kemeny's constant is the sum of `re (1 - λ)⁻¹` over the characteristic
+roots `λ` of `P` with one copy of `1` removed, there are `n - 1` of these, and none of them
+is `1`. -/
+private theorem trace_fundamentalMatrix_eq_sum_re [IsIrreducible Measure.count κ] :
+    (κ.fundamentalMatrix π).trace =
+        (((κ.transitionMatrix.charpoly.aroots ℂ).erase 1).map fun z ↦ ((1 - z)⁻¹).re).sum ∧
+      (((κ.transitionMatrix.charpoly.aroots ℂ).erase 1).card : ℝ) = Fintype.card S - 1 ∧
+      1 ∉ (κ.transitionMatrix.charpoly.aroots ℂ).erase 1 := by
+  have : Nonempty S := nonempty_of_isProbabilityMeasure π
+  have hcount : (κ.transitionMatrix.charpoly.aroots ℂ).count 1 = 1 := by
+    rw [aroots_def, count_roots, ← map_one (algebraMap ℝ ℂ),
+      ← eq_rootMultiplicity_map (algebraMap ℝ ℂ).injective,
+      rootMultiplicity_one_charpoly_transitionMatrix]
+  have hmem : (1 : ℂ) ∈ κ.transitionMatrix.charpoly.aroots ℂ :=
+    Multiset.count_pos.1 (by rw [hcount]; exact one_pos)
+  refine ⟨?_, ?_, ?_⟩
+  · have h := congrArg Complex.re (trace_fundamentalMatrix_eq_sum_roots (κ := κ) (π := π))
+    rw [Complex.ofReal_re] at h
+    rw [h]
+    exact (map_multiset_sum Complex.reAddGroupHom _).trans (by simp [Multiset.map_map])
+  · rw [Multiset.card_erase_of_mem hmem, Nat.pred_eq_sub_one,
+      ← Matrix.roots_charpoly_map_eq_aroots, Matrix.card_roots_charpoly_of_isAlgClosed,
+      Nat.cast_pred Fintype.card_pos]
+  · rw [← Multiset.count_eq_zero, Multiset.count_erase_self, hcount]
+
+/-- **Hunter's lower bound for Kemeny's constant.** For an irreducible Markov kernel on `n` states
+and any probability measure `π`, invariant or not, the trace of the fundamental matrix is at least
+`(n - 1) / 2`. The chain may be periodic and need not be reversible. -/
+theorem card_sub_one_div_two_le_trace_fundamentalMatrix [IsIrreducible Measure.count κ] :
+    ((Fintype.card S : ℝ) - 1) / 2 ≤ (κ.fundamentalMatrix π).trace := by
+  obtain ⟨htr, hcard, hone⟩ := trace_fundamentalMatrix_eq_sum_re (κ := κ) (π := π)
+  rw [htr, ← hcard, div_eq_mul_one_div, ← nsmul_eq_mul, ← Multiset.sum_replicate,
+    ← Multiset.map_const']
+  -- Each term `re (1 - λ)⁻¹` is at least `1 / 2`, since `λ ≠ 1` and `‖λ‖ ≤ 1`.
+  exact Multiset.sum_map_le_sum_map _ _ fun z hz ↦
+    (Complex.one_half_le_re_inv_one_sub_iff (ne_of_mem_of_not_mem hz hone)).2
+      (norm_le_one_of_mem_aroots_charpoly_transitionMatrix (Multiset.mem_of_mem_erase hz))
+
+/-- **Equality in Hunter's bound.** For an irreducible Markov kernel on `n` states and any
+probability measure `π`, the trace of the fundamental matrix equals `(n - 1) / 2` exactly when the
+chain moves deterministically along a permutation `σ` of the states. -/
+theorem trace_fundamentalMatrix_eq_card_sub_one_div_two_iff [IsIrreducible Measure.count κ] :
+    (κ.fundamentalMatrix π).trace = ((Fintype.card S : ℝ) - 1) / 2 ↔
+      ∃ σ : Equiv.Perm S, ∀ x, κ x {σ x} = 1 := by
+  obtain ⟨htr, hcard, hone⟩ := trace_fundamentalMatrix_eq_sum_re (κ := κ) (π := π)
+  set E := (κ.transitionMatrix.charpoly.aroots ℂ).erase 1
+  have hne (z) (hz : z ∈ E) : z ≠ 1 := ne_of_mem_of_not_mem hz hone
+  have hle (z) (hz : z ∈ E) : ‖z‖ ≤ 1 :=
+    norm_le_one_of_mem_aroots_charpoly_transitionMatrix (Multiset.mem_of_mem_erase hz)
+  have hhalf : ((Fintype.card S : ℝ) - 1) / 2 = (E.map fun _ ↦ (1 / 2 : ℝ)).sum := by
+    rw [← hcard, Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul, div_eq_mul_one_div]
+  -- Equality holds exactly when every term `re (1 - λ)⁻¹` is `1 / 2`, that is, when every
+  -- characteristic root of `P` lies on the unit circle.
+  rw [← forall_norm_eq_one_of_mem_aroots_charpoly_transitionMatrix_iff, htr, hhalf]
+  refine ⟨fun h z hz ↦ ?_, fun h ↦ congrArg Multiset.sum (Multiset.map_congr rfl fun z hz ↦
+    (Complex.re_inv_one_sub_eq_one_half_iff (hne z hz)).2 (h z (Multiset.mem_of_mem_erase hz)))⟩
+  by_cases hz1 : z = 1
+  · simp [hz1]
+  have hzE : z ∈ E := (Multiset.mem_erase_of_ne hz1).2 hz
+  -- A root `z ≠ 1` inside the open unit disc would make its term exceed `1 / 2`.
+  by_contra hnorm
+  refine h.not_gt (Multiset.sum_lt_sum (fun w hw ↦
+    (Complex.one_half_le_re_inv_one_sub_iff (hne w hw)).2 (hle w hw)) ⟨z, hzE, ?_⟩)
+  exact lt_of_le_of_ne ((Complex.one_half_le_re_inv_one_sub_iff hz1).2 (hle z hzE))
+    fun h' ↦ hnorm ((Complex.re_inv_one_sub_eq_one_half_iff hz1).1 h'.symm)
 
 end ProbabilityTheory.Kernel
