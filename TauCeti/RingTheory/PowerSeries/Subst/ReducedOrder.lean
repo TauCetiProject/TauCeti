@@ -40,9 +40,10 @@ Adapted from `New.CMLattice.reducedOrder`, `New.CMLattice.reducedOrder_subst_tra
 `New.CMLattice.reducedOrder_mul`, `New.CMLattice.reducedOrder_subst`,
 `New.CMLattice.reducedOrder_eq_of_norm_coeff_eq_one` and `New.CMLattice.reducedOrder_rescale` in
 `src/Lib/CM/FormalGroup/InseparableDegree.lean` of leanprover-community/riemann-hypothesis
-(commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from the valuation
-ring of `ℂ_[p]` and the series `y` of a CM lattice to any local subring of a ring without zero
-divisors and any nonzero series without constant term.
+(commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), which descends from grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0). They are generalized here from the valuation ring
+of `ℂ_[p]` and the series `y` of a CM lattice to any local subring of a ring without zero divisors
+and any nonzero series without constant term.
 -/
 
 public section

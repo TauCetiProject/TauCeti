@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.PowerSeries.Subst.ReducedOrder
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Integrality
 public import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.IntegralParameter
+import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
@@ -41,9 +42,9 @@ Adapted from `New.CMLattice.insepDegree`, `New.CMLattice.reducedOrder_translated
 `New.CMLattice.reducedOrder_rescale`, `New.CMLattice.insepDegree_mul`,
 `New.CMLattice.insepDegree_eq_one` and `New.CMLattice.insepDegree_pow` in
 `src/Lib/CM/FormalGroup/InseparableDegree.lean` of leanprover-community/riemann-hypothesis
-(commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC). There they are stated over
-`ℂ_[p]` for the integers of `ℚ(√-d)`; here over any ultrametric normed field, for all multipliers
-of the lattice.
+(commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), which descends from grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0). There they are stated over `ℂ_[p]` for the
+integers of `ℚ(√-d)`; here over any ultrametric normed field, for all multipliers of the lattice.
 -/
 
 public section
@@ -82,16 +83,13 @@ theorem substReducedOrder_map_taylorSeries_translatedX (h : L.IsCMLattice d t a�
     substReducedOrder (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
       ((taylorSeries (L.translatedX t) 0).map ι) = 2 := by
   have hP := h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map ι
-  -- `x = X ^ 2 + ⋯`: the constant term vanishes, and `x' = 2 y + a₁ x` vanishes at `0`.
-  have hx₁ : coeff 1 ((taylorSeries (L.translatedX t) 0).map ι) = 0 := by
-    simpa [coeff_derivative, hP.constantCoeff_x, hP.constantCoeff_y] using
-      congrArg (coeff 0) hP.derivative_x
+  -- `x = X ^ 2 + ⋯`: the coefficients in degrees `0` and `1` vanish.
   refine substReducedOrder_eq_of_coeff_eq_unit hP.constantCoeff_y (v := 1)
     (by simp [hP.coeff_one_y]) (taylorSeries_translatedX_mem_substSubring_unitClosedBall hd hsq h ι)
     (nat_le_order _ 2 fun i hi ↦ ?_) (u := 1) (by simp [hP.coeff_two_x])
   interval_cases i
   · rw [coeff_zero_eq_constantCoeff_apply, hP.constantCoeff_x]
-  · exact hx₁
+  · exact coeff_one_eq_zero_of_cubic_series hP.constantCoeff_x hP.constantCoeff_y hP.equation
 
 /-- For a multiplier `α` of a CM lattice and `f ∈ 𝒪⟦y⟧`, the order modulo the maximal ideal of
 `f (α z)` is that of `f` times the inseparable degree `o(α)`. -/
