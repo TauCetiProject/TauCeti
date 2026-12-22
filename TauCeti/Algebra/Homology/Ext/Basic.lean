@@ -36,7 +36,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
 * in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
   `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
   with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
-  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
+  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`), and the criterion
+  `TauCeti.surjective_precomp_mk₀_zero_iff` for the former to be surjective;
 * the vanishing of `Extⁿ(X, Y)` when either of the two objects is a zero object, and its transport
   along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`);
 * precomposition with a morphism that factors through a projective object kills `Extⁿ⁺¹`
@@ -160,6 +161,18 @@ theorem ext_addEquiv₀_mk₀_comp {Z : C} (f : X ⟶ Y) (x : Ext.{w} Y Z 0) :
     Ext.addEquiv₀ ((Ext.mk₀ f).comp x (zero_add 0)) = f ≫ Ext.addEquiv₀ x := by
   apply (Ext.mk₀_bijective _ _).injective
   rw [Ext.mk₀_addEquiv₀_apply, ← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply]
+
+/-- In degree zero, the map `Ext⁰(Y, Z) ⟶ Ext⁰(X, Z)` given by precomposition with `f : X ⟶ Y` is
+surjective if and only if every morphism `X ⟶ Z` factors through `f`. -/
+theorem surjective_precomp_mk₀_zero_iff {Z : C} (f : X ⟶ Y) :
+    Function.Surjective ((Ext.mk₀.{w} f).precomp Z (zero_add 0)) ↔
+      ∀ g : X ⟶ Z, ∃ h : Y ⟶ Z, f ≫ h = g := by
+  refine ⟨fun H g ↦ ?_, fun H y ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := H (Ext.mk₀ g)
+    exact ⟨Ext.addEquiv₀ x, (ext_addEquiv₀_mk₀_comp f x).symm.trans
+      ((congrArg _ hx).trans (Ext.addEquiv₀.apply_symm_apply g))⟩
+  · obtain ⟨h, hh⟩ := H (Ext.addEquiv₀ y)
+    exact ⟨Ext.mk₀ h, (Ext.mk₀_comp_mk₀ f h).trans (by rw [hh, Ext.mk₀_addEquiv₀_apply])⟩
 
 /-- In degree zero, postcomposing with `Ext.mk₀ f` is postcomposing with `f` in the category. -/
 theorem ext_addEquiv₀_comp_mk₀ {Z : C} (x : Ext.{w} X Y 0) (f : Y ⟶ Z) :

@@ -190,13 +190,10 @@ include e in
 /-- If restriction of sections along `i` is surjective, then so is `Ext⁰(Φ V, F) ⟶ Ext⁰(Φ U, F)`. -/
 lemma surjective_precomp_zero (hF : Function.Surjective (F.obj.map i.op)) :
     Function.Surjective ((Ext.mk₀.{w'} (Φ.map i)).precomp F (zero_add 0)) := by
-  intro y
-  obtain ⟨t, ht⟩ := hF (e.equiv U F (Ext.addEquiv₀ y))
-  refine ⟨Ext.addEquiv₀.symm ((e.equiv V F).symm t), ?_⟩
-  apply Ext.addEquiv₀.injective
-  apply (e.equiv U F).injective
-  refine (congrArg _ (ext_addEquiv₀_mk₀_comp _ _)).trans ?_
-  rw [AddEquiv.apply_symm_apply, e.equiv_map_comp, AddEquiv.apply_symm_apply, ht]
+  refine (surjective_precomp_mk₀_zero_iff _).2 fun y ↦ ?_
+  obtain ⟨t, ht⟩ := hF (e.equiv U F y)
+  refine ⟨(e.equiv V F).symm t, (e.equiv U F).injective ?_⟩
+  rw [e.equiv_map_comp, AddEquiv.apply_symm_apply, ht]
 
 include e in
 /-- If restriction of sections along `i` is surjective and `Ext¹(Φ V, F)` vanishes, then so does the

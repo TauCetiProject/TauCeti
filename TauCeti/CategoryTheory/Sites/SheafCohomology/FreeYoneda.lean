@@ -197,6 +197,7 @@ def uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor :
 
 /-- The isomorphism `uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor` is compatible with the
 identifications of morphisms out of the free sheaves with sections. -/
+@[simp]
 lemma uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp {U : C}
     {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
     (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :
@@ -275,19 +276,17 @@ theorem _root_.CategoryTheory.Sheaf.cohomologyPresheaf_zero_map_surjective
     (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) {U V : C} (i : U ⟶ V)
     (hF : Function.Surjective (F.obj.map i.op)) :
     Function.Surjective ((F.cohomologyPresheaf 0).map i.op) := by
+  have h : Function.Surjective ((Abelian.Ext.mk₀ ((freeYonedaSheafFunctor J).map i)).precomp F
+      (zero_add 0)) := by
+    refine (surjective_precomp_mk₀_zero_iff _).2 fun y ↦ ?_
+    obtain ⟨t, ht⟩ := hF (freeYonedaSheafSectionsEquiv J U F y)
+    refine ⟨(freeYonedaSheafSectionsEquiv J V F).symm t,
+      (freeYonedaSheafSectionsEquiv J U F).injective ?_⟩
+    rw [freeYonedaSheafSectionsEquiv_naturality_left, AddEquiv.apply_symm_apply, ht]
   intro y
-  obtain ⟨t, ht⟩ :=
-    hF (freeYonedaSheafSectionsEquiv J U F (Abelian.Ext.addEquiv₀ (F.H'AddEquivExt 0 U y)))
-  refine ⟨(F.H'AddEquivExt 0 V).symm
-    (Abelian.Ext.mk₀ ((freeYonedaSheafSectionsEquiv J V F).symm t)), ?_⟩
-  apply (F.H'AddEquivExt 0 U).injective
-  refine (F.cohomologyPresheaf_map_apply i 0
-    (Abelian.Ext.mk₀ ((freeYonedaSheafSectionsEquiv J V F).symm t))).trans ?_
-  rw [Abelian.Ext.mk₀_comp_mk₀, ← Abelian.Ext.mk₀_addEquiv₀_apply (F.H'AddEquivExt 0 U y)]
-  congr 1
-  apply (freeYonedaSheafSectionsEquiv J U F).injective
-  rw [freeYonedaSheafSectionsEquiv_naturality_left, AddEquiv.apply_symm_apply]
-  exact ht
+  obtain ⟨x, hx⟩ := h (F.H'AddEquivExt 0 U y)
+  exact ⟨(F.H'AddEquivExt 0 V).symm x, (F.H'AddEquivExt 0 U).injective
+    ((F.cohomologyPresheaf_map_apply i 0 x).trans hx)⟩
 
 end
 

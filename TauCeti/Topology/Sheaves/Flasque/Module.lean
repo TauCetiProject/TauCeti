@@ -243,16 +243,14 @@ instance subsingleton_ext_relativeFreeModuleYonedaSheaf_succ_of_isFlasque
   cases n with
   | zero =>
     refine RelativeExt.subsingleton_of_surjective (freeModuleYonedaSheafFunctor _ R) F i (n₀ := 0)
-      (by lia) (fun y ↦ ?_) (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F V 0)
-    -- the morphism `R_U ⟶ F` underlying `y` extends to `R_V`, because `F` is flasque
+      (by lia) ((surjective_precomp_mk₀_zero_iff _).2 fun y ↦ ?_)
+      (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F V 0)
+    -- the morphism `y : R_U ⟶ F` extends to `R_V`, because `F` is flasque
     obtain ⟨t, ht⟩ := (ModuleCat.epi_iff_surjective (F.obj.map i.op)).1 inferInstance
-      (freeModuleYonedaSheafSectionsEquiv _ R U F (Ext.addEquiv₀ y))
-    refine ⟨Ext.addEquiv₀.symm ((freeModuleYonedaSheafSectionsEquiv _ R V F).symm t), ?_⟩
-    apply Ext.addEquiv₀.injective
-    apply (freeModuleYonedaSheafSectionsEquiv _ R U F).injective
-    refine (congrArg _ (ext_addEquiv₀_mk₀_comp _ _)).trans ?_
-    rw [AddEquiv.apply_symm_apply, freeModuleYonedaSheafSectionsEquiv_naturality_left,
-      LinearEquiv.apply_symm_apply, ht]
+      (freeModuleYonedaSheafSectionsEquiv _ R U F y)
+    refine ⟨(freeModuleYonedaSheafSectionsEquiv _ R V F).symm t,
+      (freeModuleYonedaSheafSectionsEquiv _ R U F).injective ?_⟩
+    rw [freeModuleYonedaSheafSectionsEquiv_naturality_left, LinearEquiv.apply_symm_apply, ht]
   | succ n =>
     exact RelativeExt.subsingleton_of_subsingleton (freeModuleYonedaSheafFunctor _ R) F i
       (n₀ := n + 1) (by lia) (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F U n)

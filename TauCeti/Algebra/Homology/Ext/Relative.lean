@@ -161,6 +161,22 @@ lemma cokernel_π_relativeCokernelIso_inv (α : Φ ≅ Ψ) {U V : C} (i : U ⟶ 
     cokernel.π _ ≫ (relativeCokernelIso α i).inv = α.inv.app V ≫ cokernel.π _ :=
   cokernel.π_desc _ _ _
 
+/-- The isomorphism `relativeCokernelIso` commutes with the maps induced by a commutative square. -/
+@[reassoc]
+lemma relativeCokernelMap_comp_relativeCokernelIso_hom (α : Φ ≅ Ψ) {U' V' U V : C} (i' : U' ⟶ V')
+    (i : U ⟶ V) (a : U' ⟶ U) (b : V' ⟶ V) (w : i' ≫ b = a ≫ i) :
+    relativeCokernelMap Φ i' i a b w ≫ (relativeCokernelIso α i).hom =
+      (relativeCokernelIso α i').hom ≫ relativeCokernelMap Ψ i' i a b w :=
+  (cancel_epi (cokernel.π _)).1 (by simp)
+
+/-- The inverse of `relativeCokernelIso` commutes with the maps induced by a commutative square. -/
+@[reassoc]
+lemma relativeCokernelMap_comp_relativeCokernelIso_inv (α : Φ ≅ Ψ) {U' V' U V : C} (i' : U' ⟶ V')
+    (i : U ⟶ V) (a : U' ⟶ U) (b : V' ⟶ V) (w : i' ≫ b = a ≫ i) :
+    relativeCokernelMap Ψ i' i a b w ≫ (relativeCokernelIso α i).inv =
+      (relativeCokernelIso α i').inv ≫ relativeCokernelMap Φ i' i a b w :=
+  (cancel_epi (cokernel.π _)).1 (by simp)
+
 end Cokernel
 
 variable [HasExt.{w} A]
@@ -403,11 +419,8 @@ lemma toExt_congr (α : Φ ≅ Ψ) {n : ℕ} (x : RelativeExt Φ i F n) :
 lemma map_congr (α : Φ ≅ Ψ) {U' V' : C} (i' : U' ⟶ V') (a : U' ⟶ U) (b : V' ⟶ V)
     (w : i' ≫ b = a ≫ i) {n : ℕ} (x : RelativeExt Φ i F n) :
     map Ψ F i i' a b w n (congr F i α n x) = congr F i' α n (map Φ F i i' a b w n x) := by
-  have h : relativeCokernelMap Ψ i' i a b w ≫ (relativeCokernelIso α i).inv =
-      (relativeCokernelIso α i').inv ≫ relativeCokernelMap Φ i' i a b w :=
-    (cancel_epi (cokernel.π _)).1 (by simp)
   rw [map_apply, congr_apply, congr_apply, map_apply, Ext.mk₀_comp_mk₀_assoc,
-    Ext.mk₀_comp_mk₀_assoc, h]
+    Ext.mk₀_comp_mk₀_assoc, relativeCokernelMap_comp_relativeCokernelIso_inv]
 
 /-- The equivalence `congr` commutes with the connecting maps `δ` of the pair. -/
 lemma congr_δ (α : Φ ≅ Ψ) [Mono (Φ.map i)] [Mono (Ψ.map i)] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
@@ -432,8 +445,10 @@ lemma congr_tripleδ (α : Φ ≅ Ψ) {U' : C} (i : U ⟶ U') (j : U' ⟶ V) [Mo
     { τ₁ := (relativeCokernelIso α i).inv
       τ₂ := (relativeCokernelIso α (i ≫ j)).inv
       τ₃ := (relativeCokernelIso α j).inv
-      comm₁₂ := (cancel_epi (cokernel.π _)).1 (by simp)
-      comm₂₃ := (cancel_epi (cokernel.π _)).1 (by simp) }
+      comm₁₂ :=
+        (relativeCokernelMap_comp_relativeCokernelIso_inv α i (i ≫ j) (𝟙 U) j (by simp)).symm
+      comm₂₃ :=
+        (relativeCokernelMap_comp_relativeCokernelIso_inv α (i ≫ j) j i (𝟙 V) (by simp)).symm }
   rw [congr_apply, congr_apply, tripleδ_apply, tripleδ_apply]
   exact (relativeCokernelTripleSequence_shortExact Ψ i j).mk₀_τ₃_comp_extClass_comp
     (relativeCokernelTripleSequence_shortExact Φ i j) φ h x

@@ -176,7 +176,7 @@ turns the Yoneda lemma for `yoneda.obj X` into the one for `uliftYoneda.obj X`. 
 lemma uliftYonedaEquiv_uliftYonedaIsoYoneda_hom_app_comp {C : Type u} [Category.{max w v} C]
     {X : C} {F : Cᵒᵖ ⥤ Type (max w v)} (f : yoneda.obj X ⟶ F) :
     uliftYonedaEquiv.{w} (uliftYonedaIsoYoneda.{w}.hom.app X ≫ f) = yonedaEquiv f := by
-  simp [uliftYonedaEquiv, yonedaEquiv, uliftYonedaIsoYoneda]
+  simp [uliftYonedaEquiv_apply, yonedaEquiv_apply]
 
 end CategoryTheory
 
