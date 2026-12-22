@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Rat
+public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 import Mathlib.Tactic.Ring
@@ -42,6 +43,8 @@ of Lie derivatives, it produces a prime stable under coordinate derivations.
   zero, `D I ⊆ I` and `s * x ^ n ∈ I` for some `s ∉ p`, then `D x ∈ p`.
 * `Derivation.apply_mem_of_mem_minimalPrimes`: a derivation maps every prime of residual
   characteristic zero that is minimal over a stable ideal into itself.
+* `Derivation.apply_mem_of_isArtinianRing`: in an Artinian ring, where every prime is minimal, a
+  derivation maps every prime of residual characteristic zero into itself.
 * `Derivation.apply_mem_radical_of_mem_radical`: in a `ℚ`-algebra, the radical of a stable ideal
   is stable.
 
@@ -108,5 +111,12 @@ theorem apply_mem_radical_of_mem_radical [Algebra ℚ A] (D : Derivation R A A) 
   by_contra hn0
   exact hP.isPrime.ne_top
     (Ideal.eq_top_of_isUnit_mem P hn (TauCeti.isUnit_natCast_of_ne_zero ℚ hn0))
+
+/-- **In an Artinian ring a derivation preserves every prime of residual characteristic zero.**
+Every prime of an Artinian ring is minimal over `0`, which every derivation preserves. -/
+theorem apply_mem_of_isArtinianRing [IsArtinianRing A] (D : Derivation R A A) {P : Ideal A}
+    [P.IsPrime] (hchar : ∀ n : ℕ, (n : A) ∈ P → n = 0) {x : A} (hx : x ∈ P) : D x ∈ P :=
+  D.apply_mem_of_mem_minimalPrimes (I := ⊥) (by simp) (IsArtinianRing.mem_minimalPrimes bot_le)
+    hchar hx
 
 end Derivation
