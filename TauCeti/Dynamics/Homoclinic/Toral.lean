@@ -50,7 +50,7 @@ converging to `0`, which is eventually `0`, and `A` is invertible over `ℤ`.
 
 * `TauCeti.add_mem_homoclinicSet`, `TauCeti.neg_mem_homoclinicSet` and
   `TauCeti.sub_mem_homoclinicSet`: the homoclinic set is closed under the group operations.
-* `TauCeti.eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply`: for `det A = ±1`, an integer vector
+* `TauCeti.eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply`: for `det A ≠ 0`, an integer vector
   whose orbit under the real matrix of `A` converges to `0` is `0`.
 * `TauCeti.exists_injective_addMonoidHom_range_eq_homoclinicSet`: for `det A = ±1` and `A`
   hyperbolic, the homoclinic set of `A` is the range of an injective additive map
@@ -118,17 +118,14 @@ theorem sub_mem_homoclinicSet {A : Matrix ι ι ℤ} {x y : UnitAddTorus ι} (hx
   exact add_mem_homoclinicSet hx (neg_mem_homoclinicSet hy)
 
 /-- An integer vector whose orbit under the real matrix of `A` converges to `0` is `0`, when
-`det A = ±1`. -/
+`det A ≠ 0`. -/
 theorem eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply {A : Matrix ι ι ℤ}
-    (hA : IsUnit A.det) {m : ι → ℤ}
+    (hA : A.det ≠ 0) {m : ι → ℤ}
     (h : Tendsto (fun k ↦ ((A.map ((↑) : ℤ → ℝ)).mulVecLin ^ k) fun i ↦ (m i : ℝ)) atTop (𝓝 0)) :
     m = 0 := by
   simp_rw [pow_mulVecLin_map_intCast_apply] at h
   obtain ⟨k, hk⟩ := h.eventually_eq_zero_of_intCast.exists
-  have hAk : IsUnit (A ^ k).det := by
-    rw [det_pow]
-    exact hA.pow k
-  rw [← one_mulVec m, ← nonsing_inv_mul _ hAk, ← mulVec_mulVec, hk, mulVec_zero]
+  exact eq_zero_of_mulVec_eq_zero (by rw [det_pow]; exact pow_ne_zero _ hA) hk
 
 /-- **Stable lifts.** If `det A = ±1` and the orbit of the image of `y` under the toral
 endomorphism of `A` converges to `0`, then `y` differs by an integer vector from a vector whose
@@ -232,13 +229,13 @@ private theorem eq_zero_of_coe_projection_eq_zero {A : Matrix ι ι ℤ} (hA : I
     simp only [Pi.zero_apply, Pi.add_apply] at this
     simp only [Pi.neg_apply, Int.cast_neg]
     linarith
-  have hm0 := eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply hA
+  have hm0 := eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply hA.ne_zero
     ((hU _).1 (hPm ▸ Submodule.projection_apply_mem hUW _))
   have hvW : (fun j ↦ (v j : ℝ)) ∈ W := by
     rw [← Submodule.projection_apply_eq_zero_iff hUW, hPm, hm0]
     ext
     simp
-  exact eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply (isUnit_nonsing_inv_det A hA)
+  exact eq_zero_of_tendsto_pow_mulVecLin_map_intCast_apply (isUnit_nonsing_inv_det A hA).ne_zero
     ((hW _).1 hvW)
 
 /-- If `det A = ±1`, every homoclinic point is the image on the torus of the `U`-component of an
