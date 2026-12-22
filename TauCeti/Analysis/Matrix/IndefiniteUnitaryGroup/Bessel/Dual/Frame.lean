@@ -127,7 +127,8 @@ private theorem frame_add_mul_snocCol (a : Matrix (Fin r) (Fin r) ℂ) (c : Matr
       snocCol (besselDualCols a c) (dualLast w x) := by
   ext i j
   rcases i with i | ((i | i) | i) <;> induction j using Fin.lastCases <;>
-    simp [besselDualCols_def, dualLast, Matrix.mul_apply, Matrix.one_apply, Fintype.sum_sum_type]
+    simp [besselDualCols_def, dualLast, Matrix.mul_apply, mulVec, dotProduct, Matrix.one_apply,
+      Fintype.sum_sum_type]
 
 local notation "mat(" g ")" =>
   (Units.val (Subtype.val g) : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)

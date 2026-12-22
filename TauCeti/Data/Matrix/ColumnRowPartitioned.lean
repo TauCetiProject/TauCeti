@@ -127,7 +127,7 @@ theorem reindex_fromCols_replicateCol (Y : Matrix m (Fin n) R) (v : m → R) :
   induction j using Fin.lastCases <;> simp
 
 /-- Left multiplication acts on each column of `Matrix.snocCol Y v`. -/
-theorem mul_snocCol [Fintype m] [NonUnitalNonAssocSemiring R] (A : Matrix l m R)
+@[simp] theorem mul_snocCol [Fintype m] [NonUnitalNonAssocSemiring R] (A : Matrix l m R)
     (Y : Matrix m (Fin n) R) (v : m → R) : A * snocCol Y v = snocCol (A * Y) (A *ᵥ v) := by
   ext i j
   induction j using Fin.lastCases <;> simp [Matrix.mul_apply, mulVec, dotProduct]
