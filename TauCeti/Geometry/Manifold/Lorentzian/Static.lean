@@ -148,6 +148,7 @@ def staticTimeField : (staticMetric L hL hL₀ h).TimelikeVectorField where
     simpa using sq_pos_of_ne_zero (hL₀ p.2)
 
 /-- The field `∂_t` of a static spacetime is `(∂_t, 0)`, with `∂_t = 1` on the time line. -/
+@[simp]
 theorem staticTimeField_apply (p : ℝ × N) :
     staticTimeField hL hL₀ h p =
       prodVectorField (LorentzianMetric.TimelikeVectorField.const (timeLineMetric k) 1

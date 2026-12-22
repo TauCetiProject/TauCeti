@@ -150,13 +150,6 @@ theorem hyperboloidGraphMetric_inner_eq_lorentzForm (x : E) (v w : TangentSpace 
 
 section Polar
 
-omit [FiniteDimensional ℝ E] in
-/-- For `u` in the unit sphere, `1 + ‖sinh r • u‖² = cosh² r`. -/
-theorem one_add_norm_sinh_smul_coe_sphere_sq (r : ℝ) (u : Metric.sphere (0 : E) 1) :
-    1 + ‖Real.sinh r • (u : E)‖ ^ 2 = Real.cosh r ^ 2 := by
-  rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs, sq_abs, Real.cosh_sq]
-  ring
-
 variable {n : ℕ} [Fact (Module.finrank ℝ E = n + 1)]
 
 omit [FiniteDimensional ℝ E] in
@@ -164,7 +157,7 @@ omit [FiniteDimensional ℝ E] in
 theorem contMDiff_sinh_smul_coe_sphere {m : ℕ∞ω} :
     ContMDiff (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, E) m
       (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)) :=
-  (Real.contDiff_sinh.contMDiff.comp contMDiff_fst).smul (contMDiff_coe_sphere.comp contMDiff_snd)
+  (contMDiff_smul_coe_sphere Real.contDiff_sinh).comp (contMDiff_snd.prodMk contMDiff_fst)
 
 /-- **The hyperbolic metric in polar coordinates.** The map `(r, ω) ↦ sinh r • ω` pulls the
 hyperbolic metric on `E` back to `dr² + sinh² r g_{S^n}`, where `dim E = n + 1` and `g_{S^n}` is
@@ -184,8 +177,7 @@ theorem hyperboloidGraphMetric_inner_mfderiv_polar (q : ℝ × Metric.sphere (0 
   -- `Prod.swap`.
   have hF : MDifferentiableAt ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ, E)
       (fun p : Metric.sphere (0 : E) 1 × ℝ ↦ Real.sinh p.2 • (p.1 : E)) q.swap :=
-    ((Real.contDiff_sinh.contMDiff.comp contMDiff_snd).smul
-      (contMDiff_coe_sphere.comp contMDiff_fst)).mdifferentiableAt (n := 1) one_ne_zero
+    (contMDiff_smul_coe_sphere Real.contDiff_sinh).mdifferentiableAt (n := 1) one_ne_zero
   have hd (u : TangentSpace (𝓘(ℝ).prod (𝓡 n)) q) :
       NormedSpace.fromTangentSpace _ (mfderiv (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, E)
         (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)) q u) =

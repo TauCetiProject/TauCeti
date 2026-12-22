@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Static
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Hyperboloid
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
