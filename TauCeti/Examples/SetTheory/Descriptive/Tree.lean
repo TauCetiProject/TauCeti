@@ -54,7 +54,7 @@ example {A : Type} [Nonempty A] (n : ℕ) : rank (lengthTree A n) = n + 1 := by
 example {A : Type} [Nonempty A] : rank (⊤ : tree A) = rank (⊥ : tree A) := by
   inhabit A
   rw [rank_bot, rank_of_not_isWellFounded
-    (not_isWellFounded_iff.2 ⟨fun _ => default, fun _ => trivial⟩)]
+    (not_isWellFounded_iff.2 ⟨fun _ => default, fun _ => by simp⟩)]
 
 -- The limit clause, for the decreasing sequences of natural numbers, of rank `ω + 1`: every child
 -- is bounded by a successor of some `m`.

@@ -12,7 +12,7 @@ public import Mathlib.SetTheory.Ordinal.Rank
 import Mathlib.Data.Fin.Tuple.Take
 import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.MetricSpace.Polish
-import TauCeti.SetTheory.Ordinal.Family
+import TauCeti.Order.SuccPred.CompleteLinearOrder
 
 /-!
 # Well-founded descriptive trees, ordinal ranks, and analytic boundedness
@@ -379,7 +379,7 @@ theorem IsWellFounded.rank_le_succ_iff (hT : IsWellFounded T) {β : Ordinal.{u}}
     simp only [Ordinal.iSup_le_iff, ciSup_le_iff' (Set.finite_range _).bddAbove]
   · -- the empty tree has rank `0` and no children
     rw [rank_eq_zero_of_notMem h]
-    exact ⟨fun _ a ha => absurd (mem_of_append (x := []) (by simpa using ha)) h, fun _ => zero_le⟩
+    exact ⟨fun _ a ha => absurd (mem_of_prefix [a].nil_prefix ha) h, fun _ => zero_le⟩
 
 /-- **The rank of a tree is never a limit**: it is `0` or a successor. -/
 @[simp]
@@ -426,7 +426,7 @@ theorem isWellFounded_and_rank_le_succ_iSup_iff {ι : Type*} [Preorder ι] [NoMa
     refine forall₂_congr fun a ha => ⟨fun ⟨hT, hle⟩ => ?_, fun ⟨m, _⟩ => isEmptyElim m⟩
     rw [iSup_of_empty, Ordinal.bot_eq_zero] at hle
     exact absurd (hT.rank_pos (by simpa using ha)) hle.not_gt
-  have hlim := TauCeti.Ordinal.isSuccLimit_iSup_of_strictMono hα
+  have hlim := hα.isSuccLimit_ciSup Ordinal.bddAbove_of_small
   -- an ordinal is below the limit exactly when it is at most a successor of some `α m`
   have hchild (o : Ordinal.{u}) : o < ⨆ m, α m ↔ ∃ m, o ≤ Order.succ (α m) :=
     ⟨fun ho => (Ordinal.lt_iSup_iff.1 ho).imp fun m hm => hm.le.trans (Order.le_succ _),
