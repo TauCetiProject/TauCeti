@@ -335,6 +335,7 @@ protected theorem maximalIntegralCurve_geodesicSpray (ht : t ∈ cov.geodesicInt
 
 /-- The maximal geodesic has the prescribed initial position and velocity, as an equality in the
 tangent bundle. -/
+@[simp]
 theorem curveVelocityLift_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
     curveVelocityLift I (cov.maximalGeodesic p v) 0 = TotalSpace.mk' E p v := by
   rw [← cov.maximalIntegralCurve_geodesicSpray (cov.zero_mem_geodesicInterval p v),
@@ -412,6 +413,7 @@ private theorem exists_isGeodesicOn_comp_mul {c : ℝ} (ht : c * t ∈ cov.geode
 /-- **The rescaling law for the interval of definition**: for `c ≠ 0`, the geodesic with initial
 velocity `c v` is defined at time `t` exactly when the one with initial velocity `v` is defined at
 time `c t`. -/
+@[simp]
 protected theorem mem_geodesicInterval_smul_iff {c : ℝ} (hc : c ≠ 0) :
     t ∈ cov.geodesicInterval p (c • v) ↔ c * t ∈ cov.geodesicInterval p v := by
   have key {w : TangentSpace I p} {d r : ℝ} (h : d * r ∈ cov.geodesicInterval p w) :

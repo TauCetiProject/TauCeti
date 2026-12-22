@@ -113,6 +113,7 @@ protected theorem exp_zero (p : M) : cov.exp p 0 = p := by
 
 /-- The multiple `t v` lies in the domain of the exponential map exactly when the geodesic with
 initial velocity `v` is defined at time `t`. -/
+@[simp]
 theorem smul_mem_expDomain_iff : t • v ∈ cov.expDomain p ↔ t ∈ cov.geodesicInterval p v := by
   rcases eq_or_ne t 0 with rfl | ht
   · simp
