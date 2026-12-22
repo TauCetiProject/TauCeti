@@ -31,7 +31,6 @@ values. Negating a Morse function reflects a compact band `[a, b]` between regul
 
 ## Main declarations
 
-* `TauCeti.isCompact_preimage_Icc_of_subset`: closed sub-bands of a compact band are compact.
 * `TauCeti.criticalPoints_inter_preimage_Ico_eq_Icc` and
   `TauCeti.criticalPoints_inter_preimage_Ioc_eq_Icc`: a regular endpoint carries no critical point,
   so half-open and closed bands hold the same critical points.
@@ -46,6 +45,8 @@ values. Negating a Morse function reflects a compact band `[a, b]` between regul
 * `TauCeti.exists_mem_Ico_forall_notMem_criticalPoints` and
   `TauCeti.exists_mem_Ico_isCompact_forall_mfderiv_ne_zero`: a compact band ending at a regular
   value ends with a compact collar free of critical points.
+* `TauCeti.exists_criticalPoints_inter_preimage_Icc_subset_of_finite_image`: a band with finitely
+  many critical values shrinks to one with no critical values different from its centre.
 * `TauCeti.IsMorse.exists_criticalPoints_inter_preimage_Icc_subset`: in a compact band around `c`,
   a Morse function has no critical values close to `c` other than `c` itself.
 * `TauCeti.IsMorse.band_induction`: a property of compact bands between regular values follows from
@@ -79,12 +80,6 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {f : M → ℝ}
-
-/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
-theorem isCompact_preimage_Icc_of_subset {a b : ℝ} (hf : Continuous f)
-    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
-    IsCompact (f ⁻¹' Icc a₁ b₁) :=
-  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
 
 /-- No critical point has a regular value `b`, so the critical points with values in `[a, b)` are
 those with values in `[a, b]`. -/
@@ -189,15 +184,16 @@ theorem exists_mem_Ico_isCompact_forall_mfderiv_ne_zero (hf : ContMDiff I 𝓘(�
     (preimage_mono (Icc_subset_Icc_left hb'.1)), fun x hxa hxb h0 ↦
       h x (mem_criticalPoints_iff_mfderiv_eq_zero.2 h0) ⟨hxa, hxb⟩⟩
 
-/-- **Critical values are isolated in a compact band.** If the band `f⁻¹[c - δ, c + δ]` of a Morse
-function is compact, then for some `0 < ε ≤ δ` the only critical points in the band
-`f⁻¹[c - ε, c + ε]` are those on the level `f⁻¹(c)`. -/
-theorem IsMorse.exists_criticalPoints_inter_preimage_Icc_subset (hf : IsMorse I f) {c δ : ℝ}
-    (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
+end IsManifold
+
+/-- If a band contains finitely many critical values, a smaller band excludes all
+critical values different from its centre. -/
+theorem exists_criticalPoints_inter_preimage_Icc_subset_of_finite_image {c δ : ℝ}
+    (hδ : 0 < δ) (hfin : (f '' (criticalPoints I f ∩ f ⁻¹' Icc (c - δ) (c + δ))).Finite) :
     ∃ ε, 0 < ε ∧ ε ≤ δ ∧ criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ f ⁻¹' {c} := by
   -- The band holds finitely many critical values; avoid those different from `c`.
   set T := f '' (criticalPoints I f ∩ f ⁻¹' Icc (c - δ) (c + δ)) \ {c}
-  have hT : IsClosed T := (((hf.finite_criticalPoints_inter hcompact).image f).sdiff).isClosed
+  have hT : IsClosed T := hfin.sdiff.isClosed
   have hcT : Tᶜ ∈ 𝓝 c := hT.isOpen_compl.mem_nhds fun hc ↦ hc.2 rfl
   obtain ⟨ε₀, hε₀, hball⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hcT
   refine ⟨min ε₀ δ, lt_min hε₀ hδ, min_le_right _ _, fun y ⟨hy, hyε⟩ ↦ ?_⟩
@@ -210,7 +206,15 @@ theorem IsMorse.exists_criticalPoints_inter_preimage_Icc_subset (hf : IsMorse I 
   by_contra hyc
   exact hball hyball ⟨⟨y, ⟨hy, hyδ⟩, rfl⟩, hyc⟩
 
-end IsManifold
+/-- **Critical values are isolated in a compact band.** If the band `f⁻¹[c - δ, c + δ]` of a Morse
+function is compact, then for some `0 < ε ≤ δ` the only critical points in the band
+`f⁻¹[c - ε, c + ε]` are those on the level `f⁻¹(c)`. -/
+theorem IsMorse.exists_criticalPoints_inter_preimage_Icc_subset [IsManifold I 1 M]
+    (hf : IsMorse I f) {c δ : ℝ}
+    (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
+    ∃ ε, 0 < ε ∧ ε ≤ δ ∧ criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ f ⁻¹' {c} :=
+  exists_criticalPoints_inter_preimage_Icc_subset_of_finite_image hδ
+    ((hf.finite_criticalPoints_inter hcompact).image f)
 
 /-! ### Critical-band cuts -/
 

@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Triple
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Deformation
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Relative homology of bands: without critical points, and above a regular level
@@ -359,14 +360,20 @@ def singularHomologySublevelPairIsoOfCriticalValue (hf : ContMDiff I 𝓘(ℝ) �
   have hfc := hf.continuous
   -- Below `max s s'` and above `min t t'` the bands are compact and hold no critical point.
   singularHomologySublevelPairIsoOfCollars hf (le_max_left s s') (hu.trans hv).le
-      (min_le_left t t') (isCompact_preimage_Icc_of_subset hfc hcompact le_rfl (hu.trans hct).le)
-      (isCompact_preimage_Icc_of_subset hfc hcompact (hsc.trans hv).le le_rfl)
+      (min_le_left t t')
+      (hcompact.preimage_of_isClosed_subset hfc isClosed_Icc
+        (Icc_subset_Icc le_rfl (hu.trans hct).le))
+      (hcompact.preimage_of_isClosed_subset hfc isClosed_Icc
+        (Icc_subset_Icc (hsc.trans hv).le le_rfl))
       (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (hu.trans hct).le fun h ↦ hu.not_ge h.2)
       (mfderiv_ne_zero_of_notMem_Icc hcrit (hsc.trans hv).le le_rfl fun h ↦ hv.not_ge h.1)
       R n ≪≫
     (singularHomologySublevelPairIsoOfCollars hf (le_max_right s s') (hu.trans hv).le
-      (min_le_right t t') (isCompact_preimage_Icc_of_subset hfc hcompact' le_rfl (hu.trans hct').le)
-      (isCompact_preimage_Icc_of_subset hfc hcompact' (hs'c.trans hv).le le_rfl)
+      (min_le_right t t')
+      (hcompact'.preimage_of_isClosed_subset hfc isClosed_Icc
+        (Icc_subset_Icc le_rfl (hu.trans hct').le))
+      (hcompact'.preimage_of_isClosed_subset hfc isClosed_Icc
+        (Icc_subset_Icc (hs'c.trans hv).le le_rfl))
       (mfderiv_ne_zero_of_notMem_Icc hcrit' le_rfl (hu.trans hct').le fun h ↦ hu.not_ge h.2)
       (mfderiv_ne_zero_of_notMem_Icc hcrit' (hs'c.trans hv).le le_rfl fun h ↦ hv.not_ge h.1)
       R n).symm
@@ -656,16 +663,20 @@ lemma singularHomologySublevelPairIsoOfCriticalValue_hom_naturality (hf : ContMD
   -- Both identifications cut off collars below `max s s'` and above `min t t'`, for `f` and `f'`.
   rw [singularHomologySublevelPairIsoOfCollars_hom_naturality_assoc g hg hf hf' (le_max_left s s')
     (hu.trans hv).le (min_le_left t t')
-    (isCompact_preimage_Icc_of_subset hfc hcompact le_rfl (hu.trans hct).le)
-    (isCompact_preimage_Icc_of_subset hfc hcompact (hsc.trans hv).le le_rfl)
+    (hcompact.preimage_of_isClosed_subset hfc isClosed_Icc
+      (Icc_subset_Icc le_rfl (hu.trans hct).le))
+    (hcompact.preimage_of_isClosed_subset hfc isClosed_Icc
+      (Icc_subset_Icc (hsc.trans hv).le le_rfl))
     (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (hu.trans hct).le fun h ↦ hu.not_ge h.2)
     (mfderiv_ne_zero_of_notMem_Icc hcrit (hsc.trans hv).le le_rfl fun h ↦ hv.not_ge h.1)]
   congr 1
   rw [Iso.comp_inv_eq, Category.assoc,
     singularHomologySublevelPairIsoOfCollars_hom_naturality g hg hf hf' (le_max_right s s')
       (hu.trans hv).le (min_le_right t t')
-      (isCompact_preimage_Icc_of_subset hfc hcompact' le_rfl (hu.trans hct').le)
-      (isCompact_preimage_Icc_of_subset hfc hcompact' (hs'c.trans hv).le le_rfl)
+      (hcompact'.preimage_of_isClosed_subset hfc isClosed_Icc
+        (Icc_subset_Icc le_rfl (hu.trans hct').le))
+      (hcompact'.preimage_of_isClosed_subset hfc isClosed_Icc
+        (Icc_subset_Icc (hs'c.trans hv).le le_rfl))
       (mfderiv_ne_zero_of_notMem_Icc hcrit' le_rfl (hu.trans hct').le fun h ↦ hu.not_ge h.2)
       (mfderiv_ne_zero_of_notMem_Icc hcrit' (hs'c.trans hv).le le_rfl fun h ↦ hv.not_ge h.1),
     Iso.inv_hom_id_assoc]

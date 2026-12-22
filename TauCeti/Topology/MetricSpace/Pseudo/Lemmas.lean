@@ -23,6 +23,9 @@ neighbourhood contains the spheres about it of all small enough positive radii
 Every positive-radius ball about a point in the closure of the interior of a set contains
 a positive-radius ball lying in that set (`TauCeti.exists_ball_subset_inter_ball`).
 
+For compact parameter sets, `IsCompact.eventually_prod_closedBall_subset` gives uniform
+containment in a joint neighbourhood as the radius tends to zero.
+
 For finitely many points with prescribed neighbourhoods, a single radius works for all the
 points. When the radius tends to zero along a filter, the parameter can be chosen from any set
 that meets every member of the filter (`Filter.Tendsto.exists_mem_forall_closedBall_subset`).
@@ -50,6 +53,17 @@ namespace TauCeti
 open Filter Metric Set Topology
 
 variable {X : Type*} [PseudoMetricSpace X]
+
+/-- A joint neighbourhood of `K × {z}` contains `K × closedBall z r` for all small radii. -/
+theorem _root_.IsCompact.eventually_prod_closedBall_subset {P : Type*} [TopologicalSpace P]
+    {K : Set P} (hK : IsCompact K) {z : X} {U : Set (P × X)}
+    (hU : ∀ p ∈ K, U ∈ 𝓝 (p, z)) :
+    ∀ᶠ r in 𝓝 (0 : ℝ), K ×ˢ closedBall z r ⊆ U := by
+  have ht : {y : X | ∀ p ∈ K, (p, y) ∈ U} ∈ 𝓝 z :=
+    hK.eventually_forall_of_forall_eventually (P := fun y p ↦ (p, y) ∈ U)
+      fun p hp ↦ (continuous_swap.tendsto (z, p)).eventually_mem (hU p hp)
+  filter_upwards [eventually_closedBall_subset ht] with r hr q hq
+  exact hr hq.2 q.1 hq.1
 
 /-- Open balls in a locally compact pseudometric space are locally compact. -/
 instance instLocallyCompactSpaceBall [LocallyCompactSpace X] (c : X) (r : ℝ) :
