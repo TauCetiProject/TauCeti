@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.Analysis.Fourier.VectorValued
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
-import TauCeti.Analysis.Fourier.VectorValued
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.CompanionPencil
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Flatten
+import TauCeti.Topology.ContinuousMap.ConstRingHom
 
 /-!
 # Linearization of invertible loops
@@ -40,88 +40,40 @@ square matrices over `A`, after multiplication by the class of a scalar loop `z�
 The Banach algebra `A` is arbitrary. In particular it may be the algebra of continuous functions
 from `[0, 1]` to another Banach algebra, and then the statements are about homotopies of loops.
 
-## Main definitions
-
-* `AddCircle.fourierUnit`: the invertible loop `zⁿ`, with values in the scalars of `A`.
-
 ## Main statements
 
 * `TauCeti.exists_joined_scalar_fourierUnit_mul_eq_sum`: reduction to polynomial loops.
 * `TauCeti.StableComponentGroup.exists_mk_scalar_fourierUnit_mul_eq_mk_linear`: reduction to
   linear loops.
+
+## References
+
+* M. F. Atiyah and R. Bott, *On the periodicity theorem for complex vector bundles*, Acta Math.
+  112 (1964), 229–247, §3, for the linearization of polynomial clutching functions.
 -/
 
 public section
 
 noncomputable section
 
-open Matrix Finset
+open Matrix Finset ContinuousMap
 open scoped Polynomial
 
 variable {T : ℝ} {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
 
-namespace AddCircle
-
-variable (A) in
-/-- The invertible loop `zⁿ = fourier n`, as a loop in the scalars of the algebra `A`. -/
-def fourierUnit (n : ℤ) : C(AddCircle T, A)ˣ where
-  val := fourier n • 1
-  inv := fourier (-n) • 1
-  val_inv := ContinuousMap.ext fun x ↦ by
-    rw [mul_apply, ContinuousMap.smul_apply', ContinuousMap.smul_apply', one_apply,
-      smul_mul_smul_comm, ← fourier_add]
-    simp
-  inv_val := ContinuousMap.ext fun x ↦ by
-    rw [mul_apply, ContinuousMap.smul_apply', ContinuousMap.smul_apply', one_apply,
-      smul_mul_smul_comm, ← fourier_add]
-    simp
-
-@[simp]
-theorem fourierUnit_apply (n : ℤ) (x : AddCircle T) :
-    (fourierUnit A n : C(AddCircle T, A)ˣ).val x = fourier n x • 1 :=
-  (rfl)
-
-@[simp]
-theorem fourierUnit_zero : fourierUnit A (T := T) 0 = 1 :=
-  Units.ext <| ContinuousMap.ext fun x ↦ by simp
-
-theorem fourierUnit_add (m n : ℤ) :
-    fourierUnit A (T := T) (m + n) = fourierUnit A m * fourierUnit A n :=
-  Units.ext <| ContinuousMap.ext fun x ↦ by
-    rw [Units.val_mul, mul_apply, fourierUnit_apply, fourierUnit_apply,
-      fourierUnit_apply, fourier_add, smul_mul_smul_comm, one_mul]
-
-theorem fourierUnit_one_pow (k : ℕ) : fourierUnit A (T := T) 1 ^ k = fourierUnit A k := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, ih, Nat.cast_succ, fourierUnit_add]
-
-end AddCircle
-
 namespace TauCeti
-
-/-- The constant loops, as a ring homomorphism. -/
-private def constLoop (T : ℝ) (A : Type*) [NormedRing A] : A →+* C(AddCircle T, A) where
-  toFun := ContinuousMap.const _
-  map_one' := rfl
-  map_mul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-omit [NormedAlgebra ℂ A] in
-@[simp]
-private theorem constLoop_apply (a : A) (t : AddCircle T) : constLoop T A a t = a :=
-  rfl
 
 omit [NormedAlgebra ℂ A] in
 /-- The entries of the companion pencil at a scalar loop `w` of a polynomial with constant
 coefficients are linear in `w`. -/
-private theorem companionPencil_constLoop_apply {m d : ℕ} (q : (Matrix (Fin m) (Fin m) A)[X])
+private theorem companionPencil_constRingHom_apply {m d : ℕ} (q : (Matrix (Fin m) (Fin m) A)[X])
     (w : C(AddCircle T, A)) (i j : Fin (d + 1)) (s s' : Fin m) (t : AddCircle T) :
-    companionPencil d (q.map (constLoop T A).mapMatrix) (scalar (Fin m) w) i j s s' t =
+    companionPencil d (q.map (constRingHom (AddCircle T) A).mapMatrix) (scalar (Fin m) w)
+        i j s s' t =
       companionPencil d q 0 i j s s' +
         w t * (-superdiagonalShift (d + 1) : Matrix _ _ (Matrix (Fin m) (Fin m) A)) i j s s' := by
-  rw [companionPencil_eq_sub_smul, ← map_zero (constLoop T A).mapMatrix, ← companionPencil_map]
+  rw [companionPencil_eq_sub_smul, ← map_zero (constRingHom (AddCircle T) A).mapMatrix,
+    ← companionPencil_map]
   by_cases h : (j : ℕ) = i + 1 <;> by_cases hs : s = s' <;>
     simp [superdiagonalShift_apply, h, hs, sub_eq_add_neg]
 
@@ -149,32 +101,14 @@ theorem exists_joined_scalar_fourierUnit_mul_eq_sum {n : Type*} [Fintype n] [Dec
   obtain ⟨F, ⟨v, hv, hvF⟩, N, a, ha⟩ :=
     AddCircle.dense_setOf_fourier_smul_eq_sum.inter_open_nonempty _ (hO.preimage hΦ)
       ⟨⟨fun x i j ↦ (u : Matrix n n C(AddCircle T, A)) i j x, by fun_prop⟩,
-      u, mem_pathComponent_self u, by ext; rfl⟩
+      u, mem_pathComponent_self u, by ext; simp [Φ]⟩
   refine ⟨N, a, GeneralLinearGroup.scalar n (AddCircle.fourierUnit A N) * v, fun i j x ↦ ?_,
     (Joined.refl _).mul hv⟩
-  have hvij : (v : Matrix n n C(AddCircle T, A)) i j x = F x i j := by rw [hvF]; rfl
+  have hvij : (v : Matrix n n C(AddCircle T, A)) i j x = F x i j := by simp [hvF, Φ]
   have := congr_fun₂ (ha x) i j
   simp only [Pi.smul_apply, Finset.sum_apply] at this
-  rw [Units.val_mul, GeneralLinearGroup.scalar, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, scalar_apply, diagonal_mul, mul_apply, AddCircle.fourierUnit_apply, hvij,
-    smul_mul_assoc, one_mul, this]
-
-/-- The class of the flattening of the invertible block matrix `diag(1, …, 1, p)` is the class of
-`p`. -/
-private theorem mk_flattenGL_diagonal_snoc_one {R : Type*} [Ring R] [TopologicalSpace R]
-    [IsTopologicalRing R] [PreconnectedSpace R] {m d : ℕ} (p : GL (Fin m) R) :
-    StableComponentGroup.mk R _ (flattenGL (Fin m) R (d + 1) (GeneralLinearGroup.diagonal
-      (Fin.snoc (α := fun _ ↦ GL (Fin m) R) 1 p))) = StableComponentGroup.mk R m p := by
-  rcases isEmpty_or_nonempty (Fin m) with hm | hm
-  · have (k : ℕ) (hk : k = 0) (w : GL (Fin k) R) : StableComponentGroup.mk R k w = 1 := by
-      subst hk
-      rw [Subsingleton.elim w 1, map_one]
-    have hm0 : m = 0 := Fin.isEmpty_iff.1 hm
-    rw [this m hm0, this _ (by simp [hm0])]
-  · rw [← AlgebraicK1.toStableComponentGroup_mk, ← AlgebraicK1.toStableComponentGroup_mk,
-      ← AlgebraicK1.matrixEquiv_mk, ← AlgebraicK1.mkOfFintype_fin (d + 1),
-      AlgebraicK1.mkOfFintype_diagGL, Fin.prod_univ_castSucc]
-    simp [AlgebraicK1.matrixEquiv_ofUnits, AlgebraicK1.mkOfFintype_fin]
+  simp only [Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, diagonal_mul,
+    mul_apply, AddCircle.fourierUnit_apply, hvij, smul_mul_assoc, one_mul, this]
 
 /-- **Linearization of invertible loops**: let `A` be a complex Banach algebra and `z = fourier 1`.
 Every class in the stable component group of the loop algebra `C(AddCircle T, A)` becomes, after
@@ -191,7 +125,7 @@ theorem StableComponentGroup.exists_mk_scalar_fourierUnit_mul_eq_mk_linear
   -- `p` is the value at the scalar matrix `z` of a polynomial `q` over the ring of matrices of
   -- loops, with constant coefficients.
   let c : Matrix (Fin m) (Fin m) A →+* Matrix (Fin m) (Fin m) C(AddCircle T, A) :=
-    (constLoop T A).mapMatrix
+    (constRingHom (AddCircle T) A).mapMatrix
   let z : Matrix (Fin m) (Fin m) C(AddCircle T, A) :=
     scalar (Fin m) (AddCircle.fourierUnit A 1).val
   have hz (k : ℕ) : z ^ k = scalar (Fin m) (AddCircle.fourierUnit A k).val := by
@@ -220,10 +154,11 @@ theorem StableComponentGroup.exists_mk_scalar_fourierUnit_mul_eq_mk_linear
     obtain ⟨⟨j, s'⟩, rfl⟩ := e.surjective j
     have hflat := flattenGL_apply_finProdFinEquiv P i j s s'
     have he (q : Fin (2 * N + 1) × Fin m) :
-        e q = finProdFinEquiv (q.1, Fintype.equivFin (Fin m) q.2) := rfl
+        e q = finProdFinEquiv (q.1, Fintype.equivFin (Fin m) q.2) := by
+      simp only [e, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply', Equiv.refl_apply]
     rw [of_apply, of_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply, he, he, hflat, hP]
     simpa [z, c] using
-      companionPencil_constLoop_apply q (AddCircle.fourierUnit A 1 : C(AddCircle T, A)ˣ).val
+      companionPencil_constRingHom_apply q (AddCircle.fourierUnit A 1 : C(AddCircle T, A)ˣ).val
         i j s s' t
   · rw [← map_mul, mk_eq_mk_of_joined hup, ← mk_eq_mk_of_joined (hpP.map (continuous_flattenGL _))]
     exact (mk_flattenGL_diagonal_snoc_one p).symm
