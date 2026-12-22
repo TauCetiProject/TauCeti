@@ -22,8 +22,10 @@ Wavelet Models*, §8.2–8.5). Here `p = Fintype.card ι` is the dimension.
 The experiment `TauCeti.gaussianLocationKernel` is imported from
 `TauCeti.Probability.Distributions.Gaussian.Location`; the parameter sets `TauCeti.sparseVectors`
 are imported from `TauCeti.Statistics.HighDimensional.Toolkit.SparseVectors`; vector soft
-thresholding `TauCeti.softThresholdVec` is imported from
-`TauCeti.Statistics.Nonparametric.GaussianSequence.SoftThreshold`.
+thresholding `TauCeti.softThresholdVec` is defined in
+`TauCeti.Analysis.SpecialFunctions.SoftThreshold` and reaches this file through
+`TauCeti.Statistics.Nonparametric.GaussianSequence.SoftThreshold`, which supplies the
+one-coordinate risk `TauCeti.softThresholdRisk`.
 
 ## Main results
 
