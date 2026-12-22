@@ -173,7 +173,7 @@ theorem iSup_offspringMean_tiltedLaw_factorial :
 
 /-- For `w_0 = w_1 = 1` and `w_k = 0` for `k ≥ 2`, the supremum of the means of the tilted laws
 is `1`. -/
-theorem iSup_offspringMean_tiltedLaw_ite_le_one :
+theorem iSup_offspringMean_tiltedLaw_ite_le_one_eq_one :
     ⨆ t, (tiltedLaw (fun k ↦ if k ≤ 1 then 1 else 0) t).offspringMean = 1 := by
   rw [iSup_offspringMean_tiltedLaw_eq_iSup]
   · refine le_antisymm (iSup₂_le fun k hk ↦ ?_)
@@ -213,7 +213,7 @@ theorem offspringMean_tiltedLaw_ite_eq (m : ℕ) {t : ℝ≥0∞} (ht0 : t ≠ 0
 
 /-- For `w_2 = 1` and `w_k = 0` for `k ≠ 2`, the supremum of the means of the tilted laws is
 `2`. -/
-theorem iSup_offspringMean_tiltedLaw_ite_eq_two :
+theorem iSup_offspringMean_tiltedLaw_ite_eq_two_eq_two :
     ⨆ t, (tiltedLaw (fun k ↦ if k = 2 then 1 else 0) t).offspringMean = 2 := by
   rw [iSup_offspringMean_tiltedLaw_eq_iSup]
   · simp
@@ -237,7 +237,7 @@ theorem offspringMean_tiltedLaw_ite_eq_two_ne_one (t : ℝ≥0∞) :
 
 /-- For `w_1 = 1` and `w_k = 0` for `k ≠ 1`, every partition function vanishes, since a finite
 tree has a leaf. -/
-theorem partitionFunction_ite_eq_one (n : ℕ) :
+theorem partitionFunction_ite_eq_one_eq_zero (n : ℕ) :
     PlaneTree.partitionFunction (fun k ↦ if k = 1 then 1 else 0) n = 0 :=
   PlaneTree.partitionFunction_eq_zero_of_apply_zero_eq_zero (by simp) n
 
