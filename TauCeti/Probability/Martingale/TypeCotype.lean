@@ -737,12 +737,12 @@ variable (𝕜 : Type*) {H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerP
   [NormedSpace ℝ H] [CompleteSpace H]
 
 include 𝕜 in
-/-- **Parseval for martingales.** For a martingale with values in a Hilbert space over `𝕜` on a
-σ-finite filtration that is square-integrable up to time `n`, the `L²` norm of the jump norm with
-exponent `2` equals the `L²` norm of the terminal value. -/
+/-- **Parseval for martingales.** For a martingale with values in a Hilbert space over `𝕜`
+that is square-integrable up to time `n`, the `L²` norm of the jump norm with exponent `2` equals
+the `L²` norm of the terminal value. -/
 theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two [MeasurableSpace Ω]
-    {μ : Measure Ω} {ℱ : Filtration ℕ ‹MeasurableSpace Ω›} [SigmaFiniteFiltration μ ℱ]
-    {f : ℕ → Ω → H} (hf : Martingale f ℱ μ) {n : ℕ} (hf₂ : ∀ k ≤ n, MemLp (f k) 2 μ) :
+    {μ : Measure Ω} {ℱ : Filtration ℕ ‹MeasurableSpace Ω›} {f : ℕ → Ω → H}
+    (hf : Martingale f ℱ μ) {n : ℕ} (hf₂ : ∀ k ≤ n, MemLp (f k) 2 μ) :
     eLpNorm (jumpNorm f n 2) 2 μ = eLpNorm (f n) 2 μ := by
   have hmeas {g : Ω → H} (hg : MemLp g 2 μ) : AEMeasurable (fun ω ↦ ‖g ω‖ₑ ^ 2) μ :=
     hg.aestronglyMeasurable.eNorm.pow_const _
