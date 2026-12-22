@@ -49,9 +49,10 @@ A based automorphism of the root pairing permutes the positive roots, so it pres
 root pairing it also preserves `-A`, and conjugation by it preserves shrunkenness
 (`RootPairing.isShrunken_conj_coweightAffineHom_iff`). For such a root pairing, a translation
 `x ↦ λ + x` by an element `λ` of the coweight lattice is shrunken exactly when `λ` is regular, that
-is, when no root vanishes at `λ` (`RootPairing.isShrunken_constVAdd_iff`). In particular the
-identity is not shrunken, and a dominant coweight orthogonal to some simple root gives a translation
-that is not shrunken, however large it is.
+is, when no root vanishes at `λ` (`RootPairing.isShrunken_constVAdd_iff`). In particular a dominant
+coweight orthogonal to some simple root gives a translation that is not shrunken, however large it
+is. The identity is never shrunken (`RootPairing.not_isShrunken_one`): the base alcove lies in the
+critical strip of the highest root.
 
 These are the shrunken elements in the hypothesis of He's nonemptiness and dimension theorem for
 affine Deligne–Lusztig varieties in the affine flag variety.
@@ -77,8 +78,8 @@ affine Deligne–Lusztig varieties in the affine flag variety.
 * `RootPairing.isShrunken_conj_coweightAffineHom_iff`: for a reduced, irreducible, crystallographic
   root pairing, conjugation by a based automorphism preserves shrunkenness.
 * `RootPairing.isShrunken_constVAdd_iff`: for such a root pairing, a translation by an element of
-  the coweight lattice is shrunken exactly when it is regular; `RootPairing.not_isShrunken_one`:
-  the identity is not shrunken.
+  the coweight lattice is shrunken exactly when it is regular.
+* `RootPairing.not_isShrunken_one`: the identity is not shrunken.
 
 ## References
 
@@ -354,6 +355,15 @@ theorem isShrunken_iff_exists_subset_shrunkenChamber {f : N ≃ᵃ[R] N} :
   exact ⟨f (-x₀), hf hmem,
     (convex_fundamentalAlcove.neg.affine_image f.toAffineMap).subset_shrunkenChamber hf hmem⟩
 
+/-- **The identity is not shrunken**: the base alcove lies in the critical strip of the highest
+root, which takes values in `(0, 1)` on the fundamental alcove. -/
+theorem not_isShrunken_one : ¬ IsShrunken P b 1 := fun h ↦ by
+  obtain ⟨x₀, hx₀⟩ := fundamentalAlcove_nonempty b
+  refine isShrunken_iff.1 h x₀ hx₀ b.highestRoot ((mem_posRoots P b _).2 b.isPos_highestRoot) ?_
+  obtain ⟨hsimple, hθ⟩ := (mem_fundamentalAlcove P b).1 hx₀
+  simp only [AffineEquiv.coe_one, id_eq, map_neg, mem_Ioo, neg_lt_neg_iff, Left.neg_neg_iff]
+  exact ⟨hθ, root'_pos_of_isPos hsimple b.isPos_highestRoot⟩
+
 variable [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
 
 /-! ### Conjugation by based automorphisms -/
@@ -389,11 +399,9 @@ theorem isShrunken_constVAdd_iff {v : N} (hv : v ∈ P.coweightLattice) :
     IsShrunken P b (AffineEquiv.constVAdd R N v) ↔ P.flip.IsRegularWeight v := by
   -- Regularity only needs to be checked on the positive roots. The flipped base `b.flip` has the
   -- same positive roots as `b`, and the coroot functional `P.flip.coroot' i` of the flipped
-  -- pairing is by definition the root functional `P.root' i`.
-  have hreg : P.flip.IsRegularWeight v ↔ ∀ i ∈ posRoots P b, P.root' i v ≠ 0 := by
-    simp only [isRegularWeight_iff_forall_posRoots P.flip b.flip, mem_posRoots, b.isPos_flip_iff]
-    rfl
-  rw [hreg]
+  -- pairing is the root functional `P.flip.flip.root' i = P.root' i`.
+  rw [isRegularWeight_iff_forall_posRoots P.flip b.flip, posRoots_flip]
+  simp only [← P.flip.flip_root', flip_flip]
   simp only [isShrunken_iff, AffineEquiv.constVAdd_apply, vadd_eq_add, ← sub_eq_add_neg,
     mem_shrunkenSet_iff_le_or_le, map_sub]
   refine ⟨fun h i hi hvi ↦ ?_, fun h x hx i hi ↦ ?_⟩
@@ -411,15 +419,6 @@ theorem isShrunken_constVAdd_iff {v : N} (hv : v ∈ P.coweightLattice) :
       exact Or.inl (by linarith)
     · have : (1 : R) ≤ n := by exact_mod_cast hpos
       exact Or.inr (by linarith)
-
-/-- **The identity is not shrunken**: the base alcove lies in the critical strip of every positive
-root. -/
-theorem not_isShrunken_one : ¬ IsShrunken P b 1 := by
-  have h1 : (1 : N ≃ᵃ[R] N) = AffineEquiv.constVAdd R N 0 := by
-    ext
-    simp
-  rw [h1, isShrunken_constVAdd_iff (zero_mem _)]
-  exact fun h ↦ h.ne_zero rfl
 
 end Field
 
