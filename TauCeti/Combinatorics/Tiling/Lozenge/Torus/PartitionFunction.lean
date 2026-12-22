@@ -162,7 +162,8 @@ theorem abs_det_twistedKasteleyn_le
   rw [torusPartitionFunction_eq_sum (NeZero.pos n₁) (NeZero.pos n₂),
     det_twistedKasteleyn_eq_sum_of_periodic hw]
   refine (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun M hM => ?_)
-  rw [abs_mul, ((Set.Finite.mem_toFinset _).1 hM).abs_torusTilingSign, one_mul, abs_of_nonneg (Finset.prod_nonneg fun e _ => hw₀ e)]
+  rw [abs_mul, ((Set.Finite.mem_toFinset _).1 hM).abs_torusTilingSign, one_mul,
+    abs_of_nonneg (Finset.prod_nonneg fun e _ => hw₀ e)]
 
 /-- **The coefficients `ε_{ab} det K_{ab} / (2Z)` sum to `1`** when the partition function `Z` of
 the `L`-periodic weight does not vanish. -/

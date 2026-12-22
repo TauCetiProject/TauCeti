@@ -372,11 +372,10 @@ theorem sum_torusChoice_eq_sum_choice {A : Type*} [AddCommMonoid A]
       ∑ f : Fin n₁ × Fin n₂ → Fin 3 with Function.Bijective fun u => torusColumn u (f u), g f := by
   let _ : Fintype {M : Set TriEdge // IsTorusTiling n₁ n₂ M} :=
     .ofEquiv _ (torusTilingEquivChoice n₁ n₂).symm
-  rw [Finset.sum_subtype _ (p := IsTorusTiling n₁ n₂) (fun M => Set.Finite.mem_toFinset _),
-    Finset.sum_subtype _ (p := fun f => Function.Bijective fun u => torusColumn u (f u))
-      (fun f => Finset.mem_filter_univ f)]
-  exact Fintype.sum_equiv (torusTilingEquivChoice n₁ n₂) _ _ fun M => by
-    rw [coe_torusTilingEquivChoice_apply]
+  rw [Finset.sum_subtype _ (p := IsTorusTiling n₁ n₂) (fun M => Set.Finite.mem_toFinset _)]
+  refine (Fintype.sum_equiv (torusTilingEquivChoice n₁ n₂) _ (fun f => g f) fun M => ?_).trans
+    (Finset.sum_subtype _ (fun f => Finset.mem_filter_univ f) g).symm
+  rw [coe_torusTilingEquivChoice_apply]
 
 /-! ### The Leibniz expansion -/
 
