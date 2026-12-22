@@ -76,14 +76,14 @@ the splitting of `Hom(S′, T′)` induced by `A` and that of the splitting of `
 def realLineModel : Fock.MixedModel ((InfinitePlace E × m' × p) ⊕ (InfinitePlace E × q × n))
     (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))
     (Fock.blockSign (InfinitePlace E) (pairSigns t s)) :=
-  ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT₁ hT₁0).comp
+  ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT₁ hT₁0).trans
     ((isAdapted_homTarget X S hX).mixedModel W h₄ h₇ hT₂ hT₂0)
 
 /-- The mixed model of the real terms along the line is the composite of the real mixed models of
 the splittings induced by `A` and `X`. -/
 theorem realLineModel_def :
     A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 =
-      ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT₁ hT₁0).comp
+      ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT₁ hT₁0).trans
         ((isAdapted_homTarget X S hX).mixedModel W h₄ h₇ hT₂ hT₂0) := (rfl)
 
 /-- **The real term along the line is a value of a mixed model**: `λ^ℝ₊(α)` is the value of
@@ -93,7 +93,7 @@ theorem realLineModel_slice_eq_realLineTerm (α : Matrix q p (InfiniteAdeleRing 
     (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).slice
         (Sum.elim (W.realCoord.symm (vec (X.infiniteSplitting.k * α)ᵀ)) 0) =
       A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 α := by
-  rw [realLineModel_def, realLineTerm_def, IsAdapted.realSliceZeroTerm_eq_comp_slice]
+  rw [realLineModel_def, realLineTerm_def, IsAdapted.realSliceZeroTerm_eq_trans_slice]
 
 end Positive
 
@@ -113,14 +113,14 @@ by `A`. -/
 def realDualLineModel : Fock.MixedModel ((InfinitePlace E × q × n') ⊕ (InfinitePlace E × m × p))
     (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))
     (Fock.blockSign (InfinitePlace E) (pairSigns t s)) :=
-  ((isAdapted_homTarget X S' hX).mixedModel W h₄ h₇ hT₃ hT₃0).comp
+  ((isAdapted_homTarget X S' hX).mixedModel W h₄ h₇ hT₃ hT₃0).trans
     ((isAdapted_homSource A T hA).mixedModel W h₄ h₇ hT₄ hT₄0)
 
 /-- The mixed model of the real dual terms along the line is the composite of the real mixed
 models of the splittings induced by `X` and `A`. -/
 theorem realDualLineModel_def :
     A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 =
-      ((isAdapted_homTarget X S' hX).mixedModel W h₄ h₇ hT₃ hT₃0).comp
+      ((isAdapted_homTarget X S' hX).mixedModel W h₄ h₇ hT₃ hT₃0).trans
         ((isAdapted_homSource A T hA).mixedModel W h₄ h₇ hT₄ hT₄0) := (rfl)
 
 /-- **The real dual term along the line is a value of a mixed model**: `λ^ℝ₋(α)` is the value of
@@ -130,7 +130,7 @@ theorem realDualLineModel_slice_eq_realDualLineTerm (α : Matrix q p (InfiniteAd
     (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).slice
         (Sum.elim (W.realCoord.symm (vec (α * A.infiniteSplitting.lCoord)ᵀ)) 0) =
       A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 α := by
-  rw [realDualLineModel_def, realDualLineTerm_def, IsAdapted.realSliceZeroTerm_eq_comp_slice]
+  rw [realDualLineModel_def, realDualLineTerm_def, IsAdapted.realSliceZeroTerm_eq_trans_slice]
 
 end Negative
 

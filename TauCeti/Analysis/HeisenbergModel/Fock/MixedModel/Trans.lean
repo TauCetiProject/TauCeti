@@ -16,7 +16,7 @@ model from `ε'` to `ε` along `p ⊕ r`: its value at `(a, b)` is `slice₂ b (
 
 ## Main definitions
 
-* `TauCeti.Fock.MixedModel.comp`: the composite of two mixed models.
+* `TauCeti.Fock.MixedModel.trans`: the composite of two mixed models.
 
 ## References
 
@@ -41,7 +41,7 @@ variable {ι ι₁ ι' p r : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι₁
 /-- The **composite of two mixed models**: a vector is read as the function
 `(a, b) ↦ slice₂ b (slice₁ a v)` on `ℂ^p × ℂ^r`. The directions of the second model are those of
 `ℂ^{ι₁}`, embedded by the matrix `I` of the first. -/
-def comp (h₁ : MixedModel p ε' ε₁) (h₂ : MixedModel r ε₁ ε) : MixedModel (p ⊕ r) ε' ε where
+def trans (h₁ : MixedModel p ε' ε₁) (h₂ : MixedModel r ε₁ ε) : MixedModel (p ⊕ r) ε' ε where
   L := fromCols h₁.L (h₁.I * h₂.L)
   K := fromCols h₁.K (h₁.I * h₂.K)
   I := h₁.I * h₂.I
@@ -83,18 +83,18 @@ def comp (h₁ : MixedModel p ε' ε₁) (h₂ : MixedModel r ε₁ ε) : MixedM
 variable (h₁ : MixedModel p ε' ε₁) (h₂ : MixedModel r ε₁ ε)
 
 @[simp]
-theorem comp_L : (h₁.comp h₂).L = fromCols h₁.L (h₁.I * h₂.L) := (rfl)
+theorem trans_L : (h₁.trans h₂).L = fromCols h₁.L (h₁.I * h₂.L) := (rfl)
 
 @[simp]
-theorem comp_K : (h₁.comp h₂).K = fromCols h₁.K (h₁.I * h₂.K) := (rfl)
+theorem trans_K : (h₁.trans h₂).K = fromCols h₁.K (h₁.I * h₂.K) := (rfl)
 
 @[simp]
-theorem comp_I : (h₁.comp h₂).I = h₁.I * h₂.I := (rfl)
+theorem trans_I : (h₁.trans h₂).I = h₁.I * h₂.I := (rfl)
 
 /-- The value of the composite at `(a, b)` is the value at `b` of the second model after the value
 at `a` of the first. -/
 @[simp]
-theorem comp_slice (a : p ⊕ r → ℂ) :
-    (h₁.comp h₂).slice a = h₂.slice (a ∘ Sum.inr) ∘L h₁.slice (a ∘ Sum.inl) := (rfl)
+theorem trans_slice (a : p ⊕ r → ℂ) :
+    (h₁.trans h₂).slice a = h₂.slice (a ∘ Sum.inr) ∘L h₁.slice (a ∘ Sum.inl) := (rfl)
 
 end TauCeti.Fock.MixedModel

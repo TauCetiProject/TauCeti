@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel.Comp
+public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel.Trans
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 
 /-!
@@ -49,8 +49,8 @@ a real part, read in the mixed model, and a finite part.
   zero point of `v ⊗ f` in the real mixed model.
 * `TauCeti.IsotropicSplitting.IsAdapted.projReal_apply_dataWeilRep_projReal`: the slices of a real
   projection at points with zero real part are fixed by the real projection.
-* `TauCeti.IsotropicSplitting.IsAdapted.realSliceZeroTerm_eq_comp_slice`: a real slice followed by a
-  real zero term is a value of the composite of the two real mixed models.
+* `TauCeti.IsotropicSplitting.IsAdapted.realSliceZeroTerm_eq_trans_slice`: a real slice followed by
+  a real zero term is a value of the composite of the two real mixed models.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_zero_apply_realIntegrated`: for `D` and a splitting
   `D₂` of its core, both adapted at `1`, a slice of `D` followed by the zero term of `D₂` sends
   `v ⊗ f` to the real slice followed by the real zero term at `v`, tensored with the finite part.
@@ -454,13 +454,13 @@ theorem IsAdapted.realSliceZeroTerm_def (hT : D.IsMixedLaw W T) (hg : D.IsAdapte
 
 /-- **The real slice followed by the real zero term is a value of one mixed model**: it is the value
 at `(a, 0)` of the composite of the real mixed models of `D` and `D₂`. -/
-theorem IsAdapted.realSliceZeroTerm_eq_comp_slice (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t)
+theorem IsAdapted.realSliceZeroTerm_eq_trans_slice (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t)
     (hT0 : T 0 ≠ 0) (hT₂ : D₂.IsMixedLaw W T₂) (hg₂ : D₂.IsAdapted g₂ t₂) (hT₂0 : T₂ 0 ≠ 0)
     (a : InfinitePlace E × p → ℂ) :
     hg.realSliceZeroTerm W h₄ h₇ hT hT0 hT₂ hg₂ hT₂0 a =
-      ((hg.mixedModel W h₄ h₇ hT hT0).comp (hg₂.mixedModel W h₄ h₇ hT₂ hT₂0)).slice
+      ((hg.mixedModel W h₄ h₇ hT hT0).trans (hg₂.mixedModel W h₄ h₇ hT₂ hT₂0)).slice
         (Sum.elim a 0) := by
-  rw [realSliceZeroTerm_def, Fock.MixedModel.comp_slice, Sum.elim_comp_inl, Sum.elim_comp_inr]
+  rw [realSliceZeroTerm_def, Fock.MixedModel.trans_slice, Sum.elim_comp_inl, Sum.elim_comp_inr]
 
 /-- **A slice followed by a zero term on a real insertion.** Let `D` be adapted at `1` to `t` and
 `D₂`, a splitting of the core of `D`, adapted at `1` to `t₂`, with families `T`, `T₂` that have
