@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.ReesAlgebra
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Polynomial.IsIntegral
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # Integral closure of an ideal
@@ -40,6 +41,9 @@ homogeneous components shows that the integral closure of `R[It]` in `R[t]` is `
 * `Ideal.isIntegralElem_pow_iff_isIntegral_monomial`: `x` is integral over `I ^ n` if and only
   if `x tⁿ` is integral over the Rees algebra `R[It]`.
 * `Ideal.mem_integralClosure_iff`: `x ∈ I‾` if and only if `x` is integral over `I`.
+* `Ideal.apply_mem_integralClosure_map_iff`: for a surjective ring homomorphism `f`, `f x` is
+  integral over `I.map f` if and only if `x` satisfies an equation of integral dependence over `I`
+  modulo the kernel of `f`.
 * `Ideal.integralClosure_le_iff`: `I‾ ≤ J` if and only if every element integral over `I` lies
   in `J`.
 * `Ideal.le_integralClosure`, `Ideal.integralClosure_le_radical`: `I ≤ I‾ ≤ √I`.
@@ -296,6 +300,46 @@ theorem mem_integralClosure_reesAlgebra_iff (I : Ideal R) (f : R[X]) :
     simpa [φ] using isIntegral_iff_isIntegral_coeff.mp hφf n
   · rw [← f.sum_monomial_eq, Polynomial.sum_def]
     exact IsIntegral.sum _ fun n _ ↦ hf n
+
+/-- Integrality over the image of an ideal under a surjective ring homomorphism `f` is an
+equation of integral dependence holding modulo the kernel: `f x` is integral over `I.map f` if
+and only if some monic `p` whose coefficient of `X ^ i` lies in `I ^ (natDegree - i)` has
+`f (p.eval x) = 0`. -/
+theorem apply_mem_integralClosure_map_iff {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective f) :
+    f x ∈ (I.map f).integralClosure ↔
+      ∃ p : R[X], p.Monic ∧ (∀ i, p.coeff i ∈ I ^ (p.natDegree - i)) ∧ f (p.eval x) = 0 := by
+  rw [mem_integralClosure_iff, isIntegralElem_iff]
+  constructor
+  · rintro ⟨q, hq, hqI, hqx⟩
+    cases subsingleton_or_nontrivial R
+    · exact ⟨1, monic_one, fun i ↦ by simp, by simp [Subsingleton.elim (eval x 1) 0]⟩
+    -- Lift the coefficients of `q` below the leading one to `aᵢ ∈ I ^ (d - i)`.
+    set d := q.natDegree
+    have hlift (i : Fin d) : ∃ a ∈ I ^ (d - i), f a = q.coeff i := by
+      rw [← mem_map_iff_of_surjective f hf, Ideal.map_pow]
+      exact hqI i
+    choose a ha hfa using hlift
+    refine ⟨TauCeti.Polynomial.monicOfCoeff a, TauCeti.Polynomial.monic_monicOfCoeff a,
+      fun i ↦ ?_, ?_⟩
+    · rw [TauCeti.Polynomial.natDegree_monicOfCoeff]
+      rcases lt_trichotomy i d with hi | rfl | hi
+      · simpa [TauCeti.Polynomial.coeff_monicOfCoeff a ⟨i, hi⟩] using ha ⟨i, hi⟩
+      · simp
+      · rw [coeff_eq_zero_of_natDegree_lt (by rwa [TauCeti.Polynomial.natDegree_monicOfCoeff])]
+        exact zero_mem _
+    · -- `f` maps `TauCeti.Polynomial.monicOfCoeff a` to `q`
+      have hmap : (TauCeti.Polynomial.monicOfCoeff a).map f = q := by
+        rw [TauCeti.Polynomial.map_monicOfCoeff]
+        simpa [hfa] using TauCeti.Polynomial.monicOfCoeff_coeff hq rfl
+      rw [← eval₂_hom, ← eval_map, hmap, hqx]
+  · rintro ⟨p, hp, hpI, hpx⟩
+    cases subsingleton_or_nontrivial S
+    · exact isIntegralElem_iff.mp (isIntegralElem_of_subsingleton _ _)
+    refine ⟨p.map f, hp.map f, fun i ↦ ?_, ?_⟩
+    · rw [coeff_map, hp.natDegree_map, ← Ideal.map_pow]
+      exact mem_map_of_mem f (hpI i)
+    · rw [eval_map, eval₂_hom, hpx]
 
 end Ideal
 
