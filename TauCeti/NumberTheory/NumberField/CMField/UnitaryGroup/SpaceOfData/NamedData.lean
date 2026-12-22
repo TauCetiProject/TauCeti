@@ -54,6 +54,8 @@ map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`, which consists exactly of the Schwartz–Bru
   `ϱ(finVec(e_{S ∪ conj S} y)) (Ψ·f) = (ρ(y) Ψ)·f`.
 * `TauCeti.WeilData.innerSL_schrodingerOp`: `⟨Ψ·f, Ψ'·f'⟩ = ⟨Ψ, Ψ'⟩_S · ⟨P^S f, P^S f'⟩`, and
   `TauCeti.WeilData.projOn_schrodingerOp`: `P^S(Ψ·f) = ⟨1_{B_S}, Ψ⟩_S · P^S f`.
+* `TauCeti.WeilData.projOn_schrodingerOp_of_disjoint`: `P^{S'}(Ψ·f) = Ψ·(P^{S'} f)` for `S'`
+  disjoint from `S ∪ conj S`.
 * `TauCeti.WeilData.schrodingerOp_mem_finitePart`: `Ψ·f ∈ 𝒮_f(V)` for `f ∈ 𝒮_f(V)`.
 * `TauCeti.WeilData.realIntegrated_schrodingerOp`: the real insertion commutes with naming,
   `v ⊗ (Ψ·f) = Ψ·(v ⊗ f)`.
@@ -69,7 +71,8 @@ Ported from `New.Space.heisenbergCombination`, `New.Space.schrodingerOp`,
 `New.Space.dataInner_heisenbergCombination`, `New.Space.schrodingerOp_schrodingerCombination`,
 `New.Space.schrodingerOp_schrodingerAct_boxIndicator`, `New.Space.schrodingerOp_boxIndicator`,
 `New.Space.rho_schrodingerOp`, `New.Space.dataInner_schrodingerOp`,
-`New.Space.schrodingerOp_mem_finitePart`, `New.Space.schrodingerOp_projOn` and
+`New.Space.schrodingerOp_mem_finitePart`, `New.Space.schrodingerOp_projOn`,
+`New.Space.projOn_schrodingerOp_vacElem` (stated there for the vacuum) and
 `New.Space.schrodingerOp_union` (with its private
 single-translate case) in `src/Lib/Weil/MixedModel/NamedData.lean` of the community Riemann
 Hypothesis repository
@@ -425,6 +428,22 @@ theorem projOn_schrodingerOp
   rw [hx, ← innerSL_projOn, W.projOn_projOn_apply, hpair]
 
 /-! ### The finite part -/
+
+/-- **Vacuum projections at other places commute with naming.** Let `S` be disjoint from its
+conjugate, `Ψ` in the range of the coefficient map and `S'` a set of finite places with
+`S' ∪ conj S'` disjoint from `S ∪ conj S`. Then `P^{S'}(Ψ·f) = Ψ·(P^{S'} f)`. -/
+theorem projOn_schrodingerOp_of_disjoint
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {S' : Set (HeightOneSpectrum (𝓞 E))}
+    (hS' : Disjoint (S' ∪ conjPlace ⁻¹' S') (S ∪ conjPlace ⁻¹' S))
+    (Ψ : LinearMap.range (W.schrodingerCombination (n := n) S)) (f : W.spaceOfData s) :
+    W.projOn s S' (W.schrodingerOp s hc Ψ f) = W.schrodingerOp s hc Ψ (W.projOn s S' f) := by
+  obtain ⟨_, c, rfl⟩ := Ψ
+  simp only [schrodingerOp_schrodingerCombination, heisenbergCombination_apply, Finsupp.sum,
+    map_sum, map_smul]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  rw [W.projOn_dataHeisenbergRep_finVec (projectPlaces_projectPlaces_of_disjoint hS' y),
+    ← projOn_union, ← projOn_union, Set.union_comm S' S]
 
 /-- **Named vectors of the finite part.** Let `S` be disjoint from its conjugate and `Ψ` in the
 range of the coefficient map (a Schwartz–Bruhat function above `S`). Then `Ψ·f ∈ 𝒮_f(V)` for every
