@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Complex.Taylor.Basic
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
@@ -188,17 +189,6 @@ theorem norm_deriv_sub_deriv_taylorSeries_partialSum_le (hf : DiffContOnCl ℂ f
 
 end DiffContOnCl
 
-omit [NormedSpace ℂ E] [CompleteSpace E] in
-/-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
-corresponding term of a summable real series. -/
-private theorem summable_iSup_norm_of_le {u : ℕ → ℂ → E} {g : ℕ → ℝ} {K : Set ℂ}
-    (hg : Summable g) (hu : ∀ n, ∀ z ∈ K, ‖u n z‖ ≤ g n) :
-    Summable fun n ↦ ⨆ z : K, ‖u n z‖ := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨w, hw⟩
-  · simp
-  exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
-    fun n ↦ Real.iSup_le (fun z ↦ hu n z z.property) ((norm_nonneg _).trans (hu n w hw))
-
 omit [CompleteSpace E] in
 /-- For a nonempty compact subset `K` of an open disc on which `f` is holomorphic, there are a
 smaller disc `ball c ρ'` on whose closure `f` is holomorphic and continuous, a bound `M` for `f`
@@ -228,7 +218,8 @@ theorem summable_iSup_norm_taylorSeries_term (hf : DifferentiableOn ℂ f (ball 
   · simp
   obtain ⟨ρ', M, r, hρ', hf', hM, hr, hrρ', hKr⟩ :=
     exists_bound_closedBall_of_isCompact hf hK hKρ hne
-  exact summable_iSup_norm_of_le (u := fun n z ↦ (n ! : ℂ)⁻¹ • (z - c) ^ n • iteratedDeriv n f c)
+  exact TauCeti.summable_iSup_norm_of_le
+    (u := fun n z ↦ (n ! : ℂ)⁻¹ • (z - c) ^ n • iteratedDeriv n f c)
     ((summable_geometric_of_lt_one (div_nonneg hr hρ'.le) ((div_lt_one hρ').2 hrρ')).mul_left M)
     fun n z hz ↦ hf'.norm_taylorSeries_term_le hρ' hM n (mem_closedBall_iff_norm.1 (hKr hz))
 
@@ -249,7 +240,7 @@ theorem summable_iSup_norm_deriv_taylorSeries_term (hf : DifferentiableOn ℂ f 
     refine (summable_nat_add_iff 1).1 ?_
     simpa using (TauCeti.hasSum_affine_mul_geometric_of_norm_lt_one
       (by rwa [Real.norm_of_nonneg ht0, div_lt_one hρ']) (1 : ℝ) 1).summable
-  exact summable_iSup_norm_of_le
+  exact TauCeti.summable_iSup_norm_of_le
     (u := fun n z ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)
     (hsum.mul_left (M / ρ'))
     fun n z hz ↦ hf'.norm_deriv_taylorSeries_term_le hρ' hM n (mem_closedBall_iff_norm.1 (hKr hz))
@@ -264,19 +255,16 @@ theorem tendstoUniformlyOn_taylorSeries_partialSum (hf : DifferentiableOn ℂ f 
       f atTop (closedBall c r) := by
   rcases lt_or_ge r 0 with hr | hr
   · simp [closedBall_eq_empty.2 hr]
-  obtain ⟨ρ', hrρ', hρ'ρ⟩ := exists_between hrρ
-  have hρ' : 0 < ρ' := hr.trans_lt hrρ'
-  have hf' := hf.diffContOnCl_ball (closedBall_subset_ball hρ'ρ)
-  obtain ⟨M, hM⟩ := (isCompact_sphere c ρ').exists_bound_of_continuousOn
-    (hf'.continuousOn_ball.mono sphere_subset_closedBall)
-  have hlim : Tendsto (fun N : ℕ ↦ M * (r / ρ') ^ N / (1 - r / ρ')) atTop (𝓝 0) := by
-    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hr hρ'.le)
-      ((div_lt_one hρ').2 hrρ')).const_mul M).div_const (1 - r / ρ')
+  obtain ⟨ρ', M, r', hρ', hf', hM, hr', hr'ρ', hrr'⟩ := exists_bound_closedBall_of_isCompact hf
+    (isCompact_closedBall c r) (closedBall_subset_ball hrρ) (nonempty_closedBall.2 hr)
+  have hlim : Tendsto (fun N : ℕ ↦ M * (r' / ρ') ^ N / (1 - r' / ρ')) atTop (𝓝 0) := by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hr' hρ'.le)
+      ((div_lt_one hρ').2 hr'ρ')).const_mul M).div_const (1 - r' / ρ')
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   filter_upwards [hlim.eventually (gt_mem_nhds hε)] with N hN z hz
   rw [dist_eq_norm]
-  exact (hf'.norm_sub_taylorSeries_partialSum_le hM hrρ' N (mem_closedBall_iff_norm.1 hz)).trans_lt
-    hN
+  exact (hf'.norm_sub_taylorSeries_partialSum_le hM hr'ρ' N
+    (mem_closedBall_iff_norm.1 (hrr' hz))).trans_lt hN
 
 end DifferentiableOn
