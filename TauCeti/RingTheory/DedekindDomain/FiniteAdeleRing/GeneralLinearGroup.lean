@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
 # Matrices over the finite adeles, place by place
@@ -255,15 +254,6 @@ theorem det_ofAdicCompletionGL (v : HeightOneSpectrum R) (g : GL ι (v.adicCompl
   refine ((eq_unitsOfAdicCompletion_iff v _).2 fun u hu ↦ ?_).trans ?_
   · rw [hdet, map_proj_ofAdicCompletionGL_of_ne hu, map_one]
   · rw [hdet, map_proj_ofAdicCompletionGL_self]
-
-/-- In rank one, the determinant of the scalar matrix `ϖ ^ z`, for a uniformizer `ϖ` of `K_v`, has
-order `z`. -/
-theorem valued_det_scalar_zpow [Unique ι] {v : HeightOneSpectrum R} {ϖ : (v.adicCompletion K)ˣ}
-    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) (z : ℤ) :
-    Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ z)) : v.adicCompletion K) =
-      WithZero.exp (-z) := by
-  rw [GeneralLinearGroup.det_scalar_of_unique, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ,
-    ← WithZero.exp_zsmul, smul_eq_mul, mul_neg_one]
 
 /-- The projection to the component at `v` is a left inverse of `ofAdicCompletionGL K v`. -/
 theorem leftInverse_map_proj_ofAdicCompletionGL (v : HeightOneSpectrum R) :

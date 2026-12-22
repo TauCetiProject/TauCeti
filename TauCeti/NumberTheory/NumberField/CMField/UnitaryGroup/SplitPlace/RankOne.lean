@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.LatticeIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Modulus
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 import TauCeti.Topology.Algebra.InfiniteSum.Real
@@ -24,8 +25,9 @@ sums over it the moduli `[L : L ∩ g⁻¹L] ^ (-M/2)` of the vacuum coefficient
 The coset of `g` is determined by the valuation of `det g_w`. By unitarity the valuations of
 `det g_w` and `det g_{conj w}` are inverse to each other. So if `conj w = w` there is one coset. If
 `conj w ≠ w`, the cosets are represented by the elements `ι_w(ϖ ^ z)`, `z ∈ ℤ`, for a uniformizer
-`ϖ` at `w`, and the lattice index of `ι_w(ϖ ^ z)` is `q_w ^ |z|`. The sum is then a geometric series
-in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (-M/2)) ^ 2`.
+`ϖ` at `w`, and the lattice index of `ι_w(ϖ ^ z)` is `q_w ^ |z|`
+(`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_scalar_zpow`). The sum is then a
+geometric series in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (-M/2)) ^ 2`.
 
 ## Main results
 
@@ -35,8 +37,6 @@ in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (-M/2)) ^ 2`.
   then `K_w = G_f` in rank one.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_ofSplitPlace_scalar_zpow_bijective`: if `conj w ≠ w`, then
   `z ↦ ι_w(ϖ ^ z) K_w` is a bijection `ℤ → G_f/K_w` in rank one.
-* `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_scalar_zpow`: the lattice index of
-  `ι_w(ϖ ^ z)` is `q_w ^ |z|`.
 * `TauCeti.finiteAdelicUnitaryGroup.hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_eq` and
   `TauCeti.finiteAdelicUnitaryGroup.hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne`: the sums of
   the moduli over `G_f/K_w`.
@@ -57,7 +57,6 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField
   NumberField.IsCMField
-open IsDedekindDomain.FiniteAdeleRing (valued_det_scalar_zpow)
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.finiteAdelicUnitaryGroup
@@ -86,11 +85,12 @@ theorem mk_eq_mk_iff_valued_det_proj_eq {g h : finiteAdelicUnitaryGroup E ι} :
     rw [GeneralLinearGroup.mem_range_map_iff_det_mem_range]
     refine ⟨?_, fun h ↦ ?_⟩
     · rintro ⟨u, hu⟩
-      rw [← hu]
-      exact adicCompletionIntegers.isUnit_iff_valued_eq_one.1 u.isUnit
-    · obtain ⟨u, hu⟩ := adicCompletionIntegers.isUnit_iff_valued_eq_one.2
-        (show Valued.v ((⟨_, h.le⟩ : w.adicCompletionIntegers E) : w.adicCompletion E) = 1 from h)
-      exact ⟨u, Units.ext (congrArg Subtype.val hu)⟩
+      rw [← hu, Units.coe_map]
+      simpa using adicCompletionIntegers.isUnit_iff_valued_eq_one.1 u.isUnit
+    · obtain ⟨u, hu⟩ := (adicCompletionIntegers.isUnit_iff_valued_eq_one
+        (a := ⟨GeneralLinearGroup.det x, (mem_adicCompletionIntegers _ _ _).2 h.le⟩)).2
+        (by rwa [Subtype.coe_mk])
+      exact ⟨u, Units.ext (by rw [Units.coe_map, hu]; simp)⟩
   rw [QuotientGroup.eq, integralOn_pair_eq_comap_proj, Subgroup.mem_comap, hmem]
   simp only [map_mul, map_inv, Units.val_mul, Units.val_inv_eq_inv_val, map_inv₀]
   exact inv_mul_eq_one₀ (h0 _)
@@ -115,37 +115,18 @@ theorem mk_ofSplitPlace_scalar_zpow_bijective (hw : w.conjPlace ≠ w) {ϖ : (w.
     (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
     Function.Bijective fun z : ℤ ↦ (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
       finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) := by
+  have hdet (z : ℤ) : Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
+      w.adicCompletion E) = WithZero.exp (-z) := by
+    rw [GeneralLinearGroup.valuation_det_scalar_zpow hϖ, Fintype.card_unique, Nat.cast_one, one_mul]
   refine ⟨fun a b h ↦ ?_, fun q ↦ ?_⟩
   · rw [mk_eq_mk_iff_valued_det_proj_eq, proj_ofSplitPlace_self, proj_ofSplitPlace_self,
-      valued_det_scalar_zpow hϖ, valued_det_scalar_zpow hϖ] at h
+      hdet, hdet] at h
     exact neg_injective (WithZero.exp_injective h)
   · induction q using QuotientGroup.induction_on with | H g => ?_
     refine ⟨-WithZero.log
       (Valued.v (GeneralLinearGroup.det (proj E ι w g) : w.adicCompletion E)), ?_⟩
-    rw [mk_eq_mk_iff_valued_det_proj_eq, proj_ofSplitPlace_self, valued_det_scalar_zpow hϖ, neg_neg,
+    rw [mk_eq_mk_iff_valued_det_proj_eq, proj_ofSplitPlace_self, hdet, neg_neg,
       WithZero.exp_log ((Valuation.ne_zero_iff _).2 (Units.ne_zero _))]
-
-/-- **The lattice index of `ι_w(ϖ ^ z)` in rank one**, for a uniformizer `ϖ` at a place `w` with
-`conj w ≠ w`, is `q_w ^ |z|`. -/
-theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
-    {ϖ : (w.adicCompletion E)ˣ} (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1))
-    (z : ℤ) :
-    relIndexLattice (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z))) =
-      w.asIdeal.absNorm ^ z.natAbs := by
-  have hϖ_mem : (ϖ : w.adicCompletion E) ∈ w.adicCompletionIntegers E := by
-    rw [mem_adicCompletionIntegers, hϖ, ← WithZero.exp_zero, WithZero.exp_le_exp]
-    norm_num
-  have hint (n : ℕ) (i j : ι) :
-      (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ)) : Matrix ι ι (w.adicCompletion E)) i j ∈
-        w.adicCompletionIntegers E := by
-    rw [zpow_natCast, GeneralLinearGroup.coe_scalar, Subsingleton.elim i j, Matrix.scalar_apply,
-      Matrix.diagonal_apply_eq, Units.val_pow_eq_pow_val]
-    exact pow_mem hϖ_mem n
-  obtain ⟨n, rfl | rfl⟩ := z.eq_nat_or_neg
-  · rw [Int.natAbs_natCast]
-    exact relIndexLattice_ofSplitPlace hw (hint n) (valued_det_scalar_zpow hϖ n)
-  · rw [_root_.zpow_neg, map_inv, map_inv, Int.natAbs_neg, Int.natAbs_natCast]
-    exact relIndexLattice_ofSplitPlace_inv hw (hint n) (valued_det_scalar_zpow hϖ n)
 
 /-! ### The sum of the moduli -/
 
@@ -183,26 +164,29 @@ theorem hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne (hw : w.conjPlace ≠ w)
   have hr2 : (w.asIdeal.absNorm : ℝ) ^ (-(M : ℝ)) = r ^ 2 := by
     rw [← Real.rpow_mul_natCast (by positivity)]
     norm_num
-  obtain ⟨π, hπ⟩ := w.valuation_exists_uniformizer E
-  have hϖ : Valued.v (π : w.adicCompletion E) = WithZero.exp (-1) := by
-    rw [valuedAdicCompletion_eq_valuation', hπ]
-  have hπ0 : (π : w.adicCompletion E) ≠ 0 :=
-    (Valuation.ne_zero_iff Valued.v).1 (hϖ ▸ WithZero.exp_ne_zero)
+  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : (w.adicCompletion E)ˣ,
+      Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1) := by
+    obtain ⟨π, hπ⟩ := w.valuation_exists_uniformizer E
+    have hv : Valued.v (π : w.adicCompletion E) = WithZero.exp (-1) := by
+      rw [valuedAdicCompletion_eq_valuation', hπ]
+    exact ⟨Units.mk0 _ ((Valuation.ne_zero_iff _).1 (hv ▸ WithZero.exp_ne_zero)),
+      by rwa [Units.val_mk0]⟩
   -- The term at the coset of `ι_w(ϖ ^ z)` is `r ^ |z|`.
   have hterm (z : ℤ) : vacuumCoeffNorm M (cosetRep
-      (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (Units.mk0 _ hπ0 ^ z)) :
+      (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
         finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace})) = r ^ z.natAbs := by
-    have hu : ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (Units.mk0 _ hπ0 ^ z)) ∈
+    have hu : ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)) ∈
         supportedOn E ι ({w, w.conjPlace} ∪ conjPlace ⁻¹' {w, w.conjPlace}) := by
       rw [preimage_conjPlace_pair, Set.union_self]
       exact ofSplitPlace_mem_supportedOn hw _
     have h := relIndexLattice_mul_right_of_mem (Subgroup.mem_inf.1 (inv_mul_cosetRep_mem hu)).1
-      (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (Units.mk0 _ hπ0 ^ z)))
+      (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)))
     rw [mul_inv_cancel_left] at h
-    rw [vacuumCoeffNorm_def, h, relIndexLattice_ofSplitPlace_scalar_zpow hw hϖ, Nat.cast_pow]
+    rw [vacuumCoeffNorm_def, h, relIndexLattice_ofSplitPlace_scalar_zpow hw hϖ, Fintype.card_unique,
+      one_mul, Nat.cast_pow]
     exact (Real.rpow_pow_comm (Nat.cast_nonneg _) _ _).symm
   rw [← (Equiv.ofBijective _
-    (mk_ofSplitPlace_scalar_zpow_bijective (ι := ι) hw (ϖ := Units.mk0 _ hπ0) hϖ)).hasSum_iff]
+    (mk_ofSplitPlace_scalar_zpow_bijective (ι := ι) hw hϖ)).hasSum_iff]
   have hvalue : (1 - (w.asIdeal.absNorm : ℝ) ^ (-(M : ℝ))) / (1 - r) ^ 2 =
       ∑' z : ℤ, r ^ z.natAbs := by
     have : 1 - r ≠ 0 := (sub_pos.2 hr1).ne'

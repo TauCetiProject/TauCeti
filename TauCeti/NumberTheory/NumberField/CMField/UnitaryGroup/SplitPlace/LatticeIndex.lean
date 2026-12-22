@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
@@ -36,6 +37,8 @@ index is that of `det y*`, which is `q_w ^ k` by
 * `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace` and
   `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_inv`: the lattice indices of
   `ι_w(g)` and `ι_w(g)⁻¹`.
+* `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_scalar_zpow`: for a uniformizer `ϖ`
+  at `w`, the lattice index of `ι_w(ϖ ^ z)` is `q_w ^ (n |z|)`.
 
 ## Attribution
 
@@ -133,5 +136,32 @@ theorem relIndexLattice_ofSplitPlace_inv (hw : w.conjPlace ≠ w) {g : GL ι (w.
     rw [coe_ofSplitPlace, inv_mul_cancel_right]
   rw [hy, genIndex_det_ofAdicCompletionGL_eq_pow hk, ← Subgroup.coe_inv, ← relIndexLattice_def] at h
   exact_mod_cast h.symm
+
+/-- **The lattice index of `ι_w(ϖ ^ z)`**, where `ϖ ^ z` is a scalar matrix of size `n` and `ϖ`
+a uniformizer at a place `w` with `conj w ≠ w`, is `q_w ^ (n |z|)`. -/
+theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
+    {ϖ : (w.adicCompletion E)ˣ} (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1))
+    (z : ℤ) :
+    relIndexLattice (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z))) =
+      w.asIdeal.absNorm ^ (Fintype.card ι * z.natAbs) := by
+  have hϖ_mem : (ϖ : w.adicCompletion E) ∈ w.adicCompletionIntegers E := by
+    rw [mem_adicCompletionIntegers, hϖ, ← WithZero.exp_zero, WithZero.exp_le_exp]
+    norm_num
+  have hint (n : ℕ) (i j : ι) :
+      (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ)) : Matrix ι ι (w.adicCompletion E)) i j ∈
+        w.adicCompletionIntegers E := by
+    rw [zpow_natCast, coe_scalar, Matrix.scalar_apply, Matrix.diagonal_apply,
+      Units.val_pow_eq_pow_val]
+    split_ifs
+    exacts [pow_mem hϖ_mem n, zero_mem _]
+  have hdet (n : ℕ) :
+      Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ))) :
+        w.adicCompletion E) = WithZero.exp (-((Fintype.card ι * n : ℕ) : ℤ)) := by
+    rw [valuation_det_scalar_zpow hϖ, Nat.cast_mul]
+  obtain ⟨n, rfl | rfl⟩ := z.eq_nat_or_neg
+  · rw [Int.natAbs_natCast]
+    exact relIndexLattice_ofSplitPlace hw (hint n) (hdet n)
+  · rw [_root_.zpow_neg, map_inv, map_inv, Int.natAbs_neg, Int.natAbs_natCast]
+    exact relIndexLattice_ofSplitPlace_inv hw (hint n) (hdet n)
 
 end TauCeti.finiteAdelicUnitaryGroup
