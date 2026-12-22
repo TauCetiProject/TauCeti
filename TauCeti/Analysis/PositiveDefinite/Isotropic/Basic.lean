@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.CompletelyMonotone.Composition
-import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
 
 /-!

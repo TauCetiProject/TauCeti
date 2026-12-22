@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PositiveDefinite.Isotropic
+public import TauCeti.Analysis.PositiveDefinite.Isotropic.Basic
 public import TauCeti.Analysis.PositiveDefinite.Wendland.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.PositiveDefinite.Function.Autocorrelation
