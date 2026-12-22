@@ -208,17 +208,6 @@ theorem cocycleInvariantsFunctor_map {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
 
 end Invariants
 
-/-! The inverse of the equivalence `FreeGroup.lift` is the composition with `FreeGroup.of`, by
-definition. So its two inverse laws have the following forms. -/
-
-private theorem lift_comp_of {I G : Type*} [Group G] (x : I → G) :
-    FreeGroup.lift x ∘ FreeGroup.of = x :=
-  FreeGroup.lift.symm_apply_apply x
-
-private theorem lift_hom_comp_of {I G : Type*} [Group G] (f : FreeGroup I →* G) :
-    FreeGroup.lift (f ∘ FreeGroup.of) = f :=
-  FreeGroup.lift.apply_symm_apply f
-
 variable {k : Type u} [CommRing k] {Q : Type v} [Group Q]
 variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
 variable (φ : ∀ R, Q →* MulAut (N.obj R))
@@ -337,7 +326,7 @@ theorem cocycleInvariantsMap_toCocycleInvariants {η : FreeGroup (Fin m) →* Q}
   subst h
   refine Subtype.ext <| funext fun R ↦ funext fun c ↦ ?_
   have e : FreeGroup.lift (c.toSemidirectHom ∘ FreeGroup.of) = c.toSemidirectHom :=
-    lift_hom_comp_of _
+    FreeGroup.lift_hom_comp_of _
   refine (cocycleInvariantsMap_apply_eq N φ hφ f rfl _ c (c.comap f)
     (c.comap_apply f)).trans ?_
   rw [toCocycleInvariants_apply, toCocycleInvariants_apply]
@@ -365,7 +354,7 @@ private theorem ι_eq_of_toCocycleInvariants_eq (μ : FreeGroup (Fin n) →* Γ)
     have e' : (CrossedCocycle.ofFreeGroup (α := (φ R).comp (q.comp μ)) fun i ↦
         (x i).left).toSemidirectHom ∘ FreeGroup.of = x :=
       (congrArg (fun f : FreeGroup (Fin n) →* N.obj R ⋊[φ R] Q ↦ ⇑f ∘ FreeGroup.of)
-        (CrossedCocycle.toSemidirectHom_ofFreeGroup x hx)).trans (lift_comp_of x)
+        (CrossedCocycle.toSemidirectHom_ofFreeGroup x hx)).trans (FreeGroup.lift_comp_of x)
     exact (congrArg (F.val R) e').symm.trans (h.trans (congrArg (F'.val R) e'))
 
 /-- The structure map of the colimit at a homomorphism `μ` from a free group to `Γ`. It sends the
@@ -398,8 +387,22 @@ theorem ιCocycle_cocycleInvariantsMap {μ : FreeGroup (Fin m) →* Γ} {ν : Fr
     ιCocycle_toCocycleInvariants, ι_substitute]
   refine congrArg (fun γ ↦ ι N φ hφ q γ F) <| funext fun i ↦ ?_
   have e : FreeGroup.lift (ν ∘ FreeGroup.of) = ν :=
-    lift_hom_comp_of _
+    FreeGroup.lift_hom_comp_of _
   simp [e, ← h]
+
+/-- The algebra homomorphism that `g : Γ →* Γ'` over `Q` induces sends the structure map at `μ` to
+the structure map at `g ∘ μ`. The two homomorphisms `q ∘ μ` and `q' ∘ g ∘ μ` to `Q` are equal by
+`hg`, and the pullback along the identity compares their algebras of invariant functions. -/
+@[simp]
+theorem map_ιCocycle {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ') (hg : q'.comp g = q)
+    (μ : FreeGroup (Fin n) →* Γ) (F : cocycleInvariants N φ hφ (q.comp μ)) :
+    map N φ hφ g hg (ιCocycle N φ hφ q μ F) =
+      ιCocycle N φ hφ q' (g.comp μ) (cocycleInvariantsMap N φ hφ (MonoidHom.id _)
+        (by rw [MonoidHom.comp_id, ← MonoidHom.comp_assoc, hg]) F) := by
+  obtain ⟨F, rfl⟩ := toCocycleInvariants_surjective N φ hφ (q.comp μ) F
+  rw [cocycleInvariantsMap_toCocycleInvariants, ιCocycle_toCocycleInvariants,
+    ιCocycle_toCocycleInvariants, map_ι, ι_substitute]
+  exact congrArg (fun γ ↦ ι N φ hφ q' γ F) <| funext fun i ↦ by simp
 
 variable {N φ hφ q} in
 /-- Algebra homomorphisms out of the invariant word algebra are equal if their composites with all
@@ -410,7 +413,7 @@ theorem algHom_ext_ιCocycle {B : Type*} [Semiring B] [Algebra k B]
       f.comp (ιCocycle N φ hφ q X.mark) = g.comp (ιCocycle N φ hφ q X.mark)) : f = g :=
   hom_ext fun {n} γ F ↦ by
     have e := DFunLike.congr_fun (h ⟨n, FreeGroup.lift γ⟩) (toCocycleInvariants N φ hφ _ F)
-    have hγ : FreeGroup.lift γ ∘ FreeGroup.of = γ := lift_comp_of γ
+    have hγ : FreeGroup.lift γ ∘ FreeGroup.of = γ := FreeGroup.lift_comp_of γ
     simpa only [AlgHom.comp_apply, ιCocycle_toCocycleInvariants, hγ] using e
 
 section Desc
@@ -437,7 +440,7 @@ private theorem comp_toCocycleInvariants_eq (γ : Fin n → Γ) (t : Fin m → F
   refine congrArg _ <| Subtype.ext <| funext fun R ↦ funext fun c ↦ ?_
   have e : (u.toMonoidHom ∘ FreeGroup.of : Fin m → FreeGroup (Fin n)) = t :=
     -- The morphism `u` is given by the homomorphism `FreeGroup.lift t`.
-    lift_comp_of t
+    FreeGroup.lift_comp_of t
   rw [e]
   exact (substitute_apply N φ hφ t F R _).trans <|
     pull R (c.toSemidirectHom ∘ FreeGroup.of) fun i ↦
@@ -457,7 +460,7 @@ theorem descCocycle_comp_ιCocycle (X : MarkedTuple Γ) :
   obtain ⟨γ, rfl⟩ := FreeGroup.lift.surjective μ
   refine AlgHom.ext fun F ↦ ?_
   obtain ⟨F, rfl⟩ := toCocycleInvariants_surjective N φ hφ _ F
-  have hγ : FreeGroup.lift γ ∘ FreeGroup.of = γ := lift_comp_of γ
+  have hγ : FreeGroup.lift γ ∘ FreeGroup.of = γ := FreeGroup.lift_comp_of γ
   rw [AlgHom.comp_apply, ιCocycle_toCocycleInvariants, hγ]
   exact lift_ι _ (comp_toCocycleInvariants_eq q G hG) γ F
 
