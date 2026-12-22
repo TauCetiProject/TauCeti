@@ -74,9 +74,10 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) (m : Multiset ℕ)
   obtain rfl | ⟨b, hb⟩ := s.eq_empty_or_nonempty
   · obtain rfl : m = 0 := Multiset.eq_zero_of_forall_notMem fun a ha => h0 <|
       Multiset.sum_eq_zero_iff.1 (hm.trans card_empty) a ha ▸ ha
-    have hP (P : Finpartition (∅ : Finset α)) : P.parts = ∅ := parts_eq_empty_iff.2 rfl
+    rw [← bot_eq_empty]
+    have hP (P : Finpartition (⊥ : Finset α)) : P.parts = ∅ := parts_eq_empty_iff.2 rfl
     simp only [hP, empty_val, Multiset.map_zero, filter_true, Multiset.bell_zero]
-    exact Fintype.card_unique (α := Finpartition (⊥ : Finset α))
+    rw [card_univ, Fintype.card_unique]
   obtain ⟨n, hn⟩ : ∃ n, #s = n + 1 := Nat.exists_eq_succ_of_ne_zero (card_ne_zero_of_mem hb)
   have hbell : m.bell = ∑ a ∈ m.toFinset, n.choose (a - 1) * (m.erase a).bell :=
     Nat.bell_eq_sum_erase
