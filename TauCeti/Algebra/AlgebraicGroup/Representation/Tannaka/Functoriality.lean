@@ -12,6 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
+public import TauCeti.CategoryTheory.Monoidal.Whiskering
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -60,6 +62,9 @@ functor gives the identity, and composing functors composes the coordinate maps 
   `TauCeti.Tannaka.tensorAutRestrict_fgPointTensorIso` and
   `TauCeti.Tannaka.mapDomain_bialgHomOfFunctor`: on points it is restriction along `U`.
 * `TauCeti.Tannaka.eq_bialgHomOfFunctor_iff`: its characterization by the coactions.
+* `TauCeti.Tannaka.bialgHomOfFunctor_matrixCoefficient`: its value on matrix coefficients.
+* `TauCeti.Tannaka.bialgHomOfFunctor_congr`: it only depends on `U` and `e` up to natural
+  isomorphism.
 * `TauCeti.Tannaka.fiberIsoCorestrict`: the fibre comparisons as a natural isomorphism from `U`
   to corestriction along `bialgHomOfFunctor U e`.
 * `TauCeti.Tannaka.bialgHomOfFunctor_id` and `TauCeti.Tannaka.bialgHomOfFunctor_comp`: its
@@ -331,14 +336,6 @@ theorem fiberLinearEquiv_comp (M : FGComoduleCat.{u, v, u} R H₁) :
   ext x
   simp [fiberLinearEquiv_apply]
 
-/-- The composite of monoidal fibre comparisons is monoidal. -/
-instance isMonoidal_comp_fiberIso [U₁.LaxMonoidal] [NatTrans.IsMonoidal e₁.hom] [U₂.LaxMonoidal]
-    [NatTrans.IsMonoidal e₂.hom] :
-    NatTrans.IsMonoidal
-      (Functor.associator U₁ U₂ _ ≪≫ Functor.isoWhiskerLeft U₁ e₂ ≪≫ e₁).hom := by
-  rw [Iso.trans_hom, Iso.trans_hom, Functor.isoWhiskerLeft_hom]
-  infer_instance
-
 /-- Restriction along the identity functor is the identity. -/
 @[simp]
 theorem tensorAutRestrict_id :
@@ -548,6 +545,39 @@ noncomputable def fiberIsoCorestrict :
 theorem fiberIsoCorestrict_hom_app_toLinearMap (M : FGComoduleCat.{u, u, u} k H₁) :
     ((fiberIsoCorestrict U e).hom.app M).hom.toLinearMap = (fiberLinearEquiv U e M).toLinearMap :=
   (rfl)
+
+/-- **The value on coefficients.** `bialgHomOfFunctor U e` sends the coefficient of `M` at `m` and
+`φ` to the coefficient of `U M` at the corresponding vector and functional under the fibre
+comparison `e_M : U M ≃ M`. -/
+@[simp]
+theorem bialgHomOfFunctor_matrixCoefficient (M : FGComoduleCat.{u, u, u} k H₁)
+    (φ : Module.Dual k M) (m : M) :
+    bialgHomOfFunctor U e (Comodule.matrixCoefficient (C := H₁) φ m) =
+      Comodule.matrixCoefficient (C := H₂) (φ ∘ₗ (fiberLinearEquiv U e M).toLinearMap)
+        ((fiberLinearEquiv U e M).symm m) := by
+  obtain ⟨x, rfl⟩ := (fiberLinearEquiv U e M).surjective m
+  rw [LinearEquiv.symm_apply_apply]
+  exact ((bialgHomOfFunctor U e).toCoalgHom.matrixCoefficient_corestrict φ _).symm.trans
+    (Comodule.matrixCoefficient_map ((fiberIsoCorestrict U e).hom.app M).hom φ x)
+
+variable {U e} in
+/-- `bialgHomOfFunctor` has the same value on two functors related by a natural transformation
+that is compatible with the fibre comparisons. Such a transformation is automatically a monoidal
+isomorphism, since the forgetful functor is faithful and reflects isomorphisms. -/
+theorem bialgHomOfFunctor_congr {U' : FGComoduleCat.{u, u, u} k H₁ ⥤ FGComoduleCat.{u, u, u} k H₂}
+    [U'.LaxMonoidal] {e' : U' ⋙ forget₂ (FGComoduleCat.{u, u, u} k H₂) (SemimoduleCat.{u} k) ≅
+      forget₂ (FGComoduleCat.{u, u, u} k H₁) (SemimoduleCat.{u} k)} [NatTrans.IsMonoidal e'.hom]
+    (i : U ⟶ U') (h : Functor.whiskerRight i (forget₂ _ (SemimoduleCat.{u} k)) ≫ e'.hom = e.hom) :
+    bialgHomOfFunctor U e = bialgHomOfFunctor U' e' := by
+  refine ((eq_bialgHomOfFunctor_iff U e _).2 fun M x => ?_).symm
+  have hM : (fiberLinearEquiv U' e' M).toLinearMap ∘ₗ (i.app M).hom.toLinearMap =
+      (fiberLinearEquiv U e M).toLinearMap :=
+    congrArg SemimoduleCat.Hom.hom (NatTrans.congr_app h M)
+  have hx := LinearMap.congr_fun hM x
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap] at hx
+  rw [← hM, LinearMap.rTensor_comp, LinearMap.comp_apply, ← hx,
+    ← rTensor_coact_fiberLinearEquiv U' e' M]
+  exact congrArg _ (LinearMap.congr_fun (i.app M).hom.map_coact x)
 
 /-- Restriction along the identity functor is the identity map of points. -/
 @[simp]
