@@ -189,7 +189,8 @@ include htrans
 scheme-theoretic stabilizer is proper exactly when it is one of the four flag varieties of
 `GL₃`: the point, or it is equivariantly isomorphic to the projective plane of lines in `k³`,
 to the projective plane of planes in `k³`, or to the scheme of full flags in `k³`. These three
-models carry the quotient actions of `GL₃/P_{1}`, `GL₃/P_{0}` and `GL₃/B`.
+models carry the quotient actions of `GL₃/P_{1}`, `GL₃/P_{0}` and `GL₃/B`, where `{1} = {0}ᶜ` and
+`{0} = {1}ᶜ` are the labels of `fppfHomogeneousQuotientStandardWeightIsoGrassmannian`.
 
 The four cases exclude each other: they are the cases where the type of the stabilizer is
 `{0, 1}`, `{1}`, `{0}` and `∅` (`isIso_hom_iff_parabolicType_stabilizerHopfIdeal_eq_univ`,
@@ -201,13 +202,15 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme
     IsProper (X ↘ Spec (CommRingCat.of k)) ↔
       IsIso (X ↘ Spec (CommRingCat.of k)) ∨
       (let := CommHopfAlgCat.representedQuotientModObj _ _
-          (fppfHomogeneousQuotientStandardWeightSingletonOneIsoGrassmannian k)
+          (fppfHomogeneousQuotientStandardWeightIsoGrassmannian k (0 : Fin 2))
         ∃ e : X.asOver (Spec (CommRingCat.of k)) ≅
             Over.mk (Module.Grassmannian.toSpec k (Fin 3 → k) 2),
           IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k 3))).asOver
             (Spec (CommRingCat.of k))) e.hom) ∨
+      -- The label is written `⟨1, _⟩` so that the rank `2 - 1` reduces to `1` during instance
+      -- resolution for the transported action.
       (let := CommHopfAlgCat.representedQuotientModObj _ _
-          (fppfHomogeneousQuotientStandardWeightSingletonZeroIsoGrassmannian k)
+          (fppfHomogeneousQuotientStandardWeightIsoGrassmannian k ⟨1, Nat.one_lt_two⟩)
         ∃ e : X.asOver (Spec (CommRingCat.of k)) ≅
             Over.mk (Module.Grassmannian.toSpec k (Fin 3 → k) 1),
           IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k 3))).asOver
@@ -228,9 +231,10 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme
   refine Iff.trans ?_ (or_congr
     (CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_iff_isIso_hom _ x htrans)
     (or_congr (CommHopfAlgCat.exists_iso_isModHom_iff_exists_conjugate_eq_stabilizerHopfIdeal
-        _ x htrans (fppfHomogeneousQuotientStandardWeightSingletonOneIsoGrassmannian k)).symm
+        _ x htrans (fppfHomogeneousQuotientStandardWeightIsoGrassmannian k (0 : Fin 2))).symm
       (or_congr (CommHopfAlgCat.exists_iso_isModHom_iff_exists_conjugate_eq_stabilizerHopfIdeal
-          _ x htrans (fppfHomogeneousQuotientStandardWeightSingletonZeroIsoGrassmannian k)).symm
+          _ x htrans
+          (fppfHomogeneousQuotientStandardWeightIsoGrassmannian k ⟨1, Nat.one_lt_two⟩)).symm
         (CommHopfAlgCat.exists_iso_isModHom_iff_exists_conjugate_eq_stabilizerHopfIdeal
           _ x htrans (fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme k 2)).symm)))
   have hbot (g : WithConv (coordinateHopfAlgebra k 3 →ₐ[k] k)) :
@@ -239,7 +243,7 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme
     rw [weightParabolicDefiningHopfIdeal_standardWeight_univ, HopfIdeal.conjugate_bot]
   constructor
   · rintro ⟨J, g, hg⟩
-    have hJ : ∀ J : Finset (Fin 2), J = Finset.univ ∨ J = {1} ∨ J = {0} ∨ J = ∅ := by decide
+    have hJ : ∀ J : Finset (Fin 2), J = Finset.univ ∨ J = {0}ᶜ ∨ J = {1}ᶜ ∨ J = ∅ := by decide
     rcases hJ J with rfl | rfl | rfl | rfl
     · exact Or.inl (hg ▸ hbot g)
     · exact Or.inr (Or.inl ⟨g, hg⟩)
@@ -259,13 +263,13 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme_of_
     IsProper (X ↘ Spec (CommRingCat.of k)) ↔
       IsIso (X ↘ Spec (CommRingCat.of k)) ∨
       (let := CommHopfAlgCat.representedQuotientModObj _ _
-          (fppfHomogeneousQuotientStandardWeightSingletonOneIsoGrassmannian k)
+          (fppfHomogeneousQuotientStandardWeightIsoGrassmannian k (0 : Fin 2))
         ∃ e : X.asOver (Spec (CommRingCat.of k)) ≅
             Over.mk (Module.Grassmannian.toSpec k (Fin 3 → k) 2),
           IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k 3))).asOver
             (Spec (CommRingCat.of k))) e.hom) ∨
       (let := CommHopfAlgCat.representedQuotientModObj _ _
-          (fppfHomogeneousQuotientStandardWeightSingletonZeroIsoGrassmannian k)
+          (fppfHomogeneousQuotientStandardWeightIsoGrassmannian k ⟨1, Nat.one_lt_two⟩)
         ∃ e : X.asOver (Spec (CommRingCat.of k)) ≅
             Over.mk (Module.Grassmannian.toSpec k (Fin 3 → k) 1),
           IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k 3))).asOver

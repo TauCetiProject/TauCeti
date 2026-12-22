@@ -75,9 +75,6 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   scheme.**
 * `fppfHomogeneousQuotientStandardWeightIsoGrassmannian`: `GL_(n+1)/P_({a}ᶜ)` is the Grassmannian
   of quotients of rank `n - a`.
-* `fppfHomogeneousQuotientStandardWeightSingletonOneIsoGrassmannian` and
-  `fppfHomogeneousQuotientStandardWeightSingletonZeroIsoGrassmannian`: the two maximal proper
-  standard parabolic quotients of `GL₃` are the Grassmannians of lines and of planes in `R³`.
 
 ## References
 
@@ -507,71 +504,28 @@ variable {n : ℕ} in
 /-- **`GL_(n+1)/P_({a}ᶜ)` is a Grassmannian.** The maximal standard parabolic `P_({a}ᶜ)`, whose
 Levi label omits only the simple reflection `a`, is the stabilizer of the coordinate subspace
 spanned by `e₀, …, e_a`. So `GL_(n+1)/P_({a}ᶜ)` is the Grassmannian of quotients of `R^(n+1)` of
-rank `#(Iic a)ᶜ = n - a`, that is, of the direct summands of rank `a + 1`. -/
+rank `n - a`, that is, of the direct summands of rank `a + 1`. -/
 noncomputable def fppfHomogeneousQuotientStandardWeightIsoGrassmannian (a : Fin n) :
     CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra R (n + 1))
         (weightParabolicDefiningHopfIdeal R (standardWeight ({a}ᶜ : Finset (Fin n)))) ≅
-      CommAlgCat.pointsSheaf
-        (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) (Finset.Iic a.castSucc)ᶜ.card)) :=
-  fppfHomogeneousQuotientIsoGrassmannian R _ _ (standardWeight_compl_singleton_lt_iff a)
+      CommAlgCat.pointsSheaf (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) (n - a))) :=
+  fppfHomogeneousQuotientIsoGrassmannian R _ _ (standardWeight_compl_singleton_lt_iff a) ≪≫
+    eqToIso (congrArg (fun r ↦ CommAlgCat.pointsSheaf
+        (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) r)))
+      (by simp [Finset.card_compl, Fin.card_Iic]))
 
-/-- The label `{1}` of `GL₃` separates the first coordinate from the other two. -/
-private theorem standardWeight_singleton_one_lt_iff (i j : Fin 3) :
-    standardWeight ({1} : Finset (Fin 2)) i < standardWeight ({1} : Finset (Fin 2)) j ↔
-      i ∉ ({0} : Finset (Fin 3)) ∧ j ∈ ({0} : Finset (Fin 3)) := by
-  rw [standardWeight_lt_iff]
-  revert i j
-  decide
-
-/-- The label `{0}` of `GL₃` separates the first two coordinates from the last. -/
-private theorem standardWeight_singleton_zero_lt_iff (i j : Fin 3) :
-    standardWeight ({0} : Finset (Fin 2)) i < standardWeight ({0} : Finset (Fin 2)) j ↔
-      i ∉ ({0, 1} : Finset (Fin 3)) ∧ j ∈ ({0, 1} : Finset (Fin 3)) := by
-  rw [standardWeight_lt_iff]
-  revert i j
-  decide
-
-/-- **`GL₃/P_{1}` is the projective plane of lines.** The standard parabolic of the label `{1}`
-is the stabilizer of the line spanned by `e₀`, so `GL₃/P_{1}` is the Grassmannian of quotients of
-rank `2` of `R³`, that is, of the lines in `R³`. -/
-noncomputable def fppfHomogeneousQuotientStandardWeightSingletonOneIsoGrassmannian :
-    CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra R 3)
-        (weightParabolicDefiningHopfIdeal R (standardWeight ({1} : Finset (Fin 2)))) ≅
-      CommAlgCat.pointsSheaf (Over.mk (Grassmannian.toSpec R (Fin 3 → R) 2)) :=
-  -- The quotient rank `#{0}ᶜ` of the general statement evaluates to `2` by `rfl`.
-  fppfHomogeneousQuotientIsoGrassmannian R {0} _ standardWeight_singleton_one_lt_iff
-
-/-- The isomorphism `GL₃/P_{1} ≅ Gr(2, R³)` restricts to the orbit map `g ↦ g · R e₀` along the
-quotient projection. -/
-@[reassoc (attr := simp)]
-theorem fppfHomogeneousQuotientProjection_comp_standardWeightSingletonOneIsoGrassmannian_hom :
-    CommHopfAlgCat.fppfHomogeneousQuotientProjection (coordinateHopfAlgebra R 3)
-        (weightParabolicDefiningHopfIdeal R (standardWeight ({1} : Finset (Fin 2)))) ≫
-      (fppfHomogeneousQuotientStandardWeightSingletonOneIsoGrassmannian R).hom.hom =
-        grassmannianOrbitPoints R {0} :=
-  fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientToGrassmannian R {0} _
-    standardWeight_singleton_one_lt_iff
-
-/-- **`GL₃/P_{0}` is the projective plane of planes.** The standard parabolic of the label `{0}`
-is the stabilizer of the plane spanned by `e₀` and `e₁`, so `GL₃/P_{0}` is the Grassmannian of
-quotients of rank `1` of `R³`, that is, of the planes in `R³`. -/
-noncomputable def fppfHomogeneousQuotientStandardWeightSingletonZeroIsoGrassmannian :
-    CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra R 3)
-        (weightParabolicDefiningHopfIdeal R (standardWeight ({0} : Finset (Fin 2)))) ≅
-      CommAlgCat.pointsSheaf (Over.mk (Grassmannian.toSpec R (Fin 3 → R) 1)) :=
-  -- The quotient rank `#{0, 1}ᶜ` of the general statement evaluates to `1` by `rfl`.
-  fppfHomogeneousQuotientIsoGrassmannian R {0, 1} _ standardWeight_singleton_zero_lt_iff
-
-/-- The isomorphism `GL₃/P_{0} ≅ Gr(1, R³)` restricts to the orbit map `g ↦ g · (R e₀ + R e₁)`
-along the quotient projection. -/
-@[reassoc (attr := simp)]
-theorem fppfHomogeneousQuotientProjection_comp_standardWeightSingletonZeroIsoGrassmannian_hom :
-    CommHopfAlgCat.fppfHomogeneousQuotientProjection (coordinateHopfAlgebra R 3)
-        (weightParabolicDefiningHopfIdeal R (standardWeight ({0} : Finset (Fin 2)))) ≫
-      (fppfHomogeneousQuotientStandardWeightSingletonZeroIsoGrassmannian R).hom.hom =
-        grassmannianOrbitPoints R {0, 1} :=
-  fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientToGrassmannian R {0, 1} _
-    standardWeight_singleton_zero_lt_iff
+variable {n : ℕ} in
+/-- The isomorphism `GL_(n+1)/P_({a}ᶜ) ≅ Gr(n - a, R^(n+1))` is the orbit map of the coordinate
+subspace spanned by `e₀, …, e_a`, followed by the identification of its quotient rank
+`#(Iic a)ᶜ` with `n - a`. -/
+@[simp]
+theorem fppfHomogeneousQuotientStandardWeightIsoGrassmannian_hom (a : Fin n) :
+    (fppfHomogeneousQuotientStandardWeightIsoGrassmannian R a).hom =
+      fppfHomogeneousQuotientToGrassmannian R _ _ (standardWeight_compl_singleton_lt_iff a) ≫
+        eqToHom (congrArg (fun r ↦ CommAlgCat.pointsSheaf
+            (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) r)))
+          (by simp [Finset.card_compl, Fin.card_Iic])) :=
+  (rfl)
 
 end Quotient
 
