@@ -24,7 +24,7 @@ The coefficient ring is any commutative ring, and the parameters need not be hom
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
-  Proposition 2.16.
+  Proposition 2.16 (freeness) and Corollary 2.17 (restriction preserves projectivity).
 * R. Rouquier, *2-Kac–Moody algebras*, Proposition 3.12.
 -/
 
@@ -42,7 +42,8 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n m : ℕ}
 
 /-- **Restriction along concatenation preserves projectivity.** A projective
-`Rₙ₊ₘ`-module is projective over `Rₙ ⊗ Rₘ` acting through `ι`. -/
+`Rₙ₊ₘ`-module is projective over `Rₙ ⊗ Rₘ` acting through `ι`. This is the ungraded,
+all-content counterpart of Khovanov–Lauda I, Corollary 2.17. -/
 theorem projective_restrictScalars_concat (M : Type*) [AddCommMonoid M]
     [Module (QuiverHeckeAlgebra P (n + m)) M] [Module.Projective (QuiverHeckeAlgebra P (n + m)) M] :
     letI := Module.compHom M (concat P n m).toRingHom

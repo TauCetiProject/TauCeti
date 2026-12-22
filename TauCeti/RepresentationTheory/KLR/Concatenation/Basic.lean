@@ -504,80 +504,29 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : QuiverHeckeAlgebra P n)
   rw [concat_tmul]
   simp
 
-/-- Horizontal reflection of a concatenated pure tensor reflects each tensor factor. It is a
-`simp↓` lemma so that it fires before `concat_tmul` expands the concatenation into block
-products. -/
-@[simp↓]
-theorem unop_reverseOpEquiv_concat_tmul {n m : ℕ} (z : QuiverHeckeAlgebra P n)
-    (w : QuiverHeckeAlgebra P m) :
-    MulOpposite.unop (reverseOpEquiv P (n + m) (concat P n m (z ⊗ₜ[k] w))) =
-      concat P n m (MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ[k]
-        MulOpposite.unop (reverseOpEquiv P m w)) := by
-  rw [concat_tmul, concat_tmul, map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap,
-    unop_reverseOpEquiv_blockMap]
+/-- Horizontal reflection commutes with concatenation as an identity of algebra maps. -/
+theorem reverseOpEquiv_comp_concat {n m : ℕ} :
+    (reverseOpEquiv P (n + m)).toAlgHom.comp (concat P n m) =
+      (AlgHom.op (concat P n m)).comp (tensorReverseOpEquiv P n m).toAlgHom := by
+  apply Algebra.TensorProduct.ext'
+  intro z w
+  apply MulOpposite.unop_injective
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.op_apply_apply,
+    tensorReverseOpEquiv_tmul, MulOpposite.unop_op, concat_tmul,
+    map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap]
   exact (commute_blockMap (P := P) (a := 0) (b := n) (n := n) (n' := m) (m := n + m) (by omega)
     (by omega) (by omega) _ _).eq.symm
 
-variable (P) in
-/-- Horizontal reflection `x ⊗ x′ ↦ ω(x) ⊗ ω(x′)` of both tensor factors, as a `k`-linear
-equivalence of `Rₙ ⊗ Rₘ`. -/
-def tensorReverse (n m : ℕ) :
-    QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m ≃ₗ[k]
-      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m :=
-  TensorProduct.congr
-    ((reverseOpEquiv P n).toLinearEquiv.trans (MulOpposite.opLinearEquiv k).symm)
-    ((reverseOpEquiv P m).toLinearEquiv.trans (MulOpposite.opLinearEquiv k).symm)
-
-@[simp]
-theorem tensorReverse_tmul {n m : ℕ} (z : QuiverHeckeAlgebra P n) (w : QuiverHeckeAlgebra P m) :
-    tensorReverse P n m (z ⊗ₜ[k] w) =
-      MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ[k] MulOpposite.unop (reverseOpEquiv P m w) := by
-  simp [tensorReverse]
-
-/-- Horizontal reflection of both tensor factors preserves the unit. -/
-@[simp]
-theorem tensorReverse_one {n m : ℕ} : tensorReverse P n m 1 = 1 := by
-  simp [Algebra.TensorProduct.one_def]
-
-/-- Horizontal reflection of both tensor factors reverses multiplication. -/
-@[simp]
-theorem tensorReverse_mul {n m : ℕ}
-    (x y : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
-    tensorReverse P n m (x * y) = tensorReverse P n m y * tensorReverse P n m x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul z w =>
-    induction y using TensorProduct.inductionOn with
-    | tmul z' w' => simp [Algebra.TensorProduct.tmul_mul_tmul, MulOpposite.unop_mul]
-    | add y y' hy hy' => simp [mul_add, add_mul, hy, hy']
-  | add x x' hx hx' => simp [add_mul, mul_add, hx, hx']
-
-/-- Reflecting both tensor factors twice is the identity. -/
-@[simp]
-theorem tensorReverse_tensorReverse {n m : ℕ}
-    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
-    tensorReverse P n m (tensorReverse P n m x) = x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul z w => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-/-- Horizontal reflection of both tensor factors is its own inverse. -/
-@[simp]
-theorem tensorReverse_symm {n m : ℕ} :
-    (tensorReverse P n m).symm = tensorReverse P n m := by
-  apply LinearEquiv.ext
-  intro x
-  apply (tensorReverse P n m).injective
-  simp
-
-/-- Horizontal reflection of a concatenation is the concatenation of the reflected tensor. -/
-@[simp]
+/-- Horizontal reflection of a concatenation is the concatenation of the reflected tensor.
+It fires before simplification expands concatenation on pure tensors. -/
+@[simp↓]
 theorem unop_reverseOpEquiv_concat {n m : ℕ}
     (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
     MulOpposite.unop (reverseOpEquiv P (n + m) (concat P n m x)) =
       concat P n m (tensorReverse P n m x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul z w => rw [tensorReverse_tmul, unop_reverseOpEquiv_concat_tmul]
-  | add x x' hx hx' => rw [map_add, map_add, MulOpposite.unop_add, hx, hx', map_add, map_add]
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.op_apply_apply,
+    ← tensorReverse_apply, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (AlgHom.congr_fun (reverseOpEquiv_comp_concat (P := P)) x)
 
 /-- Horizontal reflection preserves the image of concatenation. -/
 theorem unop_reverseOpEquiv_mem_range_concat {n m : ℕ} {c : QuiverHeckeAlgebra P (n + m)}

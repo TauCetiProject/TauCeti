@@ -222,7 +222,10 @@ def concatShuffleEquiv (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1))
       (permCoxeterSystem (n + m)).wordProd (ω u) = u) :
     ({u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
       QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) ≃ₗ[k] QuiverHeckeAlgebra P (n + m) :=
-  LinearEquiv.ofBijective (concatShuffleMap P ω) (concatShuffleMap_bijective ω hω hprod)
+  (LinearEquiv.piCongrRight fun _ ↦ tensorReverse P n m).trans
+    ((shuffleConcatEquiv P ω hω hprod).trans
+      ((reverseOpEquiv P (n + m)).toLinearEquiv.trans
+        (MulOpposite.opLinearEquiv k).symm))
 
 @[simp]
 theorem concatShuffleEquiv_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
@@ -232,8 +235,9 @@ theorem concatShuffleEquiv_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n
       (permCoxeterSystem (n + m)).wordProd (ω u) = u)
     (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
       QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
-    concatShuffleEquiv P ω hω hprod x = concatShuffleMap P ω x :=
-  LinearEquiv.ofBijective_apply _ _
+    concatShuffleEquiv P ω hω hprod x = concatShuffleMap P ω x := by
+  apply MulOpposite.unop_injective.comp (reverseOpEquiv P (n + m)).injective
+  simp [concatShuffleEquiv]
 
 /-- The coordinates of `ι(c) z` over the reversed shuffle crossings are those of `z` multiplied
 on the left by `c`. It is a `simp↓` lemma so that it fires before `concat_tmul` rewrites `ι(c)`
@@ -317,9 +321,8 @@ def concatShuffleBasis (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1))
   Module.Basis.ofEquivFun
     { (concatShuffleEquiv P ω hω hprod).symm with
       map_smul' := fun c z ↦ by
-        rw [RingHom.toModule_smul, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.id_apply,
-          LinearEquiv.toFun_eq_coe, concatShuffleEquiv_symm_concat_mul, Pi.smul_def]
-        simp only [smul_eq_mul] }
+        ext u
+        simp [RingHom.toModule_smul] }
 
 /-- The shuffle basis coordinates are the inverse shuffle equivalence. -/
 @[simp]

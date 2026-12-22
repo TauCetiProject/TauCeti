@@ -249,12 +249,15 @@ open scoped Classical in
 variable (P) in
 /-- The `k`-linear map `x ↦ ∑_u ι(x_u) ψ_((ω u)ʳᵉᵛ)`, for a choice of words `ω u` of the
 `(n, m)`-shuffles `u`, the minimal left coset representatives of `Sₙ × Sₘ` in `Sₙ₊ₘ`. It is
-left linear over `Rₙ ⊗ Rₘ` acting through `ι` (`concat_mul_concatShuffleMap`). -/
+left linear over `Rₙ ⊗ Rₘ` acting through `ι` (`concat_mul_concatShuffleMap`). The construction
+transports `shuffleConcatMap` through horizontal reflection. -/
 def concatShuffleMap (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1))) :
     ({u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
       QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) →ₗ[k] QuiverHeckeAlgebra P (n + m) :=
-  LinearMap.lsum k _ k fun u ↦
-    LinearMap.mulRight k ((ω u).map psi).reverse.prod ∘ₗ (concat P n m).toLinearMap
+  ((reverseOpEquiv P (n + m)).toLinearEquiv.trans
+      (MulOpposite.opLinearEquiv k).symm).toLinearMap ∘ₗ
+    shuffleConcatMap P ω ∘ₗ
+      (LinearEquiv.piCongrRight fun _ ↦ tensorReverse P n m).toLinearMap
 
 open scoped Classical in
 @[simp]
@@ -264,32 +267,11 @@ theorem concatShuffleMap_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n +
     concatShuffleMap P ω x =
       ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
         concat P n m (x u) * ((ω u).map psi).reverse.prod := by
-  simp [concatShuffleMap]
-
-open scoped Classical in
-/-- `concatShuffleMap` sends the family that is `x` at the shuffle `u` and zero elsewhere to
-`ι(x) ψ_((ω u)ʳᵉᵛ)`. It is a `simp↓` lemma so that it fires before `concatShuffleMap_apply`
-expands the map into a sum. -/
-@[simp↓]
-theorem concatShuffleMap_single (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
-    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
-    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
-    concatShuffleMap P ω (Pi.single u x) = concat P n m x * ((ω u).map psi).reverse.prod := by
-  rw [concatShuffleMap, LinearMap.lsum_piSingle, LinearMap.comp_apply, LinearMap.mulRight_apply,
-    AlgHom.toLinearMap_apply]
-
-/-- `concatShuffleMap` is left linear over `Rₙ ⊗ Rₘ`, acting on `Rₙ₊ₘ` through
-concatenation. -/
-theorem concat_mul_concatShuffleMap (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
-    (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m)
-    (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
-      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
-    concatShuffleMap P ω (fun u ↦ c * x u) = concat P n m c * concatShuffleMap P ω x := by
-  classical
-  simp only [concatShuffleMap_apply, map_mul, Finset.mul_sum, mul_assoc]
+  simp [concatShuffleMap, shuffleConcatMap_apply, MulOpposite.unop_mul]
 
 /-- Horizontal reflection turns the left shuffle map into the right one, applied to the
 reflected coordinates. -/
+@[simp↓]
 theorem unop_reverseOpEquiv_concatShuffleMap
     (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
@@ -300,6 +282,87 @@ theorem unop_reverseOpEquiv_concatShuffleMap
   simp only [concatShuffleMap_apply, shuffleConcatMap_apply, ← unop_reverseOpEquiv_psi_prod,
     map_sum, Finset.unop_sum, map_mul, MulOpposite.unop_mul, reverseOpEquiv_unop_reverseOpEquiv,
     MulOpposite.unop_op, unop_reverseOpEquiv_concat]
+
+open scoped Classical in
+/-- `concatShuffleMap` sends the family that is `x` at the shuffle `u` and zero elsewhere to
+`ι(x) ψ_((ω u)ʳᵉᵛ)`. It is a `simp↓` lemma so that it fires before `concatShuffleMap_apply`
+expands the map into a sum. -/
+@[simp↓]
+theorem concatShuffleMap_single (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    concatShuffleMap P ω (Pi.single u x) = concat P n m x * ((ω u).map psi).reverse.prod := by
+  apply MulOpposite.unop_injective.comp (reverseOpEquiv P (n + m)).injective
+  simp only [Function.comp_apply, unop_reverseOpEquiv_concatShuffleMap,
+    ← unop_reverseOpEquiv_psi_prod, map_mul, MulOpposite.unop_mul,
+    reverseOpEquiv_unop_reverseOpEquiv, MulOpposite.unop_op, unop_reverseOpEquiv_concat]
+  rw [← shuffleConcatMap_single ω u]
+  congr 1
+  ext v
+  exact LinearMap.apply_single (fun _ ↦ (tensorReverse P n m).toLinearMap) u v x
+
+/-- `concatShuffleMap` is left linear over `Rₙ ⊗ Rₘ`, acting on `Rₙ₊ₘ` through
+concatenation. -/
+theorem concat_mul_concatShuffleMap (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m)
+    (x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    concatShuffleMap P ω (fun u ↦ c * x u) = concat P n m c * concatShuffleMap P ω x := by
+  apply MulOpposite.unop_injective.comp (reverseOpEquiv P (n + m)).injective
+  simp only [Function.comp_apply, unop_reverseOpEquiv_concatShuffleMap, map_mul,
+    MulOpposite.unop_mul, unop_reverseOpEquiv_concat, tensorReverse_mul,
+    shuffleConcatMap_mul_concat]
+
+/-- For any choice of reduced expressions of the shuffles, the left shuffle map is
+surjective. This transports right generation through horizontal reflection. -/
+theorem concatShuffleMap_surjective (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u) :
+    Function.Surjective (concatShuffleMap P ω) := by
+  intro z
+  obtain ⟨x, hx⟩ := shuffleConcatMap_surjective (P := P) ω hω hprod
+    (MulOpposite.unop (reverseOpEquiv P (n + m) z))
+  refine ⟨fun u ↦ tensorReverse P n m (x u), ?_⟩
+  apply MulOpposite.unop_injective.comp (reverseOpEquiv P (n + m)).injective
+  simpa only [Function.comp_apply, unop_reverseOpEquiv_concatShuffleMap,
+    tensorReverse_tensorReverse] using hx
+
+open scoped Classical in
+/-- **`Rₙ₊ₘ` is generated as a left module over `Rₙ ⊗ Rₘ` by the shuffle crossings.** For any
+choice of reduced expressions `ω u` of the `(n, m)`-shuffles `u`, every element of `Rₙ₊ₘ` is a sum
+`∑_u ι(x_u) ψ_((ω u)ʳᵉᵛ)` with `x_u ∈ Rₙ ⊗ Rₘ`. -/
+theorem exists_sum_concat_mul_psi_eq (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+    (z : QuiverHeckeAlgebra P (n + m)) :
+    ∃ x : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u} →
+        QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m,
+      ∑ u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u},
+        concat P n m (x u) * ((ω u).map psi).reverse.prod = z := by
+  obtain ⟨x, hx⟩ := concatShuffleMap_surjective (P := P) ω hω hprod z
+  exact ⟨x, by rwa [concatShuffleMap_apply] at hx⟩
+
+/-- Reversed shuffle crossings, multiplied on the left by the concatenation image, span the
+whole algebra. -/
+theorem span_concat_mul_psi_eq_top
+    (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u) :
+    Submodule.span k {z : QuiverHeckeAlgebra P (n + m) |
+      ∃ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u ∧
+        ∃ x, concat P n m x * ((ω u).map psi).reverse.prod = z} = ⊤ := by
+  classical
+  apply eq_top_iff.mpr
+  intro z _
+  obtain ⟨x, hx⟩ := exists_sum_concat_mul_psi_eq (P := P) ω hω hprod z
+  rw [← hx]
+  exact Submodule.sum_mem _ fun u _ ↦ Submodule.subset_span ⟨u, u.property, x u, rfl⟩
 
 end QuiverHeckeAlgebra
 
