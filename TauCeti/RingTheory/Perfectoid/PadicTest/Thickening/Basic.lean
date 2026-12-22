@@ -288,18 +288,12 @@ theorem eq_thickeningStructureMap_comp [Algebra.FormallyUnramified ℤ k]
 
 variable [Perfectoid.IsIntegralPerfectoid p R] {ξ τ : WittVector p (PreTilt R p)}
 
-/-- The image in `W(S♭)` of a generator of `ker θ_R` generates `ker θ_S`. -/
-theorem ker_fontaineTheta_prodRing_eq_span (hker : RingHom.ker (fontaineTheta R p) = span {ξ}) :
-    RingHom.ker (fontaineTheta c.ProdRing p) =
-      span {WittVector.map (PreTilt.map p c.structureMap) ξ} :=
-  WittVector.ker_fontaineTheta_eq_span_map c.structureMap hker
-
 /-- The image in `W(S♭)` of a generator of `ker θ_R` is a non-zero-divisor of `W(S♭)`. -/
 theorem isRegular_map_structureMap (hker : RingHom.ker (fontaineTheta R p) = span {ξ}) :
     IsRegular (WittVector.map (PreTilt.map p c.structureMap) ξ) :=
   isRegular_iff_mem_nonZeroDivisors.mpr
     (Perfectoid.IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span
-      (c.ker_fontaineTheta_prodRing_eq_span hker))
+      (WittVector.ker_fontaineTheta_eq_span_map c.structureMap hker))
 
 /-- The thickening `B_S` as a square-zero extension `0 → T →ι B_S → T → 0`, where `ι` sends
 `θ[1/p](x)` to the class of `ξτx`, for `ξ` a generator of `ker θ_R` and `τ` with `θ_R(τ)` a unit
@@ -310,7 +304,8 @@ def thickeningSquareZero (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
     SquareZeroExtension ℤ c.GenericRing c.GenericRing :=
   fontaineThickeningSquareZero c.ProdRing p
     Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
-    (c.ker_fontaineTheta_prodRing_eq_span hker) (c.isRegular_map_structureMap hker)
+    (WittVector.ker_fontaineTheta_eq_span_map c.structureMap hker)
+    (c.isRegular_map_structureMap hker)
     (isUnit_algebraMap_fontaineTheta_map p c.structureMap hτ)
 
 /-- The projection of `thickeningSquareZero` is `thickeningProj`. -/
@@ -384,8 +379,8 @@ theorem mul_thickeningι (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
 theorem thickeningι_mul_thickeningι (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
     (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ)))
     (s t : c.GenericRing) :
-    c.thickeningι hker hτ s * c.thickeningι hker hτ t = 0 := by
-  rw [mul_thickeningι, thickeningProj_thickeningι, zero_mul, map_zero]
+    c.thickeningι hker hτ s * c.thickeningι hker hτ t = 0 :=
+  (c.thickeningSquareZero hker hτ).ι_mul_ι s t
 
 variable {c} in
 /-- **Naturality of `ι`.** Maps of thickenings carry the inclusion `ι : T → B_S` to that of the
@@ -406,7 +401,8 @@ theorem thickeningMap_thickeningι (hker : RingHom.ker (fontaineTheta R p) = spa
   have h := fontaineThickeningMap_ι p f.toRingHom
     Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
     Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
-    (c.ker_fontaineTheta_prodRing_eq_span hker) (d.ker_fontaineTheta_prodRing_eq_span hker)
+    (WittVector.ker_fontaineTheta_eq_span_map c.structureMap hker)
+    (WittVector.ker_fontaineTheta_eq_span_map d.structureMap hker)
     (c.isRegular_map_structureMap hker) (d.isRegular_map_structureMap hker)
     (isUnit_algebraMap_fontaineTheta_map p c.structureMap hτ)
     (isUnit_algebraMap_fontaineTheta_map p d.structureMap hτ) hμ t

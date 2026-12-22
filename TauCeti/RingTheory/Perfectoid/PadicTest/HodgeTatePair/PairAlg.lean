@@ -28,10 +28,9 @@ map `(f, (φ₀, φ₁))` acts by `(b, (s, m)) ↦ (f(b) + ι(φ₀ m), (f(s), �
 
 ## Main definitions
 
-* `TauCeti.PadicTest.HodgeTatePair.SqZeroRing`, `TauCeti.PadicTest.HodgeTatePair.sqZeroMap`: the
-  trivial square-zero extension `T ⊕ M` and the map `(s, m) ↦ (f(s), φ₁ m)` of a map of pairs,
-  the ring map underlying `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`.
-* `TauCeti.PadicTest.HodgeTatePair.pairRing`: the ring `B_{S,M} = B_S ×_T (T ⊕ M)`.
+* `TauCeti.PadicTest.HodgeTatePair.pairRing`: the ring `B_{S,M} = B_S ×_T (T ⊕ M)`, with
+  `T ⊕ M = TauCeti.PadicTest.HodgeTatePair.SqZeroRing` and its maps
+  `TauCeti.PadicTest.HodgeTatePair.sqZeroMap` from `HodgeTateMap.lean`.
 * `TauCeti.PadicTest.HodgeTatePair.pairRingMap`: the map `B_{S,M} → B_{S',M'}` of a map of pairs.
 * `TauCeti.PadicTest.HodgeTatePair.pairRingAlgebraMap`: the `k`-algebra structure of `B_{S,M}`.
 * `TauCeti.PadicTest.HodgeTatePair.pairAlg`: `(S, M) ↦ B_{S,M}` as a functor to `k`-algebras.
@@ -44,8 +43,6 @@ map `(f, (φ₀, φ₁))` acts by `(b, (s, m)) ↦ (f(b) + ι(φ₀ m), (f(s), �
   `TauCeti.PadicTest.HodgeTatePair.pairRingMap_apply_val_snd`: the action of a map of pairs.
 * `TauCeti.PadicTest.HodgeTatePair.pairRingMap_id`,
   `TauCeti.PadicTest.HodgeTatePair.pairRingMap_comp`: functoriality.
-* `TauCeti.PadicTest.HodgeTatePair.sqZeroMap_eq_sqZeroExt_map`: `sqZeroMap` is the map of
-  `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`, so that `pairAlgToSqZero` is natural.
 * `TauCeti.PadicTest.HodgeTatePair.pairRingToGeneric_surjective`,
   `TauCeti.PadicTest.HodgeTatePair.ker_pairRingToGeneric_sq_eq_bot`: `B_{S,M} → T` is onto with
   kernel of square zero.
@@ -82,62 +79,6 @@ namespace TauCeti.PadicTest.HodgeTatePair
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 
 /-! ### The rings `B_{S,M}` -/
-
-/-- The trivial square-zero extension `T ⊕ M` of a Hodge–Tate pair, with `M` indexed by
-`ULift (Fin r)` as in `toHodgePair`. -/
-abbrev SqZeroRing (P : HodgeTatePair p R) : Type u :=
-  TrivSqZeroExt P.GenericRing (ULift.{u} (Fin P.rank) → P.GenericRing)
-
-/-- The map `T ⊕ M → T' ⊕ M'`, `(s, m) ↦ (f(s), φ₁ m)`, of a map of pairs `(f, (φ₀, φ₁))`: the
-ring map underlying the map of `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`, which does not
-depend on `ψ` (`sqZeroMap_eq_sqZeroExt_map`); here `ψ` is the identity of `R[1/p]`. -/
-def sqZeroMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.SqZeroRing →+* Q.SqZeroRing :=
-  (CommAlgCat.HodgePair.sqZeroExt.map
-    ((toHodgePair p R (RingHom.id (Localization.Away (p : R)))).map f)).hom.toRingHom
-
-/-- `sqZeroMap f` sends `(s, m)` to `(f(s), φ₁ m)`. -/
-theorem sqZeroMap_apply {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.SqZeroRing) :
-    sqZeroMap f x = inl (genericRingMap (c := P.test) f.testHom x.fst) +
-      inr (Q.freeModuleULiftEquiv.symm (f.modHom (P.freeModuleULiftEquiv x.snd)).snd) :=
-  -- The carrier of `sqZeroExt.obj` is `P.SqZeroRing` only up to unfolding the `let` algebra
-  -- structure of `toHodgePair`, so the main lemma is applied as a term rather than rewritten.
-  CommAlgCat.HodgePair.sqZeroExt_map_hom_apply
-    ((toHodgePair p R (RingHom.id (Localization.Away (p : R)))).map f) x
-
-/-- The first component of `sqZeroMap f x` is the image of that of `x`. -/
-@[simp]
-theorem fst_sqZeroMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.SqZeroRing) :
-    (sqZeroMap f x).fst = genericRingMap (c := P.test) f.testHom x.fst := by
-  rw [sqZeroMap_apply, fst_add, fst_inl, fst_inr, add_zero]
-
-/-- The second component of `sqZeroMap f x` is `φ₁` of that of `x`. -/
-@[simp]
-theorem snd_sqZeroMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.SqZeroRing) :
-    (sqZeroMap f x).snd =
-      Q.freeModuleULiftEquiv.symm (f.modHom (P.freeModuleULiftEquiv x.snd)).snd := by
-  rw [sqZeroMap_apply, snd_add, snd_inl, snd_inr, zero_add]
-
-/-- `sqZeroMap` sends identities to identities. -/
-@[simp]
-theorem sqZeroMap_id (P : HodgeTatePair p R) : sqZeroMap (𝟙 P) = RingHom.id P.SqZeroRing := by
-  refine RingHom.ext fun x ↦ TrivSqZeroExt.ext ?_ ?_
-  · rw [fst_sqZeroMap, id_testHom, id_def, genericRingMap_id, AlgHom.id_apply, RingHom.id_apply]
-  · rw [snd_sqZeroMap, id_modHom_apply, LinearEquiv.symm_apply_apply, RingHom.id_apply]
-
-/-- `sqZeroMap` sends composites to composites. -/
-theorem sqZeroMap_comp {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W) :
-    sqZeroMap (f ≫ g) = (sqZeroMap g).comp (sqZeroMap f) := by
-  refine RingHom.ext fun x ↦ TrivSqZeroExt.ext ?_ ?_
-  · rw [RingHom.comp_apply, fst_sqZeroMap, fst_sqZeroMap, fst_sqZeroMap, comp_testHom, comp_def,
-      genericRingMap_comp, AlgHom.comp_apply]
-  · rw [RingHom.comp_apply, snd_sqZeroMap, snd_sqZeroMap, snd_sqZeroMap, comp_modHom_apply,
-      LinearEquiv.apply_symm_apply]
-
-/-- `sqZeroMap` sends composites to composites, on elements. -/
-@[simp]
-theorem sqZeroMap_comp_apply {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W)
-    (x : P.SqZeroRing) : sqZeroMap (f ≫ g) x = sqZeroMap g (sqZeroMap f x) := by
-  rw [sqZeroMap_comp, RingHom.comp_apply]
 
 /-- The ring `B_{S,M} = B_S ×_T (T ⊕ M)` of a Hodge–Tate pair `(S, M)`: the pairs `(b, (s, m))`
 such that `b` projects to `s`. -/
@@ -185,10 +126,9 @@ theorem ker_pairRingToGeneric_sq_eq_bot (P : HodgeTatePair p R) :
   refine Subtype.ext (Prod.ext ?_ ?_)
   · -- `change` unfolds the `B_S` components of `x * y` and of `0`
     change x.val.1 * y.val.1 = 0
-    have hmem : x.val.1 * y.val.1 ∈ RingHom.ker P.test.thickeningProj ^ 2 := by
-      rw [pow_two (RingHom.ker P.test.thickeningProj)]
-      exact Ideal.mul_mem_mul (RingHom.mem_ker.mpr hx) (RingHom.mem_ker.mpr hy)
-    rwa [P.test.ker_thickeningProj_sq_eq_bot, Ideal.mem_bot] at hmem
+    exact mul_eq_zero_of_mem_ker_fontaineThickeningProj _ p
+      (RingHom.mem_ker.mpr (by rw [← P.test.thickeningProj_def]; exact hx))
+      (RingHom.mem_ker.mpr (by rw [← P.test.thickeningProj_def]; exact hy))
   · -- `change` unfolds the `T ⊕ M` components of `x * y` and of `0`
     change x.val.2 * y.val.2 = 0
     refine TrivSqZeroExt.ext ?_ ?_
@@ -346,16 +286,6 @@ theorem pairRingMap_pairRingAlgebraMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (
       Prod.fst_zero, add_zero, thickeningMap_thickeningStructureMap]
   · simp only [pairRingMap_apply_val_snd, pairRingAlgebraMap_apply_val, sqZeroMap_apply, fst_inl,
       snd_inl, map_zero, Prod.snd_zero, inr_zero, add_zero, genericRingMap_genericStructureMap]
-
-omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
-  [Perfectoid.IsIntegralPerfectoid p R] in
-/-- `sqZeroMap` is the map of trivial square-zero extensions of `toHodgePair ψ ⋙ sqZeroExt`. -/
-theorem sqZeroMap_eq_sqZeroExt_map (ψ : k →+* Localization.Away (p : R))
-    {P Q : HodgeTatePair p R} (f : P ⟶ Q)
-    (x : P.SqZeroRing) :
-    sqZeroMap f x = (CommAlgCat.HodgePair.sqZeroExt.map ((toHodgePair p R ψ).map f)).hom x := by
-  rw [sqZeroMap_apply]
-  exact (CommAlgCat.HodgePair.sqZeroExt_map_hom_apply ((toHodgePair p R ψ).map f) x).symm
 
 /-- The functor `(S, M) ↦ B_{S,M} = B_S ×_T (T ⊕ M)` from Hodge–Tate pairs to `k`-algebras, for
 the `k`-algebra structures `pairRingAlgebraMap ρ`. -/
