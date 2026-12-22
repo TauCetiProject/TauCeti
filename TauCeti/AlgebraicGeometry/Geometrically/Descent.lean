@@ -38,10 +38,10 @@ Every residue field extension is such a base change. For an arbitrary `g : T ⟶
   `AlgebraicGeometry.GeometricallyIntegral.descendsAlong_surjective` and
   `AlgebraicGeometry.GeometricallyConnected.descendsAlong_surjective`: the instances for geometric
   reducedness, irreducibility, integrality and connectedness.
-* `geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback` and
-  `geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback`, both in the namespace
-  `TauCeti.AlgebraicGeometry`: the locus of geometrically connected fibres is compatible with base
-  change.
+* `TauCeti.AlgebraicGeometry.fiberToSpecResidueField_iff_of_isPullback`: for such a property, the
+  locus of points of the base whose fibre has the property is compatible with base change.
+* `TauCeti.AlgebraicGeometry.geometrically_iff_forall_fiberToSpecResidueField_of_isPullback`: a
+  base change along `g` is geometrically `P` exactly when the fibres over the image of `g` are.
 
 ## References
 
@@ -121,16 +121,26 @@ universe u
 
 variable {X S X' T : Scheme.{u}} {f : X ⟶ S} {g : T ⟶ S} {g' : X' ⟶ X} {f' : X' ⟶ T}
 
-/-- The fibre of a base change `f' : X ×_S T ⟶ T` at `t` is geometrically connected exactly when
-the fibre of `f : X ⟶ S` at the image of `t` is. -/
-theorem geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback
-    (h : IsPullback g' f' f g) (t : T) :
-    GeometricallyConnected (f'.fiberToSpecResidueField t) ↔
-      GeometricallyConnected (f.fiberToSpecResidueField (g t)) := by
+/-- Let `P` be a property of morphisms stable under base change and descending along surjective
+morphisms. The fibre of a base change `f' : X ×_S T ⟶ T` at `t` has the property `P` exactly when
+the fibre of `f : X ⟶ S` at the image of `t` has it. -/
+theorem fiberToSpecResidueField_iff_of_isPullback (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] [P.DescendsAlong @Surjective] (h : IsPullback g' f' f g) (t : T) :
+    P (f'.fiberToSpecResidueField t) ↔ P (f.fiberToSpecResidueField (g t)) := by
   have : Surjective (Spec.map (g.residueFieldMap t)) :=
     ⟨Function.surjective_to_subsingleton _⟩
   exact MorphismProperty.iff_of_isPullback (Q := @Surjective)
     (isPullback_fiberToSpecResidueField_of_isPullback h t).flip this
+
+/-- If `geometrically P` descends along surjective morphisms, then a base change
+`f' : X ×_S T ⟶ T` of `f : X ⟶ S` along `g : T ⟶ S` is geometrically `P` exactly when the fibres of
+`f` at all points in the image of `g` are. -/
+theorem geometrically_iff_forall_fiberToSpecResidueField_of_isPullback
+    (P : ObjectProperty Scheme.{u}) [(geometrically P).DescendsAlong @Surjective]
+    (h : IsPullback g' f' f g) :
+    geometrically P f' ↔ ∀ t, geometrically P (f.fiberToSpecResidueField (g t)) :=
+  geometrically_iff_forall_fiberToSpecResidueField.trans
+    (forall_congr' (fiberToSpecResidueField_iff_of_isPullback (geometrically P) h))
 
 /-- A base change `f' : X ×_S T ⟶ T` of `f : X ⟶ S` along `g : T ⟶ S` is geometrically connected
 exactly when the fibres of `f` at all points in the image of `g` are. -/
@@ -138,6 +148,6 @@ theorem geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
     (h : IsPullback g' f' f g) :
     GeometricallyConnected f' ↔ ∀ t, GeometricallyConnected (f.fiberToSpecResidueField (g t)) :=
   (GeometricallyConnected.iff_geometricallyConnected_fiber f').trans
-    (forall_congr' (geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback h))
+    (forall_congr' (fiberToSpecResidueField_iff_of_isPullback @GeometricallyConnected h))
 
 end TauCeti.AlgebraicGeometry

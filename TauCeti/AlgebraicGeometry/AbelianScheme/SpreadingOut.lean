@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
+import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
@@ -82,6 +83,11 @@ theorem exists_baseChange_iso_of_isLimit [IsCofiltered I]
     [∀ i, IsLocallyNoetherian (D.obj i)] (hc : IsLimit c)
     (A : AbelianScheme c.pt) :
     ∃ (i : I) (B : AbelianScheme (D.obj i)), Nonempty (B.baseChange (c.π.app i) ≅ A) := by
+  -- Properties of the structure morphism of `A` transfer along isomorphisms over the limit.
+  have transfer (P : MorphismProperty Scheme.{u}) [P.RespectsIso] {i : I}
+      {Y : Grp (Over (D.obj i))} (e : (Over.pullback (c.π.app i)).mapGrp.obj Y ≅ Grp.mk A.toOver)
+      (h : P A.toOver.hom) : P (pullback.snd Y.X.hom (c.π.app i)) :=
+    P.overObj.prop_of_iso ((Grp.forget _).mapIso e).symm h
   -- Descend the group scheme.
   obtain ⟨j, X, _, e, _, _, _, _⟩ := hc.exists_grpObj_pullback_iso A.toOver
   let Y : Grp (Over (D.obj j)) := Grp.mk X
@@ -90,7 +96,7 @@ theorem exists_baseChange_iso_of_isLimit [IsCofiltered I]
   have : Smooth (pullback.snd X.hom (c.π.app j)) :=
     -- Instance search does not find this instance.
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @Smooth)
-    MorphismProperty.pullback_snd_of_mapGrp_obj_iso @Smooth eY A.smooth
+    transfer @Smooth eY A.smooth
   obtain ⟨k, a, _⟩ := hc.exists_smooth_pullback_snd X.hom
   let Y₁ : Grp (Over (D.obj k)) := (Over.pullback (D.map a)).mapGrp.obj Y
   let e₁ : (Over.pullback (c.π.app k)).mapGrp.obj Y₁ ≅ Grp.mk A.toOver :=
@@ -101,7 +107,7 @@ theorem exists_baseChange_iso_of_isLimit [IsCofiltered I]
   have : QuasiSeparated Y₁.X.hom := inferInstanceAs (QuasiSeparated (pullback.snd X.hom (D.map a)))
   -- Properness holds at a later member.
   have : IsProper (pullback.snd Y₁.X.hom (c.π.app k)) :=
-    MorphismProperty.pullback_snd_of_mapGrp_obj_iso @IsProper e₁ A.isProper
+    transfer @IsProper e₁ A.isProper
   obtain ⟨l, b, _⟩ := hc.exists_isProper_pullback_snd Y₁.X.hom
   let Y₂ : Grp (Over (D.obj l)) := (Over.pullback (D.map b)).mapGrp.obj Y₁
   let e₂ : (Over.pullback (c.π.app l)).mapGrp.obj Y₂ ≅ Grp.mk A.toOver :=
@@ -111,8 +117,7 @@ theorem exists_baseChange_iso_of_isLimit [IsCofiltered I]
   -- The locus of geometrically connected fibres is open and contains the image of the limit.
   have : GeometricallyConnected (pullback.snd Y₂.X.hom (c.π.app l)) :=
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected)
-    MorphismProperty.pullback_snd_of_mapGrp_obj_iso @GeometricallyConnected e₂
-      A.geometricallyConnected
+    transfer @GeometricallyConnected e₂ A.geometricallyConnected
   let V : (D.obj l).Opens :=
     ⟨_, Y₂.X.hom.isOpen_setOf_geometricallyConnected_fiberToSpecResidueField⟩
   have hV : c.π.app l ⁻¹ᵁ V = ⊤ := top_le_iff.mp fun s _ ↦ (Scheme.Hom.mem_preimage _).mpr <|
@@ -191,9 +196,7 @@ theorem hasGoodModel_stalk_of_baseChange_iso {A : AbelianVariety S.functionField
     {s : S} (hs : s ∈ U) : A.HasGoodModel (S.presheaf.stalk s) := by
   refine (hasGoodModel_def _ A).mpr ⟨B.baseChange (U.fromSpecStalkOfMem s hs),
     ⟨AbelianScheme.toOverFunctor.mapIso (B.baseChangeCompIso _ ?_ ≪≫ e)⟩⟩
-  rw [← cancel_mono U.ι, Category.assoc, Scheme.Opens.fromSpecStalkOfMem_ι,
-    Scheme.Opens.fromSpecStalkOfMem_ι]
-  exact S.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes s)
+  exact U.SpecMap_stalkSpecializes_fromSpecStalkOfMem (genericPoint_specializes s) hs
 
 /-- **Good reduction outside a finite set.** An abelian variety over the function field of an
 integral Noetherian scheme `S` of dimension at most one, for instance a connected Dedekind scheme,

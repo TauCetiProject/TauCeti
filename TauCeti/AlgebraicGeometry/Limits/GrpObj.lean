@@ -56,10 +56,6 @@ a subgroup of the base change of `G` to `S` which is the base change of a subsch
   morphism `H ⟶ G` to a monoid object over `Dᵢ` is a homomorphism, is the base change of a group
   law over some `Dⱼ` for which the base change of `H ⟶ G` is a homomorphism.
 
-* `CategoryTheory.MorphismProperty.pullback_snd_of_mapGrp_obj_iso`: if the base change of a group
-  object `Y` over `S` along `g : T ⟶ S` is isomorphic to a group object whose structure morphism
-  has a property `P`, then `pullback.snd Y.X.hom g` has the property `P`.
-
 ## References
 
 * A. Grothendieck, *Éléments de géométrie algébrique IV*, Troisième partie, §8.8.
@@ -74,23 +70,6 @@ universe u
 open CategoryTheory Limits AlgebraicGeometry MonoidalCategory MonObj CartesianMonoidalCategory
   Functor.LaxMonoidal Functor.OplaxMonoidal
 open scoped Obj
-
-namespace CategoryTheory.MorphismProperty
-
-attribute [local instance] Over.cartesianMonoidalCategory
-
-/-- If the base change along `g : T ⟶ S` of a group object `Y` over `S` is isomorphic to a group
-object `G` over `T` whose structure morphism has the property `P`, then so does the projection from
-the base change of `Y` to `T`. -/
-lemma pullback_snd_of_mapGrp_obj_iso {C : Type*} [Category* C] [HasPullbacks C]
-    (P : MorphismProperty C) [P.RespectsIso] {S T : C} {g : T ⟶ S} {G : Grp (Over T)}
-    {Y : Grp (Over S)} (e : (Over.pullback g).mapGrp.obj Y ≅ G) (h : P G.X.hom) :
-    P (pullback.snd Y.X.hom g) := by
-  let e' : (Over.pullback g).obj Y.X ≅ G.X := (Grp.forget _).mapIso e
-  have h' := (P.cancel_left_of_respectsIso e'.hom.left G.X.hom).mpr h
-  rwa [CategoryTheory.Over.w e'.hom] at h'
-
-end CategoryTheory.MorphismProperty
 
 namespace CategoryTheory.Limits.IsLimit
 

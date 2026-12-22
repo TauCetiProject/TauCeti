@@ -63,8 +63,6 @@ point is needed in this version.
   `p_* 𝒪_{X_T} = 𝒪_T` after every base change.
 * `TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_isIso_appTop`: the same for the
   projection `X ×_K T ⟶ T` of any pullback square.
-* `AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop`: a quasi-compact quasi-separated
-  scheme over a field with constant global functions is geometrically connected.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_section`: the same for a universally
   closed quasi-separated integral scheme with a rational point, such as a proper one.
 * `TauCeti.AlgebraicGeometry.appTop_eq_of_comp_snd_eq`: for `X` quasi-compact and
@@ -76,6 +74,8 @@ point is needed in this version.
 * `isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected`: the same universal
   base-change equality for a universally closed quasi-separated geometrically reduced and
   geometrically connected scheme over a field, without a rational point or irreducibility.
+* `AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop`: a quasi-compact quasi-separated
+  scheme over a field with constant global functions is geometrically connected.
 
 ## References
 
