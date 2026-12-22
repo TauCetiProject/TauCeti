@@ -232,9 +232,13 @@ instance : IsZeroApply (K.HeckeFunctionAlgebra A) where
 /-- Addition of Hecke functions evaluates pointwise, as required by Mathlib's `FunLike` API. -/
 instance : IsAddApply (K.HeckeFunctionAlgebra A) where
 
-@[simp] theorem coe_smul (c : A) (f : K.HeckeFunctionAlgebra A) : ⇑(c • f) = c • ⇑f := (rfl)
+/-- Scalar multiplication of Hecke functions evaluates pointwise, as required by Mathlib's
+`FunLike` API; this provides the `simp` lemma `FunLike.coe_smul`. -/
+instance : IsSMulApply A (K.HeckeFunctionAlgebra A) where
 
-theorem coe_nsmul (n : ℕ) (f : K.HeckeFunctionAlgebra A) : ⇑(n • f) = n • ⇑f := (rfl)
+/-- Natural multiples of Hecke functions evaluate pointwise, as required by Mathlib's `FunLike`
+API. -/
+instance : IsSMulApply ℕ (K.HeckeFunctionAlgebra A) where
 
 @[simp] theorem coe_one : ⇑(1 : K.HeckeFunctionAlgebra A) = Set.indicator (K : Set G) 1 := (rfl)
 
@@ -245,7 +249,8 @@ theorem mul_apply (f f' : K.HeckeFunctionAlgebra A) (x : G) :
   rw [coe_mul, heckeConv_def]
 
 instance : AddCommMonoid (K.HeckeFunctionAlgebra A) :=
-  DFunLike.coe_injective.addCommMonoid _ FunLike.coe_zero FunLike.coe_add fun _ _ ↦ coe_nsmul _ _
+  DFunLike.coe_injective.addCommMonoid _ FunLike.coe_zero FunLike.coe_add fun _ _ ↦
+    FunLike.coe_smul _ _
 
 instance : Module A (K.HeckeFunctionAlgebra A) where
   one_smul f := ext fun x ↦ by simp
@@ -305,13 +310,13 @@ theorem support_pow_subset (f : K.HeckeFunctionAlgebra A) {m : ℕ} (hm : m ≠ 
 instance : Algebra A (K.HeckeFunctionAlgebra A) :=
   Algebra.ofModule
     (fun c f f' ↦ ext fun x ↦ by
-      simp only [coe_mul, coe_smul, heckeConv_smul_left K f.isHeckeFunction.finite_support])
+      simp only [coe_mul, FunLike.coe_smul, heckeConv_smul_left K f.isHeckeFunction.finite_support])
     (fun c f f' ↦ ext fun x ↦ by
-      simp only [coe_mul, coe_smul, heckeConv_smul_right K f.isHeckeFunction.finite_support])
+      simp only [coe_mul, FunLike.coe_smul, heckeConv_smul_right K f.isHeckeFunction.finite_support])
 
 @[simp] theorem coe_algebraMap (c : A) :
     ⇑(algebraMap A (K.HeckeFunctionAlgebra A) c) = c • Set.indicator (K : Set G) 1 := by
-  rw [Algebra.algebraMap_eq_smul_one, coe_smul, coe_one]
+  rw [Algebra.algebraMap_eq_smul_one, FunLike.coe_smul, coe_one]
 
 /-- On a `K`-fixed vector, the Hecke operator of a product of Hecke functions is the composite of
 their Hecke operators. -/
