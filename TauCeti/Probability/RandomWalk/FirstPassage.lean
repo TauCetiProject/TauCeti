@@ -28,8 +28,8 @@ at `1`.
   `IsSimpleRandomWalk.measure_hittingAfter_eq_three_eq_inv_eight`: `P(τ = 1) = 1 / 2` and
   `P(τ = 3) = 1 / 8`.
 
-The proof of almost-sure finiteness uses the law of the maximum. By the symmetry of the walk,
-the maximum of `S 0, ..., S (2 * m)` is less than `1` with probability at most
+The proof of almost-sure finiteness applies `IsSimpleRandomWalk.measure_forall_nonneg_eq` to the
+negated walk: `S 1, ..., S (2 * m)` are all less than `1` with probability
 `P(S (2 * m) = 0) = C(2m, m) / 4 ^ m`, and this tends to `0`.
 
 ## References
@@ -54,65 +54,24 @@ theorem IsSimpleRandomWalk.aemeasurable_hittingAfter (h : IsSimpleRandomWalk P �
     (fun k ↦ (h.aemeasurable_partialSum k).aestronglyMeasurable)
     (ae_of_all _ fun _ ↦ continuous_of_discreteTopology) (isClosed_discrete s) n
 
-/-- The walk reaches `1` by time `2 * m` with probability at least `1 - C(2m, m) / 4 ^ m`. -/
-private theorem IsSimpleRandomWalk.one_le_measure_exists_le_partialSum_add
-    (h : IsSimpleRandomWalk P ξ) (m : ℕ) :
-    1 ≤ P {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} + (m.centralBinom : ℝ≥0∞) / 4 ^ m := by
-  have := (h.hasLaw 0).isProbabilityMeasure
-  -- The walk is symmetric: `S > 1` and `S < -1` have the same probability.
-  have hsymm : P {ω | 1 < partialSum ξ (2 * m) ω} = P {ω | partialSum ξ (2 * m) ω < -1} := by
-    have h0 := h.measure_exists_le_partialSum_and_two_mul_sub (2 * m) 0 (1 < ·)
-    have hr (ω : Ω) : ∃ k ≤ 2 * m, (0 : ℤ) ≤ partialSum ξ k ω := ⟨0, by simp⟩
-    simp only [Nat.cast_zero, mul_zero, zero_sub, hr, true_and] at h0
-    rw [h0]
-    congr 1
-    ext ω
-    simp only [Set.mem_ofPred_eq]
-    omega
-  have hcover : (Set.univ : Set Ω) ⊆ ({ω | 1 ≤ partialSum ξ (2 * m) ω} ∪
-      {ω | partialSum ξ (2 * m) ω < -1}) ∪
-      ({ω | partialSum ξ (2 * m) ω = 0} ∪ {ω | partialSum ξ (2 * m) ω = -1}) := by
-    intro ω _
-    simp only [Set.mem_union, Set.mem_ofPred_eq]
-    omega
-  have hodd : P {ω | partialSum ξ (2 * m) ω = -1} = 0 :=
-    h.measure_partialSum_eq_eq_zero_of_odd_add ⟨(m : ℤ) - 1, by push_cast; ring⟩
-  calc
-    1 = P Set.univ := measure_univ.symm
-    _ ≤ _ := (measure_mono hcover).trans (measure_union_le _ _)
-    _ ≤ _ := add_le_add (measure_union_le _ _) (measure_union_le _ _)
-    _ = _ := by
-      have hmax := h.measure_exists_le_partialSum (2 * m) 1
-      simp only [Nat.cast_one] at hmax
-      rw [← hsymm, ← hmax, hodd, add_zero,
-        h.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div]
-
 /-- The simple random walk reaches `1` almost surely. -/
 theorem IsSimpleRandomWalk.ae_hittingAfter_ne_top (h : IsSimpleRandomWalk P ξ) :
     ∀ᵐ ω ∂P, Function.hittingAfter (partialSum ξ · ω) {1} 0 ≠ ⊤ := by
   have := (h.hasLaw 0).isProbabilityMeasure
   have hstep : ∀ᵐ ω ∂P, ∀ i, ξ i ω ≤ 1 := ae_all_iff.2 fun i ↦
     (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw.mono fun ω hω ↦ by omega
-  -- Off a null set, the event that `1` is never reached lies in the complement of each
-  -- event `max_{k ≤ 2m} S k ≥ 1`, whose probability is at most `C(2m, m) / 4 ^ m`.
+  -- Off a null set, a walk that never reaches `1` stays nonpositive up to time `2 * m`, so the
+  -- negated walk stays nonnegative; this has probability `C(2m, m) / 4 ^ m`.
   have hle (m : ℕ) : P {ω | Function.hittingAfter (partialSum ξ · ω) {1} 0 = ⊤} ≤
       (m.centralBinom : ℝ≥0∞) / 4 ^ m := by
-    have hunion : {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} =
-        ⋃ k, ⋃ (_ : k ≤ 2 * m), partialSum ξ k ⁻¹' Set.Ici 1 := by
-      ext
-      simp
-    have hA : NullMeasurableSet {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} P := by
-      rw [hunion]
-      exact .iUnion fun k ↦ .iUnion fun _ ↦
-        (h.aemeasurable_partialSum k).nullMeasurable (MeasurableSet.of_discrete (s := Set.Ici 1))
-    calc
-      _ ≤ P {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω}ᶜ := by
-        refine measure_mono_ae (hstep.mono fun ω hω hτ hA ↦ ?_)
-        obtain ⟨j, -, hj⟩ := exists_sum_range_eq_of_exists_le (x := fun i ↦ ξ i ω) zero_le_one hω
-          (by simpa only [Set.mem_ofPred_eq, partialSum_apply] using hA)
-        exact (Function.hittingAfter_eq_top_iff.1 hτ) j (Nat.zero_le j) (by rwa [partialSum_apply])
-      _ = 1 - P {ω | ∃ k ≤ 2 * m, 1 ≤ partialSum ξ k ω} := prob_compl_eq_one_sub₀ hA
-      _ ≤ _ := tsub_le_iff_left.2 (h.one_le_measure_exists_le_partialSum_add m)
+    rw [← h.neg.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div m,
+      ← h.neg.measure_forall_nonneg_eq m]
+    refine measure_mono_ae (hstep.mono fun ω hω hτ j _ ↦ ?_)
+    rw [partialSum_neg, Pi.neg_apply, Pi.neg_apply]
+    by_contra! hj
+    obtain ⟨k, -, hk⟩ := exists_sum_range_eq_of_exists_le (x := fun i ↦ ξ i ω) zero_le_one hω
+      ⟨j, le_rfl, by rw [← partialSum_apply]; omega⟩
+    exact (Function.hittingAfter_eq_top_iff.1 hτ) k (Nat.zero_le k) (by rwa [partialSum_apply])
   rw [ae_iff]
   simp only [ne_eq, not_not]
   have h0 : (P {ω | Function.hittingAfter (partialSum ξ · ω) {1} 0 = ⊤}).toReal ≤ 0 :=
