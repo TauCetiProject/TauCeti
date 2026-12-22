@@ -16,12 +16,8 @@ Left translation identifies the Lie algebra of a Lie group `G` with every tangen
 (`TauCeti.mulInvariantVectorFieldEquiv`). Hence the left-invariant vector fields of a basis of the
 Lie algebra form a basis of the tangent space at every point, and they are smooth
 (`contMDiff_mulInvariantVectorField_infty`): they are a smooth global frame of `G`. The same holds
-for the right-invariant vector fields, with right translation in place of left translation.
-
-## Main definitions
-
-* `TauCeti.mulRightInvariantVectorFieldEquiv`: right translation as a continuous linear equivalence
-  from the Lie algebra to each tangent space.
+for the right-invariant vector fields, with right translation
+(`mulRightInvariantVectorFieldEquiv`) in place of left translation.
 
 ## Main results
 
@@ -42,40 +38,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {ι : Type*}
-
-section Equiv
-
-variable [ContMDiffMul I 1 G]
-
-variable (I) in
-/-- Right translation identifies the Lie algebra with each tangent space: the continuous linear
-equivalence `v ↦ v^R g` from `T₁G` to `T_gG`, the derivative at the identity of right translation
-by `g`, whose inverse is the derivative at `g` of right translation by `g⁻¹`. -/
-noncomputable def mulRightInvariantVectorFieldEquiv (g : G) :
-    GroupLieAlgebra I G ≃L[𝕜] TangentSpace I g :=
-  .ofContinuousLinearMap (mfderiv I I (· * g) 1) (mfderiv I I (· * g⁻¹) g)
-    -- The derivatives are typed in the tangent spaces at `1 * g` and `g * g⁻¹`, which are the ones
-    -- at `g` and `1` by definition of `TangentSpace`, so the composites are applied by unfolding.
-    (ContinuousLinearMap.ext fun w ↦ (mulRightInvariantVectorField_apply _ g).symm.trans
-      (mulRightInvariantVectorField_mfderiv_mul_right_inv g w))
-    (ContinuousLinearMap.ext fun v ↦
-      (congrArg (mfderiv I I (· * g⁻¹) g) (mulRightInvariantVectorField_apply v g)).symm.trans
-        (mfderiv_mul_right_inv_mulRightInvariantVectorField v g))
-
-/-- The equivalence `mulRightInvariantVectorFieldEquiv I g` evaluates the right-invariant field
-at `g`. -/
-@[simp]
-theorem mulRightInvariantVectorFieldEquiv_apply (g : G) (v : GroupLieAlgebra I G) :
-    mulRightInvariantVectorFieldEquiv I g v = mulRightInvariantVectorField v g :=
-  (mulRightInvariantVectorField_apply v g).symm
-
-/-- The inverse of `mulRightInvariantVectorFieldEquiv I g` translates back to the identity. -/
-@[simp]
-theorem mulRightInvariantVectorFieldEquiv_symm_apply (g : G) (w : TangentSpace I g) :
-    (mulRightInvariantVectorFieldEquiv I g).symm w = mfderiv I I (· * g⁻¹) g w :=
-  (rfl)
-
-end Equiv
 
 /-- Smooth vector fields `X v`, for `v` in the Lie algebra, whose values at each point are given by
 a linear equivalence with the tangent space, form a global frame when `v` runs over a basis. -/

@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 import Mathlib.Data.Set.Finite.List
-import TauCeti.Geometry.Manifold.ContMDiff.ExtChartAt
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.VectorField.Frame.Bound
 import TauCeti.Geometry.Manifold.VectorField.Frame.ChartJet
@@ -62,7 +61,8 @@ private theorem uniformCauchySeqOn_iteratedFDerivWithin (hV : IsLocalFrameOn I E
   have hK' : IsCompact ((extChartAt I x).symm '' K) :=
     hK.image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hKT)
   have hsm (a : A) : ContDiffOn ℝ m (f a ∘ (extChartAt I x).symm) (extChartAt I x).target :=
-    ((hf a).contDiffOn_comp_extChartAt_symm x).of_le (by simp)
+    (ContMDiffMap.contDiffOn_comp_extend_symm ⟨f a, hf a⟩
+      (IsManifold.chart_mem_maximalAtlas x)).of_le (by simp)
   intro u hu
   obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
   obtain ⟨δ, hδ, hCδ⟩ := exists_pos_mul_lt hε C
@@ -114,7 +114,8 @@ public theorem _root_.IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDe
   have hx := mem_extChartAt_target (I := I) x
   have hsm {φ : M → F} (hφ : ContMDiff I 𝓘(ℝ, F) ∞ φ) (m : ℕ) :
       ContDiffWithinAt ℝ m (φ ∘ (extChartAt I x).symm) (extChartAt I x).target (extChartAt I x x) :=
-    (hφ.contDiffOn_comp_extChartAt_symm x _ hx).of_le (by simp)
+    (ContMDiffMap.contDiffOn_comp_extend_symm ⟨φ, hφ⟩
+      (IsManifold.chart_mem_maximalAtlas x) _ hx).of_le (by simp)
   have h0 := tendsto_norm_iteratedFDerivWithin_frameDerivWord_zero (W := V) (l := l)
     (f := fun a ↦ f a - ⇑h) w 0 (fun j ↦ (hVs j).contMDiffOn.of_le (by simp))
     (fun a ↦ ((hf a).sub h.contMDiff).contMDiffOn.of_le (by simp)) hx fun m _ ↦ by
