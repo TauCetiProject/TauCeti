@@ -108,8 +108,8 @@ noncomputable def constToZeros :
       exact ⟨fun _ _ ↦ LocallyConstant.ext fun P ↦ isEmptyElim P⟩)) <| by
     rw [Preadditive.nsmul_comp, Category.id_comp]
     ext c x
-    simp only [NatTrans.app_nsmul, AddCommGrpCat.hom_nsmul, AddMonoidHom.nsmul_apply,
-      NatTrans.app_zero, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply]
+    simp only [NatTrans.app_nsmul, AddCommGrpCat.hom_nsmul, smul_apply,
+      NatTrans.app_zero, AddCommGrpCat.hom_zero, zero_apply]
     have hn (s : LocallyConstant (PrimeSpectrum (ι.obj c)) (ZMod n)) : n • s = 0 :=
       LocallyConstant.ext fun P ↦ by simp
     exact I.nsmul_zerosCoeff_eq_zero _ n c hn _

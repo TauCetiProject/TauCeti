@@ -36,7 +36,9 @@ is the presheaf of sections (`Scheme.Modules.sectionsBasePresheafCompForget₂Is
 component is the module of global sections
 (`Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop`), and multiplication by `r : R` on
 it is induced by multiplication by the global function `r`
-(`Scheme.Modules.sectionsBasePresheafFunctor_map_globalSectionsSmul`).
+(`Scheme.Modules.sectionsBasePresheafFunctor_map_globalSectionsSmul`). Taking that top component
+gives the additive functor of global sections as `R`-modules
+(`Scheme.Modules.globalSectionsBaseFunctor`).
 
 For a family of opens `V i` covering `W`, restriction to the cover
 (`Scheme.Modules.sectionsRestrictPiBaseLinear`) and the differences of restrictions to opens
@@ -284,6 +286,13 @@ def sectionsBasePresheafCompForget₂Iso (M : X.Modules) :
     (sectionsBasePresheafFunctor R).obj M ⋙ forget₂ (ModuleCat.{u} R) Ab ≅ M.presheaf :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
 
+/-- Forgetting the action of the base ring leaves each underlying section unchanged. -/
+@[simp]
+lemma sectionsBasePresheafCompForget₂Iso_hom_app_apply (M : X.Modules) (W : X.Opensᵒᵖ)
+    (x : ((sectionsBasePresheafFunctor R).obj M).obj W) :
+    (AddCommGrpCat.Hom.hom ((sectionsBasePresheafCompForget₂Iso R M).hom.app W) :
+      ((sectionsBasePresheafFunctor R).obj M).obj W →+ Γ(M, W.unop)) x = x := (rfl)
+
 /-- The presheaf of `R`-modules of sections of a sheaf of modules is a sheaf. -/
 lemma isSheaf_sectionsBasePresheafFunctor_obj (M : X.Modules) :
     Presheaf.IsSheaf (Opens.grothendieckTopology X) ((sectionsBasePresheafFunctor R).obj M) := by
@@ -494,6 +503,21 @@ lemma pushforwardSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (U : Y.Opens
   rfl
 
 end
+
+section GlobalSectionsBase
+
+variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+
+/-- Global sections of sheaves of modules on a scheme `X` over `R`, as `R`-modules: the
+component over the whole space of the presheaf of `R`-modules of sections, where `R` acts
+through `Scheme.baseRingToStructurePresheaf`. -/
+noncomputable abbrev globalSectionsBaseFunctor : X.Modules ⥤ ModuleCat.{u} R :=
+  sectionsBasePresheafFunctor R ⋙ (CategoryTheory.evaluation _ _).obj (op ⊤)
+
+instance : (globalSectionsBaseFunctor R X).Additive where
+  map_add := rfl
+
+end GlobalSectionsBase
 
 section AffineExt
 

@@ -329,11 +329,12 @@ theorem hilbertLeftMul_mul {a b : A} (ha : Continuous (φ.leftMul a))
 
 end NonUnital
 
-/-- Any realization of `φ` through a `⋆`-homomorphism `f` into a C⋆-algebra `C` with a positive
-functional `ω` forces the quadratic-form bound with constant `R` whenever `‖f a‖ ≤ R`. -/
+/-- Any realization of `φ` through a multiplicative star-preserving map `f` into a C⋆-algebra `C`
+with a positive functional `ω` forces the quadratic-form bound with constant `R` whenever
+`‖f a‖ ≤ R`. -/
 theorem apply_star_mul_self_le_of_cstar {A C : Type*} [NonUnitalRing A] [Module ℂ A] [StarRing A]
     [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C] (φ : StarPositiveFunctional A)
-    (ω : C →ₚ[ℂ] ℂ) {F : Type*} [FunLike F A C] [NonUnitalAlgHomClass F ℂ A C]
+    (ω : C →ₚ[ℂ] ℂ) {F : Type*} [FunLike F A C] [MulHomClass F A C]
     [StarHomClass F A C] (f : F) (hφ : ∀ x, ω (f x) = φ x) {a : A} {R : ℝ} (ha : ‖f a‖ ≤ R)
     (b : A) :
     φ (star b * star a * a * b) ≤ (R : ℂ) ^ 2 * φ (star b * b) := by

@@ -40,9 +40,8 @@ the injective spatial tensor homomorphism `NonUnitalStarAlgHom.spatialTensorHom`
 representations (`TauCeti.CommutingRepresentationPair.tensorHom_spatial_injective`).
 
 The maximal norm dominates every norm obtained from a commuting pair in the universe `max u v`
-(`TauCeti.norm_tensorHom_le_maxTensorNorm`), every norm obtained from commuting star homomorphisms
-into a C*-algebra in that universe (`TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm`), and
-the supremum over any family of commuting pairs (`TauCeti.supTensorNorm_le_maxTensorNorm`).
+(`TauCeti.norm_tensorHom_le_maxTensorNorm`) and the supremum over any family of commuting pairs
+(`TauCeti.supTensorNorm_le_maxTensorNorm`).
 
 If a star homomorphism `Φ` carries `A ⊗[ℂ] B` bijectively onto a C*-algebra, every supremum over
 a family containing a commuting pair with injective integrated form, in particular the maximal
@@ -483,26 +482,5 @@ theorem maxTensorNorm_eq_norm_of_bijective {D : Type*} [NonUnitalCStarAlgebra D]
     {Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D} (hΦ : Function.Bijective Φ) (x : A ⊗[ℂ] B) :
     maxTensorNorm A B x = ‖Φ x‖ :=
   supTensorNorm_eq_norm_of_bijective id hΦ (exists_tensorHom_injective A B) x
-
-/-- **Universal bound.** Commuting star homomorphisms `φ : A → C` and `ψ : B → C` into a
-C*-algebra `C` in the universe `max u v` integrate to a star homomorphism `A ⊗[ℂ] B → C` bounded
-by the maximal norm. -/
-theorem norm_liftNonUnitalStarAlgHom_le_maxTensorNorm {C : Type (max u v)} [NonUnitalCStarAlgebra C]
-    (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C) (h : ∀ a b, Commute (φ a) (ψ b)) (x : A ⊗[ℂ] B) :
-    ‖Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x‖ ≤ maxTensorNorm A B x := by
-  obtain ⟨K, _, _, _, σ, hσ, -⟩ := CStarAlgebra.exists_faithful_nondegenerate_representation C
-  let p : CommutingRepresentationPair A B :=
-    { H := K
-      left := σ.comp φ
-      right := σ.comp ψ
-      commute a b := (h a b).map σ }
-  have hpx : p.tensorHom x = σ (Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x) := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-    | tmul a b =>
-      rw [tensorHom_tmul, Algebra.TensorProduct.liftNonUnitalStarAlgHom_tmul, map_mul]
-      simp [p]
-  rw [← NonUnitalStarAlgHom.norm_map σ hσ, ← hpx]
-  exact norm_tensorHom_le_maxTensorNorm p x
 
 end TauCeti

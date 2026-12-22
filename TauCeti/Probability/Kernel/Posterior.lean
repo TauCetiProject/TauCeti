@@ -37,6 +37,14 @@ For a finite kernel preserving a finite measure, `Kernel.Invariant.compProd_post
 specializes the joint-law identity to the invariant measure. For a Markov kernel,
 `Kernel.Invariant.posterior` shows that the posterior preserves the same measure, using
 Mathlib's `posterior_comp_self`.
+
+On a nonempty standard Borel space, let `π` be a finite invariant measure for a finite
+kernel `κ`. At each state `x` of positive mass, `Kernel.Invariant.posterior_apply_singleton`
+gives the reverse transition mass from `x` to `y` as `π {y} * κ y {x} / π {x}`. If `κ` is
+Markov, `Kernel.Invariant.posterior_posterior` shows that reversing twice with the same
+prior recovers `κ` almost everywhere for `π`. For the uniform law on a finite state space,
+`Kernel.Invariant.posterior_uniformOn_apply_singleton` says that reversal transposes the
+transition matrix.
 -/
 
 public section
@@ -180,5 +188,32 @@ theorem Invariant.posterior [StandardBorelSpace E] [Nonempty E] [IsMarkovKernel 
   have hp : κ†π ∘ₘ κ ∘ₘ π = π := posterior_comp_self
   rw [h.def] at hp
   exact hp
+
+/-- Reversing a Markov kernel twice under the same invariant finite measure `π` recovers
+the original kernel `π`-almost everywhere. -/
+theorem Invariant.posterior_posterior [StandardBorelSpace E] [Nonempty E] [IsMarkovKernel κ]
+    (h : κ.Invariant π) : (κ†π)†π =ᵐ[π] κ := by
+  simpa only [h.def] using (ProbabilityTheory.posterior_posterior (κ := κ) (μ := π))
+
+/-- For a finite kernel preserving a finite measure `π`, the reverse transition probability
+from a state `x` of positive mass to `y` is the forward joint mass divided by `π {x}`. -/
+theorem Invariant.posterior_apply_singleton [StandardBorelSpace E] [IsFiniteKernel κ]
+    (h : κ.Invariant π) {x : E} (hx : π {x} ≠ 0) (y : E) :
+    letI : Nonempty E := ⟨x⟩
+    (κ†π) x {y} = π {y} * κ y {x} / π {x} := by
+  let : Nonempty E := ⟨x⟩
+  rw [posterior_apply_singleton_eq_div (by rwa [h.def]), h.def]
+
+/-- For a finite kernel preserving the uniform law on a finite space with measurable
+singletons, the reverse transition mass from `x` to `y` is the forward mass from `y` to `x`. -/
+theorem Invariant.posterior_uniformOn_apply_singleton [Finite E] [MeasurableSingletonClass E]
+    [IsFiniteKernel κ] (h : κ.Invariant (uniformOn Set.univ)) (x y : E) :
+    letI : Nonempty E := ⟨x⟩
+    (κ†(uniformOn Set.univ)) x {y} = κ y {x} := by
+  let : Nonempty E := ⟨x⟩
+  let := Fintype.ofFinite E
+  have hx : uniformOn Set.univ {x} ≠ 0 := by simp [uniformOn_univ]
+  rw [h.posterior_apply_singleton hx, eq_comm, ENNReal.eq_div_iff hx (measure_ne_top _ _)]
+  simp [uniformOn_univ]
 
 end ProbabilityTheory.Kernel

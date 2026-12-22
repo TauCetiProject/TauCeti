@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Abelian.Subobject.SecondIsomorphism
 import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
@@ -43,7 +44,7 @@ each object: a chain of quotients of `E` is a chain of their kernels, which incr
 
 ## Implementation notes
 
-The proof follows Bridgeland's, and is carried out in the subobject lattice of a fixed object `E`.
+The argument is Bridgeland's. Phases are compared in the subobject lattice of a fixed object `E`.
 The central charge of a subquotient `X / K` of `E`, for subobjects `K ≤ X`, is the difference of
 the central charges of `X` and `K`, so phases of subquotients are computed from a function on the
 lattice of subobjects. The second isomorphism theorem
@@ -56,7 +57,7 @@ quotients: if `X / K` is not semistable, the chain condition on subobjects gives
 subobject `A / K` of larger phase, and a maximal destabilising quotient of `X / A` is one of
 `X / K`. The Harder–Narasimhan filtration of `E` is then built by induction along the chain
 condition on subobjects: a filtration of the kernel `M` of a maximal destabilising quotient of
-`X`, followed by `X / M`.
+`X`, followed by `X / M` (`CategoryTheory.Abelian.HNFiltration.ofShortExact`).
 
 ## References
 
@@ -80,9 +81,8 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C]
 
 /-- A stability function has the *Harder–Narasimhan property* if every object has a
 Harder–Narasimhan filtration (Bridgeland, after Definition 2.3). -/
-structure HasHNProperty (Z : StabilityFunction C) : Prop where
-  /-- Every object has a Harder–Narasimhan filtration. -/
-  nonempty_hnFiltration (E : C) : Nonempty (Z.HNFiltration E)
+abbrev HasHNProperty (Z : StabilityFunction C) : Prop :=
+  Abelian.HasHNProperty Z.IsSemistable Z.phase
 
 section Lattice
 
@@ -102,6 +102,11 @@ private noncomputable def ar (K X : Subobject E) : ℝ :=
 private lemma centralCharge_of_presentation {Y : C} (Q : SubquotientPresentation E Y) :
     Z.centralCharge (AbelianK0.of Y) = ch Z Q.Z - ch Z Q.B := by
   rw [AbelianK0.of_eq_sub_of_subquotientPresentation Q, map_sub, ch, ch]
+
+/-- The phase of an object presented as a subquotient `Q.Z / Q.B` of `E`. -/
+private lemma phase_of_presentation {Y : C} (Q : SubquotientPresentation E Y) :
+    Z.phase Y = ar Z Q.B Q.Z / Real.pi := by
+  rw [phase_apply, centralCharge_of_presentation, ar]
 
 /-- The central charge of a subquotient `X / K`. -/
 private lemma centralCharge_cokernel_ofLE {K X : Subobject E} (h : K ≤ X) :
@@ -124,7 +129,8 @@ private lemma centralCharge_subobject_cokernel_ofLE {K X : Subobject E} (h : K �
 /-- The phase of a subquotient `X / K`. -/
 private lemma phase_cokernel_ofLE {K X : Subobject E} (h : K ≤ X) :
     Z.phase (cokernel (Subobject.ofLE K X h)) = ar Z K X / Real.pi := by
-  rw [phase_apply, centralCharge_cokernel_ofLE, ar]
+  rw [phase_of_presentation Z (SubquotientPresentation.quotient K X h),
+    SubquotientPresentation.quotient_B, SubquotientPresentation.quotient_Z]
 
 /-- The phase of a subobject `S` of a subquotient `X / K` is that of `L / K`, where `L` is the
 preimage of `S` in `E`. -/
@@ -299,118 +305,52 @@ private lemma exists_isMDQ {X : Subobject E}
     exact lt_ar_of_lt_of_le Z (right_lt_sup.2 hAL) hsupX' hsup (hM _ le_sup_left hsupX').1
   exact ⟨hlt.le, fun h => (hlt.ne' h).elim⟩
 
-/-- A Harder–Narasimhan filtration of `X / ⊥`, in the lattice of subobjects of `E`. -/
-private structure LatticeHN (X : Subobject E) where
-  n : ℕ
-  chain : ℕ → Subobject E
-  chain_zero : chain 0 = ⊥
-  monotone_chain : Monotone chain
-  chain_eq (i : ℕ) : n ≤ i → chain i = X
-  ss (i : ℕ) : i < n → SS Z (chain i) (chain (i + 1))
-  ar_lt ⦃i j : ℕ⦄ : i < j → j < n → ar Z (chain j) (chain (j + 1)) < ar Z (chain i) (chain (i + 1))
-
-/-- The filtration `⊥ ≤ X` of a semistable `X / ⊥`, with one factor. -/
-private noncomputable def LatticeHN.single {X : Subobject E} (h : SS Z ⊥ X) : LatticeHN Z X where
-  n := 1
-  chain i := if i = 0 then ⊥ else X
-  chain_zero := by simp
-  monotone_chain i j hij := by
-    beta_reduce
-    split_ifs <;> first | exact le_rfl | exact bot_le | omega
-  chain_eq i hi := ite_eq_right (by omega)
-  ss i hi := by
-    obtain rfl : i = 0 := by omega
-    simpa using h
-  ar_lt _ _ _ _ := by omega
-
-/-- The chain of `LatticeHN.snoc`: the chain of `F` up to index `F.n`, then `X`. -/
-private noncomputable def LatticeHN.snocChain {M : Subobject E} (F : LatticeHN Z M)
-    (X : Subobject E) (i : ℕ) : Subobject E :=
-  if i ≤ F.n then F.chain i else X
-
-/-- Up to index `F.n`, the chain of `LatticeHN.snoc` is that of `F`. -/
-private lemma LatticeHN.snocChain_of_le {M : Subobject E} (F : LatticeHN Z M) (X : Subobject E)
-    {i : ℕ} (hi : i ≤ F.n) : F.snocChain Z X i = F.chain i :=
-  ite_eq_left hi
-
-/-- After index `F.n`, the chain of `LatticeHN.snoc` is `X`. -/
-private lemma LatticeHN.snocChain_of_lt {M : Subobject E} (F : LatticeHN Z M) (X : Subobject E)
-    {i : ℕ} (hi : F.n < i) : F.snocChain Z X i = X :=
-  ite_eq_right (by omega)
-
-/-- A filtration of `M` followed by a semistable `X / M` whose phase is smaller than that of every
-factor of the filtration of `M`. -/
-private noncomputable def LatticeHN.snoc {M X : Subobject E} (F : LatticeHN Z M) (hMX : SS Z M X)
-    (hlt : ∀ i < F.n, ar Z M X < ar Z (F.chain i) (F.chain (i + 1))) : LatticeHN Z X where
-  n := F.n + 1
-  chain := F.snocChain Z X
-  chain_zero := by rw [F.snocChain_of_le Z X (Nat.zero_le _), F.chain_zero]
-  monotone_chain i j hij := by
-    unfold LatticeHN.snocChain
-    split_ifs with hi hj hj
-    · exact F.monotone_chain hij
-    · exact (F.monotone_chain hi).trans ((F.chain_eq _ le_rfl).trans_le hMX.1.le)
-    · omega
-    · exact le_rfl
-  chain_eq i hi := F.snocChain_of_lt Z X (by omega)
-  ss i hi := by
-    rcases (show i ≤ F.n by omega).lt_or_eq with hi' | rfl
-    · rw [F.snocChain_of_le Z X hi'.le, F.snocChain_of_le Z X hi']
-      exact F.ss i hi'
-    · rw [F.snocChain_of_le Z X le_rfl, F.snocChain_of_lt Z X (Nat.lt_succ_self _),
-        F.chain_eq _ le_rfl]
-      exact hMX
-  ar_lt i j hij hj := by
-    rw [F.snocChain_of_le Z X (show i ≤ F.n by omega),
-      F.snocChain_of_le Z X (show i + 1 ≤ F.n by omega)]
-    rcases (show j ≤ F.n by omega).lt_or_eq with hj' | rfl
-    · rw [F.snocChain_of_le Z X hj'.le, F.snocChain_of_le Z X hj']
-      exact F.ar_lt hij hj'
-    · rw [F.snocChain_of_le Z X le_rfl, F.snocChain_of_lt Z X (Nat.lt_succ_self _),
-        F.chain_eq _ le_rfl]
-      exact hlt i hij
-
-/-- Under both chain conditions, each subobject `X` of `E` has a Harder–Narasimhan filtration in
-the lattice of subobjects: a filtration of the kernel `M` of a maximal destabilising quotient of
-`X`, followed by `X / M`. -/
-private lemma nonempty_latticeHN
+/-- Under both chain conditions, each subobject `X` of `E` has a Harder–Narasimhan filtration. -/
+private lemma nonempty_hnFiltration_subobject
     (hS : ∀ K : Subobject E, WellFounded fun A B : Subobject E =>
       K < A ∧ A < B ∧ ar Z K B < ar Z K A)
     (hQ : ∀ X : Subobject E, WellFounded fun A B : Subobject E =>
       B < A ∧ A < X ∧ ar Z A X < ar Z B X)
-    (X : Subobject E) : Nonempty (LatticeHN Z X) := by
-  refine (hS ⊥).induction (C := fun X => Nonempty (LatticeHN Z X)) X ?_
+    (X : Subobject E) : Nonempty (Z.HNFiltration (X : C)) := by
+  refine (hS ⊥).induction (C := fun X => Nonempty (Z.HNFiltration (X : C))) X ?_
   intro X ih
+  have h0 : IsZero ((⊥ : Subobject E) : C) := (isZero_zero C).of_iso Subobject.botCoeIsoZero
   rcases eq_or_ne X ⊥ with rfl | hX
-  · exact ⟨⟨0, fun _ => ⊥, rfl, monotone_const, fun _ _ => rfl, fun _ h => absurd h (by omega),
-      fun _ _ _ h => absurd h (by omega)⟩⟩
+  · exact ⟨.ofIsZero h0⟩
   have hX' : ⊥ < X := bot_lt_iff_ne_bot.2 hX
   obtain ⟨M, hMdq⟩ := exists_isMDQ Z hS (hQ X) ⊥ hX'
   have hMX := hMdq.2.1
+  -- A filtration of `M`, the kernel of a maximal destabilising quotient, is followed by `X / M`.
+  suffices ∃ F : Z.HNFiltration (M : C), ∀ i < F.n,
+      Z.phase (cokernel (Subobject.ofLE M X hMX.le)) < Z.phase (F.factor i) by
+    obtain ⟨F, hF⟩ := this
+    -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+    have hE : (ShortComplex.mk _ _ (cokernel.condition (Subobject.ofLE M X hMX.le))).ShortExact :=
+      cokernelSequence_shortExact _
+    have hφ : ∀ ⦃A B : C⦄, (A ≅ B) → Z.IsSemistable A → Z.IsSemistable B → Z.phase A = Z.phase B :=
+      fun _ _ e _ _ => Z.phase_eq_of_iso e
+    exact ⟨.ofShortExact hE F (.single (isSemistable_cokernel_ofLE Z hMX.le hMdq.ss)) hφ
+      fun i hi j hj => (Abelian.HNFiltration.phase_factor_single _ hφ hj).trans_lt (hF i hi)⟩
   rcases eq_or_ne M ⊥ with rfl | hM
-  · exact ⟨LatticeHN.single Z hMdq.ss⟩
+  · exact ⟨.ofIsZero h0, by simp⟩
   have hM' : ⊥ < M := bot_lt_iff_ne_bot.2 hM
   -- The quotient `X / M` has smaller phase than `X`, so `M` has larger phase than `X`.
   have hMX_lt : ar Z M X < ar Z ⊥ X := hMdq.ar_lt Z le_rfl hX' fun h => hM (le_bot_iff.1 h)
-  have hr : ar Z ⊥ X < ar Z ⊥ M := (ar_lt_ar_iff Z hM' hMX).2 hMX_lt
-  obtain ⟨F⟩ := ih M ⟨hM', hMX, hr⟩
-  have hn : F.n ≠ 0 := fun h => hM (by rw [← F.chain_eq 0 (by omega), F.chain_zero])
-  have hFn : F.chain (F.n - 1 + 1) = M := by
-    rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero hn), F.chain_eq _ le_rfl]
+  obtain ⟨F⟩ := ih M ⟨hM', hMX, (ar_lt_ar_iff Z hM' hMX).2 hMX_lt⟩
+  refine ⟨F, fun i hi => lt_of_lt_of_le ?_ (F.phase_factor_le (Nat.le_sub_one_of_lt hi) (by omega))⟩
   -- The last factor `M / M'` of the filtration of `M` has larger phase than `X / M`: as `X / M` is
   -- maximal destabilising, `X / M'` has larger phase than `X / M`, and then so does `M / M'`.
-  have hlast : ar Z M X < ar Z (F.chain (F.n - 1)) (F.chain (F.n - 1 + 1)) := by
-    have hlt : F.chain (F.n - 1) < M := by
-      have := (F.ss (F.n - 1) (by omega)).1
-      rwa [hFn] at this
-    have h₁ : ar Z M X < ar Z (F.chain (F.n - 1)) X :=
-      hMdq.ar_lt Z bot_le (hlt.trans hMX) hlt.not_ge
-    rw [hFn]
-    exact h₁.trans ((ar_lt_ar_iff Z hlt hMX).2 h₁)
-  refine ⟨F.snoc Z hMdq.ss fun i hi => hlast.trans_le ?_⟩
-  rcases (show i ≤ F.n - 1 by omega).lt_or_eq with h | rfl
-  · exact (F.ar_lt h (by omega)).le
-  · exact le_rfl
+  let P := SubquotientPresentation.ofMono M.arrow
+  have hZ : P.preimage (F.chain (F.n - 1 + 1)) = M := by
+    rw [F.chain_eq_top _ (by omega), P.preimage_top, SubquotientPresentation.ofMono_Z,
+      Subobject.mk_arrow]
+  have hlt : P.preimage (F.chain (F.n - 1)) < M :=
+    (P.preimage_lt_preimage_iff.2 (F.chain_lt_chain_succ (by omega))).trans_eq hZ
+  have h₁ := hMdq.ar_lt Z bot_le (hlt.trans hMX) hlt.not_ge
+  rw [phase_cokernel_ofLE,
+    phase_of_presentation Z (P.subquotient _ _ (F.monotone_chain (Nat.le_succ _))),
+    SubquotientPresentation.subquotient_B, SubquotientPresentation.subquotient_Z, hZ]
+  exact div_lt_div_of_pos_right (h₁.trans ((ar_lt_ar_iff Z hlt hMX).2 h₁)) Real.pi_pos
 
 /-- Under the chain conditions on the subquotients of `E`, the object `E` has a
 Harder–Narasimhan filtration. -/
@@ -420,17 +360,13 @@ private lemma nonempty_hnFiltration_of_wellFounded
     (hQ : ∀ X : Subobject E, WellFounded fun A B : Subobject E =>
       B < A ∧ A < X ∧ ar Z A X < ar Z B X) :
     Nonempty (Z.HNFiltration E) := by
-  obtain ⟨F⟩ := nonempty_latticeHN Z hS hQ ⊤
-  exact ⟨{
-    n := F.n
-    chain := F.chain
-    chain_zero := F.chain_zero
-    monotone_chain := F.monotone_chain
-    chain_eq_top := F.chain_eq
-    isSemistable_factor := fun i hi => isSemistable_cokernel_ofLE Z _ (F.ss i hi)
-    phase_factor_lt := fun i j hij hj => by
-      rw [phase_cokernel_ofLE, phase_cokernel_ofLE]
-      exact div_lt_div_of_pos_right (F.ar_lt hij hj) Real.pi_pos }⟩
+  obtain ⟨F⟩ := nonempty_hnFiltration_subobject Z hS hQ ⊤
+  -- The inclusion of `⊤` in `E` is an isomorphism, so its cokernel is zero.
+  -- The sequence is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+  have hE : (ShortComplex.mk _ _ (cokernel.condition (⊤ : Subobject E).arrow)).ShortExact :=
+    cokernelSequence_shortExact _
+  exact ⟨.ofShortExact hE F (.ofIsZero (isZero_cokernel_of_epi _))
+    (fun _ _ e _ _ => Z.phase_eq_of_iso e) (by simp)⟩
 
 end Lattice
 

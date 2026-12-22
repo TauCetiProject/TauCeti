@@ -470,19 +470,11 @@ theorem exists_isReducedActionPath_norm_curveVelocity_eq
       ∀ s : ℝ, ‖curveVelocity I α s‖ = (edist p q).toReal / b := by
   obtain ⟨α, hα0, hαb, hα, hn⟩ :=
     exists_contMDiff_norm_curveVelocity_eq_edist_toReal_div (I := I) (a := 0) hb hpq
-  have hV : ContMDiff 𝓘(ℝ) I.tangent 0
-      (fun s ↦ TotalSpace.mk' E (α s) (curveVelocity I α s)) := by
-    have hLift : curveVelocityLift I α = fun s ↦ TotalSpace.mk' E (α s) (curveVelocity I α s) :=
-      funext (curveVelocityLift_apply α)
-    rw [← hLift]
-    exact hα.contMDiff_curveVelocityLift (show (0 : ℕ∞ω) + 1 ≤ 2 by norm_num)
   have ht : ContMDiff 𝓘(ℝ) 𝓘(ℝ) 0 (fun s : ℝ ↦ T - s ^ 2) :=
     contMDiff_const.sub (contMDiff_id.pow 2)
   have htime := Real.mapsTo_sub_sq_Icc (T := T) hb.le
-  have hkin : ContinuousOn (fun s ↦ (g (T - s ^ 2)).inner (α s)
-      (curveVelocity I α s) (curveVelocity I α s)) (Icc 0 b) := by
-    exact (hg.contMDiffOn_inner_comp (by simp) ht.contMDiffOn (htime.mono_right hslab)
-      hV.contMDiffOn hV.contMDiffOn).continuousOn
+  have hkin := continuousOn_regularizedReducedEnergy hg (htime.mono_right hslab)
+    (fun s _ ↦ (hα.of_le one_le_two).contMDiffAt (x := s))
   have hpot : ContinuousOn (fun s ↦ (g (T - s ^ 2)).scalarCurvature (α s)) (Icc 0 b) :=
     (continuousOn_scalarCurvature_Icc g (hg.mono hslab)).comp
       (ht.continuous.continuousOn.prodMk hα.continuous.continuousOn)
@@ -491,7 +483,7 @@ theorem exists_isReducedActionPath_norm_curveVelocity_eq
     (hα.of_le (by norm_num)).contMDiffOn, ?_⟩, by simpa only [sub_zero] using hn⟩
   apply ContinuousOn.intervalIntegrable
   rw [uIcc_of_le hb.le]
-  rw [regularizedReducedActionDensity_def]
+  rw [funext (regularizedReducedActionDensity_eq_regularizedReducedEnergy_div_two_add g T α)]
   exact (hkin.div_const 2).add
     (((continuous_const.mul (continuous_id.pow 2)).continuousOn).mul hpot)
 
