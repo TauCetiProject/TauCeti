@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Bivariate.PDF
-public import TauCeti.Probability.Distributions.Gaussian.Cdf
-import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
-# Plackett's identity for the bivariate normal integral
+# Plackett's identity for the bivariate normal distribution function
 
 Write `φ` and `Φ` for the standard normal density and distribution function. For `|ρ| < 1`,
 the integral of `φ(x) Φ((k - ρx) / √(1 - ρ²))` over `x ≤ h` gives the bivariate normal
@@ -22,13 +19,17 @@ distribution function at `(h, k)`. Plackett's identity says that its derivative 
 correlation `ρ` equals the joint density at the corner `(h, k)`. In particular, the derivative
 is positive for every pair of finite thresholds.
 
-## Main declaration
+## Main declarations
 
 * `TauCeti.Probability.hasDerivAt_integral_Iic_gaussianPDFReal_mul_cdf_gaussianReal`
   gives Plackett's identity in integral form.
+* `TauCeti.Probability.hasDerivAt_bivariateNormalCdf` gives the correlation derivative
+  of the distribution function for `|ρ| < 1`.
 
 ## References
 
+* R. L. Plackett, *A reduction formula for normal multivariate integrals*,
+  Biometrika **41** (1954), 351–360.
 * C. Meyer, *The bivariate normal copula*, arXiv:0912.2816v1, eq. (2.5), attributed to Plackett.
 -/
 
@@ -126,5 +127,13 @@ theorem hasDerivAt_integral_Iic_gaussianPDFReal_mul_cdf_gaussianReal {ρ : ℝ} 
     hint ((tendsto_bivariateNormalPDFReal_left_cocompact ρ k).mono_left atBot_le_cocompact),
     sub_zero] at hderiv
   exact hderiv
+
+/-- **Plackett's identity.** For `|ρ| < 1`, the derivative in the correlation is the
+joint density `bivariateNormalPDFReal ρ h k` at `(h, k)`. -/
+theorem hasDerivAt_bivariateNormalCdf {ρ : ℝ} (hρ : |ρ| < 1) (h k : ℝ) :
+    HasDerivAt (fun r ↦ bivariateNormalCdf r h k) (bivariateNormalPDFReal ρ h k) ρ := by
+  apply (hasDerivAt_integral_Iic_gaussianPDFReal_mul_cdf_gaussianReal hρ h k).congr_of_eventuallyEq
+  filter_upwards [(continuous_abs.tendsto ρ).eventually_lt_const hρ] with r hr
+  exact bivariateNormalCdf_eq_integral hr h k
 
 end TauCeti.Probability

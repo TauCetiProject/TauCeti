@@ -54,6 +54,16 @@ class. In frames it sends `[[([p, 1], q), 1], 1]` to `[([p, 1], [([p, 1], [q, 1]
 a unitary frame `p` and a point `q` of `Q`
 (`TauCeti.OrthonormalFrameBundle.chargeConjTwistEquivTwistCanonicalBundle_toEquiv_inl`).
 
+**Involutivity.** Taubes's isomorphism is involutive: charge conjugating it, following it with
+Taubes's isomorphism for the label `K ⊗ E⁻¹`, and identifying `K ⊗ (K ⊗ E⁻¹)⁻¹` with `E`
+(`TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv`, which induces
+`TauCeti.OrthonormalFrameBundle.twistTensorInverseTensorInverseEquiv`) gives the equivalence
+`conj (conj (s_ω ⊗ E)) ≃ s_ω ⊗ E` of charge conjugation itself
+(`TauCeti.OrthonormalFrameBundle.`
+`chargeConj_trans_chargeConjTwistEquivTwistCanonicalBundle_trans_eq_chargeConjChargeConjEquiv`).
+In frames both send `[[[([p, 1], q), 1], 1], 1]` to `[([p, 1], q), 1]`: the two factors `[p, 1]`
+of `K` cancel.
+
 ## Main definitions
 
 * `TauCeti.OrthonormalFrameBundle.canonicalBundle`: the circle bundle `P ×_{det_ℂ⁻¹} U(1)` of
@@ -63,6 +73,8 @@ a unitary frame `p` and a point `q` of `Q`
 * `TauCeti.OrthonormalFrameBundle.chargeConjEquivTwistCanonicalBundle`: `conj s_ω ≃ s_ω ⊗ K`.
 * `TauCeti.OrthonormalFrameBundle.chargeConjTwistEquivTwistCanonicalBundle`:
   `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)`.
+* `TauCeti.OrthonormalFrameBundle.twistTensorInverseTensorInverseEquiv`:
+  `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E`.
 
 ## Main results
 
@@ -70,6 +82,12 @@ a unitary frame `p` and a point `q` of `Q`
   `TauCeti.OrthonormalFrameBundle.chargeConjEquivTwistCanonicalBundle_toEquiv_mk` and
   `TauCeti.OrthonormalFrameBundle.chargeConjTwistEquivTwistCanonicalBundle_toEquiv_mk`: the three
   equivalences in frames, with their `_toEquiv_inl` versions.
+* `TauCeti.OrthonormalFrameBundle.twistTensorInverseTensorInverseEquiv_toEquiv_inl`: the
+  equivalence `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E` sends `[(y, k ⊗ [k ⊗ [q, 1], 1]), 1]` to
+  `[(y, q), 1]`.
+* `TauCeti.OrthonormalFrameBundle.`
+  `chargeConj_trans_chargeConjTwistEquivTwistCanonicalBundle_trans_eq_chargeConjChargeConjEquiv`:
+  Taubes's isomorphism is involutive.
 
 ## References
 
@@ -347,6 +365,95 @@ theorem chargeConjTwistEquivTwistCanonicalBundle_toEquiv_mk {x : X}
   (congrArg (op h • ·)
     (chargeConjTwistEquivTwistCanonicalBundle_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ Q p q)).trans
     (Extend.smul_inl μ hμ _ h)
+
+/-! ### Involutivity -/
+
+/-- The equivalence `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E` of twists of the canonical `Spinᶜ`
+structure induced by the equivalence of circle bundles `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`
+(`TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv`). It identifies the label obtained by
+applying `E ↦ K ⊗ E⁻¹` twice with the original label. -/
+def twistTensorInverseTensorInverseEquiv :
+    ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist
+        (Tensor Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)
+          (Inverse Circle (Tensor Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)
+            (Inverse Circle Q))))).Equiv
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist Q) :=
+  OrthonormalFrameLift.twistEquiv μ hμ
+    (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_mulCircle _ _)
+    spinCGroup.norm_toLp_toSpecialOrthogonal_apply
+    spinCGroup.continuous_toSpecialOrthogonal_apply
+    (OrthonormalFrameLift.Equiv.refl _)
+    (tensorInverseTensorInverseEquiv (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂) Q)
+
+/-- **The equivalence `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E` at `[(y, k ⊗ [k ⊗ [q, 1], 1]), 1]`**: it
+sends `[(y, k ⊗ [k ⊗ [q, 1], 1]), 1]` to `[(y, q), 1]` for points `y` of `s_ω`, `k` of `K` and `q`
+of `Q`. -/
+@[simp]
+theorem twistTensorInverseTensorInverseEquiv_toEquiv_inl {x : X}
+    (y : (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P x)
+    (k : canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ x) (q : Q x) :
+    (twistTensorInverseTensorInverseEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ Q).toEquiv x
+        (Extend.inl μ hμ
+          (P := FiberProd (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P
+            (Tensor Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)
+              (Inverse Circle (Tensor Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)
+                (Inverse Circle Q)))))
+          (FiberProd.mk y (Tensor.mk Circle k (Extend.inl ν hν (Tensor.mk Circle k
+            (Extend.inl ν hν q)))))) =
+      Extend.inl μ hμ (P := FiberProd (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P Q)
+        (FiberProd.mk y q) := by
+  refine (OrthonormalFrameLift.twistEquiv_toEquiv_inl _ _ _ _ _ _ _ x _ _).trans ?_
+  rw [OrthonormalFrameLift.Equiv.refl_toEquiv, _root_.Equiv.refl_apply,
+    tensorInverseTensorInverseEquiv_toEquiv_tensorMk]
+  -- As above, the fibres agree by unfolding `OrthonormalFrameLift.fiberProd`.
+  rfl
+
+/-- **Taubes's isomorphism is involutive.** Applying Taubes's isomorphism
+`conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)` twice, first charge conjugated and then for the label
+`K ⊗ E⁻¹`, and reading the result through `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`
+(`TauCeti.OrthonormalFrameBundle.twistTensorInverseTensorInverseEquiv`), gives the equivalence
+`conj (conj (s_ω ⊗ E)) ≃ s_ω ⊗ E` of charge conjugation itself
+(`TauCeti.SpinCStructure.chargeConjChargeConjEquiv`). In frames both send
+`[[[([p, 1], q), 1], 1], 1]` to `[([p, 1], q), 1]`; since both are equivariant, they agree. -/
+theorem
+    chargeConj_trans_chargeConjTwistEquivTwistCanonicalBundle_trans_eq_chargeConjChargeConjEquiv :
+    (chargeConjTwistEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ Q).chargeConj.trans
+        ((chargeConjTwistEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂
+            (Tensor Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂) (Inverse Circle Q))).trans
+          (twistTensorInverseTensorInverseEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ Q)) =
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist Q).chargeConjChargeConjEquiv := by
+  ext x z
+  obtain ⟨p⟩ := (unitaryFrameLift hJ hJ₂ hJ₀ hF).nonempty_P x
+  obtain ⟨q⟩ : Nonempty (Q x) := ⟨(FiberBundle.homeomorphAt Circle Q x).symm 1⟩
+  -- The point `[([p, 1], q), 1]` of `s_ω ⊗ E`.
+  set y : ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist Q).P x :=
+    Extend.inl μ hμ (P := FiberProd (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P Q)
+      (FiberProd.mk (canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p) q)
+  set z₀ : ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist Q).chargeConj.chargeConj.P x :=
+    Extend.inl χ hχ (Extend.inl χ hχ y) with hz₀
+  -- Both equivalences are equivariant, so it suffices to compare them at `[[y, 1], 1]`.
+  rw [← smul_division (G := SpinC) z₀ z, PrincipalBundle.Equiv.map_smul,
+    PrincipalBundle.Equiv.map_smul]
+  congr 1
+  -- `z₀` is `[[y, 1], 1]`, written with the canonical maps `SpinCStructure.chargeConjInl`.
+  conv_rhs =>
+    rw [show z₀ = ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist Q).chargeConj.chargeConjInl
+        x (((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).twist Q).chargeConjInl x y) by
+      rw [SpinCStructure.chargeConjInl_def, SpinCStructure.chargeConjInl_def]; exact hz₀,
+      SpinCStructure.chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl]
+  refine OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq _ _ ?_
+    (OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq _ _
+      (chargeConjTwistEquivTwistCanonicalBundle_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ _ p
+        (Extend.inl τ hτ (FiberProd.mk (Extend.inl κ hκ p) (Extend.inl ν hν q)))) ?_)
+  · -- Charge conjugating Taubes's isomorphism for `E` sends `[[y, 1], 1]` to `[𝔱 [y, 1], 1]`.
+    rw [hz₀, Extend.inl_def χ hχ (Extend.inl χ hχ y)]
+    refine (OrthonormalFrameLift.Equiv.chargeConj_toEquiv_mk _ x _ 1).trans ?_
+    rw [← Extend.inl_def]
+    exact congrArg (Extend.inl χ hχ)
+      (chargeConjTwistEquivTwistCanonicalBundle_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ Q p q)
+  · -- The twist by `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E` cancels the two factors `K`.
+    rw [← Tensor.mk_def, ← Tensor.mk_def]
+    exact twistTensorInverseTensorInverseEquiv_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ Q _ _ q
 
 end OrthonormalFrameBundle
 

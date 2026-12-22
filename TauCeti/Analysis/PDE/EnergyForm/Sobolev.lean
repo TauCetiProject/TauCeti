@@ -72,6 +72,9 @@ is used anywhere.
   equation `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` with no `f` term, for a single `v ∈ H¹(Ω)`.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_sub_of_eq`: the same scaling for the weak
   equation `a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` tested against a fixed `v ∈ H¹(Ω)`.
+* `TauCeti.PDE.energyFormIntegral_smul_coefficients_eq_of_eq`,
+  `TauCeti.PDE.integral_matrixBilinearForm_smul_eq_of_eq`: the same for the weak equation with
+  right-hand side `div F`, written with the integrated energy form or with its principal part.
 * `TauCeti.PDE.aestronglyMeasurable_energyFormH1`: for coefficients jointly measurable in a
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
 * `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
@@ -296,6 +299,22 @@ theorem memLp_energyIntegrand_mass_sub_const
   simp only [Pi.sub_apply]
   simpa only [sub_zero] using (energyIntegrand_sub (a x) 0 (b x) 0 (c x) kappa).symm
 
+/-- A measurable principal coefficient satisfying the upper bound
+`|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω` gives an essentially bounded energy integrand
+with zero drift and mass. No sign of `Λ` is needed: the bound also holds with `max Λ 0`. -/
+theorem memLp_energyIntegrand_zero_zero_of_abs_le
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
+      |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖) :
+    MemLp (fun x => energyIntegrand (a x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
+      (mu.restrict Omega) :=
+  memLp_energyIntegrand_of_bounds (beta := 0) (gamma := 0) (le_max_right Lam 0) ha
+    aestronglyMeasurable_const aestronglyMeasurable_const
+    (fun x hx eta xi => (ha_bound x hx eta xi).trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (le_max_left Lam 0) (norm_nonneg eta)) (norm_nonneg xi)))
+    (fun _ _ => by simp) (fun _ _ => by simp)
+
 /-- Measurable coefficients whose matrix bilinear forms have norm at most `Λ` on `Ω` define an
 essentially bounded field of drift- and mass-free energy integrands on `Ω`. -/
 theorem memLp_energyIntegrand_zero_zero_of_norm_le (hLam : 0 ≤ Lam)
@@ -346,7 +365,7 @@ theorem memLp_energyIntegrand_of_continuousOn_of_norm_le
     MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
   memLp_energyIntegrand_of_bounds (Lam := max Lam 0) (le_max_right _ _)
     -- `Matrix ι ι ℝ` has the product topology, hidden from instance search; name the codomain.
-    (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ) ha Omega.isOpen.measurableSet)
+    (ContinuousOn.aestronglyMeasurable (X := ι → ι → ℝ) ha Omega.isOpen.measurableSet)
     (hb.aestronglyMeasurable Omega.isOpen.measurableSet)
     (hc.aestronglyMeasurable Omega.isOpen.measurableSet)
     (fun x hx eta xi => by
@@ -558,6 +577,31 @@ theorem energyFormH1_smul_coefficients_eq_of_eq {u : W1p mu Omega 2}
     energyFormH1_smul_coefficients_eq_of_eq_add (h := 0) t (by simpa only [Pi.zero_apply,
       zero_mul, integral_zero, add_zero] using hu)
 
+/-- Multiplying the coefficients `a`, `b`, `c` and the datum `F` of the weak equation for the
+integrated energy form with right-hand side `div F`, tested against `v`, by the same scalar `t`
+preserves it. -/
+theorem energyFormIntegral_smul_coefficients_eq_of_eq {p q : ENNReal} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] {u : W1p mu Omega p} {v : W1p mu Omega q}
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (t : ℝ)
+    (hu : energyFormIntegral (mu.restrict Omega) a b c (jetField u) (jetField v) =
+      -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu) :
+    energyFormIntegral (mu.restrict Omega) (t • a) (t • b) (t • c) (jetField u) (jetField v) =
+      -∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
+  refine (energyFormIntegral_smul (mu.restrict Omega) a b c (jetField u) (jetField v) t).trans ?_
+  simp only [hu, Pi.smul_apply, real_inner_smul_left, integral_const_mul, mul_neg]
+
+/-- Multiplying the principal coefficients `a` and the datum `F` of the weak equation
+`∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` by the same scalar `t` preserves it. -/
+theorem integral_matrixBilinearForm_smul_eq_of_eq {p q : ENNReal} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    {u : W1p mu Omega p} {v : W1p mu Omega q} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (t : ℝ)
+    (hu : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+      -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu) :
+    ∫ x in Omega, matrixBilinearForm ((t • a) x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+      -∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
+  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, real_inner_smul_left,
+    integral_const_mul, hu, mul_neg]
+
 /-- Multiplying the coefficients `a`, `b`, `c` and the datum `G` of the weak equation
 `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` by the same scalar `t` preserves it, for any field `F` and
 measure `ν` in the pairing on the right. -/
@@ -582,6 +626,20 @@ theorem energyFormH1_smul_coefficients_eq_sub_of_eq {u v : W1p mu Omega 2}
   rw [energyFormH1_smul_coefficients, hu]
   simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
     mul_sub]
+
+/-- Multiplying the coefficients `a`, `b`, `c` and the datum `g` of the weak equation
+`a(u, v) = ∫ g v` for the energy form `energyFormH1 a b c`, tested against a fixed `v ∈ H¹(Ω)`, by
+the same scalar `t` preserves it. The rescaled datum is any `g'` equal to `t • g` almost
+everywhere on `Ω`, such as the coercion of `t • f` for `f` in `L²(Ω)`. -/
+theorem energyFormH1_smul_coefficients_eq_integral_mul_of_eq {u v : W1p mu Omega 2}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c g g' : EuclideanSpace ℝ ι → ℝ} (t : ℝ)
+    (hg : g' =ᵐ[mu.restrict Omega] t • g)
+    (hu : energyFormH1 a b c u v = ∫ x in Omega, g x * W1p.value v x ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u v = ∫ x in Omega, g' x * W1p.value v x ∂mu := by
+  rw [energyFormH1_smul_coefficients, hu, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [hg] with x hx
+  rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]
 
 /-- **Measurability of the energy form in a parameter.** If the coefficients of a divergence-form
 operator depend on a parameter `t` and are jointly a.e. strongly measurable in `(t, x)`, then for

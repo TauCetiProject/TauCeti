@@ -40,6 +40,10 @@ expressions of the two factors (`TauCeti.IsContinuousBundleMap.externalTensor`).
   `Φ g x ⊗ Ψ h y` (`TauCeti.ExternalTensor.mapIsometry`).
 * `TauCeti.IsometricBundleAction.externalTensor_apply_tmul`: the pair `(g, h)` acts on a pure
   tensor `v ⊗ w` by `Φ g v ⊗ Ψ h w`.
+* `TauCeti.IsometricBundleAction.mapL_apply_eq_externalTensor_apply` and
+  `TauCeti.IsometricBundleAction.mapL_apply_eq_externalTensor_inv_apply`: tensor products of fibre
+  maps that move sections as the factor actions do, read from points only propositionally equal to
+  `g⁻¹ • p`, move sections of `V ⊠ W` as the product action does.
 
 ## References
 
@@ -206,6 +210,52 @@ theorem externalTensor_apply_tmul (Φ : IsometricBundleAction 𝕜 F V G)
     Φ.externalTensor Ψ g p (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W (g⁻¹ • p)) =
       (Φ g.1 p.1 v ⊗ₜ[𝕜] Ψ g.2 p.2 w : ExternalTensor 𝕜 V W p) :=
   ExternalTensor.mapIsometry_tmul ..
+
+section ForallSection
+
+variable {u : G → M → M} {u' : H → N → N}
+
+/-- Tensor products of fibre maps `A g x : V(u g x) → V x` and `C h y : W(u' h y) → W y` that move
+sections as `Φ` and `Ψ` do move sections of `V ⊠ W` as the product action of `G × H` does. -/
+theorem mapL_apply_eq_externalTensor_apply (Φ : IsometricBundleAction 𝕜 F V G)
+    (Ψ : IsometricBundleAction 𝕜 F' W H) {A : ∀ g x, V (u g x) →L[𝕜] V x}
+    {C : ∀ h y, W (u' h y) →L[𝕜] W y} (hu : ∀ g x, u g x = g⁻¹ • x)
+    (hu' : ∀ h y, u' h y = h⁻¹ • y)
+    (hA : ∀ g (s : ∀ x, V x) x, A g x (s (u g x)) = Φ g x (s (g⁻¹ • x)))
+    (hC : ∀ h (s : ∀ y, W y) y, C h y (s (u' h y)) = Ψ h y (s (h⁻¹ • y)))
+    (g : G × H) (p : M × N) (t : ∀ q, ExternalTensor 𝕜 V W q) :
+    ExternalTensor.mapL (p := (u g.1 p.1, u' g.2 p.2)) (q := p) (A g.1 p.1) (C g.2 p.2)
+        (t (u g.1 p.1, u' g.2 p.2)) =
+      Φ.externalTensor Ψ g p (t (g⁻¹ • p)) := by
+  have hp : ((u g.1 p.1, u' g.2 p.2) : M × N) = g⁻¹ • p := Prod.ext (hu g.1 p.1) (hu' g.2 p.2)
+  rw [ExternalTensor.mapL_apply, externalTensor_apply, ExternalTensor.mapIsometry_apply]
+  exact ExternalTensor.map_eq_map_of_heq hp
+    (fun _ _ h ↦ Φ.apply_eq_of_heq_of_forall_section hu hA g.1 p.1 h)
+    (fun _ _ h ↦ Ψ.apply_eq_of_heq_of_forall_section hu' hC g.2 p.2 h)
+    (congr_arg_heq t hp)
+
+/-- Tensor products of fibre maps `B g x : V x → V(u g x)` and `D h y : W y → W(u' h y)` that move
+sections as `Φ` and `Ψ` move them by `g⁻¹` and `h⁻¹` move sections of `V ⊠ W` as the product
+action of `(g, h)⁻¹` does. -/
+theorem mapL_apply_eq_externalTensor_inv_apply (Φ : IsometricBundleAction 𝕜 F V G)
+    (Ψ : IsometricBundleAction 𝕜 F' W H) {B : ∀ g x, V x →L[𝕜] V (u g x)}
+    {D : ∀ h y, W y →L[𝕜] W (u' h y)} (hu : ∀ g x, u g x = g⁻¹ • x)
+    (hu' : ∀ h y, u' h y = h⁻¹ • y)
+    (hB : ∀ g (s : ∀ x, V x) x, B g x (s x) = Φ g⁻¹ (u g x) (s (g⁻¹⁻¹ • u g x)))
+    (hD : ∀ h (s : ∀ y, W y) y, D h y (s y) = Ψ h⁻¹ (u' h y) (s (h⁻¹⁻¹ • u' h y)))
+    (g : G × H) (p : M × N) (t : ∀ q, ExternalTensor 𝕜 V W q) :
+    ExternalTensor.mapL (p := p) (q := (u g.1 p.1, u' g.2 p.2)) (B g.1 p.1) (D g.2 p.2) (t p) =
+      Φ.externalTensor Ψ g⁻¹ (u g.1 p.1, u' g.2 p.2) (t (g⁻¹⁻¹ • (u g.1 p.1, u' g.2 p.2))) := by
+  have hp : p = g⁻¹⁻¹ • ((u g.1 p.1, u' g.2 p.2) : M × N) := by
+    rw [show ((u g.1 p.1, u' g.2 p.2) : M × N) = g⁻¹ • p from Prod.ext (hu g.1 p.1) (hu' g.2 p.2),
+      inv_inv, smul_inv_smul]
+  rw [ExternalTensor.mapL_apply, externalTensor_apply, ExternalTensor.mapIsometry_apply]
+  exact ExternalTensor.map_eq_map_of_heq hp
+    (fun _ _ h ↦ Φ.apply_eq_of_heq_of_forall_section' hu hB g.1 p.1 h)
+    (fun _ _ h ↦ Ψ.apply_eq_of_heq_of_forall_section' hu' hD g.2 p.2 h)
+    (congr_arg_heq t hp)
+
+end ForallSection
 
 end IsometricBundleAction
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.NilHecke.Concatenation
+public import TauCeti.Algebra.NilHecke.Concatenation.Basic
 public import TauCeti.Algebra.NilHecke.Polynomial.Basic
 
 /-!

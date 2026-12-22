@@ -38,8 +38,8 @@ Lemma 31.36.3). That lemma needs the open to be scheme-theoretically dense and t
 constant rank on it, and their proof arranges neither: compactifications need not be dense, and the
 rank of a bundle need not be constant. Splitting along the rank is an additional step that
 completes their proof: the bundle has constant rank on the dense interior of each piece of the new
-ambient scheme. Applying Stacks, Lemma 31.36.3 still needs an extension of the bundle to a finitely
-presented module.
+ambient scheme. The extension of the bundle to a finitely presented module, the blowup and the
+cofinality are in `TauCeti.AlgebraicGeometry.Compactification.VectorBundle`.
 
 ## Main definitions
 
@@ -112,9 +112,8 @@ theorem splitJ_sigmaDesc : C.splitJ φ ≫ Sigma.desc (fun _ ↦ 𝟙 C.Xbar) = 
 theorem sigmaIndex_splitJ (x : X) :
     AlgebraicGeometry.sigmaIndex (fun _ : ι ↦ C.Xbar) (C.splitJ φ x) = φ x := by
   generalize hi : φ x = i
-  obtain ⟨y, rfl⟩ : x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens i).toOpens) := by
-    rw [Scheme.Opens.range_ι]
-    exact LocallyConstant.mem_fiberClopens.2 hi
+  obtain ⟨y, rfl⟩ : x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens i).toOpens) :=
+    (φ.range_ι_fiberClopens i).symm.subset hi
   rw [← Scheme.Hom.comp_apply, ι_splitJ, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
   exact AlgebraicGeometry.sigmaIndex_ι _ _ _
 

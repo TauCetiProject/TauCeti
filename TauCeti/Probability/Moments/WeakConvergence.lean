@@ -45,6 +45,8 @@ to its moments does not identify a weak limit.
   moment-determinate law is convergence of all moments.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_integral_pow` — the special case of a
   compactly supported limit.
+* `MeasureTheory.ProbabilityMeasure.tendsto_integral_pow_of_tendsto` — conversely, along a weakly
+  convergent family eventually concentrated on a common compact set, every moment converges.
 * `MeasureTheory.ProbabilityMeasure.exists_forall_mem_of_integral_pow_close_of_mem_nhds` — every
   weak neighbourhood of a moment-determinate law contains all laws whose moment of some even order
   `2N` is finite and whose moments up to order `2N` are close to its own.
@@ -231,6 +233,30 @@ theorem tendsto_of_tendsto_integral_pow {μs : ι → ProbabilityMeasure ℝ}
     Tendsto μs l (𝓝 μ) :=
   tendsto_of_tendsto_integral_pow_of_isMomentDeterminate
     (.of_isCompact_of_measure_compl_eq_zero hK hμK) hμs h
+
+/-- **Moments along weak convergence on a common compact set.** If probability measures `μᵢ → μ`
+weakly on `ℝ` and eventually every `μᵢ` is concentrated on a fixed compact set `K`, then every
+moment converges: `∫ xⁿ dμᵢ → ∫ xⁿ dμ`. -/
+theorem tendsto_integral_pow_of_tendsto {μs : ι → ProbabilityMeasure ℝ}
+    {μ : ProbabilityMeasure ℝ} (h : Tendsto μs l (𝓝 μ)) {K : Set ℝ} (hK : IsCompact K)
+    (hμs : ∀ᶠ i in l, (μs i : Measure ℝ) Kᶜ = 0) (n : ℕ) :
+    Tendsto (fun i ↦ ∫ x, x ^ n ∂(μs i : Measure ℝ)) l (𝓝 (∫ x, x ^ n ∂(μ : Measure ℝ))) := by
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+  -- On `K` the moment of order `2 (n + 1)` is bounded by `R ^ (2 (n + 1))`.
+  have hbound : ∀ᶠ i in l, ∀ᵐ x ∂(μs i : Measure ℝ),
+      ‖x ^ (2 * (n + 1))‖ ≤ R ^ (2 * (n + 1)) := by
+    filter_upwards [hμs] with i hi
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hi] with x hx
+    rw [norm_pow, Real.norm_eq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg x)
+      (by simpa using hR (Set.notMem_compl_iff.1 hx)) _
+  refine FiniteMeasure.tendsto_integral_pow_of_tendsto
+    ((tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 h) (k := n + 1)
+    (C := R ^ (2 * (n + 1))) ?_ ?_ (by omega)
+  · filter_upwards [hbound] with i hi
+    exact Integrable.of_bound (by fun_prop) _ hi
+  · filter_upwards [hbound] with i hi
+    simpa using (le_abs_self _).trans (norm_integral_le_of_norm_le_const hi)
 
 /-- **Weak neighbourhoods of a moment-determinate law.** Every weak neighbourhood `U` of a
 moment-determinate probability measure `μ` on `ℝ` contains, for some `N` and `δ > 0`, each

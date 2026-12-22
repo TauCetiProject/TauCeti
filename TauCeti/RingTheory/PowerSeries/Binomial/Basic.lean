@@ -187,7 +187,9 @@ theorem derivative_binomialSeries (r : R) :
   rw [coeff_derivative, coeff_smul]
   simp only [binomialSeries_coeff, Algebra.smul_def, mul_one]
   have hchoose : (n + 1) • Ring.choose r (n + 1) = r * Ring.choose (r - 1) n := by
-    simpa [Nat.choose_one_right] using Ring.choose_smul_choose r (n := n + 1) (k := 1) (by omega)
+    rw [nsmul_eq_mul]
+    push_cast
+    exact TauCeti.Ring.add_one_mul_choose_add_one r n
   rw [nsmul_eq_mul, Nat.cast_add, Nat.cast_one] at hchoose
   simpa [mul_comm] using congrArg (algebraMap R A) hchoose
 
