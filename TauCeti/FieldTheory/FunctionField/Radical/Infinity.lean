@@ -33,8 +33,8 @@ of `k(x)`, which is prime to `n`, so Stichtenoth's criterion (Proposition 3.7.3)
 
 None of this needs `f` to be squarefree, `n` to be invertible in `k`, or a root of unity in `k`.
 For `n = 2` these are the odd-degree hyperelliptic models. Combined with the genus formula for
-superelliptic equations, the curve `y ^ n = f(x)` with `f` squarefree has genus
-`(n - 1) (deg f - 1) / 2` (`TauCeti.genus_eq_of_pow_eq_of_coprime`).
+superelliptic equations, the curve `y ^ n = f(x)` with `f` squarefree and `n` invertible in `k`
+has genus `(n - 1) (deg f - 1) / 2` (`TauCeti.genus_eq_of_pow_eq_of_coprime`).
 
 ## Main results
 
@@ -62,11 +62,6 @@ namespace TauCeti
 variable {k F : Type*} [Field k] [Field F] [Algebra (RatFunc k) F]
 variable {n : ℕ} {f : k[X]} {y : F}
 
-/-- The order of a polynomial at infinity is prime to `n` when its degree is. -/
-private theorem gcd_ord_infty_eq_one (hc : n.Coprime f.natDegree) :
-    Int.gcd n ((Place.infty k).ord (algebraMap k[X] (RatFunc k) f)) = 1 := by
-  rwa [Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg, Int.gcd_natCast_natCast]
-
 /-- **`y ^ n = f(x)` has degree `n` over `k(x)`** when `n` is coprime to `deg f`. No hypothesis
 on `f` or on the characteristic is needed. -/
 theorem finrank_ratFunc_eq_of_pow_eq_of_coprime (hc : n.Coprime f.natDegree)
@@ -75,7 +70,7 @@ theorem finrank_ratFunc_eq_of_pow_eq_of_coprime (hc : n.Coprime f.natDegree)
     Module.finrank (RatFunc k) F = n := by
   refine (Place.infty k).valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one hgen hy ?_
   rw [Valuation.ord_def, ← Place.ord_def]
-  exact gcd_ord_infty_eq_one hc
+  exact Place.gcd_ord_infty_algebraMap_eq_one_of_coprime hc
 
 /-- A model `y ^ n = f(x)` with `n` coprime to `deg f` is finite over `k(x)`. -/
 theorem finiteDimensional_ratFunc_of_pow_eq_of_coprime (hc : n.Coprime f.natDegree)
@@ -103,7 +98,8 @@ theorem Place.isTotallyRamified_of_pow_eq_of_coprime (hc : n.Coprime f.natDegree
   have hrank := finrank_ratFunc_eq_of_pow_eq_of_coprime hc hgen hy
   intro hP
   exact Place.isTotallyRamified_of_pow_eq_of_gcd_ord_eq_one k (RatFunc k) hrank hy
-    (hrank ▸ Module.finrank_pos).ne' (by simpa only [hP] using gcd_ord_infty_eq_one hc)
+    (hrank ▸ Module.finrank_pos).ne'
+    (by simpa only [hP] using Place.gcd_ord_infty_algebraMap_eq_one_of_coprime hc)
 
 /-- **`y ^ n = f(x)` has a single point at infinity, and it is rational**, when `n` is coprime to
 `deg f`: there is a unique place of `F` above the place at infinity of `k(x)`, and it has degree

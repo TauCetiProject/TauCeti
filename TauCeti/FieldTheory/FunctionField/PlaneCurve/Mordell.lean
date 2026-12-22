@@ -11,6 +11,8 @@ public import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 -- Proof-only: separability of a radical extension.
 import TauCeti.FieldTheory.Kummer.Extension
+-- Proof-only: the degree of `y ^ n = f(x)` for `n` prime to `deg f`.
+import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 
 /-!
 # The curve `y ^ 2 = x ^ 3 + a`
@@ -62,11 +64,10 @@ private theorem pow_three_eq_algebraMap (hy : Transcendental k y)
     algebraMap_ratFuncAlgebraOfTranscendental_X hy, RatFunc.algebraMap_C,
     ← RatFunc.algebraMap_eq_C, ← IsScalarTower.algebraMap_apply, heq, add_sub_cancel_right]
 
-/-- At the place at infinity of `k(y)`, `Y ^ 2 - a` has order `-2`, prime to `3`. -/
-private theorem gcd_ord_infty :
-    Int.gcd (3 : ℕ) ((Place.infty k).ord (algebraMap k[X] (RatFunc k) (X ^ 2 - C a))) = 1 := by
-  rw [Place.ord_infty, RatFunc.intDegree_polynomial, natDegree_X_pow_sub_C, Int.gcd_neg]
-  rfl
+/-- The degree of `Y ^ 2 - a` is prime to `3`. -/
+private theorem coprime_three_natDegree : (3 : ℕ).Coprime (X ^ 2 - C a : k[X]).natDegree := by
+  rw [natDegree_X_pow_sub_C]
+  decide
 
 variable (h3 : (3 : k) ≠ 0) (hy : Transcendental k y) (hgen : k⟮x, y⟯ = ⊤)
   (heq : y ^ 2 = x ^ 3 + algebraMap k F a)
@@ -77,10 +78,8 @@ theorem finrank_adjoin_eq_three_of_sq_eq_pow_three_add : Module.finrank k⟮y⟯
   let := ratFuncAlgebraOfTranscendental hy
   have := isScalarTower_ratFuncAlgebraOfTranscendental hy
   rw [← algebraMap_ratFuncAlgebraOfTranscendental_X hy, finrank_adjoin_algebraMap_X]
-  refine (Place.infty k).valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one
-    (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen) (pow_three_eq_algebraMap hy heq) ?_
-  rw [Valuation.ord_def, ← Place.ord_def]
-  exact gcd_ord_infty
+  exact finrank_ratFunc_eq_of_pow_eq_of_coprime coprime_three_natDegree
+    (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen) (pow_three_eq_algebraMap hy heq)
 
 include h3
 
@@ -101,7 +100,8 @@ theorem isIntegrallyClosedIn_of_sq_eq_pow_three_add : IsIntegrallyClosedIn k F :
   have := isScalarTower_ratFuncAlgebraOfTranscendental hy
   exact isIntegrallyClosedIn_of_pow_eq_of_gcd_ord_eq_one (IsFunctionField.ratFunc k)
     inferInstance (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hy hgen)
-    (pow_three_eq_algebraMap hy heq) (by rwa [Nat.cast_ofNat]) (Place.infty k) gcd_ord_infty
+    (pow_three_eq_algebraMap hy heq) (by rwa [Nat.cast_ofNat]) (Place.infty k)
+    (Place.gcd_ord_infty_algebraMap_eq_one_of_coprime coprime_three_natDegree)
 
 /-- **`y ^ 2 = x ^ 3 + a` has genus one** when `3` is invertible in `k` and `Y ^ 2 - a` is
 squarefree. -/

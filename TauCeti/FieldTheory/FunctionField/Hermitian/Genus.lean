@@ -58,20 +58,14 @@ private theorem rational_equation :
   let := ratFuncAlgebraOfTranscendental h.transcendental_y
   simpa [map_add, map_pow, RatFunc.algebraMap_X] using h.equation.symm
 
-omit h in
-private theorem radicand_gcd_ord_infty (hq : 1 < q) :
-    Int.gcd (q + 1 : ℕ) ((Place.infty K).ord (algebraMap K[X] (RatFunc K) (X ^ q + X))) = 1 := by
-  rw [Place.ord_infty, RatFunc.intDegree_polynomial, radicand_degree hq, Int.gcd_neg,
-    Int.gcd_natCast_natCast]
-  simp
-
 /-- A Hermitian equation with `q = 0` in `K` acquires no new constants. -/
 theorem isIntegrallyClosedIn (hq : 1 < q) (hchar : (q : K) = 0) : IsIntegrallyClosedIn K F := by
   let := ratFuncAlgebraOfTranscendental h.transcendental_y
   let := isScalarTower_ratFuncAlgebraOfTranscendental h.transcendental_y
   exact isIntegrallyClosedIn_of_pow_eq_of_gcd_ord_eq_one (IsFunctionField.ratFunc K) inferInstance
     (adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top h.transcendental_y h.adjoin_eq_top)
-    h.rational_equation (by simp [hchar]) (Place.infty K) (radicand_gcd_ord_infty hq)
+    h.rational_equation (by simp [hchar]) (Place.infty K)
+    (Place.gcd_ord_infty_algebraMap_eq_one_of_coprime (by rw [radicand_degree hq]; simp))
 
 end RationalBase
 

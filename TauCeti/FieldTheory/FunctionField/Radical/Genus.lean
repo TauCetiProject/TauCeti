@@ -354,8 +354,7 @@ theorem two_mul_genus_eq_of_pow_eq_of_squarefree {y : F} {n : ℕ} {f : k[X]}
     obtain ⟨q, hq, rfl⟩ := (Place.eq_infty_or_exists_eq_adicOfIrreducible P).resolve_left hP
     rw [Place.ord_adicOfIrreducible_algebraMap_of_squarefree hq hf]
     split_ifs <;> simp
-  have hinf : (Place.infty k).ord u = -f.natDegree := by
-    rw [Place.ord_infty, RatFunc.intDegree_polynomial]
+  have hinf : (Place.infty k).ord u = -f.natDegree := Place.ord_infty_algebraMap f
   have hnot : Place.infty k ∉ Z.support := by
     rw [Divisor.mem_support_zeros_iff, Units.val_mk0, hinf]
     omega
