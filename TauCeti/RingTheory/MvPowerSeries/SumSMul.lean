@@ -17,11 +17,12 @@ Let `S` be a semiring, not necessarily commutative, and let `M` be an `S`-module
 `ν`, then the value of `Z` at `t = 1` can be applied to `m`. This file defines the result
 `Z.sumSMul m = ∑_ν Z_ν m`, and proves that it is compatible with products of power series.
 
-The compatibility `(Z W) m = Z (W m)` holds when `Z_μ W_ν m = 0` for all but finitely many pairs
-`(μ, ν)`. This follows from a condition on degrees
-(`MvPowerSeries.finite_smul_smul_ne_zero_of_graded`): if the coefficients of degree `ν` of `Z` and
-of `W` lie in `T ν`, where `T μ * T ν ⊆ T (μ + ν)`, and `T ν` kills `m` for all but finitely many
-`ν`.
+The compatibility `(Z W) m = Z (W m)` holds when `W_ν m = 0` for all but finitely many `ν` and
+`Z_μ W_ν m = 0` for all but finitely many pairs `(μ, ν)`. Both conditions follow from a condition on
+degrees (`MvPowerSeries.finite_smul_ne_zero_of_mem`,
+`MvPowerSeries.finite_smul_smul_ne_zero_of_graded`): if the coefficients of degree `ν` of
+`Z` and of `W` lie in `T ν`, where `T μ * T ν ⊆ T (μ + ν)`, and `T ν` kills `m` for all but finitely
+many `ν`.
 
 An example is the quasi-R-matrix of a quantized enveloping algebra. It is an infinite sum of
 elements of a tensor square, and only finitely many of its terms act nontrivially on a given vector
@@ -33,10 +34,15 @@ of a suitable module.
 
 ## Main results
 
-* `MvPowerSeries.sumSMul_mul`: the product of two power series acts by the composite.
-* `MvPowerSeries.sumSMul_mul_monomial`, `MvPowerSeries.sumSMul_monomial_mul`: products with
-  monomials.
-* `MvPowerSeries.map_sumSMul`: compatibility with semilinear maps.
+* `MvPowerSeries.sumSMul_eq_sum`: `Z.sumSMul m` as a finite sum.
+* `MvPowerSeries.mul_sumSMul`: `(Z W) m = Z (W m)`, if `W_ν m = 0` for all but finitely many `ν` and
+  `Z_μ W_ν m = 0` for all but finitely many pairs `(μ, ν)`.
+* `MvPowerSeries.mul_sumSMul_of_graded`: `(Z W) m = Z (W m)`, for `Z` and `W` homogeneous for a
+  grading in which all but finitely many degrees kill `m`.
+* `MvPowerSeries.mul_monomial_sumSMul`, `MvPowerSeries.monomial_mul_sumSMul`: products with
+  monomials. The second needs `Z_μ m = 0` for all but finitely many `μ`.
+* `MvPowerSeries.map_sumSMul`: compatibility with semilinear maps, if `Z_ν m = 0` for all but
+  finitely many `ν`.
 -/
 
 public section
@@ -60,22 +66,32 @@ theorem sumSMul_def (Z : MvPowerSeries σ S) (m : M) : Z.sumSMul m = ∑ᶠ ν, 
 @[simp] theorem zero_sumSMul (m : M) : (0 : MvPowerSeries σ S).sumSMul m = 0 := by
   simp [sumSMul_def]
 
-/-- A sum with one nonzero term. -/
-theorem sumSMul_eq_of_forall_ne {Z : MvPowerSeries σ S} {m : M} (ν : σ →₀ ℕ)
+/-- `Z.sumSMul m` is the sum over any finite set that contains every `ν` with `Z_ν m ≠ 0`. -/
+theorem sumSMul_eq_sum {Z : MvPowerSeries σ S} {m : M} {s : Finset (σ →₀ ℕ)}
+    (hs : (support fun ν => coeff ν Z • m) ⊆ s) : Z.sumSMul m = ∑ ν ∈ s, coeff ν Z • m :=
+  finsum_eq_sum_of_support_subset _ hs
+
+/-- `Z.sumSMul m` is `0` by convention if `Z_ν m ≠ 0` for infinitely many `ν`. -/
+theorem sumSMul_of_infinite {Z : MvPowerSeries σ S} {m : M}
+    (h : (support fun ν => coeff ν Z • m).Infinite) : Z.sumSMul m = 0 :=
+  finsum_of_infinite_support h
+
+/-- `Z.sumSMul m = Z_ν m`, if `Z_μ m = 0` for all `μ ≠ ν`. -/
+theorem sumSMul_eq_single {Z : MvPowerSeries σ S} {m : M} (ν : σ →₀ ℕ)
     (h : ∀ μ, μ ≠ ν → coeff μ Z • m = 0) : Z.sumSMul m = coeff ν Z • m :=
   finsum_eq_single _ ν h
 
-@[simp] theorem sumSMul_monomial (ν : σ →₀ ℕ) (s : S) (m : M) :
+@[simp] theorem monomial_sumSMul (ν : σ →₀ ℕ) (s : S) (m : M) :
     (monomial ν s).sumSMul m = s • m := by
   classical
-  rw [sumSMul_eq_of_forall_ne ν fun μ hμ => by rw [coeff_monomial_ne hμ, zero_smul],
+  rw [sumSMul_eq_single ν fun μ hμ => by rw [coeff_monomial_ne hμ, zero_smul],
     coeff_monomial_same]
 
-@[simp] theorem sumSMul_C (s : S) (m : M) : (C s : MvPowerSeries σ S).sumSMul m = s • m := by
-  rw [← monomial_zero_eq_C_apply, sumSMul_monomial]
+@[simp] theorem C_sumSMul (s : S) (m : M) : (C s : MvPowerSeries σ S).sumSMul m = s • m := by
+  rw [← monomial_zero_eq_C_apply, monomial_sumSMul]
 
-@[simp] theorem sumSMul_one (m : M) : (1 : MvPowerSeries σ S).sumSMul m = m := by
-  rw [← map_one (C (σ := σ) (R := S)), sumSMul_C, one_smul]
+@[simp] theorem one_sumSMul (m : M) : (1 : MvPowerSeries σ S).sumSMul m = m := by
+  rw [← map_one (C (σ := σ) (R := S)), C_sumSMul, one_smul]
 
 theorem add_sumSMul {Z W : MvPowerSeries σ S} {m : M}
     (hZ : (support fun ν => coeff ν Z • m).Finite) (hW : (support fun ν => coeff ν W • m).Finite) :
@@ -91,7 +107,7 @@ theorem sumSMul_add {Z : MvPowerSeries σ S} {m n : M}
 
 /-- **Products act by composition**: `(Z W) m = Z (W m)`, if `W_ν m = 0` for all but finitely many
 `ν` and `Z_μ W_ν m = 0` for all but finitely many pairs `(μ, ν)`. -/
-theorem sumSMul_mul {Z W : MvPowerSeries σ S} {m : M}
+theorem mul_sumSMul {Z W : MvPowerSeries σ S} {m : M}
     (hW : (support fun ν => coeff ν W • m).Finite)
     (h : (support fun p : (σ →₀ ℕ) × (σ →₀ ℕ) => coeff p.1 Z • coeff p.2 W • m).Finite) :
     (Z * W).sumSMul m = Z.sumSMul (W.sumSMul m) := by
@@ -107,17 +123,14 @@ theorem sumSMul_mul {Z W : MvPowerSeries σ S} {m : M}
     refine (sum_subset (fun p hp => mem_antidiagonal.2 (mem_filter.1 hp).2) fun p hp hp' => ?_).symm
     by_contra hne
     exact hp' (mem_filter.2 ⟨h.mem_toFinset.2 hne, mem_antidiagonal.1 hp⟩)
-  rw [hr, sumSMul_def, finsum_eq_sum_of_support_subset (s := h.toFinset.image fun p => p.1 + p.2)]
-  · rw [sum_congr rfl fun ν _ => hl ν]
-    exact sum_fiberwise_of_maps_to (fun p hp => mem_image_of_mem _ hp) _
-  · intro ν hν
-    rw [mem_support, hl] at hν
-    obtain ⟨p, hp, -⟩ := exists_ne_zero_of_sum_ne_zero hν
-    exact mem_coe.2 (mem_image.2 ⟨p, (mem_filter.1 hp).1, (mem_filter.1 hp).2⟩)
+  rw [hr, sumSMul_def, funext hl, finsum_eq_sum_of_support_subset _
+    (h.toFinset.support_of_fiberwise_sum_subset_image g fun p => p.1 + p.2)]
+  exact sum_fiberwise_of_maps_to (fun p hp => mem_image_of_mem _ hp) _
 
 /-- `(Z · s t^ν) m = Z (s m)`. The nonzero terms on the two sides correspond, so no finiteness
 hypothesis is needed. -/
-theorem sumSMul_mul_monomial (Z : MvPowerSeries σ S) (ν : σ →₀ ℕ) (s : S) (m : M) :
+@[simp]
+theorem mul_monomial_sumSMul (Z : MvPowerSeries σ S) (ν : σ →₀ ℕ) (s : S) (m : M) :
     (Z * monomial ν s).sumSMul m = Z.sumSMul (s • m) := by
   classical
   have hs : (support fun μ => coeff μ (Z * monomial ν s) • m) ⊆ Set.range (· + ν) := by
@@ -129,25 +142,26 @@ theorem sumSMul_mul_monomial (Z : MvPowerSeries σ S) (ν : σ →₀ ℕ) (s : 
   exact finsum_congr fun μ => by rw [coeff_add_mul_monomial, mul_smul]
 
 /-- `(s t^ν · Z) m = s (Z m)`, if `Z_μ m = 0` for all but finitely many `μ`. -/
-theorem sumSMul_monomial_mul {Z : MvPowerSeries σ S} {m : M} (ν : σ →₀ ℕ) (s : S)
+theorem monomial_mul_sumSMul {Z : MvPowerSeries σ S} {m : M} (ν : σ →₀ ℕ) (s : S)
     (h : (support fun μ => coeff μ Z • m).Finite) :
     (monomial ν s * Z).sumSMul m = s • Z.sumSMul m := by
   classical
-  rw [sumSMul_mul h, sumSMul_monomial]
+  rw [mul_sumSMul h, monomial_sumSMul]
   refine (h.image fun μ => (ν, μ)).subset fun p hp => ?_
   have hp1 : p.1 = ν := by_contra fun hne => hp (by simp [coeff_monomial_ne hne])
   exact ⟨p.2, fun h0 => hp (by simp only [h0, smul_zero]), by rw [← hp1]⟩
 
 /-- `(Z s) m = Z (s m)`. -/
-theorem sumSMul_mul_C (Z : MvPowerSeries σ S) (s : S) (m : M) :
+@[simp]
+theorem mul_C_sumSMul (Z : MvPowerSeries σ S) (s : S) (m : M) :
     (Z * C s).sumSMul m = Z.sumSMul (s • m) := by
-  rw [← monomial_zero_eq_C_apply, sumSMul_mul_monomial]
+  rw [← monomial_zero_eq_C_apply, mul_monomial_sumSMul]
 
 /-- `(s Z) m = s (Z m)`, if `Z_μ m = 0` for all but finitely many `μ`. -/
-theorem sumSMul_C_mul {Z : MvPowerSeries σ S} {m : M} (s : S)
+theorem C_mul_sumSMul {Z : MvPowerSeries σ S} {m : M} (s : S)
     (h : (support fun μ => coeff μ Z • m).Finite) :
     (C s * Z).sumSMul m = s • Z.sumSMul m := by
-  rw [← monomial_zero_eq_C_apply, sumSMul_monomial_mul 0 s h]
+  rw [← monomial_zero_eq_C_apply, monomial_mul_sumSMul 0 s h]
 
 /-- Semilinear maps commute with the action: if `f (s m) = τ(s) f m`, and `Z_ν m = 0` for all but
 finitely many `ν`, then `f (Z m) = τ(Z) (f m)`, where `τ(Z)` is the power series with coefficients
@@ -185,10 +199,10 @@ theorem finite_smul_smul_ne_zero_of_graded [SetLike.GradedMul T] {Z W : MvPowerS
 
 /-- Products act by composition, for power series that are homogeneous for a grading `T` such that
 `T ν` kills `m` for all but finitely many `ν`. -/
-theorem sumSMul_mul_of_graded [SetLike.GradedMul T] {Z W : MvPowerSeries σ S}
+theorem mul_sumSMul_of_graded [SetLike.GradedMul T] {Z W : MvPowerSeries σ S}
     (hZ : ∀ ν, coeff ν Z ∈ T ν) (hW : ∀ ν, coeff ν W ∈ T ν)
     (h : {ν | ∃ s ∈ T ν, s • m ≠ 0}.Finite) : (Z * W).sumSMul m = Z.sumSMul (W.sumSMul m) :=
-  sumSMul_mul (finite_smul_ne_zero_of_mem hW h) (finite_smul_smul_ne_zero_of_graded hZ hW h)
+  mul_sumSMul (finite_smul_ne_zero_of_mem hW h) (finite_smul_smul_ne_zero_of_graded hZ hW h)
 
 end Graded
 
