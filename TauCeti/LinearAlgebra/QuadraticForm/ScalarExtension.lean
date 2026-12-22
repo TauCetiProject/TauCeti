@@ -336,6 +336,12 @@ theorem scalarExtension_symm (e : Q.IsometryEquiv P) :
   rw [← coe_toLinearEquiv, ← coe_toLinearEquiv]
   simp only [scalarExtension_toLinearEquiv, ← coe_symm_toLinearEquiv, LinearEquiv.baseChange_symm]
 
+/-- The inverse of the extended isometry acts on the module factor of a pure tensor. -/
+@[simp]
+theorem scalarExtension_symm_tmul (e : Q.IsometryEquiv P) (a : A) (n : N) :
+    (e.scalarExtension A).symm (a ⊗ₜ n) = a ⊗ₜ e.symm n := by
+  rw [← scalarExtension_symm, scalarExtension_tmul]
+
 end QuadraticMap.IsometryEquiv
 
 variable {Q : QuadraticForm R M} {P : QuadraticForm R N} (A) in
