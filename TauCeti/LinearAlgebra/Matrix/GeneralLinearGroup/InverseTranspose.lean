@@ -51,7 +51,9 @@ part of the pinned type-`A` graph automorphism.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections, and
   `TauCeti.unop_transposeMulEquiv_transvectionUnit`: the transpose of `e_{i,j}(c)` is `e_{j,i}(c)`.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
-  invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
+  invertible matrix is unitary exactly when its inverse transpose is its entrywise star, so
+  (`TauCeti.inverseTranspose_map_comp_star_of_mem_unitarySubgroup`) the inverse transpose of the
+  image of its entrywise star under a ring homomorphism is its image.
 * `Matrix.GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`,
   `B K = 1` and `D D′ = 1`, then `y = (x⁻¹)ᵀ` satisfies `y* Kᵀ y = D′ᵀ`.
 * `Matrix.inverseTranspose_mem_unitaryGroupOf`: for `S * K = 1`, `g ∈ unitaryGroupOf S` implies
@@ -260,6 +262,18 @@ theorem mem_unitarySubgroup_GL_iff_inverseTranspose_eq [CommRing A] [StarRing A]
     Matrix.GeneralLinearGroup.coe_inverseTranspose, ← Matrix.transpose_inj (A := _ᵀ),
     Matrix.transpose_transpose, hstar]
   exact ⟨Units.inv_eq_of_mul_eq_one_right, fun h ↦ h ▸ Units.mul_inv g⟩
+
+/-- For a unitary `g` over a commutative star ring and a ring homomorphism `π`, the inverse
+transpose of the image of the entrywise star of `g` under `π` is the image of `g`. -/
+theorem inverseTranspose_map_comp_star_of_mem_unitarySubgroup [CommRing A] [StarRing A]
+    {F : Type*} [CommRing F] (π : A →+* F) {g : GL n A} (hg : g ∈ unitarySubgroup (GL n A)) :
+    Matrix.GeneralLinearGroup.inverseTranspose
+        (Matrix.GeneralLinearGroup.map (π.comp (starRingEnd A)) g) =
+      Matrix.GeneralLinearGroup.map π g := by
+  rw [Matrix.GeneralLinearGroup.map_comp, MonoidHom.comp_apply,
+    ← Matrix.GeneralLinearGroup.map_inverseTranspose,
+    ← (mem_unitarySubgroup_GL_iff_inverseTranspose_eq g).1 hg,
+    Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose]
 
 end TauCeti
 

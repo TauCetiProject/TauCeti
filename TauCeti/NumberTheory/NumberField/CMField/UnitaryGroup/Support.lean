@@ -83,10 +83,8 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.det_cutGL_mem_integralUnits`: for `g ∈ K₀`, the determinant
   of the cut of `g` along an idempotent finite adele, such as the indicator of a set of places, is
   an everywhere-integral unit.
-* `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_comp_star`: for `g ∈ G_f`, the inverse
-  transpose of the conjugate of `g` is `g`;
-  `TauCeti.finiteAdelicUnitaryGroup.star_det_cutGL_preimage_conjPlace`: so the conjugate of the
-  determinant of the cut of `g` along `conj S` is the inverse of that along `S`.
+* `TauCeti.finiteAdelicUnitaryGroup.star_det_cutGL_preimage_conjPlace`: for `g ∈ G_f`, the
+  conjugate of the determinant of the cut of `g` along `conj S` is the inverse of that along `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
   places, every `g ∈ G_f` is a product `a * b` with `a` supported on `S ∪ conj S` and `b` trivial
   there, with `a, b ∈ K₀` when `g ∈ K₀`.
@@ -281,19 +279,6 @@ theorem cutGL_indicatorOne_eq_one_of_mem_supportedOn {S T : Set (HeightOneSpectr
     FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint hST, zero_smul, sub_zero, one_smul,
     zero_add, Units.val_one]
 
-/-- For `g ∈ G_f`, the inverse transpose of the conjugate of `g` is `g`. -/
-theorem inverseTranspose_map_comp_star {F : Type*} [CommRing F]
-    (π : 𝔸ᶠ[E] →+* F) (g : finiteAdelicUnitaryGroup E ι) :
-    GeneralLinearGroup.inverseTranspose
-        (GeneralLinearGroup.map (π.comp (starRingEnd 𝔸ᶠ[E])) (g : GL ι 𝔸ᶠ[E])) =
-      GeneralLinearGroup.map π (g : GL ι 𝔸ᶠ[E]) := by
-  have hg : ((g : GL ι 𝔸ᶠ[E])⁻¹ : GL ι 𝔸ᶠ[E]) = star (g : GL ι 𝔸ᶠ[E]) :=
-    inv_eq_of_mul_eq_one_left (mem_unitarySubgroup_iff.1 g.property).1
-  ext i j
-  rw [GeneralLinearGroup.coe_inverseTranspose, ← map_inv, hg, transpose_apply,
-    GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply, Units.coe_star, star_apply,
-    RingHom.comp_apply, starRingEnd_apply, star_star]
-
 /-- For `g ∈ G_f`, `conj (det g_{conj S}) = (det g_S)⁻¹`, where `g_S` is the matrix equal to `g` at
 the places of `S` and to `1` elsewhere. -/
 theorem star_det_cutGL_preimage_conjPlace
@@ -305,9 +290,6 @@ theorem star_det_cutGL_preimage_conjPlace
         ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E])))⁻¹ := by
   have hinv : (g : GL ι 𝔸ᶠ[E])⁻¹ = star (g : GL ι 𝔸ᶠ[E]) :=
     inv_eq_of_mul_eq_one_left (mem_unitarySubgroup_iff.1 g.property).1
-  have hpre : conjPlace ⁻¹' (conjPlace ⁻¹' S) = S := by
-    ext v
-    simp [conjPlace_conjPlace]
   have hstar : star ((FiniteAdeleRing.isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL
       (g : GL ι 𝔸ᶠ[E])) =
       ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E]))⁻¹ := by
@@ -315,7 +297,7 @@ theorem star_det_cutGL_preimage_conjPlace
     congr 1
     ext : 1
     rw [IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL, FiniteAdeleRing.star_indicatorOne,
-      hpre]
+      Function.Involutive.preimage conjPlace_conjPlace S]
   rw [← map_inv, ← hstar]
   exact Units.ext (det_conjTranspose _).symm
 
