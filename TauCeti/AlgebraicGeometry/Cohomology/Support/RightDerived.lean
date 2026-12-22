@@ -105,26 +105,31 @@ private def supportedFreeHomAddEquiv (N : X.Modules) :
 private lemma supportedSubsheafι_app_top_supportedFreeHomAddEquiv (N : X.Modules)
     (g : supportedFreeSheaf Z ⟶ (toSheaf X).obj N) :
     ((supportedSubsheafι Z).app N).app ⊤ (supportedFreeHomAddEquiv N g) =
-      freeYonedaSheafSectionsEquiv _ ⊤ _ (cokernel.π _ ≫ g) := by
+      (relativeFreeYonedaSheafHomEquiv _ (Z.complInclusion ⊤) _ g :
+        ((toSheaf X).obj N).obj.obj (op ⊤)) := by
   rw [← coe_supportedSubsheafGlobalSectionsLinearEquiv_apply]
   simp only [supportedFreeHomAddEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv]
   -- `simp` leaves the inverse as the coercion of `LinearEquiv.toAddEquiv`, which
   -- `LinearEquiv.apply_symm_apply` only matches up to unfolding that coercion.
   erw [LinearEquiv.apply_symm_apply]
-  exact coe_relativeFreeYonedaSheafHomEquiv_apply _ _ _ g
+  -- The remaining equivalence `Equiv.subtypeEquivRight` only changes the membership proof.
+  rfl
 
 private lemma supportedFreeHomAddEquiv_comp {N N' : X.Modules} (φ : N ⟶ N')
     (g : supportedFreeSheaf Z ⟶ (toSheaf X).obj N) :
     supportedFreeHomAddEquiv N' (g ≫ (toSheaf X).map φ) =
       ((supportedSubsheafFunctor Z).map φ).app ⊤ (supportedFreeHomAddEquiv N g) := by
-  apply supportedKernelι_app_injective N' _ ⊤
+  -- The components of `supportedSubsheafι` are the supported kernel inclusions.
+  have hinj : Function.Injective (((supportedSubsheafι Z).app N').app ⊤) :=
+    supportedKernelι_app_injective N' _ ⊤
+  apply hinj
   have h := congr(($((supportedSubsheafι Z).naturality φ)).app ⊤ (supportedFreeHomAddEquiv N g))
-  -- The `@[simps]` components of `supportedSubsheafι` are the supported kernel inclusions, and
-  -- `(toSheaf X).map φ` acts on sections as `φ`; both identifications are by unfolding.
-  erw [supportedSubsheafι_app_top_supportedFreeHomAddEquiv, h, ← Category.assoc,
-    freeYonedaSheafSectionsEquiv_naturality_right,
-    ← supportedSubsheafι_app_top_supportedFreeHomAddEquiv]
-  rfl
+  rw [Hom.comp_app, Hom.comp_app, Functor.id_map, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply] at h
+  rw [h, supportedSubsheafι_app_top_supportedFreeHomAddEquiv,
+    supportedSubsheafι_app_top_supportedFreeHomAddEquiv]
+  -- `(toSheaf X).map φ` acts on sections as `φ` (`toSheaf_map_hom`, `mapPresheaf_app`).
+  exact relativeFreeYonedaSheafHomEquiv_naturality_right _ _ g ((toSheaf X).map φ)
 
 variable (Z)
 
