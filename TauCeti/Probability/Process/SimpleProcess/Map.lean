@@ -360,7 +360,7 @@ theorem integral_assoc {H I J : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H
   refine Finset.sum_congr rfl fun p hp ↦ Finset.sum_congr rfl fun q hq ↦ ?_
   have hp := V.le_of_mem_support_value p hp
   have hq := W.le_of_mem_support_value q hq
-  have hinc := sub_min_sub_sub_min_sub (fun u ↦ X (min u t) ω) hq hp
+  have hinc := apply_min_sub_apply_min_sub_apply_min_sub_apply_min (fun u ↦ X (min u t) ω) hq hp
   have hiff : max q.1 p.1 ≤ min q.2 p.2 ↔ q.1 ≤ p.2 ∧ p.1 ≤ q.2 := by
     simp [hp, hq, and_comm]
   simp only [← min_assoc]

@@ -77,7 +77,7 @@ theorem simpleGains_simpleGains_eq_sum (hτ : MonotoneOn τ (Set.Iic n))
   refine sum_congr rfl fun j hj ↦ sum_congr rfl fun i hi ↦ ?_
   have hi := mem_range.mp hi
   have hj := mem_range.mp hj
-  have h := sub_min_sub_sub_min_sub (fun u ↦ X (min u t) ω)
+  have h := apply_min_sub_apply_min_sub_apply_min_sub_apply_min (fun u ↦ X (min u t) ω)
     (hτ hi.le hi (Nat.le_succ i)) (hρ hj.le hj (Nat.le_succ j))
   rw [← mul_sub, ← min_assoc, ← min_assoc, ← min_assoc, ← min_assoc, h]
   split_ifs <;> ring

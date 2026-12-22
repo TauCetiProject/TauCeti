@@ -20,7 +20,8 @@ behind the associativity of elementary integrals.
 
 ## Main results
 
-* `TauCeti.sub_min_sub_sub_min_sub`: the increment over an intersection of two intervals.
+* `TauCeti.apply_min_sub_apply_min_sub_apply_min_sub_apply_min`: the increment over an
+  intersection of two intervals.
 -/
 
 public section
@@ -30,8 +31,8 @@ namespace TauCeti
 /-- The increment of `f` over `(a, b]` clipped at `d`, minus its increment over `(a, b]` clipped at
 `c`, is the increment of `f` over the intersection `(max a c, min b d]` of `(a, b]` and `(c, d]`,
 and `0` when `max a c ≤ min b d` fails. -/
-theorem sub_min_sub_sub_min_sub {ι M : Type*} [LinearOrder ι] [AddGroup M] (f : ι → M)
-    {a b c d : ι} (hab : a ≤ b) (hcd : c ≤ d) :
+theorem apply_min_sub_apply_min_sub_apply_min_sub_apply_min {ι M : Type*} [LinearOrder ι]
+    [AddGroup M] (f : ι → M) {a b c d : ι} (hab : a ≤ b) (hcd : c ≤ d) :
     f (min b d) - f (min a d) - (f (min b c) - f (min a c)) =
       if max a c ≤ min b d then f (min b d) - f (max a c) else 0 := by
   split_ifs with h
