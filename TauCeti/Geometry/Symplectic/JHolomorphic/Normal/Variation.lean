@@ -147,7 +147,7 @@ theorem normalCauchyRiemannOperator_eq_zero_of_variation (h2 : 2 ≤ n)
   refine ContinuousLinearMap.ext fun v ↦ ?_
   have hN := normalClass_cauchyRiemannLinearization_eq_of_lift h2 hdim hf
     (mdifferentiableAt_section_fiberEquiv h2 hdim hJ hν)
-    (hasFDerivAt_parameterFDeriv_apply (F := fun w ↦ u w.1 w.2) hu 1).differentiableAt hlift v
+    (hasFDerivAt_fderiv_slice_left_apply (F := fun w ↦ u w.1 w.2) hu 1).differentiableAt hlift v
   rw [← hu₀, hL] at hN
   have h0 : f.isImmersion.normalClass x hn (f.normalChartLinearization hn j J
       (fun y ↦ (f.normalComplexStructure hn J hdim hJ).fiberEquiv y (ν y)) x v) = 0 :=

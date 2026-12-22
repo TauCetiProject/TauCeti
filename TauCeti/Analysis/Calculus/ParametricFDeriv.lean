@@ -27,6 +27,7 @@ over a general nontrivially normed field, it is analyticity.
 ## Main definitions
 
 * `spatialFDeriv`: the spatial Jacobian of a parametric map.
+* `TauCeti.parameterFDeriv`: the derivative of a parametric map in the parameter.
 * `timeFDeriv`: the parameter velocity at a specified parameter value.
 
 ## Main results
@@ -50,6 +51,8 @@ over a general nontrivially normed field, it is analyticity.
 * `TauCeti.hasDerivAt_parameterCurve_uncurry`, `TauCeti.hasDerivAt_timeSlice_uncurry`: the same
   for a curried function `u`, as directional derivatives of `uncurry u`.
 * `TauCeti.hasDerivAt_comp_prodMk`: the chain rule along a curve `s ↦ F (s, γ s)`.
+* `DifferentiableAt.hasFDerivAt_comp_graph`: the chain rule along a graph `s ↦ F (s, u s)`, in
+  terms of `TauCeti.parameterFDeriv` and `spatialFDeriv`.
 * `TauCeti.hasFDerivAt_apply_snd_fst`: the derivative of `(x, (t, e)) ↦ F t x`, in terms of the
   parameter velocity and the derivative of the slice `F t`.
 * `ContDiffAt.deriv_parameterCurve_eventuallyEq_timeFDeriv`: near a point, the derivatives of the
@@ -96,6 +99,106 @@ noncomputable section
 open Filter ContinuousLinearMap
 open scoped ContDiff Topology
 
+section TopologicalVectorSpace
+
+variable {𝕜 E F' : Type*} [NontriviallyNormedField 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F'] [Module 𝕜 F'] [TopologicalSpace F']
+
+section Spatial
+
+variable {P : Type*} [AddCommGroup P] [Module 𝕜 P] [TopologicalSpace P]
+
+/-- The spatial Jacobian of a parametric map at `x`, as a function of a parameter in a
+topological vector space. If `F` is not differentiable at `(t, x)`, its value at `t` is the
+junk value `0`. -/
+def spatialFDeriv (F : P × E → F') (x : E) (t : P) : E →L[𝕜] F' :=
+  (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E)
+
+/-- The spatial derivative as the restriction of the full derivative to the spatial factor. -/
+theorem spatialFDeriv_def (F : P × E → F') (x : E) (t : P) :
+    spatialFDeriv (𝕜 := 𝕜) F x t =
+      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E) :=
+  (rfl)
+
+/-- The spatial derivative, as a function of the parameter. -/
+theorem spatialFDeriv_eq (F : P × E → F') (x : E) :
+    spatialFDeriv (𝕜 := 𝕜) F x = fun t =>
+      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E) :=
+  (rfl)
+
+@[simp]
+theorem spatialFDeriv_apply (F : P × E → F') (x : E) (t : P) (w : E) :
+    spatialFDeriv (𝕜 := 𝕜) F x t w = fderiv 𝕜 F (t, x) (0, w) :=
+  (rfl)
+
+/-- The derivative of a parametric map in the parameter at `(t, x)`: the restriction of its
+Fréchet derivative to the parameter factor. It is `0` where the map is not differentiable. -/
+def TauCeti.parameterFDeriv (F : P × E → F') (x : E) (t : P) : P →L[𝕜] F' :=
+  (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E)
+
+/-- The derivative in the parameter as the restriction of the full derivative to the parameter
+factor. -/
+theorem TauCeti.parameterFDeriv_def (F : P × E → F') (x : E) (t : P) :
+    parameterFDeriv (𝕜 := 𝕜) F x t =
+      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inl 𝕜 P E) :=
+  (rfl)
+
+/-- The derivative in the parameter applied to `h` is the derivative applied to `(h, 0)`. -/
+@[simp]
+theorem TauCeti.parameterFDeriv_apply (F : P × E → F') (x : E) (t h : P) :
+    parameterFDeriv (𝕜 := 𝕜) F x t h = fderiv 𝕜 F (t, x) (h, 0) :=
+  (rfl)
+
+end Spatial
+
+/-- The parameter velocity of a parametric map at `(t, x)`. If `F` is not differentiable there,
+this is the junk value `0`. -/
+def timeFDeriv (F : 𝕜 × E → F') (t : 𝕜) (x : E) : F' :=
+  fderiv 𝕜 F (t, x) (1, 0)
+
+@[simp]
+theorem timeFDeriv_apply (F : 𝕜 × E → F') (t : 𝕜) (x : E) :
+    timeFDeriv F t x = fderiv 𝕜 F (t, x) (1, 0) :=
+  (rfl)
+
+/-- The parameter velocity, as a function of the spatial variable. -/
+theorem timeFDeriv_eq (F : 𝕜 × E → F') (t : 𝕜) :
+    timeFDeriv F t = fun x => fderiv 𝕜 F (t, x) (1, 0) :=
+  (rfl)
+
+section ChainRule
+
+variable [ContinuousAdd E] [ContinuousSMul 𝕜 E] [ContinuousAdd F'] [ContinuousSMul 𝕜 F']
+
+/-- **The chain rule along a graph.** If `F` is differentiable at `(t, u t)` and `u` has
+derivative `u'` at `t`, then `s ↦ F (s, u s)` has derivative `∂_t F + ∂_x F ∘ u'` at `t`. -/
+theorem DifferentiableAt.hasFDerivAt_comp_graph {P : Type*} [AddCommGroup P] [Module 𝕜 P]
+    [TopologicalSpace P] [ContinuousAdd P] [ContinuousSMul 𝕜 P]
+    {F : P × E → F'} {u : P → E} {u' : P →L[𝕜] E} {t : P}
+    (hF : DifferentiableAt 𝕜 F (t, u t)) (hu : HasFDerivAt u u' t) :
+    HasFDerivAt (fun s ↦ F (s, u s))
+      (TauCeti.parameterFDeriv (𝕜 := 𝕜) F (u t) t + spatialFDeriv (𝕜 := 𝕜) F (u t) t ∘L u') t := by
+  -- The graph map `s ↦ (s, u s)` is `inl + inr ∘ u`.
+  have hgraph : HasFDerivAt (fun s ↦ (s, u s)) (inl 𝕜 P E + inr 𝕜 P E ∘L u') t := by
+    simpa [Function.comp_def, Pi.add_def] using
+      (inl 𝕜 P E).hasFDerivAt.add ((inr 𝕜 P E).hasFDerivAt.comp t hu)
+  rw [TauCeti.parameterFDeriv_def, spatialFDeriv_def, comp_assoc, ← comp_add]
+  exact hF.hasFDerivAt.comp t hgraph
+
+/-- **The chain rule along a curve.** If `F` is differentiable at `(t, γ t)` and `γ` has velocity
+`v` at `t`, then `s ↦ F (s, γ s)` has derivative the parameter velocity of `F` plus its spatial
+Jacobian applied to `v`. -/
+theorem TauCeti.hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} {t : 𝕜}
+    (hF : DifferentiableAt 𝕜 F (t, γ t)) (hγ : HasDerivAt γ v t) :
+    HasDerivAt (fun s ↦ F (s, γ s))
+      (timeFDeriv F t (γ t) + spatialFDeriv (𝕜 := 𝕜) F (γ t) t v) t := by
+  simpa [timeFDeriv_apply] using (hF.hasFDerivAt_comp_graph hγ.hasFDerivAt).hasDerivAt
+
+end ChainRule
+
+end TopologicalVectorSpace
+
 variable {𝕜 E F' : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
@@ -118,49 +221,6 @@ private theorem HasFDerivAt.clm_apply_const {c : E → F' →L[𝕜] G}
     hc.clm_apply (hasFDerivAt_const (x := x) u)
 
 end
-
-section Spatial
-
-variable {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
-
-/-- The spatial Jacobian of a parametric map at `x`, as a function of a normed-space
-parameter. If `F` is not differentiable at `(t, x)`, its value at `t` is the junk value `0`. -/
-def spatialFDeriv (F : P × E → F') (x : E) (t : P) : E →L[𝕜] F' :=
-  (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E)
-
-/-- The spatial derivative as the restriction of the full derivative to the spatial factor. -/
-theorem spatialFDeriv_def (F : P × E → F') (x : E) (t : P) :
-    spatialFDeriv (𝕜 := 𝕜) F x t =
-      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E) :=
-  (rfl)
-
-/-- The spatial derivative, as a function of the parameter. -/
-theorem spatialFDeriv_eq (F : P × E → F') (x : E) :
-    spatialFDeriv (𝕜 := 𝕜) F x = fun t =>
-      (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E) :=
-  (rfl)
-
-@[simp]
-theorem spatialFDeriv_apply (F : P × E → F') (x : E) (t : P) (w : E) :
-    spatialFDeriv (𝕜 := 𝕜) F x t w = fderiv 𝕜 F (t, x) (0, w) :=
-  (rfl)
-
-end Spatial
-
-/-- The parameter velocity of a parametric map at `(t, x)`. If `F` is not differentiable there,
-this is the junk value `0`. -/
-def timeFDeriv (F : 𝕜 × E → F') (t : 𝕜) (x : E) : F' :=
-  fderiv 𝕜 F (t, x) (1, 0)
-
-@[simp]
-theorem timeFDeriv_apply (F : 𝕜 × E → F') (t : 𝕜) (x : E) :
-    timeFDeriv F t x = fderiv 𝕜 F (t, x) (1, 0) :=
-  (rfl)
-
-/-- The parameter velocity, as a function of the spatial variable. -/
-theorem timeFDeriv_eq (F : 𝕜 × E → F') (t : 𝕜) :
-    timeFDeriv F t = fun x => fderiv 𝕜 F (t, x) (1, 0) :=
-  (rfl)
 
 /-- The parameter velocity is the derivative of the parameter curve `fun s ↦ F (s, x)`. -/
 theorem hasDerivAt_parameterCurve {F : 𝕜 × E → F'} {t : 𝕜} {x : E}
@@ -305,16 +365,6 @@ theorem hasDerivAt_timeSlice_uncurry {P : Type*} [NormedAddCommGroup P] [NormedS
   simpa only [Function.uncurry_apply_pair, spatialFDeriv_apply] using
     (hasFDerivAt_timeSlice hu).hasDerivAt
 
-/-- **The chain rule along a curve.** If `F` is differentiable at `(t, γ t)` and `γ` has velocity
-`v` at `t`, then `s ↦ F (s, γ s)` has derivative the parameter velocity of `F` plus its spatial
-Jacobian applied to `v`. -/
-theorem hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} {t : 𝕜}
-    (hF : DifferentiableAt 𝕜 F (t, γ t)) (hγ : HasDerivAt γ v t) :
-    HasDerivAt (fun s ↦ F (s, γ s))
-      (timeFDeriv F t (γ t) + spatialFDeriv (𝕜 := 𝕜) F (γ t) t v) t := by
-  refine (hF.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_id t).prodMk hγ)).congr_deriv ?_
-  rw [timeFDeriv_apply, spatialFDeriv_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-
 /-- A scalar function `F(t, x)` of a parameter and a point, viewed as a function of
 `(x, (t, e))` that ignores the extra coordinate `e`, has derivative
 `(δx, δt, δe) ↦ ∂_t F(t, x) δt + d(F t)(x) δx` where it is differentiable. -/
@@ -439,7 +489,7 @@ theorem hasFDerivAt_spatialFDeriv {P : Type*} [NormedAddCommGroup P] [NormedSpac
 /-- The parameter derivative of a jointly `C²` map, applied to a fixed direction, is
 spatially differentiable. Its derivative is evaluation of the spatial derivative of the
 parameter-derivative family at that direction. -/
-theorem hasFDerivAt_parameterFDeriv_apply {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+theorem hasFDerivAt_fderiv_slice_left_apply {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     {F : P × E → F'} {p : P} {x : E} (hF : ContDiffAt 𝕜 2 F (p, x)) (h : P) :
     HasFDerivAt (fun y ↦ fderiv 𝕜 (fun q ↦ F (q, y)) p h)
       ((fderiv 𝕜 (fun y ↦ fderiv 𝕜 (fun q ↦ F (q, y)) p) x).flip h) x := by
@@ -458,7 +508,7 @@ theorem fderiv_fderiv_slice_apply_comm {P : Type*} [NormedAddCommGroup P] [Norme
     fderiv 𝕜 (fun q ↦ fderiv 𝕜 (fun y ↦ F (q, y)) x v) p h =
       fderiv 𝕜 (fun y ↦ fderiv 𝕜 (fun q ↦ F (q, y)) p h) x v := by
   rw [((hasFDerivAt_spatialFDeriv hF).clm_apply_const v).fderiv,
-    (hasFDerivAt_parameterFDeriv_apply (hF.of_le le_minSmoothness) h).fderiv]
+    (hasFDerivAt_fderiv_slice_left_apply (hF.of_le le_minSmoothness) h).fderiv]
   simp only [ContinuousLinearMap.flip_apply]
 
 /-- **Mixed partial derivatives of a coordinate commute.** For a map `F` into a finite `L^p`
@@ -584,7 +634,7 @@ theorem hasDerivAt_spatialFDeriv {F : 𝕜 × E → F'} {t : 𝕜} {x : E}
   have hSlice := (TauCeti.hasFDerivAt_spatialFDeriv hF).hasDerivAt
   have hcurve := (hF.of_le (le_trans (by norm_num) le_minSmoothness))
     |>.deriv_parameterCurve_eventuallyEq_timeFDeriv
-  have hTime := (TauCeti.hasFDerivAt_parameterFDeriv_apply
+  have hTime := (TauCeti.hasFDerivAt_fderiv_slice_left_apply
     (hF.of_le le_minSmoothness) 1).congr_of_eventuallyEq
     (f₁ := timeFDeriv F t) (by
       simpa only [← fderiv_apply_one_eq_deriv] using

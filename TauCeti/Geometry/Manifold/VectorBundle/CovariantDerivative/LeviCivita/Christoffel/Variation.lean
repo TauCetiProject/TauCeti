@@ -93,7 +93,7 @@ theorem hasDerivAt_christoffelFirstKind_family (hg : ContDiffAt ℝ 2 (Function.
     have hgs : DifferentiableAt ℝ (g s) x := by
       simpa [F, Function.uncurry_apply_pair] using
         (hasFDerivAt_timeSlice (𝕜 := ℝ) (F := F) hs).differentiableAt
-    rw [christoffelFirstKind_eq_of_differentiableAt hgs, ← fderiv_timeSlice (F := F) hs,
+    rw [christoffelFirstKind_eq_of_differentiableAt hgs, ← fderiv_timeSlice (𝕜 := ℝ) (F := F) hs,
       ← fderiv_timeSlice (F := G) hGs]
     simp only [F, G, Function.uncurry_apply_pair]
   -- Near `x`, the parameter derivative of `g` is the parameter part of the joint derivative.
