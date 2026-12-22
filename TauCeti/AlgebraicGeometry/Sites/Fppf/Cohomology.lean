@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.SheafLift
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULiftPushforward
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.Pushforward
 
 /-!
 # Fppf cohomology on the big site
@@ -106,6 +106,18 @@ variable (F G : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})
 /-- **Degree-zero fppf cohomology** is the group of sections: `H⁰_fppf(T, F) = F(T)`. -/
 def zeroEquiv (T : Over S) : fppfCohomology F T 0 ≃+ F.obj.obj (op T) :=
   extZeroUliftFreeYonedaSheafEquiv.{u + 1, u + 1} F T
+
+/-- The degree-zero identification is that of `Ext` out of the free sheaf `ℤ_T`. -/
+lemma zeroEquiv_apply (T : Over S) (x : fppfCohomology F T 0) :
+    zeroEquiv F T x = extZeroUliftFreeYonedaSheafEquiv.{u + 1, u + 1} F T x :=
+  (rfl)
+
+/-- The degree-zero class of a section `s` of `F` over `T` is the `Ext` class of the morphism
+`ℤ_T ⟶ F` corresponding to `s`. -/
+lemma zeroEquiv_symm_apply (T : Over S) (s : F.obj.obj (op T)) :
+    (zeroEquiv F T).symm s =
+      Ext.mk₀ ((uliftFreeYonedaSheafSectionsEquiv (fppfTopology.over S) T F).symm s) :=
+  extZeroUliftFreeYonedaSheafEquiv_symm_apply F T s
 
 /-- For the lift of an fpqc sheaf `F` with values in `AddCommGrpCat.{u}`, such as `𝔾_a`, `𝔾_m` or
 `μ_n`, degree-zero fppf cohomology is the universe lift of `F(T)`. -/
@@ -242,7 +254,7 @@ theorem exact_δ_map (T : Over S) {n₀ n₁ : ℕ} (h : n₀ + 1 = n₁) :
 
 /-- The long exact sequence of fppf cohomology starts with an injection
 `H⁰_fppf(T, E.X₁) ⟶ H⁰_fppf(T, E.X₂)`. -/
-theorem map_zero_injective (T : Over S) : Function.Injective (map E.f T 0) := by
+theorem map_injective (T : Over S) : Function.Injective (map E.f T 0) := by
   have := hE.mono_f
   exact Ext.postcomp_mk₀_injective_of_mono _ E.f
 
@@ -280,7 +292,7 @@ lemma equivOverH_apply {T : Over S} {n : ℕ} (x : fppfCohomology F T n) :
 
 /-- The comparison with the cohomology of the slice site over `T` commutes with composition with
 `Ext` classes of coefficient sheaves, which are restricted to the slice site. -/
-private lemma equivOverH_comp {T : Over S} {n p m : ℕ} (x : fppfCohomology F T n)
+lemma equivOverH_comp {T : Over S} {n p m : ℕ} (x : fppfCohomology F T n)
     (β : Ext.{u + 1} F G p) (h : n + p = m) :
     equivOverH G T m (x.comp β h) =
       Ext.comp (equivOverH F T n x)
@@ -375,7 +387,7 @@ lemma baseEquiv_apply {T : Over S'} {n : ℕ} (x : fppfCohomology F ((Over.map g
 
 /-- The change of base commutes with composition with `Ext` classes of coefficient sheaves, which
 are restricted to the big fppf site of `S'`. -/
-private lemma baseEquiv_comp {T : Over S'} {n p m : ℕ}
+lemma baseEquiv_comp {T : Over S'} {n p m : ℕ}
     (x : fppfCohomology F ((Over.map g).obj T) n) (β : Ext.{u + 1} F G p) (h : n + p = m) :
     baseEquiv G g T m (x.comp β h) =
       (baseEquiv F g T n x).comp

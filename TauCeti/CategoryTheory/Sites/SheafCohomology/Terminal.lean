@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULiftFreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
 import TauCeti.CategoryTheory.Yoneda
 
