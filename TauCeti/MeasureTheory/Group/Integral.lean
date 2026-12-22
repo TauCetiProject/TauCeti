@@ -22,7 +22,9 @@ import TauCeti.MeasureTheory.Integral.OddSymmetric
 # Integration on groups
 
 Integrating against an inverse measure is equivalent to precomposing the integrand with
-inversion. This transports integrals between left and right Haar measures.
+inversion (`TauCeti.integral_inv_measure`), and integrating against a negated measure to
+precomposing it with negation (`TauCeti.integral_neg_measure`). This transports integrals between
+left and right Haar measures.
 
 For a measure invariant under addition, an integral over a ball can be translated to a ball
 about the origin, and the integral of a translate of a function over a ball is the integral of
@@ -117,6 +119,9 @@ namespace TauCeti
 
 /-- An integral against `μ.inv` is an integral against `μ` with the argument inverted.
 This orientation removes the inverse measure and needs no integrability assumption. -/
+@[to_additive
+  /-- An integral against `μ.neg` is an integral against `μ` with the argument negated.
+  This orientation removes the negated measure and needs no integrability assumption. -/]
 theorem integral_inv_measure {G E : Type*} [MeasurableSpace G] [InvolutiveInv G]
     [MeasurableInv G] [NormedAddCommGroup E] [NormedSpace ℝ E]
     (f : G → E) (μ : Measure G) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.MarkovChain.RandomWalk
@@ -33,10 +34,10 @@ in the monoid of kernels on `ℝ` is the killed endpoint measure after `n` steps
 (`MeasureTheory.Measure.killedStep_pow_apply`). The Chapman–Kolmogorov equation for the
 killed walk therefore follows from the one for kernel powers.
 
-We also introduce the standing hypothesis of the theory of walks conditioned to stay positive,
-`MeasureTheory.Measure.CenteredFiniteVariance`: square integrable, centered increments with a
-positive second moment. Under it the walk started at any `x ≥ 0` survives every finite horizon
-with positive probability.
+Under the standing hypothesis of the theory of walks conditioned to stay positive,
+`MeasureTheory.Measure.CenteredFiniteVariance`, the increments are positive with positive
+probability (`MeasureTheory.Measure.CenteredFiniteVariance.measure_Ioi_pos`), so the walk started
+at any `x ≥ 0` survives every finite horizon with positive probability.
 
 Reversing the order of the first `n` increments preserves their product law and turns the walk
 at time `j ≤ n` into the displacement of the original walk between the times `n - j` and `n`;
@@ -63,11 +64,11 @@ fluctuation identities for ladder variables.
   `TauCeti.Probability.RandomWalk.position_reverseBlock`,
   `TauCeti.Probability.RandomWalk.position_neg`: reversal of the first increments and
   reflection.
-* `MeasureTheory.Measure.map_position_infinitePi`: the position process is the Markov chain of
+* `MeasureTheory.Measure.infinitePi_map_position`: the position process is the Markov chain of
   the additive walk.
-* `MeasureTheory.Measure.CenteredFiniteVariance`, with `CenteredFiniteVariance.neg` (reflection)
-  and the fair sign law `TauCeti.Probability.rademacherMeasure` as an example, for which the
-  survival probabilities after one and two steps are computed.
+* `MeasureTheory.Measure.survivalProb_rademacherMeasure_one`,
+  `MeasureTheory.Measure.survivalProb_rademacherMeasure_two`: the survival probabilities after one
+  and two steps for the fair sign law `TauCeti.Probability.rademacherMeasure`.
 * `MeasureTheory.Measure.survivalProb_pos`: from a nonnegative start, every finite horizon is
   survived with positive probability as soon as positive increments are possible.
 
@@ -199,13 +200,20 @@ def splitWindow (q x y a b : ℝ) (n : ℕ) : Set (ℕ → ℝ) :=
   {w | w ∈ survives false x n ∧ (∀ j : ℕ, q * n < j → j ≤ n → y ≤ position x j w) ∧
     position x n w ∈ Icc (y + a) (y + b)}
 
+theorem mem_splitWindow {q x y a b : ℝ} {n : ℕ} {w : ℕ → ℝ} :
+    w ∈ splitWindow q x y a b n ↔ w ∈ survives false x n ∧
+      (∀ j : ℕ, q * n < j → j ≤ n → y ≤ position x j w) ∧
+      position x n w ∈ Icc (y + a) (y + b) :=
+  Iff.rfl
+
 theorem splitWindow_subset_survives (q x y a b : ℝ) (n : ℕ) :
     splitWindow q x y a b n ⊆ survives false x n :=
   fun _ hw ↦ hw.1
 
 theorem measurableSet_splitWindow (q x y a b : ℝ) (n : ℕ) :
     MeasurableSet (splitWindow q x y a b n) := by
-  simp only [splitWindow, ofPred_and, ofPred_mem_eq]
+  rw [← ofPred_mem_eq (s := splitWindow q x y a b n)]
+  simp only [mem_splitWindow, ofPred_and, ofPred_mem_eq]
   refine (measurableSet_survives false x n).inter (MeasurableSet.inter ?_
     (measurable_position_right x n measurableSet_Icc))
   simp only [ofPred_forall]
@@ -214,22 +222,34 @@ theorem measurableSet_splitWindow (q x y a b : ℝ) (n : ℕ) :
 
 /-! ### Reversal and reflection of increments -/
 
-/-- The increment sequence with its first `n` increments in reverse order. -/
-def reverseBlock (n : ℕ) (w : ℕ → ℝ) : ℕ → ℝ :=
-  fun i ↦ w (if i < n then n - 1 - i else i)
+/-- The sequence with its first `n` entries in reverse order. -/
+def reverseBlock {α : Type*} (n : ℕ) (w : ℕ → α) : ℕ → α :=
+  fun i ↦ w (n.revPrefix i)
 
-/-- Reversing the first `n` increments preserves their product law. -/
-theorem measurePreserving_reverseBlock (μ : Measure ℝ) (n : ℕ) :
+theorem reverseBlock_apply {α : Type*} (n : ℕ) (w : ℕ → α) (i : ℕ) :
+    reverseBlock n w i = w (n.revPrefix i) :=
+  (rfl)
+
+@[simp]
+theorem reverseBlock_apply_of_lt {α : Type*} {n i : ℕ} (hi : i < n) (w : ℕ → α) :
+    reverseBlock n w i = w (n - 1 - i) := by
+  rw [reverseBlock_apply, Nat.revPrefix_of_lt hi]
+
+@[simp]
+theorem reverseBlock_apply_of_le {α : Type*} {n i : ℕ} (hi : n ≤ i) (w : ℕ → α) :
+    reverseBlock n w i = w i := by
+  rw [reverseBlock_apply, Nat.revPrefix_of_le hi]
+
+/-- Reversing the first `n` entries preserves the product law of a sequence of i.i.d. entries. -/
+theorem measurePreserving_reverseBlock {α : Type*} [MeasurableSpace α] (μ : Measure α) (n : ℕ) :
     MeasurePreserving (reverseBlock n) (Measure.infinitePi fun _ : ℕ ↦ μ)
       (Measure.infinitePi fun _ : ℕ ↦ μ) := by
   by_cases hμ : IsProbabilityMeasure μ
-  · refine TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ μ) ?_
-    intro i j hij
-    dsimp only at hij
-    split_ifs at hij <;> omega
+  · exact TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ μ)
+      (Nat.revPrefix_injective n)
   · rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
       (μ := fun _ : ℕ ↦ μ) (fun h ↦ hμ (h 0))]
-    exact ⟨by unfold reverseBlock; fun_prop, Measure.map_zero _⟩
+    exact ⟨.of_eval fun i ↦ measurable_pi_apply (n.revPrefix i), Measure.map_zero _⟩
 
 /-- After reversing the first `n` increments, the walk at time `j ≤ n` has moved by the
 displacement of the original walk between the times `n - j` and `n`. -/
@@ -239,10 +259,11 @@ theorem position_reverseBlock (x : ℝ) {j n : ℕ} (hj : j ≤ n) (w : ℕ → 
   simp only [partialSum_apply] at h
   rw [position_eq_add_sum, position_eq_add_sum, position_eq_add_sum, zero_add, zero_add, ← h]
   refine congrArg (x + ·) (Finset.sum_congr rfl fun i hi ↦ ?_)
-  rw [reverseBlock, ite_eq_left ((Finset.mem_range.mp hi).trans_le hj)]
+  rw [reverseBlock_apply_of_lt ((Finset.mem_range.mp hi).trans_le hj)]
 
-/-- Negating the start and the increments negates every position: the walk with increments of
-the reflected law `μ.neg` is the reflection of the walk with increments of law `μ`. -/
+/-- Negating the start and the increments negates every position. This path identity is what
+compares the walk with increments of law `μ` to the walk with increments of the reflected law
+`μ.neg`. -/
 theorem position_neg (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
     position (-x) n (fun i ↦ -w i) = -position x n w := by
   simp only [position_eq_add_sum, Finset.sum_neg_distrib]
@@ -270,10 +291,19 @@ def survivalProb (strict : Bool) (x : ℝ) (n : ℕ) : ℝ :=
 
 variable {μ}
 
+theorem killedWalk_def (strict : Bool) (x : ℝ) (n : ℕ) :
+    μ.killedWalk strict x n =
+      ((infinitePi fun _ : ℕ ↦ μ).restrict (survives strict x n)).map (position x n) :=
+  (rfl)
+
+theorem survivalProb_def (strict : Bool) (x : ℝ) (n : ℕ) :
+    μ.survivalProb strict x n = (infinitePi fun _ : ℕ ↦ μ).real (survives strict x n) :=
+  (rfl)
+
 theorem killedWalk_apply (strict : Bool) (x : ℝ) (n : ℕ) {A : Set ℝ} (hA : MeasurableSet A) :
     μ.killedWalk strict x n A =
       infinitePi (fun _ : ℕ ↦ μ) (survives strict x n ∩ position x n ⁻¹' A) := by
-  rw [killedWalk, map_apply (measurable_position_right x n) hA, restrict_apply
+  rw [killedWalk_def, map_apply (measurable_position_right x n) hA, restrict_apply
     (measurable_position_right x n hA), inter_comm]
 
 /-- The total mass of the killed endpoint measure is the probability of survival. -/
@@ -284,20 +314,20 @@ theorem killedWalk_apply_univ (strict : Bool) (x : ℝ) (n : ℕ) :
 
 theorem survivalProb_eq_measureReal_killedWalk (strict : Bool) (x : ℝ) (n : ℕ) :
     μ.survivalProb strict x n = (μ.killedWalk strict x n).real univ := by
-  rw [survivalProb, measureReal_def, measureReal_def, killedWalk_apply_univ]
+  rw [survivalProb_def, measureReal_def, measureReal_def, killedWalk_apply_univ]
 
 /-- If `μ` is not a probability measure, the product measure vanishes and so does every killed
 endpoint measure. -/
 private theorem killedWalk_of_not_isProbabilityMeasure (hμ : ¬ IsProbabilityMeasure μ)
     (strict : Bool) (x : ℝ) (n : ℕ) : μ.killedWalk strict x n = 0 := by
-  rw [killedWalk, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+  rw [killedWalk_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
     (fun h ↦ hμ (h 0))]
   simp
 
 instance isFiniteMeasure_killedWalk (strict : Bool) (x : ℝ) (n : ℕ) :
     IsFiniteMeasure (μ.killedWalk strict x n) := by
   by_cases hμ : IsProbabilityMeasure μ
-  · rw [killedWalk]
+  · rw [killedWalk_def]
     infer_instance
   · rw [killedWalk_of_not_isProbabilityMeasure hμ]
     infer_instance
@@ -313,7 +343,7 @@ theorem killedWalk_apply_le_one (strict : Bool) (x : ℝ) (n : ℕ) (A : Set ℝ
 theorem killedWalk_zero [IsProbabilityMeasure μ] (strict : Bool) (x : ℝ) :
     μ.killedWalk strict x 0 = dirac x := by
   have hpos : position x 0 = fun _ ↦ x := funext (position_zero x)
-  simp [killedWalk, hpos, map_const]
+  simp [killedWalk_def, hpos, map_const]
 
 /-- **First-step decomposition.** The walk survives `n + 1` steps from `x` and ends in `A`
 exactly when its first step `z` keeps it allowed and the walk restarted at `x + z` survives `n`
@@ -368,8 +398,8 @@ theorem killedStep_apply [SFinite μ] (strict : Bool) (x : ℝ) :
 theorem killedStep_apply' [SFinite μ] (strict : Bool) (x : ℝ) {A : Set ℝ}
     (hA : MeasurableSet A) :
     μ.killedStep strict x A = μ ((x + ·) ⁻¹' (A ∩ allowed strict)) := by
-  rw [killedStep_apply, restrict_apply hA,
-    map_apply (measurable_const_add x) (hA.inter (measurableSet_allowed strict))]
+  rw [killedStep, Kernel.restrict_apply' _ _ _ hA,
+    additiveWalk_apply' μ x (hA.inter (measurableSet_allowed strict))]
 
 instance isFiniteKernel_killedStep [IsFiniteMeasure μ] (strict : Bool) :
     IsFiniteKernel (μ.killedStep strict) := by
@@ -385,10 +415,12 @@ theorem killedStep_pow_apply [IsProbabilityMeasure μ] (strict : Bool) (n : ℕ)
   | succ n ih =>
     ext A hA
     have hB := measurableSet_allowed strict
-    rw [pow_succ, Kernel.mul_def, Kernel.comp_apply' _ _ _ hA, killedWalk_succ_apply strict x n hA,
-      killedStep_apply, ← lintegral_indicator hB,
-      lintegral_map ((Kernel.measurable_coe _ hA).indicator hB) (measurable_const_add x)]
+    have hm : Measurable fun y ↦ μ.killedWalk strict y n A := by
+      simpa only [ih] using Kernel.measurable_coe (μ.killedStep strict ^ n) hA
+    rw [pow_succ, Kernel.mul_def, Kernel.comp_apply' _ _ _ hA, killedWalk_succ_apply strict x n hA]
     simp only [ih]
+    rw [killedStep, Kernel.restrict_apply, ← lintegral_indicator hB,
+      lintegral_additiveWalk μ x (hm.indicator hB)]
 
 /-- The killed walk after one step: its endpoint is `x + z` with `z` of law `μ`, restricted to
 the allowed half-line. -/
@@ -442,14 +474,14 @@ theorem survivalProb_le_one (strict : Bool) (x : ℝ) (n : ℕ) : μ.survivalPro
 @[simp]
 theorem survivalProb_zero [IsProbabilityMeasure μ] (strict : Bool) (x : ℝ) :
     μ.survivalProb strict x 0 = 1 := by
-  simp [survivalProb]
+  simp [survivalProb_def]
 
 /-- Surviving longer is less likely. -/
 theorem antitone_survivalProb (strict : Bool) (x : ℝ) : Antitone (μ.survivalProb strict x) := by
   intro m n hmn
   by_cases hμ : IsProbabilityMeasure μ
   · exact measureReal_mono (antitone_survives strict x hmn)
-  · simp [survivalProb, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+  · simp [survivalProb_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
       (μ := fun _ : ℕ ↦ μ) (fun h ↦ hμ (h 0))]
 
 /-- **Positive survival probability.** If increments are positive with positive probability,
@@ -471,7 +503,7 @@ theorem survivalProb_pos [IsProbabilityMeasure μ] (h : 0 < μ (Ioi 0)) (strict 
   have hpi : 0 < infinitePi (fun _ : ℕ ↦ μ) ((↑(Finset.range n) : Set ℕ).pi fun _ ↦ Ioi 0) := by
     rw [TauCeti.infinitePi_pi', Finset.prod_const]
     exact ENNReal.pow_pos h _
-  rw [survivalProb, measureReal_def]
+  rw [survivalProb_def, measureReal_def]
   exact ENNReal.toReal_pos (hpi.trans_le (measure_mono hsub)).ne' (measure_ne_top _ _)
 
 /-! ### The position process as a Markov chain -/
@@ -480,76 +512,13 @@ theorem survivalProb_pos [IsProbabilityMeasure μ] (h : 0 < μ (Ioi 0)) (strict 
 Markov chain started at `x` whose transition kernel adds an increment of law `μ`. By
 `TauCeti.Probability.hasLaw_markovChainLaw_partialSums`, the same holds for partial sums of any
 independent increments with common law `μ`. -/
-theorem map_position_infinitePi [IsProbabilityMeasure μ] (x : ℝ) :
+theorem infinitePi_map_position [IsProbabilityMeasure μ] (x : ℝ) :
     (infinitePi fun _ : ℕ ↦ μ).map (fun w n ↦ position x n w) =
       markovChainLaw (dirac x) μ.additiveWalk := by
   have h := hasLaw_markovChainLaw_partialSums (U := fun i (w : ℕ → ℝ) ↦ w i)
     (iIndepFun_eval_infinitePi fun _ : ℕ ↦ μ)
     (fun i ↦ ⟨(measurable_pi_apply i).aemeasurable, infinitePi_map_eval _ i⟩) x
   simpa [position_eq_add_sum] using h.map_eq
-
-/-! ### Centered increments with finite positive variance -/
-
-/-- The standing hypothesis on the increment law of a walk conditioned to stay positive: the
-increments are square integrable and centered, with a positive second moment, which is then the
-variance. -/
-structure CenteredFiniteVariance (μ : Measure ℝ) : Prop where
-  /-- The increments are square integrable. -/
-  memLp : MemLp id 2 μ
-  /-- The increments are centered. -/
-  integral_eq_zero : ∫ x, x ∂μ = 0
-  /-- The second moment, the variance of a centered law, is positive. -/
-  integral_sq_pos : 0 < ∫ x, x ^ 2 ∂μ
-
-/-- The reflected law `μ.neg` of the negated increments has the same second moment. -/
-theorem integral_sq_neg (μ : Measure ℝ) : ∫ x, x ^ 2 ∂μ.neg = ∫ x, x ^ 2 ∂μ := by
-  rw [neg_def, integral_map measurable_neg.aemeasurable (by fun_prop)]
-  simp
-
-namespace CenteredFiniteVariance
-
-/-- A centered law with a positive second moment charges the positive half-line. -/
-theorem measure_Ioi_pos [IsFiniteMeasure μ] (h : μ.CenteredFiniteVariance) :
-    0 < μ (Ioi 0) := by
-  rw [pos_iff_ne_zero]
-  intro h0
-  have hnonneg : 0 ≤ᵐ[μ] fun x : ℝ ↦ -x :=
-    (measure_eq_zero_iff_ae_notMem.mp h0).mono fun x hx ↦ by simpa using hx
-  have hint : Integrable (fun x : ℝ ↦ -x) μ := (h.memLp.integrable one_le_two).neg
-  -- A nonnegative function with zero integral vanishes almost everywhere.
-  have hzero : (fun x : ℝ ↦ -x) =ᵐ[μ] 0 :=
-    (integral_eq_zero_iff_of_nonneg_ae hnonneg hint).mp (by
-      rw [integral_neg, h.integral_eq_zero, neg_zero])
-  have : ∫ x, x ^ 2 ∂μ = 0 := by
-    rw [integral_congr_ae (hzero.mono fun x hx ↦ by simp_all : (fun x : ℝ ↦ x ^ 2) =ᵐ[μ] 0)]
-    simp
-  exact h.integral_sq_pos.ne' this
-
-/-- Reflecting the increments preserves the hypothesis. -/
-theorem neg (h : μ.CenteredFiniteVariance) : μ.neg.CenteredFiniteVariance where
-  memLp := by
-    rw [neg_def, memLp_map_measure_iff (by fun_prop) measurable_neg.aemeasurable]
-    exact h.memLp.neg
-  integral_eq_zero := by
-    rw [neg_def, integral_map measurable_neg.aemeasurable (by fun_prop), integral_neg,
-      h.integral_eq_zero, neg_zero]
-  integral_sq_pos := by
-    rw [integral_sq_neg]
-    exact h.integral_sq_pos
-
-end CenteredFiniteVariance
-
-/-- The fair sign law, with increments `±1` of probability `1 / 2` each, satisfies the
-hypothesis. -/
-theorem centeredFiniteVariance_rademacherMeasure :
-    rademacherMeasure.CenteredFiniteVariance where
-  memLp := memLp_of_bounded (a := -1) (b := 1)
-    (by
-      rw [ae_iff, rademacherMeasure_apply]
-      simp)
-    (by fun_prop) 2
-  integral_eq_zero := integral_id_rademacherMeasure
-  integral_sq_pos := by simp
 
 /-! ### Fair signs from zero -/
 
