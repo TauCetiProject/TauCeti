@@ -32,6 +32,8 @@ multiplicative, idele and idele-class formations of a layer.
 
 ## Main statements
 
+* `TauCeti.ClassFieldTheory.LayerRefinement.repHom_comp_repMap`: the inclusions of coefficient
+  modules along a refinement commute with the maps induced by a map of coefficient modules.
 * `TauCeti.ClassFieldTheory.Formation.map_mem_level`: an equivariant map preserves levels.
 * `TauCeti.ClassFieldTheory.NormalLayer.shortExact_repMap`: a short exact sequence of
   coefficient modules stays short exact on a layer once invariants of the top subgroup lift.
@@ -121,6 +123,20 @@ theorem shortExact_repMap {φ : F.toRep ⟶ F'.toRep} {ψ : F'.toRep ⟶ F''.toR
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
 
 end NormalLayer
+
+/-- **The inclusions along a refinement commute with maps of coefficient modules**: for a refinement
+`V' ◁ U` of a layer `V ◁ U` and an equivariant map `φ : A → A'`, including `A^V` into `A^{V'}` and
+then applying `φ` is applying `φ` and then including `A'^V` into `A'^{V'}`. -/
+@[reassoc]
+theorem LayerRefinement.repHom_comp_repMap {old new : NormalLayer G}
+    (T : LayerRefinement old new) (φ : F.toRep ⟶ F'.toRep) :
+    T.repHom F ≫ new.repMap φ =
+      (Rep.resFunctor T.galHom).map (old.repMap φ) ≫ T.repHom F' := by
+  ext x
+  -- both composites apply `φ` to the underlying element of the ambient module
+  exact (new.repMap_hom_apply_coe φ _).trans <|
+    (congrArg φ.hom (T.repHom_hom_apply_coe F x)).trans <|
+      ((T.repHom_hom_apply_coe F' _).trans (old.repMap_hom_apply_coe φ x)).symm
 
 /-- **Inflation commutes with maps of coefficient modules**: for a refinement `V' ◁ U` of a layer
 `V ◁ U` and an equivariant map `φ : A → A'` of coefficient modules, inflating from

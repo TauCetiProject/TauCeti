@@ -36,6 +36,8 @@ vanishing of `H³(G_L, (Lˢ)ˣ)` identify `H³(G_L, μ_ℓ)` with the cokernel o
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.subsingleton_continuousCohomology_unitsRep`: over any field `K`, if
+  `Hⁿ` of the module of the units formation vanishes, then `Hⁿ(G_K, (Kˢ)ˣ) = 0`.
 * `TauCeti.ClassFieldTheory.subsingleton_h3_unitsRep`: `H³(G_K, (Kˢ)ˣ) = 0`.
 
 ## References
@@ -82,8 +84,8 @@ private theorem unitsFormationToUnitsRep_smul (g : Field.absoluteGaloisGroup K)
     unitsFormationToUnitsRep_unitsCoeffEquivUnitsFormation, galRepOfModuleEquiv_smul]
 
 /-- **Vanishing transfers from the units formation to `unitsRep K`**, along the restriction
-isomorphism `G_K ≃ₜ* Gal(Kˢ/K)` and the coefficient dictionary. -/
-private theorem subsingleton_continuousCohomology_unitsRep (n : ℕ)
+isomorphism `G_K ≃ₜ* Gal(Kˢ/K)` and the coefficient dictionary. This holds for every field `K`. -/
+theorem subsingleton_continuousCohomology_unitsRep (n : ℕ)
     [Subsingleton (continuousCohomology n (unitsFormation K).module)] :
     Subsingleton (continuousCohomology n (unitsRep K)) := by
   have := (unitsFormation K).smooth.discreteTopology
