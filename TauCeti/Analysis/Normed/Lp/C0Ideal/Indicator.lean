@@ -22,6 +22,7 @@ open Filter Set Topology
 namespace lp
 
 /-- The indicator function of `s` lies in `c₀` if and only if `s` is finite. -/
+@[simp high] -- Prefer finiteness of `s` to unfolding membership with `lp.mem_c0Ideal`.
 theorem indicatorOne_mem_c0Ideal_iff {ι 𝕜 : Type*} [NormedField 𝕜] {s : Set ι} :
     indicatorOne 𝕜 s ∈ c0Ideal (fun _ : ι => 𝕜) ↔ s.Finite := by
   rw [mem_c0Ideal]

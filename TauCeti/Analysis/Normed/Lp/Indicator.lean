@@ -48,6 +48,10 @@ theorem indicatorOne_apply (s : Set ι) (k : ι) : indicatorOne 𝕜 s k = s.ind
 theorem indicatorOne_empty : indicatorOne 𝕜 (∅ : Set ι) = 0 :=
   lp.ext <| funext fun k => by simp
 
+@[simp]
+theorem indicatorOne_univ : indicatorOne 𝕜 (univ : Set ι) = 1 :=
+  lp.ext <| funext fun k => by simp
+
 /-- The indicator function of a point is the unit vector at that point. -/
 theorem indicatorOne_singleton [DecidableEq ι] (i : ι) :
     indicatorOne 𝕜 {i} = lp.single ∞ i (1 : 𝕜) :=
@@ -75,10 +79,16 @@ noncomputable def LinearMap.toAddContentℓInfty {E : Type*} [AddCommGroup E] [M
   isSetRing_univ.addContent_of_union (fun s => φ (lp.indicatorOne 𝕜 s)) (by simp)
     fun _ _ h => by rw [lp.indicatorOne_union 𝕜 h, map_add]
 
-@[simp]
+@[simp 900] -- Prefer normalization at the whole space to expanding the content.
 theorem LinearMap.toAddContentℓInfty_apply {E : Type*} [AddCommGroup E] [Module 𝕜 E]
     (φ : lp (fun _ : ι => 𝕜) ∞ →ₗ[𝕜] E) (s : Set ι) :
     φ.toAddContentℓInfty s = φ (lp.indicatorOne 𝕜 s) := (rfl)
+
+/-- The total mass of `s ↦ φ 1_s` is the value of `φ` at the constant function `1`. -/
+@[simp]
+theorem LinearMap.toAddContentℓInfty_univ {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    (φ : lp (fun _ : ι => 𝕜) ∞ →ₗ[𝕜] E) : φ.toAddContentℓInfty univ = φ 1 := by
+  simp
 
 /-- The set function `s ↦ φ 1_s` of a continuous linear map `φ` out of `ℓ^∞` is bounded by `‖φ‖`. -/
 theorem ContinuousLinearMap.norm_toAddContentℓInfty_le {𝕜 : Type*}
