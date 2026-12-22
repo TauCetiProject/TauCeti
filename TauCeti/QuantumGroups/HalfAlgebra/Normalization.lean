@@ -268,8 +268,9 @@ theorem lusztigHalfPairing_def : D.lusztigHalfPairing q =
     halfPairingWithNorms (cartanBraiding D q) (cartanBraiding_symm D q)
       (fun i => (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹) := (rfl)
 
-/-- On the component of multidegree `ν`, Lusztig's form is `∏ᵢ (1 - qᵢ⁻²)^(-νᵢ)` times Kashiwara's
-form, for which the generators have norm one. -/
+/-- On the component of multidegree `ν`, Lusztig's form is `∏ᵢ (1 - qᵢ⁻²)^(-νᵢ)` times the form for
+which the generators have norm one. For `q = v⁻¹` the latter is Kashiwara's form for the parameter
+`v`, and the factor is `∏ᵢ (1 - vᵢ²)^(-νᵢ)`. -/
 theorem lusztigHalfPairing_eq_mul_of_mem_halfGradedPiece {ν : I →₀ ℕ}
     {x : Half (cartanBraiding D q) (cartanBraiding_symm D q)}
     (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν)
