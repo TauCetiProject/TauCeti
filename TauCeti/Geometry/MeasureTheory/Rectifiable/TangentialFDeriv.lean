@@ -40,10 +40,11 @@ sharp Lipschitz bounds `‖L‖ ≤ K` and `J ≤ K ^ k` and feeding directly in
 The tangential coarea Jacobian `tangentialCoareaJacobian k E g x` is `J(D†)`, the `normDet` of the
 adjoint of `D = tangentialFDeriv k E g x`. It is the Jacobian in the coarea formula on rectifiable
 sets (`Rectifiable.TangentialCoarea`). It is positive exactly where `D` is onto `W`, so it is zero
-if `k < dim W`, and it has the same invariance properties as `tangentialJacobian`. At a point where
-the derivative `B` of a map is onto, the approximate tangent plane of a level set of the map is
-`ker B` (`approximateTangentPlane_eq_ker_of_eqOn_const`), which identifies the tangent planes of the
-fibres in that formula.
+if `k < dim W`, and it has the same invariance properties as `tangentialJacobian`.
+
+At a point of a level set `S` of a map `V → W` where `S` has a unique approximate tangent
+`(dim V - dim W)`-plane and the derivative `B` of the map within `S` is onto, that plane is `ker B`
+(`approximateTangentPlane_eq_ker_of_eqOn_const`).
 
 ## References
 
@@ -524,6 +525,16 @@ theorem tangentialCoareaJacobian_pos_iff :
     0 < tangentialCoareaJacobian k E g x ↔ Surjective (tangentialFDeriv k E g x) :=
   ContinuousLinearMap.normDet_adjoint_pos_iff
 
+/-- The tangential coarea Jacobian is nonzero exactly where the tangential derivative is onto. -/
+theorem tangentialCoareaJacobian_ne_zero_iff :
+    tangentialCoareaJacobian k E g x ≠ 0 ↔ Surjective (tangentialFDeriv k E g x) :=
+  ContinuousLinearMap.normDet_adjoint_ne_zero_iff
+
+/-- The tangential coarea Jacobian is zero exactly where the tangential derivative is not onto. -/
+theorem tangentialCoareaJacobian_eq_zero_iff :
+    tangentialCoareaJacobian k E g x = 0 ↔ ¬ Surjective (tangentialFDeriv k E g x) :=
+  ContinuousLinearMap.normDet_adjoint_eq_zero_iff
+
 /-- An approximate tangential derivative computes the tangential coarea Jacobian. -/
 theorem HasTangentialFDerivAt.tangentialCoareaJacobian_eq (h : HasTangentialFDerivAt k E g L x) :
     tangentialCoareaJacobian k E g x = L.adjoint.normDet := by
@@ -543,8 +554,7 @@ tangential coarea Jacobian is zero. -/
 @[simp] theorem tangentialCoareaJacobian_eq_zero_of_not_exists [Nontrivial W]
     (h : ¬ ∃ L : V →L[ℝ] W, HasTangentialFDerivAt k E g L x) :
     tangentialCoareaJacobian k E g x = 0 := by
-  rw [tangentialCoareaJacobian, tangentialFDeriv_eq_zero_of_not_exists h,
-    ContinuousLinearMap.normDet_adjoint_eq_zero_iff]
+  rw [tangentialCoareaJacobian_eq_zero_iff, tangentialFDeriv_eq_zero_of_not_exists h]
   intro hs
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
   obtain ⟨v, hv⟩ := hs w
@@ -562,7 +572,7 @@ Jacobian is zero. -/
 theorem tangentialCoareaJacobian_eq_zero_of_finrank_range_lt
     (h : finrank ℝ (LinearMap.range (tangentialFDeriv k E g x).toLinearMap) < finrank ℝ W) :
     tangentialCoareaJacobian k E g x = 0 := by
-  rw [tangentialCoareaJacobian, ContinuousLinearMap.normDet_adjoint_eq_zero_iff]
+  rw [tangentialCoareaJacobian_eq_zero_iff]
   intro hs
   rw [LinearMap.range_eq_top.2 hs, finrank_top] at h
   exact h.false
@@ -725,14 +735,18 @@ theorem tangentialCoareaJacobian_mul_normDet [FiniteDimensional ℝ W]
       B.adjoint.normDet * (A.toLinearMap ∘ₗ (LinearMap.ker B.toLinearMap).subtype).normDet := by
   have hcomp := hf.tangentialFDeriv_comp_eq hinj hi hu₀ hsub hdens hdiff hgf
   have hplane := hf.approximateTangentPlane_eq_range hinj hi hu₀ hsub hdens hdiff
-  set L := TFD[(finrank ℝ U), E, g, (f u₀)]
-  have hker : (LinearMap.range A.toLinearMap)ᗮ ≤ LinearMap.ker L.toLinearMap := by
+  -- the tangential derivative vanishes on the orthogonal complement of the tangent plane
+  have hker : (LinearMap.range A.toLinearMap)ᗮ ≤
+      LinearMap.ker (TFD[(finrank ℝ U), E, g, (f u₀)]).toLinearMap := by
     intro v hv
-    have h := congrArg (fun M : V →L[ℝ] W ↦ M v)
-      (tangentialFDeriv_comp_approximateTangentProjection (finrank ℝ U) E g (f u₀))
     rw [← hplane] at hv
-    simpa [approximateTangentProjection_eq,
-      (Submodule.starProjection_apply_eq_zero_iff _).2 hv, eq_comm] using h
+    have hproj : π[(finrank ℝ U), E, (f u₀)] v = 0 := by
+      rw [approximateTangentProjection_eq]
+      exact (Submodule.starProjection_apply_eq_zero_iff _).2 hv
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      ← tangentialFDeriv_comp_approximateTangentProjection, ContinuousLinearMap.comp_apply, hproj,
+      map_zero]
+  set L := TFD[(finrank ℝ U), E, g, (f u₀)]
   have h := LinearMap.normDet_adjoint_mul_normDet A.toLinearMap L.toLinearMap hker
   rw [← ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.adjoint_toLinearMap] at h
   rw [← hcomp, tangentialCoareaJacobian_def]

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.AreaFormula
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Coarea
-public import TauCeti.Analysis.InnerProductSpace.Coarea
-import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Coarea.Lipschitz
 
@@ -23,10 +22,10 @@ formula
 `∫_E w J dμHE[k] = ∫_W (∫_(E ∩ g ⁻¹' {y}) w dμHE[k - r]) dy`,
 
 where `J` is the coarea Jacobian `J(D†)` of the approximate tangential derivative `D` of `g` along
-`E` (`TauCeti.tangentialCoareaJacobian`) and `w` is almost everywhere measurable. For `E = V` this
-is the coarea formula of `TauCeti.MeasureTheory.Function.Coarea.Lipschitz`. If `k < r`, then `J` is
-zero (`TauCeti.tangentialCoareaJacobian_eq_zero_of_lt_finrank`), and almost every fibre is null in
-dimension `0`, that is, empty.
+`E` (`TauCeti.tangentialCoareaJacobian`) and `w` is almost everywhere measurable. For `E = V` and
+`k = dim V` this is the coarea formula of `TauCeti.MeasureTheory.Function.Coarea.Lipschitz`. If
+`k < r`, then `J` is zero (`TauCeti.tangentialCoareaJacobian_eq_zero_of_lt_finrank`), and almost
+every fibre is null in dimension `0`, that is, empty.
 
 ## The argument
 
@@ -39,7 +38,7 @@ in almost every fibre.
 
 ## Main declarations
 
-* `LipschitzWith.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul`: the area formula
+* `LocallyLipschitz.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul`: the area formula
   along almost every fibre of a locally Lipschitz map.
 * `LocallyLipschitzOn.lintegral_tangentialCoareaJacobian_mul_eq_lintegral_setLIntegral_fiber`: the
   weighted coarea formula.
@@ -67,30 +66,32 @@ variable {U V W : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Finit
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup W]
   [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [MeasurableSpace W] [BorelSpace W]
 
-/-- **The area formula along the fibres of a locally Lipschitz map.** Let `f` be Lipschitz and `G`
+/-- **The area formula along the fibres of a locally Lipschitz map.** Let `f` and `G` be
 locally Lipschitz on a Euclidean space `U`, with `f` injective on the Borel set `B`. For almost
 every `y`, integrals over the image under `f` of the fibre `B ∩ G ⁻¹' {y}` are integrals over that
 fibre, weighted by the Jacobian of `Df` restricted to the kernel of `DG`. -/
-theorem _root_.LipschitzWith.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul
-    {f : U → V} {G : U → W}
-    {K : ℝ≥0} {B : Set U} (hf : LipschitzWith K f) (hG : LocallyLipschitz G)
+theorem _root_.LocallyLipschitz.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul
+    {f : U → V} {G : U → W} {B : Set U} (hf : LocallyLipschitz f) (hG : LocallyLipschitz G)
     (hB : MeasurableSet B) (hinj : InjOn f B) :
     ∀ᵐ y : W, ∀ h : V → ℝ≥0∞,
       ∫⁻ x in f '' (B ∩ G ⁻¹' {y}), h x ∂μHE[finrank ℝ U - finrank ℝ W] =
         ∫⁻ u in B ∩ G ⁻¹' {y}, ENNReal.ofReal ((fderiv ℝ f u).toLinearMap ∘ₗ
           (LinearMap.ker (fderiv ℝ G u).toLinearMap).subtype).normDet * h (f u)
           ∂μHE[finrank ℝ U - finrank ℝ W] := by
+  have hdiff : ∀ᵐ u, DifferentiableAt ℝ f u :=
+    ((hf.locallyLipschitzOn (s := univ)).ae_differentiableAt_of_mem isOpen_univ).mono
+      fun u hu ↦ hu (mem_univ u)
   filter_upwards [hG.ae_countablyRectifiable_inter_preimage volume B,
     hG.ae_isLocallyFiniteMeasure_restrict_preimage,
     hG.ae_euclideanHausdorffMeasure_compl_setOf_regular_inter_preimage_eq_zero,
-    hG.ae_ae_restrict_preimage_of_ae volume hf.ae_differentiableAt le_add_tsub]
+    hG.ae_ae_restrict_preimage_of_ae volume hdiff le_add_tsub]
     with y hrect hfin hreg hfd h
   set m := finrank ℝ U - finrank ℝ W
   have hym : MeasurableSet (G ⁻¹' {y}) := hG.continuous.measurable (measurableSet_singleton y)
   have hSm : MeasurableSet (B ∩ G ⁻¹' {y}) := hB.inter hym
   have : IsLocallyFiniteMeasure ((μHE[m] : Measure U).restrict (B ∩ G ⁻¹' {y})) :=
     Measure.isLocallyFiniteMeasure_of_le (Measure.restrict_mono inter_subset_right le_rfl)
-  rw [hf.locallyLipschitz.locallyLipschitzOn.lintegral_image_eq_lintegral_tangentialJacobian_mul
+  rw [hf.locallyLipschitzOn.lintegral_image_eq_lintegral_tangentialJacobian_mul
     hrect hSm.nullMeasurableSet (hinj.mono inter_subset_left)]
   refine lintegral_congr_ae ((ae_restrict_iff' hSm).2 ?_)
   filter_upwards [hrect.ae_existsUnique_isApproximateTangentPlane hSm.nullMeasurableSet,
@@ -127,20 +128,13 @@ private lemma ae_tangentialCoareaJacobian_mul_normDet (hEm : NullMeasurableSet E
           ((fderiv ℝ f u).toLinearMap ∘ₗ
             (LinearMap.ker (fderiv ℝ (gExt ∘ f) u).toLinearMap).subtype).normDet := by
   refine (ae_restrict_iff' hBm).2 ?_
-  filter_upwards [ae_regular_and_density_on_patch hEm hBm hf_lip hf_anti, (hgExt_lip.comp
-    hf_lip).ae_differentiableAt] with u hreg hgf_diff huB
-  obtain ⟨hf_diff, hinj, hdens, hdiff⟩ := hreg huB
-  refine ⟨hf_diff, ?_⟩
-  have hk : finrank ℝ (EuclideanSpace ℝ (Fin k)) = k := finrank_euclideanSpace_fin
-  have hfA := hf_diff.hasFDerivAt.hasFDerivWithinAt (s := B)
-  have hdiff' : Tendsto (fun r ↦ μHE[finrank ℝ (EuclideanSpace ℝ (Fin k))]
-      ((E \ f '' B) ∩ closedBall (f u) r) /
-        volume (closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ (EuclideanSpace ℝ (Fin k))))) r))
-      (𝓝[>] 0) (𝓝 0) := by rwa [hk]
-  have hgf := hgf_diff.hasFDerivAt.hasFDerivWithinAt.congr (s := B)
-    (fun _ hv ↦ hgExt_eq (mem_image_of_mem f hv)) (hgExt_eq (mem_image_of_mem f huB))
-  have h := hfA.tangentialCoareaJacobian_mul_normDet hinj hf_anti huB hsub hdens hdiff' hgf
-  rwa [hk] at h
+  filter_upwards [ae_hasFDerivWithinAt_comp_and_density_on_patch hEm hgExt_lip hgExt_eq hBm hf_lip
+    hf_anti] with u hreg huB
+  obtain ⟨hf_diff, hinj, hgf_w, hdens, hdiff⟩ := hreg huB
+  have h := hf_diff.hasFDerivAt.hasFDerivWithinAt.tangentialCoareaJacobian_mul_normDet hinj hf_anti
+    huB hsub hdens hdiff hgf_w
+  rw [finrank_euclideanSpace_fin] at h
+  exact ⟨hf_diff, h⟩
 
 /-- The weight that turns the coarea formula for `gExt ∘ f` on the parameter space into the coarea
 formula for `g` on a patch. Where `gExt ∘ f` has a surjective derivative it is almost everywhere
@@ -178,9 +172,8 @@ private lemma ae_setLIntegral_patch_fiber_eq (hEm : NullMeasurableSet E μHE[k])
         ENNReal.ofReal (patchWeight k E g gExt f u) * w (f u) ∂μHE[k - finrank ℝ W] := by
   have hk : finrank ℝ (EuclideanSpace ℝ (Fin k)) = k := finrank_euclideanSpace_fin
   have hG : LipschitzWith (KExt * K_f) (gExt ∘ f) := hgExt_lip.comp hf_lip
-  have h1 := hf_lip.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul
-    hG.locallyLipschitz hBm
-    (injOn_iff_injective.mpr hf_anti.injective)
+  have h1 := hf_lip.locallyLipschitz.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul
+    hG.locallyLipschitz hBm (injOn_iff_injective.mpr hf_anti.injective)
   have h2 := hG.ae_euclideanHausdorffMeasure_compl_setOf_regular_inter_preimage_eq_zero
   have h3 := (hG.locallyLipschitz.locallyLipschitzOn
     (s := B)).ae_ae_restrict_preimage_of_ae_restrict volume
@@ -230,14 +223,22 @@ private lemma patch_coarea_formula (hEm : NullMeasurableSet E μHE[k])
   refine harea.trans (Eq.trans (lintegral_congr_ae ?_) (hco.trans (lintegral_congr_ae hfib.symm)))
   filter_upwards [ae_tangentialCoareaJacobian_mul_normDet hEm hgExt_lip hgExt_eq hBm hf_lip hf_anti
     hsub] with u hu
+  have hweight : tangentialCoareaJacobian k E g (f u) * (fderiv ℝ f u).normDet =
+      (fderiv ℝ (gExt ∘ f) u).adjoint.normDet * patchWeight k E g gExt f u := by
+    rw [patchWeight]
+    rcases eq_or_ne (fderiv ℝ (gExt ∘ f) u).adjoint.normDet 0 with h0 | h0
+    · rw [hu.2, h0, zero_mul, zero_mul]
+    · exact (mul_div_cancel₀ _ h0).symm
   simp only [Pi.mul_apply, comp_apply]
-  rw [← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (LinearMap.normDet_nonneg _),
-    ← ENNReal.ofReal_mul (LinearMap.normDet_nonneg _), mul_comm (fderiv ℝ f u).normDet,
-    patchWeight]
-  congr 2
-  rcases eq_or_ne (fderiv ℝ (gExt ∘ f) u).adjoint.normDet 0 with h0 | h0
-  · rw [hu.2, h0, zero_mul, zero_mul]
-  · exact (mul_div_cancel₀ _ h0).symm
+  calc ENNReal.ofReal (fderiv ℝ f u).normDet *
+        (ENNReal.ofReal (tangentialCoareaJacobian k E g (f u)) * w (f u))
+      = ENNReal.ofReal (tangentialCoareaJacobian k E g (f u) * (fderiv ℝ f u).normDet) *
+          w (f u) := by
+        rw [ENNReal.ofReal_mul (tangentialCoareaJacobian_nonneg k E g (f u))]
+        ring
+    _ = ENNReal.ofReal (fderiv ℝ (gExt ∘ f) u).adjoint.normDet *
+          (ENNReal.ofReal (patchWeight k E g gExt f u) * w (f u)) := by
+        rw [hweight, ENNReal.ofReal_mul (LinearMap.normDet_nonneg _), mul_assoc]
 
 end Patch
 
@@ -349,8 +350,8 @@ theorem ae_ae_tangentialFDeriv_surjective_fiber :
       le_add_tsub ((ae_restrict_iff'₀ hEm).1 hJ.ae_eq_mk)] with y hy1 hy2
     simp only [lintegral_indicator_one hZ, Pi.zero_apply, Measure.restrict_apply hZ] at hy1
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hy1, hy2] with x hx1 hx2 hxE
-    exact ContinuousLinearMap.normDet_adjoint_ne_zero_iff.1 fun hzero ↦
-      hx1 ⟨(hx2 hxE).symm.trans ((tangentialCoareaJacobian_def k E g x).trans hzero), hxE⟩
+    exact tangentialCoareaJacobian_ne_zero_iff.1 fun hzero ↦
+      hx1 ⟨(hx2 hxE).symm.trans hzero, hxE⟩
   · by_cases hxZ : x ∈ Z
     · have h : hJ.mk _ x = 0 := by simpa only [Z, mem_ofPred_eq] using hxZ
       simp [hx, h]

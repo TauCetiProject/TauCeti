@@ -84,6 +84,30 @@ theorem ae_regular_and_density_on_patch {V : Type*} [NormedAddCommGroup V] [Inne
   exact ⟨hdiff, ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp fun h0 => hJ ⟨huB, h0⟩,
     by simpa only [addHaar_closedBall_center] using not_not.mp fun h => hD ⟨h, huB⟩,
     not_not.mp fun h => hT ⟨huB, h⟩⟩
+/-- **The parametrized chain rule data on a patch.** Let `f` be a bi-Lipschitz parametrization of a
+patch `f '' B ⊆ E`, and let `g` agree on the patch with a Lipschitz map `gExt`. Almost every
+parameter `u ∈ B` satisfies the hypotheses of the parametrization chain rules of
+`Rectifiable.TangentialFDeriv`, such as `HasFDerivWithinAt.hasTangentialFDerivAt_of_comp`: `f` is
+differentiable at `u` with injective derivative, `g ∘ f` has derivative `fderiv ℝ (gExt ∘ f) u`
+within `B`, the set `B` has density one at `u`, and `E \ f '' B` has density zero at `f u`. -/
+theorem ae_hasFDerivWithinAt_comp_and_density_on_patch {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] {k : ℕ} {E : Set V}
+    {g gExt : V → W} (hEm : NullMeasurableSet E μHE[k]) [IsLocallyFiniteMeasure (μHE[k].restrict E)]
+    {KExt : ℝ≥0} (hgExt_lip : LipschitzWith KExt gExt) {B : Set (Euc[k])} {f : Euc[k] → V}
+    (hgExt_eq : EqOn g gExt (f '' B)) {K_f L_f : ℝ≥0} (hBm : MeasurableSet B)
+    (hf_lip : LipschitzWith K_f f) (hf_anti : AntilipschitzWith L_f (B.domRestrict f)) :
+    ∀ᵐ u ∂volume, u ∈ B → DifferentiableAt ℝ f u ∧ Injective (fderiv ℝ f u) ∧
+      HasFDerivWithinAt (g ∘ f) (fderiv ℝ (gExt ∘ f) u) B u ∧
+      Tendsto (fun r => volume (B ∩ closedBall u r) / ω[k](r)) (𝓝[>] 0) (𝓝 1) ∧
+      Tendsto (fun r => μHE[finrank ℝ (Euc[k])] ((E \ f '' B) ∩ closedBall (f u) r) /
+        ω[finrank ℝ (Euc[k])](r)) (𝓝[>] 0) (𝓝 0) := by
+  filter_upwards [ae_regular_and_density_on_patch hEm hBm hf_lip hf_anti,
+    (hgExt_lip.comp hf_lip).ae_differentiableAt] with u hreg hgf_diff huB
+  obtain ⟨hf_diff, hinj, hdens, hdiff⟩ := hreg huB
+  refine ⟨hf_diff, hinj, hgf_diff.hasFDerivAt.hasFDerivWithinAt.congr
+    (fun _ hv => hgExt_eq (mem_image_of_mem f hv)) (hgExt_eq (mem_image_of_mem f huB)), hdens, ?_⟩
+  rwa [finrank_euclideanSpace_fin]
 private lemma ae_patch_tangential {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup W]
     [NormedSpace ℝ W] [FiniteDimensional ℝ W] {k : ℕ} {E : Set V} {g gExt : V → W}
@@ -100,24 +124,15 @@ private lemma ae_patch_tangential {V W : Type*} [NormedAddCommGroup V] [InnerPro
       Tendsto (fun r => volume (B ∩ closedBall u r) / ω[k](r)) (𝓝[>] 0) (𝓝 1) ∧
       Tendsto (fun r => μHE[finrank ℝ (Euc[k])] ((E \ f '' B) ∩ closedBall (f u) r) /
         ω[finrank ℝ (Euc[k])](r)) (𝓝[>] 0) (𝓝 0) := by
-  let U := Euc[k]
-  have hae := ((ae_regular_and_density_on_patch hEm hBm hf_lip hf_anti).and
-    (hgExt_lip.comp hf_lip).ae_differentiableAt).mono fun _ h (huB : _ ∈ B) =>
-      And.intro (h.1 huB) h.2
-  have himg :=
-    (hf_lip.lipschitzOnWith (s := B)).ae_euclideanHausdorffMeasure_exists_of_addHaar volume hae
+  have himg := (hf_lip.lipschitzOnWith (s := B)).ae_euclideanHausdorffMeasure_exists_of_addHaar
+    volume (ae_hasFDerivWithinAt_comp_and_density_on_patch hEm hgExt_lip hgExt_eq hBm hf_lip
+      hf_anti)
   rw [finrank_euclideanSpace_fin] at himg
   filter_upwards [himg] with x hx hxB
-  obtain ⟨u, huB, rfl, ⟨hf_diff, hinj, hdens, hdiff⟩, hgf_diff⟩ := hx hxB
-  have hgf_w := hgf_diff.hasFDerivAt.hasFDerivWithinAt.congr
-    (fun _ hv => hgExt_eq (mem_image_of_mem f hv)) (hgExt_eq (mem_image_of_mem f huB))
-  have hdiff' : Tendsto (fun r => μHE[finrank ℝ U] ((E \ f '' B) ∩ closedBall (f u) r) /
-      ω[finrank ℝ U](r)) (𝓝[>] 0) (𝓝 0) := by
-    dsimp only [U]; rwa [finrank_euclideanSpace_fin]
-  exact ⟨u, huB, rfl, hinj, hf_diff.hasFDerivAt.hasFDerivWithinAt, hgf_w,
-    by simpa only [U, finrank_euclideanSpace_fin] using
-      hf_diff.hasFDerivAt.hasFDerivWithinAt.hasTangentialFDerivAt_of_comp hinj hf_anti huB hsub
-        hdens hdiff' hgf_w, hdens, hdiff'⟩
+  obtain ⟨u, huB, rfl, hf_diff, hinj, hgf_w, hdens, hdiff⟩ := hx hxB
+  have hf_w := hf_diff.hasFDerivAt.hasFDerivWithinAt (s := B)
+  exact ⟨u, huB, rfl, hinj, hf_w, hgf_w, by simpa only [finrank_euclideanSpace_fin] using
+    hf_w.hasTangentialFDerivAt_of_comp hinj hf_anti huB hsub hdens hdiff hgf_w, hdens, hdiff⟩
 end TauCeti
 section RectifiableRademacher
 open TauCeti

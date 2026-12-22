@@ -31,6 +31,10 @@ the fibre-rectifiability statements accompanying the coarea formula:
   `LipschitzWith`, or `LocallyLipschitz`), then for `μ`-almost every `y : F` the fibre
   `s ∩ f ⁻¹' {y}` is countably `(n - m)`-rectifiable, for every additive Haar measure `μ` on `F`.
   Neither openness nor measurability of `s`, nor an inner product on `E` or `F`, is required.
+* **Almost everywhere on a rectifiable set.** If `E` is a countably `k`-rectifiable subset of an
+  extended metric space and `f : E → F` is locally Lipschitz on `E`, then almost every fibre
+  `E ∩ f ⁻¹' {y}` is countably `(k - m)`-rectifiable. Neither measurability of `E` nor finiteness of
+  its measure is required.
 
 ## The argument
 
@@ -45,6 +49,10 @@ every `y` by
 `LipschitzWith.ae_euclideanHausdorffMeasure_compl_setOf_regular_inter_preimage_eq_zero`—makes almost
 every fibre of `g`, hence of `f` on `s`, countably `(n - m)`-rectifiable. Second countability then
 extends the result to locally Lipschitz maps on arbitrary sets.
+
+A countably `k`-rectifiable set is covered, up to an `μHE[k]`-null set, by Lipschitz images of
+subsets of `ℝᵏ`. The result for maps on `ℝᵏ` applies to each of them, and the uncovered part is null
+in almost every fibre.
 
 ## Main statements
 
