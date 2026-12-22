@@ -50,9 +50,10 @@ cotangent space. This is the input for presentations `A⟦X_1, …, X_d⟧ → B
   `σ`, but for infinitely many variables it only says that both sides take the junk value zero:
   the space is then infinite-dimensional, containing the independent classes of the variables.
 
-The coordinate map and the treatment of infinitely many variables adapt the absolute version in
-`TauCeti.RingTheory.MvPowerSeries.Cotangent`: the relative coordinates are built on
-`TauCeti.cotangentCoeff`, and `TauCeti.finrank_relativeCotangentSpace` follows the argument of
+The surjectivity argument and the treatment of infinitely many variables adapt the absolute
+version in `TauCeti.RingTheory.MvPowerSeries.Cotangent`: the surjectivity of the relative
+coordinates is derived from `TauCeti.cotangentCoeff_surjective`, and
+`TauCeti.finrank_relativeCotangentSpace` follows the argument of
 `TauCeti.finrank_cotangent_ker_constantCoeff`.
 
 ## References
