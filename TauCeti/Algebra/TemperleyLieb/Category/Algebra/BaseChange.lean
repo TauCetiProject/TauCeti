@@ -65,7 +65,10 @@ theorem asHom_mapRingHom (φ : R →+* S) (hδ : φ δ = δ') {n : ℕ} (x : TLA
 @[simp]
 theorem mapRingHom_id (hδ : RingHom.id R δ = δ) {n : ℕ} (x : TLAlg R δ n) :
     mapRingHom (RingHom.id R) hδ n x = x :=
-  End.ext <| (asHom_mapRingHom _ hδ x).trans <| TLCat.hom_ext <| Finsupp.ext fun _ ↦ by simp
+  End.ext <| (asHom_mapRingHom _ hδ x).trans <| by
+    have h := TLCat.mapRingHomIdIso.hom.naturality x.asHom
+    rw [TLCat.mapRingHomIdIso_hom_app, Functor.id_map] at h
+    exact (Category.comp_id _).symm.trans (h.trans (Category.id_comp _))
 
 /-- Successive coefficient changes are the coefficient change along the composite. -/
 @[simp]
@@ -75,7 +78,9 @@ theorem mapRingHom_mapRingHom {T : Type w} [CommRing T] {δ'' : T} (φ : R →+*
       mapRingHom (ψ.comp φ) (by rw [RingHom.comp_apply, hδ, hδ']) n x :=
   End.ext <| by
     rw [asHom_mapRingHom, asHom_mapRingHom, asHom_mapRingHom]
-    exact TLCat.hom_ext <| Finsupp.ext fun _ ↦ by simp
+    have h := (TLCat.mapRingHomCompIso φ hδ ψ hδ').hom.naturality x.asHom
+    rw [TLCat.mapRingHomCompIso_hom_app, Functor.comp_map] at h
+    exact (Category.comp_id _).symm.trans (h.trans (Category.id_comp _))
 
 /-- Coefficient change sends each basis diagram to the same basis diagram. -/
 @[simp]

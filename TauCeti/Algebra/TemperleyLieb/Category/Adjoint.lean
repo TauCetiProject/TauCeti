@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category.AlgebraBaseChange
+public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.BaseChange
 public import TauCeti.Algebra.TemperleyLieb.Conj
 
 /-!
