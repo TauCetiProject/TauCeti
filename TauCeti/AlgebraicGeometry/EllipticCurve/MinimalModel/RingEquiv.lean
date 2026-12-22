@@ -16,18 +16,20 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 
 Let `e : R ≃+* R'` be an isomorphism of discrete valuation rings and `σ : K ≃+* K'` an isomorphism
 of their fraction fields extending it. Then `σ` is an isometry for the two valuations, so it
-carries minimal equations, and equations with good or multiplicative reduction, to equations of
-the same kind, and the reduction of `W.map σ` is the reduction of `W` read through the induced
-isomorphism of residue fields. This is what lets one compare local invariants computed over two
-models of the same local field, such as the completion of `ℚ` at a prime and the `p`-adic numbers.
+carries minimal equations, and equations with good, multiplicative or additive reduction, to
+equations of the same kind, and the reduction of `W.map σ` is the reduction of `W` read through
+the induced isomorphism of residue fields. This is what lets one compare local invariants computed
+over two models of the same local field, such as the completion of `ℚ` at a prime and the `p`-adic
+numbers.
 
 ## Main results
 
 * `WeierstrassCurve.IsMinimal.map_ringEquiv` and `WeierstrassCurve.isMinimal_map_ringEquiv_iff`:
   minimality transports along `σ`.
-* `WeierstrassCurve.hasGoodReduction_map_ringEquiv_iff` and
-  `WeierstrassCurve.hasMultiplicativeReduction_map_ringEquiv_iff`: so do good and multiplicative
-  reduction.
+* `WeierstrassCurve.hasGoodReduction_map_ringEquiv_iff`,
+  `WeierstrassCurve.hasMultiplicativeReduction_map_ringEquiv_iff` and
+  `WeierstrassCurve.hasAdditiveReduction_map_ringEquiv_iff`: so do good, multiplicative and
+  additive reduction.
 * `WeierstrassCurve.reduction_map_ringEquiv`: so does the reduction.
 
 ## References
@@ -85,6 +87,13 @@ theorem hasGoodReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :
 theorem hasMultiplicativeReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :
     (W.map (σ : K →+* K')).HasMultiplicativeReduction R' ↔ W.HasMultiplicativeReduction R := by
   rw [hasMultiplicativeReduction_iff, hasMultiplicativeReduction_iff,
+    isMinimal_map_ringEquiv_iff e hσ, map_Δ, map_c₄, RingHom.coe_coe,
+    valuation_maximalIdeal_ringEquiv e hσ, valuation_maximalIdeal_ringEquiv e hσ]
+
+/-- **Additive reduction is unchanged by `σ`.** -/
+theorem hasAdditiveReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :
+    (W.map (σ : K →+* K')).HasAdditiveReduction R' ↔ W.HasAdditiveReduction R := by
+  rw [hasAdditiveReduction_iff, hasAdditiveReduction_iff,
     isMinimal_map_ringEquiv_iff e hσ, map_Δ, map_c₄, RingHom.coe_coe,
     valuation_maximalIdeal_ringEquiv e hσ, valuation_maximalIdeal_ringEquiv e hσ]
 
