@@ -11,7 +11,8 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.HigherDerivative
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Probability.Distributions.Gaussian.Integrable
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.LogCosh
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -31,7 +32,8 @@ bounds on explicit test functions.
 * `h(x) = |x - 1|` is `1`-Lipschitz and not affine, and `f_h(w)` tends to `1` as `w → -∞` and to
   `-1` as `w → ∞`. So the supremum of `|f_h|` is `1 = K`, where Ross's constant allows `2`. The
   limits come from the asymptotic form `f_h(w) = -(h(w) - ∫ h dγ) / w + o(1)` of the Stein
-  equation, valid for every Lipschitz `h` because `f_h′` is bounded.
+  equation, valid for every Lipschitz `h` because `f_h′` is bounded
+  (`TauCeti.Probability.tendsto_steinSolution_of_tendsto_div`).
 * A constant `h` is `0`-Lipschitz and `f_h ≡ 0`, so all the bounds read `0`.
 * `h(x) = x²`, `k = 1`: `h^(2) ≡ 2`, so `b - a = 0` and `f_h^(3) ≡ 0`, as it must be since
   `f_h(w) = -w`.
@@ -86,32 +88,6 @@ example : LipschitzWith 1 (fun x : ℝ => -|x|) ∧ ∫ x, -|x| ∂gaussianReal 
       simp
     rw [he, steinSolution_smul, neg_one_smul, deriv.neg, deriv_steinSolution_abs_sub,
       steinDerivativeEnvelope_zero, neg_neg]
-
-/-- **The Stein solution at infinity.** Let `h` be `K`-Lipschitz and let `l` be a filter
-converging to infinity. If `(h(w) - ∫ h dγ) / w` tends to `L` along `l`, then `f_h(w)` tends to
-`-L`: by the Stein equation, `f_h(w) + (h(w) - ∫ h dγ) / w = f_h′(w) / w` for `w ≠ 0`, and `f_h′`
-is bounded. -/
-private theorem tendsto_steinSolution_of_tendsto_div {K : ℝ≥0} {h : ℝ → ℝ}
-    (hh : LipschitzWith K h) {l : Filter ℝ} (hl : l ≤ cocompact ℝ) {L : ℝ}
-    (hq : Tendsto (fun w => (h w - ∫ x, h x ∂gaussianReal 0 1) / w) l (𝓝 L)) :
-    Tendsto (steinSolution h) l (𝓝 (-L)) := by
-  have hint : Integrable h (gaussianReal 0 1) := IsGaussian.integrable_of_lipschitzWith hh
-  have hinv : Tendsto (fun w : ℝ => w⁻¹) (cocompact ℝ) (𝓝 0) := by
-    simpa only [← Metric.cobounded_eq_cocompact] using tendsto_inv₀_cobounded
-  have hbdd : IsBoundedUnder (· ≤ ·) (cocompact ℝ) (norm ∘ deriv (steinSolution h)) :=
-    isBoundedUnder_of ⟨K * √(2 / π), fun w => abs_deriv_steinSolution_le hh w⟩
-  have hrem : Tendsto (fun w => steinSolution h w + (h w - ∫ x, h x ∂gaussianReal 0 1) / w)
-      (cocompact ℝ) (𝓝 0) := by
-    refine (hinv.zero_mul_isBoundedUnder_le hbdd).congr' ?_
-    filter_upwards [(hasBasis_cocompact.mem_iff.2 ⟨{0}, isCompact_singleton, subset_rfl⟩)]
-      with w hw
-    have hw0 : w ≠ 0 := hw
-    rw [deriv_steinSolution hint hh.continuous.continuousAt]
-    field_simp
-    ring
-  have h := (hrem.mono_left hl).sub hq
-  rw [zero_sub] at h
-  exact h.congr fun w => add_sub_cancel_right _ _
 
 /-- The test function `h(x) = |x - 1|` is `1`-Lipschitz. -/
 private theorem lipschitzWith_abs_sub_one : LipschitzWith 1 (fun x : ℝ => |x - 1|) := by
@@ -169,25 +145,18 @@ example (c : ℝ) : LipschitzWith 0 (fun _ : ℝ => c) ∧ steinSolution (fun _ 
 
 /-! ### Smooth test functions -/
 
-/-- A `C^(k+1)` function has differentiable iterated derivatives of the orders `j ≤ k`, which is
-the differentiability hypothesis of Daly's bound. -/
-private theorem differentiable_iteratedDeriv {h : ℝ → ℝ} {k : ℕ} (hh : ContDiff ℝ (k + 1) h) :
-    ∀ j ≤ k, Differentiable ℝ (iteratedDeriv j h) :=
-  fun j hj => hh.differentiable_iteratedDeriv j (by exact_mod_cast Nat.lt_succ_of_le hj)
-
 /-- **`h(x) = x²`, `k = 1`.** Here `h^(2) ≡ 2`, so `b - a = 0` and Daly's bound forces
 `f_h^(3) ≡ 0`, in agreement with `f_h(w) = -w`. -/
 example (w : ℝ) : iteratedDeriv 3 (steinSolution fun x => x ^ 2) w = 0 := by
-  have h := abs_iteratedDeriv_steinSolution_le (k := 1) (a := 2) (b := 2)
-    (differentiable_iteratedDeriv (contDiff_id.pow 2)) (fun x => by simp) w
+  have h := abs_iteratedDeriv_steinSolution_le_of_contDiff (k := 1) (a := 2) (b := 2)
+    (contDiff_id.pow 2) (fun x => by simp) w
   rw [sub_self] at h
   exact abs_nonpos_iff.1 h
 
 /-- **`h(x) = sin x`, `k = 1`.** Here `h^(2) = -sin` takes values in `[-1, 1]`, so
 `|f_h^(3)| ≤ 2`. -/
 example (w : ℝ) : |iteratedDeriv 3 (steinSolution sin) w| ≤ 2 := by
-  have h := abs_iteratedDeriv_steinSolution_le (k := 1) (a := -1) (b := 1)
-    (differentiable_iteratedDeriv contDiff_sin)
+  have h := abs_iteratedDeriv_steinSolution_le_of_contDiff (k := 1) (a := -1) (b := 1) contDiff_sin
     (fun x => by
       rw [show iteratedDeriv 2 sin x = -sin x by simp [iteratedDeriv_add_one_sin]]
       constructor <;> linarith [neg_one_le_sin x, sin_le_one x]) w
@@ -202,25 +171,13 @@ example (w : ℝ) : |iteratedDeriv 3 (steinSolution fun x => sin (3 * x)) w| ≤
     ext x
     simp [iteratedDeriv_add_one_sin]
     norm_num
-  have h := abs_iteratedDeriv_steinSolution_le (h := fun x => sin (3 * x)) (k := 1) (a := -9)
-    (b := 9) (differentiable_iteratedDeriv (by fun_prop))
+  have h := abs_iteratedDeriv_steinSolution_le_of_contDiff (h := fun x => sin (3 * x)) (k := 1)
+    (a := -9) (b := 9) (by fun_prop)
     (fun x => by
       rw [hd]
       constructor <;> linarith [neg_one_le_sin (3 * x), sin_le_one (3 * x)]) w
   norm_num at h
   exact h
-
-/-- The second derivative of `log cosh` is `1 / cosh²`. -/
-private theorem iteratedDeriv_two_log_cosh :
-    iteratedDeriv 2 (fun x => log (cosh x)) = fun x => 1 / cosh x ^ 2 := by
-  have h₁ : deriv (fun x => log (cosh x)) = fun x => sinh x / cosh x :=
-    funext fun x => ((hasDerivAt_cosh x).log (cosh_pos x).ne').deriv
-  ext x
-  rw [iteratedDeriv_succ, iteratedDeriv_one, h₁]
-  have hc := (cosh_pos x).ne'
-  refine ((hasDerivAt_sinh x).fun_div (hasDerivAt_cosh x) hc).deriv.trans ?_
-  field_simp
-  linear_combination cosh_sq x
 
 /-- **`h(x) = log cosh x`, `k = 1`.** Here `h^(2) = 1 / cosh²` takes values in `(0, 1]` and equals
 `1` at `0`, so `|f_h^(3)| ≤ 1`, half of the cruder bound `2 sup |h^(2)| = 2`. -/
@@ -235,28 +192,10 @@ example (w : ℝ) :
     rw [div_le_one (by positivity)]
     nlinarith
   refine ⟨hmem, by simp [iteratedDeriv_two_log_cosh], ?_⟩
-  have h := abs_iteratedDeriv_steinSolution_le (k := 1) (a := 0) (b := 1)
-    (differentiable_iteratedDeriv (contDiff_cosh.log fun x => (cosh_pos x).ne'))
+  have h := abs_iteratedDeriv_steinSolution_le_of_contDiff (k := 1) (a := 0) (b := 1)
+    (contDiff_cosh.log fun x => (cosh_pos x).ne')
     (fun x => Ioc_subset_Icc_self (hmem x)) w
   rwa [sub_zero] at h
-
-/-- The third derivative of `arctan` is `x ↦ (6x² - 2) / (1 + x²)³`. -/
-private theorem iteratedDeriv_three_arctan :
-    iteratedDeriv 3 arctan = fun x => (6 * x ^ 2 - 2) / (1 + x ^ 2) ^ 3 := by
-  have h₂ : deriv (fun x : ℝ => 1 / (1 + x ^ 2)) = fun x => -(2 * x) / (1 + x ^ 2) ^ 2 := by
-    ext x
-    have hx : 1 + x ^ 2 ≠ 0 := by positivity
-    refine ((hasDerivAt_const x (1 : ℝ)).fun_div ((hasDerivAt_pow 2 x).const_add 1)
-      hx).deriv.trans ?_
-    field_simp
-    ring
-  ext x
-  have hx : (1 + x ^ 2) ^ 2 ≠ 0 := by positivity
-  rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_one, Real.deriv_arctan, h₂]
-  refine ((((hasDerivAt_id' x).const_mul 2).fun_neg).fun_div
-    (((hasDerivAt_pow 2 x).const_add 1).fun_pow 2) hx).deriv.trans ?_
-  field_simp
-  ring
 
 /-- **`h(x) = arctan x`, `k = 2`.** Here `h^(3)(x) = (6x² - 2) / (1 + x²)³` takes values in
 `[-2, 1/2]`, the value `-2` at `0` and `1/2` at `1`, so `|f_h^(4)| ≤ 5/2`. -/
@@ -271,8 +210,7 @@ example (w : ℝ) :
     · nlinarith [mul_nonneg (sq_nonneg (x ^ 2 - 1)) (by positivity : (0 : ℝ) ≤ x ^ 2 + 5)]
   refine ⟨hmem, by norm_num [iteratedDeriv_three_arctan], by norm_num [iteratedDeriv_three_arctan],
     ?_⟩
-  have h := abs_iteratedDeriv_steinSolution_le (k := 2)
-    (differentiable_iteratedDeriv contDiff_arctan) hmem w
+  have h := abs_iteratedDeriv_steinSolution_le_of_contDiff (k := 2) contDiff_arctan hmem w
   norm_num at h
   exact h
 
