@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Hypersurface
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Open
-public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
@@ -37,12 +36,10 @@ The sign of `-grad u` is chosen for the signature `(n, 1)`: in Minkowski space
 
 ## Main results
 
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.dualForm_mvfderiv`: the inverse metric on
-  differentials is the metric on gradients.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isNullHypersurface` and
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isNullNormalOn_neg_gradient`:
-  codimension-one immersions into the levels of an optical function are null hypersurfaces with
-  null normal `-grad u`.
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isNormalOn_neg_gradient`:
+  codimension-one immersions into the levels of an optical function are null hypersurfaces, and
+  `-grad u` is a null normal of every continuous map into a level.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isNullHypersurface_level`:
   the level sets of an optical function are null hypersurfaces.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isSubmersionAtOfComplement`:
@@ -65,14 +62,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   {S : Type*} [TopologicalSpace S] [ChartedSpace H' S] {k : ℕ∞ω}
   (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
-
-/-- The inverse metric on two differentials is the metric on the two gradients:
-`g⁻¹(du, dw) = g(grad u, grad w)`. -/
-theorem dualForm_mvfderiv (u w : M → ℝ) (x : M) :
-    (g x).toBilinForm.dualForm (g.nondegenerate x) (mvfderiv I u x : TangentSpace I x →ₗ[ℝ] ℝ)
-      (mvfderiv I w x : TangentSpace I x →ₗ[ℝ] ℝ) = g x (g.gradient u x) (g.gradient w x) := by
-  rw [LinearMap.BilinForm.dualForm_apply, ← flat_eq_toDual, flat_symm, ← gradient_def,
-    ← gradient_def, ContinuousLinearMap.toBilinForm_apply]
 
 /-- An **optical function** on an open set `U` for a nondegenerate metric `g` of any signature: a
 `C¹` function `u` with `du ≠ 0` and `g⁻¹(du, du) = 0` on `U`. The equation is written for the
@@ -113,30 +102,25 @@ theorem isRegularPoint {x : M} (hx : x ∈ U) : IsRegularPoint I 𝓘(ℝ) u x :
 
 section Immersion
 
-variable {F : S → M} (hF : Manifold.IsImmersion J I 1 F) (hFU : ∀ y, F y ∈ U)
-  (hconst : ∀ y, ∀ᶠ z in 𝓝 y, u (F z) = u (F y))
-include hF hFU hconst
+variable {F : S → M} (hFU : ∀ y, F y ∈ U) (hconst : ∀ y, ∀ᶠ z in 𝓝 y, u (F z) = u (F y))
+include hFU hconst
 
 /-- **Levels of optical functions are null.** A codimension-one immersion along which an optical
 function is locally constant is a null hypersurface. -/
-theorem isNullHypersurface (hdim : finrank ℝ E' + 1 = finrank ℝ E) : g.IsNullHypersurface J F :=
+theorem isNullHypersurface (hF : Manifold.IsImmersion J I 1 F)
+    (hdim : finrank ℝ E' + 1 = finrank ℝ E) : g.IsNullHypersurface J F :=
   ⟨hF, hdim, fun y ↦ (not_restrict_range_mfderiv_nondegenerate_iff
     (hF.mfderiv_injective one_ne_zero y) hdim (hconst y) (hu.mvfderiv_ne_zero _ (hFU y))).mpr
       (hu.eikonal _ (hFU y))⟩
 
-/-- **The null normal of an optical function.** Along an immersion on which an optical function `u`
-is locally constant, `-grad u` is a null normal. -/
-theorem isNullNormalOn_neg_gradient :
-    g.IsNullNormalOn J F (fun y ↦ -g.gradient u (F y)) univ := by
-  have h : g.IsNullNormalOn J F (fun y ↦ g.gradient u (F y)) univ := by
-    refine ⟨fun y _ ↦ ?_, fun y _ ↦ (hu.isNull_gradient (hFU y)).ne_zero, fun y _ v ↦ ?_⟩
-    · exact ((g.continuousAt_gradient (hu.contMDiffAt (hFU y))).comp (f := F)
-        hF.contMDiff.continuous.continuousAt).continuousWithinAt
-    · have h : mfderiv J I F y v ∈ (mvfderiv I u (F y)).ker := by
-        rw [ker_mvfderiv]
-        exact range_mfderiv_le_ker_mfderiv_of_eventually_eq (hconst y) ⟨v, rfl⟩
-      rw [apply_gradient_left]
-      exact h
+/-- **The null normal of an optical function.** Along a continuous map on which an optical function
+`u` is locally constant, `-grad u` is a normal; it is a null normal when the map is a null
+hypersurface, see `isNullHypersurface`. -/
+theorem isNormalOn_neg_gradient (hF : Continuous F) :
+    g.IsNormalOn J F (fun y ↦ -g.gradient u (F y)) univ := by
+  have h : g.IsNormalOn J F (fun y ↦ g.gradient u (F y)) univ :=
+    isNormalOn_gradient hF.continuousOn (fun y _ ↦ hu.contMDiffAt (hFU y))
+      (fun y _ ↦ hu.mvfderiv_ne_zero _ (hFU y)) fun y _ ↦ hconst y
   simpa only [neg_one_smul] using
     h.smul (c := fun _ ↦ -1) continuousOn_const fun _ _ ↦ neg_ne_zero.mpr one_ne_zero
 
@@ -178,16 +162,16 @@ null normal `-grad u`. -/
 theorem isNullHypersurface_level :
     letI := hu.levelChartedSpace hn c
     g.IsNullHypersurface 𝓘(ℝ, Fin n → ℝ) (Subtype.val : {x : M // x ∈ U ∧ u x = c} → M) ∧
-      g.IsNullNormalOn 𝓘(ℝ, Fin n → ℝ) (Subtype.val : {x : M // x ∈ U ∧ u x = c} → M)
+      g.IsNormalOn 𝓘(ℝ, Fin n → ℝ) (Subtype.val : {x : M // x ∈ U ∧ u x = c} → M)
         (fun x ↦ -g.gradient u x) univ := by
   let := hu.levelChartedSpace hn c
   have hF := (hu.isSmoothEmbedding_level hn c).isImmersion
   have hconst (y : {x : M // x ∈ U ∧ u x = c}) :
       ∀ᶠ z : {x : M // x ∈ U ∧ u x = c} in 𝓝 y, u z = u y :=
     .of_forall fun z ↦ z.property.2.trans y.property.2.symm
-  refine ⟨hu.isNullHypersurface hF (fun y ↦ y.property.1) hconst
+  refine ⟨hu.isNullHypersurface (fun y ↦ y.property.1) hconst hF
       (by rw [finrank_fin_fun, hn]),
-    hu.isNullNormalOn_neg_gradient hF (fun y ↦ y.property.1) hconst⟩
+    hu.isNormalOn_neg_gradient (fun y ↦ y.property.1) hconst hF.contMDiff.continuous⟩
 
 end Boundaryless
 

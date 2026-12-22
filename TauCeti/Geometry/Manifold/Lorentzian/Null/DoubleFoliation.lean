@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Null.OpticalFunction
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Submersion.Split
-import TauCeti.LinearAlgebra.BilinearForm.NullPair
+import TauCeti.LinearAlgebra.BilinearForm.Null.Pair
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
@@ -70,14 +70,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace ContMDiffNondegenerateMetric
 
 variable (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
-
-/-- The orthogonal complement of two gradients is the common kernel of the differentials. -/
-theorem orthogonal_span_gradient_pair (u w : M → ℝ) (x : M) :
-    (g x).toBilinForm.orthogonal (Submodule.span ℝ {g.gradient u x, g.gradient w x}) =
-      (mvfderiv I u x).ker ⊓ (mvfderiv I w x).ker := by
-  ext v
-  rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
-  simp [-ker_mvfderiv]
 
 /-- A **double null foliation** of an open set `U` for a nondegenerate metric `g` of any signature:
 two optical functions `u`, `w` on `U` with `g⁻¹(du, dw) < 0`. The inequality is written for the
@@ -151,12 +143,12 @@ theorem isRegularPoint {x : M} (hx : x ∈ U) :
   have hne := (h.apply_gradient_neg x hx).ne
   have huu := h.left.eikonal x hx
   have hww := h.right.eikonal x hx
-  have hwu : mvfderiv I w x (g.gradient u x) = g x (g.gradient u x) (g.gradient w x) :=
-    (g.apply_gradient_right w x _).symm
+  have hwu : mvfderiv I w x (g.gradient u x) = mvfderiv I u x (g.gradient w x) :=
+    (g.apply_gradient_right w x _).symm.trans (g.apply_gradient_left u x _)
   rw [apply_gradient_left] at huu hww hne
   refine ⟨(a / mvfderiv I u x (g.gradient w x)) • g.gradient w x +
     (b / mvfderiv I u x (g.gradient w x)) • g.gradient u x, ?_⟩
-  rw [h.mvfderiv_pair hx, apply_gradient_left] at *
+  rw [h.mvfderiv_pair hx]
   simp only [map_add, map_smul, huu, hww, hwu, smul_eq_mul, mul_zero, add_zero, zero_add,
     div_mul_cancel₀ _ hne]
 

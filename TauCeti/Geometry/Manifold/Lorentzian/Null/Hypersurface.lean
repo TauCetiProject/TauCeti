@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.DefiningFunction
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
-import TauCeti.LinearAlgebra.BilinearForm.NullHyperplane
+import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.Topology.VectorBundle.Smul
@@ -26,15 +25,16 @@ a *null hypersurface* when `g` is degenerate on the tangent image `dF_y(T_y S)` 
 equivalent that the normal line `dF_y(T_y S)^⊥` is contained in the tangent image, that it is
 spanned by a null vector, and, where the image of `F` lies in a level of a function `u` with
 `du ≠ 0`, that `g⁻¹(du, du) = 0`, written here as `g(grad u, grad u) = 0` for the metric gradient
-`grad u = (du)^♯`.
+`grad u = (du)^♯` (`TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient`).
 
-A *null normal* of `F` is a continuous nowhere vanishing section `L` of the ambient tangent bundle
-along `F` that is orthogonal to the tangent image. It is null and tangent to `F`, spans the radical
-of the induced form, and is unique up to a continuous nowhere vanishing factor. The gradient of a
-local defining function of `F` is a null normal, so null normals exist locally; a global one
-exists only when the normal line is trivial. The form induced on the tangent image has inertia
-indices `(p - 1, q - 1)`, and so has the nondegenerate form induced on its quotient by the null
-line.
+A *normal* of `F` is a continuous nowhere vanishing section `L` of the ambient tangent bundle along
+`F` that is orthogonal to the tangent image. The gradient of a function that is locally constant
+along `F`, with nonzero differential, is a normal. When `F` is a null hypersurface a normal is a
+*null normal*: it is null and tangent to `F`, spans the radical of the induced form, and is unique
+up to a continuous nowhere vanishing factor. The gradient of a local defining function of `F` is a
+normal, so null normals exist locally; a global one exists only when the normal line is trivial.
+The form induced on the tangent image has inertia indices `(p - 1, q - 1)`, and so has the
+nondegenerate form induced on its quotient by the null line.
 
 For a Lorentzian metric with a time orientation, a causal vector is orthogonal to no timelike
 vector, so each normal line has a unique vector `L` with `g(L, T) = -1`, for a timelike vector
@@ -46,10 +46,9 @@ The manifolds `M` and `S` may have boundary and corners.
 
 ## Main definitions
 
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient`: the metric gradient of a function.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface`: null hypersurfaces.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullNormalOn`: null normals on a subset of the
-  source of an immersion.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn`: normals of a map on a subset of its
+  source; for a null hypersurface, null normals.
 
 ## Main results
 
@@ -60,16 +59,18 @@ The manifolds `M` and `S` may have boundary and corners.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_restrict` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_lift_radical`:
   the indices `(p - 1, q - 1)` of the induced form and of its nondegenerate quotient.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.exists_isNullNormalOn`: local
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`: the gradient of a function
+  that is locally constant along a map is a normal.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.exists_isNormalOn`: local
   existence of null normals.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullNormalOn.isNull`,
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullNormalOn.mem_range_mfderiv` and
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullNormalOn.map_subtype_ker_restrict_eq_span`:
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.isNull`,
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.mem_range_mfderiv` and
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.map_subtype_ker_restrict_eq_span`:
   a null normal is null, tangent, and spans the radical of the induced form.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullNormalOn.exists_continuousOn_eq_smul`:
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.exists_continuousOn_eq_smul`:
   uniqueness of null normals up to a continuous nowhere vanishing factor.
-* `TauCeti.Manifold.LorentzianMetric.existsUnique_isNullNormalOn_apply_eq_neg_one` and
-  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_isNullNormalOn_isFutureCausal`: the
+* `TauCeti.Manifold.LorentzianMetric.existsUnique_isNormalOn_apply_eq_neg_one` and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_isNormalOn_isFutureCausal`: the
   global future-directed null normal in a time-oriented Lorentzian manifold.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.exists_continuousOn_pos_eq_smul`:
   two future-directed null normals differ by a positive continuous factor.
@@ -99,70 +100,6 @@ namespace ContMDiffNondegenerateMetric
 
 variable (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
 
-/-! ### Pairing sections along a map -/
-
-/-- Pairing two sections of the tangent bundle along a map `F`, continuous at a point within a set,
-with a nondegenerate metric of any class gives a function continuous there. -/
-theorem continuousWithinAt_apply_along {X : Type*} [TopologicalSpace X] {F : X → M}
-    {Y Z : (y : X) → TangentSpace I (F y)} {s : Set X} {y : X}
-    (hY : ContinuousWithinAt (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (Y y)) s y)
-    (hZ : ContinuousWithinAt (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (Z y)) s y) :
-    ContinuousWithinAt (fun y ↦ g (F y) (Y y) (Z y)) s y := by
-  have hF : ContinuousWithinAt F s y :=
-    (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp_continuousWithinAt hY
-  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp_continuousWithinAt <|
-    ContinuousWithinAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
-      (g.contMDiff.continuous.continuousAt.comp_continuousWithinAt hF) hY hZ
-  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
-    continuous_snd.continuousAt.comp_continuousWithinAt h
-
-/-! ### The metric gradient -/
-
-section Gradient
-
-variable [FiniteDimensional ℝ E]
-
-/-- The *metric gradient* of a function `u` for a nondegenerate metric `g`: the vector
-`grad u = (du)^♯` with `g(grad u, v) = du(v)`. In terms of it, `g⁻¹(du, dw) = g(grad u, grad w)`. -/
-def gradient (u : M → ℝ) (x : M) : TangentSpace I x :=
-  g.sharp x (mvfderiv I u x : TangentSpace I x →ₗ[ℝ] ℝ)
-
-/-- The metric gradient is the sharp of the differential. -/
-theorem gradient_def (u : M → ℝ) (x : M) :
-    g.gradient u x = g.sharp x (mvfderiv I u x : TangentSpace I x →ₗ[ℝ] ℝ) :=
-  (rfl)
-
-/-- Pairing with the metric gradient is the differential. -/
-@[simp]
-theorem apply_gradient_left (u : M → ℝ) (x : M) (v : TangentSpace I x) :
-    g x (g.gradient u x) v = mvfderiv I u x v :=
-  g.apply_sharp_apply x _ v
-
-/-- Pairing with the metric gradient is the differential. -/
-@[simp]
-theorem apply_gradient_right (u : M → ℝ) (x : M) (v : TangentSpace I x) :
-    g x v (g.gradient u x) = mvfderiv I u x v :=
-  g.apply_apply_sharp x _ v
-
-/-- The metric gradient is the only vector whose pairing is the differential. -/
-theorem eq_gradient_iff {u : M → ℝ} {x : M} {v : TangentSpace I x} :
-    v = g.gradient u x ↔ ∀ w, g x v w = mvfderiv I u x w :=
-  g.eq_sharp_iff x v _
-
-/-- The metric gradient vanishes exactly where the differential does. -/
-@[simp]
-theorem gradient_eq_zero_iff {u : M → ℝ} {x : M} : g.gradient u x = 0 ↔ mvfderiv I u x = 0 := by
-  rw [gradient, map_eq_zero_iff _ (g.sharp x).injective]
-  exact ContinuousLinearMap.coe_inj (g := 0)
-
-/-- The metric gradient of a `C¹` function is continuous, whatever the regularity of the metric. -/
-theorem continuousAt_gradient {u : M → ℝ} {x : M} (hu : ContMDiffAt I 𝓘(ℝ) 1 u x) :
-    ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (g.gradient u x)) x :=
-  (g.contMDiffAt_sharp bot_le (ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv (n := 0)
-    (by simpa using hu))).continuousAt
-
-end Gradient
-
 /-! ### Null hypersurfaces -/
 
 variable (J) in
@@ -179,11 +116,11 @@ structure IsNullHypersurface (F : S → M) : Prop where
     ¬ ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range).Nondegenerate
 
 variable (J) in
-/-- A **null normal** on `s` of a map `F : S → M`, usually a null hypersurface: a section `L` of
-the ambient tangent bundle along `F` that is continuous on `s`, vanishes nowhere on `s` and is
-orthogonal there to the tangent image of `F`. For a null hypersurface it is a null vector tangent
-to `F`, see `IsNullNormalOn.isNull` and `IsNullNormalOn.mem_range_mfderiv`. -/
-structure IsNullNormalOn (F : S → M) (L : (y : S) → TangentSpace I (F y)) (s : Set S) : Prop where
+/-- A **normal** on `s` of a map `F : S → M`: a section `L` of the ambient tangent bundle along `F`
+that is continuous on `s`, vanishes nowhere on `s` and is orthogonal there to the tangent image of
+`F`. For a null hypersurface it is a *null normal*, a null vector tangent to `F`; see
+`IsNormalOn.isNull` and `IsNormalOn.mem_range_mfderiv`. -/
+structure IsNormalOn (F : S → M) (L : (y : S) → TangentSpace I (F y)) (s : Set S) : Prop where
   /-- The section is continuous on `s`. -/
   continuousOn : ContinuousOn (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) s
   /-- The section vanishes nowhere on `s`. -/
@@ -193,15 +130,15 @@ structure IsNullNormalOn (F : S → M) (L : (y : S) → TangentSpace I (F y)) (s
 
 variable {g} {F : S → M}
 
-/-- A null normal on a set is one on every subset. -/
-theorem IsNullNormalOn.mono {L : (y : S) → TangentSpace I (F y)} {s t : Set S}
-    (hL : g.IsNullNormalOn J F L s) (hts : t ⊆ s) : g.IsNullNormalOn J F L t :=
+/-- A normal on a set is one on every subset. -/
+theorem IsNormalOn.mono {L : (y : S) → TangentSpace I (F y)} {s t : Set S}
+    (hL : g.IsNormalOn J F L s) (hts : t ⊆ s) : g.IsNormalOn J F L t :=
   ⟨hL.continuousOn.mono hts, fun y hy ↦ hL.ne_zero y (hts hy),
     fun y hy ↦ hL.apply_mfderiv y (hts hy)⟩
 
-/-- A null normal lies in the orthogonal complement of the tangent image. -/
-theorem IsNullNormalOn.mem_orthogonal {L : (y : S) → TangentSpace I (F y)} {s : Set S}
-    (hL : g.IsNullNormalOn J F L s) {y : S} (hy : y ∈ s) :
+/-- A normal lies in the orthogonal complement of the tangent image. -/
+theorem IsNormalOn.mem_orthogonal {L : (y : S) → TangentSpace I (F y)} {s : Set S}
+    (hL : g.IsNormalOn J F L s) {y : S} (hy : y ∈ s) :
     L y ∈ (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range := by
   rw [LinearMap.BilinForm.mem_orthogonal_iff]
   rintro _ ⟨v, rfl⟩
@@ -264,6 +201,20 @@ theorem not_restrict_range_mfderiv_nondegenerate_iff {y : S} {u : M → ℝ}
   rw [LinearMap.BilinForm.restrict_ker_nondegenerate_iff (g.nondegenerate (F y)) (isRefl (F y)) hξ,
     ← flat_eq_toDual, flat_symm, ← gradient_def, ContinuousLinearMap.toBilinForm_apply]
 
+/-- **Gradients are normals.** If `u` is `C¹` with nonzero differential at the points of `F(s)` and
+is locally constant along `F` near each point of `s`, then `grad u` is a normal of `F` on `s`. -/
+theorem isNormalOn_gradient {u : M → ℝ} {s : Set S} (hF : ContinuousOn F s)
+    (hu : ∀ y ∈ s, ContMDiffAt I 𝓘(ℝ) 1 u (F y)) (hdu : ∀ y ∈ s, mvfderiv I u (F y) ≠ 0)
+    (hconst : ∀ y ∈ s, ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) :
+    g.IsNormalOn J F (fun y ↦ g.gradient u (F y)) s := by
+  refine ⟨fun y hy ↦ ?_, fun y hy ↦ g.gradient_eq_zero_iff.not.mpr (hdu y hy), fun y hy v ↦ ?_⟩
+  · exact (g.continuousAt_gradient (hu y hy)).comp_continuousWithinAt (f := F) (hF y hy)
+  · have h : mfderiv J I F y v ∈ (mvfderiv I u (F y)).ker := by
+      rw [ker_mvfderiv]
+      exact range_mfderiv_le_ker_mfderiv_of_eventually_eq (hconst y hy) ⟨v, rfl⟩
+    rw [apply_gradient_left]
+    exact LinearMap.mem_ker.mp h
+
 namespace IsNullHypersurface
 
 variable (hF : g.IsNullHypersurface J F)
@@ -307,29 +258,22 @@ theorem continuous : Continuous F :=
 
 /-- **Local existence of null normals.** Every point of a null hypersurface has an open
 neighbourhood with a null normal, the gradient of a local defining function. -/
-theorem exists_isNullNormalOn (y : S) :
-    ∃ U, IsOpen U ∧ y ∈ U ∧ ∃ L : (z : S) → TangentSpace I (F z), g.IsNullNormalOn J F L U := by
+theorem exists_isNormalOn (y : S) :
+    ∃ U, IsOpen U ∧ y ∈ U ∧ ∃ L : (z : S) → TangentSpace I (F z), g.IsNormalOn J F L U := by
   obtain ⟨U, hU, hyU, u, hu, hconst, hreg⟩ :=
     (hF.isImmersion.isImmersionAt y).exists_definingFunction (P := ℝ) one_ne_zero
       (by simpa using hF.finrank_add_one)
-  refine ⟨U, hU, hyU, fun z ↦ g.gradient u (F z), fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz v ↦ ?_⟩
-  · exact ((g.continuousAt_gradient (hu z hz)).comp (f := F)
-      hF.continuous.continuousAt).continuousWithinAt
-  · exact fun h ↦ isRegularPoint_iff_mvfderiv_ne_zero.mp (hreg z hz) (g.gradient_eq_zero_iff.mp h)
-  · have h : mfderiv J I F z v ∈ (mvfderiv I u (F z)).ker := by
-      rw [ker_mvfderiv]
-      exact range_mfderiv_le_ker_mfderiv_of_eventually_eq (hconst z hz) ⟨v, rfl⟩
-    rw [apply_gradient_left]
-    exact h
+  exact ⟨U, hU, hyU, _, isNormalOn_gradient hF.continuous.continuousOn hu
+    (fun z hz ↦ isRegularPoint_iff_mvfderiv_ne_zero.mp (hreg z hz)) hconst⟩
 
 end IsNullHypersurface
 
-namespace IsNullNormalOn
+namespace IsNormalOn
 
 variable {L L' : (y : S) → TangentSpace I (F y)} {s : Set S} {y : S}
 
 /-- The normal line of a null hypersurface is spanned by any null normal. -/
-theorem orthogonal_eq_span (hL : g.IsNullNormalOn J F L s) (hF : g.IsNullHypersurface J F)
+theorem orthogonal_eq_span (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F)
     (hy : y ∈ s) :
     (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range = Submodule.span ℝ {L y} := by
   obtain ⟨v, -, hspan⟩ := hF.exists_orthogonal_eq_span y
@@ -340,12 +284,12 @@ theorem orthogonal_eq_span (hL : g.IsNullNormalOn J F L s) (hF : g.IsNullHypersu
   rw [hspan, ← hc, Submodule.span_singleton_smul_eq hc0.isUnit]
 
 /-- A null normal of a null hypersurface is tangent to it. -/
-theorem mem_range_mfderiv (hL : g.IsNullNormalOn J F L s) (hF : g.IsNullHypersurface J F)
+theorem mem_range_mfderiv (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F)
     (hy : y ∈ s) : L y ∈ (mfderiv J I F y).range :=
   hF.orthogonal_le y (hL.mem_orthogonal hy)
 
 /-- A null normal of a null hypersurface is a null vector. -/
-theorem isNull (hL : g.IsNullNormalOn J F L s) (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :
+theorem isNull (hL : g.IsNormalOn J F L s) (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :
     (g (F y)).toBilinForm.IsNull (L y) := by
   refine LinearMap.BilinForm.isNull_iff.mpr ⟨?_, hL.ne_zero y hy⟩
   obtain ⟨v, hv⟩ := hL.mem_range_mfderiv hF hy
@@ -354,7 +298,7 @@ theorem isNull (hL : g.IsNullNormalOn J F L s) (hF : g.IsNullHypersurface J F) (
   exact hL.apply_mfderiv y hy v
 
 /-- **The radical of the induced form** of a null hypersurface is the line of the null normal. -/
-theorem map_subtype_ker_restrict_eq_span (hL : g.IsNullNormalOn J F L s)
+theorem map_subtype_ker_restrict_eq_span (hL : g.IsNormalOn J F L s)
     (hF : g.IsNullHypersurface J F) (hy : y ∈ s) :
     (LinearMap.ker ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range)).map
       (mfderiv J I F y).range.subtype = Submodule.span ℝ {L y} := by
@@ -363,8 +307,8 @@ theorem map_subtype_ker_restrict_eq_span (hL : g.IsNullNormalOn J F L s)
 
 /-- **Uniqueness of null normals.** Two null normals of a null hypersurface on a set differ there
 by a continuous nowhere vanishing factor. -/
-theorem exists_continuousOn_eq_smul (hL : g.IsNullNormalOn J F L s)
-    (hL' : g.IsNullNormalOn J F L' s) (hF : g.IsNullHypersurface J F) :
+theorem exists_continuousOn_eq_smul (hL : g.IsNormalOn J F L s)
+    (hL' : g.IsNormalOn J F L' s) (hF : g.IsNullHypersurface J F) :
     ∃ c : S → ℝ, ContinuousOn c s ∧ (∀ y ∈ s, c y ≠ 0) ∧ ∀ y ∈ s, L' y = c y • L y := by
   have hex (y : S) (hy : y ∈ s) : ∃ c : ℝ, c • L y = L' y :=
     Submodule.mem_span_singleton.mp (hL.orthogonal_eq_span hF hy ▸ hL'.mem_orthogonal hy)
@@ -373,11 +317,12 @@ theorem exists_continuousOn_eq_smul (hL : g.IsNullNormalOn J F L s)
   · -- Read both sections in the trivialization `e` at `F y`, and pair them there with a covector
     -- `φ` that does not vanish on the first one: near `y`, `c` is the quotient of the pairings.
     set e := trivializationAt E (TangentSpace I : M → Type _) (F y)
-    have hcoord {K : (z : S) → TangentSpace I (F z)} (hK : g.IsNullNormalOn J F K s) :
+    have hcoord {K : (z : S) → TangentSpace I (F z)} (hK : g.IsNormalOn J F K s) :
         ContinuousWithinAt (fun z ↦ (e ⟨F z, K z⟩).2) s y :=
       ((FiberBundle.continuousWithinAt_totalSpace E _).mp (hK.continuousOn y hy)).2
     have hlin (z : S) (hz : F z ∈ e.baseSet) (v : TangentSpace I (F z)) :
-        (e ⟨F z, v⟩).2 = e.continuousLinearEquivAt ℝ (F z) hz v := rfl
+        (e ⟨F z, v⟩).2 = e.continuousLinearEquivAt ℝ (F z) hz v :=
+      (e.continuousLinearEquivAt_apply' (R := ℝ) ⟨F z, v⟩ (e.mem_source.mpr hz)).symm
     have hbase : ∀ᶠ z in 𝓝[s] y, F z ∈ e.baseSet :=
       hF.continuous.continuousAt.continuousWithinAt.eventually_mem
         (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E _ (F y)))
@@ -394,15 +339,15 @@ theorem exists_continuousOn_eq_smul (hL : g.IsNullNormalOn J F L s)
   · rw [← hc y hy, h0, zero_smul]
 
 omit [FiniteDimensional ℝ E] in
-/-- Rescaling a null normal by a continuous nowhere vanishing function gives a null normal. -/
-theorem smul {c : S → ℝ} (hL : g.IsNullNormalOn J F L s) (hc : ContinuousOn c s)
-    (hc0 : ∀ y ∈ s, c y ≠ 0) : g.IsNullNormalOn J F (fun y ↦ c y • L y) s :=
+/-- Rescaling a normal by a continuous nowhere vanishing function gives a normal. -/
+theorem smul {c : S → ℝ} (hL : g.IsNormalOn J F L s) (hc : ContinuousOn c s)
+    (hc0 : ∀ y ∈ s, c y ≠ 0) : g.IsNormalOn J F (fun y ↦ c y • L y) s :=
   ⟨(VectorBundle.continuous_smul ℝ E (TangentSpace I : M → Type _)).comp_continuousOn
       (hc.prodMk hL.continuousOn),
     fun y hy ↦ smul_ne_zero (hc0 y hy) (hL.ne_zero y hy), fun y hy v ↦ by
       rw [map_smul, smul_apply, hL.apply_mfderiv y hy v, smul_zero]⟩
 
-end IsNullNormalOn
+end IsNormalOn
 
 end FiniteDimensional
 
@@ -417,23 +362,23 @@ variable [FiniteDimensional ℝ E] {g : LorentzianMetric I M k} {F : S → M}
 /-- A null normal of a null hypersurface is nowhere orthogonal to a timelike vector field. -/
 private theorem apply_timelike_ne_zero (hF : g.val.IsNullHypersurface J F)
     (T : g.TimelikeVectorField) {L : (y : S) → TangentSpace I (F y)} {s : Set S}
-    (hL : g.val.IsNullNormalOn J F L s) {y : S} (hy : y ∈ s) : g (F y) (L y) (T (F y)) ≠ 0 := by
+    (hL : g.val.IsNormalOn J F L s) {y : S} (hy : y ∈ s) : g (F y) (L y) (T (F y)) ≠ 0 := by
   rw [g.apply_comm]
   simpa using (g.isLorentzian (F y)).apply_ne_zero (T.isTimelike (F y))
     (by simpa using (hL.isNull hF hy).isCausal)
 
 /-- **The normalized null normal.** In a Lorentzian manifold with a continuous timelike vector
 field `T`, a null hypersurface has a unique global null normal `L` with `g(L, T) = -1`. -/
-theorem existsUnique_isNullNormalOn_apply_eq_neg_one (hF : g.val.IsNullHypersurface J F)
+theorem existsUnique_isNormalOn_apply_eq_neg_one (hF : g.val.IsNullHypersurface J F)
     (T : g.TimelikeVectorField) :
     ∃! L : (y : S) → TangentSpace I (F y),
-      g.val.IsNullNormalOn J F L univ ∧ ∀ y, g (F y) (L y) (T (F y)) = -1 := by
-  choose U hU hyU N hN using hF.exists_isNullNormalOn
+      g.val.IsNormalOn J F L univ ∧ ∀ y, g (F y) (L y) (T (F y)) = -1 := by
+  choose U hU hyU N hN using hF.exists_isNormalOn
   -- The normalization of the local normal `N x` agrees at `y` for all `x` with `y ∈ U x`.
   let R (x y : S) : TangentSpace I (F y) := (-(g (F y) (N x y) (T (F y)))⁻¹) • N x y
   have hTF : Continuous fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (T (F y)) :=
     T.continuous.comp hF.continuous
-  have hR (x : S) : g.val.IsNullNormalOn J F (R x) (U x) := by
+  have hR (x : S) : g.val.IsNormalOn J F (R x) (U x) := by
     refine (hN x).smul (fun y hy ↦ ?_) fun y hy ↦
       neg_ne_zero.mpr (inv_ne_zero (apply_timelike_ne_zero hF T (hN x) hy))
     have h : ContinuousWithinAt (fun y ↦ g (F y) (N x y) (T (F y))) (U x) y := by
@@ -444,7 +389,7 @@ theorem existsUnique_isNullNormalOn_apply_eq_neg_one (hF : g.val.IsNullHypersurf
     rw [map_smul, smul_apply, smul_eq_mul, neg_mul,
       inv_mul_cancel₀ (apply_timelike_ne_zero hF T (hN x) hy)]
   have huniq {L L' : (y : S) → TangentSpace I (F y)} {s : Set S}
-      (hL : g.val.IsNullNormalOn J F L s) (hL' : g.val.IsNullNormalOn J F L' s) {y : S}
+      (hL : g.val.IsNormalOn J F L s) (hL' : g.val.IsNormalOn J F L' s) {y : S}
       (hy : y ∈ s) (h : g (F y) (L y) (T (F y)) = -1) (h' : g (F y) (L' y) (T (F y)) = -1) :
       L y = L' y := by
     obtain ⟨c, -, -, hc⟩ := hL.exists_continuousOn_eq_smul hL' hF
@@ -467,11 +412,11 @@ variable (τ : g.TimeOrientation)
 
 /-- **Global future-directed null normals.** In a time-oriented Lorentzian manifold, every null
 hypersurface has a global null normal that is future-directed at every point. -/
-theorem exists_isNullNormalOn_isFutureCausal (hF : g.val.IsNullHypersurface J F) :
+theorem exists_isNormalOn_isFutureCausal (hF : g.val.IsNullHypersurface J F) :
     ∃ L : (y : S) → TangentSpace I (F y),
-      g.val.IsNullNormalOn J F L univ ∧ ∀ y, τ.IsFutureCausal (L y) := by
+      g.val.IsNormalOn J F L univ ∧ ∀ y, τ.IsFutureCausal (L y) := by
   induction τ using TimeOrientation.ind with | h T => ?_
-  obtain ⟨L, ⟨hL, hLT⟩, -⟩ := existsUnique_isNullNormalOn_apply_eq_neg_one hF T
+  obtain ⟨L, ⟨hL, hLT⟩, -⟩ := existsUnique_isNormalOn_apply_eq_neg_one hF T
   refine ⟨L, hL, fun y ↦ isFutureCausal_mk_iff.mpr ⟨?_, ?_⟩⟩
   · simpa using (hL.isNull hF (mem_univ y)).isCausal
   · rw [hLT]
@@ -482,8 +427,8 @@ variable {τ}
 /-- **Uniqueness of future-directed null normals.** Two null normals of a null hypersurface on a
 set that are future-directed there differ by a positive continuous factor. -/
 theorem exists_continuousOn_pos_eq_smul (hF : g.val.IsNullHypersurface J F)
-    {L L' : (y : S) → TangentSpace I (F y)} {s : Set S} (hL : g.val.IsNullNormalOn J F L s)
-    (hL' : g.val.IsNullNormalOn J F L' s) (hfL : ∀ y ∈ s, τ.IsFutureCausal (L y))
+    {L L' : (y : S) → TangentSpace I (F y)} {s : Set S} (hL : g.val.IsNormalOn J F L s)
+    (hL' : g.val.IsNormalOn J F L' s) (hfL : ∀ y ∈ s, τ.IsFutureCausal (L y))
     (hfL' : ∀ y ∈ s, τ.IsFutureCausal (L' y)) :
     ∃ c : S → ℝ, ContinuousOn c s ∧ (∀ y ∈ s, 0 < c y) ∧ ∀ y ∈ s, L' y = c y • L y := by
   induction τ using TimeOrientation.ind with | h T => ?_

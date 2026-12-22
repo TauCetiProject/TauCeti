@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
-public import TauCeti.LinearAlgebra.BilinearForm.NullHyperplane
+public import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 
 /-!

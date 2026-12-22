@@ -100,6 +100,7 @@ theorem isFutureCausal_neg_gradient_fst_sub_inner {e : E} (he : ‖e‖ = 1) (p 
     (minkowskiTimeOrientation E k).IsFutureCausal
       (-(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) p) := by
   rw [gradient_fst_sub_inner, isFutureCausal_minkowskiTimeOrientation_iff]
+  -- Read the tangent vector `(1, e)` as an element of `ℝ × E`.
   have key : ‖(-(-1, -e) : ℝ × E).2‖ ≤ (-(-1, -e) : ℝ × E).1 ∧ (-(-1, -e) : ℝ × E) ≠ 0 := by
     simp [he]
   exact key
@@ -136,7 +137,8 @@ private theorem hasFDerivAt_norm_snd {p : ℝ × E} (hp : p.2 ≠ 0) :
     simp only [Real.sqrt_sq (norm_nonneg _)] at h2
     refine h2.congr_fderiv ?_
     ext v
-    simp
+    simp only [smul_apply, coe_innerSL_apply, real_inner_smul_left, smul_eq_mul, nsmul_eq_mul,
+      Nat.cast_ofNat]
     field_simp
   exact h.comp p hasFDerivAt_snd
 
@@ -158,10 +160,6 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 private theorem isOpen_setOf_snd_ne_zero : IsOpen {p : ℝ × E | p.2 ≠ 0} :=
   isOpen_ne_fun continuous_snd continuous_const
 
-omit [FiniteDimensional ℝ E] in
-private theorem norm_inv_smul_self {x : E} (hx : x ≠ 0) : ‖‖x‖⁻¹ • x‖ = 1 :=
-  norm_smul_inv_norm hx
-
 /-- **Light cones.** The retarded time `t - ‖x‖` is optical on the complement of the time axis of
 Minkowski space. -/
 theorem isOpticalFunctionOn_fst_sub_norm :
@@ -176,7 +174,8 @@ theorem isOpticalFunctionOn_fst_sub_norm :
   eikonal p hp := by
     rw [gradient_fst_sub_norm hp, minkowskiMetric_apply_mk]
     simp only [mul_neg, neg_mul, one_mul, neg_neg, inner_neg_left, inner_neg_right]
-    rw [real_inner_self_eq_norm_sq, norm_inv_smul_self hp]
+    have hn : ‖‖p.2‖⁻¹ • p.2‖ = 1 := norm_smul_inv_norm hp
+    rw [real_inner_self_eq_norm_sq, hn]
     norm_num
 
 /-- The advanced time `t + ‖x‖` is optical on the complement of the time axis of Minkowski
@@ -193,7 +192,8 @@ theorem isOpticalFunctionOn_fst_add_norm :
   eikonal p hp := by
     rw [gradient_fst_add_norm hp, minkowskiMetric_apply_mk]
     simp only [mul_neg, neg_mul, one_mul, neg_neg]
-    rw [real_inner_self_eq_norm_sq, norm_inv_smul_self hp]
+    have hn : ‖‖p.2‖⁻¹ • p.2‖ = 1 := norm_smul_inv_norm hp
+    rw [real_inner_self_eq_norm_sq, hn]
     norm_num
 
 /-- The null normal `(1, x / ‖x‖)` of the light cones `{t = ‖x‖ + c, x ≠ 0}` is
@@ -202,10 +202,11 @@ theorem isFutureCausal_neg_gradient_fst_sub_norm {p : ℝ × E} (hp : p.2 ≠ 0)
     (minkowskiTimeOrientation E k).IsFutureCausal
       (-(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p) := by
   rw [gradient_fst_sub_norm hp, isFutureCausal_minkowskiTimeOrientation_iff]
+  -- Read the tangent vector `(1, e)` as an element of `ℝ × E`.
   have key (e : E) (he : ‖e‖ = 1) :
       ‖(-(-1, -e) : ℝ × E).2‖ ≤ (-(-1, -e) : ℝ × E).1 ∧ (-(-1, -e) : ℝ × E) ≠ 0 := by
     simp [he]
-  exact key _ (norm_inv_smul_self hp)
+  exact key _ (norm_smul_inv_norm hp)
 
 /-- For the retarded time `u = t - ‖x‖` and the advanced time `w = t + ‖x‖`,
 `g⁻¹(du, dw) = -2`. -/
@@ -215,7 +216,8 @@ theorem minkowskiMetric_apply_gradient_fst_sub_norm_fst_add_norm {p : ℝ × E} 
       ((minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 + ‖q.2‖) p) = -2 := by
   rw [gradient_fst_sub_norm hp, gradient_fst_add_norm hp, minkowskiMetric_apply_mk]
   simp only [mul_neg, neg_mul, one_mul, neg_neg, inner_neg_left]
-  rw [real_inner_self_eq_norm_sq, norm_inv_smul_self hp]
+  have hn : ‖‖p.2‖⁻¹ • p.2‖ = 1 := norm_smul_inv_norm hp
+  rw [real_inner_self_eq_norm_sq, hn]
   norm_num
 
 /-- **The double null foliation of Minkowski space** by the retarded and the advanced time, on the

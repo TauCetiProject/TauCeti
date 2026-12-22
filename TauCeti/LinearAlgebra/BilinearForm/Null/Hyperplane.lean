@@ -49,6 +49,8 @@ and `QuadraticForm.sigNeg_lift_radical`.
 * `LinearMap.BilinForm.restrict_ker_nondegenerate_iff` and
   `LinearMap.BilinForm.map_subtype_ker_restrict_ker_eq_span`: `b|ker ξ` is degenerate iff `ξ^♯` is
   null, and then its radical is `K ξ^♯`.
+* `LinearMap.BilinForm.exists_orthogonal_eq_span_of_finrank_add_one`: for nondegenerate `b`, the
+  orthogonal complement of a hyperplane is a line.
 * `LinearMap.BilinForm.not_restrict_nondegenerate_iff_orthogonal_le` and
   `LinearMap.BilinForm.not_restrict_nondegenerate_iff_exists_orthogonal_eq_span`: for a
   hyperplane `W`, given by its dimension, `b|W` is degenerate iff `W^⊥ ≤ W`, and iff `W^⊥` is the
@@ -207,8 +209,9 @@ section Hyperplane
 
 variable [FiniteDimensional K V] {W : Submodule K V}
 
-/-- The orthogonal complement of a hyperplane is a line. -/
-private theorem exists_orthogonal_eq_span (hb : b.Nondegenerate)
+/-- For a nondegenerate form, the orthogonal complement of a hyperplane `W`, given by its
+dimension, is a line. -/
+theorem exists_orthogonal_eq_span_of_finrank_add_one (hb : b.Nondegenerate)
     (hW : finrank K W + 1 = finrank K V) : ∃ v ≠ 0, b.orthogonal W = K ∙ v := by
   have h1 : finrank K (b.orthogonal W) = 1 := by
     rw [finrank_orthogonal hb]
@@ -224,7 +227,7 @@ private theorem exists_orthogonal_eq_span (hb : b.Nondegenerate)
 theorem not_restrict_nondegenerate_iff_orthogonal_le (hb : b.Nondegenerate) (hr : b.IsRefl)
     (hW : finrank K W + 1 = finrank K V) :
     ¬ (b.restrict W).Nondegenerate ↔ b.orthogonal W ≤ W := by
-  obtain ⟨v, hv, hspan⟩ := exists_orthogonal_eq_span hb hW
+  obtain ⟨v, hv, hspan⟩ := exists_orthogonal_eq_span_of_finrank_add_one hb hW
   rw [restrict_nondegenerate_iff_disjoint_orthogonal hr, hspan,
     Submodule.disjoint_span_singleton' hv, not_not, Submodule.span_singleton_le_iff_mem]
 
@@ -236,7 +239,7 @@ theorem not_restrict_nondegenerate_iff_exists_orthogonal_eq_span (hb : b.Nondege
   rw [not_restrict_nondegenerate_iff_orthogonal_le hb hr hW]
   constructor
   · intro h
-    obtain ⟨v, hv, hspan⟩ := exists_orthogonal_eq_span hb hW
+    obtain ⟨v, hv, hspan⟩ := exists_orthogonal_eq_span_of_finrank_add_one hb hW
     have hmem : v ∈ b.orthogonal W := hspan ▸ Submodule.mem_span_singleton_self v
     exact ⟨v, isNull_iff.mpr ⟨mem_orthogonal_iff.mp hmem v (h hmem), hv⟩, hspan⟩
   · rintro ⟨v, hv, hspan⟩
