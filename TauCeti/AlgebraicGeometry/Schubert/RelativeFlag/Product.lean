@@ -34,7 +34,8 @@ The map recording the steps is a closed immersion
 Hence a morphism into the flag bundle is determined by its composites with the structure morphism
 and the step projections
 (`AlgebraicGeometry.Scheme.Modules.flagBundle_hom_ext_of_flagBundleπ`).
-Its ideal sheaf restricts on each chart to the incidence ideal of the sections
+The ideal sheaf of this closed immersion restricts on each chart to the incidence ideal of the
+sections
 (`AlgebraicGeometry.Scheme.Modules.comap_ker_flagBundleToGrassmannianProduct_grassmannianProductι`).
 On a nonempty list, `TauCeti.AlgebraicGeometry.flagIncidence_eq_transitionIncidence_succ`
 identifies this ideal with the equations for consecutive steps alone.
