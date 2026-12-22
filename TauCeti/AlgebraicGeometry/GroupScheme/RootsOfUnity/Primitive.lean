@@ -83,8 +83,8 @@ theorem IsPrimitiveSection.pullback {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} (hζ : 
   refine hζ k hk hkN (f s) ?_
   have key (x : 𝟙_ (Over S) ⟶ (mu S N).X) :
       diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f ((muSectionPullback N f x).left s) =
-        x.left (f s) :=
-    congr($(muSectionPullback_left_comp f x) s)
+        x.left (f s) := by
+    simpa only [Scheme.Hom.comp_apply] using congr($(muSectionPullback_left_comp f x) s)
   rw [← key, ← key, map_pow, map_one, hs]
 
 section Field
@@ -166,7 +166,8 @@ theorem exists_pow_left_apply_eq (z : (mu S N).X.left) :
   refine ⟨k, f p, ?_⟩
   have h := muSectionPullback_left_comp f (ζ ^ k)
   rw [hk', hξ] at h
-  exact congr($h.symm p).trans (Scheme.fromSpecResidueField_apply z p)
+  rw [← Scheme.Hom.comp_apply, ← h]
+  exact Scheme.fromSpecResidueField_apply z p
 
 /-- **A primitive section splits `μ_N`**: the sections `ζ^a`, for `a ∈ ℤ/Nℤ`, exhibit `μ_N` as the
 disjoint union of `N` copies of `S`. -/

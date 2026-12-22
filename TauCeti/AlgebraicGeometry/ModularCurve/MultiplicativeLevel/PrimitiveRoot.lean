@@ -86,8 +86,7 @@ theorem isClosedImmersion_left_iff_isOfExactOrder (hζ : IsPrimitiveSection ζ)
     IsClosedImmersion α.left ↔ E.IsOfExactOrder (ζ ≫ α ≫ E.torsionι N) N := by
   have hN := hζ.natCast_residueField_ne_zero
   have h0 (s : S) : E.zero s = (1 : 𝟙_ (Over S) ⟶ Over.mk E.structureMap).left s := by
-    rw [hom_one_left]
-    exact congr($((Category.id_comp E.zero).symm) s)
+    simp [hom_one_left]
   rw [isOfExactOrder_iff_forall_pow_left_apply_ne hN (GroupScheme.mu_comp_pow_eq_one ζ _)]
   simp only [h0]
   refine ⟨fun _ k hk hkN s h ↦ GroupScheme.isPrimitiveSection_iff.mp hζ k hk hkN s ?_,
@@ -138,6 +137,14 @@ theorem coe_muImmersionEquivExactOrder_apply (hζ : IsPrimitiveSection ζ)
     (α : {α : (mu S N).X ⟶ (E.torsion N).X // IsMonHom α ∧ IsClosedImmersion α.left}) :
     (muImmersionEquivExactOrder hζ α).val = ζ ≫ α.val ≫ E.torsionι N :=
   (rfl)
+
+/-- The closed immersion `μ_N ↪ E[N]` attached to a point `P` of exact order `N` carries `ζ` to
+`P`. -/
+@[reassoc (attr := simp)]
+theorem comp_muImmersionEquivExactOrder_symm (hζ : IsPrimitiveSection ζ)
+    (P : {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap // E.IsOfExactOrder P N}) :
+    ζ ≫ ((muImmersionEquivExactOrder hζ).symm P).val ≫ E.torsionι N = P.val :=
+  congrArg Subtype.val ((muImmersionEquivExactOrder hζ).apply_symm_apply P)
 
 /-- Evaluation of a morphism `α : μ_N ⟶ E[N]` at a section `ζ` commutes with base change. -/
 theorem pointsPullback_comp_torsionι {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}

@@ -106,15 +106,18 @@ variable {S S' S'' : Scheme.{u}} {N : ℕ} [NeZero N]
 /-! ### Powers of points -/
 
 /-- Every point of `μ_N` is killed by `N`, over every base. -/
+@[simp]
 theorem mu_pow_eq_one {T : Over S} (x : T ⟶ (mu S N).X) : x ^ N = 1 :=
   diagonalizable_pow_eq_one_of_nsmul_eq_zero (fun m ↦ ULift.ext (by simp)) x
 
 /-- The image of a point of `μ_N` under a homomorphism is killed by `N`. -/
+@[simp]
 theorem mu_comp_pow_eq_one {T H : Over S} [MonObj H] (x : T ⟶ (mu S N).X) (f : (mu S N).X ⟶ H)
     [IsMonHom f] : (x ≫ f) ^ N = 1 := by
   rw [← MonObj.pow_comp, mu_pow_eq_one, MonObj.one_comp]
 
-/-- The power map `[a]` of `μ_N` carries a point `x` to `x ^ a`. -/
+/-- The power map `[a]` of `μ_N` carries a point `x` to `x ^ a`. This is not a `simp` lemma: it
+would rewrite a composite `[a] ≫ [b]` of power maps as a power of `[a]`, against `muPow_mul`. -/
 theorem comp_muPow {T : Over S} (x : T ⟶ (mu S N).X) (a : ZMod N) :
     x ≫ (muPow S N a).hom.hom = x ^ a.val := by
   have h : AddMonoidHom.mulLeft (ULift.up a) = a.val • AddMonoidHom.id (ULift.{u} (ZMod N)) :=
@@ -146,6 +149,11 @@ theorem eq_muSectionPullback_iff (f : S' ⟶ S) {ζ : 𝟙_ (Over S) ⟶ (mu S N
     ξ = muSectionPullback N f ζ ↔
       ξ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f = f ≫ ζ.left :=
   Over.eq_sectionsPullback_iff _ _
+
+/-- Base change of sections of `μ_N` along the identity is the identity. -/
+@[simp]
+theorem muSectionPullback_id (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) : muSectionPullback N (𝟙 S) ζ = ζ :=
+  ((eq_muSectionPullback_iff _).mpr (by simp)).symm
 
 /-- Base change of sections of `μ_N` along a composite is iterated base change. -/
 theorem muSectionPullback_comp (f : S' ⟶ S) (f' : S'' ⟶ S') (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) :
