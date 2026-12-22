@@ -18,6 +18,8 @@ import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Tactic.Group
 import TauCeti.Analysis.Convex.AffineOn
 import TauCeti.Dynamics.BirkhoffSum.Average
+import TauCeti.GroupTheory.GroupAction.FixedPoints
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.MapClusterPt
 
 /-!
@@ -35,7 +37,7 @@ The same holds for a group acting on `K` by continuous affine maps when the grou
 rather than commutative (`TauCeti.exists_forall_smul_eq_of_isSolvable`); the group carries no
 topology. If `H` normalizes a subgroup `N` containing `⁅H, H⁆`, the points of `K` fixed by `N`
 form a compact set with convex image on which the elements of `H` act by commuting maps, so a
-fixed point of `N` yields one of `H` (`TauCeti.fixedPoints_nonempty_of_commutator_le`). Downward
+fixed point of `N` yields one of `H` (`TauCeti.nonempty_fixedPoints_of_commutator_le`). Downward
 induction along the derived series, which reaches `⊥`, then gives a point fixed by the whole group.
 
 * `TauCeti.exists_mem_isFixedPt_of_mapsTo`: a continuous affine self-map of `K` has a fixed point
@@ -44,7 +46,7 @@ induction along the derived series, which reaches `⊥`, then gives a point fixe
 * `TauCeti.exists_mem_forall_isFixedPt_of_mapsTo`: a family of such maps that commute on `S` has a
   common fixed point in `S`.
 * `IsCompact.exists_forall_isFixedPt_of_commute`: the Markov–Kakutani theorem.
-* `TauCeti.fixedPoints_nonempty_of_commutator_le`: passing from a fixed point of `N` to one of
+* `TauCeti.nonempty_fixedPoints_of_commutator_le`: passing from a fixed point of `N` to one of
   `H` when `H` normalizes `N` and `⁅H, H⁆ ≤ N`.
 * `TauCeti.exists_forall_smul_eq_of_isSolvable`: solvable groups acting by continuous affine maps
   on nonempty compact convex sets have fixed points.
@@ -62,6 +64,8 @@ convex set (`TauCeti.convex_image_biInter_fixedPoints`, in `TauCeti.Analysis.Con
   Tokyo 14 (1938), 242–245.
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill, 1991, Theorem 5.23.
 * M. M. Day, *Fixed-point theorems for compact convex sets*, Illinois J. Math. 5 (1961), 585–590.
+* openai/math (Apache-2.0, commit adc7f1241b42e322a6451854ab7e4b4c146bf78a): an earlier
+  formalization of the Markov–Kakutani theorem and its solvable form for linear actions.
 -/
 
 public section
@@ -178,7 +182,7 @@ variable {G : Type*} [Group G] [MulAction G K] [ContinuousConstSMul G K]
 /-- Let a group `G` act on a compact convex set `K` by continuous affine maps, and let `H` and `N`
 be subgroups of `G` such that `H` normalizes `N` and the commutator subgroup `⁅H, H⁆` is contained
 in `N`. If some point of `K` is fixed by `N`, then some point of `K` is fixed by `H`. -/
-theorem fixedPoints_nonempty_of_commutator_le (hK : IsCompact K) (hKc : Convex ℝ K)
+theorem nonempty_fixedPoints_of_commutator_le (hK : IsCompact K) (hKc : Convex ℝ K)
     (haff : ∀ (g : G) (x y : K) (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
       ((g • (⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : K) : K) : E) =
         a • ((g • x : K) : E) + b • ((g • y : K) : E))
@@ -186,22 +190,10 @@ theorem fixedPoints_nonempty_of_commutator_le (hK : IsCompact K) (hKc : Convex �
     (hN : (MulAction.fixedPoints N K).Nonempty) : (MulAction.fixedPoints H K).Nonempty := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   -- The points fixed by `N` form a closed, hence compact, subset of `K` with convex image.
-  have hclosed : IsClosed (MulAction.fixedPoints N K) := by
-    have hfix : MulAction.fixedPoints N K = ⋂ n : N, {x : K | (n : G) • x = x} := by
-      ext x
-      simp [MulAction.mem_fixedPoints, Subgroup.smul_def]
-    rw [hfix]
-    exact isClosed_iInter fun n ↦ isClosed_eq (continuous_const_smul (n : G)) continuous_id
-  -- Since `H` normalizes `N`, `n • h • x = h • (h⁻¹ * n * h) • x = h • x`.
-  have hmaps (h : H) : MapsTo (h • ·) (MulAction.fixedPoints N K) (MulAction.fixedPoints N K) := by
-    intro x hx n
-    have hc : (h : G)⁻¹ * n * h ∈ N := (Subgroup.mem_normalizer_iff''.1 (hHN h.property) n).1
-      n.property
-    simp only [Subgroup.smul_def]
-    calc (n : G) • (h : G) • x = (h : G) • ((h : G)⁻¹ * n * h) • x := by
-          rw [smul_smul, smul_smul]
-          group
-      _ = (h : G) • x := by rw [← Subgroup.mk_smul _ hc, MulAction.mem_fixedPoints.1 hx]
+  have hclosed : IsClosed (MulAction.fixedPoints N K) := isClosed_fixedPoints_of_continuousConstSMul
+  -- Since `H` normalizes `N`, its elements map the points fixed by `N` to points fixed by `N`.
+  have hmaps (h : H) : MapsTo (h • ·) (MulAction.fixedPoints N K) (MulAction.fixedPoints N K) :=
+    fun _ hx ↦ smul_mem_fixedPoints_of_mem_normalizer (hHN h.property) hx
   -- Since `a * b = b * a * ⁅a⁻¹, b⁻¹⁆` and the commutator lies in `N`, the elements of `H` act
   -- on the points fixed by `N` by commuting maps.
   have hcomm' (a b : H) : EqOn ((a • ·) ∘ (b • ·)) ((b • ·) ∘ (a • ·))
@@ -243,7 +235,7 @@ theorem exists_forall_smul_eq_of_isSolvable [Group.IsSolvable G] (hK : IsCompact
       obtain hj | hj := lt_or_ge j n
       · rw [show n - j = n - (j + 1) + 1 by omega] at ih
         have := Subgroup.derivedSeries_normal G (n - (j + 1) + 1)
-        exact fixedPoints_nonempty_of_commutator_le hK hKc haff
+        exact nonempty_fixedPoints_of_commutator_le hK hKc haff
           Subgroup.le_normalizer_of_normal le_rfl ih
       · rwa [show n - (j + 1) = n - j by omega]
   obtain ⟨x, hx⟩ := key n
