@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.LinearDisjoint
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Basic
 
 import Mathlib.RingTheory.LinearDisjoint
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Triangular
 
 /-!
@@ -37,12 +38,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
-/-- The identification of a subalgebra with its underlying submodule does not change elements of
-`U`. Mathlib defines `Subalgebra.toSubmoduleEquiv` by an equality of submodules, so this holds by
-definition. -/
-private theorem coe_toSubmoduleEquiv_symm_apply (S : Subalgebra K U) (x : S) :
-    (S.toSubmoduleEquiv.symm x : U) = x := rfl
-
 variable (D q)
 
 /-- The negative Borel subalgebra is linearly disjoint from `U⁺`. -/
@@ -60,10 +55,10 @@ theorem linearDisjoint_negativeBorel_adjoin_e :
   let c := (positivePartEquiv (D := D) hq).toLinearEquiv.trans (Subalgebra.toSubmoduleEquiv _).symm
   let j := (TensorProduct.assoc K H (AddMonoidAlgebra K Y) H).symm.trans (TensorProduct.congr b c)
   have hb (v : TensorProduct K H (AddMonoidAlgebra K Y)) : (b v : U) = negativeBorelMap D q v := by
-    simp only [b, LinearEquiv.trans_apply, coe_toSubmoduleEquiv_symm_apply,
+    simp only [b, LinearEquiv.trans_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply,
       coe_negativeBorelEquiv_apply]
   have hc (z : H) : (c z : U) = positiveHalf D q z := by
-    simp only [c, LinearEquiv.trans_apply, coe_toSubmoduleEquiv_symm_apply,
+    simp only [c, LinearEquiv.trans_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply,
       AlgEquiv.toLinearEquiv_apply, coe_positivePartEquiv_apply]
   have hj : Submodule.mulMap _ _ ∘ₗ j.toLinearMap = triangularMap D q := by
     refine TensorProduct.ext_threefold' fun x a z => ?_
