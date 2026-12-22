@@ -14,8 +14,10 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 /-!
 # Radial Schwartz bumps and continuous Calderón wavelets
 
-On a finite-dimensional real inner product space `V`, we construct two canonical radial Schwartz
-functions used in continuous Littlewood–Paley and Calderón reproducing decompositions:
+On a finite-dimensional real inner product space `V`, we construct a choice of two radial Schwartz
+functions used in continuous Littlewood–Paley and Calderón reproducing decompositions. The
+bump is chosen via `Exists.choose`, so downstream code should rely only on the properties stated
+below, not on the specific definitions:
 
 * `TauCeti.normalizedRadialBump`: a real-valued, nonnegative, radial, compactly supported smooth
   bump `φ ∈ 𝓢(V, ℂ)` with `∫ φ = 1`, `Function.support φ = ball 0 (1 / 2)`, and
