@@ -17,6 +17,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+public import TauCeti.Algebra.Module.Filtration.Basic
+import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
@@ -77,6 +79,9 @@ weight vectors is a weight vector whose weight is the product of their weights.
   weight `g` are multiples of `g`.
 * `TauCeti.Comodule.Hom.map_mem_weightSpace`: a comodule morphism preserves the weight
   submodules.
+* `TauCeti.Comodule.Hom.isStrict_iSup_weightSpace`: a comodule morphism is strict for the sums of
+  weight submodules over sets of weights. For single weights this is
+  `TauCeti.Comodule.Hom.isStrict_weightSpace`.
 * `TauCeti.Comodule.Hom.weightSpace_eq_comap_of_injective`: an injective comodule morphism pulls
   the weight submodules of its target back to those of its source; for a subcomodule this is
   `TauCeti.Comodule.weightSpace_subcomodule`.
@@ -589,31 +594,42 @@ theorem map_weightSpace_le (f : Hom R (MonoidAlgebra R G) V W) (g : G) :
   rintro _ ⟨v, hv, rfl⟩
   exact f.map_mem_weightSpace hv
 
+/-- **Comodule morphisms over `R[G]` are strict for sums of weight submodules**: for every set `s`
+of weights, the image of the sum of the weight submodules in `s` is the intersection of the range
+with the corresponding sum in the target. -/
+theorem isStrict_iSup_weightSpace (f : Hom R (MonoidAlgebra R G) V W) :
+    f.toLinearMap.IsStrict (fun s : Set G ↦ ⨆ g ∈ s, weightSpace R G V g)
+      (fun s ↦ ⨆ g ∈ s, weightSpace R G W g) := by
+  -- Match the equality decision used by the internal direct sum of the weight submodules.
+  let : DecidableEq G := Classical.decEq G
+  let := (isInternal_weightSpace R G W).chooseDecomposition
+  simp only [← iSup_subtype'']
+  exact f.toLinearMap.isStrict_iSup_preimage (e := _root_.id) (iSup_weightSpace_eq_top R G V)
+    fun _ _ ↦ f.map_mem_weightSpace
+
+/-- **Comodule morphisms over `R[G]` are strict for the weight grading**: the image of the
+`g`-weight submodule is the intersection of the range with the `g`-weight submodule of the
+target. -/
+theorem isStrict_weightSpace (f : Hom R (MonoidAlgebra R G) V W) :
+    f.toLinearMap.IsStrict (weightSpace R G V) (weightSpace R G W) :=
+  LinearMap.isStrict_iff.mpr fun g ↦ by
+    simpa only [Set.mem_singleton_iff, iSup_iSup_eq_left] using
+      LinearMap.isStrict_iff.mp f.isStrict_iSup_weightSpace {g}
+
 /-- **An injective comodule morphism over `R[G]` identifies the `g`-weight submodule of its source
-with the preimage of that of its target.** The morphism commutes with the weight projections, and an
-injective one detects when a vector is fixed by them. -/
+with the preimage of that of its target.** This is strictness for the weight grading when the
+morphism is injective. -/
 theorem weightSpace_eq_comap_of_injective (f : Hom R (MonoidAlgebra R G) W V)
     (hf : Function.Injective f) (g : G) :
-    weightSpace R G W g = (weightSpace R G V g).comap f.toLinearMap := by
-  ext w
-  rw [Submodule.mem_comap, Hom.coe_toLinearMap]
-  refine ⟨f.map_mem_weightSpace, fun hw ↦ ?_⟩
-  have h : f (weightProj R G W g w) = f w := by
-    rw [f.map_weightProj]
-    exact weightProj_of_mem hw
-  rw [← hf h]
-  exact weightProj_mem_weightSpace g w
+    weightSpace R G W g = (weightSpace R G V g).comap f.toLinearMap :=
+  (f.isStrict_weightSpace.comap_eq_of_injective hf g).symm
 
 /-- **A surjective comodule morphism over `R[G]` maps the `g`-weight submodule of its source onto
-that of its target.** The morphism commutes with the weight projections, so a weight vector of the
-target is the image of the weight component of any of its preimages. -/
+that of its target.** This is strictness for the weight grading when the range is everything. -/
 theorem weightSpace_eq_map_of_surjective (f : Hom R (MonoidAlgebra R G) V W)
     (hf : Function.Surjective f) (g : G) :
-    weightSpace R G W g = (weightSpace R G V g).map f.toLinearMap := by
-  refine le_antisymm (fun w hw ↦ ?_) (f.map_weightSpace_le g)
-  obtain ⟨v, rfl⟩ := hf w
-  refine ⟨weightProj R G V g v, weightProj_mem_weightSpace g v, ?_⟩
-  rw [Hom.coe_toLinearMap, f.map_weightProj, weightProj_of_mem hw]
+    weightSpace R G W g = (weightSpace R G V g).map f.toLinearMap :=
+  (f.isStrict_weightSpace.map_eq_of_surjective hf g).symm
 
 end Hom
 
