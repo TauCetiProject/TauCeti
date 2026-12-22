@@ -11,8 +11,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.Tree
 
-import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.MeasureTheory.Group.Convolution.Countable
 
 /-!
 # Fringe subtrees of size-conditioned Bienaymé–Galton–Watson trees
@@ -34,7 +33,8 @@ finitely many possible fringe subtrees.
   `TauCeti.PlaneTree.lintegral_fringeCount_simplyGeneratedLaw` for simply generated trees.
 * `MeasureTheory.Measure.lintegral_fringeSum` and `MeasureTheory.Measure.integral_fringeSum`: the
   expectation of an additive functional, for toll functions with values in `[0, ∞]` and in a
-  Banach space.
+  Banach space. They are cases of `TauCeti.PlaneTree.lintegral_fringeSum_simplyGeneratedLaw` and
+  `TauCeti.PlaneTree.integral_fringeSum_simplyGeneratedLaw`.
 
 ## Implementation notes
 
@@ -73,76 +73,36 @@ theorem lintegral_fringeCount (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : 
         bgwLaw ν {s.toLocallyFinite} := by
   have hn : 1 ≤ n := s.size_pos.trans_le hs
   have hZ : (n : ℝ≥0∞) * partitionFunction (fun k ↦ ν {k}) n = ν.convolutionPower n {n - 1} := by
-    rw [mul_partitionFunction_eq_tsum_prod, convolutionPower_apply_singleton]
-    exact (Equiv.subtypeEquivRight fun x ↦ by omega).tsum_eq
-      fun x : {x : Fin n → ℕ // ∑ i, x i = n - 1} ↦ ∏ i, ν {x.val i}
+    rw [← bgwLaw_vertexCount, natCast_mul_bgwLaw_vertexCount ν hn]
   rw [sizeConditionedLaw_def, lintegral_fringeCount_simplyGeneratedLaw _ hs,
     ← convolutionPower_apply_singleton, ← hZ, bgwLaw_singleton, ← weight_def,
     ENNReal.mul_div_mul_left _ _ (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top n),
     ← ENNReal.mul_div_right_comm, mul_comm (s.weight _)]
 
-section FringeSum
-
-variable (ν : Measure ℕ) (n : ℕ)
-
-/-- Under the size-conditioned law, an additive functional is almost surely a finite sum over the
-trees with at most `n` vertices. -/
-private theorem ae_fringeSum_eq_sum {M : Type*} [AddCommMonoid M] (f : PlaneTree Unit → M)
-    [Fintype {s : PlaneTree Unit // s.size ≤ n}] :
-    ∀ᵐ t ∂ν.sizeConditionedLaw n, fringeSum f t =
-      ∑ s : {s : PlaneTree Unit // s.size ≤ n}, s.val.fringeCount t • f s.val := by
-  rw [sizeConditionedLaw_def]
-  filter_upwards [ae_size_eq_simplyGeneratedLaw _ n] with t ht
-  rw [fringeSum_eq_finsum, ← finsum_eq_sum_of_fintype,
-    finsum_subtype_eq_finsum_cond (f := fun s ↦ s.fringeCount t • f s) (fun s ↦ s.size ≤ n)]
-  refine finsum_congr fun s ↦ ?_
-  by_cases hs : s.size ≤ n
-  · simp [hs]
-  · simp [hs, fringeCount_eq_zero_of_size_lt (ht.trans_lt (not_le.1 hs))]
-
-variable [IsProbabilityMeasure ν]
-
 /-- The expectation of an additive functional with a nonnegative toll function under the BGW tree
 conditioned to have `n` vertices. -/
-theorem lintegral_fringeSum (f : PlaneTree Unit → ℝ≥0∞) :
+theorem lintegral_fringeSum (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : ℕ)
+    (f : PlaneTree Unit → ℝ≥0∞) :
     ∫⁻ t, fringeSum f t ∂ν.sizeConditionedLaw n =
       ∑' s : {s : PlaneTree Unit // s.size ≤ n},
         n * ν.convolutionPower (n - s.val.size) {n - s.val.size} /
           ν.convolutionPower n {n - 1} * bgwLaw ν {s.val.toLocallyFinite} * f s.val := by
-  have := Fintype.ofFinite {s : PlaneTree Unit // s.size ≤ n}
-  rw [lintegral_congr_ae (ae_fringeSum_eq_sum ν n f), tsum_fintype,
-    lintegral_finsetSum _ fun s _ ↦ measurable_from_top]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  simp only [nsmul_eq_mul]
-  rw [lintegral_mul_const _ measurable_from_top, lintegral_fringeCount ν s.property]
+  rw [sizeConditionedLaw_def, lintegral_fringeSum_simplyGeneratedLaw]
+  refine tsum_congr fun s ↦ ?_
+  rw [← lintegral_fringeCount_simplyGeneratedLaw _ s.property, ← sizeConditionedLaw_def,
+    lintegral_fringeCount ν s.property]
 
 /-- The expectation of an additive functional under the BGW tree conditioned to have `n` vertices.
 The sum has finitely many terms, so the toll function need not be bounded. -/
 theorem integral_fringeSum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (f : PlaneTree Unit → E) :
+    (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : ℕ) (f : PlaneTree Unit → E) :
     ∫ t, fringeSum f t ∂ν.sizeConditionedLaw n =
       ∑' s : {s : PlaneTree Unit // s.size ≤ n},
         (n * ν.convolutionPower (n - s.val.size) {n - s.val.size} /
           ν.convolutionPower n {n - 1} * bgwLaw ν {s.val.toLocallyFinite}).toReal • f s.val := by
-  have := Fintype.ofFinite {s : PlaneTree Unit // s.size ≤ n}
-  have hint (s : PlaneTree Unit) :
-      Integrable (fun t ↦ (s.fringeCount t : ℝ)) (ν.sizeConditionedLaw n) := by
-    refine Integrable.of_bound measurable_from_top.aestronglyMeasurable (n : ℝ) ?_
-    rw [sizeConditionedLaw_def]
-    filter_upwards [ae_size_eq_simplyGeneratedLaw _ n] with t ht
-    simpa [ht] using s.fringeCount_le_size t
-  have hae : ∀ᵐ t ∂ν.sizeConditionedLaw n, fringeSum f t =
-      ∑ s : {s : PlaneTree Unit // s.size ≤ n}, (s.val.fringeCount t : ℝ) • f s.val := by
-    filter_upwards [ae_fringeSum_eq_sum ν n f] with t ht
-    simpa only [Nat.cast_smul_eq_nsmul] using ht
-  rw [integral_congr_ae hae, tsum_fintype,
-    integral_finsetSum _ fun s _ ↦ (hint s.val).smul_const _]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [integral_smul_const, ← lintegral_fringeCount ν s.property,
-    integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ Nat.cast_nonneg _)
-      measurable_from_top.aestronglyMeasurable]
-  simp only [ENNReal.ofReal_natCast]
-
-end FringeSum
+  rw [sizeConditionedLaw_def, integral_fringeSum_simplyGeneratedLaw]
+  refine tsum_congr fun s ↦ ?_
+  rw [← lintegral_fringeCount_simplyGeneratedLaw _ s.property, ← sizeConditionedLaw_def,
+    lintegral_fringeCount ν s.property]
 
 end MeasureTheory.Measure

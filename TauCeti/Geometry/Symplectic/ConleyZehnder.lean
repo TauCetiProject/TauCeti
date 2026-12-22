@@ -380,6 +380,15 @@ theorem apply_path_symm_apply {A B : V →L[ℝ] V} {Ψ : Path A B}
   exact hΨ _ u v
 
 omit [FiniteDimensional ℝ V] in
+/-- The restriction of a path of linear maps preserving `ω` to the interval from `p` to `q` runs
+through maps preserving `ω`. -/
+theorem apply_path_subpath_apply {A B : V →L[ℝ] V} {Ψ : Path A B}
+    (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) (p q t : I) (u v : V) :
+    ω (Ψ.subpath p q t u) (Ψ.subpath p q t v) = ω u v :=
+  -- `Ψ.subpath p q t` is `Ψ` at the time `Set.Icc.convexComb p q t`.
+  hΨ (Set.Icc.convexComb p q t) u v
+
+omit [FiniteDimensional ℝ V] in
 /-- The pointwise composition of two paths of linear maps preserving `ω` runs through maps
 preserving `ω`. -/
 theorem apply_path_mul_apply {A₁ B₁ A₂ B₂ : V →L[ℝ] V} {Ψ₁ : Path A₁ B₁} {Ψ₂ : Path A₂ B₂}

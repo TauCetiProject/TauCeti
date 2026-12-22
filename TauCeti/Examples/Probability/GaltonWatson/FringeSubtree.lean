@@ -74,8 +74,7 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] (s : PlaneTree Unit) :
       ν.sizeConditionedLaw s.size {s} := by
     rw [← lintegral_indicator_one (MeasurableSet.singleton s)]
     refine lintegral_congr_ae ?_
-    rw [sizeConditionedLaw_def]
-    filter_upwards [ae_size_eq_simplyGeneratedLaw _ s.size] with t ht
+    filter_upwards [ae_size_eq_sizeConditionedLaw ν s.size] with t ht
     simp [fringeCount_of_size_le ht.le, Set.indicator_apply]
   rw [← h, lintegral_fringeCount ν le_rfl, Nat.sub_self, convolutionPower_zero, dirac_apply_of_mem
     (Set.mem_singleton 0), mul_one, ENNReal.mul_div_right_comm]
@@ -111,8 +110,8 @@ example :
           {1 - (node () [leaf ()]).size} / (geometricMeasure half).convolutionPower 1 {1 - 1} *
         bgwLaw (geometricMeasure half) {(node () [leaf ()]).toLocallyFinite} = 1 / 4 := by
   constructor
-  · rw [lintegral_eq_zero_iff measurable_from_top, sizeConditionedLaw_def]
-    filter_upwards [ae_size_eq_simplyGeneratedLaw _ 1] with t ht
+  · rw [lintegral_eq_zero_iff measurable_from_top]
+    filter_upwards [ae_size_eq_sizeConditionedLaw _ 1] with t ht
     simp [fringeCount_eq_zero_of_size_lt (s := node () [leaf ()]) (t := t) (by simp [ht])]
   · have hsize : (node () [leaf ()]).size = 2 := by simp
     have hdeg : (node () [leaf ()]).degrees = [1, 0] := by simp
@@ -127,8 +126,7 @@ example :
 
 /-- The depth-first word of the conditioned tree with two vertices is `[1, 0]`. -/
 example (ν : Measure ℕ) : ∀ᵐ t ∂ν.sizeConditionedLaw 2, t.degrees = [1, 0] := by
-  rw [sizeConditionedLaw_def]
-  filter_upwards [ae_size_eq_simplyGeneratedLaw _ 2] with t ht
+  filter_upwards [ae_size_eq_sizeConditionedLaw ν 2] with t ht
   have hcode := t.isForestCode_degrees
   have hsum := t.sum_degrees_add_one
   obtain ⟨a, b, hab⟩ := List.length_eq_two.1 (t.length_degrees.trans ht)

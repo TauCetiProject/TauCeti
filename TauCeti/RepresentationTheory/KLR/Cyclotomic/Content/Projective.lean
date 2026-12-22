@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.DegreeZero
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Induction
-public import TauCeti.RepresentationTheory.KLR.Content.GradedFinite
+public import TauCeti.RepresentationTheory.KLR.Content.Graded.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.IdempotentLift
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
 

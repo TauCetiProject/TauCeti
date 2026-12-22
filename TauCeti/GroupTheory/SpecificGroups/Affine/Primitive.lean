@@ -18,7 +18,8 @@ import TauCeti.GroupTheory.Perm.Recognition
 
 The one-dimensional affine group `TauCeti.AffineGroup F` of a division ring `F` acts on `F` by
 `x ↦ b + a x`. This action is `2`-transitive: any two distinct points can be sent to any two
-distinct points by an affine map. In particular it is primitive.
+distinct points by an affine map, and only one affine map does so, since an affine map fixing two
+distinct points is the identity. In particular the action is primitive.
 
 For a finite division ring with `q` elements the image of `AGL(1, F)` in the permutations of `F`
 therefore has order `q (q - 1)`, which is smaller than the order `q! / 2` of the alternating group
@@ -38,6 +39,8 @@ two counterexamples are stated in `TauCeti.GroupTheory.Perm.Jordan.Counterexampl
 
 * `TauCeti.AffineGroup.isPreprimitive`: `AGL(1, F)` acts primitively on `F`, being
   `2`-transitive.
+* `TauCeti.AffineGroup.isCancelSMul_embedding_two`: `AGL(1, F)` acts freely on the ordered pairs
+  of distinct points, so over a division ring it is sharply `2`-transitive.
 * `TauCeti.AffineGroup.natCard_range_toPermHom`: the permutation image of `AGL(1, F)` has order
   `q (q - 1)`.
 * `TauCeti.AffineGroup.not_alternatingGroup_le_range_toPermHom`: for `q ≥ 5` the image does not
@@ -60,6 +63,24 @@ open Equiv Equiv.Perm Finset MulAction
 namespace TauCeti
 
 namespace AffineGroup
+
+/-- The affine group of a ring without zero divisors acts freely on the ordered pairs of distinct
+points: an affine map fixing two distinct points is the identity. Over a division ring, where the
+action is `2`-transitive, it is therefore sharply `2`-transitive. -/
+instance isCancelSMul_embedding_two {F : Type*} [Ring F] [NoZeroDivisors F] :
+    IsCancelSMul (AffineGroup F) (Fin 2 ↪ F) := by
+  refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g e he ↦ ?_
+  have hfix (i : Fin 2) : g • e i = e i := by rw [← smul_apply, he]
+  -- The linear part of `g` multiplies the nonzero difference `e 0 - e 1` by `1`.
+  have hright : (g.right : F) = 1 := by
+    have hne : e 0 - e 1 ≠ 0 := sub_ne_zero.mpr (e.injective.ne (by decide))
+    have := g.smul_sub_smul (e 0) (e 1)
+    rw [hfix, hfix] at this
+    exact mul_right_cancel₀ hne (this.symm.trans (one_mul _).symm)
+  have hleft : g.left.toAdd = 0 := by
+    have := hfix 0
+    rwa [AffineGroup.smul_def, hright, one_mul, add_eq_right] at this
+  exact AffineGroup.ext (by simpa using hleft) (by simpa using hright)
 
 section DivisionRing
 
