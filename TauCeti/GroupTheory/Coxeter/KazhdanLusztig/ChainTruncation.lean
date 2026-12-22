@@ -213,7 +213,6 @@ theorem pPolynomial_sub_reflect_eq_sum_strictChains (u v : W) :
     simp only [↓reduceIte, add_zero, neg_add, add_left_inj, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun c hc => (ite_eq_right (Finset.ne_of_mem_erase hc)).symm
 
-variable {cs} in
 /-- **Nonrecursive chain formula for Kazhdan–Lusztig polynomials.** For `u ≠ v`, the
 Kazhdan–Lusztig polynomial `P(u, v)` is the sum, over the strict Bruhat chains
 `u = a₀ < ⋯ < a_k = v` with `k ≥ 1` steps, of `(-1) ^ k L_{<d/2}(R_C)`, where
