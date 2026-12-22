@@ -28,7 +28,11 @@ A path through two grids (`TauCeti.TwoGridPath`) has the edges of its two halves
 its grid (`TauCeti.TwoGridPath.edges`); there are `2 * m` of them, whatever the diagonal node
 (`TauCeti.TwoGridPath.card_edges`). Replacing a corner of a half, as a turn does, exchanges two
 edges for two others (`TauCeti.GridPath.edges_down_right_append`,
-`TauCeti.GridPath.edges_right_down_append`).
+`TauCeti.GridPath.edges_right_down_append`). So a turn of a path through two grids
+(`TauCeti.TwoGridPath.Turn`) changes two of its edges: off the diagonal, the two sides of the square
+at the corner in one half (`TauCeti.TwoGridPath.edges_of_half_eq_down_right_append`,
+`TauCeti.TwoGridPath.edges_update_right_down_append`), and on the diagonal, the last edge of each
+half (`TauCeti.TwoGridPath.edges_mk_down`, `TauCeti.TwoGridPath.edges_mk_right`).
 
 In the application a matrix is attached to each edge of a path, and the theta lift (or transposed
 lift) along the edge is taken with that matrix as finite datum; the count of edges bounds the
@@ -41,6 +45,9 @@ number of such tuples of matrices.
   of a row.
 * `TauCeti.TwoGridPath.edges`, `TauCeti.TwoGridPath.mem_edges`, `TauCeti.TwoGridPath.card_edges`,
   `TauCeti.TwoGridPath.edges_first`, `TauCeti.TwoGridPath.edges_last`.
+* `TauCeti.TwoGridPath.edges_update`, `TauCeti.TwoGridPath.edges_of_half_eq_down_right_append`,
+  `TauCeti.TwoGridPath.edges_update_right_down_append`, `TauCeti.TwoGridPath.edges_mk_down`,
+  `TauCeti.TwoGridPath.edges_mk_right`: the edges before and after a turn.
 
 ## References
 
@@ -50,7 +57,9 @@ number of such tuples of matrices.
   `New.GridPath.edges_append`, `New.GridPath.eq_and_le_of_mem_edges`, `New.GridPath.card_edges`,
   `New.TwoGridPath.edges`, `New.TwoGridPath.card_edges`), with the edge sets of corners from
   `src/New/Determinant/AuxiliaryForms/Turns.lean` (`New.Data.edges_eq_oldEdges_innerCorner`,
-  `New.Data.edges_update_eq_newEdges_innerCorner`). Here an edge is a pair of nodes of `ℕ × ℕ`,
+  `New.Data.edges_update_eq_newEdges_innerCorner`), and of diagonal turns from
+  `src/New/Determinant/AuxiliaryForms/DiagonalTurns.lean` (`New.Data.edges_downPath`,
+  `New.Data.edges_rightPath`). Here an edge is a pair of nodes of `ℕ × ℕ`,
   and only the edges of a path through two grids carry the grid as a tag.
 -/
 
@@ -244,6 +253,71 @@ theorem edges_last :
     (last m).edges = univ ×ˢ (range m).image fun k ↦ ((k, m), (k + 1, m)) := by
   ext ⟨z, e⟩
   simp
+
+/-- The edges of a path through the two grids are those of its half in the grid `z` and those of
+its half in the other grid `!z`, each tagged by its grid. -/
+theorem edges_eq_union (Γ : TwoGridPath m) (z : Bool) :
+    Γ.edges = {z} ×ˢ (Γ.half z).edges ∪ {!z} ×ˢ (Γ.half !z).edges := by
+  ext ⟨z', e⟩
+  cases z <;> cases z' <;> simp
+
+/-- Replacing the half in the grid `z` by `p` replaces the edges tagged by `z` by those of `p`. -/
+@[simp]
+theorem edges_update (Γ : TwoGridPath m) (z : Bool)
+    (p : GridPath 0 m Γ.diagonalIndex Γ.diagonalIndex) :
+    (⟨Γ.diagonalIndex, Function.update Γ.half z p⟩ : TwoGridPath m).edges =
+      {z} ×ˢ p.edges ∪ {!z} ×ˢ (Γ.half !z).edges := by
+  rw [edges_eq_union _ z]
+  simp
+
+/-- Let the half in the grid `z` of `Γ` follow `q` to `(a, b + 1)`, step down to `(a, b)`, step
+right to `(a + 1, b)` and follow `r`. The edges of `Γ` are the two sides `((a, b), (a + 1, b))` and
+`((a, b), (a, b + 1))` of the square at `(a, b)` in the grid `z`, the edges of `q` and `r` in that
+grid, and the edges of the other half. -/
+theorem edges_of_half_eq_down_right_append {Γ : TwoGridPath m} {z : Bool} {a b : ℕ}
+    {q : GridPath 0 m a (b + 1)} {r : GridPath (a + 1) b Γ.diagonalIndex Γ.diagonalIndex}
+    (hΓ : Γ.half z = q.down.right.append r) :
+    Γ.edges = insert (z, (a, b), (a + 1, b)) (insert (z, (a, b), (a, b + 1))
+      ({z} ×ˢ (q.edges ∪ r.edges) ∪ {!z} ×ˢ (Γ.half !z).edges)) := by
+  rw [edges_eq_union Γ z, hΓ, GridPath.edges_down_right_append]
+  ext ⟨z', e⟩
+  simp only [mem_union, mem_product, mem_singleton, mem_insert, Prod.mk.injEq]
+  tauto
+
+/-- Let the half in the grid `z` of `Γ` be replaced by the path that follows `q` to `(a, b + 1)`,
+steps right to `(a + 1, b + 1)`, steps down to `(a + 1, b)` and follows `r`. The edges of the new
+path are the two sides `((a + 1, b), (a + 1, b + 1))` and `((a, b + 1), (a + 1, b + 1))` of the
+square at `(a, b)` in the grid `z`, the edges of `q` and `r` in that grid, and the edges of the
+other half of `Γ`. -/
+theorem edges_update_right_down_append (Γ : TwoGridPath m) (z : Bool) {a b : ℕ}
+    (q : GridPath 0 m a (b + 1)) (r : GridPath (a + 1) b Γ.diagonalIndex Γ.diagonalIndex) :
+    (⟨Γ.diagonalIndex, Function.update Γ.half z (q.right.down.append r)⟩ :
+        TwoGridPath m).edges =
+      insert (z, (a + 1, b), (a + 1, b + 1)) (insert (z, (a, b + 1), (a + 1, b + 1))
+        ({z} ×ˢ (q.edges ∪ r.edges) ∪ {!z} ×ˢ (Γ.half !z).edges)) := by
+  rw [edges_update, GridPath.edges_right_down_append]
+  ext ⟨z', e⟩
+  simp only [mem_union, mem_product, mem_singleton, mem_insert, Prod.mk.injEq]
+  tauto
+
+/-- If both halves reach `(j, j + 1)` along `q z` and end with a step down to `(j, j)`, the edges
+are the last edges `((j, j), (j, j + 1))` in both grids and the edges of the `q z`. -/
+@[simp]
+theorem edges_mk_down {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
+    (⟨j, fun z ↦ (q z).down⟩ : TwoGridPath m).edges =
+      univ ×ˢ {((j, j), (j, j + 1))} ∪ univ.biUnion fun z ↦ {z} ×ˢ (q z).edges := by
+  ext ⟨z, e⟩
+  cases z <;> simp
+
+/-- If both halves reach `(j, j + 1)` along `q z` and end with a step right to `(j + 1, j + 1)`,
+the edges are the last edges `((j, j + 1), (j + 1, j + 1))` in both grids and the edges of the
+`q z`. -/
+@[simp]
+theorem edges_mk_right {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
+    (⟨j + 1, fun z ↦ (q z).right⟩ : TwoGridPath m).edges =
+      univ ×ˢ {((j, j + 1), (j + 1, j + 1))} ∪ univ.biUnion fun z ↦ {z} ×ˢ (q z).edges := by
+  ext ⟨z, e⟩
+  cases z <;> simp
 
 end TwoGridPath
 

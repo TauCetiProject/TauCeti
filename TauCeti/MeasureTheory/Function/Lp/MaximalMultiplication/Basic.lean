@@ -53,6 +53,8 @@ For the resolvent and essential-range spectrum of `MeasureTheory.Lp.maximalMulti
   `MeasureTheory.Lp.hasCore_maximalMultiplication_boundedOnSupportSubmodule`: when `f` is
   almost-everywhere strongly measurable and `p ≠ ∞`, `boundedOnSupportSubmodule p μ f` is a dense
   operator core for `maximalMultiplication p μ f`, so its maximal domain is dense in `Lp E p μ`.
+* `MeasureTheory.Lp.re_inner_maximalMultiplication_self`: for a real symbol `g`, the quadratic
+  form `re ⟪g u, u⟫` of multiplication by `g` on `L²` is `∫ g ‖u‖² dμ`.
 * `MeasureTheory.Lp.adjoint_maximalMultiplication`: on `Lp E 2 μ` for a complete inner-product
   space `E` over `𝕜` (`[RCLike 𝕜]`) and any measure `μ`, the Hilbert adjoint of
   `maximalMultiplication 2 μ f` for an almost-everywhere strongly measurable `f` is
@@ -702,6 +704,31 @@ theorem isFormalAdjoint_maximalMultiplication (f : α → 𝕜) :
   refine integral_congr_ae ?_
   filter_upwards [coeFn_maximalMultiplication x, coeFn_maximalMultiplication y] with t hx hy
   rw [hx, hy, inner_smul_left, inner_smul_right, Pi.star_apply, RCLike.star_def]
+
+/-- For a real symbol `g`, the real part of `⟪g u, u⟫` is pointwise `g ‖u‖²`. -/
+private theorem re_inner_maximalMultiplication_self_ae {g : α → ℝ}
+    (u : (maximalMultiplication (E := E) 2 μ fun x ↦ (g x : 𝕜)).domain) :
+    (fun x ↦ RCLike.re ⟪(maximalMultiplication 2 μ (fun x ↦ (g x : 𝕜)) u : Lp E 2 μ) x,
+      (u : Lp E 2 μ) x⟫_𝕜) =ᵐ[μ] fun x ↦ g x * ‖(u : Lp E 2 μ) x‖ ^ 2 := by
+  filter_upwards [coeFn_maximalMultiplication u] with x hx
+  rw [hx, inner_smul_left, RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow,
+    ← RCLike.ofReal_mul, RCLike.ofReal_re]
+
+/-- For a real symbol `g` and `u` in the domain of multiplication by `g` on `L²`, the function
+`g ‖u‖²` is integrable. -/
+theorem integrable_mul_norm_sq_of_mem_domain_maximalMultiplication {g : α → ℝ}
+    (u : (maximalMultiplication (E := E) 2 μ fun x ↦ (g x : 𝕜)).domain) :
+    Integrable (fun x ↦ g x * ‖(u : Lp E 2 μ) x‖ ^ 2) μ :=
+  (L2.integrable_inner (𝕜 := 𝕜) _ _).re.congr (re_inner_maximalMultiplication_self_ae u)
+
+/-- **The quadratic form of a real multiplier**: for a real symbol `g`,
+`re ⟪g u, u⟫ = ∫ g ‖u‖² dμ` on the domain of multiplication by `g` on `L²`. -/
+theorem re_inner_maximalMultiplication_self {g : α → ℝ}
+    (u : (maximalMultiplication (E := E) 2 μ fun x ↦ (g x : 𝕜)).domain) :
+    RCLike.re ⟪maximalMultiplication 2 μ (fun x ↦ (g x : 𝕜)) u, (u : Lp E 2 μ)⟫_𝕜 =
+      ∫ x, g x * ‖(u : Lp E 2 μ) x‖ ^ 2 ∂μ := by
+  rw [L2.inner_def, ← integral_re (L2.integrable_inner _ _)]
+  exact integral_congr_ae (re_inner_maximalMultiplication_self_ae u)
 
 private theorem indicator_ae_of_forall_inner_eq {f : α → 𝕜} (hf : AEStronglyMeasurable f μ)
     {v w : Lp E 2 μ}

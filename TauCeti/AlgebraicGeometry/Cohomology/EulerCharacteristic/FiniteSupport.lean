@@ -51,6 +51,8 @@ identifies the stalk `G_z` with `M_{ι z}`, and lengths over `𝒪_{Z,z}` with l
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_finsum_of_finite_support`: the Euler
   characteristic of a coherent sheaf with finite support, truncated in any positive degree, is
   `Σ_x [κ(x) : k] · ℓ(M_x)`.
+* `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_of_length_stalk_eq`: two such sheaves whose
+  stalks have the same lengths have the same Euler characteristic.
 * `AlgebraicGeometry.Scheme.Modules.finrank_globalSections_eq_finsum_of_finite_support`: the same
   formula for `dim_k Γ(X, M)`.
 
@@ -138,6 +140,27 @@ theorem eulerCharBelow_eq_finsum_of_finite_support (M : X.Modules) [M.IsQuasicoh
       rw [hι] at hx
       exact not_nontrivial_iff_subsingleton.mp hx
     simp [Module.length_eq_zero]
+
+/-- **Sheaves with finite support and stalks of equal length have equal Euler characteristic.**
+On a scheme locally of finite type over a field `k`, let `M` and `N` be quasi-coherent sheaves of
+finite type such that `N` has finite support and `ℓ(M_x) = ℓ(N_x)` at every point `x`. Then `M`
+has finite support too, and `χ(X, M) = χ(X, N)` in every positive truncation degree. -/
+theorem eulerCharBelow_eq_of_length_stalk_eq (M N : X.Modules) [M.IsQuasicoherent]
+    [M.IsFiniteType] [N.IsQuasicoherent] [N.IsFiniteType]
+    (hlen : ∀ x, Module.length (X.presheaf.stalk x) (M.presheaf.stalk x) =
+      Module.length (X.presheaf.stalk x) (N.presheaf.stalk x))
+    (hN : {x : X | Nontrivial (N.presheaf.stalk x)}.Finite) (n : ℕ) :
+    eulerCharBelow k X M (n + 1) = eulerCharBelow k X N (n + 1) := by
+  -- `M` vanishes wherever `N` does, as the stalks have equal length.
+  have hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite := by
+    refine hN.subset fun x hx ↦ ?_
+    by_contra h
+    have hzero := (hlen x).trans (Module.length_eq_zero_iff.mpr
+      (not_nontrivial_iff_subsingleton.mp h))
+    exact not_nontrivial_iff_subsingleton.mpr (Module.length_eq_zero_iff.mp hzero) hx
+  rw [eulerCharBelow_eq_finsum_of_finite_support k M hM n,
+    eulerCharBelow_eq_finsum_of_finite_support k N hN n]
+  exact congrArg _ (finsum_congr fun x ↦ by rw [hlen x])
 
 /-- **The global sections of a sheaf with finite support.** Let `X` be a scheme locally of finite
 type over a field `k` and `M` a quasi-coherent sheaf of finite type with finite support. Then
