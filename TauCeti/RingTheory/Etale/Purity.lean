@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Etale.Discriminant
 public import TauCeti.RingTheory.Ideal.Height
 public import TauCeti.RingTheory.Unramified.Fiber
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Smooth.Fiber
 
 /-!
@@ -26,6 +25,8 @@ punctured spectrum extend.
 
 ## Main results
 
+* `Algebra.IsUnramifiedIn.etale_fiber`: a finite-type algebra unramified at every prime over `p` has
+  étale fibre over `p`.
 * `TauCeti.Algebra.etale_iff_etale_fiber_of_height_le_one`: the fibre criterion for a finite
   free algebra over a Noetherian ring.
 * `TauCeti.Algebra.etale_of_isUnramifiedAt_of_two_le_ringKrullDim`: a finite flat algebra over a
@@ -47,6 +48,15 @@ open scoped TensorProduct
 namespace TauCeti.Algebra
 
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+
+/-- If an algebra of finite type is unramified at every prime over `p`, its fibre over `p` is
+étale. -/
+theorem _root_.Algebra.IsUnramifiedIn.etale_fiber [Algebra.FiniteType A B] {p : Ideal A}
+    [p.IsPrime] (h : Algebra.IsUnramifiedIn B p) : Algebra.Etale p.ResidueField (p.Fiber B) := by
+  have := h.formallyUnramified_fiber
+  have := (Algebra.FinitePresentation.of_finiteType (R := p.ResidueField) (A := p.Fiber B)).1
+    inferInstance
+  exact Algebra.Etale.of_formallyUnramified_of_flat
 
 /-- A finite free algebra over a Noetherian ring is étale if and only if its fibres over all
 primes of height at most one are étale. Minimal primes must be included; no generic étaleness
@@ -83,10 +93,6 @@ theorem etale_of_isUnramifiedAt_of_two_le_ringKrullDim
     norm_num at this
   have hunram : Algebra.IsUnramifiedIn B p :=
     fun q _ _ ↦ h q (by rwa [← q.over_def p])
-  have : Algebra.FormallyUnramified p.ResidueField (p.Fiber B) :=
-    Algebra.IsUnramifiedIn.formallyUnramified_fiber hunram
-  have : Module.FinitePresentation p.ResidueField (p.Fiber B) :=
-    Module.finitePresentation_of_projective _ _
-  exact Algebra.Etale.of_formallyUnramified_of_flat
+  exact hunram.etale_fiber
 
 end TauCeti.Algebra
