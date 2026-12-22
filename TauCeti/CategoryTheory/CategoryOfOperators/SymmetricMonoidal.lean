@@ -42,6 +42,8 @@ family of maps of the members.
 
 * `TauCeti.CategoryOfOperators.isStronglyCocartesian_toPushforward`: the lift `X ⟶ f_! X` is
   strongly coCartesian.
+* `TauCeti.CategoryOfOperators.isStronglyCocartesian_of_isIso_app`: a morphism all of whose
+  components are isomorphisms is strongly coCartesian.
 * `TauCeti.CategoryOfOperators.fiberEquivalence`: the fiber of `C^⊗` over `⟨n⟩` is equivalent to
   `C^n`.
 
@@ -332,10 +334,6 @@ private noncomputable def pushforwardDesc {n : FinPointed.{w}} (f : X.base ⟶ n
     (listTensorPermIso X.obj ((FinPointed.perm_fiber_comp f g l).symm.trans
       (.of_eq (congrArg (FinPointed.Hom.fiber · l) hφ.symm)))).hom ≫ φ.app l⟩ : Hom _ _)
 
-private lemma pushforwardDesc_base {n : FinPointed.{w}} (f : X.base ⟶ n) (g : n ⟶ Y.base)
-    (φ : X ⟶ Y) (hφ : φ.base = f ≫ g) : (pushforwardDesc f g φ hφ).base = g :=
-  (rfl)
-
 private lemma toPushforward_comp_pushforwardDesc {n : FinPointed.{w}} (f : X.base ⟶ n)
     (g : n ⟶ Y.base) (φ : X ⟶ Y) (hφ : φ.base = f ≫ g) :
     X.toPushforward f ≫ pushforwardDesc f g φ hφ = φ := by
@@ -400,6 +398,27 @@ lemma ι_map_app {n : FinPointed.{w}} {Y Y' : Fin n.len → C} (φ : Y ⟶ Y')
 lemma ι_comp_toFinPointed (n : FinPointed.{w}) :
     ι C n ⋙ toFinPointed C = (Functor.const _).obj n :=
   rfl
+
+/-- A morphism of `C^⊗` is the coCartesian lift `X ⟶ f_! X` of its underlying map followed by the
+morphism over the identity given by its components. -/
+lemma toPushforward_comp_ι_map (f : X ⟶ Y) :
+    X.toPushforward f.base ≫ (ι C Y.base).map (X := (X.pushforward f.base).obj) f.app = f :=
+  -- The map `(ι C n).map φ` is `Hom.ofFamily _ φ`.
+  hom_ext (Category.comp_id f.base) fun j ↦
+    (comp_ofFamily_app (X.toPushforward f.base) f.app j).trans (by simp)
+
+/-- **Morphisms with invertible components are strongly coCartesian.** A morphism of `C^⊗` all of
+whose components are isomorphisms is the coCartesian lift `X ⟶ f_! X` of its underlying map
+followed by an isomorphism over the identity. -/
+lemma isStronglyCocartesian_of_isIso_app (f : X ⟶ Y) (hf : ∀ j, IsIso (f.app j)) :
+    (toFinPointed C).IsStronglyCocartesian f.base f := by
+  have : IsIso (Y := Y.obj) (X := (X.pushforward f.base).obj) f.app := (isIso_pi_iff _).2 hf
+  have : (toFinPointed C).IsHomLift (𝟙 Y.base)
+      ((ι C Y.base).map (X := (X.pushforward f.base).obj) f.app) :=
+    isHomLift_iff.2 (ι_map_base _)
+  simpa only [Category.comp_id, toPushforward_comp_ι_map] using
+    Functor.IsStronglyCocartesian.comp (p := toFinPointed C) (f := f.base) (g := 𝟙 Y.base)
+      (φ := X.toPushforward f.base) (ψ := (ι C Y.base).map (X := (X.pushforward f.base).obj) f.app)
 
 instance (n : FinPointed.{w}) : (ι C n).Faithful where
   map_injective {Y Y'} φ ψ h := by

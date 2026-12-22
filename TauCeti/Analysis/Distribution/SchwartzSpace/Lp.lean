@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Topology.ContinuousMap.Bounded.ZeroAtInfty
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # Schwartz functions in `Lᵖ`: extension of functionals, `L^∞`, uniform approximation, pairings
@@ -53,7 +54,7 @@ functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ G�
 
 ## Main declarations
 
-* `SchwartzMap.toLp_zero`, `SchwartzMap.toLp_smul`: `SchwartzMap.toLp` sends `0` to `0` and
+* `SchwartzMap.zero_toLp`, `SchwartzMap.toLp_smul`: `SchwartzMap.toLp` sends `0` to `0` and
   commutes with scalar multiplication, for every exponent `p`.
 * `SchwartzMap.toLp_top_eq_toLpTop`: `g.toLp ∞ μ` agrees with
   `BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction`.
@@ -63,6 +64,7 @@ functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ G�
   agree on Schwartz functions are equal.
 * `Continuous.exists_schwartzMap_norm_sub_le`: a continuous function vanishing at infinity can be
   uniformly approximated by Schwartz functions.
+* `SchwartzMap.denseRange_toZeroAtInftyCLM`: Schwartz functions are dense in `C₀`.
 * `BoundedContinuousFunction.toLpTop_mem_closure_range_schwartz_toLp_top_iff`: a bounded continuous
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
 * `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
@@ -97,13 +99,32 @@ variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
   {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
 
 /-- The `Lᵖ` class of the zero Schwartz function is zero, for every exponent `p`. -/
-@[simp] theorem toLp_zero : (0 : 𝓢(E, F)).toLp p μ = 0 :=
-  MemLp.toLp_zero _
+@[simp] theorem zero_toLp : (0 : 𝓢(E, F)).toLp p μ = 0 := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact toLp_zero _
+  · rw [toLp_of_ne_zero _ hp]
+    exact MemLp.toLp_zero _
 
 /-- `SchwartzMap.toLp` commutes with scalar multiplication, for every exponent `p`. -/
 @[simp] theorem toLp_smul [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] (c : 𝕜)
-    (f : 𝓢(E, F)) : (c • f).toLp p μ = c • f.toLp p μ :=
-  MemLp.toLp_const_smul c _
+    (f : 𝓢(E, F)) : (c • f).toLp p μ = c • f.toLp p μ := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  · rw [toLp_of_ne_zero _ hp, toLp_of_ne_zero _ hp]
+    exact MemLp.toLp_const_smul c _
+
+/-- Postcomposition by a continuous linear map commutes with taking the `Lᵖ` class. -/
+@[simp] theorem toLp_postcompCLM {G : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
+    [SecondCountableTopologyEither E G] (f : 𝓢(E, F)) (L : F →L[𝕜] G) :
+    (f.postcompCLM L).toLp p μ = L.compLp (f.toLp p μ) := by
+  by_cases hp : p = 0
+  · subst p
+    simp
+  apply Lp.ext
+  filter_upwards [(f.postcompCLM L).coeFn_toLp hp μ, L.coeFn_compLp (f.toLp p μ),
+    f.coeFn_toLp hp μ] with x hx hy hz
+  simp [hx, hy, hz]
 
 end Linear
 
@@ -115,7 +136,7 @@ variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
 underlying bounded continuous function. -/
 theorem toLp_top_eq_toLpTop {μ : Measure E} [μ.HasTemperateGrowth] (g : 𝓢(E, F)) :
     g.toLp ∞ μ = BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction :=
-  Lp.ext <| (g.coeFn_toLp ∞ μ).trans
+  Lp.ext <| (g.coeFn_toLp ENNReal.top_ne_zero μ).trans
     (BoundedContinuousFunction.coeFn_toLpTop (𝕜 := 𝕜) μ g.toBoundedContinuousFunction).symm
 
 variable [FiniteDimensional ℝ E] {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -189,6 +210,23 @@ theorem Continuous.exists_schwartzMap_norm_sub_le {E F : Type*} [NormedAddCommGr
     _ ≤ ε / 2 + ε / 2 := add_le_add (hfcut_dist x) (hg₀_approx x).le
     _ = ε := add_halves ε
 
+/-- Schwartz functions are dense in the continuous functions vanishing at infinity,
+with respect to the uniform norm. -/
+theorem SchwartzMap.denseRange_toZeroAtInftyCLM (𝕜 E F : Type*) [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] :
+    DenseRange (SchwartzMap.toZeroAtInftyCLM 𝕜 E F) := by
+  apply Metric.denseRange_iff.mpr
+  intro f ε hε
+  obtain ⟨g, hg⟩ := (map_continuous f).exists_schwartzMap_norm_sub_le
+    f.zero_at_infty' (half_pos hε)
+  refine ⟨g, lt_of_le_of_lt ?_ (half_lt_self hε)⟩
+  rw [dist_eq_norm]
+  apply (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr
+  intro x
+  simpa only [FunLike.coe_sub, Pi.sub_apply,
+    SchwartzMap.toZeroAtInftyCLM_apply] using hg x
+
 namespace BoundedContinuousFunction
 
 variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -226,7 +264,7 @@ theorem toLpTop_mem_closure_range_schwartz_toLp_top_iff {μ : Measure E}
     rw [dist_eq_norm]
     refine (Lp.norm_le_of_ae_bound_top (C := ε / 2) (by positivity) ?_).trans_lt (half_lt_self hε)
     filter_upwards [Lp.coeFn_sub (toLpTop μ 𝕜 f) (g.toLp ∞ μ),
-      coeFn_toLpTop (𝕜 := 𝕜) μ f, g.coeFn_toLp ∞ μ] with x hsub hf' hg'
+      coeFn_toLpTop (𝕜 := 𝕜) μ f, g.coeFn_toLp ENNReal.top_ne_zero μ] with x hsub hf' hg'
     rw [hsub, Pi.sub_apply, hf', hg']
     exact hpt x
 
@@ -245,8 +283,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 /-- The pairing `∫ ⟪χ(x), h(x)⟫ dμ` of a Schwartz function `χ` with `h ∈ L²(μ)` is the `L²` inner
 product `⟪χ, h⟫`. -/
 theorem integral_inner_eq_inner_toLp (χ : 𝓢(E, F)) (h : Lp F 2 μ) :
-    ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ :=
-  (L2.toLp_inner_of_ae_eq (χ.memLp 2 μ) (EventuallyEq.refl _ _)).symm
+    ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ := by
+  rw [χ.toLp_of_ne_zero two_ne_zero]
+  exact (L2.toLp_inner_of_ae_eq (χ.memLp 2 two_ne_zero μ) (EventuallyEq.refl _ _)).symm
 
 end SchwartzMap
 
@@ -261,7 +300,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 
 /-- **The derivatives of a Schwartz function are in `Lᵖ`.** Every classical derivative of a
 Schwartz function lies in `Lᵖ(μ)` for every `p` and every measure `μ` of temperate growth. -/
-theorem memLp_iteratedFDeriv (u : 𝓢(E, F)) (i : ℕ) (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
+theorem memLp_iteratedFDeriv (u : 𝓢(E, F)) (i : ℕ) (p : ℝ≥0∞) (hp : p ≠ 0)
+    (μ : Measure E := by volume_tac)
     [hμ : μ.HasTemperateGrowth] :
     MemLp (iteratedFDeriv ℝ i u) p μ := by
   -- As for `SchwartzMap.eLpNorm_le_seminorm`, write `Dⁱ u = (1 + ‖x‖) ^ (-k) • (1 + ‖x‖) ^ k Dⁱ u`
@@ -272,7 +312,7 @@ theorem memLp_iteratedFDeriv (u : 𝓢(E, F)) (i : ℕ) (p : ℝ≥0∞) (μ : M
     (u.smooth ⊤).continuous_iteratedFDeriv (by exact_mod_cast le_top)
   have hf' : AEStronglyMeasurable (fun x : E ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) μ :=
     ((continuous_const.add continuous_norm).pow k).smul hc |>.aestronglyMeasurable
-  refine memLp_iff.2 ?_
+  refine (memLp_iff_eLpNorm_of_ne_zero hp).2 ?_
   calc eLpNorm (iteratedFDeriv ℝ i u) p μ
       = eLpNorm ((fun x : E ↦ (1 + ‖x‖) ^ (-k : ℝ)) •
           fun x ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) p μ := by
@@ -300,9 +340,10 @@ theorem lpNorm_iteratedFDeriv_restrict_le_sum {F' : Type*} [NormedAddCommGroup F
       ∑ j, ‖L j‖ * lpNorm (iteratedFDeriv ℝ a (G j)) p μ := by
   have hcoe (j : ι) : ⇑(postcompCLM (L j) (G j)) = L j ∘ G j :=
     funext fun y ↦ postcompCLM_apply _ _ y
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hmem (j : ι) : MemLp (iteratedFDeriv ℝ a (L j ∘ G j)) p μ := by
     rw [← hcoe]
-    exact memLp_iteratedFDeriv _ a p μ
+    exact memLp_iteratedFDeriv _ a p hp0 μ
   have hD : iteratedFDeriv ℝ a (fun y ↦ ∑ j, (L j ∘ G j) y) = ∑ j, iteratedFDeriv ℝ a (L j ∘ G j) :=
     iteratedFDeriv_sum fun j _ ↦
       ((L j).contDiff.comp ((G j).smooth ⊤)).of_le (by exact_mod_cast le_top)
@@ -319,7 +360,7 @@ theorem lpNorm_iteratedFDeriv_restrict_le_sum {F' : Type*} [NormedAddCommGroup F
         lpNorm_sum_le (fun j _ ↦ hmem j) Fact.out
     _ ≤ ∑ j, ‖L j‖ * lpNorm (iteratedFDeriv ℝ a (G j)) p μ :=
         Finset.sum_le_sum fun j _ ↦ lpNorm_le_mul_lpNorm_of_ae_le_mul (hmem j).aestronglyMeasurable
-          (memLp_iteratedFDeriv (G j) a p μ) (ae_of_all _ fun y ↦
+          (memLp_iteratedFDeriv (G j) a p hp0 μ) (ae_of_all _ fun y ↦
             (L j).norm_iteratedFDeriv_comp_left ((G j).smooth ⊤).contDiffAt
               (by exact_mod_cast le_top))
 
@@ -351,7 +392,8 @@ theorem _root_.MeasureTheory.MemLp.continuous_integral_schwartzMap_smul {u : E �
     ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.flip_apply,
     ContinuousLinearMap.lsmul_apply]
   refine integral_congr_ae ?_
-  filter_upwards [hu.coeFn_toLp, φ.coeFn_toLp (1 - p⁻¹)⁻¹ μ] with x hux hφx
+  filter_upwards [hu.coeFn_toLp,
+    φ.coeFn_toLp (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top ENNReal.one_ne_top)) μ] with x hux hφx
   rw [hux, hφx]
 
 end Pairing

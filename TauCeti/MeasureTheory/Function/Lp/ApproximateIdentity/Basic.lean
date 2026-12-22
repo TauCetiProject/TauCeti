@@ -90,6 +90,8 @@ the set where convergence is measured.
   `Lᵖ` norms are at most its own.
 * `TauCeti.tendsto_lintegral_enorm_normed_convolution_sub`: for an integrable function these
   convolutions converge in `L¹`, written with lower Lebesgue integrals.
+* `TauCeti.tendsto_integral_norm_normed_convolution_sub`: the same convergence written with
+  Bochner integrals.
 * `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub`: for a locally integrable function
   these convolutions converge in `L¹(K)` on every compact set `K`.
 * `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_indicator_sub`: mollifying the zero
@@ -382,6 +384,21 @@ theorem tendsto_lintegral_enorm_normed_convolution_sub [CompleteSpace F] {I : Ty
   simp_rw [eLpNorm_one_eq_lintegral_eNorm (hi _).aestronglyMeasurable] at h
   exact h
 
+/-- **Mollification converges in `L¹`, as a Bochner integral.** For an integrable `f` and
+normalized smooth bumps `phi i` centred at zero whose outer radii tend to zero,
+`∫ ‖(phi i).normed mu ⋆ f - f‖ → 0`. This is
+`TauCeti.tendsto_lintegral_enorm_normed_convolution_sub` written with Bochner integrals. -/
+theorem tendsto_integral_norm_normed_convolution_sub [CompleteSpace F] {I : Type*}
+    {l : Filter I} {phi : I → ContDiffBump (0 : E)}
+    (hphi : Tendsto (fun i ↦ (phi i).rOut) l (nhds 0)) {f : E → F} (hf : Integrable f mu) :
+    Tendsto (fun i ↦ ∫ x, ‖((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] f) x - f x‖ ∂mu) l (nhds 0) := by
+  refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+    (tendsto_lintegral_enorm_normed_convolution_sub hphi hf)).congr fun i ↦ ?_
+  have hm : AEStronglyMeasurable (fun x ↦ ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] f) x - f x) mu :=
+    ((phi i).integrable_normed.integrable_convolution (lsmul ℝ ℝ) hf).aestronglyMeasurable.sub
+      hf.aestronglyMeasurable
+  rw [Function.comp_apply, ← integral_norm_eq_lintegral_eNorm hm]
+
 /-- **Mollification is pointwise local.** Almost everywhere on `s`, the mollification of `f` by a
 normalized bump of outer radius at most `δ` equals the mollification of the indicator of `f` on
 the `δ`-thickening of `s`. -/
@@ -410,7 +427,8 @@ theorem eLpNorm_normed_convolution_restrict_le (hp : p ≠ ∞) (phi : ContDiffB
   rcases eq_or_ne (eLpNorm f p (mu.restrict t)) ∞ with hfin | hfin
   · exact hfin ▸ le_top
   have hft : MemLp (t.indicator f) p mu :=
-    (memLp_indicator_iff_restrict ht.nullMeasurableSet).2 (memLp_iff.2 hfin.lt_top)
+    (memLp_indicator_iff_restrict ht.nullMeasurableSet).2
+      ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 hfin.lt_top)
   calc _ = eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f) p (mu.restrict s) :=
         eLpNorm_congr_ae (normed_convolution_ae_eq_indicator phi hδ f)
     _ ≤ eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f) p mu :=
@@ -534,7 +552,9 @@ theorem exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] (hp
   refine ⟨fun k ↦ (φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g, fun k ↦ ?_,
     fun k ↦ (eLpNorm_normed_convolution_le hp_top (φ k) hgp).trans_eq
       (eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet),
-    fun k ↦ (eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (φ k) hg2).trans_lt hg2, ?_⟩
+    fun k ↦ (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+      ((eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (φ k) hg2).trans_lt hg2.eLpNorm_lt_top),
+    ?_⟩
   · -- The mollifications are smooth, hence Hölder on the ball.
     have hsmooth : ContDiff ℝ 1 ((φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g) :=
       (φ k).contDiff_normed_convolution (hg2.locallyIntegrable one_le_two)

@@ -19,6 +19,9 @@ grading, every power of the shift becomes the identity functor on underlying mod
 (`TauCeti.GradedModuleCat.shiftPowCompToModuleCatIso`), identifying the underlying module of
 `M{d}` with that of `M`. Properties preserved by isomorphisms, `shift 𝒜`, and its inverse
 propagate to all explicit shifts `M{d}` via `TauCeti.GradedModuleCat.shiftObj_induction`.
+The explicit internal shifts by opposite integers are inverse equivalences
+(`TauCeti.GradedModuleCat.shiftFunctorEquivalence`) and adjoint functors
+(`TauCeti.GradedModuleCat.shiftFunctorAdjunction`).
 
 ## References
 
@@ -36,44 +39,48 @@ universe v uk uA
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A)
 
-/-- Transport along equality of internal shift amounts fixes the underlying module. -/
+/-- Shifting degrees by `n` is left adjoint to shifting degrees by `-n`. -/
+def shiftFunctorAdjunction (n : ℤ) :
+    shiftFunctor (𝒜 := 𝒜) n ⊣ shiftFunctor (-n) :=
+  (shiftFunctorEquivalence 𝒜 n).toAdjunction
+
+/-- The shift adjunction's unit is the corresponding equivalence component. -/
 @[simp]
-theorem hom_eqToHom_shiftObj (M : GradedModuleCat.{v} 𝒜) {a b : ℤ} (h : a = b) :
-    (eqToHom (congrArg M.shiftObj h)).hom = LinearMap.id := by
-  subst b
-  exact hom_id
+theorem shiftFunctorAdjunction_unit_app (n : ℤ) (M : GradedModuleCat.{v} 𝒜) :
+    (shiftFunctorAdjunction 𝒜 n).unit.app M =
+      (shiftFunctorEquivalence 𝒜 n).unitIso.hom.app M := by
+  simp [shiftFunctorAdjunction]
 
-/-- The internal shift by zero is naturally isomorphic to the identity functor. -/
-def shiftFunctorZeroIso : shiftFunctor (𝒜 := 𝒜) 0 ≅ 𝟭 (GradedModuleCat.{v} 𝒜) :=
-  NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by simp)
-    fun _ ↦ by ext; rfl
-
+/-- The shift adjunction's counit is the corresponding equivalence component. -/
 @[simp]
-theorem hom_shiftFunctorZeroIso_hom_app (M : GradedModuleCat.{v} 𝒜) :
-    ((shiftFunctorZeroIso 𝒜).hom.app M).hom = LinearMap.id :=
-  (rfl)
+theorem shiftFunctorAdjunction_counit_app (n : ℤ) (M : GradedModuleCat.{v} 𝒜) :
+    (shiftFunctorAdjunction 𝒜 n).counit.app M =
+      (shiftFunctorEquivalence 𝒜 n).counitIso.hom.app M := by
+  simp [shiftFunctorAdjunction]
 
+/-- The forward shift-adjunction comparison keeps the underlying linear map. -/
 @[simp]
-theorem hom_shiftFunctorZeroIso_inv_app (M : GradedModuleCat.{v} 𝒜) :
-    ((shiftFunctorZeroIso 𝒜).inv.app M).hom = LinearMap.id :=
-  (rfl)
+theorem hom_shiftFunctorAdjunction_homEquiv_apply (n : ℤ)
+    {M N : GradedModuleCat.{v} 𝒜} (f : (shiftFunctor n).obj M ⟶ N) :
+    (dsimp% only [shiftFunctor_obj]
+      ((shiftFunctorAdjunction 𝒜 n).homEquiv M N f).hom) = f.hom := by
+  rw [Adjunction.homEquiv_unit]
+  rw [hom_comp]
+  simp only [hom_shiftFunctor_map, shiftFunctorAdjunction_unit_app,
+    hom_shiftFunctorEquivalence_unitIso_hom_app]
+  rfl
 
-/-- Successive internal shifts add their amounts; the comparison preserves the underlying
-linear maps. -/
-def shiftFunctorAddIso (a b : ℤ) :
-    shiftFunctor (𝒜 := 𝒜) a ⋙ shiftFunctor b ≅ shiftFunctor (a + b) :=
-  NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by
-    simp [add_comm]) fun _ ↦ by ext; rfl
-
+/-- The inverse shift-adjunction comparison keeps the underlying linear map. -/
 @[simp]
-theorem hom_shiftFunctorAddIso_hom_app (a b : ℤ) (M : GradedModuleCat.{v} 𝒜) :
-    ((shiftFunctorAddIso 𝒜 a b).hom.app M).hom = LinearMap.id :=
-  (rfl)
-
-@[simp]
-theorem hom_shiftFunctorAddIso_inv_app (a b : ℤ) (M : GradedModuleCat.{v} 𝒜) :
-    ((shiftFunctorAddIso 𝒜 a b).inv.app M).hom = LinearMap.id :=
-  (rfl)
+theorem hom_shiftFunctorAdjunction_homEquiv_symm_apply (n : ℤ)
+    {M N : GradedModuleCat.{v} 𝒜} (f : M ⟶ (shiftFunctor (-n)).obj N) :
+    (dsimp% only [shiftFunctor_obj]
+      (((shiftFunctorAdjunction 𝒜 n).homEquiv M N).symm f).hom) = f.hom := by
+  rw [Adjunction.homEquiv_counit]
+  rw [hom_comp]
+  simp only [hom_shiftFunctor_map, shiftFunctorAdjunction_counit_app,
+    hom_shiftFunctorEquivalence_counitIso_hom_app]
+  rfl
 
 private def shiftPowNatIso : ∀ n : ℕ,
     ((shift 𝒜).powNat n).functor ≅ shiftFunctor (𝒜 := 𝒜) n

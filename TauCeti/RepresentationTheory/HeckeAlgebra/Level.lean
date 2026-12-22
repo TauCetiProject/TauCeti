@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
+public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Transpose
 import TauCeti.GroupTheory.Coset.Basic
@@ -29,11 +30,11 @@ instance for `GL_n(O)` in `GL_n(F)` over a nonarchimedean local field `F` with r
 * the Hecke algebra of level `K`, `H(G, K; A) = Fun_G(G/K × G/K, A)`
   (`TauCeti.HeckeAlgebraLevel G K A`), multiplied as matrices.
 
-Under this finiteness the Hecke functions are exactly the `K`-bi-invariant functions supported on
-finitely many double cosets (`Subgroup.isHeckeFunction_iff_finite_doubleCoset`); in particular the
-indicator of a double coset is a Hecke function (`Subgroup.isHeckeFunction_indicator_doubleCoset`),
-and so is `x ↦ f x⁻¹` for every Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which
-gives an `A`-linear involution `f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`).
+Under this finiteness, the Hecke functions are exactly
+the `K`-bi-invariant functions supported on finitely many double cosets
+(`Subgroup.isHeckeFunction_iff_finite_doubleCoset`), and `x ↦ f x⁻¹` is a Hecke function for every
+Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-linear involution
+`f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
@@ -41,6 +42,13 @@ The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-a
 `H(G, K; A)`, the indicator of the diagonal orbit of `(K, g K)`
 (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv_indicator_doubleCoset`), and the function
 `f^ι` to the transpose of `h_f` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv_compInv`).
+
+On the coset permutation representation, right convolution sends `v` to
+`xK ↦ ∑_{yK} v(yK) f(y⁻¹x)`. This gives an `A`-algebra isomorphism
+`𝓗(G, K; A) ≃ₐ[A] (End_G A[G ⧸ K])ᵐᵒᵖ`
+(`Subgroup.HeckeFunctionAlgebra.toRightConvolutionAlgEquiv`). The inverse recovers `f` by
+applying the operator to the basis vector of the identity coset
+(`Subgroup.HeckeFunctionAlgebra.toRightConvolutionAlgEquiv_symm_apply`).
 
 On the `K`-invariants of a representation `ρ` of `G`, the Hecke operator
 `T_f v = ∑_{gK ∈ G/K} f g • ρ g v` is the right action `v * h_{f^ι}` of `H(G, K; A)`
@@ -102,24 +110,6 @@ theorem Subgroup.isHeckeFunction_iff_finite_doubleCoset {f : G → A} :
     · rw [mem_stabilizer_iff, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
       exact QuotientGroup.mk_eq_one_iff.2 (K.inv_mem ha)
     · simp [hd, MulAction.Quotient.smul_mk, mul_assoc, QuotientGroup.mk_mul_of_mem _ hb]
-
-variable (K) in
-/-- The indicator function of a double coset `K g K` is a Hecke function when every double coset
-is a finite union of left cosets. -/
-theorem Subgroup.isHeckeFunction_indicator_doubleCoset (g : G) :
-    K.IsHeckeFunction ((doubleCoset g (K : Set G) K).indicator (1 : G → A)) := by
-  have hmem (x : G) :
-      x ∈ doubleCoset g (K : Set G) K ↔ DoubleCoset.mk K K g = DoubleCoset.mk K K x := by
-    rw [mem_doubleCoset, DoubleCoset.eq]
-    simp only [SetLike.mem_coe]
-  refine isHeckeFunction_iff_finite_doubleCoset.2 ⟨fun x k hk ↦
-    ⟨indicator_doubleCoset_mul_left g x hk, indicator_doubleCoset_mul_right g x hk⟩, ?_⟩
-  · -- Only the double coset of `g` meets the support.
-    refine (Set.finite_singleton (DoubleCoset.mk K K g)).subset fun d hd ↦ ?_
-    have hd : d.out ∈ doubleCoset g (K : Set G) K := by
-      by_contra h
-      exact hd (Set.indicator_of_notMem h _)
-    exact Set.mem_singleton_iff.2 (((hmem _).1 hd).trans (DoubleCoset.out_eq' d)).symm
 
 /-- **`x ↦ f x⁻¹` is a Hecke function** when `f` is one and every double coset is a finite union of
 left cosets: inversion carries the double coset `K g K` to `K g⁻¹ K`. -/
@@ -262,16 +252,67 @@ theorem toLevelAlgEquiv_symm_apply (h : HeckeAlgebraLevel G K A) (x : G) :
       (h : (G ⧸ K) × (G ⧸ K) → A) (((1 : G) : G ⧸ K), (x : G ⧸ K)) :=
   (rfl)
 
+open PermutationHecke in
+/-- A Hecke function acts by right convolution on the coset permutation representation.
+Transposing the level kernel makes this an isomorphism to the opposite endomorphism algebra. -/
+noncomputable def toRightConvolutionAlgEquiv :
+    K.HeckeFunctionAlgebra A ≃ₐ[A]
+      ((Representation.ofMulAction A G (G ⧸ K)).IntertwiningMap
+        (Representation.ofMulAction A G (G ⧸ K)))ᵐᵒᵖ :=
+  (toLevelAlgEquiv K A).trans <|
+    (transposeAlgEquiv G (G ⧸ K) A).trans <|
+      AlgEquiv.op (toIntertwiningMapAlgEquiv G (G ⧸ K) A)
+
+open PermutationHecke in
+private theorem unop_toRightConvolutionAlgEquiv (f : K.HeckeFunctionAlgebra A) :
+    (toRightConvolutionAlgEquiv f).unop =
+      toIntertwiningMap G (G ⧸ K) A (transpose G (G ⧸ K) A (toLevelAlgEquiv K A f)) := by
+  simp [toRightConvolutionAlgEquiv]
+
+open PermutationHecke in
+/-- Right convolution in coset-sum coordinates has kernel `(xK, yK) ↦ f (y⁻¹ * x)`. -/
+theorem coeff_unop_toRightConvolutionAlgEquiv_apply (f : K.HeckeFunctionAlgebra A)
+    (v : MonoidAlgebra A (G ⧸ K)) (x : G) :
+    ((toRightConvolutionAlgEquiv f).unop v).coeff (x : G ⧸ K) =
+      K.heckeConv (fun y : G ↦ v.coeff (y : G ⧸ K)) f x := by
+  have hkernel (q : G ⧸ K) :
+      (toLevelAlgEquiv K A f : (G ⧸ K) × (G ⧸ K) → A) (q, (x : G ⧸ K)) =
+        f (q.out⁻¹ * x) := by
+    conv_lhs => rw [← QuotientGroup.out_eq' q, toLevelAlgEquiv_apply_mk]
+  rw [unop_toRightConvolutionAlgEquiv, coeff_toIntertwiningMap_apply, toEnd_apply, heckeConv_def]
+  simp [hkernel, mul_comm]
+
+open PermutationHecke in
+/-- On the coset basis vector `c • yK`, right convolution by `f` has coefficient
+`c * f (y⁻¹ * x)` at `xK`. -/
+@[simp] theorem coeff_unop_toRightConvolutionAlgEquiv_apply_single
+    (f : K.HeckeFunctionAlgebra A) (y x : G) (c : A) :
+    ((toRightConvolutionAlgEquiv f).unop (MonoidAlgebra.single (y : G ⧸ K) c)).coeff
+        (x : G ⧸ K) = c * f (y⁻¹ * x) := by
+  rw [unop_toRightConvolutionAlgEquiv, coeff_toIntertwiningMap_apply,
+    MonoidAlgebra.coeff_single, toEnd_single]
+  simp
+
+/-- Recover a Hecke function from its operator applied to the identity coset. -/
+@[simp] theorem toRightConvolutionAlgEquiv_symm_apply
+    (T : ((Representation.ofMulAction A G (G ⧸ K)).IntertwiningMap
+      (Representation.ofMulAction A G (G ⧸ K)))ᵐᵒᵖ) (x : G) :
+    toRightConvolutionAlgEquiv.symm T x =
+      (T.unop (MonoidAlgebra.single ((1 : G) : G ⧸ K) 1)).coeff (x : G ⧸ K) := by
+  obtain ⟨f, rfl⟩ := (toRightConvolutionAlgEquiv (K := K) (A := A)).surjective T
+  rw [AlgEquiv.symm_apply_apply, coeff_unop_toRightConvolutionAlgEquiv_apply_single]
+  simp
+
 /-- **`[K g K]` corresponds to the indicator of `K g K`.** The isomorphism sends the indicator of
 the double coset `K g K` to the basis element `[K g K]` of `H(G, K; A)`, the indicator of the
 diagonal orbit of `(K, g K)`. -/
 @[simp]
 theorem toLevelAlgEquiv_indicator_doubleCoset (g : G) :
-    toLevelAlgEquiv K A ⟨_, K.isHeckeFunction_indicator_doubleCoset g⟩ =
+    toLevelAlgEquiv K A (indicatorDoubleCoset K A g) =
       ⟨_, PermutationHecke.indicator_orbit_mem (((1 : G) : G ⧸ K), (g : G ⧸ K))⟩ := by
   classical
   exact HeckeAlgebraLevel.ext_mk fun x y ↦ by
-    simp only [toLevelAlgEquiv_apply_mk, coe_mk, Set.indicator_apply,
+    simp only [toLevelAlgEquiv_apply_mk, coe_indicatorDoubleCoset, Set.indicator_apply,
       mk_mem_orbit_iff_inv_mul_mem_doubleCoset, Pi.one_apply]
 
 /-- **Inversion is the transpose.** The isomorphism sends `f^ι`, `f^ι x = f x⁻¹`, to the transpose

@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.Normed.Lp.Finsupp
 import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Diagonal operators in a Hilbert basis
@@ -78,6 +80,8 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
 * `HilbertBasis.diagonalPMap_domain_eq_top`: a bounded family gives an everywhere defined operator,
   and `HilbertBasis.diagonalPMap_eq_toPMap` identifies it with the bounded diagonal operator.
 * `HilbertBasis.isClosed_diagonalPMap`: diagonal operators are closed.
+* `HilbertBasis.hasSum_diagonalPMap_graph` and `HilbertBasis.hasCore_diagonalPMap`: the diagonal
+  expansion converges in the graph, and the span of the basis vectors is a core.
 * `HilbertBasis.mem_ker_diagonalPMap_iff`, `HilbertBasis.ker_diagonalPMap` and
   `HilbertBasis.finrank_ker_diagonalPMap`: the kernel and its dimension;
   `HilbertBasis.ker_diagonalPMap_eq_span`,
@@ -100,6 +104,8 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
   operators.
 * `HilbertBasis.map_mem_graph_diagonalPMap`, `HilbertBasis.map_neg_mem_graph_diagonalPMap`: bounded
   operators intertwining two diagonal operators, and anticommuting with one.
+* `HilbertBasis.projection_mem_graph_diagonalPMap`: the coordinate projections `b.projection s`
+  commute with every diagonal operator in the same basis.
 * `HilbertBasis.inner_eq_inner_of_mem_graph_diagonalPMap`: `⟪A u, B v⟫ = ⟪B u, A v⟫` for two
   diagonal operators `A` and `B` with real coefficients.
 * `LinearPMap.IsFormalAdjoint.le_diagonalPMap`, `LinearPMap.IsClosed.diagonalPMap_le` and
@@ -154,7 +160,8 @@ def diagonalPMap : E →ₗ.[𝕜] E where
         rw [← _root_.map_add]
         congr 1
         ext i
-        simp only [lp.coeFn_add, Pi.add_apply, Submodule.coe_add, inner_add_right, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk, Submodule.coe_add, inner_add_right,
+          mul_add]
       map_smul' a x := by
         rw [RingHom.id_apply, ← _root_.map_smul]
         congr 1
@@ -190,6 +197,7 @@ theorem mem_diagonalPMap_domain_of_hasFiniteSupport {x : E}
 theorem repr_diagonalPMap_apply (x : (b.diagonalPMap c).domain) (i : ι) :
     b.repr (b.diagonalPMap c x) i = c i * ⟪b i, (x : E)⟫_𝕜 := by
   rw [diagonalPMap_apply_eq_repr_symm, LinearIsometryEquiv.apply_symm_apply]
+  rfl
 
 /-- Pairing `b.diagonalPMap c x` with the basis vector `b i` gives `c i * ⟪b i, x⟫`. -/
 @[simp]
@@ -238,6 +246,14 @@ theorem mem_graph_diagonalPMap_iff {x y : E} :
 theorem hasSum_diagonalPMap_apply (x : (b.diagonalPMap c).domain) :
     HasSum (fun i ↦ (c i * ⟪b i, (x : E)⟫_𝕜) • b i) (b.diagonalPMap c x) := by
   simpa only [repr_diagonalPMap_apply] using b.hasSum_repr (b.diagonalPMap c x)
+
+/-- Fourier truncations of a domain vector converge together with their diagonal images. -/
+theorem hasSum_diagonalPMap_graph (x : (b.diagonalPMap c).domain) :
+    HasSum (fun i ↦ ⟪b i, (x : E)⟫_𝕜 • ((b i, c i • b i) : E × E))
+      ((x : E), b.diagonalPMap c x) := by
+  refine ((b.hasSum_repr (x : E)).prodMk (b.hasSum_diagonalPMap_apply c x)).congr_fun
+    fun i ↦ ?_
+  rw [b.repr_apply_apply, Prod.smul_mk, smul_smul, mul_comm]
 
 /-- **Parseval's identity for a diagonal operator.**
 `‖b.diagonalPMap c x‖² = ∑ᵢ ‖c i * ⟪b i, x⟫‖²`. -/
@@ -377,6 +393,22 @@ theorem map_mem_graph_diagonalPMap (K : E →L[𝕜] E)
     ring
 
 variable {c} in
+/-- **Coordinate projections commute with diagonal operators.** For every set `s` of indices, the
+coordinate projection `b.projection s` maps the graph of `b.diagonalPMap c` into itself: it maps
+the domain into the domain, and `b.diagonalPMap c (b.projection s x) = b.projection s
+(b.diagonalPMap c x)`. -/
+theorem projection_mem_graph_diagonalPMap (s : Set ι) {x y : E}
+    (hxy : (x, y) ∈ (b.diagonalPMap c).graph) :
+    (b.projection s x, b.projection s y) ∈ (b.diagonalPMap c).graph := by
+  classical
+  refine b.map_mem_graph_diagonalPMap (b.projection s) (fun i j h ↦ ?_) hxy
+  rw [projection_apply_self, Set.indicator_apply] at h
+  split_ifs at h
+  · obtain rfl : i = j := by_contra fun hij ↦ h (b.orthonormal.inner_eq_zero hij)
+    rfl
+  · simp at h
+
+variable {c} in
 /-- **Bounded operators anticommuting with a diagonal operator.** If a bounded operator `K` only
 connects a basis vector `b j` to basis vectors `b i` with `c i = -c j`, then it anticommutes with
 `b.diagonalPMap c`: if `(x, y)` lies on its graph, so does `(K x, -K y)`. -/
@@ -416,6 +448,22 @@ theorem isClosed_diagonalPMap : (b.diagonalPMap c).IsClosed := by
     exact b.mem_graph_diagonalPMap_iff c
   rw [LinearPMap.IsClosed, h]
   exact isClosed_iInter fun i ↦ isClosed_eq (by fun_prop) (by fun_prop)
+
+/-- The finite linear combinations of the vectors of a Hilbert basis form an operator core for
+every diagonal partial map in that basis. -/
+theorem hasCore_diagonalPMap :
+    (b.diagonalPMap c).HasCore (Submodule.span 𝕜 (Set.range b)) := by
+  refine ((b.isClosed_diagonalPMap c).hasCore_iff_graph_subset_closure
+    (b.span_le_diagonalPMap_domain c)).2 ?_
+  intro p hp
+  obtain ⟨x, rfl⟩ := ((b.diagonalPMap c).mem_graph_iff').1 hp
+  refine mem_closure_of_tendsto (b.hasSum_diagonalPMap_graph c x)
+    (Filter.Eventually.of_forall fun s ↦ ?_)
+  refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
+  refine (LinearPMap.mem_graph_iff _).2
+    ⟨⟨b i, Submodule.subset_span (Set.mem_range_self i), b.self_mem_diagonalPMap_domain c i⟩,
+      rfl, ?_⟩
+  exact (domRestrict_apply rfl).trans (b.diagonalPMap_apply_self c i)
 
 /-- **The kernel of a diagonal operator.** A vector lies in the kernel of `b.diagonalPMap c` if and
 only if its coordinates `⟪b i, x⟫` vanish at every index `i` with `c i ≠ 0`. -/
@@ -610,12 +658,8 @@ theorem IsClosed.diagonalPMap_le (hcl : A.IsClosed) {c : ι → 𝕜}
   refine le_of_le_graph ?_
   intro p hp
   obtain ⟨x', rfl⟩ := (mem_graph_iff' _).1 hp
-  have hsum : HasSum (fun i ↦ ⟪b i, (x' : E)⟫_𝕜 • ((b i, c i • b i) : E × E))
-      ((x' : E), b.diagonalPMap c x') := by
-    refine ((b.hasSum_repr (x' : E)).prodMk (b.hasSum_diagonalPMap_apply c x')).congr_fun
-      fun i ↦ ?_
-    rw [b.repr_apply_apply, Prod.smul_mk, smul_smul, mul_comm]
-  refine IsClosed.mem_of_tendsto hcl hsum (Filter.Eventually.of_forall fun s ↦ ?_)
+  refine IsClosed.mem_of_tendsto hcl (b.hasSum_diagonalPMap_graph c x')
+    (Filter.Eventually.of_forall fun s ↦ ?_)
   refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
   obtain ⟨hi, hAi⟩ := hb i
   rw [← hAi]

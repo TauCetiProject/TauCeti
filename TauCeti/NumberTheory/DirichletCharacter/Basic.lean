@@ -92,7 +92,9 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
 * `DirichletCharacter.changeLevel_mul`: raising the levels of the factors raises their common-level
   product; `DirichletCharacter.changeLevel_mul_eq_mul_changeLevel` expresses this at any common
   multiple of the two levels. `DirichletCharacter.changeLevel_trans_mul_toUnitHom` reads raising
-  a product through an intermediate level on unit homomorphisms.
+  a product through an intermediate level on unit homomorphisms, and
+  `DirichletCharacter.coe_toUnitHom_changeLevel_mul_changeLevel` evaluates the raised product,
+  as a hom on units, at `p` prime to the level.
 * `DirichletCharacter.mul_apply_neg_one`: the common-level product multiplies the values at `-1`.
 * `DirichletCharacter.changeLevel_apply_neg_one`,
   `DirichletCharacter.primitiveCharacter_apply_neg_one`, `DirichletCharacter.even_changeLevel_iff`:
@@ -161,14 +163,14 @@ theorem apply_eq_zero_of_even {R : Type*} [CommMonoidWithZero R] {N : ℕ}
 
 /-- A nonprincipal Dirichlet character sums to zero over a full period. This weakens the target
 assumptions of Mathlib's `MulChar.sum_eq_zero_of_ne_one` to any commutative semiring in which
-nonzero factors cancel, via `MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero`. -/
+nonzero factors cancel, via `MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero`. -/
 theorem sum_range_eq_zero_of_ne_one {R : Type*} [CommSemiring R] [IsCancelMulZero R] {N : ℕ}
     (χ : DirichletCharacter R N) (hχ : χ ≠ 1) :
     ∑ n ∈ Finset.range N, χ n = 0 := by
   obtain rfl | _ := eq_zero_or_neZero N
   · simp
   rw [← ZMod.sum_val_eq_sum_range (fun n : ℕ ↦ χ n)]
-  simpa only [ZMod.natCast_zmod_val] using MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero hχ
+  simpa only [ZMod.natCast_zmod_val] using MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero hχ
 
 /-- A character which factors through `d` takes the same value on level-units congruent modulo
 `d`. -/
@@ -687,6 +689,16 @@ theorem changeLevel_trans_mul_toUnitHom {R : Type*} [CommMonoidWithZero R] {a b 
       (changeLevel h₁ χ₁ * changeLevel h₂ χ₂).toUnitHom.comp (ZMod.unitsMap h) := by
   rw [changeLevel_trans χ₁ h₁ h, changeLevel_trans χ₂ h₂ h, ← map_mul, changeLevel_toUnitHom]
 
+/-- At `p` prime to a common multiple `N` of the levels, the product `ψ φ` of two Dirichlet
+characters raised to level `N`, as a hom on units, takes the value `ψ(p) φ(p)`. -/
+theorem coe_toUnitHom_changeLevel_mul_changeLevel {R : Type*} [CommMonoidWithZero R]
+    {u v N p : ℕ} (psi : DirichletCharacter R u) (phi : DirichletCharacter R v) (hu : u ∣ N)
+    (hv : v ∣ N) (hp : p.Coprime N) :
+    (((psi.changeLevel hu * phi.changeLevel hv).toUnitHom (ZMod.unitOfCoprime p hp) : Rˣ) : R) =
+      psi p * phi p := by
+  rw [MulChar.coe_toUnitHom, ZMod.coe_unitOfCoprime, MulChar.mul_apply,
+    changeLevel_natCast_of_coprime hu psi hp, changeLevel_natCast_of_coprime hv phi hp]
+
 /-- Raising the level of a Dirichlet character does not change its value at `-1`. -/
 @[simp]
 theorem changeLevel_apply_neg_one {R : Type*} [CommMonoidWithZero R] {d n : ℕ} (h : d ∣ n)
@@ -714,6 +726,12 @@ value at `-1` of its lift to any multiple level. -/
 theorem even_changeLevel_iff {S : Type*} [CommRing S] {d n : ℕ} (h : d ∣ n)
     (χ : DirichletCharacter S d) : (changeLevel h χ).Even ↔ χ.Even := by
   rw [Even, Even, changeLevel_apply_neg_one]
+
+/-- An odd Dirichlet character is nonprincipal when `2 ≠ 0` in the coefficient ring. -/
+theorem Odd.ne_one {S : Type*} [CommRing S] [NeZero (2 : S)] {n : ℕ}
+    {χ : DirichletCharacter S n} (hχ : χ.Odd) : χ ≠ 1 := by
+  rintro rfl
+  exact hχ.not_even _ even_one
 
 /-- If `χ` is nonprincipal and `χ.mul ψ = 1` for `ψ` of nonzero level `N`, then `ψ` is
 nonprincipal. -/

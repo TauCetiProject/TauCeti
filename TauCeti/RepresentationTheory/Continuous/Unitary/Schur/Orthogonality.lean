@@ -85,7 +85,7 @@ theorem eLpNorm_inner (v w : V) :
 /-- The matrix coefficients of a strongly continuous representation with a formal degree are
 square integrable. -/
 theorem memLp_inner (v w : V) : MemLp (fun g ↦ ⟪π g v, w⟫_𝕜) 2 μ :=
-  memLp_iff.2 (by
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (by
     rw [h.eLpNorm_inner hπ]
     exact ENNReal.ofReal_lt_top)
 
@@ -177,7 +177,7 @@ theorem eLpNorm_inner_left (v w : V) :
 
 /-- The square integrable function `g ↦ ⟪w, π g v⟫`, the conjugate of a matrix coefficient. -/
 theorem memLp_inner_left (v w : V) : MemLp (fun g ↦ ⟪w, π g v⟫_𝕜) 2 μ :=
-  memLp_iff.2 (by
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (by
     rw [h.eLpNorm_inner_left hπ]
     exact ENNReal.ofReal_lt_top)
 

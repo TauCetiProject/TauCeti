@@ -613,7 +613,7 @@ private theorem SplitNodal.valuation_of_mem (hW : SplitNodal v W α β) {x y : F
   rcases le_or_gt (v x) 1 with hx | hx
   · have hy := valuation_y_le_one_of_valuation_x_le_one v h.left hx
     have hle {a : F} (ha : v a ≤ 1) : v (y - a * x) ≤ 1 :=
-      v.map_sub_le hy (by rw [map_mul]; exact mul_le_one' ha hx)
+      v.map_sub_le hy (by rw [map_mul]; exact mul_le_one ha hx)
     -- the two branch coordinates are integral and not both in the maximal ideal
     rcases (hle hW.α_le).lt_or_eq with hu | hu
     · have hw : v (y - β * x) = 1 :=
@@ -820,8 +820,8 @@ private theorem SplitNodal.exists_point [HenselianLocalRing v.valuationSubring]
   have hev : (X - C e * (1 - X) ^ 3 - C c : O[X]).eval c = -(e * (1 - c) ^ 3) := by
     simp only [eval_sub, eval_X, eval_mul, eval_C, eval_pow, eval_one]
     ring
-  obtain ⟨t, ht, -⟩ := Polynomial.exists_isRoot_sub_mem (J := maximalIdeal O)
-    (X - C e * (1 - X) ^ 3 - C c) (a₀ := c)
+  obtain ⟨t, ht, -⟩ := HenselianRing.exists_isRoot (I := maximalIdeal O)
+    (f := X - C e * (1 - X) ^ 3 - C c) (a₀ := c)
     (by rw [hev]; exact neg_mem ((maximalIdeal O).mul_mem_right _ he))
     (by
       apply IsUnit.map (Ideal.Quotient.mk (maximalIdeal O))

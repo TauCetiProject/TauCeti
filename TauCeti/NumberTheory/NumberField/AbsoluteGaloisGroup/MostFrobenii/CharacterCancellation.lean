@@ -10,8 +10,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
 public import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import Mathlib.Analysis.Normed.Ring.Lemmas
-import TauCeti.Analysis.Polynomial.Monic.Ultrametric
-import TauCeti.RepresentationTheory.Character.Charpoly
+import TauCeti.RepresentationTheory.Character.Charpoly.Ultrametric
 
 /-!
 # Cancellation of linear characters along the filter of most Frobenii
@@ -193,15 +192,11 @@ theorem exists_subrepresentation_mostFrobenii_approx_of_mul_prod {F K M₀ M₁ 
   have hlim₁ := tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ₁ hψ₁ hP_monic hρ₁
   obtain ⟨σ, hσ_ss, hσ_dim, hσ_char⟩ := Representation.exists_subrepresentation_character_eq_sub_sum
     hne fun g ↦ tendsto_nhds_unique (hlim₀ g) (hlim₁ g)
-  refine ⟨σ, hσ_ss, by omega, hσ_char, fun η hη ↦ (hρ₀ η hη).mono fun y hy i ↦ ?_⟩
-  have hcp := Representation.charpoly_eq_mul_prod_of_trace_eq_sub_sum (ρ := ρ₀.toRepresentation)
-    (σ := (ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation)
-    (ψ := fun l ↦ (Units.coeHom K).comp (ψ₀ l)) (fun g ↦ by
-      rw [ρ₀.toRepresentation_subrepresentation_toSubmodule σ]
-      simpa [Representation.character] using hσ_char g) y.frob
-  simp only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply, Units.coeHom_apply] at hcp
-  refine Polynomial.Monic.norm_coeff_le_of_mul (q := ∏ l : ι₀, (X - C (ψ₀ l y.frob : K)))
-    (Polynomial.monic_prod_X_sub_C _ _) (fun j ↦ ?_) i
-  rw [sub_mul, ← hcp]; exact hy j
+  exact ⟨σ, hσ_ss, by omega, hσ_char, fun η hη ↦ (hρ₀ η hη).mono fun _ hy i ↦ by
+    simpa only [← ContinuousRep.coe_toRepresentation,
+      ρ₀.toRepresentation_subrepresentation_toSubmodule σ] using
+      Representation.norm_coeff_charpoly_sub_le_of_character_eq_sub_sum
+        ρ₀.toRepresentation σ.toRepresentation hσ_char
+        (fun j ↦ by simpa only [ContinuousRep.coe_toRepresentation] using hy j) i⟩
 end ContinuousRep
 end TauCeti

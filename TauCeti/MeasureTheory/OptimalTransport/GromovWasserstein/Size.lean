@@ -86,7 +86,7 @@ theorem memLp_edist_of_gromovWassersteinEDist_ne_top
     (hmem : MemLp (fun q ↦ edist (ωX q) z₀) p (μ.prod μ))
     (hd : gromovWassersteinEDist p μ ωX ν ωY ≠ ∞) :
     MemLp (fun q ↦ edist (ωY q) z₀) p (ν.prod ν) := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne']
   have hsz := edist_gromovWassersteinSize_le_gromovWassersteinEDist hp hωX hωY z₀
   rw [ENNReal.edist_le_iff_le_add_right, gromovWassersteinSize_def, gromovWassersteinSize_def]
     at hsz

@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FiberMultiset
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
 import TauCeti.Analysis.Analytic.Multiset
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.RiemannSurface.Branch.TotallyRamified
+import TauCeti.Data.Set.Restrict
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.Diffeomorph.ChartLinear
@@ -55,6 +57,11 @@ patches: so the tuple over a nearby point stays in the chart.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.contMDiff_fiberSym`: it is holomorphic.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.continuous_fiberSym`: it is continuous for
   continuous `u`.
+* `TauCeti.exists_contMDiffOn_sym_mem_iff`: for a proper holomorphic map `u` between open subsets
+  `Ω` and `S` of `ℂ`, with one fibre a single point and the others of `n` points, the unordered
+  fibres `z ↦ Ω ∩ u⁻¹(z)` form a holomorphic map from `S` to `Sym ℂ n`. Its degree is computed by
+  `TauCeti.exists_finiteHolomorphicMap_degree_eq`. This is the form in which the local models of
+  holomorphic discs, such as a rectangle mapped onto a strip, use `fiberSym`.
 
 ## References
 
@@ -265,3 +272,53 @@ theorem continuous_fiberSym [TopologicalSpace Z] {u : X → Z} (hu : Continuous 
 end FiniteHolomorphicMap
 
 end TauCeti.RiemannSurface
+
+/-! ### Proper holomorphic maps between open subsets of `ℂ` -/
+
+open TopologicalSpace
+
+namespace TauCeti
+
+/-- **The unordered fibres as a holomorphic map to the symmetric power.** Under the hypotheses of
+`exists_finiteHolomorphicMap_degree_eq`, there is a map `v` from `ℂ` to `Sym ℂ n`, holomorphic on
+`S`, such that for `z ∈ S` the points of `v z` are those of `Ω ∩ u⁻¹(z)`. -/
+theorem exists_contMDiffOn_sym_mem_iff {Ω S : Set ℂ} (hΩo : IsOpen Ω)
+    (hSo : IsOpen S) (hSc : IsConnected S) {u : ℂ → ℂ} (hud : DifferentiableOn ℂ u Ω)
+    (huΩ : MapsTo u Ω S) (hp : IsProperMap (huΩ.restrict u Ω S)) {b : ℂ} (hb : b ∈ Ω)
+    (hb₁ : Ω ∩ u ⁻¹' {u b} = {b}) {n : ℕ} (hn : 0 < n)
+    (hn₂ : ∀ z ∈ S, z ≠ u b → (Ω ∩ u ⁻¹' {z}).ncard = n) :
+    letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+    ∃ v : ℂ → Sym ℂ n, ContMDiffOn 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) ω v S ∧
+      ∀ z ∈ S, ∀ w, w ∈ v z ↔ w ∈ Ω ∧ u w = z := by
+  classical
+  let S' : Opens ℂ := ⟨S, hSo⟩
+  have : ConnectedSpace S' := isConnected_iff_connectedSpace.1 hSc
+  obtain ⟨f, hf, hdeg⟩ :=
+    exists_finiteHolomorphicMap_degree_eq hΩo hSo hSc hud huΩ hp hb hb₁ hn hn₂
+  rw [← hf] at hp
+  -- the unordered fibres of `f`, as unordered `n`-tuples
+  let G : S' → Sym ℂ n := fun y => Sym.cast hdeg (f.fiberSym hp (↑) y)
+  have hGmem (y : S') (w : ℂ) : w ∈ G y ↔ w ∈ Ω ∧ u w = y := by
+    have h := Set.ext_iff.1 (huΩ.image_val_preimage_restrict {y}) w
+    simp only [image_singleton, mem_image, mem_preimage, mem_singleton_iff, mem_inter_iff] at h
+    simp only [G, Sym.mem_cast, RiemannSurface.FiniteHolomorphicMap.mem_fiberSym, hf]
+    exact h
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  have hG : ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) ω G := by
+    -- transport the smoothness of `fiberSym` along the identification `degree f = n`
+    have hcast : ∀ {m : ℕ} (h : m = n) {F : S' → Sym ℂ m},
+        (letI := symChartedSpace (K := ℂ) (α := ℂ) (n := m);
+          ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin m → ℂ) ω F) →
+        ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) ω (Sym.cast h ∘ F) := by
+      rintro m rfl F hF
+      simpa [Sym.cast_rfl, Function.comp_def] using hF
+    exact hcast hdeg (f.contMDiff_fiberSym hp (contMDiff_subtypeVal.mdifferentiable one_ne_zero))
+  -- extended arbitrarily off `S`
+  let v : ℂ → Sym ℂ n := fun z => if hz : z ∈ S then G ⟨z, hz⟩ else Sym.replicate n 0
+  have hvG (y : S') : v y = G y := by simp [v]
+  refine ⟨v, fun z hz => ?_, fun z hz w => by rw [hvG ⟨z, hz⟩, hGmem]⟩
+  refine (contMDiffAt_subtype_iff (U := S') (x := ⟨z, hz⟩)).1 ?_ |>.contMDiffWithinAt
+  rw [show (fun y : S' => v y) = G from funext hvG]
+  exact hG _
+
+end TauCeti

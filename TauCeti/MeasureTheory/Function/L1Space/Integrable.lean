@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -16,6 +18,7 @@ import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.FiniteProduct
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -27,9 +30,12 @@ function is not measurable by itself. The equivalence permits signed Jacobians i
 change of variables for arbitrary rough-form coefficients.
 
 An integrable function weights singletons summably by the norms of its values
-(`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), and a measure carrying an
+(`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), so the singleton masses of a finite
+measure are summable (`MeasureTheory.summable_measureReal_singleton`), and a measure carrying an
 integrable function whose norm is almost everywhere at least one is finite
-(`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`).
+(`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`); in particular, if `‖f‖ ^ ν` is
+integrable for a measure of infinite total mass, then `ν ≠ 0`
+(`MeasureTheory.ne_zero_of_integrable_norm_pow`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
 power (`MeasureTheory.MemLp.integrable_rpow`); against a finite measure, the `p`-th power of the
@@ -62,17 +68,26 @@ integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite mea
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
 
 The pointwise supremum of finitely many integrable lattice-valued functions is integrable
-(`MeasureTheory.integrable_finset_sup'`). A function nonzero at an atom of infinite mass is not
-integrable (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
+(`MeasureTheory.integrable_finset_sup'`), and so is the maximum of the coordinates of an
+integrable function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
+integrable `f` with values in a real inner product space, the integral of the maximum of finitely
+many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integral of `‖f x‖`
+(`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
+atom of infinite mass is not integrable
+(`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
 a set containing the support of an integrable function keeps it integrable
-(`MeasureTheory.Integrable.smul_of_support_subset`), and so does an operator-valued function
-bounded on a set outside which the integrable function vanishes
+(`MeasureTheory.Integrable.smul_of_support_subset`), as does a factor `h ∘ u` with `u` continuous
+into a compact set on which `h` is continuous
+(`MeasureTheory.Integrable.smul_comp_of_range_subset_isCompact`), and so does an operator-valued
+function bounded on a set outside which the integrable function vanishes
 (`MeasureTheory.Integrable.apply_of_norm_le`). Along an integrable function, the distance to a set
 containing `0`, such as a pointed cone, is integrable
 (`MeasureTheory.Integrable.infDist_of_zero_mem`). An `Lᵖ` function with `1 ≤ p` vanishing outside
 a set of finite measure is integrable (`MeasureTheory.MemLp.integrable_of_ae_notMem_eq_zero`), and
 so is a function vanishing outside a measurable set and dominated on it by a function integrable
-there (`MeasureTheory.integrable_of_forall_notMem_eq_zero_of_norm_le`).
+there (`MeasureTheory.integrable_of_forall_notMem_eq_zero_of_norm_le`). For a finite measure, a
+function approximated almost everywhere to within every `ε > 0` by integrable functions is
+integrable (`MeasureTheory.integrable_of_forall_exists_norm_sub_le`).
 Scalar multiplication by a finite product of multiplicative indicators, each constant on a
 null-measurable set and equal to `1` off it, preserves integrability
 (`MeasureTheory.Integrable.prod_mulIndicator_const_smul`). Against an almost everywhere
@@ -85,7 +100,10 @@ has finite lower integral, the real supremum is an integrable majorant
 (`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
 (`MeasureTheory.ae_norm_le_toReal_iSup_eNorm`).
 An integrable product with a multiplier bounded away from zero has an integrable
-unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
+unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). A weight fixing a nonzero
+vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is integrable
+when the orbit `x ↦ A x v` is a.e. strongly measurable
+(`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
@@ -187,6 +205,13 @@ theorem summable_measureReal_mul_norm_of_integrable {X E : Type*} [MeasurableSpa
     _ ≤ ∫ y, ‖f y‖ ∂ν :=
         setIntegral_le_integral hf.norm (Filter.Eventually.of_forall fun y ↦ norm_nonneg _)
 
+/-- The singleton masses of a finite measure on a type with measurable singletons are
+summable. -/
+theorem summable_measureReal_singleton {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {ν : Measure X} [IsFiniteMeasure ν] :
+    Summable fun x : X ↦ ν.real {x} := by
+  simpa using summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := ν)
+
 /-- An integrable function whose norm is almost everywhere at least one can only be carried by a
 finite measure. -/
 theorem Integrable.isFiniteMeasure_of_one_le_norm {X F : Type*} [MeasurableSpace X]
@@ -196,6 +221,15 @@ theorem Integrable.isFiniteMeasure_of_one_le_norm {X F : Type*} [MeasurableSpace
     hf.hasFiniteIntegral.mono_eNorm <| h_one.mono fun _ hx ↦ by
       rwa [eNorm_le_iff_norm_le, norm_one]
 
+/-- If `‖f‖ ^ ν` is integrable for a measure of infinite total mass, then `ν ≠ 0`: the constant
+function `1` is not integrable. -/
+theorem ne_zero_of_integrable_norm_pow {X F : Type*} [MeasurableSpace X] [Norm F] {f : X → F}
+    {μ : Measure X} (hμ : μ Set.univ = ∞) {ν : ℕ} (hν : Integrable (fun x ↦ ‖f x‖ ^ ν) μ) :
+    ν ≠ 0 := by
+  rintro rfl
+  have := (hν.isFiniteMeasure_of_one_le_norm (.of_forall fun _ ↦ by simp)).measure_univ_lt_top
+  exact this.ne hμ
+
 /-- The pointwise supremum over a nonempty finset of integrable functions with values in a normed
 lattice is integrable. -/
 theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddCommGroup β]
@@ -204,6 +238,27 @@ theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddC
     Integrable (fun x ↦ s.sup' hs fun i ↦ f i x) μ := by
   simpa only [← Finset.sup'_apply] using
     Finset.sup'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.sup h₂) hf
+
+/-- The maximum of the coordinates of an integrable function with values in `PiLp q` is
+integrable. -/
+theorem Integrable.sup'_eval_piLp {X ι β : Type*} [MeasurableSpace X] [Fintype ι] [Nonempty ι]
+    [NormedAddCommGroup β] [Lattice β] [HasSolidNorm β] [IsOrderedAddMonoid β] {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] {μ : Measure X} {f : X → PiLp q fun _ : ι ↦ β} (hf : Integrable f μ) :
+    Integrable (fun x ↦ Finset.univ.sup' Finset.univ_nonempty fun i ↦ f x i) μ :=
+  integrable_finset_sup' _ fun i _ ↦ hf.eval_piLp i
+
+open scoped RealInnerProductSpace in
+/-- For an integrable function `f` with values in a real inner product space, the integral of the
+maximum of `⟪w i, f x⟫` over a nonempty finset of vectors `w i` of norm at most one is at most the
+integral of `‖f x‖`. -/
+theorem integral_finset_sup'_inner_le_integral_norm {X E κ : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {μ : Measure X} {f : X → E}
+    (hf : Integrable f μ) {s : Finset κ} (hs : s.Nonempty) {w : κ → E}
+    (hw : ∀ i ∈ s, ‖w i‖ ≤ 1) :
+    ∫ x, s.sup' hs (fun i ↦ ⟪w i, f x⟫) ∂μ ≤ ∫ x, ‖f x‖ ∂μ :=
+  integral_mono (integrable_finset_sup' hs fun i _ ↦ hf.const_inner (w i)) hf.norm fun x ↦
+    Finset.sup'_le _ _ fun i hi ↦ (real_inner_le_norm (w i) (f x)).trans
+      (mul_le_of_le_one_left (norm_nonneg (f x)) (hw i hi))
 
 /-- A function that is nonzero at an atom of infinite mass is not integrable. -/
 theorem not_integrable_of_measure_singleton_eq_top {α E : Type*} [MeasurableSpace α]
@@ -279,6 +334,13 @@ theorem Integrable.eLpNorm_one_eq_ofReal_integral_norm {X E : Type*} {_ : Measur
     eLpNorm f 1 μ = ENNReal.ofReal (∫ x, ‖f x‖ ∂μ) := by
   rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
 
+/-- An integrable function has nonzero `L¹` seminorm exactly when the integral of its norm
+is positive. -/
+theorem Integrable.eLpNorm_one_ne_zero_iff {X E : Type*} {_ : MeasurableSpace X}
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Integrable f μ) :
+    eLpNorm f 1 μ ≠ 0 ↔ 0 < ∫ x, ‖f x‖ ∂μ := by
+  rw [hf.eLpNorm_one_eq_ofReal_integral_norm, ← pos_iff_ne_zero, ENNReal.ofReal_pos]
+
 /-- For a positive real order `p`, an `eLpNorm` bound between almost everywhere nonnegative
 real-valued functions with `v ∈ Lᵖ` yields the corresponding Bochner `p`-th moment inequality; no
 separate `MemLp` or measurability hypothesis on `u` is needed. -/
@@ -290,7 +352,8 @@ theorem integral_rpow_le_mul_integral_rpow_of_eLpNorm_le {X Y : Type*}
       ENNReal.ofReal c * eLpNorm v (ENNReal.ofReal p) ν) :
     ∫ x, u x ^ p ∂μ ≤ c ^ p * ∫ y, v y ^ p ∂ν := by
   have hu : MemLp u (ENNReal.ofReal p) μ :=
-    hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hp).ne').2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top))
   have hpow := ENNReal.rpow_le_rpow hle hp.le
   rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.ofReal_rpow_of_nonneg hc hp.le,
     hu.eLpNorm_rpow_eq_ofReal_integral hp hu_nn, hv.eLpNorm_rpow_eq_ofReal_integral hp hv_nn,
@@ -308,6 +371,18 @@ theorem Integrable.smul_of_support_subset {α 𝕜 E : Type*} [NormedRing 𝕜]
     Integrable (fun x ↦ g x • f x) μ :=
   (hf.norm.const_mul K).mono' (hg.smul hf.1)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
+
+/-- An integrable function times `h ∘ u`, where `u` is continuous with values in a compact set `s`
+and `h` is continuous on `s`, is integrable. -/
+theorem Integrable.smul_comp_of_range_subset_isCompact {α 𝕜 Y E : Type*} [NormedRing 𝕜]
+    [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace α]
+    [TopologicalSpace α] [OpensMeasurableSpace α] [TopologicalSpace Y] {μ : Measure α}
+    {g : α → 𝕜} (hg : Integrable g μ) {u : α → Y} (hu : Continuous u) {s : Set Y}
+    (hs : IsCompact s) (hus : ∀ x, u x ∈ s) {h : Y → E} (hh : ContinuousOn h s) :
+    Integrable (fun x ↦ g x • h (u x)) μ := by
+  obtain ⟨C, hC⟩ := hs.exists_bound_of_continuousOn hh
+  exact hg.smul_bdd C (hu.stronglyMeasurable_comp_of_range_subset_isCompact hs hus hh
+    ).aestronglyMeasurable (ae_of_all _ fun x ↦ hC _ (hus x))
 
 /-- For a countable family of a.e. strongly measurable functions whose norm supremum
 `⨆ i, ‖f i‖ₑ` has finite lower integral, the real supremum `(⨆ i, ‖f i‖ₑ).toReal` is
@@ -398,6 +473,24 @@ theorem integrable_of_forall_notMem_eq_zero_of_norm_le {α E : Type*} [Measurabl
     (hf0 : ∀ x ∉ s, f x = 0) (hfg : ∀ x ∈ s, ‖f x‖ ≤ g x) : Integrable f μ :=
   IntegrableOn.integrable_of_forall_notMem_eq_zero
     (hg.mono' hf (ae_restrict_of_forall_mem hs hfg)) hf0
+
+open Filter Topology in
+/-- For a finite measure, a function that is approximated almost everywhere to within every
+`ε > 0` by integrable functions is integrable. -/
+theorem integrable_of_forall_exists_norm_sub_le {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] {μ : Measure X} [IsFiniteMeasure μ] {f : X → E}
+    (h : ∀ ε > 0, ∃ g : X → E, Integrable g μ ∧ ∀ᵐ t ∂μ, ‖f t - g t‖ ≤ ε) : Integrable f μ := by
+  choose g hg hfg using fun k : ℕ ↦ h (1 / ((k : ℝ) + 1)) Nat.one_div_pos_of_nat
+  have hlim : ∀ᵐ t ∂μ, Tendsto (fun k ↦ g k t) atTop (𝓝 (f t)) := by
+    filter_upwards [ae_all_iff.2 hfg] with t ht
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) tendsto_one_div_add_atTop_nhds_zero_nat
+    rw [norm_sub_rev]
+    exact ht k
+  apply integrable_of_norm_sub_le
+    (aestronglyMeasurable_of_tendsto_ae atTop (fun k ↦ (hg k).aestronglyMeasurable) hlim)
+    (hg 0) (integrable_const (1 : ℝ))
+  simpa [norm_sub_rev] using hfg 0
 
 /-- If `f` is integrable for the measure `μ` weighted by `‖h‖ₑ`, then `f • h` is integrable for
 `μ`. -/
@@ -520,14 +613,28 @@ theorem integrable_norm_rpow_of_memLp_id_ofReal {E : Type*} [SeminormedAddCommGr
   simpa only [ENNReal.toReal_ofReal hp, id_eq, norm_norm] using
     (hν.of_le_eNorm hν.aestronglyMeasurable.norm (by simp)).integrable_norm_rpow'
 
-/-- For a positive real order `r`, an almost everywhere strongly measurable function lies in
-`Lʳ` exactly when the `r`-th power of its norm is integrable. -/
+/-- For a positive real order `r`, an almost everywhere strongly measurable function into a
+seminormed additive group lies in `Lʳ` exactly when the `r`-th power of its norm is integrable. -/
 theorem memLp_ofReal_iff_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedAddCommGroup F] {r : ℝ} (hr : 0 < r) {g : α → F}
+    {μ : Measure α} [SeminormedAddCommGroup F] {r : ℝ} (hr : 0 < r) {g : α → F}
     (hg : AEStronglyMeasurable g μ) :
     MemLp g (ENNReal.ofReal r) μ ↔ Integrable (fun x ↦ ‖g x‖ ^ r) μ := by
-  simpa only [ENNReal.toReal_ofReal hr.le] using
-    (integrable_norm_rpow_iff hg (ENNReal.ofReal_pos.mpr hr).ne' ENNReal.ofReal_ne_top).symm
+  have hn : MemLp (fun x ↦ ‖g x‖) (ENNReal.ofReal r) μ ↔
+      Integrable (fun x ↦ ‖g x‖ ^ r) μ := by
+    simpa only [ENNReal.toReal_ofReal hr.le, norm_norm] using
+      (integrable_norm_rpow_iff hg.norm (ENNReal.ofReal_pos.mpr hr).ne'
+        ENNReal.ofReal_ne_top).symm
+  exact ⟨fun h ↦ hn.1 (h.of_le_eNorm hg.norm (by simp)),
+    fun h ↦ (hn.2 h).of_le_eNorm hg (by simp)⟩
+
+/-- On a finite measure, an almost everywhere strongly measurable function into a seminormed
+additive group is integrable when the `r`-th power of its norm is integrable for some `r ≥ 1`. -/
+theorem integrable_of_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] [SeminormedAddCommGroup F] {r : ℝ} (hr : 1 ≤ r)
+    {g : α → F} (hg : AEStronglyMeasurable g μ) (h : Integrable (fun x ↦ ‖g x‖ ^ r) μ) :
+    Integrable g μ :=
+  ((memLp_ofReal_iff_integrable_norm_rpow (zero_lt_one.trans_le hr) hg).2 h).integrable
+    (by simpa using hr)
 
 /-- For a positive real order, `Lᵖ` membership of the identity on the real line is
 equivalent to integrability of the absolute power. -/
@@ -607,5 +714,21 @@ theorem integrable_pow_of_ae_abs_le {μ : Measure ℝ} [IsFiniteMeasure μ] {R :
     (hae : ∀ᵐ x ∂μ, |x| ≤ R) (n : ℕ) : Integrable (fun x : ℝ => x ^ n) μ :=
   integrable_pow_of_ae_norm_le (g := fun x : ℝ => x) aestronglyMeasurable_id
     (hae.mono fun x hx => (Real.norm_eq_abs x).trans_le hx) n
+
+/-- A weight fixing a nonzero vector under the integrated field of linear isometries is
+integrable if the vector's orbit is almost everywhere strongly measurable. -/
+theorem integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike 𝕜]
+    [MeasurableSpace S] [NormedAddCommGroup V] [NormedSpace ℝ V] [InnerProductSpace 𝕜 V]
+    (A : S → V →ₗᵢ[𝕜] V) {ν : Measure S} {k : S → 𝕜} {v : V} (hv₀ : v ≠ 0)
+    (hA : AEStronglyMeasurable (fun x ↦ A x v) ν) (hv : ∫ x, k x • A x v ∂ν = v) :
+    Integrable k ν := by
+  have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
+  have hnorm : (‖v‖ : 𝕜) ^ 2 ≠ 0 := by exact_mod_cast pow_ne_zero 2 (norm_ne_zero_iff.mpr hv₀)
+  have hk := (hA.inner hiv.aestronglyMeasurable).const_mul (((‖v‖ : 𝕜) ^ 2)⁻¹)
+  have hme : AEStronglyMeasurable k ν := hk.congr (.of_forall fun x ↦ by
+    simp [inner_smul_right, inner_self_eq_norm_sq_to_K, mul_left_comm, hnorm])
+  refine (integrable_norm_iff hme).mp ((integrable_mul_const_iff
+    (isUnit_iff_ne_zero.mpr (norm_ne_zero_iff.mpr hv₀)) (fun x ↦ ‖k x‖)).mp ?_)
+  simpa only [norm_smul, LinearIsometry.norm_map] using hiv.norm
 
 end TauCeti

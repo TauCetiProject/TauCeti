@@ -34,6 +34,8 @@ of `Γ`, and the classes fixed by `S` are those meeting `C`, one for each class 
 * `TauCeti.cyclicCorrespondent S χ`: Glauberman's cyclic correspondent of `χ`, an irreducible
   character of `C` when `S` is cyclic, of order coprime to `|Γ|`, and `χ` is `S`-invariant and
   irreducible.
+* `TauCeti.cyclicCorrespondentInv S β`: the inverse correspondence, the `S`-invariant irreducible
+  character of `Γ` whose correspondent is the irreducible character `β` of `C`.
 
 ## Main results
 
@@ -43,6 +45,7 @@ of `Γ`, and the classes fixed by `S` are those meeting `C`, one for each class 
   `β` of `C` with `ψ (a t) = ± β(t)` for one generator `a`.
 * `TauCeti.cyclicCorrespondent_bijOn`: `χ ↦ χ*` is a bijection from the `S`-invariant irreducible
   characters of `Γ` onto the irreducible characters of `C`.
+* `TauCeti.cyclicCorrespondentInv_bijOn`: the inverse is a bijection in the other direction.
 
 ## References
 
@@ -181,5 +184,43 @@ theorem cyclicCorrespondent_bijOn (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
   refine ⟨hmaps, hinj, (Set.eq_of_subset_of_ncard_le hmaps.image_subset ?_).symm.subset⟩
   rw [hinj.ncard_image, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq,
     natCard_invariantIrreducibleCharacters_eq_natCard_irreducibleCharacters_of_isCyclic hcop]
+
+variable (S) in
+/-- **The inverse of Glauberman's cyclic correspondence**, written `Λ^{cyc}` by Glauberman: the
+`S`-invariant irreducible character `χ` of `Γ` whose cyclic correspondent is `β`. When `S` is
+finite cyclic of order coprime to `|Γ|` and `β` is an irreducible character of
+`C = FixedPoints.subgroup S Γ`, over an algebraically closed field of characteristic zero, this
+character exists and is unique (`TauCeti.cyclicCorrespondentInv_bijOn`); otherwise the value is
+unspecified. -/
+noncomputable def cyclicCorrespondentInv (β : FixedPoints.subgroup S Γ → k) : Γ → k :=
+  Function.invFunOn (cyclicCorrespondent S) (invariantIrreducibleCharacters k S Γ) β
+
+/-- The inverse of the cyclic correspondence maps the irreducible characters of `C` bijectively
+onto the `S`-invariant irreducible characters of `Γ`. -/
+theorem cyclicCorrespondentInv_bijOn (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
+    Set.BijOn (cyclicCorrespondentInv (k := k) S)
+      (irreducibleCharacters k (FixedPoints.subgroup S Γ)) (invariantIrreducibleCharacters k S Γ) :=
+  (cyclicCorrespondent_bijOn hcop).symm (cyclicCorrespondent_bijOn hcop).invOn_invFunOn.symm
+
+/-- The inverse of the cyclic correspondence takes values in the `S`-invariant irreducible
+characters of `Γ`. -/
+theorem cyclicCorrespondentInv_mem_invariantIrreducibleCharacters
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {β : FixedPoints.subgroup S Γ → k}
+    (hβ : β ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
+    cyclicCorrespondentInv S β ∈ invariantIrreducibleCharacters k S Γ :=
+  (cyclicCorrespondentInv_bijOn hcop).mapsTo hβ
+
+/-- The cyclic correspondent of `cyclicCorrespondentInv S β` is `β`. -/
+theorem cyclicCorrespondent_cyclicCorrespondentInv (hcop : (Nat.card Γ).Coprime (Nat.card S))
+    {β : FixedPoints.subgroup S Γ → k}
+    (hβ : β ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
+    cyclicCorrespondent S (cyclicCorrespondentInv S β) = β :=
+  (cyclicCorrespondent_bijOn hcop).invOn_invFunOn.2 hβ
+
+/-- An `S`-invariant irreducible character is recovered from its cyclic correspondent. -/
+theorem cyclicCorrespondentInv_cyclicCorrespondent (hcop : (Nat.card Γ).Coprime (Nat.card S))
+    (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
+    cyclicCorrespondentInv S (cyclicCorrespondent S χ) = χ :=
+  (cyclicCorrespondent_bijOn hcop).invOn_invFunOn.1 hχ
 
 end TauCeti

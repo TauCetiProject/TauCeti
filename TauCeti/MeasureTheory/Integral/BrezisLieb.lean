@@ -116,9 +116,11 @@ theorem tendsto_integral_abs_norm_rpow_sub_sub {p : ℝ} (hp : 0 < p) {f : ℕ �
     (hlim : ∀ᵐ x ∂ν, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
     Tendsto (fun n ↦ ∫ x, |‖f n x‖ ^ p - ‖f n x - g x‖ ^ p - ‖g x‖ ^ p| ∂ν) atTop (𝓝 0) := by
   set q := ENNReal.ofReal p
-  have hfL (n : ℕ) : MemLp (f n) q ν := (hbdd n).trans_lt hC.lt_top
+  have hq0 : q ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
+  have hfL (n : ℕ) : MemLp (f n) q ν :=
+    (memLp_iff_eLpNorm_of_ne_zero hq0).2 ((hbdd n).trans_lt hC.lt_top)
   have hf (n : ℕ) : AEStronglyMeasurable (f n) ν := (hfL n).aestronglyMeasurable
-  have hgL : MemLp g q ν := memLp_of_ae_tendsto_of_eLpNorm_le hC (.of_forall hbdd) hf hlim
+  have hgL : MemLp g q ν := memLp_of_ae_tendsto_of_eLpNorm_le hq0 hC (.of_forall hbdd) hf hlim
   have hfgi (n : ℕ) : Integrable (fun x ↦ ‖f n x - g x‖ ^ p) ν :=
     (memLp_ofReal_iff_integrable_norm_rpow hp ((hf n).sub hgL.aestronglyMeasurable)).1
       ((hfL n).sub hgL)
@@ -165,8 +167,10 @@ theorem tendsto_integral_norm_rpow_sub_integral_norm_sub_rpow {p : ℝ} (hp : 0 
     (hlim : ∀ᵐ x ∂ν, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
     Tendsto (fun n ↦ ∫ x, ‖f n x‖ ^ p ∂ν - ∫ x, ‖f n x - g x‖ ^ p ∂ν) atTop
       (𝓝 (∫ x, ‖g x‖ ^ p ∂ν)) := by
-  have hfL (n : ℕ) : MemLp (f n) (ENNReal.ofReal p) ν := (hbdd n).trans_lt hC.lt_top
-  have hgL : MemLp g (ENNReal.ofReal p) ν := memLp_of_ae_tendsto_of_eLpNorm_le hC
+  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
+  have hfL (n : ℕ) : MemLp (f n) (ENNReal.ofReal p) ν :=
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((hbdd n).trans_lt hC.lt_top)
+  have hgL : MemLp g (ENNReal.ofReal p) ν := memLp_of_ae_tendsto_of_eLpNorm_le hp0 hC
     (.of_forall hbdd) (fun n ↦ (hfL n).aestronglyMeasurable) hlim
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun n ↦ norm_nonneg _) (fun n ↦ ?_)

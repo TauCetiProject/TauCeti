@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.OnePair
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
 
 /-!
@@ -45,6 +46,10 @@ This file defines `Complex.struveH`, `Complex.struveL` and `Complex.lommelKernel
   `Re ν > −1` and for `ν ∈ {−3/2, −5/2, …}`, and no finite limit for the other `ν` with
   `Re ν ≤ −1`), while `𝐇₋₁(0) = 2/π` (`Complex.struveH_neg_one_zero_right`), and the same for
   `𝐋_ν`;
+* `Complex.cpow_neg_mul_struveH`, `Complex.cpow_neg_mul_struveL`: entire expressions for the
+  products `z^{−ν} 𝐇_ν(z)` and `z^{−ν} 𝐋_ν(z)`, including at zero, and
+  `Complex.cpow_neg_mul_struveH_add_one`, `Complex.cpow_neg_mul_struveL_add_one`: the same for
+  `z^{−ν} 𝐇_{ν+1}(z)` and `z^{−ν} 𝐋_{ν+1}(z)`;
 * the rotation `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` where `ph(iz) = ph z + π/2`
   (`Complex.struveL_eq_mul_struveH_I_mul`), and the reality of
   `𝐇_ν(x)` and `𝐋_ν(x)` for real `ν` and `x ≥ 0`;
@@ -57,7 +62,9 @@ This file defines `Complex.struveH`, `Complex.struveL` and `Complex.lommelKernel
 * Struve's equation and the modified Struve equation (DLMF §11.2(ii)) on the slit plane
   (`Complex.struveH_ode`, `Complex.struveL_ode`).
 * the Lommel kernel `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)` shared with the Lommel functions:
-  its holomorphy, derivatives and inhomogeneous Bessel equation (`Complex.lommelKernel_ode`).
+  its holomorphy, also jointly in its parameters and argument
+  (`Complex.analyticAt_uncurry_lommelKernel`), derivatives and inhomogeneous Bessel equation
+  (`Complex.lommelKernel_ode`).
 
 The derivative formulas come from the Lommel kernel
 `L_{a,b}(z) = (z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)` (`Complex.lommelKernel`), which is `𝐇_ν`
@@ -69,7 +76,7 @@ splits off the forcing term (`Complex.lommelKernel_sub_one_sub_one`), by the shi
 parameters (`Complex.regularizedHGFun_one_left_eq_inv_prod_add_mul`). Together they give the
 inhomogeneous Bessel equation of the kernel (`Complex.lommelKernel_ode`), as Bessel's equation
 follows from DLMF 10.6.2; the same kernel at general `a`, `b` gives the Lommel functions of
-`TauCeti.Analysis.SpecialFunctions.Struve.Lommel`.
+`TauCeti.Analysis.SpecialFunctions.Struve.Lommel.Basic`.
 
 ## References
 
@@ -145,6 +152,19 @@ theorem analyticAt_lommelKernel (σ a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) 
   have hp : AnalyticAt ℂ (fun w : ℂ => (w / 2) ^ (a + b)) z := by
     fun_prop (disch := exact TauCeti.div_ofReal_mem_slitPlane hz two_pos)
   exact hp.mul hF
+
+/-- The Lommel kernel `L_{a,b}(z)` is jointly analytic in its parameters `a`, `b` and its
+argument `z`, for `z` in the slit plane. -/
+theorem analyticAt_uncurry_lommelKernel (σ : ℂ) {p : ℂ × ℂ × ℂ} (hp : p.2.2 ∈ slitPlane) :
+    AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => lommelKernel σ q.1 q.2.1 q.2.2) p := by
+  have h2 : p.2.2 / 2 ∈ slitPlane := by simpa using TauCeti.div_ofReal_mem_slitPlane hp two_pos
+  have ha : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.1) p := analyticAt_fst
+  have hb : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.2.1) p := analyticAt_fst.comp analyticAt_snd
+  have hz : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.2.2) p := analyticAt_snd.comp analyticAt_snd
+  simp only [lommelKernel_def]
+  exact (hz.div_const.cpow (ha.add hb) h2).mul
+    ((ha.add analyticAt_const).regularizedHGFun_one_pair (hb.add analyticAt_const)
+      (analyticAt_const.mul (hz.div_const.pow 2)))
 
 /-- The derivative of the Lommel kernel lowers `a`: on the slit plane,
 `L_{a,b}′(z) = ((b − a)/z) L_{a,b}(z) + L_{a−1,b}(z)`. -/
@@ -442,6 +462,54 @@ theorem struveL_div_cpow (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     struveL ν z / (z / 2) ^ (ν + 1) = regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) := by
   rw [struveL_eq_struveAux, struveAux_div_cpow _ ν hz, one_mul]
 
+/-- The branch powers in `z^{−ν} w_{ν+δ−1}(z)` cancel, including at zero when `δ ≠ 0`. -/
+private theorem cpow_neg_mul_struveAux (σ ν δ z : ℂ) (h : z ≠ 0 ∨ δ ≠ 0) :
+    z ^ (-ν) * struveAux σ (ν + δ - 1) z =
+      z ^ δ / 2 ^ (ν + δ) * (𝐅 (ν + δ - 1)) (σ * (z / 2) ^ 2) := by
+  rw [struveAux, sub_add_cancel, ← mul_assoc]
+  congr 1
+  simpa only [ofReal_ofNat] using cpow_neg_mul_div_ofReal_cpow_add ν δ z zero_le_two h
+
+/-- `z^{−ν} w_ν(z)` as an entire function: the case `δ = 1` of `cpow_neg_mul_struveAux`. -/
+private theorem cpow_neg_mul_struveAux_self (σ ν z : ℂ) :
+    z ^ (-ν) * struveAux σ ν z = z / 2 ^ (ν + 1) * (𝐅 ν) (σ * (z / 2) ^ 2) := by
+  simpa only [add_sub_cancel_right, cpow_one] using
+    cpow_neg_mul_struveAux σ ν 1 z (Or.inr one_ne_zero)
+
+/-- `z^{−ν} w_{ν+1}(z)` as an entire function: the case `δ = 2` of `cpow_neg_mul_struveAux`. -/
+private theorem cpow_neg_mul_struveAux_add_one (σ ν z : ℂ) :
+    z ^ (-ν) * struveAux σ (ν + 1) z =
+      z ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 5 / 2} (σ * (z / 2) ^ 2) := by
+  have h1 : ν + 2 - 1 = ν + 1 := by ring
+  have h2 : ν + 1 + 3 / 2 = ν + 5 / 2 := by ring
+  simpa only [h1, h2, cpow_two] using cpow_neg_mul_struveAux σ ν 2 z (Or.inr two_ne_zero)
+
+/-- The branch powers in `z^{−ν} 𝐇_ν(z)` cancel, including at zero, giving an entire function. -/
+theorem cpow_neg_mul_struveH (ν z : ℂ) :
+    z ^ (-ν) * struveH ν z = z / 2 ^ (ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) := by
+  rw [struveH_eq_struveAux, cpow_neg_mul_struveAux_self, neg_one_mul]
+
+/-- The branch powers in `z^{−ν} 𝐋_ν(z)` cancel, including at zero, giving an entire function. -/
+theorem cpow_neg_mul_struveL (ν z : ℂ) :
+    z ^ (-ν) * struveL ν z = z / 2 ^ (ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) := by
+  rw [struveL_eq_struveAux, cpow_neg_mul_struveAux_self, one_mul]
+
+/-- The branch powers in `z^{−ν} 𝐇_{ν+1}(z)` cancel, including at zero, giving an entire
+function. -/
+theorem cpow_neg_mul_struveH_add_one (ν z : ℂ) :
+    z ^ (-ν) * struveH (ν + 1) z = z ^ 2 / 2 ^ (ν + 2) *
+      regularizedHGFun {1} {3 / 2, ν + 5 / 2} (-(z / 2) ^ 2) := by
+  rw [struveH_eq_struveAux, cpow_neg_mul_struveAux_add_one, neg_one_mul]
+
+/-- The branch powers in `z^{−ν} 𝐋_{ν+1}(z)` cancel, including at zero, giving an entire
+function. -/
+theorem cpow_neg_mul_struveL_add_one (ν z : ℂ) :
+    z ^ (-ν) * struveL (ν + 1) z = z ^ 2 / 2 ^ (ν + 2) *
+      regularizedHGFun {1} {3 / 2, ν + 5 / 2} ((z / 2) ^ 2) := by
+  rw [struveL_eq_struveAux, cpow_neg_mul_struveAux_add_one, one_mul]
+
 /-- The ratio `𝐇_ν(z) / (z/2)^{ν+1}` tends to `(Γ(3/2) Γ(ν + 3/2))⁻¹` as `z → 0`, the leading
 coefficient of the series. When `ν + 3/2` is not a pole of `Γ` this limit is nonzero, so that
 `𝐇_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`; at the poles it is `0`. -/
@@ -481,10 +549,8 @@ theorem struveL_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveL ν 0 = 0 :=
 private theorem regularizedHGFun_three_halves_one_half_zero :
     regularizedHGFun {1} {3 / 2, 1 / 2} 0 = 2 / π := by
   have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
-  have h32 : Gamma (3 / 2) = √π / 2 := by
-    convert Gamma_natCast_add_one_add_half 0 using 2 <;> norm_num
   have hΓ : Gamma (3 / 2) * Gamma (1 / 2) = π / 2 := by
-    rw [h32, Gamma_one_half_eq_sqrt, ← hπ]
+    rw [Gamma_three_halves, Gamma_one_half_eq_sqrt, ← hπ]
     ring
   norm_num [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair, ← mul_inv, hΓ, inv_div]
 

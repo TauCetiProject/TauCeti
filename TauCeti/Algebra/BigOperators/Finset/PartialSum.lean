@@ -40,6 +40,8 @@ This file contains basic facts about finite partial sums.
   over the first indices, and prefix sums of a reversed tuple are suffix sums.
 * `TauCeti.prefixSum_comp_rev_eq_sum_sub`: a reversed prefix sum is the total minus the
   complementary prefix sum.
+* `TauCeti.prefixSum_neg_comp_rev`: a prefix sum of the reversed, negated tuple is the
+  complementary prefix sum minus the total.
 * `TauCeti.prefixSum_sub_neg_comp_rev`: the complementary prefix sum of the reversed,
   negated tuple is the original prefix sum minus the total sum.
 * `TauCeti.prod_filter_val_lt_eq_prod_range`, `TauCeti.sum_filter_val_lt_eq_sum_range`: the
@@ -62,6 +64,8 @@ This file contains basic facts about finite partial sums.
   prefix sums.
 * `Antitone.sum_le_prefixSum`: the sum of an antitone tuple over a set of indices is at most its
   prefix sum of the same length.
+* `Antitone.sum_le_add_prefixSum`: for an antitone tuple, the sum over a set that contains `i` is
+  at most the coordinate `i` plus the prefix sum of length one less than the size of the set.
 * `TauCeti.eq_zero_of_forall_sum_Iic_eq_zero`: a function on a locally finite order whose sums
   over all lower intervals `Iic k` vanish is zero.
 * `TauCeti.sum_range_ite_sum_le_le`: stopping a sum of nonnegative terms before its partial sums
@@ -217,6 +221,13 @@ theorem prefixSum_sub_neg_comp_rev {G : Type*} [AddCommGroup G] (k : ℕ) (x : F
       sum_filter_add_sum_filter_not univ (fun i : Fin n ↦ i.val < min k n) x
   rw [← prefixSum_min k x, ← hsplit, sub_add_cancel_left]
 
+/-- The prefix sum of length `k` of a reversed, negated tuple is the prefix sum of length `n - k` of
+the original tuple minus its total sum. -/
+theorem prefixSum_neg_comp_rev {G : Type*} [AddCommGroup G] (k : ℕ) (x : Fin n → G) :
+    prefixSum k (fun i ↦ -x i.rev) = prefixSum (n - k) x - ∑ i, x i := by
+  have h := prefixSum_sub_neg_comp_rev (n - k) x
+  rwa [Nat.sub_sub_eq_min, min_comm n k, prefixSum_min] at h
+
 /-- The prefix sum of a reversed tuple is the total sum minus the complementary prefix sum. -/
 theorem prefixSum_comp_rev_eq_sum_sub {G : Type*} [AddCommGroup G] (k : ℕ) (x : Fin n → G) :
     prefixSum k (fun i ↦ x i.rev) = ∑ i, x i - prefixSum (n - k) x := by
@@ -371,6 +382,14 @@ theorem _root_.Antitone.sum_le_prefixSum [Preorder M] [IsOrderedAddMonoid M] {f 
         simp only [RelEmbedding.coe_toEmbedding, e]
     _ ≤ ∑ j : Fin #s, f (Fin.castLE hk j) := sum_le_sum fun j _ ↦ hf (hle j)
     _ = prefixSum #s f := (prefixSum_eq_sum_castLE hk f).symm
+
+/-- For an antitone tuple, the sum over a set `s` that contains `i` is at most the coordinate `i`
+plus the prefix sum of length `#s - 1`. -/
+theorem _root_.Antitone.sum_le_add_prefixSum [Preorder M] [IsOrderedAddMonoid M] {u : Fin n → M}
+    (hu : Antitone u) {s : Finset (Fin n)} {i : Fin n} (hi : i ∈ s) :
+    ∑ l ∈ s, u l ≤ u i + prefixSum (#s - 1) u := by
+  rw [← add_sum_erase s u hi, ← card_erase_of_mem hi]
+  exact add_le_add le_rfl (hu.sum_le_prefixSum _)
 
 /-- Prefix sums of length `k` only see the coordinates below `k`. -/
 theorem prefixSum_congr {k : ℕ} {x y : Fin n → M} (h : ∀ i : Fin n, (i : ℕ) < k → x i = y i) :

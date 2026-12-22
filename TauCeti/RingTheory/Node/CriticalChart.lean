@@ -106,10 +106,10 @@ theorem exists_etale_nodeAlgebra_hom_of_critical {A W : Type u} [CommRing A] [Co
   have : IsScalarTower A A' T := .of_algebraMap_eq fun x ↦ by
     rw [IsScalarTower.algebraMap_apply A W' T, IsScalarTower.algebraMap_apply A A' W',
       IsScalarTower.algebraMap_apply A' W' T]
-  let Q := RingHom.ker ψ
+  let Q := RingHom.ker (ψ : T →+* K)
   have hQ : P' = Q.comap (algebraMap W' T) := by
     ext x
-    simp only [Q, Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes,
+    simp only [Q, Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, AlgHom.commutes,
       IsScalarTower.algebraMap_apply W' P'.ResidueField K, map_eq_zero,
       Ideal.algebraMap_residueField_eq_zero]
   have hPQ : P = Q.comap (algebraMap W T) := by

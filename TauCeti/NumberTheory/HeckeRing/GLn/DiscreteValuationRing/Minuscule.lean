@@ -12,8 +12,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
 import Mathlib.Data.Fintype.Fin
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -55,6 +57,8 @@ orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `k�
   stabilizer of `S_j` in `GL_n(k)`.
 * `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: scaling the inverse
   of an element of `K η_j K` by `ϖ` yields an integral matrix.
+* `HeckeRing.GLn.transposeMulEquiv_minusculeDiag`: transposition fixes `η_j`;
+  `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`: transposition preserves `K η_j K`.
 * `HeckeRing.GLn.doubleCoset_minusculeDiag_eq`: `K η_j K` does not depend on the choice of the
   uniformizer.
 * `HeckeRing.GLn.degree_minusculeCoset`: for `j ≤ n`, `K η_j K` is the union of `[n, j]_q` left
@@ -75,7 +79,8 @@ grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anth
 `Lib/Weil/Unramified/HeckeGL.lean`, declarations `New.basicDoubleCoset_eq`,
 `New.heckeGL_eq_sum` and `New.mul_inv_mem_localIntGL_iff`. There the cosets are indexed by the
 kernel of the reduction of a representative; here the count is obtained as the index of a
-stabilizer.
+stabilizer. `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff` is adapted from
+`New.transposeGL_mem_basicDoubleCoset` in the same file.
 -/
 
 public section
@@ -95,12 +100,13 @@ variable {K : Type*} [Field K]
 and `1` in the others. For a uniformizer `π` its double coset is that of the split-place Hecke
 operator `T^{(j)}`. For `j ≥ n` it is the scalar matrix `π`. -/
 def minusculeDiag (π : Kˣ) (n j : ℕ) : GL (Fin n) K :=
-  diagGL fun i ↦ if (i : ℕ) < j then π else 1
+  GeneralLinearGroup.diagonal fun i ↦ if (i : ℕ) < j then π else 1
 
 /-- The defining equation of `minusculeDiag`, for modules that import it: the definition is not
 exposed. -/
 theorem minusculeDiag_def (π : Kˣ) (n j : ℕ) :
-    minusculeDiag π n j = diagGL fun i : Fin n ↦ if (i : ℕ) < j then π else 1 :=
+    minusculeDiag π n j = GeneralLinearGroup.diagonal fun i : Fin n ↦ if (i : ℕ) <
+        j then π else 1 :=
   (rfl)
 
 /-- The entries of `diag(π^{(i)}, 1^{(n - i)})⁻¹ M diag(π'^{(j)}, 1^{(n - j)})`: the rows `a < i`
@@ -113,8 +119,10 @@ theorem coe_minusculeDiag_inv_mul_mul_apply (π π' : Kˣ) {n : ℕ} (i j : ℕ)
         Matrix (Fin n) (Fin n) K) a b =
       ((if (a : ℕ) < i then π else 1 : Kˣ)⁻¹ : K) * (M : Matrix (Fin n) (Fin n) K) a b *
         ((if (b : ℕ) < j then π' else 1 : Kˣ) : K) := by
-  rw [minusculeDiag, minusculeDiag, ← map_inv, Units.val_mul, Units.val_mul, diagGL_coe,
-    diagGL_coe, mul_diagonal, diagonal_mul, Pi.inv_apply, Units.val_inv_eq_inv_val]
+  rw [minusculeDiag, minusculeDiag, ← map_inv, Units.val_mul, Units.val_mul,
+      GeneralLinearGroup.coe_diagonal_apply,
+    GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, Pi.inv_apply,
+        Units.val_inv_eq_inv_val]
 
 /-- `diag(π^{(j)}, 1^{(n - j)})` is multiplicative in `π`. -/
 theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
@@ -142,7 +150,8 @@ theorem inverseTranspose_minusculeDiag (π : Kˣ) (n j : ℕ) :
 @[simp]
 theorem det_minusculeDiag (π : Kˣ) {n j : ℕ} (hj : j ≤ n) :
     ((minusculeDiag π n j : GL (Fin n) K) : Matrix (Fin n) (Fin n) K).det = (π : K) ^ j := by
-  simp only [minusculeDiag_def, diagGL_coe, det_diagonal, apply_ite Units.val, Units.val_one]
+  simp only [minusculeDiag_def, GeneralLinearGroup.coe_diagonal_apply, det_diagonal,
+      apply_ite Units.val, Units.val_one]
   simp [Finset.prod_ite, Fin.card_filter_val_lt, hj]
 
 /-- The scalar matrix `π` is `η_j` for every `j ≥ n`. -/
@@ -165,7 +174,7 @@ theorem minusculeDiag_min (π : Kˣ) (n j : ℕ) :
 /-- `η_0` is the identity. -/
 @[simp]
 theorem minusculeDiag_zero (π : Kˣ) (n : ℕ) : minusculeDiag π n 0 = 1 := by
-  rw [minusculeDiag, ← map_one (diagGL (k := K) (ι := Fin n))]
+  rw [minusculeDiag, ← map_one (GeneralLinearGroup.diagonal (R := K) (n := Fin n))]
   simp
 
 end Minuscule
@@ -212,7 +221,8 @@ theorem det_minusculeDiagLift (ϖ : R) {n j : ℕ} (hj : j ≤ n) :
 theorem map_minusculeDiagLift (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
     (minusculeDiagLift ϖ n j).map (algebraMap R K) =
       (minusculeDiag π n j : Matrix (Fin n) (Fin n) K) := by
-  rw [minusculeDiagLift_def, minusculeDiag_def, diagGL_coe, diagonal_map (map_zero _)]
+  rw [minusculeDiagLift_def, minusculeDiag_def, GeneralLinearGroup.coe_diagonal_apply,
+      diagonal_map (map_zero _)]
   congr 1
   funext i
   split_ifs <;> simp [hπ]
@@ -243,6 +253,33 @@ theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMa
 
 end IntegralLift
 
+section Transpose
+
+variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {n : ℕ}
+
+/-- **Transposition fixes `η_j`**, a diagonal matrix. -/
+@[simp]
+theorem transposeMulEquiv_minusculeDiag (π : Kˣ) (n j : ℕ) :
+    (GeneralLinearGroup.transposeMulEquiv (Fin n) (minusculeDiag π n j)).unop =
+      minusculeDiag π n j :=
+  Units.ext (by simp [minusculeDiag_def])
+
+/-- **Transposition preserves `K₀ η_j K₀`.** -/
+theorem transpose_mem_doubleCoset_minusculeDiag_iff (π : Kˣ) (j : ℕ) (g : GL (Fin n) K) :
+    (GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop ∈
+        DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+          (integralGL R K (Fin n)) ↔
+      g ∈ DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+        (integralGL R K (Fin n)) := by
+  -- `gᵀ = θ(g⁻¹)` for the inverse transpose `θ`, which sends `η_j⁻¹` to `η_j`
+  have hη : minusculeDiag π n j = GeneralLinearGroup.inverseTranspose (minusculeDiag π n j)⁻¹ := by
+    rw [map_inv, inverseTranspose_minusculeDiag, inv_inv]
+  conv_lhs => rw [hη]
+  rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
+    inverseTranspose_mem_doubleCoset_integralGL_iff, DoubleCoset.inv_mem_doubleCoset_inv_iff]
+
+end Transpose
+
 section Cosets
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
@@ -270,25 +307,9 @@ theorem map_mem_conjAct_minusculeDiag_iff (hϖ : Irreducible ϖ) (hπ : algebraM
       hϖ.maximalIdeal_eq]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)
   · intro h
-    -- every entry of `η_j⁻¹ γ η_j` lies in `R`
-    have hent (a b : Fin n) : ∃ r : R, algebraMap R K r =
-        ((((minusculeDiag π n j)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
-          minusculeDiag π n j : GL (Fin n) K)) : Matrix (Fin n) (Fin n) K) a b := by
-      rw [coe_minusculeDiag_inv_mul_mul_apply, GeneralLinearGroup.val_map_apply, map_apply]
-      by_cases ha : (a : ℕ) < j <;> by_cases hb : (b : ℕ) < j
-      · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b, by simp only [ha, hb, ite_true]; field_simp⟩
-      · obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp
-          (hϖ.maximalIdeal_eq ▸ h a b ha (by omega))
-        refine ⟨x, ?_⟩
-        simp only [ha, hb, ite_true, ite_false, Units.val_one, mul_one]
-        rw [← hx, map_mul, hπ]
-        field_simp
-      · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b * ϖ, by simp [ha, hb, hπ]⟩
-      · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b, by simp [ha, hb]⟩
-    choose A hA using hent
-    exact inv_mul_map_mul_mem_integralGL_of_map_eq
-      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
-      (A := Matrix.of A) (by ext a b; exact hA a b)
+    rw [minusculeDiag]
+    exact diagGL_inv_mul_map_mul_mem_integralGL hϖ hπ (fun a : Fin n ↦ (a : ℕ) < j)
+      fun a b ha hb ↦ h a b ha (not_lt.mp hb)
 
 /-- `GL_n(R) ∩ η_j GL_n(R) η_j⁻¹` is the preimage of the stabilizer of `S_j` under reduction
 `GL_n(R) → GL_n(k)`: an entry reduces to zero exactly when it lies in the maximal ideal. -/
@@ -341,7 +362,8 @@ theorem doubleCoset_minusculeDiag_eq {ϖ' : R} {π' : Kˣ} (hϖ : Irreducible ϖ
   -- the integral diagonal `diag(u^{(j)}, 1^{(n - j)})` carries `η_j` to the diagonal of `π'`
   set t : Fin n → Rˣ := fun i ↦ if (i : ℕ) < j then u else 1
   have hmul : minusculeDiag π' n j =
-      minusculeDiag π n j * GeneralLinearGroup.map (algebraMap R K) (diagGL t) := by
+      minusculeDiag π n j * GeneralLinearGroup.map (algebraMap R K)
+          (GeneralLinearGroup.diagonal t) := by
     rw [minusculeDiag_def, minusculeDiag_def, TauCeti.map_diagGL, ← map_mul]
     congr 1
     funext i
@@ -349,7 +371,7 @@ theorem doubleCoset_minusculeDiag_eq {ϖ' : R} {π' : Kˣ} (hϖ : Irreducible ϖ
     by_cases hi : (i : ℕ) < j <;>
       simp [t, hi, ← hπ, ← hπ', ← hu]
   refine DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.2
-    ⟨1, one_mem _, _, ⟨diagGL t, rfl⟩, ?_⟩)
+    ⟨1, one_mem _, _, ⟨GeneralLinearGroup.diagonal t, rfl⟩, ?_⟩)
   rw [one_mul, hmul]
 
 variable (R) in

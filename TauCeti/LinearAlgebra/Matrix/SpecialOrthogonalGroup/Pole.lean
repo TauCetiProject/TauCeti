@@ -49,8 +49,8 @@ Every stabilizer of a pole contains a nonidentity rotation, so `mⱼ ≥ 2` and 
 `s = 2` the equation forces `m₁ = m₂ = |K|`, so all of `K` fixes every pole: this is the case of a
 group of rotations about a single axis. When `s = 3`, ordering the stabilizer orders as
 `m₁ ≤ m₂ ≤ m₃`, the equation reads `1/m₁ + 1/m₂ + 1/m₃ = 1 + 2/|K| > 1`, whose solutions are
-classified in Mathlib (`ADEInequality.classification`). Since every `mⱼ ≥ 2`, the triple is
-`(2, 2, n)`, `(2, 3, 3)`, `(2, 3, 4)` or `(2, 3, 5)`, and the equation then fixes
+classified in Mathlib (`Rat.one_lt_one_div_add_one_div_add_one_div_iff`). Since every `mⱼ ≥ 2`, the
+triple is `(2, 2, n)`, `(2, 3, 3)`, `(2, 3, 4)` or `(2, 3, 5)`, and the equation then fixes
 `|K| = 2n, 12, 24, 60`: these are the orders of the dihedral, tetrahedral, octahedral and
 icosahedral rotation groups. In particular a finite group of rotations with three orbits of poles
 has even order, so a finite group of rotations of odd order fixes each of its poles. This is the
@@ -422,18 +422,11 @@ private theorem eq_of_inv_add_inv_add_inv_eq_one_add_two_div {a b c N : ℕ} (ha
   -- The equation says `1/a + 1/b + 1/c > 1`, and Mathlib's classification of the solutions of
   -- this inequality bounds `a`, then `b`, then `c`.
   have hbound : a < 3 ∧ (a = 2 → b < 4) ∧ (a = 2 → b = 3 → c < 6) := by
-    lift a to ℕ+ using by omega
-    lift b to ℕ+ using by omega
-    lift c to ℕ+ using by omega
-    have H : 1 < ADEInequality.sumInv {a, b, c} := by
-      rw [ADEInequality.sumInv_pqr, h, lt_add_iff_pos_right]
+    have H : (1 : ℚ) < 1 / a + 1 / b + 1 / c := by
+      rw [one_div, one_div, one_div, h, lt_add_iff_pos_right]
       positivity
-    refine ⟨mod_cast ADEInequality.lt_three (mod_cast hab) (mod_cast hbc) H, fun ha ↦ ?_,
-      fun ha hb ↦ ?_⟩
-    · rw [show a = 2 from PNat.coe_injective ha] at H
-      exact mod_cast ADEInequality.lt_four (mod_cast hbc) H
-    · rw [show a = 2 from PNat.coe_injective ha, show b = 3 from PNat.coe_injective hb] at H
-      exact mod_cast ADEInequality.lt_six H
+    have := (Rat.one_lt_one_div_add_one_div_add_one_div_iff a b c (by omega) hab hbc).1 H
+    omega
   obtain rfl : a = 2 := by omega
   have hN' : (N : ℚ) ≠ 0 := by positivity
   -- In each remaining case the equation is linear in `N`.

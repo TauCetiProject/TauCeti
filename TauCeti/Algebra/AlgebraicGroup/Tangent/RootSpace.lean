@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
@@ -44,12 +45,18 @@ which `Φ` is read off.
 
 ## Main results
 
+* `BialgHom.adjointWeightSpace_eq_cocharacterWeightSpace`: for a cocharacter, the adjoint
+  weight spaces are the integer weight spaces of the adjoint comodule.
 * `Derivation.isInternal_adjointWeightSpace`: **the Lie algebra of `G` is the internal
   direct sum of its weight submodules.**
 * `Derivation.adjointWeightSpace_mapDomainBialgHom_comp`: restricting along `D(N) → D(M)` for
   `q : M →* N`, the `n`-weight space is the sum of the `m`-weight spaces with `q m = n`.
 * `Derivation.sup_iSup_adjointWeightSpace_eq_top`: the trivial weight submodule together
   with the submodules indexed by `nontrivialAdjointWeights π` exhaust the Lie algebra.
+* `Derivation.iSup_adjointWeightSpace_eq_top_iff`: a sum of weight submodules over a predicate is
+  the whole Lie algebra exactly when the weight submodules off the predicate vanish.
+* `Derivation.nontrivialAdjointWeights_eq_empty_iff`: there are no nontrivial adjoint weights
+  exactly when the trivial weight submodule is the whole Lie algebra.
 * `Derivation.iSup_adjointWeightSpace_eq_sup_iSup`: when the nontrivial weights are in the range
   of `f`, a sum of weight submodules over a predicate is a sum over the trivial weight and `f`.
 * `Derivation.finite_nontrivialAdjointWeights`: **the set of nontrivial adjoint weights is
@@ -123,6 +130,15 @@ theorem adjointWeightSpace_eq_weightSpace (π : H →ₐc[R] MonoidAlgebra R M) 
       DiagonalizableGroup.weightSpace (Module.Dual R (Bialgebra.CotangentSpace R H))
         π.toCoalgHom α :=
   (rfl)
+
+/-- For a cocharacter, the adjoint weight space of the character `t ↦ tᵐ` is the weight-`m`
+space of the adjoint comodule. -/
+theorem _root_.BialgHom.adjointWeightSpace_eq_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R) (m : ℤ) :
+    adjointWeightSpace ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+        (Multiplicative.ofAdd m) =
+      l.cocharacterWeightSpace (Module.Dual R (Bialgebra.CotangentSpace R H)) m := by
+  rw [adjointWeightSpace_eq_weightSpace, BialgHom.cocharacterWeightSpace_def]
 
 /-- Membership in the `α`-weight submodule, in terms of the adjoint coaction: pushing the adjoint
 coaction of `x` through `π` must give `x ⊗ α`. -/
@@ -355,6 +371,29 @@ theorem sup_iSup_adjointWeightSpace_eq_top (π : H →ₐc[R] MonoidAlgebra R M)
     · exact le_sup_of_le_right
         (le_iSup₂ (f := fun β (_ : β ∈ nontrivialAdjointWeights π) => adjointWeightSpace π β)
           α ⟨hα, hbot⟩)
+
+/-- **A sum of weight submodules over a predicate is the whole Lie algebra exactly when every
+weight submodule off the predicate vanishes.** -/
+theorem iSup_adjointWeightSpace_eq_top_iff (π : H →ₐc[R] MonoidAlgebra R M) (p : M → Prop) :
+    ⨆ (χ) (_ : p χ), adjointWeightSpace π χ = ⊤ ↔ ∀ χ, ¬p χ → adjointWeightSpace π χ = ⊥ := by
+  refine ⟨fun h χ hχ ↦ by_contra fun hne ↦ hχ ?_, fun h ↦ ?_⟩
+  · exact (isInternal_adjointWeightSpace π).submodule_iSupIndep.mem_of_biSup_eq_top
+      (s := {χ | p χ}) h hne
+  · rw [eq_top_iff, ← (isInternal_adjointWeightSpace π).submodule_iSup_eq_top]
+    refine iSup_le fun χ ↦ ?_
+    by_cases hχ : p χ
+    · exact le_iSup₂_of_le χ hχ le_rfl
+    · rw [h χ hχ]
+      exact bot_le
+
+/-- **There are no nontrivial adjoint weights exactly when the trivial weight submodule is the
+whole Lie algebra**, that is, when `D(M)` acts trivially on the Lie algebra of `G`. -/
+theorem nontrivialAdjointWeights_eq_empty_iff (π : H →ₐc[R] MonoidAlgebra R M) :
+    nontrivialAdjointWeights π = ∅ ↔ adjointWeightSpace π 1 = ⊤ := by
+  have h := iSup_adjointWeightSpace_eq_top_iff π (· = 1)
+  rw [iSup_iSup_eq_left] at h
+  rw [h, Set.eq_empty_iff_forall_notMem]
+  exact forall_congr' fun χ ↦ by rw [mem_nontrivialAdjointWeights, not_and, not_not]
 
 /-- **A sum of weight submodules over a predicate, through a parametrization of the nontrivial
 weights.** When every nontrivial adjoint weight is in the range of `f`, the sum of the weight

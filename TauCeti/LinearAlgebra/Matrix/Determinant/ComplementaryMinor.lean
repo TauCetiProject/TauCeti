@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Jacobi's complementary-minor identity
@@ -43,6 +45,8 @@ matrices in it.
 
 * `Matrix.det_submatrix_inr_eq_sign_mul_det_mul_det_submatrix_inl`: **Jacobi's
   complementary-minor identity**, for an index type presented as a sum.
+* `Matrix.GeneralLinearGroup.det_toBlocks₁₁`: the case of trivial permutations for an invertible
+  matrix, `det g₁₁ = det (g⁻¹)₂₂ * det g`.
 * `Matrix.det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl`: the same identity
   for an arbitrary index type, split by a chosen equivalence with a sum.
 * `Matrix.det_submatrix_comp_inr_eq_sign_mul_det_submatrix_comp_inl_of_det_eq_one`: the form the
@@ -149,6 +153,17 @@ theorem det_submatrix_inr_eq_sign_mul_det_mul_det_submatrix_inl
   -- The two evaluations of `det (A * Q)` meet.
   rw [hdetA, hdetQ]
   ring
+
+/-- **Complementary minors of an invertible matrix.** The upper left block of `g` has determinant
+`det g` times the determinant of the lower right block of `g⁻¹`: the case of trivial permutations
+of `Matrix.det_submatrix_inr_eq_sign_mul_det_mul_det_submatrix_inl`. -/
+theorem GeneralLinearGroup.det_toBlocks₁₁ (g : GL (m ⊕ p) R) :
+    g.val.toBlocks₁₁.det = g⁻¹.val.toBlocks₂₂.det * g.val.det := by
+  have h := det_submatrix_inr_eq_sign_mul_det_mul_det_submatrix_inl _ _ (Units.inv_mul g) 1 1
+  simp only [Equiv.Perm.sign_one, Equiv.Perm.coe_one, Function.id_comp, Units.val_one,
+    Int.cast_one, one_mul] at h
+  rw [toBlocks₁₁_eq_submatrix, toBlocks₂₂_eq_submatrix, h, mul_right_comm, ← det_mul,
+    Units.inv_mul, det_one, one_mul]
 
 /-- **Jacobi's complementary-minor identity** for an arbitrary index type `n`, split into two
 groups of indices by an equivalence `e : m ⊕ p ≃ n`. -/

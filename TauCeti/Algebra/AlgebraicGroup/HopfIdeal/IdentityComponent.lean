@@ -9,9 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.Characteristic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -22,12 +23,13 @@ For a closed subgroup `N` of an affine group `G`, `HopfIdeal.identityComponent` 
 `N°` as a closed subgroup of `G`. Its quotient coordinate algebra is canonically isomorphic
 to the coordinate algebra obtained by taking the identity component inside `N`.
 
+For a reduced closed subgroup its identity component has a prime defining ideal.
 The identity component has the same tangent Lie algebra as `N`, and hence the same dimension
 when `N` is smooth. Conjugating `N` by a rational point `g` conjugates `N°`:
 `(gNg⁻¹)° = gN°g⁻¹`, an equality of closed subgroup schemes. When `G` and `N` are reduced,
 normality of `N` implies normality of `N°` in `G`: the identity component is characteristic
-in `N`, and normality can be tested on rational points. All statements are over an
-algebraically closed field; no connectedness of the ambient group is required.
+in `N`, and normality can be tested on rational points. Only this normality statement needs
+the base field to be algebraically closed; no connectedness of the ambient group is required.
 
 ## References
 
@@ -49,7 +51,7 @@ universe u
 
 noncomputable section
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- The defining Hopf ideal of the identity component of a closed subgroup, viewed as a
@@ -122,6 +124,22 @@ theorem geometricallyConnected_identityComponent (I : HopfIdeal k H) :
     I.identityComponentQuotientIso.symm
     (FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent _)
 
+/-- The identity component of a reduced closed subgroup of an affine group of
+finite type over a field has a prime defining ideal. -/
+theorem isPrime_identityComponent (I : HopfIdeal k H)
+    [IsReduced (FiniteTypeCommHopfAlgCat.quotient H I)] :
+    I.identityComponent.toIdeal.IsPrime := by
+  let Q := FiniteTypeCommHopfAlgCat.quotient H I.identityComponent
+  let e := _root_.CommHopfAlgCat.ofIso I.identityComponentQuotientIso
+  have hiRed := FiniteTypeCommHopfAlgCat.isReduced_identityComponent
+    (FiniteTypeCommHopfAlgCat.quotient H I)
+  have hr : IsReduced Q := isReduced_of_injective e.toAlgEquiv.toRingHom e.injective
+  have hi : IrreducibleSpace (PrimeSpectrum Q) :=
+    I.geometricallyConnected_identityComponent.irreducibleSpace k Q.obj
+  have hp : (⊥ : Ideal Q).IsPrime := by
+    simpa using PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp hi
+  exact (Ideal.Quotient.isDomain_iff_prime _).mp (IsDomain.of_bot_isPrime Q)
+
 /-- The identity component of a smooth closed subgroup is smooth. -/
 theorem smooth_identityComponent (I : HopfIdeal k H)
     [Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I)] :
@@ -132,13 +150,13 @@ theorem smooth_identityComponent (I : HopfIdeal k H)
         (FiniteTypeCommHopfAlgCat.smooth_identityComponent _))
 
 /-- The identity component of a reduced normal closed subgroup is normal in a reduced
-ambient affine group. -/
-theorem IsNormal.identityComponent {I : HopfIdeal k H} (hI : I.IsNormal)
+ambient affine group over an algebraically closed field. -/
+theorem IsNormal.identityComponent [IsAlgClosed k] {I : HopfIdeal k H} (hI : I.IsNormal)
     [IsReduced H] [IsReduced (FiniteTypeCommHopfAlgCat.quotient H I)] :
     I.identityComponent.IsNormal := by
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
   let _ := I.smooth_identityComponent
   let _ : IsReduced (H ⧸ I.identityComponent.toIdeal) := isReduced_of_smooth k _
   let C := HopfAlgebra.identityComponentHopfIdeal

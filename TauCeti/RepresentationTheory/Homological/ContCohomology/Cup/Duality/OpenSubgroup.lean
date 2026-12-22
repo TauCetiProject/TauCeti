@@ -469,8 +469,8 @@ theorem dualityMap2_injective_of_injective_discreteCoind
     (DiscreteCoind.toInternalHom_bijective U A N hU)).2 Φ
   rw [dualityMap2_eq_explicitDualityPairing02,
     explicitDualityPairing02_explicitCoeff0_toInternalHom G U hU, AddEquiv.apply_symm_apply,
-    ← dualityMap2_eq_explicitDualityPairing02, hx, AddMonoidHom.zero_apply, map_zero,
-    AddMonoidHom.zero_apply]
+    ← dualityMap2_eq_explicitDualityPairing02, hx, zero_apply, map_zero,
+    zero_apply]
 
 end Descent
 

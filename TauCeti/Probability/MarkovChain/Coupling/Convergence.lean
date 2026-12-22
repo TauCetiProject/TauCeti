@@ -84,7 +84,7 @@ theorem ae_meeting_of_isRecurrent [MeasurableSingletonClass α]
   filter_upwards [hz.ae_hittingAfter_ne_top_of_isIrreducible ρ (z.1, z.1)] with ω hω
   by_contra h
   apply hω
-  apply hittingAfter_eq_top_iff.mpr
+  apply Function.hittingAfter_eq_top_iff.mpr
   intro n _ hn
   have hn' : ω n = (z.1, z.1) := Set.mem_singleton_iff.mp hn
   exact h ⟨n, by simp [hn']⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import Mathlib.RingTheory.KrullDimension.Field
 public import Mathlib.RingTheory.KrullDimension.Polynomial
+public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import Mathlib.RingTheory.Localization.InvSubmonoid
 public import Mathlib.RingTheory.NoetherNormalization
 public import Mathlib.RingTheory.Polynomial.RationalRoot
@@ -245,6 +246,18 @@ theorem ringKrullDim_tensorProduct_field_of_finiteType (K A : Type*) [Field K] [
   rw [ringKrullDim_tensorProduct_of_isNoetherianRing_of_finiteType, ringKrullDim_eq_zero_of_field,
     zero_add]
 
+/-- Let `B` be an `A`-algebra and `p` a prime ideal of `A`, such that the fibre of `B` over `p` is
+finitely generated over the residue field of `p`. This fibre has the same Krull dimension after each
+extension `K` of the residue field. -/
+theorem _root_.Ideal.ringKrullDim_tensorProduct_eq_ringKrullDim_fiber {A : Type*} [CommRing A]
+    (p : Ideal A) [p.IsPrime] (K B : Type*) [Field K] [Algebra p.ResidueField K] [Algebra A K]
+    [IsScalarTower A p.ResidueField K] [CommRing B] [Algebra A B]
+    [Algebra.FiniteType p.ResidueField (p.Fiber B)] :
+    ringKrullDim (K ⊗[A] B) = ringKrullDim (p.Fiber B) := by
+  rw [← ringKrullDim_tensorProduct_field_of_finiteType (k := p.ResidueField) K (p.Fiber B)]
+  exact ringKrullDim_eq_of_ringEquiv
+    (Algebra.TensorProduct.cancelBaseChange A p.ResidueField K K B).symm.toRingEquiv
+
 variable (k) in
 /-- A finitely generated domain over a field `k` has Krull dimension its transcendence degree over
 `k`. The transcendence degree is finite by `trdeg_lt_aleph0_of_finiteType`. -/
@@ -280,22 +293,13 @@ the transcendence degree of `A` over `k`. -/
 theorem ringKrullDim_le_toENat_trdeg (A : Type*) [CommRing A] [Algebra k A] :
     ringKrullDim A ≤ (Algebra.trdeg k A).toENat := by
   refine iSup_le fun l ↦ ?_
-  -- Pick `x i` in the `(i + 1)`-st prime of the chain but not in the `i`-th. The chain contracts
-  -- to a strict chain in `C = k[x]`, so `dim C` is at least the number of the `x i`, and the
-  -- surjection `k[X₀, …, Xₙ₋₁] → C` is injective: the `x i` are algebraically independent.
-  choose x hx hx' using fun i ↦ exists_mem_notMem_of_lt
-    ((PrimeSpectrum.asIdeal_lt_asIdeal _ _).mpr (l.step i))
-  let C := (MvPolynomial.aeval (R := k) x).range
-  let l' : LTSeries (PrimeSpectrum C) :=
-    { length := l.length
-      toFun i := ⟨(l i).asIdeal.comap C.val, inferInstance⟩
-      step i := by
-        refine (PrimeSpectrum.asIdeal_lt_asIdeal _ _).mp
-          (lt_iff_le_and_exists_mem_notMem.mpr ⟨Ideal.comap_mono (l.step i).le, ?_⟩)
-        exact ⟨⟨x i, MvPolynomial.aeval_X (R := k) x i ▸ AlgHom.mem_range_self _ _⟩, hx i, hx' i⟩ }
+  -- The contracted chain has length equal to the number of generators, so the surjection
+  -- from the polynomial ring is injective and the generators are algebraically independent.
+  obtain ⟨x, hx⟩ := l.exists_strictMono_comap_adjoin k
+  have hdim := Order.LTSeries.length_le_krullDim (LTSeries.mk _ _ hx)
   have hinj := RingHom.injective_of_surjective_of_natCard_le_ringKrullDim_mvPolynomial
-    (MvPolynomial.aeval x).rangeRestrict.toRingHom (AlgHom.rangeRestrict_surjective _)
-    (by rw [Nat.card_fin]; exact Order.LTSeries.length_le_krullDim l')
+    (MvPolynomial.aeval (R := k) x).rangeRestrict.toRingHom (AlgHom.rangeRestrict_surjective _)
+    (by rw [Nat.card_fin, ← Algebra.adjoin_range_eq_range_aeval]; exact hdim)
   have hind : AlgebraicIndependent k x :=
     algebraicIndependent_iff_injective_aeval.mpr (Subtype.val_injective.comp hinj)
   have := hind.lift_cardinalMk_le_trdeg
@@ -407,7 +411,7 @@ theorem _root_.MvPolynomial.height_eq_natCard_of_isMaximal {ι : Type*} [Finite 
     rename_i α _
     intro M _
     let e := (MvPolynomial.optionEquivLeft k α).toRingEquiv
-    let P := M.map e
+    let P := M.map (e : MvPolynomial (Option α) k →+* Polynomial (MvPolynomial α k))
     have : P.IsMaximal := Ideal.map_isMaximal_of_equiv e
     have : (P.under (MvPolynomial α k)).IsMaximal :=
       Polynomial.isMaximal_comap_C_of_isJacobsonRing P

@@ -269,8 +269,8 @@ theorem _root_.ContinuousMonoidHom.apply_eq_one_of_mem_exponentSumKer_of_mem_pLo
     (hw : w ∈ exponentSumKer 2 X i) (hw₁ : w ∈ pLowerCentralSeries 2 (freeProP 2 X) 1) :
     χ w = 1 := by
   have hsq : (χ ^ 2) w = 1 := MonoidHom.mem_ker.1 ((χ ^ 2).exponentSumKer_le_ker (i := i)
-    (fun j hj ↦ by rw [ContinuousMonoidHom.pow_apply]; exact h j hj) hw)
-  rw [ContinuousMonoidHom.pow_apply] at hsq
+    (fun j hj ↦ by rw [pow_apply]; exact h j hj) hw)
+  rw [pow_apply] at hsq
   have hU : χ w ∈ unitsPrincipal 2 2 :=
     mem_unitsPrincipal_of_mem_pLowerCentralSeries
       ((isProP_freeProP 2 X).mem_unitsPrincipal_one χ) hw₁

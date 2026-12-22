@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.IntersectionForm
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Basic
-import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 
 /-!
 # The reduced Atiyah–Bott form on the flat circle connections
@@ -30,16 +29,19 @@ constructs the alternating bilinear form that Ω induces on it, as symplectic re
   `Ω_red([a], [b]) = ∫_M a ∧ b`
 
   on `H¹_dR(M)` (`TauCeti.deRhamCohomology.atiyahBottForm`), the cup product
-  `H¹ × H¹ → H²` followed by integration. It is the unique bilinear form on `H¹_dR(M)` pulling
+  `H¹ × H¹ → H²` followed by integration, which is the degree-one intersection form
+  `TauCeti.deRhamCohomology.intersectionForm`. It is the unique bilinear form on `H¹_dR(M)` pulling
   back to Ω along the quotient map of the flat level
   (`TauCeti.deRhamCohomology.eq_atiyahBottForm_iff`), and it is alternating. In particular
   `Ω(a, b) = 0` whenever `a` is exact and `b` closed. Since Ω does not depend on the base
   connection, this one bilinear form is the reduced form at every point of the moduli space.
   Through the comparison map `H¹_c(M) → H¹_dR(M)` it is the Poincaré pairing
-  (`TauCeti.deRhamCohomology.atiyahBottForm_toDeRhamCohomology`).
-* **Nondegeneracy.** By Poincaré duality in degree one (`TauCeti.bijective_poincarePairing`), the
-  reduced form is nondegenerate (`TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`), so it
-  is a symplectic form on `H¹_dR(M)`.
+  (`TauCeti.deRhamCohomology.atiyahBottForm_eq_intersectionForm` and
+  `TauCeti.deRhamCohomology.intersectionForm_toDeRhamCohomology`).
+* **Nondegeneracy.** By Poincaré duality in degree one
+  (`TauCeti.deRhamCohomology.intersectionForm_nondegenerate`), the reduced form is nondegenerate
+  (`TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`), so it is a symplectic form on
+  `H¹_dR(M)`.
 * **The null directions.** Whenever the reduced form is nondegenerate, as it is on every closed
   oriented surface, the null directions of Ω on the flat level are exactly the gauge directions
   (`TauCeti.forall_atiyahBottForm_eq_zero_iff`), as in regular symplectic reduction.
@@ -61,8 +63,6 @@ For the torus the reduced form is computed explicitly in holonomy coordinates in
 * `TauCeti.deRhamCohomology.eq_atiyahBottForm_iff`: the reduced form is the only bilinear form on
   `H¹_dR(M)` with this property.
 * `TauCeti.deRhamCohomology.atiyahBottForm_isAlt`: the reduced form is alternating.
-* `TauCeti.deRhamCohomology.atiyahBottForm_toDeRhamCohomology`: the reduced form is the Poincaré
-  pairing.
 * `TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`: the reduced form is nondegenerate.
 * `TauCeti.forall_atiyahBottForm_eq_zero_iff`: if the reduced form is nondegenerate, the kernel of
   Ω on the flat level is the gauge directions.
@@ -113,13 +113,15 @@ namespace deRhamCohomology
 
 /-- The **reduced Atiyah–Bott form** `Ω_red([a], [b]) = ∫_M a ∧ b` on the first de Rham
 cohomology of a closed oriented surface: the cup product `H¹ × H¹ → H²` followed by
-integration. It is the form that the Atiyah–Bott form induces on the tangent spaces `H¹_dR(M)` of
-the moduli space of flat connections on the trivial circle bundle. -/
+integration, that is, the intersection form `TauCeti.deRhamCohomology.intersectionForm` in degree
+one. It is the form that the Atiyah–Bott form induces on the tangent spaces `H¹_dR(M)` of the
+moduli space of flat connections on the trivial circle bundle. -/
 def atiyahBottForm : LinearMap.BilinForm ℝ (deRhamCohomology I M 1) :=
-  (wedge I M 1 1).compr₂ (integral o)
+  intersectionForm (k := 1) o
 
-theorem atiyahBottForm_apply (x y : deRhamCohomology I M 1) :
-    atiyahBottForm o x y = integral o (wedge I M 1 1 x y) :=
+/-- The reduced Atiyah–Bott form is the degree-one intersection form, so the
+`TauCeti.deRhamCohomology.intersectionForm` API applies to it. -/
+theorem atiyahBottForm_eq_intersectionForm : atiyahBottForm o = intersectionForm (k := 1) o :=
   (rfl)
 
 /-- **The reduced form pulls back to the Atiyah–Bott form along the flat level.** On the classes of
@@ -127,8 +129,7 @@ two flat connections, the reduced form is the Atiyah–Bott form `Ω(a, b) = ∫
 @[simp]
 theorem atiyahBottForm_mk (a b : closedForms I M 1) :
     atiyahBottForm o (mk I 1 a) (mk I 1 b) = TauCeti.atiyahBottForm o a.val b.val := by
-  rw [atiyahBottForm_apply, wedge_mk, integral_mk, TauCeti.atiyahBottForm_apply,
-    SmoothForm.coe_wedge]
+  rw [atiyahBottForm_eq_intersectionForm, intersectionForm_mk, TauCeti.atiyahBottForm_apply]
 
 /-- **Uniqueness of the reduced form.** A bilinear form on `H¹_dR(M)` is the reduced
 Atiyah–Bott form exactly when it pulls back to the Atiyah–Bott form along the quotient map of the
@@ -149,27 +150,10 @@ theorem atiyahBottForm_isAlt : (atiyahBottForm o).IsAlt := fun x ↦ by
   rw [atiyahBottForm_mk]
   exact TauCeti.atiyahBottForm_isAlt o a.val
 
-/-- **The reduced form is the Poincaré pairing.** On a closed surface every closed form is
-compactly supported, and the reduced Atiyah–Bott form of a class `x` and the image of a compactly
-supported class `y` under the comparison map `H¹_c(M) → H¹_dR(M)`, which is bijective here
-(`TauCeti.compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective`), is the Poincaré
-pairing `TauCeti.poincarePairing` of `x` and `y`. -/
-theorem atiyahBottForm_toDeRhamCohomology (x : deRhamCohomology I M 1)
-    (y : compactlySupportedDeRhamCohomology I M 1) :
-    atiyahBottForm o x (compactlySupportedDeRhamCohomology.toDeRhamCohomology I M 1 y) =
-      poincarePairing I M o x y := by
-  obtain ⟨a, rfl⟩ := mk_surjective I 1 x
-  obtain ⟨b, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I 1 y
-  rw [compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk, atiyahBottForm_mk,
-    poincarePairing_mk, TauCeti.atiyahBottForm_apply]
-
-/-- **The reduced Atiyah–Bott form is nondegenerate**, so it is a symplectic form on `H¹_dR(M)`.
-It is the Poincaré pairing in degree one (`atiyahBottForm_toDeRhamCohomology`), which is a
-perfect pairing (`TauCeti.bijective_poincarePairing`), and it is alternating. -/
+/-- **The reduced Atiyah–Bott form is nondegenerate**, so it is a symplectic form on `H¹_dR(M)`. -/
 theorem atiyahBottForm_nondegenerate : (atiyahBottForm o).Nondegenerate := by
-  refine (atiyahBottForm_isAlt o).isRefl.nondegenerate_iff_separatingLeft.mpr fun x hx ↦ ?_
-  refine (bijective_poincarePairing (k := 1) (l := 1) o).1 (LinearMap.ext fun y ↦ ?_)
-  rw [← atiyahBottForm_toDeRhamCohomology, hx, map_zero, LinearMap.zero_apply]
+  rw [atiyahBottForm_eq_intersectionForm]
+  exact intersectionForm_nondegenerate (k := 1) o
 
 end deRhamCohomology
 

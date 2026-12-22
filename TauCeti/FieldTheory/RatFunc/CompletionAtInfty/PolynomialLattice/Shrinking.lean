@@ -272,7 +272,8 @@ private theorem blockMatrix_exponent_add_rev
     {U : GL (Fin (n + n)) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin (n + n) → ℤ} {δ : GL (Fin (n + n)) k[X]} (he : Monotone e)
     (hM : blockMatrix γ a c = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) δ)
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) δ)
     (i : Fin (n + n)) :
     e i + e (Fin.rev i) = c - a := by
   let M := blockMatrix γ a c

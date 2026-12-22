@@ -109,11 +109,11 @@ theorem exists_quasiFiniteAt_and_forall_isSeparable_adjoin
     {B : Type*} [CommRing B] [IsNoetherianRing B] [Algebra R B] [Ring.KrullDimLE 1 B]
     (f : A →ₐ[R] B) (hf : Function.Surjective f) {π : R} (hπ : π ≠ 0)
     (hπB : algebraMap R B π = 0) (m : Ideal B) [m.IsMaximal]
-    (hker : RingHom.ker f ≤ ((m.comap f).under R).map (algebraMap R A))
+    (hker : RingHom.ker (f : A →+* B) ≤ ((m.comap (f : A →+* B)).under R).map (algebraMap R A))
     (hdim : ∀ i, Module.finrank (F i) Ω[F i⁄K] = 1) :
     ∃ x : A, f x ∈ m ∧
       (letI := (aeval (R := R) x).toAlgebra;
-        Algebra.QuasiFiniteAt R[X] (m.comap f)) ∧
+        Algebra.QuasiFiniteAt R[X] (m.comap (f : A →+* B))) ∧
       ∀ i, Transcendental K (algebraMap A (F i) x) ∧
         Algebra.IsSeparable K⟮algebraMap A (F i) x⟯ (F i) := by
   have := IsDomain.of_faithfulSMul R K
@@ -132,7 +132,7 @@ theorem exists_quasiFiniteAt_and_forall_isSeparable_adjoin
   have : Algebra.QuasiFinite R (B ⧸ Ideal.span {f (a + π • b)}) :=
     Algebra.QuasiFinite.iff_finite_comap_preimage_singleton.mpr fun _ ↦ Set.toFinite _
   refine ⟨a + π • b, hfx ▸ hym, ?_, hb⟩
-  exact f.quasiFiniteAt_aeval hf _ (m.comap f)
+  exact f.quasiFiniteAt_aeval hf _ (m.comap (f : A →+* B))
     (by simpa only [Ideal.mem_comap, AlgHom.coe_toRingHom, hfx] using hym) hker
 
 end TauCeti

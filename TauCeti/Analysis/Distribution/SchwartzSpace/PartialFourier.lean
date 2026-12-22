@@ -375,7 +375,7 @@ private def pfeCLM : 𝓢(V, F) →L[ℂ] 𝓢(V, F) :=
     (fun f ↦ contDiff_infty.mpr fun n ↦ contDiff_pfe e n f) fun m ↦ by
       obtain ⟨q, hq, hb⟩ := exists_seminorm_bound_iteratedFDeriv_pfe (F := F) e m.2 m.1
       obtain ⟨s, C, -, hqC⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℂ V F) q hq
-      exact ⟨s, C, C.property, fun f v ↦ (hb f v).trans (hqC f)⟩
+      exact ⟨s, C, C.val_nonneg, fun f v ↦ (hb f v).trans (hqC f)⟩
 
 private theorem pfeCLM_apply (f : 𝓢(V, F)) (v : V) : pfeCLM e f v = pfe e f v :=
   (rfl)

@@ -112,7 +112,8 @@ private theorem opAction_apply (a : loopChainAlgebra X x R) (m : M) :
 action of the chain algebra factors through the degree-zero ring map, which is surjective. -/
 def groupAlgebraAction :
     MonoidAlgebra R (FundamentalGroup X x) →ₐ[R] (Module.End R M)ᵐᵒᵖ :=
-  (Ideal.Quotient.liftₐ (RingHom.ker (loopChainToGroupAlgebra X x R)) (opAction M)
+  (Ideal.Quotient.liftₐ (RingHom.ker (loopChainToGroupAlgebra X x R :
+      loopChainAlgebra X x R →+* MonoidAlgebra R (FundamentalGroup X x))) (opAction M)
       fun a ha ↦ unop_injective (LinearMap.ext fun m ↦ (opAction_apply a m).trans
         (hM.op_smul_eq_zero_of_loopChainToGroupAlgebra_eq_zero ha m))).comp
     (Ideal.quotientKerAlgEquivOfSurjective loopChainToGroupAlgebra_surjective).symm.toAlgHom

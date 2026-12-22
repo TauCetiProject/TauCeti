@@ -29,11 +29,10 @@ open TauCeti.CompletedGroup (projection)
 
 namespace TauCeti.PositiveDegrees
 
-universe u
-
-variable {N A : Type*} {L : Type u} [AddCommMonoid N] [DecidableEq N] [LieRing L] [LieAlgebra ℚ L]
+variable {N R L A : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [SMul ℚ R]
+  [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   [AddCommMonoid A] [LinearOrder A] [IsOrderedAddMonoid A]
-  (d : PositiveDegrees N) (ℒ : N → Submodule ℚ L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+  (d : PositiveDegrees N) (ℒ : N → Submodule R L) [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
   (θ : N →+ A)
 
 /-- The subgroup whose logarithm at every order is supported in degrees of sign `s`. -/

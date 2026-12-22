@@ -10,9 +10,11 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import TauCeti.NumberTheory.WeilNumber.Basic
 public import TauCeti.LinearAlgebra.Charpoly.Roots
+public import TauCeti.LinearAlgebra.Charpoly.ExteriorPower
 public import TauCeti.LinearAlgebra.Charpoly.TensorProduct
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Polynomial.Splits
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -39,8 +41,10 @@ subspace and the endomorphism induced on the quotient both are; more generally p
 preserved and reflected along short exact sequences, which need not split, and the pure
 endomorphisms of weight `n` are closed under subobjects, quotients, extensions and direct sums.
 Since the characteristic roots of `F ⊗ G` are the products of those of `F` and `G`, weights add
-under tensor products. The determinant of a pure endomorphism of weight `n` of a space of
-dimension `d` is a Weil number of weight `d * n`.
+under tensor products. Since the characteristic roots of `⋀ʳ F` are the products of the
+`r`-element sub-multisets of those of `F`, the `r`-th exterior power of a pure endomorphism of
+weight `n` is pure of weight `r * n`. The determinant of a pure endomorphism of weight `n` of a
+space of dimension `d` is a Weil number of weight `d * n`.
 
 ## Main definitions
 
@@ -66,6 +70,8 @@ dimension `d` is a Weil number of weight `d * n`.
 * `TauCeti.isPure_prodMap_iff`: a direct sum is pure exactly when both summands are.
 * `TauCeti.IsPure.tensorProduct`: a tensor product of pure endomorphisms of weights `n` and `m` is
   pure of weight `n + m`.
+* `TauCeti.IsPure.exteriorPower`: the `r`-th exterior power of a pure endomorphism of weight `n`
+  is pure of weight `r * n`.
 * `TauCeti.IsPure.isWeilNumber_det`: the determinant of a pure endomorphism of weight `n` of a
   space of dimension `d` is a Weil number of weight `d * n`.
 
@@ -77,7 +83,7 @@ eigenvalue in `ℚ`, and `diag(1, q)` is pure of no weight.
 
 * P. Deligne, *La conjecture de Weil. I*, Publ. Math. IHÉS 43 (1974), §2, (2.6).
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, (1.2.1),
-  Variante (1.2.4) and Stabilités (1.2.5)(i)–(ii).
+  Variante (1.2.4) and Stabilités (1.2.5)(i)–(ii); §1.5, proof of (1.5.3).
 -/
 
 public section
@@ -100,11 +106,8 @@ def IsPure (q : ℝ) (n : ℤ) (F : End K V) : Prop :=
 over `K`. -/
 theorem isPure_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra K Ω]
     [Algebra ℚ Ω] : IsPure q n F ↔ ∀ α ∈ F.charpoly.aroots Ω, IsWeilNumber q n α := by
-  let φ : AlgebraicClosure K →ₐ[K] Ω := IsAlgClosed.lift
-  have hroots : F.charpoly.aroots Ω = (F.charpoly.aroots (AlgebraicClosure K)).map φ := by
-    rw [aroots_def, aroots_def, ← φ.comp_algebraMap, ← map_map]
-    exact (IsAlgClosed.splits _).roots_map_of_injective φ.injective
-  rw [IsPure, hroots, Multiset.forall_mem_map_iff]
+  rw [IsPure, ← (IsAlgClosed.splits _).map_aroots_algHom
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] Ω), Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_map_iff]
 
 /-- Purity is preserved and reflected by extension of scalars to any field `L` over `K`. -/
@@ -230,6 +233,20 @@ theorem IsPure.tensorProduct {W : Type*} [AddCommGroup W] [Module K W] [FiniteDi
   obtain ⟨⟨α, β⟩, hαβ, rfl⟩ := hγ
   rw [Multiset.mem_product] at hαβ
   exact (hF α hαβ.1).mul (hG β hαβ.2)
+
+/-! ### Exterior powers -/
+
+/-- If `F` is pure of weight `n` relative to `q > 1`, then `⋀ʳ F` is pure of weight `r * n`: its
+characteristic roots are the products of the `r`-element sub-multisets of those of `F`. The
+hypothesis `1 < q` is only needed for `r = 0`, where the sole characteristic root is `1`. -/
+theorem IsPure.exteriorPower (hF : IsPure q n F) (hq : 1 < q) (r : ℕ) :
+    IsPure q (r * n) (exteriorPower.map r F) := by
+  intro γ hγ
+  rw [LinearMap.aroots_charpoly_exteriorPower_map (IsAlgClosed.splits _), Multiset.mem_map] at hγ
+  obtain ⟨s, hs, rfl⟩ := hγ
+  rw [Multiset.mem_powersetCard] at hs
+  rw [← hs.2]
+  exact IsWeilNumber.multiset_prod hq fun α hα ↦ hF α (Multiset.mem_of_le hs.1 hα)
 
 /-! ### Determinants -/
 

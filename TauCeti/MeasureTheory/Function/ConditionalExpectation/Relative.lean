@@ -22,6 +22,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Order.ConditionallyCompleteLattice.Indexed
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -84,6 +85,10 @@ is integrable, `s.indicator g` is Mathlib's `μ[s.indicator f | m]`
 contracts the `Lᵖ` seminorm (`TauCeti.IsRelativeCondExp.eLpNorm_le`), also on an infinite ambient
 measure. Consequently a function that is a relative conditional expectation of every term of a
 sequence converging in `Lᵖ` is one of its limit (`TauCeti.IsRelativeCondExp.of_tendsto_eLpNorm`).
+When `μ.trim hm` is σ-finite, every almost everywhere strongly `m`-measurable function is
+σ-integrable with respect to `m` (`MeasureTheory.AEStronglyMeasurable.sigmaIntegrable`), so a
+bound `‖f‖ ≤ r` by such a real function `r` passes to the relative conditional expectation
+(`TauCeti.IsRelativeCondExp.ae_norm_le_of_ae_norm_le`).
 
 Conversely, these indicator identities along a single cover characterize relative conditional
 expectations. Let `μ.trim hm` be σ-finite and let `A n` be `m`-measurable sets, whose union has
@@ -158,6 +163,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 * `TauCeti.isRelativeCondExp_comap_iff`: countable partitions.
 * `TauCeti.IsRelativeCondExp.ae_le`, `TauCeti.IsRelativeCondExp.ae_norm_le`: order preservation
   and the norm inequality.
+* `TauCeti.IsRelativeCondExp.ae_norm_le_of_ae_norm_le`: a norm bound by an `m`-measurable function
+  is preserved.
 * `TauCeti.IsRelativeCondExp.ae_eNorm_rpow_le_condLExp`: conditional Jensen for `‖·‖ ^ p`,
   `1 ≤ p`, against Mathlib's nonnegative conditional expectation.
 * `TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`: conditional monotone
@@ -317,6 +324,14 @@ theorem SigmaIntegrable.restrict (hf : SigmaIntegrable m f μ) (s : Set α) :
   obtain ⟨A, hA, hAU, hfA⟩ := hf
   exact ⟨A, hA, hAU, fun n ↦ (hfA n).restrict⟩
 
+/-- σ-integrability is preserved by scaling the measure by a finite constant. -/
+theorem SigmaIntegrable.smul_measure (hf : SigmaIntegrable m f μ) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    SigmaIntegrable m f (c • μ) := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, hA, hAU, fun n ↦ by
+    rw [IntegrableOn, Measure.restrict_smul]
+    exact Integrable.smul_measure (hfA n) hc⟩
+
 /-- A σ-integrable function is almost everywhere strongly measurable. -/
 theorem SigmaIntegrable.aestronglyMeasurable (hf : SigmaIntegrable m f μ) :
     AEStronglyMeasurable f μ := by
@@ -360,7 +375,7 @@ theorem SigmaIntegrable.finStronglyMeasurable_trim (hm : m ≤ m0) (hf : SigmaIn
   have hfin (n : ℕ) : FinStronglyMeasurable ((A n).indicator f) (μ.trim hm) :=
     (memLp_one_iff_integrable.2 (((hfA n).integrable_indicator (hm _ (hA n))).trim hm
       (hfm.indicator (hA n)))).finStronglyMeasurable_of_stronglyMeasurable
-        (hfm.indicator (hA n)) one_ne_zero ENNReal.one_ne_top
+        (hfm.indicator (hA n)) ENNReal.one_ne_top
   choose t ht htf hσ using fun n ↦ (hfin n).exists_set_sigmaFinite
   refine hfm.finStronglyMeasurable_of_set_sigmaFinite (t := ⋃ n, t n ∩ A n)
     (.iUnion fun n ↦ (ht n).inter (hA n)) (fun x hx ↦ ?_) ?_
@@ -390,6 +405,14 @@ theorem _root_.MeasureTheory.MemLp.sigmaIntegrable (hm : m ≤ m0) [SigmaFinite 
     rw [isFiniteMeasure_restrict, ← trim_measurableSet_eq hm (measurableSet_spanningSets _ n)]
     exact (measure_spanningSets_lt_top _ n).ne
   exact (hf.restrict _).integrable hp
+
+/-- If the trimmed measure `μ.trim hm` is σ-finite, then every function that is almost everywhere
+equal to a strongly `m`-measurable function is σ-integrable with respect to `m`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.sigmaIntegrable (hm : m ≤ m0)
+    [SigmaFinite (μ.trim hm)] (hf : AEStronglyMeasurable[m] f μ) : SigmaIntegrable m f μ := by
+  obtain ⟨f₀, hf₀, hff₀⟩ := hf
+  exact (sigmaIntegrable_of_aefinStronglyMeasurable_trim hm
+    (hf₀.finStronglyMeasurable (μ.trim hm)).aefinStronglyMeasurable).congr hff₀.symm
 
 /-- If `f` is σ-integrable with respect to `m` and `a` is strongly `m`-measurable, then the space
 is covered by countably many `m`-measurable sets `A n` on each of which `f` is integrable and
@@ -522,6 +545,21 @@ theorem restrict (h : IsRelativeCondExp hm μ f g) {s : Set α} (hs : Measurable
   rw [IntegrableOn, Measure.restrict_restrict (hm _ ht)] at hft hgt
   rw [Measure.restrict_restrict (hm _ ht)]
   exact h.setIntegral_eq (ht.inter hs) hft hgt
+
+/-- A relative conditional expectation for `μ` is also one for `c • μ` when the constant `c` is
+finite. -/
+theorem smul_measure (h : IsRelativeCondExp hm μ f g) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    IsRelativeCondExp hm (c • μ) f g := by
+  obtain ⟨g₀, ⟨fs, hfs, hlim⟩, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  refine ⟨⟨g₀, ⟨fs, fun n ↦ ?_, hlim⟩, Measure.smul_absolutelyContinuous.ae_le hgg₀⟩,
+    fun s hs hfs' hgs ↦ ?_⟩
+  · rw [trim_smul, smul_apply, smul_eq_mul]
+    exact ENNReal.mul_lt_top hc.lt_top (hfs n)
+  rcases eq_or_ne c 0 with rfl | hc0
+  · simp
+  rw [IntegrableOn, Measure.restrict_smul, integrable_smul_measure hc0 hc] at hfs' hgs
+  rw [Measure.restrict_smul, integral_smul_measure, integral_smul_measure,
+    h.setIntegral_eq hs hfs' hgs]
 
 /-- Restricting to an `m`-measurable set commutes with relative conditional expectations: if `g`
 is a relative conditional expectation of `f`, then `s.indicator g` is one of `s.indicator f`. -/
@@ -760,7 +798,8 @@ theorem eLpNorm_le [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p)
     (h : IsRelativeCondExp hm μ f g) : eLpNorm g p μ ≤ eLpNorm f p μ := by
   rcases eq_top_or_lt_top (eLpNorm f p μ) with hfp | hfp
   · simp [hfp]
-  obtain ⟨A, hA, hAU, hfA⟩ := MemLp.sigmaIntegrable hm hp (memLp_iff.2 hfp)
+  obtain ⟨A, hA, hAU, hfA⟩ := MemLp.sigmaIntegrable hm hp
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 hfp)
   -- On each piece of a disjoint cover on which `f` is integrable, `g` is Mathlib's conditional
   -- expectation of the restriction of `f`, which contracts `Lᵖ`.
   have hD : ∀ n, MeasurableSet[m] (disjointed A n) := MeasurableSet.disjointed hA
@@ -780,7 +819,9 @@ theorem eLpNorm_le [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p)
 function in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp : 1 ≤ p) (h : IsRelativeCondExp hm μ f g)
     (hf : MemLp f p μ) : MemLp g p μ :=
-  memLp_iff.2 ((h.eLpNorm_le hp).trans_lt (memLp_iff.1 hf))
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((h.eLpNorm_le hp).trans_lt ((memLp_iff_eLpNorm_of_ne_zero hp0).1 hf))
 
 /-- **Set-integral contraction of `p`-th powers.** If the trimmed measure is σ-finite and
 `1 ≤ p`, a relative conditional expectation `g` of an a.e. strongly measurable `f` satisfies
@@ -927,13 +968,10 @@ theorem sigmaIntegrable_comap_iff :
     SigmaIntegrable (MeasurableSpace.comap cell ⊤) f μ ↔ ∀ i, IntegrableOn f (cell ⁻¹' {i}) μ := by
   refine ⟨fun ⟨A, hA, hAU, hfA⟩ i ↦ ?_, fun hf ↦ ?_⟩
   · -- A cover set meeting a fibre is a union of fibres, so it contains the whole fibre.
-    rcases (cell ⁻¹' {i}).eq_empty_or_nonempty with he | ⟨x, hx⟩
+    rcases (cell ⁻¹' {i}).eq_empty_or_nonempty with he | ⟨x, rfl : cell x = i⟩
     · simp [he]
     obtain ⟨n, hn⟩ := mem_iUnion.1 (hAU ▸ mem_univ x)
-    obtain ⟨S, -, hS⟩ := hA n
-    refine (hfA n).mono_set fun y hy ↦ ?_
-    rw [← hS] at hn ⊢
-    rwa [mem_preimage, (mem_singleton_iff.1 hy).trans (mem_singleton_iff.1 hx).symm]
+    exact (hfA n).mono_set ((hA n).preimage_singleton_subset_of_comap hn)
   · -- Enumerate the fibres through an injection `ι → ℕ`.
     obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
     refine ⟨fun n ↦ cell ⁻¹' (e ⁻¹' {n}), fun n ↦ ⟨_, trivial, rfl⟩,
@@ -1093,6 +1131,21 @@ theorem ae_norm_le {f g : α → E} {k : α → ℝ} (hg : IsRelativeCondExp hm 
   filter_upwards [hD, hgm.ae_eq_mk] with x hx hgx
   rw [hgx] at hx ⊢
   exact (hDn _ (mem_range_self x)).2 (forall_mem_image.2 hx)
+
+/-- **Measurable norm bounds.** Let `μ.trim hm` be σ-finite. If `‖f‖ ≤ r` almost everywhere for
+a real function `r` that is almost everywhere strongly `m`-measurable, then every relative
+conditional expectation `g` of `f` satisfies `‖g‖ ≤ r` almost everywhere. -/
+theorem ae_norm_le_of_ae_norm_le [SigmaFinite (μ.trim hm)] {f g : α → E} {r : α → ℝ}
+    (h : IsRelativeCondExp hm μ f g) (hf : AEStronglyMeasurable f μ)
+    (hr : AEStronglyMeasurable[m] r μ) (hfr : ∀ᵐ x ∂μ, ‖f x‖ ≤ r x) :
+    ∀ᵐ x ∂μ, ‖g x‖ ≤ r x := by
+  have hrσ := hr.sigmaIntegrable hm
+  have hfσ := hrσ.mono' hf hfr
+  -- Compare `g` with a relative conditional expectation `k` of `‖f‖`, and `k` with `r`.
+  obtain ⟨k, hk⟩ := SigmaIntegrable.exists_isRelativeCondExp (E := ℝ) hm hfσ.norm
+  filter_upwards [h.ae_norm_le hk hfσ,
+    hk.ae_le (hrσ.isRelativeCondExp_self hr) hfσ.norm hrσ hfr] with x h₁ h₂
+  exact h₁.trans h₂
 
 /-- **Conditional monotone convergence.** Let `f n` be an almost everywhere increasing sequence of
 almost everywhere strongly measurable real functions converging almost everywhere to `F`, where

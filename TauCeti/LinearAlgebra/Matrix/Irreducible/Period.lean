@@ -10,7 +10,6 @@ public import TauCeti.Data.Matrix.Mul
 public import TauCeti.NumberTheory.FrobeniusNumber
 
 import TauCeti.Combinatorics.Quiver.Path.LoopErasure
-import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # The period of an index of a square matrix
@@ -46,6 +45,9 @@ powers of a kernel.
 
 ## Main statements
 
+* `Matrix.pow_apply_pos_iff_exists_walk`, `Matrix.succ_mem_returnLengths_iff`: for a nonnegative
+  matrix, positive entries of powers are walks along positive entries, and return lengths are
+  lengths of closed walks along positive entries.
 * `Matrix.period_eq_period_of_pow_pos`: for a nonnegative matrix, indices that reach each other
   have the same period.
 * `Matrix.period_eq_period_of_isIrreducible`: all indices of an irreducible matrix have the same
@@ -137,6 +139,68 @@ section Nonneg
 
 variable [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix n n R} {i j : n}
 
+/-- For an entrywise nonnegative matrix, the entry `(i, j)` of `A ^ k` is positive if and only if
+some walk `w 0 → w 1 → ⋯ → w k` from `i` to `j` steps only along positive entries of `A`. This is
+`Matrix.pow_apply_pos_iff_nonempty_path` with the path written as a word of vertices. -/
+theorem pow_apply_pos_iff_exists_walk (hA : ∀ i j, 0 ≤ A i j) {k : ℕ} :
+    0 < (A ^ k) i j ↔ ∃ w : Fin (k + 1) → n, w 0 = i ∧ w (Fin.last k) = j ∧
+      ∀ t : Fin k, 0 < A (w t.castSucc) (w t.succ) := by
+  induction k generalizing j with
+  | zero =>
+    refine ⟨fun h ↦ ⟨fun _ ↦ i, rfl, ?_, Fin.elim0⟩, ?_⟩
+    · by_contra hij
+      rw [pow_zero, one_apply_ne hij] at h
+      exact h.false
+    · rintro ⟨w, rfl, rfl, -⟩
+      simp
+  | succ k ih =>
+    rw [pow_succ, Matrix.mul_apply]
+    constructor
+    · intro h
+      obtain ⟨l, -, hl⟩ := Finset.exists_ne_zero_of_sum_ne_zero h.ne'
+      obtain ⟨w, hw0, hwl, hw⟩ :=
+        ih.mp ((pow_apply_nonneg hA k i l).lt_of_ne' (left_ne_zero_of_mul hl))
+      have hlj : 0 < A l j := (hA l j).lt_of_ne' (right_ne_zero_of_mul hl)
+      refine ⟨Fin.snoc w j, ?_, by simp, fun t ↦ ?_⟩
+      · exact (Fin.snoc_apply_zero (α := fun _ ↦ n) j w).trans hw0
+      · cases t using Fin.lastCases with
+        | last => simpa [hwl] using hlj
+        | cast t => simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using hw t
+    · rintro ⟨w, hw0, hwj, hw⟩
+      cases w using Fin.snocCases with
+      | snoc w j' =>
+        simp only [Fin.snoc_last] at hwj
+        subst hwj
+        have hw' : ∀ t : Fin k, 0 < A (w t.castSucc) (w t.succ) := fun t ↦ by
+          simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using hw t.castSucc
+        have hlast : 0 < A (w (Fin.last k)) j' := by simpa using hw (Fin.last k)
+        refine Finset.sum_pos' (fun l _ ↦ mul_nonneg (pow_apply_nonneg hA k i l) (hA l j'))
+          ⟨w (Fin.last k), Finset.mem_univ _, mul_pos (ih.mpr ⟨w, ?_, rfl, hw'⟩) hlast⟩
+        exact (Fin.snoc_apply_zero (α := fun _ ↦ n) j' w).symm.trans hw0
+
+/-- For an entrywise nonnegative matrix, `k + 1` is a return length of `i` if and only if some
+closed walk `c 0 → c 1 → ⋯ → c k → c 0` through `c 0 = i`, read cyclically, steps only along
+positive entries of `A`. -/
+theorem succ_mem_returnLengths_iff (hA : ∀ i j, 0 ≤ A i j) {k : ℕ} :
+    k + 1 ∈ A.returnLengths i ↔
+      ∃ c : Fin (k + 1) → n, c 0 = i ∧ ∀ t, 0 < A (c t) (c (t + 1)) := by
+  rw [mem_returnLengths, pow_apply_pos_iff_exists_walk hA]
+  constructor
+  · rintro ⟨-, w, hw0, hwl, hw⟩
+    refine ⟨Fin.init w, by simpa [Fin.init_def] using hw0, fun t ↦ ?_⟩
+    cases t using Fin.lastCases with
+    | last =>
+      simpa [Fin.init_def, Fin.last_add_one, hw0, ← hwl] using hw (Fin.last k)
+    | cast t =>
+      simpa only [Fin.init_def, Fin.coeSucc_eq_succ, Fin.succ_castSucc] using hw t.castSucc
+  · rintro ⟨c, hc0, hc⟩
+    refine ⟨k.succ_pos, Fin.snoc c (c 0), (Fin.snoc_apply_zero (α := fun _ ↦ n) _ c).trans hc0,
+      by simpa using hc0, fun t ↦ ?_⟩
+    cases t using Fin.lastCases with
+    | last => simpa [Fin.last_add_one] using hc (Fin.last k)
+    | cast t =>
+      simpa only [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.coeSucc_eq_succ] using hc t.castSucc
+
 /-- For an entrywise nonnegative matrix, the return lengths of an index are closed under
 addition. -/
 theorem add_mem_returnLengths (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ} (ha : a ∈ A.returnLengths i)
@@ -193,6 +257,49 @@ theorem eventually_pos_pow_apply_self_of_period_eq_one (hA : ∀ i j, 0 ≤ A i 
     (h : A.period i = 1) : ∀ᶠ m in atTop, 0 < (A ^ m) i i := by
   simpa [h] using eventually_pos_pow_period_mul_apply_self hA i
 
+/-- The period at `i` of the `k`-th power of a nonnegative matrix divides `p` exactly
+when the original period divides `k * p`. This includes the zeroth power and period zero. -/
+theorem period_pow_dvd_iff (hA : ∀ i j, 0 ≤ A i j) {k p : ℕ} :
+    (A ^ k).period i ∣ p ↔ A.period i ∣ k * p := by
+  let d := A.period i
+  let e := (A ^ k).period i
+  constructor
+  · intro hp
+    -- Two consecutive large multiples of e lift to returns differing by k * e.
+    obtain ⟨N, hN⟩ := eventually_atTop.mp
+      (eventually_pos_pow_period_mul_apply_self (pow_apply_nonneg hA k) i)
+    have hd (m : ℕ) (hm : N ≤ m) : d ∣ k * (e * m) := by
+      apply period_dvd_of_pow_apply_pos
+      rw [pow_mul]
+      exact hN m hm
+    have h := hd (N + 1) N.le_succ
+    rw [Nat.mul_succ, Nat.mul_add] at h
+    exact ((Nat.dvd_add_right (hd N le_rfl)).mp h).trans (Nat.mul_dvd_mul_left k hp)
+  · rintro ⟨q, hq⟩
+    -- For positive k, d * N and d * N + p lift to sufficiently large multiples of d.
+    obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_pos_pow_period_mul_apply_self hA i)
+    have he (m t : ℕ) (ht : N ≤ t) (h : k * m = d * t) : e ∣ m := by
+      apply period_dvd_of_pow_apply_pos
+      rw [← pow_mul, h]
+      exact hN t ht
+    rcases k.eq_zero_or_pos with rfl | hk
+    · apply period_dvd_of_pow_apply_pos
+      simp
+    have hN' := Nat.le_mul_of_pos_left N hk
+    apply (Nat.dvd_add_right (he (d * N) (k * N) hN' (mul_left_comm ..))).mp
+    apply he _ (k * N + q) (by omega)
+    rw [Nat.mul_add, hq, Nat.mul_add, mul_left_comm k d]
+
+/-- Transfer the period law for powers when positive diagonal entries of `B ^ m` correspond
+to those of `A ^ (k * m)`. Only the matrix whose powers are sampled needs to be nonnegative. -/
+theorem period_dvd_iff_of_pow_apply_pos_iff {S : Type*} [Semiring S] [LT S] {B : Matrix n n S}
+    (hA : ∀ i j, 0 ≤ A i j) {k p : ℕ} (h : ∀ m, 0 < (B ^ m) i i ↔ 0 < (A ^ (k * m)) i i) :
+    B.period i ∣ p ↔ A.period i ∣ k * p := by
+  have heq : B.returnLengths i = (A ^ k).returnLengths i := by
+    ext m
+    simp only [mem_returnLengths, h, pow_mul]
+  rw [← period_pow_dvd_iff hA, period_def, heq, period_def]
+
 end Nonneg
 
 section Irreducible
@@ -213,9 +320,7 @@ theorem IsIrreducible.exists_mem_returnLengths_le_card (hA : A.IsIrreducible) (i
     ∃ k ∈ A.returnLengths i, k ≤ Fintype.card n := by
   let := toQuiver A
   obtain ⟨p, hp⟩ := hA.connected i i
-  -- With the zero weight every closed path has weight `0`, so loop erasure only shortens `p`.
-  obtain ⟨q, hq, hqn, -⟩ := p.exists_pos_length_le_card_addWeight_ge (R := ℕ) (fun _ ↦ 0)
-    (fun _ c ↦ by rw [Quiver.Path.addWeight_const, smul_zero]) hp
+  obtain ⟨q, hq, hqn⟩ := p.exists_pos_length_le_card hp
   exact ⟨q.length, ⟨hq, (pow_apply_pos_iff_nonempty_path hA.nonneg _ i i).mpr ⟨⟨q, rfl⟩⟩⟩, hqn⟩
 
 /-- The period of an index of an irreducible matrix lies between `1` and the number of

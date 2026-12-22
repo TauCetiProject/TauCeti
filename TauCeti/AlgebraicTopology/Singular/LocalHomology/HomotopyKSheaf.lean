@@ -165,7 +165,7 @@ def localChainKPresheaf.isColimitCoconeOfCompacts (K : Compacts X)
     fun h ↦ congrArg (extendMap · _) (localChainRestriction_def R h).symm
   let α : (complPairDiagram hL ⋙ TopPair.toSSetPair ⋙ (SSetPair.chainComplexFunctor A).obj R) ⋙
       (ComplexShape.embeddingUpIntLE p).extendFunctor A ≅
-        (Set.mono_coe K.compactNhds).functor.op ⋙ localChainKPresheaf R Z p :=
+        (Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ localChainKPresheaf R Z p :=
     NatIso.ofComponents (fun _ ↦ Iso.refl _) fun h ↦
       (Category.comp_id _).trans ((hR (hL h)).trans (Category.id_comp _).symm)
   exact IsColimit.precomposeHomEquiv α _ (hc.ofIsoColimit (Cocone.ext (Iso.refl _) fun L ↦

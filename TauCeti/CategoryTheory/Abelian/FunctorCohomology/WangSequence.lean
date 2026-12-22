@@ -402,6 +402,23 @@ theorem isExtComparisonBijective_indProj
       (Ext.mk₀_id_comp x)
   exact ((indAdj.{w} C).extEquiv.bijective.of_comp_iff' _).mp (hcomp ▸ Function.bijective_id)
 
+/-- The action `γ` of `1 ∈ ℕ` on a functor `Y` on `TimesBNat C`, as an endomorphism of its
+restriction `incl C ⋙ Y` to `C`: at `c` it is `Y.map (shiftHom c 1)`. -/
+def actionOne {D : Type*} [Category* D] (Y : TimesBNat C ⥤ D) : incl C ⋙ Y ⟶ incl C ⋙ Y where
+  app c := Y.map (shiftHom c 1)
+  naturality _ _ f := (Y.map_comp _ _).symm.trans <|
+    (congrArg Y.map (incl_map_comp_shiftHom C f 1)).trans (Y.map_comp _ _)
+
+@[simp]
+lemma actionOne_app {D : Type*} [Category* D] (Y : TimesBNat C ⥤ D) (c : C) :
+    (actionOne Y).app c = Y.map (shiftHom c 1) :=
+  (rfl)
+
+/-- The action of `1 ∈ ℕ` on `Y ⋙ G` is the image under `G` of the action on `Y`. -/
+lemma actionOne_comp {D D' : Type*} [Category* D] [Category* D'] (Y : TimesBNat C ⥤ D)
+    (G : D ⥤ D') : actionOne (Y ⋙ G) = whiskerRight (actionOne Y) G :=
+  (rfl)
+
 /-- The objectwise homomorphism `single k x ↦ single k (γ x) - single (k + 1) x` underlying
 `wangSub`. -/
 private noncomputable def wangSubHom (M : TimesBNat C ⥤ AddCommGrpCat.{w}) (p : TimesBNat C) :
@@ -432,8 +449,6 @@ noncomputable def wangSub (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
         (wangSubHom_single M (d, SingleObj.star _) _ _).trans <| by
           have hmap : ((incl C ⋙ M).map f.fst) x = M.map ((incl C).map f.fst) x := rfl
           rw [hmap, map_incl_map_shiftHom_apply, Nat.add_right_comm]
-          -- Reduces `(c, PUnit.unit).1` to `c`.
-          rfl
     have hr : ((ind.{w} C).obj (incl C ⋙ M)).map f
         (wangSubHom M (c, SingleObj.star _) (Finsupp.single k x)) =
         Finsupp.single (k + Multiplicative.toAdd f.snd)
@@ -481,6 +496,45 @@ lemma wangSub_comp_wangPow (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
       _ = 0 := (_root_.map_sub ((wangPow M).app p).hom _ _).trans <| sub_eq_zero.mpr <|
           (wangPow_app_single M p k _).trans <|
             (map_shiftHom_succ M p.fst k x).symm.trans (wangPow_app_single M p (k + 1) x).symm
+
+/-- Through the projection `indProj`, the first map of the Wang sequence is `γ - 1`: both sides
+send `single k x` to `γ x - x`. -/
+@[reassoc]
+lemma wangSub_comp_indProj (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
+    wangSub M ≫ indProj (incl C ⋙ M) =
+      indProj (incl C ⋙ M) ≫ (proj C).whiskerLeft (actionOne M - 𝟙 (incl C ⋙ M)) :=
+  NatTrans.ext <| funext fun p ↦ ind_hom_ext fun k (x : M.obj (p.fst, SingleObj.star _)) ↦
+    calc (indProj (incl C ⋙ M)).app p ((wangSub M).app p (Finsupp.single k x))
+      _ = (indProj (incl C ⋙ M)).app p
+            (Finsupp.single k (M.map (shiftHom p.fst 1) x) - Finsupp.single (k + 1) x) :=
+          congrArg _ (wangSub_app_single M p k x)
+      _ = M.map (shiftHom p.fst 1) x - x :=
+          (_root_.map_sub ((indProj (incl C ⋙ M)).app p).hom _ _).trans <|
+            congrArg₂ (· - ·) (indProj_app_single _ p k _)
+              (indProj_app_single (incl C ⋙ M) p (k + 1) x)
+      _ = ((proj C).whiskerLeft (actionOne M - 𝟙 (incl C ⋙ M))).app p
+            ((indProj (incl C ⋙ M)).app p (Finsupp.single k x)) := by
+          rw [indProj_app_single]
+          simp only [Functor.comp_obj, Prod.fst_obj, Prod.sectL_obj, Functor.whiskerLeft_app,
+            NatTrans.app_sub, actionOne_app, NatTrans.id_app, AddCommGrpCat.hom_sub,
+            AddCommGrpCat.hom_id, sub_apply, AddMonoidHom.id_apply]
+
+/-- A map `φ : M ⟶ proj C ⋙ N` into a functor on which `ℕ` acts trivially factors the second map
+of the Wang sequence through the projection `indProj`: both sides send `single k x` to `φ x`. -/
+@[reassoc]
+lemma wangPow_comp {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {N : C ⥤ AddCommGrpCat.{w}}
+    (φ : M ⟶ proj C ⋙ N) :
+    wangPow M ≫ φ = indProj (incl C ⋙ M) ≫ (proj C).whiskerLeft ((incl C).whiskerLeft φ) :=
+  NatTrans.ext <| funext fun p ↦ ind_hom_ext fun k (x : M.obj (p.fst, SingleObj.star _)) ↦
+    calc φ.app p ((wangPow M).app p (Finsupp.single k x))
+      _ = φ.app p (M.map (shiftHom p.fst k) x) := congrArg _ (wangPow_app_single M p k x)
+      _ = N.map (𝟙 p.fst) (φ.app (p.fst, SingleObj.star _) x) :=
+          NatTrans.naturality_apply φ (shiftHom p.fst k) x
+      _ = ((proj C).whiskerLeft ((incl C).whiskerLeft φ)).app p
+            ((indProj (incl C ⋙ M)).app p (Finsupp.single k x)) := by
+          rw [indProj_app_single, N.map_id]
+          simp only [Functor.whiskerLeft_app, Prod.fst_obj, Prod.sectL_obj, AddCommGrpCat.hom_id,
+            AddMonoidHom.id_apply]
 
 /-- The Wang short complex `ind (incl ⋙ M) ⟶ ind (incl ⋙ M) ⟶ M`. -/
 noncomputable abbrev wangComplex (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :

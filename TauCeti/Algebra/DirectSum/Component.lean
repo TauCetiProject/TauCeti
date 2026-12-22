@@ -26,6 +26,9 @@ Adapted from `yuma-mizuno-lean/Mei`, commit
 
 Conversely, the ranges of idempotent and pairwise orthogonal endomorphisms adding up to the
 identity form an internal direct sum (`TauCeti.DirectSum.isInternal_range_of_sum_eq`).
+
+When a family of homogeneous elements spans the module, each piece is spanned by the members of
+the family of its own degree (`TauCeti.span_image_eq_of_span_range_eq_top`).
 -/
 
 public noncomputable section
@@ -115,6 +118,17 @@ theorem homogeneousComponent_apply_of_mem {η : ι} {a : M} (ha : a ∈ ℳ η) 
     homogeneousComponent ℳ η a = a := by
   rw [homogeneousComponent_apply, DirectSum.decompose_of_mem_same ℳ ha]
 
+/-- A homogeneous piece consists exactly of the fixed points of its projection. -/
+theorem mem_iff_homogeneousComponent_apply_eq {η : ι} {a : M} :
+    a ∈ ℳ η ↔ homogeneousComponent ℳ η a = a :=
+  ⟨homogeneousComponent_apply_of_mem ℳ, fun h ↦ h ▸ homogeneousComponent_mem ℳ η a⟩
+
+/-- Two elements agree if all their homogeneous components agree. -/
+theorem homogeneousComponent_ext {x y : M}
+    (h : ∀ i, homogeneousComponent ℳ i x = homogeneousComponent ℳ i y) : x = y := by
+  apply (DirectSum.decompose ℳ).injective
+  exact DFinsupp.ext fun i ↦ Subtype.ext (by simpa only [homogeneousComponent_apply] using h i)
+
 /-- A homogeneous input of a different piece is annihilated by the selection. -/
 theorem homogeneousComponent_apply_of_mem_ne {i η : ι} {a : M} (ha : a ∈ ℳ i)
     (h : i ≠ η) :
@@ -136,6 +150,24 @@ theorem homogeneousComponent_mem_of_mem_iSup {κ : Sort*} (d : κ → ι)
     · rw [homogeneousComponent_apply_of_mem_ne ℳ (hS k hy) hk]
       exact T.zero_mem
   exact hle hx
+
+/-- If a family of homogeneous elements spans the module, then each homogeneous piece is spanned
+by the members of the family of that degree. -/
+theorem span_image_eq_of_span_range_eq_top {κ : Type*} (f : κ → M) (d : κ → ι)
+    (hf : ∀ k, f k ∈ ℳ (d k)) (hspan : Submodule.span R (Set.range f) = ⊤) (η : ι) :
+    Submodule.span R (f '' {k | d k = η}) = ℳ η := by
+  refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx => ?_
+  · rintro _ ⟨k, hk, rfl⟩
+    exact hk ▸ hf k
+  · have hx' : x ∈ ⨆ k, Submodule.span R {f k} := by
+      rw [← Submodule.span_iUnion, Set.iUnion_singleton_eq_range, hspan]
+      trivial
+    rw [← homogeneousComponent_apply_of_mem ℳ hx]
+    refine homogeneousComponent_mem_of_mem_iSup ℳ d (fun k => ?_) (fun k hk => ?_) hx'
+    · rw [Submodule.span_singleton_le_iff_mem]
+      exact hf k
+    · rw [Submodule.span_singleton_le_iff_mem]
+      exact Submodule.subset_span ⟨k, hk, rfl⟩
 
 /-- Piece selection is a projection: selecting the same piece twice has no
 further effect. -/

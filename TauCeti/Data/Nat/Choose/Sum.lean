@@ -60,10 +60,17 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i ≤ n} (n choose i) fᵢ = ∑_{i < n} (n choose i) fᵢ + fₙ`.
 * `Finset.sum_range_choose_mul_choose_nsmul_pow`: the binomial expansion around `1`,
   `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ = (k choose n) (1 + t)ᵏ⁻ⁿ` in any semiring.
+* `Finset.sum_antidiagonal_choose_mul_pow`: the reindexing `l = k - t` of
+  `∑_{l + r = k + n} C(k, l) aˡ C(e, r)` as `∑_{t ≤ k + e} C(k, t) C(e, t + n) a^(k - t)`.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
+* `Nat.sum_range_choose_right`: the hockey-stick identity over an initial segment,
+  `∑ j ∈ range n, j.choose k = n.choose (k + 1)`.
+* `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
+  `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
+* `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
 
@@ -115,6 +122,27 @@ theorem sum_range_choose_mul_choose_nsmul_pow {R : Type*} [Semiring R] (t : R) (
   rw [Nat.choose_mul (by omega)]
   simp [mul_smul, nsmul_eq_mul, Nat.cast_comm]
 
+/-- Reindexing `l = k - t` of the binomially weighted antidiagonal sum
+`∑_{l + r = k + n} C(k, l) aˡ C(e, r) = ∑_{t ≤ k + e} C(k, t) C(e, t + n) a^(k - t)`, in any
+semiring. -/
+theorem sum_antidiagonal_choose_mul_pow {R : Type*} [Semiring R] (k n e : ℕ) (a : R) :
+    ∑ lr ∈ antidiagonal (k + n), (k.choose lr.1 : R) * a ^ lr.1 * (e.choose lr.2 : R) =
+      ∑ t ∈ range (k + e + 1), (k.choose t * e.choose (t + n) : ℕ) * a ^ (k - t) := by
+  rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    ← sum_subset (range_subset_range.2 (by omega : k + 1 ≤ k + n + 1)) fun l _ hl ↦ by
+      rw [mem_range, not_lt] at hl
+      rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, zero_mul, zero_mul],
+    ← sum_subset (range_subset_range.2 (by omega : k + 1 ≤ k + e + 1)) fun t _ ht ↦ by
+      rw [mem_range, not_lt] at ht
+      rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul, Nat.cast_zero, zero_mul],
+    ← sum_range_reflect]
+  refine sum_congr rfl fun t ht ↦ ?_
+  have ht : t ≤ k := Nat.lt_succ_iff.1 (mem_range.1 ht)
+  -- the index of `e.choose` after reflection, a truncated subtraction that needs `t ≤ k`
+  have hidx : k + n - (k - t) = t + n := by omega
+  rw [Nat.add_sub_cancel, hidx,
+    Nat.choose_symm ht, Nat.cast_mul, mul_assoc, mul_assoc, Nat.cast_comm (e.choose (t + n))]
+
 end Finset
 
 namespace Nat
@@ -124,6 +152,27 @@ theorem sum_range_add_one_eq_choose_two (n : ℕ) :
     ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
   rw [choose_two_right, ← sum_range_id, sum_range_succ']
   simp
+
+/-- **The hockey-stick identity over an initial segment**: `∑_{j < n} C(j, k) = C(n, k + 1)`.
+Mathlib's `Nat.sum_Icc_choose` sums over `k ≤ j ≤ n` instead. -/
+theorem sum_range_choose_right (n k : ℕ) :
+    ∑ j ∈ range n, j.choose k = n.choose (k + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, ih, choose_succ_succ', add_comm]
+
+/-- The partial sums of `(m - 2 * j) * C(m, j)` telescope: for `2 * N ≤ m + 2`,
+`∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)`. -/
+theorem sum_range_sub_two_mul_mul_choose {m N : ℕ} (hN : 2 * N ≤ m + 2) :
+    ∑ j ∈ range N, (m - 2 * j) * m.choose j = N * m.choose N := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    -- `N * C(m, N) + (m - 2 * N) * C(m, N) = (m - N) * C(m, N) = (N + 1) * C(m, N + 1)`.
+    have h := choose_succ_right_eq m N
+    rw [show m - N = N + (m - 2 * N) by omega, mul_add] at h
+    rw [sum_range_succ, ih (by omega)]
+    linarith
 
 /-- **Upper-index Vandermonde convolution:**
 `∑_{i + j = n} C(a + i, a) * C(b + j, b) = C(a + b + 1 + n, a + b + 1)`.
@@ -290,6 +339,24 @@ theorem one_add_mul_sum_range_add_choose_le (n m : ℕ) :
           Nat.add_le_add_right h1 _
     _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
     _ = (n + 1) * (n + 1 + m).choose m := h2
+
+/-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
+`∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
+theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring K] [CharZero K]
+    (N : ℕ) : ∑ j ∈ range (N + 1), 1 / ((j ! : K) * (N - j)!) = 2 ^ N / N ! := by
+  have h2 : (2 : K) ^ N = ∑ j ∈ range (N + 1), (N.choose j : K) := by
+    exact_mod_cast (Nat.sum_range_choose N).symm
+  rw [eq_div_iff (Nat.cast_ne_zero.2 N.factorial_ne_zero), sum_mul, h2]
+  refine sum_congr rfl fun j hj => ?_
+  have hjN : j ≤ N := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  have hx : (j ! : K) * (N - j)! ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.2 j.factorial_ne_zero)
+    (Nat.cast_ne_zero.2 (N - j).factorial_ne_zero)
+  have hN : (N ! : K) = (j ! : K) * (N - j)! * N.choose j := by
+    have h : N ! = j ! * (N - j)! * N.choose j := by
+      rw [← Nat.choose_mul_factorial_mul_factorial hjN]
+      ring
+    exact_mod_cast h
+  rw [hN, one_div, inv_mul_cancel_left₀ hx]
 
 /-- **The derivative of the binomial theorem** in factorial form: in a semifield of characteristic
 zero, `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`. For `y = 1 - x` the

@@ -72,6 +72,15 @@ open Set
 
 namespace AffineMap
 
+/-- At an interior parameter, an affine map into the line takes a value strictly between
+its increasing endpoint values. -/
+theorem apply_lineMap_mem_Ioo {k V P : Type*} [Field k] [LinearOrder k]
+    [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P]
+    (f : P →ᵃ[k] k) {x y : P} {t : k} (ht : t ∈ Set.Ioo 0 1) (hxy : f x < f y) :
+    f (lineMap x y t) ∈ Set.Ioo (f x) (f y) := by
+  rw [f.apply_lineMap]
+  simpa only [openSegment_eq_Ioo hxy] using lineMap_mem_openSegment k (f x) (f y) ht
+
 variable {k : Type*} [Field k] [LinearOrder k] [IsStrictOrderedRing k]
 
 /-- **The first zero of an affine function.** If an affine function `g` on the line is positive
@@ -198,6 +207,17 @@ theorem sign_lineMap_eq_sign_right {a b t : k}
   · simp [sign_pos ha, sign_neg hb] at h
   · simp [sign_pos ha, hb] at h
   · rw [sign_pos hb, sign_pos (by nlinarith)]
+
+/-- An affine function with the same strict sign at both endpoints stays nonzero
+throughout the closed segment. -/
+theorem apply_lineMap_ne_zero_of_mul_pos {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P]
+    (f : P →ᵃ[k] k) {v w : P} {t : k} (hvw : 0 < f v * f w) (ht : t ∈ Icc 0 1) :
+    f (lineMap v w t) ≠ 0 := by
+  rw [f.apply_lineMap, lineMap_apply_ring']
+  refine left_ne_zero_of_mul (b := f v) (ne_of_gt ?_)
+  rcases eq_or_lt_of_le ht.1 with rfl | ht0
+  · simp [mul_self_pos.mpr (left_ne_zero_of_mul hvw.ne')]
+  · nlinarith [mul_nonneg (sub_nonneg.mpr ht.2) (mul_self_nonneg (f v)), mul_pos ht0 hvw]
 
 /-- A segment which vanishes nowhere between the parameters `s ≤ t` has the same sign at both
 ends. -/

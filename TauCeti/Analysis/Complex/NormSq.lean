@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -24,11 +25,16 @@ as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and record
 nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
 It also writes the inverse of `x ± y i` in coordinates, with denominator
 `normSq (x ± y i) = x² + y²` (`Complex.inv_ofReal_add_ofReal_mul_I`,
-`Complex.inv_ofReal_sub_ofReal_mul_I`).
+`Complex.inv_ofReal_sub_ofReal_mul_I`). Under a ring homomorphism to `ℂ`, a square root of an
+integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`).
 
 ## Main results
 
+* `RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`: under a ring homomorphism to `ℂ`, a square
+  root of an integer `D` has norm `√|D|`.
+* `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
+* `Complex.norm_one_add_ofReal_mul_sq`: `‖1 + t z‖ ^ 2 = 1 + 2 t Re z + t ^ 2 ‖z‖ ^ 2` for real `t`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
 * `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
   `w ^ 2 - 2 (re r) w + normSq r`, with real coefficients.
@@ -57,6 +63,8 @@ It also writes the inverse of `x ± y i` in coordinates, with denominator
   `2 |re z| / R`.
 * `Complex.sqrt_sq_add_sq_le_norm_add_mul_I`: a lower bound from a nonnegative real-coordinate
   margin at a fixed imaginary height.
+* `Complex.norm_le_norm_of_im_eq_of_abs_re_le`: at a fixed imaginary part, the norm increases
+  with the absolute value of the real part.
 * `Complex.eNorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
 * `Complex.eNorm_pow_four_eq_ofReal_normSq_sq`: `‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2`.
 * `Complex.eNorm_of_nonneg`: `‖(r : ℂ)‖ₑ = ENNReal.ofReal r` for `0 ≤ r`.
@@ -73,6 +81,15 @@ theorem norm_sq_add_I_mul_div_sqrt_two (x y : ℝ) :
   rw [Complex.sq_norm, map_div₀, normSq_ofReal, mul_comm I,
     normSq_add_mul_I, Real.mul_self_sqrt (by norm_num)]
 
+open scoped ComplexConjugate in
+/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
+theorem sq_norm_add_mul_conj (μ z : ℂ) :
+    ‖z + μ * conj z‖ ^ 2 =
+      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
+        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
+  ring
+
 /-- The squared norm of `z + t` for a complex number `z` and real `t`. -/
 theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
     ‖z + (t : ℂ)‖ ^ 2 = ‖z‖ ^ 2 + t ^ 2 + 2 * t * z.re := by
@@ -82,9 +99,22 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
       rw [normSq_add, normSq_ofReal, re_ofReal_mul, conj_re, normSq_eq_norm_sq]
       ring
 
+/-- The squared norm of `1 + t z` for a complex number `z` and real `t`, a real translate of the
+real multiple `t z`. -/
+theorem norm_one_add_ofReal_mul_sq (z : ℂ) (t : ℝ) :
+    ‖1 + (t : ℂ) * z‖ ^ 2 = 1 + 2 * t * z.re + t ^ 2 * ‖z‖ ^ 2 := by
+  rw [add_comm, ← ofReal_one, norm_add_ofReal_sq, norm_mul, norm_real, Real.norm_eq_abs,
+    mul_pow, sq_abs, re_ofReal_mul]
+  ring
+
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
+
+/-- The squared distance from `z` to a natural-number point on the real axis, in coordinates. -/
+theorem normSq_sub_natCast (z : ℂ) (c : ℕ) :
+    normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
+  rw [← ofReal_natCast, normSq_sub_ofReal]
 
 /-- The monic quadratic with roots `r` and `conj r` has real coefficients:
 `(w - r) (w - conj r) = w ^ 2 - 2 (re r) w + normSq r`. -/
@@ -231,6 +261,14 @@ theorem sqrt_sq_add_sq_le_norm_add_mul_I {a c t : ℝ} (ha : 0 ≤ a) (hac : a �
   rw [Complex.sq_norm, Complex.normSq_add_mul_I]
   nlinarith only [ha, hac, sq_abs c]
 
+/-- A complex number has norm at most that of one with the same imaginary part and a real part
+of at least the same absolute value. -/
+theorem norm_le_norm_of_im_eq_of_abs_re_le (z : ℂ) {w : ℂ} (him : z.im = w.im)
+    (hre : |z.re| ≤ |w.re|) : ‖z‖ ≤ ‖w‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
+    normSq_apply, him]
+  nlinarith [sq_le_sq.2 hre]
+
 /-- The square of the extended norm of a complex number is its squared norm, in `ℝ≥0∞`. -/
 theorem eNorm_sq_eq_ofReal_normSq (w : ℂ) : ‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w) := by
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), normSq_eq_norm_sq]
@@ -279,3 +317,15 @@ theorem mem_sphere_of_normSq_sub_eq (x : ℝ) {m ρ : ℝ} (hρ : 0 ≤ ρ)
     Real.sqrt_sq hρ]
 
 end Real
+
+namespace RingHom
+
+/-- Under a ring homomorphism to `ℂ`, a square root of an integer `D` has norm `√|D|`. -/
+theorem norm_apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Ring E] (σ : E →+* ℂ) {D : ℤ}
+    {b : E} (hb : b ^ 2 = (D : E)) : ‖σ b‖ = √|(D : ℝ)| := by
+  have hs : ‖σ b‖ ^ 2 = |(D : ℝ)| := by
+    simpa only [norm_pow, Complex.norm_intCast] using
+      congrArg (fun z : ℂ ↦ ‖z‖) (TauCeti.sq_map_of_sq_eq_intCast σ hb)
+  rw [← hs, Real.sqrt_sq (norm_nonneg _)]
+
+end RingHom

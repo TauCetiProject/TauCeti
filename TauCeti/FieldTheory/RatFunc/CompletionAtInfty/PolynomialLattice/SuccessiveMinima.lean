@@ -88,7 +88,8 @@ theorem inftyVecVal_map_mulVec_of_factorization
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} (c : Fin N → k[X]) :
     inftyVecVal (((GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U *
-        diagGL (fun j => unitX k ^ e j) : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) :
+          GL (Fin N) (RatFunc.CompletionAtInfty k)) :
         Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ (algebraMap k[X] _ ∘ c)) =
       Finset.univ.sup fun j =>
         WithZero.exp (e j) * Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j)) := by
@@ -127,15 +128,17 @@ private theorem mem_span_cols_lt_of_val_le
     {e : Fin N → ℤ} (he : Monotone e) {i : Fin N} {r : ℤᵐ⁰} (hlt : r < WithZero.exp (e i))
     {v : Fin N → RatFunc.CompletionAtInfty k}
     (hv_mem : v ∈ (coefficientLattice (R := k[X])
-      (GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)) :
+      (GeneralLinearGroup.map (algebraMap _ _) U *
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)) :
       Submodule k[X] _))
     (hv_val : inftyVecVal v ≤ r) :
     v ∈ Submodule.span (RatFunc.CompletionAtInfty k)
       ((fun j r' => ((GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) : GL (Fin N) _) :
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) : GL (Fin N) _) :
         Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' j) ''
         {j : Fin N | j.val < i.val}) := by
-  let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
+  let D := GeneralLinearGroup.map (algebraMap _ _) U *
+    GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)
   let cols : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
     fun j r' => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' j
   obtain ⟨c, hc⟩ := (mem_coefficientLattice_iff D).mp hv_mem
@@ -174,10 +177,12 @@ private theorem coefficientLattice_eq_of_factorization
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]}
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ) :
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ) :
     (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
       coefficientLattice (R := k[X])
-        (GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)) := by
+        (GeneralLinearGroup.map (algebraMap _ _) U *
+          GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)) := by
   rw [hM]
   exact coefficientLattice_mul _ γ
 
@@ -186,11 +191,13 @@ private theorem exp_le_of_hasLinearIndependentInBall
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ)
     {i : Fin N} {r : ℤᵐ⁰}
     (h : HasLinearIndependentInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r) :
     WithZero.exp (e i) ≤ r := by
-  let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
+  let D := GeneralLinearGroup.map (algebraMap _ _) U *
+    GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
       coefficientLattice (R := k[X]) D :=
     coefficientLattice_eq_of_factorization hM
@@ -219,10 +226,12 @@ private theorem hasLinearIndependentInBall_of_exp_le
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ)
     {i : Fin N} {r : ℤᵐ⁰} (hr : WithZero.exp (e i) ≤ r) :
     HasLinearIndependentInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r := by
-  let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
+  let D := GeneralLinearGroup.map (algebraMap _ _) U *
+    GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
       coefficientLattice (R := k[X]) D :=
     coefficientLattice_eq_of_factorization hM
@@ -250,7 +259,8 @@ theorem hasLinearIndependentInBall_iff_exp_le
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ)
     (i : Fin N) (r : ℤᵐ⁰) :
     HasLinearIndependentInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r ↔
       WithZero.exp (e i) ≤ r :=
@@ -261,7 +271,8 @@ theorem isLeast_hasLinearIndependentInBall_of_factorization
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ)
     (i : Fin N) :
     IsLeast {r | HasLinearIndependentInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r}
       (WithZero.exp (e i)) := by
@@ -275,7 +286,8 @@ theorem successiveMinimum_eq_exp_of_factorization
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]} (he : Monotone e)
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ)
     (i : Fin N) :
     successiveMinimum (coefficientLattice (R := k[X]) M) i = WithZero.exp (e i) := by
   classical
@@ -324,10 +336,10 @@ theorem prod_successiveMinimum_eq_valuation_det (M : GL (Fin N) (RatFunc.Complet
     (Valuation.isEquiv_valuation_valuationSubring
       (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)).eq_one_iff_eq_one.mpr
       (ValuationSubring.valuation_det_map_eq_one _ U)
-  have hdet_diag : Valued.v (diagGL (fun j => unitX k ^ e j) :
+  have hdet_diag : Valued.v (GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) :
       Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det =
       ∏ j : Fin N, WithZero.exp (e j) := by
-    simp [diagGL_coe, val_unitX]
+    simp [GeneralLinearGroup.coe_diagonal_apply, val_unitX]
   simp_rw [successiveMinimum_eq_exp_of_factorization he hM]
   conv_rhs =>
     rw [hM, Units.val_mul, Units.val_mul, Matrix.det_mul, Matrix.det_mul, map_mul, map_mul,
@@ -343,7 +355,8 @@ theorem successiveMinimum_map_valuationSubring_mul
   obtain ⟨V, e, γ, he, hM⟩ := exists_orthogonal_factorization M
   have hUM : GeneralLinearGroup.map (algebraMap _ _) U * M =
       GeneralLinearGroup.map (algebraMap _ _) (U * V) *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ := by
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ := by
     rw [map_mul, hM]
     simp [mul_assoc]
   rw [successiveMinimum_eq_exp_of_factorization he hUM i,
@@ -358,14 +371,16 @@ theorem successiveMinimum_scalar_unitX_zpow_mul (j : ℤ)
   obtain ⟨U, e, γ, he, hM⟩ := exists_orthogonal_factorization M
   have hscal : GeneralLinearGroup.scalar (Fin N) (unitX k ^ j) * M =
       GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun r => unitX k ^ (j + e r)) * GeneralLinearGroup.map (algebraMap k[X] _) γ := by
+        GeneralLinearGroup.diagonal (fun r => unitX k ^ (j + e r)) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ := by
     rw [hM, ← mul_assoc, ← mul_assoc,
       GeneralLinearGroup.scalar_commute _ (GeneralLinearGroup.map _ U)]
     congr 1
     rw [mul_assoc (GeneralLinearGroup.map _ U)]
     congr 1
     apply Units.ext
-    rw [Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, diagGL_coe, diagGL_coe]
+    rw [Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply,
+      GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply]
     ext a b
     by_cases hab : a = b
     · subst hab; simp [_root_.zpow_add]
@@ -409,7 +424,8 @@ theorem exists_orthogonal_basis (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
       (∀ j : Fin N, inftyVecVal (v j) =
         successiveMinimum (coefficientLattice (R := k[X]) M) j) := by
   obtain ⟨U, e, γ, he, hM⟩ := exists_orthogonal_factorization M
-  let D := GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
+  let D := GeneralLinearGroup.map (algebraMap _ _) U *
+    GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)
   let v : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
     fun j i => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j
   have hv_norm (j : Fin N) : inftyVecVal (v j) = WithZero.exp (e j) := by
@@ -489,7 +505,8 @@ private theorem factorization_mulVec_ball_iff
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} (c : Fin N → k[X]) (s : ℤ) :
     inftyVecVal (((GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U *
-        diagGL (fun j => unitX k ^ e j) : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) :
+          GL (Fin N) (RatFunc.CompletionAtInfty k)) :
         Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ (algebraMap k[X] _ ∘ c)) <
       WithZero.exp (-s) ↔
       ∀ i, Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c i)) <
@@ -506,7 +523,8 @@ private noncomputable def latticeBallEquivProd
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]}
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ)
     (s : ℤ) :
     (∀ i : Fin N, {p : k[X] //
         Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) p) < WithZero.exp (-s - e i)}) ≃
@@ -514,7 +532,8 @@ private noncomputable def latticeBallEquivProd
         v ∈ (coefficientLattice (R := k[X]) M : Submodule k[X] _) ∧
         inftyVecVal v < WithZero.exp (-s)} :=
   let D : GL (Fin N) (RatFunc.CompletionAtInfty k) :=
-    GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j)
+    GeneralLinearGroup.map (algebraMap _ _) U *
+      GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
       coefficientLattice (R := k[X]) D :=
     coefficientLattice_eq_of_factorization hM
@@ -570,7 +589,8 @@ theorem card_coefficientLattice_inftyVecVal_lt_exp_neg_of_factorization
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]}
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ)
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ)
     (s : ℤ) :
     Nat.card {v : Fin N → RatFunc.CompletionAtInfty k //
         v ∈ (coefficientLattice (R := k[X]) M : Submodule k[X] _) ∧
@@ -605,14 +625,16 @@ private theorem inverseTranspose_factorization
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
     {e : Fin N → ℤ} {γ : GL (Fin N) k[X]}
     (hM : M = GeneralLinearGroup.map (algebraMap _ _) U *
-        diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) γ) :
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) γ) :
     M.inverseTranspose =
       GeneralLinearGroup.map (algebraMap _ _) (U.inverseTranspose * permutationGL Fin.revPerm) *
-        diagGL (fun j => unitX k ^ (-e (Fin.rev j))) *
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e (Fin.rev j))) *
         GeneralLinearGroup.map (algebraMap k[X] _)
           ((permutationGL Fin.revPerm)⁻¹ * γ.inverseTranspose) := by
-  have hconj : diagGL (fun j => (unitX k ^ e j)⁻¹) =
-      permutationGL Fin.revPerm * diagGL (fun j => unitX k ^ (-e (Fin.rev j))) *
+  have hconj : GeneralLinearGroup.diagonal (fun j => (unitX k ^ e j)⁻¹) =
+      permutationGL Fin.revPerm *
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e (Fin.rev j))) *
         (permutationGL Fin.revPerm)⁻¹ := by
     rw [permutationGL_mul_diagGL_mul_inv]
     congr 1
@@ -620,19 +642,20 @@ private theorem inverseTranspose_factorization
     simp [Fin.revPerm_symm, Fin.revPerm_apply, _root_.zpow_neg]
   calc M.inverseTranspose
       = GeneralLinearGroup.map (algebraMap _ _) U.inverseTranspose *
-          diagGL (fun j => (unitX k ^ e j)⁻¹) *
+          GeneralLinearGroup.diagonal (fun j => (unitX k ^ e j)⁻¹) *
           GeneralLinearGroup.map (algebraMap k[X] _) γ.inverseTranspose := by
         rw [hM, map_mul, map_mul, inverseTranspose_diagGL]
         exact congrArg₂ (· * ·)
           (congrArg₂ (· * ·) (Matrix.GeneralLinearGroup.map_inverseTranspose _ U).symm rfl)
           (Matrix.GeneralLinearGroup.map_inverseTranspose _ γ).symm
     _ = GeneralLinearGroup.map (algebraMap _ _) U.inverseTranspose *
-          (permutationGL Fin.revPerm * diagGL (fun j => unitX k ^ (-e (Fin.rev j))) *
+          (permutationGL Fin.revPerm *
+            GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e (Fin.rev j))) *
             (permutationGL Fin.revPerm)⁻¹) *
           GeneralLinearGroup.map (algebraMap k[X] _) γ.inverseTranspose := by
         rw [hconj]
     _ = GeneralLinearGroup.map (algebraMap _ _) (U.inverseTranspose * permutationGL Fin.revPerm) *
-          diagGL (fun j => unitX k ^ (-e (Fin.rev j))) *
+          GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e (Fin.rev j))) *
           GeneralLinearGroup.map (algebraMap k[X] _)
             ((permutationGL Fin.revPerm)⁻¹ * γ.inverseTranspose) := by
         rw [map_mul, map_mul, map_inv, map_permutationGL, map_permutationGL]
@@ -664,13 +687,14 @@ example {N : ℕ} (i : Fin N) :
       GeneralLinearGroup.map
           (algebraMap (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring
             (RatFunc.CompletionAtInfty k)) 1 *
-        diagGL (fun _ => unitX k ^ (0 : ℤ)) * GeneralLinearGroup.map (algebraMap k[X] _) 1 := by
+        GeneralLinearGroup.diagonal (fun _ => unitX k ^ (0 : ℤ)) *
+        GeneralLinearGroup.map (algebraMap k[X] _) 1 := by
     apply Units.ext; ext a b; simp [Matrix.one_apply]
   simpa using successiveMinimum_eq_exp_of_factorization monotone_const h1 i
 
 example :
     let M : GL (Fin 2) (RatFunc.CompletionAtInfty k) :=
-      diagGL ![unitX k ^ (-2 : ℤ), unitX k ^ (1 : ℤ)]
+      GeneralLinearGroup.diagonal ![unitX k ^ (-2 : ℤ), unitX k ^ (1 : ℤ)]
     successiveMinimum (coefficientLattice (R := k[X]) M) 0 = WithZero.exp (-2) ∧
     successiveMinimum (coefficientLattice (R := k[X]) M) 1 = WithZero.exp 1 ∧
     successiveMinimum (adjointCoefficientLattice (R := k[X]) M) 0 = WithZero.exp (-1) ∧
@@ -688,7 +712,8 @@ example :
   have hM : M = GeneralLinearGroup.map
       (algebraMap (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring
         (RatFunc.CompletionAtInfty k)) 1 *
-      diagGL (fun j => unitX k ^ e j) * GeneralLinearGroup.map (algebraMap k[X] _) 1 := by
+      GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+      GeneralLinearGroup.map (algebraMap k[X] _) 1 := by
     apply Units.ext; ext a b
     fin_cases a <;> fin_cases b <;> simp [M, e]
   refine ⟨successiveMinimum_eq_exp_of_factorization he hM 0,

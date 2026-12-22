@@ -66,11 +66,11 @@ noncomputable abbrev inftyVecVal (v : ι → RatFunc.CompletionAtInfty k) : ℤ�
 
 theorem inftyVecVal_diagGL_unitX_zpow_mulVec [DecidableEq ι] (e : ι → ℤ)
     (v : ι → RatFunc.CompletionAtInfty k) :
-    inftyVecVal ((diagGL (fun i => unitX k ^ e i) :
+    inftyVecVal ((GeneralLinearGroup.diagonal (fun i => unitX k ^ e i) :
         Matrix ι ι (RatFunc.CompletionAtInfty k)) *ᵥ v) =
       Finset.univ.sup fun i => WithZero.exp (e i) * Valued.v (v i) := by
-  simp only [inftyVecVal, Valuation.supVec_def, diagGL_coe, Matrix.mulVec_diagonal, map_mul,
-    valuation_unitX_zpow]
+  simp only [inftyVecVal, Valuation.supVec_def, GeneralLinearGroup.coe_diagonal_apply,
+    Matrix.mulVec_diagonal, map_mul, valuation_unitX_zpow]
 
 theorem inftyVecVal_unitX_zpow_smul (j : ℤ) (v : ι → RatFunc.CompletionAtInfty k) :
     inftyVecVal (((unitX k ^ j : (RatFunc.CompletionAtInfty k)ˣ) :
@@ -410,19 +410,20 @@ private theorem valuation_mul_diagGL_le_one (B : GL (Fin N) (RatFunc.CompletionA
       (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j))
     (i j : Fin N) :
     (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring.valuation
-        (((B * diagGL (fun j => unitX k ^ (-e j)) : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
+        (((B * GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e j)) :
+            GL (Fin N) (RatFunc.CompletionAtInfty k)) :
           Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤ 1 := by
   have hB_le :
       Valued.v ((B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤
         WithZero.exp (e j) := by
     rw [he j]
     exact valuation_entry_le_exp_log_colVal B i j
-  have hAij : ((B * diagGL (fun j => unitX k ^ (-e j)) :
+  have hAij : ((B * GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e j)) :
         GL (Fin N) (RatFunc.CompletionAtInfty k)) :
         Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j =
       (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j *
         ((unitX k ^ (-e j) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) := by
-    simp [Units.val_mul, diagGL_coe, Matrix.mul_diagonal]
+    simp [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Matrix.mul_diagonal]
   rw [(Valuation.isEquiv_valuation_valuationSubring
     (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)).le_one_iff_le_one.symm,
     hAij, map_mul, valuation_unitX_zpow]
@@ -439,9 +440,11 @@ private theorem exists_map_valuationSubring_of_min_colLogSum
     (he : ∀ j, e j = WithZero.log (inftyVecVal fun r =>
       (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r j)) :
     ∃ U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring,
-      GeneralLinearGroup.map (algebraMap _ _) U = B * diagGL (fun j => unitX k ^ (-e j)) := by
+      GeneralLinearGroup.map (algebraMap _ _) U =
+        B * GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e j)) := by
   have hLdet := det_leadingMatrix_ne_zero_of_min_colLogSum B hmin
-  let A : GL (Fin N) (RatFunc.CompletionAtInfty k) := B * diagGL (fun j => unitX k ^ (-e j))
+  let A : GL (Fin N) (RatFunc.CompletionAtInfty k) :=
+    B * GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e j))
   let O := (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring
   have hA_le : ∀ i j : Fin N,
       O.valuation ((A : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤ 1 :=
@@ -459,7 +462,7 @@ private theorem exists_map_valuationSubring_of_min_colLogSum
     have hAij' : (A : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j =
         ((unitX k ^ (-e j) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) *
           (B : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j := by
-      simp [A, Units.val_mul, diagGL_coe, Matrix.mul_diagonal, mul_comm]
+      simp [A, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Matrix.mul_diagonal, mul_comm]
     rw [hAij', coeff_unitX_zpow_mul, sub_neg_eq_add, zero_add, he j]
   have hAdet :
       O.valuation (A : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).det = 1 := by
@@ -502,7 +505,7 @@ theorem exists_orthogonal_factorization (M : GL (Fin N) (RatFunc.CompletionAtInf
       (e : Fin N → ℤ) (γ : GL (Fin N) k[X]),
       Monotone e ∧
       M = GeneralLinearGroup.map (algebraMap _ _) U *
-          diagGL (fun i => unitX k ^ e i) *
+          GeneralLinearGroup.diagonal (fun i => unitX k ^ e i) *
           GeneralLinearGroup.map (algebraMap k[X] _) γ := by
   obtain ⟨γ₀, hγ₀⟩ := exists_min_colLogSum M
   let B₀ := M * GeneralLinearGroup.map (algebraMap k[X] _) γ₀
@@ -523,12 +526,16 @@ theorem exists_orthogonal_factorization (M : GL (Fin N) (RatFunc.CompletionAtInf
     rw [hB₁_col j]
   obtain ⟨U, hU⟩ := exists_map_valuationSubring_of_min_colLogSum B₁ hB₁_min e he_eq
   refine ⟨U, e, (γ₀ * permutationGL σ)⁻¹, Tuple.monotone_sort e₀, ?_⟩
-  have hdiag : diagGL (fun j => unitX k ^ (-e j)) * diagGL (fun j => unitX k ^ e j) = 1 := by
-    rw [← map_mul]; convert map_one (diagGL (ι := Fin N) (k := RatFunc.CompletionAtInfty k))
+  have hdiag : GeneralLinearGroup.diagonal (fun j => unitX k ^ (-e j)) *
+      GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) = 1 := by
+    rw [← map_mul]
+    convert map_one (Matrix.GeneralLinearGroup.diagonal :
+      (Fin N → (RatFunc.CompletionAtInfty k)ˣ) →* GL (Fin N) (RatFunc.CompletionAtInfty k))
     ext j; simp
   calc M = B₁ * (GeneralLinearGroup.map (algebraMap k[X] _) (γ₀ * permutationGL σ))⁻¹ := by
         rw [hB₁_eq, mul_inv_cancel_right]
-    _ = GeneralLinearGroup.map (algebraMap _ _) U * diagGL (fun j => unitX k ^ e j) *
+    _ = GeneralLinearGroup.map (algebraMap _ _) U *
+          GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
           GeneralLinearGroup.map (algebraMap k[X] _) (γ₀ * permutationGL σ)⁻¹ := by
         rw [hU, map_inv, mul_assoc B₁, hdiag, mul_one]
 

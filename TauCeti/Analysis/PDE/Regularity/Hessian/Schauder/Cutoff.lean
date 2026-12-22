@@ -266,10 +266,10 @@ theorem holderOnWith_coordinates_of_convex_of_norm_le {u : E → ℝ} {s : Set E
     fun i x hx => ((fderiv ℝ u x).unit_le_opNorm _ (he i)).trans (hN1 x hx),
     fun i j x hx => ?_, fun i j => ?_⟩
   · simpa [iteratedFDeriv_two_apply] using
-      ((iteratedFDeriv ℝ 2 u x).norm_apply_orthonormalBasis_le
-        (EuclideanSpace.basisFun _ ℝ) i j).trans (hN2 x hx)
+      ((iteratedFDeriv ℝ 2 u x).norm_apply_orthonormalBasis_le_opNorm
+        (fun _ => EuclideanSpace.basisFun _ ℝ) ![i, j]).trans (hN2 x hx)
   · simpa [iteratedFDeriv_two_apply] using
-      hV.apply_orthonormalBasis (EuclideanSpace.basisFun _ ℝ) i j
+      hV.apply_orthonormalBasis (fun _ => EuclideanSpace.basisFun _ ℝ) ![i, j]
 
 /-- The comparison of constants closing the cutoff argument of the Schauder estimates: if
 `0 ≤ X ≤ A N`, then `2 κ ((Z K + N B) / λ + Q X) ≤ 2 κ (Z / λ + B / λ + Q A) (K + N)` after

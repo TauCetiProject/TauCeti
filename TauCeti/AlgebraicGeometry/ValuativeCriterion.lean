@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.Algebra.Ring.Hom
 
 /-!
-# Lifting valuative squares over a separated target
+# Lifting valuative squares through charts
 
 Let `f : X ⟶ Y` be a morphism to a separated scheme, for instance an affine one, and let `R` be a
 valuation ring with fraction field `K`. To verify the existence part of the valuative criterion
@@ -27,6 +27,13 @@ localizations away from a function and its inverse, a valuation ring contains th
 function or of its inverse, so it suffices to extend the `K`-points at which the chosen function
 on the chart takes a value in `R`.
 
+Without any separatedness, the existence part of the valuative criterion can be checked on an
+open cover of the source: a `K`-point is a single point, so it factors through any open subscheme
+containing its image, and an `R`-point of that open subscheme is one of the whole scheme. Hence a
+quasi-compact morphism is universally closed as soon as its restrictions to the members of an
+open cover are, for instance the structure morphism of a scheme glued from two universally
+closed pieces.
+
 ## Main results
 
 * `AlgebraicGeometry.ValuativeCommSq.hasLift_of_specMap_comp`: a valuative square over a morphism
@@ -41,6 +48,11 @@ on the chart takes a value in `R`.
 * `AlgebraicGeometry.ValuativeCommSq.hasLift_of_twoCharts`: for a scheme covered by two charts
   overlapping in the localizations away from `s₁` and `s₂ = s₁⁻¹`, a valuative square lifts once it
   lifts from each chart whenever its `K`-point sends `s₁`, respectively `s₂`, into `R`.
+* `AlgebraicGeometry.ValuativeCriterion.Existence.of_openCover`: the existence part of the
+  valuative criterion holds for a morphism once it holds on each member of an open cover of the
+  source, since the `K`-point of a valuative square factors through one of them.
+* `AlgebraicGeometry.UniversallyClosed.of_openCover`: hence a quasi-compact morphism is universally
+  closed once its restriction to each member of an open cover of the source is.
 
 ## References
 
@@ -180,3 +192,50 @@ theorem hasLift_of_twoCharts {X Y : Scheme.{u}} {f : X ⟶ Y} (S : ValuativeComm
       (by rw [mul_comm]; exact hs) h₂ h₁ (hsub _ hq)
 
 end AlgebraicGeometry.ValuativeCommSq
+
+namespace AlgebraicGeometry
+
+universe u
+
+/-- **The existence part of the valuative criterion can be checked on an open cover of the
+source**: if the restriction of `f : X ⟶ Y` to each member of an open cover of `X` satisfies the
+existence part of the valuative criterion, so does `f`. The `K`-point of a valuative square is a
+single point, so it factors through a member of the cover, where it lifts. -/
+theorem ValuativeCriterion.Existence.of_openCover {X Y : Scheme.{u}} {f : X ⟶ Y}
+    (𝒰 : X.OpenCover) (h : ∀ i, ValuativeCriterion.Existence (𝒰.f i ≫ f)) :
+    ValuativeCriterion.Existence f := by
+  intro S
+  let q : Spec (.of S.K) := default
+  obtain ⟨i, y, hy⟩ := 𝒰.exists_eq (S.i₁ q)
+  have hrange : Set.range S.i₁ ⊆ Set.range (𝒰.f i) := by
+    rintro _ ⟨q', rfl⟩
+    rw [Subsingleton.elim q' q]
+    exact ⟨y, hy⟩
+  -- The `K`-point factors through the member `𝒰.f i` of the cover.
+  have hl := IsOpenImmersion.lift_fac (𝒰.f i) S.i₁ hrange
+  obtain ⟨⟨l, hl₁, hl₂⟩⟩ := (h i ⟨S.R, S.K, IsOpenImmersion.lift (𝒰.f i) S.i₁ hrange, S.i₂,
+    ⟨by rw [← Category.assoc, hl, S.commSq.w]⟩⟩).exists_lift
+  exact ⟨⟨⟨l ≫ 𝒰.f i, by rw [reassoc_of% hl₁, hl], by rwa [Category.assoc]⟩⟩⟩
+
+/-- A universally closed morphism satisfies the existence part of the valuative criterion. -/
+theorem UniversallyClosed.valuativeCriterion_existence {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [UniversallyClosed f] : ValuativeCriterion.Existence f := by
+  have h : UniversallyClosed f := inferInstance
+  rw [UniversallyClosed.eq_valuativeCriterion] at h
+  exact h.1
+
+/-- A quasi-compact morphism `f : X ⟶ Y` is universally closed if its restriction to each member
+of an open cover of `X` is. The converse fails: an open subscheme of a universally closed scheme
+need not be universally closed over the base.
+Quasi-compactness cannot be dropped, since universally closed morphisms are quasi-compact:
+the disjoint union of infinitely many copies of a point is not universally closed over that
+point. -/
+theorem UniversallyClosed.of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y) [QuasiCompact f]
+    (𝒰 : X.OpenCover) (h : ∀ i, UniversallyClosed (𝒰.f i ≫ f)) : UniversallyClosed f := by
+  apply UniversallyClosed.of_valuativeCriterion f
+  apply ValuativeCriterion.Existence.of_openCover 𝒰
+  intro i
+  let := h i
+  exact UniversallyClosed.valuativeCriterion_existence _
+
+end AlgebraicGeometry

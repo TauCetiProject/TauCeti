@@ -5,7 +5,7 @@ Authors: Claude, Codex
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.CDF
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Moments.Basic
@@ -354,12 +354,12 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a Laplace law has a density. -/
 theorem hasPDF_of_hasLaw_laplaceMeasure (hX : HasLaw X (laplaceMeasure μ b) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_laplacePDF μ b).aemeasurable hX
+  hX.hasPDF (measurable_laplacePDF μ b).aemeasurable
 
 /-- The density of a Laplace law is `laplacePDF`. -/
 theorem pdf_eq_laplacePDF_of_hasLaw_laplaceMeasure (hX : HasLaw X (laplaceMeasure μ b) P) :
     pdf X P volume =ᵐ[volume] laplacePDF μ b :=
-  pdf_eq_of_hasLaw_withDensity (measurable_laplacePDF μ b).aemeasurable hX
+  hX.pdf_eq (measurable_laplacePDF μ b).aemeasurable
 
 /-- The Radon–Nikodym derivative of a Laplace law against Lebesgue measure is `laplacePDF`. -/
 theorem rnDeriv_laplaceMeasure (μ b : ℝ) :

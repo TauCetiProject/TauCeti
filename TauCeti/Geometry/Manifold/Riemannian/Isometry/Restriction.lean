@@ -23,11 +23,10 @@ Let `g` be a smooth Riemannian metric on `M` and `U ⊆ M` an open set. The incl
 (`Bundle.ContMDiffRiemannianMetric.restrictOpenTangentSpace`) to `g`, so every curvature quantity
 of `g|_U` at `x ∈ U` is that of `g` at `x`. In particular `Scal(g|_U) = Scal(g)` on `U`.
 
-Consequently scalar curvature is local in the metric: two metrics that agree on a neighbourhood of
-`x` have the same scalar curvature at `x`, and two metrics that agree on an open set have the same
-scalar curvature there. This is what lets constructions that modify a metric only away from a set,
-such as gluing along collars or interpolating in a tube, keep the scalar curvature unchanged
-where the metric is unchanged.
+Consequently scalar curvature and the full curvature norm are local in the metric. Two metrics
+that agree near a point have the same scalar curvature and curvature norm there. Constructions
+that alter a metric away from an open set can use these comparisons to keep their curvature
+estimates on that set.
 
 Likewise, the restriction of a metric on `M × ℝ` to the manifold with boundary `M × [a, b]`
 (`Bundle.ContMDiffRiemannianMetric.restrictIcc`) is a pullback along a map with invertible
@@ -52,6 +51,9 @@ differential, so its scalar curvature at `(x, t)` is that of the metric at `(x, 
   near a point have the same scalar curvature at `x`.
 * `Bundle.ContMDiffRiemannianMetric.eqOn_scalarCurvature`: metrics that agree on an open set have
   the same scalar curvature on it.
+* `Bundle.ContMDiffRiemannianMetric.riemannCurvatureNorm_restrictOpenTangentSpace` and
+  `Bundle.ContMDiffRiemannianMetric.eqOn_riemannCurvatureNorm`: open restriction preserves the
+  full curvature norm and gives equality of the norms wherever two metrics agree on an open set.
 * `curvatureTensor_leviCivitaConnection_restrictOpenTangentSpace_eq_zero_iff` (in
   `Bundle.ContMDiffRiemannianMetric`): vanishing of the curvature tensor is preserved and reflected
   on an open submanifold.
@@ -125,44 +127,32 @@ theorem RiemannianIsometry.inner_mfderiv_liftOpens
     {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-    {U : Opens M} {V : Opens N} (Ψ : RiemannianIsometry I J U V) (hU : Nonempty U)
-    (hV : Nonempty V) {y : M} (hy : y ∈ U) (u v : TangentSpace I y) :
-    inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV) y u)
-      (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV) y v) =
+    {U : Opens M} {V : Opens N} (Ψ : RiemannianIsometry I J U V)
+    {y : M} (hy : y ∈ U) (u v : TangentSpace I y) :
+    inner ℝ (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens ⟨⟨y, hy⟩⟩) y u)
+      (mfderiv I J (Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens ⟨⟨y, hy⟩⟩) y v) =
         inner ℝ u v := by
-  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hU hV
-  let yU : U := ⟨y, hy⟩
-  have hιU := IsLocalRiemannianIsometry.subtype_val (I := I) U
-  have hιV := IsLocalRiemannianIsometry.subtype_val (I := J) V
-  have he_apply (x : U) : e x = (Ψ x : N) := by
-    simp [e, Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
-  have hy_src : y ∈ e.source := by
-    rw [PartialDiffeomorph.liftOpens_source]
-    exact ⟨yU, by simp [Diffeomorph.toPartialDiffeomorph_toPartialEquiv], rfl⟩
-  have he_diff : MDifferentiableAt I J e y :=
-    (e.contMDiffOn.contMDiffAt (e.open_source.mem_nhds hy_src)).mdifferentiableAt (by simp)
-  have he_comp : (e : M → N) ∘ (Subtype.val : U → M) = (Subtype.val : V → N) ∘ Ψ :=
-    funext he_apply
-  have he_val : e y = (Ψ yU : N) := he_apply yU
-  have hmf (w : TangentSpace I yU) :
-      ((mfderiv I J e y (mfderiv I I (Subtype.val : U → M) yU w) : TangentSpace J (e y)) : F) =
-        ((mfderiv J J (Subtype.val : V → N) (Ψ yU) (mfderiv I J Ψ yU w) :
-          TangentSpace J (Ψ yU : N)) : F) := by
-    have h₁ := mfderiv_comp_apply yU he_diff (hιU.mdifferentiableAt yU) w
-    have h₂ := mfderiv_comp_apply yU (hιV.mdifferentiableAt (Ψ yU)) (Ψ.mdifferentiableAt yU) w
-    have h₃ := DFunLike.congr_fun (mfderiv_congr (I := I) (I' := J) (x := yU) he_comp) w
-    exact h₁.symm.trans (h₃.trans h₂)
-  let u' : TangentSpace I yU := (Manifold.tangentSpaceOpenEquiv (I := I) yU).symm u
-  let v' : TangentSpace I yU := (Manifold.tangentSpaceOpenEquiv (I := I) yU).symm v
-  have hu : mfderiv I I (Subtype.val : U → M) yU u' = u := by
-    rw [Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-  have hv : mfderiv I I (Subtype.val : U → M) yU v' = v := by
-    rw [Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-  rw [← hu, ← hv,
-    inner_tangentSpace_congr (I := J) he_val (hmf u') (hmf v'),
-    hιV.inner_mfderiv (Ψ yU), Ψ.inner_mfderiv yU, ← hιU.inner_mfderiv yU]
+  let x : U := ⟨y, hy⟩
+  let Φ := Ψ.toDiffeomorph.toPartialDiffeomorph
+  have hΦ : ⇑Φ = ⇑Ψ := Diffeomorph.coe_toPartialDiffeomorph _
+  have he : Φ.liftOpens ⟨x⟩ y = (Ψ x : N) :=
+    (Φ.liftOpens_apply_coe x).trans (congrArg Subtype.val (congrFun hΦ x))
+  -- Since `↑x` reduces to `y` and both tangent spaces are definitionally `E`, we can use
+  -- the same vectors at `x` and `y`. The inclusion isometry below identifies the inner products.
+  have hd (w : TangentSpace I x) :
+      mfderiv I J (Φ.liftOpens ⟨x⟩) y w =
+        mfderiv J J (Subtype.val : V → N) (Ψ x) (mfderiv I J Ψ x w) := by
+    rw [Manifold.mfderiv_subtype_val_apply]
+    have h := Φ.mfderiv_liftOpens_apply_coe x w
+    rw [hΦ] at h
+    exact h
+  rw [inner_tangentSpace_congr (I := J) he (hd u) (hd v),
+    (IsLocalRiemannianIsometry.subtype_val (I := J) V).inner_mfderiv]
+  refine (Ψ.inner_mfderiv x u v).trans ?_
+  have h := (IsLocalRiemannianIsometry.subtype_val (I := I) U).inner_mfderiv x u v
+  rw [Manifold.mfderiv_subtype_val_apply (I := I) x u,
+    Manifold.mfderiv_subtype_val_apply (I := I) x v] at h
+  exact h.symm
 
 /-- If a smooth map `Φ : M → F` sends an interior point `x₀` to `0`, has differential `L` at `x₀`
 for a linear isometric equivalence `L : TangentSpace I x₀ ≃ₗᵢ[ℝ] F`, and preserves inner products on
@@ -296,6 +286,34 @@ theorem eqOn_scalarCurvature
     (hU : IsOpen U) (h : ∀ x ∈ U, g₁.inner x = g₂.inner x) :
     Set.EqOn g₁.scalarCurvature g₂.scalarCurvature U := fun _ hx ↦
   scalarCurvature_eq_of_eventually_inner_eq (eventually_of_mem (hU.mem_nhds hx) h)
+
+/-- The full curvature norm of an open restriction is the ambient norm at the same point. -/
+@[simp]
+theorem riemannCurvatureNorm_restrictOpenTangentSpace
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) (U : Opens M) (x : U) :
+    (g.restrictOpenTangentSpace U).riemannCurvatureNorm x = g.riemannCurvatureNorm (x : M) := by
+  let _ : RiemannianBundle (fun x : U ↦ TangentSpace I x) :=
+    ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  rw [riemannCurvatureNorm_def, riemannCurvatureNorm_def,
+    (g.isLocalRiemannianIsometry_restrictOpenTangentSpace U).riemannCurvatureNorm_map x]
+
+/-- Metrics that agree near a point have the same full curvature norm at that point. -/
+theorem riemannCurvatureNorm_eq_of_eventually_inner_eq
+    {g₁ g₂ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)} {x : M}
+    (h : ∀ᶠ y in 𝓝 x, g₁.inner y = g₂.inner y) :
+    g₁.riemannCurvatureNorm x = g₂.riemannCurvatureNorm x := by
+  obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.1 h
+  have hres := restrictOpenTangentSpace_eq_of_inner_eq ⟨U, hUo⟩ hU
+  rw [← riemannCurvatureNorm_restrictOpenTangentSpace g₁ ⟨U, hUo⟩ ⟨x, hxU⟩, hres,
+    riemannCurvatureNorm_restrictOpenTangentSpace]
+
+/-- Metrics that agree on an open set have the same full curvature norm on it. -/
+theorem eqOn_riemannCurvatureNorm
+    {g₁ g₂ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)} {U : Set M}
+    (hU : IsOpen U) (h : ∀ x ∈ U, g₁.inner x = g₂.inner x) :
+    Set.EqOn g₁.riemannCurvatureNorm g₂.riemannCurvatureNorm U := fun _ hx ↦
+  riemannCurvatureNorm_eq_of_eventually_inner_eq (eventually_of_mem (hU.mem_nhds hx) h)
 
 /-- **Flatness of the restriction to an open submanifold.** The restriction of a smooth metric `g`
 to an open submanifold `U` has vanishing curvature tensor at `x : U` if and only if `g` has
