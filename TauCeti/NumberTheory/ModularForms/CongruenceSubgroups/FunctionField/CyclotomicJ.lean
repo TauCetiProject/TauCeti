@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GeneralLinear
+import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
@@ -227,10 +228,7 @@ theorem mem_of_forall_eq_of_apply_ofQuotient_eq {E : Subfield ℂ}
       (ofQuotient (Quotient.mk _ τ)) = z) :
     z ∈ E := by
   obtain ⟨P, Q, hPQ, hQ, rfl⟩ := exists_isCoprime_eq_div_of_forall_eq hF
-  -- `Subfield.inclusion` keeps the underlying element; Mathlib has no `coe_inclusion` for it.
-  have hκ : E.subtype.comp (Subfield.inclusion hk) =
-      (Subfield.closure {z : ℂ | z ^ N = 1}).subtype :=
-    RingHom.ext fun _ ↦ rfl
+  have hκ := Subfield.subtype_comp_inclusion hk
   have hy₀ : E.subtype ⟨ModularForm.j τ, hj⟩ = ModularForm.j τ := rfl
   by_cases h0 : Q.eval₂ (Subfield.closure {z : ℂ | z ^ N = 1}).subtype (ModularForm.j τ) = 0
   · rw [div_eval₂_apply_ofQuotient_of_eq_zero hPQ hQ h0] at hz

@@ -170,9 +170,7 @@ variable (K n) in
 unity. -/
 theorem exists_isPrimitiveRoot_rayClassField_spanNat [IsTotallyComplex K] [NeZero n] :
     ∃ ζ : rayClassField (Modulus.spanNat K n), IsPrimitiveRoot ζ n := by
-  obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root (Polynomial.cyclotomic n (SeparableClosure K))
-    (Polynomial.degree_cyclotomic_pos n _ (NeZero.pos n)).ne'
-  rw [Polynomial.isRoot_cyclotomic_iff_charZero (NeZero.pos n)] at hζ
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (SeparableClosure K) n
   exact ⟨⟨ζ, mem_rayClassField_spanNat_of_pow_eq_one hζ.pow_eq_one⟩,
     hζ.of_map_of_injective (f := (rayClassField (Modulus.spanNat K n)).val) Subtype.val_injective⟩
 

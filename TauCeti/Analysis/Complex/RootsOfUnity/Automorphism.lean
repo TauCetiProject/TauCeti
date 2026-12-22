@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.IsAlgClosed.Automorphism
+import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
 # Automorphisms of complex roots of unity
@@ -96,9 +97,8 @@ theorem IsPrimitiveRoot.exists_ringHom_comp_eq_subtype {L : Type*} [Field L] {N 
   refine ⟨(ι.rangeRestrictFieldEquiv.symm : ι.fieldRange →+* L).comp (Subfield.inclusion hk), ?_⟩
   ext c
   simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe,
-    RingHom.rangeRestrictFieldEquiv_apply_symm_apply, Subfield.subtype_apply]
-  -- `Subfield.inclusion` keeps the underlying element; Mathlib has no `coe_inclusion` for it.
-  rfl
+    RingHom.rangeRestrictFieldEquiv_apply_symm_apply, Subfield.coe_inclusion,
+    Subfield.subtype_apply]
 
 /-- An endomorphism `σ` of a field `L` raising the `N`th roots of unity to the power `d` restricts,
 through an embedding `ι : L → ℂ`, to the cyclotomic conjugation `ζ_N ↦ ζ_N^d` on every copy `κ` of
