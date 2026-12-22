@@ -27,13 +27,15 @@ with `δ tⱼ = δᵢⱼ` sends a monomial `∏ⱼ tⱼ ^ βⱼ` to `βᵢ ∏�
 iterate sends it to `βᵢ (βᵢ - 1) ⋯ (βᵢ - n + 1) ∏ⱼ tⱼ ^ (β - n eᵢ)ⱼ`.
 
 Iterates of a derivation remain linear over the scalars, so they commute with finite scalar
-linear combinations. More generally, the iterated and `p`-th-iterate Leibniz rules
-`Dⁿ (a * b) = ∑ (n choose i) Dⁱ a Dⁿ⁻ⁱ b` hold for any additive map with the Leibniz rule on a
-non-unital non-associative semiring (`AddMonoidHom.iterate_apply_mul_of_leibniz`,
-`AddMonoidHom.iterate_leibniz_of_leibniz`), specializing via `Derivation.leibniz_toLinearMap` to
-derivations of commutative algebras; iterates also commute with multiplication by an element whose
-derivative vanishes. If `D (D N) = 0`, then `Dⁱ (N ^ p)` is `p (p - 1) ⋯ (p - i + 1)` times
-`D N ^ i * N ^ (p - i)`; so when also `D (D L) = 0`, `Dᵏ` kills `N ^ p * L ^ q` once `p + q < k`.
+linear combinations. More generally, the iterated Leibniz rule
+`Dⁿ (a * b) = ∑ (n choose i) Dⁱ a Dⁿ⁻ⁱ b` holds for any additive map with the Leibniz rule on a
+non-unital non-associative semiring (`AddMonoidHom.iterate_apply_mul_of_leibniz`), specializing via
+`Derivation.leibniz_toLinearMap` to derivations of commutative algebras; when a prime `p`
+annihilates the semiring, `D^[p]` itself satisfies the Leibniz rule
+`D^[p] (a * b) = D^[p] a * b + a * D^[p] b` (`AddMonoidHom.iterate_leibniz_of_leibniz`). Iterates
+also commute with multiplication by an element whose derivative vanishes. If `D (D N) = 0`, then
+`Dⁱ (N ^ p)` is `p (p - 1) ⋯ (p - i + 1)` times `D N ^ i * N ^ (p - i)`; so when also
+`D (D L) = 0`, `Dᵏ` kills `N ^ p * L ^ q` once `p + q < k`.
 The iterates of a multiple `b • D` by `b : A` are combinations
 `(b • D)^[n] = ∑ k ≤ n, c n k * D^[k]` of the iterates of `D`, with coefficients
 `c n k = smulIterCoeff D b n k` given by an explicit recursion; the coefficient of `D` in
