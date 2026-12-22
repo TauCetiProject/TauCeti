@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Module.BigOperators
 
@@ -25,6 +26,7 @@ module-valued tuple `(x₀, …, x_d)` to `(x₀ + b₀ • x_d, …, x_{d-1} + 
 
 * `TauCeti.lastRowTransvection_mul_lastRowTransvection`: the matrices compose additively.
 * `TauCeti.isUnit_lastRowTransvection`: each `lastRowTransvection d b` is a unit.
+* `TauCeti.isNilpotent_lastRowTransvection_sub_one`: each `lastRowTransvection d b` is unipotent.
 * `TauCeti.lastRowTransvection_mul_diagonal`: right multiplication by `diagonal (1, …, 1, x)`
   scales the last column by `x`.
 * `TauCeti.transpose_lastRowTransvection`, `TauCeti.mul_transpose_lastRowTransvection`,
@@ -145,5 +147,14 @@ end Semiring
 theorem isUnit_lastRowTransvection [Ring A] (b : Fin d → A) : IsUnit (lastRowTransvection d b) :=
   isUnit_iff_exists.2 ⟨lastRowTransvection d (-b), by
     simp [lastRowTransvection_mul_lastRowTransvection]⟩
+
+/-- The elementary matrices `lastRowTransvection d b` are unipotent. -/
+theorem isNilpotent_lastRowTransvection_sub_one [Ring A] (b : Fin d → A) :
+    IsNilpotent (lastRowTransvection d b - 1) := by
+  refine ⟨2, ?_⟩
+  ext i j
+  by_cases hi : i = Fin.last d <;>
+    simp [pow_two, Matrix.mul_apply, Fin.sum_univ_castSucc, lastRowTransvection_apply,
+      Fin.castSucc_ne_last, Matrix.one_apply, hi]
 
 end TauCeti
