@@ -25,8 +25,11 @@ complete ultrametric normed `ℤ_p`-module `E` these coefficient families make u
 
 `TauCeti.MvAnalyticStage p ι h E`, normed by the largest coefficient. Its evaluation
 `TauCeti.MvAnalyticStage.eval` is the realization `TauCeti.polydiscEval` of the polydisc charts,
-read through the disc decomposition `TauCeti.PadicInt.discHomeomorph` of each coordinate. For one
-variable the stage is `TauCeti.AnalyticStage`.
+read through the disc decomposition `TauCeti.PadicInt.discHomeomorph` of each coordinate. It is
+injective when multiplication by `p` on `E` is, by the identity theorem
+`TauCeti.polydiscEval_injective`. For one variable the stage is `TauCeti.AnalyticStage`; the
+transitions between the stages of `ℤ_pᶥ` are in
+`TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.Transition`.
 
 Products of one-variable stages land in the stage in several variables: for `cᵢ ∈ LA_h(ℚ_p)` and
 `e ∈ E`, the coefficient family `(a, n) ↦ (∏ᵢ cᵢ(aᵢ, nᵢ)) • e` lies in `LA_h(ℤ_pᶥ, E)`. This is
@@ -54,6 +57,10 @@ variables is deduced from these facts in
 
 * `TauCeti.MvAnalyticStage.hasSum_eval_apply`: the value of the evaluation at `z` is the power
   series of the polydisc of `z` at the polydisc coordinate of `z`.
+* `TauCeti.MvAnalyticStage.eval_natCast_val_add_mul`: on the polydisc `a + pʰℤ_pᶥ`, evaluation is
+  the realization of the chart `a`.
+* `TauCeti.MvAnalyticStage.eval_injective`: evaluation is injective when multiplication by `p` on
+  `E` is.
 * `TauCeti.MvAnalyticStage.eval_prodSMul`: the evaluation of a product.
 * `TauCeti.MvAnalyticStage.prodSMul_single`: a coordinate vector is a product of one-variable
   coordinate vectors.
@@ -134,6 +141,23 @@ theorem eval_eq_eval_padicInt (c : MvAnalyticStage p ι h E) : eval S c = eval �
 theorem norm_eval_le (c : MvAnalyticStage p ι h E) : ‖eval S c‖ ≤ ‖c‖ :=
   (ContinuousMap.norm_le _ (norm_nonneg c)).mpr fun _ ↦
     ((polydiscEval p S c).norm_coe_le_norm _).trans (norm_polydiscEval_le S c)
+
+/-- On the polydisc `a + pʰℤ_pᶥ`, the evaluation of `c` at the point with coordinates
+`(aᵢ).val + pʰ wᵢ` is the power series `∑ₙ wⁿ • c(a, n)` in the polydisc coordinate `w`, which is
+the realization of `c` on the chart `a` at `w`. -/
+theorem eval_natCast_val_add_mul (c : MvAnalyticStage p ι h E) (a : ι → ZMod (p ^ h))
+    (w : ι → ℤ_[p]) :
+    eval S c (fun i ↦ ((a i).val : ℤ_[p]) + (p : ℤ_[p]) ^ h * w i) = polydiscEval p S c (a, w) := by
+  simp only [eval_apply, polydiscEval_apply, PadicInt.discHomeomorph_symm_natCast_val_add_mul,
+    PadicInt.toZModPow_natCast_val_add_mul]
+
+/-- **Injectivity of evaluation.** If multiplication by `p` on `E` is injective, a coefficient
+vector of `LA_h(ℤ_pᶥ, E)` is determined by the function it defines on `ℤ_pᶥ`. -/
+theorem eval_injective (hpE : IsSMulRegular E (p : ℤ_[p])) :
+    Function.Injective (eval (p := p) (ι := ι) (h := h) (E := E) S) := by
+  intro c d hcd
+  refine polydiscEval_injective S hpE (ContinuousMap.ext fun ⟨a, w⟩ ↦ ?_)
+  rw [← eval_natCast_val_add_mul, ← eval_natCast_val_add_mul, hcd]
 
 end Eval
 
