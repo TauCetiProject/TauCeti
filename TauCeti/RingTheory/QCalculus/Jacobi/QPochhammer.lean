@@ -29,8 +29,8 @@ exponents, which is the input of the vanishing crank dissections.
   identity above, as a sum in the coefficientwise topology for every topology on `R`.
 * `Units.coeff_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer_eq_zero`: the
   coefficient of `X ^ n` vanishes if `u ^ (2 m + 1) = 1` whenever `m (m + 1) / 2 = n`.
-* `Units.exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero`: the same fact in support
-  form: a nonzero coefficient of `X ^ n` sits at `n = m (m + 1) / 2` for some `m` with
+* `Units.exists_triangular_eq_of_coeff_jacobiTripleProduct_triangular_ne_zero`: the same fact in
+  support form: a nonzero coefficient of `X ^ n` sits at `n = m (m + 1) / 2` for some `m` with
   `u ^ (2 m + 1) ≠ 1`.
 
 The identity is the triangular form `Units.exists_hasProd_hasSum_jacobiTripleProduct_triangular`
@@ -105,10 +105,10 @@ theorem coeff_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer_e
   · rw [val_neg_zpow_add_val_neg_zpow_eq_zero u (h m hn.symm)]
   · rfl
 
-/-- **Support of Jacobi's series.** A nonzero coefficient of the triple product
+/-- **Support of Jacobi's series.** A nonzero coefficient of the triangular triple product
 `(X; X)_∞ (u X; X)_∞ (u⁻¹; X)_∞` sits at a triangular number `m (m + 1) / 2` with
 `u ^ (2 m + 1) ≠ 1`. -/
-theorem exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero (u : Rˣ) {n : ℕ}
+theorem exists_triangular_eq_of_coeff_jacobiTripleProduct_triangular_ne_zero (u : Rˣ) {n : ℕ}
     (hn : coeff n (pentagonalSeries R * formalQPochhammerTail (u : R) *
       formalQPochhammer (↑u⁻¹ : R)) ≠ 0) :
     ∃ m, m * (m + 1) / 2 = n ∧ u ^ (2 * m + 1) ≠ 1 := by

@@ -45,7 +45,7 @@ multiplies the products above by the nonzero constants `1 - ζ⁻²` and `(1 - �
 which do not affect whether a component vanishes. By Jacobi's triple product each factor
 `(X; X)_∞ (u X; X)_∞ (u⁻¹; X)_∞` has its support on the triangular exponents
 `m (m + 1) / 2` with `u ^ (2 m + 1) ≠ 1`
-(`Units.exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero`), and
+(`Units.exists_triangular_eq_of_coeff_jacobiTripleProduct_triangular_ne_zero`), and
 `(X; X)_∞` has its support on the pentagonal numbers. The same residue computations as in
 Ramanujan's congruences show that a pair of exponents adding up to `5 n + 4`, respectively
 `7 n + 5`, forces `ℓ ∣ 2 m + 1`, so the relevant coefficient vanishes.
@@ -147,7 +147,8 @@ theorem cartier_five_four_map_eval₂_genFun_eq_zero {ζ : Kˣ} (hζ : IsPrimiti
   obtain ⟨k, rfl⟩ : i ∈ Set.range pentagonal := by
     by_contra hk
     exact hi ((coeff_pentagonalSeries_eq_zero_iff K).2 hk)
-  obtain ⟨m, rfl, hm⟩ := (ζ ^ 2).exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero hj
+  obtain ⟨m, rfl, hm⟩ :=
+    (ζ ^ 2).exists_triangular_eq_of_coeff_jacobiTripleProduct_triangular_ne_zero hj
   rw [pow_right_comm, (hζu.pow_eq_one_iff_dvd _).2
     (TauCeti.five_dvd_two_mul_add_one_of_triangular_add_pentagonal_eq
       (by rw [add_comm]; exact hij)), one_pow] at hm
@@ -181,8 +182,10 @@ theorem cartier_seven_five_map_eval₂_genFun_eq_zero {ζ : Kˣ} (hζ : IsPrimit
     ring]
   refine cartier_mul_eq_zero_of_forall fun i j n hij hi hj ↦ ?_
   -- Two triangular exponents adding up to `7 n + 5` force `7 ∣ 2 a + 1`.
-  obtain ⟨b, rfl, -⟩ := (ζ ^ 3).exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero hj
-  obtain ⟨a, rfl, ha⟩ := (ζ ^ 2).exists_triangular_eq_of_coeff_jacobiTripleProduct_ne_zero hi
+  obtain ⟨b, rfl, -⟩ :=
+    (ζ ^ 3).exists_triangular_eq_of_coeff_jacobiTripleProduct_triangular_ne_zero hj
+  obtain ⟨a, rfl, ha⟩ :=
+    (ζ ^ 2).exists_triangular_eq_of_coeff_jacobiTripleProduct_triangular_ne_zero hi
   rw [pow_right_comm, (hζu.pow_eq_one_iff_dvd _).2
     (TauCeti.seven_dvd_two_mul_add_one_of_triangular_add_triangular_eq hij), one_pow] at ha
   exact ha rfl
