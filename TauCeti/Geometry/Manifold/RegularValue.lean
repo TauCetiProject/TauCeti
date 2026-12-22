@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Topology.VectorBundle.Coordinates
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -202,14 +203,14 @@ theorem isRegularPoint_iff_surjective_fderivWithin [IsManifold I 1 M] [IsManifol
   have hfx' : f x ∈ (extChartAt J y₀).source := by rwa [extChartAt_source]
   rw [hc.fderivWithin_extChartAt_comp_extChartAt_symm hx' hfx', isRegularPoint_iff]
   -- Both tangent coordinate changes are invertible, so they do not affect surjectivity.
-  have hy₀ := mem_extChartAt_source (I := J) (f x)
-  have hxx := mem_extChartAt_source (I := I) x
   have hT : Bijective (tangentCoordChange J (f x) y₀ (f x)) :=
-    bijective_iff_has_inverse.2 ⟨tangentCoordChange J y₀ (f x) (f x),
-      tangentCoordChange_tangentCoordChange hy₀ hfx',
-      tangentCoordChange_tangentCoordChange hfx' hy₀⟩
-  have hS : Surjective (tangentCoordChange I x₀ x x) := fun v ↦
-    ⟨tangentCoordChange I x x₀ x v, tangentCoordChange_tangentCoordChange hxx hx' v⟩
+    (tangentBundleCore J N).coordChange_bijective (i := achart H' (f x)) (j := achart H' y₀)
+      (mem_chart_source H' (f x)) hfx
+  have hS : Surjective (tangentCoordChange I x₀ x x) :=
+    ((tangentBundleCore I M).coordChange_bijective (i := achart H x₀) (j := achart H x)
+      hx (mem_chart_source H x)).surjective
+  -- The coercion of a composite of continuous linear maps is the composite of the coercions, and
+  -- the tangent spaces are the model spaces by definition, so `exact` matches the two sides.
   exact ((Surjective.of_comp_iff' hT _).trans (Surjective.of_comp_iff _ hS)).symm
 
 /-- For a map into a normed space, regularity is surjectivity of the vector-valued manifold
@@ -277,8 +278,7 @@ theorem isRegularPoint_iff_injective_mfderiv [FiniteDimensional 𝕜 E] [FiniteD
 model space is finite-dimensional: it is the image of the derivative at that point. -/
 theorem IsRegularPoint.finiteDimensional [FiniteDimensional 𝕜 E] (h : IsRegularPoint I J f x) :
     FiniteDimensional 𝕜 E' := by
-  -- `TangentSpace I x` is `E` and `TangentSpace J (f x)` is `E'` by definition.
-  have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
+  -- `TangentSpace J (f x)` is `E'` by definition.
   exact Module.Finite.of_surjective (mfderiv I J f x).toLinearMap (isRegularPoint_iff.1 h)
 
 /-- Over a complete field, between manifolds whose model spaces have the same `Module.finrank`, the
@@ -288,7 +288,6 @@ theorem isRegularPoint_iff_isInvertible_mfderiv [CompleteSpace 𝕜] [FiniteDime
     (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E') :
     IsRegularPoint I J f x ↔ (mfderiv I J f x).IsInvertible := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.surjective⟩
-  have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
   have : FiniteDimensional 𝕜 E' := h.finiteDimensional
   -- A bijective linear map out of a finite-dimensional space is a continuous linear equivalence.
   exact ⟨(LinearEquiv.ofBijective (mfderiv I J f x : TangentSpace I x →ₗ[𝕜] TangentSpace J (f x))
