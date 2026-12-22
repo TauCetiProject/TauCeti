@@ -15,8 +15,11 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Calculus.IteratedFDeriv.WeightedENorm
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.EssSup.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
+import TauCeti.MeasureTheory.Measure.Prod.Map
 
 /-!
 # The Hörmander–Mikhlin–Schur norm of a symbol
@@ -43,10 +46,11 @@ The same sums with only one of the two derivatives are the **row part**
 * `max |||M|||_r |||M|||_c ≤ |||M||| ≤ |||M|||_r + |||M|||_c` (`TauCeti.hmsRowNorm_le_hmsNorm`,
   `TauCeti.hmsColNorm_le_hmsNorm`, `TauCeti.hmsNorm_le_hmsRowNorm_add_hmsColNorm`).
 * `ess sup |M|` is at most `|||M|||_r`, `|||M|||_c` and `|||M||| / 2`
-  (`TauCeti.essSup_eNorm_le_hmsNorm_div_two`). So a symbol of finite norm is a class in `L^∞`
+  (`TauCeti.essSup_eNorm_le_hmsNorm_div_two`). So a symbol of finite norm that is almost
+  everywhere strongly measurable, for instance continuous off the diagonal, is a class in `L^∞`
   (`TauCeti.memLp_top_of_hmsNorm_ne_top`), and its Schur multiplier on Hilbert–Schmidt
   operators has norm at most `|||M||| / 2`
-  (`TauCeti.eNorm_schurMultiplierOperator_toLp_le_hmsNorm`).
+  (`TauCeti.eNorm_schurMultiplierOperator_toLp_le_hmsNorm_div_two`).
 * The norm is absolutely homogeneous (`TauCeti.hmsNorm_const_smul`) and subadditive on symbols
   of class `C^σ` off the diagonal (`TauCeti.hmsNorm_add_le`).
 * The norm is unchanged by transposing the symbol (`TauCeti.hmsNorm_swap`), by conjugating it
@@ -57,8 +61,8 @@ The same sums with only one of the two derivatives are the **row part**
 * For a Toeplitz symbol `M (x, y) = m (x - y)` the norm is twice the Mihlin norm of order `σ`:
   `|||M||| = 2 ∑_{k ≤ σ} sup_{ξ ≠ 0} |ξ| ^ k ‖D^k m ξ‖` (`TauCeti.hmsNorm_toeplitz`). On the real
   line this is `2 (sup |m| + sup |ξ m' ξ|)` (`TauCeti.hmsNorm_toeplitz_real`).
-* A `C^1` symbol `M (x, y) = f x` of one variable has finite norm only when `f` is constant
-  (`TauCeti.hmsNorm_comp_fst_eq_top`).
+* A symbol `M (x, y) = f x` of one variable has infinite norm once `f` is `C^1` near a point
+  where `D f ≠ 0` (`TauCeti.hmsNorm_comp_fst_eq_top`).
 
 ## References
 
@@ -88,15 +92,19 @@ private def rowTerm (k : ℕ) (M : E × E → F) (q : E × E) : ℝ≥0∞ :=
 private def colTerm (k : ℕ) (M : E × E → F) (q : E × E) : ℝ≥0∞ :=
   ‖q.1 - q.2‖ₑ ^ k * ‖iteratedFDeriv ℝ k (fun y ↦ M (q.1, y)) q.2‖ₑ
 
-private theorem measurableEmbedding_swap [MeasurableSpace α] :
-    MeasurableEmbedding (Prod.swap : α × α → α × α) :=
-  MeasurableEquiv.prodComm.measurableEmbedding
-
 private theorem rowTerm_zero (M : E × E → F) (q : E × E) : rowTerm 0 M q = ‖M q‖ₑ := by
   simp [rowTerm, eNorm_eq_nnNorm, ← NNReal.coe_inj]
 
 private theorem colTerm_zero (M : E × E → F) (q : E × E) : colTerm 0 M q = ‖M q‖ₑ := by
   simp [colTerm, eNorm_eq_nnNorm, ← NNReal.coe_inj]
+
+private theorem rowTerm_zero_symbol (k : ℕ) : rowTerm k (0 : E × E → F) = 0 := by
+  ext q
+  simp [rowTerm, ← ofReal_norm]
+
+private theorem colTerm_zero_symbol (k : ℕ) : colTerm k (0 : E × E → F) = 0 := by
+  ext q
+  simp [colTerm, ← ofReal_norm]
 
 private theorem rowTerm_toeplitz (k : ℕ) (m : E → F) (q : E × E) :
     rowTerm k (fun q ↦ m (q.1 - q.2)) q =
@@ -108,16 +116,6 @@ private theorem colTerm_toeplitz (k : ℕ) (m : E → F) (q : E × E) :
       ‖q.1 - q.2‖ₑ ^ k * ‖iteratedFDeriv ℝ k m (q.1 - q.2)‖ₑ := by
   simp only [colTerm, iteratedFDeriv_comp_const_sub, eNorm_smul, eNorm_pow, eNorm_neg, eNorm_one,
     one_pow, one_mul]
-
-/-- The weighted derivative `ξ ↦ |ξ| ^ k ‖D^k m ξ‖` of a function of class `C^N` off the origin
-is continuous there, for `k ≤ N`. -/
-private theorem continuousAt_eNorm_pow_mul_eNorm_iteratedFDeriv {N k : ℕ} (hk : k ≤ N) {m : E → F}
-    (hm : ContDiffOn ℝ N m {0}ᶜ) {ξ : E} (hξ : ξ ≠ 0) :
-    ContinuousAt (fun ξ ↦ ‖ξ‖ₑ ^ k * ‖iteratedFDeriv ℝ k m ξ‖ₑ) ξ := by
-  have h := ((hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ)).continuousAt_iteratedFDeriv
-    (k := k) (by exact_mod_cast hk)).eNorm
-  exact ENNReal.Tendsto.mul ((ENNReal.continuous_pow k).comp continuous_eNorm).continuousAt
-    (.inr eNorm_ne_top) h (.inr (by finiteness))
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -197,10 +195,37 @@ private theorem hmsColNorm_eq (M : E × E → F) :
 private theorem hmsNorm_eq (M : E × E → F) :
     hmsNorm M = ∑ k ∈ Finset.range (finrank ℝ E / 2 + 2),
       essSup (rowTerm k M + colTerm k M) ((volume : Measure E).prod volume) := by
-  simp only [hmsNorm_def, mul_add]
-  rfl
+  simp only [hmsNorm_def, rowTerm, colTerm, Pi.add_def, mul_add]
 
 /-! ### Comparison of the three norms -/
+
+/-- The term of order `k ≤ σ` of the row part is at most the row part. -/
+theorem essSup_iteratedFDeriv_le_hmsRowNorm {k : ℕ} (hk : k ≤ finrank ℝ E / 2 + 1)
+    (M : E × E → F) :
+    essSup (fun q : E × E ↦ ‖q.1 - q.2‖ₑ ^ k * ‖iteratedFDeriv ℝ k (fun x ↦ M (x, q.2)) q.1‖ₑ)
+      ((volume : Measure E).prod volume) ≤ hmsRowNorm M :=
+  Finset.single_le_sum_of_canonicallyOrdered (f := fun k ↦ essSup (rowTerm k M) _)
+    (Finset.mem_range.2 (Nat.lt_succ_of_le hk))
+
+/-- The term of order `k ≤ σ` of the column part is at most the column part. -/
+theorem essSup_iteratedFDeriv_le_hmsColNorm {k : ℕ} (hk : k ≤ finrank ℝ E / 2 + 1)
+    (M : E × E → F) :
+    essSup (fun q : E × E ↦ ‖q.1 - q.2‖ₑ ^ k * ‖iteratedFDeriv ℝ k (fun y ↦ M (q.1, y)) q.2‖ₑ)
+      ((volume : Measure E).prod volume) ≤ hmsColNorm M :=
+  Finset.single_le_sum_of_canonicallyOrdered (f := fun k ↦ essSup (colTerm k M) _)
+    (Finset.mem_range.2 (Nat.lt_succ_of_le hk))
+
+/-- The term of order `k ≤ σ` of the Hörmander–Mikhlin–Schur norm is at most the norm. -/
+theorem essSup_iteratedFDeriv_le_hmsNorm {k : ℕ} (hk : k ≤ finrank ℝ E / 2 + 1)
+    (M : E × E → F) :
+    essSup (fun q : E × E ↦ ‖q.1 - q.2‖ₑ ^ k *
+      (‖iteratedFDeriv ℝ k (fun x ↦ M (x, q.2)) q.1‖ₑ +
+        ‖iteratedFDeriv ℝ k (fun y ↦ M (q.1, y)) q.2‖ₑ))
+      ((volume : Measure E).prod volume) ≤ hmsNorm M :=
+  Finset.single_le_sum_of_canonicallyOrdered (f := fun k ↦ essSup (fun q : E × E ↦
+      ‖q.1 - q.2‖ₑ ^ k * (‖iteratedFDeriv ℝ k (fun x ↦ M (x, q.2)) q.1‖ₑ +
+        ‖iteratedFDeriv ℝ k (fun y ↦ M (q.1, y)) q.2‖ₑ)) _)
+    (Finset.mem_range.2 (Nat.lt_succ_of_le hk))
 
 /-- The row part is at most the Hörmander–Mikhlin–Schur norm. -/
 theorem hmsRowNorm_le_hmsNorm (M : E × E → F) : hmsRowNorm M ≤ hmsNorm M := by
@@ -230,50 +255,43 @@ theorem hmsNorm_ne_top_iff {M : E × E → F} :
 /-- The essential supremum of a symbol is at most the row part of its norm. -/
 theorem essSup_eNorm_le_hmsRowNorm (M : E × E → F) :
     essSup (fun q ↦ ‖M q‖ₑ) ((volume : Measure E).prod volume) ≤ hmsRowNorm M := by
-  rw [hmsRowNorm_eq, ← funext (rowTerm_zero M)]
-  exact Finset.single_le_sum_of_canonicallyOrdered
-    (f := fun k ↦ essSup (rowTerm k M) ((volume : Measure E).prod volume)) (by simp)
+  rw [← funext (rowTerm_zero M)]
+  exact essSup_iteratedFDeriv_le_hmsRowNorm (Nat.zero_le _) M
 
 /-- The essential supremum of a symbol is at most the column part of its norm. -/
 theorem essSup_eNorm_le_hmsColNorm (M : E × E → F) :
     essSup (fun q ↦ ‖M q‖ₑ) ((volume : Measure E).prod volume) ≤ hmsColNorm M := by
-  rw [hmsColNorm_eq, ← funext (colTerm_zero M)]
-  exact Finset.single_le_sum_of_canonicallyOrdered
-    (f := fun k ↦ essSup (colTerm k M) ((volume : Measure E).prod volume)) (by simp)
+  rw [← funext (colTerm_zero M)]
+  exact essSup_iteratedFDeriv_le_hmsColNorm (Nat.zero_le _) M
 
 /-- **The essential supremum of a symbol is at most half its Hörmander–Mikhlin–Schur norm**: the
 term `k = 0` of the norm is `2 ess sup |M|`. -/
 theorem essSup_eNorm_le_hmsNorm_div_two (M : E × E → F) :
     essSup (fun q ↦ ‖M q‖ₑ) ((volume : Measure E).prod volume) ≤ hmsNorm M / 2 := by
-  rw [ENNReal.le_div_iff_mul_le (by simp) (by simp), mul_comm, ← ENNReal.essSup_const_mul,
-    hmsNorm_eq]
-  have h : (fun q ↦ 2 * ‖M q‖ₑ) = rowTerm 0 M + colTerm 0 M := by
+  rw [ENNReal.le_div_iff_mul_le (by simp) (by simp), mul_comm, ← ENNReal.essSup_const_mul]
+  have h : (fun q ↦ 2 * ‖M q‖ₑ) = fun q : E × E ↦ ‖q.1 - q.2‖ₑ ^ 0 *
+      (‖iteratedFDeriv ℝ 0 (fun x ↦ M (x, q.2)) q.1‖ₑ +
+        ‖iteratedFDeriv ℝ 0 (fun y ↦ M (q.1, y)) q.2‖ₑ) := by
     ext q
-    rw [Pi.add_apply, rowTerm_zero, colTerm_zero, two_mul]
+    rw [mul_add, two_mul]
+    exact congrArg₂ (· + ·) (rowTerm_zero M q).symm (colTerm_zero M q).symm
   rw [h]
-  exact Finset.single_le_sum_of_canonicallyOrdered
-    (f := fun k ↦ essSup (rowTerm k M + colTerm k M) ((volume : Measure E).prod volume)) (by simp)
+  exact essSup_iteratedFDeriv_le_hmsNorm (Nat.zero_le _) M
 
 /-! ### The class in `L^∞` and the Schur multiplier -/
 
-/-- **A symbol of finite Hörmander–Mikhlin–Schur norm is essentially bounded**, once it is
-continuous off the diagonal: it defines a class in `L^∞(E × E)`. -/
+/-- **An almost everywhere strongly measurable symbol of finite Hörmander–Mikhlin–Schur norm is
+essentially bounded**: it defines a class in `L^∞(E × E)`. When `dim E ≥ 1`, continuity off the
+diagonal gives the measurability (`ContinuousOn.aestronglyMeasurable_prod_of_fst_ne_snd`). -/
 theorem memLp_top_of_hmsNorm_ne_top {M : E × E → F}
-    (hM : ContinuousOn M {q | q.1 ≠ q.2}) (h : hmsNorm M ≠ ∞) :
+    (hM : AEStronglyMeasurable M ((volume : Measure E).prod volume)) (h : hmsNorm M ≠ ∞) :
     MemLp M ∞ ((volume : Measure E).prod volume) := by
-  have hopen : IsOpen {q : E × E | q.1 ≠ q.2} := isOpen_ne_fun continuous_fst continuous_snd
-  have hmeas : AEStronglyMeasurable M ((volume : Measure E).prod volume) := by
-    rcases subsingleton_or_nontrivial E with hE | hE
-    · exact (StronglyMeasurable.of_subsingleton_dom).aestronglyMeasurable
-    rw [← Measure.restrict_eq_self_of_ae_mem (s := {q : E × E | q.1 ≠ q.2})
-      (Measure.ae_fst_ne_snd_prod volume volume)]
-    exact hM.aestronglyMeasurable hopen.measurableSet
-  rw [memLp_exponent_top hmeas]
+  rw [memLp_exponent_top hM]
   exact (essSup_eNorm_le_hmsNorm_div_two M).trans_lt (ENNReal.div_lt_top h (by simp))
 
 /-- **The Schur multiplier of a symbol of finite Hörmander–Mikhlin–Schur norm** acts on
 Hilbert–Schmidt operators with norm at most half the norm of the symbol. -/
-theorem eNorm_schurMultiplierOperator_toLp_le_hmsNorm {M : E × E → 𝕜}
+theorem eNorm_schurMultiplierOperator_toLp_le_hmsNorm_div_two {M : E × E → 𝕜}
     (hM : MemLp M ∞ ((volume : Measure E).prod volume)) :
     ‖schurMultiplierOperator (hM.toLp M)‖ₑ ≤ hmsNorm M / 2 := by
   rw [← ofReal_norm, norm_schurMultiplierOperator, ofReal_norm, Lp.eNorm_toLp,
@@ -282,33 +300,59 @@ theorem eNorm_schurMultiplierOperator_toLp_le_hmsNorm {M : E × E → 𝕜}
 
 /-! ### Dependence on the values off the diagonal -/
 
-/-- The Hörmander–Mikhlin–Schur norm depends only on the values of the symbol off the
-diagonal. -/
-theorem hmsNorm_congr [Nontrivial E] {M N : E × E → F} (h : ∀ q : E × E, q.1 ≠ q.2 → M q = N q) :
-    hmsNorm M = hmsNorm N := by
-  rw [hmsNorm_eq, hmsNorm_eq]
-  refine Finset.sum_congr rfl fun k _ ↦ essSup_congr_ae ?_
+/-- Symbols that agree off the diagonal have almost everywhere the same integrands. -/
+private theorem ae_rowTerm_eq_and_colTerm_eq [Nontrivial E] {M N : E × E → F}
+    (h : ∀ q : E × E, q.1 ≠ q.2 → M q = N q) (k : ℕ) :
+    ∀ᵐ q ∂(volume : Measure E).prod volume,
+      rowTerm k M q = rowTerm k N q ∧ colTerm k M q = colTerm k N q := by
   filter_upwards [Measure.ae_fst_ne_snd_prod (volume : Measure E) volume] with q hq
   have h₁ : (fun x ↦ M (x, q.2)) =ᶠ[𝓝 q.1] fun x ↦ N (x, q.2) := by
     filter_upwards [isOpen_ne.mem_nhds hq] with x hx using h (x, q.2) hx
   have h₂ : (fun y ↦ M (q.1, y)) =ᶠ[𝓝 q.2] fun y ↦ N (q.1, y) := by
     filter_upwards [isOpen_ne.mem_nhds hq.symm] with y hy using h (q.1, y) (Ne.symm hy)
-  simp only [Pi.add_apply, rowTerm, colTerm, (h₁.iteratedFDeriv ℝ k).eq_of_nhds,
-    (h₂.iteratedFDeriv ℝ k).eq_of_nhds]
+  simp only [rowTerm, colTerm, (h₁.iteratedFDeriv ℝ k).eq_of_nhds,
+    (h₂.iteratedFDeriv ℝ k).eq_of_nhds, and_self]
+
+/-- The row part depends only on the values of the symbol off the diagonal. -/
+theorem hmsRowNorm_congr [Nontrivial E] {M N : E × E → F}
+    (h : ∀ q : E × E, q.1 ≠ q.2 → M q = N q) : hmsRowNorm M = hmsRowNorm N := by
+  rw [hmsRowNorm_eq, hmsRowNorm_eq]
+  exact Finset.sum_congr rfl fun k _ ↦
+    essSup_congr_ae ((ae_rowTerm_eq_and_colTerm_eq h k).mono fun _ hq ↦ hq.1)
+
+/-- The column part depends only on the values of the symbol off the diagonal. -/
+theorem hmsColNorm_congr [Nontrivial E] {M N : E × E → F}
+    (h : ∀ q : E × E, q.1 ≠ q.2 → M q = N q) : hmsColNorm M = hmsColNorm N := by
+  rw [hmsColNorm_eq, hmsColNorm_eq]
+  exact Finset.sum_congr rfl fun k _ ↦
+    essSup_congr_ae ((ae_rowTerm_eq_and_colTerm_eq h k).mono fun _ hq ↦ hq.2)
+
+/-- The Hörmander–Mikhlin–Schur norm depends only on the values of the symbol off the
+diagonal. -/
+theorem hmsNorm_congr [Nontrivial E] {M N : E × E → F} (h : ∀ q : E × E, q.1 ≠ q.2 → M q = N q) :
+    hmsNorm M = hmsNorm N := by
+  rw [hmsNorm_eq, hmsNorm_eq]
+  exact Finset.sum_congr rfl fun k _ ↦ essSup_congr_ae
+    ((ae_rowTerm_eq_and_colTerm_eq h k).mono fun _ hq ↦ by rw [Pi.add_apply, hq.1, hq.2]; rfl)
 
 /-! ### Linear structure -/
 
 @[simp]
-theorem hmsNorm_zero : hmsNorm (0 : E × E → F) = 0 := by
-  have h (k : ℕ) : rowTerm k (0 : E × E → F) + colTerm k (0 : E × E → F) = 0 := by
-    ext q
-    simp [rowTerm, colTerm, ← ofReal_norm]
-  simp [hmsNorm_eq, h]
+theorem hmsRowNorm_zero : hmsRowNorm (0 : E × E → F) = 0 := by
+  simp [hmsRowNorm_eq, rowTerm_zero_symbol]
 
-/-- The Hörmander–Mikhlin–Schur norm is absolutely homogeneous. -/
-theorem hmsNorm_const_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F]
+@[simp]
+theorem hmsColNorm_zero : hmsColNorm (0 : E × E → F) = 0 := by
+  simp [hmsColNorm_eq, colTerm_zero_symbol]
+
+@[simp]
+theorem hmsNorm_zero : hmsNorm (0 : E × E → F) = 0 := by
+  simp [hmsNorm_eq, rowTerm_zero_symbol, colTerm_zero_symbol]
+
+private theorem hms_const_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F]
     [SMulCommClass ℝ 𝕜' F] (c : 𝕜') (M : E × E → F) :
-    hmsNorm (c • M) = ‖c‖ₑ * hmsNorm M := by
+    hmsRowNorm (c • M) = ‖c‖ₑ * hmsRowNorm M ∧ hmsColNorm (c • M) = ‖c‖ₑ * hmsColNorm M ∧
+      hmsNorm (c • M) = ‖c‖ₑ * hmsNorm M := by
   have := SMulCommClass.symm ℝ 𝕜' F
   have hD (k : ℕ) (f : E → F) (x : E) :
       ‖iteratedFDeriv ℝ k (fun y ↦ c • f y) x‖ₑ = ‖c‖ₑ * ‖iteratedFDeriv ℝ k f x‖ₑ := by
@@ -320,13 +364,34 @@ theorem hmsNorm_const_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜
       ext v
       simpa [Function.comp_def] using congrArg (fun L ↦ L v) h
     rw [h', eNorm_smul]
-  rw [hmsNorm_eq, hmsNorm_eq, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← ENNReal.essSup_const_mul]
-  congr 1
-  ext q
-  simp only [Pi.add_apply, rowTerm, colTerm, Pi.smul_apply, hD]
-  ring
+  have hr (k : ℕ) : rowTerm k (c • M) = fun q ↦ ‖c‖ₑ * rowTerm k M q := by
+    ext q
+    simp only [rowTerm, Pi.smul_apply, hD]
+    ring
+  have hl (k : ℕ) : colTerm k (c • M) = fun q ↦ ‖c‖ₑ * colTerm k M q := by
+    ext q
+    simp only [colTerm, Pi.smul_apply, hD]
+    ring
+  simp only [hmsRowNorm_eq, hmsColNorm_eq, hmsNorm_eq, Finset.mul_sum, ← ENNReal.essSup_const_mul,
+    Pi.add_def, hr, hl, mul_add, and_self]
+
+/-- The row part is absolutely homogeneous. -/
+theorem hmsRowNorm_const_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F]
+    [SMulCommClass ℝ 𝕜' F] (c : 𝕜') (M : E × E → F) :
+    hmsRowNorm (c • M) = ‖c‖ₑ * hmsRowNorm M :=
+  (hms_const_smul c M).1
+
+/-- The column part is absolutely homogeneous. -/
+theorem hmsColNorm_const_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F]
+    [SMulCommClass ℝ 𝕜' F] (c : 𝕜') (M : E × E → F) :
+    hmsColNorm (c • M) = ‖c‖ₑ * hmsColNorm M :=
+  (hms_const_smul c M).2.1
+
+/-- The Hörmander–Mikhlin–Schur norm is absolutely homogeneous. -/
+theorem hmsNorm_const_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' F]
+    [SMulCommClass ℝ 𝕜' F] (c : 𝕜') (M : E × E → F) :
+    hmsNorm (c • M) = ‖c‖ₑ * hmsNorm M :=
+  (hms_const_smul c M).2.2
 
 /-- **Subadditivity** on symbols of class `C^σ` off the diagonal, `σ = ⌊n / 2⌋ + 1`. -/
 theorem hmsNorm_add_le {M N : E × E → F}
@@ -375,7 +440,9 @@ theorem hmsRowNorm_swap (M : E × E → F) :
   have h : rowTerm k (fun q ↦ M (q.2, q.1)) = colTerm k M ∘ Prod.swap := by
     ext q
     simp [rowTerm, colTerm, eNorm_sub_rev q.1]
-  rw [h, ← measurableEmbedding_swap.essSup_map_measure, Measure.prod_swap]
+  rw [h]
+  nth_rw 2 [← Measure.prod_swap]
+  exact MeasurableEquiv.prodComm.measurableEmbedding.essSup_map_measure.symm
 
 /-- Transposing the symbol exchanges the row and the column part. -/
 @[simp]
@@ -392,7 +459,9 @@ theorem hmsNorm_swap (M : E × E → F) : hmsNorm (fun q ↦ M (q.2, q.1)) = hms
       (rowTerm k M + colTerm k M) ∘ Prod.swap := by
     ext q
     simp [rowTerm, colTerm, eNorm_sub_rev q.1, add_comm]
-  rw [h, ← measurableEmbedding_swap.essSup_map_measure, Measure.prod_swap]
+  rw [h]
+  nth_rw 2 [← Measure.prod_swap]
+  exact MeasurableEquiv.prodComm.measurableEmbedding.essSup_map_measure.symm
 
 private theorem hms_linearIsometryEquiv_comp (L : F ≃ₗᵢ[ℝ] G) (M : E × E → F) :
     hmsRowNorm (fun q ↦ L (M q)) = hmsRowNorm M ∧ hmsColNorm (fun q ↦ L (M q)) = hmsColNorm M ∧
@@ -405,36 +474,38 @@ private theorem hms_linearIsometryEquiv_comp (L : F ≃ₗᵢ[ℝ] G) (M : E × 
     fun k q ↦ by simp [colTerm, hD]
 
 /-- Applying a linear isometry to the values of a symbol does not change its row part. -/
+@[simp]
 theorem hmsRowNorm_linearIsometryEquiv_comp (L : F ≃ₗᵢ[ℝ] G) (M : E × E → F) :
     hmsRowNorm (fun q ↦ L (M q)) = hmsRowNorm M :=
   (hms_linearIsometryEquiv_comp L M).1
 
 /-- Applying a linear isometry to the values of a symbol does not change its column part. -/
+@[simp]
 theorem hmsColNorm_linearIsometryEquiv_comp (L : F ≃ₗᵢ[ℝ] G) (M : E × E → F) :
     hmsColNorm (fun q ↦ L (M q)) = hmsColNorm M :=
   (hms_linearIsometryEquiv_comp L M).2.1
 
 /-- Applying a linear isometry to the values of a symbol does not change its norm. -/
+@[simp]
 theorem hmsNorm_linearIsometryEquiv_comp (L : F ≃ₗᵢ[ℝ] G) (M : E × E → F) :
     hmsNorm (fun q ↦ L (M q)) = hmsNorm M :=
   (hms_linearIsometryEquiv_comp L M).2.2
+
+/-- Conjugating the symbol does not change its row part. -/
+@[simp]
+theorem hmsRowNorm_conj (M : E × E → 𝕜) : hmsRowNorm (fun q ↦ conj (M q)) = hmsRowNorm M := by
+  simpa only [RCLike.conjLIE_apply] using hmsRowNorm_linearIsometryEquiv_comp RCLike.conjLIE M
+
+/-- Conjugating the symbol does not change its column part. -/
+@[simp]
+theorem hmsColNorm_conj (M : E × E → 𝕜) : hmsColNorm (fun q ↦ conj (M q)) = hmsColNorm M := by
+  simpa only [RCLike.conjLIE_apply] using hmsColNorm_linearIsometryEquiv_comp RCLike.conjLIE M
 
 /-- **Conjugating the symbol does not change its norm.** With `TauCeti.hmsNorm_swap`, neither does
 the conjugate transpose `(x, y) ↦ conj (M (y, x))`. -/
 @[simp]
 theorem hmsNorm_conj (M : E × E → 𝕜) : hmsNorm (fun q ↦ conj (M q)) = hmsNorm M := by
   simpa only [RCLike.conjLIE_apply] using hmsNorm_linearIsometryEquiv_comp RCLike.conjLIE M
-
-/-- The square of a map that scales Lebesgue measure scales the product measure. -/
-private theorem map_prodMap_volume {e : E → E} (hem : Measurable e) {c : ℝ≥0∞} (hc : c ≠ ∞)
-    (he : (volume : Measure E).map e = c • volume) :
-    ((volume : Measure E).prod volume).map (Prod.map e e) =
-      (c * c) • (volume : Measure E).prod volume := by
-  have : SFinite (c • (volume : Measure E)) := by
-    lift c to NNReal using hc
-    infer_instance
-  rw [← Measure.map_prod_map _ _ hem hem, he, Measure.prod_smul_left, Measure.prod_smul_right,
-    smul_smul]
 
 private theorem hms_comp_smul_add {t : ℝ} (ht : t ≠ 0) (a : E) (M : E × E → F) :
     hmsRowNorm (fun q ↦ M (t • q.1 + a, t • q.2 + a)) = hmsRowNorm M ∧
@@ -456,7 +527,8 @@ private theorem hms_comp_smul_add {t : ℝ} (ht : t ≠ 0) (a : E) (M : E × E �
   have hd (x y : E) : ‖t • x + a - (t • y + a)‖ₑ = ‖t‖ₑ * ‖x - y‖ₑ := by
     rw [add_sub_add_right_eq_sub, ← smul_sub, eNorm_smul]
   refine hms_congr (hem.prodMap hem) (mul_ne_zero hc hc)
-    (map_prodMap_volume hem.measurable ENNReal.ofReal_ne_top he) (fun k q ↦ ?_) fun k q ↦ ?_
+    (Measure.map_prodMap_self_eq_smul hem.measurable ENNReal.ofReal_ne_top he) (fun k q ↦ ?_)
+    fun k q ↦ ?_
   · simp only [rowTerm, hD k (fun x ↦ M (x, t • q.2 + a))]
     simp only [Prod.map_fst, Prod.map_snd, hd, mul_pow]
     ring
@@ -490,7 +562,7 @@ private theorem hms_comp_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E) (M : E × 
     exact congrArg _ (U.norm_iteratedFDeriv_comp_right f x k)
   have hd (x y : E) : ‖U x - U y‖ₑ = ‖x - y‖ₑ := by rw [← map_sub, LinearIsometryEquiv.eNorm_map]
   refine hms_congr (U.toHomeomorph.measurableEmbedding.prodMap U.toHomeomorph.measurableEmbedding)
-    (by simp) (map_prodMap_volume U.toHomeomorph.measurable ENNReal.one_ne_top
+    (by simp) (Measure.map_prodMap_self_eq_smul U.toHomeomorph.measurable ENNReal.one_ne_top
       (by simpa using U.measurePreserving.map_eq)) (fun k q ↦ ?_) fun k q ↦ ?_
   · simp [rowTerm, hD k (fun x ↦ M (x, U q.2)), hd]
   · simp [colTerm, hD k (fun y ↦ M (U q.1, y)), hd]
@@ -513,23 +585,6 @@ theorem hmsNorm_comp_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E) (M : E × E �
 
 /-! ### Toeplitz symbols -/
 
-/-- The essential supremum of `(x, y) ↦ g (x - y)` is the supremum of `g` off the origin, for `g`
-continuous there. -/
-private theorem essSup_comp_sub [Nontrivial E] {g : E → ℝ≥0∞} (hg : ∀ ξ ≠ 0, ContinuousAt g ξ) :
-    essSup (fun q : E × E ↦ g (q.1 - q.2)) ((volume : Measure E).prod volume) =
-      ⨆ (ξ : E) (_ : ξ ≠ 0), g ξ := by
-  refine le_antisymm (essSup_le_of_ae_le _ ?_) (iSup₂_le fun ξ hξ ↦ ?_)
-  · filter_upwards [Measure.ae_fst_ne_snd_prod (volume : Measure E) volume] with q hq
-    exact le_iSup₂_of_le (q.1 - q.2) (sub_ne_zero.2 hq) le_rfl
-  · have hg₀ : ContinuousAt g (ξ - 0) := by
-      rw [sub_zero]
-      exact hg ξ hξ
-    have hc : ContinuousAt (fun q : E × E ↦ g (q.1 - q.2)) (ξ, 0) :=
-      ContinuousAt.comp (f := fun q : E × E ↦ q.1 - q.2) hg₀ (by fun_prop)
-    simpa using le_essSup_of_lowerSemicontinuousAt
-      (μ := (volume : Measure E).prod volume) hc.lowerSemicontinuousAt
-      (by simp only [Measure.support_eq_univ, mem_univ])
-
 /-- The row part of the norm of a Toeplitz symbol `(x, y) ↦ m (x - y)` is the **Mihlin norm**
 `∑_{k ≤ σ} sup_{ξ ≠ 0} |ξ| ^ k ‖D^k m ξ‖` of order `σ = ⌊n / 2⌋ + 1`, for `m` of class `C^σ` off the
 origin. -/
@@ -540,12 +595,14 @@ theorem hmsRowNorm_toeplitz [Nontrivial E] {m : E → F}
         ⨆ (ξ : E) (_ : ξ ≠ 0), ‖ξ‖ₑ ^ k * ‖iteratedFDeriv ℝ k m ξ‖ₑ := by
   rw [hmsRowNorm_eq]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [funext (rowTerm_toeplitz k m), essSup_comp_sub fun ξ hξ ↦
-    continuousAt_eNorm_pow_mul_eNorm_iteratedFDeriv
-      (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hm hξ]
+  have hk' : (k : WithTop ℕ∞) ≤ (finrank ℝ E / 2 + 1 : ℕ) := by
+    exact_mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  rw [funext (rowTerm_toeplitz k m), essSup_comp_fst_sub_snd fun ξ hξ ↦
+    ContDiffAt.continuousAt_eNorm_pow_mul_eNorm_iteratedFDeriv
+      (hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ)) hk']
 
 /-- The column part of the norm of a Toeplitz symbol equals its row part. -/
-theorem hmsColNorm_toeplitz (m : E → F) :
+theorem hmsColNorm_toeplitz_eq_hmsRowNorm (m : E → F) :
     hmsColNorm (fun q : E × E ↦ m (q.1 - q.2)) = hmsRowNorm (fun q : E × E ↦ m (q.1 - q.2)) := by
   simp only [hmsRowNorm_eq, hmsColNorm_eq, funext (rowTerm_toeplitz _ m),
     funext (colTerm_toeplitz _ m)]
@@ -585,9 +642,10 @@ theorem hmsNorm_toeplitz_real {m : ℝ → F} (hm : ContDiffOn ℝ 1 m {0}ᶜ) :
 
 /-! ### Symbols of one variable -/
 
-/-- **A symbol of one variable has infinite Hörmander–Mikhlin–Schur norm unless it is constant.**
-If `f` is `C^1` near `x₀` with `D f x₀ ≠ 0`, then `(x, y) ↦ f x` has infinite norm: the term
-`|x₀ - y| ‖D f x₀‖` is unbounded in `y`. -/
+/-- **A symbol `f x` of one variable has infinite Hörmander–Mikhlin–Schur norm when `f` is `C^1`
+near a point where its derivative does not vanish.** If `f` is `C^1` near `x₀` with
+`D f x₀ ≠ 0`, then `(x, y) ↦ f x` has infinite norm: the term `|x₀ - y| ‖D f x₀‖` is unbounded in
+`y`. -/
 theorem hmsNorm_comp_fst_eq_top {f : E → F} {x₀ : E} (hf : ContDiffAt ℝ 1 f x₀)
     (h₀ : fderiv ℝ f x₀ ≠ 0) : hmsNorm (fun q : E × E ↦ f q.1) = ∞ := by
   have : Nontrivial E := by
@@ -601,10 +659,8 @@ theorem hmsNorm_comp_fst_eq_top {f : E → F} {x₀ : E} (hf : ContDiffAt ℝ 1 
       ofReal_norm]
   have hle : essSup g ((volume : Measure E).prod volume) ≤ hmsNorm fun q : E × E ↦ f q.1 := by
     rw [← hterm]
-    refine le_trans ?_ (hmsRowNorm_le_hmsNorm _)
-    rw [hmsRowNorm_eq]
-    exact Finset.single_le_sum_of_canonicallyOrdered (f := fun k ↦
-      essSup (rowTerm k fun q : E × E ↦ f q.1) ((volume : Measure E).prod volume)) (by simp)
+    exact (essSup_iteratedFDeriv_le_hmsRowNorm (Nat.le_add_left 1 _) fun q : E × E ↦ f q.1).trans
+      (hmsRowNorm_le_hmsNorm _)
   -- the essential supremum dominates the continuous function `g` at every point `(x₀, y)`
   have hpt (y : E) : ‖x₀ - y‖ₑ * ‖fderiv ℝ f x₀‖ₑ ≤ hmsNorm fun q : E × E ↦ f q.1 := by
     refine le_trans ?_ hle

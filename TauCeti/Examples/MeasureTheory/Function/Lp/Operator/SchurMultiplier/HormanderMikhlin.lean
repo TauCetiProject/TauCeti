@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Real.Sign
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.HormanderMikhlin.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Norm
-import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Measure.Support
