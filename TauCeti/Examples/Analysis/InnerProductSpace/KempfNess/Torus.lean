@@ -96,7 +96,7 @@ theorem not_isClosed_orbit :
   simp [exp_smul_hyperbolicGenerator_apply] at h
 
 /-- A continuous invariant function separates the two branches of the hyperbola `x * y = 1`. -/
-theorem exists_continuousMap_separating_branches :
+theorem exists_continuous_separating_branches :
     ∃ f : C(EuclideanSpace ℝ (Fin 2), ℝ),
       (∀ (t : ℝ) v, f !₂[Real.exp t * v 0, Real.exp (-t) * v 1] = f v) ∧
         EqOn f 0 {v | v 0 * v 1 = 1 ∧ 0 ≤ v 0} ∧ EqOn f 1 {v | v 0 * v 1 = 1 ∧ v 0 ≤ 0} := by
@@ -107,7 +107,7 @@ theorem exists_continuousMap_separating_branches :
   have hclosed : IsClosed {v : EuclideanSpace ℝ (Fin 2) | v 0 * v 1 = 1} :=
     isClosed_eq (by fun_prop) continuous_const
   obtain ⟨f, hf, h0, h1, -⟩ :=
-    Submodule.exists_continuousMap_expSubgroup_zero_one_of_isClosed
+    Submodule.exists_continuous_zero_one_of_isClosed_of_mapsTo_exp
       (𝔱 := ℝ ∙ hyperbolicGenerator) (C := {v | v 0 * v 1 = 1 ∧ 0 ≤ v 0})
       (D := {v | v 0 * v 1 = 1 ∧ v 0 ≤ 0}) (fun _ ↦ isSelfAdjoint_of_mem_span)
       pairwise_commute_span

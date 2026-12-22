@@ -53,6 +53,8 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   basis is a complex-valued continuous real-linear form of norm at most one.
 * `OrthonormalBasis.subsingleton_of_isEmpty`: a space with an orthonormal basis indexed by an
   empty type is trivial.
+* `OrthonormalBasis.tendsto_iff_repr`: a family of vectors converges exactly when each of its
+  coordinates in an orthonormal basis converges.
 * `OrthonormalBasis.repr_apply_of_eigenbasis`: in an orthonormal eigenbasis of a linear map `S`,
   the coordinates of `S x` are those of `x` scaled by the eigenvalues.
 * `OrthonormalBasis.linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq`: linear maps
@@ -149,6 +151,16 @@ theorem exists_clm_norm_le_one_and_repr_eq {F : Type*} [NormedAddCommGroup F]
 /-- The space carrying an orthonormal basis indexed by an empty type is trivial. -/
 theorem subsingleton_of_isEmpty [IsEmpty ι] (b : OrthonormalBasis ι 𝕜 E) : Subsingleton E :=
   b.repr.toEquiv.subsingleton
+
+open Filter Topology in
+/-- A family of vectors converges exactly when each of its coordinates in an orthonormal basis
+converges. -/
+theorem tendsto_iff_repr {α : Type*} {l : Filter α} (b : OrthonormalBasis ι 𝕜 E) {u : α → E}
+    {v : E} : Tendsto u l (𝓝 v) ↔ ∀ i, Tendsto (fun n ↦ b.repr (u n) i) l (𝓝 (b.repr v i)) := by
+  rw [b.repr.toHomeomorph.isInducing.tendsto_nhds_iff,
+    (PiLp.homeomorph 2 fun _ : ι ↦ 𝕜).isInducing.tendsto_nhds_iff, tendsto_pi_nhds]
+  simp only [Function.comp_apply, LinearIsometryEquiv.coe_toHomeomorph]
+  simp only [← Homeomorph.coe_toEquiv, PiLp.toEquiv_homeomorph, WithLp.equiv_apply]
 
 /-- The coordinates of `S x` in an orthonormal eigenbasis of `S` are the coordinates of `x`
 scaled by the eigenvalues. -/

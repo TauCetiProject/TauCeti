@@ -14,12 +14,19 @@ public import TauCeti.Geometry.Lie.Subgroup.Units
 Let `𝔱` be a real linear subspace of a Banach algebra `R` whose elements commute pairwise. The
 exponentials of the elements of `𝔱` form a subgroup `exp 𝔱` of the group of units of `R`
 (`Submodule.expSubgroup`), since `exp (x + y) = exp x * exp y` for `x, y ∈ 𝔱`. For a commuting
-subspace of symmetric operators on a real inner product space this is a split torus: its elements
-are simultaneously diagonalizable with positive eigenvalues.
+subspace of symmetric operators on a finite-dimensional real inner product space this is a split
+torus: its elements are simultaneously diagonalizable with positive eigenvalues.
 
 ## Main definitions
 
 * `Submodule.expSubgroup`: the subgroup `exp 𝔱` of the units of `R`.
+
+## Main results
+
+* `Submodule.coe_expSubgroup`: the underlying set of `exp 𝔱` is the image of `𝔱` under the
+  units-valued exponential.
+* `Submodule.mem_expSubgroup`: the elements of `exp 𝔱` are the exponentials of the elements of `𝔱`.
+* `Submodule.expUnit_mem_expSubgroup`: the exponential of an element of `𝔱` lies in `exp 𝔱`.
 -/
 
 public section
@@ -49,16 +56,24 @@ noncomputable def expSubgroup (𝔱 : Submodule ℝ R) (h𝔱 : (𝔱 : Set R).P
 
 variable {h𝔱 : (𝔱 : Set R).Pairwise Commute}
 
+/-- The underlying set of `exp 𝔱` is the image of `𝔱` under the units-valued exponential. -/
+@[simp]
+theorem coe_expSubgroup : (𝔱.expSubgroup h𝔱 : Set Rˣ) = TauCeti.expUnit '' 𝔱 := by
+  rfl
+
 /-- A unit lies in `exp 𝔱` exactly when it is the exponential of an element of `𝔱`. -/
 @[simp]
 theorem mem_expSubgroup {g : Rˣ} : g ∈ 𝔱.expSubgroup h𝔱 ↔ ∃ x ∈ 𝔱, exp x = (g : R) := by
-  simp only [← TauCeti.expUnit_coe, Units.val_inj]
-  exact Iff.rfl
+  rw [← SetLike.mem_coe, coe_expSubgroup, Set.mem_image]
+  simp only [SetLike.mem_coe, ← TauCeti.expUnit_coe, Units.val_inj]
+
+/-- The exponential of an element of `𝔱` lies in `exp 𝔱`. -/
+theorem expUnit_mem_expSubgroup {x : R} (hx : x ∈ 𝔱) : TauCeti.expUnit x ∈ 𝔱.expSubgroup h𝔱 :=
+  mem_expSubgroup.2 ⟨x, hx, (TauCeti.expUnit_coe x).symm⟩
 
 /-- The elements of `𝔱` belong to the Lie algebra of `exp 𝔱`. -/
 theorem subset_linearLieAlgebra_expSubgroup :
-    (𝔱 : Set R) ⊆ (𝔱.expSubgroup h𝔱).linearLieAlgebra := fun x hx ↦
-  Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦
-    mem_expSubgroup.2 ⟨t • x, 𝔱.smul_mem t hx, (TauCeti.expUnit_coe _).symm⟩
+    (𝔱 : Set R) ⊆ (𝔱.expSubgroup h𝔱).linearLieAlgebra := fun _ hx ↦
+  Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦ expUnit_mem_expSubgroup (𝔱.smul_mem t hx)
 
 end Submodule
