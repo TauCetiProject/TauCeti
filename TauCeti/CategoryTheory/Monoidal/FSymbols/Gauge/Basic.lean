@@ -24,6 +24,9 @@ Normalized gauges act on `PreFSymbols` and `FSymbols`, preserving inverse matric
 triangle and pentagon equations. The identity gauge acts trivially, and multiplication of
 gauges composes these changes of fusion basis.
 
+The corresponding action on fusion bases of a monoidal category, and the compatibility of the
+extraction of F-symbols with it, are in `TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Extraction`.
+
 ## References
 
 A. Kitaev, *Anyons in an exactly solved model and beyond*, Annals of Physics 321 (2006),
@@ -155,6 +158,11 @@ theorem right_mul (a b c d : ι) : right (g * h) a b c d = right g a b c d * rig
 def change (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R)
     (a b c d : ι) : Matrix (N.Left a b c d) (N.Right a b c d) R :=
   (left g a b c d).val * F a b c d * ((right g a b c d)⁻¹).val
+
+/-- The changed coordinate matrix is `G_L * F * G_R⁻¹`. -/
+theorem change_def (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R)
+    (a b c d : ι) :
+    change g F a b c d = (left g a b c d).val * F a b c d * ((right g a b c d)⁻¹).val := (rfl)
 
 /-- The identity gauge preserves every family of fusion-coordinate matrices. -/
 @[simp]
