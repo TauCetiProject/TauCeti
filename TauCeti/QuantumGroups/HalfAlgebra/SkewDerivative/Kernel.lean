@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.LinearDisjoint
+public import Mathlib.RingTheory.LinearDisjoint
+public import TauCeti.Algebra.OreExtension.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
 
 import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
+import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 
 /-!
@@ -24,6 +26,8 @@ Lusztig's form are units.
 ## Main definitions and results
 
 * `halfRemoveRightKer`, `halfRemoveKer`: the kernels of `Rᵢ` and `Lᵢ` as subalgebras.
+* `halfAd`: the skew commutator `x ↦ θᵢ x - σᵢ(x) θᵢ` with `θᵢ`, a skew derivation for the diagonal
+  scaling `σᵢ`.
 * `toSubmodule_mul_adjoin_halfGenerator_eq_top`: `A · R[θᵢ] = f` for a subalgebra `A` containing the
   other generators and stable under the skew commutator with `θᵢ`.
 * `linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator`,
@@ -87,12 +91,12 @@ theorem mem_halfRemoveKer {x : Half χ hχ} :
     x ∈ halfRemoveKer χ hχ i ↔ halfRemove χ hχ i x = 0 := Iff.rfl
 
 /-- The reversal exchanges the kernels of the two skew derivatives. -/
-theorem halfReverse_mem_halfRemoveKer {x : Half χ hχ} :
+theorem halfReverse_mem_halfRemoveKer_iff {x : Half χ hχ} :
     halfReverse χ hχ x ∈ halfRemoveKer χ hχ i ↔ x ∈ halfRemoveRightKer χ hχ i := by
   simp
 
 /-- The reversal exchanges the kernels of the two skew derivatives. -/
-theorem halfReverse_mem_halfRemoveRightKer {x : Half χ hχ} :
+theorem halfReverse_mem_halfRemoveRightKer_iff {x : Half χ hχ} :
     halfReverse χ hχ x ∈ halfRemoveRightKer χ hχ i ↔ x ∈ halfRemoveKer χ hχ i := by
   simp
 
@@ -109,32 +113,41 @@ theorem halfScale_mem_halfRemoveRightKer (c : I → R) {x : Half χ hχ}
   rw [mem_halfRemoveRightKer] at hx ⊢
   rw [halfRemoveRight_halfScale, hx, map_zero, smul_zero]
 
-private theorem halfScale_inv_halfScale {c : I → R} (hc : ∀ j, IsUnit (c j)) (x : Half χ hχ) :
-    halfScale χ hχ (fun j => Ring.inverse (c j)) (halfScale χ hχ c x) = x := by
-  have h : (fun j => Ring.inverse (c j)) * c = 1 :=
-    funext fun j => Ring.inverse_mul_cancel _ (hc j)
-  rw [← AlgHom.comp_apply, halfScale_comp_halfScale, h, halfScale_one, AlgHom.id_apply]
-
 /-- A diagonal scaling by units reflects the kernel of `Lᵢ`. -/
 theorem halfScale_mem_halfRemoveKer_iff {c : I → R} (hc : ∀ j, IsUnit (c j)) {x : Half χ hχ} :
     halfScale χ hχ c x ∈ halfRemoveKer χ hχ i ↔ x ∈ halfRemoveKer χ hχ i :=
-  ⟨fun hx => halfScale_inv_halfScale hc x ▸ halfScale_mem_halfRemoveKer _ hx,
+  ⟨fun hx => halfScale_inverse_halfScale hc x ▸ halfScale_mem_halfRemoveKer _ hx,
     halfScale_mem_halfRemoveKer c⟩
 
 /-- A diagonal scaling by units reflects the kernel of `Rᵢ`. -/
 theorem halfScale_mem_halfRemoveRightKer_iff {c : I → R} (hc : ∀ j, IsUnit (c j))
     {x : Half χ hχ} :
     halfScale χ hχ c x ∈ halfRemoveRightKer χ hχ i ↔ x ∈ halfRemoveRightKer χ hχ i :=
-  ⟨fun hx => halfScale_inv_halfScale hc x ▸ halfScale_mem_halfRemoveRightKer _ hx,
+  ⟨fun hx => halfScale_inverse_halfScale hc x ▸ halfScale_mem_halfRemoveRightKer _ hx,
     halfScale_mem_halfRemoveRightKer c⟩
 
+variable (χ hχ) in
+/-- The skew commutator with `θᵢ`, `x ↦ θᵢ x - σᵢ(x) θᵢ`, where `σᵢ` is the diagonal scaling
+`θⱼ ↦ χᵢⱼ θⱼ`. It is a skew derivation for `σᵢ`. For the algebra defined by the quantum Serre
+relations this is `halfSerreAd`. -/
+def halfAd (i : I) : SigmaDerivation (halfScale χ hχ (χ i)) where
+  toLinearMap := LinearMap.mulLeft R (θ i) -
+    LinearMap.mulRight R (θ i) ∘ₗ (halfScale χ hχ (χ i)).toLinearMap
+  leibniz' x y := by
+    simp only [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.comp_apply,
+      LinearMap.mulRight_apply, AlgHom.toLinearMap_apply, map_mul, mul_sub, sub_mul, mul_assoc]
+    abel
+  map_one' := by simp
+
+theorem halfAd_apply (x : Half χ hχ) :
+    halfAd χ hχ i x = θ i * x - halfScale χ hχ (χ i) x * θ i := by rfl
+
 /-- The kernel of `Rᵢ` is stable under the skew commutator with `θᵢ`. -/
-theorem halfGenerator_mul_sub_mem_halfRemoveRightKer {x : Half χ hχ}
-    (hx : x ∈ halfRemoveRightKer χ hχ i) :
-    θ i * x - halfScale χ hχ (χ i) x * θ i ∈ halfRemoveRightKer χ hχ i := by
+theorem halfAd_mem_halfRemoveRightKer {x : Half χ hχ} (hx : x ∈ halfRemoveRightKer χ hχ i) :
+    halfAd χ hχ i x ∈ halfRemoveRightKer χ hχ i := by
   have hs := halfScale_mem_halfRemoveRightKer (χ i) hx
   rw [mem_halfRemoveRightKer] at hx hs ⊢
-  simp [halfRemoveRight_mul, hx, hs]
+  simp [halfAd_apply, halfRemoveRight_mul, hx, hs]
 
 /-- The kernel of `Lᵢ` is stable under the mirrored skew commutator with `θᵢ`. -/
 theorem mul_halfGenerator_sub_mem_halfRemoveKer {x : Half χ hχ} (hx : x ∈ halfRemoveKer χ hχ i) :
@@ -147,37 +160,11 @@ theorem mul_halfGenerator_sub_mem_halfRemoveKer {x : Half χ hχ} (hx : x ∈ ha
 `y ∈ A` with `θᵢ x - y θᵢ ∈ A`, then `A · R[θᵢ]` is the whole half algebra. -/
 theorem toSubmodule_mul_adjoin_halfGenerator_eq_top (A : Subalgebra R (Half χ hχ))
     (hA : ∀ j, j ≠ i → θ j ∈ A) (hθ : ∀ x ∈ A, ∃ y ∈ A, θ i * x - y * θ i ∈ A) :
-    Subalgebra.toSubmodule A * Subalgebra.toSubmodule (Algebra.adjoin R {θ i}) = ⊤ := by
-  set M := Subalgebra.toSubmodule A * Subalgebra.toSubmodule (Algebra.adjoin R {θ i}) with hM
-  have hgen : ∀ j, ∀ m ∈ M, θ j * m ∈ M := by
-    intro j m hm
-    induction hm using Submodule.mul_induction_on' with
-    | add x _ y _ hx hy => rw [mul_add]; exact add_mem hx hy
-    | mem_mul_mem a ha p hp =>
-      rcases eq_or_ne j i with rfl | hj
-      · obtain ⟨y, hy, h⟩ := hθ a ha
-        have : θ j * (a * p) = (θ j * a - y * θ j) * p + y * (θ j * p) := by
-          simp only [sub_mul, mul_assoc]; abel
-        rw [this]
-        exact add_mem (Submodule.mul_mem_mul h hp) (Submodule.mul_mem_mul hy
-          (Subalgebra.mul_mem _ (Algebra.self_mem_adjoin_singleton R _) hp))
-      · rw [← mul_assoc]
-        exact Submodule.mul_mem_mul (A.mul_mem (hA j hj) ha) hp
-  have hall : ∀ x : Half χ hχ, ∀ m ∈ M, x * m ∈ M := by
-    intro x
-    have hx : x ∈ Algebra.adjoin R (Set.range θ) := by
-      rw [adjoin_range_halfGenerator]; trivial
-    induction hx using Algebra.adjoin_induction with
-    | mem x hx => obtain ⟨j, rfl⟩ := hx; exact hgen j
-    | algebraMap c =>
-      intro m hm; rw [← Algebra.smul_def]; exact M.smul_mem c hm
-    | add x y _ _ hx hy => intro m hm; rw [add_mul]; exact add_mem (hx m hm) (hy m hm)
-    | mul x y _ _ hx hy => intro m hm; rw [mul_assoc]; exact hx _ (hy m hm)
-  refine eq_top_iff.2 fun x _ => ?_
-  have h1 : (1 : Half χ hχ) ∈ M := by
-    simpa using Submodule.mul_mem_mul (M := Subalgebra.toSubmodule A)
-      (N := Subalgebra.toSubmodule (Algebra.adjoin R {θ i})) A.one_mem (Subalgebra.one_mem _)
-  simpa using hall x 1 h1
+    Subalgebra.toSubmodule A * Subalgebra.toSubmodule (Algebra.adjoin R {θ i}) = ⊤ :=
+  Submodule.mul_toSubmodule_adjoin_singleton_eq_top (adjoin_range_halfGenerator χ hχ) _ A.one_mem
+    (fun j hj _ hx => A.mul_mem (hA j hj) hx) fun x hx => by
+      obtain ⟨y, hy, h⟩ := hθ x hx
+      exact ⟨_, h, y, hy, (sub_add_cancel _ _).symm⟩
 
 variable (χ hχ i) in
 /-- `ker Rᵢ · R[θᵢ]` is the whole half algebra. -/
@@ -185,30 +172,8 @@ theorem halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top :
     Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i) *
       Subalgebra.toSubmodule (Algebra.adjoin R {θ i}) = ⊤ :=
   toSubmodule_mul_adjoin_halfGenerator_eq_top _ (fun j hj => by simp [hj.symm]) fun _ hx =>
-    ⟨_, halfScale_mem_halfRemoveRightKer (χ i) hx, halfGenerator_mul_sub_mem_halfRemoveRightKer hx⟩
-
-/-- Every element of `A · R[θᵢ]` is a polynomial in `θᵢ` with left coefficients in `A`. -/
-theorem exists_sum_mul_halfGenerator_pow_eq (A : Subalgebra R (Half χ hχ)) {x : Half χ hχ}
-    (hx : x ∈ Subalgebra.toSubmodule A * Subalgebra.toSubmodule (Algebra.adjoin R {θ i})) :
-    ∃ a : ℕ →₀ A, a.sum (fun n b => (b : Half χ hχ) * θ i ^ n) = x := by
-  have hadd : ∀ x y : Half χ hχ,
-      (∃ a : ℕ →₀ A, a.sum (fun n b => (b : Half χ hχ) * θ i ^ n) = x) →
-      (∃ a : ℕ →₀ A, a.sum (fun n b => (b : Half χ hχ) * θ i ^ n) = y) →
-      ∃ a : ℕ →₀ A, a.sum (fun n b => (b : Half χ hχ) * θ i ^ n) = x + y := by
-    rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
-    exact ⟨a + b, Finsupp.sum_add_index' (by simp) (by simp [add_mul])⟩
-  induction hx using Submodule.mul_induction_on' with
-  | add x _ y _ hx hy => exact hadd x y hx hy
-  | mem_mul_mem a ha p hp =>
-    rw [Subalgebra.mem_toSubmodule, Algebra.adjoin_singleton_eq_range_aeval] at hp
-    obtain ⟨f, rfl⟩ := hp
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-    induction f using Polynomial.induction_on' with
-    | add f g hf hg => rw [map_add, mul_add]; exact hadd _ _ hf hg
-    | monomial n c =>
-      refine ⟨Finsupp.single n (c • ⟨a, ha⟩), ?_⟩
-      rw [Finsupp.sum_single_index (by simp), aeval_monomial, ← Algebra.smul_def]
-      simp
+    ⟨_, halfScale_mem_halfRemoveRightKer (χ i) hx, by
+      rw [← halfAd_apply]; exact halfAd_mem_halfRemoveRightKer hx⟩
 
 /-- `Rᵢ(x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` for `x ∈ ker Rᵢ`. -/
 theorem halfRemoveRight_mul_halfGenerator_pow_succ {x : Half χ hχ}
@@ -244,7 +209,7 @@ theorem adjoin_halfGenerator_mul_halfRemoveKer_eq_top :
   | mem_mul_mem a ha p hp =>
     rw [halfReverse_mul]
     exact Submodule.mul_mem_mul (halfReverse_mem_adjoin_halfGenerator_iff.2 hp)
-      (halfReverse_mem_halfRemoveKer.2 ha)
+      (halfReverse_mem_halfRemoveKer_iff.2 ha)
 
 /-- The powers of `θᵢ` are left linearly independent over `ker Rᵢ`, when their norms in Lusztig's
 form are units. -/
@@ -278,8 +243,7 @@ theorem eq_zero_of_sum_mul_halfGenerator_pow_eq_zero
 `ker Rᵢ ⊗ R[θᵢ] ≃ f`. -/
 theorem linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator
     (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
-    (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i)).LinearDisjoint
-      (Subalgebra.toSubmodule (Algebra.adjoin R {θ i})) := by
+    (halfRemoveRightKer χ hχ i).LinearDisjoint (Algebra.adjoin R {θ i}) := by
   have ht : Transcendental R (θ i) := transcendental_iff_injective.2
     (aeval_halfGenerator_injective χ hχ i fun n => (h n).isRegular.left)
   let b := (basisMonomials R).map (algEquivOfTranscendental R (θ i) ht).toLinearEquiv
@@ -314,45 +278,29 @@ private theorem equivOpposite_symm_op_eq_map {S T : Submodule R (Half χ hχ)}
 `R[θᵢ] ⊗ ker Lᵢ ≃ f`. -/
 theorem linearDisjoint_adjoin_halfGenerator_halfRemoveKer
     (h : ∀ n : ℕ, IsUnit (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
-    (Subalgebra.toSubmodule (Algebra.adjoin R {θ i})).LinearDisjoint
-      (Subalgebra.toSubmodule (halfRemoveKer χ hχ i)) := by
+    (Algebra.adjoin R {θ i}).LinearDisjoint (halfRemoveKer χ hχ i) := by
   have hinj : Function.Injective (halfReverseOpHom χ hχ) := fun x y hxy => by simpa using hxy
-  have hd := (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator (hχ := hχ) h).map _ hinj
+  have hd := Submodule.LinearDisjoint.map
+    (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator (hχ := hχ) h) _ hinj
   have hker := equivOpposite_symm_op_eq_map
     (S := Subalgebra.toSubmodule (halfRemoveKer χ hχ i))
     (T := Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i))
-    fun _ => halfReverse_mem_halfRemoveRightKer
+    fun _ => halfReverse_mem_halfRemoveRightKer_iff
   have hadj := equivOpposite_symm_op_eq_map
     (S := Subalgebra.toSubmodule (Algebra.adjoin R {θ i}))
     (T := Subalgebra.toSubmodule (Algebra.adjoin R {θ i}))
     fun _ => halfReverse_mem_adjoin_halfGenerator_iff
-  rwa [Submodule.linearDisjoint_op, hker, hadj]
-
-/-- If `A · R[θᵢ]` is the whole half algebra, then every element is in `A + f θᵢ`. -/
-private theorem exists_add_mul_halfGenerator_eq {A : Subalgebra R (Half χ hχ)}
-    (hA : Subalgebra.toSubmodule A * Subalgebra.toSubmodule (Algebra.adjoin R {θ i}) = ⊤)
-    (x : Half χ hχ) : ∃ a ∈ A, ∃ z, a + z * θ i = x := by
-  have hx : x ∈ Subalgebra.toSubmodule A * Subalgebra.toSubmodule (Algebra.adjoin R {θ i}) :=
-    hA ▸ Submodule.mem_top
-  induction hx using Submodule.mul_induction_on' with
-  | add x _ y _ hx hy =>
-    obtain ⟨⟨a, ha, z, rfl⟩, b, hb, w, rfl⟩ := hx, hy
-    exact ⟨a + b, A.add_mem ha hb, z + w, by rw [add_mul]; abel⟩
-  | mem_mul_mem a ha p hp =>
-    rw [Subalgebra.mem_toSubmodule, Algebra.adjoin_singleton_eq_range_aeval] at hp
-    obtain ⟨f, rfl⟩ := hp
-    refine ⟨f.coeff 0 • a, A.smul_mem ha _, a * aeval (θ i) f.divX, ?_⟩
-    conv_rhs => rw [← f.divX_mul_X_add]
-    simp [mul_add, mul_assoc, Algebra.commutes, Algebra.smul_def, add_comm]
+  rwa [Subalgebra.linearDisjoint_iff, Submodule.linearDisjoint_op, hker, hadj]
 
 /-- The kernel of `Rᵢ` meets `f θᵢ` only in `0`: the two are orthogonal for Lusztig's form, and
 together they span. -/
 theorem mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer {z : Half χ hχ}
     (hz : z * θ i ∈ halfRemoveRightKer χ hχ i) : z * θ i = 0 := by
   refine (halfPairing_nondegenerate χ hχ).1 _ fun w => ?_
-  obtain ⟨a, ha, y, rfl⟩ := exists_add_mul_halfGenerator_eq
-    (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i) w
-  rw [mem_halfRemoveRightKer] at hz ha
+  obtain ⟨a, ha, y, rfl⟩ := Submodule.exists_add_mul_eq
+    ((halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i).ge (Submodule.mem_top (x := w)))
+  rw [Subalgebra.mem_toSubmodule, mem_halfRemoveRightKer] at ha
+  rw [mem_halfRemoveRightKer] at hz
   rw [map_add, halfPairing_mul_generator_left, ha, map_zero, zero_add,
     ← (isSymm_halfPairing χ hχ).eq, halfPairing_mul_generator_left, hz, map_zero]
 
@@ -362,8 +310,8 @@ theorem eq_halfRemoveRightKer {A : Subalgebra R (Half χ hχ)} (hle : A ≤ half
     (hA : ∀ j, j ≠ i → θ j ∈ A) (hθ : ∀ x ∈ A, ∃ y ∈ A, θ i * x - y * θ i ∈ A) :
     A = halfRemoveRightKer χ hχ i := by
   refine le_antisymm hle fun x hx => ?_
-  obtain ⟨a, ha, z, rfl⟩ := exists_add_mul_halfGenerator_eq
-    (toSubmodule_mul_adjoin_halfGenerator_eq_top A hA hθ) x
+  obtain ⟨a, ha, z, rfl⟩ := Submodule.exists_add_mul_eq
+    ((toSubmodule_mul_adjoin_halfGenerator_eq_top A hA hθ).ge (Submodule.mem_top (x := x)))
   have hz := mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer
     ((add_mem_cancel_left (hle ha)).1 hx)
   rwa [hz, add_zero]

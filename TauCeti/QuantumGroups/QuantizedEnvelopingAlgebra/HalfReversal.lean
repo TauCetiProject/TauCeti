@@ -19,7 +19,8 @@ Chevalley involution exchanges them.
 
 * `reverse_positiveHalf`, `reverse_negativeHalf`: the restrictions of `reverse` to the halves.
 * `reverse_mem_range_positiveHalf_iff`, `reverse_mem_range_negativeHalf_iff`,
-  `chevalleyInvolution_mem_range_negativeHalf_iff`: the action on membership in the halves.
+  `chevalleyInvolution_mem_range_negativeHalf_iff`,
+  `chevalleyInvolution_mem_range_positiveHalf_iff`: the action on membership in the halves.
 -/
 
 public section
@@ -71,20 +72,31 @@ theorem reverse_negativeHalf (x : H) :
   reverse_algHom_apply (by simp) x
 
 /-- The anti-involution `reverse` preserves `U⁺`. -/
+@[simp]
 theorem reverse_mem_range_positiveHalf_iff {u : U} :
     reverse D q u ∈ (positiveHalf D q).range ↔ u ∈ (positiveHalf D q).range :=
   reverse_mem_range_iff reverse_positiveHalf
 
 /-- The anti-involution `reverse` preserves `U⁻`. -/
+@[simp]
 theorem reverse_mem_range_negativeHalf_iff {u : U} :
     reverse D q u ∈ (negativeHalf D q).range ↔ u ∈ (negativeHalf D q).range :=
   reverse_mem_range_iff reverse_negativeHalf
 
-/-- The Chevalley involution exchanges `U⁺` and `U⁻`. -/
+/-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
+@[simp]
 theorem chevalleyInvolution_mem_range_negativeHalf_iff {u : U} :
     chevalleyInvolution D q u ∈ (negativeHalf D q).range ↔ u ∈ (positiveHalf D q).range := by
   simp only [AlgHom.mem_range]
   refine exists_congr fun x => ?_
   rw [← chevalleyInvolution_positiveHalf, (chevalleyInvolution D q).injective.eq_iff]
+
+/-- The Chevalley involution carries `u` into `U⁺` if and only if `u ∈ U⁻`. -/
+@[simp]
+theorem chevalleyInvolution_mem_range_positiveHalf_iff {u : U} :
+    chevalleyInvolution D q u ∈ (positiveHalf D q).range ↔ u ∈ (negativeHalf D q).range := by
+  simp only [AlgHom.mem_range]
+  refine exists_congr fun x => ?_
+  rw [← chevalleyInvolution_negativeHalf, (chevalleyInvolution D q).injective.eq_iff]
 
 end TauCeti.QuantizedEnvelopingAlgebra

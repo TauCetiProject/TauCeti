@@ -113,6 +113,7 @@ theorem halfReverse_aeval_halfGenerator (i : I) (f : R[X]) :
 
 variable {χ hχ} in
 /-- The reversal preserves `R[θᵢ]`. -/
+@[simp]
 theorem halfReverse_mem_adjoin_halfGenerator_iff {i : I} {x : Half χ hχ} :
     halfReverse χ hχ x ∈ Algebra.adjoin R {halfGenerator χ hχ i} ↔
       x ∈ Algebra.adjoin R {halfGenerator χ hχ i} := by

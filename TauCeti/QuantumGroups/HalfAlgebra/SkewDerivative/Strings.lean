@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
-import Mathlib.Tactic.NoncommRing
 import TauCeti.QuantumGroups.HalfAlgebra.Serre
 
 /-!
@@ -61,11 +60,11 @@ private theorem halfScale_qCommString (hq : q ^ D.symmetrizer i ≠ 0) (r : ℕ)
   simp only [map_qCommString, halfScale_generator, qCommString_smul, h]
 
 /-- The skew commutator with `θᵢ` raises a string: `θᵢ x_r - σᵢ(x_r) θᵢ = [r + 1] x_(r + 1)`. -/
-private theorem halfGenerator_mul_qCommString_sub {r : ℕ}
+private theorem halfAd_qCommString {r : ℕ}
     (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
-    θ i * x_[i, j, r] - halfScale χ hχ (χ i) x_[i, j, r] * θ i =
+    halfAd χ hχ i x_[i, j, r] =
       quantumInteger (q ^ D.symmetrizer i) ((r : ℤ) + 1) • x_[i, j, r + 1] := by
-  rw [halfScale_qCommString (ne_zero_of_quantumFactorial_ne_zero r.succ_ne_zero hr),
+  rw [halfAd_apply, halfScale_qCommString (ne_zero_of_quantumFactorial_ne_zero r.succ_ne_zero hr),
     smul_mul_assoc]
   exact mul_qCommString_sub _ _ hr
 
@@ -77,9 +76,9 @@ theorem qCommString_mem_halfRemoveRightKer (hij : i ≠ j) {r : ℕ}
   induction r with
   | zero => simp [hij]
   | succ r ih =>
-    have h := halfGenerator_mul_sub_mem_halfRemoveRightKer
+    have h := halfAd_mem_halfRemoveRightKer
       (ih (quantumFactorial_ne_zero_of_le r.le_succ hr))
-    rw [halfGenerator_mul_qCommString_sub hr] at h
+    rw [halfAd_qCommString hr] at h
     simpa [smul_smul, inv_mul_cancel₀ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr)]
       using Subalgebra.smul_mem _ h (quantumInteger (q ^ D.symmetrizer i) ((r : ℤ) + 1))⁻¹
 
@@ -101,38 +100,27 @@ theorem halfRemoveRightKer_eq_adjoin_qCommString
     qCommString (q ^ D.symmetrizer i) (D.cartan i j) (θ i) (θ j) r = x} with hS
   have hmem (j) (hj : i ≠ j) (r) (hr : r < D.serreLength i j) : x_[i, j, r] ∈ S :=
     Algebra.subset_adjoin ⟨j, hj, r, hr, rfl⟩
-  have hskew : ∀ x ∈ S, halfScale χ hχ (χ i) x ∈ S ∧
-      θ i * x - halfScale χ hχ (χ i) x * θ i ∈ S := by
-    intro x hx
-    induction hx using Algebra.adjoin_induction with
-    | mem x hx =>
-      obtain ⟨j, hj, r, hr, rfl⟩ := hx
-      have hfr := quantumFactorial_ne_zero_of_le (Nat.succ_le_of_lt hr) (hfac j hj)
-      refine ⟨?_, ?_⟩
-      · rw [halfScale_qCommString (ne_zero_of_quantumFactorial_ne_zero r.succ_ne_zero hfr)]
-        exact S.smul_mem (hmem j hj r hr) _
-      · rw [halfGenerator_mul_qCommString_sub hfr]
-        refine S.smul_mem ?_ _
-        rcases (Nat.succ_le_of_lt hr).eq_or_lt with hr | hr
-        · rw [show r + 1 = D.serreLength i j from hr,
-            qCommString_halfGenerator_serreLength_eq_zero hj (hfac j hj)]
-          exact S.zero_mem
-        · exact hmem j hj _ hr
-    | algebraMap c =>
-      rw [AlgHom.commutes, Algebra.commutes, sub_self]
-      exact ⟨S.algebraMap_mem c, S.zero_mem⟩
-    | add x y _ _ hx hy =>
-      rw [map_add, mul_add, add_mul, add_sub_add_comm]
-      exact ⟨S.add_mem hx.1 hy.1, S.add_mem hx.2 hy.2⟩
-    | mul x y _ hy' hx hy =>
-      have h : θ i * (x * y) - halfScale χ hχ (χ i) (x * y) * θ i =
-          (θ i * x - halfScale χ hχ (χ i) x * θ i) * y +
-            halfScale χ hχ (χ i) x * (θ i * y - halfScale χ hχ (χ i) y * θ i) := by
-        rw [map_mul]; noncomm_ring
-      rw [h, map_mul]
-      exact ⟨S.mul_mem hx.1 hy.1, S.add_mem (S.mul_mem hx.2 hy') (S.mul_mem hx.1 hy.2)⟩
-  refine (eq_halfRemoveRightKer ?_ (fun j hj => ?_)
-    fun x hx => ⟨_, (hskew x hx).1, (hskew x hx).2⟩).symm
+  have hfr (j) (hj : i ≠ j) (r) (hr : r < D.serreLength i j) :
+      quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0 :=
+    quantumFactorial_ne_zero_of_le (Nat.succ_le_of_lt hr) (hfac j hj)
+  have hσ : S ≤ S.comap (halfScale χ hχ (χ i)) := by
+    refine Algebra.adjoin_le ?_
+    rintro _ ⟨j, hj, r, hr, rfl⟩
+    rw [SetLike.mem_coe, Subalgebra.mem_comap,
+      halfScale_qCommString (ne_zero_of_quantumFactorial_ne_zero r.succ_ne_zero (hfr j hj r hr))]
+    exact S.smul_mem (hmem j hj r hr) _
+  have had (x) (hx : x ∈ S) : halfAd χ hχ i x ∈ S := by
+    refine (halfAd χ hχ i).apply_mem_adjoin (fun y hy => hσ (Algebra.subset_adjoin hy)) ?_ hx
+    rintro _ ⟨j, hj, r, hr, rfl⟩
+    rw [halfAd_qCommString (hfr j hj r hr)]
+    refine S.smul_mem ?_ _
+    rcases (Nat.succ_le_of_lt hr).eq_or_lt with hr | hr
+    · rw [show r + 1 = D.serreLength i j from hr,
+        qCommString_halfGenerator_serreLength_eq_zero hj (hfac j hj)]
+      exact S.zero_mem
+    · exact hmem j hj _ hr
+  refine (eq_halfRemoveRightKer (i := i) (A := S) ?_ (fun j hj => ?_) fun x hx =>
+    ⟨halfScale χ hχ (χ i) x, hσ hx, by rw [← halfAd_apply]; exact had x hx⟩).symm
   · rw [hS, Algebra.adjoin_le_iff]
     rintro _ ⟨j, hj, r, hr, rfl⟩
     exact qCommString_mem_halfRemoveRightKer hj (quantumFactorial_ne_zero_of_le hr.le (hfac j hj))

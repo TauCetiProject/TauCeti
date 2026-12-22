@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.OreExtension.Nilpotent
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Kernel
 
+import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
+
 /-!
 # The decomposition of the Serre half algebra along a simple generator
 
@@ -166,43 +168,17 @@ variable (hθ : ∀ j, j ≠ i → ∀ c ∈ C, halfSerreGenerator D q j * c ∈
   (hσ : ∀ c ∈ C, halfSerreScale D q (cartanBraiding D q i) c ∈ C)
 include hθ had hσ
 
-/-- Left multiplication by a generator preserves the span of the `c θᵢⁿ`, `c ∈ C`. -/
-private theorem generator_mul_mem_range_mulPowSum (j : I) {y : HalfSerre D q}
-    (hy : y ∈ LinearMap.range (mulPowSum i C)) :
-    halfSerreGenerator D q j * y ∈ LinearMap.range (mulPowSum i C) := by
-  obtain ⟨f, rfl⟩ := hy
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, mul_add]; exact add_mem hf hg
-  | single n c =>
-    rw [mulPowSum_single]
-    by_cases hij : j = i
-    · subst hij
-      rw [← mul_assoc, halfSerreGenerator_mul_eq_halfSerreAd_add, add_mul, mul_assoc, ← pow_succ']
-      exact add_mem ⟨Finsupp.single n ⟨_, had c c.property⟩, mulPowSum_single C n _⟩
-        ⟨Finsupp.single (n + 1) ⟨_, hσ c c.property⟩, mulPowSum_single C (n + 1) _⟩
-    · rw [← mul_assoc]
-      exact ⟨Finsupp.single n ⟨_, hθ j hij c c.property⟩, mulPowSum_single C n _⟩
-
 /-- **The `c θᵢⁿ`, `c ∈ C`, span the Serre half algebra** for any subspace `C` containing `1` and
 stable under left multiplication by the `θⱼ`, `j ≠ i`, under `ad θᵢ` and under `σᵢ`: every element
 is a finite sum `∑ₙ cₙ θᵢⁿ` with each `cₙ ∈ C`. -/
 theorem exists_eq_sum_mul_halfSerreGenerator_pow_of_submodule (h1 : (1 : HalfSerre D q) ∈ C)
     (y : HalfSerre D q) :
     ∃ c : ℕ →₀ C, y = c.sum fun n x => (x : HalfSerre D q) * halfSerreGenerator D q i ^ n := by
-  suffices h : ∀ x : FreeAlgebra K I, ∀ v ∈ LinearMap.range (mulPowSum i C),
-      halfSerreMk D q x * v ∈ LinearMap.range (mulPowSum i C) by
-    obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q y
-    obtain ⟨c, hc⟩ := by
-      simpa using h x 1 ⟨Finsupp.single 0 ⟨1, h1⟩, by rw [mulPowSum_single]; simp⟩
-    exact ⟨c, by rw [← hc, mulPowSum_apply]⟩
-  intro x
-  induction x using FreeAlgebra.induction with
-  | grade0 r =>
-    intro v hv; simpa [Algebra.algebraMap_eq_smul_one] using Submodule.smul_mem _ r hv
-  | grade1 j => intro v hv; simpa using generator_mul_mem_range_mulPowSum C hθ had hσ j hv
-  | mul x y hx hy => intro v hv; rw [map_mul, mul_assoc]; exact hx _ (hy v hv)
-  | add x y hx hy => intro v hv; rw [map_add, add_mul]; exact add_mem (hx v hv) (hy v hv)
+  have htop := Submodule.mul_toSubmodule_adjoin_singleton_eq_top
+    (adjoin_range_halfSerreGenerator D q) C h1 hθ fun c hc =>
+      ⟨_, had c hc, _, hσ c hc, halfSerreGenerator_mul_eq_halfSerreAd_add D q i c⟩
+  obtain ⟨c, hc⟩ := Submodule.exists_sum_mul_pow_eq (htop.ge (Submodule.mem_top (x := y)))
+  exact ⟨c, hc.symm⟩
 
 end Spanning
 

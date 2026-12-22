@@ -264,6 +264,14 @@ theorem halfScale_comp_halfScale (c d : I → R) :
     (halfScale χ hχ c).comp (halfScale χ hχ d) = halfScale χ hχ (c * d) :=
   HalfQuotient.scale_comp_scale _ _ c d
 
+variable {χ hχ} in
+/-- Diagonal scaling by units is undone by scaling with their inverses. -/
+theorem halfScale_inverse_halfScale {c : I → R} (hc : ∀ j, IsUnit (c j)) (x : Half χ hχ) :
+    halfScale χ hχ (fun j => Ring.inverse (c j)) (halfScale χ hχ c x) = x := by
+  have h : (fun j => Ring.inverse (c j)) * c = 1 :=
+    funext fun j => Ring.inverse_mul_cancel _ (hc j)
+  rw [← AlgHom.comp_apply, halfScale_comp_halfScale, h, halfScale_one, AlgHom.id_apply]
+
 /-- Diagonal scaling preserves the augmentation. -/
 @[simp]
 theorem halfAugmentation_halfScale (c : I → R) (x : Half χ hχ) :
