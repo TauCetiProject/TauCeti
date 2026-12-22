@@ -271,11 +271,11 @@ private lemma tendsto_integral_pow_sub_of_tendsto_finiteMeasure {ι : Type*} {l 
     (.of_forall hμB) (.of_forall fun _ => (continuous_pow k).continuousOn)
     TendstoUniformlyOn.const_left).sub hνk
 
-/-- Along an ultrafilter, let finite measures `μ i`, all carried by one disc, converge narrowly,
-let the root counting measures `τ i` of the Newton polynomials be eventually carried by that disc
-and converge narrowly, and let finite measures `ν i`, all carried by a fixed disc, have masses
-tending to zero, with `μ i` and `ν i` differing in total mass by `m`. If the Newton variances tend to
-zero and the continuous test functions `f i` converge uniformly on every disc to `g`, then the integrals
+/-- Along an ultrafilter, let finite measures `μ i`, all carried by one disc, converge narrowly, let
+the root counting measures `τ i` of the Newton polynomials be eventually carried by that disc and
+converge narrowly, and let finite measures `ν i`, all carried by a fixed disc, have masses tending
+to zero, with `μ i` and `ν i` differing in total mass by `m`. If the Newton variances tend to zero
+and the continuous test functions `f i` converge uniformly on every disc to `g`, then the integrals
 of `f i` against `μ i` minus those against `ν i`, minus the sums of `f i` over the roots, tend to
 zero. -/
 private theorem tendsto_integral_sub_sum_roots_of_tendsto_finiteMeasure {𝕜 : Type*} [RCLike 𝕜]
