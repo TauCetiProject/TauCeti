@@ -33,8 +33,7 @@ reflection, the eigenvalue `conj φ₀ (c)` occurs on the complement of the line
 * `TauCeti.CMType.IsPeriodMap.eq_or_eq_conj_of_hasEigenvalue`: an eigenvalue of multiplication by
   `c` is some `φ (c)` or `conj φ₀ (c)`.
 * `Module.End.map_det_eq_one_of_hasEigenvalue`: a multiplicative map that is `1` at every
-  eigenvalue of an endomorphism of a finite-dimensional space over an algebraically closed field
-  is `1` at its determinant.
+  eigenvalue of an endomorphism over an algebraically closed field is `1` at its determinant.
 * `TauCeti.CMType.IsPeriodMap.map_det_scalarAction_eq_one`: a multiplicative map that is `1` at the
   `φ (c)` and at `conj φ₀ (c)` is `1` at the determinant of multiplication by `c`.
 
@@ -57,12 +56,16 @@ open Complex Matrix
 open scoped ComplexConjugate
 
 /-- **A multiplicative map at a determinant.** Over an algebraically closed field, a
-multiplicative map `v` that is `1` at every eigenvalue of an endomorphism `f` of a
-finite-dimensional space is `1` at the determinant of `f`, the product of the eigenvalues. -/
+multiplicative map `v` that is `1` at every eigenvalue of an endomorphism `f` is `1` at the
+determinant of `f`: in finite dimension this is the product of the eigenvalues, and otherwise it
+is `1`. -/
 theorem Module.End.map_det_eq_one_of_hasEigenvalue {K V F M : Type*} [Field K] [IsAlgClosed K]
-    [AddCommGroup V] [Module K V] [Module.Finite K V] [CommMonoid M] [FunLike F K M]
+    [AddCommGroup V] [Module K V] [CommMonoid M] [FunLike F K M]
     [MonoidHomClass F K M] (f : Module.End K V) (v : F)
     (h : ∀ r, f.HasEigenvalue r → v r = 1) : v (LinearMap.det f) = 1 := by
+  by_cases hV : Module.Finite K V
+  swap
+  · rw [LinearMap.det_eq_one_of_not_module_finite hV, map_one]
   rw [Module.End.det_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _), map_multiset_prod]
   refine Multiset.prod_eq_one fun x hx ↦ ?_
   obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp hx
@@ -143,10 +146,8 @@ multiplicative map `v` on `ℂ` (for example a valuation) with `v (φ (c)) = 1` 
 theorem IsPeriodMap.map_det_scalarAction_eq_one (hQ : IsPeriodMap Φ φ₀ J Q) {F M : Type*}
     [CommMonoid M] [FunLike F ℂ M] [MonoidHomClass F ℂ M] (v : F) {c : E}
     (h : ∀ φ : Φ, v ((φ : E →+* ℂ) c) = 1) (h₀ : v (conj ((φ₀ : E →+* ℂ) c)) = 1) :
-    v (LinearMap.det (hQ.scalarAction c)) = 1 := by
-  by_cases hV : Module.Finite ℂ V
-  · exact Module.End.map_det_eq_one_of_hasEigenvalue _ v fun _ hr ↦
-      (hQ.eq_or_eq_conj_of_hasEigenvalue hr).elim (fun ⟨φ, hφ⟩ ↦ hφ ▸ h φ) fun h' ↦ h' ▸ h₀
-  · rw [LinearMap.det_eq_one_of_not_module_finite hV, map_one]
+    v (LinearMap.det (hQ.scalarAction c)) = 1 :=
+  Module.End.map_det_eq_one_of_hasEigenvalue _ v fun _ hr ↦
+    (hQ.eq_or_eq_conj_of_hasEigenvalue hr).elim (fun ⟨φ, hφ⟩ ↦ hφ ▸ h φ) fun h' ↦ h' ▸ h₀
 
 end TauCeti.CMType
