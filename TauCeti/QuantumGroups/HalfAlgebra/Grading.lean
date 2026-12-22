@@ -124,14 +124,14 @@ theorem proj_mul_halfGenerator (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
   rw [GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
     DirectSum.coe_decompose_mul_add_of_right_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]
 
-/-- A left multiple of `θᵢ` has no component in a degree not involving `αᵢ`. -/
+/-- A product `θᵢ x` has no component in a degree not involving `αᵢ`. -/
 theorem proj_halfGenerator_mul_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) (x : Half χ hχ) :
     GradedAlgebra.proj (halfGradedPiece χ hχ) ν (halfGenerator χ hχ i * x) = 0 := by
   rw [GradedAlgebra.proj_apply]
   exact DirectSum.coe_decompose_mul_of_left_mem_of_not_le _
     (halfGenerator_mem_halfGradedPiece χ hχ i) (by simp [hν])
 
-/-- A right multiple of `θᵢ` has no component in a degree not involving `αᵢ`. -/
+/-- A product `x θᵢ` has no component in a degree not involving `αᵢ`. -/
 theorem proj_mul_halfGenerator_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) (x : Half χ hχ) :
     GradedAlgebra.proj (halfGradedPiece χ hχ) ν (x * halfGenerator χ hχ i) = 0 := by
   rw [GradedAlgebra.proj_apply]
