@@ -11,7 +11,8 @@ import Mathlib.Tactic.Ring
 
 /-! # Basic constructions for ring preorderings
 
-We describe adjoining one element to a preordering and its least-extension property.
+We describe adjoining one element to a preordering and its least-extension property. The
+underlying subsemiring `P + a P` (`Subsemiring.adjoinOfSqMem`) only needs `a ^ 2 ∈ P`.
 Nonempty directed suprema preserve preorderings. Over a field, a preordering that
 contains one sign of every element is an ordering, an ordering is maximal among pointed
 subsemirings, and membership at an ordering is compatible with inverses, negation and
@@ -26,15 +27,13 @@ Lemma 2.1. The proper extension to an ordering is proved in
 
 public section
 
-namespace Subsemiring.IsPreordering
+namespace Subsemiring
 
-section CommRing
+variable {R : Type*} [CommSemiring R]
 
-variable {R : Type*} [CommRing R] {P : Subsemiring R}
-
-/-- Adjoin an element to a preordering using expressions `u + a * v`.
-The resulting subsemiring need not remain a proper preordering. -/
-def adjoin (hP : P.IsPreordering) (a : R) : Subsemiring R where
+/-- The subsemiring `P + a P` of expressions `u + a * v` with `u, v ∈ P`. It is closed under
+multiplication because `a ^ 2 ∈ P`. -/
+def adjoinOfSqMem (P : Subsemiring R) (a : R) (ha : a ^ 2 ∈ P) : Subsemiring R where
   carrier := {x | ∃ u ∈ P, ∃ v ∈ P, x = u + a * v}
   zero_mem' := ⟨0, P.zero_mem, 0, P.zero_mem, by simp⟩
   one_mem' := ⟨1, P.one_mem, 0, P.zero_mem, by simp⟩
@@ -43,9 +42,25 @@ def adjoin (hP : P.IsPreordering) (a : R) : Subsemiring R where
     exact ⟨u + w, P.add_mem hu hw, v + z, P.add_mem hv hz, by ring⟩
   mul_mem' := by
     rintro x y ⟨u, hu, v, hv, rfl⟩ ⟨w, hw, z, hz, rfl⟩
-    exact ⟨u * w + a ^ 2 * (v * z),
-      P.add_mem (P.mul_mem hu hw) (P.mul_mem (hP.pow_two_mem a) (P.mul_mem hv hz)),
+    exact ⟨u * w + a ^ 2 * (v * z), P.add_mem (P.mul_mem hu hw) (P.mul_mem ha (P.mul_mem hv hz)),
       u * z + v * w, P.add_mem (P.mul_mem hu hz) (P.mul_mem hv hw), by ring⟩
+
+/-- Membership in `P + a P` is a linear expression with coefficients in `P`. -/
+@[simp] theorem mem_adjoinOfSqMem {P : Subsemiring R} {a : R} {ha : a ^ 2 ∈ P} {x : R} :
+    x ∈ P.adjoinOfSqMem a ha ↔ ∃ u ∈ P, ∃ v ∈ P, x = u + a * v := Iff.rfl
+
+end Subsemiring
+
+namespace Subsemiring.IsPreordering
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {P : Subsemiring R}
+
+/-- Adjoin an element to a preordering using expressions `u + a * v`.
+The resulting subsemiring need not remain a proper preordering. -/
+def adjoin (hP : P.IsPreordering) (a : R) : Subsemiring R :=
+  P.adjoinOfSqMem a (hP.pow_two_mem a)
 
 /-- Membership in the extension is a linear expression with coefficients in the cone. -/
 @[simp] theorem mem_adjoin (hP : P.IsPreordering) (a x : R) :
