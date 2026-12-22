@@ -475,11 +475,11 @@ theorem coord_symm_apply (v : ℤ × ℤ) : T.coord.symm v = v.1 • T.basis 0 +
 
 /-- The first basis vector `μ` of a framing is primitive. -/
 theorem isPrimitive_basis_zero : IsPrimitive (T.basis 0) :=
-  T.coord.isPrimitive_iff.mp (by rw [T.coord_basis_zero]; exact isPrimitive_prod_one_zero)
+  T.basis.isPrimitive 0
 
 /-- The second basis vector `λ` of a framing is primitive. -/
 theorem isPrimitive_basis_one : IsPrimitive (T.basis 1) :=
-  T.coord.isPrimitive_iff.mp (by rw [T.coord_basis_one]; exact isPrimitive_prod_zero_one)
+  T.basis.isPrimitive 1
 
 /-- The meridian slope `μ = basis 0` of the framing. -/
 noncomputable def meridian : Slope T.H := Slope.mk (T.basis 0) T.isPrimitive_basis_zero
