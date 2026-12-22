@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
 /-!
@@ -17,15 +16,17 @@ Let `a`, `b`, `t` be elements of an algebra over a field and `u` a scalar with
 
 `b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b`.
 
-If `t` is defined by the first relation, the other two say that `a` and `b` satisfy the quantum
-Serre relations of type `A₂`: `a² b - (u + u⁻¹) a b a + b a² = 0`, and the same with `a` and `b`
-exchanged. For the quantum divided powers in `u` this file proves
+If `u ≠ 0` and `t` is defined by the first relation, then the other two say that `a` and `b` satisfy
+the quantum Serre relations of type `A₂`: `a² b - (u + u⁻¹) a b a + b a² = 0`, and the same with `a`
+and `b` exchanged. For the quantum divided powers in `u` this file proves
 
 `b^(m) a^(n) = ∑ₖ u^((m - k)(n - k)) a^(n - k) t^(k) b^(m - k)`,
 
 if the quantum factorial of `max m n` is not zero, and deduces that
 
-`a^(l) b^(l + n) a^(n) = b^(n) a^(l + n) b^(l)`.
+`a^(l) b^(l + n) a^(n) = b^(n) a^(l + n) b^(l)`
+
+for all `l` and `n`, with no condition on quantum factorials.
 
 These are the products of divided powers on which the two families
 `a^(l) b^(m) a^(n)`, `m ≥ l + n`, and `b^(l) a^(m) b^(n)`, `m ≥ l + n`, of the canonical basis of
@@ -33,13 +34,14 @@ type `A₂` agree.
 
 ## Main results
 
-* `TauCeti.sub_smul_mul_eq_iff`, `TauCeti.mul_sub_smul_eq_iff`: the relations for `t` are the
-  quantum Serre relations.
+* `TauCeti.sub_smul_mul_eq_iff`, `TauCeti.mul_sub_smul_eq_iff`: for `u ≠ 0`, the
+  relations for `t` are the quantum Serre relations.
 * `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_le`,
-  `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_ge`: the straightening formula.
+  `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_ge`: the straightening formula, if the
+  quantum factorial of the larger exponent is not zero.
 * `TauCeti.quantumDividedPower_mul_mul_eq_sum_of_le`,
   `TauCeti.quantumDividedPower_mul_mul_eq_sum_of_ge`: the products `a^(l) b^(m) a^(n)` and
-  `b^(n) a^(m) b^(l)` for `n ≤ m`.
+  `b^(n) a^(m) b^(l)` for `n ≤ m`, if the quantum factorials of `m` and `l + n` are not zero.
 * `TauCeti.quantumDividedPower_mul_mul_quantumDividedPower`: the two monomials that agree.
 
 ## References
@@ -55,10 +57,14 @@ namespace TauCeti
 
 open Finset
 
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A] {u : K} {a b t : A}
+variable {K A : Type*} [Field K]
 
-/-- The elements `t = b a - u a b` and `a` satisfy `t a = u⁻¹ a t` exactly when `a` and `b` satisfy
-the quantum Serre relation `a² b - (u + u⁻¹) a b a + b a² = 0`. -/
+section Ring
+
+variable [Ring A] [Algebra K A] {u : K} {a b : A}
+
+/-- For `u ≠ 0`, the elements `t = b a - u a b` and `a` satisfy `t a = u⁻¹ a t` exactly when `a` and
+`b` satisfy the quantum Serre relation `a² b - (u + u⁻¹) a b a + b a² = 0`. -/
 theorem sub_smul_mul_eq_iff (hu : u ≠ 0) :
     (b * a - u • (a * b)) * a = u⁻¹ • (a * (b * a - u • (a * b))) ↔
       a ^ 2 * b - (u + u⁻¹) • (a * b * a) + b * a ^ 2 = 0 := by
@@ -69,8 +75,8 @@ theorem sub_smul_mul_eq_iff (hu : u ≠ 0) :
     module
   rw [← sub_eq_zero, h]
 
-/-- The elements `t = b a - u a b` and `b` satisfy `b t = u⁻¹ t b` exactly when `a` and `b` satisfy
-the quantum Serre relation `b² a - (u + u⁻¹) b a b + a b² = 0`. -/
+/-- For `u ≠ 0`, the elements `t = b a - u a b` and `b` satisfy `b t = u⁻¹ t b` exactly when `a` and
+`b` satisfy the quantum Serre relation `b² a - (u + u⁻¹) b a b + a b² = 0`. -/
 theorem mul_sub_smul_eq_iff (hu : u ≠ 0) :
     b * (b * a - u • (a * b)) = u⁻¹ • ((b * a - u • (a * b)) * b) ↔
       b ^ 2 * a - (u + u⁻¹) • (b * a * b) + a * b ^ 2 = 0 := by
@@ -81,7 +87,11 @@ theorem mul_sub_smul_eq_iff (hu : u ≠ 0) :
     module
   rw [← sub_eq_zero, h]
 
-/-- Moving `a` to the left past a power of `b`. -/
+end Ring
+
+variable [Semiring A] [Algebra K A] {u : K} {a b t : A}
+
+/-- Moving `a` to the left past a power of `b`, for `u - u⁻¹ ≠ 0`. -/
 theorem pow_succ_mul_of_mul_eq_smul_mul_add (hu : u - u⁻¹ ≠ 0) (hba : b * a = u • (a * b) + t)
     (hbt : b * t = u⁻¹ • (t * b)) (r : ℕ) :
     b ^ (r + 1) * a = u ^ (r + 1) • (a * b ^ (r + 1)) +
@@ -90,16 +100,18 @@ theorem pow_succ_mul_of_mul_eq_smul_mul_add (hu : u - u⁻¹ ≠ 0) (hba : b * a
   | zero => simp [hba, quantumInteger_one hu]
   | succ r ih =>
     have h : quantumInteger u ((r + 1 : ℕ) + 1) =
-        u ^ (r + 1) + u⁻¹ * quantumInteger u (r + 1) := by
-      rw [quantumInteger_add, quantumInteger_one hu, mul_one, zpow_natCast, zpow_neg_one]
-      push_cast
-      ring
-    rw [pow_succ' b (r + 1), mul_assoc, ih, mul_add, mul_smul_comm, mul_smul_comm,
-      ← mul_assoc b a, hba, ← mul_assoc b t, hbt, h, add_mul, smul_mul_assoc, smul_mul_assoc,
-      mul_assoc a b, mul_assoc t b, ← pow_succ', ← pow_succ']
+        u⁻¹ * quantumInteger u (r + 1) + u ^ (r + 1) := by
+      simpa using quantumInteger_natCast_succ hu (r + 1)
+    have ha : b * (a * b ^ (r + 1)) = u • (a * b ^ (r + 1 + 1)) + t * b ^ (r + 1) := by
+      rw [← mul_assoc, hba, add_mul, smul_mul_assoc, mul_assoc, ← pow_succ']
+    have ht : b * (t * b ^ r) = u⁻¹ • (t * b ^ (r + 1)) := by
+      rw [← mul_assoc, hbt, smul_mul_assoc, mul_assoc, ← pow_succ']
+    rw [pow_succ' b (r + 1), mul_assoc, ih, ← pow_succ' b (r + 1), h]
+    simp only [mul_add, mul_smul_comm, ha, ht]
     module
 
-/-- Moving `a` to the left past a divided power of `b`. -/
+/-- Moving `a` to the left past the divided power `b^(r + 1)`, if the quantum factorial of `r + 1`
+is not zero. -/
 theorem quantumDividedPower_succ_mul_of_mul_eq_smul_mul_add (hba : b * a = u • (a * b) + t)
     (hbt : b * t = u⁻¹ • (t * b)) {r : ℕ} (hr : quantumFactorial u (r + 1) ≠ 0) :
     quantumDividedPower u b (r + 1) * a = u ^ (r + 1) • (a * quantumDividedPower u b (r + 1)) +
@@ -107,9 +119,8 @@ theorem quantumDividedPower_succ_mul_of_mul_eq_smul_mul_add (hba : b * a = u •
   have hu := sub_inv_ne_zero_of_quantumFactorial_ne_zero r.succ_ne_zero hr
   have h : (quantumFactorial u (r + 1))⁻¹ * quantumInteger u (r + 1) =
       (quantumFactorial u r)⁻¹ := by
-    have hr' := hr
-    rw [quantumFactorial_succ, mul_ne_zero_iff] at hr'
-    rw [quantumFactorial_succ, mul_inv, mul_assoc, inv_mul_cancel₀ hr'.2, mul_one]
+    rw [quantumFactorial_succ, mul_inv, inv_mul_cancel_right₀
+      (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr)]
   simp only [quantumDividedPower_def, smul_mul_assoc, mul_smul_comm]
   rw [pow_succ_mul_of_mul_eq_smul_mul_add hu hba hbt, smul_add, smul_smul, smul_smul, h,
     smul_smul, mul_comm]
@@ -141,7 +152,9 @@ private theorem smul_mul_mul_mul_eq_add (hba : b * a = u • (a * b) + t)
     congr 1
     ring
 
-/-- **Straightening a product of divided powers.** -/
+/-- **Straightening a product of divided powers.** If `b a = u a b + t`, `t a = u⁻¹ a t`,
+`b t = u⁻¹ t b` and `n ≤ m`, and the quantum factorial of `m` is not zero, then
+`b^(m) a^(n) = ∑ₖ u^((m - k)(n - k)) a^(n - k) t^(k) b^(m - k)`, where `k ≤ n`. -/
 theorem quantumDividedPower_mul_quantumDividedPower_of_le (hba : b * a = u • (a * b) + t)
     (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hnm : n ≤ m)
     (hm : quantumFactorial u m ≠ 0) :
@@ -154,8 +167,7 @@ theorem quantumDividedPower_mul_quantumDividedPower_of_le (hba : b * a = u • (
   | succ n ih =>
     have hfac {r : ℕ} (hr : r ≤ m) := quantumFactorial_ne_zero_of_le hr hm
     have hn := quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (hfac hnm)
-    refine smul_right_injective A hn ?_
-    dsimp only
+    refine (IsUnit.mk0 _ hn).smul_left_cancel.1 ?_
     rw [← mul_smul_comm, ← quantumDividedPower_mul_self a (hfac hnm), ← mul_assoc,
       ih (by omega), sum_mul, smul_sum]
     let X (k : ℕ) : A := quantumDividedPower u a (n + 1 - k) * quantumDividedPower u t k *
@@ -193,7 +205,9 @@ theorem quantumDividedPower_mul_quantumDividedPower_of_le (hba : b * a = u • (
       sum_range_succ (fun k => P k • X k) (n + 1), sum_range_succ' (fun k => Q k • X k) (n + 1)]
     simp [P, Q, quantumInteger_def]
 
-/-- **Straightening a product of divided powers**, when the exponent on the left is the smaller. -/
+/-- **Straightening a product of divided powers**, when the exponent on the left is the smaller. If
+`b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b` and `m ≤ n`, and the quantum factorial of `n` is
+not zero, then `b^(m) a^(n) = ∑ₖ u^((m - k)(n - k)) a^(n - k) t^(k) b^(m - k)`, where `k ≤ m`. -/
 theorem quantumDividedPower_mul_quantumDividedPower_of_ge (hba : b * a = u • (a * b) + t)
     (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hmn : m ≤ n)
     (hn : quantumFactorial u n ≠ 0) :
@@ -211,8 +225,9 @@ theorem quantumDividedPower_mul_quantumDividedPower_of_ge (hba : b * a = u • (
   refine sum_congr rfl fun k _ => ?_
   rw [MulOpposite.op_smul, mul_comm (n - k), mul_assoc]
 
-/-- If `n ≤ m`, then `a^(l) b^(m) a^(n) = ∑ₖ u^((m - k)(n - k)) [l + n - k choose l]
-a^(l + n - k) t^(k) b^(m - k)`, where `k ≤ n`. -/
+/-- Suppose `b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b` and `n ≤ m`, and the quantum
+factorials of `m` and `l + n` are not zero. Then `a^(l) b^(m) a^(n) =
+∑ₖ u^((m - k)(n - k)) [l + n - k choose l] a^(l + n - k) t^(k) b^(m - k)`, where `k ≤ n`. -/
 theorem quantumDividedPower_mul_mul_eq_sum_of_le (hba : b * a = u • (a * b) + t)
     (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {l m n : ℕ} (hnm : n ≤ m)
     (hm : quantumFactorial u m ≠ 0) (hln : quantumFactorial u (l + n) ≠ 0) :
@@ -225,8 +240,9 @@ theorem quantumDividedPower_mul_mul_eq_sum_of_le (hba : b * a = u • (a * b) + 
   rw [mul_smul_comm, ← mul_assoc, ← mul_assoc, quantumDividedPower_mul_quantumDividedPower a
     (quantumFactorial_ne_zero_of_le (by omega) hln), smul_mul_assoc, smul_mul_assoc, smul_smul]
 
-/-- If `n ≤ m`, then `b^(n) a^(m) b^(l) = ∑ₖ u^((m - k)(n - k)) [l + n - k choose l]
-a^(m - k) t^(k) b^(l + n - k)`, where `k ≤ n`. -/
+/-- Suppose `b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b` and `n ≤ m`, and the quantum
+factorials of `m` and `l + n` are not zero. Then `b^(n) a^(m) b^(l) =
+∑ₖ u^((m - k)(n - k)) [l + n - k choose l] a^(m - k) t^(k) b^(l + n - k)`, where `k ≤ n`. -/
 theorem quantumDividedPower_mul_mul_eq_sum_of_ge (hba : b * a = u • (a * b) + t)
     (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {l m n : ℕ} (hnm : n ≤ m)
     (hm : quantumFactorial u m ≠ 0) (hln : quantumFactorial u (l + n) ≠ 0) :
