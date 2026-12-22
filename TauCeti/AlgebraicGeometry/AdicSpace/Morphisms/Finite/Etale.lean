@@ -422,12 +422,10 @@ theorem IsFiniteEtale.OfPairChart.exists_isPullback {f : X ⟶ Y} {y : Y.obj}
     (ObjectProperty.isoMk PreAdicSpace.isAdic c.sourceIso).symm
   let eT : ofPair c.data.targetPair c.data.isSheafyTarget ≅ Y.restrict c.V :=
     (ObjectProperty.isoMk PreAdicSpace.isAdic c.targetIso).symm
-  have hrange : Set.range (eT.hom ≫ Y.ofRestrict c.V).hom.base = c.V := by
-    rw [comp_hom_base, (isHomeomorph_hom_base_of_isIso eT.hom).surjective.range_comp,
-      range_ofRestrict]
+  have hrange : Set.range (eT.hom ≫ Y.ofRestrict c.V).hom.base = c.V :=
+    range_comp_ofRestrict_of_isIso eT.hom
   have hrange' : Set.range (eS.hom ≫ X.ofRestrict _).hom.base = f.hom.base ⁻¹' c.V := by
-    rw [comp_hom_base, (isHomeomorph_hom_base_of_isIso eS.hom).surjective.range_comp,
-      range_ofRestrict, Opens.map_coe]
+    rw [range_comp_ofRestrict_of_isIso, Opens.map_coe]
   refine ⟨eS.hom ≫ X.ofRestrict _, eT.hom ≫ Y.ofRestrict c.V, inferInstance,
     hrange.symm ▸ c.mem, (isPullback_of_isOpenImmersion _ _ _ _ ?_ ?_).flip⟩
   · ext1

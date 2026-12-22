@@ -581,9 +581,8 @@ theorem IsLocallyStablySheafy.exists_ofPair_isOpenImmersion {Y : AdicSpace.{u}}
   have hR := hC.isSheafyRing.isSheafyForEveryPresentation R.isRingOfIntegralElements
   let e : ofPair R hR ≅ Y.restrict W :=
     ofPairIsoOfPresentation R hR P hP ≪≫ (ObjectProperty.isoMk PreAdicSpace.isAdic e₀).symm
-  have hrange : Set.range (e.hom ≫ Y.ofRestrict W).hom.base = W := by
-    rw [comp_hom_base, (isHomeomorph_hom_base_of_isIso e.hom).surjective.range_comp,
-      range_ofRestrict]
+  have hrange : Set.range (e.hom ≫ Y.ofRestrict W).hom.base = W :=
+    range_comp_ofRestrict_of_isIso e.hom
   exact ⟨C, _, _, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, hC, R, hR, e.hom ≫ Y.ofRestrict W, inferInstance,
     hrange.symm.subset hyW, hrange.trans_subset hWU⟩
 
