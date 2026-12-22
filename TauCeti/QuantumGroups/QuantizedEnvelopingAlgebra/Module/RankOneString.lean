@@ -113,13 +113,12 @@ theorem e_pow_smul_f_pow_smul_self (hm : m ∈ weightSpace D q M lam) (he : e D 
         quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j)) • m := by
   simpa using e_pow_smul_f_pow_add_smul i hm he a 0
 
-/-- If `m` has weight `λ`, `Eᵢ m = 0` and `p = ⟨λ, hᵢ⟩`, then `Eᵢ^(p) Fᵢ^(p) m = m`. -/
-theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul
-    (hq : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (hm : m ∈ weightSpace D q M lam)
-    (he : e D q i • m = 0) {p : ℕ} (hp : D.pairing lam (D.coroot i) = p) :
+/-- If `m` has weight `λ`, `Eᵢ m = 0`, `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`, then `Eᵢ^(p) Fᵢ^(p) m = m`. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {p : ℕ} (hp : D.pairing lam (D.coroot i) = p)
+    (h0 : quantumFactorial (q ^ D.symmetrizer i) p ≠ 0) :
     quantumDividedPower (q ^ D.symmetrizer i) (e D q i) p •
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) p • m = m := by
-  have h0 := quantumFactorial_ne_zero hq p
   have h1 : ∏ j ∈ Finset.range p, quantumInteger (q ^ D.symmetrizer i) ((p : ℤ) - j) =
       quantumFactorial (q ^ D.symmetrizer i) p := by
     rw [quantumFactorial_def, ← Finset.prod_range_reflect]
@@ -127,13 +126,16 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul
     have := Finset.mem_range.1 hj
     congr 1
     omega
-  have h2 : ∏ j ∈ Finset.range p, quantumInteger (q ^ D.symmetrizer i) ((j : ℤ) + 1) =
-      quantumFactorial (q ^ D.symmetrizer i) p :=
-    (quantumFactorial_def _ _).symm
-  rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc,
-    smul_comm (e D q i ^ p), e_pow_smul_f_pow_smul_self i hm he, hp, Finset.prod_mul_distrib, h1,
-    h2, smul_smul, smul_smul]
-  rw [← mul_inv, inv_mul_cancel₀ (mul_ne_zero h0 h0), one_smul]
+  -- the rank-one identity: `Eᵢᵖ Fᵢᵖ m = [p]! [p]! m`
+  have h2 : e D q i ^ p • f D q i ^ p • m = (quantumFactorial (q ^ D.symmetrizer i) p *
+      quantumFactorial (q ^ D.symmetrizer i) p) • m := by
+    rw [e_pow_smul_f_pow_smul_self i hm he, hp, Finset.prod_mul_distrib, h1, ← quantumFactorial_def]
+  calc
+    _ = ((quantumFactorial (q ^ D.symmetrizer i) p)⁻¹ *
+          (quantumFactorial (q ^ D.symmetrizer i) p)⁻¹) • e D q i ^ p • f D q i ^ p • m := by
+      simp only [quantumDividedPower_def, smul_assoc, smul_comm (e D q i ^ p), mul_smul]
+    _ = m := by
+      rw [h2, smul_smul, mul_mul_mul_comm, inv_mul_cancel₀ h0, one_mul, one_smul]
 
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- A combination of `Kᵢ` and `Kᵢ⁻¹` preserves the vectors killed by `Eᵢ`. -/
