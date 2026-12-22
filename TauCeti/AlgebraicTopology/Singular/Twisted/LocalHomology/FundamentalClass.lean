@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Pairing
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.CoefficientExtension
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Section
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # The twisted fundamental class with coefficients in the orientation local system
@@ -130,9 +131,9 @@ theorem span_singleton_twistedFundamentalClassAt (hd : finrank ℝ E = d) (x : M
     ((orientationTwistedLocalHomologySystemIso hd).app
     (FundamentalGroupoid.mk x)).symm.toLinearEquiv
   have he : twistedFundamentalClassAt hd x = e (ULift.up 1) := rfl
-  refine Submodule.eq_top_iff'.2 fun y ↦ Submodule.mem_span_singleton.2 ⟨(e.symm y).down, ?_⟩
-  rw [he, ← LinearEquiv.map_smul, show (e.symm y).down • (ULift.up 1 : ULift.{0} ℤ) = e.symm y from
-    ULift.ext (by simp), LinearEquiv.apply_symm_apply]
+  rw [he]
+  exact e.span_singleton_apply_eq_top_iff.2
+    (ULift.moduleEquiv.symm.span_singleton_apply_eq_top_iff.2 Ideal.span_singleton_one)
 
 /-- **Transport preserves the twisted fundamental class.** The transport of the local homology
 with coefficients in the orientation local system along a path class from `x` to `y` carries the

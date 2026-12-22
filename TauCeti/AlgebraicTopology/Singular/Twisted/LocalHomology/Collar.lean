@@ -33,7 +33,11 @@ particular, for a compact Hausdorff manifold `M` modelled on the half-space `�
 In the top degree, a locally represented section of twisted local homology over the interior `M°`
 of a compact manifold with corners whose boundary is collared is the family of interior local
 images of exactly one class of `Hₙ(M, ∂M; L)`, written as the local homology `Hₙ(M, M ∖ M°; L)`
-(`TauCeti.LocalCoefficientSystem.existsUnique_twistedHomologyComplRestriction_interior_eq`).
+(`TauCeti.LocalCoefficientSystem.existsUnique_twistedHomologyComplRestriction_interior_eq`). It
+rests on the collar comparison: for `U` the complement of a collared boundary and `0 < t`, the
+restriction `Hₖ(X, X ∖ U; L) ⟶ Hₖ(X, X ∖ Kₜ; L)` to the local homology along the complement `Kₜ`
+of the collar of depth less than `t` is an isomorphism
+(`TauCeti.IsCollar.isIso_twistedHomologyComplRestriction_compl_collarPart`).
 
 The twisted relative fundamental class `[M, ∂M] ∈ H_{n+1}(M, ∂M; or_M)` of a nonorientable
 manifold (`TauCeti.twistedFundamentalClassRel`) and twisted Poincaré–Lefschetz duality rest on this
@@ -104,6 +108,28 @@ theorem isIso_twistedHomologyTotalToOuter_collarPart (hc : IsCollar f c) {t : �
     (isZero_twistedHomology_ofInclusion_collarPart hc ht _ k) fun m _ ↦
       isZero_twistedHomology_ofInclusion_collarPart hc ht _ m
 
+/-- **Restriction to the complement of a collar is an isomorphism, with local coefficients.** Let
+`U` be the complement of the boundary `f(N)`, such as the interior of a manifold with boundary. For
+`0 < t` and every local coefficient system `L` on `X`, the restriction
+`Hₖ(X, X ∖ U; L) ⟶ Hₖ(X, X ∖ Kₜ; L)` from the local homology along `U` to the local homology along
+the complement `Kₜ = X ∖ Cₜ` of the collar of depth less than `t` is an isomorphism, by the triple
+`(X, Cₜ, f(N))`. This is the twisted counterpart of
+`TauCeti.IsCollar.isIso_localHomologyRestriction_compl_collarPart`. -/
+theorem isIso_twistedHomologyComplRestriction_compl_collarPart (hc : IsCollar f c) {U : Set X}
+    (hfU : range f = Uᶜ) {t : ℝ} (ht : 0 < t)
+    (L : LocalCoefficientSystem.{u, v, max v w} R (TopCat.of X)) (k : ℕ) :
+    IsIso (L.twistedHomologyComplRestriction
+      (compl_subset_comm.1 (hfU.symm.trans_subset (hc.range_subset_collarPart ht))) k) := by
+  rw [LocalCoefficientSystem.twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
+  -- The pairs of the triple are `X ∖ U` and `X ∖ Kₜ`, equal to `f(N)` and `Cₜ` only up to
+  -- `hfU` and the double complement, so the collar comparison is transported along these
+  -- equalities.
+  have key : ∀ (A B : Set (TopCat.of X)) (hAB : A ⊆ B), A = range f → B = collarPart c t →
+      IsIso ((TopTriple.ofSubset hAB).twistedHomologyTotalToOuter L k) := by
+    rintro A B hAB rfl rfl
+    exact hc.isIso_twistedHomologyTotalToOuter_collarPart ht L k
+  exact key _ _ _ hfU.symm (compl_compl _)
+
 end TauCeti.IsCollar
 
 namespace TauCeti.LocalCoefficientSystem
@@ -169,50 +195,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [ChartedSpace H M] [T2Space M] [CompactSpace M] {n : ℕ} {R : Type u} [Ring R]
   (L : LocalCoefficientSystem.{u, u, u} R (TopCat.of M)) {c : I.boundary M × Ico (0 : ℝ) 1 → M}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M] in
-/-- For a collar `c` of the boundary and `0 < t`, the complement `Kₜ` of the collar `Cₜ` of depth
-less than `t` lies in the interior. -/
-private lemma compl_collarPart_subset_interior (hc : IsCollar ((↑) : I.boundary M → M) c) {t : ℝ}
-    (ht : 0 < t) : (collarPart c t)ᶜ ⊆ I.interior M :=
-  compl_subset_comm.1 (by
-    simpa [Subtype.range_coe, ModelWithCorners.compl_interior] using
-      hc.range_subset_collarPart ht)
-
-omit [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M] in
-/-- For a collar `c` of the boundary and `0 < t`, the restriction `Hₖ(M, ∂M; L) ⟶ Hₖ(M, M ∖ Kₜ; L)`
-from homology relative to the boundary to local homology along the complement `Kₜ` of the collar
-`Cₜ` of depth less than `t` is an isomorphism, by the triple `(M, Cₜ, ∂M)`. -/
-private lemma isIso_twistedHomologyComplRestriction_compl_collarPart
-    (hc : IsCollar ((↑) : I.boundary M → M) c) {t : ℝ} (ht : 0 < t) (k : ℕ) :
-    IsIso (L.twistedHomologyComplRestriction (compl_collarPart_subset_interior I hc ht) k) := by
-  rw [twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
-  -- The pairs of the triple are `M ∖ M°` and `M ∖ Kₜ`, equal to `∂M` and `Cₜ` only up to the
-  -- complements, so the collar comparison is transported along these equalities.
-  have key : ∀ (A B : Set (TopCat.of M)) (hAB : A ⊆ B), A = range ((↑) : I.boundary M → M) →
-      B = collarPart c t → IsIso ((TopTriple.ofSubset hAB).twistedHomologyTotalToOuter L k) := by
-    rintro A B hAB rfl rfl
-    exact hc.isIso_twistedHomologyTotalToOuter_collarPart.{u, u, u} ht L k
-  exact key _ _ _ (by rw [Subtype.range_coe, ModelWithCorners.compl_interior]) (compl_compl _)
-
 /-- A locally represented section over the interior glues along the complement `Kₜ` of the
 collar of depth less than `t`, a compact subset of the interior. -/
 private lemma exists_twistedHomologyComplRestriction_compl_collarPart_eq (hn : finrank ℝ E = n)
     (hc : IsCollar ((↑) : I.boundary M → M) c)
     {s : ∀ x : I.interior M, L.twistedLocalHomology {x.val} n}
-    (hs : L.IsLocallyRepresentedSection n (I.interior M) s) {t : ℝ} (ht : 0 < t) :
+    (hs : L.IsLocallyRepresentedSection n (I.interior M) s) {t : ℝ}
+    (hKI : (collarPart c t)ᶜ ⊆ I.interior M) :
     ∃ β : L.twistedLocalHomology (collarPart c t)ᶜ n, ∀ x (hx : x ∈ (collarPart c t)ᶜ),
-      L.twistedHomologyComplRestriction (singleton_subset_iff.2 hx) n β =
-        s ⟨x, compl_collarPart_subset_interior I hc ht hx⟩ := by
+      L.twistedHomologyComplRestriction (singleton_subset_iff.2 hx) n β = s ⟨x, hKI hx⟩ := by
   classical
   -- Extend the section by zero off the interior.
   let α (x : M) : L.twistedLocalHomology {x} n := if hx : x ∈ I.interior M then s ⟨x, hx⟩ else 0
   have hα (x : M) (hx : x ∈ I.interior M) : α x = s ⟨x, hx⟩ := by
     simp only [α, hx, ↓reduceDIte]
   obtain ⟨β, hβ⟩ := exists_twistedHomologyComplRestriction_eq_of_subset_interior I L hn
-    (hc.isOpen_collarPart t).isClosed_compl.isCompact (compl_collarPart_subset_interior I hc ht) α
-    fun x hx ↦ by
-      obtain ⟨B, hB, hBI, β, hβ⟩ := (isLocallyRepresentedSection_def L).1 hs
-        ⟨x, compl_collarPart_subset_interior I hc ht hx⟩
+    (hc.isOpen_collarPart t).isClosed_compl.isCompact hKI α fun x hx ↦ by
+      obtain ⟨B, hB, hBI, β, hβ⟩ := (isLocallyRepresentedSection_def L).1 hs ⟨x, hKI hx⟩
       exact ⟨B, mem_nhdsWithin_of_mem_nhds hB, β, fun y hy _ ↦ (hβ y hy).trans (hα y _).symm⟩
   exact ⟨β, fun x hx ↦ (hβ x hx).trans (hα x _)⟩
 
@@ -234,7 +233,12 @@ theorem existsUnique_twistedHomologyComplRestriction_interior_eq (hn : finrank �
       ∀ x : I.interior M,
         L.twistedHomologyComplRestriction (singleton_subset_iff.2 x.property) n γ = s x := by
   obtain ⟨c, hc⟩ := isCollared_iff.1 hf
-  have hKI {t : ℝ} (ht : 0 < t) := compl_collarPart_subset_interior I hc ht
+  have hKI {t : ℝ} (ht : 0 < t) : (collarPart c t)ᶜ ⊆ I.interior M := by
+    simpa only [Subtype.range_coe] using
+      hc.compl_collarPart_subset_range (ι := ((↑) : I.interior M → M))
+        I.range_subtypeVal_interior ht
+  have hbd : range ((↑) : I.boundary M → M) = (I.interior M)ᶜ := by
+    rw [Subtype.range_coe, ModelWithCorners.compl_interior]
   -- Classes along `Kₜ` are determined by their local images.
   have hext {t : ℝ} (ht : 0 < t) {γ γ' : L.twistedLocalHomology (collarPart c t)ᶜ n}
       (h : ∀ x (hx : x ∈ (collarPart c t)ᶜ),
@@ -243,10 +247,10 @@ theorem existsUnique_twistedHomologyComplRestriction_interior_eq (hn : finrank �
     twistedLocalHomology_ext_of_subset_interior I L hn
       (hc.isOpen_collarPart t).isClosed_compl.isCompact (hKI ht) h
   have hglue {t : ℝ} (ht : 0 < t) :=
-    exists_twistedHomologyComplRestriction_compl_collarPart_eq I L hn hc hs ht
+    exists_twistedHomologyComplRestriction_compl_collarPart_eq I L hn hc hs (hKI ht)
   -- Work at depth `1`, where `r : Hₙ(M, ∂M; L) ⟶ Hₙ(M, M ∖ K₁; L)` is an isomorphism.
   set r := L.twistedHomologyComplRestriction (hKI one_pos) n
-  have := isIso_twistedHomologyComplRestriction_compl_collarPart I L hc one_pos n
+  have := hc.isIso_twistedHomologyComplRestriction_compl_collarPart hbd one_pos L n
   obtain ⟨β, hβ⟩ := hglue one_pos
   refine ⟨inv r β, fun x ↦ ?_, fun γ hγ ↦ ?_⟩
   · -- The interior point `x` lies in `Kₜ` for some `t ≤ 1`.
@@ -262,7 +266,7 @@ theorem existsUnique_twistedHomologyComplRestriction_interior_eq (hn : finrank �
     -- The restriction `Hₙ(M, M ∖ Kₜ) ⟶ Hₙ(M, M ∖ K₁)` is an isomorphism, since both restrictions
     -- from `Hₙ(M, ∂M)` are, and it carries both `β'` and the image of `inv r β` to `β`.
     have hρ := L.twistedHomologyComplRestriction_comp hK₁ (hKI hs₁) n
-    have := isIso_twistedHomologyComplRestriction_compl_collarPart I L hc hs₁ n
+    have := hc.isIso_twistedHomologyComplRestriction_compl_collarPart hbd hs₁ L n
     have := IsIso.of_isIso_fac_left hρ
     have key : L.twistedHomologyComplRestriction (hKI hs₁) n (inv r β) = β' := by
       refine ConcreteCategory.injective_of_mono_of_preservesPullback
