@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Coxeter.Length
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+import TauCeti.LinearAlgebra.LinearIndependent.AddSubmonoidClosure
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.RealRoot
 
