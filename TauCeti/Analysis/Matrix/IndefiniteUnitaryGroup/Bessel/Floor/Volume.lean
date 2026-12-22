@@ -62,6 +62,10 @@ field `modulus_det` of grh-lean's hyperbolic bases is replaced by hypotheses on
 `TauCeti.HermitianPlace.map_mulVec_floorVolume` follows the steps about the Haar measure of `V_l`
 in `grh/src/New/Spanning/Frames/Levels.lean`, declaration
 `New.Floors.PlaceData.measurePreserving_mulVec_orbitPoint`, stated here for matrices.
+
+`TauCeti.floorVolume_top` is adapted from `New.Floors.map_inclMatrix_middle_eq_floorVolume` in
+`src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean` of leanprover-community/riemann-hypothesis at
+commit bc0e48a9c6 (Apache 2.0, descended from grh-lean).
 -/
 
 public section

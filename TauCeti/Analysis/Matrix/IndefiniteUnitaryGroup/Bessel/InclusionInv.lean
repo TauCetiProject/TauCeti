@@ -44,6 +44,10 @@ finds its inversion-invariance through
   `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean`, the inversion-invariance instance for
   `volume.map embedH`. There `𝕜 = ℂ`, `N = 1` and `μ` is the Haar measure; here `μ` is any
   inversion-invariant measure.
+* `TauCeti.ae_map_splitInclusion_mem_besselH` and `TauCeti.map_mul_right_map_splitInclusion` are
+  adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended
+  from grh-lean), file `src/New/Spanning/Frames/RealPlaceGauge.lean`, declarations
+  `New.Floors.map_embedH_mconv_dirac` and `New.Floors.RealPlaceSizes.complexData`.
 -/
 
 public section
@@ -65,18 +69,13 @@ instance isInvInvariant_map_splitInclusion {N : 𝕜} [MeasurableSpace (unitaryG
     (μ.map (splitInclusion ϱ N)).IsInvInvariant :=
   Measure.isInvInvariant_map μ (continuous_splitInclusion ϱ N).measurable.aemeasurable
 
-variable {N : 𝕜} [MeasurableSpace (unitaryGroup κ 𝕜)] [BorelSpace (unitaryGroup κ 𝕜)]
+variable {N : 𝕜} [MeasurableSpace (unitaryGroup κ 𝕜)]
   [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
   [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
 
-/-- The image of a probability measure on `U(κ)` is a probability measure. -/
-instance isProbabilityMeasure_map_splitInclusion (μ : Measure (unitaryGroup κ 𝕜))
-    [IsProbabilityMeasure μ] : IsProbabilityMeasure (μ.map (splitInclusion ϱ N)) :=
-  (Measure.isProbabilityMeasure_map_iff
-    (continuous_splitInclusion ϱ N).measurable.aemeasurable).2 inferInstance
-
 /-- The image `ι_* μ` is carried by the fixer `H` of the basis vectors `e_a`, `e*_a` and `z`. -/
-theorem ae_map_splitInclusion_mem_besselH (μ : Measure (unitaryGroup κ 𝕜)) :
+theorem ae_map_splitInclusion_mem_besselH [OpensMeasurableSpace (unitaryGroup κ 𝕜)]
+    (μ : Measure (unitaryGroup κ 𝕜)) :
     ∀ᵐ h ∂μ.map (splitInclusion ϱ N), h ∈ besselH ϱ (middleGram (κ := κ) N) :=
   (ae_map_iff (continuous_splitInclusion ϱ N).measurable.aemeasurable
     (isClosed_floorFixingSubgroup _ _).measurableSet).2
@@ -84,8 +83,9 @@ theorem ae_map_splitInclusion_mem_besselH (μ : Measure (unitaryGroup κ 𝕜)) 
 
 /-- For `N` not a zero divisor, the image `ι_* μ` of a right-invariant measure `μ` on `U(κ)` is
 invariant under right translation by the elements of `H`, since `H = ι(U(κ))`. -/
-theorem map_mul_right_map_splitInclusion (hN : IsLeftRegular N) (μ : Measure (unitaryGroup κ 𝕜))
-    [μ.IsMulRightInvariant] {s : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
+theorem map_mul_right_map_splitInclusion [BorelSpace (unitaryGroup κ 𝕜)] (hN : IsLeftRegular N)
+    (μ : Measure (unitaryGroup κ 𝕜)) [μ.IsMulRightInvariant]
+    {s : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
     (hs : s ∈ besselH ϱ (middleGram N)) :
     (μ.map (splitInclusion ϱ N)).map (· * s) = μ.map (splitInclusion ϱ N) := by
   rw [besselH, ← range_splitInclusion hN] at hs

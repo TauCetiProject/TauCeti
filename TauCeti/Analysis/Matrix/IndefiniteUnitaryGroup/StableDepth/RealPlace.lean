@@ -33,6 +33,10 @@ Follows grh-lean (https://github.com/lsernau/grh-lean, commit
 `New.Floors.RealPlaceSizes.mem_stableProducts_iff`, `New.Floors.RealPlaceSizes.stableProducts_eq`,
 `New.Floors.RealPlaceSizes.depth_eq`). Here `J` and `e` are arbitrary, the metric statements hold
 over a seminormed commutative ring or normed field, and existence of a dual is a hypothesis.
+
+The topological properties of the close pairs are adapted from the proofs in
+`New.Floors.RealPlaceSizes.complexData` in the same file of leanprover-community/riemann-hypothesis
+at commit bc0e48a9c6 (Apache 2.0, descended from grh-lean).
 -/
 
 public section
@@ -53,12 +57,8 @@ def euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup �
 
 /-- The set of close pairs is open. -/
 theorem isOpen_euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup 𝕜] :
-    IsOpen (euclideanClosePairs ι 𝕜) := by
-  have h : euclideanClosePairs ι 𝕜 = {p | ‖toLp 2 p.1‖ ^ 2 + ‖toLp 2 p.2‖ ^ 2 < 1} := by
-    ext p
-    simp
-  rw [h]
-  exact isOpen_lt (by fun_prop) continuous_const
+    IsOpen (euclideanClosePairs ι 𝕜) :=
+  isOpen_lt (by fun_prop) continuous_const
 
 /-- The set of close pairs has compact closure, since both vectors have entries of norm at most
 `1`. -/

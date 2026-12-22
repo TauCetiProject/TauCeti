@@ -62,7 +62,9 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/ComplexPlace
 declarations `New.Floors.cellBoost`, `New.Floors.cellChart`, `New.Floors.cellChart_top_of_one_le`,
 `New.Floors.realFrameGram_cellChart` and `New.Floors.cartan_decomposition`. Here the
 decomposition holds without the hypothesis `1 < |c|` there, since `1 ≤ |c|` follows from
-`σ ∈ H_ϱ`.
+`σ ∈ H_ϱ`. `TauCeti.floorChart_top_mem_floorFixingSubgroup` is the case `l = ϱ` of
+`New.Floors.cellChart_mem_floorGroup` in the same file of leanprover-community/riemann-hypothesis
+at commit bc0e48a9c6 (Apache 2.0, descended from grh-lean).
 -/
 
 public section

@@ -27,7 +27,7 @@ basis `e_a`, `x_i` (`i ∈ κ`), `z`, `e*_a`, and let `k₀ ∈ κ`. This file c
 
 * The hyperbolic basis of the middle space `X₀ ⊕ ℂ z` has the single hyperbolic pair
   `(1 + i) / 2 • (x_{k₀} ± z)` and the orthonormal vectors `x_i`, `i ≠ k₀`.
-* The measure of `H ≅ U(κ)` is the image of an invariant probability measure `μ` on `U(κ)`.
+* The measure of `H ≅ U(κ)` is the image of the invariant probability measure `μ` on `U(κ)`.
 * The measure of the top floor is the convolution of the law of the boosts `w_ϱ(c)⁻¹`
   (`TauCeti.floorChartLaw`) with the measure of `H`.
 * The level is `1`, a pair of vectors is close if `|ω₁|² + |ω₂|² < 1`, the box is the ball of radius
@@ -54,9 +54,8 @@ Adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apach
 descended from https://github.com/lsernau/grh-lean), files
 `src/Lib/DiscreteSeries/Bruhat/ComplexPlace.lean` (`New.Floors.complexBasis` and the first step of
 `New.Floors.map_orbitPoint_cellLaw_top`) and `src/New/Spanning/Frames/RealPlaceGauge.lean`
-(`New.Floors.RealPlaceSizes.complexData`). There `μ` is the Haar measure and the sizes satisfy the
-numerical hypotheses of one application; here `μ` is any invariant probability measure and the
-sizes are arbitrary.
+(`New.Floors.RealPlaceSizes.complexData`). There the sizes satisfy the numerical hypotheses of one
+application; here they are arbitrary.
 -/
 
 public section
@@ -126,14 +125,15 @@ theorem floorQuadricMeasure_complexHyperbolicBasis (ϱ : ℕ) (k₀ : κ)
 namespace PlaceData
 
 variable (ϱ : ℕ) (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
-  (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsMulRightInvariant]
-  [μ.IsInvInvariant] (ρ : ℝ)
+  (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant]
+  (ρ : ℝ)
 
 /-- **The place datum at `ℂ`** for the split form with middle block `diag(1_κ, -1)`, an index
-`k₀ ∈ κ`, an invariant probability measure `μ` on `U(κ)`, such as its Haar measure, and a radius
-`ρ`. The level is `1`, the close pairs are those with `|ω₁|² + |ω₂|² < 1`, the box is the ball of
-radius `ρ` for the operator norm, and all elements of the group are positions. The measure of `H`
-is the image of `μ`, and the measure of the top floor is the law of the boosts convolved with it. -/
+`k₀ ∈ κ`, a left-invariant probability measure `μ` on `U(κ)`, that is, its normalized Haar measure,
+and a radius `ρ`. The level is `1`, the close pairs are those with `|ω₁|² + |ω₂|² < 1`, the box is
+the ball of radius `ρ` for the operator norm, and all elements of the group are positions. The
+measure of `H` is the image of `μ`, and the measure of the top floor is the law of the boosts
+convolved with it. -/
 noncomputable def complex : PlaceData HermitianPlace.complex ϱ
     (isHermitian_middleGram (κ := κ) (star_one ℂ)) {i // i ≠ k₀} 0 where
   toHyperbolicBasis := complexHyperbolicBasis k₀

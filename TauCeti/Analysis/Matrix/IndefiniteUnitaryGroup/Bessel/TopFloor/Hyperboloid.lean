@@ -82,6 +82,10 @@ from Haar measure and `1 < #κ` to any right-invariant probability measure `μ` 
 `OpensMeasurableSpace (unitaryGroup κ ℂ)` (respectively any s-finite inversion-invariant measure
 for the orbit law, and any finite measure without `OpensMeasurableSpace` for continuity in `Γ`)
 and all finite nonempty `κ`.
+
+`TauCeti.ae_floorChartLaw_top_mem_floorFixingSubgroup` is a step of
+`New.Floors.RealPlaceSizes.complexData` in `src/New/Spanning/Frames/RealPlaceGauge.lean` of
+leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended from grh-lean).
 -/
 
 public section
