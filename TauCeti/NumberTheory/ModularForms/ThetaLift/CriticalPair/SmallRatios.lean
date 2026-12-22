@@ -29,7 +29,7 @@ Adapted from `New.Data.HasSmallRatios` in `src/New/Determinant/Twist/FitTwists.l
 `New.Data.HasSmallRatios.heightLe_inv_rpow_mul_prod` in `src/New/Determinant/Chain/Moduli.lean`
 of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean).
+descends from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
