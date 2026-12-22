@@ -14,17 +14,17 @@ import TauCeti.LinearAlgebra.Lagrange
 /-!
 # Integer values of functions with a small nonvanishing derivative
 
-Let `f : ℝ → ℝ` have an `m`-th derivative that never vanishes and is at most `C / t` in absolute
-value for large `t`. Then `f` takes integer values at no more than `m` of the integers in a
-window `[x, x + x ^ β]`, `β = 1 / (2 m²)`, once `x` is large
-(`ContDiffOn.eventually_card_le_of_iteratedDeriv_ne_zero`). If `f` took integer values at `m + 1`
-integers of such a window, the interpolation error of `f` at one of them, with the others as
-nodes, would be a nonzero rational number whose denominator divides the product of the `m (m - 1)`
-differences of the nodes, so multiplied by this product it would be at least `1` in absolute value.
-But with `H = x ^ β` the product is at most `H ^ (m (m - 1))`, and by Cauchy's interpolation error
-formula the error is at most `C H ^ m / x`; since `H ^ (m ^ 2) ≤ √x` for `x ≥ 1`, with equality
-for `m > 0`, clearing the denominators leaves at most `C / √x`, which is less than `1` for
-large `x`.
+Let `f : ℝ → ℝ` be `m` times continuously differentiable on a half-line `(T, ∞)`, with an `m`-th
+derivative that never vanishes there and is at most `C / t` in absolute value. Then `f` takes
+integer values at no more than `m` of the integers in a window `[x, x + x ^ β]`, `β = 1 / (2 m²)`,
+once `x` is large (`ContDiffOn.eventually_card_le_of_iteratedDeriv_ne_zero`). If `f` took integer
+values at `m + 1` integers of such a window, the interpolation error of `f` at one of them, with the
+others as nodes, would be a nonzero rational number whose denominator divides the product of the
+`m (m - 1)` differences of the nodes, so multiplied by this product it would be at least `1` in
+absolute value. But with `H = x ^ β` the product is at most `H ^ (m (m - 1))`, and by Cauchy's
+interpolation error formula the error is at most `C H ^ m / x`; since `H ^ (m ^ 2) ≤ √x` for
+`x ≥ 1`, with equality for `m > 0`, clearing the denominators leaves at most `C / √x`, which is less
+than `1` for large `x`.
 
 This is the analytic estimate of Hilbert and Dörge in the proof of Hilbert's irreducibility
 theorem over `ℚ`, where `f` is the real or imaginary part of a Puiseux branch at infinity of a
@@ -101,9 +101,7 @@ theorem _root_.ContDiffOn.eventually_card_le_of_iteratedDeriv_ne_zero {f : ℝ �
   by_contra! hcard
   -- Interpolate at `m` of the integers, and compare with the value at another one, `z`.
   obtain ⟨s₀, hs₀, hcard₀⟩ := exists_subset_card_eq hcard.le
-  obtain ⟨z, hzs, hz₀⟩ : ∃ z ∈ s, z ∉ s₀ :=
-    Finset.exists_of_ssubset (Finset.ssubset_iff_subset_ne.mpr
-      ⟨hs₀, fun h ↦ by rw [h] at hcard₀; omega⟩)
+  obtain ⟨z, hzs, hz₀⟩ := Finset.exists_mem_notMem_of_card_lt_card (hcard₀.trans_lt hcard)
   have hmem (t : ℤ) (ht : t ∈ s) : (t : ℝ) ∈ Icc x (x + H) := ⟨(hs t ht).1, (hs t ht).2.1⟩
   have hdist (i : ℤ) (hi : i ∈ s) (j : ℤ) (hj : j ∈ s) : |(i : ℝ) - j| ≤ H := by
     simpa [Real.dist_eq] using Real.dist_le_of_mem_Icc (hmem i hi) (hmem j hj)

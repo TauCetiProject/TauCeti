@@ -23,8 +23,10 @@ Because `q.coeff q.natDegree ≠ 0`, the `q.natDegree`-th coefficient of `p y` e
 bounded away from zero while the lower coefficients stay bounded above, so Mathlib's Cauchy root
 bound `Polynomial.IsRoot.norm_lt_cauchyBound` (Daniel Weber) is eventually uniformly bounded.
 
-For a bivariate polynomial `Q(T, Y)`, monic in `Y` and with nonzero discriminant `Δ(T)`, Cauchy's
-bound for `Δ` shows that `Q(t, Y)` is separable at every parameter `t` of large norm
+For a bivariate polynomial `Q(T, Y)` with nonzero discriminant `Δ(T)`, Cauchy's bound for `Δ` shows
+that `Q(t, Y)` is separable at every parameter `t` of large norm where the leading coefficient in
+`Y` does not vanish (`Polynomial.separable_map_evalRingHom_of_cauchyBound_le_norm`), in particular
+at every `t` of large norm if `Q` is monic in `Y`
 (`Polynomial.Monic.separable_map_evalRingHom_of_cauchyBound_le_norm`).
 -/
 
@@ -74,15 +76,24 @@ theorem eventually_norm_le_of_isRoot {α K : Type*} [NormedDivisionRing K]
   exact_mod_cast (hyr.norm_lt_cauchyBound hyp_ne).le.trans hcauchy
 
 open Polynomial in
+/-- Let `Q(T, Y)` be a polynomial over a normed field, with nonzero discriminant `Δ(T)` in `Y`. At
+every parameter `t` whose norm is at least Cauchy's bound for the roots of `Δ` and at which the
+leading coefficient of `Q` does not vanish, the specialization `Q(t, Y)` is separable. -/
+theorem _root_.Polynomial.separable_map_evalRingHom_of_cauchyBound_le_norm {K : Type*}
+    [NormedField K] {Q : K[X][X]} {t : K} (hlc : Q.leadingCoeff.eval t ≠ 0) (hdisc : Q.discr ≠ 0)
+    (ht : (Q.discr.cauchyBound : ℝ) ≤ ‖t‖) : (Q.map (evalRingHom t)).Separable := by
+  rw [separable_map_iff_map_discr_ne_zero _ _ hlc]
+  intro h0
+  rw [coe_evalRingHom, ← IsRoot.def] at h0
+  exact (h0.norm_lt_cauchyBound hdisc).not_ge (by exact_mod_cast ht)
+
+open Polynomial in
 /-- Let `Q(T, Y)` be monic in `Y` over a normed field, with nonzero discriminant `Δ(T)`. At every
 parameter `t` whose norm is at least Cauchy's bound for the roots of `Δ`, the specialization
 `Q(t, Y)` is separable. -/
 theorem _root_.Polynomial.Monic.separable_map_evalRingHom_of_cauchyBound_le_norm {K : Type*}
     [NormedField K] {Q : K[X][X]} (hQ : Q.Monic) (hdisc : Q.discr ≠ 0) {t : K}
-    (ht : (Q.discr.cauchyBound : ℝ) ≤ ‖t‖) : (Q.map (evalRingHom t)).Separable := by
-  rw [separable_map_iff_map_discr_ne_zero _ _ (by simp [hQ.leadingCoeff])]
-  intro h0
-  rw [coe_evalRingHom, ← IsRoot.def] at h0
-  exact (h0.norm_lt_cauchyBound hdisc).not_ge (by exact_mod_cast ht)
+    (ht : (Q.discr.cauchyBound : ℝ) ≤ ‖t‖) : (Q.map (evalRingHom t)).Separable :=
+  Polynomial.separable_map_evalRingHom_of_cauchyBound_le_norm (by simp [hQ.leadingCoeff]) hdisc ht
 
 end TauCeti

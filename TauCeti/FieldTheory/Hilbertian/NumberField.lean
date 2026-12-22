@@ -9,14 +9,15 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Hilbertian.Basic
 import Mathlib.Algebra.Polynomial.Bivariate
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.IntegralNormalization
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Polynomial.CauchyBound
 import TauCeti.Analysis.Polynomial.Puiseux.AtTop
 import TauCeti.FieldTheory.Hilbertian.RootFree
+import TauCeti.NumberTheory.SparseInWindows
 import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.Polynomial.Monic.Normalization
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
@@ -145,77 +146,11 @@ private theorem exists_monic_model {p : (RatFunc ℚ)[X]} (hirr : Irreducible p)
     obtain ⟨m, hm⟩ := isInteger_of_is_root_of_monic (hmonic.map (evalRingHom t)) h
     exact ⟨m, by rwa [heval, ← eq_intCast (algebraMap ℤ ℚ) m, hm, ← eval₂_map, ← aeval_def]⟩
 
-/-! ### Sets of integers that are sparse in short windows -/
-
-/-- A set `B` of integers is *sparse in short windows* if for some `β > 0` and `M`, every window
-`[x, x + x ^ β]` with `x` large enough contains at most `M` elements of `B`. -/
-private def SparseInWindows (B : Set ℤ) : Prop :=
-  ∃ β : ℝ, 0 < β ∧ ∃ M : ℕ, ∀ᶠ x : ℝ in atTop, ∀ s : Finset ℤ,
-    (∀ t ∈ s, x ≤ t ∧ (t : ℝ) ≤ x + x ^ β ∧ t ∈ B) → s.card ≤ M
-
-private theorem SparseInWindows.mono {B B' : Set ℤ} (h : SparseInWindows B') (hB : B ⊆ B') :
-    SparseInWindows B := by
-  obtain ⟨β, hβ, M, h⟩ := h
-  exact ⟨β, hβ, M, h.mono fun x hx s hs ↦ hx s fun t ht ↦
-    ⟨(hs t ht).1, (hs t ht).2.1, hB (hs t ht).2.2⟩⟩
-
-private theorem SparseInWindows.union {B₁ B₂ : Set ℤ} (h₁ : SparseInWindows B₁)
-    (h₂ : SparseInWindows B₂) : SparseInWindows (B₁ ∪ B₂) := by
-  classical
-  obtain ⟨β₁, hβ₁, M₁, h₁⟩ := h₁
-  obtain ⟨β₂, hβ₂, M₂, h₂⟩ := h₂
-  refine ⟨min β₁ β₂, lt_min hβ₁ hβ₂, M₁ + M₂, ?_⟩
-  filter_upwards [h₁, h₂, eventually_ge_atTop 1] with x hx₁ hx₂ hx s hs
-  have hw {β : ℝ} (hβ : min β₁ β₂ ≤ β) {t : ℤ} (ht : t ∈ s) : (t : ℝ) ≤ x + x ^ β := by
-    have := Real.rpow_le_rpow_of_exponent_le hx hβ
-    linarith [(hs t ht).2.1]
-  calc s.card ≤ (s.filter (· ∈ B₁)).card + (s.filter (· ∈ B₂)).card := by
-        refine (Finset.card_le_card fun t ht ↦ ?_).trans (Finset.card_union_le _ _)
-        rcases (hs t ht).2.2 with h | h <;> simp [ht, h]
-    _ ≤ M₁ + M₂ := by
-        refine add_le_add (hx₁ _ fun t ht ↦ ?_) (hx₂ _ fun t ht ↦ ?_) <;>
-          obtain ⟨hts, htB⟩ := Finset.mem_filter.mp ht
-        · exact ⟨(hs t hts).1, hw (min_le_left _ _) hts, htB⟩
-        · exact ⟨(hs t hts).1, hw (min_le_right _ _) hts, htB⟩
-
-private theorem sparseInWindows_of_finite {B : Set ℤ} (hB : B.Finite) : SparseInWindows B :=
-  ⟨1, one_pos, hB.toFinset.card, Eventually.of_forall fun _ _ hs ↦
-    Finset.card_le_card fun t ht ↦ hB.mem_toFinset.mpr (hs t ht).2.2⟩
-
-private theorem sparseInWindows_biUnion {ι : Type*} (s : Finset ι) {B : ι → Set ℤ}
-    (h : ∀ i ∈ s, SparseInWindows (B i)) : SparseInWindows (⋃ i ∈ s, B i) := by
-  rw [← Finset.sup_set_eq_biUnion]
-  exact Finset.sup_induction (p := SparseInWindows) (sparseInWindows_of_finite Set.finite_empty)
-    (fun _ h₁ _ h₂ ↦ h₁.union h₂) h
-
-private theorem sparseInWindows_setOf_le (T : ℝ) : SparseInWindows {t : ℤ | (t : ℝ) ≤ T} := by
-  refine ⟨1, one_pos, 0, ?_⟩
-  filter_upwards [eventually_gt_atTop T] with x hx s hs
-  rw [Nat.le_zero, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-  intro t ht
-  have := hs t ht
-  linarith [this.1, this.2.2]
-
-/-- The complement of a set that is sparse in short windows is nonempty. -/
-private theorem SparseInWindows.exists_notMem {B : Set ℤ} (h : SparseInWindows B) :
-    ∃ t, t ∉ B := by
-  obtain ⟨β, hβ, M, h⟩ := h
-  obtain ⟨x, hx, hxM⟩ :=
-    (h.and ((tendsto_rpow_atTop hβ).eventually_ge_atTop ((M : ℝ) + 1))).exists
-  by_contra! hB
-  have hcard := hx (Finset.Icc ⌈x⌉ (⌈x⌉ + M)) fun t ht ↦ by
-    obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp ht
-    refine ⟨(Int.le_ceil x).trans (by exact_mod_cast h1), ?_, hB t⟩
-    have h2' : (t : ℝ) ≤ ⌈x⌉ + M := by exact_mod_cast h2
-    linarith [Int.ceil_lt_add_one x]
-  rw [Int.card_Icc] at hcard
-  omega
-
 /-! ### Integer specializations with a rational root -/
 
 /-- If `Q` has no root in `ℚ[T]`, then none of its Puiseux branches at infinity agrees with a
 polynomial in `ℚ[T]` on a half-line: otherwise that polynomial would be a root of `Q` at
-infinitely many integers. -/
+all large integers. -/
 private theorem exists_branch_ne_eval₂ {Q : ℚ[X][X]} (hQ : ∀ P : ℚ[X], Q.eval P ≠ 0) {N D n : ℕ}
     {T : ℝ} {u : Fin n → ℂ → ℂ} (hfac : ∀ t : ℝ, T < t →
       (Q.map (mapRingHom (algebraMap ℚ ℂ))).map (evalRingHom (t : ℂ)) =
@@ -223,13 +158,11 @@ private theorem exists_branch_ne_eval₂ {Q : ℚ[X][X]} (hQ : ∀ P : ℚ[X], Q
     (i : Fin n) (P : ℚ[X]) (T' : ℝ) : ∃ t > T',
       (t : ℂ) ^ D * u i ((t ^ (-(N : ℝ)⁻¹) : ℝ)) ≠ ((P.eval₂ (algebraMap ℚ ℝ) t : ℝ) : ℂ) := by
   by_contra! hc
-  apply hQ P
-  refine eq_zero_of_infinite_isRoot _ (((Set.Ioi_infinite ⌈max T T'⌉₊).image
-    Nat.cast_injective.injOn).mono ?_)
-  rintro _ ⟨k, hk, rfl⟩
-  have hkT : max T T' < k := (Nat.le_ceil _).trans_lt (by exact_mod_cast hk)
+  obtain ⟨k, hk, hkT⟩ := ((eventually_atTop_not_isRoot_natCast (hQ P)).and
+    (eventually_gt_atTop (max T T')).natCast_atTop).exists
+  apply hk
   have hPk : P.eval₂ (algebraMap ℚ ℝ) k = ((P.eval (k : ℚ) : ℚ) : ℝ) := by
-    rw [← map_natCast (algebraMap ℚ ℝ) k, eval₂_hom, eq_ratCast]
+    rw [eval₂_at_natCast, eq_ratCast]
   have h := (evalEval_eq_zero_iff_exists_eq_of_map_eq_prod (algebraMap ℚ ℂ).injective (x := (k : ℚ))
     (by rw [eq_ratCast, Rat.cast_natCast, ← Complex.ofReal_natCast]
         exact hfac k ((le_max_left _ _).trans_lt hkT)) (P.eval (k : ℚ))).mpr
@@ -250,8 +183,8 @@ theorem _root_.Irreducible.exists_eventually_card_le_of_eval_specialize_eq_zero
     ∃ β : ℝ, 0 < β ∧ ∃ M : ℕ, ∀ᶠ x : ℝ in atTop, ∀ s : Finset ℤ,
       (∀ t ∈ s, x ≤ t ∧ (t : ℝ) ≤ x + x ^ β ∧ ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0) →
         s.card ≤ M := by
-  suffices h : SparseInWindows {t : ℤ | ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0} by
-    simpa only [SparseInWindows, Set.mem_ofPred_eq] using h
+  suffices h : Set.SparseInWindows {t : ℤ | ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0} by
+    simpa only [Set.sparseInWindows_iff, Set.mem_ofPred_eq] using h
   obtain ⟨Q, hQm, hdisc, hQroot, hint⟩ := exists_monic_model hirr hdeg
   have hQc := hQm.map (mapRingHom (algebraMap ℚ ℂ))
   have hdiscc : (Q.map (mapRingHom (algebraMap ℚ ℂ))).discr ≠ 0 := by
@@ -263,14 +196,15 @@ theorem _root_.Irreducible.exists_eventually_card_le_of_eval_specialize_eq_zero
     ((finite_setOf_exists_eval_denom_coeff_eq_zero_or_natDegree_ne p).preimage
       Int.cast_injective.injOn).subset fun t ht ↦ Or.inl ht
   -- The integers at which a given branch takes an integer value are sparse.
-  have hbranch (i : Fin _) : SparseInWindows {t : ℤ | ∃ k : ℤ,
+  have hbranch (i : Fin _) : Set.SparseInWindows {t : ℤ | ∃ k : ℤ,
       ((t : ℝ) : ℂ) ^ D * u i (((t : ℝ) ^ (-(N : ℝ)⁻¹) : ℝ)) = k} :=
-    ⟨(2 * ((D + 1 : ℕ) : ℝ) ^ 2)⁻¹, by positivity, D + 1,
+    Set.sparseInWindows_iff.mpr ⟨(2 * ((D + 1 : ℕ) : ℝ) ^ 2)⁻¹, by positivity, D + 1,
       (hu i).eventually_card_le_of_branch N D (exists_branch_ne_eval₂ hQroot hfac i)⟩
   -- For `t` large and away from the poles of the coefficients of `p`, if `p(t, Y)` has a rational
   -- root then some branch takes an integer value at `t`.
-  refine ((sparseInWindows_setOf_le T).union ((sparseInWindows_of_finite hE).union
-    (sparseInWindows_biUnion Finset.univ fun i _ ↦ hbranch i))).mono ?_
+  have hT : BddAbove {t : ℤ | (t : ℝ) ≤ T} := ⟨⌊T⌋, fun _ ht ↦ Int.le_floor.mpr ht⟩
+  refine (hT.sparseInWindows.union (hE.sparseInWindows.union
+    (Set.sparseInWindows_biUnion_finset.mpr fun i (_ : i ∈ Finset.univ) ↦ hbranch i))).mono ?_
   rintro t ⟨y, hy⟩
   by_cases htT : (t : ℝ) ≤ T
   · exact Or.inl htT
@@ -289,15 +223,14 @@ The proof follows Hilbert and Dörge as presented by Dèbes, Theorem 5.2.9 (see 
 of degree at least two acquires a rational root are sparse in short windows `[x, x + x ^ β]`,
 by Puiseux expansions at infinity and an iterated derivative estimate. -/
 theorem isHilbertian_rat : IsHilbertian ℚ := by
-  classical
   refine isHilbertian_iff_forall_exists_notMem_forall_eval_ne_zero.mpr fun s hs A hA ↦ ?_
-  obtain ⟨t, ht⟩ := ((sparseInWindows_biUnion s
-    (B := fun p ↦ {t : ℤ | ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0}) fun p hp ↦
-      (hs p hp).1.exists_eventually_card_le_of_eval_specialize_eq_zero (hs p hp).2.2).union
-      (sparseInWindows_of_finite (hA.preimage Int.cast_injective.injOn))).exists_notMem
-  simp only [Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_preimage, not_or,
-    not_exists] at ht
-  exact ⟨t, ht.2, fun p hp y hy ↦ ht.1 p hp y hy⟩
+  have hsparse : (⋃ p ∈ s, {t : ℤ | ∃ y : ℚ, (specialize (t : ℚ) p).eval y = 0}).SparseInWindows :=
+    Set.sparseInWindows_biUnion_finset.mpr fun p hp ↦ Set.sparseInWindows_iff.mpr
+      ((hs p hp).1.exists_eventually_card_le_of_eval_specialize_eq_zero (hs p hp).2.2)
+  obtain ⟨t, ht, htA⟩ :=
+    hsparse.infinite_compl.exists_notMem_finite (hA.preimage Int.cast_injective.injOn)
+  simp only [Set.mem_compl_iff, Set.mem_iUnion, Set.mem_ofPred_eq, not_exists] at ht
+  exact ⟨t, htA, ht⟩
 
 /-- **Hilbert's irreducibility theorem for number fields.** Every number field is Hilbertian,
 being a finite extension of `ℚ` (Serre, *Topics in Galois Theory*, §3.2.1). -/

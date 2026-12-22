@@ -25,8 +25,8 @@ For inexact data, the error splits into the exact interpolation remainder and a 
 controlled by the nodal errors and the Lebesgue constant on the reference interval.
 
 If the `#s`-th derivative vanishes on an interval, the error formula says that the function
-is equal to its interpolant there. If moreover the nodes and the values at the nodes are rational,
-it is a polynomial with rational coefficients.
+is equal to its interpolant there. If moreover the nodes and the values at the nodes lie in a
+subfield of `ℝ`, for instance `ℚ`, it is a polynomial with coefficients in that subfield.
 
 ## Main results
 
@@ -36,7 +36,8 @@ it is a polynomial with rational coefficients.
 * `ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero`: a function whose `#s`-th derivative
   vanishes on an interval agrees there with its interpolant at any `#s` nodes.
 * `ContDiffOn.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero`: if in addition the nodes and the
-  values there are rational, the function is a polynomial with rational coefficients.
+  values there come from a field `K` embedded in `ℝ`, the function is a polynomial with coefficients
+  in `K`.
 * `TauCeti.exists_sub_linear_interpolation_eq`: for distinct `a, b ∈ [l, r]` and `x ∈ [l, r]`,
   `f x - (f b + (f b - f a) / (b - a) * (x - b)) = f'' (ξ) / 2 * ((x - a) * (x - b))` for some
   `ξ ∈ [l, r]`.
@@ -116,23 +117,24 @@ theorem _root_.ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero {ι : Typ
     (fun i hi ↦ hmem _ (hvS i hi)) (hmem x hxS)
   rwa [hzero hξ, Pi.zero_apply, zero_div, zero_mul, sub_eq_zero] at herr
 
-/-- **Rational polynomials from rational values.** Suppose the `#s`-th derivative of a function `f`,
-`#s` times continuously differentiable on an interval `U` (possibly unbounded), vanishes on
-`U`, and `f` takes rational values at `#s` distinct rational points of `U`. Then `f` agrees on `U`
-with a polynomial with rational coefficients. -/
-theorem _root_.ContDiffOn.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero {ι : Type*}
-    {s : Finset ι} {v : ι → ℚ} {f : ℝ → ℝ} {U : Set ℝ} [U.OrdConnected]
+/-- **Polynomials over a subfield from values in it.** Let `σ : K →+* ℝ` embed a field `K` in `ℝ`,
+for instance `K = ℚ`. Suppose the `#s`-th derivative of a function `f`, `#s` times continuously
+differentiable on an interval `U` (possibly unbounded), vanishes on `U`, and `f` takes values in
+`σ(K)` at `#s` distinct points of `U` in `σ(K)`. Then `f` agrees on `U` with a polynomial with
+coefficients in `K`. -/
+theorem _root_.ContDiffOn.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero {ι K : Type*} [Field K]
+    (σ : K →+* ℝ) {s : Finset ι} {v : ι → K} {f : ℝ → ℝ} {U : Set ℝ} [U.OrdConnected]
     (hf : ContDiffOn ℝ s.card f U) (h0 : ∀ t ∈ U, iteratedDeriv s.card f t = 0)
-    (hv : InjOn v s) (hvU : ∀ i ∈ s, (v i : ℝ) ∈ U) (hfv : ∀ i ∈ s, ∃ q : ℚ, f (v i) = q) :
-    ∃ P : ℚ[X], ∀ t ∈ U, f t = P.eval₂ (algebraMap ℚ ℝ) t := by
+    (hv : InjOn v s) (hvU : ∀ i ∈ s, σ (v i) ∈ U) (hfv : ∀ i ∈ s, ∃ q : K, f (σ (v i)) = σ q) :
+    ∃ P : K[X], ∀ t ∈ U, f t = P.eval₂ σ t := by
   classical
   choose! r hr using hfv
   refine ⟨interpolate s v r, fun t ht ↦ ?_⟩
-  rw [hf.eq_eval_interpolate_of_iteratedDeriv_eq_zero h0 (v := fun i ↦ (v i : ℝ))
-    (fun i hi j hj h ↦ hv hi hj (Rat.cast_injective h)) hvU ht, ← eval_map]
+  rw [hf.eq_eval_interpolate_of_iteratedDeriv_eq_zero h0 (v := fun i ↦ σ (v i))
+    (fun i hi j hj h ↦ hv hi hj (σ.injective h)) hvU ht, ← eval_map]
   congr 1
   simp only [interpolate_apply, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C,
-    map_basis, eq_ratCast, Function.comp_apply]
+    map_basis, Function.comp_apply]
   exact Finset.sum_congr rfl fun i hi ↦ by rw [hr i hi]
 
 /-- **The error of linear interpolation.** Let `f` be twice continuously differentiable on

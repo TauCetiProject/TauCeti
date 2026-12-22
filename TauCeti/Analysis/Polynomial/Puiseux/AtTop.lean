@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.RingTheory.Polynomial.ScaleRoots
 import TauCeti.Analysis.Calculus.IteratedDeriv.IntegerValues
@@ -73,13 +74,17 @@ private theorem rpow_neg_inv_pow (hN : N ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
     (t ^ (-(N : ℝ)⁻¹)) ^ N = t⁻¹ := by
   simpa [neg_div, one_div] using Real.rpow_neg_div_pow (p := 1) ht hN
 
-/-- For `t > (r ^ N)⁻¹` the point `t ^ (-1 / N)` lies in `(0, r)`. -/
-private theorem rpow_neg_inv_mem_Ioo (hN : N ≠ 0) {r t : ℝ} (hr : 0 < r) (ht : (r ^ N)⁻¹ < t) :
-    t ^ (-(N : ℝ)⁻¹) ∈ Ioo 0 r := by
-  have ht0 : 0 < t := (inv_pos.mpr (pow_pos hr N)).trans ht
-  refine ⟨Real.rpow_pos_of_pos ht0 _, ?_⟩
+/-- A threshold `(r ^ N)⁻¹` with `r > 0` is positive, so every `t` beyond it is positive. -/
+private theorem pos_of_inv_pow_lt {r t : ℝ} (hr : 0 < r) (ht : (r ^ N)⁻¹ < t) : 0 < t :=
+  (inv_pos.mpr (pow_pos hr N)).trans ht
+
+/-- For `t > (r ^ N)⁻¹` the point `t ^ (-1 / N)` lies in the ball of radius `r` about `0`. -/
+private theorem rpow_neg_inv_mem_ball (hN : N ≠ 0) {r t : ℝ} (hr : 0 < r) (ht : (r ^ N)⁻¹ < t) :
+    t ^ (-(N : ℝ)⁻¹) ∈ ball (0 : ℝ) r := by
+  have ht0 := pos_of_inv_pow_lt hr ht
   have h := (Real.rpow_neg_div_lt_iff (p := 1) ht0 hr.le hN).mpr
     (by rwa [pow_one, ← inv_lt_iff_one_lt_mul₀' (pow_pos hr N)])
+  rw [mem_ball_zero_iff, Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _)]
   simpa [neg_div, one_div] using h
 
 /-- The coefficients `w_k` of the derivatives of `t ^ D a(t ^ (-1 / N))`: `w_0 = a` and
@@ -102,20 +107,15 @@ private theorem iteratedDeriv_eq_branchCoeff (hN : N ≠ 0) {a : ℝ → ℝ} {r
     (ha : AnalyticOnNhd ℝ a (ball 0 r)) (D k : ℕ) {t : ℝ} (ht : (r ^ N)⁻¹ < t) :
     iteratedDeriv k (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) t =
       (t ^ (-(N : ℝ)⁻¹)) ^ ((N : ℤ) * k - N * D) * branchCoeff N D a k (t ^ (-(N : ℝ)⁻¹)) := by
-  have hpos (t : ℝ) (ht : (r ^ N)⁻¹ < t) : 0 < t := (inv_pos.mpr (pow_pos hr N)).trans ht
-  have hball (t : ℝ) (ht : (r ^ N)⁻¹ < t) : t ^ (-(N : ℝ)⁻¹) ∈ ball (0 : ℝ) r := by
-    have := rpow_neg_inv_mem_Ioo hN hr ht
-    rw [mem_ball, Real.dist_eq, sub_zero, abs_of_pos this.1]
-    exact this.2
   induction k generalizing t with
   | zero =>
     simp only [iteratedDeriv_zero, CharP.cast_eq_zero, mul_zero, zero_sub]
     congr 1
-    rw [zpow_neg, ← Nat.cast_mul, zpow_natCast, pow_mul, rpow_neg_inv_pow hN (hpos t ht).le,
-      inv_pow, inv_inv]
+    rw [zpow_neg, ← Nat.cast_mul, zpow_natCast, pow_mul,
+      rpow_neg_inv_pow hN (pos_of_inv_pow_lt hr ht).le, inv_pow, inv_inv]
   | succ k ih =>
     set ρ := t ^ (-(N : ℝ)⁻¹) with hρ
-    have ht0 := hpos t ht
+    have ht0 := pos_of_inv_pow_lt hr ht
     have hρ0 : ρ ≠ 0 := (Real.rpow_pos_of_pos ht0 _).ne'
     set e : ℤ := (N : ℤ) * k - N * D
     set w := branchCoeff N D a k with hw_def
@@ -128,7 +128,8 @@ private theorem iteratedDeriv_eq_branchCoeff (hN : N ≠ 0) {a : ℝ → ℝ} {r
       rwa [Real.rpow_sub_one ht0.ne', div_eq_mul_inv, ← rpow_neg_inv_pow hN ht0.le,
         ← pow_succ'] at h
     have hw : HasDerivAt w (deriv w ρ) ρ :=
-      ((analyticOnNhd_branchCoeff ha D k ρ (hball t ht)).differentiableAt).hasDerivAt
+      (analyticOnNhd_branchCoeff ha D k ρ
+        (rpow_neg_inv_mem_ball hN hr ht)).differentiableAt.hasDerivAt
     have hd := ((hasDerivAt_zpow e ρ (Or.inl hρ0)).comp t hρd).mul (hw.comp t hρd)
     rw [iteratedDeriv_succ, heq.deriv_eq, hd.deriv, branchCoeff]
     simp only [Function.comp_apply, ← hρ, ← hw_def]
@@ -138,19 +139,15 @@ private theorem iteratedDeriv_eq_branchCoeff (hN : N ≠ 0) {a : ℝ → ℝ} {r
     field_simp
     ring
 
-/-- `t ^ D a(t ^ (-1 / N))` is smooth for `t > (s ^ N)⁻¹` when `a` is analytic on the ball of
-radius `s` about `0`. -/
-private theorem contDiffOn_pow_mul_comp_rpow (hN : N ≠ 0) {a : ℝ → ℝ} {s : ℝ} (hs : 0 < s)
-    (ha : AnalyticOnNhd ℝ a (ball 0 s)) (D k : ℕ) :
-    ContDiffOn ℝ k (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) (Ioi (s ^ N)⁻¹) := by
+/-- `t ^ D a(t ^ (-1 / N))` is smooth for `t > (r ^ N)⁻¹` when `a` is analytic on the ball of
+radius `r` about `0`. -/
+private theorem contDiffOn_pow_mul_comp_rpow (hN : N ≠ 0) {a : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
+    (ha : AnalyticOnNhd ℝ a (ball 0 r)) (D k : ℕ) :
+    ContDiffOn ℝ k (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) (Ioi (r ^ N)⁻¹) := by
   intro t ht
-  have hρ := rpow_neg_inv_mem_Ioo hN hs ht
-  have ht0 : t ≠ 0 := ((inv_pos.mpr (pow_pos hs N)).trans ht).ne'
   refine ContDiffAt.contDiffWithinAt ((contDiffAt_id.pow D).mul ?_)
-  refine ContDiffAt.comp t ?_ (Real.contDiffAt_rpow_const_of_ne ht0)
-  refine (ha _ ?_).contDiffAt.of_le le_top
-  rw [mem_ball, Real.dist_eq, sub_zero, abs_of_pos hρ.1]
-  exact hρ.2
+  refine ContDiffAt.comp t ?_ (Real.contDiffAt_rpow_const_of_ne (pos_of_inv_pow_lt hr ht).ne')
+  exact (ha _ (rpow_neg_inv_mem_ball hN hr ht)).contDiffAt.of_le le_top
 
 /-- **The `(D + 1)`-st derivative of `t ^ D a(t ^ (-1 / N))`.** For `a` real analytic at `0`,
 the function `g(t) = t ^ D a(t ^ (-1 / N))` is `D + 1` times continuously differentiable
@@ -175,42 +172,30 @@ theorem _root_.AnalyticAt.exists_contDiffOn_iteratedDeriv_eq_zero_or_ne_zero_le 
       iteratedDeriv (D + 1) (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) t =
         t⁻¹ * w (t ^ (-(N : ℝ)⁻¹)) := by
     rw [iteratedDeriv_eq_branchCoeff hN hr har D (D + 1) ht]
-    have ht0 : 0 ≤ t := ((inv_pos.mpr (pow_pos hr N)).trans ht).le
     rw [show (N : ℤ) * ↑(D + 1) - N * D = N by push_cast; ring, zpow_natCast,
-      rpow_neg_inv_pow hN ht0]
-  have hcont (s : ℝ) (hs : 0 < s) (hsr : s ≤ r) :=
-    contDiffOn_pow_mul_comp_rpow hN hs (har.mono (ball_subset_ball hsr)) D (D + 1)
-  rcases (hwa 0 (mem_ball_self hr)).eventually_eq_zero_or_eventually_ne_zero with h0 | hne
-  · obtain ⟨ε, hε, hεw⟩ := Metric.eventually_nhds_iff_ball.mp h0
-    set s := min ε r
-    have hs : 0 < s := lt_min hε hr
-    refine ⟨(s ^ N)⁻¹, hcont s hs (min_le_right _ _), Or.inl fun t ht ↦ ?_⟩
-    have hρ := rpow_neg_inv_mem_Ioo hN hs ht
-    have hsle : (r ^ N)⁻¹ ≤ (s ^ N)⁻¹ := inv_anti₀ (pow_pos hs N)
-      (pow_le_pow_left₀ hs.le (min_le_right _ _) N)
-    rw [hderiv t (hsle.trans_lt ht), hεw _ ?_, mul_zero]
-    rw [mem_ball, Real.dist_eq, sub_zero, abs_of_pos hρ.1]
-    exact hρ.2.trans_le (min_le_left _ _)
-  · obtain ⟨ε, hε, hεw⟩ := Metric.eventually_nhds_iff_ball.mp
-      (eventually_nhdsWithin_iff.mp hne)
-    obtain ⟨δ, hδ, hδw⟩ := Metric.eventually_nhds_iff_ball.mp
-      ((hwa 0 (mem_ball_self hr)).continuousAt.norm.eventually (gt_mem_nhds (lt_add_one ‖w 0‖)))
-    set s := min (min ε δ) r
-    have hs : 0 < s := lt_min (lt_min hε hδ) hr
-    have hsr : s ≤ r := min_le_right _ _
-    refine ⟨(s ^ N)⁻¹, hcont s hs hsr, Or.inr ⟨‖w 0‖ + 1, fun t ht ↦ ?_⟩⟩
-    have hρ := rpow_neg_inv_mem_Ioo hN hs ht
-    have ht0 : 0 < t := (inv_pos.mpr (pow_pos hs N)).trans ht
-    have hsle : (r ^ N)⁻¹ ≤ (s ^ N)⁻¹ := inv_anti₀ (pow_pos hs N) (pow_le_pow_left₀ hs.le hsr N)
-    have hmem (c : ℝ) (hc : s ≤ c) : t ^ (-(N : ℝ)⁻¹) ∈ ball (0 : ℝ) c := by
-      rw [mem_ball, Real.dist_eq, sub_zero, abs_of_pos hρ.1]
-      exact hρ.2.trans_le hc
-    rw [hderiv t (hsle.trans_lt ht)]
-    refine ⟨mul_ne_zero (inv_ne_zero ht0.ne')
-      (hεw _ (hmem ε ((min_le_left _ _).trans (min_le_left _ _))) hρ.1.ne'), ?_⟩
+      rpow_neg_inv_pow hN (pos_of_inv_pow_lt hr ht).le]
+  have hcont := contDiffOn_pow_mul_comp_rpow hN hr har D (D + 1)
+  -- Since `t ^ (-1 / N) → 0`, what holds for `w` near `0` holds at `t ^ (-1 / N)` for large `t`.
+  have hlim : Tendsto (fun t : ℝ ↦ t ^ (-(N : ℝ)⁻¹)) atTop (𝓝 0) :=
+    tendsto_rpow_neg_atTop (inv_pos.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)))
+  have hw0 := hwa 0 (mem_ball_self hr)
+  rcases hw0.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
+  · obtain ⟨T, hT⟩ := eventually_atTop.mp
+      ((eventually_gt_atTop (r ^ N)⁻¹).and (hlim.eventually h0))
+    refine ⟨T, hcont.mono fun t ht ↦ (hT t (le_of_lt ht)).1, Or.inl fun t ht ↦ ?_⟩
+    obtain ⟨htr, hwt⟩ := hT t ht.le
+    rw [hderiv t htr, hwt, mul_zero]
+  · obtain ⟨T, hT⟩ := eventually_atTop.mp ((eventually_gt_atTop (r ^ N)⁻¹).and
+      ((hlim.eventually (eventually_nhdsWithin_iff.mp hne)).and
+        (hlim.eventually (hw0.continuousAt.norm.eventually (gt_mem_nhds (lt_add_one ‖w 0‖))))))
+    refine ⟨T, hcont.mono fun t ht ↦ (hT t (le_of_lt ht)).1, Or.inr ⟨‖w 0‖ + 1, fun t ht ↦ ?_⟩⟩
+    obtain ⟨htr, hwt, hbound⟩ := hT t ht.le
+    have ht0 := pos_of_inv_pow_lt hr htr
+    rw [hderiv t htr]
+    refine ⟨mul_ne_zero (inv_ne_zero ht0.ne') (hwt (Real.rpow_pos_of_pos ht0 _).ne'), ?_⟩
     rw [abs_mul, abs_inv, abs_of_pos ht0, inv_mul_eq_div]
     gcongr
-    exact (hδw _ (hmem δ ((min_le_left _ _).trans (min_le_right _ _)))).le
+    exact hbound.le
 
 /-- Let `g` and `h` have vanishing `(D + 1)`-st derivative on `(T, ∞)`. If at `D + 1` integers there
 `g` takes integer values and `h` vanishes, then on `(T, ∞)` the function `g` is a polynomial with
@@ -223,7 +208,7 @@ private theorem exists_forall_eq_eval₂_and_eq_zero {g h : ℝ → ℝ} {T : �
     (hval : ∀ t ∈ s, (∃ k : ℤ, g t = k) ∧ h t = 0) :
     ∃ P : ℚ[X], ∀ t > T, g t = P.eval₂ (algebraMap ℚ ℝ) t ∧ h t = 0 := by
   rw [← hs] at hg hg0 hh hh0
-  obtain ⟨P, hP⟩ := hg.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero hg0
+  obtain ⟨P, hP⟩ := hg.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero (algebraMap ℚ ℝ) hg0
     (v := fun t : ℤ ↦ (t : ℚ)) (fun i _ j _ h ↦ Int.cast_injective h)
     (fun t ht ↦ by simpa using hsT t ht)
     fun t ht ↦ by
@@ -325,11 +310,10 @@ theorem _root_.Polynomial.Monic.exists_map_evalRingHom_eq_prod_X_sub_C_atTop {Q 
     (fun y _ ↦ (hmonic.natDegree_map _).trans hdeg) hsepF hN hR'le dvd_rfl
   refine ⟨N, D, (R' ^ N)⁻¹, u, hN, fun i ↦ hu i 0 (mem_ball_self hR'), fun t ht ↦ ?_⟩
   -- Substitute `s = t⁻¹ = ζ ^ N` with `ζ = t ^ (-1 / N)` and undo the scaling of the roots.
-  have hζ := rpow_neg_inv_mem_Ioo hN hR' ht
-  have ht0 : 0 < t := (inv_pos.mpr (pow_pos hR' N)).trans ht
+  have ht0 := pos_of_inv_pow_lt hR' ht
   have hζball : ((t ^ (-(N : ℝ)⁻¹) : ℝ) : ℂ) ∈ ball (0 : ℂ) R' := by
-    rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg hζ.1.le]
-    exact hζ.2
+    rw [mem_ball_zero_iff, Complex.norm_real]
+    exact mem_ball_zero_iff.mp (rpow_neg_inv_mem_ball hN hR' ht)
   have hpow : (((t ^ (-(N : ℝ)⁻¹) : ℝ) : ℂ)) ^ N = (t : ℂ)⁻¹ := by
     rw [← Complex.ofReal_pow, rpow_neg_inv_pow hN ht0.le, Complex.ofReal_inv]
   have ht0' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht0.ne'
