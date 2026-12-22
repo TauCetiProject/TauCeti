@@ -55,8 +55,9 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `Units.measurableEmbedding_val₀`
 * `IsLocalHomeomorph.measurableSet_image`
 * `IsLocalHomeomorph.measurable_comp_iff`
-* `MulAction.measurableSet_orbit` shows that each orbit of a continuous action of a
-  σ-compact monoid on a Hausdorff space with measurable open sets is measurable.
+* `MulAction.measurableSet_orbit` and `AddAction.measurableSet_orbit` show that an orbit
+  parametrized continuously by a σ-compact space is measurable in a Hausdorff space with
+  measurable open sets. No action laws are required.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
@@ -253,14 +254,13 @@ theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
 
 end MeasureTheory.Measure
 
-namespace MulAction
-
-/-- An orbit of a σ-compact monoid on a Hausdorff space with measurable
-open sets is measurable if the orbit map is continuous. -/
-theorem measurableSet_orbit (G : Type*) {X : Type*} [Monoid G] [TopologicalSpace G]
-    [SigmaCompactSpace G] [MulAction G X] [TopologicalSpace X] [T2Space X]
+/-- The orbit of a point in a Hausdorff space with measurable open sets is measurable
+if its orbit map from a σ-compact space of scalars is continuous. -/
+@[to_additive
+/-- The additive orbit of a point in a Hausdorff space with measurable open sets is measurable
+if its orbit map from a σ-compact space is continuous. -/]
+theorem MulAction.measurableSet_orbit (G : Type*) {X : Type*} [TopologicalSpace G]
+    [SigmaCompactSpace G] [SMul G X] [TopologicalSpace X] [T2Space X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (y : X)
-    (hy : Continuous fun g : G ↦ g • y) : MeasurableSet (orbit G y) :=
+    (hy : Continuous fun g : G ↦ g • y) : MeasurableSet (MulAction.orbit G y) :=
   hy.isSigmaCompact_orbit.measurableSet
-
-end MulAction
