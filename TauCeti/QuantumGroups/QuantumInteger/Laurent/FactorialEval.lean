@@ -12,7 +12,8 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 The Laurent quantum factorial `[n]_v!` can be evaluated at a unit `u` of any ring `A`, where its
 value is a substitute for `[n]_u!` that needs no division by `u - u⁻¹`. This file records that a
-ring homomorphism `f` from `A` to a field sends this value to the quantum factorial `[n]_(f u)!`.
+ring homomorphism `f` from `A` to a field with `f u ≠ (f u)⁻¹` sends this value to the quantum
+factorial `[n]_(f u)!`.
 
 ## Main results
 

@@ -34,7 +34,8 @@ in `U_q`.
 ## Main results
 
 * `quantumDividedPower_specializedDividedE`, `quantumDividedPower_specializedDividedF`: in `U_K`
-  the specialized divided powers are `Eᵢⁿ / [n]ᵢ!` and `Fᵢⁿ / [n]ᵢ!`.
+  the specialized divided powers are `Eᵢⁿ / [n]ᵢ!` and `Fᵢⁿ / [n]ᵢ!`, when `q` is not a root of
+  unity.
 * `genericSpecialization_quantumDividedPower_e`, `genericSpecialization_quantumDividedPower_f`,
   `genericSpecialization_toralBinomial`, `genericSpecialization_simpleToralBinomial`: it sends the
   divided powers and toral binomials of `U_q` to the specialized ones.
