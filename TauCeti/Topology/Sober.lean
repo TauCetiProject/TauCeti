@@ -65,38 +65,6 @@ theorem Continuous.exists_mem_genericPoints_specializes_apply_eq {Y : Type*}
   exact ⟨_, (genericPoints.ofComponent C).property, hη,
     (inseparable_iff_closure_eq.mpr ((hη.map hf).closure_eq_of_mem_genericPoints hx)).eq⟩
 
-namespace TauCeti
-
-variable [QuasiSober X] [T0Space X]
-
-/-- In a sober space, the generic points of irreducible components are exactly the points
-with no proper generization. -/
-theorem mem_genericPoints_iff {x : X} :
-    x ∈ genericPoints X ↔ ∀ y : X, y ⤳ x → y = x := by
-  constructor
-  · intro hx y hy
-    exact (inseparable_iff_closure_eq.mpr
-      (hy.closure_eq_of_mem_genericPoints hx)).eq
-  · intro hx
-    refine ⟨isIrreducible_singleton.closure, fun t ht hxt ↦ ?_⟩
-    have hgen := ht.isGenericPoint_genericPoint_closure
-    have hxmem : x ∈ t := hxt (subset_closure (mem_singleton x))
-    have heq : ht.genericPoint = x := hx _ (hgen.specializes (subset_closure hxmem))
-    calc
-      t ⊆ closure t := subset_closure
-      _ = closure {ht.genericPoint} := hgen.def.symm
-      _ = closure {x} := by rw [heq]
-
-/-- In a sober space, `x ↦ closure {x}` maps the component-generic points bijectively onto the
-irreducible components. -/
-theorem bijOn_closure_singleton_genericPoints :
-    BijOn (fun x : X ↦ closure {x}) (genericPoints X) (irreducibleComponents X) :=
-  Equiv.bijOn_of_coe_eq genericPoints.equiv fun z ↦ by
-    rw [genericPoints.equiv_apply]
-    exact (genericPoints.isGenericPoint z).def.symm
-
-end TauCeti
-
 attribute [local instance] specializationPreorder in
 /-- In a quasi-sober space, the points which are maximal for the specialization preorder, that is,
 the points of codimension zero, are exactly the generic points of the irreducible components. A
@@ -111,6 +79,28 @@ theorem TauCeti.isMax_iff_mem_genericPoints [QuasiSober X] {x : X} :
   rw [genericPoints, mem_ofPred_eq, hη.closure_subset.antisymm (h hη).closure_subset,
     (genericPoints.isGenericPoint_ofComponent C).def]
   exact C.property
+
+namespace TauCeti
+
+variable [QuasiSober X] [T0Space X]
+
+attribute [local instance] specializationPreorder in
+/-- In a sober space, the generic points of irreducible components are exactly the points
+with no proper generization. -/
+theorem mem_genericPoints_iff {x : X} :
+    x ∈ genericPoints X ↔ ∀ y : X, y ⤳ x → y = x := by
+  rw [← isMax_iff_mem_genericPoints]
+  exact ⟨fun h y hy ↦ (hy.antisymm (h hy)).eq, fun h y hy ↦ (h y hy).le⟩
+
+/-- In a sober space, `x ↦ closure {x}` maps the component-generic points bijectively onto the
+irreducible components. -/
+theorem bijOn_closure_singleton_genericPoints :
+    BijOn (fun x : X ↦ closure {x}) (genericPoints X) (irreducibleComponents X) :=
+  Equiv.bijOn_of_coe_eq genericPoints.equiv fun z ↦ by
+    rw [genericPoints.equiv_apply]
+    exact (genericPoints.isGenericPoint z).def.symm
+
+end TauCeti
 
 /-- The component-generic points are stable under generization. -/
 theorem TauCeti.stableUnderGeneralization_genericPoints {X : Type*} [TopologicalSpace X] :
