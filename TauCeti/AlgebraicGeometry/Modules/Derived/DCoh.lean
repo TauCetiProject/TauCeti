@@ -22,7 +22,8 @@ all `𝒪_X`-modules given by finiteness conditions on cohomology sheaves:
   cohomology sheaves are finitely presented. On a locally Noetherian scheme the finitely presented
   `𝒪_X`-modules are the coherent ones, the quasi-coherent modules of finite type.
 * `TauCeti.AlgebraicGeometry.Coherent.DCohBounded X`, written `D^b_Coh(𝒪_X)`: the complexes with
-  coherent cohomology sheaves, only finitely many of them nonzero.
+  finitely presented cohomology sheaves, only finitely many of them nonzero (coherent on a locally
+  Noetherian scheme).
 
 On a locally Noetherian scheme, coherent `𝒪_X`-modules form a weak Serre subcategory of all
 `𝒪_X`-modules: they are closed under kernels, cokernels and extensions

@@ -109,9 +109,10 @@ private theorem isFinitePresentation_X₂_of_shortExact_spec {R : CommRingCat.{u
       ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hΓ.exact)
       hΓ.moduleCat_surjective_g
   -- `S.X₂` is the sheaf associated with its global sections
-  let e : tilde (moduleSpecΓFunctor.obj S.X₂) ≅ S.X₂ :=
-    @asIso _ _ _ _ _ ((isQuasicoherent_iff_isIso_fromTildeΓ S.X₂).1 ‹_›)
-  exact (SheafOfModules.isFinitePresentation (Spec R).ringCatSheaf).prop_of_iso e inferInstance
+  have := (isQuasicoherent_iff_isIso_fromTildeΓ S.X₂).1 ‹_›
+  let e := asIso S.X₂.fromTildeΓ
+  exact (SheafOfModules.isFinitePresentation (Spec R).ringCatSheaf).prop_of_iso e
+    (inferInstanceAs (tilde (moduleSpecΓFunctor.obj S.X₂)).IsFinitePresentation)
 
 /-- On an affine scheme, an extension of finitely presented modules is finitely presented. -/
 private theorem isFinitePresentation_X₂_of_shortExact_affine [IsAffine X]
