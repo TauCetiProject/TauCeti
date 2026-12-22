@@ -95,7 +95,8 @@ theorem eq_basis_repr_clebschGordanProjection_smul_of_forall_smul_eq
   set ℓ := LadderModule.lift hq hw he hf
   have hproj (j : Fin (min m m + 1)) : clebschGordanProjection hq j x =
       schurScalar ((clebschGordanProjection hq j).comp ℓ) • vec q _ _ 0 := by
-    rw [← apply_vec_eq_schurScalar_smul hq, LinearMap.comp_apply, lift_vec_zero]
+    rw [← apply_vec_eq_schurScalar_smul (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _), LinearMap.comp_apply, lift_vec_zero]
   conv_lhs => rw [← sum_clebschGordanInclusion_projection hq x]
   rw [Finset.sum_eq_single ⟨m, by simp⟩ (fun j _ hj => ?_) (by simp), hproj,
     LinearMap.map_smul_of_tower, clebschGordanInclusion_vec_zero]

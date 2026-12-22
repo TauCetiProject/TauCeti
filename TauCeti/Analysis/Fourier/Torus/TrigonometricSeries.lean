@@ -30,6 +30,9 @@ changes its `Lᵖ` seminorm by at most the sum of the norms of the changes
 frequencies of a trigonometric polynomial by a nonzero integer and translating them does not change
 its `Lᵖ` norm (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_zsmul_add_smul`).
 
+In one coordinate, finite Fourier sums have exactly the seminorm of the corresponding circle
+polynomial (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_unique`).
+
 These facts pass estimates for Fourier multipliers on trigonometric polynomials to absolutely
 convergent trigonometric series, such as the Fourier series of a smooth function, and between
 polynomials whose frequency sets differ by a dilation and a translation.
@@ -44,6 +47,27 @@ namespace TauCeti.UnitAddTorus
 
 variable {d : Type*} [Fintype d] {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
   {p : ℝ≥0∞}
+
+/-- On a torus with one coordinate, finite Fourier sums have the same seminorm as the
+corresponding circle polynomial, with Haar probability measure. Frequencies are reindexed
+by evaluation at the unique coordinate. -/
+theorem eLpNorm_sum_mFourier_smul_unique [Unique d]
+    (s : Finset (d → ℤ)) (c : (d → ℤ) → Z) :
+    eLpNorm (fun t : UnitAddTorus d ↦ ∑ n ∈ s, mFourier n t • c n) p volume =
+      eLpNorm (fun t : AddCircle (1 : ℝ) ↦
+        ∑ n ∈ s.map (Equiv.funUnique d ℤ).toEmbedding,
+          AddCircle.fourier n t • c ((Equiv.funUnique d ℤ).symm n))
+        p AddCircle.haarAddCircle := by
+  have hm : MeasurePreserving (fun t : UnitAddTorus d ↦ t default)
+      (Measure.pi fun _ : d ↦ AddCircle.haarAddCircle) AddCircle.haarAddCircle :=
+    measurePreserving_piUnique _
+  rw [volume_eq_pi_haarAddCircle]
+  simp only [Finset.sum_map, Equiv.coe_toEmbedding, Equiv.symm_apply_apply]
+  simpa only [Function.comp_def, mFourier, ContinuousMap.coe_mk, Fintype.prod_unique,
+    Equiv.funUnique_apply] using
+    eLpNorm_comp_measurePreserving (by fun_prop : AEStronglyMeasurable
+      (fun t : AddCircle (1 : ℝ) ↦ ∑ n ∈ s, AddCircle.fourier (n default) t • c n)
+      AddCircle.haarAddCircle) hm
 
 /-- An absolutely convergent trigonometric series is continuous on the torus. -/
 theorem continuous_tsum_mFourier_smul [CompleteSpace Z] {b : (d → ℤ) → Z}

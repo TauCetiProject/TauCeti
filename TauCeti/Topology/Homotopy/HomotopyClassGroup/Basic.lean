@@ -250,7 +250,7 @@ variable (G) in
 path component of `f q`. It is well defined because a homotopy moves `f q` along a path. -/
 def eval (q : X) : HomotopyClassGroup X G →* G ⧸ Subgroup.pathComponentOne G :=
   lift ((QuotientGroup.mk' _).comp
-    ((Pi.evalMonoidHom (fun _ ↦ G) q).comp (FunLike.coeMonoidHom C(X, G) X (fun _ ↦ G))))
+    ((Pi.evalMonoidHom (fun _ ↦ G) q).comp (FunLike.coeMonoidHom C(X, G))))
     fun _ ⟨F⟩ ↦ QuotientGroup.mk_eq_one_iff_joined_pathComponentOne.2 ⟨F.evalAt q⟩
 
 @[simp]

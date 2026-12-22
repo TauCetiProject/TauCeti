@@ -33,7 +33,7 @@ variable {σ : Type*}
 
 /-- The point `(α_j)_j` of `σ → ℝ` given by an exponent `α : σ →₀ ℕ`. -/
 noncomputable def exponentVector : (σ →₀ ℕ) →+ (σ → ℝ) :=
-  (FunLike.coeAddMonoidHom (σ →₀ ℝ) σ (fun _ ↦ ℝ)).comp
+  (FunLike.coeAddMonoidHom (σ →₀ ℝ)).comp
     (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℝ))
 
 @[simp]

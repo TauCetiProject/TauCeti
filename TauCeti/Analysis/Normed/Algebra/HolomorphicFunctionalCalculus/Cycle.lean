@@ -381,7 +381,7 @@ theorem circleIntegral_pow_succ_smul_resolvent_sq {R : ℝ} (hR : spectrum ℂ a
       (((n + 1 : ℂ) * z ^ n) • resolvent a z - z ^ (n + 1) • resolvent a z ^ 2)) = 0 :=
     circleIntegral.integral_eq_zero_of_hasDerivWithinAt' fun z hz ↦ by
       convert ((hasDerivAt_pow (n + 1) z).smul
-        (spectrum.hasDerivAt_resolvent_const_left (hS hz))).hasDerivWithinAt using 1
+        (hasDerivAt_resolvent_const_left (hS hz))).hasDerivWithinAt using 1
       simp only [Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, smul_neg]
       abel
   rw [circleIntegral.integral_sub (f := fun z ↦ ((n + 1 : ℂ) * z ^ n) • resolvent a z)
