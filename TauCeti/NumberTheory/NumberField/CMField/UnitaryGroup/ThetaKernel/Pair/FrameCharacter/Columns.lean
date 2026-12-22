@@ -63,7 +63,7 @@ namespace TauCeti
 
 open adelicUnitaryGroup FramedHermitianSpace GlobalNumberFields
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ] {t : ι → ℤˣ} {t' : κ → ℤˣ}
 
 /-- The **scaled right columns of `k⁻¹`**, for `k ∈ G(Sum.elim t t′)`: the right block of columns of
@@ -214,7 +214,7 @@ theorem WeilData.toAdeleMatrix_inv_inr_eq_away_of_forall_adelicHeisenbergDatum_e
       obtain ⟨Z, rfl⟩ := (adelicUncurry E (ι ⊕ κ) κ).surjective y
       exact h Z hy
   rw [map_add, map_add, adelicUncurry_scaledInvToCols₂, adelicUncurry_scaledInvToCols₂] at h₁ h₂
-  have two_cancel {R : Type} [CommRing R] [Algebra E R] {x y : R} (hxy : x + x = y + y) :
+  have two_cancel {R : Type _} [CommRing R] [Algebra E R] {x y : R} (hxy : x + x = y + y) :
       x = y := by
     have h2 : IsUnit (algebraMap E R 2) := (IsUnit.mk0 (2 : E) two_ne_zero).map _
     refine h2.mul_left_cancel ?_
