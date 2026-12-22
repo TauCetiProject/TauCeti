@@ -179,13 +179,20 @@ theorem semistable_iff :
     D.Semistable a b ↔ ∀ c, a < c → c ≤ b → D.slope a c ≤ D.slope a b :=
   Iff.rfl
 
+/-- If every `x ∈ (a, b]` has slope over `a` at most `μ`, then every `c ∈ [a, b]` has degree over
+`a` at most `μ` times its rank over `a`. -/
+theorem degree_sub_le_of_forall_slope_le {μ : 𝕜} (hμ : ∀ x, a < x → x ≤ b → D.slope a x ≤ μ)
+    (hac : a ≤ c) (hcb : c ≤ b) :
+    D.degree c - D.degree a ≤ μ * (D.rank c - D.rank a) := by
+  rcases hac.lt_or_eq with hac | rfl
+  · exact (D.slope_le_iff hac).1 (hμ c hac hcb)
+  · simp
+
 /-- In a semistable interval `[a, b]`, every `c ∈ [a, b]` has degree over `a` at most the slope of
 `[a, b]` times its rank over `a`. -/
 theorem Semistable.degree_sub_le {D : RankDegree L 𝕜} (h : D.Semistable a b) (hac : a ≤ c)
-    (hcb : c ≤ b) : D.degree c - D.degree a ≤ D.slope a b * (D.rank c - D.rank a) := by
-  rcases hac.lt_or_eq with hac | rfl
-  · exact (D.slope_le_iff hac).1 (h c hac hcb)
-  · simp
+    (hcb : c ≤ b) : D.degree c - D.degree a ≤ D.slope a b * (D.rank c - D.rank a) :=
+  D.degree_sub_le_of_forall_slope_le h hac hcb
 
 /-! ### Maximal destabilizing elements -/
 
@@ -245,10 +252,8 @@ theorem slope_sup_eq (hac : a < c) (hcb : c ≤ b) (hae : a < e) (heb : e ≤ b)
     D.slope a (c ⊔ e) = D.slope a c := by
   set μ := D.slope a c
   have hace : a < c ⊔ e := hac.trans_le le_sup_left
-  have hinf : D.degree (c ⊓ e) - D.degree a ≤ μ * (D.rank (c ⊓ e) - D.rank a) := by
-    rcases (le_inf hac.le hae.le).lt_or_eq with hlt | heq
-    · exact (D.slope_le_iff hlt).1 (hmax _ hlt (inf_le_left.trans hcb))
-    · simp [← heq]
+  have hinf := D.degree_sub_le_of_forall_slope_le hmax (le_inf hac.le hae.le)
+    (inf_le_left.trans hcb)
   have hc := D.degree_sub_degree_eq_slope_mul hac.le
   have he' := D.degree_sub_degree_eq_slope_mul hae.le
   rw [he] at he'
@@ -260,11 +265,8 @@ theorem slope_sup_eq (hac : a < c) (hcb : c ≤ b) (hae : a < e) (heb : e ≤ b)
 
 /-! ### Existence of the maximal destabilizing element -/
 
-/-- The slope over `a` attains its maximum on `(a, b]`. This needs no bound on the degree. Let `y`
-be an element of `(a, b]` of greatest rank among those whose slope over `a` is larger than the slope
-of `[a, b]`. If `e` is another such element, then supermodularity shows that the slope of `y ⊓ e` is
-at least the slope of `e`. So the maximum on `(a, y]`, which exists by induction on the rank, is the
-maximum on `(a, b]`. -/
+/-- The slope over `a` attains its maximum on `(a, b]`: some `c ∈ (a, b]` has slope over `a` at
+least that of every `e ∈ (a, b]`. No bound on the degree is needed; supermodularity suffices. -/
 theorem exists_slope_max (hab : a < b) :
     ∃ c, a < c ∧ c ≤ b ∧ ∀ e, a < e → e ≤ b → D.slope a e ≤ D.slope a c := by
   classical
@@ -277,7 +279,8 @@ theorem exists_slope_max (hab : a < b) :
     rw [semistable_iff] at hs
     push Not at hs
     obtain ⟨y₀, hay₀, hy₀b, hμ₀⟩ := hs
-    -- Among the elements of slope larger than `μ`, take one of greatest rank.
+    -- Among the elements of slope larger than `μ`, take one `y` of greatest rank. The maximum on
+    -- `(a, y]`, which exists by induction on the rank, is the maximum on `(a, b]`.
     let P : ℕ → Prop := fun n ↦ ∃ y, a < y ∧ y ≤ b ∧ μ < D.slope a y ∧ D.rank y = n
     have hP₀ : P (D.rank y₀) := ⟨y₀, hay₀, hy₀b, hμ₀, rfl⟩
     obtain ⟨y, hay, hyb, hμ, hry⟩ := Nat.findGreatest_spec (D.rank_le_rank hy₀b) hP₀
@@ -294,10 +297,9 @@ theorem exists_slope_max (hab : a < b) :
         (D.rank_le_rank (sup_le hyb heb)) ⟨y ⊔ e, hay.trans_le le_sup_left, sup_le hyb heb, h, rfl⟩
       have hey : e ≤ y := le_sup_right.trans (D.eq_of_le_of_rank_le le_sup_left hrk).ge
       exact (hc e hae hey).not_gt hlt
-    have hinf : D.degree (y ⊓ e) - D.degree a ≤ σ * (D.rank (y ⊓ e) - D.rank a) := by
-      rcases (le_inf hay.le hae.le).lt_or_eq with h | h
-      · exact (D.slope_le_iff h).1 (hc _ h inf_le_left)
-      · simp [← h]
+    -- Then supermodularity shows that the slope of `y ⊓ e` is at least the slope of `e`,
+    -- although the maximum `σ` on `(a, y]` is smaller than the slope of `e`.
+    have hinf := D.degree_sub_le_of_forall_slope_le hc (le_inf hay.le hae.le) inf_le_left
     have h1 := (D.slope_le_iff (hay.trans_le le_sup_left)).1 hsup
     have h2 := lt_of_not_ge fun h ↦ hμ.not_ge ((D.slope_le_iff hay).2 h)
     have h3 := lt_of_not_ge fun h ↦ hlt.not_ge ((D.slope_le_iff hae).2 h)
