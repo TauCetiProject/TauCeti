@@ -378,25 +378,26 @@ public theorem charpoly_exteriorSystemMatrix_of_intertwines_upperTriangular [Fie
 
 /-- Companion matrix of a monic order-`s` covariant equation.  Rows below the last shift a jet
 index up by one; the last row contains `-b_l`. -/
-@[expose] public def covariantJetMatrix [CommRing R] (b : Fin s → R) : Matrix (Fin s) (Fin s) R :=
+@[expose] public def covariantCompanionMatrix [CommRing R] (b : Fin s → R) :
+    Matrix (Fin s) (Fin s) R :=
   fun j l ↦
     if h : j.val + 1 < s then
       if l = ⟨j.val + 1, h⟩ then 1 else 0
     else -b l
 
-theorem covariantJetMatrix_of_not_last [CommRing R] (b : Fin s → R) (j l : Fin s)
+theorem covariantCompanionMatrix_of_not_last [CommRing R] (b : Fin s → R) (j l : Fin s)
     (h : j.val + 1 < s) :
-    covariantJetMatrix b j l = if l = ⟨j.val + 1, h⟩ then 1 else 0 := by
-  simp [covariantJetMatrix, h]
+    covariantCompanionMatrix b j l = if l = ⟨j.val + 1, h⟩ then 1 else 0 := by
+  simp [covariantCompanionMatrix, h]
 
-theorem covariantJetMatrix_last [CommRing R] (b : Fin (s + 1) → R) (l : Fin (s + 1)) :
-    covariantJetMatrix b (Fin.last s) l = -b l := by
-  simp [covariantJetMatrix]
+theorem covariantCompanionMatrix_last [CommRing R] (b : Fin (s + 1) → R) (l : Fin (s + 1)) :
+    covariantCompanionMatrix b (Fin.last s) l = -b l := by
+  simp [covariantCompanionMatrix]
 
 /-- Full native exterior coefficient matrix of the monic covariant jet system. -/
 @[expose] public def exteriorCovariantJetMatrix [CommRing R] (b : Fin s → R) (r : ℕ) :
     Matrix (ExteriorIndex s r) (ExteriorIndex s r) R :=
-  exteriorSystemMatrix (covariantJetMatrix b)
+  exteriorSystemMatrix (covariantCompanionMatrix b)
 
 @[simp]
 theorem exteriorCovariantJetMatrix_zero [CommRing R] (b : Fin s → R) :
@@ -431,7 +432,7 @@ public theorem exteriorEntryWeight_of_replacement (k : ℤ) (I J : ExteriorIndex
 zero for a jet shift and `2 (s-l)` for a last-row MLDE coefficient. -/
 public theorem exteriorEntryWeight_covariantTerm (k : ℤ) (b : Fin s → R)
     [CommRing R] (I J : ExteriorIndex s r) (j l : Fin s)
-    (hterm : exteriorReplacementTerm (covariantJetMatrix b) I J j l ≠ 0) :
+    (hterm : exteriorReplacementTerm (covariantCompanionMatrix b) I J j l ≠ 0) :
     if _h : j.val + 1 < s then exteriorEntryWeight k I J = 0
     else exteriorEntryWeight k I J = 2 * ((s : ℤ) - l.val) := by
   simp only [exteriorReplacementTerm] at hterm
@@ -439,12 +440,12 @@ public theorem exteriorEntryWeight_covariantTerm (k : ℤ) (b : Fin s → R)
   · obtain ⟨hj, hl, hJ⟩ := hreplace
     have hweight := exteriorEntryWeight_of_replacement k I J j l hj hl hJ
     split <;> rename_i hshift
-    · have hal : covariantJetMatrix b j l ≠ 0 := by
+    · have hal : covariantCompanionMatrix b j l ≠ 0 := by
         intro hal
         simp [hal] at hterm
       have _hlsucc : l = ⟨j.val + 1, hshift⟩ := by
         by_contra hne
-        simp [covariantJetMatrix, hshift, hne] at hal
+        simp [covariantCompanionMatrix, hshift, hne] at hal
       subst l
       simpa using hweight
     · rw [hweight]
@@ -806,7 +807,7 @@ public theorem exteriorCoordinateWeight_three12 (k : ℤ) :
 public theorem exteriorCovariantJetMatrix_three01_three02 [CommRing R] (b : Fin 3 → R) :
     exteriorCovariantJetMatrix b 2 exteriorIndexThree01 exteriorIndexThree02 = 1 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
-    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantJetMatrix,
+    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
     exteriorIndexThree01, exteriorIndexThree02, Fin.sum_univ_succ]
 
 /-- The `02` row has `01` coefficient `-b₁`. -/
@@ -814,7 +815,7 @@ public theorem exteriorCovariantJetMatrix_three01_three02 [CommRing R] (b : Fin 
 public theorem exteriorCovariantJetMatrix_three02_three01 [CommRing R] (b : Fin 3 → R) :
     exteriorCovariantJetMatrix b 2 exteriorIndexThree02 exteriorIndexThree01 = -b 1 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
-    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantJetMatrix,
+    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
     exteriorIndexThree01, exteriorIndexThree02, Fin.sum_univ_succ]
 
 /-- The `02` row has diagonal coefficient `-b₂`. -/
@@ -822,7 +823,7 @@ public theorem exteriorCovariantJetMatrix_three02_three01 [CommRing R] (b : Fin 
 public theorem exteriorCovariantJetMatrix_three02_three02 [CommRing R] (b : Fin 3 → R) :
     exteriorCovariantJetMatrix b 2 exteriorIndexThree02 exteriorIndexThree02 = -b 2 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
-    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantJetMatrix,
+    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
     exteriorIndexThree02, Fin.sum_univ_succ]
 
 /-- The `02` row advances to the `12` coordinate with coefficient one. -/
@@ -830,7 +831,7 @@ public theorem exteriorCovariantJetMatrix_three02_three02 [CommRing R] (b : Fin 
 public theorem exteriorCovariantJetMatrix_three02_three12 [CommRing R] (b : Fin 3 → R) :
     exteriorCovariantJetMatrix b 2 exteriorIndexThree02 exteriorIndexThree12 = 1 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
-    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantJetMatrix,
+    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
     exteriorIndexThree02, exteriorIndexThree12, Fin.sum_univ_succ]
 
 /-- The `12` row has `01` coefficient `b₀`. -/
@@ -838,7 +839,7 @@ public theorem exteriorCovariantJetMatrix_three02_three12 [CommRing R] (b : Fin 
 public theorem exteriorCovariantJetMatrix_three12_three01 [CommRing R] (b : Fin 3 → R) :
     exteriorCovariantJetMatrix b 2 exteriorIndexThree12 exteriorIndexThree01 = b 0 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
-    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantJetMatrix,
+    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
     exteriorIndexThree01, exteriorIndexThree12, Fin.sum_univ_succ]
 
 /-- The `12` row has diagonal coefficient `-b₂`. -/
@@ -846,7 +847,7 @@ public theorem exteriorCovariantJetMatrix_three12_three01 [CommRing R] (b : Fin 
 public theorem exteriorCovariantJetMatrix_three12_three12 [CommRing R] (b : Fin 3 → R) :
     exteriorCovariantJetMatrix b 2 exteriorIndexThree12 exteriorIndexThree12 = -b 2 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
-    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantJetMatrix,
+    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
     exteriorIndexThree12, Fin.sum_univ_succ]
 
 /-- In top exterior degree the rank-three companion system is the scalar trace equation. -/
@@ -855,7 +856,7 @@ public theorem exteriorCovariantJetMatrix_three_top [CommRing R] (b : Fin 3 → 
     (I J : ExteriorIndex 3 3) : exteriorCovariantJetMatrix b 3 I J = -b 2 := by
   rw [I.eq_full, J.eq_full]
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
-    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantJetMatrix,
+    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
     ExteriorIndex.full, Fin.sum_univ_succ]
 
 /-- The `01` exterior indicial exponent is `α₀+α₁`. -/

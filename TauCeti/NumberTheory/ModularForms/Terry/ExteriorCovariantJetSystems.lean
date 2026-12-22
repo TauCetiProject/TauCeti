@@ -285,13 +285,13 @@ public theorem IsMonicSerreMLDESolution.serreJetVector_equation
     {k : ℤ} {b : Fin (s + 1) → UpperHalfPlaneMDiff} {y : UpperHalfPlaneMDiff}
     (hy : IsMonicSerreMLDESolution k b y) (j : Fin (s + 1)) :
     serreDerivativeMDiff (k + 2 * (j.val : ℤ) : ℤ) (serreJetVector k y j) =
-      ∑ l, covariantJetMatrix b j l * serreJetVector k y l := by
+      ∑ l, covariantCompanionMatrix b j l * serreJetVector k y l := by
   by_cases hj : j.val + 1 < s + 1
-  · simp [serreJetVector, covariantJetMatrix, hj, serreJet_succ]
+  · simp [serreJetVector, covariantCompanionMatrix, hj, serreJet_succ]
   · have hjval : j.val = s := by omega
     have _hjlast : j = Fin.last s := Fin.ext (by simpa using hjval)
     subst j
-    simpa [serreJetVector, covariantJetMatrix] using hy.equation
+    simpa [serreJetVector, covariantCompanionMatrix] using hy.equation
 
 /-- A solution minor formed directly in an arbitrary differential ring. -/
 public def solutionMinorRing [CommRing S] (v : Fin s → Fin r → S)
@@ -370,7 +370,7 @@ normalized derivative. -/
 /-- The normalized-derivative companion matrix of the actual Serre jet. -/
 public noncomputable def normalizedSerreJetMatrix (k : ℤ)
     (b : Fin s → UpperHalfPlaneMDiff) : Matrix (Fin s) (Fin s) UpperHalfPlaneMDiff :=
-  covariantJetMatrix b + diagonal (serreWeightCorrection k)
+  covariantCompanionMatrix b + diagonal (serreWeightCorrection k)
 
 /-- Conversion between normalized and Serre derivatives inside the holomorphic function ring. -/
 public theorem normalizedDerivMDiff_eq_serreDerivativeMDiff
