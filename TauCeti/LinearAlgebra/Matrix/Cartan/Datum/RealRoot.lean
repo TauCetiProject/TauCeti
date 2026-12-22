@@ -29,6 +29,8 @@ lattice `X` of the datum.
 
 * `TauCeti.CartanDatum.mem_closure_or_neg_mem_closure_of_mem_realRoots`: a real root is positive or
   negative.
+* `TauCeti.CartanDatum.root_mem_inversionSet_iff`: `αᵢ` is an inversion of `w` exactly when `i` is a
+  right descent of `w`.
 
 ## References
 
@@ -105,6 +107,14 @@ theorem mem_closure_or_neg_mem_closure_of_mem_realRoots {β : X} (hβ : β ∈ D
   obtain ⟨w, i, rfl⟩ := hβ
   rw [weightAction_root_mem_closure_iff, neg_weightAction_root_mem_closure_iff]
   exact (em _).symm
+
+/-- A simple root `αᵢ` is an inversion of `w` exactly when `i` is a right descent of `w`. -/
+@[simp]
+theorem root_mem_inversionSet_iff {w : D.weylGroup} {i : ι} :
+    D.root i ∈ D.inversionSet w ↔ D.weylCoxeterSystem.IsRightDescent w i := by
+  rw [mem_inversionSet_iff, D.neg_weightAction_root_mem_closure_iff]
+  exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨D.root_mem_realRoots i,
+    AddSubmonoid.subset_closure (mem_range_self i), h⟩⟩
 
 /-- The identity has no inversions. -/
 @[simp]
