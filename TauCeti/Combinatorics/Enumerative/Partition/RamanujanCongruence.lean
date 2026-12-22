@@ -18,6 +18,9 @@ For every `n`, the number of partitions satisfies `p(5n + 4) ≡ 0 (mod 5)` and
 
 * `TauCeti.five_dvd_card_partition_five_mul_add_four`: `5 ∣ p(5n + 4)`.
 * `TauCeti.seven_dvd_card_partition_seven_mul_add_five`: `7 ∣ p(7n + 5)`.
+* `TauCeti.five_dvd_two_mul_add_one_of_triangle_add_pentagonal_eq`,
+  `TauCeti.seven_dvd_two_mul_add_one_of_triangle_add_triangle_eq`: the residue computations
+  behind both congruences, which also drive the vanishing crank dissections.
 
 ## Proof
 
@@ -58,30 +61,38 @@ private theorem natCast_add_eq_of_add_eq_mul_add {ℓ i j n r : ℕ} (hn : i + j
   push_cast at this
   rwa [ZMod.natCast_self, zero_mul, zero_add] at this
 
-/-- Modulo `5`, a triangular number `m (m + 1) / 2` plus a pentagonal number is `≡ 4` only when
-`2 m + 1 ≡ 0`. -/
-private theorem two_mul_add_one_eq_zero_five {m i j n : ℕ} {k : ℤ} (hi : m * (m + 1) / 2 = i)
-    (hj : pentagonal k = j) (hn : i + j = 5 * n + 4) : (2 * m + 1 : ZMod 5) = 0 := by
+/-- A triangular number `m (m + 1) / 2` plus a pentagonal number is `≡ 4 (mod 5)` only when
+`5 ∣ 2 m + 1`, since then `3 (2 m + 1) ^ 2 + (6 k - 1) ^ 2 ≡ 0 (mod 5)` and `-3` is not a square
+modulo `5`. -/
+theorem five_dvd_two_mul_add_one_of_triangle_add_pentagonal_eq {m n : ℕ} {k : ℤ}
+    (h : m * (m + 1) / 2 + pentagonal k = 5 * n + 4) : 5 ∣ 2 * m + 1 := by
+  generalize hi : m * (m + 1) / 2 = i at h
+  generalize hj : pentagonal k = j at h
   have h1 : (2 * i : ℤ) = m * (m + 1) := by
     exact_mod_cast hi ▸ Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self m)
   have h2 : (2 * j : ℤ) = k * (3 * k - 1) := hj ▸ two_mul_natCast_pentagonal k
   have key : ∀ a b c d : ZMod 5, 2 * c = a * (a + 1) → 2 * d = b * (3 * b - 1) → c + d = 4 →
       2 * a + 1 = 0 := by decide
-  refine key m k i j (by exact_mod_cast congrArg (Int.cast : ℤ → ZMod 5) h1)
-    (by simpa using congrArg (Int.cast : ℤ → ZMod 5) h2) ?_
-  simpa using natCast_add_eq_of_add_eq_mul_add hn
+  rw [← ZMod.natCast_eq_zero_iff]
+  exact_mod_cast key m k i j (by exact_mod_cast congrArg (Int.cast : ℤ → ZMod 5) h1)
+    (by simpa using congrArg (Int.cast : ℤ → ZMod 5) h2)
+    (by simpa using natCast_add_eq_of_add_eq_mul_add h)
 
-/-- Modulo `7`, two triangular numbers `a (a + 1) / 2` and `b (b + 1) / 2` sum to `≡ 5` only when
-`2 a + 1 ≡ 0`. -/
-private theorem two_mul_add_one_eq_zero_seven {a b i j n : ℕ} (hi : a * (a + 1) / 2 = i)
-    (hj : b * (b + 1) / 2 = j) (hn : i + j = 7 * n + 5) : (2 * a + 1 : ZMod 7) = 0 := by
+/-- Two triangular numbers `a (a + 1) / 2` and `b (b + 1) / 2` sum to `≡ 5 (mod 7)` only when
+`7 ∣ 2 a + 1`, since then `(2 a + 1) ^ 2 + (2 b + 1) ^ 2 ≡ 0 (mod 7)` and `-1` is not a square
+modulo `7`. -/
+theorem seven_dvd_two_mul_add_one_of_triangle_add_triangle_eq {a b n : ℕ}
+    (h : a * (a + 1) / 2 + b * (b + 1) / 2 = 7 * n + 5) : 7 ∣ 2 * a + 1 := by
+  generalize hi : a * (a + 1) / 2 = i at h
+  generalize hj : b * (b + 1) / 2 = j at h
   have key : ∀ x y c d : ZMod 7, 2 * c = x * (x + 1) → 2 * d = y * (y + 1) → c + d = 5 →
       2 * x + 1 = 0 := by decide
   have h1 := hi ▸ Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self a)
   have h2 := hj ▸ Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self b)
-  refine key a b i j (by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod 7) h1)
-    (by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod 7) h2) ?_
-  simpa using natCast_add_eq_of_add_eq_mul_add hn
+  rw [← ZMod.natCast_eq_zero_iff]
+  exact_mod_cast key a b i j (by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod 7) h1)
+    (by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod 7) h2)
+    (by simpa using natCast_add_eq_of_add_eq_mul_add h)
 
 /-- **Ramanujan's congruence modulo `5`**: `p(5n + 4) ≡ 0 (mod 5)`. -/
 theorem five_dvd_card_partition_five_mul_add_four (n : ℕ) :
@@ -95,7 +106,9 @@ theorem five_dvd_card_partition_five_mul_add_four (n : ℕ) :
   refine cartier_mul_eq_zero_of_forall fun i j n hij hi hj ↦ ?_
   obtain ⟨m, hm, hm0⟩ := exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero hi
   obtain ⟨k, hk⟩ := not_not.1 <| (not_congr (coeff_pentagonalSeries_eq_zero_iff (ZMod 5))).1 hj
-  exact hm0 (two_mul_add_one_eq_zero_five hm hk hij)
+  refine hm0 ?_
+  exact_mod_cast (ZMod.natCast_eq_zero_iff _ 5).2
+    (five_dvd_two_mul_add_one_of_triangle_add_pentagonal_eq (hm ▸ hk ▸ hij))
 
 /-- **Ramanujan's congruence modulo `7`**: `p(7n + 5) ≡ 0 (mod 7)`. -/
 theorem seven_dvd_card_partition_seven_mul_add_five (n : ℕ) :
@@ -109,6 +122,8 @@ theorem seven_dvd_card_partition_seven_mul_add_five (n : ℕ) :
   refine cartier_mul_eq_zero_of_forall fun i j n hij hi hj ↦ ?_
   obtain ⟨a, ha, ha0⟩ := exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero hi
   obtain ⟨b, hb, -⟩ := exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero hj
-  exact ha0 (two_mul_add_one_eq_zero_seven ha hb hij)
+  refine ha0 ?_
+  exact_mod_cast (ZMod.natCast_eq_zero_iff _ 7).2
+    (seven_dvd_two_mul_add_one_of_triangle_add_triangle_eq (ha ▸ hb ▸ hij))
 
 end TauCeti
