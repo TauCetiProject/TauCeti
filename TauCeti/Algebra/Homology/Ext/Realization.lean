@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Ext.Presentation
+public import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Efface
 import TauCeti.CategoryTheory.Exact.Abelian
 
@@ -50,7 +50,7 @@ theorem _root_.CategoryTheory.Abelian.Ext.exists_extClass_eq {X Y : C} (α : Ext
   obtain ⟨Z, f, _, hf⟩ := Ext.exists_mono_comp_mk₀_eq_zero α
   have hS := cokernelSequence_shortExact f
   obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₁ X hS α hf (zero_add 1)
-  obtain ⟨a, rfl⟩ := Ext.homEquiv₀.symm.surjective x
+  obtain ⟨a, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
   let sq := IsPullback.of_hasPullback (ShortComplex.cokernelSequence f).g a
   have hT := shortExact_baseChange hS sq
   refine ⟨_, _, _, _, hT, ?_⟩

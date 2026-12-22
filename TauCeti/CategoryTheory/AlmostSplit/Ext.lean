@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Sequence
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
+import TauCeti.Algebra.Homology.Ext.Presentation
 import TauCeti.CategoryTheory.AlmostSplit.Minimal
 import TauCeti.CategoryTheory.Exact.YonedaExt.AlmostSplit
 

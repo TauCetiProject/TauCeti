@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Syzygy
 import TauCeti.Algebra.Category.GradedModuleCat.Free
 import TauCeti.Algebra.Homology.Ext.Realization
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Lifting first-letter maps for the second Yoneda boundary
