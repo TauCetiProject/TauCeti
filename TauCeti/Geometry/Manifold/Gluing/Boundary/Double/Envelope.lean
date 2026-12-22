@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double.Basic
 import TauCeti.Geometry.Manifold.Boundary.Collar.Existence
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.RegularDomain
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
-import TauCeti.Geometry.Manifold.Boundary.Interior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 
@@ -19,9 +18,11 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 Every compact subset `K` of a Hausdorff, σ-compact smooth manifold `N` without boundary, of
 dimension `n + 1`, lies in the source of a smooth partial diffeomorphism from `N` onto an open
 subset of a compact Hausdorff smooth manifold without boundary
-(`IsCompact.exists_partialDiffeomorph_compactSpace`). Statements about maps into a compact target,
-such as the transversality homotopy theorem, thereby transfer to maps into `N` whose image has
-compact closure.
+(`IsCompact.exists_partialDiffeomorph_compactSpace`). Statements about maps into a compact target
+transfer to maps into `N` with relatively compact image when they keep control of the images:
+the transversality homotopy theorem, for instance, allows the homotopy to stay in a prescribed
+neighborhood of the original map, so its tracks remain in the target of the partial
+diffeomorphism.
 
 ## Main results
 

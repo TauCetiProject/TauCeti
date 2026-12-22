@@ -125,14 +125,7 @@ variable [IsEmpty M] [IsEmpty N]
 variable (I J M N n) in
 /-- The partial diffeomorphism between two empty manifolds, defined everywhere. -/
 def ofIsEmpty : PartialDiffeomorph I J M N n where
-  toFun := isEmptyElim
-  invFun := isEmptyElim
-  source := Set.univ
-  target := Set.univ
-  map_source' x := isEmptyElim x
-  map_target' y := isEmptyElim y
-  left_inv' x := isEmptyElim x
-  right_inv' y := isEmptyElim y
+  toPartialEquiv := (Equiv.equivOfIsEmpty M N).toPartialEquiv
   open_source := isOpen_univ
   open_target := isOpen_univ
   contMDiffOn_toFun x := isEmptyElim x
