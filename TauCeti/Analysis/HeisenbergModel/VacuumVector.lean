@@ -29,6 +29,7 @@ that carries a vacuum is invariant under negation
 (`TauCeti.HeisenbergDatum.IsVacuum.isNegInvariant`); for such `μ` the vacuum vectors are exactly
 the unit vectors fixed by `P`, and, if every bounded operator commuting with all `ϱ y` is a
 scalar, any two vectors fixed by `P` are linearly dependent.
+In that case two vacuum vectors differ by a factor of modulus one.
 
 ## Main results
 
@@ -51,6 +52,9 @@ scalar, any two vectors fixed by `P` are linearly dependent.
 * `TauCeti.HeisenbergDatum.Representation.exists_eq_smul_of_integrated_vacuum`: for `μ` invariant
   under translations, if the commutant of `ϱ` consists of scalars, every vector
   fixed by `P` is a multiple of any nonzero one.
+* `TauCeti.HeisenbergDatum.Representation.exists_norm_eq_one_and_eq_smul_of_inner_apply`: for
+  `μ` invariant under translations, if the commutant of `ϱ` consists of scalars, two vacuum vectors
+  differ by a factor of modulus one.
 
 ## References
 
@@ -218,6 +222,24 @@ theorem exists_eq_smul_of_integrated_vacuum
     rw [ϱ.inner_apply_eq_mul_inner hη hξ',
       Submodule.mem_orthogonal_singleton_iff_inner_left.1 hηξ', mul_zero]
   exact Submodule.inner_right_of_mem_orthogonal hηK hηperp
+
+variable (μ) in
+include μ in
+/-- **Uniqueness of the vacuum vector**: for a measure `μ` invariant under translations that
+carries the vacuum `e`, if every bounded operator that commutes with all `ϱ y` is a scalar, then two
+vacuum vectors `ξ`, `ξ'` (`⟪ξ, ϱ y ξ⟫ = e y` and `⟪ξ', ϱ y ξ'⟫ = e y` for every `y`) satisfy
+`ξ = c • ξ'` for some `c` of modulus one. -/
+theorem exists_norm_eq_one_and_eq_smul_of_inner_apply
+    (hϱ : ∀ A : H →L[ℂ] H, (∀ y, Commute A (ϱ y)) → ∃ c : ℂ, A = c • 1) {ξ' : H}
+    (hξ : ∀ y, ⟪ξ, ϱ y ξ⟫_ℂ = e y) (hξ' : ∀ y, ⟪ξ', ϱ y ξ'⟫_ℂ = e y) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ξ = c • ξ' := by
+  -- Both are fixed by `P`, so `ξ = c • ξ'`; both are unit vectors, so `‖c‖ = 1`.
+  have h1 := ϱ.norm_eq_one_of_inner_apply μ hξ'
+  obtain ⟨c, hc⟩ := ϱ.exists_eq_smul_of_integrated_vacuum hϱ
+    (ϱ.integrated_vacuum_apply_of_inner_apply (μ := μ) hξ)
+    (ϱ.integrated_vacuum_apply_of_inner_apply (μ := μ) hξ') (ne_zero_of_norm_ne_zero (by simp [h1]))
+  refine ⟨c, ?_, hc⟩
+  simpa [hc, norm_smul, h1] using ϱ.norm_eq_one_of_inner_apply μ hξ
 
 end Hilbert
 

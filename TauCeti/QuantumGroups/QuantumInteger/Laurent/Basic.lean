@@ -210,15 +210,20 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
   exact T_sub_T_ne_zero (R := ℤ) (by omega)
     (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
 
+/-- The image `v = laurentParameter K` of the variable, as a unit of `K`. -/
+noncomputable def laurentParameterUnit : Kˣ :=
+  Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
+
+@[simp] theorem val_laurentParameterUnit : (laurentParameterUnit K : K) = laurentParameter K :=
+  (rfl)
+
 variable {K}
 
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
 theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
-    algebraMap ℤ[T;T⁻¹] K p =
-      laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) p :=
-  DFunLike.congr_fun (laurentEval_unique (Units.mk0 (laurentParameter K)
-    (laurentParameter_ne_zero K)) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
-    (laurentParameter_def K).symm) p
+    algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
+  DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
+    (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
