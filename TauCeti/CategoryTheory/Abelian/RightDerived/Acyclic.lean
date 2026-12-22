@@ -140,6 +140,37 @@ theorem rightDerivedObjIsoOfAcyclicResolution_hom_naturality
         (F.mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ q).map φ :=
   F.rightDerivedObjIsoOfResolution_hom_naturality _ _ _ _ ι hK κ hL f φ hφ q
 
+/-- A left exact additive functor sends an injective resolution of an acyclic object to a
+resolution of its image. -/
+theorem quasiIso_mapResolutionι_of_rightAcyclic (F : C ⥤ D) [F.Additive]
+    [PreservesFiniteLimits F] {A : C} (I : InjectiveResolution A) (hA : F.rightAcyclic A) :
+    QuasiIso (F.mapResolutionι I) :=
+  ⟨fun n ↦ by
+    rw [Functor.mapResolutionι_def]
+    cases n with
+    | zero =>
+      exact (CochainComplex.quasiIsoAt_zero_singleMap_comp_iff_exact_and_mono F I.ι).2
+        ⟨I.exact₀.map_of_mono_of_preservesKernel F inferInstance inferInstance, inferInstance⟩
+    | succ n =>
+      exact (quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _)).2
+        (I.exactAt_map_of_rightAcyclic F hA n)⟩
+
+/-- Let `F` and `G` be left exact, and suppose that `F` sends injective objects to `G`-acyclic
+objects. If `A` is acyclic for `F`, then the right derived functors of `F ⋙ G` at `A` are those of
+`G` at `F.obj A`. -/
+def rightDerivedCompObjIsoOfRightAcyclic {E : Type*} [Category* E] [Abelian E]
+    [EnoughInjectives D] (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] (G : D ⥤ E)
+    [G.Additive] [PreservesFiniteLimits G] (hFG : ∀ I : C, Injective I → G.rightAcyclic (F.obj I))
+    {A : C} (hA : F.rightAcyclic A) (n : ℕ) :
+    ((F ⋙ G).rightDerived n).obj A ≅ (G.rightDerived n).obj (F.obj A) :=
+  let I := injectiveResolution A
+  haveI := F.quasiIso_mapResolutionι_of_rightAcyclic I hA
+  I.isoRightDerivedObj (F ⋙ G) n ≪≫
+    (HomologicalComplex.homologyMapIso ((Functor.mapHomologicalComplexCompIso
+      (Iso.refl (F ⋙ G)) (.up ℕ)).app I.cocomplex) n).symm ≪≫
+    (G.rightDerivedObjIsoOfAcyclicResolution (F.mapResolutionι I)
+      (fun m ↦ hFG _ (I.injective m)) n).symm
+
 /-- A left exact additive functor preserving injective objects sends an injective resolution
 of an acyclic object to an injective resolution. The complex is `F` applied to the given
 resolution, as in `Functor.mapInjectiveResolution`. -/
@@ -149,15 +180,7 @@ def mapInjectiveResolutionOfRightAcyclic (F : C ⥤ D) [F.Additive]
   cocomplex := (F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex
   injective n := F.injective_obj_of_injective (I.injective n)
   ι := F.mapResolutionι I
-  quasiIso := ⟨fun n ↦ by
-    rw [Functor.mapResolutionι_def]
-    cases n with
-    | zero =>
-      exact (CochainComplex.quasiIsoAt_zero_singleMap_comp_iff_exact_and_mono F I.ι).2
-        ⟨I.exact₀.map_of_mono_of_preservesKernel F inferInstance inferInstance, inferInstance⟩
-    | succ n =>
-      exact (quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _)).2
-        (I.exactAt_map_of_rightAcyclic F hA n)⟩
+  quasiIso := F.quasiIso_mapResolutionι_of_rightAcyclic I hA
 
 /-- The cochain complex of the acyclic image resolution is the mapped cochain complex. -/
 @[simp]
