@@ -15,11 +15,10 @@ import Mathlib.Tactic.Positivity
   `μ = λ = 1`, every line `y = c x` with `|c| ≤ γ` and `|c| ≤ 1` gives an invariant family of graphs
   (`TauCeti.Examples.isInvariantFamily_id`), so the family is not unique
   (`TauCeti.Examples.not_existsUnique_invariantGraphs_id`).
-* **Invertibility is not needed.** The map `(x, y) ↦ (2 x, 0)` of `ℝ × ℝ` is a perturbed split map
-  with `μ = 2`, `λ = 1 / 2` and `δ = 0`, although it maps every vertical line to a point
-  (`TauCeti.Examples.isPerturbedSplit_two_mul_zero`). The graphs of the zero maps,
-  which lie on the first axis, form an invariant family
-  (`TauCeti.Examples.isInvariantFamily_two_mul_zero`).
+* **Injectivity of the maps is not needed.** The map `(x, y) ↦ (2 x, 0)` of `ℝ × ℝ` is a perturbed
+  split map with `μ = 2`, `λ = 1 / 2` and `δ = 0`, although it maps every vertical line to a point
+  (`TauCeti.Examples.isPerturbedSplit_two_mul_zero`). The graphs of the zero maps, which lie on the
+  first axis, form an invariant family (`TauCeti.Examples.isInvariantFamily_two_mul_zero`).
 -/
 
 public section
@@ -63,22 +62,22 @@ theorem not_existsUnique_invariantGraphs_id {γ : ℝ≥0} (hγ : 0 < γ) {r : �
 /-- The non-injective map `(x, y) ↦ (2 x, 0)` satisfies the hypotheses of the Hadamard–Perron
 theorem with `μ = 2`, `λ = 1 / 2` and no perturbation. -/
 theorem isPerturbedSplit_two_mul_zero (r : ℝ) :
-    IsPerturbedSplit (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero))
-      (0 : ℝ →L[ℝ] ℝ) 2 (1 / 2) 0 r fun z : ℝ × ℝ ↦ (2 * z.1, 0) where
+    IsPerturbedSplit ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (0 : ℝ →L[ℝ] ℝ) 2 (1 / 2) 0 r
+      fun z : ℝ × ℝ ↦ (2 * z.1, 0) where
   map_zero := by simp
-  le_norm_apply u := by simp [Units.smul_def]
+  le_norm_apply u := by simp
   opNorm_le := by simp
-  norm_fst_sub_le z _ z' _ := by simp [Units.smul_def]
+  norm_fst_sub_le z _ z' _ := by simp
   norm_snd_sub_le z _ z' _ := by simp
 
 /-- The graphs of the zero maps are invariant under the non-injective map
 `(x, y) ↦ (2 x, 0)`. -/
 theorem isInvariantFamily_two_mul_zero (γ : ℝ≥0) (r : ℝ) :
     IsInvariantFamily (fun (_ : ℤ) (z : ℝ × ℝ) ↦ (2 * z.1, (0 : ℝ))) γ r fun _ ↦ 0 := by
-  refine isInvariantFamily_zero
-    (A := fun _ ↦ ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)) (B := 0) ?_
-  intro _ u
-  rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0, norm_smul]
+  have hA (u : ℝ) : ((2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) u = 2 * u := by simp
+  refine isInvariantFamily_zero (A := fun _ ↦ (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ) (B := 0)
+    (fun _ u ↦ ?_) fun _ u ↦ ⟨u / 2, by rw [hA, mul_div_cancel₀ _ two_ne_zero]⟩
+  rw [hA, norm_mul]
   exact le_mul_of_one_le_left (norm_nonneg u) (by norm_num)
 
 end TauCeti.Examples
