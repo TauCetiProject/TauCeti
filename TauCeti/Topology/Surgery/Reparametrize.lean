@@ -125,8 +125,10 @@ variable [TopologicalSpace M]
   {hφ : Function.Injective φ} {Y : Type*} [TopologicalSpace Y]
 
 /-- Compatible tube and replacement reparameterizations give a surgery on the same carrier.
-This uses equality of exterior sets, not equality of the framing maps: in general `φ ∘ T`
-is not `φ`, so `congrFraming` cannot replace the reparameterization construction. -/
+Given a tube bijection `T` and a replacement homeomorphism `R` that both restrict to the
+surjective seam map `Q` on the boundary, a surgery along `φ` gives a surgery along `φ ∘ T`
+on the same result space `Y`. The exterior embedding is unchanged on ambient points, and the
+replacement embedding is precomposed with `R`. -/
 def reparametrize (S : SphereSurgery hφ Y)
     (T : (sphere (0 : E) 1 × closedBall (0 : F) 1) ≃
       (sphere (0 : E) 1 × closedBall (0 : F) 1))
@@ -185,7 +187,7 @@ variable (S : SphereSurgery hφ Y)
 
 /-- The exterior retains every ambient point under reparameterization. -/
 @[simp]
-theorem reparametrize_exteriorEmbedding (x : sphereExterior (φ ∘ T)) :
+theorem reparametrize_exteriorEmbedding_apply (x : sphereExterior (φ ∘ T)) :
     (S.reparametrize T R Q hQsurj hT hR).exteriorEmbedding x =
       S.exteriorEmbedding ⟨x, (Set.ext_iff.mp
         (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion
@@ -194,7 +196,7 @@ theorem reparametrize_exteriorEmbedding (x : sphereExterior (φ ∘ T)) :
 
 /-- Every replacement point follows the prescribed whole-piece reparameterization. -/
 @[simp]
-theorem reparametrize_ballSphereEmbedding (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
+theorem reparametrize_ballSphereEmbedding_apply (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
     (S.reparametrize T R Q hQsurj hT hR).ballSphereEmbedding p =
       S.ballSphereEmbedding (R p) := (rfl)
 
@@ -208,11 +210,11 @@ theorem reparametrize_refl (S : SphereSurgery hφ Y) :
   ext x
   · calc
       _ = S.exteriorEmbedding ⟨x, x.property⟩ :=
-        reparametrize_exteriorEmbedding S (Equiv.refl _) (Homeomorph.refl _) id
+        reparametrize_exteriorEmbedding_apply S (Equiv.refl _) (Homeomorph.refl _) id
           (fun q ↦ ⟨q, rfl⟩) (fun _ ↦ rfl) (fun _ ↦ rfl) x
       _ = _ := congrArg S.exteriorEmbedding (Subtype.ext rfl)
   · simpa only [Homeomorph.refl_apply, id] using
-      reparametrize_ballSphereEmbedding S (Equiv.refl _) (Homeomorph.refl _) id
+      reparametrize_ballSphereEmbedding_apply S (Equiv.refl _) (Homeomorph.refl _) id
         (fun q ↦ ⟨q, rfl⟩) (fun _ ↦ rfl) (fun _ ↦ rfl) x
 
 end SphereSurgery

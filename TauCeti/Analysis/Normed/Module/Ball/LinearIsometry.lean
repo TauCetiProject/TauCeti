@@ -82,7 +82,7 @@ variable {R R₂ E F : Type*} [Semiring R] [Semiring R₂]
   [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [Module R E] [Module R₂ F]
 
 /-- A semilinear isometry equivalence restricts to an isometry equivalence of closed unit balls.
-Both directions use the existing restricted linear-isometry map. -/
+Its inverse is the restriction of `e.symm`. -/
 def unitClosedBallIsometryEquiv (e : E ≃ₛₗᵢ[σ₁₂] F) :
     closedBall (0 : E) 1 ≃ᵢ closedBall (0 : F) 1 where
   toFun := e.toLinearIsometry.unitClosedBallMap

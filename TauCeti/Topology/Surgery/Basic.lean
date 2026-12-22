@@ -259,7 +259,7 @@ def congrFraming {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
 
 /-- Framing transport preserves the value at every exterior point. -/
 @[simp]
-theorem congrFraming_exteriorEmbedding
+theorem congrFraming_exteriorEmbedding_apply
     {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M} {hψ : Function.Injective ψ}
     (S : SphereSurgery hφ Y) (e : φ = ψ) (x : sphereExterior ψ) :
     (S.congrFraming (hψ := hψ) e).exteriorEmbedding x =
@@ -269,7 +269,7 @@ theorem congrFraming_exteriorEmbedding
 
 /-- Framing transport preserves the value at every replacement point. -/
 @[simp]
-theorem congrFraming_ballSphereEmbedding
+theorem congrFraming_ballSphereEmbedding_apply
     {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M} {hψ : Function.Injective ψ}
     (S : SphereSurgery hφ Y) (e : φ = ψ)
     (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
