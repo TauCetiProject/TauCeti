@@ -66,16 +66,12 @@ theorem shortExact_tensor_toPushforwardSubscheme (E : X.Modules)
     ((ShortComplex.mk _ _ I.sheafι_toPushforwardSubscheme).map (tensorLeft E)).ShortExact :=
   Scheme.Modules.shortExact_map_tensorLeft E I.shortExact_toPushforwardSubscheme
 
-/-- The inclusion `E ⊗ I ⟶ E ⊗ 𝒪_X ≅ E` of the tensor product of a sheaf of modules `E` with the
-ideal sheaf `I`. -/
-def tensorSheafι (E : X.Modules) : E ⊗ I.sheaf ⟶ E :=
-  E ◁ I.sheafι ≫ (ρ_ E).hom
-
 /-- For a finite locally free sheaf `E`, the inclusion `E ⊗ I ⟶ E` is a monomorphism. -/
 instance mono_tensorSheafι (E : X.Modules) [E.IsLocallyFree] [E.IsFiniteType] :
     Mono (I.tensorSheafι E) := by
   have : Mono (E ◁ I.sheafι) := (I.shortExact_tensor_toPushforwardSubscheme E).mono_f
-  exact inferInstanceAs (Mono (E ◁ I.sheafι ≫ (ρ_ E).hom))
+  rw [tensorSheafι_def]
+  infer_instance
 
 /-- Sections of a finite locally free sheaf restrict surjectively to a closed subscheme
 if first cohomology of its tensor product with the ideal sheaf vanishes. -/
@@ -223,8 +219,7 @@ theorem finrank_cohomology_zero_tensorIdeal_lt (k : Type u) [Field k]
     (I : X.IdealSheafData) (φ : (ihom M).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules)
     (x : X) (hxI : x ∈ I.support) (hxφ : x ∉ φ.imageIdealSheaf.support) :
     Module.finrank k (Cohomology (M ⊗ I.sheaf) 0) < Module.finrank k (Cohomology M 0) := by
-  let j : M ⊗ I.sheaf ⟶ M := M ◁ I.sheafι ≫ (ρ_ M).hom
-  have : Mono j := inferInstanceAs (Mono (I.tensorSheafι M))
+  let j := I.tensorSheafι M
   let j₀ := cohomologyMapBaseLinear k X j 0
   have hjinj : Function.Injective j₀ := by
     dsimp only [j₀]
