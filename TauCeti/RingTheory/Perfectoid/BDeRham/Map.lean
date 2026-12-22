@@ -31,9 +31,8 @@ does for a ring isomorphism, `bDeRhamPlusMap p f` extends to
   `TauCeti.fontaineThetaBDeRhamPlus_bDeRhamPlusMap`: functoriality of `BDeRhamPlus` and naturality
   of `fontaineThetaBDeRhamPlus`.
 * `TauCeti.bDeRhamPlusMap_of`: `bDeRhamPlusMap p f` extends the map `W(R♭)[1/p] → W(S♭)[1/p]`.
-* `TauCeti.map_ker_fontaineThetaInvertP_ringEquiv`,
-  `TauCeti.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap`: a ring isomorphism carries the
-  kernel of `θ` onto the kernel of `θ`, on `W(R♭)[1/p]` and on `BDeRhamPlus`.
+* `TauCeti.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap`: a ring isomorphism carries a
+  generator of the kernel of `θ` on `BDeRhamPlus` to a generator.
 * `TauCeti.bDeRhamMap`, `TauCeti.bDeRhamMap_algebraMap`, `TauCeti.bDeRhamMap_id`,
   `TauCeti.bDeRhamMap_comp`: functoriality of `BDeRham`.
 * `TauCeti.bDeRhamMap_mem_bDeRhamFil`: `bDeRhamMap` respects the filtrations `bDeRhamFil` defined by
@@ -141,23 +140,6 @@ theorem bDeRhamPlusMap_of (f : R →+* S) (x : Localization.Away (p : WittVector
         (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f)) x) :=
   AdicCompletion.ext_evalₐ fun n ↦ (evalₐ_bDeRhamPlusMap p f n _).trans <| by
     rw [AdicCompletion.evalₐ_of, AdicCompletion.evalₐ_of, fontaineThickeningMap_mk]
-
-/-- A ring isomorphism carries the kernel of `θ` on `W(R♭)[1/p]` onto the kernel of `θ` on
-`W(S♭)[1/p]`. -/
-theorem map_ker_fontaineThetaInvertP_ringEquiv (e : R ≃+* S) :
-    (RingHom.ker (fontaineThetaInvertP R p)).map
-        (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p e.toRingHom))) =
-      RingHom.ker (fontaineThetaInvertP S p) := by
-  refine le_antisymm (Ideal.map_le_iff_le_comap.mpr
-    (ker_fontaineThetaInvertP_le_comap (R := R) (S := S) p e.toRingHom)) fun x hx ↦ ?_
-  have h : (Localization.awayNatCastMap p (WittVector.map (p := p)
-      (PreTilt.map p e.toRingHom))).comp (Localization.awayNatCastMap p
-        (WittVector.map (p := p) (PreTilt.map p e.symm.toRingHom))) = RingHom.id _ := by
-    rw [← Localization.awayNatCastMap_comp, ← WittVector.map_comp, ← PreTilt.map_comp,
-      RingEquiv.toRingHom_comp_symm_toRingHom, PreTilt.map_id, WittVector.map_id,
-      Localization.awayNatCastMap_id]
-  rw [← RingHom.id_apply x, ← h, RingHom.comp_apply]
-  exact mem_map_of_mem _ (ker_fontaineThetaInvertP_le_comap p e.symm.toRingHom hx)
 
 /-- A ring isomorphism carries a generator of the kernel of `θ` on `B_dR⁺(R)` to a generator of the
 kernel of `θ` on `B_dR⁺(S)`. -/
