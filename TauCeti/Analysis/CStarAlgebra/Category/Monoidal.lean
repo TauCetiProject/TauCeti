@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Analysis.CStarAlgebra.Category.Functor
 public import TauCeti.CategoryTheory.Dagger.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
+import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # Norms of tensor products in C*-tensor categories
@@ -208,3 +209,49 @@ theorem tensorHom_nonneg {X₁ X₂ : C} {a : End X₁} {b : End X₂} (ha : 0 �
   simpa [tensorHom_comp_tensorHom] using self_comp_dagger_nonneg (f ⊗ₘ g)
 
 end CategoryTheory.End
+
+namespace CategoryTheory.ExactPairing
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
+  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
+  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
+  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C]
+  [DaggerMonoidalCategory C] {X₁ X₂ Y₁ Y₂ : C}
+
+/-- The coevaluation of a tensor product of exact pairings has norm at most the product of the
+norms of the two coevaluations. -/
+theorem norm_tensor_coevaluation_le [ExactPairing X₁ Y₁]
+    [ExactPairing X₂ Y₂] : ‖η_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)‖ ≤ ‖η_ X₁ Y₁‖ * ‖η_ X₂ Y₂‖ := by
+  rw [ExactPairing.tensor_coevaluation_eq_comp]
+  refine (CStarCategory.norm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_left ?_ (CStarCategory.norm_nonneg _))
+  rw [((isUnitary_rightUnitor_inv X₁).whiskerRight Y₁).norm_comp_left, ← Category.assoc,
+    (isUnitary_associator _ _ _).norm_comp_right,
+    ((isUnitary_associator_inv _ _ _).whiskerRight Y₁).norm_comp_right]
+  exact (CStarCategory.norm_whiskerRight_le _ _).trans (CStarCategory.norm_whiskerLeft_le _ _)
+
+/-- The evaluation of a tensor product of exact pairings has norm at most the product of the
+norms of the two evaluations. -/
+theorem norm_tensor_evaluation_le [ExactPairing X₁ Y₁]
+    [ExactPairing X₂ Y₂] : ‖ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)‖ ≤ ‖ε_ X₁ Y₁‖ * ‖ε_ X₂ Y₂‖ := by
+  rw [ExactPairing.tensor_evaluation_eq_comp, (isUnitary_associator _ _ _).norm_comp_left,
+    ((isUnitary_associator_inv _ _ _).whiskerLeft Y₂).norm_comp_left]
+  refine (CStarCategory.norm_comp_le _ _).trans (mul_le_mul ?_ ?_ (CStarCategory.norm_nonneg _)
+    (CStarCategory.norm_nonneg _))
+  · exact (CStarCategory.norm_whiskerLeft_le _ _).trans (CStarCategory.norm_whiskerRight_le _ _)
+  · rw [((isUnitary_leftUnitor X₂).whiskerLeft Y₂).norm_comp_left]
+
+/-- The tensor product of two exact pairings has norm product at most the product of their norm
+products. -/
+theorem norm_tensor_coevaluation_mul_norm_tensor_evaluation_le
+    [ExactPairing X₁ Y₁] [ExactPairing X₂ Y₂] :
+    ‖η_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)‖ * ‖ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)‖ ≤
+      (‖η_ X₁ Y₁‖ * ‖ε_ X₁ Y₁‖) * (‖η_ X₂ Y₂‖ * ‖ε_ X₂ Y₂‖) :=
+  (mul_le_mul norm_tensor_coevaluation_le norm_tensor_evaluation_le
+    (CStarCategory.norm_nonneg _)
+    (mul_nonneg (CStarCategory.norm_nonneg _) (CStarCategory.norm_nonneg _))).trans_eq
+    (by ring)
+
+end CategoryTheory.ExactPairing

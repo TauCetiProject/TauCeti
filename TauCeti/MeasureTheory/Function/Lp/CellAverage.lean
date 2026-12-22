@@ -144,7 +144,7 @@ theorem eNorm_cellAverageLp_le (hd : Pairwise (Function.onFun Disjoint s)) (f : 
       rw [← eNorm_le_iff_norm_le, Lp.eNorm_def]
       exact enorm_setAverage_le_eLpNorm_top.trans (eLpNorm_mono_measure _ Measure.restrict_le_self)
     rw [eNorm_le_iff_norm_le]
-    simpa using norm_sum_indicatorConstLp_le (p := ∞) hs hμs hd (MeasurableSet.iUnion hs) hU
+    simpa using norm_sum_indicatorConstLp_le (p := ∞) hs hμs hd hU
       (subset_iUnion s) (norm_nonneg f) hci
   -- For finite `p`, the `p`-th powers of the bounds on the disjoint cells add up.
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'

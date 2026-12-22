@@ -26,6 +26,9 @@ eventually lie in any given ball about `z₀` (`TauCeti.eventually_ball_add_smul
 scales `ε` that merely converge and centres `x → z₀` in any pseudometric space, the balls of
 radius `ε r` about `x` eventually do for some small `r`
 (`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`).
+A property holding near `(t, x₀)` in `ℝ × E` holds at the points `(s, x₀ + (s - t) • w)` for `s`
+near `t`, uniformly for `w` in a closed ball about `0`
+(`Filter.Eventually.forall_mem_closedBall_add_smul`).
 
 A dilation `e z = δ z` with `δ ≥ 0` multiplies distances by `δ` (`TauCeti.dist_dilation`), so it
 is `δ`-Lipschitz (`TauCeti.lipschitzWith_dilation`), and for `δ > 0` it pulls `closedBall x ρ`
@@ -152,6 +155,25 @@ theorem exists_mem_Ioc_eventually_ball_mul_subset_ball {X ι : Type*} [PseudoMet
     (tendsto_iff_dist_tendsto_zero.1 hx).add (hε.mul_const r)
   filter_upwards [hlim.eventually (gt_mem_nhds hlt)] with n hn
   exact ball_subset_ball' (by linarith)
+
+/-- A property holding near `(t, x₀)` holds at the points `(s, x₀ + (s - t) • w)` for every `s`
+near `t`, uniformly for `w` in the closed ball of radius `R` about `0`. -/
+theorem _root_.Filter.Eventually.forall_mem_closedBall_add_smul {t : ℝ} {x₀ : E}
+    {P : ℝ × E → Prop} (h : ∀ᶠ p in 𝓝 (t, x₀), P p) (R : ℝ) :
+    ∀ᶠ s in 𝓝 t, ∀ w ∈ closedBall (0 : E) R, P (s, x₀ + (s - t) • w) := by
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 h
+  have hlim : Tendsto (fun s : ℝ ↦ |s - t| * (|R| + 1)) (𝓝 t) (𝓝 0) := by
+    have hc : Continuous fun s : ℝ ↦ |s - t| * (|R| + 1) := by fun_prop
+    simpa using hc.tendsto t
+  filter_upwards [hlim.eventually (gt_mem_nhds hr)] with s hs w hw
+  apply hball
+  have hw' : ‖w‖ ≤ |R| := (mem_closedBall_zero_iff.1 hw).trans (le_abs_self R)
+  rw [mem_ball, Prod.dist_eq]
+  dsimp only
+  rw [Real.dist_eq, dist_eq_norm (x₀ + _) x₀, add_sub_cancel_left, norm_smul,
+    Real.norm_eq_abs]
+  exact max_lt (by nlinarith [abs_nonneg (s - t), abs_nonneg R])
+    (by nlinarith [abs_nonneg (s - t), norm_nonneg w])
 
 section Dilation
 
