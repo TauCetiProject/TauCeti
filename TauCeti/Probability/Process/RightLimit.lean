@@ -9,33 +9,39 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Topology.Order.LimWithin
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import TauCeti.Probability.Process.Filtration.RightCont
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Right limits of a process along a countable set of times
 
-Let `X` be a process and `T` a countable set of times. The process of the right limits of the paths
-of `X` along `T`, `(t, ω) ↦ Function.rightLimWithin (X · ω) T t`, depends only on the values of `X`
-at `t` and at countably many later times. This file proves that it is adapted to the
-right-continuous hull of the filtration, and, under the usual conditions, that it can be corrected
-on a null set into a strongly adapted process all of whose paths are càdlàg, as soon as almost every
-path of `X` has one-sided limits along `T`. No assumption is made on the paths of `X` outside `T`.
+Let `X` be a strongly adapted process and `T` a countable set of times. The process of the right
+limits of the paths of `X` along `T`, `(t, ω) ↦ Function.rightLimWithin (X · ω) T t`, depends only
+on the values of `X` at `t` and at countably many later times. This file proves that it is strongly
+adapted to the right-continuous hull of the filtration.
+
+Suppose moreover that the usual conditions hold, that `T` is dense and contains the times isolated
+on the right, and that almost every path of `X` has one-sided limits along `T` at every time. Then
+the process of right limits can be corrected on a null set into a strongly adapted process all of
+whose paths are càdlàg. No assumption is made on the paths of `X` outside `T`.
 
 Whether the regularized process is a modification of `X` depends on `X`. A sufficient condition at a
-time `t` is that `X s` tends to `X t` in measure as `s` decreases to `t` along `T`.
+time `t` is that `X s` tends to `X t` in measure as `s` decreases to `t` along `T`, and that almost
+every path of `X` has a right limit at `t` along `T`.
 
 ## Main results
 
-* `MeasureTheory.StronglyAdapted.rightLimWithin`: adaptedness of the process of right limits.
+* `MeasureTheory.StronglyAdapted.rightLimWithin`: adaptedness of the process of right limits of a
+  strongly adapted process.
 * `MeasureTheory.StronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin`: the càdlàg version of the
-  process of right limits.
+  process of right limits, under the conditions above.
 * `MeasureTheory.TendstoInMeasure.rightLimWithin_ae_eq`: the right limit at `t` is almost surely
-  `X t` if `X` is right-continuous in measure at `t` along `T`.
+  `X t` if `X` is right-continuous in measure at `t` along `T` and almost every path has a right
+  limit at `t` along `T`.
 -/
 
 public section
 
-open Filter Set TopologicalSpace
+open Filter Set TauCeti TopologicalSpace
 open scoped Topology
 
 namespace MeasureTheory
@@ -45,7 +51,7 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
 
 section Adapted
 
-variable [FirstCountableTopology ι] [TopologicalSpace E] [IsCompletelyMetrizableSpace E]
+variable [TopologicalSpace E] [IsCompletelyMetrizableSpace E]
 
 /-- The right limit at `t` along a countable set of times is known at every time `u > t`. -/
 private theorem StronglyAdapted.stronglyMeasurable_rightLimWithin_of_lt (hX : StronglyAdapted ℱ X)
@@ -55,11 +61,12 @@ private theorem StronglyAdapted.stronglyMeasurable_rightLimWithin_of_lt (hX : St
   -- Only the times of `T` between `t` and `u` matter.
   let S : Set ι := T ∩ Ioo t u
   have : Countable S := (hT.mono inter_subset_left).to_subtype
-  let l : Filter S := comap (↑) (𝓝 t)
+  have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
+  let l : Filter S := comap (↑) (𝓝[T ∩ Ioi t] t)
   have hS : 𝓝[T ∩ Ioi t] t = map (↑) l := by
-    rw [map_comap, Subtype.range_coe, ← nhdsWithin]
-    simp only [S, ← Ioi_inter_Iio, ← inter_assoc]
-    rw [nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htu))]
+    rw [map_comap, Subtype.range_coe, eq_comm, inf_eq_left, le_principal_iff]
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htu)]
+      with r hr hru using ⟨hr.1, hr.2, hru⟩
   have hXS (r : S) : StronglyMeasurable[ℱ u] (X r) := (hX r).mono (ℱ.mono r.property.2.2.le)
   rcases eq_or_neBot l with hl | hl
   · simp_rw [rightLimWithin_eq_of_eq_bot _ (hS.trans (by rw [hl, map_bot]))]
@@ -75,9 +82,9 @@ private theorem StronglyAdapted.stronglyMeasurable_rightLimWithin_of_lt (hX : St
     split_ifs with h
     · obtain ⟨c, hc⟩ := h
       rw [hc.limUnder_eq]
-      exact rightLimWithin_eq_of_tendsto (by rwa [hS, tendsto_map'_iff])
+      exact Tendsto.rightLimWithin_eq (by rwa [hS, tendsto_map'_iff])
     · refine rightLimWithin_eq_of_not_tendsto _ ?_
-      rwa [hS]
+      simpa only [hS, tendsto_map'_iff, Function.comp_def] using h
   rw [heq]
   let : MeasurableSpace Ω := ℱ u
   exact (StronglyMeasurable.limUnder hXS).ite
@@ -129,15 +136,15 @@ theorem StronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin [ℱ.IsRightContinu
     let : MeasurableSpace Ω := ℱ t
     exact h.ite hGt stronglyMeasurable_const
   · by_cases hω : ω ∈ G
-    · simpa only [ite_eq_left hω] using isCadlag_rightLimWithin_of_dense hTd hT' hω.1 hω.2
+    · simpa only [ite_eq_left hω] using hTd.isCadlag_rightLimWithin hT' hω.1 hω.2
     · simp only [ite_eq_right hω, IsCadlag.const]
 
 end Adapted
 
 /-- If `X s` tends to `X t` in measure as `s` decreases to `t` along `T`, and almost every path of
 `X` has a right limit at `t` along `T`, then this limit is almost surely `X t`. -/
-theorem TendstoInMeasure.rightLimWithin_ae_eq [FirstCountableTopology ι] [EMetricSpace E] {t : ι}
-    (h : TendstoInMeasure μ X (𝓝[T ∩ Ioi t] t) (X t))
+theorem TendstoInMeasure.rightLimWithin_ae_eq [EMetricSpace E] {t : ι}
+    [(𝓝[T ∩ Ioi t] t).IsCountablyGenerated] (h : TendstoInMeasure μ X (𝓝[T ∩ Ioi t] t) (X t))
     (hlim : ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y)) :
     (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[μ] X t := by
   rcases eq_or_neBot (𝓝[T ∩ Ioi t] t) with ht | ht

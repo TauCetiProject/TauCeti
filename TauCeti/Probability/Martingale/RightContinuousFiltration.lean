@@ -15,8 +15,9 @@ import TauCeti.Probability.Martingale.RightLimit
 
 A martingale with values in a Banach space whose paths are almost surely right-continuous at each
 deterministic time remains a martingale after replacing its filtration by its right-continuous
-hull. Neither completeness nor right continuity of the original filtration is required, and the
-linearly ordered time set may have times isolated on the right. The exceptional null set for path
+hull. Neither completeness nor right continuity of the original filtration is required. The time set
+is linearly ordered, each time has countably generated neighbourhoods from the right, and some times
+may be isolated on the right. The exceptional null set for path
 right continuity may depend on the time.
 
 The same result holds for native local martingales with almost surely right-continuous paths
@@ -47,9 +48,9 @@ open scoped Topology
 namespace MeasureTheory.Martingale
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  [FirstCountableTopology ι] {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
-  {ℱ : Filtration ι mΩ} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {M : ι → Ω → E}
+  [∀ s : ι, (𝓝[>] s).IsCountablyGenerated] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [CompleteSpace E] {M : ι → Ω → E}
 
 /-- A martingale with almost surely right-continuous paths at each fixed time remains a
 martingale on the right-continuous hull of its filtration. No common exceptional null set,
@@ -85,7 +86,7 @@ remains local for the right-continuous hull, with its original raw localizing se
 No common exceptional null set, literal adaptation of the original process, or integrability
 of its initial value is required. -/
 theorem martingale_rightCont {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    [TopologicalSpace ι] [OrderTopology ι] [FirstCountableTopology ι]
+    [TopologicalSpace ι] [OrderTopology ι] [∀ s : ι, (𝓝[>] s).IsCountablyGenerated]
     {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {M : ι → Ω → E}
     (hM : Locally (fun Y => Martingale Y ℱ μ) ℱ M μ)

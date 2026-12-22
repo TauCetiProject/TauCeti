@@ -7,31 +7,35 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.RightLimit
-import Mathlib.Topology.Order.IsLUB
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Process.Filtration.RightCont
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Right limits of martingales along a countable set of times
 
 Let `X` be a martingale with values in a Banach space, for a filtration `ℱ` indexed by a linear
-order and a finite measure `μ`, and let `T` be a countable set of times. At each time `t`, almost
-surely, `X s` converges as `s ∈ T` decreases to `t`, and the limit is the conditional expectation
-`μ[X u | ℱ.rightCont t]` for any `u > t`. No regularity of the paths is assumed, and neither
-separability nor the Radon–Nikodým property of the space.
+order and a finite measure `μ`, and let `T` be a countable set of times. For `t < u`, almost surely,
+`X s` tends to the conditional expectation `μ[X u | ℱ.rightCont t]` as `s ∈ T` decreases to `t`.
+This determines the right limit at `t` along `T` when `T` accumulates at `t` from the right;
+otherwise there is nothing to converge along, and `Function.rightLimWithin` takes the value `X t`.
+No regularity of the paths is assumed, and neither separability nor the Radon–Nikodým property of
+the space.
 
-If `ℱ` is right-continuous, the limit is therefore `X t`: the process of the right limits of `X`
-along `T` is a modification of `X`. Under the usual conditions, if almost every path of `X` has
-one-sided limits along a dense `T` at all times simultaneously, this gives a càdlàg modification.
+If `ℱ` is right-continuous, the right limit is almost surely `X t` in both cases: the process of the
+right limits of `X` along `T` is a modification of `X`. Under the usual conditions, if `T` is dense
+and contains every time isolated on the right, and if almost every path of `X` has one-sided limits
+along `T` at all times simultaneously, this gives a càdlàg modification.
 
 ## Main results
 
-* `MeasureTheory.Martingale.ae_tendsto_condExp_rightCont`: the almost sure right limit along a
-  countable set of times.
+* `MeasureTheory.Martingale.ae_tendsto_condExp_rightCont`: the almost sure convergence as time
+  decreases to `t` along a countable set.
 * `MeasureTheory.Martingale.rightLimWithin_ae_eq`: for a right-continuous filtration, the right
   limit at `t` is almost surely `X t`.
-* `MeasureTheory.Martingale.exists_isCadlag_ae_eq`: the càdlàg modification.
+* `MeasureTheory.Martingale.exists_isCadlag_ae_eq`: the càdlàg modification, under the conditions
+  above.
 
 ## References
 
@@ -47,38 +51,10 @@ open scoped ENNReal NNReal Topology
 namespace MeasureTheory.Martingale
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  [FirstCountableTopology ι] {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
+  {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
   {ℱ : Filtration ι mΩ} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {X : ι → Ω → E} {T : Set ι} {t u : ι}
 
-/-- If `t` is an accumulation point of `T` from the right, the conditional expectations of an
-integrable function along a sequence of times of `T` decreasing to `t` converge in `L¹` to its
-conditional expectation given the right-continuous past of `t`. -/
-private theorem exists_seq_tendsto_eLpNorm_condExp_rightCont [ht : (𝓝[T ∩ Ioi t] t).NeBot]
-    (htu : t < u) {f : Ω → E} (hf : Integrable f μ) :
-    ∃ w : ℕ → ι, (∀ n, w n ∈ Ioc t u) ∧
-      Tendsto (fun n ↦ eLpNorm (μ[f | ℱ (w n)] - μ[f | ℱ.rightCont t]) 1 μ) atTop (𝓝 0) := by
-  -- Choose times of `T` in `(t, u)` decreasing to `t`.
-  have hclos : t ∈ closure (T ∩ Ioi t ∩ Iio u) := by
-    rw [mem_closure_iff_nhdsWithin_neBot,
-      nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htu))]
-    exact ht
-  have hglb : IsGLB (T ∩ Ioi t ∩ Iio u) t := isGLB_of_mem_closure (fun _ hx ↦ hx.1.2.le) hclos
-  obtain ⟨w, hanti, hw, hlim, hwT⟩ := hglb.exists_seq_strictAnti_tendsto_of_notMem
-    (fun h ↦ lt_irrefl t h.1.2) (closure_nonempty_iff.1 ⟨t, hclos⟩)
-  -- Their σ-algebras decrease to the right-continuous past of `t`.
-  have hinf : ⨅ n, ℱ (w n) = ℱ.rightCont t := by
-    refine le_antisymm ?_ (le_iInf fun n ↦ ℱ.rightCont_le_of_lt (hw n))
-    have : (𝓝[>] t).NeBot := ht.mono (nhdsWithin_mono t inter_subset_right)
-    rw [ℱ.rightCont_eq_of_neBot_nhdsGT]
-    refine le_iInf₂ fun v hv ↦ ?_
-    obtain ⟨n, hn⟩ := (hlim.eventually (Iio_mem_nhds hv)).exists
-    exact (iInf_le _ n).trans (ℱ.mono (mem_Iio.1 hn).le)
-  refine ⟨w, fun n ↦ ⟨hw n, (hwT n).2.le⟩, ?_⟩
-  simpa only [hinf] using (memLp_one_iff_integrable.2 hf).tendsto_eLpNorm_condExp_iInf
-    (fun _ _ h ↦ ℱ.mono (hanti.antitone h)) (ℱ.le (w 0)) le_rfl ENNReal.one_ne_top
-
-omit [FirstCountableTopology ι] in
 /-- Doob's maximal inequality for the oscillation on the right of `t`: if `Z` is known in the
 right-continuous past of `t`, the probability that `‖X s - Z‖ ≥ ε` for times `s` of `T` arbitrarily
 close to `t` on its right is at most `‖X w - Z‖₁ / ε`, for any `w > t`. -/
@@ -133,22 +109,20 @@ theorem ae_tendsto_condExp_rightCont (hX : Martingale X ℱ μ) (hT : T.Countabl
   set Z : Ω → E := μ[X u | ℱ.rightCont t]
   -- It is enough that, for each `ε > 0`, almost surely `X s` is eventually `ε`-close to `Z`.
   suffices h : ∀ ε : ℝ≥0, 0 < ε → ∀ᵐ ω ∂μ, ∀ᶠ s in 𝓝[T ∩ Ioi t] t, ‖X s ω - Z ω‖ < ε by
-    obtain ⟨δ, -, hδ, hδlim⟩ := exists_seq_strictAnti_tendsto (0 : ℝ≥0)
-    filter_upwards [ae_all_iff.2 fun n ↦ h (δ n) (hδ n)] with ω hω
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-    obtain ⟨n, hn⟩ := (hδlim.eventually (Iio_mem_nhds (Real.toNNReal_pos.2 hε))).exists
-    filter_upwards [hω n] with s hs
-    rw [dist_eq_norm]
-    exact hs.trans (Real.lt_toNNReal_iff_coe_lt.1 hn)
+    filter_upwards [ae_all_iff.2 fun n : ℕ ↦ h (1 / (n + 1)) (by positivity)] with ω hω
+    refine Metric.nhds_basis_ball_inv_nat_succ.tendsto_right_iff.2 fun n _ ↦ ?_
+    simpa [dist_eq_norm] using hω n
   intro ε hε
   -- Doob's inequality bounds the exceptional probability by `‖X (w n) - Z‖₁ / ε`, for times `w n`
   -- along which this norm tends to `0`.
-  obtain ⟨w, hw, hwlim⟩ :=
-    exists_seq_tendsto_eLpNorm_condExp_rightCont (T := T) (ℱ := ℱ) htu (hX.integrable u)
+  have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
+  obtain ⟨w, -, hw, -, hwlim⟩ := (memLp_one_iff_integrable.2 (hX.integrable u))
+    |>.exists_seq_tendsto_eLpNorm_condExp_rightCont (T := T) (ℱ := ℱ) htu le_rfl
+      ENNReal.one_ne_top
   have hzero : Tendsto (fun n ↦ eLpNorm (X (w n) - Z) 1 μ) atTop (𝓝 0) :=
-    hwlim.congr fun n ↦ eLpNorm_congr_ae ((hX.condExp_ae_eq (hw n).2).sub .rfl)
+    hwlim.congr fun n ↦ eLpNorm_congr_ae ((hX.condExp_ae_eq (hw n).2.2.le).sub .rfl)
   have hle := le_antisymm (ge_of_tendsto' hzero fun n ↦
-    hX.mul_measure_not_eventually_norm_sub_lt_le hT (hw n).1 stronglyMeasurable_condExp
+    hX.mul_measure_not_eventually_norm_sub_lt_le hT (hw n).2.1 stronglyMeasurable_condExp
       integrable_condExp ε) zero_le
   exact (mul_eq_zero.1 hle).resolve_left (by simpa using hε.ne')
 
@@ -158,12 +132,12 @@ the right limit at `t` of a martingale along a countable set of times is almost 
 theorem rightLimWithin_ae_eq [ℱ.IsRightContinuous] (hX : Martingale X ℱ μ) (hT : T.Countable)
     (t : ι) : (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[μ] X t := by
   rcases eq_or_neBot (𝓝[T ∩ Ioi t] t) with ht | ht
-  · exact .of_forall fun ω ↦ rightLimWithin_eq_of_eq_bot _ ht
+  · exact .of_forall fun ω ↦ TauCeti.rightLimWithin_eq_of_eq_bot _ ht
   obtain ⟨u, hu⟩ := ht.nonempty_of_mem self_mem_nhdsWithin
   have hlim := hX.ae_tendsto_condExp_rightCont hT hu.2
   rw [Filtration.IsRightContinuous.eq] at hlim
   filter_upwards [hlim, hX.condExp_ae_eq hu.2.le] with ω hω h
-  exact (rightLimWithin_eq_of_tendsto hω).trans h
+  exact hω.rightLimWithin_eq.trans h
 
 /-- **Càdlàg modification of a martingale.** Assume the usual conditions. Let `T` be a countable
 dense set of times which contains the times isolated on the right. A martingale with values in a
@@ -178,7 +152,6 @@ theorem exists_isCadlag_ae_eq [ℱ.IsRightContinuous] [ℱ.IsComplete μ] (hX : 
     hX.stronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin hT hTd hT' hright hleft
   have hmod (t : ι) : Y t =ᵐ[μ] X t :=
     EventuallyEq.trans (hYX.mono fun ω hω ↦ hω t) (hX.rightLimWithin_ae_eq hT t)
-  exact ⟨Y, ⟨hY, fun {s t} hst ↦ (condExp_congr_ae (hmod t)).trans
-    ((hX.condExp_ae_eq hst).trans (hmod s).symm)⟩, hcad, hmod⟩
+  exact ⟨Y, hX.congr hY fun t ↦ (hmod t).symm, hcad, hmod⟩
 
 end MeasureTheory.Martingale
