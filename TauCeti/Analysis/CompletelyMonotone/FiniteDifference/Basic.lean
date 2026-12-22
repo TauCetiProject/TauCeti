@@ -83,7 +83,7 @@ all the steps are nonnegative. -/
 theorem fwdDiffList_congr {l : List ℝ} (hl : ∀ h ∈ l, 0 ≤ h) (hfg : ∀ u : ℝ, 0 ≤ u → g u = f u)
     {t : ℝ} (ht : 0 ≤ t) : fwdDiffList l g t = fwdDiffList l f t := by
   induction l generalizing t with
-  | nil => exact hfg t ht
+  | nil => simpa using hfg t ht
   | cons h l ih =>
       have hh : 0 ≤ h := hl h (by simp)
       have hrest : ∀ k ∈ l, 0 ≤ k := fun k hk => hl k (List.mem_cons_of_mem h hk)
@@ -95,7 +95,9 @@ theorem continuous_fwdDiffList (l : List ℝ) (hf : Continuous f) :
     Continuous (fwdDiffList l f) := by
   induction l with
   | nil => simpa using hf
-  | cons h l ih => exact (ih.comp (continuous_id.add_const h)).sub ih
+  | cons h l ih =>
+      rw [fwdDiffList_cons]
+      exact (ih.comp (continuous_id.add_const h)).sub ih
 
 /-! ## The finite-difference predicate -/
 
@@ -254,7 +256,7 @@ private theorem derivWithin_fwdDiffList (l : List ℝ) (hl : ∀ h ∈ l, 0 ≤ 
     derivWithin (fwdDiffList l f) (Ici 0) t =
       fwdDiffList l (derivWithin f (Ici 0)) t := by
   induction l generalizing t with
-  | nil => rfl
+  | nil => rw [fwdDiffList_nil, fwdDiffList_nil]
   | cons h l ih =>
       have hh : 0 ≤ h := hl h (by simp)
       have hrest : ∀ k ∈ l, 0 ≤ k := fun k hk => hl k (List.mem_cons_of_mem h hk)
@@ -295,7 +297,7 @@ private theorem derivWithin_fwdDiffList (l : List ℝ) (hl : ∀ h ∈ l, 0 ≤ 
 theorem deriv_fwdDiffList (l : List ℝ) (hf : Differentiable ℝ f) :
     deriv (fwdDiffList l f) = fwdDiffList l (deriv f) := by
   induction l with
-  | nil => rfl
+  | nil => rw [fwdDiffList_nil, fwdDiffList_nil]
   | cons h l ih =>
       have hd : Differentiable ℝ (fwdDiffList l f) := differentiable_fwdDiffList l hf
       ext t
@@ -303,8 +305,9 @@ theorem deriv_fwdDiffList (l : List ℝ) (hf : Differentiable ℝ f) :
           (deriv (fwdDiffList l f) (t + h)) t := by
         exact ((hd (t + h)).hasDerivAt).comp_add_const t h
       have h₂ : HasDerivAt (fwdDiffList (h :: l) f)
-          (deriv (fwdDiffList l f) (t + h) - deriv (fwdDiffList l f) t) t :=
-        h₁.sub (hd t).hasDerivAt
+          (deriv (fwdDiffList l f) (t + h) - deriv (fwdDiffList l f) t) t := by
+        rw [fwdDiffList_cons]
+        exact h₁.sub (hd t).hasDerivAt
       have h₃ : fwdDiffList (h :: l) (deriv f) t
           = fwdDiffList l (deriv f) (t + h) - fwdDiffList l (deriv f) t := by
         simp only [fwdDiffList_cons, fwdDiff]

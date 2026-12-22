@@ -16,11 +16,10 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 /-!
 # Supported kernels of coherent modules
 
-On a locally Noetherian scheme, the supported kernel of a coherent module along a quasi-compact
-open immersion, and the quotient by it, are coherent. On a Noetherian scheme this splits a coherent
-module `M` supported in a union `T₁ ∪ T₂` of closed subsets into pieces supported in `T₁` and in
-`T₂`: the supported kernel along the complement of `T₂` is supported in `T₂`, and the quotient by
-it is supported in `T₁`.
+On a locally Noetherian scheme, the supported kernel of a coherent module along an open immersion,
+and the quotient by it, are coherent. This splits a coherent module `M` supported in a union
+`T₁ ∪ T₂` of closed subsets into pieces supported in `T₁` and in `T₂`: the supported kernel along
+the complement of `T₂` is supported in `T₂`, and the quotient by it is supported in `T₁`.
 
 ## Main declarations
 
@@ -42,16 +41,16 @@ namespace AlgebraicGeometry.Scheme.Modules
 section Coherent
 
 variable {Y V : Scheme.{u}} (N : Y.Modules) (j : V ⟶ Y) [IsOpenImmersion j] [IsLocallyNoetherian Y]
-  [QuasiCompact j] [N.IsFinitePresentation]
+  [N.IsFinitePresentation]
 
-/-- **The supported kernel of a coherent module is coherent** on a locally Noetherian scheme, along
-a quasi-compact open immersion. -/
+/-- **The supported kernel of a coherent module is coherent** on a locally Noetherian scheme, along an
+open immersion. -/
 instance isFinitePresentation_supportedKernel : (N.supportedKernel j).IsFinitePresentation := by
   rw [supportedKernel_def]
   exact isFinitePresentation_kernel (M := N) (N := (pushforward j).obj (N.restrict j)) _
 
 /-- **The quotient by the supported kernel of a coherent module is coherent** on a locally
-Noetherian scheme, along a quasi-compact open immersion. -/
+Noetherian scheme, along an open immersion. -/
 instance isFinitePresentation_supportedQuotient : (N.supportedQuotient j).IsFinitePresentation :=
   let φ : N ⟶ (pushforward j).obj (N.restrict j) := (restrictAdjunction j).unit.app N
   -- The supported quotient is `Abelian.coimage φ`, which is by definition the cokernel of the
@@ -62,10 +61,10 @@ end Coherent
 
 variable {X : Scheme.{u}}
 
-/-- If the support of a coherent module `M` lies in the union of closed sets `T₁` and `T₂`, then
-`M` is an extension of a coherent module supported in `T₁` by a coherent module supported in
-`T₂`. -/
-theorem exists_shortExact_of_support_subset_union [IsNoetherian X] (M : X.Modules)
+/-- Let `M` be a coherent module on a locally Noetherian scheme. If the support of `M` lies in the
+union of closed sets `T₁` and `T₂`, then `M` is an extension of a coherent module supported in `T₁`
+by a coherent module supported in `T₂`. -/
+theorem exists_shortExact_of_support_subset_union [IsLocallyNoetherian X] (M : X.Modules)
     [M.IsFinitePresentation] {T₁ T₂ : Closeds X}
     (hM : {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ T₁ ∪ T₂) :
     ∃ S : ShortComplex X.Modules, S.ShortExact ∧ S.X₂ = M ∧ S.X₁.IsFinitePresentation ∧
