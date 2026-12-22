@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling
+public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling.Basic
 import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.MetricComparison
 
 /-!

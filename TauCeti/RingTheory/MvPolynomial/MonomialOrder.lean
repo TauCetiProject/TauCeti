@@ -64,6 +64,9 @@ the images of the generators of the Lazard ring in a polynomial ring.
   leading term of a polynomial with unit leading coefficient if and only if it contains its
   leading monomial.
 * `MonomialOrder.toSyn_degree_monomial_mul_le`: `c X^a * b` has degree at most `a + deg b`.
+* `MonomialOrder.coeff_prod_sum_of_degree_le`, `MonomialOrder.coeff_pow_nsmul_of_degree_le`: for
+  factors of degree at most `aᵢ`, the coefficient of a product at `∑ aᵢ` is the product of the
+  coefficients at the `aᵢ`, and similarly for powers.
 * `MonomialOrder.monomial_one_mul_sub_smul_eq_monomial_mul_sPolynomial`: if `b₀` has a unit
   leading coefficient, then `X^a * b` minus `lc b` times the product of `b₀` of the same degree
   normalized to leading coefficient one is a monomial multiple of the S-polynomial
@@ -254,6 +257,30 @@ theorem toSyn_degree_monomial_mul_le [CommSemiring R] (a : σ →₀ ℕ) (c : R
     (b : MvPolynomial σ R) : m.toSyn (m.degree (monomial a c * b)) ≤ m.toSyn (a + m.degree b) := by
   rw [map_add]
   exact m.toSyn_degree_mul_le.trans (by gcongr; exact m.degree_monomial_le c)
+
+/-- If each `P i` has degree at most `a i`, then the coefficient of `∏ i ∈ s, P i` at
+`∑ i ∈ s, a i` is the product of the coefficients of the `P i` at the `a i`. -/
+theorem coeff_prod_sum_of_degree_le [CommSemiring R] {ι : Type*} (P : ι → MvPolynomial σ R)
+    (a : ι → σ →₀ ℕ) (s : Finset ι) (h : ∀ i ∈ s, m.degree (P i) ≼[m] a i) :
+    (∏ i ∈ s, P i).coeff (∑ i ∈ s, a i) = ∏ i ∈ s, (P i).coeff (a i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    have hs (i : ι) (hi : i ∈ s) := h i (Finset.mem_insert_of_mem hi)
+    have hprod : m.degree (∏ i ∈ s, P i) ≼[m] ∑ i ∈ s, a i := by
+      refine m.degree_prod_le.trans ?_
+      rw [map_sum, map_sum]
+      exact Finset.sum_le_sum hs
+    rw [Finset.prod_insert hj, Finset.sum_insert hj, Finset.prod_insert hj,
+      m.coeff_mul_of_add_of_degree_le (h j (Finset.mem_insert_self j s)) hprod, ih hs]
+
+/-- If `f` has degree at most `a`, then the coefficient of `f ^ k` at `k • a` is the `k`-th power
+of the coefficient of `f` at `a`. For `a = m.degree f` this is
+`MonomialOrder.coeff_pow_nsmul_degree`. -/
+theorem coeff_pow_nsmul_of_degree_le [CommSemiring R] {f : MvPolynomial σ R} {a : σ →₀ ℕ}
+    (h : m.degree f ≼[m] a) (k : ℕ) : (f ^ k).coeff (k • a) = f.coeff a ^ k := by
+  simpa using m.coeff_prod_sum_of_degree_le (fun _ ↦ f) (fun _ ↦ a) (Finset.range k) fun _ _ ↦ h
 
 /-- A set of polynomials closed under scalar multiplication (for example a submodule or a
 subalgebra) contains the leading term of a polynomial with unit leading coefficient if and only

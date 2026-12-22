@@ -96,13 +96,13 @@ theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
     -- Universes pinned at `.{0, u, u}`, the levels the statement elaborates to: otherwise the
     -- third level of each constant stays open as `max u ?w`, and the unifier unfolds the
     -- cohomology objects to compare the two sides (7.5 s).
-    TauCeti.ContinuousCohomology.coeffMap.{0, u, u} (ofDiscreteModuleQuotient G M N) n ≫
+    (continuousCohomologyFunctor.{0, u, u} _ _ n).map (ofDiscreteModuleQuotient G M N) ≫
         TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) n =
       _root_.ContinuousCohomology.resMap.{0, u, u} (QuotientTopGroup.mk N)
         (ofDiscreteModulePair (QuotientTopGroup.mk N : G →* G ⧸ N)
           (FixedPoints.addSubgroup N M).subtype.toIntLinearMap
           N.fixedPoints_subtype_quotientMk_smul) n := by
-  rw [TauCeti.ContinuousCohomology.coeffMap_def, TauCeti.ContinuousCohomology.infl_def,
+  rw [continuousCohomologyFunctor_map, TauCeti.ContinuousCohomology.infl_def,
     ofDiscreteModulePair_quotientMk_subtype]
   refine (_root_.ContinuousCohomology.resMap_comp
     (X := ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N M))
@@ -119,8 +119,9 @@ theorem coeffMap_ofDiscreteModuleQuotient_comp_infl (n : ℕ) :
 
 -- The three transport lemmas below state their left-hand sides through `dsimp% only` (#8315):
 -- the carriers of the cohomology objects are indexed unreduced, as projections of the
--- `TopModuleCat` and `ModuleCat` structure literals, while `simp` reduces those projections
--- before it looks a term up, so the plain form is never found. `infl` and `coeffMap` are pinned
+-- `TopModuleCat` and `ModuleCat` structure literals, and Mathlib's `continuousCohomologyFunctor`
+-- is an `abbrev` whose action on morphisms is a `homologyMap`; `simp` reduces both before it looks
+-- a term up, so the plain form is never found. `infl` and the functor are pinned
 -- at `.{0, u, u}`, the levels they elaborate to: otherwise their third level stays open as
 -- `max u ?w`, and the unifier unfolds the cohomology objects to compare them (3 s each).
 /-- **Transport of inflation in degree zero.** The degree-zero comparison carries explicit
@@ -129,11 +130,15 @@ inflation to canonical inflation, read through the dictionary morphism
 @[simp]
 theorem explicitH0Iso_infl
     (x : H0 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
-    (dsimp% only (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 0
-        (TauCeti.ContinuousCohomology.coeffMap.{0, u, u} (ofDiscreteModuleQuotient G M N) 0
+    (dsimp% only [Functor.comp_obj, Functor.comp_map, HomologicalComplex.homologyFunctor_obj,
+        HomologicalComplex.homologyFunctor_map]
+      (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 0
+        ((continuousCohomologyFunctor.{0, u, u} _ _ 0).map (ofDiscreteModuleQuotient G M N)
           ((explicitH0IsoContinuousCohomology (G ⧸ N) (FixedPoints.addSubgroup N M)).hom x)))) =
       (explicitH0IsoContinuousCohomology G M).hom (explicitInfl0 G M N x) := by
-  rw [← ConcreteCategory.comp_apply, coeffMap_ofDiscreteModuleQuotient_comp_infl,
+  rw [← ConcreteCategory.comp_apply,
+    dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      coeffMap_ofDiscreteModuleQuotient_comp_infl,
     explicitInfl0_eq_explicitMap0]
   simpa only [QuotientTopGroup.coe_mk] using
     (explicitH0Iso_map (G ⧸ N) (FixedPoints.addSubgroup N M) G M
@@ -148,13 +153,17 @@ inflation to canonical inflation, read through the dictionary morphism
 @[simp]
 theorem explicitIso_infl
     (x : DiscreteH1 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
-    (dsimp% only (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 1
-        (TauCeti.ContinuousCohomology.coeffMap.{0, u, u} (ofDiscreteModuleQuotient G M N) 1
+    (dsimp% only [Functor.comp_obj, Functor.comp_map, HomologicalComplex.homologyFunctor_obj,
+        HomologicalComplex.homologyFunctor_map]
+      (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 1
+        ((continuousCohomologyFunctor.{0, u, u} _ _ 1).map (ofDiscreteModuleQuotient G M N)
           ((explicitH1IsoContinuousCohomology (G ⧸ N) (FixedPoints.addSubgroup N M)).hom x)))) =
       (explicitH1IsoContinuousCohomology G M).hom
         ((discreteH1Equiv G M).symm
           (explicitInfl1 G M N (discreteH1Equiv (G ⧸ N) (FixedPoints.addSubgroup N M) x))) := by
-  rw [← ConcreteCategory.comp_apply, coeffMap_ofDiscreteModuleQuotient_comp_infl,
+  rw [← ConcreteCategory.comp_apply,
+    dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      coeffMap_ofDiscreteModuleQuotient_comp_infl,
     explicitInfl1_eq_explicitMap1]
   exact explicitIso_map (G ⧸ N) (FixedPoints.addSubgroup N M) G M
     (QuotientTopGroup.mk N) (FixedPoints.addSubgroup N M).subtype
@@ -166,13 +175,17 @@ inflation to canonical inflation, read through the dictionary morphism
 @[simp]
 theorem explicitIso_infl2
     (x : DiscreteH2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
-    (dsimp% only (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 2
-        (TauCeti.ContinuousCohomology.coeffMap.{0, u, u} (ofDiscreteModuleQuotient G M N) 2
+    (dsimp% only [Functor.comp_obj, Functor.comp_map, HomologicalComplex.homologyFunctor_obj,
+        HomologicalComplex.homologyFunctor_map]
+      (TauCeti.ContinuousCohomology.infl.{0, u, u} N (ofDiscreteModule ℤ G M) 2
+        ((continuousCohomologyFunctor.{0, u, u} _ _ 2).map (ofDiscreteModuleQuotient G M N)
           ((explicitH2IsoContinuousCohomology (G ⧸ N) (FixedPoints.addSubgroup N M)).hom x)))) =
       (explicitH2IsoContinuousCohomology G M).hom
         ((discreteH2Equiv G M).symm
           (explicitInfl2 G M N (discreteH2Equiv (G ⧸ N) (FixedPoints.addSubgroup N M) x))) := by
-  rw [← ConcreteCategory.comp_apply, coeffMap_ofDiscreteModuleQuotient_comp_infl,
+  rw [← ConcreteCategory.comp_apply,
+    dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+      coeffMap_ofDiscreteModuleQuotient_comp_infl,
     explicitInfl2_eq_explicitMap2]
   exact explicitIso_map2 (G ⧸ N) (FixedPoints.addSubgroup N M) G M
     (QuotientTopGroup.mk N) (FixedPoints.addSubgroup N M).subtype

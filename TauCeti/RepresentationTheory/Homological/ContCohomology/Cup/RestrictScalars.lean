@@ -72,7 +72,7 @@ public section
 namespace TauCeti
 
 open CategoryTheory TopRep TauCeti.ContCohomology _root_.ContinuousCohomology
-open TauCeti.ContinuousCohomology (coeffMap coeffMap_eqToHom)
+open TauCeti.ContinuousCohomology (coeffMap_eqToHom)
 
 universe u v w
 

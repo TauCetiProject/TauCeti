@@ -11,6 +11,7 @@ public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.NormNum
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Topology.Homeomorph.IsEmbedding
 
 /-!
 # Global collar data
@@ -39,7 +40,11 @@ The file also defines M. Brown's local notion, `TauCeti.IsLocallyCollared`: ever
 open neighbourhood on which the map is collared, by a collar meeting the image of the map only in
 its zero slice (`TauCeti.IsLocallyCollaredAt`, the condition at one point). A local collar of a
 subset can be read through an open embedding of the ambient space
-(`TauCeti.IsLocallyCollaredAt.subtypeVal_of_preimage`).  Brown's theorem that
+(`TauCeti.IsLocallyCollaredAt.subtypeVal_of_preimage`), and the inclusion of a subset `T` is
+locally collared at a point exactly when a part of `T` around it is collared as a subset, by a
+collar meeting `T` only in its zero slice (`TauCeti.isLocallyCollaredAt_subtypeVal_iff`); such a
+part is open in `T` (`TauCeti.IsCollar.isOpen_preimage_range_of_forall`).  Brown's
+theorem that
 local collars assemble into a global one is in `TauCeti.Geometry.Manifold.Boundary.Collar.Brown`.
 -/
 
@@ -126,6 +131,17 @@ theorem apply_mem_range_iff {p : N × Ico (0 : ℝ) 1} : c p ∈ range f ↔ (p.
   -- `c p ∈ range f` is `p ∈ c ⁻¹' range f` by definition of the preimage.
   (Set.ext_iff.1 h.preimage_range p).trans ⟨fun hp ↦ congrArg Subtype.val hp.2,
     fun hp ↦ ⟨trivial, Subtype.ext hp⟩⟩
+
+/-- If a collar `c` of `f` meets a set `T` only in its zero slice, then `T` meets the open range of
+`c` exactly in the range of `f`, so the range of `f` is open in `T`. -/
+theorem isOpen_preimage_range_of_forall {T : Set M} (hT : ∀ q, c q ∈ T → (q.2 : ℝ) = 0) :
+    IsOpen ((↑) ⁻¹' range f : Set T) := by
+  convert h.isOpenEmbedding.isOpen_range.preimage continuous_subtypeVal using 1
+  ext w
+  refine ⟨fun hw ↦ h.range_subset_range hw, ?_⟩
+  rintro ⟨q, hq⟩
+  rw [mem_preimage, ← hq]
+  exact h.apply_mem_range_iff.2 (hT q (hq ▸ w.property))
 
 /-- **The complement of a collared image is dense.** Every point `f z` is the limit of the points
 `c (z, t)` of the collar as `t → 0`, which lie off `f(N)` for `t > 0`. So the interior of a
@@ -415,6 +431,36 @@ theorem IsLocallyCollaredAt.subtypeVal_of_preimage {g : P → M} {A : Set M} {D 
   simp only [Function.comp_apply] at ha
   rw [mem_preimage, ← ha]
   exact a.property
+
+/-- **Local collars of a subset as collars of its parts.** The inclusion of a subset `T` of `M` is
+locally collared at `z` exactly when some part `D` of `T` containing `z` is collared in `M`, as a
+subset, by a collar whose points of positive depth lie outside `T`. Such a `D` is open in `T`
+(`TauCeti.IsCollar.isOpen_preimage_range_of_forall`). -/
+theorem isLocallyCollaredAt_subtypeVal_iff {T : Set M} {z : T} :
+    IsLocallyCollaredAt (Subtype.val : T → M) z ↔
+      ∃ D ⊆ T, (z : M) ∈ D ∧ ∃ c : D × Ico (0 : ℝ) 1 → M,
+        IsCollar (Subtype.val : D → M) c ∧ ∀ q, c q ∈ T → (q.2 : ℝ) = 0 := by
+  constructor
+  · rintro ⟨U, -, hzU, c, hc, hc0⟩
+    -- The open set `U` of `T`, carried into `M`.
+    let φ := IsEmbedding.subtypeVal.homeomorphImage U
+    refine ⟨Subtype.val '' U, image_subset_iff.2 fun w _ ↦ w.property, ⟨z, hzU, rfl⟩,
+      c ∘ Prod.map φ.symm id, ?_, fun q hq ↦ hc0 _ ⟨⟨_, hq⟩, rfl⟩⟩
+    convert hc.comp_homeomorph φ.symm using 1
+    funext d
+    rw [Function.comp_apply, Function.comp_apply,
+      ← IsEmbedding.subtypeVal.homeomorphImage_apply_coe U, Homeomorph.apply_symm_apply]
+  · rintro ⟨D, hDT, hzD, c, hc, hc0⟩
+    have hDo : IsOpen ((↑) ⁻¹' D : Set T) := by
+      simpa using hc.isOpen_preimage_range_of_forall hc0
+    -- The open set `D` of `M`, read as an open subset of `T`.
+    let ψ := IsEmbedding.subtypeVal.homeomorphOfSubsetRange
+      (by rwa [Subtype.range_coe] : D ⊆ range (Subtype.val : T → M))
+    refine ⟨((↑) : T → M) ⁻¹' D, hDo, hzD, c ∘ Prod.map ψ id, ?_,
+      fun p ⟨y, hy⟩ ↦ hc0 _ (hy ▸ y.property)⟩
+    convert hc.comp_homeomorph ψ using 1
+    funext u
+    exact (IsEmbedding.subtypeVal.homeomorphOfSubsetRange_apply_coe _ u).symm
 
 namespace IsLocallyCollared
 

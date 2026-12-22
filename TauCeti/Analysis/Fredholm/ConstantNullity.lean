@@ -34,6 +34,11 @@ of `T x`, and that there the kernels and the cokernels of `T x` move continuousl
   operators `κ x : ker (T x₀) →L[𝕜] E` which, where the nullity is that of `T x₀`, is injective with
   range `ker (T x)`. For a `C^n` family it is `C^n`
   (`ContinuousLinearMap.IsFredholm.exists_contDiffOn_ker_parametrization`).
+* `ContinuousLinearMap.IsFredholm.eventually_finrank_ker_add_smul_lt`: along the line `T + t P`
+  through a Fredholm `T`, the nullity drops strictly for every small `t ≠ 0` as soon as `P` sends
+  some element of the kernel of `T` off the range of `T`. A kernel element that persisted along
+  such `t` would be the limit of the parametrized kernel elements `κ t v`, whose images under `P`
+  lie in the closed range of `T`.
 * `ContinuousLinearMap.IsFredholm.exists_continuousOn_splitting`: continuous families of
   operators `R x : F →L[𝕜] E` and `P x : F →L[𝕜] S` with `T x ∘ R x + P x = id`, where `P x` is the
   projection onto `S` along the range of `T x` wherever the nullity is that of `T x₀`. So `R x` is a
@@ -314,6 +319,56 @@ theorem IsFredholm.exists_contDiffOn_splitting {X : Type*} [NormedAddCommGroup X
 
 end Family
 
+section Line
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **The nullity drops off the range.** Let `T` be Fredholm and `ξ` an element of its kernel
+such that `P ξ` is not in the range of `T`, that is, the crossing map `ker T → F ⧸ range T` of the
+line `t ↦ T + t P` is not zero. Then for every `t ≠ 0` close to `0` the kernel of `T + t P` has
+smaller dimension than the kernel of `T`. -/
+theorem IsFredholm.eventually_finrank_ker_add_smul_lt {T P : E →L[𝕜] F} (hT : IsFredholm T)
+    {ξ : E} (hξ : T ξ = 0) (hP : P ξ ∉ T.range) :
+    ∀ᶠ t in 𝓝[≠] (0 : 𝕜), finrank 𝕜 (T + t • P).ker < finrank 𝕜 T.ker := by
+  set f : 𝕜 → E →L[𝕜] F := fun t ↦ T + t • P with hf
+  have hfc : Continuous f := continuous_const.add (continuous_id.smul continuous_const)
+  have hf0 : f 0 = T := by simp [hf]
+  have hT0 : IsFredholm (f 0) := hf0 ▸ hT
+  obtain ⟨U, -, hU, h0U, κ, hκ, hκU⟩ :=
+    hT0.exists_continuousOn_ker_parametrization hfc.continuousOn isOpen_univ (mem_univ 0)
+  -- `ξ` is the value at `0` of the parametrization of the kernels on some vector `v`.
+  obtain ⟨v, hv⟩ : ξ ∈ (κ 0 : (f 0).ker →ₗ[𝕜] E).range := by
+    rw [(hκU 0 h0U rfl).2, hf0]
+    exact hξ
+  have hg : Tendsto (fun t ↦ P (κ t v)) (𝓝[≠] 0) (𝓝 (P ξ)) := by
+    rw [← hv]
+    exact ((P.continuous.tendsto _).comp
+      (((hκ.continuousAt (hU.mem_nhds h0U)).clm_apply continuousAt_const))).mono_left
+        nhdsWithin_le_nhds
+  -- Where the nullity does not drop, `κ t v` is in the kernel of `T + t P`, so `P (κ t v)` lies in
+  -- the closed range of `T`; then so would its limit `P ξ`.
+  have hne : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), finrank 𝕜 (f t).ker ≠ finrank 𝕜 (f 0).ker := by
+    refine Filter.not_frequently.1 fun hfreq ↦ hP ?_
+    refine hT.isClosed_range.mem_of_frequently_of_tendsto ?_ hg
+    refine (hfreq.and_eventually (eventually_mem_nhdsWithin.and
+      (nhdsWithin_le_nhds (hU.mem_nhds h0U)))).mono ?_
+    rintro t ⟨heq, ht0, htU⟩
+    rw [mem_compl_singleton_iff] at ht0
+    have hker : κ t v ∈ (f t).ker := (hκU t htU heq).2 ▸ LinearMap.mem_range_self _ v
+    refine ⟨-(t⁻¹ • κ t v), ?_⟩
+    have h : T (κ t v) + t • P (κ t v) = 0 := by
+      simpa only [hf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, add_apply, smul_apply]
+        using hker
+    simp only [ContinuousLinearMap.coe_coe, map_neg, map_smul, eq_neg_of_add_eq_zero_left h,
+      smul_neg, neg_neg, smul_smul, inv_mul_cancel₀ ht0, one_smul]
+  filter_upwards [nhdsWithin_le_nhds (hT0.eventually_finrank_ker_le hfc.continuousAt), hne]
+    with t h₁ h₂
+  rw [hf0] at h₁ h₂
+  exact lt_of_le_of_ne h₁ h₂
+
+end Line
 
 end ContinuousLinearMap
 
