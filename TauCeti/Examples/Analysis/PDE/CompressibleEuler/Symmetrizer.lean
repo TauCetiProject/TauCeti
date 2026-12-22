@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.CompressibleEuler.SymbolCone
+public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalForm
 
 /-!
 # Examples for the symmetric hyperbolic compressible Euler system
@@ -18,7 +18,8 @@ In one space dimension:
 * for the pressure `P = 2 eˢ ρ²` at `(ρ, v, s) = (1, 3, 0)` the sound speed is `2`. The round cone
   of speed `2` about the velocity `3` dominates the system, that of speed `2` about `0` does not,
   and that of speed `5` about `0` does. The covector `(-3, 1)`, which vanishes on `∂ₜ + v`, is
-  characteristic although it is not on the sound sheet.
+  characteristic although it is not on the sound sheet: its square for the inverse acoustical form
+  is `1`.
 -/
 
 public section
@@ -124,6 +125,17 @@ theorem ζ_not_sound :
     |ζ (1, (3 : ℝ) • e₀)| ≠
       (gas 2 two_pos).soundSpeed (1, 0) * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin 1)))‖ := by
   rw [ζ_apply_material, soundSpeed_gas_two,
+    show ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin 1))) = innerSL ℝ e₀ from
+      ContinuousLinearMap.ext fun x ↦ by simp, innerSL_apply_norm]
+  simp
+
+/-- The covector `(-3, 1)` has square `1` for the inverse acoustical form: it is characteristic but
+not null. -/
+theorem dualForm_ζ :
+    ((gas 2 two_pos).acousticalForm U₀).dualForm (nondegenerate_acousticalForm (by simp)) ζ ζ =
+      1 := by
+  rw [LinearMap.BilinForm.dualForm_acousticalForm_apply_self
+      (soundSpeed_pos _ (by simp)).ne', ζ_apply_material,
     show ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin 1))) = innerSL ℝ e₀ from
       ContinuousLinearMap.ext fun x ↦ by simp, innerSL_apply_norm]
   simp
