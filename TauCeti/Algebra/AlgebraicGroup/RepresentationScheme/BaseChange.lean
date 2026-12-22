@@ -100,14 +100,14 @@ noncomputable def baseChangeEquiv :
       rw [AlgHom.comp_apply, baseChangeHom_one_tmul, baseChangeInv_universalHom, AlgHom.id_apply])
 
 /-- The base change isomorphism on the values of the universal homomorphism. -/
-@[simp]
+@[simp↓]
 theorem baseChangeEquiv_one_tmul (γ : Γ) (a : A) :
     baseChangeEquiv K hs (1 ⊗ₜ (universalHom k A hs γ).ofConv a) =
       (universalHom K (K ⊗[k] A) hs γ).ofConv (1 ⊗ₜ a) :=
   baseChangeHom_one_tmul K hs γ a
 
 /-- The inverse of the base change isomorphism on the values of the universal homomorphism. -/
-@[simp]
+@[simp↓]
 theorem baseChangeEquiv_symm_universalHom (γ : Γ) (a : A) :
     (baseChangeEquiv K hs).symm ((universalHom K (K ⊗[k] A) hs γ).ofConv (1 ⊗ₜ a)) =
       1 ⊗ₜ (universalHom k A hs γ).ofConv a :=

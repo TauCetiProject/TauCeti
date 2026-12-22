@@ -68,7 +68,7 @@ theorem mapValue_conjugationCoactAlgHom_universalHom (γ : Γ) :
 
 /-- For each `γ` the evaluation `ρ ↦ ρ γ` from the representation scheme to `G` is equivariant for
 the conjugation actions. -/
-@[simp]
+@[simp↓]
 theorem conjugationCoactAlgHom_universalHom (γ : Γ) (a : A) :
     conjugationCoactAlgHom k A hs ((universalHom k A hs γ).ofConv a) =
       Algebra.TensorProduct.map (universalHom k A hs γ).ofConv (AlgHom.id k A)

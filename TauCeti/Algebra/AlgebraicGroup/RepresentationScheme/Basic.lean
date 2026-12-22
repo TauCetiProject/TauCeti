@@ -202,7 +202,9 @@ theorem universalHom_lift (w : FreeGroup S) :
       AlgHom.mapValue (mk k A s) (HopfAlgebra.universalWordPoint k A w) :=
   MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ w
 
-/-- The universal homomorphism sends a generator to the corresponding tensor factor. -/
+/-- The universal homomorphism sends a generator to the corresponding tensor factor. The lemmas that
+evaluate a map at `(universalHom k A hs γ).ofConv a` are tagged `simp↓`, so that they apply before
+this lemma rewrites their argument when `γ` is a generator. -/
 @[simp]
 theorem universalHom_apply_generator (i : S) (a : A) :
     (universalHom k A hs (s i)).ofConv a =
@@ -275,7 +277,7 @@ theorem homEquiv_symm_apply (ρ : Γ →* WithConv (A →ₐ[k] R)) :
     (homEquiv hs).symm ρ = ofHom s ρ := (rfl)
 
 /-- The point attached to a homomorphism `ρ` carries the universal homomorphism to `ρ`. -/
-@[simp]
+@[simp↓]
 theorem ofHom_universalHom (ρ : Γ →* WithConv (A →ₐ[k] R)) (γ : Γ) (a : A) :
     ofHom s ρ ((universalHom k A hs γ).ofConv a) = (ρ γ).ofConv a := by
   rw [← homEquiv_symm_apply hs, ← homEquiv_apply_apply_apply hs, Equiv.apply_symm_apply]
@@ -330,7 +332,7 @@ theorem map_mk_singleAlgHom (α : Γ' →* Γ) (φ : A' →ₐc[k] A) (i : S') (
   simp
 
 /-- The functoriality map on the values of the universal homomorphisms. -/
-@[simp]
+@[simp↓]
 theorem map_universalHom (α : Γ' →* Γ) (φ : A' →ₐc[k] A) (γ : Γ') (a : A') :
     map hs s' α φ ((universalHom k A' hs' γ).ofConv a) =
       (universalHom k A hs (α γ)).ofConv (φ a) := by
@@ -383,7 +385,7 @@ noncomputable def equivOfGenerators [Fintype S] {t : S' → Γ}
 
 /-- The isomorphism between the representing algebras of two generating families carries one
 universal homomorphism to the other. -/
-@[simp]
+@[simp↓]
 theorem equivOfGenerators_universalHom [Fintype S] {t : S' → Γ}
     (ht : Subgroup.closure (Set.range t) = ⊤) (γ : Γ) (a : A) :
     equivOfGenerators hs ht ((universalHom k A hs γ).ofConv a) =
