@@ -22,6 +22,7 @@ This file studies the quotient `IntegralFormAtOne D R` of `U_R = R ⊗_A U_A` by
 `Hᵢ = [Kᵢ; 0 choose 1]` for the images in the quotient of the generators of `U_A`. Then
 
 * `H_(y + z) = H_y + H_z`, and the `H_y` and `Hᵢ` commute;
+* `dᵢ Hᵢ = dᵢ H_(hᵢ)` for the simple coroot `hᵢ`, so `Hᵢ = H_(hᵢ)` when `R` contains `ℚ`;
 * `[H_y, Eⱼ] = ⟨αⱼ, y⟩ Eⱼ` and `[H_y, Fⱼ] = -⟨αⱼ, y⟩ Fⱼ`;
 * `Eᵢ`, `Fᵢ`, `Hᵢ` satisfy the Serre relations for the Cartan matrix of the datum;
 * `n! Eᵢ^(n) = Eᵢⁿ` and `n! Fᵢ^(n) = Fᵢⁿ`.
@@ -39,6 +40,8 @@ subalgebra `R ⊗ Y`, together with its divided powers.
 
 * `IntegralFormAtOne.toralH_add`, `IntegralFormAtOne.lie_toralH_dividedE_one`,
   `IntegralFormAtOne.lie_toralH_dividedF_one`: the relations for all of `Y`.
+* `IntegralFormAtOne.symmetrizer_smul_simpleH`, `IntegralFormAtOne.simpleH_eq_toralH_coroot`: the
+  classical `H` of a simple coroot.
 * `IntegralFormAtOne.isSerreSystem`: the Serre relations.
 * `IntegralFormAtOne.factorial_smul_dividedE`, `IntegralFormAtOne.factorial_smul_dividedF`: the
   divided powers.
@@ -169,6 +172,22 @@ private theorem lie_map_toralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1
     laurentEval_T, laurentEval_one_laurentQuantumInteger, one_zpow, Units.val_one, one_smul,
     Int.cast_smul_eq_zsmul R] at h'
   rw [Ring.lie_def, h', add_sub_cancel_left]
+
+/-- `[d] [K_z; 0 choose 1]_(v^d) = [K_z; 0 choose 1]_v` at `v = 1`. -/
+private theorem smul_map_toralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ} (hd : 0 < d)
+    {z : Y} {a b : integralForm D K} (ha : a.val = toralBinomial D v (v ^ d) z 0 1)
+    (hb : b.val = toralBinomial D v v z 0 1) : d • φ a = φ b := by
+  have hne : v ^ d - (v ^ d)⁻¹ ≠ 0 := (generic_pow K hd).sub_inv_ne_zero
+  have key : evalPow 1 (laurentQuantumInteger d) • a = b := by
+    refine Subtype.ext ?_
+    rw [coe_evalPow_smul, laurentEval_laurentQuantumInteger (u := laurentParameterUnit K ^ 1)
+      (by simpa using (generic_pow K one_pos).sub_inv_ne_zero), ha, hb, toralBinomial_one,
+      toralBinomial_one, quantumInteger_def, smul_smul]
+    simp only [pow_one, val_laurentParameterUnit, zpow_natCast, zpow_neg]
+    rw [div_mul_eq_mul_div, mul_inv_cancel₀ hne, one_div]
+    simp
+  rw [← key, map_evalPow_smul hR, laurentEval_one_laurentQuantumInteger, Int.cast_natCast,
+    Nat.cast_smul_eq_nsmul R]
 
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 private theorem map_toralBinomial_add (hφ : ∀ y, φ ⟨k D v y, k_mem_integralForm y⟩ = 1) (y z : Y) :
@@ -388,6 +407,26 @@ theorem commute_simpleH_toralH (i : ι) (y : Y) : Commute (simpleH D R i) (toral
 theorem commute_simpleH_simpleH (i j : ι) : Commute (simpleH D R i) (simpleH D R j) := by
   simpa only [simpleH_eq] using (commute_of_eq_toralBinomial
     (simpleToralBinomial_def D v i 1) (simpleToralBinomial_def D v j 1)).map (ofIntegralForm D R)
+
+variable (D R) in
+/-- `y ↦ H_y`, as a homomorphism of additive groups. -/
+noncomputable def toralHHom : Y →+ IntegralFormAtOne D R := .mk' (toralH D R) toralH_add
+
+@[simp] theorem toralHHom_apply (y : Y) : toralHHom D R y = toralH D R y := (rfl)
+
+/-- `dᵢ Hᵢ = dᵢ H_(hᵢ)`, for the simple coroot `hᵢ` and the symmetrizer `dᵢ`. -/
+theorem symmetrizer_smul_simpleH (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
+    D.symmetrizer i • simpleH D R i = D.symmetrizer i • toralH D R (D.coroot i) := by
+  rw [← toralHHom_apply, ← map_nsmul, ← D.simpleTorus_def, toralHHom_apply, toralH_eq, simpleH_eq]
+  exact smul_map_toralBinomial (B := IntegralFormAtOne D R) hR (D.symmetrizer_pos i)
+    (simpleToralBinomial_def D v i 1) rfl
+
+/-- `Hᵢ = H_(hᵢ)`, for the simple coroot `hᵢ`, when the quotient has no additive torsion, for
+instance when `R` contains `ℚ`. -/
+theorem simpleH_eq_toralH_coroot [HasUniqueDiv (IntegralFormAtOne D R)]
+    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
+    simpleH D R i = toralH D R (D.coroot i) :=
+  nsmul_right_injective (D.symmetrizer_pos i).ne' (symmetrizer_smul_simpleH hR i)
 
 /-- `[H_y, Eⱼ] = ⟨αⱼ, y⟩ Eⱼ`. -/
 theorem lie_toralH_dividedE_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) :
