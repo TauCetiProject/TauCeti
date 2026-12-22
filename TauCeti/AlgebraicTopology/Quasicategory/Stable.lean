@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
+public import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Flip
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.IteratedSlice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Op
@@ -142,6 +143,66 @@ lemma objEquiv_cocone (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
     (coslice.objEquiv (cocone σ)).val = coconeIso.hom ≫ σ := by
   rw [cocone, Equiv.apply_symm_apply]
 
+section
+
+open CartesianMonoidalCategory
+
+/-- Reversing both coordinates of the square, and the vertices of the horns, exchanges the inclusion
+of its span with the inclusion of its cospan. -/
+@[reassoc]
+lemma opFunctor_map_span_comp_opIso_hom :
+    opFunctor.map (span (𝟙 (Δ[1] ⊗ Δ[1] : SSet.{u}))) ≫
+      (prodStdSimplex.opIso 1 1).hom = (horn.opIso 2 0).hom ≫ cospan (𝟙 _) := by
+  have h₀ : (0 : Fin 2).rev = 1 := by decide
+  have h₁ : (stdSimplex.opIso.{u} ⦋1⦌).inv ≫ opFunctor.map horn₂₀.ι₀₁ ≫
+      (horn.opIso 2 0).hom = horn₂₂.ι₁₂ := by
+    apply (cancel_mono (horn.opIso.{u} 2 0).inv).1
+    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+    simpa using (horn.map_ι_comp_opIso_inv (i := (0 : Fin 3))
+      (𝟙 ⦋1⦌) (𝟙 ⦋1⦌) 2 (by decide) 0 (by decide)
+      (by decide)).symm
+  have h₂ : (stdSimplex.opIso.{u} ⦋1⦌).inv ≫ opFunctor.map horn₂₀.ι₀₂ ≫
+      (horn.opIso 2 0).hom = horn₂₂.ι₀₂ := by
+    apply (cancel_mono (horn.opIso.{u} 2 0).inv).1
+    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+    simpa using (horn.map_ι_comp_opIso_inv (i := (0 : Fin 3))
+      (𝟙 ⦋1⦌) (𝟙 ⦋1⦌) 1 (by decide) 1 (by decide)
+      (by decide)).symm
+  apply (opFunctor.{u}.map_isPushout horn₂₀.isPushout).hom_ext
+  · apply (cancel_epi (stdSimplex.opIso ⦋1⦌).inv).1
+    simp only [reassoc_of% h₁, ← Functor.map_comp_assoc, ι_two_comp_span,
+      Category.comp_id, ι_zero_comp_cospan]
+    -- The two legs are reversed, and the fixed coordinate becomes 1.
+    apply CartesianMonoidalCategory.hom_ext
+    · simp only [Category.assoc, prodStdSimplex.opIso_hom_fst, lift_fst,
+        ← CategoryTheory.Functor.map_comp_assoc,
+        CategoryTheory.Functor.map_id, Category.id_comp, Iso.inv_hom_id]
+    · simp only [Category.assoc, prodStdSimplex.opIso_hom_snd, lift_snd,
+        ← CategoryTheory.Functor.map_comp_assoc,
+        stdSimplex.opFunctor_map_const_comp_opIso_hom, comp_const, h₀]
+  · apply (cancel_epi (stdSimplex.opIso ⦋1⦌).inv).1
+    simp only [reassoc_of% h₂, ← Functor.map_comp_assoc, ι_one_comp_span,
+      Category.comp_id, ι_one_comp_cospan]
+    apply CartesianMonoidalCategory.hom_ext
+    · simp only [Category.assoc, prodStdSimplex.opIso_hom_fst, lift_fst,
+        ← CategoryTheory.Functor.map_comp_assoc,
+        stdSimplex.opFunctor_map_const_comp_opIso_hom, comp_const, h₀]
+    · simp only [Category.assoc, prodStdSimplex.opIso_hom_snd, lift_snd,
+        ← CategoryTheory.Functor.map_comp_assoc,
+        CategoryTheory.Functor.map_id, Category.id_comp, Iso.inv_hom_id]
+
+/-- Interchanging the legs of the span of a square transposes the square. -/
+@[reassoc]
+lemma flipIso_hom_comp_span : horn₂₀.flipIso.{u}.hom ≫ span (𝟙 _) =
+    span (𝟙 _) ≫ (β_ (Δ[1] : SSet.{u}) Δ[1]).hom := by
+  apply horn₂₀.isPushout.hom_ext
+  · rw [horn₂₀.ι₀₁_comp_flipIso_hom_assoc, ι_one_comp_span, ι_two_comp_span_assoc,
+      Category.comp_id, Category.id_comp, lift_braiding_hom]
+  · rw [horn₂₀.ι₀₂_comp_flipIso_hom_assoc, ι_two_comp_span, ι_one_comp_span_assoc,
+      Category.comp_id, Category.id_comp, lift_braiding_hom]
+
+end
+
 end square
 
 /-- A square `σ : Δ[1] ⊗ Δ[1] ⟶ X` is a *pullback square* if, read as a cone over its cospan
@@ -179,6 +240,38 @@ lemma isPushoutSquare_iff_isColimit {σ : Δ[1] ⊗ Δ[1] ⟶ X} {q : (Λ[2, 0] 
       (coslice.objEquiv.symm ⟨square.coconeIso.hom ≫ σ, (square.span_def σ).symm.trans h⟩) := by
   subst h
   rfl
+
+/-- Every limit cone over a cospan `q : Λ[2, 2] ⟶ X` is a pullback square with cospan `q`. -/
+lemma exists_isPullbackSquare_of_isLimit {q : (Λ[2, 2] : SSet.{u}) ⟶ X} {c : (slice q) _⦋0⦌}
+    (hc : slice.IsLimit q c) :
+    ∃ σ : Δ[1] ⊗ Δ[1] ⟶ X, square.cospan σ = q ∧ IsPullbackSquare σ := by
+  have h : square.cospan (square.coneIso.inv ≫ (slice.objEquiv c).val) = q := by
+    rw [square.cospan_def, Iso.hom_inv_id_assoc, (slice.objEquiv c).property]
+  -- The cone defined by this square is `c` itself.
+  have hc' : slice.objEquiv.symm ⟨_, (square.cospan_def _).symm.trans h⟩ = c :=
+    (Equiv.symm_apply_eq _).2 (Subtype.ext (Iso.hom_inv_id_assoc _ _))
+  exact ⟨_, h, (isPullbackSquare_iff_isLimit h).2 (by rw [hc']; exact hc)⟩
+
+/-- Every colimit cocone under a span `q : Λ[2, 0] ⟶ X` is a pushout square with span `q`. -/
+lemma exists_isPushoutSquare_of_isColimit {q : (Λ[2, 0] : SSet.{u}) ⟶ X} {c : (coslice q) _⦋0⦌}
+    (hc : coslice.IsColimit q c) :
+    ∃ σ : Δ[1] ⊗ Δ[1] ⟶ X, square.span σ = q ∧ IsPushoutSquare σ := by
+  have h : square.span (square.coconeIso.inv ≫ (coslice.objEquiv c).val) = q := by
+    rw [square.span_def, Iso.hom_inv_id_assoc, (coslice.objEquiv c).property]
+  -- The cocone defined by this square is `c` itself.
+  have hc' : coslice.objEquiv.symm ⟨_, (square.span_def _).symm.trans h⟩ = c :=
+    (Equiv.symm_apply_eq _).2 (Subtype.ext (Iso.hom_inv_id_assoc _ _))
+  exact ⟨_, h, (isPushoutSquare_iff_isColimit h).2 (by rw [hc']; exact hc)⟩
+
+/-- In a terminal simplicial set, such as `Δ[0]`, every square is a pullback square. -/
+lemma isPullbackSquare_of_isTerminal (hX : IsTerminal X) (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
+    IsPullbackSquare σ :=
+  slice.isLimit_of_isTerminal _ hX _
+
+/-- In a terminal simplicial set, such as `Δ[0]`, every square is a pushout square. -/
+lemma isPushoutSquare_of_isTerminal (hX : IsTerminal X) (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
+    IsPushoutSquare σ :=
+  coslice.isColimit_of_isTerminal _ hX _
 
 namespace square
 
@@ -236,48 +329,6 @@ lemma isPullbackSquare_iff_rlp_cospan (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
         -- The composite in the slice map is the defining cospan at the identity square.
         congr 1
       rw [← e, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
-
-private lemma opFunctor_map_span_comp_opIso_hom :
-    opFunctor.map (span (𝟙 (Δ[1] ⊗ Δ[1] : SSet.{u}))) ≫
-      (prodStdSimplex.opIso 1 1).hom = (horn.opIso 2 0).hom ≫ cospan (𝟙 _) := by
-  have h₁ : (stdSimplex.opIso.{u} ⦋1⦌).inv ≫ opFunctor.map horn₂₀.ι₀₁ ≫
-      (horn.opIso 2 0).hom = horn₂₂.ι₁₂ := by
-    apply (cancel_mono (horn.opIso.{u} 2 0).inv).1
-    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
-    simpa using (horn.map_ι_comp_opIso_inv (i := (0 : Fin 3))
-      (𝟙 ⦋1⦌) (𝟙 ⦋1⦌) 2 (by decide) 0 (by decide)
-      (by decide)).symm
-  have h₂ : (stdSimplex.opIso.{u} ⦋1⦌).inv ≫ opFunctor.map horn₂₀.ι₀₂ ≫
-      (horn.opIso 2 0).hom = horn₂₂.ι₀₂ := by
-    apply (cancel_mono (horn.opIso.{u} 2 0).inv).1
-    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
-    simpa using (horn.map_ι_comp_opIso_inv (i := (0 : Fin 3))
-      (𝟙 ⦋1⦌) (𝟙 ⦋1⦌) 1 (by decide) 1 (by decide)
-      (by decide)).symm
-  apply (opFunctor.{u}.map_isPushout horn₂₀.isPushout).hom_ext
-  · apply (cancel_epi (stdSimplex.opIso ⦋1⦌).inv).1
-    simp only [reassoc_of% h₁, ← Functor.map_comp_assoc, ι_two_comp_span,
-      Category.comp_id, ι_zero_comp_cospan]
-    -- The two legs are reversed, and the fixed coordinate becomes 1.
-    apply CartesianMonoidalCategory.hom_ext
-    · simp only [Category.assoc, prodStdSimplex.opIso_hom_fst, lift_fst,
-        ← CategoryTheory.Functor.map_comp_assoc,
-        CategoryTheory.Functor.map_id, Category.id_comp, Iso.inv_hom_id]
-    · simp only [Category.assoc, prodStdSimplex.opIso_hom_snd, lift_snd,
-        ← CategoryTheory.Functor.map_comp_assoc,
-        stdSimplex.opFunctor_map_const_comp_opIso_hom, comp_const]
-      rfl
-  · apply (cancel_epi (stdSimplex.opIso ⦋1⦌).inv).1
-    simp only [reassoc_of% h₂, ← Functor.map_comp_assoc, ι_one_comp_span,
-      Category.comp_id, ι_one_comp_cospan]
-    apply CartesianMonoidalCategory.hom_ext
-    · simp only [Category.assoc, prodStdSimplex.opIso_hom_fst, lift_fst,
-        ← CategoryTheory.Functor.map_comp_assoc,
-        stdSimplex.opFunctor_map_const_comp_opIso_hom, comp_const]
-      rfl
-    · simp only [Category.assoc, prodStdSimplex.opIso_hom_snd, lift_snd,
-        ← CategoryTheory.Functor.map_comp_assoc,
-        CategoryTheory.Functor.map_id, Category.id_comp, Iso.inv_hom_id]
 
 /-- A pushout square in a simplicial set is a pullback square after passage to its opposite
 and reversal of both coordinates. -/
@@ -352,18 +403,8 @@ lemma isPullbackSquare_iff_isPushoutSquare_op (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
   simp only [CategoryTheory.Functor.comp_map, CategoryTheory.Functor.id_map] at h
   rw [h, Iso.inv_hom_id_app_assoc]
 
-/-- Interchanging the legs of the span of a square transposes the square. -/
-lemma flipIso_hom_comp_span : horn₂₀.flipIso.{u}.hom ≫ span (𝟙 _) =
-    span (𝟙 _) ≫ (β_ (Δ[1] : SSet.{u}) Δ[1]).hom := by
-  apply horn₂₀.isPushout.hom_ext
-  · simp only [horn₂₀.ι₀₁_comp_flipIso_hom_assoc, ι_one_comp_span,
-      Category.comp_id]
-    apply CartesianMonoidalCategory.hom_ext <;> simp
-  · simp only [horn₂₀.ι₀₂_comp_flipIso_hom_assoc, ι_two_comp_span,
-      Category.comp_id]
-    apply CartesianMonoidalCategory.hom_ext <;> simp
-
 /-- Transposing the two coordinates of a pushout square preserves its universal property. -/
+@[simp]
 lemma isPushoutSquare_flip_iff (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
     IsPushoutSquare ((β_ (Δ[1] : SSet.{u}) Δ[1]).hom ≫ σ) ↔ IsPushoutSquare σ := by
   rw [isPushoutSquare_iff_rlp_span, isPushoutSquare_iff_rlp_span]
@@ -386,6 +427,7 @@ lemma isPushoutSquare_flip_iff (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
     cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp]
 
 /-- Transposing the two coordinates of a pullback square preserves its universal property. -/
+@[simp]
 lemma isPullbackSquare_flip_iff (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
     IsPullbackSquare ((β_ (Δ[1] : SSet.{u}) Δ[1]).hom ≫ σ) ↔ IsPullbackSquare σ := by
   have h : (prodStdSimplex.opIso.{u} 1 1).inv ≫
@@ -399,38 +441,6 @@ lemma isPullbackSquare_flip_iff (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
     Functor.map_comp, ← Category.assoc, h, Category.assoc, isPushoutSquare_flip_iff]
 
 end square
-
-/-- Every limit cone over a cospan `q : Λ[2, 2] ⟶ X` is a pullback square with cospan `q`. -/
-lemma exists_isPullbackSquare_of_isLimit {q : (Λ[2, 2] : SSet.{u}) ⟶ X} {c : (slice q) _⦋0⦌}
-    (hc : slice.IsLimit q c) :
-    ∃ σ : Δ[1] ⊗ Δ[1] ⟶ X, square.cospan σ = q ∧ IsPullbackSquare σ := by
-  have h : square.cospan (square.coneIso.inv ≫ (slice.objEquiv c).val) = q := by
-    rw [square.cospan_def, Iso.hom_inv_id_assoc, (slice.objEquiv c).property]
-  -- The cone defined by this square is `c` itself.
-  have hc' : slice.objEquiv.symm ⟨_, (square.cospan_def _).symm.trans h⟩ = c :=
-    (Equiv.symm_apply_eq _).2 (Subtype.ext (Iso.hom_inv_id_assoc _ _))
-  exact ⟨_, h, (isPullbackSquare_iff_isLimit h).2 (by rw [hc']; exact hc)⟩
-
-/-- Every colimit cocone under a span `q : Λ[2, 0] ⟶ X` is a pushout square with span `q`. -/
-lemma exists_isPushoutSquare_of_isColimit {q : (Λ[2, 0] : SSet.{u}) ⟶ X} {c : (coslice q) _⦋0⦌}
-    (hc : coslice.IsColimit q c) :
-    ∃ σ : Δ[1] ⊗ Δ[1] ⟶ X, square.span σ = q ∧ IsPushoutSquare σ := by
-  have h : square.span (square.coconeIso.inv ≫ (coslice.objEquiv c).val) = q := by
-    rw [square.span_def, Iso.hom_inv_id_assoc, (coslice.objEquiv c).property]
-  -- The cocone defined by this square is `c` itself.
-  have hc' : coslice.objEquiv.symm ⟨_, (square.span_def _).symm.trans h⟩ = c :=
-    (Equiv.symm_apply_eq _).2 (Subtype.ext (Iso.hom_inv_id_assoc _ _))
-  exact ⟨_, h, (isPushoutSquare_iff_isColimit h).2 (by rw [hc']; exact hc)⟩
-
-/-- In a terminal simplicial set, such as `Δ[0]`, every square is a pullback square. -/
-lemma isPullbackSquare_of_isTerminal (hX : IsTerminal X) (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
-    IsPullbackSquare σ :=
-  slice.isLimit_of_isTerminal _ hX _
-
-/-- In a terminal simplicial set, such as `Δ[0]`, every square is a pushout square. -/
-lemma isPushoutSquare_of_isTerminal (hX : IsTerminal X) (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
-    IsPushoutSquare σ :=
-  coslice.isColimit_of_isTerminal _ hX _
 
 namespace square
 

@@ -739,6 +739,39 @@ lemma edgeSnd_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a : Fin 2) : (edgeSnd τ a).edg
     (CartesianMonoidalCategory.lift (const (stdSimplex.const 1 a _)) (𝟙 Δ[1]) ≫ τ) :=
   (rfl)
 
+/-- Transposing a square interchanges its edges in the two directions. -/
+@[simp]
+lemma edgeSnd_flip_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a : Fin 2) :
+    (edgeSnd ((β_ (Δ[1] : SSet.{u}) Δ[1]).hom ≫ τ) a).edge = (edgeFst τ a).edge := by
+  rw [edgeSnd_edge, edgeFst_edge, ← Category.assoc, CartesianMonoidalCategory.lift_braiding_hom]
+
+/-- Transposing a square interchanges its edges in the two directions. -/
+@[simp]
+lemma edgeFst_flip_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
+    (edgeFst ((β_ (Δ[1] : SSet.{u}) Δ[1]).hom ≫ τ) b).edge = (edgeSnd τ b).edge := by
+  rw [edgeFst_edge, edgeSnd_edge, ← Category.assoc, CartesianMonoidalCategory.lift_braiding_hom]
+
+/-- The side of the square with first coordinate `a` factors through its projection to the second
+coordinate. -/
+lemma δ_rev_tensorHom_id (a : Fin 2) :
+    stdSimplex.δ a.rev ⊗ₘ 𝟙 (Δ[1] : SSet.{u}) = CartesianMonoidalCategory.snd _ _ ≫
+      CartesianMonoidalCategory.lift (const (stdSimplex.const 1 a _)) (𝟙 _) := by
+  apply CartesianMonoidalCategory.hom_ext
+  · rw [CartesianMonoidalCategory.tensorHom_fst, Category.assoc, CartesianMonoidalCategory.lift_fst,
+      comp_const, ← stdSimplex.const_const_eq_δ_rev, comp_const]
+  · simp
+
+/-- Two squares agree along the sides with first coordinates `a` and `b` exactly when the edges
+of the squares along these sides are equal. -/
+lemma δ_rev_tensorHom_id_comp_eq_iff (σ τ : Δ[1] ⊗ Δ[1] ⟶ C) (a b : Fin 2) :
+    (stdSimplex.δ a.rev ⊗ₘ 𝟙 Δ[1]) ≫ σ = (stdSimplex.δ b.rev ⊗ₘ 𝟙 Δ[1]) ≫ τ ↔
+      (edgeSnd σ a).edge = (edgeSnd τ b).edge := by
+  have : IsSplitEpi (CartesianMonoidalCategory.snd (Δ[0] : SSet.{u}) Δ[1]) :=
+    ⟨⟨{ section_ := CartesianMonoidalCategory.lift (stdSimplex.isTerminalObj₀.from _) (𝟙 _)
+        id := CartesianMonoidalCategory.lift_snd _ _ }⟩⟩
+  rw [δ_rev_tensorHom_id, δ_rev_tensorHom_id, Category.assoc, Category.assoc, cancel_epi,
+    edgeSnd_edge, edgeSnd_edge, yonedaEquiv.apply_eq_iff_eq]
+
 /-! ### Squares with given corners -/
 
 /-- The corners `(1, 0)` and `(0, 1)` of a square. -/
