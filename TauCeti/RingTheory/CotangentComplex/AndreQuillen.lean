@@ -79,52 +79,48 @@ abbrev andreQuillenHomology (n : ℕ) : ModuleCat.{u} B ⥤ ModuleCat.{u} B :=
 /-- **André–Quillen homology on the differential model.** `D_n(B|A, N)` is the cohomology in degree
 `-n` of the tensor product of `N`, placed in degree zero, with the differential model of the
 cotangent complex, naturally in `N`. The model is K-flat, so its derived tensor product with `N`
-is the ordinary tensor product of complexes. -/
+is the ordinary tensor product of complexes: this is the partial counit of the derived tensor
+product at the model, an isomorphism natural in the first variable. -/
 def andreQuillenHomologyModelIso (n : ℕ) :
     andreQuillenHomology A B n ≅ (HomologicalComplex.single _ (.up ℤ) 0 ⋙
       tensorRight (CotangentComplex.model A B)) ⋙ HomologicalComplex.homologyFunctor _ _ (-n) :=
-  NatIso.ofComponents (fun N ↦ (DerivedCategory.homologyFunctor _ (-n)).mapIso
-      (((derivedTensor (ModuleCat.{u} B)).obj ((DerivedCategory.singleFunctor _ 0).obj N)).mapIso
-          (eqToIso (cotangentComplex_def A B)) ≪≫
-        ((derivedTensor (ModuleCat.{u} B)).mapIso
-          ((DerivedCategory.singleFunctorIsoCompQ _ 0).app N)).app
-            (DerivedCategory.Q.obj (CotangentComplex.model A B)) ≪≫
-        CochainComplex.derivedTensorKFlatRightIso _ (CotangentComplex.model A B)) ≪≫
-      (DerivedCategory.homologyFunctorFactors _ (-n)).app _) (fun {N N'} f ↦ by
-    have h₁ := (DerivedCategory.singleFunctorIsoCompQ (ModuleCat.{u} B) 0).hom.naturality f
-    have h₂ : ((derivedTensor (ModuleCat.{u} B)).map (DerivedCategory.Q.map
-          ((HomologicalComplex.single _ (.up ℤ) 0).map f))).app
-            (DerivedCategory.Q.obj (CotangentComplex.model A B)) ≫
-        ((derivedTensorCounit (ModuleCat.{u} B)).app _).app (CotangentComplex.model A B) =
-        ((derivedTensorCounit (ModuleCat.{u} B)).app _).app (CotangentComplex.model A B) ≫
-          DerivedCategory.Q.map (((curriedTensor _).map
-            ((HomologicalComplex.single _ (.up ℤ) 0).map f)).app (CotangentComplex.model A B)) :=
-      NatTrans.congr_app ((derivedTensorCounit (ModuleCat.{u} B)).naturality
-        ((HomologicalComplex.single _ (.up ℤ) 0).map f)) (CotangentComplex.model A B)
-    have h₃ := (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} B) (-n)).hom.naturality
-      (((curriedTensor _).map ((HomologicalComplex.single _ (.up ℤ) 0).map f)).app
-        (CotangentComplex.model A B))
-    have h₄ := ((derivedTensor (ModuleCat.{u} B)).map
-      ((DerivedCategory.singleFunctor _ 0).map f)).naturality (eqToHom (cotangentComplex_def A B))
-    simp only [Functor.comp_map] at h₁
-    simp only [Functor.comp_map, curriedTensor_obj_obj, curriedTensor_map_app] at h₂ h₃
-    simp only [Functor.comp_map, Functor.flip_obj_map, Iso.trans_hom, Functor.mapIso_hom,
-      Iso.app_hom, eqToIso.hom, CochainComplex.derivedTensorKFlatRightIso_hom, Category.assoc,
-      curriedTensor_map_app]
-    rw [← h₃, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, ← reassoc_of% h₄,
-      ← NatTrans.comp_app_assoc, ← Functor.map_comp, h₁,
-      Functor.map_comp (derivedTensor (ModuleCat.{u} B)), NatTrans.comp_app_assoc, h₂]
-    simp only [Category.assoc])
+  -- The partial counit relates `derivedTensor` at `Q.obj model`, which is `CotangentComplex A B` by
+  -- definition (`Algebra.cotangentComplex_def`), with `curriedTensor` followed by `Q`, whose value
+  -- at the model in the second variable is `tensorRight model ⋙ Q` by definition.
+  Functor.isoWhiskerRight (DerivedCategory.singleFunctorIsoCompQ _ 0) _ ≪≫
+    Functor.isoWhiskerLeft (HomologicalComplex.single _ (.up ℤ) 0)
+      (Functor.isoWhiskerRight (asIso (Functor.bifunctorCounit₂
+          (derivedTensorCounit (ModuleCat.{u} B)) (CotangentComplex.model A B))) _ ≪≫
+        Functor.isoWhiskerLeft (tensorRight (CotangentComplex.model A B))
+          (DerivedCategory.homologyFunctorFactors _ (-n)))
+
+/-- The value of `andreQuillenHomologyModelIso` at `N`: the identification of `N`, placed in degree
+zero in the derived category, with the localization of the single complex on `N`, followed by the
+counit of the derived tensor product at the model and the identification of cohomology in the
+derived category with the cohomology of complexes. -/
+lemma andreQuillenHomologyModelIso_hom_app (n : ℕ) (N : ModuleCat.{u} B) :
+    (andreQuillenHomologyModelIso A B n).hom.app N =
+      (DerivedCategory.homologyFunctor _ (-n)).map
+          (((derivedTensor (ModuleCat.{u} B)).map
+            ((DerivedCategory.singleFunctorIsoCompQ _ 0).hom.app N)).app (CotangentComplex A B)) ≫
+        (DerivedCategory.homologyFunctor _ (-n)).map
+          (((derivedTensorCounit (ModuleCat.{u} B)).app
+            ((HomologicalComplex.single _ (.up ℤ) 0).obj N)).app (CotangentComplex.model A B)) ≫
+        (DerivedCategory.homologyFunctorFactors _ (-n)).hom.app _ :=
+  (rfl)
 
 /-- The component at `N` of `andreQuillenHomologyZeroIso`. -/
 private def andreQuillenHomologyZeroIsoApp (N : ModuleCat.{u} B) :
     (andreQuillenHomology A B 0).obj N ≅ N ⊗ ModuleCat.of B Ω[B⁄A] :=
   (andreQuillenHomologyModelIso A B 0).app N ≪≫
+    -- The tensor product of complexes `N[0] ⊗ model` is by definition the totalization
+    -- `mapBifunctor` of `curriedTensor`, which is the source of `mapBifunctorSingleRowZeroNatIso`.
     (HomologicalComplex.homologyFunctor _ _ (-((0 : ℕ) : ℤ))).mapIso
       (((curriedTensor (ModuleCat.{u} B)).mapBifunctorSingleRowZeroNatIso N).app _) ≪≫
     (CotangentComplex.model A B).mapHomologyIsoOfDEqZero _ _
       (CotangentComplex.model_d_eq_zero A B (by simp) _) ≪≫
-    (tensorLeft N).mapIso (CotangentComplex.modelHomologyZeroIso A B)
+    (tensorLeft N).mapIso (((DerivedCategory.homologyFunctorFactors _ 0).app
+      (CotangentComplex.model A B)).symm ≪≫ CotangentComplex.homologyZeroIso A B)
 
 /-- **André–Quillen homology in degree zero.** `D_0(B|A, N) ≅ N ⊗_B Ω_(B/A)`, naturally in the
 `B`-module `N`. On the differential model, the cohomology in degree zero of
@@ -133,12 +129,8 @@ product, and `H⁰` of the model is `Ω_(B/A)`. -/
 def andreQuillenHomologyZeroIso :
     andreQuillenHomology A B 0 ≅ tensorRight (ModuleCat.of B Ω[B⁄A]) :=
   NatIso.ofComponents (andreQuillenHomologyZeroIsoApp A B) (fun {N N'} f ↦ by
-    have h₂ : (tensorRight (CotangentComplex.model A B)).map
-          ((HomologicalComplex.single _ (.up ℤ) 0).map f) ≫
-        ((curriedTensor (ModuleCat.{u} B)).mapBifunctorSingleRowZeroNatIso N').hom.app _ =
-        ((curriedTensor (ModuleCat.{u} B)).mapBifunctorSingleRowZeroNatIso N).hom.app _ ≫
-          (NatTrans.mapHomologicalComplex ((curriedTensor (ModuleCat.{u} B)).map f) _).app _ :=
-      Functor.mapBifunctorSingleRowZeroNatIso_hom_naturality _ f _
+    have h₂ := Functor.mapBifunctorSingleRowZeroNatIso_hom_naturality
+      (curriedTensor (ModuleCat.{u} B)) f (CotangentComplex.model A B)
     have h₃ := (CotangentComplex.model A B).mapHomologyIsoOfDEqZero_hom_naturality (-((0 : ℕ) : ℤ))
       ((curriedTensor (ModuleCat.{u} B)).map f) (CotangentComplex.model_d_eq_zero A B (by simp) _)
     simp only [andreQuillenHomologyZeroIsoApp, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
@@ -146,14 +138,16 @@ def andreQuillenHomologyZeroIso :
     rw [(andreQuillenHomologyModelIso A B 0).hom.naturality_assoc f]
     simp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map,
       ← HomologicalComplex.homologyMap_comp_assoc]
-    rw [h₂, HomologicalComplex.homologyMap_comp_assoc, reassoc_of% h₃]
+    rw [Functor.flip_obj_map, curriedTensor_map_app,
+      HomologicalComplex.whiskerRight_eq_mapBifunctorMap, h₂,
+      HomologicalComplex.homologyMap_comp_assoc, reassoc_of% h₃]
     simp [whisker_exchange])
 
 /-- The value of `andreQuillenHomologyZeroIso` at `N`: the computation on the differential model
 (`andreQuillenHomologyModelIso`), followed by the identification of the tensor product of complexes
 with the single complex on `N` as the degreewise tensor product with `N`, the right exactness of
 `N ⊗_B -` in degree zero (`HomologicalComplex.mapHomologyIsoOfDEqZero`) and the identification of
-`H⁰` of the model with `Ω_(B/A)` (`Algebra.CotangentComplex.modelHomologyZeroIso`). -/
+`H⁰` of the model with `Ω_(B/A)` (`Algebra.CotangentComplex.homologyZeroIso`). -/
 lemma andreQuillenHomologyZeroIso_hom_app (N : ModuleCat.{u} B) :
     (andreQuillenHomologyZeroIso A B).hom.app N =
       (andreQuillenHomologyModelIso A B 0).hom.app N ≫
@@ -162,7 +156,8 @@ lemma andreQuillenHomologyZeroIso_hom_app (N : ModuleCat.{u} B) :
           (-((0 : ℕ) : ℤ)) ≫
         ((CotangentComplex.model A B).mapHomologyIsoOfDEqZero _ _
           (CotangentComplex.model_d_eq_zero A B (by simp) _)).hom ≫
-        N ◁ (CotangentComplex.modelHomologyZeroIso A B).hom :=
+        N ◁ ((DerivedCategory.homologyFunctorFactors _ 0).inv.app (CotangentComplex.model A B) ≫
+          (CotangentComplex.homologyZeroIso A B).hom) :=
   (rfl)
 
 /-- If `A → B` is surjective, then André–Quillen homology in degree zero vanishes, since then
@@ -170,7 +165,8 @@ lemma andreQuillenHomologyZeroIso_hom_app (N : ModuleCat.{u} B) :
 lemma isZero_andreQuillenHomology_zero_of_surjective (h : Function.Surjective (algebraMap A B))
     (N : ModuleCat.{u} B) : IsZero ((andreQuillenHomology A B 0).obj N) := by
   have : Subsingleton Ω[B⁄A] := KaehlerDifferential.subsingleton_of_surjective A B h
-  exact (ModuleCat.isZero_of_subsingleton (ModuleCat.of B (TensorProduct B N Ω[B⁄A]))).of_iso
-    ((andreQuillenHomologyZeroIso A B).app N)
+  exact ((tensorLeft N).map_isZero
+    (ModuleCat.isZero_of_subsingleton (ModuleCat.of B Ω[B⁄A]))).of_iso
+      ((andreQuillenHomologyZeroIso A B).app N)
 
 end TauCeti.DerivedDeRham

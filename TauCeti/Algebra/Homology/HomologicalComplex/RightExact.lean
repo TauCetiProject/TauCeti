@@ -22,6 +22,8 @@ of modules `K` concentrated in nonpositive degrees.
 
 ## Main declarations
 
+* `HomologicalComplex.preservesRightHomologyOf_sc_of_d_eq_zero`: `F` preserves the right homology
+  of the short complex of `K` in degree `i` when the outgoing differential vanishes there.
 * `HomologicalComplex.mapHomologyIsoOfDEqZero`: the identification
   `Hᵢ(F(K)) ≅ F(Hᵢ(K))` when the outgoing differential of `K` in degree `i` vanishes.
 * `HomologicalComplex.homologyπ_mapHomologyIsoOfDEqZero_hom_map_homologyι`: its value, on the
@@ -48,8 +50,8 @@ variable (F : C ⥤ D) [F.PreservesZeroMorphisms]
 
 omit [K.HasHomology i] [((F.mapHomologicalComplex c).obj K).HasHomology i] in
 /-- The functor `F` preserves the right homology of the short complex of `K` in degree `i`, when
-the outgoing differential vanishes there. -/
-private lemma preservesRightHomologyOf_sc (h : K.d i (c.next i) = 0) :
+the outgoing differential vanishes there and `F` preserves the cokernel of the incoming one. -/
+lemma preservesRightHomologyOf_sc_of_d_eq_zero (h : K.d i (c.next i) = 0) :
     F.PreservesRightHomologyOf (K.sc i) :=
   -- The first map of `K.sc i` is the incoming differential, up to unfolding.
   have : PreservesColimit (parallelPair (K.sc i).f 0) F :=
@@ -62,7 +64,7 @@ into degree `i`, then the homology of `F(K)` in degree `i` is `F` applied to the
 in degree `i`. -/
 def mapHomologyIsoOfDEqZero (h : K.d i (c.next i) = 0) :
     ((F.mapHomologicalComplex c).obj K).homology i ≅ F.obj (K.homology i) :=
-  have := K.preservesRightHomologyOf_sc i F h
+  have := K.preservesRightHomologyOf_sc_of_d_eq_zero i F h
   -- The short complex of `F(K)` in degree `i` is `(K.sc i).map F`, up to unfolding.
   have : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
   (K.sc i).mapHomologyIso' F
@@ -75,7 +77,7 @@ lemma homologyπ_mapHomologyIsoOfDEqZero_hom_map_homologyι (h : K.d i (c.next i
     ((F.mapHomologicalComplex c).obj K).homologyπ i ≫ (K.mapHomologyIsoOfDEqZero i F h).hom ≫
         F.map (K.homologyι i) =
       ((F.mapHomologicalComplex c).obj K).iCycles i ≫ F.map (K.pOpcycles i) := by
-  have := K.preservesRightHomologyOf_sc i F h
+  have := K.preservesRightHomologyOf_sc_of_d_eq_zero i F h
   -- The short complex of `F(K)` in degree `i` is `(K.sc i).map F`, up to unfolding.
   have : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
   change ((K.sc i).map F).homologyπ ≫ ((K.sc i).mapHomologyIso' F).hom ≫ F.map (K.sc i).homologyι =
@@ -105,8 +107,8 @@ lemma mapHomologyIsoOfDEqZero_hom_naturality {F G : C ⥤ D} [F.PreservesZeroMor
     homologyMap ((NatTrans.mapHomologicalComplex τ c).app K) i ≫
         (K.mapHomologyIsoOfDEqZero i G h).hom =
       (K.mapHomologyIsoOfDEqZero i F h).hom ≫ τ.app (K.homology i) := by
-  have := K.preservesRightHomologyOf_sc i F h
-  have := K.preservesRightHomologyOf_sc i G h
+  have := K.preservesRightHomologyOf_sc_of_d_eq_zero i F h
+  have := K.preservesRightHomologyOf_sc_of_d_eq_zero i G h
   -- The short complexes of `F(K)` and `G(K)` in degree `i` are `(K.sc i).map F` and
   -- `(K.sc i).map G`, up to unfolding.
   have : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
