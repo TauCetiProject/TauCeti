@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Retraction.Exhaustion
+public import TauCeti.Topology.Homotopy.DeformationRetract
 public import Mathlib.Topology.Homotopy.Equiv
 
 /-!
@@ -39,12 +40,6 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- The inclusion of `interior L` into `L`. -/
-@[expose]
-def interiorInclusion (L : Set X) : C(↥(interior L), ↥L) where
-  toFun x := ⟨x.val, interior_subset x.property⟩
-  continuous_toFun := continuous_subtypeVal.subtype_mk fun x => interior_subset x.property
-
 /-- Explicit inward-flow homotopy data for a set `L`: a continuous inward push
 `push : C(L, interior L)` and a homotopy from `id_L` to `inclusion ∘ push` that preserves the
 interior for trajectories starting in the interior. This is the homotopy data produced by a collar
@@ -53,7 +48,8 @@ structure InwardFlowData (L : Set X) where
   /-- The inward push from `L` into its interior. -/
   push : C(↥L, ↥(interior L))
   /-- A homotopy from the identity on `L` to `inclusion ∘ push`. -/
-  homotopy : ContinuousMap.Homotopy (ContinuousMap.id ↥L) ((interiorInclusion L).comp push)
+  homotopy : ContinuousMap.Homotopy (ContinuousMap.id ↥L)
+    ((ContinuousMap.inclusion interior_subset).comp push)
   /-- The homotopy keeps trajectories starting in the interior inside the interior. -/
   homotopy_mapsTo : ∀ (x : ↥L) (t : I), (x : X) ∈ interior L →
     ((homotopy (t, x)) : X) ∈ interior L
@@ -62,45 +58,19 @@ namespace InwardFlowData
 
 variable {L : Set X} (h : InwardFlowData L)
 
-/-- The homotopy on `interior L` obtained by restricting the inward flow to trajectories starting
-in the interior. -/
-noncomputable def interiorHomotopy :
-    ContinuousMap.Homotopy (ContinuousMap.id ↥(interior L))
-      (h.push.comp (interiorInclusion L)) where
-  toFun p :=
-    let t : I := p.fst
-    let x : ↥(interior L) := p.snd
-    ⟨h.homotopy (t, ⟨x.val, interior_subset x.property⟩),
-      h.homotopy_mapsTo ⟨x.val, interior_subset x.property⟩ t x.property⟩
-  continuous_toFun := by
-    have hmap : Continuous (fun p : I × ↥(interior L) =>
-        (p.fst, (⟨p.snd.val, interior_subset p.snd.property⟩ : ↥L))) :=
-      continuous_fst.prodMk
-        ((continuous_subtypeVal.comp continuous_snd).subtype_mk fun p =>
-          interior_subset p.snd.property)
-    have hX : Continuous (fun p : I × ↥(interior L) =>
-        (h.homotopy (p.fst, (⟨p.snd.val, interior_subset p.snd.property⟩ : ↥L)) : X)) :=
-      continuous_subtypeVal.comp (h.homotopy.continuous.comp hmap)
-    exact hX.subtype_mk fun p =>
-      h.homotopy_mapsTo (⟨p.snd.val, interior_subset p.snd.property⟩ : ↥L) p.fst p.snd.property
-  map_zero_left x := by
-    apply Subtype.ext
-    change (h.homotopy (0, (⟨x.val, interior_subset x.property⟩ : ↥L)) : X) = x.val
-    exact congrArg Subtype.val
-      (h.homotopy.map_zero_left (⟨x.val, interior_subset x.property⟩ : ↥L))
-  map_one_left x := by
-    apply Subtype.ext
-    change (h.homotopy (1, (⟨x.val, interior_subset x.property⟩ : ↥L)) : X) =
-      (h.push (⟨x.val, interior_subset x.property⟩ : ↥L) : X)
-    exact congrArg Subtype.val
-      (h.homotopy.map_one_left (⟨x.val, interior_subset x.property⟩ : ↥L))
-
 /-- Inward-flow data give a homotopy equivalence `interior L ≃ₕ L`. -/
-noncomputable def homotopyEquiv : ContinuousMap.HomotopyEquiv (↥(interior L)) (↥L) where
-  toFun := interiorInclusion L
-  invFun := h.push
-  left_inv := ⟨h.interiorHomotopy.symm⟩
-  right_inv := ⟨h.homotopy.symm⟩
+noncomputable def homotopyEquiv : ContinuousMap.HomotopyEquiv (↥(interior L)) (↥L) :=
+  ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction (A := interior L) (B := L)
+    interior_subset (fun p => (h.homotopy p : X))
+    (continuous_subtypeVal.comp h.homotopy.continuous)
+    (fun p => (h.homotopy p).property)
+    (fun x => congrArg Subtype.val (h.homotopy.map_zero_left x))
+    (fun x => by
+      have hval := congrArg Subtype.val (h.homotopy.map_one_left x)
+      change (h.homotopy.toFun (1, x) : X) ∈ interior L
+      rw [hval]
+      exact (h.push x).property)
+    (fun t x hx => h.homotopy_mapsTo x t hx)
 
 /-- The homotopy equivalence as a nonempty existence statement. -/
 theorem nonempty_homotopyEquiv (h : InwardFlowData L) :
