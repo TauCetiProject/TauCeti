@@ -25,6 +25,8 @@ For `c = 1` the cube is explicit:
 
 ## Main results
 
+* `TauCeti.tsum_add_smul_latticePoint`: shifting by a lattice vector preserves the sum over
+  lattice translates.
 * `TauCeti.exists_lintegral_eq_setLIntegral_tsum_latticePoint`: folding onto a cell of the lattice
   `c • ℤ^ι`, for `c ≠ 0`.
 * `TauCeti.ae_summable_latticePoint`: an integrable function is summable over the translates
@@ -38,7 +40,17 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ι : Type*} [Fintype ι] {c : ℝ}
+variable {ι : Type*} {c : ℝ}
+
+/-- Shifting the base point by a lattice vector permutes the terms of the sum over translates. -/
+theorem tsum_add_smul_latticePoint {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    (φ : EuclideanSpace ℝ ι → α) (ω : EuclideanSpace ℝ ι) (k : ι → ℤ) :
+    ∑' j, φ (ω + c • latticePoint k + c • latticePoint j) =
+      ∑' j, φ (ω + c • latticePoint j) := by
+  simp only [add_assoc, ← smul_add, ← latticePoint_add]
+  exact (Equiv.addLeft k).tsum_eq fun j ↦ φ (ω + c • latticePoint j)
+
+variable [Fintype ι]
 
 /-- **Folding onto a cell of the lattice `c • ℤ^ι`.** For `c ≠ 0` there is a measurable cell `s` of
 the lattice `c • ℤ^ι` such that the integral over the whole space of every almost everywhere
@@ -74,9 +86,8 @@ theorem ae_summable_latticePoint (hc : c ≠ 0) {E : Type*} [NormedAddCommGroup 
   have hΦm : AEMeasurable Φ := AEMeasurable.tsum fun j ↦
     (hψ.aestronglyMeasurable.comp_measurePreserving
       (measurePreserving_add_right volume _)).norm.aemeasurable.ennreal_ofReal
-  have hper (ω : EuclideanSpace ℝ ι) (k : ι → ℤ) : Φ (ω + c • latticePoint k) = Φ ω := by
-    simp only [Φ, add_assoc, ← smul_add, ← latticePoint_add]
-    exact (Equiv.addLeft k).tsum_eq fun j ↦ ENNReal.ofReal ‖ψ (ω + c • latticePoint j)‖
+  have hper (ω : EuclideanSpace ℝ ι) (k : ι → ℤ) : Φ (ω + c • latticePoint k) = Φ ω :=
+    tsum_add_smul_latticePoint (fun v ↦ ENNReal.ofReal ‖ψ v‖) ω k
   -- `Φ` has finite integral over the cell, and the set where it is infinite is periodic.
   have hs : ∀ᵐ ω ∂volume.restrict s, Φ ω < ∞ := ae_lt_top' hΦm.restrict <| by
     rw [← hfold _ hψ.aestronglyMeasurable.norm.aemeasurable.ennreal_ofReal]

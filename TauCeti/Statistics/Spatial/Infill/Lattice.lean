@@ -100,11 +100,10 @@ theorem sub_latticeError_add_smul_latticePoint (f : EuclideanSpace ℝ (Fin d) �
     (H : EuclideanSpace ℝ (Fin d) → ℂ) (ω : EuclideanSpace ℝ (Fin d)) (k : Fin d → ℤ) :
     (H - latticeError f δ H) (ω + (2 * Real.pi / δ) • latticePoint k) =
       (H - latticeError f δ H) ω := by
-  simp only [Pi.sub_apply, sub_latticeError_apply, add_assoc, ← smul_add, ← latticePoint_add]
+  simp only [Pi.sub_apply, sub_latticeError_apply]
   congr 1
-  · exact (Equiv.addLeft k).tsum_eq fun j ↦ (f (ω + (2 * Real.pi / δ) • latticePoint j) : ℂ) *
-      H (ω + (2 * Real.pi / δ) • latticePoint j)
-  · exact (Equiv.addLeft k).tsum_eq fun j ↦ (f (ω + (2 * Real.pi / δ) • latticePoint j) : ℂ)
+  · exact tsum_add_smul_latticePoint (fun v ↦ (f v : ℂ) * H v) ω k
+  · exact tsum_add_smul_latticePoint (fun v ↦ (f v : ℂ)) ω k
 
 variable {f : EuclideanSpace ℝ (Fin d) → ℝ} {δ : ℝ} {H : EuclideanSpace ℝ (Fin d) → ℂ}
 
