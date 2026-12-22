@@ -237,7 +237,8 @@ theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α
     have hg : Continuous g := by fun_prop
     have horbit : orbit ϕ y = g '' Icc 0 L := by
       refine Subset.antisymm ?_ (image_subset_iff.2 fun r _ ↦ mem_orbit ϕ y _)
-      rintro _ ⟨t, rfl⟩
+      intro z hz
+      obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
       obtain ⟨n, hn⟩ := exists_nat_ge ((t : ℝ) / L)
       exact h n t ((div_le_iff₀ hL').1 hn)
     rw [horbit]
@@ -269,14 +270,14 @@ theorem omegaLimit_subset_orbit_of_apply_eq [T2Space α] {ϕ : Flow (AddSubmonoi
   obtain ⟨L, rfl⟩ := exists_add_of_le hlt.le
   have hL : 0 < L := pos_of_lt_add_right hlt
   have hy : ϕ L (ϕ a x) = ϕ a x := by rw [← map_add, add_comm, h]
-  -- The ω-limit set lies in the closure of the orbit from time `a` on, which is the closed
-  -- forward orbit of `ϕ a x`, contained in that of `x`.
-  have hsub : image2 ϕ (Ici a) {x} ⊆ orbit ϕ (ϕ a x) := by
-    rintro _ ⟨t, ht, _, rfl, rfl⟩
-    obtain ⟨s, rfl⟩ := exists_add_of_le (mem_Ici.1 ht)
+  -- From time `a` on, the orbit of `x` stays in the closed forward orbit of `ϕ a x`, which lies in
+  -- that of `x`.
+  refine (TauCeti.omegaLimit_subset_of_isClosed_absorbing
+    (isCompact_orbit_of_apply_eq_self hL hy).isClosed ?_).trans fun z hz ↦ ?_
+  · filter_upwards [eventually_ge_atTop a] with t ht
+    rw [mapsTo_singleton]
+    obtain ⟨s, rfl⟩ := exists_add_of_le ht
     exact ϕ.mem_orbit_iff.2 ⟨s, by rw [add_comm, map_add]⟩
-  refine (omegaLimit_subset_closure_image2 atTop ϕ {x} (Ici_mem_atTop a)).trans
-    ((closure_minimal hsub (isCompact_orbit_of_apply_eq_self hL hy).isClosed).trans fun z hz ↦ ?_)
   obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
   exact ϕ.mem_orbit_iff.2 ⟨t + a, map_add _ _ _ _⟩
 

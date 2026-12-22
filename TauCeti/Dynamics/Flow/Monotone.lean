@@ -381,20 +381,20 @@ theorem IsStronglyMonotoneWrt.sub_notMem_of_not_isPseudoOrdered [T2Space X] [Sub
     (hq : q ∈ ω atTop φ {x}) (hpq : p ≠ q) : e p - e q ∉ C := by
   intro h
   let T : AddSubmonoid.nonneg ℝ := ⟨1, AddSubmonoid.mem_nonneg.2 zero_le_one⟩
-  -- Points near `p` and near `q` are related at time `T`, and may be taken in disjoint sets.
+  -- Points near `p` and near `q` are related at time `T`.
   have hW : {z : X × X | e (φ T z.1) - e (φ T z.2) ∈ interior C} ∈ 𝓝 (p, q) :=
     (isOpen_interior.preimage (by fun_prop)).mem_nhds
       (hφ hpq h (Subtype.coe_lt_coe.1 (by simp [T])))
-  obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.1 hW
-  obtain ⟨U', V', hU', hV', hpU', hqV', hdisj⟩ := t2_separation hpq
-  -- The forward orbit of `x` visits both, at times `t₁ ≠ t₂`.
-  obtain ⟨t₁, ht₁U, ht₁U'⟩ := (((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hp).frequently
-    (inter_mem hU (hU'.mem_nhds hpU'))).exists
-  obtain ⟨t₂, ht₂V, ht₂V'⟩ := (((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hq).frequently
-    (inter_mem hV (hV'.mem_nhds hqV'))).exists
-  have ht : T + t₁ ≠ T + t₂ := fun h ↦ hdisj.ne_of_mem ht₁U' ht₂V' (by rw [add_left_cancel h])
-  have hrel : e (φ (T + t₁) x) - e (φ (T + t₂) x) ∈ C := by
-    simpa only [map_add] using interior_subset (hUV (mk_mem_prod ht₁U ht₂V))
+  -- The forward orbit of `x` visits both at times `t₁`, `t₂` with distinct orbit points.
+  obtain ⟨⟨t₁, t₂⟩, hmem⟩ :=
+    ((((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hp).prodMap
+      ((mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).1 hq)).frequently
+      (inter_mem hW ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hpq))).exists
+  simp only [Prod.map_apply, mem_ofPred_eq] at hmem
+  obtain ⟨hrel, hne⟩ := hmem
+  have ht : T + t₁ ≠ T + t₂ := fun h ↦ hne (by rw [add_left_cancel h])
+  replace hrel : e (φ (T + t₁) x) - e (φ (T + t₂) x) ∈ C := by
+    simpa only [map_add] using interior_subset hrel
   by_cases heq : φ (T + t₁) x = φ (T + t₂) x
   · -- The orbit is eventually periodic, so `p` and `q` lie on the forward orbit of `x`.
     obtain ⟨a, rfl⟩ := φ.mem_orbit_iff.1 (omegaLimit_subset_orbit_of_apply_eq ht heq hp)
