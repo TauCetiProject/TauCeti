@@ -36,7 +36,7 @@ denominators occur, and the coefficient ring may have zero divisors.
 * `TauCeti.Jack.alternant_mul_sum_sum_demazure`: for symmetric `f`, the product of `a_δ` and the
   first-order part of `D(α) f` is `∑ᵢ (xᵢ ∂ᵢ a_δ) (xᵢ ∂ᵢ f)`.
 * `TauCeti.Jack.alternant_mul_laplaceBeltrami_sum_monomial`: the alternant form of `D(α)`.
-* `TauCeti.Jack.alternant_mul_laplaceBeltrami_one`: at `α = 1` the alternant form is diagonal,
+* `TauCeti.Jack.alternant_mul_laplaceBeltrami_one_apply`: at `α = 1` the alternant form is diagonal,
   `a_δ · D(1) f = H (a_δ f) - (∑ⱼ (j choose 2)) a_δ f` with `H = ∑ⱼ xⱼ² ∂ⱼ^(2)`, which multiplies
   each alternant `a_β` by `∑ⱼ (βⱼ choose 2)`.
 
@@ -144,7 +144,7 @@ theorem alternant_mul_laplaceBeltrami_sum_monomial (α : R) {ι : Type*} (s : Fi
 alternant `a_β` by `∑ⱼ (βⱼ choose 2)` (`TauCeti.sum_X_pow_mul_hasseDeriv_single_alternant`)
 and `a_δ` is the Vandermonde alternant of the exponents `δ = (0, 1, …, N - 1)`. So dividing by
 `a_δ` turns `D(1)` into an operator that acts diagonally on the alternants. -/
-theorem alternant_mul_laplaceBeltrami_one {f : MvPolynomial (Fin N) R} (hf : f.IsSymmetric) :
+theorem alternant_mul_laplaceBeltrami_one_apply {f : MvPolynomial (Fin N) R} (hf : f.IsSymmetric) :
     TauCeti.alternant (Fin N) R (fun j ↦ j) * laplaceBeltrami 1 f =
       ∑ j, X j ^ 2 * hasseDeriv (Finsupp.single j 2)
           (TauCeti.alternant (Fin N) R (fun j ↦ j) * f) -
