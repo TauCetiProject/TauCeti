@@ -146,7 +146,7 @@ theorem TauCeti.nsmul_inf_eq_zero_of_inf_eq_zero {E : Type*}
   have hp : 0 ≤ p := hpq.ge.trans inf_le_left
   have hq : 0 ≤ q := hpq.ge.trans inf_le_right
   induction n with
-  | zero => rw [zero_smul, inf_eq_left.mpr hq]
+  | zero => rw [zero_nsmul, inf_eq_left.mpr hq]
   | succ n ih =>
     have hmem : (n + 1) • p ⊓ q ∈ Icc (0 : E) (n • p) + Icc 0 p := by
       rw [Icc_add_Icc_of_semilatticeSup (nsmul_nonneg hp n) hp, zero_add, ← succ_nsmul]
