@@ -61,7 +61,7 @@ theorem inner_countHilbertBasis_schurMultiplierOperator_symbol
 
 /-- `‖M‖_∞ = 4` for `M = [[1, 2], [3, 4]]`. -/
 theorem norm_schurSymbol_symbol : ‖(symbol 𝕜).schurSymbol‖ = 4 := by
-  rw [← toReal_enorm, Matrix.eNorm_schurSymbol, iSup_eNorm_symbol, ENNReal.toReal_ofNat]
+  rw [← toReal_eNorm, Matrix.eNorm_schurSymbol, iSup_eNorm_symbol, ENNReal.toReal_ofNat]
 
 /-- **Check: the norm of `S_M` on `S₂` is `4`** for `M = [[1, 2], [3, 4]]`. -/
 theorem norm_schurMultiplierOperator_symbol :
@@ -95,7 +95,7 @@ theorem schurMultiplierOperator_symbol_matrixUnit :
   rw [kernel_matrixUnit, matrixUnitKernel_apply, Matrix.schurSymbol_apply]
   by_cases hz : z = (1, 1)
   · subst hz
-    simp [symbol]
+    norm_num [symbol]
   · simp [hz]
 
 /-! ### The diagonal symbol -/
