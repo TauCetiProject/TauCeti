@@ -375,6 +375,9 @@ since the comodule is the union of its finite-dimensional subcomodules. -/
 theorem isSemisimple_basePointsRepresentation {g : WithConv (H →ₐ[k] k)}
     (hg : IsSemisimplePoint g) :
     (Comodule.basePointsRepresentation (R := k) (H := H) M g).IsSemisimple :=
+  have : Module.Projective k H :=
+    let _ : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
+    inferInstance
   (isSemisimple_endOfPoint_iff_basePointsRepresentation g).1
     (Comodule.isSemisimple_endOfPoint_of_forall_finite g.ofConv fun N _ ↦
       have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
