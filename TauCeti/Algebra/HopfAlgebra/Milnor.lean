@@ -318,36 +318,35 @@ are a right and a left inverse of the identity for the convolution product, henc
 variable (R p) in
 /-- The values `χ(ξₙ)` of the antipode on the generators, by Milnor's recursion
 `χ(ξ₀) = 1` and `χ(ξₙ) = -∑_{k < n} ξ_{n - k} ^ p ^ k χ(ξₖ)` for `n ≥ 1`. -/
-noncomputable def antipodeSeq (n : ℕ) : MilnorHopfAlgebra R p :=
-  Nat.strongRec (motive := fun _ ↦ MilnorHopfAlgebra R p)
-    (fun m ih ↦ if m = 0 then 1 else -∑ k : Fin m, xi (m - k) ^ p ^ (k : ℕ) * ih k k.isLt) n
+noncomputable def antipodeSeq : ℕ → MilnorHopfAlgebra R p
+  | 0 => 1
+  | n + 1 => -∑ k : Fin (n + 1), xi (n + 1 - k) ^ p ^ (k : ℕ) * antipodeSeq k
 
 variable (R p) in
 /-- The values on the generators of the left convolution inverse of the identity. -/
-private noncomputable def antipodeSeq' (n : ℕ) : MilnorHopfAlgebra R p :=
-  Nat.strongRec (motive := fun _ ↦ MilnorHopfAlgebra R p)
-    (fun m ih ↦ if m = 0 then 1 else -∑ k : Fin m, ih k k.isLt ^ p ^ (m - k) * xi (m - k)) n
+private noncomputable def antipodeSeq' : ℕ → MilnorHopfAlgebra R p
+  | 0 => 1
+  | n + 1 => -∑ k : Fin (n + 1), antipodeSeq' k ^ p ^ (n + 1 - k) * xi (n + 1 - k)
 
-private theorem antipodeSeq_zero : antipodeSeq R p 0 = 1 := by
-  rw [antipodeSeq, Nat.strongRec_eq, ite_eq_left rfl]
+/-- The antipode recursion starts with `χ(ξ₀) = 1`. -/
+theorem antipodeSeq_zero : antipodeSeq R p 0 = 1 := by
+  rw [antipodeSeq]
 
-private theorem antipodeSeq_succ (n : ℕ) :
+/-- Milnor's recursion `χ(ξ (n + 1)) = -∑_{k ≤ n} ξ (n + 1 - k) ^ p ^ k χ(ξₖ)` for the values
+of the antipode on the generators. -/
+theorem antipodeSeq_succ (n : ℕ) :
     antipodeSeq R p (n + 1) =
       -∑ k ∈ range (n + 1), xi (n + 1 - k) ^ p ^ k * antipodeSeq R p k := by
-  rw [antipodeSeq, Nat.strongRec_eq, ite_eq_right n.succ_ne_zero]
-  exact congrArg Neg.neg
-    (Fin.sum_univ_eq_sum_range (fun k ↦ xi (n + 1 - k) ^ p ^ k * antipodeSeq R p k) (n + 1))
+  rw [antipodeSeq, Fin.sum_univ_eq_sum_range (fun k ↦ xi (n + 1 - k) ^ p ^ k * antipodeSeq R p k)]
 
 private theorem antipodeSeq'_zero : antipodeSeq' R p 0 = 1 := by
-  rw [antipodeSeq', Nat.strongRec_eq, ite_eq_left rfl]
+  rw [antipodeSeq']
 
 private theorem antipodeSeq'_succ (n : ℕ) :
     antipodeSeq' R p (n + 1) =
       -∑ k ∈ range (n + 1), antipodeSeq' R p k ^ p ^ (n + 1 - k) * xi (n + 1 - k) := by
-  rw [antipodeSeq', Nat.strongRec_eq, ite_eq_right n.succ_ne_zero]
-  exact congrArg Neg.neg
-    (Fin.sum_univ_eq_sum_range (fun k ↦ antipodeSeq' R p k ^ p ^ (n + 1 - k) * xi (n + 1 - k))
-      (n + 1))
+  rw [antipodeSeq',
+    Fin.sum_univ_eq_sum_range (fun k ↦ antipodeSeq' R p k ^ p ^ (n + 1 - k) * xi (n + 1 - k))]
 
 /-- Milnor's recursion: `∑_{i + j = n} ξᵢ ^ p ^ j χ ξⱼ` is `1` for `n = 0` and `0` otherwise. -/
 private theorem sum_xi_pow_mul_antipodeSeq (n : ℕ) :
@@ -404,24 +403,24 @@ private theorem lift_antipodeSeq'_id_comp_comul :
   refine algHom_ext fun n ↦ ?_
   simp [lift_antipodeSeq'_xi, sum_antipodeSeq'_pow_mul_xi]
 
+/-- In the convolution monoid of algebra endomorphisms, `f * g = 1` follows from the identity
+`μ ∘ (f ⊗ g) ∘ Δ = η ∘ ε`. -/
+private theorem toConv_mul_toConv_eq_one {f g : MilnorHopfAlgebra R p →ₐ[R] MilnorHopfAlgebra R p}
+    (h : (Algebra.TensorProduct.lift f g fun _ _ ↦ .all _ _).comp
+        (Bialgebra.comulAlgHom R (MilnorHopfAlgebra R p)) =
+      (Algebra.ofId R (MilnorHopfAlgebra R p)).comp
+        (Bialgebra.counitAlgHom R (MilnorHopfAlgebra R p))) :
+    WithConv.toConv f * WithConv.toConv g = 1 := by
+  simpa [AlgHom.convMul_def, AlgHom.convOne_def, ← AlgHom.comp_assoc,
+    Algebra.TensorProduct.lmul'_comp_map] using h
+
 /-- The left and the right convolution inverses of the identity agree. -/
 private theorem lift_antipodeSeq'_eq :
     (lift fun n ↦ antipodeSeq' R p (n + 1) : MilnorHopfAlgebra R p →ₐ[R] _) =
-      lift fun n ↦ antipodeSeq R p (n + 1) := by
-  open WithConv in
-  -- In the convolution monoid of algebra endomorphisms, `f * g = 1` is the identity
-  -- `μ ∘ (f ⊗ g) ∘ Δ = η ∘ ε` proved above, for `f ⊗ g` either `χ' ⊗ id` or `id ⊗ χ`.
-  have hR : toConv (lift fun n ↦ antipodeSeq' R p (n + 1)) *
-      toConv (AlgHom.id R (MilnorHopfAlgebra R p)) = 1 := by
-    rw [AlgHom.convMul_def, AlgHom.convOne_def, ← AlgHom.comp_assoc,
-      Algebra.TensorProduct.lmul'_comp_map, ofConv_toConv, ofConv_toConv,
-      lift_antipodeSeq'_id_comp_comul]
-  have hL : toConv (AlgHom.id R (MilnorHopfAlgebra R p)) *
-      toConv (lift fun n ↦ antipodeSeq R p (n + 1)) = 1 := by
-    rw [AlgHom.convMul_def, AlgHom.convOne_def, ← AlgHom.comp_assoc,
-      Algebra.TensorProduct.lmul'_comp_map, ofConv_toConv, ofConv_toConv,
-      lift_id_antipodeSeq_comp_comul]
-  exact WithConv.toConv_injective (left_inv_eq_right_inv hR hL)
+      lift fun n ↦ antipodeSeq R p (n + 1) :=
+  WithConv.toConv_injective <| left_inv_eq_right_inv
+    (toConv_mul_toConv_eq_one lift_antipodeSeq'_id_comp_comul)
+    (toConv_mul_toConv_eq_one lift_id_antipodeSeq_comp_comul)
 
 /-- **The Hopf algebra structure of the Milnor Hopf algebra**: its antipode is Milnor's
 conjugation, determined by `∑_{i + j = n} ξᵢ ^ p ^ j χ(ξⱼ) = 0` for `n ≥ 1`. -/
@@ -435,7 +434,8 @@ private theorem antipode_apply (x : MilnorHopfAlgebra R p) :
   -- This is the unfolding of `HopfAlgebra.ofAlgHom`.
   rfl
 
-private theorem antipode_xi (n : ℕ) :
+/-- The antipode takes the generator `ξₙ` to `antipodeSeq`'s value at `n`. -/
+theorem antipode_xi (n : ℕ) :
     HopfAlgebra.antipode R (xi n : MilnorHopfAlgebra R p) = antipodeSeq R p n := by
   rw [antipode_apply, lift_antipodeSeq_xi]
 
