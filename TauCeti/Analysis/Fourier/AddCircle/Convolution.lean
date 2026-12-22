@@ -12,9 +12,10 @@ import TauCeti.Analysis.Fourier.Monomial
 /-!
 # Fourier coefficients of circle convolutions
 
-Convolution of an integrable scalar kernel and an integrable Banach-valued function
-multiplies their Fourier coefficients. This identifies integral convolution operators
-with their Fourier multipliers, including for data without a pointwise Fourier series.
+Convolution along a continuous complex bilinear map pairs the Fourier coefficients of
+its two integrable complex Banach-valued inputs. For a scalar kernel, this identifies
+integral convolution operators with their Fourier multipliers, including for data
+without a pointwise Fourier series.
 
 ## References
 
@@ -30,26 +31,28 @@ open scoped Convolution
 
 namespace AddCircle
 
-variable {T : ℝ} [Fact (0 < T)] {E : Type*}
+variable {T : ℝ} [Fact (0 < T)] {E F G : Type*}
   [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
 
-/-- Fourier coefficients turn convolution with an integrable scalar kernel into
-scalar multiplication, for integrable Banach-valued data. -/
-theorem fourierCoeff_convolution {k : AddCircle T → ℂ} {f : AddCircle T → E}
+/-- Fourier coefficients turn convolution of integrable complex Banach-valued data
+along a continuous complex bilinear map into the same pairing of their coefficients. -/
+theorem fourierCoeff_convolution {B : E →L[ℂ] F →L[ℂ] G}
+    {k : AddCircle T → E} {f : AddCircle T → F}
     (hk : Integrable k haarAddCircle) (hf : Integrable f haarAddCircle) (n : ℤ) :
-    fourierCoeff (k ⋆[lsmul ℂ ℂ, haarAddCircle] f) n =
-      fourierCoeff k n • fourierCoeff f n := by
-  have heq : (fun x ↦ fourier (-n) x • (k ⋆[lsmul ℂ ℂ, haarAddCircle] f) x) =
-      (fun x ↦ fourier (-n) x * k x) ⋆[lsmul ℂ ℂ, haarAddCircle]
+    fourierCoeff (k ⋆[B, haarAddCircle] f) n =
+      B (fourierCoeff k n) (fourierCoeff f n) := by
+  have heq : (fun x ↦ fourier (-n) x • (k ⋆[B, haarAddCircle] f) x) =
+      (fun x ↦ fourier (-n) x • k x) ⋆[B, haarAddCircle]
         (fun x ↦ fourier (-n) x • f x) := by
     ext x
     rw [convolution_def, convolution_def, ← integral_smul]
     apply integral_congr_ae
     filter_upwards with t
-    simp only [lsmul_apply, smul_smul]
-    rw [mul_right_comm (fourier (-n) t) (k t), ← fourier_apply_add, add_sub_cancel]
-  rw [fourierCoeff, heq, integral_convolution (lsmul ℂ ℂ)
-    (by simpa only [smul_eq_mul] using hk.fourier_smul (-n)) (hf.fourier_smul (-n))]
-  rfl
+    simp only [B.map_smul₂, (B _).map_smul, smul_smul]
+    rw [← fourier_apply_add, add_sub_cancel]
+  rw [fourierCoeff, heq, integral_convolution B (hk.fourier_smul (-n)) (hf.fourier_smul (-n))]
+  simp only [fourierCoeff]
 
 end AddCircle

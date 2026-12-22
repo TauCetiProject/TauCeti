@@ -269,11 +269,8 @@ theorem poissonDilation_comp {E F : Type*} [NormedAddCommGroup E] [NormedSpace �
   have hr : ‖(ρ : ℂ)‖ < 1 :=
     (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
   have hk := TauCeti.continuous_poissonKernel_toCircle (T := (1 : ℝ)) hr
-  obtain ⟨M, hM⟩ := (isCompact_range hk).isBounded.exists_norm_le
-  ext x
-  simp only [TauCeti.poissonDilation_apply hρ, Function.comp_apply, ← map_smul]
-  apply L.integral_comp_comm
-  exact convolutionExists_of_ae_norm_le_of_integrable (lsmul ℝ ℝ)
-    hk.aestronglyMeasurable (.of_forall fun t ↦ hM _ ⟨t, rfl⟩) hf x
+  rw [TauCeti.poissonDilation_eq_convolution hρ, TauCeti.poissonDilation_eq_convolution hρ]
+  exact funext fun x ↦ L.convolution_lsmul_comp_comm
+    ((HasCompactSupport.of_compactSpace _).convolutionExists_left _ hk hf.locallyIntegrable x)
 
 end ContinuousLinearMap

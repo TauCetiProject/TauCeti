@@ -6,17 +6,17 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Complex.Poisson.Fourier
-import TauCeti.Analysis.Fourier.AddCircle.Convolution
 import TauCeti.Analysis.Fourier.Uniqueness
 
 /-!
 # The Poisson semigroup on integrable circle functions
 
 Poisson dilation multiplies the Fourier coefficient of frequency `n` by
-`ρ ^ |n|`, for all integrable Banach-valued data. Composing radii `ρ` and `σ`
-therefore gives radius `ρ * σ`. With radii `exp (-t)`, this is the semigroup
-law used to evolve data in logarithmic Sobolev and hypercontractive estimates.
-The identity radius is included, with equality of actual representatives.
+`ρ ^ |n|`, for all integrable complex Banach-valued data. Composing radii `ρ` and `σ`
+therefore gives radius `ρ * σ`. This semigroup law extends to arbitrary real Banach
+spaces. With radii `exp (-t)`, it evolves data in logarithmic Sobolev and
+hypercontractive estimates. The identity radius is included, with equality of
+actual representatives.
 
 ## References
 
@@ -27,36 +27,10 @@ The identity radius is included, with equality of actual representatives.
 public noncomputable section
 
 open MeasureTheory ContinuousLinearMap
-open scoped Convolution
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-
-/-- Poisson dilation multiplies every Fourier coefficient by `ρ ^ |n|`,
-including for integrable functions with no pointwise Fourier expansion. -/
-@[simp] theorem fourierCoeff_poissonDilation {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
-    {f : UnitAddCircle → E} (hf : Integrable f AddCircle.haarAddCircle) (n : ℤ) :
-    AddCircle.fourierCoeff (poissonDilation ρ f) n =
-      (ρ : ℂ) ^ n.natAbs • AddCircle.fourierCoeff f n := by
-  by_cases hρ : ρ = 1
-  · simp [hρ]
-  have hr : ‖(ρ : ℂ)‖ < 1 :=
-    (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
-  let k : UnitAddCircle → ℂ := fun t ↦
-    (poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) : ℂ)
-  have hk : Continuous k := Complex.continuous_ofReal.comp (continuous_poissonKernel_toCircle hr)
-  have heq : poissonDilation ρ f = k ⋆[lsmul ℂ ℂ, AddCircle.haarAddCircle] f := by
-    rw [poissonDilation_eq_convolution hρ]
-    ext x
-    simp only [convolution_def, lsmul_apply, k, Complex.coe_smul]
-  rw [heq, AddCircle.fourierCoeff_convolution
-    (hk.integrable_of_hasCompactSupport (.of_compactSpace _)) hf]
-  congr 1
-  rw [AddCircle.fourierCoeff]
-  have h := integral_poissonKernel_toCircle_smul_fourier (T := 1) hr (-n)
-  simpa only [k, Complex.real_smul, smul_eq_mul, mul_comm, Complex.conj_ofReal,
-    ite_self, Int.natAbs_neg] using h
 
 private theorem poissonDilation_poissonDilation_complex {ρ σ : ℝ}
     (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (hσ0 : 0 ≤ σ) (hσ1 : σ ≤ 1)
@@ -108,6 +82,8 @@ Equality holds pointwise, including when either radius is one. -/
     (C.integrable_comp hf)
   rw [C.poissonDilation_comp hσ0 hσ1 hf, C.poissonDilation_comp hρ0 hρ1 hpf,
     C.poissonDilation_comp hmul0 hmul1 hf] at h
-  exact Complex.ofReal_injective (congrFun h x)
+  apply Complex.ofReal_injective
+  simpa only [Function.comp_apply, C, ContinuousLinearMap.comp_apply,
+    Complex.ofRealCLM_apply] using congrFun h x
 
 end TauCeti
