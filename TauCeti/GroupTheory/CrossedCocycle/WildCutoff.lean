@@ -10,8 +10,6 @@ public import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import Mathlib.Topology.Separation.Connected
 
 /-!
 # The wild cutoff of a crossed cocycle
@@ -72,9 +70,9 @@ The analogous criterion for continuous homomorphisms from compact groups to `T�
 * `TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups`: for nonarchimedean
   `P`, continuity of the cocycle, coefficients with no small subgroups and openness of the kernel
   of the action quotient in `P` imply that the cutoff is open.
-* `TauCeti.CrossedCocycle.finite_image_of_hasNoSmallSubgroups`: for compact totally disconnected
-  `P`, a continuous cocycle with coefficients with no small subgroups has finite image on `P` as
-  soon as the action itself has open kernel in `P`.
+* `TauCeti.CrossedCocycle.finite_image_of_hasNoSmallSubgroups`: for compact nonarchimedean `P`,
+  for example profinite `P`, a continuous cocycle with coefficients with no small subgroups has
+  finite image on `P` as soon as the action itself has open kernel in `P`.
 
 ## References
 
@@ -196,12 +194,12 @@ theorem finite_image_of_isOpen_wildCutoff_subgroupOf [SeparatelyContinuousMul P]
   rintro _ ⟨γ, hγ, rfl⟩
   exact ⟨_, ⟨⟨γ, hγ⟩, rfl⟩, by simp⟩
 
-/-- For compact `P` in a topological group, a cocycle continuous on `P` with values in the `T₁`
-group `H`, and `η` continuous on `P` with values in the discrete group `Q`, the wild cutoff of `c`
-is open in `P` exactly when `c` has finite image on `P`. -/
-theorem isOpen_wildCutoff_subgroupOf_iff [IsTopologicalGroup Γ] [TopologicalSpace H] [T1Space H]
-    [TopologicalSpace Q] [DiscreteTopology Q] (hP : IsCompact (P : Set Γ)) (hc : ContinuousOn c P)
-    (hη : ContinuousOn η P) :
+/-- For compact `P` with separately continuous multiplication, a cocycle continuous on `P` with
+values in the `T₁` group `H`, and `η` continuous on `P` with values in the discrete group `Q`, the
+wild cutoff of `c` is open in `P` exactly when `c` has finite image on `P`. -/
+theorem isOpen_wildCutoff_subgroupOf_iff [SeparatelyContinuousMul P] [TopologicalSpace H]
+    [T1Space H] [TopologicalSpace Q] [DiscreteTopology Q] (hP : IsCompact (P : Set Γ))
+    (hc : ContinuousOn c P) (hη : ContinuousOn η P) :
     IsOpen ((c.wildCutoff P).subgroupOf P : Set P) ↔ (c '' P).Finite :=
   ⟨finite_image_of_isOpen_wildCutoff_subgroupOf hP,
     fun hfin ↦ isOpen_wildCutoff_subgroupOf hc hfin hη⟩
@@ -234,16 +232,19 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
   exact Subgroup.mem_subgroupOf.mpr (mem_wildCutoff.mpr
     ⟨x.val.property, hx, MonoidHom.mem_ker.mp (Subgroup.mem_subgroupOf.mp x.property)⟩)
 
-/-- A continuous cocycle on a compact totally disconnected subgroup has finite image when its
-coefficients have no small subgroups and the action has open kernel there. In particular the
-action may factor through a discrete group via a homomorphism continuous on the subgroup. -/
+/-- A continuous cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has
+finite image when its coefficients have no small subgroups and the action has open kernel there. In
+particular the action may factor through a discrete group via a homomorphism continuous on the
+subgroup. -/
 theorem finite_image_of_hasNoSmallSubgroups {α : Γ →* MulAut H} {d : CrossedCocycle α}
-    [IsTopologicalGroup P] [TotallyDisconnectedSpace P] [TopologicalSpace H]
-    (hP : IsCompact (P : Set Γ)) (hd : ContinuousOn d P)
-    (hα : IsOpen (α.ker.subgroupOf P : Set P)) (hH : HasNoSmallSubgroups H) :
+    [NonarchimedeanGroup P] [TopologicalSpace H] (hP : IsCompact (P : Set Γ))
+    (hd : ContinuousOn d P) (hα : IsOpen (α.ker.subgroupOf P : Set P))
+    (hH : HasNoSmallSubgroups H) :
     (d '' P).Finite := by
+  -- The wild cutoff is defined for actions of the form `β.comp η`; take `β := MonoidHom.id _` and
+  -- `η := α`. By structure eta `(MonoidHom.id _).comp α` is definitionally `α`, so `d` is a cocycle
+  -- for it, and `hd`, `hα` and the conclusion are the statements about `d'` and `η`.
   let d' : CrossedCocycle ((MonoidHom.id (MulAut H)).comp α) := d
-  have : CompactSpace P := isCompact_iff_compactSpace.mp hP
   exact finite_image_of_isOpen_wildCutoff_subgroupOf (c := d') hP
     (isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups hd hα hH)
 
