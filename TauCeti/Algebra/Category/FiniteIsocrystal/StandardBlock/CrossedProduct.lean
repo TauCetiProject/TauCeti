@@ -252,6 +252,7 @@ theorem finiteDimensional_end_standardBlock
     FiniteDimensional E (End (standardBlock σ hπ s r)) :=
   (standardBlockShiftPowEquiv hσπ).finiteDimensional
 
+omit [NeZero r] in
 include hg hτ in
 /-- If `τ` generates the Galois group of the field fixed by `σ^r`, then `π` comes from the base
 field, because `σ` fixes it. So `π^(-s)` is the image of a unit of the base field. -/
