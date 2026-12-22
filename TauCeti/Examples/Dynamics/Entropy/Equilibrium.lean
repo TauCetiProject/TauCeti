@@ -17,7 +17,7 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Process.PathLaw.Basic
-import TauCeti.Topology.Algebra.IsUniformGroup.Defs
+import TauCeti.Topology.Algebra.Equicontinuity
 
 /-!
 # Examples of equilibrium states
