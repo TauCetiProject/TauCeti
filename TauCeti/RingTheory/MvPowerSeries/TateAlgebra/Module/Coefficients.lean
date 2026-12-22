@@ -153,8 +153,10 @@ noncomputable def coeffNatLinearIsometryEquiv :
 theorem coeffNatLinearIsometryEquiv_apply (a : Gauss (fun _ : Unit ↦ 1) E) (n : ℕ) :
     coeffNatLinearIsometryEquiv (E := E) R a n = a (Finsupp.single () n) := by
   simp only [coeffNatLinearIsometryEquiv, LinearIsometryEquiv.trans_apply,
-    ZeroAtInftyContinuousMap.congrLeft_apply]
-  exact coeffLinearIsometryEquiv_apply R a _
+    ZeroAtInftyContinuousMap.congrLeft_apply, ← Homeomorph.coe_symm_toEquiv,
+    Homeomorph.ofDiscrete, Equiv.symm_trans_apply, Finsupp.uniqueEquiv_symm_apply]
+  rw [← WithTopology.toTopology_ofTopology _ ((WithTopology.equiv _ ⊥).symm _),
+    WithTopology.equiv_symm_apply_ofTopology, coeffLinearIsometryEquiv_apply]
 
 /-- The inverse one-variable coefficient model gives the monomial `t` the coefficient of index
 `t ()`. -/
@@ -164,8 +166,8 @@ theorem coeffNatLinearIsometryEquiv_symm_apply (f : C₀(ℕ, E)) (t : Unit →�
   simp only [coeffNatLinearIsometryEquiv, LinearIsometryEquiv.symm_trans,
     ZeroAtInftyContinuousMap.congrLeft_symm, LinearIsometryEquiv.trans_apply,
     coeffLinearIsometryEquiv_symm_apply, ZeroAtInftyContinuousMap.congrLeft_apply,
-    Homeomorph.symm_symm]
-  rfl
+    Homeomorph.symm_symm, ← Homeomorph.coe_toEquiv, Homeomorph.ofDiscrete, Equiv.trans_apply,
+    WithTopology.equiv_apply, Finsupp.uniqueEquiv_apply]
 
 variable [DecidableEq (WithDiscreteTopology (σ →₀ ℕ))]
 
