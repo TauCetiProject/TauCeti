@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Ideal.SpecialInert.VerySpecial
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Ideal.KummerDedekind
 import TauCeti.NumberTheory.NumberField.Ideal.QuadraticSplitting
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
