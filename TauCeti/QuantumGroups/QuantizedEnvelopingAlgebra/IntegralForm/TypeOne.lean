@@ -36,6 +36,8 @@ images are homogeneous (`LinearMap.IsHomogeneous.isHomogeneous_ker`,
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws`: the weight laws for a family of
   subspaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne`: a `U_k`-module has a grading satisfying the weight
+  laws.
 
 ## Main results
 
@@ -43,6 +45,8 @@ images are homogeneous (`LinearMap.IsHomogeneous.isHomogeneous_ker`,
   homogeneous `U_k`-submodules and quotients by homogeneous `U_k`-submodules of type-1 modules,
   and products of two type-1 modules, are type-1, for the gradings `InternalGrading.submodule`,
   `InternalGrading.quotient` and `InternalGrading.prod`.
+* `IsTypeOne.of_linearEquiv`, `IsTypeOne.of_subsingleton`, `IsTypeOne.prod`: being type-1 is
+  invariant under `U_k`-linear equivalences, and holds for zero modules and products.
 
 ## References
 
@@ -158,6 +162,50 @@ theorem SatisfiesWeightLaws.quotient {G : InternalGrading k M X}
     SatisfiesWeightLaws D (M ⧸ N) (G.quotient N hN).piece := by
   rw [funext (InternalGrading.quotient_piece G N hN)]
   exact h.map N.mkQ
+
+/-! ### Type-1 modules -/
+
+variable (D k M) in
+/-- A `U_k`-module is type-1 if it has a grading by `X` satisfying the weight laws. -/
+def IsTypeOne : Prop :=
+  ∃ G : InternalGrading k M X, SatisfiesWeightLaws D M G.piece
+
+/-- A module is type-1 exactly when it has a grading satisfying the weight laws. -/
+theorem isTypeOne_iff :
+    IsTypeOne D k M ↔ ∃ G : InternalGrading k M X, SatisfiesWeightLaws D M G.piece :=
+  Iff.rfl
+
+/-- A module with a grading satisfying the weight laws is type-1. -/
+theorem SatisfiesWeightLaws.isTypeOne {G : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) : IsTypeOne D k M :=
+  ⟨G, h⟩
+
+/-- Being type-1 is invariant under `U_k`-linear equivalences. -/
+theorem IsTypeOne.of_linearEquiv (h : IsTypeOne D k M)
+    (e : M ≃ₗ[IntegralFormBaseChange D k] M') : IsTypeOne D k M' := by
+  obtain ⟨G, hG⟩ := h
+  refine ⟨G.map (e.restrictScalars k), ?_⟩
+  rw [funext (InternalGrading.map_piece G (e.restrictScalars k))]
+  exact hG.map e.toLinearMap
+
+/-- A zero module is type-1. -/
+theorem IsTypeOne.of_subsingleton [Subsingleton M] : IsTypeOne D k M := by
+  have hG : DirectSum.IsInternal fun _ : X => (⊥ : Submodule k M) :=
+    ⟨Function.injective_of_subsingleton _, fun x => ⟨0, Subsingleton.elim _ x⟩⟩
+  refine ⟨⟨_, hG⟩, ?_⟩
+  constructor
+  · exact fun _ _ => Subsingleton.elim _ _
+  · exact fun _ _ _ _ => Subsingleton.elim _ _
+  · exact fun _ _ _ => Subsingleton.elim _ _
+  · exact fun _ _ _ => (Submodule.mem_bot k).mpr (Subsingleton.elim _ _)
+  · exact fun _ _ _ => (Submodule.mem_bot k).mpr (Subsingleton.elim _ _)
+
+/-- The product of two type-1 modules is type-1. -/
+theorem IsTypeOne.prod (hM : IsTypeOne D k M) (hM' : IsTypeOne D k M') :
+    IsTypeOne D k (M × M') := by
+  obtain ⟨G, hG⟩ := hM
+  obtain ⟨H, hH⟩ := hM'
+  exact ⟨_, hG.prod hH⟩
 
 end QuantizedEnvelopingAlgebra
 
