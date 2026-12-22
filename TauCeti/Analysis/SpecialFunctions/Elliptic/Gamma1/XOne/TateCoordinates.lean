@@ -104,15 +104,13 @@ theorem finitePart_tateBMeromorphicFunction_ofQuotient_mk (z : ℍ) :
 
 /-- The Tate coordinate `a` has no pole on the image of `ℍ` in `X₁(N)`. -/
 theorem tateAMeromorphicFunction_mem_holomorphicSubalgebra :
-    tateAMeromorphicFunction N ∈ holomorphicSubalgebra (Set.range ofQuotient) := by
-  rw [mem_holomorphicSubalgebra, Set.forall_mem_range, Quotient.forall]
-  exact fun z ↦ by simp
+    tateAMeromorphicFunction N ∈ holomorphicSubalgebra (Set.range ofQuotient) :=
+  IsWeakForm.meromorphicFunction_mem_holomorphicSubalgebra _
 
 /-- The Tate coordinate `b` has no pole on the image of `ℍ` in `X₁(N)`. -/
 theorem tateBMeromorphicFunction_mem_holomorphicSubalgebra :
-    tateBMeromorphicFunction N ∈ holomorphicSubalgebra (Set.range ofQuotient) := by
-  rw [mem_holomorphicSubalgebra, Set.forall_mem_range, Quotient.forall]
-  exact fun z ↦ by simp
+    tateBMeromorphicFunction N ∈ holomorphicSubalgebra (Set.range ofQuotient) :=
+  IsWeakForm.meromorphicFunction_mem_holomorphicSubalgebra _
 
 variable {N}
 

@@ -102,7 +102,7 @@ theorem ext_of_sectionValue_complexYOnePoint (hN : 4 ≤ N) {U : (complexYOne N)
 instance isClosedImmersion_prodMap_yOneι_complex (N : ℕ) :
     IsClosedImmersion (prod.map (𝟙 (Spec (.of ℂ))) (yOneι.{0} N)) :=
   isClosedImmersion_prodMap_yOneι fun hN b ↦
-    (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 hN)
+    (Spec.natCast_residueField_ne_zero_iff b).2 (Nat.cast_ne_zero.2 (by omega))
 
 /-- The scheme `Y₁(N)_ℂ` is affine. -/
 instance isAffine_complexYOne (N : ℕ) : IsAffine (complexYOne N) :=
