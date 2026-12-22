@@ -23,10 +23,10 @@ group sheaf `π₀(H) = H / H⁰`.
 Over an algebraically closed field, the corresponding pointwise quotient on rational points is
 canonically equivalent to the connected components of `Spec H`. The proof uses translation to
 identify two rational points modulo `H⁰` exactly when their kernel points lie in the same
-connected component, which holds over every field. Over an algebraically closed field every
-connected component contains a rational point: its component idempotent is non-nilpotent, so the
-affine Nullstellensatz detects it at an algebraically closed point. Consequently the rational
-component group is then finite.
+connected component, which holds over every field. So the rational component group embeds in the
+finite set of connected components and is finite, over every field. Over an algebraically closed
+field every connected component contains a rational point: its component idempotent is not
+nilpotent, so the affine Nullstellensatz detects it at an algebraically closed point.
 
 No representability is asserted here. Showing that the fppf quotient is represented by a finite
 étale group scheme is the remaining scheme-theoretic part of the component-group construction.
@@ -40,9 +40,10 @@ No representability is asserted here. Showing that the fppf quotient is represen
 * `TauCeti.FiniteTypeCommHopfAlgCat.componentGroupPoints`: its pointwise precursor on rational
   points.
 * `TauCeti.FiniteTypeCommHopfAlgCat.componentGroupPointsEquivConnectedComponents`: the canonical
-  equivalence between that quotient and the connected components of `Spec H`.
+  equivalence between that quotient and the connected components of `Spec H`, over an algebraically
+  closed field.
 * `TauCeti.FiniteTypeCommHopfAlgCat.instFiniteComponentGroupPoints`: finiteness of the rational
-  component group.
+  component group, over any field.
 
 ## References
 

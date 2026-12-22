@@ -14,6 +14,7 @@ import Mathlib.Algebra.Category.Ring.Epi
 import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.RingTheory.Ideal.AffineBlowup.BaseChange
 import TauCeti.RingTheory.Ideal.AffineBlowup.OpenCenter
 import TauCeti.RingTheory.TensorProduct.Quotient
 
@@ -30,13 +31,14 @@ the dilatation is an open subgroup scheme of `𝒢`, which is smooth when `𝒢`
 The openness of the subgroup enters through an element `f` of `A` which reduces to the idempotent of
 `κ ⊗[O] A` that is `1` on the subgroup and `0` on its complement. In terms of the center `I`, the
 conditions used are `1 - f ∈ I` and `f I ⊆ ϖ A`. The statements about the algebra `A[I/ϖ]` do not
-use the group structure and are proved in `TauCeti/RingTheory/Ideal/AffineBlowup/OpenCenter.lean`.
+use the group structure and are proved in `TauCeti/RingTheory/Ideal/AffineBlowup/OpenCenter.lean`
+and `TauCeti/RingTheory/Ideal/AffineBlowup/BaseChange.lean`.
 
 ## Main declarations
 
 * `TauCeti.DilatationCenter.ofHopfIdeal`: the dilatation center of a closed subgroup of the fiber.
 * `TauCeti.DilatationCenter.baseChange_toDilatation_bijective`: the dilatation does not change the
-  base change to a flat `O`-algebra in which `ϖ` is invertible.
+  base change to an `O`-algebra in which `ϖ` is invertible.
 * `TauCeti.DilatationCenter.isOpenImmersion_dilatation`,
   `TauCeti.DilatationCenter.etale_dilatation`, `TauCeti.DilatationCenter.smooth_dilatation`: the
   dilatation in an open subgroup of the fiber is an open subgroup scheme, and is smooth if the
@@ -155,14 +157,12 @@ section GenericFiber
 
 variable (Z : DilatationCenter ϖ A) (K : Type w) [CommRing K] [Algebra O K]
 
-/-- The dilatation does not change the base change to a flat `O`-algebra in which `ϖ` is
+/-- The dilatation does not change the base change to an `O`-algebra in which `ϖ` is
 invertible. -/
-theorem baseChange_toDilatation_bijective [Module.Flat O K] [Module.Flat O A]
-    (hK : IsUnit (algebraMap O K ϖ)) :
+theorem baseChange_toDilatation_bijective (hK : IsUnit (algebraMap O K ϖ)) :
     Function.Bijective (Algebra.TensorProduct.map (AlgHom.id K K)
       (IsScalarTower.toAlgHom O A Z.Dilatation)) :=
-  Ideal.baseChange_affineBlowup_bijective K Z.algebraMap_mem
-    (Module.Flat.isSMulRegular_of_isRegular Z.isRegular) hK
+  Ideal.baseChange_affineBlowup_bijective K Z.algebraMap_mem hK
 
 end GenericFiber
 
@@ -223,8 +223,8 @@ theorem dvd_mul_of_one_tmul_eq (hκ : Function.Surjective (algebraMap O κ))
   rw [← one_mul (1 : κ), ← Algebra.TensorProduct.tmul_mul_tmul, hf, hy, ← mul_assoc, mul_sub,
     mul_one, he.eq, sub_self, zero_mul]
 
-/-- The special fiber of a dilatation in an open subgroup is a closed subgroup of the special fiber
-of the original group. -/
+/-- The special fiber of a dilatation in an open subgroup is a closed subscheme of the special fiber
+of the original group: `κ ⊗ A → κ ⊗ A[I/ϖ]` is surjective. -/
 theorem baseChange_toDilatation_surjective
     (hκ : Function.Surjective (algebraMap O κ)) (h1 : 1 - f ∈ Z.toIdeal)
     (hf : ∀ x ∈ Z.toIdeal, algebraMap O A ϖ ∣ f * x) (h0 : algebraMap O κ ϖ = 0) :

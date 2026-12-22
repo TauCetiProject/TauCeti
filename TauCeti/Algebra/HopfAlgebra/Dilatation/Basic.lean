@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.TensorProduct.Ideal
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
-import TauCeti.RingTheory.Ideal.AffineBlowup.OpenCenter
 
 /-!
 # Néron dilatations of Hopf algebras
@@ -121,16 +120,14 @@ theorem exists_pow_smul_eq (y : Z.Dilatation) :
     ∃ n : ℕ, ∃ x ∈ Z.toIdeal ^ n, ϖ ^ n • y = algebraMap A Z.Dilatation x :=
   Ideal.exists_pow_smul_eq_algebraMap_affineBlowup Z.algebraMap_mem y
 
-/-- An element of the base which acts injectively on `A` acts injectively on the dilatation. -/
-theorem isSMulRegular_dilatation {c : O} (hc : IsSMulRegular A c) :
-    IsSMulRegular Z.Dilatation c :=
-  Ideal.isSMulRegular_affineBlowup hc
-
 /-- Over a Dedekind domain, the dilatation of a flat Hopf algebra is flat. -/
 instance instFlatDilatation [IsDedekindDomain O] [Module.Flat O A] :
     Module.Flat O Z.Dilatation := by
-  have : Module.IsTorsionFree O Z.Dilatation := ⟨fun c hc ↦
-    Z.isSMulRegular_dilatation (Module.IsTorsionFree.isSMulRegular hc)⟩
+  have : Module.IsTorsionFree O Z.Dilatation := ⟨fun c hc ↦ by
+    have h : IsSMulRegular Z.Dilatation (algebraMap A Z.Dilatation (algebraMap O A c)) :=
+      Ideal.isSMulRegular_algebraMap_affineBlowup
+        ((isSMulRegular_algebraMap_iff A).mpr (Module.IsTorsionFree.isSMulRegular hc))
+    rwa [isSMulRegular_algebraMap_iff, isSMulRegular_algebraMap_iff] at h⟩
   infer_instance
 
 /-- The map `A → A[I/ϖ]` is injective when `A` is flat over the base. -/
@@ -327,11 +324,19 @@ coalgebras and the structure maps are multiplicative. -/
   (Bialgebra.ofAlgHom Z.comulHom Z.counitHom Z.coassoc_aux Z.rTensor_counit_aux
     Z.lTensor_counit_aux).toCoalgebra
 
+-- The two lemmas below hold by `rfl`, by unfolding `instCoalgebraDilatation` and
+-- `Bialgebra.ofAlgHom`. Everything after them uses the coalgebra structure through them only.
+private theorem comul_eq (y : Z.Dilatation) : Coalgebra.comul (R := O) y = Z.comulHom y :=
+  rfl
+
+private theorem counit_eq (y : Z.Dilatation) : Coalgebra.counit (R := O) y = Z.counitHom y :=
+  rfl
+
 /-- The bialgebra structure of the dilatation: the unique one for which `A → A[I/ϖ]` is a map of
 bialgebras. -/
 noncomputable instance instBialgebraDilatation : Bialgebra O Z.Dilatation :=
-  .mk' O Z.Dilatation (by exact map_one Z.counitHom) (by exact map_mul Z.counitHom _ _)
-    (by exact map_one Z.comulHom) (by exact map_mul Z.comulHom _ _)
+  .mk' O Z.Dilatation (by rw [counit_eq, map_one]) (by simp only [counit_eq, map_mul, implies_true])
+    (by rw [comul_eq, map_one]) (by simp only [comul_eq, map_mul, implies_true])
 
 /-- The comultiplication of the dilatation extends that of `A`. -/
 @[simp]
@@ -339,14 +344,14 @@ theorem comul_algebraMap (x : A) :
     Coalgebra.comul (R := O) (A := Z.Dilatation) (algebraMap A _ x) =
       Algebra.TensorProduct.map (IsScalarTower.toAlgHom O A Z.Dilatation)
         (IsScalarTower.toAlgHom O A Z.Dilatation) (Coalgebra.comul (R := O) x) :=
-  Z.comulHom_algebraMap x
+  (Z.comul_eq _).trans (Z.comulHom_algebraMap x)
 
 /-- The counit of the dilatation extends that of `A`. -/
 @[simp]
 theorem counit_algebraMap (x : A) :
     Coalgebra.counit (R := O) (A := Z.Dilatation) (algebraMap A _ x) =
       Coalgebra.counit (R := O) x :=
-  Z.counitHom_algebraMap x
+  (Z.counit_eq _).trans (Z.counitHom_algebraMap x)
 
 private theorem lift_antipode_comul_aux :
     (Algebra.TensorProduct.lift Z.antipodeHom (.id O Z.Dilatation) fun _ _ ↦ Commute.all _ _).comp
@@ -395,23 +400,37 @@ private theorem lift_comul_antipode_aux :
 noncomputable def antipodeLinearMap : Z.Dilatation →ₗ[O] Z.Dilatation :=
   Z.antipodeHom.toLinearMap
 
+private theorem antipodeLinearMap_apply (y : Z.Dilatation) :
+    Z.antipodeLinearMap y = Z.antipodeHom y :=
+  rfl
+
+private theorem lift_antipode_eq : (Algebra.TensorProduct.lift Z.antipodeHom (.id O Z.Dilatation)
+      fun _ _ ↦ Commute.all _ _).toLinearMap =
+    LinearMap.mul' O Z.Dilatation ∘ₗ Z.antipodeLinearMap.rTensor Z.Dilatation :=
+  TensorProduct.ext' fun a b ↦ by simp [antipodeLinearMap_apply]
+
+private theorem lift_id_antipode_eq : (Algebra.TensorProduct.lift (.id O Z.Dilatation) Z.antipodeHom
+      fun _ _ ↦ Commute.all _ _).toLinearMap =
+    LinearMap.mul' O Z.Dilatation ∘ₗ Z.antipodeLinearMap.lTensor Z.Dilatation :=
+  TensorProduct.ext' fun a b ↦ by simp [antipodeLinearMap_apply]
+
 /-- The **Hopf algebra structure of the dilatation**: the unique one for which `A → A[I/ϖ]` is a map
 of Hopf algebras. -/
 noncomputable instance instHopfAlgebraDilatation : HopfAlgebra O Z.Dilatation where
   antipode := Z.antipodeLinearMap
   mul_antipode_rTensor_comul := by
-    exact (HopfAlgebra.ofAlgHom Z.antipodeHom Z.lift_antipode_comul_aux
-      Z.lift_comul_antipode_aux).mul_antipode_rTensor_comul
+    rw [← LinearMap.comp_assoc, ← lift_antipode_eq]
+    exact congrArg AlgHom.toLinearMap Z.lift_antipode_comul_aux
   mul_antipode_lTensor_comul := by
-    exact (HopfAlgebra.ofAlgHom Z.antipodeHom Z.lift_antipode_comul_aux
-      Z.lift_comul_antipode_aux).mul_antipode_lTensor_comul
+    rw [← LinearMap.comp_assoc, ← lift_id_antipode_eq]
+    exact congrArg AlgHom.toLinearMap Z.lift_comul_antipode_aux
 
 /-- The antipode of the dilatation extends that of `A`. -/
 @[simp]
 theorem antipode_algebraMap (x : A) :
     HopfAlgebra.antipode O (algebraMap A Z.Dilatation x) =
       algebraMap A _ (HopfAlgebra.antipode O x) :=
-  Z.antipodeHom_algebraMap x
+  (Z.antipodeLinearMap_apply _).trans (Z.antipodeHom_algebraMap x)
 
 /-- The inclusion of `A` in its dilatation, as a map of bialgebras. -/
 noncomputable def toDilatation : A →ₐc[O] Z.Dilatation :=

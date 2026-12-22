@@ -93,9 +93,14 @@ restriction to the special fiber is the indicator function of `(𝒢_κ)°`. -/
 private theorem exists_lift_idempotent : ∃ f : 𝒢.coord,
     1 - f ∈ 𝒢.identityComponentCenter.toIdeal ∧ ∀ x ∈ 𝒢.identityComponentCenter.toIdeal,
       algebraMap O 𝒢.coord (IsDiscreteValuationRing.exists_irreducible O).choose ∣ f * x := by
-  obtain ⟨e, he, hJ⟩ :=
-    HopfAlgebra.exists_isIdempotentElem_identityComponentHopfIdeal_toIdeal_eq_span
-      (k := ResidueField O) (H := 𝒢.specialFiber)
+  have : IsNoetherianRing 𝒢.specialFiber :=
+    Algebra.FiniteType.isNoetherianRing (ResidueField O) 𝒢.specialFiber
+  let e : 𝒢.specialFiber := PrimeSpectrum.connectedComponentIdempotent
+    (Bialgebra.augmentationPoint (ResidueField O) 𝒢.specialFiber)
+  have he : IsIdempotentElem e := PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent _
+  have hJ : (HopfAlgebra.identityComponentHopfIdeal (k := ResidueField O)
+      (H := 𝒢.specialFiber)).toIdeal = Ideal.span {1 - e} :=
+    HopfAlgebra.identityComponentHopfIdeal_toIdeal_eq_span
   obtain ⟨f, hf⟩ := Algebra.TensorProduct.includeRight_surjective 𝒢.coord residue_surjective e
   refine ⟨f, ?_, 𝒢.identityComponentCenter.dvd_mul_of_one_tmul_eq residue_surjective
     ker_algebraMap_residueField he hf
@@ -130,7 +135,6 @@ private theorem baseChangeMap_toDilatation_bijective : Function.Bijective
     (FiniteTypeCommHopfAlgCat.toBialgHom (FiniteTypeCommHopfAlgCat.baseChangeMap (K := K)
       (FiniteTypeCommHopfAlgCat.ofHom (H := 𝒢.coord)
         𝒢.identityComponentCenter.toDilatation))) := by
-  have : Module.IsTorsionFree O K := inferInstance
   have hϖ := (IsDiscreteValuationRing.exists_irreducible O).choose_spec.ne_zero
   have hu : IsUnit (algebraMap O K (IsDiscreteValuationRing.exists_irreducible O).choose) :=
     ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective O K)).mpr hϖ).isUnit
@@ -145,6 +149,18 @@ private noncomputable def dilatationGenericFiberIso :
         (.of O 𝒢.identityComponentCenter.Dilatation) :=
   ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk
     (BialgEquiv.ofBijective _ 𝒢.baseChangeMap_toDilatation_bijective))
+
+/-- `dilatationGenericFiberIso` is the base change of `O[𝒢] → O[𝒢°]`. This holds by `rfl`, since
+`BialgEquiv.ofBijective` and the two `isoMk` keep the underlying map. -/
+private theorem dilatationGenericFiberIso_hom : 𝒢.dilatationGenericFiberIso.hom =
+    FiniteTypeCommHopfAlgCat.baseChangeMap (K := K)
+      (FiniteTypeCommHopfAlgCat.ofHom (H := 𝒢.coord) 𝒢.identityComponentCenter.toDilatation) :=
+  rfl
+
+private theorem baseChangeMap_toDilatation_comp : FiniteTypeCommHopfAlgCat.baseChangeMap (K := K)
+      (FiniteTypeCommHopfAlgCat.ofHom (H := 𝒢.coord) 𝒢.identityComponentCenter.toDilatation) ≫
+        (𝒢.dilatationGenericFiberIso.symm ≪≫ 𝒢.genericFiberIso).hom = 𝒢.genericFiberIso.hom := by
+  rw [← dilatationGenericFiberIso_hom, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc]
 
 /-- **The identity component `𝒢°` of a smooth model**: the dilatation of `𝒢` in the identity
 component of its special fiber, that is, `𝒢` with the other components of the special fiber removed.
@@ -166,8 +182,7 @@ theorem identityComponent_coord :
 noncomputable def identityComponentHom : Hom 𝒢 𝒢.identityComponent :=
   CostructuredArrow.homMk
     (FiniteTypeCommHopfAlgCat.ofHom (H := 𝒢.coord) 𝒢.identityComponentCenter.toDilatation)
-    (by
-      exact 𝒢.dilatationGenericFiberIso.hom_inv_id_assoc 𝒢.genericFiberIso.hom)
+    𝒢.baseChangeMap_toDilatation_comp
 
 /-- **The identity component is an open subgroup scheme.** -/
 theorem isOpenImmersion_identityComponentHom : IsOpenImmersion (Spec.map (CommRingCat.ofHom
@@ -265,23 +280,29 @@ variable (f : Hom 𝒢 𝒢') (hf : ∀ x ∈ 𝒢.identityComponentCenter.toIde
 
 /-- The coordinate map `O[𝒢°] → O[𝒢']` extending that of a morphism `𝒢' → 𝒢` whose special fiber
 lands in `(𝒢_κ)°`. -/
-private noncomputable def coordOfCenter : 𝒢.identityComponent.coord ⟶ 𝒢'.coord :=
+private noncomputable def coordOfCenter :
+    .of O 𝒢.identityComponentCenter.Dilatation ⟶ 𝒢'.coord :=
   FiniteTypeCommHopfAlgCat.ofHom (K := 𝒢'.coord) (𝒢.identityComponentCenter.liftBialgHom
     (FiniteTypeCommHopfAlgCat.toBialgHom (H := 𝒢.coord) (K := 𝒢'.coord) f.left) hf)
 
-private theorem left_comp_coordOfCenter :
-    (𝒢.identityComponentHom.left : 𝒢.coord ⟶ 𝒢.identityComponent.coord) ≫ coordOfCenter f hf =
-      f.left :=
+omit [FaithfulSMul O K] in
+private theorem toDilatation_comp_coordOfCenter :
+    FiniteTypeCommHopfAlgCat.ofHom (H := 𝒢.coord) 𝒢.identityComponentCenter.toDilatation ≫
+      coordOfCenter f hf = f.left :=
   FiniteTypeCommHopfAlgCat.hom_ext (𝒢.identityComponentCenter.liftBialgHom_comp_toDilatation _ hf)
+
+private theorem baseChangeMap_coordOfCenter_comp :
+    FiniteTypeCommHopfAlgCat.baseChangeMap (K := K) (coordOfCenter f hf) ≫
+      𝒢'.genericFiberIso.hom = (𝒢.dilatationGenericFiberIso.symm ≪≫ 𝒢.genericFiberIso).hom := by
+  rw [Iso.trans_hom, Iso.symm_hom, Iso.eq_inv_comp, dilatationGenericFiberIso_hom, ← Category.assoc,
+    ← FiniteTypeCommHopfAlgCat.baseChangeFunctor_map,
+    ← FiniteTypeCommHopfAlgCat.baseChangeFunctor_map, ← Functor.map_comp,
+    toDilatation_comp_coordOfCenter]
+  exact CostructuredArrow.w f
 
 /-- A morphism of models `𝒢' → 𝒢` whose special fiber lands in `(𝒢_κ)°` factors through `𝒢°`. -/
 private noncomputable def homOfCenter : Hom 𝒢.identityComponent 𝒢' :=
-  CostructuredArrow.homMk (coordOfCenter f hf) (by
-    refine (Iso.eq_inv_comp 𝒢.dilatationGenericFiberIso).mpr ?_
-    refine (Category.assoc _ _ _).symm.trans ?_
-    refine Eq.trans (congrArg (· ≫ 𝒢'.genericFiberIso.hom) ?_) (CostructuredArrow.w f)
-    exact ((FiniteTypeCommHopfAlgCat.baseChangeFunctor (K := K)).map_comp _ _).symm.trans
-      (congrArg _ (left_comp_coordOfCenter f hf)))
+  CostructuredArrow.homMk (coordOfCenter f hf) (baseChangeMap_coordOfCenter_comp f hf)
 
 end HomOfCenter
 

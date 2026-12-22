@@ -39,7 +39,11 @@ instance finiteIndex_identityComponentPoints (H : FiniteTypeCommHopfAlgCat.{u, u
     (CommHopfAlgCat.quotientPointsSubgroup H.obj
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
         (CommAlgCat.of k k)).FiniteIndex :=
-  have : Finite (componentGroupPoints H) := inferInstance
+  -- `componentGroupPoints H` is this quotient group, bundled as an object of `GrpCat`.
+  have : Finite (HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k) ⧸
+      CommHopfAlgCat.quotientPointsSubgroup H.obj
+        (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) (CommAlgCat.of k k)) :=
+    inferInstanceAs (Finite (componentGroupPoints H))
   Subgroup.finiteIndex_of_finite_quotient
 
 end TauCeti.FiniteTypeCommHopfAlgCat
