@@ -27,9 +27,8 @@ limit theorem for the extrinsic sample mean.
 
 ## Main results
 
-* `MeasureTheory.MemLp.extrinsicMean_iff_average` characterizes minimizers of integrated squared
-  distance for a nonzero finite measure as nearest points to the average.
-* `MeasureTheory.MemLp.extrinsicMean_iff` specializes this to the mean of a probability measure.
+* `MeasureTheory.MemLp.extrinsicMean_iff` characterizes extrinsic means as nearest points to the
+  mean of a probability measure.
 * `MeasureTheory.MemLp.tendstoInDistribution_extrinsicSampleMean` gives convergence in distribution
   of `√n (Tₙ - g(m))` to `D Z` for `D` the derivative at `m`, `Z ~ N(0, Cov X)` and
   any measurable choice `Tₙ` of extrinsic sample means, if near `m` the only nearest point of `S` is
@@ -59,34 +58,13 @@ section NearestPoint
 variable {Ω F : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NormedAddCommGroup F]
   [InnerProductSpace ℝ F] [CompleteSpace F] {X : Ω → F} {S : Set F} {p : F}
 
-/-- For a nonzero finite measure and a square-integrable `X`, a point `p` of a set `S` minimizes
-`q ↦ ∫ ‖X - q‖²` over `S` exactly when it is a nearest point of `S` to the average `⨍ X`. -/
-theorem extrinsicMean_iff_average [IsFiniteMeasure P] [NeZero P] (hX : MemLp X 2 P) (hp : p ∈ S) :
-    (∀ q ∈ S, ∫ ω, ‖X ω - p‖ ^ 2 ∂P ≤ ∫ ω, ‖X ω - q‖ ^ 2 ∂P) ↔
-      dist (⨍ ω, X ω ∂P) p = infDist (⨍ ω, X ω ∂P) S := by
-  have hsplit (c : F) : ∫ ω, ‖X ω - c‖ ^ 2 ∂P =
-      ∫ ω, ‖X ω - ⨍ ω', X ω' ∂P‖ ^ 2 ∂P + P.real Set.univ * dist (⨍ ω, X ω ∂P) c ^ 2 := by
-    have hc : Integrable (fun ω ↦ ‖X ω - c‖ ^ 2) P :=
-      (hX.sub (memLp_const c)).integrable_norm_pow two_ne_zero
-    simpa only [Measure.restrict_univ, dist_eq_norm] using
-      setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add (measure_ne_top P Set.univ)
-        (hX.integrable one_le_two).integrableOn hc.integrableOn
-  have hP : 0 < P.real Set.univ := measureReal_univ_pos
-  have hle (q : F) : ∫ ω, ‖X ω - p‖ ^ 2 ∂P ≤ ∫ ω, ‖X ω - q‖ ^ 2 ∂P ↔
-      dist (⨍ ω, X ω ∂P) p ≤ dist (⨍ ω, X ω ∂P) q := by
-    rw [hsplit p, hsplit q, add_le_add_iff_left, mul_le_mul_iff_right₀ hP,
-      pow_le_pow_iff_left₀ dist_nonneg dist_nonneg two_ne_zero]
-  simp only [hle]
-  rw [← le_infDist ⟨p, hp⟩]
-  exact ⟨fun h ↦ h.antisymm (infDist_le_dist_of_mem hp), le_of_eq⟩
-
 /-- **Extrinsic means are nearest points to the Euclidean mean.** For a square-integrable random
 vector `X`, a point `p` of a set `S` minimizes `q ↦ E ‖X - q‖²` over `S` exactly when it is a
 nearest point of `S` to the mean `E X`. -/
 theorem extrinsicMean_iff [IsProbabilityMeasure P] (hX : MemLp X 2 P) (hp : p ∈ S) :
     (∀ q ∈ S, ∫ ω, ‖X ω - p‖ ^ 2 ∂P ≤ ∫ ω, ‖X ω - q‖ ^ 2 ∂P) ↔
       dist (∫ ω, X ω ∂P) p = infDist (∫ ω, X ω ∂P) S := by
-  simpa only [average_eq_integral] using extrinsicMean_iff_average hX hp
+  simpa only [average_eq_integral] using hX.integral_norm_sub_sq_le_iff_dist_average_eq_infDist hp
 
 /-- A point `p` of `S` minimizes the sum of the squared distances to the first `n ≠ 0` terms of a
 sequence over `S` exactly when it is a nearest point of `S` to their mean. -/
@@ -98,7 +76,8 @@ private theorem sum_range_norm_sub_sq_le_iff {κ : Type*} [Fintype κ] {n : ℕ}
         infDist ((n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, x i) S := by
   have : NeZero n := ⟨hn⟩
   simpa [average_eq, integral_count, Finset.sum_range] using
-    extrinsicMean_iff_average (P := Measure.count) (X := fun i : Fin n ↦ x i) .of_discrete hp
+    integral_norm_sub_sq_le_iff_dist_average_eq_infDist
+      (P := Measure.count) (X := fun i : Fin n ↦ x i) .of_discrete hp
 
 end NearestPoint
 
