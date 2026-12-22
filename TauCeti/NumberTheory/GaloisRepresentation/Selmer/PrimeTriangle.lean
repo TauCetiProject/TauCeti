@@ -182,9 +182,9 @@ theorem IsTameGeneratorFamily.apply_inv_algAutCongr_eq_neg (hw : IsTameGenerator
         -z ((complexConj E).toRingEquiv.algAutCongr c hc (τ j)) ∧
       z ((complexConj E).toRingEquiv.algAutCongr c hc (φ j))⁻¹ =
         -z ((complexConj E).toRingEquiv.algAutCongr c hc (φ j)) :=
-  ⟨apply_inv_eq_neg_of_mem_cocycleSelmerModule (map_mul _) (map_one _) hz
+  ⟨apply_inv_eq_neg_of_mem_cocycleSelmerModule hz
       fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j x).1,
-    apply_inv_eq_neg_of_mem_cocycleSelmerModule (map_mul _) (map_one _) hz
+    apply_inv_eq_neg_of_mem_cocycleSelmerModule hz
       fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j x).2⟩
 
 omit [LinearOrder J] in

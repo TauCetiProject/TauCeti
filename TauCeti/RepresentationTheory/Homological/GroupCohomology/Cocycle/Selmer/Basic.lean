@@ -79,8 +79,8 @@ length*.
   module.
 * `TauCeti.sub_mem_cocycleSelmerModule`: the Selmer module is closed under subtraction, also over
   a semiring `O`.
-* `TauCeti.apply_inv_eq_neg_of_mem_cocycleSelmerModule`: for multiplicative `ρ`, a member takes
-  opposite values at `g` and `g⁻¹` when `ρ g` acts trivially.
+* `TauCeti.apply_inv_eq_neg_of_mem_cocycleSelmerModule`: a member takes opposite values at `g`
+  and `g⁻¹` when `ρ g` acts trivially.
 * `TauCeti.mem_cocycleSelmerModule_insert_iff`: adding a relation adds the condition that the
   cocycle obeys it.
 * `TauCeti.mem_cocycleSelmerModule_union_iff`: enlarging the vanishing set `X` by `Y` adds the
@@ -276,21 +276,19 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {O : Type*} {A : Type*} [Com
   [Semiring A] [Algebra O A] {V : Type*} [AddCommGroup V] [Module A V] [Module O V]
   [IsScalarTower O A V] {ρ : G → A} {X : Set G} {L : Set (G →₀ A)} {c : G → V}
 
-/-- **Values at inverses.** For multiplicative `ρ` with `ρ 1 = 1`, a member `c` of the Selmer
-module has `c g⁻¹ = -c g` at every `g` with `ρ g` acting trivially on `V`. -/
-theorem apply_inv_eq_neg_of_mem_cocycleSelmerModule (hmul : ∀ g h, ρ (g * h) = ρ g * ρ h)
-    (hone : ρ 1 = 1) (hc : c ∈ cocycleSelmerModule O V ρ X L) {g : G}
-    (hg : ∀ x : V, ρ g • x = x) : c g⁻¹ = -c g := by
+/-- **Values at inverses.** A member `c` of the Selmer module has `c g⁻¹ = -c g` at every `g` with
+`ρ g` acting trivially on `V`. -/
+theorem apply_inv_eq_neg_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
+    {g : G} (hg : ∀ x : V, ρ g • x = x) : c g⁻¹ = -c g := by
+  -- `c g = c (g * 1) = c g + c 1`, so `c 1 = 0`
   have h1 : c 1 = 0 := by
-    have := apply_mul_of_mem_cocycleSelmerModule hc 1 1
-    rw [mul_one, hone, one_smul] at this
+    have := apply_mul_of_mem_cocycleSelmerModule hc g 1
+    rw [mul_one, hg] at this
     simpa using this
-  -- `ρ g⁻¹` acts trivially too, so `0 = c (g⁻¹ g) = c g⁻¹ + c g`
-  have hg' : ρ g⁻¹ • c g = c g := by
-    conv_lhs => rw [← hg (c g), ← mul_smul, ← hmul, inv_mul_cancel, hone, one_smul]
-  have := apply_mul_of_mem_cocycleSelmerModule hc g⁻¹ g
-  rw [inv_mul_cancel, h1, hg'] at this
-  exact eq_neg_of_add_eq_zero_left this.symm
+  -- `0 = c (g * g⁻¹) = c g + c g⁻¹`
+  have := apply_mul_of_mem_cocycleSelmerModule hc g g⁻¹
+  rw [mul_inv_cancel, h1, hg] at this
+  exact (neg_eq_of_add_eq_zero_right this.symm).symm
 
 end Inverse
 
