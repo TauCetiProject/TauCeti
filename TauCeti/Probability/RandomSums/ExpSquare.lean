@@ -238,8 +238,9 @@ theorem integrable_exp_mul_norm_sq_sum_smul_properComplexGaussianScalar (hi : iI
     Integrable (fun ω ↦ exp (δ * ‖∑ i, γ i ω • x i‖ ^ 2)) μ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
   obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul_properComplexGaussianScalar hi hγ x
-  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) hmom
-    (h2 ▸ hsmall)
+  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) 1
+    (by simpa only [ENNReal.coe_one, one_mul] using hmom)
+    (by rw [NNReal.coe_one, one_pow, mul_one]; exact h2 ▸ hsmall)
 
 /-- **Exponential square bound for circular Gaussian sums.** If the coefficients `γᵢ` are
 independent standard circular Gaussians, then `𝔼 exp (δ ‖∑ i, γᵢ xᵢ‖²) ≤ (1 - 2e δ v)⁻¹` for
@@ -252,9 +253,10 @@ theorem integral_exp_mul_norm_sq_sum_smul_properComplexGaussianScalar_le (hi : i
       (1 - 2 * exp 1 * δ * (properComplexGaussianScalar.lawNorm 2 x).toReal ^ 2)⁻¹ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
   obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul_properComplexGaussianScalar hi hγ x
-  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) hmom hδ
-    (h2 ▸ hsmall)
-  rwa [h2] at h
+  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) 1
+    (by simpa only [ENNReal.coe_one, one_mul] using hmom) hδ
+    (by rw [NNReal.coe_one, one_pow, mul_one]; exact h2 ▸ hsmall)
+  rwa [NNReal.coe_one, one_pow, mul_one, h2] at h
 
 /-- **Exact exponential square integrability of circular Gaussian sums on any realization.** For
 a finite family `x` and independent standard circular Gaussian coefficients `γᵢ`,
