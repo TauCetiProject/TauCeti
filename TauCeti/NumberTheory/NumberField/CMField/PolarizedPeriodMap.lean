@@ -97,6 +97,10 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `TauCeti.PolarizedPeriodMap.isZLattice_latticeOver`: for `S ⊆ T`, `Λ_S` is a full lattice.
 * `TauCeti.PolarizedPeriodMap.natCard_nsmul_mem_periodLattice`: `#S · Λ_S ⊆ Λ_0`; in particular
   `#T · Λ_T ⊆ Λ_0`.
+* `TauCeti.PolarizedPeriodMap.mem_latticeOver_comap_nsmulAddMonoidHom_iff`: for `m ≠ 0`, the
+  lattice over `{y : m y ∈ S}` is `{u : m u ∈ Λ_S}`.
+* `TauCeti.PolarizedPeriodMap.dualSubmodule_nsmul_periodLattice`: for `m ≠ 0`, the dual of `Λ_0`
+  for `m E_B` is the lattice over `{y : m y ∈ T}`.
 * `TauCeti.PolarizedPeriodMap.mem_latticeOver_ker_nsmulAddMonoidHom_iff`: for `m ≠ 0`, `u` lies
   over the `m`-torsion iff `m u ∈ Λ_0`; e.g. `u ∈ Λ_{T[r]} ↔ r u ∈ Λ_0`.
 * `TauCeti.PolarizedPeriodMap.scalarAction_mem_latticeOver_rTorsion`: `c Λ_{T[r]} ⊆ Λ_{T[r]}`.
@@ -139,12 +143,17 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `src/Lib/Shimura/ThetaModuli/PELThetaTori.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
   descended from https://github.com/lsernau/grh-lean).
-* `TauCeti.PolarizedPeriodMap.mem_latticeOver_ker_nsmulAddMonoidHom_iff` (with its specialization
-  `mem_latticeOver_rTorsion_iff`) is adapted from the proof of
-  `New.ThetaTori.ThetaTorus.riemann_relation` in
+* `TauCeti.PolarizedPeriodMap.mem_latticeOver_comap_nsmulAddMonoidHom_iff` (with its
+  specializations `mem_latticeOver_ker_nsmulAddMonoidHom_iff` and `mem_latticeOver_rTorsion_iff`)
+  is adapted from the proof of `New.ThetaTori.ThetaTorus.riemann_relation` in
   `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of the folder `grh` of
   https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0, Copyright 2026
   Anthropic, PBC).
+* `TauCeti.PolarizedPeriodMap.dualSubmodule_nsmul_periodLattice` is adapted from the dual-lattice
+  step of `New.ThetaTori.ThetaTorus.isCutOutAt_reduction` in
+  `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -449,12 +458,11 @@ theorem natCard_nsmul_mem_periodLattice {u : V} (hu : u ∈ x.latticeOver S) :
   exact AddSubgroup.nsmul_relIndex_mem _ hu
 
 variable (x) in
-/-- For `m ≠ 0`, the lattice over the `m`-torsion of `(E/𝓞)ⁿ` is `{u : m u ∈ Λ_0}`. -/
-theorem mem_latticeOver_ker_nsmulAddMonoidHom_iff {m : ℕ} (hm : m ≠ 0) {u : V} :
-    u ∈ x.latticeOver (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) m).ker ↔
-      m • u ∈ x.periodLattice := by
-  have key (y : n → E) : m • x.periodPoint y ∈ x.periodLattice ↔ m • g.torsionClass y = 0 := by
-    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot]
+/-- For `m ≠ 0`, the lattice over the classes `y` with `m y ∈ S` is `{u : m u ∈ Λ_S}`. -/
+theorem mem_latticeOver_comap_nsmulAddMonoidHom_iff {m : ℕ} (hm : m ≠ 0) {u : V} :
+    u ∈ x.latticeOver (S.comap (nsmulAddMonoidHom m)) ↔ m • u ∈ x.latticeOver S := by
+  have key (y : n → E) : m • x.periodPoint y ∈ x.latticeOver S ↔ m • g.torsionClass y ∈ S := by
+    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul]
   refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
   · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
     exact (key y).mpr hy
@@ -465,6 +473,26 @@ theorem mem_latticeOver_ker_nsmulAddMonoidHom_iff {m : ℕ} (hm : m ≠ 0) {u : 
     refine smul_right_injective V (Nat.cast_ne_zero.mpr hm : (m : ℝ) ≠ 0) ?_
     simp only [Nat.cast_smul_eq_nsmul, ← map_nsmul, hmy, hyu]
   exact periodPoint_mem_latticeOver.mpr ((key _).mp hu)
+
+variable (x) in
+/-- For `m ≠ 0`, the lattice over the `m`-torsion of `(E/𝓞)ⁿ` is `{u : m u ∈ Λ_0}`: the case
+`S = 0` of `TauCeti.PolarizedPeriodMap.mem_latticeOver_comap_nsmulAddMonoidHom_iff`. -/
+theorem mem_latticeOver_ker_nsmulAddMonoidHom_iff {m : ℕ} (hm : m ≠ 0) {u : V} :
+    u ∈ x.latticeOver (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) m).ker ↔
+      m • u ∈ x.periodLattice := by
+  rw [← AddMonoidHom.comap_bot]
+  exact x.mem_latticeOver_comap_nsmulAddMonoidHom_iff hm
+
+variable (x) in
+/-- For `m ≠ 0`, the dual of `Λ_0` for `m E_B` is the lattice over the classes `y` with
+`m y ∈ T`. -/
+theorem dualSubmodule_nsmul_periodLattice {m : ℕ} (hm : m ≠ 0) :
+    (m • x.form.riemannForm).dualSubmodule x.periodLattice =
+      x.latticeOver (D.dualTorsion.comap (nsmulAddMonoidHom m)) := by
+  ext u
+  rw [x.mem_latticeOver_comap_nsmulAddMonoidHom_iff hm, ← x.dualSubmodule_periodLattice,
+    LinearMap.BilinForm.mem_dualSubmodule, LinearMap.BilinForm.mem_dualSubmodule]
+  simp only [LinearMap.smul_apply, map_nsmul]
 
 /-- `Λ_{T[r]}` is the set of `u` with `r u ∈ Λ_0`. -/
 theorem mem_latticeOver_rTorsion_iff {u : V} :
