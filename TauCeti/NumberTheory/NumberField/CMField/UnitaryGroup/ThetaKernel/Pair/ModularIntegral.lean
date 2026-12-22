@@ -21,7 +21,7 @@ a Fock vector `v` at the infinite places. An integral of the theta kernel of thi
 the two groups, with the other variable fixed, is a linear form of `v`:
 
 * over `G(s′)`, if the constant function `1` decays rapidly there, for instance if `T` is definite:
-  the integral converges for every `v` and is a continuous linear form
+  the integral is a continuous linear form of `v`
   (`TauCeti.WeilData.exists_continuousLinearMap_thetaIntegral_modDatum`);
 * over `G(s)`, if `𝔪 ≠ 𝒪_E` and `Ψ` is supported on left invertible matrices: the kernel decays
   rapidly if `v` is the Fock vector of a polynomial `P`
@@ -81,25 +81,6 @@ theorem exists_continuousLinearMap_thetaIntegral_modDatum
   refine ⟨fun g ↦ L g ∘L (W.realIntegrated _).flip f₀, fun v g ↦ ?_⟩
   rw [hL, modDatum_def]
   simp [f₀]
-
-/-- **Kernels modulo `𝔪` decay rapidly in the first variable.** Let `θ` be a bounded form invariant
-under the rational vectors of `Hom(S, T)`, `𝔪 ≠ 𝒪_E` a conjugation-free modulus and `Ψ` a function
-supported on left invertible `n′ × n` matrices over `Ô / 𝔪 Ô`. Then `g ↦ θ_{a,b}[Ψ, P](g, h)` decays
-rapidly for every polynomial `P` and every `h`. -/
-theorem hasRapidDecay_modKernel
-    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors θ)
-    (h𝔪 : 𝔪.IsConjFree) (h𝔪_ne : 𝔪.support.Nonempty)
-    {Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ}
-    (hΨ : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n n' (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
-      L * of (Function.curry y) = 1)
-    (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) (h : adelicUnitaryGroup E s') :
-    S.HasRapidDecay fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) := by
-  refine (hasRapidDecay_iff S).2 fun N ↦ ?_
-  obtain ⟨B, M, C, hC⟩ :=
-    W.exists_norm_pairTheta_modDatum_mul_height_pow_le h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ N
-  have h_bound g := hC _ g h ((Fock.hasFiniteMoments_polyVector P).moment_ne_top M)
-  simp only [← modKernel_apply] at h_bound
-  exact ⟨_, h_bound⟩
 
 /-- **Integrals of kernels modulo `𝔪` are linear in the polynomial.** Under the hypotheses of
 `TauCeti.WeilData.hasRapidDecay_modKernel`, for a finite measure `ν` on `G(s)` and a point `h`, the

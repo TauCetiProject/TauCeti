@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
 import Mathlib.NumberTheory.NumberField.House
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
@@ -21,7 +21,9 @@ by the squared length of the archimedean coordinates of `y`, so `y` has length a
 
 In particular the standard space has first minimum one
 (`TauCeti.FramedHermitianSpace.firstMinimum_standard`), and the height of a definite space is
-constant equal to one (`TauCeti.FramedHermitianSpace.height_eq_one_of_definite`).
+constant equal to one (`TauCeti.FramedHermitianSpace.height_eq_one_of_definite`). So a function on
+the adelic unitary group of a definite space decays rapidly exactly when it is bounded
+(`TauCeti.FramedHermitianSpace.hasRapidDecay_iff_of_definite`).
 
 This is `New.Space.one_le_firstMinimum` in `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
 of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/blob/bc0e48a9c6/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean)
@@ -70,5 +72,12 @@ theorem firstMinimum_standard : (standard E ι).firstMinimum = 1 :=
 theorem height_eq_one_of_definite (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     (g : adelicUnitaryGroup E (1 : ι → ℤˣ)) : V.height g = 1 := by
   rw [height_def, firstMinimum_eq_one_of_definite, inv_one]
+
+/-- On the adelic unitary group of a definite space, one of signs `(1, …, 1)`, a function decays
+rapidly exactly when it is bounded, since the height is constant. -/
+theorem hasRapidDecay_iff_of_definite {V : FramedHermitianSpace E (1 : ι → ℤˣ)} {W : Type*}
+    [SeminormedAddCommGroup W] {F : adelicUnitaryGroup E (1 : ι → ℤˣ) → W} :
+    V.HasRapidDecay F ↔ ∃ C : ℝ, ∀ g, ‖F g‖ ≤ C := by
+  simp [hasRapidDecay_iff]
 
 end TauCeti.FramedHermitianSpace
