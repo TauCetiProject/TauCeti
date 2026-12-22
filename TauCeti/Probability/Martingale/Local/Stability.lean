@@ -113,7 +113,7 @@ theorem locally_martingale_of_isPreLocalizingSequence [ℱ.IsRightContinuous]
     (hM : ∀ n, Martingale (stopIndicator (τ n) X) ℱ P) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P := by
   refine ((ℱ.isStable_martingale_isStronglyProgressive_ae_isRightContinuous
-    (P := P) (E := E)).locally_of_isPreLocalizingSequence hτ (fun n ↦ ?_)).left
+    (P := P) (E := E)).locally_of_isPreLocalizingSequence' hτ (fun n ↦ ?_)).left
   rw [← stopIndicator_def]
   exact ⟨hM n, isStable_iff_stopIndicator.mp
     (ℱ.isStable_isStronglyProgressive.and (ℱ.isStable_ae_isRightContinuous P))
@@ -132,7 +132,7 @@ theorem locally_locally_martingale_iff [ℱ.IsRightContinuous]
     have hreg := (hp.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hc _).1 hM
     have hstable := ℱ.isStable_martingale_isStronglyProgressive_ae_isRightContinuous
       (P := P) (E := E)
-    refine (hstable.locally_induction ?_ hreg).left
+    refine (hstable.locally_induction' ?_ hreg).left
     exact fun _ ⟨hY, hpY, hcY⟩ ↦
       (hpY.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hcY _).1 hY
   · exact fun hM ↦ Locally.of_prop hM

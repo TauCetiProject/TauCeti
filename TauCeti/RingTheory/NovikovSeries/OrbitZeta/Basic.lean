@@ -137,6 +137,13 @@ def orbitLog (K : Type*) [CommRing K] [Algebra ℚ K] (N : H →+ ℝ) (γ : ι 
     NovikovSeries K H N :=
   ∑' p : ι × ℕ, single ((p.2 + 1) • γ p.1) (algebraMap ℚ K ((ε p.1 (p.2 + 1) : ℚ) / (p.2 + 1 : ℕ)))
 
+/-- The orbit logarithm is the sum over the pairs `(i, k)` of the terms
+`ε i (k + 1) / (k + 1) · e^((k + 1) • γ i)`. -/
+theorem orbitLog_def (ε : ι → ℕ → ℤ) :
+    orbitLog K N γ ε = ∑' p : ι × ℕ,
+      single ((p.2 + 1) • γ p.1) (algebraMap ℚ K ((ε p.1 (p.2 + 1) : ℚ) / (p.2 + 1 : ℕ))) :=
+  (rfl)
+
 /-- The **orbit zeta function** `exp (∑ᵢ ∑ₖ ε i (k + 1) / (k + 1) · e^((k + 1) • γ i))`, the
 exponential of the orbit logarithm `TauCeti.NovikovSeries.orbitLog`. -/
 def orbitZeta (K : Type*) [CommRing K] [Algebra ℚ K] (N : H →+ ℝ) (γ : ι → H)

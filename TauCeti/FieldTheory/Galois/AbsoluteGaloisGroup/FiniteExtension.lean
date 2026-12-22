@@ -100,6 +100,11 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
   `TauCeti.index_range_absoluteGaloisGroupExtend`: the image of `G_L` in Mathlib's `G_K` is the
   open subgroup `galoisSubgroup K L σ`, of index `[L : K]`; its image under the restriction
   isomorphism is the subgroup fixing `σ(L)` (`TauCeti.map_range_absoluteGaloisGroupExtend`).
+* `TauCeti.range_absoluteGaloisGroupExtend_eq_fixingSubgroup`: for a finite intermediate field `M`
+  of `Kᵃˡᵍ/K` embedded into `Kˢ` by the inclusion, the image of `G_M` in `G_K` is
+  `M.fixingSubgroup`; `IntermediateField.coe_absoluteGaloisGroupEquivFixingSubgroup_apply`: for
+  such `M` separable, the isomorphism `G_M ≃ₜ* M.fixingSubgroup` followed by the inclusion is
+  `absoluteGaloisGroupExtend`.
 * `TauCeti.quotientFixingSubgroupFieldRangeEquiv_mk`,
   `TauCeti.quotientGaloisSubgroupEquiv_mk`,
   `TauCeti.absoluteGaloisGroupExtendQuotientEquiv_mk`: the three quotient isomorphisms send the
@@ -399,6 +404,36 @@ theorem coe_absoluteGaloisGroupRestrictSubgroupEquiv_apply
     (absoluteGaloisGroupRestrictSubgroupEquiv K L σ hU g : AbsoluteGaloisGroup K) =
       absoluteGaloisGroupRestrictEquiv K g :=
   ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _
+
+variable {K} in
+/-- **The image of `G_M` in `G_K` is the fixing subgroup of `M`**, for a finite subextension `M`
+of `Kᵃˡᵍ/K` embedded into `SeparableClosure K` by a map `σ` that is the inclusion on elements. -/
+theorem range_absoluteGaloisGroupExtend_eq_fixingSubgroup
+    (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M]
+    (σ : M →ₐ[K] SeparableClosure K) (hσ : ∀ x : M, (σ x : AlgebraicClosure K) = x) :
+    (absoluteGaloisGroupExtend K M σ).range = M.fixingSubgroup := by
+  ext g
+  refine (mem_range_absoluteGaloisGroupExtend_iff K M σ).trans <|
+    (mem_galoisSubgroup_iff K M σ).trans <| Iff.trans ?_ (mem_fixingSubgroup_iff M g).symm
+  rw [Subtype.forall]
+  refine forall₂_congr fun x hx ↦ Subtype.ext_iff.trans (Eq.congr ?_ (hσ ⟨x, hx⟩))
+  exact (coe_absoluteGaloisGroupRestrictEquiv_apply K g _).trans
+    (congrArg (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) g) (hσ ⟨x, hx⟩))
+
+variable {K} in
+/-- **The isomorphism `G_M ≃ₜ* M.fixingSubgroup` followed by the inclusion is
+`absoluteGaloisGroupExtend`** along the inclusion of the finite separable `M` into
+`SeparableClosure K`. -/
+theorem _root_.IntermediateField.coe_absoluteGaloisGroupEquivFixingSubgroup_apply
+    (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M]
+    [Algebra.IsSeparable K M] (g : Field.absoluteGaloisGroup M) :
+    (M.absoluteGaloisGroupEquivFixingSubgroup g : Gal(AlgebraicClosure K/K)) =
+      absoluteGaloisGroupExtend K M
+        (inclusion (le_separableClosure K (AlgebraicClosure K) M)) g := by
+  refine (absoluteGaloisGroupRestrictEquiv K).injective (AlgEquiv.ext fun y ↦ Subtype.ext ?_)
+  rw [absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupExtend, galoisSubgroupEquiv_apply,
+    coe_absoluteGaloisGroupRestrictEquiv_apply]
+  exact M.absoluteGaloisGroupEquivFixingSubgroup_apply g y
 
 /-! ### Normal extensions: the quotient by the open subgroup -/
 

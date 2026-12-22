@@ -161,25 +161,9 @@ theorem hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft
     HasLaurentSeriesOnAnnulus
       (fun z ↦ B.mulRightCLM p (Xf ((q : ℂ) * z)) - z ^ d • A.mulLeftCLM r (Xf z))
       (fun n ↦ (q : ℂ) ^ n • B.mulRightCLM p (a n) - A.mulLeftCLM r (a (n - d))) 0 0 ⊤ := by
-  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ ?_
-  have hz0 : z ≠ 0 := by simpa using hz
-  have hR : HasSum (fun n ↦ (z - 0) ^ n • (q : ℂ) ^ n • B.mulRightCLM p (a n))
-      (B.mulRightCLM p (Xf ((q : ℂ) * z))) :=
-    ((hX.hasSum (by simp [q.ne_zero, hz0])).map (B.mulRightCLM p) (B.mulRightCLM p).continuous)
-      |>.congr_fun fun n ↦ by
-        ext i j; simp only [Function.comp_apply, sub_zero, map_smul, Pi.smul_apply, smul_eq_mul,
-          mul_zpow]; ring
-  have hL : HasSum (fun n ↦ (z - 0) ^ n • A.mulLeftCLM r (a (n - d)))
-      (z ^ d • A.mulLeftCLM r (Xf z)) :=
-    ((Equiv.subRight (d : ℤ)).hasSum_iff.mpr
-      (((hX.hasSum (by simp [hz0])).map (A.mulLeftCLM r) (A.mulLeftCLM r).continuous).const_smul
-        (z ^ d))).congr_fun fun n ↦ by
-      ext i j; simp only [Function.comp_apply, Equiv.subRight_apply, sub_zero, map_smul,
-        Pi.smul_apply, smul_eq_mul]
-      have hpow : z ^ d * z ^ (n - (d : ℤ)) = z ^ n := by
-        rw [← zpow_natCast, ← zpow_add₀ hz0, show (d : ℤ) + (n - d) = n by ring]
-      linear_combination -(A.mulLeftCLM r (a (n - d)) i j) * hpow
-  exact (hR.sub hL).congr_fun fun _ ↦ by simp [smul_sub]
+  simpa only [sub_zero] using
+    ((hX.map (B.mulRightCLM p)).rescale_mul_zero_top (q : ℂ) q.ne_zero).sub
+      ((hX.map (A.mulLeftCLM r)).sub_pow_smul_series d)
 
 private theorem hasLaurentSeries_rescale_mul_sub_mul
     {m n : Type*} [Fintype m] [Fintype n] (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ)

@@ -134,6 +134,8 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
   a nonzero power of eigenvalue `1` has trace of absolute value at most `2`, so `det (1 + A) ≥ 0`.
 * `Matrix.trace_pow_eq_two_of_trace_eq_two`: the powers of a determinant-one matrix of trace `2`
   have trace `2`.
+* `Matrix.charpoly_pow_of_sub_one_sq_eq_zero_fin_two`: if `(A - 1) ^ 2 = 0` and an off-diagonal
+  entry of `A` is regular, the powers of `A` have characteristic polynomial `(X - 1) ^ 2`.
 * `Matrix.sign_det_one_sub_pow_succ_of_det_eq_one`: for a determinant-one matrix, the signs of
   `det (1 - A ^ n)` over the nondegenerate powers follow a geometric sequence.
 * `Matrix.sign_det_one_sub_pow_of_odd`, `Matrix.sign_det_one_sub_pow_of_even`,
@@ -187,6 +189,8 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
   n° 3, equation (11) (the trace identities of `SL(2)` and the product relation for three
   generators).
 * G. Chenevier, arXiv:0809.0415v2, Lemma 1.9, p. 11 (the rank-two trace identity).
+* CaptainSude, *Every elliptic curve over a CM number field is modular* (v1.0.0, 2026), Lemma 3.1
+  and its proof (the Cayley–Hamilton argument for a square-zero `A - 1`, in a special case).
 -/
 
 public section
@@ -224,6 +228,30 @@ theorem trace_pow_eq_two_of_trace_eq_two {A : Matrix (Fin 2) (Fin 2) R} (hdet : 
   | zero => norm_num [trace_one]
   | one => simpa using htr
   | more n h₀ h₁ => rw [trace_pow_add_two_fin_two, h₀, h₁, htr, hdet]; ring
+
+open Polynomial in
+/-- If `(A - 1) ^ 2 = 0` and some off-diagonal entry of the `2 × 2` matrix `A` is regular, then
+every natural power of `A` has characteristic polynomial `(X - 1) ^ 2`. -/
+theorem charpoly_pow_of_sub_one_sq_eq_zero_fin_two (A : Matrix (Fin 2) (Fin 2) R) {i j : Fin 2}
+    (hij : i ≠ j) (hreg : IsRightRegular (A i j)) (hsq : (A - 1) ^ 2 = 0) (n : ℕ) :
+    (A ^ n).charpoly = (X - 1) ^ 2 := by
+  have h := sq_eq_trace_smul_sub_det_smul_one_fin_two (A - 1)
+  rw [hsq, eq_comm, sub_eq_zero] at h
+  have ht : (A - 1).trace = 0 := by
+    apply hreg.mul_right_eq_zero_iff.mp
+    simpa [one_apply_ne hij] using congrArg (fun M : Matrix (Fin 2) (Fin 2) R => M i j) h
+  have hd : (A - 1).det = 0 := by
+    simpa [ht] using congrArg (fun M : Matrix (Fin 2) (Fin 2) R => M 0 0) h.symm
+  have htr : A.trace = 2 := by
+    simpa [trace_sub, trace_one, sub_eq_zero] using ht
+  have hdet : A.det = 1 := by
+    have e := det_one_add_fin_two (A - 1)
+    rw [add_comm 1 (A - 1), sub_add_cancel, ht, hd, add_zero, add_zero] at e
+    exact e
+  have heq : (A ^ n).charpoly = (1 : Matrix (Fin 2) (Fin 2) R).charpoly := by
+    rw [charpoly_eq_charpoly_iff_fin_two]
+    simp [trace_pow_eq_two_of_trace_eq_two hdet htr, det_pow, hdet, trace_one]
+  simpa [charpoly_one] using heq
 
 /-- **Polarized Cayley–Hamilton in size two**: for `2 × 2` matrices `A` and `B`,
 `A * B + B * A = trace A • B + trace B • A + (trace (A * B) - trace A * trace B) • 1`. -/
