@@ -130,14 +130,12 @@ theorem essSurj_smallEtaleBaseChange_of_natCast_eq_zero (p : ℕ) [Fact p.Prime]
       (TopologicalSpace.Opens.isBasis_iff_nbhd.mpr ?_)
     intro O x hx
     let q : V.left ⟶ Y := V.hom ≫ f
-    obtain ⟨Y', (hY' : IsAffineOpen (X := Y) Y'), hxY', -⟩ :=
+    obtain ⟨(Y' : Y.Opens), (hY' : IsAffineOpen Y'), hxY', -⟩ :=
       TopologicalSpace.Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens
         (TopologicalSpace.Opens.mem_top (q x))
-    let Y' : Y.Opens := Y'
-    obtain ⟨W, (hW : IsAffineOpen (X := V.left) W), hxW, hle⟩ :=
+    obtain ⟨(W : V.left.Opens), (hW : IsAffineOpen W), hxW, hle⟩ :=
       TopologicalSpace.Opens.isBasis_iff_nbhd.mp V.left.isBasis_affineOpens
       (show x ∈ O ⊓ q ⁻¹ᵁ Y' from ⟨hx, hxY'⟩)
-    let W : V.left.Opens := W
     refine ⟨W, (f.mem_essImage_smallEtaleBaseChange_iff _).mpr ?_, hxW, hle.trans inf_le_left⟩
     have : IsAffine Y' := hY'
     have : IsAffine (f ⁻¹ᵁ Y') := hY'.preimage f

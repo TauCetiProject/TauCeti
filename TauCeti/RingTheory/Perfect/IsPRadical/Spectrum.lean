@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Ideal.Oka
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.LocalRing.ResidueField.PurelyInseparable
 
 /-!
 # Integral ring maps in characteristic `p` which are bijective on spectra and radicial
@@ -39,7 +39,8 @@ By Zorn's lemma every ideal is good, in particular the zero ideal.
 
 ## Main results
 
-* `IsPRadical.of_bijective_comap`: the criterion in terms of residue fields.
+* `IsPRadical.of_isIntegral_of_bijective_comap_of_residueField`: the criterion in terms of residue
+  fields.
 * `IsPRadical.of_bijective_comap_of_injective_comp`: the criterion in terms of homomorphisms to
   fields.
 
@@ -288,9 +289,9 @@ element of `B` has some `p ^ n`-th power which becomes a fraction of elements of
 field of `Q`, that is, the residue field extensions are purely inseparable. Then `φ` is
 `p`-radical: every element of `B` has some `p ^ n`-th power in the image of `A`, and the kernel of
 `φ` is nil. No finiteness is assumed, and `n` depends on the element. -/
-theorem _root_.IsPRadical.of_bijective_comap {A B : Type*} [CommRing A] [CommRing B]
-    (φ : A →+* B) (p : ℕ) [hp : Fact p.Prime] (hA : (p : A) = 0) (hint : φ.IsIntegral)
-    (hbij : Function.Bijective (PrimeSpectrum.comap φ))
+theorem _root_.IsPRadical.of_isIntegral_of_bijective_comap_of_residueField {A B : Type*}
+    [CommRing A] [CommRing B] (φ : A →+* B) (p : ℕ) [hp : Fact p.Prime] (hA : (p : A) = 0)
+    (hint : φ.IsIntegral) (hbij : Function.Bijective (PrimeSpectrum.comap φ))
     (hres : ∀ (Q : PrimeSpectrum B) (b : B), ∃ (n : ℕ) (t a : A),
       φ t ∉ Q.asIdeal ∧ φ t * b ^ p ^ n - φ a ∈ Q.asIdeal) :
     IsPRadical φ p := by
@@ -341,25 +342,24 @@ theorem _root_.IsPRadical.of_bijective_comap {A B : Type*} [CommRing A] [CommRin
   obtain ⟨n, t, a, ht, hta⟩ := hres Q b
   exact exists_mul_pow_sub_mem_map hAC.1 (Q.comap (algebraMap C B)) ht hta
 
-/-- If restriction along `φ : A →+* B` is injective on homomorphisms to every field, then the
-residue field extensions of `φ` are purely inseparable: for every prime `Q` of `B` and every `b :
-B`, some `b ^ p ^ n` is a fraction of elements of `A` in the residue field of `Q`. -/
-private theorem exists_mul_pow_sub_mem {A B : Type u} [CommRing A] [CommRing B] (φ : A →+* B)
-    (p : ℕ) [hp : Fact p.Prime] (hA : (p : A) = 0)
+/-- If restriction along `φ : A →+* B` is injective on homomorphisms to every field, then for every
+prime `Q` of `B` and every `b : B`, some `b ^ p ^ n` is a fraction of elements of `A` in the residue
+field of `Q`, because the residue field extension at `Q` is purely inseparable
+(`Ideal.ResidueField.isPurelyInseparable_of_injective_comp`). -/
+private theorem exists_mul_pow_sub_mem {A : Type*} {B : Type u} [CommRing A] [CommRing B]
+    (φ : A →+* B) (p : ℕ) [hp : Fact p.Prime] (hA : (p : A) = 0)
     (hφ : ∀ (K : Type u) [Field K], Function.Injective fun g : B →+* K ↦ g.comp φ)
     (Q : Ideal B) [Q.IsPrime] (b : B) :
     ∃ (n : ℕ) (t a : A), φ t ∉ Q ∧ φ t * b ^ p ^ n - φ a ∈ Q := by
   let q := Q.comap φ
   let i : q.ResidueField →+* Q.ResidueField := Ideal.ResidueField.map q Q φ rfl
-  algebraize [i]
+  algebraize [φ, i]
   have hi (a : A) : algebraMap q.ResidueField Q.ResidueField (algebraMap A _ a) =
       algebraMap B _ (φ a) := Ideal.ResidueField.map_algebraMap q Q φ rfl a
-  have hins : IsPurelyInseparable q.ResidueField Q.ResidueField := by
-    rw [isPurelyInseparable_iff_subsingleton_emb, subsingleton_iff]
-    intro σ τ
-    refine AlgHom.toRingHom_injective (Ideal.ResidueField.ringHom_ext (hφ _ ?_))
-    ext a
-    simp [← hi]
+  have : IsScalarTower A q.ResidueField Q.ResidueField := .of_algebraMap_eq fun a ↦ by
+    rw [hi, IsScalarTower.algebraMap_apply A B Q.ResidueField, RingHom.algebraMap_toAlgebra]
+  have hins : IsPurelyInseparable q.ResidueField Q.ResidueField :=
+    Ideal.ResidueField.isPurelyInseparable_of_injective_comp q Q hφ
   have hK : CharP q.ResidueField p := (CharP.charP_iff_prime_eq_zero hp.out).mpr
     (by simpa using congrArg (algebraMap A q.ResidueField) hA)
   have hE : ExpChar q.ResidueField p := .prime hp.out
@@ -380,11 +380,12 @@ map with `p = 0` in `A`. If `φ` is integral, `Spec B → Spec A` is bijective a
 `φ` is injective on homomorphisms to every field, then `φ` is `p`-radical. These hypotheses hold
 when `Spec B → Spec A` is a universal homeomorphism, see
 `TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isPRadical`. -/
-theorem _root_.IsPRadical.of_bijective_comap_of_injective_comp {A B : Type u} [CommRing A]
+theorem _root_.IsPRadical.of_bijective_comap_of_injective_comp {A : Type*} {B : Type u} [CommRing A]
     [CommRing B] (φ : A →+* B) (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0)
     (hint : φ.IsIntegral) (hbij : Function.Bijective (PrimeSpectrum.comap φ))
     (hφ : ∀ (K : Type u) [Field K], Function.Injective fun g : B →+* K ↦ g.comp φ) :
     IsPRadical φ p :=
-  .of_bijective_comap φ p hA hint hbij fun Q b ↦ exists_mul_pow_sub_mem φ p hA hφ Q.asIdeal b
+  .of_isIntegral_of_bijective_comap_of_residueField φ p hA hint hbij fun Q b ↦
+    exists_mul_pow_sub_mem φ p hA hφ Q.asIdeal b
 
 end TauCeti

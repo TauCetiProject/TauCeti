@@ -57,6 +57,18 @@ private theorem map_apply_of_naturality (hs : ∀ {W W' : Subtype P} (h : W ⟶ 
   rw [← Scheme.Hom.comp_apply, V.homOfLE_ι, hxy]
 
 omit [∀ {W W' : Subtype P} (h : W ⟶ W'), IsOpenImmersion (D.map h)] in
+/-- Since the `s W` are injective, points which `s` and the diagram send to the same point are the
+same point of `V`. This is the converse of `map_apply_of_naturality`. -/
+private theorem ι_eq_of_map_apply_eq (hs : ∀ {W W' : Subtype P} (h : W ⟶ W'),
+      s W ≫ D.map h = V.homOfLE (leOfHom h) ≫ s W') {W W' : Subtype P} (h : W ⟶ W')
+    {x : W.val.toScheme} {y : W'.val.toScheme} (hxy : D.map h (s W x) = s W' y) :
+    W.val.ι x = W'.val.ι y := by
+  have hι : W.val.ι x = W'.val.ι (V.homOfLE (leOfHom h) x) := by
+    rw [← Scheme.Hom.comp_apply, V.homOfLE_ι]
+  rw [map_apply_of_naturality D s hs h x _ hι] at hxy
+  rw [hι, (IsUniversalHomeomorphism.isHomeomorph (s W')).injective hxy]
+
+omit [∀ {W W' : Subtype P} (h : W ⟶ W'), IsOpenImmersion (D.map h)] in
 include s in
 /-- The diagram is locally directed, since the diagram of opens is. -/
 private theorem isLocallyDirected_of_isBasis (hP : Opens.IsBasis {W : V.Opens | P W})
@@ -69,12 +81,10 @@ private theorem isLocallyDirected_of_isBasis (hP : Opens.IsBasis {W : V.Opens | 
     have hx : i.val.ι xi = j.val.ι xj := by
       have h' : D.map hi (s i xi) = D.map hj (s j xj) := by
         simpa only [Functor.comp_map, Scheme.forget_map, TypeCat.ofHom_apply] using h
-      rw [map_apply_of_naturality D s hs hi xi (V.homOfLE (leOfHom hi) xi)
-          (by rw [← Scheme.Hom.comp_apply, V.homOfLE_ι]),
-        map_apply_of_naturality D s hs hj xj (V.homOfLE (leOfHom hj) xj)
-          (by rw [← Scheme.Hom.comp_apply, V.homOfLE_ι])] at h'
-      simpa only [← Scheme.Hom.comp_apply, V.homOfLE_ι] using
-        congrArg k.val.ι ((IsUniversalHomeomorphism.isHomeomorph (s k)).injective h')
+      have hι : j.val.ι xj = k.val.ι (V.homOfLE (leOfHom hj) xj) := by
+        rw [← Scheme.Hom.comp_apply, V.homOfLE_ι]
+      rw [map_apply_of_naturality D s hs hj xj _ hι] at h'
+      rw [ι_eq_of_map_apply_eq D s hs hi h', hι]
     obtain ⟨W, hW, hxW, hle⟩ := Opens.isBasis_iff_nbhd.mp hP
       (show i.val.ι xi ∈ i.val ⊓ j.val from ⟨xi.property, hx ▸ xj.property⟩)
     let l : Subtype P := ⟨W, hW⟩
@@ -110,11 +120,7 @@ private theorem isUniversalHomeomorphism_pullback_snd_colimit_ι
         ← Scheme.Hom.comp_apply, pullback.condition]
     obtain ⟨l, hl', hl, x, hx, -⟩ := (Scheme.IsLocallyDirected.ι_eq_ι_iff D).mp h
     obtain ⟨x, rfl⟩ := (s l).surjective x
-    rw [map_apply_of_naturality D s hs hl' x (V.homOfLE (leOfHom hl') x)
-      (by rw [← Scheme.Hom.comp_apply, V.homOfLE_ι])] at hx
-    have hx' := congrArg W'.val.ι ((IsUniversalHomeomorphism.isHomeomorph (s W')).injective hx)
-    rw [← Scheme.Hom.comp_apply, V.homOfLE_ι, hv'] at hx'
-    exact hx' ▸ leOfHom hl x.property
+    exact ((ι_eq_of_map_apply_eq D s hs hl' hx).trans hv') ▸ leOfHom hl x.property
   have : IsIso k := (isIso_iff_isOpenImmersion_and_surjective k).2 ⟨‹_›, ‹_›⟩
   rw [← MorphismProperty.cancel_left_of_respectsIso @IsUniversalHomeomorphism k,
     pullback.lift_snd]

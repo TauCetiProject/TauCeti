@@ -54,17 +54,9 @@ variable {S : Scheme.{u}} {P : S.Opens → Prop}
   (hP : TopologicalSpace.Opens.IsBasis {U : S.Opens | P U})
 
 /-- The open cover of `S` by the members of a basis of its topology, indexed by these opens. -/
-@[expose, simps I₀ X f]
-def openCoverOfIsBasis : S.OpenCover where
-  I₀ := Subtype P
-  X U := U.val
-  f U := U.val.ι
-  mem₀ := by
-    rw [presieve₀_mem_precoverage_iff]
-    refine ⟨fun x ↦ ?_, inferInstance⟩
-    obtain ⟨U, hU, hx, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp hP
-      (TopologicalSpace.Opens.mem_top x)
-    exact ⟨⟨U, hU⟩, by simpa using hx⟩
+@[expose, simps! I₀ X f]
+def openCoverOfIsBasis : S.OpenCover :=
+  S.openCoverOfIsOpenCover (fun U : Subtype P ↦ U.val) hP.isOpenCover
 
 /-- The members of a basis are ordered by inclusion. -/
 instance instPreorderOpenCoverOfIsBasis : Preorder (openCoverOfIsBasis hP).I₀ :=
@@ -78,10 +70,10 @@ noncomputable instance instLocallyDirectedOpenCoverOfIsBasis :
     (openCoverOfIsBasis hP).LocallyDirected :=
   .ofIsBasisOpensRange
     (fun {U V} ↦ by
-      simp only [openCoverOfIsBasis, Scheme.Opens.opensRange_ι]
+      simp only [openCoverOfIsBasis, Scheme.openCoverOfIsOpenCover, Scheme.Opens.opensRange_ι]
       exact (openCoverOfIsBasis_le_iff hP).symm)
     (by
-      simp only [openCoverOfIsBasis, Scheme.Opens.opensRange_ι]
+      simp only [openCoverOfIsBasis, Scheme.openCoverOfIsOpenCover, Scheme.Opens.opensRange_ι]
       exact (Subtype.range_val (s := {U : S.Opens | P U})).symm ▸ hP)
 
 /-- The transition maps of the cover by the members of a basis are the inclusions. -/
