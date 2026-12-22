@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.SmallGraphs
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Combinatorics.DenseGraphLimits.AEEqFun.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.PiSystem
 
 /-!
 # Extremal inequalities for graphons
@@ -26,10 +27,10 @@ inequalities.
 
 Equality `t(C₄, W) = t(K₂, W)⁴` holds exactly for graphons that are almost everywhere constant:
 `C₄` is *forcing*.  Equality in both second-moment inequalities makes the degree function almost
-everywhere `c = t(K₂, W)` and the two-step kernel almost everywhere `c²`; then, for every measurable
-`S`, the function `z ↦ ∫ x in S, W x z` has variance `0`, so `W` integrates to `c μ(S) μ(T)` over
-every measurable rectangle `S × T`.  Rectangles form a π-system generating the product σ-algebra,
-so the measures with densities `W` and `c` coincide and `W = c` almost everywhere.
+everywhere `c = t(K₂, W)` and the two-step kernel almost everywhere `c²`; then, for every set `S`,
+the function `z ↦ ∫ x in S, W x z` has variance `0`, so `W` integrates to `c μ(S) μ(T)` over every
+rectangle `S × T`.  Measurable rectangles form a π-system generating the product σ-algebra, so
+`W - c`, which integrates to `0` over each of them, vanishes almost everywhere.
 
 All statements are for arbitrary probability carriers; no atomlessness or standard Borel
 assumption is involved.
@@ -535,12 +536,11 @@ private theorem integral_setIntegral_sq_eq (W : Graphon Ω μ) (S : Set Ω) :
         mul_le_mul (W.le_one _ _) (W.le_one _ _) (W.nonneg _ _) zero_le_one
 
 /-- If the degree function of `W` is almost everywhere `c` and its two-step kernel almost
-everywhere `c²`, then the integral of `W` over every measurable rectangle `S × T` is
+everywhere `c²`, then the integral of `W` over every rectangle `S × T` is
 `c μ(S) μ(T)`, as for the constant graphon `c`. -/
 private theorem setIntegral_prod_eq_of_ae_eq (W : Graphon Ω μ) {c : ℝ}
     (hd : ∀ᵐ x ∂μ, graphonDegree W x = c)
-    (hs : ∀ᵐ p ∂(μ.prod μ), twoStepIntegral W p.1 p.2 = c ^ 2) {S T : Set Ω}
-    (hS : MeasurableSet S) :
+    (hs : ∀ᵐ p ∂(μ.prod μ), twoStepIntegral W p.1 p.2 = c ^ 2) (S T : Set Ω) :
     ∫ p in S ×ˢ T, W p.1 p.2 ∂(μ.prod μ) = c * μ.real S * μ.real T := by
   -- `h z = ∫ x in S, W x z` is the degree of `z` into `S`.
   set h : Ω → ℝ := fun z ↦ ∫ x in S, W x z ∂μ
@@ -558,13 +558,13 @@ private theorem setIntegral_prod_eq_of_ae_eq (W : Graphon Ω μ) {c : ℝ}
   -- The second moment of `h` is `c² μ(S)²`, because the two-step kernel is almost everywhere `c²`.
   have hsq : ∫ z, h z ^ 2 ∂μ = (c * μ.real S) ^ 2 := by
     rw [integral_setIntegral_sq_eq W S,
-      setIntegral_congr_ae (hS.prod hS) (hs.mono fun p hp _ ↦ hp), setIntegral_const,
+      integral_congr_ae (ae_restrict_of_ae hs), setIntegral_const,
       measureReal_prod_prod, smul_eq_mul]
     ring
   have hmem : MemLp h 2 μ := by
     refine .of_bound (hW (μ.prod (μ.restrict S))).integral_prod_left.aestronglyMeasurable 1
       (ae_of_all _ fun z ↦ ?_)
-    have h0 : 0 ≤ h z := setIntegral_nonneg hS fun x _ ↦ W.nonneg x z
+    have h0 : 0 ≤ h z := integral_nonneg fun x ↦ W.nonneg x z
     have hz : IntegrableOn (fun x ↦ W x z) S μ := by
       simpa only [Graphon.symm W _ z] using (integrable_graphon_slice W z).integrableOn
     have h1 : h z ≤ 1 :=
@@ -586,41 +586,6 @@ private theorem setIntegral_prod_eq_of_ae_eq (W : Graphon Ω μ) {c : ℝ}
     integral_congr_ae (ae_restrict_of_ae hae)]
   simp [mul_comm]
 
-/-- A graphon whose integral over every measurable rectangle `S × T` is `c μ(S) μ(T)` is
-`μ ⊗ μ`-almost everywhere equal to `c`: the measures with densities `W` and `c` agree on the
-π-system of rectangles, which generates the product σ-algebra. -/
-private theorem ae_eq_of_setIntegral_prod_eq (W : Graphon Ω μ) {c : ℝ}
-    (h : ∀ S T : Set Ω, MeasurableSet S → MeasurableSet T →
-      ∫ p in S ×ˢ T, W p.1 p.2 ∂(μ.prod μ) = c * μ.real S * μ.real T) :
-    ∀ᵐ p ∂(μ.prod μ), W p.1 p.2 = c := by
-  have hint := integrable_edge_integrand W
-  have hc : 0 ≤ c := by
-    have huniv := h Set.univ Set.univ .univ .univ
-    simp only [Set.univ_prod_univ, Measure.restrict_univ, probReal_univ, mul_one] at huniv
-    exact huniv ▸ integral_nonneg fun p ↦ W.nonneg p.1 p.2
-  have hfin : ∫⁻ p, ENNReal.ofReal (W p.1 p.2) ∂(μ.prod μ) ≠ ⊤ :=
-    (hint.lintegral_lt_top).ne
-  have hrect (S T : Set Ω) (hS : MeasurableSet S) (hT : MeasurableSet T) :
-      (μ.prod μ).withDensity (fun p ↦ ENNReal.ofReal (W p.1 p.2)) (S ×ˢ T) =
-        (μ.prod μ).withDensity (fun _ ↦ ENNReal.ofReal c) (S ×ˢ T) := by
-    rw [withDensity_apply _ (hS.prod hT), withDensity_apply _ (hS.prod hT),
-      ← ofReal_integral_eq_lintegral_ofReal hint.integrableOn
-        (ae_of_all _ fun p ↦ W.nonneg p.1 p.2), h S T hS hT, setLIntegral_const,
-      Measure.prod_prod]
-    simp [Measure.real, ENNReal.ofReal_mul hc, mul_assoc]
-  have hmeas : (μ.prod μ).withDensity (fun p ↦ ENNReal.ofReal (W p.1 p.2)) =
-      (μ.prod μ).withDensity (fun _ ↦ ENNReal.ofReal c) := by
-    have : IsFiniteMeasure ((μ.prod μ).withDensity fun p ↦ ENNReal.ofReal (W p.1 p.2)) :=
-      isFiniteMeasure_withDensity hfin
-    refine ext_of_generate_finite _ generateFrom_prod.symm isPiSystem_prod ?_ ?_
-    · rintro _ ⟨S, hS, T, hT, rfl⟩
-      exact hrect S T hS hT
-    · rw [← Set.univ_prod_univ]
-      exact hrect _ _ .univ .univ
-  filter_upwards [(withDensity_eq_iff (f := fun p ↦ ENNReal.ofReal (W p.1 p.2))
-    W.measurable.ennreal_ofReal.aemeasurable aemeasurable_const hfin).1 hmeas] with p hp
-  exact (ENNReal.ofReal_eq_ofReal_iff (W.nonneg _ _) hc).1 hp
-
 /-- **The 4-cycle forces the constant graphon.** On every probability carrier, a graphon `W`
 attains equality `t(C₄, W) = t(K₂, W)⁴` in Sidorenko's inequality for the 4-cycle exactly when it
 is `μ ⊗ μ`-almost everywhere equal to the constant `t(K₂, W)`. See Y. Zhao, *Graph Theory and
@@ -630,13 +595,27 @@ theorem homDensity_cycleGraph_four_eq_pow_iff (W : Graphon Ω μ) :
       ∀ᵐ p ∂(μ.prod μ), W p.1 p.2 = homDensity (⊤ : SimpleGraph (Fin 2)) W := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨hd, hs⟩ := ae_eq_of_homDensity_cycleGraph_four_eq W h
-    exact ae_eq_of_setIntegral_prod_eq W fun S T hS _ ↦
-      setIntegral_prod_eq_of_ae_eq W hd hs hS
+    -- `W - c` integrates to `0` over every measurable rectangle, and rectangles form a π-system
+    -- generating the product σ-algebra, so `W - c` vanishes almost everywhere.
+    have hf : Integrable (fun p : Ω × Ω ↦ W p.1 p.2 - homDensity (⊤ : SimpleGraph (Fin 2)) W)
+        (μ.prod μ) := (integrable_edge_integrand W).sub (integrable_const _)
+    have hzero := ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem generateFrom_prod.symm
+      isPiSystem_prod (fun _ : Unit ↦ Set.univ ×ˢ Set.univ)
+      (fun _ ↦ ⟨_, .univ, _, .univ, rfl⟩) (by rw [Set.iUnion_const, Set.univ_prod_univ])
+      (fun _ ↦ hf.integrableOn) (by
+        rintro _ ⟨S, -, T, -, rfl⟩
+        rw [integral_sub (integrable_edge_integrand W).integrableOn (integrable_const _),
+          setIntegral_prod_eq_of_ae_eq W hd hs, setIntegral_const, measureReal_prod_prod,
+          smul_eq_mul]
+        ring)
+    filter_upwards [hzero] with p hp
+    exact sub_eq_zero.1 hp
   · let c : unitInterval :=
       ⟨homDensity (⊤ : SimpleGraph (Fin 2)) W, homDensity_nonneg _ W, homDensity_le_one _ W⟩
     rw [homDensity_congr_ae (SimpleGraph.cycleGraph 4) (W := Graphon.const μ c)
       (by simpa only [Graphon.const_apply] using h), homDensity_const]
-    rfl
+    have hcard : (SimpleGraph.cycleGraph 4).edgeFinset.card = 4 := by decide
+    rw [hcard]
 
 end DenseGraphLimits
 
