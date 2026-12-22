@@ -5,21 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Adjunction.EpiMono
 public import TauCeti.CategoryTheory.Adjunction.Linear
 public import TauCeti.CategoryTheory.Semisimple.FrobeniusPerron
 import Mathlib.Algebra.Homology.ShortComplex.Exact
-import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 
 /-!
 # Frobenius–Perron dimensions under the right adjoint of a surjective tensor functor
 
 Let `F : C ⥤ D` be a strong monoidal functor between fusion categories with right adjoint `G`.
 Suppose that `F` is surjective: every object of `D` is a subquotient of some `F.obj X`. Since
-epimorphisms in `D` split, this is equivalent to faithfulness of `G`, which is the form in which
-the hypothesis is used here. Then `G` multiplies Frobenius–Perron dimensions by the constant
-`FPdim (G 𝟙) = FPdim C / FPdim D`.
+monomorphisms in `D` split, this is equivalent to faithfulness of `G`, which is the form in which
+the hypothesis is used here; `CategoryTheory.Adjunction.faithful_rightAdjoint_of_subquotient`
+passes from the first form to the second. Then `G` multiplies Frobenius–Perron dimensions by the
+constant `FPdim (G 𝟙) = FPdim C / FPdim D`.
 
 The proof picks a simple object `M` of `D` minimizing `FPdim (G M) / FPdim M`, with minimum `r`.
 The defect `FPdim (G Y) - r * FPdim Y` is additive and nonnegative, and it vanishes on every
@@ -32,12 +34,12 @@ to zero.
 
 ## Main results
 
-* `CategoryTheory.Adjunction.faithful_rightAdjoint_of_subquotient`: the right adjoint of a
-  surjective functor is faithful.
 * `CategoryTheory.Adjunction.frobeniusPerronDim_rightAdjoint_obj`:
   `FPdim (G Y) = FPdim (G 𝟙) * FPdim Y`.
-* `CategoryTheory.Adjunction.simpleMultiplicities_rightAdjoint_obj`: Frobenius reciprocity for
-  multiplicities of simple objects.
+* `CategoryTheory.Adjunction.simpleMultiplicities_rightAdjoint_obj_apply`: Frobenius reciprocity
+  for multiplicities of simple objects.
+* `frobeniusPerronDim_rightAdjoint_obj_tensorUnit_mul_frobeniusPerronGlobalDim`, in the same
+  namespace: `FPdim (G 𝟙) * FPdim D = FPdim C`.
 * `CategoryTheory.Adjunction.sum_frobeniusPerronDim_mul_simpleMultiplicities_obj`: `F` takes the
   regular element of `C` to `FPdim C / FPdim D` times that of `D`, in coordinates.
 * `CategoryTheory.Adjunction.frobeniusPerronDim_rightAdjoint_obj_eq_div_mul`:
@@ -57,26 +59,9 @@ universe wC wD wK
 
 namespace CategoryTheory.Adjunction
 
-/-- If every object of `D` is a subquotient of an object in the image of `F`, and monomorphisms in
-`D` split, then a right adjoint of `F` is faithful. -/
-theorem faithful_rightAdjoint_of_subquotient {C D : Type*} [Category* C] [Category* D]
-    [SplitMonoCategory D] {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
-    (hF : ∀ Y : D, ∃ (X : C) (A : D) (i : A ⟶ F.obj X) (p : A ⟶ Y), Mono i ∧ Epi p) :
-    G.Faithful := by
-  have (Y : D) : Epi (adj.counit.app Y) := by
-    obtain ⟨X, A, i, p, _, _⟩ := hF Y
-    have := isSplitMono_of_mono i
-    have h : F.map (adj.homEquiv X Y (retraction i ≫ p)) ≫ adj.counit.app Y = retraction i ≫ p := by
-      simp [adj.homEquiv_unit]
-    have : Epi (F.map (adj.homEquiv X Y (retraction i ≫ p)) ≫ adj.counit.app Y) := by
-      rw [h]
-      infer_instance
-    exact epi_of_epi (F.map (adj.homEquiv X Y (retraction i ≫ p))) _
-  exact adj.faithful_R_of_epi_counit_app
-
 /-- **Frobenius reciprocity** for multiplicities: if `F ⊣ G` with `F` linear, the multiplicity of
 a simple object `X` in `G.obj Y` is that of `Y` in `F.obj X`, for `Y` simple. -/
-theorem simpleMultiplicities_rightAdjoint_obj (k : Type wK) [Field k] [IsAlgClosed k]
+theorem simpleMultiplicities_rightAdjoint_obj_apply (k : Type wK) [Field k] [IsAlgClosed k]
     {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D] [Linear k C] [Linear k D]
     [IsFiniteSemisimpleCategory C] [IsFiniteSemisimpleCategory D]
     [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [∀ X Y : D, FiniteDimensional k (X ⟶ Y)]
@@ -88,18 +73,6 @@ theorem simpleMultiplicities_rightAdjoint_obj (k : Type wK) [Field k] [IsAlgClos
   have := adj.right_adjoint_linear k
   rw [← finrank_hom_simple_eq_simpleMultiplicities k,
     ← finrank_homTo_simple_eq_simpleMultiplicities k, (adj.homLinearEquiv k X Y).finrank_eq]
-
-/-- If `F ⊣ G` with `G` faithful and `M` is a simple object of a rigid abelian category `D` with
-simple unit, then every object of `D` is a quotient of some `F X ⊗ M`. -/
-private theorem exists_epi_obj_tensorObj {C D : Type*} [Category* C] [Category* D] [Abelian D]
-    [MonoidalCategory D] [MonoidalPreadditive D] [RigidCategory D] [Simple (𝟙_ D)]
-    {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [G.Faithful] (M : D) [Simple M] (Z : D) :
-    ∃ (X : C) (p : F.obj X ⊗ M ⟶ Z), Epi p := by
-  have : Epi (ε_ M Mᘁ) := epi_of_ne_zero_to_simple (evaluation_ne_zero (Simple.not_isZero M))
-  have : Epi (adj.counit.app (Z ⊗ Mᘁ) ▷ M) := (tensorRight M).map_epi _
-  have : Epi (Z ◁ ε_ M Mᘁ) := (tensorLeft Z).map_epi _
-  exact ⟨G.obj (Z ⊗ Mᘁ), adj.counit.app (Z ⊗ Mᘁ) ▷ M ≫ (α_ _ _ _).hom ≫ Z ◁ ε_ M Mᘁ ≫ (ρ_ Z).hom,
-    inferInstance⟩
 
 section Dimension
 
@@ -156,7 +129,7 @@ theorem frobeniusPerronDim_rightAdjoint_obj [G.Faithful] (Y : D) :
     rw [key Y, key (𝟙_ D), frobeniusPerronDim_tensorUnit, mul_one]
   intro Z
   -- `Z` is a quotient of `B = F X ⊗ M`, on which the bound is an equality.
-  obtain ⟨X, p, hp⟩ := exists_epi_obj_tensorObj adj M.repr Z
+  obtain ⟨X, p, hp⟩ := adj.exists_epi_obj_tensorObj_of_faithful (Simple.not_isZero M.repr) Z
   let B := F.obj X ⊗ M.repr
   have hB : frobeniusPerronDim k (G.obj B) = r * frobeniusPerronDim k B := by
     rw [frobeniusPerronDim_rightAdjoint_obj_tensorObj k adj, frobeniusPerronDim_tensorObj,
@@ -195,7 +168,7 @@ private theorem sum_frobeniusPerronDim_mul_simpleMultiplicities (T : SimpleClass
       frobeniusPerronDim k (G.obj T.repr) := by
   rw [frobeniusPerronDim_eq_sum]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
-  have h := simpleMultiplicities_rightAdjoint_obj k adj S.repr T.repr
+  have h := simpleMultiplicities_rightAdjoint_obj_apply k adj S.repr T.repr
   rw [SimpleClasses.classOf_repr, SimpleClasses.classOf_repr] at h
   rw [h, mul_comm]
 
@@ -204,7 +177,7 @@ variable [MonoidalCategory D] [MonoidalPreadditive D] [RigidCategory D] [Simple 
 
 /-- For a surjective linear tensor functor `F : C ⥤ D` between fusion categories with right
 adjoint `G`, `FPdim (G 𝟙) * FPdim D = FPdim C`. -/
-theorem frobeniusPerronDim_rightAdjoint_tensorUnit_mul :
+theorem frobeniusPerronDim_rightAdjoint_obj_tensorUnit_mul_frobeniusPerronGlobalDim :
     frobeniusPerronDim k (G.obj (𝟙_ D)) * frobeniusPerronGlobalDim k D =
       frobeniusPerronGlobalDim k C := by
   have := adj.isRightAdjoint
@@ -213,11 +186,25 @@ theorem frobeniusPerronDim_rightAdjoint_tensorUnit_mul :
       (simpleMultiplicities (F.obj S.repr) T : ℝ) * frobeniusPerronDim k T.repr =
         frobeniusPerronDim k S.repr := by
     rw [← frobeniusPerronDim_eq_sum, F.frobeniusPerronDim_obj]
-  simp_rw [frobeniusPerronGlobalDim_def, sq, Finset.mul_sum, ← mul_assoc,
-    ← frobeniusPerronDim_rightAdjoint_obj k adj,
-    ← sum_frobeniusPerronDim_mul_simpleMultiplicities k adj, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  simp_rw [mul_assoc, ← Finset.mul_sum, hF]
+  -- Count `∑ S, ∑ T, FPdim S * [F S : T] * FPdim T` in both orders.
+  calc frobeniusPerronDim k (G.obj (𝟙_ D)) * frobeniusPerronGlobalDim k D
+      = ∑ T : SimpleClasses D,
+          frobeniusPerronDim k (G.obj T.repr) * frobeniusPerronDim k T.repr := by
+        rw [frobeniusPerronGlobalDim_def, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun T _ ↦ ?_
+        rw [frobeniusPerronDim_rightAdjoint_obj k adj T.repr, sq, mul_assoc]
+    _ = ∑ T : SimpleClasses D, ∑ S : SimpleClasses C, frobeniusPerronDim k S.repr *
+          ((simpleMultiplicities (F.obj S.repr) T : ℝ) * frobeniusPerronDim k T.repr) := by
+        refine Finset.sum_congr rfl fun T _ ↦ ?_
+        rw [← sum_frobeniusPerronDim_mul_simpleMultiplicities k adj T, Finset.sum_mul]
+        exact Finset.sum_congr rfl fun S _ ↦ mul_assoc _ _ _
+    _ = ∑ S : SimpleClasses C, frobeniusPerronDim k S.repr * ∑ T : SimpleClasses D,
+          (simpleMultiplicities (F.obj S.repr) T : ℝ) * frobeniusPerronDim k T.repr := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun S _ ↦ (Finset.mul_sum _ _ _).symm
+    _ = frobeniusPerronGlobalDim k C := by
+        rw [frobeniusPerronGlobalDim_def]
+        exact Finset.sum_congr rfl fun S _ ↦ by rw [hF, sq]
 
 /-- **EGNO, Lemma 6.2.4** for fusion categories: the right adjoint `G` of a surjective linear
 tensor functor `C ⥤ D` satisfies `FPdim (G Y) = FPdim C / FPdim D * FPdim Y`. -/
@@ -225,7 +212,8 @@ theorem frobeniusPerronDim_rightAdjoint_obj_eq_div_mul (Y : D) :
     frobeniusPerronDim k (G.obj Y) =
       frobeniusPerronGlobalDim k C / frobeniusPerronGlobalDim k D * frobeniusPerronDim k Y := by
   rw [frobeniusPerronDim_rightAdjoint_obj k adj,
-    ← frobeniusPerronDim_rightAdjoint_tensorUnit_mul k adj, mul_div_cancel_right₀]
+    ← frobeniusPerronDim_rightAdjoint_obj_tensorUnit_mul_frobeniusPerronGlobalDim k adj,
+    mul_div_cancel_right₀]
   exact (zero_lt_one.trans_le (one_le_frobeniusPerronGlobalDim k)).ne'
 
 /-- **EGNO, Theorem 6.2.1** for fusion categories, in coordinates: a surjective linear tensor

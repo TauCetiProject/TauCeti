@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Character
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.GlobalDim
 public import TauCeti.CategoryTheory.Semisimple.Finite
 public import TauCeti.CategoryTheory.Semisimple.Split
-import TauCeti.CategoryTheory.Adjunction.Linear
+import TauCeti.CategoryTheory.Semisimple.Adjunction
 
 /-!
 # Semisimplicity and global dimension of the Drinfeld centre
@@ -126,14 +126,9 @@ theorem simpleMultiplicities_inductionCenterObj_apply [Fintype (SimpleClasses C)
     simpleMultiplicities (inductionCenterObj k X) M =
       simpleMultiplicities M.repr.1 (SimpleClasses.classOf X) := by
   have : ∀ Z W : Center C, FiniteDimensional k (Z ⟶ W) := inferInstance
-  calc simpleMultiplicities (inductionCenterObj k X) M
-      = Module.finrank k (M.repr ⟶ (induction k C).obj X) := by
-        rw [← induction_obj, finrank_hom_simple_eq_simpleMultiplicities k,
-          SimpleClasses.classOf_repr]
-    _ = Module.finrank k (M.repr.1 ⟶ X) :=
-        ((forgetInductionAdjunction k C).homLinearEquiv k M.repr X).finrank_eq.symm
-    _ = simpleMultiplicities M.repr.1 (SimpleClasses.classOf X) :=
-        finrank_homTo_simple_eq_simpleMultiplicities k _ _
+  rw [← induction_obj]
+  simpa only [SimpleClasses.classOf_repr, forget_obj] using
+    (forgetInductionAdjunction k C).simpleMultiplicities_rightAdjoint_obj_apply k M.repr X
 
 variable [Simple (𝟙_ C)]
 

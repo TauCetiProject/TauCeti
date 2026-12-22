@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
-# Monic counits and epic units under composition with an equivalence
+# Monic and epic components of units and counits
 
 Precomposing an adjunction with an equivalence preserves monicity of each counit component.
 Dually, postcomposing with an equivalence preserves epicity of each unit component.
+
+When monomorphisms in `D` split, the counit of `F ⊣ G` is epic, so `G` is faithful, as soon as every
+object of `D` is a subquotient of an object in the image of `F`.
 -/
 
 public section
@@ -27,5 +30,22 @@ theorem mono_comp_counit_app_of_equivalence
     [Mono (adj.counit.app M)] : Mono ((e.toAdjunction.comp adj).counit.app M) := by
   rw [comp_counit_app, Equivalence.toAdjunction_counit]
   exact mono_comp (L.mapIso (e.counitIso.app _)).hom _
+
+/-- If every object of `D` is a subquotient of an object in the image of `F`, and monomorphisms in
+`D` split, then a right adjoint of `F` is faithful. -/
+theorem faithful_rightAdjoint_of_subquotient {C D : Type*} [Category* C] [Category* D]
+    [SplitMonoCategory D] {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
+    (hF : ∀ Y : D, ∃ (X : C) (A : D) (i : A ⟶ F.obj X) (p : A ⟶ Y), Mono i ∧ Epi p) :
+    G.Faithful := by
+  have (Y : D) : Epi (adj.counit.app Y) := by
+    obtain ⟨X, A, i, p, _, _⟩ := hF Y
+    have := isSplitMono_of_mono i
+    have h : F.map (adj.homEquiv X Y (retraction i ≫ p)) ≫ adj.counit.app Y = retraction i ≫ p := by
+      simp [adj.homEquiv_unit]
+    have : Epi (F.map (adj.homEquiv X Y (retraction i ≫ p)) ≫ adj.counit.app Y) := by
+      rw [h]
+      infer_instance
+    exact epi_of_epi (F.map (adj.homEquiv X Y (retraction i ≫ p))) _
+  exact adj.faithful_R_of_epi_counit_app
 
 end CategoryTheory.Adjunction
