@@ -151,6 +151,16 @@ lemma groupHyperhomologyBicomplexXIso_inv_f (C : ChainComplex (Rep.{u} k G) ℕ)
     (C.groupHyperhomologyBicomplexXIso p).inv.f q = 𝟙 _ :=
   (rfl)
 
+/-- The horizontal differential of the bicomplex computing group hyperhomology is induced by the
+differential of the complex of coefficients. -/
+lemma groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ) (p p' : ℕ) :
+    C.groupHyperhomologyBicomplex.d p p' =
+      (C.groupHyperhomologyBicomplexXIso p).hom ≫
+        (Rep.barComplex k G).coinvariantsTensorFunctor.map (C.d p p') ≫
+          (C.groupHyperhomologyBicomplexXIso p').inv := by
+  ext q : 1
+  simp
+
 /-- The **spectral sequence of group hyperhomology** obtained by filtering by the degree of `C`.
 In Mathlib's cohomological indexing, its object at `(-q - 2p, p)` on the first page (numbered `2`)
 is `H_q(G, C_p)` (`HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso`), and it

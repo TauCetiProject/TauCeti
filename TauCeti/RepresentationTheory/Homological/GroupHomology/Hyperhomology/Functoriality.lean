@@ -58,16 +58,6 @@ variable {k G H K : Type u} [CommRing k] [Group G] [Group H] [Group K]
 
 namespace HomologicalComplex
 
-/-- The horizontal differential of the bicomplex computing group hyperhomology is induced by the
-differential of the complex of coefficients. -/
-lemma groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ) (p p' : ℕ) :
-    C.groupHyperhomologyBicomplex.d p p' =
-      (C.groupHyperhomologyBicomplexXIso p).hom ≫
-        (Rep.barComplex k G).coinvariantsTensorFunctor.map (C.d p p') ≫
-          (C.groupHyperhomologyBicomplexXIso p').inv := by
-  ext q : 1
-  simp
-
 variable (k G) in
 /-- The bicomplex `(C_p ⊗ P_q)_G` computing the group hyperhomology of `C`, as a functor of `C`. -/
 abbrev groupHyperhomologyBicomplexFunctor : ChainComplex (Rep.{u} k G) ℕ ⥤

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
+public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.CoinvariantsTensor
 public import TauCeti.RepresentationTheory.Homological.Resolution
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Naturality
@@ -26,6 +27,10 @@ The chain square and its induced homology square identify the algebraic change-o
 in comparisons with equivariant chains of a contractible free group action. Coefficients may
 have nontrivial action. The bar map uses the existing
 `TauCeti.Rep.barComplex.resChainMap`, which applies the homomorphism to all group labels.
+
+The augmentation of the bar resolution induces the map `(A ⊗ P_0)_G ⟶ A_G`,
+`⟦a ⊗ r[g]⟧ ↦ r • ⟦a⟧` (`Rep.barCoinvariantsAugmentation`). It vanishes on boundaries and commutes
+with change of groups.
 
 ## References
 
@@ -192,3 +197,82 @@ theorem inhomogeneousChainsIso_homologyMap_barCoinvariantsMap (f : G →* H)
     HomologicalComplex.homologyMap_comp]
 
 end MonoidHom
+
+namespace Rep
+
+variable {k G H : Type u} [CommRing k] [Group G] [Group H]
+
+/-- The augmentation `(A ⊗ P_0)_G ⟶ A_G` of the bar coinvariants of a representation `A`, induced
+by the augmentation `P_0 = k[G] ⟶ k` of the bar resolution. -/
+def barCoinvariantsAugmentation (A : Rep.{u} k G) :
+    ((barComplex k G).coinvariantsTensorObj A).X 0 ⟶ (coinvariantsFunctor k G).obj A :=
+  (inhomogeneousChainsIso A).inv.f 0 ≫ (chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A
+
+/-- Read on inhomogeneous chains, the augmentation of the bar coinvariants is the quotient map
+`A ⟶ A_G` on the chains of degree `0`. -/
+@[reassoc (attr := simp)]
+lemma inhomogeneousChainsIso_hom_f_zero_comp_barCoinvariantsAugmentation (A : Rep.{u} k G) :
+    (inhomogeneousChainsIso A).hom.f 0 ≫ barCoinvariantsAugmentation A =
+      (chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A := by
+  rw [barCoinvariantsAugmentation, ← HomologicalComplex.comp_f_assoc, Iso.hom_inv_id,
+    HomologicalComplex.id_f, Category.id_comp]
+
+/-- The augmentation of the bar coinvariants vanishes on boundaries. -/
+-- Not a simp lemma: `simp` first unfolds the differential on the left-hand side to the terms of
+-- `ChainComplex.of` which define `Rep.barComplex`.
+@[reassoc]
+lemma d_comp_barCoinvariantsAugmentation (A : Rep.{u} k G) :
+    ((barComplex k G).coinvariantsTensorObj A).d 1 0 ≫ barCoinvariantsAugmentation A = 0 := by
+  rw [barCoinvariantsAugmentation, ← HomologicalComplex.Hom.comm_assoc,
+    ← reassoc_of% groupHomology.comp_d₁₀_eq, groupHomology.d₁₀_comp_coinvariantsMk,
+    Limits.comp_zero, Limits.comp_zero]
+
+/-- The augmentation of the bar coinvariants commutes with change of groups. -/
+@[reassoc]
+lemma barCoinvariantsMap_f_zero_comp_barCoinvariantsAugmentation {A : Rep.{u} k G}
+    {B : Rep.{u} k H} (f : G →* H) (φ : A ⟶ res f B) :
+    (f.barCoinvariantsMap φ).f 0 ≫ barCoinvariantsAugmentation B =
+      barCoinvariantsAugmentation A ≫ (coinvariantsFunctor k G).map φ ≫
+        (coinvariantsCoresNatTrans f).app B := by
+  have h : φ.toModuleCatHom ≫ (coinvariantsMk k H).app B =
+      (coinvariantsMk k G).app A ≫ (coinvariantsFunctor k G).map φ ≫
+        (coinvariantsCoresNatTrans f).app B := by
+    ext a
+    simpa using (coinvariantsCoresNatTrans_app_mk f B (φ.hom a)).symm
+  rw [barCoinvariantsAugmentation, barCoinvariantsAugmentation, ← HomologicalComplex.comp_f_assoc,
+    MonoidHom.barCoinvariantsMap_inhomogeneousChainsIso_inv, HomologicalComplex.comp_f]
+  simp only [Category.assoc, groupHomology.chainsMap_f_0_comp_chainsIso₀_assoc, h]
+
+/-- The augmentation of the bar coinvariants is natural in the representation. -/
+@[reassoc]
+lemma coinvariantsTensorFunctor_map_f_zero_comp_barCoinvariantsAugmentation {A A' : Rep.{u} k G}
+    (φ : A ⟶ A') :
+    ((barComplex k G).coinvariantsTensorFunctor.map φ).f 0 ≫ barCoinvariantsAugmentation A' =
+      barCoinvariantsAugmentation A ≫ (coinvariantsFunctor k G).map φ := by
+  rw [← MonoidHom.barCoinvariantsMap_id_eq_coinvariantsTensorFunctor_map]
+  refine (barCoinvariantsMap_f_zero_comp_barCoinvariantsAugmentation (MonoidHom.id G) φ).trans ?_
+  rw [coinvariantsCoresNatTrans_id_app]
+  exact congrArg _ (Category.comp_id _)
+
+/-- On the class of `a ⊗ r[g]`, the augmentation of the bar coinvariants is `r` times the class of
+`a`. -/
+-- State the tensor class in simp normal form, with the tensor representation explicit.
+@[simp]
+lemma barCoinvariantsAugmentation_mk_tmul_single (A : Rep.{u} k G) (a : A) (x : Fin 0 → G) (g : G)
+    (r : k) :
+    (dsimp% only [Functor.mapHomologicalComplex_obj_X, Functor.postcompose₂_obj_obj_obj_obj,
+      MonoidalCategory.curriedTensor_obj_obj, coinvariantsFunctor_obj_carrier, tensor_V, tensor_ρ]
+      ((barCoinvariantsAugmentation A).hom
+        (Coinvariants.mk (A.ρ.tprod (Representation.free k G (Fin 0 → G)))
+          (a ⊗ₜ[k] single x (MonoidAlgebra.single g r))))) =
+      r • Coinvariants.mk A.ρ a := by
+  have h : (inhomogeneousChainsIso A).inv.f 0 (coinvariantsTensorMk A ((barComplex k G).X 0) a
+      (single x (MonoidAlgebra.single g r))) = single x (r • A.ρ g⁻¹ a) :=
+    -- The components of the inverse of `inhomogeneousChainsIso` are `coinvariantsTensorFreeLEquiv`,
+    -- by definition.
+    coinvariantsTensorFreeToFinsupp_mk_tmul_single (A := A) a x g r
+  rw [barCoinvariantsAugmentation]
+  refine (congrArg ((chainsIso₀ A).hom ≫ (coinvariantsMk k G).app A).hom h).trans ?_
+  simp [chainsIso₀, Unique.eq_default x]
+
+end Rep
