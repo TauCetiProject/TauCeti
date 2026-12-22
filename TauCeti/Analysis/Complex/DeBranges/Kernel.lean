@@ -261,12 +261,6 @@ private theorem inner_of_deBrangesKernel {w : ℂ} (hw : 0 < w.im) (F : DeBrange
           integral_const_mul, integral_const_mul, h3, mul_zero, sub_zero, mul_left_comm, ← h1,
           mul_div_cancel₀ _ (hE.out.ne_zero hw)]
 
-/-- The kernel vector at `w` of the reproducing kernel Hilbert space `B(E)` represents evaluation at
-`w`. -/
-theorem kerFun_one_inner (w : ℂ) (F : DeBrangesSpace E) :
-    ⟪RKHS.kerFun (DeBrangesSpace E) w 1, F⟫_ℂ = toFun F w := by
-  rw [RKHS.kerFun_inner, RCLike.inner_apply, map_one, mul_one, coe_eq_toFun]
-
 /-- **The reproducing kernel of a de Branges space**: for every `w : ℂ`, the kernel vector at `w` is
 the function `K_w(z) = (E(z) conj (E(w)) - E#(z) conj (E#(w))) / (2πi (conj w - z))`. -/
 theorem toFun_kerFun_one (w : ℂ) :
@@ -274,11 +268,13 @@ theorem toFun_kerFun_one (w : ℂ) :
   have hup {z : ℂ} (hz : 0 < z.im) :
       RKHS.kerFun (DeBrangesSpace E) z 1 =
         of _ (hE.out.memDeBranges_deBrangesKernel_of_im_pos hz) :=
-    ext_inner_right ℂ fun F ↦ by rw [kerFun_one_inner, inner_of_deBrangesKernel hz]
+    ext_inner_right ℂ fun F ↦ by
+      rw [RKHS.kerFun_one_inner, coe_eq_toFun, inner_of_deBrangesKernel hz]
   -- Hermitian symmetry gives the formula in the upper half-plane, hence everywhere.
   have hsymm {z : ℂ} (hz : 0 < z.im) :
       toFun (RKHS.kerFun (DeBrangesSpace E) w 1) z = deBrangesKernel E w z := by
-    rw [← kerFun_one_inner, ← inner_conj_symm, kerFun_one_inner, hup hz, toFun_of,
+    rw [← coe_eq_toFun, ← RKHS.kerFun_one_inner, ← inner_conj_symm, RKHS.kerFun_one_inner,
+      coe_eq_toFun, hup hz, toFun_of,
       deBrangesKernel_conj_symm hE.out.differentiable]
   exact (Complex.analyticOnNhd_univ_iff_differentiable.2
     (memDeBranges_toFun _).differentiable).eq_of_eventuallyEq

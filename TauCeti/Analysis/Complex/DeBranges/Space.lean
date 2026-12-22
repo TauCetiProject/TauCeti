@@ -176,6 +176,7 @@ instance instRKHS : RKHS ℂ (DeBrangesSpace E) ℂ ℂ where
   coeCLM_injective F G h := ext fun z ↦ congrFun h z
 
 /-- The coercion to functions given by the `RKHS` structure is the underlying function. -/
+@[simp]
 theorem coe_eq_toFun (F : DeBrangesSpace E) : ⇑F = toFun F := (rfl)
 
 /-- Schwarz reflection `F ↦ F#`, `F#(z) = conj (F (conj z))`, as a conjugate-linear isometric

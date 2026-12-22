@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction
-import TauCeti.Analysis.Complex.HermiteBiehler
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.Circle
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Examples.Analysis.ODE.DiracSystem.HermiteBiehler

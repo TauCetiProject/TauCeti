@@ -13,7 +13,8 @@ import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 /-!
 # Scalar reproducing kernels and minimal-norm interpolation
 
-The scalar reproducing kernel `RKHS.kernel H x y 1` of a real or complex RKHS is conjugate
+Pairing with the kernel vector `RKHS.kerFun H x 1` of a real or complex RKHS evaluates at `x`
+(`RKHS.kerFun_one_inner`). The scalar reproducing kernel `RKHS.kernel H x y 1` is conjugate
 symmetric (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squared norm of the
 kernel vector `RKHS.kerFun H x 1` (`RKHS.kernel_self_one_eq_norm_sq`), which is the maximum of
 `‖h x‖²` over the unit ball of `H` (`RKHS.isGreatest_norm_apply_sq`).
@@ -45,6 +46,11 @@ namespace RKHS
 variable {𝕜 H X : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [CompleteSpace H] [RKHS 𝕜 H X 𝕜]
 
+/-- **The reproducing property** of a scalar reproducing kernel: pairing with the kernel vector at
+`x` evaluates at `x`. -/
+theorem kerFun_one_inner (x : X) (h : H) : ⟪kerFun H x 1, h⟫_𝕜 = h x := by
+  rw [kerFun_inner, RCLike.inner_apply, map_one, mul_one]
+
 /-- The inner product of two kernel vectors is the corresponding scalar kernel value. -/
 theorem inner_kerFun_one_kerFun_one (x y : X) :
     ⟪kerFun H x 1, kerFun H y 1⟫_𝕜 = kernel H x y 1 := by
@@ -65,12 +71,11 @@ theorem kernel_self_one_eq_norm_sq (x : X) : kernel H x x 1 = (‖kerFun H x 1�
 maximum of `‖h x‖²` over the unit ball of the space. -/
 theorem isGreatest_norm_apply_sq (x : X) :
     IsGreatest {r | ∃ h : H, ‖h‖ ≤ 1 ∧ ‖h x‖ ^ 2 = r} (RCLike.re (kernel H x x 1)) := by
-  have hev (h : H) : h x = ⟪kerFun H x 1, h⟫_𝕜 := by
-    rw [kerFun_inner, RCLike.inner_apply, map_one, mul_one]
+  simp_rw [← kerFun_one_inner (𝕜 := 𝕜) x]
   set k := kerFun H x 1
   have hkx : RCLike.re (kernel H x x 1) = ‖k‖ ^ 2 := by
     rw [kernel_self_one_eq_norm_sq, ← RCLike.ofReal_pow, RCLike.ofReal_re]
-  simp_rw [hkx, hev]
+  rw [hkx]
   constructor
   · refine ⟨((‖k‖⁻¹ : ℝ) : 𝕜) • k, ?_, ?_⟩
     · rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]

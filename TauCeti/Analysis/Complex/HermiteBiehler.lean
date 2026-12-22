@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 
 /-!
 # Hermite–Biehler functions
@@ -82,12 +83,6 @@ end IsHermiteBiehler
 /-- A constant function is not Hermite–Biehler, since `|H#(z)| = |H(z)|` for a constant `H`. -/
 theorem not_isHermiteBiehler_const (c : ℂ) : ¬ IsHermiteBiehler fun _ ↦ c := fun h ↦
   (h.norm_lt (z := Complex.I) (by simp)).false
-
-/-- `|e^{-itz}| = e^{t Im z}` for real `t`. -/
-theorem norm_cexp_neg_I_mul (t : ℝ) (z : ℂ) :
-    ‖Complex.exp (-Complex.I * t * z)‖ = Real.exp (t * z.im) := by
-  rw [Complex.norm_exp]
-  simp
 
 /-- `e^{-itz}` is Hermite–Biehler exactly when `t > 0`: at `z = x + iy`,
 `|e^{-itz}| = e^{ty}` and `|e^{-it conj z}| = e^{-ty}`. -/

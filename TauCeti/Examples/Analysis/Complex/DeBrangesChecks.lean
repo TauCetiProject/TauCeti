@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.DeBranges.Kernel
 public import TauCeti.Examples.Analysis.ODE.DiracSystem.ZeroFree
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
 # Checks for de Branges spaces
@@ -56,7 +57,7 @@ theorem toFun_eq_const (F : DeBrangesSpace fun z ↦ z + I) (z w : ℂ) :
     DeBrangesSpace.toFun_injective <| funext fun u ↦ by
       rw [DeBrangesSpace.toFun_kerFun_one, DeBrangesSpace.toFun_kerFun_one,
         deBrangesKernel_add_I, deBrangesKernel_add_I]
-  rw [← DeBrangesSpace.kerFun_one_inner, h, DeBrangesSpace.kerFun_one_inner]
+  rw [← DeBrangesSpace.coe_eq_toFun, ← RKHS.kerFun_one_inner, h, RKHS.kerFun_one_inner]
 
 /-- The constant function `1` is in `B(z + i)`. -/
 theorem memDeBranges_one : MemDeBranges (fun z ↦ z + I) 1 := by
