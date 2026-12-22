@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
-public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
+public import TauCeti.AlgebraicGeometry.Stack.Gerbe.Over
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe.Base
-public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe.Composition
 
 /-!
 # Gerbes over algebraic spaces and their base
 
 A stack in groupoids `X` over schemes *is a gerbe* if it is a gerbe over some algebraic space: there
-are an algebraic space `F` and a morphism `X ⟶ F` which is a relative gerbe for the fppf topology,
-so that every section of `F` lifts fppf-locally to an object of `X` and any two objects of `X` with
-the same image are fppf-locally isomorphic, compatibly with any given identification of their
-images (Stacks, Definition 101.28.1).
+are an algebraic space `F` and a morphism `X ⟶ F` which makes `X` a gerbe over `F`
+(`StackInGroupoids.Hom.IsGerbeOver`), so that every section of `F` lifts fppf-locally to an object
+of `X` and any two objects of `X` with the same image are fppf-locally isomorphic, compatibly with
+any given identification of their images (Stacks, Definition 101.28.1).
 
 The algebraic space `F` is determined by `X`. Stacks defines the base `X^♭` of a gerbe as the fppf
 sheafification of the presheaf of isomorphism classes `T ↦ Ob X(T)/≅` and proves that it is an
@@ -64,19 +63,19 @@ variable (X : StackInGroupoids.{u})
 101.28.1). -/
 def IsGerbeOverSomeSpace : Prop :=
   ∃ (F : Sheaf Scheme.fppfTopology.{u} (Type u)) (p : X.Hom (ofSheaf F)),
-    Spaces.IsAlgebraicSpace F.obj ∧ p.IsRelativeGerbe Scheme.fppfTopology
+    Spaces.IsAlgebraicSpace F.obj ∧ p.IsGerbeOver
 
 /-- A stack in groupoids is a gerbe exactly when some morphism from it to an algebraic space is a
 relative gerbe for the fppf topology. -/
 theorem isGerbeOverSomeSpace_iff : X.IsGerbeOverSomeSpace ↔
     ∃ (F : Sheaf Scheme.fppfTopology.{u} (Type u)) (p : X.Hom (ofSheaf F)),
-      Spaces.IsAlgebraicSpace F.obj ∧ p.IsRelativeGerbe Scheme.fppfTopology :=
+      Spaces.IsAlgebraicSpace F.obj ∧ p.IsGerbeOver :=
   (Iff.rfl)
 
 /-- The stack in setoids of an algebraic space is a gerbe over it, through its identity. -/
 theorem isGerbeOverSomeSpace_ofSheaf {F : Sheaf Scheme.fppfTopology.{u} (Type u)}
     (hF : Spaces.IsAlgebraicSpace F.obj) : (ofSheaf F).IsGerbeOverSomeSpace :=
-  ⟨F, StrongTrans.id _, hF, StrongTrans.isRelativeGerbe_id _⟩
+  ⟨F, StrongTrans.id _, hF, Hom.isGerbeOver_id _⟩
 
 variable {X}
 
@@ -84,10 +83,7 @@ variable {X}
 theorem IsGerbeOverSomeSpace.of_isFiberwiseEquiv {X' : StackInGroupoids.{u}} {e : X'.Hom X}
     (he : e.IsFiberwiseEquiv) (h : X.IsGerbeOverSomeSpace) : X'.IsGerbeOverSomeSpace := by
   obtain ⟨F, p, hF, hp⟩ := h
-  have := StrongTrans.isRelativeGerbe_of_isEquivalence (J := Scheme.fppfTopology) e
-    ((Hom.isFiberwiseEquiv_iff e).1 he)
-  refine ⟨F, (e ≫ p : X'.toSchPseudofunctor ⟶ (ofSheaf F).toSchPseudofunctor), hF, ?_⟩
-  exact StrongTrans.isRelativeGerbe_comp e p
+  exact ⟨F, StrongTrans.vcomp e p, hF, he.isGerbeOver.comp hp⟩
 
 variable (h : X.IsGerbeOverSomeSpace)
 
@@ -109,7 +105,7 @@ theorem isAlgebraicSpace_gerbeBase : Spaces.IsAlgebraicSpace (gerbeBase h).obj :
 
 /-- A gerbe is a gerbe over its base: the morphism `X ⟶ X^♭` is a relative gerbe for the fppf
 topology. -/
-instance isRelativeGerbe_toGerbeBase : (toGerbeBase h).IsRelativeGerbe Scheme.fppfTopology :=
+instance isRelativeGerbe_toGerbeBase : (toGerbeBase h).IsGerbeOver :=
   h.choose_spec.choose_spec.2
 
 /-- **Universal property of the base of a gerbe.** Every morphism `g` from a gerbe `X` to the stack
