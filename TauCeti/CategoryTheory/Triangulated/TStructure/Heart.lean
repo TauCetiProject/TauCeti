@@ -49,7 +49,9 @@ closed under extensions in every heart of `t`, for `C` pretriangulated.
   heart is admissible.
 * `CategoryTheory.Triangulated.TStructure.balanced_heart`: a heart is balanced.
 * `CategoryTheory.Triangulated.TStructure.exists_distTriang_of_shortExact`: a short exact sequence
-  of the heart extends to a distinguished triangle.
+  of the heart extends to a distinguished triangle; and
+  `CategoryTheory.Triangulated.TStructure.exists_distTriang_hom_of_shortExact`, the same for the
+  full subcategory `t.heart.FullSubcategory`.
 * `CategoryTheory.Triangulated.TStructure.shortExact_iff_exists_distTriang`: short exact sequences
   of the heart are the distinguished triangles with vertices in the heart.
 * `CategoryTheory.Triangulated.TStructure.mor₃_eq_of_distTriang`: the connecting morphism of such
@@ -284,6 +286,15 @@ theorem shortExact_iff_exists_distTriang (S : ShortComplex H) :
   have : Mono S.f := mono_of_isLimit_fork hf
   have : Epi S.g := epi_of_isColimit_cofork hg
   exact ⟨S.exact_of_f_is_kernel hf⟩
+
+/-- A short exact sequence `0 ⟶ A ⟶ B ⟶ D ⟶ 0` of the full subcategory `t.heart.FullSubcategory`
+extends to a distinguished triangle `A ⟶ B ⟶ D ⟶ A⟦1⟧` of the underlying objects of `C`. -/
+theorem exists_distTriang_hom_of_shortExact {S : ShortComplex t.heart.FullSubcategory}
+    (hS : S.ShortExact) :
+    ∃ δ : S.X₃.obj ⟶ S.X₁.obj⟦(1 : ℤ)⟧, Triangle.mk S.f.hom S.g.hom δ ∈ distTriang C :=
+  letI := t.hasHeartFullSubcategory
+  -- For the heart structure `t.hasHeartFullSubcategory`, `t.ιHeart` is `t.heart.ι` by definition.
+  t.exists_distTriang_of_shortExact hS
 
 /-- For a distinguished triangle `ιA ⟶ ιB ⟶ S ⟶ (ιA)⟦1⟧` on a morphism `f : A ⟶ B` of the heart,
 the image of the cokernel of `f` is isomorphic to the truncation `τ_{≥0} S`. -/

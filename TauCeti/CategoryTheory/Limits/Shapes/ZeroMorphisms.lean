@@ -22,6 +22,8 @@ zero morphisms in the source. If the functor also preserves zero morphisms, it p
 reflects zero objects (`CategoryTheory.Functor.isZero_obj_iff`). With Mathlib's lemma for the
 functor and for its inverse, an equivalence preserves and reflects zero objects with no zero
 morphisms at all (`CategoryTheory.Functor.isZero_obj_iff_of_isEquivalence`).
+For the inclusion of a full subcategory this says that an object is a zero object exactly when the
+underlying object is one (`CategoryTheory.ObjectProperty.FullSubcategory.isZero_obj_iff`).
 -/
 
 public section
@@ -73,3 +75,14 @@ theorem isZero_obj_iff_of_isEquivalence {C : Type u} [Category.{v} C] {D : Type 
     IsZero.of_full_of_faithful_of_isZero F.inv _ (h.of_iso (F.asEquivalence.unitIso.symm.app X))⟩
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.ObjectProperty.FullSubcategory
+
+/-- An object of a full subcategory of a category with zero morphisms is a zero object exactly when
+the underlying object is one. -/
+@[simp]
+theorem isZero_obj_iff {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {P : ObjectProperty C}
+    (X : P.FullSubcategory) : IsZero X.obj ↔ IsZero X := by
+  rw [← P.ι_obj, P.ι.isZero_obj_iff]
+
+end CategoryTheory.ObjectProperty.FullSubcategory
