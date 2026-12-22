@@ -26,7 +26,9 @@ import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 A bound on the complex characteristic roots yields geometric control of powers in any
 finite-dimensional real normed space. In finite-dimensional complex normed spaces, an eigenvalue
 bound controls powers in operator norm (`Module.End.exists_norm_pow_le_of_hasEigenvalue`) and
-pointwise (`LinearMap.exists_norm_pow_apply_le_of_hasEigenvalue`), by Gelfand’s formula.
+pointwise (`LinearMap.exists_norm_pow_apply_le_of_hasEigenvalue`), by Gelfand’s formula. In
+particular, when every complex characteristic root of a real endomorphism has modulus `< 1`, all
+its orbits converge to `0` (`LinearMap.tendsto_pow_apply_of_aroots_lt_one`).
 -/
 
 public section
@@ -84,6 +86,16 @@ theorem exists_norm_pow_apply_le_mul_pow_of_aroots_lt_one (f : End ℝ E)
   obtain ⟨hr0, hr⟩ := hr
   obtain ⟨C, hC, h⟩ := f.exists_norm_pow_apply_le_of_aroots hr0 hr
   exact ⟨C, r, hC, hr0, hr1, h⟩
+
+open Filter Topology in
+/-- If all the complex characteristic roots of `f` are contracting, every orbit `fᵏ x` converges
+to `0`. -/
+theorem tendsto_pow_apply_of_aroots_lt_one (f : End ℝ E)
+    (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ < 1) (x : E) :
+    Tendsto (fun k ↦ (f ^ k) x) atTop (𝓝 0) := by
+  obtain ⟨C, r, -, hr0, hr1, h⟩ := f.exists_norm_pow_apply_le_mul_pow_of_aroots_lt_one hf
+  refine squeeze_zero_norm (fun k ↦ h k x) ?_
+  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0.le hr1).const_mul C).mul_const ‖x‖
 
 /-- If all the complex characteristic roots are expanding, the map is invertible and its inverse
 powers decay geometrically: `‖f⁻ᵏ x‖ ≤ C rᵏ ‖x‖` for some `r < 1`. -/

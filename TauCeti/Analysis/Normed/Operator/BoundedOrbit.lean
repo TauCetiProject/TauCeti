@@ -28,6 +28,11 @@ orbit, while some power of `f` at least doubles every norm on `W`; that componen
 component of `v` in `U` is `fᵏ` of the `U`-component of `gᵏ v`, which is bounded, while the powers
 of `f` decay geometrically on `U`; that component vanishes too.
 
+The same splitting identifies the stable and unstable subspaces of `f`: the vectors whose forward
+orbits converge to `0` are those of `U`, the vectors whose backward orbits converge to `0` are those
+of `W`, and the two subspaces are complementary
+(`LinearMap.exists_isCompl_tendsto_pow_apply_iff_of_hyperbolic`).
+
 ## Main results
 
 * `LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_two_mul_le`: a map that at least doubles every
@@ -38,11 +43,15 @@ of `f` decay geometrically on `U`; that component vanishes too.
   has no nonzero bounded backward orbits.
 * `LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic`: a hyperbolic invertible map has
   no nonzero bounded two-sided orbits.
+* `LinearMap.tendsto_pow_apply_of_one_lt_aroots_restrict`: a left inverse of a map that expands an
+  invariant subspace contracts the orbits of that subspace to `0`.
+* `LinearMap.exists_isCompl_tendsto_pow_apply_iff_of_hyperbolic`: the stable and unstable
+  subspaces of a hyperbolic invertible map are complementary.
 -/
 
 public section
 
-open Module Polynomial
+open Filter Module Polynomial Topology
 
 namespace LinearMap
 
@@ -135,5 +144,74 @@ theorem eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic {f g : End ℝ E} (hfg
           Subtype.ext (by rw [End.pow_restrict, coe_restrict_apply, ← hcomm hUW hU hW, hfg_pow])⟩
     exact congrArg Subtype.val hu
   rw [← Submodule.projection_add_projection_eq_self hUW v, hPv, hQv, add_zero]
+
+/-- **Contraction by a left inverse.** If `f * g = 1` and the restriction of `f` to an invariant
+subspace `W` has only expanding complex characteristic roots, then the orbit `gᵏ x` of every
+`x ∈ W` converges to `0`: on `W`, `g` is the inverse of the restriction of `f`. -/
+theorem tendsto_pow_apply_of_one_lt_aroots_restrict {f g : End ℝ E} (hfg : f * g = 1)
+    {W : Submodule ℝ E} (hW : ∀ x ∈ W, f x ∈ W)
+    (hf : ∀ z ∈ (f.restrict hW).charpoly.aroots ℂ, 1 < ‖z‖) {x : E} (hx : x ∈ W) :
+    Tendsto (fun k ↦ (g ^ k) x) atTop (𝓝 0) := by
+  obtain ⟨e, he, C, r, -, hr0, hr1, hdecay⟩ :=
+    (f.restrict hW).exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots hf
+  have hg (y : W) : g y = ((e.symm : End ℝ W) y : E) := by
+    have hy : (y : E) = f ((e.symm y : W) : E) := by
+      rw [← coe_restrict_apply hW, ← he]
+      simp
+    rw [hy, ← mul_apply_eq_comp, mul_eq_one_comm.1 hfg, one_apply_eq_self]
+    simp
+  have hgk (k : ℕ) (y : W) : (g ^ k) y = (((e.symm : End ℝ W) ^ k) y : E) := by
+    induction k generalizing y with
+    | zero => simp
+    | succ k ih => rw [pow_succ, mul_apply_eq_comp, hg, ih, pow_succ, mul_apply_eq_comp]
+  refine squeeze_zero_norm (fun k ↦ ?_) (by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0.le hr1).const_mul C).mul_const ‖x‖)
+  have := hdecay k ⟨x, hx⟩
+  rwa [← Submodule.norm_coe, ← hgk] at this
+
+/-- **The stable and unstable subspaces of a hyperbolic linear map.** If no complex characteristic
+root of `f` has modulus `1` and `f * g = 1`, the vectors whose forward orbits `fᵏ x` tend to `0`
+and those whose backward orbits `gᵏ x` tend to `0` form complementary subspaces. -/
+theorem exists_isCompl_tendsto_pow_apply_iff_of_hyperbolic {f g : End ℝ E} (hfg : f * g = 1)
+    (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ ≠ 1) :
+    ∃ U W : Submodule ℝ E, IsCompl U W ∧
+      (∀ x, x ∈ U ↔ Tendsto (fun k ↦ (f ^ k) x) atTop (𝓝 0)) ∧
+      (∀ x, x ∈ W ↔ Tendsto (fun k ↦ (g ^ k) x) atTop (𝓝 0)) := by
+  obtain ⟨U, W, hUW, hU, hW, hstable, hexpanding⟩ := f.exists_isCompl_restrict_aroots_norm_le_one
+  -- The orbits of `f` on `U`, and those of `g` on `W`, converge to `0`.
+  have hdecayU (x : E) (hx : x ∈ U) : Tendsto (fun k ↦ (f ^ k) x) atTop (𝓝 0) := by
+    have h := (f.restrict hU).tendsto_pow_apply_of_aroots_lt_one (fun z hz ↦ by
+      have hz' := hz
+      rw [hstable, Multiset.mem_filter] at hz'
+      exact lt_of_le_of_ne hz'.2 (hf z (Multiset.mem_of_mem_filter (hstable ▸ hz)))) ⟨x, hx⟩
+    refine (tendsto_subtype_rng.1 h).congr fun k ↦ ?_
+    rw [End.pow_restrict, coe_restrict_apply]
+  have hdecayW (x : E) (hx : x ∈ W) : Tendsto (fun k ↦ (g ^ k) x) atTop (𝓝 0) :=
+    tendsto_pow_apply_of_one_lt_aroots_restrict hfg hW (fun z hz ↦ by
+      rw [hexpanding, Multiset.mem_filter] at hz
+      exact hz.2) hx
+  -- A vector whose orbits tend to `0` in both directions has bounded two-sided orbit, so is `0`.
+  have hzero (x : E) (hfx : Tendsto (fun k ↦ (f ^ k) x) atTop (𝓝 0))
+      (hgx : Tendsto (fun k ↦ (g ^ k) x) atTop (𝓝 0)) : x = 0 := by
+    obtain ⟨M₁, hM₁⟩ := hfx.norm.bddAbove_range
+    obtain ⟨M₂, hM₂⟩ := hgx.norm.bddAbove_range
+    exact eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic hfg hf (M := max M₁ M₂)
+      (fun k ↦ (hM₁ ⟨k, rfl⟩).trans (le_max_left _ _))
+      (fun k ↦ (hM₂ ⟨k, rfl⟩).trans (le_max_right _ _))
+  refine ⟨U, W, hUW, fun x ↦ ⟨hdecayU x, fun hx ↦ ?_⟩, fun x ↦ ⟨hdecayW x, fun hx ↦ ?_⟩⟩ <;>
+  have hP := Submodule.projection_apply_mem hUW x <;>
+  have hQ := Submodule.projection_apply_mem hUW.symm x <;>
+  have hsum := Submodule.projection_add_projection_eq_self hUW x
+  · -- The `W`-component of `x` tends to `0` under both `f` and `g`.
+    have h0 := hzero _ (by
+      simpa only [eq_sub_of_add_eq' hsum, map_sub, sub_self] using hx.sub (hdecayU _ hP))
+      (hdecayW _ hQ)
+    rw [← hsum, h0, add_zero]
+    exact hP
+  · -- The `U`-component of `x` tends to `0` under both `f` and `g`.
+    have h0 := hzero _ (hdecayU _ hP) (by
+      simpa only [eq_sub_of_add_eq hsum, map_sub, sub_self] using hx.sub (hdecayW _ hQ))
+    rw [← hsum, h0, zero_add]
+    exact hQ
 
 end LinearMap
