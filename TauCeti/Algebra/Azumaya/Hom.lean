@@ -65,7 +65,7 @@ theorem bijective_of_rankAtStalk_eq [IsAzumaya R A] [Module.Finite R B] [Module.
   refine Module.bijective_of_surjective_of_rankAtStalk_eq (φ := f.toLinearMap)
     ((LinearMap.surjective_iff_forall_surjective_lTensor_residueField _).mpr fun p ↦ ?_)
     fun m _ ↦ congrFun h _
-  -- The fibre of `A` at `p` is simple, so `f` is injective there, between spaces of equal dimension.
+  -- The fibre of `A` at `p` is simple, so `f` is injective there, and the dimensions agree.
   let K := p.asIdeal.ResidueField
   have := isSimpleRing K (K ⊗[R] A)
   let g : K ⊗[R] A →ₐ[K] K ⊗[R] B := Algebra.TensorProduct.map (.id K K) f

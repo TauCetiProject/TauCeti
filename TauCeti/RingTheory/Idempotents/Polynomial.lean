@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.RingTheory.Coprime.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
-public import Mathlib.RingTheory.Coprime.Basic
-public import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Ideal.Quotient.Defs

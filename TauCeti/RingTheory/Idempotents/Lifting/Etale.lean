@@ -107,9 +107,11 @@ theorem exists_etale_isIdempotentElem_map_eq_one_tmul {a : R} (ha : IsIntegral A
       rw [hfac]; linear_combination (s * u') * hst
     rw [IsIdempotentElem, ← map_mul, h, map_sub, map_mul (aeval x) (s * t), hx, mul_zero, sub_zero]
   · refine (hmap _).trans (hK.aeval_eq_self ?_ ?_)
-    · rw [Polynomial.map_mul, hφ hu', eval_mul, eval_zero_map, hu₀.eq_zero, map_zero, mul_zero]
+    · rw [Polynomial.map_mul, hφ hu', eval_mul,
+        eval_zero_map (ι : P.ResidueField →+* K) u, hu₀.eq_zero, map_zero, mul_zero]
     · rw [eq_sub_of_add_eq hst, Polynomial.map_sub, Polynomial.map_one, Polynomial.map_mul, hφ hw',
-        eval_sub, eval_one, eval_mul, eval_one_map, hw₁.eq_zero, map_zero, mul_zero, sub_zero]
+        eval_sub, eval_one, eval_mul, eval_one_map (ι : P.ResidueField →+* K) w, hw₁.eq_zero,
+        map_zero, mul_zero, sub_zero]
 
 variable {k : Type*} [Field k] [Algebra A k] [Algebra k K] [IsScalarTower A k K]
 
