@@ -61,6 +61,22 @@ noncomputable def toKaroubiCompFunctorExtensionIso [IsIdempotentComplete D] (F :
     isoWhiskerRight ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F) E.inverse ≪≫
     Functor.associator _ _ _ ≪≫ isoWhiskerLeft F E.unitIso.symm ≪≫ F.rightUnitor
 
+theorem toKaroubiCompFunctorExtensionIso_hom_app [IsIdempotentComplete D] (F : C ⥤ D) (X : C) :
+    F.toKaroubiCompFunctorExtensionIso.hom.app X =
+      (toKaroubiEquivalence D).inverse.map
+          (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).hom.app F).app X) ≫
+        (toKaroubiEquivalence D).unitIso.inv.app (F.obj X) :=
+  -- Up to the definition of `functorExtension`, the other factors of the composite are identities.
+  (Category.id_comp _).trans (congrArg (_ ≫ ·) ((Category.id_comp _).trans (Category.comp_id _)))
+
+theorem toKaroubiCompFunctorExtensionIso_inv_app [IsIdempotentComplete D] (F : C ⥤ D) (X : C) :
+    F.toKaroubiCompFunctorExtensionIso.inv.app X =
+      (toKaroubiEquivalence D).unitIso.hom.app (F.obj X) ≫
+        (toKaroubiEquivalence D).inverse.map
+          (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).inv.app F).app X) :=
+  -- Up to the definition of `functorExtension`, the other factors of the composite are identities.
+  (Category.comp_id _).trans (congrArg (· ≫ _) ((Category.comp_id _).trans (Category.id_comp _)))
+
 end Functor
 
 namespace Functor.FullyFaithful
