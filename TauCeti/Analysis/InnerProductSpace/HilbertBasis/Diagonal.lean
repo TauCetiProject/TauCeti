@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 
 /-!
 # Diagonal operators in a Hilbert basis
@@ -22,7 +24,8 @@ homomorphism from `ℓ^∞(ι, 𝕜)` to the bounded operators on `E`, so any tw
 commute. The operator norm of `b.diagonal m` is the supremum norm of `m`, the operator determines
 `m`, and it acts on the basis vectors by `b.diagonal m (b i) = m i • b i`. The adjoint of
 `b.diagonal m` is the diagonal operator with the conjugate entries `star m`, so a diagonal operator
-with real entries is self-adjoint.
+with real entries is self-adjoint, and a diagonal operator is positive exactly when its entries
+are nonnegative.
 
 Diagonal operators are continuous in their entries for the strong operator topology on bounded
 sets: if `m_a → m` pointwise on `ι` and `‖m_a‖ ≤ C`, then `b.diagonal m_a x → b.diagonal m x` for
@@ -44,6 +47,8 @@ which tend to zero for a compact operator.
 * `HilbertBasis.diagonal_injective`: the entries are determined by the operator.
 * `HilbertBasis.adjoint_diagonal`, `HilbertBasis.isSelfAdjoint_diagonal`: the adjoint of
   `b.diagonal m` is `b.diagonal (star m)`.
+* `HilbertBasis.diagonal_nonneg_iff`: `b.diagonal m` is positive exactly when every `m i` is
+  nonnegative.
 * `HilbertBasis.tendsto_diagonal_apply`: strong continuity in the entries.
 * `HilbertBasis.isCompactOperator_diagonal_iff`: compactness of a diagonal operator.
 -/
@@ -158,6 +163,23 @@ theorem adjoint_diagonal [CompleteSpace E] (m : ℓ^∞(ι, 𝕜)) :
 theorem isSelfAdjoint_diagonal [CompleteSpace E] {m : ℓ^∞(ι, 𝕜)} (hm : IsSelfAdjoint m) :
     IsSelfAdjoint (b.diagonal m) := by
   rw [ContinuousLinearMap.isSelfAdjoint_iff', adjoint_diagonal, hm.star_eq]
+
+open scoped ComplexOrder in
+/-- A diagonal operator is positive exactly when its entries are nonnegative. -/
+@[simp]
+theorem diagonal_nonneg_iff {m : ℓ^∞(ι, 𝕜)} : 0 ≤ b.diagonal m ↔ ∀ i, 0 ≤ m i := by
+  have := b.completeSpace
+  refine ⟨fun h i ↦ ?_, fun hm ↦ ?_⟩
+  · have := (ContinuousLinearMap.nonneg_iff_isPositive.mp h).inner_nonneg_left (b i)
+    simpa [inner_smul_left, b.orthonormal.1 i, ← RCLike.star_def, star_nonneg_iff] using this
+  rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff']
+  refine ⟨b.isSelfAdjoint_diagonal <| lp.ext <| funext fun i ↦
+    (IsSelfAdjoint.of_nonneg (hm i)).star_eq, fun x ↦ ?_⟩
+  rw [← b.repr.inner_map_map, lp.inner_eq_tsum]
+  refine tsum_nonneg fun i ↦ ?_
+  rw [repr_diagonal, RCLike.inner_apply, map_mul, (IsSelfAdjoint.of_nonneg (hm i)).conj_eq,
+    mul_left_comm, RCLike.mul_conj]
+  exact mul_nonneg (hm i) (by positivity)
 
 /-- **Strong continuity of diagonal operators in the entries.** If the entries `m a` are bounded
 uniformly by `C` and converge pointwise on `ι` to `m₀`, then `b.diagonal (m a) x → b.diagonal m₀ x`
