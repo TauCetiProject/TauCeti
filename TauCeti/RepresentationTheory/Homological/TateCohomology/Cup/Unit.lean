@@ -50,6 +50,15 @@ theorem cup_right_unit (M : Rep k G) (p : ℤ) (x : tateCohomology M p) :
       using congrArg (TensorProduct.rid k M.V) ht
   simp [h]
 
+/-- Cup product with the class of `1` is bijective in every degree. -/
+theorem cupH0_cupUnit_bijective (M : Rep k G) (p : ℤ) :
+    Function.Bijective fun x : tateCohomology M p ↦ cupH0 M (𝟙_ (Rep k G)) p x cupUnit := by
+  have h : (fun x : tateCohomology M p ↦ (tateCohomologyFunctor p).map (ρ_ M).hom
+      (cupH0 M (𝟙_ (Rep k G)) p x cupUnit)) = id := funext (cup_right_unit M p)
+  refine ((ConcreteCategory.bijective_of_isIso
+    ((tateCohomologyFunctor p).map (ρ_ M).hom)).of_comp_iff' _).1 ?_
+  exact (congrArg Function.Bijective h).mpr Function.bijective_id
+
 /-- The class of `1` is a left unit for the Tate cup product, after the left unitor identifies
 `𝟙 ⊗ M` with `M`. -/
 @[simp]
