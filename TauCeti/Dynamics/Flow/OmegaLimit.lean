@@ -229,9 +229,10 @@ private theorem exists_add_eq_of_le {s t : AddSubmonoid.nonneg ℝ} (h : s ≤ t
     Subtype.ext (by simp)⟩
 
 /-- The forward orbit of a point `y` of a semiflow with `ϕ L y = y` for a positive time `L` is
-compact: it is the image of the compact interval `[0, L]` of times. -/
+compact. -/
 theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α} {y : α}
     {L : AddSubmonoid.nonneg ℝ} (hL : 0 < L) (hy : ϕ L y = y) : IsCompact (orbit ϕ y) := by
+  -- The forward orbit is the image of the compact interval `[0, L]` of times.
   let g : ℝ → α := fun r ↦ ϕ ⟨max r 0, AddSubmonoid.mem_nonneg.2 (le_max_right r 0)⟩ y
   have hgt (t : AddSubmonoid.nonneg ℝ) : g t = ϕ t y := by
     simp only [g, max_eq_left (AddSubmonoid.mem_nonneg.1 t.property)]
@@ -262,12 +263,12 @@ theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α
       exact ih s (by push_cast at ht; linarith)
 
 /-- If the forward orbit of `x` under a semiflow on a Hausdorff space passes through the same point
-at two different times `a ≠ b`, then the ω-limit set of `x` lies in the forward orbit of `x`: from
-time `min a b` on, the orbit is periodic, so it stays in a compact, hence closed, part of the
-forward orbit. -/
+at two different times `a ≠ b`, then the ω-limit set of `x` lies in the forward orbit of `x`. -/
 theorem omegaLimit_subset_orbit_of_apply_eq [T2Space α] {ϕ : Flow (AddSubmonoid.nonneg ℝ) α}
     {x : α} {a b : AddSubmonoid.nonneg ℝ} (hab : a ≠ b) (h : ϕ a x = ϕ b x) :
     ω atTop ϕ {x} ⊆ orbit ϕ x := by
+  -- From time `min a b` on, the orbit is periodic, so it stays in a compact, hence closed, part
+  -- of the forward orbit.
   wlog hlt : a < b generalizing a b
   · exact this hab.symm h.symm (hab.lt_or_gt.resolve_left hlt)
   obtain ⟨L, rfl⟩ := exists_add_eq_of_le hlt.le

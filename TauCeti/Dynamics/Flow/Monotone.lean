@@ -65,10 +65,12 @@ positive and a later time is an earlier one plus a nonnegative time.
   a point pseudo-ordered with respect to `C` is pseudo-ordered with respect to `interior C`, and so
   with respect to `closure (interior C)`.
 * `Flow.IsStronglyMonotoneWrt.isOpen_setOf_isPseudoOrdered`: the pseudo-ordered points of a
-  strongly monotone semiflow on a Hausdorff space form an open set.
+  strongly monotone semiflow on a Hausdorff space, with `e` and subtraction on `G` continuous, form
+  an open set.
 * `Flow.IsStronglyMonotoneWrt.sub_notMem_of_not_isPseudoOrdered`: if `x` is not pseudo-ordered
-  for a strongly monotone semiflow, then no two distinct points of its ω-limit set are related
-  (Feng–Wang–Wu, Theorem D).
+  for a strongly monotone semiflow on a Hausdorff space, with `e` and subtraction on `G`
+  continuous, then no two distinct points of its ω-limit set are related (Feng–Wang–Wu,
+  Theorem D).
 
 ## References
 
@@ -334,13 +336,13 @@ theorem IsStronglyMonotoneWrt.exists_mem_nhds_forall_sub_mem [AddGroup G] [Topol
 /-! ### Pseudo-ordered points of a strongly monotone semiflow -/
 
 /-- Under a strongly monotone semiflow on a Hausdorff space, a point is pseudo-ordered with
-respect to `interior C` exactly when it is pseudo-ordered with respect to `C`: two distinct related
-points of its forward orbit, advanced by a small positive time, are still distinct and are related
-through `interior C`. -/
+respect to `interior C` exactly when it is pseudo-ordered with respect to `C`. -/
 theorem IsStronglyMonotoneWrt.isPseudoOrdered_interior_iff [T2Space X] [Sub G]
     [TopologicalSpace G] (hφ : IsStronglyMonotoneWrt φ e C) {x : X} :
     IsPseudoOrdered φ e (interior C) x ↔ IsPseudoOrdered φ e C x := by
   refine ⟨fun hx ↦ hx.mono interior_subset, fun ⟨s, t, hst, h⟩ ↦ ?_⟩
+  -- Two distinct related points of the forward orbit, advanced by a small positive time, are
+  -- still distinct and are related through `interior C`.
   -- The times `r` at which `φ (r + s) x ≠ φ (r + t) x` form an open set containing `0`.
   have hopen : IsOpen {r : AddSubmonoid.nonneg ℝ | φ (r + s) x ≠ φ (r + t) x} :=
     isOpen_ne_fun (by fun_prop) (by fun_prop)
@@ -358,8 +360,8 @@ theorem IsPseudoOrdered.closure_interior [T2Space X] [Sub G] [TopologicalSpace G
     IsPseudoOrdered φ e (closure (interior C)) x :=
   (hφ.isPseudoOrdered_interior_iff.2 hx).mono subset_closure
 
-/-- The pseudo-ordered points of a strongly monotone semiflow on a Hausdorff space form an open
-set. -/
+/-- The pseudo-ordered points of a strongly monotone semiflow on a Hausdorff space, with `e` and
+subtraction on `G` continuous, form an open set. -/
 theorem IsStronglyMonotoneWrt.isOpen_setOf_isPseudoOrdered [T2Space X] [Sub G]
     [TopologicalSpace G] [ContinuousSub G] (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e) :
     IsOpen {x | IsPseudoOrdered φ e C x} := by
