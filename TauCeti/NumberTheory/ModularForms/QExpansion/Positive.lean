@@ -96,9 +96,9 @@ end TauCeti.ModularForm
 
 /-- **The positive Fourier coefficients determine a cusp form**: if they all vanish, the form is
 zero. The weight is arbitrary, since the constant coefficient of a cusp form vanishes. -/
-theorem CuspForm.eq_zero_of_forall_pos_qExpansion_coeff_eq_zero {Γ : Subgroup (GL (Fin 2) ℝ)}
-    {k : ℤ} {h : ℝ} (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) {f : CuspForm Γ k}
-    (hf : ∀ n : ℕ, 0 < n → (qExpansion h f).coeff n = 0) : f = 0 := by
+theorem TauCeti.CuspForm.eq_zero_of_forall_pos_qExpansion_coeff_eq_zero
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} {h : ℝ} (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods)
+    {f : CuspForm Γ k} (hf : ∀ n : ℕ, 0 < n → (qExpansion h f).coeff n = 0) : f = 0 := by
   refine CuspForm.qExpansion_injective hh hΓ (PowerSeries.ext fun n ↦ ?_)
   obtain rfl | hn := n.eq_zero_or_pos
   · simp only [CuspFormClass.qExpansion_coeff_zero _ hh hΓ]

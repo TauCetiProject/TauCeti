@@ -147,7 +147,7 @@ theorem span_range_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 :
     Submodule.span ℂ (Set.range fun n : ℕ+ ↦
         heckeRingHomCuspCharSpace k χ (heckeTCompositeGamma0 N n)) =
       (cuspCharHeckeAlgebra k χ).toSubmodule :=
-  Subalgebra.span_eq_toSubmodule_of_forall_eq_zero
+  (cuspCharHeckeAlgebra k χ).span_eq_toSubmodule_of_forall_eq_zero
     (Set.range_subset_iff.mpr fun n ↦
       heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_cuspCharHeckeAlgebra k χ n)
     fun _ hf ↦ eq_zero_of_forall_qExpansionCoeffₗ_one_eq_zero fun n ↦ hf _ ⟨n, rfl⟩

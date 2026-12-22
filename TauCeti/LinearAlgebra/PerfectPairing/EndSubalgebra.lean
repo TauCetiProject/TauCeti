@@ -48,7 +48,7 @@ finite-dimensional space `V` over a field `K`, and `ℓ : V → K` a linear func
 such that `ℓ (T v) = 0` for all `T ∈ s` only when `v = 0`, then `s` spans `A` as a vector space,
 with no need for products of its elements. -/
 theorem Subalgebra.span_eq_toSubmodule_of_forall_eq_zero {K V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] {A : Subalgebra K (Module.End K V)} [IsMulCommutative A]
+    [Module K V] [FiniteDimensional K V] (A : Subalgebra K (Module.End K V)) [IsMulCommutative A]
     {ℓ : V →ₗ[K] K} {s : Set (Module.End K V)} (hs : s ⊆ A)
     (hℓ : ∀ v : V, (∀ T ∈ s, ℓ (T v) = 0) → v = 0) :
     Submodule.span K s = A.toSubmodule := by

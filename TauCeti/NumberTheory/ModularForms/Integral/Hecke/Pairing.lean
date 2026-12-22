@@ -187,7 +187,7 @@ maps on it that agree at every `T_n` are equal. -/
 theorem span_range_heckeTCharDefinedOver :
     Submodule.span K (Set.range fun n : ℕ+ ↦ heckeTCharDefinedOver K k χ n) =
       (charDefinedOverHeckeAlgebra K k χ).toSubmodule :=
-  Subalgebra.span_eq_toSubmodule_of_forall_eq_zero
+  (charDefinedOverHeckeAlgebra K k χ).span_eq_toSubmodule_of_forall_eq_zero
     (Set.range_subset_iff.mpr fun n ↦
       heckeTCharDefinedOver_mem_charDefinedOverHeckeAlgebra K k χ n)
     fun _ hf ↦ eq_zero_of_forall_qExpansionCoeffDefinedOverₗ_eq_zero fun n ↦ hf _ ⟨n, rfl⟩
