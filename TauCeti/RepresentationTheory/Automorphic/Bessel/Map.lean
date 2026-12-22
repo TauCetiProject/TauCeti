@@ -24,7 +24,7 @@ integrable. For every `η ∈ H`, the function `y ↦ 𝔟_x(τ(y) η)` is the B
 
 ## Main results
 
-* `TauCeti.besselMap_apply_eq_besselAverage`: `𝔟_x(τ(y) w)` is the Bessel average of the
+* `TauCeti.besselMap_map_eq_besselAverage`: `𝔟_x(τ(y) w)` is the Bessel average of the
   matrix coefficient `g ↦ ⟪ξ, τ(g) w⟫` at `y`; for `y = 1` this is
   `TauCeti.besselMap_eq_besselAverage`.
 * `TauCeti.besselMap_map`: for a right-invariant measure `ν` on a group `S` with measurable
@@ -83,8 +83,9 @@ subgroup and `ρ = TauCeti.besselSRepresentation π`, `TauCeti.isBesselFunction_
 shows that `y ↦ 𝔟_x(τ(y) w)` is a Bessel function of type `π` under its hypotheses: a σ-algebra
 on the unitary group with measurable multiplication (`MeasurableMul₂`), `ν` right invariant and
 s-finite, the coefficient `g ↦ ⟪ξ, τ(g) w⟫` measurable, the orbit `s ↦ ρ(s)⁻¹ v` a.e. strongly
-measurable, and the orbital integrals of its norm bounded uniformly. -/
-theorem besselMap_apply_eq_besselAverage (y : G) (w : H) :
+measurable, and the orbital integrals `∫ ‖⟪ξ, τ(x⁻¹ j(s) y) w⟫‖ dν(s)` of the coefficient's norm
+bounded uniformly in `y`. -/
+theorem besselMap_map_eq_besselAverage (y : G) (w : H) :
     besselMap ν j τ ρ ξ v x (τ y w) =
       besselAverage ν j ρ (fun g ↦ ⟪ξ, τ g w⟫_ℂ) v x y := by
   simp only [besselMap_def, besselAverage_def, map_mul, LinearIsometryEquiv.coe_mul,
@@ -95,7 +96,7 @@ at `1`. -/
 theorem besselMap_eq_besselAverage (w : H) :
     besselMap ν j τ ρ ξ v x w = besselAverage ν j ρ (fun g ↦ ⟪ξ, τ g w⟫_ℂ) v x 1 := by
   simpa only [map_one, LinearIsometryEquiv.coe_one, id] using
-    besselMap_apply_eq_besselAverage (ν := ν) (ρ := ρ) (ξ := ξ) (v := v) (x := x) 1 w
+    besselMap_map_eq_besselAverage (ν := ν) (ρ := ρ) (ξ := ξ) (v := v) (x := x) 1 w
 
 /-- The Bessel map vanishes at `0`. -/
 @[simp] theorem besselMap_zero : besselMap ν j τ ρ ξ v x 0 = 0 := by
@@ -111,11 +112,10 @@ theorem besselMap_eq_besselAverage (w : H) :
   simp only [map_smul, inner_smul_right, Pi.smul_apply, smul_eq_mul]
 
 /-- When `E` is complete and the singletons of `S` are measurable, the Bessel map for the Dirac
-measure at `1` is `w ↦ ⟪ξ, τ(x⁻¹) w⟫ • v`. -/
-@[simp] theorem besselMap_dirac [CompleteSpace E] [MeasurableSingletonClass S] (w : H) :
-    besselMap (Measure.dirac 1) j τ ρ ξ v x w = ⟪ξ, τ x⁻¹ w⟫_ℂ • v := by
-  rw [besselMap_def, integral_dirac, map_one, mul_one, inv_one, map_one,
-    LinearIsometryEquiv.coe_one, id]
+measure at `a` is `w ↦ ⟪ξ, τ(x⁻¹ j(a)) w⟫ • ρ(a)⁻¹ v`. -/
+@[simp] theorem besselMap_dirac [CompleteSpace E] [MeasurableSingletonClass S] (a : S) (w : H) :
+    besselMap (Measure.dirac a) j τ ρ ξ v x w = ⟪ξ, τ (x⁻¹ * j a) w⟫_ℂ • ρ a⁻¹ v := by
+  rw [besselMap_def, integral_dirac]
 
 /-- The Bessel map is additive where the integrands `s ↦ ⟪ξ, τ(x⁻¹ j(s)) w_i⟫ • ρ(s)⁻¹ v` of
 `𝔟_x(w₁)` and `𝔟_x(w₂)` are integrable. -/
@@ -175,10 +175,10 @@ theorem besselLinearMap_eq_zero_iff
     besselLinearMap horbit = 0 ↔
       ∀ y, besselAverage ν j ρ (fun g ↦ ⟪ξ, τ g η⟫_ℂ) v x y = 0 := by
   refine ⟨fun h y ↦ ?_, fun h ↦ LinearMap.ext_on Submodule.span_span_coe_preimage ?_⟩
-  · simpa [besselMap_apply_eq_besselAverage] using
+  · simpa [besselMap_map_eq_besselAverage] using
       LinearMap.congr_fun h ⟨τ y η, Submodule.subset_span ⟨y, rfl⟩⟩
   · rintro ⟨w, hw⟩ ⟨y, rfl⟩
-    simpa [besselMap_apply_eq_besselAverage] using h y
+    simpa [besselMap_map_eq_besselAverage] using h y
 
 /-- For a right-invariant measure `ν` on a group `S` with measurable multiplication, the Bessel
 map is equivariant:
@@ -186,7 +186,7 @@ map is equivariant:
 diverge, both sides are `0`). -/
 @[simp] theorem besselMap_map [MeasurableMul S] [ν.IsMulRightInvariant] (r : S) (w : H) :
     besselMap ν j τ ρ ξ v x (τ (j r) w) = ρ r (besselMap ν j τ ρ ξ v x w) := by
-  rw [besselMap_apply_eq_besselAverage, besselMap_eq_besselAverage, ← mul_one (j r),
+  rw [besselMap_map_eq_besselAverage, besselMap_eq_besselAverage, ← mul_one (j r),
     besselAverage_mul]
 
 end TauCeti

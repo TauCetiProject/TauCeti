@@ -20,16 +20,17 @@ Bessel map `𝔟_x : H → E` (`TauCeti.besselMap`) for the representation
 `𝔟_x` is `0` by convention, so the transformation law below holds for every vector. It is a
 statement about convergent integrals on the span of the `τ(g) η` when the integrals defining the
 `𝔟_x(τ(y) η)` converge absolutely (`TauCeti.integrable_besselMap_integrand_of_mem_span`), for
-instance when the orbit `s ↦ ρ(s)⁻¹ v` is a.e. strongly measurable and the orbital integrals of
-`c` converge absolutely; on that span the pairing below is then sesquilinear
+instance when the orbit `s ↦ besselSRepresentation π s⁻¹ v` is a.e. strongly measurable and the
+orbital integrals of `c` converge absolutely; on that span the pairing below is then sesquilinear
 (`TauCeti.besselLinearMap`). Since
 `𝔟_x(τ(y) η)` is the Bessel average of `c` at `y`
-(`TauCeti.besselMap_apply_eq_besselAverage`), `TauCeti.isBesselFunction_besselAverage` shows
+(`TauCeti.besselMap_map_eq_besselAverage`), `TauCeti.isBesselFunction_besselAverage` shows
 that `y ↦ 𝔟_x(τ(y) η)` is a Bessel function of type `π` under its hypotheses: a σ-algebra on
 `G` with measurable multiplication (`MeasurableMul₂`, which also gives the measurable
 multiplication on `S` used here), `ν` right invariant and s-finite, `c` measurable (for instance
-when `τ` is strongly continuous and the σ-algebra is Borel), the orbit `s ↦ ρ(s)⁻¹ v` a.e.
-strongly measurable, and the orbital integrals of `‖c‖` bounded uniformly.
+when `τ` is strongly continuous and the σ-algebra is Borel), the orbit
+`s ↦ besselSRepresentation π s⁻¹ v` a.e. strongly measurable, and the orbital integrals of `‖c‖`
+bounded uniformly.
 
 ## Main results
 
