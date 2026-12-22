@@ -266,13 +266,14 @@ private theorem laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j :
 `P`, with coefficients mapped to `ℂ`, evaluated at the expansion of `j`, expanded by
 `X ↦ X ^ n`. -/
 private theorem laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j_of_aeval_j_eq
-    {R : Type*} [CommRing R] [Algebra R ℂ] {P : R[X]}
+    {R : Type*} [CommSemiring R] [Algebra R ℂ] {P : R[X]}
     (hP : ∀ τ, aeval (j τ) P = (cyclicIsogenyPolynomial n j τ).eval (j τ)) :
     laurentQExpansion n (fun τ ↦ (cyclicIsogenyPolynomial n j τ).eval (j τ)) =
       LaurentSeries.expand ℂ (nPNat n)
         ((P.map (algebraMap R ℂ)).eval₂ HahnSeries.C (laurentQExpansion 1 j)) := by
-  rw [laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j, ← funext hP,
-    laurentQExpansion_aeval_j, eval₂_map]
+  rw [laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j,
+    funext fun τ ↦ (hP τ).symm.trans (aeval_map_algebraMap ℂ (j τ) P).symm,
+    laurentQExpansion_aeval_j, Algebra.algebraMap_self, RingHom.comp_id]
 
 variable (n) in
 /-- **`Φ_n(j(τ), j(τ))` is a polynomial in `j(τ)` with algebraic integer coefficients.** The
@@ -401,12 +402,12 @@ theorem isUnit_leadingCoeff_of_aeval_j_eq_eval_cyclicIsogenyPolynomial (hn : ¬ 
   rw [hinj (h1.symm.trans h2)]
   exact Units.isUnit _
 
-/-- **The degree of `Φ_n(X, X)` for `n` not a square.** Any polynomial `P` over a ring `R` that
+/-- **The degree of `Φ_n(X, X)` for `n` not a square.** Any polynomial `P` over a semiring `R` that
 embeds in `ℂ` with `P(j(τ)) = Φ_n(j(τ), j(τ))` satisfies `deg P · n = ∑_A max(n, a ^ 2)`, the sum
 over the cyclic `n`-isogenies `A = (a b; 0 d)`: at period `n`, the pole of `P(j(τ))` has order
 `deg P · n`, and that of `j(τ) - j(A τ)` has order `max(n, a ^ 2)`. -/
 theorem natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial (hn : ¬ IsSquare n)
-    {R : Type*} [CommRing R] [Algebra R ℂ] [FaithfulSMul R ℂ] {P : R[X]}
+    {R : Type*} [CommSemiring R] [Algebra R ℂ] [FaithfulSMul R ℂ] {P : R[X]}
     (hP : ∀ τ, aeval (j τ) P = (cyclicIsogenyPolynomial n j τ).eval (j τ)) :
     P.natDegree * n = ∑ A ∈ primitiveReps (n : ℤ), max n ((A.val 0 0).natAbs ^ 2) := by
   have hLo : (laurentQExpansion 1 j).orderTop < 0 := by
