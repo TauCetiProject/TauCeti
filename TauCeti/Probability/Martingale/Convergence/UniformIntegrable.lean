@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LimitProcess
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Convergence
@@ -133,12 +134,10 @@ theorem exists_ae_eq_condExp_of_uniformIntegrable (hE : TauCeti.HasRNP E)
     (hXZ i).trans (condExp_condExp_of_le (le_iSup (fun i ↦ 𝓕 i) i) hle).symm, ?_⟩
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
     fun i ↦ ?_
-  have hXi : P[X i | ⨆ i, 𝓕 i] = X i := condExp_of_stronglyMeasurable hle
-    ((hX.stronglyAdapted i).mono (le_iSup (fun i ↦ 𝓕 i) i)) (hX.integrable i)
-  have heq : X i - P[Z | ⨆ i, 𝓕 i] =ᵐ[P] P[X i - Z | ⨆ i, 𝓕 i] := by
-    filter_upwards [condExp_sub (hX.integrable i) hZint (⨆ i, 𝓕 i)] with ω hω
-    rw [hω, Pi.sub_apply, Pi.sub_apply, hXi]
-  exact (eLpNorm_congr_ae heq).trans_le (eLpNorm_condExp_le_eLpNorm _ le_rfl)
+  rw [eLpNorm_sub_comm, eLpNorm_sub_comm (X i)]
+  exact TauCeti.MeasureTheory.eLpNorm_condExp_sub_le hle hZint
+    ((hX.stronglyAdapted i).mono (le_iSup (fun i ↦ 𝓕 i) i)).aestronglyMeasurable
+    (hX.integrable i) le_rfl
 
 end Closed
 
@@ -172,14 +171,10 @@ private theorem mul_measure_exists_norm_sub_lt_le (hX : Martingale X 𝓕 P)
     simp
   rw [hset]
   refine (hY.mul_measure_exists_norm_lt_le_iSup hYRC ε).trans (iSup_le fun i ↦ ?_)
-  -- `X i - X s` is the conditional expectation of `Z - X s`
-  have hXsi : P[X s | 𝓕 i] = X s := condExp_of_stronglyMeasurable (𝓕.le i)
-    ((hX.stronglyAdapted s).mono (𝓕.mono i.property)) (hX.integrable s)
-  have heq : X i - X s =ᵐ[P] P[Z - X s | 𝓕 i] := by
-    filter_upwards [condExp_sub hZint (hX.integrable s) (𝓕 i), hZ i] with ω h₁ h₂
-    rw [h₁, Pi.sub_apply, Pi.sub_apply, hXsi, h₂]
-  rw [eLpNorm_congr_ae heq, eLpNorm_sub_comm]
-  exact eLpNorm_condExp_le_eLpNorm _ le_rfl
+  -- `X i` is the conditional expectation of `Z`, and `X s` is measurable for `𝓕 i`.
+  rw [eLpNorm_congr_ae ((hZ i).sub .rfl), eLpNorm_sub_comm (X s)]
+  exact TauCeti.MeasureTheory.eLpNorm_condExp_sub_le (𝓕.le i) hZint
+    ((hX.stronglyAdapted s).mono (𝓕.mono i.property)).aestronglyMeasurable (hX.integrable s) le_rfl
 
 /-- If a right-continuous martingale `X` is closed by its limit `W` in `L¹`, then almost surely `X`
 stays at distance at most `2 ε` from `W` after some time. -/
