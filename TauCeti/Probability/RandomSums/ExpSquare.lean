@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.RandomSums.MomentBound.Basic
 
 /-!
 # Exponential square integrability of Rademacher and Gaussian sums
@@ -96,8 +97,8 @@ theorem eLpNorm_sum_smul_gaussianReal_le_sqrt_mul [NormedAddCommGroup E] [Normed
 
 /-- **Hypercontractive moments of circular Gaussian sums on any realization.** For independent
 standard circular Gaussian coefficients `γᵢ`, with second absolute moment one, and `1 < p ≤ q`,
-`‖∑ i, γᵢ xᵢ‖_q ≤ √((q - 1) / (p - 1)) ‖∑ i, γᵢ xᵢ‖_p` in any complex normed space. -/
-theorem eLpNorm_sum_smul_properComplexGaussianScalar_le_sqrt_mul [NormedAddCommGroup E]
+`‖∑ i, γᵢ xᵢ‖_q ≤ √((q - 1) / (p - 1)) ‖∑ i, γᵢ xᵢ‖_p` in any complex seminormed space. -/
+theorem eLpNorm_sum_smul_properComplexGaussianScalar_le_sqrt_mul [SeminormedAddCommGroup E]
     [NormedSpace ℂ E] {γ : ι → Ω → ℂ} (hi : iIndepFun γ μ)
     (hγ : ∀ i, HasLaw (γ i) properComplexGaussianScalar μ) {p q : ℝ} (hp : 1 < p) (hpq : p ≤ q)
     (x : ι → E) :
@@ -105,15 +106,18 @@ theorem eLpNorm_sum_smul_properComplexGaussianScalar_le_sqrt_mul [NormedAddCommG
       ENNReal.ofReal √((q - 1) / (p - 1)) * eLpNorm (fun ω ↦ ∑ i, γ i ω • x i) (.ofReal p) μ := by
   rw [hi.eLpNorm_sum_smul_eq_lawNorm hγ, hi.eLpNorm_sum_smul_eq_lawNorm hγ,
     Measure.lawNorm_def, Measure.lawNorm_def]
+  -- Prove the comparison on the separation quotient, a complex normed space, and transfer it.
+  refine (TauCeti.MomentBound.of_separationQuotient
+    (TauCeti.momentBound_iff.2 fun n y ↦ ?_)).eLpNorm_sum_smul_le x
   exact TauCeti.eLpNorm_complexGaussianSum_le_mul_of_rademacherMoment_le (by linarith)
-    (fun _ y ↦ by classical exact TauCeti.rademacherMoment_le_sqrt_mul hp hpq y) x
+    (fun _ y ↦ by classical exact TauCeti.rademacherMoment_le_sqrt_mul hp hpq y) y
 
 /-- The hypotheses of the exponential square bound for a sum `S = ∑ i, aᵢ xᵢ` with independent
 coefficients of law `ν` over `ℝ` or `ℂ`, given hypercontractive moments from `L²`: `S` is a.e.
 strongly measurable, its `L²` norm is `ν.lawNorm 2 x`, and `‖S‖_{2k} ≤ √(2k - 1) ‖S‖₂` for
 `k ≥ 1`. -/
 private theorem hypercontractive_sum_smul_of_le {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
-    [BorelSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} {a : ι → Ω → 𝕜}
+    [BorelSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} {a : ι → Ω → 𝕜}
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ) (x : ι → E)
     (hS : ∀ q : ℝ, 2 ≤ q → eLpNorm (fun ω ↦ ∑ i, a i ω • x i) (.ofReal q) μ ≤
       ENNReal.ofReal √((q - 1) / (2 - 1)) * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) (.ofReal 2) μ) :
