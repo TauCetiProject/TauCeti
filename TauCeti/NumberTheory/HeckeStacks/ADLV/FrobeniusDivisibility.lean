@@ -19,8 +19,11 @@ superbasic element `b e_i = e_{i+m}` of `GL_h` (where `e_{i+h} = ϖ e_i`) write
 `Φ = TauCeti.ADLV.superbasicFrobenius m σ ϖ` for the `σ`-semilinear map `x ↦ b σ(x)`. For an
 `O`-submodule `M` of `K^h`, Viehmann's function `φ_M : ℤ → ℕ ∪ {-∞}` ([Vie06, §4]) is
 `TauCeti.ADLV.frobeniusDivisibility v m σ ϖ M`: it is `-∞` off the set `A(M)` of leading indices
-(`TauCeti.ADLV.leadingIndices`), and at `a ∈ A(M)` it is the largest `n ≥ 0` such that
-`ϖ^(-n) Φ(x) ∈ M` for some `x ∈ M` of leading index `a`.
+(`TauCeti.ADLV.leadingIndices`), and at `a ∈ A(M)` it is the supremum in `ℕ` of the `n` such
+that `ϖ^(-n) Φ(x) ∈ M` for some `x ∈ M` of leading index `a`. For `M` stable under `Φ` with `A(M)`
+bounded below this supremum is attained, so it is the largest such `n`
+(`TauCeti.ADLV.coe_le_frobeniusDivisibility_iff`); otherwise the set of such `n` may be empty or
+unbounded, and `sSup` on `ℕ` then returns the junk value `0`.
 
 On the affine Deligne–Lusztig variety of `b`, Viehmann labels the stratum containing a lattice
 `M` by the pair `(A(M), φ_M)`, an extended semi-module (`TauCeti.ExtendedSemiModule`). This file
@@ -73,20 +76,13 @@ variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {h : ℕ}
 
 /-! ### Normalizing by powers of `ϖ` -/
 
-/-- An `O`-submodule is stable under multiplication by elements of nonnegative valuation. -/
-private theorem smul_mem_of_nonneg {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)}
-    {c : K} (hc : 0 ≤ v c) {x : Fin h → K} (hx : x ∈ M) : c • x ∈ M := by
-  have := M.smul_mem ⟨c, (AddValuation.mem_integer_toValuation_iff v).mpr hc⟩ hx
-  rwa [Subring.smul_def] at this
-
 /-- `ϖ^(-n) b σ(x)` has leading index `ℓ(x) + m - n h`. -/
 theorem leadingIndex_inv_pow_smul_superbasicFrobenius [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
     (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (n : ℕ) (x : Fin h → K) :
     leadingIndex v ((ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x) =
       leadingIndex v x + (((m : ℤ) - n * h : ℤ) : WithTop ℤ) := by
   have hc : v (ϖ ^ n)⁻¹ = ((-n : ℤ) : WithTop ℤ) := by
-    rw [v.map_inv, v.map_pow, hϖ, nsmul_one, ← WithTop.coe_natCast,
-      WithTop.LinearOrderedAddCommGroup.coe_neg]
+    simp [v.map_inv, AddValuation.map_pow_of_map_eq_one hϖ]
   rw [leadingIndex_smul hc, leadingIndex_superbasicFrobenius hσ hϖ, add_assoc,
     ← WithTop.coe_natCast, ← WithTop.coe_add]
   congr 2
@@ -95,27 +91,49 @@ theorem leadingIndex_inv_pow_smul_superbasicFrobenius [NeZero h] {m : ℕ} {σ :
 /-! ### Viehmann's function `φ_M` -/
 
 variable (v) in
+/-- The admissible exponents at `a`: the `n` such that `ϖ^(-n) b σ(x) ∈ M` for some `x ∈ M` of
+leading index `a`. On `A(M)`, `φ_M a` is their supremum. -/
+private def admissibleExponents [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K)
+    (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) (a : ℤ) : Set ℕ :=
+  {n | ∃ x ∈ M, leadingIndex v x = a ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M}
+
+private theorem mem_admissibleExponents [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
+    {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {a : ℤ} {n : ℕ} :
+    n ∈ admissibleExponents v m σ ϖ M a ↔
+      ∃ x ∈ M, leadingIndex v x = a ∧ (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M :=
+  Iff.rfl
+
+variable (v) in
 open Classical in
 /-- Viehmann's function `φ_M : ℤ → ℕ ∪ {-∞}` of an `O`-submodule `M ⊆ K^h` ([Vie06, §4]), with
 `⊥` standing for `-∞`: it is `⊥` off the set `A(M)` of leading indices of `M`, and at `a ∈ A(M)`
-it is the largest `n` such that `ϖ^(-n) b σ(x) ∈ M` for some `x ∈ M` of leading index `a`, where
-`b σ` is the superbasic Frobenius `TauCeti.ADLV.superbasicFrobenius m σ ϖ`. -/
+it is the supremum in `ℕ` of the `n` such that `ϖ^(-n) b σ(x) ∈ M` for some `x ∈ M` of leading
+index `a`, where `b σ` is the superbasic Frobenius `TauCeti.ADLV.superbasicFrobenius m σ ϖ`.
+
+When `M` is stable under `b σ` and `A(M)` is bounded below, this supremum is attained, so it is
+the largest such `n` (`TauCeti.ADLV.coe_le_frobeniusDivisibility_iff`). Otherwise the set of such
+`n` may be empty or unbounded, and `sSup` on `ℕ` then returns the junk value `0`. -/
 noncomputable def frobeniusDivisibility [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K)
     (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) (a : ℤ) : WithBot ℕ :=
   if a ∈ leadingIndices v (M : Set (Fin h → K)) then
-    ((sSup {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
-      (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M} : ℕ) : WithBot ℕ)
+    ((sSup (admissibleExponents v m σ ϖ M a) : ℕ) : WithBot ℕ)
   else ⊥
 
 variable [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
   {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {a : ℤ}
 
+/-- On `A(M)`, `φ_M a` is the supremum of the admissible exponents. -/
+private theorem frobeniusDivisibility_eq_sSup (ha : a ∈ leadingIndices v (M : Set (Fin h → K))) :
+    frobeniusDivisibility v m σ ϖ M a = ((sSup (admissibleExponents v m σ ϖ M a) : ℕ) :
+      WithBot ℕ) := by
+  simp [frobeniusDivisibility, ha]
+
 /-- On `A(M)`, `φ_M a` is the supremum of the `n` such that `ϖ^(-n) b σ(x) ∈ M` for some `x ∈ M`
 of leading index `a`. -/
 theorem frobeniusDivisibility_of_mem (ha : a ∈ leadingIndices v (M : Set (Fin h → K))) :
     frobeniusDivisibility v m σ ϖ M a = ((sSup {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
-      (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M} : ℕ) : WithBot ℕ) := by
-  simp [frobeniusDivisibility, ha]
+      (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M} : ℕ) : WithBot ℕ) :=
+  frobeniusDivisibility_eq_sSup ha
 
 /-- Off `A(M)`, `φ_M` is `⊥`. -/
 theorem frobeniusDivisibility_of_notMem (ha : a ∉ leadingIndices v (M : Set (Fin h → K))) :
@@ -127,7 +145,7 @@ theorem frobeniusDivisibility_of_notMem (ha : a ∉ leadingIndices v (M : Set (F
 theorem frobeniusDivisibility_eq_bot_iff :
     frobeniusDivisibility v m σ ϖ M a = ⊥ ↔ a ∉ leadingIndices v (M : Set (Fin h → K)) := by
   by_cases ha : a ∈ leadingIndices v (M : Set (Fin h → K))
-  · simp [frobeniusDivisibility_of_mem ha, ha]
+  · simp [frobeniusDivisibility_eq_sSup ha, ha]
   · simp [frobeniusDivisibility_of_notMem ha, ha]
 
 /-- If `ϖ^(-n) b σ(x) ∈ M` for `x` of leading index `a`, then `a + m - n h ∈ A(M)`. -/
@@ -140,28 +158,20 @@ private theorem add_sub_mul_mem_leadingIndices (hσ : ∀ c, v (σ c) = v c) (h�
     congr 1
     ring⟩
 
-/-- The `n` with `ϖ^(-n) b σ(x) ∈ M` for some `x ∈ M` of leading index `a` are bounded. -/
-private theorem bddAbove_setOf (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
-    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K)))) :
-    BddAbove {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
-      (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M} := by
-  obtain ⟨L, hL⟩ := hbdd
-  refine ⟨(a + m - L).toNat, fun n ⟨x, _, hx, hn⟩ => ?_⟩
-  have hmem := hL (add_sub_mul_mem_leadingIndices hσ hϖ hx hn)
-  have h1 : (1 : ℤ) ≤ h := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne h)
-  have : (n : ℤ) ≤ n * h := le_mul_of_one_le_right (by positivity) h1
-  omega
+/-- Every admissible exponent at `a` is at most the jump of `A(M)` at `a`. -/
+private theorem le_semiModuleJump_of_mem_admissibleExponents (hσ : ∀ c, v (σ c) = v c)
+    (hϖ : v ϖ = 1) (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K)))) {n : ℕ}
+    (hn : n ∈ admissibleExponents v m σ ϖ M a) :
+    n ≤ semiModuleJump m h (leadingIndices v (M : Set (Fin h → K))) a := by
+  obtain ⟨x, _, hxa, hx⟩ := hn
+  have hmem := add_sub_mul_mem_leadingIndices hσ hϖ hxa hx
+  exact (isGreatest_semiModuleJump (Nat.pos_of_ne_zero (NeZero.ne h)) hbdd ⟨n, hmem⟩).2 hmem
 
-omit [NeZero h] in
-/-- If `ϖ^(-k) z ∈ M` and `n ≤ k`, then `ϖ^(-n) z ∈ M`. -/
-private theorem inv_pow_smul_mem_of_le (hϖ : v ϖ = 1) {z : Fin h → K} {n k : ℕ}
-    (hz : (ϖ ^ k)⁻¹ • z ∈ M) (hnk : n ≤ k) : (ϖ ^ n)⁻¹ • z ∈ M := by
-  have hϖ0 : ϖ ≠ 0 := v.ne_top_iff.mp (hϖ ▸ WithTop.one_ne_top)
-  have : (ϖ ^ n)⁻¹ • z = ϖ ^ (k - n) • ((ϖ ^ k)⁻¹ • z) := by
-    rw [smul_smul, ← Nat.sub_add_cancel hnk, pow_add, Nat.add_sub_cancel]
-    field_simp
-  rw [this]
-  exact smul_mem_of_nonneg (by rw [v.map_pow, hϖ, nsmul_one]; exact_mod_cast Nat.zero_le _) hz
+/-- The admissible exponents at `a` are bounded above. -/
+private theorem bddAbove_admissibleExponents (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
+    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K)))) :
+    BddAbove (admissibleExponents v m σ ϖ M a) :=
+  ⟨_, fun _ hn => le_semiModuleJump_of_mem_admissibleExponents hσ hϖ hbdd hn⟩
 
 /-- `n ≤ φ_M a` exactly when some `x ∈ M` of leading index `a` has `ϖ^(-n) b σ(x) ∈ M`, for an
 `O`-submodule `M` stable under `b σ` with leading indices bounded below. -/
@@ -176,17 +186,18 @@ theorem coe_le_frobeniusDivisibility_iff (hσ : ∀ c, v (σ c) = v c) (hϖ : v 
       by_contra ha
       rw [frobeniusDivisibility_of_notMem ha] at hn
       exact WithBot.not_coe_le_bot _ hn
-    rw [frobeniusDivisibility_of_mem ha] at hn
+    rw [frobeniusDivisibility_eq_sSup ha] at hn
     norm_cast at hn
     -- The supremum is attained, and smaller `n` are admissible as well.
     obtain ⟨x, hxM, hxa⟩ := mem_leadingIndices.mp ha
-    obtain ⟨y, hyM, hya, hy⟩ := Nat.sSup_mem (s := {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
-      (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M}) ⟨0, x, hxM, hxa, by simpa using hΦ x hxM⟩
-      (bddAbove_setOf hσ hϖ hbdd)
-    exact ⟨y, hyM, hya, inv_pow_smul_mem_of_le hϖ hy hn⟩
+    obtain ⟨y, hyM, hya, hy⟩ := Nat.sSup_mem (s := admissibleExponents v m σ ϖ M a)
+      ⟨0, x, hxM, hxa, by simpa using hΦ x hxM⟩ (bddAbove_admissibleExponents hσ hϖ hbdd)
+    exact ⟨y, hyM, hya, AddValuation.inv_pow_smul_mem_of_le
+      (AddValuation.ne_zero_of_map_eq_one hϖ) (zero_le_one.trans_eq hϖ.symm) hy hn⟩
   · rintro ⟨x, hxM, hxa, hx⟩
-    rw [frobeniusDivisibility_of_mem (mem_leadingIndices.mpr ⟨x, hxM, hxa⟩)]
-    exact_mod_cast le_csSup (bddAbove_setOf hσ hϖ hbdd) ⟨x, hxM, hxa, hx⟩
+    rw [frobeniusDivisibility_eq_sSup (mem_leadingIndices.mpr ⟨x, hxM, hxa⟩)]
+    exact_mod_cast le_csSup (bddAbove_admissibleExponents hσ hϖ hbdd)
+      (mem_admissibleExponents.mpr ⟨x, hxM, hxa, hx⟩)
 
 /-- `φ_M` rises by at least one under adding `h` ([Vie06, §4]). -/
 theorem frobeniusDivisibility_add_h (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
@@ -195,12 +206,12 @@ theorem frobeniusDivisibility_add_h (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 
     frobeniusDivisibility v m σ ϖ M a + 1 ≤ frobeniusDivisibility v m σ ϖ M (a + h) := by
   by_cases ha : a ∈ leadingIndices v (M : Set (Fin h → K))
   · obtain ⟨p, hp⟩ : ∃ p : ℕ, frobeniusDivisibility v m σ ϖ M a = p :=
-      ⟨_, frobeniusDivisibility_of_mem ha⟩
+      ⟨_, frobeniusDivisibility_eq_sSup ha⟩
     obtain ⟨x, hxM, hxa, hx⟩ := (coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ).mp hp.ge
     rw [hp, ← Nat.cast_succ, coe_le_frobeniusDivisibility_iff hσ hϖ hbdd hΦ]
     -- `ϖ x` has leading index `a + h`, and `ϖ^(-(p+1)) b σ(ϖ x) = (σ(ϖ) / ϖ) ϖ^(-p) b σ(x)`.
-    have hϖ0 : ϖ ≠ 0 := v.ne_top_iff.mp (hϖ ▸ WithTop.one_ne_top)
-    refine ⟨ϖ • x, smul_mem_of_nonneg (by rw [hϖ]; exact zero_le_one) hxM, ?_, ?_⟩
+    have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
+    refine ⟨ϖ • x, AddValuation.smul_mem_of_nonneg (zero_le_one.trans_eq hϖ.symm) hxM, ?_, ?_⟩
     · rw [leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm), hxa, mul_one]
       norm_cast
     · have : (ϖ ^ (p + 1))⁻¹ • superbasicFrobenius m σ ϖ (ϖ • x) =
@@ -210,9 +221,8 @@ theorem frobeniusDivisibility_add_h (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 
         field_simp
         ring
       rw [this]
-      refine smul_mem_of_nonneg ?_ hx
-      rw [v.map_div, hσ, hϖ, ← WithTop.coe_one, ← WithTop.LinearOrderedAddCommGroup.coe_sub,
-        sub_self, WithTop.coe_zero]
+      refine AddValuation.smul_mem_of_nonneg ?_ hx
+      simp [v.map_div, hσ, hϖ]
   · rw [frobeniusDivisibility_of_notMem ha, WithBot.bot_add]
     exact bot_le
 
@@ -222,14 +232,11 @@ theorem frobeniusDivisibility_le_semiModuleJump (hσ : ∀ c, v (σ c) = v c) (h
     frobeniusDivisibility v m σ ϖ M a ≤
       semiModuleJump m h (leadingIndices v (M : Set (Fin h → K))) a := by
   by_cases ha : a ∈ leadingIndices v (M : Set (Fin h → K))
-  · rw [frobeniusDivisibility_of_mem ha]
+  · rw [frobeniusDivisibility_eq_sSup ha]
     norm_cast
-    rcases Set.eq_empty_or_nonempty {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
-      (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M} with hS | hS
+    rcases (admissibleExponents v m σ ϖ M a).eq_empty_or_nonempty with hS | hS
     · simp [hS]
-    refine csSup_le hS fun n ⟨x, _, hxa, hn⟩ => ?_
-    have hmem := add_sub_mul_mem_leadingIndices hσ hϖ hxa hn
-    exact (isGreatest_semiModuleJump (Nat.pos_of_ne_zero (NeZero.ne h)) hbdd ⟨n, hmem⟩).2 hmem
+    exact csSup_le hS fun _ hn => le_semiModuleJump_of_mem_admissibleExponents hσ hϖ hbdd hn
   · rw [frobeniusDivisibility_of_notMem ha]
     exact bot_le
 
@@ -242,10 +249,9 @@ theorem frobeniusDivisibility_eq_semiModuleJump (hσ : ∀ c, v (σ c) = v c)
     (ha : Set.Ici a ⊆ leadingIndices v (M : Set (Fin h → K))) :
     frobeniusDivisibility v m σ ϖ M a =
       semiModuleJump m h (leadingIndices v (M : Set (Fin h → K))) a := by
-  have hϖ0 : ϖ ≠ 0 := v.ne_top_iff.mp (hϖ ▸ WithTop.one_ne_top)
+  have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
   -- The admissible `n` are exactly those with `a + m - n h ∈ A(M)`.
-  have hS : {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
-      (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ M} =
+  have hS : admissibleExponents v m σ ϖ M a =
       {n : ℕ | a + m - (n : ℤ) * h ∈ leadingIndices v (M : Set (Fin h → K))} := by
     ext n
     refine ⟨fun ⟨x, _, hxa, hn⟩ => add_sub_mul_mem_leadingIndices hσ hϖ hxa hn, fun hn => ?_⟩
@@ -254,9 +260,8 @@ theorem frobeniusDivisibility_eq_semiModuleJump (hσ : ∀ c, v (σ c) = v c)
     obtain ⟨x, hx⟩ := superbasicFrobenius_surjective (m := m) hσs hϖ0 (ϖ ^ n • w)
     have hxa : leadingIndex v x = a := by
       have h1 := leadingIndex_superbasicFrobenius (m := m) hσ hϖ x
-      have h2 : v (ϖ ^ n) = ((n : ℤ) : WithTop ℤ) := by
-        rw [v.map_pow, hϖ, nsmul_one, WithTop.coe_natCast]
-      rw [hx, leadingIndex_smul h2, hw, ← WithTop.coe_add] at h1
+      rw [hx, leadingIndex_smul (AddValuation.map_pow_of_map_eq_one hϖ n), hw,
+        ← WithTop.coe_add] at h1
       induction hℓ : leadingIndex v x using WithTop.recTopCoe with
       | top =>
         rw [hℓ, WithTop.top_add] at h1
@@ -268,7 +273,7 @@ theorem frobeniusDivisibility_eq_semiModuleJump (hσ : ∀ c, v (σ c) = v c)
     refine ⟨x, mem_of_Ici_subset_leadingIndices hN ha hxa.ge, hxa, ?_⟩
     rw [hx, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ hϖ0), one_smul]
     exact hwM
-  rw [frobeniusDivisibility_of_mem (ha Set.self_mem_Ici), hS, semiModuleJump_def]
+  rw [frobeniusDivisibility_eq_sSup (ha Set.self_mem_Ici), hS, semiModuleJump_def]
 
 /-- **Central shift.** Multiplying the superbasic element `b` by `ϖ ^ k`, which replaces `m` by
 `m + k h`, raises `φ_M` by `k`. -/
@@ -276,16 +281,17 @@ theorem frobeniusDivisibility_add_mul_left (hσ : ∀ c, v (σ c) = v c) (hϖ : 
     (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
     (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) (k : ℕ) (a : ℤ) :
     frobeniusDivisibility v (m + k * h) σ ϖ M a = frobeniusDivisibility v m σ ϖ M a + k := by
-  have hϖ0 : ϖ ≠ 0 := v.ne_top_iff.mp (hϖ ▸ WithTop.one_ne_top)
+  have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
   by_cases ha : a ∈ leadingIndices v (M : Set (Fin h → K))
   · have hΦ' : ∀ x ∈ M, superbasicFrobenius (m + k * h) σ ϖ x ∈ M := fun x hx => by
       rw [superbasicFrobenius_add_mul]
-      exact smul_mem_of_nonneg (by rw [v.map_pow, hϖ, nsmul_one]; exact_mod_cast Nat.zero_le k)
-        (hΦ x hx)
+      refine AddValuation.smul_mem_of_nonneg ?_ (hΦ x hx)
+      rw [AddValuation.map_pow_of_map_eq_one hϖ]
+      exact_mod_cast k.zero_le
     obtain ⟨p, hp⟩ : ∃ p : ℕ, frobeniusDivisibility v m σ ϖ M a = p :=
-      ⟨_, frobeniusDivisibility_of_mem ha⟩
+      ⟨_, frobeniusDivisibility_eq_sSup ha⟩
     obtain ⟨q, hq⟩ : ∃ q : ℕ, frobeniusDivisibility v (m + k * h) σ ϖ M a = q :=
-      ⟨_, frobeniusDivisibility_of_mem ha⟩
+      ⟨_, frobeniusDivisibility_eq_sSup ha⟩
     rw [hp, hq, ← Nat.cast_add, Nat.cast_inj]
     refine le_antisymm ?_ ?_
     · -- A witness for `q > k` with `ϖ^k b` is a witness for `q - k` with `b`.
@@ -324,11 +330,8 @@ theorem frobeniusDivisibility_span_single (hσ : ∀ c, v (σ c) = v c) (hϖ : v
     exact ha
   -- Every vector of nonnegative leading index lies in `O^h`, so the admissible `n` are those
   -- with `a + m - n h ≥ 0`.
-  have hS : {n : ℕ | ∃ x ∈ Submodule.span (AddValuation.toValuation v).integer
-      (Set.range fun i : Fin h => Pi.single i (1 : K)), leadingIndex v x = a ∧
-      (ϖ ^ n)⁻¹ • superbasicFrobenius m σ ϖ x ∈ Submodule.span
-        (AddValuation.toValuation v).integer (Set.range fun i : Fin h => Pi.single i (1 : K))} =
-      {n : ℕ | (n : ℤ) * h ≤ a + m} := by
+  have hS : admissibleExponents v m σ ϖ (Submodule.span (AddValuation.toValuation v).integer
+      (Set.range fun i : Fin h => Pi.single i (1 : K))) a = {n : ℕ | (n : ℤ) * h ≤ a + m} := by
     ext n
     constructor
     · rintro ⟨x, -, hxa, hn⟩
@@ -342,7 +345,7 @@ theorem frobeniusDivisibility_span_single (hσ : ∀ c, v (σ c) = v c) (hϖ : v
         ← WithTop.coe_add, ← WithTop.coe_zero, WithTop.coe_le_coe]
       have hn' : (n : ℤ) * h ≤ a + m := hn
       linarith
-  rw [frobeniusDivisibility_of_mem ha', hS]
+  rw [frobeniusDivisibility_eq_sSup ha', hS]
   have hnn : 0 ≤ (a + m) / h := Int.ediv_nonneg (by positivity) hh.le
   congr 1
   refine IsGreatest.csSup_eq ⟨?_, fun n hn => ?_⟩

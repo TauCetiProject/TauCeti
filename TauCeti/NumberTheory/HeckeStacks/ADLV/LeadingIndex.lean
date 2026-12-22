@@ -410,11 +410,6 @@ theorem mem_leadingIndices {M : Set (Fin h → K)} {a : ℤ} :
     a ∈ leadingIndices v M ↔ ∃ x ∈ M, leadingIndex v x = a :=
   Iff.rfl
 
-/-- Elements of valuation `1` lie in the valuation ring. -/
-private theorem mem_integer_of_eq_one {ϖ : K} (hϖ : v ϖ = 1) :
-    ϖ ∈ (AddValuation.toValuation v).integer :=
-  (AddValuation.mem_integer_toValuation_iff v).mpr (by rw [hϖ]; exact zero_le_one)
-
 /-- Viehmann's set `A(M)` is a semi-module for every nonzero `O`-submodule `M ⊆ K^h` with leading
 indices bounded below and stable under the superbasic Frobenius `b σ` ([Vie06, §2]). -/
 theorem isSemiModule_leadingIndices [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
@@ -435,9 +430,8 @@ theorem isSemiModule_leadingIndices [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : 
     norm_cast
   add_h_mem := by
     rintro a ⟨x, hx, hxa⟩
-    refine ⟨_, M.smul_mem ⟨ϖ, mem_integer_of_eq_one hϖ⟩ hx, ?_⟩
-    rw [Subring.smul_def, leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm), hxa,
-      mul_one]
+    refine ⟨_, AddValuation.smul_mem_of_nonneg (zero_le_one.trans_eq hϖ.symm) hx, ?_⟩
+    rw [leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm), hxa, mul_one]
     norm_cast
 
 /-- The leading indices of the `O`-span of finitely many vectors are bounded below. -/
@@ -682,11 +676,10 @@ private theorem add_mul_mem_leadingIndices_span {ϖ : K} (hϖ : v ϖ = 1) {ι : 
     {u : ι → Fin h → K} {i : ι} {a : ℤ} (ha : leadingIndex v (u i) = a) (t : ℕ) :
     a + h * t ∈ leadingIndices v
       (Submodule.span (AddValuation.toValuation v).integer (Set.range u) : Set (Fin h → K)) := by
-  refine ⟨_, Submodule.smul_mem _ ⟨ϖ ^ t, pow_mem (mem_integer_of_eq_one hϖ) t⟩
+  have hc := AddValuation.map_pow_of_map_eq_one hϖ t
+  refine ⟨_, AddValuation.smul_mem_of_nonneg (by rw [hc]; exact_mod_cast t.zero_le)
     (Submodule.subset_span ⟨i, rfl⟩), ?_⟩
-  have hc : v (ϖ ^ t) = ((t : ℤ) : WithTop ℤ) := by
-    rw [v.map_pow, hϖ, nsmul_one, WithTop.coe_natCast]
-  rw [Subring.smul_def, leadingIndex_smul hc, ha]
+  rw [leadingIndex_smul hc, ha]
   norm_cast
 
 /-- For a basis `u` of a lattice `M` whose leading indices `a i` are pairwise distinct modulo
@@ -925,9 +918,7 @@ theorem mem_of_Ici_subset_leadingIndices
       obtain ⟨c', hc'⟩ := WithTop.ne_top_iff_exists.mp (leadingIndex_ne_top_iff.mpr h0)
       rw [← hc', WithTop.coe_lt_coe] at hlt
       exact ih _ c' hc'.symm (by omega) (by omega)
-    have hdy := M.smul_mem ⟨d, (AddValuation.mem_integer_toValuation_iff v).mpr hd⟩ hyM
-    rw [Subring.smul_def] at hdy
-    simpa using M.add_mem hsub hdy
+    simpa using M.add_mem hsub (AddValuation.smul_mem_of_nonneg hd hyM)
 
 /-- The standard lattice `O^h` consists of the vectors of nonnegative leading index. -/
 theorem mem_span_single_iff {x : Fin h → K} :
