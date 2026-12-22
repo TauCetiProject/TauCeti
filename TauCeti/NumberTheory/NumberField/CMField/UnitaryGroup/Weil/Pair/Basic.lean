@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
 /-!
@@ -41,6 +42,8 @@ idele with components `det g_∞` and `det g_f` (`TauCeti.adelicUnitaryGroup.det
 ## Main results
 
 * `TauCeti.WeilData.norm_pairCharacter`: the character of the pair has modulus one.
+* `TauCeti.WeilData.coe_pairCharacter_inv_mul_pow`: the character of `(a⁻¹ χ₁^{|n|}, b⁻¹ χ₁^{|n′|})`
+  is `(a(det h) b(det g)⁻¹)⁻¹ · χ(det(x ↦ h x g⁻¹))`.
 * `TauCeti.WeilData.pairWeilRep_apply`: `ω_{a,b}(g, h)` is `a(det h) · b(det g)⁻¹` times the
   Weil operator of `x ↦ h x g⁻¹`.
 * `TauCeti.WeilData.innerSL_pairWeilRep`: `ω_{a,b}` preserves the inner product.
@@ -113,6 +116,24 @@ theorem pairCharacter_mul (a' b' : normOneAutomorphicCharacters E) :
   ext p : 1
   simp only [pairCharacter_apply, Subgroup.coe_mul, _root_.mul_apply, mul_inv]
   exact mul_mul_mul_comm _ _ _ _
+
+variable {s s'} in
+/-- **The pair character twisted by a Hecke character.** For a Hecke character `χ` with restriction
+`χ₁` to the norm-one ideles, the character of `(a⁻¹ χ₁^{|n|}, b⁻¹ χ₁^{|n′|})` at `p = (g, h)` is
+`(a(det h) b(det g)⁻¹)⁻¹ · χ(det(x ↦ h x g⁻¹))`, since
+`det(x ↦ h x g⁻¹) = (det h)^{|n|} (det g)^{-|n′|}`. -/
+theorem coe_pairCharacter_inv_mul_pow (χ : HeckeCharacter E)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    (pairCharacter s s' (a⁻¹ * normOneAutomorphicRestriction χ ^ Fintype.card n)
+        (b⁻¹ * normOneAutomorphicRestriction χ ^ Fintype.card n') p : ℂ) =
+      (pairCharacter s s' a b p : ℂ)⁻¹ * (χ (adelicUnitaryGroup.det E (pairSigns s' s)
+        (adelicUnitaryGroup.onHom E s s' p) : IdeleGroup (𝓞 E) E) : ℂ) := by
+  simp only [pairCharacter_apply, adelicUnitaryGroup.det_onHom, Units.val_mul,
+    Units.val_inv_eq_inv_val, map_mul, map_inv, Subgroup.coe_mul, InvMemClass.coe_inv,
+    SubgroupClass.coe_pow, _root_.mul_apply, _root_.inv_apply, _root_.pow_apply,
+    normOneAutomorphicRestriction_apply, QuotientGroup.mk_mul, QuotientGroup.mk_pow,
+    QuotientGroup.mk_inv, map_pow, Units.val_pow_eq_pow_val]
+  ring
 
 /-- The character of the pair of the trivial characters is trivial. -/
 @[simp]

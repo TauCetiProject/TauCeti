@@ -282,13 +282,19 @@ theorem pairWeilRep_pairFlip (g : adelicUnitaryGroup E s) (h : adelicUnitaryGrou
         (h, adelicUnitaryGroup.negEquiv E s g) : ℂ) =
       (pairCharacter s s' a b (g, h) : ℂ) * (W.υ (adelicUnitaryGroup.det E (pairSigns s' s)
         (adelicUnitaryGroup.onHom E s s' (g, h))⁻¹ : IdeleGroup (𝓞 E) E) : ℂ) := by
-    simp only [pairCharacter_apply, map_inv, adelicUnitaryGroup.det_onHom,
-      adelicUnitaryGroup.det_negEquiv, Units.val_mul, Units.val_inv_eq_inv_val, map_mul,
-      Subgroup.coe_mul, InvMemClass.coe_inv, SubgroupClass.coe_pow, _root_.mul_apply,
-      _root_.inv_apply, _root_.pow_apply, normOneAutomorphicRestriction_apply, QuotientGroup.mk_mul,
-      QuotientGroup.mk_pow, QuotientGroup.mk_inv, map_pow, Units.val_pow_eq_pow_val]
-    field_simp
-    rw [← mul_pow, mul_one_div_cancel (Units.ne_zero _), one_pow]
+    -- `det(y ↦ g y h⁻¹) = (det k)⁻¹`, and the characters of `(h, g⁻)` invert those of `(g, h)`.
+    have h_det : adelicUnitaryGroup.det E (pairSigns (-s) s')
+        (adelicUnitaryGroup.onHom E s' (-s) (h, adelicUnitaryGroup.negEquiv E s g)) =
+          adelicUnitaryGroup.det E (pairSigns s' s) (adelicUnitaryGroup.onHom E s s' (g, h))⁻¹ := by
+      rw [map_inv, adelicUnitaryGroup.det_onHom, adelicUnitaryGroup.det_onHom,
+        adelicUnitaryGroup.det_negEquiv, mul_inv, ← inv_pow, ← inv_pow, inv_inv]
+      exact mul_comm _ _
+    have h_pc : (pairCharacter s' (-s) b a (h, adelicUnitaryGroup.negEquiv E s g) : ℂ)⁻¹ =
+        pairCharacter s s' a b (g, h) := by
+      simp only [pairCharacter_apply, adelicUnitaryGroup.det_negEquiv, Units.val_mul,
+        Units.val_inv_eq_inv_val, mul_inv, inv_inv]
+      exact mul_comm _ _
+    rw [coe_pairCharacter_inv_mul_pow, h_pc, h_det]
   rw [pairWeilRep_apply, pairWeilRep_apply, map_smulₛₗ, hω, smul_smul, RingHom.id_apply, h_char]
 
 end WeilData
