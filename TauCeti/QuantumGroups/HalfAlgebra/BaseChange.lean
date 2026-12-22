@@ -447,6 +447,14 @@ theorem halfMapRingHom_algebraMap (τ : R →+* S) (r : R) :
   let := τ.toAlgebra
   exact ((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)
 
+/-- For an `R`-algebra `S`, extension of coefficients along `algebraMap R S` is `halfMap`. -/
+theorem halfMapRingHom_algebraMap_eq_halfMap [Algebra R S] :
+    halfMapRingHom χ hχ (algebraMap R S) = (halfMap S χ hχ).toRingHom :=
+  half_ringHom_ext χ hχ
+    (fun r ↦ (halfMapRingHom_algebraMap χ hχ _ r).trans
+      (((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)).symm)
+    fun i ↦ (halfMapRingHom_generator χ hχ _ i).trans (halfMap_generator S χ hχ i).symm
+
 end RingHom
 
 end TauCeti

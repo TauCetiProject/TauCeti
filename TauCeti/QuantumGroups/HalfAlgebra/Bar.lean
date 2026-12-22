@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
+import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
 # The bar involution of Lusztig's half algebra
@@ -34,6 +35,7 @@ The bar map exchanges the two skew derivatives up to a twist. If `σᵢ` is the 
 * `TauCeti.halfBar_smul`, `TauCeti.halfBar_generator`, `TauCeti.halfBar_list_prod`: its values.
 * `TauCeti.halfBar_unique`: it is determined by its values on scalars and generators.
 * `TauCeti.halfBar_halfBar`: it is an involution if `τ` is.
+* `TauCeti.halfAugmentation_halfBar`: it acts by `τ` on constant terms.
 * `TauCeti.halfBar_mem_halfGradedPiece`, `TauCeti.halfBar_mem_halfGradedPiece_iff`: it preserves the
   multidegree.
 * `TauCeti.halfBar_quantumDividedPower`, `TauCeti.halfBar_quantumDividedPower_generator`: its values
@@ -100,6 +102,16 @@ theorem halfBar_unique {f : Half χ hχ →+* Half χ hχ}
     (hg : ∀ i, f (halfGenerator χ hχ i) = halfGenerator χ hχ i) : f = halfBar χ hχ τ hτ :=
   half_ringHom_ext χ hχ (fun r ↦ by rw [hf, halfBar_algebraMap])
     fun i ↦ by rw [hg, halfBar_generator]
+
+/-- The bar map acts by `τ` on constant terms. -/
+@[simp]
+theorem halfAugmentation_halfBar (x : Half χ hχ) :
+    halfAugmentation χ hχ (halfBar χ hχ τ hτ x) = τ (halfAugmentation χ hχ x) := by
+  induction x using half_induction with
+  | algebraMap r => simp
+  | generator i => simp
+  | add x y hx hy => simp [hx, hy]
+  | mul x y hx hy => simp [hx, hy]
 
 /-- The bar map is an involution if `τ` is. -/
 @[simp]
@@ -193,17 +205,15 @@ variable {K : Type*} [Field K] (χ : I → I → K) (hχ : ∀ i j, χ i j = χ 
 for the parameter `τ t`. -/
 theorem halfBar_quantumDividedPower (t : K) (x : Half χ hχ) (n : ℕ) :
     halfBar χ hχ τ hτ (quantumDividedPower t x n) =
-      quantumDividedPower (τ t) (halfBar χ hχ τ hτ x) n := by
-  rw [quantumDividedPower_def, quantumDividedPower_def, halfBar_smul, map_pow, map_inv₀,
-    RingHom.map_quantumFactorial]
+      quantumDividedPower (τ t) (halfBar χ hχ τ hτ x) n :=
+  RingHom.map_quantumDividedPower τ _ (halfBar_smul χ hχ τ hτ) t x n
 
 /-- The bar map fixes the quantum divided powers `θᵢ^(n)` for a parameter inverted by `τ`. -/
 @[simp]
 theorem halfBar_quantumDividedPower_generator {t : K} (ht : τ t = t⁻¹) (i : I) (n : ℕ) :
     halfBar χ hχ τ hτ (quantumDividedPower t (halfGenerator χ hχ i) n) =
       quantumDividedPower t (halfGenerator χ hχ i) n := by
-  rw [halfBar_quantumDividedPower, halfBar_generator, ht, quantumDividedPower_def,
-    quantumFactorial_inv, ← quantumDividedPower_def]
+  rw [halfBar_quantumDividedPower, halfBar_generator, ht, quantumDividedPower_inv]
 
 end Field
 
