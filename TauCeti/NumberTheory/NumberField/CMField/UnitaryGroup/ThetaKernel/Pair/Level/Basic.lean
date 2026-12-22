@@ -35,6 +35,9 @@ needed. Here `x ↦ [k′]⁻¹ x [k]` is the Kronecker matrix `[k′]⁻¹ ⊗ 
   `TauCeti.WeilData.pairWeilRep_ofFinite_right_modDatum` for one of the two groups alone.
 * `TauCeti.WeilData.modKernel_mul_ofFinite_left`, `TauCeti.WeilData.modKernel_mul_ofFinite_right`:
   right translation by `K₀` in either variable.
+* `TauCeti.WeilData.modKernel_mul_ofFinite_left_of_mem_principalUnitaryLevel`,
+  `TauCeti.WeilData.modKernel_mul_ofFinite_right_of_mem_principalUnitaryLevel`: invariance under
+  the elements of the principal level `K(𝔪)` on whose determinant the character is trivial.
 
 ## Attribution
 
@@ -46,7 +49,9 @@ Apache 2.0, Copyright 2026 Anthropic, PBC). `pairWeilRep_ofFinite_left_modDatum`
 and `New.Exchange.pairWeil_modDatum_single_mul_left` in
 `src/New/Determinant/Exchange/OneSquare.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0) from
-point masses to all functions of residues.
+point masses to all functions of residues. The invariance under the principal level is adapted from
+`New.Rows.modKernel_mul_of_reductionGL_eq_one` in `src/Lib/Weil/DualPair/HolomorphicData.lean` of
+the same repository and commit, which descends from grh-lean.
 -/
 
 public noncomputable section
@@ -242,6 +247,36 @@ theorem modKernel_mul_ofFinite_right {k : finiteAdelicUnitaryGroup E n'}
           Matrix n' n' _) ⊗ₖ (1 : Matrix n n _) *ᵥ r)) P p := by
   rw [modKernel_mul, W.pairWeilRep_ofFinite_right_modDatum a b h₄ h₇ h𝔪 hk, pairTheta_smul,
     ← modKernel_apply, modKernel_smul_left]
+
+/-- **Invariance under the principal level in the first variable**: if `k ∈ K(𝔪)` and
+`b(det k) = 1`, then `θ^{a,b}[Ψ, P](p · ((1, k), 1)) = θ^{a,b}[Ψ, P](p)`. -/
+theorem modKernel_mul_ofFinite_left_of_mem_principalUnitaryLevel
+    {k : finiteAdelicUnitaryGroup E n} (hk : k ∈ principalUnitaryLevel E n 𝔪.finitePart)
+    (hb : b.val (det E s (ofFinite E s k)) = 1)
+    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (p * (ofFinite E s k, 1)) =
+      W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
+  have hk₀ := principalUnitaryLevel_le_integralAdelicUnitaryGroup E n _ hk
+  rw [W.modKernel_mul_ofFinite_left a b h₄ h₇ h𝔪 θ hk₀,
+    integralAdelicUnitaryReduction_eq_one_iff.2 hk, hb]
+  simp
+
+/-- **Invariance under the principal level in the second variable**: if `k ∈ K(𝔪)` and
+`a(det k) = 1`, then `θ^{a,b}[Ψ, P](p · (1, (1, k))) = θ^{a,b}[Ψ, P](p)`. -/
+theorem modKernel_mul_ofFinite_right_of_mem_principalUnitaryLevel
+    {k : finiteAdelicUnitaryGroup E n'} (hk : k ∈ principalUnitaryLevel E n' 𝔪.finitePart)
+    (ha : a.val (det E s' (ofFinite E s' k)) = 1)
+    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (p * (1, ofFinite E s' k)) =
+      W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
+  have hk₀ := principalUnitaryLevel_le_integralAdelicUnitaryGroup E n' _ hk
+  rw [W.modKernel_mul_ofFinite_right a b h₄ h₇ h𝔪 θ hk₀,
+    integralAdelicUnitaryReduction_eq_one_iff.2 hk, ha]
+  simp
 
 end WeilData
 
