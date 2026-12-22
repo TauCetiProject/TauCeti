@@ -87,6 +87,8 @@ elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `�
   `TauCeti.HermitianPlace.mem_floorUnipotent_iff_exists_eq_floorHeisenbergParam`,
   `TauCeti.HermitianPlace.mul_floorHeisenbergParam`: algebraic, injectivity, continuity,
   measurable-embedding, membership, and `H_{a+1}`-conjugation API at a place `P`.
+* `TauCeti.HermitianPlace.floorSectionPoint_floorHeisenbergParam`: the coordinates of the point
+  `c n⁻¹ e*_a` for `n = ν_a(v, β)`.
 * `TauCeti.HermitianPlace.floorHeisenbergMeasure_def`,
   `TauCeti.HermitianPlace.sFinite_floorHeisenbergMeasure`,
   `TauCeti.HermitianPlace.sigmaFinite_floorHeisenbergMeasure`,
@@ -152,6 +154,11 @@ The statements and proofs are adapted from [ShortProof], files
 `New.Floors.ascConv_heisenbergMeasure_invariant`), generalized to an arbitrary Hermitian middle
 block `T` on `SplitIndex ϱ μ` (with `μ = κ ⊕ Unit` for `floorUnipotent` and `floorFixingSubgroup`,
 and without `IsUnit T` for ascending-convolution support and translation invariance).
+`TauCeti.HermitianPlace.floorSectionPoint_floorHeisenbergParam` makes
+`New.Floors.exists_sectionPoint_heisenbergElem_eq` explicit, in
+`src/New/Spanning/Frames/QuadricVolumes.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0), which
+descends from grh-lean.
 
 ## References
 
@@ -256,6 +263,21 @@ theorem floorHeisenbergParam_inv (hT : T.IsHermitian) (a : Fin ϱ)
       Function.extend Subtype.val (-p.1) (0 : SplitIndex ϱ μ → A) := by
     rw [← Function.extend_neg, neg_zero]
   exact floorHeisenbergElement_congr hT P.τ_add_star a _ _ _ _ hneg rfl
+
+/-- For the Heisenberg element `n = ν_a(v, β)`, the point `c n⁻¹ e*_a` is
+`c (e*_a - v - (β + star (τ h(v, v))) e_a)`. -/
+theorem floorSectionPoint_floorHeisenbergParam (hT : T.IsHermitian) (a : Fin ϱ) (c : A)
+    (p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
+    floorSectionPoint a c (P.floorHeisenbergParam hT a p) =
+      c • (Pi.single (.inr (.inr a)) 1 - Function.extend Subtype.val p.1 0 -
+        ((p.2 : A) + star (P.τ * (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
+          splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0))) • Pi.single (.inl a) 1) := by
+  rw [floorSectionPoint_def, floorHeisenbergParam_def, floorHeisenbergElement_inv,
+    floorHeisenbergElement_mulVec_single_eStar]
+  simp only [Pi.neg_apply, extend_floor_apply_e, neg_zero, star_zero, sub_zero, star_neg,
+    neg_dotProduct, mulVec_neg, dotProduct_neg, neg_neg]
+  congr 1
+  module
 
 /-- The floor Heisenberg parametrization `TauCeti.HermitianPlace.floorHeisenbergParam` is
 injective. -/

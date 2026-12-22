@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
+public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Descent
 

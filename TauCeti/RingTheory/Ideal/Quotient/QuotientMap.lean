@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.TensorProduct.Basic
 
 import TauCeti.RingTheory.AdicCompletion.Surjective
 
@@ -29,7 +31,14 @@ transports bijectivity of `Ideal.quotientMap` along an equality of target ideals
 
 Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
 `Ideal.map_comap_of_surjective`: if `f` is surjective modulo `J S` for an ideal `J` of `R`, then
-every ideal of `S` containing `J S` is extended from its contraction.
+every ideal of `S` containing `J S` is extended from its contraction. As a consequence, for an
+algebra `A → B` that is surjective modulo `I B`, at a prime `Q` of `B` containing `I B`, lying over
+`p`, the maximal ideal of `A_p` generates that of `B_Q`
+(`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`).
+
+Separately, surjectivity modulo an ideal survives base change: if `R ⧸ J → R' ⧸ J R'` is
+surjective, then so is `A ⧸ J A → (A ⊗[R] R') ⧸ J (A ⊗[R] R')` for every `R`-algebra `A`
+(`Ideal.quotientMap_tensorProduct_surjective`).
 
 ## Provenance
 
@@ -113,5 +122,72 @@ theorem quotientMap_pow_bijective (f : R →+* S) {I : Ideal R} {ξ : R} (hI : I
     intro q
     obtain ⟨x, hx⟩ := hn q
     exact ⟨Ideal.Quotient.mk _ x, by rwa [Ideal.quotientMap_mk]⟩
+
+/-- If `A ⧸ I → B ⧸ IB` is surjective, then at a prime `Q` of `B` containing `IB`, lying over
+`p`, the maximal ideal of `A_p` generates the maximal ideal of `B_Q`. -/
+theorem map_maximalIdeal_localization_eq_of_quotientMap_surjective {A B : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] {I : Ideal A}
+    (hI : Function.Surjective
+      (quotientMap (I.map (algebraMap A B)) (algebraMap A B) le_comap_map))
+    (p : Ideal A) [p.IsPrime] (Q : Ideal B) [Q.IsPrime] [Q.LiesOver p]
+    [Algebra (Localization.AtPrime p) (Localization.AtPrime Q)]
+    [IsScalarTower A (Localization.AtPrime p) (Localization.AtPrime Q)]
+    (hQ : I.map (algebraMap A B) ≤ Q) :
+    (IsLocalRing.maximalIdeal (Localization.AtPrime p)).map
+        (algebraMap (Localization.AtPrime p) (Localization.AtPrime Q)) =
+      IsLocalRing.maximalIdeal (Localization.AtPrime Q) := by
+  rw [← Localization.AtPrime.map_eq_maximalIdeal, ← Localization.AtPrime.map_eq_maximalIdeal,
+    map_map, ← IsScalarTower.algebraMap_eq, IsScalarTower.algebraMap_eq A B, ← map_map,
+    over_def Q p, under_def, map_comap_of_quotientMap_surjective hI hQ]
+
+section BaseChange
+
+open TensorProduct
+
+variable {R R' A : Type*} [CommRing R] [CommRing R'] [CommRing A] [Algebra R R'] [Algebra R A]
+
+/-- If `R ⧸ J → R' ⧸ J R'` is surjective, then so is its base change
+`A ⧸ J A → (A ⊗[R] R') ⧸ J (A ⊗[R] R')`, for every `R`-algebra `A`. -/
+theorem quotientMap_tensorProduct_surjective {J : Ideal R}
+    (hJ : Function.Surjective
+      (quotientMap (J.map (algebraMap R R')) (algebraMap R R') le_comap_map)) :
+    Function.Surjective (quotientMap ((J.map (algebraMap R A)).map
+      (algebraMap A (A ⊗[R] R'))) (algebraMap A (A ⊗[R] R')) le_comap_map) := by
+  have hmap : (J.map (algebraMap R A)).map (algebraMap A (A ⊗[R] R')) =
+      (J.map (algebraMap R R')).map
+        (Algebra.TensorProduct.includeRight (R := R) (A := A)).toRingHom := by
+    rw [map_map, map_map, ← IsScalarTower.algebraMap_eq]
+    congr 1
+    ext r
+    simp [Algebra.TensorProduct.algebraMap_apply]
+  -- Every element of `A ⊗[R] R'` lies in the image of `A` modulo `J (A ⊗[R] R')`.
+  suffices H : ∀ x : A ⊗[R] R', ∃ a : A, algebraMap A (A ⊗[R] R') a - x ∈
+      (J.map (algebraMap R A)).map (algebraMap A (A ⊗[R] R')) by
+    intro x
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective x
+    obtain ⟨a, ha⟩ := H x
+    exact ⟨Quotient.mk _ a, by rw [quotientMap_mk, Quotient.eq]; exact ha⟩
+  intro x
+  induction x using TensorProduct.inductionOn with
+  | tmul a r' =>
+    obtain ⟨y, hy⟩ := hJ (Quotient.mk _ r')
+    obtain ⟨r, rfl⟩ := Quotient.mk_surjective y
+    rw [quotientMap_mk, Quotient.eq] at hy
+    refine ⟨r • a, ?_⟩
+    -- `r • a ⊗ 1 - a ⊗ r' = (a ⊗ 1) (1 ⊗ (r - r'))`, and `r - r' ∈ J R'`.
+    have h : algebraMap A (A ⊗[R] R') (r • a) - a ⊗ₜ r' =
+        (a ⊗ₜ 1) * Algebra.TensorProduct.includeRight (algebraMap R R' r - r') := by
+      simp [mul_sub, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_eq_smul_one r,
+        tmul_sub, tmul_smul, smul_tmul']
+    rw [h, hmap]
+    exact mul_mem_left _ _ (mem_map_of_mem _ hy)
+  | add x y hx hy =>
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, hb⟩ := hy
+    refine ⟨a + b, ?_⟩
+    rw [map_add, add_sub_add_comm]
+    exact add_mem ha hb
+
+end BaseChange
 
 end Ideal

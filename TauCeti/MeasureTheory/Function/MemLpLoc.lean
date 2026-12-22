@@ -350,6 +350,25 @@ theorem memLpLoc_one_iff_locallyIntegrableOn [LocallyCompactSpace X]
   ⟨fun hf => hf.locallyIntegrableOn le_rfl hU,
     fun hf _K hK hc => memLp_one_iff_integrable.2 (hf.integrableOn_compact_subset hK hc)⟩
 
+/-- On a locally closed set, a strongly measurable function is locally `Lⁿ`, for a natural number
+`n`, exactly when the `n`-th power of its norm is locally integrable. -/
+theorem memLpLoc_natCast_iff_locallyIntegrableOn_norm_pow [LocallyCompactSpace X]
+    [IsFiniteMeasureOnCompacts μ] (hU : IsLocallyClosed U)
+    (hf : AEStronglyMeasurable f (μ.restrict U)) (n : ℕ) :
+    MemLpLoc n U f μ ↔ LocallyIntegrableOn (fun x ↦ ‖f x‖ ^ n) U μ := by
+  rw [memLpLoc_iff, locallyIntegrableOn_iff hU]
+  refine forall₃_congr fun K hK hc ↦ ?_
+  have hfK : AEStronglyMeasurable f (μ.restrict K) :=
+    hf.mono_measure (Measure.restrict_mono hK le_rfl)
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [Nat.cast_zero, pow_zero]
+    exact iff_of_true (memLp_zero_iff.2
+      ⟨hfK, (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hc.measure_lt_top)⟩)
+      (integrableOn_const hc.measure_lt_top.ne)
+  · rw [← integrable_norm_rpow_iff hfK (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n),
+      IntegrableOn]
+    simp only [ENNReal.toReal_natCast, Real.rpow_natCast]
+
 variable [NormedSpace ℝ F] [NormedSpace ℝ G]
 
 /-- Real scalar multiplication preserves local `Lᵖ` membership. -/
