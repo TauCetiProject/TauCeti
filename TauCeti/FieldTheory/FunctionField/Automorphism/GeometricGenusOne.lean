@@ -42,9 +42,11 @@ If moreover `F / k` has genus `g ≥ 2`, then `F` has finitely many `k`-automorp
 case `g(F' / K) = 1` of Rosenlicht's theorem that a function field of genus at least two has
 finitely many automorphisms when `F' / K` has positive genus. The genus drop from `g` to `1` forces
 a place of `F` lying under a nonsmooth point of the regular model of `F`
-(`TauCeti.AlgebraicGeometry.twoChartModel.exists_place_notMem_smoothLocus_of_genus_lt`). The
-automorphisms permute the finitely many nonsmooth points, so that place has a finite orbit
-(`TauCeti.AlgebraicGeometry.twoChartModel.finite_orbit_of_notMem_smoothLocus`). The regular model
+(`TauCeti.AlgebraicGeometry.twoChartModel.exists_place_notMem_smoothLocus_of_genus_lt`). Every
+place under a nonsmooth point has a finite orbit under the automorphisms
+(`TauCeti.AlgebraicGeometry.twoChartModel.finite_orbit_of_notMem_smoothLocus`): if `F / k` is
+separably generated the nonsmooth points are finitely many and the automorphisms permute them,
+and otherwise Rosenlicht's criterion already makes the automorphism group finite. The regular model
 is a scheme over `k`, so the argument first replaces `F` and `K` by copies in the universe of `k`;
 the theorem itself places `k`, `K`, `F` and `F'` in arbitrary universes.
 
@@ -131,12 +133,11 @@ private theorem finite_algEquiv_of_genus_constantCompositum_eq_one_of_univ {k F 
   have : Small.{u} K := Algebra.IsAlgebraic.small k K
   let e := Shrink.algEquiv k K
   have : Algebra.IsAlgebraic k (Shrink.{u} K) := e.symm.isAlgebraic
-  let : Algebra (Shrink.{u} K) F' := ((algebraMap K F').comp e.toRingHom).toAlgebra
-  have : IsScalarTower k (Shrink.{u} K) F' := .of_algebraMap_eq fun c ↦ by
-    simp [RingHom.algebraMap_toAlgebra, e, IsScalarTower.algebraMap_apply k K F']
-  have hrange : Set.range (algebraMap (Shrink.{u} K) F') = Set.range (algebraMap K F') := by
-    ext z
-    simp [RingHom.algebraMap_toAlgebra, e.surjective.exists]
+  let f : Shrink.{u} K →ₐ[k] F' := (IsScalarTower.toAlgHom k K F').comp e.toAlgHom
+  let : Algebra (Shrink.{u} K) F' := f.toRingHom.toAlgebra
+  have : IsScalarTower k (Shrink.{u} K) F' := IsScalarTower.of_algHom f
+  have hrange : Set.range (algebraMap (Shrink.{u} K) F') = Set.range (algebraMap K F') :=
+    e.surjective.range_comp (algebraMap K F')
   have hK₀ : genus (Shrink.{u} K) F' = 1 := by
     rw [← hK]
     exact (genus_eq_of_ringEquiv e.toRingEquiv (RingEquiv.refl F') fun _ ↦ (rfl)).symm
@@ -172,12 +173,11 @@ theorem finite_algEquiv_of_two_le_genus_of_genus_constantCompositum_eq_one {k : 
     have : Small.{u} k⟮x⟯ := small_of_surjective (RatFunc.algEquivOfTranscendental x hx).surjective
     exact Module.Finite.small k⟮x⟯ F
   let e := Shrink.algEquiv k F
-  let : Algebra (Shrink.{u} F) F' := ((algebraMap F F').comp e.toRingHom).toAlgebra
-  have : IsScalarTower k (Shrink.{u} F) F' := .of_algebraMap_eq fun c ↦ by
-    simp [RingHom.algebraMap_toAlgebra, e, IsScalarTower.algebraMap_apply k F F']
-  have hrange : (algebraMap (Shrink.{u} F) F').range = (algebraMap F F').range := by
-    ext z
-    simp [RingHom.algebraMap_toAlgebra, e.surjective.exists]
+  let f : Shrink.{u} F →ₐ[k] F' := (IsScalarTower.toAlgHom k F F').comp e.toAlgHom
+  let : Algebra (Shrink.{u} F) F' := f.toRingHom.toAlgebra
+  have : IsScalarTower k (Shrink.{u} F) F' := IsScalarTower.of_algHom f
+  have hrange : (algebraMap (Shrink.{u} F) F').range = (algebraMap F F').range :=
+    SetLike.coe_injective (e.surjective.range_comp (algebraMap F F'))
   have : Algebra.EssFiniteType k (Shrink.{u} F) :=
     (Algebra.EssFiniteType.iff_of_algEquiv e).2 hF.essFiniteType
   have hF₀ : IsFunctionField k (Shrink.{u} F) := by
