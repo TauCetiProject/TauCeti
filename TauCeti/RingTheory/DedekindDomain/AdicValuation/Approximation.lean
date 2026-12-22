@@ -21,8 +21,6 @@ remainder theorem for pairwise distinct primes (`IsDedekindDomain.exists_forall_
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.exists_valued_sub_algebraMap_le`: an element of `K_v` is
-  approximated by an element of `K` to any integer precision.
 * `IsDedekindDomain.HeightOneSpectrum.exists_forall_valued_sub_le`: finitely many local integers
   are simultaneously approximated by one element of `R`.
 * `IsDedekindDomain.HeightOneSpectrum.denseRange_algebraMap_pi`: the diagonal image of `R` is
@@ -44,39 +42,6 @@ open WithZero
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K]
-
-/-- **`K` is dense in `K_v`, with precision.** Every element of the completion of `K` at `v` is
-approximated by an element of `K` to any prescribed integer precision `N`, which may be negative. -/
-theorem exists_valued_sub_algebraMap_le (v : HeightOneSpectrum R) (x : v.adicCompletion K) (N : ℤ) :
-    ∃ c : K, Valued.v (x - algebraMap K (v.adicCompletion K) c) ≤ exp (-N) := by
-  -- Multiply `x` by an element `a` of `K` of valuation `exp (-k)` to make it integral.
-  let k : ℤ := log (Valued.v x)
-  obtain ⟨a, ha⟩ := v.valuation_surjective K (exp (-k))
-  have hva : Valued.v (algebraMap K (v.adicCompletion K) a) = exp (-k) := by
-    rw [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation']
-    exact ha
-  have ha0 : algebraMap K (v.adicCompletion K) a ≠ 0 :=
-    (Valuation.ne_zero_iff _).mp (hva ▸ exp_ne_zero)
-  have hxa : Valued.v (x * algebraMap K (v.adicCompletion K) a) ≤ 1 := by
-    rw [map_mul, hva]
-    by_cases hx : Valued.v x = 0
-    · simp [hx]
-    · rw [← exp_log hx, ← exp_add, add_neg_cancel, exp_zero]
-  -- An element `r` of `R` approximates the product, and `r / a` approximates `x`.
-  obtain ⟨r, hr⟩ := v.exists_valued_sub_le (K := K)
-    ⟨x * algebraMap K (v.adicCompletion K) a, (mem_adicCompletionIntegers R K v).mpr hxa⟩
-    (N + k).toNat
-  refine ⟨algebraMap R K r / a, ?_⟩
-  have h : x - algebraMap K (v.adicCompletion K) (algebraMap R K r / a) =
-      (x * algebraMap K (v.adicCompletion K) a - algebraMap R (v.adicCompletion K) r) /
-        algebraMap K (v.adicCompletion K) a := by
-    rw [map_div₀, ← IsScalarTower.algebraMap_apply R K (v.adicCompletion K), sub_div,
-      mul_div_cancel_right₀ _ ha0]
-  rw [h, map_div₀, hva, div_eq_mul_inv, ← exp_neg]
-  refine (mul_le_mul_left hr _).trans ?_
-  rw [← exp_add, exp_le_exp]
-  have := Int.self_le_toNat (N + k)
-  omega
 
 /-- **Simultaneous approximation by elements of `R`.** Finitely many elements of the rings of
 integers `𝒪_v` of the completions of `K` are approximated by a single element of `R`, to any
