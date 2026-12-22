@@ -543,21 +543,15 @@ theorem inv_frame_snd_mul_map_mul_frame_snd_mem_iff {s' : ι → ℤˣ}
         finiteAdelicUnitaryGroup E ι ↔
       star (z : Matrix ι ι E) * V.gram * z = V'.gram := by
   have h_inj := FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)
-  -- With `u = x_f⁻¹ z x'_f`, `u* u = x'_f* (z* J z) x'_f`, since `(x_f⁻¹)* x_f⁻¹ = J`.
-  have h_gram : star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
-      V.gram.map (algebraMap E 𝔸ᶠ[E]) := by
-    rw [V.star_inv_frame_snd, Units.mul_inv_cancel_right]
-  have h_map : (star (z : Matrix ι ι E) * V.gram * z).map (algebraMap E 𝔸ᶠ[E]) =
-      star ((z : Matrix ι ι E).map (algebraMap E 𝔸ᶠ[E])) * V.gram.map (algebraMap E 𝔸ᶠ[E]) *
-        (z : Matrix ι ι E).map (algebraMap E 𝔸ᶠ[E]) :=
-    (conjTranspose_map_mul_mul (f := algebraMap E 𝔸ᶠ[E]) (fun a ↦ algebraMap_star_comm a)
-      _ _ _).symm
+  -- With `u = x_f⁻¹ z x'_f`, `u* u = x'_f* (z* J z) x'_f`.
   have h_star : star ((V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * V'.frame.2 :
       GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *
         (V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * V'.frame.2 : GL ι 𝔸ᶠ[E]) =
       star (V'.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *
         (star (z : Matrix ι ι E) * V.gram * z).map (algebraMap E 𝔸ᶠ[E]) * V'.frame.2 := by
-    rw [h_map, ← h_gram]
+    have h := V.conjTranspose_inv_mul_mul_of_star_mul V.star_mul_gram_mul_snd (z : Matrix ι ι E) z
+    rw [Matrix.mul_one, ← star_eq_conjTranspose, ← Matrix.coe_units_inv] at h
+    rw [star_eq_conjTranspose (z : Matrix ι ι E), ← h]
     simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, star_mul, mul_assoc]
   rw [finiteAdelicUnitaryGroup, ← unitaryGroupOf_one, mem_unitaryGroupOf_iff, Matrix.mul_one,
     h_star]
