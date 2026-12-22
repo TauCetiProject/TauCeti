@@ -137,6 +137,39 @@ theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDom
     (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
   rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
 
+/-- A product of linear factors `X + C x` over a multiset `m` splits and has degree at most
+the cardinality of `m`. -/
+private theorem splits_prod_X_add_C_and_natDegree_le {R : Type*} [CommSemiring R]
+    (m : Multiset R) : ((m.map fun x ↦ X + C x).prod).Splits ∧
+      ((m.map fun x ↦ X + C x).prod).natDegree ≤ m.card := by
+  refine ⟨Splits.multisetProd fun f hf ↦ ?_, (natDegree_multiset_prod_le _).trans ?_⟩
+  · obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+    exact Splits.X_add_C x
+  · refine (Multiset.sum_le_card_nsmul _ 1 fun n hn ↦ ?_).trans (by simp)
+    obtain ⟨f, hf, rfl⟩ := Multiset.mem_map.mp hn
+    obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+    rw [natDegree_add_C]
+    exact natDegree_X_le
+
+/-- A split polynomial over a commutative semiring is a constant times a product of at most
+`P.natDegree` linear factors `X + C x`. -/
+private theorem Splits.exists_eq_C_mul_prod_X_add_C {R : Type*} [CommSemiring R] {P : R[X]}
+    (hP : P.Splits) : ∃ (c : R) (m : Multiset R),
+      m.card ≤ P.natDegree ∧ P = C c * (m.map fun x ↦ X + C x).prod := by
+  rcases eq_or_ne P 0 with rfl | hP0
+  · exact ⟨0, 0, by simp, by simp⟩
+  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne P 0 hP0)
+  obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hP
+  have hmon : (m.map fun x ↦ X + C x).prod.Monic :=
+    monic_multiset_prod_of_monic _ _ fun x _ ↦ monic_X_add_C x
+  refine ⟨_, m, ?_, hm⟩
+  have hc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hP0
+  conv_rhs => rw [hm, mul_comm, hmon.natDegree_mul' (by simpa using hc), natDegree_C, add_zero,
+    natDegree_multiset_prod_of_monic _ fun f hf ↦ by
+      obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+      exact monic_X_add_C x]
+  simp
+
 /-- **Distributing a split polynomial among degree bounds.** Over a commutative semiring, a split
 polynomial of degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split polynomials
 `p_i` of degrees at most `d_i`. This is the order-free analogue, for split polynomials, of
@@ -150,39 +183,15 @@ theorem Splits.exists_splits_natDegree_le_and_prod_eq {R ι : Type*} [CommSemiri
   -- goes with the remaining ones. The distribution of the linear factors follows that of the
   -- roots in the proof of `Polynomial.exists_natDegree_le_and_prod_eq_iff` and its private helper
   -- `exists_mul_eq`.
-  have hlin (m : Multiset R) : ((m.map fun x ↦ X + C x).prod).Splits ∧
-      ((m.map fun x ↦ X + C x).prod).natDegree ≤ m.card := by
-    refine ⟨Splits.multisetProd fun f hf ↦ ?_, (natDegree_multiset_prod_le _).trans ?_⟩
-    · obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
-      exact Splits.X_add_C x
-    · refine (Multiset.sum_le_card_nsmul _ 1 fun n hn ↦ ?_).trans (by simp)
-      obtain ⟨f, hf, rfl⟩ := Multiset.mem_map.mp hn
-      obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
-      rw [natDegree_add_C]
-      exact natDegree_X_le
-  -- `P` is `C c` times a product of at most `Σ_{i ∈ s} d_i` linear factors `X + C x`.
-  obtain ⟨c, m, hm, rfl⟩ : ∃ (c : R) (m : Multiset R),
-      m.card ≤ ∑ i ∈ s, d i ∧ P = C c * (m.map fun x ↦ X + C x).prod := by
-    rcases eq_or_ne P 0 with rfl | hP0
-    · exact ⟨0, 0, by simp, by simp⟩
-    have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne P 0 hP0)
-    obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hP
-    have hmon : (m.map fun x ↦ X + C x).prod.Monic :=
-      monic_multiset_prod_of_monic _ _ fun x _ ↦ monic_X_add_C x
-    refine ⟨_, m, ?_, hm⟩
-    have hc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hP0
-    rw [hm, mul_comm, hmon.natDegree_mul' (by simpa using hc), natDegree_C, add_zero,
-      natDegree_multiset_prod_of_monic _ fun f hf ↦ by
-        obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
-        exact monic_X_add_C x] at hdeg
-    simpa using hdeg
+  obtain ⟨c, m, hm, rfl⟩ := hP.exists_eq_C_mul_prod_X_add_C
+  replace hm := hm.trans hdeg
   clear hP hdeg
   induction hs using Finset.Nonempty.cons_induction generalizing m with
   | singleton a =>
     refine ⟨fun _ ↦ C c * (m.map fun x ↦ X + C x).prod, fun i hi ↦ ?_, by simp⟩
     obtain rfl := Finset.mem_singleton.mp hi
-    exact ⟨(hlin m).1.C_mul c,
-      (natDegree_C_mul_le _ _).trans ((hlin m).2.trans (by simpa using hm))⟩
+    have hlin := splits_prod_X_add_C_and_natDegree_le m
+    exact ⟨hlin.1.C_mul c, (natDegree_C_mul_le _ _).trans (hlin.2.trans (by simpa using hm))⟩
   | cons a s ha _ ih =>
     rw [Finset.sum_cons] at hm
     -- The factor at `a` takes a sub-multiset `t` of `min (d a) #m` linear factors.
@@ -194,7 +203,8 @@ theorem Splits.exists_splits_natDegree_le_and_prod_eq {R ι : Type*} [CommSemiri
     refine ⟨Function.update p a (t.map fun x ↦ X + C x).prod, fun i hi ↦ ?_, ?_⟩
     · rcases Finset.mem_cons.mp hi with rfl | hi
       · rw [Function.update_self]
-        exact ⟨(hlin t).1, (hlin t).2.trans (by omega)⟩
+        have hlin := splits_prod_X_add_C_and_natDegree_le t
+        exact ⟨hlin.1, hlin.2.trans (by omega)⟩
       · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi ha)]
         exact hp i hi
     · rw [Finset.prod_cons, Function.update_self, Finset.prod_update_of_notMem ha, hprod]
