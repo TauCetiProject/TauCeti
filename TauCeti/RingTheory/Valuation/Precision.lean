@@ -15,13 +15,15 @@ the error of the approximations obtained from `c` by the field operations: a pro
 `max (v x * δ) (γ * v d)`, an inverse up to `γ / v c ^ 2` when `γ < v c`, and a quotient up to
 `max (v x * (δ / v d ^ 2)) (γ / v d)` when `δ < v d`. Here `d` approximates `y` up to `δ`.
 
-For a valuation with values in `ℤᵐ⁰`, the *order* `ord x` of a nonzero `x` is the integer with
-`v x = WithZero.exp (-ord x)`. So `v x ≤ WithZero.exp (-s)` says that `x` has order at least `s`,
-and `v (x - c) ≤ WithZero.exp (-N)` says that `x` is known up to absolute precision `N`, that is,
-`ord (x - c) ≥ N`. Precisions may be negative, and `ord` is not normalized at any particular
-element: in a ramified extension of `ℚ_[p]`, `p` has valuation `WithZero.exp (-e)`. Zero has
-valuation `0`, which is below every `WithZero.exp (-N)`, so zero has order at least every integer,
-and an exact zero has every precision.
+For a valuation with values in `ℤᵐ⁰`, the *order* `ord x` is the integer with
+`v x = WithZero.exp (-ord x)` when `v x ≠ 0`, and it is infinite when `v x = 0`. The second case
+contains `x = 0`, and also the nonzero elements of the support of `v` when the support is not
+trivial. So `v x ≤ WithZero.exp (-s)` says that `x` has order at least `s`, and
+`v (x - c) ≤ WithZero.exp (-N)` says that `x` is known up to absolute precision `N`, that is,
+`ord (x - c) ≥ N`. An element of infinite order has order at least every integer, and `c = x` has
+every precision. Precisions may be negative. No normalization of `v` is assumed. For example, for
+the normalized valuation of a finite extension of `ℚ_[p]`, for which a uniformizer has order `1`,
+the order of `p` is the ramification index `e` of the extension.
 
 ## Main results
 
@@ -29,13 +31,14 @@ and an exact zero has every precision.
   the errors of products, inverses and quotients.
 * `Valuation.map_add_sub_add_le_exp`, `Valuation.map_mul_sub_mul_le_exp`: sums have precision
   `min N M`, and products have precision `min (N + b) (M + a)`.
+* `Valuation.map_le_exp_of_map_sub_le_exp`: a lower bound for the order from an approximation.
 * `Valuation.map_eq_exp_of_map_sub_le_exp`: an approximation of order `s` with precision above
   `s` determines the order.
-* `Valuation.map_inv_sub_inv_le_exp`: an inverse has precision `N - 2 * s`, for a centre of
-  order `s < N`.
+* `Valuation.map_inv_sub_inv_le_exp`: an inverse has precision `N - 2 * s`, for an
+  approximation of order `s < N`.
 * `Valuation.map_sum_mul_sub_sum_mul_le_exp`: linear combinations with exact coefficients.
 * `Valuation.map_div_sub_div_le_exp`: a quotient has precision `min (N - s) (M + a - 2 * s)`, for a
-  numerator of order at least `a` and a denominator whose centre has order `s < M`.
+  numerator of order at least `a` and a denominator whose approximation has order `s < M`.
 * `Valuation.map_div_sub_div_le_exp_of_pivot`: a quotient by a pivot of minimal order `s` has
   precision `m` when both terms are known to precision `m + s` and the denominator to a precision
   above `s`.
@@ -172,8 +175,9 @@ theorem map_div_sub_div_le_exp_of_pivot {x y c d : K} {m M s : ℤ}
     w (x / y - c / d) ≤ exp (-m) :=
   (w.map_div_sub_div_le_exp hx hy hxs hd hs).trans (exp_le_exp.mpr (by omega))
 
--- If `π` has order `2`, as `p` has in a ramified extension of `ℚ_[p]` with `e = 2`, then
--- multiplication by `π` gains precision `2`, and division by `π` loses precision `2`.
+-- If `π` has order `2`, then multiplication by `π` gains precision `2`, and division by `π` loses
+-- precision `2`. This is the case of `π = p` in an extension of `ℚ_[p]` with ramification index
+-- `2`, for the normalized valuation, for which a uniformizer has order `1`.
 example {π x c : K} {N : ℤ} (hπ : w π = exp (-2)) (hx : w (x - c) ≤ exp (-N)) :
     w (π * x - π * c) ≤ exp (-(N + 2)) ∧ w (x / π - c / π) ≤ exp (-(N - 2)) := by
   rw [← mul_sub, ← sub_div, map_mul, map_div₀, hπ]
