@@ -147,7 +147,8 @@ theorem IsHyperbolicSet.norm_ne_one_of_mfderiv_eq [IsManifold I 1 M] (h : IsHype
     · rw [← Complex.norm_mul_cos_arg z, hz1, one_mul]
     · rw [← Complex.norm_mul_sin_arg z, hz1, one_mul]
   rw [hre, him] at hu hv
-  obtain ⟨hu', hv'⟩ := apply_eq_rotation_neg_of_leftInverse A.toLinearMap (LinearMap.congr_fun hBA) hu hv
+  obtain ⟨hu', hv'⟩ :=
+    apply_eq_rotation_neg_of_leftInverse A.toLinearMap (LinearMap.congr_fun hBA) hu hv
   obtain ⟨x, hx⟩ := hne
   obtain ⟨K, hK, hKv⟩ := h.isCompact.exists_norm_tangentSpace_le hcont
   have hfwd := norm_iterate_le_of_apply_eq_rotation A.toLinearMap hu hv
