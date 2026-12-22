@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Semi
 public import Mathlib.CategoryTheory.GradedObject
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Internal
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Comodules over a monoid algebra are graded modules
@@ -20,13 +22,15 @@ a morphism of comodules exactly when it preserves the weight submodules
 deduces that taking weight submodules is an equivalence from the category of comodules over `R[G]`
 to the category of `G`-graded `R`-modules.
 
+On objects this is `TauCeti.Comodule.addMonoidAlgebraEquiv` (in additive notation), the bijection
+between the comodule structures on a fixed module and its internal decompositions. New here are the
+morphisms and the equivalence of categories.
+
 For a commutative group `G`, a comodule over `R[G]` is a representation of the diagonalizable group
 scheme with character group `G`; for `G` infinite cyclic, this is the multiplicative group.
 
 ## Main definitions and results
 
-* `TauCeti.Comodule.linearMap_ext_of_weightSpace`: a linear map out of a comodule over `R[G]` is
-  determined by its values on the weight submodules.
 * `TauCeti.ComoduleCat.weightFunctor`: the functor sending a comodule over `R[G]` to the family of
   its weight submodules.
 * `TauCeti.ComoduleCat.weightEquivalence`: this functor is an equivalence of categories.
@@ -39,29 +43,10 @@ scheme with character group `G`; for `G` infinite cyclic, this is the multiplica
 public section
 
 open CategoryTheory DirectSum
-open scoped TensorProduct
 
 universe u v w
 
 namespace TauCeti
-
-namespace Comodule
-
-variable {R : Type*} {G V W : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
-  [AddCommMonoid W] [Module R W] [Comodule R (MonoidAlgebra R G) V]
-  [Comodule R (MonoidAlgebra R G) W]
-
-/-- Two linear maps out of a comodule over `R[G]` that agree on the weight submodules are equal. -/
-theorem linearMap_ext_of_weightSpace {P : Type*} [AddCommMonoid P] [Module R P] {f f' : V →ₗ[R] P}
-    (h : ∀ g, ∀ v ∈ weightSpace R G V g, f v = f' v) : f = f' := by
-  classical
-  refine LinearMap.ext_on (s := ⋃ g, (weightSpace R G V g : Set V)) ?_ fun v hv => ?_
-  · rw [Submodule.span_iUnion]
-    simpa using (isInternal_weightSpace R G V).submodule_iSup_eq_top
-  · obtain ⟨g, hg⟩ := Set.mem_iUnion.1 hv
-    exact h g v hg
-
-end Comodule
 
 namespace ComoduleCat
 
@@ -86,8 +71,9 @@ theorem coe_weightFunctor_map_apply {M N : ComoduleCat.{u, max u v, w} R (Monoid
 
 instance : (weightFunctor.{u, v, w} R G).Faithful where
   map_injective {M N f f'} h := by
-    have h' : f.toLinearMap = f'.toLinearMap := linearMap_ext_of_weightSpace fun g v hv =>
-      congrArg Subtype.val (congrArg (fun φ => (φ g).hom ⟨v, hv⟩) h)
+    have h' : f.toLinearMap = f'.toLinearMap :=
+      Submodule.hom_ext_of_iSup_eq_top (iSup_weightSpace_eq_top R G M) fun g v hv =>
+        congrArg Subtype.val (congrArg (fun φ => (φ g).hom ⟨v, hv⟩) h)
     exact hom_ext R (MonoidAlgebra R G) fun m => LinearMap.congr_fun h' m
 
 instance : (weightFunctor.{u, v, w} R G).Full where
@@ -114,28 +100,12 @@ instance : (weightFunctor.{u, v, w} R G).Full where
 instance : (weightFunctor.{u, v, max v w} R G).EssSurj where
   mem_essImage X := by
     classical
-    let A (g : G) : Submodule R (⨁ g, X g) := LinearMap.range (DirectSum.lof R G (fun g => X g) g)
-    let e (g : G) : X g ≃ₗ[R] A g :=
-      LinearEquiv.ofInjective _ (DirectSum.of_injective (β := fun g => X g) g)
-    let E : (⨁ g, X g) ≃ₗ[R] ⨁ g, A g := DFinsupp.mapRange.linearEquiv e
-    have hE : DirectSum.coeLinearMap A ∘ₗ E.toLinearMap = LinearMap.id := by
-      refine DirectSum.linearMap_ext R fun g => LinearMap.ext fun x => ?_
-      have h1 : E (DirectSum.lof R G (fun g => X g) g x) =
-          DirectSum.lof R G (fun g => A g) g (e g x) :=
-        DFinsupp.mapRange_single (hf := fun i => map_zero (e i))
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h1,
-        DirectSum.coeLinearMap_lof]
-      rfl
-    have hA : IsInternal A := by
-      have h : ⇑(DirectSum.coeLinearMap A) = E.symm := funext fun y => by
-        obtain ⟨x, rfl⟩ := E.surjective y
-        exact (LinearMap.congr_fun hE x).trans (E.symm_apply_apply x).symm
-      have h' : Function.Bijective (DirectSum.coeLinearMap A) := h ▸ E.symm.bijective
-      exact h'
+    have hA := DirectSum.isInternal_summand (R := R) (M := fun g => X g)
     let _ : Comodule R (MonoidAlgebra R G) (⨁ g, X g) := hA.monoidAlgebraComodule
     refine ⟨ComoduleCat.of R (MonoidAlgebra R G) (⨁ g, X g), ⟨GradedObject.isoMk _ _ fun g => ?_⟩⟩
-    exact ((LinearEquiv.ofEq _ _ (hA.weightSpace_monoidAlgebraComodule g)).trans
-      (e g).symm).toModuleIsoₛ
+    exact ((LinearEquiv.ofEq _ _
+      ((hA.weightSpace_monoidAlgebraComodule g).trans (DirectSum.summand_def R _ g))).trans
+        (LinearEquiv.ofInjective _ (DirectSum.of_injective (β := fun g => X g) g)).symm).toModuleIsoₛ
 
 variable (R G)
 
