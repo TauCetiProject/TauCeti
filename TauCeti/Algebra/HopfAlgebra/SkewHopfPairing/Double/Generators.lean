@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double
+import TauCeti.Algebra.Bialgebra.Repr
 import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
@@ -94,16 +95,6 @@ theorem isCompatible_iff_crossLeft_eq_crossRight {f : A →ₐ[R] C} {g : B →�
   refine ⟨fun h ↦ LinearMap.ext fun a ↦ LinearMap.ext fun b ↦ ?_, fun h a b ↦ ?_⟩
   · rw [crossLeft_apply f g (ℛ R a) (ℛ R b), crossRight_apply f g (ℛ R a) (ℛ R b), h]
   · rw [← crossLeft_apply, ← crossRight_apply, h]
-
-/-- Coassociativity, evaluated by a product of three linear maps. -/
-private theorem sum_mul_mul_eq {M : Type*} [AddCommMonoid M] [Module R M] [Coalgebra R M]
-    (P Q H : M →ₗ[R] C) {b : M} {ι : Type*} (r : Repr R b ι)
-    {κ Λ : ι → Type*} (s : ∀ i, Repr R (r.left i) (κ i)) (t : ∀ i, Repr R (r.right i) (Λ i)) :
-    ∑ i ∈ r.index, ∑ j ∈ (s i).index, P ((s i).left j) * Q ((s i).right j) * H (r.right i) =
-      ∑ i ∈ r.index, ∑ j ∈ (t i).index, P (r.left i) * Q ((t i).left j) * H ((t i).right j) := by
-  have h := congrArg (LinearMap.mul' R C ∘ₗ TensorProduct.map P (LinearMap.mul' R C ∘ₗ
-    TensorProduct.map Q H)) (sum_tmul_tmul_eq r s t)
-  simpa [map_sum, mul_assoc] using h
 
 variable (f : A →ₐ[R] C) (g : B →ₐ[R] C)
 
@@ -247,28 +238,21 @@ private theorem crossRight_mul_right {a : A} {b b' : B} {ι κ κ' : Type*} (ra 
 
 /-! ### Units -/
 
-/-- The representation `Δ 1 = 1 ⊗ 1`. -/
-private def reprOne (M : Type*) [Semiring M] [Bialgebra R M] : Repr R (1 : M) Unit where
-  index := {()}
-  left _ := 1
-  right _ := 1
-  eq := by simp [Algebra.TensorProduct.one_def]
-
 private theorem crossLeft_one_left (b : B) : φ.crossLeft f g 1 b = g b := by
   conv_rhs => rw [← sum_counit_smul (ℛ R b)]
-  simp [crossLeft_apply f g (reprOne A) (ℛ R b), reprOne, map_sum]
+  simp [crossLeft_apply f g (Repr.one R A) (ℛ R b), map_sum]
 
 private theorem crossRight_one_left (b : B) : φ.crossRight f g 1 b = g b := by
   conv_rhs => rw [← sum_smul_counit (ℛ R b)]
-  simp [crossRight_apply f g (reprOne A) (ℛ R b), reprOne, map_sum]
+  simp [crossRight_apply f g (Repr.one R A) (ℛ R b), map_sum]
 
 private theorem crossLeft_one_right (a : A) : φ.crossLeft f g a 1 = f a := by
   conv_rhs => rw [← sum_counit_smul (ℛ R a)]
-  simp [crossLeft_apply f g (ℛ R a) (reprOne B), reprOne, map_sum]
+  simp [crossLeft_apply f g (ℛ R a) (Repr.one R B), map_sum]
 
 private theorem crossRight_one_right (a : A) : φ.crossRight f g a 1 = f a := by
   conv_rhs => rw [← sum_smul_counit (ℛ R a)]
-  simp [crossRight_apply f g (ℛ R a) (reprOne B), reprOne, map_sum]
+  simp [crossRight_apply f g (ℛ R a) (Repr.one R B), map_sum]
 
 /-! ### Reduction to generators -/
 
