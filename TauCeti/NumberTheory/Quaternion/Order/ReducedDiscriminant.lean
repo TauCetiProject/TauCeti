@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Quaternion.CubicForm
 public import TauCeti.NumberTheory.Quaternion.Order.Discriminant
 import Mathlib.RingTheory.FractionalIdeal.Operations
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.LinearAlgebra.Basis.ToMatrix
+import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
@@ -140,10 +143,7 @@ theorem latticeCubic_smul (r : R) (I : Submodule R ℍ[K,c₁,c₂,c₃]) :
     latticeCubic (r • I) = r ^ 3 • latticeCubic I := by
   have hm (x y z : ℍ[K,c₁,c₂,c₃]) :
       cubicForm c₁ c₂ c₃ (r • x) (r • y) (r • z) = r ^ 3 • cubicForm c₁ c₂ c₃ x y z := by
-    rw [← algebraMap_smul K r x, ← algebraMap_smul K r y, ← algebraMap_smul K r z]
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-    rw [Algebra.smul_def, map_pow]
-    ring
+    rw [cubicForm_smul_smul_smul, Algebra.smul_def, map_pow]
   refine le_antisymm (latticeCubic_le_iff.2 fun x hx y hy z hz => ?_) ?_
   · obtain ⟨x, hx', rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hx
     obtain ⟨y, hy', rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hy
@@ -257,16 +257,13 @@ private theorem exists_latticeCubic_le_span_singleton (S : Submonoid R) [IsLocal
     ∃ g : K, latticeCubic I ≤ span R {g} := by
   set e := basisOneIJK c₁ c₂ c₃
   have he0 : e 0 = 1 := by simp [e, basisOneIJK]
-  obtain ⟨r, hr, hrI⟩ := exists_smul_mem_span_range_basisOneIJK S hI
+  obtain ⟨r, hr, hrI⟩ := hI.exists_smul_mem_span_range_basis S e
   have hu : algebraMap R K r ≠ 0 := (IsLocalization.map_units K ⟨r, hr⟩).ne_zero
   refine ⟨(algebraMap R K r ^ 3)⁻¹ * cubicForm c₁ c₂ c₃ (e 1) (e 2) (e 3),
     latticeCubic_le_iff.2 fun x hx y hy z hz => ?_⟩
   obtain ⟨t, ht⟩ := mem_span_singleton.1
     (cubicForm_mem_span_singleton_of_mem_span (R := R) he0 (hrI x hx) (hrI y hy) (hrI z hz))
-  have hsmul (w : ℍ[K,c₁,c₂,c₃]) : r • w = algebraMap R K r • w := (algebraMap_smul K r w).symm
-  rw [hsmul, hsmul, hsmul, map_smul, map_smul, map_smul, LinearMap.smul_apply,
-    LinearMap.smul_apply, LinearMap.smul_apply, Algebra.smul_def] at ht
-  simp only [smul_eq_mul] at ht
+  rw [cubicForm_smul_smul_smul, Algebra.smul_def] at ht
   refine mem_span_singleton.2 ⟨t, ?_⟩
   rw [Algebra.smul_def]
   field_simp
@@ -345,11 +342,11 @@ theorem latticeCubic_eq_relIndex_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I)
   simp only [submatrix_apply, id_eq] at hm
   have hm' : cubicForm c₁ c₂ c₃ (bI 1) (bI 2) (bI 3) =
       algebraMap ℤ K P.det * cubicForm c₁ c₂ c₃ (bJ 1) (bJ 2) (bJ 3) := by
-    rw [coe_basis_eq_sum_toMatrix_smul h, coe_basis_eq_sum_toMatrix_smul h,
-      coe_basis_eq_sum_toMatrix_smul h, hdet]
+    rw [coe_basis_eq_sum_toMatrix_smul h bI bJ, coe_basis_eq_sum_toMatrix_smul h bI bJ,
+      coe_basis_eq_sum_toMatrix_smul h bI bJ, hdet]
     exact hm
   rw [latticeCubic_eq_span_singleton bI hI0, latticeCubic_eq_span_singleton bJ hJ0, hm', smul_span,
-    Set.smul_set_singleton, relIndex_eq_natAbs_det_toMatrix h, zsmul_eq_mul]
+    Set.smul_set_singleton, relIndex_eq_natAbs_det_toMatrix h bI bJ, zsmul_eq_mul]
   -- `det P` and `|det P|` differ by a sign, which does not change the span
   obtain ⟨n, hn | hn⟩ := Int.eq_nat_or_neg P.det <;> rw [hn]
   · simp

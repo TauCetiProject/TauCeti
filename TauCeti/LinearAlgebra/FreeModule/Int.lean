@@ -50,6 +50,9 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `LinearMap.index_range_eq_natAbs_det_toMatrix`: for any `ℤ`-linear map between free abelian
   groups with bases indexed by the same finite type, the index of the image is the absolute value
   of the determinant of its matrix.
+* `Submodule.relIndex_eq_natAbs_det_toMatrix`: for `ℤ`-submodules `I ≤ J` with bases indexed by
+  the same finite type, the index `[J : I]` is the absolute value of the determinant of the matrix
+  of the basis of `I` in that of `J`.
 * `Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`: the cokernel of a square integer
   matrix `A` has `Nat.card` equal to `|det A|`, which is `0` exactly when the cokernel is
   infinite.
@@ -150,6 +153,17 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
   exact congr(c.repr $(LinearEquiv.ofInjective_apply f (h := hf) (b j)) i)
 
 end LinearMap
+
+/-- **The index of a sublattice is a determinant.** If `I ≤ J` are `ℤ`-submodules with bases `bI`
+and `bJ` indexed by the same finite type, then `[J : I] = |det P|`, where `P` is the matrix of `bI`
+in the basis `bJ`. -/
+theorem Submodule.relIndex_eq_natAbs_det_toMatrix {M ι : Type*} [AddCommGroup M] [Fintype ι]
+    [DecidableEq ι] {I J : Submodule ℤ M} (h : I ≤ J) (bI : Module.Basis ι ℤ I)
+    (bJ : Module.Basis ι ℤ J) :
+    I.toAddSubgroup.relIndex J.toAddSubgroup =
+      (bJ.toMatrix fun i => (⟨bI i, h (bI i).property⟩ : J)).det.natAbs := by
+  rw [AddSubgroup.relIndex_eq_natAbs_det _ _ h bI bJ]
+  exact congrArg Int.natAbs (bJ.det_apply _)
 
 /-- **The cokernel of a square integer matrix.** For `A : Matrix ι ι ℤ`, the cokernel
 `ℤ^ι ⧸ A ℤ^ι` has `Nat.card` equal to `|det A|`, with no hypothesis on `A`. When `det A ≠ 0` the

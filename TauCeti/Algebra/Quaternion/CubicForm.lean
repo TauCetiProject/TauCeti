@@ -42,6 +42,8 @@ discriminant. Algebra equivalences of quaternion algebras preserve `m` once `2` 
   `QuaternionAlgebra.cubicForm_coe_right`: it vanishes on scalars.
 * `QuaternionAlgebra.cubicForm_eq_det`: `m(x, y, z) = -c₃ (c₂² + 4 c₁) det (x, y, z)` in the
   coordinates along `i, j, k`.
+* `QuaternionAlgebra.cubicForm_smul_smul_smul`: scaling the three arguments by `s` scales the
+  form by `s³`.
 * `QuaternionAlgebra.cubicForm_sum_smul`: the change of family formula: for a quadruple `v`
   beginning with `1`, the cubic form of combinations of `v` is a determinant times
   `m(v 1, v 2, v 3)`.
@@ -155,6 +157,16 @@ theorem cubicForm_basisOneIJK_symbol (a b : R) :
     cubicForm a 0 b (basisOneIJK a 0 b 1) (basisOneIJK a 0 b 2) (basisOneIJK a 0 b 3) =
       -(4 * a * b) := by
   rw [cubicForm_basisOneIJK, QuadraticAlgebra.discr_def]
+  ring
+
+/-- **Scaling the cubic form.** Scaling all three arguments by `s` multiplies the cubic form by
+`s³`, the form being trilinear. The scalar `s` may lie in any ring `S` acting through `R`. -/
+theorem cubicForm_smul_smul_smul {S : Type*} [CommSemiring S] [Algebra S R] (s : S)
+    (x y z : ℍ[R,c₁,c₂,c₃]) :
+    cubicForm c₁ c₂ c₃ (s • x) (s • y) (s • z) =
+      algebraMap S R s ^ 3 * cubicForm c₁ c₂ c₃ x y z := by
+  rw [← algebraMap_smul R s x, ← algebraMap_smul R s y, ← algebraMap_smul R s z]
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
   ring
 
 /-- **The change of family formula.** If `v` is a quadruple beginning with `1`, replacing
