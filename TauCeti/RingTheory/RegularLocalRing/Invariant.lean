@@ -96,7 +96,7 @@ private theorem isPrincipal_of_mem_inertia (hG : IsUnit (Nat.card G : A)) {g : G
   have := IsRegularLocalRing.isDomain (R := A)
   have hle : span (Set.range fun a : A ↦ g • a - a) ≤ P := by
     rw [span_le, Set.range_subset_iff]
-    exact hg
+    exact Ideal.mem_inertia.1 hg
   rw [← coinvariantIdeal_zpowers] at hle ⊢
   have := isRegularLocalRing_quotient_coinvariantIdeal
     (isUnit_of_dvd_unit (Nat.cast_dvd_cast (Subgroup.zpowers g).card_subgroup_dvd_card) hG)
@@ -114,14 +114,11 @@ private theorem normal_closure_isPrincipal :
     (Subgroup.closure
       {g : G | (span (Set.range fun a : A ↦ g • a - a)).IsPrincipal}).Normal := by
   rw [← Subgroup.normalizer_eq_top_iff, eq_top_iff]
-  refine le_trans (fun h _ ↦ ?_) (Subgroup.normalizer_le_normalizer_closure _)
-  have key (h g : G) (hg : (span (Set.range fun a : A ↦ g • a - a)).IsPrincipal) :
-      (span (Set.range fun a : A ↦ (h * g * h⁻¹) • a - a)).IsPrincipal := by
-    rw [span_range_conj_smul_sub]
-    exact hg.map_ringHom _
-  refine Subgroup.mem_set_normalizer_iff.2 fun g ↦ ?_
-  refine ⟨key h g, fun hg ↦ ?_⟩
-  simpa [mul_assoc] using key h⁻¹ _ hg
+  refine (Subgroup.le_set_normalizer_iff.2 fun h _ g hg ↦ ?_).trans
+    (Subgroup.normalizer_le_normalizer_closure _)
+  rw [Set.mem_ofPred_eq] at hg ⊢
+  rw [span_range_conj_smul_sub]
+  exact hg.map_ringHom _
 
 variable [SMulCommClass G R A] [Algebra.IsInvariant R A G] [FaithfulSMul R A]
 
@@ -150,8 +147,12 @@ private theorem mem_closure_isPrincipal [IsDomain A] [Finite G] {g : G}
   set H := Subgroup.closure {g : G | (span (Set.range fun a : A ↦ g • a - a)).IsPrincipal}
   obtain ⟨h, hh⟩ := exists_comp_eq_of_comp_algebraMap_eq (FixedPoints.subalgebra R A H) H
     (RingHom.id A) (MulSemiringAction.toRingHom G A g)
-    (RingHom.ext fun c ↦ (hg c c.property).symm)
-  have hhg (a : A) : (h : G) • a = g • a := congr($hh a)
+    (RingHom.ext fun c ↦ by
+      simpa only [RingHom.comp_apply, RingHom.id_apply, Subalgebra.algebraMap_apply,
+        MulSemiringAction.toRingHom_apply] using (hg c c.property).symm)
+  have hhg (a : A) : (h : G) • a = g • a := by
+    simpa only [RingHom.comp_apply, RingHom.id_apply, MulSemiringAction.toRingHom_apply,
+      Subgroup.smul_def] using congr($hh a)
   rw [← mul_inv_cancel_left (h : G) g]
   refine mul_mem h.property (Subgroup.subset_closure ?_)
   have hzero : (fun a : A ↦ ((h : G)⁻¹ * g) • a - a) = 0 := by
@@ -177,16 +178,19 @@ theorem isRegularLocalRing_iff_closure_isPrincipal_eq_top (hG : IsUnit (Nat.card
   let C := FixedPoints.subalgebra R A H
   have : IsRegularLocalRing C := isRegularLocalRing_of_closure_isPrincipal_eq_top (G := H)
     (isUnit_of_dvd_unit (Nat.cast_dvd_cast H.card_subgroup_dvd_card) hG)
-    (coinvariantIdeal_le_iff.2 fun h a ↦ hres (sub_mem_coinvariantIdeal (h : G) a))
+    (coinvariantIdeal_le_iff.2 fun h a ↦ by
+      simpa only [Subgroup.smul_def] using hres (sub_mem_coinvariantIdeal (h : G) a))
     (Subgroup.closure_closure_coe_preimage (k := S))
   -- `A` is finite over `R`, since the image of `G` in the automorphisms of `A` is a Galois group.
   let G' := (MulSemiringAction.toRingAut G A).range
   have : Finite G' := .of_surjective _ (MulSemiringAction.toRingAut G A).rangeRestrict_surjective
+  have hG' (g : G) (a : A) : (⟨MulSemiringAction.toRingAut G A g, g, rfl⟩ : G') • a = g • a := by
+    simp [Subgroup.smul_def]
   have : IsGaloisGroup G' R A :=
     { faithful := inferInstance
-      commutes := ⟨by rintro ⟨_, g, rfl⟩ r a; exact smul_comm g r a⟩
-      isInvariant := ⟨fun a ha ↦
-        Algebra.IsInvariant.isInvariant (G := G) a fun g ↦ ha ⟨_, g, rfl⟩⟩ }
+      commutes := ⟨by rintro ⟨_, g, rfl⟩ r a; simp only [hG', smul_comm g r a]⟩
+      isInvariant := ⟨fun a ha ↦ Algebra.IsInvariant.isInvariant (G := G) a fun g ↦ by
+        simpa only [hG'] using ha ⟨_, g, rfl⟩⟩ }
   have := IsGaloisGroup.moduleFinite_of_isIntegrallyClosed G' R A
   have : Module.Finite R C := .of_injective C.val.toLinearMap Subtype.val_injective
   have := Algebra.free_of_isCohenMacaulay_of_finite R C IsRegularLocalRing.isCohenMacaulay
@@ -201,14 +205,18 @@ theorem isRegularLocalRing_iff_closure_isPrincipal_eq_top (hG : IsUnit (Nat.card
     have := isEtaleAt_of_inertia_eq_bot (R := R) q <| (inertia_quotient_eq_bot_iff H q P).2
       fun g hg ↦ Subgroup.subset_closure (isPrincipal_of_mem_inertia hG hP hg)
     infer_instance
+  have hsmul (g : G) (x : C) : (((g : G ⧸ H) • x : C) : A) = g • (x : A) :=
+    Subgroup.coe_mk_smul H g x
   refine eq_top_iff.2 fun g _ ↦ mem_closure_isPrincipal (R := R) fun c hc ↦ ?_
   -- An automorphism of the unramified local algebra `C` is determined by its reduction.
   have := Algebra.FormallyUnramified.ext_of_iInf (R := R) (maximalIdeal C)
     (Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal C).ne_top)
     (g₁ := MulSemiringAction.toAlgHom R C (g : G ⧸ H)) (g₂ := AlgHom.id R C) fun x ↦ by
-      rw [Ideal.Quotient.eq, ← comap_eq_maximalIdeal_of_isIntegral (maximalIdeal A)]
-      exact hres (sub_mem_coinvariantIdeal g (x : A))
-  exact congr(($this ⟨c, hc⟩ : A))
+      rw [Ideal.Quotient.eq, ← comap_eq_maximalIdeal_of_isIntegral (maximalIdeal A), mem_comap]
+      simpa only [map_sub, Subalgebra.algebraMap_apply, MulSemiringAction.toAlgHom_apply,
+        AlgHom.id_apply, hsmul] using hres (sub_mem_coinvariantIdeal g (x : A))
+  simpa only [MulSemiringAction.toAlgHom_apply, AlgHom.id_apply, hsmul] using
+    congr(($this ⟨c, hc⟩ : A))
 
 end Algebra.IsInvariant
 
