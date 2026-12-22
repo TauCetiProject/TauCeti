@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
+public import TauCeti.LinearAlgebra.Matrix.LU
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.NumberTheory.SecondMoment.Filling
@@ -62,10 +64,11 @@ archimedean and finite components are taken separately.
   `New.Filling.toLatticeBasis`, `New.Filling.inclHFin`, `New.Filling.basisScale`,
   `New.Filling.basisScaleGL`, `New.Filling.ratToInf` and `New.Filling.ratToFin` in
   `grh-lean` (revision `72fead1`, `grh/src/New/Spanning/Unfolding/Setup.lean`, Apache 2.0,
-  Copyright 2026 Anthropic PBC); from `New.besselLatticeBasis`,
-  `New.gram_besselLatticeBasis` and `New.frameDisc` in the same revision
-  (`grh/src/New/Spanning/Bessel/Basic.lean`); and from `New.Filling.scaleAt` and
-  `New.leadingMinor` in the same revision (`grh/src/Lib/General/Groups/BesselGroups.lean`).
+  Copyright 2026 Anthropic PBC); from `New.besselLatticeBasis` and
+  `New.gram_besselLatticeBasis` in the same revision (`grh/src/New/Spanning/Bessel/Basic.lean`);
+  and from `New.Filling.scaleAt` in the same revision
+  (`grh/src/Lib/General/Groups/BesselGroups.lean`). The source's `New.frameDisc` and
+  `New.leadingMinor` are replaced by `TauCeti.besselFrameDiscriminant`.
 -/
 
 public section
@@ -98,7 +101,7 @@ variable (κ : Type*) [Fintype κ] [DecidableEq κ] (k₀ : κ) {R : Type*} [Com
 
 /-- A block matrix whose lower-right block is a `2 × 2` block matrix with lower-right entry
 `1` multiplies as its lower-right blocks do. -/
-theorem fromBlocks_one_mul_eq_one (ϱ : ℕ) {X Y : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+private theorem fromBlocks_one_mul_eq_one (ϱ : ℕ) {X Y : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
     (hXY : X * Y = 1) :
     Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks X 0 0 1) *
         Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks Y 0 0 1) =
@@ -107,7 +110,7 @@ theorem fromBlocks_one_mul_eq_one (ϱ : ℕ) {X Y : Matrix (κ ⊕ Unit) (κ ⊕
 
 /-- The product of two block matrices built from `scaleAt` blocks is `1` when the diagonal
 entries are inverse and the lower-left entries cancel. -/
-theorem fromBlocks_scaleAt_mul_eq_one {a a' c c' : R} (ha : a * a' = 1)
+private theorem fromBlocks_scaleAt_mul_eq_one {a a' c c' : R} (ha : a * a' = 1)
     (hc : c * a' + c' = 0) :
     Matrix.fromBlocks (scaleAt κ k₀ a) 0
         (Matrix.of fun (_ : Unit) (j : κ) ↦ if j = k₀ then c else 0)
@@ -125,8 +128,9 @@ section InclusionMatrix
 
 variable (κ : Type*) [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R] [StarRing R]
 
-/-- The matrix of the inclusion `X₀ → X₀ ⊕ Ez` in the lattice basis: its columns are the
-`x_i`, with `x_{k₀}` replaced by `x_{k₀} - z/π`. -/
+/-- The matrix of the inclusion `X₀ → X₀ ⊕ Ez` in the lattice basis: its column `i` holds the
+lattice-basis coordinates of `x_i`. For `i ≠ k₀` this is `x_i`; for `k₀` it is
+`(star π) x'_{k₀} - z/π`, where `x'_{k₀} = x_{k₀}/(star π) + z/N` with `N = π (star π)`. -/
 def middleInclusionMatrix (p : Rˣ) : Matrix (κ ⊕ Unit) κ R :=
   Matrix.fromRows (scaleAt κ k₀ (star (p : R)))
     (Matrix.of fun _ j ↦ if j = k₀ then -((p⁻¹ : Rˣ) : R) else 0)
@@ -170,7 +174,7 @@ def besselLatticeBasis (ϱ : ℕ) (p : Rˣ) : GL (BesselIndex ϱ κ) R where
 
 /-- Conjugating the hyperbolic block form by a block-diagonal matrix with middle block
 `A` conjugates its middle block by `A`. -/
-theorem fromBlocks_conjTranspose_hyperbolicForm_mul {κ : Type*} [Fintype κ]
+private theorem fromBlocks_conjTranspose_hyperbolicForm_mul {κ : Type*} [Fintype κ]
     {R : Type*} [CommRing R] [StarRing R] (ϱ : ℕ)
     {A : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
     ((Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) :
@@ -208,50 +212,15 @@ theorem gram_besselLatticeBasis (ϱ : ℕ) (p : Rˣ) (N : R) (hN : (p : R) * sta
       grind [star_star, star_mul, star_one, star_zero, Units.mul_inv, Units.inv_mul]
   have h_basis : ((besselLatticeBasis κ k₀ ϱ p : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
-      Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) := rfl
-  rw [star_eq_conjTranspose, h_basis]
-  change (Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1))ᴴ *
-        hyperbolicGram (Fin ϱ) (middleGram ((p : R) * star (p : R))) *
-        Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) =
-      hyperbolicGram (Fin ϱ) (latticeMiddleGram κ k₀ ((p : R) * star (p : R)))
-  rw [hyperbolicGram_eq_fromBlocks, fromBlocks_conjTranspose_hyperbolicForm_mul, h_mid,
+      Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) :=
+    -- the underlying matrix of `besselLatticeBasis` is this block matrix by definition
+    rfl
+  -- `splitGram ϱ` is the abbreviation `hyperbolicGram (Fin ϱ)`
+  rw [star_eq_conjTranspose, h_basis, splitGram, splitGram, hyperbolicGram_eq_fromBlocks,
+    fromBlocks_conjTranspose_hyperbolicForm_mul, h_mid,
     hyperbolicGram_eq_fromBlocks]
 
 end LatticeBasis
-
-/-- The leading principal minor of order `l`: the determinant of the upper-left `l × l`
-submatrix. -/
-def leadingMinor {R : Type*} [CommRing R] {i : ℕ} (Z : Matrix (Fin i) (Fin i) R)
-    (l : Fin (i + 1)) : R :=
-  (Z.submatrix (Fin.castLE l.is_le) (Fin.castLE l.is_le)).det
-
-/-- The discriminant quantity `|D_{ϱ+1}|² − N²|D_ϱ|²` of a frame Gram matrix `Z`, where
-`D_l` is the leading principal minor of order `l`. -/
-def frameDisc {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} (N : R)
-    (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R) : R :=
-  let d : R := leadingMinor Z (Fin.last ϱ).castSucc
-  Z.det * star Z.det - N ^ 2 * (d * star d)
-
-/-- The identification of the finite-adelic unitary group, a subgroup of `GL`, with the
-matrix unitary group, a submonoid of matrices: the domain of `TauCeti.splitInclusion`. -/
-noncomputable def unitaryGroupHom (E : Type*) [Field E] [NumberField E] [IsCMField E]
-    (κ : Type*) [Fintype κ] [DecidableEq κ] :
-    finiteAdelicUnitaryGroup E κ →* unitaryGroup κ 𝔸ᶠ[E] where
-  toFun g := ⟨((g : GL κ 𝔸ᶠ[E]) : Matrix κ κ 𝔸ᶠ[E]),
-    mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mp g.property⟩
-  map_one' := Subtype.ext (by simp)
-  map_mul' g h := Subtype.ext (by simp)
-
-
-/-- The identification of the unitary groups of two equal Gram matrices. -/
-def unitaryGroupOfCongr {R : Type*} [CommRing R] [StarRing R] {n : Type*} [Fintype n]
-    [DecidableEq n] {A B : Matrix n n R} (h : A = B) :
-    unitaryGroupOf A ≃* unitaryGroupOf B where
-  toFun g := ⟨(g : GL n R), h ▸ g.property⟩
-  invFun g := ⟨(g : GL n R), h.symm ▸ g.property⟩
-  left_inv _g := Subtype.ext rfl
-  right_inv _g := Subtype.ext rfl
-  map_mul' _g _h := Subtype.ext rfl
 
 variable (E : Type*) [Field E] [NumberField E] [IsCMField E] (ϱ : ℕ)
   (κ : Type*) [Fintype κ] [DecidableEq κ]
@@ -290,7 +259,8 @@ noncomputable def latticeStabilizer : Subgroup (GFin S k₀) :=
 /-- `ι`: the inclusion of the finite-adelic points of `U(X₀)` in the lattice-basis group. -/
 noncomputable def inclHFin : finiteAdelicUnitaryGroup E κ →* GFin S k₀ :=
   (toLatticeBasis S k₀).toMonoidHom.comp
-    ((splitInclusion ϱ ((S.N : 𝔸ᶠ[E]))).comp (unitaryGroupHom E κ))
+    ((splitInclusion ϱ ((S.N : 𝔸ᶠ[E]))).comp
+      (unitarySubgroupUnitsEquiv (M := Matrix κ κ 𝔸ᶠ[E])).toMonoidHom)
 
 /-- The target of reduction at the chosen places: the product of the general linear groups
 of the residue fields at the chosen places above `p₀` and `p₁`. -/
@@ -332,9 +302,21 @@ noncomputable def frameProducts (γ : G S E) : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 
   Matrix.frameGram (middleGram ((S.N : E)))
     ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)
 
-/-- The discriminant quantity of the frame Gram matrix of `γ`. -/
+/-- The discriminant quantity `|D_{ϱ+1}|² − N²|D_ϱ|²` of the frame Gram matrix of `γ`,
+where `D_l` is its leading principal minor of order `l`. -/
 noncomputable def termDisc (γ : G S E) : E :=
-  frameDisc ((S.N : E)) (frameProducts S γ)
+  besselFrameDiscriminant ((S.N : E))
+    ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)
+
+/-- The discriminant quantity `termDisc γ` in terms of the frame Gram matrix `Z(γ)` and its
+leading principal block of order `ϱ`. -/
+theorem termDisc_eq (γ : G S E) :
+    S.termDisc γ = (S.frameProducts γ).det * star (S.frameProducts γ).det -
+      (S.N : E) ^ 2 * (((S.frameProducts γ).leadingBlock ϱ (Nat.le_succ ϱ)).det *
+        star ((S.frameProducts γ).leadingBlock ϱ (Nat.le_succ ϱ)).det) := by
+  rw [termDisc, besselFrameDiscriminant_def, frameProducts, Matrix.leadingBlock_eq_submatrix]
+  -- `Fin.castLE (Nat.le_succ ϱ)` and `Fin.castSucc` agree definitionally
+  rfl
 
 /-- The generator `ϖ` of the different is nonzero. -/
 theorem ϖ_ne_zero : S.ϖ ≠ 0 := by
@@ -374,9 +356,7 @@ noncomputable def basisScale (Φ : CMType E) (v : InfinitePlace E) : BesselIndex
 /-- All the scales of the normalised basis at `v` are nonzero. -/
 theorem basisScale_ne_zero (Φ : CMType E) (v : InfinitePlace E) :
     ∀ i : BesselIndex ϱ κ, S.basisScale Φ v i ≠ 0 := by
-  have hN : 0 < S.N := by
-    have h5 := S.five_le_N
-    omega
+  have hN : 0 < S.N := S.prime_N.pos
   have hs : ∀ a : ℕ, S.kappa Φ v ^ (ϱ - a) / Real.sqrt (S.N : ℝ) ≠ 0 := by
     intro a
     apply div_ne_zero (pow_ne_zero _ (S.kappa_ne_zero Φ v))
@@ -416,14 +396,9 @@ theorem conjTranspose_basisScaleGL_mul_splitGram_mul (Φ : CMType E)
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
       splitGram ϱ (middleGram (1 : ℂ)) := by
   have hκ : S.kappa Φ v ≠ 0 := S.kappa_ne_zero Φ v
-  have hN : (S.N : ℂ) ≠ 0 := by
-    have h5 := S.five_le_N
-    exact Nat.cast_ne_zero.mpr (by omega : S.N ≠ 0)
+  have hN : (S.N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr S.prime_N.ne_zero
   have hSqrt : ((Real.sqrt (S.N : ℝ) : ℂ)) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr
-      (Real.sqrt_pos_of_pos (Nat.cast_pos.mpr (by
-        have h5 := S.five_le_N
-        omega))).ne'
+    Complex.ofReal_ne_zero.mpr (Real.sqrt_pos_of_pos (Nat.cast_pos.mpr S.prime_N.pos)).ne'
   have hKappaPow : ∀ e : ℕ, ((S.kappa Φ v : ℂ)) ^ e ≠ 0 :=
     fun e ↦ pow_ne_zero e (Complex.ofReal_ne_zero.mpr hκ)
   have hSqrtSqrt : ((Real.sqrt (S.N : ℝ) : ℂ)) * ((Real.sqrt (S.N : ℝ) : ℂ)) = (S.N : ℂ) := by
@@ -444,7 +419,7 @@ homomorphism. -/
 noncomputable def mapG {R : Type*} [CommRing R] [StarRing R] {T : Type*} [CommRing T]
     [StarRing T] (f : R →+* T) (hf : ∀ r, f (star r) = star (f r)) :
     G S R →* G S T :=
-  (unitaryGroupOfCongr (S.map_stdGram f)).toMonoidHom.comp
+  (MulEquiv.subgroupCongr (congrArg unitaryGroupOf (S.map_stdGram f))).toMonoidHom.comp
     (unitaryGroupOf.map (f := f) hf)
 
 /-- The rational points of the unitary group of the full space, in the lattice basis at
@@ -462,6 +437,7 @@ noncomputable def ratToInf (Φ : CMType E) :
     (unitaryGroupOf.frameEquiv (x := basisScaleGL S Φ v)
       (conjTranspose_basisScaleGL_mul_splitGram_mul S Φ v)).toMonoidHom.comp
       (mapG S (Φ.embedding v) (fun r ↦ by
+        -- the star on `E` is complex conjugation
         change Φ.embedding v (complexConj E r) = conj (Φ.embedding v r)
         exact complexEmbedding_complexConj E (Φ.embedding v) r))
 
