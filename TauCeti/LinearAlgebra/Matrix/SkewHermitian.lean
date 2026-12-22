@@ -10,6 +10,7 @@ public import Mathlib.Basic.Real.Star
 public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Skew-Hermitian matrices: real coordinates and solutions of `σ P = c X`
@@ -20,10 +21,9 @@ the real matrix with entries `re (X a b) + im (X a b)`. Since `X b a = -conj (X 
 `(a, b)` and `(b, a)` of this real matrix determine `X a b`, and the inverse sends a real matrix
 `y` to the matrix with entries `((1 + i) * y a b - (1 - i) * y b a) / 2`.
 
-Over any commutative ring with involution, if `Xᴴ P` is skew-Hermitian and `X α P = δ X`, the
-matrix `σ = star δ • X α - δ • (X α)ᴴ - αᴴ Pᴴ X α` is a skew-Hermitian solution of
-`σ P = (δ * star δ) • X`, with entries in every `star`-closed subring containing those of the
-data.
+Over any commutative ring with involution, if `Xᴴ P` is skew-Hermitian and `X α P = δ X`, there
+is a skew-Hermitian solution `σ` of `σ P = (δ * star δ) • X`, with entries in every `star`-closed
+subring containing those of the data. The proof takes `σ = star δ • X α - δ • (X α)ᴴ - αᴴ Pᴴ X α`.
 
 ## Main definitions and results
 
@@ -104,9 +104,9 @@ section SkewSolution
 variable {R ι : Type*} [CommRing R] [StarRing R] [Fintype ι] [Fintype n]
 
 /-- **A skew-hermitian solution of `σ P = δ star(δ) X`.** If `Xᴴ P` is skew-hermitian and
-`X α P = δ X`, then `σ = star δ • X α - δ • (X α)ᴴ - αᴴ Pᴴ X α` is skew-hermitian and
-`σ P = δ star(δ) X`. Its entries lie in every subring closed under `star` that contains the
-entries of `P`, `X`, `α` and `δ`. -/
+`X α P = δ X`, then some skew-hermitian `σ` has `σ P = δ star(δ) X`, with entries in every
+subring closed under `star` that contains the entries of `P`, `X`, `α` and `δ`. The witness is
+`σ = star δ • X α - δ • (X α)ᴴ - αᴴ Pᴴ X α`. -/
 theorem exists_conjTranspose_eq_neg_and_mul_eq_smul (O : Subring R)
     (hO : ∀ x ∈ O, star x ∈ O) {P X : Matrix ι n R} {α : Matrix n ι R} {δ : R}
     (h_gram : Xᴴ * P = -(Pᴴ * X)) (h_solve : X * α * P = δ • X) (hP : ∀ a b, P a b ∈ O)
@@ -130,9 +130,10 @@ theorem exists_conjTranspose_eq_neg_and_mul_eq_smul (O : Subring R)
     abel
   · have h_third : αᴴ * (Pᴴ * X) * α * P = δ • (αᴴ * (Pᴴ * X)) := by
       simp only [← Matrix.mul_smul, ← h_solve, Matrix.mul_assoc]
-    rw [Matrix.sub_mul, Matrix.sub_mul, Matrix.smul_mul, Matrix.smul_mul, h_solve, h_third,
-      conjTranspose_mul, Matrix.mul_assoc αᴴ, h_gram, Matrix.mul_neg, smul_neg, smul_smul,
-      mul_comm, sub_neg_eq_add, add_sub_cancel_right]
+    have h_second : (X * α)ᴴ * P = -(αᴴ * (Pᴴ * X)) := by
+      rw [conjTranspose_mul, Matrix.mul_assoc, h_gram, Matrix.mul_neg]
+    simp only [Matrix.sub_mul, Matrix.smul_mul, h_solve, h_second, h_third]
+    module
 
 end SkewSolution
 

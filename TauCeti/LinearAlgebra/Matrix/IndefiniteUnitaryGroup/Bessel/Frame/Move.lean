@@ -20,9 +20,10 @@ principal minor of order `j` of `Z`.
 Take a second frame `γ' f` with the same Gram matrix, equal to `γ f` off the first isotropic block
 `e₀, …, e_{ϱ-1}`, with the same shared vectors (the columns `k ≥ j` of the difference times
 `adj Y` vanish), and differing on that block by `c det Y star(det Y)` times `X`, for a self-adjoint
-`c`. Then an Eichler matrix `E(0, -c σ)` of the group `U⁰`, with `σ` skew-Hermitian and integral
-wherever `Z` and `X` are, carries `γ f` to `γ' f`. For `c = M` this is the move of level `M` between
-the frames of two terms in the count of the remaining terms of the second moment.
+`c`. Then an Eichler matrix `E(0, -c σ)`, with `σ` skew-Hermitian and integral wherever `Z` and
+`X` are, carries `γ f` to `γ' f`. For the split form of `diag(1_κ, -N)` it lies in the group `U⁰`.
+For `c = M` this is the move of level `M` between the frames of two terms in the count of the
+remaining terms of the second moment.
 
 ## Main results
 
@@ -33,8 +34,8 @@ the frames of two terms in the count of the remaining terms of the second moment
   matrix that agree off the first isotropic block differ there by `ξ` with `ξᴴ P` skew-Hermitian,
   for `P` the first `ϱ` rows of `frameGram T γ`.
 * `Matrix.exists_besselEichler_zero_mul_submatrix_besselFrame_eq`: the move `E(0, -c σ)` from `γ f`
-  to `γ' f`. With `TauCeti.zero_neg_smul_mem_besselEichlerParams`, `TauCeti.besselEichlerU0` makes
-  it an element of `U⁰`.
+  to `γ' f`. For `T = middleGram N`, `TauCeti.besselEichlerU0` makes it an element of `U⁰`, as
+  `(0, -c σ)` lies in `TauCeti.besselEichlerParams` (`TauCeti.mem_besselEichlerParams`).
 
 ## References
 
@@ -80,28 +81,24 @@ theorem exists_conjTranspose_eq_neg_and_mul_submatrix_castSucc_eq_smul {r j : �
         ((rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).det *
           star (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).det) • X ∧
       ∀ a b, σ a b ∈ O := by
-  by_cases hdet : (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).det = 0
+  set Y := rowPad (fun i : Fin (r + 1) ↦ i.val < j) A with hY
+  by_cases hdet : Y.det = 0
   · exact ⟨0, by simp, by simp [hdet], fun _ _ ↦ by simp⟩
-  have hY (a b : Fin (r + 1)) : rowPad (fun i : Fin (r + 1) ↦ i.val < j) A a b ∈ O := by
-    rw [rowPad_apply, Matrix.one_apply]
-    split_ifs
-    exacts [hA a b, O.one_mem, O.zero_mem]
-  -- The entries of `adj Y` and `det Y` are polynomials in those of `Y`.
-  let Y' : Matrix (Fin (r + 1)) (Fin (r + 1)) O := of fun a b ↦ ⟨_, hY a b⟩
-  have hY' : O.subtype.mapMatrix Y' = rowPad (fun i : Fin (r + 1) ↦ i.val < j) A := by
-    ext a b
-    simp [Y']
-  have hadj (a b : Fin (r + 1)) :
-      (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).adjugate a b ∈ O := by
+  -- The entries of `adj Y` and `det Y` are polynomials in those of `A`.
+  let A' : Matrix (Fin (r + 1)) (Fin (r + 1)) O := of fun a b ↦ ⟨A a b, hA a b⟩
+  have hY' : O.subtype.mapMatrix (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A') = Y := by
+    -- `A'` is `A` with its entries lifted to `O`.
+    rw [RingHom.mapMatrix_apply, map_rowPad, hY]
+    rfl
+  have hadj (a b : Fin (r + 1)) : Y.adjugate a b ∈ O := by
     rw [← hY', ← RingHom.map_adjugate]
-    exact (Y'.adjugate a b).property
-  have hdetO : (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).det ∈ O := by
+    exact SetLike.coe_mem _
+  have hdetO : Y.det ∈ O := by
     rw [← hY', ← RingHom.map_det]
-    exact Y'.det.property
+    exact SetLike.coe_mem _
   -- Only the row `last` of `Y` is not a row of `P`, and `X` kills that column of `adj Y`.
-  have h_solve : X * (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).adjugate.submatrix id
-      Fin.castSucc * A.submatrix Fin.castSucc id =
-      (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).det • X := by
+  have h_solve : X * Y.adjugate.submatrix id Fin.castSucc * A.submatrix Fin.castSucc id =
+      Y.det • X := by
     refine mul_submatrix_adjugate_rowPad_mul_submatrix_eq_det_smul A
       (Fin.castSucc_injective r) fun i k hk ↦ ?_
     by_cases hkj : j ≤ k.val
@@ -116,7 +113,7 @@ theorem exists_conjTranspose_eq_neg_and_mul_submatrix_castSucc_eq_smul {r j : �
       simp only [Fin.val_castSucc]
       simp only [Fin.val_last, not_le] at hkj
       omega
-    have h_col := mulVec_adjugate_rowPad_col_eq_zero A (Fin.castSucc_injective r) hp hdet h_gram
+    have h_col := mulVec_col_adjugate_rowPad_eq_zero A (Fin.castSucc_injective r) hp hdet h_gram
       (k := Fin.last r) (by rintro ⟨a, ha⟩; exact Fin.castSucc_ne_last a ha)
     have h := congrFun h_col i
     rwa [← col_mul_eq_mulVec_col, col_apply, Pi.zero_apply] at h
@@ -169,13 +166,18 @@ theorem conjTranspose_mul_frameGram_submatrix_castSucc_eq_neg
     rw [hJD, ← hP]
     ext b c
     simp [Matrix.mul_apply, Fintype.sum_sum_type]
-  have hDD : Dᴴ * (splitGram ϱ T * D) = 0 := by
-    rw [hD]
-    ext b c
-    simp [D, Matrix.mul_apply]
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, hF', conjTranspose_add, Matrix.add_mul, Matrix.mul_add,
-    Matrix.mul_add, Matrix.mul_add, hD F, hP, hFD, hDD, add_zero, add_assoc, add_eq_left] at hgram
-  exact eq_neg_of_add_eq_zero_left ((add_comm _ _).trans hgram)
+  have hD0 : D.submatrix (fun a ↦ .inr (.inr a)) id = 0 := by
+    ext
+    simp [D]
+  simp only [hF', conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, hD, hP,
+    hFD, hD0, Matrix.mul_zero, add_zero] at hgram
+  have h_sum : ξᴴ * (frameGram T γ).submatrix Fin.castSucc id +
+      ((frameGram T γ).submatrix Fin.castSucc id)ᴴ * ξ = 0 := by
+    apply add_left_cancel (a := Fᴴ * (splitGram ϱ T * F))
+    rw [add_zero]
+    convert hgram using 1
+    abel
+  exact eq_neg_of_add_eq_zero_left h_sum
 
 end Skew
 

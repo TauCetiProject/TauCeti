@@ -58,8 +58,6 @@ frame.
 * `Matrix.besselEichler_apply_eStar`: the `e*`-columns of `E(ω, μ)` are `besselDualCols (-μ) (-ω)`.
 * `Matrix.besselEichler_zero_mul_apply_inl`, `Matrix.besselEichler_zero_mul_apply_inr`:
   `E(0, μ) g` subtracts `μ` times the `e*`-rows of `g` from its `e`-rows and keeps its other rows.
-* `TauCeti.zero_neg_smul_mem_besselEichlerParams`: for `c` self-adjoint and `σ` skew-Hermitian,
-  `(0, -c σ)` are the coordinates of an element of `U⁰`.
 * `Matrix.conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols`: the split-form Gram
   matrix of `besselDualCols a c` is `a + aᴴ + cᴴ * c`.
 * `TauCeti.star_besselEichler_mul_splitGram_mul_besselEichler`: for `μ + μᴴ = ωᴴ ω` the Eichler
@@ -76,8 +74,8 @@ frame.
   `New.RealPlace.eichlerMatrix_mul` and `New.RealPlace.mem_besselU0_iff_unipotentOf`. There `U⁰`
   is parametrised by a complex `ϱ × κ` matrix and a real `ϱ × ϱ` matrix; here it is identified
   with the pairs `(ω, μ)` with `μ + μᴴ = ωᴴ ω`, over any commutative ring with involution.
-* `Matrix.besselEichler_zero_mul_apply_inl` and `TauCeti.zero_neg_smul_mem_besselEichlerParams`
-  adapt the move of `New.Filling.exists_frameImage_mul_eq_add_fromRows` in
+* `Matrix.besselEichler_zero_mul_apply_inl` adapts the move of
+  `New.Filling.exists_frameImage_mul_eq_add_fromRows` in
   `src/New/Spanning/RemainingTerms/FrameCount.lean` of leanprover-community/riemann-hypothesis
   at `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0,
   Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
@@ -443,14 +441,6 @@ end Ring
 
 variable [CommRing R] [StarRing R] [DecidableEq κ] {ω : Matrix κ (Fin ϱ) R}
   {μ : Matrix (Fin ϱ) (Fin ϱ) R}
-
-omit [DecidableEq κ] in
-/-- For a self-adjoint `c` and a skew-hermitian `σ`, the pair `(0, -c σ)` satisfies
-`μ + μᴴ = ωᴴ ω`, so `TauCeti.besselEichlerU0` makes its Eichler matrix an element of `U⁰`. -/
-theorem zero_neg_smul_mem_besselEichlerParams {c : R} (hc : star c = c)
-    {σ : Matrix (Fin ϱ) (Fin ϱ) R} (hσ : σᴴ = -σ) :
-    ((0 : Matrix κ (Fin ϱ) R), -(c • σ)) ∈ besselEichlerParams R ϱ κ := by
-  simp [hc, hσ]
 
 /-- **The Eichler matrix of `(ω, μ)` is an isometry of the split form** of `diag(1_κ, -N)` when
 `μ + μᴴ = ωᴴ ω`, whatever `N`. -/

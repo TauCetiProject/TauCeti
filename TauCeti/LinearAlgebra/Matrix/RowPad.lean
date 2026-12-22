@@ -47,7 +47,7 @@ yielding a characterization of the columns of `(rowPad p A)⁻¹` at indices `b`
   `P = A.submatrix e id` and the matching columns `α` of `adj (rowPad p A)`,
   `X α P = det (rowPad p A) • X` when `X adj (rowPad p A)` vanishes off the columns of `P` kept
   by `p`.
-* `Matrix.mulVec_adjugate_rowPad_col_eq_zero`: if `p` keeps the rows `P` and `Xᴴ P` is
+* `Matrix.mulVec_col_adjugate_rowPad_eq_zero`: if `p` keeps the rows `P` and `Xᴴ P` is
   skew-Hermitian, `X` kills the columns of `adj (rowPad p A)` off the range of `e`.
 
 ## Provenance
@@ -59,12 +59,12 @@ Adapted from `New.Filling.paddedLeading`, `New.Filling.det_paddedLeading`, and
 `src/New/Spanning/RemainingTerms/Denominators.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 `Matrix.mul_submatrix_adjugate_rowPad_mul_submatrix_eq_det_smul` and
-`Matrix.mulVec_adjugate_rowPad_col_eq_zero` generalise
+`Matrix.mulVec_col_adjugate_rowPad_eq_zero` generalise
 `New.Filling.mul_paddedLeading_eq_submatrix_mul_isotropicRows`,
 `New.Filling.mul_adjugate_mul_isotropicRows` and `New.Filling.mulVec_adjugate_top_eq_zero` in
 `src/New/Spanning/RemainingTerms/FrameCount.lean` of leanprover-community/riemann-hypothesis at
-`bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026 Anthropic,
-PBC, descended from https://github.com/lsernau/grh-lean).
+`bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0,
+Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -264,7 +264,7 @@ theorem mul_submatrix_adjugate_rowPad_mul_submatrix_eq_det_smul (A : Matrix n n 
 /-- Let `Y = rowPad p A`, with `det Y ≠ 0`, and let `P = A.submatrix e id` list rows of `A` that
 `p` keeps. If `Xᴴ P` is skew-hermitian, then `X` kills every column of `adj Y` whose index is not
 in the range of `e`. -/
-theorem mulVec_adjugate_rowPad_col_eq_zero [StarRing R] [NoZeroDivisors R]
+theorem mulVec_col_adjugate_rowPad_eq_zero [StarRing R] [NoZeroDivisors R]
     (A : Matrix n n R) {e : m → n} (he : Function.Injective e) (hp : ∀ a, p (e a))
     (hdet : (rowPad p A).det ≠ 0) {X : Matrix m n R}
     (h_gram : Xᴴ * A.submatrix e id = -((A.submatrix e id)ᴴ * X)) {k : n}
@@ -275,8 +275,8 @@ theorem mulVec_adjugate_rowPad_col_eq_zero [StarRing R] [NoZeroDivisors R]
     have : (A.submatrix e id * (rowPad p A).adjugate) a b =
         (rowPad p A * (rowPad p A).adjugate) (e a) b := by
       simp only [Matrix.mul_apply, submatrix_apply, id_eq, rowPad_apply_of_pos A (hp a)]
-    rw [this, mul_adjugate, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one,
-      mul_zero]
+    rw [this, mul_adjugate]
+    simp [Matrix.one_apply]
   have h_col (M : Matrix m n R) : M *ᵥ (rowPad p A).adjugate.col k =
       fun a ↦ (M * (rowPad p A).adjugate) a k := by
     ext a
