@@ -101,10 +101,7 @@ theorem IsCrosscut.filledHull_sdiff_subset (hτ : IsCrosscut τ U) (hUo : IsOpen
   have hW : filledHull (range τ ∪ range α) \ (range τ ∪ range α) ⊆ U := by
     have hclosed := (isCompact_range τ.continuous).isClosed.union
       (isCompact_range α.continuous).isClosed
-    have hreg : interior (closure U) = U := by
-      rw [hUJ.eq_filledHull_sdiff_of_isOpen_of_isBounded hUo hUb,
-        hUJ.closure_filledHull_sdiff, hUJ.interior_filledHull]
-    rw [← hreg]
+    rw [← hUJ.interior_closure_eq_of_isOpen_of_isBounded hUo hUb]
     exact hclosed.isOpen_filledHull_sdiff.subset_interior_iff.mpr
       (sdiff_subset.trans (hτ.filledHull_range_union_range_subset_closure hUo hUb hUJ hαf))
   exact fun p hp ↦ ⟨hW hp, fun h ↦ hp.2 (Or.inl h)⟩

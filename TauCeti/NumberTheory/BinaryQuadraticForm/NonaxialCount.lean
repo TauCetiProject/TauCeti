@@ -5,22 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Reduced
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.SumIntegralComparisons
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.SpecialFunctions.Integrals.OneSubSqMulSqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.ParabolaMidpointSum
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
-# The integrated nonaxial lattice-point count of a reduced form
+# The nonaxial lattice-point count of a binary quadratic form
 
 For an integral binary quadratic form `q = a x² + b x y + c y²` and a real `t`, the nonaxial count
-`N_q(t)` is the number of lattice points `(m, n)` with `n ≥ 1` and `q(m, n) ≤ t`. For a reduced
-form of discriminant `-d < 0` every such value is at least `c ≥ √d / 2`, and `N_q(t)` grows like
-`π t / √d`, the area of the half-ellipse `q ≤ t, y > 0`. Oesterlé's integrated lattice-point
-estimate compares the two after one integration:
+`N_q(t)` is the number of lattice points `(m, n)` with `n ≥ 1` and `q(m, n) ≤ t`. For a positive
+definite form of discriminant `-d < 0`, `N_q(t) = π t / √d + O(√t)`, where `π t / √d` is the area
+of the half-ellipse `q ≤ t, y > 0`; in particular `N_q(t) ∼ π t / √d` as `t → ∞`. For a reduced
+form every counted value is moreover at least `c ≥ √d / 2`, and Oesterlé's integrated
+lattice-point estimate compares `N_q(t)` with `π t / √d` after one integration:
 ```
 ∫₀^A N_q(t) dt ≤ ∫₀^A (π t / √d) · 1_{[√d/2, ∞)}(t) dt.
 ```
@@ -43,6 +47,10 @@ that a positive Mellin comparison turns into a bound for the Epstein sums of `q`
   `TauCeti.BinaryQuadraticForm.nonaxialCount_eq_zero_of_lt_sqrt_div_two`: for a reduced form,
   `N_q(t) = 0` when `t < c`, in particular when `t < √d / 2`.
 * `TauCeti.BinaryQuadraticForm.integral_nonaxialCount_le`: Oesterlé's integrated estimate.
+* `TauCeti.BinaryQuadraticForm.abs_nonaxialCount_sub_le`: for a positive definite form and
+  `t ≥ 0`, `|N_q(t) - π t / √d| ≤ 2 (√(a / d) + 1 / √a) √t`.
+* `TauCeti.BinaryQuadraticForm.isEquivalent_nonaxialCount`: the asymptotic
+  `N_q(t) ∼ π t / √d` as `t → ∞`.
 
 ## Proof of the integrated estimate
 
@@ -56,6 +64,14 @@ function `A - a u² - κ y²` over the cell is `A - q(m, n) + δ_n`, where
 means by `π A² / (2 √d)`, the integral of `(A - q)₊` over the half-plane. With at least two points
 the gains `δ_n` pay for the correction `π √d / 8`; with at most one point the estimate is
 elementary, as `q(m, n) ≥ c ≥ √d / 2`.
+
+## Proof of the asymptotic
+
+The points of `N_q(t)` in the row `n ≥ 1` are the integers of an interval of length
+`2 √((t - κ n²) / a)`, so they number that length up to one, and the rows with `κ n² > t` are
+empty. As the row length is decreasing in `n`, the sum over the `N ≤ √(t / κ)` nonempty rows is
+within the first row length `2 √(t / a)` of the integral `π t / √d` of the row lengths
+(`AntitoneOn.abs_sum_range_sub_integral_le`). Both errors are `O(√t)`.
 
 ## References
 
@@ -135,7 +151,7 @@ private theorem sum_integral_cell_le {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) 
         intervalIntegral.integral_mono_interval le_rfl (Nat.cast_nonneg _)
           (Nat.floor_le (Real.sqrt_nonneg _)) (Filter.Eventually.of_forall hf0)
           (hfc.intervalIntegrable _ _)
-    _ = π * A ^ 2 / (4 * √(a * κ)) := integral_mul_sqrt_sub_mul_sq ha hκ hA
+    _ = π * A ^ 2 / (4 * √(a * κ)) := integral_mul_sqrt_sub_mul_sq ha hA
 
 /-- For `0 < d` and `√d / 2 ≤ A`, `∫₀^A (π t / √d) · 1_{[√d/2, ∞)}(t) dt` is
 `π (A² - (√d / 2)²) / (2 √d)`. -/
@@ -258,6 +274,18 @@ theorem nonaxialCount_eq_zero_of_lt_sqrt_div_two (hq : IsReducedForm q) {d : ℕ
     (hdiscr : q.discrim = -d) {t : ℝ} (ht : t < √d / 2) : q.nonaxialCount t = 0 :=
   nonaxialCount_eq_zero_of_lt hq (ht.trans_le (hq.sqrt_div_two_le_c hdiscr))
 
+/-- Completing the square (`eval_eq_mul_add_sq_sub`) for an integral form of discriminant `-d`
+with `a ≠ 0`, read over `ℝ`: `q(m, n) = a (m + b n / (2 a))² + (d / (4 a)) n²`. -/
+private theorem cast_eval_eq (ha : q.a ≠ 0) {d : ℕ} (hdiscr : q.discrim = -d) (m n : ℤ) :
+    (q.eval m n : ℝ) = q.a * (m + q.b * n / (2 * q.a)) ^ 2 + d / (4 * q.a) * n ^ 2 := by
+  have h := (q.map (Int.castRingHom ℝ)).eval_eq_mul_add_sq_sub (by simpa using ha) (m : ℝ) n
+  have hm := eval_map (Int.castRingHom ℝ) q m n
+  simp only [eq_intCast] at hm
+  simp only [hm, map_a, map_b, discrim_map, hdiscr, eq_intCast, Int.cast_neg,
+    Int.cast_natCast] at h
+  rw [h]
+  ring
+
 /-- `∫₀^A N_q(t) dt = ∑ (A - q(m, n))`, the sum over the counted points with `q(m, n) ≤ A`. -/
 private theorem integral_nonaxialCount_eq_sum (hq : IsReducedForm q) (ha : 0 < q.a)
     (hD : q.discrim < 0) {A : ℝ} (hA : 0 ≤ A) :
@@ -294,11 +322,6 @@ private theorem sum_sub_eval_add_le (hqa : 0 < q.a) {d : ℕ} (hd : 0 < d)
     ∑ v ∈ P, (A - q.eval v.1 v.2 + (d / (4 * q.a) * (v.2 - 1 / 3) - q.a / 12)) ≤
       π * A ^ 2 / (2 * √d) := by
   have ha : (0 : ℝ) < q.a := by exact_mod_cast hqa
-  have hdR : (d : ℝ) = 4 * q.a * q.c - q.b ^ 2 := by
-    have h : (q.b ^ 2 - 4 * q.a * q.c : ℝ) = -d := by
-      exact_mod_cast (show q.b ^ 2 - 4 * q.a * q.c = -(d : ℤ) by
-        rw [← hdiscr, discrim_def, discrim])
-    linarith
   set a : ℝ := (q.a : ℝ)
   set κ : ℝ := d / (4 * a) with hκ_def
   have hκ : 0 < κ := by positivity
@@ -307,10 +330,8 @@ private theorem sum_sub_eval_add_le (hqa : 0 < q.a) {d : ℕ} (hd : 0 < d)
     positivity
   -- the coordinates `(u, n)` in which `q(m, n) = a u² + κ n²`
   set x : ℤ × ℤ → ℝ := fun v ↦ v.1 + q.b * v.2 / (2 * a) with hx_def
-  have heval : ∀ v : ℤ × ℤ, (q.eval v.1 v.2 : ℝ) = a * x v ^ 2 + κ * (v.2 : ℝ) ^ 2 := fun v ↦ by
-    simp only [hx_def, hκ_def, eval_def, Int.cast_add, Int.cast_mul, Int.cast_pow, hdR]
-    field_simp
-    ring
+  have heval : ∀ v : ℤ × ℤ, (q.eval v.1 v.2 : ℝ) = a * x v ^ 2 + κ * (v.2 : ℝ) ^ 2 := fun v ↦
+    cast_eval_eq hqa.ne' hdiscr v.1 v.2
   have hA : 0 ≤ A := by
     have := (hP v₀ hv₀).2
     rw [heval] at this
@@ -393,6 +414,193 @@ theorem integral_nonaxialCount_le (hq : IsReducedForm q) {d : ℕ} (hd : 0 < d)
       ring
     rw [hfinal]
     nlinarith [mul_le_mul_of_nonneg_right hcard (by positivity : (0 : ℝ) ≤ π * √d / 16)]
+
+/-! ### The asymptotic `N_q(t) ∼ π t / √d` -/
+
+/-- The row `n` of the count: the integers `m` with `q(m, n) ≤ t` fill the integer points of an
+interval of length `2 √((t - κ n²) / a)`, `κ = d / (4 a)`, so they number that length up to one.
+-/
+private theorem ncard_row_bounds (ha : 0 < q.a) {d : ℕ} (hdiscr : q.discrim = -d) (n : ℤ)
+    (t : ℝ) :
+    2 * √((t - d / (4 * q.a) * n ^ 2) / q.a) - 1 ≤
+        ({m : ℤ | (q.eval m n : ℝ) ≤ t}.ncard : ℝ) ∧
+      ({m : ℤ | (q.eval m n : ℝ) ≤ t}.ncard : ℝ) ≤
+        2 * √((t - d / (4 * q.a) * n ^ 2) / q.a) + 1 := by
+  have ha' : (0 : ℝ) < q.a := by exact_mod_cast ha
+  set s : ℝ := (t - d / (4 * q.a) * n ^ 2) / q.a with hs
+  set c : ℝ := -(q.b * n / (2 * q.a)) with hc
+  have hmem (m : ℤ) : (q.eval m n : ℝ) ≤ t ↔ ((m : ℝ) - c) ^ 2 ≤ s := by
+    rw [cast_eval_eq ha.ne' hdiscr, hs, hc, le_div_iff₀ ha', sub_neg_eq_add]
+    constructor <;> intro h <;> linarith
+  rcases lt_or_ge s 0 with hs0 | hs0
+  · -- no point at all in this row
+    have hempty : {m : ℤ | (q.eval m n : ℝ) ≤ t} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun m hm ↦
+        (((hmem m).1 hm).trans_lt hs0).not_ge (sq_nonneg _)
+    rw [hempty, Set.ncard_empty, Real.sqrt_eq_zero_of_nonpos hs0.le]
+    norm_num
+  have hrow : {m : ℤ | (q.eval m n : ℝ) ≤ t} = ↑(Finset.Icc ⌈c - √s⌉ ⌊c + √s⌋) := by
+    ext m
+    rw [Set.mem_ofPred_eq, hmem, Real.sq_le hs0, Finset.coe_Icc, Set.mem_Icc, Int.ceil_le,
+      Int.le_floor]
+    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+  rw [hrow, Set.ncard_coe_finset]
+  have hr := Real.sqrt_nonneg s
+  refine ⟨?_, (card_Icc_ceil_floor_le (by linarith)).trans_eq (by ring)⟩
+  rw [Int.card_Icc, ← Int.cast_natCast]
+  push_cast [Int.toNat_eq_max]
+  refine le_max_of_le_left ?_
+  linarith [Int.lt_floor_add_one (c + √s), Int.ceil_lt_add_one (c - √s)]
+
+/-- `N_q(t)` is the sum over the rows `n = 1, …, ⌊√(t / κ)⌋`, `κ = d / (4 a)`, of the number of
+`m` with `q(m, n) ≤ t`: the higher rows are empty, as `q(m, n) ≥ κ n²`. -/
+private theorem nonaxialCount_eq_sum_ncard_row (ha : 0 < q.a) {d : ℕ} (hd : 0 < d)
+    (hdiscr : q.discrim = -d) (t : ℝ) :
+    q.nonaxialCount t = ∑ k ∈ Finset.range ⌊√(t / (d / (4 * q.a)))⌋₊,
+      {m : ℤ | (q.eval m ((k : ℤ) + 1) : ℝ) ≤ t}.ncard := by
+  have hD : q.discrim < 0 := by
+    rw [hdiscr]
+    lia
+  have ha' : (0 : ℝ) < q.a := by exact_mod_cast ha
+  have hκ : (0 : ℝ) < d / (4 * q.a) := by
+    have : (0 : ℝ) < d := by exact_mod_cast hd
+    positivity
+  have hfin := finite_setOf_nonaxial ha hD t
+  rw [nonaxialCount_def, Set.ncard_eq_toFinset_card _ hfin,
+    Finset.card_eq_sum_card_fiberwise (f := fun v : ℤ × ℤ ↦ v.2.toNat - 1)]
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hinj : Function.Injective fun m : ℤ ↦ (m, (k : ℤ) + 1) :=
+      fun m m' h ↦ (Prod.ext_iff.1 h).1
+    rw [← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ hinj]
+    congr 1
+    ext ⟨m, n⟩
+    simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Set.mem_image,
+      Prod.mk.injEq]
+    constructor
+    · rintro ⟨⟨hn, hq⟩, hk⟩
+      obtain rfl : n = k + 1 := by omega
+      exact ⟨m, hq, rfl, rfl⟩
+    · rintro ⟨m', hq, rfl, rfl⟩
+      exact ⟨⟨by omega, hq⟩, by omega⟩
+  · intro v hv
+    simp only [Finset.mem_coe, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hv
+    simp only [Finset.coe_range, Set.mem_Iio]
+    -- `κ n² ≤ q(m, n) ≤ t`, so `n ≤ √(t / κ)`
+    have hle : (d / (4 * q.a) : ℝ) * (v.2 : ℝ) ^ 2 ≤ t := by
+      have := cast_eval_eq ha.ne' hdiscr v.1 v.2
+      nlinarith [sq_nonneg ((v.1 : ℝ) + q.b * v.2 / (2 * q.a))]
+    have hv2 : (v.2 : ℝ) ≤ √(t / (d / (4 * q.a))) :=
+      (le_abs_self _).trans (Real.abs_le_sqrt (by rw [le_div_iff₀ hκ]; linarith))
+    have hcast : ((v.2.toNat : ℕ) : ℝ) = (v.2 : ℝ) := by
+      exact_mod_cast Int.toNat_of_nonneg (by omega)
+    have := Nat.le_floor (hcast.trans_le hv2)
+    omega
+
+/-- Summing the rows: `N_q(t)` is `∑_{n = 1}^{N} 2 √((t - κ n²) / a)`, `κ = d / (4 a)`, up to the
+number `N = ⌊√(t / κ)⌋` of rows that can be nonempty. -/
+private theorem abs_nonaxialCount_sub_sum_le (ha : 0 < q.a) {d : ℕ} (hd : 0 < d)
+    (hdiscr : q.discrim = -d) (t : ℝ) :
+    |(q.nonaxialCount t : ℝ) - ∑ k ∈ Finset.range ⌊√(t / (d / (4 * q.a)))⌋₊,
+        2 * √((t - d / (4 * q.a) * ((k : ℝ) + 1) ^ 2) / q.a)| ≤
+      ⌊√(t / (d / (4 * q.a)))⌋₊ := by
+  rw [nonaxialCount_eq_sum_ncard_row ha hd hdiscr t, Nat.cast_sum, ← Finset.sum_sub_distrib]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun k _ ↦ ?_).trans_eq
+    (by simp : ∑ _k ∈ Finset.range ⌊√(t / (d / (4 * q.a)))⌋₊, (1 : ℝ) = _))
+  have h := ncard_row_bounds ha hdiscr ((k : ℤ) + 1) t
+  push_cast at h
+  rw [abs_le]
+  constructor <;> linarith [h.1, h.2]
+
+/-- The lengths `2 √((t - κ y²) / a)` of the rows, `κ = d / (4 a)`, integrate over
+`0 ≤ y ≤ √(t / κ)` to the area `π t / √d` of the half-ellipse `a u² + κ y² ≤ t`, `y ≥ 0`. -/
+private theorem integral_two_mul_sqrt_eq {a : ℝ} (ha : 0 < a) {d : ℕ} (hd : 0 < d) {t : ℝ}
+    (ht : 0 ≤ t) :
+    ∫ y in (0 : ℝ)..√(t / (d / (4 * a))), 2 * √((t - d / (4 * a) * y ^ 2) / a) =
+      π * t / √d := by
+  have hak : √(a * (d / (4 * a))) = √d / 2 := by
+    rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (half_pos (Real.sqrt_pos.2 (by exact_mod_cast hd)))]
+    field_simp
+    linear_combination 4 * Real.sq_sqrt d.cast_nonneg
+  rw [intervalIntegral.integral_const_mul, integral_sqrt_sub_mul_sq_div ha ht, hak]
+  field_simp
+  ring
+
+/-- **The nonaxial lattice-point count with an explicit error.** For a positive definite integral
+form `q` of discriminant `-d < 0` and `t ≥ 0`,
+```
+|N_q(t) - π t / √d| ≤ 2 (√(a / d) + 1 / √a) √t,
+```
+where `π t / √d` is the area of the half-ellipse `q ≤ t`, `y > 0`. -/
+theorem abs_nonaxialCount_sub_le (ha : 0 < q.a) {d : ℕ} (hd : 0 < d) (hdiscr : q.discrim = -d)
+    {t : ℝ} (ht : 0 ≤ t) :
+    |(q.nonaxialCount t : ℝ) - π * t / √d| ≤ 2 * (√(q.a / d) + 1 / √q.a) * √t := by
+  have ha' : (0 : ℝ) < q.a := by exact_mod_cast ha
+  set a : ℝ := (q.a : ℝ)
+  set κ : ℝ := d / (4 * a) with hκ_def
+  set Y := √(t / κ) with hY_def
+  set N := ⌊Y⌋₊
+  -- `f y` is the length of the row at height `y`; `|N_q(t) - ∑_{n ≤ N} f n| ≤ N ≤ Y`
+  set f : ℝ → ℝ := fun y ↦ 2 * √((t - κ * y ^ 2) / a) with hf_def
+  have hrows : |(q.nonaxialCount t : ℝ) - ∑ k ∈ Finset.range N, f (k + 1)| ≤ N :=
+    abs_nonaxialCount_sub_sum_le ha hd hdiscr t
+  have hNY : (N : ℝ) ≤ Y := Nat.floor_le (Real.sqrt_nonneg _)
+  -- the sum and the integral: `|∑_{n ≤ N} f n - ∫₀^Y f| ≤ f 0`
+  have hf_anti : AntitoneOn f (Ici 0) := fun x hx y _ hxy ↦ by
+    simp only [hf_def]
+    gcongr
+  have hf_int (x y : ℝ) : IntervalIntegrable f volume x y :=
+    (by fun_prop : Continuous f).intervalIntegrable x y
+  have hsum := (hf_anti.mono (Icc_subset_Ici_self :
+    Icc (0 : ℝ) (0 + N) ⊆ Ici 0)).abs_sum_range_sub_integral_le
+  have htail : ∫ y in (N : ℝ)..Y, f y ≤ f N := by
+    have h := intervalIntegral.integral_mono_on hNY (hf_int N Y) intervalIntegrable_const
+      fun y hy ↦ hf_anti (Nat.cast_nonneg N) ((Nat.cast_nonneg N).trans hy.1) hy.1
+    rw [intervalIntegral.integral_const, smul_eq_mul] at h
+    -- the tail has length `Y - N < 1`
+    nlinarith [show 0 ≤ f N by positivity, Nat.lt_floor_add_one Y]
+  have htail0 : 0 ≤ ∫ y in (N : ℝ)..Y, f y :=
+    intervalIntegral.integral_nonneg hNY fun y _ ↦ by positivity
+  have hsplit := intervalIntegral.integral_add_adjacent_intervals (hf_int 0 N) (hf_int N Y)
+  simp only [zero_add, Nat.cast_add, Nat.cast_one] at hsum
+  have harea : ∫ y in (0 : ℝ)..Y, f y = π * t / √d := integral_two_mul_sqrt_eq ha' hd ht
+  -- the error terms `Y = 2 √(a / d) √t` and `f 0 = 2 √t / √a`
+  have hY : Y = 2 * √(a / d) * √t := by
+    rw [hY_def, show t / κ = a / d * t * 2 ^ 2 by rw [hκ_def]; field_simp; ring,
+      Real.sqrt_mul (by positivity) (2 ^ 2), Real.sqrt_mul (by positivity) t,
+      Real.sqrt_sq zero_le_two]
+    ring
+  have hf0 : f 0 = 2 * (1 / √a) * √t := by
+    simp only [hf_def]
+    rw [show (t - κ * 0 ^ 2) / a = t / a by ring, Real.sqrt_div' t ha'.le]
+    ring
+  have hfN : 0 ≤ f N := by positivity
+  rw [show 2 * (√(a / d) + 1 / √a) * √t = Y + f 0 by rw [hY, hf0]; ring, ← harea, ← hsplit]
+  rw [abs_le] at hrows hsum ⊢
+  constructor <;> linarith
+
+open Asymptotics Filter in
+/-- **The nonaxial asymptotic.** For a positive definite integral form `q` of discriminant
+`-d < 0`, `N_q(t) ∼ π t / √d` as `t → ∞`: the count is asymptotic to the area of the
+half-ellipse `q ≤ t`, `y > 0`. -/
+theorem isEquivalent_nonaxialCount (ha : 0 < q.a) {d : ℕ} (hd : 0 < d)
+    (hdiscr : q.discrim = -d) :
+    (fun t ↦ (q.nonaxialCount t : ℝ)) ~[atTop] fun t ↦ π * t / √d := by
+  have hO : (fun t ↦ (q.nonaxialCount t : ℝ) - π * t / √d) =O[atTop] fun t ↦ √t :=
+    IsBigO.of_bound (2 * (√(q.a / d) + 1 / √q.a)) <|
+      (eventually_ge_atTop 0).mono fun t ht ↦ by
+        rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.sqrt_nonneg t)]
+        exact abs_nonaxialCount_sub_le ha hd hdiscr ht
+  have ho : (fun t : ℝ ↦ √t) =o[atTop] fun t ↦ t := by
+    rw [isLittleO_iff_tendsto' ((eventually_gt_atTop 0).mono
+      fun t ht h ↦ absurd h ht.ne')]
+    simp only [Real.sqrt_div_self']
+    exact tendsto_const_nhds.div_atTop Real.tendsto_sqrt_atTop
+  have hd' : π / √d ≠ 0 := by
+    have : (0 : ℝ) < d := by exact_mod_cast hd
+    positivity
+  have ho' : (fun t : ℝ ↦ √t) =o[atTop] fun t ↦ π * t / √d :=
+    (ho.const_mul_right hd').congr_right fun t ↦ by ring
+  exact IsLittleO.isEquivalent (hO.trans_isLittleO ho')
 
 end BinaryQuadraticForm
 

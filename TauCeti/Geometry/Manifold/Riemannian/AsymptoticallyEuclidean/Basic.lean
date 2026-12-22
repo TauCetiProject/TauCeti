@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 
 /-!
@@ -51,6 +52,8 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 
 * `TauCeti.norm_mfderiv_sq_eq_sum_pullbackMetricCoeff`: the squared length `‖dφ_x v‖²` is the
   quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
+* `TauCeti.pullbackMetricCoeff_comp_continuousLinearMap`: precomposing with a continuous linear
+  map `L` of `ℝⁿ` with matrix `aₖᵢ` turns the coefficients into `Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image_of_subset`: an end maps open subsets of the
   exterior of its ball to open subsets of `M`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.toPartialDiffeomorph_symm_apply_apply`: the inverse of an
@@ -66,6 +69,8 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 * `TauCeti.IsAsymptoticallyEuclideanEnd.congr`: an end only depends on its parametrization on the
   exterior of its ball, and `TauCeti.pullbackMetricCoeff_congr_of_eventuallyEq`: the coefficients
   at a point only depend on the parametrization near that point.
+* `TauCeti.pullbackMetricCoeff_comp_add_right`: translating the parametrization translates the
+  coefficients.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.of_comp`: a map smooth on the exterior of the ball whose
   composite with a local Riemannian isometry is an end is itself an end; this is how ends lift to
   Riemannian coverings. Its lift has the coefficients of the end below
@@ -157,6 +162,36 @@ theorem pullbackMetricCoeff_comp {f : M → N} (hf : IsLocalRiemannianIsometry I
   rw [pullbackMetricCoeff_apply, mfderiv_comp x (hf.mdifferentiableAt (φ x)) hφ]
   exact hf.inner_mfderiv _ _ _
 
+/-- **Pulled-back coefficients in linearly changed coordinates.** For a continuous linear map `L`
+of `ℝⁿ` with matrix `aₖᵢ = (L eᵢ)ₖ`, the metric coefficients pulled back along `φ ∘ L` at `x` are
+`g'ᵢⱼ = Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`, where `g` are those pulled back along `φ`, when `φ` is
+differentiable at `L x`. -/
+theorem pullbackMetricCoeff_comp_continuousLinearMap
+    (L : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
+    {φ : EuclideanSpace ℝ (Fin n) → M} {x : EuclideanSpace ℝ (Fin n)}
+    (hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x)) (i j : Fin n) :
+    pullbackMetricCoeff I (φ ∘ L) x i j = ∑ k, ∑ l,
+      L (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (L x) k l *
+        L (EuclideanSpace.single j 1) l := by
+  have hv (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I (φ ∘ L) x v =
+      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (L v) := by
+    rw [(hφ.hasMFDerivAt.comp x L.hasMFDerivAt).mfderiv]
+    -- The derivative of `φ ∘ L` is `dφ ∘ L`, with `L` read as a map of tangent spaces. The tangent
+    -- spaces of `ℝⁿ` are `ℝⁿ` only after unfolding `TangentSpace`, which `comp_apply` cannot do, so
+    -- `rfl` evaluates the composite, as in Mathlib's `mfderiv_comp_apply`.
+    rfl
+  -- Expand `dφ (L v)` in the partial derivatives `dφ eₖ`.
+  have hL (v : EuclideanSpace ℝ (Fin n)) : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x) (L v) =
+      ∑ k, L v k • mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (L x)
+        (EuclideanSpace.basisFun (Fin n) ℝ k) := by
+    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr (L v)]
+    exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ map_smul _ _ _)
+  rw [pullbackMetricCoeff_apply, hv, hv, hL, hL]
+  simp only [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right,
+    pullbackMetricCoeff_apply, EuclideanSpace.basisFun_apply]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+
 /-- The pulled-back metric coefficients at `x` only depend on the parametrization near `x`. -/
 theorem pullbackMetricCoeff_congr_of_eventuallyEq {φ ψ : EuclideanSpace ℝ (Fin n) → M}
     {x : EuclideanSpace ℝ (Fin n)} (h : φ =ᶠ[𝓝 x] ψ) :
@@ -169,6 +204,17 @@ theorem pullbackMetricCoeff_congr_of_eventuallyEq {φ ψ : EuclideanSpace ℝ (F
   congr 1
   · rw [h.eq_of_nhds]
   all_goals rw [h.mfderiv_eq]; rfl
+
+/-- Translating the parametrization translates the pulled-back metric coefficients: the
+coefficients of `y ↦ φ (y + c)` at `x` are those of `φ` at `x + c`. -/
+theorem pullbackMetricCoeff_comp_add_right (φ : EuclideanSpace ℝ (Fin n) → M)
+    (c x : EuclideanSpace ℝ (Fin n)) :
+    pullbackMetricCoeff I (fun y ↦ φ (y + c)) x = pullbackMetricCoeff I φ (x + c) := by
+  ext i j
+  rw [pullbackMetricCoeff_apply, pullbackMetricCoeff_apply, mfderiv_comp_add_right]
+  -- The two sides differ only in the base point `(fun y ↦ φ (y + c)) x` of the tangent space
+  -- carrying the inner product, which is `φ (x + c)` after beta reduction.
+  rfl
 
 /-- If a map `ψ`, differentiable on an open set `s`, lifts `φ` through a local Riemannian isometry
 `f` on `s`, that is `f ∘ ψ = φ` on `s`, then `ψ` and `φ` have the same pulled-back metric

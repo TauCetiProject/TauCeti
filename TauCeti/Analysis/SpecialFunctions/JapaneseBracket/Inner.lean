@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Basic.Real.Sign
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.InnerProductSpace.Continuous
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Function.Sign
 
 /-!
 # A linear function divided by the Japanese bracket
@@ -30,6 +34,10 @@ This file records its size and its behaviour at high frequencies.
   (`TauCeti.tendsto_inner_smul_mul_one_add_norm_sq_rpow_neg_half`). On the line it tends to
   `v sign x` at every `x`, the symbol of `i v H` with `H` the Hilbert transform
   (`TauCeti.tendsto_inner_smul_mul_one_add_norm_sq_rpow_neg_half_sign`).
+* On the line it differs from `v sign x` by at most `|v| (1 + x ^ 2)⁻¹`
+  (`TauCeti.abs_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign_le`), so the difference is
+  integrable (`TauCeti.integrable_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign`): the
+  multiplier with this symbol is `i v H` plus a multiplier with an integrable symbol.
 -/
 
 public section
@@ -102,5 +110,52 @@ theorem tendsto_inner_smul_mul_one_add_norm_sq_rpow_neg_half_sign {ι : Type*} {
     field_simp
   · rw [Real.sign_of_pos h, abs_of_pos h]
     field_simp
+
+/-- **Distance to the high-frequency limit on the line.** On `ℝ`, the symbol
+`⟪x, v⟫ (1 + ‖x‖ ^ 2) ^ (-1 / 2)` differs from its high-frequency limit `v sign x` by at most
+`|v| (1 + x ^ 2)⁻¹`. -/
+theorem abs_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign_le (v x : ℝ) :
+    |inner ℝ x v * (1 + ‖x‖ ^ 2) ^ (-1 / 2 : ℝ) - v * Real.sign x| ≤ |v| * (1 + x ^ 2)⁻¹ := by
+  have h1 : 0 < 1 + x ^ 2 := by positivity
+  rw [RCLike.inner_apply, conj_trivial, Real.norm_eq_abs, sq_abs, ← Real.inv_sqrt_eq_rpow]
+  set s := √(1 + x ^ 2)
+  have hs : 0 < s := Real.sqrt_pos.2 h1
+  have hs2 : s ^ 2 = 1 + x ^ 2 := Real.sq_sqrt h1.le
+  have hxs : |x| < s := by
+    rw [← Real.sqrt_sq_eq_abs]
+    exact Real.sqrt_lt_sqrt (sq_nonneg _) (by linarith)
+  -- With `s = √(1 + x²)`, `|x / s - sign x| = (s - |x|) / s` and `(s - |x|) s ≤ 1`.
+  have key : |x * s⁻¹ - Real.sign x| ≤ (1 + x ^ 2)⁻¹ := by
+    rw [← hs2]
+    rcases lt_trichotomy x 0 with h | rfl | h
+    · rw [abs_of_neg h] at hxs
+      have hle : (x + s) * s ≤ 1 := by nlinarith [mul_neg_of_neg_of_pos h (by linarith : 0 < s + x)]
+      rw [Real.sign_of_neg h, show x * s⁻¹ - -1 = (x + s) * s * (s ^ 2)⁻¹ by field_simp; ring,
+        abs_of_nonneg (mul_nonneg (mul_nonneg (by linarith) hs.le) (by positivity))]
+      exact mul_le_of_le_one_left (by positivity) hle
+    · simp only [zero_mul, Real.sign_zero, sub_zero, abs_zero]
+      positivity
+    · rw [abs_of_pos h] at hxs
+      have hle : (s - x) * s ≤ 1 := by nlinarith [mul_pos h (by linarith : 0 < s - x)]
+      rw [Real.sign_of_pos h, show x * s⁻¹ - 1 = -((s - x) * s * (s ^ 2)⁻¹) by field_simp; ring,
+        abs_neg, abs_of_nonneg (mul_nonneg (mul_nonneg (by linarith) hs.le) (by positivity))]
+      exact mul_le_of_le_one_left (by positivity) hle
+  calc |v * x * s⁻¹ - v * Real.sign x| = |v| * |x * s⁻¹ - Real.sign x| := by
+        rw [← abs_mul]
+        congr 1
+        ring
+    _ ≤ |v| * (1 + x ^ 2)⁻¹ := mul_le_mul_of_nonneg_left key (abs_nonneg v)
+
+/-- On `ℝ`, the difference between the symbol `⟪x, v⟫ (1 + ‖x‖ ^ 2) ^ (-1 / 2)` and its
+high-frequency limit `v sign x` is integrable. -/
+theorem integrable_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign (v : ℝ) :
+    Integrable fun x : ℝ ↦ inner ℝ x v * (1 + ‖x‖ ^ 2) ^ (-1 / 2 : ℝ) - v * Real.sign x :=
+  (integrable_inv_one_add_sq.const_mul |v|).mono'
+    (((continuous_id.inner continuous_const).mul
+      ((by fun_prop : Continuous fun x : ℝ ↦ 1 + ‖x‖ ^ 2).rpow_const fun x ↦
+        Or.inl (by positivity))).measurable.sub
+      (measurable_const.mul measurable_real_sign)).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ (Real.norm_eq_abs _).trans_le
+      (abs_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign_le v x))
 
 end TauCeti

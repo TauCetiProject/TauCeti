@@ -86,19 +86,13 @@ open scoped NNReal
 variable {α : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- On a convex open set, an element `f` of `C^{1,α}(Ω)` is `‖f‖`-Lipschitz as a function on `Ω`.
--/
-private theorem lipschitzWith_toBoundedContinuousFunction (hconv : Convex ℝ (Ω : Set E))
-    (f : CkHolderSpaceOn 1 α Ω F) : LipschitzWith ‖f‖₊ f.toBoundedContinuousFunction := by
-  intro x y
-  simpa using (f.lipschitzOnWith_extend hconv).to_restrict x y
-
 /-- On a convex open set, an element of `C^{1,α}(Ω)` as a bounded Lipschitz function on `Ω`, an
 element of `C^{0,1}(Ω)`. -/
 private def toLipschitz (hconv : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn 1 α Ω F) :
     HolderSpace 1 Ω F :=
   HolderSpace.ofBoundedContinuousFunction f.toBoundedContinuousFunction
-    (holderWith_one.2 (lipschitzWith_toBoundedContinuousFunction hconv f)).memHolder
+    (by simpa only [coe_toBoundedContinuousFunction] using
+      (holderWith_one.2 (f.lipschitzWith hconv le_rfl)).memHolder)
 
 private theorem toLipschitz_apply (hconv : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn 1 α Ω F)
     (x : Ω) : toLipschitz hconv f x = f x := by
@@ -113,7 +107,7 @@ private def toLipschitzL (hconv : Convex ℝ (Ω : Set E)) :
       map_smul' c f := HolderSpace.ext fun x ↦ by simp [toLipschitz_apply] } 2 fun f ↦ by
     have hK : HolderWith ‖f‖₊ 1 (toLipschitz hconv f) := fun x y ↦ by
       rw [toLipschitz_apply, toLipschitz_apply]
-      simpa using holderWith_one.2 (lipschitzWith_toBoundedContinuousFunction hconv f) x y
+      simpa using holderWith_one.2 (f.lipschitzWith hconv le_rfl) x y
     refine (HolderSpace.norm_le_of_norm_le_of_holderWith (norm_nonneg f) (fun x ↦ ?_) hK).trans_eq
       ?_
     · rw [toLipschitz_apply]

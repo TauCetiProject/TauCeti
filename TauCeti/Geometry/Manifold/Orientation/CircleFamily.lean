@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.CircleFamily
+public import TauCeti.Geometry.Manifold.Orientation.AddCircle
+public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Orientation.TopForm
 
 /-!
@@ -25,7 +27,21 @@ This orientation is compatible with the positive orientations of the individual 
   tangent vector of the circle is positive.
 * **The real cover.** The covering map `Q(p, t) = (p, [t]_p)` from `ℝ_{>0} × ℝ` sends a basis
   `(v, w)` to a positive basis exactly when `v.1 * w.2 - w.1 * v.2 > 0`, that is, exactly when
-  `(v, w)` is positive for the coordinate orientation `dp ∧ dt` of `ℝ_{>0} × ℝ`.
+  `(v, w)` is positive for the coordinate orientation `dp ∧ dt` of `ℝ_{>0} × ℝ`. So `Q` preserves
+  orientation from the product of the standard orientations of `ℝ_{>0}`
+  (`TauCeti.CircleFamily.periodOrientation`) and of `ℝ`.
+* **The normalization.** Read through the normalization `N(p, x) = (p, D_(p,1) x)` onto
+  `ℝ_{>0} × AddCircle 1`, the total form at a point of period `p` is `p` times the coordinate area
+  form (`TauCeti.CircleFamily.eval₂_totalForm_eq_mul`). Since `p > 0`, `N` preserves orientation,
+  to the product of the standard orientation of `ℝ_{>0}` and the positive orientation of
+  `AddCircle 1`.
+* **The oriented atlas.** The charts of the family are those of `ℝ_{>0} × AddCircle 1` after `N`,
+  so its coordinate changes preserve orientation, and the chart at each point carries the
+  orientation of the family there to the orientation of `ℝ × ℝ` of the standard frame. Hence the
+  orientation of the family is the orientation of its oriented atlas.
+
+The restrictions of these laws to open subsets of the family are in
+`TauCeti.Geometry.Manifold.Orientation.CircleFamily.Opens`.
 
 ## Main declarations
 
@@ -36,6 +52,14 @@ This orientation is compatible with the positive orientations of the individual 
   direction followed by a fiber direction.
 * `TauCeti.CircleFamily.orientation_eq_orientationAt_orientation_iff_of_mfderiv_representative`:
   the images of tangent bases of the real cover.
+* `TauCeti.CircleFamily.periodOrientation`: the standard orientation of the half-line of periods.
+* `TauCeti.CircleFamily.isOrientationPreservingAt_normalization`,
+  `TauCeti.CircleFamily.isOrientationPreservingAt_representative`: the normalization and the real
+  cover preserve orientation.
+* `TauCeti.CircleFamily.instHasGroupoidOrientationPreservingGroupoid`,
+  `TauCeti.CircleFamily.isOrientationPreservingAt_chartAt`,
+  `TauCeti.CircleFamily.orientation_eq_isOrientedAtlas_orientation`: the oriented atlas of the
+  family and its orientation.
 
 ## References
 
@@ -101,6 +125,135 @@ theorem orientation_eq_orientationAt_orientation_iff_of_mfderiv_representative
       0 < v.1 * w.2 - w.1 * v.2 := by
   rw [orientation_eq_orientationAt_orientation_iff_eval₂, hv, hw,
     eval₂_totalForm_mfderiv_representative]
+
+/-! ### The normalized coordinates and the real cover -/
+
+/-- The **standard orientation of the half-line of periods** `ℝ_{>0}`: the restriction of the
+orientation of `ℝ` in which `1` is positive. -/
+def periodOrientation : Manifold.Orientation 𝓘(ℝ) PositivePeriod (Fin 1) :=
+  Manifold.Orientation.real.restrict _
+
+/-- At every period, whose tangent line is read as `ℝ`, the standard orientation of `ℝ_{>0}` is the
+orientation of `ℝ` in which `1` is positive. -/
+@[simp]
+theorem orientationAt_periodOrientation (p : PositivePeriod) :
+    periodOrientation.orientationAt p = (Module.Basis.singleton (Fin 1) ℝ).orientation := by
+  rw [periodOrientation, Manifold.Orientation.orientationAt_restrict,
+    Manifold.Orientation.orientationAt_real]
+
+/-- At every point of `ℝ_{>0} × AddCircle 1`, whose tangent spaces are read as `ℝ × ℝ`, the product
+of the standard orientation of `ℝ_{>0}` and the positive orientation of the unit-period circle is
+the orientation of the standard frame `((1, 0), (0, 1))`. -/
+theorem orientationAt_periodOrientation_prod_orientation (z : PositivePeriod × AddCircle (1 : ℝ)) :
+    (periodOrientation.prod (AddCircle.orientation 1)).orientationAt z =
+      (Module.Basis.finTwoProd ℝ).orientation := by
+  rw [Manifold.Orientation.orientationAt_prod, orientationAt_periodOrientation,
+    AddCircle.orientationAt_orientation]
+  exact _root_.Orientation.prod_singleton_orientation
+
+/-- At every point of the real cover `ℝ_{>0} × ℝ`, the product of the standard orientations of the
+two factors is the orientation of the standard frame `((1, 0), (0, 1))`. -/
+theorem orientationAt_periodOrientation_prod_real (y : PositivePeriod × ℝ) :
+    (periodOrientation.prod Manifold.Orientation.real).orientationAt y =
+      (Module.Basis.finTwoProd ℝ).orientation := by
+  rw [Manifold.Orientation.orientationAt_prod, orientationAt_periodOrientation,
+    Manifold.Orientation.orientationAt_real]
+  exact _root_.Orientation.prod_singleton_orientation
+
+/-- **The normalization preserves orientation.** The normalization
+`N(p, x) = (p, D_(p,1) x)` preserves orientation, from the orientation of the family to the
+product of the standard orientation of `ℝ_{>0}` and the positive orientation of `AddCircle 1`. -/
+theorem isOrientationPreservingAt_normalization (n : ℕ∞ω) (z : CircleFamily) :
+    Manifold.Orientation.IsOrientationPreservingAt CircleFamily.orientation
+      (periodOrientation.prod (AddCircle.orientation 1)) (normalization n) z := by
+  rw [coe_normalization n ∞]
+  -- Pull the standard frame of `ℝ × ℝ` back along the derivative of the normalization.
+  set e := (normalization ∞).mfderivToContinuousLinearEquiv (by simp) z
+  let b' : Module.Basis (Fin 2) ℝ (TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) (normalization ∞ z)) :=
+    Module.Basis.finTwoProd ℝ
+  have hbb' (i : Fin 2) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization ∞) z
+      ((b'.map e.symm.toLinearEquiv) i) = b' i := by
+    rw [Module.Basis.map_apply, ← Diffeomorph.mfderivToContinuousLinearEquiv_coe _ (by simp)]
+    exact e.apply_symm_apply (b' i)
+  refine (Manifold.Orientation.isOrientationPreservingAt_iff_of_basis _ b' hbb').mpr
+    ⟨fun _ ↦ (orientationAt_periodOrientation_prod_orientation _).symm, fun _ ↦ ?_⟩
+  -- On this frame the total form is `p * (1 * 1 - 0 * 0) > 0`.
+  have h0 : b' 0 = ((1 : ℝ), (0 : ℝ)) := Module.Basis.finTwoProd_zero ℝ
+  have h1 : b' 1 = ((0 : ℝ), (1 : ℝ)) := Module.Basis.finTwoProd_one ℝ
+  rw [orientation_eq_orientationAt_orientation_iff_eval₂, eval₂_totalForm_eq_mul ∞, hbb', hbb',
+    h0, h1]
+  have hp : (0 : ℝ) < z.period := z.period.property
+  simpa using hp
+
+/-- **The real cover preserves orientation.** The covering map `Q(p, t) = (p, [t]_p)` preserves
+orientation, from the product of the standard orientations of `ℝ_{>0}` and `ℝ` to the orientation
+of the family. -/
+theorem isOrientationPreservingAt_representative (y : PositivePeriod × ℝ) :
+    Manifold.Orientation.IsOrientationPreservingAt
+      (periodOrientation.prod Manifold.Orientation.real) CircleFamily.orientation representative
+      y := by
+  -- Push the standard frame of `ℝ × ℝ` forward along the derivative of the covering map.
+  set e := (isLocalDiffeomorph_representative ∞).mfderivToContinuousLinearEquiv (by simp) y
+  let b : Module.Basis (Fin 2) ℝ (TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) y) := Module.Basis.finTwoProd ℝ
+  have hbb' (i : Fin 2) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative y (b i) =
+      (b.map e.toLinearEquiv) i := by
+    rw [Module.Basis.map_apply,
+      ← IsLocalDiffeomorph.mfderivToContinuousLinearEquiv_coe _ (by simp : (∞ : ℕ∞ω) ≠ 0)]
+    -- Both sides apply the equivalence `e`, once through its coercion to a linear map.
+    rfl
+  refine (Manifold.Orientation.isOrientationPreservingAt_iff_of_basis b _ hbb').mpr
+    ⟨fun _ ↦ ?_, fun _ ↦ (orientationAt_periodOrientation_prod_real y).symm⟩
+  -- On the images of `(1, 0)` and `(0, 1)` the total form is `1 * 1 - 0 * 0 > 0`.
+  refine (orientation_eq_orientationAt_orientation_iff_of_mfderiv_representative _
+    (hbb' 0).symm (hbb' 1).symm).mpr ?_
+  have h0 : b 0 = ((1 : ℝ), (0 : ℝ)) := Module.Basis.finTwoProd_zero ℝ
+  have h1 : b 1 = ((0 : ℝ), (1 : ℝ)) := Module.Basis.finTwoProd_one ℝ
+  rw [h0, h1]
+  norm_num
+
+/-! ### The oriented atlas -/
+
+/-- The coordinate changes of the family preserve orientation: its charts are the products of the
+charts of `ℝ_{>0}` and of `AddCircle 1`, precomposed with the normalization, so its coordinate
+changes are those of `ℝ_{>0} × AddCircle 1`. -/
+instance instHasGroupoidOrientationPreservingGroupoid :
+    HasGroupoid CircleFamily (orientationPreservingGroupoid (𝓘(ℝ).prod 𝓘(ℝ))) :=
+  normalizationHomeomorph.pullback_hasGroupoid _
+
+/-- The preferred chart at `z` preserves orientation at `z`, from the orientation of the family to
+the orientation of `ℝ × ℝ` in which the standard frame `((1, 0), (0, 1))` is positive. -/
+theorem isOrientationPreservingAt_chartAt (z : CircleFamily) :
+    Manifold.Orientation.IsOrientationPreservingAt CircleFamily.orientation
+      (Manifold.Orientation.model (I := 𝓘(ℝ).prod 𝓘(ℝ)) (Module.Basis.finTwoProd ℝ).orientation
+        (by simp))
+      (chartAt (ModelProd ℝ ℝ) z) z := by
+  set w := normalization ∞ z
+  -- The chart at `z` is the chart of `ℝ_{>0} × AddCircle 1` at `w = N z` after `N`.
+  have hchart : ⇑(chartAt (ModelProd ℝ ℝ) z) = chartAt (ModelProd ℝ ℝ) w ∘ normalization ∞ := by
+    funext q
+    rw [Homeomorph.pullbackChartedSpace_chartAt, Homeomorph.transOpenPartialHomeomorph_apply]
+    simp only [Function.comp_apply, coe_normalizationHomeomorph ∞, w]
+  -- The chart at `w` carries the product orientation, the standard one, to the model.
+  have hw : Manifold.Orientation.IsOrientationPreservingAt
+      (periodOrientation.prod (AddCircle.orientation 1))
+      (Manifold.Orientation.model (I := 𝓘(ℝ).prod 𝓘(ℝ)) (Module.Basis.finTwoProd ℝ).orientation
+        (by simp))
+      (chartAt (ModelProd ℝ ℝ) w) w :=
+    isOrientationPreservingAt_chartAt_self_iff.2
+      (orientationAt_periodOrientation_prod_orientation w)
+  rw [hchart]
+  exact hw.comp (isOrientationPreservingAt_normalization ∞ z)
+
+/-- **The oriented atlas of the family.** The orientation of the family is the orientation of its
+oriented atlas, in which every chart carries the tangent orientation to the orientation of `ℝ × ℝ`
+of the standard frame `((1, 0), (0, 1))`. -/
+theorem orientation_eq_isOrientedAtlas_orientation {n : ℕ∞ω} [NeZero n] :
+    CircleFamily.orientation =
+      (isOrientedAtlas_atlas (𝓘(ℝ).prod 𝓘(ℝ)) n CircleFamily).orientation
+        (Module.Basis.finTwoProd ℝ).orientation (by simp) :=
+  ((isOrientedAtlas_atlas _ n CircleFamily).orientation_eq_of_isOrientationPreservingAt _ _
+    fun z ↦ ⟨chartAt _ z, chart_mem_atlas _ z, mem_chart_source _ z,
+      isOrientationPreservingAt_chartAt z⟩).symm
 
 end CircleFamily
 

@@ -52,7 +52,7 @@ theorem norm_normalizedProjectedTranslate_le_of_seesaw (ι : PrimePadicIso)
     Subring.mem_center_iff.mpr (Submonoid.mem_center_iff.mp hc)
   have hau : ∀ g ∈ a.coeff.support, ‖ι.iso.toRingHom (a.coeff g)‖ ≤ 1 := by
     intro g _
-    simpa only [a, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul,
+    simpa only [a, MonoidAlgebra.coeff_smul, _root_.smul_apply, smul_eq_mul,
       RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] using
       PrimePadicIso.mem_integers.mp
         (ι.mem_integers_of_isIntegral (he.isIntegral_card_mul_coeff hc' g))

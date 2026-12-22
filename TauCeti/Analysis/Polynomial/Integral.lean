@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -32,11 +33,17 @@ exactness of interpolatory quadrature rules on polynomials of degree `< #s`.
   interval-integrable function.
 * `Polynomial.integral_mul_eval_eq_zero_of_moments`: vanishing monomial moments imply
   vanishing pairings with degree-bounded polynomials.
+* `Polynomial.sum_mul_eval_eq_integral_eval`: a quadrature rule for a locally finite measure that
+  is exact on the monomials of degree `< n` is exact on every polynomial of degree `< n`.
 * `Polynomial.integral_eval_mul_eval_derivative`: the integral of a polynomial times its derivative.
 * `Polynomial.integral_eval_pos`: a nonzero polynomial that is nonnegative on `[a, b]`, `a < b`,
   has positive integral over `[a, b]`.
 * `Lagrange.integral_eval_eq_sum_mul_integral_basis`: the integral of `p.eval` in terms of the
   values of `p` at the nodes and the integrals of the Lagrange basis polynomials.
+* `Lagrange.sum_eval_derivative_mul_integral_basis`: if `deg p' < #s`, the rule applied to `p'`
+  gives `p b - p a`.
+* `Lagrange.sum_pow_card_mul_integral_basis`: the rule applied to `x ^ #s` gives
+  `∫ x in a..b, x ^ #s - ∫ x in a..b, ω x`, where `ω = Lagrange.nodal s v` is the node polynomial.
 
 The identity `Polynomial.integral_eval_mul_eval_derivative` is adapted from
 `integral_eval_mul_derivative` in `NASC/TimeDependentGalerkin/DiscontinuousTime.lean` of
@@ -90,6 +97,20 @@ theorem integral_mul_eval_eq_zero_of_moments {m : ℕ} {a b : ℝ} {μ : Measure
     (intervalIntegralMulEval hu)).2 (fun i hi ↦ by simpa using h i hi)
   simpa using hzero p hp
 
+open MeasureTheory in
+/-- A quadrature rule with nodes `v i` and weights `w i`, `i ∈ s`, that integrates the monomials
+`x ^ q`, `q < n`, exactly over `[a, b]` for a locally finite measure `μ` integrates every real
+polynomial of degree less than `n` exactly. The nodes may coincide. -/
+theorem sum_mul_eval_eq_integral_eval {ι : Type*} {s : Finset ι} {w v : ι → ℝ} {a b : ℝ} {n : ℕ}
+    {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    (h : ∀ q < n, ∑ i ∈ s, w i * v i ^ q = ∫ x in a..b, x ^ q ∂μ) {p : ℝ[X]}
+    (hp : p.degree < n) : ∑ i ∈ s, w i * p.eval (v i) = ∫ x in a..b, p.eval x ∂μ := by
+  have hzero := (LinearMap.forall_mem_degreeLT_map_eq_zero_iff
+    ((∑ i ∈ s, w i • leval (v i)) - intervalIntegralMulEval
+      (intervalIntegrable_const (μ := μ) (a := a) (b := b) (c := (1 : ℝ))))).2
+    (fun q hq ↦ by simp [h q hq]) p (mem_degreeLT.2 hp)
+  simpa [sub_eq_zero] using hzero
+
 /-- `∫ₐᵇ W W' = (W(b)² - W(a)²) / 2` for a real polynomial `W`. -/
 theorem integral_eval_mul_eval_derivative (W : ℝ[X]) (a b : ℝ) :
     ∫ t in a..b, W.eval t * W.derivative.eval t = (W.eval b ^ 2 - W.eval a ^ 2) / 2 := by
@@ -131,5 +152,34 @@ theorem integral_eval_eq_sum_mul_integral_basis (hvs : Set.InjOn v s) {p : ℝ[X
   rw [intervalIntegral.integral_finsetSum fun i _ ↦
     ((Polynomial.continuous _).const_mul _).intervalIntegrable _ _]
   simp_rw [intervalIntegral.integral_const_mul]
+
+
+/-- If the derivative of a real polynomial `p` has degree `< #s`, the interpolatory quadrature
+rule of the nodes `v i`, `i ∈ s`, distinct on `s`, applied to `p'` over `[a, b]` gives
+`p b - p a`. -/
+theorem sum_eval_derivative_mul_integral_basis (hvs : Set.InjOn v s) {p : ℝ[X]}
+    (hp : (derivative p).degree < #s) (a b : ℝ) :
+    ∑ i ∈ s, (derivative p).eval (v i) * ∫ x in a..b, (Lagrange.basis s v i).eval x =
+      p.eval b - p.eval a := by
+  rw [← integral_eval_eq_sum_mul_integral_basis hvs hp,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ Polynomial.hasDerivAt p x)
+      ((Polynomial.continuous _).intervalIntegrable _ _)]
+
+/-- The interpolatory quadrature rule of the nodes `v i`, `i ∈ s`, distinct on `s`, applied to
+`x ^ #s` over `[a, b]`, gives the integral of `x ^ #s` minus the integral of the node polynomial
+`Lagrange.nodal s v`. -/
+theorem sum_pow_card_mul_integral_basis (hvs : Set.InjOn v s) (a b : ℝ) :
+    ∑ i ∈ s, v i ^ #s * ∫ x in a..b, (Lagrange.basis s v i).eval x =
+      (∫ x in a..b, x ^ #s) - ∫ x in a..b, (nodal s v).eval x := by
+  -- `X ^ #s - nodal s v` is an interpolant, so it has degree `< #s`
+  have hR : ((X : ℝ[X]) ^ #s - nodal s v).degree < #s := by
+    rw [← interpolate_pow_card hvs]
+    exact degree_interpolate_lt _ hvs
+  have hexact := integral_eval_eq_sum_mul_integral_basis hvs hR a b
+  simp only [eval_sub, eval_pow, eval_X] at hexact
+  rw [← intervalIntegral.integral_sub (intervalIntegral.intervalIntegrable_pow _)
+    ((Polynomial.continuous _).intervalIntegrable _ _), hexact]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [eval_nodal_at_node hi, sub_zero]
 
 end Lagrange

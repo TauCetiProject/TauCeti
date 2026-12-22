@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Stein.Bounds
@@ -252,8 +253,7 @@ theorem wassersteinEDist_le_iSup_steinClass (μ : Measure ℝ) [IsProbabilityMea
     wassersteinEDist 1 μ (gaussianReal 0 1) ≤
       ⨆ f ∈ steinClass, ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ := by
   by_cases hμ : HasFiniteMoment 1 μ
-  · rw [wassersteinEDist_one_eq_iSup hμ
-      (hasFiniteMoment_iff_memLp_id.2 (memLp_id_gaussianReal' 1 ENNReal.one_ne_top))]
+  · rw [wassersteinEDist_one_eq_iSup hμ (hasFiniteMoment_gaussianReal ENNReal.one_ne_top 0 1)]
     exact iSup₂_le fun h hh =>
       ofReal_integral_sub_integral_le_iSup_steinClass hh (hμ.integrable_of_lipschitzWith hh)
   · rw [iSup_steinClass_eq_top_of_not_hasFiniteMoment hμ]

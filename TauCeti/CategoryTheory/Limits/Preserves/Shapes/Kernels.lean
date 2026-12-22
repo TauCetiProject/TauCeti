@@ -18,6 +18,8 @@ preadditive category, then `F` sends the comparison map `S.X₁ ⟶ kernel S.g` 
 
 ## Main results
 
+* `CategoryTheory.Functor.mapParallelPairZeroIso`: a functor preserving zero morphisms
+  preserves zero parallel pairs, with identity components.
 * `CategoryTheory.Functor.isZero_obj_kernel_of_mono_map`: `F.obj (kernel f)` vanishes if
   `F.map f` is a monomorphism.
 * `CategoryTheory.Functor.isZero_obj_cokernel_of_epi_map`: `F.obj (cokernel f)` vanishes if
@@ -37,6 +39,35 @@ variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
 section HasZeroMorphisms
 
 variable [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+
+/-- A zero-preserving functor takes the parallel pair `(f, 0)` to `(F.map f, 0)`. -/
+def mapParallelPairZeroIso {X Y : C} (f : X ⟶ Y) :
+    parallelPair f 0 ⋙ F ≅ parallelPair (F.map f) 0 :=
+  parallelPair.ext (Iso.refl _) (Iso.refl _) (by simp) (by simp)
+
+@[simp]
+lemma mapParallelPairZeroIso_hom_app_zero {X Y : C} (f : X ⟶ Y) :
+    (F.mapParallelPairZeroIso f).hom.app WalkingParallelPair.zero = 𝟙 (F.obj X) := by
+  unfold mapParallelPairZeroIso
+  rfl
+
+@[simp]
+lemma mapParallelPairZeroIso_hom_app_one {X Y : C} (f : X ⟶ Y) :
+    (F.mapParallelPairZeroIso f).hom.app WalkingParallelPair.one = 𝟙 (F.obj Y) := by
+  unfold mapParallelPairZeroIso
+  rfl
+
+@[simp]
+lemma mapParallelPairZeroIso_inv_app_zero {X Y : C} (f : X ⟶ Y) :
+    (F.mapParallelPairZeroIso f).inv.app WalkingParallelPair.zero = 𝟙 (F.obj X) := by
+  unfold mapParallelPairZeroIso
+  rfl
+
+@[simp]
+lemma mapParallelPairZeroIso_inv_app_one {X Y : C} (f : X ⟶ Y) :
+    (F.mapParallelPairZeroIso f).inv.app WalkingParallelPair.one = 𝟙 (F.obj Y) := by
+  unfold mapParallelPairZeroIso
+  rfl
 
 /-- If `F` preserves the kernel of `f` and `F.map f` is a monomorphism, then `F` sends the kernel
 of `f` to a zero object. -/

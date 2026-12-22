@@ -20,11 +20,15 @@ split-Mellin adapter of `TauCeti.NumberTheory.LSeries.MellinGrowth` supplies the
 vertical-strip growth inputs needed for Phragmén-Lindelöf convexity and Hadamard factorization of
 completed partial zeta, Dedekind zeta, and Hecke L-functions built from lattice Mellin completions:
 * for `(mellinKernelFEPair hD L).toWeakFEPair.Λ₀`: global `exp (C (1 + ‖s‖) log (2 + ‖s‖))`
-  bounds, order at most one (`OrderLE _ 1`), uniform boundedness on every closed vertical strip,
-  and polynomial `HasVerticalStripGrowth`;
-* for `(mellinKernelFEPair hD L).entireΛ` and the critical-strip `s / 2`-normalized pole-cleared
-  completion `mellinKernelEntireCompletion`: global logarithmic-exponential bounds,
-  `OrderLE _ 1`, `IsFiniteOrder`, and `HasVerticalStripGrowth`.
+  bounds and order at most one (`OrderLE _ 1`);
+* for `(mellinKernelFEPair hD L).entireΛ`: global logarithmic-exponential bounds,
+  `OrderLE _ 1` and `IsFiniteOrder`;
+* for the critical-strip `s / 2`-normalized pole-cleared completion
+  `mellinKernelEntireCompletion`: global logarithmic-exponential bounds, `OrderLE _ 1`,
+  `IsFiniteOrder`, and `HasVerticalStripGrowth`.
+
+Vertical-strip bounds for `Λ₀` and `entireΛ` hold for every weak pair and need no decay
+(`WeakFEPair.exists_norm_Λ₀_le_of_re_mem_Icc`, `WeakFEPair.hasVerticalStripGrowth_entireΛ`).
 
 ## References
 
@@ -86,28 +90,6 @@ theorem orderLE_mellinKernelFEPair_Λ₀ {D : Set (realSpace K)}
   exact orderLE_one_of_norm_le_exp_mul_log hC
 
 open scoped Classical in
-/-- The entire part `Λ₀` of Hecke's lattice Mellin pair is bounded on every closed vertical strip
-`a ≤ Re s ≤ b`. -/
-theorem exists_norm_mellinKernelFEPair_Λ₀_le_of_re_mem_Icc {D : Set (realSpace K)}
-    (hD : IsUnitFundamentalDomain K D) (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L]
-    [IsZLattice ℝ L] (a b : ℝ) :
-    ∃ M, ∀ s : ℂ, s.re ∈ Icc a b → ‖(mellinKernelFEPair hD L).toWeakFEPair.Λ₀ s‖ ≤ M := by
-  obtain ⟨c₁, hc₁, α₁, hα₁, hf⟩ := exists_isBigO_mellinKernelFEPair_f_sub hD L
-  obtain ⟨c₂, hc₂, α₂, hα₂, hg⟩ := exists_isBigO_mellinKernelFEPair_f_sub hD.inv (mixedDual K L)
-  simp only [← mellinKernelFEPair_symm hD L, FEPairWithLevel.symm_f, FEPairWithLevel.symm_f₀] at hg
-  exact (mellinKernelFEPair hD L).exists_norm_toWeakFEPair_Λ₀_le_of_re_mem_Icc
-    hc₁ hα₁ hc₂ hα₂ hf hg a b
-
-open scoped Classical in
-/-- The entire part `Λ₀` of Hecke's lattice Mellin pair has polynomial vertical-strip growth. -/
-theorem hasVerticalStripGrowth_mellinKernelFEPair_Λ₀ {D : Set (realSpace K)}
-    (hD : IsUnitFundamentalDomain K D) (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L]
-    [IsZLattice ℝ L] :
-    HasVerticalStripGrowth (mellinKernelFEPair hD L).toWeakFEPair.Λ₀ :=
-  hasVerticalStripGrowth_of_forall_bound
-    (exists_norm_mellinKernelFEPair_Λ₀_le_of_re_mem_Icc hD L)
-
-open scoped Classical in
 /-- The pole-cleared entire completion `(mellinKernelFEPair hD L).entireΛ` satisfies a global
 `exp (C (1 + ‖s‖) log (2 + ‖s‖))` norm bound. -/
 theorem exists_norm_mellinKernelFEPair_entireΛ_le_exp_mul_log {D : Set (realSpace K)}
@@ -135,17 +117,6 @@ theorem isFiniteOrder_mellinKernelFEPair_entireΛ {D : Set (realSpace K)}
     [IsZLattice ℝ L] :
     IsFiniteOrder (mellinKernelFEPair hD L).entireΛ :=
   (orderLE_mellinKernelFEPair_entireΛ hD L).isFiniteOrder
-
-open scoped Classical in
-/-- The pole-cleared entire completion `(mellinKernelFEPair hD L).entireΛ` has polynomial
-vertical-strip growth on every closed vertical strip. -/
-theorem hasVerticalStripGrowth_mellinKernelFEPair_entireΛ {D : Set (realSpace K)}
-    (hD : IsUnitFundamentalDomain K D) (L : Submodule ℤ (mixedSpace K)) [DiscreteTopology L]
-    [IsZLattice ℝ L] :
-    HasVerticalStripGrowth (mellinKernelFEPair hD L).entireΛ := by
-  rw [← FEPairWithLevel.toWeakFEPair_entireΛ]
-  exact (mellinKernelFEPair hD L).toWeakFEPair.hasVerticalStripGrowth_entireΛ_of_Λ₀
-    (hasVerticalStripGrowth_mellinKernelFEPair_Λ₀ hD L)
 
 /-! ### Growth of the critical-strip `s / 2` pole-cleared lattice completion -/
 
@@ -198,7 +169,7 @@ theorem hasVerticalStripGrowth_mellinKernelEntireCompletion {D : Set (realSpace 
     push_cast
     ring
   rw [hasVerticalStripGrowth_congr heq]
-  exact ((hasVerticalStripGrowth_mellinKernelFEPair_entireΛ hD L).comp_ofReal_mul_add (1 / 2) 0
+  exact ((mellinKernelFEPair hD L).hasVerticalStripGrowth_entireΛ.comp_ofReal_mul_add (1 / 2) 0
     |>.const_mul 4)
 
 end TauCeti.LFunctions

@@ -57,6 +57,8 @@ conditions agree for homeomorphisms, and we use the simplexwise one, which is Wh
   differentials within that set, preserves immersions of simplices.
 * `TauCeti.IsSimplexImmersion.comp_linear`: precomposing with a map of simplices that is linear
   and injective in barycentric coordinates preserves immersions of simplices.
+* `TauCeti.IsSimplexImmersion.comp_comap`: relabelling the vertices of a simplex injectively
+  preserves immersions of the simplex.
 * `TauCeti.IsSmoothTriangulation.trans_diffeomorph`: a smooth triangulation can be pushed forward
   along a diffeomorphism.
 * `TauCeti.IsSmoothTriangulation.realizationHomeomorph_trans`: relabelling the complex of a smooth
@@ -243,6 +245,22 @@ theorem comp_linear {κ : Type*} {τ : Finset κ} (h : IsSimplexImmersion I n g)
     rw [← hs]
     exact hFs
   exact ⟨F', hFt, fun v hv hv0 => hL v hv (hinj (L v) ((hsum v).trans hv) hv0)⟩
+
+/-- Relabelling the vertices of a simplex along an injective map preserves immersions of the
+simplex: pulling barycentric coordinates back along the relabelling is a linear isomorphism of
+closed simplices. -/
+theorem comp_comap {κ : Type*} [DecidableEq κ] {f : ι ↪ κ} (h : IsSimplexImmersion I n g) :
+    IsSimplexImmersion I n (g ∘ fun x : StandardSimplex (σ.image f) =>
+      StandardSimplex.comap (f := f) x) := by
+  refine h.comp_linear (LinearMap.funLeft ℝ ℝ fun a : σ =>
+      (⟨f a, Finset.mem_image_of_mem f a.property⟩ : σ.image f))
+    (fun x => funext fun a => by simp [LinearMap.funLeft_apply])
+    (fun v _ hv => funext fun b => ?_)
+  obtain ⟨a, ha, hab⟩ := Finset.mem_image.mp b.property
+  have h0 := congrFun hv ⟨a, ha⟩
+  simp only [LinearMap.funLeft_apply, Pi.zero_apply] at h0
+  rw [Pi.zero_apply, ← h0]
+  exact congrArg v (Subtype.ext hab.symm)
 
 end IsSimplexImmersion
 

@@ -45,9 +45,11 @@ product `A_ε` of the principal symbols of `a` and `b`, the homogeneous symbol
 `TauCeti.HomogeneousSymbol.smallConeExternalProduct` read through `(P₁, P₂)`
 (`TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct_of_adjoint`). So the
 block is elliptic when `a` and `b` are and `0 < |ε| ≤ 1`
-(`TauCeti.ClassicalSymbol.IsElliptic.smallConeExternalProduct`). Finally, the position derivatives
-of the difference between the uncut block and the block symbol are `O(ε ^ m ⟨ξ⟩ ^ m)` over compact
-sets of positions, uniformly in `ε` and `R`
+(`TauCeti.ClassicalSymbol.IsElliptic.smallConeExternalProduct`), and its principal symbol is
+then positive relative to the uncut block of the principal symbols of `a` and `b`
+(`ClassicalSymbol.IsElliptic.re_inner_externalProductBlock_principal_smallConeExternalProduct_pos`).
+Finally, the position derivatives of the difference between the uncut block and the block symbol
+are `O(ε ^ m ⟨ξ⟩ ^ m)` over compact sets of positions, uniformly in `ε` and `R`
 (`TauCeti.ClassicalSymbol.exists_norm_mixedDeriv_sub_smallConeExternalProduct_le`), the bounds
 the weighted Fourier–Schur estimate converts into operator bounds: after localization by a
 compactly supported cutoff `ψ`, the quantizations of the uncut block and of the block symbol are
@@ -68,6 +70,8 @@ For `m = 1` and `s = 1` this is the bound `C ε` from `H¹` to `L²`.
   `b`.
 * `TauCeti.ClassicalSymbol.IsElliptic.smallConeExternalProduct`: it is elliptic when `a` and `b`
   are.
+* `ClassicalSymbol.IsElliptic.re_inner_externalProductBlock_principal_smallConeExternalProduct_pos`:
+  its principal symbol is then positive relative to the uncut block of the principal symbols.
 * `TauCeti.ClassicalSymbol.exists_norm_mixedDeriv_sub_smallConeExternalProduct_le`: it is close to
   the uncut block in its position derivatives.
 * `exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_smallConeExternalProduct_le`:
@@ -86,7 +90,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff TensorProduct
+open scoped ContDiff TensorProduct InnerProductSpace
 open ContinuousLinearMap
 
 namespace TauCeti
@@ -240,6 +244,33 @@ theorem coefficient_principal_smallConeExternalProduct_of_adjoint
     ← externalProductBlockOfEntries_adjoint_adjoint]
   simp only [HomogeneousSymbol.coefficient_adjoint, ← Complex.coe_smul,
     ContinuousLinearMap.adjoint.map_smulₛₗ, Complex.conj_ofReal, mul_comm (ε ^ 2)]
+
+/-- **The principal symbol of the block is positive relative to the uncut block.** If `a` and `b`
+are elliptic and the principal symbols of `a'` and `b'` are the pointwise adjoints of those of `a`
+and `b`, then at every nonzero covector `ξ` with `‖P₁ ξ‖² + ‖P₂ ξ‖² = ‖ξ‖²`, for `0 < |ε| ≤ 1`
+and every `w ≠ 0`,
+
+`0 < re ⟪A w, σ(x, ξ) w⟫`,
+
+where `σ` is the principal symbol of the block and `A` the uncut external product block of the
+principal symbols `a (P₁ x, P₁ ξ)` and `b (P₂ x, P₂ ξ)`. This is
+`TauCeti.HomogeneousSymbol.IsElliptic.re_inner_externalProductBlock_smallConeExternalProduct_pos`
+through `TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct_of_adjoint`. -/
+theorem IsElliptic.re_inner_externalProductBlock_principal_smallConeExternalProduct_pos
+    (ha : a.IsElliptic) (hb : b.IsElliptic) (ha' : a'.principal = a.principal.adjoint)
+    (hb' : b'.principal = b.principal.adjoint) (hε1 : |ε| ≤ 1) (x : CoordinateSpace N)
+    {ξ : CoordinateSpace N} (hξ : ξ ≠ 0) (hP : ‖P₁ ξ‖ ^ 2 + ‖P₂ ξ‖ ^ 2 = ‖ξ‖ ^ 2)
+    {w : WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁))} (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock (a.principal.coefficient (P₁ x, P₁ ξ))
+        (b.principal.coefficient (P₂ x, P₂ ξ)) w,
+      (smallConeExternalProduct P₁ P₂ χ φ hε hR a a' b b').principal.coefficient (x, ξ) w⟫_ℂ := by
+  rw [coefficient_principal_smallConeExternalProduct_of_adjoint P₁ P₂ χ φ hε hR a a' b b' ha' hb' x
+    hP]
+  refine (isElliptic_def.1 ha).re_inner_externalProductBlock_smallConeExternalProduct_pos
+    (isElliptic_def.1 hb) χ hε hε1 _ _ (fun h ↦ hξ ?_) hw
+  -- `(P₁ ξ, P₂ ξ) ≠ 0`, since the squares of the norms of its components add up to `‖ξ‖²`
+  rw [Prod.mk_eq_zero] at h
+  simpa [h.1, h.2] using hP.symm
 
 variable [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ W₀]
   [FiniteDimensional ℂ W₁]

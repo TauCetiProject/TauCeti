@@ -31,6 +31,8 @@ of its residues `h % p` has fewer than `p` elements.
   `p * m + a - b` if and only if `a = b`.
 * `Nat.mul_add_eq_mul_add_iff_of_lt`, `Nat.mul_add_le_mul_add_iff_of_lt`: uniqueness and
   lexicographic order for `n * q + r` with `r < n`.
+* `Nat.mul_add_mul_eq_mul_add_mul_iff_of_coprime`: for `d` prime to `n` and `k, l < n`,
+  `n * a + k * d = n * b + l * d` if and only if `a = b` and `k = l`.
 * `Nat.dvd_sub_one_mul_add_iff_eq`: for residues `a, b < p`, `p ∣ (p - 1) * a + b` if and only if
   `b = a`.
 * `Nat.modEq_div_two_sub_one_iff`: for even `q ≠ 0`, `d ≡ q / 2 - 1 (mod q)` if and only if
@@ -41,6 +43,9 @@ of its residues `h % p` has fewer than `p` elements.
   `M ∣ n + 1`.
 * `Nat.eq_and_eq_of_modEq_of_add_modEq`: for `j < gcd(r, r')` and `k < lcm(r, r')`, the residue
   pairs `(k mod r, (k + j) mod r')` are pairwise distinct.
+* `Nat.bijective_mul_add_mod`: for `0 < l`, `(i, j) ↦ (m * j + i) % l` is a bijection from
+  `Fin (gcd m l) × Fin (l / gcd m l)` to `Fin l`: two such values agree modulo `gcd (m, l)` only
+  if the `i` agree, and then `m * j ≡ m * j' [MOD l]` forces `j = j'`.
 * `Nat.not_dvd_sub_one_of_dvd_add_one`: a number `t > 2` dividing `q + 1` does not divide
   `q - 1`.
 * `Nat.sub_one_modEq_sub_one_iff_dvd`: for positive `n` and `m`, `n - 1 ≡ m - 1 (mod m)` if and
@@ -88,6 +93,17 @@ theorem mul_add_eq_mul_add_iff_of_lt {n q₁ r₁ q₂ r₂ : ℕ}
     n * q₁ + r₁ = n * q₂ + r₂ ↔ q₁ = q₂ ∧ r₁ = r₂ := by
   rw [le_antisymm_iff, mul_add_le_mul_add_iff_of_lt hr₁ hr₂, mul_add_le_mul_add_iff_of_lt hr₂ hr₁]
   omega
+
+/-- Weighted sums `n * a + k * d` with `d` prime to `n` and `k < n` are pairwise distinct:
+`n * a + k * d = n * b + l * d` with `k, l < n` holds exactly when `a = b` and `k = l`. -/
+theorem mul_add_mul_eq_mul_add_mul_iff_of_coprime {n d a b k l : ℕ} (hcop : n.Coprime d)
+    (hk : k < n) (hl : l < n) : n * a + k * d = n * b + l * d ↔ a = b ∧ k = l := by
+  refine ⟨fun h ↦ ?_, fun ⟨hab, hkl⟩ ↦ hab ▸ hkl ▸ rfl⟩
+  -- modulo `n` the multiples of `n` vanish, and `d` is invertible
+  have hmod : k * d ≡ l * d [MOD n] := by
+    simpa [Nat.ModEq, Nat.mul_add_mod] using congrArg (· % n) h
+  obtain rfl := (hmod.cancel_right_of_coprime hcop).eq_of_lt_of_lt hk hl
+  exact ⟨Nat.eq_of_mul_eq_mul_left (by omega) (Nat.add_right_cancel h), rfl⟩
 
 /-- Two residues `a, b < p` differ by a multiple of `p` only if they are equal: when
 `b ≤ p * m + a`, `p` divides `p * m + a - b` if and only if `a = b`. -/
@@ -216,6 +232,25 @@ theorem eq_and_eq_of_modEq_of_add_modEq {r r' j j' k k' : ℕ} (hj : j < r.gcd r
     (h'.of_dvd (gcd_dvd_right r r'))).eq_of_lt_of_lt hj hj'
   subst hjj'
   exact ⟨rfl, (modEq_and_modEq_iff_modEq_lcm.1 ⟨h, h'.add_right_cancel' j⟩).eq_of_lt_of_lt hk hk'⟩
+
+/-- For `0 < l`, the pairs `(i, j)` with `i < gcd(m, l)` and `j < l / gcd(m, l)` are in bijection
+with the residues modulo `l` through `(i, j) ↦ (m * j + i) mod l`. -/
+theorem bijective_mul_add_mod {m l : ℕ} (hl : 0 < l) :
+    Function.Bijective fun p : Fin (m.gcd l) × Fin (l / m.gcd l) ↦
+      (⟨(m * p.2.val + p.1.val) % l, Nat.mod_lt _ hl⟩ : Fin l) := by
+  refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, ?_⟩
+  · rintro ⟨i, j⟩ ⟨i', j'⟩ h
+    have h : m * j + i ≡ m * j' + i' [MOD l] := congrArg Fin.val h
+    have hd : m * j + i ≡ m * j' + i' [MOD m.gcd l] := h.of_dvd (Nat.gcd_dvd_right m l)
+    have hm (n : ℕ) : m * n ≡ 0 [MOD m.gcd l] :=
+      Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left (Nat.gcd_dvd_left m l) n)
+    have hi : (i : ℕ) = i' :=
+      Nat.ModEq.eq_of_lt_of_lt (((hm j).trans (hm j').symm).add_left_cancel hd) i.isLt i'.isLt
+    rw [hi] at h
+    have hj := (Nat.ModEq.add_right_cancel' _ h).cancel_left_div_gcd hl
+    rw [Nat.gcd_comm] at hj
+    exact Prod.ext (Fin.ext hi) (Fin.ext (Nat.ModEq.eq_of_lt_of_lt hj j.isLt j'.isLt))
+  · simp [Nat.mul_div_cancel' (Nat.gcd_dvd_right m l)]
 
 /-- For `p ≡ 3 (mod 4)`, `p ^ f ≡ 1 (mod 4)` holds exactly when `f` is even. -/
 theorem pow_mod_four_eq_one_iff_even {p f : ℕ} (hp : p % 4 = 3) : p ^ f % 4 = 1 ↔ Even f := by

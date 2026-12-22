@@ -23,6 +23,10 @@ monotone `C¹` change of variables `β s` and its derivative, exchanging the two
 and substituting `σ = β s` in the new inner integral moves the substitution inside:
 `∫ s in a..b, ∫ r in c..d, β' s • K r (β s) = ∫ r in c..d, ∫ σ in β a..β b, K r σ`.
 
+Under a monotone substitution `u = f x` a pointwise bound `g ≤ B ∘ f` integrates to
+`∫ x in a..b, g x * f' x ≤ ∫ u in f a..f b, B u`, since the weight `f' ≥ 0` keeps the inequality
+and Mathlib's change of variables needs no regularity of `B` beyond integrability.
+
 Integrating by parts against the primitive `x ↦ ∫ y in a..x, f y` turns a uniform bound `B` on
 the initial integrals of `f` into a bound for the integral of `f` against a `C¹` weight `ψ`:
 `‖∫ x in a..b, ψ x • f x‖ ≤ B * (‖ψ b‖ + ∫ x in a..b, ‖ψ' x‖)`. This is how oscillatory-integral
@@ -32,6 +36,7 @@ estimates such as van der Corput's lemma pass from the bare oscillatory factor t
 
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
+* `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`
 * `TauCeti.intervalIntegral.norm_integral_smul_le_of_forall_norm_integral_le`
 -/
 
@@ -91,6 +96,25 @@ theorem integral_integral_deriv_smul_comp_of_deriv_nonneg {E : Type*} [NormedAdd
   exact _root_.intervalIntegral.integral_congr fun r _ ↦
     _root_.intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (g := K r)
       (by rwa [uIcc_of_le hab]) hd hd₀
+
+/-- **Bounding an integral through a monotone substitution.** Let `f` be continuous on `[a, b]`
+with a nonnegative derivative `f'` on `(a, b)`. If `g ≤ B ∘ f` on `(a, b)`, where `g f'` is
+integrable on `[a, b]` and `B` is integrable between `f a` and `f b`, then
+`∫ x in a..b, g x * f' x ≤ ∫ u in f a..f b, B u`. -/
+theorem integral_mul_deriv_le_integral_of_le_comp {f f' g B : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hf : ContinuousOn f (Icc a b)) (hff' : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (hf' : ∀ x ∈ Ioo a b, 0 ≤ f' x) (hg : IntervalIntegrable (fun x ↦ g x * f' x) volume a b)
+    (hB : IntervalIntegrable B volume (f a) (f b)) (hgB : ∀ x ∈ Ioo a b, g x ≤ B (f x)) :
+    ∫ x in a..b, g x * f' x ≤ ∫ u in f a..f b, B u := by
+  have hI : Ioo (min a b) (max a b) = Ioo a b := by rw [min_eq_left hab, max_eq_right hab]
+  have hf₁ : ContinuousOn f [[a, b]] := by rwa [uIcc_of_le hab]
+  have hff'₁ : ∀ x ∈ Ioo (min a b) (max a b), HasDerivAt f (f' x) x := by rwa [hI]
+  have hf'₁ : ∀ x ∈ Ioo (min a b) (max a b), 0 ≤ f' x := by rwa [hI]
+  -- Bound `g` by `B ∘ f` under the integral, then substitute `u = f x`.
+  rw [← _root_.intervalIntegral.integral_comp_mul_deriv_of_deriv_nonneg hf₁ hff'₁ hf'₁]
+  exact _root_.intervalIntegral.integral_mono_on_of_le_Ioo hab hg
+    ((_root_.intervalIntegral.integrable_comp_mul_deriv_iff_of_deriv_nonneg hf₁ hff'₁ hf'₁).2 hB)
+    fun x hx ↦ mul_le_mul_of_nonneg_right (hgB x hx) (hf' x hx)
 
 /-- **Integration by parts against the primitive.** If every initial integral
 `∫ y in a..x, f y`, `x ∈ [a, b]`, has norm at most `B`, then for a weight `ψ` continuous on

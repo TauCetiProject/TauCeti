@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
+import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 
 /-!
 # Toeplitz sections of positive-definite sequences
@@ -18,6 +19,15 @@ fits, after translation, inside a sufficiently large section.
 The leading principal submatrices are smaller sections, and equality of sections is exactly
 agreement of the sequences at the indices `|k| < n`. These facts allow finite moment data to
 be treated as matrices without choosing an extension of the data outside that interval.
+
+`isHermitian_toeplitzSection_iff` identifies the Hermitian condition on the section of size
+`n` with conjugate symmetry on `|k| < n`. By `posDef_toeplitzSection_iff`, the section is
+positive definite exactly when it has this symmetry and the Toeplitz determinants of sizes
+`1` through `n` are real and strictly positive.
+These determinants are the nonempty leading principal minors in Sylvester's criterion
+(`Matrix.posDef_iff_forall_det_leadingMinor_pos`). The all-sizes criterion
+`forall_posDef_toeplitzSection_iff` follows by taking sections large enough to contain
+each difference.
 -/
 
 public section
@@ -86,6 +96,15 @@ theorem toeplitzSection_eq_iff (φ ψ : ℤ → ℂ) (n : ℕ) :
     ext i j
     exact h _ (abs_lt.mpr (by constructor <;> omega))
 
+/-- The Toeplitz section of size `n` is Hermitian if and only if `φ` is conjugate-symmetric
+on the differences `|k| < n` that occur in the section. -/
+theorem isHermitian_toeplitzSection_iff (φ : ℤ → ℂ) (n : ℕ) :
+    (toeplitzSection φ n).IsHermitian ↔ ∀ k : ℤ, |k| < n → φ (-k) = conj (φ k) := by
+  refine ⟨fun h ↦ ?_, isHermitian_toeplitzSection⟩
+  apply (toeplitzSection_eq_iff (fun k ↦ φ (-k)) (fun k ↦ conj (φ k)) n).mp
+  ext i j
+  simpa only [toeplitzSection_apply, neg_sub, Complex.star_def] using (h.apply j i).symm
+
 /-- Every Toeplitz section of a positive-definite sequence is positive semidefinite. -/
 theorem IsPositiveDefiniteSub.posSemidef_toeplitzSection {φ : ℤ → ℂ}
     (hφ : IsPositiveDefiniteSub φ) (n : ℕ) : (toeplitzSection φ n).PosSemidef := by
@@ -117,5 +136,33 @@ theorem isPositiveDefiniteSub_iff_forall_posSemidef_toeplitzSection (φ : ℤ �
     congr 1
     omega
   exact heq ▸ (h n).submatrix f
+
+/-- The section of size `n` is positive definite if and only if `φ` is conjugate-symmetric
+on `|k| < n` and the Toeplitz determinants of sizes `1` through `n` are real and strictly
+positive. Both conditions are vacuous for the empty section. -/
+theorem posDef_toeplitzSection_iff (φ : ℤ → ℂ) (n : ℕ) :
+    (toeplitzSection φ n).PosDef ↔
+      (∀ k : ℤ, |k| < n → φ (-k) = conj (φ k)) ∧
+        ∀ m : ℕ, 0 < m → m ≤ n → 0 < (toeplitzSection φ m).det := by
+  rw [← isHermitian_toeplitzSection_iff]
+  refine (and_iff_right_of_imp Matrix.PosDef.isHermitian).symm.trans (and_congr_right fun hM ↦ ?_)
+  rw [Matrix.posDef_iff_forall_det_leadingMinor_pos hM]
+  simp only [Matrix.leadingBlock_eq_submatrix, toeplitzSection_submatrix_castLE]
+  refine ⟨fun h m _ hm ↦ h m hm, fun h m hm ↦ ?_⟩
+  rcases m.eq_zero_or_pos with rfl | hpos
+  · simp
+  · exact h m hpos hm
+
+/-- All-sizes corollary of `posDef_toeplitzSection_iff`. Every Toeplitz section of `φ` is
+positive definite if and only if `φ` is conjugate-symmetric and every Toeplitz determinant
+is real and strictly positive. -/
+theorem forall_posDef_toeplitzSection_iff (φ : ℤ → ℂ) :
+    (∀ n, (toeplitzSection φ n).PosDef) ↔
+      (∀ k : ℤ, φ (-k) = conj (φ k)) ∧ ∀ n, 0 < (toeplitzSection φ n).det := by
+  refine ⟨fun h ↦ ⟨fun k ↦ ?_, fun n ↦ (h n).det_pos⟩, ?_⟩
+  · obtain ⟨n, hn⟩ := exists_nat_gt |k|
+    exact ((posDef_toeplitzSection_iff φ n).mp (h n)).1 k hn
+  · rintro ⟨hφ, hdet⟩ n
+    exact (posDef_toeplitzSection_iff φ n).mpr ⟨fun k _ ↦ hφ k, fun m _ _ ↦ hdet m⟩
 
 end TauCeti

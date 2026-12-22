@@ -56,6 +56,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   subgroup, normal or not, is regular, so it is `T3` when `K` is closed.
 * `QuotientGroup.instContinuousConstSMulOpNormalizer`: right translation by an element of the
   normalizer of `K` is continuous on `G ⧸ K`.
+* `QuotientGroup.continuous_map`, `QuotientAddGroup.continuous_map`: the homomorphism of quotients
+  induced by a continuous homomorphism is continuous.
 * `Subgroup.continuous_smul_const`: translation of a fixed coset is continuous.
 * `Subgroup.continuous_inv_smul_const`: inverse translation of a fixed coset is
   continuous when the quotient is discrete.
@@ -83,6 +85,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   `G ⧸ H → G ⧸ K` is continuous.
 * `Subgroup.compactSpace_quotient_of_le`: if `G ⧸ H` is compact and `H ≤ K`, then `G ⧸ K` is
   compact.
+* `Subgroup.compactSpace_quotient_pi`: if every `G i ⧸ N i` is compact, then so is the quotient of
+  `∀ i, G i` by the product subgroup.
 -/
 
 public section
@@ -154,6 +158,18 @@ instance instContinuousConstSMulOpNormalizer {G : Type*} [Group G] [TopologicalS
     isQuotientMap_mk K |>.continuous_iff.mpr <|
       continuous_mk.comp (continuous_const_smul (c : Gᵐᵒᵖ))
 
+/-- The homomorphism `G ⧸ N →* H ⧸ M` of quotients induced by a continuous homomorphism
+`f : G →* H` with `N ≤ M.comap f` is continuous for the quotient topologies. No continuity of the
+group operations is needed. -/
+@[to_additive /-- The additive homomorphism `G ⧸ N →+ H ⧸ M` of quotients induced by a continuous
+additive homomorphism `f : G →+ H` with `N ≤ M.comap f` is continuous for the quotient topologies.
+No continuity of the group operations is needed. -/]
+theorem continuous_map {G H : Type*} [Group G] [TopologicalSpace G] [Group H]
+    [TopologicalSpace H] (N : Subgroup G) [N.Normal] (M : Subgroup H) [M.Normal] (f : G →* H)
+    (hf : Continuous f) (h : N ≤ M.comap f) : Continuous (map N M f h) :=
+  (isQuotientMap_mk N).continuous_iff.2 <| by
+    simpa only [Function.comp_def, map_mk] using continuous_mk.comp hf
+
 end QuotientGroup
 
 namespace Subgroup
@@ -192,6 +208,30 @@ compact and `H ≤ K`, then `G ⧸ K` is compact. -/]
 theorem compactSpace_quotient_of_le {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
     (h : H ≤ K) [CompactSpace (G ⧸ H)] : CompactSpace (G ⧸ K) :=
   (quotientMapOfLE_surjective h).compactSpace (continuous_quotientMapOfLE h)
+
+/-- **A product of cocompact subgroups is cocompact.** If every coset space `G i ⧸ N i` is
+compact, then so is the coset space of `∀ i, G i` by the product subgroup `Subgroup.pi Set.univ N`,
+a continuous image of the compact product `∀ i, G i ⧸ N i`. No finiteness of `ι` is needed. -/
+@[to_additive /-- **A product of cocompact additive subgroups is cocompact.** If every coset space
+`G i ⧸ N i` is compact, then so is the coset space of `∀ i, G i` by
+`AddSubgroup.pi Set.univ N`. -/]
+theorem compactSpace_quotient_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] [∀ i, SeparatelyContinuousMul (G i)] (N : ∀ i, Subgroup (G i))
+    [∀ i, CompactSpace (G i ⧸ N i)] : CompactSpace ((∀ i, G i) ⧸ Subgroup.pi Set.univ N) := by
+  -- The projection factors through `∀ i, G i ⧸ N i` by choosing representatives coordinatewise.
+  let f : (∀ i, G i ⧸ N i) → (∀ i, G i) ⧸ Subgroup.pi Set.univ N :=
+    fun q ↦ QuotientGroup.mk fun i ↦ (q i).out
+  have hf : f ∘ Pi.map (fun i ↦ QuotientGroup.mk) = QuotientGroup.mk := by
+    funext g
+    refine QuotientGroup.eq.mpr fun i _ ↦ ?_
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul (N i) (g i)
+    simp [hh]
+  have hp : IsOpenQuotientMap (Pi.map fun i ↦ (QuotientGroup.mk : G i → G i ⧸ N i)) :=
+    .piMap fun _ ↦ QuotientGroup.isOpenQuotientMap_mk
+  refine Function.Surjective.compactSpace (hp.continuous_comp_iff.mp
+    (hf ▸ QuotientGroup.continuous_mk)) fun q ↦ ?_
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  exact ⟨_, congrFun hf g⟩
 
 /-- Quotients by equal subgroups, normal or not, are homeomorphic: `Subgroup.quotientEquivOfEq` is
 a homeomorphism for the quotient topologies. -/
@@ -270,14 +310,11 @@ section MapOfLE
 
 variable {G : Type*} [Group G] [TopologicalSpace G] {U V : Subgroup G} [U.Normal] [V.Normal]
 
-/-- The quotient homomorphism `G ⧸ V →* G ⧸ U` for normal subgroups `V ≤ U` of a topological
-group is continuous: composed with the quotient map of `G` modulo `V` it is the quotient map
-modulo `U`, and `G ⧸ V` carries the quotient topology. -/
-theorem continuous_mapOfLE (hVU : V ≤ U) : Continuous (mapOfLE hVU) :=
-  (_root_.QuotientGroup.isQuotientMap_mk V).continuous_iff.mpr <| by
-    rw [← _root_.QuotientGroup.coe_mk' V, ← MonoidHom.coe_comp, mapOfLE_comp_mk',
-      _root_.QuotientGroup.coe_mk']
-    exact _root_.QuotientGroup.continuous_mk
+/-- The quotient homomorphism `G ⧸ V →* G ⧸ U` for normal subgroups `V ≤ U` is continuous for
+the quotient topologies. No continuity of the group operations is needed. -/
+theorem continuous_mapOfLE (hVU : V ≤ U) : Continuous (mapOfLE hVU) := by
+  rw [mapOfLE_eq_map]
+  exact _root_.QuotientGroup.continuous_map V U (.id G) continuous_id _
 
 /-- The continuous quotient homomorphism `G ⧸ V →ₜ* G ⧸ U` for normal subgroups `V ≤ U`,
 bundling `mapOfLE` with `continuous_mapOfLE`. No continuity of the group operations is needed. -/

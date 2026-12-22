@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Completion.Ramification
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.FieldTheory.Galois.Restriction
@@ -31,6 +32,8 @@ used by `TauCeti/NumberTheory/NumberField/ComplexConjugation/Basic.lean`.
 ## Main results
 
 * `AlgEquiv.restrictNormal_smul_comap`: the action is equivariant along the tower.
+* `AlgEquiv.isUnramified_smul_iff`, `AlgEquiv.infinitePlace_inertiaDeg_smul`: ramification and the
+  local degree over a normal subextension are invariant under the automorphisms of the top field.
 * `NumberField.InfinitePlace.liesOverTowerEquiv`: places over a fixed place correspond to pairs of
   successive places through an intermediate field.
 * `TauCeti.NumberField.isRamified_comap_of_isComplex`: a complex induced place is itself ramified.
@@ -160,3 +163,39 @@ theorem eq_one_of_restrictNormal_eq_one [Normal K F] {w : InfinitePlace L}
     _ = (1 : L ≃ₐ[K] L) x := rfl
 
 end TauCeti.NumberField
+
+namespace AlgEquiv
+
+variable {F K L : Type*} [Field F] [Field K] [Field L] [Algebra F K] [Algebra F L] [Algebra K L]
+  [IsScalarTower F K L] [Normal F K]
+
+/-- An automorphism of `L` over `F` preserves ramification over the normal subextension `K`. -/
+@[simp]
+theorem isUnramified_smul_iff (σ : L ≃ₐ[F] L) (w : InfinitePlace L) :
+    (σ • w).IsUnramified K ↔ w.IsUnramified K := by
+  rw [InfinitePlace.isUnramified_iff, InfinitePlace.isUnramified_iff,
+    ← restrictNormal_smul_comap F (F := K), InfinitePlace.isReal_smul_iff,
+    InfinitePlace.isComplex_smul_iff]
+
+/-- An automorphism `σ` of `L` over `F` preserves local degrees at infinite places: the degree of
+`σ • w` over `σ.restrictNormal K • v` equals the degree of `w` over `v`. Both are zero if `w` does
+not lie over `v`. -/
+@[simp]
+theorem infinitePlace_inertiaDeg_smul (σ : L ≃ₐ[F] L) (v : InfinitePlace K) (w : InfinitePlace L) :
+    (σ.restrictNormal K • v).inertiaDeg (σ • w) = v.inertiaDeg w := by
+  by_cases hv : w.comap (algebraMap K L) = v; swap
+  · have h₁ : ¬w.LiesOver v := fun _ ↦ hv (InfinitePlace.LiesOver.comap_eq w v)
+    have h₂ : ¬(σ • w).LiesOver (σ.restrictNormal K • v) := fun _ ↦ hv <| by
+      have h := InfinitePlace.LiesOver.comap_eq (σ • w) (σ.restrictNormal K • v)
+      rw [← restrictNormal_smul_comap] at h
+      exact MulAction.injective _ h
+    rw [InfinitePlace.inertiaDeg, InfinitePlace.inertiaDeg, dite_eq_right h₁, dite_eq_right h₂]
+  subst hv
+  rw [restrictNormal_smul_comap]
+  by_cases h : w.IsUnramified K
+  · rw [InfinitePlace.inertiaDeg_eq_one ⟨inferInstance, h⟩,
+      InfinitePlace.inertiaDeg_eq_one ⟨inferInstance, (isUnramified_smul_iff σ w).mpr h⟩]
+  · rw [InfinitePlace.inertiaDeg_eq_two ⟨inferInstance, h⟩,
+      InfinitePlace.inertiaDeg_eq_two ⟨inferInstance, mt (isUnramified_smul_iff σ w).mp h⟩]
+
+end AlgEquiv

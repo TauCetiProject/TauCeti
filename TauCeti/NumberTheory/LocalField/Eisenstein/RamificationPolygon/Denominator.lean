@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Rams
 import TauCeti.Analysis.Convex.Sequence.Vertex
 import TauCeti.Data.Nat.Choose.Factorization
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.Nat.GCD
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
@@ -108,9 +109,7 @@ private theorem pow_dvd_natDegree_of_forall_lt (hφ : φ.IsEisensteinAt 𝓂[K])
         ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff (ringChar 𝓀[K] ^ c))) :
     ringChar 𝓀[K] ^ a ∣ φ.natDegree := by
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hfac : φ.natDegree.factorization (ringChar 𝓀[K]) =
-      padicValNat (ringChar 𝓀[K]) φ.natDegree :=
-    (Nat.factorization_def _ hp).trans Nat.padicValNat_def.symm
+  have hfac := φ.natDegree.factorization_eq_padicValNat hp
   refine (pow_dvd_pow _ (le_of_not_gt fun hwa ↦ ?_)).trans (hfac ▸ Nat.ordProj_dvd _ _)
   have := hlt _ hwa
   rw [normalizedRealAddVal_valuation_coeff_pow_padicValNat_ramificationPolynomial hφ hroot hgen]

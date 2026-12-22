@@ -31,6 +31,8 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
   `v`.
 * `RingEquiv.eq_equivOfRingEquiv_iff`: a finite place `w` of `L` is the place corresponding to `v`
   exactly when `w.valuation L (e x) = v.valuation K x` for every `x ∈ K`.
+* `RingEquiv.valuation_equivOfRingEquiv_symm`: the same for a finite place `w` of `L` and the
+  corresponding finite place of `K`.
 * `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv`: transporting
   a finite place of `L` along `RingOfIntegers.mapRingEquiv σ.toRingEquiv` agrees with `σ • w`.
 -/
@@ -70,6 +72,13 @@ theorem eq_equivOfRingEquiv_iff (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
       ∀ x, w.valuation L (e x) = v.valuation K x := by
   simpa only [RingOfIntegers.ringEquivOfRingEquiv_mapRingEquiv] using
     HeightOneSpectrum.eq_equivOfRingEquiv_iff (K := K) (K' := L) (RingOfIntegers.mapRingEquiv e)
+
+/-- A ring isomorphism `e : K ≃+* L` of number fields carries the valuation of the finite place of
+`K` corresponding to `w` to the `w`-adic valuation. -/
+theorem valuation_equivOfRingEquiv_symm (e : K ≃+* L) (w : HeightOneSpectrum (𝓞 L)) (x : K) :
+    w.valuation L (e x) =
+      ((HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).symm w).valuation K x :=
+  e.eq_equivOfRingEquiv_iff.mp (Equiv.apply_symm_apply _ w).symm x
 
 end RingEquiv
 

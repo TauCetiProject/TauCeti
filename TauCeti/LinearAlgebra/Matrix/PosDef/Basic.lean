@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Localization.Integer
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.Order.Star.Rat
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -42,7 +43,8 @@ its diagonal entries and order-two principal minors are positive.
 ## Main results
 
 * `Matrix.PosDef.of_isEmpty`: a matrix on an empty index type is positive definite.
-* `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix is positive definite exactly when
+* `Matrix.posDef_blockDiagonal'_iff`, `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix
+  (with blocks of varying or uniform sizes) is positive definite exactly when
   its blocks are.
 * `Matrix.posDef_of_forall_fiber`: a matrix vanishing between distinct fibres of a map is positive
   definite when its square block on every fibre is.
@@ -207,61 +209,77 @@ theorem _root_.Matrix.PosDef.of_isEmpty {R : Type*} [Ring R] [PartialOrder R] [S
   ⟨_root_.Matrix.ext fun i _ ↦ isEmptyElim i,
     fun _ hx ↦ (hx (Finsupp.ext fun i ↦ isEmptyElim i)).elim⟩
 
-/-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
-theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
-    [StarRing R] [IsOrderedAddMonoid R] [Finite m] [Finite o] [DecidableEq o]
-    {M : o → _root_.Matrix m m R} :
-    (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
-  have := Fintype.ofFinite m
+/-- The finite case of `Matrix.posDef_blockDiagonal'_iff`, where the quadratic form of a
+block-diagonal matrix is the sum of the quadratic forms of its blocks. -/
+private theorem posDef_blockDiagonal'_of_finite {R o : Type*} {m : o → Type*} [Ring R]
+    [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] [Finite o] [∀ k, Finite (m k)]
+    [DecidableEq o] {M : ∀ k, _root_.Matrix (m k) (m k) R} (hM : ∀ k, (M k).PosDef) :
+    (_root_.Matrix.blockDiagonal' M).PosDef := by
   have := Fintype.ofFinite o
-  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
-  · have hk : (_root_.Matrix.blockDiagonal M).submatrix (·, k) (·, k) = M k := by
-      ext
-      simp [_root_.Matrix.blockDiagonal_apply]
-    exact hk ▸ h.submatrix fun _ _ h ↦ (Prod.ext_iff.1 h).1
-  -- The quadratic form is the sum of the quadratic forms of the blocks.
+  have (k : o) : Fintype (m k) := Fintype.ofFinite (m k)
   rw [_root_.Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨_root_.Matrix.isHermitian_blockDiagonal_iff.2 fun k ↦ (hM k).isHermitian,
+  refine ⟨_root_.Matrix.isHermitian_blockDiagonal'_iff.2 fun k ↦ (hM k).isHermitian,
     fun x hx ↦ ?_⟩
-  have hsum : star x ⬝ᵥ (_root_.Matrix.blockDiagonal M *ᵥ x) =
-      ∑ k, star (fun i ↦ x (i, k)) ⬝ᵥ (M k *ᵥ fun i ↦ x (i, k)) := by
-    simp only [dotProduct, Pi.star_apply, _root_.Matrix.mulVec,
-      _root_.Matrix.blockDiagonal_apply, ite_mul, zero_mul, Fintype.sum_prod_type,
-      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum]
-    exact Finset.sum_comm
-  obtain ⟨⟨i, k⟩, hik⟩ := Function.ne_iff.1 hx
-  rw [hsum]
+  obtain ⟨⟨k, i⟩, hik⟩ := Function.ne_iff.1 hx
+  have hstar (l : o) : (fun i ↦ (star x) ⟨l, i⟩) = star fun i ↦ x ⟨l, i⟩ :=
+    funext fun i ↦ by simp only [Pi.star_apply]
+  rw [_root_.Matrix.dotProduct_blockDiagonal'_mulVec]
+  simp only [hstar]
   exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
     ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
+
+/-- **A block-diagonal matrix with blocks of varying sizes is positive definite exactly when each
+of its blocks is.** There may be infinitely many blocks, each of any size: positive definiteness
+is checked on the finitely many blocks met by each finite principal submatrix. -/
+@[simp]
+theorem _root_.Matrix.posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
+    [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] [DecidableEq o]
+    {M : ∀ k, _root_.Matrix (m k) (m k) R} :
+    (_root_.Matrix.blockDiagonal' M).PosDef ↔ ∀ k, (M k).PosDef := by
+  classical
+  refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
+  · have hk : (_root_.Matrix.blockDiagonal' M).submatrix (Sigma.mk k) (Sigma.mk k) = M k := by
+      ext i j
+      simp [_root_.Matrix.blockDiagonal'_apply]
+    exact hk ▸ h.submatrix sigma_mk_injective
+  -- Restrict to the blocks met by a finite set `s` of indices, and to the indices of `s` in each.
+  let κ (s : Finset (Σ k, m k)) : Type _ :=
+    Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn
+  let f (s : Finset (Σ k, m k)) : κ s → Σ k, m k := Sigma.map Subtype.val fun _ ↦ Subtype.val
+  have hf_inj (s : Finset (Σ k, m k)) : Function.Injective (f s) :=
+    Subtype.val_injective.sigma_map (fun _ ↦ Subtype.val_injective)
+  refine (_root_.Matrix.posDef_iff_submatrix_of_forall_finset f hf_inj fun s ↦
+    ⟨s, fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩⟩).2
+    fun s ↦ ?_
+  simp only [f, _root_.Matrix.submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective]
+  exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
+
+/-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
+@[simp]
+theorem _root_.Matrix.posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [IsOrderedAddMonoid R] [DecidableEq o] {M : o → _root_.Matrix m m R} :
+    (_root_.Matrix.blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
+  rw [← _root_.Matrix.blockDiagonal'_submatrix_eq_blockDiagonal,
+    ← _root_.Matrix.posDef_blockDiagonal'_iff]
+  let e : m × o ≃ Σ _ : o, m := (Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm
+  have he : ⇑e = Prod.toSigma ∘ Prod.swap := by
+    funext ⟨_, _⟩
+    rfl
+  rw [← he]
+  exact _root_.Matrix.posDef_submatrix_equiv e
 
 /-- **A matrix that is block diagonal along the fibres of a map is positive definite when each of
 its blocks is.** If `M i j = 0` whenever `b i ≠ b j`, and the square block of `M` on every fibre
 `{i // b i = c}` is positive definite, then so is `M`. -/
 theorem _root_.Matrix.posDef_of_forall_fiber {R m ι : Type*} [Ring R] [PartialOrder R]
-    [StarRing R] [IsOrderedAddMonoid R] [Finite m] {M : _root_.Matrix m m R} (b : m → ι)
+    [StarRing R] [IsOrderedAddMonoid R] {M : _root_.Matrix m m R} (b : m → ι)
     (hM : ∀ i j, b i ≠ b j → M i j = 0)
     (hpd : ∀ c, (M.submatrix (Subtype.val : {i // b i = c} → m) Subtype.val).PosDef) :
     M.PosDef := by
   classical
-  have := Fintype.ofFinite m
-  refine _root_.Matrix.PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
-  · ext i j
-    rw [_root_.Matrix.conjTranspose_apply]
-    by_cases hij : b i = b j
-    · exact (hpd (b j)).isHermitian.apply ⟨i, hij⟩ ⟨j, rfl⟩
-    · rw [hM j i (Ne.symm hij), hM i j hij, star_zero]
-  -- Sum over the fibres of `b` corestricted to its (finite) range.
-  let b' := Set.rangeFactorization b
-  have hpd' (c : Set.range b) :
-      (M.submatrix (Subtype.val : {i // b' i = c} → m) Subtype.val).PosDef :=
-    (_root_.Matrix.posDef_submatrix_equiv (M := M.submatrix (Subtype.val : {i // b i = c} → m)
-      Subtype.val) (Equiv.subtypeEquivRight fun _ ↦ Subtype.ext_iff)).mpr (hpd c)
-  rw [_root_.Matrix.star_dotProduct_mulVec_eq_sum_fiber b'
-    (fun i j h ↦ hM i j fun e ↦ h (Subtype.ext e)) x]
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
-  exact Finset.sum_pos' (fun c _ ↦ (hpd' c).posSemidef.dotProduct_mulVec_nonneg _)
-    ⟨b' i₀, Finset.mem_univ _, (hpd' _).dotProduct_mulVec_pos
-      (Function.ne_iff.mpr ⟨⟨i₀, rfl⟩, hi₀⟩)⟩
+  rw [← _root_.Matrix.reindex_blockDiagonal'_toSquareBlock M hM, _root_.Matrix.reindex_apply]
+  exact (_root_.Matrix.posDef_submatrix_equiv (Equiv.sigmaFiberEquiv b).symm).mpr
+    (_root_.Matrix.posDef_blockDiagonal'_iff.mpr hpd)
 
 /-- **`1 + A Aᴴ` is positive definite** for every matrix `A` over a star-ordered ring with a
 proper star, such as `ℝ` or `ℂ`: it is the identity plus the positive semidefinite `A Aᴴ`. -/

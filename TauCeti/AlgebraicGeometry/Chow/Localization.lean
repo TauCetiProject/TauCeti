@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -118,7 +119,7 @@ private lemma component_restrict_apply [IsLocallyNoetherian X] [IsLocallyNoether
     refine ((F.restrict k j).component_apply a p).trans ?_
     rw [h, component_apply]
     simp only [restrict, Units.coe_map, MonoidHom.coe_ofClass]
-    exact Scheme.ord_functionFieldMap (pullback.fst (F.i a.val) j) _ p
+    exact (pullback.fst (F.i a.val) j).ord_functionFieldMap_of_isIso_stalkMap (w := p) _
   · rw [(F.restrict k j).component_apply_eq_zero_of_notMem_range a hu, eq_comm]
     rw [Scheme.Pullback.range_snd, Set.mem_preimage] at hu
     exact F.component_apply_eq_zero_of_notMem_range a.val hu
@@ -182,14 +183,13 @@ private lemma component_closure_apply [IsLocallyNoetherian X] [IsLocallyNoetheri
     (G.closure k j).component b (j u) = G.component b u := by
   by_cases hu : u ∈ Set.range (G.i b)
   · obtain ⟨v, rfl⟩ := hu
-    have := LocallyOfFiniteType.isLocallyNoetherian (G.i b ≫ j).imageι
     have hv : j (G.i b v) = (G.i b ≫ j).imageι ((G.i b ≫ j).toImage v) := by
       rw [← Scheme.Hom.comp_apply (G.i b ≫ j).toImage, Scheme.Hom.toImage_imageι,
         Scheme.Hom.comp_apply]
     rw [hv]
     refine ((G.closure k j).component_apply b _).trans ?_
     rw [component_apply]
-    refine (Scheme.ord_functionFieldMap (G.i b ≫ j).toImage _ v).symm.trans ?_
+    refine ((G.i b ≫ j).toImage.ord_functionFieldMap_of_isIso_stalkMap (w := v) _).symm.trans ?_
     simp [closure]
   · rw [component_apply_eq_zero_of_notMem_range _ _ hu]
     refine (G.closure k j).component_apply_eq_zero_of_notMem_range b ?_

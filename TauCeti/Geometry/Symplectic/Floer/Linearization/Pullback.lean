@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Geometry.Symplectic.Cayley.Tangent
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
@@ -412,26 +413,10 @@ theorem floerOperator_perturbationPullback_eq_zero_iff (ω : SymplecticForm V)
         (perturbationPullback φ Ks Kt stdComplexLineReal)
         (perturbationPullback φ Ks Kt stdComplexLineImag) (u ∘ φ) w = 0 ↔
       ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (φ w) = 0 := by
-  have hφ : DifferentiableAt ℝ φ w := by
-    by_contra h
-    exact hφ₀ (fderiv_zero_of_not_differentiableAt h)
-  rw [ω.floerOperator_perturbationPullback hφ hφJ hu hKs hKt]
-  set a := (fderiv ℝ φ w stdComplexLineReal).1
-  set b := (fderiv ℝ φ w stdComplexLineReal).2
-  set F := ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (φ w)
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  -- A complex-linear map of the plane vanishes when its value at `1` does.
-  have hab : a ^ 2 + b ^ 2 ≠ 0 := by
-    intro h₀
-    have h0 : ((fderiv ℝ φ w : ℝ × ℝ →L[ℝ] ℝ × ℝ) : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) = 0 := by
-      rw [hφJ.eq_zero_iff_apply_stdComplexLineReal, ContinuousLinearMap.coe_coe]
-      exact Prod.ext (pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith : a ^ 2 = 0))
-        (pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith : b ^ 2 = 0))
-    exact hφ₀ (ContinuousLinearMap.coe_injective
-      (h0.trans ContinuousLinearMap.toLinearMap_zero.symm))
-  have hF := (J (φ w) (u (φ w))).smul_add_smul_apply_smul_sub_smul a b F
-  rw [h, AlmostComplexStructure.apply_zero, smul_zero, smul_zero, add_zero] at hF
-  exact (smul_eq_zero.1 hF.symm).resolve_left hab
+  rw [ω.floerOperator_perturbationPullback (differentiableAt_of_fderiv_ne_zero hφ₀) hφJ hu hKs
+    hKt]
+  exact (J (φ w) (u (φ w))).smul_sub_smul_apply_eq_zero_iff
+    (hφJ.sq_add_sq_ne_zero (ContinuousLinearMap.coe_injective.ne hφ₀))
 
 /-- **Holomorphic changes of coordinates multiply the linearized Floer operator by `a - b J`.** Let
 `dφ_w` be complex linear, with `(a, b) = dφ_w (1, 0)`, and let `u` solve the Floer equation at

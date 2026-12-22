@@ -80,8 +80,8 @@ theorem exists_finite_module_family_of_rank_le (k : Type*) (A : Type u)
         map_smul' := fun c m ↦ by
           rw [ModuleCat.restrictScalars.smul_def', ← algebraMap_smul A c m]
           exact eS.map_smul (algebraMap k A c) m }
-    have hlift : Cardinal.lift.{u} (Module.rank k M) ≤ d := Cardinal.lift_le_nat_iff.mpr hM
-    exact Cardinal.lift_le_nat_iff.mp (eK.lift_rank_eq ▸ hlift)
+    have hlift : Cardinal.lift.{u} (Module.rank k M) ≤ d := Cardinal.lift_le_natCast_iff.mpr hM
+    exact Cardinal.lift_le_natCast_iff.mp (eK.lift_rank_eq ▸ hlift)
   exact ⟨⟨x, hx⟩, ⟨eS⟩⟩
 
 end TauCeti

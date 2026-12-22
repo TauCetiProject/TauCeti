@@ -9,31 +9,26 @@ public import TauCeti.Combinatorics.Young.HookLength.Formula
 public import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 
 /-!
-# The hook-length formula for the degrees of the irreducible representations of `Sₙ`
+# The hook-length formula for the rank of a Specht module
 
-The Specht modules `S^μ` are the irreducible rational representations of `Sₙ`, and the standard
-polytabloids are a basis of `S^μ`, so `dim_ℚ S^μ` is the number `f^μ` of standard Young tableaux
-of shape `μ` (`TauCeti.finrank_spechtModule`).  The hook-length formula
-(`TauCeti.standardCount_mul_prod_hookLength`) computes that number from the shape alone.  This
-file transports the combinatorial statement to the representation it counts:
+Over a nontrivial commutative ring `R`, the standard polytabloid basis gives the Specht module
+`S^μ` rank equal to the number `f^μ` of standard Young tableaux of shape `μ`
+(`TauCeti.finrank_spechtModule`). The hook-length formula
+(`TauCeti.standardCount_mul_prod_hookLength`) computes this rank from the shape alone:
 
-`dim_ℚ S^μ · ∏_{c ∈ μ} hookLength μ c = n !`,
+`rank_R S^μ · ∏_{c ∈ μ} hookLength μ c = n !`.
 
-and reads off the quotient form `dim_ℚ S^μ = n ! / ∏ hooks`, over `ℕ` and over `ℚ`.
-
-Nothing new is proved about Specht modules here; the content is the identification of the two
-sides, which needs `YoungDiagram.card_ofPartition` to see the Young diagram of a partition of `n` as
-a diagram with `n` cells.  The shapes are written as `YoungDiagram.ofPartition μ` throughout,
-matching `TauCeti.finrank_spechtModule`, because the hook lengths are attached to the diagram and
-not to the partition.
+The quotient `n ! / ∏ hooks` is taken in `ℕ`, not in `R`. For example, in characteristic three
+the shape `(2, 1)` has rank two even though its hook product `3 · 1 · 1` vanishes in `R`.
+One can also cast the rank into any semifield of characteristic zero and divide there.
 
 ## Main results
 
-* `TauCeti.finrank_spechtModule_mul_prod_hookLength`: **the hook-length formula for the dimension
+* `TauCeti.finrank_spechtModule_mul_prod_hookLength`: **the hook-length formula for the rank
   of a Specht module**, in multiplicative form.
 * `TauCeti.finrank_spechtModule_eq_factorial_div_prod_hookLength` and
-  `TauCeti.cast_finrank_spechtModule_eq_factorial_div_prod_hookLength`: its quotient form, over
-  `ℕ` and over `ℚ`.
+  `TauCeti.cast_finrank_spechtModule_eq_factorial_div_prod_hookLength`: its quotient form in
+  `ℕ` and in a semifield of characteristic zero.
 
 ## References
 
@@ -49,35 +44,30 @@ namespace TauCeti
 
 open YoungDiagram (ofPartition card_ofPartition)
 
-variable {n : ℕ} (μ : n.Partition)
+variable {R : Type*} [CommRing R] [Nontrivial R] {n : ℕ}
 
-/-- **The hook-length formula for the dimension of a Specht module.** The degree of the
-irreducible rational representation `S^μ` of `Sₙ`, times the product of the hook lengths of the
-shape `μ`, is `n !`.
-
-Equivalently, the degree of `S^μ` is the number of standard Young tableaux of shape `μ`. The
-quotient form `dim_ℚ S^μ = n ! / ∏ hooks` is
-`TauCeti.finrank_spechtModule_eq_factorial_div_prod_hookLength`. -/
-theorem finrank_spechtModule_mul_prod_hookLength :
-    finrank ℚ (spechtModule (R := ℚ) μ) * ∏ c ∈ (ofPartition μ).cells, (ofPartition
-      μ).hookLength c =
-      n ! := by
+/-- **The hook-length formula for the rank of a Specht module.** The rank of `S^μ` times the
+product of the hook lengths of the shape `μ` is `n !`. -/
+theorem finrank_spechtModule_mul_prod_hookLength (μ : n.Partition) :
+    finrank R (spechtModule (R := R) μ) *
+      ∏ c ∈ (ofPartition μ).cells, (ofPartition μ).hookLength c = n ! := by
   rw [finrank_spechtModule, standardCount_mul_prod_hookLength, card_ofPartition]
 
-/-- **The hook-length formula in quotient form**: the degree of `S^μ` is `n !` divided by the
-product of the hook lengths of the shape `μ`. The division is exact, by
+/-- **The hook-length formula in quotient form**: the rank of `S^μ` is `n !` divided by the
+product of the hook lengths of the shape `μ`. The division in `ℕ` is exact, by
 `YoungDiagram.prod_hookLength_dvd_factorial` at the shape `YoungDiagram.ofPartition μ`, which has
 `n` cells. -/
-theorem finrank_spechtModule_eq_factorial_div_prod_hookLength :
-    finrank ℚ (spechtModule (R := ℚ) μ)
+theorem finrank_spechtModule_eq_factorial_div_prod_hookLength (μ : n.Partition) :
+    finrank R (spechtModule (R := R) μ)
       = n ! / ∏ c ∈ (ofPartition μ).cells, (ofPartition μ).hookLength c := by
   rw [finrank_spechtModule, standardCount_eq_factorial_div_prod_hookLength, card_ofPartition]
 
-/-- **The hook-length formula in quotient form over `ℚ`**, the field the Specht modules live
-over. -/
-theorem cast_finrank_spechtModule_eq_factorial_div_prod_hookLength :
-    (finrank ℚ (spechtModule (R := ℚ) μ) : ℚ)
-      = (n ! : ℚ) / ∏ c ∈ (ofPartition μ).cells, ((ofPartition μ).hookLength c : ℚ) := by
+/-- **The hook-length formula after casting the rank** into a semifield `K` of characteristic
+zero. The coefficient ring `R` of the Specht module may have arbitrary characteristic. -/
+theorem cast_finrank_spechtModule_eq_factorial_div_prod_hookLength
+    {K : Type*} [Semifield K] [CharZero K] (μ : n.Partition) :
+    (finrank R (spechtModule (R := R) μ) : K)
+      = (n ! : K) / ∏ c ∈ (ofPartition μ).cells, ((ofPartition μ).hookLength c : K) := by
   rw [finrank_spechtModule, cast_standardCount_eq_factorial_div_prod_hookLength, card_ofPartition]
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.Haar
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteCocycle
 
@@ -31,6 +32,7 @@ diagonal elements and of the finite cocycle `c_f`. The Fock cocycle is trivial
 
 ## Main results
 
+* `TauCeti.coe_fockBlockUnitary`: the matrix of `(Φ_w g_w)_w` is the real matrix `Φ(g)`.
 * `TauCeti.WeilData.realCoord_fockBlockUnitary_smul`,
   `TauCeti.WeilData.smul_coordEquiv`: `G_∞(s)` acts on the real coordinates through
   `fockBlockUnitary`, and `G(s)` acts on the coordinates componentwise.
@@ -63,6 +65,16 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- The matrix of the block diagonal Fock element of `g ∈ G_∞(s)` is the real matrix of `g`:
+`(Φ_w g_w)_w = Φ(g)`. -/
+theorem coe_fockBlockUnitary (Φ : CMType E) {s : ι → ℤˣ} (g : infiniteAdelicUnitaryGroup E s) :
+    (((fockBlockUnitary Φ s g : Fock.unitaryGroup (Fock.blockSign (InfinitePlace E) s)) :
+        GL (InfinitePlace E × ι) ℂ) : Matrix (InfinitePlace E × ι) (InfinitePlace E × ι) ℂ) =
+      Φ.realMatrix ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)) := by
+  ext ⟨w, i⟩ ⟨v, j⟩
+  simp [fockBlockUnitary_apply, Fock.val_blockDiagonalHom, CMType.realMatrix_apply,
+    blockDiagonal_apply]
+
 namespace WeilData
 
 variable {Φ : CMType E} (W : WeilData Φ) {s : ι → ℤˣ}
@@ -72,18 +84,8 @@ variable {Φ : CMType E} (W : WeilData Φ) {s : ι → ℤˣ}
 theorem realCoord_fockBlockUnitary_smul (g : infiniteAdelicUnitaryGroup E s)
     (y : InfinitePlace E × ι → ℂ) :
     W.realCoord (fockBlockUnitary Φ s g • y) = g • W.realCoord y := by
-  refine W.realCoord.symm.injective ?_
-  rw [ContinuousAddEquiv.symm_apply_apply]
-  ext ⟨w, i⟩
-  have h_block := congrFun (Fock.blockDiagonalHom_smul_apply
-    (fun w ↦ fockUnitaryAt Φ w s g) y w) i
-  have hκ := W.ofReal_realScale_ne_zero w
-  rw [fockBlockUnitary_apply, h_block, realCoord_symm_apply, ← Φ.infiniteAdeleToComplex_apply]
-  simp only [coe_fockUnitaryAt, CMType.coe_unitaryAt, Subgroup.smul_def,
-    Units.smul_def, Matrix.smul_eq_mulVec, mulVec, dotProduct, map_sum, map_mul, Matrix.map_apply,
-    CMType.infiniteAdeleToComplex_apply, completionEmbedding_realCoord_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  field_simp
+  rw [Subgroup.smul_def, Units.smul_def, smul_eq_mulVec, coe_fockBlockUnitary,
+    realCoord_realMatrix_mulVec, Subgroup.smul_def, Units.smul_def, smul_eq_mulVec]
 
 /-- **`G(s)` acts on the coordinates componentwise**: `g (κ y, α z) = (κ ((Φ_w g_w)_w y),
 α (g_f z))`. -/

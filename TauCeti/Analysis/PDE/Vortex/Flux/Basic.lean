@@ -12,18 +12,13 @@ public import TauCeti.Analysis.PDE.Vortex.FieldSpace
 public import TauCeti.Analysis.PDE.Vortex.Zeros
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Analysis.Calculus.ContDiff.Removable
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
-import TauCeti.Topology.Algebra.Module.LocalFactorization
-import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
+import TauCeti.Analysis.PDE.FundamentalSolution.Planar.LogNormSq
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
@@ -41,11 +36,11 @@ Across the zeros the scalar equation holds in the sense of distributions, with p
 
 `Δ log |α|² = (|α|² - 1) / 4 + 4π ∑_z n_z δ_z`
 
-(`TauCeti.Vortex.integral_laplacian_mul_log_normSq`). Indeed `log |α|²` differs from the `C²`
-function `log |v|²` near `z` by `2 n_z log |w - z|`, and `log |w - z|` is `-2π` times the planar
-Newtonian kernel `TauCeti.planarNewtonianKernel`, a fundamental solution of `-Δ`. Subtracting
-these singular terms leaves a `C²` function (`TauCeti.exists_contDiff_eq_of_eventuallyEq_nhdsNE`)
-to which Green's second identity applies.
+(`TauCeti.Vortex.integral_laplacian_mul_log_normSq`). This is the distributional Laplacian of
+`log |f|²` for a function `f` with finitely many zeros of finite order
+(`TauCeti.integral_laplacian_mul_log_norm_sq`): near a zero `z`, `log |α|²` differs from the `C²`
+function `log |v|²` by `2 n_z log |w - z|`, which is `-4π n_z` times the planar Newtonian kernel
+`TauCeti.planarNewtonianKernel`, a fundamental solution of `-Δ`.
 
 Testing this identity against `χ_R h`, for dilated cutoffs `χ_R` and a smooth harmonic weight `h`
 such that `h` and `Dh` are `O(|z|ᵏ)`, the left side tends to zero: `Δ(χ_R h)` lives on the annulus
@@ -101,113 +96,13 @@ namespace TauCeti.Vortex
 
 variable {x : ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-- A multiplicity function for the zeros of the section vanishes off the zeros. -/
-private theorem eq_zero_of_sectionValue_ne_zero {n : ℂ → ℕ}
-    (hn : ∀ z, ∃ v : ℂ → ℂ, ContinuousAt v z ∧ v z ≠ 0 ∧
-      ∀ᶠ w in 𝓝 z, sectionValue x w = (w - z) ^ n z * v w)
-    {z : ℂ} (hz : sectionValue x z ≠ 0) : n z = 0 := by
-  obtain ⟨v, -, -, hfac⟩ := hn z
-  by_contra h
-  exact hz (by simpa [zero_pow h] using hfac.self_of_nhds)
-
-/-- Near each point `z₀`, and off `z₀`, the function `log |α|² + 4π ∑ n_z G(· - z)` agrees with
-a function `C²` at `z₀`: writing `α = (w - z₀) ^ n z₀ * v` with `v` of class `C²`, the singular
-part `2 n_{z₀} log |w - z₀| = -4π n_{z₀} G(w - z₀)` of `log |α|²` cancels. -/
-private theorem exists_contDiffAt_eventuallyEq_log_normSq_add
-    (hb₁ : ContDiff ℝ 2 (fun w ↦ x w 0)) (hb₂ : ContDiff ℝ 2 (fun w ↦ x w 1))
-    (hp : ContDiff ℝ 2 (fun w ↦ x w 2)) (hq : ContDiff ℝ 2 (fun w ↦ x w 3))
-    (hsol : ∀ z, equation x z = 0) (hfin : {z | sectionValue x z = 0}.Finite) {n : ℂ → ℕ}
-    (hn : ∀ z, ∃ v : ℂ → ℂ, ContinuousAt v z ∧ v z ≠ 0 ∧
-      ∀ᶠ w in 𝓝 z, sectionValue x w = (w - z) ^ n z * v w) (z₀ : ℂ) :
-    ∃ g : ℂ → ℝ, ContDiffAt ℝ 2 g z₀ ∧
-      (fun w ↦ Real.log (4 * (x w 2 ^ 2 + x w 3 ^ 2)) +
-        4 * π * ∑ z ∈ hfin.toFinset, (n z : ℝ) * planarNewtonianKernel (w - z)) =ᶠ[𝓝[≠] z₀] g := by
-  set S := hfin.toFinset
-  have hne : ∃ w, sectionValue x w ≠ 0 := hfin.infinite_compl.nonempty
-  obtain ⟨k, v, hv, hv₀, hfac⟩ := exists_contDiffAt_sectionValue_eq_pow_mul (k := 2) (by norm_num)
-    hb₁ hb₂ (hp.differentiable (by norm_num)) (hq.differentiable (by norm_num))
-    (fun w ↦ ⟨by simp [hsol w], by simp [hsol w]⟩) hne z₀
-  obtain ⟨v', hv', hv'₀, hfac'⟩ := hn z₀
-  have hk : n z₀ = k := hv'.eq_of_eventually_sub_pow_smul_eq hv'₀ hv.continuousAt hv₀
-    (nhdsWithin_le_nhds <| hfac'.and hfac |>.mono fun w hw ↦ by
-      simpa only [smul_eq_mul] using hw.1.symm.trans hw.2)
-  refine ⟨fun w ↦ Real.log (‖v w‖ ^ 2) +
-    4 * π * ∑ z ∈ S.erase z₀, (n z : ℝ) * planarNewtonianKernel (w - z), ?_, ?_⟩
-  · exact (hv.log_norm_sq ℝ hv₀).add
-      (contDiffAt_const.mul (ContDiffAt.sum fun z hz ↦ contDiffAt_const.mul
-        (contDiffAt_planarNewtonianKernel_sub (Finset.ne_of_mem_erase hz).symm)))
-  -- Split off the term of the sum at `z₀`; it vanishes when `z₀` is not a zero.
-  have hsplit : ∀ w, ∑ z ∈ S, (n z : ℝ) * planarNewtonianKernel (w - z) =
-      (n z₀ : ℝ) * planarNewtonianKernel (w - z₀) +
-        ∑ z ∈ S.erase z₀, (n z : ℝ) * planarNewtonianKernel (w - z) := by
-    intro w
-    by_cases h : z₀ ∈ S
-    · exact (Finset.add_sum_erase S _ h).symm
-    · rw [Finset.erase_eq_of_notMem h, eq_zero_of_sectionValue_ne_zero hn
-        fun h' ↦ h ((Set.Finite.mem_toFinset hfin).mpr h')]
-      simp
-  filter_upwards [nhdsWithin_le_nhds hfac,
-    nhdsWithin_le_nhds (hv.continuousAt.eventually_ne hv₀), self_mem_nhdsWithin]
-    with w hw hvw hwz
-  have hwz' : ‖w - z₀‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hwz)
-  have hlog : Real.log (4 * (x w 2 ^ 2 + x w 3 ^ 2)) =
-      2 * k * Real.log ‖w - z₀‖ + Real.log (‖v w‖ ^ 2) := by
-    rw [← sq_norm_sectionValue x w, hw]
-    simp [norm_pow, Real.log_mul, Real.log_pow, hwz', hvw]
-    ring
-  rw [hsplit w, hlog, hk, planarNewtonianKernel_def]
-  field_simp
-  ring
-
-/-- The regular part of `log |α|²`: adding `4π ∑ n_z G(· - z)`, for the planar Newtonian kernel
-`G`, to `log |α|²` off the zeros gives a `C²` function whose Laplacian is `(|α|² - 1) / 4`. -/
-private theorem exists_contDiff_laplacian_eq_log_normSq_add
-    (hb₁ : ContDiff ℝ 2 (fun w ↦ x w 0)) (hb₂ : ContDiff ℝ 2 (fun w ↦ x w 1))
-    (hp : ContDiff ℝ 2 (fun w ↦ x w 2)) (hq : ContDiff ℝ 2 (fun w ↦ x w 3))
-    (hsol : ∀ z, equation x z = 0) (hfin : {z | sectionValue x z = 0}.Finite) {n : ℂ → ℕ}
-    (hn : ∀ z, ∃ v : ℂ → ℂ, ContinuousAt v z ∧ v z ≠ 0 ∧
-      ∀ᶠ w in 𝓝 z, sectionValue x w = (w - z) ^ n z * v w) :
-    ∃ g : ℂ → ℝ, ContDiff ℝ 2 g ∧ Δ g = (fun w ↦ (4 * (x w 2 ^ 2 + x w 3 ^ 2) - 1) / 4) ∧
-      ∀ w, sectionValue x w ≠ 0 → g w = Real.log (4 * (x w 2 ^ 2 + x w 3 ^ 2)) +
-        4 * π * ∑ z ∈ hfin.toFinset, (n z : ℝ) * planarNewtonianKernel (w - z) := by
-  set L : ℂ → ℝ := fun w ↦ Real.log (4 * (x w 2 ^ 2 + x w 3 ^ 2))
-  set K : ℂ → ℝ := fun w ↦ ∑ z ∈ hfin.toFinset, (n z : ℝ) * planarNewtonianKernel (w - z)
-  have hs : ContDiff ℝ 2 (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) := contDiff_normSq hp hq
-  have hsne : ∀ {w}, sectionValue x w ≠ 0 → 4 * (x w 2 ^ 2 + x w 3 ^ 2) ≠ 0 := fun hw ↦
-    mul_ne_zero four_ne_zero (mt (sectionValue_eq_zero_iff x _).mpr hw)
-  -- Off the zeros every kernel term is harmonic.
-  have hKh : ∀ w, sectionValue x w ≠ 0 → HarmonicAt (fun y ↦ 4 * π * K y) w := fun w hw ↦
-    (HarmonicAt.sum (f := fun z y ↦ (n z : ℝ) * planarNewtonianKernel (y - z))
-      fun z hz ↦ (harmonicAt_planarNewtonianKernel_sub fun h ↦ hw <| by
-        rw [h]; exact (Set.Finite.mem_toFinset hfin).mp hz).const_smul
-          (c := (n z : ℝ))).const_smul (c := 4 * π)
-  have huc : ∀ w, sectionValue x w ≠ 0 → ContDiffAt ℝ 2 (fun y ↦ L y + 4 * π * K y) w :=
-    fun w hw ↦ (hs.contDiffAt.log (hsne hw)).add (hKh w hw).1
-  obtain ⟨g, hg, hgu⟩ := exists_contDiff_eq_of_eventuallyEq_nhdsNE
-    (exists_contDiffAt_eventuallyEq_log_normSq_add hb₁ hb₂ hp hq hsol hfin hn)
-  have hgu' : ∀ w, sectionValue x w ≠ 0 → g =ᶠ[𝓝 w] fun y ↦ L y + 4 * π * K y :=
-    fun w hw ↦ Filter.eventually_of_mem (hfin.isClosed.isOpen_compl.mem_nhds hw)
-      fun w' hw' ↦ hgu w' (huc w' hw').continuousAt
-  -- The Laplacian of `g` is `(|α|² - 1) / 4` everywhere: off the zeros by the scalar equation,
-  -- since the kernel terms are harmonic there, and at the zeros by continuity.
-  have hΔ : Δ g = fun w ↦ (4 * (x w 2 ^ 2 + x w 3 ^ 2) - 1) / 4 := by
-    refine Continuous.ext_on (Set.Countable.dense_compl ℝ hfin.countable) hg.continuous_laplacian
-      ((hs.continuous.sub continuous_const).div_const 4) fun w hw ↦ ?_
-    have hw' : sectionValue x w ≠ 0 := hw
-    have hα : x w 2 ^ 2 + x w 3 ^ 2 ≠ 0 := fun h ↦ hsne hw' (by rw [h, mul_zero])
-    rw [(laplacian_congr_nhds (hgu' w hw')).eq_of_nhds]
-    -- Write `L + 4π K` as a sum of functions to apply additivity of the Laplacian.
-    change Δ (L + fun y ↦ 4 * π * K y) w = _
-    rw [ContDiffAt.laplacian_add (hs.contDiffAt.log (hsne hw')) (hKh w hw').1,
-      laplacian_log_normSq_of_equation_eq_zero hp.contDiffAt hq.contDiffAt hα
-        (Eventually.of_forall hsol), (hKh w hw').2.self_of_nhds, Pi.zero_apply, add_zero]
-  exact ⟨g, hg, hΔ, fun w hw ↦ hgu w (huc w hw).continuousAt⟩
-
 /-- **The distributional scalar equation of a plane vortex.** Let `x` be a `C²` vortex whose
 section `α` has finitely many zeros, and let `n z` be the multiplicity of the zero `z`, in the
 sense that `α(w) = (w - z) ^ n z * v(w)` near `z` with `v` continuous and nonzero at `z`. Then
 `Δ log |α|² = (|α|² - 1) / 4 + 4π ∑ n_z δ_z` as distributions: for every test function `φ`,
-`∫ Δφ log |α|² = ∫ φ (|α|² - 1) / 4 + 4π ∑ᶠ z, n_z φ(z)`. -/
+`∫ Δφ log |α|² = ∫ φ (|α|² - 1) / 4 + 4π ∑ᶠ z, n_z φ(z)`. This is
+`TauCeti.integral_laplacian_mul_log_norm_sq` for the scalar equation
+`Δ log |α|² = (|α|² - 1) / 4` off the zeros. -/
 theorem integral_laplacian_mul_log_normSq
     (hb₁ : ContDiff ℝ 2 (fun w ↦ x w 0)) (hb₂ : ContDiff ℝ 2 (fun w ↦ x w 1))
     (hp : ContDiff ℝ 2 (fun w ↦ x w 2)) (hq : ContDiff ℝ 2 (fun w ↦ x w 3))
@@ -218,53 +113,21 @@ theorem integral_laplacian_mul_log_normSq
     ∫ z, Δ (φ : ℂ → ℝ) z * Real.log (4 * (x z 2 ^ 2 + x z 3 ^ 2)) =
       (∫ z, φ z * ((4 * (x z 2 ^ 2 + x z 3 ^ 2) - 1) / 4)) +
         4 * π * ∑ᶠ z, (n z : ℝ) * φ z := by
-  obtain ⟨g, hg, hΔ, hgu⟩ :=
-    exists_contDiff_laplacian_eq_log_normSq_add hb₁ hb₂ hp hq hsol hfin hn
-  set S := hfin.toFinset
-  set K : ℂ → ℝ := fun w ↦ ∑ z ∈ S, (n z : ℝ) * planarNewtonianKernel (w - z) with hK
-  -- Integrate against `Δφ`.
-  set Φ : ℂ → ℝ := Δ (φ : ℂ → ℝ)
-  have hΦc : Continuous Φ := (φ.contDiff.of_le (by simp)).continuous_laplacian
-  have hΦs : HasCompactSupport Φ :=
-    φ.hasCompactSupport.mono' ((subset_tsupport _).trans (tsupport_laplacian_subset _))
-  have hint₁ : Integrable (fun z ↦ Φ z * g z) :=
-    (hΦc.mul hg.continuous).integrable_of_hasCompactSupport hΦs.mul_right
-  have hintG : ∀ y, Integrable (fun z ↦ Φ z * planarNewtonianKernel (z - y)) := fun y ↦ by
-    have hc : Continuous fun z ↦ Φ (z + y) := hΦc.comp (continuous_id.add continuous_const)
-    have hcs : HasCompactSupport fun z ↦ Φ (z + y) := hΦs.comp_homeomorph (Homeomorph.addRight y)
-    have := (locallyIntegrable_planarNewtonianKernel.integrable_smul_left_of_hasCompactSupport
-      hc hcs).comp_sub_right y
-    simpa only [smul_eq_mul, sub_add_cancel] using this
-  have hΦK : ∀ z, Φ z * K z = ∑ y ∈ S, (n y : ℝ) * (Φ z * planarNewtonianKernel (z - y)) :=
-    fun z ↦ by
-      rw [hK, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun y _ ↦ by ring
-  have hintK : Integrable (fun z ↦ Φ z * K z) := by
-    simp_rw [hΦK]
-    exact integrable_finsetSum _ fun y _ ↦ (hintG y).const_mul _
-  have hLae : (fun z ↦ Φ z * Real.log (4 * (x z 2 ^ 2 + x z 3 ^ 2))) =ᵐ[volume]
-      fun z ↦ Φ z * g z - 4 * π * (Φ z * K z) := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hfin.measure_zero volume)] with z hz
-    rw [hgu z hz]
-    ring
-  have hGreen :
-      ∫ z, Φ z * g z = ∫ z, φ z * ((4 * (x z 2 ^ 2 + x z 3 ^ 2) - 1) / 4) := by
-    have := hg.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian (μ := volume) φ
-    simpa only [smul_eq_mul, hΔ] using this
-  have hKint : ∫ z, Φ z * K z = -∑ y ∈ S, (n y : ℝ) * φ y := by
-    simp_rw [hΦK]
-    rw [integral_finsetSum _ fun y _ ↦ (hintG y).const_mul _, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [integral_const_mul, integral_laplacian_mul_planarNewtonianKernel_sub
-      (φ.contDiff.of_le (by simp)) φ.hasCompactSupport y, mul_neg]
-  have hsum : ∑ᶠ z, (n z : ℝ) * φ z = ∑ y ∈ S, (n y : ℝ) * φ y := by
-    refine finsum_eq_sum_of_support_subset _ fun z hz ↦ ?_
-    have hnz : n z ≠ 0 := fun h ↦ hz (by simp [h])
-    exact (Set.Finite.mem_toFinset hfin).mpr
-      (by_contra fun h ↦ hnz (eq_zero_of_sectionValue_ne_zero hn h))
-  rw [integral_congr_ae hLae, integral_sub hint₁ (hintK.const_mul _), integral_const_mul, hGreen,
-    hKint, hsum]
-  ring
+  -- The factors of the local factorizations can be taken `C²`.
+  have hn₂ (z : ℂ) := exists_contDiffAt_sectionValue_eq_pow_mul_of_order (k := 2) (by norm_num)
+    hb₁ hb₂ (hp.differentiable (by norm_num)) (hq.differentiable (by norm_num))
+    (fun w ↦ ⟨by simp [hsol w], by simp [hsol w]⟩) (hn z)
+  have hΔ (z : ℂ) (hz : sectionValue x z ≠ 0) :
+      Δ (fun w ↦ Real.log (‖sectionValue x w‖ ^ 2)) z =
+        (4 * (x z 2 ^ 2 + x z 3 ^ 2) - 1) / 4 := by
+    simp_rw [sq_norm_sectionValue]
+    refine laplacian_log_normSq_of_equation_eq_zero hp.contDiffAt hq.contDiffAt (fun h ↦ hz ?_)
+      (Eventually.of_forall hsol)
+    rw [← norm_eq_zero, ← sq_eq_zero_iff, sq_norm_sectionValue, h, mul_zero]
+  have h := integral_laplacian_mul_log_norm_sq hn₂ hfin
+    (((contDiff_normSq hp hq).continuous.sub continuous_const).div_const 4) hΔ φ
+  simp_rw [sq_norm_sectionValue] at h
+  exact h
 
 /-- The distributional identity for `Δ log |α|²`, tested against `χ h` for a smooth compactly
 supported cutoff `χ` that equals `1` at every zero of `α` and a smooth weight `h`:
@@ -288,7 +151,7 @@ theorem integral_laplacian_mul_log_normSq_of_eq_one
   refine finsum_congr fun z ↦ ?_
   by_cases hz : sectionValue x z = 0
   · rw [hχ1 z hz, one_mul]
-  · simp [eq_zero_of_sectionValue_ne_zero hn hz]
+  · simp [(isZeroMultiplicity_iff.2 hn).eq_zero_iff.2 hz]
 
 /-! ### Moments against harmonic weights -/
 

@@ -148,12 +148,12 @@ def torusModeSobolev (ω : ℕ → ℝ) : Submodule ℂ 𝕏[F] where
   carrier := {x | ∀ k : ℕ, x.2 k = ω k •
     (inclusion zero_le_one).withLpProdMap 2 (inclusion zero_le_one) (x.1 k)}
   add_mem' {x y} hx hy k := by
-    simp only [Prod.fst_add, Prod.snd_add, lp.coeFn_add, Pi.add_apply, map_add, smul_add, hx k,
+    simp only [Prod.fst_add, Prod.snd_add, FunLike.coe_add, Pi.add_apply, map_add, smul_add, hx k,
       hy k]
   zero_mem' k := by
-    simp only [Prod.fst_zero, Prod.snd_zero, lp.coeFn_zero, Pi.zero_apply, map_zero, smul_zero]
+    simp only [Prod.fst_zero, Prod.snd_zero, FunLike.coe_zero, Pi.zero_apply, map_zero, smul_zero]
   smul_mem' c x hx k := by
-    simp only [Prod.smul_fst, Prod.smul_snd, lp.coeFn_smul, Pi.smul_apply, map_smul, hx k]
+    simp only [Prod.smul_fst, Prod.smul_snd, FunLike.coe_smul, Pi.smul_apply, map_smul, hx k]
     exact smul_comm _ _ _
 
 /-- Membership in `TauCeti.torusModeSobolev`: the second component is `ωₖ` times the first, read
@@ -294,7 +294,7 @@ theorem torusModeOperator_apply_smul (ω : ℕ → ℝ) {S : C(AddCircle T, F �
     (c : ℂ) (x : torusModeSobolev F ω) :
     torusModeOperator T ω S (c • x) = c • torusModeOperator T ω S x := by
   refine lp.ext (funext fun k ↦ ?_)
-  rw [lp.coeFn_smul, Pi.smul_apply, torusModeOperator_apply_apply,
+  rw [FunLike.coe_smul, Pi.smul_apply, torusModeOperator_apply_apply,
     torusModeOperator_apply_apply]
   refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;>
     simp [hS, smul_comm c I, smul_add, smul_sub]
@@ -526,7 +526,7 @@ theorem exists_forall_norm_le_mul_norm_torusModeOperator {ω : ℕ → ℝ} {ω�
   have hx₁ : ‖(x : 𝕏[F]).1‖ ≤ √(modeConstant T ω₀ M) * ‖torusModeOperator T ω S x‖ := by
     rw [← abs_of_nonneg (Real.sqrt_nonneg (modeConstant T ω₀ M)), ← Real.norm_eq_abs, ← norm_smul]
     refine lp.norm_mono two_ne_zero fun k ↦ ?_
-    rw [lp.coeFn_smul, Pi.smul_apply, norm_smul, Real.norm_eq_abs,
+    rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Real.norm_eq_abs,
       abs_of_nonneg (Real.sqrt_nonneg _)]
     exact (norm_apply_le_mode T hω₀ hω S hS hM x k).1
   have hx₂ : ‖(x : 𝕏[F]).2‖ ≤ ‖torusModeOperator T ω S x‖ :=

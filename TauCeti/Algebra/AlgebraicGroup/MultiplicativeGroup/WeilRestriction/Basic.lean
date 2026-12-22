@@ -9,8 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 public import TauCeti.Algebra.Polynomial.Laurent.Smooth
 public import TauCeti.RingTheory.WeilRestriction.Smooth
-import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The Weil restriction of the multiplicative group
@@ -123,64 +121,15 @@ theorem isGroupLikeElem_multiplicativeGroupPoints_toConv
     IsGroupLikeElem B
       (multiplicativeGroupPoints A B U (toConv (φ : WeilRestriction A B B[T;T⁻¹] →ₐ[A] U)) :
         B ⊗[A] U) := by
-  let v := multiplicativeGroupPoints A B U (toConv (φ : WeilRestriction A B B[T;T⁻¹] →ₐ[A] U))
-  refine ⟨?_, ?_⟩
-  · -- Compatibility with the counit gives `(B ⊗ ε)(v) = 1` in `B ⊗[A] A ≃ B`.
-    have hc := congrArg (fun w : (B ⊗[A] A)ˣ ↦ Algebra.TensorProduct.rid A B B (w : B ⊗[A] A))
-      (multiplicativeGroupPoints_naturality (Bialgebra.counitAlgHom A U)
-        (toConv (φ : WeilRestriction A B B[T;T⁻¹] →ₐ[A] U)))
-    rw [ofConv_toConv, BialgHom.counitAlgHom_comp φ,
-      ← TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom, toConv_ofConv, map_one, Units.val_one,
-      map_one, Units.coe_map, MonoidHom.coe_ofClass] at hc
-    have hrid (z : B ⊗[A] U) :
-        Algebra.TensorProduct.rid A B B
-            (Algebra.TensorProduct.lTensor (S := B) B (Bialgebra.counitAlgHom A U) z) =
-          Coalgebra.counit (R := B) z := by
-      induction z using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul b u => simp [Algebra.smul_def, mul_comm]
-    exact (hrid v).symm.trans hc.symm
-  · -- Compatibility with comultiplication splits `(B ⊗ Δ)(v)` into the two tensor inclusions.
-    let e := TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv A B U U
-    have hd := multiplicativeGroupPoints_naturality (Bialgebra.comulAlgHom A U)
-      (toConv (φ : WeilRestriction A B B[T;T⁻¹] →ₐ[A] U))
-    have hmul :
-        toConv ((Bialgebra.comulAlgHom A U).comp (φ : WeilRestriction A B B[T;T⁻¹] →ₐ[A] U)) =
-          toConv ((Algebra.TensorProduct.includeLeft : U →ₐ[A] U ⊗[A] U).comp φ) *
-            toConv ((Algebra.TensorProduct.includeRight : U →ₐ[A] U ⊗[A] U).comp φ) := by
-      simpa only [← TauCeti.Bialgebra.comulPoint_eq_include_mul, BialgHom.mapDomain_apply,
-        ofConv_toConv] using
-        map_mul (BialgHom.mapDomain (A := U ⊗[A] U) φ)
-          (toConv (Algebra.TensorProduct.includeLeft : U →ₐ[A] U ⊗[A] U))
-          (toConv (Algebra.TensorProduct.includeRight : U →ₐ[A] U ⊗[A] U))
-    rw [ofConv_toConv, hmul, map_mul, multiplicativeGroupPoints_naturality,
-      multiplicativeGroupPoints_naturality] at hd
-    have hde := congrArg (fun w : (B ⊗[A] (U ⊗[A] U))ˣ ↦ e (w : B ⊗[A] (U ⊗[A] U))) hd.symm
-    simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mul, map_mul] at hde
-    have hleft (z : B ⊗[A] U) :
-        e (Algebra.TensorProduct.lTensor (S := B) B
-            (Algebra.TensorProduct.includeLeft : U →ₐ[A] U ⊗[A] U) z) = z ⊗ₜ[B] 1 := by
-      induction z using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, hx, hy]
-      | tmul b u => simp [e, Algebra.TensorProduct.one_def]
-    have hright (z : B ⊗[A] U) :
-        e (Algebra.TensorProduct.lTensor (S := B) B
-            (Algebra.TensorProduct.includeRight : U →ₐ[A] U ⊗[A] U) z) = 1 ⊗ₜ[B] z := by
-      induction z using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-      | tmul b u =>
-        apply e.symm.injective
-        simp [e, Algebra.TensorProduct.one_def]
-    have hlTensor (z : B ⊗[A] U) :
-        TensorProduct.AlgebraTensorModule.distribBaseChange A B U U
-            (Algebra.TensorProduct.map (AlgHom.id A B) (Bialgebra.comulAlgHom A U) z) =
-          e (Algebra.TensorProduct.lTensor (S := B) B (Bialgebra.comulAlgHom A U) z) := by
-      induction z using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul b u =>
-        simp [e, ← AlgEquiv.coe_toLinearEquiv,
-          TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv]
-    rw [← Bialgebra.comulAlgHom_apply, TensorProduct.comulAlgHom_baseChange, hlTensor, hde,
-      hleft, hright, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+  -- the unit is the image of the group-like coordinate `T` of `𝔾ₘ` under the bialgebra maps
+  -- `universalPointBialgHom : B[T;T⁻¹] → B ⊗[A] Res_{B/A} 𝔾ₘ` and `B ⊗ φ`
+  have hT : IsGroupLikeElem B (LaurentPolynomial.T 1 : B[T;T⁻¹]) :=
+    MultiplicativeGroup.groupLikeT_val B ▸ (MultiplicativeGroup.groupLikeT B).isGroupLikeElem_val
+  have h := (hT.map (universalPointBialgHom A B B[T;T⁻¹])).map
+    (Bialgebra.TensorProduct.map (BialgHom.id B B) φ)
+  convert h using 1
+  rw [multiplicativeGroupPoints_apply, homEquiv_apply, AlgHom.comp_apply,
+    universalPointBialgHom_apply, ← BialgHom.coe_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom,
+    BialgHom.id_toAlgHom]
 
 end TauCeti.Algebra.WeilRestriction

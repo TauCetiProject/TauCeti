@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Augmentation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.ContinuationQuasiIso
 public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 
@@ -42,6 +43,12 @@ the DG Morse homology for `θ₀` and for `θ₁` is identified by a specified i
 quasi-isomorphic DG Morse complexes
 (`TauCeti.IsAdaptedPseudoGradient.exists_quasiIso_dgMorseComplex_of_homotopic`).
 
+Under the Morse–Smale condition the augmentation of the continuation cocycle of a homotopy of
+collapse maps is the Kronecker matrix
+(`TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCollapseCocycle_ν`), so
+composing it with a continuation cocycle `ν` leaves the augmentation of each entry of `ν` unchanged
+(`TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCollapseCocycle_comp_ν`).
+
 ## Main definitions
 
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCollapseCocycle`: the continuation cocycle between
@@ -57,10 +64,18 @@ quasi-isomorphic DG Morse complexes
   in degree zero, the diagonal entries of the continuation cocycle are the classes of the tracks.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexCollapseHom_naturality`: the continuation map of a
   homotopy of collapse maps is natural in the coefficients.
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCollapseCocycle_ν_eq_zero_of_le`: under the
+  Morse–Smale condition, the continuation cocycle of a homotopy of collapse maps vanishes from `x`
+  to a distinct `y` with `ind x ≤ ind y`.
 * `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexCollapseHom`: under the Morse–Smale
   condition, the continuation map of a homotopy of collapse maps is a quasi-isomorphism.
 * `TauCeti.IsAdaptedPseudoGradient.exists_quasiIso_dgMorseComplex_of_homotopic`: homotopic collapse
   maps give quasi-isomorphic DG Morse complexes.
+* `TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCollapseCocycle_ν`: under the
+  Morse–Smale condition, the augmentation of the continuation cocycle of a homotopy of collapse
+  maps is the Kronecker matrix.
+* `TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCollapseCocycle_comp_ν`:
+  composing with it does not change the augmentations of a continuation cocycle.
 
 ## References
 
@@ -249,6 +264,19 @@ theorem dgMorseComplexCollapseHom_naturality
     dgMorseComplexCollapseHom_def]
   exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
 
+/-- **The continuation cocycle of a homotopy of collapse maps vanishes from `x` to a distinct
+critical point `y` with `ind x ≤ ind y`**, under the Morse–Smale condition: the trajectory space
+from `x` to `y` is empty, so only the diagonal point chains of the tracks remain. -/
+theorem barraudCorneaCollapseCocycle_ν_eq_zero_of_le (hMS : hX.IsMorseSmale)
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y) (hne : x ≠ y) :
+    (hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν x y = 0 := by
+  rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
+  exact TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν_eq_zero_of_ne hθ₀ hθ₁ H T
+    (hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf hxy) hne
+
 /-- **Changing the collapse map gives a quasi-isomorphism of DG Morse complexes**, under the
 Morse–Smale condition: the continuation map of a homotopy `H` between two collapse maps is a
 quasi-isomorphism, for every DG local system. The diagonal entries of its cocycle are the point
@@ -259,17 +287,14 @@ theorem quasiIso_dgMorseComplexCollapseHom (hMS : hX.IsMorseSmale)
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
     (𝓕 : DGLocalSystem Y y₀ R) :
     QuasiIso (hX.dgMorseComplexCollapseHom hf hdense hθ₀ hθ₁ hc H T 𝓕) :=
-  have hM {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x =
-      manifoldMorseIndex 𝓘(ℝ, E) f y) : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy.le]
-    infer_instance
   (ContinuationCocycle.quasiIso_continuationHom_iff_of_eq
     (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₀ hc S)
     (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₁ hc S) _ _
     (hX.barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν hf hdense hθ₀ hθ₁ hc H T)
     𝓕.isDGRightModule).mpr
     (TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle hθ₀ hθ₁ H
-      (fun _ _ hxy ↦ hM (by exact_mod_cast hxy)) T 𝓕.isDGRightModule)
+      (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le))
+      T 𝓕.isDGRightModule)
 
 /-- **The isomorphism of DG Morse homology given by a homotopy of collapse maps**, under the
 Morse–Smale condition: the map induced in each degree by the quasi-isomorphism
@@ -313,6 +338,51 @@ theorem exists_quasiIso_dgMorseComplex_of_homotopic (hMS : hX.IsMorseSmale)
   by classical exact ⟨_, hX.quasiIso_dgMorseComplexCollapseHom hf hdense hθ₀ hθ₁ hc H hMS T 𝓕⟩
 
 end Independence
+
+/-! ### The augmentation of the continuation cocycle -/
+
+section Augmentation
+
+variable {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+  (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+
+/-- **The augmentation of the continuation cocycle of a homotopy of collapse maps is the Kronecker
+matrix**, under the Morse–Smale condition: `ε(ν x y)` is `1` if `x = y` and `0` otherwise. -/
+theorem loopChainAugmentation_barraudCorneaCollapseCocycle_ν (hMS : hX.IsMorseSmale)
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    (x y : criticalPoints 𝓘(ℝ, E) f) :
+    loopChainAugmentation Y y₀ R
+        ((hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν x y) =
+      (1 : Matrix (criticalPoints 𝓘(ℝ, E) f) (criticalPoints 𝓘(ℝ, E) f) R) x y := by
+  rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
+  exact TwistingChainSystem.MarkedHomotopy.loopChainAugmentation_mooreHomotopyCocycle_ν hθ₀ hθ₁ H
+    (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le))
+    T x y
+
+/-- **Changing the collapse map does not change the augmentations of a continuation cocycle**,
+under the Morse–Smale condition: composing a continuation cocycle `ν` out of the Barraud–Cornea
+cocycle for `θ₁` with the continuation cocycle of a homotopy from `θ₀` to `θ₁` leaves the
+augmentation of each entry unchanged, since the latter has Kronecker augmentation. So in degree
+zero a change of collapse map followed by a continuation map counts what the continuation map
+counts. -/
+theorem loopChainAugmentation_barraudCorneaCollapseCocycle_comp_ν (hMS : hX.IsMorseSmale)
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    {Q : Type*} [Fintype Q] {indQ : Q → ℤ}
+    {m : TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) Q indQ}
+    (ν : ContinuationCocycle (hX.barraudCorneaCocycle hf hdense hθ₁ hc S) m)
+    (x : criticalPoints 𝓘(ℝ, E) f) (y : Q) :
+    loopChainAugmentation Y y₀ R
+        (((hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).comp
+          (loopChain_isDGAlgebra Y y₀ R) ν).ν x y) =
+      loopChainAugmentation Y y₀ R (ν.ν x y) :=
+  ContinuationCocycle.augmentation_comp_ν_of_augmentation_ν_eq_one _ _
+    (hX.loopChainAugmentation_barraudCorneaCollapseCocycle_ν hf hdense hθ₀ hθ₁ hc H hMS T x) ν y
+
+end Augmentation
 
 end IsAdaptedPseudoGradient
 

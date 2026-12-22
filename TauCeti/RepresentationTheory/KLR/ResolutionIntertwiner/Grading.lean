@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
+public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Word
 public import TauCeti.RepresentationTheory.KLR.Grading
+
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Degrees of cyclotomic resolution intertwiners
@@ -58,6 +60,11 @@ theorem resolutionIntertwinerDegree_of_ne {i j : I} (h : i ≠ j) :
 left. Each letter sees the colours transported by its suffix. -/
 def resolutionIntertwinerWordDegree (ω : List (Fin (n - 1))) (i : Fin n → I) : ℤ :=
   coloredWordDegree A.resolutionIntertwinerDegree ω i
+
+/-- Intertwiner word degrees are the colour-tracking sum of local intertwiner degrees. -/
+theorem resolutionIntertwinerWordDegree_def (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    A.resolutionIntertwinerWordDegree ω i = coloredWordDegree A.resolutionIntertwinerDegree ω i :=
+  (rfl)
 
 @[simp]
 theorem resolutionIntertwinerWordDegree_nil (i : Fin n → I) :
@@ -137,6 +144,26 @@ theorem resolutionIntertwiner_prod_mul_e_mem_gradedPiece
     (resolutionIntertwiner_mul_e_mem_gradedPiece P)
   intro τ j
   rw [e_mul_resolutionIntertwiner_prod, ← permCoxeterSystem_wordProd]
+
+/-- The reverse word moves the first source colour past all subsequent colours. -/
+theorem resolutionIntertwinerWord_mul_e_mem_gradedPiece (i : Fin (n + 1) → I) :
+    resolutionIntertwinerWord P n (by omega) * e i ∈ gradedPiece P (n + 1)
+      (∑ r : Fin n, A.resolutionIntertwinerDegree (i 0) (i r.succ)) := by
+  simpa only [resolutionIntertwinerWord_eq_prod_finRange,
+    SymmetrizableDatum.resolutionIntertwinerWordDegree_def,
+    coloredWordDegree_reverse_finRange] using
+    resolutionIntertwiner_prod_mul_e_mem_gradedPiece P (List.finRange (n + 1 - 1)).reverse i
+
+/-- With the source idempotent on the left, the reverse map has the sum of the local
+intertwiner degrees between the last colour and each preceding colour. -/
+theorem e_mul_resolutionIntertwinerWord_mem_gradedPiece (i : Fin (n + 1) → I) :
+    e i * resolutionIntertwinerWord P n (by omega) ∈ gradedPiece P (n + 1)
+      (∑ r : Fin n, A.resolutionIntertwinerDegree (i (Fin.last n)) (i r.castSucc)) := by
+  rw [e_mul_resolutionIntertwinerWord]
+  simpa only [Function.comp_apply, Equiv.Perm.inv_def, Fin.finRotate_symm_zero,
+    Fin.finRotate_symm_succ] using
+    resolutionIntertwinerWord_mul_e_mem_gradedPiece P
+      (i ∘ ((finRotate (n + 1))⁻¹ : Equiv.Perm (Fin (n + 1))))
 
 variable [Fact P.IsHomogeneous]
 

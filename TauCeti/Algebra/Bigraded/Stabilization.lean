@@ -61,6 +61,8 @@ only after that factor is divided out.
   adds the diagonal shift by `(1, 1)`, and iterating it adds binomial multiples of the shifts.
 * `TauCeti.Bigraded.W_ne_zero`: `W` is not zero, so tensoring with it is injective by
   `mul_left_injective₀`.
+* `TauCeti.Bigraded.reindex_W`: an automorphism of bidegrees sending `(-1, -1)` to `(1, 1)` shifts
+  `W` by `(1, 1)`.
 * `TauCeti.Bigraded.exists_isReduced` and `TauCeti.Bigraded.IsReduced.eq_of_mul_W_pow_eq`: every
   series is a stabilization of a unique reduced one.
 * `TauCeti.Bigraded.isStablyEquiv_iff_reducedRep_eq`: the reduced representative is a complete
@@ -113,7 +115,7 @@ theorem coeff_mul_W (P : Series) (g : ℤ × ℤ) :
     (P * W).coeff g = P.coeff g + P.coeff (g + (1, 1)) := by
   have h : (P * single ((-1 : ℤ), (-1 : ℤ)) 1).coeff g = P.coeff (g + (1, 1)) := by
     simp
-  rw [W, mul_add, mul_one, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h]
+  rw [W, mul_add, mul_one, AddMonoidAlgebra.coeff_add, add_apply, h]
 
 /-- The bigraded dimensions of a `k`-fold stabilization. The summand of `P ⊗ W^{⊗k}` in bidegree
 `(m, a)` collects the summands of `P` in the bidegrees `(m + i, a + i)` on the diagonal above it,
@@ -151,6 +153,23 @@ dependence of the blocked grid homologies, and it is why the unstabilized theori
 invariants. -/
 theorem totalDim_mul_W_pow (P : Series) (k : ℕ) : totalDim (P * W ^ k) = 2 ^ k * totalDim P := by
   rw [map_mul, map_pow, totalDim_W, mul_comm]
+
+/-- If `e` sends the bidegree `(-1, -1)` to `(1, 1)`, reindexing `W` along `e` shifts it by
+`(1, 1)`: its generators in bidegrees `(0, 0)` and `(-1, -1)` go to bidegrees `(0, 0)` and
+`(1, 1)`. -/
+theorem reindex_W {e : ℤ × ℤ ≃+ ℤ × ℤ} (he : e (-1, -1) = (1, 1)) :
+    reindex e W = single (1, 1) 1 * W := by
+  have h0 : ((1, 1) : ℤ × ℤ) + (-1, -1) = 0 := Prod.ext (by simp) (by simp)
+  rw [W, map_add, map_one, reindex_single, he, mul_add, mul_one, single_mul_single, h0, mul_one,
+    ← one_def, add_comm]
+
+/-- If `e` sends the bidegree `(-1, -1)` to `(1, 1)`, reindexing `W ^ k` along `e` shifts it by
+`(k, k)`. -/
+theorem reindex_W_pow {e : ℤ × ℤ ≃+ ℤ × ℤ} (he : e (-1, -1) = (1, 1)) (k : ℕ) :
+    reindex e (W ^ k) = single ((k : ℤ), (k : ℤ)) 1 * W ^ k := by
+  rw [map_pow, reindex_W he, mul_pow, single_pow, one_pow]
+  congr 2
+  ext <;> simp
 
 section StablyEquiv
 

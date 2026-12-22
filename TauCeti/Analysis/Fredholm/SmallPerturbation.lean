@@ -35,6 +35,9 @@ Fredholm operators of a fixed index.
   corresponding operator-norm `ε` statement.
 * `TauCeti.isOpen_setOf_isFredholm_index_eq`: Fredholm operators of a fixed index form an open
   set.
+* `TauCeti.eventually_nhdsSet_isFredholm_and_index`: a continuous family of operators which is
+  Fredholm on a set, with index satisfying a given predicate there, is so on a neighbourhood of that
+  set.
 
 The statements follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*, Appendix
 A.1.
@@ -82,6 +85,19 @@ theorem isOpen_setOf_isFredholm_index_eq (n : ℤ) :
   rintro T ⟨hT, hindex⟩
   filter_upwards [hT.eventually_isFredholm_and_index_eq] with S hS
   exact ⟨hS.1, hS.2.trans hindex⟩
+
+/-- **Fredholm near a set.** If a family of operators `D x`, continuous at every point of a set
+`s`, is Fredholm at every point of `s` with index satisfying a predicate `P`, then it is Fredholm
+with index satisfying `P` on a neighbourhood of `s`. For instance `P` may fix the index or bound it
+above. -/
+theorem eventually_nhdsSet_isFredholm_and_index {X : Type*} [TopologicalSpace X]
+    {D : X → E →L[𝕜] F} {s : Set X} {P : ℤ → Prop} (hD : ∀ x ∈ s, ContinuousAt D x)
+    (hF : ∀ x ∈ s, ContinuousLinearMap.IsFredholm (D x) ∧ P (ContinuousLinearMap.index (D x))) :
+    ∀ᶠ x in 𝓝ˢ s, ContinuousLinearMap.IsFredholm (D x) ∧ P (ContinuousLinearMap.index (D x)) := by
+  rw [eventually_nhdsSet_iff_forall]
+  intro x hx
+  filter_upwards [(hD x hx).eventually (hF x hx).1.eventually_isFredholm_and_index_eq] with y hy
+  exact ⟨hy.1, hy.2 ▸ (hF x hx).2⟩
 
 end TauCeti
 

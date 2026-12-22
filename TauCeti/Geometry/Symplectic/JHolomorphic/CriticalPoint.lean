@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.Variable
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.ContDiffStructure
 import TauCeti.Analysis.Complex.CauchyRiemann.Similarity.Weak
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.HalfPlane
 import TauCeti.Geometry.Symplectic.JHolomorphic.UniqueContinuation
 import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
@@ -437,17 +438,18 @@ private theorem eqOn_const_of_cauchyRiemann_of_eqOn_zero_inter_im_nonneg (hΩ : 
 
 omit [FiniteDimensional ℝ E] in
 /-- Off the real axis, the derivative `ξ = ∂ₛu` within the closed upper half-plane of a `C²`
-solution of `∂ₜu = A ∂ₛu` is a weak solution of `∂ₛξ + A ∂ₜξ - A (∂ₛA) ξ = 0` on
-`Ω ∩ {0 < im}`, by the classical computation `TauCeti.cauchyRiemann_fderiv_one`. -/
-private theorem isWeakLinearCauchyRiemannOn_fderivWithin_one_inter_im_pos [CompleteSpace E]
-    (hΩ : IsOpen Ω) (hA : ContDiffOn ℝ 1 A (Ω ∩ {z | 0 ≤ z.im}))
+solution of `∂ₜu = A ∂ₛu` solves `∂ₛξ + A ∂ₜξ - A (∂ₛA) ξ = 0` classically at each point of
+`Ω ∩ {0 < im}`, by the computation `TauCeti.cauchyRiemann_fderiv_one`. -/
+private theorem fderiv_fderivWithin_one_inter_im_pos (hΩ : IsOpen Ω)
+    (hA : ContDiffOn ℝ 1 A (Ω ∩ {z | 0 ≤ z.im}))
     (hAA : ∀ z ∈ Ω ∩ {z | 0 ≤ z.im}, A z ∘L A z = -ContinuousLinearMap.id ℝ E)
     (hu : ContDiffOn ℝ 2 u (Ω ∩ {z | 0 ≤ z.im}))
-    (hCR : ∀ z ∈ Ω, 0 < z.im → fderiv ℝ u z I = A z (fderiv ℝ u z 1))
-    (hξ : ContDiffOn ℝ 1 (fun z ↦ fderivWithin ℝ u {z | 0 ≤ z.im} z 1) (Ω ∩ {z | 0 ≤ z.im})) :
-    IsWeakLinearCauchyRiemannOn 3 (Ω ∩ {z | 0 < z.im}) A
-      (fun z ↦ -(A z ∘L fderivWithin ℝ A {z | 0 ≤ z.im} z 1))
-      (fun z ↦ fderivWithin ℝ u {z | 0 ≤ z.im} z 1) := by
+    (hCR : ∀ z ∈ Ω, 0 < z.im → fderiv ℝ u z I = A z (fderiv ℝ u z 1)) {z : ℂ}
+    (hz : z ∈ Ω ∩ {z | 0 < z.im}) :
+    fderiv ℝ (fun z ↦ fderivWithin ℝ u {z | 0 ≤ z.im} z 1) z 1 +
+        A z (fderiv ℝ (fun z ↦ fderivWithin ℝ u {z | 0 ≤ z.im} z 1) z I) =
+      -((-(A z ∘L fderivWithin ℝ A {z | 0 ≤ z.im} z 1))
+        (fderivWithin ℝ u {z | 0 ≤ z.im} z 1)) := by
   -- off the axis, derivatives within the half-plane are classical derivatives
   have hDIu {z : ℂ} (hz : 0 < z.im) : fderivWithin ℝ u {z | 0 ≤ z.im} z = fderiv ℝ u z :=
     fderivWithin_of_mem_nhds (setOfPred_le_im_mem_nhds hz)
@@ -455,14 +457,11 @@ private theorem isWeakLinearCauchyRiemannOn_fderivWithin_one_inter_im_pos [Compl
     fderivWithin_of_mem_nhds (setOfPred_le_im_mem_nhds hz)
   have hOo : IsOpen (Ω ∩ {z | 0 < z.im}) := hΩ.inter (isOpen_lt continuous_const continuous_im)
   have hOS : Ω ∩ {z | 0 < z.im} ⊆ Ω ∩ {z | 0 ≤ z.im} := fun w hw ↦ ⟨hw.1, hw.2.out.le⟩
-  refine isWeakCauchyRiemannOn_of_contDiffOn (Ω := ⟨_, hOo⟩) (hξ.mono hOS)
-    fun z (hz : z ∈ Ω ∩ {z | 0 < z.im}) ↦ ?_
   -- near `z`, `ξ` is the classical derivative `∂ₛu`
   have hξz : (fun w ↦ fderivWithin ℝ u {z | 0 ≤ z.im} w 1) =ᶠ[𝓝 z] fun w ↦ fderiv ℝ u w 1 :=
     Filter.eventually_of_mem (hOo.mem_nhds hz) fun w hw ↦ by simp only [hDIu hw.2]
   have h := cauchyRiemann_fderiv_one hOo ((hA.mono hOS).differentiableOn one_ne_zero)
     (hu.mono hOS) (fun w hw ↦ hCR w hw.1 hw.2) hz (hAA z (hOS hz))
-  beta_reduce
   rw [hξz.fderiv_eq, hDIA hz.2, hDIu hz.2, ← sub_eq_zero, sub_neg_eq_add]
   exact h
 
@@ -503,10 +502,9 @@ private theorem linearized_inter_im_nonneg {R : E ≃L[ℝ] E} (hΩ : IsOpen Ω)
     (hA.continuousOn_fderivWithin hS le_rfl).congr fun z hz ↦ (hDSA hz.1).symm
   refine ⟨hA.memWkpLoc_of_uniqueDiffOn hS,
     (hA.continuousOn.clm_comp (hDA.clm_apply continuousOn_const)).neg.memLpLoc,
-    isWeakCauchyRiemannOn_iff_continuousOn_memWkpLoc_interior.2
-      ⟨hξ.continuousOn, hξ.memWkpLoc_of_uniqueDiffOn hS, ?_⟩, fun x hx ↦ ?_⟩
-  · rw [interior_inter_setOf_im_nonneg hΩ]
-    exact isWeakLinearCauchyRiemannOn_fderivWithin_one_inter_im_pos hΩ hA hAA hu hCR hξ
+    isWeakCauchyRiemannOn_inter_setOf_im_nonneg_of_contDiffOn (Ω := ⟨Ω, hΩ⟩) hξ
+      fun z hz ↦ fderiv_fderivWithin_one_inter_im_pos hΩ hA hAA hu hCR
+        (Opens.mem_upperHalf.1 hz), fun x hx ↦ ?_⟩
   · -- on the axis, `∂ₛu` is the derivative of the boundary values `s ↦ u s`, fixed by `R`
     have hT : ofReal ⁻¹' Ω ∈ 𝓝 x := (hΩ.preimage continuous_ofReal).mem_nhds hx
     have hd := HasFDerivWithinAt.hasDerivAt_comp_ofReal

@@ -34,7 +34,7 @@ has degree `-2`; the coefficient at a state `x` therefore has weighted degree
 `m - M_O(x)`. -/
 noncomputable def maslovChainMinusPiece (m : ℤ) : Submodule R (GridChainMinus R n) :=
   ⨅ x : GridState n, (weightedHomogeneousSubmodule R (fun _ : Fin n => (-2 : ℤ))
-    (m - G.maslovOℤ x)).comap (Finsupp.lapply x)
+    (m - G.maslovOℤ x)).comap (FunLike.evalLinearMap _ _ x)
 
 variable {G R} in
 /-- Maslov homogeneity is weighted homogeneity of the coefficient at each state. -/
@@ -83,7 +83,7 @@ theorem X_smul_mem_maslovChainMinusPiece (i : Fin n) {m : ℤ} {c : GridChainMin
       G.maslovChainMinusPiece R (m - 2) := by
   rw [mem_maslovChainMinusPiece] at hc ⊢
   intro x
-  simp only [Finsupp.smul_apply, smul_eq_mul]
+  simp only [smul_apply, smul_eq_mul]
   convert (isWeightedHomogeneous_X R (fun _ : Fin n => (-2 : ℤ)) i).mul (hc x) using 1
   ring
 
@@ -98,7 +98,7 @@ theorem X_smul_mem_maslovChainMinusPiece_iff (i : Fin n) {m : ℤ} {c : GridChai
   intro x e he
   have hmem : Finsupp.single i 1 + e ∈
       (((MvPolynomial.X i : MvPolynomial (Fin n) R) • c) x).support := by
-    simpa only [Finsupp.smul_apply, smul_eq_mul, MvPolynomial.mem_support_iff,
+    simpa only [smul_apply, smul_eq_mul, MvPolynomial.mem_support_iff,
       coeff_X_mul] using MvPolynomial.mem_support_iff.mp he
   have h := hc x _ hmem
   have hdeg : ((Finsupp.single i 1 + e).degree : ℤ) = 1 + (e.degree : ℤ) := by simp

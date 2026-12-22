@@ -175,7 +175,7 @@ theorem morseDegreeOneMap_eq_zero_of_slice_eq_empty (hf₁ : IsMorse 𝓘(ℝ, E
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 → S p q = ∅) :
     morseDegreeOneMap f₀ hf₁ S = 0 := by
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
-  rw [morseDegreeOneMap_single_apply, LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply]
+  rw [morseDegreeOneMap_single_apply, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
   by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1
   · rw [morseDegreeOneCoeff_eq_ncard hind, hS p q hind, ncard_empty, Nat.cast_zero, mul_zero]
   · rw [morseDegreeOneCoeff_eq_zero_of_manifoldMorseIndex_ne_add_one hind, mul_zero]
@@ -394,7 +394,7 @@ private theorem morseDegreeOne_single_apply_eq_iff
     (manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
       Even ((morseSourceBrokenDegreeOneSet f₁ S hX₀ p q).ncard +
         (morseTargetBrokenDegreeOneSet f₀ S hX₁ p q).ncard + N p q)) := by
-  rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.add_apply,
+  rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, add_apply,
     morseBoundary_morseDegreeOneMap_single_apply h₁ hf₁ p q
       (finite_morseTargetBrokenDegreeOneSet h₁ hf₁ p q (hS p)),
     morseDegreeOneMap_morseBoundary_single_apply h₀ hf₀ hf₁ p q
@@ -488,7 +488,7 @@ theorem morseDegreeOneMapAt_eq_zero {i j : ℕ} (hij : j ≠ i + 1) :
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
   rw [morseDegreeOneMapAt_single_apply, morseDegreeOneCoeff_eq_zero_of_manifoldMorseIndex_ne_add_one
     (by rw [p.property, q.property]; exact hij), mul_zero, LinearMap.zero_apply,
-    Finsupp.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- **The graded and total degree-one maps agree.** Including the chains of index `i` and of index

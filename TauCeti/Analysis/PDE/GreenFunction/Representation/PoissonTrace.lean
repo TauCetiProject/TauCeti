@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball
+public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic
 public import TauCeti.Analysis.PDE.GreenFunction.Representation.Disk
 public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic

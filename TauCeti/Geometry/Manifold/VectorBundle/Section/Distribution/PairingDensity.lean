@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing.Integral
 
 /-!
 # Dual-density tests from a pairing and a density
@@ -190,8 +189,8 @@ theorem BundleTest.integralDensity_pairingDensityCLM_rePairingCLM_apply [Measura
         (contMDiff_rePairingCLM hβ) v x (u x)) = (∫ x, β x (u x) (v x) ∂μ).re := by
   let v' := (BundleTest.ofCompactlySupported I G' Y').symm v
   rw [integralDensity_pairingDensityCLM_apply hμ]
-  simpa using integral_re (integrable_pairing_of_isCompact_tsupport (μ := μ) hβ
-    (.inr (ContMDiffSection.mem_compactlySupported.1 v'.property)))
+  simpa using integral_re ((hβ u v').continuous.integrable_of_hasCompactSupport (μ := μ)
+    (hasCompactSupport_pairing (.inr (ContMDiffSection.mem_compactlySupported.1 v'.property))))
 
 end Complex
 

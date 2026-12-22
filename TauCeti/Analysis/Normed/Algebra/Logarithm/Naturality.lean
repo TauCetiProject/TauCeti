@@ -24,6 +24,8 @@ identity, which also yields an equality of germs at one.
 * `NormedSpace.eventually_map_log`: naturality near one.
 * `NormedSpace.map_log_germ`: naturality as an equality of germs.
 * `NormedSpace.map_log_germ_continuousMapClass`: the `simp` form of `map_log_germ`.
+* `NormedSpace.algebraMap_log_comm_of_mem_ball`: the structure map of a normed algebra commutes
+  with `log` on the open unit ball about one of the scalar field.
 * `RingEquiv.map_log_of_continuous`: a ring isomorphism that is a homeomorphism commutes with
   `log` everywhere.
 
@@ -117,6 +119,25 @@ theorem map_log_germ_continuousMapClass {F : Type*} [FunLike F A B]
   map_log_germ f (map_continuous f)
 
 end Normed
+
+section AlgebraMap
+
+variable {𝕂 A : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [CompleteSpace 𝕂]
+  [NormedRing A] [NormedAlgebra 𝕂 A]
+
+/-- The structure map of a normed algebra commutes with `log` on the open unit ball about one of
+the scalar field. No condition is put on `‖(1 : A)‖`, so `algebraMap 𝕂 A x` need not lie in the
+open unit ball about one of `A`. -/
+theorem algebraMap_log_comm_of_mem_ball {x : 𝕂} (hx : x ∈ Metric.ball (1 : 𝕂) 1) :
+    algebraMap 𝕂 A (log x) = log (algebraMap 𝕂 A x) := by
+  have hx' : ‖x - 1‖ < 1 := by simpa [Metric.mem_ball, dist_eq_norm] using hx
+  rw [log_eq_tsum 𝕂 (𝔸 := A)]
+  refine (HasSum.tsum_eq ?_).symm
+  simpa [Function.comp_def, Algebra.smul_def] using
+    (hasSum_log_of_norm_sub_one_lt_one 𝕂 hx').map (Algebra.linearMap 𝕂 A)
+      (continuous_algebraMap 𝕂 A)
+
+end AlgebraMap
 
 section RingEquiv
 

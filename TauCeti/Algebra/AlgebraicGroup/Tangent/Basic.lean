@@ -42,7 +42,8 @@ as the dictionary requires; it does not install instances on `B` itself, and
 `Bialgebra.CounitAlgebra.algEquivSelf` transports back to `B` as an `R`-algebra.
 An algebra homomorphism between coefficient algebras transports these synonyms via
 `Bialgebra.CounitAlgebra.mapAlgHom`; `Bialgebra.CounitAlgebra.map` records that this
-transport is linear for the actions induced by the counit.
+transport is linear for the actions induced by the counit. More generally, any `R`-linear map of
+coefficients is linear for these actions (`Bialgebra.CounitAlgebra.mapLinear`).
 
 ## The exterior convolution product
 
@@ -341,43 +342,81 @@ section CounitAlgebraMap
 variable {R A B C : Type*} [CommSemiring R] [CommSemiring A] [Bialgebra R A]
   [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
 
-/-- An algebra map between coefficient algebras, regarded as a linear map for the
-`A`-module structures induced by the counit. -/
-noncomputable def map (phi : B →ₐ[R] C) :
+/-- An `R`-linear map of coefficient algebras, regarded as a linear map for the `A`-module
+structures induced by the counit. The map need not be multiplicative, because `A` acts on the
+coefficients through the counit, which takes values in `R`. -/
+noncomputable def mapLinear (f : B →ₗ[R] C) :
     CounitAlgebra R A B →ₗ[A] CounitAlgebra R A C where
-  toFun := mapAlgHom (A := A) phi
-  map_add' := map_add (mapAlgHom (A := A) phi)
+  toFun b := (algEquivSelf R A C).symm (f (algEquivSelf R A B b))
+  map_add' b b' := by rw [map_add, map_add, map_add]
   map_smul' a b := by
-    rw [mapAlgHom_apply, mapAlgHom_apply]
-    -- Scalar multiplication on each synonym is multiplication by the counit
-    -- image. No conversion lemma combines this with a map between two distinct
-    -- synonym types, so expose that stable pointwise formula explicitly.
-    change phi (algebraMap R B (counit a) * algEquivSelf R A B b) =
-      algebraMap R C (counit a) * phi (algEquivSelf R A B b)
-    rw [map_mul, phi.commutes]
+    apply (algEquivSelf R A C).injective
+    simp only [RingHom.id_apply, algEquivSelf_smul, AlgEquiv.apply_symm_apply]
+    rw [← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+
+/-- The coefficient map `mapLinear f` is `f` after identifying the counit coefficient modules
+with the coefficient algebras.
+
+This is not a `simp` lemma: `CounitAlgebra.algEquivSelf_apply` already rewrites its left-hand
+side, and `mapLinear_apply` is the `simp` form. -/
+theorem algEquivSelf_mapLinear (f : B →ₗ[R] C) (b : CounitAlgebra R A B) :
+    algEquivSelf R A C (mapLinear (A := A) f b) = f (algEquivSelf R A B b) :=
+  (algEquivSelf R A C).apply_symm_apply _
+
+/-- The coefficient map `mapLinear f` acts by `f` on the underlying coefficients. -/
+@[simp]
+theorem mapLinear_apply (f : B →ₗ[R] C) (b : CounitAlgebra R A B) :
+    mapLinear (A := A) f b = f b := by
+  -- `mapLinear` has no generated application lemma; unfolding its `toFun` field exposes `f`
+  -- between the two identifications `algEquivSelf`, which act as the identity.
+  change (algEquivSelf R A C).symm (f (algEquivSelf R A B b)) = f b
+  rw [algEquivSelf_apply, algEquivSelf_symm_apply]
+
+/-- The identity linear map induces the identity coefficient map. -/
+@[simp]
+lemma mapLinear_id :
+    mapLinear (A := A) (LinearMap.id (R := R) (M := B)) =
+      LinearMap.id (R := A) (M := CounitAlgebra R A B) := by
+  ext b
+  apply (algEquivSelf R A B).injective
+  rw [algEquivSelf_mapLinear, LinearMap.id_apply, LinearMap.id_apply]
+
+/-- Linear coefficient maps preserve composition. -/
+@[simp]
+lemma mapLinear_comp {D : Type*} [Semiring D] [Algebra R D]
+    (g : C →ₗ[R] D) (f : B →ₗ[R] C) :
+    mapLinear (A := A) (g ∘ₗ f) = mapLinear g ∘ₗ mapLinear f := by
+  ext b
+  apply (algEquivSelf R A D).injective
+  rw [algEquivSelf_mapLinear, LinearMap.comp_apply, LinearMap.comp_apply,
+    algEquivSelf_mapLinear, algEquivSelf_mapLinear]
+
+/-- An algebra map between coefficient algebras, regarded as a linear map for the
+`A`-module structures induced by the counit: the coefficient map `mapLinear` of its
+underlying linear map. -/
+noncomputable def map (phi : B →ₐ[R] C) :
+    CounitAlgebra R A B →ₗ[A] CounitAlgebra R A C :=
+  mapLinear phi.toLinearMap
+
+/-- The coefficient map of an algebra homomorphism is that of its underlying linear map. -/
+@[simp]
+lemma mapLinear_toLinearMap (phi : B →ₐ[R] C) :
+    mapLinear (A := A) phi.toLinearMap = map phi :=
+  (rfl)
 
 /-- The linear coefficient map has the same underlying function as the coefficient
 algebra map. -/
 @[simp]
 lemma map_apply (phi : B →ₐ[R] C) (b : CounitAlgebra R A B) :
-    map (A := A) phi b = phi b := by
-  -- `map` is a structure-valued definition with no generated application theorem;
-  -- unfolding its `toFun` field is stable and exposes exactly `mapAlgHom`.
-  change mapAlgHom (A := A) phi b = _
-  rw [mapAlgHom_apply]
+    map (A := A) phi b = phi b :=
+  mapLinear_apply phi.toLinearMap b
 
 /-- The identity algebra homomorphism induces the identity coefficient map. -/
 @[simp]
 lemma map_id :
     map (A := A) (AlgHom.id R B) =
       LinearMap.id (R := A) (M := CounitAlgebra R A B) := by
-  ext b
-  apply (algEquivSelf R A B).injective
-  rw [map_apply, LinearMap.id_apply, algEquivSelf_apply]
-  -- `map_apply` exposes the public pointwise API, after which only the exported
-  -- coefficient synonym prevents `AlgHom.id_apply` from matching directly.
-  change (AlgHom.id R B) (algEquivSelf R A B b) = algEquivSelf R A B b
-  rw [AlgHom.id_apply]
+  rw [← mapLinear_toLinearMap, AlgHom.toLinearMap_id, mapLinear_id]
 
 /-- Coefficient maps preserve composition. -/
 @[simp]
@@ -385,14 +424,8 @@ lemma map_comp {D : Type*} [Semiring D] [Algebra R D]
     (psi : C →ₐ[R] D) (phi : B →ₐ[R] C) :
     map (A := A) (psi.comp phi) =
       (map (A := A) psi).comp (map (A := A) phi) := by
-  ext b
-  apply (algEquivSelf R A D).injective
-  rw [map_apply, LinearMap.comp_apply, map_apply, map_apply]
-  -- The application lemmas reduce both sides to coefficient homomorphisms; the
-  -- remaining conversion only identifies their exported synonym carriers.
-  change (psi.comp phi) (algEquivSelf R A B b) =
-    psi (phi (algEquivSelf R A B b))
-  rw [AlgHom.comp_apply]
+  rw [← mapLinear_toLinearMap, AlgHom.comp_toLinearMap, mapLinear_comp,
+    mapLinear_toLinearMap, mapLinear_toLinearMap]
 
 end CounitAlgebraMap
 
