@@ -23,6 +23,8 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 ## Main definitions
 
 * `Module.Basis.toGL`: the group isomorphism `(V ≃ₗ[k] V) ≃* GL ι k` given by a basis.
+* `LinearEquiv.toMatrixGL`: the invertible matrix of a linear equivalence `V ≃ₗ[k] V'` in bases of
+  the two modules.
 
 ## Main statements
 
@@ -192,6 +194,39 @@ theorem fin_two_basis_generators
 
 
 end Module.Basis
+
+namespace LinearEquiv
+
+variable {k V V' ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [AddCommGroup V']
+  [Module k V'] [Fintype ι] [DecidableEq ι]
+
+/-- The invertible matrix of a linear equivalence `e : V ≃ₗ[k] V'` in bases of `V` and `V'` with the
+same index type. -/
+noncomputable def toMatrixGL (b : Module.Basis ι k V) (b' : Module.Basis ι k V') (e : V ≃ₗ[k] V') :
+    GL ι k where
+  val := LinearMap.toMatrix b b' e
+  inv := LinearMap.toMatrix b' b e.symm
+  val_inv := by rw [← LinearMap.toMatrix_comp b' b b', e.comp_symm, LinearMap.toMatrix_id]
+  inv_val := by rw [← LinearMap.toMatrix_comp b b' b, e.symm_comp, LinearMap.toMatrix_id]
+
+/-- The invertible matrix of `e` in the bases `b` and `b'` is `LinearMap.toMatrix b b' e`. -/
+@[simp]
+theorem coe_toMatrixGL (b : Module.Basis ι k V) (b' : Module.Basis ι k V') (e : V ≃ₗ[k] V') :
+    (e.toMatrixGL b b' : Matrix ι ι k) = LinearMap.toMatrix b b' e :=
+  (rfl)
+
+/-- The inverse of the matrix of `e` is the matrix of `e.symm`. -/
+@[simp]
+theorem inv_toMatrixGL (b : Module.Basis ι k V) (b' : Module.Basis ι k V') (e : V ≃ₗ[k] V') :
+    (e.toMatrixGL b b')⁻¹ = e.symm.toMatrixGL b' b :=
+  Units.ext (rfl)
+
+/-- For an automorphism and a single basis `b`, the invertible matrix is `b.toGL e`. -/
+@[simp]
+theorem toMatrixGL_self (b : Module.Basis ι k V) (e : V ≃ₗ[k] V) : e.toMatrixGL b b = b.toGL e :=
+  Units.ext (by rw [coe_toMatrixGL, Module.Basis.coe_toGL])
+
+end LinearEquiv
 
 namespace Matrix.GeneralLinearGroup
 

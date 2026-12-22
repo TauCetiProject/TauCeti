@@ -211,7 +211,8 @@ private theorem tangentMatrix_injective :
       exact congr_fun (congr_fun hde i) j
   exact congrArg Multiplicative.toAdd htag
 
-private theorem tangentMatrix_surjective :
+/-- Every matrix is the matrix of a tangent vector to `GLₙ` at the identity. -/
+theorem tangentMatrix_surjective :
     Function.Surjective (tangentMatrix (R := R) (B := B) n) := by
   intro X
   let C := Bialgebra.CounitAlgebra R (H (R := R) n) B

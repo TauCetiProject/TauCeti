@@ -34,8 +34,8 @@ coordinate Hopf algebra of `GLₙ`. This file reads it on matrices: an invertibl
 * `ρ(g) dρ(X) ρ(g)⁻¹ = dρ(g X g⁻¹)`;
 * `dρ(X)` is nilpotent when `X` is nilpotent and `M` is finitely generated, with no hypothesis on
   the characteristic;
-* `ρ(exp(tX)) = exp(t dρ(X))` for nilpotent `X`, over a rational ring;
-* over a perfect field, `ρ(g)` is semisimple when `g` is.
+* `ρ(exp(tX)) = exp(t dρ(X))` for nilpotent `X` and finitely generated `M`, over a `ℚ`-algebra;
+* over a perfect field, `ρ(g)` is semisimple when `g` is and `M` is finite-dimensional.
 
 ## Main definitions
 
@@ -50,7 +50,6 @@ coordinate Hopf algebra of `GLₙ`. This file reads it on matrices: an invertibl
 * `TauCeti.GeneralLinear.isSemisimple_matrixAction`: `ρ` preserves semisimplicity.
 * `TauCeti.GeneralLinear.matrixAction_corestrict`, `.matrixDifferential_corestrict`: the actions of
   a composite `GLₙ → GLₘ → GL(M')`.
-
 * `TauCeti.GeneralLinear.matrixAction_prod`, `.matrixAction_tensor`, `.matrixAction_dual` and the
   corresponding statements for `matrixDifferential`.
 
@@ -85,8 +84,7 @@ def matrixAction : Matrix.GeneralLinearGroup (Fin n) R →* Module.End R M :=
 theorem matrixAction_apply (g : Matrix.GeneralLinearGroup (Fin n) R) :
     matrixAction M g =
       basePointsRepresentation (H := coordinateHopfAlgebra R n) M (generalLinearToPoint n g) := by
-  rw [← pointsMulEquiv_symm_apply]
-  rfl
+  rw [matrixAction, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, pointsMulEquiv_symm_apply]
 
 /-- The differential `X ↦ dρ(X)` of an algebraic representation of `GLₙ`, as a homomorphism of Lie
 algebras from matrices to endomorphisms. -/
@@ -108,20 +106,13 @@ theorem matrixDifferential_tangentMatrix
       differential (R := R) (H := coordinateHopfAlgebra R n) (M := M) d := by
   rw [matrixDifferential_apply, ← tangentLieEquivMatrix_apply, LieEquiv.symm_apply_apply]
 
-/-- The tangent vector named by a matrix has that matrix. -/
-private theorem exists_tangentMatrix_eq (X : Matrix (Fin n) (Fin n) R) :
-    ∃ d : Derivation R (coordinateHopfAlgebra R n)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) R), tangentMatrix n d = X :=
-  ⟨(tangentLieEquivMatrix (R := R) (B := R) n).symm X, by
-    rw [← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]⟩
-
 /-- **The differential is equivariant for conjugation**: `ρ(g) dρ(X) ρ(g)⁻¹ = dρ(g X g⁻¹)`. -/
 theorem matrixAction_mul_matrixDifferential_mul (g : Matrix.GeneralLinearGroup (Fin n) R)
     (X : Matrix (Fin n) (Fin n) R) :
     matrixAction M g * matrixDifferential M X * matrixAction M g⁻¹ =
       matrixDifferential M ((g : Matrix (Fin n) (Fin n) R) * X *
         ((g⁻¹ : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R)) := by
-  obtain ⟨d, rfl⟩ := exists_tangentMatrix_eq X
+  obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
   have hg : counitPointsMulEquiv n ((Bialgebra.CounitAlgebra.pointsMulEquiv R
       (coordinateHopfAlgebra R n) R).symm (generalLinearToPoint n g)) = g := by
     ext i j
@@ -133,24 +124,25 @@ theorem matrixAction_mul_matrixDifferential_mul (g : Matrix.GeneralLinearGroup (
     basePointsRepresentation_mul_differential_mul, ← matrixDifferential_tangentMatrix,
     tangentMatrix_adDerivation, hg]
 
-/-- **The differential of an algebraic representation preserves nilpotence**, over any commutative
-ring. -/
+/-- **The differential of a finitely generated algebraic representation preserves nilpotence**, with
+no hypothesis on the characteristic. -/
 theorem isNilpotent_matrixDifferential [Module.Finite R M] {X : Matrix (Fin n) (Fin n) R}
     (hX : IsNilpotent X) : IsNilpotent (matrixDifferential M X) := by
-  obtain ⟨d, rfl⟩ := exists_tangentMatrix_eq X
+  obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
   rw [matrixDifferential_tangentMatrix]
   exact
     isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
       (exists_iterate_leftInvariantDerivation_eq_zero n d hX)
 
 /-- **An algebraic representation carries exponentials to exponentials**:
-`ρ(exp(tX)) = exp(t dρ(X))` for a nilpotent matrix `X`. -/
+`ρ(exp(tX)) = exp(t dρ(X))` for a nilpotent matrix `X` and a finitely generated representation `ρ`
+over a `ℚ`-algebra. -/
 theorem matrixAction_expSMulHom [Module.Finite R M] [Algebra ℚ R] [Module ℚ M]
     {X : Matrix (Fin n) (Fin n) R} (hX : IsNilpotent X) (t : R) :
     matrixAction M (expSMulHom R hX (Multiplicative.ofAdd t)) =
       IsNilpotent.exp (t • matrixDifferential M X) := by
   let : Algebra ℚ (coordinateHopfAlgebra R n) := Algebra.compHom _ (algebraMap ℚ R)
-  obtain ⟨d, rfl⟩ := exists_tangentMatrix_eq X
+  obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
   have hd := exists_iterate_leftInvariantDerivation_eq_zero n d hX
   have hnil := isNilpotent_matrixDifferential M hX
   rw [matrixDifferential_tangentMatrix] at hnil ⊢
@@ -259,15 +251,15 @@ theorem matrixAction_standardComodule (g : Matrix.GeneralLinearGroup (Fin n) R) 
 /-- On the standard representation a matrix acts by multiplication. -/
 theorem matrixDifferential_standardComodule (X : Matrix (Fin n) (Fin n) R) :
     matrixDifferential (Fin n → R) X = X.mulVecLin := by
-  obtain ⟨d, rfl⟩ := exists_tangentMatrix_eq X
+  obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
   refine LinearMap.ext fun v ↦ ?_
   rw [matrixDifferential_tangentMatrix, differential_apply, standardComodule_coact,
     LinearMap.tensorComponent_def, ← LinearMap.comp_apply, LinearMap.comp_assoc,
     rid_lTensor_comp_standardCoact, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
   congr 1
   ext i j
-  rw [tangentMatrix_apply]
-  rfl
+  rw [tangentMatrix_apply, Matrix.of_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    Derivation.coeFn_coe]
 
 end Standard
 
@@ -307,7 +299,7 @@ theorem matrixDifferential_corestrict (X : Matrix (Fin n) (Fin n) R) :
       matrixDifferential (n := m) M' (LinearMap.toMatrix c c (matrixDifferential M X)) := by
   let _ : Comodule R (coordinateHopfAlgebra R n) M' :=
     Corestrict (coordinateBialgHom (H := coordinateHopfAlgebra R n) c).toCoalgHom
-  obtain ⟨d, rfl⟩ := exists_tangentMatrix_eq X
+  obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
   refine LinearMap.ext fun v ↦ ?_
   rw [matrixDifferential_tangentMatrix, matrixDifferential_tangentMatrix,
     ← Derivation.tangentMatrix_comp_coordinateBialgHom, matrixDifferential_tangentMatrix]

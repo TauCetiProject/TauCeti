@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.RepresentationTheory.WeilDeligne.Operations
 
 /-!
@@ -104,11 +105,13 @@ def algebraicComp : WeilDeligneParameter E W M deg q where
       ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul, D.conj_N, map_smul, map_smul]
 
 /-- An element `w` acts on the composite by `ρ(r(w))`. -/
+@[simp]
 theorem algebraicComp_r (w : W) :
     (D.algebraicComp b M).r w = matrixAction M (D.matrixHom b w) :=
   (rfl)
 
 /-- The monodromy of the composite is `dρ(N)`. -/
+@[simp]
 theorem algebraicComp_N :
     (D.algebraicComp b M).N = matrixDifferential M (LinearMap.toMatrix b b D.N) :=
   (rfl)
@@ -188,42 +191,30 @@ theorem algebraicCompMap_comp (g : Comodule.Hom E (coordinateHopfAlgebra E n) M'
 
 variable {D} {D' : WeilDeligneParameter E W V' deg q} {b} (b' : Module.Basis (Fin n) E V')
 
-omit [SeparatelyContinuousMul W] in
-/-- The invertible matrix of a linear equivalence in two bases of the same size. -/
-private def equivMatrix (e : V ≃ₗ[E] V') : Matrix.GeneralLinearGroup (Fin n) E where
-  val := LinearMap.toMatrix b b' e
-  inv := LinearMap.toMatrix b' b e.symm
-  val_inv := by rw [← LinearMap.toMatrix_comp b' b b', e.comp_symm, LinearMap.toMatrix_id]
-  inv_val := by rw [← LinearMap.toMatrix_comp b b' b, e.symm_comp, LinearMap.toMatrix_id]
-
-omit [SeparatelyContinuousMul W] in
-private theorem coe_equivMatrix (e : V ≃ₗ[E] V') :
-    (equivMatrix (b := b) b' e : Matrix (Fin n) (Fin n) E) = LinearMap.toMatrix b b' e :=
-  rfl
-
 variable (b M) in
 /-- **An isomorphism `g` of parameters induces the isomorphism `ρ(g)`** of the composites with an
 algebraic representation `ρ`, where `g` is read as a matrix in bases of the two spaces. For the
 identity of one parameter and two bases, this is the independence of the basis. -/
 def Iso.algebraicComp (f : Iso D D') : Iso (D.algebraicComp b M) (D'.algebraicComp b' M) :=
   Iso.ofBijective
-    { toLinearMap := matrixAction M (equivMatrix (b := b) b' f.toLinearEquiv)
+    { toLinearMap := matrixAction M (LinearEquiv.toMatrixGL b b' f.toLinearEquiv)
       isIntertwining' w := by
         rw [algebraicComp_r, algebraicComp_r, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp,
           ← map_mul, ← map_mul]
         congr 1
         refine Units.ext ?_
-        rw [Units.val_mul, Units.val_mul, coe_matrixHom, coe_matrixHom, coe_equivMatrix,
+        rw [Units.val_mul, Units.val_mul, coe_matrixHom, coe_matrixHom, LinearEquiv.coe_toMatrixGL,
           ← LinearMap.toMatrix_comp b b b', ← LinearMap.toMatrix_comp b b' b']
         exact congrArg _ (f.comp_r w)
       comp_N := by
-        have hN : ((equivMatrix (b := b) b' f.toLinearEquiv : Matrix.GeneralLinearGroup (Fin n) E) :
-              Matrix (Fin n) (Fin n) E) * LinearMap.toMatrix b b D.N =
-            LinearMap.toMatrix b' b' D'.N * equivMatrix (b := b) b' f.toLinearEquiv := by
-          rw [coe_equivMatrix, ← LinearMap.toMatrix_comp b b b', ← LinearMap.toMatrix_comp b b' b']
+        have hN : (LinearEquiv.toMatrixGL b b' f.toLinearEquiv : Matrix (Fin n) (Fin n) E) *
+              LinearMap.toMatrix b b D.N =
+            LinearMap.toMatrix b' b' D'.N * LinearEquiv.toMatrixGL b b' f.toLinearEquiv := by
+          rw [LinearEquiv.coe_toMatrixGL, ← LinearMap.toMatrix_comp b b b',
+            ← LinearMap.toMatrix_comp b b' b']
           exact congrArg _ f.comp_N
         have h := matrixAction_mul_matrixDifferential_mul M
-          (equivMatrix (b := b) b' f.toLinearEquiv) (LinearMap.toMatrix b b D.N)
+          (LinearEquiv.toMatrixGL b b' f.toLinearEquiv) (LinearMap.toMatrix b b D.N)
         rw [hN, Units.mul_inv_cancel_right] at h
         rw [algebraicComp_N, algebraicComp_N, ← h, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp, mul_assoc _ _ (matrixAction M _), ← map_mul, inv_mul_cancel,
@@ -232,11 +223,11 @@ def Iso.algebraicComp (f : Iso D D') : Iso (D.algebraicComp b M) (D'.algebraicCo
 
 variable (M) in
 /-- The isomorphism of composites given by an isomorphism `g` of parameters is `ρ(g)`. -/
-theorem Iso.algebraicComp_apply (f : Iso D D') {g : Matrix.GeneralLinearGroup (Fin n) E}
-    (hg : (g : Matrix (Fin n) (Fin n) E) = LinearMap.toMatrix b b' f.toLinearEquiv) (m : M) :
-    f.algebraicComp b M b' m = matrixAction M g m := by
-  obtain rfl : g = equivMatrix (b := b) b' f.toLinearEquiv := Units.ext hg
-  exact congrFun (Iso.coe_ofBijective _ _) m
+@[simp]
+theorem Iso.algebraicComp_apply (f : Iso D D') (m : M) :
+    f.algebraicComp b M b' m =
+      matrixAction M (LinearEquiv.toMatrixGL b b' f.toLinearEquiv) m :=
+  congrFun (Iso.coe_ofBijective _ _) m
 
 end Functoriality
 
@@ -284,7 +275,9 @@ theorem algebraicComp_algebraicComp :
     Corestrict (coordinateBialgHom (H := coordinateHopfAlgebra E n) c).toCoalgHom
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
   · rw [algebraicComp_r, algebraicComp_r, matrixAction_corestrict c]
-    exact congrArg _ (Units.ext rfl)
+    refine congrArg _ (Units.ext (Matrix.ext fun i j ↦ ?_))
+    rw [coe_matrixHom, LinearMap.toMatrix_apply, algebraicComp_r, Units.coe_map,
+      MonoidHom.coe_ofClass, LinearMap.toMatrixAlgEquiv_apply, MonoidHom.coe_toHomUnits]
   · rw [algebraicComp_N, algebraicComp_N, algebraicComp_N, matrixDifferential_corestrict c]
 
 end Associativity
@@ -316,8 +309,8 @@ theorem algebraicComp_dual :
     D.algebraicComp b (Module.Dual E M) = (D.algebraicComp b M).dual :=
   WeilDeligneParameter.ext
     (MonoidHom.ext fun w ↦ by
-      rw [dual_r, algebraicComp_r, matrixAction_dual, ← map_inv, ← algebraicComp_r]
-      rfl)
+      rw [dual_r, algebraicComp_r, matrixAction_dual, ← map_inv, ← algebraicComp_r,
+        Representation.dual_apply, LinearMap.dualMap_def])
     (by rw [dual_N]; exact matrixDifferential_dual _)
 
 end Operations
