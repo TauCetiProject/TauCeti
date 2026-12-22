@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
 
 /-!
@@ -95,10 +96,8 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
     ext b
     rcases eq_or_ne b (Fin.last r) with rfl | hb <;> simp [*]
   refine ⟨x, c, ?_, by simpa [c] using hx'z, ?_, ?_⟩
-  · have h2 : ((‖x (Fin.last r)‖ ^ 2 : ℝ) : ℂ) = 1 := by
-      rw [Complex.ofReal_pow, ← Complex.conj_mul', ← Complex.star_def,
-        star_mul_self_last_eq_of_mulVec_eq hγx, hx'z, star_one, one_mul]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by exact_mod_cast h2)
+  · exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_star_mul_self.2 (by
+      rw [star_mul_self_last_eq_of_mulVec_eq hγx, hx'z, star_one, one_mul]))
   · rw [hxx', ← hc, mulVec_extend_zero (besselSubframe_injective hi), submatrix_submatrix,
       Function.comp_id]
   · ext l
@@ -132,9 +131,8 @@ theorem norm_det_submatrix_besselSubframe_frameGram_eq_norm_frameMinor {γ : G} 
     -- leaves the determinant unchanged.
     have h_update : (B.updateCol (Fin.last i) (Pi.single (Fin.last i) (-x (Fin.last r)))).det =
         B.det := by
-      rw [← cramer_apply, ← hBc, cramer_eq_adjugate_mulVec, mulVec_mulVec, adjugate_mul,
-        smul_mulVec, one_mulVec]
-      simp [hc]
+      simpa [hc] using (det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (c := 1)
+        (i := Fin.last i) (hBc.trans (one_smul _ _).symm)).symm
     have h_minor : (B.updateCol (Fin.last i) (Pi.single (Fin.last i) (-x (Fin.last r)))).submatrix
         Fin.castSucc Fin.castSucc = Z.submatrix (Fin.castLE hj) (Fin.castLE hj) := by
       ext a b
