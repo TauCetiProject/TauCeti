@@ -100,6 +100,7 @@ def naturalInvariants {X : CommAlgCat.{a} k → Type*} {G : CommAlgCat.{a} k →
 
 /-- A function is in `naturalInvariants` if it is natural in the algebra and invariant under all
 operations. -/
+@[simp]
 theorem mem_naturalInvariants {X : CommAlgCat.{a} k → Type*} {G : CommAlgCat.{a} k → Type*}
     {m : ∀ {R S : CommAlgCat.{a} k}, (R ⟶ S) → X R → X S} {act : ∀ R, G R → X R → X R}
     {f : ∀ R : CommAlgCat.{a} k, X R → R} :

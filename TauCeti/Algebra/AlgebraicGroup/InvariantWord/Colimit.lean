@@ -111,16 +111,34 @@ private theorem restrict_apply {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'
     (c : CrossedCocycle ((φ R).comp η')) (δ : Δ) : restrict N φ f h c δ = c (f δ) := by
   simp [restrict]
 
+private theorem restrict_rfl {R : CommAlgCat.{a} k} (f : Δ →* Δ')
+    (c : CrossedCocycle ((φ R).comp η')) : restrict N φ f rfl c = c.comap f :=
+  CrossedCocycle.map_id _
+
+private theorem restrict_map {R S : CommAlgCat.{a} k} (a : R ⟶ S) (f : Δ →* Δ')
+    (h : η'.comp f = η) (c : CrossedCocycle ((φ R).comp η')) :
+    restrict N φ f h (c.map (N.map a).hom fun δ n ↦ hφ a (η' δ) n) =
+      (restrict N φ f h c).map (N.map a).hom fun δ n ↦ hφ a (η δ) n := by
+  subst h
+  rw [restrict_rfl, restrict_rfl]
+  exact c.comap_map f _ _
+
+private theorem restrict_smul {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
+    (g : N.obj R) (c : CrossedCocycle ((φ R).comp η')) :
+    restrict N φ f h (g • c) = g • restrict N φ f h c := by
+  subst h
+  rw [restrict_rfl, restrict_rfl]
+  exact c.comap_smul f g
+
 /-- The pullback of invariant functions along the restriction of crossed cocycles to a homomorphism
 `f : Δ →* Δ'` over `Q`. -/
 def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
     cocycleInvariants N φ hφ η →ₐ[k] cocycleInvariants N φ hφ η' where
   toFun F := ⟨fun R c ↦ F.val R (restrict N φ f h c), mem_cocycleInvariants.mpr ⟨
-    fun a c ↦ ((mem_cocycleInvariants.mp F.property).1 a _).trans <| congrArg (F.val _) <|
-      CrossedCocycle.ext fun δ ↦ by simp [restrict_apply],
-    fun R g c ↦ Eq.trans (congrArg (F.val R) <| CrossedCocycle.ext fun δ ↦ by
-      simp [restrict_apply, ← h])
-      ((mem_cocycleInvariants.mp F.property).2 R g _)⟩⟩
+    fun a c ↦ ((mem_cocycleInvariants.mp F.property).1 a _).trans <|
+      congrArg (F.val _) (restrict_map N φ hφ a f h c).symm,
+    fun R g c ↦ (congrArg (F.val R) (restrict_smul N φ f h g c)).trans <|
+      (mem_cocycleInvariants.mp F.property).2 R g _⟩⟩
   map_one' := rfl
   map_mul' _ _ := rfl
   map_zero' := rfl
@@ -188,6 +206,17 @@ theorem cocycleInvariantsFunctor_map {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
   (rfl)
 
 end Invariants
+
+/-! The inverse of the equivalence `FreeGroup.lift` is the composition with `FreeGroup.of`, by
+definition. So its two inverse laws have the following forms. -/
+
+private theorem lift_comp_of {I G : Type*} [Group G] (x : I → G) :
+    FreeGroup.lift x ∘ FreeGroup.of = x :=
+  FreeGroup.lift.symm_apply_apply x
+
+private theorem lift_hom_comp_of {I G : Type*} [Group G] (f : FreeGroup I →* G) :
+    FreeGroup.lift (f ∘ FreeGroup.of) = f :=
+  FreeGroup.lift.apply_symm_apply f
 
 variable {k : Type u} [CommRing k] {Q : Type v} [Group Q]
 variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
@@ -307,7 +336,7 @@ theorem cocycleInvariantsMap_toCocycleInvariants {η : FreeGroup (Fin m) →* Q}
   subst h
   refine Subtype.ext <| funext fun R ↦ funext fun c ↦ ?_
   have e : FreeGroup.lift (c.toSemidirectHom ∘ FreeGroup.of) = c.toSemidirectHom :=
-    FreeGroup.ext_hom _ _ fun _ ↦ FreeGroup.lift_apply_of
+    lift_hom_comp_of _
   refine (cocycleInvariantsMap_apply_eq N φ hφ f rfl _ c (c.comap f)
     (c.comap_apply f)).trans ?_
   rw [toCocycleInvariants_apply, toCocycleInvariants_apply]
@@ -335,8 +364,7 @@ private theorem ι_eq_of_toCocycleInvariants_eq (μ : FreeGroup (Fin n) →* Γ)
     have e' : (CrossedCocycle.ofFreeGroup (α := (φ R).comp (q.comp μ)) fun i ↦
         (x i).left).toSemidirectHom ∘ FreeGroup.of = x :=
       (congrArg (fun f : FreeGroup (Fin n) →* N.obj R ⋊[φ R] Q ↦ ⇑f ∘ FreeGroup.of)
-        (CrossedCocycle.toSemidirectHom_ofFreeGroup x hx)).trans <|
-          funext fun _ ↦ FreeGroup.lift_apply_of
+        (CrossedCocycle.toSemidirectHom_ofFreeGroup x hx)).trans (lift_comp_of x)
     exact (congrArg (F.val R) e').symm.trans (h.trans (congrArg (F'.val R) e'))
 
 /-- The structure map of the colimit at a homomorphism `μ` from a free group to `Γ`. It sends the
@@ -369,7 +397,7 @@ theorem ιCocycle_cocycleInvariantsMap {μ : FreeGroup (Fin m) →* Γ} {ν : Fr
     ιCocycle_toCocycleInvariants, ι_substitute]
   refine congrArg (fun γ ↦ ι N φ hφ q γ F) <| funext fun i ↦ ?_
   have e : FreeGroup.lift (ν ∘ FreeGroup.of) = ν :=
-    FreeGroup.ext_hom _ _ fun _ ↦ FreeGroup.lift_apply_of
+    lift_hom_comp_of _
   simp [e, ← h]
 
 variable {N φ hφ q} in
@@ -381,7 +409,7 @@ theorem algHom_ext_ιCocycle {B : Type*} [Semiring B] [Algebra k B]
       f.comp (ιCocycle N φ hφ q X.mark) = g.comp (ιCocycle N φ hφ q X.mark)) : f = g :=
   hom_ext fun {n} γ F ↦ by
     have e := DFunLike.congr_fun (h ⟨n, FreeGroup.lift γ⟩) (toCocycleInvariants N φ hφ _ F)
-    have hγ : FreeGroup.lift γ ∘ FreeGroup.of = γ := funext fun _ ↦ FreeGroup.lift_apply_of
+    have hγ : FreeGroup.lift γ ∘ FreeGroup.of = γ := lift_comp_of γ
     simpa only [AlgHom.comp_apply, ιCocycle_toCocycleInvariants, hγ] using e
 
 section Desc
@@ -408,7 +436,7 @@ private theorem comp_toCocycleInvariants_eq (γ : Fin n → Γ) (t : Fin m → F
   refine congrArg _ <| Subtype.ext <| funext fun R ↦ funext fun c ↦ ?_
   have e : (u.toMonoidHom ∘ FreeGroup.of : Fin m → FreeGroup (Fin n)) = t :=
     -- The morphism `u` is given by the homomorphism `FreeGroup.lift t`.
-    funext fun _ ↦ FreeGroup.lift_apply_of
+    lift_comp_of t
   rw [e]
   exact (substitute_apply N φ hφ t F R _).trans <|
     pull R (c.toSemidirectHom ∘ FreeGroup.of) fun i ↦
@@ -428,7 +456,7 @@ theorem descCocycle_comp_ιCocycle (X : MarkedTuple Γ) :
   obtain ⟨γ, rfl⟩ := FreeGroup.lift.surjective μ
   refine AlgHom.ext fun F ↦ ?_
   obtain ⟨F, rfl⟩ := toCocycleInvariants_surjective N φ hφ _ F
-  have hγ : FreeGroup.lift γ ∘ FreeGroup.of = γ := funext fun _ ↦ FreeGroup.lift_apply_of
+  have hγ : FreeGroup.lift γ ∘ FreeGroup.of = γ := lift_comp_of γ
   rw [AlgHom.comp_apply, ιCocycle_toCocycleInvariants, hγ]
   exact lift_ι _ (comp_toCocycleInvariants_eq q G hG) γ F
 
