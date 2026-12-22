@@ -744,8 +744,8 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
 @[simp]
 theorem awayNatCastMap_smul {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) (b : R) (x : Localization.Away (n : R)) :
-    awayNatCastMap n f (b • x) = f b • awayNatCastMap n f x := by
-  rw [Algebra.smul_def, Algebra.smul_def, map_mul, awayNatCastMap_algebraMap]
+    awayNatCastMap n f (b • x) = f b • awayNatCastMap n f x :=
+  IsLocalization.map_smul _ x b
 
 @[simp]
 theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]

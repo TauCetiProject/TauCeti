@@ -73,6 +73,8 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
 * `TauCeti.ProjectiveLattice.baseChange` and `TauCeti.ProjectiveLattice.baseChangeEquiv`: base
   change of lattices along `B → B'`, and its identification with `B' ⊗[B] Λ`.
 * `TauCeti.ProjectiveLattice.baseChange_standard`: base change preserves the standard lattice.
+* `TauCeti.ProjectiveLattice.smul_mem_baseChange` and
+  `TauCeti.ProjectiveLattice.IsBoundedBy.baseChange`: base change preserves bounds.
 * `TauCeti.ProjectiveLattice.baseChange_map` and `TauCeti.ProjectiveLattice.baseChange_GL_smul`:
   base change commutes with compatible linear equivalences, such as the action of the general
   linear group.
@@ -490,6 +492,31 @@ theorem baseChange_standard [FaithfulSMul B K] (ι : Type*) [Finite ι] :
     refine sum_mem fun i _ ↦ SMulMemClass.smul_mem _ ?_
     simpa using apply_mem_baseChange S (.finitePow ι (.linearMap K K'))
       (single_one_mem_standard (B := B) i)
+
+/-- If `s` multiplies every vector of `Λ` into `Λ'`, then its image in `B'` multiplies the base
+change of `Λ` into that of `Λ'`. For `s` a power of a uniformizer this says that base change
+preserves pole bounds. -/
+theorem smul_mem_baseChange {f : V →ₗ[K] V'} (hf : IsBaseChange K' f)
+    {Λ Λ' : ProjectiveLattice B K V} {s : B} (h : ∀ v ∈ Λ, s • v ∈ Λ') {w : V'}
+    (hw : w ∈ Λ.baseChange B' S hf) : algebraMap B B' s • w ∈ Λ'.baseChange B' S hf := by
+  have hle : (Λ.baseChange B' S hf).toSubmodule ≤
+      (Λ'.baseChange B' S hf).toSubmodule.comap (algebraMap B B' s • LinearMap.id) := by
+    rw [toSubmodule_baseChange, Submodule.span_le]
+    rintro _ ⟨v, hv, rfl⟩
+    have := apply_mem_baseChange (B' := B') S hf (h v hv)
+    rw [LinearMap.map_smul_of_tower, ← algebraMap_smul B'] at this
+    simpa only [SetLike.mem_coe, Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply,
+      mem_toSubmodule]
+  exact hle hw
+
+/-- Base change preserves bounds: if `Λ` is bounded by `s`, its base change is bounded by the
+image of `s` in `B'`. -/
+theorem IsBoundedBy.baseChange [FaithfulSMul B K] {ι : Type*} [Finite ι] {s : B}
+    {Λ : ProjectiveLattice B K (ι → K)} (h : Λ.IsBoundedBy s) :
+    (Λ.baseChange B' S (.finitePow ι (.linearMap K K'))).IsBoundedBy (algebraMap B B' s) := by
+  rw [isBoundedBy_iff] at h ⊢
+  rw [← baseChange_standard (K := K) S ι]
+  exact ⟨fun _ hv ↦ smul_mem_baseChange S _ h.1 hv, fun _ hv ↦ smul_mem_baseChange S _ h.2 hv⟩
 
 section Map
 

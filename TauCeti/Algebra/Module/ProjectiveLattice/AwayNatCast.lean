@@ -161,14 +161,12 @@ theorem smul_mem_awayNatCastBaseChange
     {Λ Λ' : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
     {s : B} (h : ∀ v ∈ Λ, s • v ∈ Λ') {w : ι → Localization.Away (n : B')}
     (hw : w ∈ Λ.awayNatCastBaseChange f) : f s • w ∈ Λ'.awayNatCastBaseChange f := by
-  have hle : (Λ.awayNatCastBaseChange f).toSubmodule ≤
-      (Λ'.awayNatCastBaseChange f).toSubmodule.comap (f s • LinearMap.id) :=
-    toSubmodule_awayNatCastBaseChange_le_iff f |>.mpr fun v hv ↦ by
-      have := compLeft_mem_awayNatCastBaseChange f (h v hv)
-      rw [← Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap, map_smulₛₗ,
-        Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap] at this
-      simpa only [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply, mem_toSubmodule]
-  exact hle hw
+  let := f.toAlgebra
+  let := (Localization.awayNatCastMap n f).toAlgebra
+  have := Localization.isScalarTower_awayNatCastMap n f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
+  rw [awayNatCastBaseChange_eq_baseChange] at hw ⊢
+  simpa only [RingHom.algebraMap_toAlgebra] using smul_mem_baseChange (B' := B') _ _ h hw
 
 variable [FaithfulSMul B'' (Localization.Away (n : B''))]
 
@@ -229,9 +227,11 @@ theorem awayNatCastBaseChange_GL_smul [Fintype ι] [DecidableEq ι]
 theorem IsBoundedBy.awayNatCastBaseChange [FaithfulSMul B (Localization.Away (n : B))] {s : B}
     {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
     (h : Λ.IsBoundedBy s) : (Λ.awayNatCastBaseChange f).IsBoundedBy (f s) := by
-  rw [isBoundedBy_iff] at h ⊢
-  rw [← awayNatCastBaseChange_standard f]
-  exact ⟨fun _ hv ↦ smul_mem_awayNatCastBaseChange f h.1 hv,
-    fun _ hv ↦ smul_mem_awayNatCastBaseChange f h.2 hv⟩
+  let := f.toAlgebra
+  let := (Localization.awayNatCastMap n f).toAlgebra
+  have := Localization.isScalarTower_awayNatCastMap n f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
+  rw [awayNatCastBaseChange_eq_baseChange]
+  simpa only [RingHom.algebraMap_toAlgebra] using h.baseChange (B' := B') _
 
 end TauCeti.ProjectiveLattice
