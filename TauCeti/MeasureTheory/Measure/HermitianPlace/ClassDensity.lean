@@ -25,8 +25,10 @@ The indicator of a class is continuous with compact support. So Fourier inversio
 over the skew frequencies `b` of the class Gauss sums `G_J(g, x₀; δ⁻¹t, b)`
 (`Subring.classGaussSum`), if these are integrable. In any case the integral of their absolute
 values bounds the mass. If `J` has an integral inverse and `2m + 1 ≤ #ι`, this integral is at most
-`ζ_O(m) Δ(g)⁻¹ Δ(g)^#ι` (`Subring.lintegral_enorm_classGaussSum_le_submoduleZeta`), with `ζ_O(m)`
-the ideal zeta sum of `O` and `Δ` the modulus. The bound depends neither on `x₀` nor on the quadric.
+`ζ_O(m) Δ(g)⁻¹ Δ(g)^#ι`
+(`TauCeti.HermitianPlace.IsFinitePlace.lintegral_enorm_classGaussSum_le_submoduleZeta`), with
+`ζ_O(m)` the ideal zeta sum of `O` and `Δ` the modulus. The bound depends neither on `x₀` nor on the
+quadric.
 
 Let `J` and `t` also be integral. For the class `O^ι` the Gauss sum is then `1` at each integral
 frequency, and the integral frequencies have measure `1`. They contribute `1` to the mass and `1`
@@ -36,6 +38,9 @@ to the integral of the absolute values, so the mass differs from `1` by at most 
 
 * `TauCeti.HermitianPlace.IsFinitePlace.classGaussSum_one_zero_eq_one`: the Gauss sum of `O^ι` is
   `1` at integral frequencies, for an integral matrix and an integral norm.
+* `TauCeti.HermitianPlace.IsFinitePlace.lintegral_enorm_classGaussSum_le_submoduleZeta`: the bound
+  of the integral of the absolute values of the Gauss sums over the frequencies by the ideal zeta
+  sum.
 * `TauCeti.HermitianPlace.IsDisintegration.integral_classGaussSum`: the mass of a class as an
   integral of Gauss sums.
 * `TauCeti.HermitianPlace.IsDisintegration.measure_residueClass_le_lintegral_enorm`: the mass is at
@@ -51,6 +56,7 @@ Adapted from [grh-lean](https://github.com/lsernau/grh-lean), commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic PBC), directory
 `grh/src/Lib/SiegelWeil/OneVector/`: `New.Floors.IntegralPlace.integral_classGaussSum` and
 `New.Floors.IntegralPlace.measure_residueClass_le_lintegral` in `ClassGaussSums.lean`, and
+`New.Floors.IntegralPlace.lintegral_enorm_classGaussSum_le_idealZeta`,
 `New.Floors.IntegralPlace.measure_residueClass_le_idealZeta`,
 `New.Floors.IntegralPlace.classGaussSum_one_zero_eq_one` and
 `New.Floors.IntegralPlace.one_add_enorm_measure_intVectors_sub_one_le` in
@@ -90,6 +96,24 @@ theorem IsFinitePlace.classGaussSum_one_zero_eq_one (h : P.IsFinitePlace O)
   rw [Subring.classGaussSum_def, setIntegral_congr_fun hmeas hphase, setIntegral_const,
     Measure.real, O.measure_residueClass_of_measure_eq_one volume h.volume_eq_one]
   simp
+
+/-- **The ideal zeta bound for the Gauss sums at a finite place.** Let `J` be hermitian with an
+integral inverse, and let `ψ` be trivial on the traces `x + star x`. If `2m + 1 ≤ #ι`, then the
+integral of `|G_J(g, x₀; α, b)|` over the skew frequencies `b` is at most `ζ_O(m) Δ(g)⁻¹ Δ(g)^#ι`,
+for all `x₀` and `α`. The other hypotheses of
+`Subring.lintegral_enorm_classGaussSum_le_submoduleZeta` hold at every finite place. -/
+theorem IsFinitePlace.lintegral_enorm_classGaussSum_le_submoduleZeta [DecidableEq ι]
+    (h : P.IsFinitePlace O) (hψ : ∀ x, P.ψ (x + star x) = 1) (hJ : J.IsHermitian)
+    {K : Matrix ι ι A} (hKO : ∀ i j, K i j ∈ O) (hJK : J * K = 1) {m : ℕ}
+    (hm : 2 * m + 1 ≤ Fintype.card ι) (g : Aˣ) (x₀ : ι → A) (α : A) :
+    ∫⁻ b : skewAdjoint A, ‖O.classGaussSum volume P.ψ P.τ J g x₀ α b‖ₑ ∂P.ν ≤
+      Module.submoduleZeta O O m *
+        ((distribHaarChar A g : ℝ≥0∞)⁻¹ * (distribHaarChar A g : ℝ≥0∞) ^ Fintype.card ι) := by
+  have := P.isAddHaarMeasure_volume
+  exact O.lintegral_enorm_classGaussSum_le_submoduleZeta P.ψ P.τ J g x₀ α volume h.isValuationPair
+    h.isCompact h.volume_eq_one h.star_mem P.continuous_ψ hψ
+    (fun a ha ↦ (h.forall_ψ_mul_eq_one_iff a).1 fun r hr ↦ mul_comm a r ▸ ha r hr) P.τ_add_star hJ
+    hKO hJK (O.mul_mem h.τ_mem h.δ_inv_mem) ⟨by fun_prop, P.map_prod_ν⟩ hm
 
 namespace IsDisintegration
 
@@ -155,19 +179,6 @@ theorem measure_residueClass_le_lintegral_enorm (hl : P.IsDisintegration J volum
 
 variable [DecidableEq ι] {K : Matrix ι ι A} {m : ℕ}
 
-/-- The ideal zeta bound for the Gauss sums, at a finite place. -/
-private theorem lintegral_enorm_classGaussSum_le (h : P.IsFinitePlace O)
-    (hψ : ∀ x, P.ψ (x + star x) = 1) (hJ : J.IsHermitian) (hKO : ∀ i j, K i j ∈ O)
-    (hJK : J * K = 1) (hm : 2 * m + 1 ≤ Fintype.card ι) (g : Aˣ) (x₀ : ι → A) (α : A) :
-    ∫⁻ b : skewAdjoint A, ‖O.classGaussSum volume P.ψ P.τ J g x₀ α b‖ₑ ∂P.ν ≤
-      Module.submoduleZeta O O m *
-        ((distribHaarChar A g : ℝ≥0∞)⁻¹ * (distribHaarChar A g : ℝ≥0∞) ^ Fintype.card ι) := by
-  have := P.isAddHaarMeasure_volume
-  exact O.lintegral_enorm_classGaussSum_le_submoduleZeta P.ψ P.τ J g x₀ α volume h.isValuationPair
-    h.isCompact h.volume_eq_one h.star_mem P.continuous_ψ hψ
-    (fun a ha ↦ (h.forall_ψ_mul_eq_one_iff a).1 fun r hr ↦ mul_comm a r ▸ ha r hr) P.τ_add_star hJ
-    hKO hJK (O.mul_mem h.τ_mem h.δ_inv_mem) ⟨by fun_prop, P.map_prod_ν⟩ hm
-
 /-- **The mass of a class is bounded by the ideal zeta sum.** At a finite place, let `(l_t)`
 disintegrate the Haar measure along `x ↦ x*Jx` for a hermitian `J` with an integral inverse, and let
 `ψ` be trivial on the traces `x + star x`. If `2m + 1 ≤ #ι`, then
@@ -180,7 +191,7 @@ theorem measure_residueClass_le_submoduleZeta (hl : P.IsDisintegration J volume 
     l t (O.residueClass g x₀) ≤ Module.submoduleZeta O O m *
       ((distribHaarChar A g : ℝ≥0∞)⁻¹ * (distribHaarChar A g : ℝ≥0∞) ^ Fintype.card ι) :=
   (hl.measure_residueClass_le_lintegral_enorm h hψ hJ g x₀ t).trans
-    (lintegral_enorm_classGaussSum_le h hψ hJ hKO hJK hm g x₀ _)
+    (h.lintegral_enorm_classGaussSum_le_submoduleZeta hψ hJ hKO hJK hm g x₀ _)
 
 /-- **The mass of `O^ι` on an integral quadric is close to `1`.** In the situation of
 `measure_residueClass_le_submoduleZeta`, let `J` also have integral entries. For an integral skew
@@ -197,7 +208,8 @@ theorem one_add_enorm_measureReal_residueClass_sub_one_le (hl : P.IsDisintegrati
     (O.continuous_classGaussSum volume P.ψ P.τ J 1 0 h.isCompact P.continuous_ψ).comp
       (continuous_const.prodMk continuous_subtypeVal)
   have hζ : ∫⁻ b, ‖G b‖ₑ ∂P.ν ≤ Module.submoduleZeta O O m := by
-    simpa using lintegral_enorm_classGaussSum_le h hψ hJ hKO hJK hm 1 0 (↑P.δ⁻¹ * (t : A))
+    simpa using
+      h.lintegral_enorm_classGaussSum_le_submoduleZeta hψ hJ hKO hJK hm 1 0 (↑P.δ⁻¹ * (t : A))
   obtain hζ_top | hζ_top := eq_or_ne (Module.submoduleZeta O O m) ∞
   · exact hζ_top ▸ le_top
   have hint : Integrable G P.ν := ⟨hG.aestronglyMeasurable, hζ.trans_lt hζ_top.lt_top⟩
