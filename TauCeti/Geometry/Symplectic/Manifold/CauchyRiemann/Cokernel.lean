@@ -12,7 +12,7 @@ public import TauCeti.Topology.VectorBundle.Complex.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.Pullback
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 public import TauCeti.Topology.FiberBundle.Separation
-import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
@@ -56,10 +56,11 @@ The proof reads the pairing pointwise. For `(0,1)`-forms `η` and `θ`, compatib
 nonzero tangent vector `v`, `⟪η, θ⟫_HS = 2 ⟪η v, θ v⟫ / ⟪v, v⟫`
 (`IsZeroOneForm.hilbertSchmidtInner_eq_two_mul_inner_apply_div` in
 `TauCeti.SmoothAlmostComplexStructure`), so with `v` a continuous nonvanishing vector field near
-`z₀` the pairing of `η` with the variation form of `Y` is `⟪η v, Y(f) (df (j v))⟫ / ⟪v, v⟫`,
-continuous near `z₀`. At `z₀` the vectors `η z₀ v` and `df (j v)` are nonzero: `η z₀` and `df_{z₀}`
-are nonzero real-linear maps out of `ℂ` which intertwine multiplication by `i` with a complex
-structure up to sign, so they vanish at no nonzero vector. Some endomorphism anticommuting with
+`z₀` (`VectorBundle.exists_eventually_continuousAt_and_ne_zero`) the pairing of `η` with the
+variation form of `Y` is `⟪η v, Y(f) (df (j v))⟫ / ⟪v, v⟫`, continuous near `z₀`. At `z₀` the
+vectors `η z₀ v` and `df (j v)` are nonzero: `η z₀` and `df_{z₀}` are nonzero real-linear maps out
+of `ℂ` which intertwine multiplication by `i` with a complex structure up to sign, so they vanish at
+no nonzero vector. Some endomorphism anticommuting with
 `J (f z₀)` sends `df (j v)` to `η z₀ v`
 (`TauCeti.AlmostComplexStructure.exists_mem_tangentSpace_apply_eq`), and for compatible `J` some
 compatible one does
@@ -281,18 +282,6 @@ theorem continuous_structureVariationForm
   congr 1
   exact (map_smul ((Jf).fiberEquiv q.proj).symm (2⁻¹ : ℝ) _).symm
 
-/-- A tangent vector field of `S` which is continuous and nonzero near `z₀`: the first vector of
-a local frame of `TS` at `z₀`. -/
-private theorem exists_eventually_continuousAt_and_ne_zero (z₀ : S) :
-    ∃ e : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z, ∀ᶠ z in 𝓝 z₀,
-      ContinuousAt (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace 𝓘(ℝ, ℂ)) y (e y)) z ∧ e z ≠ 0 := by
-  set t := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : S → Type _) z₀
-  refine ⟨t.localFrame Complex.basisOneI 0, ?_⟩
-  filter_upwards [t.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' z₀)] with z hz
-  refine ⟨(contMDiffAt_localFrame_of_mem (I := 𝓘(ℝ, ℂ)) (n := ∞) t _ 0 hz).continuousAt, ?_⟩
-  rw [t.localFrame_apply_of_mem_baseSet _ hz]
-  exact (t.basisAt _ hz).ne_zero 0
-
 omit [FiniteDimensional ℝ E] in
 /-- At a point where `f` is pseudoholomorphic with `df_{z₀} ≠ 0`, the vector `df (j e₀)` is nonzero
 for every nonzero tangent vector `e₀`. -/
@@ -460,7 +449,8 @@ theorem eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq
       ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0) :
     η z₀ = 0 := by
   by_contra hη₀
-  obtain ⟨e, he⟩ := exists_eventually_continuousAt_and_ne_zero z₀
+  obtain ⟨e, he⟩ := VectorBundle.exists_eventually_continuousAt_and_ne_zero ℝ ℂ
+    (V := TangentSpace 𝓘(ℝ, ℂ)) z₀
   have he₀ := he.self_of_nhds.2
   -- A variation `A₀` of `J (f z₀)` sending `df (j e₀)` to `η z₀ e₀` pairs positively with `η`.
   obtain ⟨A₀, hA₀, hA₀e⟩ := (J.almostComplexStructureAt (f z₀)).exists_mem_tangentSpace_apply_eq
@@ -570,7 +560,8 @@ theorem eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq
       ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0) :
     η z₀ = 0 := by
   by_contra hη₀
-  obtain ⟨e, he⟩ := exists_eventually_continuousAt_and_ne_zero z₀
+  obtain ⟨e, he⟩ := VectorBundle.exists_eventually_continuousAt_and_ne_zero ℝ ℂ
+    (V := TangentSpace 𝓘(ℝ, ℂ)) z₀
   have he₀ := he.self_of_nhds.2
   -- A compatible variation `A₀` of `J (f z₀)` sending `df (j e₀)` to `η z₀ e₀` pairs positively
   -- with `η`.

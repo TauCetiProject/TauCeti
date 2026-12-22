@@ -147,6 +147,11 @@ trivialization over the whole base (`TauCeti.VectorBundle.sectionTrivialization`
 `(b, c) ↦ c • s b`. Conversely, a linear trivialization `e` over the whole base of a bundle with
 nontrivial model fibre gives the nowhere-vanishing continuous section `b ↦ e.symm b v₀` for any
 nonzero `v₀` (`Bundle.Trivialization.exists_continuous_forall_ne_zero_of_baseSet_eq_univ`).
+Over its base set, any linear trivialization gives in the same way a section which is continuous
+and nonzero at each point
+(`Bundle.Trivialization.exists_forall_mem_baseSet_continuousAt_and_ne_zero`), so a vector bundle
+with nontrivial model fibre has a section which is continuous and nonzero near any given point
+(`VectorBundle.exists_eventually_continuousAt_and_ne_zero`).
 So a vector bundle with model fibre `𝕜` has a linear trivialization over the whole base exactly
 when it has a continuous section that vanishes nowhere
 (`TauCeti.VectorBundle.exists_trivialization_baseSet_eq_univ_iff_exists_continuous_forall_ne_zero`).
@@ -291,6 +296,17 @@ theorem exists_continuous_forall_ne_zero_of_baseSet_eq_univ [Nontrivial F]
   exact ⟨fun b ↦ e.symm b v₀, e.continuousOn_symm.comp_continuous
     (continuous_id.prodMk continuous_const) fun b ↦ ⟨hb b, Set.mem_univ _⟩,
     fun b ↦ (e.symm_apply_ne_zero_iff R (hb b)).2 hv₀⟩
+
+include R in
+/-- A linear trivialization gives a section which is continuous and nonzero at every point of its
+base set, as soon as the model fibre is nontrivial: `b ↦ e.symm b v₀` for a fixed nonzero `v₀`. -/
+theorem exists_forall_mem_baseSet_continuousAt_and_ne_zero [Nontrivial F] :
+    ∃ s : ∀ b, E b, ∀ b ∈ e.baseSet,
+      ContinuousAt (fun b ↦ TotalSpace.mk' F b (s b)) b ∧ s b ≠ 0 := by
+  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : F)
+  exact ⟨fun b ↦ e.symm b v₀, fun b hb ↦
+    ⟨(e.continuousAt_mk_symm hb v₀).comp (f := fun b ↦ (b, v₀)) (by fun_prop),
+      (e.symm_apply_ne_zero_iff R hb).2 hv₀⟩⟩
 
 variable {R} in
 /-- Over its base set, a linear trivialization commutes with scalar multiplication in the fibre. -/
@@ -998,6 +1014,19 @@ theorem exists_ne_zero_of_span_range_eq_top [Nontrivial F] {x : M} {ι : Type*}
   have : Nontrivial (V x) := (continuousLinearEquivAt 𝕜 F V x).toEquiv.nontrivial
   by_contra! hall
   exact top_ne_bot (hspan.symm.trans (Submodule.span_eq_bot.mpr (forall_mem_range.mpr hall)))
+
+variable (𝕜) in
+include 𝕜 in
+/-- A vector bundle with nontrivial model fibre has a section which is continuous and nonzero near
+any given point: the inverse of the trivialization at that point applied to a fixed nonzero vector
+(`Bundle.Trivialization.exists_forall_mem_baseSet_continuousAt_and_ne_zero`). -/
+theorem exists_eventually_continuousAt_and_ne_zero [Nontrivial F] (x₀ : M) :
+    ∃ s : ∀ x, V x, ∀ᶠ x in 𝓝 x₀,
+      ContinuousAt (fun x ↦ TotalSpace.mk' F x (s x)) x ∧ s x ≠ 0 := by
+  obtain ⟨s, hs⟩ :=
+    (trivializationAt F V x₀).exists_forall_mem_baseSet_continuousAt_and_ne_zero 𝕜
+  exact ⟨s, Filter.eventually_of_mem ((trivializationAt F V x₀).open_baseSet.mem_nhds
+    (FiberBundle.mem_baseSet_trivializationAt' x₀)) hs⟩
 
 end VectorBundle
 

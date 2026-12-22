@@ -70,6 +70,8 @@ nonempty open set `f⁻¹(U)`, and hence everywhere by unique continuation for `
 ## Main definitions
 
 * `TauCeti.structureVariationSection`: the variation form of `Y`, as a continuous section.
+* `TauCeti.structureVariationsIn`: the `Lᵖ` classes of the variation forms of the smooth sections
+  of `End(TN)` with compact support in a given set and values in given subspaces.
 * `TauCeti.structureVariations`: the `Lᵖ` classes of the variation forms of the smooth variations
   of `J` with compact support in a given set.
 * `TauCeti.compatibleStructureVariations`: the same for the variations which are moreover
@@ -143,6 +145,23 @@ theorem structureVariationSection_apply
 variable (A : FiniteBundleAtlas ℂ S G (J.pullbackComplexStructure f).Fiber) (p : ℝ≥0∞)
   [Fact (1 ≤ p)]
 
+/-- The **variations of `J` with values in `C` supported in `U`** as `Lᵖ` `(0,1)`-forms, for a
+subspace `C x` of the endomorphisms of each tangent space: the classes in
+`Lᵖ(S, Λ^{0,1} ⊗ f^*(TN, J))` of the variation forms `½ Y(f) ∘ df ∘ j`
+(`TauCeti.structureVariationSection`) of the smooth sections `Y` of `End(TN)` with compact support
+contained in `U` and with `Y x ∈ C x` at every point. The variations of `J` are the case where `C x`
+is the tangent space at `J x` to the complex structures (`TauCeti.structureVariations`), and the
+compatible variations for a symplectic form the case where it is the compatible tangent space
+(`TauCeti.compatibleStructureVariations`). -/
+def structureVariationsIn (C : (x : N) → Submodule ℝ (Module.End ℝ (TangentSpace I x)))
+    (U : Set N) : Set (zeroOneSobolevSections A volume p 0) :=
+  {w | ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+    IsCompact Y.tsupport ∧ Y.tsupport ⊆ U ∧
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈ C x) ∧
+      (w : SobolevSection A.tangentHom volume p 0) =
+        SobolevSection.ofContMDiffSection A.tangentHom volume p 0
+          (structureVariationSection f J G Y)}
+
 /-- The **variations of `J` supported in `U`** as `Lᵖ` `(0,1)`-forms: the classes in
 `Lᵖ(S, Λ^{0,1} ⊗ f^*(TN, J))` of the variation forms `½ Y(f) ∘ df ∘ j`
 (`TauCeti.structureVariationSection`) of the smooth sections `Y` of `End(TN)` with compact
@@ -151,17 +170,46 @@ complex structures which agree with `J` off `U`. For `U = univ` these are all co
 variations; a smaller `U` holds `J` fixed on a region, as in relative transversality arguments.
 Where `f` is pseudoholomorphic these forms are of type `(0,1)`
 (`TauCeti.isZeroOneForm_structureVariationForm`); the set consists of the `Lᵖ` `(0,1)`-forms with
-the same Sobolev data as one of them. -/
+the same Sobolev data as one of them. It is `TauCeti.structureVariationsIn` for the tangent spaces
+of the complex structures at `J`. -/
 def structureVariations (U : Set N) : Set (zeroOneSobolevSections A volume p 0) :=
-  {w | ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
-    IsCompact Y.tsupport ∧ Y.tsupport ⊆ U ∧
-      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
-        (J.almostComplexStructureAt x).tangentSpace) ∧
-      (w : SobolevSection A.tangentHom volume p 0) =
-        SobolevSection.ofContMDiffSection A.tangentHom volume p 0
-          (structureVariationSection f J G Y)}
+  structureVariationsIn f J A p (fun x ↦ (J.almostComplexStructureAt x).tangentSpace) U
 
 variable {f J A p} {U V : Set N}
+
+/-- Membership in the variations of `J` with values in `C` supported in `U`. -/
+theorem mem_structureVariationsIn
+    {C : (x : N) → Submodule ℝ (Module.End ℝ (TangentSpace I x))}
+    {w : zeroOneSobolevSections A volume p 0} :
+    w ∈ structureVariationsIn f J A p C U ↔
+      ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+        IsCompact Y.tsupport ∧ Y.tsupport ⊆ U ∧
+          (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈ C x) ∧
+          (w : SobolevSection A.tangentHom volume p 0) =
+            SobolevSection.ofContMDiffSection A.tangentHom volume p 0
+              (structureVariationSection f J G Y) :=
+  Iff.rfl
+
+/-- Enlarging the subspaces and the region enlarges the variations of `J` with values in the
+subspaces supported in the region. -/
+theorem structureVariationsIn_mono
+    {C C' : (x : N) → Submodule ℝ (Module.End ℝ (TangentSpace I x))} (hCC' : ∀ x, C x ≤ C' x)
+    (hUV : U ⊆ V) :
+    structureVariationsIn f J A p C U ⊆ structureVariationsIn f J A p C' V :=
+  Set.ofPred_subset_ofPred.2 fun _ ↦ Exists.imp fun _ h ↦
+    ⟨h.1, h.2.1.trans hUV, fun x ↦ hCC' x (h.2.2.1 x), h.2.2.2⟩
+
+/-- The `Lᵖ` class of the variation form of a section `Y` of `End(TN)` with compact support in `U`
+and values in `C` is one of the variations of `J` with values in `C` supported in `U`. -/
+theorem mk_mem_structureVariationsIn
+    {C : (x : N) → Submodule ℝ (Module.End ℝ (TangentSpace I x))}
+    {Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯}
+    (hYc : IsCompact Y.tsupport) (hYU : Y.tsupport ⊆ U)
+    (hYC : ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈ C x)
+    (hY : SobolevSection.ofContMDiffSection A.tangentHom volume p 0
+      (structureVariationSection f J G Y) ∈ zeroOneSobolevSections A volume p 0) :
+    (⟨_, hY⟩ : zeroOneSobolevSections A volume p 0) ∈ structureVariationsIn f J A p C U :=
+  ⟨Y, hYc, hYU, hYC, rfl⟩
 
 /-- Membership in the variations of `J` supported in `U`. -/
 theorem mem_structureVariations {w : zeroOneSobolevSections A volume p 0} :
@@ -173,12 +221,12 @@ theorem mem_structureVariations {w : zeroOneSobolevSections A volume p 0} :
           (w : SobolevSection A.tangentHom volume p 0) =
             SobolevSection.ofContMDiffSection A.tangentHom volume p 0
               (structureVariationSection f J G Y) :=
-  Iff.rfl
+  mem_structureVariationsIn
 
 /-- Enlarging the region enlarges the variations of `J` supported in it. -/
 theorem structureVariations_mono (hUV : U ⊆ V) :
     structureVariations f J A p U ⊆ structureVariations f J A p V :=
-  Set.ofPred_subset_ofPred.2 fun _ ↦ Exists.imp fun _ h ↦ ⟨h.1, h.2.1.trans hUV, h.2.2⟩
+  structureVariationsIn_mono (fun _ ↦ le_rfl) hUV
 
 /-- Where `f` is pseudoholomorphic, the variation form of a variation `Y` of `J` is an `Lᵖ`
 `(0,1)`-form. -/
@@ -202,7 +250,7 @@ theorem mk_mem_structureVariations
     (hY : SobolevSection.ofContMDiffSection A.tangentHom volume p 0
       (structureVariationSection f J G Y) ∈ zeroOneSobolevSections A volume p 0) :
     (⟨_, hY⟩ : zeroOneSobolevSections A volume p 0) ∈ structureVariations f J A p U :=
-  ⟨Y, hYc, hYU, hYJ, rfl⟩
+  mk_mem_structureVariationsIn hYc hYU hYJ hY
 
 /-- **A map with vanishing differential has no nonzero variations of `J`.** If `df = 0` everywhere,
 as for a constant map, every variation form `½ Y(f) ∘ df ∘ j` vanishes
@@ -246,17 +294,13 @@ forms `½ Y(f) ∘ df ∘ j` (`TauCeti.structureVariationSection`) of the smooth
 space of `J` (`TauCeti.SymplecticForm.compatibleTangentSpace`): `Y` anticommutes with `J` and is
 skew-adjoint for `σ`, `σ(Y v, w) + σ(v, Y w) = 0`. When `σ` and `J` are compatible these are the
 tangent vectors at `J` to the almost complex structures compatible with `σ` which agree with `J`
-off `U`. They are among the variations of `J` supported in `U`
+off `U`. It is `TauCeti.structureVariationsIn` for the compatible tangent spaces, and so lies among
+the variations of `J` supported in `U`
 (`TauCeti.compatibleStructureVariations_subset_structureVariations`). -/
 def compatibleStructureVariations {σ : SmoothTwoForm I N} (hσ : σ.IsNondegenerate) (U : Set N) :
     Set (zeroOneSobolevSections A volume p 0) :=
-  {w | ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
-    IsCompact Y.tsupport ∧ Y.tsupport ⊆ U ∧
-      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
-        (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) ∧
-      (w : SobolevSection A.tangentHom volume p 0) =
-        SobolevSection.ofContMDiffSection A.tangentHom volume p 0
-          (structureVariationSection f J G Y)}
+  structureVariationsIn f J A p
+    (fun x ↦ (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) U
 
 /-- Membership in the compatible variations of `J` supported in `U`. -/
 theorem mem_compatibleStructureVariations {σ : SmoothTwoForm I N} {hσ : σ.IsNondegenerate}
@@ -269,21 +313,35 @@ theorem mem_compatibleStructureVariations {σ : SmoothTwoForm I N} {hσ : σ.IsN
           (w : SobolevSection A.tangentHom volume p 0) =
             SobolevSection.ofContMDiffSection A.tangentHom volume p 0
               (structureVariationSection f J G Y) :=
-  Iff.rfl
+  mem_structureVariationsIn
 
 /-- Enlarging the region enlarges the compatible variations of `J` supported in it. -/
 theorem compatibleStructureVariations_mono {σ : SmoothTwoForm I N} {hσ : σ.IsNondegenerate}
     (hUV : U ⊆ V) :
     compatibleStructureVariations f J A p hσ U ⊆ compatibleStructureVariations f J A p hσ V :=
-  Set.ofPred_subset_ofPred.2 fun _ ↦ Exists.imp fun _ h ↦ ⟨h.1, h.2.1.trans hUV, h.2.2⟩
+  structureVariationsIn_mono (fun _ ↦ le_rfl) hUV
+
+/-- The `Lᵖ` class of the variation form of a compatible variation of `J` with compact support in
+`U` is one of the compatible variations of `J` supported in `U`. Where `f` is pseudoholomorphic the
+membership `hY` holds
+(`TauCeti.ofContMDiffSection_structureVariationSection_mem_zeroOneSobolevSections` with
+`TauCeti.SymplecticForm.compatibleTangentSpace_le_tangentSpace`). -/
+theorem mk_mem_compatibleStructureVariations {σ : SmoothTwoForm I N} {hσ : σ.IsNondegenerate}
+    {Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯}
+    (hYc : IsCompact Y.tsupport) (hYU : Y.tsupport ⊆ U)
+    (hYσ : ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+      (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x))
+    (hY : SobolevSection.ofContMDiffSection A.tangentHom volume p 0
+      (structureVariationSection f J G Y) ∈ zeroOneSobolevSections A volume p 0) :
+    (⟨_, hY⟩ : zeroOneSobolevSections A volume p 0) ∈ compatibleStructureVariations f J A p hσ U :=
+  mk_mem_structureVariationsIn hYc hYU hYσ hY
 
 /-- The compatible variations of `J` supported in `U` are variations of `J` supported in `U`. -/
 theorem compatibleStructureVariations_subset_structureVariations {σ : SmoothTwoForm I N}
     {hσ : σ.IsNondegenerate} :
     compatibleStructureVariations f J A p hσ U ⊆ structureVariations f J A p U :=
-  Set.ofPred_subset_ofPred.2 fun _ ↦ Exists.imp fun _ h ↦
-    ⟨h.1, h.2.1, fun x ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace (h.2.2.1 x),
-      h.2.2.2⟩
+  structureVariationsIn_mono (fun _ ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace)
+    subset_rfl
 
 /-! ### Surjectivity of the universal operator -/
 
@@ -295,10 +353,10 @@ variable [I.Boundaryless] [RiemannianBundle (fun x : N ↦ TangentSpace I x)]
 
 omit [T2Space N] in
 /-- The surjectivity argument for variations of `J` with values in subspaces `C x` of the
-variations at each point: the range of `D_f` and the variation forms of the smooth sections `Y`
-with compact support in `U` and values in `C` span all `Lᵖ` `(0,1)`-forms as soon as a continuous
-`(0,1)`-form `L²`-orthogonal to these variation forms vanishes over `U`, and `U` meets the image of
-`f`. -/
+variations at each point: the range of `D_f` and the variations of `J` with values in `C`
+supported in `U` (`TauCeti.structureVariationsIn`) span all `Lᵖ` `(0,1)`-forms as soon as a
+continuous `(0,1)`-form `L²`-orthogonal to these variation forms vanishes over `U`, and `U` meets
+the image of `f`. -/
 private theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
     [CompactSpace S] [IsContinuousRiemannianBundle ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)]
     (C : (x : N) → Submodule ℝ (Module.End ℝ (TangentSpace I x)))
@@ -321,13 +379,7 @@ private theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
     (IsRealCauchyRiemannOperator.sobolevL (V := (Jf).Fiber) A
         (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf)
         (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf) volume p).range ⊔
-      Submodule.span ℝ {w : zeroOneSobolevSections A volume p 0 |
-        ∃ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
-          IsCompact Y.tsupport ∧ Y.tsupport ⊆ U ∧
-            (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈ C x) ∧
-            (w : SobolevSection A.tangentHom volume p 0) =
-              SobolevSection.ofContMDiffSection A.tangentHom volume p 0
-                (structureVariationSection f J G Y)} = ⊤ := by
+      Submodule.span ℝ (structureVariationsIn f J A p C U) = ⊤ := by
   -- The averaged metric of `f^*(TN, J)` is smooth, and there is a smooth metric connection.
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ E ((f : S → N) *ᵖ (TangentSpace I)) :=
     Bundle.Pullback.isContMDiffRiemannianBundle f
@@ -352,7 +404,7 @@ private theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
       (A := A) (p := p) hf fun x ↦ hC x (hYC x)
     exact (zeroOneHilbertSchmidtL_ofContMDiffSection (A := A) (μ := volume) (p := p) (k := 0)
       isPositiveDensityMeasure_riemannianVolume hη.continuous hY).symm.trans
-        (hηT _ ⟨Y, hYc, hYU, hYC, rfl⟩)
+        (hηT _ (mk_mem_structureVariationsIn hYc hYU hYC hY))
   -- `f⁻¹(U)` is a nonempty open set and `D_f^* η = 0`, so `η` vanishes by unique continuation.
   exact hD.eq_zero_of_eqOn_zero_of_formalAdjoint_eq_zero cov hj hDs (hη.of_le (by simp)) hη01 hDη
     (hU.preimage f.contMDiff.continuous) ⟨z₀, hz₀⟩ hηU
@@ -382,6 +434,8 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariati
   have : IsContinuousRiemannianBundle ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
   have := A.compactSpace
+  -- The variations of `J` are those with values in the tangent spaces of the complex structures.
+  unfold structureVariations
   exact range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
     (fun x ↦ (J.almostComplexStructureAt x).tangentSpace) (fun _ ↦ le_rfl) hp hp_top hj hf hU hz₀
     fun η hη hη01 h z hz ↦
@@ -419,6 +473,8 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStruct
   have : IsContinuousRiemannianBundle ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
   have := A.compactSpace
+  -- The compatible variations of `J` are those with values in the compatible tangent spaces.
+  unfold compatibleStructureVariations
   exact range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
     (fun x ↦ (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x))
     (fun _ ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace) hp hp_top hj hf hU hz₀
