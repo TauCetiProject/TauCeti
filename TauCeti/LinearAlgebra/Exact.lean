@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # Exact sequences of linear maps
@@ -50,8 +51,8 @@ resulting rank counts `LinearMap.finrank_ker_comp_of_surjective` and
 `LinearMap.finrank_ker_eq_of_surjective_prod`, the rank
 `rank X + rank Y - rank T` of the transverse fibre product `{(ξ, η) | α ξ = β η}` of `α : X → T` and
 `β : Y → T` (`LinearMap.finrank_ker_coprod_neg_add`, and `LinearMap.finrank_ker_coprod_neg` in
-terms of given ranks), the rank of the homology of a complex of finitely generated modules over a
-ring with `StrongRankCondition` and `HasRankNullity` in terms of the two cokernels
+terms of given ranks), the homology rank of a complex over a ring with
+`StrongRankCondition` and `HasRankNullity` in terms of the two cokernels
 (`LinearMap.finrank_map_mkQ_ker_add_finrank`), and the vanishing of the alternating sum of
 ranks along a long exact sequence of finitely generated modules of the shape produced by a homology
 theory,
@@ -71,7 +72,7 @@ abelian group is the rank of its free part. Its degreewise step is
 `range f` and `C` finitely generated, the rank of `B` is the sum of the ranks of the two images.
 
 For four consecutive maps, `LinearMap.finrank_sub_finrank_sub_finrank_of_exact` gives the
-alternating dimension difference with endpoint kernel corrections.
+alternating rank difference with endpoint kernel corrections.
 
 A short exact sequence `0 → K → X → Y → 0` with `Y` projective splits as `X ≃ K × Y`
 (`Function.Exact.exists_linearEquiv_prod_of_projective`).
@@ -217,8 +218,8 @@ theorem lcomp_of_surjective {R T M₁ M₂ M₃ : Type*} (Q : Type*) [Semiring R
     let s : M₃ → M₂ := Function.surjInv surj
     have hgs (z : M₃) : g (s z) = z := Function.surjInv_eq surj z
     have hinv (x : M₂) : h (s (g x)) = h x := by
-      have hg0 : g (s (g x) - x) = 0 := by
-        rw [sub_eq_add_neg, map_add, hgs, ← map_add, add_neg_cancel, map_zero]
+      have hg0 : g (s (g x) - x) = 0 :=
+        (g.toAddMonoidHom.sub_mem_ker_iff).2 (hgs (g x))
       obtain ⟨m₁, hm₁⟩ := (exac _).1 hg0
       have hfm : h (f m₁) = 0 := LinearMap.congr_fun hh m₁
       calc h (s (g x)) = h (x + (s (g x) - x)) := by rw [add_sub_cancel]
@@ -277,9 +278,8 @@ theorem surjective_coprod {R : Type*} [Semiring R] {M₁ M M₂ : Type*} [AddCom
     Function.Surjective ((f ∘ₗ π₁).coprod σ) := by
   intro m
   obtain ⟨y, hy⟩ := hπ₂ (g m)
-  have hsub : g (m - σ y) = 0 := by
-    rw [sub_eq_add_neg, map_add, ← hy, ← hσ, LinearMap.comp_apply, ← map_add, add_neg_cancel,
-      map_zero]
+  have hsub : g (m - σ y) = 0 :=
+    (g.toAddMonoidHom.sub_mem_ker_iff).2 ((LinearMap.congr_fun hσ y).trans hy).symm
   obtain ⟨m₁, hm₁⟩ := (hfg (m - σ y)).mp hsub
   obtain ⟨x, rfl⟩ := hπ₁ m₁
   exact ⟨(x, y), by simp [hm₁]⟩
@@ -303,8 +303,8 @@ theorem moduleFinite {R M N P : Type*} [Semiring R] [AddCommMonoid M] [Module R 
   have hgx₁ : g x₁ = g x := by
     have := congrArg Subtype.val hc
     simpa [x₁, map_sum, map_smul, hu] using this
-  have hker : x - x₁ ∈ LinearMap.range f := (h (x - x₁)).1 <| by
-    rw [sub_eq_add_neg, map_add, ← hgx₁, ← map_add, add_neg_cancel, map_zero]
+  have hker : x - x₁ ∈ LinearMap.range f :=
+    (h _).1 ((g.toAddMonoidHom.sub_mem_ker_iff).2 hgx₁.symm)
   have hmem₁ : x₁ ∈ Submodule.span R ((s.image u : Finset N) : Set N) :=
     Submodule.sum_mem _ fun y hy ↦ Submodule.smul_mem _ _ <|
       Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem u hy))
@@ -489,11 +489,8 @@ theorem ker_coprod_eq_map_prod_top {f : M₁ →ₗ[R] M} {g : M →ₗ[R] M₂}
     rw [map_add, map_add, hX', h, map_zero]
   · rintro ⟨⟨x', z⟩, ⟨hx', -⟩, hxy⟩
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (hT x' z ▸ hxy)
-    calc f (π₁ (x' - X z)) + σ (φ z)
-        = (f ∘ₗ π₁) (x' - X z) + σ (φ z) := rfl
-      _ = (f ∘ₗ π₁) x' - (f ∘ₗ π₁) (X z) + σ (φ z) := by rw [map_sub]
-      _ = f (π₁ x') - σ (φ z) + σ (φ z) := by rw [comp_apply, comp_apply, hX']
-      _ = 0 := by rw [mem_ker.1 hx', map_zero, zero_sub, neg_add_cancel]
+    rw [← comp_apply f π₁, map_sub]
+    simp [mem_ker.1 hx', hX']
 
 /-- **The horseshoe step.** Given a short exact sequence `0 → M₁ --f--> M --g--> M₂ → 0`, a
 surjection `π₁ : P₁ → M₁` and a surjection `π₂ : P₂ → M₂` from a projective module, there is a
@@ -514,7 +511,7 @@ theorem exists_surjective_ker_exact [Module.Projective R P₂] {f : M₁ →ₗ[
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property g π₂ hg
   have hgσ (y : P₂) : g (σ y) = π₂ y := LinearMap.congr_fun hσ y
   -- Every element of `ker g` is `f (π₁ x)` for some `x`.
-  have hlift {m : M} (hm : g m = 0) : ∃ x, f (π₁ x) = m := by
+  have hlift {m : M} (hm : g m = 0) : ∃ x, (f ∘ₗ π₁) x = m := by
     obtain ⟨m₁, rfl⟩ := (hfg m).mp hm
     obtain ⟨x, rfl⟩ := hπ₁ m₁
     exact ⟨x, rfl⟩
@@ -539,7 +536,8 @@ theorem exists_surjective_ker_exact [Module.Projective R P₂] {f : M₁ →ₗ[
   · obtain ⟨y, hy⟩ := y
     obtain ⟨x, hx⟩ := hlift (m := σ y) (by rwa [hgσ, ← mem_ker])
     refine ⟨⟨(-x, y), ?_⟩, rfl⟩
-    rw [mem_ker, hπ, ← comp_apply f π₁, map_neg, comp_apply, hx, neg_add_cancel]
+    change (f ∘ₗ π₁) (-x) + σ y = 0
+    rw [map_neg, hx, neg_add_cancel]
 
 end ShortExact
 
@@ -549,7 +547,7 @@ universe u v in
 if `B` and `W` are finitely generated, then the image of `B' → C'` has the rank of the image of
 `B → C` plus that of `W`. -/
 theorem finrank_range_eq_finrank_range_add_of_exact {k A C C' W : Type*} {B : Type u} {B' : Type v}
-    [Ring k] [StrongRankCondition k] [hRNu : HasRankNullity.{u} k] [hRNv : HasRankNullity.{v} k]
+    [Ring k] [StrongRankCondition k] [hRNu : HasRankNullity.{u} k] [HasRankNullity.{v} k]
     [AddCommMonoid A] [Module k A] [AddCommGroup B] [Module k B]
     [AddCommGroup C] [Module k C] [AddCommGroup B'] [Module k B'] [AddCommGroup C']
     [Module k C'] [AddCommGroup W] [Module k W] [Module.Finite k B]
@@ -562,12 +560,11 @@ theorem finrank_range_eq_finrank_range_add_of_exact {k A C C' W : Type*} {B : Ty
       Module.finrank k (LinearMap.range g) + Module.finrank k W := by
   have : Module.Finite k B' := Module.Finite.of_exact hjp hp
   have e₁ := by
-    have := hRNu
+    -- The two rank–nullity instances differ only in universe, so search sees the latter.
+    letI : HasRankNullity.{u} k := hRNu
     exact hfg.rangeRestrict.finrank_eq_add hf g.surjective_rangeRestrict
-  have e₂ := by
-    have := hRNv
-    exact hfg'.rangeRestrict.finrank_eq_add hf' g'.surjective_rangeRestrict
-  have e₃ := by have := hRNv; exact hjp.finrank_eq_add hj hp
+  have e₂ := hfg'.rangeRestrict.finrank_eq_add hf' g'.surjective_rangeRestrict
+  have e₃ := hjp.finrank_eq_add hj hp
   omega
 
 section AugmentedExact
@@ -887,8 +884,9 @@ theorem exact_cokerToCokerComp_factor :
   rw [exact_iff]
   simp [cokerToCokerComp, Submodule.factor, Submodule.ker_mapQ, Submodule.range_mapQ]
 
-/-! The kernel–cokernel sequences of the composites `g ∘ f`, `h ∘ (g ∘ f)`, `(h ∘ g) ∘ f` and
-`h ∘ g` of three maps are related by the following compatibilities. -/
+/-! For three composable maps, the following identities describe how `cokerToCokerComp` and
+`Submodule.factor` interact with the connecting maps and with each other. The corresponding
+identities for kernels appear above with `kerCompToKer` and `kerToCoker`. -/
 
 /-- The connecting map `ker h → coker (g ∘ f)` on the image of `ker (h ∘ g)` is the connecting
 map `ker (h ∘ g) → coker f` followed by `coker f → coker (g ∘ f)`. -/
@@ -934,12 +932,10 @@ theorem finrank_ker_coprod_neg_add {k T : Type*} {X : Type u} {Y : Type v} [Ring
     [Module.Finite k X] [Module.Finite k Y] {α : X →ₗ[k] T} {β : Y →ₗ[k] T}
     (h : Function.Surjective (α.coprod (-β))) :
     finrank k (ker (α.coprod (-β))) + finrank k T = finrank k X + finrank k Y := by
-  have : Module.Finite k (X × Y) := Module.Finite.of_exact Function.Exact.inl_snd snd_surjective
   have h' := (exact_subtype_ker_map _).finrank_eq_add (Submodule.injective_subtype _) h
   have hprod := (Function.Exact.inl_snd (R := k) (M := X) (N := Y)).finrank_eq_add
     inl_injective snd_surjective
-  rw [hprod] at h'
-  exact h'.symm
+  exact h'.symm.trans hprod
 
 universe u v in
 /-- `LinearMap.finrank_ker_coprod_neg_add` in terms of given ranks: for transverse
@@ -1001,7 +997,7 @@ the two endpoint kernel ranks. Only the outer two of the first three modules nee
 generated. -/
 theorem finrank_sub_finrank_sub_finrank_of_exact {k D E : Type*}
     {A : Type u₁} {B : Type u₂} {C : Type u₃} [Ring k] [StrongRankCondition k]
-    [hRN₁ : HasRankNullity.{u₁} k] [hRN₂ : HasRankNullity.{u₂} k] [hRN₃ : HasRankNullity.{u₃} k]
+    [hRN₁ : HasRankNullity.{u₁} k] [hRN₂ : HasRankNullity.{u₂} k] [HasRankNullity.{u₃} k]
     [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B] [AddCommGroup C] [Module k C]
     [AddCommGroup D] [Module k D] [AddCommMonoid E] [Module k E]
     [Module.Finite k A] [Module.Finite k C]
@@ -1009,9 +1005,14 @@ theorem finrank_sub_finrank_sub_finrank_of_exact {k D E : Type*}
     (hfg : Function.Exact f g) (hgδ : Function.Exact g δ) (hδf : Function.Exact δ f') :
     (finrank k B : ℤ) - finrank k A - finrank k C =
       -(finrank k f.ker : ℤ) - finrank k f'.ker := by
-  have hB := by have := hRN₂; exact hfg.finrank_eq_finrank_range_add_finrank_range
-  have hC := by have := hRN₃; exact g.finrank_eq_finrank_range_add_finrank_range_of_exact δ hgδ
-  have hA := by have := hRN₁; exact f.finrank_range_add_finrank_ker
+  -- Search sees only the last rank–nullity instance. Select the universe of each source.
+  have hA := by
+    letI : HasRankNullity.{u₁} k := hRN₁
+    exact f.finrank_range_add_finrank_ker
+  have hB := by
+    letI : HasRankNullity.{u₂} k := hRN₂
+    exact hfg.finrank_eq_finrank_range_add_finrank_range
+  have hC := g.finrank_eq_finrank_range_add_finrank_range_of_exact δ hgδ
   have hker : finrank k f'.ker = finrank k δ.range :=
     congrArg (fun S : Submodule k D ↦ finrank k S) hδf.linearMap_ker_eq
   omega
@@ -1020,23 +1021,23 @@ end ExactChain
 
 universe u₂ u₃ in
 /-- For a complex `V₁ --f--> V₂ --g--> V₃` of modules over a ring with `StrongRankCondition` and
-`HasRankNullity`, with `V₂` and `V₃` finitely generated, the rank of its homology at `V₂`, plus
+`HasRankNullity`, with `coker f` and `V₃` finitely generated, the rank of its homology at `V₂`, plus
 `rank V₃`, is `rank coker f + rank coker g`. The homology is written as the image of the cycles
 `ker g` in the cokernel `V₂ ⧸ range f`. -/
 theorem finrank_map_mkQ_ker_add_finrank {k V₁ : Type*} {V₂ : Type u₂} {V₃ : Type u₃} [Ring k]
-    [StrongRankCondition k] [hRN₂ : HasRankNullity.{u₂} k] [hRN₃ : HasRankNullity.{u₃} k]
+    [StrongRankCondition k] [hRN₂ : HasRankNullity.{u₂} k] [HasRankNullity.{u₃} k]
     [AddCommMonoid V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
-    [AddCommGroup V₃] [Module k V₃] [Module.Finite k V₂] [Module.Finite k V₃]
-    (f : V₁ →ₗ[k] V₂) (g : V₂ →ₗ[k] V₃) (hfg : g ∘ₗ f = 0) :
+    [AddCommGroup V₃] [Module k V₃] [Module.Finite k V₃]
+    (f : V₁ →ₗ[k] V₂) (g : V₂ →ₗ[k] V₃) [Module.Finite k (V₂ ⧸ range f)] (hfg : g ∘ₗ f = 0) :
     finrank k ((ker g).map (range f).mkQ) + finrank k V₃ =
       finrank k (V₂ ⧸ range f) + finrank k (V₃ ⧸ range g) := by
-  have := Submodule.finrank_quotient_add_finrank (range g)
-  have := hRN₂
-  have hH := Submodule.finrank_quotient_add_finrank ((ker g).map (range f).mkQ)
-  rw [(Submodule.quotientQuotientEquivQuotient _ _ (range_le_ker_iff.2 hfg)).finrank_eq] at hH
-  have := Submodule.finrank_quotient_add_finrank (ker g)
-  have := Submodule.finrank_quotient_add_finrank (range f)
-  have := g.finrank_range_add_finrank_ker
+  have hG := Submodule.finrank_quotient_add_finrank (range g)
+  -- The cokernel of `f` lives in the universe of `V₂`, unlike the ambient module of `range g`.
+  have hH := by
+    letI : HasRankNullity.{u₂} k := hRN₂
+    exact Submodule.finrank_quotient_add_finrank ((ker g).map (range f).mkQ)
+  rw [(Submodule.quotientQuotientEquivQuotient _ _ (range_le_ker_iff.2 hfg)).finrank_eq,
+    g.quotKerEquivRange.finrank_eq] at hH
   omega
 
 section KerCokerComp
