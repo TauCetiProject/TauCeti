@@ -163,6 +163,7 @@ theorem pairMap_swap (ε s : ℝ) (i j : Fin N) :
   rcases eq_or_ne i j with rfl | hij
   · rfl
   funext Z
+  -- Both sides are, by definition, two updates of `Z` at the distinct indices `i` and `j`.
   exact update_comm hij _ _ _
 
 /-- The state of the second particle of the pair after the pair map. -/

@@ -167,6 +167,7 @@ private theorem mem_relativeDomain_iff {r : X × E[d]} :
 private theorem measurable_relativeMap (ε s : ℝ) :
     Measurable (relativeMap (X := X) (d := d) ε s) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
+  unfold relativeMap
   exact (measurable_cover.prodMap measurable_id).comp (by fun_prop)
 
 private theorem measurableSet_relativeDomain (ε s : ℝ) :
@@ -179,19 +180,16 @@ private theorem measurableSet_relativeDomain (ε s : ℝ) :
   exact MeasurableSet.inter
     (measurableSet_lt (by fun_prop) (by fun_prop)) (measurableSet_lt (by fun_prop) (by fun_prop))
 
-/-- The states of `E × E` whose position lies in the injectivity ball. -/
-private noncomputable def liftedStates (d : ℕ) (X : Type*) [NormedAddCommGroup X] [ProperSpace X]
-    [MeasureSpace X] [BorelSpace X] [FlatPositionSpace d X] : Set (E[d] × E[d]) :=
-  Metric.eball 0 (radius d X) ×ˢ univ
-
-private theorem mem_liftedStates {p : E[d] × E[d]} :
-    p ∈ liftedStates d X ↔ ‖p.1‖ₑ < radius d X := by
-  simp [liftedStates, Metric.mem_eball]
+/-- A state of `E × E` has its position in the injectivity ball exactly when the norm of this
+position is below the injectivity radius. -/
+private theorem mem_eball_prod_univ {p : E[d] × E[d]} :
+    p ∈ Metric.eball (0 : E[d]) (radius d X) ×ˢ (univ : Set E[d]) ↔ ‖p.1‖ₑ < radius d X := by
+  simp [Metric.mem_eball]
 
 /-- The cover of positions preserves the volume of the states in the injectivity ball. -/
 private theorem measurePreserving_cover_prodMap :
     MeasurePreserving (Prod.map cover id : E[d] × E[d] → X × E[d])
-      (volume.restrict (liftedStates d X))
+      (volume.restrict (Metric.eball 0 (radius d X) ×ˢ univ))
       (volume.restrict (Metric.eball 0 (radius d X) ×ˢ univ)) := by
   have := sigmaFinite_volume (d := d) (X := X)
   have h := (measurePreserving_cover_restrict_eball (d := d) (X := X)).prod
@@ -201,7 +199,7 @@ private theorem measurePreserving_cover_prodMap :
 /-- The cover of positions preserves the volume of the image of a measurable set of states in the
 injectivity ball. -/
 private theorem volume_image_cover_prodMap {C : Set (E[d] × E[d])} (hC : MeasurableSet C)
-    (hCU : C ⊆ liftedStates d X) :
+    (hCU : C ⊆ Metric.eball 0 (radius d X) ×ˢ univ) :
     volume ((Prod.map cover id : E[d] × E[d] → X × E[d]) '' C) = volume C := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
   have hmaps : MapsTo (cover (d := d) (X := X)) (Metric.eball 0 (radius d X))
@@ -225,11 +223,11 @@ private theorem volume_image_relativeMap (hε : 0 ≤ ε) (hs : 0 ≤ s) {A : Se
     exact (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right (by positivity))).trans_lt
       (mem_relativeDomain_iff.1 (hAU hr)).2
   -- The states of `A` are the images of their lifts `A'`.
-  let A' : Set (E[d] × E[d]) := c ⁻¹' A ∩ liftedStates d X
+  let A' : Set (E[d] × E[d]) := c ⁻¹' A ∩ Metric.eball 0 (radius d X) ×ˢ univ
   have hA' : MeasurableSet A' := (measurePreserving_cover_prodMap.measurable hA).inter
     (Metric.isOpen_eball.measurableSet.prod .univ)
   have hlift : ∀ r ∈ A, ((shortLift r.1, r.2) : E[d] × E[d]) ∈ A' := fun r hr ↦ by
-    refine ⟨?_, mem_liftedStates.2 ?_⟩
+    refine ⟨?_, mem_eball_prod_univ.2 ?_⟩
     · simpa [c, cover_shortLift (hρ r hr)] using hr
     · rw [← ofReal_norm, norm_shortLift (hρ r hr), ofReal_norm]
       exact hρ r hr
@@ -241,17 +239,17 @@ private theorem volume_image_relativeMap (hε : 0 ≤ ε) (hs : 0 ≤ s) {A : Se
     · rintro _ ⟨r, hr, rfl⟩
       exact ⟨_, ⟨_, hlift r hr, rfl⟩, by simp [relativeMap, c, B]⟩
     · rintro _ ⟨_, ⟨p, hp, rfl⟩, rfl⟩
-      exact ⟨c p, hp.1, by simp [relativeMap, c, B, shortLift_cover (mem_liftedStates.1 hp.2)]⟩
+      exact ⟨c p, hp.1, by simp [relativeMap, c, B, shortLift_cover (mem_eball_prod_univ.1 hp.2)]⟩
   have hdom : ∀ p ∈ A', ε < ‖p.1‖ ∧ ENNReal.ofReal (‖p.1‖ + s * ‖p.2‖) < radius d X := by
     intro p hp
     have hn : ‖(cover (X := X)) p.1‖ = ‖p.1‖ :=
-      norm_cover_eq (by simpa only [ofReal_norm] using mem_liftedStates.1 hp.2)
+      norm_cover_eq (by simpa only [ofReal_norm] using mem_eball_prod_univ.1 hp.2)
     have h := mem_relativeDomain_iff.1 (hAU (mem_preimage.1 hp.1))
     simpa only [c, Prod.map_fst, Prod.map_snd, id_eq, hn] using h
   -- The relative motion starts off contact and stays in the injectivity ball.
-  have hBU : B '' A' ⊆ liftedStates d X := by
+  have hBU : B '' A' ⊆ Metric.eball 0 (radius d X) ×ˢ univ := by
     rintro _ ⟨p, hp, rfl⟩
-    rw [mem_liftedStates, ← ofReal_norm]
+    rw [mem_eball_prod_univ, ← ofReal_norm]
     exact (ENNReal.ofReal_le_ofReal (norm_twoBodyMap_fst_le hε (hdom p hp).1.le hs)).trans_lt
       (hdom p hp).2
   have hA'ε : A' ⊆ {p | ε < ‖p.1‖} := fun p hp ↦ (hdom p hp).1
