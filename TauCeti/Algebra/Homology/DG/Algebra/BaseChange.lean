@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
-import TauCeti.LinearAlgebra.TensorProduct.BaseChangeSubmodule
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # Base change of differential graded algebras
