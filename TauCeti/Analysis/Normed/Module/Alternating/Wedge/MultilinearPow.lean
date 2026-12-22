@@ -32,6 +32,7 @@ smoothness and its exterior derivative for a form on a manifold, to the wedge of
 
 * `ContinuousMultilinearMap.multilinearWedgePow_apply`: the signed permutation sum formula.
 * `ContinuousMultilinearMap.multilinearWedgePow_zero_apply`: for `k = 0` it is the constant `f`.
+* `ContinuousMultilinearMap.multilinearWedgePow_one_apply`: for `k = 1` it is `f(φ)`.
 * `ContinuousMultilinearMap.multilinearWedgePow_succ`: the recursion in `k`.
 * `ContinuousMultilinearMap.multilinearWedgePow_apply_eq_zero`: `f(φ ∧ ⋯ ∧ φ)` vanishes when one of
   its arguments is a vector on which `φ` vanishes.
@@ -82,17 +83,13 @@ theorem multilinearWedgePow_apply_eq_multilinearWedge (f : V [×k]→L[ℝ] W)
     f.multilinearWedgePow φ v = f.multilinearWedge (fun _ ↦ φ) (v ∘ Fin.cast h) :=
   (rfl)
 
-/-- The `j`-th index in the `i`-th block of `m` consecutive indices below `m * k`. -/
+/-- The `j`-th index `m * i + j` in the `i`-th block of `m` consecutive indices below `m * k`. -/
 private def block (i : Fin k) (j : Fin m) : Fin (m * k) :=
-  ⟨m * i + j, by
-    calc m * i + j < m * i + m := by omega
-      _ = m * (i + 1) := by ring
-      _ ≤ m * k := Nat.mul_le_mul_left m i.isLt⟩
+  finCongr (mul_comm k m) (finProdFinEquiv (i, j))
 
-private theorem exists_block_eq (a : Fin (m * k)) : ∃ (i : Fin k) (j : Fin m), block i j = a := by
-  have hm : 0 < m := Nat.pos_of_ne_zero fun h ↦ by subst h; have := a.isLt; omega
-  exact ⟨⟨a / m, Nat.div_lt_of_lt_mul a.isLt⟩, ⟨a % m, Nat.mod_lt _ hm⟩,
-    Fin.ext (Nat.div_add_mod _ _)⟩
+private theorem exists_block_eq (a : Fin (m * k)) : ∃ (i : Fin k) (j : Fin m), block i j = a :=
+  let ⟨ij, h⟩ := (finProdFinEquiv.trans (finCongr (mul_comm k m))).surjective a
+  ⟨ij.1, ij.2, h⟩
 
 private theorem multilinearWedgePow_apply_block (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V)
     (v : Fin (m * k) → E) :
@@ -105,20 +102,18 @@ private theorem multilinearWedgePow_apply_block (f : V [×k]→L[ℝ] W) (φ : E
   have hb (i : Fin k) (j : Fin m) :
       Fin.cast (sum_const_eq_mul k m).symm (block i j) = finSigmaFinEquiv ⟨i, j⟩ := by
     ext
-    simp [block, finSigmaFinEquiv_apply, mul_comm]
+    simp [block, finSigmaFinEquiv_apply, mul_comm, add_comm]
   rw [Perm.sign_permCongr]
   simp [permCongr_apply, hb]
 
 /-- `f(φ ∧ ⋯ ∧ φ)` is the signed sum, over the permutations of its `m * k` arguments, of `f`
-applied to the values of `φ` on the consecutive blocks of `m` arguments, divided by `(m!)ᵏ`. -/
+applied to the values of `φ` on the consecutive blocks of `m` arguments, divided by `(m!)ᵏ`. The
+`j`-th argument of the `i`-th block is `m * i + j`, given by `finProdFinEquiv`. -/
 theorem multilinearWedgePow_apply (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V)
     (v : Fin (m * k) → E) :
     f.multilinearWedgePow φ v = ((m.factorial : ℝ) ^ k)⁻¹ •
       ∑ σ : Perm (Fin (m * k)), Perm.sign σ • f fun i ↦ φ fun j ↦
-        v (σ ⟨m * i + j, by
-          calc m * i + j < m * i + m := by omega
-            _ = m * (i + 1) := by ring
-            _ ≤ m * k := Nat.mul_le_mul_left m i.isLt⟩) :=
+        v (σ (finCongr (mul_comm k m) (finProdFinEquiv (i, j)))) :=
   multilinearWedgePow_apply_block f φ v
 
 /-- For `k = 0`, the form `f(φ ∧ ⋯ ∧ φ)` of degree zero is the constant `f`. -/
@@ -129,6 +124,36 @@ theorem multilinearWedgePow_zero_apply (f : V [×0]→L[ℝ] W) (φ : E [⋀^Fin
     Unique.eq_default (α := Perm (Fin (m * 0))) default]
   simp only [Perm.default_eq, Perm.sign_one, one_smul]
   exact congrArg f (Subsingleton.elim _ _)
+
+/-- For `k = 1`, the form `f(φ)` of degree `m * 1` is `f` applied to the value of `φ`. -/
+theorem multilinearWedgePow_one_apply (f : V [×1]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V)
+    (v : Fin (m * 1) → E) :
+    f.multilinearWedgePow φ v = f fun _ ↦ φ (v ∘ Fin.cast (mul_one m).symm) := by
+  -- `f` is linear in its only argument.
+  have hlin (s : ℤˣ) (x : V) : (f fun _ ↦ s • x) = s • f fun _ ↦ x := by
+    have h := f.map_update_smul (fun _ ↦ x) 0 ((s : ℤ) : ℝ) x
+    simp only [Function.update_eq_const_of_subsingleton, Int.cast_smul_eq_zsmul] at h
+    rw [Units.smul_def, Units.smul_def]
+    exact h
+  have hterm (σ : Perm (Fin (m * 1))) :
+      Perm.sign σ • (f fun i ↦ φ fun j ↦ v (σ (block i j))) =
+        f fun _ ↦ φ (v ∘ Fin.cast (mul_one m).symm) := by
+    have hσ (i : Fin 1) : (fun j ↦ v (σ (block i j))) =
+        (v ∘ Fin.cast (mul_one m).symm) ∘ (finCongr (mul_one m)).permCongr σ := by
+      funext j
+      simp only [Function.comp_apply, permCongr_apply, finCongr_apply, finCongr_symm,
+        Fin.cast_cast, Fin.cast_eq_self]
+      congr 2
+      ext
+      simp [block, Subsingleton.elim i 0]
+    have hperm : φ ((v ∘ Fin.cast (mul_one m).symm) ∘ (finCongr (mul_one m)).permCongr σ) =
+        Perm.sign σ • φ (v ∘ Fin.cast (mul_one m).symm) :=
+      (φ.toAlternatingMap.map_perm _ _).trans (by rw [Perm.sign_permCongr]; rfl)
+    simp only [hσ, hperm, hlin, smul_smul, Int.units_mul_self, one_smul]
+  have hcard : (((m * 1).factorial : ℕ) : ℝ) = m.factorial := by rw [mul_one]
+  rw [multilinearWedgePow_apply_block, Finset.sum_congr rfl fun σ _ ↦ hterm σ, Finset.sum_const,
+    Finset.card_univ, Fintype.card_perm, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ, hcard,
+    pow_one, smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
 
 /-- **Recursion for `f(φ ∧ ⋯ ∧ φ)`.** With `f` curried in its last argument, `f(φ^{k+1})` is the
 paired wedge of `f.curryRight (φ^k)`, a form with values in `V →L[ℝ] W`, with `φ` along the
@@ -141,7 +166,7 @@ theorem multilinearWedgePow_succ (f : V [×(k + 1)]→L[ℝ] W) (φ : E [⋀^Fin
   ext v
   -- The blocks of `m * k + m` are the blocks of `m * k` and one last block.
   have hb (i : Fin k) (j : Fin m) : block i.castSucc j = Fin.castAdd m (block i j) := rfl
-  have hl (j : Fin m) : block (Fin.last k) j = Fin.natAdd (m * k) j := rfl
+  have hl (j : Fin m) : block (Fin.last k) j = Fin.natAdd (m * k) j := Fin.ext (add_comm _ _)
   -- A permutation of the first `m * k` indices, as a permutation of all of them.
   let e (τ : Perm (Fin (m * k))) : Perm (Fin (m * k + m)) :=
     finSumFinEquiv.permCongr (sumCongr τ (Equiv.refl _))

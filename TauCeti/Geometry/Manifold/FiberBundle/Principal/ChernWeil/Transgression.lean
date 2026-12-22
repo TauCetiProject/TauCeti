@@ -18,8 +18,8 @@ invariant polynomial of degree `k` on the Lie algebra of `G`. This file proves t
 forms `f(A)` and `f(A')` (`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm`) differ by the
 exterior derivative of an explicit form.
 
-Join the connections by the affine path `A_t = A + t (A' - A)`
-(`TauCeti.PrincipalBundle.IsConnectionForm.add_smul_sub`). It defines one connection form
+Join the connections by the affine path `A_t = (1 - t) A + t A' = A + t (A' - A)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.smul_add_smul`). It defines one connection form
 `A + t (A' - A)` on the pullback of `P` to `B × ℝ`, where `t` is the coordinate of `ℝ`. Its
 Chern–Weil form (`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilPathForm`) is a closed form on
 `B × ℝ` which restricts to `f(A_t)` on the slice `B × {t}`
@@ -142,12 +142,6 @@ theorem IsAdTensorialForm.funSMulₗ {k : ℕ}
     -- The adjoint action is read as a linear map of the model space.
     exact (map_smul (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
 
-/-- **The affine path of connections**: `A + t (A' - A)` is a connection form for every `t`. -/
-theorem IsConnectionForm.add_smul_sub
-    {A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
-    (hA' : IsConnectionForm A') (t : ℝ) : IsConnectionForm (A + t • (A' - A)) :=
-  hA.add_isAdTensorialForm ((hA'.isAdTensorialForm_sub hA).smul t)
-
 /-! ### The affine path as a connection on the cylinder -/
 
 section Cylinder
@@ -182,10 +176,10 @@ private theorem isConnectionForm_pathForm (hA : IsConnectionForm A) (hA' : IsCon
   exact congrArg Prod.snd (ManifoldTotalSpace.proj_smul (op g) x)
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-/-- On the slice at time `t`, the path of connections is `A + t (A' - A)`. -/
+/-- On the slice at time `t`, the path of connections is `(1 - t) A + t A'`. -/
 private theorem mpullback_cylinderSlice_pathForm (t : ℝ) :
     SmoothForm.mpullback (cylinderSlice t) (contMDiff_cylinderSlice t) (pathForm A A') =
-      A + t • (A' - A) := by
+      (1 - t) • A + t • A' := by
   have hlift (C : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
       SmoothForm.mpullback (cylinderSlice t) (contMDiff_cylinderSlice t)
         (SmoothForm.mpullback cylinderLift contMDiff_cylinderLift C) = C := by
@@ -202,6 +196,7 @@ private theorem mpullback_cylinderSlice_pathForm (t : ℝ) :
       _root_.smul_apply, _root_.smul_apply, SmoothForm.mpullback_apply]
     exact congrArg (· • _) (congrArg Prod.snd (proj_cylinderSlice (IB := IB) t x))
   rw [pathForm, map_add, hmul, map_sub, hlift, hlift]
+  module
 
 end Cylinder
 
@@ -231,15 +226,15 @@ theorem isClosed_chernWeilPathForm (hA : IsConnectionForm A) (hA' : IsConnection
   (isConnectionForm_pathForm hA hA').isClosed_chernWeilForm f
 
 /-- On the slice `B × {t}`, the Chern–Weil form of the affine path from `A` to `A'` is the
-Chern–Weil form of `A + t (A' - A)`. -/
+Chern–Weil form of `(1 - t) A + t A'`. -/
 theorem mpullback_slice_chernWeilPathForm (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (f : Lie.invariantPolynomials IG G W k) (t : ℝ) :
     SmoothForm.mpullback (fun b : B ↦ (b, t)) (contMDiff_id.prodMk contMDiff_const)
         (chernWeilPathForm hβ hA hA' f) =
-      (hA.add_smul_sub hA' t).chernWeilForm hβ f := by
+      (hA.smul_add_smul hA' (sub_add_cancel 1 t)).chernWeilForm hβ f := by
   have (b : B) := nonempty_fiber_of_nonempty G P b
   have h := mpullback_cylinderSlice_pathForm (A := A) (A' := A') t
-  have hc := (hA.add_smul_sub hA' t)
+  have hc := hA.smul_add_smul hA' (sub_add_cancel 1 t)
   simp only [← h] at hc ⊢
   exact (isConnectionForm_pathForm hA hA').mpullback_chernWeilForm (contMDiff_cylinderSlice t) _
     (proj_cylinderSlice t) hc f
@@ -271,8 +266,8 @@ theorem mextDerivₗ_chernWeilTransgression [CompleteSpace W] (hA : IsConnection
       hA'.chernWeilForm hβ f - hA.chernWeilForm hβ f := by
   have h0 := mpullback_slice_chernWeilPathForm (hβ := hβ) hA hA' f 0
   have h1 := mpullback_slice_chernWeilPathForm (hβ := hβ) hA hA' f 1
-  simp only [zero_smul, add_zero] at h0
-  simp only [one_smul, add_sub_cancel] at h1
+  simp only [sub_zero, one_smul, zero_smul, add_zero] at h0
+  simp only [sub_self, zero_smul, one_smul, zero_add] at h1
   rw [← h0, ← h1]
   refine Subtype.ext ?_
   rw [mextDerivₗ_apply, chernWeilTransgression, homotopyOperatorₗ_apply, SmoothForm.coe_mpullback,

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.MultilinearPow
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
@@ -39,6 +40,10 @@ naturality under pullback
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_chernWeilForm`), and for `u = id` and a gauge
 transformation `Φ` it is gauge invariance
 (`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilForm_mpullback_gaugeMap`).
+
+In degree one, an invariant polynomial is an `Ad`-invariant linear map `L`, and its Chern–Weil
+form is the central curvature form `c_L(A)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing_eq_chernWeilForm`).
 
 ## Main definitions
 
@@ -155,6 +160,22 @@ theorem chernWeilForm_zero_val (hA : IsConnectionForm A) (f : Lie.invariantPolyn
   rw [SmoothForm.multilinearWedgePow_zero, RoughForm.ofFunction_apply] at h
   rw [RoughForm.ofFunction_apply, ← h]
   exact congrArg _ (Subsingleton.elim (α := Fin 0 → TangentSpace IB (proj G P x)) _ _)
+
+/-- **Degree one.** For an invariant polynomial `f` of degree one given by an `Ad`-invariant
+linear map `L`, `f(X) = L X`, the Chern–Weil form of `f` is the central curvature form `c_L(A)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.curvaturePairing`). -/
+theorem curvaturePairing_eq_chernWeilForm (hA : IsConnectionForm A) {L : EG →L[ℝ] W}
+    (hL : ∀ (g : G) (X : EG), L (Lie.adjointContinuousLinearMap (I := IG) g X) = L X)
+    (f : Lie.invariantPolynomials IG G W 1) (hf : ∀ v, f.val v = L (v 0)) :
+    hA.curvaturePairing hβ hL = hA.chernWeilForm hβ f := by
+  refine (hA.eq_curvaturePairing_iff.2 ((hA.mpullback_proj_chernWeilForm f).trans ?_)).symm
+  refine SmoothBundleForm.ext fun x v ↦ ?_
+  rw [SmoothForm.multilinearWedgePow_apply]
+  -- The tangent spaces of the total space are read in the model space `EB × EG`.
+  refine (ContinuousMultilinearMap.multilinearWedgePow_one_apply (E := EB × EG) f.val
+    ((gaugeCurvature β A).val x) v).trans ?_
+  rw [hf, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+  rfl
 
 /-! ### Closedness -/
 
