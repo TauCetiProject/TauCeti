@@ -205,6 +205,12 @@ theorem Side.next_mk (i : Fin (T.numHoles + 1)) (j : Fin (T.component i).numVert
     Side.next (⟨i, j⟩ : T.Side) = ⟨i, finRotate _ j⟩ :=
   (rfl)
 
+/-- The side before `⟨i, j⟩` is the previous edge of the boundary polygon `i`. -/
+@[simp]
+theorem Side.symm_next_mk (i : Fin (T.numHoles + 1)) (j : Fin (T.component i).numVertices) :
+    Side.next.symm (⟨i, j⟩ : T.Side) = ⟨i, (finRotate _).symm j⟩ :=
+  (rfl)
+
 /-- The next side starts where a side ends. -/
 @[simp]
 theorem Side.start_next (s : T.Side) : s.next.start = s.finish :=
@@ -394,29 +400,13 @@ theorem sideInterior_eq_side_sdiff_vertexSet (s : T.Side) :
 /-- A side and the previous one meet only at their common vertex. -/
 theorem side_inter_side_symm_next (s : T.Side) :
     T.side s ∩ T.side (Side.next.symm s) = {s.start} := by
-  obtain ⟨t, rfl⟩ := Side.next.surjective s
-  rw [Equiv.symm_apply_apply]
-  have hne : t.next ≠ t := fun h => t.start_ne_finish T (by rw [← Side.start_next, h])
-  refine Subset.antisymm (fun x ⟨hx, hxt⟩ => ?_)
-    (singleton_subset_iff.2 ⟨t.next.start_mem_side, t.finish_mem_side⟩)
-  -- A common point is no relative interior point, so it is an end of both sides.
-  have hv : x ∈ T.vertexSet := by
-    by_contra hv
-    exact hne (T.eq_of_mem_sideInterior ((T.sideInterior_eq_side_sdiff_vertexSet _).ge ⟨hx, hv⟩)
-      ((T.sideInterior_eq_side_sdiff_vertexSet _).ge ⟨hxt, hv⟩))
-  obtain ⟨r, rfl⟩ := T.mem_vertexSet_iff.1 hv
-  rcases T.start_mem_side_iff.1 hx with rfl | h₁
-  · rfl
-  rcases T.start_mem_side_iff.1 hxt with rfl | h₂
-  · -- Both sides would have the same endpoints, hence the same relative interior.
-    exfalso
-    have hsub : T.sideInterior t.next = T.sideInterior t := by
-      rw [sideInterior_eq_openSegment, sideInterior_eq_openSegment, openSegment_symm,
-        ← Side.start_next t.next, h₁, Side.start_next]
-    have hmem : midpoint ℝ t.start t.finish ∈ T.sideInterior t :=
-      T.sideInterior_eq_openSegment t ▸ midpoint_mem_openSegment t.start t.finish
-    exact hne (T.eq_of_mem_sideInterior (hsub.ge hmem) hmem)
-  · exact absurd (Side.next.injective (h₁.trans h₂.symm)) hne
+  obtain ⟨⟨i, j⟩, rfl⟩ := Side.next.surjective s
+  rw [Equiv.symm_apply_apply, Side.next_mk]
+  have hj : finRotate _ j ≠ j := fun h =>
+    Side.start_ne_finish T ⟨i, j⟩ (by rw [Side.start_mk, Side.finish_mk, h])
+  have h : (T.side ⟨i, finRotate _ j⟩ ∩ T.side ⟨i, j⟩).Subsingleton :=
+    (T.component i).isSimple.subsingleton_edgeSet_inter hj
+  exact h.eq_singleton_of_mem ⟨Side.start_mem_side _, Side.finish_mem_side _⟩
 
 /-- A point of the relative interior of a side lies on no other side. -/
 theorem notMem_side_of_mem_sideInterior {s t : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s)
@@ -527,11 +517,14 @@ theorem Side.next_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin 
     Side.next (ofSimplePolygonSideEquiv p j) = ofSimplePolygonSideEquiv p (finRotate _ j) :=
   (rfl)
 
-/-- The side before the one indexed by the edge `j + 1` of `p` is the one indexed by `j`. -/
+/-- The side before the one indexed by the edge `j` of `p` is the one indexed by the previous
+edge. -/
+@[simp]
 theorem Side.symm_next_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ)
     (j : Fin p.numVertices) :
-    Side.next.symm (ofSimplePolygonSideEquiv p (finRotate _ j)) = ofSimplePolygonSideEquiv p j :=
-  (Equiv.symm_apply_eq _).2 (Side.next_ofSimplePolygonSideEquiv p j).symm
+    Side.next.symm (ofSimplePolygonSideEquiv p j) =
+      ofSimplePolygonSideEquiv p ((finRotate _).symm j) :=
+  (rfl)
 
 /-- The side of `ofSimplePolygon p` indexed by the edge `j` of `p` is that edge. -/
 @[simp]

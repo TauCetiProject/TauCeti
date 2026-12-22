@@ -460,13 +460,14 @@ private theorem exists_eq_norm_mul_exp_half {a b : ℂ} (ha : a ≠ 0) :
     exact hba
 
 /-- **Two rays with different directions are the points at a fixed angle from their bisector.**
-For nonzero complex numbers `a` and `b` not on the same ray there are a unit direction `m` and
-`δ ∈ (0, π / 2]`, half the angle between `a` and `b`, such that the nonzero vectors at angle `δ`
-from `m` are the positive multiples of `a` and `b`. -/
-theorem exists_forall_angle_eq_iff_sameRay {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0)
-    (hab : ¬ SameRay ℝ a b) :
+For complex numbers `a` and `b` not on the same ray, hence nonzero, there are a unit direction
+`m` and `δ ∈ (0, π / 2]`, half the angle between `a` and `b`, such that the nonzero vectors at
+angle `δ` from `m` are the positive multiples of `a` and `b`. -/
+theorem exists_forall_angle_eq_iff_sameRay {a b : ℂ} (hab : ¬ SameRay ℝ a b) :
     ∃ (m : Circle) (δ : ℝ), δ ∈ Ioc 0 (π / 2) ∧ angle a b = 2 * δ ∧
       ∀ w : ℂ, w ≠ 0 → (angle w (m : ℂ) = δ ↔ SameRay ℝ w a ∨ SameRay ℝ w b) := by
+  have ha : a ≠ 0 := fun h => hab (h ▸ SameRay.zero_left b)
+  have hb : b ≠ 0 := fun h => hab (h ▸ SameRay.zero_right a)
   have hray (r : ℝ) (hr : 0 ≤ r) (z : ℂ) : SameRay ℝ ((r : ℂ) * z) z := by
     rw [← Complex.real_smul]
     exact SameRay.sameRay_nonneg_smul_left z hr
@@ -507,36 +508,24 @@ theorem exists_forall_angle_eq_iff_sameRay {a b : ℂ} (ha : a ≠ 0) (hb : b �
       rw [angle_smul_left_of_pos _ _ hr, hb']
       exact hangle (norm_pos_iff.2 hb) rfl
 
-/-- Two segments from `c` meeting only at `c` have different directions. -/
-theorem not_sameRay_of_segment_inter_subset {a b : ℂ} (ha : a ≠ c) (hb : b ≠ c)
-    (hab : segment ℝ c a ∩ segment ℝ c b ⊆ {c}) : ¬ SameRay ℝ (a - c) (b - c) := by
-  intro h
-  have hT := tendsto_add_smul_nhdsGT_nhdsNE (c := c) (sub_ne_zero.2 ha)
-  obtain ⟨t, h₁, h₂, h₃, ht⟩ := ((hT.eventually (eventually_mem_segment_iff_sameRay ha)).and
-    ((hT.eventually (eventually_mem_segment_iff_sameRay hb)).and ((hT.eventually
-      self_mem_nhdsWithin).and self_mem_nhdsWithin))).exists
-  have hray : SameRay ℝ (c + t • (a - c) - c) (a - c) := by
-    rw [add_sub_cancel_left]
-    exact SameRay.sameRay_nonneg_smul_left _ (le_of_lt ht)
-  exact h₃ (hab ⟨h₁.2 hray, h₂.2 (hray.trans h fun h0 => absurd h0 (sub_ne_zero.2 ha))⟩)
-
 /-- **A closed set bounded near `c` by two segments is a sector at `c`.** Let `c` lie in the
 closure of the interior of the closed set `K`, and suppose that near `c` the frontier of `K` is the
 union of two segments `[c, a]` and `[c, b]` in different directions. Then `K` is a sector at `c`,
 whose opening is the angle between the two segments or `2 * π` minus this angle. -/
 theorem exists_isSectorAt_of_segment (hK : IsClosed K) (hc : c ∈ closure (interior K)) {a b : ℂ}
-    (ha : a ≠ c) (hb : b ≠ c) (hab : ¬ SameRay ℝ (a - c) (b - c))
+    (hab : ¬ SameRay ℝ (a - c) (b - c))
     (hf : ∀ᶠ z in 𝓝 c, z ∈ frontier K ↔ z ∈ segment ℝ c a ∪ segment ℝ c b) :
     ∃ α u, IsSectorAt K c u α ∧
       (α = angle (a - c) (b - c) ∨ α = 2 * π - angle (a - c) (b - c)) := by
-  obtain ⟨m, δ, hδ, hangle, hray⟩ := exists_forall_angle_eq_iff_sameRay (sub_ne_zero.2 ha)
-    (sub_ne_zero.2 hb) hab
+  have ha : a ≠ c := fun h => hab (by rw [h, sub_self]; exact SameRay.zero_left _)
+  have hb : b ≠ c := fun h => hab (by rw [h, sub_self]; exact SameRay.zero_right _)
+  obtain ⟨m, δ, hδ, hangle, hray⟩ := exists_forall_angle_eq_iff_sameRay hab
   rw [hangle]
   have hδπ : δ ∈ Ioo 0 π := ⟨hδ.1, by linarith [hδ.2, Real.pi_pos]⟩
   rcases isSectorAt_or_isSectorAt_neg hK hc (m := m) hδπ (by
-    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hf,
-      eventually_mem_segment_iff_sameRay ha, eventually_mem_segment_iff_sameRay hb,
-      self_mem_nhdsWithin] with z h₁ h₂ h₃ hzc
+    filter_upwards [eventually_nhdsWithin_of_eventually_nhds (hf.and
+      ((eventually_mem_segment_iff_sameRay ha).and (eventually_mem_segment_iff_sameRay hb))),
+      self_mem_nhdsWithin] with z ⟨h₁, h₂, h₃⟩ hzc
     rw [h₁, mem_union, h₂, h₃, hray _ (sub_ne_zero.2 hzc)]) with h | h
   · exact ⟨_, _, h, .inl rfl⟩
   · exact ⟨_, _, h, .inr rfl⟩

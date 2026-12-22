@@ -12,6 +12,7 @@ import TauCeti.Analysis.Convex.Between
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.JordanPolygon
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Normed.Module.FilledHull
+import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
 
 /-!
@@ -106,7 +107,6 @@ theorem exists_isSectorAt_start (s : T.Side) : ∃ α u, IsSectorAt T.carrier s.
     Side.start_ne_finish T (Side.next.symm s) (h.trans (Side.finish_symm_next s).symm)
   refine exists_isSectorAt_of_segment T.isClosed_carrier
     (T.frontier_subset_closure_interior (T.vertexSet_subset_frontier s.start_mem_vertexSet))
-    (s.start_ne_finish T).symm hne
     (not_sameRay_of_segment_inter_subset (s.start_ne_finish T).symm hne ?_) ?_
   · rw [← side_eq_segment, ← hside, side_inter_side_symm_next]
   · filter_upwards [T.eventually_mem_frontier_iff s.start] with z hz
@@ -139,8 +139,7 @@ theorem exists_isSectorAt_of_mem_sideInterior {s : T.Side} {p : ℂ} (hp : p ∈
     rw [← hrf, angle_smul_right_of_pos _ _ hr, angle_self (sub_ne_zero.2 hps.symm)] at hπ
     exact Real.pi_ne_zero hπ.symm
   obtain ⟨α, u, hu, hα⟩ := exists_isSectorAt_of_segment T.isClosed_carrier
-    (T.frontier_subset_closure_interior (T.sideInterior_subset_frontier s hp)) hps.symm hpf.symm
-    hray (by
+    (T.frontier_subset_closure_interior (T.sideInterior_subset_frontier s hp)) hray (by
       filter_upwards [T.eventually_mem_frontier_iff p] with z hz
       rw [hz, hsub]
       refine ⟨fun ⟨t, ht, hzt⟩ => ?_, fun h => ⟨s, T.sideInterior_subset_side s hp, h⟩⟩
@@ -229,8 +228,9 @@ theorem interiorAngle_ofSimplePolygon_of_convex (p : SimplePolygon ℝ ℂ)
         (p.toPolygon j - p.toPolygon (finRotate _ j)) := by
   have h := (ofSimplePolygon p).interiorAngle_start_of_convex hp
     (ofSimplePolygonSideEquiv p (finRotate _ j))
-  rwa [Side.symm_next_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
-    Side.start_ofSimplePolygonSideEquiv, Side.finish_ofSimplePolygonSideEquiv] at h
+  rwa [Side.symm_next_ofSimplePolygonSideEquiv, Equiv.symm_apply_apply,
+    Side.start_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
+    Side.finish_ofSimplePolygonSideEquiv] at h
 
 /-- The interior angle at vertex `j + 1` of a simple polygon is `π` exactly when this vertex lies
 on the open segment between the vertices `j` and `j + 2`. -/
@@ -240,8 +240,9 @@ theorem interiorAngle_ofSimplePolygon_eq_pi_iff (p : SimplePolygon ℝ ℂ) (j :
         (p.toPolygon (finRotate _ (finRotate _ j))) := by
   have h := (ofSimplePolygon p).interiorAngle_start_eq_pi_iff
     (ofSimplePolygonSideEquiv p (finRotate _ j))
-  rwa [Side.symm_next_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
-    Side.start_ofSimplePolygonSideEquiv, Side.finish_ofSimplePolygonSideEquiv] at h
+  rwa [Side.symm_next_ofSimplePolygonSideEquiv, Equiv.symm_apply_apply,
+    Side.start_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
+    Side.finish_ofSimplePolygonSideEquiv] at h
 
 /-- **The angle sum of a simple polygon**: the interior angles of the table bounded by a simple
 polygon with `n` vertices sum to `(n - 2) * π`. -/
