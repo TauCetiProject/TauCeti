@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod
+public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.Complemented
 public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Standard
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.DenseRange
@@ -43,7 +44,9 @@ It follows that `E` embeds in `H_A` by an adjointable isometry, whose range is o
 complemented (`CStarModule.IsCountablyGenerated.exists_adjoint_comp_self_eq_id_standardModule`,
 `TauCeti.AdjointableMap.isOrthogonallyComplemented_rangeSubmodule_of_adjoint_comp_self_eq_id`).
 When `A` is σ-unital this property characterizes the countably generated modules
-(`CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`). The
+(`CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`), and every
+orthogonally complemented submodule of `H_A` is then countably generated
+(`TauCeti.standardModule.isCountablyGenerated_of_isOrthogonallyComplemented`). The
 σ-unitality hypothesis cannot be dropped: for `A` not σ-unital, `H_A` is a complemented submodule of
 itself that is not countably generated (`TauCeti.standardModule.isCountablyGenerated_iff`).
 
@@ -58,6 +61,8 @@ For `E = A^n` a unitary `A^n ⊕ H_A ≅ H_A` is the explicit shift
   generated module embeds in `H_A` by an adjointable isometry.
 * `CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`: the
   characterization of countably generated modules over a σ-unital C⋆-algebra.
+* `TauCeti.standardModule.isCountablyGenerated_of_isOrthogonallyComplemented`: over a σ-unital
+  C⋆-algebra, every orthogonally complemented submodule of `H_A` is countably generated.
 
 ## References
 
@@ -240,5 +245,13 @@ theorem _root_.CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_
       ∃ V : AdjointableMap Aᵐᵒᵖ E (standardModule A), V.adjoint.comp V = .id Aᵐᵒᵖ E := by
   exact ⟨fun h ↦ h.exists_adjoint_comp_self_eq_id_standardModule, fun ⟨_, hV⟩ ↦
     (standardModule.isCountablyGenerated_iff.mpr hA).of_adjoint_comp_self_eq_id hV⟩
+
+/-- Over a σ-unital C⋆-algebra `A`, every orthogonally complemented submodule of the standard module
+`H_A` is countably generated. -/
+theorem standardModule.isCountablyGenerated_of_isOrthogonallyComplemented
+    (hA : ∃ a : A, CStarAlgebra.IsStrictlyPositive a)
+    {F : CStarSubmodule Aᵐᵒᵖ (standardModule A)} (hF : F.IsOrthogonallyComplemented) :
+    CStarModule.IsCountablyGenerated Aᵐᵒᵖ F :=
+  (standardModule.isCountablyGenerated_iff.mpr hA).of_isOrthogonallyComplemented hF
 
 end TauCeti

@@ -59,6 +59,7 @@ noncomputable def desc (T : ∀ i, AdjointableMap A (E i) F) : AdjointableMap A 
   ∑' i, (T i).comp (single A E i).adjoint
 
 /-- Adjointable maps out of the Hilbert direct sum that agree on every summand are equal. -/
+@[ext]
 theorem adjointableMap_ext {S S' : AdjointableMap A (hilbertSum A E) F}
     (h : ∀ i, S.comp (single A E i) = S'.comp (single A E i)) : S = S' :=
   AdjointableMap.ext fun x ↦ ((hasSum_single x).map S S.continuous).unique <| by
