@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
-import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Data.Int.Interval
-import Mathlib.Order.SuccPred.Int
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
@@ -332,31 +331,30 @@ finite-dimensional module it is the sum of the dimensions of the eigenspaces of 
 theorem finrank_weightFiltration_eq_finsum (h : L) (i : ℤ) :
     finrank K (weightFiltration K h M i) =
       ∑ᶠ j ∈ Set.Iic i, finrank K ((toEnd K L M h).eigenspace (j : K)) := by
+  classical
   obtain ⟨N, hN⟩ := exists_weightFiltration_eq_bot (K := K) (M := M) h
-  have hE (j : ℤ) (hj : j ≤ N) : finrank K ((toEnd K L M h).eigenspace (j : K)) = 0 := by
-    rw [Submodule.finrank_eq_zero, ← le_bot_iff, ← hN j hj]
+  have hE (j : ℤ) (hj : j ≤ N) : (toEnd K L M h).eigenspace (j : K) = ⊥ := by
+    apply le_bot_iff.mp
+    rw [← hN j hj]
     exact eigenspace_le_weightFiltration le_rfl
-  -- Below `N` everything vanishes; from `N` on, the steps grow by one eigenspace at a time.
-  have hsum (n : ℕ) : finrank K (weightFiltration K h M (N + n)) =
-      ∑ j ∈ Finset.Ioc N (N + n), finrank K ((toEnd K L M h).eigenspace (j : K)) := by
-    induction n with
-    | zero => simp [hN N le_rfl]
-    | succ n ih =>
-      rw [Nat.cast_succ, ← add_assoc,
-        ← finrank_weightFiltration_sub_one_add_finrank_eigenspace h (N + n + 1),
-        add_sub_cancel_right, ih, ← Finset.insert_Ioc_right_eq_Ioc_add_one (by omega),
-        Finset.sum_insert (by simp), add_comm]
-  rcases le_total i N with hi | hi
-  · rw [hN i hi, finrank_bot, finsum_mem_eq_zero_of_forall_eq_zero fun j hj ↦ hE j
-      ((Set.mem_Iic.mp hj).trans hi)]
-  · obtain ⟨n, rfl⟩ := Int.exists_add_of_le hi
-    rw [hsum n, finsum_mem_eq_sum_of_subset]
-    · intro j ⟨hj, hne⟩
-      simp only [Finset.coe_Ioc, Set.mem_Ioc]
-      exact ⟨not_le.mp fun hjN ↦ hne (hE j hjN), hj⟩
-    · intro j hj
-      simp only [Finset.coe_Ioc, Set.mem_Ioc] at hj
-      exact Set.mem_Iic.mpr hj.2
+  have hspace : weightFiltration K h M i =
+      ⨆ j ∈ Finset.Ioc N i, (toEnd K L M h).eigenspace (j : K) := by
+    refine le_antisymm (weightFiltration_le_iff.2 fun j hj ↦ ?_)
+      (iSup₂_le fun j hj ↦ eigenspace_le_weightFiltration (Finset.mem_Ioc.mp hj).2)
+    by_cases hjN : j ≤ N
+    · simp [hE j hjN]
+    · exact le_iSup₂_of_le j (Finset.mem_Ioc.mpr ⟨lt_of_not_ge hjN, hj⟩) le_rfl
+  have hind : iSupIndep (fun j : ℤ ↦ (toEnd K L M h).eigenspace (j : K)) :=
+    (toEnd K L M h).eigenspaces_iSupIndep.comp Int.cast_injective
+  rw [hspace, finrank_biSup_eq_sum_finrank_of_iSupIndep hind,
+    finsum_mem_eq_sum_of_subset]
+  · intro j ⟨hj, hne⟩
+    refine Finset.mem_Ioc.mpr ⟨lt_of_not_ge fun hjN ↦ ?_, hj⟩
+    have hzero : finrank K ((toEnd K L M h).eigenspace (j : K)) = 0 := by
+      rw [hE j hjN, finrank_bot]
+    exact hne hzero
+  · intro j hj
+    exact (Finset.mem_Ioc.mp hj).2
 
 variable {L' M' : Type*} [LieRing L'] [LieAlgebra K L'] [AddCommGroup M'] [Module K M']
   [LieRingModule L' M'] [LieModule K L' M'] [FiniteDimensional K M']
