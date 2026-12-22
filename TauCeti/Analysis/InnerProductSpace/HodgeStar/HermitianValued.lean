@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Dual
+public import TauCeti.Analysis.InnerProductSpace.Dual
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Complex
 
 /-!
@@ -25,13 +25,15 @@ space and on its wedge characterization `Orientation.pairedWedge_valuedFormHodge
 * The coefficients are moved between `W` and `W*` by the conjugate-linear Riesz map
   `♭ w = ⟪w, ·⟫`, read as a continuous real-linear map (`TauCeti.toDualRealL`), with inverse
   `TauCeti.toDualSymmRealL` when `W` is complete, and they are paired by the evaluation pairing
-  `(s, φ) ↦ φ s` of `W` and `W*`, in this order (`TauCeti.dualEvalL`).
+  `(s, φ) ↦ φ s` of `W` and `W*`, in this order (`TauCeti.dualEvalL`). These maps are defined in
+  `TauCeti.Analysis.InnerProductSpace.Dual`.
 * The **conjugate Hodge star** `barStar_E β = ♭ ∘ ⋆β = ⋆(♭ ∘ β)` of a `W`-valued `k`-form is the
   `W*`-valued `l`-form obtained by applying `♭` to the coefficients of `⋆β`
   (`Orientation.dualBarHodgeStar`, `Orientation.dualBarHodgeStar_eq_valuedFormHodgeStar`). It is
   conjugate-linear and injective in `β`. When `W` is complete, `β` is recovered from
   `barStar_E β` up to sign: transporting back along `♭` and applying `⋆` again gives
-  `(-1) ^ (k l) β` (`Orientation.valuedFormHodgeStar_dualBarHodgeStar`).
+  `(-1) ^ (k l) β`
+  (`Orientation.valuedFormHodgeStar_toDualSymmRealL_compContinuousAlternatingMap_dualBarHodgeStar`).
 * The **Hermitian pairing identity**: with the evaluation pairing,
   `α ∧_ev barStar_E β = h(β, α) vol` (`Orientation.pairedWedge_dualBarHodgeStar_apply`). In
   particular `α ∧_ev barStar_E α` is the real nonnegative multiple `|α|² vol` of the volume form
@@ -48,8 +50,6 @@ Serre duality.
 
 * `TauCeti.hermitianValuedFormInner`: the Hermitian product of forms with values in a complex
   inner product space.
-* `TauCeti.toDualRealL`, `TauCeti.toDualSymmRealL`, `TauCeti.dualEvalL`: the Riesz map, its
-  inverse and the evaluation pairing, as continuous real-(bi)linear maps of the coefficients.
 * `Orientation.dualBarHodgeStar`: the conjugate Hodge star `β ↦ ♭ ∘ ⋆β` from `W`-valued forms to
   `W*`-valued forms.
 
@@ -61,7 +61,8 @@ Serre duality.
 * `TauCeti.hermitianValuedFormInner_eq_complexAlternatingFormInner`: for `W = ℂ` it is the
   Hermitian Gram product of complex-valued forms.
 * `Orientation.pairedWedge_dualBarHodgeStar_apply`: `α ∧_ev barStar_E β = h(β, α) vol`.
-* `Orientation.valuedFormHodgeStar_dualBarHodgeStar`: `⋆(♭⁻¹ ∘ barStar_E β) = (-1) ^ (k l) β`.
+* `Orientation.valuedFormHodgeStar_toDualSymmRealL_compContinuousAlternatingMap_dualBarHodgeStar`:
+  `⋆(♭⁻¹ ∘ barStar_E β) = (-1) ^ (k l) β`.
 
 ## References
 
@@ -153,6 +154,7 @@ theorem hermitianValuedFormInner_self_eq_sum {ι : Type*} [Fintype ι]
   simp [hermitianValuedFormInner_eq_sum c, inner_self_eq_norm_sq_to_K]
 
 /-- The Hermitian product is definite: `h(α, α) = 0` only for `α = 0`. -/
+@[simp]
 theorem hermitianValuedFormInner_self_eq_zero {α : V [⋀^Fin k]→L[ℝ] W} :
     hermitianValuedFormInner V W k α α = 0 ↔ α = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
@@ -191,53 +193,6 @@ theorem hermitianValuedFormInner_eq_complexAlternatingFormInner (α β : V [⋀^
       rw [hform, hform, real_inner_comm (c i) y]
       simp only [RCLike.inner_apply, map_mul, Complex.conj_ofReal, Complex.ofReal_mul]
       ring
-
-end TauCeti
-
-/-! ### The Riesz map and the evaluation pairing of the coefficients -/
-
-namespace TauCeti
-
-variable (W : Type*) [NormedAddCommGroup W] [InnerProductSpace ℂ W]
-
-/-- The conjugate-linear **Riesz map** `♭ w = ⟪w, ·⟫` of a complex inner product space `W` into its
-dual `W*`, as a continuous real-linear map; it is `InnerProductSpace.toDualMap`. -/
-def toDualRealL : W →L[ℝ] StrongDual ℂ W :=
-  (InnerProductSpace.toDualMap ℂ W : W →+ StrongDual ℂ W).toRealLinearMap
-    (InnerProductSpace.toDualMap ℂ W).continuous
-
-/-- The **evaluation pairing** `(s, φ) ↦ φ s` of a complex normed space `W` with its dual `W*`, in
-this order, as a continuous real-bilinear map. -/
-def dualEvalL : W →L[ℝ] StrongDual ℂ W →L[ℝ] ℂ :=
-  (ContinuousLinearMap.restrictScalarsL ℂ W ℂ ℝ ℝ).flip
-
-/-- The inverse `♭⁻¹ : W* → W` of the Riesz map of a complete complex inner product space, as a
-continuous real-linear map; it is the inverse of `InnerProductSpace.toDual`. -/
-def toDualSymmRealL [CompleteSpace W] : StrongDual ℂ W →L[ℝ] W :=
-  ((InnerProductSpace.toDual ℂ W).symm : StrongDual ℂ W →+ W).toRealLinearMap
-    (InnerProductSpace.toDual ℂ W).symm.continuous
-
-variable {W}
-
-/-- The Riesz map evaluates as `♭ w x = ⟪w, x⟫`. -/
-@[simp]
-theorem toDualRealL_apply_apply (w x : W) : toDualRealL W w x = ⟪w, x⟫_ℂ := by
-  simp [toDualRealL]
-
-/-- The evaluation pairing evaluates as `ev(s, φ) = φ s`. -/
-@[simp]
-theorem dualEvalL_apply_apply (s : W) (φ : StrongDual ℂ W) : dualEvalL W s φ = φ s := by
-  simp [dualEvalL]
-
-/-- `♭⁻¹` is a left inverse of `♭`. -/
-@[simp]
-theorem toDualSymmRealL_toDualRealL [CompleteSpace W] (w : W) :
-    toDualSymmRealL W (toDualRealL W w) = w :=
-  (InnerProductSpace.toDual ℂ W).symm_apply_apply w
-
-/-- The Riesz map `♭` is injective. -/
-theorem toDualRealL_injective : Function.Injective (toDualRealL W) :=
-  (InnerProductSpace.toDualMap ℂ W).injective
 
 end TauCeti
 
@@ -308,8 +263,9 @@ theorem pairedWedge_dualBarHodgeStar_self_apply (hkl : k + l = finrank ℝ V) {�
 /-- **`β` is recovered from its conjugate Hodge star up to sign**: for complete `W`, transporting
 `barStar_E β` back along the inverse `♭⁻¹ : W* → W` of the Riesz identification
 (`TauCeti.toDualSymmRealL`) and applying the Hodge star gives `(-1) ^ (k l) β`. -/
-theorem valuedFormHodgeStar_dualBarHodgeStar [CompleteSpace W] (hkl : k + l = finrank ℝ V)
-    (hlk : l + k = finrank ℝ V) (β : V [⋀^Fin k]→L[ℝ] W) :
+theorem valuedFormHodgeStar_toDualSymmRealL_compContinuousAlternatingMap_dualBarHodgeStar
+    [CompleteSpace W] (hkl : k + l = finrank ℝ V) (hlk : l + k = finrank ℝ V)
+    (β : V [⋀^Fin k]→L[ℝ] W) :
     o.valuedFormHodgeStar hlk
         ((toDualSymmRealL W).compContinuousAlternatingMap (o.dualBarHodgeStar hkl β)) =
       (-1 : ℝ) ^ (k * l) • β := by

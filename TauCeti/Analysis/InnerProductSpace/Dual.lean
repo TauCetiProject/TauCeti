@@ -87,6 +87,11 @@ No inner product instance on the algebraic dual is installed.
   positive semidefinite.
 * `InnerProductSpace.dualMetric_self_eq_zero_iff`: a functional has zero square norm iff it is zero.
 * `LinearMap.dualMetric_dualMap_left`: transposition and Hermitian adjunction commute.
+* `TauCeti.toDualRealL`, `TauCeti.toDualSymmRealL`: for a complex inner product space `W`, the
+  conjugate-linear Riesz map `♭ w = ⟪w, ·⟫` and, for complete `W`, its inverse, as continuous
+  real-linear maps between `W` and `StrongDual ℂ W`.
+* `TauCeti.dualEvalL`: the evaluation pairing `(s, φ) ↦ φ s` of a complex normed space with its
+  dual, as a continuous real-bilinear map.
 * `LinearIndependent.innerSL`: the functionals `⟪vᵢ, ·⟫` of a linearly independent family are
   linearly independent.
 -/
@@ -414,6 +419,91 @@ theorem re_inner_reRiesz (e : W ≃L[ℂ] W') (f : W →L[ℝ] ℝ) (w : W') :
 end ReRiesz
 
 end InnerProductSpace
+
+/-! ### The Riesz map and the evaluation pairing as real-linear maps -/
+
+namespace TauCeti
+
+open scoped InnerProductSpace
+
+section EvalPairing
+
+variable (W : Type*) [NormedAddCommGroup W] [NormedSpace ℂ W]
+
+/-- The **evaluation pairing** `(s, φ) ↦ φ s` of a complex normed space `W` with its dual `W*`, in
+this order, as a continuous real-bilinear map. -/
+noncomputable def dualEvalL : W →L[ℝ] StrongDual ℂ W →L[ℝ] ℂ :=
+  (ContinuousLinearMap.restrictScalarsL ℂ W ℂ ℝ ℝ).flip
+
+variable {W}
+
+/-- The evaluation pairing evaluates as `ev(s, φ) = φ s`. -/
+@[simp]
+theorem dualEvalL_apply_apply (s : W) (φ : StrongDual ℂ W) : dualEvalL W s φ = φ s := by
+  simp [dualEvalL]
+
+end EvalPairing
+
+section Riesz
+
+variable (W : Type*) [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+
+/-- The conjugate-linear **Riesz map** `♭ w = ⟪w, ·⟫` of a complex inner product space `W` into its
+dual `W*`, as a continuous real-linear map; it is `InnerProductSpace.toDualMap`. -/
+noncomputable def toDualRealL : W →L[ℝ] StrongDual ℂ W :=
+  (InnerProductSpace.toDualMap ℂ W : W →+ StrongDual ℂ W).toRealLinearMap
+    (InnerProductSpace.toDualMap ℂ W).continuous
+
+/-- The inverse `♭⁻¹ : W* → W` of the Riesz map of a complete complex inner product space, as a
+continuous real-linear map; it is the inverse of `InnerProductSpace.toDual`. -/
+noncomputable def toDualSymmRealL [CompleteSpace W] : StrongDual ℂ W →L[ℝ] W :=
+  ((InnerProductSpace.toDual ℂ W).symm : StrongDual ℂ W →+ W).toRealLinearMap
+    (InnerProductSpace.toDual ℂ W).symm.continuous
+
+variable {W}
+
+/-- The Riesz map `♭` is `InnerProductSpace.toDualMap`. -/
+theorem toDualRealL_apply (w : W) : toDualRealL W w = InnerProductSpace.toDualMap ℂ W w :=
+  (rfl)
+
+/-- The inverse Riesz map `♭⁻¹` is the inverse of `InnerProductSpace.toDual`. -/
+theorem toDualSymmRealL_apply [CompleteSpace W] (φ : StrongDual ℂ W) :
+    toDualSymmRealL W φ = (InnerProductSpace.toDual ℂ W).symm φ :=
+  (rfl)
+
+/-- The Riesz map evaluates as `♭ w x = ⟪w, x⟫`. -/
+@[simp]
+theorem toDualRealL_apply_apply (w x : W) : toDualRealL W w x = ⟪w, x⟫_ℂ := by
+  rw [toDualRealL_apply, InnerProductSpace.toDualMap_apply_apply]
+
+/-- `♭⁻¹ φ` represents `φ`: `⟪♭⁻¹ φ, x⟫ = φ x`. -/
+@[simp]
+theorem inner_toDualSymmRealL_left [CompleteSpace W] (φ : StrongDual ℂ W) (x : W) :
+    ⟪toDualSymmRealL W φ, x⟫_ℂ = φ x := by
+  rw [toDualSymmRealL_apply, InnerProductSpace.toDual_symm_apply]
+
+/-- `♭⁻¹` is a left inverse of `♭`. -/
+@[simp]
+theorem toDualSymmRealL_toDualRealL [CompleteSpace W] (w : W) :
+    toDualSymmRealL W (toDualRealL W w) = w := by
+  rw [toDualSymmRealL_apply, toDualRealL_apply,
+    ← InnerProductSpace.toDual_apply_eq_toDualMap_apply, LinearIsometryEquiv.symm_apply_apply]
+
+/-- `♭⁻¹` is a right inverse of `♭`. -/
+@[simp]
+theorem toDualRealL_toDualSymmRealL [CompleteSpace W] (φ : StrongDual ℂ W) :
+    toDualRealL W (toDualSymmRealL W φ) = φ := by
+  ext x
+  rw [toDualRealL_apply_apply, inner_toDualSymmRealL_left]
+
+/-- The Riesz map `♭` is injective. -/
+theorem toDualRealL_injective : Function.Injective (toDualRealL W) := fun w w' h ↦
+  (InnerProductSpace.toDualMap ℂ W).injective <| by
+    rwa [toDualRealL_apply, toDualRealL_apply] at h
+
+end Riesz
+
+end TauCeti
 
 /-- The inner-product functionals `⟪vᵢ, ·⟫` of a linearly independent family `vᵢ` are linearly
 independent, since `v ↦ ⟪v, ·⟫` is injective and conjugate-linear. -/
