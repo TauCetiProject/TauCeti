@@ -143,6 +143,11 @@ section Product
 variable {R I : Type*} [CommRing R] {S : I → Type*} [∀ i, CommRing (S i)]
 variable {n k : Type*} [Fintype n] [DecidableEq n]
 
+/-- The composite of `e` with evaluation at `i` reads off the coordinate `i` of `e x`. -/
+private theorem comp_evalRingHom_apply (e : R ≃+* Π i, S i) (i : I) (x : R) :
+    (Pi.evalRingHom S i).comp e.toRingHom x = e x i := by
+  simp
+
 /-- The block-triangular decomposition over pre-valuation rings also holds over any ring
 presented as a product of such rings. -/
 theorem exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi [∀ i, PreValuationRing (S i)]
@@ -158,20 +163,27 @@ theorem exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi [∀ i, PreValua
     (y.map (f i)).exists_eq_submatrix_mul_blockTriangular_of_preValuationRing ι wt
   let E := GeneralLinearGroup.piEquivOfRingEquiv (n := n) e
   let B := (Matrix.piEquivOfEquiv e.toEquiv).symm D
-  have hE (g : ∀ i, GL n (S i)) (i : I) : (E.symm g).val.map (f i) = (g i).val :=
-    Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e g i
-  have hB (i : I) : B.map (f i) = D i := map_piEquivOfEquiv_symm e.toEquiv D i
+  -- `f i` is evaluation of `e` at `i`, the form of the assembly lemmas
+  have hf (i : I) : ⇑(f i) = fun x ↦ e x i := funext (comp_evalRingHom_apply e i)
+  have hE (g : ∀ i, GL n (S i)) (i : I) : (E.symm g).val.map (f i) = (g i).val := by
+    simpa only [hf, Function.comp_def, Pi.evalRingHom_apply] using
+      Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e g i
+  have hB (i : I) : B.map (f i) = D i := by
+    rw [hf]
+    exact map_piEquivOfEquiv_symm e.toEquiv D i
+  have hinj : Function.Injective fun x i ↦ f i x := by
+    simpa only [hf] using e.injective
   refine ⟨E.symm U, B, ?_, ?_, ?_⟩
   · intro j l hjl
-    apply e.injective
-    rw [map_zero]
-    funext i
-    exact (congrFun₂ (hB i) j l).trans (htri i hjl)
-  · refine ext_of_map_injective_family (fun i ↦ f i) (fun _ _ h ↦ e.injective h) fun i ↦ ?_
+    refine hinj (funext fun i ↦ ?_)
+    beta_reduce
+    rw [map_zero, ← Matrix.map_apply (M := B) (f := f i), hB i]
+    exact htri i hjl
+  · refine ext_of_map_injective_family (fun i ↦ f i) hinj fun i ↦ ?_
     suffices h : y.map (f i) = ((E.symm U).val.submatrix id ι * B).map (f i) from h
     rw [Matrix.map_mul, ← submatrix_map, hE U i, hB i]
     exact hmul i
-  · refine ext_of_map_injective_family (fun i ↦ f i) (fun _ _ h ↦ e.injective h) fun i ↦ ?_
+  · refine ext_of_map_injective_family (fun i ↦ f i) hinj fun i ↦ ?_
     suffices h : ((E.symm U)⁻¹.val.submatrix ι id * y).map (f i) = B.map (f i) from h
     rw [← map_inv, Matrix.map_mul, ← submatrix_map, hE U⁻¹ i, hB i]
     exact hinv i
@@ -186,15 +198,19 @@ theorem exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi [∀ i, PreValuati
   choose V hV using fun i : I ↦
     (M.map (f i)).exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing ι
   let W := (GeneralLinearGroup.piEquivOfRingEquiv e).symm V
-  refine ⟨W, fun a j hj ↦ ?_⟩
-  apply e.injective
-  rw [map_zero]
-  funext i
-  have hW : W.val.map (f i) = (V i).val :=
-    Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e V i
+  -- `f i` is evaluation of `e` at `i`, the form of the assembly lemma
+  have hf (i : I) : ⇑(f i) = fun x ↦ e x i := funext (comp_evalRingHom_apply e i)
+  have hinj : Function.Injective fun x i ↦ f i x := by
+    simpa only [hf] using e.injective
+  refine ⟨W, fun a j hj ↦ hinj (funext fun i ↦ ?_)⟩
+  have hW : W.val.map (f i) = (V i).val := by
+    simpa only [hf, Function.comp_def, Pi.evalRingHom_apply] using
+      Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e V i
   have h : (M * W.val).map (f i) = M.map (f i) * (V i).val := by
     rw [Matrix.map_mul, hW]
-  exact (congrFun₂ h a j).trans (hV i a j hj)
+  beta_reduce
+  rw [map_zero, ← Matrix.map_apply (M := M * W.val) (f := f i), h]
+  exact hV i a j hj
 
 end Product
 

@@ -64,8 +64,7 @@ noncomputable def detScalarMulEquivCommonDeterminant :
     (det.comp (MonoidHom.fst (GL n A) Kˣ)).eqLocus
       ((Units.map (algebraMap K A)).comp (MonoidHom.snd (GL n A) Kˣ)) ≃*
       commonDeterminantSubgroup ι (R := K) (n := n) :=
-  let split : GL n A ≃* (ι → GL n K) :=
-    (mapEquiv n e.toRingEquiv).trans (piEquiv (fun _ : ι ↦ K))
+  let split : GL n A ≃* (ι → GL n K) := piEquivOfRingEquiv e.toRingEquiv
   let P : Subgroup (GL n A × Kˣ) :=
     (det.comp (MonoidHom.fst _ _)).eqLocus
       ((Units.map (algebraMap K A)).comp (MonoidHom.snd _ _))
@@ -96,7 +95,7 @@ noncomputable def detScalarMulEquivCommonDeterminant :
       ((Units.map (algebraMap K A)).comp (MonoidHom.snd (GL n A) Kˣ))) (i : ι) :
     (detScalarMulEquivCommonDeterminant (n := n) e x).val i =
       map ((Pi.evalRingHom (fun _ : ι ↦ K) i).comp e.toRingHom) x.val.1 :=
-  piEquiv_mapEquiv_apply_eq_map _ _ _ _
+  piEquivOfRingEquiv_apply _ _ _
 
 /-- The determinant of every image factor recovers the scalar coordinate. -/
 @[simp↓]
@@ -114,9 +113,9 @@ inverse coefficient isomorphism. -/
       map e.symm.toRingHom ((piEquiv (fun _ : ι ↦ K)).symm y.val) := by
   calc
     -- Reduce only the inverse function of our construction and project its first coordinate.
-    _ = ((mapEquiv n e.toRingEquiv).trans (piEquiv (fun _ : ι ↦ K))).symm y.val := rfl
+    _ = (piEquivOfRingEquiv (n := n) e.toRingEquiv).symm y.val := rfl
     _ = _ := by
-      rw [MulEquiv.symm_trans_apply, symm_mapEquiv]
+      rw [piEquivOfRingEquiv, MulEquiv.symm_trans_apply, symm_mapEquiv]
       ext j k
       simp
 

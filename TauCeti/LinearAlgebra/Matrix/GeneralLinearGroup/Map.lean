@@ -151,7 +151,7 @@ theorem det_piEquiv_mapEquiv {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A
 
 /-- A ring equivalence to a product identifies an invertible matrix with its family of invertible
 components. -/
-def piEquivOfRingEquiv {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
+@[expose] def piEquivOfRingEquiv {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
     (e : R ≃+* Π i, A i) : GL n R ≃* Π i, GL n (A i) :=
   (mapEquiv n e).trans (piEquiv A)
 

@@ -46,8 +46,8 @@ The statements and construction follow [ShortProof](https://github.com/lsernau/g
 `lsernau/grh-lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207`, file
 `grh/src/New/OneLift/ComparisonOperator/GluedLattices.lean`. They are adapted here to the
 algebraic residue-ring shadow of a divided lattice.
-The normal forms use `Matrix.exists_eq_submatrix_mul_blockTriangular_of_preValuationRing`
-and `Matrix.exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing`.
+The normal forms use `Matrix.exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi`
+and `Matrix.exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi`.
 -/
 
 public noncomputable section
@@ -543,7 +543,8 @@ private theorem exists_row_equivalence [Finite r] : ∃ epsilon' : N ⊕ m ≃ n
     (V.epsilon ∘ Sum.inr ∘ V.z) V.incl
     (V.epsilon.injective.comp (Sum.inr_injective.comp V.z.injective))
     (V.epsilon.injective.comp (Sum.inl_injective.comp V.fixed.injective))
-  exact ⟨V.epsilon.trans sigma, h_sigma⟩
+  exact ⟨V.epsilon.trans sigma, fun i ↦ by
+    simpa only [Equiv.trans_apply, Function.comp_apply] using h_sigma i⟩
 
 omit [Fintype m] [DecidableEq a] in
 /-- Existence of a glued reduced inverse from the two explicit normal-form principles. -/
@@ -582,22 +583,6 @@ private theorem stackNormalForm_of_submatrix {varpi : R} {s : Matrix a N R}
   exact h.symm
 
 omit [Fintype m] [Fintype a] [DecidableEq a] in
-/-- Over a pre-valuation ring, every `s` admits a glued divided lattice for a parameter
-satisfying `IsSquareZeroAnnihilatorParameter`. -/
-theorem exists_isGlued {varpi : R} [PreValuationRing R]
-    (hvarpi : IsSquareZeroAnnihilatorParameter varpi) (s : Matrix a N R) :
-    ∃ L : DividedLattice R n varpi, V.IsGlued varpi s L := by
-  have : Finite a := Finite.of_injective V.divided V.divided.injective
-  let _ := Fintype.ofFinite a
-  let _ := Classical.decEq a
-  obtain ⟨U, D, -, hUD, hD⟩ :=
-    (stack varpi s).exists_eq_submatrix_mul_blockTriangular_of_preValuationRing
-      Function.Embedding.inr (fun _ ↦ ())
-  obtain ⟨F⟩ := stackNormalForm_of_submatrix U D hUD hD
-  obtain ⟨K, hK⟩ := s.exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing V.divided
-  exact V.exists_isGlued_of_normalForm hvarpi s F ⟨K, hK⟩
-
-omit [Fintype m] [Fintype a] [DecidableEq a] in
 /-- A matrix over a product of pre-valuation rings admits a glued divided lattice for a
 square-zero parameter whose annihilator has square zero. -/
 theorem exists_isGlued_of_ringEquiv_pi {I : Type*} {S : I → Type*}
@@ -613,6 +598,14 @@ theorem exists_isGlued_of_ringEquiv_pi {I : Type*} {S : I → Type*}
   obtain ⟨F⟩ := stackNormalForm_of_submatrix U D hUD hD
   obtain ⟨K, hK⟩ := Matrix.exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi e s V.divided
   exact V.exists_isGlued_of_normalForm hvarpi s F ⟨K, hK⟩
+
+omit [Fintype m] [Fintype a] [DecidableEq a] in
+/-- Over a pre-valuation ring, every `s` admits a glued divided lattice for a parameter
+satisfying `IsSquareZeroAnnihilatorParameter`. -/
+theorem exists_isGlued {varpi : R} [PreValuationRing R]
+    (hvarpi : IsSquareZeroAnnihilatorParameter varpi) (s : Matrix a N R) :
+    ∃ L : DividedLattice R n varpi, V.IsGlued varpi s L :=
+  V.exists_isGlued_of_ringEquiv_pi (RingEquiv.piUnique fun _ : Unit ↦ R).symm hvarpi s
 
 omit [Fintype m] [Fintype a] [DecidableEq a] in
 /-- A glued indicator is the finite sum of its block-normalised indicators. -/

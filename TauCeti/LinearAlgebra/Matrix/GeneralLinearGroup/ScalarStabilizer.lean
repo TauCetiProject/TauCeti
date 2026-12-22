@@ -42,11 +42,7 @@ theorem mul_scalarStabilizer_eq_smul_iff {n : Type*} [Fintype n] [DecidableEq n]
       congrArg (B * ·) hY
   constructor
   · intro h
-    have h_cancel (X : Matrix m n R) :
-        X * ((Y : GL n R) : Matrix n n R) * ((Y : GL n R)⁻¹).val = X := by
-      simp [Matrix.mul_assoc, ← Units.val_mul]
-    rw [← h_fix] at h
-    simpa only [h_cancel] using congrArg (fun X ↦ X * ((Y : GL n R)⁻¹).val) h
+    exact Matrix.mul_left_injective_of_inv _ _ (Units.mul_inv (Y : GL n R)) (h.trans h_fix.symm)
   · rintro rfl
     exact h_fix
 
