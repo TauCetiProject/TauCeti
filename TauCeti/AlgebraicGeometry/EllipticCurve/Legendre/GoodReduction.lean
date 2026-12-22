@@ -61,9 +61,9 @@ that unit parameters make the Legendre equation itself minimal with good reducti
 * `TauCeti.hasGoodReduction_baseChange_padic_legendre`,
   `TauCeti.exists_reduction_baseChange_padic_legendre_eq` and
   `TauCeti.hasGoodReductionAt_legendre_iff`: at an odd prime, a rational Legendre equation with
-  unit parameters is minimal with good reduction, its reduction is a Legendre equation with
-  parameter other than `0` and `1`, and the Legendre curve has good reduction exactly when its
-  parameters are units.
+  unit parameters is minimal with good reduction, its reduction is the Legendre equation whose
+  parameter is the residue of `l`, neither `0` nor `1`, and the Legendre curve has good reduction
+  exactly when its parameters are units.
 
 ## References
 
@@ -192,10 +192,7 @@ end Valuation
 /-- **The Legendre parameters are units at a prime of good reduction** (Bennett–Siksek,
 Lemma 6.2(i)). Let `E` be a rational curve carried by a change of variables `C` to the scaled
 Legendre equation `y² = x (x - d) (x - d l)`. If `E` has good reduction at an odd prime `p`, then
-`v_p(l) = 0` and `v_p(1 - l) = 0`.
-
-The minimal equation of `E` over `ℚ_p` has integral `j`-invariant, and `j(E)` is the
-`j`-invariant of the Legendre equation with parameter `l`, whatever `d` is. -/
+`v_p(l) = 0` and `v_p(1 - l) = 0`. The conclusion does not depend on the scale `d`. -/
 theorem legendre_units_of_good_reduction {E : WeierstrassCurve ℚ} {p : Nat.Primes}
     (hp : (p : ℕ) ≠ 2) {C : VariableChange ℚ} {d l : ℚ} (hC : C • E = scaledLegendre d l)
     (hgood : E.HasGoodReductionAt p) :
@@ -244,29 +241,29 @@ variable {p : Nat.Primes} {l : ℚ}
 is the image of a unit `m` of `ℤ_[p]` with `1 - m` a unit too. -/
 private theorem exists_isUnit_legendre [(legendre l).IsElliptic] (ha : padicValRat p l = 0)
     (hb : padicValRat p (1 - l) = 0) :
-    ∃ m : ℤ_[p], IsUnit m ∧ IsUnit (1 - m) ∧
+    ∃ m : ℤ_[p], (m : ℚ_[p]) = l ∧ IsUnit m ∧ IsUnit (1 - m) ∧
       (legendre l).baseChange ℚ_[p] = (legendre m).baseChange ℚ_[p] := by
   obtain ⟨hl₀, hl₁⟩ := ne_zero_and_one_sub_ne_zero (l := l)
   -- a nonzero rational number of valuation zero has norm `1`, so it is a unit of `ℤ_[p]`
   have hn₀ : ‖(l : ℚ_[p])‖ = 1 := Padic.norm_ratCast_eq_one_iff.mpr ⟨hl₀, ha⟩
   have hn₁ : ‖((1 - l : ℚ) : ℚ_[p])‖ = 1 := Padic.norm_ratCast_eq_one_iff.mpr ⟨hl₁, hb⟩
-  set m : ℤ_[p] := ⟨l, hn₀.le⟩
-  have hm : (m : ℚ_[p]) = l := Subtype.coe_mk _ _
+  set m : ℤ_[p] := ↑(PadicInt.mkUnits hn₀)
+  have hm : (m : ℚ_[p]) = l := PadicInt.mkUnits_eq hn₀
   have hm₁ : IsUnit (1 - m) := by
-    rw [PadicInt.isUnit_iff, PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_one, hm, ← hn₁,
-      Rat.cast_sub, Rat.cast_one]
-  refine ⟨m, PadicInt.isUnit_iff.mpr hn₀, hm₁, ?_⟩
-  rw [WeierstrassCurve.baseChange, WeierstrassCurve.baseChange, map_legendre, map_legendre,
-    PadicInt.algebraMap_apply, hm, eq_ratCast]
+    rw [PadicInt.isUnit_iff, PadicInt.norm_def]
+    push_cast [hm] at hn₁ ⊢
+    exact hn₁
+  refine ⟨m, hm, (PadicInt.mkUnits hn₀).isUnit, hm₁, ?_⟩
+  simp only [WeierstrassCurve.baseChange, map_legendre, PadicInt.algebraMap_apply, hm, eq_ratCast]
 
 /-- **A Legendre equation with unit parameters has good reduction**: if `v_p(l) = 0` and
 `v_p(1 - l) = 0`, the equation `y² = x (x - 1) (x - l)` over `ℚ_p` is integral with unit
-discriminant `16 l² (1 - l)²`, so it is minimal with good reduction. The prime `p` is then odd,
-since the residues of `l` and `1 - l` cannot both be nonzero in `𝔽₂`. -/
+discriminant `16 l² (1 - l)²`, so it is minimal with good reduction. No hypothesis `p ≠ 2` is
+needed: at `p = 2` no `l` has `v_2(l) = v_2(1 - l) = 0`. -/
 theorem hasGoodReduction_baseChange_padic_legendre [(legendre l).IsElliptic]
     (ha : padicValRat p l = 0) (hb : padicValRat p (1 - l) = 0) :
     ((legendre l).baseChange ℚ_[p]).HasGoodReduction ℤ_[p] := by
-  obtain ⟨m, hm, hm₁, he⟩ := exists_isUnit_legendre ha hb
+  obtain ⟨m, -, hm, hm₁, he⟩ := exists_isUnit_legendre ha hb
   have h2 : IsUnit (2 : ℤ_[p]) := by
     refine PadicInt.isUnit_two fun hp ↦ ?_
     -- modulo `p = 2`, the residues of `m` and `1 - m` cannot both be units
@@ -276,25 +273,26 @@ theorem hasGoodReduction_baseChange_padic_legendre [(legendre l).IsElliptic]
   rw [he, hasGoodReduction_baseChange_legendre_iff]
   exact (h2.mul hm).mul (by simpa using hm₁.neg)
 
-/-- **The reduction of a Legendre equation with unit parameters** at a prime `p` is a Legendre
-equation over the residue field with parameter other than `0` and `1`. -/
+/-- **The reduction of a Legendre equation with unit parameters** at a prime `p` is the Legendre
+equation over the residue field whose parameter is the residue of `l`: `l` is the image of some
+`m ∈ ℤ_[p]` with `m` and `1 - m` units, and the reduction has the residue of `m` as parameter,
+which is therefore neither `0` nor `1`. -/
 theorem exists_reduction_baseChange_padic_legendre_eq [(legendre l).IsElliptic]
     (ha : padicValRat p l = 0) (hb : padicValRat p (1 - l) = 0)
     [IsMinimal ℤ_[p] ((legendre l).baseChange ℚ_[p])] :
-    ∃ m : IsLocalRing.ResidueField ℤ_[p], m ≠ 0 ∧ m ≠ 1 ∧
-      ((legendre l).baseChange ℚ_[p]).reduction ℤ_[p] = legendre m := by
-  obtain ⟨m, hm, hm₁, he⟩ := exists_isUnit_legendre ha hb
+    ∃ m : ℤ_[p], (m : ℚ_[p]) = l ∧ IsUnit m ∧ IsUnit (1 - m) ∧
+      ((legendre l).baseChange ℚ_[p]).reduction ℤ_[p] =
+        legendre (IsLocalRing.residue ℤ_[p] m) := by
+  obtain ⟨m, hml, hm, hm₁, he⟩ := exists_isUnit_legendre ha hb
   have : IsMinimal ℤ_[p] ((legendre m).baseChange ℚ_[p]) := he ▸ ‹_›
-  refine ⟨IsLocalRing.residue ℤ_[p] m, (hm.map _).ne_zero, fun h ↦ ?_, ?_⟩
-  · refine (hm₁.map (IsLocalRing.residue ℤ_[p])).ne_zero ?_
-    rw [map_sub, map_one, h, sub_self]
-  · -- the reduction depends on the equation only, so transport along `he`
-    have key (W : WeierstrassCurve ℚ_[p]) [IsMinimal ℤ_[p] W]
-        (hW : W = (legendre m).baseChange ℚ_[p]) :
-        W.reduction ℤ_[p] = legendre (IsLocalRing.residue ℤ_[p] m) := by
-      subst hW
-      exact reduction_baseChange_legendre ℤ_[p] m
-    exact key _ he
+  refine ⟨m, hml, hm, hm₁, ?_⟩
+  -- the reduction depends on the equation only, so transport along `he`
+  have key (W : WeierstrassCurve ℚ_[p]) [IsMinimal ℤ_[p] W]
+      (hW : W = (legendre m).baseChange ℚ_[p]) :
+      W.reduction ℤ_[p] = legendre (IsLocalRing.residue ℤ_[p] m) := by
+    subst hW
+    exact reduction_baseChange_legendre ℤ_[p] m
+  exact key _ he
 
 /-- **A rational Legendre curve has good reduction at an odd prime `p` exactly when its parameters
 are `p`-adic units**: `v_p(l) = 0` and `v_p(1 - l) = 0`. -/

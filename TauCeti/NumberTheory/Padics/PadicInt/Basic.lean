@@ -704,7 +704,7 @@ theorem norm_coe_sub_intCast (x : ℤ_[p]) (a : ℤ) : ‖(x : ℚ_[p]) - a‖ =
 /-- A `p`-adic number is the image of a `p`-adic integer exactly when its norm is at most `1`. -/
 theorem isInteger_iff_norm_le_one {x : ℚ_[p]} : IsLocalization.IsInteger ℤ_[p] x ↔ ‖x‖ ≤ 1 :=
   ⟨fun ⟨z, hz⟩ ↦ by rw [← hz, PadicInt.algebraMap_apply, ← PadicInt.norm_def]; exact z.norm_le_one,
-    fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
+    fun h ↦ ⟨Padic.lift x h, by rw [PadicInt.algebraMap_apply, PadicInt.coe_lift]⟩⟩
 
 /-- A rational number is a `p`-adic integer exactly when its `p`-adic valuation is nonnegative. -/
 theorem isInteger_ratCast_iff {q : ℚ} :

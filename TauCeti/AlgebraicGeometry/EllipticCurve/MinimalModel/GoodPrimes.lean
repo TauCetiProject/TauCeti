@@ -83,9 +83,8 @@ theorem hasGoodReductionAt_smul (C : VariableChange ℚ) {p : Nat.Primes} :
   rw [hasGoodReductionAt_iff, hasGoodReductionAt_iff, ← baseChange_smul_baseChange,
     hasGoodReduction_minimal_smul_iff]
 
-/-- **A curve with good reduction at some prime is elliptic**: the discriminant of the minimal
-equation over `ℚ_p` is a unit, and that equation is a change of variables of the base change
-of `E`. -/
+/-- **A curve with good reduction at some prime is elliptic**: a rational Weierstrass curve with
+good reduction at some prime `p` is elliptic. -/
 theorem HasGoodReductionAt.isElliptic {p : Nat.Primes} (h : E.HasGoodReductionAt p) :
     E.IsElliptic := by
   have := (E.hasGoodReductionAt_iff.1 h).isElliptic
