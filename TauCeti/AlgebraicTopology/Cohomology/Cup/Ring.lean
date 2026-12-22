@@ -100,7 +100,7 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   and `aᵈ⁺¹ = aᵈ ⌣ a = a ⌣ aᵈ`.
 * `TopCat.singularCohomologyPow_eq_of_one_pow_apply`: for a class of degree two, `aⁱ` is the
   `i`-th power of `a` in the even cohomology ring.
-* `TopCat.of_evenSingularCohomology_singularCohomologyPow`: the same equality in the even
+* `TopCat.of_singularCohomologyPow_evenSingularCohomology`: the same equality in the even
   cohomology ring, `of i aⁱ = (of 1 a)ⁱ`.
 * `TopCat.singularCohomologyPow_smul`, `TopCat.singularCohomologyPow_neg`: `(c • a)ᵈ = cᵈ • aᵈ`
   and `(-a)ᵈ = (-1)ᵈ • aᵈ`.
@@ -752,7 +752,7 @@ theorem singularCohomologyPow_eq_of_one_pow_apply
 
 /-- In the even cohomology ring, the cup power `cⁱ ∈ H²ⁱ(X; k)` of a class `c` of degree two is the
 `i`-th power of `c`. -/
-theorem of_evenSingularCohomology_singularCohomologyPow
+theorem of_singularCohomologyPow_evenSingularCohomology
     (c : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 2) (i : ℕ) :
     DirectSum.of (fun i ↦ (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
         (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)) i (singularCohomologyPow c i (mul_comm i 2)) =

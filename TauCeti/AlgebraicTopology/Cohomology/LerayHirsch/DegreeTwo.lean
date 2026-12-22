@@ -105,7 +105,7 @@ private theorem of_lerayHirsch_vector {N : ℕ} (c : UnitCohomology K E 2)
           (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) (2 * i) : Type w)) 1 c ^ (N - i) := by
   rw [vector, map_sum, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [evenSingularCohomologyAlgHom_of, ← of_evenSingularCohomology_singularCohomologyPow]
+  rw [evenSingularCohomologyAlgHom_of, ← of_singularCohomologyPow_evenSingularCohomology]
   exact (congrArg _ (lerayHirsch_lof _ _ _ _ _ _ _ _)).trans
     (of_singularCup_evenSingularCohomology _ _ _ _)
 

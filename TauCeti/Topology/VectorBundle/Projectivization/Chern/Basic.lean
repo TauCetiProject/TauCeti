@@ -55,13 +55,13 @@ class is natural as well.
 * `TauCeti.chernClass_eq_zero_of_finrank_lt`: `cᵢ(E) = 0` above the rank.
 * `TauCeti.chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass`: for a line bundle,
   `c₁(E)` is the first Chern class defined as an Euler class.
-* `TauCeti.singularCohomologyMap_chernClass`, `TauCeti.chernClass_eq_of_linearIsometryEquiv`,
+* `TauCeti.singularCohomologyMap_chernClass`, `TauCeti.chernClass_eq_of_continuousLinearEquiv`,
   `TauCeti.chernClass_pullback`: naturality.
 * `TauCeti.evenSingularCohomologyAlgHom_totalChernClass`, `TauCeti.totalChernClass_pullback`:
   naturality of the total Chern class.
 * `TauCeti.chernClass_modelSpace_eq`: independence of the model space.
-* `TauCeti.chernClass_trivial_eq_zero`, `TauCeti.chernClass_eq_zero_of_linearIsometryEquiv`: the
-  positive classes of a trivial bundle, and of a bundle with a continuous orthonormal frame, vanish.
+* `TauCeti.chernClass_trivial_eq_zero`, `TauCeti.chernClass_eq_zero_of_continuousLinearEquiv`: the
+  positive classes of a trivial bundle, and of a bundle with a continuous frame, vanish.
 
 The Whitney sum formula is in `TauCeti.Topology.VectorBundle.Projectivization.Chern.WhitneySum`.
 
@@ -116,7 +116,7 @@ private theorem existsUnique_coordinates {N : ℕ} (hN : finrank ℂ F = N + 1) 
   have h := TopCat.existsUnique_sum_evenSingularCohomologyAlgHom_mul_pow_eq (projHom ℂ F E V)
     (complexLineClass F E V) (lerayHirsch_singularCohomologyPow_complexLineClass_bijective hN _)
     (TopCat.singularCohomologyPow (complexLineClass F E V) (N + 1) (mul_comm _ _))
-  rwa [TopCat.of_evenSingularCohomology_singularCohomologyPow] at h
+  rwa [TopCat.of_singularCohomologyPow_evenSingularCohomology] at h
 
 variable (F E V) in
 /-- The **`i`-th Chern class** `cᵢ(E) ∈ H²ⁱ(B; ℤ)` of a complex vector bundle `E` of rank `n` with
@@ -407,17 +407,33 @@ theorem singularCohomologyMap_chernClass {g : C(B', B)} {Φ : ∀ b, E' b ≃ₗ
     (m := TopCat.ofHom ⟨ProjectiveBundle.map F F' V g Φ, ProjectiveBundle.continuous_map g Φ hΦ⟩)
     rfl (singularCohomologyMap_map_complexLineClass hΦ) i
 
-/-- **Isomorphic bundles have the same Chern classes.** For linear isometric equivalences
-`Φ b : E' b ≃ₗᵢ E b` of the fibres of two bundles over the same compact base, continuous as a map of
-total spaces, `cᵢ(E') = cᵢ(E)` for every `i`. -/
-theorem chernClass_eq_of_linearIsometryEquiv {E' : B → Type}
+/-- **Isomorphic bundles have the same Chern classes.** For continuous linear equivalences
+`Φ b : E' b ≃L E b` of the fibres of two bundles over the same compact base, continuous as a map of
+total spaces, `cᵢ(E') = cᵢ(E)` for every `i`: the induced map `P(E') → P(E)` over the identity
+pulls the line class back to the line class. -/
+theorem chernClass_eq_of_continuousLinearEquiv {E' : B → Type}
     [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℂ (E' x)]
     [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℂ F' E']
-    [ContinuousFiberNorm F' E'] {Φ : ∀ b, E' b ≃ₗᵢ[ℂ] E b}
+    [ContinuousFiberNorm F' E'] {Φ : ∀ b, E' b ≃L[ℂ] E b}
     (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F x.proj (Φ x.proj x.snd))
     (i : ℕ) : chernClass F' E' V' i = chernClass F E V i := by
-  rw [← singularCohomologyMap_chernClass (V := V) (V' := V') (g := ContinuousMap.id B) hΦ i]
-  exact congrArg (· (chernClass F E V i)) (TopCat.singularCohomologyMap_id _ (2 * i))
+  rcases isEmpty_or_nonempty B with hB | ⟨⟨b⟩⟩
+  · exact (ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (TopCat.of B) (2 * i))).elim _ _
+  -- The fibres `E' b ≃ E b` have the dimension of both `F'` and `F`.
+  have hF : finrank ℂ F' = finrank ℂ F :=
+    ((trivializationAt F' E' b).continuousLinearEquivAt ℂ b
+      (mem_baseSet_trivializationAt F' E' b)).toLinearEquiv.finrank_eq.symm.trans
+      ((Φ b).toLinearEquiv.finrank_eq.trans
+        ((trivializationAt F E b).continuousLinearEquivAt ℂ b
+          (mem_baseSet_trivializationAt F E b)).toLinearEquiv.finrank_eq)
+  have h := singularCohomologyMap_chernClass_of_complexLineClass (F := F) (E := E) (V := V)
+    (F' := F') (E' := E') (V' := V') hF (g := 𝟙 _)
+    (m := TopCat.ofHom ⟨mapOfInjective F V (fun b ↦ (Φ b).toLinearEquiv.toLinearMap)
+      (fun b ↦ (Φ b).injective), continuous_mapOfInjective _ _ hΦ⟩) rfl
+    (singularCohomologyMap_mapOfInjective_complexLineClass hΦ) i
+  rw [TopCat.singularCohomologyMap_id] at h
+  exact h.symm
 
 /-- **Chern classes of a pullback.** For a continuous map `g : B' → B` of compact spaces,
 `cᵢ(g^* E) = g^* cᵢ(E)` for every `i`. -/
@@ -476,12 +492,12 @@ theorem chernClass_trivial_eq_zero (B : Type) [TopologicalSpace B] [CompactSpace
     (TopCat.of Unit) (n := 2 * i) (by omega))
   rw [Subsingleton.elim (chernClass F (Trivial Unit F) V i) 0, map_zero]
 
-/-- **A bundle with a continuous orthonormal frame has vanishing Chern classes in positive
-degrees.** If linear isometric equivalences `Φ b : E b ≃ₗᵢ F'` onto a fixed inner product space `F'`
-vary continuously on the total space, then `cᵢ(E) = 0` for `i ≠ 0`. -/
-theorem chernClass_eq_zero_of_linearIsometryEquiv [CompactSpace B] {F' : Type}
+/-- **A bundle with a continuous frame has vanishing Chern classes in positive degrees.** If
+continuous linear equivalences `Φ b : E b ≃L F'` onto a fixed inner product space `F'` vary
+continuously on the total space, then `cᵢ(E) = 0` for `i ≠ 0`. -/
+theorem chernClass_eq_zero_of_continuousLinearEquiv [CompactSpace B] {F' : Type}
     [NormedAddCommGroup F'] [InnerProductSpace ℂ F'] [FiniteDimensional ℂ F']
-    (Φ : ∀ b, E b ≃ₗᵢ[ℂ] F') (hΦ : Continuous fun v : TotalSpace F E ↦ Φ v.proj v.snd) {i : ℕ}
+    (Φ : ∀ b, E b ≃L[ℂ] F') (hΦ : Continuous fun v : TotalSpace F E ↦ Φ v.proj v.snd) {i : ℕ}
     (hi : i ≠ 0) : chernClass F E V i = 0 := by
   rcases isEmpty_or_nonempty B with hB | ⟨⟨b⟩⟩
   · exact (ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
@@ -495,7 +511,7 @@ theorem chernClass_eq_zero_of_linearIsometryEquiv [CompactSpace B] {F' : Type}
   have hΦ' : Continuous fun v : TotalSpace F E ↦
       TotalSpace.mk' F' (E := Trivial B F') v.proj (Φ v.proj v.snd) :=
     (Trivial.isInducing_toProd B F').continuous_iff.2 ((FiberBundle.continuous_proj F E).prodMk hΦ)
-  rw [chernClass_eq_of_linearIsometryEquiv (E := Trivial B F') (V := V) (V' := V) (Φ := Φ) hΦ' i,
+  rw [chernClass_eq_of_continuousLinearEquiv (E := Trivial B F') (V := V) (V' := V) (Φ := Φ) hΦ' i,
     chernClass_trivial_eq_zero B F' hi]
 
 end TauCeti
