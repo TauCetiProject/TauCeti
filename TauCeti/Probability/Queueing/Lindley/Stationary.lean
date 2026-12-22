@@ -10,7 +10,7 @@ public import TauCeti.Probability.Ruin.Basic
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import TauCeti.Probability.Kernel.Composition.Power
-import TauCeti.Probability.MarkovChain.CouplingFromThePast.Coalescence
+import TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition
 import TauCeti.Probability.StrongLaw
 
 /-!
@@ -28,7 +28,7 @@ The stabilization time may depend on `x`. There is no need for a single time tha
 all starting states.
 
 The convergence theorem `iIndepFun.tendsto_lintegral_pow_of_ae_eventually_eq_backwardMap`
-from `TauCeti.Probability.MarkovChain.CouplingFromThePast.Coalescence` gives convergence
+from `TauCeti.Probability.MarkovChain.CouplingFromThePast.Composition` gives convergence
 on every measurable set, including sets whose boundary has positive limiting mass.
 Taking one more step proves invariance. Averaging over any invariant probability proves
 uniqueness. Thus `iIndepFun.invariant_lindleyKernel_of_tendsto_atBot` only needs almost

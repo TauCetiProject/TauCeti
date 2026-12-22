@@ -336,30 +336,6 @@ variable [MeasurableSpace S] [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S �
 
 open Filter Topology
 
-open scoped ENNReal
-
-/-- For a random mapping representation driven by i.i.d. noise, eventual agreement of the
-backward compositions from a fixed state with `Y` gives convergence of bounded nonnegative
-test integrals. The stabilization time may depend on the starting state. -/
-theorem _root_.ProbabilityTheory.iIndepFun.tendsto_lintegral_pow_of_ae_eventually_eq_backwardMap
-    (hindep : iIndepFun U P) (hf : Measurable (uncurry f)) (hlaw : ∀ i, HasLaw (U i) ρ P)
-    {κ : Kernel S S} (hrep : ∀ x, ρ.map (f x) = κ x) {x : S} {Y : Ω → S}
-    (hY : ∀ᵐ ω ∂P, ∀ᶠ n in atTop, backwardMap f (fun i => U i ω) n x = Y ω)
-    {g : S → ℝ≥0∞} (hg : Measurable g) {C : ℝ≥0∞} (hC : C ≠ ∞) (hbound : ∀ z, g z ≤ C) :
-    Tendsto (fun n : ℕ => ∫⁻ z, g z ∂(κ ^ n) x) atTop (𝓝 (∫⁻ ω, g (Y ω) ∂P)) := by
-  have := hindep.isProbabilityMeasure
-  let F (n : ℕ) (ω : Ω) := backwardMap f (fun i => U i ω) n x
-  have hF (n) : AEMeasurable (F n) P :=
-    ((measurable_pi_apply x).comp (measurable_backwardMap hf n)).comp_aemeasurable
-      (AEMeasurable.of_eval fun i => (hlaw i).aemeasurable)
-  have hconv : Tendsto (fun n => ∫⁻ ω, g (F n ω) ∂P) atTop (𝓝 (∫⁻ ω, g (Y ω) ∂P)) := by
-    refine tendsto_lintegral_of_dominated_convergence' (fun _ => C)
-      (fun n => hg.comp_aemeasurable (hF n)) (fun n => ae_of_all _ fun _ => hbound _)
-      (by simp [hC]) ?_
-    exact hY.mono fun _ h => tendsto_const_nhds.congr' (h.mono fun _ he => congrArg g he.symm)
-  refine hconv.congr fun n => ?_
-  rw [← map_backwardMap_apply hf hindep hlaw hrep n x, lintegral_map' hg.aemeasurable (hF n)]
-
 /-- If the update is jointly measurable, the noise sequence is almost everywhere measurable under
 `P` and the backward coalescence time `T` is almost surely finite, then the value `F_T x` of the
 backward composition at time `T` is almost everywhere measurable under `P`. -/
