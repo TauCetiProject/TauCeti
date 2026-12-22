@@ -138,6 +138,46 @@ theorem comap_obj_smul {B : C} [MonObj B] (f : A ⟶ B) [IsMonHom f] (M : Mod D 
     γ[A,((comap f).obj M).X] = f ⊵ₗ M.X ≫ γ[B,M.X] :=
   (rfl)
 
+section
+
+variable {J : Type*} [Category* J] {F G : J ⥤ Mod D A}
+  (e : ∀ X, F.obj X ≅ G.obj X)
+  (h : ∀ ⦃X Y⦄ (f : X ⟶ Y), (F.map f).hom ≫ (e Y).hom.hom =
+    (e X).hom.hom ≫ (G.map f).hom)
+
+/-- Module isomorphisms natural on underlying objects form a natural isomorphism. -/
+def natIsoOfComponents : F ≅ G :=
+  NatIso.ofComponents e (by
+    intro X Y f
+    apply hom_ext
+    rw [comp_hom', comp_hom']
+    exact h f)
+
+@[simp]
+lemma natIsoOfComponents_hom_app_hom (X : J) :
+    ((natIsoOfComponents e h).hom.app X).hom = (e X).hom.hom := by
+  unfold natIsoOfComponents
+  rw [@NatIso.ofComponents_hom_app]
+
+variable (i : F ⋙ forget A ≅ G ⋙ forget A)
+  (hi : ∀ X, (F.obj X).mod.smul ≫ i.hom.app X =
+    A ⊴ₗ i.hom.app X ≫ (G.obj X).mod.smul)
+
+/-- Lift an isomorphism of underlying functors whose components intertwine the actions. -/
+@[expose]
+def natIsoOfForget : F ≅ G :=
+  natIsoOfComponents (fun X ↦ mkIso (i.app X) (hi X)) (by
+    intro X Y f
+    exact i.hom.naturality f)
+
+@[simp]
+lemma natIsoOfForget_hom_app_hom (X : J) :
+    ((natIsoOfForget i hi).hom.app X).hom = i.hom.app X := by
+  -- Each component is the lift of i.app X by mkIso, whose underlying arrow is i.hom.app X.
+  rfl
+
+end
+
 end CategoryTheory.Mod
 
 namespace CategoryTheory.Functor
