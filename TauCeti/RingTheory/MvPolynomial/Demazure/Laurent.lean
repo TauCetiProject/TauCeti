@@ -70,35 +70,12 @@ open MvPolynomial (toLaurent toLaurent_X isUnit_toLaurent_monomial_one)
 
 variable {R : Type*} [CommRing R] {σ : Type*} [DecidableEq σ] {i j k l : σ}
 
-/-- A monomial whose exponents of `X i` and `X j` agree is fixed by swapping these two
-variables. -/
-private theorem rename_swap_toLaurent_monomial {n : σ →₀ ℕ} (h : n i = n j) :
-    rename (Equiv.swap i j) (toLaurent (MvPolynomial.monomial n (1 : R))) =
-      toLaurent (MvPolynomial.monomial n 1) := by
-  have hn : Finsupp.mapDomain (Equiv.swap i j) n = n := by
-    ext a
-    rw [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap, Equiv.swap_apply_def]
-    split_ifs <;> simp_all
-  rw [rename_toLaurent, MvPolynomial.rename_monomial, hn]
-
-omit [DecidableEq σ] in
-/-- A variable times its inverse is one. -/
-private theorem X_mul_inv_unitX (k : σ) :
-    (X k : LaurentRing R σ) * ↑(unitX (R := R) k)⁻¹ = 1 := by
-  rw [← val_unitX, Units.mul_inv]
-
-omit [DecidableEq σ] in
-/-- A difference of distinct variables is a regular element of the Laurent ring. -/
-theorem isRegular_X_sub_X (h : i ≠ j) : IsRegular (X i - X j : LaurentRing R σ) := by
-  refine isLeftRegular_iff_isRegular.1 (isLeftRegular_iff_right_eq_zero_of_mul.2 fun g hg ↦ ?_)
-  obtain ⟨n, p, hp, -⟩ := exists_mul_toLaurent_monomial g
-  have hp0 : p = 0 := by
-    refine isLeftRegular_iff_right_eq_zero_of_mul.1 (TauCeti.isRegular_X_sub_X (R := R) h).left
-      p ?_
-    rw [← MvPolynomial.toLaurent_inj, map_mul, map_sub, toLaurent_X, toLaurent_X,
-      ← hp, ← mul_assoc, hg, zero_mul, map_zero]
-  rw [hp0, map_zero] at hp
-  exact (isUnit_toLaurent_monomial_one n).mul_left_eq_zero.1 hp
+/-- The polynomial divided difference, cleared of its denominator, read in the Laurent ring. -/
+private theorem X_sub_X_mul_toLaurent_demazure (h : i ≠ j) (p : MvPolynomial σ R) :
+    (X i - X j) * toLaurent (TauCeti.demazure R h p) =
+      toLaurent p - toLaurent (MvPolynomial.rename (Equiv.swap i j) p) := by
+  simpa only [map_mul, map_sub, toLaurent_X] using
+    congrArg toLaurent (TauCeti.X_sub_X_mul_demazure h p)
 
 /-- Every Laurent polynomial `f` has an exact divided difference: some `g` with
 `(X i - X j) g = f - s f`, where `s` swaps `X i` and `X j`. -/
@@ -106,16 +83,14 @@ theorem exists_X_sub_X_mul_eq (h : i ≠ j) (f : LaurentRing R σ) :
     ∃ g, (X i - X j) * g = f - rename (Equiv.swap i j) f := by
   obtain ⟨n, p, hn, hp⟩ := exists_mul_toLaurent_monomial_eq_on f {i, j}
   have hu := isUnit_toLaurent_monomial_one (R := R) n
-  have hs := rename_swap_toLaurent_monomial (R := R) (hn i (by simp) j (by simp))
+  have hs := rename_swap_toLaurent_monomial_of_eq (R := R) n 1 (hn i (by simp) j (by simp))
   refine ⟨↑hu.unit⁻¹ * toLaurent (TauCeti.demazure R h p), hu.mul_left_cancel ?_⟩
   -- Multiply through by the swap-fixed monomial, which turns both sides into polynomials.
   have hsf : toLaurent (MvPolynomial.monomial n 1) * rename (Equiv.swap i j) f =
       toLaurent (MvPolynomial.rename (Equiv.swap i j) p) := by
     rw [← rename_toLaurent, ← hp, map_mul, hs, mul_comm]
-  rw [mul_sub, hsf, mul_comm _ f, hp, mul_left_comm,
-    ← mul_assoc _ (↑hu.unit⁻¹ : LaurentRing R σ), hu.mul_val_inv, one_mul, ← toLaurent_X,
-    ← toLaurent_X, ← map_sub, ← map_mul,
-    TauCeti.X_sub_X_mul_demazure, map_sub]
+  linear_combination (X i - X j) * toLaurent (TauCeti.demazure R h p) * hu.mul_val_inv +
+    X_sub_X_mul_toLaurent_demazure h p - hp + hsf
 
 variable (R) in
 /-- The divided difference `f ↦ (f - s f) / (X i - X j)` on Laurent polynomials, where `s` swaps
@@ -148,8 +123,8 @@ theorem demazure_eq_iff (h : i ≠ j) {f g : LaurentRing R σ} :
 @[simp]
 theorem demazure_toLaurent (h : i ≠ j) (p : MvPolynomial σ R) :
     demazure R h (toLaurent p) = toLaurent (TauCeti.demazure R h p) := by
-  rw [demazure_eq_iff, ← toLaurent_X, ← toLaurent_X, ← map_sub, ← map_mul,
-    TauCeti.X_sub_X_mul_demazure, map_sub, rename_toLaurent]
+  rw [demazure_eq_iff, rename_toLaurent]
+  exact X_sub_X_mul_toLaurent_demazure h p
 
 /-- The divided difference vanishes exactly on the Laurent polynomials fixed by the swap. -/
 @[simp]
@@ -160,7 +135,12 @@ theorem demazure_eq_zero_iff (h : i ≠ j) {f : LaurentRing R σ} :
 /-- Constants have zero divided difference. -/
 theorem demazure_algebraMap (h : i ≠ j) (r : R) :
     demazure R h (algebraMap R (LaurentRing R σ) r) = 0 := by
-  simp
+  simp [demazure_eq_zero_iff]
+
+/-- The unit Laurent polynomial has zero divided difference. -/
+@[simp]
+theorem demazure_one (h : i ≠ j) : demazure R h (1 : LaurentRing R σ) = 0 := by
+  simp [demazure_eq_zero_iff]
 
 /-- The divided difference of the first variable is one. -/
 @[simp]
@@ -217,16 +197,19 @@ theorem demazure_demazure (h : i ≠ j) (f : LaurentRing R σ) :
 theorem demazure_inv_unitX_left (h : i ≠ j) :
     demazure R h (↑(unitX (R := R) i)⁻¹ : LaurentRing R σ) =
       -(↑(unitX (R := R) i)⁻¹ * ↑(unitX (R := R) j)⁻¹) := by
-  have hX := X_mul_inv_unitX (R := R) (σ := σ)
-  have hs : rename (Equiv.swap i j) (↑(unitX (R := R) i)⁻¹ : LaurentRing R σ) =
-      ↑(unitX (R := R) j)⁻¹ := by
-    have hi := congrArg (rename (Equiv.swap i j)) (hX i)
-    rw [map_mul, rename_X, Equiv.swap_apply_left, map_one] at hi
-    refine Units.eq_inv_of_mul_eq_one_left ?_
-    rwa [val_unitX]
-  rw [demazure_eq_iff, hs]
+  have hX := X_mul_inv_unitX (R := R) (K := σ)
+  rw [demazure_eq_iff, rename_inv_unitX, Equiv.swap_apply_left]
   linear_combination (↑(unitX (R := R) i)⁻¹ : LaurentRing R σ) * hX j -
     (↑(unitX (R := R) j)⁻¹ : LaurentRing R σ) * hX i
+
+/-- The divided difference of the inverse of the second variable is `X_i⁻¹ X_j⁻¹`. -/
+theorem demazure_inv_unitX_right (h : i ≠ j) :
+    demazure R h (↑(unitX (R := R) j)⁻¹ : LaurentRing R σ) =
+      ↑(unitX (R := R) i)⁻¹ * ↑(unitX (R := R) j)⁻¹ := by
+  have hX := X_mul_inv_unitX (R := R) (K := σ)
+  rw [demazure_eq_iff, rename_inv_unitX, Equiv.swap_apply_right]
+  linear_combination (↑(unitX (R := R) j)⁻¹ : LaurentRing R σ) * hX i -
+    (↑(unitX (R := R) i)⁻¹ : LaurentRing R σ) * hX j
 
 /-- The Demazure–Lusztig operator `f ↦ t f - (t X i - X j) ∂ f` on Laurent polynomials, for an
 ordered pair of distinct variables, where `∂` is the Laurent divided difference
@@ -282,6 +265,12 @@ theorem demazureLusztig_eq_iff (t : R) (h : i ≠ j) {f g : LaurentRing R σ} :
 theorem demazureLusztig_of_rename_eq (t : R) (h : i ≠ j) {f : LaurentRing R σ}
     (hf : rename (Equiv.swap i j) f = f) : demazureLusztig t h f = algebraMap R _ t * f := by
   rw [demazureLusztig_apply, (demazure_eq_zero_iff h).2 hf, mul_zero, sub_zero]
+
+/-- Laurent Demazure–Lusztig operators multiply constants by `t`. -/
+theorem demazureLusztig_algebraMap (t : R) (h : i ≠ j) (r : R) :
+    demazureLusztig t h (algebraMap R (LaurentRing R σ) r) =
+      algebraMap R _ t * algebraMap R _ r :=
+  demazureLusztig_of_rename_eq t h (AlgHom.commutes _ r)
 
 /-- Laurent Demazure–Lusztig operators send `1` to `t`. -/
 @[simp]
@@ -383,7 +372,7 @@ theorem demazureLusztig_inv_unitX_left (t : R) (h : i ≠ j) :
       algebraMap R _ t * ↑(unitX (R := R) j)⁻¹ +
         algebraMap R _ (t - 1) * ↑(unitX (R := R) i)⁻¹ := by
   rw [demazureLusztig_apply, demazure_inv_unitX_left]
-  have hX := X_mul_inv_unitX (R := R) (σ := σ)
+  have hX := X_mul_inv_unitX (R := R) (K := σ)
   rw [map_sub, map_one]
   linear_combination (algebraMap R (LaurentRing R σ) t * ↑(unitX (R := R) j)⁻¹) * hX i -
     (↑(unitX (R := R) i)⁻¹ : LaurentRing R σ) * hX j
@@ -392,7 +381,7 @@ theorem demazureLusztig_inv_unitX_left (t : R) (h : i ≠ j) :
 theorem demazureLusztig_inv_unitX_right (t : R) (h : i ≠ j) :
     demazureLusztig t h (↑(unitX (R := R) j)⁻¹ : LaurentRing R σ) =
       ↑(unitX (R := R) i)⁻¹ := by
-  have hX := X_mul_inv_unitX (R := R) (σ := σ)
+  have hX := X_mul_inv_unitX (R := R) (K := σ)
   have key := demazureLusztig_X_right_mul t h (↑(unitX (R := R) j)⁻¹ : LaurentRing R σ)
   rw [hX, demazureLusztig_one, map_sub, map_one] at key
   -- `key` reads `t = X i * T X_j⁻¹ + (t - 1)`, so `T X_j⁻¹` is the inverse of `X i`.
@@ -424,7 +413,7 @@ private theorem demazureLusztig_toLaurent_monomial_mul (t : R) (h : i ≠ j) {n 
     (hn : n i = n j) (f : LaurentRing R σ) :
     demazureLusztig t h (toLaurent (MvPolynomial.monomial n 1) * f) =
       toLaurent (MvPolynomial.monomial n 1) * demazureLusztig t h f :=
-  demazureLusztig_mul_of_rename_eq t h (rename_swap_toLaurent_monomial hn) f
+  demazureLusztig_mul_of_rename_eq t h (rename_swap_toLaurent_monomial_of_eq n 1 hn) f
 
 /-- Laurent Demazure–Lusztig operators for disjoint pairs of variables commute. -/
 theorem demazureLusztig_comm (t : R) (h : i ≠ j) (hkl : k ≠ l)
