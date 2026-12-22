@@ -54,7 +54,8 @@ quaternion algebras preserve it in characteristic other than two.
   submodule is a fractional ideal, finitely generated over a noetherian ring.
 * `TauCeti.QuaternionAlgebra.latticeDiscr_ne_bot`: it is nonzero for a spanning submodule when the
   reduced trace pairing is nondegenerate.
-* `TauCeti.QuaternionAlgebra.latticeDiscr_eq_relIndex_sq_smul`: over `ℤ`,
+* `TauCeti.QuaternionAlgebra.discr_eq_relIndex_sq_mul` and
+  `TauCeti.QuaternionAlgebra.latticeDiscr_eq_relIndex_sq_smul`: over `ℤ`,
   `disc I = [J : I]² disc J` for lattices `I ≤ J` with bases, and
   `TauCeti.QuaternionAlgebra.eq_of_le_of_latticeDiscr_eq`: such lattices with the same nonzero
   trace discriminant are equal.
@@ -222,11 +223,13 @@ section Int
 
 variable {I J : Submodule ℤ ℍ[K,c₁,c₂,c₃]}
 
-/-- **The trace discriminant and the index.** If `I ≤ J` are `ℤ`-lattices in `ℍ[K,c₁,c₂,c₃]` with
-bases, then `disc I = [J : I]² disc J`, the index being that of the additive subgroups. -/
-theorem latticeDiscr_eq_relIndex_sq_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I)
-    (bJ : Basis (Fin 4) ℤ J) :
-    latticeDiscr I = ((I.toAddSubgroup.relIndex J.toAddSubgroup : ℤ) ^ 2) • latticeDiscr J := by
+/-- **The discriminant of a basis and the index.** If `I ≤ J` are `ℤ`-lattices in
+`ℍ[K,c₁,c₂,c₃]` with bases `bI` and `bJ`, then `disc bI = [J : I]² disc bJ`, the index being that
+of the additive subgroups. -/
+theorem discr_eq_relIndex_sq_mul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I) (bJ : Basis (Fin 4) ℤ J) :
+    discr (fun i => (bI i : ℍ[K,c₁,c₂,c₃])) =
+      (I.toAddSubgroup.relIndex J.toAddSubgroup : K) ^ 2 *
+        discr fun i => (bJ i : ℍ[K,c₁,c₂,c₃]) := by
   set P := bJ.toMatrix fun i => (⟨bI i, h (bI i).property⟩ : J)
   have hidx : I.toAddSubgroup.relIndex J.toAddSubgroup = P.det.natAbs := by
     rw [AddSubgroup.relIndex_eq_natAbs_det _ _ h bI bJ]
@@ -237,10 +240,18 @@ theorem latticeDiscr_eq_relIndex_sq_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I
         (bJ.sum_toMatrix_smul_self (fun i => (⟨bI i, h (bI i).property⟩ : J)) j)
       simp only [Submodule.coe_sum, Submodule.coe_smul] at hj
       exact hj.symm
-  have hsq : (((P.det.natAbs : ℤ) ^ 2 : ℤ) : K) = algebraMap ℤ K P.det ^ 2 := by
-    simp
-  rw [latticeDiscr_eq_span_singleton bI, latticeDiscr_eq_span_singleton bJ, hcoe, discr_sum_smul,
-    smul_span, Set.smul_set_singleton, hidx, zsmul_eq_mul, hsq]
+  have hsq : ((P.det.natAbs : ℕ) : K) ^ 2 = algebraMap ℤ K P.det ^ 2 := by
+    rw [← Int.cast_natCast, ← Int.cast_pow, Int.natAbs_sq, eq_intCast, Int.cast_pow]
+  rw [hcoe, discr_sum_smul, hidx, hsq]
+
+/-- **The trace discriminant and the index.** If `I ≤ J` are `ℤ`-lattices in `ℍ[K,c₁,c₂,c₃]` with
+bases, then `disc I = [J : I]² disc J`, the index being that of the additive subgroups. -/
+theorem latticeDiscr_eq_relIndex_sq_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I)
+    (bJ : Basis (Fin 4) ℤ J) :
+    latticeDiscr I = ((I.toAddSubgroup.relIndex J.toAddSubgroup : ℤ) ^ 2) • latticeDiscr J := by
+  rw [latticeDiscr_eq_span_singleton bI, latticeDiscr_eq_span_singleton bJ,
+    discr_eq_relIndex_sq_mul h bI bJ, smul_span, Set.smul_set_singleton, zsmul_eq_mul,
+    Int.cast_pow, Int.cast_natCast]
 
 /-- **A sublattice with the same trace discriminant is the whole lattice.** If `I ≤ J` are
 `ℤ`-lattices with bases in `ℍ[K,c₁,c₂,c₃]`, `K` of characteristic zero, and `disc I = disc J ≠ 0`,
