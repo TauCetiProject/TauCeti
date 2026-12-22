@@ -101,6 +101,13 @@ theorem mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ} :
         exact .inl ⟨v, hs ▸ hv, by simp⟩
       | succ k => exact .inr ⟨k, s, by simpa using hs, v, hv, by grind⟩
 
+/-- An address in a forest numbered from `i` is a nonempty word whose first letter is at least
+`i`. -/
+theorem exists_eq_cons_of_mem_verticesFrom {ts : PlaneForest α} {i : ℕ} {u : List ℕ}
+    (hu : u ∈ verticesFrom ts i) : ∃ k v, i ≤ k ∧ u = k :: v := by
+  obtain ⟨k, -, -, v, -, rfl⟩ := mem_verticesFrom.1 hu
+  exact ⟨i + k, v, Nat.le_add_right i k, rfl⟩
+
 /-- Dropping the first letter of each address of a forest gives the addresses of its trees,
 one tree after another. -/
 theorem map_tail_verticesFrom (ts : PlaneForest α) (i : ℕ) :
@@ -495,7 +502,7 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
   | step a ts ih =>
     rw [vertices_node, List.pairwise_cons]
     refine ⟨fun u hu ↦ ?_, ?_⟩
-    · obtain ⟨k, -, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
+    · obtain ⟨k, v, -, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom hu
       exact List.nil_lt_cons _ _
     · suffices ∀ i, (PlaneForest.verticesFrom ts i).Pairwise (· < ·) from this 1
       clear a
@@ -508,8 +515,8 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
           ih' (fun s hs ↦ ih s (by simp [hs])) _, ?_⟩
         intro u hu w hw
         obtain ⟨v, -, rfl⟩ := List.mem_map.1 hu
-        obtain ⟨k, -, -, x, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hw
-        exact List.cons_lt_cons_of_lt (by omega)
+        obtain ⟨k, x, hk, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom hw
+        exact List.cons_lt_cons_of_lt hk
 
 /-- No address is listed twice. -/
 theorem nodup_vertices (t : PlaneTree α) : t.vertices.Nodup :=
