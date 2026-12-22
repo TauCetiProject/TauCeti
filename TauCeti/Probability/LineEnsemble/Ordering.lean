@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+public import Mathlib.Topology.ContinuousMap.Algebra
 
 /-!
 # Strict ordering of line ensembles
@@ -20,7 +21,8 @@ For any linearly ordered codomain with closed order relation, the set of strictl
 configurations is a G-delta set, and hence Borel,
 for countably many curves on a sigma-compact time domain. For finitely many curves on
 compact time domains the set is open. Restriction along strictly increasing indices
-preserves strict ordering.
+preserves strict ordering, and so do scaling all curves by one positive constant and adding or
+subtracting one function of time.
 -/
 
 public section
@@ -67,6 +69,27 @@ theorem IsStrictlyOrdered.comp {ι' T' : Type*} [TopologicalSpace ι'] [Preorder
   intro t
   simpa only [comp_apply, prodMap_apply, Prod.map_apply, Function.comp_def] using
     (h.strictAnti (g t)).comp_strictMono hf
+
+/-- Scaling every curve by the same positive constant does not change strict ordering. -/
+@[simp]
+theorem isStrictlyOrdered_smul_iff {𝕜 : Type*} [Zero 𝕜] [Preorder 𝕜] [SMul 𝕜 R]
+    [ContinuousConstSMul 𝕜 R] [PosSMulStrictMono 𝕜 R] [PosSMulReflectLT 𝕜 R] {L : C(ι × T, R)}
+    {c : 𝕜} (hc : 0 < c) : (c • L).IsStrictlyOrdered ↔ L.IsStrictlyOrdered := by
+  simp [isStrictlyOrdered_def, StrictAnti, smul_lt_smul_iff_of_pos_left hc]
+
+/-- Adding the same function of time to every curve does not change strict ordering. -/
+@[simp]
+theorem isStrictlyOrdered_add_comp_snd_iff [Add R] [ContinuousAdd R] [AddRightStrictMono R]
+    [AddRightReflectLT R] {L : C(ι × T, R)} (φ : C(T, R)) :
+    (L + φ.comp ContinuousMap.snd).IsStrictlyOrdered ↔ L.IsStrictlyOrdered := by
+  simp [isStrictlyOrdered_def, StrictAnti]
+
+/-- Subtracting the same function of time from every curve does not change strict ordering. -/
+@[simp]
+theorem isStrictlyOrdered_sub_comp_snd_iff [AddGroup R] [ContinuousSub R] [AddRightStrictMono R]
+    {L : C(ι × T, R)} (φ : C(T, R)) :
+    (L - φ.comp ContinuousMap.snd).IsStrictlyOrdered ↔ L.IsStrictlyOrdered := by
+  simp [isStrictlyOrdered_def, StrictAnti]
 
 end ContinuousMap
 
