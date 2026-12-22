@@ -102,10 +102,8 @@ theorem hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne (hw : w.conjPlace ≠ w)
         supportedOn E ι ({w, w.conjPlace} ∪ conjPlace ⁻¹' {w, w.conjPlace}) := by
       rw [preimage_conjPlace_pair, Set.union_self]
       exact ofSplitPlace_mem_supportedOn hw _
-    have h := relIndexLattice_mul_right_of_mem (Subgroup.mem_inf.1 (inv_mul_cosetRep_mem hu)).1
-      (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)))
-    rw [mul_inv_cancel_left] at h
-    rw [vacuumCoeffNorm_def, h, relIndexLattice_ofSplitPlace_scalar_zpow hw hϖ, Fintype.card_unique,
+    rw [apply_cosetRep_mk (fun u _ k hk ↦ vacuumCoeffNorm_mul_right_of_mem hk.1 M u) hu,
+      vacuumCoeffNorm_def, relIndexLattice_ofSplitPlace_scalar_zpow hw hϖ, Fintype.card_unique,
       one_mul, Nat.cast_pow]
     exact (Real.rpow_pow_comm (Nat.cast_nonneg _) _ _).symm
   rw [← (Equiv.ofBijective _
