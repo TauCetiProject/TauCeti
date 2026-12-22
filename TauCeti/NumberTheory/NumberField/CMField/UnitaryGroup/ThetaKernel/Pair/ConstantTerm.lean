@@ -52,6 +52,9 @@ modulo its centre and its rational points.
 * `TauCeti.IsotropicSplitting.norm_thetaTerm_adelicUnipotent_zero_le` and
   `TauCeti.IsotropicSplitting.continuous_thetaTerm_adelicUnipotent_zero`: the terms along the
   radical are continuous and bounded by `‖θ₀‖ ‖f[x_T⁻¹ ξ]‖`.
+* `TauCeti.IsotropicSplitting.radicalThetaTerm_smul_pairWeilRep`: the rational points `γ` of the
+  target group permute the terms, `CT_{γξ}(ω_{a,b}(g, γh) f) = CT_ξ(ω_{a,b}(g, h) f)`.
+* `TauCeti.IsotropicSplitting.continuous_radicalThetaTerm`: `CT_ξ(f)` is continuous in `f`.
 * `TauCeti.IsotropicSplitting.hasSum_radicalThetaTerm`: the constant term of the theta kernel at
   `1` is `∑_ξ CT_ξ(f)`.
 * `quotientMean_centerCoeff_zero_thetaIntegral_eq_integral_tsum_radicalThetaTerm`, in
@@ -83,7 +86,9 @@ Ported from `New.Exchange.constTermAt`, `New.Exchange.constTermAt_eq_integral`,
 `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of
 leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
-https://github.com/lsernau/grh-lean). There the splitting is along one line, the mean over the
+https://github.com/lsernau/grh-lean). The action of the rational points and the continuity in the
+datum are steps of `New.Exchange.lineSum_smul` and `New.Exchange.measurable_lineSum` in the same
+file. There the splitting is along one line, the mean over the
 radical is an integral against the product of the quotient measures, and the vanishing of the
 terms of anisotropic vectors comes from the mean of a character over the centre; here `p` is any
 finite type, the means are the iterated means over the two compact quotients, and the mean over
@@ -271,7 +276,58 @@ theorem radicalThetaTerm_zero (f : W.spaceOfData (pairSigns s' s)) :
     Matrix.map_zero _ (map_zero _), Matrix.mul_zero, Matrix.zero_mul, ← Prod.zero_eq_mk, map_zero,
     HeisenbergDatum.Representation.zero_apply, homSlice_zero, AddSubgroup.quotientMean_const]
 
+include hθ hθ₀ in
+/-- **The terms `CT_ξ` are permuted by the rational points of the target group**:
+`CT_{γξ}(ω_{a,b}(g, γh) f) = CT_ξ(ω_{a,b}(g, h) f)` for `γ ∈ U(J_T)(E)`, where `γh` is the product
+with the adelic point `x_T⁻¹ γ x_T` of `γ`. The hypotheses on `θ`, `θ₀` and `μ` are those of
+`TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_zero`. -/
+theorem radicalThetaTerm_smul_pairWeilRep (γ : unitaryGroupOf T.gram)
+    (f : W.spaceOfData (pairSigns s' s)) (ξ : Matrix n' p E) (g : adelicUnitaryGroup E s)
+    (h : adelicUnitaryGroup E s') :
+    D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ (γ • ξ)
+        (W.pairWeilRep s s' a b h₄ h₇ (g, T.rationalEmbedding γ * h) f) =
+      D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ ξ (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
+  have hγ : star ((γ : GL n' E) : Matrix n' n' E) * T.gram * ((γ : GL n' E) : Matrix n' n' E) =
+      T.gram := mem_unitaryGroupOf_iff.1 γ.property
+  have h_gram : (γ • ξ)ᴴ * T.gram * (γ • ξ) = ξᴴ * T.gram * ξ := by
+    rw [Subgroup.smul_def, GeneralLinearGroup.smul_def,
+      conjTranspose_mul_mul_mul_of_star_mul_mul_eq hγ]
+  by_cases hξ : ξᴴ * T.gram * ξ = 0
+  · rw [D.radicalThetaTerm_of_isotropic T W μ θ θ₀ a b h₄ h₇ (h_gram.trans hξ),
+      D.radicalThetaTerm_of_isotropic T W μ θ θ₀ a b h₄ h₇ hξ]
+    simp only [thetaTerm_pairWeilRep, one_mul, Subgroup.smul_def, GeneralLinearGroup.smul_def,
+      D.thetaTerm_mul_rationalEmbedding_mul T W μ a b h₄ h₇ hθ hθ₀]
+  · rw [D.radicalThetaTerm_eq_zero_of_ne T W μ θ θ₀ a b h₄ h₇ (h_gram ▸ hξ),
+      D.radicalThetaTerm_eq_zero_of_ne T W μ θ θ₀ a b h₄ h₇ hξ]
+
 end Radical
+
+section RadicalContinuity
+
+-- `hθ₀` precedes the instances on `ν₀`, so that `fun_prop` finds `ν₀` from it.
+variable {θ θ₀} [μ.IsAddRightInvariant] (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range)}
+  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
+
+include hθ hθ₀ in
+/-- **The terms `CT_ξ` are continuous in the datum.** The hypotheses on `θ`, `θ₀` and `μ` are those
+of `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_zero`. -/
+@[fun_prop]
+theorem continuous_radicalThetaTerm (ξ : Matrix n' p E) :
+    Continuous (D.radicalThetaTerm T W μ θ θ₀ a b h₄ h₇ ξ) := by
+  by_cases hξ : ξᴴ * T.gram * ξ = 0
+  · rw [funext (D.radicalThetaTerm_of_isotropic T W μ θ θ₀ a b h₄ h₇ hξ)]
+    refine AddSubgroup.continuous_quotientMean _ (fun f c γ hγ ↦
+      D.thetaTerm_adelicUnipotent_add_of_isotropic T W μ a b h₄ h₇ hθ hθ₀ hξ f c hγ) ?_
+    have := D.continuous_adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
+    simp only [thetaTerm_def, Function.uncurry_def]
+    fun_prop
+  · rw [funext (D.radicalThetaTerm_eq_zero_of_ne T W μ θ θ₀ a b h₄ h₇ hξ)]
+    exact continuous_const
+
+end RadicalContinuity
 
 section Center
 

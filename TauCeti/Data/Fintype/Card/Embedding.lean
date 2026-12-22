@@ -30,8 +30,9 @@ import Mathlib.Tactic.Ring
 The injective maps `α → β` between finite types correspond to the embeddings `α ↪ β`, so there
 are `(card β).descFactorial (card α)` of them. We restate `Fintype.card_embedding_eq` for the
 subtype of injective functions, the form in which counts over injective tuples `Fin n → V` are
-taken. A map `α → β` fails to be injective when it identifies two distinct points `i` and `j`, and
-there are `card β ^ (card α - 1)` maps with `f i = f j`.
+taken, and as a count `Nat.card` that also holds when `β` is infinite. A map `α → β` fails to be
+injective when it identifies two distinct points `i` and `j`, and there are `card β ^ (card α - 1)`
+maps with `f i = f j`.
 
 We also count embeddings into prescribed cells. Given a family `c : ι → Finset V` of cells, we
 count the embeddings `f : ι ↪ V` with `f i ∈ c i` for every `i`. When the cells are taken from a
@@ -62,6 +63,8 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
 
 * `Fintype.card_subtype_injective`: there are `(card β).descFactorial (card α)` injective maps
   `α → β`.
+* `Nat.card_embedding_eq`: a finite type `ι` embeds into `V` in
+  `(Nat.card V).descFactorial (Nat.card ι)` ways, also when `V` is infinite.
 * `Fintype.card_subtype_apply_eq_apply`: there are `card β ^ (card α - 1)` maps `α → β`
   identifying two given distinct points.
 * `Equiv.embeddingMemEquivPi`: over a pairwise disjoint family of cells, the embeddings into the
@@ -220,6 +223,28 @@ end Equiv
 namespace Nat
 
 variable {ι V : Type*}
+
+/-- A finite type `ι` embeds into `V` in `(Nat.card V).descFactorial (Nat.card ι)` ways. This is
+`Fintype.card_embedding_eq` without finiteness of `V`: when `V` is infinite and `ι` is nonempty
+there are infinitely many embeddings, and both sides vanish. -/
+@[simp]
+theorem card_embedding_eq [Finite ι] :
+    Nat.card (ι ↪ V) = (Nat.card V).descFactorial (Nat.card ι) := by
+  classical
+  have := Fintype.ofFinite ι
+  rcases finite_or_infinite V with hV | hV
+  · have := Fintype.ofFinite V
+    simp only [Nat.card_eq_fintype_card, Fintype.card_embedding_eq]
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  -- Evaluation at a point is onto `V`: compose one embedding with a swap.
+  have : Infinite (ι ↪ V) := by
+    let e : ι ↪ V :=
+      (Fintype.equivFin ι).toEmbedding.trans (Fin.valEmbedding.trans (Infinite.natEmbedding V))
+    refine Infinite.of_surjective (fun f : ι ↪ V ↦ f hι.some) fun v ↦ ?_
+    exact ⟨e.trans (Equiv.swap (e hι.some) v).toEmbedding, by simp⟩
+  rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite,
+    Nat.descFactorial_of_lt Nat.card_pos]
 
 /-- **Embeddings into disjoint cells.** If the cells `c i` lie in a pairwise disjoint family `s`,
 then the embeddings `f : ι ↪ V` with `f i ∈ c i` for all `i` are counted cell by cell: each cell
