@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 public import TauCeti.Topology.VectorBundle.Riemannian.Induced.Metric
 
@@ -44,6 +45,11 @@ The file follows the `Lᵖ` companion of the Hermitian direct sum
   `TauCeti.LpSection.coeFn_withInducedMetricEquiv_symm`: its representatives, almost everywhere.
 * `TauCeti.LpSection.withInducedMetricEquiv_mk`,
   `TauCeti.LpSection.withInducedMetricEquiv_symm_mk`: its values on classes of sections.
+
+The adjoint of unbounded operators on `L²(E, h_G, μ)`, and with it their self-adjointness, is
+provided by an instance `TauCeti.LpSection.instStarLinearPMapWithInducedMetric` specialising
+Mathlib's `LinearPMap.instStar`, which instance search does not find through the general instances
+for this copy of `E`.
 -/
 
 public section
@@ -127,6 +133,18 @@ theorem withInducedMetricEquiv_symm_mk {t : ∀ x, E' x}
         (by simpa only [LinearIsometryEquiv.norm_map] using htp) :=
   (congrFun ((coe_compBundleMapEquiv_symm ..).trans (coe_compBundleMapₗᵢ ..)) _).trans <|
     compBundleMap_mk (MeasurePreserving.id μ) _ _ ht htp
+
+/-- The adjoint of unbounded operators on the `L²` sections of `E` for the metric induced by `G`,
+as a star operation: Mathlib's `LinearPMap.instStar` for this complete inner product space.
+
+Instance search does not find `LinearPMap.instStar` here by itself: it unifies the module structure
+of `L²(E, h_G, μ)` with that of an inner product space over a scalar field that is still unknown,
+and the resulting search for the fibre instances of the copy `TauCeti.WithInducedMetric G` gets
+stuck. This instance names the scalar field and the instances, so that statements such as the
+self-adjointness of a realization in `L²(E, h_G, μ)` elaborate. -/
+instance instStarLinearPMapWithInducedMetric [FiniteDimensional 𝕜 V] :
+    Star (LpSection 𝕜 V (WithInducedMetric G) 2 μ →ₗ.[𝕜] LpSection 𝕜 V (WithInducedMetric G) 2 μ) :=
+  @LinearPMap.instStar 𝕜 (LpSection 𝕜 V (WithInducedMetric G) 2 μ) _ _ inferInstance inferInstance
 
 end LpSection
 
