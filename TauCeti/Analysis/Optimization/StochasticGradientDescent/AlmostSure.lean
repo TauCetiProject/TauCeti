@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.StochasticGradientDescent
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Function.Uniform
-import TauCeti.Analysis.InnerProductSpace.Lipschitz
-import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Martingale.RobbinsSiegmund
 import TauCeti.Topology.Algebra.InfiniteSum.Real
@@ -199,8 +197,7 @@ private theorem ae_summable_and_tendsto_of_convex (h : IsSGD ℱ P f η σ x g)
   set V : ℕ → Ω → ℝ := fun n ω ↦ ‖x n ω - xstar‖ ^ 2 with hVdef
   set ζ : ℕ → Ω → ℝ := fun n ω ↦ 2 * (η n * (f (x n ω) - f xstar)) with hζdef
   -- The gradient is `K`-Lipschitz and vanishes at the minimizer `xstar`.
-  have hL : LipschitzWith K (∇ f) :=
-    lipschitzWith_of_norm_sub_sq_le_mul_inner_sub (hc.norm_gradient_sub_sq_le_mul_inner hf)
+  have hL : LipschitzWith K (∇ f) := hf.lipschitzWith_gradient
   have hz : ∇ f xstar = 0 := ((isMinOn_univ_iff.mpr hmin).isLocalMin univ_mem).hasGradientAt_eq_zero
     hf.differentiable.differentiableAt.hasGradientAt
   have hgrad (y : E) : ‖∇ f y‖ ^ 2 ≤ K ^ 2 * ‖y - xstar‖ ^ 2 := by
