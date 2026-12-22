@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.LatticeDotAction
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.Lattice
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 
@@ -50,10 +50,10 @@ on the dominant chamber (`RootPairing.eq_zero_of_forall_coeff_latticeDotAction`)
 has a Weyl translate `w ⬝ x` with `2(w ⬝ x) + 2ρ = w(2x + 2ρ)` dominant, and if `w ⬝ x` is not
 itself dominant it pairs to `-1` with some simple coroot, so the twisted simple reflection fixes it
 and changes the sign of its coefficient. Only `2ρ`, which is always a weight, enters. On the
-dominant chamber both `J(1)` and `Δ` have only the constant term `1`: a weight `-(ρ - w ρ)` is
-dominant only for `w = 1`, because `2ρ` is strictly dominant
-(`TauCeti.twoWeylVector_mem_openDominantChamber`), and the Weyl denominator has only its constant
-term there (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`).
+dominant chamber both `J(1)` and `Δ` have only the constant term `1`: the dot translate
+`w ⬝ 0 = -(ρ - w ρ)` is dominant only for `w = 1`
+(`RootPairing.eq_one_of_latticeDotAction_mem_dominantChamber`), and the Weyl denominator has only
+its constant term there (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`).
 
 ## Main definitions
 
@@ -69,7 +69,21 @@ term there (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`).
   root `αᵢ`.
 * `RootPairing.dotAlternatization_single_reflection_sub_root`: `J(e^{sᵢ x - αᵢ}) = -J(e^x)` for a
   simple root `αᵢ`.
+* `RootPairing.coeff_dotAlternatization`: the coefficient of `J(f)` at `ν` is
+  `∑_w sgn(w) [e^{w ⬝ ν}] f`, for the dot action `RootPairing.latticeDotAction` on `M`.
+* `RootPairing.coeff_dotAlternatization_latticeDotAction` and
+  `RootPairing.dotAlternatization_single_latticeDotAction`: the coefficients of `J(f)`, and the
+  values `J(e^x)`, change by the sign `sgn(w)` under the dot action of `w`.
+* `RootPairing.coeff_dotAlternatization_single_of_mem_dominantChamber`: for dominant `λ` and `ν` the
+  coefficient of `J(e^λ)` at `ν` is `1` if `λ = ν` and `0` otherwise.
 * `RootPairing.dotAlternatization_one`: **the Weyl denominator identity** `J(1) = Δ`.
+* `RootPairing.dotAlternatization_eq_sum`: `J(f) = ∑_ν [e^ν] J(f) · J(e^ν)`, the sum over the
+  dominant weights `ν`. The statement and its proof follow
+  `TauCeti.IsDotAlternating.eq_sum_weylNumerator` in
+  `TauCeti.LinearAlgebra.RootSystem.Weyl.Alternating`, which is for a root system over a ring in
+  which `2` is invertible.
+* `TauCeti.IsWeylInvariant.dotAlternatization_eq_weylDenominator_mul`: `J(f) = Δ f` for
+  Weyl-invariant `f`.
 * `RootPairing.single_mul_mapDomainRingHom_weylDenominator`,
   `RootPairing.single_mul_mapDomainRingHom_dotAlternatization_single` and
   `RootPairing.sum_weylSign_smul_single_eq_prod`: the Weyl denominator, the dot alternatization of
@@ -100,11 +114,6 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι 
 /-- The shift `ρ - w ρ = ∑_{β > 0, w⁻¹ β < 0} β`, which is a weight even when `ρ` is not. -/
 private abbrev rhoShift (w : P.weylGroup) : M := ∑ i ∈ inversionsFinset P b w⁻¹, P.root i
 
-private lemma smul_twoWeylVector_eq (w : P.weylGroup) :
-    w • twoWeylVector P b = twoWeylVector P b - (2 : ℤ) • rhoShift P b w := by
-  rw [sub_eq_iff_eq_add.mp (smul_twoWeylVector_sub_twoWeylVector P b w), neg_smul]
-  abel
-
 /-- The cocycle identity `ρ - v w ρ = (ρ - v ρ) + v(ρ - w ρ)`, from the composition law of the dot
 action at the weight `0`. -/
 private lemma rhoShift_mul (v w : P.weylGroup) :
@@ -112,9 +121,6 @@ private lemma rhoShift_mul (v w : P.weylGroup) :
   have h := latticeDotAction_mul P b v w 0
   simp only [latticeDotAction_def, smul_zero, zero_sub, smul_neg] at h
   rw [← neg_inj, h, neg_add_rev, sub_eq_add_neg]
-
-private lemma rhoShift_one : rhoShift P b 1 = 0 := by
-  simp [rhoShift, inversionsFinset_one]
 
 /-- The twisted reindexing `T_w(f) = e^{-(ρ - w ρ)} w(f)`, under which `e^x ↦ e^{w ⬝ x}`. -/
 private abbrev dotReindex (w : P.weylGroup) : AddMonoidAlgebra ℤ M →ₗ[ℤ] AddMonoidAlgebra ℤ M :=
@@ -127,8 +133,8 @@ private lemma dotReindex_dotReindex (v w : P.weylGroup) (f : AddMonoidAlgebra �
 
 /-- The coefficient of `T_w(f)` at `w ⬝ x` is the coefficient of `f` at `x`. -/
 private lemma coeff_dotReindex (w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) (x : M) :
-    (dotReindex P b w f).coeff (w • x - rhoShift P b w) = f.coeff x := by
-  rw [coeff_twistedWeylReindex, sub_neg_eq_add, sub_add_cancel, inv_smul_smul]
+    (dotReindex P b w f).coeff (latticeDotAction P b w x) = f.coeff x := by
+  rw [latticeDotAction_def, coeff_twistedWeylReindex, sub_neg_eq_add, sub_add_cancel, inv_smul_smul]
 
 variable [P.IsReduced]
 
@@ -155,9 +161,9 @@ private lemma dotReindex_weylDenominator (w : P.weylGroup) :
     smul_mul_assoc, mul_smul_comm, ← mul_assoc, hcancel, one_mul]
 
 /-- The coefficient form of alternation for the twisted action. -/
-private lemma coeff_smul_sub_rhoShift {f : AddMonoidAlgebra ℤ M}
+private lemma coeff_latticeDotAction_of_dotReindex_eq {f : AddMonoidAlgebra ℤ M}
     (hf : ∀ w, dotReindex P b w f = (weylSign P b w : ℤ) • f) (w : P.weylGroup) (x : M) :
-    f.coeff (w • x - rhoShift P b w) = (weylSign P b w : ℤ) * f.coeff x := by
+    f.coeff (latticeDotAction P b w x) = (weylSign P b w : ℤ) * f.coeff x := by
   have h := coeff_dotReindex P b w f x
   rw [hf w, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul] at h
   rw [← h, ← mul_assoc, Int.units_coe_mul_self, one_mul]
@@ -167,7 +173,7 @@ private lemma eq_zero_of_coeff_dominantChamber {f : AddMonoidAlgebra ℤ M}
     (hf : ∀ w, dotReindex P b w f = (weylSign P b w : ℤ) • f)
     (h : ∀ y ∈ dominantChamber P b, f.coeff y = 0) : f = 0 :=
   eq_zero_of_forall_coeff_latticeDotAction P b
-    (fun w x ↦ by rw [latticeDotAction_def]; exact coeff_smul_sub_rhoShift P b hf w x) h
+    (coeff_latticeDotAction_of_dotReindex_eq P b hf) h
 
 /-! ### The dot alternatization -/
 
@@ -180,7 +186,7 @@ alternating sum `J(e^x) = ∑_w sgn(w) e^{w ⬝ x}` over the dot orbit `w ⬝ x 
 def dotAlternatization : AddMonoidAlgebra ℤ M →ₗ[ℤ] AddMonoidAlgebra ℤ M :=
   ∑ w : P.weylGroup, (weylSign P b w : ℤ) • dotReindex P b w
 
-private lemma dotAlternatization_eq_sum (f : AddMonoidAlgebra ℤ M) :
+private lemma dotAlternatization_eq_sum_reindex (f : AddMonoidAlgebra ℤ M) :
     dotAlternatization P b f = ∑ w : P.weylGroup, (weylSign P b w : ℤ) • dotReindex P b w f := by
   simp [dotAlternatization]
 
@@ -188,8 +194,7 @@ private lemma dotAlternatization_eq_sum (f : AddMonoidAlgebra ℤ M) :
 theorem dotAlternatization_apply (f : AddMonoidAlgebra ℤ M) :
     dotAlternatization P b f = ∑ w : P.weylGroup, (weylSign P b w : ℤ) •
       (single (-∑ i ∈ inversionsFinset P b w⁻¹, P.root i) 1 * mapDomain (w • ·) f) := by
-  simp only [dotAlternatization_eq_sum, twistedWeylReindex_apply,
-    comapSMul_eq_mapDomain]
+  simp only [dotAlternatization_eq_sum_reindex, twistedWeylReindex_apply, comapSMul_eq_mapDomain]
 
 /-- The dot alternatization of a basis element `e^x` is `∑_w sgn(w) e^{w x - (ρ - w ρ)}`, the
 alternating sum over the dot orbit of `x`. -/
@@ -203,14 +208,14 @@ theorem dotAlternatization_single (x : M) :
 private lemma dotAlternatization_dotReindex (v : P.weylGroup) (f : AddMonoidAlgebra ℤ M) :
     dotAlternatization P b (dotReindex P b v f) =
       (weylSign P b v : ℤ) • dotAlternatization P b f := by
-  simp only [dotAlternatization_eq_sum, dotReindex_dotReindex, Finset.smul_sum, smul_smul]
+  simp only [dotAlternatization_eq_sum_reindex, dotReindex_dotReindex, Finset.smul_sum, smul_smul]
   refine Fintype.sum_equiv (Equiv.mulRight v) _ _ fun w ↦ ?_
   rw [Equiv.coe_mulRight, map_mul, Units.val_mul, mul_left_comm, Int.units_coe_mul_self, mul_one]
 
 private lemma dotReindex_dotAlternatization (v : P.weylGroup) (f : AddMonoidAlgebra ℤ M) :
     dotReindex P b v (dotAlternatization P b f) =
       (weylSign P b v : ℤ) • dotAlternatization P b f := by
-  simp only [dotAlternatization_eq_sum, map_sum, map_zsmul, dotReindex_dotReindex,
+  simp only [dotAlternatization_eq_sum_reindex, map_sum, map_zsmul, dotReindex_dotReindex,
     Finset.smul_sum, smul_smul]
   refine Fintype.sum_equiv (Equiv.mulLeft v) _ _ fun w ↦ ?_
   rw [Equiv.coe_mulLeft, map_mul, Units.val_mul, ← mul_assoc, Int.units_coe_mul_self, one_mul]
@@ -219,7 +224,7 @@ private lemma dotReindex_dotAlternatization (v : P.weylGroup) (f : AddMonoidAlge
 theorem dotAlternatization_mul_of_isWeylInvariant {g : AddMonoidAlgebra ℤ M}
     (hg : IsWeylInvariant P g) (f : AddMonoidAlgebra ℤ M) :
     dotAlternatization P b (g * f) = g * dotAlternatization P b f := by
-  simp only [dotAlternatization_eq_sum, Finset.mul_sum, mul_smul_comm,
+  simp only [dotAlternatization_eq_sum_reindex, Finset.mul_sum, mul_smul_comm,
     twistedWeylReindex_mul_of_smul_eq (FixedPoints.mem_subring.mp hg _)]
 
 /-- **The dot alternatization is antisymmetric for a twisted simple reflection**:
@@ -241,24 +246,45 @@ theorem dotAlternatization_single_reflection_sub_root {i : ι} (hi : i ∈ b.sup
     single_mul_single, mul_one, neg_add_eq_sub]
   simp
 
-/-- On the dominant chamber, `J(1) = ∑_w sgn(w) e^{-(ρ - w ρ)}` has only its constant term `1`: a
-weight `-(ρ - w ρ)` is dominant only for `w = 1`, because `2ρ` is strictly dominant. -/
-private lemma coeff_dotAlternatization_one {y : M} (hy : y ∈ dominantChamber P b) :
-    (dotAlternatization P b 1).coeff y = (1 : AddMonoidAlgebra ℤ M).coeff y := by
-  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
-  have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
-  simp only [dotAlternatization_eq_sum, twistedWeylReindex_apply, smul_one, mul_one,
-    AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_smul_apply]
-  rw [Fintype.sum_eq_single 1 fun w hw ↦ ?_]
-  · simp [rhoShift_one, one_def]
-  rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne, smul_zero]
-  rintro rfl
-  refine hw (eq_one_of_smul_mem_dominantChamber P b w (twoWeylVector_mem_openDominantChamber P b)
-    ((mem_dominantChamber P b _).mpr fun i hi ↦ ?_))
-  rw [smul_twoWeylVector_eq, map_sub, map_zsmul, coroot'_twoWeylVector P b hi, smul_eq_mul]
-  have := (mem_dominantChamber P b _).mp hy i hi
-  rw [map_neg] at this
-  linarith
+/-! ### Coefficients of the dot alternatization -/
+
+/-- **The coefficients of the dot alternatization**: `[e^ν] J(f) = ∑_w sgn(w) [e^{w ⬝ ν}] f`. -/
+theorem coeff_dotAlternatization (f : AddMonoidAlgebra ℤ M) (ν : M) :
+    (dotAlternatization P b f).coeff ν =
+      ∑ w : P.weylGroup, (weylSign P b w : ℤ) * f.coeff (latticeDotAction P b w ν) := by
+  rw [dotAlternatization_eq_sum_reindex, coeff_sum, sum_apply]
+  refine Fintype.sum_equiv (Equiv.inv _) _ _ fun w ↦ ?_
+  have h := coeff_dotReindex P b w f (latticeDotAction P b w⁻¹ ν)
+  rw [latticeDotAction_latticeDotAction_inv] at h
+  rw [coeff_smul_apply, h, smul_eq_mul, Equiv.inv_apply, map_inv, Int.units_inv_eq_self]
+
+/-- The coefficients of the dot alternatization transform by the sign under the dot action. -/
+@[simp]
+theorem coeff_dotAlternatization_latticeDotAction (f : AddMonoidAlgebra ℤ M) (w : P.weylGroup)
+    (ν : M) : (dotAlternatization P b f).coeff (latticeDotAction P b w ν) =
+      (weylSign P b w : ℤ) * (dotAlternatization P b f).coeff ν :=
+  coeff_latticeDotAction_of_dotReindex_eq P b (fun v ↦ dotReindex_dotAlternatization P b v f) w ν
+
+/-- `J(e^{w ⬝ x}) = sgn(w) J(e^x)`. -/
+@[simp]
+theorem dotAlternatization_single_latticeDotAction (w : P.weylGroup) (x : M) :
+    dotAlternatization P b (single (latticeDotAction P b w x) 1) =
+      (weylSign P b w : ℤ) • dotAlternatization P b (single x 1) := by
+  rw [← dotAlternatization_dotReindex, twistedWeylReindex_apply, comapSMul_single,
+    single_mul_single, mul_one, neg_add_eq_sub, latticeDotAction_def]
+
+/-- **For dominant `λ` and `ν`, the coefficient of `J(e^λ)` at `ν` is `1` if `λ = ν` and `0`
+otherwise.** -/
+theorem coeff_dotAlternatization_single_of_mem_dominantChamber {lam ν : M}
+    (hlam : lam ∈ dominantChamber P b) (hν : ν ∈ dominantChamber P b) :
+    (dotAlternatization P b (single lam 1)).coeff ν = (single lam (1 : ℤ)).coeff ν := by
+  rw [coeff_dotAlternatization, Fintype.sum_eq_single 1 fun w hw ↦ ?_]
+  · simp
+  · rw [coeff_single, Finsupp.single_eq_of_ne, mul_zero]
+    rintro rfl
+    exact hw (P.eq_one_of_latticeDotAction_mem_dominantChamber b hν hlam)
+
+/-! ### The Weyl denominator identity and the expansion of the dot alternatization -/
 
 /-- **The Weyl denominator identity for a root datum**:
 
@@ -273,8 +299,45 @@ theorem dotAlternatization_one : dotAlternatization P b 1 = weylDenominator P b 
   rw [← sub_eq_zero]
   refine eq_zero_of_coeff_dominantChamber P b (fun w ↦ ?_) fun y hy ↦ ?_
   · rw [map_sub, dotReindex_dotAlternatization, dotReindex_weylDenominator, smul_sub]
-  · rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_dotAlternatization_one P b hy,
-      coeff_weylDenominator_of_mem_dominantChamber P b hy, sub_self]
+  · rw [AddMonoidAlgebra.coeff_sub, sub_apply, one_def,
+      coeff_dotAlternatization_single_of_mem_dominantChamber P b (zero_mem_dominantChamber P b) hy,
+      ← one_def, coeff_weylDenominator_of_mem_dominantChamber P b hy, sub_self]
+
+open scoped Classical in
+/-- **The dot alternatization is a combination of those of dominant weights**:
+`J(f) = ∑_ν [e^ν] J(f) · J(e^ν)`, the sum over the dominant weights `ν` in the support of `J(f)`.
+The version for a root system over a ring in which `2` is invertible is
+`TauCeti.IsDotAlternating.eq_sum_weylNumerator`. -/
+theorem dotAlternatization_eq_sum (f : AddMonoidAlgebra ℤ M) :
+    dotAlternatization P b f =
+      ∑ ν ∈ (dotAlternatization P b f).coeff.support with ν ∈ dominantChamber P b,
+        (dotAlternatization P b f).coeff ν • dotAlternatization P b (single ν 1) := by
+  rw [← sub_eq_zero]
+  refine P.eq_zero_of_forall_coeff_latticeDotAction b (fun w x ↦ ?_) fun ν hν ↦ ?_
+  · simp only [coeff_sub, sub_apply, coeff_sum, sum_apply, coeff_smul_apply,
+      coeff_dotAlternatization_latticeDotAction, smul_eq_mul, mul_sub, Finset.mul_sum,
+      mul_left_comm]
+  · rw [coeff_sub, sub_apply, coeff_sum, sum_apply, sub_eq_zero]
+    symm
+    calc _ = ∑ κ ∈ (dotAlternatization P b f).coeff.support with κ ∈ dominantChamber P b,
+          if κ = ν then (dotAlternatization P b f).coeff ν else 0 := by
+          refine Finset.sum_congr rfl fun κ hκ ↦ ?_
+          rw [coeff_smul_apply, coeff_dotAlternatization_single_of_mem_dominantChamber P b
+            (Finset.mem_filter.mp hκ).2 hν, coeff_single]
+          obtain rfl | h := eq_or_ne κ ν
+          · simp
+          · simp [h, h.symm]
+      _ = _ := by
+          rw [Finset.sum_ite_eq']
+          simp only [Finset.mem_filter, hν, and_true, Finsupp.if_mem_support]
+
+variable {P b} in
+/-- For Weyl-invariant `f`, `J(f) = Δ f`. -/
+theorem _root_.TauCeti.IsWeylInvariant.dotAlternatization_eq_weylDenominator_mul
+    {f : AddMonoidAlgebra ℤ M} (hf : IsWeylInvariant P f) :
+    dotAlternatization P b f = weylDenominator P b * f := by
+  rw [← dotAlternatization_one, mul_comm, ← dotAlternatization_mul_of_isWeylInvariant P b hf,
+    mul_one]
 
 /-! ### Specializations along a rational functional -/
 

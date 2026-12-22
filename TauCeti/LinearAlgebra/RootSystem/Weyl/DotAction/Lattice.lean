@@ -21,12 +21,16 @@ Weyl group, so the dot action `w ⬝ x = w(x + ρ) - ρ = w x - (ρ - w ρ)` is 
 
 * `RootPairing.two_smul_latticeDotAction_add`: `2 (w ⬝ x) + 2ρ = w (2x + 2ρ)`.
 * `RootPairing.latticeDotAction_mul`: this is an action of the Weyl group.
+* `RootPairing.latticeDotAction_ofIdx_eq_self_iff`: a simple reflection fixes `x` exactly when `x`
+  pairs to `-1` with its coroot.
 * `RootPairing.eq_one_of_latticeDotAction_mem_dominantChamber`: the dot orbit of a dominant weight
   meets the dominant weights only once, and freely.
 * `RootPairing.exists_latticeDotAction_mem_dominantChamber_or`: for a root datum over `ℤ`, every
   weight has a dot translate which is dominant or lies on the wall of a simple reflection.
 * `RootPairing.eq_zero_of_forall_coeff_latticeDotAction`: an element of `ℤ[M]` which is alternating
-  for the dot action and vanishes at the dominant weights is `0`.
+  for the dot action and vanishes at the dominant weights is `0`. This is the counterpart, without
+  `ρ`, of `TauCeti.IsDotAlternating.coeff_eq_zero_of_forall_mem_openDotDominantChamber` in
+  `TauCeti.LinearAlgebra.RootSystem.Weyl.Alternating`, and its proof follows the one there.
 
 ## References
 
@@ -69,6 +73,7 @@ theorem latticeDotAction_add (w : P.weylGroup) (x y : M) :
   abel
 
 /-- `2 (w ⬝ x) + 2ρ = w (2x + 2ρ)`: the dot action is the linear action, shifted by `ρ`. -/
+@[simp]
 theorem two_smul_latticeDotAction_add (w : P.weylGroup) (x : M) :
     (2 : R) • latticeDotAction P b w x + twoWeylVector P b =
       w • ((2 : R) • x + twoWeylVector P b) := by
@@ -82,22 +87,48 @@ theorem latticeDotAction_eq_dotAction [Invertible (2 : R)] (w : P.weylGroup) (x 
     latticeDotAction P b w x = dotAction P b w x := by
   rw [latticeDotAction_def, dotAction_eq_smul_sub_sum]
 
-section Domain
+omit [Finite ι] in
+include b in
+/-- An element of the `ℤ`-span of the roots whose double is `0` is `0`: the simple roots are a basis
+of this span over `ℤ`. -/
+private theorem eq_zero_of_two_smul_eq_zero_of_mem_span {z : M}
+    (hz : z ∈ Submodule.span ℤ (Set.range P.root)) (h : (2 : R) • z = 0) : z = 0 := by
+  have hli : LinearIndependent ℤ fun i : (b.support : Set ι) ↦ P.root i :=
+    b.linearIndepOn_root.restrict_scalars' ℤ
+  rw [← b.span_int_root_support, Set.image_eq_range] at hz
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hz
+  have hc := Fintype.linearIndependent_iff.mp hli (fun i ↦ 2 * c i) (by
+    simpa only [mul_smul, two_smul, Finset.sum_add_distrib] using h)
+  exact Finset.sum_eq_zero fun i _ ↦ by rw [show c i = 0 by have := hc i; omega, zero_smul]
 
-variable [IsDomain R]
-
-/-- Two weights with the same double are equal. -/
-private theorem eq_of_two_smul_add_eq {x y : M}
-    (h : (2 : R) • x + twoWeylVector P b = (2 : R) • y + twoWeylVector P b) : x = y := by
-  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  exact smul_right_injective M (two_ne_zero (α := R)) (add_right_cancel h)
+/-- The cocycle identity `ρ - v w ρ = (ρ - v ρ) + v (ρ - w ρ)`. Both sides are in the `ℤ`-span of
+the roots, where `2` can be cancelled. -/
+private theorem sum_root_inversionsFinset_mul (v w : P.weylGroup) :
+    ∑ i ∈ inversionsFinset P b (v * w)⁻¹, P.root i =
+      ∑ i ∈ inversionsFinset P b v⁻¹, P.root i +
+        v • ∑ i ∈ inversionsFinset P b w⁻¹, P.root i := by
+  have h (u : P.weylGroup) : (2 : R) • ∑ i ∈ inversionsFinset P b u⁻¹, P.root i =
+      twoWeylVector P b - u • twoWeylVector P b := by
+    rw [← neg_sub, smul_twoWeylVector_sub_twoWeylVector, neg_smul, neg_neg]
+  have hmem (u : P.weylGroup) : ∑ i ∈ inversionsFinset P b u⁻¹, P.root i ∈
+      Submodule.span ℤ (Set.range P.root) :=
+    sum_mem fun i _ ↦ Submodule.subset_span ⟨i, rfl⟩
+  have hsmul : v • ∑ i ∈ inversionsFinset P b w⁻¹, P.root i ∈
+      Submodule.span ℤ (Set.range P.root) := by
+    rw [Finset.smul_sum]
+    exact sum_mem fun i _ ↦ Submodule.subset_span ⟨_, (P.weylGroup_apply_root v i).symm⟩
+  rw [← sub_eq_zero]
+  refine P.eq_zero_of_two_smul_eq_zero_of_mem_span b
+    (sub_mem (hmem _) (add_mem (hmem _) hsmul)) ?_
+  rw [smul_sub, smul_add, ← smul_comm v (2 : R), h, h, h, mul_smul, smul_sub]
+  abel
 
 /-- The dot action is an action: it turns multiplication in the Weyl group into composition. -/
 @[simp]
 theorem latticeDotAction_mul (v w : P.weylGroup) (x : M) :
     latticeDotAction P b (v * w) x = latticeDotAction P b v (latticeDotAction P b w x) := by
-  refine P.eq_of_two_smul_add_eq b ?_
-  simp only [two_smul_latticeDotAction_add, mul_smul]
+  simp only [latticeDotAction_def, sum_root_inversionsFinset_mul, mul_smul, smul_sub]
+  abel
 
 @[simp]
 theorem latticeDotAction_inv_latticeDotAction (w : P.weylGroup) (x : M) :
@@ -109,7 +140,9 @@ theorem latticeDotAction_latticeDotAction_inv (w : P.weylGroup) (x : M) :
     latticeDotAction P b w (latticeDotAction P b w⁻¹ x) = x := by
   rw [← latticeDotAction_mul, mul_inv_cancel, latticeDotAction_one]
 
-variable [P.IsCrystallographic] [P.IsReduced]
+section Domain
+
+variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
 /-- The dot action of a simple reflection is `sᵢ ⬝ x = sᵢ x - αᵢ`. -/
 theorem latticeDotAction_ofIdx {i : ι} (hi : i ∈ b.support) (x : M) :
@@ -117,11 +150,15 @@ theorem latticeDotAction_ofIdx {i : ι} (hi : i ∈ b.support) (x : M) :
   simp [latticeDotAction_def, inversionsFinset_ofIdx P b hi, weylGroup.ofIdx_smul,
     Equiv.reflection_smul]
 
-/-- The wall of the simple reflection `sᵢ` for the dot action is `⟨x, αᵢ^∨⟩ = -1`. -/
-theorem latticeDotAction_ofIdx_eq_self {i : ι} (hi : i ∈ b.support) {x : M}
-    (hx : P.coroot' i x = -1) : latticeDotAction P b (weylGroup.ofIdx P i) x = x := by
-  rw [latticeDotAction_ofIdx P b hi, reflection_apply, hx]
-  simp
+/-- The simple reflection `sᵢ` fixes a weight `x` for the dot action exactly when
+`⟨x, αᵢ^∨⟩ = -1`. -/
+theorem latticeDotAction_ofIdx_eq_self_iff {i : ι} (hi : i ∈ b.support) {x : M} :
+    latticeDotAction P b (weylGroup.ofIdx P i) x = x ↔ P.coroot' i x = -1 := by
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  rw [latticeDotAction_ofIdx P b hi, reflection_apply, sub_sub, sub_eq_self,
+    show P.coroot' i x • P.root i + P.root i = (P.coroot' i x + 1) • P.root i by
+      rw [add_smul, one_smul],
+    smul_eq_zero_iff_left (P.ne_zero i), add_eq_zero_iff_eq_neg]
 
 end Domain
 
@@ -162,7 +199,8 @@ theorem exists_latticeDotAction_mem_dominantChamber_or (x : M) :
   exact ⟨i, hi, by omega⟩
 
 /-- An element whose coefficients transform by the sign under the dot action, and vanish at the
-dominant weights, is `0`. -/
+dominant weights, is `0`. The version for a root system over a ring in which `2` is invertible is
+`TauCeti.IsDotAlternating.coeff_eq_zero_of_forall_mem_openDotDominantChamber`. -/
 theorem eq_zero_of_forall_coeff_latticeDotAction {f : AddMonoidAlgebra ℤ M}
     (hf : ∀ (w : P.weylGroup) (x : M),
       f.coeff (latticeDotAction P b w x) = (weylSign P b w : ℤ) * f.coeff x)
@@ -175,7 +213,7 @@ theorem eq_zero_of_forall_coeff_latticeDotAction {f : AddMonoidAlgebra ℤ M}
   obtain hw | ⟨i, hi, hw⟩ := hw
   · exact h _ hw
   · have := hf (weylGroup.ofIdx P i) (latticeDotAction P b w x)
-    rw [latticeDotAction_ofIdx_eq_self P b hi hw, weylSign_ofIdx, Units.val_neg,
+    rw [(latticeDotAction_ofIdx_eq_self_iff P b hi).mpr hw, weylSign_ofIdx, Units.val_neg,
       Units.val_one] at this
     omega
 
