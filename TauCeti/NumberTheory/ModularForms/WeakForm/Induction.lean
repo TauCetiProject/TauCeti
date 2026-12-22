@@ -137,7 +137,7 @@ public def scalarWeakVectorSubmodule (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :
     Submodule ℂ (ℍ → Γ.RightCosetSpace → ℂ) where
   carrier := {F | ScalarWeakCovariant Γ k F ∧
     ∀ x, IsWeakForm Γ.normalCore k (fun τ ↦ F τ x)}
-  zero_mem' := ⟨fun g x ↦ by
+  zero_mem' := ⟨fun g _x ↦ by
     -- The coordinate of the zero vector function is the zero scalar function.
     exact SlashAction.zero_slash k g,
     fun _ ↦ isWeakForm_zero⟩
