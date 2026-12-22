@@ -35,7 +35,8 @@ conjugation, and proves that it is self-dual. The inverse different is needed: t
 The form `sesqTraceForm ℚ conj (JAntidiag n F)` used here is
 `(x, y) ↦ tr ∑ᵢ (star x_{u_i} y_{f_i} - star x_{f_i} y_{u_i})`, semilinear in the first variable
 before taking traces. As the trace is invariant under conjugation, it is the form `(·,·)` above
-(`TauCeti.quasiSplitPairing_apply`).
+(`TauCeti.quasiSplitPairing_apply`). By `Matrix.mem_similitudeGroupOf_iff_sesqTraceForm`, the
+rational points of the unitary similitude group are the `F`-linear similitudes of this form.
 
 ## Main definitions
 
@@ -46,8 +47,6 @@ before taking traces. As the trace is invariant under conjugation, it is the for
 
 ## Main results
 
-* `TauCeti.mem_similitudeGroupOf_iff_quasiSplitPairing`: the rational points of the unitary
-  similitude group are the similitudes of the rational alternating form.
 * `TauCeti.dual_quasiSplitLattice`: the lattice `(𝓞 F)^n ⊕ (𝔡⁻¹)^n` is its own dual.
 * `TauCeti.dualIndex_quasiSplitLattice`: its dual index is `1`.
 * `TauCeti.UnitarySimilitudeDatum.polarizationType_eq_one`: every polarization type entry of a
@@ -110,7 +109,7 @@ theorem isAlt_quasiSplitPairing : (quasiSplitPairing F n).IsAlt :=
     fun x ↦ by simp
 
 /-- Pairing with a multiple of the basis vector `f_i` reads off the coordinate `x_{u_i}`. -/
-theorem quasiSplitPairing_single_addNat (x : Fin (n + n) → F) (i : Fin n) (z : F) :
+theorem quasiSplitPairing_single_rev_addNat (x : Fin (n + n) → F) (i : Fin n) (z : F) :
     quasiSplitPairing F n x (Pi.single (i.rev.addNat n) z) =
       Algebra.trace ℚ F (star (x (i.castAdd n)) * z) := by
   simp [quasiSplitPairing_apply_star_left, Pi.single_apply, ← Fin.natAdd_eq_addNat]
@@ -126,68 +125,53 @@ theorem nondegenerate_quasiSplitPairing : (quasiSplitPairing F n).Nondegenerate 
   have key (w : F) (h : ∀ z, Algebra.trace ℚ F (star w * z) = 0) : w = 0 :=
     star_eq_zero.mp ((traceForm_nondegenerate ℚ F).1 _ h)
   have hleft (x : Fin (n + n) → F) (hx : ∀ y, quasiSplitPairing F n x y = 0) : x = 0 :=
-    funext <| forall_antidiag_iff.mpr
-      ⟨fun i ↦ key _ fun z ↦ by rw [← quasiSplitPairing_single_addNat, hx],
-        fun i ↦ key _ fun z ↦ by rw [← neg_eq_zero, ← quasiSplitPairing_single_castAdd, hx]⟩
+    funext <| (Fin.forall_fin_add _).mpr
+      ⟨fun i ↦ key _ fun z ↦ by rw [← quasiSplitPairing_single_rev_addNat, hx], fun i ↦ by
+        rw [Fin.natAdd_eq_addNat]
+        exact key _ fun z ↦ by
+          simpa only [quasiSplitPairing_single_castAdd, Fin.rev_rev, neg_eq_zero] using
+            hx (Pi.single (i.rev.castAdd n) z)⟩
   exact ⟨hleft, fun y hy ↦ hleft y fun x ↦ by
     rw [← isAlt_quasiSplitPairing.neg_eq, hy, neg_zero]⟩
 
 /-- Multiplication by `star a` is adjoint to multiplication by `a`. -/
-theorem quasiSplitPairing_smul_left (a : F) (x y : Fin (n + n) → F) :
+theorem quasiSplitPairing_adjoint (a : F) (x y : Fin (n + n) → F) :
     quasiSplitPairing F n (a • x) y = quasiSplitPairing F n x (star a • y) := by
   simp only [quasiSplitPairing_apply_star_left, Pi.smul_apply, smul_eq_mul, star_mul']
   congr! 3 with i <;> ring
 
-/-- **Similitudes are detected by the rational form.** The rational points of the quasi-split
-unitary similitude group, the pairs `(g, c)` with `star(g)ᵀ Q g = c Q`, are the pairs multiplying
-`(x, y) = tr_{F/ℚ} ⟨x, y⟩` by `c`. -/
-theorem mem_similitudeGroupOf_iff_quasiSplitPairing {p : GL (Fin (n + n)) F × ℚˣ} :
-    p ∈ similitudeGroupOf ℚ
-        (((complexConj F).restrictScalars ℚ : F →ₐ[ℚ] F) : F →+* F) (JAntidiag n F) ↔
-      ∀ x y, quasiSplitPairing F n ((p.1 : Matrix _ _ F) *ᵥ x) ((p.1 : Matrix _ _ F) *ᵥ y) =
-        (p.2 : ℚ) • quasiSplitPairing F n x y :=
-  mem_similitudeGroupOf_iff_sesqTraceForm
-
 /-! ### The lattice -/
 
-/-- An element has integral trace against the conjugates of a nonzero fractional ideal `I` exactly
-when its conjugate lies in the trace dual of `I`. -/
+private theorem star_mem_one {z : F} (hz : z ∈ (1 : FractionalIdeal (𝓞 F)⁰ F)) :
+    star z ∈ (1 : FractionalIdeal (𝓞 F)⁰ F) := by
+  obtain ⟨a, rfl⟩ := (FractionalIdeal.mem_one_iff _).mp hz
+  exact (FractionalIdeal.mem_one_iff _).mpr ⟨star a, RingOfIntegers.coe_star a⟩
+
+/-- For a nonzero fractional ideal `I` stable under conjugation, `star w` has integral trace
+against `I` exactly when `w` lies in the trace dual of `I`. -/
 private theorem forall_trace_star_mul_mem_one_iff {I : FractionalIdeal (𝓞 F)⁰ F} (hI : I ≠ 0)
-    {w : F} : (∀ z ∈ I, Algebra.trace ℚ F (star w * z) ∈ (1 : Submodule ℤ ℚ)) ↔
-      star w ∈ FractionalIdeal.dual ℤ ℚ I := by
+    (hstar : ∀ z ∈ I, star z ∈ I) {w : F} :
+    (∀ z ∈ I, Algebra.trace ℚ F (star w * z) ∈ (1 : Submodule ℤ ℚ)) ↔
+      w ∈ FractionalIdeal.dual ℤ ℚ I := by
+  have key (z : F) : Algebra.trace ℚ F (star w * z) = Algebra.trace ℚ F (w * star z) := by
+    rw [← trace_star, star_mul', star_star]
   simp only [FractionalIdeal.mem_dual hI, Submodule.mem_one, Algebra.traceForm_apply,
-    RingHom.mem_range]
+    RingHom.mem_range, key]
+  exact ⟨fun h z hz ↦ by simpa only [star_star] using h _ (hstar z hz), fun h z hz ↦
+    h _ (hstar z hz)⟩
 
-/-- An element has integral trace against the inverse different exactly when it is integral. -/
-private theorem forall_trace_inv_differentIdeal_iff {w : F} :
-    (∀ z ∈ (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)⁻¹,
-      Algebra.trace ℚ F (star w * z) ∈ (1 : Submodule ℤ ℚ)) ↔
-        w ∈ (1 : FractionalIdeal (𝓞 F)⁰ F) := by
-  have hstar (v : F) (hv : v ∈ (1 : FractionalIdeal (𝓞 F)⁰ F)) :
-      star v ∈ (1 : FractionalIdeal (𝓞 F)⁰ F) := by
-    obtain ⟨a, rfl⟩ := (FractionalIdeal.mem_one_iff _).mp hv
-    exact (FractionalIdeal.mem_one_iff _).mpr ⟨star a, RingOfIntegers.coe_star a⟩
-  rw [coeIdeal_differentIdeal ℤ ℚ F, inv_inv,
-    forall_trace_star_mul_mem_one_iff (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero),
-    FractionalIdeal.dual_dual]
-  exact ⟨fun hw ↦ star_star w ▸ hstar _ hw, hstar w⟩
-
-/-- An element has integral trace against `𝓞 F` exactly when it lies in the inverse different. -/
-private theorem forall_trace_one_iff {w : F} :
-    (∀ z ∈ (1 : FractionalIdeal (𝓞 F)⁰ F),
-      Algebra.trace ℚ F (star w * z) ∈ (1 : Submodule ℤ ℚ)) ↔
-        w ∈ (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)⁻¹ := by
-  rw [forall_trace_star_mul_mem_one_iff one_ne_zero,
-    ← AlgEquiv.apply_mem_inv_coeIdeal_differentIdeal_iff (R := ℤ) (K := ℚ)
-      ((complexConj F).restrictScalars ℚ), coeIdeal_differentIdeal ℤ ℚ F, inv_inv,
-    AlgEquiv.restrictScalars_apply, star_eq_complexConj]
+private theorem star_mem_dual_one {z : F}
+    (hz : z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 F)⁰ F)) :
+    star z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 F)⁰ F) :=
+  (FractionalIdeal.mem_dual one_ne_zero).mpr fun a ha ↦ Submodule.mem_one.mp <|
+    (forall_trace_star_mul_mem_one_iff one_ne_zero fun _ ↦ star_mem_one).mpr hz a ha
 
 variable (F n)
 
-/-- The fractional ideals `𝓞 F` and `𝔡⁻¹` containing the coordinates of `(𝓞 F)^n ⊕ (𝔡⁻¹)^n`. -/
+/-- The fractional ideals `𝓞 F` and `𝔡⁻¹` containing the coordinates of `(𝓞 F)^n ⊕ (𝔡⁻¹)^n`, the
+inverse different being the trace dual of `𝓞 F`. -/
 private def quasiSplitIdeal : Fin (n + n) → (FractionalIdeal (𝓞 F)⁰ F)ˣ :=
-  Fin.append (fun _ ↦ 1) (fun _ ↦ (Units.mk0 (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)
-    (by simp [coeIdeal_differentIdeal ℤ ℚ F]))⁻¹)
+  Fin.append (fun _ ↦ 1) (fun _ ↦ FractionalIdeal.dualEquiv ℤ ℚ 1)
 
 /-- The `𝓞 F`-module `(𝓞 F)^n ⊕ (𝔡⁻¹)^n` in `F^(2n)`. -/
 private def quasiSplitSubmodule : Submodule (𝓞 F) (Fin (n + n) → F) :=
@@ -197,40 +181,61 @@ private def quasiSplitSubmodule : Submodule (𝓞 F) (Fin (n + n) → F) :=
 variable {F n}
 
 omit [IsCMField F] in
-private theorem mem_quasiSplitSubmodule_iff {x : Fin (n + n) → F} :
-    x ∈ quasiSplitSubmodule F n ↔
-      (∀ i : Fin n, x (i.castAdd n) ∈ (1 : FractionalIdeal (𝓞 F)⁰ F)) ∧
-        ∀ i : Fin n, x (i.rev.addNat n) ∈
-          (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)⁻¹ := by
-  simp only [quasiSplitSubmodule, Submodule.mem_pi, Set.mem_univ, true_imp_iff,
-    FractionalIdeal.mem_coeToSubmodule]
-  rw [forall_antidiag_iff (p := fun j ↦ x j ∈ (quasiSplitIdeal F n j : FractionalIdeal (𝓞 F)⁰ F))]
+private theorem quasiSplitIdeal_castAdd (i : Fin n) :
+    (quasiSplitIdeal F n (i.castAdd n) : FractionalIdeal (𝓞 F)⁰ F) = 1 := by
+  simp [quasiSplitIdeal]
+
+omit [IsCMField F] in
+private theorem quasiSplitIdeal_addNat (i : Fin n) :
+    (quasiSplitIdeal F n (i.addNat n) : FractionalIdeal (𝓞 F)⁰ F) =
+      FractionalIdeal.dual ℤ ℚ 1 := by
   simp [quasiSplitIdeal, ← Fin.natAdd_eq_addNat]
+
+omit [IsCMField F] in
+private theorem mem_quasiSplitSubmodule {x : Fin (n + n) → F} :
+    x ∈ quasiSplitSubmodule F n ↔
+      ∀ j, x j ∈ (quasiSplitIdeal F n j : FractionalIdeal (𝓞 F)⁰ F) := by
+  simp [quasiSplitSubmodule, Submodule.mem_pi]
+
+omit [IsCMField F] in
+private theorem single_mem_quasiSplitSubmodule {k : Fin (n + n)} {z : F}
+    (hz : z ∈ (quasiSplitIdeal F n k : FractionalIdeal (𝓞 F)⁰ F)) :
+    Pi.single k z ∈ quasiSplitSubmodule F n := by
+  refine mem_quasiSplitSubmodule.mpr fun j ↦ ?_
+  rcases eq_or_ne j k with rfl | hj
+  · rwa [Pi.single_eq_same]
+  · simp [Pi.single_eq_of_ne hj, FractionalIdeal.zero_mem]
 
 /-- Trace-integrality against `(𝓞 F)^n ⊕ (𝔡⁻¹)^n` is membership in `(𝓞 F)^n ⊕ (𝔡⁻¹)^n`. -/
 private theorem forall_quasiSplitPairing_mem_iff {x : Fin (n + n) → F} :
     (∀ y ∈ quasiSplitSubmodule F n, quasiSplitPairing F n x y ∈ (1 : Submodule ℤ ℚ)) ↔
       x ∈ quasiSplitSubmodule F n := by
-  rw [mem_quasiSplitSubmodule_iff]
-  refine ⟨fun h ↦ ⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun ⟨h₁, h₂⟩ y hy ↦ ?_⟩
-  · refine forall_trace_inv_differentIdeal_iff.mp fun z hz ↦ ?_
-    rw [← quasiSplitPairing_single_addNat]
-    refine h _ fun j _ ↦ ?_
-    rcases eq_or_ne j (i.rev.addNat n) with rfl | hj
-    · simpa [quasiSplitIdeal, ← Fin.natAdd_eq_addNat] using hz
-    · simp [Pi.single_eq_of_ne hj]
-  · refine forall_trace_one_iff.mp fun z hz ↦ ?_
+  -- pairing with `𝔡⁻¹` detects the coordinates in `𝓞 F`, and pairing with `𝓞 F` those in `𝔡⁻¹`
+  have hone {w : F} := forall_trace_star_mul_mem_one_iff (w := w)
+    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero) fun _ ↦ star_mem_dual_one (F := F)
+  have hdual {w : F} := forall_trace_star_mul_mem_one_iff (w := w) one_ne_zero
+    fun _ ↦ star_mem_one (F := F)
+  rw [FractionalIdeal.dual_dual] at hone
+  refine ⟨fun h ↦ mem_quasiSplitSubmodule.mpr <| (Fin.forall_fin_add _).mpr
+    ⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun hx y hy ↦ ?_⟩
+  · rw [quasiSplitIdeal_castAdd]
+    refine hone.mp fun z hz ↦ ?_
+    rw [← quasiSplitPairing_single_rev_addNat]
+    exact h _ (single_mem_quasiSplitSubmodule (by rwa [quasiSplitIdeal_addNat]))
+  · obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+    rw [Fin.natAdd_eq_addNat, quasiSplitIdeal_addNat]
+    refine hdual.mp fun z hz ↦ ?_
     rw [← neg_mem_iff, ← quasiSplitPairing_single_castAdd]
-    refine h _ fun j _ ↦ ?_
-    rcases eq_or_ne j (i.castAdd n) with rfl | hj
-    · simpa [quasiSplitIdeal] using hz
-    · simp [Pi.single_eq_of_ne hj]
-  · rw [mem_quasiSplitSubmodule_iff] at hy
+    exact h _ (single_mem_quasiSplitSubmodule (by rwa [quasiSplitIdeal_castAdd]))
+  · rw [mem_quasiSplitSubmodule] at hx hy
     rw [quasiSplitPairing_apply_star_left, map_sum]
     refine sum_mem fun i _ ↦ ?_
     rw [map_sub]
-    exact sub_mem (forall_trace_inv_differentIdeal_iff.mpr (h₁ i) _ (hy.2 i))
-      (forall_trace_one_iff.mpr (h₂ i) _ (hy.1 i))
+    exact sub_mem
+      (hone.mpr (quasiSplitIdeal_castAdd (F := F) i ▸ hx _) _
+        (quasiSplitIdeal_addNat (F := F) i.rev ▸ hy _))
+      (hdual.mpr (quasiSplitIdeal_addNat (F := F) i.rev ▸ hx _) _
+        (quasiSplitIdeal_castAdd (F := F) i ▸ hy _))
 
 variable (F n)
 
@@ -249,7 +254,7 @@ def quasiSplitLattice : SymplecticOLattice (𝓞 F) (Fin (n + n) → F) where
   adjoint a x y := by
     -- the action of `𝓞 F` on `F^(2n)` is through its inclusion in `F`
     have h (b : 𝓞 F) (z : Fin (n + n) → F) : b • z = (b : F) • z := (algebraMap_smul F b z).symm
-    rw [h, h, quasiSplitPairing_smul_left, RingOfIntegers.coe_star]
+    rw [h, h, quasiSplitPairing_adjoint, RingOfIntegers.coe_star]
 
 @[simp]
 theorem pairing_quasiSplitLattice : (quasiSplitLattice F n).pairing = quasiSplitPairing F n :=
@@ -265,9 +270,9 @@ theorem mem_quasiSplitLattice {x : Fin (n + n) → F} :
       (∀ i : Fin n, x (i.castAdd n) ∈ (1 : FractionalIdeal (𝓞 F)⁰ F)) ∧
         ∀ i : Fin n, x (i.addNat n) ∈
           (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)⁻¹ :=
-  mem_quasiSplitSubmodule_iff.trans <| and_congr_right fun _ ↦ by
-    simpa using Fin.revPerm.forall_congr_left (p := fun i : Fin n ↦ x (i.rev.addNat n) ∈
-      (differentIdeal ℤ (𝓞 F) : FractionalIdeal (𝓞 F)⁰ F)⁻¹)
+  mem_quasiSplitSubmodule.trans <| by
+    simp only [Fin.forall_fin_add, Fin.natAdd_eq_addNat, quasiSplitIdeal_castAdd,
+      quasiSplitIdeal_addNat, coeIdeal_differentIdeal ℤ ℚ F, inv_inv]
 
 /-- **The lattice `(𝓞 F)^n ⊕ (𝔡⁻¹)^n` is self-dual** for `(x, y) = tr_{F/ℚ} ⟨x, y⟩`. -/
 @[simp]
@@ -295,6 +300,8 @@ structure UnitarySimilitudeDatum [NeZero n] extends
   dual_eq : toSymplecticOLattice.dual = toSubmodule
 
 namespace UnitarySimilitudeDatum
+
+attribute [simp] pairing_eq dual_eq
 
 variable [NeZero n]
 

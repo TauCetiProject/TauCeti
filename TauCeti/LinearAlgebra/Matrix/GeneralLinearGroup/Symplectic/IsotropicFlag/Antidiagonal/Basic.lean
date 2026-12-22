@@ -63,7 +63,6 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
 
 ## Main results
 
-* `TauCeti.forall_antidiag_iff`: a property of all indices is checked on the `u_i` and the `f_i`.
 * `TauCeti.JAntidiag_submatrix_antidiagEquiv`: `Q` reindexed by `antidiagEquiv` is `-Matrix.J`.
 * `TauCeti.JAntidiag_eq_neg_submatrix_flagOrder`: `Q` is `-JFin` permuted by the flag order.
 * `TauCeti.transpose_mul_JAntidiag_mul_self_iff` and `TauCeti.mul_JAntidiag_mul_transpose_iff`: a
@@ -127,13 +126,6 @@ theorem antidiagEquiv_symm_castAdd (i : Fin m) :
 theorem antidiagEquiv_symm_addNat (i : Fin m) :
     (antidiagEquiv m).symm (i.addNat m) = Sum.inr i.rev := by
   rw [Equiv.symm_apply_eq, antidiagEquiv_inr, Fin.rev_rev]
-
-/-- A property holds for all indices of the antidiagonal coordinates exactly when it holds for
-every `u_i` and for every `f_i`. -/
-theorem forall_antidiag_iff {p : Fin (m + m) → Prop} :
-    (∀ j, p j) ↔ (∀ i : Fin m, p (i.castAdd m)) ∧ ∀ i : Fin m, p (i.rev.addNat m) := by
-  rw [← (antidiagEquiv m).forall_congr_right, Sum.forall]
-  simp only [antidiagEquiv_inl, antidiagEquiv_inr]
 
 /-- The self-dual flag order undoes the reversal in `antidiagEquiv`. -/
 @[simp]

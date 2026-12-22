@@ -78,12 +78,12 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.under_complexConj_smul`: conjugation commutes with ideal contraction.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
-* `NumberField.IsCMField.instStarRingRingOfIntegers`: complex conjugation as the star structure of
-  the ring of integers, and `NumberField.RingOfIntegers.coe_star`: it is the restriction of the
-  star structure of the field.
 * `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
   `NumberField.IsCMField.units_map_mapRingEquiv_complexConj` identifies that action with the unit
   map of complex conjugation.
+* `NumberField.IsCMField.instStarRingRingOfIntegers`: complex conjugation as the star structure of
+  the ring of integers, and `NumberField.RingOfIntegers.coe_star`: it is the restriction of the
+  star structure of the field.
 * `NumberField.IsCMField.isCoprime_sub_intCast_mul_ringOfIntegersComplexConj`: if
   `β₀ + conj β₀ = 1` and `β₀ - conj β₀` divides `d ∈ ℤ`, then `β₀ - c d` is coprime to its
   conjugate for every `c ∈ ℤ`.

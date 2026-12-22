@@ -39,7 +39,7 @@ example : quasiSplitPairing F 1 (Pi.single 0 1) (Pi.single 1 1) = finrank ℚ F 
   have h : Algebra.trace ℚ F 1 = finrank ℚ F := by
     simpa using Algebra.trace_algebraMap (R := ℚ) (S := F) 1
   constructor
-  · simpa [h] using quasiSplitPairing_single_addNat (F := F) (Pi.single 0 1) (0 : Fin 1) 1
+  · simpa [h] using quasiSplitPairing_single_rev_addNat (F := F) (Pi.single 0 1) (0 : Fin 1) 1
   · simpa [h] using quasiSplitPairing_single_castAdd (F := F) (Pi.single 1 1) (0 : Fin 1) 1
 
 example : (Pi.single 0 1 : Fin (1 + 1) → F) ∈ (quasiSplitLattice F 1).toSubmodule := by
