@@ -27,7 +27,8 @@ the class sum of `F` at level `K` is the class sum of `f` at level `J`. It is th
 
 The statement is that of `New.Rows.stdClassSum_tower`, used in the proof of
 `New.Rows.stdClassSum_rowStabilizer_eq` in `src/New/OneLift/ComparisonOperator/OneExchange.lean` of
-leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0), for arbitrary subgroups of
+leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean), for arbitrary subgroups of
 a group.
 -/
 

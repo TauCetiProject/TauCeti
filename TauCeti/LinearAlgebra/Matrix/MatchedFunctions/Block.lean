@@ -23,6 +23,8 @@ Jacobi's identity for complementary minors makes them partners.
 
 ## Main results
 
+* `TauCeti.blockRowDatum`: the row block function `χ (det x₂) * f (x₂⁻¹ * x₁)` over the ring
+  itself, without integrality condition.
 * `Subring.blockRowDatum`, `Subring.blockColDatum`: the block functions of `f`.
 * `Subring.areMatrixPartners_blockData`: the block functions of `f` are partners.
 * `Subring.areMatrixPartners_top_blockData`: the case of `χ` and `f` over `A` itself, matched
@@ -32,6 +34,11 @@ The block functions and their matching follow `New.Rows.blockRowDatum`,
 `New.Rows.blockColDatum` and `New.Rows.areMatched_block` in
 [lsernau/grh-lean, `New/Determinant/Exchange/MatchingPartners.lean` at `72fead1`][short-proof].
 
+`TauCeti.blockRowDatum` follows `New.Rows.fullDatum` in
+`src/New/OneLift/ComparisonOperator/OneExchange.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
+
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/MatchingPartners.lean
 -/
 
@@ -40,6 +47,26 @@ public section
 noncomputable section
 
 open Matrix
+
+namespace TauCeti
+
+variable {R C b a : Type*} [CommRing R] [CommMonoidWithZero C] [Fintype a] [DecidableEq a]
+
+/-- The row block function `x = [x₁ | x₂] ↦ χ (det x₂) * f (x₂⁻¹ * x₁)` over the ring itself. It
+vanishes where `x₂` is not invertible. -/
+def blockRowDatum (χ : MulChar R C) (f : Matrix a b R → C) (x : Matrix a (b ⊕ a) R) : C :=
+  χ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁)
+
+/-- The value of the row block function. -/
+theorem blockRowDatum_apply (χ : MulChar R C) (f : Matrix a b R → C) (x : Matrix a (b ⊕ a) R) :
+    blockRowDatum χ f x = χ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) := (rfl)
+
+/-- The row block function vanishes where the square block is not invertible. -/
+theorem blockRowDatum_eq_zero {χ : MulChar R C} {f : Matrix a b R → C} {x : Matrix a (b ⊕ a) R}
+    (hx : ¬IsUnit x.toCols₂) : blockRowDatum χ f x = 0 := by
+  rw [blockRowDatum_apply, χ.map_nonunit (mt (isUnit_iff_isUnit_det _).2 hx), zero_mul]
+
+end TauCeti
 
 namespace Subring
 
@@ -159,18 +186,18 @@ private theorem map_top_subtype_inv {n : Type*} [Fintype n] [DecidableEq n]
   map_nonsing_inv Subring.topEquiv M
 
 /-- **Block functions over the ring itself are matched.** For `χ` and `f` over `A`, the row block
-function `χ⁻¹ (det x₂) * f (x₂⁻¹ * x₁)` and the column block function
-`χ⁻¹ (det y₁) * f (-(y₂ * y₁⁻¹))` are partners for `χ` over `⊤`. -/
+function `TauCeti.blockRowDatum χ⁻¹ f`, `x ↦ χ⁻¹ (det x₂) * f (x₂⁻¹ * x₁)`, and the column
+block function `χ⁻¹ (det y₁) * f (-(y₂ * y₁⁻¹))` are partners for `χ` over `⊤`. -/
 theorem areMatrixPartners_top_blockData (χ : MulChar A C) (f : Matrix a b A → C) :
     (⊤ : Subring A).AreMatrixPartners (χ.domRestrict ⊤)
-      (fun x ↦ χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁))
+      (TauCeti.blockRowDatum χ⁻¹ f)
       (fun y ↦ χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹))) := by
   convert areMatrixPartners_blockData ⊤ (χ.domRestrict ⊤) (f ∘ (Matrix.map · Subtype.val))
     using 1 <;> funext x <;>
     obtain ⟨x, rfl⟩ : ∃ x' : Matrix _ _ (⊤ : Subring A), x'.map Subtype.val = x :=
       ⟨x.map (⟨·, trivial⟩), rfl⟩ <;>
-    simp only [blockRowDatum_map, blockColDatum_map, Function.comp_apply,
-      MulChar.domRestrict_inv, MulChar.domRestrict_top_apply] <;>
+    simp only [TauCeti.blockRowDatum_apply, blockRowDatum_map, blockColDatum_map,
+      Function.comp_apply, MulChar.domRestrict_inv, MulChar.domRestrict_top_apply] <;>
     simp only [← Subring.coe_subtype ⊤, ← Subring.subtype_apply, toCols₁_map, toCols₂_map,
       toRows₁_map, toRows₂_map, Matrix.map_mul, Matrix.map_neg _ (map_neg (⊤ : Subring A).subtype),
       map_top_subtype_inv, RingHom.map_det, RingHom.mapMatrix_apply]
