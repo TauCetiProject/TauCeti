@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Grassmannian.ImagePlane
 public import TauCeti.Topology.Grassmannian.StarProjection.NormDet
 
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
@@ -26,8 +25,6 @@ restriction of `L` to `S`. It vanishes exactly when `L` is not injective on `S`,
 * `Euclidean.grassmannian.jacobian_ne_zero_iff`: `J_S L ≠ 0` exactly when `L` is injective on `S`.
 * `Euclidean.grassmannian.jacobian_comp`: the chain rule.
 * `Euclidean.grassmannian.jacobian_le_norm_pow`: `J_S L ≤ ‖L‖ ^ k`.
-* `Euclidean.grassmannian.continuousOn_starProjection_range_comp`: the projection onto `L S`
-  depends continuously on `(L, S)` where `J_S L ≠ 0`.
 
 ## References
 
@@ -135,14 +132,5 @@ theorem jacobian_comp_eq_zero (M : F →L[ℝ] G) {L : E →L[ℝ] F} {P : grass
   by_contra hne
   exact jacobian_ne_zero_iff.2 (fun x hx y hy hxy ↦
     jacobian_ne_zero_iff.1 hne hx hy (congrArg M hxy)) h
-
-/-- The orthogonal projection onto `L (range P)` depends continuously on `(L, P)` where the Jacobian
-of `L` along `range P` does not vanish. -/
-theorem continuousOn_starProjection_range_comp :
-    ContinuousOn (fun z : (E →L[ℝ] F) × grassmannian ℝ E k ↦
-      (z.1 ∘L (z.2 : E →L[ℝ] E)).range.starProjection) {z | jacobian z.1 z.2 ≠ 0} := by
-  simp_rw [jacobian_ne_zero_iff]
-  exact continuousOn_iff_continuous_domRestrict.2
-    ((continuous_subtypeVal.comp (imagePlane E F k).continuous).congr coe_imagePlane_apply)
 
 end Euclidean.grassmannian

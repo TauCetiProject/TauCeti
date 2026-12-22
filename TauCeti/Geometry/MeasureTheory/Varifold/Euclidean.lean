@@ -49,6 +49,8 @@ determined by its restrictions to the sets of an open cover of `W`
 
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
+* `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
+  set.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`.
   Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
   (`Euclidean.isFiniteMeasureOnCompacts_comap_weight`).
@@ -197,15 +199,23 @@ theorem weight_compl_opens [OpensMeasurableSpace E] : weight V (W : Set E)ᶜ = 
 theorem weight_opens [OpensMeasurableSpace E] : weight V W = V univ := by
   rw [weight_apply W.isOpen.measurableSet, Subtype.coe_preimage_self, preimage_univ]
 
+omit [MeasurableSpace E] in
+/-- The pairs of `W × G(E, k)` whose point lies in a compact subset of `W` form a compact set. -/
+theorem isCompact_setOf_coe_fst_mem [FiniteDimensional ℝ E] {K : Set E} (hK : IsCompact K)
+    (hKW : K ⊆ W) : IsCompact {p : W × grassmannian ℝ E k | (p.1 : E) ∈ K} := by
+  have h : IsCompact ((↑) ⁻¹' K : Set W) := by
+    rwa [Subtype.isCompact_iff, image_preimage_eq_inter_range, Subtype.range_coe,
+      inter_eq_left.mpr hKW]
+  have h' := h.prod (isCompact_univ (X := grassmannian ℝ E k))
+  rwa [prod_univ] at h'
+
 variable [BorelSpace E]
 
 /-- The weight of a varifold is finite on the compact subsets of `W`. -/
 theorem weight_lt_top_of_isCompact [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts V]
     {K : Set E} (hK : IsCompact K) (hKW : K ⊆ W) : weight V K < ∞ := by
-  rw [weight_apply hK.measurableSet, ← prod_univ]
-  refine IsCompact.measure_lt_top (IsCompact.prod ?_ isCompact_univ)
-  rwa [Subtype.isCompact_iff, image_preimage_eq_inter_range, Subtype.range_coe,
-    inter_eq_left.mpr hKW]
+  rw [weight_apply hK.measurableSet]
+  exact (isCompact_setOf_coe_fst_mem hK hKW).measure_lt_top
 
 /-- A continuous function compactly supported in `W` is integrable against the weight of a
 varifold finite on compact sets. -/
