@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
-import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 
 /-!
 # The dot action on the weight lattice of a root datum
@@ -94,6 +92,8 @@ private theorem eq_of_two_smul_add_eq {x y : M}
   have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
   exact smul_right_injective M (two_ne_zero (α := R)) (add_right_cancel h)
 
+/-- The dot action is an action: it turns multiplication in the Weyl group into composition. -/
+@[simp]
 theorem latticeDotAction_mul (v w : P.weylGroup) (x : M) :
     latticeDotAction P b (v * w) x = latticeDotAction P b v (latticeDotAction P b w x) := by
   refine P.eq_of_two_smul_add_eq b ?_
