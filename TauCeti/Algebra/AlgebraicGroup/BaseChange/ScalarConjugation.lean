@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
+public import TauCeti.Algebra.Bialgebra.SemilinearAut
 
 /-!
 # Scalar automorphisms and conjugacy after base change
@@ -73,6 +74,16 @@ theorem scalarConjGroundPoint_apply_one_tmul (σ : K ≃ₐ[k] K)
     (g : WithConv (K ⊗[k] H →ₐ[K] K)) (h : H) :
     (scalarConjGroundPoint (H := H) σ g).ofConv (1 ⊗ₜ h) = σ (g.ofConv (1 ⊗ₜ h)) := by
   simp [scalarConjGroundPoint, AlgHom.mapValue_apply]
+
+/-- The automorphism of the ground-ring points induced by the standard semilinear automorphism is
+scalar conjugation of points. -/
+theorem toPointsAut_standard_apply (σ : K ≃ₐ[k] K) (g : WithConv (K ⊗[k] H →ₐ[K] K)) :
+    (SemilinearAut.standard H σ).toPointsAut g = scalarConjGroundPoint (H := H) σ g := by
+  apply WithConv.ext
+  apply (AlgHom.liftEquiv k K H _).symm.injective
+  ext h
+  simp only [AlgHom.liftEquiv_symm_apply, scalarConjGroundPoint_apply_one_tmul,
+    SemilinearAut.toPointsAut_standard_one_tmul]
 
 /-- Extending a ground-ring point to a scalar-extended value algebra commutes with scalar
 conjugation. -/
