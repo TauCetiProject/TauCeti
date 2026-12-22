@@ -29,8 +29,6 @@ public import TauCeti.LinearAlgebra.LinearPMap.Shift
   operator to a self-adjoint partial map preserves self-adjointness.
 * `IsSelfAdjoint.subScalar_ofReal`: a real scalar shift `A - γ` of a self-adjoint
   partial map is self-adjoint.
-* `LinearPMap.re_inner_subScalar_nonneg_of_lowerBound`: if `γ` is a lower bound of `A`,
-  then `A - γ` has nonnegative quadratic form.
 * `LinearPMap.adjoint_conj`: for any partial map `A` and a linear isometric
   equivalence `U`, the adjoint of the conjugate `U A U⁻¹` (see `LinearPMap.conj`)
   is `U A† U⁻¹`, the case `a = c` of `LinearPMap.adjoint_arrowCongr`.
@@ -162,16 +160,6 @@ theorem _root_.IsSelfAdjoint.subScalar_ofReal {A : H →ₗ.[𝕜] H} (hA : IsSe
   exact isSelfAdjoint_perturb_bounded hA hT
 
 end Bounded
-
-/-- If `γ` is a lower bound of the quadratic form of `A`, then `A - γ` has nonnegative quadratic
-form. -/
-theorem re_inner_subScalar_nonneg_of_lowerBound {A : H →ₗ.[𝕜] H} {γ : ℝ}
-    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ RCLike.re ⟪A x, (x : H)⟫_𝕜)
-    (x : (A.subScalar (γ : 𝕜)).domain) :
-    0 ≤ RCLike.re ⟪A.subScalar (γ : 𝕜) x, (x : H)⟫_𝕜 := by
-  rw [subScalar_apply, inner_sub_left, inner_smul_left, RCLike.conj_ofReal, _root_.map_sub,
-    sub_nonneg, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
-  exact hγ ⟨x, A.subScalar_domain (γ : 𝕜) ▸ x.property⟩
 
 section Conj
 
