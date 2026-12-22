@@ -55,6 +55,8 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   tensors are exactly those coming from the original vector space.
 * `Submodule.baseChange_comap_eq_of_forall_map_mem`: a stable subspace of a scalar
   extension is the scalar extension of its intersection with the original space.
+* `Ideal.map_comap_includeRight_eq_of_forall_map_mem`: a stable left ideal of the scalar
+  extension of an algebra is extended from its contraction.
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
   extension are exactly the stable ones, and each arises from a unique subspace.
 * `LinearMap.existsUnique_baseChange_eq_iff`: a linear map between scalar extensions descends
@@ -241,6 +243,37 @@ theorem existsUnique_baseChange_eq_iff_forall_map_mem (W : Submodule L (L ⊗[k]
       baseChange_injective (hp.trans (W.baseChange_comap_eq_of_forall_map_mem hW).symm)⟩
 
 end Submodule
+
+namespace Ideal
+
+open TauCeti.GaloisDescent
+
+variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
+variable [Ring A] [Algebra k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, an ideal of the
+scalar extension `L ⊗[k] A` of an algebra that is stable under the automorphisms of the
+extension field is extended from its contraction to `A`. -/
+theorem map_comap_includeRight_eq_of_forall_map_mem (I : Ideal (L ⊗[k] A))
+    (hI : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ I, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ I) :
+    (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
+      (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom = I := by
+  refine le_antisymm Ideal.map_comap_le fun x hx ↦ ?_
+  have hx' : x ∈ I.restrictScalars L := hx
+  rw [← (I.restrictScalars L).baseChange_comap_eq_of_forall_map_mem hI,
+    Submodule.baseChange_eq_span] at hx'
+  clear hx
+  induction hx' using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨a, ha, rfl⟩ := hy
+    exact Ideal.mem_map_of_mem _ ha
+  | zero => exact zero_mem _
+  | add y z _ _ hy hz => exact add_mem hy hz
+  | smul l y _ hy =>
+    rw [Algebra.smul_def]
+    exact Ideal.mul_mem_left _ _ hy
+
+end Ideal
 
 namespace LinearMap
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Module.TransferInstance
 
@@ -19,6 +21,8 @@ need not form an action. Its crossed product is the finite-support algebra with 
 `(d[g])(e[h]) = d σ_g(e) a(g,h)[gh]`.
 
 We construct its left coefficient-module basis, scalar inclusion, and universal property.
+We give the coefficients of the elements and of their products with `d[1]`, the rank of the crossed
+product, and, over a group, the coefficients of products with `d[g]` and that `[g]` is a unit.
 The coefficient algebra need not be commutative, and its inclusion need not be central.
 Only the base semiring acts centrally. This is the algebraic setting for Clifford theory over
 nonsplitting fields, where equivariant endomorphisms form a nonscalar division algebra.
@@ -293,6 +297,36 @@ theorem basis_mul_basis (g h : G) :
     smul_basis_mul_smul_basis]
   simp
 
+/-- The coefficients of `d[1]`. -/
+@[simp]
+theorem repr_inc (d : D) : (basis c).repr (inc c d) = Finsupp.single 1 d := by
+  rw [inc_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single_one]
+
+/-- Right multiplication by `d[1]` multiplies the coefficient at `g` by `σ_g d`. -/
+@[simp]
+theorem repr_mul_inc (a : Algebra c) (d : D) (g : G) :
+    (basis c).repr (a * inc c d) g = (basis c).repr a g * c.action g d := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => simp only [add_mul, map_add, add_apply, ha, hb]
+  | smul_basis h x =>
+    rw [inc_apply, smul_basis_mul_smul_basis]
+    by_cases hg : h = g
+    · subst hg; simp
+    · simp [hg]
+
+variable (c) in
+/-- The rank of the crossed product over the base semiring is the order of the monoid times the
+rank of the coefficient algebra, if the coefficient algebra is free over the base semiring and the
+base semiring has the strong rank condition. For an infinite monoid both sides are `0`. -/
+theorem finrank_eq_card_mul [Module.Free k D] [StrongRankCondition k] :
+    Module.finrank k (Algebra c) = Nat.card G * Module.finrank k D := by
+  let b := Module.Free.chooseBasis k D
+  rw [((equivFinsupp c).linearEquiv k).finrank_eq,
+    Module.finrank_eq_nat_card_basis (Finsupp.basis fun _ : G => b),
+    Nat.card_congr (Equiv.sigmaEquivProd _ _), Nat.card_prod,
+    ← Module.finrank_eq_nat_card_basis b]
+
 section Lift
 
 variable {R : Type*} [Semiring R] [_root_.Algebra k R]
@@ -409,6 +443,62 @@ noncomputable instance : AddCommGroup (Algebra c) :=
 noncomputable instance : Ring (Algebra c) where
   __ := (inferInstance : Semiring (Algebra c))
   __ := (inferInstance : AddCommGroup (Algebra c))
+
+end CrossedSystem.Algebra
+
+namespace CrossedSystem.Algebra
+
+section Group
+
+variable {k : Type u} {D : Type v} {G : Type w} [CommSemiring k] [Group G] [Semiring D]
+  [_root_.Algebra k D] {c : CrossedSystem k D G}
+
+/-- The coefficients of the product of `a` with `e[h]` on the right. -/
+theorem repr_mul_smul_basis (a : Algebra c) (e : D) (h g : G) :
+    (basis c).repr (a * (e • basis c h)) g =
+      (basis c).repr a (g * h⁻¹) * c.action (g * h⁻¹) e * c.factor (g * h⁻¹) h := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => simp only [add_mul, map_add, add_apply, ha, hb]
+  | smul_basis j x =>
+    rw [smul_basis_mul_smul_basis]
+    by_cases hj : j = g * h⁻¹
+    · subst hj; simp
+    · have hj' : j * h ≠ g := fun hg => hj (eq_mul_inv_of_mul_eq hg)
+      simp [hj, hj']
+
+/-- Right multiplication by `[h]` translates the coefficients and twists them by the factor. -/
+theorem repr_mul_basis (a : Algebra c) (h g : G) :
+    (basis c).repr (a * basis c h) g =
+      (basis c).repr a (g * h⁻¹) * c.factor (g * h⁻¹) h := by
+  simpa using repr_mul_smul_basis a 1 h g
+
+/-- The coefficients of the product of `a` with `d[h]` on the left. -/
+theorem repr_smul_basis_mul (a : Algebra c) (d : D) (h g : G) :
+    (basis c).repr ((d • basis c h) * a) g =
+      d * c.action h ((basis c).repr a (h⁻¹ * g)) * c.factor h (h⁻¹ * g) := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => simp only [mul_add, map_add, add_apply, ha, hb, add_mul]
+  | smul_basis j x =>
+    rw [smul_basis_mul_smul_basis]
+    by_cases hj : j = h⁻¹ * g
+    · subst hj; simp
+    · have hj' : h * j ≠ g := fun hg => hj (eq_inv_mul_of_mul_eq hg)
+      simp [hj, hj']
+
+/-- Over a group, each basis element of the crossed product is a unit. -/
+theorem isUnit_basis (c : CrossedSystem k D G) (g : G) : IsUnit (basis c g) := by
+  have hunit (u : Dˣ) : IsUnit (inc c u) := u.isUnit.map (inc c)
+  have key (x y : G) (hxy : x * y = 1) : basis c x * basis c y = inc c (c.factor x y) := by
+    rw [basis_mul_basis, hxy, basis_one, mul_one]
+  refine isUnit_iff_exists_and_exists.2 ⟨?_, ?_⟩
+  · obtain ⟨b, hb⟩ := (hunit (c.factor g g⁻¹)).exists_right_inv
+    exact ⟨basis c g⁻¹ * b, by rw [← mul_assoc, key g g⁻¹ (mul_inv_cancel g), hb]⟩
+  · obtain ⟨b, hb⟩ := (hunit (c.factor g⁻¹ g)).exists_left_inv
+    exact ⟨b * basis c g⁻¹, by rw [mul_assoc, key g⁻¹ g (inv_mul_cancel g), hb]⟩
+
+end Group
 
 end CrossedSystem.Algebra
 end TauCeti
