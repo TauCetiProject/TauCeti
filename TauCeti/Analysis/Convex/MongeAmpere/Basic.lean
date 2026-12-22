@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Convex.Alexandrov
 import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.Convex.SlopeSets
+import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -370,8 +371,7 @@ theorem mongeAmpereMeasure_compl_interior :
   · simp
 
 /-- A positive lower bound `λ μ.restrict X ≤ MA_u` on an open set `X` forces `X ⊆ Ω`, where `MA_u`
-is the measure of `u` extended by `⊤` off `Ω`: the set `Ω` is convex, almost every point of `X` is
-in its interior, and an open set almost contained in a convex set is contained in it. -/
+is the measure of `u` extended by `⊤` off `Ω`. -/
 theorem _root_.MeasureTheory.Measure.subset_of_smul_restrict_le_mongeAmpereMeasure_ite
     [μ.IsOpenPosMeasure] {Ω X : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {lam : ℝ≥0∞}
     (hX : IsOpen X) (hlam : 0 < lam)
@@ -381,12 +381,11 @@ theorem _root_.MeasureTheory.Measure.subset_of_smul_restrict_le_mongeAmpereMeasu
   · exact empty_subset Ω
   have hu := μ.convexOn_of_mongeAmpereMeasure_ne_zero
     (μ.mongeAmpereMeasure_ne_zero_of_smul_restrict_le hlam (hX.measure_pos μ hne) hlo)
-  have h := Measure.le_iff'.1 hlo (interior Ω)ᶜ
+  -- Almost every point of `X` is in the interior of the convex set `Ω`, and an open set almost
+  -- contained in a convex set is contained in it.
   have h0 := mongeAmpereMeasure_compl_interior μ (f := fun y => if y ∈ Ω then (u y : EReal) else ⊤)
   rw [setOf_ite_ne_top] at h0
-  rw [h0, _root_.smul_apply, Measure.restrict_apply isOpen_interior.measurableSet.compl,
-    smul_eq_mul, nonpos_iff_eq_zero, mul_eq_zero, or_iff_right hlam.ne', inter_comm,
-    ← sdiff_eq] at h
+  have h := Measure.measure_inter_eq_zero_of_smul_restrict_le hlam hlo h0
   exact (hX.subset_interior_of_ae_le hu.1.interior (ae_subset.2 h)).trans
     (interior_subset.trans interior_subset)
 
