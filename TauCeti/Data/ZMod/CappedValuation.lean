@@ -26,10 +26,11 @@ characterize the strata below and at the cap, respectively. In particular,
 
 The same tests can be run inside the ring `ZMod (p ^ r)`, dividing by powers of the class of `p`
 (`le_cappedValuation_iff_natCast_pow_dvd`, `cappedValuation_eq_iff_natCast_pow_dvd_of_lt`). In this
-form, adding a vector divisible by a power of `p` beyond the capped valuation leaves it unchanged
-(`cappedValuation_add_of_lt`), and reducing to a smaller modulus `p ^ m` caps it at `m`
-(`cappedValuation_castHom_comp`). These are the stability properties used to lift solutions with a
-prescribed gradient valuation from one modulus to the next.
+form, scaling by a unit (`cappedValuation_smul_of_isUnit`) or adding a vector divisible by a power
+of `p` beyond the capped valuation (`cappedValuation_add_of_lt`) leaves it unchanged, and reducing
+to a smaller modulus `p ^ m` caps it at `m` (`cappedValuation_castHom_comp`). These are the
+stability properties used to lift solutions with a prescribed gradient valuation from one modulus to
+the next.
 -/
 
 public section
@@ -126,6 +127,14 @@ theorem cappedValuation_eq_iff_natCast_pow_dvd_of_lt (v : ι → ZMod (p ^ r)) (
   simp only [cappedValuation_eq_iff_of_lt v he, ← Nat.cast_pow,
     ZMod.natCast_dvd_iff_dvd_val (pow_dvd_pow p he.le),
     ZMod.natCast_dvd_iff_dvd_val (pow_dvd_pow p (Nat.succ_le_of_lt he))]
+
+/-- Scaling a residue vector by a unit does not change its capped valuation. -/
+@[simp]
+theorem cappedValuation_smul_of_isUnit {u : ZMod (p ^ r)} (hu : IsUnit u) (v : ι → ZMod (p ^ r)) :
+    cappedValuation (u • v) = cappedValuation v := by
+  refine eq_of_forall_le_iff fun k ↦ ?_
+  simp only [le_cappedValuation_iff_natCast_pow_dvd, Pi.smul_apply, smul_eq_mul,
+    hu.dvd_mul_left]
 
 /-- Adding a vector `w` divisible by `p ^ e`, for an exponent `e` beyond the capped valuation of
 `v`, does not change the capped valuation. -/
