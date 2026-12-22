@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Basic
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.OfAlgHom
 
 /-!
 # The conjugation action on the representation scheme
@@ -175,34 +175,17 @@ comodule algebra structure on the representing algebra. Its coaction is
 the proof that `s` generates `Γ`. -/
 @[implicit_reducible]
 noncomputable def conjugationComoduleAlgebra :
-    ComoduleAlgebra k A (RepresentationAlgebra k A s) where
-  coact := (conjugationCoactAlgHom k A hs).toLinearMap
-  coassoc := by
-    simpa only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-      TensorProduct.AlgebraTensorModule.map_eq, AlgEquiv.toAlgHom_toLinearMap,
-      Algebra.TensorProduct.assoc_toLinearEquiv, TensorProduct.AlgebraTensorModule.assoc_eq,
-      AlgHom.toLinearMap_id, Bialgebra.toLinearMap_comulAlgHom, LinearMap.comp_assoc,
-      ← LinearMap.rTensor_def, ← LinearMap.lTensor_def] using
-      congrArg AlgHom.toLinearMap (coassoc_conjugationCoactAlgHom (k := k) (A := A) hs)
-  lTensor_counit_comp_coact := by
-    have h := congrArg AlgHom.toLinearMap (counit_conjugationCoactAlgHom (k := k) (A := A) hs)
-    rw [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-      TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id,
-      Bialgebra.toLinearMap_counitAlgHom, ← LinearMap.lTensor_def] at h
-    rw [h]
-    ext x
-    simp
-  coact_one := map_one (conjugationCoactAlgHom k A hs)
-  coact_mul := map_mul (conjugationCoactAlgHom k A hs)
+    ComoduleAlgebra k A (RepresentationAlgebra k A s) :=
+  ComoduleAlgebra.ofAlgHom (conjugationCoactAlgHom k A hs) (coassoc_conjugationCoactAlgHom hs)
+    (counit_conjugationCoactAlgHom hs)
 
 /-- The coaction of the conjugation comodule algebra is `conjugationCoactAlgHom`. -/
 @[simp]
 theorem conjugationComoduleAlgebra_coactAlgHom :
     letI := conjugationComoduleAlgebra (k := k) (A := A) hs
     ComoduleAlgebra.coactAlgHom k A (RepresentationAlgebra k A s) =
-      conjugationCoactAlgHom k A hs := by
-  let := conjugationComoduleAlgebra (k := k) (A := A) hs
-  exact AlgHom.ext fun x ↦ ComoduleAlgebra.coactAlgHom_apply x
+      conjugationCoactAlgHom k A hs :=
+  ComoduleAlgebra.coactAlgHom_ofAlgHom _ _ _
 
 /-- **Class functions give invariant functions on the representation scheme.** If `a` is a
 conjugation-invariant function on `G`, then `ρ ↦ a (ρ γ)` is invariant under conjugation for every

@@ -291,7 +291,6 @@ theorem homEquiv_id : homEquiv hs (AlgHom.id k (RepresentationAlgebra k A s)) =
     universalHom k A hs :=
   MonoidHom.ext fun γ ↦ WithConv.ext <| AlgHom.ext fun a ↦ by simp
 
-include hs in
 /-- Algebra homomorphisms from the representing algebra are equal when they agree on the values of
 the universal homomorphism. -/
 theorem algHom_ext_universalHom {f g : RepresentationAlgebra k A s →ₐ[k] R}
@@ -310,7 +309,6 @@ variable {k A A' A'' : Type*} [CommRing k] [CommRing A] [_root_.HopfAlgebra k A]
   [DecidableEq S] [Fintype S'] [DecidableEq S'] [Fintype S''] [DecidableEq S'']
   {s : S → Γ} {s' : S' → Γ'} {s'' : S'' → Γ''}
   (hs : Subgroup.closure (Set.range s) = ⊤) (hs' : Subgroup.closure (Set.range s') = ⊤)
-  (hs'' : Subgroup.closure (Set.range s'') = ⊤)
   {R : Type*} [CommRing R] [Algebra k R]
 
 /-- Functoriality of the representation scheme. A homomorphism `α : Γ' →* Γ` and a homomorphism of
@@ -319,6 +317,14 @@ group schemes `G → G'`, given by `φ : A' →ₐc[k] A` on coordinate rings, i
 noncomputable def map (s' : S' → Γ') (α : Γ' →* Γ) (φ : A' →ₐc[k] A) :
     RepresentationAlgebra k A' s' →ₐ[k] RepresentationAlgebra k A s :=
   ofHom s' (((BialgHom.mapDomain φ).comp (universalHom k A hs)).comp α)
+
+/-- The functoriality map on the tensor factor of a generator. -/
+@[simp]
+theorem map_mk_singleAlgHom (α : Γ' →* Γ) (φ : A' →ₐc[k] A) (i : S') (a : A') :
+    map hs s' α φ (mk k A' s' (singleAlgHom (R := k) (A := fun _ : S' ↦ A') i a)) =
+      (universalHom k A hs (α (s' i))).ofConv (φ a) := by
+  rw [map, ofHom_mk, HopfAlgebra.tupleEval_singleAlgHom]
+  simp
 
 /-- The functoriality map on the values of the universal homomorphisms. -/
 @[simp]
@@ -340,11 +346,12 @@ omit [Fintype S'] [DecidableEq S'] in
 theorem map_id [Fintype S] : map hs s (MonoidHom.id Γ) (BialgHom.id k A) = AlgHom.id k _ :=
   algHom_ext_universalHom hs fun γ a ↦ by simp
 
-include hs'' in
 /-- Functoriality for composites. -/
 theorem map_comp_map (α : Γ' →* Γ) (φ : A' →ₐc[k] A) (β : Γ'' →* Γ') (ψ : A'' →ₐc[k] A') :
     (map hs s' α φ).comp (map hs' s'' β ψ) = map hs s'' (α.comp β) (φ.comp ψ) :=
-  algHom_ext_universalHom hs'' fun γ a ↦ by simp
+  algHom_ext <| PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun a ↦ by
+    simp only [AlgHom.comp_apply, map_mk_singleAlgHom, map_universalHom, MonoidHom.comp_apply,
+      BialgHom.comp_apply]
 
 include hs' in
 /-- A surjection `Γ' → Γ` and a closed immersion `G → G'` induce a closed immersion
@@ -379,6 +386,13 @@ theorem equivOfGenerators_universalHom [Fintype S] {t : S' → Γ}
     equivOfGenerators hs ht ((universalHom k A hs γ).ofConv a) =
       (universalHom k A ht γ).ofConv a :=
   map_universalHom ht hs (MonoidHom.id Γ) (BialgHom.id k A) γ a
+
+/-- The inverse of the isomorphism between the representing algebras of two generating families is
+the isomorphism in the other direction. -/
+@[simp]
+theorem equivOfGenerators_symm [Fintype S] {t : S' → Γ}
+    (ht : Subgroup.closure (Set.range t) = ⊤) :
+    (equivOfGenerators (k := k) (A := A) hs ht).symm = equivOfGenerators ht hs := (rfl)
 
 /-- The isomorphism `equivOfGenerators` is the only algebra homomorphism carrying one universal
 homomorphism to the other. -/
@@ -415,6 +429,12 @@ noncomputable def freeGroupEquiv :
 evaluation on the free generators. -/
 @[simp]
 theorem freeGroupEquiv_apply (x : ⨂[k] _ : S, A) : freeGroupEquiv k A S x = mk k A _ x := (rfl)
+
+/-- The inverse of `freeGroupEquiv` on the class of a function on `G^S`. -/
+@[simp]
+theorem freeGroupEquiv_symm_mk (x : ⨂[k] _ : S, A) :
+    (freeGroupEquiv k A S).symm (mk k A _ x) = x :=
+  (freeGroupEquiv k A S).symm_apply_apply x
 
 end Free
 
