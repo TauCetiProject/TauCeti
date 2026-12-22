@@ -20,7 +20,8 @@ below depends only on the law of the process.
 Write `f` for the generating function of `ν`, `m` for its mean and `σ²` for its variance. This
 file computes the generating function and the first two moments of a generation:
 
-* on `[-1, 1]`, `E[s ^ Z n] = f^[n] s`, the `n`-fold iterate of `f`;
+* on `[-1, 1]`, `E[s ^ Z n] = f^[n] s`, the `n`-fold iterate of `f`, and the same identity
+  `E[w ^ Z n] = f^[n] w` on the closed complex unit disc, with `f w = ∫ k, w ^ k ∂ν`;
 * `E[Z n] = m ^ n`, as a lower integral in `[0, ∞]` for every offspring law, with `0 ^ 0 = 1`;
 * if `ν` has a second moment, `Var (Z n) = σ² (m ^ (n - 1) + m ^ n + ⋯ + m ^ (2 n - 2))`.
 
@@ -41,6 +42,9 @@ probability of extinction by generation `n`.
 * `MeasureTheory.Measure.pgf_gwKernel_pow_apply`,
   `MeasureTheory.Measure.IsGaltonWatson.pgf_eq_iterate`: the generating function of generation
   `n` is the `n`-fold iterate of the offspring generating function.
+* `MeasureTheory.Measure.integral_pow_gwKernel_pow_apply`,
+  `MeasureTheory.Measure.IsGaltonWatson.integral_pow_eq_iterate`: the same on the closed complex
+  unit disc, where the generating function at `exp (i t)` is a characteristic function.
 * `MeasureTheory.Measure.lintegral_gwKernel_pow_apply`,
   `MeasureTheory.Measure.IsGaltonWatson.lintegral_eq_pow`: the mean of generation `n` is `m ^ n`
   in `[0, ∞]`; `MeasureTheory.Measure.IsGaltonWatson.integral_eq_pow` is the real form.
@@ -84,6 +88,19 @@ theorem pgf_gwKernel_pow_apply (n j : ℕ) {s : ℝ} (hs : |s| ≤ 1) :
       Kernel.integral_comp (integrable_pow_of_abs_le_one measurable_id.aemeasurable hs), pgf_def]
     congr 1 with i
     rw [id_eq, ← pgf_gwKernel i hs, pgf_def]
+
+/-- On the closed complex unit disc, the generating function of the descendants of `j`
+individuals after `n` generations is `(f^[n] w) ^ j`, where `f w = ∫ k, w ^ k ∂ν` is the offspring
+generating function. -/
+theorem integral_pow_gwKernel_pow_apply (n j : ℕ) {w : ℂ} (hw : ‖w‖ ≤ 1) :
+    ∫ k, w ^ k ∂(ν.gwKernel ^ n) j = ((fun z : ℂ => ∫ k, z ^ k ∂ν)^[n] w) ^ j := by
+  induction n generalizing w with
+  | zero => simp [Kernel.one_def, Kernel.id_apply]
+  | succ n ih =>
+    rw [Function.iterate_succ_apply, ← ih (norm_integral_pow_le_one ν hw), Nat.add_comm n 1,
+      Kernel.pow_add, pow_one, Kernel.integral_comp (integrable_pow_of_norm_le_one _ hw)]
+    congr 1 with i
+    rw [integral_pow_gwKernel i hw]
 
 /-- The mean number of offspring of `j` individuals is `j` times the offspring mean, in `[0, ∞]`. -/
 theorem lintegral_gwKernel_apply (j : ℕ) :
@@ -260,6 +277,16 @@ theorem IsGaltonWatson.hasLaw (h : IsGaltonWatson ν Z μ) (n : ℕ) :
 theorem IsGaltonWatson.pgf_eq_iterate (h : IsGaltonWatson ν Z μ) (n : ℕ) {s : ℝ}
     (hs : |s| ≤ 1) : pgf (Z n) μ s = (pgf id ν)^[n] s := by
   rw [HasLaw.pgf_eq (h.hasLaw n), pgf_gwKernel_pow_apply n 1 hs, pow_one]
+
+/-- On the closed complex unit disc, the generating function `w ↦ E[w ^ Z n]` of generation `n`
+of a Galton–Watson process is the `n`-fold iterate of the offspring generating function
+`f w = ∫ k, w ^ k ∂ν`. -/
+theorem IsGaltonWatson.integral_pow_eq_iterate (h : IsGaltonWatson ν Z μ) (n : ℕ) {w : ℂ}
+    (hw : ‖w‖ ≤ 1) : ∫ ω, w ^ Z n ω ∂μ = (fun z : ℂ => ∫ k, z ^ k ∂ν)^[n] w := by
+  have hlaw := (h.hasLaw n).integral_comp (f := fun k : ℕ => w ^ k)
+    (measurable_of_countable _).aestronglyMeasurable
+  rw [Function.comp_def] at hlaw
+  rw [hlaw, integral_pow_gwKernel_pow_apply n 1 hw, pow_one]
 
 /-- The mean of generation `n` of a Galton–Watson process is `m ^ n`, in `[0, ∞]`, for every
 offspring law; here `0 ^ 0 = 1`. -/
