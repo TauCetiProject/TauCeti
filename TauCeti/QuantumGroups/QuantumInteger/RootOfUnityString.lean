@@ -32,7 +32,6 @@ same signs whether `q^ℓ` is `1` or `-1`.
 
 ## Main results
 
-* `TauCeti.qCommString_mul`: the Leibniz rule.
 * `TauCeti.qCommString_mul_eq_zero`, `TauCeti.qCommString_pow_eq_zero`: vanishing for products and
   powers.
 * `TauCeti.sum_neg_one_pow_smul_mul_mul_eq_zero_of_isPrimitiveRoot`: the relation at a root of
@@ -72,8 +71,10 @@ private theorem mul_qCommString_mul_sub {q : K} (hq : q ≠ 0) (a b : ℤ) (z w 
   simp only [mul_add, mul_smul_comm, mul_assoc]
   module
 
+-- Public versions of `string_mul` and `string_eq_zero_of_le`
+-- are in https://github.com/TauCetiProject/TauCeti/pull/65140
 /-- **The Leibniz rule** for `q`-commutator strings. -/
-theorem qCommString_mul {q : K} (a b : ℤ) (z w w' : A) {r : ℕ} (hr : quantumFactorial q r ≠ 0) :
+private theorem string_mul {q : K} (a b : ℤ) (z w w' : A) {r : ℕ} (hr : quantumFactorial q r ≠ 0) :
     qCommString q (a + b) z (w * w') r = ∑ p ∈ antidiagonal r,
       q ^ ((p.2 : ℤ) * (a + p.1)) • (qCommString q a z w p.1 * qCommString q b z w' p.2) := by
   induction r with
@@ -109,7 +110,7 @@ theorem qCommString_mul {q : K} (a b : ℤ) (z w w' : A) {r : ℕ} (hr : quantum
     congr 4 <;> · push_cast; ring
 
 /-- If the string of length `m` vanishes, so do all longer ones. -/
-theorem qCommString_eq_zero_of_le {q : K} {a : ℤ} {z w : A} {m r : ℕ}
+private theorem string_eq_zero_of_le {q : K} {a : ℤ} {z w : A} {m r : ℕ}
     (h : qCommString q a z w m = 0) (hmr : m ≤ r) (hr : quantumFactorial q r ≠ 0) :
     qCommString q a z w r = 0 := by
   induction r, hmr using Nat.le_induction with
@@ -127,13 +128,13 @@ theorem qCommString_mul_eq_zero {q : K} {a b : ℤ} {z w w' : A} {m n r : ℕ}
     (hw : qCommString q a z w (m + 1) = 0) (hw' : qCommString q b z w' (n + 1) = 0)
     (hr : quantumFactorial q r ≠ 0) (hmn : m + n < r) :
     qCommString q (a + b) z (w * w') r = 0 := by
-  rw [qCommString_mul a b z w w' hr]
+  rw [string_mul a b z w w' hr]
   refine sum_eq_zero fun p hp => ?_
   have hp' := mem_antidiagonal.1 hp
   obtain h | h : m + 1 ≤ p.1 ∨ n + 1 ≤ p.2 := by omega
-  · rw [qCommString_eq_zero_of_le hw h (quantumFactorial_ne_zero_of_le (by omega) hr), zero_mul,
+  · rw [string_eq_zero_of_le hw h (quantumFactorial_ne_zero_of_le (by omega) hr), zero_mul,
       smul_zero]
-  · rw [qCommString_eq_zero_of_le hw' h (quantumFactorial_ne_zero_of_le (by omega) hr), mul_zero,
+  · rw [string_eq_zero_of_le hw' h (quantumFactorial_ne_zero_of_le (by omega) hr), mul_zero,
       smul_zero]
 
 /-- If the strings of `w` of length above `m` vanish, those of `w ^ n` of length above `n * m`
@@ -144,7 +145,7 @@ theorem qCommString_pow_eq_zero {q : K} {a : ℤ} {z w : A} {m : ℕ}
   induction n generalizing r with
   | zero =>
     have h1 : quantumFactorial q 1 ≠ 0 := quantumFactorial_ne_zero_of_le (by omega) hr
-    refine qCommString_eq_zero_of_le (m := 1) ?_ (by omega) hr
+    refine string_eq_zero_of_le (m := 1) ?_ (by omega) hr
     have h := mul_qCommString_sub (a := 0) z (1 : A) (r := 0) h1
     have h2 := quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (n := 0) h1
     simp only [qCommString_zero, mul_one, one_mul, Nat.cast_zero, mul_zero, add_zero, zpow_zero,
