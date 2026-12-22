@@ -554,7 +554,8 @@ def typeDBourbakiSimpleRootCoordinates (n : ℕ) (hn : 2 ≤ n) (v : Fin n → �
   else if (k : ℕ) + 1 < n then typeDHalfTotal v - v ⟨n - 1, by omega⟩
   else typeDHalfTotal v
 
-/-- On the chain of the Bourbaki numbering, the coefficients are the partial sums of the entries. -/
+/-- On the chain of the Bourbaki numbering except its last node, that is, for `k + 2 < n`, the
+coefficients are the partial sums of the entries. -/
 theorem typeDBourbakiSimpleRootCoordinates_of_add_two_lt (hn : 2 ≤ n) (v : Fin n → ℤ) {k : Fin n}
     (hk : (k : ℕ) + 2 < n) :
     typeDBourbakiSimpleRootCoordinates n hn v k = ∑ j ∈ Finset.Iic k, v j :=

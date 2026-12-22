@@ -148,6 +148,19 @@ private theorem forall_abs_coroot_C_iff {n : ℕ} (k : Fin n) :
       cases s <;> simp only [signedCoweight_false, signedCoweight_true, Pi.add_apply, Pi.neg_apply,
         coweight_apply, ite_eq_right ha] <;> split_ifs <;> norm_num
 
+/-- The entries `xᵢ` of a root `x` of type `Dₙ` and their sum `S` satisfy `|xᵢ| ≤ 1`, `|S| ≤ 2` and
+`|S - 2 xᵢ| ≤ 2`. -/
+private theorem abs_typeDRoot_le {n : ℕ} (x : TypeDRoot n) (i : Fin n) :
+    |x.val i| ≤ 1 ∧ |∑ j, x.val j| ≤ 2 ∧ |∑ j, x.val j - 2 * x.val i| ≤ 2 := by
+  obtain ⟨a, c, hac, hx⟩ := TypeDRoot.exists_eq_single_sub_or_add_or_neg_add x
+  have hac' : (a : ℕ) ≠ c := Fin.val_ne_of_ne hac
+  rcases hx with hx | hx | hx <;> rw [hx] <;>
+    simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, Finset.sum_sub_distrib,
+      Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_pi_single', Finset.mem_univ,
+      ite_true] <;>
+    simp only [Pi.single_apply, Fin.ext_iff, abs_le] <;>
+    split_ifs <;> omega
+
 private theorem forall_abs_coroot_D_iff {n : ℕ} (hn : 4 ≤ n) (k : Fin n) :
     (∀ j, |(typeDSimplyConnectedRootDatum n hn).coroot j k| ≤ 1) ↔
       (k : ℕ) ≤ 1 ∨ (k : ℕ) + 1 = n := by
@@ -167,11 +180,9 @@ private theorem forall_abs_coroot_D_iff {n : ℕ} (hn : 4 ≤ n) (k : Fin n) :
       Fin.le_def, zero_le, h1, ite_true] at hj
     norm_num at hj
   · intro hk j
-    obtain ⟨a, c, hac, hx⟩ :=
-      TypeDRoot.exists_eq_single_sub_or_add_or_neg_add (typeDRootEquiv n hn j)
-    have hac' : (a : ℕ) ≠ c := Fin.val_ne_of_ne hac
+    have hx := abs_typeDRoot_le (typeDRootEquiv n hn j)
     have hv := even_sum_typeDRoot (typeDRootEquiv n hn j)
-    rw [coroot_typeDSimplyConnectedRootDatum, typeDSimpleRootCoordinates_apply, abs_le]
+    rw [coroot_typeDSimplyConnectedRootDatum, typeDSimpleRootCoordinates_apply]
     rcases (by omega : (k.rev : ℕ) = 0 ∨ (k.rev : ℕ) + 2 = n ∨ (k.rev : ℕ) + 1 = n) with
       h0 | h2 | h1
     · -- Bourbaki's node `1`: the coordinate is the first entry of the root
@@ -181,24 +192,17 @@ private theorem forall_abs_coroot_D_iff {n : ℕ} (hn : 4 ≤ n) (k : Fin n) :
         omega
       rw [typeDBourbakiSimpleRootCoordinates_of_add_two_lt _ _ (by omega), hI,
         Finset.sum_singleton]
-      rcases hx with hx | hx | hx <;> rw [hx] <;>
-        simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, Pi.single_apply, Fin.ext_iff] <;>
-        split_ifs <;> omega
+      exact (hx _).1
     · -- Bourbaki's node `n - 1`: half the sum of the entries, minus the last entry
       have h := two_mul_typeDBourbakiSimpleRootCoordinates_of_add_two_eq (by omega) hv h2
-      rcases hx with hx | hx | hx <;> rw [hx] at h ⊢ <;>
-        simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, Finset.sum_sub_distrib,
-          Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_pi_single', Finset.mem_univ,
-          ite_true] at h <;>
-        simp only [Pi.single_apply, Fin.ext_iff] at h <;>
-        split_ifs at h <;> omega
+      have h' := (hx ⟨n - 1, by omega⟩).2.2
+      rw [abs_le] at h' ⊢
+      omega
     · -- Bourbaki's node `n`: half the sum of the entries
       have h := two_mul_typeDBourbakiSimpleRootCoordinates_of_add_one_eq (by omega) hv h1
-      rcases hx with hx | hx | hx <;> rw [hx] at h ⊢ <;>
-        simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, Finset.sum_sub_distrib,
-          Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_pi_single', Finset.mem_univ,
-          ite_true] at h <;>
-        omega
+      have h' := (hx k).2.1
+      rw [abs_le] at h' ⊢
+      omega
 
 private theorem forall_abs_coroot_E6_iff (k : Fin 6) :
     (∀ j, |e6Coroot j k| ≤ 1) ↔ (k : ℕ) = 0 ∨ (k : ℕ) = 5 := by
