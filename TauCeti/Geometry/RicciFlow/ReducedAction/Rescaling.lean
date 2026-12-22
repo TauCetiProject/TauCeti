@@ -39,6 +39,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable [FiniteDimensional ℝ E] [T2Space M]
 
+/-- At matching backward times, parabolic rescaling divides the weighted action density
+by the square root of the scale. -/
+@[simp]
+theorem backwardReducedActionDensity_parabolicRescale
+    (t₀ T : ℝ) {Q : ℝ} (hQ : 0 < Q) (γ : ℝ → M) (s : ℝ) :
+    backwardReducedActionDensity (parabolicRescale g t₀ hQ) (Q * (T - t₀))
+      (fun u ↦ γ (u / Q)) (Q * s) =
+    (Real.sqrt Q / Q) * backwardReducedActionDensity g T γ s := by
+  have htime : t₀ + (Q * (T - t₀) - Q * s) / Q = T - s := by
+    field_simp [hQ.ne']
+    ring
+  have hparameter : Q * s / Q = s := mul_div_cancel_left₀ s hQ.ne'
+  have hpair := (g (T - s)).toRiemannianMetric.inner_curveVelocity_comp_div γ Q (Q * s)
+  simp only [ContMDiffRiemannianMetric.toRiemannianMetric_inner] at hpair
+  simp only [backwardReducedActionDensity_def, parabolicRescale_inner,
+    scalarCurvature_parabolicRescale, htime, hpair, Real.sqrt_mul hQ.le]
+  rw [hparameter]
+  field_simp [hQ.ne']
+
 /-- Parabolic rescaling multiplies the backward action by `√Q`. -/
 theorem backwardReducedAction_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 < Q)
     (γ : ℝ → M) (a b : ℝ) :
@@ -47,28 +66,24 @@ theorem backwardReducedAction_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 
     Real.sqrt Q * backwardReducedAction I g T γ a b := by
   rw [backwardReducedAction_def, ← intervalIntegral.smul_integral_comp_mul_left,
     smul_eq_mul, backwardReducedAction_def]
-  have htime (s : ℝ) : t₀ + (Q * (T - t₀) - Q * s) / Q = T - s := by
-    field_simp [hQ.ne']
-    ring
-  have hparameter (s : ℝ) : Q * s / Q = s := mul_div_cancel_left₀ s hQ.ne'
-  calc
-    _ = Q * ∫ s in a..b, (Real.sqrt Q / Q) * (Real.sqrt s *
-        ((g (T - s)).scalarCurvature (γ s) +
-          (g (T - s)).inner (γ s) (curveVelocity I γ s) (curveVelocity I γ s))) := by
-      congr 1
-      apply intervalIntegral.integral_congr
-      intro s _
-      have hpair := (g (T - s)).toRiemannianMetric.inner_curveVelocity_comp_div γ Q (Q * s)
-      simp only [ContMDiffRiemannianMetric.toRiemannianMetric_inner] at hpair
-      simp only [backwardReducedActionDensity_def, parabolicRescale_inner,
-        scalarCurvature_parabolicRescale, htime,
-        hpair, Real.sqrt_mul hQ.le]
-      rw [hparameter]
-      field_simp [hQ.ne']
-    _ = _ := by
-      simp only [backwardReducedActionDensity_def]
-      rw [intervalIntegral.integral_const_mul, ← mul_assoc,
-        mul_div_cancel₀ _ hQ.ne']
+  simp_rw [backwardReducedActionDensity_parabolicRescale t₀ T hQ γ]
+  rw [intervalIntegral.integral_const_mul, ← mul_assoc, mul_div_cancel₀ _ hQ.ne']
+
+/-- Parabolic rescaling preserves interval integrability of the backward action density. -/
+theorem _root_.IntervalIntegrable.backwardReducedActionDensity_parabolicRescale
+    {T a b : ℝ} {γ : ℝ → M}
+    (hγ : IntervalIntegrable (backwardReducedActionDensity g T γ) volume a b)
+    (t₀ : ℝ) {Q : ℝ} (hQ : 0 < Q) :
+    IntervalIntegrable (backwardReducedActionDensity (parabolicRescale g t₀ hQ) (Q * (T - t₀))
+      (fun u ↦ γ (u / Q))) volume (Q * a) (Q * b) := by
+  have hscaled := (hγ.comp_mul_right (c := Q⁻¹)).const_mul (Real.sqrt Q / Q)
+  rw [div_inv_eq_mul, div_inv_eq_mul, mul_comm a, mul_comm b] at hscaled
+  apply hscaled.congr
+  intro u _
+  have h := TauCeti.Manifold.backwardReducedActionDensity_parabolicRescale
+    (g := g) t₀ T hQ γ (u / Q)
+  rw [mul_div_cancel₀ _ hQ.ne'] at h
+  simpa only [div_eq_mul_inv] using h.symm
 
 /-- The square-time density is unchanged after reparametrizing the rescaled curve. -/
 theorem regularizedReducedActionDensity_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 < Q)

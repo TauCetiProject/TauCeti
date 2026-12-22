@@ -76,6 +76,8 @@ many.
   dimension of `R ⧸ I`.
 * `Ideal.ringKrullDim_localization_away_quotient_le`: the localization `(R ⧸ I)[1/g']` has Krull
   dimension at most that of any subset of `Spec R` containing `V(I) ∩ D(g)`.
+* `Ideal.ringKrullDim_quotient_quotient_map_ker`: for a surjection `f : R → S`, the dimension of
+  `R ⧸ (I + ker f)`, written as an iterated quotient, is that of `S ⧸ f(I) S`.
 * `TauCeti.isPureDimensional_primeSpectrum_iff`: the spectrum is pure-dimensional exactly when
   every minimal-prime quotient has the prescribed dimension.
 * `TauCeti.isPureDimensional_primeSpectrum_iff_ringKrullDim_eq`: an irreducible spectrum is pure
@@ -153,6 +155,18 @@ theorem ringKrullDim_localization_away_quotient_le (I : Ideal R) (g : R)
   exact (((isClosedEmbedding_comap_of_surjective _ _ Quotient.mk_surjective).isEmbedding.comp
     (localization_away_isOpenEmbedding _ g').isEmbedding).isInducing.codRestrict
       hsub).topologicalKrullDim_le
+
+/-- For a surjection `f : R → S`, the quotient of `R ⧸ I` by the image of the kernel of `f` has the
+Krull dimension of `S ⧸ f(I) S`. -/
+theorem ringKrullDim_quotient_quotient_map_ker {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective f) (I : Ideal R) :
+    ringKrullDim ((R ⧸ I) ⧸ (RingHom.ker f).map (Quotient.mk I)) = ringKrullDim (S ⧸ I.map f) := by
+  have h : (RingHom.quotientKerEquivOfSurjective hf : R ⧸ RingHom.ker f →+* S).comp
+      (Quotient.mk (RingHom.ker f)) = f :=
+    RingHom.ext fun x ↦ RingHom.quotientKerEquivOfSurjective_apply_mk hf x
+  exact (DoubleQuot.quotQuotEquivComm I (RingHom.ker f)).ringKrullDim.trans
+    (quotientEquiv _ _ (RingHom.quotientKerEquivOfSurjective hf)
+      (by rw [map_map, h])).ringKrullDim
 
 end Ideal
 

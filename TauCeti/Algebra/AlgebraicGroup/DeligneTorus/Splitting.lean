@@ -224,7 +224,7 @@ noncomputable def characterGroup : Multiplicative (ℤ × ℤ) →* (WithConv (S
         exact mul_mul_mul_comm _ _ _ _ }
   map_one' := MonoidHom.ext fun f ↦ by simp
   map_mul' pq pq' := MonoidHom.ext fun f ↦ by
-    simp only [MonoidHom.mul_apply, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_mul, Prod.fst_add,
+    simp only [mul_apply, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_mul, Prod.fst_add,
       Prod.snd_add, zpow_add]
     exact mul_mul_mul_comm _ _ _ _
 
@@ -240,12 +240,12 @@ theorem characterGroup_apply (p q : ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
 theorem characterGroup_add_apply (a b : ℤ × ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
     characterGroup R (.ofAdd (a + b)) f =
       characterGroup R (.ofAdd a) f * characterGroup R (.ofAdd b) f := by
-  rw [ofAdd_add, map_mul, MonoidHom.mul_apply]
+  rw [ofAdd_add, map_mul, mul_apply]
 
 /-- The character of the negative of a pair is the inverse of the character. -/
 theorem characterGroup_neg_apply (a : ℤ × ℤ) (f : WithConv (S →ₐ[ℝ] R)) :
     characterGroup R (.ofAdd (-a)) f = (characterGroup R (.ofAdd a) f)⁻¹ := by
-  rw [ofAdd_neg, map_inv, MonoidHom.inv_apply]
+  rw [ofAdd_neg, map_inv, inv_apply]
 
 /-- The character `(p, q)` takes the value `z ^ p` on `μ(z)`; in particular `(1, 0)` takes the
 value `z` and `(0, 1)` the value `1`. -/
@@ -334,7 +334,7 @@ theorem characterGroup_injective : Function.Injective (characterGroup ℂ) := by
   have h₂ := DFunLike.congr_fun h ((complexSplitting ℂ).symm (1, Units.mk0 2 two_ne_zero))
   obtain ⟨⟨p, q⟩, rfl⟩ : ∃ pq' : ℤ × ℤ, Multiplicative.ofAdd pq' = pq := ⟨pq.toAdd, rfl⟩
   simp only [characterGroup_apply, MulEquiv.apply_symm_apply, one_zpow, mul_one, one_mul,
-    MonoidHom.one_apply] at h₁ h₂
+    one_apply] at h₁ h₂
   simp [key p h₁, key q h₂]
 
 end TauCeti.DeligneTorus

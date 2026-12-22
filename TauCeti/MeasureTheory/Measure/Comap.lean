@@ -99,7 +99,7 @@ theorem map_injective_of_isInducing {α β : Type*} [TopologicalSpace α] [Measu
     [BorelSpace α] [TopologicalSpace β] [MeasurableSpace β] [BorelSpace β] {f : α → β}
     (hf : Topology.IsInducing f) : Function.Injective (Measure.map f) := by
   refine map_injective_of_comap ?_
-  rw [BorelSpace.measurable_eq (α := α), BorelSpace.measurable_eq (α := β), hf.comap_borel]
+  rw [BorelSpace.measurable_eq (X := α), BorelSpace.measurable_eq (X := β), hf.comap_borel]
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
   [IsFiniteMeasureOnCompacts μ]

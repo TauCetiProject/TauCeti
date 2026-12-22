@@ -358,6 +358,11 @@ theorem range_toFun_comp_weights_of_isEmpty [LE R] [NeZero (1 : R)] {X : Type*} 
   rw [mem_range_toFun_comp_weights_iff]
   simp
 
+instance [LE R] [NeZero (1 : R)] {X : Type*} [IsEmpty X] : IsEmpty (StdSimplex R X) :=
+  ⟨fun w ↦ by
+    have h := Set.mem_range_self (f := fun s : StdSimplex R X ↦ ⇑s.weights) w
+    rwa [range_toFun_comp_weights_of_isEmpty] at h⟩
+
 /-- On a one-element index type, when `0 ≤ 1`, the standard simplex consists of the single
 constant-one weight vector. -/
 @[simp]

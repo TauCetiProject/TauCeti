@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.EndEstimate
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Estimate
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Patching
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Topology.Separation.Basic
@@ -64,7 +64,7 @@ disc `‖w‖ ≤ 2 exp (2π)`, as along the associativity path (`TauCeti.Floer.
   `  + ∫_{Σ_T} (‖∂s η‖² + ‖∂t η‖² + ‖η‖²) ≤ C (∫ w ‖D_u^* η‖² + ∫_{Σ_{T + 1}} ‖η‖²)`.
 
   Its end estimates come from those of `TauCeti.Floer.puncturedSpherePerturbation c a H Hout` in
-  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.EndEstimate`, since the formal adjoint
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.End.Estimate`, since the formal adjoint
   on a covector field depends on the data only over its support
   (`floerLinearizationAdjoint_congr_data_of_tsupport`), and are patched by
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Patching`.

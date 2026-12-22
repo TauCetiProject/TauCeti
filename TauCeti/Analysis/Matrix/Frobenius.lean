@@ -110,6 +110,8 @@ and the inner product together.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
 * `Matrix.frobenius_norm_sq_eq_sum_submatrix_prod` — the squared Frobenius norm is the sum
   of the squared norms of the rectangular blocks of a product-indexed matrix.
+* `Matrix.frobenius_norm_submatrix_equiv` — reindexing rows and columns along equivalences
+  preserves the Frobenius norm.
 * `Matrix.frobenius_norm_sq_eq_sum_normSq` — the squared complex Frobenius norm is the sum of
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` and `Matrix.frobenius_norm_conj_unitary` — conjugation
@@ -264,6 +266,16 @@ theorem frobenius_norm_sq_eq_sum_submatrix_prod {α A B I J : Type*}
   simp_rw [frobenius_norm_sq_eq_sum_norm_sq]
   simp only [Fintype.sum_prod_type, submatrix_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+
+/-- Reindexing the rows and columns of a matrix along equivalences preserves its Frobenius
+norm. -/
+@[simp]
+theorem frobenius_norm_submatrix_equiv [SeminormedAddCommGroup E] {m' n' : Type*} [Fintype m']
+    [Fintype n'] (A : Matrix m n E) (eₘ : m' ≃ m) (eₙ : n' ≃ n) :
+    ‖A.submatrix eₘ eₙ‖ = ‖A‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
+    frobenius_norm_sq_eq_sum_norm_sq]
+  exact Fintype.sum_equiv eₘ _ _ fun i ↦ Fintype.sum_equiv eₙ _ _ fun j ↦ rfl
 
 /-- **The bilinear form of a matrix is bounded by its Frobenius norm**:
 `|v* H w| ≤ ‖v‖ ‖H‖ ‖w‖`, for the Euclidean norms of `v` and `w`. -/

@@ -31,6 +31,10 @@ Loewner order — equivalently by inclusion of ranges:
 * the meet `p ⊓ q` (and `⨅ i, p i`) is the orthogonal projection onto the intersection of ranges;
 * the join `p ⊔ q` (and `⨆ i, p i`) is the orthogonal projection onto the closed linear span of
   ranges;
+* the join of two projections with orthogonal ranges is their sum
+  (`VonNeumannAlgebra.Projection.coe_sup_of_mul_eq_zero`), and if every member of one family has
+  range orthogonal to every member of another, their joins have orthogonal ranges
+  (`VonNeumannAlgebra.Projection.iSup_mul_iSup_eq_zero`);
 * the orthocomplement `pᶜ` is `1 - p`, projecting onto `(range p)ᗮ`, satisfying De Morgan's laws via
   the order isomorphism `VonNeumannAlgebra.Projection.complOrderIso`;
 * inclusions `M ≤ N` induce order embeddings `VonNeumannAlgebra.Projection.inclusion hMN` and
@@ -119,6 +123,13 @@ protected theorem mul (hz : M.IsCentralProjection z) (hw : M.IsCentralProjection
     M.IsCentralProjection (z * w) :=
   ⟨hz.isStarProjection.mul hw.isStarProjection (hz.commute hw.mem), mul_mem hz.mem hw.mem,
     mul_mem hz.mem_commutant hw.mem_commutant⟩
+
+/-- Multiplying by a central projection `z` of `M` is monotone on `M`: if `x ≤ y` in `M`, then
+`z * x ≤ z * y`, as `z * (y - x)` is a product of commuting positive operators. -/
+theorem mul_le_mul_right (hz : M.IsCentralProjection z) {x y : H →L[ℂ] H} (hx : x ∈ M)
+    (hy : y ∈ M) (h : x ≤ y) : z * x ≤ z * y := by
+  rw [← sub_nonneg, ← mul_sub]
+  exact Commute.mul_nonneg hz.isStarProjection.nonneg (sub_nonneg.2 h) (hz.commute (sub_mem hy hx))
 
 end IsCentralProjection
 
@@ -581,6 +592,34 @@ theorem le_compl_iff_mul_eq_zero {p q : M.Projection} :
     p ≤ qᶜ ↔ (p : H →L[ℂ] H) * q = 0 := by
   rw [le_iff_mul_eq_left, coe_compl, mul_sub, mul_one, sub_eq_self]
 
+/-- Subprojections of projections with orthogonal ranges have orthogonal ranges. -/
+theorem mul_eq_zero_of_le_of_le {p q e f : M.Projection} (hpe : p ≤ e) (hqf : q ≤ f)
+    (hef : (e : H →L[ℂ] H) * f = 0) : (p : H →L[ℂ] H) * q = 0 :=
+  le_compl_iff_mul_eq_zero.1 <|
+    hpe.trans <| (le_compl_iff_mul_eq_zero.2 hef).trans (compl_le_compl_iff.2 hqf)
+
+/-- Two projections have orthogonal ranges in either order: `p * q = 0` iff `q * p = 0`. -/
+theorem mul_eq_zero_comm {p q : M.Projection} :
+    (p : H →L[ℂ] H) * q = 0 ↔ (q : H →L[ℂ] H) * p = 0 := by
+  have key {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) : (q : H →L[ℂ] H) * p = 0 :=
+    ((p.isStarProjection.isSelfAdjoint.commute_of_mul_eq_zero
+      q.isStarProjection.isSelfAdjoint h).eq).symm.trans h
+  exact ⟨key, key⟩
+
+/-- The join of two projections with orthogonal ranges (`p * q = 0`) is their sum. -/
+theorem coe_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
+    ((p ⊔ q : M.Projection) : H →L[ℂ] H) = p + q := by
+  have hqp : (q : H →L[ℂ] H) * p = 0 := mul_eq_zero_comm.1 h
+  let s : M.Projection :=
+    ⟨p + q, p.isStarProjection.add q.isStarProjection h, add_mem p.coe_mem q.coe_mem⟩
+  suffices p ⊔ q = s from congrArg Projection.val this
+  refine le_antisymm (sup_le (le_iff_mul_eq_right.2 ?_) (le_iff_mul_eq_right.2 ?_))
+    (le_iff_mul_eq_right.2 ?_)
+  · simp only [s, add_mul, mul_self, hqp, add_zero]
+  · simp only [s, add_mul, mul_self, h, zero_add]
+  · simp only [s, mul_add, le_iff_mul_eq_right.1 le_sup_left,
+      le_iff_mul_eq_right.1 le_sup_right]
+
 @[simp]
 theorem compl_bot : (⊥ : M.Projection)ᶜ = ⊤ :=
   congrArg OrderDual.ofDual (complOrderIso M).map_bot
@@ -616,6 +655,14 @@ theorem compl_iSup {ι : Sort*} (p : ι → M.Projection) : (⨆ i, p i)ᶜ = �
 theorem compl_iInf {ι : Sort*} (p : ι → M.Projection) : (⨅ i, p i)ᶜ = ⨆ i, (p i)ᶜ := by
   simpa only [complOrderIso_apply, ofDual_iInf, OrderDual.ofDual_toDual] using
     congrArg OrderDual.ofDual ((complOrderIso M).map_iInf p)
+
+/-- If every `p i` has range orthogonal to every `q j`, then `⨆ i, p i` and `⨆ j, q j` have
+orthogonal ranges. -/
+theorem iSup_mul_iSup_eq_zero {ι κ : Sort*} {p : ι → M.Projection} {q : κ → M.Projection}
+    (h : ∀ i j, (p i : H →L[ℂ] H) * q j = 0) :
+    ((⨆ i, p i : M.Projection) : H →L[ℂ] H) * (⨆ j, q j : M.Projection) = 0 := by
+  rw [← le_compl_iff_mul_eq_zero, compl_iSup]
+  exact iSup_le fun i ↦ le_iInf fun j ↦ le_compl_iff_mul_eq_zero.2 (h i j)
 
 @[simp]
 theorem inf_compl_eq_bot (p : M.Projection) : p ⊓ pᶜ = ⊥ :=

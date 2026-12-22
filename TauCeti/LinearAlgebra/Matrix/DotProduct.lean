@@ -68,6 +68,8 @@ the coordinate `u` makes the form negative.
   through `M`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of `Aᴴ * M * B`
   pulls back to `M` along `A` and `B`.
+* `Matrix.star_dotProduct_submatrix_mulVec`: the form of a principal submatrix along an injection
+  is the form on the extensions by zero.
 * `Matrix.star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one`: if
   `c • (Aᴴ * diagonal m * A) = 1` (a scaled tight frame), the standard form is the weighted sum of
   the row-wise forms.
@@ -189,6 +191,20 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k₁ k₂ l₁ l₂
     (A : Matrix k₁ l₁ α) (M : Matrix k₁ k₂ α) (B : Matrix k₂ l₂ α) (x : l₁ → α) (y : l₂ → α) :
     star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
+
+/-- The form of a principal submatrix `M.submatrix e e`, along an injective `e`, is the form of `M`
+on the extensions by zero: `star v ⬝ᵥ M.submatrix e e *ᵥ v = star v' ⬝ᵥ M *ᵥ v'` for
+`v' = Function.extend e v 0`. -/
+theorem Matrix.star_dotProduct_submatrix_mulVec {p q α : Type*} [Fintype p] [Fintype q]
+    [Semiring α] [StarRing α] {e : q → p} (he : Function.Injective e) (M : Matrix p p α)
+    (v : q → α) :
+    star v ⬝ᵥ M.submatrix e e *ᵥ v =
+      star (Function.extend e v 0) ⬝ᵥ M *ᵥ Function.extend e v 0 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id (1 : Matrix p p α) M e
+  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at h
+  rw [← one_mulVec (Function.extend e v 0), mulVec_extend_zero he,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, h]
 
 /-- **The weighted frame identity.** If `c • (Aᴴ * diagonal m * A) = 1`, so that the rows of `A`
 form a scaled tight frame with weights `m`, then

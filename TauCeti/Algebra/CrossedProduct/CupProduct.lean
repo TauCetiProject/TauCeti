@@ -102,7 +102,7 @@ private theorem h2MuToUnits_explicitH2
     ← TauCeti.ContinuousCohomology.coeffMap_eqToHom,
     ← h2KummerToUnits_explicitH2AddEquivContinuousCohomology,
     ← explicitH2AddEquivContinuousCohomology_coeffMap, ← eqToHom_comp_kummerCoeffIsoTrivialF2_inv,
-    TauCeti.ContinuousCohomology.coeffMap_comp]
+    CategoryTheory.Functor.map_comp]
   -- the two sides apply the same composite of coefficient maps, once as a composite morphism and
   -- once as two successive applications
   rfl

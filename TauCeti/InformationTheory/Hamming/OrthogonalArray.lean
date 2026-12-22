@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Hamming.Junta
+public import Mathlib.Algebra.Field.Basic
 import TauCeti.Data.Fintype.BigOperators
 
 /-!
@@ -59,5 +60,24 @@ theorem sum_eq_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Semiring R]
         intro r
         simpa only [Pi.smul_apply, smul_eq_mul, ← mul_sum, mul_assoc] using hg (r * a)
     simpa only [one_mul] using hmul 1
+
+/-- For strength at most the word length, uniform pattern counts are equivalent to
+the scaled sum identity on the junta space. This includes the empty sample. -/
+theorem sum_eq_card_div_card_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Semifield R] [CharZero R]
+    {t : ℕ} (ht : t ≤ Fintype.card ι) (Y : Finset (ι → α)) :
+    (∀ f ∈ juntaSpan R (ι := ι) (α := α) t,
+      ∑ x ∈ Y, f x = (#Y : R) / Fintype.card (ι → α) * ∑ x, f x) ↔
+      ∀ S : Finset ι, #S = t → ∀ u v : ι → α,
+        #{y ∈ Y | ∀ i ∈ S, y i = u i} = #{y ∈ Y | ∀ i ∈ S, y i = v i} := by
+  rw [sum_eq_mul_sum_of_mem_juntaSpan_iff ht]
+  constructor
+  · intro h S hS u v
+    exact Nat.cast_injective (R := R) ((h S hS u).trans (h S hS v).symm)
+  · intro h S hS u
+    have : Nonempty (ι → α) := ⟨u⟩
+    rw [div_mul_eq_mul_div, eq_div_iff (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)]
+    have hc := card_filter_mul_card_fun_of_uniform S Y (h S hS) u
+    rw [hS] at hc
+    exact_mod_cast hc
 
 end TauCeti

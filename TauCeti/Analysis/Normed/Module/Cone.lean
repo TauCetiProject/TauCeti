@@ -831,6 +831,27 @@ theorem exists_finset_compl_singleton_subset_biUnion [NormedSpace ℝ E] [Proper
   simpa [compl_eq_univ_sdiff] using exists_finset_diff_singleton_subset_biUnion isClosed_univ
     (fun _ _ _ _ ↦ mem_univ _) hΓ (fun ξ _ ↦ hξΓ ξ) hcone
 
+/-- **Finite cone covering of the unit sphere.** In any proper normed space `E` (such as `ℂⁿ`),
+for every `η > 0` there is a finite set `W` of unit vectors such that every nonzero vector
+`ζ ∈ E` lies in the `η`-cone `{ζ : ‖‖ζ‖⁻¹ • ζ - w‖ ≤ η}` around some `w ∈ W`. -/
+theorem exists_finset_sphere_cone_cover [NormedSpace ℝ E] [ProperSpace E] {η : ℝ} (hη : 0 < η) :
+    ∃ W : Finset E, (∀ w ∈ W, ‖w‖ = 1) ∧
+      ∀ ζ : E, ζ ≠ 0 → ∃ w ∈ W, ‖‖ζ‖⁻¹ • ζ - w‖ ≤ η := by
+  have hcov : sphere (0 : E) 1 ⊆ ⋃ w ∈ sphere (0 : E) 1, ball w η :=
+    fun w hw => mem_iUnion₂.2 ⟨w, hw, mem_ball_self hη⟩
+  obtain ⟨W, hWsph, hWfin, hWcov⟩ :=
+    (isCompact_sphere (0 : E) 1).elim_finite_subcover_image (fun w _ => isOpen_ball) hcov
+  refine ⟨hWfin.toFinset, fun w hw => ?_, fun ζ hζ => ?_⟩
+  · have hw' : w ∈ sphere (0 : E) 1 := hWsph (hWfin.mem_toFinset.1 hw)
+    simpa [mem_sphere_zero_iff_norm] using hw'
+  · have hunit : ‖ζ‖⁻¹ • ζ ∈ sphere (0 : E) 1 := by
+      rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
+        inv_mul_cancel₀ (norm_ne_zero_iff.2 hζ)]
+    obtain ⟨w, hwW, hwb⟩ := mem_iUnion₂.1 (hWcov hunit)
+    refine ⟨w, hWfin.mem_toFinset.2 hwW, ?_⟩
+    rw [mem_ball, dist_eq_norm] at hwb
+    exact hwb.le
+
 /-- **A uniform bound from a finite cover.** If finitely many sets `Γ ξ` cover the nonzero
 elements of `V` and `f` is bounded by `C ξ` on each `Γ ξ`, then `f` is bounded on all of `V` by a
 nonnegative constant. Combined with `TauCeti.exists_finset_diff_singleton_subset_biUnion`, this

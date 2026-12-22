@@ -254,7 +254,8 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       rw [Category.id_comp]
       exact LocallyDiscrete.mapComp_associativity_eqToHom (obj := fun p ↦ fiber actions p)
         N.transport (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-        N.transportComp_inv_associativity f g h _ _ _ _ rfl rfl rfl rfl X)
+        f g h _ _ _ _ rfl rfl rfl rfl X
+        (N.transportComp_inv_associativity f g h _ _ _ rfl rfl rfl X))
     (fun f ↦ by
       ext a X
       obtain rfl : a = ⟨SingleObj.star H⟩ := rfl
@@ -266,7 +267,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
         (LocallyDiscrete.mapComp_left_unitality_eqToHom (obj := fun p ↦ fiber actions p)
           N.transport N.transportId (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-          N.transportComp_inv_left_unitality f _ rfl X))
+          f _ rfl X (N.transportComp_inv_left_unitality f X)))
     (fun f ↦ by
       ext a X
       obtain rfl : a = ⟨SingleObj.star H⟩ := rfl
@@ -278,7 +279,7 @@ sends `p` to the prescribed action `actions p`, an arrow `g` to the equivariant 
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
         (LocallyDiscrete.mapComp_right_unitality_eqToHom (obj := fun p ↦ fiber actions p)
           N.transport N.transportId (fun g h gh hgh ↦ (N.transportComp g h gh hgh).symm)
-          N.transportComp_inv_right_unitality f _ rfl X))
+          f _ rfl X (N.transportComp_inv_right_unitality f X)))
 
 @[simp]
 lemma equivariantTransport_obj (b : LocallyDiscrete Γ) :

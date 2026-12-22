@@ -16,12 +16,11 @@ import TauCeti.AlgebraicGeometry.Birational.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.Normalization.Basic
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
+
 
 /-!
 # Where a modification is an isomorphism
@@ -64,6 +63,8 @@ away from finitely many closed points, at each of which one shows it factors thr
   `AlgebraicGeometry.Scheme.Hom.finite_centre`: over a normal, locally Noetherian, integral scheme
   of dimension at most two, its centre consists of closed points; when the target is Noetherian,
   it is finite.
+* `AlgebraicGeometry.Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre`: the local ring at
+  each centre point of a normal surface has dimension two.
 
 ## References
 
@@ -130,18 +131,8 @@ variable [IsReduced X] [IsIntegral Y] [IsNormalScheme Y] [IsModification f]
 modification `f : X ⟶ Y` with reduced source and normal integral target, the normalization of `Y`
 in `X` is an isomorphism onto `Y`. -/
 theorem isIso_fromNormalization_of_isModification : IsIso f.fromNormalization := by
-  let g := Y.fromSpecStalk (genericPoint Y)
   obtain ⟨s, hs, hdom⟩ := f.exists_isDominant_section_genericPoint
-  -- The generic section `s` induces `m` from the normalization of `Y` in its function field,
-  -- which is `Y` itself, to the normalization of `Y` in `X`; it is a section with dense range.
-  let m := g.normalizationMap f s hs
-  have : IsDominant (g.toNormalization ≫ m) :=
-    (g.toNormalization_normalizationMap f s hs).symm ▸
-      inferInstanceAs (IsDominant (s ≫ f.toNormalization))
-  have : IsDominant m := IsDominant.of_comp g.toNormalization m
-  have : IsDominant (inv g.fromNormalization ≫ m) := inferInstance
-  exact isIso_of_isDominant_of_comp_eq_id (s := inv g.fromNormalization ≫ m)
-    (by rw [Category.assoc, g.normalizationMap_fromNormalization, IsIso.inv_hom_id])
+  exact f.isIso_fromNormalization_of_isDominant_section s hs
 
 /-- A modification with reduced source and normal integral target is an isomorphism over a
 neighbourhood of the image of any point at which it is quasi-finite. -/
@@ -217,3 +208,20 @@ theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.ce
 end Normal
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+attribute [local instance] specializationOrder
+
+/-- The local ring at a centre point of a modification of a normal surface has dimension two. -/
+lemma Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre {X Y : Scheme.{u}} [IsReduced X]
+    [IsIntegral Y] [IsLocallyNoetherian Y] [IsNormalScheme Y]
+    (hY : topologicalKrullDim Y ≤ 2) (f : X ⟶ Y) [IsModification f] {y : Y} (hy : y ∈ f.centre) :
+    ringKrullDim (Y.presheaf.stalk y) = 2 := by
+  rw [ringKrullDim_stalk_eq_coheight]
+  have h2 : coheight y = 2 := le_antisymm
+    (WithBot.coe_le_coe.mp ((TauCeti.coheight_le_topologicalKrullDim y).trans hY))
+    (f.two_le_coheight_of_mem_centre hy)
+  rw [h2, WithBot.coe_ofNat]
+
+end AlgebraicGeometry

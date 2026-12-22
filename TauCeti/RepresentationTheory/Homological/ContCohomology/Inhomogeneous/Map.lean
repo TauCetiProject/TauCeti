@@ -36,7 +36,7 @@ When the coefficients are discrete, a surjective coefficient map induces surject
 inhomogeneous cochains in every degree
 (`TopRep.continuousInhomogeneousCochainsMap_f_surjective_of_discrete`). This is the inhomogeneous
 counterpart of
-`TauCeti.ContinuousCohomology.continuousCochainsFunctor_map_f_surjective_of_discrete`.
+`TauCeti.ContinuousCohomology.homogeneousCochainsFunctor_map_f_surjective_of_discrete`.
 
 ## Main definitions
 

@@ -40,6 +40,8 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
 * `TauCeti.UpperTriangularGroup.mem_comap_toGL_iff`: its preimage in `SL m R` consists of the
   upper-triangular determinant-one matrices.
 * `TauCeti.UpperTriangularGroup.diag`: the diagonal homomorphism to `m → Rˣ`.
+* `TauCeti.UpperTriangularGroup.det_coe_eq_prod_diag`: the determinant is the product of the
+  diagonal units.
 * `TauCeti.diagGL_mem_upperTriangularGroup`: invertible diagonal matrices are upper triangular.
 * `TauCeti.UpperTriangularGroup.diagonalHom`: the section of `diag` by diagonal matrices.
 * `TauCeti.UpperTriangularGroup.exists_det_eq_one_map_inv_mul_mul_map_mem`:
@@ -117,6 +119,16 @@ theorem blockTriangularGroup_const (a : α) : blockTriangularGroup R (fun _ : m 
   top_unique fun _ _ ↦ by
     rw [mem_blockTriangularGroup_iff, Matrix.BlockTriangular]
     exact fun _ _ h ↦ (lt_irrefl _ h).elim
+
+variable {R} {τ : m → α}
+
+/-- A transported triangular basis change preserves block triangularity. -/
+theorem _root_.RingHom.blockTriangular_map_conj {S : Type*} [Semiring S]
+    (f : R →+* S) {d : GL m R} (hd : d ∈ blockTriangularGroup R τ)
+    {A : Matrix m m S} (hA : A.BlockTriangular τ) :
+    (d.val.map f * A * d⁻¹.val.map f).BlockTriangular τ := by
+  exact (((mem_blockTriangularGroup_iff.mp hd).map f).mul hA).mul
+    ((mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R τ).inv_mem hd)).map f)
 
 end BlockTriangular
 
@@ -232,6 +244,15 @@ def diag : upperTriangularGroup m R →* (m → Rˣ) :=
 theorem diag_apply_val (g : upperTriangularGroup m R) (i : m) :
     ((diag g i : Rˣ) : R) = ((g : GL m R) : Matrix m m R) i i := by
   simp [diag]
+
+/-- The determinant of an invertible upper-triangular matrix is the product of its diagonal
+units. -/
+theorem det_coe_eq_prod_diag (g : upperTriangularGroup m R) :
+    GeneralLinearGroup.det (g : GL m R) = ∏ i, diag g i := by
+  ext
+  rw [GeneralLinearGroup.val_det_apply, Units.coe_prod,
+    Matrix.det_of_isUpperTriangular (isUpperTriangular g)]
+  simp
 
 /-- An invertible diagonal matrix is upper triangular. -/
 theorem _root_.TauCeti.diagGL_mem_upperTriangularGroup (t : m → Rˣ) :

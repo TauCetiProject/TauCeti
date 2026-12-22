@@ -130,20 +130,26 @@ theorem eq_zero_of_mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x :
 
 section Spanning
 
-variable [FiniteDimensional K V] (h : (⨆ r : K, F.eigenspace r) = ⊤)
+variable [FiniteDimensional K V]
+
+/-- Suppose an invariant subspace lies in the sum of the eigenspaces.
+To prove that it lies in `U`, it suffices to test its eigenvectors. -/
+theorem le_of_forall_mem_eigenspace (h : D ≤ ⨆ r : K, F.eigenspace r)
+    (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
+    (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U := by
+  refine (le_inf le_rfl h).trans ?_
+  rw [Submodule.inf_iSup_genEigenspace hd 1]
+  exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
+
+variable (h : (⨆ r : K, F.eigenspace r) = ⊤)
 
 include h
-
-/-- To prove inclusion of an invariant subspace, it suffices to test its eigenvectors. -/
-theorem le_of_forall_mem_eigenspace (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
-    (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U := by
-  rw [Submodule.eq_iSup_inf_genEigenspace 1 hd h]
-  exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
 
 /-- If the two predicates cover the field, their parts span the invariant subspace. -/
 theorem eigenPart_sup_eigenPart_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Prop}
     (hc : ∀ r, p r ∨ q r) : F.eigenPart D p ⊔ F.eigenPart D q = D := by
-  refine le_antisymm (sup_le inf_le_left inf_le_left) (le_of_forall_mem_eigenspace h hd ?_)
+  refine le_antisymm (sup_le inf_le_left inf_le_left)
+    (le_of_forall_mem_eigenspace (le_top.trans h.ge) hd ?_)
   intro r x hx he
   rcases hc r with hr | hr
   · exact Submodule.mem_sup_left (mem_eigenPart_of_mem_eigenspace hx he hr)
@@ -177,7 +183,8 @@ theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
 theorem le_of_forall_repr_eq_zero [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
     (he : ∀ r : K, ∀ x ∈ D, (∀ i, a i ≠ r → b.repr x i = 0) → x ∈ U) : D ≤ U := by
   have := Module.Finite.of_basis b
-  exact Module.End.le_of_forall_mem_eigenspace (b.iSup_eigenspace_eq_top hf) hd fun r x hx hy ↦
+  exact Module.End.le_of_forall_mem_eigenspace
+      (le_top.trans (b.iSup_eigenspace_eq_top hf).ge) hd fun r x hx hy ↦
     he r x hx ((b.mem_eigenspace_iff_of_apply_eq_smul hf).mp hy)
 
 end Module.Basis
