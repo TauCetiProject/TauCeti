@@ -113,8 +113,7 @@ theorem exists_taylorSeries_reducedSigma_sq_comp_mul_eq (h : L.IsCMLattice d t a
 /-- **`x (α z)` against a polynomial in `x`.** If `z ↦ α z` (`α ≠ 0`) is a self-isogeny of degree
 `ν` of a CM lattice `L`, then through `ι` the series `x (α z) · u ^ 2` equals `R (x)` for a series
 `u ∈ 𝒪⟦y⟧` with constant coefficient `1` and a polynomial `R` of degree at most `ν` with
-coefficients integral at `ι`, one of which is a unit at `ι`. The series `u` is the one of
-`exists_rescale_map_taylorSeries_translatedTheta_eq_pow_mul`, with `θ (α z) = θ ^ ν u`. -/
+coefficients integral at `ι`, one of which is a unit at `ι`. -/
 theorem exists_rescale_map_taylorSeries_translatedX_mul_sq_eq_aeval (h : L.IsCMLattice d t a₁)
     (hd : d % 8 = 7) (hsq : Squarefree d) (ι : ℂ →+* K) {α : ℂ} {ν : ℕ}
     (hiso : ZLattice.IsIsogeny L.lattice L.lattice α ν) (hα : α ≠ 0) :
