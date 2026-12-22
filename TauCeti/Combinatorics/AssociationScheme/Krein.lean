@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.FieldSimp
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # The Krein parameters of an association scheme
@@ -138,7 +139,9 @@ theorem kreinParam_nonneg (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents r
     (i j k : Fin (d + 1)) : 0 ≤ kreinParam rel E i j k := by
   -- `E_i ⊙ E_j` is positive semidefinite by the Schur product theorem, so
   -- `tr (E_k (E_i ⊙ E_j))` is nonnegative.
-  have htr := hE.trace_mul_nonneg h ((hE.posSemidef h i).hadamard (hE.posSemidef h j)) k
+  have htr : 0 ≤ (E k * (E i ⊙ E j)).trace := by
+    simpa using (hE.posSemidef h k).trace_conjTranspose_mul_mul_mul_nonneg
+      ((hE.posSemidef h i).hadamard (hE.posSemidef h j)) 1
   rw [trace_mul_hadamard_eq_kreinParam h hE] at htr
   have hX : 0 < (Fintype.card X : ℝ)⁻¹ :=
     inv_pos.2 (Nat.cast_pos.2 (Fintype.card_pos_iff.2 h.nonempty))
