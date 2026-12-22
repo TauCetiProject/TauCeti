@@ -86,10 +86,10 @@ theorem exists_equiangular_of_posSemidef (hθ : θ < 0)
   · rw [hinner]
     simp [one_apply_ne hij]
 
-/-- A graph `G` with Seidel matrix `S` is the sign graph of an equiangular family of lines. If
-`θ < 0` and `S - θ I` is positive semidefinite, and `θ` has multiplicity `m` as an eigenvalue of
-`S`, there is an equiangular family of `n` unit vectors with angle `-1/θ` spanning `ℝ^(n - m)`
-whose sign graph is `G`. -/
+/-- If `S` is the Seidel matrix of a graph `G`, `θ < 0` and `S - θ I` is positive semidefinite,
+then `G` is the sign graph of an equiangular family of unit vectors: when the eigenspace of `S` at
+`θ` has dimension `m`, there is an equiangular family of `n` unit vectors with angle `-1/θ`
+spanning `ℝ^(n - m)` whose sign graph is `G`. -/
 theorem exists_isEquiangular_and_signGraph_eq (hθ : θ < 0)
     (hS : (G.seidelMatrix ℝ - θ • 1).PosSemidef) :
     ∃ x : ι → EuclideanSpace ℝ

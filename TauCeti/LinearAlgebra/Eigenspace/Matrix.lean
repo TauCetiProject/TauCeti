@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
@@ -81,8 +82,8 @@ the inverse of an invertible matrix.
   its image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
   at `μ` is zero-dimensional.
-* `Matrix.finrank_eigenspace_toLin'`: the eigenspace of `A` at `μ` has dimension the size of `A`
-  minus the rank of `A - μ • 1`.
+* `Matrix.finrank_eigenspace_toLin'`: over a domain, the eigenspace of `A` at `μ` has dimension
+  the size of `A` minus the rank of `A - μ • 1`.
 * `Matrix.finrank_genEigenspace_toLin'_conj`: the generalized eigenspaces of `P X P⁻¹` and of `X`
   have the same dimension.
 * `LinearMap.finrank_eigenspace_toLin'_toMatrix`: the eigenspaces of an endomorphism and of its
@@ -196,22 +197,23 @@ theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUni
   refine mulVec_injective_iff_isUnit.2 h ?_
   rw [sub_mulVec, hv, smul_mulVec, one_mulVec, sub_self, mulVec_zero]
 
-/-- The multiplicity of `μ` as an eigenvalue of a square matrix `A`, the dimension of its
-eigenspace, is the size of `A` minus the rank of `A - μ • 1`. -/
-theorem finrank_eigenspace_toLin' (A : Matrix n n K) (μ : K) :
-    Module.finrank K (Module.End.eigenspace (toLin' A) μ) =
+section IsDomain
+
+variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- Over a domain, the geometric multiplicity of `μ` as an eigenvalue of a square matrix `A`, the
+dimension of its eigenspace, is the size of `A` minus the rank of `A - μ • 1`. -/
+theorem finrank_eigenspace_toLin' (A : Matrix n n R) (μ : R) :
+    Module.finrank R (Module.End.eigenspace (toLin' A) μ) =
       Fintype.card n - (A - μ • 1).rank := by
   have h : Module.End.eigenspace (toLin' A) μ = LinearMap.ker (A - μ • 1).mulVecLin := by
     ext v
     simp [sub_eq_zero]
-  have hrk := (A - μ • 1).mulVecLin.finrank_range_add_finrank_ker
-  rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at hrk
+  have hrk := (LinearMap.ker (A - μ • 1).mulVecLin).finrank_quotient_add_finrank
+  rw [(A - μ • 1).mulVecLin.quotKerEquivRange.finrank_eq, finrank_range_mulVecLin,
+    Module.finrank_fintype_fun_eq_card] at hrk
   rw [h]
   omega
-
-section IsDomain
-
-variable {R : Type*} [CommRing R] [IsDomain R]
 
 /-- Over a domain, `μ` is a root of the characteristic polynomial of `A` exactly when `A` has a
 nonzero eigenvector for `μ`. -/
