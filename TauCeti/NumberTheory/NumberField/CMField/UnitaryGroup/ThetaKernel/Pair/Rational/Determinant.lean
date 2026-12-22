@@ -14,7 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 Let `E` be a CM field with a CM type `Φ` and Weil data `W`, `S`, `T` hermitian spaces with adelic
 frames on the same index set `n`, all of whose signs are one sign, `a`, `b` automorphic characters
 of `U(1)` of weights `e`, `e′`, and `θ` a bounded form on the space of data invariant under the
-rational vectors of `Hom(S, T)`. For `c : Φ_E → ℕ`, the determinant polynomial
+rational vectors of `Hom(S, T)`. Here `τ` runs over the components at the infinite places read
+through `Φ` (`TauCeti.fockUnitaryAt`). For `c : InfinitePlace E → ℕ`, the determinant polynomial
 `P = ∏_τ det(x_τ)^{c(τ)}` is the product of powers of the full minors of the variable matrices
 (`TauCeti.variableMinor`). Write `θ^{a,b}[Ψ, P]` for the kernel modulo `𝔪`
 (`TauCeti.WeilData.modKernel`).
@@ -69,8 +70,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 
 /-- **Rational equivariance of determinant kernels modulo `𝔪`**: if all the signs of `S` and `T`
 are one sign and `P = ∏_τ det(x_τ)^{c(τ)}`, then
-`θ^{a,b}[Ψ, P]((1, γ_f k), (1, γ′_f k′)) = c · θ^{a,b}[Ψ, P]((1, k), (1, k′))` with
-`c = ∏_τ det τ(γ′⁻¹)^{e(τ) + c(τ)} · det τ(γ⁻¹)^{−(e′(τ) + c(τ))}`. -/
+`θ^{a,b}[Ψ, P]((1, γ_f k), (1, γ′_f k′)) = λ · θ^{a,b}[Ψ, P]((1, k), (1, k′))` with
+`λ = ∏_τ det τ(γ′⁻¹)^{e(τ) + c(τ)} · det τ(γ⁻¹)^{−(e′(τ) + c(τ))}`. -/
 theorem modKernel_prod_variableMinor_ofFinite_finitePart_mul
     (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
     (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
@@ -96,19 +97,18 @@ theorem modKernel_prod_variableMinor_ofFinite_finitePart_mul
       (fun w ↦ ((fockUnitaryAt Φ w s' (infinitePart E s' γ')⁻¹ : GL n ℂ) : Matrix n n ℂ))
       (fun w ↦ (((fockUnitaryAt Φ w s (infinitePart E s γ)⁻¹ : GL n ℂ)⁻¹ : GL n ℂ) :
         Matrix n n ℂ)), familyMvPolynomialSubst_prod_variableMinor_pow,
-    MvPolynomial.C_mul', modKernel_smul_right, ← mul_assoc, ← Finset.prod_mul_distrib]
+    modKernel_smul_right, ← mul_assoc, ← Finset.prod_mul_distrib]
   congr 1
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   set A' : GL n ℂ := (fockUnitaryAt Φ w s' (infinitePart E s' γ')⁻¹ : GL n ℂ)
   set A : GL n ℂ := (fockUnitaryAt Φ w s (infinitePart E s γ)⁻¹ : GL n ℂ)
   have hA' : (A' : Matrix n n ℂ).det ≠ 0 := A'.det_ne_zero
   have hA : (A : Matrix n n ℂ).det ≠ 0 := A.det_ne_zero
-  have hAinv : ((A⁻¹ : GL n ℂ) : Matrix n n ℂ).det = (A : Matrix n n ℂ).det⁻¹ :=
-    eq_inv_of_mul_eq_one_left (by rw [← det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-      det_one])
-  rw [det_transpose, det_transpose, hAinv, zpow_add₀ hA', _root_.zpow_neg, _root_.zpow_neg,
-    zpow_add₀ hA, zpow_natCast, zpow_natCast, mul_pow, inv_pow, mul_inv]
-  ring
+  have hAinv : ((A⁻¹ : GL n ℂ) : Matrix n n ℂ).det = (A : Matrix n n ℂ).det⁻¹ := by
+    rw [coe_units_inv, det_nonsing_inv, Ring.inverse_eq_inv']
+  simp only [det_transpose, hAinv, zpow_add₀ hA, zpow_add₀ hA', _root_.zpow_neg, zpow_natCast]
+  field_simp
+  rw [div_pow, div_mul_cancel₀ _ (pow_ne_zero _ hA)]
 
 /-- **Rational invariance of determinant kernels modulo `𝔪`**: if all the signs of `S` and `T` are
 one sign, `a` and `b` both have weight `−c` and `P = ∏_τ det(x_τ)^{c(τ)}`, then

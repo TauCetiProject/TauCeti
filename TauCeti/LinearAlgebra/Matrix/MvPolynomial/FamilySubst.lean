@@ -177,14 +177,8 @@ theorem linearSubst_eq_familyMvPolynomialSubst_transpose [Fintype Φ] [Decidable
     linearSubst (of fun c d : Φ × N × L ↦
         if c.1 = d.1 then A c.1 d.2.1 c.2.1 * B c.1 c.2.2 d.2.2 else 0) =
       familyMvPolynomialSubst (fun τ ↦ (A τ)ᵀ) (fun τ ↦ (B τ)ᵀ) := by
-  refine algHom_ext fun ⟨τ, p, q⟩ ↦ ?_
-  rw [linearSubst_X, familyMvPolynomialSubst_X]
-  -- Only the block `τ` contributes.
-  rw [Fintype.sum_prod_type, Fintype.sum_eq_single τ fun w hw ↦ by simp [Ne.symm hw]]
-  simp only [of_apply, ↓reduceIte, Fintype.sum_prod_type, Matrix.mul_apply, Matrix.map_apply,
-    Matrix.transpose_apply, mvPolynomialX_apply, rename_X, map_mul, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+  rw [familyMvPolynomialSubst_eq_aeval_blockLinearForm, aeval_blockLinearForm_eq_linearSubst]
+  exact congrArg linearSubst (Matrix.ext fun _ _ ↦ by simp [Matrix.kroneckerMap_apply])
 
 end FamilySubst
 

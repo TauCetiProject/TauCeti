@@ -99,15 +99,16 @@ theorem aeval_variableMinor [Fintype l] [DecidableEq l] {S : Type*} [CommRing S]
 
 /-- **Two-sided substitution in a full minor**: substituting `X_σ ↦ A σ * X_σ * B σ` in every
 block multiplies the determinant of the block `τ` by `det (A τ) * det (B τ)`. -/
+@[simp]
 theorem familyMvPolynomialSubst_variableMinor_id [Fintype N] [DecidableEq N]
     (A B : Φ → Matrix N N R) (τ : Φ) :
     familyMvPolynomialSubst A B (variableMinor τ id id : MvPolynomial (Φ × N × N) R) =
-      C ((A τ).det * (B τ).det) * variableMinor τ id id := by
+      ((A τ).det * (B τ).det) • variableMinor τ id id := by
   rw [variableMinor_def, familyMvPolynomialSubst_rename, mvPolynomialMinor_eq_det_submatrix,
     submatrix_id_id, AlgHom.map_det, AlgHom.mapMatrix_apply,
-    mvPolynomialX_map_mvPolynomialSubst, det_mul, det_mul, ← RingHom.mapMatrix_apply,
-    ← RingHom.map_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det, map_mul, map_mul,
-    rename_C, rename_C, map_mul]
+    mvPolynomialX_map_mvPolynomialSubst, det_mul, det_mul]
+  -- The outer factors are the constants `det (A τ)` and `det (B τ)`.
+  simp only [← RingHom.mapMatrix_apply, ← RingHom.map_det, map_mul, rename_C, smul_eq_C_mul]
   ring
 
 /-- **Two-sided substitution in a product of full minors**: substituting `X_σ ↦ A σ * X_σ * B σ`
@@ -115,8 +116,8 @@ in every block multiplies `∏ τ, det (X_τ) ^ c τ` by `∏ τ, (det (A τ) * 
 theorem familyMvPolynomialSubst_prod_variableMinor_pow [Fintype Φ] [Fintype N] [DecidableEq N]
     (A B : Φ → Matrix N N R) (c : Φ → ℕ) :
     familyMvPolynomialSubst A B (∏ τ, (variableMinor τ id id : MvPolynomial (Φ × N × N) R) ^ c τ) =
-      C (∏ τ, ((A τ).det * (B τ).det) ^ c τ) * ∏ τ, variableMinor τ id id ^ c τ := by
-  simp only [map_prod, map_pow, familyMvPolynomialSubst_variableMinor_id, mul_pow,
+      (∏ τ, ((A τ).det * (B τ).det) ^ c τ) • ∏ τ, variableMinor τ id id ^ c τ := by
+  simp only [map_prod, map_pow, familyMvPolynomialSubst_variableMinor_id, smul_eq_C_mul, mul_pow,
     Finset.prod_mul_distrib, map_mul]
 
 section Matched
