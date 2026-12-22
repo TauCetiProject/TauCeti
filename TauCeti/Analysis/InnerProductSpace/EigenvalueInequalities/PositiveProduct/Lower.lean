@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.EigenvalueInequalities.GelfandNaimark
 import TauCeti.Analysis.InnerProductSpace.EigenvalueInequalities.PositiveProduct.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.EigenvalueModuli
 import TauCeti.Analysis.InnerProductSpace.SingularValues
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.LinearAlgebra.Charpoly.Comp
 
 /-!
@@ -58,8 +59,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
 
 /-- The eigenvalue moduli of `A B` are the squared singular values of `A^{1/2} B^{1/2}`. -/
 private theorem IsPositive.eigenvalueModuli_comp_eq_sq_singularValues (hA : A.IsPositive)
-    (hB : B.IsPositive) (hn : finrank ℂ E = n) {j : ℕ} (hj : j < n) :
+    (hB : B.IsPositive) (j : ℕ) :
     (A ∘ₗ B).eigenvalueModuli j = (hA.sqrt ∘ₗ hB.sqrt).singularValues j ^ 2 := by
+  -- From the dimension on, both sides vanish.
+  rcases lt_or_ge j (finrank ℂ E) with hj | hj
+  swap
+  · rw [eigenvalueModuli_of_finrank_le _ hj, singularValues_of_finrank_le _ hj,
+      zero_pow two_ne_zero]
   set R := hA.sqrt
   set T := R ∘ₗ hB.sqrt
   have hTT : T ∘ₗ adjoint T = (R ∘ₗ B) ∘ₗ R := by
@@ -67,8 +73,8 @@ private theorem IsPositive.eigenvalueModuli_comp_eq_sq_singularValues (hA : A.Is
       ← comp_assoc hA.sqrt hB.sqrt hB.sqrt, hB.sqrt_sq, comp_assoc]
   have hcp : (T ∘ₗ adjoint T).charpoly = (A ∘ₗ B).charpoly := by
     rw [hTT, charpoly_comp_comm R (R ∘ₗ B) rfl, ← comp_assoc, hA.sqrt_sq]
-  rw [T.sq_singularValues_eq_eigenvalues_self_comp_adjoint hn hj,
-    ← (isPositive_self_comp_adjoint T).eigenvalueModuli_eq_eigenvalues hn, eigenvalueModuli_def,
+  rw [T.sq_singularValues_eq_eigenvalues_self_comp_adjoint rfl hj,
+    ← (isPositive_self_comp_adjoint T).eigenvalueModuli_eq_eigenvalues rfl, eigenvalueModuli_def,
     eigenvalueModuli_def, hcp]
 
 /-- **Lower bound for the eigenvalues of a product of positive operators** (Bhatia, Corollary
@@ -81,24 +87,22 @@ theorem IsPositive.prod_eigenvalues_mul_rev_le_prod_eigenvalueModuli_comp (hA : 
       ∏ j ∈ Finset.range #s, (A ∘ₗ B).eigenvalueModuli j := by
   have hSu : IsUnit hB.sqrt := (hB.sqrt_isUnit_iff).2 hBu
   set W : E →ₗ[ℂ] E := ↑hSu.unit⁻¹
-  have hSW : hB.sqrt ∘ₗ W = 1 := hSu.mul_val_inv
+  have hSW : hB.sqrt * W = 1 := hSu.mul_val_inv
   have hRSW : (hA.sqrt ∘ₗ hB.sqrt) ∘ₗ W = hA.sqrt := by
-    rw [comp_assoc, hSW, Module.End.one_eq_id, comp_id]
+    rw [comp_assoc, ← Module.End.mul_eq_comp hB.sqrt W, hSW, Module.End.one_eq_id, comp_id]
   -- Gelfand–Naimark with the indices of `s` on the factor `W = B^{-1/2}`.
   have hGN := prod_singularValues_comp_le_of_strictMono (hA.sqrt ∘ₗ hB.sqrt) W
     (i := fun j ↦ ((s.orderEmbOfFin rfl j : Fin n) : ℕ))
     (fun _ _ h ↦ Fin.lt_def.1 ((s.orderEmbOfFin rfl).strictMono h))
   have hs (f : Fin n → ℝ) : ∏ j, f (s.orderEmbOfFin rfl j) = ∏ i ∈ s, f i := by
     conv_rhs => rw [← s.map_orderEmbOfFin_univ rfl]
-    rw [prod_map]
-    rfl
+    rw [prod_map, RelEmbedding.coe_toEmbedding]
   rw [hRSW, hs (fun i ↦ hA.sqrt.singularValues i), hs (fun i ↦ W.singularValues i)] at hGN
   have hsq := pow_le_pow_left₀ (prod_nonneg fun i _ ↦ hA.sqrt.singularValues_nonneg _) hGN 2
-  have hk : #s ≤ n := by simpa using card_le_univ s
   rw [mul_pow, ← prod_pow, ← prod_pow, ← prod_pow] at hsq
   simp only [hA.sq_singularValues_sqrt hn, hB.sq_singularValues_inv_sqrt hSW hn] at hsq
-  rw [prod_congr rfl fun j hj ↦ (hA.eigenvalueModuli_comp_eq_sq_singularValues hB hn
-    ((Finset.mem_range.1 hj).trans_le hk)).symm, prod_inv_distrib] at hsq
+  rw [prod_congr rfl fun j _ ↦ (hA.eigenvalueModuli_comp_eq_sq_singularValues hB j).symm,
+    prod_inv_distrib] at hsq
   rw [prod_mul_distrib, mul_comm]
   exact (le_inv_mul_iff₀ (prod_pos fun i _ ↦ hB.eigenvalues_pos hBu hn _)).1 hsq
 

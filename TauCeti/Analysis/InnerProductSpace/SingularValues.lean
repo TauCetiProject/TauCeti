@@ -15,7 +15,6 @@ public import TauCeti.Data.Finsupp.Antitone
 public import TauCeti.Data.Finsupp.Card
 public import TauCeti.LinearAlgebra.Eigenspace.Comp
 import TauCeti.Algebra.Star.SelfAdjoint
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -427,16 +426,17 @@ theorem IsPositive.sq_singularValues_sqrt {A : E →ₗ[𝕜] E} (hA : A.IsPosit
 /-- If `W` is a right inverse of the square root of a positive operator `B`, its squared singular
 values are the reciprocals of the eigenvalues of `B` taken in increasing order. -/
 theorem IsPositive.sq_singularValues_inv_sqrt {B : E →ₗ[𝕜] E} (hB : B.IsPositive)
-    {W : E →ₗ[𝕜] E} (hSW : hB.sqrt ∘ₗ W = 1) {n : ℕ} (hn : finrank 𝕜 E = n)
+    {W : E →ₗ[𝕜] E} (hSW : hB.sqrt * W = 1) {n : ℕ} (hn : finrank 𝕜 E = n)
     (i : Fin n) : W.singularValues i ^ 2 = (hB.isSymmetric.eigenvalues hn i.rev)⁻¹ := by
   set S := hB.sqrt
   set v := hB.isSymmetric.eigenvectorBasis hn
   have hBu := hB.sqrt_isUnit_iff.mp (isUnit_iff_exists_inv.mpr ⟨W, hSW⟩)
   have hpos := hB.eigenvalues_pos hBu hn
-  have hWS : W ∘ₗ S = 1 := (comp_eq_id_comm 𝕜 E).mp hSW
-  have cancel (x : E) : W (S x) = x := by rw [← comp_apply, hWS, one_apply_eq_self]
-  have hWadj : adjoint W = W :=
-    hB.sqrt_isPositive.isSelfAdjoint.of_mul_eq_one (Rinv := W) hSW
+  have hWS : W * S = 1 := mul_eq_one_comm.mp hSW
+  have cancel (x : E) : W (S x) = x := by rw [← mul_apply_eq_comp, hWS, one_apply_eq_self]
+  have hWadj : adjoint W = W := by
+    rw [← LinearMap.star_eq_adjoint]
+    exact (hB.sqrt_isPositive.isSelfAdjoint.of_mul_eq_one hSW).star_eq
   have hWv (j : Fin n) :
       W (W (v j)) = (RCLike.ofReal (hB.isSymmetric.eigenvalues hn j) : 𝕜)⁻¹ • v j := by
     have h1 : v j = (RCLike.ofReal (hB.isSymmetric.eigenvalues hn j) : 𝕜)⁻¹ • S (S (v j)) := by
