@@ -112,6 +112,8 @@ compact.
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
 * `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
   `[K : H] · μ(H) = μ(K)` for measurable `H ≤ K` of finite relative index and left-invariant `μ`.
+* `Subgroup.relIndex_mul_measure_eq`, `AddSubgroup.relIndex_mul_measure_eq`:
+  `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for compact open `U` and `V` and left-invariant `μ`.
 * `Subgroup.relIndex_mul_measure_inf`, `AddSubgroup.relIndex_mul_measure_inf`,
   `Subgroup.measure_inf_eq_inv_relIndex`, `AddSubgroup.measure_inf_eq_inv_relIndex`: for `K`
   compact and `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant
@@ -640,6 +642,26 @@ theorem Subgroup.relIndex_mul_measure_of_le {G : Type*} [Group G] [MeasurableSpa
     rw [← Subgroup.coe_map, Subgroup.subgroupOf_map_subtype, inf_eq_left.mpr hHK]
   rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
     Subtype.range_coe] at h_index
+
+/-- **The measures of two compact open subgroups are in the ratio of their relative indices**:
+`[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for every left-invariant measure `μ`. Neither subgroup has
+to contain the other. -/
+@[to_additive AddSubgroup.relIndex_mul_measure_eq
+/-- **The measures of two compact open additive subgroups are in the ratio of their relative
+indices**: `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for every additively left-invariant measure
+`μ`. Neither subgroup has to contain the other. -/]
+theorem Subgroup.relIndex_mul_measure_eq {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [MeasurableSpace G] [BorelSpace G] {U V : Subgroup G}
+    (hUo : IsOpen (U : Set G)) (hUc : IsCompact (U : Set G)) (hVo : IsOpen (V : Set G))
+    (hVc : IsCompact (V : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] :
+    U.relIndex V * μ U = V.relIndex U * μ V := by
+  have key {H K : Subgroup G} (hHo : IsOpen (H : Set G)) (hKo : IsOpen (K : Set G))
+      (hKc : IsCompact (K : Set G)) : H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
+    have hIo : IsOpen ((H ⊓ K : Subgroup G) : Set G) := hHo.inter hKo
+    have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hIo hKc
+    rw [← Subgroup.inf_relIndex_right H K]
+    exact Subgroup.relIndex_mul_measure_of_le inf_le_right hKo.measurableSet hIo.measurableSet μ
+  rw [← key hVo hUo hUc, ← key hUo hVo hVc, inf_comm V U, mul_left_comm]
 
 /-! ### Open subgroups of a compact subgroup
 

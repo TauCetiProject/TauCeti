@@ -27,7 +27,7 @@ of a locally compact group it is the quotient of their Haar measures.
 * `Subgroup.indexRatio_eq_div_of_le`: the ratio can be computed with any subgroup of finite index in
   both `H` and `K` in place of `H ∩ K`.
 * `Subgroup.indexRatio_mul_indexRatio`: the ratio is multiplicative.
-* `Subgroup.indexRatio_map_map`: the ratio is invariant under injective homomorphisms.
+* `Subgroup.indexRatio_map_map_of_injective`: the ratio is invariant under injective homomorphisms.
 -/
 
 public section
@@ -89,7 +89,8 @@ theorem indexRatio_mul_indexRatio (hHK : H.Commensurable K) (hKL : K.Commensurab
     indexRatio_eq_div_of_le hMH hML hH, div_mul_div_cancel₀ (Nat.cast_ne_zero.2 hK)]
 
 /-- The index ratio is invariant under injective homomorphisms. -/
-theorem indexRatio_map_map {f : G →* G'} (hf : Function.Injective f) (H K : Subgroup G) :
+theorem indexRatio_map_map_of_injective {f : G →* G'} (hf : Function.Injective f)
+    (H K : Subgroup G) :
     indexRatio (H.map f) (K.map f) = indexRatio H K := by
   rw [indexRatio, indexRatio, relIndex_map_map_of_injective _ _ hf,
     relIndex_map_map_of_injective _ _ hf]
