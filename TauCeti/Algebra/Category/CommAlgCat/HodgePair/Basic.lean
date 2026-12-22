@@ -231,10 +231,8 @@ theorem snd_sqZeroExt_map_hom_apply {X Y : HodgePair k} (g : X ⟶ Y)
 /-- A map of Hodge pairs sends `inl a ∈ A ⊕ A^ι` to `inl (g a)`. -/
 theorem sqZeroExt_map_hom_inl {X Y : HodgePair k} (g : X ⟶ Y) (a : X.baseAlg) :
     (sqZeroExt.map g).hom (inl a) = inl (g.alg a) :=
-  TrivSqZeroExt.ext
-    ((fst_sqZeroExt_map_hom_apply g _).trans (fst_inl (M := X.Index → X.baseAlg) _))
-    ((snd_sqZeroExt_map_hom_apply g _).trans
-      ((congrArg g.mod (snd_inl (M := X.Index → X.baseAlg) _)).trans (map_zero _)))
+  -- `(sqZeroExt.map g).hom` is `g.alg.hom.trivSqZeroExtMapAlgHom g.mod`, and `inlAlgHom` is `inl`.
+  AlgHom.congr_fun (AlgHom.trivSqZeroExtMapAlgHom_comp_inlAlgHom g.alg.hom g.mod) a
 
 /-- The functor `(A, A^ι) ↦ ⋀_A A^ι` taking a Hodge pair to its exterior algebra as a `k`-algebra.
 -/
