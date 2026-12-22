@@ -130,14 +130,10 @@ def reverseEquiv (w : Path a b) : Position w ≃ Position w.reverse where
     rw [← Path.reverse_comp, x.eq_comp, Path.reverse_reverse]⟩
   left_inv x := by
     apply ext_length
-    -- Evaluate the prefix of the cut constructed by the inverse function.
-    change x.left.reverse.reverse.length = _
-    rw [Path.reverse_reverse]
+    simp only [Path.length_reverse, reverse_right_length]
   right_inv x := by
     apply ext_length
-    -- Evaluate the prefix of the cut constructed by the inverse function.
-    change x.left.reverse.reverse.length = _
-    rw [Path.reverse_reverse]
+    simp only [reverse_left_length, Path.length_reverse]
 
 @[simp]
 theorem reverseEquiv_apply (x : Position w) : reverseEquiv w x = x.reverse := (rfl)

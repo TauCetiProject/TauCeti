@@ -67,12 +67,15 @@ noncomputable instance : Module (pathAlgebra k Q ⧸ I) (StringModule hm hle hw)
 
 /-- The quotient acts by the representation induced from the path algebra. -/
 private theorem smul_def (r : pathAlgebra k Q ⧸ I) (v : StringModule hm hle hw) :
-    r • v = hw.quotientAction hm hle r v := (rfl)
+    r • v = hw.quotientAction hm hle r v :=
+  -- Unfolding StringModule exposes the action defined by Module.compHom.
+  (rfl)
 
 instance : IsScalarTower k (pathAlgebra k Q ⧸ I) (StringModule hm hle hw) := by
   apply IsScalarTower.of_algebraMap_smul
   intro r x
   rw [smul_def, AlgHom.commutes]
+  -- StringModule inherits its scalar action from the underlying Finsupp space.
   exact Module.algebraMap_end_apply k k (Position w →₀ k) r x
 
 /-- The basis indexed by positions, including both endpoints. -/
@@ -101,6 +104,7 @@ theorem repr_smul (r : pathAlgebra k Q ⧸ I) (v : StringModule hm hle hw) :
     (basis hm hle hw).repr (r • v) =
       hw.quotientAction hm hle r ((basis hm hle hw).repr v) := by
   rw [basis, Finsupp.basisSingleOne_repr]
+  -- The coordinate map is the identity after unfolding the StringModule synonym.
   exact smul_def hm hle hw r v
 
 open Classical in
@@ -182,36 +186,46 @@ theorem vertexIdempotent_smul_nil (i : Q) (v : StringModule hm hle (IsString.nil
   rw [vertexIdempotent_smul_basis]
   split <;> simp_all
 
+private noncomputable def reverseBasisEquiv :
+    StringModule hm hle hw ≃ₗ[k] StringModule hm hle hw.reverse :=
+  (basis hm hle hw).equiv (basis hm hle hw.reverse) (Position.reverseEquiv w)
+
+omit [I.IsTwoSided] in
+private theorem repr_reverseBasisEquiv (v : StringModule hm hle hw) :
+    (basis hm hle hw.reverse).repr (reverseBasisEquiv hm hle hw v) =
+      Position.reverseLinearEquiv k w ((basis hm hle hw).repr v) := by
+  have he : (reverseBasisEquiv hm hle hw).trans (basis hm hle hw.reverse).repr =
+      (basis hm hle hw).repr.trans (Position.reverseLinearEquiv k w) := by
+    apply (basis hm hle hw).ext'
+    intro x
+    rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, reverseBasisEquiv,
+      Module.Basis.equiv_apply, Module.Basis.repr_self, Module.Basis.repr_self,
+      Position.reverseLinearEquiv_single, Position.reverseEquiv_apply]
+  exact DFunLike.congr_fun he v
+
 /-- Reversing the word gives an isomorphic left module over the same quotient. -/
 noncomputable def reverseEquiv :
     StringModule hm hle hw ≃ₗ[pathAlgebra k Q ⧸ I] StringModule hm hle hw.reverse where
-  toFun := Position.reverseLinearEquiv k w
-  invFun := (Position.reverseLinearEquiv k w).symm
-  left_inv := (Position.reverseLinearEquiv k w).left_inv
-  right_inv := (Position.reverseLinearEquiv k w).right_inv
-  map_add' := (Position.reverseLinearEquiv k w).map_add
+  toFun := reverseBasisEquiv hm hle hw
+  invFun := (reverseBasisEquiv hm hle hw).symm
+  left_inv := (reverseBasisEquiv hm hle hw).left_inv
+  right_inv := (reverseBasisEquiv hm hle hw).right_inv
+  map_add' := (reverseBasisEquiv hm hle hw).map_add
   map_smul' r v := by
     obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective r
     rw [RingHom.id_apply]
-    refine Eq.trans (congrArg (Position.reverseLinearEquiv k w)
-      (smul_def hm hle hw (Ideal.Quotient.mk I s) v)) ?_
-    refine Eq.trans ?_ (smul_def hm hle hw.reverse (Ideal.Quotient.mk I s)
-      (Position.reverseLinearEquiv k w v)).symm
-    rw [IsString.quotientAction_mk, IsString.quotientAction_mk]
-    exact Position.reverseLinearEquiv_action s v
+    apply (basis hm hle hw.reverse).repr.injective
+    rw [repr_reverseBasisEquiv, repr_smul, repr_smul, repr_reverseBasisEquiv,
+      IsString.quotientAction_mk, IsString.quotientAction_mk]
+    exact Position.reverseLinearEquiv_action s _
 
 private theorem reverseEquiv_apply (v : StringModule hm hle hw) :
-    reverseEquiv hm hle hw v = Position.reverseLinearEquiv k w v := (rfl)
-
-omit [I.IsTwoSided] in
-private theorem basis_apply (x : Position w) :
-    basis hm hle hw x = Finsupp.single x 1 :=
-  congrFun Finsupp.coe_basisSingleOne x
+    reverseEquiv hm hle hw v = reverseBasisEquiv hm hle hw v := (rfl)
 
 @[simp]
 theorem reverseEquiv_basis (x : Position w) :
     reverseEquiv hm hle hw (basis hm hle hw x) = basis hm hle hw.reverse x.reverse := by
-  rw [reverseEquiv_apply, basis_apply, basis_apply, Position.reverseLinearEquiv_single]
+  rw [reverseEquiv_apply, reverseBasisEquiv, Module.Basis.equiv_apply, Position.reverseEquiv_apply]
 
 end StringModule
 

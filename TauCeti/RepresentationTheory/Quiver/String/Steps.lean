@@ -74,14 +74,31 @@ theorem Step.source (h : Step e x y) : x.vertex = i :=
 theorem Step.target (h : Step e x y) : y.vertex = j :=
   h.elim Segment.target Segment.source
 
-theorem Step.reverse (h : Step e x y) : Step e x.reverse y.reverse :=
-  h.elim (fun h => Or.inr h.reverse) (fun h => Or.inl h.reverse)
+private theorem reverse_toPos (e : i ⟶ j) : e.toPos.toPath.reverse = e.toNeg.toPath :=
+  (Path.reverse_toPath e.toPos).trans
+    (congrArg (fun f ↦ f.toPath) (symmetrify_reverse e.toPos))
+
+private theorem reverse_toNeg (e : i ⟶ j) : e.toNeg.toPath.reverse = e.toPos.toPath :=
+  (Path.reverse_toPath e.toNeg).trans
+    (congrArg (fun f ↦ f.toPath) (symmetrify_reverse e.toNeg))
+
+theorem Step.reverse (h : Step e x y) : Step e x.reverse y.reverse := by
+  rcases h with h | h
+  · right
+    rw [← reverse_toPos]
+    exact h.reverse
+  · left
+    rw [← reverse_toNeg]
+    exact h.reverse
 
 @[simp]
-theorem step_reverse_iff : Step e x.reverse y.reverse ↔ Step e x y :=
-  ⟨fun h => h.elim
-    (fun h => Or.inr (Segment.of_reverse (p := e.toNeg.toPath) h))
-    (fun h => Or.inl (Segment.of_reverse (p := e.toPos.toPath) h)), Step.reverse⟩
+theorem step_reverse_iff : Step e x.reverse y.reverse ↔ Step e x y := by
+  refine ⟨fun h ↦ ?_, Step.reverse⟩
+  rcases h with h | h
+  · rw [← reverse_toNeg] at h
+    exact Or.inr (Segment.of_reverse h)
+  · rw [← reverse_toPos] at h
+    exact Or.inl (Segment.of_reverse h)
 
 /-- At each position an arrow has at most one destination. This condition
 does not involve a choice of coefficients or relations. -/
@@ -111,6 +128,7 @@ variable {k : Type t} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
 
 private theorem no_cancellation (hw : IsString I w)
     (h : Segment e.toPos.toPath x y) (g : Segment e.toNeg.toPath z x) : False :=
+  -- Reversal in the doubled quiver is Sum.swap, so the reverse of e.toNeg is e.toPos.
   hw.reduced e.toNeg (g.comp h).isInfix
 
 /-- On a string, each arrow has at most one destination from each position. -/
