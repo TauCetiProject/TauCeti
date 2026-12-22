@@ -42,6 +42,7 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
 
 /-- The action on each first homology basis class is given by the corresponding column
 of the integral matrix. -/
+@[simp]
 theorem singularHomologyMap_torusLinearDiffeomorphHom_basis (A : GL ι ℤ) (i : ι) :
     ContinuousMap.singularHomologyMap ℤ 1
         (b.torusLinearDiffeomorphHom A).val.toHomeomorph.toContinuousMap

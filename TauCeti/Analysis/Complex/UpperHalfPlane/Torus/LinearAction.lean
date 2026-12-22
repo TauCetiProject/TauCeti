@@ -110,6 +110,7 @@ theorem torusLinearLift_apply_coe (τ : ℍ) (A : GL (Fin 2) ℤ) :
 
 /-- On each marked first homology class, the action is given by the corresponding matrix
 column, with the periods ordered as `(1, τ)`. -/
+@[simp]
 theorem singularHomologyMap_torusLinearDiffeomorphHom_torusPeriodClass (τ : ℍ)
     (A : GL (Fin 2) ℤ) (i : Fin 2) :
     ContinuousMap.singularHomologyMap ℤ 1
