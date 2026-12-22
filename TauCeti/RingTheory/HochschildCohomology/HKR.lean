@@ -44,7 +44,7 @@ to `n!` times the cup product `TauCeti.cupDerivations` of the `Dᵢ`.
   of `A`, and in degree one it regards a derivation as a cochain.
 * `TauCeti.hkrMap_injective`: the map is injective when `Ω[A⁄k]` is finite projective.
 * `TauCeti.hkrMap_polyvectorMap`: the map is natural for isomorphisms of `k`-algebras.
-* `TauCeti.normalizedHKRMap_ιMulti_sub_cupDerivations_mem`: the normalized map sends
+* `TauCeti.normalizedHKRMap_ιMulti_sub_cupDerivations_mem_coboundaries`: the normalized map sends
   `D₁ ∧ ⋯ ∧ Dₙ` to a cocycle cohomologous to the cup product `D₁ ∪ ⋯ ∪ Dₙ`.
 
 ## References
@@ -256,11 +256,12 @@ theorem normalizedHKRMap_injective [Module.Finite A Ω[A⁄k]] [Module.Projectiv
 
 /-- The normalized Hochschild–Kostant–Rosenberg map sends `D₁ ∧ ⋯ ∧ Dₙ` to a cocycle in the
 class of the cup product `D₁ ∪ ⋯ ∪ Dₙ`. -/
-theorem normalizedHKRMap_ιMulti_sub_cupDerivations_mem (derivs : Fin n → Derivation k A A) :
+theorem normalizedHKRMap_ιMulti_sub_cupDerivations_mem_coboundaries
+    (derivs : Fin n → Derivation k A A) :
     normalizedHKRMap k A n (exteriorPower.ιMulti A n derivs) - cupDerivations derivs ∈
       hochschildBimoduleCoboundaries k A A n := by
   have h := Submodule.smul_mem _ (⅟(n.factorial : k))
-    (detCochain_sub_factorial_smul_cupDerivations_mem derivs)
+    (detCochain_sub_factorial_smul_cupDerivations_mem_coboundaries derivs)
   rwa [smul_sub, ← Nat.cast_smul_eq_nsmul k, smul_smul, invOf_mul_self, one_smul,
     ← normalizedHKRMap_ιMulti] at h
 

@@ -31,10 +31,10 @@ the permutation, and the determinant cocycle is cohomologous to `n! · (D₁ ∪
   products.
 * `TauCeti.detCochain_eq_sum_cupDerivations`: the determinant cochain is the signed sum of cup
   products.
-* `TauCeti.cupDerivations_comp_perm_sub_mem`: permuting the factors multiplies the class by the
-  sign.
-* `TauCeti.detCochain_sub_factorial_smul_cupDerivations_mem`: the determinant cocycle represents
-  `n!` times the class of the cup product.
+* `TauCeti.cupDerivations_comp_perm_sub_mem_coboundaries`: permuting the factors multiplies the
+  class by the sign.
+* `TauCeti.detCochain_sub_factorial_smul_cupDerivations_mem_coboundaries`: the determinant cocycle
+  represents `n!` times the class of the cup product.
 
 ## References
 
@@ -180,7 +180,7 @@ private lemma cupDerivations_comp_swap_add_mem {p q : ℕ} (hn : n = p + 2 + q)
 
 /-- **Permuting derivations multiplies the class of their cup product by the sign**:
 `D_{σ(1)} ∪ ⋯ ∪ D_{σ(n)} - sgn(σ) (D₁ ∪ ⋯ ∪ Dₙ)` is a Hochschild coboundary. -/
-theorem cupDerivations_comp_perm_sub_mem (derivs : Fin n → Derivation k A A)
+theorem cupDerivations_comp_perm_sub_mem_coboundaries (derivs : Fin n → Derivation k A A)
     (σ : Equiv.Perm (Fin n)) :
     cupDerivations (derivs ∘ σ) - Equiv.Perm.sign σ • cupDerivations derivs ∈
       hochschildBimoduleCoboundaries k A A n := by
@@ -201,7 +201,8 @@ theorem cupDerivations_comp_perm_sub_mem (derivs : Fin n → Derivation k A A)
 
 /-- **The determinant cocycle represents `n!` times the cup product**:
 `⟨D₁, …, Dₙ⟩ - n! · (D₁ ∪ ⋯ ∪ Dₙ)` is a Hochschild coboundary. -/
-theorem detCochain_sub_factorial_smul_cupDerivations_mem (derivs : Fin n → Derivation k A A) :
+theorem detCochain_sub_factorial_smul_cupDerivations_mem_coboundaries
+    (derivs : Fin n → Derivation k A A) :
     detCochain derivs - n.factorial • cupDerivations derivs ∈
       hochschildBimoduleCoboundaries k A A n := by
   have h : detCochain derivs - n.factorial • cupDerivations derivs =
@@ -211,7 +212,7 @@ theorem detCochain_sub_factorial_smul_cupDerivations_mem (derivs : Fin n → Der
   rw [h]
   refine sum_mem fun σ _ ↦ ?_
   rw [Units.smul_def]
-  exact zsmul_mem (cupDerivations_comp_perm_sub_mem derivs σ) _
+  exact zsmul_mem (cupDerivations_comp_perm_sub_mem_coboundaries derivs σ) _
 
 end Class
 

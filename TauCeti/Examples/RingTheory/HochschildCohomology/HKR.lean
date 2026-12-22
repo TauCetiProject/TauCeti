@@ -71,8 +71,6 @@ theorem cupDerivations_pderiv_x_x_ne_zero [Nontrivial k] :
 are injective in every degree. -/
 theorem hkrMap_plane_injective (n : ℕ) :
     Function.Injective (hkrMap k (MvPolynomial (Fin 2) k) n) :=
-  have : Module.Projective (MvPolynomial (Fin 2) k) Ω[MvPolynomial (Fin 2) k⁄k] :=
-    .of_basis (KaehlerDifferential.mvPolynomialBasis k (Fin 2))
   hkrMap_injective _ _ _
 
 /-- The Hochschild cochain of `∂/∂x ∧ ∂/∂y` is nonzero over every nontrivial ring. -/
@@ -88,7 +86,7 @@ cohomologous to `2 · (D₁ ∪ D₂) = 0`. -/
 theorem detCochain_two_mem_coboundaries {k A : Type*} [CommRing k] [CommRing A] [Algebra k A]
     [CharP k 2] (derivs : Fin 2 → Derivation k A A) :
     detCochain derivs ∈ hochschildBimoduleCoboundaries k A A 2 := by
-  have h := detCochain_sub_factorial_smul_cupDerivations_mem derivs
+  have h := detCochain_sub_factorial_smul_cupDerivations_mem_coboundaries derivs
   have h₂ : Nat.factorial 2 • cupDerivations derivs = 0 := by
     rw [Nat.factorial_two, ← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]
   rwa [h₂, sub_zero] at h
