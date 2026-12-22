@@ -35,7 +35,8 @@ from the existence of such an `x`.
 * It holds when `2` and `3` are values of `θ^∨` on dominant integral weights and
   `⟨ρ, θ^∨⟩ + 2 ≤ ℓ_θ`
   (`RootPairing.Base.exists_dominant_coroot'_add_weylVector_eq_natCast_of_eq_two_of_eq_three`).
-* It is necessary (`RootPairing.Base.exists_dominant_coroot'_highestRoot_add_weylVector_eq`).
+* It is necessary if `ρ` lies in the fundamental alcove
+  (`RootPairing.Base.exists_dominant_coroot'_highestRoot_add_weylVector_eq`).
 * It does not follow from the bound. In type `E₈` at `ℓ = 30` the smallest value of `⟨z + ρ, θ^∨⟩`
   for dominant integral `z` is `29`, and the next one is `31`, since every coefficient of `θ^∨` is
   at least `2`.
@@ -195,6 +196,44 @@ theorem exists_dominant_lowerWall {z : M}
     · exact (le_div_iff₀ (hl i)).mp ((hcl i m).1 ((lt_div_iff₀ (hl i)).mpr h))
     · exact (div_le_iff₀ (hl i)).mp ((hcl i m).2 ((div_lt_iff₀ (hl i)).mpr h))
 
+/-- Let `ρ` lie in the fundamental alcove of `P_ℓ`, and let `s` be the image of `ρ` under the
+reflection in its affine wall. Then `s - ρ`, the image of `0` under the dot action of that
+reflection, is dominant integral, and `s` is on no wall and outside the fundamental alcove. -/
+private theorem affineCoreflection_highestRoot_weylVector_sub
+    (hρ : weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ)) {s : M}
+    (hs : s = (P.levelPairing hd ℓ).affineCoreflection (b.levelPairing hd ℓ).highestRoot 1
+      (weylVector P b)) :
+    (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i (s - weylVector P b) = n) ∧
+      (∀ j (n : ℤ), P.coroot' j s ≠ n * rootLevel d ℓ j) ∧
+      s ∉ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
+  have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
+  have hroot (j : ι) (v : M) :
+      (P.levelPairing hd ℓ).root' j v = P.coroot' j v / rootLevel d ℓ j := by
+    rw [root'_levelPairing, inv_mul_eq_div]
+  have hsW : (P.levelPairing hd ℓ).affineCoreflection (b.levelPairing hd ℓ).highestRoot 1 ∈
+      (P.levelPairing hd ℓ).affineWeylGroup := by
+    simpa using (P.levelPairing hd ℓ).affineCoreflection_mem_affineWeylGroup
+      (b.levelPairing hd ℓ).highestRoot 1
+  have hρint : ∀ j, ∃ n : ℤ, P.coroot' j (weylVector P b) = n :=
+    P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦
+      ⟨1, by rw [coroot'_weylVector P b hi, Int.cast_one]⟩
+  refine ⟨fun i hi ↦ ?_, fun j n hjn ↦ ?_, fun hmem ↦ ?_⟩
+  · obtain ⟨m, hm⟩ := P.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing hd ℓ hsW
+      hρint i
+    have hpos := (b.levelPairing hd ℓ).root'_affineCoreflection_highestRoot_pos hρ
+      ((isPos_levelPairing_iff hd ℓ b i).mpr (b.isPos_of_mem_support hi))
+    rw [hroot, hm, div_pos_iff_of_pos_right (hl i), Int.cast_pos] at hpos
+    refine ⟨(m - 1).toNat, ?_⟩
+    rw [map_sub, hs, hm, coroot'_weylVector P b hi, ← Int.cast_natCast,
+      Int.toNat_of_nonneg (by omega : (0 : ℤ) ≤ m - 1), Int.cast_sub, Int.cast_one]
+  · refine (P.levelPairing hd ℓ).root'_apply_ne_intCast_of_mem_affineWeylGroup hsW
+      (root'_ne_intCast_of_mem_fundamentalAlcove hρ) j n ?_
+    rw [← hs, hroot, hjn, mul_div_cancel_right₀ _ (hl j).ne']
+  · have h1 := ((mem_fundamentalAlcove _ _).mp hmem).2
+    have h2 := ((mem_fundamentalAlcove _ _).mp hρ).2
+    rw [hs, root'_affineCoreflection_self, mul_one] at h1
+    linarith
+
 /-- **The hypothesis on the affine wall in `RootPairing.Base.exists_dominant_lowerWall` is
 necessary.** Let `P` be a finite, reduced, irreducible, crystallographic root pairing over a
 linearly ordered field and `ℓ > 0`. Suppose that `ρ` lies in the fundamental alcove of `P_ℓ`, and
@@ -214,55 +253,31 @@ theorem exists_dominant_coroot'_highestRoot_add_weylVector_eq
     ∃ z : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i z = n) ∧
       P.coroot' (b.levelPairing hd ℓ).highestRoot (z + weylVector P b) =
         rootLevel d ℓ (b.levelPairing hd ℓ).highestRoot := by
-  set ρ := weylVector P b with hρdef
   set θ := (b.levelPairing hd ℓ).highestRoot with hθ
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
   have hroot (j : ι) (v : M) :
       (P.levelPairing hd ℓ).root' j v = P.coroot' j v / rootLevel d ℓ j := by
     rw [root'_levelPairing, inv_mul_eq_div]
-  set s := (P.levelPairing hd ℓ).affineCoreflection θ 1 with hs
-  have hsW : s ∈ (P.levelPairing hd ℓ).affineWeylGroup := by
-    simpa using (P.levelPairing hd ℓ).affineCoreflection_mem_affineWeylGroup θ 1
-  have hsθ : (P.levelPairing hd ℓ).root' θ (s ρ) = 2 - (P.levelPairing hd ℓ).root' θ ρ := by
-    rw [hs, root'_affineCoreflection_self, mul_one]
-  have hρθ := ((mem_fundamentalAlcove _ _).mp hρ).2
   have hρθ0 := root'_pos_of_isPos ((mem_fundamentalAlcove _ _).mp hρ).1
     (b.levelPairing hd ℓ).isPos_highestRoot
-  have hρint : ∀ j, ∃ n : ℤ, P.coroot' j ρ = n :=
-    P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦
-      ⟨1, by rw [hρdef, coroot'_weylVector P b hi, Int.cast_one]⟩
-  -- the image of `0` under the dot action of `s` is dominant integral, regular, outside the alcove
-  have hdom : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i (s ρ - ρ) = n := fun i hi ↦ by
-    obtain ⟨m, hm⟩ := P.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing hd ℓ hsW
-      hρint i
-    have hpos := (b.levelPairing hd ℓ).root'_affineCoreflection_highestRoot_pos hρ
-      ((isPos_levelPairing_iff hd ℓ b i).mpr (b.isPos_of_mem_support hi))
-    rw [← hθ, ← hs, hroot, hm, div_pos_iff_of_pos_right (hl i), Int.cast_pos] at hpos
-    refine ⟨(m - 1).toNat, ?_⟩
-    rw [map_sub, hm, coroot'_weylVector P b hi, ← Int.cast_natCast,
-      Int.toNat_of_nonneg (by omega : (0 : ℤ) ≤ m - 1), Int.cast_sub, Int.cast_one]
-  have hreg (j : ι) (n : ℤ) : P.coroot' j (s ρ - ρ + ρ) ≠ n * rootLevel d ℓ j := fun hjn ↦ by
-    rw [sub_add_cancel] at hjn
-    refine (P.levelPairing hd ℓ).root'_apply_ne_intCast_of_mem_affineWeylGroup hsW
-      (root'_ne_intCast_of_mem_fundamentalAlcove hρ) j n ?_
-    rw [hroot, hjn, mul_div_cancel_right₀ _ (hl j).ne']
-  have hout : s ρ - ρ + ρ ∉ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) :=
-    fun hmem ↦ by
-      have := ((mem_fundamentalAlcove _ _).mp hmem).2
-      rw [sub_add_cancel, ← hθ, hsθ] at this
-      linarith
-  obtain ⟨y, hy, j, n, hj, hn, hyn, hlt⟩ := h (s ρ - ρ) hdom hreg hout
+  obtain ⟨s, hs⟩ : ∃ s, s = (P.levelPairing hd ℓ).affineCoreflection θ 1 (weylVector P b) :=
+    ⟨_, rfl⟩
+  obtain ⟨hdom, hreg, hout⟩ := affineCoreflection_highestRoot_weylVector_sub hd b hρ hs
+  obtain ⟨y, hy, j, n, hj, hn, hyn, hlt⟩ := h (s - weylVector P b) hdom
+    (by simpa only [sub_add_cancel] using hreg) (by rwa [sub_add_cancel])
   -- the hyperplane below it is the affine wall
   rw [sub_add_cancel] at hlt
-  have hlt' : (n : K) < (P.levelPairing hd ℓ).root' j (s ρ) := by
+  have hlt' : (n : K) < (P.levelPairing hd ℓ).root' j s := by
     rw [hroot]; exact (lt_div_iff₀ (hl j)).mpr hlt
   have hn' : (1 : K) ≤ n := by exact_mod_cast hn
   have hjθ : j = θ := by
     by_contra hne
     exact (hn'.trans_lt hlt').not_ge
-      ((b.levelPairing hd ℓ).root'_affineCoreflection_highestRoot_le_one hρ
-        ((isPos_levelPairing_iff hd ℓ b j).mpr hj) hne)
-  rw [hjθ, hsθ] at hlt'
+      (by
+        rw [hs]
+        exact (b.levelPairing hd ℓ).root'_affineCoreflection_highestRoot_le_one hρ
+          ((isPos_levelPairing_iff hd ℓ b j).mpr hj) hne)
+  rw [hjθ, hs, root'_affineCoreflection_self, mul_one] at hlt'
   have hn2 : n < 2 := by
     have : (n : K) < 2 := by linarith
     exact_mod_cast this
