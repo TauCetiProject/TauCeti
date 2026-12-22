@@ -30,8 +30,8 @@ the restriction to the diagonal.
   It is monoidal.
 * `CommHopfAlgCat.repPullbackId`, `CommHopfAlgCat.repPullbackComp`: the pullback
   along the identity is the identity, and pullbacks compose. Both are monoidal.
-* `CommHopfAlgCat.projectiveRepPullback`, `CommHopfAlgCat.projectiveRepPullbackId`,
-  `CommHopfAlgCat.projectiveRepPullbackComp`: the same for the representations on finite projective
+* `CommHopfAlgCat.repPullbackProjective`, `CommHopfAlgCat.repPullbackProjectiveId`,
+  `CommHopfAlgCat.repPullbackProjectiveComp`: the same for the representations on finite projective
   modules.
 
 ## Main results
@@ -40,9 +40,9 @@ the restriction to the diagonal.
   coaction followed by the coordinate map of `f`.
 * `CommHopfAlgCat.repPullbackComp_assoc`, `CommHopfAlgCat.repPullbackComp_id_left`,
   `CommHopfAlgCat.repPullbackComp_id_right`: the coherence of the comparison isomorphisms.
-* `CommHopfAlgCat.projectiveRepPullbackComp_assoc`,
-  `CommHopfAlgCat.projectiveRepPullbackComp_id_left`,
-  `CommHopfAlgCat.projectiveRepPullbackComp_id_right`: the coherence for finite projective modules.
+* `CommHopfAlgCat.repPullbackProjectiveComp_assoc`,
+  `CommHopfAlgCat.repPullbackProjectiveComp_id_left`,
+  `CommHopfAlgCat.repPullbackProjectiveComp_id_right`: the coherence for finite projective modules.
 
 All comparison maps act by the identity on the underlying modules.
 
@@ -289,97 +289,127 @@ open FGComoduleCat CoalgHom
 /-- The pullback of representations on finite projective modules along the homomorphism
 `G^κ → G^ι`, `(g_k) ↦ (g_{f i})`, for a map `f : ι → κ` of finite types. -/
 -- Exposed: the values are full subcategory objects over the values of `repPullback`.
-@[expose] noncomputable def projectiveRepPullback (f : ι → κ) :
+@[expose] noncomputable def repPullbackProjective (f : ι → κ) :
     (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory ⥤
       (isProjective.{u, u, u} R (tensorPower R H κ)).FullSubcategory :=
   corestrictProjective (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom
 
 /-- The pullback of representations on finite projective modules is monoidal. -/
-noncomputable instance (f : ι → κ) : (projectiveRepPullback R H f).Monoidal :=
+noncomputable instance (f : ι → κ) : (repPullbackProjective R H f).Monoidal :=
   inferInstanceAs (corestrictProjective.{u, u, u, u}
     (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom.toCoalgHom).Monoidal
 
 /-- The underlying representation of the pullback is the pullback `repPullback`. -/
 @[simp]
-theorem projectiveRepPullback_obj_obj (f : ι → κ)
+theorem repPullbackProjective_obj_obj (f : ι → κ)
     (V : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
-    ((projectiveRepPullback R H f).obj V).obj = (repPullback R H f).obj V.obj :=
+    ((repPullbackProjective R H f).obj V).obj = (repPullback R H f).obj V.obj :=
   (rfl)
 
 /-- The underlying morphism of the pullback is the pullback `repPullback`. -/
 @[simp]
-theorem projectiveRepPullback_map_hom (f : ι → κ)
+theorem repPullbackProjective_map_hom (f : ι → κ)
     {V W : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory} (g : V ⟶ W) :
-    ((projectiveRepPullback R H f).map g).hom = (repPullback R H f).map g.hom :=
+    ((repPullbackProjective R H f).map g).hom = (repPullback R H f).map g.hom :=
   (rfl)
+
+/-- The unit map of the pullback is the unit map of `repPullback`. -/
+@[simp]
+theorem repPullbackProjective_ε_hom (f : ι → κ) :
+    (Functor.LaxMonoidal.ε (repPullbackProjective R H f)).hom =
+      Functor.LaxMonoidal.ε (repPullback R H f) :=
+  BialgHom.corestrictProjective_ε_hom (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+
+/-- The inverse unit map of the pullback is the inverse unit map of `repPullback`. -/
+@[simp]
+theorem repPullbackProjective_η_hom (f : ι → κ) :
+    (Functor.OplaxMonoidal.η (repPullbackProjective R H f)).hom =
+      Functor.OplaxMonoidal.η (repPullback R H f) :=
+  BialgHom.corestrictProjective_η_hom (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+
+/-- The tensor map of the pullback is the tensor map of `repPullback`. -/
+@[simp]
+theorem repPullbackProjective_μ_hom (f : ι → κ)
+    (V W : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
+    (Functor.LaxMonoidal.μ (repPullbackProjective R H f) V W).hom =
+      Functor.LaxMonoidal.μ (repPullback R H f) V.obj W.obj :=
+  BialgHom.corestrictProjective_μ_hom (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom V W
+
+/-- The inverse tensor map of the pullback is the inverse tensor map of `repPullback`. -/
+@[simp]
+theorem repPullbackProjective_δ_hom (f : ι → κ)
+    (V W : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
+    (Functor.OplaxMonoidal.δ (repPullbackProjective R H f) V W).hom =
+      Functor.OplaxMonoidal.δ (repPullback R H f) V.obj W.obj :=
+  BialgHom.corestrictProjective_δ_hom (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom V W
 
 variable (ι) in
 /-- The pullback of representations on finite projective modules along the identity of `ι` is the
 identity functor. -/
-noncomputable def projectiveRepPullbackId : projectiveRepPullback R H (id : ι → ι) ≅ 𝟭 _ :=
+noncomputable def repPullbackProjectiveId : repPullbackProjective R H (id : ι → ι) ≅ 𝟭 _ :=
   corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom (hom_reindex_id R H ι)) ≪≫
     corestrictProjectiveBialgHomId R (tensorPower R H ι)
 
 /-- The pullback of representations on finite projective modules along `f` followed by the pullback
 along `g` is the pullback along `g ∘ f`. -/
-noncomputable def projectiveRepPullbackComp (f : ι → κ) (g : κ → μ) :
-    projectiveRepPullback R H f ⋙ projectiveRepPullback R H g ≅ projectiveRepPullback R H (g ∘ f) :=
+noncomputable def repPullbackProjectiveComp (f : ι → κ) (g : κ → μ) :
+    repPullbackProjective R H f ⋙ repPullbackProjective R H g ≅ repPullbackProjective R H (g ∘ f) :=
   (BialgHom.corestrictProjectiveCompIso (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
       (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom).symm ≪≫
     corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g))
 
-/-- On underlying representations, `projectiveRepPullbackId` is `repPullbackId`. -/
+/-- On underlying representations, `repPullbackProjectiveId` is `repPullbackId`. -/
 @[simp]
-theorem projectiveRepPullbackId_hom_app_hom
+theorem repPullbackProjectiveId_hom_app_hom
     (V : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
-    ((projectiveRepPullbackId R H ι).hom.app V).hom = (repPullbackId R H ι).hom.app V.obj :=
+    ((repPullbackProjectiveId R H ι).hom.app V).hom = (repPullbackId R H ι).hom.app V.obj :=
   congrArg₂ (· ≫ ·) (corestrictProjectiveCongr_hom_app_hom
     (congrArg BialgHom.toCoalgHom (hom_reindex_id R H ι)) V)
     (corestrictProjectiveBialgHomId_hom_app_hom V)
 
-/-- On underlying representations, the inverse of `projectiveRepPullbackId` is the inverse of
+/-- On underlying representations, the inverse of `repPullbackProjectiveId` is the inverse of
 `repPullbackId`. -/
 @[simp]
-theorem projectiveRepPullbackId_inv_app_hom
+theorem repPullbackProjectiveId_inv_app_hom
     (V : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
-    ((projectiveRepPullbackId R H ι).inv.app V).hom = (repPullbackId R H ι).inv.app V.obj :=
+    ((repPullbackProjectiveId R H ι).inv.app V).hom = (repPullbackId R H ι).inv.app V.obj :=
   congrArg₂ (· ≫ ·) (corestrictProjectiveBialgHomId_inv_app_hom V)
     (corestrictProjectiveCongr_inv_app_hom
     (congrArg BialgHom.toCoalgHom (hom_reindex_id R H ι)) V)
 
-/-- On underlying representations, `projectiveRepPullbackComp` is `repPullbackComp`. -/
+/-- On underlying representations, `repPullbackProjectiveComp` is `repPullbackComp`. -/
 @[simp]
-theorem projectiveRepPullbackComp_hom_app_hom (f : ι → κ) (g : κ → μ)
+theorem repPullbackProjectiveComp_hom_app_hom (f : ι → κ) (g : κ → μ)
     (V : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
-    ((projectiveRepPullbackComp R H f g).hom.app V).hom =
+    ((repPullbackProjectiveComp R H f g).hom.app V).hom =
       (repPullbackComp R H f g).hom.app V.obj :=
   congrArg₂ (· ≫ ·) (BialgHom.corestrictProjectiveCompIso_inv_app_hom _ _ V)
     (corestrictProjectiveCongr_hom_app_hom
       (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g)) _)
 
-/-- On underlying representations, the inverse of `projectiveRepPullbackComp` is the inverse of
+/-- On underlying representations, the inverse of `repPullbackProjectiveComp` is the inverse of
 `repPullbackComp`. -/
 @[simp]
-theorem projectiveRepPullbackComp_inv_app_hom (f : ι → κ) (g : κ → μ)
+theorem repPullbackProjectiveComp_inv_app_hom (f : ι → κ) (g : κ → μ)
     (V : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
-    ((projectiveRepPullbackComp R H f g).inv.app V).hom =
+    ((repPullbackProjectiveComp R H f g).inv.app V).hom =
       (repPullbackComp R H f g).inv.app V.obj :=
   congrArg₂ (· ≫ ·) (corestrictProjectiveCongr_inv_app_hom
       (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g)) _)
     (BialgHom.corestrictProjectiveCompIso_hom_app_hom _ _ V)
 
 variable (ι) in
-/-- The comparison `projectiveRepPullbackId` is monoidal. -/
-instance isMonoidal_projectiveRepPullbackId_hom :
-    NatTrans.IsMonoidal (projectiveRepPullbackId R H ι).hom :=
+/-- The comparison `repPullbackProjectiveId` is monoidal. -/
+instance isMonoidal_repPullbackProjectiveId_hom :
+    NatTrans.IsMonoidal (repPullbackProjectiveId R H ι).hom :=
   have := isMonoidal_corestrictProjectiveCongr_hom (hom_reindex_id R H ι)
   inferInstanceAs (NatTrans.IsMonoidal ((corestrictProjectiveCongr
     (congrArg BialgHom.toCoalgHom (hom_reindex_id R H ι))).hom ≫
     (corestrictProjectiveBialgHomId R (tensorPower R H ι)).hom))
 
-/-- The comparison `projectiveRepPullbackComp` is monoidal. -/
-instance isMonoidal_projectiveRepPullbackComp_hom (f : ι → κ) (g : κ → μ) :
-    NatTrans.IsMonoidal (projectiveRepPullbackComp R H f g).hom :=
+/-- The comparison `repPullbackProjectiveComp` is monoidal. -/
+instance isMonoidal_repPullbackProjectiveComp_hom (f : ι → κ) (g : κ → μ) :
+    NatTrans.IsMonoidal (repPullbackProjectiveComp R H f g).hom :=
   have := isMonoidal_corestrictProjectiveCongr_hom (hom_reindex_comp R H f g)
   inferInstanceAs (NatTrans.IsMonoidal
     ((BialgHom.corestrictProjectiveCompIso
@@ -389,40 +419,40 @@ instance isMonoidal_projectiveRepPullbackComp_hom (f : ι → κ) (g : κ → μ
         (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g))).hom))
 
 /-- The two ways to compose the pullbacks along three maps agree. -/
-theorem projectiveRepPullbackComp_assoc (f : ι → κ) (g : κ → μ) (h : μ → ν) :
-    Functor.whiskerLeft (projectiveRepPullback R H f) (projectiveRepPullbackComp R H g h).hom ≫
-        (projectiveRepPullbackComp R H f (h ∘ g)).hom =
+theorem repPullbackProjectiveComp_assoc (f : ι → κ) (g : κ → μ) (h : μ → ν) :
+    Functor.whiskerLeft (repPullbackProjective R H f) (repPullbackProjectiveComp R H g h).hom ≫
+        (repPullbackProjectiveComp R H f (h ∘ g)).hom =
       (Functor.associator _ _ _).inv ≫
-        Functor.whiskerRight (projectiveRepPullbackComp R H f g).hom
-          (projectiveRepPullback R H h) ≫
-          (projectiveRepPullbackComp R H (g ∘ f) h).hom := by
+        Functor.whiskerRight (repPullbackProjectiveComp R H f g).hom
+          (repPullbackProjective R H h) ≫
+          (repPullbackProjectiveComp R H (g ∘ f) h).hom := by
   refine NatTrans.ext (funext fun V ↦ ObjectProperty.hom_ext _ ?_)
   simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
     Functor.associator_inv_app,
-    ObjectProperty.FullSubcategory.comp_hom, projectiveRepPullback_map_hom,
-    projectiveRepPullbackComp_hom_app_hom]
+    ObjectProperty.FullSubcategory.comp_hom, repPullbackProjective_map_hom,
+    repPullbackProjectiveComp_hom_app_hom]
   exact congrArg (fun α ↦ α.app V.obj) (repPullbackComp_assoc R H f g h)
 
-/-- Composing with the pullback along the identity on the left is `projectiveRepPullbackId`. -/
-theorem projectiveRepPullbackComp_id_left (f : ι → κ) :
-    (projectiveRepPullbackComp R H id f).hom =
-      Functor.whiskerRight (projectiveRepPullbackId R H ι).hom (projectiveRepPullback R H f) ≫
+/-- Composing with the pullback along the identity on the left is `repPullbackProjectiveId`. -/
+theorem repPullbackProjectiveComp_id_left (f : ι → κ) :
+    (repPullbackProjectiveComp R H id f).hom =
+      Functor.whiskerRight (repPullbackProjectiveId R H ι).hom (repPullbackProjective R H f) ≫
         (Functor.leftUnitor _).hom := by
   refine NatTrans.ext (funext fun V ↦ ObjectProperty.hom_ext _ ?_)
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
-    ObjectProperty.FullSubcategory.comp_hom, projectiveRepPullback_map_hom,
-    projectiveRepPullbackId_hom_app_hom, projectiveRepPullbackComp_hom_app_hom]
+    ObjectProperty.FullSubcategory.comp_hom, repPullbackProjective_map_hom,
+    repPullbackProjectiveId_hom_app_hom, repPullbackProjectiveComp_hom_app_hom]
   exact congrArg (fun α ↦ α.app V.obj) (repPullbackComp_id_left R H f)
 
-/-- Composing with the pullback along the identity on the right is `projectiveRepPullbackId`. -/
-theorem projectiveRepPullbackComp_id_right (f : ι → κ) :
-    (projectiveRepPullbackComp R H f id).hom =
-      Functor.whiskerLeft (projectiveRepPullback R H f) (projectiveRepPullbackId R H κ).hom ≫
+/-- Composing with the pullback along the identity on the right is `repPullbackProjectiveId`. -/
+theorem repPullbackProjectiveComp_id_right (f : ι → κ) :
+    (repPullbackProjectiveComp R H f id).hom =
+      Functor.whiskerLeft (repPullbackProjective R H f) (repPullbackProjectiveId R H κ).hom ≫
         (Functor.rightUnitor _).hom := by
   refine NatTrans.ext (funext fun V ↦ ObjectProperty.hom_ext _ ?_)
   simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app,
-    ObjectProperty.FullSubcategory.comp_hom, projectiveRepPullbackId_hom_app_hom,
-    projectiveRepPullbackComp_hom_app_hom]
+    ObjectProperty.FullSubcategory.comp_hom, repPullbackProjectiveId_hom_app_hom,
+    repPullbackProjectiveComp_hom_app_hom]
   exact congrArg (fun α ↦ α.app V.obj) (repPullbackComp_id_right R H f)
 
 end Projective
