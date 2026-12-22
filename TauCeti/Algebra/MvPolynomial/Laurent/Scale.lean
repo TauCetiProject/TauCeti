@@ -64,6 +64,9 @@ the `q`-shifts.
 * `TauCeti.LaurentRing.torusScale_eq_one_iff`: the stabilizer of the action.
 * `TauCeti.LaurentRing.mapRingHom_scale`, `TauCeti.LaurentRing.mapRingHom_torusScale`,
   `TauCeti.LaurentRing.mapRingHom_qShift`: scalings commute with change of coefficients.
+* `TauCeti.LaurentRing.qShift_algebraMap_of_algebraMap_eq`,
+  `TauCeti.LaurentRing.qShift_algebraMap_trans`: the algebra maps given by change of coefficients
+  intertwine the coordinate shifts, and so do composites of maps that intertwine them.
 * `TauCeti.LaurentRing.ScalingLattice.of_smul`: the standard generator indexed by `i` acts by the
   `q`-shift of the `i`-th coordinate.
 * `TauCeti.LaurentRing.ScalingLattice.closure_range_of`,
@@ -330,6 +333,34 @@ theorem mapRingHom_qShift {S : Type*} [CommSemiring S] (φ : R →+* S) (q : Rˣ
     mapRingHom (K →₀ ℤ) φ (qShift q i p) =
       qShift (Units.map (φ : R →* S) q) i (mapRingHom (K →₀ ℤ) φ p) := by
   simp only [qShift_apply, mapRingHom_torusScale]
+
+open scoped AlgebraMonoidAlgebra in
+/-- Change of coefficients along `R → S` intertwines the coordinate `q`-shifts with the coordinate
+`q'`-shifts, where `q'` is the image of `q`. -/
+theorem qShift_algebraMap_of_algebraMap_eq {S : Type*} [CommSemiring S] [Algebra R S] {q : Rˣ}
+    {q' : Sˣ} (hq : algebraMap R S q = q') (i : K) (f : LaurentRing R K) :
+    qShift q' i (algebraMap (LaurentRing R K) (LaurentRing S K) f) =
+      algebraMap (LaurentRing R K) (LaurentRing S K) (qShift q i f) := by
+  obtain rfl : Units.map (algebraMap R S : R →* S) q = q' := Units.ext hq
+  rw [AddMonoidAlgebra.algebraMap_def, mapRingHom_qShift]
+
+/-- If homomorphisms of Laurent rings `R[x_i^{±1}] → S[x_i^{±1}]` and `S[x_i^{±1}] → T[x_i^{±1}]`
+intertwine the coordinate shifts, then so does their composite. -/
+theorem qShift_algebraMap_trans {S T : Type*} [CommSemiring S] [CommSemiring T] {q : Rˣ}
+    {q' : Sˣ} {q'' : Tˣ} [Algebra (LaurentRing R K) (LaurentRing S K)]
+    [Algebra (LaurentRing R K) (LaurentRing T K)] [Algebra (LaurentRing S K) (LaurentRing T K)]
+    [IsScalarTower (LaurentRing R K) (LaurentRing S K) (LaurentRing T K)]
+    (hσ : ∀ (i : K) (f : LaurentRing R K),
+      qShift q' i (algebraMap (LaurentRing R K) (LaurentRing S K) f) =
+        algebraMap (LaurentRing R K) (LaurentRing S K) (qShift q i f))
+    (hσ' : ∀ (i : K) (f : LaurentRing S K),
+      qShift q'' i (algebraMap (LaurentRing S K) (LaurentRing T K) f) =
+        algebraMap (LaurentRing S K) (LaurentRing T K) (qShift q' i f))
+    (i : K) (f : LaurentRing R K) :
+    qShift q'' i (algebraMap (LaurentRing R K) (LaurentRing T K) f) =
+      algebraMap (LaurentRing R K) (LaurentRing T K) (qShift q i f) := by
+  simp only [IsScalarTower.algebraMap_apply (LaurentRing R K) (LaurentRing S K)
+    (LaurentRing T K), hσ', hσ]
 
 /-- The `q`-shifts of two coordinates commute. -/
 theorem qShift_qShift_comm (q : Rˣ) (i j : K) (f : LaurentRing R K) :

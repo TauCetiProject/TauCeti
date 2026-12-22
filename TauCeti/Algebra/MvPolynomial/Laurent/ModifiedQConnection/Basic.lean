@@ -246,6 +246,15 @@ theorem tensor_gamma_symm_tmul (Γ' : ModifiedQConnection K q N) (i : K) (m : M)
     ((Γ.tensor Γ').gamma i).symm (m ⊗ₜ n) = (Γ.gamma i).symm m ⊗ₜ (Γ'.gamma i).symm n :=
   TensorProduct.congr_symm_tmul _ _ m n
 
+/-- The symmetry `M ⊗ N ≃ N ⊗ M` is horizontal. -/
+theorem comm_tensor_gamma (Γ' : ModifiedQConnection K q N) (i : K)
+    (x : M ⊗[LaurentRing B K] N) :
+    TensorProduct.comm (LaurentRing B K) M N ((Γ.tensor Γ').gamma i x) =
+      (Γ'.tensor Γ).gamma i (TensorProduct.comm (LaurentRing B K) M N x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m n => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- **The Leibniz rule for tensor products**: `∇'_i (m ⊗ n) = ∇'_i m ⊗ Γ_i n + m ⊗ ∇'_i n`. -/
 theorem tensor_nabla_tmul [Module B M] [IsScalarTower B (LaurentRing B K) M] [Module B N]
     [IsScalarTower B (LaurentRing B K) N] (Γ' : ModifiedQConnection K q N) (i : K) (m : M)

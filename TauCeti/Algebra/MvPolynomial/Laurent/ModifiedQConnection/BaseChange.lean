@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.ModifiedQConnection.Category
 public import TauCeti.Algebra.MvPolynomial.Laurent.ModifiedQConnection.Dual
 public import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
@@ -39,15 +39,13 @@ projective, `C' ⊗_C M^∨ ≃ (C' ⊗_C M)^∨`.
 
 ## Main results
 
-* `TauCeti.LaurentRing.qShift_algebraMap_of_algebraMap_eq`,
-  `TauCeti.LaurentRing.qShift_algebraMap_trans`: change of coefficients intertwines the coordinate
-  shifts, and so do composites.
 * `TauCeti.LaurentRing.ModifiedQConnection.eq_baseChange_iff`: the characterization of the base
   change by its values on the elements `1 ⊗ m`.
 * `TauCeti.LaurentRing.ModifiedQConnection.map_baseChange_gamma_iff`: horizontal maps out of a base
   change.
 * `TauCeti.LaurentRing.ModifiedQConnection.baseChange_nabla_tmul`: the modified derivatives of the
-  base change, `∇'_i (c ⊗ m) = ∇'_i c ⊗ Γ_i m + c ⊗ ∇'_i m`.
+  base change, `∇'_i (c ⊗ m) = ∇'_i c ⊗ Γ_i m + c ⊗ ∇'_i m`, when `C → C'` sends `x_i` to `x_i`,
+  as a change of coefficients does.
 * `TauCeti.LaurentRing.ModifiedQConnection.lid_baseChange_gamma`,
   `TauCeti.LaurentRing.ModifiedQConnection.cancelBaseChange_baseChange_gamma`: base change along
   the identity and along a composite.
@@ -71,43 +69,6 @@ open TensorProduct AddMonoidAlgebra
 namespace TauCeti
 
 namespace LaurentRing
-
-section Coefficients
-
-open scoped AlgebraMonoidAlgebra
-
-variable {B B' K : Type*} [DecidableEq K] [CommSemiring B] [CommSemiring B'] [Algebra B B']
-  {q : Bˣ} {q' : B'ˣ}
-
-/-- Change of coefficients along `B → B'` intertwines the coordinate `q`-shifts with the coordinate
-`q'`-shifts, where `q'` is the image of `q`. -/
-theorem qShift_algebraMap_of_algebraMap_eq (hq : algebraMap B B' q = q') (i : K)
-    (f : LaurentRing B K) :
-    qShift q' i (algebraMap (LaurentRing B K) (LaurentRing B' K) f) =
-      algebraMap (LaurentRing B K) (LaurentRing B' K) (qShift q i f) := by
-  obtain rfl : Units.map (algebraMap B B' : B →* B') q = q' := Units.ext hq
-  exact (mapRingHom_qShift _ q i f).symm
-
-end Coefficients
-
-/-- If `C → C'` and `C' → C''` intertwine the coordinate shifts, then so does the composite
-`C → C''`. -/
-theorem qShift_algebraMap_trans {B B' B'' K : Type*} [DecidableEq K] [CommSemiring B]
-    [CommSemiring B'] [CommSemiring B''] {q : Bˣ} {q' : B'ˣ} {q'' : B''ˣ}
-    [Algebra (LaurentRing B K) (LaurentRing B' K)] [Algebra (LaurentRing B K) (LaurentRing B'' K)]
-    [Algebra (LaurentRing B' K) (LaurentRing B'' K)]
-    [IsScalarTower (LaurentRing B K) (LaurentRing B' K) (LaurentRing B'' K)]
-    (hσ : ∀ (i : K) (f : LaurentRing B K),
-      qShift q' i (algebraMap (LaurentRing B K) (LaurentRing B' K) f) =
-        algebraMap (LaurentRing B K) (LaurentRing B' K) (qShift q i f))
-    (hσ' : ∀ (i : K) (f : LaurentRing B' K),
-      qShift q'' i (algebraMap (LaurentRing B' K) (LaurentRing B'' K) f) =
-        algebraMap (LaurentRing B' K) (LaurentRing B'' K) (qShift q' i f))
-    (i : K) (f : LaurentRing B K) :
-    qShift q'' i (algebraMap (LaurentRing B K) (LaurentRing B'' K) f) =
-      algebraMap (LaurentRing B K) (LaurentRing B'' K) (qShift q i f) := by
-  simp only [IsScalarTower.algebraMap_apply (LaurentRing B K) (LaurentRing B' K)
-    (LaurentRing B'' K), hσ', hσ]
 
 namespace ModifiedQConnection
 
@@ -183,7 +144,7 @@ theorem baseChange_nabla_tmul [Module B M] [IsScalarTower B (LaurentRing B K) M]
 
 variable {Γ Γ'} in
 /-- The base change of a horizontal map is horizontal. -/
-theorem linearMap_baseChange_gamma {i : K} {f : M →ₗ[LaurentRing B K] N}
+theorem baseChange_baseChange_gamma {i : K} {f : M →ₗ[LaurentRing B K] N}
     (hf : ∀ m, f (Γ.gamma i m) = Γ'.gamma i (f m))
     (x : LaurentRing B' K ⊗[LaurentRing B K] M) :
     f.baseChange (LaurentRing B' K) ((Γ.baseChange hσ).gamma i x) =
@@ -282,22 +243,20 @@ example [Module B M] [IsScalarTower B (LaurentRing B K) M] (hq : algebraMap B B'
     (m : M) :
     (Γ.baseChange (qShift_algebraMap_of_algebraMap_eq hq)).nabla i (1 ⊗ₜ m) =
       1 ⊗ₜ Γ.nabla i m := by
-  simp [Γ.baseChange_nabla_tmul _ (mapRingHom_X (algebraMap B B') i), unit_nabla]
+  have hX : algebraMap (LaurentRing B K) (LaurentRing B' K) (X i) = X i := by
+    rw [AddMonoidAlgebra.algebraMap_def, mapRingHom_X]
+  simp [Γ.baseChange_nabla_tmul _ hX, unit_nabla]
 
 /-- Change of coefficients along `B → B' → B''` in two steps or in one. -/
 example [Algebra B B''] [Algebra B' B''] [IsScalarTower B B' B''] (hq : algebraMap B B' q = q')
     (hq' : algebraMap B' B'' q' = q'') (hq'' : algebraMap B B'' q = q'') (i : K)
     (x : LaurentRing B'' K ⊗[LaurentRing B' K] (LaurentRing B' K ⊗[LaurentRing B K] M)) :
-    haveI : IsScalarTower (LaurentRing B K) (LaurentRing B' K) (LaurentRing B'' K) :=
-      isScalarTower_coefficients
     AlgebraTensorModule.cancelBaseChange (LaurentRing B K) (LaurentRing B' K) (LaurentRing B'' K)
         (LaurentRing B'' K) M (((Γ.baseChange (qShift_algebraMap_of_algebraMap_eq hq)).baseChange
           (qShift_algebraMap_of_algebraMap_eq hq')).gamma i x) =
       (Γ.baseChange (qShift_algebraMap_of_algebraMap_eq hq'')).gamma i
         (AlgebraTensorModule.cancelBaseChange (LaurentRing B K) (LaurentRing B' K)
           (LaurentRing B'' K) (LaurentRing B'' K) M x) :=
-  haveI : IsScalarTower (LaurentRing B K) (LaurentRing B' K) (LaurentRing B'' K) :=
-    isScalarTower_coefficients
   Γ.cancelBaseChange_baseChange_gamma _ _ i x
 
 end Checks
@@ -326,7 +285,7 @@ intertwining the coordinate shifts, as a functor: it sends `X` to `C' ⊗_C X` w
 def baseChange : ModifiedQConnectionCat.{v} K q ⥤ ModifiedQConnectionCat.{max u' w v} K q' where
   obj X := of K q' (LaurentRing B' K ⊗[LaurentRing B K] X) (X.conn.baseChange hσ)
   map f := homMk (f.hom.baseChange (LaurentRing B' K)) fun i ↦
-    ModifiedQConnection.linearMap_baseChange_gamma hσ (f.comm i)
+    ModifiedQConnection.baseChange_baseChange_gamma hσ (f.comm i)
   map_id X := hom_ext <| by simp
   map_comp f g := hom_ext <| by simp [LinearMap.baseChange_comp]
 
