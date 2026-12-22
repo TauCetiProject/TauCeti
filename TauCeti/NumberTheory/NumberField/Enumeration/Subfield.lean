@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Enumeration.Completeness
-import Mathlib.Order.Preorder.Finite
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
@@ -48,22 +47,18 @@ theorem exists_mem_hunterCandidates_or_subfield (K : Type*) [Field K] [NumberFie
   push Not at h
   obtain ⟨E, hEbot, hEtop⟩ := h
   -- The extension is finite and separable, so its intermediate fields form a finite poset.
-  obtain ⟨F, hEF, hF⟩ := Finite.exists_le_maximal (p := fun F : IntermediateField ℚ K ↦ F ≠ ⊤)
-    hEtop
+  obtain ⟨F, hcoatom, hEF⟩ := (eq_top_or_exists_le_coatom E).resolve_left hEtop
   have hFbot : F ≠ ⊥ := fun h ↦ hEbot (le_bot_iff.mp (h ▸ hEF))
-  have hcoatom : IsCoatom F := ⟨hF.prop, fun G hFG ↦ by
-    by_contra hG
-    exact hFG.not_ge (hF.2 hG hFG.le)⟩
   have hdegree : 1 < finrank ℚ F := by
     have hne := mt IntermediateField.finrank_eq_one_iff.mp hFbot
     have := finrank_pos (R := ℚ) (M := F)
     omega
   have hlt : finrank ℚ F < finrank ℚ K := by
     by_contra! hle
-    exact hF.prop (IntermediateField.eq_of_le_of_finrank_le le_top
+    exact hcoatom.1 (IntermediateField.eq_of_le_of_finrank_le le_top
       (by simpa only [IntermediateField.finrank_top'] using hle))
   refine Or.inr ⟨F, hcoatom, hdegree, hlt, ?_⟩
-  exact (_root_.NumberField.natAbs_discr_pow_finrank_le F K).trans
+  exact (natAbs_discr_pow_finrank_le F K).trans
     (Int.ofNat_le.mp (by rwa [Int.natCast_natAbs]))
 
 end TauCeti.NumberField
