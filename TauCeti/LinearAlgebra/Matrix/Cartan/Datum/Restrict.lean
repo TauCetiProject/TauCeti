@@ -32,9 +32,7 @@ standard Levi subgroup of `J`: the torus does not change, and only the simple ro
 * `TauCeti.CartanDatum.IsDominant.restrict`: a dominant weight is dominant for the restriction.
 * `TauCeti.CartanDatum.IsFiniteType.restrict`: a restriction of a datum of finite type is of finite
   type.
-* `TauCeti.CartanDatum.linearCombination_root_restrict`,
-  `TauCeti.CartanDatum.degreeTorus_restrict`: root lattice elements and toral directions of
-  degrees supported on the image.
+* `TauCeti.CartanDatum.degreeTorus_restrict`: the toral direction of a degree is that of its image.
 
 ## References
 
@@ -125,13 +123,6 @@ lemma degreeTorus_restrict (ν : κ →₀ ℕ) :
     (D.restrict f).degreeTorus ν = D.degreeTorus (ν.mapDomain f) := by
   have h : (D.restrict f).simpleTorus = D.simpleTorus ∘ f := funext (D.simpleTorus_restrict f)
   rw [degreeTorus_def, degreeTorus_def, Finsupp.linearCombination_mapDomain, h]
-
-/-- An integral combination of the simple roots of the restriction, as a combination of the simple
-roots of the datum. -/
-lemma linearCombination_root_restrict (c : κ →₀ ℤ) :
-    Finsupp.linearCombination ℤ (D.restrict f).root c =
-      Finsupp.linearCombination ℤ D.root (c.mapDomain f) := by
-  rw [Finsupp.linearCombination_mapDomain, restrict_root]
 
 /-- The Serre exponents of the restriction are those of the datum at the images. -/
 @[simp]
