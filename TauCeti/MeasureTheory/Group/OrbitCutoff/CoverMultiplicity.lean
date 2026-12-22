@@ -30,13 +30,12 @@ The weight `w(g) = ν₂(R₂ ∩ A)⁻¹ α(g₁) 1_T(g₂ J) / mult(g₂ J)`, 
 (`Subgroup.lintegral_indicator_inv_coverMultiplicity`), and the constant is
 `κ = ν₂(R₂ ∩ A)⁻¹ ∫ a α dμ₁`. So the integral over `Λ \ (G₁ × G₂)`,
 unfolded along `R₁ × R₂`, is the integral of the periods against `w`
-(`MeasureTheory.Measure.integral_withDensity_eq_setIntegral_cosetMeasure`), and this factors.
+(`Subgroup.integral_cutoffMeasure_map_eq_integral_withDensity`, in
+`TauCeti.MeasureTheory.Group.OrbitCutoff.Stages`), and this factors into a finite sum over `T`
+(`MeasureTheory.integral_withDensity_comp_quotientGroup_mk_eq_smul_sum`).
 
 ## Main results
 
-* `Subgroup.integral_cutoffMeasure_map_eq_integral_withDensity`: for a closed embedding `H → G`
-  and a weight whose orbit integrals are `1_U`, the integral over `Λ \ G` of a function whose
-  periods vanish off `U` is the integral of the periods against the weight.
 * `Subgroup.exists_integral_cutoffMeasure_prod_eq_mul_sum_inv_coverMultiplicity_mul`: the statement
   above.
 

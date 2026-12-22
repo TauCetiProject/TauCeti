@@ -15,10 +15,11 @@ Let a group `G` act on `X`, let `S` and `A` be subgroups of `G`, and let `T ⊆ 
 `S ∩ A`. The cover multiplicity `mult(t) = Subgroup.coverMultiplicity S A T t` counts the classes
 `r (S ∩ A)` of the `r ∈ S` with `r⁻¹ • t ∈ T`, and is `0` when there are infinitely many. For a
 left invariant measure `η` on `S`, when `mult(t) ≠ 0` the set of `u ∈ S` with `u⁻¹ • t ∈ T` is the
-union of these `mult(t)` classes, so its measure is `mult(t) * η (S ∩ A)`. The function
-`1_T / mult`, read at `u⁻¹ • t` and integrated over `u ∈ S`, is therefore `η (S ∩ A)` at the
-points of nonzero multiplicity and `0` elsewhere: the translates of `T`, weighted by the inverse
-multiplicity, cover the points of nonzero multiplicity exactly once on average.
+union of these `mult(t)` classes (`Subgroup.setOf_inv_smul_mem_eq_biUnion`), so its measure is
+`mult(t) * η (S ∩ A)`. The function `1_T / mult`, read at `u⁻¹ • t` and integrated over
+`u ∈ S`, is therefore `η (S ∩ A)` at the points of nonzero multiplicity and `0` elsewhere: the
+translates of `T`, weighted by the inverse multiplicity, cover the points of nonzero multiplicity
+exactly once on average.
 
 ## Main results
 

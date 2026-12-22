@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.IdentDistrib
 
 /-!
-# Distributions under a product disintegration with constant fibre mass
+# Distributions under a product disintegration, weighted along the fibres
 
 If `T : X × Y → Z` transports a product measure to `μ`, weighting `μ` and then evaluating a
 function constant on each `Y`-slice of `T` only changes the law by the mass of the weight along
