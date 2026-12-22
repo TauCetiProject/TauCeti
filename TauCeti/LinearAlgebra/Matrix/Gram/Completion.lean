@@ -15,12 +15,12 @@ translated family in the column space of `B` and a constant orthogonal residual.
 The resulting Gram identity reduces integrals over such a family to a square change
 of variables on the parameter matrix `X`.
 
-The same normal equation gives vectors in the column space of `B` with prescribed products with
-its columns: `Matrix.exists_conjTranspose_mul_eq_and_map_eq` finds `η` with `ηᴴ * B = w`, and
-follows `η` along a ring homomorphism commuting with `star`. This is the step "two lifts differ
-by a rational row" of RemainingAndMainTermsOfSecondMoments §5.1 (method): products over the
-finite adeles with the columns of `B s` come from a rational row `η`, and `η` lies in the lattice
-spanned by the columns of `B s`.
+The same normal equation solves for prescribed products with the columns of `B`
+(`Matrix.exists_conjTranspose_mul_eq_and_map_eq`): if `Bᴴ * B` is invertible, some `η` has
+`ηᴴ * B = w`. If moreover a ring homomorphism `f` commuting with `star` maps `w` to
+`(B.map f * s)ᴴ * B.map f`, then `η` can be chosen with `η.map f = B.map f * s`. Applied to the
+embedding of a number field in its finite adeles, this compares a solution over the adeles with
+one over the field.
 
 ## Attribution
 
