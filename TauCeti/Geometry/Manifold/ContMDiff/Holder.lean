@@ -35,8 +35,8 @@ and their `On` and global versions). For `α ≤ 1` it is also closed under cont
 the values (`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp₂`), so under products with real
 functions (`TauCeti.ContMDiffHolderAt.smul`) and, for maps into a normed algebra, under products
 (`TauCeti.ContMDiffHolderAt.mul`), and under congruence of fields of bilinear forms by fields of
-linear maps (`TauCeti.ContMDiffHolderAt.bilinearComp`). The bound on the relative chart ball is the
-Leibniz rule within a set,
+linear maps (`TauCeti.ContMDiffHolderAt.bilinearComp`), each with `On` and global versions. The
+bound on the relative chart ball is the Leibniz rule within a set,
 `ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex`.
 
 The chart-based formulation is motivated by Kevin Buzzard's team, *100 definitions for Tau Ceti:
@@ -640,6 +640,32 @@ theorem ContMDiffHolderAt.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddC
   exact h₂.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₂ →L[ℝ] F)
     (K := E₁ →L[ℝ] E₂ →L[ℝ] F)
     (ContinuousLinearMap.compL ℝ E₁ (F₂ →L[ℝ] F) (E₂ →L[ℝ] F)) hα h₁
+
+/-- The congruence of a field of continuous bilinear forms by fields of continuous linear maps, all
+`C^{k,α}` on `s` with `α ≤ 1`, is `C^{k,α}` on `s`. -/
+theorem ContMDiffHolderOn.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    {B : M → F₁ →L[ℝ] F₂ →L[ℝ] F} {A₁ : M → E₁ →L[ℝ] F₁} {A₂ : M → E₂ →L[ℝ] F₂} (hα : α ≤ 1)
+    (hB : ContMDiffHolderOn I 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F) k α B s)
+    (hA₁ : ContMDiffHolderOn I 𝓘(ℝ, E₁ →L[ℝ] F₁) k α A₁ s)
+    (hA₂ : ContMDiffHolderOn I 𝓘(ℝ, E₂ →L[ℝ] F₂) k α A₂ s) :
+    ContMDiffHolderOn I 𝓘(ℝ, E₁ →L[ℝ] E₂ →L[ℝ] F) k α
+      (fun y ↦ (B y).bilinearComp (A₁ y) (A₂ y)) s :=
+  fun x hx ↦ (hB x hx).bilinearComp hα (hA₁ x hx) (hA₂ x hx)
+
+/-- The congruence of a `C^{k,α}` field of continuous bilinear forms by `C^{k,α}` fields of
+continuous linear maps is `C^{k,α}`, for `α ≤ 1`. -/
+theorem ContMDiffHolder.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    {B : M → F₁ →L[ℝ] F₂ →L[ℝ] F} {A₁ : M → E₁ →L[ℝ] F₁} {A₂ : M → E₂ →L[ℝ] F₂} (hα : α ≤ 1)
+    (hB : ContMDiffHolder I 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F) k α B)
+    (hA₁ : ContMDiffHolder I 𝓘(ℝ, E₁ →L[ℝ] F₁) k α A₁)
+    (hA₂ : ContMDiffHolder I 𝓘(ℝ, E₂ →L[ℝ] F₂) k α A₂) :
+    ContMDiffHolder I 𝓘(ℝ, E₁ →L[ℝ] E₂ →L[ℝ] F) k α
+      (fun y ↦ (B y).bilinearComp (A₁ y) (A₂ y)) :=
+  fun x ↦ (hB x).bilinearComp hα (hA₁ x) (hA₂ x)
 
 /-- The bilinear product of two maps into normed spaces that are `C^{k,α}` on `s` is `C^{k,α}` on
 `s`, for `α ≤ 1`. -/

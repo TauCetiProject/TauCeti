@@ -12,11 +12,12 @@ import TauCeti.Topology.VectorBundle.Trivialization
 /-!
 # A nondegenerate metric read in trivializations and charts of the atlas
 
-`NondegenerateMetric/Basic.lean` reads a nondegenerate metric in the preferred trivialization and
-in the preferred chart at a point (`inCoordinates`, `chartMetric`). This file reads it in an
-arbitrary trivialization of the tangent bundle and in an arbitrary chart of the atlas, relates two
-such readings by the coordinate change, and proves that they are as regular as the metric. This is
-what is needed to show that a condition on the coefficients of a metric does not depend on charts.
+`NondegenerateMetric/Basic.lean` reads a nondegenerate metric in the preferred trivialization and in
+the preferred chart at a point (`inCoordinates`, `chartMetric`). This file reads it in an arbitrary
+trivialization of the tangent bundle and in an arbitrary chart of the atlas, relates two such
+readings by the coordinate change, and proves that they are as regular as the metric, up to order
+`∞`. This is what is needed to show that a condition on the coefficients of a metric does not depend
+on charts.
 
 ## Main definitions and results
 
@@ -25,8 +26,8 @@ what is needed to show that a condition on the coefficients of a metric does not
   change of trivialization.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.atlasChartMetric`: the metric read in a chart of
   the atlas.
-* `contMDiffAt_inTrivialization_of_le` and `contMDiffAt_inCoordinates_of_le`: a metric of class
-  `C^k` read in a trivialization is of class `C^n` for every `n ≤ k` with `n ≤ ∞`.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_inTrivialization_of_le`: a metric of
+  class `C^k` read in a trivialization is of class `C^n` for every `n ≤ k` with `n ≤ ∞`.
 -/
 
 public section
@@ -48,7 +49,8 @@ bilinear form `(v, w) ↦ g y (t⁻¹ v) (t⁻¹ w)` on the model space. It is m
 base set of `t`. -/
 def inTrivialization (t : Trivialization E (TotalSpace.proj : TangentBundle I M → M))
     [t.IsLinear ℝ] (y : M) : E →L[ℝ] E →L[ℝ] ℝ :=
-  (((t.symmL ℝ y).precomp ℝ).comp (g y)).comp (t.symmL ℝ y)
+  letI : IsNormableSpace ℝ (TangentSpace I y) := instIsNormableSpaceTangentSpace I y
+  (g y).bilinearComp (t.symmL ℝ y) (t.symmL ℝ y)
 
 variable (t : Trivialization E (TotalSpace.proj : TangentBundle I M → M))
 
@@ -63,14 +65,6 @@ theorem inTrivialization_ofLE [t.IsLinear ℝ] {l : ℕ∞ω} (hlk : l ≤ k) :
     (g.ofLE hlk).inTrivialization t = g.inTrivialization t := by
   ext y v w
   simp only [inTrivialization_apply, ofLE_apply]
-
-/-- Lowering the regularity of a metric does not change it as read in the preferred trivialization
-at a point. -/
-@[simp]
-theorem inCoordinates_ofLE {l : ℕ∞ω} (hlk : l ≤ k) (a : M) :
-    (g.ofLE hlk).inCoordinates a = g.inCoordinates a := by
-  funext y
-  simp only [inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
 
 /-- In the preferred trivialization at `a`, on its base set, `inTrivialization` is
 `inCoordinates`. -/
@@ -95,7 +89,7 @@ theorem inTrivialization_eq_bilinearComp (t' : Trivialization E
 /-- The metric `g` read in a chart `e` of the atlas: at a point `z` of the model space, the
 bilinear form on `E` obtained by reading `g` at `(e.extend I).symm z` in the trivialization of the
 tangent bundle given by `e`. It is meaningful on the target of `e.extend I`. For a preferred chart
-it is `chartMetric`, see `atlasChartMetric_achart`. -/
+it agrees with `chartMetric` on the chart target, see `atlasChartMetric_achart`. -/
 def atlasChartMetric (e : atlas H M) (z : E) : E →L[ℝ] E →L[ℝ] ℝ :=
   g.inTrivialization (tangentTrivialization I e) ((e.val.extend I).symm z)
 
@@ -111,35 +105,19 @@ theorem atlasChartMetric_achart (a : M) {z : E} (hz : z ∈ (extChartAt I a).tar
   simp only [tangentTrivialization_achart]
   exact g.inTrivialization_trivializationAt (by simpa using (extChartAt I a).map_target hz)
 
-/-- The metric, as a section of the bundle of bilinear forms read in the preferred trivialization of
-that bundle at `a`, is `inCoordinates`. -/
-theorem snd_trivializationAt_apply (a y : M) :
-    (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
-      (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) a ⟨y, g y⟩).2 =
-      g.inCoordinates a y := by
-  rw [hom_trivializationAt_apply, inCoordinates_eq_tangentBilinFormInCoordinates,
-    tangentBilinFormInCoordinates_def]
-
 /-- The metric read in a trivialization of the tangent-bundle atlas is of class `C^k` at the points
 of its base set, for `k ≤ ∞`. -/
 theorem contMDiffAt_inTrivialization [ENat.LEInfty k] [MemTrivializationAtlas t]
     (hx : x ∈ t.baseSet) :
     ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) k (g.inTrivialization t) x := by
-  have hx' := mem_baseSet_trivializationAt E (TangentSpace I) x
-  have hc : ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E) k
-      (fun y ↦ (t.coordChangeL ℝ (trivializationAt E (TangentSpace I) x) y : E →L[ℝ] E)) x :=
-    contMDiffAt_coordChangeL hx hx'
-  have hB := g.contMDiffAt_inCoordinates x hx'
-  have hflip : ContMDiffAt I 𝓘(ℝ, (E →L[ℝ] ℝ) →L[ℝ] E →L[ℝ] ℝ) k
-      (fun y ↦ (t.coordChangeL ℝ (trivializationAt E (TangentSpace I) x) y : E →L[ℝ] E).precomp ℝ)
-      x := hc.clm_precomp
-  refine (hflip.clm_comp (hB.clm_comp hc)).congr_of_eventuallyEq ?_
-  filter_upwards [t.open_baseSet.mem_nhds hx,
-    (trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds hx'] with y hy hy'
-  rw [g.inTrivialization_eq_bilinearComp (trivializationAt E (TangentSpace I) x) t ⟨hy, hy'⟩,
-    g.inTrivialization_trivializationAt hy']
+  -- `t` induces a trivialization of the bundle of bilinear forms, belonging to its atlas.
+  have hsec := ((t.continuousLinearMap (RingHom.id ℝ) (t.continuousLinearMap (RingHom.id ℝ)
+      (trivializationAt ℝ (Bundle.Trivial M ℝ) x))).contMDiffAt_section_iff
+      (IB := I) (n := k) (s := fun y ↦ g y) (by simpa using hx)).1 (g.contMDiff x)
+  refine hsec.congr_of_eventuallyEq ?_
+  filter_upwards [t.open_baseSet.mem_nhds hx] with y hy
   ext v w
-  simp
+  simp [Trivialization.continuousLinearMap_apply, hy]
 
 /-- A metric of class `C^k`, read in a trivialization of the tangent-bundle atlas, is of class `C^n`
 at the points of its base set, for every `n ≤ k` with `n ≤ ∞`. -/
@@ -148,13 +126,5 @@ theorem contMDiffAt_inTrivialization_of_le {n : ℕ∞ω} [ENat.LEInfty n] (hn :
     ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n (g.inTrivialization t) x := by
   rw [← g.inTrivialization_ofLE t hn]
   exact (g.ofLE hn).contMDiffAt_inTrivialization t hx
-
-/-- A metric of class `C^k`, read in the preferred trivialization at `a`, is of class `C^n` at the
-points of its base set, for every `n ≤ k` with `n ≤ ∞`. -/
-theorem contMDiffAt_inCoordinates_of_le {n : ℕ∞ω} [ENat.LEInfty n] (hn : n ≤ k) (a : M)
-    (hx : x ∈ (trivializationAt E (TangentSpace I) a).baseSet) :
-    ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n (g.inCoordinates a) x := by
-  rw [← g.inCoordinates_ofLE hn]
-  exact (g.ofLE hn).contMDiffAt_inCoordinates a hx
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

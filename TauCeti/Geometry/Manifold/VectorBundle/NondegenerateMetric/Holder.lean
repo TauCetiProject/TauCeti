@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Trivial
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.ChartRange
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.Opens
 import TauCeti.Topology.MetricSpace.Holder
-import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Local Hölder classes of nondegenerate metrics
@@ -27,36 +26,37 @@ metric read in the tangent-bundle trivialization at `x` be `C^{n,α}` at `x` in 
 regularity of a metric known to be, say, only continuous. When `n` is at most the order `k` of the
 metric this is a condition on the `n`-th derivative alone: `iteratedFDerivWithin ℝ n` of the chart
 metric within `range I` is `α`-Hölder on `K ∩ range I`, for some neighbourhood `K` of the chart
-point (`isCkHolderAt_iff_exists_mem_nhds`).
+point (`isLocallyCkHolderAt_iff_exists_mem_nhds`).
 
 For `α ≤ 1` the class does not depend on charts. A change of chart composes the coefficients of the
 metric with a smooth map and multiplies them twice by a smooth field of linear maps, and both
 operations preserve `C^{n,α}`. So the condition at `x` may be tested in any trivialization of the
-tangent-bundle atlas (`isCkHolderAt_iff_inTrivialization`), in the preferred chart at any point
-whose chart contains `x` (`isCkHolderAt_iff_exists_mem_nhds_of_mem_source`), and in any chart of the
-atlas (`isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas`).
+tangent-bundle atlas (`isLocallyCkHolderAt_iff_inTrivialization`), in the preferred chart at any
+point whose chart contains `x` (`isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_source`), and in any
+chart of the atlas (`isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas`).
 
 The bound `α ≤ 1` is needed: for `n = 0` and `α > 1` the condition in one chart says that the
 coefficients are locally constant there, which a nonlinear change of chart destroys.
 
 ## Main definitions
 
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsCkHolderAt`: the metric is `C^{n,α}` near a
-  point.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLocallyCkHolderAt`: the metric is `C^{n,α}` near
+  a point.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLocallyCkHolder`: the metric is `C^{n,α}_loc`.
 
 ## Main results
 
-* `isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas` and `isLocallyCkHolder_iff_forall_mem_atlas`:
-  independence of the chart; `isLocallyCkHolder_of_forall_exists_mem_atlas`: one chart around each
-  point suffices.
-* `isCkHolderAt_of_contMDiffAt` and `isLocallyCkHolder_of_succ_le`: a metric of class `C^{n+1}` is
-  `C^{n,α}_loc`, for `α ≤ 1`.
-* `IsCkHolderAt.contMDiffAt` and `IsLocallyCkHolder.contMDiff`: a metric of class `C^{n,α}_loc` is
-  of class `C^n`.
+* `isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas` and
+  `isLocallyCkHolder_iff_forall_mem_atlas`: independence of the chart;
+  `isLocallyCkHolder_of_forall_exists_mem_atlas`: one chart around each point suffices.
+* `isLocallyCkHolderAt_of_contMDiffAt` and `isLocallyCkHolder_of_succ_le`: a metric of class
+  `C^{n+1}` is `C^{n,α}_loc`, for `α ≤ 1`.
+* `IsLocallyCkHolderAt.contMDiffAt` and `IsLocallyCkHolder.contMDiff`: a metric of class
+  `C^{n,α}_loc` is of class `C^n`.
 * `IsLocallyCkHolder.of_le`: the classes decrease in `n + α`.
-* `isCkHolderAt_ofContDiffOn_iff`: a metric on an open subset of a normed space is `C^{n,α}` near a
-  point exactly when its field of coefficients is.
+* `isLocallyCkHolderAt_ofContDiffOn_iff` and `isLocallyCkHolder_ofContDiffOn_iff`: a metric on an
+  open subset of a normed space is `C^{n,α}` near a point, or `C^{n,α}_loc`, exactly when its field
+  of coefficients is.
 -/
 
 public section
@@ -80,46 +80,46 @@ variable (t : Trivialization E (TotalSpace.proj : TangentBundle I M → M))
 /-- The metric `g` is of class `C^{n,α}` near `x`: read in the preferred trivialization of the
 tangent bundle at `x`, it is `C^{n,α}` at `x`. For `n ≤ k` this says that the `n`-th derivative of
 the chart metric at `x`, within the range of the model with corners, is `α`-Hölder near the chart
-point (`isCkHolderAt_iff_exists_mem_nhds`). It is meant for `0 < α ≤ 1`; then the choice of chart
-does not matter (`isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas`). -/
-def IsCkHolderAt (n : ℕ) (α : ℝ≥0) (x : M) : Prop :=
+point (`isLocallyCkHolderAt_iff_exists_mem_nhds`). It is meant for `0 < α ≤ 1`; then the choice of
+chart does not matter (`isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas`). -/
+def IsLocallyCkHolderAt (n : ℕ) (α : ℝ≥0) (x : M) : Prop :=
   ContMDiffHolderAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n α (g.inCoordinates x) x
 
 /-- The metric `g` is of class `C^{n,α}_loc`: it is of class `C^{n,α}` near every point. -/
 def IsLocallyCkHolder (n : ℕ) (α : ℝ≥0) : Prop :=
-  ∀ x, g.IsCkHolderAt n α x
+  ∀ x, g.IsLocallyCkHolderAt n α x
 
-theorem isCkHolderAt_def :
-    g.IsCkHolderAt n α x ↔
+theorem isLocallyCkHolderAt_def :
+    g.IsLocallyCkHolderAt n α x ↔
       ContMDiffHolderAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n α (g.inCoordinates x) x :=
   Iff.rfl
 
-theorem isLocallyCkHolder_iff : g.IsLocallyCkHolder n α ↔ ∀ x, g.IsCkHolderAt n α x :=
+theorem isLocallyCkHolder_iff : g.IsLocallyCkHolder n α ↔ ∀ x, g.IsLocallyCkHolderAt n α x :=
   Iff.rfl
 
 /-- Lowering the recorded regularity of a metric does not change its Hölder classes. -/
 @[simp]
-theorem isCkHolderAt_ofLE {l : ℕ∞ω} (hlk : l ≤ k) :
-    (g.ofLE hlk).IsCkHolderAt n α x ↔ g.IsCkHolderAt n α x := by
-  rw [isCkHolderAt_def, isCkHolderAt_def, inCoordinates_ofLE]
+theorem isLocallyCkHolderAt_ofLE {l : ℕ∞ω} (hlk : l ≤ k) :
+    (g.ofLE hlk).IsLocallyCkHolderAt n α x ↔ g.IsLocallyCkHolderAt n α x := by
+  rw [isLocallyCkHolderAt_def, isLocallyCkHolderAt_def, inCoordinates_ofLE]
 
 /-- Lowering the recorded regularity of a metric does not change its Hölder classes. -/
 @[simp]
 theorem isLocallyCkHolder_ofLE {l : ℕ∞ω} (hlk : l ≤ k) :
     (g.ofLE hlk).IsLocallyCkHolder n α ↔ g.IsLocallyCkHolder n α :=
-  forall_congr' fun _ ↦ g.isCkHolderAt_ofLE hlk
+  forall_congr' fun _ ↦ g.isLocallyCkHolderAt_ofLE hlk
 
 variable {g}
 
 /-- A metric of class `C^{n,α}_loc` is `C^{n,α}` near every point. -/
-theorem IsLocallyCkHolder.isCkHolderAt (h : g.IsLocallyCkHolder n α) (x : M) :
-    g.IsCkHolderAt n α x :=
+theorem IsLocallyCkHolder.isLocallyCkHolderAt (h : g.IsLocallyCkHolder n α) (x : M) :
+    g.IsLocallyCkHolderAt n α x :=
   h x
 
 /-- A metric of class `C^{n,α}` near `x` is of class `C^{j,β}` near `x` when `j ≤ n`, `β ≤ 1` and
 `j + β ≤ n + α`. -/
-theorem IsCkHolderAt.of_le (h : g.IsCkHolderAt n α x) {j : ℕ} {β : ℝ≥0} (hj : j ≤ n) (hβ : β ≤ 1)
-    (horder : (j : ℝ≥0) + β ≤ n + α) : g.IsCkHolderAt j β x :=
+theorem IsLocallyCkHolderAt.of_le (h : g.IsLocallyCkHolderAt n α x) {j : ℕ} {β : ℝ≥0} (hj : j ≤ n)
+    (hβ : β ≤ 1) (horder : (j : ℝ≥0) + β ≤ n + α) : g.IsLocallyCkHolderAt j β x :=
   ContMDiffHolderAt.of_le h hj hβ horder
 
 /-- A metric of class `C^{n,α}_loc` is of class `C^{j,β}_loc` when `j ≤ n`, `β ≤ 1` and
@@ -130,7 +130,7 @@ theorem IsLocallyCkHolder.of_le (h : g.IsLocallyCkHolder n α) {j : ℕ} {β : �
 
 /-- **`C^{n,α}` implies `C^n`.** A metric that is `C^{n,α}` near `x` is of class `C^n` at `x`,
 whatever its recorded regularity. -/
-theorem IsCkHolderAt.contMDiffAt (h : g.IsCkHolderAt n α x) :
+theorem IsLocallyCkHolderAt.contMDiffAt (h : g.IsLocallyCkHolderAt n α x) :
     ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) y (g y)) x := by
@@ -150,11 +150,11 @@ variable (g)
 
 /-- **`C^{n+1}` implies `C^{n,α}`.** For `α ≤ 1`, a metric that is of class `C^{n+1}` at `x`,
 whatever its recorded regularity, is `C^{n,α}` near `x`. -/
-theorem isCkHolderAt_of_contMDiffAt (hα : α ≤ 1)
+theorem isLocallyCkHolderAt_of_contMDiffAt (hα : α ≤ 1)
     (h : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) (n + 1 : ℕ)
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) y (g y)) x) :
-    g.IsCkHolderAt n α x := by
+    g.IsLocallyCkHolderAt n α x := by
   rw [Bundle.contMDiffAt_section_iff] at h
   have h' : ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) (n + 1 : ℕ) (g.inCoordinates x) x :=
     h.congr_of_eventuallyEq (.of_forall fun y ↦ (g.snd_trivializationAt_apply x y).symm)
@@ -164,21 +164,21 @@ theorem isCkHolderAt_of_contMDiffAt (hα : α ≤ 1)
 class `C^{n,α}_loc`. -/
 theorem isLocallyCkHolder_of_succ_le (hn : ((n + 1 : ℕ) : ℕ∞ω) ≤ k) (hα : α ≤ 1) :
     g.IsLocallyCkHolder n α :=
-  fun x ↦ g.isCkHolderAt_of_contMDiffAt hα ((g.contMDiff x).of_le hn)
+  fun x ↦ g.isLocallyCkHolderAt_of_contMDiffAt hα ((g.contMDiff x).of_le hn)
 
 /-! ### Tests in charts and independence of the chart -/
 
 /-- **The Hölder condition in the preferred chart.** For `n ≤ k`, the metric is `C^{n,α}` near `x`
 exactly when the `n`-th derivative within `range I` of the chart metric at `x` is `α`-Hölder on
 `K ∩ range I`, for some neighbourhood `K` of the chart point. This holds for every `α`. -/
-theorem isCkHolderAt_iff_exists_mem_nhds (hn : (n : ℕ∞ω) ≤ k) :
-    g.IsCkHolderAt n α x ↔ ∃ K ∈ 𝓝 (extChartAt I x x), ∃ C : ℝ≥0,
+theorem isLocallyCkHolderAt_iff_exists_mem_nhds (hn : (n : ℕ∞ω) ≤ k) :
+    g.IsLocallyCkHolderAt n α x ↔ ∃ K ∈ 𝓝 (extChartAt I x x), ∃ C : ℝ≥0,
       HolderOnWith C α (iteratedFDerivWithin ℝ n (g.chartMetric x) (range I)) (K ∩ range I) := by
   have hrep : writtenInExtChartAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) x (g.inCoordinates x) =
       g.chartMetric x := by
     funext z
     simp only [chartMetric_def, mfld_simps]
-  rw [isCkHolderAt_def, contMDiffHolderAt_iff_exists_mem_nhds
+  rw [isLocallyCkHolderAt_def, contMDiffHolderAt_iff_exists_mem_nhds
     (g.contMDiffAt_inCoordinates_of_le hn x (mem_baseSet_trivializationAt E (TangentSpace I) x)),
     hrep]
 
@@ -186,9 +186,9 @@ variable (x) in
 /-- **Independence of the trivialization.** For `α ≤ 1`, the metric is `C^{n,α}` near `x` exactly
 when it is so read in any trivialization of the tangent-bundle atlas whose base set contains
 `x`. -/
-theorem isCkHolderAt_iff_inTrivialization [MemTrivializationAtlas t] (hα : α ≤ 1)
+theorem isLocallyCkHolderAt_iff_inTrivialization [MemTrivializationAtlas t] (hα : α ≤ 1)
     (hx : x ∈ t.baseSet) :
-    g.IsCkHolderAt n α x ↔
+    g.IsLocallyCkHolderAt n α x ↔
       ContMDiffHolderAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n α (g.inTrivialization t) x := by
   -- The metric read in `t₁` is the congruence of the metric read in `t₂` by the coordinate change.
   have key (t₁ t₂ : Trivialization E (TotalSpace.proj : TangentBundle I M → M))
@@ -208,15 +208,15 @@ theorem isCkHolderAt_iff_inTrivialization [MemTrivializationAtlas t] (hα : α �
       g.inTrivialization (trivializationAt E (TangentSpace I) x) := by
     filter_upwards [(trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds hx'] with y hy
     exact (g.inTrivialization_trivializationAt hy).symm
-  rw [isCkHolderAt_def, contMDiffHolderAt_congr hpref]
+  rw [isLocallyCkHolderAt_def, contMDiffHolderAt_congr hpref]
   exact ⟨key t _ hx hx', key _ t hx' hx⟩
 
 /-- **Independence of the chart.** For `n ≤ k` and `α ≤ 1`, the metric is `C^{n,α}` near `x` exactly
 when, in any chart `e` of the atlas around `x`, the `n`-th derivative within `range I` of the metric
 read in `e` is `α`-Hölder on `K ∩ range I`, for some neighbourhood `K` of the chart point. -/
-theorem isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas (hn : (n : ℕ∞ω) ≤ k) (hα : α ≤ 1)
+theorem isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas (hn : (n : ℕ∞ω) ≤ k) (hα : α ≤ 1)
     (e : atlas H M) (hx : x ∈ e.val.source) :
-    g.IsCkHolderAt n α x ↔ ∃ K ∈ 𝓝 (e.val.extend I x), ∃ C : ℝ≥0,
+    g.IsLocallyCkHolderAt n α x ↔ ∃ K ∈ 𝓝 (e.val.extend I x), ∃ C : ℝ≥0,
       HolderOnWith C α (iteratedFDerivWithin ℝ n (g.atlasChartMetric e) (range I))
         (K ∩ range I) := by
   have hx' : x ∈ (tangentTrivialization I e).baseSet := by rwa [baseSet_tangentTrivialization]
@@ -225,16 +225,16 @@ theorem isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas (hn : (n : ℕ∞ω) ≤ k
   have hrep : g.atlasChartMetric e =
       g.inTrivialization (tangentTrivialization I e) ∘ (e.val.extend I).symm :=
     funext fun z ↦ g.atlasChartMetric_def e z
-  rw [g.isCkHolderAt_iff_inTrivialization x (tangentTrivialization I e) hα hx',
+  rw [g.isLocallyCkHolderAt_iff_inTrivialization x (tangentTrivialization I e) hα hx',
     contMDiffHolderAt_iff_exists_mem_nhds_of_mem_maximalAtlas hα
       (g.contMDiffAt_inTrivialization_of_le _ hn hx') he hx, hrep]
 
 /-- For `n ≤ k` and `α ≤ 1`, the metric is `C^{n,α}` near `x` exactly when the `n`-th derivative
 within `range I` of the chart metric at `a` is `α`-Hölder on `K ∩ range I` for some neighbourhood
 `K` of the chart point of `x`, for any `a` whose preferred chart contains `x`. -/
-theorem isCkHolderAt_iff_exists_mem_nhds_of_mem_source (hn : (n : ℕ∞ω) ≤ k) (hα : α ≤ 1) {a : M}
-    (hx : x ∈ (extChartAt I a).source) :
-    g.IsCkHolderAt n α x ↔ ∃ K ∈ 𝓝 (extChartAt I a x), ∃ C : ℝ≥0,
+theorem isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_source (hn : (n : ℕ∞ω) ≤ k) (hα : α ≤ 1)
+    {a : M} (hx : x ∈ (extChartAt I a).source) :
+    g.IsLocallyCkHolderAt n α x ↔ ∃ K ∈ 𝓝 (extChartAt I a x), ∃ C : ℝ≥0,
       HolderOnWith C α (iteratedFDerivWithin ℝ n (g.chartMetric a) (range I)) (K ∩ range I) := by
   -- On the chart target, a neighbourhood of the chart point within `range I`, the two readings
   -- of the metric agree, hence so do their derivatives near the chart point.
@@ -243,7 +243,7 @@ theorem isCkHolderAt_iff_exists_mem_nhds_of_mem_source (hn : (n : ℕ∞ω) ≤ 
       g.atlasChartMetric_achart a hz
   obtain ⟨U, hU, hUeq⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1
     (heq.iteratedFDerivWithin (𝕜 := ℝ) (n := n))
-  rw [g.isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas hn hα (achart H a)
+  rw [g.isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas hn hα (achart H a)
     (by simpa only [extChartAt_source, achart_val] using hx)]
   constructor
   · rintro ⟨K, hK, C, hC⟩
@@ -260,8 +260,8 @@ theorem isLocallyCkHolder_iff_forall_mem_atlas (hn : (n : ℕ∞ω) ≤ k) (hα 
       ∃ K ∈ 𝓝 (e.val.extend I x), ∃ C : ℝ≥0,
         HolderOnWith C α (iteratedFDerivWithin ℝ n (g.atlasChartMetric e) (range I))
           (K ∩ range I) :=
-  ⟨fun h e _ hx ↦ (g.isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas hn hα e hx).1 (h _),
-    fun h x ↦ (g.isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas hn hα (achart H x)
+  ⟨fun h e _ hx ↦ (g.isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas hn hα e hx).1 (h _),
+    fun h x ↦ (g.isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas hn hα (achart H x)
       (mem_chart_source H x)).2 (h _ x (mem_chart_source H x))⟩
 
 /-- **One chart around each point suffices.** For `n ≤ k` and `α ≤ 1`, a metric is of class
@@ -273,19 +273,31 @@ theorem isLocallyCkHolder_of_forall_exists_mem_atlas (hn : (n : ℕ∞ω) ≤ k)
         (K ∩ range I)) :
     g.IsLocallyCkHolder n α := fun x ↦ by
   obtain ⟨e, hx, hK⟩ := h x
-  exact (g.isCkHolderAt_iff_exists_mem_nhds_of_mem_atlas hn hα e hx).2 hK
+  exact (g.isLocallyCkHolderAt_iff_exists_mem_nhds_of_mem_atlas hn hα e hx).2 hK
 
 /-! ### Metrics given by their coefficients on an open set -/
 
 /-- The metric `ofContDiffOn U b` is `C^{n,α}` near `x ∈ U` exactly when its field `b` of
 coefficients is `C^{n,α}` at `x`. -/
-theorem isCkHolderAt_ofContDiffOn_iff (U : TopologicalSpace.Opens E) (b : E → E →L[ℝ] E →L[ℝ] ℝ)
-    (hb : ContDiffOn ℝ k b U) (hsymm : ∀ x ∈ U, (b x).toBilinForm.IsSymm)
+theorem isLocallyCkHolderAt_ofContDiffOn_iff (U : TopologicalSpace.Opens E)
+    (b : E → E →L[ℝ] E →L[ℝ] ℝ) (hb : ContDiffOn ℝ k b U)
+    (hsymm : ∀ x ∈ U, (b x).toBilinForm.IsSymm)
     (hnd : ∀ x ∈ U, (b x).toBilinForm.Nondegenerate) (x : U) :
-    (ofContDiffOn U b hb hsymm hnd).IsCkHolderAt n α x ↔
+    (ofContDiffOn U b hb hsymm hnd).IsLocallyCkHolderAt n α x ↔
       ContMDiffHolderAt 𝓘(ℝ, E) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n α b x := by
   have hread : (ofContDiffOn U b hb hsymm hnd).inCoordinates x = b ∘ (Subtype.val : U → E) :=
     funext fun y ↦ inCoordinates_ofContDiffOn U b hb hsymm hnd x y
-  rw [isCkHolderAt_def, hread, contMDiffHolderAt_comp_subtypeVal_iff]
+  rw [isLocallyCkHolderAt_def, hread, contMDiffHolderAt_comp_subtypeVal_iff]
+
+/-- The metric `ofContDiffOn U b` is `C^{n,α}_loc` exactly when its field `b` of coefficients is
+`C^{n,α}` on `U`. -/
+theorem isLocallyCkHolder_ofContDiffOn_iff (U : TopologicalSpace.Opens E)
+    (b : E → E →L[ℝ] E →L[ℝ] ℝ) (hb : ContDiffOn ℝ k b U)
+    (hsymm : ∀ x ∈ U, (b x).toBilinForm.IsSymm)
+    (hnd : ∀ x ∈ U, (b x).toBilinForm.Nondegenerate) :
+    (ofContDiffOn U b hb hsymm hnd).IsLocallyCkHolder n α ↔
+      ContMDiffHolderOn 𝓘(ℝ, E) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n α b U := by
+  simp only [isLocallyCkHolder_iff, isLocallyCkHolderAt_ofContDiffOn_iff, contMDiffHolderOn_iff,
+    Subtype.forall, SetLike.mem_coe]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

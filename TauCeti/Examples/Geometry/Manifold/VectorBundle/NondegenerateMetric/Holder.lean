@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.BilinearForm.ContinuousProd
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.Normed.Operator.Bilinear
-import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularity
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.ChartRange
@@ -21,6 +20,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.PositiveOrder
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Hölder classes of metrics: checks
@@ -28,9 +28,10 @@ import TauCeti.LinearAlgebra.QuadraticForm.Signature
 * For `0 < α < 1` the metric `−dt² + (1 + t |t|^α) dx²` on the strip `(−1/2, 1/2) × ℝ` is Lorentzian
   (`isLorentzian_strip`) and of class `C^{1,α}_loc` (`isLocallyCkHolder_strip`), but not of class
   `C²` at any point with `t = 0` (`not_contMDiffAt_two_strip`). The derivative `(1 + α) |t|^α` of
-  the component is `α`-Hölder and not `β`-Hölder near `0` for any `β > α`, and the metric is not
-  `C^{1,β}` there for `α < β ≤ 1` (`not_isCkHolderAt_strip`). For `α = 1/2` it is of class
-  `C^{1,1/2}` and not `C^{1,1}` (`isLocallyCkHolder_strip_one_half`,
+  the component is `α`-Hölder with constant `1 + α` (`holderWith_deriv_oddPow`), so with constant
+  `3/2` for `α = 1/2` (`holderWith_deriv_oddPow_one_half`), and not `β`-Hölder near `0` for any `β >
+  α`, and the metric is not `C^{1,β}` there for `α < β ≤ 1` (`not_isLocallyCkHolderAt_strip`). For
+  `α = 1/2` it is of class `C^{1,1/2}` and not `C^{1,1}` (`isLocallyCkHolder_strip_one_half`,
   `not_isLocallyCkHolder_one_strip_one_half`).
 * Exponents `α > 1` are excluded: a metric on a normed space that is `C^{0,α}_loc` for some `α > 1`
   is constant (`chartMetric_eq_of_isLocallyCkHolder_of_one_lt`).
@@ -63,6 +64,20 @@ theorem hasDerivAt_oddPow (α : ℝ≥0) (t : ℝ) :
 theorem deriv_oddPow (α : ℝ≥0) : deriv (oddPow α) = fun t : ℝ ↦ (1 + α : ℝ) * |t| ^ (α : ℝ) :=
   funext fun t ↦ (hasDerivAt_oddPow α t).deriv
 
+/-- **Check.** For `α ≤ 1`, the derivative of `t |t|^α` is `α`-Hölder with constant `1 + α`. -/
+theorem holderWith_deriv_oddPow {α : ℝ≥0} (hα1 : α ≤ 1) :
+    HolderWith (1 + α) α (deriv (oddPow α)) := by
+  have h := (holderWith_norm_rpow (E := ℝ) hα1).smul ((1 + α : ℝ≥0) : ℝ)
+  rw [one_mul, NNReal.nnNorm_eq] at h
+  rw [deriv_oddPow]
+  simpa only [Pi.smul_def, smul_eq_mul, Real.norm_eq_abs, NNReal.coe_add, NNReal.coe_one] using h
+
+/-- **Check.** The derivative `(3/2) |t|^{1/2}` of `t |t|^{1/2}` is `1/2`-Hölder with constant
+`3/2`. -/
+theorem holderWith_deriv_oddPow_one_half : HolderWith (3 / 2) (1 / 2) (deriv (oddPow (1 / 2))) := by
+  have h := holderWith_deriv_oddPow (half_le_self (zero_le_one (α := ℝ≥0)))
+  rwa [show (1 + 1 / 2 : ℝ≥0) = 3 / 2 by norm_num] at h
+
 theorem contDiff_oddPow (α : ℝ≥0) : ContDiff ℝ 1 (oddPow α) := by
   rw [contDiff_one_iff_deriv, deriv_oddPow]
   exact ⟨fun t ↦ (hasDerivAt_oddPow α t).differentiableAt,
@@ -71,13 +86,11 @@ theorem contDiff_oddPow (α : ℝ≥0) : ContDiff ℝ 1 (oddPow α) := by
 /-- **Check.** For `α ≤ 1`, the function `t |t|^α` is `C^{1,α}`. -/
 theorem contMDiffHolder_oddPow {α : ℝ≥0} (hα1 : α ≤ 1) :
     ContMDiffHolder 𝓘(ℝ) 𝓘(ℝ) 1 α (oddPow α) := by
-  have hH : HolderWith (2 * ‖(1 + α : ℝ)‖₊) α (iteratedFDeriv ℝ 1 (oddPow α)) := by
-    rw [iteratedFDeriv_eq_equiv_comp, iteratedDeriv_one, deriv_oddPow]
-    refine (LinearIsometryEquiv.isometry _).comp_holderWith ?_
-    simpa only [pow_zero, mul_one, Pi.smul_def, smul_eq_mul] using
-      (holderWith_abs_rpow_mul_sign_pow hα1 0).smul (1 + α : ℝ)
+  have hH : HolderWith (1 + α) α (iteratedFDeriv ℝ 1 (oddPow α)) := by
+    rw [iteratedFDeriv_eq_equiv_comp, iteratedDeriv_one]
+    exact (LinearIsometryEquiv.isometry _).comp_holderWith (holderWith_deriv_oddPow hα1)
   refine contMDiffHolder_iff.2 fun t ↦ (contMDiffHolderAt_iff_exists_mem_nhds
-    (contDiff_oddPow α).contMDiff.contMDiffAt).2 ⟨univ, univ_mem, 2 * ‖(1 + α : ℝ)‖₊, ?_⟩
+    (contDiff_oddPow α).contMDiff.contMDiffAt).2 ⟨univ, univ_mem, 1 + α, ?_⟩
   rw [writtenInExtChartAt_model_space, modelWithCornersSelf_coe, range_id, univ_inter,
     iteratedFDerivWithin_univ]
   exact hH.holderOnWith univ
@@ -87,19 +100,13 @@ theorem not_contMDiffHolderAt_oddPow {α β : ℝ≥0} (hα0 : 0 < α) (hαβ : 
     ¬ ContMDiffHolderAt 𝓘(ℝ) 𝓘(ℝ) 1 β (oddPow α) 0 := by
   intro h
   obtain ⟨r, hr, C, hC⟩ := h.exists_holderOnWith_iteratedFDeriv_ball
-  rw [iteratedFDeriv_eq_equiv_comp, iteratedDeriv_one, deriv_oddPow] at hC
-  -- The Hölder bound against the origin reads `(1 + α) t^α ≤ C t^β`, false for small `t > 0`.
-  refine (not_le.2 (NNReal.coe_lt_coe.2 hαβ)) (le_of_forall_mem_Ioc_rpow_le_mul_rpow
-    (C := C) (half_pos hr) fun t ht ↦ ?_)
-  have hts : t ∈ Metric.ball (0 : ℝ) r := by
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos ht.1]
-    linarith [ht.2]
-  have h := hC.dist_le hts (Metric.mem_ball_self hr)
-  simp only [Function.comp_apply, LinearIsometryEquiv.dist_map, Real.dist_eq, sub_zero, abs_zero,
-    Real.zero_rpow (NNReal.coe_pos.2 hα0).ne', mul_zero, abs_of_pos ht.1] at h
-  have htα : 0 ≤ t ^ (α : ℝ) := Real.rpow_nonneg ht.1.le _
-  rw [abs_of_nonneg (by positivity)] at h
-  nlinarith [mul_nonneg α.coe_nonneg htα]
+  -- The first derivative, read as a function, satisfies the same bound.
+  have hd : HolderOnWith C β (deriv (oddPow α)) (Metric.ball 0 r) := by
+    rw [← iteratedDeriv_one, iteratedDeriv_eq_equiv_comp]
+    exact (LinearIsometryEquiv.isometry _).comp_holderOnWith hC
+  exact not_holderOnWith_of_eqOn_add_mul_norm_rpow (NNReal.coe_pos.2 hα0).ne'
+    (NNReal.coe_lt_coe.2 hαβ) (Metric.ball_mem_nhds 0 hr) 0 (1 + α) (by positivity)
+    (fun t _ ↦ by simp only [deriv_oddPow, Real.norm_eq_abs, zero_add]) C hd
 
 /-! ### The metric `−dt² + (1 + t |t|^α) dx²` -/
 
@@ -182,19 +189,19 @@ theorem isLorentzian_strip (α : ℝ≥0) : (strip α).IsLorentzian := by
 
 /-- **Check.** For `α ≤ 1`, the metric `−dt² + (1 + t |t|^α) dx²` is of class `C^{1,α}_loc`. -/
 theorem isLocallyCkHolder_strip {α : ℝ≥0} (hα1 : α ≤ 1) : (strip α).IsLocallyCkHolder 1 α := by
-  refine (isLocallyCkHolder_iff _).2 fun p ↦ (isCkHolderAt_ofContDiffOn_iff _ _ _ _ _ p).2 ?_
+  refine (isLocallyCkHolder_ofContDiffOn_iff _ _ _ _ _).2 (contMDiffHolderOn_iff.2 fun p _ ↦ ?_)
   rw [funext (stripForm_eq_add_smul α)]
-  have h := (contMDiffHolder_iff.1 (contMDiffHolder_oddPow hα1) (p : ℝ × ℝ).1).comp_contMDiffAt
-    (f := (Prod.fst : ℝ × ℝ → ℝ)) (x := (p : ℝ × ℝ)) hα1 contDiff_fst.contMDiff.contMDiffAt
+  have h := (contMDiffHolder_iff.1 (contMDiffHolder_oddPow hα1) p.1).comp_contMDiffAt
+    (f := (Prod.fst : ℝ × ℝ → ℝ)) (x := p) hα1 contDiff_fst.contMDiff.contMDiffAt
   exact (contMDiffHolder_iff.1 (contMDiffHolder_const _) _).add
     (h.continuousLinearMap_comp ((ContinuousLinearMap.id ℝ ℝ).smulRight dxSq))
 
 /-- **Check.** For `0 < α < β ≤ 1`, the metric `−dt² + (1 + t |t|^α) dx²` is not of class `C^{1,β}`
 near any point with `t = 0`. -/
-theorem not_isCkHolderAt_strip {α β : ℝ≥0} (hα0 : 0 < α) (hαβ : α < β) (hβ1 : β ≤ 1)
-    {p : stripDomain} (hp : (p : ℝ × ℝ).1 = 0) : ¬ (strip α).IsCkHolderAt 1 β p := by
+theorem not_isLocallyCkHolderAt_strip {α β : ℝ≥0} (hα0 : 0 < α) (hαβ : α < β) (hβ1 : β ≤ 1)
+    {p : stripDomain} (hp : (p : ℝ × ℝ).1 = 0) : ¬ (strip α).IsLocallyCkHolderAt 1 β p := by
   intro h
-  have hb := (isCkHolderAt_ofContDiffOn_iff _ _ _ _ _ p).1 h
+  have hb := (isLocallyCkHolderAt_ofContDiffOn_iff _ _ _ _ _ p).1 h
   -- Evaluate the form on `(∂ₓ, ∂ₓ)` along the line `t ↦ (t, x)`: this gives `1 + t |t|^α`.
   let L : ((ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ) →L[ℝ] ℝ :=
     (ContinuousLinearMap.apply ℝ ℝ ((0, 1) : ℝ × ℝ)).comp
@@ -219,7 +226,8 @@ theorem not_contMDiffAt_two_strip {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
       (fun q : stripDomain ↦ Bundle.TotalSpace.mk' ((ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ)
         (E := fun q : stripDomain ↦
           TangentSpace 𝓘(ℝ, ℝ × ℝ) q →L[ℝ] TangentSpace 𝓘(ℝ, ℝ × ℝ) q →L[ℝ] ℝ) q (strip α q)) p :=
-  fun h ↦ not_isCkHolderAt_strip hα0 hα1 le_rfl hp (isCkHolderAt_of_contMDiffAt _ le_rfl h)
+  fun h ↦ not_isLocallyCkHolderAt_strip hα0 hα1 le_rfl hp
+    (isLocallyCkHolderAt_of_contMDiffAt _ le_rfl h)
 
 /-- **Check.** The metric `−dt² + (1 + t |t|^{1/2}) dx²` is of class `C^{1,1/2}_loc`. -/
 theorem isLocallyCkHolder_strip_one_half : (strip (1 / 2)).IsLocallyCkHolder 1 (1 / 2) :=
@@ -227,8 +235,8 @@ theorem isLocallyCkHolder_strip_one_half : (strip (1 / 2)).IsLocallyCkHolder 1 (
 
 /-- **Check.** The metric `−dt² + (1 + t |t|^{1/2}) dx²` is not of class `C^{1,1}_loc`. -/
 theorem not_isLocallyCkHolder_one_strip_one_half : ¬ (strip (1 / 2)).IsLocallyCkHolder 1 1 :=
-  fun h ↦ not_isCkHolderAt_strip (p := ⟨0, by simp⟩) (half_pos one_pos) (half_lt_self one_pos)
-    le_rfl rfl (h.isCkHolderAt _)
+  fun h ↦ not_isLocallyCkHolderAt_strip (p := ⟨0, by simp⟩) (half_pos one_pos)
+    (half_lt_self one_pos) le_rfl rfl (h.isLocallyCkHolderAt _)
 
 /-! ### Exponents above one -/
 
@@ -236,13 +244,14 @@ theorem not_isLocallyCkHolder_one_strip_one_half : ¬ (strip (1 / 2)).IsLocallyC
 class `C^{0,α}_loc` has constant coefficients. -/
 theorem chartMetric_eq_of_isLocallyCkHolder_of_one_lt {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, E)) (M := E) k)
-    {α : ℝ≥0} (hα : 1 < α) (hg : g.IsLocallyCkHolder 0 α) (x y z : E) :
+    {α : ℝ≥0} (hg : g.IsLocallyCkHolder 0 α) (hα : 1 < α) (x y z : E) :
     g.chartMetric x y = g.chartMetric x z := by
   have hchart (w : E) : g.chartMetric w = g.chartMetric x :=
     funext fun p ↦ (g.chartMetric_model_space w p).trans (g.chartMetric_model_space x p).symm
   have hderiv (w : E) :
       HasFDerivAt (g.chartMetric x) (0 : E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ) w := by
-    obtain ⟨K, hK, C, hC⟩ := (g.isCkHolderAt_iff_exists_mem_nhds (by simp)).1 (hg.isCkHolderAt w)
+    obtain ⟨K, hK, C, hC⟩ :=
+      (g.isLocallyCkHolderAt_iff_exists_mem_nhds (by simp)).1 (hg.isLocallyCkHolderAt w)
     rw [hchart, holderOnWith_iteratedFDerivWithin_zero_iff] at hC
     exact HolderOnWith.hasFDerivAt_zero_of_one_lt (𝕜 := ℝ) hC hα (by simpa using hK)
   exact is_const_of_fderiv_eq_zero (𝕜 := ℝ) (fun w ↦ (hderiv w).differentiableAt)

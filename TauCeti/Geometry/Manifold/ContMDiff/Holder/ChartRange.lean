@@ -76,15 +76,19 @@ theorem contMDiffHolderAt_iff_exists_mem_nhds_of_mem_maximalAtlas {u : M → F} 
     (contMDiffAt_symm_of_mem_maximalAtlas he (e.map_source hx)).of_le (by simp)
   have hu' : ContMDiffAt I 𝓘(ℝ, F) k (u ∘ e.symm) (e x) :=
     ContMDiffAt.comp (e x) (by simpa only [e.left_inv hx] using hu) hinv
-  have hchart := contMDiffHolderAt_iff_of_mem_maximalAtlas (J := 𝓘(ℝ, F)) (f := u)
-    (e' := OpenPartialHomeomorph.refl F) hα he
-    (by simpa using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, F)) (n := (k + 1 : ℕ)) (0 : F))
-    hx (mem_univ _)
+  -- The chart test of `MaximalAtlas.lean`, with the identity chart of `F` in the target.
+  have hchart : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x ↔
+      ContinuousAt u x ∧ ContMDiffHolderAt I 𝓘(ℝ, F) k α (u ∘ e.symm) (e x) := by
+    simpa only [OpenPartialHomeomorph.refl_apply, Function.id_comp] using
+      contMDiffHolderAt_iff_of_mem_maximalAtlas (J := 𝓘(ℝ, F)) (f := u)
+        (e' := OpenPartialHomeomorph.refl F) hα he
+        (by simpa using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, F)) (n := (k + 1 : ℕ)) (0 : F))
+        hx (mem_univ _)
+  have hpt : extChartAt I (e x) (e x) = e.extend I x := by
+    rw [extChartAt_self_apply, OpenPartialHomeomorph.extend_coe, Function.comp_apply]
   have hrep : writtenInExtChartAt I 𝓘(ℝ, F) (e x) (u ∘ e.symm) = u ∘ (e.extend I).symm := by
     simp only [mfld_simps, Function.comp_assoc]
-  simp only [mfld_simps] at hchart
-  rw [hchart, and_iff_right hu.continuousAt, contMDiffHolderAt_iff_exists_mem_nhds hu', hrep,
-    extChartAt_self_apply, OpenPartialHomeomorph.extend_coe, Function.comp_apply]
+  rw [hchart, and_iff_right hu.continuousAt, contMDiffHolderAt_iff_exists_mem_nhds hu', hrep, hpt]
 
 end NormedSpace
 

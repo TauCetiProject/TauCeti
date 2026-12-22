@@ -50,8 +50,10 @@ theorem chartMetric_model_space (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ
   rw [chartMetric_apply _ (by simp), ← Trivialization.symmL_apply (R := ℝ) _ (by simp),
     trivializationAt_model_space_symmL, ← Trivialization.symmL_apply (R := ℝ) _ (by simp),
     trivializationAt_model_space_symmL]
-  -- The chart of the normed space is the identity, read in `E` and in `TangentSpace 𝓘(ℝ, E) z`.
-  rfl
+  have hz : (extChartAt 𝓘(ℝ, E) x₀).symm z = z := by
+    rw [extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe, id]
+  -- Every tangent space `TangentSpace 𝓘(ℝ, E) y` is `E`, so the values of `g` have one type.
+  exact congrArg (fun y ↦ (show E →L[ℝ] E →L[ℝ] ℝ from g y) u w) hz
 
 /-- The nondegenerate metric of class `C^k` on a normed space `E` whose value at `x` is `b x`, for
 a `C^k` field `b` of symmetric nondegenerate continuous bilinear forms on `E`. -/
