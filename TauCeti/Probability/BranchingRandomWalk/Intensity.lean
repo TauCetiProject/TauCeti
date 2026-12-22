@@ -12,7 +12,6 @@ public import TauCeti.Probability.RandomMeasure.Intensity
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Moments.Basic
 
 /-!
 # The offspring intensity of a branching random walk and its exponential tilt
