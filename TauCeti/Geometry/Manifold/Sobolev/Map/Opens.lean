@@ -29,9 +29,9 @@ Open subsets of manifolds carry the inherited charts. For the class `W^{1,p}_loc
   map into `N` (`TauCeti.isSobolevMap_subtypeVal_comp_iff`, `TauCeti.isSobolevMap_mk_iff`), and the
   weak differentials correspond (`TauCeti.hasWeakMFDerivMap_subtypeVal_comp_iff`).
 * **Locality.** On boundaryless `C¹` manifolds, `f` is a member when every point has an open
-  neighbourhood on which its restriction is one (`TauCeti.IsSobolevMap.of_locally`); continuity
-  need not be assumed. For a continuous map, being a weak differential is local in the same sense
-  (`TauCeti.HasWeakMFDerivMap.of_locally`).
+  neighbourhood on which its restriction is one (`TauCeti.isSobolevMap_of_forall_exists_opens`);
+  continuity need not be assumed. For a continuous map, being a weak differential is local in the
+  same sense (`TauCeti.hasWeakMFDerivMap_of_forall_exists_opens`).
 * **Gluing.** Weak differentials of the restrictions of a continuous map to the members of an
   arbitrary open cover glue to a weak differential of the map
   (`TauCeti.exists_hasWeakMFDerivMap_of_iSup_eq_top`), which restricts to each of them almost
@@ -166,7 +166,7 @@ variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaa
 
 /-- **Locality.** Between boundaryless `C¹` manifolds, a map is in `W^{1,p}_loc(M, N)` when every
 point of `M` has an open neighbourhood `U` on which its restriction is in `W^{1,p}_loc(U, N)`. -/
-theorem IsSobolevMap.of_locally
+theorem isSobolevMap_of_forall_exists_opens
     (h : ∀ x : M, ∃ U : Opens M, x ∈ U ∧ IsSobolevMap I J p (f ∘ ((↑) : U → M))) :
     IsSobolevMap I J p f := by
   have hf : Continuous f := continuous_iff_continuousAt.2 fun x ↦ by
@@ -189,14 +189,15 @@ theorem IsSobolevMap.of_locally
 is in `W^{1,p}_loc(M, N)` exactly when each restriction is in `W^{1,p}_loc(U i, N)`. -/
 theorem isSobolevMap_iff_of_iSup_eq_top {ι : Sort*} {U : ι → Opens M} (hU : iSup U = ⊤) :
     IsSobolevMap I J p f ↔ ∀ i, IsSobolevMap I J p (f ∘ ((↑) : U i → M)) := by
-  refine ⟨fun hf i ↦ hf.comp_subtypeVal (U i), fun h ↦ .of_locally fun x ↦ ?_⟩
+  refine ⟨fun hf i ↦ hf.comp_subtypeVal (U i),
+    fun h ↦ isSobolevMap_of_forall_exists_opens fun x ↦ ?_⟩
   obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hU.ge (Opens.mem_top x))
   exact ⟨U i, hi, h i⟩
 
 /-- **Locality of the weak differential.** Between boundaryless `C¹` manifolds, `Df` is a weak
 differential of the continuous map `f` when every point of `M` has an open neighbourhood `U` on
 which the restriction of `Df` is a weak differential of the restriction of `f`. -/
-theorem HasWeakMFDerivMap.of_locally (hf : Continuous f)
+theorem hasWeakMFDerivMap_of_forall_exists_opens (hf : Continuous f)
     (h : ∀ x : M, ∃ U : Opens M, x ∈ U ∧ HasWeakMFDerivMap I J (f ∘ ((↑) : U → M))
       fun x : U ↦ (Df x).comp (mfderiv I I ((↑) : U → M) x)) :
     HasWeakMFDerivMap I J f Df := by
@@ -232,7 +233,8 @@ theorem hasWeakMFDerivMap_iff_of_iSup_eq_top (hf : Continuous f) {ι : Sort*} {U
     (hU : iSup U = ⊤) :
     HasWeakMFDerivMap I J f Df ↔ ∀ i, HasWeakMFDerivMap I J (f ∘ ((↑) : U i → M))
       fun x : U i ↦ (Df x).comp (mfderiv I I ((↑) : U i → M) x) := by
-  refine ⟨fun h i ↦ h.comp_subtypeVal (U i), fun h ↦ .of_locally hf fun x ↦ ?_⟩
+  refine ⟨fun h i ↦ h.comp_subtypeVal (U i),
+    fun h ↦ hasWeakMFDerivMap_of_forall_exists_opens hf fun x ↦ ?_⟩
   obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hU.ge (Opens.mem_top x))
   exact ⟨U i, hi, h i⟩
 
