@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.Ring.Projective.Line
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Proper
 import Mathlib.Algebra.MvPolynomial.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The powers of the projective line are proper
@@ -58,11 +59,17 @@ theorem map_subtype_surjective {K : Type u} [Field K] (O : ValuationSubring K) :
     · obtain ⟨c, hc⟩ := (O.valuation_le_iff _ _).mp h
       refine ⟨Quotient.mk _ (0, c), ?_⟩
       rw [projLine_map_mk]
-      exact Quotient.sound (by simp [projLineSetoid_r, hc])
+      refine Quotient.sound ((projLineSetoid_r _ _).2 ?_)
+      simp only [CommRingCat.hom_ofHom, ValuationSubring.subtype_apply]
+      push_cast
+      linear_combination -hc
     · obtain ⟨c, hc⟩ := (O.valuation_le_iff _ _).mp h
       refine ⟨Quotient.mk _ (c - 1, 1), ?_⟩
       rw [projLine_map_mk]
-      exact Quotient.sound (by simp [projLineSetoid_r, hc])
+      refine Quotient.sound ((projLineSetoid_r _ _).2 ?_)
+      simp only [CommRingCat.hom_ofHom, ValuationSubring.subtype_apply]
+      push_cast
+      linear_combination hc
 
 end projLine
 
