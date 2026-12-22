@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.GroupTheory.GroupAction.Closure
 
 /-!
 # Invariant bilinear forms on a representation
@@ -186,20 +187,10 @@ theorem apply_apply_eq_of_closure_eq_top
     (hs : Subgroup.closure s = ⊤) (Q : V → V → α)
     (hQ : ∀ g ∈ s, ∀ v w, Q (ρ g v) (ρ g w) = Q v w) :
     ∀ g v w, Q (ρ g v) (ρ g w) = Q v w := by
-  let H : Subgroup G := {
-    carrier := {g | ∀ v w, Q (ρ g v) (ρ g w) = Q v w}
-    one_mem' := by simp
-    mul_mem' := by
-      intro g h hg hh v w
-      simpa using (hg (ρ h v) (ρ h w)).trans (hh v w)
-    inv_mem' := by
-      intro g hg v w
-      simpa using (hg (ρ (g⁻¹) v) (ρ (g⁻¹) w)).symm
-  }
-  have hclosure : Subgroup.closure s ≤ H :=
-    (Subgroup.closure_le H).2 fun g hg ↦ hQ g hg
+  let : MulAction G (V × V) := MulAction.compHom _ ρ
   intro g v w
-  exact hclosure (hs.ge (Subgroup.mem_top g)) v w
+  exact TauCeti.apply_eq_of_mem_closure (f := fun p : V × V ↦ Q p.1 p.2)
+    (fun g hg p ↦ hQ g hg p.1 p.2) (hs ▸ Subgroup.mem_top g) (v, w)
 
 end Representation
 
