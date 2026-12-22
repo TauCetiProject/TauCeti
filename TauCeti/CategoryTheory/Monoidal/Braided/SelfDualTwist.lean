@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
 import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
-import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
+import TauCeti.CategoryTheory.Monoidal.Rigid.EpiMono
 
 /-!
 # Objects with self-dual twist
@@ -77,12 +77,11 @@ theorem hasSelfDualTwist_iff_evaluation {X : C} (X' : C) [ExactPairing X X'] :
   have he : e.hom ▷ X ≫ ε_ X Xᘁ = ε_ X X' := rightDualIso_hom_whiskerRight_evaluation _ _
   have h₁ : twist.hom.app X' ▷ X ≫ ε_ X X' =
       e.hom ▷ X ≫ twist.hom.app (Xᘁ : C) ▷ X ≫ ε_ X Xᘁ := by
-    rw [← he, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc]
-    exact congrArg (fun f => f ▷ X ≫ ε_ X Xᘁ) (twist.hom.naturality e.hom).symm
+    rw [← he, ← comp_whiskerRight_assoc, ← comp_whiskerRight_assoc, twist_hom_app_comp]
   have h₂ : X' ◁ twist.hom.app X ≫ ε_ X X' =
       e.hom ▷ X ≫ (Xᘁ : C) ◁ twist.hom.app X ≫ ε_ X Xᘁ := by
     rw [← he]
-    exact whisker_exchange_assoc _ _ _
+    simpa only [Functor.id_obj] using whisker_exchange_assoc _ _ _
   have hm := rightAdjointMate_comp_evaluation (twist.hom.app X)
   rw [h₁, h₂, cancel_epi, hasSelfDualTwist_iff]
   exact ⟨fun h => h ▸ hm, fun h => rightHom_ext (X := X) (Y := (Xᘁ : C)) (h.trans hm.symm)⟩
@@ -91,7 +90,7 @@ theorem hasSelfDualTwist_iff_evaluation {X : C} (X' : C) [ExactPairing X X'] :
 @[simp]
 theorem hasSelfDualTwist_tensorUnit : hasSelfDualTwist C (𝟙_ C) := by
   rw [hasSelfDualTwist_iff_evaluation (𝟙_ C), twist_hom_app_unit]
-  exact congrArg (· ≫ ε_ (𝟙_ C) (𝟙_ C)) ((id_whiskerRight _ _).trans (whiskerLeft_id _ _).symm)
+  simp only [Functor.id_obj, id_whiskerRight, whiskerLeft_id]
 
 /-- If the twists of `X` and `Y` are self-dual, so is the twist of `X ⊗ Y`. -/
 theorem hasSelfDualTwist_tensorObj {X Y : C} (hX : hasSelfDualTwist C X)
@@ -103,7 +102,7 @@ theorem hasSelfDualTwist_tensorObj {X Y : C} (hX : hasSelfDualTwist C X)
           ε_ (X ⊗ Y) (Yᘁ ⊗ Xᘁ) := by
     rw [hasSelfDualTwist_iff.mp hX, hasSelfDualTwist_iff.mp hY, rightAdjointMate_eq_rightMate,
       rightAdjointMate_eq_rightMate, ← rightMate_tensorHom]
-    exact rightMate_comp_evaluation _ _ _
+    simpa only [Functor.id_obj] using rightMate_comp_evaluation _ _ _
   have hβ : (twist.hom.app X ⊗ₘ twist.hom.app Y) ≫ (β_ X Y).hom ≫ (β_ Y X).hom =
       ((β_ X Y).hom ≫ (β_ Y X).hom) ≫ (twist.hom.app X ⊗ₘ twist.hom.app Y) := by
     simp
@@ -117,7 +116,7 @@ theorem hasSelfDualTwist_tensorObj {X Y : C} (hX : hasSelfDualTwist C X)
         (twist.hom.app (Yᘁ : C) ⊗ₘ twist.hom.app (Xᘁ : C)) ▷ (X ⊗ Y) ≫
           ε_ (X ⊗ Y) (Yᘁ ⊗ Xᘁ) := by
       rw [← whiskerLeft_braiding_comp_braiding_comp_tensor_evaluation]
-      exact (whisker_exchange_assoc _ _ _).symm
+      simpa only [Functor.id_obj] using (whisker_exchange_assoc _ _ _).symm
     _ = _ := by
       rw [hθ, ← whiskerLeft_comp_assoc]
 
@@ -129,11 +128,11 @@ theorem hasSelfDualTwist_rightDual_iff {X : C} :
   rw [hasSelfDualTwist_iff_evaluation (X := (Xᘁ : C)) X, hasSelfDualTwist_iff_evaluation (Xᘁ : C),
     exactPairing_swap_evaluation]
   have h₁ : twist.hom.app X ▷ (Xᘁ : C) ≫ (β_ X (Xᘁ : C)).hom ≫ ε_ X Xᘁ =
-      (β_ X (Xᘁ : C)).hom ≫ (Xᘁ : C) ◁ twist.hom.app X ≫ ε_ X Xᘁ :=
-    braiding_naturality_left_assoc _ _ _
+      (β_ X (Xᘁ : C)).hom ≫ (Xᘁ : C) ◁ twist.hom.app X ≫ ε_ X Xᘁ := by
+    simpa only [Functor.id_obj] using braiding_naturality_left_assoc _ _ _
   have h₂ : X ◁ twist.hom.app (Xᘁ : C) ≫ (β_ X (Xᘁ : C)).hom ≫ ε_ X Xᘁ =
-      (β_ X (Xᘁ : C)).hom ≫ twist.hom.app (Xᘁ : C) ▷ X ≫ ε_ X Xᘁ :=
-    braiding_naturality_right_assoc _ _ _
+      (β_ X (Xᘁ : C)).hom ≫ twist.hom.app (Xᘁ : C) ▷ X ≫ ε_ X Xᘁ := by
+    simpa only [Functor.id_obj] using braiding_naturality_right_assoc _ _ _
   exact ⟨fun h => ((cancel_epi _).mp (h₁.symm.trans (h.trans h₂))).symm,
     fun h => h₁.trans ((congrArg _ h.symm).trans h₂.symm)⟩
 
@@ -148,24 +147,23 @@ theorem hasSelfDualTwist_of_forall_comp {X : C}
   refine (tensorLeftHomEquiv G X (Xᘁ : C) (𝟙_ C)).symm.injective ?_
   rw [tensorLeftHomEquiv_symm_naturality, tensorLeftHomEquiv_symm_naturality,
     Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-  have hθ : twist.hom.app (Xᘁ : C) ≫ aᘁ = aᘁ ≫ twist.hom.app (Gᘁ : C) :=
-    (twist.hom.naturality (aᘁ)).symm
-  have ha : twist.hom.app G ≫ a = a ≫ twist.hom.app X := (twist.hom.naturality a).symm
   calc
-    _ = twist.hom.app (Xᘁ : C) ▷ G ≫ (Xᘁ : C) ◁ a ≫ ε_ X Xᘁ := whisker_exchange_assoc _ _ _
+    _ = twist.hom.app (Xᘁ : C) ▷ G ≫ (Xᘁ : C) ◁ a ≫ ε_ X Xᘁ := by
+      simpa only [Functor.id_obj] using whisker_exchange_assoc _ _ _
     _ = (twist.hom.app (Xᘁ : C) ≫ aᘁ) ▷ G ≫ ε_ G Gᘁ := by
       rw [← rightAdjointMate_comp_evaluation]
-      exact (comp_whiskerRight_assoc _ _ _ _).symm
+      simp only [Functor.id_obj, comp_whiskerRight, Category.assoc]
     _ = aᘁ ▷ G ≫ (Gᘁ : C) ◁ twist.hom.app G ≫ ε_ G Gᘁ := by
-      rw [hθ, comp_whiskerRight, Category.assoc]
-      exact congrArg _ ((hasSelfDualTwist_iff_evaluation (Gᘁ : C)).mp hG)
-    _ = (Xᘁ : C) ◁ twist.hom.app G ≫ aᘁ ▷ G ≫ ε_ G Gᘁ := (whisker_exchange_assoc _ _ _).symm
+      rw [twist_hom_app_comp, comp_whiskerRight, Category.assoc,
+        (hasSelfDualTwist_iff_evaluation (Gᘁ : C)).mp hG]
+    _ = (Xᘁ : C) ◁ twist.hom.app G ≫ aᘁ ▷ G ≫ ε_ G Gᘁ := by
+      simpa only [Functor.id_obj] using (whisker_exchange_assoc _ _ _).symm
     _ = (Xᘁ : C) ◁ (twist.hom.app G ≫ a) ≫ ε_ X Xᘁ := by
       rw [rightAdjointMate_comp_evaluation]
-      exact (whiskerLeft_comp_assoc _ _ _ _).symm
+      simp only [Functor.id_obj, whiskerLeft_comp, Category.assoc]
     _ = _ := by
-      rw [ha]
-      exact whiskerLeft_comp_assoc _ _ _ _
+      rw [twist_hom_app_comp]
+      simp only [Functor.id_obj, whiskerLeft_comp, Category.assoc]
 
 /-- A quotient of an object with self-dual twist has self-dual twist. -/
 theorem hasSelfDualTwist_of_epi {X Y : C} (p : X ⟶ Y) [Epi p] (hX : hasSelfDualTwist C X) :
@@ -175,11 +173,9 @@ theorem hasSelfDualTwist_of_epi {X Y : C} (p : X ⟶ Y) [Epi p] (hX : hasSelfDua
 /-- A subobject of an object with self-dual twist has self-dual twist. -/
 theorem hasSelfDualTwist_of_mono {X Y : C} (i : X ⟶ Y) [Mono i] (hY : hasSelfDualTwist C Y) :
     hasSelfDualTwist C X := by
-  -- Right duality is an equivalence onto the opposite category, so `iᘁ` is an epimorphism.
-  have : Epi (iᘁ) := by
-    let : RigidCategory C := rigidCategoryOfRightRigidCategory
-    let F := rightDualFunctor C ⋙ (MonoidalOpposite.unmopEquiv Cᵒᵖ).functor
-    exact unop_epi_of_mono (F.map i)
+  -- A braided right rigid category is rigid, so the mate of a monomorphism is an epimorphism.
+  let : RigidCategory C := rigidCategoryOfRightRigidCategory
+  have : Epi (iᘁ) := epi_rightAdjointMate i
   exact hasSelfDualTwist_rightDual_iff.mp
     (hasSelfDualTwist_of_epi (iᘁ) (hasSelfDualTwist_rightDual_iff.mpr hY))
 
@@ -203,7 +199,7 @@ section Rigid
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C] [RigidCategory C]
   [BalancedCategory C]
 
-/-- A category is ribbon if and only if every object has self-dual twist. -/
+/-- A balanced rigid category is ribbon if and only if every object has self-dual twist. -/
 theorem ribbonCategory_iff_forall_hasSelfDualTwist :
     RibbonCategory C ↔ ∀ X : C, hasSelfDualTwist C X :=
   ⟨fun h => h.twist_rightDual, fun h => ⟨h⟩⟩
