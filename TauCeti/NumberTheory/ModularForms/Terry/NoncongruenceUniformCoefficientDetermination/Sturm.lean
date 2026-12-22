@@ -43,7 +43,7 @@ theorem levelOne_qExpansion_coeff_eq_zero_of_isBigO_exp {k : ℤ}
     (hdecay : (G : ℍ → ℂ) =O[atImInfty]
       fun τ ↦ Real.exp (-2 * Real.pi * R * τ.im))
     (n : ℕ) (hn : (n : ℝ) < R) : (qExpansion 1 G).coeff n = 0 := by
-  obtain ⟨C, hCpos, hC⟩ := hdecay.exists_pos
+  obtain ⟨C, _hCpos, hC⟩ := hdecay.exists_pos
   rw [isBigOWith_iff, atImInfty, eventually_comap, eventually_atTop] at hC
   obtain ⟨A, hA⟩ := hC
   have hbound (t : ℝ) (ht : max A 1 ≤ t) :
@@ -53,7 +53,7 @@ theorem levelOne_qExpansion_coeff_eq_zero_of_isBigO_exp {k : ℤ}
       (by simpa [MonoidHom.range_eq_map] using one_mem_strictPeriods_SL) n ht0]
     simp only [one_div, inv_one, one_mul, ofReal_one]
     refine (intervalIntegral.norm_integral_le_of_norm_le_const
-      (C := C * Real.exp (-2 * Real.pi * (R - n) * t)) fun u hu ↦ ?_).trans ?_
+      (C := C * Real.exp (-2 * Real.pi * (R - n) * t)) fun u _ ↦ ?_).trans ?_
     · rw [norm_mul]
       grw [hA t (le_max_left A 1 |>.trans ht)
           ⟨u + t * Complex.I, by simpa using ht0⟩ (by simp)]
@@ -73,7 +73,7 @@ theorem levelOne_qExpansion_coeff_eq_zero_of_isBigO_exp {k : ℤ}
               Real.exp (-2 * Real.pi * R * t)) := by rw [Real.exp_neg]
         _ = C * Real.exp (-(n * (-2 * Real.pi * t)) +
               (-2 * Real.pi * R * t)) := by rw [Real.exp_add]
-        _ = C * Real.exp (-2 * Real.pi * (R - n) * t) := by congr 2 <;> ring
+        _ = C * Real.exp (-2 * Real.pi * (R - n) * t) := by congr 2; ring
     · norm_num
   have hlim : Tendsto (fun t : ℝ ↦ C * Real.exp (-2 * Real.pi * (R - n) * t))
       atTop (𝓝 0) := by

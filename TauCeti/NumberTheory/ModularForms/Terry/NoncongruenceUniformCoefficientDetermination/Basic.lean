@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.SturmBound
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.Analysis.Complex.TaylorSeries
@@ -190,10 +190,10 @@ instance : CoeFun (HolomorphicWeakVectorForm D k) fun _ ↦ ℍ → Fin d → �
       funext τ; simp]
     exact SlashAction.zero_slash k γ
   coeff := 0
-  coeff_eq_zero_of_lt i n h := rfl
+  coeff_eq_zero_of_lt _ _ _ := rfl
   hasSum_expansion i τ := by
     simpa only [Pi.zero_apply, zero_mul, map_zero] using hasSum_zero
-  normal_convergence i y₀ hy₀ := by
+  normal_convergence _ _ _ := by
     simpa only [Pi.zero_apply, norm_zero, zero_mul] using
       (summable_zero : Summable fun _ : ℤ ↦ (0 : ℝ))
 @[simp]
@@ -454,7 +454,7 @@ the uniform first-coefficient theorem. -/
 theorem exists_coeff_ne_zero_of_toFun_ne_zero (F : HolomorphicWeakVectorForm D k)
     (hF : F.toFun ≠ 0) : ∃ i n, F.coeff i n ≠ 0 := by
   by_contra h
-  push_neg at h
+  push Not at h
   exact hF (F.toFun_eq_zero_of_coeff_eq_zero h)
 /-- The actual span of values of a vector-valued weak form. -/
 @[expose] def valueSpan (F : HolomorphicWeakVectorForm D k) : Submodule ℂ (Fin d → ℂ) :=
@@ -480,7 +480,7 @@ theorem act_mem_valueSpan (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ))
   | mem v hv =>
       rcases hv with ⟨τ, rfl⟩
       exact F.act_value_mem_valueSpan γ τ
-  | zero => simpa using F.valueSpan.zero_mem
+  | zero => simp
   | add x y hx hy hx' hy' =>
       simpa using F.valueSpan.add_mem hx' hy'
   | smul c x hx hx' =>
@@ -617,7 +617,7 @@ theorem restrictedMatrix_mulVec_scalarCoordinate (F : HolomorphicWeakVectorForm 
   change (fun i ↦ (F.valueBasis.repr (F.restrictedAct γ (F.value τ))) i) = _
   rw [F.restrictedAct_value γ τ]
   ext i
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, valueBasis]
+  simp only [map_smul, _root_.smul_apply, smul_eq_mul, valueBasis]
 /-- Componentwise slash covariance of the independent scalar coordinates. -/
 theorem scalarCoordinate_slash (F : HolomorphicWeakVectorForm D k) (γ : SL(2, ℤ))
     (i : Fin F.effectiveRank) :
@@ -675,7 +675,7 @@ theorem scalarCoordinate_linearIndependent (F : HolomorphicWeakVectorForm D k) :
     classical
     rw [Finset.sum_eq_single j]
     · simp
-    · intro b hb hbj
+    · intro b _ hbj
       simp [Ne.symm hbj]
     · simp
   rwa [hsum] at hj'
@@ -770,7 +770,7 @@ theorem finrank_le_card_windowIndex_of_effectiveBound
     (hbound : ∀ H : HolomorphicWeakVectorForm D k,
       H.toFun ≠ 0 → H.HasEffectiveBoundedCoefficient) :
     Module.finrank ℂ (HolomorphicWeakVectorForm D k) ≤ Fintype.card (D.WindowIndex k) := by
-  letI := finiteDimensional_of_effectiveBound hbound
+  have := finiteDimensional_of_effectiveBound hbound
   rw [← Module.finrank_pi ℂ]
   exact windowLinearMap.finrank_le_finrank_of_injective
     (windowLinearMap_injective_of_effectiveBound hbound)

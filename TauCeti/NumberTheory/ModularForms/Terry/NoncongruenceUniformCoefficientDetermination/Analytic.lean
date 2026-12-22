@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.NoncongruenceUniformCoefficientDetermination
+public import TauCeti.NumberTheory.ModularForms.Terry.NoncongruenceUniformCoefficientDetermination.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.Complex.Liouville
 
@@ -498,7 +498,8 @@ private theorem exists_serreDerivativeChain_expansion (k : ℤ) :
         ← normalizedDerivativeIterate_succ]
       funext τ
       simp only [Pi.add_apply, Pi.mul_apply, Finset.sum_apply]
-      simp [B, b, Finset.mul_sum, Finset.sum_add_distrib]
+      simp only [Finset.sum_add_distrib, Finset.mul_sum, Int.cast_add, Int.cast_mul,
+        Int.cast_ofNat, Int.cast_natCast, Pi.add_apply, Finset.sum_apply, B, b]
       simp_rw [add_mul]
       simp_rw [Finset.sum_mul]
       simp only [Finset.sum_add_distrib]
@@ -514,7 +515,7 @@ private theorem exists_serreDerivativeChain_expansion (k : ℤ) :
       simp only [Fin.val_castSucc, Fin.val_succ]
       simp only [Pi.sub_apply, Pi.mul_apply, sub_mul, add_mul,
         Finset.sum_sub_distrib, Finset.sum_add_distrib]
-      ring
+      ring_nf
 
 /-- Every stage of the changing-weight Serre chain preserves the same exponential cusp rate. -/
 theorem serreDerivativeChain_isBigO_exp_same {f : ℍ → ℂ} (hf : MDiff f) {C : ℝ}
@@ -644,9 +645,9 @@ private theorem rawWronskian_mul {s : ℕ} (a : ℂ → ℂ) (f : Fin s → ℂ 
     · rw [show a * f i = f i * a by ext w; exact mul_comm _ _]
       rw [iteratedDeriv_mul (hf i).contDiffAt ha.contDiffAt]
       apply Finset.sum_congr rfl
-      intro n hn
+      intro n _
       ring
-    · intro n hns hnsmall
+    · intro n _ hnsmall
       have hjn : j < n := by
         simp only [Finset.mem_range] at hnsmall
         omega
