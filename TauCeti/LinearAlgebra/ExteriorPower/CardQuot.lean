@@ -13,11 +13,13 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.RingTheory.Flat.RankOne
 import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.Ideal.Quotient.LinearEquiv
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.PruferDomain.Dedekind
 import TauCeti.RingTheory.PruferDomain.Projective
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # The index of a top exterior power

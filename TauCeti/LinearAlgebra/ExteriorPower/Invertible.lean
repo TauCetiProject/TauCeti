@@ -27,7 +27,8 @@ of invertible modules along finite projective algebras.
 ## Main results
 
 * `exteriorPower.rankAtStalk_eq_choose`: the rank of `⋀[R]^n M` at a prime.
-* `exteriorPower.finrank_eq_choose`: the rank of `⋀[R]^n M` over a domain, for every module `M`.
+* `exteriorPower.finrank_eq_choose`: over a domain, `Module.finrank` of `⋀[R]^n M`, for every
+  module `M`.
 * `exteriorPower.subsingleton_of_rankAtStalk_lt`: the exterior powers of a finite projective
   module above its rank at every prime vanish; `exteriorPower.subsingleton_of_finrank_lt` is the
   case of a domain.
@@ -61,8 +62,9 @@ theorem rankAtStalk_eq_choose [Module.Finite R M] [Module.Flat R M] (n : ℕ)
     (baseChangeEquiv R M A n).finrank_eq, finrank_eq]
 
 variable (M) in
-/-- Over a domain, the rank of the `n`th exterior power of a module `M` is the binomial coefficient
-`(rank M).choose n`. For a finite free module over any nontrivial ring this is
+/-- Over a domain, `Module.finrank` of the `n`th exterior power of a module `M` is
+`(finrank R M).choose n`. Here `finrank` is `0` when the rank is infinite. For a finite free module
+over any nontrivial ring this is
 `exteriorPower.finrank_eq`. -/
 @[simp]
 theorem finrank_eq_choose [IsDomain R] (n : ℕ) :
