@@ -41,6 +41,9 @@ are the diagonal images of the roots of unity congruent to one. At modulus one t
 where a character on the integral norm-one ideles must be trivial to extend to an automorphic
 character. This is the compatibility condition in `New.AutChar.exists_hasWeight_of_prod_eq_one`
 in `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`).
+A unit of `E` whose principal idele has norm one and is integral at every finite place is the image
+of a root of unity of the integers
+(`TauCeti.GlobalNumberFields.exists_isOfFinOrder_of_ideleNormMap_unitEmbedding_eq_one`).
 
 The kernel of the idele norm to the maximal real subfield consists of the ideles satisfying
 `x * conj(x) = 1`. These are the adelic points of the norm-one torus. An infinite or finite idele
@@ -142,6 +145,17 @@ theorem ideleCongruenceSubgroup_inf_principalSubgroup_inf_normOneIdeles (𝔪 : 
     exact ⟨⟨unitEmbedding_mem_ideleCongruenceSubgroup_iff.mpr (Subgroup.mem_map.mpr ⟨u, hu, rfl⟩),
       MonoidHom.mem_range.mpr ⟨_, rfl⟩⟩,
       u.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mpr htor⟩
+
+/-- A unit `u` of a CM field whose principal idele has norm one to the maximal real subfield and
+whose principal finite idele is integral is the image of a root of unity `u'` of the integers. -/
+theorem exists_isOfFinOrder_of_ideleNormMap_unitEmbedding_eq_one {u : Eˣ}
+    (hU : ideleNormMap (maximalRealSubfield E) E (IdeleGroup.unitEmbedding (𝓞 E) E u) = 1)
+    (hu : FiniteAdeleRing.unitEmbedding (𝓞 E) E u ∈ integralUnits (𝓞 E) E) :
+    ∃ u' : (𝓞 E)ˣ, Units.map (algebraMap (𝓞 E) E) u' = u ∧ IsOfFinOrder ((u' : 𝓞 E) : E) := by
+  obtain ⟨u', rfl⟩ := MonoidHom.mem_range.mp ((comap_unitEmbedding_integralUnits (𝓞 E) E).le hu)
+  have htor := u'.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp hU
+  exact ⟨u', rfl, (algebraMap (𝓞 E) E).toMonoidHom.isOfFinOrder
+    ((Units.coeHom _).isOfFinOrder ((CommGroup.mem_torsion _).mp htor))⟩
 
 end IntegralPrincipal
 

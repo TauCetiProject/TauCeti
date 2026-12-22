@@ -56,11 +56,15 @@ products of the frame with its image under `γ`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
   block is invertible, and `middleGram N` is invertible for a unit `N`.
+* `TauCeti.det_middleGram`: the determinant of `middleGram N` is `-N`.
 * `TauCeti.splitGram_middleGram_one_mul_self`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is an involution.
 * `TauCeti.splitGram_middleGram_one_mem_unitary`: the split form with middle Gram matrix
   `diag(1_κ, -1)` is unitary.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
+* `Matrix.submatrix_castSucc_frameGram`: the first `ϱ` rows of `frameGram T γ` are the
+  `e*`-coordinates of the image frame, for every `T`; `Matrix.frameGram_middleGram_apply_last`: for
+  `T = diag(1_κ, -N)` its last row is `-N` times the `z`-coordinates.
 * `Matrix.frameColumns_gram`, `Matrix.frameColumns_gram_self`: the frame Gram matrices as
   pairings of selected columns of the identity and their translates.
 * `TauCeti.besselFrame_selfGram`: for the split form of `middleGram N`, the Gram matrix of the
@@ -269,6 +273,14 @@ theorem isUnit_middleGram {R : Type*} [Ring R] {κ : Type*} [Fintype κ] [Decida
   exact ⟨⟨middleGram n, middleGram ↑n⁻¹,
     by ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [Matrix.mul_apply, Matrix.one_apply],
     by ext (i | ⟨⟩) (j | ⟨⟩) <;> simp [Matrix.mul_apply, Matrix.one_apply]⟩, rfl⟩
+
+/-- The determinant of `diag(1_κ, -N)` is `-N`. -/
+@[simp]
+theorem det_middleGram {R : Type*} [CommRing R] {κ : Type*} [Fintype κ] [DecidableEq κ] (N : R) :
+    (middleGram (κ := κ) N).det = -N := by
+  have h : middleGram (κ := κ) N = fromBlocks 1 0 0 (of fun _ _ ↦ -N) := by
+    ext (i | ⟨⟩) (j | ⟨⟩) <;> simp
+  simp [h]
 
 /-- The split form with middle Gram matrix `diag(1_κ, -1)` is an involution. -/
 theorem splitGram_middleGram_one_mul_self {R : Type*} [Ring R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
@@ -741,7 +753,28 @@ theorem frameGram_col_congr {δ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ)
   | last => simp only [frameGram_apply_last, h]
   | cast j => simp only [frameGram_apply_castSucc, h]
 
+/-- The first `ϱ` rows of `frameGram T γ` are the coordinates of the image frame at
+`e*₀, …, e*_{ϱ-1}`; they do not depend on `T`. -/
+@[simp] theorem submatrix_castSucc_frameGram :
+    (frameGram T γ).submatrix Fin.castSucc id =
+      γ.submatrix (fun b : Fin ϱ ↦ .inr (.inr b)) besselFrame := by
+  ext b a
+  exact frameGram_apply_castSucc T γ b a
+
 end FrameGram
+
+section MiddleFrameGram
+
+variable {R : Type*} [NonAssocRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- For the split form of `diag(1_κ, -N)`, the row of `frameGram` indexed by `z` is `-N` times
+the `z`-coordinates of the image frame. -/
+theorem frameGram_middleGram_apply_last (N : R)
+    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (a : Fin (ϱ + 1)) :
+    frameGram (middleGram N) γ (Fin.last ϱ) a = -(N * γ (BesselIndex.z ϱ κ) (besselFrame a)) := by
+  simp [Fintype.sum_sum_type, BesselIndex.z]
+
+end MiddleFrameGram
 
 section FrameColumns
 
