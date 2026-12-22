@@ -44,7 +44,6 @@ Riemann sphere `OnePoint ℂ` to any `ℂ`-algebra `A`. -/
 @[instance_reducible]
 def uniqueAlgHomOnePoint (A : Type*) [Semiring A] [Algebra ℂ A] :
     Unique ((holomorphicStructureSheaf 𝓘(ℂ) (OnePoint ℂ)).obj.obj (op ⊤) →ₐ[ℂ] A) :=
-  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) (by simp)
   uniqueAlgHomOfCompactSpace 𝓘(ℂ) (OnePoint ℂ) A
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -56,11 +55,7 @@ charted space `X` is not injective. -/
 theorem not_injective_precompTopAlgHom_onePoint [Nonempty X] :
     ¬ Function.Injective
       (fun f : {f : X → OnePoint ℂ // ContMDiff I 𝓘(ℂ) ω f} ↦
-        precompTopAlgHom I X f.val f.property) := by
-  have : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) (by simp)
-  have : Nontrivial (OnePoint ℂ) :=
-    ⟨((0 : ℂ) : OnePoint ℂ), ((1 : ℂ) : OnePoint ℂ),
-      fun h ↦ zero_ne_one (OnePoint.coe_injective h)⟩
-  exact not_injective_precompTopAlgHom_of_compactSpace I X
+        precompTopAlgHom I X f.val f.property) :=
+  not_injective_precompTopAlgHom_of_compactSpace I X
 
 end TauCeti.holomorphicStructureSheaf

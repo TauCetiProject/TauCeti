@@ -60,6 +60,9 @@ and surjectivity of pullback:
 
 ## Main results
 
+* `TauCeti.holomorphicStructureSheaf.evalTopAlgHom_comp_precompTopAlgHom` and
+  `TauCeti.holomorphicStructureSheaf.sectionEvalAlgHom_comp_precompAlgHom`: evaluation after
+  pullback is evaluation at the image point.
 * `TauCeti.holomorphicStructureSheaf.precompTopAlgHom_injective_of_forall_ne_exists_apply_ne`:
   global pullback is injective when global sections on the target separate points.
 * `TauCeti.holomorphicStructureSheaf.not_injective_precompTopAlgHom_of_compactSpace`: global
@@ -141,6 +144,28 @@ theorem precompTopAlgHom_apply (f : X → Y) (hf : ContMDiff I J ω f)
     toFun I X (op ⊤) (no_index (precompTopAlgHom I X f hf g)) x =
       toFun J Y (op ⊤) g ⟨f x.val, trivial⟩ :=
   precompTop_apply I X f hf g x
+
+/-- Evaluation after global pullback along `f` is evaluation at the image point. -/
+@[simp]
+theorem evalTopAlgHom_comp_precompTopAlgHom (f : X → Y) (hf : ContMDiff I J ω f) (x : X) :
+    AlgHom.comp (R := ℂ) (A := no_index _) (B := no_index _) (C := ℂ)
+      (evalTopAlgHom I X x) (precompTopAlgHom I X f hf) = evalTopAlgHom J Y (f x) := by
+  ext g
+  exact (evalTopAlgHom_apply I X x _).trans
+    ((precompTopAlgHom_apply I X f hf g ⟨x, trivial⟩).trans
+      (evalTopAlgHom_apply J Y (f x) g).symm)
+
+/-- Evaluation of a pulled-back section on `f⁻¹(U)` is evaluation at the image point in `U`. -/
+@[simp]
+theorem sectionEvalAlgHom_comp_precompAlgHom (f : X → Y) (hf : ContMDiff I J ω f)
+    (U : Opens Y) (x : X) (hx : f x ∈ U) :
+    AlgHom.comp (R := ℂ) (A := no_index _) (B := no_index _) (C := ℂ)
+      (sectionEvalAlgHom I X ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U) x hx)
+      (precompAlgHom I X f hf (op U)) = sectionEvalAlgHom J Y U (f x) hx := by
+  ext g
+  exact (sectionEvalAlgHom_apply I X _ x hx _).trans
+    ((precompAlgHom_apply I X f hf (op U) g ⟨x, hx⟩).trans
+      (sectionEvalAlgHom_apply J Y U (f x) hx g).symm)
 
 /-- Forgetting the `ℂ`-algebra structure on `precompTopAlgHom` recovers `precompTop`. -/
 @[simp]
