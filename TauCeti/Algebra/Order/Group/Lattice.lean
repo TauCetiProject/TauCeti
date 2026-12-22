@@ -37,6 +37,24 @@ namespace TauCeti
 
 variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 
+/-- A sum of two elements disjoint from a third is disjoint from it. -/
+theorem add_inf_eq_zero_of_inf_eq_zero {a b c : E}
+    (hac : a ⊓ c = 0) (hbc : b ⊓ c = 0) : (a + b) ⊓ c = 0 := by
+  have ha : 0 ≤ a := hac.ge.trans inf_le_left
+  have hb : 0 ≤ b := hbc.ge.trans inf_le_left
+  have hc : 0 ≤ c := hac.ge.trans inf_le_right
+  refine le_antisymm ?_ (le_inf (add_nonneg ha hb) hc)
+  simpa only [hac, hbc, zero_add] using add_inf_le_inf_add_inf_of_nonneg ha hb hc
+
+/-- Natural multiples preserve disjointness. -/
+theorem nsmul_inf_eq_zero_of_inf_eq_zero {p q : E}
+    (hpq : p ⊓ q = 0) (n : ℕ) : n • p ⊓ q = 0 := by
+  induction n with
+  | zero => rw [zero_nsmul, inf_eq_left.mpr (hpq.ge.trans inf_le_right)]
+  | succ n ih =>
+    rw [succ_nsmul]
+    exact add_inf_eq_zero_of_inf_eq_zero ih hpq
+
 /-- An absolute-value bound is equivalent to two bounds on the vector. -/
 protected theorem abs_le {v w : E} : |v| ≤ w ↔ -w ≤ v ∧ v ≤ w := by
   rw [abs_le', and_comm, neg_le]

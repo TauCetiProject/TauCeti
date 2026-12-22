@@ -28,9 +28,6 @@ form the closed interval between the reciprocals of its endpoints, in reverse or
 (`Set.image_inv_Icc_of_pos`), and the reciprocals of an unordered closed interval not containing
 `0` form the unordered closed interval between the reciprocals of its endpoints
 (`Set.image_inv_uIcc_of_notMem`). Mathlib's `Set.image_inv_Icc` is the ordered-group version.
-
-`TauCeti.nsmul_inf_eq_zero_of_inf_eq_zero` shows that taking a natural multiple of one
-of two disjoint positive elements preserves disjointness.
 -/
 
 public section
@@ -136,25 +133,3 @@ theorem Icc_mul_Icc_of_semilatticeSup {α : Type*} [CommMonoid α] [SemilatticeS
         ac_rfl⟩
 
 end Set
-
-open Set in
-/-- Taking a natural multiple of the first of two disjoint positive elements preserves
-disjointness. -/
-theorem TauCeti.nsmul_inf_eq_zero_of_inf_eq_zero {E : Type*}
-    [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] {p q : E}
-    (hpq : p ⊓ q = 0) (n : ℕ) : n • p ⊓ q = 0 := by
-  have hp : 0 ≤ p := hpq.ge.trans inf_le_left
-  have hq : 0 ≤ q := hpq.ge.trans inf_le_right
-  induction n with
-  | zero => rw [zero_nsmul, inf_eq_left.mpr hq]
-  | succ n ih =>
-    have hmem : (n + 1) • p ⊓ q ∈ Icc (0 : E) (n • p) + Icc 0 p := by
-      rw [Icc_add_Icc_of_semilatticeSup (nsmul_nonneg hp n) hp, zero_add, ← succ_nsmul]
-      exact ⟨le_inf (nsmul_nonneg hp _) hq, inf_le_left⟩
-    obtain ⟨u, hu, v, hv, heq⟩ := Set.mem_add.1 hmem
-    have huv : u + v ≤ q := heq.le.trans inf_le_right
-    have huq := (le_add_of_nonneg_right hv.1).trans huv
-    have hvq := (le_add_of_nonneg_left hu.1).trans huv
-    have hu₀ := le_antisymm ((le_inf hu.2 huq).trans_eq ih) hu.1
-    have hv₀ := le_antisymm ((le_inf hv.2 hvq).trans_eq hpq) hv.1
-    rw [← heq, hu₀, hv₀, zero_add]

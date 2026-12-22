@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 public import TauCeti.Analysis.Normed.Order.StateSpace.Extreme
 import Mathlib.Topology.Algebra.Module.LocallyConvex
-import TauCeti.Algebra.Order.Group.Pointwise.Interval
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Analysis.Normed.Order.PositiveDual
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
