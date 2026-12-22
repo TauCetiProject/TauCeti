@@ -54,13 +54,6 @@ theorem isAdicComplete_span_singleton_algebraMap {R : Type*} [CommRing R] (t : R
   simpa only [Ideal.map_span, Set.image_singleton] using
     isAdicComplete_self (Ideal.span {t}) (Submodule.fg_span_singleton t)
 
-/-- The `p`-adic completion of a ring is `p`-adically complete. The natural number `p` need not
-be prime. -/
-theorem isAdicComplete_span_natCast (p : ℕ) (R : Type*) [CommRing R] :
-    IsAdicComplete (Ideal.span {(p : AdicCompletion (Ideal.span {(p : R)}) R)})
-      (AdicCompletion (Ideal.span {(p : R)}) R) := by
-  simpa only [map_natCast] using isAdicComplete_span_singleton_algebraMap (p : R)
-
 /-- Precomposition with the completion map gives a bijection on ring homomorphisms into
 a `p`-adically complete ring. The natural number `p` need not be prime. -/
 theorem bijective_comp_algebraMap_span_natCast (p : ℕ) (B T : Type*) [CommRing B] [CommRing T]

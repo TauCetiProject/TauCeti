@@ -49,7 +49,6 @@ a family of compatible sequences of `p`-power roots is integral perfectoid. -/
 theorem isIntegralPerfectoid_completedRootQuotient : IsIntegralPerfectoid p Q := by
   let f := (algebraMap (A ⧸ J) Q).comp (Ideal.Quotient.mk J)
   have hs : Function.Surjective f := AdicCompletion.algebraMap_comp_mk_span_natCast_surjective p J
-  have := AdicCompletion.isAdicComplete_span_natCast p (A ⧸ J)
   obtain ⟨K, hK, hker, hroots⟩ := exists_isIntegralPerfectoid_quotient_of_roots p f
   have hJK : J ≤ K := by
     refine span_le.mpr ?_
