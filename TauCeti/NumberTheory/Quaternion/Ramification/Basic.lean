@@ -117,6 +117,15 @@ theorem isRamifiedAtReal_iff {w : {w : InfinitePlace F // w.IsReal}} :
   rw [isRamifiedAtReal_def, hilbertSymbol_real_eq_neg_one_iff, unitAtRealPlace_apply,
     unitAtRealPlace_apply]
 
+/-- `ℍ[F,a,b]` is unramified at a real place `w` exactly when `a` or `b` is positive at `w`. -/
+theorem not_isRamifiedAtReal_iff_pos_or_pos {w : {w : InfinitePlace F // w.IsReal}} :
+    ¬IsRamifiedAtReal a b w ↔
+      0 < embedding_of_isReal w.property (a : F) ∨ 0 < embedding_of_isReal w.property (b : F) := by
+  have h (x : Fˣ) : ¬embedding_of_isReal w.property (x : F) < 0 ↔
+      0 < embedding_of_isReal w.property (x : F) :=
+    not_lt.trans (Ne.symm ((map_ne_zero _).mpr x.ne_zero)).le_iff_lt
+  rw [isRamifiedAtReal_iff, not_and_or, h, h]
+
 /-- `ℍ[F,a,b]` is ramified at a real place `w` exactly when `ℍ[ℝ,a,b]`, its completion at `w`,
 is not isomorphic to `M₂(ℝ)`. -/
 theorem isRamifiedAtReal_iff_isEmpty_algEquiv_matrix {w : {w : InfinitePlace F // w.IsReal}} :

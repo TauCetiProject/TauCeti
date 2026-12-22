@@ -16,6 +16,11 @@ public import Mathlib.Algebra.Star.Unitary
 -- `QuadraticMap.comp` and `QuadraticMap.weightedSumSquares`, which is why that file is not
 -- imported again here.
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+-- `Mathlib.LinearAlgebra.QuadraticForm.Radical` is imported publicly for
+-- `QuadraticMap.Nondegenerate`.
+public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -51,9 +56,13 @@ question about `⟨1, -a, -b, ab⟩`.
 * `QuaternionAlgebra.isUnit_iff_normForm_isUnit`: a quaternion is invertible exactly when its norm
   is, and `QuaternionAlgebra.anisotropic_normForm_iff`: over a field, a quaternion algebra is a
   division algebra exactly when its norm form is anisotropic.
+* `QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff`: a unit of `R` is the norm of a
+  unit exactly when it is a value of the norm form.
 * `QuaternionAlgebra.equivalent_normForm_weightedSumSquares`: the norm form of `ℍ[R,a,b]` is the
   diagonal form `⟨1, -a, -b, ab⟩`, with the explicit isometry
   `QuaternionAlgebra.normFormIsometryEquivWeightedSumSquares`.
+* `QuaternionAlgebra.nondegenerate_normForm_iff`: when `2` is invertible, the norm form of
+  `ℍ[R,a,b]` is nondegenerate exactly when `a` and `b` are regular.
 * `QuaternionAlgebra.posDef_normForm_of_neg`: over a strictly ordered commutative ring, the norm
   form of `ℍ[R,a,b]` with `a < 0` and `b < 0` is positive definite, as for the Hamilton
   quaternions.
@@ -162,6 +171,15 @@ theorem isUnit_iff_normForm_isUnit (x : ℍ[R,c₁,c₂,c₃]) :
     · rw [mul_assoc, coe_commutes, ← mul_assoc, star_mul_self, ← hn, ← coe_mul, Units.mul_inv,
         coe_one]
 
+/-- A unit of `R` is the norm of a unit of the quaternion algebra exactly when it is a value of the
+norm form. -/
+theorem mem_range_units_map_normFormMonoidHom_iff {u : Rˣ} :
+    u ∈ (Units.map (normFormMonoidHom c₁ c₂ c₃)).range ↔
+      (u : R) ∈ Set.range (normForm c₁ c₂ c₃) := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x, by simpa using congrArg Units.val hx⟩, fun ⟨x, hx⟩ ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := (isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr (hx ▸ u.isUnit)
+  exact ⟨y, Units.ext (by simpa using hx)⟩
+
 /-- **Division or not, by the norm form.** A quaternion algebra over a field is a division algebra,
 in the sense that every nonzero element is invertible, exactly when its norm form is anisotropic. -/
 theorem anisotropic_normForm_iff {K : Type*} [Field K] (c₁ c₂ c₃ : K) :
@@ -214,6 +232,18 @@ theorem normFormIsometryEquivWeightedSumSquares_symm_apply (v : Fin 4 → R) :
 theorem equivalent_normForm_weightedSumSquares :
     (normForm a 0 b).Equivalent (weightedSumSquares R ![(1 : R), -a, -b, a * b]) :=
   ⟨normFormIsometryEquivWeightedSumSquares a b⟩
+
+/-- When two is invertible, the norm form of `ℍ[R,a,b]` is nondegenerate if and only if `a` and `b`
+are regular. Over a domain this says that `a` and `b` are nonzero (`isRegular_iff_ne_zero`). -/
+theorem nondegenerate_normForm_iff [Invertible (2 : R)] :
+    (normForm a 0 b).Nondegenerate ↔ IsRegular a ∧ IsRegular b := by
+  have hneg {x : R} (hx : IsRegular x) : IsRegular (-x) := by
+    simpa using (isUnit_one (M := R)).neg.isRegular.mul hx
+  rw [(normFormIsometryEquivWeightedSumSquares a b).nondegenerate_iff,
+    nondegenerate_weightedSumSquares_iff]
+  refine ⟨fun h ↦ ⟨by simpa using hneg (h 1), by simpa using hneg (h 2)⟩, fun ⟨ha, hb⟩ i ↦ ?_⟩
+  fin_cases i
+  exacts [isRegular_one, hneg ha, hneg hb, ha.mul hb]
 
 /-- The coordinates `i, j, k` are an isometry from the pure norm form of `ℍ[R,a,b]` to the
 diagonal form `⟨-a, -b, ab⟩`. -/

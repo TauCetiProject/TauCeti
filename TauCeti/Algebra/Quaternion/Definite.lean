@@ -132,6 +132,16 @@ theorem map_normForm_pos_of_neg {S : Type*} [CommRing S] [LinearOrder S] [IsStri
   exact _root_.QuaternionAlgebra.posDef_normForm_of_neg ha hb _ fun hx' ↦ hx <| by
     simpa [QuaternionAlgebra.ext_iff] using hx'
 
+/-- If `a` or `b` becomes positive under a ring homomorphism `σ` from a field to a strictly ordered
+commutative ring, then some element of `ℍ[K,a,b]` has reduced norm negative under `σ`: the norms of
+`i` and `j` are `-a` and `-b`. -/
+theorem exists_map_normForm_neg_of_pos {S : Type*} [CommRing S] [LinearOrder S]
+    [IsStrictOrderedRing S] {a b : K} (σ : K →+* S) (h : 0 < σ a ∨ 0 < σ b) :
+    ∃ x : ℍ[K,a,b], σ (_root_.QuaternionAlgebra.normForm a 0 b x) < 0 := by
+  rcases h with h | h
+  · exact ⟨⟨0, 1, 0, 0⟩, by simpa [_root_.QuaternionAlgebra.normForm_apply_coordinates] using h⟩
+  · exact ⟨⟨0, 0, 1, 0⟩, by simpa [_root_.QuaternionAlgebra.normForm_apply_coordinates] using h⟩
+
 /-- If `ℍ[K,a,b]` is Hamilton at every real embedding `σ`, then every nonzero element has reduced
 norm positive under `σ`. -/
 theorem IsHamiltonAtAllRealEmbeddings.normForm_pos {a b : K}
