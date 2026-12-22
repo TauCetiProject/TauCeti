@@ -59,15 +59,14 @@ fluctuation identities for ladder variables.
   one-step killed kernel, whose powers are the killed endpoint measures.
 * `MeasureTheory.Measure.killedWalk_add_apply`, `MeasureTheory.Measure.lintegral_killedWalk_add`:
   the Chapman–Kolmogorov equation, for sets and for nonnegative functions.
-* `TauCeti.Probability.RandomWalk.reverseBlock`,
-  `TauCeti.Probability.RandomWalk.measurePreserving_reverseBlock`,
-  `TauCeti.Probability.RandomWalk.position_reverseBlock`,
-  `TauCeti.Probability.RandomWalk.position_neg`: reversal of the first increments and
-  reflection.
+* `TauCeti.Probability.RandomWalk.position_reversePrefix`,
+  `TauCeti.Probability.RandomWalk.position_neg`: the walk after reversing the first increments
+  (`Nat.reversePrefix`, which preserves their law by `TauCeti.measurePreserving_reversePrefix`)
+  and after reflecting them.
 * `MeasureTheory.Measure.infinitePi_map_position`: the position process is the Markov chain of
   the additive walk.
-* `MeasureTheory.Measure.survivalProb_rademacherMeasure_one`,
-  `MeasureTheory.Measure.survivalProb_rademacherMeasure_two`: the survival probabilities after one
+* `TauCeti.Probability.survivalProb_rademacherMeasure_one`,
+  `TauCeti.Probability.survivalProb_rademacherMeasure_two`: the survival probabilities after one
   and two steps for the fair sign law `TauCeti.Probability.rademacherMeasure`.
 * `MeasureTheory.Measure.survivalProb_pos`: from a nonnegative start, every finite horizon is
   survived with positive probability as soon as positive increments are possible.
@@ -222,44 +221,15 @@ theorem measurableSet_splitWindow (q x y a b : ℝ) (n : ℕ) :
 
 /-! ### Reversal and reflection of increments -/
 
-/-- The sequence with its first `n` entries in reverse order. -/
-def reverseBlock {α : Type*} (n : ℕ) (w : ℕ → α) : ℕ → α :=
-  fun i ↦ w (n.revPrefix i)
-
-theorem reverseBlock_apply {α : Type*} (n : ℕ) (w : ℕ → α) (i : ℕ) :
-    reverseBlock n w i = w (n.revPrefix i) :=
-  (rfl)
-
-@[simp]
-theorem reverseBlock_apply_of_lt {α : Type*} {n i : ℕ} (hi : i < n) (w : ℕ → α) :
-    reverseBlock n w i = w (n - 1 - i) := by
-  rw [reverseBlock_apply, Nat.revPrefix_of_lt hi]
-
-@[simp]
-theorem reverseBlock_apply_of_le {α : Type*} {n i : ℕ} (hi : n ≤ i) (w : ℕ → α) :
-    reverseBlock n w i = w i := by
-  rw [reverseBlock_apply, Nat.revPrefix_of_le hi]
-
-/-- Reversing the first `n` entries preserves the product law of a sequence of i.i.d. entries. -/
-theorem measurePreserving_reverseBlock {α : Type*} [MeasurableSpace α] (μ : Measure α) (n : ℕ) :
-    MeasurePreserving (reverseBlock n) (Measure.infinitePi fun _ : ℕ ↦ μ)
-      (Measure.infinitePi fun _ : ℕ ↦ μ) := by
-  by_cases hμ : IsProbabilityMeasure μ
-  · exact TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ μ)
-      (Nat.revPrefix_injective n)
-  · rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
-      (μ := fun _ : ℕ ↦ μ) (fun h ↦ hμ (h 0))]
-    exact ⟨.of_eval fun i ↦ measurable_pi_apply (n.revPrefix i), Measure.map_zero _⟩
-
 /-- After reversing the first `n` increments, the walk at time `j ≤ n` has moved by the
 displacement of the original walk between the times `n - j` and `n`. -/
-theorem position_reverseBlock (x : ℝ) {j n : ℕ} (hj : j ≤ n) (w : ℕ → ℝ) :
-    position x j (reverseBlock n w) = x + (position 0 n w - position 0 (n - j) w) := by
+theorem position_reversePrefix (x : ℝ) {j n : ℕ} (hj : j ≤ n) (w : ℕ → ℝ) :
+    position x j (n.reversePrefix w) = x + (position 0 n w - position 0 (n - j) w) := by
   have h := partialSum_reflect (fun i (u : ℕ → ℝ) ↦ u i) hj w
   simp only [partialSum_apply] at h
   rw [position_eq_add_sum, position_eq_add_sum, position_eq_add_sum, zero_add, zero_add, ← h]
   refine congrArg (x + ·) (Finset.sum_congr rfl fun i hi ↦ ?_)
-  rw [reverseBlock_apply_of_lt ((Finset.mem_range.mp hi).trans_le hj)]
+  rw [Nat.reversePrefix_apply_of_lt ((Finset.mem_range.mp hi).trans_le hj)]
 
 /-- Negating the start and the increments negates every position. This path identity is what
 compares the walk with increments of law `μ` to the walk with increments of the reflected law
@@ -520,6 +490,12 @@ theorem infinitePi_map_position [IsProbabilityMeasure μ] (x : ℝ) :
     (fun i ↦ ⟨(measurable_pi_apply i).aemeasurable, infinitePi_map_eval _ i⟩) x
   simpa [position_eq_add_sum] using h.map_eq
 
+end MeasureTheory.Measure
+
+namespace TauCeti.Probability
+
+open RandomWalk
+
 /-! ### Fair signs from zero -/
 
 private theorem killedWalk_rademacherMeasure_univ (strict : Bool) (x : ℝ) (n : ℕ) :
@@ -528,7 +504,7 @@ private theorem killedWalk_rademacherMeasure_univ (strict : Bool) (x : ℝ) (n :
           (fun y ↦ rademacherMeasure.killedWalk strict y n univ) (x + -1) +
         2⁻¹ * (allowed strict).indicator
           (fun y ↦ rademacherMeasure.killedWalk strict y n univ) (x + 1) := by
-  rw [killedWalk_succ_apply strict x n MeasurableSet.univ, rademacherMeasure_eq,
+  rw [Measure.killedWalk_succ_apply strict x n MeasurableSet.univ, rademacherMeasure_eq,
     lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure, lintegral_dirac,
     lintegral_dirac]
   norm_num [ENNReal.smul_def]
@@ -536,7 +512,8 @@ private theorem killedWalk_rademacherMeasure_univ (strict : Bool) (x : ℝ) (n :
 /-- From zero with fair signs, both tests survive the first step with probability `1 / 2`. -/
 theorem survivalProb_rademacherMeasure_one (strict : Bool) :
     rademacherMeasure.survivalProb strict 0 1 = 1 / 2 := by
-  rw [survivalProb_eq_measureReal_killedWalk, measureReal_def, killedWalk_rademacherMeasure_univ]
+  rw [Measure.survivalProb_eq_measureReal_killedWalk, measureReal_def,
+    killedWalk_rademacherMeasure_univ]
   cases strict <;> norm_num [measure_univ]
 
 /-- From zero with fair signs, the closed test survives two steps with probability `1 / 2`, since
@@ -544,8 +521,8 @@ from `1` no step leaves `[0, ∞)`, while the strict test does so with probabili
 theorem survivalProb_rademacherMeasure_two :
     rademacherMeasure.survivalProb false 0 2 = 1 / 2 ∧
       rademacherMeasure.survivalProb true 0 2 = 1 / 4 := by
-  simp only [survivalProb_eq_measureReal_killedWalk, measureReal_def,
+  simp only [Measure.survivalProb_eq_measureReal_killedWalk, measureReal_def,
     killedWalk_rademacherMeasure_univ]
   norm_num [indicator, measure_univ, ENNReal.inv_two_add_inv_two]
 
-end MeasureTheory.Measure
+end TauCeti.Probability

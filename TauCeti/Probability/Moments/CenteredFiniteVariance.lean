@@ -16,15 +16,16 @@ and centered, with a positive second moment, which is then its variance. It is t
 hypothesis on the increment law in the theory of random walks conditioned to stay positive.
 
 Such a law charges the positive half-line, the hypothesis is preserved by reflection, and the
-fair sign law satisfies it.
+fair sign law satisfies it. Reflection also preserves the second moment of any law on `ℝ`.
 
 ## Main declarations
 
+* `TauCeti.integral_sq_neg_measure`: reflection preserves the second moment.
 * `MeasureTheory.Measure.CenteredFiniteVariance`: the hypothesis.
 * `MeasureTheory.Measure.CenteredFiniteVariance.measure_Ioi_pos`: a finite law satisfying it
   charges `(0, ∞)`.
 * `MeasureTheory.Measure.CenteredFiniteVariance.neg`: it is preserved by reflection.
-* `MeasureTheory.Measure.centeredFiniteVariance_rademacherMeasure`: the fair sign law
+* `TauCeti.Probability.centeredFiniteVariance_rademacherMeasure`: the fair sign law
   `TauCeti.Probability.rademacherMeasure` satisfies it.
 
 ## References
@@ -37,9 +38,16 @@ public section
 
 open MeasureTheory Set
 
-namespace MeasureTheory.Measure
+namespace TauCeti
 
-open TauCeti.Probability
+/-- Reflecting a law on `ℝ` preserves its second moment. -/
+@[simp]
+theorem integral_sq_neg_measure (μ : Measure ℝ) : ∫ x, x ^ 2 ∂μ.neg = ∫ x, x ^ 2 ∂μ := by
+  simp [integral_neg_measure]
+
+end TauCeti
+
+namespace MeasureTheory.Measure
 
 variable {μ : Measure ℝ}
 
@@ -81,20 +89,21 @@ theorem neg (h : μ.CenteredFiniteVariance) : μ.neg.CenteredFiniteVariance wher
   integral_eq_zero := by
     rw [TauCeti.integral_neg_measure, integral_neg, h.integral_eq_zero, neg_zero]
   integral_sq_pos := by
-    simpa [TauCeti.integral_neg_measure] using h.integral_sq_pos
+    rw [TauCeti.integral_sq_neg_measure]
+    exact h.integral_sq_pos
 
 end CenteredFiniteVariance
+
+end MeasureTheory.Measure
+
+namespace TauCeti.Probability
 
 /-- The fair sign law, with increments `±1` of probability `1 / 2` each, satisfies the
 hypothesis. -/
 theorem centeredFiniteVariance_rademacherMeasure :
     rademacherMeasure.CenteredFiniteVariance where
-  memLp := memLp_of_bounded (a := -1) (b := 1)
-    (by
-      rw [ae_iff, rademacherMeasure_apply]
-      simp)
-    (by fun_prop) 2
+  memLp := ProbabilityTheory.HasLaw.id.memLp_rademacherMeasure 2
   integral_eq_zero := integral_id_rademacherMeasure
   integral_sq_pos := by simp
 
-end MeasureTheory.Measure
+end TauCeti.Probability
