@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Dual
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Complex
+public import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # The conjugate Hodge star of forms with values in a Hermitian vector space
@@ -25,8 +26,9 @@ space and on its wedge characterization `Orientation.pairedWedge_valuedFormHodge
 * The coefficients are moved between `W` and `W*` by the conjugate-linear Riesz map
   `♭ w = ⟪w, ·⟫`, read as a continuous real-linear map (`TauCeti.toDualRealL`), with inverse
   `TauCeti.toDualSymmRealL` when `W` is complete, and they are paired by the evaluation pairing
-  `(s, φ) ↦ φ s` of `W` and `W*`, in this order (`TauCeti.dualEvalL`). These maps are defined in
-  `TauCeti.Analysis.InnerProductSpace.Dual`.
+  `(s, φ) ↦ φ s` of `W` and `W*`, in this order (`TauCeti.dualEvalL`). The Riesz maps are defined
+  in `TauCeti.Analysis.InnerProductSpace.Dual`, the evaluation pairing in
+  `TauCeti.Analysis.Normed.Module.Dual.Basic`.
 * The **conjugate Hodge star** `barStar_E β = ♭ ∘ ⋆β = ⋆(♭ ∘ β)` of a `W`-valued `k`-form is the
   `W*`-valued `l`-form obtained by applying `♭` to the coefficients of `⋆β`
   (`Orientation.dualBarHodgeStar`, `Orientation.dualBarHodgeStar_eq_valuedFormHodgeStar`). It is

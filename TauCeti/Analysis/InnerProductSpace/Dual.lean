@@ -90,8 +90,6 @@ No inner product instance on the algebraic dual is installed.
 * `TauCeti.toDualRealL`, `TauCeti.toDualSymmRealL`: for a complex inner product space `W`, the
   conjugate-linear Riesz map `♭ w = ⟪w, ·⟫` and, for complete `W`, its inverse, as continuous
   real-linear maps between `W` and `StrongDual ℂ W`.
-* `TauCeti.dualEvalL`: the evaluation pairing `(s, φ) ↦ φ s` of a complex normed space with its
-  dual, as a continuous real-bilinear map.
 * `LinearIndependent.innerSL`: the functionals `⟪vᵢ, ·⟫` of a linearly independent family are
   linearly independent.
 -/
@@ -420,29 +418,11 @@ end ReRiesz
 
 end InnerProductSpace
 
-/-! ### The Riesz map and the evaluation pairing as real-linear maps -/
+/-! ### The Riesz map as a real-linear map -/
 
 namespace TauCeti
 
 open scoped InnerProductSpace
-
-section EvalPairing
-
-variable (W : Type*) [NormedAddCommGroup W] [NormedSpace ℂ W]
-
-/-- The **evaluation pairing** `(s, φ) ↦ φ s` of a complex normed space `W` with its dual `W*`, in
-this order, as a continuous real-bilinear map. -/
-noncomputable def dualEvalL : W →L[ℝ] StrongDual ℂ W →L[ℝ] ℂ :=
-  (ContinuousLinearMap.restrictScalarsL ℂ W ℂ ℝ ℝ).flip
-
-variable {W}
-
-/-- The evaluation pairing evaluates as `ev(s, φ) = φ s`. -/
-@[simp]
-theorem dualEvalL_apply_apply (s : W) (φ : StrongDual ℂ W) : dualEvalL W s φ = φ s := by
-  simp [dualEvalL]
-
-end EvalPairing
 
 section Riesz
 
