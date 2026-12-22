@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Integral
 public import TauCeti.Algebra.HopfAlgebra.Integral.Sweedler
@@ -48,8 +47,10 @@ retract of `A ⊗[R] V`, the bundle that a finite-dimensional representation `V`
   linearly reductive group, every equivariant surjection onto an equivariant module that is
   projective over `A` has an equivariant `A`-linear right inverse.
 * `TauCeti.IsRelativeHopfModule.exists_finite_subcomodule_equivariant_rightInverse_freeHomEquiv`:
-  a finitely generated projective relative Hopf module is an equivariant retract of `A ⊗[R] V`,
-  where `V` is a subcomodule that is finitely generated over `R`.
+  if `H` is projective over `R` and has a normalized left invariant integral, a finitely generated
+  projective relative Hopf module is an equivariant retract of `A ⊗[R] V`, where `V` is a
+  subcomodule that is finitely generated over `R`. The version with the suffix `_of_exists_mem` is
+  for a flat `H` and a module in which each element lies in such a subcomodule.
 * `TauCeti.Coalgebra.IsLinearlyReductive.exists_finite_subcomodule_equivariant_rightInverse`: the
   same over a linearly reductive group.
 
@@ -177,7 +178,7 @@ theorem hopfAverage_comp {g : P →ₗ[A] Q}
       LinearMap.restrictScalars_apply]
 
 /-- Averaging commutes with the precomposition with an equivariant map. -/
-theorem hopfAverage_comp_right (f : P →ₗ[A] Q) {g : N →ₗ[A] P}
+theorem _root_.LinearMap.hopfAverage_comp_right (f : P →ₗ[A] Q) {g : N →ₗ[A] P}
     (hg : ∀ n, coact (R := R) (C := H) (g n) = (g.restrictScalars R).rTensor H (coact n)) :
     (f ∘ₗ g).hopfAverage φ = f.hopfAverage φ ∘ₗ g :=
   LinearMap.ext fun n ↦ by
@@ -206,7 +207,7 @@ theorem exists_equivariant_leftInverse (hφ : φ.IsLeftInvariantIntegral) (h1 : 
     ∃ t : P →ₗ[A] N, t ∘ₗ g = .id ∧
       ∀ p, coact (R := R) (C := H) (t p) = (t.restrictScalars R).rTensor H (coact p) := by
   refine ⟨r.hopfAverage φ, ?_, coact_hopfAverage hφ r⟩
-  rw [← hopfAverage_comp_right r hg, hr]
+  rw [← r.hopfAverage_comp_right (φ := φ) hg, hr]
   exact hopfAverage_eq_self h1 fun n ↦ by simp
 
 /-- If `H` has a left invariant integral `φ` with `φ 1 = 1`, every equivariant surjection onto a
@@ -231,19 +232,33 @@ variable {A N : Type*} [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
   [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
   [IsRelativeHopfModule R H A N]
 
-/-- **Equivariant vector bundles are retracts of induced bundles.** Let `H` be projective over `R`
-with a left invariant integral `φ` such that `φ 1 = 1`. Let `N` be a relative Hopf module that is
-finitely generated and projective over `A`. Then `N` has a subcomodule `V`, finitely generated over
-`R`, such that the equivariant map `A ⊗[R] V → N` has an equivariant `A`-linear right inverse. -/
+/-- **Relative Hopf modules are retracts of induced modules.** Let `H` be flat over `R` with a left
+invariant integral `φ` such that `φ 1 = 1`. Let `N` be a relative Hopf module that is finitely
+generated and projective over `A`, such that every element of `N` lies in a subcomodule that is
+finitely generated over `R`. Then `N` has a subcomodule `V`, finitely generated over `R`, such that
+the equivariant map `A ⊗[R] V → N` has an equivariant `A`-linear right inverse. -/
+theorem exists_finite_subcomodule_equivariant_rightInverse_freeHomEquiv_of_exists_mem
+    [Module.Flat R H] [Module.Finite A N] [Module.Projective A N]
+    (hN : ∀ n : N, ∃ V : Subcomodule R H N, Module.Finite R V.toSubmodule ∧ n ∈ V)
+    (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1 = 1) :
+    ∃ V : Subcomodule R H N, Module.Finite R V.toSubmodule ∧ ∃ t : N →ₗ[A] A ⊗[R] V,
+      (freeHomEquiv A (Subcomodule.subtype V) : A ⊗[R] V →ₗ[A] N) ∘ₗ t = .id ∧
+        ∀ n, tensorCoact (t n) = (t.restrictScalars R).rTensor H (coact (R := R) (C := H) n) := by
+  obtain ⟨V, hV, hs⟩ := exists_finite_subcomodule_surjective_freeHomEquiv_of_exists_mem (A := A) hN
+  exact ⟨V, hV, exists_equivariant_rightInverse_of_surjective hφ h1
+    (isHopfModuleHom_iff.mp (freeHomEquiv A (Subcomodule.subtype V)).property) hs⟩
+
+/-- Let `H` be projective over `R` with a left invariant integral `φ` such that `φ 1 = 1`. Let `N`
+be a relative Hopf module that is finitely generated and projective over `A`. Then `N` has a
+subcomodule `V`, finitely generated over `R`, such that the equivariant map `A ⊗[R] V → N` has an
+equivariant `A`-linear right inverse. -/
 theorem exists_finite_subcomodule_equivariant_rightInverse_freeHomEquiv [Module.Projective R H]
     [Module.Finite A N] [Module.Projective A N] (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1 = 1) :
     ∃ V : Subcomodule R H N, Module.Finite R V.toSubmodule ∧ ∃ t : N →ₗ[A] A ⊗[R] V,
       (freeHomEquiv A (Subcomodule.subtype V) : A ⊗[R] V →ₗ[A] N) ∘ₗ t = .id ∧
-        ∀ n, tensorCoact (t n) = (t.restrictScalars R).rTensor H (coact (R := R) (C := H) n) := by
-  obtain ⟨V, hV, hs⟩ :=
-    exists_finite_subcomodule_surjective_freeHomEquiv (R := R) (H := H) (A := A) (N := N)
-  exact ⟨V, hV, exists_equivariant_rightInverse_of_surjective hφ h1
-    (isHopfModuleHom_iff.mp (freeHomEquiv A (Subcomodule.subtype V)).property) hs⟩
+        ∀ n, tensorCoact (t n) = (t.restrictScalars R).rTensor H (coact (R := R) (C := H) n) :=
+  exists_finite_subcomodule_equivariant_rightInverse_freeHomEquiv_of_exists_mem
+    Subcomodule.exists_finite_subcomodule_mem hφ h1
 
 end Free
 
@@ -266,9 +281,9 @@ theorem Coalgebra.IsLinearlyReductive.exists_equivariant_rightInverse_of_surject
   IsRelativeHopfModule.exists_equivariant_rightInverse_of_surjective
     (isLeftInvariantIntegral_sweedlerIntegral h) (sweedlerIntegral_one h) hg hsurj
 
-/-- Over a linearly reductive group, an equivariant module `N` that is finitely generated and
-projective over `A` is an equivariant retract of `A ⊗[k] V`, where `V` is a finite-dimensional
-subcomodule of `N`. -/
+/-- **Equivariant vector bundles are retracts of induced bundles.** Over a linearly reductive group,
+an equivariant module `N` that is finitely generated and projective over `A` is an equivariant
+retract of `A ⊗[k] V`, where `V` is a finite-dimensional subcomodule of `N`. -/
 theorem Coalgebra.IsLinearlyReductive.exists_finite_subcomodule_equivariant_rightInverse
     {k : Type u} {H : Type v} {A N : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
     (hH : IsLinearlyReductive.{u, v, u} k H) [CommSemiring A] [Algebra k A] [ComoduleAlgebra k H A]
