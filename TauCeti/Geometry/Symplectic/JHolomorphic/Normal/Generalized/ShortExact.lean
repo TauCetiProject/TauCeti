@@ -117,7 +117,11 @@ theorem fiberEquiv_generalizedNormalProjection (x : S)
   letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
   letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  (P).fiberEquiv_fiberMapOfIntertwines K _ _ x v
+  (P).fiberEquiv_fiberMapOfIntertwines (f := id) K
+    (fun x ↦ (generalizedTangentSpace I u x).mkQL)
+    (fun x v ↦ (congrArg (Submodule.Quotient.mk (p := generalizedTangentSpace I u x))
+      (pullbackComplexStructure_apply_apply J u x v)).trans
+        (generalizedNormalComplexStructure_mk hJu hne x v).symm) x v
 
 theorem surjective_generalizedNormalProjection (x : S) :
     Function.Surjective (generalizedNormalProjection hJu hne x) := by
