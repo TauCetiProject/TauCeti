@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.FusionBasis
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Linear
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 
 /-!
 # Duality of simple objects and F-symbols
@@ -20,8 +21,9 @@ gives a morphism `𝟙 ⟶ S a ⊗ S b`. The two zigzags of these morphisms are 
 are entries of the F-matrices: `F^{bab}_b[(u, i, 0), (u, k, 0)]` on `S b` and
 `(F^{aba}_a)⁻¹[(u, i, 0), (u, k, 0)]` on `S a`.
 
-If the unit occurs exactly once in both products, that is `N_{ba}^u = N_{ab}^u = 1`, these two
-scalars are equal, and `S b` is a right dual of `S a` if and only if they are a unit of `R`.
+These two scalars are equal, and `S b` is a right dual of `S a` if and only if they are a unit
+of `R`. Over a nontrivial ring, `S b` can only be a right dual of `S a` if the unit occurs exactly
+once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 
 ## Main definitions
 
@@ -32,6 +34,9 @@ scalars are equal, and `S b` is a right dual of `S a` if and only if they are a 
 ## Main results
 
 * `TauCeti.FusionBasis.zigzag_right` and `TauCeti.FusionBasis.zigzag_left`: the zigzag scalars.
+* `TauCeti.FusionBasis.fSymbols_F_unit_eq_Finv_unit`: the two scalars are equal.
+* `TauCeti.FusionBasis.N_left_unit_eq_one` and `TauCeti.FusionBasis.N_right_unit_eq_one`: the
+  multiplicity of the unit in the products of a dual pair is one.
 * `TauCeti.FusionBasis.nonempty_exactPairing_iff`: the criterion for a split simple family.
 * `TauCeti.FSymbols.nonempty_exactPairing_simple_iff`: the criterion for the simple objects of the
   model of F-symbols.
@@ -60,6 +65,7 @@ variable {ι : Type u'} {S : ι → C} {N : FusionRules ι} (φ : FusionBasis R 
 def evaluation (a b : ι) (i : Fin (N.N b a N.unit)) : S b ⊗ S a ⟶ 𝟙_ C :=
   φ.basis b a N.unit i ≫ φ.unitIso.inv
 
+/-- The definition of `TauCeti.FusionBasis.evaluation`. -/
 theorem evaluation_def (a b : ι) (i : Fin (N.N b a N.unit)) :
     φ.evaluation a b i = φ.basis b a N.unit i ≫ φ.unitIso.inv := (rfl)
 
@@ -69,16 +75,12 @@ include φ hS in
 private theorem exists_coevaluation (a b : ι) (k : Fin (N.N a b N.unit)) :
     ∃ η : 𝟙_ C ⟶ S a ⊗ S b, ∀ k', η ≫ φ.basis a b N.unit k' =
       (if k' = k then (1 : R) else 0) • φ.unitIso.hom := by
-  have := hS.isPerfPair_homPairingOfBijective N.unit (S a ⊗ S b)
-  let p := homPairingOfBijective (hS.bijective_algebraMap N.unit) (S a ⊗ S b)
-  refine ⟨φ.unitIso.hom ≫ p.toPerfPair.symm ((φ.basis a b N.unit).coord k), fun k' ↦ ?_⟩
-  have h : p (p.toPerfPair.symm ((φ.basis a b N.unit).coord k)) (φ.basis a b N.unit k') =
-      if k' = k then 1 else 0 := by
-    rw [LinearMap.apply_symm_toPerfPair_self, Basis.coord_apply, Basis.repr_self,
-      Finsupp.single_apply]
-    exact if_congr eq_comm rfl rfl
-  rw [Category.assoc, ← homPairingOfBijective_smul_id (hS := hS.bijective_algebraMap N.unit), h,
-    Linear.comp_smul, Category.comp_id]
+  obtain ⟨c, hc⟩ := hS.exists_homToDual N.unit (S a ⊗ S b) (φ.basis a b N.unit)
+  refine ⟨φ.unitIso.hom ≫ c k, fun k' ↦ ?_⟩
+  rw [Category.assoc, hc]
+  by_cases h : k' = k
+  · simp [h]
+  · simp [h, Ne.symm h]
 
 /-- The morphism `𝟙 ⟶ S a ⊗ S b` dual to the basis vector `φ^{ab→u}_k`: its composite with
 `φ^{ab→u}_{k'}` is the identification `𝟙 ≅ S u` if `k' = k` and zero otherwise
@@ -96,13 +98,9 @@ include φ hS in
 /-- Morphisms `𝟙 ⟶ S a ⊗ S b` are determined by their composites with the basis `φ^{ab→u}`. -/
 theorem hom_tensorObj_ext {a b : ι} {f g : 𝟙_ C ⟶ S a ⊗ S b}
     (h : ∀ k, f ≫ φ.basis a b N.unit k = g ≫ φ.basis a b N.unit k) : f = g := by
-  have := hS.isPerfPair_homPairingOfBijective N.unit (S a ⊗ S b)
-  let p := homPairingOfBijective (hS.bijective_algebraMap N.unit) (S a ⊗ S b)
   rw [← cancel_epi φ.unitIso.inv]
-  refine p.toPerfPair.injective ((φ.basis a b N.unit).ext fun k ↦ ?_)
-  change p _ _ = p _ _
-  rw [homPairingOfBijective_eq_iff, homPairingOfBijective_smul_id, Category.assoc,
-    Category.assoc, h]
+  refine hS.hom_ext_of_basis (φ.basis a b N.unit) fun k ↦ ?_
+  rw [Category.assoc, Category.assoc, h]
 
 include φ hS in
 /-- There are no nonzero morphisms from the tensor unit to a member other than `S u`. -/
@@ -110,7 +108,30 @@ theorem tensorUnit_hom_eq_zero {f : ι} (hf : f ≠ N.unit) (h : 𝟙_ C ⟶ S f
   rw [← cancel_epi φ.unitIso.inv, comp_zero]
   exact hS.homOrthogonal.eq_zero hf.symm _
 
-variable [Fintype ι] [DecidableEq ι] [MonoidalPreadditive C] [MonoidalLinear R C]
+variable [MonoidalPreadditive C] [MonoidalLinear R C]
+
+include φ hS in
+/-- If `S b` is a right dual of `S a`, then the unit occurs exactly once in `S b ⊗ S a`. -/
+theorem N_left_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a) (S b)] :
+    N.N b a N.unit = 1 := by
+  -- `Hom(S b ⊗ S a, S u) ≃ Hom(S b ⊗ S a, 𝟙) ≃ Hom(S a, S a ⊗ 𝟙) ≃ End (S a)`
+  let e := (Linear.homCongr R (Iso.refl (S b ⊗ S a)) φ.unitIso.symm).trans
+    ((tensorLeftHomLinearEquiv R (S a) (S a) (S b) (𝟙_ C)).trans
+      (Linear.homCongr R (Iso.refl (S a)) (ρ_ (S a))))
+  rw [← φ.finrank_hom, e.finrank_eq, hS.finrank_hom_self]
+
+include φ hS in
+/-- If `S b` is a right dual of `S a`, then the unit occurs exactly once in `S a ⊗ S b`. -/
+theorem N_right_unit_eq_one [StrongRankCondition R] (a b : ι) [ExactPairing (S a) (S b)] :
+    N.N a b N.unit = 1 := by
+  obtain ⟨c, -⟩ := hS.exists_homToDual N.unit (S a ⊗ S b) (φ.basis a b N.unit)
+  -- `Hom(S u, S a ⊗ S b) ≃ Hom(𝟙, S a ⊗ S b) ≃ Hom(𝟙 ⊗ S a, S a) ≃ End (S a)`
+  let e := (Linear.homCongr R φ.unitIso.symm (Iso.refl (S a ⊗ S b))).trans
+    ((tensorRightHomLinearEquiv R (𝟙_ C) (S a) (S b) (S a)).symm.trans
+      (Linear.homCongr R (λ_ (S a)) (Iso.refl (S a))))
+  rw [← hS.finrank_hom_self (R := R) a, ← e.finrank_eq, finrank_eq_card_basis c, Fintype.card_fin]
+
+variable [Fintype ι] [DecidableEq ι]
 
 /-- **The zigzag on `S b`** is the entry `F^{bab}_b[(u, i, 0), (u, k, 0)]`. -/
 theorem zigzag_right (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit)) :
@@ -214,15 +235,37 @@ def exactPairing (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit)
     rw [MonoidalLinear.smul_whiskerRight, Linear.smul_comp, zigzag_left,
       ← fSymbols_F_unit_eq_Finv_unit, hs, smul_smul, Units.inv_mul, one_smul]
 
-/-- **Criterion for duality.** If the unit occurs exactly once in `S b ⊗ S a` and in `S a ⊗ S b`,
-then `S b` is a right dual of `S a` if and only if `F^{bab}_b[(u, i, 0), (u, k, 0)]` is a unit. -/
-theorem nonempty_exactPairing_iff {a b : ι} (hba : N.N b a N.unit = 1) (hab : N.N a b N.unit = 1)
-    (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit)) :
+/-- The evaluation of the standard exact pairing is the basis vector `φ^{ba→u}_i`. -/
+@[simp]
+theorem exactPairing_evaluation (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit))
+    (s : Rˣ)
+    (hs : (φ.fSymbols hS).F b a b b ⟨N.unit, i, N.unitLeft b⟩ ⟨N.unit, k, N.unitRight b⟩ = s) :
+    @ExactPairing.evaluation C _ _ (S a) (S b) (φ.exactPairing hS a b i k s hs) =
+      φ.evaluation a b i :=
+  (rfl)
+
+/-- The coevaluation of the standard exact pairing is the dual of `φ^{ab→u}_k` divided by the
+zigzag scalar. -/
+@[simp]
+theorem exactPairing_coevaluation (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit))
+    (s : Rˣ)
+    (hs : (φ.fSymbols hS).F b a b b ⟨N.unit, i, N.unitLeft b⟩ ⟨N.unit, k, N.unitRight b⟩ = s) :
+    @ExactPairing.coevaluation C _ _ (S a) (S b) (φ.exactPairing hS a b i k s hs) =
+      (↑s⁻¹ : R) • φ.coevaluation hS a b k :=
+  (rfl)
+
+/-- **Criterion for duality.** Let the unit occur in `S b ⊗ S a` and in `S a ⊗ S b`, and choose
+basis vectors `φ^{ba→u}_i` and `φ^{ab→u}_k`. Then `S b` is a right dual of `S a` if and only if
+`F^{bab}_b[(u, i, 0), (u, k, 0)]` is a unit. -/
+theorem nonempty_exactPairing_iff {a b : ι} (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit)) :
     Nonempty (ExactPairing (S a) (S b)) ↔
       IsUnit ((φ.fSymbols hS).F b a b b ⟨N.unit, i, N.unitLeft b⟩ ⟨N.unit, k, N.unitRight b⟩) := by
   refine ⟨fun ⟨p⟩ ↦ ?_, fun ⟨s, hs⟩ ↦ ⟨φ.exactPairing hS a b i k s hs.symm⟩⟩
-  have : Subsingleton (Fin (N.N b a N.unit)) := hba ▸ inferInstance
-  have : Subsingleton (Fin (N.N a b N.unit)) := hab ▸ inferInstance
+  cases subsingleton_or_nontrivial R
+  · exact isUnit_of_subsingleton _
+  -- The unit occurs exactly once in both products.
+  have : Subsingleton (Fin (N.N b a N.unit)) := φ.N_left_unit_eq_one hS a b ▸ inferInstance
+  have : Subsingleton (Fin (N.N a b N.unit)) := φ.N_right_unit_eq_one hS a b ▸ inferInstance
   -- The evaluation and coevaluation of `p` are multiples of the standard ones.
   obtain ⟨x, hx⟩ : ∃ x : R, p.evaluation' = x • φ.evaluation a b i := by
     refine ⟨(φ.basis b a N.unit).repr (p.evaluation' ≫ φ.unitIso.hom) i, ?_⟩
@@ -260,15 +303,14 @@ namespace TauCeti.FSymbols
 
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommRing R] {N : FusionRules ι}
 
-/-- **Criterion for duality in the model.** If the unit occurs exactly once in both products of
-`simple a` and `simple b`, then `simple b` is a right dual of `simple a` if and only if
-`F^{bab}_b[(u, 0, 0), (u, 0, 0)]` is a unit of `R`. -/
-theorem nonempty_exactPairing_simple_iff (P : FSymbols R N) {a b : ι} (hba : N.N b a N.unit = 1)
-    (hab : N.N a b N.unit = 1) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit)) :
+/-- **Criterion for duality in the model.** Let the unit occur in both products of `simple a` and
+`simple b`. Then `simple b` is a right dual of `simple a` if and only if
+`F^{bab}_b[(u, i, 0), (u, k, 0)]` is a unit of `R`. -/
+theorem nonempty_exactPairing_simple_iff (P : FSymbols R N) {a b : ι}
+    (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.unit)) :
     Nonempty (ExactPairing (Model.simple P.toPreFSymbols a) (Model.simple P.toPreFSymbols b)) ↔
       IsUnit (P.F b a b b ⟨N.unit, i, N.unitLeft b⟩ ⟨N.unit, k, N.unitRight b⟩) := by
-  have h := P.standardFusionBasis.nonempty_exactPairing_iff Model.isSplitSimpleFamily_simple
-    hba hab i k
+  have h := P.standardFusionBasis.nonempty_exactPairing_iff Model.isSplitSimpleFamily_simple i k
   rwa [standardFusionBasis_fSymbols] at h
 
 end TauCeti.FSymbols

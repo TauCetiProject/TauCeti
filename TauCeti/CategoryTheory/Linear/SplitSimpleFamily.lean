@@ -76,7 +76,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
   and `TauCeti.IsSplitSimpleFamily.free_finite_homTo`: the Hom modules are free of finite rank, with
   mutually dual bases;
 * `TauCeti.IsSplitSimpleFamily.isPerfPair_homPairingOfBijective`: the pairing is perfect, and
-  `TauCeti.IsSplitSimpleFamily.exists_homDual` gives the dual basis of any basis;
+  `TauCeti.IsSplitSimpleFamily.exists_homDual` and
+  `TauCeti.IsSplitSimpleFamily.exists_homToDual` give the dual basis of any basis;
 * `TauCeti.IsSplitSimpleFamily.exists_finset_hom_eq_zero` and
   `TauCeti.IsSplitSimpleFamily.sum_sum_comp_eq_id`: the completeness relation;
 * `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`
@@ -424,6 +425,27 @@ theorem exists_homDual (i : ι) (X : C) {κ : Type*} [Finite κ] [DecidableEq κ
   rw [← homPairingOfBijective_smul_id (hS := hS.bijective_algebraMap i), Basis.map_apply,
     LinearMap.apply_toPerfPair_flip, Basis.dualBasis_apply_self]
   split_ifs <;> simp_all
+
+/-- Every basis of `X ⟶ S i` has a dual basis of `S i ⟶ X` under composition. -/
+theorem exists_homToDual (i : ι) (X : C) {κ : Type*} [Finite κ] [DecidableEq κ]
+    (c : Basis κ R (X ⟶ S i)) :
+    ∃ b : Basis κ R (S i ⟶ X), ∀ j k, b j ≫ c k = if j = k then 𝟙 (S i) else 0 := by
+  have := hS.isPerfPair_homPairingOfBijective i X
+  set p := homPairingOfBijective (hS.bijective_algebraMap i) X
+  refine ⟨c.dualBasis.map p.toPerfPair.symm, fun j k ↦ ?_⟩
+  rw [← homPairingOfBijective_smul_id (hS := hS.bijective_algebraMap i), Basis.map_apply,
+    LinearMap.apply_symm_toPerfPair_self, Basis.dualBasis_apply_self]
+  split_ifs <;> simp_all
+
+/-- Morphisms out of a member `S i` are determined by their composites with a basis of the
+morphisms to `S i`. -/
+theorem hom_ext_of_basis {i : ι} {X : C} {κ : Type*} (c : Basis κ R (X ⟶ S i)) {f f' : S i ⟶ X}
+    (h : ∀ k, f ≫ c k = f' ≫ c k) : f = f' := by
+  have := hS.isPerfPair_homPairingOfBijective i X
+  refine (homPairingOfBijective (hS.bijective_algebraMap i) X).toPerfPair.injective
+    (c.ext fun k ↦ ?_)
+  rw [LinearMap.toPerfPair_apply, LinearMap.toPerfPair_apply, homPairingOfBijective_eq_iff,
+    homPairingOfBijective_smul_id, h]
 
 /-- Morphisms into a member `S i` are determined by their composites with the morphisms from
 `S i`. -/
