@@ -49,10 +49,10 @@ this restriction.
 * `TauCeti.HopfAlgebra.poleBoundedCocone x hx`: the cocone with vertex the loop group formed by
   these maps.
 * `TauCeti.HopfAlgebra.poleBoundedCoconeIsColimit x hx`: for a finite family it is a colimit.
-* `TauCeti.HopfAlgebra.poleBoundedColimitIso`: the isomorphism from any colimit of the presentation
-  to the loop group.
-* `TauCeti.HopfAlgebra.poleBoundedColimitComparison`: the isomorphism of the colimits attached to
-  two finite generating families.
+* `CategoryTheory.Limits.IsColimit.poleBoundedColimitIso`: the isomorphism from any colimit of the
+  presentation to the loop group.
+* `CategoryTheory.Limits.IsColimit.poleBoundedColimitComparison`: the isomorphism of the colimits
+  attached to two finite generating families.
 
 ## Main results
 
@@ -62,11 +62,11 @@ this restriction.
   subfunctors of pole-bounded loops.
 * `TauCeti.HopfAlgebra.exists_isClosedImmersion_comp_poleBoundedSchemeToLoop`: each leg for one
   generating family factors through a leg for another, finite one by a closed immersion.
-* `TauCeti.HopfAlgebra.poleBoundedColimitComparison_hom_comp_poleBoundedColimitIso_hom` and
-  `TauCeti.HopfAlgebra.poleBoundedColimitComparison_hom_app_inv_apply`: the comparison of the
-  colimits preserves the underlying loop.
-* `TauCeti.HopfAlgebra.ι_app_comp_poleBoundedColimitComparison_hom`: the comparison is induced by
-  the maps between the schemes of the two presentations.
+* `CategoryTheory.Limits.IsColimit.poleBoundedColimitComparison_hom_comp_poleBoundedColimitIso_hom`
+  and `CategoryTheory.Limits.IsColimit.poleBoundedColimitComparison_hom_app_inv_apply`: the
+  comparison of the colimits preserves the underlying loop.
+* `CategoryTheory.Limits.IsColimit.ι_app_comp_poleBoundedColimitComparison_hom`: the comparison is
+  induced by the maps between the schemes of the two presentations.
 
 ## References
 
@@ -295,30 +295,6 @@ theorem poleBoundedScheme_hom_ext {Z : Over (Spec (CommRingCat.of k))} {N : ℕ}
       (CommAlgCat.algebraPointsFunctor k).map g ≫ poleBoundedSchemeToLoop x hx N) : f = g :=
   (CommAlgCat.algebraPointsFunctor k).map_injective ((cancel_mono _).1 h)
 
-section Colimit
-
-variable {x hx} [Finite ι] {c : Cocone (poleBoundedSchemePoints x hx)} (hc : IsColimit c)
-
-/-- Every colimit of the presentation for a finite generating family `x` is the loop group. -/
-noncomputable def poleBoundedColimitIso : c.pt ≅ loopGroup k H ⋙ forget GrpCat :=
-  hc.coconePointUniqueUpToIso (poleBoundedCoconeIsColimit x hx)
-
-/-- The isomorphism from a colimit of the presentation to the loop group sends the class of a point
-of level `N` to its underlying loop. -/
-@[reassoc (attr := simp)]
-theorem ι_app_comp_poleBoundedColimitIso_hom (N : ℕ) :
-    c.ι.app N ≫ (poleBoundedColimitIso hc).hom = poleBoundedSchemeToLoop x hx N :=
-  hc.comp_coconePointUniqueUpToIso_hom (poleBoundedCoconeIsColimit x hx) N
-
-/-- The isomorphism from the loop group to a colimit of the presentation sends the underlying loop
-of a point of level `N` to the class of the point. -/
-@[reassoc (attr := simp)]
-theorem poleBoundedSchemeToLoop_comp_poleBoundedColimitIso_inv (N : ℕ) :
-    poleBoundedSchemeToLoop x hx N ≫ (poleBoundedColimitIso hc).inv = c.ι.app N :=
-  hc.comp_coconePointUniqueUpToIso_inv (poleBoundedCoconeIsColimit x hx) N
-
-end Colimit
-
 end Scheme
 
 section Comparison
@@ -392,9 +368,50 @@ theorem exists_isClosedImmersion_comp_poleBoundedSchemeToLoop [Finite κ] :
     isClosedImmersion_poleBoundedSchemeComparison_left.{u, v, w} x hx y hy h,
     map_poleBoundedSchemeComparison_comp_poleBoundedSchemeToLoop.{u, v, w} x hx y hy h⟩
 
-variable {x hx y hy}
+end Comparison
 
-variable [Finite ι] [Finite κ]
+end HopfAlgebra
+
+end TauCeti
+
+namespace CategoryTheory.Limits.IsColimit
+
+open TauCeti TauCeti.HopfAlgebra
+
+universe u v w
+
+section Iso
+
+variable {k : Type (max u v)} [CommRing k] {H : Type (max u v)} [CommRing H] [HopfAlgebra k H]
+  {ι : Type v} [Finite ι] {x : ι → H} {hx : Algebra.adjoin k (Set.range x) = ⊤}
+  {c : Cocone (poleBoundedSchemePoints x hx)} (hc : IsColimit c)
+
+/-- Every colimit of the presentation for a finite generating family `x` is the loop group. -/
+noncomputable def poleBoundedColimitIso : c.pt ≅ loopGroup k H ⋙ forget GrpCat :=
+  hc.coconePointUniqueUpToIso (poleBoundedCoconeIsColimit x hx)
+
+/-- The isomorphism from a colimit of the presentation to the loop group sends the class of a point
+of level `N` to its underlying loop. -/
+@[reassoc (attr := simp)]
+theorem ι_app_comp_poleBoundedColimitIso_hom (N : ℕ) :
+    c.ι.app N ≫ (poleBoundedColimitIso hc).hom = poleBoundedSchemeToLoop x hx N :=
+  hc.comp_coconePointUniqueUpToIso_hom (poleBoundedCoconeIsColimit x hx) N
+
+/-- The isomorphism from the loop group to a colimit of the presentation sends the underlying loop
+of a point of level `N` to the class of the point. -/
+@[reassoc (attr := simp)]
+theorem poleBoundedSchemeToLoop_comp_poleBoundedColimitIso_inv (N : ℕ) :
+    poleBoundedSchemeToLoop x hx N ≫ (poleBoundedColimitIso hc).inv = c.ι.app N :=
+  hc.comp_coconePointUniqueUpToIso_inv (poleBoundedCoconeIsColimit x hx) N
+
+end Iso
+
+section Comparison
+
+-- As above, the universe arguments are explicit because unification does not find them.
+variable {k : Type (max u v w)} [CommRing k] {H : Type (max u v w)} [CommRing H] [HopfAlgebra k H]
+  {ι : Type v} [Finite ι] {x : ι → H} {hx : Algebra.adjoin k (Set.range x) = ⊤}
+  {κ : Type w} [Finite κ] {y : κ → H} {hy : Algebra.adjoin k (Set.range y) = ⊤} {N M : ℕ}
   {c : Cocone (poleBoundedSchemePoints.{max u w, v} x hx)} (hc : IsColimit c)
   {d : Cocone (poleBoundedSchemePoints.{max u v, w} y hy)} (hd : IsColimit d)
 
@@ -467,6 +484,4 @@ theorem poleBoundedColimitComparison_hom_app_inv_apply {R : CommAlgCat.{max u v 
 
 end Comparison
 
-end HopfAlgebra
-
-end TauCeti
+end CategoryTheory.Limits.IsColimit

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.PoleBounded.Basic
 public import TauCeti.RingTheory.HahnSeries.Map
 
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # The pieces of the loop group are affine
@@ -341,12 +342,9 @@ theorem poleBoundedComparison_surjective
     rw [AlgHom.id_comp] at h₂
     rw [← AlgHom.id_apply (R := k) (Ideal.Quotient.mk _ (X p)), ← coeff_poleBoundedEquiv_apply x hx,
       ← h₂, h₁, map_coeff]
-  choose b hb using hX
-  have hcomp : (poleBoundedComparison x hx y hy h).comp (aeval b) = Ideal.Quotient.mkₐ k _ :=
-    algHom_ext fun p ↦ by simp [hb]
-  refine Function.Surjective.of_comp (g := aeval (R := k) b) ?_
-  rw [← AlgHom.coe_comp, hcomp]
-  exact Ideal.Quotient.mkₐ_surjective k _
+  rw [← AlgHom.range_eq_top, eq_top_iff, ← Ideal.adjoin_range_quotient_mk_X_eq_top,
+    Algebra.adjoin_le_iff]
+  exact Set.range_subset_iff.2 hX
 
 end Comparison
 

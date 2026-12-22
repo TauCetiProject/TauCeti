@@ -40,8 +40,8 @@ file computes the pieces of pole-bounded loops for two presentations, and compar
   `TauCeti.AdditiveGroup.gaPointsMulEquiv_symm_single_mem_poleBoundedLoops_ι_sq_iff`: the levels of
   the loop `X^(-N)` in the two presentations.
 * `TauCeti.AdditiveGroup.not_poleBoundedLoops_ι_subset_ι_sq`: the pieces of level `N > 0` differ.
-* `TauCeti.AdditiveGroup.poleBoundedColimitComparison_ι_ι_sq_hom_app`: the comparison of the
-  colimits of the two presentations.
+* `CategoryTheory.Limits.IsColimit.poleBoundedColimitComparison_ι_ι_sq_hom_app`: the comparison
+  of the colimits of the two presentations.
 -/
 
 public section
@@ -49,11 +49,25 @@ public section
 open HahnSeries WithConv TauCeti.LaurentSeries TauCeti.HopfAlgebra SymmetricAlgebra
 open scoped LaurentSeries PowerSeries DualNumber
 
+attribute [local instance 1100] HahnSeries.instAlgebra
+
 namespace TauCeti
 
 namespace AdditiveGroup
 
-attribute [local instance 1100] HahnSeries.instAlgebra
+section Generators
+
+variable {k : Type*} [CommSemiring k]
+
+/-- The generator `x` generates `k[x]`. -/
+theorem adjoin_range_ι : Algebra.adjoin k (Set.range ![ι k k 1]) = ⊤ :=
+  adjoin_eq_top_of_ι_one_mem ⟨0, rfl⟩
+
+/-- The generators `x, x²` generate `k[x]`. -/
+theorem adjoin_range_ι_sq : Algebra.adjoin k (Set.range ![ι k k 1, ι k k 1 ^ 2]) = ⊤ :=
+  adjoin_eq_top_of_ι_one_mem ⟨0, rfl⟩
+
+end Generators
 
 variable {k : Type*} [CommRing k]
 
@@ -104,14 +118,6 @@ theorem mem_poleBoundedLoops_ι_sq_iff {g : WithConv (SymmetricAlgebra k k →�
   -- to `0`.
   exact and_congr_right fun hf ↦ by
     simpa only [sq, Int.reduceNeg, Int.reduceAdd] using mul_mem_lattice_add_one_iff hf hf
-
-/-- The generator `x` generates `k[x]`. -/
-theorem adjoin_range_ι : Algebra.adjoin k (Set.range ![ι k k 1]) = ⊤ :=
-  adjoin_eq_top_of_ι_one_mem ⟨0, rfl⟩
-
-/-- The generators `x, x²` generate `k[x]`. -/
-theorem adjoin_range_ι_sq : Algebra.adjoin k (Set.range ![ι k k 1, ι k k 1 ^ 2]) = ⊤ :=
-  adjoin_eq_top_of_ι_one_mem ⟨0, rfl⟩
 
 variable (k R) in
 /-- The piece of level `N` of `𝔾ₐ` for the generators `x, x²` lies in the piece of level `N` for
@@ -188,9 +194,13 @@ theorem not_isReduced_poleBoundedAlgebra_ι_sq [Nontrivial k] :
   simp only [coeff_single_same, map_coeff, h0, map_zero] at hε
   simpa using congrArg TrivSqZeroExt.snd hε
 
-section IndAffine
+end AdditiveGroup
 
-open CategoryTheory Limits
+end TauCeti
+
+namespace CategoryTheory.Limits.IsColimit
+
+open TauCeti.AdditiveGroup
 
 universe u
 
@@ -213,8 +223,4 @@ theorem poleBoundedColimitComparison_ι_ι_sq_hom_app
           (2 * N)).app R ⟨g, poleBoundedLoops_ι_subset_ι_sq k R N hg⟩) :=
   poleBoundedColimitComparison_hom_app_inv_apply hc hd hg _
 
-end IndAffine
-
-end AdditiveGroup
-
-end TauCeti
+end CategoryTheory.Limits.IsColimit
