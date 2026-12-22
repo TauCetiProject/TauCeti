@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.HasPrimitives
 public import Mathlib.Analysis.Complex.Convex
-public import TauCeti.NumberTheory.ModularForms.Terry.DarbouxFactorization
+public import TauCeti.NumberTheory.ModularForms.Terry.DarbouxFactorization.Basic
 
 /-!
 # Analytic exactness and uniqueness for Darboux factorization
@@ -322,26 +322,70 @@ theorem serreFirstOrderFactor_eq_zero_iff_mem_solutionLine {k : ℂ} {F f : ℍ 
     rw [serreFirstOrderFactor_smul k c hF, serreFirstOrderFactor_self k hF0]
     exact smul_zero c
 
-/-- Exactness of `0 → ℂF → Sol(L) → Sol(Q) → 0` on actual holomorphic solutions. -/
-def DarbouxSolutionSequenceExact {k : ℂ} {s : ℕ}
-    (L : MonicSerreOperator k (s + 1)) (F : ℍ → ℂ) : Prop :=
-  let q := serreLogDerivative k F
-  let Q := darbouxQuotient L q
-  (∀ f, L.IsSolution f → Q.IsSolution (serreFirstOrderFactor k q f)) ∧
-    (∀ f, L.IsSolution f →
-      (serreFirstOrderFactor k q f = 0 ↔ ∃ c : ℂ, f = c • F)) ∧
-    (∀ g, Q.IsSolution g → ∃ f, L.IsSolution f ∧ serreFirstOrderFactor k q f = g)
+/-- The fibers of the first-order arrow are exactly the cosets of the scalar solution line. -/
+theorem serreFirstOrderFactor_eq_iff_sub_mem_solutionLine {k : ℂ} {F f₁ f₂ : ℍ → ℂ}
+    (hF : MDiff F) (hF0 : ∀ τ, F τ ≠ 0) (hf₁ : MDiff f₁) (hf₂ : MDiff f₂) :
+    serreFirstOrderFactor k (serreLogDerivative k F) f₁ =
+        serreFirstOrderFactor k (serreLogDerivative k F) f₂ ↔
+      ∃ c : ℂ, f₁ - f₂ = c • F := by
+  rw [← serreFirstOrderFactor_eq_zero_iff_mem_solutionLine hF hF0 (hf₁.sub hf₂),
+    serreFirstOrderFactor_sub k hf₁ hf₂, sub_eq_zero]
+
+/-- The actual holomorphic solutions of `L`, a complex subspace of the functions on `ℍ`. -/
+@[expose]
+def MonicSerreOperator.solutionSpace {k : ℂ} {s : ℕ} (L : MonicSerreOperator k s) :
+    Submodule ℂ (ℍ → ℂ) where
+  carrier := {f | L.IsSolution f}
+  add_mem' {f g} hf hg := MonicSerreOperator.isSolution_of
+    (hf.mdifferentiable.add hg.mdifferentiable) (by
+      rw [L.eval_add hf.mdifferentiable hg.mdifferentiable, hf.eval_eq_zero, hg.eval_eq_zero,
+        add_zero])
+  zero_mem' := MonicSerreOperator.isSolution_of mdifferentiable_const (by
+    simpa only [zero_smul] using L.eval_smul 0 (f := 0) mdifferentiable_const)
+  smul_mem' c f hf := MonicSerreOperator.isSolution_of (hf.mdifferentiable.const_smul c) (by
+    rw [L.eval_smul c hf.mdifferentiable, hf.eval_eq_zero, smul_zero])
+
+@[simp]
+theorem MonicSerreOperator.mem_solutionSpace {k : ℂ} {s : ℕ} {L : MonicSerreOperator k s}
+    {f : ℍ → ℂ} : f ∈ L.solutionSpace ↔ L.IsSolution f :=
+  Iff.rfl
+
+/-- The first-order Darboux arrow is additive on holomorphic functions. -/
+theorem serreFirstOrderFactor_add (k : ℂ) {q f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
+    serreFirstOrderFactor k q (f + g) =
+      serreFirstOrderFactor k q f + serreFirstOrderFactor k q g := by
+  rw [serreFirstOrderFactor, serreFirstOrderFactor, serreFirstOrderFactor,
+    serreDerivative_add k hf hg]
+  funext z
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply]
+  ring
+
+/-- Exactness of `0 → ℂF → Sol(L) → Sol(Q) → 0` on actual holomorphic solutions, where
+`Q = darbouxQuotient L q` and `q` is the logarithmic Serre derivative of `F`. The first two fields
+make `ℂ F` a line inside `Sol(L)`. -/
+structure DarbouxSolutionSequenceExact {k : ℂ} {s : ℕ}
+    (L : MonicSerreOperator k (s + 1)) (F : ℍ → ℂ) : Prop where
+  isSolution : L.IsSolution F
+  ne_zero : F ≠ 0
+  map_isSolution : ∀ f, L.IsSolution f →
+    (darbouxQuotient L (serreLogDerivative k F)).IsSolution
+      (serreFirstOrderFactor k (serreLogDerivative k F) f)
+  eq_zero_iff : ∀ f, L.IsSolution f →
+    (serreFirstOrderFactor k (serreLogDerivative k F) f = 0 ↔ ∃ c : ℂ, f = c • F)
+  exists_lift : ∀ g, (darbouxQuotient L (serreLogDerivative k F)).IsSolution g →
+    ∃ f, L.IsSolution f ∧ serreFirstOrderFactor k (serreLogDerivative k F) f = g
 
 /-- The full exact analytic Darboux solution sequence. -/
 theorem darbouxSolutionSequence_exact {k : ℂ} {s : ℕ}
     (L : MonicSerreOperator k (s + 1)) {F : ℍ → ℂ}
     (hF : L.IsSolution F) (hF0 : ∀ τ, F τ ≠ 0) :
-    DarbouxSolutionSequenceExact L F := by
-  have hq : MDiff (serreLogDerivative k F) := by
-    rw [serreLogDerivative]
-    exact (serreDerivative_mdifferentiable k hF.mdifferentiable).div hF.mdifferentiable hF0
-  refine ⟨?_, ?_, ?_⟩
-  · intro f hf
+    DarbouxSolutionSequenceExact L F where
+  isSolution := hF
+  ne_zero h := hF0 UpperHalfPlane.I (congrFun h _)
+  map_isSolution f hf := by
+    have hq : MDiff (serreLogDerivative k F) := by
+      rw [serreLogDerivative]
+      exact (serreDerivative_mdifferentiable k hF.mdifferentiable).div hF.mdifferentiable hF0
     apply MonicSerreOperator.isSolution_of
       (serreFirstOrderFactor_mdifferentiable k hq hf.mdifferentiable)
     calc
@@ -349,31 +393,92 @@ theorem darbouxSolutionSequence_exact {k : ℂ} {s : ℕ}
           (serreFirstOrderFactor k (serreLogDerivative k F) f) = L.eval f :=
         ((darbouxFactorization L hF hF0).eval_eq hf.mdifferentiable).symm
       _ = 0 := hf.eval_eq_zero
-  · intro f hf
-    exact serreFirstOrderFactor_eq_zero_iff_mem_solutionLine hF.mdifferentiable hF0
-      hf.mdifferentiable
-  · intro g hg
-    exact exists_solution_lift_of_normalizedPrimitives L hF hF0 hg
+  eq_zero_iff f hf :=
+    serreFirstOrderFactor_eq_zero_iff_mem_solutionLine hF.mdifferentiable hF0 hf.mdifferentiable
+  exists_lift _ hg := exists_solution_lift_of_normalizedPrimitives L hF hF0 hg
 
-/-- The continuation-equivariant form of the exact Darboux sequence.  Besides stability of the
-two actual solution spaces, this records that the arrow intertwines slash, that `ℂ F` is the
-`χ`-stable line, and that its fibers are exactly the cosets of that line.  Together with the final
-surjectivity clause, this is the induced identification `Sol(L) / ℂ F ≃ Sol(Q)`. -/
-def DarbouxContinuationQuotientExact (Γ : Subgroup SL(2, ℤ)) (χ : SL(2, ℤ) → ℂ)
-    (k : ℤ) {s : ℕ} (L : MonicSerreOperator (k : ℂ) (s + 1)) (F : ℍ → ℂ) : Prop :=
-  let q := serreLogDerivative (k : ℂ) F
-  let Q := darbouxQuotient L q
-  (∀ γ ∈ Γ, ∀ f, L.IsSolution f → L.IsSolution (f ∣[k] γ)) ∧
-    (∀ γ ∈ Γ, ∀ g, Q.IsSolution g → Q.IsSolution (g ∣[k + 2] γ)) ∧
-    (∀ γ ∈ Γ, ∀ f, L.IsSolution f →
-      Q.IsSolution (serreFirstOrderFactor k q f) ∧
-        serreFirstOrderFactor k q (f ∣[k] γ) =
-          serreFirstOrderFactor k q f ∣[k + 2] γ) ∧
-    (∀ γ ∈ Γ, ∀ c : ℂ, (c • F) ∣[k] γ = (c * χ γ) • F) ∧
-    (∀ f₁ f₂, L.IsSolution f₁ → L.IsSolution f₂ →
-      (serreFirstOrderFactor k q f₁ = serreFirstOrderFactor k q f₂ ↔
-        ∃ c : ℂ, f₁ - f₂ = c • F)) ∧
-    (∀ g, Q.IsSolution g → ∃ f, L.IsSolution f ∧ serreFirstOrderFactor k q f = g)
+/-- The first-order Darboux arrow `Sol(L) → Sol(Q)` as a linear map, given that it sends solutions
+of `L` to solutions of `Q`. -/
+@[expose]
+def darbouxSolutionLinearMap {k : ℂ} {s : ℕ} (L : MonicSerreOperator k (s + 1)) (F : ℍ → ℂ)
+    (hmap : ∀ f, L.IsSolution f → (darbouxQuotient L (serreLogDerivative k F)).IsSolution
+      (serreFirstOrderFactor k (serreLogDerivative k F) f)) :
+    L.solutionSpace →ₗ[ℂ] (darbouxQuotient L (serreLogDerivative k F)).solutionSpace where
+  toFun f := ⟨_, hmap f f.property⟩
+  map_add' f g := Subtype.ext
+    (serreFirstOrderFactor_add k f.property.mdifferentiable g.property.mdifferentiable)
+  map_smul' c f := Subtype.ext (serreFirstOrderFactor_smul k c f.property.mdifferentiable)
+
+@[simp]
+theorem darbouxSolutionLinearMap_apply {k : ℂ} {s : ℕ} (L : MonicSerreOperator k (s + 1))
+    (F : ℍ → ℂ) (hmap : ∀ f, L.IsSolution f →
+      (darbouxQuotient L (serreLogDerivative k F)).IsSolution
+        (serreFirstOrderFactor k (serreLogDerivative k F) f)) (f : L.solutionSpace) :
+    (darbouxSolutionLinearMap L F hmap f : ℍ → ℂ) =
+      serreFirstOrderFactor k (serreLogDerivative k F) f :=
+  rfl
+
+/-- A surjective linear map out of `Sol(L)` whose kernel is the line through `F` induces a linear
+isomorphism from `Sol(L) ⧸ ℂ F`. -/
+private theorem exists_linearEquiv_of_ker {k : ℂ} {s : ℕ} {L : MonicSerreOperator k s}
+    {F : ℍ → ℂ} (hF : L.IsSolution F) {M : Submodule ℂ (ℍ → ℂ)} (φ : L.solutionSpace →ₗ[ℂ] M)
+    (hker : ∀ f : L.solutionSpace, φ f = 0 ↔ ∃ c : ℂ, (f : ℍ → ℂ) = c • F)
+    (hsurj : Function.Surjective φ) :
+    ∃ e : (L.solutionSpace ⧸ ℂ ∙ (⟨F, hF⟩ : L.solutionSpace)) ≃ₗ[ℂ] M,
+      ∀ f : L.solutionSpace, e (Submodule.Quotient.mk f) = φ f := by
+  have hk : LinearMap.ker φ = ℂ ∙ (⟨F, hF⟩ : L.solutionSpace) := by
+    ext f
+    rw [LinearMap.mem_ker, hker, Submodule.mem_span_singleton]
+    constructor
+    · rintro ⟨c, hc⟩
+      exact ⟨c, Subtype.ext hc.symm⟩
+    · rintro ⟨c, rfl⟩
+      exact ⟨c, rfl⟩
+  exact ⟨(Submodule.quotEquivOfEq _ _ hk.symm).trans (φ.quotKerEquivOfSurjective hsurj),
+    fun _ ↦ rfl⟩
+
+/-- Exactness in use: the first-order arrow induces a linear isomorphism
+`Sol(L) ⧸ ℂ F ≃ Sol(Q)`. -/
+theorem DarbouxSolutionSequenceExact.exists_linearEquiv {k : ℂ} {s : ℕ}
+    {L : MonicSerreOperator k (s + 1)} {F : ℍ → ℂ} (h : DarbouxSolutionSequenceExact L F) :
+    ∃ e : (L.solutionSpace ⧸ ℂ ∙ (⟨F, L.mem_solutionSpace.mpr h.isSolution⟩ : L.solutionSpace)) ≃ₗ[ℂ]
+        (darbouxQuotient L (serreLogDerivative k F)).solutionSpace,
+      ∀ f : L.solutionSpace, (e (Submodule.Quotient.mk f) : ℍ → ℂ) =
+        serreFirstOrderFactor k (serreLogDerivative k F) f := by
+  obtain ⟨e, he⟩ := exists_linearEquiv_of_ker h.isSolution
+    (darbouxSolutionLinearMap L F h.map_isSolution)
+    (fun f ↦ (Subtype.ext_iff.trans (h.eq_zero_iff f f.property)))
+    (fun g ↦ by
+      obtain ⟨f, hf, hfg⟩ := h.exists_lift g g.property
+      exact ⟨⟨f, hf⟩, Subtype.ext hfg⟩)
+  exact ⟨e, fun f ↦ by rw [he]; rfl⟩
+
+/-- The continuation-equivariant form of the exact Darboux sequence, with `Q` and `q` as in
+`DarbouxSolutionSequenceExact`. Besides stability of the two actual solution spaces, this records
+that the arrow intertwines slash, that `ℂ F` is the `χ`-stable line inside `Sol(L)`, and that its
+fibers are exactly the cosets of that line. Together with the surjectivity field, this gives the
+induced identification `Sol(L) ⧸ ℂ F ≃ Sol(Q)`, which intertwines slash; see
+`DarbouxContinuationQuotientExact.exists_linearEquiv`. -/
+structure DarbouxContinuationQuotientExact (Γ : Subgroup SL(2, ℤ)) (χ : SL(2, ℤ) → ℂ)
+    (k : ℤ) {s : ℕ} (L : MonicSerreOperator (k : ℂ) (s + 1)) (F : ℍ → ℂ) : Prop where
+  isSolution : L.IsSolution F
+  ne_zero : F ≠ 0
+  slash_isSolution : ∀ γ ∈ Γ, ∀ f, L.IsSolution f → L.IsSolution (f ∣[k] γ)
+  slash_isSolution_quotient : ∀ γ ∈ Γ, ∀ g,
+    (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).IsSolution g →
+      (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).IsSolution (g ∣[k + 2] γ)
+  map_slash : ∀ γ ∈ Γ, ∀ f, L.IsSolution f →
+    (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).IsSolution
+        (serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f) ∧
+      serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) (f ∣[k] γ) =
+        serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f ∣[k + 2] γ
+  smul_slash : ∀ γ ∈ Γ, ∀ c : ℂ, (c • F) ∣[k] γ = (c * χ γ) • F
+  eq_iff : ∀ f₁ f₂, L.IsSolution f₁ → L.IsSolution f₂ →
+    (serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f₁ =
+        serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f₂ ↔
+      ∃ c : ℂ, f₁ - f₂ = c • F)
+  exists_lift : ∀ g, (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).IsSolution g →
+    ∃ f, L.IsSolution f ∧ serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f = g
 
 /-- Actual coefficient covariance and a scalar-character continuation of the chosen solution
 realize the quotient of the `L` continuation representation by `ℂ F` as the `Q` continuation
@@ -415,18 +520,8 @@ theorem darbouxContinuationQuotient_exact {Γ : Subgroup SL(2, ℤ)} {χ : SL(2,
     have hi := hQ i
     rw [isModularCoefficient_iff] at hi
     exact hi.2 γ hγ
-  obtain ⟨hmap, _, hsurj⟩ := darbouxSolutionSequence_exact L hF hF0
-  change (∀ γ ∈ Γ, ∀ f, L.IsSolution f → L.IsSolution (f ∣[k] γ)) ∧
-    (∀ γ ∈ Γ, ∀ g, Q.IsSolution g → Q.IsSolution (g ∣[k + 2] γ)) ∧
-    (∀ γ ∈ Γ, ∀ f, L.IsSolution f → Q.IsSolution (serreFirstOrderFactor k q f) ∧
-      serreFirstOrderFactor k q (f ∣[k] γ) =
-        serreFirstOrderFactor k q f ∣[k + 2] γ) ∧
-    (∀ γ ∈ Γ, ∀ c : ℂ, (c • F) ∣[k] γ = (c * χ γ) • F) ∧
-    (∀ f₁ f₂, L.IsSolution f₁ → L.IsSolution f₂ →
-      (serreFirstOrderFactor k q f₁ = serreFirstOrderFactor k q f₂ ↔
-        ∃ c : ℂ, f₁ - f₂ = c • F)) ∧
-    (∀ g, Q.IsSolution g → ∃ f, L.IsSolution f ∧ serreFirstOrderFactor k q f = g)
-  refine ⟨?_, ?_, ?_, ?_, ?_, hsurj⟩
+  obtain ⟨_, hne, hmap, _, hsurj⟩ := darbouxSolutionSequence_exact L hF hF0
+  refine ⟨hF, hne, ?_, ?_, ?_, ?_, ?_, hsurj⟩
   · intro γ hγ f hf
     exact hf.slash rfl (hLslash γ hγ)
   · intro γ hγ g hg
@@ -437,18 +532,41 @@ theorem darbouxContinuationQuotient_exact {Γ : Subgroup SL(2, ℤ)} {χ : SL(2,
   · intro γ hγ c
     rw [ModularForm.SL_smul_slash, hFslash γ hγ, smul_smul]
   · intro f₁ f₂ hf₁ hf₂
-    constructor
-    · intro heq
-      apply (serreFirstOrderFactor_eq_zero_iff_mem_solutionLine hF.mdifferentiable hF0
-        (hf₁.mdifferentiable.sub hf₂.mdifferentiable)).mp
-      rw [serreFirstOrderFactor_sub k hf₁.mdifferentiable hf₂.mdifferentiable, heq, sub_self]
-    · rintro ⟨c, hc⟩
-      have hz := (serreFirstOrderFactor_eq_zero_iff_mem_solutionLine
-        (k := (k : ℂ)) (F := F) (f := f₁ - f₂) hF.mdifferentiable hF0
-        (hf₁.mdifferentiable.sub hf₂.mdifferentiable)).mpr ⟨c, hc⟩
-      rw [serreFirstOrderFactor_sub k hf₁.mdifferentiable hf₂.mdifferentiable,
-        sub_eq_zero] at hz
-      exact hz
+    exact serreFirstOrderFactor_eq_iff_sub_mem_solutionLine hF.mdifferentiable hF0
+      hf₁.mdifferentiable hf₂.mdifferentiable
+
+/-- The continuation quotient in use: the first-order arrow induces a linear isomorphism
+`Sol(L) ⧸ ℂ F ≃ Sol(Q)` which intertwines the weight-`k` slash action of `Γ` on `Sol(L)` with
+the weight-`k + 2` slash action on `Sol(Q)`. -/
+theorem DarbouxContinuationQuotientExact.exists_linearEquiv {Γ : Subgroup SL(2, ℤ)}
+    {χ : SL(2, ℤ) → ℂ} {k : ℤ} {s : ℕ} {L : MonicSerreOperator (k : ℂ) (s + 1)} {F : ℍ → ℂ}
+    (h : DarbouxContinuationQuotientExact Γ χ k L F) :
+    ∃ e : (L.solutionSpace ⧸ ℂ ∙ (⟨F, L.mem_solutionSpace.mpr h.isSolution⟩ : L.solutionSpace)) ≃ₗ[ℂ]
+        (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).solutionSpace,
+      (∀ f : L.solutionSpace, (e (Submodule.Quotient.mk f) : ℍ → ℂ) =
+        serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f) ∧
+      ∀ γ ∈ Γ, ∀ f f' : L.solutionSpace, (f' : ℍ → ℂ) = (f : ℍ → ℂ) ∣[k] γ →
+        (e (Submodule.Quotient.mk f') : ℍ → ℂ) =
+          (e (Submodule.Quotient.mk f) : ℍ → ℂ) ∣[k + 2] γ := by
+  have hmap (f : ℍ → ℂ) (hf : L.IsSolution f) := (h.map_slash 1 Γ.one_mem f hf).1
+  have h0 : serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) 0 = 0 := by
+    simpa only [zero_smul] using
+      serreFirstOrderFactor_smul (k : ℂ) 0 (q := serreLogDerivative (k : ℂ) F) (f := 0)
+        mdifferentiable_const
+  obtain ⟨e, he⟩ := exists_linearEquiv_of_ker h.isSolution
+    (darbouxSolutionLinearMap L F hmap)
+    (fun f ↦ by
+      rw [Subtype.ext_iff, darbouxSolutionLinearMap_apply, ZeroMemClass.coe_zero, ← h0,
+        h.eq_iff f 0 f.property L.solutionSpace.zero_mem, sub_zero])
+    (fun g ↦ by
+      obtain ⟨f, hf, hfg⟩ := h.exists_lift g g.property
+      exact ⟨⟨f, hf⟩, Subtype.ext hfg⟩)
+  have he' (f : L.solutionSpace) : (e (Submodule.Quotient.mk f) : ℍ → ℂ) =
+      serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f := by
+    rw [he]; rfl
+  refine ⟨e, he', fun γ hγ f f' hf' ↦ ?_⟩
+  rw [he', he', hf']
+  exact (h.map_slash γ hγ f f.property).2
 
 end
 

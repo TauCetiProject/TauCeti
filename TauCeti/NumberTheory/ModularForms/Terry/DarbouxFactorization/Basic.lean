@@ -13,7 +13,7 @@ public import TauCeti.Algebra.BigOperators.Finset.Range
 public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Analysis.Complex.Periodic.Basic
 public import TauCeti.Analysis.Contour.Argument.Principle
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
 /-!
 # Darboux factorization of Serre differential operators
