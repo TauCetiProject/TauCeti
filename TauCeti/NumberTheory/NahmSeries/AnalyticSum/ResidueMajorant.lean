@@ -274,14 +274,17 @@ private theorem norm_analyticNahmSum_le_of_le_norm_qPochhammer (D : NahmDatum �
   refine (norm_tsum_le_tsum_norm (summable_norm_nahmSummand D hτ)).trans <|
     (summable_norm_nahmSummand D hτ).tsum_le_tsum (fun n ↦ ?_)
       ((summable_residueMajorantSummand D m ht).mul_left _)
+  -- The positivity of the Euler product comes from `residueMajorantSummand_pos`, which, unlike
+  -- `qPochhammer_exp_neg_pos`, also covers `m = 0`.
   have hP := (div_pos_iff_of_pos_left (Real.exp_pos _)).1 (residueMajorantSummand_pos D m n ht)
   have hx₁ : Real.exp (-(m ^ 2 * (2 * π * τ.im))) ≤ 1 :=
     Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity))
   rw [norm_nahmSummand, residueMajorantSummand_def, inv_pow, inv_mul_eq_div, div_div]
-  refine div_le_div_of_nonneg_left (Real.exp_pos _).le (by positivity) ?_
-  rw [mul_comm, ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib]
-  exact Finset.prod_le_prod₀ (fun i _ ↦ mul_nonneg hc.le
-    (qPochhammer_nonneg hx₁ (Real.exp_pos _).le hx₁ _)) fun i _ ↦ h (n i)
+  refine div_le_div_of_nonneg_left (Real.exp_pos _).le (mul_pos hP (pow_pos hc _)) ?_
+  rw [← Finset.card_univ, Finset.prod_mul_pow_card]
+  exact Finset.prod_le_prod₀ (fun i _ ↦ mul_nonneg
+    (qPochhammer_nonneg hx₁ (Real.exp_pos _).le hx₁ _) hc.le)
+    fun i _ ↦ (mul_comm _ _).trans_le (h (n i))
 
 /-- **The Nahm sum on a horizontal line** is bounded by its value on the imaginary axis, which is
 the residue majorant for `m = 1`: `‖f(x + i y)‖ ≤ f(i y)`. -/
