@@ -126,9 +126,9 @@ private theorem circle_smul_piPairWeil_polyVector (ε' : C → ℤˣ) (c : R →
       polyVector _ (aeval (fun x : T × R × C ↦
         (z : ℂ) ^ (extend c 0 1 x.2.2 : ℕ) • X (R := ℂ) x) P) := by
   have hz : (z : ℂ) ≠ 0 := Circle.coe_ne_zero z
-  let t : C → Circle := extend c (fun _ ↦ z⁻¹) fun i ↦ if ε' i = 1 then z⁻¹ ^ 2 else 1
+  set t : C → Circle := extend c (fun _ ↦ z⁻¹) fun i ↦ if ε' i = 1 then z⁻¹ ^ 2 else 1 with ht_def
   have ht (i : C) (hi : ε' i ≠ 1) : t i = 1 := by
-    rw [show t i = _ from extend_apply' _ _ _ fun ⟨k, hk⟩ ↦ hi (hk ▸ hc k), ite_eq_right hi]
+    rw [ht_def, extend_apply' _ _ _ fun ⟨k, hk⟩ ↦ hi (hk ▸ hc k), ite_eq_right hi]
   have h_col (i : C) : (t i : ℂ) ^ (Fintype.card {r : R // (1 : R → ℤˣ) r = -ε' i} : ℤ) = 1 := by
     by_cases hi : ε' i = 1
     · have : IsEmpty {r : R // (1 : R → ℤˣ) r = -ε' i} :=
@@ -149,6 +149,7 @@ private theorem circle_smul_piPairWeil_polyVector (ε' : C → ℤˣ) (c : R →
   congr 3
   funext x
   congr 1
+  rw [ht_def]
   by_cases hx : ∃ k, c k = x.2.2
   · obtain ⟨k, hk⟩ := hx
     rw [← hk, FactorsThrough.extend_apply (fun _ _ _ ↦ rfl),
@@ -256,7 +257,8 @@ theorem exists_forall_mul_map_polyVector_eq_circle_mean (ε' : C → ℤˣ) (c :
   rw [← h_place, Real.circleAverage_def] at h_mean
   refine (hκ ℓ hℓ).symm.trans (h_mean.symm.trans ?_)
   refine congrArg _ (intervalIntegral.integral_congr fun θ _ ↦ ?_)
-  simpa [circleMap] using congrArg ℓ
+  simp only [circleMap_zero, Complex.ofReal_one, one_mul, ← Circle.coe_exp]
+  simpa using congrArg ℓ
     (circle_smul_piPairWeil_polyVector ε' c hc d hγ P (Circle.exp θ)).symm
 
 end TauCeti.Fock
