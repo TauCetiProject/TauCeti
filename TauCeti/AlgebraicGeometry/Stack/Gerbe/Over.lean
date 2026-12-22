@@ -83,11 +83,6 @@ theorem IsGerbeOver.of_iso {p q : Hom X Y} (hp : p.IsGerbeOver)
 theorem IsFiberwiseEquiv.isGerbeOver {p : Hom X Y} (hp : p.IsFiberwiseEquiv) : p.IsGerbeOver :=
   Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence p ((isFiberwiseEquiv_iff p).1 hp)
 
-/-- A stack in groupoids is a gerbe over itself. -/
-theorem isGerbeOver_id (X : StackInGroupoids.{u}) :
-    IsGerbeOver (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) :=
-  (isFiberwiseEquiv_id X).isGerbeOver
-
 /-- **Composition.** A gerbe over a gerbe is a gerbe (Stacks, Lemma 101.28.4). -/
 theorem IsGerbeOver.comp {p : Hom X Y} {q : Hom Y Z} (hp : p.IsGerbeOver) (hq : q.IsGerbeOver) :
     IsGerbeOver (Pseudofunctor.StrongTrans.vcomp p q) :=
@@ -104,9 +99,8 @@ theorem IsFiberwiseEquiv.isGerbeOver_vcomp_iff_right {e : Hom X Y} (he : e.IsFib
     (isFiberwiseEquiv_iff e).1 he S.as.unop
   -- `p` is the composite of an inverse of `e` with `e ≫ p`.
   let E := Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence e
-  have hinv : IsFiberwiseEquiv (X := Y) (Y := X) E.inv := (isFiberwiseEquiv_iff _).2 fun T ↦ by
-    rw [Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence_inv_app, Functor.toCatHom_toFunctor]
-    infer_instance
+  have hinv : IsFiberwiseEquiv (X := Y) (Y := X) E.inv :=
+    (isFiberwiseEquiv_iff _).2 fun _ ↦ E.isEquivalence_inv_app _
   exact (hinv.isGerbeOver.comp h).of_iso
     ((α_ E.inv e p).symm ≪≫ whiskerRightIso E.counit p ≪≫
       leftUnitor (a := Y.toSchPseudofunctor) p)

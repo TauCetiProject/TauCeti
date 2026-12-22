@@ -75,7 +75,7 @@ theorem isGerbeOverSomeSpace_iff : X.IsGerbeOverSomeSpace ↔
 /-- The stack in setoids of an algebraic space is a gerbe over it, through its identity. -/
 theorem isGerbeOverSomeSpace_ofSheaf {F : Sheaf Scheme.fppfTopology.{u} (Type u)}
     (hF : Spaces.IsAlgebraicSpace F.obj) : (ofSheaf F).IsGerbeOverSomeSpace :=
-  ⟨F, StrongTrans.id _, hF, Hom.isGerbeOver_id _⟩
+  ⟨F, StrongTrans.id _, hF, StrongTrans.isRelativeGerbe_id _⟩
 
 variable {X}
 
