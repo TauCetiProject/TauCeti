@@ -83,12 +83,8 @@ theorem height_comap_sub_height_le_of_surjective [IsNoetherianRing R]
   -- Heights add upstairs, whereas downstairs concatenation gives an inequality.
   have h := hcm.height_add_height_map_quotientMk (comap_mono (f := f) hpq)
   rw [height_comap_map_quotientMk_of_surjective hf] at h
-  refine tsub_le_iff_right.mpr ?_
-  calc
-    (q.comap f).height = _ := h.symm
-    _ ≤ ((p.comap f).height - p.height + p.height) + (q.map (Quotient.mk p)).height :=
-      add_le_add_left le_tsub_add _
-    _ ≤ _ := by rw [add_assoc]; exact add_le_add_right (height_add_height_map_quotientMk_le hpq) _
+  exact (tsub_le_tsub h.ge (height_add_height_map_quotientMk_le hpq)).trans
+    add_tsub_add_le_tsub_right
 
 /-- **The codimension of `V(I)` is attained at a closed point.** In a Cohen–Macaulay ring, a proper
 ideal `I` lies in a maximal ideal `m` at which `ht I + ht (m / I) = ht m`, where `m / I` is the
