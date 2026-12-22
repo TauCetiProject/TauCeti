@@ -134,8 +134,8 @@ theorem weightedIntegrationCurrent_smul (u : E → ℝ) (a : ℝ) :
 theorem weightedIntegrationCurrent_neg_orientation (u : E → ℝ) :
     (-o).weightedIntegrationCurrent (Ω := Ω) (n := n) u = -o.weightedIntegrationCurrent u := by
   let b := topDegreeBasis (E := E) (m := m)
-  rw [(-o).weightedIntegrationCurrent_eq_frameCurrent u b, o.weightedIntegrationCurrent_eq_frameCurrent u b,
-    Orientation.signBasis_neg]
+  rw [(-o).weightedIntegrationCurrent_eq_frameCurrent u b,
+    o.weightedIntegrationCurrent_eq_frameCurrent u b, Orientation.signBasis_neg]
   rw [Units.val_neg, Int.cast_neg]
   exact neg_smul (o.signBasis b.toBasis : ℝ) (frameCurrent u (fun _ ↦ b) : 𝒞[m])
 
@@ -147,7 +147,8 @@ theorem weightedIntegrationCurrent_congr_ae {u v : E → ℝ}
   have hμ := (Fact.out : finrank ℝ E = m) ▸
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   let b := topDegreeBasis (E := E) (m := m)
-  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, o.weightedIntegrationCurrent_eq_frameCurrent v b]
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b,
+    o.weightedIntegrationCurrent_eq_frameCurrent v b]
   congr 1
   rw [frameCurrent_def, frameCurrent_def]
   apply integralAgainstBilinCLM_congr_ae
@@ -193,8 +194,8 @@ theorem mass_weightedIntegrationCurrent {u : E → ℝ}
   let b := topDegreeBasis (E := E) (m := m)
   have hμ := (Fact.out : finrank ℝ E = m) ▸
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
-  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, FunLike.coe_smul, mass_smul, o.enorm_signBasis, one_mul,
-    mass_frameCurrent (hμ ▸ hu) measurable_const
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, FunLike.coe_smul, mass_smul,
+    o.enorm_signBasis, one_mul, mass_frameCurrent (hμ ▸ hu) measurable_const
     (fun _ _ ↦ b.orthonormal), hμ]
 
 /-- The weighted current integrates the coefficients in any orthonormal basis, with the
@@ -225,8 +226,8 @@ theorem localMass_weightedIntegrationCurrent {u : E → ℝ}
   have hμ := (Fact.out : finrank ℝ E = m) ▸
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   let b := topDegreeBasis (E := E) (m := m)
-  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, FunLike.coe_smul, localMass_smul, o.enorm_signBasis, one_mul,
-    localMass_frameCurrent (hμ ▸ hu)
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, FunLike.coe_smul, localMass_smul,
+    o.enorm_signBasis, one_mul, localMass_frameCurrent (hμ ▸ hu)
     measurable_const (fun _ _ ↦ OrthonormalBasis.orthonormal _) hU, hμ]
 
 /-- The weighted current has locally finite mass. This includes the weights that are not
@@ -303,8 +304,8 @@ theorem weightedIntegrationCurrent_add {u v : E → ℝ} (hu : LocallyIntegrable
   have hμ := (Fact.out : finrank ℝ E = m) ▸
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   rw [o.weightedIntegrationCurrent_eq_frameCurrent (u + v) b,
-    o.weightedIntegrationCurrent_eq_frameCurrent u b, o.weightedIntegrationCurrent_eq_frameCurrent v b,
-    ← smul_add]
+    o.weightedIntegrationCurrent_eq_frameCurrent u b,
+    o.weightedIntegrationCurrent_eq_frameCurrent v b, ← smul_add]
   congr 1
   exact frameCurrent_eq_add_of_ae (hμ ▸ hu.add hv) measurable_const
     (fun _ _ ↦ b.orthonormal) (hμ ▸ hu) measurable_const (fun _ _ ↦ b.orthonormal)
@@ -399,7 +400,8 @@ theorem exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable
     rw [hvw, frameCurrent_smul, smul_smul]
     change _ = ((o.signBasis b.toBasis : ℝ) * o.signBasis b.toBasis) • _
     rw [o.signBasis_cast_mul_self, one_smul]
-  refine ⟨v, measurable_const.mul (hs.mul hθm), hv, hQv, (ae_restrict_iff' Ω.isOpen.measurableSet).2 ?_⟩
+  refine ⟨v, measurable_const.mul (hs.mul hθm), hv, hQv,
+    (ae_restrict_iff' Ω.isOpen.measurableSet).2 ?_⟩
   have hzero := ae_eq_zero_off_dsupport_frameCurrent (Ω := Ω) (n := n)
     hw (τ := fun _ ↦ b) measurable_const (fun _ _ ↦ b.orthonormal)
   rw [hμ] at hzero
