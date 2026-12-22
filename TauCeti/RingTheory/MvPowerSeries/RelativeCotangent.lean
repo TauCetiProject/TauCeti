@@ -34,8 +34,8 @@ cotangent space. This is the input for presentations `A⟦X_1, …, X_d⟧ → B
 * `TauCeti.relativeCotangentCoeff`: the linear coefficients modulo `𝔪_A`, a `k`-linear map from
   the relative cotangent space of `A → A⟦X⟧` to `σ → k`.
 * `TauCeti.relativeCotangentCoeffEquiv`: for finite `σ`, this map is a linear equivalence.
-* `TauCeti.relativeCotangentSpaceBasis`: for finite `σ`, the basis given by the classes of the
-  variables.
+* `TauCeti.relativeCotangentSpaceMvPowerSeriesBasis`: for finite `σ`, the basis given by the
+  classes of the variables.
 
 ## Main results
 
@@ -45,15 +45,16 @@ cotangent space. This is the input for presentations `A⟦X_1, …, X_d⟧ → B
   variables span the relative cotangent space.
 * `TauCeti.linearIndependent_toRelativeCotangentSpace_X`: in any number of variables the classes
   of the variables are linearly independent.
-* `TauCeti.finrank_relativeCotangentSpace`: in finitely many variables, the relative cotangent
-  space has dimension the number of variables. The statement `finrank = Nat.card σ` holds for any
-  `σ`, but for infinitely many variables it only says that both sides take the junk value zero:
-  the space is then infinite-dimensional, containing the independent classes of the variables.
+* `TauCeti.finrank_relativeCotangentSpace_mvPowerSeries`: in finitely many variables, the
+  relative cotangent space has dimension the number of variables. The statement
+  `finrank = Nat.card σ` holds for any `σ`, but for infinitely many variables it only says that
+  both sides take the junk value zero: the space is then infinite-dimensional, containing the
+  independent classes of the variables.
 
 The surjectivity argument and the treatment of infinitely many variables adapt the absolute
 version in `TauCeti.RingTheory.MvPowerSeries.Cotangent`: the surjectivity of the relative
 coordinates is derived from `TauCeti.cotangentCoeff_surjective`, and
-`TauCeti.finrank_relativeCotangentSpace` follows the argument of
+`TauCeti.finrank_relativeCotangentSpace_mvPowerSeries` follows the argument of
 `TauCeti.finrank_cotangent_ker_constantCoeff`.
 
 ## References
@@ -216,7 +217,7 @@ theorem relativeCotangentCoeffEquiv_symm_single [Finite σ] [DecidableEq σ] (i 
 
 /-- In finitely many variables, the classes of the variables form a basis of the relative
 cotangent space of `A → A⟦X⟧`. -/
-noncomputable def relativeCotangentSpaceBasis [Finite σ] :
+noncomputable def relativeCotangentSpaceMvPowerSeriesBasis [Finite σ] :
     Module.Basis σ (ResidueField (MvPowerSeries σ A))
       (RelativeCotangentSpace A (MvPowerSeries σ A)) :=
   .ofEquivFun relativeCotangentCoeffEquiv
@@ -224,29 +225,29 @@ noncomputable def relativeCotangentSpaceBasis [Finite σ] :
 /-- The basis vector at `i` is the class of the variable `X i`. -/
 @[simp]
 theorem relativeCotangentSpaceBasis_apply [Finite σ] (i : σ) :
-    relativeCotangentSpaceBasis (A := A) i =
+    relativeCotangentSpaceMvPowerSeriesBasis (A := A) i =
       toRelativeCotangentSpace A (MvPowerSeries σ A) ⟨X i, X_mem_maximalIdeal i⟩ := by
   classical
-  rw [relativeCotangentSpaceBasis, Module.Basis.coe_ofEquivFun]
+  rw [relativeCotangentSpaceMvPowerSeriesBasis, Module.Basis.coe_ofEquivFun]
   exact relativeCotangentCoeffEquiv_symm_single i
 
 /-- The coefficients of a vector in the basis of variables are its coordinates. -/
 @[simp]
 theorem relativeCotangentSpaceBasis_repr_apply [Finite σ]
     (v : RelativeCotangentSpace A (MvPowerSeries σ A)) (i : σ) :
-    relativeCotangentSpaceBasis.repr v i = relativeCotangentCoeff v i := by
-  rw [relativeCotangentSpaceBasis, Module.Basis.ofEquivFun_repr_apply,
+    relativeCotangentSpaceMvPowerSeriesBasis.repr v i = relativeCotangentCoeff v i := by
+  rw [relativeCotangentSpaceMvPowerSeriesBasis, Module.Basis.ofEquivFun_repr_apply,
     coe_relativeCotangentCoeffEquiv]
 
 /-- In finitely many variables, the relative cotangent space of `A → A⟦X⟧` has dimension the
 number of variables. The statement holds for any `σ`, but for infinitely many variables it only
 records that `Module.finrank` and `Nat.card` both take the junk value zero; the space is then
 infinite-dimensional. -/
-theorem finrank_relativeCotangentSpace :
+theorem finrank_relativeCotangentSpace_mvPowerSeries :
     Module.finrank (ResidueField (MvPowerSeries σ A))
       (RelativeCotangentSpace A (MvPowerSeries σ A)) = Nat.card σ := by
   cases finite_or_infinite σ with
-  | inl h => exact Module.finrank_eq_nat_card_basis relativeCotangentSpaceBasis
+  | inl h => exact Module.finrank_eq_nat_card_basis relativeCotangentSpaceMvPowerSeriesBasis
   | inr h =>
     rw [Nat.card_eq_zero_of_infinite]
     exact linearIndependent_toRelativeCotangentSpace_X.finrank_eq_zero_of_infinite
@@ -254,6 +255,6 @@ theorem finrank_relativeCotangentSpace :
 -- The relative cotangent space of `A → A⟦x, y⟧` is two-dimensional, whatever the local ring `A`.
 example : Module.finrank (ResidueField (MvPowerSeries (Fin 2) A))
     (RelativeCotangentSpace A (MvPowerSeries (Fin 2) A)) = 2 := by
-  rw [finrank_relativeCotangentSpace, Nat.card_eq_fintype_card, Fintype.card_fin]
+  rw [finrank_relativeCotangentSpace_mvPowerSeries, Nat.card_eq_fintype_card, Fintype.card_fin]
 
 end TauCeti
