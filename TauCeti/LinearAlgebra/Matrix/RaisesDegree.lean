@@ -359,7 +359,7 @@ theorem RaisesDegree.inv_sub_one [CommRing A] [Fintype η] [DecidableEq η]
 
 /-- If `X - 1` raises the degree `deg` by at least `d`, then `Xᵀ - 1` raises the opposite degree
 `-deg` by at least `d`. -/
-theorem RaisesDegree.transpose_sub_one [Ring A] [DecidableEq η] {X : Matrix η η A}
+theorem RaisesDegree.transpose_sub_one [AddGroupWithOne A] [DecidableEq η] {X : Matrix η η A}
     (hX : RaisesDegree deg d (X - 1)) : RaisesDegree (-deg) d (Xᵀ - 1) := by
   simpa only [transpose_sub, transpose_one] using hX.transpose
 
@@ -378,9 +378,9 @@ theorem RaisesDegree.kronecker {κ : Type*} [MulZeroClass A] {deg' : κ → ℤ}
 open scoped Kronecker in
 /-- If `X - 1` and `Y - 1` raise the degrees `deg` and `deg'` by at least `d ≥ 0`, then `X ⊗ Y - 1`
 raises the degree `(i, j) ↦ deg i + deg' j` by at least `d`. -/
-theorem RaisesDegree.kronecker_sub_one {κ : Type*} [Ring A] [DecidableEq η] [DecidableEq κ]
-    {deg' : κ → ℤ} {X : Matrix η η A} {Y : Matrix κ κ A} (hX : RaisesDegree deg d (X - 1))
-    (hY : RaisesDegree deg' d (Y - 1)) (hd : 0 ≤ d) :
+theorem RaisesDegree.kronecker_sub_one {κ : Type*} [NonAssocRing A] [DecidableEq η]
+    [DecidableEq κ] {deg' : κ → ℤ} {X : Matrix η η A} {Y : Matrix κ κ A}
+    (hX : RaisesDegree deg d (X - 1)) (hY : RaisesDegree deg' d (Y - 1)) (hd : 0 ≤ d) :
     RaisesDegree (fun r : η × κ ↦ deg r.1 + deg' r.2) d (X ⊗ₖ Y - 1) := by
   have hX' : X ⊗ₖ Y = (X - 1) ⊗ₖ Y + 1 ⊗ₖ Y := by rw [← add_kronecker, sub_add_cancel]
   have hY' : (1 : Matrix η η A) ⊗ₖ Y = 1 ⊗ₖ (Y - 1) + 1 := by
