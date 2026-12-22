@@ -311,8 +311,8 @@ theorem exists_translate_lintegral_div_gridDualDist_rpow_le_of_ae {ι : Type*} [
     hQ
   obtain ⟨a, haN, haG⟩ := exists_notMem_null_le_laverage (Measure.restrict_eq_zero.not.2 hV0)
     (Finset.aemeasurable_fun_sum Finset.univ fun i _ ↦ ((hF i).div_const (μ i univ)).aemeasurable)
-    hae
-  obtain ⟨ha, hQa⟩ := not_not.1 haN
+    (ae_iff.1 hae)
+  obtain ⟨ha, hQa⟩ := not_not.1 (notMem_ofPred_iff.1 haN)
   refine ⟨a, ha, hQa, fun i ↦ ?_⟩
   have hle : F i a / μ i univ ≤ Fintype.card ι * C := by
     refine (Finset.single_le_sum (f := fun i ↦ F i a / μ i univ) (fun _ _ ↦ zero_le)
