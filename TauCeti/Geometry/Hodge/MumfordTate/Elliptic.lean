@@ -186,7 +186,7 @@ theorem isHodgeGeneric_cohomological_iff [Module.Free ℤ Vℤ] [Module.Finite �
   let β : Module.Basis (Fin 2) ℝ ℂ := (b₀.baseChange ℝ).map Φ
   have hβ (i : Fin 2) : β i = Φ (1 ⊗ₜ b₀ i) := by
     simp only [β, Module.Basis.map_apply, Module.Basis.baseChange_apply]
-  rw [Polarization.isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot odd_one (hℚ.basis b₀).dualBasis,
+  rw [Polarization.isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot (hℚ.basis b₀).dualBasis,
     ← mumfordTateHopfIdeal_comoduleDeligneHom_eq_bot_iff β (by rw [hβ, h0]) (by rw [hβ, h1]),
     ← mumfordTateHopfIdeal_homological hℚ hℂ hΦ b₀ β hβ, cohomological_def,
     HodgeStructureOn.mumfordTateHopfIdeal_dual]

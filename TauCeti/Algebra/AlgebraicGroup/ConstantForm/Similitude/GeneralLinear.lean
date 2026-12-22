@@ -39,6 +39,8 @@ extra datum, because it is recovered from `h` through a nonzero entry of `G`.
   change of basis.
 * `TauCeti.GeneralLinear.similitudeHopfIdeal_eq_bot_of_transpose_eq_neg`: in rank two, every
   matrix is a similitude of an alternating form, so that `GSim(G) = GL₂`.
+* `TauCeti.GeneralLinear.similitudeHopfIdeal_eq_bot_iff`: in rank two and characteristic zero,
+  `GSim(G) = GL₂` only for alternating forms.
 
 ## References
 
@@ -327,5 +329,46 @@ theorem similitudeHopfIdeal_eq_bot_of_transpose_eq_neg {G : Matrix (Fin 2) (Fin 
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.det_fin_two, h00, h11, h10] <;> ring
+
+/-- **In rank two and characteristic zero, `GSim(G) = GL₂` exactly when `G` is antisymmetric.** -/
+theorem similitudeHopfIdeal_eq_bot_iff [CharZero k] {G : Matrix (Fin 2) (Fin 2) k}
+    (hG : IsUnit G.det) : similitudeHopfIdeal G = ⊥ ↔ Gᵀ = -G := by
+  refine ⟨fun h ↦ ?_, fun h ↦ similitudeHopfIdeal_eq_bot_of_transpose_eq_neg hG
+    (fun i ↦ self_eq_neg.mp (congrFun₂ h i i)) h⟩
+  have key (A : Matrix (Fin 2) (Fin 2) k) (hA : A.det ≠ 0) :
+      ∃ r : k, ∀ i j, (Aᵀ * G * A) i j = r * G i j := by
+    obtain ⟨r, hr⟩ := (similitudeHopfIdeal_toIdeal_le_ker_iff hG (generalLinearToPoint (R := k) 2
+      (Matrix.GeneralLinearGroup.mkOfDetNeZero A hA)).ofConv).mp fun x hx ↦ by
+        rw [HopfIdeal.mem_toIdeal, h, HopfIdeal.mem_bot] at hx
+        rw [hx]
+        exact zero_mem _
+    rw [map_genericMatrix_generalLinearToPoint, Algebra.algebraMap_self, RingHom.coe_id,
+      Matrix.map_id] at hr
+    exact ⟨r, congrFun₂ hr⟩
+  -- `diag(1, 2)` being a similitude forces the diagonal of `G` to vanish,
+  obtain ⟨r, hr⟩ := key !![1, 0; 0, 2] (by simp)
+  -- and then the unipotent matrix being one forces `G` to be antisymmetric
+  obtain ⟨s, hs⟩ := key !![1, 1; 0, 1] (by simp)
+  have hdet := hG.ne_zero
+  rw [Matrix.det_fin_two] at hdet
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply, Fin.forall_fin_two,
+    Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, one_mul, mul_one, zero_mul,
+    mul_zero, add_zero, zero_add] at hr hs
+  obtain ⟨⟨h00, h01⟩, h10, h11⟩ := hr
+  have hdiag : G 0 0 = 0 ∧ G 1 1 = 0 := by
+    by_cases hr2 : r = 2
+    · subst hr2
+      exact ⟨by linear_combination -h00, by linear_combination h11 / 2⟩
+    · have hb : G 0 1 = 0 := (mul_eq_zero.mp (by linear_combination h01 :
+        (2 - r) * G 0 1 = 0)).resolve_left (sub_ne_zero.mpr (Ne.symm hr2))
+      rw [hb, zero_mul, sub_zero] at hdet
+      have h1 : r = 1 := mul_right_cancel₀ (left_ne_zero_of_mul hdet) (by rw [← h00, one_mul])
+      have h3 : (3 : k) * G 1 1 = 0 := by rw [h1] at h11; linear_combination h11
+      exact absurd ((mul_eq_zero.mp h3).resolve_left (by norm_num)) (right_ne_zero_of_mul hdet)
+  have hskew : G 1 0 + G 0 1 = 0 := by
+    linear_combination hs.2.2 - hdiag.1 + (s - 1) * hdiag.2
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hdiag, eq_neg_of_add_eq_zero_left hskew]
 
 end TauCeti.GeneralLinear

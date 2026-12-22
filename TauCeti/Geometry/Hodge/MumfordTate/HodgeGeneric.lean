@@ -39,11 +39,11 @@ it contains no nontrivial scalars.
 * `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_of_linearEquiv`: invariance under every rational
   Hodge isomorphism, whatever the two polarizations.
 * `TauCeti.Hodge.Polarization.IsHodgeGeneric.exists_eq_smul_id`: rational Hodge endomorphisms of a
-  Hodge-generic structure of odd weight are scalars.
-* `TauCeti.Hodge.Polarization.not_isHodgeGeneric_prod`: direct sums of nonzero structures of odd
-  weight are not Hodge generic.
-* `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot`: in odd weight and
-  rank two, Hodge generic means `MT(V) = GL₂`.
+  Hodge-generic structure are scalars.
+* `TauCeti.Hodge.Polarization.not_isHodgeGeneric_prod`: direct sums of nonzero structures are not
+  Hodge generic.
+* `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot`: in rank two,
+  Hodge generic means `MT(V) = GL₂`.
 
 ## References
 
@@ -303,15 +303,29 @@ theorem not_isHodgeGeneric_prod [Nontrivial Vℚ] [Nontrivial V'ℚ]
   · exact hx (by simpa using h1)
   · exact hy h0
 
-/-- **Rank two.** Every invertible matrix of size two is a similitude of an alternating form, so a
-polarized Hodge structure of odd weight and rank two is Hodge generic exactly when its Mumford–Tate
-group is all of `GL₂`. -/
-theorem isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot (hn : Odd n)
-    (b : Module.Basis (Fin 2) ℚ Vℚ) :
+/-- **Rank two.** Every invertible matrix of size two is a similitude of an alternating form, but
+not of a symmetric one, so a polarized Hodge structure of rank two is Hodge generic exactly when its
+Mumford–Tate group is all of `GL₂`. -/
+theorem isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot (b : Module.Basis (Fin 2) ℚ Vℚ) :
     P.IsHodgeGeneric hℚ ↔ hs.mumfordTateHopfIdeal hℚ b = ⊥ := by
-  have hskew := P.transpose_gramMatrix_of_odd hℚ b hn
-  rw [isHodgeGeneric_iff b, and_iff_right hn, similitudeHopfIdeal_eq_bot_of_transpose_eq_neg
-    (P.isUnit_det_gramMatrix hℚ b) (fun i ↦ self_eq_neg.mp (congrFun₂ hskew i i)) hskew]
+  have hG := P.isUnit_det_gramMatrix hℚ b
+  rw [isHodgeGeneric_iff b]
+  refine ⟨fun ⟨hn, h⟩ ↦ h.trans
+    ((similitudeHopfIdeal_eq_bot_iff hG).mpr (P.transpose_gramMatrix_of_odd hℚ b hn)), fun h ↦ ?_⟩
+  have hbot : similitudeHopfIdeal (P.gramMatrix hℚ b) = ⊥ :=
+    le_bot_iff.mp (h ▸ P.similitudeHopfIdeal_le_mumfordTateHopfIdeal hℚ b)
+  refine ⟨Int.not_even_iff_odd.mp fun hn ↦ hG.ne_zero ?_, h.trans hbot.symm⟩
+  -- in even weight the Gram matrix is symmetric, and it would be antisymmetric as well
+  have hsymm : (P.gramMatrix hℚ b)ᵀ = P.gramMatrix hℚ b := by
+    ext i j
+    rw [Matrix.transpose_apply, gramMatrix_apply, gramMatrix_apply]
+    simpa using hℚ.bilinForm_apply_symm P.Qint (r := 1)
+      (by simpa using P.isPolarization.symm_of_even hn) (b i) (b j)
+  have hneg := hsymm.symm.trans ((similitudeHopfIdeal_eq_bot_iff hG).mp hbot)
+  have hzero : P.gramMatrix hℚ b = 0 := by
+    ext i j
+    exact self_eq_neg.mp (congrFun₂ hneg i j)
+  rw [hzero, Matrix.det_zero]
 
 end Polarization
 
