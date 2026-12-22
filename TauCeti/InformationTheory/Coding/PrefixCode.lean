@@ -44,6 +44,8 @@ lengths `ℓ : ι → ℕ` with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the lengths o
   length `m` has no prefix in the set.
 * `TauCeti.exists_isPrefixCode_length_eq`: the converse of Kraft's inequality over a nonempty
   finite alphabet.
+* `TauCeti.exists_isPrefixCode`: over an alphabet with at least two letters, finite or infinite,
+  each finite type has a prefix code.
 
 ## Implementation notes
 
@@ -208,5 +210,17 @@ theorem exists_isPrefixCode_length_eq [Fintype ι] (ℓ : ι → ℕ)
   refine ⟨c, isPrefixCode_iff.2 fun i j hij ↦ ?_, fun i ↦ hlen i (mem_univ i)⟩
   by_contra hne
   exact hpre (mem_coe.2 (mem_univ i)) (mem_coe.2 (mem_univ j)) hne hij
+
+/-- Over an alphabet with at least two letters, each finite type has a prefix code. -/
+theorem exists_isPrefixCode (ι α : Type*) [Finite ι] [Nontrivial α] :
+    ∃ c : ι → List α, IsPrefixCode c := by
+  classical
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne α
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  -- The word of `i` has length `n`, the letter `x` at the position `e i` and `y` elsewhere.
+  refine ⟨fun i ↦ List.ofFn fun k ↦ if k = e i then x else y, isPrefixCode_iff.2 fun i j hij ↦ ?_⟩
+  have h := congrFun (List.ofFn_injective (hij.eq_of_length (by simp))) (e i)
+  by_contra hne
+  simp [hne, hxy] at h
 
 end TauCeti
