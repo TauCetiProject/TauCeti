@@ -44,9 +44,10 @@ identities behind its algebraic laws, stated for sums of arbitrary functions ove
   shuffle (`Equiv.exists_sumCongr_trans_finSumEquivOfFinset`), so a sum over shuffles of a function
   insensitive to permuting the blocks is invariant under permuting the positions
   (`TauCeti.sum_finShuffles_trans`);
-* a word in `ι ⊕ ι'` is, in exactly one way, the shuffle of a word in `ι` and a word in `ι'`
-  (`TauCeti.exists_mem_finShuffles_sumMap_comp_symm_eq`), with the letter counts adding up
-  (`TauCeti.sum_sumElim_eq_sum_finShuffles`).
+* every word in `ι ⊕ ι'` is the shuffle of a word in `ι` and a word in `ι'`
+  (`TauCeti.exists_mem_finShuffles_sumMap_comp_symm_eq`), and the words with letter counts
+  `l.sumElim l'` correspond one-to-one to the triples of a shuffle, a word with letter counts `l`
+  and a word with letter counts `l'` (`TauCeti.sum_sumElim_eq_sum_finShuffles`).
 
 ## Main declarations
 

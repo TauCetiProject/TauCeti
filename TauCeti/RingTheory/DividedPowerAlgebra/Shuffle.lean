@@ -136,40 +136,25 @@ private theorem symmetricTensorMap_gOne :
   rw [h, toTensorPower_dp]
   exact congrArg (tprod R) (funext fun i ↦ i.elim0)
 
-/-- The direct sum of the comparisons `symmetricTensorMap R M d` preserves the unit. -/
-private theorem lmap_symmetricTensorMap_one :
-    DirectSum.lmap (fun d ↦ symmetricTensorMap R M d) 1 = 1 := by
-  rw [DirectSum.one_def, DirectSum.one_def, DirectSum.lmap_of, symmetricTensorMap_gOne]
-
-/-- The direct sum of the comparisons `symmetricTensorMap R M d` is multiplicative. -/
-private theorem lmap_symmetricTensorMap_mul
-    (x y : ⨁ d, homogeneousSubmodule (R := R) (M := M) d) :
-    DirectSum.lmap (fun d ↦ symmetricTensorMap R M d) (x * y) =
-      DirectSum.lmap (fun d ↦ symmetricTensorMap R M d) x *
-        DirectSum.lmap (fun d ↦ symmetricTensorMap R M d) y := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x x' hx hx' => rw [add_mul, map_add, hx, hx', map_add, add_mul]
-  | of i a =>
-    induction y using DirectSum.induction_on with
-    | zero => simp
-    | add y y' hy hy' => rw [mul_add, map_add, hy, hy', map_add, mul_add]
-    | of j b =>
-      rw [DirectSum.of_mul_of, DirectSum.lmap_of, DirectSum.lmap_of, DirectSum.lmap_of,
-        DirectSum.of_mul_of]
-      exact congrArg _ (symmetricTensorMap_mul a b)
-
 variable (R M) in
 /-- The direct sum of the comparisons `symmetricTensorMap R M d` as a map of `R`-algebras
 `⨁ d, Γ^d_R(M) → ⨁ n, TensorPower.symmetricTensors R M n`. -/
 private def directSumAlgHom :
     (⨁ d, homogeneousSubmodule (R := R) (M := M) d) →ₐ[R] ⨁ n, symmetricTensors R M n :=
-  AlgHom.ofLinearMap (DirectSum.lmap fun d ↦ symmetricTensorMap R M d)
-    lmap_symmetricTensorMap_one lmap_symmetricTensorMap_mul
+  DirectSum.toAlgebra R _ (fun d ↦ DirectSum.lof R ℕ _ d ∘ₗ symmetricTensorMap R M d)
+    (by rw [LinearMap.comp_apply, symmetricTensorMap_gOne, DirectSum.lof_eq_of, DirectSum.one_def])
+    fun x y ↦ by
+      simp only [LinearMap.comp_apply, DirectSum.lof_eq_of, DirectSum.of_mul_of]
+      exact congrArg _ (symmetricTensorMap_mul x y)
 
 private theorem directSumAlgHom_apply (x : ⨁ d, homogeneousSubmodule (R := R) (M := M) d) :
-    directSumAlgHom R M x = DirectSum.lmap (fun d ↦ symmetricTensorMap R M d) x :=
-  AlgHom.ofLinearMap_apply _ _ _ x
+    directSumAlgHom R M x = DirectSum.lmap (fun d ↦ symmetricTensorMap R M d) x := by
+  suffices h : (directSumAlgHom R M).toLinearMap =
+      DirectSum.lmap (fun d ↦ symmetricTensorMap R M d) from LinearMap.congr_fun h x
+  refine DirectSum.linearMap_ext R fun d ↦ LinearMap.ext fun y ↦ ?_
+  change DirectSum.toModule R ℕ _ (fun d ↦ DirectSum.lof R ℕ _ d ∘ₗ symmetricTensorMap R M d)
+    (DirectSum.lof R ℕ _ d y) = _
+  rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearMap.comp_apply, DirectSum.lmap_lof]
 
 variable (R M) in
 /-- Roby's comparison of the divided power algebra with the shuffle algebra of symmetric tensors:
