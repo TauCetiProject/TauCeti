@@ -156,6 +156,13 @@ theorem isIso_iff_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology 
     fun h T ↦ (isIso_iff_bijective _).2
       ((Pseudofunctor.isEquivalence_ofPresheafMap_app_iff β.hom (.mk T)).1 (h _))⟩
 
+/-- The morphism of stacks in setoids induced by an isomorphism of fppf sheaves has equivalence
+components. -/
+instance isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)} (β : F ⟶ G)
+    [IsIso β] (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    ((ofSheafMap β).app S).toFunctor.IsEquivalence :=
+  (isIso_iff_isEquivalence_ofSheafMap_app β).1 inferInstance S
+
 /-- The stack represented by a scheme `X`: the stack in setoids of the fppf sheaf
 `T ↦ (T ⟶ X)`, which is a sheaf because the fppf topology is subcanonical. -/
 @[expose, simps! toSchPseudofunctor]

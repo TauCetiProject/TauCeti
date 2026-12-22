@@ -47,10 +47,11 @@ pullback square of an immersion `i` along `f`, with base change `i'`, the preima
 factors through the closed immersion `Scheme.Hom.liftPreimageCoborder` into that preimage, the base
 change of `i.liftCoborder` (`Scheme.Hom.isPullback_liftPreimageCoborder`).
 
-The inclusion of the generic point of `Spec R` is not an immersion for a Jacobson domain `R` which
-is not a field, such as a polynomial ring over a field
+For a Jacobson ring `R` which is not a field and a field `K` containing `R`, the morphism
+`Spec K ⟶ Spec R` onto the generic point is not an immersion
 (`AlgebraicGeometry.not_isImmersion_SpecMap_algebraMap`): the range of an immersion is locally
-closed, and a locally closed point of a Jacobson space is closed.
+closed, and a locally closed point of a Jacobson space is closed. An example is the generic point of
+`Spec R` for `R` a polynomial ring over a field.
 -/
 
 public section
@@ -214,19 +215,21 @@ instance IsImmersion.respectsRight_isOpenImmersion :
     MorphismProperty.RespectsRight @IsImmersion @IsOpenImmersion where
   postcomp _ hi _ hf := by have := hi; have := hf; infer_instance
 
-/-- The inclusion `Spec K ⟶ Spec R` of the generic point of a Jacobson domain `R` which is not a
-field, with fraction field `K`, is not an immersion. -/
-theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [IsDomain R] [Field K]
-    [Algebra R K] [IsFractionRing R K] [IsJacobsonRing R] (hR : ¬ IsField R) :
+/-- If a Jacobson ring `R` which is not a field embeds in a field `K`, the morphism
+`Spec K ⟶ Spec R`, whose range is the generic point, is not an immersion. This applies to the
+fraction field `K` of a Jacobson domain `R`. -/
+theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K] [Algebra R K]
+    [FaithfulSMul R K] [IsJacobsonRing R] (hR : ¬ IsField R) :
     ¬ IsImmersion (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
   intro h
+  have : IsDomain R := (FaithfulSMul.algebraMap_injective R K).isDomain
   let η : PrimeSpectrum R := ⊥
   -- The range of the morphism is the generic point.
   have hrange : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R K))) = ({η} : Set _) := by
     have hη (p : PrimeSpectrum K) : PrimeSpectrum.comap (algebraMap R K) p = η := by
       refine PrimeSpectrum.ext ?_
       rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime p.asIdeal]
-      exact (RingHom.injective_iff_ker_eq_bot _).1 (IsFractionRing.injective R K)
+      exact (RingHom.injective_iff_ker_eq_bot _).1 (FaithfulSMul.algebraMap_injective R K)
     ext q
     exact ⟨fun ⟨p, hp⟩ ↦ hp.symm.trans (hη p), fun hq ↦
       ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
