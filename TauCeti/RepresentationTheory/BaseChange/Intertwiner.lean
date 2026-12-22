@@ -7,9 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
+import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
-# Intertwiners under free scalar extension
+# Intertwiners under scalar extension
 
 Let `ρ` and `σ` be representations of a monoid `G` over a commutative ring `K`, with `ρ` finitely
 generated over the group algebra `K[G]`, and let `L` be a commutative `K`-algebra that is free as
@@ -33,6 +34,10 @@ Over a field `K`, the dimension of every intertwiner space whose source is finit
 `K[G]` is therefore unchanged by any nonzero commutative `K`-algebra `L`
 (`Representation.finrank_intertwiningMap_baseChange`).
 
+When `ρ` is finitely generated and projective over `K[G]`, the same comparison map is an
+isomorphism for every commutative `K`-algebra `L`, without freeness; for instance, for the residue
+field of a local ring `K` (`Representation.intertwiningMapBaseChangeEquivOfProjective`).
+
 ## Main results
 
 * `Representation.intertwiningMapBaseChangeEquivOfFree`: free scalar extension commutes with
@@ -41,6 +46,10 @@ Over a field `K`, the dimension of every intertwiner space whose source is finit
   `intertwiningMapBaseChangeEquivOfFree_symm_baseChange`.
 * `Representation.finrank_intertwiningMap_baseChange`: over a field, the dimension of the
   intertwiner space from a finitely generated representation is unchanged by scalar extension.
+* `Representation.intertwiningMapBaseChangeEquivOfProjective`: arbitrary scalar extension commutes
+  with intertwiner spaces out of a finitely generated projective representation.
+* `Representation.finrank_intertwiningMap_baseChange_of_projective`: the rank of such an
+  intertwiner space is unchanged by scalar extension.
 
 ## References
 
@@ -197,6 +206,165 @@ theorem intertwiningMapBaseChangeEquivOfFree_symm_baseChange [Module.Free K L]
     (f : IntertwiningMap ρ σ) :
     (intertwiningMapBaseChangeEquivOfFree ρ σ).symm (f.baseChange L) = 1 ⊗ₜ[K] f := by
   rw [LinearEquiv.symm_apply_eq, intertwiningMapBaseChangeEquivOfFree_tmul, one_smul]
+
+/-! ### Projective source
+
+For a source that is finitely generated and projective over `K[G]` the comparison map is bijective
+for every commutative `K`-algebra `L`, flat or not. -/
+
+section Projective
+
+variable {ρ : Representation K G V} (σ : Representation K G W)
+
+/-- For a `K[G]`-linear functional `θ` on `V`, the linear map sending `w : W` to the intertwiner
+`v ↦ θ(v) • w`. -/
+private noncomputable def smulRightIntertwiningMap (θ : ρ.asModule →ₗ[K[G]] K[G]) :
+    W →ₗ[K] IntertwiningMap ρ σ where
+  toFun w := (IntertwiningMap.equivLinearMapAsModule ρ σ).symm
+    (θ.smulRight (σ.asModuleEquiv.symm w))
+  map_add' w w' := by
+    rw [← map_add, map_add]
+    exact congrArg _ (LinearMap.ext fun v ↦ smul_add _ _ _)
+  map_smul' c w := by
+    rw [RingHom.id_apply, ← map_smul]
+    refine congrArg _ (LinearMap.ext fun v ↦ ?_)
+    simp only [LinearMap.smulRight_apply, LinearMap.smul_apply, map_smul]
+    exact smul_comm _ _ _
+
+private theorem smulRightIntertwiningMap_apply (θ : ρ.asModule →ₗ[K[G]] K[G]) (w : W) (v : V) :
+    smulRightIntertwiningMap σ θ w v = σ.asAlgebraHom (θ (ρ.asModuleEquiv.symm v)) w :=
+  (IntertwiningMap.equivLinearMapAsModule_symm_apply _ _).trans rfl
+
+/-- The scalar extension of `w ↦ (v ↦ θ(v) • w)`, compared with the action of `θ(v) ∈ K[G]` on
+`L ⊗ W`. -/
+private theorem intertwiningMapBaseChangeHom_smulRightIntertwiningMap
+    (θ : ρ.asModule →ₗ[K[G]] K[G]) (y : L ⊗[K] W) (v : V) :
+    intertwiningMapBaseChangeHom ρ σ ((smulRightIntertwiningMap σ θ).baseChange L y)
+        (1 ⊗ₜ[K] v) =
+      (σ.asAlgebraHom (θ (ρ.asModuleEquiv.symm v))).baseChange L y := by
+  rw [← IntertwiningMap.toLinearMap_apply, toLinearMap_intertwiningMapBaseChangeHom]
+  induction y using TensorProduct.inductionOn with
+  | tmul a w =>
+    rw [LinearMap.baseChange_tmul, intertwiningMapBaseChangeLinearMap_tmul]
+    simp [smul_tmul', smulRightIntertwiningMap_apply]
+  | add x y hx hy => rw [map_add, map_add, LinearMap.add_apply, hx, hy, map_add]
+
+/-- An intertwiner between scalar extensions commutes with the action of `K[G]`. -/
+private theorem map_asAlgebraHom_baseChange
+    (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (r : K[G]) (x : L ⊗[K] V) :
+    F ((ρ.asAlgebraHom r).baseChange L x) = (σ.asAlgebraHom r).baseChange L (F x) := by
+  induction r using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add r s hr hs => simp only [map_add, LinearMap.baseChange_add, LinearMap.add_apply, hr, hs]
+  | single g c =>
+    simp only [asAlgebraHom_single, LinearMap.baseChange_smul, LinearMap.smul_apply]
+    rw [← algebraMap_smul L c, map_smul, algebraMap_smul]
+    rw [← baseChange_apply, ← baseChange_apply, IntertwiningMap.isIntertwining]
+
+variable (ρ)
+
+private theorem intertwiningMapBaseChangeHom_bijective_of_projective
+    [Module.Finite K[G] ρ.asModule] [Module.Projective K[G] ρ.asModule] :
+    Function.Bijective (intertwiningMapBaseChangeHom (L := L) ρ σ) := by
+  -- A finite dual basis: `v = ∑ i, θ i v • s i`.
+  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' K[G] ρ.asModule
+  obtain ⟨t, ht⟩ := Module.projective_lifting_property π LinearMap.id hπ
+  let θ (i : Fin n) : ρ.asModule →ₗ[K[G]] K[G] := LinearMap.proj i ∘ₗ t
+  let s (i : Fin n) : V := ρ.asModuleEquiv (π fun j ↦ if i = j then 1 else 0)
+  have hs (v : V) : ∑ i, ρ.asAlgebraHom (θ i (ρ.asModuleEquiv.symm v)) (s i) = v := by
+    have h := LinearMap.congr_fun ht (ρ.asModuleEquiv.symm v)
+    rw [LinearMap.comp_apply, LinearMap.pi_apply_eq_sum_univ, LinearMap.id_apply] at h
+    have h' := congrArg ρ.asModuleEquiv h
+    rw [map_sum, LinearEquiv.apply_symm_apply] at h'
+    exact h'
+  -- The inverse sends `F` to `∑ i, (v ↦ θ i v • F (1 ⊗ s i))`.
+  let Ψ (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) : L ⊗[K] IntertwiningMap ρ σ :=
+    ∑ i, (smulRightIntertwiningMap σ (θ i)).baseChange L (F (1 ⊗ₜ[K] s i))
+  refine Function.bijective_iff_has_inverse.mpr ⟨Ψ, fun x ↦ ?_, fun F ↦ ?_⟩
+  · induction x using TensorProduct.inductionOn with
+    | tmul a f =>
+      have hf : ∑ i, smulRightIntertwiningMap σ (θ i) (f (s i)) = f := by
+        refine IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)
+        have hfs (r : K[G]) (x : V) : f (ρ.asAlgebraHom r x) = σ.asAlgebraHom r (f x) :=
+          (IntertwiningMap.equivLinearMapAsModule ρ σ f).map_smul r x
+        rw [IntertwiningMap.coe_toLinearMap, IntertwiningMap.coe_toLinearMap,
+          IntertwiningMap.sum_apply]
+        simp only [smulRightIntertwiningMap_apply, ← hfs]
+        rw [← map_sum, hs]
+      have h1 (i : Fin n) : intertwiningMapBaseChangeHom ρ σ (a ⊗ₜ[K] f) (1 ⊗ₜ[K] s i) =
+          a ⊗ₜ[K] f (s i) := by
+        rw [← IntertwiningMap.toLinearMap_apply, toLinearMap_intertwiningMapBaseChangeHom,
+          intertwiningMapBaseChangeLinearMap_tmul]
+        simp [smul_tmul']
+      simp only [Ψ, h1, LinearMap.baseChange_tmul, ← tmul_sum, hf]
+    | add x y hx hy =>
+      rw [map_add]
+      simp only [Ψ, IntertwiningMap.coe_add, Pi.add_apply, map_add,
+        Finset.sum_add_distrib] at hx hy ⊢
+      rw [hx, hy]
+  · refine IntertwiningMap.ext (TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_)
+    rw [← mul_one a, ← smul_eq_mul, ← smul_tmul', map_smul, map_smul]
+    refine congrArg (a • ·) ?_
+    simp only [IntertwiningMap.coe_toLinearMap, Ψ, map_sum]
+    rw [IntertwiningMap.sum_apply]
+    simp only [intertwiningMapBaseChangeHom_smulRightIntertwiningMap,
+      ← map_asAlgebraHom_baseChange, LinearMap.baseChange_tmul]
+    rw [← map_sum, ← tmul_sum, hs]
+
+/-- **Scalar extension commutes with intertwiner spaces out of a projective representation.** For
+representations `ρ` and `σ` of a monoid over a commutative ring `K`, with `ρ` finitely generated
+and projective over the group algebra `K[G]`, and any commutative `K`-algebra `L`, the map
+`a ⊗ f ↦ a • (L ⊗ f)` identifies `L ⊗[K] Hom_G(ρ, σ)` with the intertwining maps between the base
+changes. Unlike in `Representation.intertwiningMapBaseChangeEquivOfFree`, the algebra `L` need not
+be flat: it may be a residue field of `K`. -/
+noncomputable def intertwiningMapBaseChangeEquivOfProjective
+    [Module.Finite K[G] ρ.asModule] [Module.Projective K[G] ρ.asModule] :
+    L ⊗[K] IntertwiningMap ρ σ ≃ₗ[L] IntertwiningMap (baseChange L ρ) (baseChange L σ) :=
+  LinearEquiv.ofBijective _ (intertwiningMapBaseChangeHom_bijective_of_projective ρ σ)
+
+/-- The scalar extension of the intertwiner space out of a projective representation sends a pure
+tensor to the corresponding scalar multiple of the base-changed intertwining map. -/
+@[simp]
+theorem intertwiningMapBaseChangeEquivOfProjective_tmul
+    [Module.Finite K[G] ρ.asModule] [Module.Projective K[G] ρ.asModule] (a : L)
+    (f : IntertwiningMap ρ σ) :
+    intertwiningMapBaseChangeEquivOfProjective ρ σ (a ⊗ₜ[K] f) = a • f.baseChange L :=
+  IntertwiningMap.ext <| by
+    simp [intertwiningMapBaseChangeEquivOfProjective, toLinearMap_intertwiningMapBaseChangeHom,
+      intertwiningMapBaseChangeLinearMap_tmul]
+
+/-- The inverse of the scalar extension of the intertwiner space out of a projective representation
+sends a base-changed intertwining map to its canonical pure tensor. -/
+@[simp]
+theorem intertwiningMapBaseChangeEquivOfProjective_symm_baseChange
+    [Module.Finite K[G] ρ.asModule] [Module.Projective K[G] ρ.asModule]
+    (f : IntertwiningMap ρ σ) :
+    (intertwiningMapBaseChangeEquivOfProjective ρ σ).symm (f.baseChange L) = 1 ⊗ₜ[K] f := by
+  rw [LinearEquiv.symm_apply_eq, intertwiningMapBaseChangeEquivOfProjective_tmul, one_smul]
+
+/-- **Intertwiner ranks out of a projective representation are unchanged by scalar extension.** If
+`ρ` is finitely generated and projective over `K[G]` and the space of intertwiners `Hom_G(ρ, σ)` is
+free over `K`, then the intertwiner space of the base changes to any nonzero commutative
+`K`-algebra `L` has the same rank over `L`. For `K` a discrete valuation ring this compares the
+reduction and the generic fibre of a lattice. -/
+theorem finrank_intertwiningMap_baseChange_of_projective [Nontrivial L]
+    [Module.Finite K[G] ρ.asModule] [Module.Projective K[G] ρ.asModule]
+    [Module.Free K (IntertwiningMap ρ σ)] :
+    Module.finrank L (IntertwiningMap (baseChange L ρ) (baseChange L σ)) =
+      Module.finrank K (IntertwiningMap ρ σ) := by
+  have : Nontrivial K := (algebraMap K L).domain_nontrivial
+  rw [← (intertwiningMapBaseChangeEquivOfProjective ρ σ).finrank_eq, Module.finrank_baseChange]
+
+end Projective
+
+/-- **Intertwiners between lattices form a lattice.** Over a principal ideal domain `K`, the space
+of intertwiners from a finitely generated representation to one on a free module of finite rank is
+free. -/
+theorem free_intertwiningMap [IsDomain K] [IsPrincipalIdealRing K] [Module.Finite K V]
+    [Module.Finite K W] [Module.Free K W] (ρ : Representation K G V)
+    (σ : Representation K G W) : Module.Free K (IntertwiningMap ρ σ) :=
+  .of_equiv (LinearEquiv.ofInjective (IntertwiningMap.toLinearMapl ρ σ) fun _ _ h ↦
+    IntertwiningMap.ext h).symm
 
 end Intertwiner
 
