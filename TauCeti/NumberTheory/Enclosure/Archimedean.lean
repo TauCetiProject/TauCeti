@@ -609,7 +609,8 @@ end ComplexEnclosure
 The following checks illustrate the conventions: a zero-width box at `i` does not contain the
 point with the coordinates swapped, the decimal interval `[141/100, 142/100]` encloses `√2` with
 absolute precision `6` but not `7`, a common enclosure of two numbers does not prove that they
-are equal, and an enclosure of every absolute precision containing `0` does not prove vanishing. -/
+are equal, and, at every fixed absolute precision, an enclosure containing `0` does not prove
+vanishing. -/
 
 example : ComplexEnclosure Complex.I where
   re := ⟨NonemptyInterval.pure 0, by simp, by simp⟩

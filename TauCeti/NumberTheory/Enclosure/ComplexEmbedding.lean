@@ -40,7 +40,7 @@ Conversely this exclusion test is complete: for `α ≠ 0` the enclosure compute
 fine refinement excludes zero
 (`TauCeti.ComplexEmbeddingDatum.ne_zero_iff_exists_zero_notMem_box_enclosure_refine`). Vanishing
 itself is never read off an enclosure: `α = 0` exactly when all power-basis coordinates of `α`
-vanish (`Basis.forall_coord_eq_zero_iff`).
+vanish (`Module.Basis.forall_coord_eq_zero_iff`).
 
 Every embedding `K →+* ℂ` has a datum, and a family of at least `[K : ℚ]` data with pairwise
 disjoint rectangles lists every embedding of `K`. A rectangle whose imaginary side is
@@ -685,13 +685,13 @@ example : (∀ E : ComplexEnclosure (sqrtTwoDatum.embedding (3363 - 2378 * pbSqr
     have him : |(sqrtTwoDatum.embedding (3363 - 2378 * pbSqrtTwo.gen)).im - ((0 : ℚ) : ℝ)| ≤
         ((0 : ℚ) : ℝ) := by
       simp [he]
-    refine ⟨⟨.ofAbsSubLe hre, .ofAbsSubLe him⟩, ?_, ?_⟩
+    let E : ComplexEnclosure (sqrtTwoDatum.embedding (3363 - 2378 * pbSqrtTwo.gen)) :=
+      ⟨.ofAbsSubLe hre, .ofAbsSubLe him⟩
+    refine ⟨E, ?_, ?_⟩
     · rw [ComplexEnclosure.hasPrecision_iff_width_le, ComplexEnclosure.width_def]
-      simp [NonemptyInterval.length]
-      norm_num
-    · simpa using (ComplexEnclosure.ratCast_add_ratCast_mul_I_mem_box_iff
-        ⟨.ofAbsSubLe hre, .ofAbsSubLe him⟩ 0 0).mpr
-        ⟨NonemptyInterval.mem_def.mpr (by simp), NonemptyInterval.mem_def.mpr (by simp)⟩
+      norm_num [E, NonemptyInterval.length]
+    · simpa using (E.ratCast_add_ratCast_mul_I_mem_box_iff 0 0).mpr
+        ⟨NonemptyInterval.mem_def.mpr (by simp [E]), NonemptyInterval.mem_def.mpr (by simp [E])⟩
 
 end Examples
 
