@@ -14,7 +14,6 @@ import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Polynomial.BudanFourier
 import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Algebra.Polynomial.RealClosed.Factorization
-import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # The function space of a linear convolutional network at stride one
@@ -54,7 +53,9 @@ Over a real closed field the projective root counts of the filters of length `k`
   namespace `ConvolutionSpec`: a network with exactly two even filter lengths realizes the
   convolution with a filter exactly when its form has a root on the projective line;
 * `ConvolutionSpec.convolution_mem_realizedFunctions_realizeWeights_four_two_iff_three_two_two`:
-  filter lengths `(4, 2)` and `(3, 2, 2)` give the same function space.
+  networks with filter lengths `(4, 2)` and `(3, 2, 2)` realize the convolutions with the same
+  filters; when their input and output lengths also agree, this is equality of their function
+  spaces.
 
 ## References
 
@@ -131,8 +132,7 @@ theorem even_sub_projectiveRootCount {k : ℕ} (u : Fin k → K) :
   omega
 
 /-- Over a real closed field, the projective root counts of the filters of length `k` are exactly
-the `e ≤ k - 1` with `k - 1 - e` even. Every such `e` is already the count of a nonzero filter
-when `k ≠ 0`, namely of a form with exactly `e` roots on the projective line. -/
+the `e ≤ k - 1` with `k - 1 - e` even. -/
 theorem range_projectiveRootCount {k : ℕ} :
     Set.range (projectiveRootCount (K := K) (k := k)) = {e | e ≤ k - 1 ∧ Even (k - 1 - e)} := by
   ext e
@@ -333,12 +333,13 @@ theorem convolution_mem_realizedFunctions_realizeWeights_iff_projectiveRootCount
   rw [Nat.even_iff] at hA hu
   omega
 
-/-- **The function space at stride one depends only on the number of even filter lengths.**
+/-- **The realized filters at stride one depend only on the number of even filter lengths.**
 Let `A` and `B` be networks satisfying the hypotheses of
 `ConvolutionSpec.realizedFunctions_realizeWeights_of_stride_eq_one`, whose input and output
 lengths both fit convolutions of filter length `k`. Then `A` and `B` realize the convolutions with
 the same filters of length `k` if and only if they have equally many layers of even filter
-length. -/
+length. When the two networks also have the same input and output lengths, this is equality of
+their function spaces. -/
 theorem evenFilterCount_eq_iff_forall_convolution_mem_iff {L' : ℕ}
     (A : ConvolutionSpec K L) (B : ConvolutionSpec K L') (hAL : 0 < L) (hBL : 0 < L')
     (hAact : ∀ j, A.activation j = id) (hBact : ∀ j, B.activation j = id)
@@ -359,7 +360,7 @@ theorem evenFilterCount_eq_iff_forall_convolution_mem_iff {L' : ℕ}
   have hBlen : k = B.compositeLength :=
     Nat.add_left_cancel (hB.symm.trans (B.width_zero_eq_compositeLength hBk hBm))
   -- A filter with exactly `e` projective roots, for `e` the even count of either network,
-  -- separates the two function spaces unless the counts agree.
+  -- separates the two sets of realized filters unless the counts agree.
   have key (e : ℕ) (he : e ≤ k - 1) (heven : Even (k - 1 - e)) (e' : ℕ)
       (h : ∀ u : Fin k → K, e ≤ projectiveRootCount u → e' ≤ projectiveRootCount u) : e' ≤ e := by
     obtain ⟨u, hu⟩ := (Set.ext_iff.mp (range_projectiveRootCount (K := K)) e).mpr ⟨he, heven⟩
@@ -370,11 +371,13 @@ theorem evenFilterCount_eq_iff_forall_convolution_mem_iff {L' : ℕ}
   · exact hAlen ▸ A.evenFilterCount_le_compositeLength_sub_one (fun i ↦ hAs i ▸ one_pos) hAk
   · exact hAlen ▸ A.even_compositeLength_sub_one_sub_evenFilterCount (fun i ↦ hAs i ▸ odd_one) hAk
 
-/-- **Filter lengths `(4, 2)` and `(3, 2, 2)` give the same function space**
+/-- **Filter lengths `(4, 2)` and `(3, 2, 2)` realize the same filters**
 (Kohn–Merkh–Montúfar–Trager, Example 4.3). Stride-one networks with filter lengths `(4, 2)` and
-`(3, 2, 2)` and the same input and output lengths realize the convolutions with the same filters
-`u`: by `convolution_mem_realizedFunctions_realizeWeights_iff_projectiveRootCount_ne_zero`, those
-whose quartic form has a root on the projective line. -/
+`(3, 2, 2)` whose input and output lengths both fit convolutions of filter length `k` realize the
+convolutions with the same filters `u` (so, when their input and output lengths agree, they have
+the same function space): by
+`convolution_mem_realizedFunctions_realizeWeights_iff_projectiveRootCount_ne_zero`, those whose
+quartic form has a root on the projective line. -/
 theorem convolution_mem_realizedFunctions_realizeWeights_four_two_iff_three_two_two
     (A : ConvolutionSpec K 2) (B : ConvolutionSpec K 3)
     (hAk : A.filterLength = ![4, 2]) (hBk : B.filterLength = ![3, 2, 2])
