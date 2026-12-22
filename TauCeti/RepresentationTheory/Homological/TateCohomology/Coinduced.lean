@@ -44,6 +44,8 @@ representation. This is the form in which the graded pieces `A ⧸ ϖ • A` of 
   `Ĥⁿ(S, Coind_⊥^G X) = Ĥⁿ(S, Ind_⊥^G X) = Ĥⁿ(S, k[G]) = 0` for all `n : ℤ`.
 * `TauCeti.TateCohomology.isZero_of_forall_eq_sum`: if the identity of `C` is a norm
   `x ↦ ∑ g, g φ(g⁻¹ x)`, then `Ĥⁿ(G, C) = 0` for all `n : ℤ`.
+* `TauCeti.TateCohomology.isZero_ihom_coindBot`, `TauCeti.TateCohomology.isZero_ihom_indBot`:
+  `Ĥⁿ(G, Homₖ(Coind_⊥^G X, N)) = Ĥⁿ(G, Homₖ(Ind_⊥^G X, N)) = 0` for every representation `N`.
 * `TauCeti.TateCohomology.isZero_restrictScalars_of_equiv_leftRegular`: if `V` is free of rank
   one over `k[G]`, then `Ĥⁿ(G, V) = 0` over `ℤ`.
 * `TauCeti.TateCohomology.isZero_restrictScalars_quotSMulTop_of_equiv_leftRegular`: if `V` is
@@ -227,11 +229,27 @@ theorem isZero_tensor_of_forall_eq_sum {C : Rep k G} (φ : C.V →ₗ[k] C.V)
     conv_lhs => rw [hx, hy]
     simp only [map_add, Finset.sum_add_distrib]
 
-/-- For a finite group and any representation `M`, all Tate cohomology of
-`M ⊗ Coind_⊥^G X` vanishes: the identity of `Coind_⊥^G X` is the norm of the projection onto the
-functions supported at `1`. -/
-theorem isZero_tensor_coindBot (M : Rep k G) (n : ℤ) :
-    IsZero (tateCohomology (M ⊗ coindBot k G X) n) := by
+omit X in
+/-- If the identity of `C` is the norm `x ↦ ∑ g, C.ρ g (φ (C.ρ g⁻¹ x))` of a `k`-linear map `φ`,
+then for every representation `N` all Tate cohomology of `Homₖ(C, N)` vanishes: the identity of
+`Homₖ(C, N)` is the norm of precomposition with `φ`. -/
+theorem isZero_ihom_of_forall_eq_sum {C : Rep k G} (φ : C.V →ₗ[k] C.V)
+    (hφ : ∀ x, x = ∑ g : G, C.ρ g (φ (C.ρ g⁻¹ x))) (N : Rep k G) (n : ℤ) :
+    IsZero (tateCohomology ((ihom C).obj N) n) := by
+  refine isZero_of_forall_eq_sum (C := (ihom C).obj N) (LinearMap.lcomp k N.V φ)
+    (fun (ℓ : C.V →ₗ[k] N.V) ↦ ?_) n
+  have h : ℓ = ∑ g : G, N.ρ g ∘ₗ ((N.ρ g⁻¹ ∘ₗ ℓ ∘ₗ C.ρ g⁻¹⁻¹) ∘ₗ φ) ∘ₗ C.ρ g⁻¹ :=
+    LinearMap.ext fun x ↦ by
+      conv_lhs => rw [hφ x]
+      simp [LinearMap.sum_apply]
+  -- The action on `Homₖ(C, N)` is `ℓ ↦ N.ρ g ∘ ℓ ∘ C.ρ g⁻¹` by definition of the internal hom.
+  exact h
+
+/-- For a finite group, the identity of `Coind_⊥^G X` is the norm of a `k`-linear map, namely of the
+projection onto the functions supported at `1`. -/
+theorem exists_forall_eq_sum_coindBot :
+    ∃ φ : (coindBot k G X).V →ₗ[k] (coindBot k G X).V,
+      ∀ x, x = ∑ g : G, (coindBot k G X).ρ g (φ ((coindBot k G X).ρ g⁻¹ x)) := by
   classical
   -- `φ` sends a function to the function supported at `1` with the same value there.
   set φ : (coindBot k G X : Type u) →ₗ[k] coindBot k G X :=
@@ -242,8 +260,7 @@ theorem isZero_tensor_coindBot (M : Rep k G) (n : ℤ) :
       LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, coindBotEquivPi_apply,
           LinearMap.proj_apply,
       LinearMap.single_apply, coindBotEquivPi_symm_apply_coe]
-  refine isZero_tensor_of_forall_eq_sum φ (fun f ↦ ?_) M n
-  refine Subtype.ext (funext fun h ↦ ?_)
+  refine ⟨φ, fun f ↦ Subtype.ext (funext fun h ↦ ?_)⟩
   -- The `g`-th summand is the function supported at `g⁻¹` with value `f g⁻¹`.
   have hval : ∀ g : G, (((coindBot k G X).ρ g) (φ (((coindBot k G X).ρ g⁻¹) f))).val h =
       if h * g = 1 then f.val g⁻¹ else 0 := fun g ↦ by
@@ -254,12 +271,34 @@ theorem isZero_tensor_coindBot (M : Rep k G) (n : ℤ) :
     (fun H ↦ (H (Finset.mem_univ _)).elim)]
   simp
 
+/-- For a finite group and any representation `M`, all Tate cohomology of
+`M ⊗ Coind_⊥^G X` vanishes: the identity of `Coind_⊥^G X` is the norm of the projection onto the
+functions supported at `1`. -/
+theorem isZero_tensor_coindBot (M : Rep k G) (n : ℤ) :
+    IsZero (tateCohomology (M ⊗ coindBot k G X) n) :=
+  let ⟨φ, hφ⟩ := exists_forall_eq_sum_coindBot (k := k) (G := G) X
+  isZero_tensor_of_forall_eq_sum φ hφ M n
+
 /-- For a finite group and any representation `M`, all Tate cohomology of `M ⊗ Ind_⊥^G X`
 vanishes. -/
 theorem isZero_tensor_indBot (M : Rep k G) (n : ℤ) :
     IsZero (tateCohomology (M ⊗ indBot k G X) n) :=
   (isZero_tensor_coindBot X M n).of_iso
     ((tateCohomologyFunctor n).mapIso (whiskerLeftIso M (indBotIsoCoindBot X)))
+
+/-- For a finite group and any representation `N`, all Tate cohomology of `Homₖ(Coind_⊥^G X, N)`
+vanishes. -/
+theorem isZero_ihom_coindBot (N : Rep k G) (n : ℤ) :
+    IsZero (tateCohomology ((ihom (coindBot k G X)).obj N) n) :=
+  let ⟨φ, hφ⟩ := exists_forall_eq_sum_coindBot (k := k) (G := G) X
+  isZero_ihom_of_forall_eq_sum φ hφ N n
+
+/-- For a finite group and any representation `N`, all Tate cohomology of `Homₖ(Ind_⊥^G X, N)`
+vanishes. -/
+theorem isZero_ihom_indBot (N : Rep k G) (n : ℤ) :
+    IsZero (tateCohomology ((ihom (indBot k G X)).obj N) n) :=
+  (isZero_ihom_coindBot X N n).of_iso ((tateCohomologyFunctor n).mapIso
+    ((MonoidalClosed.internalHom.mapIso (indBotIsoCoindBot (k := k) (G := G) X).symm.op).app N))
 
 end Fintype
 

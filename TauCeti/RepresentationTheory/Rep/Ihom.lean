@@ -24,6 +24,10 @@ tensor product `A ⊗ P` of a representation `A` whose underlying module is proj
 a projective representation `P` is projective (`Rep.projective_tensorObj`). For instance, twisting
 a projective representation by a one-dimensional representation keeps it projective.
 
+In the first variable, `Homₖ(-, N)` turns a short exact sequence whose first map has a `k`-linear
+retraction into a short exact sequence, for every representation `N`
+(`Rep.ihomShortComplex_shortExact_of_leftInverse`).
+
 For a group homomorphism `f : G →* H`, an equivariant map `φ : A ⟶ Rep.res f B`,
 and a module `N` with trivial action, precomposition with `φ` gives an equivariant map
 `Res(f)(Homₖ(B, N)) ⟶ Homₖ(A, N)`.
@@ -148,6 +152,54 @@ theorem pre_app_hom_apply {A B : Rep.{u} k G} (f : A ⟶ B) (M : Rep.{u} k G) (�
   have hh := LinearMap.congr_fun e (a ⊗ₜ[k] ℓ)
   simpa only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
     TensorProduct.uncurry_apply, LinearMap.id_apply, LinearMap.flip_apply] using! hh
+
+/-- Precomposition with a morphism `f : A ⟶ B` that has a `k`-linear section `s` has the `k`-linear
+retraction `ℓ ↦ ℓ ∘ s`. -/
+theorem leftInverse_pre {A B : Rep.{u} k G} (f : A ⟶ B) (N : Rep.{u} k G) {s : B.V →ₗ[k] A.V}
+    (hs : Function.RightInverse s f.hom) :
+    Function.LeftInverse (LinearMap.lcomp k N.V s) ((MonoidalClosed.pre f).app N).hom :=
+  fun (ℓ : B →ₗ[k] N) ↦ LinearMap.ext fun b ↦
+    (pre_app_hom_apply f N ℓ (s b)).trans (congrArg ℓ (hs b))
+
+-- The body is exposed so that the terms of the sequence are visible to its users.
+/-- The complex `Homₖ(X₃, N) ⟶ Homₖ(X₂, N) ⟶ Homₖ(X₁, N)` of precompositions with the maps of a
+short complex `X₁ ⟶ X₂ ⟶ X₃` of representations. -/
+@[expose, implicit_reducible, simps X₁ X₂ X₃ f g]
+def ihomShortComplex (S : ShortComplex (Rep.{u} k G)) (N : Rep.{u} k G) :
+    ShortComplex (Rep.{u} k G) :=
+  ShortComplex.mk ((MonoidalClosed.pre S.g).app N) ((MonoidalClosed.pre S.f).app N) <|
+    Rep.hom_ext <| Representation.IntertwiningMap.ext <|
+      LinearMap.ext fun (ℓ : S.X₃ →ₗ[k] N) ↦ LinearMap.ext fun (a : S.X₁) ↦ by
+        have h : S.g.hom (S.f.hom a) = 0 :=
+          congrArg (fun φ : S.X₁ ⟶ S.X₃ ↦ φ.hom.toLinearMap a) S.zero
+        exact (pre_app_hom_apply S.f N _ a).trans
+          ((pre_app_hom_apply S.g N ℓ _).trans ((congrArg ℓ h).trans (map_zero ℓ)))
+
+/-- **The internal hom into any representation is exact on `k`-split sequences**: if the first map
+of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` has a `k`-linear retraction, then
+`0 ⟶ Homₖ(X₃, N) ⟶ Homₖ(X₂, N) ⟶ Homₖ(X₁, N) ⟶ 0` is short exact. -/
+theorem ihomShortComplex_shortExact_of_leftInverse {S : ShortComplex (Rep.{u} k G)}
+    (hS : S.Exact) [Epi S.g] (N : Rep.{u} k G) {r : S.X₂.V →ₗ[k] S.X₁.V}
+    (hr : Function.LeftInverse r S.f.hom) : (ihomShortComplex S N).ShortExact := by
+  have hfg := (exact_iff_function_exact S).1 hS
+  obtain ⟨s, hs⟩ := exists_rightInverse_of_leftInverse hS hr
+  refine
+    { exact := (exact_iff_function_exact _).2 fun (ℓ : S.X₂ →ₗ[k] N) ↦
+        ⟨fun h ↦ ⟨ℓ ∘ₗ s, LinearMap.ext fun b ↦ ?_⟩, ?_⟩
+      mono_f := (mono_iff_injective _).2 (leftInverse_pre S.g N hs).injective
+      epi_g := (epi_iff_surjective _).2 fun (ℓ : S.X₁ →ₗ[k] N) ↦ ⟨ℓ ∘ₗ r, LinearMap.ext fun a ↦
+        (pre_app_hom_apply S.f N (ℓ ∘ₗ r) a).trans (congrArg ℓ (hr a))⟩ }
+  · -- A map killed by precomposition with `S.f` agrees with `ℓ ∘ s ∘ S.g`, as `b - s (S.g b)` lies
+    -- in the range of `S.f`.
+    obtain ⟨a, ha⟩ := (hfg (b - s (S.g.hom b))).1 (by rw [map_sub, hs (S.g.hom b), sub_self])
+    have h₁ : ℓ (S.f.hom a) = 0 :=
+      (pre_app_hom_apply S.f N ℓ a).symm.trans (LinearMap.congr_fun h a)
+    rw [ha, map_sub, sub_eq_zero] at h₁
+    exact (pre_app_hom_apply S.g N (ℓ ∘ₗ s) b).trans h₁.symm
+  · rintro ⟨(m : S.X₃ →ₗ[k] N), rfl⟩
+    exact LinearMap.ext fun a ↦ (pre_app_hom_apply S.f N _ a).trans
+      ((pre_app_hom_apply S.g N m _).trans
+        ((congrArg m (hfg.apply_apply_eq_zero a)).trans (map_zero m)))
 
 end Monoidal
 
