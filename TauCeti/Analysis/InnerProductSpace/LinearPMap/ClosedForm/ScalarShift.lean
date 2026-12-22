@@ -41,7 +41,10 @@ Fréchet--Riesz operator of `q_z` itself invertible
 the weak equation `q_z(u, ·) = ⟪h, j ·⟫_𝕜` has a unique solution `u : V`
 (`ContinuousLinearMap.existsUnique_forall_scalarShiftedForm_apply_eq_inner`), with
 `‖u‖ ≤ ‖1 - t i‖ c⁻¹ ‖j‖ ‖h‖`
-(`ContinuousLinearMap.norm_formSolutionMap_scalarShiftedForm_apply_le`).
+(`ContinuousLinearMap.norm_formSolutionMap_scalarShiftedForm_apply_le`). When `j` is injective
+with dense range and `H` is normed, the same unit makes `A + z` surjective and places `-z` in the
+resolvent set of `A` (`ContinuousLinearMap.isResolventAt_closedFormOperator_neg`,
+`ContinuousLinearMap.neg_mem_continuousResolventSet_closedFormOperator`).
 
 This is the complex-coefficient step of the Hodge-theoretic construction of the self-adjoint
 realization of a nonnegative Laplace-type operator `P` on a Hermitian bundle, with `q` its energy
