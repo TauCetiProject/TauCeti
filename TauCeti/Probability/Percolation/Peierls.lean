@@ -160,22 +160,11 @@ theorem mem_surroundingCyclesAt {k n : ℕ} {c : (latticeGraph 2).Walk ![(k : �
 from `(k, 0)` to `(k, -1)`. -/
 theorem encard_surroundingCyclesAt_le (k n : ℕ) :
     (surroundingCyclesAt k n).encard ≤ (3 ^ (n - 2) : ℕ) := by
-  have h : {q : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z |
-      q.2.IsPath ∧ q.2.length = n - 1 ∧ q.2.snd = ![(k : ℤ), -1]}.encard ≤ (3 ^ (n - 2) : ℕ) := by
-    simpa [Nat.sub_sub] using latticeGraph_encard_setOfPred_isPath_length_getVert_one_le
-      ![(k : ℤ), 0] ![(k : ℤ), -1] (n - 1)
-  refine le_trans (Set.encard_le_encard_of_injOn
-    (f := fun c => (⟨c.penultimate, c.dropLast⟩ : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z))
-    ?_ ?_) h
-  · rintro c ⟨hc, -, rfl, hsnd⟩
-    refine ⟨hc.isPath_dropLast, length_dropLast c, ?_⟩
-    rw [← hsnd]
-    exact snd_dropLast_eq_snd (by have := hc.three_le_length; omega)
-  · rintro c₁ ⟨hc₁, -⟩ c₂ ⟨hc₂, -⟩ h
-    have h' := congrArg (fun q : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z => q.2.support) h
-    simp only at h'
-    exact support_injective <| by
-      rw [← support_dropLast_concat hc₁.not_nil, ← support_dropLast_concat hc₂.not_nil, h']
+  refine (Set.encard_le_encard ?_).trans
+    (latticeGraph_encard_setOfPred_isCycle_length_snd_le ![(k : ℤ), 0] ![(k : ℤ), -1] n)
+  intro c hc
+  obtain ⟨hcyc, -, hlen, hsnd⟩ := mem_surroundingCyclesAt.mp hc
+  exact ⟨hcyc, hlen, hsnd⟩
 
 /-- Every cycle in `surroundingCyclesAt k n` has length at least `2k + 4`. -/
 theorem two_mul_add_four_le_of_mem_surroundingCyclesAt {k n : ℕ}
