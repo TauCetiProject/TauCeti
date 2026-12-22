@@ -159,4 +159,11 @@ theorem nonempty_torIsoTor' (n : ℕ) :
     Nonempty (Tor (ModuleCat.{u} R) n ≅ Tor' (ModuleCat.{u} R) n) :=
   ⟨torIsoTor' R n⟩
 
+/-- **Symmetry of `Tor` over a commutative ring**: `Tor_n(X, Y) ≅ Tor_n(Y, X)`. It is the balance
+`torIsoTor'` followed by the symmetry of the tensor product. -/
+def torIsoSwap (X Y : ModuleCat.{u} R) (n : ℕ) :
+    ((Tor (ModuleCat.{u} R) n).obj X).obj Y ≅ ((Tor (ModuleCat.{u} R) n).obj Y).obj X :=
+  ((torIsoTor' R n).app X).app Y ≪≫
+    (NatIso.leftDerived (BraidedCategory.tensorLeftIsoTensorRight Y).symm n).app X
+
 end TauCeti
