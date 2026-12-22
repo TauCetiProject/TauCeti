@@ -62,6 +62,12 @@ direct sums, and under submodules.
   preserve the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
+  and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
+  if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
+  they kill every vector of it.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
@@ -343,6 +349,17 @@ theorem list_prod_quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M}
     rw [add_comm, ← sub_sub]
     exact quantumDividedPower_f_smul_mem_weightSpace ih p.1 p.2 _
 
+/-- An `E`-word raises weights by the sum of the corresponding simple roots:
+`Eᵢ₁ ⋯ Eᵢₙ M_λ ⊆ M_(λ + (αᵢ₁ + ⋯ + αᵢₙ))`. -/
+theorem list_prod_e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (w : List ι) : (w.map (e D q)).prod • m ∈ weightSpace D q M (lam + (w.map D.root).sum) := by
+  induction w with
+  | nil => simpa using hm
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
+    rw [add_comm (D.root i), ← add_assoc]
+    exact e_smul_mem_weightSpace ih i
+
 /-- An element `z⁺` of the positive half acts on a vector killed by every `Eᵢ` by the scalar
 `ε(z)`, the augmentation of `z`. -/
 theorem positiveHalf_smul_of_forall_e_smul_eq_zero {m : M} (hm : ∀ i, e D q i • m = 0)
@@ -441,6 +458,24 @@ theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
     (hw : l ≤ w.length) : (w.map (e D q)).prod • m = 0 := by
   rw [← List.take_append_drop (w.length - l) w, List.map_append, List.prod_append, mul_smul,
     h _ (by simp; omega), smul_zero]
+
+/-- If every weight vector is killed by all long words in a family `x : κ → U`, then so is every
+vector of a type-1 weight module. -/
+theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
+    (hM : IsTypeOneWeightModule D q M) {κ : Type*} (x : κ → QuantizedEnvelopingAlgebra D q)
+    (hx : ∀ lam, ∀ m ∈ weightSpace D q M lam,
+      ∃ l : ℕ, ∀ w : List κ, l ≤ w.length → (w.map x).prod • m = 0) (m : M) :
+    ∃ l : ℕ, ∀ w : List κ, l ≤ w.length → (w.map x).prod • m = 0 := by
+  have hm : m ∈ ⨆ lam, weightSpace D q M lam :=
+    (isTypeOneWeightModule_iff.mp hM).symm ▸ Submodule.mem_top
+  induction hm using Submodule.iSup_induction' with
+  | mem lam m hm => exact hx lam m hm
+  | zero => exact ⟨0, fun _ _ => smul_zero _⟩
+  | add m n _ _ hm hn =>
+    obtain ⟨l, hl⟩ := hm
+    obtain ⟨l', hl'⟩ := hn
+    exact ⟨max l l', fun w hw => by
+      rw [smul_add, hl w (le_of_max_le_left hw), hl' w (le_of_max_le_right hw), add_zero]⟩
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]
