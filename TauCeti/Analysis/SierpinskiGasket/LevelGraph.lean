@@ -27,7 +27,8 @@ Both finite sets are built recursively from the previous level: `V_(m+1)` is the
 images of `V_m` under the three maps (`coe_vertices_succ`), and likewise for the
 edges (`coe_edges_succ`). The levels increase (`monotone_vertices`).
 
-The simple graph `levelGraph m` on these vertices is connected (`connected_levelGraph`).
+The simple graph `levelGraph m` on these vertices is connected (`connected_levelGraph`), and its
+edges, read as pairs of points, are `edges m` (`map_edgeFinset_levelGraph`).
 
 The main result is `closure_vertexSet`: every attractor `K` of the Sierpiński system is the
 closure of `V_*`. The corners lie in `K` because each is the fixed point of its map, so
@@ -210,6 +211,27 @@ def levelGraph (m : ℕ) : SimpleGraph ↥(vertices m) where
 @[simp]
 theorem levelGraph_adj {m : ℕ} {x y : ↥(vertices m)} :
     (levelGraph m).Adj x y ↔ s(x.val, y.val) ∈ edges m := by rfl
+
+/-- The edges of the level graph, read as unordered pairs of points of the plane, are the edges of
+level `m`. -/
+theorem map_edgeFinset_levelGraph (m : ℕ) [Fintype (levelGraph m).edgeSet] :
+    (levelGraph m).edgeFinset.map (Function.Embedding.subtype (· ∈ vertices m)).sym2Map =
+      edges m := by
+  ext e
+  induction e using Sym2.ind with
+  | _ a b =>
+  simp only [Finset.mem_map, SimpleGraph.mem_edgeFinset]
+  constructor
+  · rintro ⟨e, he, hab⟩
+    induction e using Sym2.ind with
+    | _ x y =>
+    simp only [Function.Embedding.sym2Map_apply, Sym2.map_mk,
+      Function.Embedding.coe_subtype] at hab
+    exact hab ▸ levelGraph_adj.1 ((SimpleGraph.mem_edgeSet _).1 he)
+  · intro he
+    exact ⟨s(⟨a, mem_vertices_of_mem_edges he (Sym2.mem_mk_left a b)⟩,
+      ⟨b, mem_vertices_of_mem_edges he (Sym2.mem_mk_right a b)⟩),
+      (SimpleGraph.mem_edgeSet _).2 (levelGraph_adj.2 he), rfl⟩
 
 private def cellHom (m : ℕ) (i : Fin 3) : levelGraph m →g levelGraph (m + 1) where
   toFun x := ⟨cellMap i x.val, cellMap_mem_vertices_succ i x.property⟩
