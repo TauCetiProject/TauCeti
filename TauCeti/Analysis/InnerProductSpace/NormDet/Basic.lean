@@ -646,6 +646,15 @@ theorem normDet_eq_norm_mul_normDet_orthogonal (f : E →ₗ[𝕜] F) {u : E} (h
 
 end Orthogonal
 
+/-- The norm determinant of the restriction of a map to a submodule depends only on the submodule,
+not on how it is written. -/
+theorem normDet_domRestrict_congr {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] (M : E →ₗ[𝕜] F)
+    {R R' : Submodule 𝕜 E} [FiniteDimensional 𝕜 R] [FiniteDimensional 𝕜 R'] (h : R = R') :
+    (M.domRestrict R).normDet = (M.domRestrict R').normDet := by
+  subst h
+  rfl
+
 /-- Postcomposition by an operator with norm bounded by r scales the norm determinant by
 at most the corresponding power of r. -/
 theorem normDet_comp_le_of_norm_le {𝕜 X Y Z : Type*} [RCLike 𝕜]

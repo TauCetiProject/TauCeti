@@ -27,13 +27,16 @@ for every compact `K ⊆ W'`, the set `W ∩ f⁻¹ K ∩ spt ‖V‖` is compac
 arbitrary; if it is less than `k` there are no `k`-planes in `F` and `f_# V = 0`.
 
 A plane is recorded by the orthogonal projection onto it. The image pair
-`Euclidean.planeImage f (x, P) = (f x, P_{df_x(range P)})` is therefore a point of `F × (F →L[ℝ] F)`
+`Euclidean.pairImage f (x, P) = (f x, P_{df_x(range P)})` is therefore a point of `F × (F →L[ℝ] F)`
 for every pair, and a point of `W' × G(F, k)` where the Jacobian does not vanish.
 
 ## Main declarations
 
 * `Euclidean.pushforward`: the push-forward `f_# V`.
-* `Euclidean.lintegral_pushforward`, `Euclidean.integral_pushforward`: integrals against `f_# V`.
+* `Euclidean.lintegral_pushforward`, `Euclidean.integral_pushforward`: integrals against `f_# V`
+  of functions of a position and a projection; `Euclidean.lintegral_pushforward_extend`,
+  `Euclidean.integral_pushforward_extend` and `Euclidean.pushforward_apply` for functions and sets
+  of `W' × G(F, k)`.
 * `Euclidean.weight_pushforward_apply`: `‖f_# V‖(A) = ∫ J_S f(x) dV(x, S)` over `f x ∈ A`.
 * `Euclidean.weight_pushforward_apply_le`: the bound `‖f_# V‖(A) ≤ Cᵏ ‖V‖(f⁻¹ A)`.
 * `Euclidean.support_weight_pushforward_inter_subset`,
@@ -44,7 +47,8 @@ for every pair, and a point of `W' × G(F, k)` where the Jacobian does not vanis
   push-forward vanishes when `f` collapses the planes of `V` or `dim F < k`.
 * `Euclidean.pushforward_id`, `Euclidean.pushforward_comp`: functoriality.
 * `Euclidean.map_pushforward_of_isometry`: for isometric maps there is no density.
-* `Euclidean.pushforward_dilation`: the push-forward along a dilation is `Euclidean.blowUp`.
+* `Euclidean.pushforward_dilation_eq_blowUp`: the push-forward along a dilation is
+  `Euclidean.blowUp`.
 * `Euclidean.varifoldTendsto_pushforward`: continuity under varifold convergence.
 
 ## References
@@ -71,13 +75,13 @@ variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
 
 /-- The image `(f x, P_{df_x(range P)})` of a pair `(x, P)` under a map `f`, read in
 `F × (F →L[ℝ] F)`. It is a pair of `F × G(F, k)` only where `df_x` is injective on `range P`. -/
-def planeImage (f : E → F) (p : W × grassmannian ℝ E k) : F × (F →L[ℝ] F) :=
+def pairImage (f : E → F) (p : W × grassmannian ℝ E k) : F × (F →L[ℝ] F) :=
   (f p.1, (fderiv ℝ f p.1 ∘L (p.2 : E →L[ℝ] E)).range.starProjection)
 
 omit [FiniteDimensional ℝ F] in
 /-- The defining formula of the image of a pair. -/
-theorem planeImage_def (f : E → F) (p : W × grassmannian ℝ E k) :
-    planeImage f p = (f p.1, (fderiv ℝ f p.1 ∘L (p.2 : E →L[ℝ] E)).range.starProjection) := (rfl)
+theorem pairImage_def (f : E → F) (p : W × grassmannian ℝ E k) :
+    pairImage f p = (f p.1, (fderiv ℝ f p.1 ∘L (p.2 : E →L[ℝ] E)).range.starProjection) := (rfl)
 
 /-- The inclusion of `W' × G(F, k)` in `F × (F →L[ℝ] F)`. -/
 private abbrev coePair (q : W' × grassmannian ℝ F k) : F × (F →L[ℝ] F) := (q.1, q.2)
@@ -85,14 +89,15 @@ private abbrev coePair (q : W' × grassmannian ℝ F k) : F × (F →L[ℝ] F) :
 private theorem isEmbedding_coePair : IsEmbedding (coePair (W' := W') (k := k)) :=
   IsEmbedding.subtypeVal.prodMap .subtypeVal
 
-private theorem continuous_jacobian_fderiv (hf : ContDiffOn ℝ 1 f W) :
+/-- For a `C¹` map `f` on `W`, the Jacobian `J_S f(x)` depends continuously on the pair `(x, S)`. -/
+theorem continuous_jacobian_fderiv (hf : ContDiffOn ℝ 1 f W) :
     Continuous fun p : W × grassmannian ℝ E k ↦ grassmannian.jacobian (fderiv ℝ f p.1) p.2 :=
   grassmannian.continuous_jacobian.comp
     (((hf.continuousOn_fderiv_of_isOpen W.isOpen le_rfl).comp_continuous
       (continuous_subtypeVal.comp continuous_fst) fun p ↦ p.1.property).prodMk continuous_snd)
 
-private theorem continuousOn_planeImage (hf : ContDiffOn ℝ 1 f W) :
-    ContinuousOn (planeImage (W := W) (k := k) f)
+private theorem continuousOn_pairImage (hf : ContDiffOn ℝ 1 f W) :
+    ContinuousOn (pairImage (W := W) (k := k) f)
       {p | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0} := by
   have hfst : Continuous fun p : W × grassmannian ℝ E k ↦ (p.1 : E) :=
     continuous_subtypeVal.comp continuous_fst
@@ -105,22 +110,23 @@ private theorem continuousOn_planeImage (hf : ContDiffOn ℝ 1 f W) :
       {p | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0}
       {z | grassmannian.jacobian z.1 z.2 ≠ 0} := fun p hp ↦ by exact hp
   have h₂ := grassmannian.continuousOn_starProjection_range_comp.comp hd.continuousOn hmaps
-  exact (h₁.continuousOn.prodMk h₂).congr fun p _ ↦ planeImage_def f p
+  exact (h₁.continuousOn.prodMk h₂).congr fun p _ ↦ pairImage_def f p
 
 /-- Where the Jacobian does not vanish, the image of a pair is a pair of `W' × G(F, k)`. -/
 private theorem exists_coePair_eq (hW : MapsTo f W W') {p : W × grassmannian ℝ E k}
     (hp : grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0) :
-    ∃ q : W' × grassmannian ℝ F k, coePair q = planeImage f p :=
+    ∃ q : W' × grassmannian ℝ F k, coePair q = pairImage f p :=
   ⟨(⟨f p.1, hW p.1.property⟩,
-    ⟨_, grassmannian.starProjection_range_comp_mem p.2.property
-      (grassmannian.jacobian_ne_zero_iff.1 hp)⟩), rfl⟩
+    ⟨(fderiv ℝ f p.1 ∘L (p.2 : E →L[ℝ] E)).range.starProjection,
+      grassmannian.starProjection_range_comp_mem p.2.property
+        (grassmannian.jacobian_ne_zero_iff.1 hp)⟩), (pairImage_def f p).symm⟩
 
 /-- The product of the Jacobian and a bounded continuous function of the image pair is continuous,
 also at the pairs where the Jacobian vanishes and the image is not a plane. -/
 private theorem continuous_jacobian_mul_extend (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     {φ : W' × grassmannian ℝ F k → ℝ} (hφ : Continuous φ) {C : ℝ} (hC : ∀ q, ‖φ q‖ ≤ C) :
     Continuous fun p : W × grassmannian ℝ E k ↦
-      grassmannian.jacobian (fderiv ℝ f p.1) p.2 * extend coePair φ 0 (planeImage f p) := by
+      grassmannian.jacobian (fderiv ℝ f p.1) p.2 * extend coePair φ 0 (pairImage f p) := by
   have hJ := continuous_jacobian_fderiv (k := k) hf
   have hinj : Injective (coePair (W' := W') (k := k)) := isEmbedding_coePair.injective
   let U : Set (W × grassmannian ℝ E k) := {p | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0}
@@ -145,7 +151,7 @@ private theorem continuous_jacobian_mul_extend (hf : ContDiffOn ℝ 1 f W) (hW :
     refine hJ.continuousOn.mul (continuousOn_iff_continuous_domRestrict.2 ?_)
     choose q hq using fun p : U ↦ exists_coePair_eq (W' := W') hW p.property
     have hqc : Continuous q := isEmbedding_coePair.continuous_iff.2 <|
-      (continuousOn_iff_continuous_domRestrict.1 (continuousOn_planeImage hf)).congr
+      (continuousOn_iff_continuous_domRestrict.1 (continuousOn_pairImage hf)).congr
         fun p ↦ (hq p).symm
     refine (hφ.comp hqc).congr fun p ↦ ?_
     rw [domRestrict_apply, ← hq p, hinj.extend_apply, comp_apply]
@@ -162,14 +168,14 @@ variable (f W') in
 `J_S f(x) = 0`, for which `df_x(S)` is not a `k`-plane, do not contribute. -/
 def pushforward (V : Measure (W × grassmannian ℝ E k)) : Measure (W' × grassmannian ℝ F k) :=
   ((V.withDensity fun p ↦ ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2)).map
-    (planeImage f)).comap fun q ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))
+    (pairImage f)).comap fun q ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))
 
 omit [BorelSpace E] [BorelSpace F] in
 /-- The defining formula of the push-forward. -/
 theorem pushforward_def (f : E → F) (W' : Opens F) (V : Measure (W × grassmannian ℝ E k)) :
     pushforward f W' V =
       ((V.withDensity fun p ↦ ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2)).map
-        (planeImage f)).comap fun q ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) := (rfl)
+        (pairImage f)).comap fun q ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) := (rfl)
 
 omit [BorelSpace E] [BorelSpace F] in
 /-- The push-forward depends only on the values of `f` on `W`. -/
@@ -177,11 +183,13 @@ theorem pushforward_congr {f₁ f₂ : E → F} (h : EqOn f₁ f₂ W) :
     pushforward f₁ W' V = pushforward f₂ W' V := by
   have hd (p : W × grassmannian ℝ E k) : fderiv ℝ f₁ p.1 = fderiv ℝ f₂ p.1 :=
     (h.eventuallyEq_of_mem (W.isOpen.mem_nhds p.1.property)).fderiv_eq
-  have hp : planeImage (W := W) (k := k) f₁ = planeImage f₂ :=
-    funext fun p ↦ by rw [planeImage_def, planeImage_def, hd, h p.1.property]
+  have hp : pairImage (W := W) (k := k) f₁ = pairImage f₂ :=
+    funext fun p ↦ by rw [pairImage_def, pairImage_def, hd, h p.1.property]
   simp_rw [pushforward_def, hd, hp]
 
-private theorem measurableEmbedding_coePair : MeasurableEmbedding (coePair (W' := W') (k := k)) :=
+/-- The inclusion of `W' × G(F, k)` in `F × (F →L[ℝ] F)` is a measurable embedding. -/
+theorem measurableEmbedding_coe_pair :
+    MeasurableEmbedding fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) :=
   (MeasurableEmbedding.subtypeVal W'.isOpen.measurableSet).prodMap
     (.subtypeVal isClosed_grassmannian.measurableSet)
 
@@ -192,8 +200,8 @@ private theorem ae_jacobian_ne_zero (hf : ContDiffOn ℝ 1 f W) :
   rw [ae_withDensity_iff (continuous_jacobian_fderiv hf).measurable.ennreal_ofReal]
   exact .of_forall fun p hp h ↦ hp (by rw [h, ENNReal.ofReal_zero])
 
-private theorem aemeasurable_planeImage (hf : ContDiffOn ℝ 1 f W) :
-    AEMeasurable (planeImage f)
+private theorem aemeasurable_pairImage (hf : ContDiffOn ℝ 1 f W) :
+    AEMeasurable (pairImage f)
       (V.withDensity fun p ↦ ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2)) := by
   have hU : IsOpen {p : W × grassmannian ℝ E k | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0} :=
     isOpen_ne_fun (continuous_jacobian_fderiv hf) continuous_const
@@ -201,48 +209,56 @@ private theorem aemeasurable_planeImage (hf : ContDiffOn ℝ 1 f W) :
     (s := {p : W × grassmannian ℝ E k | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0})
     (ae_jacobian_ne_zero (V := V) hf)
   rw [← h]
-  exact (continuousOn_planeImage hf).aemeasurable hU.measurableSet
+  exact (continuousOn_pairImage hf).aemeasurable hU.measurableSet
 
 /-- Read in `F × (F →L[ℝ] F)`, the push-forward `f_# V` is the image of `J_S f(x) dV(x, S)` under
 `(x, S) ↦ (f x, df_x(S))`. -/
 theorem map_pushforward (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W') :
     (pushforward f W' V).map (fun q ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))) =
       (V.withDensity fun p ↦ ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2)).map
-        (planeImage f) := by
-  refine (measurableEmbedding_coePair.map_comap _).trans (Measure.restrict_eq_self_of_ae_mem ?_)
-  refine (ae_map_iff (aemeasurable_planeImage hf)
-    measurableEmbedding_coePair.measurableSet_range).2 ?_
+        (pairImage f) := by
+  refine (measurableEmbedding_coe_pair.map_comap _).trans (Measure.restrict_eq_self_of_ae_mem ?_)
+  refine (ae_map_iff (aemeasurable_pairImage hf)
+    measurableEmbedding_coe_pair.measurableSet_range).2 ?_
   exact (ae_jacobian_ne_zero hf).mono fun p hp ↦ exists_coePair_eq hW hp
 
-private theorem lintegral_pushforward_extend (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
+/-- **Integrals against a push-forward** of nonnegative functions `φ` on `W' × G(F, k)`:
+`∫ φ d(f_# V) = ∫ J_S f(x) φ(f x, df_x(S)) dV(x, S)`, where `φ` is extended by `0` to the pairs of
+`F × (F →L[ℝ] F)` that are not in `W' × G(F, k)`. -/
+theorem lintegral_pushforward_extend (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     {φ : W' × grassmannian ℝ F k → ℝ≥0∞} (hφ : AEMeasurable φ (pushforward f W' V)) :
     ∫⁻ q, φ q ∂pushforward f W' V =
       ∫⁻ p, ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2) *
-        extend coePair φ 0 (planeImage f p) ∂V := by
-  have he := measurableEmbedding_coePair (W' := W') (k := k)
+        extend (fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))) φ 0
+          (pairImage f p) ∂V := by
+  have he := measurableEmbedding_coe_pair (W' := W') (k := k)
   have hφ' : AEMeasurable (extend coePair φ 0) ((pushforward f W' V).map coePair) := by
     rwa [he.aemeasurable_map_iff, extend_comp he.injective]
   have h := he.lintegral_map (μ := pushforward f W' V) (extend coePair φ 0)
   simp only [he.injective.extend_apply] at h
   rw [map_pushforward hf hW] at h hφ'
-  rw [← h, lintegral_map' hφ' (aemeasurable_planeImage hf)]
+  rw [← h, lintegral_map' hφ' (aemeasurable_pairImage hf)]
   exact lintegral_withDensity_eq_lintegral_mul₀'
     (continuous_jacobian_fderiv hf).measurable.ennreal_ofReal.aemeasurable
-    (hφ'.comp_aemeasurable (aemeasurable_planeImage hf))
+    (hφ'.comp_aemeasurable (aemeasurable_pairImage hf))
 
-private theorem integral_pushforward_extend (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
+/-- **Integrals against a push-forward** of vector-valued functions `φ` on `W' × G(F, k)`:
+`∫ φ d(f_# V) = ∫ J_S f(x) φ(f x, df_x(S)) dV(x, S)`, where `φ` is extended by `0` to the pairs of
+`F × (F →L[ℝ] F)` that are not in `W' × G(F, k)`. -/
+theorem integral_pushforward_extend (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {φ : W' × grassmannian ℝ F k → H} (hφ : AEStronglyMeasurable φ (pushforward f W' V)) :
     ∫ q, φ q ∂pushforward f W' V =
       ∫ p, grassmannian.jacobian (fderiv ℝ f p.1) p.2 •
-        extend coePair φ 0 (planeImage f p) ∂V := by
-  have he := measurableEmbedding_coePair (W' := W') (k := k)
+        extend (fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))) φ 0
+          (pairImage f p) ∂V := by
+  have he := measurableEmbedding_coe_pair (W' := W') (k := k)
   have hφ' : AEStronglyMeasurable (extend coePair φ 0) ((pushforward f W' V).map coePair) := by
     rwa [he.aestronglyMeasurable_map_iff, extend_comp he.injective]
   have h := he.integral_map (μ := pushforward f W' V) (extend coePair φ 0)
   simp only [he.injective.extend_apply] at h
   rw [map_pushforward hf hW] at h hφ'
-  rw [← h, integral_map (aemeasurable_planeImage hf) hφ']
+  rw [← h, integral_map (aemeasurable_pairImage hf) hφ']
   rw [integral_withDensity_eq_integral_toReal_smul
     (continuous_jacobian_fderiv hf).measurable.ennreal_ofReal (.of_forall fun _ ↦ by simp)]
   simp_rw [ENNReal.toReal_ofReal (grassmannian.jacobian_nonneg _ _)]
@@ -253,8 +269,8 @@ theorem lintegral_pushforward (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     {φ : F × (F →L[ℝ] F) → ℝ≥0∞} (hφ : Measurable φ) :
     ∫⁻ q, φ (q.1, q.2) ∂pushforward f W' V =
       ∫⁻ p, ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2) *
-        φ (planeImage f p) ∂V := by
-  have he := measurableEmbedding_coePair (W' := W') (k := k)
+        φ (pairImage f p) ∂V := by
+  have he := measurableEmbedding_coe_pair (W' := W') (k := k)
   refine (lintegral_pushforward_extend hf hW (hφ.comp he.measurable).aemeasurable).trans ?_
   refine lintegral_congr fun p ↦ ?_
   by_cases hp : grassmannian.jacobian (fderiv ℝ f p.1) p.2 = 0
@@ -269,8 +285,8 @@ theorem integral_pushforward (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {φ : F × (F →L[ℝ] F) → H}
     (hφ : StronglyMeasurable φ) :
     ∫ q, φ (q.1, q.2) ∂pushforward f W' V =
-      ∫ p, grassmannian.jacobian (fderiv ℝ f p.1) p.2 • φ (planeImage f p) ∂V := by
-  have he := measurableEmbedding_coePair (W' := W') (k := k)
+      ∫ p, grassmannian.jacobian (fderiv ℝ f p.1) p.2 • φ (pairImage f p) ∂V := by
+  have he := measurableEmbedding_coe_pair (W' := W') (k := k)
   refine (integral_pushforward_extend hf hW
     (hφ.comp_measurable he.measurable).aestronglyMeasurable).trans ?_
   refine integral_congr_ae (.of_forall fun p ↦ ?_)
@@ -280,6 +296,25 @@ theorem integral_pushforward (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     simp only [← hq]
     exact congrArg _ (he.injective.extend_apply (fun q ↦ φ (coePair q)) 0 q)
 
+/-- **The push-forward of a set**: `f_# V(s)` is the integral of `J_S f(x)` over the pairs `(x, S)`
+whose image pair `(f x, df_x(S))` lies in `s`. -/
+theorem pushforward_apply (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
+    {s : Set (W' × grassmannian ℝ F k)} (hs : MeasurableSet s) :
+    pushforward f W' V s =
+      ∫⁻ p, ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2) *
+        ((fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))) '' s).indicator 1
+          (pairImage f p) ∂V := by
+  have he := measurableEmbedding_coe_pair (W' := W') (k := k)
+  rw [← lintegral_pushforward hf hW (measurable_one.indicator (he.measurableSet_image.2 hs)),
+    ← lintegral_indicator_one hs]
+  refine lintegral_congr fun q ↦ ?_
+  have hmem : ((q.1 : F), (q.2 : F →L[ℝ] F)) ∈
+      (fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))) '' s ↔ q ∈ s :=
+    he.injective.mem_set_image
+  by_cases hq : q ∈ s
+  · rw [indicator_of_mem hq, indicator_of_mem (hmem.2 hq), Pi.one_apply, Pi.one_apply]
+  · rw [indicator_of_notMem hq, indicator_of_notMem (mt hmem.1 hq)]
+
 /-! ### Weight -/
 
 /-- **The weight of a push-forward** is the image under `f` of `J_S f(x) dV(x, S)`. -/
@@ -287,13 +322,12 @@ theorem weight_pushforward (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W') :
     weight (pushforward f W' V) =
       (V.withDensity fun p ↦ ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2)).map
         fun p ↦ f p.1 := by
-  have he := measurableEmbedding_coePair (W' := W') (k := k)
+  have he := measurableEmbedding_coe_pair (W' := W') (k := k)
   have h := congrArg (Measure.map Prod.fst) (map_pushforward (V := V) hf hW)
   rw [Measure.map_map measurable_fst he.measurable,
     AEMeasurable.map_map_of_aemeasurable measurable_fst.aemeasurable
-      (aemeasurable_planeImage hf)] at h
-  rw [weight_def]
-  exact h
+      (aemeasurable_pairImage hf)] at h
+  simpa only [weight_def, comp_def, pairImage_def] using h
 
 omit [FiniteDimensional ℝ F] in
 private theorem measurable_comp_coe_fst (hf : ContDiffOn ℝ 1 f W) :
@@ -342,11 +376,11 @@ image of `V` under the map `Φ` induced by `f` on pairs. -/
 theorem pushforward_eq_smul_map {c : ℝ} (hc : ∀ p : W × grassmannian ℝ E k,
     grassmannian.jacobian (fderiv ℝ f p.1) p.2 = c)
     {Φ : W × grassmannian ℝ E k → W' × grassmannian ℝ F k} (hΦ : Measurable Φ)
-    (h : ∀ p, planeImage f p = (((Φ p).1 : F), ((Φ p).2 : F →L[ℝ] F))) :
+    (h : ∀ p, pairImage f p = (((Φ p).1 : F), ((Φ p).2 : F →L[ℝ] F))) :
     pushforward f W' V = ENNReal.ofReal c • V.map Φ := by
-  have he := measurableEmbedding_coePair (W' := W') (k := k)
-  have hp : planeImage f = coePair ∘ Φ := funext h
-  have h₁ : (V.map Φ).map coePair = V.map (planeImage f) := by
+  have he := measurableEmbedding_coe_pair (W' := W') (k := k)
+  have hp : pairImage f = coePair ∘ Φ := funext h
+  have h₁ : (V.map Φ).map coePair = V.map (pairImage f) := by
     rw [hp, Measure.map_map he.measurable hΦ]
   rw [pushforward]
   simp_rw [hc]
@@ -354,19 +388,23 @@ theorem pushforward_eq_smul_map {c : ℝ} (hc : ∀ p : W × grassmannian ℝ E 
     ← Measure.map_smul _ he.measurable.aemeasurable]
   exact he.comap_map _
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- If `df_x` maps the plane of `p = (x, P)` onto itself, the image of `p` is `(f x, P)`. -/
+private theorem pairImage_eq_of_range_eq {u : E → E} {p : W × grassmannian ℝ E k}
+    (h : (fderiv ℝ u p.1 ∘L (p.2 : E →L[ℝ] E)).range = (p.2 : E →L[ℝ] E).range) :
+    pairImage u p = (u p.1, (p.2 : E →L[ℝ] E)) := by
+  obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range p.2.property
+  rw [pairImage_def]
+  simp only [h]
+  exact Prod.ext rfl hP.symm
+
 /-- **The identity**: `id_# V = V`. -/
 @[simp]
 theorem pushforward_id (V : Measure (W × grassmannian ℝ E k)) : pushforward id W V = V := by
   rw [pushforward_eq_smul_map (c := 1) (Φ := id) (fun p ↦ ?_) measurable_id fun p ↦ ?_]
   · simp
   · exact (congrArg (grassmannian.jacobian · p.2) fderiv_id).trans (grassmannian.jacobian_id _)
-  · have hrange : (fderiv ℝ (id : E → E) p.1 ∘L (p.2 : E →L[ℝ] E)).range =
-        (p.2 : E →L[ℝ] E).range := by
-      rw [fderiv_id, ContinuousLinearMap.id_comp]
-    rw [planeImage_def]
-    simp only [hrange]
-    obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range p.2.property
-    exact Prod.ext rfl hP.symm
+  · exact pairImage_eq_of_range_eq (by rw [fderiv_id, ContinuousLinearMap.id_comp])
 
 /-- **Isometric maps**: if every differential of `f` on `W` is a linear isometry, then `f_# V` is
 the image of `V` under `(x, P) ↦ (f x, df_x P df_x*)`, without any density. Both sides are read in
@@ -377,17 +415,18 @@ theorem map_pushforward_of_isometry (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W
       V.map fun p ↦ (f p.1, fderiv ℝ f p.1 ∘L (p.2 : E →L[ℝ] E) ∘L (fderiv ℝ f p.1).adjoint) := by
   refine (map_pushforward hf hW).trans ?_
   have hJ (p : W × grassmannian ℝ E k) : grassmannian.jacobian (fderiv ℝ f p.1) p.2 = 1 :=
-    grassmannian.jacobian_of_isometry (h _ p.1.property) _
+    grassmannian.jacobian_eq_one_of_isometry (h _ p.1.property) _
   simp_rw [hJ, ENNReal.ofReal_one]
   rw [withDensity_const, one_smul]
   congr 1
   funext p
-  rw [planeImage_def, ContinuousLinearMap.comp_comp_adjoint_eq_starProjection_range_comp
+  rw [pairImage_def, ContinuousLinearMap.comp_comp_adjoint_eq_starProjection_range_comp
     (h _ p.1.property) (grassmannian.isStarProjection p.2.property)]
 
 /-- **Dilations**: the push-forward along `η_{x,r}(y) = r⁻¹ (y - x)` is the dilation `V_{x,r}` of
 `Euclidean.blowUp`. -/
-theorem pushforward_dilation (V : Measure (W × grassmannian ℝ E k)) (x : E) {r : ℝ} (hr : 0 < r) :
+theorem pushforward_dilation_eq_blowUp (V : Measure (W × grassmannian ℝ E k)) (x : E) {r : ℝ}
+    (hr : 0 < r) :
     pushforward (fun y ↦ r⁻¹ • (y - x)) ⊤ V = blowUp V x r := by
   have hd (y : E) : fderiv ℝ (fun y ↦ r⁻¹ • (y - x)) y = r⁻¹ • ContinuousLinearMap.id ℝ E := by
     have h : HasFDerivAt (fun y : E ↦ y - x) (ContinuousLinearMap.id ℝ E) y :=
@@ -401,22 +440,16 @@ theorem pushforward_dilation (V : Measure (W × grassmannian ℝ E k)) (x : E) {
   · rw [ENNReal.ofReal_pow (inv_nonneg.2 hr.le), ENNReal.ofReal_inv_of_pos hr]
   · rw [hd, grassmannian.jacobian_smul, grassmannian.jacobian_id, mul_one,
       abs_of_pos (inv_pos.2 hr)]
-  · have hrange : ((r⁻¹ • ContinuousLinearMap.id ℝ E) ∘L (p.2 : E →L[ℝ] E)).range =
-        (p.2 : E →L[ℝ] E).range := by
-      rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp]
-      exact LinearMap.range_smul _ _ (inv_ne_zero hr.ne')
-    rw [planeImage_def, hd]
-    refine Prod.ext rfl ?_
-    simp only [hrange]
-    obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range p.2.property
-    exact hP.symm
+  · refine pairImage_eq_of_range_eq ?_
+    rw [hd, ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp]
+    exact LinearMap.range_smul _ _ (inv_ne_zero hr.ne')
 
 /-! ### Algebra and functoriality -/
 
 private theorem ext_of_lintegral_coePair {μ ν : Measure (W' × grassmannian ℝ F k)}
     (h : ∀ φ : F × (F →L[ℝ] F) → ℝ≥0∞, Measurable φ →
       ∫⁻ q, φ (q.1, q.2) ∂μ = ∫⁻ q, φ (q.1, q.2) ∂ν) : μ = ν := by
-  have he := measurableEmbedding_coePair (W' := W') (k := k)
+  have he := measurableEmbedding_coe_pair (W' := W') (k := k)
   refine Measure.ext_of_lintegral _ fun ψ hψ ↦ ?_
   have := h (extend coePair ψ 0) (he.measurable_extend hψ measurable_const)
   simpa only [he.injective.extend_apply] using this
@@ -440,15 +473,15 @@ theorem pushforward_smul (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W') (c : �
   ext_of_lintegral_coePair fun φ hφ ↦ by
     simp only [lintegral_smul_measure, lintegral_pushforward hf hW hφ]
 
-private theorem aemeasurable_jacobian_mul_comp_planeImage (hf : ContDiffOn ℝ 1 f W)
+private theorem aemeasurable_jacobian_mul_comp_pairImage (hf : ContDiffOn ℝ 1 f W)
     {φ : F × (F →L[ℝ] F) → ℝ≥0∞} (hφ : Measurable φ) :
     AEMeasurable (fun p ↦ ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2) *
-      φ (planeImage f p)) V :=
+      φ (pairImage f p)) V :=
   (aemeasurable_withDensity_ennreal_iff'
     (f := fun p : W × grassmannian ℝ E k ↦
       (grassmannian.jacobian (fderiv ℝ f p.1) p.2).toNNReal)
     (continuous_jacobian_fderiv hf).measurable.real_toNNReal.aemeasurable).1
-    (hφ.comp_aemeasurable (aemeasurable_planeImage hf))
+    (hφ.comp_aemeasurable (aemeasurable_pairImage hf))
 
 /-- **Functoriality**: `(g ∘ f)_# V = g_# (f_# V)`. No properness is needed for this identity of
 measures. -/
@@ -456,9 +489,9 @@ theorem pushforward_comp (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     (hg : ContDiffOn ℝ 1 g W') (hW' : MapsTo g W' W'') :
     pushforward (g ∘ f) W'' V = pushforward g W'' (pushforward f W' V) := by
   refine ext_of_lintegral_coePair fun φ hφ ↦ ?_
-  have hinj := (measurableEmbedding_coePair (W' := W') (k := k)).injective
+  have hinj := (measurableEmbedding_coe_pair (W' := W') (k := k)).injective
   rw [lintegral_pushforward (hg.comp hf hW) (hW'.comp hW) hφ, lintegral_pushforward hg hW' hφ,
-    lintegral_pushforward_extend hf hW (aemeasurable_jacobian_mul_comp_planeImage hg hφ)]
+    lintegral_pushforward_extend hf hW (aemeasurable_jacobian_mul_comp_pairImage hg hφ)]
   refine lintegral_congr fun p ↦ ?_
   have hd : fderiv ℝ (g ∘ f) p.1 = fderiv ℝ g (f p.1) ∘L fderiv ℝ f p.1 :=
     fderiv_comp _ ((hg.contDiffAt (W'.isOpen.mem_nhds (hW p.1.property))).differentiableAt
@@ -472,13 +505,13 @@ theorem pushforward_comp (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     have h : (q.2 : F →L[ℝ] F) = _ := congrArg Prod.snd hq
     rw [h]
     exact Submodule.range_starProjection _
-  have himage : planeImage g q = planeImage (g ∘ f) p := by
+  have himage : pairImage g q = pairImage (g ∘ f) p := by
     have hrange : (fderiv ℝ g (f p.1) ∘L (q.2 : F →L[ℝ] F)).range =
         ((fderiv ℝ g (f p.1) ∘L fderiv ℝ f p.1) ∘L (p.2 : E →L[ℝ] E)).range := by
       have h := congrArg (Submodule.map (fderiv ℝ g (f p.1)).toLinearMap) hq₂
       rw [← LinearMap.range_comp, ← LinearMap.range_comp] at h
-      exact h
-    rw [planeImage_def, planeImage_def, hd, hq₁]
+      simpa only [ContinuousLinearMap.toLinearMap_comp, LinearMap.comp_assoc] using h
+    rw [pairImage_def, pairImage_def, hd, hq₁]
     simp only [hrange, comp_apply]
   rw [← hq, hinj.extend_apply, himage, hq₁, hd, grassmannian.jacobian_comp _ _ hq₂,
     ENNReal.ofReal_mul (grassmannian.jacobian_nonneg _ _), ← mul_assoc, mul_comm (ENNReal.ofReal _)
@@ -560,14 +593,11 @@ theorem support_weight_pushforward_inter_eq (hf : ContDiffOn ℝ 1 f W) (hW : Ma
 omit [MeasurableSpace E] [BorelSpace E] in
 private theorem isCompact_pairs_over {C : Set E} (hC : IsCompact C) (hCW : C ⊆ W) :
     IsCompact {p : W × grassmannian ℝ E k | (p.1 : E) ∈ C} := by
-  have : CompactSpace (grassmannian ℝ E k) := isCompact_iff_compactSpace.1 isCompact_grassmannian
   have h : IsCompact ((Subtype.val : W → E) ⁻¹' C) :=
     IsInducing.subtypeVal.isCompact_preimage' hC fun x hx ↦ ⟨⟨x, hCW hx⟩, rfl⟩
-  have hset : {p : W × grassmannian ℝ E k | (p.1 : E) ∈ C} =
-      ((Subtype.val : W → E) ⁻¹' C) ×ˢ (univ : Set (grassmannian ℝ E k)) :=
-    Set.ext fun p ↦ ⟨fun hp ↦ ⟨hp, mem_univ _⟩, fun hp ↦ hp.1⟩
-  rw [hset]
-  exact h.prod isCompact_univ
+  have h' := h.prod (isCompact_univ (X := grassmannian ℝ E k))
+  rw [prod_univ] at h'
+  exact h'
 
 /-- **The push-forward is a varifold**: if `f` is proper on the support of `V`, that is, the points
 of the support that `f` sends into a compact subset of `W'` form a compact set, then `f_# V` is
@@ -608,7 +638,7 @@ theorem varifoldTendsto_pushforward {V : ℕ → Measure (W × grassmannian ℝ 
     (hV : ∀ n, (weight (V n)).support ⊆ C) (hV₀ : (weight V₀).support ⊆ C) :
     TauCeti.VarifoldTendsto (fun n ↦ pushforward f W' (V n)) (pushforward f W' V₀) := by
   refine TauCeti.varifoldTendsto_iff.2 fun φ ↦ ?_
-  have hinj := (measurableEmbedding_coePair (W' := W') (k := k)).injective
+  have hinj := (measurableEmbedding_coe_pair (W' := W') (k := k)).injective
   let A : Set F := (fun q : W' × grassmannian ℝ F k ↦ (q.1 : F)) '' tsupport φ
   have hA : IsCompact A :=
     φ.hasCompactSupport.isCompact.image (continuous_subtypeVal.comp continuous_fst)
@@ -622,7 +652,7 @@ theorem varifoldTendsto_pushforward {V : ℕ → Measure (W × grassmannian ℝ 
   obtain ⟨M, hM⟩ := φ.hasCompactSupport.exists_bound_of_continuous φ.continuous
   let T : C_c(W × grassmannian ℝ E k, ℝ) :=
     { toFun := fun p ↦ χ p *
-        (grassmannian.jacobian (fderiv ℝ f p.1) p.2 * extend coePair φ 0 (planeImage f p))
+        (grassmannian.jacobian (fderiv ℝ f p.1) p.2 * extend coePair φ 0 (pairImage f p))
       continuous_toFun := χ.continuous.mul (continuous_jacobian_mul_extend hf hW φ.continuous hM)
       hasCompactSupport' := hχc.mul_right }
   have key (U : Measure (W × grassmannian ℝ E k)) (hU : (weight U).support ⊆ C) :
@@ -632,12 +662,12 @@ theorem varifoldTendsto_pushforward {V : ℕ → Measure (W × grassmannian ℝ 
     refine integral_congr_ae ?_
     filter_upwards [ae_mem_support_weight (V := U)] with p hp
     have hT : T p = χ p *
-        (grassmannian.jacobian (fderiv ℝ f p.1) p.2 * extend coePair φ 0 (planeImage f p)) := rfl
+        (grassmannian.jacobian (fderiv ℝ f p.1) p.2 * extend coePair φ 0 (pairImage f p)) := rfl
     rw [hT]
     by_cases hpA : f p.1 ∈ A
     · rw [hχ ⟨⟨p.1.property, hpA⟩, hU hp⟩, Pi.one_apply, one_mul, smul_eq_mul]
-    · have h0 : extend coePair φ 0 (planeImage f p) = 0 := by
-        by_cases hq : ∃ q : W' × grassmannian ℝ F k, coePair q = planeImage f p
+    · have h0 : extend coePair φ 0 (pairImage f p) = 0 := by
+        by_cases hq : ∃ q : W' × grassmannian ℝ F k, coePair q = pairImage f p
         · obtain ⟨q, hq⟩ := hq
           rw [← hq, hinj.extend_apply]
           exact image_eq_zero_of_notMem_tsupport fun hmem ↦

@@ -82,7 +82,7 @@ theorem jacobian_pos {L : E →L[ℝ] F} (hL : Function.Injective L) (P : grassm
 
 omit [FiniteDimensional ℝ F] in
 /-- A linear isometry has Jacobian one along every plane. -/
-theorem jacobian_of_isometry {L : E →L[ℝ] F} (hL : Isometry L) (P : grassmannian ℝ E k) :
+theorem jacobian_eq_one_of_isometry {L : E →L[ℝ] F} (hL : Isometry L) (P : grassmannian ℝ E k) :
     jacobian L P = 1 := by
   let U : (P : E →L[ℝ] E).range →ₗᵢ[ℝ] F :=
     ⟨L.toLinearMap.domRestrict (P : E →L[ℝ] E).range,
@@ -92,7 +92,7 @@ theorem jacobian_of_isometry {L : E →L[ℝ] F} (hL : Isometry L) (P : grassman
 /-- The identity has Jacobian one along every plane. -/
 @[simp]
 theorem jacobian_id (P : grassmannian ℝ E k) : jacobian (ContinuousLinearMap.id ℝ E) P = 1 :=
-  jacobian_of_isometry isometry_id P
+  jacobian_eq_one_of_isometry isometry_id P
 
 omit [FiniteDimensional ℝ F] in
 /-- Scaling a linear map by `c` multiplies its Jacobian along a `k`-plane by `|c| ^ k`. -/
@@ -113,13 +113,6 @@ theorem jacobian_le_norm_pow (L : E →L[ℝ] F) (P : grassmannian ℝ E k) :
   rw [finrank_range P.property] at h
   exact h.trans (pow_le_pow_left₀ (norm_nonneg _) hA k)
 
-omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
-private theorem normDet_domRestrict_congr (M : F →ₗ[ℝ] G) {R R' : Submodule ℝ F}
-    [FiniteDimensional ℝ R] [FiniteDimensional ℝ R'] (h : R = R') :
-    (M.domRestrict R).normDet = (M.domRestrict R').normDet := by
-  subst h
-  rfl
-
 omit [FiniteDimensional ℝ G] in
 /-- **Chain rule**: `J_S (M ∘ L) = J_{L S} M · J_S L`, where `Q` is the point of `G(F, k)` with
 plane `L S`. -/
@@ -128,11 +121,12 @@ theorem jacobian_comp (M : F →L[ℝ] G) (L : E →L[ℝ] F) {P : grassmannian 
     jacobian (M ∘L L) P = jacobian M Q * jacobian L P := by
   have hrange : (L.toLinearMap.domRestrict (P : E →L[ℝ] E).range).range =
       (Q : F →L[ℝ] F).range := by
-    rw [hQ, LinearMap.range_domRestrict, ← LinearMap.range_comp]
-    rfl
+    rw [hQ, LinearMap.range_domRestrict, ← LinearMap.range_comp,
+      ContinuousLinearMap.toLinearMap_comp]
   have h := LinearMap.normDet_comp (L.toLinearMap.domRestrict (P : E →L[ℝ] E).range)
     M.toLinearMap
-  exact h.trans (congrArg (· * jacobian L P) (normDet_domRestrict_congr M.toLinearMap hrange))
+  exact h.trans
+    (congrArg (· * jacobian L P) (LinearMap.normDet_domRestrict_congr M.toLinearMap hrange))
 
 omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
 /-- If the Jacobian of `L` along a plane vanishes, so does that of `M ∘ L`. -/

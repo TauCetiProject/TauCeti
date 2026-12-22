@@ -16,8 +16,8 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
   under a map has the same mass.
 * The orthogonal projection onto the complement of a line `ℝ u` sends a varifold carried by pairs
   with plane `ℝ u` to `0`: it does not leave an atom at the image point.
-* For `t ↦ t ^ 2` on the line, the push-forward of the interval `[-1, 1]` has mass `2`: it is the
-  interval `[0, 1]` with multiplicity two.
+* For `t ↦ t ^ 2` on the line, the push-forward of the interval `[-1, 1]` has mass `2`. This is
+  consistent with `[0, 1]` counted twice; that identification is not proved here.
 * Properness on the support is needed for finiteness on compact sets: a constant map sends the
   `0`-varifold given by the integers in the line to a point of infinite mass.
 -/
@@ -37,7 +37,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The dilation `y ↦ 2 y` doubles the mass of a `1`-varifold. -/
 theorem pushforward_two_smul_univ (V : Measure (W × grassmannian ℝ E 1)) :
     pushforward (fun y ↦ (2 : ℝ) • y) ⊤ V univ = 2 * V univ := by
-  have h := pushforward_dilation V 0 (r := 2⁻¹) (by norm_num)
+  have h := pushforward_dilation_eq_blowUp V 0 (r := 2⁻¹) (by norm_num)
   simp only [inv_inv, sub_zero] at h
   rw [h, blowUp_apply_univ, pow_one, ENNReal.ofReal_inv_of_pos two_pos, inv_inv]
   simp
@@ -76,7 +76,7 @@ def line : grassmannian ℝ ℝ 1 := grassmannian.spanLine ℝ 1 one_ne_zero
 def intervalVarifold : Measure ((⊤ : Opens ℝ) × grassmannian ℝ ℝ 1) :=
   (volume.restrict (Icc (-1 : ℝ) 1)).map fun t ↦ (⟨t, Opens.mem_top t⟩, line)
 
-/-- The push-forward of `[-1, 1]` under `t ↦ t ^ 2` has mass `2`: it covers `[0, 1]` twice. -/
+/-- The push-forward of `[-1, 1]` under `t ↦ t ^ 2` has mass `2`. -/
 theorem weight_pushforward_sq_univ :
     weight (pushforward (fun t : ℝ ↦ t ^ 2) ⊤ intervalVarifold) univ = 2 := by
   have hf : ContDiff ℝ 1 fun t : ℝ ↦ t ^ 2 := by fun_prop
@@ -88,11 +88,7 @@ theorem weight_pushforward_sq_univ :
   have hm : Measurable fun t : ℝ ↦ ((⟨t, Opens.mem_top t⟩, line) :
       (⊤ : Opens ℝ) × grassmannian ℝ ℝ 1) :=
     measurable_id.subtype_mk.prodMk measurable_const
-  have hc : Continuous fun p : (⊤ : Opens ℝ) × grassmannian ℝ ℝ 1 ↦
-      grassmannian.jacobian (fderiv ℝ (fun t : ℝ ↦ t ^ 2) p.1) p.2 :=
-    grassmannian.continuous_jacobian.comp
-      (((hf.continuous_fderiv one_ne_zero).comp (continuous_subtypeVal.comp continuous_fst)).prodMk
-        continuous_snd)
+  have hc := continuous_jacobian_fderiv (W := ⊤) (k := 1) hf.contDiffOn
   rw [weight_pushforward_apply hf.contDiffOn (fun _ _ ↦ Opens.mem_top _) MeasurableSet.univ]
   simp only [mem_univ, ofPred_true, Measure.restrict_univ]
   rw [intervalVarifold, lintegral_map hc.measurable.ennreal_ofReal hm]
