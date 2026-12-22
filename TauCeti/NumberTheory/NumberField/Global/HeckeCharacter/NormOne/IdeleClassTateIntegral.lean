@@ -51,7 +51,7 @@ would then express the constant term of a theta integral along such a line throu
   under Poisson's formula, the convergence of Tate's integral for every `s`, its holomorphy in
   `s`, and its values at `s` and `1 - s` for `Re s > 1`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.continuousOn_integral_mul_ideleNorm_cpow`: the
-  integral of `W |·|^x` is continuous in `x ∈ [1, b]` if it converges for `Re s > 1` and at `s = 1`.
+  integral of `W |·|^x` is continuous in `x ∈ [1, b]` if it converges at `s = 1` and at `s = b`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.integral_eq_of_poisson_of_one_le`: for a nonzero
   weight, the values at `x` and `1 - x` for real `x ≥ 1`, through the partial L-value.
 
@@ -299,26 +299,24 @@ theorem integrable_and_differentiable_integral_and_integral_eq_of_poisson
   exact (h_minus s hs).2
 
 omit [IsCMField E] in
-/-- **Continuity of the local integral up to the exponent `1`.** If `W |·|^s` is integrable over
-`Y₁ × Y₂ × (𝔸_∞^×)` for `Re s > 1` and for `s = 1`, where `|·|` is the norm of the archimedean
-idele, then `x ↦ ∫ W |·|^x` is continuous on `[1, b]` for every real `b > 1`. -/
+/-- **Continuity of the local integral up to the exponent `1`.** Let `b > 1` be real. If
+`W |·|^s` is integrable over `Y₁ × Y₂ × (𝔸_∞^×)` for `s = 1` and for `s = b`, where `|·|` is the
+norm of the archimedean idele, then `x ↦ ∫ W |·|^x` is continuous on `[1, b]`. -/
 theorem continuousOn_integral_mul_ideleNorm_cpow {Y₁ Y₂ : Type*} [MeasurableSpace Y₁]
     [MeasurableSpace Y₂] {m₁ : Measure Y₁} {m₂ : Measure Y₂} {η : Measure (InfiniteAdeleRing E)ˣ}
-    {W : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ → ℂ}
-    (hW : ∀ s : ℂ, 1 < s.re → Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ ↦
-      W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ) ^ s)
-      (m₁.prod (m₂.prod η)))
+    {W : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ → ℂ} {b : ℝ} (hb : 1 < b)
     (hW₁ : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ ↦
       W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ))
       (m₁.prod (m₂.prod η)))
-    {b : ℝ} (hb : 1 < b) :
+    (hW_b : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ ↦
+      W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ) ^ (b : ℂ))
+      (m₁.prod (m₂.prod η))) :
     ContinuousOn (fun x : ℝ ↦ ∫ q, W q *
       (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) : ℂ) ^ (x : ℂ)
       ∂m₁.prod (m₂.prod η)) (Set.Icc 1 b) := by
   have h_pos (q : Y₁ × Y₂ × (InfiniteAdeleRing E)ˣ) :
       0 < ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E q.2.2) : ℝ≥0) : ℝ) :=
     coe_ideleNorm_pos _
-  have hW_b := hW b (by simpa using hb)
   simp only [← Complex.ofReal_cpow (h_pos _).le] at hW_b
   refine (continuousOn_integral_mul_cpow_of_integrable h_pos hb
     (by simpa only [Real.rpow_one] using hW₁) hW_b).comp Complex.continuous_ofReal.continuousOn
@@ -427,11 +425,11 @@ theorem integral_eq_of_poisson_of_one_le
       (h_diff.continuous.comp hr).continuousOn
     refine ⟨h_one (h_left _ Complex.continuous_ofReal)
         (((continuous_const.mul (h_c k)).continuousOn.mul
-          (continuousOn_integral_mul_ideleNorm_cpow hZ hZ₁ one_lt_two)).mul
+          (continuousOn_integral_mul_ideleNorm_cpow one_lt_two hZ₁ (hZ (2 : ℝ) (by simp)))).mul
           (hL.mul continuousOn_const)) fun y hy ↦ ?_,
       h_one (h_left _ (continuous_const.sub Complex.continuous_ofReal))
         (((continuous_const.mul (h_c k')).continuousOn.mul
-          (continuousOn_integral_mul_ideleNorm_cpow hZ' hZ₁' one_lt_two)).mul
+          (continuousOn_integral_mul_ideleNorm_cpow one_lt_two hZ₁' (hZ' (2 : ℝ) (by simp)))).mul
           (hL.mul continuousOn_const)) fun y hy ↦ ?_⟩
     · simp only [Pi.mul_apply]
       rw [normOnePartialLValue_of_one_lt _ _ _ hy.1]
