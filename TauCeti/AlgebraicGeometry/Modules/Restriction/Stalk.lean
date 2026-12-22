@@ -25,6 +25,8 @@ an affine open cover, where the affine cohomology and base change theorems apply
   stalk of `M` at `f x`;
 * `AlgebraicGeometry.Scheme.Modules.restrictStalkAddEquiv_stalkMap_smul`: this identification is
   semilinear along `f.stalkMap x`.
+* `AlgebraicGeometry.Scheme.Modules.restrictStalkLinearEquiv`: the linear form of this
+  identification, with scalars on the target restricted along the inverse stalk map.
 -/
 
 public section
@@ -82,5 +84,39 @@ theorem restrictStalkAddEquiv_stalkMap_smul (r : Y.presheaf.stalk (f x))
     exact Y.presheaf.germ_res_apply _ (f x) _ r
   rw [hr, hm, ← germ_smul, restrictStalkAddEquiv_germ, restrictStalkAddEquiv_germ,
     smul_restrictAppIso_hom_apply, germ_smul, hr']
+
+/-- The stalk of a restricted module is linearly equivalent to the original stalk with
+scalars restricted along the inverse of the open-immersion stalk map. -/
+def restrictStalkLinearEquiv :
+    letI : Module (X.presheaf.stalk x) (M.presheaf.stalk (f x)) :=
+      Module.compHom _ (inv (f.stalkMap x)).hom
+    (M.restrict f).presheaf.stalk x ≃ₗ[X.presheaf.stalk x] M.presheaf.stalk (f x) := by
+  let : Module (X.presheaf.stalk x) (M.presheaf.stalk (f x)) :=
+    Module.compHom _ (inv (f.stalkMap x)).hom
+  refine (restrictStalkAddEquiv f M x).toLinearEquiv fun r m ↦ ?_
+  have h := restrictStalkAddEquiv_stalkMap_smul f M x (inv (f.stalkMap x) r) m
+  rw [IsIso.inv_hom_id_apply] at h
+  -- The target scalar action is the restriction of scalars along the inverse stalk map.
+  exact h
+
+/-- The stalk linear equivalence acts by the canonical restriction isomorphism. -/
+@[simp]
+theorem restrictStalkLinearEquiv_apply (m : (M.restrict f).presheaf.stalk x) :
+    restrictStalkLinearEquiv f M x m = ((restrictStalkNatIso f x).app M).hom m := by
+  let : Module (X.presheaf.stalk x) (M.presheaf.stalk (f x)) :=
+    Module.compHom _ (inv (f.stalkMap x)).hom
+  unfold restrictStalkLinearEquiv restrictStalkAddEquiv
+  exact (congrFun (AddEquiv.coe_toLinearEquiv _ _) m).trans
+    (Iso.addCommGroupIsoToAddEquiv_apply _ _)
+
+/-- The inverse stalk linear equivalence acts by the inverse restriction isomorphism. -/
+@[simp]
+theorem restrictStalkLinearEquiv_symm_apply (m : M.presheaf.stalk (f x)) :
+    (restrictStalkLinearEquiv f M x).symm m = ((restrictStalkNatIso f x).app M).inv m := by
+  let : Module (X.presheaf.stalk x) (M.presheaf.stalk (f x)) :=
+    Module.compHom _ (inv (f.stalkMap x)).hom
+  unfold restrictStalkLinearEquiv restrictStalkAddEquiv
+  exact (congrFun (AddEquiv.coe_toLinearEquiv_symm _ _) m).trans
+    (Iso.addCommGroupIsoToAddEquiv_symm_apply _ _)
 
 end AlgebraicGeometry.Scheme.Modules

@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Homeomorph.Lemmas
+public import Mathlib.Topology.Order.OrderClosed
+import TauCeti.Data.Set.Prod
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
-# Open maps: iterates and homeomorphisms onto images
+# Open maps: iterates, homeomorphisms onto images and fiber maxima
 
 Every iterate `f^[n]` of an open map `f` is an open map (`IsOpenMap.iterate`), the open-map
 counterpart of Mathlib's `Continuous.iterate`.
@@ -20,6 +23,10 @@ An open map that is continuous and injective on an open set `s` is an open embed
 map, such as the quotient map from `ℝⁿ` to a torus, identifies an open set of the cover on which it
 is injective with its image downstairs. It is the open-map counterpart of Mathlib's
 `Topology.IsEmbedding.homeomorphImage`, which needs `f` to be an embedding everywhere.
+
+For a continuous open map and a continuous height into a preorder with closed order relation,
+the points at least as high as every point in their fiber form a closed set
+(`IsOpenMap.isClosed_setOf_isMaxOn_fiber`).
 -/
 
 public section
@@ -61,5 +68,22 @@ theorem apply_coe_homeomorphImage_symm_apply (hf : IsOpenMap f) (hc : Continuous
     (hs : IsOpen s) (hinj : InjOn f s) (y : f '' s) :
     f ((hf.homeomorphImage hc hs hinj).symm y : X) = y := by
   rw [← coe_homeomorphImage_apply hf hc hs hinj, Homeomorph.apply_symm_apply]
+
+/-- For a continuous open map and a continuous height into a preorder with closed order
+relation, the points at least as high as every point in their fiber form a closed set. -/
+theorem isClosed_setOf_isMaxOn_fiber {H : Type*} [Preorder H] [TopologicalSpace H]
+    [OrderClosedTopology H] {h : X → H} (hf : IsOpenMap f) (hc : Continuous f)
+    (hh : Continuous h) : IsClosed {x | IsMaxOn h (f ⁻¹' {f x}) x} := by
+  let F : Set (X × X) := {p | h p.1 ≤ h p.2}
+  have hF : IsClosed F := isClosed_le (hh.comp continuous_fst) (hh.comp continuous_snd)
+  let W := (fun z ↦ (f z, z)) ⁻¹' kernImage (Prod.map f id) F
+  have hW : IsClosed W :=
+    (isOpenMap_iff_kernImage.mp (hf.prodMap IsOpenMap.id) hF).preimage
+      (hc.prodMk continuous_id)
+  have hEq : W = {x | IsMaxOn h (f ⁻¹' {f x}) x} := by
+    ext x
+    simp only [W, mem_preimage, mk_mem_kernImage_prodMap_id, F, mem_ofPred_eq,
+      isMaxOn_iff, mem_singleton_iff]
+  exact hEq ▸ hW
 
 end IsOpenMap

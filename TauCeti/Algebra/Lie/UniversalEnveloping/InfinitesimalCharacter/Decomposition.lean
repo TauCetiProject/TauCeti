@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Pi
 import TauCeti.Algebra.Algebra.Hom.Ker
@@ -37,6 +38,9 @@ the submodule.
 
 ## Main results
 
+* `TauCeti.UniversalEnvelopingAlgebra.mem_generalizedCharacter_iff_mem_primaryComponent`: for a
+  `U(L)`-module structure compatible with the Lie action, `M_χ` is the `ker χ`-primary component of
+  `M` as a module over the centre.
 * `TauCeti.UniversalEnvelopingAlgebra.iSupIndep_generalizedCharacter`: over a domain, the
   generalized eigenspaces of the centre in a torsion-free module are independent.
 * `TauCeti.UniversalEnvelopingAlgebra.isInternal_generalizedCharacter`: over a domain, if they span
@@ -77,6 +81,21 @@ variable [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup P] [Module R P] [LieRingModule L P] [LieModule R L P]
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra R L
+
+/-! ### Primary components -/
+
+/-- **A generalized eigenspace of the centre is a primary component.** For a `U(L)`-module structure
+on `M` compatible with the `R`-structure and with the Lie action, the generalized `χ`-eigenspace is
+the `ker χ`-primary component of `M` as a module over the centre. -/
+theorem mem_generalizedCharacter_iff_mem_primaryComponent
+    [Module (_root_.UniversalEnvelopingAlgebra R L) M]
+    [IsScalarTower R (_root_.UniversalEnvelopingAlgebra R L) M]
+    (hcompat : ∀ (x : L) (m : M), _root_.UniversalEnvelopingAlgebra.ι R x • m = ⁅x, m⁆)
+    {χ : Subalgebra.center R U →ₐ[R] R} {m : M} :
+    m ∈ generalizedCharacter R L M χ ↔
+      m ∈ (RingHom.ker (χ : Subalgebra.center R U →+* R)).primaryComponent M := by
+  simp [Ideal.primaryComponent_mem, Submodule.mem_torsionBySet_iff, Subalgebra.smul_def,
+    representation_apply_eq_smul hcompat]
 
 /-! ### Independence -/
 
@@ -280,6 +299,7 @@ theorem mem_iSup_generalizedCharacter_iff {m : M} :
   -- As a module over the centre, `M` has the generalized eigenspaces as its primary components for
   -- the kernels of the characters.
   let := asModule K L M
+  have := isScalarTower_asModule K L M
   have hsmul (z : Subalgebra.center K U) (m : M) : z • m = centralAction K L M z m := by
     rw [Subalgebra.smul_def, asModule_smul_def, centralAction_apply]
   have hM (m : M) : m ∈ ⨆ χ, generalizedCharacter K L M χ ↔
@@ -288,8 +308,8 @@ theorem mem_iSup_generalizedCharacter_iff {m : M} :
     rw [← LieSubmodule.mem_toSubmodule, ← Submodule.mem_toAddSubmonoid,
       ← Submodule.mem_toAddSubmonoid, LieSubmodule.iSup_toSubmodule, Submodule.iSup_toAddSubmonoid,
       Submodule.iSup_toAddSubmonoid]
-    refine SetLike.ext_iff.mp (iSup_congr fun χ ↦ AddSubmonoid.ext fun m ↦ ?_) m
-    simp [Ideal.primaryComponent_mem, Submodule.mem_torsionBySet_iff, hsmul]
+    exact SetLike.ext_iff.mp (iSup_congr fun χ ↦ AddSubmonoid.ext fun m ↦
+      mem_generalizedCharacter_iff_mem_primaryComponent (asModule_ι_smul K L M)) m
   refine (hM m).trans <|
     (Ideal.mem_iSup_primaryComponent_iff fun _ _ ↦ AlgHom.isCoprime_ker).trans ?_
   simp only [Submodule.mem_torsionBySet_iff, SetLike.coe_sort_coe, Subtype.forall, hsmul]

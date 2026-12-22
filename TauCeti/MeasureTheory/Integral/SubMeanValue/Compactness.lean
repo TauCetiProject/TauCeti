@@ -44,8 +44,8 @@ translation increments of `χ u`, for a Lipschitz cutoff `χ`, uniformly small i
 Fréchet–Kolmogorov criterion
 (`TauCeti.totallyBounded_of_comp_add_sub_of_isBounded_of_ae_eq_zero_compl`) gives total
 boundedness. A diagonal argument over a compact exhaustion of `U`
-(`TauCeti.exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure`) turns this into sequential
-compactness in `L¹_loc(U)`.
+(`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure`) turns this into
+sequential compactness in `L¹_loc(U)`.
 
 No upper bound on the functions is needed: the `L¹_loc` bound alone gives compactness. In Hartogs'
 lemma the bound comes from the dichotomy for sequences locally uniformly bounded above: unless they
@@ -62,6 +62,10 @@ functions), and bounded means together with the upper bound bound the `L¹` norm
 * `TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_le_setAverage_ball`: a sequence with
   the sub-mean-value property, bounded in `L¹_loc(U)`, has a subsequence converging in
   `L¹_loc(U)`.
+* `TauCeti.totallyBounded_of_ae_setAverage_ball_le`,
+  `TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_setAverage_ball_le`: the same
+  statements for the super-mean-value property `⨍ z in ball x r, u z ∂μ ≤ u x` of superharmonic
+  functions.
 
 ## References
 
@@ -395,21 +399,76 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_le_setAverage_ball {U
     ∃ v : E → ℝ, LocallyIntegrableOn v U μ ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
       ∀ K, IsCompact K → K ⊆ U →
         Tendsto (fun j ↦ ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
-  have hint (n : ℕ) (K : Set E) (hK : IsCompact K) (hKU : K ⊆ U) :
-      MemLp (u n) 1 (μ.restrict K) :=
-    memLp_one_iff_integrable.2 ((hu n).integrableOn_compact_subset hKU hK)
-  obtain ⟨v, hv, φ, hφ, hlim⟩ := exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure hU hint
-    fun K hK hKU ↦ by
-      have h := totallyBounded_of_ae_le_setAverage_ball (S := range u) hU
-        (by rintro _ ⟨n, rfl⟩; exact hu n) (by rintro _ ⟨n, rfl⟩; exact hsub n)
-        (fun L hL hLU ↦ let ⟨M, hM⟩ := hbdd L hL hLU; ⟨M, by rintro _ ⟨n, rfl⟩; exact hM n⟩)
-        hK hKU
-      simpa using h.closure.isCompact_of_isClosed isClosed_closure
-  refine ⟨v, (locallyIntegrableOn_iff hU.isLocallyClosed).2 fun K hKU hK ↦
-    memLp_one_iff_integrable.1 (hv K hK hKU), φ, hφ, fun K hK hKU ↦
-      (hlim K hK hKU).congr fun j ↦ ?_⟩
-  rw [eLpNorm_one_eq_lintegral_eNorm ((hint _ K hK hKU).aestronglyMeasurable.sub
-    (hv K hK hKU).aestronglyMeasurable)]
-  simp only [Pi.sub_apply]
+  refine exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure hU
+    (fun n K hK hKU ↦ (hu n).integrableOn_compact_subset hKU hK) fun K hK hKU ↦ ?_
+  have h := totallyBounded_of_ae_le_setAverage_ball (S := range u) hU
+    (by rintro _ ⟨n, rfl⟩; exact hu n) (by rintro _ ⟨n, rfl⟩; exact hsub n)
+    (fun L hL hLU ↦ let ⟨M, hM⟩ := hbdd L hL hLU; ⟨M, by rintro _ ⟨n, rfl⟩; exact hM n⟩)
+    hK hKU
+  simpa using h.closure.isCompact_of_isClosed isClosed_closure
+
+/-! ### The super-mean-value property
+
+Superharmonic functions satisfy the reverse inequality `⨍ z in ball x r, u z ∂μ ≤ u x`, the sign
+used by `TauCeti.ae_setAverage_ball_le_of_tendsto_setLIntegral_enorm_sub`. Negation turns it into
+the sub-mean-value property, so the compactness statements above transfer. -/
+
+/-- **Compactness of functions with the super-mean-value property.** Let `S` be a family of
+functions, locally integrable on the open set `U`, each with the super-mean-value property
+`⨍ z in ball x r, u z ∂μ ≤ u x` at almost every `x ∈ U` for every ball with
+`closedBall x r ⊆ U`. If `S` is bounded in `L¹_loc(U)`, then for every compact `K ⊆ U` the
+restrictions to `K` of the members of `S` form a totally bounded subset of `L¹(K)`. This is
+`TauCeti.totallyBounded_of_ae_le_setAverage_ball` applied to the negatives. -/
+theorem totallyBounded_of_ae_setAverage_ball_le {U K : Set E} (hU : IsOpen U)
+    {S : Set (E → ℝ)} (hu : ∀ u ∈ S, LocallyIntegrableOn u U μ)
+    (hsup : ∀ u ∈ S, ∀ᵐ x ∂μ, x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U →
+      ⨍ z in ball x r, u z ∂μ ≤ u x)
+    (hbdd : ∀ L, IsCompact L → L ⊆ U → ∃ M, ∀ u ∈ S, ∫ x in L, |u x| ∂μ ≤ M)
+    (hK : IsCompact K) (hKU : K ⊆ U) :
+    TotallyBounded {f : Lp ℝ 1 (μ.restrict K) | ∃ u ∈ S, f =ᵐ[μ.restrict K] u} := by
+  have h := totallyBounded_of_ae_le_setAverage_ball (S := Neg.neg '' S) hU
+    (by rintro _ ⟨u, hu', rfl⟩; exact (hu u hu').neg)
+    (by
+      rintro _ ⟨u, hu', rfl⟩
+      filter_upwards [hsup u hu'] with x hx hxU r hr hrU
+      simpa [average_neg] using hx hxU r hr hrU)
+    (fun L hL hLU ↦ let ⟨M, hM⟩ := hbdd L hL hLU
+      ⟨M, by rintro _ ⟨u, hu', rfl⟩; simpa using hM u hu'⟩)
+    hK hKU
+  refine (h.image uniformContinuous_neg).subset ?_
+  rintro f ⟨u, hu', hf⟩
+  refine ⟨-f, ⟨-u, ⟨u, hu', rfl⟩, ?_⟩, neg_neg f⟩
+  filter_upwards [Lp.coeFn_neg f, hf] with x h₁ h₂
+  rw [h₁, Pi.neg_apply, Pi.neg_apply, h₂]
+
+/-- **Sequential compactness of functions with the super-mean-value property in `L¹_loc`.** Let
+`u n` be functions, locally integrable on the open set `U`, each with the super-mean-value property
+`⨍ z in ball x r, u n z ∂μ ≤ u n x` at almost every `x ∈ U` for every ball with
+`closedBall x r ⊆ U`, and bounded in `L¹_loc(U)`. Then a subsequence converges in `L¹_loc(U)` to a
+locally integrable function `v`: for every compact `K ⊆ U`, `∫_K |u (φ j) - v| → 0`. This is
+`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_le_setAverage_ball` applied to the
+negatives; `TauCeti.ae_setAverage_ball_le_of_tendsto_setLIntegral_enorm_sub` then gives `v` the
+super-mean-value property. -/
+theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_setAverage_ball_le {U : Set E}
+    (hU : IsOpen U) {u : ℕ → E → ℝ} (hu : ∀ n, LocallyIntegrableOn (u n) U μ)
+    (hsup : ∀ n, ∀ᵐ x ∂μ, x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U →
+      ⨍ z in ball x r, u n z ∂μ ≤ u n x)
+    (hbdd : ∀ K, IsCompact K → K ⊆ U → ∃ M, ∀ n, ∫ x in K, |u n x| ∂μ ≤ M) :
+    ∃ v : E → ℝ, LocallyIntegrableOn v U μ ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∀ K, IsCompact K → K ⊆ U →
+        Tendsto (fun j ↦ ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
+  obtain ⟨v, hv, φ, hφ, hlim⟩ :=
+    exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_le_setAverage_ball hU
+      (u := fun n ↦ -u n) (fun n ↦ (hu n).neg)
+      (fun n ↦ by
+        filter_upwards [hsup n] with x hx hxU r hr hrU
+        simpa [average_neg] using hx hxU r hr hrU)
+      (fun K hK hKU ↦ let ⟨M, hM⟩ := hbdd K hK hKU; ⟨M, fun n ↦ by simpa using hM n⟩)
+  refine ⟨-v, hv.neg, φ, hφ, fun K hK hKU ↦ (hlim K hK hKU).congr fun j ↦
+    lintegral_congr fun x ↦ ?_⟩
+  rw [← eNorm_neg]
+  congr 1
+  simp only [Pi.neg_apply]
+  ring
 
 end TauCeti

@@ -265,7 +265,7 @@ noncomputable def normalizedDecalageCyclesIso (n : ℤ) :
     (by
       ext z
       simp only [Category.assoc, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
-        AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply, AddCommGrpCat.hom_ofHom,
+        AddCommGrpCat.hom_zero, zero_apply, AddCommGrpCat.hom_ofHom,
         AddSubgroup.coe_subtype]
       rw [← smul_normalizedDecalage_d hM, HomologicalComplex.addCommGrpCat_d_iCycles_apply]
       simp)

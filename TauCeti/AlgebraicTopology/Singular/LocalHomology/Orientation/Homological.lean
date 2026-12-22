@@ -153,7 +153,7 @@ theorem eq_of_apply_eq [ConnectedSpace M] {o o' : HomologicalOrientation M E d} 
 two orientations of a connected manifold agree up to reversal. -/
 theorem eq_or_eq_neg [ConnectedSpace M] (hd : finrank ℝ E = d)
     (o o' : HomologicalOrientation M E d) : o' = o ∨ o' = -o := by
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := M)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := M)
   exact (LocalOrientation.eq_or_eq_neg_of_finrank_eq hd (o x) (o' x)).imp eq_of_apply_eq
     eq_of_apply_eq
 
