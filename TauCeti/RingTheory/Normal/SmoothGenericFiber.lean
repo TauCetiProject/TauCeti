@@ -11,8 +11,6 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Normal.Flat
 
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
-import Mathlib.RingTheory.Localization.BaseChange
-import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Noetherian
@@ -46,9 +44,6 @@ blowups requires.
 
 ## Main results
 
-* `TauCeti.isRegularLocalRing_localization_tensorProduct_of_smooth`: if `A[1/s]` is smooth over
-  `R[1/s]` and `R'[1/s]` is regular, the local rings of `A ⊗[R] R'` at primes not containing `s`
-  are regular.
 * `TauCeti.forall_isDomain_and_isIntegrallyClosed_tensorProduct_of_smooth`: normality of
   `A ⊗[R] R'`.
 * `TauCeti.forall_isDomain_and_isIntegrallyClosed_tensorProduct_adicCompletion`:
@@ -72,61 +67,10 @@ open TensorProduct IsLocalRing
 
 namespace TauCeti
 
-section Regular
-
-variable {R R' A : Type*} [CommRing R] [CommRing R'] [CommRing A] [Algebra R R'] [Algebra R A]
-  (s : R) (K K' : Type*) [CommRing K] [Algebra R K] [IsLocalization.Away s K]
-  [CommRing K'] [Algebra R' K'] [IsLocalization.Away (algebraMap R R' s) K']
-
-/-- **Regularity away from `s`.** Let `K = R[1/s]` and `K' = R'[1/s]`. If the generic fibre
-`K ⊗[R] A` is smooth over `K` and `K'` is a regular ring, then the localization of `A ⊗[R] R'` at
-every prime not containing `s` is a regular local ring. -/
-theorem isRegularLocalRing_localization_tensorProduct_of_smooth [IsRegularRing K']
-    [Algebra.Smooth K (K ⊗[R] A)] (Q : Ideal (A ⊗[R] R')) [Q.IsPrime]
-    (hQ : algebraMap R (A ⊗[R] R') s ∉ Q) : IsRegularLocalRing (Localization.AtPrime Q) := by
-  -- `K'` is a `K`-algebra, and `K' ⊗[K] (K ⊗[R] A) = K' ⊗[R] A` is smooth over `K'`.
-  let : Algebra R K' := ((algebraMap R' K').comp (algebraMap R R')).toAlgebra
-  have : IsScalarTower R R' K' := .of_algebraMap_eq' rfl
-  have hs : IsUnit (algebraMap R K' s) :=
-    IsLocalization.Away.algebraMap_isUnit (S := K') (algebraMap R R' s)
-  let : Algebra K K' := (IsLocalization.Away.lift s hs).toAlgebra
-  have : IsScalarTower R K K' := .of_algebraMap_eq fun r ↦
-    (IsLocalization.Away.lift_eq s hs r).symm
-  have : IsRegularRing (K' ⊗[K] (K ⊗[R] A)) := IsRegularRing.of_smooth (R := K')
-  have : IsRegularRing (A ⊗[R] K') := .of_ringEquiv
-    ((Algebra.TensorProduct.cancelBaseChange R K K' K' A).toRingEquiv.trans
-      (Algebra.TensorProduct.comm R K' A).toRingEquiv)
-  -- `A ⊗[R] K'` is the localization of `A ⊗[R] R'` away from `s`.
-  let M := (Submonoid.powers (algebraMap R R' s)).map
-    (Algebra.TensorProduct.includeRight (R := R) (A := A))
-  let : Algebra (A ⊗[R] R') (A ⊗[R] K') :=
-    (Algebra.TensorProduct.map (AlgHom.id A A) (IsScalarTower.toAlgHom R R' K')).toAlgebra
-  have : IsScalarTower A (A ⊗[R] R') (A ⊗[R] K') := .of_algebraMap_eq fun a ↦ by
-    simp [RingHom.algebraMap_toAlgebra, Algebra.TensorProduct.algebraMap_apply]
-  have : IsLocalization M (A ⊗[R] K') :=
-    IsLocalization.tensorProduct_tensorProduct_right R A _ K'
-      (by ext; simp [RingHom.algebraMap_toAlgebra])
-  have hd : Disjoint (M : Set (A ⊗[R] R')) Q := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩ hn
-    refine hQ (Ideal.IsPrime.mem_of_pow_mem ‹_› n ?_)
-    simpa [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_one_eq_one_tmul]
-      using hn
-  -- The local ring at `Q` is a localization of the regular ring `A ⊗[R] K'`.
-  obtain ⟨Q', _, rfl⟩ : ∃ Q' : Ideal (A ⊗[R] K'), Q'.IsPrime ∧ Q'.under (A ⊗[R] R') = Q :=
-    ⟨_, IsLocalization.isPrime_of_isPrime_disjoint M _ Q ‹_› hd,
-      IsLocalization.under_map_of_isPrime_disjoint M _ ‹_› hd⟩
-  have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization M
-    (Localization.AtPrime Q') Q'
-  exact .of_ringEquiv (IsLocalization.algEquiv (Q'.under (A ⊗[R] R')).primeCompl
-    (Localization.AtPrime Q') (Localization.AtPrime (Q'.under (A ⊗[R] R')))).toRingEquiv
-
-end Regular
-
 section Normal
 
-variable {R R' A : Type u} [CommRing R] [CommRing R'] [CommRing A] [Algebra R R'] [Algebra R A]
-  (s : R) (K K' : Type*) [CommRing K] [Algebra R K] [IsLocalization.Away s K]
+variable {R : Type*} {R' A : Type u} [CommRing R] [CommRing R'] [CommRing A] [Algebra R R']
+  [Algebra R A] (s : R) (K K' : Type*) [CommRing K] [Algebra R K] [IsLocalization.Away s K]
   [CommRing K'] [Algebra R' K'] [IsLocalization.Away (algebraMap R R' s) K']
 
 /-- **Normality of a base change with smooth generic fibre.** Let `s ∈ R`,
