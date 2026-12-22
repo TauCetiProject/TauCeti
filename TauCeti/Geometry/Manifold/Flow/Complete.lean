@@ -22,9 +22,9 @@ agree and give a global trajectory through each point.
 This file expresses completeness through the joint maximal-flow domain and relates it to the
 pointwise maximal intervals and to the existence of global integral curves.
 
-Compactly supported `C¹` vector fields on boundaryless Banach manifolds are complete. In
-particular, every `C¹` vector field on a compact boundaryless Banach manifold is complete. So is
-every `C¹` vector field admitting a proper map that is constant along its integral curves, such
+Compactly supported `C¹` vector fields on Hausdorff boundaryless Banach manifolds are complete. In
+particular, if the manifold is compact then every `C¹` field is complete. So is every `C¹` field
+admitting a proper map that is constant along its integral curves, such
 as a Hamiltonian vector field with a proper family of first integrals, and every `C¹` vector
 field along which a proper real function changes at a bounded rate. These criteria
 make completeness available without choosing a global flow or assuming finite dimensionality.
@@ -38,18 +38,18 @@ make completeness available without choosing a global flow or assuming finite di
   pointwise maximal intervals.
 * `TauCeti.isCompleteVectorField_of_forall_exists_isMIntegralCurve`: a global integral curve
   through every point makes a vector field complete, with no regularity assumption.
-* `TauCeti.isCompleteVectorField_iff_exists_isMIntegralCurve`: completeness in terms of global
-  integral curves through every point.
-* `TauCeti.IsCompleteVectorField.isMIntegralCurve_flowOf`: for a complete `C¹` field, the
-  trajectories of the maximal flow are global integral curves.
-* `TauCeti.flowOf_flowOf_neg`: for a complete field the time-`(-t)` map of the maximal flow inverts
-  the time-`t` map, so (`TauCeti.flowOf_surjective`) the time-`t` map is surjective.
-* `TauCeti.flowOf_flowOf_eq_flowOf_iff`: for a complete field, the points of a trajectory share
-  their return times.
+* `TauCeti.isCompleteVectorField_iff_exists_isMIntegralCurve`: for a `C¹` field on a Hausdorff
+  manifold, completeness is equivalent to existence of a global solution through every point.
+* `TauCeti.IsCompleteVectorField.isMIntegralCurve_flowOf`: for a complete `C¹` field on a Hausdorff
+  manifold the trajectories of the maximal flow are global integral curves.
+* `TauCeti.flowOf_flowOf_neg`: for a complete `C¹` field on a Hausdorff manifold the time-`(-t)` map
+  inverts the time-`t` map, which is therefore surjective (`TauCeti.flowOf_surjective`).
+* `TauCeti.flowOf_flowOf_eq_flowOf_iff`: for a complete `C¹` field on a Hausdorff manifold the
+  points of a trajectory share their return times.
 * `TauCeti.isCompleteVectorField_of_exists_isMIntegralCurveOn`: the uniform-time completeness
   criterion, with no field regularity or separation assumption.
 * `TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`: compactly supported `C¹` fields on
-  boundaryless Banach manifolds are complete.
+  Hausdorff boundaryless Banach manifolds are complete.
 * `TauCeti.isCompleteVectorField_of_compactSpace`: `C¹` fields on compact Hausdorff
   boundaryless manifolds are complete.
 * `TauCeti.isCompleteVectorField_of_isCompact_preimage_singleton`,

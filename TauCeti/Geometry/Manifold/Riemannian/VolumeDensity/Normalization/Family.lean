@@ -73,7 +73,7 @@ theorem IsSmoothMetricFamilyOn.hasDerivAt_volumeNormalizedTime
     HasDerivAt (volumeNormalizedTime (I := I) (M := M) g₀ g t₀)
       (volumeNormalizationScale (I := I) (M := M) g₀ (g t)) t :=
   intervalIntegral.hasDerivAt_primitive (hg.contDiffOn_volumeNormalizationScale hs g₀).continuousOn
-    hs hconv.ordConnected ht₀ ht
+    (hs.mem_nhds ht) (hconv.ordConnected.uIcc_subset ht₀ ht)
 
 /-- The normalized time is smooth on the original time interval. -/
 theorem IsSmoothMetricFamilyOn.contDiffOn_volumeNormalizedTime

@@ -89,10 +89,8 @@ theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentB
   -- containing the compact interval between `0` and `t`, so they contain an open interval
   -- around it.
   set S := {s : ℝ | (s, Φ x) ∈ flowDomain Y ∧ flowOf Y s (Φ x) ∈ Φ.target}
-  have hdom : {s | (s, Φ x) ∈ flowDomain Y} = maximalIntegralCurveInterval Y (Φ x) :=
-    Set.ext fun _ ↦ mem_flowDomain
   have hS : IsOpen S := (isMIntegralCurveOn_flowOf hY (Φ x)).continuousOn.isOpen_inter_preimage
-    (by rw [hdom]; exact isOpen_maximalIntegralCurveInterval) Φ.open_target
+    (isOpen_setOf_mem_flowDomain_left Y (Φ x)) Φ.open_target
   have hIcc : uIcc 0 t ⊆ S := fun s hs ↦ ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htarget s hs⟩
   obtain ⟨l, r, hlr, hsub⟩ := hS.exists_Ioo_subset_of_uIcc_subset hIcc
   have h0 : (0 : ℝ) ∈ Ioo l r := hlr left_mem_uIcc

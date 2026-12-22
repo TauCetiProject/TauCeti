@@ -110,14 +110,8 @@ theorem eventually_forall_ne_flowOf {ι : Type*} {S : Set ι} (hS : S.Finite)
   refine hS.eventually_all.2 fun j hj ↦ ?_
   have hcont := continuous_flowOf_of_flowOf_eq hv (hP j hj) (hq j hj) (hT j hj)
   have hper := periodic_flowOf_of_flowOf_eq hv (hP j hj) (hq j hj)
-  have hpos : Function.Periodic (fun t ↦ flowOf v t (q j)) |T j| := by
-    rcases abs_choice (T j) with h | h <;> rw [h]
-    · exact hper
-    · exact hper.neg
-  have hO := (isCompact_Icc (a := 0) (b := |T j|) |>.image hcont).isClosed
-  refine mem_of_superset (hO.isOpen_compl.mem_nhds fun ⟨t, _, ht⟩ ↦ hdisj j hj t ht)
-    fun x hx s hs ↦ hx ?_
-  obtain ⟨r, hr, hsr⟩ := hpos.exists_mem_Ico₀ (abs_pos.mpr (hT j hj)) s
-  exact ⟨r, Ico_subset_Icc_self hr, hsr.symm.trans hs⟩
+  have hO := (hper.compact_of_continuous (hT j hj) hcont).isClosed
+  exact mem_of_superset (hO.isOpen_compl.mem_nhds fun ⟨t, ht⟩ ↦ hdisj j hj t ht)
+    fun _ hx s hs ↦ hx ⟨s, hs⟩
 
 end TauCeti

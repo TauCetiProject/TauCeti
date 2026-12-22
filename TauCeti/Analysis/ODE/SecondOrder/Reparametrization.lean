@@ -93,7 +93,7 @@ theorem exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero (hs : IsOpen s)
   -- The weight `w = exp (∫ f)` is positive with `w' = w f`, and `τ = ∫ w` has `τ' = w`.
   set w : ℝ → ℝ := fun t ↦ Real.exp (∫ r in t₀..t, f r)
   have hw (t : ℝ) (ht : t ∈ s) : HasDerivAt w (w t * f t) t :=
-    (TauCeti.intervalIntegral.hasDerivAt_primitive hf hs hs' ht₀ ht).exp
+    (TauCeti.intervalIntegral.hasDerivAt_primitive hf (hs.mem_nhds ht) (hs'.uIcc_subset ht₀ ht)).exp
   have hwpos (t : ℝ) : 0 < w t := Real.exp_pos _
   have hwcont : ContinuousOn w s := fun t ht ↦ (hw t ht).continuousAt.continuousWithinAt
   set τ : ℝ → ℝ := fun t ↦ ∫ r in t₀..t, w r

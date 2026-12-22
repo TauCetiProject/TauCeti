@@ -59,8 +59,8 @@ point-set description of the end; the identification of the primitive on it with
   `TauCeti.IsLiouvilleDomain.flowOf_mem_iff_of_mem_frontier`: the trajectory of a boundary point
   lies in the domain exactly at nonpositive times, and in its interior exactly at negative times,
   wherever it is defined.
-* `TauCeti.IsLiouvilleDomain.preimage_flowOf`: for a complete Liouville field, the images of a
-  Liouville domain under the Liouville flow are Liouville domains.
+* `TauCeti.IsLiouvilleDomain.preimage_flowOf`: on a boundaryless manifold with complete model
+  space, the flow of a complete Liouville field carries Liouville domains to Liouville domains.
 * `TauCeti.IsLiouvilleCompletion.existsUnique_flowOf_eq`: the cylindrical end of a completion,
   each point outside `W` lies on exactly one outgoing Liouville trajectory from `∂W`.
 * `TauCeti.IsLiouvilleCompletion.bijOn_flowOf_Ioi_prod_frontier`,
@@ -209,12 +209,13 @@ theorem flowOf_mem_iff_of_mem_frontier (h : IsLiouvilleDomain ω α W)
     (hy : y ∈ frontier W) {t : ℝ} : flowOf Z t y ∈ W ↔ t ≤ 0 :=
   h.flowOf_mem_iff_of_mem_frontier_of_mem_flowDomain hZ hy (hc.mem_flowDomain _ _)
 
-/-- **The Liouville flow carries Liouville domains to Liouville domains.** If the Liouville field
-`Z` of a Liouville domain `W` is complete, then for every time `t` the preimage of `W` under the
+/-- **The Liouville flow carries Liouville domains to Liouville domains.** On a boundaryless
+Hausdorff manifold with complete model space, suppose the Liouville field `Z` of a Liouville
+domain `W` is complete. Then for every time `t` the preimage of `W` under the
 time-`t` Liouville flow `ψ_t`, which is the image `ψ_{-t}(W)`, is again a Liouville domain for the
 same form and primitive: `ψ_{-t}(W) = {f ∘ ψ_t ≤ c}` when `W = {f ≤ c}`, and since `ψ_t` preserves
 `Z`, the field `Z` crosses the level of `f ∘ ψ_t` outwards. -/
-theorem preimage_flowOf [BoundarylessManifold I M] [FiniteDimensional ℝ E]
+theorem preimage_flowOf [BoundarylessManifold I M] [CompleteSpace E]
     (h : IsLiouvilleDomain ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (t : ℝ) :
     IsLiouvilleDomain ω α (flowOf Z t ⁻¹' W) := by

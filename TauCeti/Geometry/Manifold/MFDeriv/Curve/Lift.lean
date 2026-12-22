@@ -13,8 +13,9 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 /-!
 # Velocity lifts of manifold-valued curves
 
-A curve and its velocity determine a curve in the tangent bundle. The regularity of this lift
-characterizes the next order of differentiability of the original curve.
+A curve and its velocity determine a curve in the tangent bundle. On a set `s` satisfying
+`UniqueDiffOn 𝕜 s`, regularity of this lift characterizes the next order of differentiability of
+the original differentiable curve. A regular lift by prescribed velocities suffices on any set.
 
 ## Main results
 
@@ -36,10 +37,9 @@ characterizes the next order of differentiability of the original curve.
   `ContMDiffAt.contMDiffAt_curveVelocityLift`: regularity of the velocity lift at a parameter.
 * `TauCeti.Manifold.contMDiffOn_succ_of_hasMFDerivWithinAt`: a curve is `C^(n + 1)` on any
   parameter set when it admits a `C^n` lift by prescribed velocities.
-* `TauCeti.Manifold.contMDiffOn_succ_iff_contMDiffOn_curveVelocityLiftWithin`: conversely, a
-  differentiable curve whose velocity lift is `C^n` is `C^(n + 1)`, so that a curve is `C^(n + 1)`
-  exactly when it is differentiable with `C^n` velocity lift. This is the bootstrapping step for
-  curves solving a first-order equation on the tangent bundle, such as geodesics.
+* `TauCeti.Manifold.contMDiffOn_succ_iff_contMDiffOn_curveVelocityLiftWithin`: under
+  `UniqueDiffOn 𝕜 s`, a curve is `C^(n + 1)` on `s` exactly when it is differentiable there
+  with `C^n` velocity lift. Only the implication from curve to lift needs uniqueness.
 * `TauCeti.Manifold.extChartAt_tangent_curveVelocityLift`: the velocity lift of a curve has
   coordinates `(ψ ∘ c, (ψ ∘ c)')` in a tangent-bundle chart.
 * `TauCeti.Manifold.curveVelocityLift_mem_extChartAt_tangent_source`: the velocity lift of a curve

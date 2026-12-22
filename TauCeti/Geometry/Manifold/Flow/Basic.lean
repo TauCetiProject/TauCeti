@@ -193,6 +193,12 @@ theorem mfderiv_flowOf_zero_eq_one (v : (x : M) → TangentSpace I x) (x : M) :
     (mfderiv I I (flowOf v 0) x : E →L[ℝ] E) = (1 : E →L[ℝ] E) :=
   ContinuousLinearMap.ext (mfderiv_flowOf_zero_apply_eq_self v x)
 
+/-- At a fixed initial point the time domain is open, without a regularity assumption on `v`. -/
+theorem isOpen_setOf_mem_flowDomain_left (v : (x : M) → TangentSpace I x) (x : M) :
+    IsOpen {t | (t, x) ∈ flowDomain v} := by
+  simpa only [mem_flowDomain, ofPred_mem_eq] using
+    (isOpen_maximalIntegralCurveInterval (v := v) (x := x))
+
 /-- The times at which the flow through `x` is defined form an interval. -/
 theorem ordConnected_setOf_mem_flowDomain (v : (x : M) → TangentSpace I x) (x : M) :
     {t | (t, x) ∈ flowDomain v}.OrdConnected := by
@@ -300,13 +306,9 @@ theorem lt_apply_flowOf_of_le_apply
     c < f (flowOf v t x) := by
   -- The trajectory is an integral curve on its open interval of existence, which contains
   -- `[0, t]`.
-  have hdom : {τ | (τ, x) ∈ flowDomain v} = maximalIntegralCurveInterval v x :=
-    ext fun _ ↦ mem_flowDomain
-  have hs : IsOpen {τ | (τ, x) ∈ flowDomain v} := hdom ▸ isOpen_maximalIntegralCurveInterval
-  have hIcc : Icc 0 t ⊆ {τ | (τ, x) ∈ flowDomain v} := hdom ▸
-    ordConnected_maximalIntegralCurveInterval.out
-      (mem_flowDomain.1 (mem_flowDomain_zero_of_mem htx)) (mem_flowDomain.1 htx)
-  exact (isMIntegralCurveOn_flowOf hv x).lt_apply_of_le_apply hs hIcc
+  have hIcc := Icc_subset_uIcc.trans (uIcc_subset_setOf_mem_flowDomain htx)
+  exact (isMIntegralCurveOn_flowOf hv x).lt_apply_of_le_apply (isOpen_setOf_mem_flowDomain_left v x)
+    hIcc
     (hf.comp_continuousOn ((isMIntegralCurveOn_flowOf hv x).continuousOn.mono hIcc))
     (fun τ _ hτ ↦ hfc _ hτ) (by rwa [flowOf_zero v]) ⟨ht, le_rfl⟩
 

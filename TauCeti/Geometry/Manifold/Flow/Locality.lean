@@ -14,8 +14,9 @@ import TauCeti.Topology.Order.Interval.Basic
 Let `v` and `w` be `C¹` vector fields on a Hausdorff manifold. If `w` agrees with
 `v` at the points of a trajectory of `v`, then this trajectory is also a trajectory of `w`, since
 it solves the same equation. By uniqueness it agrees on the given interval with the restriction
-of the maximal trajectory of `w` through the
-same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`).
+of the maximal trajectory of `w` through the same point
+(`TauCeti.flowOf_eq_of_forall_mem_Ioo`). Agreement on an open set containing a closed
+trajectory segment suffices on that segment (`TauCeti.flowOf_eq_of_eqOn`).
 
 Now suppose the manifold is boundaryless and the model space is complete.
 If `w` agrees with `v` on an open set `U`
@@ -38,11 +39,15 @@ transitions whose last leg runs where the fields agree
   of `w`.
 * `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: fields agreeing along a closed orbit have the same
   trajectory there.
+* `TauCeti.flowOf_eq_of_eqOn`: fields agreeing on an open set containing the trajectory
+  of `x` from time `0` to `t` have the same flow at `(t, x)`.
+
+On a boundaryless manifold with complete model space there are also neighbourhood results.
+
 * `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: the trajectories of the points near a
   trajectory segment inside an open set stay in it.
-* `TauCeti.flowOf_eq_of_eqOn`, `TauCeti.eventually_flowOf_eq_of_eqOn`: the flows of fields
-  agreeing on an open set containing the trajectory of `x` from time `0` to `t` agree at `(t, x)`
-  and on a neighbourhood of `(t, x)`.
+* `TauCeti.eventually_flowOf_eq_of_eqOn`: agreement of the fields around the segment gives
+  agreement of the flows on a neighbourhood of `(t, x)`.
 * `TauCeti.mfderiv_flowOf_add_eq_of_eqOn`: after reaching the trajectory at time `τ`, the flow of
   `w` continues as the flow of `v`, and the derivatives of the time maps compose accordingly.
 
@@ -100,6 +105,21 @@ theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ :
   rw [hsr]
   exact hvw r (Ico_subset_Icc_self hr)
 
+/-- Let `w` agree with `v` on an open set `U` containing the trajectory of `x` under `v` from
+time `0` to time `t`. Then the flow of `w` is defined at `(t, x)` and equals the flow of `v`. -/
+theorem flowOf_eq_of_eqOn
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hU : IsOpen U) (hvw : EqOn w v U)
+    (ht : (t, x) ∈ flowDomain v)
+    (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
+    (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
+  have hstay := (isMIntegralCurveOn_flowOf hv x).continuousOn.isOpen_inter_preimage
+    (isOpen_setOf_mem_flowDomain_left v x) hU
+  obtain ⟨a, b, hseg, hab⟩ := hstay.exists_Ioo_subset_of_uIcc_subset
+    (fun s hs ↦ ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htU hs⟩)
+  exact flowOf_eq_of_forall_mem_Ioo hv hw (hseg left_mem_uIcc)
+    (fun _ hs ↦ (hab hs).1) (fun _ hs ↦ hvw (hab hs).2) (hseg right_mem_uIcc)
+
 variable [BoundarylessManifold I M]
 
 /-- **Trajectories near a trajectory segment stay in an open set.** On a complete model space, if
@@ -152,13 +172,6 @@ theorem eventually_flowOf_eq_of_eqOn (ht : (t, x) ∈ flowDomain v)
   have hO' : ∀ s ∈ Ioo a b, (s, y.2) ∈ O := fun s hs ↦ huV ⟨hab hs, hy₂⟩
   exact flowOf_eq_of_forall_mem_Ioo hv hw h0 (fun s hs ↦ (hO' s hs).1)
     (fun s hs ↦ hvw (hO' s hs).2) hy₁
-
-/-- Let `w` agree with `v` on an open set `U` containing the trajectory of `x` under `v` from
-time `0` to time `t`. Then the flow of `w` is defined at `(t, x)` and equals the flow of `v`. -/
-theorem flowOf_eq_of_eqOn (ht : (t, x) ∈ flowDomain v)
-    (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
-    (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x :=
-  (eventually_flowOf_eq_of_eqOn hv hw hU hvw ht htU).self_of_nhds
 
 /-- **Flowing on along a segment where the fields agree.** Let `w` carry `p` to `x` at time `τ`,
 and let `w` agree with `v` on an open set `U` containing the trajectory of `x` under `v` from time

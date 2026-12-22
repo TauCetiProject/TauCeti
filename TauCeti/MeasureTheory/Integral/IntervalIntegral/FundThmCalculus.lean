@@ -36,9 +36,9 @@ unchanged by subtracting a constant `m` from `f` when `B m (f a) = B m (f b)`, b
 `∫ B m f' = B m (f b - f a)`. This holds along a loop (`f a = f b`) for every `m`, and along an
 arc with endpoints in a subspace isotropic for `B` for every `m` in that subspace.
 
-Finally, the primitive `u ↦ ∫ t in a..u, f t` of a function continuous on `[a, b]` has derivative
-`f x` at every point `x` of the open interval `(a, b)`, and so does any function which agrees with
-a constant plus this primitive on `(a, b)`.
+The primitive `u ↦ ∫ t in a..u, f t` has derivative `f x` when `f` is continuous on a set
+containing both the segment from `a` to `x` and a neighbourhood of `x`. In particular, if
+`f` is continuous on `[a, b]`, then a constant plus this primitive has derivative `f x` on `(a, b)`.
 Within `[a, b]`, the primitive `σ ↦ ∫ r in t₀..σ, A r` of a function `A` continuous on `[a, b]`,
 based at any `t₀ ∈ [a, b]`, has derivative `A τ` within `[a, b]` at every `τ ∈ [a, b]`.
 Integrating once more, if `g` is a primitive of `v ↦ v • f v` within `[a, x]` for `f`
@@ -48,6 +48,7 @@ continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f 
 
 * `TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le_of_nonneg`
 * `TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`
+* `TauCeti.intervalIntegral.hasDerivAt_primitive`
 * `TauCeti.intervalIntegral.hasDerivWithinAt_integral`
 * `TauCeti.intervalIntegral.integral_integral_eq_smul_integral_sub_add`
 * `TauCeti.intervalIntegral.sub_le_integral_of_regularized_deriv_le`
@@ -60,7 +61,7 @@ continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f 
 
 * The regularization comparison follows J. Morgan and G. Tian, *Correction to Section 19.2 of
   Ricci Flow and the Poincaré Conjecture*, Lemma 0.4, <https://arxiv.org/abs/1512.00699>.
-* Lean source formalizations for the comparison: <https://github.com/frenzymath/lean-eval-submissions>
+* Lean sources for the comparison: <https://github.com/frenzymath/lean-eval-submissions>
   and <https://github.com/frenzymath/PoincareConjecture>.
 -/
 
@@ -97,6 +98,16 @@ theorem tendsto_sub_inv_smul_integral_nhdsGT {E : Type*} [NormedAddCommGroup E]
       hg).Ioi_of_Ici
   refine ((hasDerivWithinAt_iff_tendsto_slope' (by simp : a ∉ Ioi a)).mp h).congr fun t ↦ ?_
   rw [slope_def_module, _root_.intervalIntegral.integral_same, sub_zero]
+
+/-- **Differentiating a primitive.** It suffices for the Banach-valued integrand to be
+continuous on a set containing the integration segment and a neighbourhood of its moving end. -/
+theorem hasDerivAt_primitive {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {w : ℝ → E} {s : Set ℝ} {a t : ℝ} (hw : ContinuousOn w s)
+    (ht : s ∈ 𝓝 t) (hseg : uIcc a t ⊆ s) :
+    HasDerivAt (fun b ↦ ∫ r in a..b, w r) (w t) t :=
+  _root_.intervalIntegral.integral_hasDerivAt_right (hw.mono hseg).intervalIntegrable
+    ((hw.mono interior_subset).stronglyMeasurableAtFilter isOpen_interior t
+      (mem_interior_iff_mem_nhds.mpr ht)) (hw.continuousAt ht)
 
 /-- **The fundamental theorem of calculus within a compact interval** `[a, b]` containing the
 base point `t₀`: for `A` continuous on `[a, b]`, the primitive `σ ↦ ∫_{t₀}^σ A r dr` has
@@ -210,11 +221,8 @@ end intervalIntegral
 theorem _root_.ContinuousOn.integral_hasDerivAt_of_mem_Ioo {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a b x : ℝ} (hf : ContinuousOn f (Icc a b))
     (hx : x ∈ Ioo a b) : HasDerivAt (fun u ↦ ∫ t in a..u, f t) (f x) x :=
-  _root_.intervalIntegral.integral_hasDerivAt_right
-    ((hf.mono (by simpa [uIcc_of_le hx.1.le] using Icc_subset_Icc_right hx.2.le)
-      ).intervalIntegrable)
-    ((hf.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo x hx)
-    ((hf.mono Ioo_subset_Icc_self).continuousAt (isOpen_Ioo.mem_nhds hx))
+  intervalIntegral.hasDerivAt_primitive hf (Icc_mem_nhds hx.1 hx.2)
+    (uIcc_subset_Icc (left_mem_Icc.mpr (hx.1.trans hx.2).le) (Ioo_subset_Icc_self hx))
 
 /-- If `g` is continuous on `[a, b]` and `f t = f a + ∫ s in a..t, g s` for `t ∈ (a, b)`, then `f`
 has derivative `g x` at every `x ∈ (a, b)`. -/

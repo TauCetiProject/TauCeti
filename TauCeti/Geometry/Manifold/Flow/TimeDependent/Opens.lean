@@ -21,9 +21,10 @@ with the same values. This file compares the two.
   `C^n` field on `U` (`TauCeti.contMDiff_timeDependentField_opens`). Conversely, a field which on
   `U` is a jointly `C^n` field of `U`, for times in an open set, is jointly `C^n` there
   (`TauCeti.contMDiffAt_timeDependentField_of_opens`); this glues local constructions.
-* The flow of the restriction is the flow of `X`, as long as it is defined: if the flow of the
+* For a jointly `C¹` field on a Hausdorff manifold, if the flow of the
   restriction runs from `(s, x)` up to time `t`, so does the flow of `X`, and the two agree
-  (`TauCeti.timeDependentFlowOf_restrict_opens`). Their differentials agree as well
+  (`TauCeti.timeDependentFlowOf_restrict_opens`). On a boundaryless manifold with complete
+  model space, their differentials also agree
   (`TauCeti.mfderiv_timeDependentFlowOf_restrict_opens_apply`).
 
 So local computations with a flow, for instance with forms only defined on `U`, may be carried out
@@ -117,7 +118,7 @@ flow.** If the flow of the restriction of `X` to an open submanifold `U` runs fr
 time `t`, then its differential at `y` is the differential at `y` of the flow of `X`, the tangent
 spaces of `U` and `M` being the same. -/
 theorem mfderiv_timeDependentFlowOf_restrict_opens_apply [BoundarylessManifold I M]
-    [FiniteDimensional ℝ E]
+    [CompleteSpace E]
     (h : ((s, t), y) ∈ timeDependentFlowDomain (I := I) (M := U) (fun u z ↦ X u z)) (v : E) :
     mfderiv I I (timeDependentFlowOf X s t) y v =
       mfderiv I I (timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s t) y v := by

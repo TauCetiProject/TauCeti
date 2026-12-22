@@ -28,10 +28,12 @@ Let `X` be a time-dependent vector field on a manifold `M` which is periodic in 
 Hamiltonian vector field of a time-dependent Hamiltonian these are the 1-periodic orbits whose
 count is the subject of the Arnold conjecture, and which generate the Hamiltonian Floer complex.
 
-The time-dependent flow `TauCeti.timeDependentFlowOf X s t` of a jointly `C¹` field is only defined
-on the open set `TauCeti.timeDependentFlowDomain X`, and this file works on that domain, with no
-completeness assumption. Translating both times by a period of the field preserves the domain and
-the flow (`TauCeti.timeDependentFlowOf_add_period_of_mem`). So for `T ≠ 0` a point `x` which
+On a Hausdorff manifold, solutions of a jointly `C¹` field are determined by a single value
+(`TauCeti.eq_of_mem_periodicSolutions_of_apply_eq`). Translating both times by a period of the
+field preserves the flow domain and the flow (`TauCeti.timeDependentFlowOf_add_period_of_mem`).
+A return in the domain repeats at all natural multiples of the period
+(`TauCeti.timeDependentFlowOf_nat_mul_of_isFixedPt`), without a completeness assumption.
+For `T ≠ 0`, a point `x` in the domain of the return map that
 returns to itself after one period, `timeDependentFlowOf X s (s + T) x = x`, can be flowed on period
 after period in both directions: its trajectory is defined for all time
 (`TauCeti.mem_timeDependentFlowDomain_of_isFixedPt`) and is a `T`-periodic solution. Evaluation at
@@ -517,9 +519,10 @@ theorem timeDependentFlowOf_add_period_of_mem (hT : Periodic X T)
   exact ⟨(mem_timeDependentFlowDomain_comp_add_right_iff T).1 h',
     congrFun (timeDependentFlowOf_add_period_add_period hX hT s t) x⟩
 
-/-- If the return map of a time-periodic field fixes `x`, so does its `k`-th iterate: the flow
-from `s` to `s + k T` is defined at `x` and fixes it. -/
-private theorem timeDependentFlowOf_nat_mul_of_isFixedPt (hT : Periodic X T)
+/-- If `x` lies in the domain of the return map of a jointly `C¹`, `T`-periodic field on a
+Hausdorff manifold and is fixed by the map, the flow from `s` to `s + k T` is defined at `x`
+and fixes it for every natural number `k`. -/
+theorem timeDependentFlowOf_nat_mul_of_isFixedPt (hT : Periodic X T)
     (h : ((s, s + T), x) ∈ timeDependentFlowDomain X)
     (hfix : IsFixedPt (timeDependentFlowOf X s (s + T)) x) (k : ℕ) :
     ((s, s + k * T), x) ∈ timeDependentFlowDomain X ∧
@@ -602,9 +605,10 @@ theorem periodicSolutionsEquivFixedPoints_symm_apply (hT : Periodic X T) (hT0 : 
       timeDependentFlowOf X s t x :=
   (rfl)
 
-/-- Two `T`-periodic solutions of a jointly `C¹` field that agree at a single time are equal. -/
-private theorem eq_of_mem_periodicSolutions_of_apply_eq {γ₁ γ₂ : ℝ → M}
-    (hγ₁ : γ₁ ∈ periodicSolutions X T) (hγ₂ : γ₂ ∈ periodicSolutions X T) (hs : γ₁ s = γ₂ s) :
+/-- On a Hausdorff manifold, two periodic solutions of a jointly `C¹` field that agree at one
+time agree everywhere. Their periods may differ, and the field need not be periodic. -/
+theorem eq_of_mem_periodicSolutions_of_apply_eq {γ₁ γ₂ : ℝ → M} {T' : ℝ}
+    (hγ₁ : γ₁ ∈ periodicSolutions X T) (hγ₂ : γ₂ ∈ periodicSolutions X T') (hs : γ₁ s = γ₂ s) :
     γ₁ = γ₂ := by
   funext t
   rw [← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ₁.1 s t,

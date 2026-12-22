@@ -36,7 +36,7 @@ identifies the seamed solutions with the points at which the time-one map agrees
 `φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism these are the fixed
 points of `f⁻¹ ∘ φ_1`, and a seamed solution is called nondegenerate when its start is a
 nondegenerate fixed point of `f⁻¹ ∘ φ_1`.
-Now assume the manifold is finite-dimensional and boundaryless and the seam is continuous.
+Now assume the manifold is boundaryless with complete model space and the seam is continuous.
 Seamed solutions are sorted by the path component of their seamed path in `SeamedPath f`.
 These components are clopen (`TauCeti.SeamedPath.isClopen_pathComponent`), and the seamed
 path of the trajectory of `x` depends continuously on `x`. So the starts of the seamed solutions in
@@ -210,7 +210,7 @@ theorem seamedSolutionsEquiv_symm_apply (f : M → M)
     ((seamedSolutionsEquiv hX hc f).symm x).val t = timeDependentFlowOf X 0 t x :=
   (rfl)
 
-variable [BoundarylessManifold I M] [FiniteDimensional ℝ E]
+variable [BoundarylessManifold I M] [CompleteSpace E]
 
 /-- **The seamed path of a trajectory depends continuously on its start.** -/
 theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :
@@ -223,10 +223,9 @@ theorem continuous_seamedSolutionPath_seamedSolutionsEquiv_symm (f : M → M) :
       (((0 : ℝ), (p.2 : ℝ)), (p.1 : M)))
 
 /-- **The seamed solutions in a path component start in a clopen set.** For a jointly `C¹`
-time-dependent field with complete suspension on a manifold modelled on a finite-dimensional space,
-and a continuous seam `f`, the starts of the seamed solutions whose seamed path lies in the path
-component of a given `f`-seamed path `δ` form a clopen subset of the set where the time-one map
-agrees with `f`. -/
+time-dependent field with complete suspension on a boundaryless Hausdorff manifold with
+complete model space, let `f` be a continuous seam. The initial points of the seamed solutions in
+the path component of `δ` form a clopen subset of the set where the time-one map agrees with `f`. -/
 theorem isClopen_setOf_seamedSolutionPath_mem_pathComponent (hf : Continuous f)
     (δ : SeamedPath f) :
     IsClopen {x : {x | timeDependentFlowOf X 0 1 x = f x} |
