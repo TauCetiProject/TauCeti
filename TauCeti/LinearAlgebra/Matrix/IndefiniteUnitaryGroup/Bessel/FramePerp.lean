@@ -66,6 +66,14 @@ theorem besselFrameMatrix_conjTranspose_mul {R : Type*} [NonAssocSemiring R] [St
   rw [besselFrameMatrix_eq_submatrix, conjTranspose_submatrix, conjTranspose_one,
     Matrix.one_submatrix_mul _ (Equiv.refl _), Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
 
+/-- Multiplying by the frame matrix on the right selects the columns at the frame vectors
+`e₀, …, e_{ϱ-1}, z`. -/
+theorem mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ] {p : Type*}
+    (M : Matrix p (BesselIndex ϱ κ) R) :
+    M * besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) = M.submatrix id besselFrame := by
+  rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one, Equiv.refl_symm, Equiv.coe_refl,
+    Function.id_comp]
+
 /-- Multiplying by the standard frame places the coefficients in the `e` and `z` coordinates
 and fills the remaining coordinates with zeros. -/
 @[simp] theorem besselFrameMatrix_mulVec {K : Type*} [NonAssocSemiring K] (a : Fin (ϱ + 1) → K) :
@@ -148,12 +156,8 @@ theorem det_besselFramePairGram {N : K} (hN : star N = N)
   let F : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K := besselFrameMatrix
   have hZ (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
       Fᴴ * splitGram ϱ (middleGram N) * (g * F) = frameGram (middleGram N) g := by
-    dsimp only [F]
-    rw [← Matrix.mul_assoc, Matrix.mul_assoc besselFrameMatrixᴴ,
-      besselFrameMatrix_conjTranspose_mul, besselFrameMatrix, mul_submatrix_one]
-    ext a b
-    simp only [submatrix_apply, id_eq, frameGram_apply, Equiv.refl_symm, Equiv.coe_refl,
-      Function.id_comp]
+    simpa only [F, besselFrameMatrix_eq_submatrix] using
+      frameColumns_gram (T := middleGram N) (γ := g)
   have hF : Fᴴ * splitGram ϱ (middleGram N) * F = single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
     simpa only [Matrix.one_mul, frameGram_one, middleGram_inr_inr] using hZ 1
   rw [besselFramePairGram_def, besselFramePairMatrix_def,

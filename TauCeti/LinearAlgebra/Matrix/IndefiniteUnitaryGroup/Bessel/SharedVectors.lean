@@ -187,18 +187,15 @@ theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G
       (1 - J) * (J * M) = -((1 - J) * M) := by
     rw [← Matrix.mul_assoc, Matrix.sub_mul, splitGram_middleGram_one_mul_self, Matrix.one_mul,
       ← neg_sub, Matrix.neg_mul]
-  set F : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
-    (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame with hF
-  have hFmul (M : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
-      Fᴴ * M = M.submatrix besselFrame id := by
-    simpa [hF, besselFrameMatrix_eq_submatrix] using besselFrameMatrix_conjTranspose_mul M
+  rw [← Equiv.coe_refl, ← besselFrameMatrix_eq_submatrix] at hc
   calc (ωᴴ * J * g).submatrix id besselFrame
-      = (-cᴴ * (Fᴴ * ((1 - J) * y⁻¹.val.val * g))).submatrix id besselFrame := by
+      = (-cᴴ * (besselFrameMatrixᴴ * ((1 - J) * y⁻¹.val.val * g))).submatrix id besselFrame := by
         congr 1
         rw [hω, conjTranspose_mul, Matrix.mul_assoc _ (y.val.val)ᴴ, hyJ, hc]
         simp [Matrix.mul_assoc, hJ.eq, h1J]
     _ = -cᴴ * ((1 - J) * y⁻¹.val.val * g).submatrix besselFrame besselFrame := by
-        rw [submatrix_mul _ _ id id besselFrame Function.bijective_id, hFmul]
+        rw [submatrix_mul _ _ id id besselFrame Function.bijective_id,
+          besselFrameMatrix_conjTranspose_mul]
         simp
 
 /-- **The volume ratio modulo the shared vectors.** Let `γ, y` be isometries of `J`, let norm-one
