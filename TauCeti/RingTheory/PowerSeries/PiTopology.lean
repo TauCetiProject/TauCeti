@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Evaluation
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
@@ -35,6 +36,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   maps of formal series.
 * `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
   coefficientwise topology.
+* `PowerSeries.WithPiTopology.continuous_expand`: the substitution `X ↦ X ^ p` is continuous for
+  the coefficientwise topology.
 * `PowerSeries.WithPiTopology.hasProd_of_hasProd_bot`: a product converging for discrete
   coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
@@ -133,6 +136,18 @@ theorem continuous_derivative {R : Type*} [CommSemiring R] [TopologicalSpace R]
     (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
   simpa only [coeff_derivative] using
     ((continuous_coeff R (n + 1)).mul_const _).tendsto f
+
+/-- The expansion `X ↦ X ^ p` is continuous for the coefficientwise topology, for every topology
+on the coefficients: each coefficient of `expand p hp f` is either a coefficient of `f` or `0`. -/
+@[fun_prop]
+theorem continuous_expand {R : Type*} [CommRing R] [TopologicalSpace R] (p : ℕ) (hp : p ≠ 0) :
+    Continuous (expand p hp : R⟦X⟧ → R⟦X⟧) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simp only [coeff_expand]
+  split_ifs
+  · exact (continuous_coeff R _).tendsto f
+  · exact tendsto_const_nhds
 
 /-- A product of power series that converges for discrete coefficients converges for every
 coefficient topology, since its coefficients are eventually constant. -/

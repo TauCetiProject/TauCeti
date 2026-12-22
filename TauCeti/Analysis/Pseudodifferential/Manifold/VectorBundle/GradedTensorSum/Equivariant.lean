@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum
+public import TauCeti.MeasureTheory.Function.LpSection.Action.GradedTensorSum
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GradedTensorSum
 
 /-!
@@ -52,10 +53,23 @@ The bounded counterpart, for the external product block of the order-zero normal
 `P (1 + P' P)^{-1/2}` and `Q (1 + Q' Q)^{-1/2}`, is
 `TauCeti.IsSectionClassicalElliptic.exists_equivariantIndex_lpSectionExternalProductBlock_eq`.
 
+The even-to-odd block of `D`, read on the `L²` sections over `M × N` of the even bundles
+`E ⊠ E₂ ⊕ F ⊠ F₂` and the odd bundles `F ⊠ E₂ ⊕ E ⊠ F₂`, is the external product block
+`K = [[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]]` (`HilbertBasis.lpSectionExternalProductBlock`). It
+commutes with the representations of `G × H` on these sections
+(`HilbertBasis.isEquivariant_lpSectionExternalProductBlock`), is Fredholm on its graph space
+(`HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock`), and has the same equivariant
+index
+(`TauCeti.IsSectionClassicalElliptic.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock`):
+`ind_{G × H} K = ind_G P ⊠ ind_H Q`. These are the representations on which the equivariant index
+of a classical operator between the even and odd bundles is taken.
+
 ## Main results
 
 * `TauCeti.IsSectionClassicalElliptic.evenToOddEquivariantIndex_gradedTensorSum_hermitianDilation`:
   `ind_{G × H} D⁺ = ind_G P ⊠ ind_H Q`.
+* `TauCeti.IsSectionClassicalElliptic.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock`:
+  `ind_{G × H} K = ind_G P ⊠ ind_H Q` for the external product block on `L²` sections.
 
 ## References
 
@@ -282,5 +296,106 @@ theorem IsSectionClassicalElliptic.evenToOddEquivariantIndex_gradedTensorSum_her
     (Ψ₂.isUnitary_lpSectionRepresentation hνH)
     (hPe.hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hP' hP'e hPP' hm₀ hE₂ hQ
       hQe hQ' hQ'e hQQ' hm₂₀).isClosed_range _ hFP hFQ hcE hcF hcE₂ hcF₂
+
+section ExternalProductBlock
+
+open scoped TauCeti.IndependentProd
+
+/-- **The equivariant index of the external product block of `P` and `Q` on `L²` sections.** In
+the setting of
+`TauCeti.IsSectionClassicalElliptic.evenToOddEquivariantIndex_gradedTensorSum_hermitianDilation`,
+the even-to-odd block of `D = D_P ⊗ 1 + Γ ⊗ D_Q`, read on the `L²` sections of the external tensor
+products over `M × N`, is the operator
+
+`K = [[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]] : L²(E ⊠ E₂) ⊕ L²(F ⊠ F₂) → L²(F ⊠ E₂) ⊕ L²(E ⊠ F₂)`
+
+(`HilbertBasis.lpSectionExternalProductBlock`). Given that it commutes with the actions of `G × H`
+on these sections (the hypothesis `hK`, proved by
+`HilbertBasis.isEquivariant_lpSectionExternalProductBlock`) and is Fredholm on its graph space (the
+hypothesis `hKF`, proved by `HilbertBasis.isFredholm_graphSnd_lpSectionExternalProductBlock` from
+`TauCeti.IsSectionClassicalElliptic.isFredholm_graphSnd_gradedTensorSum_hermitianDilation`), its
+equivariant index as an intertwining map on its graph space, which does not depend on these proofs,
+is the external product of the equivariant indices of `P` and `Q`:
+
+`ind_{G × H} K = ind_G P ⊠ ind_H Q`.
+
+These are the representations of `G × H` on the `L²` sections of the even and odd bundles over
+`M × N` on which the equivariant index of a classical operator between these bundles is taken. -/
+theorem
+  IsSectionClassicalElliptic.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock
+    [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
+    [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP'e : IsSectionClassicalElliptic m P')
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm₀ : 0 < m)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hE₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQe : IsSectionClassicalElliptic m₂ Q)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQ'e : IsSectionClassicalElliptic m₂ Q')
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν) (hm₂₀ : 0 < m₂)
+    (hΦ₂ : ∀ (h : H) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯, ∀ y, v y = Φ₂ h y (u (h⁻¹ • y)))
+    (hQH : ∀ (h : H) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
+      (∀ y, v y = Φ₂ h y (u (h⁻¹ • y))) → ∀ y, Q v y = Ψ₂ h y (Q u (h⁻¹ • y)))
+    (hK : (v.lpSectionExternalProductBlock w lam mu).IsEquivariant
+      (((Φ.externalTensor Φ₂).lpSectionRepresentation
+          (IndependentProd.measurePreserving_smul hμG hνH) 2).withLpProd 2
+        ((Ψ.externalTensor Ψ₂).lpSectionRepresentation
+          (IndependentProd.measurePreserving_smul hμG hνH) 2))
+      (((Ψ.externalTensor Φ₂).lpSectionRepresentation
+          (IndependentProd.measurePreserving_smul hμG hνH) 2).withLpProd 2
+        ((Φ.externalTensor Ψ₂).lpSectionRepresentation
+          (IndependentProd.measurePreserving_smul hμG hνH) 2)))
+    (hKF : (LinearPMap.graphSndIntertwiningMap hK).toContinuousLinearMap.IsFredholm) :
+    (LinearPMap.graphSndIntertwiningMap hK).equivariantIndex hKF
+        (LinearPMap.continuous_graphSpaceRepresentation_apply hK
+          (ContRepresentation.continuous_withLpProd_apply
+            (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+              Φ Φ₂ hcE hcE₂)
+            (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+              Ψ Ψ₂ hcF hcF₂))
+          (ContRepresentation.continuous_withLpProd_apply
+            (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+              Ψ Φ₂ hcF hcE₂)
+            (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+              Φ Ψ₂ hcE hcF₂)))
+        (ContRepresentation.continuous_withLpProd_apply
+          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+            Ψ Φ₂ hcF hcE₂)
+          (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH
+            Φ Ψ₂ hcE hcF₂)) =
+      contRepRingExternalTensor ℂ G H
+        (sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+          hμG hP hPe hΦ hPG hcE hcF)
+        (sectionChartSobolevEquivariantIndex hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂'
+          hφ₂ hχφ₂ hm₂ Φ₂ Ψ₂ hνH hQ hQe hΦ₂ hQH hcE₂ hcF₂) :=
+  (HilbertBasis.equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock
+    (hPe.isClosed_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm
+      hP)
+    (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+      hm)
+    (hQe.isClosed_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂
+      hχ₂ b₂' hφ₂ hχφ₂ hm₂ hQ)
+    (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂
+      b₂' hφ₂ hχφ₂ Q hm₂) hv hw
+    (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+      hχφ hm Φ Ψ hμG hP hΦ hPG)
+    (hQe.isEquivariant_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂
+      hχ₂ b₂' hφ₂ hχφ₂ hm₂ Φ₂ Ψ₂ hνH hQ hΦ₂ hQH)
+    (hPe.isFredholm_graphSnd_gradedTensorSum_hermitianDilation hv hw hE hP hP' hP'e hPP' hm₀ hE₂ hQ
+      hQe hQ' hQ'e hQQ' hm₂₀) hcE hcF hcE₂ hcF₂ hK hKF).trans
+    (hPe.evenToOddEquivariantIndex_gradedTensorSum_hermitianDilation hv hw hcE hcF hcE₂ hcF₂ hE hP
+      hP' hP'e hPP' hm₀ hΦ hPG hE₂ hQ hQe hQ' hQ'e hQQ' hm₂₀ hΦ₂ hQH)
+
+end ExternalProductBlock
 
 end TauCeti

@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Localization.IntegerMultiple
 -- Divisibility characterizes when a fraction lies in the coefficient ring.
 public import TauCeti.RingTheory.Localization.FractionRing
 -- Idempotents preserving the column span of a matrix, from a Smith normal form.
-import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
+import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 -- A finitely generated submodule of the fraction field of a principal ideal domain is principal.
 import Mathlib.RingTheory.FractionalIdeal.Operations
 

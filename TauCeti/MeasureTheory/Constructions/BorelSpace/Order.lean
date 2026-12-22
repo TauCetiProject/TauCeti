@@ -35,6 +35,8 @@ soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`)
 
 ## Main results
 
+* `TauCeti.measurableSet_Icc_of_closedIciTopology`: closed intervals are measurable in a preorder
+  with closed principal upper and lower sets and measurable open sets.
 * `TauCeti.measurable_of_countable_not_lowerSemicontinuousAt`: a function, on a space whose open
   sets and singletons are measurable, that is lower semicontinuous at all but countably many
   points is measurable.
@@ -56,6 +58,14 @@ open Set Topology
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- Measurability of closed intervals needs only closed principal upper and lower sets,
+even when the order relation need not be closed in the product. -/
+theorem measurableSet_Icc_of_closedIciTopology {E : Type*} [Preorder E] [TopologicalSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [ClosedIciTopology E] [ClosedIicTopology E]
+    {a b : E} : MeasurableSet (Icc a b) := by
+  rw [← Ici_inter_Iic]
+  exact measurableSet_Ici.inter measurableSet_Iic
 
 variable {α δ : Type*} [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α]
   [LinearOrder α] [OrderTopology α] [SecondCountableTopology α]

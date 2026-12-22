@@ -83,6 +83,13 @@ The stage `n + 1` has two parts.
 
 On the plane this induction is `TauCeti.exists_forall_mem_Icc_isNondegenerateFixedPt_iterate_comp`.
 
+**Closed surfaces.** On a compact surface, with `K = U = M`, this gives for every diffeomorphism
+`φ` preserving `σ` and every cutoff `N` a diffeomorphism `ψ = φ ∘ Φ`, nondegenerate up to period
+`N`, joined to `φ` within its isotopy class: `Φ` is the final map of a diffeotopy, so
+`ψ ∘ Φ'₁ = φ` for the inverse diffeotopy `Φ'`, whose final map lies in `Ham_c(M, σ)`
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod`). This is the
+form in which a perturbation of the monodromy of a mapping torus is taken.
+
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_forall_isNondegenerateFixedPt_iterate_comp`: given
@@ -93,6 +100,9 @@ On the plane this induction is `TauCeti.exists_forall_mem_Icc_isNondegenerateFix
   on a symplectic surface, some element of `Ham_c(M, σ)` supported in `U` and keeping a property
   stable under perturbations in charts makes all points of period at most `N` in a compact set
   nondegenerate, for a smooth map preserving `σ`.
+* `TauCeti.SmoothTwoForm.IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod`: on a compact
+  surface, a perturbation `ψ` of a diffeomorphism preserving `σ`, with `ψ ∘ Φ₁ = φ` for a diffeotopy
+  `Φ` ending in `Ham_c(M, σ)`, nondegenerate up to a prescribed period.
 
 ## References
 
@@ -503,5 +513,31 @@ theorem IsSymplectic.exists_forall_mem_Icc_isNondegenerateFixedPt_iterate_comp
   obtain ⟨Φ, hΦ, hΦL, hPΦ, hnd⟩ := hind N le_rfl
   exact ⟨Φ, hΦ, hΦL, hPΦ, fun k hk x hxK hfix ↦
     isNondegenerateCoversUpToPeriod_iff.1 hnd k hk x hxK hfix ⟨k, hk, hfix⟩⟩
+
+/-! ### Closed surfaces: a perturbation within the isotopy class -/
+
+/-- **Hamiltonian perturbations nondegenerate up to a period.** Let `φ` be a diffeomorphism of a
+compact surface preserving a symplectic form `σ`, and `C` a period cutoff. Then there are a
+diffeomorphism `ψ` and a diffeotopy `Φ` with `ψ ∘ Φ₁ = φ`, `Φ₁` in the compactly supported
+Hamiltonian group `Ham_c(M, σ)`, such that `ψ` preserves `σ` and every periodic point of `ψ` of
+period at most `C` is a nondegenerate fixed point of the corresponding iterate. -/
+theorem IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod [CompactSpace M]
+    (hσ : σ.IsSymplectic) (hE : Module.finrank ℝ E = 2) (φ : M ≃ₘ⟮I, I⟯ M)
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (C : ℕ) :
+    ∃ (ψ : M ≃ₘ⟮I, I⟯ M) (Φ : Diffeotopy I ∞ M), ψ * Φ.final = φ ∧
+      Φ.final ∈ SmoothForm.compactHamiltonianGroup σ ∧
+      SmoothForm.mpullback ψ ψ.contMDiff σ = σ ∧ IsNondegenerateUpToPeriod I ψ C := by
+  obtain ⟨Φ₀, hΦ₀, -, -, hnd⟩ :=
+    hσ.exists_forall_mem_Icc_isNondegenerateFixedPt_iterate_comp hE φ.contMDiff hφσ isCompact_univ
+      isOpen_univ (subset_univ _) C (isStableUnderChartPerturbation_const True) trivial
+  -- `Φ₀` is the final map of a diffeotopy `Φ`, whose inverse ends at `Φ₀⁻¹`.
+  obtain ⟨Φ, -, -, -, hΦ⟩ := SmoothForm.mem_compactHamiltonianGroup.1 hΦ₀
+  have hfinal : Φ.symm.final = Φ₀⁻¹ := by rw [Diffeotopy.final_symm, hΦ, _root_.Diffeomorph.inv_def]
+  refine ⟨φ * Φ₀, Φ.symm, by rw [hfinal, mul_inv_cancel_right], hfinal ▸ inv_mem hΦ₀,
+    SmoothForm.mem_diffeomorphStabilizer.1 ((SmoothForm.diffeomorphStabilizer σ).mul_mem
+      (SmoothForm.mem_diffeomorphStabilizer.2 hφσ)
+      (SmoothForm.compactHamiltonianGroup_le_diffeomorphStabilizer hΦ₀)),
+    isNondegenerateUpToPeriod_iff.2 fun k hk hkC x hx ↦
+      hnd k (Finset.mem_Icc.2 ⟨hk, hkC⟩) x (mem_univ x) hx⟩
 
 end TauCeti.SmoothTwoForm

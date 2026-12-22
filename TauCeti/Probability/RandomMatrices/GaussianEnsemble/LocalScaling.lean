@@ -112,6 +112,24 @@ theorem isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure {c : ℝ} 
     RCLike.ofReal_real_eq_id, id, smul_eq_mul] using
     (isDeterminantal_ofTuple_orderedEigenvalues_gueMeasure (n := n)).map_smul_sub hc a
 
+/-- For all `c` and `a`, the kernel `|c|⁻¹ Kₙ(a + c⁻¹ y, a + c⁻¹ z)` has positive semidefinite
+kernel matrices at every tuple of points, so it is almost everywhere positive semidefinite with
+respect to every reference measure `μ`. For `c ≠ 0` it is the kernel of the rescaled GUE
+eigenvalues `c (λᵢ - a)`
+(`TauCeti.Probability.isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure`); for
+`c = 0` it is the zero kernel. -/
+theorem isAEPSDKernel_mul_hermiteKernel {μ : Measure ℝ} (c a : ℝ) :
+    IsAEPSDKernel (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)) μ := by
+  refine isAEPSDKernel_iff.2 fun k ↦ Filter.Eventually.of_forall fun x ↦ ?_
+  have hsub : (Matrix.of fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)).submatrix
+      x x = |c|⁻¹ • Matrix.of fun i j ↦
+        finiteRankKernel (fun k : Fin n ↦ hermiteEnsembleFunction n k)
+          ((fun y ↦ a + c⁻¹ * y) (x i)) ((fun y ↦ a + c⁻¹ * y) (x j)) := by
+    ext i j
+    simp [hermiteKernel_def]
+  rw [hsub]
+  exact (posSemidef_finiteRankKernel _ _).smul (inv_nonneg.2 (abs_nonneg c))
+
 /-- **Joint count laws of rescaled GUE eigenvalues.** For `c ≠ 0`, `a` and a family of measurable
 windows `B j`, the joint law of the numbers of rescaled eigenvalues `c (λᵢ - a)` in the windows is
 the count law of the finite determinantal ensemble of the rescaled dilated Hermite functions
@@ -154,15 +172,7 @@ theorem measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_
   have hcont : Continuous fun y ↦ K y y := by
     simp only [hK, hermiteKernel_eq_sum]
     fun_prop
-  have hpsd : IsAEPSDKernel K volume := by
-    refine isAEPSDKernel_iff.2 fun k ↦ Filter.Eventually.of_forall fun x ↦ ?_
-    have hsub : (Matrix.of K).submatrix x x = |c|⁻¹ • Matrix.of fun i j ↦
-        finiteRankKernel (fun k : Fin n ↦ hermiteEnsembleFunction n k)
-          ((fun y ↦ a + c⁻¹ * y) (x i)) ((fun y ↦ a + c⁻¹ * y) (x j)) := by
-      ext i j
-      simp [hK, hermiteKernel_def]
-    rw [hsub]
-    exact (posSemidef_finiteRankKernel _ _).smul (inv_nonneg.2 (abs_nonneg c))
+  have hpsd : IsAEPSDKernel K volume := isAEPSDKernel_mul_hermiteKernel c a
   have hfin : ∫⁻ x in B, ENNReal.ofReal (RCLike.re (K x x)) ≠ ∞ :=
     ((hcont.continuousOn.integrableOn_compact hBc).mono_set subset_closure).lintegral_lt_top.ne
   have h := (isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure (n := n) hc a

@@ -15,8 +15,8 @@ public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.FinMeasAdditive
-import TauCeti.Analysis.InnerProductSpace.StarHom
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integration of bounded Borel symbols against a projection-valued measure
@@ -215,7 +215,7 @@ private theorem norm_simpleIntegral_le (P : ProjValMeasure X H) (s : SimpleFunc 
   have hsq :
       ‖P.simpleIntegral s ξ‖ ^ 2 ≤ (‖BoundedBorelFunction.ofSimpleFunc s‖ * ‖ξ‖) ^ 2 := by
     have hinner : (‖P.simpleIntegral s ξ‖ ^ 2 : ℂ) = ∫ x, (star s * s) x ∂(P.diag ξ) := by
-      rw [integral_diag_eq_inner_simpleIntegral, StarHomClass.inner_star_mul_right,
+      rw [integral_diag_eq_inner_simpleIntegral, inner_star_mul_right,
         inner_self_eq_norm_sq_to_K]
       norm_cast
     have := norm_integral_le_of_norm_le_const (μ := P.diag ξ) (Eventually.of_forall hbound)
@@ -461,9 +461,10 @@ theorem abs_integral_diag_sub_le (P : ProjValMeasure X H) {f : X → ℝ} (hf : 
 `‖(∫ f dP) ξ‖ ^ 2 = ∫ ‖f x‖ ^ 2 d(P.diag ξ)(x)`. -/
 theorem norm_sq_integral_apply (P : ProjValMeasure X H) (f : BoundedBorelFunction X) (ξ : H) :
     ‖P.integral f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂(P.diag ξ) := by
-  rw [StarHomClass.norm_sq_apply_eq_re_inner_star_mul P.integral ξ f,
+  rw [norm_sq_apply_eq_re_inner_star_mul P.integral ξ f,
     ← P.integral_diag_eq_inner_integral]
-  simp [Complex.conj_mul', ← Complex.ofReal_pow, integral_complex_ofReal]
+  simp only [_root_.mul_apply, BoundedBorelFunction.star_apply, RCLike.star_def,
+    integral_conj_mul_self, RCLike.ofReal_re]
 
 /-- The integral of `f` vanishes on `ξ` exactly when `f` vanishes almost everywhere for the
 diagonal measure `P.diag ξ`. -/

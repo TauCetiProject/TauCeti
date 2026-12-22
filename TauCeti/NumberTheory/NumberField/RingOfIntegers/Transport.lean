@@ -43,6 +43,12 @@ of `𝓞 A` under an ideal of `𝓞 K` is carried to the ideal of `𝓞 B` under
   ideal of `𝓞 A` under `P`.
 * `Ideal.comap_mapRingEquiv_refl`, `Ideal.comap_mapRingEquiv_trans`: functoriality on ideals.
 * `Ideal.comap_mapRingEquiv_eq_bot_iff`: the pullback is the zero ideal only for the zero ideal.
+* `RingEquiv.map_mem_integralClosure`, `RingEquiv.integralClosureRingEquiv`,
+  `RingEquiv.coe_integralClosureRingEquiv`, `RingEquiv.integralClosureRingEquiv_symm`,
+  `RingEquiv.integralClosureRingEquiv_refl`, `RingEquiv.integralClosureRingEquiv_trans`,
+  `RingEquiv.under_map_integralClosureRingEquiv`: a ring automorphism of a field extension `Ω / E`
+  restricts to `integralClosure (𝓞 E) Ω` and transports prime contractions along
+  `RingOfIntegers.mapRingEquiv`.
 -/
 
 public section
@@ -212,3 +218,80 @@ theorem under_map_mapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
     RingOfIntegers.algebraMap_subfieldMapRingEquiv, Ideal.apply_mem_of_equiv_iff]
 
 end Ideal
+
+namespace RingEquiv
+
+open NumberField
+
+/-- A ring automorphism of a field extension `Ω / E` preserves membership in
+`integralClosure (𝓞 E) Ω`. -/
+theorem map_mem_integralClosure {E Ω : Type*} [Field E] [Field Ω] [Algebra E Ω]
+    (e : Ω ≃+* Ω) {x : Ω} (hx : x ∈ integralClosure (𝓞 E) Ω) :
+    e x ∈ integralClosure (𝓞 E) Ω := by
+  rw [mem_integralClosure_iff] at hx ⊢
+  exact ((isIntegral_trans (R := ℤ) _ hx).map e.toRingHom.toIntAlgHom).tower_top
+
+/-- A ring automorphism `c` of a field extension `Ω / E` restricts to a ring automorphism of
+`integralClosure (𝓞 E) Ω`. -/
+def integralClosureRingEquiv {Ω : Type*} [Field Ω] (c : Ω ≃+* Ω) (E : Type*)
+    [Field E] [Algebra E Ω] : integralClosure (𝓞 E) Ω ≃+* integralClosure (𝓞 E) Ω :=
+  c.restrict (integralClosure (𝓞 E) Ω) (integralClosure (𝓞 E) Ω) fun x ↦
+    ⟨c.map_mem_integralClosure, fun hx ↦ by
+      simpa only [RingEquiv.symm_apply_apply] using c.symm.map_mem_integralClosure hx⟩
+
+/-- `c.integralClosureRingEquiv E` acts on `integralClosure (𝓞 E) Ω` as `c` acts on `Ω`. -/
+@[simp]
+theorem coe_integralClosureRingEquiv {Ω : Type*} [Field Ω] (c : Ω ≃+* Ω)
+    (E : Type*) [Field E] [Algebra E Ω] (x : integralClosure (𝓞 E) Ω) :
+    ((c.integralClosureRingEquiv E x : integralClosure (𝓞 E) Ω) : Ω) = c x :=
+  RingEquiv.restrict_apply_coe c _ _ _ x
+
+/-- The inverse of `c.integralClosureRingEquiv E` is `c.symm.integralClosureRingEquiv E`. -/
+@[simp]
+theorem integralClosureRingEquiv_symm {Ω : Type*} [Field Ω] (c : Ω ≃+* Ω)
+    (E : Type*) [Field E] [Algebra E Ω] :
+    (c.integralClosureRingEquiv E).symm = c.symm.integralClosureRingEquiv E := by
+  ext x
+  apply c.injective
+  rw [← c.coe_integralClosureRingEquiv E, RingEquiv.apply_symm_apply,
+    c.symm.coe_integralClosureRingEquiv E, RingEquiv.apply_symm_apply]
+
+/-- `RingEquiv.integralClosureRingEquiv` sends the identity automorphism to the identity. -/
+@[simp]
+theorem integralClosureRingEquiv_refl (E Ω : Type*) [Field E] [Field Ω]
+    [Algebra E Ω] : (RingEquiv.refl Ω).integralClosureRingEquiv E = RingEquiv.refl _ := by
+  ext x
+  exact (RingEquiv.refl Ω).coe_integralClosureRingEquiv E x
+
+/-- `RingEquiv.integralClosureRingEquiv` respects composition of ring automorphisms. -/
+@[simp]
+theorem integralClosureRingEquiv_trans {Ω : Type*} [Field Ω] (c₁ c₂ : Ω ≃+* Ω)
+    (E : Type*) [Field E] [Algebra E Ω] :
+    (c₁.trans c₂).integralClosureRingEquiv E =
+      (c₁.integralClosureRingEquiv E).trans (c₂.integralClosureRingEquiv E) := by
+  ext x
+  simp
+
+/-- Pulling back `Q.map (c.integralClosureRingEquiv E).toRingHom` to `𝓞 E` gives the image of
+`Q.under (𝓞 E)` under `RingOfIntegers.mapRingEquiv τ`. -/
+theorem under_map_integralClosureRingEquiv {E Ω : Type*} [Field E] [Field Ω]
+    [Algebra E Ω] {c : Ω ≃+* Ω} {τ : E ≃+* E}
+    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x))
+    (Q : Ideal (integralClosure (𝓞 E) Ω)) :
+    (Q.map (c.integralClosureRingEquiv E).toRingHom).under (𝓞 E) =
+      (Q.under (𝓞 E)).map (RingOfIntegers.mapRingEquiv τ : 𝓞 E →+* 𝓞 E) := by
+  set cO := c.integralClosureRingEquiv E
+  have hc_int (b : 𝓞 E) :
+      cO (algebraMap (𝓞 E) (integralClosure (𝓞 E) Ω) b) =
+        algebraMap (𝓞 E) (integralClosure (𝓞 E) Ω) (RingOfIntegers.mapRingEquiv τ b) := by
+    apply Subtype.ext
+    simp only [cO, RingEquiv.coe_integralClosureRingEquiv, Subalgebra.coe_algebraMap,
+      IsScalarTower.algebraMap_apply (𝓞 E) E Ω, ← RingOfIntegers.coe_eq_algebraMap,
+      RingOfIntegers.mapRingEquiv_apply]
+    exact hc b
+  ext y
+  obtain ⟨x, rfl⟩ := (RingOfIntegers.mapRingEquiv τ).surjective y
+  rw [Ideal.apply_mem_of_equiv_iff, Ideal.mem_under, Ideal.mem_under, ← hc_int,
+    RingEquiv.toRingHom_eq_coe, Ideal.apply_mem_of_equiv_iff]
+
+end RingEquiv

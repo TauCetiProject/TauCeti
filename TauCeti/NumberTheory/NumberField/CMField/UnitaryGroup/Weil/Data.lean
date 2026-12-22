@@ -300,6 +300,12 @@ theorem star_coe_scaleIdele :
   rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
   ring
 
+/-- `t⁻¹` is purely imaginary too: `conj t⁻¹ = −t⁻¹`. -/
+theorem star_coe_scaleIdele_inv :
+    star (↑W.scaleIdele⁻¹ : FiniteAdeleRing (𝓞 E) E) = -↑W.scaleIdele⁻¹ := by
+  have h : star W.scaleIdele = -W.scaleIdele := Units.ext W.star_coe_scaleIdele
+  rw [← Units.coe_star_inv, h, inv_neg, Units.val_neg]
+
 /-- `ψ₀` is trivial on the elements `z + conj z`: `t = j α (conj α)` is purely imaginary, so
 `t (z + conj z)` is purely imaginary, and `ψ_f` is trivial on purely imaginary finite adeles. -/
 theorem selfDualAddChar_add_star (z : FiniteAdeleRing (𝓞 E) E) :
@@ -341,6 +347,26 @@ theorem isUnit_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : Finite
     fun z ↦ by
       rw [← Circle.coe_inj, ← h, Circle.coe_one, map_eq_one_iff σ σ.injective,
         Circle.coe_eq_one]
+
+/-- Scaling the self-dual character forces every component of `b * star b` to be a local unit. -/
+theorem valued_mul_star_eq_one_of_forall_map_selfDualAddChar_eq {σ : ℂ →+* ℂ} {b : 𝔸ᶠ[E]}
+    (h : ∀ z, σ (W.selfDualAddChar z) = W.selfDualAddChar (b * star b * z)) :
+    ∀ w, Valued.v ((b * star b) w) = 1 := by
+  obtain ⟨hc, a, ha⟩ := exists_isUnit_of_forall_mul_mem_integralAdeles_iff
+    (c := b * star b) fun z ↦ by
+      rw [← W.forall_selfDualAddChar_mul_eq_one_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+      simp_rw [mul_assoc (b * star b), ← Circle.coe_eq_one, ← h,
+        map_eq_one_iff σ σ.injective]
+  let v : 𝔸ᶠ[E]ˣ := Units.map (integralAdeles (𝓞 E) E).val.toRingHom a
+  have hv : v ∈ integralUnits (𝓞 E) E := by
+    rw [← range_units_map_val_eq_integralUnits]
+    exact ⟨a, rfl⟩
+  have hvb : (v : 𝔸ᶠ[E]) = b * star b := by
+    unfold v
+    rw [Units.coe_map]
+    exact congrArg Subtype.val ha
+  rw [← hvb]
+  exact mem_integralUnits_iff.mp hv
 
 /-- **`ψ₀` separates the finite adeles.** A nonzero finite adele `x` has a multiple `c x` with
 `ψ₀(c x) ≠ 1`, since `Ô` is self-dual for `ψ₀`. -/
@@ -442,6 +468,12 @@ theorem finitePart_adelicChar_apply (x : 𝔸ᶠ[E]ˣ) :
 theorem integralUnits_le_ker_finitePart_adelicChar :
     integralUnits (𝓞 E) E ≤ W.adelicChar.finitePart.toMonoidHom.ker :=
   W.isSplitting.integralUnits_le_ker_finitePart_mul_normPow _
+
+/-- `χ_𝔸(x) = 1` for a unit `x` of `Ô`, as a finite idele with infinite part `1`. -/
+theorem finitePart_adelicChar_eq_one_of_mem_integralUnits {x : 𝔸ᶠ[E]ˣ}
+    (hx : x ∈ integralUnits (𝓞 E) E) :
+    W.adelicChar.finitePart x = 1 :=
+  MonoidHom.mem_ker.1 (W.integralUnits_le_ker_finitePart_adelicChar hx)
 
 /-- `|χ_𝔸(x)|² = [x]` on finite ideles. -/
 theorem norm_finitePart_adelicChar_sq (x : 𝔸ᶠ[E]ˣ) :

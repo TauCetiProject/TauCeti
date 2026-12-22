@@ -8,6 +8,10 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Integral frames
@@ -28,6 +32,9 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.mem_iff_blocks`: `z` is integral exactly when `zK`, `zI`, `zL` are.
 * `TauCeti.IntegralFrame.stdDatum_blocks`: the standard datum at `k K^∨ + w I^∨ + l L^∨` is
   `G (k | w)` if `k, w, l` are integral, and `0` otherwise.
+* `TauCeti.IntegralFrame.det_fromRows_dualL_mul_det`, `TauCeti.IntegralFrame.exists_unit_eq_det`:
+  over a commutative ring, `det (L^∨; x) det (L | K | I) = det (x (K | I))`, and `det (L | K | I)`
+  is a unit of `O`.
 
 ## Attribution
 
@@ -162,6 +169,50 @@ theorem stdDatum_blocks {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (k
   rw [stdDatum_apply, mul_fromCols]
   simp only [A.mem_iff_blocks]
   simp [Matrix.add_mul, Matrix.mul_assoc]
+
+section Det
+
+variable {R : Type*} [CommRing R] {O : Subring R} {n p a : Type*} [Fintype n] [DecidableEq n]
+  [Fintype p] [DecidableEq p] [Fintype a] [DecidableEq a]
+
+/-- For a frame of `R^(p + a)` and an identification `e` of `a` with the columns `p + n` of
+`(K | I)`, the determinant of `(L^∨; x)` times that of `(L | K | I)` is `det (x (K | I))`, because
+`L^∨ L = 1` and `L^∨ (K | I) = 0`. -/
+theorem det_fromRows_dualL_mul_det (A : IntegralFrame O (p ⊕ a) n p) (e : a ≃ p ⊕ n)
+    (x : Matrix a (p ⊕ a) R) :
+    (fromRows A.dualL x).det * (fromCols A.L ((fromCols A.K A.I).submatrix id e)).det =
+      ((x * fromCols A.K A.I).submatrix id e).det := by
+  have h := det_mul_det_fromCols_submatrix (.refl (p ⊕ a)) (fromRows A.dualL x) A.L
+    ((fromCols A.K A.I).submatrix id e) (by simp [mul_submatrix_id_left, mul_fromCols])
+  simpa [mul_submatrix_id_left, mul_fromCols] using h
+
+/-- For a frame of `R^(p + a)` and an identification `e` of `a` with the columns `p + n` of
+`(K | I)`, the determinant of `(L | K | I)` is a unit of `O`: its inverse is the determinant of the
+dual rows, in the same order. -/
+theorem exists_unit_eq_det (A : IntegralFrame O (p ⊕ a) n p) (e : a ≃ p ⊕ n) :
+    ∃ u : Oˣ, (u : R) = (fromCols A.L ((fromCols A.K A.I).submatrix id e)).det := by
+  obtain ⟨P, hP⟩ : ∃ P : Matrix (p ⊕ a) (p ⊕ a) O,
+      P.map Subtype.val = fromCols A.L ((fromCols A.K A.I).submatrix id e) := by
+    refine exists_map_subtype_val_eq (s := (O : Set R)) fun i j ↦ ?_
+    rcases j with j | j
+    · simp
+    · rcases h : e j with k | k <;> simp [h]
+  obtain ⟨Q, hQ⟩ : ∃ Q : Matrix (p ⊕ a) (p ⊕ a) O,
+      Q.map Subtype.val = fromRows A.dualL ((fromRows A.dualK A.dualI).submatrix e id) := by
+    refine exists_map_subtype_val_eq (s := (O : Set R)) fun i j ↦ ?_
+    rcases i with i | i
+    · simp
+    · rcases h : e i with k | k <;> simp [h]
+  have hPQ : P * Q = 1 := by
+    have h : (P * Q).map Subtype.val = 1 := by
+      simp only [map_val_mul, hP, hQ, fromCols_mul_fromRows, submatrix_mul_equiv, submatrix_id_id]
+      rw [add_comm, add_assoc, A.K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL]
+    exact Matrix.map_injective Subtype.val_injective (h.trans (by simp))
+  refine ⟨(isUnit_det_of_right_inverse hPQ).unit, ?_⟩
+  rw [IsUnit.unit_spec, ← hP]
+  exact RingHom.map_det O.subtype P
+
+end Det
 
 end IntegralFrame
 
