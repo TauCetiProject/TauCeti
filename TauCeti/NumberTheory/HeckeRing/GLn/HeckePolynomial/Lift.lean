@@ -23,8 +23,8 @@ with `α x q ^ i = 1` for some `i < r`, a zero of the factor `1 - α x q ^ i` of
 the evaluated operator kills the entire range of the lift, not just images of eigenvectors
 (`LinearMap.range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd`). Over a ring with zero
 divisors the common factor can vanish at other points, which this does not cover. No injectivity
-of the lift is needed. Evaluated Hecke polynomials of two families of pairwise commuting operators
-commute (`TauCeti.commute_glnHeckePolynomialOperator`).
+of the lift is needed. Evaluated Hecke polynomials of two families `T` and `S` commute if every
+`T i` commutes with every `S j` (`TauCeti.commute_glnHeckePolynomialOperator`).
 
 The extra factor and the application to range annihilation are those of
 `New.DescentPair.hasHeckePolynomial_thetaLift` and
@@ -68,7 +68,8 @@ theorem glnHeckePolynomialOperator_apply {n : ℕ} (q : R) (T : Fin (n + 1) → 
   congr 1
   ring
 
-/-- Evaluated Hecke polynomials of two families of pairwise commuting operators commute. -/
+/-- Evaluated Hecke polynomials of two families `T` and `S` of operators commute if every `T i`
+commutes with every `S j`. -/
 theorem commute_glnHeckePolynomialOperator {n m : ℕ} (q q' : R) {T : Fin (n + 1) → Module.End R V}
     {S : Fin (m + 1) → Module.End R V} (h : ∀ i j, Commute (T i) (S j)) (x y : R) :
     Commute (glnHeckePolynomialOperator q T x) (glnHeckePolynomialOperator q' S y) := by
