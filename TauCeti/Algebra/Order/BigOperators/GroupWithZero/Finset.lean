@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Order.Ring.Nat
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
-import Mathlib.Data.Finset.Max
+import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Comparing exponents in finite products
@@ -100,6 +100,36 @@ theorem prod_le_pow_card_sdiff_mul_prod [ZeroLEOneClass R] [DecidableEq ι] {t B
     _ = C ^ #(B \ t) * ((∏ k ∈ B \ t, f k) * ∏ k ∈ t, f k) := by
         rw [prod_mul_distrib, prod_const, mul_assoc]
 
+/-- Let `s ≠ t` be finsets with equally many elements and `1 ≤ r`. If `f` is nonnegative on `s` and
+`r * f i ≤ f j` for `i ∈ s \ t` and `j ∈ t \ s`, then `r * ∏ i ∈ s, f i ≤ ∏ i ∈ t, f i`. -/
+theorem mul_prod_le_prod_of_card_eq [DecidableEq ι] {t : Finset ι} (hcard : #s = #t) (hne : s ≠ t)
+    (hf : ∀ i ∈ s, 0 ≤ f i) {r : R} (hr : 1 ≤ r) (h : ∀ i ∈ s \ t, ∀ j ∈ t \ s, r * f i ≤ f j) :
+    r * ∏ i ∈ s, f i ≤ ∏ i ∈ t, f i := by
+  have := PosMulMono.toMulPosMono (α := R)
+  obtain ⟨a, ha⟩ : (s \ t).Nonempty :=
+    sdiff_nonempty.2 fun hsub ↦ hne (eq_of_subset_of_card_le hsub hcard.ge)
+  have hf' (i : ↥(s \ t)) : 0 ≤ f i := hf i (mem_sdiff.1 i.property).1
+  have hle (i : ↥(s \ t)) : f i ≤ r * f i := le_mul_of_one_le_left (hf' i) hr
+  -- Pair the elements of `s \ t` with those of `t \ s`, and let the factor at `a` absorb `r`.
+  let e : ↥(s \ t) ≃ ↥(t \ s) := Finset.equivOfCardEq (card_sdiff_comm hcard)
+  have hsdiff : r * ∏ i ∈ s \ t, f i ≤ ∏ j ∈ t \ s, f j := by
+    rw [← prod_coe_sort (s \ t), ← prod_coe_sort (t \ s), ← e.prod_comp]
+    calc r * ∏ i : ↥(s \ t), f i = ∏ i : ↥(s \ t), (if i = ⟨a, ha⟩ then r else 1) * f i := by
+          rw [prod_mul_distrib, prod_ite_eq' univ, ite_eq_left (mem_univ _)]
+      _ ≤ ∏ i : ↥(s \ t), f (e i) := by
+          refine prod_le_prod_of_nonneg_of_le (fun i _ ↦ ?_) fun i _ ↦ ?_
+          · split_ifs
+            exacts [(hf' i).trans (hle i), (one_mul (f i)).symm ▸ hf' i]
+          · split_ifs
+            exacts [h i i.property _ (e i).property,
+              (one_mul (f i)).symm ▸ (hle i).trans (h i i.property _ (e i).property)]
+  rw [← prod_inter_mul_prod_sdiff s t f, ← prod_inter_mul_prod_sdiff t s f, inter_comm t s,
+    mul_left_comm]
+  rcases (s ∩ t).eq_empty_or_nonempty with hst | hst
+  · simpa [hst] using hsdiff
+  · exact mul_le_mul_of_nonneg_left hsdiff
+      (prod_nonneg_of_nonempty hst fun i hi ↦ hf i (mem_inter.1 hi).1)
+
 end PosMulMono
 
 section PosMulStrictMono
@@ -118,36 +148,6 @@ theorem prod_eq_prod_iff_of_le₀ (hf : ∀ i ∈ s, 0 < f i) (hfg : ∀ i ∈ s
   exact (prod_lt_prod₀ hf hfg ⟨i, hi, (hfg i hi).lt_of_ne hfgi⟩).ne h
 
 end PosMulStrictMono
-
-section PosMulMonoLinearOrder
-
-variable [LinearOrder R] [ZeroLEOneClass R] [PosMulMono R]
-
-/-- Let `s ≠ t` be finsets with equally many elements and `1 ≤ r`. If `f` is nonnegative on `s` and
-`r * f i ≤ f j` for `i ∈ s \ t` and `j ∈ t \ s`, then `r * ∏ i ∈ s, f i ≤ ∏ i ∈ t, f i`. -/
-theorem mul_prod_le_prod_of_card_eq [DecidableEq ι] {t : Finset ι} (hcard : #s = #t) (hne : s ≠ t)
-    (hf : ∀ i ∈ s, 0 ≤ f i) {r : R} (hr : 1 ≤ r) (h : ∀ i ∈ s \ t, ∀ j ∈ t \ s, r * f i ≤ f j) :
-    r * ∏ i ∈ s, f i ≤ ∏ i ∈ t, f i := by
-  have := PosMulMono.toMulPosMono (α := R)
-  have hnonempty : (s \ t).Nonempty :=
-    sdiff_nonempty.2 fun hsub ↦ hne (eq_of_subset_of_card_le hsub hcard.ge)
-  obtain ⟨a, ha, hmax⟩ := exists_max_image (s \ t) f hnonempty
-  have ha0 : 0 ≤ f a := hf a (mem_sdiff.1 ha).1
-  have hr0 : 0 ≤ r := zero_le_one.trans hr
-  rw [← prod_inter_mul_prod_sdiff s t f, ← prod_inter_mul_prod_sdiff t s f, inter_comm t s,
-    mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i hi ↦ hf i (mem_inter.1 hi).1)
-  -- Replace each factor over `s \ t` by the largest one, `f a`; each factor over `t \ s` is at
-  -- least `r * f a`.
-  calc r * ∏ i ∈ s \ t, f i ≤ r * f a ^ #(s \ t) :=
-        mul_le_mul_of_nonneg_left
-          ((prod_le_prod₀ (fun i hi ↦ hf i (mem_sdiff.1 hi).1) hmax).trans_eq (prod_const _)) hr0
-    _ ≤ r ^ #(s \ t) * f a ^ #(s \ t) :=
-        mul_le_mul_of_nonneg_right (le_self_pow₀ hr hnonempty.card_pos.ne') (pow_nonneg ha0 _)
-    _ = ∏ _j ∈ t \ s, r * f a := by rw [← mul_pow, card_sdiff_comm hcard, prod_const]
-    _ ≤ ∏ j ∈ t \ s, f j := prod_le_prod₀ (fun _ _ ↦ mul_nonneg hr0 ha0) fun j hj ↦ h a ha j hj
-
-end PosMulMonoLinearOrder
 
 section LinearOrder
 
