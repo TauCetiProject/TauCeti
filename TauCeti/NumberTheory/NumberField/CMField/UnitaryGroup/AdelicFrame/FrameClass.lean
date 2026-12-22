@@ -96,9 +96,12 @@ theorem mk_eq_mk_iff {x x' : GL ι 𝔸ᶠ[E]} {y y' : GL ι E} :
 /-- Every class is the class of a pair. -/
 @[elab_as_elim]
 theorem ind {p : FrameClass E ι → Prop} (h : ∀ x y, p (mk x y)) (c : FrameClass E ι) : p c := by
-  obtain ⟨q, y, ⟨⟩⟩ := c
-  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-  exact h x y
+  induction c using Quotient.inductionOn with
+  | _ t =>
+    obtain ⟨q, y, ⟨⟩⟩ := t
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [← mk_def]
+    exact h x y
 
 /-- The class only depends on the coset `x G_f`. -/
 theorem mk_mul_of_mem (x : GL ι 𝔸ᶠ[E]) (y : GL ι E) {u : GL ι 𝔸ᶠ[E]}
@@ -118,8 +121,8 @@ def charpoly : FrameClass E ι → Polynomial E :=
 /-- The characteristic polynomial of the class of `(x, y)` is that of `y`. -/
 @[simp]
 theorem charpoly_mk (x : GL ι 𝔸ᶠ[E]) (y : GL ι E) :
-    (mk x y).charpoly = (y : Matrix ι ι E).charpoly :=
-  MulAction.orbitRelQuotientLift_mk _
+    (mk x y).charpoly = (y : Matrix ι ι E).charpoly := by
+  rw [charpoly, mk_def, MulAction.orbitRelQuotientLift_mk]
 
 end FrameClass
 
