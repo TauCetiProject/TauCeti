@@ -16,10 +16,10 @@ import TauCeti.MeasureTheory.Constructions.Pi
 Let `h = splitGram ϱ T` be the split form on `A^{SplitIndex ϱ μ}`, with the basis vectors `e_a`,
 the middle block and `e*_a`, and let `V_b` be the span of the basis vectors of floor at least `b`.
 For `b ≤ ϱ` the pairings `h(e_i, y)` with the basis vectors of floor below `b` are the coordinates
-of `y` at the opposite indices, so they cut out `V_b`: the Haar measure `floorVolume A ϱ μ b` of
-`V_b` is below the fiber measure of these pairings over `0`
-(`TauCeti.isLeFiberMeasure_floorVolume`). At `ℂ` the quadric measures of floor `b`
-(`TauCeti.HyperbolicBasis.floorQuadricMeasure`) disintegrate this Haar measure along `h` when
+of `y` at the opposite indices, so they cut out `V_b`: the volume `floorVolume A ϱ μ b` of `V_b`
+(a Haar measure when `volume` is a Haar measure of `A`) is below the fiber measure of these
+pairings over `0` (`TauCeti.isLeFiberMeasure_floorVolume`). At `ℂ` the quadric measures of floor
+`b` (`TauCeti.HyperbolicBasis.floorQuadricMeasure`) disintegrate this volume along `h` when
 `det T` has modulus `1`, so half of the quadric measure of floor `b` at the skew element of a real
 level `s` is below the fiber measure of `y ↦ ((h(e_i, y))_{floor(i) < b}, Re h(y, y))` over
 `(0, s)` (`TauCeti.HyperbolicBasis.isLeFiberMeasure_floorQuadricMeasure`). For the frame vector
@@ -30,8 +30,8 @@ vectors and its norm.
 
 ## Main results
 
-* `TauCeti.isLeFiberMeasure_floorVolume`: the Haar measure of `V_b` is below the fiber measure of
-  the pairings with the basis vectors of floor below `b`, over `0`.
+* `TauCeti.isLeFiberMeasure_floorVolume`: the volume `floorVolume A ϱ μ b` of `V_b` is below the
+  fiber measure of the pairings with the basis vectors of floor below `b`, over `0`.
 * `TauCeti.HyperbolicBasis.isLeFiberMeasure_floorQuadricMeasure`: at `ℂ`, half of the quadric
   measure of floor `b` at a real level `s` is below the fiber measure over `(0, s)`.
 * `TauCeti.HyperbolicBasis.isLeFiberMeasure_frameVector`: at `ℂ`, half of the quadric measure of
@@ -57,22 +57,11 @@ namespace TauCeti
 section Coordinates
 
 variable {A : Type*} [NonAssocSemiring A] {ϱ : ℕ} {μ : Type*} [Fintype μ]
-
-/-- For `b ≤ ϱ`, the pairing `h(e_i, y)` of `y` with a basis vector of floor below `b` is the
-coordinate of `y` at the opposite index. -/
-private lemma splitGram_mulVec_apply_of_splitFloor_lt (T : Matrix μ μ A) {b : ℕ} (hb : b ≤ ϱ)
-    {i : SplitIndex ϱ μ} (hi : splitFloor i < b) (y : SplitIndex ϱ μ → A) :
-    (splitGram ϱ T *ᵥ y) i = y (oppositeSplitIndex i) := by
-  rcases i with a | j | a
-  · simp
-  · simp only [splitFloor_middle] at hi; omega
-  · simp
-
-variable [TopologicalSpace A] [IsTopologicalSemiring A] [SecondCountableTopology A]
+  [TopologicalSpace A] [IsTopologicalSemiring A] [SecondCountableTopology A]
   [MeasureSpace A] [BorelSpace A] [SigmaFinite (volume : Measure A)]
   [IsLocallyFiniteMeasure (volume : Measure A)] [(volume : Measure A).IsOpenPosMeasure]
 
-/-- For `b ≤ ϱ`, the Haar measure `floorVolume A ϱ μ b` of `V_b` is below the fiber measure of the
+/-- For `b ≤ ϱ`, the volume `floorVolume A ϱ μ b` of `V_b` is below the fiber measure of the
 map recording the pairings `h(e_i, y)` with the basis vectors of floor below `b`, over `0`. -/
 theorem isLeFiberMeasure_floorVolume (T : Matrix μ μ A) {b : ℕ} (hb : b ≤ ϱ) :
     IsLeFiberMeasure (volume : Measure (SplitIndex ϱ μ → A)) volume
@@ -100,7 +89,7 @@ theorem isLeFiberMeasure_floorVolume (T : Matrix μ μ A) {b : ℕ} (hb : b ≤ 
   have h_fiber (t : {i // p i} → A) (v : {i // ¬p i} → A) :
       (fun i : {i // p i} ↦ (splitGram ϱ T *ᵥ φ (t, v)) i.val) = t := by
     funext i
-    rw [splitGram_mulVec_apply_of_splitFloor_lt T hb i.prop,
+    rw [splitGram_mulVec_apply_of_splitFloor_lt T (i.prop.trans_le hb),
       h_apply _ (by simpa [p, splitFloor_oppositeSplitIndex] using i.prop)]
     exact congrArg t (Subtype.ext (oppositeSplitIndex_oppositeSplitIndex i.val))
   have h_zero : (fun v : {i // ¬p i} → A ↦ φ (0, v)) =
@@ -174,7 +163,7 @@ theorem isLeFiberMeasure_frameVector {κ : Type*} [Fintype κ] [DecidableEq κ]
   have h_pair : (fun i : {i : BesselIndex ϱ κ // splitFloor i < b} ↦
       (splitGram ϱ T *ᵥ f) i.val) = 0 := by
     funext i
-    rw [splitGram_mulVec_apply_of_splitFloor_lt T hb i.prop]
+    rw [splitGram_mulVec_apply_of_splitFloor_lt T (i.prop.trans_le hb)]
     refine Pi.single_eq_of_ne (fun h ↦ ?_) _
     have := i.prop
     rw [← splitFloor_oppositeSplitIndex, h, h_floor] at this

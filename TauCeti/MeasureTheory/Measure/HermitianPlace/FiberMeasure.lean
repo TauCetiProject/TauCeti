@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.FiberMeasure
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Complex
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Disintegration
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric
+import TauCeti.MeasureTheory.Measure.Disintegration.Basic
 import TauCeti.MeasureTheory.Measure.Disintegration.FiberMeasure
 
 /-!
@@ -40,8 +41,8 @@ Lebesgue measure on `ℝ` over `s`.
 
 public section
 
-open MeasureTheory Matrix Filter Topology Set
-open scoped ENNReal NNReal CompactlySupported
+open MeasureTheory Matrix
+open scoped ENNReal
 
 namespace TauCeti.HermitianPlace
 
@@ -58,21 +59,9 @@ theorem IsDisintegration.isLeFiberMeasure [ContinuousStar A] [SecondCountableTop
   refine isLeFiberMeasure_of_le_of_disintegration (𝔪 := l) (Measure.finiteAt_nhds _ _)
     (fun f ↦ (hl.continuous_lintegral f).continuousAt.lowerSemicontinuousAt)
     (fun f ↦ .of_forall fun S hS ↦ ?_) le_rfl
-  have hf : Measurable fun x ↦ (f x : ℝ≥0∞) := by fun_prop
-  have h := P.lintegral_quadricIndex hl.lintegral_eq
-    (G := fun p ↦ S.indicator 1 p.1 * (f p.2 : ℝ≥0∞))
-    (((measurable_one.indicator hS.measurableSet).comp measurable_fst).mul
-      (hf.comp measurable_snd))
-  calc ∫⁻ t in S, ∫⁻ x, f x ∂l t ∂P.ν
-      = ∫⁻ t, ∫⁻ x, S.indicator 1 t * (f x : ℝ≥0∞) ∂l t ∂P.ν := by
-        rw [← lintegral_indicator hS.measurableSet]
-        exact lintegral_congr fun t ↦ by by_cases ht : t ∈ S <;> simp [ht]
-    _ = ∫⁻ x, S.indicator 1 (P.quadricIndex (star x ⬝ᵥ J *ᵥ x)) * (f x : ℝ≥0∞) ∂μ := h.symm
-    _ = ∫⁻ x in (fun x ↦ P.quadricIndex (star x ⬝ᵥ J *ᵥ x)) ⁻¹' S, f x ∂μ := by
-        rw [← lintegral_indicator (hS.measurableSet.preimage (by fun_prop))]
-        exact lintegral_congr fun x ↦ by
-          by_cases hx : P.quadricIndex (star x ⬝ᵥ J *ᵥ x) ∈ S <;> simp [hx]
-    _ ≤ _ := le_rfl
+  exact (setLIntegral_preimage_eq_of_disintegration
+    (fun _ hF ↦ P.lintegral_quadricIndex hl.lintegral_eq hF) hS.measurableSet
+    (hS.measurableSet.preimage (by fun_prop)).nullMeasurableSet (by fun_prop)).ge
 
 /-- At the complex place, the skew coordinate of `r` is `(Re r / 2) i`. -/
 @[simp]
