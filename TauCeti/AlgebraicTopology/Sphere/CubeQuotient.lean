@@ -822,6 +822,19 @@ lemma arcAttachingMap_self {Y : TopCat.{u}} (y : Y) :
   ext s
   exact ite_self y
 
+/-- The arc from `y` to `w` starts at `y`: its attaching map sends the pole `sphereMinus` to `y`. -/
+lemma arcAttachingMap_sphereMinus {Y : TopCat.{u}} (y w : Y) :
+    arcAttachingMap y w sphereMinus = y := by
+  rw [arcAttachingMap_apply,
+    diskHomeomorphCube_one_of_neg _ ⟨_, rfl⟩ (by rw [sphereMinus_coord]; norm_num), ite_eq_left rfl]
+
+/-- The arc from `y` to `w` ends at `w`: its attaching map sends the pole `spherePlus` to `w`. -/
+lemma arcAttachingMap_spherePlus {Y : TopCat.{u}} (y w : Y) :
+    arcAttachingMap y w spherePlus = w := by
+  rw [arcAttachingMap_apply,
+    diskHomeomorphCube_one_of_pos _ ⟨_, rfl⟩ (by rw [spherePlus_coord]; norm_num),
+    ite_eq_right fun h ↦ by simpa using congrArg Subtype.val h]
+
 end TauCeti
 
 namespace Path

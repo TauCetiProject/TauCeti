@@ -349,19 +349,15 @@ theorem joined_relCWApproximationIncl {w : Z} (h : Joined (f z) (f w)) :
     Joined (relCWApproximationIncl f z z) (relCWApproximationIncl f z w) := by
   let φ := cwApproximationArcAttachingMap X f z
   let i : Σ w : Z, Path (f z) (f w) := ⟨w, h.somePath⟩
-  -- The ends of the arc are the poles of `S⁰`, sent to the ends `0` and `1` of the interval.
-  have hs₀ : diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 sphereMinus) = fun _ ↦ 0 :=
-    diskHomeomorphCube_one_of_neg _ ⟨_, rfl⟩ (by rw [sphereMinus_coord]; norm_num)
-  have hs₁ : diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 spherePlus) = fun _ ↦ 1 :=
-    diskHomeomorphCube_one_of_pos _ ⟨_, rfl⟩ (by rw [spherePlus_coord]; norm_num)
   have hcell (s : TopCat.diskBoundary.{u} 1) :
       cellAttachmentCell φ i (TopCat.diskBoundaryInclusion 1 s) =
         relCWApproximationStageZeroIncl f z (arcAttachingMap z w s) :=
     (ConcreteCategory.congr_hom (cellAttachment_boundary φ i) s).symm
+  -- The ends of the arc are the poles of `S⁰`.
   have h₀ := hcell sphereMinus
   have h₁ := hcell spherePlus
-  rw [arcAttachingMap_apply, hs₀, ite_eq_left rfl] at h₀
-  rw [arcAttachingMap_apply, hs₁, ite_eq_right fun h ↦ by simpa using congrArg Subtype.val h] at h₁
+  rw [arcAttachingMap_sphereMinus] at h₀
+  rw [arcAttachingMap_spherePlus] at h₁
   have hι (w : Z) : colimit.ι (relCWApproximationTower f z) 2
       (relCWApproximationStageZeroIncl f z w) = relCWApproximationIncl f z w :=
     ConcreteCategory.congr_hom (relCWApproximationStageZeroIncl_comp_colimit_ι f z) w

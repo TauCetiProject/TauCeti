@@ -179,8 +179,9 @@ theorem exists_relCWComplex_cwApproximation_pair :
     ((isClosedEmbedding_sigmaMap (τ := fun c ↦ W c) (f₁ := id)
       Function.injective_id).2 hj).comp e.isClosedEmbedding, ?_,
     isWeakHomotopyEquivalence_sigmaCWApproximationMap A, ?_⟩
-  · have hu : (univ : Set (TopCat.of (Σ c, W c))) = univ.sigma fun _ ↦ univ :=
-      by ext; simp
+  · -- `Set.univ_sigma_univ` only covers a constant family of fibres, so `Set.sigma_univ` is used.
+    have hu : (univ : Set (TopCat.of (Σ c, W c))) = univ.sigma fun _ ↦ univ :=
+      (sigma_univ.trans preimage_univ).symm
     rw [hu, hrange]
     exact @RelCWComplex.sigma _ _ _ (fun _ ↦ univ) (fun c ↦ range (j c)) S
   · ext ⟨a, p⟩
