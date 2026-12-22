@@ -14,6 +14,7 @@ public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.ENNReal
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
@@ -639,34 +640,31 @@ theorem empiricalMeasure_apply_eq_zero {x : ℕ → α} {n : ℕ} {s : Set α} (
 
 /-- **Equidistribution reaches the support.** If the empirical measures of a sequence converge
 weakly to a probability measure `μ`, every point of the support of `μ` is a cluster point of the
-sequence: each of its neighbourhoods contains infinitely many terms. -/
+sequence: each of its neighbourhoods contains infinitely many terms.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/EmpiricalConvergence.lean`
+(`MeasureTheory.mapClusterPt_of_tendsto_empiricalMeasure`). -/
 theorem mapClusterPt_of_tendsto_empiricalMeasure [TopologicalSpace α] [OpensMeasurableSpace α]
     [HasOuterApproxClosed α] {x : ℕ → α} {μ : ProbabilityMeasure α}
     (h : Filter.Tendsto (empiricalMeasure x) Filter.atTop (nhds μ)) {p : α}
     (hp : p ∈ (μ : Measure α).support) : MapClusterPt p Filter.atTop x := by
   refine mapClusterPt_iff_frequently.2 fun U hU ↦ by_contra fun hfreq ↦ ?_
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 (Filter.not_frequently.1 hfreq)
-  -- Only the first `N` terms can lie in the open set `interior U`, so its empirical mass is at
-  -- most `N / (n + 1)`, which tends to zero.
+  -- Only the first `N` terms lie in the open set `interior U`, so the indicators of its visits
+  -- vanish eventually and their Cesàro means, the empirical masses, tend to zero.
   have hV : IsOpen (interior U) := isOpen_interior
-  have hbound (n : ℕ) : (empiricalMeasure x n : Measure α) (interior U) ≤
-      N * ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-    rw [empiricalMeasure_apply hV.measurableSet, mul_comm]
-    gcongr
-    calc ∑ i ∈ Finset.range (n + 1), (interior U).indicator (1 : α → ℝ≥0∞) (x i)
-        ≤ ∑ i ∈ Finset.range N, (interior U).indicator (1 : α → ℝ≥0∞) (x i) :=
-          Finset.sum_le_sum_of_ne_zero fun i _ hi ↦ Finset.mem_range.2 <| not_le.1 fun hiN ↦
-            hi (Set.indicator_of_notMem (fun hmem ↦ hN i hiN (interior_subset hmem)) _)
-      _ ≤ ∑ _i ∈ Finset.range N, (1 : ℝ≥0∞) :=
-          Finset.sum_le_sum fun i _ ↦ Set.indicator_le (fun _ _ ↦ le_rfl) _
-      _ = N := by simp
+  have hu : Filter.Tendsto (fun k ↦ (interior U).indicator (1 : α → ℝ≥0∞) (x k)) Filter.atTop
+      (nhds 0) :=
+    tendsto_const_nhds.congr' <| Filter.eventually_atTop.2 ⟨N, fun k hk ↦
+      (Set.indicator_of_notMem (fun hmem ↦ hN k hk (interior_subset hmem)) _).symm⟩
   have hzero : Filter.Tendsto (fun n ↦ (empiricalMeasure x n : Measure α) (interior U))
       Filter.atTop (nhds 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ zero_le)
-      hbound
-    simpa using ENNReal.Tendsto.const_mul
-      (ENNReal.tendsto_inv_nat_nhds_zero.comp (Filter.tendsto_add_atTop_nat 1))
-      (Or.inr (ENNReal.natCast_ne_top N))
+    have h := (ENNReal.tendsto_sum_range_div_of_tendsto (fun k ↦ by
+      by_cases hk : x k ∈ interior U <;> simp [hk]) hu).comp (Filter.tendsto_add_atTop_nat 1)
+    simpa only [Function.comp_def, empiricalMeasure_apply hV.measurableSet,
+      ENNReal.div_eq_inv_mul] using h
   have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hV
   rw [hzero.liminf_eq] at hle
   exact ((μ : Measure α).mem_support_iff_forall p |>.1 hp _ (interior_mem_nhds.2 hU)).ne'
