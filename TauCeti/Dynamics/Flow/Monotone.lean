@@ -347,11 +347,9 @@ theorem IsStronglyMonotoneWrt.isPseudoOrdered_interior_iff [T2Space X] [Sub G]
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hopen 0 (by simpa using hst)
   let r : AddSubmonoid.nonneg ℝ := ⟨ε / 2, AddSubmonoid.mem_nonneg.2 (by positivity)⟩
   have hr : r ∈ Metric.ball 0 ε := by
-    rw [Metric.mem_ball, Subtype.dist_eq, AddSubmonoid.coe_zero, Real.dist_0_eq_abs,
-      abs_of_pos (half_pos hε)]
-    exact half_lt_self hε
+    simpa [r, Subtype.dist_eq, Real.dist_eq, abs_of_pos (half_pos hε)] using half_lt_self hε
   refine ⟨r + s, r + t, hball hr, ?_⟩
-  simpa only [map_add] using hφ hst h (Subtype.coe_lt_coe.1 (half_pos hε) : (0 : _) < r)
+  simpa only [map_add] using hφ hst h (Subtype.coe_lt_coe.1 (by simpa [r] using half_pos hε))
 
 /-- Under a strongly monotone semiflow on a Hausdorff space, a point pseudo-ordered with respect to
 `C` is pseudo-ordered with respect to `closure (interior C)`. -/
@@ -372,10 +370,10 @@ theorem IsStronglyMonotoneWrt.isOpen_setOf_isPseudoOrdered [T2Space X] [Sub G]
     (isOpen_ne_fun (φ.continuous_toFun s) (φ.continuous_toFun t)).inter
       (isOpen_interior.preimage (by fun_prop)), hst, h⟩
 
-/-- (Feng–Wang–Wu, Theorem D.) If `φ` is a strongly monotone semiflow on a Hausdorff space and
-`x` is not pseudo-ordered, then the ω-limit set of `x` is unordered: `e p - e q ∉ C` for any two
-distinct points `p`, `q` of it. No compactness of the forward orbit and no hypothesis on `C` are
-needed. -/
+/-- (Feng–Wang–Wu, Theorem D.) If `φ` is a strongly monotone semiflow on a Hausdorff space, with
+`e` and subtraction on `G` continuous, and `x` is not pseudo-ordered, then the ω-limit set of `x` is
+unordered: `e p - e q ∉ C` for any two distinct points `p`, `q` of it. No compactness of the
+forward orbit and no hypothesis on `C` are needed. -/
 theorem IsStronglyMonotoneWrt.sub_notMem_of_not_isPseudoOrdered [T2Space X] [Sub G]
     [TopologicalSpace G] [ContinuousSub G] (hφ : IsStronglyMonotoneWrt φ e C) (he : Continuous e)
     {x : X} (hx : ¬IsPseudoOrdered φ e C x) {p q : X} (hp : p ∈ ω atTop φ {x})
@@ -385,7 +383,7 @@ theorem IsStronglyMonotoneWrt.sub_notMem_of_not_isPseudoOrdered [T2Space X] [Sub
   -- Points near `p` and near `q` are related at time `T`, and may be taken in disjoint sets.
   have hW : {z : X × X | e (φ T z.1) - e (φ T z.2) ∈ interior C} ∈ 𝓝 (p, q) :=
     (isOpen_interior.preimage (by fun_prop)).mem_nhds
-      (hφ hpq h (Subtype.coe_lt_coe.1 one_pos : 0 < T))
+      (hφ hpq h (Subtype.coe_lt_coe.1 (by simp [T])))
   obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.1 hW
   obtain ⟨U', V', hU', hV', hpU', hqV', hdisj⟩ := t2_separation hpq
   -- The forward orbit of `x` visits both, at times `t₁ ≠ t₂`.

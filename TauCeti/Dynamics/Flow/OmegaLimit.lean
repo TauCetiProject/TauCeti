@@ -222,6 +222,12 @@ theorem omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit {T : Type*}
 A semiflow is a flow by the nonnegative reals `AddSubmonoid.nonneg ℝ`; for it, `orbit ϕ x` is the
 forward orbit of `x`. -/
 
+/-- A later nonnegative time is an earlier one plus a nonnegative time. -/
+private theorem exists_add_eq_of_le {s t : AddSubmonoid.nonneg ℝ} (h : s ≤ t) :
+    ∃ r : AddSubmonoid.nonneg ℝ, r + s = t :=
+  ⟨⟨t - s, AddSubmonoid.mem_nonneg.2 (sub_nonneg.2 (Subtype.coe_le_coe.2 h))⟩,
+    Subtype.ext (by simp)⟩
+
 /-- The forward orbit of a point `y` of a semiflow with `ϕ L y = y` for a positive time `L` is
 compact: it is the image of the compact interval `[0, L]` of times. -/
 theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α} {y : α}
@@ -229,7 +235,7 @@ theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α
   let g : ℝ → α := fun r ↦ ϕ ⟨max r 0, AddSubmonoid.mem_nonneg.2 (le_max_right r 0)⟩ y
   have hgt (t : AddSubmonoid.nonneg ℝ) : g t = ϕ t y := by
     simp only [g, max_eq_left (AddSubmonoid.mem_nonneg.1 t.property)]
-  have hL' : (0 : ℝ) < L := hL
+  have hL' : (0 : ℝ) < L := by exact_mod_cast hL
   -- Every time `t ≤ n L` is brought into `[0, L]` by subtracting `L` at most `n` times.
   suffices h : ∀ n : ℕ, ∀ t : AddSubmonoid.nonneg ℝ, (t : ℝ) ≤ n * L → ϕ t y ∈ g '' Icc 0 L by
     have hg : Continuous g := by fun_prop
@@ -244,17 +250,16 @@ theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α
   induction n with
   | zero =>
     intro t ht
-    obtain rfl : t = 0 := Subtype.ext (le_antisymm (by simpa using ht) t.property)
+    obtain rfl : t = 0 :=
+      Subtype.ext (le_antisymm (by simpa using ht) (AddSubmonoid.mem_nonneg.1 t.property))
     exact ⟨0, ⟨le_rfl, hL'.le⟩, by simpa using hgt 0⟩
   | succ n ih =>
     intro t ht
     by_cases htL : (t : ℝ) ≤ L
-    · exact ⟨t, ⟨t.property, htL⟩, hgt t⟩
-    · let s : AddSubmonoid.nonneg ℝ :=
-        ⟨t - L, AddSubmonoid.mem_nonneg.2 (sub_nonneg.2 (le_of_not_ge htL))⟩
-      have hts : t = s + L := Subtype.ext (by simp [s])
-      rw [hts, map_add, hy]
-      exact ih s (by simp only [s]; push_cast at ht; linarith)
+    · exact ⟨t, ⟨AddSubmonoid.mem_nonneg.1 t.property, htL⟩, hgt t⟩
+    · obtain ⟨s, rfl⟩ := exists_add_eq_of_le (Subtype.coe_le_coe.1 (le_of_not_ge htL))
+      rw [map_add, hy]
+      exact ih s (by push_cast at ht; linarith)
 
 /-- If the forward orbit of `x` under a semiflow on a Hausdorff space passes through the same point
 at two different times `a ≠ b`, then the ω-limit set of `x` lies in the forward orbit of `x`: from
@@ -265,23 +270,15 @@ theorem omegaLimit_subset_orbit_of_apply_eq [T2Space α] {ϕ : Flow (AddSubmonoi
     ω atTop ϕ {x} ⊆ orbit ϕ x := by
   wlog hlt : a < b generalizing a b
   · exact this hab.symm h.symm (hab.lt_or_gt.resolve_left hlt)
-  let L : AddSubmonoid.nonneg ℝ :=
-    ⟨b - a, AddSubmonoid.mem_nonneg.2 (sub_nonneg.2 (Subtype.coe_le_coe.2 hlt.le))⟩
-  have hL : 0 < L := Subtype.coe_lt_coe.1 (sub_pos.2 (Subtype.coe_lt_coe.2 hlt))
-  have hy : ϕ L (ϕ a x) = ϕ a x := by
-    rw [← map_add, h]
-    congr 1
-    exact Subtype.ext (by simp [L])
+  obtain ⟨L, rfl⟩ := exists_add_eq_of_le hlt.le
+  have hL : 0 < L := pos_of_lt_add_left hlt
+  have hy : ϕ L (ϕ a x) = ϕ a x := by rw [← map_add, h]
   -- The ω-limit set lies in the closure of the orbit from time `a` on, which is the closed
   -- forward orbit of `ϕ a x`, contained in that of `x`.
   have hsub : image2 ϕ (Ici a) {x} ⊆ orbit ϕ (ϕ a x) := by
     rintro _ ⟨t, ht, _, rfl, rfl⟩
-    let s : AddSubmonoid.nonneg ℝ :=
-      ⟨t - a, AddSubmonoid.mem_nonneg.2 (sub_nonneg.2 (Subtype.coe_le_coe.2 ht))⟩
-    refine ϕ.mem_orbit_iff.2 ⟨s, ?_⟩
-    rw [← map_add]
-    congr 1
-    exact Subtype.ext (by simp [s])
+    obtain ⟨s, rfl⟩ := exists_add_eq_of_le ht
+    exact ϕ.mem_orbit_iff.2 ⟨s, (map_add _ _ _ _).symm⟩
   refine (omegaLimit_subset_closure_image2 atTop ϕ {x} (Ici_mem_atTop a)).trans
     ((closure_minimal hsub (isCompact_orbit_of_apply_eq_self hL hy).isClosed).trans fun z hz ↦ ?_)
   obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
