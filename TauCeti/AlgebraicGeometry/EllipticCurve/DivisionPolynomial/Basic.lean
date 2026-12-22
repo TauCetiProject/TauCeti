@@ -53,7 +53,7 @@ a curve in characteristic-≠-2 normal form.
 * `WeierstrassCurve.eval_variableChange_Ψ₃`: after a change of variables `C`, the polynomial
   `Ψ₃` becomes `u⁻⁸ Ψ₃(u²x + r)`.
 * `WeierstrassCurve.eval_baseChange_Ψ₂Sq`: the value of `Ψ₂Sq` at the image of `x` under base
-  change is the image of `Ψ₂Sq(x)`.
+  change is the image of `Ψ₂Sq(x)`; `WeierstrassCurve.eval_baseChange_ΨSq` is the same for `ΨSqₘ`.
 
 Everything here holds over an arbitrary commutative ring, with no ellipticity and no division. Of
 the first three, the first has no hypothesis at all; the second is an equivalence of equations
@@ -255,5 +255,11 @@ theorem eval_variableChange_Ψ₃ (C : VariableChange R) (x : R) :
 theorem eval_baseChange_Ψ₂Sq (A : Type*) [CommRing A] [Algebra R A] (x : R) :
     (W.baseChange A).Ψ₂Sq.eval (algebraMap R A x) = algebraMap R A (W.Ψ₂Sq.eval x) := by
   rw [baseChange, map_Ψ₂Sq, eval_map, eval₂_at_apply]
+
+/-- The value of `ΨSqₘ` at the image of `x` commutes with base change. -/
+@[simp]
+theorem eval_baseChange_ΨSq (A : Type*) [CommRing A] [Algebra R A] (m : ℤ) (x : R) :
+    ((W.baseChange A).ΨSq m).eval (algebraMap R A x) = algebraMap R A ((W.ΨSq m).eval x) := by
+  rw [baseChange, map_ΨSq, eval_map, eval₂_at_apply]
 
 end WeierstrassCurve

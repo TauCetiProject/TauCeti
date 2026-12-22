@@ -69,6 +69,13 @@ theorem map_switchParameterPolynomial {S : Type*} [CommRing S] (f : R →+* S) :
     (E.map f).switchParameterPolynomial n = (E.switchParameterPolynomial n).map f := by
   simp only [switchParameterPolynomial_def, map_ΨSq, Polynomial.map_mul]
 
+/-- The value at `t : A` of the polynomial of the switch parameters of `E⁄A` is the value at `t` of
+that of `E`. -/
+theorem eval_baseChange_switchParameterPolynomial {A : Type*} [CommRing A] [Algebra R A] (t : A) :
+    ((E.baseChange A).switchParameterPolynomial n).eval t =
+      aeval t (E.switchParameterPolynomial n) := by
+  rw [WeierstrassCurve.baseChange, map_switchParameterPolynomial, eval_map_algebraMap]
+
 /-- `Ψ₂Sq` divides the polynomial of the switch parameters, so the twist by `Ψ₂Sq(t)` is defined at
 every switch parameter `t`. -/
 theorem Ψ₂Sq_dvd_switchParameterPolynomial : E.Ψ₂Sq ∣ E.switchParameterPolynomial n := by
@@ -122,16 +129,21 @@ variable {E n}
 `switchParameterPolynomial` does not vanish there. -/
 @[simp]
 theorem mem_switchParameterOpen {x : Spec (.of R[X])} :
-    x ∈ E.switchParameterOpen n ↔ E.switchParameterPolynomial n ∉ x.asIdeal :=
-  Iff.rfl
+    x ∈ E.switchParameterOpen n ↔ E.switchParameterPolynomial n ∉ x.asIdeal := by
+  rw [switchParameterOpen_def]
+  exact PrimeSpectrum.mem_basicOpen _ _
 
 /-- **The switch parameter open commutes with base change**: for `f : R →+* R'`, the open of
 `E.map f` is the preimage of that of `E` under the induced morphism of affine lines. -/
 theorem SpecMap_mapRingHom_preimage_switchParameterOpen {R' : Type u} [CommRing R'] (f : R →+* R') :
     Spec.map (CommRingCat.ofHom (mapRingHom f)) ⁻¹ᵁ E.switchParameterOpen n =
       (E.map f).switchParameterOpen n := by
-  rw [switchParameterOpen, switchParameterOpen, map_switchParameterPolynomial]
-  exact PrimeSpectrum.comap_basicOpen (mapRingHom f) _
+  ext x
+  have hx := (congrArg PrimeSpectrum.asIdeal
+    (Spec.map_apply (CommRingCat.ofHom (mapRingHom f)) x)).trans (PrimeSpectrum.comap_asIdeal _ x)
+  rw [SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage, mem_switchParameterOpen,
+    mem_switchParameterOpen, map_switchParameterPolynomial, hx, Ideal.mem_comap,
+    CommRingCat.hom_ofHom, coe_mapRingHom]
 
 /-- **The points of the switch parameter open are the switch parameters**: for a field `F` over
 `R` of characteristic other than `2`, the `F`-point `t` of the affine line lies in the switch
@@ -141,18 +153,20 @@ theorem SpecMap_aeval_apply_mem_switchParameterOpen_iff {F : Type u} [Field F] [
     Spec.map (CommRingCat.ofHom (aeval (R := R) t).toRingHom) p ∈ E.switchParameterOpen n ↔
       t ∈ (E.baseChange F).switchParameterSet n := by
   have hp : p.asIdeal = ⊥ := (Ideal.eq_bot_or_top _).resolve_right p.isPrime.ne_top
-  have hmem : E.switchParameterPolynomial n ∈
-      (Spec.map (CommRingCat.ofHom (aeval (R := R) t).toRingHom) p).asIdeal ↔
-        aeval t (E.switchParameterPolynomial n) ∈ p.asIdeal := Ideal.mem_comap
-  rw [mem_switchParameterSet_iff_eval_ne_zero, mem_switchParameterOpen, hmem, hp, Ideal.mem_bot,
-    WeierstrassCurve.baseChange, map_switchParameterPolynomial, eval_map_algebraMap]
+  have hp' := (congrArg PrimeSpectrum.asIdeal
+    (Spec.map_apply (CommRingCat.ofHom (aeval (R := R) t).toRingHom) p)).trans
+      (PrimeSpectrum.comap_asIdeal _ p)
+  rw [mem_switchParameterSet_iff_eval_ne_zero, mem_switchParameterOpen, hp', Ideal.mem_comap, hp,
+    Ideal.mem_bot, CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    eval_baseChange_switchParameterPolynomial]
 
 /-- **The switch parameter open is nonempty**, for `E` an elliptic curve over a field and
 `n ≥ 2`. -/
 theorem nonempty_switchParameterOpen {K : Type u} [Field K] {E : WeierstrassCurve K} [E.IsElliptic]
     (hn : 2 ≤ n) : (E.switchParameterOpen n : Set (Spec (.of K[X]))).Nonempty :=
-  ⟨⟨⊥, Ideal.isPrime_bot⟩, mem_switchParameterOpen.mpr <| by
-    simpa using switchParameterPolynomial_ne_zero hn⟩
+  ⟨(⊥ : PrimeSpectrum K[X]), mem_switchParameterOpen.mpr <| by
+    rw [PrimeSpectrum.asIdeal_bot, Ideal.mem_bot]
+    exact switchParameterPolynomial_ne_zero hn⟩
 
 end Open
 

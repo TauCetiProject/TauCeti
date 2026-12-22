@@ -395,8 +395,7 @@ theorem nsmul_quadraticTwistAtPoint_eq_zero_iff [NeZero (2 : K)] [DecidableEq K]
   rw [← map_eq_zero_iff _ (quadraticTwistAtPointHom_injective ht hs), map_nsmul,
     quadraticTwistAtPointHom_quadraticTwistAtPoint ht hs, ← natCast_zsmul,
     ← zsmul_fromAffine_eq_zero_iff_zsmul_eq_zero, ← eval_ΨSq_eq_zero_iff_zsmul_eq_zero,
-    WeierstrassCurve.baseChange, map_ΨSq, eval_map_algebraMap, aeval_algebraMap_apply,
-    map_eq_zero, coe_aeval_eq_eval]
+    eval_baseChange_ΨSq, map_eq_zero]
 
 /-- **The division polynomials of the twist at the marked point**: `ΨSqₘ` of the twist at `t`
 vanishes at the abscissa `4 Ψ₂Sq(t) t` of the marked point exactly when `ΨSqₘ` of `E` vanishes at

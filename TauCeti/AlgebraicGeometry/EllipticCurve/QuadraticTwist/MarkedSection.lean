@@ -108,9 +108,7 @@ theorem quadraticTwistAtSection_pow_left_apply_eq_zero_iff (m : ℕ) (s : Spec (
   have : NeZero (2 : κ) := ⟨fun h ↦ h4.1 <| by linear_combination (2 : κ) * h⟩
   have key := eval_ΨSq_quadraticTwistAt_eq_zero_iff h4.2 m
   rw [eval_baseChange_Ψ₂Sq, ← baseChange_quadraticTwistAt, ← map_ofNat (algebraMap A κ), ← map_mul,
-    ← map_mul, WeierstrassCurve.baseChange, WeierstrassCurve.baseChange, map_ΨSq, map_ΨSq,
-    eval_map_algebraMap, eval_map_algebraMap, aeval_algebraMap_apply, aeval_algebraMap_apply,
-    coe_aeval_eq_eval, coe_aeval_eq_eval, Ideal.algebraMap_residueField_eq_zero,
+    ← map_mul, eval_baseChange_ΨSq, eval_baseChange_ΨSq, Ideal.algebraMap_residueField_eq_zero,
     Ideal.algebraMap_residueField_eq_zero] at key
   rw [quadraticTwistAtSection_def, affineSection_pow_left_apply_eq_zero_iff, key]
 
@@ -155,14 +153,6 @@ private noncomputable def twistProjIso (h : E.toAffine.Equation t y) :
     E.projModel ≅ (E.quadraticTwistAt t).projModel :=
   eqToIso (congrArg projModel (twistVariableChange_smul h).symm) ≪≫
     (E.quadraticTwistAt t).projModelVariableChangeIso (twistVariableChange h)
-
-omit [(E.quadraticTwistAt t).IsElliptic] in
-/-- The zero sections of equal Weierstrass curves agree through the identification of their
-projective models. -/
-private theorem projModelZero_eqToHom {W W' : WeierstrassCurve A} (hW : W = W') :
-    W.projModelZero ≫ eqToHom (congrArg projModel hW) = W'.projModelZero := by
-  subst hW
-  simp
 
 private theorem twistProjIso_hom_projModelOver (h : E.toAffine.Equation t y) :
     (twistProjIso h).hom ≫ (E.quadraticTwistAt t).projModelOver = E.projModelOver := by

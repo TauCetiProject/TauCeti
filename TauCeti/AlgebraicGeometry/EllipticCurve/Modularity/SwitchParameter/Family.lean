@@ -19,7 +19,7 @@ nonvanishing locus of `P = ΨSq₂ₙ ΨSqₙ₋₁ ΨSqₙ₊₁`, so it is the
 `WeierstrassCurve.switchParameterCoord`. The **marked twist family**
 `WeierstrassCurve.markedTwistFamily` is the twist of `E` at `t`,
 
-  `Ψ₂Sq(t) y² = Ψ₂Sq(x)`, in the model `y² = x³ + 4d b₂ x² + 8d² b₄ x + 16d³ b₆`, `d = Ψ₂Sq(t)`,
+  `Ψ₂Sq(t) y² = Ψ₂Sq(x)`, in the model `y² = x³ + d b₂ x² + 8d² b₄ x + 16d³ b₆`, `d = Ψ₂Sq(t)`,
 
 a Weierstrass curve over `R[X][1/P]`. When `E` is elliptic and `2` is invertible in `R` it is an
 elliptic curve over `U`, with the marked section `R = (t, 1)` of
@@ -103,12 +103,6 @@ theorem switchParameterOpenIsoSpec_hom_SpecMap :
     basicOpenIsoSpecAway_hom_SpecMap (R := .of R[X])]
   exact Scheme.isoOfEq_hom_ι _ (E.switchParameterOpen_def n)
 
-/-- The polynomial of the switch parameters of `E⁄F`, evaluated at `t`. -/
-private theorem eval_baseChange_switchParameterPolynomial {F : Type*} [CommRing F] [Algebra R F]
-    (t : F) : ((E.baseChange F).switchParameterPolynomial n).eval t =
-      aeval t (E.switchParameterPolynomial n) := by
-  rw [WeierstrassCurve.baseChange, map_switchParameterPolynomial, eval_map_algebraMap]
-
 /-- Over a field `F` of characteristic other than `2`, the image of the coordinate under an
 `R`-algebra map is a switch parameter of `E⁄F`. -/
 theorem algHom_switchParameterCoord_mem {F : Type*} [Field F] [DecidableEq F] [NeZero (2 : F)]
@@ -142,13 +136,21 @@ theorem coe_switchParameterRingAlgHomEquiv_apply (F : Type*) [Field F] [Decidabl
     (E.switchParameterRingAlgHomEquiv n F φ : F) = φ (E.switchParameterCoord n) :=
   (rfl)
 
+/-- The `R`-algebra map that `switchParameterRingAlgHomEquiv` attaches to a switch parameter `t`
+sends the coordinate to `t`. -/
+@[simp]
+theorem switchParameterRingAlgHomEquiv_symm_apply_switchParameterCoord (F : Type*) [Field F]
+    [DecidableEq F] [NeZero (2 : F)] [Algebra R F] (t : (E.baseChange F).switchParameterSet n) :
+    (E.switchParameterRingAlgHomEquiv n F).symm t (E.switchParameterCoord n) = t := by
+  rw [← coe_switchParameterRingAlgHomEquiv_apply, Equiv.apply_symm_apply]
+
 /-! ### The marked twist family -/
 
 /-- **The marked twist family**: the twist of `E` at the coordinate `t` of the switch parameter
 open, the curve `Ψ₂Sq(t) y² = Ψ₂Sq(x)` over its coordinate ring. It is elliptic when `E` is and `2`
 is invertible, and its fibre at a switch parameter is the twist of `E` there
 (`map_markedTwistFamily`). -/
-noncomputable def markedTwistFamily : WeierstrassCurve (E.switchParameterRing n) :=
+noncomputable abbrev markedTwistFamily : WeierstrassCurve (E.switchParameterRing n) :=
   (E.baseChange (E.switchParameterRing n)).quadraticTwistAt (E.switchParameterCoord n)
 
 /-- Unfolding `markedTwistFamily`. -/
@@ -194,9 +196,12 @@ at the coordinate `t`. Its `n`-th power is the second section `S = R ^ n`. -/
 noncomputable def markedTwistFamilySection :
     𝟙_ (Over (Spec (.of (E.switchParameterRing n)))) ⟶
       Over.mk (E.markedTwistFamily n).toEllipticCurveGeom.structureMap :=
-  haveI : ((E.baseChange (E.switchParameterRing n)).quadraticTwistAt
-      (E.switchParameterCoord n)).IsElliptic := E.isElliptic_markedTwistFamily n
   (E.baseChange (E.switchParameterRing n)).quadraticTwistAtSection (E.switchParameterCoord n)
+
+/-- Unfolding `markedTwistFamilySection`. -/
+theorem markedTwistFamilySection_def : E.markedTwistFamilySection n =
+    (E.baseChange (E.switchParameterRing n)).quadraticTwistAtSection (E.switchParameterCoord n) :=
+  (rfl)
 
 /-- **The five sections are pairwise distinct over every point**: at every point of the switch
 parameter open, the values of the zero section, the marked section `R`, `-R`, `S = R ^ n` and `-S`
@@ -205,8 +210,6 @@ theorem nodup_markedTwistFamilySection (s : Spec (.of (E.switchParameterRing n))
     [(E.markedTwistFamily n).toEllipticCurveGeom.zero s, (E.markedTwistFamilySection n).left s,
       (E.markedTwistFamilySection n)⁻¹.left s, (E.markedTwistFamilySection n ^ n).left s,
       (E.markedTwistFamilySection n ^ n)⁻¹.left s].Nodup := by
-  have : ((E.baseChange (E.switchParameterRing n)).quadraticTwistAt
-      (E.switchParameterCoord n)).IsElliptic := E.isElliptic_markedTwistFamily n
   -- each factor of `switchParameterPolynomial` is a unit at the coordinate
   have hP (m : ℕ) (h : E.ΨSq m ∣ E.switchParameterPolynomial n) :
       ((E.baseChange (E.switchParameterRing n)).ΨSq m).eval (E.switchParameterCoord n) ∉
@@ -214,6 +217,7 @@ theorem nodup_markedTwistFamilySection (s : Spec (.of (E.switchParameterRing n))
     rw [WeierstrassCurve.baseChange, map_ΨSq, eval_baseChange_switchParameterCoord]
     exact fun hm ↦ s.isPrime.ne_top
       (Ideal.eq_top_of_isUnit_mem _ hm (IsLocalization.Away.isUnit_of_dvd _ h))
+  rw [markedTwistFamilySection_def]
   exact (nodup_quadraticTwistAtSection_iff _ _ n s).mpr
     ⟨hP _ (by rw [switchParameterPolynomial_def]; exact (dvd_mul_right _ _).mul_right _),
       hP _ (by rw [switchParameterPolynomial_def]; exact (dvd_mul_left _ _).mul_right _),
