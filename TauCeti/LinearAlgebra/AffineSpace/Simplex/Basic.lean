@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
-import Mathlib.Data.Set.Card
+public import Mathlib.Data.Set.Card
 
 /-!
 # Vertex sets and faces of simplices
 
 Every nonempty subset of the vertex set of a simplex determines a face, and the vertex set
-determines the simplex up to reindexing. A facet determines the vertex opposite it, and if all
-vertices of a facet of one simplex are vertices of a simplex of the same dimension, they are the
-vertices of a facet of the latter. These facts permit identification of common faces
+determines the simplex up to reindexing. A facet determines the vertex opposite it, and any `n`
+vertices of an `n`-simplex are the vertices of a facet; in particular, if all vertices of a facet
+of one simplex are vertices of a simplex of the same dimension, they are the vertices of a facet
+of the latter. These facts permit identification of common faces
 of simplices even when their vertices have different orderings. The convex hull of all but one
 vertex is the closed interior of the opposite face, and the centroid of a positive-dimensional
 simplex lies in its interior.
@@ -89,6 +90,36 @@ theorem range_faceOpposite_points_injective {k V P : Type*} [Ring k] [Nontrivial
   simp only [range_faceOpposite_points] at h
   exact Set.singleton_injective (compl_injective (s.independent.injective.image_injective h))
 
+/-- Every set of `n` vertices of an `n`-simplex is the vertex set of a facet. -/
+theorem exists_range_faceOpposite_points_eq_of_ncard_eq {k V P : Type*} [Ring k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n] (t : Simplex k P n)
+    {S : Set P} (hS : S ⊆ Set.range t.points) (hc : S.ncard = n) :
+    ∃ j, Set.range (t.faceOpposite j).points = S := by
+  -- Over the zero ring the affine space is a single point.
+  cases subsingleton_or_nontrivial k with
+  | inl hk =>
+    have : Subsingleton V := Module.subsingleton k V
+    have : Subsingleton P := (AddTorsor.subsingleton_iff V P).1 inferInstance
+    obtain ⟨x, hx⟩ := Set.nonempty_of_ncard_ne_zero (hc.trans_ne (NeZero.ne n))
+    exact ⟨0, Set.ext fun y => ⟨fun _ => Subsingleton.elim x y ▸ hx,
+      fun _ => ⟨0, Subsingleton.elim _ _⟩⟩⟩
+  | inr hk =>
+    -- Some vertex `j` of `t` is not in `S`.
+    obtain ⟨_, ⟨j, rfl⟩, hj⟩ := Set.exists_mem_notMem_of_ncard_lt_ncard (t := Set.range t.points)
+      (by
+        rw [hc, Set.ncard_range_of_injective t.independent.injective, Nat.card_eq_fintype_card,
+          Fintype.card_fin]
+        omega) ((Set.finite_range _).subset hS)
+    refine ⟨j, (Set.eq_of_subset_of_ncard_le ?_ ?_ (Set.toFinite _)).symm⟩
+    · intro x hx
+      obtain ⟨l, rfl⟩ := hS hx
+      rw [range_faceOpposite_points]
+      refine ⟨l, fun hl => hj ?_, rfl⟩
+      rw [← Set.mem_singleton_iff.1 hl]
+      exact hx
+    · rw [hc, Set.ncard_range_of_injective (t.faceOpposite j).independent.injective,
+        Nat.card_eq_fintype_card, Fintype.card_fin, Nat.sub_add_cancel NeZero.one_le]
+
 /-- If every vertex of a facet of a simplex is a vertex of a second simplex of the same dimension,
 that facet has the vertices of a facet of the second simplex. -/
 theorem exists_range_faceOpposite_points_eq_of_subset {k V P : Type*} [Ring k]
@@ -103,22 +134,8 @@ theorem exists_range_faceOpposite_points_eq_of_subset {k V P : Type*} [Ring k]
     exact ⟨0, Set.ext fun _ => ⟨fun _ => ⟨0, Subsingleton.elim _ _⟩,
       fun _ => ⟨0, Subsingleton.elim _ _⟩⟩⟩
   | inr hk =>
-    have hcard (u : Simplex k P n) (l : Fin (n + 1)) :
-        (Set.range (u.faceOpposite l).points).ncard = n := by
-      rw [Set.ncard_range_of_injective (u.faceOpposite l).independent.injective,
-        Nat.card_eq_fintype_card, Fintype.card_fin, Nat.sub_add_cancel NeZero.one_le]
-    -- Some vertex `j` of `t` is not a vertex of the facet.
-    obtain ⟨_, ⟨j, rfl⟩, hj⟩ := Set.exists_mem_notMem_of_ncard_lt_ncard
-      (s := Set.range (s.faceOpposite i).points) (t := Set.range t.points) (by
-        rw [hcard, Set.ncard_range_of_injective t.independent.injective, Nat.card_eq_fintype_card,
-          Fintype.card_fin]
-        omega)
-    refine ⟨j, (Set.eq_of_subset_of_ncard_le ?_ (by rw [hcard, hcard]) (Set.toFinite _)).symm⟩
-    intro x hx
-    obtain ⟨l, rfl⟩ := h hx
-    rw [range_faceOpposite_points]
-    refine ⟨l, fun hl => hj ?_, rfl⟩
-    rw [← Set.mem_singleton_iff.1 hl]
-    exact hx
+    refine t.exists_range_faceOpposite_points_eq_of_ncard_eq h ?_
+    rw [Set.ncard_range_of_injective (s.faceOpposite i).independent.injective,
+      Nat.card_eq_fintype_card, Fintype.card_fin, Nat.sub_add_cancel NeZero.one_le]
 
 end Affine.Simplex

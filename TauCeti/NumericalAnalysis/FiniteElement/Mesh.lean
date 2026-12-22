@@ -12,6 +12,7 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.SimplicialComplex.Frontier
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -197,19 +198,10 @@ theorem exists_eq_range_faceOpposite_points_of_mem_faces [NeZero d]
     (hc : s.card = d) :
     ∃ i : Fin M.numCells, ∃ j : Fin (d + 1),
       (s : Set _) = range ((M.cell i).faceOpposite j).points := by
-  classical
   obtain ⟨-, i, hi⟩ := (M.mem_toSimplicialComplex_faces s).mp hs
-  have hlt : s.card < (M.cellVertices i).card := by simp [hc]
-  obtain ⟨v, hv, hvs⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-  obtain ⟨j, rfl⟩ := M.mem_cellVertices.mp hv
-  have he : s = (M.cellVertices i).erase ((M.cell i).points j) :=
-    Finset.eq_of_subset_of_card_le (Finset.subset_erase.mpr ⟨hi, hvs⟩) (by
-      rw [Finset.card_erase_of_mem hv, M.card_cellVertices, hc]
-      omega)
-  refine ⟨i, j, ?_⟩
-  rw [he, Finset.coe_erase, M.coe_cellVertices, Affine.Simplex.range_faceOpposite_points]
-  simp only [← Set.image_univ, Set.compl_eq_univ_sdiff,
-    Set.image_sdiff (M.cell i).independent.injective, Set.image_singleton]
+  obtain ⟨j, hj⟩ := (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq
+    (M.coe_cellVertices i ▸ Finset.coe_subset.2 hi) (by simp [hc])
+  exact ⟨i, j, hj.symm⟩
 
 /-- The frontier of the region of a positive-dimensional conforming mesh is covered by the
 closed facets of cells that are contained in that frontier. -/
