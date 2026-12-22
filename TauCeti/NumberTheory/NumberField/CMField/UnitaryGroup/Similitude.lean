@@ -59,6 +59,8 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * `TauCeti.principalUnitaryLevel_eq_subgroupOf`: the unitary principal level is the trace of
   `K(𝔑)` on `U(1_n)(𝔸_f)`.
 * `TauCeti.IsFrameFor.exists_pos_isFrameFor_mul`: frames under `GU`.
+* `TauCeti.IsFrameFor.inv_mul_mul_mem_unitarySimilitudes_iff`: for a frame `x` for `β`, `x⁻¹ g x`
+  lies in `GU` exactly when `c·g* β g = ε·β` with `c > 0` rational and `ε ∈ Ô_ℚ^×`.
 * `TauCeti.smul_star_mul_self_inv_eq`: if `c·g*g = ε·1`, then `c⁻¹·(g⁻¹)*g⁻¹ = ε⁻¹·1`.
 * `TauCeti.inv_mem_range_of_smul_star_mul_self_eq`: for nonempty `n`, if `G` is integral and
   `c·G*G = ε·1`, then `c⁻¹` is an integer.
@@ -164,6 +166,27 @@ theorem IsFrameFor.exists_pos_isFrameFor_mul {β : Matrix n n E} {x g : GL n �
     ∃ c : ℚ, 0 < c ∧ IsFrameFor E ((c : E) • β) (x * g) :=
   let ⟨c, hc, _, h⟩ := hg
   ⟨c, hc, hx.mul_of_smul_star_mul_self_eq h⟩
+
+/-- **Conjugates of unitary similitudes by a frame**: if `x` is a frame for `β`, then `x⁻¹ g x`
+is a unitary similitude exactly when `c·g* β g = ε·β` for some rational `c > 0` and some
+`ε ∈ Ô_ℚ^×`. So `x·GU·x⁻¹` is the group of the similitudes of the form of `β` whose multiplier is
+a finite idele of `ℚ`. -/
+theorem IsFrameFor.inv_mul_mul_mem_unitarySimilitudes_iff {β : Matrix n n E}
+    {x g : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x) :
+    x⁻¹ * g * x ∈ unitarySimilitudes E n ↔ ∃ c : ℚ, 0 < c ∧ ∃ ε : (integralAdeles ℤ ℚ)ˣ,
+      algebraMap E 𝔸ᶠ[E] c • (star (g : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * g) =
+        (zhatUnitsMap E ε : 𝔸ᶠ[E]) • β.map (algebraMap E 𝔸ᶠ[E]) := by
+  -- `c·y* y = ε·1` says that `y` is a frame for `c·1`
+  have hframe (c : ℚ) (y : GL n 𝔸ᶠ[E]) : IsFrameFor E ((c : E) • 1) y ↔
+      ∃ ε : (integralAdeles ℤ ℚ)ˣ, algebraMap E 𝔸ᶠ[E] c • (star (y : Matrix n n 𝔸ᶠ[E]) * y) =
+        (zhatUnitsMap E ε : 𝔸ᶠ[E]) • 1 := by
+    simp only [isFrameFor_iff, Matrix.map_smul' _ _ _ (map_mul _),
+      Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
+  have hxy : x * (x⁻¹ * g * x) = g * x := by group
+  rw [mem_unitarySimilitudes_iff]
+  refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
+  rw [← hframe, ← hx.mul_iff, hxy, hx.isFrameFor_mul_iff]
+  simp only [Matrix.map_smul' _ _ _ (map_mul _), Matrix.mul_smul, Matrix.smul_mul]
 
 variable (E n) in
 /-- The monoid `GU⁺ ⊆ GU` of unitary similitudes `g` with integral inverse `g⁻¹ ∈ M_n(Ô)`. -/
