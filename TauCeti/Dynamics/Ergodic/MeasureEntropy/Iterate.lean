@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -33,7 +34,8 @@ under `T` read backwards, so every label has the same entropy rate under `T` and
   `0 < N`, for measure-preserving `T` under a probability (or zero) measure.
 * `TauCeti.measureEntropy_iterate`: `h_μ(T^[k]) = k * h_μ(T)`.
 * `TauCeti.partitionEntropyRate_symm`, `TauCeti.measureEntropy_symm`: for a measure-preserving
-  measurable equivalence `e`, `h_μ(e.symm, a) = h_μ(e, a)` and `h_μ(e.symm) = h_μ(e)`.
+  measurable equivalence `e`, `h_μ(e.symm, a) = h_μ(e, a)` and `h_μ(e.symm) = h_μ(e)`;
+  `Homeomorph.measureEntropy_symm` is the case of a homeomorphism.
 
 ## References
 
@@ -212,5 +214,11 @@ theorem measureEntropy_symm (e : X ≃ᵐ X) (he : MeasurePreserving e μ μ) :
     measureEntropy μ e.symm = measureEntropy μ e := by
   simp only [measureEntropy_def]
   exact iSup_congr fun a ↦ iSup_congr fun ha ↦ by rw [partitionEntropyRate_symm e he ha]
+
+/-- A measure-preserving homeomorphism has the same Kolmogorov–Sinai entropy as its inverse. -/
+theorem _root_.Homeomorph.measureEntropy_symm [TopologicalSpace X] [BorelSpace X] (h : X ≃ₜ X)
+    (hμ : MeasurePreserving h μ μ) : measureEntropy μ h.symm = measureEntropy μ h := by
+  simpa only [Homeomorph.toMeasurableEquiv_coe, Homeomorph.toMeasurableEquiv_symm_coe] using
+    TauCeti.measureEntropy_symm h.toMeasurableEquiv hμ
 
 end TauCeti

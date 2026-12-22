@@ -49,46 +49,36 @@ namespace TauCeti
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
   {T : X → X} {φ : C(X, ℝ)} {ν : ProbabilityMeasure X}
 
-omit [MeasurableSpace X] [BorelSpace X] in
-/-- With finite topological entropy, the pressure of a continuous potential is a real number. -/
-private theorem coe_toReal_topologicalPressure [Nonempty X] (φ : C(X, ℝ))
-    (hfin : coverEntropy T univ < ⊤) :
-    ((topologicalPressure T φ).toReal : EReal) = topologicalPressure T φ :=
-  EReal.coe_toReal (fun h ↦ hfin.ne ((topologicalPressure_continuousMap_eq_top_iff T φ).1 h))
-    (topologicalPressure_ne_bot_of_nonempty T φ)
-
 /-- **Equilibrium states are tangent functionals to the pressure** when the topological entropy is
 finite. -/
 theorem IsEquilibriumState.integral_le_toReal_topologicalPressure_sub (hT : Continuous T)
     (hfin : coverEntropy T univ < ⊤) (h : IsEquilibriumState T φ ν) (ψ : C(X, ℝ)) :
     ∫ x, ψ x ∂(ν : Measure X) ≤
       (topologicalPressure T (φ + ψ)).toReal - (topologicalPressure T φ).toReal := by
-  have : Nonempty X := nonempty_of_isProbabilityMeasure (ν : Measure X)
-  have hle := measureEntropy_add_integral_le_topologicalPressure
-    (TauCeti.mem_invariantProbabilities.1 h.mem_invariantProbabilities) hT (φ + ψ).continuous
-  have hsum : ∫ x, (φ + ψ) x ∂(ν : Measure X) =
-      ∫ x, φ x ∂(ν : Measure X) + ∫ x, ψ x ∂(ν : Measure X) :=
-    integral_add (φ.integrable _) (ψ.integrable _)
-  rw [hsum, EReal.coe_add, ← add_assoc, ← h.pressure_eq, ← coe_toReal_topologicalPressure φ hfin,
-    ← coe_toReal_topologicalPressure (φ + ψ) hfin, ← EReal.coe_add, EReal.coe_le_coe_iff,
-    FunLike.coe_add] at hle
-  linarith
+  have hle := toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
+    (TauCeti.mem_invariantProbabilities.1 h.mem_invariantProbabilities) hT hfin (φ + ψ)
+  rw [FunLike.coe_add, integral_add' (φ.integrable _) (ψ.integrable _), ← add_assoc,
+    ((isEquilibriumState_iff_toReal φ hfin).1 h).2] at hle
+  exact le_sub_iff_add_le'.2 hle
 
 /-- **Tangent functionals are invariant.** A probability `ν` with
 `∫ ψ dν ≤ P(T, φ + ψ) - P(T, φ)` for every continuous `ψ` is `T`-invariant. -/
-theorem mem_invariantProbabilities_of_forall_integral_le (hT : Continuous T)
+theorem mem_invariantProbabilities_of_forall_integral_le {X : Type*} [UniformSpace X]
+    [CompactSpace X] [HasOuterApproxClosed X] [MeasurableSpace X] [BorelSpace X] {T : X → X}
+    {φ : C(X, ℝ)} {ν : ProbabilityMeasure X} (hT : Continuous T)
     (h : ∀ ψ : C(X, ℝ), ∫ x, ψ x ∂(ν : Measure X) ≤
       (topologicalPressure T (φ + ψ)).toReal - (topologicalPressure T φ).toReal) :
     ν ∈ invariantProbabilities T := by
   let S : C(X, X) := ⟨T, hT⟩
   have hle (ψ : C(X, ℝ)) : ∫ x, ψ (T x) ∂(ν : Measure X) ≤ ∫ x, ψ x ∂(ν : Measure X) := by
     have h' := h (ψ.comp S - ψ)
-    have hp := topologicalPressure_add_coboundary_continuousMap T φ ψ
     have hi : ∫ x, (ψ.comp S - ψ) x ∂(ν : Measure X) =
         ∫ x, ψ (T x) ∂(ν : Measure X) - ∫ x, ψ x ∂(ν : Measure X) :=
       integral_sub ((ψ.comp S).integrable _) (ψ.integrable _)
-    have hc : (⇑φ + ⇑(ψ.comp S - ψ) : X → ℝ) = φ + (ψ ∘ T - ψ) := rfl
-    rw [hi, hc, hp, sub_self] at h'
+    have hc : ⇑(ψ.comp S - ψ) = ψ ∘ T - ψ := by
+      ext x
+      simp [S]
+    rw [hi, hc, topologicalPressure_add_coboundary_continuousMap, sub_self] at h'
     exact sub_nonpos.1 h'
   refine mem_invariantProbabilities.2 ⟨hT.measurable, ?_⟩
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun g ↦ ?_
@@ -97,14 +87,6 @@ theorem mem_invariantProbabilities_of_forall_integral_le (hT : Continuous T)
   have hneg := hle (-g.toContinuousMap)
   simp only [FunLike.coe_neg, Pi.neg_apply, integral_neg] at hneg
   exact neg_le_neg_iff.1 hneg
-
-omit [BorelSpace X] in
-/-- The mean of a continuous function against a probability is at most its norm in absolute
-value. -/
-private theorem abs_integral_le_norm (ψ : C(X, ℝ)) (η : ProbabilityMeasure X) :
-    |∫ x, ψ x ∂(η : Measure X)| ≤ ‖ψ‖ := by
-  simpa using norm_integral_le_of_norm_le_const (μ := (η : Measure X))
-    (Filter.Eventually.of_forall ψ.norm_coe_le_norm)
 
 /-- Let the entropy be upper semicontinuous and finite, and let `ν` be a tangent functional to the
 pressure at `φ`. An equilibrium state `μ` of `φ + t ψ` has `∫ ψ dν ≤ ∫ ψ dμ`, and its free energy
@@ -135,11 +117,13 @@ private theorem exists_le_measureEntropy_add_integral (hT : Continuous T)
   have hν : ∫ x, (t • ψ) x ∂(ν : Measure X) = t * ∫ x, ψ x ∂(ν : Measure X) :=
     integral_const_mul _ _
   rw [hν, ← FunLike.coe_add, ← hreal, hsum] at htan
-  have hup := measureEntropy_add_integral_le_topologicalPressure
-    (mem_invariantProbabilities.1 hinv) hT φ.continuous
-  rw [hent, ← EReal.coe_add, ← coe_toReal_topologicalPressure φ hfin, EReal.coe_le_coe_iff] at hup
-  have hψν := mul_le_mul_of_nonneg_left (neg_le_of_abs_le (abs_integral_le_norm ψ ν)) ht.le
-  have hψμ := mul_le_mul_of_nonneg_left (le_of_abs_le (abs_integral_le_norm ψ μ)) ht.le
+  have hup := toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
+    (mem_invariantProbabilities.1 hinv) hT hfin φ
+  have hbd (η : ProbabilityMeasure X) : |∫ x, ψ x ∂(η : Measure X)| ≤ ‖ψ‖ := by
+    simpa using norm_integral_le_of_norm_le_const (μ := (η : Measure X))
+      (.of_forall ψ.norm_coe_le_norm)
+  have hψν := mul_le_mul_of_nonneg_left (neg_le_of_abs_le (hbd ν)) ht.le
+  have hψμ := mul_le_mul_of_nonneg_left (le_of_abs_le (hbd μ)) ht.le
   refine ⟨μ, hinv, ?_, le_of_mul_le_mul_left (by linarith) ht⟩
   rw [hent, ← EReal.coe_add, EReal.coe_le_coe_iff]
   linarith
@@ -181,7 +165,7 @@ private theorem exists_isEquilibriumState_integral_le (hT : Continuous T)
   refine ⟨μ, .of_mem_invariantProbabilities (hμ 0).1.1 (le_antisymm
     (measureEntropy_add_integral_le_topologicalPressure
       (mem_invariantProbabilities.1 (hμ 0).1.1) hT φ.continuous) ?_), (hμ 0).2⟩
-  rw [← coe_toReal_topologicalPressure φ hfin]
+  rw [← coe_toReal_topologicalPressure hfin φ]
   have hlim : Filter.Tendsto (fun n ↦ (c n : EReal)) Filter.atTop (nhds (P : EReal)) := by
     refine (continuous_coe_real_ereal.tendsto P).comp ?_
     simpa [c] using ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul

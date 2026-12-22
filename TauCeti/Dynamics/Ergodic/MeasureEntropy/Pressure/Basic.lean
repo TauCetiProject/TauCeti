@@ -224,6 +224,23 @@ theorem measureEntropy_add_integral_le_topologicalPressure
     simpa only [zero_add] using (tendsto_const_div_atTop_nhds_zero_nat (Real.log 2)).add_const p
   exact ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun k hk1 ↦ hk k (by omega)⟩)
 
+/-- The lower bound in the pressure variational principle, for real values: if the topological
+entropy is finite, the entropy of an invariant probability plus the mean of a continuous potential
+is at most the topological pressure. -/
+theorem toReal_measureEntropy_add_integral_le_toReal_topologicalPressure
+    (hT : MeasurePreserving T μ μ) (hTc : Continuous T) (hfin : coverEntropy T univ < ⊤)
+    (φ : C(X, ℝ)) :
+    (measureEntropy μ T).toReal + (∫ x, φ x ∂μ) ≤ (topologicalPressure T φ).toReal := by
+  have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
+  have h := measureEntropy_add_integral_le_topologicalPressure hT hTc φ.continuous
+  have hH : measureEntropy μ T ≠ ∞ := by
+    intro htop
+    rw [htop, EReal.coe_ennreal_top, EReal.top_add_coe, top_le_iff,
+      topologicalPressure_continuousMap_eq_top_iff] at h
+    exact hfin.ne h
+  rwa [← EReal.coe_ennreal_toReal hH, ← coe_toReal_topologicalPressure hfin φ, ← EReal.coe_add,
+    EReal.coe_le_coe_iff] at h
+
 end Compact
 
 end TauCeti

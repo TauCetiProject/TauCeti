@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Semicontinuity.Basic
-public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium
+public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Basic
+import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Compact
 import TauCeti.Dynamics.Entropy.Pressure.Flow.Variational
-import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Existence and compactness of equilibrium states of a flow
@@ -30,17 +30,6 @@ namespace Flow
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
   {ϕ : Flow ℝ X}
-
-private theorem upperSemicontinuousOn_measureEntropy_add_integral (F : C(X, ℝ))
-    (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
-      (measureEntropy (η : Measure X) (ϕ 1) : EReal)) (flowInvariantProbabilities ϕ)) :
-    UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
-      (measureEntropy (η : Measure X) (ϕ 1) : EReal) + (∫ x, F x ∂(η : Measure X)))
-      (flowInvariantProbabilities ϕ) :=
-  husc.add' ((continuous_coe_real_ereal.comp
-    (ProbabilityMeasure.continuous_integral_of_compactSpace F)).upperSemicontinuous
-      |>.upperSemicontinuousOn _) fun _ _ ↦
-    EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
 
 /-- If the time-one entropy is upper semicontinuous on the flow-invariant probabilities, the
 equilibrium states of a flow form a compact set. -/

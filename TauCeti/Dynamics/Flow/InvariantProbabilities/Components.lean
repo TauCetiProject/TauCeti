@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 import TauCeti.Dynamics.Ergodic.Action.Decomposition
 import TauCeti.MeasureTheory.Group.TypeTags
+import TauCeti.Probability.Kernel.ConditionalExpectation
 
 /-!
 # Ergodic components of continuous real flows
@@ -40,7 +42,9 @@ noncomputable def componentKernel (ν : Measure X) [IsFiniteMeasure ν] : Kernel
 
 variable (ν : Measure X) [IsFiniteMeasure ν]
 
-private theorem componentKernel_apply (x : X) :
+/-- The ergodic component of a flow at `x` is the component at `x` of the corresponding action of
+`Multiplicative ℝ`. -/
+theorem componentKernel_apply (x : X) :
     componentKernel ϕ ν x =
       let : AddAction ℝ X := ϕ.toAddAction
       actionComponentKernel (Multiplicative ℝ) ν x := by
@@ -54,10 +58,7 @@ instance isMarkovKernel_componentKernel : IsMarkovKernel (componentKernel ϕ ν)
 /-- The average of the ergodic components of `ν` is `ν`. -/
 theorem componentKernel_comp : componentKernel ϕ ν ∘ₘ ν = ν := by
   let : AddAction ℝ X := ϕ.toAddAction
-  ext s hs
-  rw [Measure.bind_apply hs (Kernel.aemeasurable _),
-    measure_eq_lintegral_actionComponentKernel (M := Multiplicative ℝ) hs]
-  exact lintegral_congr fun x ↦ by rw [componentKernel_apply]
+  exact Probability.comap_condExpKernel_comp aeSMulInvariants_le
 
 variable [BorelSpace X] [HasOuterApproxClosed X] {ϕ} {ν : ProbabilityMeasure X}
 

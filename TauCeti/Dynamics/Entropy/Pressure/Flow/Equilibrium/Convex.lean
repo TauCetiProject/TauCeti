@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Extreme
-public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium
+public import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Basic
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Components
+public import TauCeti.Probability.Kernel.ProbabilityMeasure
 import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Convex
+import TauCeti.Dynamics.Ergodic.Factor.KernelProduct
 import TauCeti.Dynamics.Flow.InvariantProbabilities.Extreme
+import TauCeti.Probability.Kernel.UniqueComponent
 
 /-!
 # The convex structure of the set of equilibrium states of a flow
@@ -27,8 +30,8 @@ If the time-one map has finite topological entropy:
   `Flow.mem_extremePoints_setOf_isFlowEquilibriumState_iff`: the equilibrium states are a face of
   the flow-invariant probabilities, and the extreme ones are those ergodic for the flow. The
   time-one map need not be ergodic for them.
-* `Flow.isFlowEquilibriumState_iff_ae_componentKernel`: a flow-invariant probability is an
-  equilibrium state exactly when almost every one of its ergodic components is.
+* `Flow.isFlowEquilibriumState_iff_ae_componentKernel`: a probability is an equilibrium
+  state exactly when almost every one of its ergodic components is.
 * `Flow.existsUnique_isFlowEquilibriumState_iff`: there is a unique equilibrium state exactly when
   there is a unique ergodic one.
 -/
@@ -89,22 +92,33 @@ theorem mem_extremePoints_setOf_isFlowEquilibriumState_iff (F : C(X, ℝ))
     ProbabilityMeasure.toMeasure_injective.mem_set_image, mem_ofPred_eq]
 
 /-- **Ergodic components of equilibrium states of a flow.** If the time-one map has finite
-topological entropy, a flow-invariant probability is an equilibrium state exactly when almost every
-one of its ergodic components is. -/
+topological entropy, a probability is an equilibrium state exactly when almost every one of its
+ergodic components is. -/
 theorem isFlowEquilibriumState_iff_ae_componentKernel (F : C(X, ℝ))
-    (hfin : coverEntropy (ϕ 1) univ < ⊤) {ν : ProbabilityMeasure X}
-    (hν : ν ∈ flowInvariantProbabilities ϕ) :
+    (hfin : coverEntropy (ϕ 1) univ < ⊤) {ν : ProbabilityMeasure X} :
     IsFlowEquilibriumState ϕ F ν ↔ ∀ᵐ x ∂(ν : Measure X), IsFlowEquilibriumState ϕ F
-      (⟨componentKernel ϕ (ν : Measure X) x, inferInstance⟩ : ProbabilityMeasure X) := by
-  have hinv := ae_measurePreserving_componentKernel hν
-  rw [isFlowEquilibriumState_iff_timeOne, and_iff_right hν]
-  refine (isEquilibriumState_iff_ae_of_comp_eq (ϕ.continuous_toFun 1)
-    ⟨_, continuous_flowTimeOnePotential ϕ F⟩ hfin (hinv.mono fun x hx ↦ hx 1)
-    (componentKernel_comp ϕ (ν : Measure X))).trans (Filter.eventually_congr ?_)
-  filter_upwards [hinv] with x hx
-  let ξ : ProbabilityMeasure X := ⟨componentKernel ϕ (ν : Measure X) x, inferInstance⟩
-  have hξ : ξ ∈ flowInvariantProbabilities ϕ := mem_flowInvariantProbabilities.2 hx
-  exact (and_iff_right hξ).symm.trans isFlowEquilibriumState_iff_timeOne.symm
+      ((componentKernel ϕ (ν : Measure X)).probabilityMeasure x) := by
+  have hcomp := componentKernel_comp ϕ (ν : Measure X)
+  have hiff (hinv : ∀ᵐ x ∂(ν : Measure X), ∀ t : ℝ, MeasurePreserving (ϕ t)
+      (componentKernel ϕ (ν : Measure X) x) (componentKernel ϕ (ν : Measure X) x)) :
+      IsFlowEquilibriumState ϕ F ν ↔ ∀ᵐ x ∂(ν : Measure X), IsFlowEquilibriumState ϕ F
+        ((componentKernel ϕ (ν : Measure X)).probabilityMeasure x) := by
+    have hν : ν ∈ flowInvariantProbabilities ϕ := mem_flowInvariantProbabilities.2 fun t ↦ by
+      have h := measurePreserving_kernel_comp_of_ae (ϕ.continuous_toFun t).measurable
+        (hinv.mono fun x hx ↦ hx t)
+      rwa [hcomp] at h
+    rw [isFlowEquilibriumState_iff_timeOne, and_iff_right hν]
+    refine (isEquilibriumState_iff_ae_of_comp_eq (ϕ.continuous_toFun 1)
+      ⟨_, continuous_flowTimeOnePotential ϕ F⟩ hfin (hinv.mono fun x hx ↦ hx 1)
+      hcomp).trans (Filter.eventually_congr ?_)
+    filter_upwards [hinv] with x hx
+    rw [isFlowEquilibriumState_iff_timeOne, mem_flowInvariantProbabilities,
+      Kernel.probabilityMeasure_toMeasure, and_iff_right hx, ContinuousMap.coe_mk]
+  refine ⟨fun h ↦ (hiff <|
+    ae_measurePreserving_componentKernel h.mem_flowInvariantProbabilities).1 h,
+    fun h ↦ (hiff (h.mono fun x hx ↦ ?_)).2 h⟩
+  simpa only [mem_flowInvariantProbabilities, Kernel.probabilityMeasure_toMeasure] using
+    hx.mem_flowInvariantProbabilities
 
 /-- If the time-one map has finite topological entropy, almost every ergodic component of an
 equilibrium state of a flow is an ergodic equilibrium state. -/
@@ -112,9 +126,9 @@ theorem IsFlowEquilibriumState.ae_componentKernel {F : C(X, ℝ)}
     (hfin : coverEntropy (ϕ 1) univ < ⊤) {ν : ProbabilityMeasure X}
     (h : IsFlowEquilibriumState ϕ F ν) :
     ∀ᵐ x ∂(ν : Measure X), IsFlowEquilibriumState ϕ F
-        (⟨componentKernel ϕ (ν : Measure X) x, inferInstance⟩ : ProbabilityMeasure X) ∧
+        ((componentKernel ϕ (ν : Measure X)).probabilityMeasure x) ∧
       @ErgodicVAdd ℝ X ϕ.toAddAction.toVAdd _ (componentKernel ϕ (ν : Measure X) x) :=
-  ((isFlowEquilibriumState_iff_ae_componentKernel F hfin h.mem_flowInvariantProbabilities).1 h).and
+  ((isFlowEquilibriumState_iff_ae_componentKernel F hfin).1 h).and
     (ae_ergodicVAdd_componentKernel h.mem_flowInvariantProbabilities)
 
 /-- **Uniqueness of equilibrium states of a flow.** If the time-one map has finite topological
@@ -125,18 +139,8 @@ theorem existsUnique_isFlowEquilibriumState_iff (F : C(X, ℝ))
     (∃! ν, IsFlowEquilibriumState ϕ F ν) ↔
       ∃! ν : ProbabilityMeasure X, IsFlowEquilibriumState ϕ F ν ∧
         @ErgodicVAdd ℝ X ϕ.toAddAction.toVAdd _ (ν : Measure X) := by
-  constructor
-  · rintro ⟨ν, hν, huniq⟩
-    obtain ⟨x, hx⟩ := (hν.ae_componentKernel hfin).exists
-    exact ⟨_, hx, fun η h ↦ (huniq η h.1).trans (huniq _ hx.1).symm⟩
-  · rintro ⟨ν, hν, huniq⟩
-    refine ⟨ν, hν.1, fun η hη ↦ ProbabilityMeasure.toMeasure_injective ?_⟩
-    ext s hs
-    have h : ∀ᵐ x ∂(η : Measure X), componentKernel ϕ (η : Measure X) x s =
-        (ν : Measure X) s := by
-      filter_upwards [hη.ae_componentKernel hfin] with x hx
-      exact congrArg (fun ξ : ProbabilityMeasure X ↦ (ξ : Measure X) s) (huniq _ hx)
-    rw [← componentKernel_comp ϕ (η : Measure X), Measure.bind_apply hs (Kernel.aemeasurable _),
-      lintegral_congr_ae h, lintegral_const, measure_univ, mul_one]
+  refine Probability.existsUnique_iff_existsUnique_and fun ν hν ↦
+    ⟨componentKernel ϕ (ν : Measure X), inferInstance, componentKernel_comp ϕ (ν : Measure X), ?_⟩
+  simpa only [Kernel.probabilityMeasure_toMeasure] using hν.ae_componentKernel hfin
 
 end Flow

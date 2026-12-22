@@ -25,8 +25,8 @@ import TauCeti.Probability.Process.PathLaw.Basic
   Bernoulli measure whose letter `a` has mass proportional to `exp (f a)` is an equilibrium state of
   the potential `x ↦ f (x 0)`. In particular the uniform Bernoulli measure has maximal entropy
   (`TauCeti.isMeasureOfMaximalEntropy_infinitePi`).
-* `TauCeti.isMeasureOfMaximalEntropy_add_left_iff`: for a translation of a compact metrizable
-  abelian group every invariant probability has maximal entropy. A translation with several
+* `TauCeti.isMeasureOfMaximalEntropy_add_left_iff`: for a left translation of a compact
+  metrizable group every invariant probability has maximal entropy. A translation with several
   invariant probabilities, such as the identity of a nontrivial group, therefore has several
   measures of maximal entropy.
 -/
@@ -69,8 +69,7 @@ theorem isEquilibriumState_infinitePi (f : α → ℝ) (p : Measure α) [IsProba
           (integral_map (measurable_pi_apply 0).aemeasurable
             (Measurable.of_discrete (f := f)).aestronglyMeasurable).symm
       _ = ∑ a, p.real {a} * f a := by
-          rw [hm, integral_fintype .of_finite]
-          rfl
+          simp only [hm, integral_fintype .of_finite, smul_eq_mul]
   have hterm (a : α) : Real.negMulLog (p.real {a}) + p.real {a} * f a =
       p.real {a} * Real.log (∑ b, Real.exp (f b)) := by
     rw [Real.negMulLog, hp, Real.log_div (Real.exp_pos _).ne' hZ.ne', Real.log_exp]
@@ -78,9 +77,8 @@ theorem isEquilibriumState_infinitePi (f : α → ℝ) (p : Measure α) [IsProba
   refine .of_mem_invariantProbabilities (mem_invariantProbabilities.2 ?_) ?_
   · rw [Probability.fullShift_shift_one_eq_shift]
     exact (Measure.ergodic_shift_infinitePi_const p).toMeasurePreserving
-  · change (measureEntropy (Measure.infinitePi fun _ : ℕ ↦ p) _ : EReal) +
-      (∫ x : ℕ → α, f (x 0) ∂Measure.infinitePi (fun _ : ℕ ↦ p) : ℝ) = _
-    rw [topologicalPressure_shift_nat_comp_eval_zero, Probability.fullShift_shift_one_eq_shift,
+  · rw [ProbabilityMeasure.coe_mk, topologicalPressure_shift_nat_comp_eval_zero,
+      Probability.fullShift_shift_one_eq_shift,
       measureEntropy_bernoulliShift, hent, hint, EReal.coe_ennreal_ofReal, max_eq_left
         (Finset.sum_nonneg fun a _ ↦ Real.negMulLog_nonneg measureReal_nonneg measureReal_le_one),
       ← EReal.coe_add, ← Finset.sum_add_distrib, Finset.sum_congr rfl fun a _ ↦ hterm a,
@@ -96,18 +94,9 @@ theorem isMeasureOfMaximalEntropy_infinitePi (p : Measure α) [IsProbabilityMeas
 
 end FullShift
 
-variable {G : Type*} [AddCommGroup G] [UniformSpace G] [IsUniformAddGroup G]
+variable {G : Type*} [AddGroup G] [UniformSpace G] [IsLeftUniformAddGroup G]
 
-/-- The iterates of a translation of an abelian group are uniformly equicontinuous. -/
-theorem uniformEquicontinuous_iterate_add_left (g : G) :
-    UniformEquicontinuous fun n : ℕ ↦ (g + ·)^[n] := by
-  intro U hU
-  rw [uniformity_eq_comap_nhds_zero G] at hU ⊢
-  obtain ⟨V, hV, hVU⟩ := hU
-  refine ⟨V, hV, fun x hx n ↦ hVU ?_⟩
-  simpa only [mem_preimage, add_left_iterate, add_sub_add_left_eq_sub] using hx
-
-/-- For a translation of a compact metrizable abelian group, every invariant probability is a
+/-- For a left translation of a compact metrizable group, every invariant probability is a
 measure of maximal entropy. -/
 theorem isMeasureOfMaximalEntropy_add_left_iff [CompactSpace G]
     [TopologicalSpace.PseudoMetrizableSpace G] [MeasurableSpace G] [BorelSpace G] (g : G)

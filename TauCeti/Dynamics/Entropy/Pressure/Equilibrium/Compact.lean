@@ -54,14 +54,14 @@ section
 
 variable [OpensMeasurableSpace X]
 
-/-- Adding the mean of a continuous potential preserves upper semicontinuity of entropy on the
-invariant-probability space, including at measures of infinite entropy. -/
+/-- Adding the mean of a continuous potential preserves upper semicontinuity of entropy on any set
+of probabilities, including at measures of infinite entropy. -/
 theorem upperSemicontinuousOn_measureEntropy_add_integral (φ : C(X, ℝ))
+    {s : Set (ProbabilityMeasure X)}
     (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
-      (measureEntropy (η : Measure X) T : EReal)) (invariantProbabilities T)) :
+      (measureEntropy (η : Measure X) T : EReal)) s) :
     UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
-      (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X)))
-      (invariantProbabilities T) := by
+      (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X))) s := by
   have hcont := continuous_coe_real_ereal.comp
     (ProbabilityMeasure.continuous_integral_of_compactSpace φ)
   exact husc.add' (hcont.upperSemicontinuous.upperSemicontinuousOn _) fun _ _ ↦
