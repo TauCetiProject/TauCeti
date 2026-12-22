@@ -117,7 +117,7 @@ theorem val_graft_apply (hx : T.IsVertex x) (S : LocallyFiniteTree) (u : List �
   Subtype.ext (funext fun u ↦ by simp [graft, hx])
 
 /-- Grafting at `x` does not change the degrees at the addresses that do not extend `x`. -/
-theorem val_graft_of_not_prefix (T S : LocallyFiniteTree) (hu : ¬x <+: u) :
+@[simp] theorem val_graft_of_not_prefix (T S : LocallyFiniteTree) (hu : ¬x <+: u) :
     (T.graft x S).val u = T.val u := by
   simp [graft, hu]
 
@@ -125,6 +125,11 @@ theorem val_graft_of_not_prefix (T S : LocallyFiniteTree) (hu : ¬x <+: u) :
 @[simp] theorem val_graft_append (hx : T.IsVertex x) (S : LocallyFiniteTree) (v : List ℕ) :
     (T.graft x S).val (x ++ v) = S.val v := by
   simp [val_graft_apply hx]
+
+/-- After grafting `S` at a vertex `x`, the degree at `x` is the root degree of `S`. -/
+@[simp] theorem val_graft_self (hx : T.IsVertex x) (S : LocallyFiniteTree) :
+    (T.graft x S).val x = S.val [] := by
+  simpa using val_graft_append hx S []
 
 /-- After grafting `S` at a vertex `x`, the subtree at `x` is `S`. -/
 @[simp] theorem fringe_graft_self (hx : T.IsVertex x) (S : LocallyFiniteTree) :
@@ -381,7 +386,7 @@ theorem exists_mem_graftSet_of_not_isFinite (hT : ¬T.IsFinite) (hray : {r | T.I
     exact (isVertex_iff_of_mem_graftSet hmem).2 (hr.isVertex h)
   refine ⟨t, r h, PlaneTree.isVertex_toLocallyFinite.1 hx, ?_, hr.length_apply h, ?_⟩
   · rw [← PlaneTree.val_toLocallyFinite, ht]
-    simpa [leaf] using val_graft_append (hr.isVertex h) leaf []
+    simpa [leaf] using val_graft_self (hr.isVertex h) leaf
   · refine mem_graftSet_iff.2 fun u hu ↦ ?_
     rw [ht, val_graft_of_not_prefix _ _ hu]
 

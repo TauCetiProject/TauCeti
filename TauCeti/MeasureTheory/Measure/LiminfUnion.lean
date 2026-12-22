@@ -14,15 +14,22 @@ import Mathlib.Order.Filter.ENNReal
 
 The portmanteau theorem reduces convergence in distribution to the inequalities
 `μ G ≤ liminf μᵢ G` for open sets `G`. This file passes such inequalities from the members of a
-family of sets to their union. For a disjoint family this is Fatou's lemma for sums. Here the
-sets may overlap, provided that the measures of the overlaps do not exceed their limiting values:
-`limsup μᵢ (A ∩ B) ≤ μ (A ∩ B)`. This holds in particular when `μᵢ (A ∩ B)` converges to
-`μ (A ∩ B)`.
+family of sets to their union. For a countable disjoint family this is Fatou's lemma for sums. Here
+the sets may overlap, under a condition on the overlaps that depends on the number of sets.
+
+* For two sets `A` and `B`, it is enough that the measure of the overlap does not exceed its
+  limiting value: `limsup μᵢ (A ∩ B) ≤ μ (A ∩ B)`. This holds in particular when `μᵢ (A ∩ B)`
+  converges to `μ (A ∩ B)`.
+* For a countable family, two distinct members are assumed to have finitely many common points, with
+  `limsup μᵢ {ω} ≤ μ {ω}` at each of these points `ω`. Bounds on the measures of the pairwise
+  intersections alone would not be enough, already for three sets.
 
 ## Main statements
 
 * `MeasureTheory.Measure.le_liminf_measure_union_of_limsup_inter_le`: the inequality passes from `A`
   and `B` to `A ∪ B` when `B` is measurable and `limsup μᵢ (A ∩ B) ≤ μ (A ∩ B)`.
+* `MeasureTheory.Measure.limsup_measure_finset_le`: upper bounds `limsup μᵢ {ω} ≤ μ {ω}` at the
+  points of a finite set `s` give `limsup μᵢ s ≤ μ s`.
 * `MeasureTheory.Measure.le_liminf_measure_sUnion_of_limsup_singleton_le`: the inequality passes
   from the members of a countable family of measurable sets to its union when two distinct members
   have finitely many common points and `limsup μᵢ {ω} ≤ μ {ω}` at each of these points `ω`.
@@ -70,16 +77,13 @@ theorem le_liminf_measure_union_of_limsup_inter_le {A B : Set Ω} (hB : Measurab
 
 /-- If `limsup μᵢ {ω} ≤ μ {ω}` at every point `ω` of a finite set `s`, then
 `limsup μᵢ s ≤ μ s`. -/
-private theorem limsup_measure_finset_le [MeasurableSingletonClass Ω] (s : Finset Ω)
+theorem limsup_measure_finset_le [MeasurableSingletonClass Ω] (s : Finset Ω)
     (h : ∀ ω ∈ s, l.limsup (fun i ↦ μs i {ω}) ≤ μ {ω}) :
     l.limsup (fun i ↦ μs i s) ≤ μ s := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert ω s hω ih =>
-    rw [Finset.forall_mem_insert] at h
-    simp only [← sum_measure_singleton, Finset.sum_insert hω] at ih ⊢
-    exact (ENNReal.limsup_add_le _ _).trans (add_le_add h.1 (ih h.2))
+  simp only [← sum_measure_singleton]
+  rw [← Finset.sum_fn]
+  exact (Finset.le_sum_of_subadditive l.limsup limsup_const_zero.le ENNReal.limsup_add_le s _).trans
+    (Finset.sum_le_sum h)
 
 /-- Let `𝒜` be a countable family of measurable sets with `μ A ≤ liminf μᵢ A` for every `A ∈ 𝒜`. If
 two distinct members of `𝒜` have only finitely many common points, and `limsup μᵢ {ω} ≤ μ {ω}` at

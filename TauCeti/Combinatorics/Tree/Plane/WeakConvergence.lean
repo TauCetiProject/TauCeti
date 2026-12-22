@@ -187,17 +187,13 @@ private theorem measure_truncate_mem_le_liminf
     · exact (isClopen_graftSet
         (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x)).isOpen.measurableSet
   · rintro _ ⟨⟨t, rfl⟩ | ⟨⟨⟨t, x⟩, hx, hx0, -⟩, rfl⟩, -⟩
-    · rcases l.eq_or_neBot with rfl | hl
-      · simp
-      · exact (hfin t).liminf_eq.ge
+    · exact (le_liminf_iff).2 (tendsto_order.1 (hfin t)).1
     · exact hgraft t x hx hx0
   · intro A hA B hB hne
     obtain ⟨hsing, hfinite⟩ := pairwise_graftSetsAt h hA.1 hB.1 hne
     refine ⟨hsing.finite, fun T hT ↦ ?_⟩
     obtain ⟨t, rfl⟩ := PlaneTree.range_toLocallyFinite.ge (hfinite hT)
-    rcases l.eq_or_neBot with rfl | hl
-    · simp
-    · exact (hfin t).limsup_eq.le
+    exact (limsup_le_iff).2 (tendsto_order.1 (hfin t)).2
 
 end LocallyFiniteTree
 
@@ -253,9 +249,7 @@ theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι} [l.IsCountabl
       fun t x _ _ ↦ hclopen (LocallyFiniteTree.isClopen_graftSet
         (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x))⟩
   · rintro ⟨hfin, hgraft⟩
-    refine tendsto_integral_of_le_liminf_graftSet μ μ₀ hray hfin fun t x hx hx0 ↦ ?_
-    rcases l.eq_or_neBot with rfl | hl
-    · simp
-    · exact (hgraft t x hx hx0).liminf_eq.ge
+    exact tendsto_integral_of_le_liminf_graftSet μ μ₀ hray hfin fun t x hx hx0 ↦
+      (le_liminf_iff).2 (tendsto_order.1 (hgraft t x hx hx0)).1
 
 end TauCeti

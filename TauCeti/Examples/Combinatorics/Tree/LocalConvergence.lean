@@ -62,11 +62,6 @@ def regular (b : ℕ) : LocallyFiniteTree := prune fun _ ↦ b
 theorem regular_eq (b : ℕ) : regular b = prune fun _ ↦ b := by
   rw [regular]
 
-theorem size_path (n : ℕ) : (path n).size = n + 1 := by
-  induction n with
-  | zero => simp [path_zero]
-  | succ n ih => simp [path_succ, ih, Nat.add_comm]
-
 /-- The path with `n + 1` vertices and the ray have the same truncation at every height `h ≤ n`. -/
 theorem truncate_path {h n : ℕ} (hn : h ≤ n) :
     (path n).toLocallyFinite.truncate h = (regular 1).truncate h := by
@@ -87,8 +82,8 @@ theorem truncate_path {h n : ℕ} (hn : h ≤ n) :
 
 /-! ### Paths converge to the ray -/
 
--- The paths converge to the ray in the local topology.
-example : Tendsto (fun n ↦ (path n).toLocallyFinite) atTop (𝓝 (regular 1)) :=
+/-- The paths converge to the ray in the local topology. -/
+theorem tendsto_path : Tendsto (fun n ↦ (path n).toLocallyFinite) atTop (𝓝 (regular 1)) :=
   tendsto_nhds_iff_truncate.2 fun h ↦ (eventually_ge_atTop h).mono fun _ hn ↦ truncate_path hn
 
 -- The truncation criterion: the masses of the truncation cylinders are eventually constant.
@@ -109,8 +104,8 @@ theorem subsingleton_isRay_regular_one : {r | (regular 1).IsRay r}.Subsingleton 
   exact Set.encard_le_one_iff_subsingleton.1 hgen ⟨hr.isVertex n, hr.length_apply n⟩
     ⟨hr'.isVertex n, hr'.length_apply n⟩
 
--- The grafting criterion: the mass of a finite tree is eventually `0`, and if the ray lies in the
--- set `𝕋(t, x)`, then so do all long enough paths.
+-- The grafting criterion: by local convergence, the mass of a finite tree is eventually `0`, and if
+-- the ray lies in the open set `𝕋(t, x)`, then so do all long enough paths.
 example (g : LocallyFiniteTree →ᵇ ℝ) :
     Tendsto (fun n ↦ ∫ T, g T ∂(Measure.dirac (path n).toLocallyFinite)) atTop
       (𝓝 (∫ T, g T ∂(Measure.dirac (regular 1)))) := by
@@ -119,21 +114,14 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
   · have hray : regular 1 ≠ t.toLocallyFinite := fun h ↦ by
       have := h ▸ t.isFinite_toLocallyFinite
       simp [regular_eq] at this
-    refine tendsto_const_nhds.congr' ((eventually_ge_atTop t.size).mono fun n hn ↦ ?_)
-    have hne : path n ≠ t := fun h ↦ by
-      have := size_path n
-      rw [h] at this
-      omega
+    refine tendsto_const_nhds.congr' ((tendsto_path.eventually_ne hray).mono fun n hne ↦ ?_)
     simp [hray, hne]
   · rw [Measure.dirac_apply]
     by_cases hr : regular 1 ∈ t.toLocallyFinite.graftSet x
-    · refine le_liminf_of_le (h := (eventually_gt_atTop t.height).mono fun n hn ↦ ?_)
-      have hmem : (path n).toLocallyFinite ∈ t.toLocallyFinite.graftSet x := by
-        rw [mem_graftSet_iff_forall_isVertex] at hr ⊢
-        intro u hu hxu
-        have hun := PlaneTree.length_le_height (PlaneTree.isVertex_toLocallyFinite.1 hu)
-        rw [← hr u hu hxu,
-          truncate_eq_truncate_iff.1 (truncate_path le_rfl) u (hun.trans_lt hn)]
+    · have hopen := (isClopen_graftSet
+        (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x)).isOpen
+      refine le_liminf_of_le
+        (h := (tendsto_path.eventually_mem (hopen.mem_nhds hr)).mono fun n hmem ↦ ?_)
       simp [hr, hmem]
     · simp [hr]
 
