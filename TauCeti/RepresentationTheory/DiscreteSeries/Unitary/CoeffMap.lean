@@ -17,10 +17,10 @@ Let `J` be a hermitian involution and `U(J) = Matrix.unitaryGroupOf J`. A family
 `c g : M → X`, for `g ∈ U(J)`, is a coefficient map for a `𝔤𝔩_n`-module `ρ` on `M`
 (`TauCeti.DiscreteSeries.IsCoeffMap`) if the derivative of `t ↦ c (g exp tY) v` is
 `c (g exp tY) (ρ Y v)` for every `Y` in the real Lie algebra `𝔲(J)`. Coefficient maps are the
-input of the holomorphic extension `TauCeti.DiscreteSeries.isHolOfWeight_coeffMap` and of the
-vanishing criterion for coefficient maps on the filtration of a `K`-highest vector. This file
-builds the coefficient maps needed to apply that criterion to a module beside a model module of
-functions on `U(J)`:
+input of the holomorphic extension `TauCeti.DiscreteSeries.isHolOfWeight_coeffMap`, and of the
+statement, not yet in the library, that a bounded coefficient map vanishing at `1` on the
+filtration of a `K`-highest vector vanishes on that vector everywhere. This file builds the
+coefficient maps of a module placed beside a module of functions on `U(J)`:
 
 * a coefficient map that factors through a linear map `f : M → W` descends to the module
   `LieHom.onRange` on the range of `f`;
