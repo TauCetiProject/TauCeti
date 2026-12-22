@@ -15,8 +15,10 @@ public import TauCeti.Geometry.Manifold.VectorField.ComplexDerivation
 The complexification of the tangent Lie algebra acts on complex-valued smooth
 functions by derivations. For a real tangent vector at the identity, this
 action differentiates the function along the corresponding left-invariant
-vector field. The construction uses the canonical complexification of real
-derivations and does not require the Lie group to be finite dimensional.
+vector field. We extend scalars in `TauCeti.Lie.tangentToDerivationLieHom` and apply
+`Derivation.complexifyEquiv` to complexify the real derivations. The theorem
+`Derivation.complexifyEquiv_lie` gives compatibility with brackets. This works
+also for infinite-dimensional Lie groups.
 -/
 
 public section
@@ -61,8 +63,15 @@ theorem complexLeftInvariantDerivation_one_tmul_apply (X : GroupLieAlgebra I G)
       mvfderiv I a x (mulInvariantVectorField X x) := by
   rw [complexLeftInvariantDerivation_apply, LieHom.baseChange_tmul,
     Derivation.complexifyEquiv_tmul, one_smul, tangentToDerivationLieHom_apply]
-  apply Complex.ext <;>
-    simp [LeftInvariantDerivation.coe_derivation, ContMDiffMap.mvfderiv_re a (by simp) x,
-      ContMDiffMap.mvfderiv_im a (by simp) x]
+  let Y : Cₛ^∞⟮I; E, (TangentSpace I : G → Type _)⟯ :=
+    ⟨mulInvariantVectorField X, contMDiff_mulInvariantVectorField_infty X⟩
+  have h : (tangentToLeftInvariantDerivation X).toDerivation =
+      vectorFieldDerivation Y := by
+    ext b y
+    rw [LeftInvariantDerivation.coe_derivation, tangentToLeftInvariantDerivation_apply,
+      ContMDiffSection.vectorFieldDerivation_apply_apply]
+    rfl
+  rw [h]
+  exact ContMDiffSection.complexify_vectorFieldDerivation_apply_apply Y a x
 
 end TauCeti.Lie

@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Pi
-public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import TauCeti.Topology.Algebra.Group.LocallyConstant
-import TauCeti.Topology.Algebra.Group.Subgroup
+public import TauCeti.Topology.Algebra.Group.LocallyConstant
+import Mathlib.Algebra.Algebra.Subalgebra.Directed
+import Mathlib.RepresentationTheory.Coinduced
 
 /-!
 # Smooth functions of finite level on a product
@@ -21,11 +20,16 @@ archimedean slice and is fixed on the right by a *single* open subgroup of `D`.
 For locally profinite `D`, this subgroup can be taken compact open by
 `adelicSmoothFunctions.mem_iff_exists_isCompact_openSubgroup`.
 
-The functions form a complex algebra. Right translation by `y` sends level `J` to
-`y.2 J y.2⁻¹` and preserves left invariance under a subgroup of `G × D`, in particular
-under the rational diagonal. The group of finite adelic points acts smoothly in
-the sense of open stabilizers. No growth or finiteness under the centre is imposed
-on this ambient space.
+The functions form a complex algebra. Continuous left multiplication on `D` suffices
+for local constancy of the slices in the finite variable and joint continuity.
+The right action only uses continuity of conjugation by each element of `D`,
+so conjugates of open levels are open. Separate continuity of multiplication on
+`D` supplies both assumptions and gives open stabilizers for the finite action.
+The finite action requires no multiplication on the archimedean manifold.
+For smooth multiplication on `G`, right translation by `y` sends level `J` to
+`y.2 J y.2⁻¹` and preserves left invariance under a subgroup of `G × D`,
+in particular under the rational diagonal.
+No growth or finiteness under the centre is imposed on this ambient space.
 
 The inclusion into the space of all functions is the subalgebra map `Subalgebra.val`.
 Use `Subalgebra.inclusion` with `level_antitone` to change a level, or with `level_le`
@@ -35,7 +39,8 @@ and `map_mul` for this representation.
 ## References
 
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations*,
-  Proc. Sympos. Pure Math. 33, Part 1 (1979), §4.1, p. 194.
+  Proc. Sympos. Pure Math. 33, Part 1 (1979), §4.1, p. 194, and §4.2(b), p. 195,
+  for the common level.
 * J. Getz, *An introduction to automorphic representations*,
   [course notes](https://sites.math.duke.edu/~jgetz/aut_reps.pdf), Definitions 3.3 and 6.12.
 -/
@@ -48,6 +53,87 @@ open scoped ContDiff Manifold Pointwise
 
 namespace TauCeti
 
+/-! ### Translation and subgroup invariance on arbitrary functions -/
+
+section Regular
+
+variable (R M A : Type*) [Semiring R] [Monoid M] [AddCommMonoid A] [Module R A]
+
+/-- The right regular action on all functions, with arbitrary module coefficients.
+The identity and composition laws are `map_one` and `map_mul`. -/
+def rightRegular : Representation R M (M → A) where
+  toFun y := LinearMap.funLeft R A (· * y)
+  map_one' := by ext; simp
+  map_mul' _ _ := by ext; simp [mul_assoc]
+
+@[simp]
+theorem rightRegular_apply (y : M) (f : M → A) (x : M) :
+    rightRegular R M A y f x = f (x * y) := by rfl
+
+end Regular
+
+section Invariance
+
+variable {M A : Type*} [Group M] {J K : Subgroup M} {f g : M → A}
+
+/-- The left subgroup fixes every value of the function. -/
+def IsLeftInvariant (J : Subgroup M) (f : M → A) : Prop :=
+  ∀ u ∈ J, ∀ x, f (u * x) = f x
+
+/-- The right subgroup consists of periods of the function. -/
+def IsLevelInvariant (J : Subgroup M) (f : M → A) : Prop :=
+  J ≤ rightTranslationStabilizer f
+
+theorem isLeftInvariant_iff : IsLeftInvariant J f ↔ ∀ u ∈ J, ∀ x, f (u * x) = f x :=
+  Iff.rfl
+
+theorem isLevelInvariant_iff :
+    IsLevelInvariant J f ↔ ∀ x u, u ∈ J → f (x * u) = f x :=
+  ⟨fun h x _ hu ↦ mem_rightTranslationStabilizer.mp (h hu) x,
+    fun h _ hu ↦ mem_rightTranslationStabilizer.mpr fun x ↦ h x _ hu⟩
+
+theorem IsLeftInvariant.mono (hf : IsLeftInvariant J f) (h : K ≤ J) : IsLeftInvariant K f :=
+  fun u hu ↦ hf u (h hu)
+
+theorem IsLevelInvariant.mono (hf : IsLevelInvariant J f) (h : K ≤ J) : IsLevelInvariant K f :=
+  h.trans hf
+
+theorem IsLeftInvariant.add [Add A] (hf : IsLeftInvariant J f) (hg : IsLeftInvariant J g) :
+    IsLeftInvariant J (f + g) :=
+  fun u hu x ↦ congrArg₂ (· + ·) (hf u hu x) (hg u hu x)
+
+@[to_additive (dont_translate := M)]
+theorem IsLevelInvariant.mul [Mul A] (hf : IsLevelInvariant J f) (hg : IsLevelInvariant J g) :
+    IsLevelInvariant J (f * g) :=
+  isLevelInvariant_iff.mpr fun x u hu ↦
+    congrArg₂ (· * ·) (isLevelInvariant_iff.mp hf x u hu) (isLevelInvariant_iff.mp hg x u hu)
+
+theorem IsLeftInvariant.smul {R : Type*} [SMul R A] (hf : IsLeftInvariant J f) (c : R) :
+    IsLeftInvariant J (c • f) :=
+  fun u hu x ↦ congrArg (c • ·) (hf u hu x)
+
+theorem IsLevelInvariant.smul {R : Type*} [SMul R A] (hf : IsLevelInvariant J f) (c : R) :
+    IsLevelInvariant J (c • f) :=
+  le_trans hf (rightTranslationStabilizer_le_comp f (c • ·))
+
+/-- Right translation preserves invariance on the left. -/
+theorem IsLeftInvariant.comp_mul_right (hf : IsLeftInvariant J f) (y : M) :
+    IsLeftInvariant J (fun x ↦ f (x * y)) := by
+  intro u hu x
+  exact (congrArg f (mul_assoc u x y)).trans (hf u hu _)
+
+/-- Right translation by `y` carries right level `J` to `y J y⁻¹`. -/
+theorem IsLevelInvariant.comp_mul_right (hf : IsLevelInvariant J f) (y : M) :
+    IsLevelInvariant (MulAut.conj y • J) (fun x ↦ f (x * y)) := by
+  intro u hu
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def,
+    MulAut.conj_apply, inv_inv] at hu
+  refine mem_rightTranslationStabilizer.mpr fun x ↦ ?_
+  simpa only [mul_assoc, mul_inv_cancel_left] using
+    mem_rightTranslationStabilizer.mp (hf hu) (x * y)
+
+end Invariance
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   (G : Type*) [TopologicalSpace G] [ChartedSpace H G]
@@ -59,38 +145,47 @@ namespace adelicSmoothFunctions
 translation by the level subgroup `J` in the second variable. -/
 def level (J : Subgroup D) : Subalgebra ℂ (G × D → ℂ) where
   carrier := {f | (∀ t, ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ f (x, t)) ∧
-    ∀ (x : G) (t : D) (u : D), u ∈ J → f (x, t * u) = f (x, t)}
-  algebraMap_mem' c := ⟨fun _ ↦ contMDiff_const, fun _ _ _ _ ↦ rfl⟩
+    ∀ x, IsLevelInvariant J (fun t ↦ f (x, t))}
+  algebraMap_mem' c := ⟨fun _ ↦ contMDiff_const, fun _ ↦ isLevelInvariant_iff.mpr fun _ _ _ ↦ rfl⟩
   add_mem' := by
     rintro f g ⟨hf, hJ⟩ ⟨hg, hJ'⟩
-    exact ⟨fun t ↦ (hf t).add (hg t), fun x t u hu ↦
-      congrArg₂ (· + ·) (hJ x t u hu) (hJ' x t u hu)⟩
+    exact ⟨fun t ↦ (hf t).add (hg t), fun x ↦ (hJ x).add (hJ' x)⟩
   mul_mem' := by
     rintro f g ⟨hf, hJ⟩ ⟨hg, hJ'⟩
-    exact ⟨fun t ↦ (hf t).mul (hg t), fun x t u hu ↦
-      congrArg₂ (· * ·) (hJ x t u hu) (hJ' x t u hu)⟩
+    exact ⟨fun t ↦ (hf t).mul (hg t), fun x ↦ (hJ x).mul (hJ' x)⟩
 
 variable {I G}
 
+/-- Membership at a prescribed level is smoothness on the archimedean
+slices and invariance by that level on every finite slice. -/
 theorem mem_level_iff {J : Subgroup D} {f : G × D → ℂ} :
     f ∈ level I G J ↔ (∀ t, ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ f (x, t)) ∧
-      ∀ (x : G) (t : D) (u : D), u ∈ J → f (x, t * u) = f (x, t) :=
+      ∀ x, IsLevelInvariant J (fun t ↦ f (x, t)) :=
   Iff.rfl
 
 /-- Shrinking the level enlarges the space of functions. -/
 theorem level_antitone : Antitone (level I G (D := D)) :=
-  fun _ _ h _ hf ↦ ⟨hf.1, fun x t u hu ↦ hf.2 x t u (h hu)⟩
+  fun _ _ h _ hf ↦ ⟨hf.1, fun x ↦ (hf.2 x).mono h⟩
 
-/-- The level after right translation by `y` is conjugated by `y.2`.
-Indeed `(t * (y.2 * u * y.2⁻¹)) * y.2 = (t * y.2) * u`. -/
+/-- The level after right translation by `y` is conjugated by `y.2`. -/
 theorem comp_mul_right_mem_level [Mul G] [ContMDiffMul I ∞ G] {J : Subgroup D}
     {f : G × D → ℂ} (hf : f ∈ level I G J) (y : G × D) :
-    (fun x ↦ f (x * y)) ∈ level I G (MulAut.conj y.2 • J) := by
-  refine ⟨fun t ↦ (hf.1 (t * y.2)).comp (contMDiff_mul_right (I := I) (n := ∞)), ?_⟩
-  intro x t u hu
-  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def,
-    MulAut.conj_apply, inv_inv] at hu
-  simpa only [Prod.mul_def, mul_assoc, mul_inv_cancel_left] using hf.2 (x * y.1) (t * y.2) _ hu
+    (fun x ↦ f (x * y)) ∈ level I G (MulAut.conj y.2 • J) :=
+  ⟨fun t ↦ (hf.1 (t * y.2)).comp (contMDiff_mul_right (I := I) (n := ∞)),
+    fun x ↦ (hf.2 (x * y.1)).comp_mul_right y.2⟩
+
+variable (I G) in
+/-- Right translation between prescribed levels, without a topology on the finite group. -/
+def translateLevel [Mul G] [ContMDiffMul I ∞ G] (J : Subgroup D) (y : G × D) :
+    level I G J →ₗ[ℂ] level I G (MulAut.conj y.2 • J) :=
+  (LinearMap.funLeft ℂ ℂ (· * y)).restrict (p := (level I G J).toSubmodule)
+    (q := (level I G (MulAut.conj y.2 • J)).toSubmodule)
+    (fun _ hf ↦ comp_mul_right_mem_level hf y)
+
+@[simp]
+theorem translateLevel_apply [Mul G] [ContMDiffMul I ∞ G] (J : Subgroup D) (y : G × D)
+    (f : level I G J) (p : G × D) :
+    (translateLevel I G J y f).val p = f.val (p.1 * y.1, p.2 * y.2) := by rfl
 
 end adelicSmoothFunctions
 
@@ -99,30 +194,25 @@ variable (D) [TopologicalSpace D]
 /-- The algebra of smooth functions with a single open level. For locally profinite
 `D` we can always take this level to be compact, see
 `adelicSmoothFunctions.mem_iff_exists_isCompact_openSubgroup`. -/
-def adelicSmoothFunctions : Subalgebra ℂ (G × D → ℂ) where
-  carrier := {f | ∃ J : OpenSubgroup D, f ∈ adelicSmoothFunctions.level I G J.toSubgroup}
-  algebraMap_mem' c := ⟨⊤, Subalgebra.algebraMap_mem _ c⟩
-  add_mem' := by
-    rintro f g ⟨J, hf⟩ ⟨K, hg⟩
-    exact ⟨J ⊓ K, add_mem (adelicSmoothFunctions.level_antitone inf_le_left hf)
-      (adelicSmoothFunctions.level_antitone inf_le_right hg)⟩
-  mul_mem' := by
-    rintro f g ⟨J, hf⟩ ⟨K, hg⟩
-    exact ⟨J ⊓ K, mul_mem (adelicSmoothFunctions.level_antitone inf_le_left hf)
-      (adelicSmoothFunctions.level_antitone inf_le_right hg)⟩
+def adelicSmoothFunctions : Subalgebra ℂ (G × D → ℂ) :=
+  ⨆ J : OpenSubgroup D, adelicSmoothFunctions.level I G J.toSubgroup
 
 namespace adelicSmoothFunctions
 
 variable {I G D}
 
+/-- A single open subgroup must work simultaneously for every archimedean slice. -/
 theorem mem_iff {f : G × D → ℂ} :
-    f ∈ adelicSmoothFunctions I G D ↔ ∃ J : OpenSubgroup D, f ∈ level I G J.toSubgroup :=
-  Iff.rfl
+    f ∈ adelicSmoothFunctions I G D ↔ ∃ J : OpenSubgroup D, f ∈ level I G J.toSubgroup := by
+  have h : Antitone (fun J : OpenSubgroup D ↦ level I G J.toSubgroup) :=
+    fun _ _ h ↦ level_antitone h
+  rw [← SetLike.mem_coe, adelicSmoothFunctions, Subalgebra.coe_iSup_of_directed h.directed_le]
+  exact Set.mem_iUnion
 
 /-- Inclusion of a fixed open level into the full algebra. -/
 theorem level_le (J : OpenSubgroup D) :
     level I G J.toSubgroup ≤ adelicSmoothFunctions I G D :=
-  fun _ h ↦ ⟨J, h⟩
+  le_iSup (fun K : OpenSubgroup D ↦ level I G K.toSubgroup) J
 
 /-- One compact open level works simultaneously for all archimedean slices. -/
 theorem mem_iff_exists_isCompact_openSubgroup [NonarchimedeanGroup D]
@@ -130,13 +220,15 @@ theorem mem_iff_exists_isCompact_openSubgroup [NonarchimedeanGroup D]
     f ∈ adelicSmoothFunctions I G D ↔
       ∃ J : OpenSubgroup D, IsCompact (J : Set D) ∧ f ∈ level I G J.toSubgroup := by
   refine ⟨?_, fun ⟨J, _, h⟩ ↦ level_le J h⟩
-  rintro ⟨J, h⟩
+  intro hf
+  obtain ⟨J, h⟩ := mem_iff.mp hf
   obtain ⟨K, hK, hKJ⟩ := J.toSubgroup.isOpen_iff_exists_isCompact_openSubgroup_le.mp J.isOpen
   exact ⟨K, hK, level_antitone hKJ h⟩
 
+/-- Every slice of a finite-level function is smooth. -/
 theorem contMDiff_slice (f : adelicSmoothFunctions I G D) (t : D) :
     ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ f.val (x, t) := by
-  obtain ⟨J, h⟩ := f.property
+  obtain ⟨J, h⟩ := mem_iff.mp f.property
   exact h.1 t
 
 variable (I G) in
@@ -156,7 +248,8 @@ theorem slice_apply (t : D) (f : adelicSmoothFunctions I G D) (x : G) :
     slice I G t f x = f.val (x, t) := by rfl
 
 /-- Smooth functions of finite level are determined by their archimedean slices. -/
-theorem ext_slice {f g : adelicSmoothFunctions I G D}
+@[ext]
+theorem ext {f g : adelicSmoothFunctions I G D}
     (h : ∀ t : D, slice I G t f = slice I G t g) : f = g := by
   refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
   rw [← slice_apply, ← slice_apply, h]
@@ -166,23 +259,26 @@ theorem mem_level_iff_slice_mul {J : Subgroup D} {f : adelicSmoothFunctions I G 
     f.val ∈ level I G J ↔ ∀ t u, u ∈ J → slice I G (t * u) f = slice I G t f := by
   constructor
   · intro h t u hu
-    ext x
-    simp only [slice_apply, h.2 x t u hu]
-  · refine fun h ↦ ⟨contMDiff_slice f, fun x t u hu ↦ ?_⟩
+    exact ContMDiffMap.ext fun x ↦ isLevelInvariant_iff.mp (h.2 x) t u hu
+  · refine fun h ↦ ⟨contMDiff_slice f, fun x ↦ isLevelInvariant_iff.mpr fun t u hu ↦ ?_⟩
     rw [← slice_apply, ← slice_apply, h t u hu]
 
-variable [SeparatelyContinuousMul D]
+section Continuity
 
-/-- The whole smooth slice is locally constant as a function of the finite variable. -/
+variable [ContinuousConstSMul D D]
+
+/-- Continuous left multiplication makes each coset of the common level an open
+neighbourhood on which the entire archimedean slice is constant. -/
 theorem isLocallyConstant_slice (f : adelicSmoothFunctions I G D) :
     IsLocallyConstant fun t ↦ slice I G t f := by
-  obtain ⟨J, h⟩ := f.property
-  apply isLocallyConstant_of_isOpen_rightTranslationStabilizer
-  refine Subgroup.isOpen_mono (H₁ := J.toSubgroup) ?_ J.isOpen
-  intro u hu
-  exact mem_rightTranslationStabilizer.mpr fun t ↦ (mem_level_iff_slice_mul.mp h) t u hu
+  obtain ⟨J, h⟩ := mem_iff.mp f.property
+  refine (IsLocallyConstant.iff_eventually_eq _).mpr fun t ↦ ?_
+  have hU : IsOpen ((t⁻¹ * ·) ⁻¹' (J : Set D)) := J.isOpen.preimage (continuous_const_smul t⁻¹)
+  filter_upwards [hU.mem_nhds (by simp [one_mem])] with x hx
+  simpa using mem_level_iff_slice_mul.mp h t (t⁻¹ * x) hx
 
-/-- Uniform finite level and smooth archimedean slices imply joint continuity. -/
+/-- With continuous left multiplication on `D`, local constancy of the slices
+in the finite variable gives joint continuity. -/
 theorem continuous (f : adelicSmoothFunctions I G D) : Continuous f.val := by
   rw [continuous_iff_continuousAt]
   intro p
@@ -191,97 +287,78 @@ theorem continuous (f : adelicSmoothFunctions I G D) : Continuous f.val := by
     ((isLocallyConstant_slice f).eventually_eq p.2)] with q hq
   exact congrArg (fun a : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ ↦ a q.1) hq.symm
 
-theorem comp_mul_right_mem [Mul G] [ContMDiffMul I ∞ G] {f : G × D → ℂ}
-    (hf : f ∈ adelicSmoothFunctions I G D) (y : G × D) :
-    (fun x ↦ f (x * y)) ∈ adelicSmoothFunctions I G D := by
-  obtain ⟨J, h⟩ := hf
-  let U : OpenSubgroup D := ⟨MulAut.conj y.2 • J.toSubgroup,
-    (Subgroup.isOpen_map_conj_iff y.2).mpr J.isOpen⟩
-  exact level_le U (comp_mul_right_mem_level h y)
+end Continuity
 
-section Translation
+section Finite
 
-variable [Monoid G] [ContMDiffMul I ∞ G]
+variable [ContinuousConstSMul (ConjAct D) D]
+
+private theorem comp_snd_mul_right_mem {f : G × D → ℂ}
+    (hf : f ∈ adelicSmoothFunctions I G D) (u : D) :
+    (fun p : G × D ↦ f (p.1, p.2 * u)) ∈ adelicSmoothFunctions I G D := by
+  obtain ⟨J, h⟩ := mem_iff.mp hf
+  let K : OpenSubgroup D :=
+    ⟨MulAut.conj u • J.toSubgroup, J.isOpen.smul (ConjAct.toConjAct u)⟩
+  exact level_le K ⟨fun t ↦ h.1 (t * u), fun x ↦ (h.2 x).comp_mul_right u⟩
 
 variable (I G D) in
-/-- The right regular action, with `R(y) f (x) = f (x * y)`. -/
-def rightTranslate : Representation ℂ (G × D) (adelicSmoothFunctions I G D) where
-  toFun y :=
-    { toFun f := ⟨fun x ↦ f.val (x * y), comp_mul_right_mem f.property y⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+/-- Right translation in the finite variable. The archimedean space can be any manifold. -/
+def finiteRightTranslate : Representation ℂ D (adelicSmoothFunctions I G D) where
+  toFun u := (LinearMap.funLeft ℂ ℂ (fun p : G × D ↦ (p.1, p.2 * u))).restrict
+    (p := (adelicSmoothFunctions I G D).toSubmodule)
+    (q := (adelicSmoothFunctions I G D).toSubmodule) (fun _ hf ↦ comp_snd_mul_right_mem hf u)
   map_one' := by
-    ext f x
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, mul_one, one_apply_eq_self]
-  map_mul' y z := by
-    ext f x
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, mul_apply_eq_comp, mul_assoc]
-
-theorem rightTranslate_apply (y : G × D) (f : adelicSmoothFunctions I G D) (x : G × D) :
-    (rightTranslate I G D y f).val x = f.val (x * y) := by rfl
-
-@[simp]
-theorem rightTranslate_apply_mk (y : G × D) (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
-    (rightTranslate I G D y f).val (x, t) = f.val (x * y.1, t * y.2) := by
-  rw [rightTranslate_apply, Prod.mul_def]
-
-/-- Right translation by `y` carries level `J` to level `y.2 J y.2⁻¹`. -/
-theorem rightTranslate_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D}
-    (hf : f.val ∈ level I G J) (y : G × D) :
-    (rightTranslate I G D y f).val ∈ level I G (MulAut.conj y.2 • J) := by
-  rw [funext (rightTranslate_apply y f)]
-  exact comp_mul_right_mem_level hf y
-
-/-- On archimedean slices right translation shifts the finite parameter
-and translates the argument of the slice. -/
-theorem slice_rightTranslate_apply (t : D) (y : G × D) (f : adelicSmoothFunctions I G D)
-    (x : G) :
-    slice I G t (rightTranslate I G D y f) x = slice I G (t * y.2) f (x * y.1) := by
-  rw [slice_apply, rightTranslate_apply_mk, slice_apply]
+    refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
+    change f.val (p.1, p.2 * 1) = f.val p
+    rw [mul_one]
+  map_mul' u v := by
+    refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
+    change f.val (p.1, p.2 * (u * v)) = f.val (p.1, p.2 * u * v)
+    rw [mul_assoc]
 
 @[simp]
-theorem slice_rightTranslate_one_mk (s t : D) (f : adelicSmoothFunctions I G D) :
-    slice I G s (rightTranslate I G D (1, t) f) = slice I G (s * t) f := by
+theorem finiteRightTranslate_apply (u : D) (f : adelicSmoothFunctions I G D) (p : G × D) :
+    (finiteRightTranslate I G D u f).val p = f.val (p.1, p.2 * u) := by rfl
+
+@[simp]
+theorem slice_finiteRightTranslate (s t : D) (f : adelicSmoothFunctions I G D) :
+    slice I G s (finiteRightTranslate I G D t f) = slice I G (s * t) f := by
   ext x
-  rw [slice_rightTranslate_apply, mul_one]
+  rw [slice_apply, finiteRightTranslate_apply, slice_apply]
 
 /-- A function has level `J` precisely when `J` fixes it in the finite action. -/
 theorem mem_level_iff_le_stabilizer {J : Subgroup D} {f : adelicSmoothFunctions I G D} :
-    f.val ∈ level I G J ↔ J ≤
-      Representation.stabilizer ((rightTranslate I G D).comp (MonoidHom.inr G D)) f := by
+    f.val ∈ level I G J ↔ J ≤ Representation.stabilizer (finiteRightTranslate I G D) f := by
+  rw [mem_level_iff_slice_mul]
   constructor
   · intro hf u hu
-    apply Representation.mem_stabilizer.mpr
-    refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-    simpa only [MonoidHom.comp_apply, MonoidHom.inr_apply, rightTranslate_apply_mk,
-      mul_one] using hf.2 x t u hu
-  · refine fun h ↦ ⟨contMDiff_slice f, fun x t u hu ↦ ?_⟩
-    have he := congrArg (fun g : adelicSmoothFunctions I G D ↦ g.val (x, t))
-      (Representation.mem_stabilizer.mp (h hu))
-    simpa only [MonoidHom.comp_apply, MonoidHom.inr_apply, rightTranslate_apply_mk,
-      mul_one] using he
+    exact Representation.mem_stabilizer.mpr (ext fun t ↦
+      (slice_finiteRightTranslate t u f).trans (hf t u hu))
+  · intro h t u hu
+    rw [← slice_finiteRightTranslate, Representation.mem_stabilizer.mp (h hu)]
 
-instance : Representation.IsSmooth ((rightTranslate I G D).comp (MonoidHom.inr G D)) := by
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- The right action of `D`, given on a product group by `t ↦ (1, t)`,
+has open vector stabilizers. -/
+instance [SeparatelyContinuousMul D] : Representation.IsSmooth (finiteRightTranslate I G D) := by
   rw [Representation.isSmooth_iff_exists_openSubgroup]
   intro f
-  obtain ⟨J, h⟩ := f.property
+  obtain ⟨J, h⟩ := mem_iff.mp f.property
   exact ⟨J, mem_level_iff_le_stabilizer.mp h⟩
 
 variable (I G) in
-/-- At open level `J`, inclusion of functions identifies that level
-with the fixed vectors for the restricted action of `J`. -/
+/-- Inclusion identifies level `J` with the fixed vectors for the action of `J`. -/
 def levelEquivInvariants (J : OpenSubgroup D) :
-    level I G J.toSubgroup ≃ₗ[ℂ] Representation.invariants
-      (((rightTranslate I G D).comp (MonoidHom.inr G D)).comp J.toSubgroup.subtype) where
-  toFun f := ⟨Subalgebra.inclusion (level_le J) f,
-    Representation.mem_invariants_comp_subtype_iff.mpr
-      (mem_level_iff_le_stabilizer.mp f.property)⟩
-  invFun f := ⟨f.val.val, mem_level_iff_le_stabilizer.mpr
-    (Representation.mem_invariants_comp_subtype_iff.mp f.property)⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    level I G J.toSubgroup ≃ₗ[ℂ]
+      Representation.invariants ((finiteRightTranslate I G D).comp J.toSubgroup.subtype) := by
+  have h : Submodule.comap (adelicSmoothFunctions I G D).toSubmodule.subtype
+      (level I G J.toSubgroup).toSubmodule =
+      Representation.invariants ((finiteRightTranslate I G D).comp J.toSubgroup.subtype) := by
+    refine Submodule.ext fun f ↦ ?_
+    exact mem_level_iff_le_stabilizer.trans Representation.mem_invariants_comp_subtype_iff.symm
+  exact (Submodule.comapSubtypeEquivOfLe (p := (level I G J.toSubgroup).toSubmodule)
+    (q := (adelicSmoothFunctions I G D).toSubmodule) (level_le J)).symm.trans
+      (LinearEquiv.ofEq _ _ h)
 
 @[simp]
 theorem levelEquivInvariants_apply (J : OpenSubgroup D)
@@ -290,35 +367,169 @@ theorem levelEquivInvariants_apply (J : OpenSubgroup D)
 
 @[simp]
 theorem levelEquivInvariants_symm_apply (J : OpenSubgroup D)
-    (f : Representation.invariants
-      (((rightTranslate I G D).comp (MonoidHom.inr G D)).comp J.toSubgroup.subtype)) :
+    (f : Representation.invariants ((finiteRightTranslate I G D).comp J.toSubgroup.subtype)) :
     ((levelEquivInvariants I G J).symm f).val = f.val.val := by rfl
+
+end Finite
+
+section OnSlices
+
+private theorem onSlices_mem_level_aux (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
+    {f : adelicSmoothFunctions I G D} {J : Subgroup D} (hf : f.val ∈ level I G J) :
+    (fun p : G × D ↦ T (slice I G p.2 f) p.1) ∈ level I G J := by
+  refine ⟨fun t ↦ (T (slice I G t f)).contMDiff, fun x ↦ isLevelInvariant_iff.mpr ?_⟩
+  intro t u hu
+  exact congrArg (fun a : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ ↦ T a x)
+    (mem_level_iff_slice_mul.mp hf t u hu)
+
+variable (I G D) in
+/-- Act by the same complex-linear operator on every archimedean slice. -/
+def onSlices : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₐ[ℂ]
+    Module.End ℂ (adelicSmoothFunctions I G D) where
+  toFun T :=
+    { toFun f := ⟨fun p ↦ T (slice I G p.2 f) p.1, by
+        obtain ⟨J, h⟩ := mem_iff.mp f.property
+        exact level_le J (onSlices_mem_level_aux T h)⟩
+      map_add' f g := by
+        refine Subtype.ext (funext fun p ↦ ?_)
+        simp only [map_add, ContMDiffMap.coe_add, Subalgebra.coe_add, Pi.add_apply]
+      map_smul' c f := by
+        refine Subtype.ext (funext fun p ↦ ?_)
+        simp only [map_smul, RingHom.id_apply, ContMDiffMap.complex_smul_apply,
+          Subalgebra.coe_smul, Pi.smul_apply, smul_eq_mul] }
+  map_one' := by
+    refine LinearMap.ext fun f ↦ Subtype.ext (funext fun x ↦ ?_)
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, one_apply_eq_self, slice_apply]
+  map_mul' S T := by
+    refine LinearMap.ext fun f ↦ Subtype.ext (funext fun x ↦ ?_)
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, mul_apply_eq_comp]
+    exact congrArg (fun a : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ ↦ S a x.1)
+      (ContMDiffMap.ext fun y ↦ by rw [slice_apply])
+  map_zero' := by ext; rfl
+  map_add' S T := by ext; rfl
+  commutes' c := by
+    refine LinearMap.ext fun f ↦ Subtype.ext (funext fun x ↦ ?_)
+    simp only [Algebra.algebraMap_eq_smul_one, LinearMap.coe_mk, AddHom.coe_mk,
+      LinearMap.smul_apply, one_apply_eq_self, ContMDiffMap.complex_smul_apply, slice_apply,
+      Subalgebra.coe_smul, Pi.smul_apply, smul_eq_mul]
+
+@[simp]
+theorem onSlices_apply (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
+    (f : adelicSmoothFunctions I G D) (p : G × D) :
+    (onSlices I G D T f).val p = T (slice I G p.2 f) p.1 := by rfl
+
+@[simp]
+theorem slice_onSlices (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
+    (f : adelicSmoothFunctions I G D) (t : D) :
+    slice I G t (onSlices I G D T f) = T (slice I G t f) := by
+  ext x
+  rw [slice_apply, onSlices_apply]
+
+/-- Applying a fixed operator to every slice preserves even a prescribed level. -/
+theorem onSlices_mem_level (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
+    {f : adelicSmoothFunctions I G D} {J : Subgroup D} (hf : f.val ∈ level I G J) :
+    (onSlices I G D T f).val ∈ level I G J := by
+  rw [funext (onSlices_apply T f)]
+  exact onSlices_mem_level_aux T hf
+
+/-- The finite action commutes with any fixed archimedean operator. -/
+theorem finiteRightTranslate_onSlices [ContinuousConstSMul (ConjAct D) D]
+    (t : D) (T : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (f : adelicSmoothFunctions I G D) :
+    finiteRightTranslate I G D t (onSlices I G D T f) =
+      onSlices I G D T (finiteRightTranslate I G D t f) := by
+  exact ext fun s ↦ by rw [slice_finiteRightTranslate, slice_onSlices, slice_onSlices,
+    slice_finiteRightTranslate]
+
+end OnSlices
+
+section Translation
+
+variable [ContinuousConstSMul (ConjAct D) D]
+
+/-- Right translation preserves smoothness and the existence of a common open level. -/
+theorem comp_mul_right_mem [Mul G] [ContMDiffMul I ∞ G] {f : G × D → ℂ}
+    (hf : f ∈ adelicSmoothFunctions I G D) (y : G × D) :
+    (fun x ↦ f (x * y)) ∈ adelicSmoothFunctions I G D := by
+  obtain ⟨J, h⟩ := mem_iff.mp hf
+  let U : OpenSubgroup D := ⟨MulAut.conj y.2 • J.toSubgroup,
+    J.isOpen.smul (ConjAct.toConjAct y.2)⟩
+  exact level_le U (comp_mul_right_mem_level h y)
+
+variable [Monoid G] [ContMDiffMul I ∞ G]
+
+variable (I G D) in
+/-- The restriction of the right regular action to smooth functions of finite level. -/
+def rightTranslate : Representation ℂ (G × D) (adelicSmoothFunctions I G D) :=
+  (rightRegular ℂ (G × D) ℂ).subrepresentation (adelicSmoothFunctions I G D).toSubmodule
+    (fun y _ hf ↦ comp_mul_right_mem hf y)
+
+@[simp]
+theorem rightTranslate_apply (y : G × D) (f : adelicSmoothFunctions I G D) (p : G × D) :
+    (rightTranslate I G D y f).val p = f.val (p.1 * y.1, p.2 * y.2) := by
+  exact rightRegular_apply ℂ (G × D) ℂ y f.val p
+
+/-- Right translation by `y` carries level `J` to level `y.2 J y.2⁻¹`. -/
+theorem rightTranslate_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D}
+    (hf : f.val ∈ level I G J) (y : G × D) :
+    (rightTranslate I G D y f).val ∈ level I G (MulAut.conj y.2 • J) := by
+  rw [funext (rightTranslate_apply y f)]
+  exact comp_mul_right_mem_level hf y
+
+/-- As an ordinary function a translated slice is the composite with right
+multiplication. This form allows taking its manifold derivative by the chain rule. -/
+theorem coe_slice_rightTranslate (t : D) (y : G × D) (f : adelicSmoothFunctions I G D) :
+    ⇑(slice I G t (rightTranslate I G D y f)) = (slice I G (t * y.2) f) ∘ (· * y.1) := by
+  funext x
+  simp
+
+@[simp]
+theorem rightTranslate_one_mk (t : D) :
+    rightTranslate I G D (1, t) = finiteRightTranslate I G D t := by
+  refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
+  simp only [rightTranslate_apply, mul_one, finiteRightTranslate_apply]
 
 end Translation
 
-variable [Group G] [ContMDiffMul I ∞ G]
+section LeftInvariant
+
+variable [Group G]
 
 variable (I) in
-/-- The subrepresentation of functions invariant under left multiplication by `Γ`.
-Taking the rational diagonal for `Γ` gives functions on the automorphic quotient. -/
-def leftInvariant (Γ : Subgroup (G × D)) : Subrepresentation (rightTranslate I G D) where
-  toSubmodule :=
-    { carrier := {f | ∀ γ ∈ Γ, ∀ x, f.val (γ * x) = f.val x}
-      zero_mem' := fun _ _ _ ↦ rfl
-      add_mem' := fun hf hg γ hγ x ↦ congrArg₂ (· + ·) (hf γ hγ x) (hg γ hγ x)
-      smul_mem' := fun c _ hf γ hγ x ↦ congrArg (c • ·) (hf γ hγ x) }
-  apply_mem_toSubmodule y f hf γ hγ x := by
-    rw [rightTranslate_apply, rightTranslate_apply, mul_assoc]
-    exact hf γ hγ (x * y)
+/-- The submodule of functions invariant under left multiplication by `Γ`.
+For the rational diagonal this gives functions on the automorphic quotient. -/
+def leftInvariant (Γ : Subgroup (G × D)) : Submodule ℂ (adelicSmoothFunctions I G D) :=
+  (Representation.coindV Γ.subtype (Representation.trivial ℂ Γ ℂ)).comap
+    (adelicSmoothFunctions I G D).val.toLinearMap
 
+/-- Membership in the left-invariant submodule is the pointwise condition on `Γ`. -/
 theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D} :
-    f ∈ leftInvariant I Γ ↔ ∀ γ ∈ Γ, ∀ x, f.val (γ * x) = f.val x :=
-  Iff.rfl
+    f ∈ leftInvariant I Γ ↔ IsLeftInvariant Γ f.val := by
+  rw [leftInvariant, Submodule.mem_comap, Representation.mem_coindV]
+  rw [isLeftInvariant_iff]
+  exact ⟨fun h γ hγ ↦ h ⟨γ, hγ⟩, fun h γ ↦ h γ γ.property⟩
 
 @[simp]
 theorem algebraMap_mem_leftInvariant (Γ : Subgroup (G × D)) (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ leftInvariant I Γ :=
-  fun _ _ _ ↦ rfl
+  mem_leftInvariant_iff.mpr fun _ _ _ ↦ rfl
+
+variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
+
+/-- Translating on the right preserves every condition of left invariance. -/
+theorem rightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) (y : G × D) :
+    rightTranslate I G D y f ∈ leftInvariant I Γ := by
+  rw [mem_leftInvariant_iff, funext (rightTranslate_apply y f)]
+  exact (mem_leftInvariant_iff.mp hf).comp_mul_right y
+
+variable (I) in
+/-- The action by right translation on the left-invariant submodule. -/
+def leftInvariantSubrepresentation (Γ : Subgroup (G × D)) :
+    Subrepresentation (rightTranslate I G D) where
+  toSubmodule := leftInvariant I Γ
+  apply_mem_toSubmodule y _ hf := rightTranslate_mem_leftInvariant hf y
+
+end LeftInvariant
 
 end adelicSmoothFunctions
 
