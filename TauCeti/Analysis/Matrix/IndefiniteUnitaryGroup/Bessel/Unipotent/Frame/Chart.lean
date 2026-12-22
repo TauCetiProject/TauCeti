@@ -198,13 +198,14 @@ theorem measurePreserving_besselFreeEntries_mul_right (g : besselU ϱ (middleGra
           ((g : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)))
       (besselU0Volume ϱ κ N) volume := by
   have hG := (mem_besselU ϱ _).1 g.property
-  have he := measurePreserving_besselFreeCoordsEquiv (ϱ := ϱ) (κ := κ)
+  have he := measurePreserving_besselFreeCoordsMeasurableEquiv (ϱ := ϱ) (κ := κ)
   convert he.comp ((measurePreserving_offFrameMulRight hG).comp ((he.symm _).comp
     (measurePreserving_besselU0FreeEntriesHomeomorph (ϱ := ϱ) (κ := κ) (NeZero.ne N)))) using 1
   funext u
   rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
     Homeomorph.toMeasurableEquiv_coe, besselU0FreeEntriesHomeomorph_apply,
-    ← besselFreeCoordsEquiv_besselUFreeEntries, ← besselFreeCoordsEquiv_besselUFreeEntries,
+    ← besselFreeCoordsMeasurableEquiv_besselUFreeEntries,
+    ← besselFreeCoordsMeasurableEquiv_besselUFreeEntries,
     MeasurableEquiv.symm_apply_apply,
     offFrameMulRight_besselUFreeEntries
       ((mem_frameFixingSubgroup ϱ _).1 (besselU0_le_frameFixingSubgroup ϱ _ u.property))

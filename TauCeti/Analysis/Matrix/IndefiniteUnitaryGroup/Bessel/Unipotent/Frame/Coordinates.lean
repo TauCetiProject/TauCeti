@@ -18,8 +18,8 @@ This lets one restrict the frame block in an integral while leaving the other en
 
 * `TauCeti.besselUFreePosEquiv`: the free complex positions of `U` as the frame positions and the
   positions of the free entries of `U⁰`.
-* `TauCeti.besselFreeCoordsEquiv`: the coordinates of `U⁰` with all complex entries in one family;
-  it preserves Lebesgue measure.
+* `TauCeti.besselFreeCoordsMeasurableEquiv`: the coordinates of `U⁰` with all complex entries in
+  one family; it preserves Lebesgue measure.
 * `TauCeti.besselUFrameFreeEntriesEquiv`: the chart of `U`, as a bijection.
 * `TauCeti.besselUFrameFreeEntries`: the chart of `U`, as a measurable equivalence, with
   `TauCeti.measurePreserving_besselUFrameFreeEntries`. It is the same function as the bijection
@@ -90,30 +90,30 @@ def besselUFreePosEquiv (ϱ : ℕ) (κ : Type*) :
   (rfl)
 
 /-- The free coordinates of `U⁰`, with the complex entries collected in one family. -/
-noncomputable def besselFreeCoordsEquiv (ϱ : ℕ) (κ : Type*) :
+noncomputable def besselFreeCoordsMeasurableEquiv (ϱ : ℕ) (κ : Type*) :
     ((Fin ϱ × κ) ⊕ FinStrictUpper ϱ → ℂ) × (Fin ϱ → ℝ) ≃ᵐ BesselFreeCoords ϱ κ :=
   (((MeasurableEquiv.sumPiEquivProdPi fun _ ↦ ℂ).trans
     (.prodCongr (.curry (Fin ϱ) κ ℂ) (.refl _))).prodCongr (.refl _)).trans .prodAssoc
 
-/-- `TauCeti.besselFreeCoordsEquiv` separates the two families of complex entries. -/
-@[simp] theorem besselFreeCoordsEquiv_apply
+/-- `TauCeti.besselFreeCoordsMeasurableEquiv` separates the two families of complex entries. -/
+@[simp] theorem besselFreeCoordsMeasurableEquiv_apply
     (q : ((Fin ϱ × κ) ⊕ FinStrictUpper ϱ → ℂ) × (Fin ϱ → ℝ)) :
-    besselFreeCoordsEquiv ϱ κ q =
+    besselFreeCoordsMeasurableEquiv ϱ κ q =
       (fun a i ↦ q.1 (.inl (a, i)), fun p ↦ q.1 (.inr p), q.2) :=
   (rfl)
 
 /-- The free entries of `U⁰` of a matrix are its free entries of `U` outside the frame
 positions. -/
-theorem besselFreeCoordsEquiv_besselUFreeEntries
+theorem besselFreeCoordsMeasurableEquiv_besselUFreeEntries
     (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
-    besselFreeCoordsEquiv ϱ κ
+    besselFreeCoordsMeasurableEquiv ϱ κ
       ((besselUFreeEntries M).1 ∘ besselUFreePosEquiv ϱ κ ∘ .inr, (besselUFreeEntries M).2) =
       besselFreeEntries M := by
   simp [besselFreeEntries_def, funext_iff]
 
-/-- `TauCeti.besselFreeCoordsEquiv` preserves Lebesgue measure. -/
-theorem measurePreserving_besselFreeCoordsEquiv [Fintype κ] :
-    MeasurePreserving (besselFreeCoordsEquiv ϱ κ) := by
+/-- `TauCeti.besselFreeCoordsMeasurableEquiv` preserves Lebesgue measure. -/
+theorem measurePreserving_besselFreeCoordsMeasurableEquiv [Fintype κ] :
+    MeasurePreserving (besselFreeCoordsMeasurableEquiv ϱ κ) := by
   have hc := measurePreserving_curry fun (_ : Fin ϱ) (_ : κ) ↦ (volume : Measure ℂ)
   -- Without local instances for the two complex factors, SFinite search for the
   -- nested product fails. The real diagonal factor is inferred directly.
@@ -129,7 +129,7 @@ private noncomputable def splitEntries (ϱ : ℕ) (κ : Type*) :
     BesselUFreeCoords ϱ κ ≃ᵐ (FinStrictUpper (ϱ + 1) → ℂ) × BesselFreeCoords ϱ κ :=
   (((MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (besselUFreePosEquiv ϱ κ)).symm.trans
     (.sumPiEquivProdPi _)).prodCongr (.refl _)).trans
-      (MeasurableEquiv.prodAssoc.trans (.prodCongr (.refl _) (besselFreeCoordsEquiv ϱ κ)))
+      (MeasurableEquiv.prodAssoc.trans (.prodCongr (.refl _) (besselFreeCoordsMeasurableEquiv ϱ κ)))
 
 /-- `splitEntries` separates the free entries of a matrix into the entries above the diagonal of its
 frame block and its free entries of `U⁰`. -/
@@ -142,7 +142,7 @@ private theorem splitEntries_besselUFreeEntries (M : Matrix (BesselIndex ϱ κ) 
       (besselUFreeEntries M).1 p).trans (besselUFreeEntries_fst_apply _ _)
   refine Prod.ext (funext fun ⟨⟨a, b⟩, h⟩ ↦ ?_) (Prod.ext (funext fun i ↦ funext fun j ↦ ?_)
     (Prod.ext (funext fun p ↦ ?_) ?_))
-  -- In splitEntries, prodAssoc, prodCongr and besselFreeCoordsEquiv reduce to pairing the
+  -- In splitEntries, prodAssoc, prodCongr and besselFreeCoordsMeasurableEquiv reduce to pairing the
   -- projections.
   -- Each sumPiEquivProdPi restricts along inl or inr, and piCongrLeft.symm
   -- is definitionally the Equiv map in read. The first restriction selects the frame.
@@ -217,7 +217,7 @@ theorem measurePreserving_besselUFrameFreeEntries (hN : star N = N) :
   refine (measurePreserving_besselUFreeEntriesMeasurableEquiv hN).trans ?_
   unfold splitEntries
   refine MeasurePreserving.trans (μb := volume) ?_ (volume_preserving_prodAssoc.trans
-    ((MeasurePreserving.id _).prod measurePreserving_besselFreeCoordsEquiv))
+    ((MeasurePreserving.id _).prod measurePreserving_besselFreeCoordsMeasurableEquiv))
   exact (((volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (besselUFreePosEquiv ϱ κ)).symm _).trans
     (volume_measurePreserving_sumPiEquivProdPi _)).prod (MeasurePreserving.id _)
 
