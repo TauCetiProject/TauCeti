@@ -23,7 +23,7 @@ the orbit map of the centre is a homeomorphism of
 `w ↦ boost ((1 - ‖w‖²)^(-1/2) • w)` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballSection`).
 
 It then passes to `G = PU(1, q)`, which acts faithfully on the open ball
-(`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph`). The stabilizer `K` of the
+(`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.instMulActionBall`). The stabilizer `K` of the
 centre is compact and isomorphic to `U(q)` by `D ↦ [diag(1, D)]`, acting on the ball by the
 standard representation; the orbit map is a homeomorphism `G ⧸ K ≃ₜ ball`; and for a unit vector `v`
 every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂ ∈ K` and `t ≥ 0`, where
@@ -49,7 +49,7 @@ every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂
   `TauCeti.Matrix.indefiniteUnitaryGroup.ballHomeomorph_ballSection`: `w ↦ g_w` is continuous and
   `g_w · 0 = w`.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_eq_mul_boost_mul` and
-  `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.norm_ballHomeomorph_origin_eq_tanh_abs`: the
+  `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.norm_smul_origin_eq_tanh_abs`: the
   Cartan decomposition of `PU(1, q)` and its parameter.
 
 ## References
@@ -185,25 +185,24 @@ open indefiniteUnitaryGroup
 /-! ### The stabilizer of the origin -/
 
 variable (𝕜 q) in
-/-- **The stabilizer `K` of the centre of the ball** in `PU(1, q)`, the preimage under
-`ballHomeomorph` of the stabilizer of `origin` in the group of homeomorphisms of the ball. It is
-the image of `U(1) × U(q)` (`originStabilizer_eq_map`) and compact
-(`isCompact_originStabilizer`). -/
-noncomputable def originStabilizer : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) :=
-  (MulAction.stabilizer (ball (0 : EuclideanSpace 𝕜 q) 1 ≃ₜ ball (0 : EuclideanSpace 𝕜 q) 1)
-    (origin : ball (0 : EuclideanSpace 𝕜 q) 1)).comap (ballHomeomorph 𝕜 q)
+/-- **The stabilizer `K` of the centre of the ball** in `PU(1, q)`. It is an abbreviation, so that
+the lemmas about `MulAction.stabilizer` apply to it. It is the image of `U(1) × U(q)`
+(`originStabilizer_eq_map`) and compact (`isCompact_originStabilizer`). -/
+noncomputable abbrev originStabilizer : Subgroup (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) :=
+  MulAction.stabilizer _ (origin : ball (0 : EuclideanSpace 𝕜 q) 1)
 
-/-- The elements of `K` are those fixing the centre of the ball. -/
-theorem mem_originStabilizer_iff {γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} :
-    γ ∈ originStabilizer 𝕜 q ↔ ballHomeomorph 𝕜 q γ origin = origin := by
-  rw [originStabilizer, Subgroup.mem_comap, MulAction.mem_stabilizer_iff, Homeomorph.smul_def]
+/-- The class of `g ∈ U(1, q)` fixes the centre of the ball exactly when `g` is block diagonal. -/
+@[simp]
+theorem mk_smul_origin_eq_origin_iff {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
+    (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) •
+      (origin : ball (0 : EuclideanSpace 𝕜 q) 1) = origin ↔ g ∈ (fromBlocksHom (Fin 1) q 𝕜).range := by
+  rw [smul_ball_def, ballHomeomorph_mk, ballHomeomorph_origin_eq_origin_iff]
 
 /-- The class of `g ∈ U(1, q)` lies in `K` exactly when `g` is block diagonal. -/
-@[simp]
 theorem mk_mem_originStabilizer_iff {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
     (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ∈ originStabilizer 𝕜 q ↔
-      g ∈ (fromBlocksHom (Fin 1) q 𝕜).range := by
-  rw [mem_originStabilizer_iff, ballHomeomorph_mk, ballHomeomorph_origin_eq_origin_iff]
+      g ∈ (fromBlocksHom (Fin 1) q 𝕜).range :=
+  MulAction.mem_stabilizer_iff.trans mk_smul_origin_eq_origin_iff
 
 /-- `K` is the image of the block-diagonal subgroup `U(1) × U(q)` of `U(1, q)`. -/
 theorem originStabilizer_eq_map :
@@ -310,23 +309,29 @@ theorem coe_unitaryGroupEquivOriginStabilizer_symm_mk_fromBlocksHom
   rw [h]
 
 /-- `K` acts on the ball through `U(q)` by its standard representation. -/
-theorem ballHomeomorph_unitaryGroupEquivOriginStabilizer (D : unitaryGroup q 𝕜)
+@[simp]
+theorem coe_unitaryGroupEquivOriginStabilizer_smul (D : unitaryGroup q 𝕜)
     (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
-    (ballHomeomorph 𝕜 q (unitaryGroupEquivOriginStabilizer 𝕜 q D) w : EuclideanSpace 𝕜 q) =
-      WithLp.toLp 2 ((D : Matrix q q 𝕜) *ᵥ (w : EuclideanSpace 𝕜 q).ofLp) := by
-  rw [coe_unitaryGroupEquivOriginStabilizer, ballHomeomorph_mk, coe_ballHomeomorph_apply,
+    ((unitaryGroupEquivOriginStabilizer 𝕜 q D • w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+      EuclideanSpace 𝕜 q) =
+        WithLp.toLp 2 ((D : Matrix q q 𝕜) *ᵥ (w : EuclideanSpace 𝕜 q).ofLp) := by
+  rw [Subgroup.smul_def, coe_unitaryGroupEquivOriginStabilizer, coe_mk_smul_ball,
     ballMap_fromBlocksHom]
   simp
 
 /-! ### `PU(1, q) / K` and the Cartan decomposition -/
 
-private theorem isQuotientMap_mk_ballHomeomorph_origin :
+/-- The class of `g_w` moves the centre of the ball to `w`. -/
+@[simp]
+theorem mk_ballSection_smul_origin (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    (ballSection w : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • origin = w := by
+  rw [smul_ball_def, ballHomeomorph_mk, ballHomeomorph_ballSection]
+
+private theorem isQuotientMap_smul_origin :
     IsQuotientMap fun γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ↦
-      ballHomeomorph 𝕜 q γ origin :=
+      γ • (origin : ball (0 : EuclideanSpace 𝕜 q) 1) :=
   .of_inverse (QuotientGroup.continuous_mk.comp continuous_ballSection)
-    (continuous_ballHomeomorph_uncurry.comp (continuous_id.prodMk continuous_const))
-    fun w ↦ by
-      simp only [Function.comp_apply, ballHomeomorph_mk, ballHomeomorph_ballSection]
+    (continuous_id.smul continuous_const) mk_ballSection_smul_origin
 
 variable (𝕜 q) in
 /-- **The unit ball is `PU(1, q) / K`**: the orbit map `γ ↦ γ · 0` induces a homeomorphism from the
@@ -334,31 +339,29 @@ quotient of `PU(1, q)` by the stabilizer `K` of the centre onto the open unit ba
 noncomputable def quotientHomeomorphBall :
     ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ⧸ originStabilizer 𝕜 q ≃ₜ
       ball (0 : EuclideanSpace 𝕜 q) 1 :=
-  isQuotientMap_mk_ballHomeomorph_origin.quotientGroupHomeomorph fun γ δ ↦ by
-    rw [mem_originStabilizer_iff, map_mul, map_inv, Homeomorph.mul_apply, Homeomorph.inv_apply,
-      Homeomorph.symm_apply_eq]
+  isQuotientMap_smul_origin.quotientGroupHomeomorph fun γ δ ↦ by
+    rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
 
 /-- The homeomorphism `quotientHomeomorphBall` is induced by the orbit map of the origin. -/
 @[simp]
 theorem quotientHomeomorphBall_mk (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) :
-    quotientHomeomorphBall 𝕜 q γ = ballHomeomorph 𝕜 q γ origin :=
-  isQuotientMap_mk_ballHomeomorph_origin.quotientGroupHomeomorph_mk _ γ
+    quotientHomeomorphBall 𝕜 q γ = γ • origin :=
+  isQuotientMap_smul_origin.quotientGroupHomeomorph_mk _ γ
 
 /-- The inverse of `quotientHomeomorphBall` is the class of the section `ballSection`. -/
 theorem quotientHomeomorphBall_symm_apply (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     (quotientHomeomorphBall 𝕜 q).symm w =
       (ballSection w : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) := by
-  rw [Homeomorph.symm_apply_eq, quotientHomeomorphBall_mk, ballHomeomorph_mk,
-    ballHomeomorph_ballSection]
+  rw [Homeomorph.symm_apply_eq, quotientHomeomorphBall_mk, mk_ballSection_smul_origin]
 
 /-- `quotientHomeomorphBall` is equivariant for the action of `PU(1, q)`. -/
 theorem quotientHomeomorphBall_smul (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
     (x : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ⧸ originStabilizer 𝕜 q) :
-    quotientHomeomorphBall 𝕜 q (γ • x) = ballHomeomorph 𝕜 q γ (quotientHomeomorphBall 𝕜 q x) := by
+    quotientHomeomorphBall 𝕜 q (γ • x) = γ • quotientHomeomorphBall 𝕜 q x := by
   induction x using QuotientGroup.induction_on with
   | H δ =>
     rw [MulAction.Quotient.smul_coe, smul_eq_mul, quotientHomeomorphBall_mk,
-      quotientHomeomorphBall_mk, map_mul, Homeomorph.mul_apply]
+      quotientHomeomorphBall_mk, mul_smul]
 
 /-- **The Cartan decomposition of `PU(1, q)`.** Let `v` be a unit vector. Every element of
 `PU(1, q)` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂ ∈ K` and `t ≥ 0`, where `exp (t Y_v)`
@@ -375,20 +378,18 @@ theorem exists_eq_mul_boost_mul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1)
 
 /-- **The parameter of the Cartan decomposition of `PU(1, q)`**: if `γ = k₁ * [exp (t Y_v)] * k₂`
 with `k₁, k₂ ∈ K`, then `tanh |t| = ‖γ · 0‖`. In particular `|t|` is determined by `γ`. -/
-theorem norm_ballHomeomorph_origin_eq_tanh_abs {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1)
+theorem norm_smul_origin_eq_tanh_abs {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1)
     {k₁ k₂ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} (hk₁ : k₁ ∈ originStabilizer 𝕜 q)
     (hk₂ : k₂ ∈ originStabilizer 𝕜 q) (t : ℝ) :
-    ‖(ballHomeomorph 𝕜 q
-      (k₁ * (boost ((Real.sinh t : 𝕜) • v) : indefiniteUnitaryGroup (Fin 1) q 𝕜) * k₂)
-        origin : EuclideanSpace 𝕜 q)‖ = Real.tanh |t| := by
+    ‖(((k₁ * (boost ((Real.sinh t : 𝕜) • v) : indefiniteUnitaryGroup (Fin 1) q 𝕜) * k₂) •
+        origin : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q)‖ = Real.tanh |t| := by
   induction k₁ using QuotientGroup.induction_on with
   | H g₁ =>
   induction k₂ using QuotientGroup.induction_on with
   | H g₂ =>
   obtain ⟨x₁, rfl⟩ := mk_mem_originStabilizer_iff.1 hk₁
   obtain ⟨x₂, rfl⟩ := mk_mem_originStabilizer_iff.1 hk₂
-  rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, ballHomeomorph_mk, coe_ballHomeomorph_apply,
-    coe_origin]
+  rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, coe_mk_smul_ball, coe_origin]
   exact norm_ballMap_zero_eq_tanh_abs hv rfl
 
 end ProjectiveIndefiniteUnitaryGroup

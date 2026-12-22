@@ -75,10 +75,8 @@ The main results:
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_zero_eq`: `U(1, q)` acts transitively on
   the open ball.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph`: the induced action of
-  `PU(1, q)` on the open ball, which is faithful
-  (`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.ballHomeomorph_injective`) and jointly
-  continuous
-  (`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry`).
+  `PU(1, q)` on the open ball. It is a `MulAction`, which is faithful, jointly continuous and
+  transitive (`FaithfulSMul`, `ContinuousSMul` and `MulAction.IsPretransitive` instances).
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.sphereHomeomorph`: the action of `PU(1, q)` on
   the unit sphere, which is transitive. It is a `MulAction`, so the stabilizer of a boundary point
   is `MulAction.stabilizer`, and the stabilizers of `b` and `γ • b` are conjugate by `γ`
@@ -810,12 +808,44 @@ theorem ballHomeomorph_mk (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) :
 theorem ballHomeomorph_injective : Function.Injective (ballHomeomorph 𝕜 q) :=
   (QuotientGroup.injective_lift_iff _ _ _).2 indefiniteUnitaryGroup.ker_ballHomeomorph.symm
 
+/-- `PU(1, q)` acts on the open unit ball through `ballHomeomorph`. -/
+noncomputable instance instMulActionBall : MulAction (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (ball (0 : EuclideanSpace 𝕜 q) 1) :=
+  MulAction.compHom _ (ballHomeomorph 𝕜 q)
+
+/-- The action of `PU(1, q)` on the open unit ball is given by `ballHomeomorph`. -/
+theorem smul_ball_def (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (w : ball (0 : EuclideanSpace 𝕜 q) 1) : γ • w = ballHomeomorph 𝕜 q γ w :=
+  (rfl)
+
+/-- The class of `g ∈ U(1, q)` acts on the open unit ball as `ballMap g`. -/
+@[simp]
+theorem coe_mk_smul_ball (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    (((g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+      EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) w := by
+  rw [smul_ball_def, ballHomeomorph_mk, coe_ballHomeomorph_apply]
+
+/-- **The action of `PU(1, q)` on the open unit ball is faithful.** -/
+instance instFaithfulSMulBall : FaithfulSMul (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (ball (0 : EuclideanSpace 𝕜 q) 1) where
+  eq_of_smul_eq_smul h := ballHomeomorph_injective (Homeomorph.ext fun w ↦ by
+    simpa only [smul_ball_def] using h w)
+
 /-- **The action of `PU(1, q)` on the open unit ball is jointly continuous.** -/
-theorem continuous_ballHomeomorph_uncurry :
-    Continuous fun p : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ×
-      ball (0 : EuclideanSpace 𝕜 q) 1 ↦ ballHomeomorph 𝕜 q p.1 p.2 :=
-  ((QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff).2
-    indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry
+instance instContinuousSMulBall : ContinuousSMul (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+    (ball (0 : EuclideanSpace 𝕜 q) 1) where
+  continuous_smul :=
+    (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff.2
+      indefiniteUnitaryGroup.continuous_ballHomeomorph_uncurry
+
+/-- **`PU(1, q)` acts transitively on the open unit ball.** -/
+instance instIsPretransitiveBall :
+    MulAction.IsPretransitive (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+      (ball (0 : EuclideanSpace 𝕜 q) 1) :=
+  (MulAction.isPretransitive_iff_base ⟨0, mem_ball_self one_pos⟩).2 fun w ↦ by
+    obtain ⟨g, hg⟩ := exists_ballMap_zero_eq (mem_ball_zero_iff.1 w.property)
+    exact ⟨g, Subtype.ext ((coe_mk_smul_ball g _).trans hg)⟩
 
 /-! ### The action of `PU(1, q)` on the boundary of the ball -/
 
