@@ -102,17 +102,14 @@ theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ :
     (hP : (T₀, x) ∈ flowDomain v) (hx : flowOf v T₀ x = x)
     (hvw : ∀ s ∈ Icc 0 T₀, w (flowOf v s x) = v (flowOf v s x)) (t : ℝ) :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
-  have horbit (s : ℝ) :
-      CMDiffAt 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M)) (flowOf v s x) ∧
-      w (flowOf v s x) = v (flowOf v s x) := by
-    obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv hP hx).exists_mem_Ico₀ hT₀ s
-    rw [hsr]
-    exact ⟨hw r (Ico_subset_Icc_self hr), hvw r (Ico_subset_Icc_self hr)⟩
+  have horbit := mapsTo_flowOf_univ hv hT₀ hP hx
+    (K := {p | CMDiffAt 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M)) p ∧ w p = v p})
+    (fun _ hr ↦ ⟨hw _ hr, hvw _ hr⟩)
   obtain ⟨a, b, hseg, -⟩ := isOpen_univ.exists_Ioo_subset_of_uIcc_subset
     (subset_univ (uIcc 0 t))
-  exact flowOf_eq_of_forall_mem_Ioo hv (fun s _ ↦ (horbit s).1) (hseg left_mem_uIcc)
+  exact flowOf_eq_of_forall_mem_Ioo hv (fun s _ ↦ (horbit (mem_univ s)).1) (hseg left_mem_uIcc)
     (fun s _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne' s)
-    (fun s _ ↦ (horbit s).2) (hseg right_mem_uIcc)
+    (fun s _ ↦ (horbit (mem_univ s)).2) (hseg right_mem_uIcc)
 
 /-- Let `w` agree with `v` on an open set `U` containing the trajectory of `x` under `v` from
 time `0` to time `t`. Then the flow of `w` is defined at `(t, x)` and equals the flow of `v`. -/

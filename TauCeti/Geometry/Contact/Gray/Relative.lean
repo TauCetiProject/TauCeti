@@ -579,7 +579,7 @@ private theorem timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorFie
   have heq : ∀ᶠ q : ℝ × M in 𝓝 (u, timeDependentFlowOf Y 0 u w), X q.1 q.2 = Y q.1 q.2 := by
     filter_upwards [hXB u hu _ (he ▸ (hz u hu).2), hYB u hu _ (hw u hu).2] with q hq hq'
     exact hq.trans hq'.symm
-  exact hc.preimage_mem_nhds heq
+  exact mem_nhdsWithin_of_mem_nhds (hc.preimage_mem_nhds heq)
 
 variable (hsmooth : IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) ∞ (Module.finrank ℝ E - 1)
     (fun p : ℝ × M ↦ (ξ p.1 p.2).map (LinearMap.inr ℝ ℝ E)))

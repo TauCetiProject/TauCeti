@@ -66,7 +66,7 @@ variable {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
 
 /-- **A trajectory along the axis, read through a centred partial diffeomorphism.** Let `φ` be a
-partial diffeomorphism with `φ p = 0`, carrying a `C¹` field `w` on `M` to a `C¹` field `F` on `E`
+partial diffeomorphism with `φ p = 0`, carrying `w`, `C¹` on its source, to a `C¹` field `F` on `E`
 whose trajectory through `0` runs along the axis segment `uIcc 0 σ • u` inside the target of `φ`.
 Then up to time `σ` the trajectory of `w` through `p` is the image of that segment under `φ⁻¹`,
 and if the time-`σ` map of `F` has derivative `L` at `0`, then that of `w` has derivative
@@ -74,7 +74,7 @@ and if the time-`σ` map of `F` has derivative `L` at `0`, then that of `w` has 
 theorem flowOf_eq_symm_smul_of_axis [IsManifold I 1 M] [CompleteSpace E]
     {n : ℕ∞ω} (hn : n ≠ 0) (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) {p : M}
     (hpφ : p ∈ φ.source) (hφp : φ p = 0) {w : (x : M) → TangentSpace I x} {F : E → E}
-    (hw : CMDiff 1 (fun x ↦ (⟨x, w x⟩ : TangentBundle I M)))
+    (hw : ContMDiffOn I I.tangent 1 (T% w) φ.source)
     (hF : CMDiff 1 (fun z : E ↦ (⟨z, F z⟩ : TangentBundle 𝓘(ℝ, E) E)))
     (hrel : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (w y) = F (φ y)) {σ : ℝ}
     (htarget : ∀ t ∈ uIcc 0 σ, t • u ∈ φ.target)
@@ -100,12 +100,12 @@ theorem flowOf_eq_symm_smul_of_axis [IsManifold I 1 M] [CompleteSpace E]
     rfl
 
 /-- **Trajectories in a straightening chart.** Let a partial diffeomorphism `φ` onto an open subset
-of the model space carry a `C¹` vector field `v` to the constant field `u`. If the segment from `z`
+of the model space carry `v`, `C¹` on its source, to the constant field `u`. If the segment from `z`
 to `z + t • u`, for either sign of `t`, lies in the target of `φ`, then the trajectory of `φ⁻¹ z` is
 defined up to time `t` and its time-`t` point is `φ⁻¹ (z + t • u)`. -/
 theorem _root_.PartialDiffeomorph.flowOf_symm_eq_symm_add_smul [IsManifold I 1 M]
     {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) (hn : n ≠ 0)
-    {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    {v : (x : M) → TangentSpace I x} (hv : ContMDiffOn I I.tangent 1 (T% v) φ.source)
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {t : ℝ}
     {z : E} (hz : ∀ s ∈ uIcc 0 t, z + s • u ∈ φ.target) :
     (t, φ.symm z) ∈ flowDomain v ∧ flowOf v t (φ.symm z) = φ.symm (z + t • u) := by
@@ -178,7 +178,7 @@ theorem exists_partialDiffeomorph_axis {v : (x : M) → TangentSpace I x} {p : M
   obtain ⟨σ, hball, hσ, hσT⟩ :=
     ((eventually_nhdsGT_forall_Icc_smul_mem (ball_mem_nhds 0 hr) u).and (Ioo_mem_nhdsGT hT₀)).exists
   -- In `φ`, the flow of `v` is translation along `u`.
-  obtain ⟨hv_axis, hv_deriv⟩ := flowOf_eq_symm_smul_of_axis (by simp) φ hpφ hφp hv1
+  obtain ⟨hv_axis, hv_deriv⟩ := flowOf_eq_symm_smul_of_axis (by simp) φ hpφ hφp hv1.contMDiffOn
     (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) hφv (σ := σ)
     (by rw [uIcc_of_le hσ.le]; exact fun t ht ↦ (hrO (hball t ht)).1)
     (fun t _ ↦ ⟨(isCompleteVectorField_const u).mem_flowDomain t 0, by rw [flowOf_const, zero_add]⟩)

@@ -32,8 +32,8 @@ coordinate is multiplied by `exp (Ψ(ℓ z + t) - Ψ(ℓ z))`. In particular the
 
 The derivative of the time-`t` map at a point `s • u` of the axis is the identity on `u` and the
 dilation by `exp (Ψ(s + t) - Ψ(s))` on `ker ℓ`
-(`TauCeti.hasFDerivAt_flowOf_transverseDilationField`). Only the field near the axis segment
-matters: any field agreeing with the dilation field on an open set containing the segment from
+(`TauCeti.hasFDerivAt_flowOf_transverseDilationField`). For a `C²` profile on a Banach model
+space, any field agreeing with the dilation field on an open set containing the segment from
 `s • u` to `(s + t) • u`, for instance one cut off away from it, has the same time-`t` map near
 `s • u`, with the same derivative (`TauCeti.hasFDerivAt_flowOf_of_eqOn_transverseDilationField`).
 
@@ -66,8 +66,9 @@ derivative of the transition across the box with a dilation of the transverse di
   derivative `w ↦ w + (exp (Ψ(s + t) - Ψ(s)) - 1) • (w - ℓ w • u)`.
 * `TauCeti.flowOf_eventuallyEq_transverseDilation_of_eqOn`,
   `TauCeti.flowOf_smul_of_eqOn_transverseDilationField`,
-  `TauCeti.hasFDerivAt_flowOf_of_eqOn_transverseDilationField`: the same time map, axis trajectory
-  and derivative for every field agreeing with the dilation field near the axis segment.
+  `TauCeti.hasFDerivAt_flowOf_of_eqOn_transverseDilationField`: for a `C²` profile, agreement near
+  the axis segment gives the same axis trajectory. On a Banach space the time maps agree near
+  the initial axis point and have the same derivative there.
 * `TauCeti.exists_contDiff_hasFDerivAt_flowOf_add_smul`: a smooth step `Ψ` and a smooth field `Z`
   supported in a slab such that the fields `u + a • Z`, the dilation fields of `s ↦ a * Ψ s`,
   realize every transverse dilation `exp a`.
@@ -299,6 +300,7 @@ theorem flowOf_eventuallyEq_transverseDilation_of_eqOn (hu : ℓ u = 1) (hΨ : C
     with z hz
   exact hz.2.trans (flowOf_transverseDilationField hu hΨ t z)
 
+omit [CompleteSpace E] in
 /-- **The axis under locality.** A field agreeing with the transverse dilation field of a
 `C²` profile on an open set containing the axis segment from `s • u` to `(s + t) • u` has its flow
 defined at `(t, s • u)`, and carries `s • u` to `(s + t) • u` at time `t`. -/
@@ -308,7 +310,10 @@ theorem flowOf_smul_of_eqOn_transverseDilationField (hu : ℓ u = 1) (hΨ : Cont
     (t, s • u) ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
       flowOf (I := 𝓘(ℝ, E)) W t (s • u) = (s + t) • u := by
   obtain ⟨hdom, heq⟩ :=
-    (eventually_flowOf_eq_transverseDilationField_of_eqOn hu hΨ hU hWU hsU).self_of_nhds
+    flowOf_eq_of_eqOn (contMDiff_transverseDilationField hΨ) hU hWU
+      ((isCompleteVectorField_transverseDilationField hu hΨ).mem_flowDomain t (s • u))
+      fun τ hτ ↦ by
+        simpa [flowOf_transverseDilationField hu hΨ, transverseDilation_smul hu] using hsU τ hτ
   exact ⟨hdom, heq.trans (by rw [flowOf_transverseDilationField hu hΨ, transverseDilation_smul hu])⟩
 
 /-- **The derivative under locality.** A field agreeing with the transverse dilation field of

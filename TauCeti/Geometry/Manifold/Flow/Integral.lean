@@ -52,7 +52,7 @@ solved near a hypersurface transverse to the Reeb field.
 ## Main results
 
 * `TauCeti.isMIntegralCurveOn_integralField_iff`: the two component equations on any parameter set.
-* `IsMIntegralCurveOn.integralField`: lift a solution on an interval containing zero by
+* `IsMIntegralCurveOn.integralField`: lift a solution from any time in an interval by
   integrating an observable continuous along the solution.
 * `TauCeti.mem_flowDomain_integralField_iff`: for continuous `f` the time domains agree.
 * For `C¹` fields on Hausdorff manifolds and continuous `f`, `TauCeti.hasDerivAt_flowIntegral`
@@ -188,16 +188,16 @@ theorem isMIntegralCurveOn_integralField_iff {γ : ℝ → F × M} {s : Set ℝ}
 
 variable [CompleteSpace F]
 
-/-- Lift a trajectory on an interval through time zero to the augmented field by integrating
+/-- Lift a trajectory from time `t₀` in an interval to the augmented field by integrating
 the first component. Only continuity along the trajectory is needed. This includes closed
 intervals, with derivatives taken within the interval at its endpoints. -/
 theorem _root_.IsMIntegralCurveOn.integralField {γ : ℝ → M} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ v s) (hc : OrdConnected s) (h0 : (0 : ℝ) ∈ s)
+    (hγ : IsMIntegralCurveOn γ v s) (hc : OrdConnected s) {t₀ : ℝ} (ht₀ : t₀ ∈ s)
     (hf : ContinuousOn (f ∘ γ) s) (r : F) :
-    IsMIntegralCurveOn (fun t ↦ (r + ∫ u in (0 : ℝ)..t, f (γ u), γ t))
+    IsMIntegralCurveOn (fun t ↦ (r + ∫ u in t₀..t, f (γ u), γ t))
       (TauCeti.integralField v f) s := by
   refine isMIntegralCurveOn_integralField_iff.mpr ⟨hγ, fun t ht ↦ ?_⟩
-  obtain ⟨a, b, hab, h0', ht', hnhds⟩ := hc.exists_Icc_mem_nhdsWithin h0 ht
+  obtain ⟨a, b, hab, h0', ht', hnhds⟩ := hc.exists_Icc_mem_nhdsWithin ht₀ ht
   exact ((intervalIntegral.hasDerivWithinAt_integral (hf.mono hab) h0' ht'
     ).mono_of_mem_nhdsWithin hnhds).const_add r
 
@@ -215,18 +215,6 @@ theorem mem_flowDomain_integralField_iff (hf : Continuous f) {r : F} {x : M} {t 
     ).subset_maximalIntegralCurveInterval h0 (by simp [hγ0]) ht'
 
 variable [T2Space M] [IsManifold I 1 M]
-
-/-- For a `C¹` field `v` on a Hausdorff manifold and continuous `f`, the curve
-`σ ↦ (r + I(σ, x), φ_σ x)` solves the augmented equation on the whole time domain at `x`. -/
-theorem isMIntegralCurveOn_integralField
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hf : Continuous f) (r : F)
-    (x : M) :
-    IsMIntegralCurveOn (fun σ ↦ (r + flowIntegral v f σ x, flowOf v σ x)) (integralField v f)
-      {s | (s, x) ∈ flowDomain v} := by
-  intro t ht
-  have h := isMIntegralCurveOn_flowOf hv x
-  exact h.integralField (ordConnected_setOf_mem_flowDomain v x) (mem_flowDomain_zero_of_mem ht)
-    (hf.comp_continuousOn h.continuousOn) r t ht
 
 /-- **The flow of the field `(f, v)`.** For a `C¹` field `v` on a Hausdorff manifold and continuous
 `f`, the augmented flow is `(r, x) ↦ (r + I(t, x), φₜ x)` on the base flow domain. -/

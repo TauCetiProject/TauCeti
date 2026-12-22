@@ -23,8 +23,8 @@ a tangent vector `v ∈ T_p M` to the point reached at time `1` by the maximal g
 with velocity `v`.  Its natural domain is the set of `v` whose maximal geodesic interval contains
 `1`.
 
-The map is defined as a total function which takes the junk value `p` outside its natural domain;
-every theorem about its mathematical value carries the corresponding domain hypothesis.  The
+The total map takes the value `p` outside its natural domain, even on manifolds with boundary.
+The domain is star-shaped there too. On a boundaryless Hausdorff manifold, the
 homogeneity of maximal geodesics turns into the two basic facts relating the exponential map to
 geodesics: `t` lies in the maximal interval of `v` exactly when `t • v` lies in the domain, and
 then `exp_p (t • v)` is the maximal geodesic at time `t`.  In particular the domain is star-shaped
@@ -167,6 +167,7 @@ variable [I.Boundaryless]
     riemannianExp I M p 0 = p := by
   simp [riemannianExp_def]
 
+omit [I.Boundaryless] in
 /-- Outside its natural domain, the exponential map takes its junk value `p`. -/
 @[simp] theorem riemannianExp_of_notMem_expDomain {p : M} {v : TangentSpace I p}
     (hv : v ∉ expDomain I M p) : riemannianExp I M p v = p :=
@@ -174,7 +175,9 @@ variable [I.Boundaryless]
 
 section Metric
 
-variable {M : Type*} [MetricSpace M] [ChartedSpace H M]
+omit [I.Boundaryless]
+
+variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
@@ -252,7 +255,10 @@ theorem IsGeodesicCurve.eq_riemannianExp_sub_smul [T2Space M] {γ : ℝ → M}
     γ t = riemannianExp I M (γ τ) ((t - τ) • curveVelocity I γ τ) :=
   (isGeodesicCurveOn_univ.mpr hγ).eq_riemannianExp_sub_smul (by simp)
 
-omit [I.Boundaryless] in
+section Domain
+
+omit [I.Boundaryless]
+
 /-- The domain of the exponential map is star-shaped at the zero vector. -/
 theorem starConvex_expDomain (p : M) : StarConvex ℝ (0 : TangentSpace I p) (expDomain I M p) := by
   intro v hv a b _ hb hab
@@ -310,6 +316,8 @@ theorem ball_subset_expDomain_of_injective_mfderiv_riemannianExp {p : M} {R : �
       Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
     Metric.ball (0 : TangentSpace I p) R ⊆ expDomain I M p :=
   fun v hv ↦ mem_expDomain_of_injective_mfderiv_riemannianExp (hinj v hv)
+
+end Domain
 
 /-! ### Regularity -/
 

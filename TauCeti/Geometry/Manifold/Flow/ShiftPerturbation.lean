@@ -147,7 +147,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
     contMDiff_vectorSpace_iff_contDiff.2
       ((contDiff_const.add (hZ.clm_apply contDiff_const)).of_le (by simp))
   obtain ⟨hdom, heq⟩ := φ.flowOf_eq_symm_flowOf (by simp) (X := fun x ↦ v x + W x w)
-    (hv.add_section ((hW w).of_le (by simp))) hF (fun x hx ↦ by
+    (hv.add_section ((hW w).of_le (by simp))).contMDiffOn hF (fun x hx ↦ by
       rw [map_add, hφv x hx, hWφ x hx w]
       -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
@@ -270,7 +270,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   obtain ⟨hy_box, hy_dom, hy_K⟩ := hεy y hy
   -- Both fields carry their initial points through the box to `φ⁻¹ (y + σ • u)`, and from there
   -- the perturbed field agrees with `v` along the trajectory.
-  obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hv1 hφv
+  obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hv1.contMDiffOn hφv
     (t := σ) (z := y) (by simpa only [uIcc_of_le hσ.le] using hy_box)
   obtain ⟨hv_dom', hv_eq'⟩ := flowOf_add hv1 hv_dom (hv_eq ▸ hy_dom)
   obtain ⟨hw_dom, hw_eq⟩ := hshift w z (hw.trans_le (min_le_left _ _))

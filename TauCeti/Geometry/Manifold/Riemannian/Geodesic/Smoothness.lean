@@ -202,7 +202,7 @@ theorem contMDiff_infty_geodesicSpray [IsManifold I ∞ M]
 /-- **The base curve of an integral curve of the geodesic spray is a geodesic.** The integral
 curve equation supplies `C²` regularity within any parameter set with unique derivatives;
 no regularity of the projection needs to be assumed separately. -/
-theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [I.Boundaryless] [IsManifold I 3 M]
+theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [IsManifold I 3 M]
     [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
     {z : ℝ → TangentBundle I M} {s : Set ℝ}
     (hs : UniqueDiffOn ℝ s) (hz : IsMIntegralCurveOn z (geodesicSpray I M) s) :
@@ -346,7 +346,7 @@ namespace IsMIntegralCurveOn
 
 open TauCeti.Manifold
 
-variable [I.Boundaryless] [IsManifold I 3 M]
+variable [IsManifold I 3 M]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The projection of an integral curve of the geodesic spray on a parameter set with unique

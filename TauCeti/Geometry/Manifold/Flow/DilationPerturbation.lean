@@ -461,12 +461,12 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   obtain ⟨hF, hF_axis, hF_deriv⟩ := axis_add_smul_cutoff hℓ hΨ (by positivity) (by linarith)
     hσ.le hΨ₀ hΨ₁ hZ hZout (fun a z ↦ (congrFun (hZa a).1 z).symm) hχ hχ1 hball
     (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) (fun _ _ ↦ rfl) a
-  have hw : CMDiff 1 (fun x ↦ (⟨x, (v + a • W) x⟩ : TangentBundle I M)) :=
-    (hv.add_section hW.const_smul_section).of_le (by simp)
-  obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis (by simp) φ hpφ hφp hw hF (fun y hy ↦ by
-    rw [Pi.add_apply, Pi.smul_apply, map_add, map_smul, hφv y hy, hWφ y hy]
-    -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
-    rfl) (σ := σ) (by rw [uIcc_of_le hσ.le]; exact fun t ht ↦ (hrO (hball t ht)).1)
+  have hw : CMDiff 1 (T% (v + a • W)) := (hv.add_section hW.const_smul_section).of_le (by simp)
+  obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis (by simp) φ hpφ hφp
+    hw.contMDiffOn hF (fun y hy ↦ by
+      rw [Pi.add_apply, Pi.smul_apply, map_add, map_smul, hφv y hy, hWφ y hy]
+      -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
+      rfl) (σ := σ) (by rw [uIcc_of_le hσ.le]; exact fun t ht ↦ (hrO (hball t ht)).1)
     (by rwa [uIcc_of_le hσ.le]) hF_deriv
   rw [uIcc_of_le hσ.le] at hw_axis
   let A : TangentSpace I p →L[ℝ] E := mfderiv I 𝓘(ℝ, E) φ p

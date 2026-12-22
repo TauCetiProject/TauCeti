@@ -68,7 +68,8 @@ a closed Reeb orbit of the contact form `f ι^* α` on `Σ`, contractible in the
 
 * `TauCeti.liouvilleGraph Z ι f`: the map `s ↦ φ_{log f(s)}(ι s)`.
 * `TauCeti.liouvilleGraphHomotopy`: the homotopy from `j_f` to `ι` through the graphs of the
-  functions `(1 - τ) f + τ`.
+  functions `(1 - τ) f + τ`. The homotopy, regularity and differential formulas work on Banach
+  models and need only the times `log f(s)` to lie in the flow domain at `ι s`.
 
 ## Main results
 
@@ -185,36 +186,40 @@ theorem continuous_liouvilleGraph [CompleteSpace E] (hι : Continuous ι) (hf : 
   exact (contMDiffOn_flowOf le_rfl hZ).continuousOn.comp_continuous
     ((hf.log hf₀).prodMk hι) hdom
 
-variable [FiniteDimensional ℝ E] (hc : IsCompleteVectorField Z)
-include hc
+variable [CompleteSpace E] (hdom : ∀ s, (Real.log (f s), ι s) ∈ flowDomain Z)
 
 /-- **The radial homotopy.** For a continuous positive function `f`, the Liouville graphs of the
 functions `(1 - τ) f + τ`, `τ ∈ [0, 1]`, form a homotopy from the Liouville graph of `f` to the map
 `ι` itself, the graph of the constant `1`. Composed with a loop of `S`, it joins the loop of the
-graph to the loop of `ι` along the trajectories of `Z`. -/
+graph to the loop of `ι` along the trajectories of `Z`. Only the flow up to each graph point
+is needed, since the logarithm of the interpolated radius lies between zero and `log f(s)`. -/
 noncomputable def liouvilleGraphHomotopy (hι : Continuous ι) (hf : Continuous f)
     (hf₀ : ∀ s, 0 < f s) :
     ContinuousMap.Homotopy ⟨liouvilleGraph Z ι f,
-      continuous_liouvilleGraph hZ hι hf (fun s ↦ (hf₀ s).ne') (fun _ ↦ hc.mem_flowDomain _ _)⟩
+      continuous_liouvilleGraph hZ hι hf (fun s ↦ (hf₀ s).ne') hdom⟩
       ⟨ι, hι⟩ where
   toFun := liouvilleGraph Z (ι ∘ Prod.snd) fun p : unitInterval × S ↦ (1 - (p.1 : ℝ)) * f p.2 + p.1
   continuous_toFun := by
     have hpos (p : unitInterval × S) : 0 < (1 - (p.1 : ℝ)) * f p.2 + p.1 := by
       nlinarith [unitInterval.nonneg p.1, hf₀ p.2,
         mul_nonneg (sub_nonneg.2 (unitInterval.le_one p.1)) (hf₀ p.2).le]
-    exact continuous_liouvilleGraph hZ (hι.comp continuous_snd) (by fun_prop)
-      (fun p ↦ (hpos p).ne') (fun _ ↦ hc.mem_flowDomain _ _)
+    refine continuous_liouvilleGraph hZ (hι.comp continuous_snd) (by fun_prop)
+      (fun p ↦ (hpos p).ne') fun p ↦ uIcc_subset_setOf_mem_flowDomain (hdom p.2) ?_
+    rw [← Real.log_one, ← Real.image_log_uIcc one_pos (hf₀ p.2)]
+    refine ⟨_, ?_, rfl⟩
+    rw [uIcc_comm, ← segment_eq_uIcc]
+    simpa only [AffineMap.lineMap_apply_module, smul_eq_mul, mul_one] using
+      lineMap_mem_segment ℝ (f p.2) 1 p.1.property
   map_zero_left s := by simp
   map_one_left s := by simp
 
 @[simp]
 theorem liouvilleGraphHomotopy_apply (hι : Continuous ι) (hf : Continuous f) (hf₀ : ∀ s, 0 < f s)
     (p : unitInterval × S) :
-    liouvilleGraphHomotopy hZ hc hι hf hf₀ p =
+    liouvilleGraphHomotopy hZ hdom hι hf hf₀ p =
       liouvilleGraph Z ι (fun s ↦ (1 - (p.1 : ℝ)) * f s + p.1) p.2 :=
   (rfl)
 
-omit hc in
 /-- **The differential of the Liouville graph.** At a point `s` where `ι` and `f` are
 differentiable and `f s ≠ 0`, it sends `w` to `dφₜ(d(log f)(w) Z + dι(w))`, where
 `t = log f(s)`, provided `ι s` stays in the flow domain up to time `t`. -/
@@ -230,19 +235,21 @@ theorem mfderiv_liouvilleGraph_apply {s : S} (hp : (Real.log (f s), ι s) ∈ fl
     map_add, map_smul, mfderiv_flowOf_apply_self hZ hp]
 
 /-- **The graph of an immersion is an immersion.** Let `ι` be transverse to `Z`, and at `s` let
-`ι` have injective differential, `f` be differentiable and `f s ≠ 0`. Then the Liouville graph of
-`f` over `ι` has injective differential at `s`. -/
-theorem injective_mfderiv_liouvilleGraph {s : S} (hι : MDifferentiableAt J I ι s)
+`ι` have injective differential, `f` be differentiable and `f s ≠ 0`. In the flow domain the
+graph of `f` over `ι` has injective differential at `s`. -/
+theorem injective_mfderiv_liouvilleGraph {s : S} (hp : (Real.log (f s), ι s) ∈ flowDomain Z)
+    (hι : MDifferentiableAt J I ι s)
     (hf : MDifferentiableAt J 𝓘(ℝ) f s) (hf₀ : f s ≠ 0) (hιs : Injective (mfderiv J I ι s))
     (hZι : IsTransverseAlong J Z ι) : Injective (mfderiv J I (liouvilleGraph Z ι f) s) := by
   refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
-  rw [mfderiv_liouvilleGraph_apply hZ (hc.mem_flowDomain _ _) hι hf hf₀] at hw
-  exact (hZι.eq_zero_of_smul_add_eq_zero hιs <| (bijective_mfderiv_flowOf hZ
-    (hc.mem_flowDomain (Real.log (f s)) (ι s))).1 (hw.trans (map_zero _).symm)).2
+  rw [mfderiv_liouvilleGraph_apply hZ hp hι hf hf₀] at hw
+  exact (hZι.eq_zero_of_smul_add_eq_zero hιs <|
+    (bijective_mfderiv_flowOf hZ hp).1 (hw.trans (map_zero _).symm)).2
 
+include hdom in
 /-- **The graph keeps transversality.** If `ι` is a differentiable immersion transverse to `Z`,
 then `Z` is transverse to the Liouville graph of every differentiable nowhere vanishing function
-over `ι`. -/
+over `ι` whose graph times lie in the flow domain. -/
 theorem isTransverseAlong_liouvilleGraph (hι : MDifferentiable J I ι)
     (hf : MDifferentiable J 𝓘(ℝ) f) (hf₀ : ∀ s, f s ≠ 0)
     (hιs : ∀ s, Injective (mfderiv J I ι s)) (hZι : IsTransverseAlong J Z ι) :
@@ -253,10 +260,10 @@ theorem isTransverseAlong_liouvilleGraph (hι : MDifferentiable J I ι)
   set a := mvfderiv J (fun s ↦ Real.log (f s)) s w
   -- `Z` at the graph point is the image of `Z (ι s)` under `dφₜ`.
   have hZt : Z (liouvilleGraph Z ι f s) = mfderiv I I (flowOf Z t) (ι s) (Z (ι s)) :=
-    (mfderiv_flowOf_apply_self hZ (hc.mem_flowDomain t (ι s))).symm
-  rw [mfderiv_liouvilleGraph_apply hZ (hc.mem_flowDomain t (ι s)) (hι s) (hf s) (hf₀ s), hZt] at hw
+    (mfderiv_flowOf_apply_self hZ (hdom s)).symm
+  rw [mfderiv_liouvilleGraph_apply hZ (hdom s) (hι s) (hf s) (hf₀ s), hZt] at hw
   have h : (a - 1) • Z (ι s) + mfderiv J I ι s w = 0 := by
-    refine (bijective_mfderiv_flowOf hZ (hc.mem_flowDomain t (ι s))).1 ?_
+    refine (bijective_mfderiv_flowOf hZ (hdom s)).1 ?_
     rw [liouvilleGraph_apply] at hw
     simpa [sub_smul, sub_add_eq_add_sub, map_sub, a] using
       sub_eq_zero.2 hw
@@ -267,8 +274,7 @@ theorem isTransverseAlong_liouvilleGraph (hι : MDifferentiable J I ι)
 
 end Flow
 
-variable [FiniteDimensional ℝ E]
-
+variable [FiniteDimensional ℝ E] in
 /-- **The graph restricts the primitive to `f` times its restriction.** If `Z` is the Liouville
 field of a differentiable one-form `α`, `ι_Z dα = α`, then the Liouville graph
 `s ↦ φ_{log f(s)}(ι s)` pulls `α` back to `f ι^* α` at every point `s` where `ι` and `f` are
@@ -296,18 +302,21 @@ theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] (hZ : ContMDiff I I.ta
   simp [Real.exp_log hfs, ContinuousAlternatingMap.vecCons_add,
     ContinuousAlternatingMap.vecCons_smul, RoughForm.apply_eq_zero_of_interior_eq hZα]
 
-/-- The Liouville graph of a `C^n` nowhere vanishing function over a `C^n` map, for a complete
-`C^n` field `Z` and `1 ≤ n`, is `C^n`. -/
-theorem contMDiff_liouvilleGraph {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I 1 M] [IsManifold I n M]
-    (hZ : ContMDiff I I.tangent n (T% Z)) (hc : IsCompleteVectorField Z) (hι : ContMDiff J I n ι)
+/-- The Liouville graph of a `C^n` nowhere vanishing function over a `C^n` map, for a
+`C^n` field `Z` and `1 ≤ n`, is `C^n` when all graph times lie in the flow domain. -/
+theorem contMDiff_liouvilleGraph [CompleteSpace E] {n : ℕ∞} (hn : 1 ≤ n)
+    [IsManifold I 1 M] [IsManifold I n M]
+    (hZ : ContMDiff I I.tangent n (T% Z)) (hdom : ∀ s, (Real.log (f s), ι s) ∈ flowDomain Z)
+    (hι : ContMDiff J I n ι)
     (hf : ContMDiff J 𝓘(ℝ) n f) (hf₀ : ∀ s, f s ≠ 0) :
-    ContMDiff J I n (liouvilleGraph Z ι f) := fun _ ↦
-  contMDiffAt_flowOf_comp hn hZ ((hf.log hf₀).contMDiffAt) hι.contMDiffAt (hc.mem_flowDomain _ _)
+    ContMDiff J I n (liouvilleGraph Z ι f) := fun s ↦
+  contMDiffAt_flowOf_comp hn hZ ((hf.log hf₀).contMDiffAt) hι.contMDiffAt (hdom s)
 
 namespace IsLiouvilleDomain
 
 variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
 
+variable [FiniteDimensional ℝ E] in
 /-- **A graph over the boundary of a Liouville domain is of restricted contact type.** Let `ι` be a
 differentiable immersion into the frontier of a Liouville domain `W` whose Liouville field `Z` is
 complete. For every differentiable nowhere vanishing function `f`, the Liouville graph of `f` over
@@ -319,14 +328,15 @@ theorem isRestrictedContactType_liouvilleGraph (h : IsLiouvilleDomain ω α W)
     (hιW : ∀ s, ι s ∈ frontier W) (hf : MDifferentiable J 𝓘(ℝ) f) (hf₀ : ∀ s, f s ≠ 0) :
     IsRestrictedContactType J ω.val α.val (liouvilleGraph Z ι f) :=
   isRestrictedContactType_iff.2 ⟨h.mextDeriv_eq, Z, h.contMDiff_of_interior_eq hZ, hZ,
-    isTransverseAlong_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
-      hf₀ hιs (h.isTransverseAlong hZ hι hιW)⟩
+    isTransverseAlong_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
+      (fun _ ↦ hc.mem_flowDomain _ _) hι hf hf₀ hιs (h.isTransverseAlong hZ hι hιW)⟩
 
 /-- **A graph over a compact boundary is a closed embedding.** If `S` is compact and `ι` is an
 injective continuous map into the frontier of a Liouville domain whose Liouville field `Z` is
 smooth and complete, then the Liouville graph of every continuous nowhere vanishing function over
 `ι` is a closed embedding of `S` into `M`. -/
-theorem isClosedEmbedding_liouvilleGraph [CompactSpace S] (h : IsLiouvilleDomain ω α W)
+theorem isClosedEmbedding_liouvilleGraph [CompleteSpace E] [CompactSpace S]
+    (h : IsLiouvilleDomain ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z) (hι : Continuous ι)
     (hιi : Injective ι) (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
     Topology.IsClosedEmbedding (liouvilleGraph Z ι f) :=
@@ -342,7 +352,7 @@ variable [BoundarylessManifold J S] [CompactSpace S] [IsManifold J (⊤ : ℕ∞
 /-- A contractible map into a set, with values on a Liouville graph over a compact boundary, lifts
 through the graph to a map into `S` whose composite with `ι` is contractible in `M`: the radial
 homotopy joins the two composites. -/
-private theorem exists_nullhomotopic_of_forall_mem_range_liouvilleGraph
+private theorem exists_nullhomotopic_of_forall_mem_range_liouvilleGraph [CompleteSpace E]
     (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
     (hc : IsCompleteVectorField Z) (hι : Continuous ι) (hιi : Injective ι)
     (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, 0 < f s) {X : Type*}
@@ -356,11 +366,13 @@ private theorem exists_nullhomotopic_of_forall_mem_range_liouvilleGraph
     (h.isClosedEmbedding_liouvilleGraph hZ hc hι hιi hιW hf fun s ↦ (hf₀ s).ne').isInducing
       |>.continuous_iff.2 <| (continuous_subtypeVal.comp g.continuous).congr fun x ↦ (hℓ x).symm
   obtain ⟨y, hy⟩ := hg.comp_right ⟨Subtype.val, continuous_subtypeVal⟩
-  refine ⟨⟨ℓ, hℓc⟩, hℓ, y, (ContinuousMap.Homotopic.symm ⟨(liouvilleGraphHomotopy hZ1 hc hι hf
-    hf₀).compContinuousMap ⟨ℓ, hℓc⟩⟩).trans ?_⟩
+  refine ⟨⟨ℓ, hℓc⟩, hℓ, y, (ContinuousMap.Homotopic.symm ⟨(liouvilleGraphHomotopy hZ1
+    (fun _ ↦ hc.mem_flowDomain _ _) hι hf hf₀).compContinuousMap ⟨ℓ, hℓc⟩⟩).trans ?_⟩
   convert hy using 1
   ext x
   exact hℓ x
+
+variable [FiniteDimensional ℝ E]
 
 /-- **Closed characteristics of a Liouville graph come from contractible closed Reeb orbits.**
 Let `ι` be a smooth injective immersion of a compact manifold `S`, of one dimension less than `M`,
@@ -384,7 +396,8 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacte
     (hlevel : {x | K x = c} = range (liouvilleGraph Z ι f)) {V : Set M}
     (hV : ω.HasContractibleClosedCharacteristic V K c) :
     ∃ γ : ℝ → S, IsMIntegralCurve γ (SmoothForm.mpullback (liouvilleGraph Z ι f)
-        (contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ) hc hι hf
+        (contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ)
+          (fun _ ↦ hc.mem_flowDomain _ _) hι hf
           fun s ↦ (hf₀ s).ne') α).reebVectorField ∧ (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧
       ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
         ∃ g : C(AddCircle T, M), g.Nullhomotopic ∧ ∀ t : ℝ, g t = ι (γ (ψ t)) := by
@@ -393,11 +406,11 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacte
   have hZs := h.contMDiff_of_interior_eq hZ
   have hZ1 : ContMDiff I I.tangent 1 (T% Z) := hZs.of_le (by simp)
   have hj : ContMDiff J I (⊤ : ℕ∞) j :=
-    contMDiff_liouvilleGraph le_top hZs hc hι hf fun s ↦ (hf₀ s).ne'
+    contMDiff_liouvilleGraph le_top hZs (fun _ ↦ hc.mem_flowDomain _ _) hι hf fun s ↦ (hf₀ s).ne'
   have hιd : MDifferentiable J I ι := hι.mdifferentiable (by simp)
   have hfd : MDifferentiable J 𝓘(ℝ) f := hf.mdifferentiable (by simp)
   have hjs (s : S) : Injective (mfderiv J I j s) :=
-    injective_mfderiv_liouvilleGraph hZ1 hc (hιd s) (hfd s) (hf₀ s).ne' (hιs s)
+    injective_mfderiv_liouvilleGraph hZ1 (hc.mem_flowDomain _ _) (hιd s) (hfd s) (hf₀ s).ne' (hιs s)
       (h.isTransverseAlong hZ hιd hιW)
   have hji : Injective j := h.injective_liouvilleGraph hZ hc hιi hιW
   -- The graph carries the contact form `j^* α`.
@@ -428,6 +441,8 @@ end IsLiouvilleDomain
 
 namespace IsLiouvilleCompletion
 
+variable [FiniteDimensional ℝ E]
+
 variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
 
 /-- The Liouville graph of a smooth nowhere vanishing function over a smooth map is smooth, on a
@@ -437,7 +452,7 @@ theorem contMDiff_liouvilleGraph (h : IsLiouvilleCompletion ω α W)
     (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) f) (hf₀ : ∀ s, f s ≠ 0) :
     ContMDiff J I (⊤ : ℕ∞) (liouvilleGraph Z ι f) :=
   TauCeti.contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ)
-    (h.isCompleteVectorField hZ) hι hf hf₀
+    (fun _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hι hf hf₀
 
 /-- **A graph over the boundary of a Liouville domain is a contact hypersurface.** Let `ι` be a
 smooth immersion into the frontier of a Liouville domain `W`, from a manifold of one dimension
@@ -456,7 +471,7 @@ theorem isContactForm_mpullback_liouvilleGraph [IsManifold J (⊤ : ℕ∞) S]
   have hc := h.isCompleteVectorField hZ
   exact (h.isRestrictedContactType_liouvilleGraph hZ hc (hι.mdifferentiable (by simp)) hιs hιW
     (hf.mdifferentiable (by simp)) hf₀).isContactType.isContactForm_mpullback h.isNondegenerate _
-    (fun s ↦ injective_mfderiv_liouvilleGraph (hZs.of_le (by simp)) hc
+    (fun s ↦ injective_mfderiv_liouvilleGraph (hZs.of_le (by simp)) (hc.mem_flowDomain _ _)
       ((hι s).mdifferentiableAt (by simp)) ((hf s).mdifferentiableAt (by simp)) (hf₀ s) (hιs s)
       (h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW)) hdim
 

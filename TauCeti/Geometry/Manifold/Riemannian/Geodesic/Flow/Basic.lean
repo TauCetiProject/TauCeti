@@ -12,14 +12,15 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 /-!
 # The smooth geodesic flow
 
-The geodesic spray of a smooth finite-dimensional Riemannian manifold has a family of integral
+On a smooth finite-dimensional Riemannian manifold without boundary the spray has integral
 curves depending smoothly on the initial tangent vector and on time.  Projecting each spray
 trajectory to the manifold gives the geodesic with that initial position and velocity, on one
 common open time neighbourhood for all nearby initial data.
 
 Globally, the maximal integral curves of the spray form the *geodesic flow* on the tangent bundle.
 Its natural domain is the set of pairs `(z, t)` of a tangent vector `z ∈ T_x M` and a time `t` in
-the maximal geodesic interval of `z`; this domain is open, the flow is jointly smooth on it, and so
+the maximal geodesic interval of `z`. This description holds even with boundary. On a boundaryless
+Hausdorff manifold the domain is open, the flow is jointly smooth on it, and so
 is its base projection, the maximal geodesic regarded as a function of its initial data and time.
 This is the smooth-dependence input for smoothness of the exponential map on its natural domain.
 
@@ -90,6 +91,7 @@ theorem exists_contMDiffAt_localGeodesicFlow (z : TangentBundle I M) :
 
 /-! ### The maximal geodesic flow -/
 
+omit [I.Boundaryless] in
 /-- The domain of the maximal flow of the geodesic spray consists of the pairs `(z, t)` for which
 `t` lies in the maximal geodesic interval of the initial data encoded by `z`. -/
 theorem maximalIntegralCurveFlowDomain_geodesicSpray :

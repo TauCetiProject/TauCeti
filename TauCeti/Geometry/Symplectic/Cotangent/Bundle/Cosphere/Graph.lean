@@ -362,7 +362,8 @@ theorem contMDiff_liouvilleGraph_vectorBundleEulerField_cosphereBundle [T2Space 
     ContMDiff 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (liouvilleGraph (vectorBundleEulerField I) (Subtype.val : cosphereBundle I M → _) f) :=
   contMDiff_liouvilleGraph le_top contMDiff_vectorBundleEulerField
-    isCompleteVectorField_vectorBundleEulerField isSmoothEmbedding_coe_cosphereBundle.contMDiff hf
+    (fun _ ↦ isCompleteVectorField_vectorBundleEulerField.mem_flowDomain _ _)
+    isSmoothEmbedding_coe_cosphereBundle.contMDiff hf
     hf₀
 
 end Smooth

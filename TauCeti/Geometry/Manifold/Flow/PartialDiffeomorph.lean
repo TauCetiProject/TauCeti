@@ -20,8 +20,8 @@ let it carry a vector field `X` on `M` to a vector field `Y` on `M'` on its sour
 `dΦ_x (X x) = Y (Φ x)` for `x ∈ Φ.source`. Then `Φ⁻¹` carries `Y` back to `X` on the target
 (`PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`), and so it carries the pieces of
 trajectories of `Y` that stay in the target to trajectories of `X`. Hence the flows correspond for
-as long as the trajectory of `Y` stays in the target. For `C¹` fields on Hausdorff manifolds,
-assume `x ∈ Φ.source` and `(t, Φ x) ∈ flowDomain Y`. Then
+as long as the trajectory of `Y` stays in the target. On Hausdorff manifolds, assume `Y` is `C¹`,
+`X` is `C¹` on `Φ.source`, `x ∈ Φ.source` and `(t, Φ x) ∈ flowDomain Y`. Then
 
 `flowOf X t x = Φ⁻¹ (flowOf Y t (Φ x))` if `flowOf Y s (Φ x) ∈ Φ.target` for `s ∈ uIcc 0 t`
 
@@ -75,11 +75,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 include hn
 
-/-- **The flow read through a partial diffeomorphism.** Let `Φ` carry the `C¹` field `X` to the
-`C¹` field `Y` on its source, and let `x ∈ Φ.source`. If the trajectory of `Y` through `Φ x` is
+/-- **The flow read through a partial diffeomorphism.** Let `Φ` carry `X`, which is `C¹`
+on its source, to a `C¹` field `Y`. Let `x ∈ Φ.source`. If the trajectory of `Y` through `Φ x` is
 defined up to time `t` and stays in the target of `Φ` for the times between `0` and `t`, then the
 flow of `X` is defined at `(t, x)` and `flowOf X t x = Φ⁻¹ (flowOf Y t (Φ x))`. -/
-theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+theorem flowOf_eq_symm_flowOf (hX : ContMDiffOn I I.tangent 1 (T% X) Φ.source)
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x ∈ Φ.source, mfderiv I I' Φ x (X x) = Y (Φ x)) {t : ℝ} {x : M}
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
@@ -103,9 +103,12 @@ theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentB
   have hγ0 : (Φ.symm ∘ fun s ↦ flowOf Y s (Φ x)) 0 = x := by
     simp only [comp_apply, flowOf_zero]
     exact Φ.left_inv hx
-  refine ⟨mem_flowDomain.mpr (hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht'), ?_⟩
+  have htx := hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht'
+  refine ⟨mem_flowDomain.mpr htx, ?_⟩
   rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve hX h0 hγ0 ht'
+  exact hγ.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_Ioo
+    (fun _ hs ↦ hX.contMDiffAt (Φ.open_source.mem_nhds (Φ.map_target (hsub hs.1).2)))
+    h0 hγ0 ⟨ht', htx⟩
 
 variable [BoundarylessManifold I' M'] [CompleteSpace E']
 
@@ -115,7 +118,7 @@ manifold is boundaryless with complete model space. Then the identity
 `flowOf X t z = Φ⁻¹ (flowOf Y t (Φ z))` holds for every `z` near `x`, with the flow of `X` defined
 at `(t, z)`. -/
 theorem eventually_flowOf_eq_symm_flowOf
-    (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hX : ContMDiffOn I I.tangent 1 (T% X) Φ.source)
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x ∈ Φ.source, mfderiv I I' Φ x (X x) = Y (Φ x)) {t : ℝ} {x : M}
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
@@ -132,7 +135,7 @@ theorem eventually_flowOf_eq_symm_flowOf
 manifold is boundaryless with complete model space. Under the hypotheses of
 `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, if the time-`t` map of `Y` has derivative `L` at
 `Φ x`, then the time-`t` map of `X` has derivative `dΦ⁻¹ ∘ L ∘ dΦ_x` at `x`. -/
-theorem hasMFDerivAt_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+theorem hasMFDerivAt_flowOf (hX : ContMDiffOn I I.tangent 1 (T% X) Φ.source)
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x ∈ Φ.source, mfderiv I I' Φ x (X x) = Y (Φ x)) {t : ℝ} {x : M}
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)

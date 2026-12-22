@@ -260,7 +260,7 @@ private theorem mem_flowDomain_smul {v : (x : M) → TangentSpace I x} {c t : �
 
 /-- A scalar multiple of a vector field has the rescaled time domain, except that the
 zero multiple always admits the constant solution. No regularity or separation is required. -/
-theorem mem_flowDomain_smul_iff {v : (x : M) → TangentSpace I x} {c t : ℝ} {x : M} :
+@[simp high] theorem mem_flowDomain_smul_iff {v : (x : M) → TangentSpace I x} {c t : ℝ} {x : M} :
     (t, x) ∈ flowDomain (c • v) ↔ c = 0 ∨ (t * c, x) ∈ flowDomain v := by
   by_cases hc : c = 0
   · exact iff_of_true (mem_flowDomain_of_eq_zero (by simp [hc]) t) (Or.inl hc)

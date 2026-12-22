@@ -112,7 +112,8 @@ theorem exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField
       hιi hιs hιW hf hf₀ hdim hK hreg hlevel hV
   -- The graph restricts `α` to `f ι^* α = a β`.
   have hθ (s : S) : (SmoothForm.mpullback (liouvilleGraph Z ι f)
-      (contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ) hc hι hf
+      (contMDiff_liouvilleGraph le_top (h.contMDiff_of_interior_eq hZ)
+        (fun _ ↦ hc.mem_flowDomain _ _) hι hf
         fun s ↦ (hf₀ s).ne') α).val s = a s • β.val s := by
     rw [haf, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
       mpullback_liouvilleGraph_apply ((h.contMDiff_of_interior_eq hZ).of_le (by simp))

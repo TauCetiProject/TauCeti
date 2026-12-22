@@ -124,6 +124,7 @@ theorem normalExp_normalClass_orthogonal (x : M) (v : (f.isImmersion.tangentRang
 
 variable [J.Boundaryless]
 
+omit [J.Boundaryless] in
 /-- Outside its natural domain, the normal exponential takes the value of the embedding at
 the base point. -/
 @[simp]

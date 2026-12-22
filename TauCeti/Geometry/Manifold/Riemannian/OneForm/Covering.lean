@@ -11,10 +11,10 @@ public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Pullback
 /-!
 # Metric-dual flows on Riemannian coverings
 
-Along a Riemannian covering, a one-form pulled back from the base has the same maximal
-metric-dual trajectory interval through a point as the original form has through its image.
-The flows agree after projection at all times, fixing initial points off the domain. A
-constant real rescaling includes both the ascending and descending flows of a closed one-form.
+Along a Riemannian covering with boundaryless source, pulling back a one-form preserves the
+maximal metric-dual trajectory interval through each point. For a C¹ form and metric on a
+Hausdorff C² base, the flows agree after projection at all times, fixing initial points off
+the domain. Constant rescalings include the ascending and descending flows of a closed one-form.
 The descending comparison lets one study trajectories on a period cover using a primitive
 of the pulled-back form.
 -/
