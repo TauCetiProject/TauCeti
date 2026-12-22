@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.LinearAlgebra.Charpoly.Smul
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 
 /-!
@@ -185,13 +185,11 @@ theorem localEulerFactor_ne_zero : ρ.localEulerFactor ≠ 0 := fun h ↦ by
 /-- The degree of the local Euler factor is the dimension of the inertia invariants. -/
 theorem natDegree_localEulerFactor :
     ρ.localEulerFactor.natDegree = Module.finrank k ρ.inertiaInvariants := by
+  rw [localEulerFactor_def, frobCharpolyGeom_def]
   have h : IsUnit (LinearMap.det (ρ.inertiaInvariantsRep (arithFrobLift K)⁻¹)) := by
     refine IsUnit.of_mul_eq_one (LinearMap.det (ρ.inertiaInvariantsRep (arithFrobLift K))) ?_
     rw [← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one]
-  have h0 : ρ.inertiaInvariantsRep.frobCharpolyGeom.coeff 0 ≠ 0 := fun h' ↦ h.ne_zero <| by
-    rw [LinearMap.det_eq_sign_charpoly_coeff, ← frobCharpolyGeom_def, h', mul_zero]
-  rw [localEulerFactor_def, reverse_natDegree, natTrailingDegree_eq_zero.2 (.inr h0), Nat.sub_zero,
-    natDegree_frobCharpolyGeom]
+  exact LinearMap.natDegree_reverse_charpoly_of_det_ne_zero h.ne_zero
 
 /-- **The unramified case.** The local Euler factor of an unramified representation is the reverse
 `det(1 - X ρ(F))` of its geometric Frobenius polynomial. -/
