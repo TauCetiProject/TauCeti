@@ -78,6 +78,18 @@ private lemma objEquiv_toModuliApp_obj (a : LocallyDiscrete Cᵒᵖ) [IsGroupoid
 
 variable [∀ a, IsGroupoid (X.obj a)]
 
+/-- The comparison functors commute with pullback on objects: pulling back an object and then
+taking its isomorphism class is restricting its isomorphism class. -/
+private lemma objEquiv_toModuliApp_map_obj {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
+    (x : X.obj a) :
+    ofPresheaf.objEquiv b.as ((toModuliApp X b).obj ((X.map f).toFunctor.obj x)) =
+      ofPresheaf.objEquiv b.as (((ofPresheaf.{w'} _).map f).toFunctor.obj
+        ((toModuliApp X a).obj x)) := by
+  rw [ofPresheaf.objEquiv_map_toFunctor_obj, objEquiv_toModuliApp_obj, objEquiv_toModuliApp_obj]
+  simp only [FunctorToTypes.shrink_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
+    Function.comp_apply, Equiv.symm_apply_apply]
+  exact congrArg (equivShrink _) (X.moduliFunctor_map_moduliClass f.as x).symm
+
 /-- The strong transformation from a groupoid-valued pseudofunctor to the discrete pseudofunctor
 of its `w`-small moduli presheaf, sending an object to its isomorphism class (Stacks, Section
 4.39, Tag 04S9). The target is obtained using Mathlib's `FunctorToTypes.shrink`. -/
@@ -85,14 +97,7 @@ noncomputable def toModuliPresheaf :
     X ⟶ ofPresheaf.{w'} (FunctorToTypes.shrink.{w} X.moduliFunctor) where
   app a := (toModuliApp X a).toCatHom
   naturality {a b} f := Cat.Hom.isoMk (NatIso.ofComponents
-    (fun x ↦ ofPresheaf.isoMk (X := b.as) (by
-      change ofPresheaf.objEquiv b.as ((toModuliApp X b).obj ((X.map f).toFunctor.obj x)) =
-        ofPresheaf.objEquiv b.as (((ofPresheaf.{w'} _).map f).toFunctor.obj
-          ((toModuliApp X a).obj x))
-      rw [ofPresheaf.objEquiv_map_toFunctor_obj, objEquiv_toModuliApp_obj,
-        objEquiv_toModuliApp_obj]
-      simp [FunctorToTypes.shrink_map]
-      rfl))
+    (fun x ↦ ofPresheaf.isoMk (X := b.as) (objEquiv_toModuliApp_map_obj X f x))
     (fun _ ↦ Subsingleton.elim _ _))
   naturality_naturality _ := by ext; exact Subsingleton.elim _ _
   naturality_id _ := by ext; exact Subsingleton.elim _ _

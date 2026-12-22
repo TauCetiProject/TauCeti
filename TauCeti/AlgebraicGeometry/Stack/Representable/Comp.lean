@@ -150,7 +150,7 @@ private lemma isRepresentableBySpace_of_ofPresheaf {F : SchemePresheaf.{u}}
     small_moduliFunctor hq'
   -- `Q` is equivalent, through `ψ`, to the discrete pseudofunctor of a presheaf `G` over `F`.
   let ψ := Pseudofunctor.toModuliPresheaf.{u + 1} Q
-  obtain ⟨α, ⟨eα⟩⟩ := q.existsUnique_comp_toModuliPresheaf.exists
+  obtain ⟨α, ⟨eα⟩⟩ := q.existsUnique_nonempty_toModuliPresheaf_comp_ofPresheafMap_iso.exists
   have hαrep : IsRepresentableBySpaces (ofPresheafMap.{u + 1} α) :=
     (isRepresentableBySpaces_iff_of_sourceEquiv ψ eα.symm).1 hq
   -- The base change of G along a point t of F is that of Q.
@@ -171,12 +171,7 @@ then `Q` is representable by an algebraic space. -/
 theorem isRepresentableBySpace {P Q : SchPseudofunctor.{u}} {q : Q ⟶ P}
     (hq : IsRepresentableBySpaces q) (hP : IsRepresentableBySpace P) :
     IsRepresentableBySpace Q := by
-  obtain ⟨F, ψ, hF, hψ⟩ := (isRepresentableBySpace_iff P).1 hP
-  have h' : ∃ (ψ : (StackInGroupoids.ofSheaf F).toSchPseudofunctor ⟶ P),
-      ∀ S, (ψ.app S).toFunctor.IsEquivalence := ⟨ψ, hψ⟩
-  rw [StackInGroupoids.ofSheaf_toSchPseudofunctor] at h'
-  obtain ⟨ψ, hψ⟩ := h'
-  have := hψ
+  obtain ⟨F, ψ, hF, _⟩ := (isRepresentableBySpace_iff_exists_ofPresheaf P).1 hP
   -- `Q` is equivalent to its base change along `ψ`, which lies over the algebraic space `F`.
   rw [← isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.snd.{u + 1, u} ψ q)]
   exact isRepresentableBySpace_of_ofPresheaf hF (hq.baseChange ψ)

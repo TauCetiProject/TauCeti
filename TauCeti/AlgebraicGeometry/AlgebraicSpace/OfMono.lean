@@ -20,9 +20,9 @@ is an étale atlas of `G`. The sheaf condition on `G` is not inherited: the imag
 étale atlas `Spec k' ⟶ Spec k`, for a nontrivial finite Galois extension `k'/k`, has base change
 `Spec k'` and no section over `Spec k`.
 
-This is how the source of a monomorphism of algebraic stacks over an algebraic space is recognised
-as an algebraic space, for instance to show that a composite of monomorphisms of stacks is
-representable by algebraic spaces (Stacks, Lemma 100.8.3 (04ZY)).
+For a morphism to an algebraic space that need not be a monomorphism, but whose base changes along
+all points are algebraic spaces, see
+`TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_pullback`.
 
 ## Main results
 
@@ -33,7 +33,6 @@ representable by algebraic spaces (Stacks, Lemma 100.8.3 (04ZY)).
 ## References
 
 * [Stacks Project, Definition 65.6.1](https://stacks.math.columbia.edu/tag/025Y)
-* [Stacks Project, Lemma 100.8.3](https://stacks.math.columbia.edu/tag/04ZY)
 -/
 
 public section

@@ -33,6 +33,8 @@ stacks in groupoids (`StackInGroupoids.Hom`) are a special case.
 
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpace`: a pseudofunctor on schemes equivalent to the
   stack in setoids of an algebraic space.
+* `TauCeti.AlgebraicGeometry.isRepresentableBySpace_iff_exists_ofPresheaf`: the same condition
+  with the discrete pseudofunctor of a presheaf which is an algebraic space.
 * `TauCeti.AlgebraicGeometry.isRepresentableBySpace_ofPresheaf_iff`: the discrete pseudofunctor
   of a presheaf on schemes, in particular the stack in setoids of an fppf sheaf, is representable
   by an algebraic space exactly when the presheaf is an algebraic space.
@@ -91,6 +93,19 @@ lemma isRepresentableBySpace_iff (P : SchPseudofunctor.{u}) :
         Spaces.IsAlgebraicSpace F.obj ∧ ∀ S, (φ.app S).toFunctor.IsEquivalence :=
   Iff.rfl
 
+/-- A pseudofunctor on schemes is representable by an algebraic space exactly when it receives a
+strong transformation with equivalence components from the discrete pseudofunctor of an algebraic
+space. This is `isRepresentableBySpace_iff` with the stack in setoids of the sheaf replaced by the
+discrete pseudofunctor of its underlying presheaf. -/
+lemma isRepresentableBySpace_iff_exists_ofPresheaf (P : SchPseudofunctor.{u}) :
+    IsRepresentableBySpace P ↔
+      ∃ (F : SchemePresheaf.{u}) (φ : Pseudofunctor.ofPresheaf.{u + 1} F ⟶ P),
+        Spaces.IsAlgebraicSpace F ∧ ∀ S, (φ.app S).toFunctor.IsEquivalence := by
+  refine ⟨fun ⟨F, h⟩ ↦ ⟨F.obj, ?_⟩, fun ⟨F, φ, hF, hφ⟩ ↦ ⟨⟨F, hF.isSheaf⟩, ?_⟩⟩
+  · rwa [StackInGroupoids.ofSheaf_toSchPseudofunctor] at h
+  · rw [StackInGroupoids.ofSheaf_toSchPseudofunctor]
+    exact ⟨φ, hF, hφ⟩
+
 /-- The stack in setoids of an algebraic space is representable by an algebraic space. -/
 lemma isRepresentableBySpace_ofSheaf (F : Sheaf Scheme.fppfTopology.{u} (Type u))
     (hF : Spaces.IsAlgebraicSpace F.obj) :
@@ -107,11 +122,7 @@ of `F.obj` by definition, so this also characterises when it is representable. -
 theorem isRepresentableBySpace_ofPresheaf_iff (F : SchemePresheaf.{u}) :
     IsRepresentableBySpace (Pseudofunctor.ofPresheaf.{u + 1} F) ↔ Spaces.IsAlgebraicSpace F := by
   refine ⟨fun h ↦ ?_, fun hF ↦ ?_⟩
-  · obtain ⟨G, φ, hG, hφ⟩ := (isRepresentableBySpace_iff _).1 h
-    have h' : ∃ (φ : (StackInGroupoids.ofSheaf G).toSchPseudofunctor ⟶
-        Pseudofunctor.ofPresheaf.{u + 1} F), ∀ S, (φ.app S).toFunctor.IsEquivalence := ⟨φ, hφ⟩
-    rw [StackInGroupoids.ofSheaf_toSchPseudofunctor] at h'
-    obtain ⟨φ, hφ⟩ := h'
+  · obtain ⟨G, φ, hG, hφ⟩ := (isRepresentableBySpace_iff_exists_ofPresheaf _).1 h
     obtain ⟨β, rfl⟩ := Pseudofunctor.exists_eq_ofPresheafMap φ
     have : ∀ S, ((Pseudofunctor.ofPresheafMap.{u + 1} β).app S).toFunctor.IsEquivalence := hφ
     have : IsIso β := NatTrans.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β
