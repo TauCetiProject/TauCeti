@@ -39,7 +39,8 @@ and a unit entry is the outer product of a column and a rescaled row through tha
 A scalar acting on the right factor of an outer product `vecMulVec (Pi.single i 1) v` may be pulled
 out to the left without any commutativity, since the left factor has entries `0` and `1` only.
 
-Transposing a product of rectangular matrices and passing to the opposite ring reverses the
+The transpose of a product reverses the factors over any ring once the entries of the two factors
+commute. Transposing a product of rectangular matrices and passing to the opposite ring reverses the
 factors, intertwines `mulVec` with `vecMul`, and commutes with entrywise ring homomorphisms;
 transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inverse.
 
@@ -100,6 +101,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.vecMulVec_apply_mul_vecMulVec_apply`: the `2 × 2` minors of an outer product vanish.
 * `Matrix.eq_vecMulVec_of_isUnit_apply`: conversely, a matrix with vanishing `2 × 2` minors and a
   unit entry `A i j` is the outer product of its column `j` and its row `i` divided by `A i j`.
+* `Matrix.transpose_mul_of_commute`: `(M * N)ᵀ = Nᵀ * Mᵀ` over a noncommutative ring, when the
+  entries of `M` commute with those of `N`.
 * `Matrix.transpose_mul_map_op`, `Matrix.transpose_mul_map_unop`, `Matrix.op_comp_mulVec`,
   `Matrix.transpose_map_op_map_ringHom_op`: transposing a product and passing to or from the
   opposite ring reverses the factors, intertwines `mulVec` with `vecMul`, and commutes with
@@ -402,6 +405,15 @@ theorem eq_vecMulVec_of_isUnit_apply {α m n : Type*} [CommMonoid α] {A : Matri
 section MulOpposite
 
 variable {α m n p : Type*}
+
+/-- The transpose of a product is the product of the transposes in the reverse order whenever each
+entry of the first factor commutes with the entries of the second that it is multiplied with. Over
+a commutative ring this is `Matrix.transpose_mul`. -/
+theorem transpose_mul_of_commute [Mul α] [AddCommMonoid α] [Fintype n] {M : Matrix m n α}
+    {N : Matrix n p α} (h : ∀ i j k, Commute (M i j) (N j k)) : (M * N)ᵀ = Nᵀ * Mᵀ := by
+  ext i k
+  simp only [transpose_apply, Matrix.mul_apply]
+  exact Finset.sum_congr rfl fun j _ ↦ (h k j i).eq
 
 /-- Transposing a matrix and passing to the opposite ring, then transposing back and returning to
 the ring, gives the original matrix. -/

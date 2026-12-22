@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Opposite
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Complex.Basic
 
 /-!
@@ -77,6 +78,11 @@ instance [Algebra ℂ A] : Algebra ℂ (ConjOpposite A) :=
 
 /-- Multiplication in the conjugate opposite algebra is reversed. -/
 @[simp] theorem ofConj_mul (x y : ConjOpposite A) : ofConj (x * y) = ofConj y * ofConj x := (rfl)
+
+/-- `ofConj` commutes with finite sums. -/
+@[simp] theorem ofConj_sum {ι : Type*} (s : Finset ι) (f : ι → ConjOpposite A) :
+    ofConj (∑ i ∈ s, f i) = ∑ i ∈ s, ofConj (f i) :=
+  Finset.unop_sum s f
 
 variable [Algebra ℂ A]
 
