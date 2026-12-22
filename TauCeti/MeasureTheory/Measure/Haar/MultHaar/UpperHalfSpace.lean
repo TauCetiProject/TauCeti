@@ -28,6 +28,9 @@ Carleson-measure, and tent-space theory.
 * `TauCeti.lintegral_upperHalfSpaceMeasure`, `TauCeti.upperHalfSpaceMeasure_eq_withDensity`,
   `TauCeti.lintegral_upperHalfSpaceMeasure_eq_setLIntegral`: Tonelli and `μ.prod volume` density
   formulas for `upperHalfSpaceMeasure μ`.
+* `TauCeti.squareFunctionMeasure_absolutelyContinuous`, `TauCeti.squareFunctionMeasure_snd_nonpos`,
+  `TauCeti.ae_snd_pos_squareFunctionMeasure`, `TauCeti.lintegral_squareFunctionMeasure`: absolute
+  continuity, positive-height support, and lower integration for `squareFunctionMeasure μ F`.
 
 ## References
 
@@ -166,6 +169,30 @@ theorem squareFunctionMeasure_congr_ae (μ : Measure X) {F G : X × ℝ → E}
     (h : (fun p => ‖F p‖ₑ) =ᵐ[upperHalfSpaceMeasure μ] fun p => ‖G p‖ₑ) :
     squareFunctionMeasure μ F = squareFunctionMeasure μ G :=
   withDensity_congr_ae (h.mono fun _ hp => by simp [hp])
+
+/-- `TauCeti.squareFunctionMeasure` is absolutely continuous with respect to
+`TauCeti.upperHalfSpaceMeasure`. -/
+theorem squareFunctionMeasure_absolutelyContinuous (μ : Measure X) (F : X × ℝ → E) :
+    squareFunctionMeasure μ F ≪ upperHalfSpaceMeasure μ :=
+  withDensity_absolutelyContinuous _ _
+
+/-- `TauCeti.squareFunctionMeasure` gives zero mass to `{p | p.2 ≤ 0}`. -/
+theorem squareFunctionMeasure_snd_nonpos (μ : Measure X) (F : X × ℝ → E) :
+    squareFunctionMeasure μ F {p : X × ℝ | p.2 ≤ 0} = 0 :=
+  squareFunctionMeasure_absolutelyContinuous μ F (upperHalfSpaceMeasure_snd_nonpos μ)
+
+/-- `squareFunctionMeasure μ F`-almost every point of `X × ℝ` has positive height. -/
+theorem ae_snd_pos_squareFunctionMeasure (μ : Measure X) (F : X × ℝ → E) :
+    ∀ᵐ p ∂squareFunctionMeasure μ F, 0 < p.2 :=
+  (squareFunctionMeasure_absolutelyContinuous μ F).ae_le (ae_snd_pos_upperHalfSpaceMeasure μ)
+
+/-- Lower integral against `TauCeti.squareFunctionMeasure` for a.e. measurable `‖F ·‖ₑ` and `g`. -/
+theorem lintegral_squareFunctionMeasure {μ : Measure X} {F : X × ℝ → E}
+    (hF : AEMeasurable (fun p => ‖F p‖ₑ) (upperHalfSpaceMeasure μ))
+    {g : X × ℝ → ℝ≥0∞} (hg : AEMeasurable g (upperHalfSpaceMeasure μ)) :
+    ∫⁻ p, g p ∂squareFunctionMeasure μ F =
+      ∫⁻ p, ‖F p‖ₑ ^ 2 * g p ∂upperHalfSpaceMeasure μ :=
+  lintegral_withDensity_eq_lintegral_mul₀ (hF.pow_const 2) hg
 
 end SquareFunctionMeasure
 end TauCeti

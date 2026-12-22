@@ -240,10 +240,8 @@ theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
 /-- `dt / t` gives an open interval `(a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
 theorem multHaar_Ioo {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     multHaar (Ioo a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
-  have hpre : Real.exp ⁻¹' Ioo a b = Ioo (Real.log a) (Real.log b) := by
-    ext u
-    simp [Real.log_lt_iff_lt_exp ha, Real.lt_log_iff_exp_lt (ha.trans_le hab)]
-  rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Ioo]
+  have : NullSingletonClass multHaar := by rw [multHaar_def]; infer_instance
+  rw [measure_congr Ioo_ae_eq_Ico, multHaar_Ico ha hab]
 
 /-- `dt / t` gives the interval `[e ^ s, e ^ (s + δ))` mass `δ` (zero when `δ ≤ 0`). -/
 theorem multHaar_Ico_exp_add (s δ : ℝ) :
