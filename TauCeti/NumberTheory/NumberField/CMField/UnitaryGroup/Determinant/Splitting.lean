@@ -66,12 +66,8 @@ theorem finitePart_det_eq_sq (hυ : υ.IsSplitting Φ) {S : Set (HeightOneSpectr
         ((isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E]))) =
       υ.finitePart (GeneralLinearGroup.det
         ((isIdempotentElem_indicatorOne S).cutGL (g : GL m 𝔸ᶠ[E]))) := by
-    have h₁ : υ.finitePart (star (GeneralLinearGroup.det
-          ((isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E])))) =
-        (υ.finitePart (GeneralLinearGroup.det
-          ((isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E]))))⁻¹ := by
-      rw [finitePart_apply, finitePart_apply, ofFiniteIdele_star, ← ideleClass_smul_mk,
-        hυ.apply_conj]
+    have h₁ := hυ.finitePart_star_eq_inv (GeneralLinearGroup.det
+      ((isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL (g : GL m 𝔸ᶠ[E])))
     rwa [finiteAdelicUnitaryGroup.star_det_cutGL_preimage_conjPlace, map_inv, _root_.inv_inj,
       eq_comm] at h₁
   -- `υ` is trivial on the determinant of the integral part of `g` outside `T`.
