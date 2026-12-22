@@ -108,6 +108,8 @@ divisibility, the kernels of the single projections already form such a basis, a
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
   `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
   of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
+* `TauCeti.PolyFamilyLimitModule.map_surjective`: for a directed family with a countable cofinal
+  subfamily, a surjective linear map induces a surjective map of limits.
 
 ## References
 
@@ -470,6 +472,14 @@ theorem fromPoly_smul (p : R[X]) (x : PolyFamilyLimitModule g N) :
     PolyFamilyLimit.fromPoly g p • x = p • x :=
   ext fun i ↦ by simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_smul, map_smul]
 
+/-- The actions of `R` and of the polynomial-family limit, which is an `R`-algebra, are
+compatible. -/
+instance [Module R N] [IsScalarTower R R[X] N] :
+    IsScalarTower R (PolyFamilyLimit g) (PolyFamilyLimitModule g N) where
+  smul_assoc r a x := by
+    rw [← algebraMap_smul R[X] r (a • x), ← fromPoly_smul, Algebra.smul_def, mul_smul,
+      AlgHom.commutes]
+
 /-- The action of the polynomial-family limit is continuous: each coordinate of `a • x` depends only
 on the coordinates of `a` and of `x` at the same index. -/
 instance : ContinuousSMul (PolyFamilyLimit g) (PolyFamilyLimitModule g N) where
@@ -590,6 +600,59 @@ theorem map_comp (ψ : N' →ₗ[R[X]] N'') (φ : N →ₗ[R[X]] N') :
   LinearMap.ext fun x ↦ ext fun i ↦ by
     rw [LinearMap.comp_apply, proj_map, proj_map, proj_map,
       ← LinearMap.comp_apply (Submodule.mapQ _ _ ψ _), ← Submodule.mapQ_comp]
+
+/-- **A surjective linear map induces a surjective map of limits**, for a family that is directed
+for divisibility and has a countable cofinal subfamily. Inverse limits are not right exact in
+general; here a lift of an element is corrected step by step along the subfamily. -/
+theorem map_surjective (hg : Directed (· ∣ ·) g) {u : ℕ → ι} (hu : ∀ i, ∃ n, g i ∣ g (u n))
+    {φ : N →ₗ[R[X]] N'} (hφ : Function.Surjective φ) : Function.Surjective (map g φ) := by
+  -- Pass to a cofinal sequence of indices along which each member divides the next one.
+  obtain ⟨v, hv, hgv⟩ : ∃ v : ℕ → ι, (∀ n, g (v n) ∣ g (v (n + 1))) ∧ ∀ i, ∃ n, g i ∣ g (v n) := by
+    have hgu : Directed (· ∣ ·) (g ∘ u) := fun m n ↦ by
+      obtain ⟨i, hm, hn⟩ := hg (u m) (u n)
+      obtain ⟨k, hk⟩ := hu i
+      exact ⟨k, hm.trans hk, hn.trans hk⟩
+    refine ⟨u ∘ hgu.sequence _, hgu.sequence_mono_nat, fun i ↦ ?_⟩
+    obtain ⟨n, hn⟩ := hu i
+    exact ⟨_, hn.trans (hgu.rel_sequence n)⟩
+  intro x
+  -- A lift of `x` modulo `g (v n)` can be corrected by a multiple of `g (v n)` to a lift modulo
+  -- `g (v (n + 1))`.
+  have hstep (n : ℕ) (a : {a // proj (v n) (of g N' (φ a)) = proj (v n) x}) :
+      ∃ b : {b // proj (v (n + 1)) (of g N' (φ b)) = proj (v (n + 1)) x},
+        proj (v n) (of g N b.val) = proj (v n) (of g N a.val) := by
+    obtain ⟨a, ha⟩ := a
+    obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (proj (v (n + 1)) x)
+    rw [← proj_of] at hy
+    have hya : proj (v n) (of g N' (y - φ a)) = 0 := by
+      rw [map_sub, map_sub, ha, ← factor_proj (hv n) (of g N' y), hy, factor_proj (hv n), sub_self]
+    rw [proj_of, Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton_smul_top_iff] at hya
+    obtain ⟨z, hz⟩ := hya
+    obtain ⟨w, rfl⟩ := hφ z
+    refine ⟨⟨a + g (v n) • w, by rw [map_add, map_smul, hz, add_sub_cancel, hy]⟩, ?_⟩
+    rw [map_add, map_add, add_eq_left, proj_of, Submodule.Quotient.mk_eq_zero]
+    exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨w, rfl⟩
+  choose next hnext using hstep
+  obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (proj (v 0) x)
+  obtain ⟨a₀, rfl⟩ := hφ y
+  let a (n : ℕ) : {a // proj (v n) (of g N' (φ a)) = proj (v n) x} :=
+    n.rec ⟨a₀, by rw [proj_of, hy]⟩ next
+  -- The lifts `a n` obtained in this way are compatible, so they define an element over `x`.
+  have ha {i : ι} {m n : ℕ} (hmn : m ≤ n) (hi : g i ∣ g (v m)) :
+      proj i (of g N (a n).val) = proj i (of g N (a m).val) := by
+    induction n, hmn using Nat.le_induction with
+    | base => rfl
+    | succ n hmn ih =>
+      have hin : g i ∣ g (v n) :=
+        hi.trans (Nat.rel_of_forall_rel_succ_of_le (fun k l ↦ g (v k) ∣ g (v l)) hv hmn)
+      rw [← ih, ← factor_proj hin, hnext n (a n), factor_proj hin]
+  choose k hk using hgv
+  refine ⟨⟨fun i ↦ proj i (of g N (a (k i)).val), mem_polyFamilyModuleCompat.2 fun i j hij ↦ ?_⟩,
+    ext fun i ↦ ?_⟩
+  · rw [factor_proj hij, ← ha (le_max_left _ (k j)) (hk i),
+      ← ha (le_max_right (k i) _) (hij.trans (hk j))]
+  · rw [proj_map, proj_mk, ← proj_map, map_of, ← factor_proj (hk i), (a (k i)).property,
+      factor_proj (hk i)]
 
 end Map
 

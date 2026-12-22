@@ -28,7 +28,8 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   `PolynomialModule.mapLinear φ : PolynomialModule R M → PolynomialModule R M'`, Mathlib's
   `PolynomialModule.map` bundled with its compatibility with the action of `R[X]`. It sends the
   identity to the identity and composites to composites (`PolynomialModule.mapLinear_id`,
-  `PolynomialModule.mapLinear_comp`).
+  `PolynomialModule.mapLinear_comp`), and surjective maps to surjective maps
+  (`PolynomialModule.mapLinear_surjective`).
 * For a family of submodules `P` of `M`, every coefficient of a monomial `m tⁿ` with `m ∈ P n`
   lies in the corresponding member of the family (`PolynomialModule.coeff_single_mem`).
 -/
@@ -121,6 +122,20 @@ theorem mapLinear_comp (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') :
   | zero => rw [map_zero, map_zero]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | single i m => simp
+
+/-- Mapping along a surjective linear map is surjective. -/
+theorem mapLinear_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjective φ) :
+    Function.Surjective (mapLinear φ) := by
+  intro x
+  induction x using induction_linear with
+  | zero => exact ⟨0, map_zero _⟩
+  | add x y hx hy =>
+    obtain ⟨a, rfl⟩ := hx
+    obtain ⟨b, rfl⟩ := hy
+    exact ⟨a + b, map_add _ a b⟩
+  | single i m =>
+    obtain ⟨m, rfl⟩ := hφ m
+    exact ⟨single R i m, by simp⟩
 
 end Map
 

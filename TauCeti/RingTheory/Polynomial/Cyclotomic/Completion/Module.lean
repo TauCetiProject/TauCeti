@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Module.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import TauCeti.Algebra.Polynomial.Module.Regular
 
@@ -71,6 +72,8 @@ composites, and commute with each other.
 * `TauCeti.CycloCompletionModule.hasBasis_nhds_zero_span_smul_top`: the submodules `f M[q]^S` form a
   neighborhood basis of `0`.
 * `TauCeti.CycloCompletionModule.denseRange_of`: the image of `M[q]` is dense.
+* `TauCeti.CycloCompletionModule.summable_factorialPoly_smul`: every factorial series
+  `∑ P_n • c n` of polynomial vectors converges.
 * `TauCeti.CycloCompletionModule.subsingleton_of_subset_zero`: without positive orders the
   completion is zero.
 * `TauCeti.CycloCompletionModule.map_id`, `TauCeti.CycloCompletionModule.map_comp`,
@@ -132,6 +135,18 @@ theorem hasBasis_nhds_zero_span_smul_top :
 theorem denseRange_of :
     DenseRange (of (fun f : cycloIndex R S ↦ (f : R[X])) (PolynomialModule R M)) :=
   PolyFamilyLimitModule.denseRange_of (cycloIndex.directed_dvd (R := R) (S := S))
+
+/-- The factorial terms `P_n • c n` of any sequence `c` of polynomial vectors are summable in
+`M[q]^S`: modulo each index only finitely many of them are nonzero. -/
+theorem summable_factorialPoly_smul (c : ℕ → PolynomialModule R M) :
+    Summable fun n ↦ (of _ _ (factorialPoly R n • c n) : CycloCompletionModule R S M) := by
+  refine summable_iff_forall_eventually_proj_eq_zero.2 fun f ↦ ?_
+  obtain ⟨N, hN⟩ := exists_dvd_factorialPoly f.property
+  rw [Nat.cofinite_eq_atTop]
+  filter_upwards [Filter.eventually_ge_atTop N] with n hn
+  rw [proj_of, Submodule.Quotient.mk_eq_zero]
+  exact Submodule.smul_mem_smul
+    (Ideal.mem_span_singleton.2 (hN.trans (factorialPoly_dvd_factorialPoly hn))) Submodule.mem_top
 
 /-- Without positive orders, `M[q]^S` is zero: it is a module over the zero ring `R[q]^S`. -/
 theorem subsingleton_of_subset_zero (hS : S ⊆ {0}) : Subsingleton (CycloCompletionModule R S M) :=

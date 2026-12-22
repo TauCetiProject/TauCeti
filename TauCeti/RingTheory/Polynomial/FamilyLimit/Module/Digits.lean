@@ -45,9 +45,11 @@ finiteness or torsion-freeness is assumed.
   `TauCeti.PolyFamilyLimitModule.hasSum_iff_digitsEquiv_eq`: an element is the sum of its digit
   expansion, and of no other expansion in such blocks.
 * `TauCeti.PolyFamilyLimitModule.digitsEquiv_map`: the digits are natural in `M`.
+* `TauCeti.PolyFamilyLimitModule.mem_range_map_subtype_iff`: the elements that come from a submodule
+  `P` of `M` are those with all digits in `P`.
 * `TauCeti.PolyFamilyLimitModule.map_mapLinear_exact`,
-  `TauCeti.PolyFamilyLimitModule.map_mapLinear_injective`,
-  `TauCeti.PolyFamilyLimitModule.map_mapLinear_surjective`: exactness.
+  `TauCeti.PolyFamilyLimitModule.map_mapLinear_injective`: exactness. Surjective maps induce
+  surjective maps by `TauCeti.PolyFamilyLimitModule.map_surjective`, which needs no monic chain.
 
 ## References
 
@@ -90,6 +92,19 @@ theorem dvd_of_le {m n : ℕ} (hmn : m ≤ n) : p m ∣ p n :=
 theorem natDegree_le_succ (n : ℕ) : (p n).natDegree ≤ (p (n + 1)).natDegree := by
   nontriviality R
   exact (hp.monic n).natDegree_le_of_dvd (hp.monic (n + 1)).ne_zero (hp.dvd_succ n)
+
+/-- A family with a monic cofinal chain is directed for divisibility. -/
+theorem directed : Directed (· ∣ ·) g := fun i j ↦ by
+  obtain ⟨m, hm⟩ := hp.exists_dvd_chain i
+  obtain ⟨n, hn⟩ := hp.exists_dvd_chain j
+  obtain ⟨k, hk⟩ := hp.exists_chain_dvd (max m n)
+  exact ⟨k, hm.trans ((hp.dvd_of_le (le_max_left m n)).trans hk),
+    hn.trans ((hp.dvd_of_le (le_max_right m n)).trans hk)⟩
+
+/-- A family with a monic cofinal chain has a countable cofinal subfamily. -/
+theorem exists_seq_forall_exists_dvd : ∃ u : ℕ → ι, ∀ i, ∃ n, g i ∣ g (u n) := by
+  choose u hu using hp.exists_chain_dvd
+  exact ⟨u, fun i ↦ (hp.exists_dvd_chain i).imp fun n hn ↦ hn.trans (hu n)⟩
 
 end IsMonicCofinalChain
 
@@ -349,6 +364,20 @@ theorem digitsEquiv_map {M' : Type*} [AddCommGroup M'] [Module R M'] (φ : M →
   rw [proj_map, proj_digitsEquiv_symm hp hm, proj_digitsEquiv_symm hp hm, Submodule.mapQ_apply]
   simp only [map_sum, _root_.map_smul, mapLinear_apply, map_single]
 
+/-- For a submodule `P` of `M`, an element of the limit comes from the limit of the quotients of
+`P[q]` exactly when all its digits lie in `P`. -/
+theorem mem_range_map_subtype_iff {P : Submodule R M}
+    {x : PolyFamilyLimitModule g (PolynomialModule R M)} :
+    x ∈ LinearMap.range (map g (mapLinear P.subtype)) ↔ ∀ n k, digitsEquiv M hp x n k ∈ P := by
+  constructor
+  · rintro ⟨y, rfl⟩ n k
+    rw [digitsEquiv_map]
+    exact (digitsEquiv P hp y n k).property
+  · intro h
+    refine ⟨(digitsEquiv P hp).symm fun n k ↦ ⟨_, h n k⟩, (digitsEquiv M hp).injective ?_⟩
+    ext n k
+    rw [digitsEquiv_map, LinearEquiv.apply_symm_apply, Submodule.subtype_apply]
+
 end Digits
 
 /-! ### Exactness -/
@@ -372,13 +401,6 @@ theorem map_mapLinear_injective {φ : M →ₗ[R] M'} (hφ : Function.Injective 
   refine Function.Injective.of_comp (f := digitsEquiv M' hp) ?_
   rw [digitsEquiv_comp_map]
   exact (Function.Injective.piMap fun _ ↦ .piMap fun _ ↦ hφ).comp (digitsEquiv M hp).injective
-
-/-- A surjective linear map `M → M'` induces a surjective map of limits. -/
-theorem map_mapLinear_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjective φ) :
-    Function.Surjective (map g (mapLinear φ)) := by
-  refine Function.Surjective.of_comp_left (f := digitsEquiv M' hp) ?_ (digitsEquiv M' hp).injective
-  rw [digitsEquiv_comp_map]
-  exact (Function.Surjective.piMap fun _ ↦ .piMap fun _ ↦ hφ).comp (digitsEquiv M hp).surjective
 
 /-- **Exactness.** An exact sequence `M → M' → M''` of `R`-modules induces an exact sequence of
 limits. -/
