@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Fppf covers of an algebraically closed field
@@ -68,10 +69,9 @@ theorem eq_top_of_mem_fppfTopology_of_isAlgClosed (S : Sieve (Spec (.of K)))
 `g : Spec K ⟶ S` from the spectrum of an algebraically closed field, the only covering sieve of
 `g` in the fppf topology on schemes over `S` is the maximal sieve. -/
 theorem eq_top_of_mem_fppfTopology_over_of_isAlgClosed {S : Scheme.{u}} (g : Spec (.of K) ⟶ S)
-    (R : Sieve (Over.mk g)) (hR : R ∈ (fppfTopology.over S) (Over.mk g)) : R = ⊤ := by
-  rw [GrothendieckTopology.mem_over_iff] at hR
-  rw [← (Sieve.overEquiv _).symm_apply_apply R,
-    eq_top_of_mem_fppfTopology_of_isAlgClosed K _ hR, OrderIso.map_top]
+    (R : Sieve (Over.mk g)) (hR : R ∈ (fppfTopology.over S) (Over.mk g)) : R = ⊤ :=
+  (fppfTopology.forall_mem_over_eq_top_iff (Over.mk g)).2
+    (eq_top_of_mem_fppfTopology_of_isAlgClosed K) R hR
 
 end AlgebraicGeometry.Scheme
 
