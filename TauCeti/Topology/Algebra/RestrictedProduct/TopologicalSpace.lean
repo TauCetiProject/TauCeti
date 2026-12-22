@@ -27,6 +27,9 @@ A restricted product of nonempty clopen reference sets is weakly locally compact
 finitely many reference sets are compact
 (`eventually_isCompact_of_weaklyLocallyCompactSpace_restrictedProduct`), the converse of Mathlib's
 `RestrictedProduct.weaklyLocallyCompactSpace_of_cofinite`.
+A restricted product of totally disconnected spaces is totally disconnected
+(`RestrictedProduct.instTotallyDisconnectedSpace`).
+
 The instance `TauCeti.fact_isOpen_coe_subtype_val` passes openness of the reference sets to the
 restriction of the family to a subtype of the index type.
 
@@ -298,3 +301,17 @@ instance fact_isOpen_coe_subtype_val {ι : Type*} {G : ι → Type*} {K : ι →
   ⟨fun i ↦ hB.out i.val⟩
 
 end TauCeti
+
+open scoped RestrictedProduct
+
+namespace RestrictedProduct
+
+/-- A restricted product of totally disconnected spaces, over any filter, is totally disconnected:
+it maps continuously and injectively into the full product. -/
+instance instTotallyDisconnectedSpace {ι : Type*} {R : ι → Type*} [∀ i, TopologicalSpace (R i)]
+    [∀ i, TotallyDisconnectedSpace (R i)] {A : ∀ i, Set (R i)} {𝓕 : Filter ι} :
+    TotallyDisconnectedSpace (Πʳ i, [R i, A i]_[𝓕]) :=
+  ⟨isTotallyDisconnected_of_image (f := fun x i ↦ x i) continuous_coe.continuousOn
+    DFunLike.coe_injective (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
+
+end RestrictedProduct

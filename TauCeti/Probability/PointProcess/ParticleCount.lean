@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 
 /-!
 # Particle counts of finite labelled configurations
@@ -20,6 +21,9 @@ factors.
 Counts are measurable for measurable windows. For a null-measurable window they are almost
 everywhere measurable under any product of sigma-finite measures, so finite point processes
 given by densities on labelled configurations need no measurable representative of a window.
+
+On a measurable window the count is the count of the point measure `∑ᵢ δ_{xᵢ}` of the configuration
+(`TauCeti.PointMeasure.count_ofTuple_eq_particleCount`).
 -/
 
 public section
@@ -164,6 +168,13 @@ theorem aemeasurable_particleCount {μ : Measure E} [SigmaFinite μ] {B : Set E}
   exact Finset.aemeasurable_fun_sum _ fun i _ ↦
     (aemeasurable_one.indicator₀ hB).comp_quasiMeasurePreserving
       (Measure.quasiMeasurePreserving_eval _ i)
+
+/-- On a measurable window the point measure of a tuple counts the particles of the tuple. -/
+theorem PointMeasure.count_ofTuple_eq_particleCount [TopologicalSpace E] {n : ℕ} (x : Fin n → E)
+    {B : Set E} (hB : MeasurableSet B) :
+    (PointMeasure.ofTuple x).count B = particleCount x B := by
+  classical
+  rw [PointMeasure.count_ofTuple x hB, particleCount_def]
 
 end Measurable
 
