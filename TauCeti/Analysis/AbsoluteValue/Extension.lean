@@ -58,7 +58,9 @@ formula over `K` gives the product formula over `L` for the places above the non
 In that product formula the places of `L` are normalized as the absolute values of the local norms,
 `AbsoluteValue.normalizedExtension hv P = extension hv P ^ [L_P : K_v]`, which multiply to
 `v (N_{L/K} y)` (`AbsoluteValue.prod_normalizedExtension`) and are still pairwise distinct
-(`AbsoluteValue.normalizedExtension_injective`).
+(`AbsoluteValue.normalizedExtension_injective`). Their values are values of `v`
+(`AbsoluteValue.exists_apply_eq_normalizedExtension`), and over `L = K` the normalized extension is
+`v` itself (`AbsoluteValue.normalizedExtension_self`).
 
 If `v` is at most `1` on the coefficients of the minimal polynomial of `y` over `K`, then `y` is
 integral over the valuation subring of `v`, so every extension of `v` is at most `1` at `y`
@@ -66,7 +68,10 @@ integral over the valuation subring of `v`, so every extension of `v` is at most
 
 Weak approximation also prescribes the values of a single element at all the extensions at once:
 for `c ≠ 0` in `K`, some `y ∈ L` has value `v c` at one extension and `1` at all the others
-(`AbsoluteValue.exists_extension_apply_eq_ite`). For a tower `L' / L / K` with `K_v ⊗[K] L'`
+(`AbsoluteValue.exists_extension_apply_eq_ite`). When `v` is nontrivial and `K_v ⊗[K] L` is
+reduced, this shows that the local norm formula characterizes the normalized extensions among
+representatives of the equivalence classes above `v`
+(`AbsoluteValue.eq_normalizedExtension_of_prod_eq`). For a tower `L' / L / K` with `K_v ⊗[K] L'`
 reduced, this separates the extensions to `L` in the identity obtained from the local norm formulas
 over `L'` and over `L` and the transitivity of norms, `v (N_{L'/K} y) = v (N_{L/K} y) ^ [L' : L]`
 for `y ∈ L`. So the local degrees `[L'_Q : K_v]` of the extensions to `L'` restricting to the
@@ -104,6 +109,12 @@ extensions to `L'` can be grouped by their restrictions to `L`
   element whose minimal polynomial has coefficients of absolute value at most `1`.
 * `AbsoluteValue.exists_extension_apply_eq_ite`: an element of `L` with prescribed values `v c` at
   one extension and `1` at the others.
+* `AbsoluteValue.eq_normalizedExtension_of_prod_eq`: for nontrivial `v` and reduced
+  `v.Completion ⊗[K] L`, representatives of the equivalence classes of absolute values of `L` above
+  `v` that satisfy the local norm formula are the normalized extensions.
+* `AbsoluteValue.normalizedExtension_self`: the normalized extension of `v` to `K` is `v`.
+* `AbsoluteValue.exists_apply_eq_normalizedExtension`: every value of a normalized extension of `v`
+  is a value of `v`.
 * `AbsoluteValue.sum_finrank_quotient_eq_finrank_quotient_mul_finrank`: in a tower `L' / L / K`,
   the local degrees above an extension to `L` add up to its local degree times `[L' : L]`.
 * `AbsoluteValue.prod_under_extension_pow_finrank_eq_prod_pow_sum`,
@@ -385,6 +396,7 @@ theorem normalizedExtension_algebraMap (a : K) :
 theorem isNonarchimedean_normalizedExtension : IsNonarchimedean (normalizedExtension hv P) :=
   isNonarchimedean_nonarchRpow _ _ _
 
+omit [FiniteDimensional K L] in
 /-- Equivalent absolute values of `L` lying over the same nontrivial absolute value are equal. -/
 theorem IsEquiv.eq_of_liesOver (hnt : v.IsNontrivial) {u w : AbsoluteValue L ℝ} [u.LiesOver v]
     [w.LiesOver v] (h : u.IsEquiv w) : u = w := by
@@ -472,6 +484,53 @@ theorem exists_extension_apply_eq_ite [DecidableEq (MaximalSpectrum (v.Completio
       exact (hna _ _).trans_lt (max_lt (by rwa [extension_algebraMap]) (by rwa [hneg]))
     rw [show y₁ + algebraMap K L c = 1 + (algebraMap K L c - (1 - y₁)) by ring,
       hna.add_eq_left_of_lt hneg hlt, map_one]
+
+/-- Every value of a normalized extension of `v` is a value of `v`. -/
+theorem exists_apply_eq_normalizedExtension (y : L) :
+    ∃ a : K, v a = normalizedExtension hv P y := by
+  rw [normalizedExtension_apply_eq_norm]
+  exact exists_apply_eq_norm_completion hv _
+
+/-- The normalized extension of `v` to `K` itself is `v`. -/
+@[simp]
+theorem normalizedExtension_self (P : MaximalSpectrum (v.Completion ⊗[K] K)) :
+    normalizedExtension hv P = v := by
+  have h : finrank v.Completion (v.Completion ⊗[K] K ⧸ P.asIdeal) = 1 := by
+    refine le_antisymm ?_ Module.finrank_pos
+    calc finrank v.Completion (v.Completion ⊗[K] K ⧸ P.asIdeal)
+        ≤ finrank v.Completion (v.Completion ⊗[K] K) :=
+          LinearMap.finrank_le_finrank_of_surjective
+            (f := (Ideal.Quotient.mkₐ v.Completion P.asIdeal).toLinearMap)
+            Ideal.Quotient.mk_surjective
+      _ = 1 := by rw [Module.finrank_baseChange, finrank_self]
+  ext a
+  simpa [h] using normalizedExtension_algebraMap hv P a
+
+/-- **The local norm formula characterizes the normalized extensions.** Let `v` be nontrivial and
+`v.Completion ⊗[K] L` reduced, and let `u P` be an absolute value of `L` equivalent to
+`AbsoluteValue.extension hv P`, for each maximal ideal `P` of `v.Completion ⊗[K] L`. If
+`∏_P u P y = v (N_{L/K} y)` for every `y`, then every `u P` is the normalized extension of `v`
+attached to `P`. -/
+theorem eq_normalizedExtension_of_prod_eq [IsReduced (v.Completion ⊗[K] L)]
+    [Fintype (MaximalSpectrum (v.Completion ⊗[K] L))] (hnt : v.IsNontrivial)
+    {u : MaximalSpectrum (v.Completion ⊗[K] L) → AbsoluteValue L ℝ}
+    (hu : ∀ P, (u P).IsEquiv (extension hv P))
+    (hprod : ∀ y, ∏ P, u P y = v (Algebra.norm K y))
+    (P : MaximalSpectrum (v.Completion ⊗[K] L)) : u P = normalizedExtension hv P := by
+  classical
+  -- Compare the two norm formulas at an element that is a unit at every `Q ≠ P`, but not at `P`.
+  obtain ⟨c, hc0, hc1⟩ := hnt
+  obtain ⟨y, hy⟩ := exists_extension_apply_eq_ite hv P hc0
+  have hone (Q) (hQ : Q ≠ P) : extension hv Q y = 1 := by rw [hy, ite_eq_right hQ]
+  have hP : extension hv P y = v c := by rw [hy, ite_eq_left rfl]
+  have hy0 : y ≠ 0 := (extension hv P).ne_zero_iff.mp (hP ▸ v.ne_zero hc0)
+  refine ((hu P).trans (isEquiv_normalizedExtension hv P)).eq_of_apply_eq hy0
+    (by rwa [Ne, (hu P).eq_one_iff, hP]) ?_
+  calc u P y = ∏ Q, u Q y :=
+        (Fintype.prod_eq_single P fun Q hQ ↦ (hu Q).eq_one_iff.mpr (hone Q hQ)).symm
+    _ = ∏ Q, normalizedExtension hv Q y := by rw [hprod, prod_normalizedExtension]
+    _ = normalizedExtension hv P y := Fintype.prod_eq_single P fun Q hQ ↦ by
+        rw [normalizedExtension_apply, hone Q hQ, one_pow]
 
 /-! ### Extensions in a tower -/
 

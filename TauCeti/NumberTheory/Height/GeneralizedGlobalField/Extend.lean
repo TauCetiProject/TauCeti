@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
 import TauCeti.Analysis.AbsoluteValue.Discrete
-import TauCeti.Analysis.AbsoluteValue.Extension.Normalized
+import TauCeti.Analysis.AbsoluteValue.Extension.Tower
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
@@ -42,6 +42,9 @@ same family as extending at once (`Height.GeneralizedGlobalField.extend_trans`).
 
 * `Height.GeneralizedGlobalField.mem_archAbsVal_extend`,
   `Height.GeneralizedGlobalField.mem_nonarchAbsVal_extend`: the members of the family of `L`.
+* `Height.GeneralizedGlobalField.extend_restrict_of_mem_archAbsVal`,
+  `Height.GeneralizedGlobalField.extend_restrict_of_mem_nonarchAbsVal`: the restrictions to `K` of
+  the members of the family of `L`.
 * `Height.GeneralizedGlobalField.extend_self`, `Height.GeneralizedGlobalField.extend_trans`.
 
 ## References
@@ -90,10 +93,12 @@ private theorem count_archAbsVal_extendAbsValues [DecidableEq (AbsoluteValue L �
     have := liesOver_of_mem_extendArch L hmem
     exact (LiesOver.under_eq u v).symm
   have : (u.infinitePlace hu').LiesOver ((u.under K).infinitePlace hv') := by
-    obtain ⟨w, hw, hwu⟩ := exists_archExtension_eq hv' u
-    have h := infinitePlace_archExtension (hwu ▸ hu')
-    simp only [hwu] at h
-    rwa [h]
+    -- Over a `v` that does not depend on `u`, `u` can be substituted by an `archExtension`.
+    suffices ∀ (v : AbsoluteValue K ℝ) (hv : ¬ IsNonarchimedean v) [u.LiesOver v],
+        (u.infinitePlace hu').LiesOver (v.infinitePlace hv) from this _ hv'
+    intro v hv _
+    obtain ⟨w, _, rfl⟩ := exists_archExtension_eq hv u
+    rwa [infinitePlace_archExtension]
   rw [archAbsVal_extendAbsValues, Multiset.count_bind, Finset.sum_multiset_map_count,
     Finset.sum_eq_single (u.under K) (fun v _ h ↦ by rw [hcount v h, smul_zero])
       fun h ↦ (h (Multiset.mem_toFinset.mpr hv)).elim,
@@ -202,6 +207,27 @@ theorem mem_nonarchAbsVal_extend {u : AbsoluteValue L ℝ} :
   refine ⟨fun ⟨⟨v, P⟩, h⟩ ↦ ⟨v, v.property, P, ?_⟩, fun ⟨v, hv, P, h⟩ ↦ ⟨⟨⟨v, hv⟩, P⟩, ?_⟩⟩
   · rw [← h, extendNonarch_mk]
   · rw [← h, extendNonarch_mk]
+
+variable {L} in
+/-- **Restriction of an archimedean member of the extended family.** An archimedean member of the
+family of `L` restricts on `K` to an archimedean member of the family of `K`; its local degree is
+recorded as a multiplicity instead. -/
+theorem extend_restrict_of_mem_archAbsVal {u : AbsoluteValue L ℝ}
+    (hu : u ∈ (extend K L).archAbsVal) :
+    ∃ v ∈ (archAbsVal : Multiset (AbsoluteValue K ℝ)), ∀ a : K, u (algebraMap K L a) = v a :=
+  ⟨u.under K, mem_archAbsVal_extend.mp hu, fun a ↦ by rw [under_apply]⟩
+
+variable {L} in
+/-- **Restriction of a nonarchimedean member of the extended family.** A nonarchimedean member of
+the family of `L` comes from a nonarchimedean member `v` of the family of `K` and a maximal ideal
+`P` of `K_v ⊗[K] L`, and restricts on `K` to `v` raised to the local degree `[L_P : K_v]`. -/
+theorem extend_restrict_of_mem_nonarchAbsVal {u : AbsoluteValue L ℝ}
+    (hu : u ∈ (extend K L).nonarchAbsVal) :
+    ∃ v ∈ (nonarchAbsVal : Set (AbsoluteValue K ℝ)),
+      ∃ P : MaximalSpectrum (v.Completion ⊗[K] L), ∀ a : K,
+        u (algebraMap K L a) = v a ^ finrank v.Completion (v.Completion ⊗[K] L ⧸ P.asIdeal) := by
+  obtain ⟨v, hv, P, rfl⟩ := mem_nonarchAbsVal_extend.mp hu
+  exact ⟨v, hv, P, normalizedExtension_algebraMap _ P⟩
 
 /-- Extending the family of a generalized global field `K` to `K` itself gives back the family. -/
 @[simp]

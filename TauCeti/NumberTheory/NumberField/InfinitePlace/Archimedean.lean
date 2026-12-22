@@ -175,8 +175,7 @@ theorem archExtension_inj (hv : ¬ IsNonarchimedean v) {w w' : InfinitePlace L} 
 /-- `AbsoluteValue.archExtension hv w` is a power of `w`, hence equivalent to it. -/
 theorem isEquiv_archExtension (hv : ¬ IsNonarchimedean v) (w : InfinitePlace L) :
     (archExtension hv w).IsEquiv w.val :=
-  (isEquiv_iff_exists_rpow_eq.mpr ⟨Real.logb 2 (v 2), logb_two_apply_two_pos hv,
-    funext fun y ↦ (archExtension_apply hv w y).symm⟩).symm
+  (w.val.isEquiv_rpow _ _).symm
 
 /-- The infinite place of `AbsoluteValue.archExtension hv w` is `w`. -/
 @[simp]

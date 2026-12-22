@@ -13,27 +13,19 @@ import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 
 /-!
-# Normalized extensions of an absolute value
+# Normalized extensions of an absolute value in towers
 
-Let `v` be a nonarchimedean absolute value of a field `K` and `L / K` a finite extension. The
+Let `v` be a nonarchimedean absolute value of a field `K` and `L' / L / K` finite extensions. The
 normalized absolute values `AbsoluteValue.normalizedExtension hv P` of `L` above `v` multiply at
-`y` to `v (N_{L/K} y)` (`AbsoluteValue.prod_normalizedExtension`). This file shows that this local
-norm formula characterizes their normalization, and deduces that they are transitive in towers:
-for `L' / L / K`, normalizing over `L` the extensions to `L'` of the normalized extensions of `v`
-to `L` gives the normalized extensions of `v` to `L'`.
-
-It also shows that the values of the normalized extensions are values of `v`, so that they are
-discrete if `v` is.
+`y` to `v (N_{L/K} y)` (`AbsoluteValue.prod_normalizedExtension`), and this local norm formula
+characterizes them (`AbsoluteValue.eq_normalizedExtension_of_prod_eq`). With the transitivity of
+the norm, this shows that normalized extensions are transitive in towers: normalizing over `L` the
+extensions to `L'` of the normalized extensions of `v` to `L` gives the normalized extensions of `v`
+to `L'`.
 
 ## Main results
 
-* `AbsoluteValue.eq_normalizedExtension_of_prod_eq`: representatives of the equivalence classes of
-  absolute values of `L` above `v` that satisfy the local norm formula are the normalized
-  extensions.
 * `AbsoluteValue.range_normalizedExtension_normalizedExtension`: transitivity in towers.
-* `AbsoluteValue.normalizedExtension_self`: the normalized extension of `v` to `K` is `v`.
-* `AbsoluteValue.exists_apply_eq_normalizedExtension`: every value of a normalized extension of `v`
-  is a value of `v`.
 -/
 
 public section
@@ -49,52 +41,6 @@ variable {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
 variable {L : Type*} [Field L] [Algebra K L]
 
 variable [FiniteDimensional K L] (hv : IsNonarchimedean v)
-
-/-- Every value of a normalized extension of `v` is a value of `v`. -/
-theorem exists_apply_eq_normalizedExtension (P : MaximalSpectrum (v.Completion ⊗[K] L)) (y : L) :
-    ∃ a : K, v a = normalizedExtension hv P y := by
-  rw [normalizedExtension_apply_eq_norm]
-  exact exists_apply_eq_norm_completion hv _
-
-/-- The normalized extension of `v` to `K` itself is `v`. -/
-@[simp]
-theorem normalizedExtension_self (P : MaximalSpectrum (v.Completion ⊗[K] K)) :
-    normalizedExtension hv P = v := by
-  have h : finrank v.Completion (v.Completion ⊗[K] K ⧸ P.asIdeal) = 1 := by
-    refine le_antisymm ?_ Module.finrank_pos
-    calc finrank v.Completion (v.Completion ⊗[K] K ⧸ P.asIdeal)
-        ≤ finrank v.Completion (v.Completion ⊗[K] K) :=
-          LinearMap.finrank_le_finrank_of_surjective
-            (f := (Ideal.Quotient.mkₐ v.Completion P.asIdeal).toLinearMap)
-            Ideal.Quotient.mk_surjective
-      _ = 1 := by rw [Module.finrank_baseChange, finrank_self]
-  ext a
-  simpa [h] using normalizedExtension_algebraMap hv P a
-
-/-- **The local norm formula characterizes the normalized extensions.** Let `u P` be an absolute
-value of `L` equivalent to `AbsoluteValue.extension hv P`, for each maximal ideal `P` of
-`v.Completion ⊗[K] L`. If `∏_P u P y = v (N_{L/K} y)` for every `y`, then every `u P` is the
-normalized extension of `v` attached to `P`. -/
-theorem eq_normalizedExtension_of_prod_eq [IsReduced (v.Completion ⊗[K] L)]
-    [Fintype (MaximalSpectrum (v.Completion ⊗[K] L))] (hnt : v.IsNontrivial)
-    {u : MaximalSpectrum (v.Completion ⊗[K] L) → AbsoluteValue L ℝ}
-    (hu : ∀ P, (u P).IsEquiv (extension hv P))
-    (hprod : ∀ y, ∏ P, u P y = v (Algebra.norm K y))
-    (P : MaximalSpectrum (v.Completion ⊗[K] L)) : u P = normalizedExtension hv P := by
-  classical
-  -- Compare the two norm formulas at an element that is a unit at every `Q ≠ P`, but not at `P`.
-  obtain ⟨c, hc0, hc1⟩ := hnt
-  obtain ⟨y, hy⟩ := exists_extension_apply_eq_ite hv P hc0
-  have hone (Q) (hQ : Q ≠ P) : extension hv Q y = 1 := by rw [hy, ite_eq_right hQ]
-  have hP : extension hv P y = v c := by rw [hy, ite_eq_left rfl]
-  have hy0 : y ≠ 0 := (extension hv P).ne_zero_iff.mp (hP ▸ v.ne_zero hc0)
-  refine ((hu P).trans (isEquiv_normalizedExtension hv P)).eq_of_apply_eq hy0
-    (by rwa [Ne, (hu P).eq_one_iff, hP]) ?_
-  calc u P y = ∏ Q, u Q y :=
-        (Fintype.prod_eq_single P fun Q hQ ↦ (hu Q).eq_one_iff.mpr (hone Q hQ)).symm
-    _ = ∏ Q, normalizedExtension hv Q y := by rw [hprod, prod_normalizedExtension]
-    _ = normalizedExtension hv P y := Fintype.prod_eq_single P fun Q hQ ↦ by
-        rw [normalizedExtension_apply, hone Q hQ, one_pow]
 
 section Tower
 
@@ -197,9 +143,8 @@ theorem range_normalizedExtension_normalizedExtension
     · rw [e.symm.prod_comp fun i ↦ n i y, Fintype.prod_sigma, Fintype.prod_congr _ _ fun P ↦
           prod_normalizedExtension (isNonarchimedean_normalizedExtension hv P) y,
         prod_normalizedExtension, Algebra.norm_norm]
-  change Set.range n = _
-  rw [funext key]
-  exact e.surjective.range_comp (normalizedExtension hv)
+  simpa only [n, funext key, Function.comp_def] using
+    e.surjective.range_comp (normalizedExtension hv)
 
 end Tower
 
