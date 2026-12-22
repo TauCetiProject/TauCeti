@@ -48,6 +48,8 @@ increase to the indicator of `(-∞, 1)` gives the statement for the balls.
 ## Main results
 
 * `Euclidean.monotoneOn_exp_mul_densityRatio`: the monotonicity of `e^{Λρ} ρ⁻ᵏ ‖V‖(B_ρ(x))`.
+* `Euclidean.monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div`: the monotonicity of
+  `e^{Λρ} ρ⁻ᵏ ∫ φ(|y - x| / ρ) d‖V‖` for a nonincreasing `C¹` cut-off profile `φ`.
 * `Euclidean.hasDensity_upperDensity`, `Euclidean.upperDensity_lt_top`: the density of the weight
   exists and is finite at a point of `W` where `‖δV‖ ≤ Λ ‖V‖` on all small balls.
 * `Euclidean.IsStationary.hasDensity_upperDensity`: the density of a stationary varifold exists
@@ -76,12 +78,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-! ### The first variation of a radial cut-off field -/
 
 variable [MeasurableSpace E] [BorelSpace E] {W : Opens E} {V : Measure (W × grassmannian ℝ E k)}
-
-/-- The weight of an open ball whose closure lies in `W` is finite. -/
-private theorem weight_ball_ne_top [IsFiniteMeasureOnCompacts V] {s : ℝ}
-    (hsW : closedBall x s ⊆ W) : weight V (ball x s) ≠ ∞ :=
-  ((measure_mono ball_subset_closedBall).trans_lt
-    (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
 
 /-- A continuous radial profile vanishing on `[1, ∞)` and rescaled to a closed ball in `W` is
 integrable against the weight: the case `c = 1` of `integrable_comp_norm_sub_div_mul`, pushed
@@ -220,7 +216,8 @@ private theorem exists_hasDerivAt_exp_mul_integral_nonneg [IsFiniteMeasureOnComp
 /-- **Monotonicity for a smooth profile.** If `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))` for `0 < t < ρ₀`,
 then for every nonincreasing `C¹` profile `φ`, constant near `0` and vanishing on `[1, ∞)`,
 `s ↦ e^{Λs} s⁻ᵏ ∫ φ(|y - x| / s) d‖V‖` is non-decreasing on `(0, ρ₀)`. -/
-private theorem monotoneOn_exp_mul_integral [IsFiniteMeasureOnCompacts V]
+theorem monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div
+    [IsFiniteMeasureOnCompacts V]
     (hV : HasLocallyBoundedFirstVariation V) (hW : ball x ρ₀ ⊆ W)
     (hδ : ∀ t ∈ Ioo 0 ρ₀, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t))
     (hφ : ContDiff ℝ 1 φ) (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) (hφ1 : ∀ t, 1 ≤ t → φ t = 0)
@@ -248,9 +245,8 @@ private theorem monotoneOn_exp_mul_toReal_weight [IsFiniteMeasureOnCompacts V]
   -- The profiles `radialCutoffDeriv (n + 1)` are constant near `0`.
   have hφ0 (n : ℕ) : TauCeti.radialCutoffDeriv (n + 1) =ᶠ[𝓝 0]
       fun _ ↦ TauCeti.radialCutoffDeriv (n + 1) 0 := by
-    filter_upwards [Iio_mem_nhds one_half_pos] with t ht
-    rw [TauCeti.radialCutoffDeriv_zero, TauCeti.radialCutoffDeriv_eq_one (by
-      push_cast; nlinarith [mem_Iio.1 ht, (n.cast_nonneg : (0 : ℝ) ≤ n)])]
+    rw [TauCeti.radialCutoffDeriv_zero]
+    exact TauCeti.radialCutoffDeriv_eventuallyEq_one n.succ_ne_zero
   -- The profile integrals converge to the masses of the balls.
   have hlim (s : ℝ) (hs : s ∈ Ioo 0 ρ₀) : Tendsto (fun n ↦ exp (Λ * s) *
       (s ^ (-(k : ℤ)) * ∫ y, TauCeti.radialCutoffDeriv (n + 1) (‖y - x‖ / s) ∂weight V)) atTop
@@ -280,7 +276,8 @@ private theorem monotoneOn_exp_mul_toReal_weight [IsFiniteMeasureOnCompacts V]
       exact (TauCeti.tendsto_radialCutoffDeriv _).comp (tendsto_add_atTop_nat 1)
   intro a ha b hb hab
   exact le_of_tendsto_of_tendsto' (hlim a ha) (hlim b hb) fun n ↦
-    monotoneOn_exp_mul_integral hV hW hδ (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (hφ0 n)
+    monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div hV hW hδ
+      (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (hφ0 n)
       (fun _ ↦ TauCeti.radialCutoffDeriv_of_one_le) (TauCeti.antitone_radialCutoffDeriv (n + 1))
       ha hb hab
 
