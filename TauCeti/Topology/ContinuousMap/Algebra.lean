@@ -18,6 +18,9 @@ When a bundled continuous map `f : C(X, M₀)` into a topological monoid with ze
 evaluating `f⁻¹ʳ` at `x : X` agrees with `(f x)⁻¹ʳ` (`ContinuousMap.ringInverse_apply`). Without
 `IsUnit f`, `f⁻¹ʳ` vanishes globally even at points where `f x` is individually invertible.
 
+Postcomposition `ContinuousLinearMap.compLeftContinuous` with a continuous linear map `L` sends `u`
+to `x ↦ L (u x)` (`ContinuousLinearMap.compLeftContinuous_apply_apply`).
+
 For a continuous map `f : s → X` on a subset `s` of a topological additive group, the
 *displacement* `ContinuousMap.displacement f` is the continuous map `z ↦ z - f z`, whose zeros are
 the fixed points of `f` (`ContinuousMap.preimage_displacement_zero`).
@@ -34,6 +37,13 @@ open Set TopologicalSpace
 open scoped Ring
 
 namespace ContinuousMap
+
+/-- Postcomposition with a continuous linear map is computed pointwise. -/
+theorem _root_.ContinuousLinearMap.compLeftContinuous_apply_apply {R X M N : Type*} [Semiring R]
+    [TopologicalSpace X] [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M] [Module R M]
+    [ContinuousConstSMul R M] [AddCommMonoid N] [TopologicalSpace N] [ContinuousAdd N] [Module R N]
+    [ContinuousConstSMul R N] (L : M →L[R] N) (u : C(X, M)) (x : X) :
+    L.compLeftContinuous R X u x = L (u x) := (rfl)
 
 /-- Evaluating `f⁻¹ʳ` at a point `x` gives `(f x)⁻¹ʳ` whenever `f : C(X, M₀)` is a unit. -/
 theorem ringInverse_apply {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]

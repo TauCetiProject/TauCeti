@@ -338,9 +338,10 @@ theorem coeff_eq_zero_of_lt_commonLowerBound [Fintype ι] (F : ℍ → (ι → �
     _ ≤ (UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).order := neg_abs_le _
 
 /-- The finite family has a common lower Laurent support bound. -/
-theorem exists_common_lowerBound [Fintype ι] (F : ℍ → (ι → ℂ)) :
-    ∃ N : ℤ, ∀ j n, n < N → D.coeff F j n = 0 :=
-  ⟨D.commonLowerBound F, fun j _ hn ↦ D.coeff_eq_zero_of_lt_commonLowerBound F j hn⟩
+theorem exists_common_lowerBound [Finite ι] (F : ℍ → (ι → ℂ)) :
+    ∃ N : ℤ, ∀ j n, n < N → D.coeff F j n = 0 := by
+  let : Fintype ι := Fintype.ofFinite ι
+  exact ⟨D.commonLowerBound F, fun j _ hn ↦ D.coeff_eq_zero_of_lt_commonLowerBound F j hn⟩
 
 /-- Extra datum supplied by a positive invariant Hermitian form: all normalized logarithms may be
 chosen real.  This is intentionally separate from the general complex-shift theory. -/

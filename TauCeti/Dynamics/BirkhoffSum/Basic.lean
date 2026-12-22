@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.Order.Interval.Finset.Nat
@@ -31,6 +32,8 @@ and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` and
 * `TauCeti.birkhoffSum_comp_sub_self_apply`: `birkhoffSum T (ψ ∘ T - ψ) n x = ψ (T^[n] x) - ψ x`.
 * `TauCeti.sum_Ico_iterate_eq_birkhoffSum`:
   `∑ s ∈ Finset.Ico a b, g (f^[s] x) = birkhoffSum f g (b - a) (f^[a] x)`.
+* `TauCeti.abs_birkhoffSum_sub_le_sum`: two Birkhoff sums differ by at most the sum of bounds for
+  the differences of their summands.
 -/
 
 public section
@@ -83,5 +86,14 @@ theorem sum_Ico_iterate_eq_birkhoffSum (f : α → α) (g : α → M) (a b : ℕ
     ∑ s ∈ Finset.Ico a b, g (f^[s] x) = birkhoffSum f g (b - a) (f^[a] x) := by
   rw [Finset.sum_Ico_eq_sum_range, birkhoffSum]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [Nat.add_comm a i, Function.iterate_add_apply]
+
+/-- Two Birkhoff sums differ by at most the sum of bounds for the differences of their summands. -/
+theorem abs_birkhoffSum_sub_le_sum {G : Type*} [AddCommGroup G] [LinearOrder G]
+    [IsOrderedAddMonoid G] {f : α → α} {φ : α → G} {g : ℕ → G} {n : ℕ} {x y : α}
+    (h : ∀ j < n, |φ (f^[j] x) - φ (f^[j] y)| ≤ g j) :
+    |birkhoffSum f φ n x - birkhoffSum f φ n y| ≤ ∑ j ∈ Finset.range n, g j := by
+  rw [birkhoffSum, birkhoffSum, ← Finset.sum_sub_distrib]
+  exact (Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun j hj ↦ h j (Finset.mem_range.mp hj))
 
 end TauCeti
