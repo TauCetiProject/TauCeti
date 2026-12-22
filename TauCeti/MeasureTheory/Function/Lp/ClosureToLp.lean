@@ -30,8 +30,9 @@ measure.
 
 * `ContinuousMap.closureToLp`: the class in `Lᵖ(Ω)` of a continuous function on the closure of `Ω`,
   as a continuous linear map.
-* `ContinuousLinearMap.closureToLpHolderL`: the pointwise pairing of a continuous function on the closure
-  of `Ω` with an element of `Lᵖ(Ω)` under a continuous bilinear map, as an element of `Lᵖ(Ω)`.
+* `ContinuousLinearMap.closureToLpHolderL`: the pointwise pairing of a continuous function on the
+  closure of `Ω` with an element of `Lᵖ(Ω)` under a continuous bilinear map, as an element of
+  `Lᵖ(Ω)`.
 
 ## Main results
 
