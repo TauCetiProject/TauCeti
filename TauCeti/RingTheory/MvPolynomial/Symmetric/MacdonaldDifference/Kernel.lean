@@ -73,7 +73,10 @@ private theorem prod_sub_mul_prod_sub_mul_prod_ite (t : A) (x y : Fin N → A)
   rw [← prod_mul_distrib]
   refine prod_congr rfl fun k _ ↦ ?_
   rw [Matrix.of_apply, ← mul_prod_erase univ _ (mem_univ k), prod_mul_distrib]
-  split_ifs <;> ring_nf
+  split_ifs
+  · ring
+  · simp only [one_mul]
+    ring
 
 /-- **The kernel identity for Macdonald's difference operators, in alternant form.** For families
 `x` and `y` of `N` elements of a commutative ring, the sum over the sets `I` of `r` indices of

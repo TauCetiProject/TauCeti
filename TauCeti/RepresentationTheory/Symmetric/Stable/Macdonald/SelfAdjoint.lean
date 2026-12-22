@@ -133,7 +133,6 @@ private noncomputable def kernel (q t : F) (φ ψ : MvPolynomial (Fin N) F →�
 private theorem kernel_eq_expSum (q t : F) (φ ψ : MvPolynomial (Fin N) F →ₐ[F] A) :
     kernel q t φ ψ = expSum fun n ↦ algebraMap F A ((1 - t ^ n) / (1 - q ^ n)) *
       (φ (psum (Fin N) F n) * ψ (psum (Fin N) F n)) := by
-  let : Algebra ℚ F := DivisionRing.toRatAlgebra
   rw [expSum, subst_exp_mk_inv_smul_eq_mk_sum_partition, kernel]
   ext n
   simp only [PowerSeries.coeff_mk]
@@ -312,7 +311,6 @@ private theorem mk_sum_weight_comm [IsDomain A] {q t : F} (hq : ∀ k, 0 < k →
         weight q t μ • (φ (g μ) * ψ (psumPart (Fin N) F μ))) =
       PowerSeries.mk fun n ↦ ∑ μ : n.Partition,
         weight q t μ • (φ (psumPart (Fin N) F μ) * ψ (g μ)) := by
-  let : Algebra ℚ F := DivisionRing.toRatAlgebra
   let : Algebra ℚ A := Algebra.compHom A (algebraMap ℚ F)
   have h₁ := mul_mk_sum_weight hq r hg φ ψ
   have h₂ := mul_mk_sum_weight hq r hg ψ φ
