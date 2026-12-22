@@ -48,8 +48,8 @@ this file studies it degree by degree.
   `lerayHirschDegConnecting_apply_shift` and `lerayHirschDegConnecting_apply_zero`.
 * `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg`: the
   `θᵢ` form a Leray–Hirsch basis at `S` exactly when every degree-`n` part is bijective.
-* `CategoryTheory.Abelian.TotalExt.bijectiveUpTo_lerayHirschDeg_succ`: along short exact
-  sequences, the degree-`n` parts satisfy the four-lemma step of the dévissage
+* `CategoryTheory.Abelian.TotalExt.bijectiveUpTo_lerayHirschDeg_X₃_of_shortExact`: along short
+  exact sequences, the degree-`n` parts satisfy the four-lemma step of the dévissage
   `CategoryTheory.Abelian.bijective_of_exists_shortExact`.
 * `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_of_forall_exists_epi`: if every object is a
   quotient of an object at which the `θᵢ` form a Leray–Hirsch basis, they form one at every object.
@@ -408,7 +408,8 @@ conditions of `TauCeti.BijectiveUpTo` at `X₂` and the first `r` at `X₁`, the
 `r + 1` at `X₃`. This is the four lemma for the long exact sequences of `Ext(-, L)` on the sources
 and of `Ext(Φ -, F)` on the targets, and the step hypothesis of the dévissage
 `CategoryTheory.Abelian.bijective_of_exists_shortExact`. -/
-theorem bijectiveUpTo_lerayHirschDeg_succ {S : ShortComplex C} (hS : S.ShortExact) {r : ℕ}
+theorem bijectiveUpTo_lerayHirschDeg_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
+    {r : ℕ}
     (h₂ : BijectiveUpTo (fun n ↦ lerayHirschDeg Φ θ S.X₂ n) (r + 1))
     (h₁ : BijectiveUpTo (fun n ↦ lerayHirschDeg Φ θ S.X₁ n) r) :
     BijectiveUpTo (fun n ↦ lerayHirschDeg Φ θ S.X₃ n) (r + 1) :=
@@ -508,7 +509,7 @@ theorem isLerayHirschBasis_of_forall_exists_epi
   classical
   rw [isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg]
   refine bijective_of_exists_shortExact (f := fun X n ↦ lerayHirschDeg Φ θ X n)
-    (fun hS ↦ bijectiveUpTo_lerayHirschDeg_succ Φ θ hS) (fun X ↦ ?_) S
+    (fun hS ↦ bijectiveUpTo_lerayHirschDeg_X₃_of_shortExact Φ θ hS) (fun X ↦ ?_) S
   obtain ⟨Q, p, hp, hQ⟩ := h X
   exact ⟨ShortComplex.mk (kernel.ι p) p (kernel.condition p),
     { exact := ShortComplex.exact_kernel p }, rfl,

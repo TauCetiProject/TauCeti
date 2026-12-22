@@ -71,7 +71,7 @@ theorem isLerayHirschBasis_whiskeringLeft_of_free_uliftCoyoneda (φ : C ⥤ A)
   let Φ := (Functor.whiskeringLeft C A AddCommGrpCat.{max u' v' w}).obj φ
   rw [isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg]
   refine bijective_of_coproduct_free_uliftCoyoneda (f := fun X n ↦ lerayHirschDeg Φ θ X n)
-    (fun hS ↦ bijectiveUpTo_lerayHirschDeg_succ Φ θ hS) (fun ι c ↦ ?_) S
+    (fun hS ↦ bijectiveUpTo_lerayHirschDeg_X₃_of_shortExact Φ θ hS) (fun ι c ↦ ?_) S
   exact (isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg Φ θ _).1
     (isLerayHirschBasis_of_isColimit Φ θ (coproductIsCoproduct _) fun j ↦ h (c j))
 
