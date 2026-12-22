@@ -398,9 +398,8 @@ noncomputable def decompositionEquivalence : C ≌ ∀ i, (e i).isIdentityOn.Ful
   functor := decompositionFunctor he.toOrthogonalIdempotents
   inverse := biproductFunctor e
   unitIso := NatIso.ofComponents (fun X ↦ isoBiproductImage he X) fun f ↦ by
-    rw [Functor.id_map, Functor.comp_map, isoBiproductImage_hom, isoBiproductImage_hom,
-      biproductFunctor_map]
-    simp only [decompositionFunctor_map]
+    simp only [Functor.id_map, Functor.comp_map, isoBiproductImage_hom, biproductFunctor_map,
+      decompositionFunctor_map]
     exact comp_lift_imageπ he.toOrthogonalIdempotents f
   counitIso := NatIso.ofComponents
     (fun Y ↦ Pi.isoMk fun j ↦ (e j).isIdentityOn.isoMk
