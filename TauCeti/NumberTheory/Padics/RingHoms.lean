@@ -107,6 +107,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   number is its `p`-adic valuation, and a nonzero multiple of `p` has valuation at least `1`.
 * `PadicInt.index_range_nsmul`: `n ℤ_p` has index `p ^ v_p(n)` in `ℤ_p` for `n ≠ 0`.
 * `PadicInt.dvd_pow_valuation`: a nonzero `x` divides `p ^ v` for `v` its valuation.
+* `PadicInt.exists_natCast_dvd_natCast_pow`: in any `ℤ_[p]`-algebra, every positive integer
+  divides a power of `p`.
 * `PadicInt.addVal_eq_valuation`: on nonzero elements, the additive valuation of the discrete
   valuation ring `ℤ_[p]` is `PadicInt.valuation`.
 * `PadicInt.quotientSpanToZMod`, `PadicInt.quotientSpanToZModPow`: for `p ∣ q`, respectively
@@ -627,6 +629,13 @@ theorem one_le_valuation_of_dvd {x : ℤ_[p]} (hx : x ≠ 0) (h : (p : ℤ_[p]) 
 theorem dvd_pow_valuation {x : ℤ_[p]} (hx : x ≠ 0) : x ∣ (p : ℤ_[p]) ^ x.valuation := by
   nth_rewrite 1 [unitCoeff_spec hx]
   exact Units.mul_left_dvd.mpr dvd_rfl
+
+/-- In a `ℤ_[p]`-algebra, every nonzero natural number `m` divides a power of `p`, the image of
+`PadicInt.dvd_pow_valuation`. -/
+theorem exists_natCast_dvd_natCast_pow {R : Type*} [Semiring R] [Algebra ℤ_[p] R] {m : ℕ}
+    (hm : m ≠ 0) : ∃ k : ℕ, (m : R) ∣ (p : R) ^ k :=
+  ⟨_, by simpa only [map_natCast, map_pow] using
+    map_dvd (algebraMap ℤ_[p] R) (dvd_pow_valuation (Nat.cast_ne_zero.mpr hm))⟩
 
 /-- On nonzero elements, the additive valuation of the discrete valuation ring `ℤ_[p]` is the
 natural-number valuation `PadicInt.valuation`. (At `0` the former is `⊤` and the latter `0`.) -/
