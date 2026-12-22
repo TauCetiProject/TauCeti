@@ -38,8 +38,8 @@ the integral package is kept separately.
 * `TauCeti.Instanton.ReducibleMaps.rescale`: the reducible maps `(a δ, b δ', a b ν)`, with iterates
   computed by `TauCeti.Instanton.ReducibleMaps.rescale_δIter` and
   `TauCeti.Instanton.ReducibleMaps.rescale_δ'Iter`.
-* `TauCeti.Instanton.ReducibleMaps.rescale_reducedCycles`,
-  `TauCeti.Instanton.ReducibleMaps.rescale_reducedBoundaries`: for units `a`, `b`, the rescaling
+* `TauCeti.Instanton.ReducibleMaps.reducedCycles_rescale`,
+  `TauCeti.Instanton.ReducibleMaps.reducedBoundaries_rescale`: for units `a`, `b`, the rescaling
   has the same `Z(I)` and `B(I)`.
 * `TauCeti.Instanton.ReducibleMaps.reducedHomologyRescaleEquiv`: the resulting identification of
   reduced homologies, under which the point map is multiplied by `a b`
@@ -162,7 +162,7 @@ theorem reducedCycles_le_rescale (i : ZMod 8) :
     rw [rescale_homologyδ, LinearMap.smul_apply, D.mem_reducedCycles_iff.1 hx k, smul_zero]
 
 /-- Rescaling can only shrink `B(I)`. -/
-theorem rescale_reducedBoundaries_le (i : ZMod 8) :
+theorem reducedBoundaries_rescale_le (i : ZMod 8) :
     (D.rescale a b).reducedBoundaries i ≤ D.reducedBoundaries i :=
   (D.rescale a b).reducedBoundaries_le_iff.2 fun k ↦ by
     rw [rescale_homologyδ']
@@ -172,7 +172,7 @@ variable {a b} (ha : IsUnit a) (hb : IsUnit b)
 include ha hb
 
 /-- Rescaling by units does not change `Z(I)`. -/
-theorem rescale_reducedCycles (i : ZMod 8) :
+theorem reducedCycles_rescale (i : ZMod 8) :
     (D.rescale a b).reducedCycles i = D.reducedCycles i := by
   refine le_antisymm (fun x hx ↦ D.mem_reducedCycles_iff.2 fun k ↦ ?_)
     (D.reducedCycles_le_rescale a b i)
@@ -181,9 +181,9 @@ theorem rescale_reducedCycles (i : ZMod 8) :
     (ha.mul ((ha.mul hb).pow k)).smul_eq_zero] at h
 
 /-- Rescaling by units does not change `B(I)`. -/
-theorem rescale_reducedBoundaries (i : ZMod 8) :
+theorem reducedBoundaries_rescale (i : ZMod 8) :
     (D.rescale a b).reducedBoundaries i = D.reducedBoundaries i := by
-  refine le_antisymm (D.rescale_reducedBoundaries_le a b i)
+  refine le_antisymm (D.reducedBoundaries_rescale_le a b i)
     (D.reducedBoundaries_le_iff.2 fun k ↦ ?_)
   obtain ⟨c, hc⟩ := hb.mul ((ha.mul hb).pow k)
   have h := (D.rescale a b).homologyδ'_mem_reducedBoundaries k i
@@ -194,17 +194,17 @@ theorem rescale_reducedBoundaries (i : ZMod 8) :
 rescaling: both are the same subquotient `Z(I) / B(I)` of the homology. -/
 def reducedHomologyRescaleEquiv (i : ZMod 8) :
     D.reducedHomology i ≃ₗ[R] (D.rescale a b).reducedHomology i :=
-  Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ (D.rescale_reducedCycles ha hb i).symm) <| by
+  Submodule.Quotient.equiv _ _ (LinearEquiv.ofEq _ _ (D.reducedCycles_rescale ha hb i).symm) <| by
     ext ⟨x, hx⟩
     simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.ofEq_symm, Submodule.subtype_apply, LinearEquiv.coe_ofEq_apply,
-      D.rescale_reducedBoundaries ha hb]
+      D.reducedBoundaries_rescale ha hb]
 
 /-- The identification `Î(D) ≃ Î(D.rescale a b)` is the identity on classes. -/
 @[simp]
 theorem reducedHomologyRescaleEquiv_mk {i : ZMod 8} (x : D.reducedCycles i) :
     D.reducedHomologyRescaleEquiv ha hb i (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨x, by rw [D.rescale_reducedCycles ha hb i]; exact x.property⟩ :=
+      Submodule.Quotient.mk ⟨x, by rw [D.reducedCycles_rescale ha hb i]; exact x.property⟩ :=
   (rfl)
 
 /-- Under `Î(D) ≃ Î(D.rescale a b)`, the point map of the rescaling is `a b` times the point map
@@ -273,13 +273,13 @@ theorem half_δ'Iter (k : ℕ) (i : ZMod 8) :
 
 /-- The point map `v = ν / 2` defines the same `Z(I)` as `ν`. -/
 @[simp]
-theorem half_reducedCycles (i : ZMod 8) : D.half.reducedCycles i = D.reducedCycles i :=
-  D.rescale_reducedCycles isUnit_one (isUnit_of_invertible _) i
+theorem reducedCycles_half (i : ZMod 8) : D.half.reducedCycles i = D.reducedCycles i :=
+  D.reducedCycles_rescale isUnit_one (isUnit_of_invertible _) i
 
 /-- The point map `v = ν / 2` defines the same `B(I)` as `ν`. -/
 @[simp]
-theorem half_reducedBoundaries (i : ZMod 8) : D.half.reducedBoundaries i = D.reducedBoundaries i :=
-  D.rescale_reducedBoundaries isUnit_one (isUnit_of_invertible _) i
+theorem reducedBoundaries_half (i : ZMod 8) : D.half.reducedBoundaries i = D.reducedBoundaries i :=
+  D.reducedBoundaries_rescale isUnit_one (isUnit_of_invertible _) i
 
 /-- The identification of `Î` with the reduced homology of the normalization `v = ν / 2`: both
 are the same subquotient `Z(I) / B(I)` of the homology. -/
@@ -290,7 +290,7 @@ def reducedHomologyHalfEquiv (i : ZMod 8) : D.reducedHomology i ≃ₗ[R] D.half
 @[simp]
 theorem reducedHomologyHalfEquiv_mk {i : ZMod 8} (x : D.reducedCycles i) :
     D.reducedHomologyHalfEquiv i (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨x, by rw [half_reducedCycles]; exact x.property⟩ :=
+      Submodule.Quotient.mk ⟨x, by rw [reducedCycles_half]; exact x.property⟩ :=
   (rfl)
 
 /-- **`u = 2 v`.** Under the identification of `Î` with the reduced homology of the normalization
