@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Integral
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SelfDualHaar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 
 /-!

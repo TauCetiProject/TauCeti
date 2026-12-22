@@ -147,7 +147,6 @@ theorem extendToAdeles_of_notMem {w : 𝔸[K]} (hw : w.2 ∉ sIntegralAdeles (�
     Set (FiniteAdeleRing (𝓞 K) K)) : Set 𝔸[K]) from fun h ↦ hw h.2) _
 
 /-- At a number `t` integral outside `T`, the extension of `F` is `F (r t, t)`. -/
-@[simp]
 theorem extendToAdeles_algebraMap {t : K} (ht : ιf t ∈ sIntegralAdeles (𝓞 K) K T) :
     extendToAdeles T r F (ιK t) =
       F ((r : mixedSpace K) * mixedEmbedding K t, restrictAt K (T : Set _) (ιf t)) := by
