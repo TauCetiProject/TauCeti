@@ -1,0 +1,239 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.GroupFunctor
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.TensorDerivation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
+
+/-!
+# The tangent space at the identity from the fiber functor
+
+Let `H` be a commutative Hopf algebra over a noetherian ring `k`, flat as a `k`-module, so that
+`G = Spec H` is a flat affine group scheme, and let `B` be a commutative `k`-algebra. The tangent
+space of `G` at the identity `B`-point is the module of derivations
+`Derivation k H (Bialgebra.CounitAlgebra k H B)`, that is, of `k`-linear maps `x : H → B` with
+`x (a b) = ε(a) x(b) + x(a) ε(b)`. This file reads it off the fiber functor, that is, off scalar
+extension `ω_B : M ↦ B ⊗[k] M` on the finitely generated `H`-comodules.
+
+* The kernel of the reduction `Aut^⊗(ω_{B[ε]}) → Aut^⊗(ω_B)` along `B[ε] → B` is isomorphic to
+  the additive group of derivations at the identity
+  (`TauCeti.Tannaka.tensorAutDualNumberKerMulEquivDerivation`): a derivation `x` corresponds to
+  the action of the point `h ↦ ε(h) + ε x(h)` of `G(B[ε])`. This is Tannakian reconstruction
+  (`TauCeti.Tannaka.fgPointTensorIsoEquiv`) restricted to the kernels of reduction, composed with
+  the description of the points of `G(B[ε])` over the identity
+  (`TauCeti.derivationMulEquivKerMapValueFstHom`).
+* Combined with the description of that kernel by tensor derivations
+  (`TauCeti.Tannaka.tensorDerivationsMulEquivKer`), the tensor derivations of `ω_B` form a
+  `B`-module isomorphic to the module of derivations at the identity
+  (`TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation`). The tensor derivation of a
+  derivation `x` acts on `1 ⊗ m` by `∑ x(m₁) ⊗ m₀`, where `m ↦ ∑ m₀ ⊗ m₁` is the coaction
+  (`TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul`).
+
+So the Lie algebra of `G`, as a module, is recovered from its finitely generated representations
+over a noetherian base. Over a field this recovers the classical description of `Lie G` by
+tensor derivations of the forgetful functor.
+
+## Main declarations
+
+* `TauCeti.Tannaka.tensorAutDualNumberKerMulEquivDerivation`: the first-order tensor
+  automorphisms are the derivations at the identity.
+* `TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation`: the tensor derivations are the
+  derivations at the identity, as `B`-modules.
+* `TauCeti.Tannaka.tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul`: the tensor
+  derivation of a derivation, on `1 ⊗ m`.
+* `TauCeti.Tannaka.dualNumberPoint_tensorDerivationsLinearEquivDerivation_apply`: the derivation
+  of a tensor derivation `D`, through the point reconstructed from `1 + ε D`.
+
+## References
+
+* J.-P. Serre, *Groupe de Grothendieck des schémas en groupes réductifs déployés*, Publ. Math.
+  IHÉS 34 (1968), §1.5, for comodules over a flat Hopf algebra over a noetherian ring.
+* J. S. Milne, *Algebraic Groups* (2017), §9.4 and Chapter 10, for reconstruction and the Lie
+  algebra as the kernel of reduction from the dual numbers.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct DualNumber
+open TrivSqZeroExt TensorProduct
+
+namespace TauCeti.Tannaka
+
+universe u
+
+variable (k H B : Type u) [CommRing k] [IsNoetherianRing k] [CommRing H] [HopfAlgebra k H]
+  [Module.Flat k H] [CommRing B] [Algebra k B]
+
+/-- **The tangent space at the identity from the fiber functor.** For a flat commutative Hopf
+algebra `H` over a noetherian ring `k` and a commutative `k`-algebra `B`, the tensor automorphisms
+of scalar extension to `B[ε]` on the finitely generated `H`-comodules that reduce to the identity
+modulo `ε` form a group isomorphic to the additive group of derivations of `H` at the identity
+`B`-point. The inverse sends a derivation `x` to the action of the point `1 + ε x` of
+`G(B[ε])`. -/
+noncomputable def tensorAutDualNumberKerMulEquivDerivation :
+    (tensorAutMapValueHom k H B[ε] B (fstHom k B B)).ker ≃*
+      Multiplicative (Derivation k H (Bialgebra.CounitAlgebra k H B)) :=
+  (fgPointTensorIsoKerEquiv k H (fstHom k B B)).symm.trans
+    (derivationMulEquivKerMapValueFstHom k H B).symm
+
+variable {k H B}
+
+/-- The inverse of `tensorAutDualNumberKerMulEquivDerivation` sends a derivation `x` to the
+action of the point `1 + ε x`. -/
+@[simp]
+theorem coe_tensorAutDualNumberKerMulEquivDerivation_symm_apply
+    (x : Multiplicative (Derivation k H (Bialgebra.CounitAlgebra k H B))) :
+    ((tensorAutDualNumberKerMulEquivDerivation k H B).symm x :
+        Aut (FGComoduleCat.scalarExtensionMonoidalFunctor k H B[ε])) =
+      fgPointTensorIso k H B[ε] x.toAdd.dualNumberPoint := by
+  rw [tensorAutDualNumberKerMulEquivDerivation, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+    MulEquiv.symm_symm, coe_fgPointTensorIsoKerEquiv_apply,
+    coe_derivationMulEquivKerMapValueFstHom_apply]
+
+/-- The point `1 + ε x` of the derivation `x` attached to a first-order tensor automorphism is the
+point reconstructed from that automorphism. -/
+@[simp]
+theorem dualNumberPoint_tensorAutDualNumberKerMulEquivDerivation_apply
+    (η : (tensorAutMapValueHom k H B[ε] B (fstHom k B B)).ker) :
+    (tensorAutDualNumberKerMulEquivDerivation k H B η).toAdd.dualNumberPoint =
+      reconstructedPoint k H B[ε] η := by
+  rw [tensorAutDualNumberKerMulEquivDerivation, MulEquiv.trans_apply,
+    dualNumberPoint_derivationMulEquivKerMapValueFstHom_symm_apply,
+    coe_fgPointTensorIsoKerEquiv_symm_apply]
+
+variable (k H B)
+
+/-- The tensor derivations of scalar extension to `B` are, additively, the derivations of `H` at
+the identity `B`-point: `D` corresponds to `x` when `1 + ε D` is the action of the point
+`1 + ε x`. -/
+private noncomputable def tensorDerivationsAddEquivDerivation :
+    tensorDerivations k H B ≃+ Derivation k H (Bialgebra.CounitAlgebra k H B) :=
+  AddEquiv.toMultiplicative.symm
+    ((tensorDerivationsMulEquivKer k H B).trans (tensorAutDualNumberKerMulEquivDerivation k H B))
+
+variable {k H B}
+
+/-- `tensorDerivationsAddEquivDerivation` is, by construction, the composite of the two group
+isomorphisms, up to the type tags of `AddEquiv.toMultiplicative`. -/
+private theorem tensorDerivationsAddEquivDerivation_apply (D : tensorDerivations k H B) :
+    tensorDerivationsAddEquivDerivation k H B D =
+      (tensorAutDualNumberKerMulEquivDerivation k H B
+        (tensorDerivationsMulEquivKer k H B (.ofAdd D))).toAdd :=
+  rfl
+
+/-- The inverse of `tensorDerivationsAddEquivDerivation` is, by construction, the composite of the
+inverses of the two group isomorphisms, up to the type tags of `AddEquiv.toMultiplicative`. -/
+private theorem tensorDerivationsAddEquivDerivation_symm_apply
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    (tensorDerivationsAddEquivDerivation k H B).symm x =
+      ((tensorDerivationsMulEquivKer k H B).symm
+        ((tensorAutDualNumberKerMulEquivDerivation k H B).symm (.ofAdd x))).toAdd :=
+  rfl
+
+/-- The tensor derivation of a derivation `x` acts on `1 ⊗ m` by `∑ x(m₁) ⊗ m₀`. -/
+private theorem tensorDerivationsAddEquivDerivation_symm_apply_one_tmul
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) (M : FGComoduleCat.{u, u, u} k H)
+    (m : M) :
+    ((tensorDerivationsAddEquivDerivation k H B).symm x).val M (1 ⊗ₜ m) =
+      TensorProduct.comm k M B
+        (LinearMap.lTensor M
+          ((Bialgebra.CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ x.toLinearMap)
+          (Comodule.coact (R := k) (C := H) m)) := by
+  -- Reduce to the `ε`-coefficient of the action of `1 + ε x` on `1 ⊗ m`.
+  rw [tensorDerivationsAddEquivDerivation_symm_apply, tensorDerivationsMulEquivKer_symm_apply_apply,
+    coe_tensorAutDualNumberKerMulEquivDerivation_symm_apply, toAdd_ofAdd,
+    scalarExtensionComponent_fgPointTensorIso, Comodule.pointsAction_toLinearMap,
+    Module.End.firstOrderCoeff_one_tmul, Comodule.endOfPoint_tmul, one_smul]
+  induction Comodule.coact (R := k) (C := H) m using TensorProduct.inductionOn with
+  | tmul n a =>
+    simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+  | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- `tensorDerivationsAddEquivDerivation` is `B`-linear. -/
+private theorem tensorDerivationsAddEquivDerivation_symm_smul (b : B)
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    (tensorDerivationsAddEquivDerivation k H B).symm (b • x) =
+      b • (tensorDerivationsAddEquivDerivation k H B).symm x := by
+  refine Subtype.ext <| funext fun M ↦ LinearMap.ext_one_tmul fun m ↦ ?_
+  rw [Submodule.coe_smul, Pi.smul_apply, LinearMap.smul_apply,
+    tensorDerivationsAddEquivDerivation_symm_apply_one_tmul,
+    tensorDerivationsAddEquivDerivation_symm_apply_one_tmul]
+  induction Comodule.coact (R := k) (C := H) m using TensorProduct.inductionOn with
+  | tmul n a =>
+    simp only [LinearMap.lTensor_tmul, LinearMap.coe_comp, Function.comp_apply,
+      Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply, comm_tmul, smul_tmul',
+      smul_eq_mul]
+    rw [algEquivSelf_derivation_smul_apply]
+  | add y z hy hz => simp only [map_add, hy, hz, smul_add]
+
+variable (k H B)
+
+/-- **Tensor derivations are the tangent space at the identity.** For a flat commutative Hopf
+algebra `H` over a noetherian ring `k` and a commutative `k`-algebra `B`, the tensor derivations
+of scalar extension to `B` on the finitely generated `H`-comodules form a `B`-module isomorphic to
+the module of derivations of `H` at the identity `B`-point. A tensor derivation `D` corresponds to
+the derivation `x` for which `1 + ε D` is the action of the point `1 + ε x` of `G(B[ε])`. -/
+noncomputable def tensorDerivationsLinearEquivDerivation :
+    tensorDerivations k H B ≃ₗ[B] Derivation k H (Bialgebra.CounitAlgebra k H B) :=
+  ((tensorDerivationsAddEquivDerivation k H B).symm.toLinearEquiv
+    tensorDerivationsAddEquivDerivation_symm_smul).symm
+
+variable {k H B}
+
+/-- `tensorDerivationsLinearEquivDerivation` has the underlying map of
+`tensorDerivationsAddEquivDerivation`. -/
+private theorem tensorDerivationsLinearEquivDerivation_apply (D : tensorDerivations k H B) :
+    tensorDerivationsLinearEquivDerivation k H B D = tensorDerivationsAddEquivDerivation k H B D :=
+  rfl
+
+/-- The inverse of `tensorDerivationsLinearEquivDerivation` has the underlying map of the inverse
+of `tensorDerivationsAddEquivDerivation`. -/
+private theorem tensorDerivationsLinearEquivDerivation_symm_apply
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    (tensorDerivationsLinearEquivDerivation k H B).symm x =
+      (tensorDerivationsAddEquivDerivation k H B).symm x :=
+  rfl
+
+/-- The tensor derivation of a derivation `x` acts on `1 ⊗ m` by `∑ x(m₁) ⊗ m₀`, where
+`m ↦ ∑ m₀ ⊗ m₁` is the coaction. -/
+@[simp]
+theorem tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) (M : FGComoduleCat.{u, u, u} k H)
+    (m : M) :
+    ((tensorDerivationsLinearEquivDerivation k H B).symm x).val M (1 ⊗ₜ m) =
+      TensorProduct.comm k M B
+        (LinearMap.lTensor M
+          ((Bialgebra.CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ x.toLinearMap)
+          (Comodule.coact (R := k) (C := H) m)) := by
+  rw [tensorDerivationsLinearEquivDerivation_symm_apply,
+    tensorDerivationsAddEquivDerivation_symm_apply_one_tmul]
+
+/-- The first-order tensor automorphism `1 + ε D` of the tensor derivation `D` of a derivation `x`
+is the action of the point `1 + ε x`. -/
+@[simp]
+theorem firstOrderTensorAut_tensorDerivationsLinearEquivDerivation_symm_apply
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    firstOrderTensorAut k H B ((tensorDerivationsLinearEquivDerivation k H B).symm x) =
+      fgPointTensorIso k H B[ε] x.dualNumberPoint := by
+  rw [tensorDerivationsLinearEquivDerivation_symm_apply,
+    tensorDerivationsAddEquivDerivation_symm_apply, ← coe_tensorDerivationsMulEquivKer_apply,
+    MulEquiv.apply_symm_apply, coe_tensorAutDualNumberKerMulEquivDerivation_symm_apply,
+    toAdd_ofAdd]
+
+/-- The point `1 + ε x` of the derivation `x` of a tensor derivation `D` is the point
+reconstructed from the first-order tensor automorphism `1 + ε D`. -/
+@[simp]
+theorem dualNumberPoint_tensorDerivationsLinearEquivDerivation_apply
+    (D : tensorDerivations k H B) :
+    (tensorDerivationsLinearEquivDerivation k H B D).dualNumberPoint =
+      reconstructedPoint k H B[ε] (firstOrderTensorAut k H B D) := by
+  rw [tensorDerivationsLinearEquivDerivation_apply, tensorDerivationsAddEquivDerivation_apply,
+    dualNumberPoint_tensorAutDualNumberKerMulEquivDerivation_apply,
+    coe_tensorDerivationsMulEquivKer_apply, toAdd_ofAdd]
+
+end TauCeti.Tannaka
