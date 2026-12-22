@@ -9,8 +9,8 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
-public import Mathlib.Analysis.Meromorphic.Basic
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Germ
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Diagonal cusp transport
@@ -33,18 +33,33 @@ namespace TauCeti.CuspDiagonalTransport
 /-- The diagonal monodromy eigenvalue associated to a complex cusp exponent. -/
 def monodromy (r : ℂ) : ℂ := Complex.exp (2 * Real.pi * Complex.I * r)
 
+theorem monodromy_def (r : ℂ) :
+    monodromy r = Complex.exp (2 * Real.pi * Complex.I * r) := (rfl)
+
 /-- A rectangular matrix intertwines two diagonal monodromies entrywise. -/
 def Intertwines {J L : Type*} (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) : Prop :=
   ∀ l j, P l j * monodromy (r j) = monodromy (s l) * P l j
+
+theorem intertwines_iff {J L : Type*} (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) :
+    Intertwines P r s ↔ ∀ l j, P l j * monodromy (r j) = monodromy (s l) * P l j :=
+  Iff.rfl
 
 /-- The diagonal monodromy matrix attached to a vector of exponents. -/
 def diagonalMonodromy {J : Type*} [DecidableEq J] (r : J → ℂ) : Matrix J J ℂ :=
   Matrix.diagonal fun j => monodromy (r j)
 
+@[simp] theorem diagonalMonodromy_apply {J : Type*} [DecidableEq J] (r : J → ℂ)
+    (i j : J) : diagonalMonodromy r i j = if i = j then monodromy (r i) else 0 := by
+  simp [diagonalMonodromy, Matrix.diagonal_apply]
+
 /-- The matrix equation expressing a rectangular diagonal intertwiner. -/
 def MatrixIntertwines {J L : Type*} [Fintype J] [DecidableEq J]
     [Fintype L] [DecidableEq L] (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) : Prop :=
   P * diagonalMonodromy r = diagonalMonodromy s * P
+
+theorem matrixIntertwines_iff_mul_eq {J L : Type*} [Fintype J] [DecidableEq J]
+    [Fintype L] [DecidableEq L] (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) :
+    MatrixIntertwines P r s ↔ P * diagonalMonodromy r = diagonalMonodromy s * P := Iff.rfl
 
 /-- The rectangular matrix equation is exactly its entrywise form. -/
 theorem matrixIntertwines_iff {J L : Type*} [Fintype J] [DecidableEq J]
@@ -96,43 +111,43 @@ theorem integerShift_spec {J L : Type*} {P : Matrix L J ℂ} {r : J → ℂ} {s 
   simp only [integerShift, h, ↓reduceDIte]
   exact Classical.choose_spec (exists_integer_shift_of_entry_ne_zero hP h)
 
-end TauCeti.CuspDiagonalTransport
-
-namespace TauCeti.LaurentGerm
-
-/-- Evaluate a Laurent germ in the actual width-`w` cusp coordinate. -/
-def value (w : ℝ) (h : LaurentGerm) (τ : ℍ) : ℂ :=
-  h.toFun (Function.Periodic.qParam w τ)
-
-end TauCeti.LaurentGerm
-
-namespace TauCeti.CuspDiagonalTransport
+@[simp] theorem integerShift_of_eq_zero {J L : Type*} {P : Matrix L J ℂ}
+    {r : J → ℂ} {s : L → ℂ} (hP : Intertwines P r s) {l : L} {j : J}
+    (h : P l j = 0) : integerShift P r s hP l j = 0 := by
+  simp [integerShift, h]
 
 /-- A component with exponent `r` and gauged holomorphic/Laurent factor `h`. -/
-def component {J : Type*} (w : ℝ) (r : J → ℂ) (h : J → LaurentGerm)
+def component {J : Type*} (w : ℝ) (r : J → ℂ) (h : J → meromorphicGerms ℂ 0)
     (j : J) (τ : ℍ) : ℂ :=
-  Complex.exp (2 * Real.pi * Complex.I * r j * (τ : ℂ) / w) * (h j).value w τ
+  Complex.exp (2 * Real.pi * Complex.I * r j * (τ : ℂ) / w) *
+    ∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n *
+      Function.Periodic.qParam w τ ^ n
 
-/-- Apply a rectangular constant matrix to a finite family of functions. -/
-def mapComponents {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
-    (F : J → ℍ → ℂ) (l : L) (τ : ℍ) : ℂ :=
-  ∑ j, P l j * F j τ
+@[simp] theorem component_apply {J : Type*} (w : ℝ) (r : J → ℂ)
+    (h : J → meromorphicGerms ℂ 0) (j : J) (τ : ℍ) :
+    component w r h j τ = Complex.exp (2 * Real.pi * Complex.I * r j * (τ : ℂ) / w) *
+      ∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n *
+        Function.Periodic.qParam w τ ^ n := (rfl)
 
 /-- Remove the target diagonal exponential from a component. -/
 def gauge {L : Type*} (w : ℝ) (s : L → ℂ) (G : L → ℍ → ℂ)
     (l : L) (τ : ℍ) : ℂ :=
   Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) * G l τ
 
-/-- For every `τ`, gauging the component image gives the finite sum with terms
-`P l j * Function.Periodic.qParam w τ ^ integerShift P r s hP l j *`
-`(h j).value w τ`. -/
-theorem gauge_mapComponents {J L : Type*} [Fintype J] (w : ℝ)
-    (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) (h : J → LaurentGerm)
+@[simp] theorem gauge_apply {L : Type*} (w : ℝ) (s : L → ℂ) (G : L → ℍ → ℂ)
+    (l : L) (τ : ℍ) : gauge w s G l τ =
+      Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) * G l τ := (rfl)
+
+/-- For every upper-half-plane point and every width, gauging the matrix image of the components
+is the finite sum of their Laurent sums multiplied by the entrywise integer coordinate powers. -/
+theorem gauge_mulVec {J L : Type*} [Fintype J] (w : ℝ)
+    (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) (h : J → meromorphicGerms ℂ 0)
     (hP : Intertwines P r s) (l : L) (τ : ℍ) :
-    gauge w s (mapComponents P (component w r h)) l τ =
+    gauge w s (fun l τ => Matrix.mulVec P (fun j => component w r h j τ) l) l τ =
       ∑ j, P l j * Function.Periodic.qParam w τ ^ integerShift P r s hP l j *
-        (h j).value w τ := by
-  simp only [gauge, mapComponents, component, Finset.mul_sum]
+        (∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n *
+            Function.Periodic.qParam w τ ^ n) := by
+  simp only [gauge, Matrix.mulVec, dotProduct, component, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro j _
   by_cases hPj : P l j = 0
@@ -151,108 +166,119 @@ theorem gauge_mapComponents {J L : Type*} [Fintype J] (w : ℝ)
   calc
     Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) *
         (P l j * (Complex.exp (2 * Real.pi * Complex.I *
-          (s l + integerShift P r s hP l j) * (τ : ℂ) / w) * (h j).value w τ)) =
+          (s l + integerShift P r s hP l j) * (τ : ℂ) / w) *
+          (∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n *
+            Function.Periodic.qParam w τ ^ n))) =
         P l j * (Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) *
           Complex.exp (2 * Real.pi * Complex.I *
-            (s l + integerShift P r s hP l j) * (τ : ℂ) / w)) * (h j).value w τ := by ring
+            (s l + integerShift P r s hP l j) * (τ : ℂ) / w)) *
+          (∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n *
+            Function.Periodic.qParam w τ ^ n) := by ring
     _ = P l j * Function.Periodic.qParam w τ ^ integerShift P r s hP l j *
-        (h j).value w τ := by
+        (∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n *
+            Function.Periodic.qParam w τ ^ n) := by
       rw [hexp]
 
 /-- The transported Laurent series of a target component. -/
 def transportSeries {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
-    (h : J → LaurentGerm) (l : L) : LaurentSeries ℂ :=
-  ∑ j, P l j • (HahnSeries.single (integerShift P r s hP l j) 1 * (h j).series)
+    (h : J → meromorphicGerms ℂ 0) (l : L) : LaurentSeries ℂ :=
+  ∑ j, P l j • (HahnSeries.single (integerShift P r s hP l j) 1 *
+    meromorphicGerms.laurentSeries 0 (h j))
 
-/-- The transported Laurent germ whose series is `transportSeries`, carrying convergence on a
-punctured disc and meromorphicity at zero. -/
+theorem transportSeries_def {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+    (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
+    (h : J → meromorphicGerms ℂ 0) (l : L) :
+    transportSeries P r s hP h l = ∑ j, P l j •
+      (HahnSeries.single (integerShift P r s hP l j) 1 *
+        meromorphicGerms.laurentSeries 0 (h j)) := (rfl)
+
+/-- The transported meromorphic germ obtained by the finite coordinate-power transport. -/
 def transportGerm {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
-    (h : J → LaurentGerm) (l : L) : LaurentGerm :=
-  ∑ j, P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j)
+    (h : J → meromorphicGerms ℂ 0) (l : L) : meromorphicGerms ℂ 0 :=
+  ∑ j, P l j • (meromorphicGerms.coordinate (0 : ℂ) ^ integerShift P r s hP l j * h j)
 
-/-- The transported germ is represented by the expected finite sum on a punctured neighbourhood. -/
-theorem eventuallyEq_transportGerm_toFun {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+theorem transportGerm_def {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
-    (h : J → LaurentGerm) (l : L) :
-    (transportGerm P r s hP h l).toFun =ᶠ[𝓝[≠] 0]
-      fun q => ∑ j, P l j * q ^ integerShift P r s hP l j * (h j).toFun q := by
+    (h : J → meromorphicGerms ℂ 0) (l : L) :
+    transportGerm P r s hP h l = ∑ j, P l j •
+      (meromorphicGerms.coordinate (0 : ℂ) ^ integerShift P r s hP l j * h j) := (rfl)
+
+/-- The transported Laurent sum agrees with the finite shifted sum near the puncture. -/
+theorem eventuallyEq_transportGerm_tsum {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+    (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
+    (h : J → meromorphicGerms ℂ 0) (l : L) :
+    (fun q => ∑' n : ℤ,
+      (meromorphicGerms.laurentSeries 0 (transportGerm P r s hP h l)).coeff n * q ^ n)
+      =ᶠ[𝓝[≠] 0] fun q => ∑ j, P l j * q ^ integerShift P r s hP l j *
+        ∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n * q ^ n := by
   classical
-  have hsum := LaurentGerm.eventuallyEq_sum_toFun Finset.univ
-    (fun j => P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j))
-  have hterms : ∀ᶠ q in 𝓝[≠] (0 : ℂ), ∀ j : J,
-      (P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j)).toFun q =
-        P l j * q ^ integerShift P r s hP l j * (h j).toFun q :=
-    Filter.eventually_all.mpr fun j =>
-      (LaurentGerm.eventuallyEq_smul_toFun (P l j)
-        (LaurentGerm.shift (integerShift P r s hP l j) (h j))).and
-          (LaurentGerm.eventuallyEq_shift_toFun
-            (integerShift P r s hP l j) (h j)) |>.mono fun q hq => by
-              calc
-                _ = P l j * (LaurentGerm.shift
-                    (integerShift P r s hP l j) (h j)).toFun q := hq.1
-                _ = P l j * (q ^ integerShift P r s hP l j * (h j).toFun q) :=
-                  congrArg (fun z => P l j * z) hq.2
-                _ = _ := by ring
-  filter_upwards [hsum, hterms] with q hsumq htermq
-  rw [show (transportGerm P r s hP h l).toFun q =
-      ∑ j, (P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j)).toFun q by
-    simpa [transportGerm] using hsumq]
-  apply Finset.sum_congr rfl
-  intro j _
-  exact htermq j
+  rw [← Filter.Germ.coe_eq, ← meromorphicGerms.coe_eq_laurentSeries_tsum]
+  -- Unfold the finite sum in the germ ring before choosing Laurent-sum representatives.
+  rw [transportGerm_def]
+  simp only [AddSubmonoidClass.coe_finsetSum, meromorphicGerms.coe_smul,
+    Subring.coe_mul, meromorphicGerms.coe_zpow, meromorphicGerms.coe_coordinate, sub_zero]
+  simp only [meromorphicGerms.coe_eq_laurentSeries_tsum, ← Filter.Germ.coe_pow,
+    ← Filter.Germ.coe_mul, ← Filter.Germ.coe_smul]
+  have hsum := map_sum (Filter.Germ.coeRingHom (R := ℂ) (𝓝[≠] (0 : ℂ)))
+    (fun j => P l j • ((fun z : ℂ => z) ^ integerShift P r s hP l j *
+      fun q => ∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n * q ^ n))
+    Finset.univ
+  have hfun : (∑ j, P l j • ((fun z : ℂ => z) ^ integerShift P r s hP l j *
+      fun q => ∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n * q ^ n)) =
+      (fun q => ∑ j, P l j * q ^ integerShift P r s hP l j *
+        ∑' n : ℤ, (meromorphicGerms.laurentSeries 0 (h j)).coeff n * q ^ n) := by
+    funext q
+    simp only [Finset.sum_apply, Pi.smul_apply, Pi.mul_apply, Pi.pow_apply, smul_eq_mul,
+      mul_assoc]
+  rw [Filter.Germ.coe_coeRingHom, hfun] at hsum
+  exact hsum.symm
 
-/-- The local transported-germ identity holds high enough in the upper half-plane. -/
-theorem eventuallyEq_transportGerm_toFun_atImInfty {J L : Type*} [Fintype J]
-    (w : ℝ) (hw : 0 < w) (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ)
-    (hP : Intertwines P r s) (h : J → LaurentGerm) (l : L) :
-    (fun τ : ℍ => (transportGerm P r s hP h l).toFun
-      (Function.Periodic.qParam w τ)) =ᶠ[UpperHalfPlane.atImInfty]
-        fun τ => ∑ j, P l j * Function.Periodic.qParam w τ ^
-          integerShift P r s hP l j * (h j).toFun (Function.Periodic.qParam w τ) :=
-  (eventuallyEq_transportGerm_toFun P r s hP h l).comp_tendsto
-    ((Function.Periodic.qParam_tendsto hw).comp UpperHalfPlane.tendsto_coe_atImInfty)
-
-/-- High enough in the upper half-plane, the analytic gauge is the canonical transported germ. -/
-theorem gauge_mapComponents_eventuallyEq_transportGerm_value
+/-- High enough in the upper half-plane, the analytic gauge is the transported Laurent sum.
+Positive width is required only to approach the puncture in this statement. -/
+theorem gauge_mulVec_eventuallyEq_transportGerm_tsum
     {J L : Type*} [Fintype J] (w : ℝ) (hw : 0 < w) (P : Matrix L J ℂ)
-    (r : J → ℂ) (s : L → ℂ) (h : J → LaurentGerm) (hP : Intertwines P r s)
-    (l : L) :
-    (fun τ : ℍ => gauge w s (mapComponents P (component w r h)) l τ) =ᶠ[
-      UpperHalfPlane.atImInfty] fun τ =>
-        (transportGerm P r s hP h l).value w τ := by
-  filter_upwards [eventuallyEq_transportGerm_toFun_atImInfty w hw P r s hP h l] with τ hτ
-  simpa [LaurentGerm.value] using (gauge_mapComponents w P r s h hP l τ).trans hτ.symm
+    (r : J → ℂ) (s : L → ℂ) (h : J → meromorphicGerms ℂ 0)
+    (hP : Intertwines P r s) (l : L) :
+    (fun τ : ℍ => gauge w s
+      (fun l τ => Matrix.mulVec P (fun j => component w r h j τ) l) l τ) =ᶠ[
+        UpperHalfPlane.atImInfty] fun τ => ∑' n : ℤ,
+          (meromorphicGerms.laurentSeries 0 (transportGerm P r s hP h l)).coeff n *
+            Function.Periodic.qParam w τ ^ n := by
+  have heq := (eventuallyEq_transportGerm_tsum P r s hP h l).comp_tendsto
+    ((Function.Periodic.qParam_tendsto hw).comp UpperHalfPlane.tendsto_coe_atImInfty)
+  filter_upwards [heq] with τ hτ
+  exact (gauge_mulVec w P r s h hP l τ).trans hτ.symm
 
 /-- The Laurent series of the transported germ is the formal transported series. -/
 @[simp] theorem transportGerm_series {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
-    (h : J → LaurentGerm) (l : L) :
-    (transportGerm P r s hP h l).series = transportSeries P r s hP h l := by
+    (h : J → meromorphicGerms ℂ 0) (l : L) :
+    meromorphicGerms.laurentSeries 0 (transportGerm P r s hP h l) =
+      transportSeries P r s hP h l := by
   classical
-  unfold transportGerm transportSeries
-  induction (Finset.univ : Finset J) using Finset.induction_on with
-  | empty => simp
-  | @insert j t hj ih =>
-      rw [Finset.sum_insert hj, Finset.sum_insert hj, LaurentGerm.add_series,
-        LaurentGerm.smul_series, LaurentGerm.shift_series, ih]
+  simp only [transportGerm, transportSeries, map_sum, Algebra.smul_def, map_mul,
+    AlgHom.commutes, TauCeti.laurentSeries_algebraMap_mul_eq_smul, map_zpow₀,
+    meromorphicGerms.laurentSeries_coordinate, ← RatFunc.single_zpow]
 
 /-- Laurent coefficients transform by the entrywise integer shifts. -/
-theorem transportSeries_coeff {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+@[simp] theorem transportSeries_coeff {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
-    (h : J → LaurentGerm) (l : L) (n : ℤ) :
+    (h : J → meromorphicGerms ℂ 0) (l : L) (n : ℤ) :
     (transportSeries P r s hP h l).coeff n =
-      ∑ j, P l j * (h j).series.coeff (n - integerShift P r s hP l j) := by
+      ∑ j, P l j *
+        (meromorphicGerms.laurentSeries 0 (h j)).coeff (n - integerShift P r s hP l j) := by
   simp [transportSeries, HahnSeries.coeff_single_mul]
 
 /-- The coefficient formula may be summed only over nonzero intertwiner entries. -/
 theorem transportSeries_coeff_eq_sum_filter {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
-    (h : J → LaurentGerm) (l : L) (n : ℤ) :
+    (h : J → meromorphicGerms ℂ 0) (l : L) (n : ℤ) :
     (transportSeries P r s hP h l).coeff n =
       ∑ j with P l j ≠ 0,
-        P l j * (h j).series.coeff (n - integerShift P r s hP l j) := by
+        P l j *
+        (meromorphicGerms.laurentSeries 0 (h j)).coeff (n - integerShift P r s hP l j) := by
   rw [transportSeries_coeff]
   symm
   refine Finset.sum_subset (Finset.filter_subset _ _) ?_
@@ -260,45 +286,16 @@ theorem transportSeries_coeff_eq_sum_filter {J L : Type*} [Fintype J] (P : Matri
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hj
   simp [hj]
 
-/-- The Laurent series multiplied by `q⁻ᵐ`, namely the series of the gauge after lifting the
-exponent by `m`. -/
-@[expose] def liftSeries (m : ℤ) (h : LaurentSeries ℂ) : LaurentSeries ℂ :=
-  HahnSeries.single (-m) 1 * h
-
-/-- The Laurent germ obtained by changing an exponent lift by the integer `m`. -/
-@[expose] def liftGerm (m : ℤ) (h : LaurentGerm) : LaurentGerm := LaurentGerm.shift (-m) h
-
-/-- An integer lift multiplies the canonical germ by `q⁻ᵐ` near the puncture. -/
-theorem eventuallyEq_liftGerm_toFun (m : ℤ) (h : LaurentGerm) :
-    (liftGerm m h).toFun =ᶠ[𝓝[≠] 0] fun q => q ^ (-m) * h.toFun q :=
-  LaurentGerm.eventuallyEq_shift_toFun (-m) h
-
-@[simp] theorem liftGerm_series (m : ℤ) (h : LaurentGerm) :
-    (liftGerm m h).series = liftSeries m h.series := rfl
-
-/-- Coefficients under an arbitrary integer exponent lift. -/
-theorem liftSeries_coeff (m n : ℤ) (h : LaurentSeries ℂ) :
-    (liftSeries m h).coeff n = h.coeff (n + m) := by
-  simp [liftSeries, HahnSeries.coeff_single_mul]
-
 /-- The actual complex exponent attached to Laurent degree `n`. -/
 def actualExponent (r : ℂ) (n : ℤ) : ℂ := n + r
+
+theorem actualExponent_def (r : ℂ) (n : ℤ) : actualExponent r n = n + r := (rfl)
 
 /-- Integer lifts preserve the actual exponent after reindexing coefficients. -/
 theorem actualExponent_lift (r : ℂ) (m n : ℤ) :
     actualExponent (r + m) n = actualExponent r (n + m) := by
   simp [actualExponent]
   ring
-
-/-- Every predicate on actual exponents, hence every exact cutoff predicate, is preserved. -/
-theorem actualExponent_lift_iff (r : ℂ) (m n : ℤ) (C : ℂ → Prop) :
-    C (actualExponent (r + m) n) ↔ C (actualExponent r (n + m)) := by
-  rw [actualExponent_lift]
-
-/-- Reindexing by an integer lift preserves the condition that the actual exponent is zero. -/
-theorem actualExponent_lift_eq_zero_iff (r : ℂ) (m n : ℤ) :
-    actualExponent (r + m) n = 0 ↔ actualExponent r (n + m) = 0 :=
-  actualExponent_lift_iff r m n (· = 0)
 
 /-- The analytic gauge changes by `q_w⁻ᵐ` under an integer exponent lift. -/
 theorem exp_neg_mul_add_intCast_eq_qParam_zpow_mul (w : ℝ) (r : ℂ) (m : ℤ)
