@@ -332,7 +332,7 @@ theorem compactInductionCompactInductionEquiv_compactInductionOfSmooth (hH : IsO
   · rw [dite_eq_left hgH, compactInduction_apply_apply, one_mul, compactInductionOfSmooth_apply]
     by_cases hgK : g ∈ K
     · rw [dite_eq_left hgK, dite_eq_left (Subgroup.mem_subgroupOf.2 hgK),
-        MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+        MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
       congr 2
     · rw [dite_eq_right hgK, dite_eq_right (mt Subgroup.mem_subgroupOf.1 hgK)]
   · rw [dite_eq_right hgH, dite_eq_right (mt (@hKH g) hgH)]
@@ -426,7 +426,9 @@ noncomputable def cIndCompCIndIso (h : K ≤ H) (hH : IsClosed (H : Set G)) :
     (fun W ↦ mkIso (compactInductionCompactInductionEquiv W.obj.ρ h hH).toLinearEquiv fun g ↦
       (compactInductionCompactInductionEquiv W.obj.ρ h hH).isIntertwining' g)
     fun f ↦ ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext
-      fun F ↦ compactInductionCompactInductionEquiv_natural h hH f.hom.hom F)))
+      fun F ↦ (compactInductionCompactInductionEquiv_natural h hH f.hom.hom F).trans
+        (congrArg (fun φ ↦ compactInductionMap φ _)
+          (IntertwiningMap.ext (f.hom.hom.toLinearMap_res _))))))
 
 -- The formulas below are not `@[simp]`, as the evaluation lemmas for `cIndFunctor`: `simp` first
 -- normalizes the functor objects in the types of their left-hand sides.
