@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 
 /-!
 # Expansions of reflection-invariant characters
 
-Let `D` be a Cartan datum with weight lattice `X` and `Q⁺ = ⊕ ℕ αᵢ`. Let `P : X → ℤ` be supported on
-`Q⁺` with `P 0 = 1`; the example is `P γ = dim U⁻_(-γ)`, for which `∑_μ c(μ) P(μ - ν)` is the
-dimension at the weight `ν` of a combination `∑_μ c(μ) ch M(μ)` of characters of Verma modules.
+Let `D` be a Cartan datum with weight lattice `X` and `Q⁺ = ⊕ ℕ αᵢ`. Let `P : X → S`, for a ring
+`S`, be supported on `Q⁺` with `P 0 = 1`. The example, with `S = ℤ`, is `P γ = dim U⁻_(-γ)` for the
+quantized enveloping algebra at a generic parameter. Then `∑_μ c(μ) P(μ - ν)` is the dimension at
+the weight `ν` of a combination `∑_μ c(μ) ch M(μ)` of characters of Verma modules.
 
 Suppose that `P ξ - P (ξ - αᵢ)` is invariant under the simple reflection `sᵢ`, and that a function
 `ch ν = ∑_μ c(μ) P(μ - ν)`, with `c` supported on `λ - Q⁺`, is invariant under `sᵢ`. Then `c` is
@@ -39,20 +41,27 @@ public section
 
 namespace TauCeti.CartanDatum
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
+variable {ι X Y S : Type*} [AddCommGroup X] [AddCommGroup Y] [Ring S] {D : CartanDatum ι X Y}
 
 local notation "Σα" => Finsupp.linearCombination ℕ D.root
 
-private theorem sum_root_injective : Function.Injective Σα :=
-  D.linearIndependent_root.restrict_scalars' ℕ
+/-- The only multiple `-n αᵢ`, `n ∈ ℕ`, in `Q⁺` is `0`. -/
+private theorem eq_zero_of_linearCombination_eq_neg_nsmul {i : ι} {γ : ι →₀ ℕ} {n : ℕ}
+    (h : Σα γ = -(n • D.root i)) : n = 0 := by
+  have h0 : γ + Finsupp.single i n = 0 :=
+    (D.linearIndependent_root.restrict_scalars' ℕ).eq_zero_of_finsuppLinearCombination <| by
+      rw [map_add, Finsupp.linearCombination_single, h, neg_add_cancel]
+  have h1 : γ i = 0 ∧ n = 0 := by simpa using DFunLike.congr_fun h0 i
+  exact h1.2
 
 section Difference
 
-variable {i : ι} {P : X → ℤ}
+variable {i : ι} {P : X → S}
   (hP : ∀ ξ, P ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ)
 
 include hP
 
+/-- If `P` is supported on `Q⁺`, then so is `ξ ↦ P ξ - P (ξ - αᵢ)`. -/
 private theorem exists_of_sub_ne_zero {ξ : X} (h : P ξ - P (ξ - D.root i) ≠ 0) :
     ∃ γ : ι →₀ ℕ, Σα γ = ξ := by
   by_cases h0 : P ξ = 0
@@ -60,42 +69,43 @@ private theorem exists_of_sub_ne_zero {ξ : X} (h : P ξ - P (ξ - D.root i) ≠
     exact ⟨γ + Finsupp.single i 1, by simp [hγ]⟩
   · exact hP ξ h0
 
+/-- If `P` is supported on `Q⁺` and `ξ ↦ P ξ - P (ξ - αᵢ)` is invariant under `sᵢ`, then this
+difference vanishes at `n αᵢ` for `n ≠ 0`. -/
 private theorem sub_eq_zero_of_nsmul
     (hsym : ∀ ξ, P (D.reflection i ξ) - P (D.reflection i ξ - D.root i) = P ξ - P (ξ - D.root i))
     {n : ℕ} (hn : n ≠ 0) : P (n • D.root i) - P (n • D.root i - D.root i) = 0 := by
   by_contra h
   rw [← hsym, map_nsmul, reflection_root_self] at h
   obtain ⟨γ, hγ⟩ := D.exists_of_sub_ne_zero hP h
-  have h0 : γ + Finsupp.single i n = 0 := D.sum_root_injective <| by simp [hγ]
-  have h1 : γ i = 0 ∧ n = 0 := by simpa using DFunLike.congr_fun h0 i
-  exact hn h1.2
+  exact hn (D.eq_zero_of_linearCombination_eq_neg_nsmul (by rw [hγ, smul_neg]))
 
+/-- If `P` is supported on `Q⁺` and `P 0 = 1`, then `P 0 - P (0 - αᵢ) = 1`. -/
 private theorem sub_zero_eq_one (hP0 : P 0 = 1) : P 0 - P (0 - D.root i) = 1 := by
   suffices h : P (0 - D.root i) = 0 by rw [hP0, h, sub_zero]
   by_contra h
   obtain ⟨γ, hγ⟩ := hP _ h
-  have h0 : γ + Finsupp.single i 1 = 0 := D.sum_root_injective <| by simp [hγ]
-  simpa using DFunLike.congr_fun h0 i
+  exact one_ne_zero (D.eq_zero_of_linearCombination_eq_neg_nsmul (i := i) (γ := γ) (n := 1)
+    (by rw [hγ, one_smul, zero_sub]))
 
 end Difference
 
 /-- **Uniqueness of expansions**: `d` vanishes if `∑_μ d(μ) g(μ - ν) = 0` for every `ν`, when `g` is
 supported on `Q⁺` with `g 0 = 1` and `g (n αᵢ) = 0` for `n > 0`, and `d` is supported on weights
 `λ - ∑ⱼ aⱼ αⱼ` with `aⱼ ≥ 0` for `j ≠ i`. -/
-private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → ℤ} {lam : X}
+private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → S} {lam : X}
     (hg : ∀ ξ, g ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ) (hg0 : g 0 = 1)
     (hgi : ∀ n : ℕ, n ≠ 0 → g (n • D.root i) = 0)
     (hd : ∀ μ, d μ ≠ 0 → ∃ (γ : ι →₀ ℕ) (n : ℤ), γ i = 0 ∧ μ + Σα γ = lam + n • D.root i)
     (h : ∀ ν, ∑ᶠ μ, d μ * g (μ - ν) = 0) : d = 0 := by
   classical
   by_contra hne
-  let S : Set (ι →₀ ℕ) := {γ | γ i = 0 ∧ ∃ μ, d μ ≠ 0 ∧ ∃ n : ℤ, μ + Σα γ = lam + n • D.root i}
-  have hS : S.Nonempty := by
+  let T : Set (ι →₀ ℕ) := {γ | γ i = 0 ∧ ∃ μ, d μ ≠ 0 ∧ ∃ n : ℤ, μ + Σα γ = lam + n • D.root i}
+  have hT : T.Nonempty := by
     obtain ⟨μ, hμ⟩ := Function.ne_iff.mp hne
     obtain ⟨γ, n, hγ, hn⟩ := hd μ hμ
     exact ⟨γ, hγ, μ, hμ, n, hn⟩
   obtain ⟨γ, ⟨hγi, μ, hμ, n, hn⟩, hmin⟩ :=
-    exists_minimalFor_of_wellFoundedLT (· ∈ S) (Finsupp.degree : (ι →₀ ℕ) → ℕ) hS
+    exists_minimalFor_of_wellFoundedLT (· ∈ T) (Finsupp.degree : (ι →₀ ℕ) → ℕ) hT
   refine hμ ?_
   rw [← h μ, finsum_eq_single _ μ, sub_self, hg0, mul_one]
   intro κ hκ
@@ -132,10 +142,11 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → ℤ} {lam : X}
   rw [hz, zero_smul] at hδ
   exact (sub_eq_zero.mp hδ.symm)
 
-private theorem finite_support_mul {c f : X → ℤ} {lam : X}
+/-- If `f` is supported on `Q⁺` and `c` on `λ - Q⁺`, then `κ ↦ c(κ) f(κ - ν)` has finite support. -/
+private theorem finite_support_mul {c f : X → S} {lam : X}
     (hf : ∀ ξ, f ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ)
     (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam) (ν : X) :
-    (Function.support fun κ => c κ * f (κ - ν)).Finite := by
+    Function.HasFiniteSupport fun κ => c κ * f (κ - ν) := by
   have hmem (γ : ι →₀ ℕ) : Σα γ ∈ Submodule.span ℕ (Set.range D.root) :=
     Finsupp.range_linearCombination ℕ (v := D.root) ▸ LinearMap.mem_range_self _ γ
   have hv : LinearIndependent ℕ D.root := D.linearIndependent_root.restrict_scalars' ℕ
@@ -148,24 +159,23 @@ private theorem finite_support_mul {c f : X → ℤ} {lam : X}
   · rw [zero_sub, neg_sub, ← hδ]
     exact hmem δ
 
-/-- If `ch ν - ch (ν + αᵢ) = ∑_κ c(κ) g(κ - ν)` with `g` and `ch` invariant under `sᵢ`, then the
-sums `∑_κ d(κ) g(κ - ν)` vanish for `d κ = c (sᵢ κ) + c (κ - αᵢ)`. -/
-private theorem finsum_add_mul_eq_zero {i : ι} {g c ch : X → ℤ} {lam : X}
+/-- Let `g` be supported on `Q⁺` and `c` on `λ - Q⁺`, so that the sums below are finite. If
+`ch ν - ch (ν + αᵢ) = ∑_κ c(κ) g(κ - ν)` for every `ν`, with `g` and `ch` invariant under `sᵢ`, then
+the sums `∑_κ d(κ) g(κ - ν)` vanish for `d κ = c (sᵢ κ) + c (κ - αᵢ)`. -/
+private theorem finsum_add_mul_eq_zero {i : ι} {g c ch : X → S} {lam : X}
     (hg : ∀ ξ, g ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ) (hgs : ∀ ξ, g (D.reflection i ξ) = g ξ)
     (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam)
     (hF : ∀ ν, ∑ᶠ κ, c κ * g (κ - ν) = ch ν - ch (ν + D.root i))
     (hinv : ∀ ν, ch (D.reflection i ν) = ch ν) (ν : X) :
     ∑ᶠ κ, (c (D.reflection i κ) + c (κ - D.root i)) * g (κ - ν) = 0 := by
-  have hs1 : (Function.support fun κ => c (D.reflection i κ) * g (κ - ν)).Finite := by
-    refine ((D.finite_support_mul hg hc (D.reflection i ν)).preimage
-      (D.reflection i).injective.injOn).subset fun κ hκ => ?_
-    rw [Set.mem_preimage, Function.mem_support]
-    rwa [← map_sub, hgs]
-  have hs2 : (Function.support fun κ => c (κ - D.root i) * g (κ - ν)).Finite := by
-    refine ((D.finite_support_mul hg hc (ν - D.root i)).preimage
-      (sub_left_injective (b := D.root i)).injOn).subset fun κ hκ => ?_
-    rw [Set.mem_preimage, Function.mem_support]
-    rwa [sub_sub_sub_cancel_right]
+  have hs1 : Function.HasFiniteSupport fun κ => c (D.reflection i κ) * g (κ - ν) := by
+    simpa only [← map_sub, hgs] using
+      Function.HasFiniteSupport.fun_comp_of_injective (D.reflection i).injective
+        (D.finite_support_mul hg hc (D.reflection i ν))
+  have hs2 : Function.HasFiniteSupport fun κ => c (κ - D.root i) * g (κ - ν) := by
+    simpa only [sub_sub_sub_cancel_right] using
+      Function.HasFiniteSupport.fun_comp_of_injective (sub_left_injective (b := D.root i))
+        (D.finite_support_mul hg hc (ν - D.root i))
   have hsum1 : ∑ᶠ κ, c (D.reflection i κ) * g (κ - ν) = ch ν - ch (ν - D.root i) := by
     rw [← finsum_comp_equiv (D.reflection i).toEquiv]
     simp only [LinearEquiv.coe_toEquiv, reflection_reflection]
@@ -184,7 +194,7 @@ private theorem finsum_add_mul_eq_zero {i : ι} {g c ch : X → ℤ} {lam : X}
 
 /-- The weights `sᵢ (λ - γ)` and `λ - γ + αᵢ`, `γ ∈ Q⁺`, are of the form `λ + n αᵢ - γ'` with
 `γ' ∈ Q⁺` not involving `αᵢ`. -/
-private theorem exists_of_add_ne_zero {i : ι} {c : X → ℤ} {lam κ : X}
+private theorem exists_of_add_ne_zero {i : ι} {c : X → S} {lam κ : X}
     (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam)
     (hκ : c (D.reflection i κ) + c (κ - D.root i) ≠ 0) :
     ∃ (γ : ι →₀ ℕ) (n : ℤ), γ i = 0 ∧ κ + Σα γ = lam + n • D.root i := by
@@ -202,10 +212,10 @@ private theorem exists_of_add_ne_zero {i : ι} {c : X → ℤ} {lam κ : X}
     abel
 
 /-- **Coefficients of a reflection-invariant character are alternating for the dot action.** Let
-`P : X → ℤ` be supported on `Q⁺` with `P 0 = 1`, such that `P ξ - P (ξ - αᵢ)` is invariant under
-`sᵢ`. If `ch ν = ∑_μ c(μ) P(μ - ν)` is invariant under `sᵢ` and `c` is supported on `λ - Q⁺`, then
-`c (sᵢ μ - αᵢ) = -c μ`. -/
-theorem apply_reflection_sub_root_eq_neg {i : ι} {P c ch : X → ℤ} {lam : X}
+`P : X → S`, for a ring `S`, be supported on `Q⁺` with `P 0 = 1`, such that `P ξ - P (ξ - αᵢ)` is
+invariant under `sᵢ`. If `ch ν = ∑_μ c(μ) P(μ - ν)` is invariant under `sᵢ` and `c` is supported on
+`λ - Q⁺`, then `c (sᵢ μ - αᵢ) = -c μ`. -/
+theorem apply_reflection_sub_root_eq_neg {i : ι} {P c ch : X → S} {lam : X}
     (hP : ∀ ξ, P ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root γ = ξ) (hP0 : P 0 = 1)
     (hsym : ∀ ξ, P (D.reflection i ξ) - P (D.reflection i ξ - D.root i) = P ξ - P (ξ - D.root i))
     (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Finsupp.linearCombination ℕ D.root γ = lam)
@@ -223,6 +233,6 @@ theorem apply_reflection_sub_root_eq_neg {i : ι} {P c ch : X → ℤ} {lam : X}
       (D.finsum_add_mul_eq_zero hg hsym hc hF hinv)
   have h := congrFun key (D.reflection i μ)
   simp only [reflection_reflection, Pi.zero_apply] at h
-  linarith
+  exact eq_neg_of_add_eq_zero_right h
 
 end TauCeti.CartanDatum
