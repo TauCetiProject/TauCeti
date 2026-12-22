@@ -187,6 +187,10 @@ theorem apply_apply_eq_of_closure_eq_top
     (hs : Subgroup.closure s = ⊤) (Q : V → V → α)
     (hQ : ∀ g ∈ s, ∀ v w, Q (ρ g v) (ρ g w) = Q v w) :
     ∀ g v w, Q (ρ g v) (ρ g w) = Q v w := by
+  -- Pull back the componentwise action of linear equivalences on V × V along ρ.
+  -- Thus g • (v, w) is definitionally (ρ g v, ρ g w): compHom applies ρ,
+  -- the product action acts on each coordinate, and LinearEquiv acts by evaluation.
+  -- This identifies the generator hypothesis and conclusion with the closure lemma.
   let : MulAction G (V × V) := MulAction.compHom _ ρ
   intro g v w
   exact TauCeti.apply_eq_of_mem_closure (f := fun p : V × V ↦ Q p.1 p.2)
