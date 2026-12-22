@@ -63,6 +63,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 * `Polynomial.taylor_taylor_of_commute`: for commuting `r` and `s`, the Taylor expansion at `r` of
   that at `s` is the one at `r + s`, over any semiring.
 * `Polynomial.taylor_neg_taylor`: the Taylor expansion at `-r` undoes that at `r`, over any ring.
+* `Polynomial.semiconj_taylor_derivative`: the translation `p(X) ↦ p(X + r)` commutes with the
+  derivative, over any semiring.
 * `Polynomial.taylor_neg_natCast_mul_taylor_one_prod`: for `P = ∏_{j < m} u(X - j - 1)`, the
   telescoping identity `u(X - m) P(X + 1) = u(X) P(X)`, over a commutative ring.
 * `Polynomial.comp_X_add_one_eq_taylor`, `Polynomial.Monic.taylor`: the shift `f(X + 1)` is
@@ -386,6 +388,18 @@ theorem pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero {R B : Type*} [CommSemiring 
     obtain ⟨r, rfl⟩ := hdvd q ((mul_left_mem_nonZeroDivisors_eq_zero_iff (pow_mem hd m)).1 h1)
     rw [pow_succ]
     exact mul_dvd_mul_left _ (dvd_mul_right g r)
+
+/-- The translation `p(X) ↦ p(X + r)` commutes with the derivative, over any semiring: Mathlib's
+`Polynomial.taylor_derivative` states this over a commutative semiring. -/
+theorem semiconj_taylor_derivative {R : Type*} [Semiring R] (r : R) :
+    Function.Semiconj (taylor r) (derivative (R := R)) derivative := fun q ↦ by
+  ext n
+  -- the key step: `hasseDeriv 1 ∘ hasseDeriv n = (1 + n).choose 1 • hasseDeriv (1 + n)`
+  rw [coeff_derivative, taylor_coeff, taylor_coeff, ← hasseDeriv_one, ← LinearMap.comp_apply,
+    hasseDeriv_comp]
+  simp [add_comm]
+  -- in a noncommutative semiring, `a + n * a = a * (n + 1)` needs `Nat.cast_comm`
+  simp [mul_add_one, add_comm, Nat.cast_comm]
 
 variable {R : Type*} [CommRing R]
 
