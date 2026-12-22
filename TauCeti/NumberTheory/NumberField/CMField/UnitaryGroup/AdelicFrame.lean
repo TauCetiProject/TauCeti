@@ -85,6 +85,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `x_f⁻¹ γ x_f`, and `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
   `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
   `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
+* `TauCeti.FramedHermitianSpace.proj_finiteRationalEmbedding`: the component at a finite place `w`
+  of `x_f⁻¹ γ x_f` is `x_w⁻¹ γ x_w`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
   matrix `J` of a space is hermitian and invertible, and so are the matrices `J x_∞` and `J x_f`
   (`TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_fst`,
@@ -458,6 +460,24 @@ theorem coe_finiteRationalEmbedding (γ : unitaryGroupOf V.gram) :
       V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ * V.frame.2 := by
   rw [← finitePart_rationalEmbedding, adelicUnitaryGroup.coe_finitePart, coe_rationalEmbedding]
 
+/-- The component at a finite place `w` of a rational point `γ`, embedded in `G_f`, is the conjugate
+`x_w⁻¹ γ x_w` of `γ`, read over `E_w`, by the component `x_w` of the frame. -/
+theorem proj_finiteRationalEmbedding (w : HeightOneSpectrum (𝓞 E)) (γ : unitaryGroupOf V.gram) :
+    finiteAdelicUnitaryGroup.proj E ι w (V.finiteRationalEmbedding γ) =
+      (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
+          V.frame.2)⁻¹ *
+        GeneralLinearGroup.map (algebraMap E (w.adicCompletion E)) (γ : GL ι E) *
+        GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
+          V.frame.2 := by
+  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := FiniteAdeleRing.proj E w
+  have hcomp : f.comp (algebraMap E 𝔸ᶠ[E]) = algebraMap E (w.adicCompletion E) :=
+    RingHom.ext (FiniteAdeleRing.proj E w).commutes
+  have he := finiteAdelicUnitaryGroup.proj_eq_map w (V.finiteRationalEmbedding γ)
+  rw [coe_finiteRationalEmbedding] at he
+  rw [he, ← map_inv]
+  simp only [map_mul, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp]
+  rw [hcomp]
+
 /-- The finite component of the rational embedding is already injective. -/
 theorem finiteRationalEmbedding_injective : Function.Injective V.finiteRationalEmbedding := by
   intro γ δ h
@@ -541,22 +561,7 @@ theorem injOn_proj_finiteRationalPoints (V : FramedHermitianSpace E s)
   rw [V.finiteRationalPoints_def] at ha hb
   obtain ⟨γ, rfl⟩ := ha
   obtain ⟨δ, rfl⟩ := hb
-  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := FiniteAdeleRing.proj E w
-  have hcomp : f.comp (algebraMap E 𝔸ᶠ[E]) = algebraMap E (w.adicCompletion E) :=
-    RingHom.ext fun x ↦ by
-      simp only [RingHom.comp_apply, f, RingHom.coe_coe, FiniteAdeleRing.proj_apply]
-      exact FiniteAdeleRing.algebraMap_apply (𝓞 E) E x w
-  have hproj (α : unitaryGroupOf V.gram) : finiteAdelicUnitaryGroup.proj E ι w
-      (V.finiteRationalEmbedding α) =
-      GeneralLinearGroup.map f V.frame.2⁻¹ *
-        GeneralLinearGroup.map (algebraMap E (w.adicCompletion E)) (α : GL ι E) *
-        GeneralLinearGroup.map f V.frame.2 := by
-    have he := finiteAdelicUnitaryGroup.proj_eq_map w (V.finiteRationalEmbedding α)
-    rw [coe_finiteRationalEmbedding] at he
-    rw [he]
-    simp only [map_mul, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp]
-    rw [hcomp]
-  rw [hproj, hproj] at hab
+  rw [V.proj_finiteRationalEmbedding, V.proj_finiteRationalEmbedding] at hab
   have hγδ : (γ : GL ι E) = δ :=
     GeneralLinearGroup.map_injective (algebraMap E (w.adicCompletion E)).injective
       (mul_left_cancel (mul_right_cancel hab))
