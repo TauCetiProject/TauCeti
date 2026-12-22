@@ -10,7 +10,6 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LineRestriction
-import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 /-!
 # Powers of linear forms and homogeneous polynomials
@@ -32,8 +31,7 @@ the multinomial coefficient of `d` times `φ (X ^ d)`, so without additive torsi
 exactly when `φ` kills the homogeneous polynomials of degree `n`. In the other direction, a
 homogeneous polynomial `q` of degree `n` defines the functional `p ↦ ⟨p, q⟩` of the jet pairing
 `⟨p, q⟩ = ∑ d, d! (p.coeff d) (q.coeff d)` (`MvPolynomial.jetPairing`), whose value at
-`(∑ i, x i • X i) ^ n` is `n! q(x)` by its line restriction formula
-(`MvPolynomial.jetPairing_linearForm_pow`).
+`(∑ i, x i • X i) ^ n` is `n! q(x)` (`MvPolynomial.IsHomogeneous.jetPairing_linearForm_pow`).
 
 The first statement is the classical polarization argument, used for instance to show that the
 restrictions of the trace polynomials of the representations of a semisimple Lie algebra span the
@@ -148,13 +146,9 @@ theorem sum_smul_X_pow_mem_span_iff (S : Set (σ → K)) (c : σ → K) (n : ℕ
   refine ⟨fun hc q hq hqS ↦ ?_, fun h ↦ ?_⟩
   · -- the jet pairing with `q` kills the span, and its value at `c`'s power is `n! q(c)`
     let ψ := (jetPairing (σ := σ) (R := K)).flip (q : MvPowerSeries σ K)
-    have hqc : MvPowerSeries.homogeneousComponentPolynomial n (q : MvPowerSeries σ K) = q := by
-      rw [← coe_inj, MvPowerSeries.coe_homogeneousComponentPolynomial,
-        ← coe_homogeneousComponent, homogeneousComponent_eq_self hq]
     have hψ (x : σ → K) :
         ψ ((∑ i, x i • X i : MvPolynomial σ K) ^ n) = n.factorial * eval x q := by
-      simp only [ψ, LinearMap.flip_apply, smul_eq_C_mul, jetPairing_linearForm_pow,
-        MvPowerSeries.coeff_substLine, hqc]
+      simp only [ψ, LinearMap.flip_apply, smul_eq_C_mul, hq.jetPairing_linearForm_pow]
     have hle : Submodule.span K ((fun x ↦ (∑ i, x i • X i : MvPolynomial σ K) ^ n) '' S) ≤
         LinearMap.ker ψ := by
       rw [Submodule.span_le]

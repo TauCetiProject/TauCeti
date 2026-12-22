@@ -21,6 +21,8 @@ the line spanned by `v`. This is the linear substitution identity
 
 * `MvPolynomial.jetPairing_linearForm_pow`:
   `jet_{(Σᵢ vᵢXᵢ)^k}(F) = k! · [T^k] MvPowerSeries.substLine v F`.
+* `MvPolynomial.IsHomogeneous.jetPairing_linearForm_pow`: for a homogeneous polynomial `q` of
+  degree `k`, `jet_{(Σᵢ vᵢXᵢ)^k}(q) = k! · q(v)`.
 
 ## Attribution
 
@@ -56,5 +58,24 @@ theorem jetPairing_linearForm_pow {σ R : Type*} [CommRing R] [Fintype σ] (v : 
   rw [haeval, hA, ← MvPowerSeries.substLine_eq_subst, X_pow_eq_monomial, jetPairing_monomial] at h
   rw [← h]
   simp
+
+/-- The jet of a homogeneous polynomial of degree `k` along the `k`-th power of the linear form
+`Σᵢ vᵢ Xᵢ` is `k!` times its value at `v`. -/
+theorem IsHomogeneous.jetPairing_linearForm_pow {σ R : Type*} [CommSemiring R] [Fintype σ]
+    {q : MvPolynomial σ R} {k : ℕ} (hq : q.IsHomogeneous k) (v : σ → R) :
+    jetPairing ((∑ i, C (v i) * X i) ^ k) (q : MvPowerSeries σ R) = k.factorial * eval v q := by
+  simp only [← smul_eq_C_mul]
+  rw [jetPairing_comm, jetPairing_eq_sum, eval_eq', Finset.mul_sum]
+  refine Finset.sum_congr rfl fun d hd ↦ ?_
+  have hdeg : d.sum (fun _ m ↦ m) = k := by
+    simpa [Finsupp.weight_apply] using hq (mem_support_iff.mp hd)
+  -- `d! * multinomial d = k!` for an exponent `d` of total degree `k`
+  have hfac : (d.prod fun _ n ↦ (n.factorial : R)) * d.multinomial = k.factorial := by
+    rw [← hdeg, Finsupp.multinomial_eq, Finsupp.prod, Finsupp.sum, ← Nat.cast_prod,
+      ← Nat.cast_mul, Nat.multinomial_spec]
+  rw [coeff_coe, coeff_linearCombination_X_pow_of_fintype]
+  simp only [hdeg, ↓reduceIte]
+  rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, ← hfac]
+  ring
 
 end MvPolynomial
