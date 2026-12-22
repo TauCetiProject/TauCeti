@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
-import TauCeti.FieldTheory.Separable.SimpleRoot
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Values
 import TauCeti.RingTheory.Polynomial.Nilpotent
 
@@ -26,7 +26,7 @@ cuspidal function `τ_P = TauCeti.HallAlgebra.greenTau T P` is `(-1) ^ n` times 
 the sum running over the roots `α` of `f` in `K`, with multiplicity. When `g = s u` is the Jordan
 decomposition of an automorphism, with `f(s) = 0`, then `f(g)` is nilpotent
 (`Commute.isNilpotent_aeval_mul`), the kernel of `f(g)` is the fixed space of the unipotent part
-`u` (`Polynomial.Separable.ker_aeval_mul_eq_ker_sub_one`), and `ℓ` is the number of Jordan blocks
+`u` (`Commute.ker_aeval_mul_eq_ker_sub_one`), and `ℓ` is the number of Jordan blocks
 of `u` in the centraliser `GL_{n/d}(𝔽_{q ^ d})` of `s`.
 
 At the other classes `τ_P` vanishes, being cuspidal
@@ -37,9 +37,9 @@ At the other classes `τ_P` vanishes, being cuspidal
 
 * `TauCeti.HallAlgebra.greenTau_ofEnd_of_isNilpotent_aeval`: Green's formula for `τ_P(g)` when
   `f(g)` is nilpotent for an irreducible `f`.
-* `TauCeti.HallAlgebra.greenTau_ofEnd_mul`: the value of `τ_P` at `s u`, for `s` invertible and
-  annihilated by an irreducible polynomial and `u` unipotent commuting with `s`, through the fixed
-  space of `u`.
+* `TauCeti.HallAlgebra.greenTau_ofEnd_mul_of_isNilpotent_sub_one`: the value of `τ_P` at `s u`,
+  for `s` invertible and annihilated by an irreducible polynomial and `u` unipotent commuting with
+  `s`, through the fixed space of `u`.
 
 ## References
 
@@ -85,16 +85,18 @@ annihilated by an irreducible `f` of degree `d`, and `u` a unipotent endomorphis
 `s`. Then `τ_P(s u) = (-1) ^ (n - 1) (∏_{1 ≤ i < ℓ} (1 - q ^ (d i))) ∑_α θ(α)`, where
 `ℓ = dim_k ker (u - 1) / d` is the number of Jordan blocks of `u` over `k[X]/(f)` and `α` runs
 over the roots of `f` in `K`. -/
-theorem greenTau_ofEnd_mul (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P) {x : K}
-    (hx : aeval x P = 0) (hV : finrank k V = P.natDegree) {f : k[X]} (hf : Irreducible f)
-    {s u : End k V} (hsu : Commute s u) (hs : IsUnit s) (hfs : aeval s f = 0)
-    (hu : IsNilpotent (u - 1)) :
+theorem greenTau_ofEnd_mul_of_isNilpotent_sub_one (T : MulChar K ℂ) {P : k[X]}
+    (hP : Irreducible P) {x : K} (hx : aeval x P = 0) (hV : finrank k V = P.natDegree) {f : k[X]}
+    (hf : Irreducible f) {s u : End k V} (hsu : Commute s u) (hs : IsUnit s)
+    (hfs : aeval s f = 0) (hu : IsNilpotent (u - 1)) :
     greenTau T P (ofEnd (s * u)) = (-1) ^ (P.natDegree - 1) *
       (∏ i ∈ Finset.Ico 1 (finrank k (LinearMap.ker (u - 1)) / f.natDegree),
           (1 - (Nat.card k : ℂ) ^ (f.natDegree * i))) *
         ((f.aroots K).map (T.thetaChar (Nat.card k ^ P.natDegree - 1) x)).sum := by
-  have hsep : f.Separable := PerfectField.separable_of_irreducible hf
+  -- `f` is separable, so `f′(s)` is a unit.
+  have hd : IsUnit (aeval s (derivative f)) :=
+    isUnit_aeval_of_isCoprime hfs (PerfectField.separable_of_irreducible hf)
   rw [greenTau_ofEnd_of_isNilpotent_aeval K T hP hx hV hf (hsu.isNilpotent_aeval_mul hfs hu),
-    hsep.ker_aeval_mul_eq_ker_sub_one hsu hs hfs hu]
+    hsu.ker_aeval_mul_eq_ker_sub_one hs hfs hd hu]
 
 end TauCeti.HallAlgebra

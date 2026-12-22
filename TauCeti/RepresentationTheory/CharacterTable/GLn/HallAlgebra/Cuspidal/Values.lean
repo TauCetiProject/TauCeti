@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
-import TauCeti.LinearAlgebra.End.AdjoinRoot
+import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.LinearAlgebra.Lagrange
@@ -65,17 +65,11 @@ theorem greenCuspidal_ofEnd_invtRestrict_of_ker_le {g : End k V} {f : k[X]}
     greenCuspidal K η (ofEnd (g.invtRestrict hU)) = greenCuspidal K η (ofEnd g) := by
   classical
   have := Fintype.ofFinite g.invtSubmodule
-  have := Fintype.ofFinite (g.invtRestrict hU).invtSubmodule
-  rw [greenCuspidal_ofEnd, greenCuspidal_ofEnd, finsum_eq_sum_of_fintype,
-    finsum_eq_sum_of_fintype]
-  -- The invariant subspaces of `g|_U` are the invariant subspaces of `g` inside `U`.
-  rw [← Finset.filter_true_of_mem (s := Finset.univ)
-      (p := fun W ↦ LinearMap.ker U.subtype ≤ W.val) (by simp),
-    LinearMap.sum_invtSubmodule_comap U.subtype (g.coe_invtRestrict_apply hU)]
-  simp only [Submodule.range_subtype]
-  rw [Finset.sum_congr rfl fun W hW ↦ by
-    rw [ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply hU) U.injective_subtype W.prop
-      (by simpa using (Finset.mem_filter.1 hW).2)]]
+  -- `C_η = (β_η · μ) ∗ 𝟙`, so `C_η(g|_U)` is the part of the sum `C_η(g)` over the invariant
+  -- subspaces of `g` inside `U`.
+  rw [greenCuspidal_eq_mul_constOne K η (F := fun c ↦ eigenvalueSum K η c * moebius c) fun _ ↦ rfl,
+    mul_ofEnd_invtRestrict _ _ g ⟨U, hU⟩, mul_ofEnd_eq_sum]
+  simp only [constOne_apply, mul_one]
   refine Finset.sum_filter_of_ne fun W _ hW ↦ le_trans ?_ hker
   -- A nonzero term has `μ(g|_W) ≠ 0`, so `g|_W` is semisimple, and then `f(g|_W)` is both
   -- semisimple and nilpotent, hence zero.
@@ -131,9 +125,10 @@ private theorem greenCuspidal_ofEnd_of_aeval_eq_zero [Nontrivial V] {g : End k V
           (1 - (Nat.card k : ℂ) ^ (f.natDegree * i)) := by
     obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero hpos
     rw [← hdim, hn, Lagrange.eval_derivative_nodal_range_pow_at_one,
-      Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel, hcard,
-      show ((-1 : ℂ) ^ n) = ∏ _i ∈ Finset.range n, (-1 : ℂ) by simp, ← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun i _ ↦ by rw [pow_mul]; ring
+      Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel, hcard]
+    simpa only [Finset.card_range, neg_sub, pow_mul, Nat.add_comm 1] using
+      (Finset.prod_neg (s := Finset.range n)
+        fun i ↦ ((Nat.card k : ℂ) ^ f.natDegree) ^ (i + 1) - 1).symm
   rw [hprod, mul_comm]
 
 /-- **Green's formula for the values of a cuspidal function.** Let `f` be irreducible of degree

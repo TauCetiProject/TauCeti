@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 
 import Mathlib.FieldTheory.Finite.GaloisField
-import TauCeti.LinearAlgebra.End.AdjoinRoot
+import TauCeti.Algebra.Polynomial.Module.AEval
 
 /-!
 # Conjugacy of endomorphisms annihilated by an irreducible polynomial over finite fields

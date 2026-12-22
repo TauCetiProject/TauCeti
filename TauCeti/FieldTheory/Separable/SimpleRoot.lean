@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.SeparableDegree
 import TauCeti.Algebra.Polynomial.AlgebraMap
-import TauCeti.Algebra.Polynomial.Identities
 
 /-!
 # Simple roots and separability
@@ -26,25 +25,9 @@ Conversely, if `y` is separable over `K` in any `K`-algebra `L`, then `minpoly�
 particular, any separable multiple root of a nonzero polynomial of degree at most three lies in the
 base field.
 
-At a commuting nilpotent perturbation `s + n` of a root `s` of a separable polynomial `f` in an
-algebra, `f(s + n) = w n` with `w` a unit commuting with `s` and `n`, so for endomorphisms the
-kernel of `f(s + n)` is the kernel of `n`. In multiplicative form, if moreover `s` is invertible
-and `u` is unipotent and commutes with `s`, then `f(s u) = w (u - 1)` with `w` a unit commuting
-with `u - 1`, and for endomorphisms the kernel of `f(s u)` is the fixed space of `u`: at an
-automorphism `s u` written through its Jordan decomposition, this is the fixed space of the
-unipotent part.
-
 ## Main results
 
 * `Polynomial.Separable.rootMultiplicity_eq_one`: every root of a separable polynomial is simple.
-* `Polynomial.Separable.exists_isUnit_aeval_add_eq_mul`: `f(s + n) = w n` with `w` a unit
-  commuting with `s` and `n`.
-* `Polynomial.Separable.ker_aeval_add_eq_ker`: for endomorphisms, the kernel of `f(s + n)` is the
-  kernel of `n`.
-* `Polynomial.Separable.exists_isUnit_aeval_mul_eq_mul_sub_one`: `f(s u) = w (u - 1)` with `w` a
-  unit commuting with `u - 1`.
-* `Polynomial.Separable.ker_aeval_mul_eq_ker_sub_one`: for endomorphisms, the kernel of `f(s u)`
-  is the kernel of `u - 1`.
 * `TauCeti.isSeparable_of_aeval_derivative_ne_zero`: a simple root of a polynomial is separable.
 * `TauCeti.isSeparable_iff_aeval_derivative_minpoly_ne_zero`: in a domain, an element is separable
   if and only if the derivative of its minimal polynomial does not vanish at it.
@@ -110,65 +93,6 @@ end TauCeti
 theorem Polynomial.Separable.rootMultiplicity_eq_one {R : Type*} [CommRing R] [Nontrivial R]
     {p : R[X]} (hp : p.Separable) {x : R} (hx : p.IsRoot x) : p.rootMultiplicity x = 1 :=
   le_antisymm (rootMultiplicity_le_one_of_separable hp x) ((rootMultiplicity_pos hp.ne_zero).2 hx)
-
-/-- **A separable polynomial at a root plus a commuting nilpotent.** Let `s` be a root of a
-separable polynomial `f` in an `R`-algebra `A`, and let `n` be nilpotent and commute with `s`. Then
-`f(s + n) = w n` for a unit `w` commuting with `s` and `n`. -/
-theorem Polynomial.Separable.exists_isUnit_aeval_add_eq_mul {R A : Type*} [CommRing R] [Ring A]
-    [Algebra R A] {f : R[X]} (hf : f.Separable) {s n : A} (hsn : Commute s n)
-    (hfs : aeval s f = 0) (hn : IsNilpotent n) :
-    ∃ w : A, IsUnit w ∧ Commute w s ∧ Commute w n ∧ aeval (s + n) f = w * n := by
-  obtain ⟨c, hcs, hcn, hc⟩ := f.exists_aeval_add_eq_of_commute hsn
-  -- `f′(s)` commutes with whatever commutes with `s`, and is a unit because `f` is coprime to `f′`.
-  have hd {x : A} (hx : Commute x s) : Commute x (aeval s (derivative f)) :=
-    Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton R s) hx
-  refine ⟨aeval s (derivative f) + c * n, ?_, ?_, ?_, by rw [hc, hfs, zero_add]⟩
-  · exact (hcn.isNilpotent_mul_left hn).isUnit_add_left_of_commute
-      (isUnit_aeval_of_isCoprime hfs hf) ((hd hcs).mul_left (hd hsn.symm))
-  · exact (hd (.refl s)).symm.add_left (hcs.mul_left hsn.symm)
-  · exact (hd hsn.symm).symm.add_left (hcn.mul_left (.refl n))
-
-/-- Let `s` be a root of a separable polynomial `f` among the endomorphisms of a module, and `n`
-a nilpotent endomorphism commuting with `s`. Then the kernel of `f(s + n)` is the kernel of `n`. -/
-theorem Polynomial.Separable.ker_aeval_add_eq_ker {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] {f : R[X]} (hf : f.Separable) {s n : Module.End R M} (hsn : Commute s n)
-    (hfs : aeval s f = 0) (hn : IsNilpotent n) :
-    LinearMap.ker (aeval (s + n) f) = LinearMap.ker n := by
-  obtain ⟨w, hw, -, -, h⟩ := hf.exists_isUnit_aeval_add_eq_mul hsn hfs hn
-  rw [h, Module.End.mul_eq_comp, LinearMap.ker_comp_of_ker_eq_bot _
-    (LinearMap.ker_eq_bot.2 ((Module.End.isUnit_iff w).1 hw).injective)]
-
-/-- **A separable polynomial at a root times a commuting unipotent.** Let `s` be an invertible
-root of a separable polynomial `f` in an `R`-algebra `A`, and let `u` commute with `s` and be
-unipotent, that is `u - 1` is nilpotent. Then `f(s u) = w (u - 1)` for a unit `w` commuting with
-`u - 1`. -/
-theorem Polynomial.Separable.exists_isUnit_aeval_mul_eq_mul_sub_one {R A : Type*} [CommRing R]
-    [Ring A] [Algebra R A] {f : R[X]} (hf : f.Separable) {s u : A} (hsu : Commute s u)
-    (hs : IsUnit s) (hfs : aeval s f = 0) (hu : IsNilpotent (u - 1)) :
-    ∃ w : A, IsUnit w ∧ Commute w (u - 1) ∧ aeval (s * u) f = w * (u - 1) := by
-  -- Apply the additive statement to `s u = s + s (u - 1)`.
-  obtain ⟨s, rfl⟩ := hs
-  have hsu' : Commute (s : A) (u - 1) := hsu.sub_right (.one_right _)
-  obtain ⟨w, hw, hws, hwn, h⟩ := hf.exists_isUnit_aeval_add_eq_mul
-    ((Commute.refl (s : A)).mul_right hsu') hfs (hsu'.isNilpotent_mul_left hu)
-  have hsum : (s : A) + s * (u - 1) = s * u := by rw [mul_sub_one, add_sub_cancel]
-  rw [hsum, ← mul_assoc] at h
-  have hwu : Commute w (u - 1) := by
-    have := hws.units_inv_right.mul_right hwn
-    rwa [Units.inv_mul_cancel_left] at this
-  exact ⟨w * s, hw.mul s.isUnit, hwu.mul_left hsu', h⟩
-
-/-- Let `s` be an invertible root of a separable polynomial `f` among the endomorphisms of a
-module, and `u` a unipotent endomorphism commuting with `s`. Then the kernel of `f(s u)` is the
-space of fixed vectors of `u`. For `s u` the Jordan decomposition of an automorphism with
-semisimple part `s`, this reads the fixed space of the unipotent part off `s u`. -/
-theorem Polynomial.Separable.ker_aeval_mul_eq_ker_sub_one {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] {f : R[X]} (hf : f.Separable) {s u : Module.End R M}
-    (hsu : Commute s u) (hs : IsUnit s) (hfs : aeval s f = 0) (hu : IsNilpotent (u - 1)) :
-    LinearMap.ker (aeval (s * u) f) = LinearMap.ker (u - 1) := by
-  obtain ⟨w, hw, -, h⟩ := hf.exists_isUnit_aeval_mul_eq_mul_sub_one hsu hs hfs hu
-  rw [h, Module.End.mul_eq_comp, LinearMap.ker_comp_of_ker_eq_bot _
-    (LinearMap.ker_eq_bot.2 ((Module.End.isUnit_iff w).1 hw).injective)]
 
 namespace IsSeparable
 
