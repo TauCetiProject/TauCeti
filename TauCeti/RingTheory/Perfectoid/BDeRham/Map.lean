@@ -138,8 +138,7 @@ theorem bDeRhamPlusMap_of (f : R →+* S) (x : Localization.Away (p : WittVector
     bDeRhamPlusMap p f (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ x) =
       AdicCompletion.of (RingHom.ker (fontaineThetaInvertP S p)) _
         (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f)) x) :=
-  AdicCompletion.ext_evalₐ fun n ↦ (evalₐ_bDeRhamPlusMap p f n _).trans <| by
-    rw [AdicCompletion.evalₐ_of, AdicCompletion.evalₐ_of, fontaineThickeningMap_mk]
+  AdicCompletion.mapₐ_of _ _ x
 
 /-- A ring isomorphism carries a generator of the kernel of `θ` on `B_dR⁺(R)` to a generator of the
 kernel of `θ` on `B_dR⁺(S)`. -/
@@ -168,11 +167,8 @@ include hf in
 elements inverted in `B_dR(R)` to elements inverted in `B_dR(S)`. -/
 theorem bDeRhamSubmonoid_le_comap_bDeRhamPlusMap :
     bDeRhamSubmonoid R p ≤ (bDeRhamSubmonoid S p).comap (bDeRhamPlusMap p f) := by
-  intro m hm
-  rw [bDeRhamSubmonoid_def] at hm
-  refine Submonoid.closure_induction
-    (motive := fun y _ ↦ y ∈ (bDeRhamSubmonoid S p).comap (bDeRhamPlusMap p f)) ?_ (one_mem _)
-    (fun _ _ _ _ ↦ mul_mem) hm
+  rw [bDeRhamSubmonoid_def]
+  refine Submonoid.closure_le.mpr ?_
   rintro _ ⟨a, ha : _ = span {a}, rfl⟩
   refine Submonoid.mem_comap.mpr ?_
   exact (congrArg (· ∈ bDeRhamSubmonoid S p) (bDeRhamPlusMap_of p f a)).mpr
