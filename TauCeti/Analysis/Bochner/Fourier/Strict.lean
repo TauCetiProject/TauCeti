@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
-import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Bochner.BochnerTheorem
 import TauCeti.Analysis.Bochner.Fourier.Criterion
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.PositiveDefinite.Strict
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -60,7 +60,7 @@ theorem posDef_iff_posSemidef_and_ne_zero (Φ : V → ℂ) (hcont : Continuous �
   let g (ξ : V) : ℝ := (𝓕⁻ Φ ξ).re
   have hg : Continuous g := Complex.continuous_re.comp hint.continuous_fourierInv
   have hg0 : 0 ≤ g := fourierInv_re_nonneg_of_posSemidef Φ h hcont
-  have hgi : Integrable g := (integrable_fourierInv_of_posSemidef Φ h hint hcont).re
+  have hgi : Integrable g := (integrable_fourierInv_of_posSemidef Φ h hcont).re
   let μ := (volume : Measure V).withDensity fun ξ ↦ ENNReal.ofReal (g ξ)
   have : IsFiniteMeasure μ := isFiniteMeasure_withDensity_ofReal hgi.hasFiniteIntegral
   have hrep (v : V) : ∫ q, fourierAtom v q ∂μ = Φ v :=
@@ -88,10 +88,7 @@ theorem posDef_iff_fourier_nonneg_and_ne_zero (Φ : V → ℂ) (hcont : Continuo
     ext ξ
     rw [Real.fourier_eq]
     simp
-  · have hinv := hcont.fourierInv_fourier_eq hint (h ▸ integrable_zero V ℂ volume)
-    ext v
-    rw [← hinv, h, Real.fourierInv_eq]
-    simp
+  · exact hcont.eq_zero_of_fourier_eq_zero hint h
 
 /-- **Strict positive definiteness of integrable functions**: a continuous integrable function is
 strictly positive definite exactly when it is bounded and its Fourier transform is nonnegative and
