@@ -333,16 +333,6 @@ theorem hasDerivAt_integral_comp_norm_sub_div_mul [IsFiniteMeasureOnCompacts V]
 /-! ### The weighted monotonicity identity -/
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- For `P ∈ G(E, k)`, `0 ≤ ‖v - P v‖² / ‖v‖² ≤ 1`. -/
-theorem abs_norm_sub_apply_sq_div_le_one {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k)
-    (v : E) : |‖v - P v‖ ^ 2 / ‖v‖ ^ 2| ≤ 1 := by
-  rw [abs_of_nonneg (by positivity)]
-  refine div_le_one_of_le₀ ?_ (by positivity)
-  have h : ‖v - P v‖ ≤ ‖v‖ := (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
-    (grassmannian.isStarProjection hP)).norm_sub_apply_le v
-  gcongr
-
-omit [MeasurableSpace E] [BorelSpace E] in
 /-- For `P ∈ G(E, k)` and a linear form `L`, `|L (P v)| ≤ ‖L‖ ‖v‖`. -/
 private theorem abs_apply_apply_le (L : E →L[ℝ] ℝ) {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k)
     (v : E) : |L (P v)| ≤ ‖L‖ * ‖v‖ := by
@@ -427,7 +417,7 @@ theorem hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul [IsFiniteMeasureO
       fun p hp ↦ by
         rw [abs_mul]
         exact (mul_le_of_le_one_right (abs_nonneg _)
-          (abs_norm_sub_apply_sq_div_le_one p.2.property _)).trans
+          (grassmannian.abs_norm_sub_apply_sq_div_le_one p.2.property _)).trans
           (hBh _ (mem_closedBall_iff_norm.2 hp))
   obtain ⟨hD₁, -, -⟩ :=
     integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul (V := V) hφ hφ1 hρ hρR hRW

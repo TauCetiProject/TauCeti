@@ -11,7 +11,6 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.SpecialFunctions.RadialCutoff
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Restrict
-import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity
 import TauCeti.MeasureTheory.Integral.Radial.Comparison
 
@@ -34,7 +33,9 @@ A non-decreasing function on `(0, ρ₀)` has a limit at `0⁺`, so the `k`-dime
 `Θ^k(‖V‖, x)` exists (`Euclidean.hasDensity_upperDensity`) and is finite, bounded by
 `e^{Λρ} ‖V‖(B_ρ(x)) / (ω_k ρᵏ)` for every `0 < ρ < ρ₀`
 (`Euclidean.upperDensity_le_exp_mul_densityRatio`). In particular the density of a stationary
-varifold exists and is finite at every point of `W`.
+varifold exists and is finite at every point of `W`, and is bounded by every mass ratio
+`‖V‖(B_ρ(x)) / (ω_k ρᵏ)` with `B_ρ₀(x) ⊆ W` and `0 < ρ < ρ₀`
+(`Euclidean.IsStationary.upperDensity_le_densityRatio`).
 
 The proof tests the first variation with the radial cut-off fields
 `X_ρ(y) = φ(|y - x| / ρ) (y - x)` of `Euclidean.radialCutoffField`. The weighted monotonicity
@@ -51,6 +52,8 @@ increase to the indicator of `(-∞, 1)` gives the statement for the balls.
   exists and is finite at a point of `W` where `‖δV‖ ≤ Λ ‖V‖` on all small balls.
 * `Euclidean.IsStationary.hasDensity_upperDensity`: the density of a stationary varifold exists
   at every point of `W`.
+* `Euclidean.IsStationary.upperDensity_le_densityRatio`: the density of a stationary varifold is
+  at most each of its mass ratios on balls in `W`.
 
 ## References
 
@@ -73,6 +76,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-! ### The first variation of a radial cut-off field -/
 
 variable [MeasurableSpace E] [BorelSpace E] {W : Opens E} {V : Measure (W × grassmannian ℝ E k)}
+
+/-- The weight of an open ball whose closure lies in `W` is finite. -/
+private theorem weight_ball_ne_top [IsFiniteMeasureOnCompacts V] {s : ℝ}
+    (hsW : closedBall x s ⊆ W) : weight V (ball x s) ≠ ∞ :=
+  ((measure_mono ball_subset_closedBall).trans_lt
+    (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
 
 /-- A continuous radial profile vanishing on `[1, ∞)` and rescaled to a closed ball in `W` is
 integrable against the weight. -/
@@ -166,7 +175,7 @@ private theorem deriv_integral_comp_norm_sub_div_mul_nonneg [IsFiniteMeasureOnCo
       (integral_nonpos fun p ↦ ?_)
     exact mul_nonpos_of_nonpos_of_nonneg
       (mul_nonpos_of_nonneg_of_nonpos (by positivity) hφa.deriv_nonpos) (by positivity)
-  · exact abs_norm_sub_apply_sq_div_le_one p.2.property _
+  · exact grassmannian.abs_norm_sub_apply_sq_div_le_one p.2.property _
 
 /-- At each radius `s ∈ (0, ρ₀)`, the function `s ↦ e^{Λs} s⁻ᵏ ∫ φ(|y - x| / s) d‖V‖` has a
 nonnegative derivative, by the weighted monotonicity identity. -/
@@ -247,9 +256,7 @@ private theorem monotoneOn_exp_mul_toReal_weight [IsFiniteMeasureOnCompacts V]
       (s ^ (-(k : ℤ)) * ∫ y, TauCeti.radialCutoffDeriv (n + 1) (‖y - x‖ / s) ∂weight V)) atTop
       (𝓝 (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal))) := by
     refine tendsto_const_nhds.mul (tendsto_const_nhds.mul ?_)
-    have hfin : weight V (ball x s) ≠ ∞ := (measure_mono ball_subset_closedBall).trans_lt
-      (weight_lt_top_of_isCompact (isCompact_closedBall x s)
-        ((closedBall_subset_ball hs.2).trans hW)) |>.ne
+    have hfin := weight_ball_ne_top (V := V) ((closedBall_subset_ball hs.2).trans hW)
     rw [← measureReal_def, ← integral_indicator_one measurableSet_ball]
     refine tendsto_integral_of_dominated_convergence ((ball x s).indicator 1)
       (fun n ↦ ((TauCeti.contDiff_radialCutoffDeriv (n + 1) (n := 0)).continuous.comp
@@ -263,9 +270,14 @@ private theorem monotoneOn_exp_mul_toReal_weight [IsFiniteMeasureOnCompacts V]
       · rw [mem_ball, dist_eq_norm, not_lt] at hy
         rw [TauCeti.radialCutoffDeriv_of_one_le ((one_le_div hs.1).2 hy), norm_zero]
         exact indicator_nonneg (fun _ _ ↦ zero_le_one) _
-    · simpa only [indicator, mem_ball, dist_eq_norm, div_lt_one hs.1, Pi.one_apply,
-        Function.comp_def] using
-        (TauCeti.tendsto_radialCutoffDeriv (‖y - x‖ / s)).comp (tendsto_add_atTop_nat 1)
+    · have hmem : y ∈ ball x s ↔ ‖y - x‖ / s < 1 := by
+        rw [mem_ball, dist_eq_norm, div_lt_one hs.1]
+      have hy : (ball x s).indicator 1 y = if ‖y - x‖ / s < 1 then (1 : ℝ) else 0 := by
+        by_cases h : ‖y - x‖ / s < 1
+        · rw [ite_eq_left h, indicator_of_mem (hmem.2 h), Pi.one_apply]
+        · rw [ite_eq_right h, indicator_of_notMem (mt hmem.1 h)]
+      rw [hy]
+      exact (TauCeti.tendsto_radialCutoffDeriv _).comp (tendsto_add_atTop_nat 1)
   intro a ha b hb hab
   exact le_of_tendsto_of_tendsto' (hlim a ha) (hlim b hb) fun n ↦
     monotoneOn_exp_mul_integral hV hW hδ (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (hφ0 n)
@@ -292,9 +304,8 @@ private theorem hasLocallyBoundedFirstVariation_restrictOpens_ball [IsFiniteMeas
   rw [firstVariationMass_restrictOpens]
   refine ne_top_of_le_ne_top ?_ ((firstVariationMass_mono (inter_subset_left.trans
     (subset_closure.trans (hUr.trans (ball_subset_ball (le_max_left r _)))))).trans (hδ t ht))
-  exact ENNReal.mul_ne_top ENNReal.coe_ne_top ((measure_mono ball_subset_closedBall).trans_lt
-    (weight_lt_top_of_isCompact (isCompact_closedBall x t)
-      ((closedBall_subset_ball ht.2).trans hW))).ne
+  exact ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (weight_ball_ne_top ((closedBall_subset_ball ht.2).trans hW))
 
 /-- The density ratio of the weight at a radius `s > 0`, multiplied by `e^{Λs}`, in terms of the
 real mass ratio, when the closed ball of radius `s` about `x` lies in `W`. -/
@@ -303,13 +314,16 @@ private theorem ofReal_exp_mul_densityRatio_eq [IsFiniteMeasureOnCompacts V] {s 
     ENNReal.ofReal (exp (Λ * s)) * (weight V).densityRatio k x s =
       ENNReal.ofReal (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal)) /
         TauCeti.unitBallVolume k := by
-  have hfin : weight V (ball x s) ≠ ∞ := ((measure_mono ball_subset_closedBall).trans_lt
-    (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
-  rw [Measure.densityRatio_def, eball_ofReal, ENNReal.ofReal_mul (exp_pos _).le,
-    ENNReal.ofReal_mul (zpow_nonneg hs.le _), ENNReal.ofReal_toReal hfin, zpow_neg, zpow_natCast,
-    ENNReal.ofReal_inv_of_pos (pow_pos hs k), ENNReal.ofReal_pow hs.le, ENNReal.div_eq_inv_mul,
-    ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (TauCeti.unitBallVolume_ne_zero k))
-      (Or.inl (TauCeti.unitBallVolume_ne_top k))]
+  -- Clear `toReal` and the negative power on the right.
+  have hR : ENNReal.ofReal (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal)) =
+      ENNReal.ofReal (exp (Λ * s)) * ((ENNReal.ofReal s ^ k)⁻¹ * weight V (ball x s)) := by
+    rw [ENNReal.ofReal_mul (exp_pos _).le, ENNReal.ofReal_mul (zpow_nonneg hs.le _),
+      ENNReal.ofReal_toReal (weight_ball_ne_top hsW), zpow_neg, zpow_natCast,
+      ENNReal.ofReal_inv_of_pos (pow_pos hs k), ENNReal.ofReal_pow hs.le]
+  -- Write both sides as products of inverses.
+  rw [hR, Measure.densityRatio_def, eball_ofReal]
+  simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (TauCeti.unitBallVolume_ne_zero k))
+    (Or.inl (TauCeti.unitBallVolume_ne_top k))]
   ring
 
 /-! ### Monotonicity of the mass ratio -/
@@ -409,6 +423,15 @@ theorem IsStationary.monotoneOn_densityRatio [IsFiniteMeasureOnCompacts V] (hV :
     (hW : ball x ρ₀ ⊆ W) : MonotoneOn ((weight V).densityRatio k x) (Ioo 0 ρ₀) := by
   simpa using monotoneOn_exp_mul_densityRatio (Λ := 0) hW fun t _ ↦ by
     simp [hV.firstVariationMass_eq_zero]
+
+/-- **The density of a stationary varifold is bounded by its mass ratios.** If `V` is stationary
+in `W` and `B_ρ₀(x) ⊆ W`, then `Θ^{*k}(‖V‖, x) ≤ ‖V‖(B_ρ(x)) / (ω_k ρᵏ)` for every
+`0 < ρ < ρ₀`. -/
+theorem IsStationary.upperDensity_le_densityRatio [IsFiniteMeasureOnCompacts V]
+    (hV : IsStationary V) (hW : ball x ρ₀ ⊆ W) {ρ : ℝ} (hρ : ρ ∈ Ioo 0 ρ₀) :
+    (weight V).upperDensity k x ≤ (weight V).densityRatio k x ρ := by
+  simpa using upperDensity_le_exp_mul_densityRatio (Λ := 0) hW (fun t _ ↦ by
+    simp [hV.firstVariationMass_eq_zero]) hρ
 
 /-- **The density of a stationary varifold exists** at every point of `W`. -/
 theorem IsStationary.hasDensity_upperDensity [IsFiniteMeasureOnCompacts V] (hV : IsStationary V)
