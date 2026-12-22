@@ -67,24 +67,46 @@ theorem coe_ofLinearPMapDomainEquiv (u : T.domain) :
     (ofLinearPMapDomainEquiv T γ u : H) = u :=
   (rfl)
 
+/-- The value of the form of `T` at `u` and `v` is `⟪T u, T v⟫_𝕜 + γ * ⟪u, v⟫_𝕜`. -/
 @[simp]
+theorem ofLinearPMap_form_apply (u v : (ofLinearPMap T γ).domain) :
+    (ofLinearPMap T γ).form u v =
+      ⟪T ⟨u, ofLinearPMap_domain T γ ▸ u.property⟩, T ⟨v, ofLinearPMap_domain T γ ▸ v.property⟩⟫_𝕜 +
+        (γ : 𝕜) * ⟪(u : H), (v : H)⟫_𝕜 :=
+  (rfl)
+
 theorem ofLinearPMap_form_ofLinearPMapDomainEquiv (u v : T.domain) :
     (ofLinearPMap T γ).form (ofLinearPMapDomainEquiv T γ u) (ofLinearPMapDomainEquiv T γ v) =
       ⟪T u, T v⟫_𝕜 + (γ : 𝕜) * ⟪(u : H), (v : H)⟫_𝕜 :=
   (rfl)
 
 /-- The quadratic form of `T` is `‖T u‖ ^ 2 + γ * ‖u‖ ^ 2`. -/
-theorem re_ofLinearPMap_form_self (u : T.domain) :
-    re ((ofLinearPMap T γ).form (ofLinearPMapDomainEquiv T γ u) (ofLinearPMapDomainEquiv T γ u)) =
-      ‖T u‖ ^ 2 + γ * ‖(u : H)‖ ^ 2 := by
-  rw [ofLinearPMap_form_ofLinearPMapDomainEquiv, _root_.map_add, re_ofReal_mul,
-    inner_self_eq_norm_sq, inner_self_eq_norm_sq]
+theorem re_ofLinearPMap_form_apply_self (u : (ofLinearPMap T γ).domain) :
+    re ((ofLinearPMap T γ).form u u) =
+      ‖T ⟨u, ofLinearPMap_domain T γ ▸ u.property⟩‖ ^ 2 + γ * ‖(u : H)‖ ^ 2 := by
+  rw [ofLinearPMap_form_apply, _root_.map_add, re_ofReal_mul, inner_self_eq_norm_sq,
+    inner_self_eq_norm_sq]
+
+variable {T γ} in
+/-- The values of a form `q` that equals the form of `T`. -/
+theorem form_eq_of_eq_ofLinearPMap {q : SemiboundedForm 𝕜 H} (h : q = ofLinearPMap T γ)
+    (u v : q.domain) (hu : (u : H) ∈ T.domain) (hv : (v : H) ∈ T.domain) :
+    q.form u v = ⟪T ⟨u, hu⟩, T ⟨v, hv⟩⟫_𝕜 + (γ : 𝕜) * ⟪(u : H), (v : H)⟫_𝕜 := by
+  subst h
+  exact ofLinearPMap_form_apply T γ u v
+
+variable {T γ} in
+/-- The quadratic form of a form `q` that equals the form of `T`. -/
+theorem re_form_self_of_eq_ofLinearPMap {q : SemiboundedForm 𝕜 H} (h : q = ofLinearPMap T γ)
+    (u : q.domain) (hu : (u : H) ∈ T.domain) :
+    re (q.form u u) = ‖T ⟨u, hu⟩‖ ^ 2 + γ * ‖(u : H)‖ ^ 2 := by
+  subst h
+  exact re_ofLinearPMap_form_apply_self T γ u
 
 /-- `γ` is a lower bound of the form `⟪T u, T v⟫_𝕜 + γ * ⟪u, v⟫_𝕜`. -/
 theorem isLowerBound_ofLinearPMap : (ofLinearPMap T γ).IsLowerBound γ :=
   (isLowerBound_iff _).2 fun u ↦ by
-    obtain ⟨u, rfl⟩ := (ofLinearPMapDomainEquiv T γ).surjective u
-    rw [re_ofLinearPMap_form_self, coe_ofLinearPMapDomainEquiv]
+    rw [re_ofLinearPMap_form_apply_self]
     exact le_add_of_nonneg_left (sq_nonneg _)
 
 /-- The shift `1 - γ` is admissible for the form of `T`. -/
@@ -112,9 +134,8 @@ theorem ofLinearPMapFormSpaceEquiv_toGraphSpace (u : T.domain) :
     ofLinearPMapFormSpaceEquiv T γ (T.toGraphSpace u) =
       (ofLinearPMap T γ).toFormSpace (isAdmissibleShift_ofLinearPMap T γ)
         (ofLinearPMapDomainEquiv T γ u) := by
-  change (ofLinearPMap T γ).toFormSpace _
-    (ofLinearPMapDomainEquiv T γ (T.toGraphSpace.symm (T.toGraphSpace u))) = _
-  rw [LinearEquiv.symm_apply_apply]
+  rw [ofLinearPMapFormSpaceEquiv, LinearEquiv.coe_isometryOfInner, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
 
 /-- **The form of `T` is closed exactly when `T` is closed.** -/
 theorem isClosed_ofLinearPMap_iff [CompleteSpace H] [CompleteSpace F] :

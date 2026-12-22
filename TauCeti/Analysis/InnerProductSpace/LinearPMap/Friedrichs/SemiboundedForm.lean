@@ -34,6 +34,7 @@ the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.4, Theorem 1.17).
 * `LinearPMap.friedrichsClosedForm_form_coe`: it extends `⟪S x, y⟫_𝕜`.
 * `LinearPMap.isLowerBound_friedrichsClosedForm`, `LinearPMap.isClosed_friedrichsClosedForm` and
   `LinearPMap.dense_domain_friedrichsClosedForm`.
+* `LinearPMap.operator_friedrichsClosedForm`: the closed form represents the Friedrichs extension.
 * `LinearPMap.IsFormCore.dense_toFormSpace`: a form core is dense in every form space.
 * `LinearPMap.mem_domain_friedrichsClosedForm_iff`: the form domain consists of the limits of
   sequences that are Cauchy for the form.
@@ -140,6 +141,18 @@ instance {α : ℝ} (hα : (friedrichsClosedForm hS).IsAdmissibleShift α) :
 theorem dense_domain_friedrichsClosedForm (hdense : Dense (S.domain : Set E)) :
     Dense ((friedrichsClosedForm hS).domain : Set E) :=
   SemiboundedForm.dense_ofModel_domain _ _ _ _ _ (denseRange_friedrichsInclusion hS hdense)
+
+/-- The closed form of a symmetric operator `S` with a lower bound represents its Friedrichs
+extension. -/
+theorem operator_friedrichsClosedForm (hdense : Dense (S.domain : Set E)) :
+    (friedrichsClosedForm hS).operator (dense_domain_friedrichsClosedForm hS hdense) =
+      friedrichsExtension hS hdense := by
+  rw [friedrichsExtension_eq_closedFormOperator]
+  refine ContinuousLinearMap.eq_closedFormOperator_of_mem_graph_iff _ _ _ _ fun x h ↦ ?_
+  simp only [SemiboundedForm.mem_graph_operator_iff,
+    (friedrichsClosedFormDomainEquiv hS).surjective.exists,
+    (friedrichsClosedFormDomainEquiv hS).surjective.forall, coe_friedrichsClosedFormDomainEquiv,
+    friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv]
 
 /-! ### Form cores -/
 

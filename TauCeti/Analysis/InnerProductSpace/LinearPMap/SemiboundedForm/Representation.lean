@@ -14,10 +14,10 @@ import TauCeti.LinearAlgebra.LinearPMap.Basic
 Let `q` be a closed semibounded form on a dense subspace of a Hilbert space `H` over `ℝ` or `ℂ`,
 and let `q.operator hd` be the self-adjoint operator it represents. The domain of the operator is
 dense in every form space of `q`, that is, it is a form core
-(`TauCeti.SemiboundedForm.dense_toFormSpace_domain_operator`). On the domain of the operator the
-form is `⟪A u, v⟫_𝕜`, so the operator determines the form: two closed forms with the same operator
-have the same form domain and the same values (`TauCeti.SemiboundedForm.operator_inj`), and the
-form and its operator have the same lower bounds
+(`TauCeti.SemiboundedForm.denseRange_toFormSpace_domain_operator`). On the domain of the operator
+the form is `⟪A u, v⟫_𝕜`, so the operator determines the form: two closed forms with the same
+operator have the same form domain and the same values (`TauCeti.SemiboundedForm.operator_inj`),
+and the form and its operator have the same lower bounds
 (`TauCeti.SemiboundedForm.isLowerBound_iff_forall_operator`). Every self-adjoint operator with a
 lower bound is the operator of a closed form, so it is the operator of exactly one
 (`IsSelfAdjoint.existsUnique_semiboundedForm`).
@@ -27,6 +27,8 @@ operator is not closed and represents the same operator.
 
 ## References
 
+* T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.1,
+  Theorems 2.1 and 2.7.
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
   Theorem 2.13.
 -/
@@ -43,19 +45,31 @@ namespace SemiboundedForm
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   {q q' : SemiboundedForm 𝕜 H}
 
-/-- **The domain of the represented operator is a form core**: for a closed form `q`, the vectors
-of the domain of `q.operator hd` are dense in the form space of every admissible shift. -/
-theorem dense_toFormSpace_domain_operator (hq : q.IsClosed)
+/-- The vectors of a subspace `D` of the form domain, as elements of a form space. -/
+private noncomputable def toFormSpaceOfLE {D : Submodule 𝕜 H} (hD : D ≤ q.domain) {α : ℝ}
+    (hα : q.IsAdmissibleShift α) : D →ₗ[𝕜] q.FormSpace α hα :=
+  (q.toFormSpace hα).toLinearMap ∘ₗ Submodule.inclusion hD
+
+private theorem toFormSpaceOfLE_apply {D : Submodule 𝕜 H} (hD : D ≤ q.domain) {α : ℝ}
+    (hα : q.IsAdmissibleShift α) (x : D) :
+    toFormSpaceOfLE hD hα x = q.toFormSpace hα ⟨x, hD x.property⟩ :=
+  rfl
+
+/-- **The domain of the represented operator is a form core** (Kato, Chapter VI, Theorem 2.1): for a
+closed form `q`, the vectors of the domain of `q.operator hd` are dense in the form space of every
+admissible shift. -/
+theorem denseRange_toFormSpace_domain_operator (hq : q.IsClosed)
     (hd : Dense (q.domain : Set H)) {α : ℝ} (hα : q.IsAdmissibleShift α) :
     DenseRange fun x : (q.operator hd).domain ↦
       q.toFormSpace hα ⟨x, q.domain_operator_le hd x.property⟩ := by
   let : CompleteSpace (q.FormSpace α hα) :=
     (q.isClosed_iff_completeSpace hα).1 hq
-  let J : (q.operator hd).domain →ₗ[𝕜] q.FormSpace α hα :=
-    (q.toFormSpace hα).toLinearMap ∘ₗ Submodule.inclusion (q.domain_operator_le hd)
-  change Dense (J.range : Set (q.FormSpace α hα))
-  rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
-    Submodule.eq_bot_iff]
+  have hJ : (fun x : (q.operator hd).domain ↦
+      q.toFormSpace hα ⟨x, q.domain_operator_le hd x.property⟩) =
+        toFormSpaceOfLE (q.domain_operator_le hd) hα :=
+    funext fun x ↦ (toFormSpaceOfLE_apply _ hα x).symm
+  rw [hJ, DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top,
+    Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
   intro w hw
   obtain ⟨u, rfl⟩ := (q.toFormSpace hα).surjective w
   -- Solve `(A + α) x = u`; then `0 = ⟪x, u⟫_α = ⟪(A + α) x, u⟫ = ‖u‖ ^ 2`.
@@ -63,9 +77,8 @@ theorem dense_toFormSpace_domain_operator (hq : q.IsClosed)
     obtain ⟨x, hx⟩ := (LinearPMap.isResolventAt_resolvent
       (q.neg_ofReal_mem_continuousResolventSet_operator hα hd hq)).smul_sub_surjective (-(u : H))
     exact ⟨x, neg_injective (by simpa [neg_smul, sub_eq_add_neg, add_comm] using hx)⟩
-  have h : ⟪J x, q.toFormSpace hα u⟫_𝕜 = 0 := hw (J x) (LinearMap.mem_range_self J x)
-  change ⟪q.toFormSpace hα ⟨x, q.domain_operator_le hd x.property⟩, _⟫_𝕜 = 0 at h
-  rw [inner_toFormSpace, shiftedInner_def, form_eq_inner_operator] at h
+  have h := hw _ (LinearMap.mem_range_self (toFormSpaceOfLE (q.domain_operator_le hd) hα) x)
+  rw [toFormSpaceOfLE_apply, inner_toFormSpace, shiftedInner_def, form_eq_inner_operator] at h
   have hu : ⟪(u : H), (u : H)⟫_𝕜 = 0 := by
     nth_rw 1 [← hx]
     rw [inner_add_left, inner_smul_left, conj_ofReal]
@@ -87,7 +100,7 @@ theorem isLowerBound_iff_forall_operator (hq : q.IsClosed)
       γ * ‖q.inclusion hα z‖ ^ 2 ≤ re (q.formCLM hα z z)} :=
     isClosed_le (by fun_prop) (RCLike.continuous_re.comp hc)
   intro u
-  have hu := (dense_toFormSpace_domain_operator hq hd hα).induction_on
+  have hu := (denseRange_toFormSpace_domain_operator hq hd hα).induction_on
     (p := fun z ↦ γ * ‖q.inclusion hα z‖ ^ 2 ≤ re (q.formCLM hα z z)) (q.toFormSpace hα u) hcl
     fun x ↦ by
       rw [formCLM_toFormSpace, inclusion_toFormSpace, form_eq_inner_operator]
@@ -124,41 +137,45 @@ private theorem exists_tendsto_toFormSpace {α : ℝ} (hα : q.IsAdmissibleShift
   let : CompleteSpace (q'.FormSpace α hα') :=
     (q'.isClosed_iff_completeSpace hα').1 hq'
   have hle : (q.operator hd).domain ≤ q'.domain := h ▸ q'.domain_operator_le hd'
-  let J : (q.operator hd).domain →ₗ[𝕜] q.FormSpace α hα :=
-    (q.toFormSpace hα).toLinearMap ∘ₗ Submodule.inclusion (q.domain_operator_le hd)
-  let J' : (q.operator hd).domain →ₗ[𝕜] q'.FormSpace α hα' :=
-    (q'.toFormSpace hα').toLinearMap ∘ₗ Submodule.inclusion hle
+  let J := toFormSpaceOfLE (q.domain_operator_le hd) hα
+  let J' := toFormSpaceOfLE hle hα'
   have hnorm (x : (q.operator hd).domain) : ‖J x‖ = ‖J' x‖ := by
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-    change ‖q.toFormSpace hα ⟨x, _⟩‖ ^ 2 = ‖q'.toFormSpace hα' ⟨x, _⟩‖ ^ 2
-    rw [norm_toFormSpace_sq, norm_toFormSpace_sq, q.form_eq_inner_operator hd x,
+    rw [toFormSpaceOfLE_apply, toFormSpaceOfLE_apply, norm_toFormSpace_sq, norm_toFormSpace_sq,
+      q.form_eq_inner_operator hd x,
       q'.form_eq_inner_operator hd' ⟨x, h ▸ x.property⟩,
       LinearPMap.congr_fun h x.property (h ▸ x.property)]
   obtain ⟨y, hy, hyu⟩ := mem_closure_iff_seq_limit.1
-    (dense_toFormSpace_domain_operator hq hd hα (q.toFormSpace hα u))
+    (denseRange_toFormSpace_domain_operator hq hd hα (q.toFormSpace hα u))
   choose s hs using hy
-  have hs' : Tendsto (fun n ↦ J (s n)) atTop (𝓝 (q.toFormSpace hα u)) :=
+  have hs₀ : Tendsto (fun n ↦ q.toFormSpace hα ⟨s n, q.domain_operator_le hd (s n).property⟩)
+      atTop (𝓝 (q.toFormSpace hα u)) :=
     hyu.congr fun n ↦ (hs n).symm
+  have hs' : Tendsto (fun n ↦ J (s n)) atTop (𝓝 (q.toFormSpace hα u)) :=
+    hs₀.congr fun n ↦ (toFormSpaceOfLE_apply _ hα (s n)).symm
   have hc : CauchySeq fun n ↦ J' (s n) := by
     have := cauchySeq_iff_tendsto_dist_atTop_0.1 hs'.cauchySeq
     refine cauchySeq_iff_tendsto_dist_atTop_0.2 (this.congr fun p ↦ ?_)
     rw [dist_eq_norm, dist_eq_norm, ← map_sub, ← map_sub, hnorm]
   obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete hc
   obtain ⟨u', rfl⟩ := (q'.toFormSpace hα').surjective w
-  refine ⟨s, u', ?_, hs', hw⟩
+  have hw' : Tendsto (fun n ↦ q'.toFormSpace hα' ⟨s n, hle (s n).property⟩) atTop
+      (𝓝 (q'.toFormSpace hα' u')) :=
+    hw.congr fun n ↦ toFormSpaceOfLE_apply hle hα' (s n)
+  refine ⟨s, u', ?_, hs₀, hw'⟩
   -- Both limits are the limit of `s n` in `H`.
   have h₁ : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 u') := by
-    have hi := ((q'.inclusion hα').continuous.tendsto _).comp hw
+    have hi := ((q'.inclusion hα').continuous.tendsto _).comp hw'
     rw [inclusion_toFormSpace] at hi
     exact hi.congr fun n ↦ q'.inclusion_toFormSpace hα' _
   have h₂ : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 u) := by
-    have hi := ((q.inclusion hα).continuous.tendsto _).comp hs'
+    have hi := ((q.inclusion hα).continuous.tendsto _).comp hs₀
     rw [inclusion_toFormSpace] at hi
     exact hi.congr fun n ↦ q.inclusion_toFormSpace hα _
   exact tendsto_nhds_unique h₁ h₂
 
 include hq hq' h in
-/-- A closed form is determined by the operator it represents. -/
+/-- A closed form is determined by the operator it represents (Kato, Chapter VI, Theorem 2.7). -/
 theorem eq_of_operator_eq : q = q' := by
   obtain ⟨α, hα, hα'⟩ := exists_isAdmissibleShift_and (q := q) (q' := q')
   have hle : q.domain ≤ q'.domain := fun x hx ↦ by
@@ -185,9 +202,9 @@ theorem eq_of_operator_eq : q = q' := by
     LinearPMap.congr_fun h (s n).property (h ▸ (s n).property)]
 
 include hq hq' in
-/-- **A closed form is determined by its operator** (uniqueness in the representation theorem):
-two closed semibounded forms with dense domains represent the same self-adjoint operator exactly
-when they are equal. -/
+/-- **A closed form is determined by its operator** (uniqueness in the representation theorem; Kato,
+Chapter VI, Theorem 2.7): two closed semibounded forms with dense domains represent the same
+self-adjoint operator exactly when they are equal. -/
 theorem operator_inj : q.operator hd = q'.operator hd' ↔ q = q' :=
   ⟨eq_of_operator_eq hq hq' hd hd', fun h ↦ by subst h; rfl⟩
 
@@ -204,19 +221,6 @@ namespace LinearPMap
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
   {γ : ℝ}
 
-/-- The closed form of a symmetric operator `S` with a lower bound represents its Friedrichs
-extension. -/
-theorem operator_friedrichsClosedForm {S : H →ₗ.[𝕜] H} (hS : S.IsSymmetricBoundedBelow γ)
-    (hdense : Dense (S.domain : Set H)) :
-    (friedrichsClosedForm hS).operator (dense_domain_friedrichsClosedForm hS hdense) =
-      friedrichsExtension hS hdense := by
-  rw [friedrichsExtension_eq_closedFormOperator]
-  refine ContinuousLinearMap.eq_closedFormOperator_of_mem_graph_iff _ _ _ _ fun x h ↦ ?_
-  simp only [SemiboundedForm.mem_graph_operator_iff,
-    (friedrichsClosedFormDomainEquiv hS).surjective.exists,
-    (friedrichsClosedFormDomainEquiv hS).surjective.forall, coe_friedrichsClosedFormDomainEquiv,
-    friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv]
-
 /-- **The representation theorem for closed forms, converse.** A self-adjoint operator `A` with a
 lower bound is the operator of exactly one closed semibounded form. -/
 theorem _root_.IsSelfAdjoint.existsUnique_semiboundedForm {A : H →ₗ.[𝕜] H} (hA : IsSelfAdjoint A)
@@ -224,15 +228,15 @@ theorem _root_.IsSelfAdjoint.existsUnique_semiboundedForm {A : H →ₗ.[𝕜] H
     ∃! q : SemiboundedForm 𝕜 H, q.IsClosed ∧
       ∃ hd : Dense (q.domain : Set H), q.operator hd = A := by
   have hS : A.IsSymmetricBoundedBelow γ := ⟨hA.isFormalAdjoint, hγ⟩
-  refine ⟨friedrichsClosedForm hS, ⟨isClosed_friedrichsClosedForm hS,
-    dense_domain_friedrichsClosedForm hS hA.dense_domain, ?_⟩, fun q ⟨hq, hd, h⟩ ↦ ?_⟩
-  · rw [operator_friedrichsClosedForm]
+  -- The Friedrichs extension of the self-adjoint `A` is `A` itself.
+  have hF : (friedrichsClosedForm hS).operator
+      (dense_domain_friedrichsClosedForm hS hA.dense_domain) = A := by
+    rw [operator_friedrichsClosedForm]
     exact (eq_friedrichsExtension_of_isSelfAdjoint hS hA.dense_domain hA le_rfl fun x ↦
       ⟨_, friedrichsInclusion_toFriedrichsSpace hS x⟩).symm
-  · refine SemiboundedForm.eq_of_operator_eq hq (isClosed_friedrichsClosedForm hS) hd
-      (dense_domain_friedrichsClosedForm hS hA.dense_domain) (h.trans ?_)
-    rw [operator_friedrichsClosedForm]
-    exact eq_friedrichsExtension_of_isSelfAdjoint hS hA.dense_domain hA le_rfl fun x ↦
-      ⟨_, friedrichsInclusion_toFriedrichsSpace hS x⟩
+  exact ⟨friedrichsClosedForm hS, ⟨isClosed_friedrichsClosedForm hS,
+    dense_domain_friedrichsClosedForm hS hA.dense_domain, hF⟩, fun q ⟨hq, hd, h⟩ ↦
+    SemiboundedForm.eq_of_operator_eq hq (isClosed_friedrichsClosedForm hS) hd
+      (dense_domain_friedrichsClosedForm hS hA.dense_domain) (h.trans hF.symm)⟩
 
 end LinearPMap

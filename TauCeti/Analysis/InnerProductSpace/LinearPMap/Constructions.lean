@@ -17,6 +17,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ArrowCongr
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
+public import TauCeti.LinearAlgebra.LinearPMap.Shift
 
 /-!
 # Bounded perturbations and unitary conjugation of partial linear maps
@@ -26,6 +27,10 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
 * `LinearPMap.isSelfAdjoint_zero`: the zero operator, defined everywhere, is self-adjoint.
 * `LinearPMap.isSelfAdjoint_perturb_bounded`: adding a bounded self-adjoint
   operator to a self-adjoint partial map preserves self-adjointness.
+* `IsSelfAdjoint.subScalar_ofReal`: a real scalar shift `A - γ` of a self-adjoint
+  partial map is self-adjoint.
+* `LinearPMap.re_inner_subScalar_nonneg_of_lowerBound`: if `γ` is a lower bound of `A`,
+  then `A - γ` has nonnegative quadratic form.
 * `LinearPMap.adjoint_conj`: for any partial map `A` and a linear isometric
   equivalence `U`, the adjoint of the conjugate `U A U⁻¹` (see `LinearPMap.conj`)
   is `U A† U⁻¹`, the case `a = c` of `LinearPMap.adjoint_arrowCongr`.
@@ -140,8 +145,28 @@ theorem isSelfAdjoint_perturb_bounded {A : H →ₗ.[𝕜] H} (hA : IsSelfAdjoin
   rw [_root_.LinearPMap.isSelfAdjoint_def]
   exact (_root_.LinearPMap.eq_of_le_of_domain_eq hle hdomeq).symm
 
+/-- A real shift of a self-adjoint operator is self-adjoint. -/
+theorem _root_.IsSelfAdjoint.subScalar_ofReal {A : H →ₗ.[𝕜] H} (hA : IsSelfAdjoint A) (γ : ℝ) :
+    IsSelfAdjoint (A.subScalar (γ : 𝕜)) := by
+  have hT : IsSelfAdjoint (0 - (γ : 𝕜) • (1 : H →L[𝕜] H)) :=
+    (IsSelfAdjoint.zero _).sub
+      (IsSelfAdjoint.smul (RCLike.conj_ofReal γ : IsSelfAdjoint (γ : 𝕜)) (IsSelfAdjoint.one _))
+  have h := LinearPMap.subScalar_vadd (A := A) 0 (γ : 𝕜)
+  rw [zero_vadd] at h
+  rw [h]
+  exact isSelfAdjoint_perturb_bounded hA hT
 
 end Bounded
+
+/-- If `γ` is a lower bound of the quadratic form of `A`, then `A - γ` has nonnegative quadratic
+form. -/
+theorem re_inner_subScalar_nonneg_of_lowerBound {A : H →ₗ.[𝕜] H} {γ : ℝ}
+    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ RCLike.re ⟪A x, (x : H)⟫_𝕜)
+    (x : (A.subScalar (γ : 𝕜)).domain) :
+    0 ≤ RCLike.re ⟪A.subScalar (γ : 𝕜) x, (x : H)⟫_𝕜 := by
+  rw [subScalar_apply, inner_sub_left, inner_smul_left, RCLike.conj_ofReal, _root_.map_sub,
+    sub_nonneg, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+  exact hγ ⟨x, A.subScalar_domain (γ : 𝕜) ▸ x.property⟩
 
 section Conj
 

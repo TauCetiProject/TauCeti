@@ -29,11 +29,16 @@ Conversely, for a self-adjoint `A` with lower bound `γ`, the right-hand side is
 represents `A` (`IsSelfAdjoint.operator_ofLinearPMap_sqrtPosPart_subScalar`).
 
 `ContinuousLinearMap.domain_posPow_half_closedFormOperator` is the corresponding statement for
-coercive forms whose operator has compact resolvent, with the square root defined by the eigenvalue
-expansion.
+coercive forms whose operator has compact resolvent, with the square root `LinearPMap.posPow` built
+from the functional calculus of the compact resolvent.
+
+The proof follows Kato: the form of `(A - γ) ^ (1 / 2)` is closed and represents `A`, so it is `q`
+because a closed form is determined by its operator.
 
 ## References
 
+* T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.6,
+  Theorem 2.23 (the second representation theorem).
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3.
 -/
 
@@ -42,33 +47,11 @@ public section
 open RCLike TauCeti
 open scoped InnerProductSpace
 
-/-- A real shift of a self-adjoint operator is self-adjoint. -/
-theorem IsSelfAdjoint.subScalar_ofReal {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
-    [InnerProductSpace 𝕜 H] [CompleteSpace H] {A : H →ₗ.[𝕜] H} (hA : IsSelfAdjoint A) (γ : ℝ) :
-    IsSelfAdjoint (A.subScalar (γ : 𝕜)) := by
-  have hT : IsSelfAdjoint (0 - (γ : 𝕜) • (1 : H →L[𝕜] H)) :=
-    (IsSelfAdjoint.zero _).sub
-      (IsSelfAdjoint.smul (conj_ofReal γ : IsSelfAdjoint (γ : 𝕜)) (IsSelfAdjoint.one _))
-  have h := LinearPMap.subScalar_vadd (A := A) 0 (γ : 𝕜)
-  rw [zero_vadd] at h
-  rw [h]
-  exact LinearPMap.isSelfAdjoint_perturb_bounded hA hT
-
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 namespace IsSelfAdjoint
 
 variable {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) {γ : ℝ}
-
-omit [CompleteSpace H] in
-private theorem re_inner_subScalar_nonneg
-    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ)
-    (x : (A.subScalar (γ : ℂ)).domain) :
-    0 ≤ (⟪A.subScalar (γ : ℂ) x, (x : H)⟫_ℂ).re := by
-  have h := hγ ⟨x, LinearPMap.subScalar_domain A (γ : ℂ) ▸ x.property⟩
-  rw [LinearPMap.subScalar_apply, inner_sub_left, inner_smul_left, Complex.sub_re,
-    Complex.conj_ofReal, Complex.re_ofReal_mul]
-  exact sub_nonneg.2 (h.trans_eq' (by rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]; rfl))
 
 /-- The form `⟪(A - γ) ^ (1 / 2) u, (A - γ) ^ (1 / 2) v⟫ + γ * ⟪u, v⟫` on the domain of
 `(A - γ) ^ (1 / 2)` is closed. -/
@@ -94,7 +77,8 @@ theorem operator_ofLinearPMap_sqrtPosPart_subScalar
         hA.dense_domain_ofLinearPMap_sqrtPosPart_subScalar = A := by
   refine (SemiboundedForm.operator_ofLinearPMap _ γ
     (hA.subScalar_ofReal γ).isSelfAdjoint_sqrtPosPart.dense_domain).trans ?_
-  rw [(hA.subScalar_ofReal γ).adjointComp_sqrtPosPart (re_inner_subScalar_nonneg hγ)]
+  rw [(hA.subScalar_ofReal γ).adjointComp_sqrtPosPart
+    (LinearPMap.re_inner_subScalar_nonneg_of_lowerBound hγ)]
   exact (LinearPMap.subScalar_subScalar A (γ : ℂ) (-(γ : ℂ))).trans (by simp)
 
 end IsSelfAdjoint
@@ -103,9 +87,9 @@ namespace TauCeti.SemiboundedForm
 
 variable {q : SemiboundedForm ℂ H} (hq : q.IsClosed) (hd : Dense (q.domain : Set H)) {γ : ℝ}
 
-/-- **The second representation theorem.** A closed form `q` with lower bound `γ` that represents
-`A` is the form `⟪(A - γ) ^ (1 / 2) u, (A - γ) ^ (1 / 2) v⟫ + γ * ⟪u, v⟫` on the domain of
-`(A - γ) ^ (1 / 2)`. -/
+/-- **The second representation theorem** (Kato, Chapter VI, Theorem 2.23). A closed form `q` with
+lower bound `γ` that represents `A` is the form `⟪(A - γ) ^ (1 / 2) u, (A - γ) ^ (1 / 2) v⟫ +
+γ * ⟪u, v⟫` on the domain of `(A - γ) ^ (1 / 2)`. -/
 theorem eq_ofLinearPMap_sqrtPosPart_subScalar (hγ : q.IsLowerBound γ) :
     q = ofLinearPMap (((q.operator hd).subScalar (γ : ℂ)).sqrtPosPart
       ((q.isSelfAdjoint_operator hd hq).subScalar_ofReal γ)) γ :=
@@ -122,26 +106,6 @@ theorem domain_eq_domain_sqrtPosPart_subScalar (hγ : q.IsLowerBound γ) :
       ((q.isSelfAdjoint_operator hd hq).subScalar_ofReal γ)).domain :=
   (congrArg domain (eq_ofLinearPMap_sqrtPosPart_subScalar hq hd hγ)).trans
     (ofLinearPMap_domain _ _)
-
-omit [CompleteSpace H] in
-/-- Values of a form that equals the form of `T`. -/
-private theorem form_eq_of_eq_ofLinearPMap {T : H →ₗ.[ℂ] H} (h : q = ofLinearPMap T γ)
-    (u v : q.domain) (hu : (u : H) ∈ T.domain) (hv : (v : H) ∈ T.domain) :
-    q.form u v = ⟪T ⟨u, hu⟩, T ⟨v, hv⟩⟫_ℂ + (γ : ℂ) * ⟪(u : H), (v : H)⟫_ℂ := by
-  subst h
-  obtain ⟨u, rfl⟩ := (ofLinearPMapDomainEquiv T γ).surjective u
-  obtain ⟨v, rfl⟩ := (ofLinearPMapDomainEquiv T γ).surjective v
-  simp only [ofLinearPMap_form_ofLinearPMapDomainEquiv, coe_ofLinearPMapDomainEquiv]
-  rfl
-
-omit [CompleteSpace H] in
-/-- The quadratic form of a form that equals the form of `T`. -/
-private theorem re_form_self_of_eq_ofLinearPMap {T : H →ₗ.[ℂ] H} (h : q = ofLinearPMap T γ)
-    (u : q.domain) (hu : (u : H) ∈ T.domain) :
-    re (q.form u u) = ‖T ⟨u, hu⟩‖ ^ 2 + γ * ‖(u : H)‖ ^ 2 := by
-  subst h
-  obtain ⟨u, rfl⟩ := (ofLinearPMapDomainEquiv T γ).surjective u
-  simp only [re_ofLinearPMap_form_self, coe_ofLinearPMapDomainEquiv]
 
 /-- **The form in terms of the square root**: a closed form `q` with lower bound `γ` that
 represents `A` satisfies `q u v = ⟪(A - γ) ^ (1 / 2) u, (A - γ) ^ (1 / 2) v⟫ + γ * ⟪u, v⟫`. -/
