@@ -183,12 +183,19 @@ def normalizedQuotientComplexπ : K[G] ⟶ G.normalizedQuotientComplex where
       Iso.inv_hom_id_assoc]
     rfl
 
-/-- In each degree the quotient map sends a chain to its class. -/
-@[simp]
+/-- In each degree the quotient map sends a chain to its class. The equation of maps
+`normalizedQuotientComplexπ_f_comp_XIso_hom` is the `simp` form. -/
 theorem normalizedQuotientComplexπ_f_apply {n : ℕ} (x : G _⦋n⦌) :
     (G.normalizedQuotientComplexXIso n).hom (G.normalizedQuotientComplexπ.f n x) =
       Submodule.Quotient.mk x :=
   (rfl)
+
+/-- In each degree the quotient map is the quotient map of modules. -/
+@[reassoc (attr := simp)]
+theorem normalizedQuotientComplexπ_f_comp_XIso_hom (n : ℕ) :
+    G.normalizedQuotientComplexπ.f n ≫ (G.normalizedQuotientComplexXIso n).hom =
+      ModuleCat.ofHom (G.degenerateChains n).mkQ :=
+  ModuleCat.hom_ext <| LinearMap.ext fun x ↦ G.normalizedQuotientComplexπ_f_apply x
 
 /-- The quotient map onto the normalized complex is surjective in each degree. -/
 theorem normalizedQuotientComplexπ_f_surjective (n : ℕ) :
