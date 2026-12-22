@@ -238,7 +238,7 @@ theorem subsingleton_of_surjective {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
 theorem subsingleton_of_subsingleton {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
     (hU : Subsingleton (Ext (Φ.obj U) F n₀)) (hV : Subsingleton (Ext (Φ.obj V) F n₁)) :
     Subsingleton (RelativeExt Φ i F n₁) :=
-  subsingleton_of_surjective Φ F i h (Function.surjective_to_subsingleton _) hV
+  subsingleton_of_surjective Φ F i h (fun y ↦ ⟨0, hU.elim _ y⟩) hV
 
 end Exact
 
