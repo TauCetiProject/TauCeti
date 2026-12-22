@@ -44,6 +44,8 @@ Tag 03RW; no Noetherian hypothesis on `X` or `Λ` enters it.
 * `AlgebraicGeometry.Scheme.constructibleSheaf_smallEtalePullback` and
   `AlgebraicGeometry.Scheme.constructibleSheaf_iff_of_openCover`: constructible sheaves are stable
   under pullback, and constructibility can be checked on an open cover.
+* `AlgebraicGeometry.Scheme.finite_etaleStalk_of_constructibleSheaf`: the stalks of a constructible
+  sheaf at geometric points are finitely generated.
 * `AlgebraicGeometry.Scheme.constructibleSheaf_of_isFiniteLisse`: finite lisse sheaves, in
   particular constant sheaves on finitely generated modules, are constructible.
 
@@ -58,6 +60,7 @@ public section
 universe u
 
 open CategoryTheory Limits Topology Set.Notation AlgebraicGeometry Scheme
+  TauCeti.AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme.ConstructibleStratification
 
@@ -242,6 +245,21 @@ theorem constructibleSheaf_smallEtalePullback (hF : X.constructibleSheaf Λ F) (
   obtain ⟨U, hU, hgyU, -⟩ :=
     exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (g y))
   exact ⟨g ⁻¹ᵁ U ⊓ V, ⟨hgyU, hy⟩, inf_le_right, ((hF U hU).smallEtalePullback g).mono inf_le_left⟩
+
+/-- **Stalks of constructible sheaves are finitely generated.** The stalk of a constructible étale
+sheaf of `Λ`-modules at any geometric point is a finitely generated `Λ`-module: the point factors
+through the stratum containing its image, on which the sheaf is finite lisse. -/
+theorem finite_etaleStalk_of_constructibleSheaf {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (hF : X.constructibleSheaf Λ F) (s : Spec (.of Ω) ⟶ X) :
+    Module.Finite Λ ((etaleStalk Λ s).obj F) := by
+  obtain ⟨U, hU, hsU, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (s default))
+  obtain ⟨S, hS⟩ := Sheaf.isConstructibleOn_iff.1 (constructibleSheaf_iff.1 hF U hU)
+  obtain ⟨i, t, rfl⟩ := ConstructibleStratification.factors_iff.1 (S.factors_of_mem s hsU)
+  have : Module.Finite Λ
+      (((S.f i).smallEtalePullback (ModuleCat.{u} Λ) ⋙ etaleStalk Λ t).obj F) :=
+    (hS i).finite_etaleStalk t
+  exact .equiv (((S.f i).smallEtalePullbackCompEtaleStalkIso Λ t).app F).toLinearEquiv
 
 /-- **Zariski descent for constructible sheaves.** An étale sheaf of `Λ`-modules on `X` is
 constructible if and only if its restrictions to the pieces of an open cover `𝒰` of `X` are

@@ -43,10 +43,12 @@ constructible sheaves.
   `Dᵇ_c(X, Λ)`, included in degree `0` (`AlgebraicGeometry.Scheme.ιHeart_boundedConstructible`).
 * `AlgebraicGeometry.Scheme.truncLEBoundedConstructibleIso`,
   `AlgebraicGeometry.Scheme.truncGEBoundedConstructibleIso`: truncations in `Dᵇ_c(X, Λ)` are
-  truncations in `D(X, Λ)`.
+  truncations in `D(X, Λ)`, compatibly with the canonical maps.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.boundedConstructible_def` and `AlgebraicGeometry.Scheme.isLisse_def`:
+  the two properties in terms of `DerivedCategory.homologyIn`.
 * `AlgebraicGeometry.Scheme.isTriangulated_boundedConstructible` and
   `AlgebraicGeometry.Scheme.hasInducedTStructure_boundedConstructible`: for `Λ` Noetherian,
   `Dᵇ_c(X, Λ)` is triangulated and has an induced t-structure; likewise for lisse complexes.
@@ -90,6 +92,27 @@ def isLisse :
   homologyIn Sheaf.IsFiniteLisse
 
 variable {X Λ} {K : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))}
+
+variable (X Λ) in
+/-- `Dᵇ_c(X, Λ)` as an intersection of properties of objects, to which the general results on
+`DerivedCategory.homologyIn` apply. -/
+lemma boundedConstructible_def :
+    X.boundedConstructible Λ = TStructure.t.bounded ⊓ homologyIn (X.constructibleSheaf Λ) :=
+  (rfl)
+
+variable (X Λ) in
+/-- Lisse complexes as an instance of `DerivedCategory.homologyIn`. -/
+lemma isLisse_def :
+    X.isLisse Λ = homologyIn (Sheaf.IsFiniteLisse :
+      ObjectProperty (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) :=
+  (rfl)
+
+/-- An object is in `Dᵇ_c(X, Λ)` if and only if it is bounded and satisfies
+`DerivedCategory.homologyIn` for the constructible sheaves. -/
+lemma boundedConstructible_iff_bounded_and_homologyIn :
+    X.boundedConstructible Λ K ↔
+      TStructure.t.bounded K ∧ homologyIn (X.constructibleSheaf Λ) K :=
+  .rfl
 
 lemma boundedConstructible_iff :
     X.boundedConstructible Λ K ↔ TStructure.t.bounded K ∧
@@ -186,20 +209,37 @@ lemma ιHeart_boundedConstructible :
   ιHeart_heartOfSingleFunctor _ _ _
 
 /-- **Truncations in `Dᵇ_c(X, Λ)` are truncations in `D(X, Λ)`**, for `τ^{≤ n}`. The isomorphism is
-compatible with the maps to the identity by
-`CategoryTheory.Functor.truncLECompIso_hom_app_truncLEι_app`. -/
-noncomputable abbrev truncLEBoundedConstructibleIso (n : ℤ) :
+compatible with the maps to the identity: see
+`truncLEBoundedConstructibleIso_hom_app_truncLEι_app`. -/
+noncomputable def truncLEBoundedConstructibleIso (n : ℤ) :
     ((X.boundedConstructible Λ).tStructure TStructure.t).truncLE n ⋙ (X.boundedConstructible Λ).ι ≅
       (X.boundedConstructible Λ).ι ⋙ TStructure.t.truncLE n :=
   (X.boundedConstructible Λ).ι.truncLECompIso _ _ n
 
+/-- `truncLEBoundedConstructibleIso` is compatible with the maps `τ^{≤ n} ⟶ 𝟭`. -/
+@[reassoc (attr := simp)]
+lemma truncLEBoundedConstructibleIso_hom_app_truncLEι_app (n : ℤ)
+    (K : (X.boundedConstructible Λ).FullSubcategory) :
+    (truncLEBoundedConstructibleIso X Λ n).hom.app K ≫ (TStructure.t.truncLEι n).app K.obj =
+      ((((X.boundedConstructible Λ).tStructure TStructure.t).truncLEι n).app K).hom :=
+  (X.boundedConstructible Λ).ι.truncLECompIso_hom_app_truncLEι_app _ _ n K
+
 /-- **Truncations in `Dᵇ_c(X, Λ)` are truncations in `D(X, Λ)`**, for `τ^{≥ n}`. The isomorphism is
-compatible with the maps from the identity by
-`CategoryTheory.Functor.map_truncGEπ_app_truncGECompIso_hom_app`. -/
-noncomputable abbrev truncGEBoundedConstructibleIso (n : ℤ) :
+compatible with the maps from the identity: see
+`map_truncGEπ_app_truncGEBoundedConstructibleIso_hom_app`. -/
+noncomputable def truncGEBoundedConstructibleIso (n : ℤ) :
     ((X.boundedConstructible Λ).tStructure TStructure.t).truncGE n ⋙ (X.boundedConstructible Λ).ι ≅
       (X.boundedConstructible Λ).ι ⋙ TStructure.t.truncGE n :=
   (X.boundedConstructible Λ).ι.truncGECompIso _ _ n
+
+/-- `truncGEBoundedConstructibleIso` is compatible with the maps `𝟭 ⟶ τ^{≥ n}`. -/
+@[reassoc (attr := simp)]
+lemma map_truncGEπ_app_truncGEBoundedConstructibleIso_hom_app (n : ℤ)
+    (K : (X.boundedConstructible Λ).FullSubcategory) :
+    ((((X.boundedConstructible Λ).tStructure TStructure.t).truncGEπ n).app K).hom ≫
+        (truncGEBoundedConstructibleIso X Λ n).hom.app K =
+      (TStructure.t.truncGEπ n).app K.obj :=
+  (X.boundedConstructible Λ).ι.map_truncGEπ_app_truncGECompIso_hom_app _ _ n K
 
 end Heart
 

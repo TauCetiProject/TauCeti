@@ -133,8 +133,6 @@ inclusion places an object in degree `0`: see `ιHeart_heartOfSingleFunctor`. -/
 @[instance_reducible]
 noncomputable def heartOfSingleFunctor : (Q.tStructure t).Heart P.FullSubcategory where
   ι := Q.lift (P.ι ⋙ singleFunctor C 0) fun A ↦ (hQ A.obj).2 A.property
-  additive_ι := ⟨fun {_ _ f g} ↦
-    ObjectProperty.hom_ext _ ((P.ι ⋙ singleFunctor C 0).map_add (f := f) (g := g))⟩
   essImage_eq_heart := by
     ext X
     refine ⟨?_, fun hX ↦ ?_⟩
