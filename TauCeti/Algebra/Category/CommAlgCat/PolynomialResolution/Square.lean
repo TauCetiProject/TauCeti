@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Augmented
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Map
+public import TauCeti.Algebra.Category.CommAlgCat.SimplicialObject
 public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
 
 /-!
@@ -45,17 +46,6 @@ public noncomputable section
 open CategoryTheory Opposite CommAlgCat
 
 universe u
-
-namespace CategoryTheory.SimplicialObject.Augmented
-
-variable (A : Type u) [CommRing A]
-
-/-- The underlying augmented simplicial commutative ring of an augmented simplicial algebra. -/
-abbrev toCommRingCat : SimplicialObject.Augmented (CommAlgCat.{u} A) ⥤
-    SimplicialObject.Augmented CommRingCat.{u} :=
-  (SimplicialObject.Augmented.whiskering _ _).obj (forget₂ (CommAlgCat.{u} A) CommRingCat.{u})
-
-end CategoryTheory.SimplicialObject.Augmented
 
 namespace TauCeti.PolynomialResolution
 

@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
-public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Square
+public import TauCeti.Algebra.Category.CommAlgCat.SimplicialObject
 public import TauCeti.Algebra.Category.ModuleCat.Differentials.ExtendScalars
 public import TauCeti.Algebra.Homology.Embedding.MapExtend
 import TauCeti.RingTheory.Derivation.Basic
@@ -87,9 +87,20 @@ def differentials : SimplicialObject (ModuleCat.{u} P.right) where
     congr 1
     rw [Functor.map_comp, CommAlgCat.hom_comp]
 
+lemma differentials_obj (n : SimplexCategoryᵒᵖ) :
+    P.differentials.obj n = tensorDifferentials A (P.augmentation n).toRingHom := (rfl)
+
 /-- The element `1 ⊗ dt` of `B ⊗_(P_n) Ω_(P_n/A)`. -/
 def differentials.D (n : SimplexCategoryᵒᵖ) (t : P.left.obj n) : P.differentials.obj n :=
   tensorDifferentials.D A (P.augmentation n).toRingHom t
+
+/-- The face and degeneracy maps of the simplicial differential module send `1 ⊗ dt` to
+`1 ⊗ d(θ t)`. -/
+@[simp]
+lemma differentials_map_D {n m : SimplexCategoryᵒᵖ} (θ : n ⟶ m) (t : P.left.obj n) :
+    (P.differentials.map θ).hom (differentials.D P n t) =
+      differentials.D P m ((P.left.map θ).hom t) :=
+  tensorDifferentials.map_D _ (P.augmentation_map θ) t
 
 /-- The alternating face map complex of the simplicial differential module, placed in nonpositive
 cohomological degrees: its term in degree `-n` is `B ⊗_(P_n) Ω_(P_n/A)`. -/
@@ -257,6 +268,12 @@ def differentialsMap (h : IsOver φ a b) :
         (tensorDifferentials.semilinearMap_D a (ringMap φ n) b (h.left_algebraMap n)
           (h.augmentation n) t)).trans
             (tensorDifferentials.map_D _ (P'.augmentation_map θ) _)).symm
+
+/-- The map of simplicial differential modules sends `1 ⊗ dt` to `1 ⊗ d(φ t)`. -/
+lemma differentialsMap_app_D (h : IsOver φ a b) (n : SimplexCategoryᵒᵖ) (t : P.left.obj n) :
+    ((differentialsMap h).app n).hom (differentials.D P n t) =
+      differentials.D P' n (ringMap φ n t) :=
+  tensorDifferentials.semilinearMap_D ..
 
 /-- The map of complexes of differentials induced by a morphism of augmented simplicial rings over
 `a : A →+* A'` and `b : B →+* B'`. It is semilinear along `b`, and sends `1 ⊗ dt` to

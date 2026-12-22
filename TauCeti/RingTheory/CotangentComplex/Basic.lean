@@ -86,14 +86,21 @@ abbrev resolution : SimplicialObject.Augmented (CommAlgCat.{u} A) :=
 
 /-- **The differential model** of the cotangent complex: the alternating face map complex of
 `[n] ↦ B ⊗_(P_n) Ω_(P_n/A)`, for `P• → B` the standard polynomial resolution, with simplicial
-degree `n` in cohomological degree `-n`. -/
-def model : CochainComplex (ModuleCat.{u} B) ℤ :=
+degree `n` in cohomological degree `-n`. The body is exposed so that the model, its generators
+and its maps are identified with those of the complex of differentials of the resolution
+(`model_def`, `D_def`, `modelToKaehler_def`, `modelMap_def`). -/
+@[expose] def model : CochainComplex (ModuleCat.{u} B) ℤ :=
   (resolution A B).differentialsComplex
+
+lemma model_def : model A B = (resolution A B).differentialsComplex := (rfl)
 
 /-- The element `1 ⊗ dx` of the term `B ⊗_(P_n) Ω_(P_n/A)` in degree `-n` of the model, for `P_n`
 the `n`-th term of the standard polynomial resolution. -/
 def D (n : ℕ) (x : (resolution A B).left.obj (op (.mk n))) : (model A B).X (-n) :=
   differentialsComplex.D (resolution A B) n x
+
+lemma D_def (n : ℕ) (x : (resolution A B).left.obj (op (.mk n))) :
+    D A B n x = differentialsComplex.D (resolution A B) n x := (rfl)
 
 section D
 
@@ -196,6 +203,8 @@ def modelToKaehler : model A B ⟶
     (HomologicalComplex.single _ (.up ℤ) 0).obj (ModuleCat.of B Ω[B⁄A]) :=
   (resolution A B).toKaehler
 
+lemma modelToKaehler_def : modelToKaehler A B = (resolution A B).toKaehler := (rfl)
+
 /-- In degree zero, `modelToKaehler` sends `1 ⊗ dx` to `d(ε x)`; in particular it sends
 `1 ⊗ dX_b` to `db`. -/
 lemma modelToKaehler_D (x : MvPolynomial B A) :
@@ -245,6 +254,9 @@ lemma isOver_resolutionMap : IsOver (resolutionMap a b h) a b :=
 def modelMap : model A B ⟶
     ((ModuleCat.restrictScalars.{u} b).mapHomologicalComplex (.up ℤ)).obj (model A' B') :=
   differentialsComplexMap (isOver_resolutionMap a b h)
+
+lemma modelMap_def :
+    modelMap a b h = differentialsComplexMap (isOver_resolutionMap a b h) := (rfl)
 
 /-- The map of models sends `1 ⊗ dx` in degree `-n` to `1 ⊗ d(a_P x)`, where `a_P` is the induced
 map of standard resolutions. -/
@@ -412,6 +424,11 @@ lemma homEquiv_baseChangeMap :
 def modelBaseChangeMap : (complexBaseChange b).obj (model A B) ⟶ model A' B' :=
   (((ModuleCat.extendRestrictScalarsAdj b).mapHomologicalComplex (.up ℤ)).homEquiv _ _).symm
     (modelMap a b h)
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} B)] [HasDerivedCategory.{w'} (ModuleCat.{u} B')] in
+lemma modelBaseChangeMap_def : modelBaseChangeMap a b h =
+    (((ModuleCat.extendRestrictScalarsAdj b).mapHomologicalComplex (.up ℤ)).homEquiv _ _).symm
+      (modelMap a b h) := (rfl)
 
 open scoped ChangeOfRings in
 omit [HasDerivedCategory.{w} (ModuleCat.{u} B)] [HasDerivedCategory.{w'} (ModuleCat.{u} B')] in
