@@ -24,8 +24,9 @@ The coefficient of `J(f)` at a weight `ν` is `∑_w sgn(w) [e^{w ⬝ ν}] f`
 action on the weights with trivial stabilizer, and `J(f)` vanishes at the others, so
 `J(f) = ∑_ν [e^ν] J(f) · J(e^ν)`, the sum over dominant `ν`
 (`RootPairing.dotAlternatization_eq_sum`). A **Weyl character** of a weight `λ` is an element `χ` of
-`ℤ[M]` with `Δ χ = J(e^λ)`, for the Weyl denominator `Δ`; there is exactly one, and it is Weyl
-invariant (`RootPairing.exists_isWeylInvariant_weylDenominator_mul_eq`). Hence a Weyl-invariant `f`
+`ℤ[M]` with `Δ χ = J(e^λ)`, for the Weyl denominator `Δ`; there is exactly one
+(`RootPairing.exists_isWeylInvariant_weylDenominator_mul_eq`), and it is Weyl invariant
+(`RootPairing.isWeylInvariant_of_weylDenominator_mul_eq`). Hence a Weyl-invariant `f`
 is the combination `∑_ν [e^ν] J(f) · χ(ν)` of the Weyl characters of dominant weights
 (`RootPairing.eq_sum_coeff_dotAlternatization_smul`): the coefficient of `J(f)` at `ν` is the
 multiplicity of `χ(ν)` in `f`.
@@ -287,6 +288,13 @@ theorem exists_isWeylInvariant_weylDenominator_mul_eq (lam : M) :
 
 variable {P b} {f g χ : AddMonoidAlgebra ℤ M} {lam : M}
 
+/-- **A Weyl character is Weyl invariant**: if `Δ χ = J(e^λ)`, then `χ` is Weyl invariant. -/
+theorem isWeylInvariant_of_weylDenominator_mul_eq
+    (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1)) :
+    IsWeylInvariant P χ := by
+  obtain ⟨χ', hχ', h'⟩ := exists_isWeylInvariant_weylDenominator_mul_eq P b lam
+  rwa [(isRegular_weylDenominator P b).left (h.trans h'.symm)]
+
 /-- For Weyl-invariant `f`, `J(f) = Δ f`. -/
 theorem dotAlternatization_eq_weylDenominator_mul (hf : IsWeylInvariant P f) :
     dotAlternatization P b f = weylDenominator P b * f := by
@@ -310,14 +318,15 @@ theorem eq_sum_coeff_dotAlternatization_smul (hf : IsWeylInvariant P f)
   refine Finset.sum_congr rfl fun ν hν ↦ ?_
   rw [mul_smul_comm, hχ ν (Finset.mem_filter.mp hν).2]
 
-/-- If `Δ χ = J(e^λ)` and `χ` and `g` are Weyl invariant, then `J(χ g) = J(e^λ g)`: in the
+/-- If `Δ χ = J(e^λ)` and `g` is Weyl invariant, then `J(χ g) = J(e^λ g)`: in the
 alternatization, a Weyl character may be replaced by its highest weight. -/
-theorem dotAlternatization_mul_eq_dotAlternatization_single_mul (hχ : IsWeylInvariant P χ)
+theorem dotAlternatization_mul_eq_dotAlternatization_single_mul
     (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1))
     (hg : IsWeylInvariant P g) :
     dotAlternatization P b (χ * g) = dotAlternatization P b (single lam 1 * g) := by
   rw [mul_comm (single lam 1), dotAlternatization_mul_of_isWeylInvariant P b hg, ← h,
-    dotAlternatization_eq_weylDenominator_mul (mul_mem hχ hg), mul_comm g, mul_assoc]
+    dotAlternatization_eq_weylDenominator_mul (mul_mem (isWeylInvariant_of_weylDenominator_mul_eq h) hg),
+    mul_comm g, mul_assoc]
 
 /-- **The Brauer–Klimyk formula**: if `Δ χ = J(e^λ)` and `g` is Weyl invariant, then
 `Δ χ g = ∑_y [e^y] g · J(e^{λ + y})`. -/
@@ -335,14 +344,14 @@ theorem weylDenominator_mul_mul_eq_sum
   rw [hsum, map_finsuppSum]
   simp only [map_zsmul]
 
-/-- **The Racah–Speiser formula**: if `Δ χ = J(e^λ)`, and `χ` and `g` are Weyl invariant, then the
-multiplicity `[e^ν] J(χ g)` of the Weyl character of `ν` in `χ g` is
+/-- **The Racah–Speiser formula**: if `Δ χ = J(e^λ)` and `g` is Weyl invariant, then the multiplicity
+`[e^ν] J(χ g)` of the Weyl character of `ν` in `χ g` is
 `∑_w sgn(w) [e^{w ⬝ ν - λ}] g`. -/
-theorem coeff_dotAlternatization_mul (hχ : IsWeylInvariant P χ)
+theorem coeff_dotAlternatization_mul
     (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1))
     (hg : IsWeylInvariant P g) (ν : M) : (dotAlternatization P b (χ * g)).coeff ν =
       ∑ w : P.weylGroup, (weylSign P b w : ℤ) * g.coeff (latticeDotAction P b w ν - lam) := by
-  rw [dotAlternatization_mul_eq_dotAlternatization_single_mul hχ h hg, coeff_dotAlternatization]
+  rw [dotAlternatization_mul_eq_dotAlternatization_single_mul h hg, coeff_dotAlternatization]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [coeff_single_mul_apply, one_mul, neg_add_eq_sub]
 
