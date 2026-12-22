@@ -36,6 +36,9 @@ nonnegative steps.
 ## Main results
 
 * `TauCeti.monotoneOn_meshNode`: with nonnegative steps the nodes are nondecreasing.
+* `TauCeti.exists_mem_Icc_meshNode`, `TauCeti.exists_continuousOn_eqOn_meshNode`: the intervals of
+  a mesh cover `[t₀, t_N]`, and curves continuous on the intervals and agreeing at the nodes glue
+  to a continuous curve.
 * `TauCeti.oneStepDefect_meshNode`: inserting the values `y (t_n)` of a curve into one step of
   the method leaves exactly the defect of `y`.
 * `TauCeti.meshNode_congr`, `TauCeti.oneStepSeq_congr`: the `n`-th node and the `n`-th value of
@@ -144,6 +147,73 @@ theorem exists_meshNode_le_sub_le {t₀ δ t : ℝ} {h : ℕ → ℝ} {N : ℕ} 
     linarith [hh n hnN]
   · have : meshNode t₀ h n = t := le_antisymm hn (hnN ▸ ht.2)
     linarith
+
+/-- Every time `t ∈ [t₀, t_N]` of a mesh with `N > 0` steps lies in one of its intervals
+`[t_n, t_(n+1)]` with `n < N`. -/
+theorem exists_mem_Icc_meshNode {t₀ t : ℝ} {h : ℕ → ℝ} {N : ℕ} (hN : 0 < N)
+    (ht : t ∈ Set.Icc t₀ (meshNode t₀ h N)) :
+    ∃ n < N, t ∈ Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1)) := by
+  -- The last node at most `t` among the left nodes `t_0, …, t_(N-1)`.
+  set n := Nat.findGreatest (fun n : ℕ ↦ meshNode t₀ h n ≤ t) (N - 1)
+  have hn : meshNode t₀ h n ≤ t := Nat.findGreatest_spec (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t)
+    (Nat.zero_le _) (by simpa using ht.1)
+  have hnle : n ≤ N - 1 := Nat.findGreatest_le _
+  refine ⟨n, by omega, hn, ?_⟩
+  rcases hnle.lt_or_eq with hnN | hnN
+  · exact (not_le.1 (Nat.findGreatest_is_greatest (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t)
+      n.lt_succ_self hnN)).le
+  · exact (show n + 1 = N by omega) ▸ ht.2
+
+/-- **Gluing along a mesh.** Curves `U n` continuous on the intervals `[t_n, t_(n+1)]` of a mesh
+with nonnegative steps, consecutive ones agreeing at their common node, glue to a curve that is
+continuous on `[t₀, t_N]` and equal to `U n` on each interval. -/
+theorem exists_continuousOn_eqOn_meshNode {X : Type*} [TopologicalSpace X] {t₀ : ℝ}
+    {h : ℕ → ℝ} {N : ℕ} {U : ℕ → ℝ → X} (hh : ∀ n < N, 0 ≤ h n)
+    (hU : ∀ n < N, ContinuousOn (U n) (Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1))))
+    (hjoin : ∀ n, n + 1 < N → U (n + 1) (meshNode t₀ h (n + 1)) = U n (meshNode t₀ h (n + 1))) :
+    ∃ V : ℝ → X, ContinuousOn V (Set.Icc t₀ (meshNode t₀ h N)) ∧
+      ∀ n < N, Set.EqOn V (U n) (Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1))) := by
+  -- At `t`, use the curve of the last left node at most `t`.
+  let k : ℝ → ℕ := fun t ↦ Nat.findGreatest (fun n : ℕ ↦ meshNode t₀ h n ≤ t) (N - 1)
+  have hmono := monotoneOn_meshNode (t₀ := t₀) hh
+  have heq : ∀ n < N, Set.EqOn (fun t ↦ U (k t) t) (U n)
+      (Set.Icc (meshNode t₀ h n) (meshNode t₀ h (n + 1))) := by
+    intro n hn t ht
+    have hnk : n ≤ k t := Nat.le_findGreatest (by omega) ht.1
+    have hkN : k t ≤ N - 1 := Nat.findGreatest_le _
+    have hkt : meshNode t₀ h (k t) ≤ t :=
+      Nat.findGreatest_spec (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t) (by omega) ht.1
+    -- Between `n + 1` and `k t` all nodes equal `t`, so the curves agree at `t` by `hjoin`.
+    have hchain : ∀ i, n + i ≤ k t → U (n + i) t = U n t := by
+      intro i
+      induction i with
+      | zero => simp
+      | succ i ih =>
+        intro hi
+        have hnode : meshNode t₀ h (n + i + 1) = t := by
+          refine le_antisymm ((hmono (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 (by omega))
+            hi).trans hkt) ((ht.2).trans (hmono (Set.mem_Iic.2 (by omega))
+            (Set.mem_Iic.2 (by omega)) (by omega)))
+        rw [← add_assoc, ← ih (by omega), ← hnode, hjoin _ (by omega)]
+    simpa [Nat.add_sub_cancel' hnk] using hchain (k t - n) (by omega)
+  refine ⟨fun t ↦ U (k t) t, ?_, heq⟩
+  -- Continuity on `[t₀, t_m]` by induction on `m`, adding one closed interval at a time.
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp only [meshNode_zero, Set.Icc_self]
+    exact continuousOn_singleton _ _
+  have : ∀ m, 0 < m → m ≤ N →
+      ContinuousOn (fun t ↦ U (k t) t) (Set.Icc t₀ (meshNode t₀ h m)) := by
+    intro m hm hmN
+    induction m with
+    | zero => omega
+    | succ m ih =>
+      have hpiece := (hU m (by omega)).congr (heq m (by omega))
+      rcases m.eq_zero_or_pos with rfl | hm'
+      · simpa using hpiece
+      · rw [← Set.Icc_union_Icc_eq_Icc (self_le_meshNode hh (by omega : m ≤ N))
+          (hmono (Set.mem_Iic.2 (by omega)) (Set.mem_Iic.2 hmN) m.le_succ)]
+        exact (ih hm' (by omega)).union_of_isClosed hpiece isClosed_Icc isClosed_Icc
+  exact this N hN le_rfl
 
 /-- The `n`-th node is continuous in the steps, for the product topology on step sequences. -/
 @[fun_prop]
