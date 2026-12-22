@@ -133,7 +133,7 @@ theorem cfc_cpow_eq_integral_cpow_neg_smul_mul_ringInverse (hb : 0 ≤ b) (hz : 
   rw [cfc_congr (g := fun x : ℂ ↦ Real.pi / sin (Real.pi * z) * x ^ z) (fun x hx ↦ by
       obtain ⟨y, hy, rfl⟩ := (IsSelfAdjoint.of_nonneg hb).spectrumRestricts.algebraMap_image ▸ hx
       exact integral_cpow_neg_mul_div_one_add_mul hz hz1 (spectrum_nonneg_of_nonneg hb hy)),
-    cfc_const_mul _ _ b (continuousOn_cpow_spectrum hb hz),
+    cfc_const_mul _ _ b (continuousOn_cpow_spectrum (IsSelfAdjoint.of_nonneg hb) hz),
     setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦
       cfc_cpow_neg_mul_div_one_add_mul hb ht] at key
   rw [← key, smul_smul, div_mul_div_cancel₀ hpi, div_self hsin, one_smul]

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.DiagonalBlocks
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.LineShift
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
@@ -57,13 +58,17 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent`: the group law
   `n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')` of the adelic unipotent elements, `ε` the
   standard form `ε = (diag(s₀), 1_{n₀})`.
+* `TauCeti.IsotropicSplitting.eq_one_of_adelicLevi_eq_adelicUnipotent`: the adelic Levi elements
+  meet the adelic unipotent elements only in the identity, read off the diagonal blocks
+  (`TauCeti.IsotropicSplitting.diagonalBlocks`) of each component.
 * `TauCeti.IsotropicSplitting.commutatorElement_adelicLevi_scalar_adelicUnipotent`: for
   `r ∈ E^×`, `⁅m(r, 1), n(c, b)⁆ = n(r* c, r r* b) n(-c, -b)`.
 * `TauCeti.IsotropicSplitting.adelicLevi_mem_frameStabilizer_iff`: `m(a, g₀)` fixes `e k` exactly
   when `e a = e 1`. The elements `n(c, b)` and `z_D(M)` always fix it
   (`TauCeti.IsotropicSplitting.adelicUnipotent_mem_frameStabilizer`,
   `TauCeti.IsotropicSplitting.adelicCenter_mem_frameStabilizer`).
-* `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`.
+* `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`, and
+  `TauCeti.IsotropicSplitting.adelicCenter_eq_one_of_isHermitian`: `z_D(M) = 1` for hermitian `M`.
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent_smul`: `z_D(M) = n(0, -2 j M)`.
 * `TauCeti.IsotropicSplitting.adelicLineShift_mem_rationalPoints`: the line shift by a row over
   `E` lies in `Γ_V`.
@@ -95,7 +100,9 @@ The centre element and the line shifts follow `New.Space.Splitting.radicalCentre
 The exchange of line shifts follows `New.Space.Splitting.lineShift_mul_lineShift_symm` in
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
-grh-lean.
+grh-lean. The triviality of the Levi-unipotent intersection is adapted from
+`New.Exchange.eq_one_of_levi_mem_radical` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the
+same revision, stated there for one line and proved here through the diagonal blocks.
 
 ## References
 
@@ -411,6 +418,33 @@ theorem adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi
     simp only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_infinitePart,
       adelicUnitaryGroup.coe_finitePart]
 
+/-- **The Levi elements meet the unipotent elements only in the identity**: if the adelic Levi
+element of `x` is an adelic unipotent element, then `x = 1`. -/
+theorem eq_one_of_adelicLevi_eq_adelicUnipotent
+    {x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀}
+    {c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]}
+    {b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]}
+    (h : D.adelicLevi x = D.adelicUnipotent hj c b) : x = 1 := by
+  -- In each component, the Levi element equals a unipotent element, so its parameters are trivial.
+  have h_inf : (x.1.1, adelicUnitaryGroup.infinitePart E s₀ x.2) = 1 := by
+    have h₁ := congrArg (fun g : adelicUnitaryGroup E s ↦
+      (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1) h
+    simp only [adelicLevi_fst, adelicUnipotent_fst] at h₁
+    exact D.infiniteSplitting.eq_one_of_levi_eq_unipotent
+      (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (Subtype.ext h₁)
+  have h_fin : (x.1.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+      (adelicUnitaryGroup.finitePart E s₀ x.2)) = 1 := by
+    have h₂ := congrArg (fun g : adelicUnitaryGroup E s ↦
+      (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2) h
+    simp only [adelicLevi_snd, adelicUnipotent_snd] at h₂
+    exact D.finiteSplitting.eq_one_of_levi_eq_unipotent
+      (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (Subtype.ext h₂)
+  rw [Prod.mk_eq_one] at h_inf h_fin
+  rw [MulEquivClass.map_eq_one_iff] at h_fin
+  refine Prod.ext (Prod.ext h_inf.1 h_fin.1) (Subtype.ext (Prod.ext ?_ ?_))
+  · simpa using congrArg Subtype.val h_inf.2
+  · simpa using congrArg Subtype.val h_fin.2
+
 open scoped commutatorElement in
 /-- **The commutator of a scalar Levi element with a unipotent element**: for `r ∈ E^×`, the
 commutator of the adelic Levi element `m(r, 1)` with `n(c, b)` is `n(r* c, r r* b) n(-c, -b)`. -/
@@ -570,6 +604,12 @@ theorem adelicCenter_mem_frameStabilizer (e : 𝔸[E])
 @[simp]
 theorem adelicCenter_zero : D.adelicCenter 0 = 1 := by
   refine Subtype.ext (Prod.ext ?_ ?_) <;> simp
+
+/-- `z_D(M) = 1` for hermitian `M`: in each component `z_D(M)` is the shear by `M - M* = 0`. -/
+theorem adelicCenter_eq_one_of_isHermitian
+    {M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]} (h₁ : M.1.IsHermitian)
+    (h₂ : M.2.IsHermitian) : D.adelicCenter M = 1 := by
+  refine Subtype.ext (Prod.ext ?_ ?_) <;> simp [h₁.eq, h₂.eq]
 
 /-- `z_D` is additive: `z_D(M + N) = z_D(M) z_D(N)`, componentwise the group law of the
 shears. -/

@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf
+public import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Infinitesimal
 
 /-!
 # Abel–Jacobi classes over split thickenings
@@ -14,6 +15,9 @@ For a split reduction `i ≫ p = 𝟙`, subtracting the Abel–Jacobi class of t
 lift of the reduced point gives a class in the kernel of reduction. The class is independent
 of the chosen base section and maps to the difference of the corresponding classes in the
 degree-zero Picard fppf sheaf.
+Over a dual-number thickening, its additive first cohomology component is the
+difference of the infinitesimal frame classes of the graph ideal sheaves
+(constant minus deformed).
 -/
 
 public section
@@ -98,6 +102,43 @@ theorem relativePicardDegreeZeroToFppfSheaf_app_abelJacobiClassOfSplitReduction 
   exact congrArg₂ (· - ·)
     (relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapToPicZero f hx₀ x)
     (relativePicardDegreeZeroToFppfSheafAddHom_abelJacobiMapToPicZero f hx₀ (p ≫ i ≫ x))
+
+end
+
+noncomputable section
+
+open CategoryTheory.Sheaf DualNumber NonabelianH1
+
+variable {R : Type u} [CommRing R] {S C X : Scheme.{u}} (f : C ⟶ S) [IsProper f]
+  [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
+  {x₀ : S ⟶ C} (hx₀ : x₀ ≫ f = 𝟙 S) {T U : Over S}
+  [Subsingleton (LineBundleClass T.left)] [X.Over (Spec (.of R))]
+  [(pullback T.hom f).Over (Spec (.of R[ε]))]
+  {g : pullback T.hom f ⟶ X}
+  (H : IsPullback g (pullback T.hom f ↘ Spec (.of R[ε])) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (algebraMap R R[ε]))))
+
+/-- The additive cohomology component of the split-reduction Abel class is the
+difference of the infinitesimal frame classes of the graph ideal sheaves
+(constant minus deformed). -/
+theorem infinitesimalH1_abelJacobiClassOfSplitReduction
+    (i : U ⟶ T) (p : T ⟶ U) (hi : i ≫ p = 𝟙 U) (x : T ⟶ Over.mk f) :
+    (LineBundleClass.infinitesimalH1 H
+      (relativePicardPresheafObjMulEquiv f (op T)
+        ((relativePicardDegreeZeroFunctorι f).app (op T)
+          (abelJacobiClassOfSplitReduction f hx₀ i p hi x).val))).toAdd =
+      equivSheafH X.additiveStructureSheaf
+        (NonabelianH1.mk (infinitesimalFrameTorsor H
+          (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+            (graphSection_fst (p ≫ i ≫ x))).isEffectiveCartier.toInvertibleSheaf)) -
+      equivSheafH X.additiveStructureSheaf
+        (NonabelianH1.mk (infinitesimalFrameTorsor H
+          (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+            (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)) := by
+  rw [relativePicardPresheafObjMulEquiv_abelJacobiClassOfSplitReduction_val,
+    map_div, graphDivisorIdealClass_def, graphDivisorIdealClass_def,
+    LineBundleClass.infinitesimalH1_mk, LineBundleClass.infinitesimalH1_mk]
+  rw [toAdd_div, toAdd_ofAdd, toAdd_ofAdd]
 
 end
 

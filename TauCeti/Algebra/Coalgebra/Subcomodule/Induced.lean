@@ -141,6 +141,12 @@ theorem subtype_injective : Function.Injective (Subcomodule.subtype N) := by
   rw [subtype_apply, subtype_apply] at h
   exact Subtype.ext h
 
+/-- The range of the subcomodule inclusion is the subcomodule. -/
+@[simp]
+theorem range_subtype : Set.range (Subcomodule.subtype N) = (N : Set M) := by
+  ext x
+  exact ⟨fun ⟨n, hn⟩ ↦ hn ▸ n.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+
 /-- The range of the subcomodule inclusion is its underlying submodule. -/
 theorem range_subtype_toLinearMap : LinearMap.range N.subtype.toLinearMap = N.toSubmodule := by
   rw [subtype_toLinearMap]
