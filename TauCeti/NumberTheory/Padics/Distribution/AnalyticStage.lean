@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.Order.DirectedInverseSystem
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import Mathlib.Topology.MetricSpace.Ultra.ContinuousMaps
 public import TauCeti.Algebra.Polynomial.Binomial
@@ -915,10 +913,9 @@ theorem transition_transition (c : AnalyticStage p h E) :
 /-- Analytic-stage transitions form a directed system of coefficient vectors. -/
 instance instDirectedSystemTransitionLE :
     DirectedSystem (fun h ↦ AnalyticStage p h E)
-      (fun {_ _} hhk ↦ transitionLE (p := p) (E := E) S hhk) where
-  map_self := fun {_} c ↦ by simp
-  map_map := fun {_ _ _} hhk hkl c ↦
-    transitionLE_transitionLE S hhk hkl c
+      (fun {_ _} hhk ↦ transitionLE (p := p) (E := E) S hhk) :=
+  ContinuousLinearMap.natLERec.directedSystem (F := fun n ↦ AnalyticStage p n E)
+    (fun n ↦ transition (h := n) S)
 
 /-- Re-expansion between any two analytic levels does not increase the Gauss norm. -/
 theorem norm_transitionLE_le (hhk : h ≤ k) (c : AnalyticStage p h E) :

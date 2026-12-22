@@ -205,9 +205,9 @@ theorem transition_transition (c : MvAnalyticStage p ι h E) :
 /-- The analytic stages of `ℤ_pᶥ` form a directed system under re-expansion. -/
 instance instDirectedSystemTransitionLE :
     DirectedSystem (fun h ↦ MvAnalyticStage p ι h E)
-      (fun {_ _} hhk ↦ transitionLE (p := p) (ι := ι) (E := E) S hhk) where
-  map_self := fun {_} c ↦ by simp
-  map_map := fun {_ _ _} hhk hkl c ↦ transitionLE_transitionLE S hhk hkl c
+      (fun {_ _} hhk ↦ transitionLE (p := p) (ι := ι) (E := E) S hhk) :=
+  ContinuousLinearMap.natLERec.directedSystem (F := fun n ↦ MvAnalyticStage p ι n E)
+    (fun n ↦ transition (h := n) S)
 
 /-- Re-expansion between any two levels does not increase the Gauss norm. -/
 theorem norm_transitionLE_le (hhk : h ≤ k) (c : MvAnalyticStage p ι h E) :

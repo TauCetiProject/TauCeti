@@ -151,11 +151,7 @@ theorem norm_reexpand_le [IsUltrametricDist E] (s t : ι → ℤ_[p]) {c : (ι �
   · rw [reexpandScalar_eq_zero_of_not_le s t hjn, zero_smul, norm_zero]
     positivity
 
-end Seminormed
-
-variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
-  [IsUltrametricDist E] [CompleteSpace E]
-
+variable [IsUltrametricDist E] [CompleteSpace E] in
 /-- **Summing a re-expansion.** For coefficients tending to zero, summing the re-expanded series
 `∑ⱼ wʲ • reexpand s t c j` at `w` gives the original series `∑ₙ (s + t w)ⁿ • cₙ`. -/
 theorem hasSum_prod_pow_smul_reexpand (s t : ι → ℤ_[p]) {c : (ι → ℕ) → E}
@@ -180,10 +176,13 @@ theorem hasSum_prod_pow_smul_reexpand (s t : ι → ℤ_[p]) {c : (ι → ℕ) �
       ⟨fun i _ ↦ hle i, rfl⟩
   have hFs := (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero hF).hasSum
   -- Summing first over `n` gives the re-expanded series, first over `j` the original one.
-  convert hFs.prod_fiberwise fun j ↦ by
-    simpa only [F, mul_smul] using (hasSum_reexpand s t hc j).const_smul (∏ i, w i ^ j i)
-  exact (((Equiv.prodComm _ _).hasSum_iff.mpr hFs).prod_fiberwise fun n ↦
-    (hasSum_prod_pow_mul_reexpandScalar s t w n).smul_const (c n)).tsum_eq
+  have hsum := ((Equiv.prodComm _ _).hasSum_iff.mpr hFs).prod_fiberwise fun n ↦
+    (hasSum_prod_pow_mul_reexpandScalar s t w n).smul_const (c n)
+  refine Filter.Tendsto.mono_right (hFs.prod_fiberwise fun j ↦ ?_)
+    (tendsto_nhds_unique_inseparable hsum hsum.summable.hasSum).specializes
+  simpa only [F, mul_smul] using (hasSum_reexpand s t hc j).const_smul (∏ i, w i ^ j i)
+
+end Seminormed
 
 end Reexpansion
 
@@ -201,16 +200,6 @@ variable {T T' ι E : Type*} [TopologicalSpace T] [DiscreteTopology T]
   [CompleteSpace E]
   (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
   (σ : T' → T) (s t : T' → ι → ℤ_[p])
-
-omit [TopologicalSpace T] [DiscreteTopology T] [TopologicalSpace T'] [DiscreteTopology T']
-  [Finite T'] in
-/-- The entries of the matrix of the pullback have norm at most `1`. -/
-private theorem norm_polydiscReexpand_entry_le [DecidableEq T] (x : T' × (ι → ℕ))
-    (y : T × (ι → ℕ)) :
-    ‖if σ x.1 = y.1 then reexpandScalar (s x.1) (t x.1) y.2 x.2 else 0‖ ≤ 1 := by
-  split_ifs
-  · exact PadicInt.norm_le_one _
-  · simp
 
 omit [TopologicalSpace T] [DiscreteTopology T] [TopologicalSpace T'] [DiscreteTopology T'] in
 /-- The columns of the matrix of the pullback are finitely supported: the coefficient of degree
@@ -240,7 +229,7 @@ Gauss norm. -/
 noncomputable def polydiscReexpand : C₀(T × (ι → ℕ), E) →L[S] C₀(T' × (ι → ℕ), E) :=
   Matrix.toZeroAtInftySMulCLM S (R := ℤ_[p]) (fun x y ↦
       if σ x.1 = y.1 then reexpandScalar (s x.1) (t x.1) y.2 x.2 else 0)
-    (tendsto_polydiscReexpand_entry σ s t) ⟨1, norm_polydiscReexpand_entry_le σ s t⟩
+    (tendsto_polydiscReexpand_entry σ s t) ⟨1, fun _ _ ↦ PadicInt.norm_le_one _⟩
 
 open Classical in
 /-- The coefficients of the pullback on the chart `b` re-expand those of `c` on the chart `σ b`
@@ -262,7 +251,7 @@ open Classical in
 theorem norm_polydiscReexpand_le (c : C₀(T × (ι → ℕ), E)) :
     ‖polydiscReexpand S σ s t c‖ ≤ ‖c‖ :=
   (Matrix.norm_toZeroAtInftySMulCLM_apply_le S _ _ _ zero_le_one
-    (norm_polydiscReexpand_entry_le σ s t) c).trans_eq (one_mul _)
+    (fun _ _ ↦ PadicInt.norm_le_one _) c).trans_eq (one_mul _)
 
 /-- **Realization of the pullback.** The pullback realizes, on the chart `b` at `w`, to the
 realization of `c` on the chart `σ b` at the affine image `s b + t b w`. -/
