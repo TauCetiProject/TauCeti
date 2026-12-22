@@ -31,8 +31,9 @@ preserves the augmentation, which is `1` on `f_k`.
 
 ## References
 
-For the partial trace over the rational function field see J. Chen, *The Temperley–Lieb
-categories and skein modules*, arXiv:1502.06845, p. 16, before Proposition 2.3.6.
+* J. Chen, *The Temperley–Lieb categories and skein modules*, arXiv:1502.06845, over the rational
+  function field `ℂ(q)`: Remark 2.3.3, p. 15, for absorption, and p. 16, before Proposition 2.3.6,
+  for the partial trace.
 -/
 
 public section
@@ -85,6 +86,7 @@ private theorem aug_presentedTLEquiv_symm_inclMid_jonesWenzl (a k b : ℕ) :
 
 /-- **Absorption** on the right: `f_(a + k + b) (𝟙_a ⊗ f_k ⊗ 𝟙_b) = f_(a + k + b)` in the diagram
 algebra, when `[1], …, [a + k + b]` are units. -/
+@[simp]
 theorem toTLAlg_jonesWenzl_mul_inclMid_toTLAlg_jonesWenzl {a k b : ℕ}
     (h : ∀ i ∈ Finset.Icc 1 (a + k + b), IsUnit (qInt R δ i)) :
     toTLAlg R δ (a + k + b) (jonesWenzl δ (a + k + b)) *
@@ -94,6 +96,7 @@ theorem toTLAlg_jonesWenzl_mul_inclMid_toTLAlg_jonesWenzl {a k b : ℕ}
 
 /-- **Absorption** on the left: `(𝟙_a ⊗ f_k ⊗ 𝟙_b) f_(a + k + b) = f_(a + k + b)` in the diagram
 algebra, when `[1], …, [a + k + b]` are units. -/
+@[simp]
 theorem inclMid_toTLAlg_jonesWenzl_mul_toTLAlg_jonesWenzl {a k b : ℕ}
     (h : ∀ i ∈ Finset.Icc 1 (a + k + b), IsUnit (qInt R δ i)) :
     TLAlg.inclMid R δ a k b (toTLAlg R δ k (jonesWenzl δ k)) *

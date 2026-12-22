@@ -131,7 +131,8 @@ theorem diagram_e_tensor_id (n : ℕ) (i : Fin (n - 1)) :
   congr! 4 <;> omega
 
 /-- Adding `a` straight strands on the left and `b` on the right of a generator gives the generator
-whose index is shifted by `a`. -/
+whose index is shifted by `a`. This is not a `simp` lemma, because `whisker_assoc` rewrites its
+left-hand side. -/
 theorem whiskerLeft_e_whiskerRight (a k b : ℕ) (i : Fin (k - 1)) :
     (of a ◁ e k i) ▷ of b = e (a + k + b) ⟨a + i, by omega⟩ := by
   obtain ⟨i, hi⟩ := i
