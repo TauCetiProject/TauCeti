@@ -25,7 +25,7 @@ algebras: on `Mₙ(A)` it is `n` times the signature of `T_A`. The form of `K` i
 `1`, and for the quaternion symbol algebra `(a, b)` the form is `⟨2, 2a, 2b, -2ab⟩`, of signature
 `1 + sign a + sign b - sign (a b)`. Together these determine the signature of `T_A` over a real
 closed field: it is `deg A` when `A` is split and `-deg A` otherwise
-(`BrauerGroup.signature_reducedTraceForm_of_mk_ne_one`, in
+(`TauCeti.BrauerGroup.signature_reducedTraceForm_of_mk_ne_one`, in
 `TauCeti/Algebra/BrauerGroup/Ordering.lean`). That is how the reduced trace form detects whether a
 Brauer class vanishes at an ordering.
 
@@ -43,6 +43,8 @@ Brauer class vanishes at an ordering.
   field `L` is `T_{L ⊗ A}`.
 * `TauCeti.Algebra.signature_reducedTraceForm_self`: the form of `K` has signature `1` at every
   ordering.
+* `TauCeti.Algebra.signature_reducedTraceForm_baseChange`: the signature of the form of `L ⊗[K] A`
+  at an ordering of `L` is that of the form of `A` at its restriction to `K`.
 * `TauCeti.Algebra.signature_reducedTraceForm_matrix`: the signature of the form of `Mₙ(A)` is `n`
   times that of `A`.
 * `TauCeti.Algebra.equivalent_reducedTraceForm_quaternionAlgebra` and
@@ -130,6 +132,17 @@ theorem signature_reducedTraceForm_self :
 variable (A : Type*) [Ring A] [Algebra F A] [Algebra.IsCentral F A] [IsSimpleRing A]
   [FiniteDimensional F A]
 
+/-- **The signature of the reduced trace form under field extension.** For a field extension
+`L / F`, algebraic or not, the reduced trace form of `L ⊗[F] A` has, at an ordering `Q` of `L`, the
+signature of the reduced trace form of `A` at the restriction of `Q` to `F`. -/
+theorem signature_reducedTraceForm_baseChange {L : Type*} [Field L] [Algebra F L]
+    (Q : OrderingSpace L) :
+    Q.signature (reducedTraceForm L (L ⊗[F] A)).toQuadraticMap =
+      (comap (algebraMap F L) Q).signature (reducedTraceForm F A).toQuadraticMap := by
+  have : IsSemireal F := nonempty_iff_isSemireal.mp ⟨comap (algebraMap F L) Q⟩
+  let : Invertible (2 : F) := invertibleOfNonzero two_ne_zero
+  rw [← baseChange_toQuadraticMap_reducedTraceForm, signature_baseChange]
+
 /-- On upper triangular matrices over `A`, the reduced trace form of `Mₙ(A)` only sees the
 diagonal: `Trd (X²) = ∑ i, Trd (X i i ^ 2)`. -/
 private theorem reducedTrace_mul_self_of_isUpperTriangular {n : ℕ} [NeZero n]
@@ -141,13 +154,6 @@ private theorem reducedTrace_mul_self_of_isUpperTriangular {n : ℕ} [NeZero n]
   have h := congrFun (hX.diag_mul hX) i
   simp only [Matrix.diag_apply, Pi.mul_apply] at h
   rw [h]
-
-/-- The reduced trace of `d • E_{i j} * Y` in `Mₙ(A)` is the reduced trace of `d * Y j i`. -/
-private theorem reducedTrace_single_mul {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
-    (i j : n) (d : A) (Y : Matrix n n A) :
-    reducedTrace F (Matrix n n A) (Matrix.single i j d * Y) = reducedTrace F A (d * Y j i) := by
-  rw [reducedTrace_matrix_eq_sum, Fintype.sum_eq_single i fun k hk ↦ by
-    rw [Matrix.single_mul_apply_of_ne (h := hk), map_zero], Matrix.single_mul_apply_same]
 
 /-- The orthogonal of the upper triangular matrices for the reduced trace form of `Mₙ(A)` consists
 of upper triangular matrices. -/
@@ -161,10 +167,9 @@ private theorem isUpperTriangular_of_mem_orthogonal [NeZero (2 : F)] {n : ℕ} [
   refine eq_zero_of_forall_reducedTrace_mul_eq_zero (K := F) fun d ↦ ?_
   -- Pair `Y` with the matrix unit `d • E_{j i}`, which is upper triangular as `j < i`.
   have h := hY (Matrix.single j i d) (Matrix.blockTriangular_single hji.le d)
-  rw [polarBilin_apply_apply, LinearMap.BilinMap.polar_toQuadraticMap, reducedTraceForm_apply,
-    reducedTraceForm_apply, reducedTrace_mul_comm Y, ← two_mul, mul_eq_zero,
-    or_iff_right two_ne_zero, reducedTrace_single_mul] at h
-  rwa [reducedTrace_mul_comm] at h
+  simp only [polarBilin_apply_apply, LinearMap.BilinMap.polar_toQuadraticMap,
+    reducedTraceForm_apply, reducedTrace_mul_comm Y, reducedTrace_single_mul] at h
+  simpa [← two_mul, two_ne_zero, reducedTrace_mul_comm d] using h
 
 /-- **The signature of the reduced trace form of a matrix algebra.** At every ordering, the
 reduced trace form of `Mₙ(A)` has `n` times the signature of that of `A`. -/
@@ -248,7 +253,8 @@ theorem signature_reducedTraceForm_quaternionAlgebra (P : OrderingSpace F) (a b 
     fin_cases i <;> simp [two]
   rw [P.signature_congr (equivalent_reducedTraceForm_quaternionAlgebra a b), hw,
     signature_weightedSumSquares_units, Fin.sum_univ_four]
-  simp [htwo]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, htwo, map_mul, one_mul,
+    OrderingSpace.sign_neg, Units.val_one, Units.val_neg, Units.val_mul]
   ring
 
 end Quaternion

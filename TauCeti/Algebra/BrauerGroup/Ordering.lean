@@ -46,21 +46,21 @@ vanish is its nonvanishing locus `BrauerGroup.nonvanishingLocus β`.
   every ordering, as there are none.
 * `BrauerGroup.not_vanishesAt_quaternion`: the class of Hamilton's quaternions does not vanish at
   the ordering of `ℝ`.
-* `BrauerGroup.signature_reducedTraceForm_mul_deg_eq_of_mk_eq`: the signature of the reduced trace
-  form divided by the degree only depends on the Brauer class.
-* `BrauerGroup.signature_reducedTraceForm_of_mk_eq_one`,
-  `BrauerGroup.signature_reducedTraceForm_of_mk_ne_one`: over a real closed field the reduced trace
-  form of `A` has signature `deg A` or `-deg A` according to whether `A` is split.
-* `BrauerGroup.baseChange_mk_eq_one_iff_signature_reducedTraceForm`: the class of `A` dies in a
-  real closed field `S` over `K` exactly when the reduced trace form of `A` has signature `deg A`
-  at the ordering of `K` induced by `S`.
-* `BrauerGroup.vanishesAt_mk_iff_signature_reducedTraceForm`,
-  `BrauerGroup.not_vanishesAt_mk_iff_signature_reducedTraceForm`: the class of `A` vanishes
-  at `P` exactly when the signature of its reduced trace form at `P` is `deg A`, and does not
-  vanish exactly when it is `-deg A`.
+* `TauCeti.BrauerGroup.signature_reducedTraceForm_mul_deg_eq_of_mk_eq`: the signature of the
+  reduced trace form divided by the degree only depends on the Brauer class.
+* `TauCeti.BrauerGroup.signature_reducedTraceForm_of_mk_eq_one`,
+  `TauCeti.BrauerGroup.signature_reducedTraceForm_of_mk_ne_one`: over a real closed field the
+  reduced trace form of `A` has signature `deg A` or `-deg A` according to whether `A` is split.
+* `TauCeti.BrauerGroup.baseChange_mk_eq_one_iff_signature_reducedTraceForm_eq_deg`: the class of
+  `A` dies in a real closed field `S` over `K` exactly when the reduced trace form of `A` has
+  signature `deg A` at the ordering of `K` induced by `S`.
+* `BrauerGroup.vanishesAt_mk_iff_signature_reducedTraceForm_eq_deg`,
+  `BrauerGroup.not_vanishesAt_mk_iff_signature_reducedTraceForm_eq_neg_deg`: the class of `A`
+  vanishes at `P` exactly when the signature of its reduced trace form at `P` is `deg A`, and does
+  not vanish exactly when it is `-deg A`.
 * `BrauerGroup.vanishesAt_iff_baseChange_eq_one`: vanishing can be tested over any one real
   closure.
-* `BrauerGroup.vanishesAt_baseChange_iff`, `BrauerGroup.preimage_comap_nonvanishingLocus`:
+* `BrauerGroup.vanishesAt_baseChange_iff`, `BrauerGroup.nonvanishingLocus_baseChange`:
   compatibility with restriction of orderings along any field extension.
 * `BrauerGroup.isClopen_setOf_vanishesAt`, `BrauerGroup.isClopen_nonvanishingLocus`: the vanishing
   and nonvanishing loci are clopen.
@@ -148,20 +148,24 @@ theorem not_vanishesAt_quaternion (P : OrderingSpace ℝ) :
     simpa only [baseChange_self, MonoidHom.id_apply] using
       h.baseChange_eq_one (OrderingSpace.isRealClosure_self P)
 
+end BrauerGroup
+
 /-! ### The signature criterion -/
 
-section Signature
+namespace TauCeti.BrauerGroup
 
 open TauCeti.Algebra TauCeti.OrderingSpace
+
+variable {K : Type u} [Field K]
 
 /-- **The reduced trace form detects the Brauer class at an ordering**: if `A` and `B` are
 Brauer equivalent, the signatures `s_A`, `s_B` of their reduced trace forms at any ordering satisfy
 `s_A · deg B = s_B · deg A`. So `s_A / deg A` only depends on the class of `A`. -/
 theorem signature_reducedTraceForm_mul_deg_eq_of_mk_eq {A B : CSA.{u, v} K}
-    (h : TauCeti.BrauerGroup.mk A = TauCeti.BrauerGroup.mk B) (P : OrderingSpace K) :
+    (h : mk A = mk B) (P : OrderingSpace K) :
     P.signature (reducedTraceForm K A).toQuadraticMap * deg K B =
       P.signature (reducedTraceForm K B).toQuadraticMap * deg K A := by
-  obtain ⟨n, m, hn, hm, ⟨e⟩⟩ := TauCeti.BrauerGroup.mk_eq_mk_iff.mp h
+  obtain ⟨n, m, hn, hm, ⟨e⟩⟩ := mk_eq_mk_iff.mp h
   have : NeZero n := ⟨hn⟩
   have : NeZero m := ⟨hm⟩
   have hsig := P.signature_congr (equivalent_reducedTraceForm_of_algEquiv e)
@@ -175,21 +179,18 @@ theorem signature_reducedTraceForm_mul_deg_eq_of_mk_eq {A B : CSA.{u, v} K}
 /-- The reduced trace form of a split central simple algebra has signature its degree at every
 ordering. -/
 theorem signature_reducedTraceForm_of_mk_eq_one (P : OrderingSpace K) {A : CSA.{u, u} K}
-    (h : TauCeti.BrauerGroup.mk A = 1) :
+    (h : mk A = 1) :
     P.signature (reducedTraceForm K A).toQuadraticMap = deg K A := by
-  simpa using signature_reducedTraceForm_mul_deg_eq_of_mk_eq
-    (h.trans (TauCeti.BrauerGroup.mk_base (K := K)).symm) P
+  simpa using signature_reducedTraceForm_mul_deg_eq_of_mk_eq (h.trans (mk_base (K := K)).symm) P
 
 /-- **The signature of the reduced trace form over a real closed field.** Over a real closed field
 `R`, the reduced trace form of a nonsplit central simple algebra `A` has signature `-deg A`: the
 class of `A` is that of the quaternions `ℍ[R]`, whose form `⟨2, -2, -2, -2⟩` has signature `-2`. -/
 theorem signature_reducedTraceForm_of_mk_ne_one {R : Type u} [Field R] [IsRealClosed R]
-    (P : OrderingSpace R) {A : CSA.{u, u} R} (h : TauCeti.BrauerGroup.mk A ≠ 1) :
+    (P : OrderingSpace R) {A : CSA.{u, u} R} (h : mk A ≠ 1) :
     P.signature (reducedTraceForm R A).toQuadraticMap = -deg R A := by
-  have hA :=
-    (eq_one_or_eq_quaternionClass_neg_one_neg_one (TauCeti.BrauerGroup.mk A)).resolve_left h
-  have hH := signature_reducedTraceForm_mul_deg_eq_of_mk_eq
-    (hA.trans (TauCeti.BrauerGroup.quaternionClass_def _ _)) P
+  have hA := (_root_.BrauerGroup.eq_one_or_eq_quaternionClass_neg_one_neg_one (mk A)).resolve_left h
+  have hH := signature_reducedTraceForm_mul_deg_eq_of_mk_eq (hA.trans (quaternionClass_def _ _)) P
   rw [signature_reducedTraceForm_quaternionAlgebra] at hH
   simp only [neg_one_mul, neg_neg, OrderingSpace.sign_neg, map_one, deg_quaternionAlgebra] at hH
   push_cast at hH
@@ -199,7 +200,7 @@ theorem signature_reducedTraceForm_of_mk_ne_one {R : Type u} [Field R] [IsRealCl
 form has signature equal to its degree. -/
 theorem mk_eq_one_iff_signature_reducedTraceForm_eq_deg {R : Type u} [Field R] [IsRealClosed R]
     (P : OrderingSpace R) (A : CSA.{u, u} R) :
-    TauCeti.BrauerGroup.mk A = 1 ↔ P.signature (reducedTraceForm R A).toQuadraticMap = deg R A := by
+    mk A = 1 ↔ P.signature (reducedTraceForm R A).toQuadraticMap = deg R A := by
   refine ⟨signature_reducedTraceForm_of_mk_eq_one P, fun hsig ↦ by_contra fun h ↦ ?_⟩
   have := deg_pos R A
   rw [signature_reducedTraceForm_of_mk_ne_one P h] at hsig
@@ -209,27 +210,39 @@ theorem mk_eq_one_iff_signature_reducedTraceForm_eq_deg {R : Type u} [Field R] [
 `K`-algebra structure, algebraic over `K` or not. The class of `A` becomes trivial over `S` exactly
 when the reduced trace form of `A` has signature `deg A` at the restriction to `K` of the ordering
 of `S`. -/
-theorem baseChange_mk_eq_one_iff_signature_reducedTraceForm {S : Type u} [Field S] [IsRealClosed S]
-    [Algebra K S] (Q : OrderingSpace S) (A : CSA.{u, u} K) :
-    baseChange K S (TauCeti.BrauerGroup.mk A) = 1 ↔
+theorem baseChange_mk_eq_one_iff_signature_reducedTraceForm_eq_deg {S : Type u} [Field S]
+    [IsRealClosed S] [Algebra K S] (Q : OrderingSpace S) (A : CSA.{u, u} K) :
+    baseChange K S (mk A) = 1 ↔
       (comap (algebraMap K S) Q).signature (reducedTraceForm K A).toQuadraticMap = deg K A := by
-  have : IsSemireal K := nonempty_iff_isSemireal.mp ⟨comap (algebraMap K S) Q⟩
-  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  rw [TauCeti.BrauerGroup.baseChange_mk, mk_eq_one_iff_signature_reducedTraceForm_eq_deg Q,
-    ← signature_baseChange, baseChange_toQuadraticMap_reducedTraceForm, deg_baseChange]
+  rw [baseChange_mk, mk_eq_one_iff_signature_reducedTraceForm_eq_deg Q,
+    signature_reducedTraceForm_baseChange, deg_baseChange]
+
+end TauCeti.BrauerGroup
+
+namespace BrauerGroup
+
+open TauCeti
+open TauCeti.BrauerGroup (baseChange baseChange_mk_eq_one_iff_signature_reducedTraceForm_eq_deg
+  signature_reducedTraceForm_of_mk_ne_one)
+
+variable {K : Type u} [Field K] {β γ : BrauerGroup.{u, u} K} {P : OrderingSpace K}
+
+section Signature
+
+open TauCeti.Algebra TauCeti.OrderingSpace
 
 /-- **The signature criterion for vanishing.** The class of `A` vanishes at an ordering `P`
 exactly when the reduced trace form of `A` has signature `deg A` at `P`. -/
-theorem vanishesAt_mk_iff_signature_reducedTraceForm (A : CSA.{u, u} K) :
+theorem vanishesAt_mk_iff_signature_reducedTraceForm_eq_deg (A : CSA.{u, u} K) :
     (TauCeti.BrauerGroup.mk A).VanishesAt P ↔
       P.signature (reducedTraceForm K A).toQuadraticMap = deg K A := by
   obtain ⟨R, _, _, hR⟩ := P.exists_isRealClosure
   have := hR.isRealClosed
   refine ⟨fun h ↦ ?_, fun h R' _ _ hR' ↦ ?_⟩
   · rw [← hR.comap_eq default]
-    exact (baseChange_mk_eq_one_iff_signature_reducedTraceForm default A).mp (h R hR)
+    exact (baseChange_mk_eq_one_iff_signature_reducedTraceForm_eq_deg default A).mp (h R hR)
   · have := hR'.isRealClosed
-    rw [baseChange_mk_eq_one_iff_signature_reducedTraceForm default A, hR'.comap_eq]
+    rw [baseChange_mk_eq_one_iff_signature_reducedTraceForm_eq_deg default A, hR'.comap_eq]
     exact h
 
 /-- **Vanishing does not depend on the real closure.** A class vanishes at `P` as soon as it
@@ -239,44 +252,40 @@ theorem vanishesAt_iff_baseChange_eq_one {R : Type u} [Field R] [Algebra K R]
   induction β using TauCeti.BrauerGroup.inductionOn with
   | _ A =>
     have := h.isRealClosed
-    rw [vanishesAt_mk_iff_signature_reducedTraceForm,
-      baseChange_mk_eq_one_iff_signature_reducedTraceForm default A, h.comap_eq]
+    rw [vanishesAt_mk_iff_signature_reducedTraceForm_eq_deg,
+      baseChange_mk_eq_one_iff_signature_reducedTraceForm_eq_deg default A, h.comap_eq]
 
 /-- The class of `A` does not vanish at an ordering `P` exactly when the reduced trace form of `A`
 has signature `-deg A` at `P`. -/
-theorem not_vanishesAt_mk_iff_signature_reducedTraceForm (A : CSA.{u, u} K) :
+theorem not_vanishesAt_mk_iff_signature_reducedTraceForm_eq_neg_deg (A : CSA.{u, u} K) :
     ¬ (TauCeti.BrauerGroup.mk A).VanishesAt P ↔
       P.signature (reducedTraceForm K A).toQuadraticMap = -deg K A := by
   obtain ⟨R, _, _, hR⟩ := P.exists_isRealClosure
   have := hR.isRealClosed
-  have : IsSemireal K := nonempty_iff_isSemireal.mp ⟨P⟩
-  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have hpos := deg_pos K A
   -- Over the real closure `R`, the signature is `± deg A` according to whether `A` splits.
   have hsig (h : baseChange K R (TauCeti.BrauerGroup.mk A) ≠ 1) :
       P.signature (reducedTraceForm K A).toQuadraticMap = -deg K A := by
     rw [TauCeti.BrauerGroup.baseChange_mk] at h
     have := signature_reducedTraceForm_of_mk_ne_one (default : OrderingSpace R) h
-    rwa [← baseChange_toQuadraticMap_reducedTraceForm, hR.signature_baseChange,
-      deg_baseChange] at this
+    rwa [signature_reducedTraceForm_baseChange, hR.comap_eq, deg_baseChange] at this
   rw [vanishesAt_iff_baseChange_eq_one hR]
   refine ⟨hsig, fun h hv ↦ ?_⟩
-  rw [(vanishesAt_mk_iff_signature_reducedTraceForm A).mp
+  rw [(vanishesAt_mk_iff_signature_reducedTraceForm_eq_deg A).mp
     ((vanishesAt_iff_baseChange_eq_one hR).mpr hv)] at h
   omega
 
 /-- **Vanishing under field extension.** For a field extension `L / K`, algebraic or not, the
 restriction of `β` to `L` vanishes at an ordering `Q` of `L` exactly when `β` vanishes at the
 restriction of `Q` to `K`. -/
+@[simp]
 theorem vanishesAt_baseChange_iff {L : Type u} [Field L] [Algebra K L] (Q : OrderingSpace L) :
     (baseChange K L β).VanishesAt Q ↔ β.VanishesAt (comap (algebraMap K L) Q) := by
   induction β using TauCeti.BrauerGroup.inductionOn with
   | _ A =>
-    have : IsSemireal K := nonempty_iff_isSemireal.mp ⟨comap (algebraMap K L) Q⟩
-    let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-    rw [TauCeti.BrauerGroup.baseChange_mk, vanishesAt_mk_iff_signature_reducedTraceForm,
-      vanishesAt_mk_iff_signature_reducedTraceForm, ← baseChange_toQuadraticMap_reducedTraceForm,
-      signature_baseChange, deg_baseChange]
+    rw [TauCeti.BrauerGroup.baseChange_mk, vanishesAt_mk_iff_signature_reducedTraceForm_eq_deg,
+      vanishesAt_mk_iff_signature_reducedTraceForm_eq_deg, signature_reducedTraceForm_baseChange,
+      deg_baseChange]
 
 /-- **The vanishing locus is clopen.** The set of orderings at which a Brauer class vanishes is
 open and closed in the space of orderings. -/
@@ -284,7 +293,7 @@ theorem isClopen_setOf_vanishesAt (β : BrauerGroup.{u, u} K) :
     IsClopen {P : OrderingSpace K | β.VanishesAt P} := by
   induction β using TauCeti.BrauerGroup.inductionOn with
   | _ A =>
-    simp_rw [vanishesAt_mk_iff_signature_reducedTraceForm]
+    simp_rw [vanishesAt_mk_iff_signature_reducedTraceForm_eq_deg]
     exact (isLocallyConstant_signature _).isClopen_fiber _
 
 /-- A product of two classes vanishes at `P` exactly when both or neither of them vanish at `P`:
@@ -306,7 +315,7 @@ open TauCeti.BrauerGroup in
 vanishes at an ordering `P` exactly when `a` or `b` is positive at `P`. -/
 theorem vanishesAt_quaternionClass_iff [Invertible (2 : K)] (a b : Kˣ) :
     (quaternionClass a b).VanishesAt P ↔ (a : K) ∈ P.cone ∨ (b : K) ∈ P.cone := by
-  rw [quaternionClass_def, vanishesAt_mk_iff_signature_reducedTraceForm,
+  rw [quaternionClass_def, vanishesAt_mk_iff_signature_reducedTraceForm_eq_deg,
     signature_reducedTraceForm_quaternionAlgebra, deg_quaternionAlgebra, map_mul,
     ← P.sign_eq_one_iff, ← P.sign_eq_one_iff]
   rcases Int.units_eq_one_or (P.sign a) with ha | ha <;>
@@ -332,12 +341,13 @@ theorem isClopen_nonvanishingLocus (β : BrauerGroup.{u, u} K) : IsClopen β.non
 /-- **The nonvanishing locus under field extension.** For a field extension `L / K`, algebraic or
 not, the nonvanishing locus of the restriction of `β` to `L` is the preimage of that of `β` under
 restriction of orderings. -/
-theorem preimage_comap_nonvanishingLocus {L : Type u} [Field L] [Algebra K L]
+@[simp]
+theorem nonvanishingLocus_baseChange {L : Type u} [Field L] [Algebra K L]
     (β : BrauerGroup.{u, u} K) :
-    OrderingSpace.comap (algebraMap K L) ⁻¹' β.nonvanishingLocus =
-      (baseChange K L β).nonvanishingLocus := by
+    (baseChange K L β).nonvanishingLocus =
+      OrderingSpace.comap (algebraMap K L) ⁻¹' β.nonvanishingLocus := by
   ext Q
-  simp [vanishesAt_baseChange_iff]
+  simp
 
 /-- The nonvanishing locus of a product is the symmetric difference of the nonvanishing loci. -/
 theorem nonvanishingLocus_mul (β γ : BrauerGroup.{u, u} K) :

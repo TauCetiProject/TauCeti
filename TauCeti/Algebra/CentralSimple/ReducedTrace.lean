@@ -75,6 +75,8 @@ derived without unfolding the definition.
   algebra over `K` the reduced trace is the matrix trace.
 * `TauCeti.Algebra.reducedTrace_matrix_eq_sum`: on a matrix algebra `Mₙ(A)` over a central simple
   algebra, the reduced trace is the sum of the reduced traces of the diagonal entries.
+* `TauCeti.Algebra.reducedTrace_single_mul`: the reduced trace of `d • E_{i j} * Y` on `Mₙ(A)` is
+  the reduced trace of `d * Y j i`.
 * `TauCeti.Algebra.reducedTrace_one`, `TauCeti.Algebra.reducedTrace_algebraMap`: the reduced
   trace of a scalar `c` is `deg K A * c`.
 * `TauCeti.Algebra.reducedTrace_mul_comm`: `Trd (a * b) = Trd (b * a)`.
@@ -390,6 +392,12 @@ theorem reducedTrace_matrix_eq_sum [Nonempty n] (M : Matrix n n A) :
   simp only [f, Matrix.trace, Fintype.sum_prod_type, AlgEquiv.trans_apply, Matrix.diag_apply,
     Matrix.compAlgEquiv_apply, Matrix.comp_apply, AlgEquiv.mapMatrix_apply, Matrix.map_apply,
     matrixCoeffBaseChangeAlgEquiv_tmul_apply, algebraMap_reducedTrace e]
+
+/-- The reduced trace of `d • E_{i j} * Y` in `Mₙ(A)` is the reduced trace of `d * Y j i`. -/
+theorem reducedTrace_single_mul [Nonempty n] (i j : n) (d : A) (Y : Matrix n n A) :
+    reducedTrace K (Matrix n n A) (Matrix.single i j d * Y) = reducedTrace K A (d * Y j i) := by
+  rw [reducedTrace_matrix_eq_sum, Fintype.sum_eq_single i fun k hk ↦ by
+    rw [Matrix.single_mul_apply_of_ne (h := hk), map_zero], Matrix.single_mul_apply_same]
 
 end Matrix
 
