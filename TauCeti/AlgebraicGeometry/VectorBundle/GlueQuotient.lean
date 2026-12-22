@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Sections.Vanishing
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
-import TauCeti.Topology.Sheaves.Stalks.Support
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.Reduced
 
@@ -98,11 +97,8 @@ theorem exists_epi_fixedRank_of_forall_exists_open (hW : Dense (W : Set X)) {r :
   set π := M.supportedQuotientπ W.ι
   have hπ (U : X.Opens) (s : Γ(M, U)) :
       π.app U s = 0 ↔ ∀ x (hx : x ∈ U), x ∈ W → M.presheaf.germ U x hx s = 0 := by
-    rw [Scheme.Modules.supportedQuotientπ_app_eq_zero_iff,
-      Scheme.Modules.mem_range_supportedKernelι_app_iff,
-      TopCat.Presheaf.map_eq_zero_iff_forall_germ_eq_zero ⟨M.presheaf, M.isSheaf⟩,
-      Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
-    exact forall₂_congr fun x hx ↦ imp_congr_left (and_iff_left hx)
+    rw [Scheme.Modules.supportedQuotientπ_app_eq_zero_iff_forall_germ_eq_zero,
+      Scheme.Opens.opensRange_ι]
   have key (x : X) : ∃ V : X.Opens, x ∈ V ∧
       ∃ E : FixedRank V r, Nonempty (Q.restrict V.ι ≅ E.obj.obj) := by
     obtain ⟨V, hxV, E, q, _, hq⟩ := h x
