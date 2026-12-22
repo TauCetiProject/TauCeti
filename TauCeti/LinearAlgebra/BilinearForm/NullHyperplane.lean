@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
+public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
@@ -48,6 +49,12 @@ and `QuadraticForm.sigNeg_lift_radical`.
 * `LinearMap.BilinForm.restrict_ker_nondegenerate_iff` and
   `LinearMap.BilinForm.map_subtype_ker_restrict_ker_eq_span`: `b|ker ξ` is degenerate iff `ξ^♯` is
   null, and then its radical is `K ξ^♯`.
+* `LinearMap.BilinForm.not_restrict_nondegenerate_iff_orthogonal_le` and
+  `LinearMap.BilinForm.not_restrict_nondegenerate_iff_exists_orthogonal_eq_span`: for a
+  hyperplane `W`, given by its dimension, `b|W` is degenerate iff `W^⊥ ≤ W`, and iff `W^⊥` is the
+  line spanned by a null vector.
+* `LinearMap.BilinForm.sigPos_sigNeg_restrict_of_not_nondegenerate`: the indices of a degenerate
+  hyperplane are `(p − 1, q − 1)`.
 * `LinearMap.BilinForm.sigPos_sigNeg_restrict_ker_of_neg`,
   `LinearMap.BilinForm.sigPos_sigNeg_restrict_ker_of_pos` and
   `LinearMap.BilinForm.sigPos_sigNeg_restrict_ker_of_null`: the indices of `ker ξ` for a negative,
@@ -195,5 +202,70 @@ theorem sigPos_sigNeg_restrict_ker_of_null (hs : b.IsSymm) {ξ : Module.Dual K V
   omega
 
 end Covector
+
+section Hyperplane
+
+variable [FiniteDimensional K V] {W : Submodule K V}
+
+/-- The orthogonal complement of a hyperplane is a line. -/
+private theorem exists_orthogonal_eq_span (hb : b.Nondegenerate)
+    (hW : finrank K W + 1 = finrank K V) : ∃ v ≠ 0, b.orthogonal W = K ∙ v := by
+  have h1 : finrank K (b.orthogonal W) = 1 := by
+    rw [finrank_orthogonal hb]
+    omega
+  obtain ⟨v, hv, hspan⟩ := finrank_eq_one_iff'.mp h1
+  refine ⟨v, fun h ↦ hv (Subtype.ext h), le_antisymm (fun w hw ↦ ?_) ?_⟩
+  · obtain ⟨c, hc⟩ := hspan ⟨w, hw⟩
+    exact Submodule.mem_span_singleton.mpr ⟨c, congrArg Subtype.val hc⟩
+  · exact (Submodule.span_singleton_le_iff_mem _ _).mpr v.property
+
+/-- A reflexive nondegenerate form is degenerate on a hyperplane `W` exactly when the normal line
+`W^⊥` is contained in `W`. -/
+theorem not_restrict_nondegenerate_iff_orthogonal_le (hb : b.Nondegenerate) (hr : b.IsRefl)
+    (hW : finrank K W + 1 = finrank K V) :
+    ¬ (b.restrict W).Nondegenerate ↔ b.orthogonal W ≤ W := by
+  obtain ⟨v, hv, hspan⟩ := exists_orthogonal_eq_span hb hW
+  rw [restrict_nondegenerate_iff_disjoint_orthogonal hr, hspan,
+    Submodule.disjoint_span_singleton' hv, not_not, Submodule.span_singleton_le_iff_mem]
+
+/-- A reflexive nondegenerate form is degenerate on a hyperplane `W` exactly when the normal line
+`W^⊥` is spanned by a null vector. -/
+theorem not_restrict_nondegenerate_iff_exists_orthogonal_eq_span (hb : b.Nondegenerate)
+    (hr : b.IsRefl) (hW : finrank K W + 1 = finrank K V) :
+    ¬ (b.restrict W).Nondegenerate ↔ ∃ v, b.IsNull v ∧ b.orthogonal W = K ∙ v := by
+  rw [not_restrict_nondegenerate_iff_orthogonal_le hb hr hW]
+  constructor
+  · intro h
+    obtain ⟨v, hv, hspan⟩ := exists_orthogonal_eq_span hb hW
+    have hmem : v ∈ b.orthogonal W := hspan ▸ Submodule.mem_span_singleton_self v
+    exact ⟨v, isNull_iff.mpr ⟨mem_orthogonal_iff.mp hmem v (h hmem), hv⟩, hspan⟩
+  · rintro ⟨v, hv, hspan⟩
+    have hvW : v ∈ b.orthogonal (b.orthogonal W) := by
+      rw [hspan, mem_orthogonal_span_singleton_iff]
+      exact (isNull_iff.mp hv).1
+    rwa [hspan, Submodule.span_singleton_le_iff_mem, ← orthogonal_orthogonal hb hr W]
+
+variable [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- **Null hyperplanes.** A symmetric nondegenerate form of indices `(p, q)` that is degenerate on
+a hyperplane `W` has indices `(p − 1, q − 1)` on `W`. These are also the indices of the quotient of
+`W` by the radical (`QuadraticForm.sigPos_lift_radical`, `QuadraticForm.sigNeg_lift_radical`). -/
+theorem sigPos_sigNeg_restrict_of_not_nondegenerate (hb : b.Nondegenerate) (hs : b.IsSymm)
+    (hW : finrank K W + 1 = finrank K V) (hdeg : ¬ (b.restrict W).Nondegenerate) :
+    sigPos (b.restrict W).toQuadraticMap = sigPos b.toQuadraticMap - 1 ∧
+      sigNeg (b.restrict W).toQuadraticMap = sigNeg b.toQuadraticMap - 1 := by
+  obtain ⟨v, hv, hspan⟩ :=
+    (not_restrict_nondegenerate_iff_exists_orthogonal_eq_span hb hs.isRefl hW).mp hdeg
+  -- `W` is the kernel of the covector `b v`, whose sharp is `v`.
+  have hsharp : (b.toDual hb).symm (b v) = v := (b.toDual hb).symm_apply_apply v
+  have hker : W = LinearMap.ker (b v) := by
+    rw [ker_eq_orthogonal_span_toDual_symm hb, hsharp, ← hspan, orthogonal_orthogonal hb hs.isRefl]
+  rw [hker]
+  refine sigPos_sigNeg_restrict_ker_of_null hb hs (fun h0 ↦ hv.ne_zero ?_) ?_
+  · rw [← hsharp, h0, map_zero]
+  · rw [hsharp]
+    exact (isNull_iff.mp hv).1
+
+end Hyperplane
 
 end LinearMap.BilinForm
