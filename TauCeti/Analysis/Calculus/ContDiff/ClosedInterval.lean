@@ -35,6 +35,10 @@ The endpoint argument uses Mathlib's
 `iteratedDerivWithin_succ` and the native criterion for `ContDiffOn` in terms of iterated
 derivatives. No completeness assumption on the codomain is needed.
 
+On `[a, b]`, degenerate or not, the iterated derivatives within the interval of a `C^n` function are
+continuous up to order `n` (`ContDiffOn.continuousOn_iteratedDerivWithin_Icc`), hence interval
+integrable when `a ≤ b` (`ContDiffOn.intervalIntegrable_iteratedDerivWithin_Icc`).
+
 `ContDiffOn.isBounded_image_deriv` bounds the derivative of a `C¹` function on a closed interval:
 it agrees with the continuous within-interval derivative away from the two endpoints.
 `ContDiffOn.union_Icc_of_derivWithin_eq` glues `C¹` smoothness across an interior point when the
@@ -71,6 +75,24 @@ public section
 
 open Set Filter Topology
 open scoped ContDiff
+
+/-- If `f` is `C^n` on `[a, b]` and `k ≤ n`, then the `k`-th iterated derivative within `[a, b]` is
+continuous on `[a, b]`. The interval may be degenerate, unlike in Mathlib's
+`ContDiffOn.continuousOn_iteratedDerivWithin`, which needs unique derivatives. -/
+theorem ContDiffOn.continuousOn_iteratedDerivWithin_Icc {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} {k : ℕ} (hf : ContDiffOn ℝ n f (Icc a b))
+    (hk : k ≤ n) : ContinuousOn (iteratedDerivWithin k f (Icc a b)) (Icc a b) := by
+  rcases lt_or_ge a b with hab | hba
+  · exact hf.continuousOn_iteratedDerivWithin hk (uniqueDiffOn_Icc hab)
+  · exact (subsingleton_Icc_of_ge hba).continuousOn _
+
+/-- If `f` is `C^n` on `[a, b]`, `a ≤ b`, and `k ≤ n`, then the `k`-th iterated derivative within
+`[a, b]` is interval integrable on `[a, b]`. -/
+theorem ContDiffOn.intervalIntegrable_iteratedDerivWithin_Icc {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} {k : ℕ} (hf : ContDiffOn ℝ n f (Icc a b))
+    (hk : k ≤ n) (hab : a ≤ b) :
+    IntervalIntegrable (iteratedDerivWithin k f (Icc a b)) MeasureTheory.volume a b :=
+  (hf.continuousOn_iteratedDerivWithin_Icc hk).intervalIntegrable_of_Icc hab
 
 namespace TauCeti
 
@@ -150,19 +172,13 @@ theorem contDiffOn_Icc_iff_exists_continuous_jet {n : ℕ} :
       ∃ J : ℕ → ℝ → F, EqOn (J 0) f (Icc a b) ∧
         (∀ j ≤ n, ContinuousOn (J j) (Icc a b)) ∧
         ∀ j < n, ∀ x ∈ Ioo a b, HasDerivAt (J j) (J (j + 1) x) x := by
-  rcases lt_or_ge a b with hab | hba
-  swap
-  · refine ⟨fun _ ↦ ⟨fun _ ↦ f, eqOn_refl _ _,
-      fun _ _ ↦ (subsingleton_Icc_of_ge hba).continuousOn _, fun j _ x hx ↦ ?_⟩,
-      fun ⟨J, hzero, hc, hd⟩ ↦ contDiffOn_Icc_of_continuous_jet hzero hc hd⟩
-    exact absurd hx.2 (not_lt.2 (hba.trans hx.1.le))
   constructor
   · intro hf
     refine ⟨fun j ↦ iteratedDerivWithin j f (Icc a b), ?_, ?_, ?_⟩
     · simp only [iteratedDerivWithin_zero]
       exact eqOn_refl _ _
     · intro j hj
-      exact hf.continuousOn_iteratedDerivWithin (by exact_mod_cast hj) (uniqueDiffOn_Icc hab)
+      exact hf.continuousOn_iteratedDerivWithin_Icc (by exact_mod_cast hj)
     · intro j hj x hx
       exact hf.hasDerivAt_iteratedDerivWithin (mod_cast hj) (Icc_mem_nhds hx.1 hx.2)
   · rintro ⟨J, hzero, hc, hd⟩
