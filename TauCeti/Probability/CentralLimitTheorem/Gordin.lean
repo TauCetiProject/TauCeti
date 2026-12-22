@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.CentralLimitTheorem.ConditionalVariance
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.MarkovProperty
-import TauCeti.Probability.MarkovChain.Occupation.Ergodic
+import TauCeti.Probability.MarkovChain.RatioLimit
 
 /-!
 # Gordin's central limit theorem for finite Markov chains
@@ -46,8 +46,8 @@ of the path, and the Poisson equation telescopes the centred sums into
 `∑_{j < n} (f (X j) - E_π f) = ∑_{j < n} M j + g (X 0) - g (X n)`. The conditional variance of
 `M j` given the history up to time `j` is the variance of `g` under the row `κ (X j)`; both facts
 come from the one-step Markov property for functions of two consecutive states
-(`MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw`). The ergodic theorem for
-finite irreducible chains
+(`MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw`). The strong law for
+irreducible chains
 (`ProbabilityTheory.Kernel.Invariant.ae_tendsto_inv_smul_sum_range_markovChainLaw`) makes the
 averages of these conditional variances converge almost surely to their `π`-mean, which is `σ²`
 by stationarity
@@ -159,8 +159,8 @@ theorem tendstoInDistribution_markovChainLaw_of_poisson (hπ : κ.Invariant π)
     rw [← hπ.integral_variance_eq_sum_measureReal_mul_sub_sq,
       Real.coe_toNNReal _ (integral_nonneg fun x => variance_nonneg _ _)]
     refine (tendstoInMeasure_of_tendsto_ae (fun n => ?_)
-      (by simpa only [smul_eq_mul] using
-        hπ.ae_tendsto_inv_smul_sum_range_markovChainLaw ν fun x => Var[g; κ x])).congr_left
+      (by simpa only [smul_eq_mul] using hπ.ae_tendsto_inv_smul_sum_range_markovChainLaw
+            (Integrable.of_finite (f := fun x => Var[g; κ x])) ν)).congr_left
       fun n => ?_
     · refine (Measurable.const_mul ?_ _).aestronglyMeasurable
       exact Finset.measurable_sum _ fun j _ =>
