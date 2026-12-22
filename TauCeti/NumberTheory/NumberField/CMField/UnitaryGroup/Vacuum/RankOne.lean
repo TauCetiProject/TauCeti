@@ -64,16 +64,17 @@ is one coset. -/
 theorem hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_eq (hw : w.conjPlace = w) (M : ℕ) :
     HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace} ↦
       vacuumCoeffNorm M (cosetRep q)) 1 := by
-  have hq (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) :
-      q = ((1 : finiteAdelicUnitaryGroup E ι) :
-        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) := by
+  let q₀ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace} :=
+    (1 : finiteAdelicUnitaryGroup E ι)
+  have hq (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) : q = q₀ := by
     induction q using QuotientGroup.induction_on with | H g => ?_
     rw [QuotientGroup.eq, integralOn_pair_eq_top_of_conjPlace_eq hw]
     exact Subgroup.mem_top _
-  have h1 := vacuumCoeffNorm_eq_one_of_mem_integralAdelicUnitaryGroup
-    ((cosetRep_mem_integralAdelicUnitaryGroup_iff (E := E) (ι := ι) (A := {w, w.conjPlace}) _).2
-      rfl) M
-  exact h1 ▸ hasSum_single _ fun q h ↦ absurd (hq q) h
+  have h1 : vacuumCoeffNorm M (cosetRep q₀) = 1 :=
+    vacuumCoeffNorm_eq_one_of_mem_integralAdelicUnitaryGroup
+      ((cosetRep_mem_integralAdelicUnitaryGroup_iff q₀).2 rfl) M
+  rw [← h1]
+  exact hasSum_single q₀ fun q h ↦ absurd (hq q) h
 
 /-- **The sum of the moduli at a split place.** In rank one, if `conj w ≠ w` and `M ≠ 0`, the moduli
 `[L : L ∩ g⁻¹L] ^ (-M/2)` of the vacuum coefficients have sum

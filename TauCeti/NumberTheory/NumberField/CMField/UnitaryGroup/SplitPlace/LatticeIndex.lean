@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
@@ -157,9 +158,7 @@ theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
   have hdet (n : ℕ) :
       Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ))) :
         w.adicCompletion E) = WithZero.exp (-((Fintype.card ι * n : ℕ) : ℤ)) := by
-    rw [det_scalar, Units.val_pow_eq_pow_val, map_pow, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ,
-      ← WithZero.exp_zsmul, ← WithZero.exp_nsmul]
-    simp
+    rw [map_det_scalar_zpow hϖ, mul_neg_one, Nat.cast_mul]
   obtain ⟨n, rfl | rfl⟩ := z.eq_nat_or_neg
   · rw [Int.natAbs_natCast]
     exact relIndexLattice_ofSplitPlace hw (hint n) (hdet n)

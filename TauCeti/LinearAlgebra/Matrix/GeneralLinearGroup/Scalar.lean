@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.WithZero
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 /-!
@@ -15,9 +16,15 @@ a unit `u` scales its underlying matrix by `u`: on the left over any semiring, a
 over a commutative semiring. Consequently it rescales the congruate `g M gᵀ` of a matrix `M` by `u²`
 (`Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose`). The scalar matrix of a unit
 squaring to one is an involution.
+
+The determinant of the scalar matrix of `u ^ z` is `u ^ (n z)`, so a valuation with values in `ℤᵐ⁰`
+takes the value `exp (n z a)` at it if it takes the value `exp a` at `u`
+(`Matrix.GeneralLinearGroup.map_det_scalar_zpow`).
 -/
 
 public section
+
+open scoped WithZero
 
 namespace Matrix.GeneralLinearGroup
 
@@ -52,5 +59,16 @@ theorem coe_scalar_mul_mul_mul_transpose [CommSemiring R] (u : Rˣ) (g : GL n R)
       (u : R) ^ 2 • ((g : Matrix n n R) * M * (g : Matrix n n R)ᵀ) := by
   rw [coe_scalar_mul, transpose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
     smul_smul, sq]
+
+/-- Let `f` be multiplicative with values in `ℤᵐ⁰`, for example a valuation, and let `f(u) = exp a`.
+Then the determinant of the scalar matrix of `u ^ z` of size `n` has the value `exp (n z a)`. -/
+theorem map_det_scalar_zpow [CommRing R] {F : Type*} [FunLike F R ℤᵐ⁰] [MonoidHomClass F R ℤᵐ⁰]
+    {f : F} {u : Rˣ} {a : ℤ} (hu : f (u : R) = WithZero.exp a) (z : ℤ) :
+    f (det (scalar n (u ^ z)) : R) = WithZero.exp (Fintype.card n * z * a) := by
+  have h (k : ℤ) : f ((u ^ k : Rˣ) : R) = WithZero.exp (k * a) := by
+    have := congrArg Units.val (map_zpow (Units.map (f : R →* ℤᵐ⁰)) u k)
+    rw [Units.coe_map, Units.val_zpow_eq_zpow_val, Units.coe_map] at this
+    simpa [hu, ← WithZero.exp_zsmul] using this
+  rw [det_scalar, ← zpow_natCast, ← zpow_mul, h, mul_comm z]
 
 end Matrix.GeneralLinearGroup
