@@ -66,7 +66,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
-* `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`.
+* `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`, and
+  `TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one`: it is never `-1`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
@@ -103,6 +104,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   is a totally real unit times an `n`-th power if and only if `x / conj x` is an `n`-th power.
 * `NumberField.IsCMField.exists_ringOfIntegersComplexConj_ne`: complex conjugation moves some
   integer of a CM number field.
+* `NumberField.IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield`: a CM field has twice
+  the degree of its maximal real subfield over `ℚ`.
 * `NumberField.IsCMField.finrank_maximalRealSubfield_eq_one_of_finrank_eq_two`: the maximal real
   subfield of a degree-`2` CM field has degree `1` over `ℚ`.
 * `NumberField.IsCMField.map_mem_unitaryGroup`: a matrix with `γᴴ * γ = 1` over a CM field is
@@ -112,6 +115,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   the squared length at `w` of the column `y i`, and if `yᴴ y = diagonal q`, then
   `∑ i, w (q i) * w (c i) ^ 2` is that of `y c`; `apply_conjTranspose_mul_self_apply_pos`:
   `w ((yᴴ y) i i) > 0` if the column `y i` is nonzero.
+* `NumberField.IsCMField.col_eq_zero_of_isIntegral_of_forall_lt_one`: a column `y i` with
+  `(yᴴ y) i i` an algebraic integer and squared length below `1` at every infinite place is zero.
 
 ## Attribution
 
@@ -120,6 +125,13 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/New/Spanning/RemainingTerms/SiegelLemma.lean`, declaration
 `New.Filling.norm_archCoords_mulVec`.
+
+`col_eq_zero_of_isIntegral_of_forall_lt_one` is adapted from
+`New.Filling.col_eq_zero_of_norm_lt_one` in `src/New/Spanning/RemainingTerms/FrameCount.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026 Anthropic,
+PBC, descended from https://github.com/lsernau/grh-lean), with the lattice of a class replaced by
+the integrality of the Hermitian square of the column.
 
 ## References
 
@@ -196,6 +208,18 @@ theorem _root_.RingHom.map_star_mul_self (φ : K →+* ℂ) (z : K) :
     φ (star z * z) = ((‖φ z‖ ^ 2 : ℝ) : ℂ) := by
   rw [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.conj_mul',
     Complex.ofReal_pow]
+
+variable {K} in
+/-- In a CM field, `x · conj x` is never `-1`: under a complex embedding `φ` it is `‖φ x‖ ^ 2`. -/
+theorem _root_.TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one (x : K) :
+    x * complexConj K x ≠ -1 := by
+  intro h
+  obtain ⟨φ⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  have h' : φ (star x * x) = φ (-1) := by rw [star_eq_complexConj, mul_comm, h]
+  rw [RingHom.map_star_mul_self, map_neg, map_one] at h'
+  have h'' := congrArg Complex.re h'
+  rw [Complex.ofReal_re, Complex.neg_re, Complex.one_re] at h''
+  linarith [sq_nonneg ‖φ x‖]
 
 variable {K} in
 /-- An element of a CM field fixed by complex conjugation is real under every complex
@@ -456,6 +480,12 @@ end NumberField.IsCMField
 
 namespace NumberField.IsCMField
 
+/-- A CM field has twice the degree of its maximal real subfield: `[K : ℚ] = 2 [K⁺ : ℚ]`. -/
+theorem finrank_eq_two_mul_finrank_maximalRealSubfield (K : Type*) [Field K] [CharZero K]
+    [IsCMField K] : Module.finrank ℚ K = 2 * Module.finrank ℚ (maximalRealSubfield K) := by
+  rw [← Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K,
+    Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, mul_comm]
+
 variable {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegral ℚ K] [IsCMField K]
 
 /-- Complex conjugations of CM fields are compatible along the map of rings of integers induced
@@ -506,8 +536,7 @@ theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
 subfield has degree `1` over `ℚ`. -/
 theorem finrank_maximalRealSubfield_eq_one_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) :
     Module.finrank ℚ (maximalRealSubfield K) = 1 := by
-  have h := Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K
-  rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, hK] at h
+  have := finrank_eq_two_mul_finrank_maximalRealSubfield K
   omega
 
 end NumberField.IsCMField
@@ -607,6 +636,25 @@ theorem apply_conjTranspose_mul_self_apply_pos {y : Matrix κ ι E} {i : ι} (hi
   have h := apply_conjTranspose_mul_self_apply y w i
   rw [h0, map_zero, eq_comm, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity] at h
   simpa using h k (Finset.mem_univ k)
+
+/-- A column `y i` whose Hermitian square `(yᴴ * y) i i` is an algebraic integer and whose
+squared length is below `1` at every infinite place is zero. -/
+theorem col_eq_zero_of_isIntegral_of_forall_lt_one {y : Matrix κ ι E} {i : ι}
+    (h_int : IsIntegral ℤ ((yᴴ * y) i i))
+    (h_short : ∀ w : InfinitePlace E, ∑ k, w (y k i) ^ 2 < 1) :
+    y.col i = 0 := by
+  by_contra hi
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  -- The Hermitian square as an algebraic integer.
+  set a : 𝓞 E := ⟨_, h_int⟩
+  have ha_coe : (a : E) = (yᴴ * y) i i := RingOfIntegers.coe_mk h_int
+  have hlt (z : InfinitePlace E) : z (a : E) < 1 := by
+    rw [ha_coe, apply_conjTranspose_mul_self_apply]
+    exact h_short z
+  have ha : a ≠ 0 := fun h ↦ w.pos_iff.1 (apply_conjTranspose_mul_self_apply_pos hi w) <| by
+    rw [← ha_coe, RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.coe_eq_zero_iff]
+    exact h
+  exact (hlt w).not_ge (InfinitePlace.one_le_of_lt_one ha fun z _ ↦ hlt z)
 
 /-- If the columns of `y` are orthogonal, `yᴴ y = diagonal q`, then at every infinite place `w`
 the squared length of `y c` is `∑ i, w (q i) * w (c i) ^ 2`. -/

@@ -78,8 +78,7 @@ theorem flowPressureNetSum_antitone (ϕ : Flow ℝ X) (F : C(X, ℝ)) (t : ℝ) 
     Antitone fun U ↦ flowPressureNetSum ϕ F U t := by
   intro U V hUV
   have h : flowBowenEntourage ϕ U t ⊆ flowBowenEntourage ϕ V t :=
-    fun ⟨x, y⟩ hp ↦ ϕ.mem_flowBowenEntourage_iff.2 fun s hs ↦
-      hUV ((ϕ.mem_flowBowenEntourage_iff.1 hp) s hs)
+    flowBowenEntourage_mono ϕ hUV le_rfl
   exact iSup₂_mono' fun s hs ↦ ⟨s, PairwiseDisjoint.mono hs fun _ ↦ by gcongr, le_rfl⟩
 
 /-- A discrete dynamical net is a continuous-orbit Bowen net at the same scale and integer time. -/
@@ -115,8 +114,7 @@ theorem flowPressureNetSum_le_mul_of_le [CompactSpace X] (ϕ : Flow ℝ X) (F : 
       ENNReal.ofReal (Real.exp (‖F‖ * (b - a))) * flowPressureNetSum ϕ F U b := by
   refine (ϕ.flowPressureNetSum_le_iff F).2 fun s hs ↦ ?_
   have hrel : flowBowenEntourage ϕ U b ⊆ flowBowenEntourage ϕ U a :=
-    fun ⟨x, y⟩ h ↦ ϕ.mem_flowBowenEntourage_iff.2 fun t ht ↦
-      (ϕ.mem_flowBowenEntourage_iff.1 h) t ⟨ht.1, ht.2.trans hab⟩
+    flowBowenEntourage_mono ϕ subset_rfl hab
   have hs' : (s : Set X).PairwiseDisjoint fun x ↦ (flowBowenEntourage ϕ U b).inv.ball x :=
     PairwiseDisjoint.mono hs fun _ ↦ by gcongr
   refine le_trans ?_ (mul_le_mul_right (ϕ.sum_le_flowPressureNetSum F hs') _)
