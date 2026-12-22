@@ -89,7 +89,9 @@ theorem MemW1pLoc.comp_smul {Ω Ω' : Opens E} {u : E → F} {c : ℝ}
     (hu : MemW1pLoc p Ω u μ) (hc : c ≠ 0) (hmaps : MapsTo (c • ·) (Ω' : Set E) Ω) :
     MemW1pLoc p Ω' (fun x => u (c • x)) μ := by
   refine hu.comp_contDiffOn_diffeo (contDiff_const_smul c).contDiffOn (fun x _ => ?_) hmaps
-  rw [((hasFDerivAt_id x).const_smul c).fderiv]
+  have h : fderiv ℝ (c • · : E → E) x = c • ContinuousLinearMap.id ℝ E :=
+    ((hasFDerivAt_id x).const_smul c).fderiv
+  rw [h]
   simp [ContinuousLinearMap.det, hc]
 
 /-- **A change of variables with unbounded derivative.** The exponential map carries `ℝ` into
