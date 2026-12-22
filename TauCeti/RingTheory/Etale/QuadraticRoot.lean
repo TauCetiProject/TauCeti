@@ -86,33 +86,37 @@ theorem exists_faithfullyFlat_etale_isUnit_root_X_sq_add_X_add_C {S : Type u} [C
     refine ⟨IsLocalization.Away.algebraMap_isUnit (s 0), ?_⟩
     have h := (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (s 1)) (s 1)).neg
     rwa [← map_neg, show -s 1 = t 1 by simp [s, t]; ring] at h
-  · funext i
-    have ht : t i ^ 2 + t i + algebraMap S T₀ c = 0 := by
-      fin_cases i
-      · exact hρ
-      · change (-1 - ρ) ^ 2 + (-1 - ρ) + algebraMap S T₀ c = 0
-        linear_combination hρ
-    rw [Pi.add_apply, Pi.add_apply, Pi.pow_apply, Pi.algebraMap_apply, Pi.zero_apply,
-      IsScalarTower.algebraMap_apply S T₀ (Localization.Away (s i)), ← map_pow, ← map_add,
-      ← map_add, ht, map_zero]
+  · have ht : ∀ i, t i ^ 2 + t i + algebraMap S T₀ c = 0 := by
+      rw [Fin.forall_fin_two]
+      simp only [t, Matrix.cons_val_zero, Matrix.cons_val_one]
+      exact ⟨hρ, by linear_combination hρ⟩
+    have hroot (i : Fin 2) : algebraMap T₀ (Localization.Away (s i)) (t i) ^ 2 +
+        algebraMap T₀ _ (t i) + algebraMap S _ c = 0 := by
+      simpa [IsScalarTower.algebraMap_apply S T₀ (Localization.Away (s i))] using
+        congrArg (algebraMap T₀ (Localization.Away (s i))) (ht i)
+    exact funext hroot
 
 /-- **Finitely many `X² + X + cᵢ` have unit roots étale locally.** If every `1 - 4cᵢ` is a unit
 in `S`, there is a faithfully flat étale `S`-algebra `T` and units `rᵢ` of `T` with
 `rᵢ² + rᵢ + cᵢ = 0`. -/
 theorem exists_faithfullyFlat_etale_forall_isUnit_root_X_sq_add_X_add_C {S : Type u}
-    [CommRing S] {n : ℕ} {c : Fin n → S} (hc : ∀ i, IsUnit (1 - 4 * c i)) :
+    [CommRing S] {ι : Type*} [Finite ι] {c : ι → S} (hc : ∀ i, IsUnit (1 - 4 * c i)) :
     ∃ (T : Type u) (_ : CommRing T) (_ : Algebra S T) (_ : Module.FaithfullyFlat S T)
-      (_ : Algebra.Etale S T), ∃ r : Fin n → T,
+      (_ : Algebra.Etale S T), ∃ r : ι → T,
         ∀ i, IsUnit (r i) ∧ r i ^ 2 + r i + algebraMap S T (c i) = 0 := by
-  induction n with
-  | zero =>
-    exact ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, Fin.elim0,
-      fun i ↦ i.elim0⟩
-  | succ n ih =>
-    -- Split the last `n` polynomials, then the first one over the resulting algebra.
-    obtain ⟨T, _, _, _, _, r, hr⟩ := ih (c := fun i ↦ c i.succ) fun i ↦ hc i.succ
-    have hc0 : IsUnit (1 - 4 * algebraMap S T (c 0)) := by
-      have h := (hc 0).map (algebraMap S T)
+  induction ι using Finite.induction_empty_option with
+  | of_equiv e ih =>
+    obtain ⟨T, _, _, _, _, r, hr⟩ := ih (c := c ∘ e) fun i ↦ hc (e i)
+    exact ⟨T, inferInstance, inferInstance, inferInstance, inferInstance, r ∘ e.symm,
+      fun i ↦ by simpa using hr (e.symm i)⟩
+  | h_empty =>
+    exact ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, PEmpty.elim,
+      fun i ↦ i.elim⟩
+  | h_option ih =>
+    -- Split the polynomials indexed by `some i`, then the remaining one over the resulting algebra.
+    obtain ⟨T, _, _, _, _, r, hr⟩ := ih (c := fun i ↦ c (some i)) fun i ↦ hc (some i)
+    have hc0 : IsUnit (1 - 4 * algebraMap S T (c none)) := by
+      have h := (hc none).map (algebraMap S T)
       rwa [map_sub, map_one, map_mul, map_ofNat] at h
     obtain ⟨T', _, _, _, _, r', hr', hroot'⟩ :=
       exists_faithfullyFlat_etale_isUnit_root_X_sq_add_X_add_C hc0
@@ -121,12 +125,9 @@ theorem exists_faithfullyFlat_etale_forall_isUnit_root_X_sq_add_X_add_C {S : Typ
     have : Module.FaithfullyFlat S T' := .trans S T T'
     have : Algebra.Etale S T' := Algebra.Etale.comp S T T'
     refine ⟨T', inferInstance, inferInstance, inferInstance, inferInstance,
-      Fin.cons r' fun i ↦ algebraMap T T' (r i), Fin.cases ⟨hr', ?_⟩ fun i ↦ ⟨?_, ?_⟩⟩
-    · rw [Fin.cons_zero, IsScalarTower.algebraMap_apply S T T']
-      exact hroot'
-    · rw [Fin.cons_succ]
-      exact (hr i).1.map _
-    · rw [Fin.cons_succ, IsScalarTower.algebraMap_apply S T T', ← map_pow, ← map_add, ← map_add,
-        (hr i).2, map_zero]
+      fun i ↦ i.elim r' fun j ↦ algebraMap T T' (r j), Option.forall.mpr
+        ⟨⟨hr', ?_⟩, fun i ↦ ⟨(hr i).1.map _, ?_⟩⟩⟩
+    · simpa [IsScalarTower.algebraMap_apply S T T'] using hroot'
+    · simpa [IsScalarTower.algebraMap_apply S T T'] using congrArg (algebraMap T T') (hr i).2
 
 end TauCeti
