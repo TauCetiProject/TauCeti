@@ -165,11 +165,11 @@ theorem _root_.Function.Bijective.bijective_smul_of_dvd_add_one {a : ℕ → R}
     rw [add_smul, one_smul, add_comm]
   refine ⟨(injective_iff_map_eq_zero (DistribSMul.toAddMonoidHom M x)).2 fun y hy ↦ ?_,
     fun y ↦ ?_⟩
-  · have h0 : (fun k ↦ (-1 : ℤ) ^ k • y) = (0 : ℕ → M) := (map_eq_zero_iff _ h.1).1 <| by
+  · rw [DistribSMul.toAddMonoidHom_apply] at hy
+    have h0 : (fun k ↦ (-1 : ℤ) ^ k • y) = (0 : ℕ → M) := (map_eq_zero_iff _ h.1).1 <| by
       rw [halt]
       ext k
-      have hy' : x • y = 0 := hy
-      simp [smul_comm x, hy']
+      simp [smul_comm x, hy]
     simpa using congrFun h0 0
   · obtain ⟨v, hv⟩ := h.2 fun k ↦ (-1 : ℤ) ^ k • b k • y
     have hxv : x • v = fun k ↦ (-1 : ℤ) ^ k • y := h.1 (by rw [map_smul, hv, halt])
