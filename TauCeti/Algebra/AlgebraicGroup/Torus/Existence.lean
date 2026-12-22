@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 
 /-!

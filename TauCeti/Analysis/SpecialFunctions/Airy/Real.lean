@@ -83,10 +83,6 @@ namespace TauCeti
 
 /-! ### Conjugation symmetry -/
 
-/-- `conj (3 ^ s) = 3 ^ conj s`, the case `r = 3` of `TauCeti.ofReal_cpow_conj`. -/
-private theorem conj_three_cpow (s : ℂ) : conj ((3 : ℂ) ^ s) = 3 ^ conj s := by
-  simpa using (ofReal_cpow_conj (r := 3) (by norm_num) s).symm
-
 /-- For real `b`, `z ↦ ₀F₁(; b; z³/9)` commutes with conjugation. -/
 private theorem airy_hypergeometric_conj (b : ℝ) (z : ℂ) :
     regularizedHGFun 0 {(b : ℂ)} (conj z ^ 3 / 9) =
@@ -98,14 +94,14 @@ theorem _root_.Complex.airyAi_conj (z : ℂ) : airyAi (conj z) = conj (airyAi z)
   have h1 := airy_hypergeometric_conj (2 / 3) z
   have h2 := airy_hypergeometric_conj (4 / 3) z
   push_cast at h1 h2
-  simp [airyAi_def, conj_three_cpow, h1, h2, map_div₀, map_ofNat]
+  simp [airyAi_def, ← ofNat_cpow_conj, h1, h2, map_div₀, map_ofNat]
 
 /-- `Bi(conj z) = conj Bi(z)`. -/
 theorem _root_.Complex.airyBi_conj (z : ℂ) : airyBi (conj z) = conj (airyBi z) := by
   have h1 := airy_hypergeometric_conj (2 / 3) z
   have h2 := airy_hypergeometric_conj (4 / 3) z
   push_cast at h1 h2
-  simp [airyBi_def, conj_three_cpow, h1, h2, map_div₀, map_ofNat]
+  simp [airyBi_def, ← ofNat_cpow_conj, h1, h2, map_div₀, map_ofNat]
 
 /-- `Ai′(conj z) = conj Ai′(z)`. -/
 theorem _root_.Complex.deriv_airyAi_conj (z : ℂ) :

@@ -13,6 +13,11 @@ public import Mathlib.Data.Finset.Basic
 
 This file supplements `Mathlib.CategoryTheory.ObjectProperty.ContainsZero`.
 
+## Main definitions
+
+* `CategoryTheory.ObjectProperty.NotIsZero`: the objects of `P` are nonzero. It is
+  `¬ P.ContainsZero` (`CategoryTheory.ObjectProperty.notIsZero_iff_not_containsZero`), as a class.
+
 ## Main results
 
 * `CategoryTheory.ObjectProperty.prop_of_mem_or_isZero`: if `P` contains zero and is closed under
@@ -39,5 +44,16 @@ lemma prop_of_mem_or_isZero [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
     P (X i) := by
   classical
   exact if hi : i ∈ s then hsP i hi else P.prop_of_isZero (hs i hi)
+
+/-- The objects of `P` are nonzero. This is `¬ P.ContainsZero`
+(`ObjectProperty.notIsZero_iff_not_containsZero`), stated as a class so that it can be an instance
+argument. -/
+class NotIsZero : Prop where
+  /-- Objects of `P` are nonzero. -/
+  not_isZero ⦃X : C⦄ : P X → ¬ IsZero X
+
+/-- Objects of `P` are nonzero exactly when `P` contains no zero object. -/
+lemma notIsZero_iff_not_containsZero : P.NotIsZero ↔ ¬ P.ContainsZero :=
+  ⟨fun hP ⟨_, hZ, hPZ⟩ => hP.not_isZero hPZ hZ, fun h => ⟨fun X hX hZ => h ⟨X, hZ, hX⟩⟩⟩
 
 end CategoryTheory.ObjectProperty

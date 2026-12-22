@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.PathLaw.Shift
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Ergodic.InvariantSigma
@@ -324,14 +325,9 @@ variable {G : Type*} [AddCommMonoid G] [MeasurableSpace G] [MeasurableSingletonC
 
 /-- For countable `G`, the range at a fixed time is a measurable function of the
 increments. -/
-theorem measurable_rangeCard_of_countable (n : ℕ) : Measurable fun ω : ℕ → G ↦ rangeCard ω n := by
+theorem measurable_rangeCard_of_countable (n : ℕ) : Measurable fun ω : ℕ → G ↦ rangeCard ω n :=
   -- The range is a function of the first `n` increments, which range over a countable type.
-  let r : (Fin n → G) → ℕ := fun x ↦ rangeCard (fun i ↦ if h : i < n then x ⟨i, h⟩ else 0) n
-  have : (fun ω : ℕ → G ↦ rangeCard ω n) = r ∘ fun ω i ↦ ω i := by
-    funext ω
-    exact rangeCard_congr fun i hi ↦ by simp [hi]
-  rw [this]
-  exact (measurable_of_countable r).comp (Measurable.of_eval fun i ↦ measurable_pi_apply _)
+  DependsOn.measurable (Δ := Set.Iio n) (fun _ _ h ↦ rangeCard_congr h) (Set.finite_Iio n)
 
 end Countable
 
