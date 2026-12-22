@@ -15,8 +15,8 @@ import TauCeti.NumberTheory.MahlerMeasure
 
 Two monic polynomials `P` and `Q` are *twists* of each other at a positive exponent `r`, written
 `TauCeti.IsTwistOver r P Q`, if their `r`-th Weil powers agree. At each exponent this is an
-equivalence relation on the monic polynomials. The *twist degree* `TauCeti.twistDegree P Q` is the
-least exponent at which `P` and `Q` are twists, and `0` if there is none.
+equivalence relation on the monic polynomials. The *twist degree* `Polynomial.twistDegree P Q` is
+the least exponent at which `P` and `Q` are twists, and `0` if there is none.
 
 For example, `X² - 3X + 3` and `X² + 3X + 3` have the same second Weil power `X² - 3X + 9` and the
 same third Weil power `X² + 27`. So their twist degree is `2`, and it does not divide every
@@ -30,7 +30,7 @@ abelian variety.
 ## Main definitions
 
 * `TauCeti.IsTwistOver r P Q`: `P` and `Q` are twists at the exponent `r`.
-* `TauCeti.twistDegree P Q`: the least exponent at which `P` and `Q` are twists.
+* `Polynomial.twistDegree P Q`: the least exponent at which `P` and `Q` are twists.
 
 ## Main results
 
@@ -41,17 +41,17 @@ abelian variety.
   multiplicity of the root `0`.
 * `TauCeti.IsWeilPolynomial.of_isTwistOver`: a twist of a Weil `q`-polynomial is a Weil
   `q`-polynomial.
-* `TauCeti.finite_setOf_exists_isTwistOver`: an integer polynomial has only finitely many twists
-  with integer coefficients, over all exponents together.
+* `Polynomial.finite_setOf_exists_isTwistOver`: an integer polynomial has only finitely many
+  twists with integer coefficients, over all exponents together.
 -/
 
 public section
 
-namespace TauCeti
-
 open Polynomial
 
 variable {R : Type*} [CommRing R] {P Q : R[X]} {r s : ℕ}
+
+namespace TauCeti
 
 /-- `P` and `Q` are twists of each other at the exponent `r`: the exponent is positive, both
 polynomials are monic, and their `r`-th Weil powers agree. -/
@@ -142,6 +142,12 @@ theorem isTwistOver_one_iff : IsTwistOver 1 P Q ↔ P.Monic ∧ P = Q := by
   · rintro ⟨hP, rfl⟩
     exact .refl hP one_pos
 
+end TauCeti
+
+namespace Polynomial
+
+open TauCeti
+
 /-- The twist degree of two polynomials: the least exponent at which they are twists, and `0` if
 there is no such exponent. -/
 noncomputable def twistDegree (P Q : R[X]) : ℕ :=
@@ -156,7 +162,8 @@ theorem twistDegree_comm (P Q : R[X]) : twistDegree P Q = twistDegree Q P := by
   simp only [twistDegree_def, isTwistOver_comm (P := P) (Q := Q)]
 
 /-- The twist degree is at most every exponent at which the polynomials are twists. -/
-theorem twistDegree_le (h : IsTwistOver r P Q) : twistDegree P Q ≤ r := by
+theorem _root_.TauCeti.IsTwistOver.twistDegree_le (h : IsTwistOver r P Q) :
+    twistDegree P Q ≤ r := by
   rw [twistDegree_def]
   exact Nat.sInf_le h
 
@@ -177,7 +184,7 @@ theorem twistDegree_pos_iff : 0 < twistDegree P Q ↔ ∃ r, IsTwistOver r P Q :
 /-- The twist degree of a monic polynomial with itself is `1`. -/
 @[simp]
 theorem twistDegree_self (hP : P.Monic) : twistDegree P P = 1 :=
-  le_antisymm (twistDegree_le (.refl hP one_pos))
+  le_antisymm (IsTwistOver.refl hP one_pos).twistDegree_le
     (twistDegree_pos_iff.mpr ⟨1, .refl hP one_pos⟩)
 
 /-- The twist degree of a monic polynomial `P` with `Q` is `1` exactly when `P = Q`. -/
@@ -189,6 +196,10 @@ theorem twistDegree_eq_one_iff (hP : P.Monic) : twistDegree P Q = 1 ↔ P = Q :=
     exact (isTwistOver_one_iff.1 ht).2
   · rintro rfl
     exact twistDegree_self hP
+
+end Polynomial
+
+namespace TauCeti
 
 /-- The case of an integral domain of `IsTwistOver.rootMultiplicity_zero_eq`. -/
 private theorem rootMultiplicity_zero_eq_of_isDomain [IsDomain R] (h : IsTwistOver r P Q) :
@@ -227,22 +238,22 @@ theorem IsWeilPolynomial.of_isTwistOver {q : ℕ} {P Q : ℤ[X]} (hP : IsWeilPol
   (isWeilPolynomial_weilPower_iff h.monic_right h.pos).mp
     (h.weilPower_eq ▸ hP.weilPower r)
 
+end TauCeti
+
 /-- An integer polynomial `P` has only finitely many twists with integer coefficients, over all
 exponents together. -/
-theorem finite_setOf_exists_isTwistOver (P : ℤ[X]) :
-    {Q : ℤ[X] | ∃ r, IsTwistOver r P Q}.Finite := by
+theorem Polynomial.finite_setOf_exists_isTwistOver (P : ℤ[X]) :
+    {Q : ℤ[X] | ∃ r, TauCeti.IsTwistOver r P Q}.Finite := by
   -- A root of a twist has the same modulus as some root of `P`, so the roots are bounded.
-  refine (Polynomial.finite_monic_norm_aroots_le P.natDegree
+  refine (finite_monic_norm_aroots_le P.natDegree
     ((P.aroots ℂ).map (‖·‖)).sum).subset ?_
   rintro Q ⟨r, h⟩
   refine ⟨h.monic_right, h.natDegree_eq.ge, fun z hz ↦ ?_⟩
   have hz' : z ^ r ∈ (P.aroots ℂ).map (· ^ r) := by
-    rw [(weilPower_eq_weilPower_iff h.monic_left h.monic_right r).mp h.weilPower_eq]
+    rw [(TauCeti.weilPower_eq_weilPower_iff h.monic_left h.monic_right r).mp h.weilPower_eq]
     exact Multiset.mem_map_of_mem _ hz
   obtain ⟨α, hα, hαz⟩ := Multiset.mem_map.mp hz'
   have hnorm : ‖z‖ = ‖α‖ := (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) h.pos.ne').mp
     (by rw [← norm_pow, ← norm_pow, hαz])
   rw [hnorm]
   exact Multiset.single_le_sum (by simp) _ (Multiset.mem_map_of_mem _ hα)
-
-end TauCeti
