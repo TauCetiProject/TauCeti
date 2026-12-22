@@ -16,8 +16,8 @@ instance Lebesgue measure. A vector `f` is of singular continuous type when its 
 `μ_f = P.diag f` is mutually singular to `ν` and gives zero mass to every singleton. The
 *singular continuous spectrum* `σ_sc(P)` is the support of `P` on these vectors: `t ∈ σ_sc(P)`
 when every neighbourhood of `t` is charged by `μ_f` for some `f` of singular continuous type. For
-the spectral measure of a self-adjoint operator `A` and `ν` Lebesgue measure, this is expected to
-be the spectrum of the singular continuous part of `A`; that identification is not proved here.
+the spectral measure of a self-adjoint operator `A` and `ν` Lebesgue measure, this is the
+spectrum of the singular continuous part of `A` (`IsSelfAdjoint.spectrum_restrict_scSubspace`).
 
 No separability of the Hilbert space is assumed. The vectors of singular continuous type need not
 be the range of a spectral projection, and the definition quantifies over them directly.

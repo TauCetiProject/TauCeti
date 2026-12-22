@@ -79,7 +79,8 @@ theorem iIndepFun.cond_real_exists_cyclic_window_failure_le
     (ProbabilityTheory.cond μ A).real
       {ω | ∃ j : Fin n, ∀ k : Fin (m + 1), ω ∉ E (j + Fin.castLE hm k)} ≤
       n * (1 - q : ℝ) ^ m := by
-  rw [cond_real_apply (blockSigma_le _ (fun _ hk ↦ (Set.mem_singleton_iff.mp hk).symm ▸ hmi) _ hA)]
+  rw [cond_real_apply
+    (blockSigma_le _ (fun _ hk ↦ (Set.mem_singleton_iff.mp hk).symm ▸ hmi) _ hA).nullMeasurableSet]
   rcases measureReal_nonneg (μ := μ) (s := A) |>.eq_or_lt with h | h
   · rw [← h, div_zero]
     exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (sub_nonneg.mpr q.property.2) _)
