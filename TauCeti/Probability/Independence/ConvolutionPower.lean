@@ -13,7 +13,8 @@ import TauCeti.MeasureTheory.Constructions.Pi
 # Laws of finite sums of independent random variables
 
 This file identifies the law of a finite sum of independent random variables with common law
-`μ` as the corresponding convolution power of `μ`.
+`μ` as the corresponding convolution power of `μ`. On a countable space, the point
+masses of a convolution power are therefore sums over words.
 
 An independent natural-valued count gives the mixture of these convolution powers. This is
 the random-sum construction underlying compound Poisson laws; the count may have any law,
@@ -100,6 +101,23 @@ theorem map_sum_pi_eq_convolutionPower {ι : Type*} [Fintype ι] (μ : Measure �
   · simp only [ENNReal.smul_def, Measure.convolutionPower_smul,
       Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
   · exact (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable
+
+/-- On a countable space, the mass of the convolution power `μ^{*n}` at `a` is the sum of the
+products `∏ i, μ {x i}` over the words `x` of length `n` with sum `a`. -/
+theorem convolutionPower_apply_singleton [Countable α] [MeasurableSingletonClass α]
+    (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) (a : α) :
+    μ.convolutionPower n {a} =
+      ∑' x : {x : Fin n → α // ∑ i, x i = a}, ∏ i, μ {x.val i} := by
+  have hsum : Measurable fun x : Fin n → α ↦ ∑ i, x i :=
+    Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
+  have h := map_sum_pi_eq_convolutionPower (ι := Fin n) μ
+  rw [Fintype.card_fin] at h
+  rw [← h, map_apply hsum (measurableSet_singleton a),
+    ← tsum_indicator_apply_singleton _ _ (hsum (measurableSet_singleton a)),
+    ← tsum_subtype]
+  simp only [pi_singleton]
+  -- The two sums range over the preimage of `{a}` and over the corresponding subtype.
+  rfl
 
 /-- Summing an independent sequence up to a separately drawn natural-valued count gives the
 mixture of convolution powers against the count law. No finiteness assumption on that law

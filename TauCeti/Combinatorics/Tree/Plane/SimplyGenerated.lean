@@ -32,6 +32,7 @@ trees of each positive size. Every simply generated law is invariant under the m
 
 * `TauCeti.PlaneTree.simplyGeneratedLaw_apply` and
   `TauCeti.PlaneTree.simplyGeneratedLaw_singleton`: evaluation on sets and at a tree.
+* `TauCeti.PlaneTree.ae_size_eq_simplyGeneratedLaw`: almost every tree has the prescribed size.
 * `TauCeti.PlaneTree.isProbabilityMeasure_simplyGeneratedLaw`: the law is a probability measure
   when its normalizer is nonzero and finite.
 * `TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff`: the law is the zero measure exactly when
@@ -110,6 +111,12 @@ conditioned size, and is zero otherwise. -/
         rw [Set.mem_singleton_iff] at h
         exact ht (h ▸ u.property)) _
     rw [tsum_congr hzero, tsum_zero, ENNReal.zero_div]
+
+/-- Under the simply generated law of size `n`, almost every tree has `n` vertices. -/
+theorem ae_size_eq_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) (n : ℕ) :
+    ∀ᵐ t ∂simplyGeneratedLaw w n, t.size = n := by
+  rw [ae_iff, simplyGeneratedLaw_apply, tsum_eq_zero_iff.2, ENNReal.zero_div]
+  exact fun t ↦ Set.indicator_of_notMem (by simp [t.property]) _
 
 /-- A simply generated law is a probability measure when its normalizer is nonzero and finite. -/
 theorem isProbabilityMeasure_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) (n : ℕ)
