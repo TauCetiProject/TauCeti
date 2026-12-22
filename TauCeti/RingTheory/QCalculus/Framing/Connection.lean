@@ -51,6 +51,8 @@ linear over the coefficient ring `D`, which contains `q - 1`.
 
 ## Main results
 
+* `TauCeti.QFraming.isCongruentShift_iff_of_isUnit`: if the coordinates are units, the congruence
+  modulo `(q - 1) x_s` is a congruence modulo `q - 1`.
 * `TauCeti.QConnection.shift_comm`: the shift operators commute.
 * `TauCeti.QConnection.bijective_shift`: they are bijective on a derived complete module.
 * `TauCeti.QConnection.ext_shift`: they determine the flat `q`-connection when the
@@ -104,6 +106,18 @@ structure QFraming.IsCongruentShift (Γ : ∀ s, M ≃ₛₗ[(F.gamma s : E →+
   comm (s t : ι) (m : M) : Γ s (Γ t m) = Γ t (Γ s m)
   /-- `Γ_s` is congruent to the identity modulo `(q - 1) x_s`. -/
   exists_smul_eq (s : ι) (m : M) : ∃ n : M, ((q - 1) • F.coord s) • n = Γ s m - m
+
+/-- If the coordinates are units, congruence modulo `(q - 1) x_s` is congruence modulo `q - 1`. -/
+theorem QFraming.isCongruentShift_iff_of_isUnit [IsScalarTower D E M]
+    (hu : ∀ s, IsUnit (F.coord s)) {Γ : ∀ s, M ≃ₛₗ[(F.gamma s : E →+* E)] M} :
+    F.IsCongruentShift Γ ↔
+      (∀ s t m, Γ s (Γ t m) = Γ t (Γ s m)) ∧ ∀ s m, ∃ n : M, (q - 1) • n = Γ s m - m := by
+  refine ⟨fun h ↦ ⟨h.comm, fun s m ↦ ?_⟩, fun h ↦ ⟨h.1, fun s m ↦ ?_⟩⟩
+  · obtain ⟨n, hn⟩ := h.exists_smul_eq s m
+    exact ⟨F.coord s • n, by rw [← smul_assoc, hn]⟩
+  · obtain ⟨n, hn⟩ := h.2 s m
+    obtain ⟨u, hu⟩ := hu s
+    exact ⟨u⁻¹ • n, by rw [← hu, smul_assoc, ← Units.smul_def, smul_inv_smul, hn]⟩
 
 namespace QConnection
 

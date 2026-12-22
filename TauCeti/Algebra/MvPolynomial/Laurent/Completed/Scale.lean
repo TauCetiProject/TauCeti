@@ -112,6 +112,7 @@ theorem toCompleted_mapRingHom_C (f : LaurentRing A K) :
 
 /-- An `A⟦h⟧`-algebra endomorphism of the power series over a Laurent ring is determined by its
 values on the coordinates. No continuity is assumed. -/
+@[ext high]
 theorem completed_algHom_ext ⦃f g : (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] (LaurentRing A K)⟦X⟧⦄
     (h : ∀ i, f (PowerSeries.C (X i)) = g (PowerSeries.C (X i))) : f = g := by
   have hL : f.comp (toCompleted A K) = g.comp (toCompleted A K) :=

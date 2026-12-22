@@ -117,6 +117,10 @@ theorem completedFraming_coord (i : K) :
     (completedFraming A K).coord i = PowerSeries.C (X i) :=
   (rfl)
 
+/-- The coordinates of the framing are units. -/
+theorem isUnit_completedFraming_coord (i : K) : IsUnit ((completedFraming A K).coord i) :=
+  (isUnit_X i).map _
+
 /-- The automorphisms of the framing are the `q`-shifts of the coordinates at `q = 1 + h`. -/
 theorem completedFraming_gamma (i : K) :
     (completedFraming A K).gamma i = completedScale (Pi.mulSingle i (completedParam A)) :=
@@ -216,10 +220,9 @@ theorem completedFraming_shift_apply (C : QConnection (completedFraming A K) M) 
 theorem isSMulRegular_smul_completedFraming_coord
     (hM : IsSMulRegular M (PowerSeries.X : A⟦X⟧)) (i : K) :
     IsSMulRegular M
-      (((1 + PowerSeries.X : A⟦X⟧) - 1) • (completedFraming A K).coord i) := fun m n h ↦ by
-  dsimp only at h
-  rw [completedFraming_smul_coord_smul, completedFraming_smul_coord_smul] at h
-  exact smul_left_cancel _ (hM h)
+      (((1 + PowerSeries.X : A⟦X⟧) - 1) • (completedFraming A K).coord i) := by
+  rw [add_sub_cancel_left]
+  exact hM.smul ((isUnit_completedFraming_coord i).isSMulRegular M)
 
 /-- For the completed torus, a family of semilinear automorphisms is a congruent family of shifts if
 the operators commute and are congruent to the identity modulo `h`. -/
@@ -229,12 +232,8 @@ theorem isCongruentShift_completedFraming_iff
     (completedFraming A K).IsCongruentShift Γ ↔
       (∀ i j m, Γ i (Γ j m) = Γ j (Γ i m)) ∧
         ∀ i m, ∃ n : M, (PowerSeries.X : A⟦X⟧) • n = Γ i m - m := by
-  refine ⟨fun h ↦ ⟨h.comm, fun i m ↦ ?_⟩, fun h ↦ ⟨h.1, fun i m ↦ ?_⟩⟩
-  · obtain ⟨n, hn⟩ := h.exists_smul_eq i m
-    exact ⟨completedUnitX i • n, by rw [← completedFraming_smul_coord_smul, hn]⟩
-  · obtain ⟨n, hn⟩ := h.2 i m
-    exact ⟨(completedUnitX i)⁻¹ • n, by
-      rw [completedFraming_smul_coord_smul, smul_inv_smul, hn]⟩
+  simpa only [add_sub_cancel_left] using
+    (completedFraming A K).isCongruentShift_iff_of_isUnit isUnit_completedFraming_coord
 
 omit [IsScalarTower A⟦X⟧ (LaurentRing A K)⟦X⟧ M] [Module (LaurentRing A K)⟦X⟧ M] in
 /-- Since `q - 1 = h`, a derived `h`-complete module is derived `(q - 1)`-complete. -/
