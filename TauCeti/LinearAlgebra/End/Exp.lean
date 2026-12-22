@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.LinearAlgebra.End.TensorProduct.LocallyNilpotent
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import Mathlib.Algebra.Algebra.Tower
 
@@ -71,8 +72,6 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   submodule stable under it whose coefficient semiring carries a compatible `ℚ`-action.
 * `Module.End.exp_apply_of_apply_eq_zero`: the exponential of a nilpotent endomorphism fixes the
   vectors in its kernel.
-* `Module.End.exists_pow_apply_eq_zero_of_tmul`: local nilpotence on a tensor product can be
-  checked on pure tensors.
 * `LinearMap.locallyNilpotentExp_bilinear_of_leibniz`: a Leibniz-compatible bilinear pairing
   intertwines the exponentials of locally nilpotent endomorphisms.
 * `Module.End.locallyNilpotentExp_mul_of_leibniz`: the exponential of a locally nilpotent
@@ -364,19 +363,6 @@ variable {R M N P : Type*} [CommSemiring R]
   [AddCommGroup M] [Module R M] [Module ℚ M]
   [AddCommGroup N] [Module R N] [Module ℚ N]
   [AddCommGroup P] [Module R P] [Module ℚ P]
-
-omit [Module ℚ M] [Module ℚ N] in
-/-- An endomorphism of a tensor product is locally nilpotent as soon as every pure tensor is killed
-by some power of it. -/
-theorem _root_.Module.End.exists_pow_apply_eq_zero_of_tmul {D : Module.End R (M ⊗[R] N)}
-    (h : ∀ x y, ∃ n, (D ^ n) (x ⊗ₜ[R] y) = 0) (z : M ⊗[R] N) : ∃ n, (D ^ n) z = 0 := by
-  induction z with
-  | tmul x y => exact h x y
-  | add z w hz hw =>
-    obtain ⟨n, hn⟩ := hz
-    obtain ⟨m, hm⟩ := hw
-    exact ⟨max n m, by rw [map_add, pow_map_zero_of_le (le_max_left n m) hn,
-      pow_map_zero_of_le (le_max_right n m) hm, add_zero]⟩
 
 /-- **A bilinear pairing intertwines the exponentials of locally nilpotent endomorphisms** that
 satisfy the Leibniz rule for it. -/
