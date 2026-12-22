@@ -31,6 +31,10 @@ and `pᵐ` kills every `Hⁱ(G, ℤ/pᵏ)` (`TauCeti.primaryComponent_continuous
 this is how the integral cohomology in the criterion for the strict cohomological dimension is
 computed from finite coefficients.
 
+If `Hⁱ⁺¹(G, ℤ) = 0`, then every class of `Hⁱ(G, ℤ/n)` is the reduction of an integral class. So the
+coefficient map `ℤ/n → ℤ/nk`, `a ↦ ka`, is zero on `Hⁱ` as soon as `k` kills `Hⁱ(G, ℤ/nk)`
+(`TauCeti.coeffMap_mulCastHom_eq_zero`).
+
 The formal construction uses `TauCeti.ContCohomology.DiscreteShortExact.delta` and its long
 exact sequence, and the character identification uses
 `TauCeti.ContCohomology.explicitH1AddEquivContinuousCohomology`.
@@ -319,6 +323,48 @@ theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m]
     rfl
   rw [hid, CategoryTheory.Functor.map_id] at h
   exact (h.symm.trans (Category.comp_id _))
+
+/-- **Vanishing of the coefficient map `ℤ/n → ℤ/m`, `a ↦ ka`, for `m = n * k`.** Let `G` be a
+compact group, all coefficients carrying the trivial action. If `Hⁱ⁺¹(G, ℤ) = 0` and `k` kills
+`Hⁱ(G, ℤ/m)`, then the map `Hⁱ(G, ℤ/n) → Hⁱ(G, ℤ/m)` is zero: a class of `Hⁱ(G, ℤ/n)` is the
+reduction of an integral class `z`, and its image is `k` times the reduction of `z` modulo `m`. -/
+theorem coeffMap_mulCastHom_eq_zero (n k : ℕ) {m : ℕ} [NeZero n] (h : n * k = m) (i : ℕ)
+    [Subsingleton (continuousCohomology (i + 1) (ofDiscreteModule ℤ G (ULift.{u} ℤ)))]
+    (hk : ∀ y : continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod m))), k • y = 0) :
+    (continuousCohomologyFunctor ℤ G i).map
+      (ofDiscreteModuleMap (((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom k h)).comp
+        AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl) :
+        ofDiscreteModule ℤ G (ULift.{u} (ZMod n)) ⟶ ofDiscreteModule ℤ G (ULift.{u} (ZMod m))) =
+      0 := by
+  let r : ofDiscreteModule ℤ G (ULift.{u} ℤ) ⟶ ofDiscreteModule ℤ G (ULift.{u} (ZMod m)) :=
+    ofDiscreteModuleMap (((AddEquiv.ulift.symm.toAddMonoidHom.comp (Int.castAddHom (ZMod m))).comp
+      AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl)
+  -- reduction modulo `n` followed by `a ↦ ka` is reduction modulo `m` followed by `k • ·`
+  have hfac : ofDiscreteModuleMap (integralBocksteinShortExact G n).proj.toIntLinearMap
+        (integralBocksteinShortExact G n).proj_equivariant ≫
+      (ofDiscreteModuleMap (((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom k h)).comp
+        AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl) :
+        ofDiscreteModule ℤ G (ULift.{u} (ZMod n)) ⟶ ofDiscreteModule ℤ G (ULift.{u} (ZMod m))) =
+      r ≫ ofDiscreteModuleMap
+        (nsmulAddMonoidHom k : ULift.{u} (ZMod m) →+ ULift.{u} (ZMod m)).toIntLinearMap
+        (fun g a ↦ smul_comm k g a) := by
+    have hval (a : ℤ) : ZMod.mulCastHom k h (a : ZMod n) = k • (a : ZMod m) := by
+      rw [ZMod.mulCastHom_intCast, nsmul_eq_mul, mul_comm]
+    -- Both lifted coefficient maps are determined by their values on the underlying integer.
+    exact TopRep.hom_ext (DFunLike.ext _ _ fun (a : ULift.{u} ℤ) ↦ congrArg ULift.up (hval a.down))
+  have hmap := congrArg (continuousCohomologyFunctor ℤ G i).map hfac
+  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp] at hmap
+  have hnsmul := coeffMap_nsmulAddMonoidHom (G := G) (M := ULift.{u} (ZMod m)) k i
+  apply ConcreteCategory.hom_ext
+  intro x
+  obtain ⟨z, rfl⟩ :=
+    ((integralBocksteinShortExact G n).longExact_exact₃ i x).1 (Subsingleton.elim _ _)
+  -- Evaluate both identities of morphisms: a composite and a multiple act pointwise.
+  exact (congrArg (fun f : continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} ℤ)) ⟶
+      continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod m))) ↦ f.hom z) hmap).trans
+    ((congrArg (fun f : continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod m))) ⟶
+      continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod m))) ↦
+        f.hom (((continuousCohomologyFunctor ℤ G i).map r).hom z)) hnsmul).trans (hk _))
 
 /-- Pullback along a continuous homomorphism of compact groups commutes with the integral
 Bockstein, the coefficients being trivial on both sides and the coefficient maps the identity. -/
