@@ -7,16 +7,13 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.ApparentSingularityExactJetCriterion.Core
 public import TauCeti.NumberTheory.ModularForms.Terry.ApparentSingularityExactJetCriterion.Analytic
-public import TauCeti.NumberTheory.ModularForms.Terry.ApparentSingularityExactJetCriterion.Serre
 
 /-!
 # Exact jet criterion for an apparent scalar singularity
 
-This umbrella module supplies the local analytic lemma required by the apparent-singularity
-warning in `ModularFormsPartII`, §7.8 (accepted TauCeti PR #2434). Its regular-domain comparison
-is also the local input anticipated by Layer 4 of
-`TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md` (accepted Roadmap PR #5007,
-packet `a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`). Layer 4 itself does
-not assert existence on a punctured disc or trivial monodromy; those conclusions are proved
-locally from the adapted analytic basis and ODE uniqueness in the imported submodules.
+This umbrella module supplies the local analytic input for the apparent singularities in
+`ModularFormsPartII`, §7.8 (accepted Roadmap PR #2434): the apparent singularities of the minimal
+operator are points where all local solutions are holomorphic.  The imported submodules prove the
+exact Wronskian order, the indicial polynomial, the punctured-disc solution space and the
+removability criterion for an adapted analytic basis on a disc in `ℂ`.
 -/

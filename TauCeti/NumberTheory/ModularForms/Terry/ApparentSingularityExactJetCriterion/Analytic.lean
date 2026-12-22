@@ -17,7 +17,7 @@ import TauCeti.Analysis.Normed.Module.Connected
 This module proves exhaustion of the actual local solution space on a punctured disc, using the
 spanning criterion `TauCeti.LinearEquation.existsUnique_eqOn_sum_smul_of_derivWronskian_ne_zero`
 and the connectedness of punctured balls `TauCeti.isConnected_ball_sdiff_singleton`, together with
-coefficient extension and finite-jet removability criteria.
+coefficient extension and removability criteria.
 -/
 
 open scoped BigOperators Manifold
@@ -222,18 +222,16 @@ theorem coefficientIndicialPolynomial_eq_indicialPolynomial {s : ℕ} (B : Adapt
     intro i j hij
     apply B.order_strictMono.injective
     exact Nat.cast_injective hij
-  have hproductMonic : (indicialPolynomial B.order).Monic := by
-    rw [indicialPolynomial]
-    exact Polynomial.monic_prod_X_sub_C (fun i : Fin s ↦ (B.order i : ℂ)) Finset.univ
+  have hproductMonic : (indicialPolynomial B.order).Monic := Lagrange.nodal_monic
   have hdvd : indicialPolynomial B.order ∣ coefficientIndicialPolynomial B := by
-    rw [indicialPolynomial]
+    rw [indicialPolynomial, Lagrange.nodal_eq]
     apply Fintype.prod_dvd_of_coprime (Polynomial.pairwise_coprime_X_sub_C hinjective)
     intro i
     rw [Polynomial.dvd_iff_isRoot]
     exact coefficientIndicialPolynomial_apply_order B i
   apply Polynomial.eq_of_monic_of_dvd_of_natDegree_le hproductMonic
     (coefficientIndicialPolynomial_monic B) hdvd
-  rw [indicialPolynomial, Polynomial.natDegree_finsetProd_X_sub_C_eq_card]
+  rw [indicialPolynomial, Lagrange.natDegree_nodal]
   simp only [Finset.card_univ, Fintype.card_fin]
   rw [coefficientIndicialPolynomial]
   refine le_trans (Polynomial.natDegree_add_le _ _) (max_le ?_ ?_)
@@ -351,7 +349,9 @@ private theorem orders_eq_indices_of_extension_center_zero {s : ℕ} (B : Adapte
   have hlt : ∀ i, B.order i < s := by
     intro i
     have heval := congrArg (Polynomial.eval (B.order i : ℂ)) hpoly
-    rw [indicialPolynomial_apply_order] at heval
+    rw [indicialPolynomial,
+      Lagrange.eval_nodal_at_node (v := fun i : Fin s ↦ (B.order i : ℂ)) (Finset.mem_univ i)]
+      at heval
     rw [descPochhammer_eval_eq_descFactorial] at heval
     have hnat : (B.order i).descFactorial s = 0 := by exact_mod_cast heval
     exact Nat.descFactorial_eq_zero_iff_lt.mp hnat
@@ -452,69 +452,6 @@ theorem all_monicCoefficient_removable_iff_derivWronskian_ne_zero {s : ℕ}
       monicCoefficient B.basis j =ᶠ[nhdsWithin B.center {B.center}ᶜ] g) ↔
       derivWronskian B.basis B.center ≠ 0 :=
   (all_monicCoefficient_removable_iff B).trans B.derivWronskian_center_ne_zero_iff.symm
-
-/-- Exact finite jet data used by the determinant and coefficient computations. -/
-noncomputable def jetMatrix {s N : ℕ} (f : Fin s → ℂ → ℂ) (z₀ : ℂ) :
-    Matrix (Fin s) (Fin (N + 1)) ℂ :=
-  fun i n ↦ iteratedDeriv n (f i) z₀ / (n : ℕ).factorial
-
-/-- A finite Taylor bound determined solely by the displayed adapted orders.  The extra `s`
-allows the same finite table to retain the order-`s` derivatives used by the scalar equation. -/
-def finiteJetBound {s : ℕ} (ν : Fin s → ℕ) : ℕ :=
-  (∑ i, ν i) + s
-
-theorem order_le_finiteJetBound {s : ℕ} (ν : Fin s → ℕ) (i : Fin s) :
-    ν i ≤ finiteJetBound ν := by
-  have hi : ν i ≤ ∑ k, ν k := by
-    exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-  exact hi.trans (Nat.le_add_right _ _)
-
-/-- The leading determinant computed from a finite Taylor table. -/
-noncomputable def finiteJetLeadingDet {s : ℕ} (ν : Fin s → ℕ)
-    (J : Matrix (Fin s) (Fin (finiteJetBound ν + 1)) ℂ) : ℂ :=
-  (∏ i, J i ⟨ν i, Nat.lt_succ_of_le (order_le_finiteJetBound ν i)⟩) *
-    (fallingFactorialMatrix ν).det
-
-/-- The complete exact output needed for the indicial and removability decisions is finite:
-the order list, its leading determinant, and its indicial product. -/
-structure FiniteJetOutput (s : ℕ) where
-  /-- The strictly increasing leading Taylor orders of the adapted basis. -/
-  order : Fin s → ℕ
-  /-- The determinant of the leading coefficient matrix recovered from the finite jet table. -/
-  leadingDet : ℂ
-  /-- The indicial polynomial whose roots are the displayed leading orders. -/
-  indicial : Polynomial ℂ
-  /-- Whether the leading orders are consecutive, equivalently whether the singularity removes. -/
-  removable : Prop
-
-/-- Read the exact singularity data from a displayed order list and its bounded Taylor table. -/
-noncomputable def finiteJetOutput {s : ℕ} (ν : Fin s → ℕ)
-    (J : Matrix (Fin s) (Fin (finiteJetBound ν + 1)) ℂ) : FiniteJetOutput s where
-  order := ν
-  leadingDet := finiteJetLeadingDet ν J
-  indicial := indicialPolynomial ν
-  removable := ∀ i, ν i = i
-
-theorem AdaptedBasis.finiteJetLeadingDet_eq {s : ℕ} (B : AdaptedBasis s) :
-    finiteJetLeadingDet B.order
-        (jetMatrix (N := finiteJetBound B.order) B.basis B.center) =
-      (regularizedWronskianMatrix B B.center).det := by
-  rw [det_regularizedWronskianMatrix_center]
-  congr 1
-
-/-- The bounded Taylor table recovers the exact leading determinant, indicial polynomial, and
-removability decision.  In particular this is an exact procedure, not a numerical rank test. -/
-theorem AdaptedBasis.finiteJetOutput_spec {s : ℕ} (B : AdaptedBasis s) :
-    let out := finiteJetOutput B.order
-      (jetMatrix (N := finiteJetBound B.order) B.basis B.center)
-    out.leadingDet = (regularizedWronskianMatrix B B.center).det ∧
-      out.indicial = coefficientIndicialPolynomial B ∧
-      (out.removable ↔ ∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g B.center ∧
-        monicCoefficient B.basis j =ᶠ[nhdsWithin B.center {B.center}ᶜ] g) := by
-  dsimp only [finiteJetOutput]
-  refine ⟨B.finiteJetLeadingDet_eq, ?_, ?_⟩
-  · exact (coefficientIndicialPolynomial_eq_indicialPolynomial B).symm
-  · exact (all_monicCoefficient_removable_iff B).symm
 
 theorem AdaptedBasis.index_le_order {s : ℕ} (B : AdaptedBasis s) (i : Fin s) :
     (i : ℕ) ≤ B.order i := by

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Analysis.Meromorphic.Basic
+public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -23,13 +24,11 @@ public import TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian
 /-!
 # Exact jet criterion for an apparent scalar singularity
 
-This file supplies the local analytic lemma required by the apparent-singularity warning in
-`ModularFormsPartII`, §7.8 (accepted TauCeti PR #2434).  Its regular-domain comparison is also the
-local input anticipated by Layer 4 of
-`TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md` (accepted Roadmap PR #5007, packet
-`a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`).  Layer 4 itself does not
-assert existence on a punctured disc or trivial monodromy; those conclusions are proved locally
-from the adapted analytic basis and ODE uniqueness here.
+This file supplies the local analytic input for the apparent singularities in
+`ModularFormsPartII`, §7.8 (accepted Roadmap PR #2434): the apparent singularities of the minimal
+operator are points where all local solutions are holomorphic.  For an adapted analytic basis on a
+disc in `ℂ`, it builds the monic scalar equation from Wronskian cofactors and computes the exact
+Wronskian order and the indicial polynomial at the centre.
 -/
 
 open scoped BigOperators Manifold
@@ -127,20 +126,9 @@ theorem leadingFactor_center (i : Fin s) :
 
 end AdaptedBasis
 
-/-- The indicial polynomial determined by the distinct leading Taylor orders. -/
+/-- The indicial polynomial `∏ i, (X - νᵢ)` determined by the distinct leading Taylor orders. -/
 noncomputable def indicialPolynomial {s : ℕ} (ν : Fin s → ℕ) : Polynomial ℂ :=
-  ∏ i, (Polynomial.X - Polynomial.C (ν i : ℂ))
-
-@[simp] theorem indicialPolynomial_zero (ν : Fin 0 → ℕ) : indicialPolynomial ν = 1 := by
-  simp [indicialPolynomial]
-
-theorem indicialPolynomial_apply_order {s : ℕ} (ν : Fin s → ℕ) (i : Fin s) :
-    (indicialPolynomial ν).eval (ν i : ℂ) = 0 := by
-  classical
-  change (Polynomial.evalRingHom (ν i : ℂ))
-      (∏ x, (Polynomial.X - Polynomial.C (ν x : ℂ))) = 0
-  rw [map_prod]
-  exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
+  Lagrange.nodal Finset.univ fun i ↦ (ν i : ℂ)
 
 /-- The leading coefficient matrix occurring in an adapted-basis Wronskian. -/
 noncomputable def fallingFactorialMatrix {s : ℕ} (ν : Fin s → ℕ) :
@@ -736,24 +724,24 @@ theorem removableOrderThree_wronskian (z : ℂ) :
 /-- The order-two model `span(1,z²)`: its indicial polynomial is `X(X-2)`. -/
 theorem indicial_orderTwo :
     indicialPolynomial ![0, 2] = Polynomial.X * (Polynomial.X - 2) := by
-  norm_num [indicialPolynomial, Fin.prod_univ_succ]
+  norm_num [indicialPolynomial, Lagrange.nodal_eq, Fin.prod_univ_succ]
 
 /-- The order-three model `span(1,z,z³)`: its indicial polynomial is `X(X-1)(X-3)`. -/
 theorem indicial_orderThree :
     indicialPolynomial ![0, 1, 3] =
       Polynomial.X * (Polynomial.X - 1) * (Polynomial.X - 3) := by
-  norm_num [indicialPolynomial, Fin.prod_univ_succ, mul_assoc]
+  norm_num [indicialPolynomial, Lagrange.nodal_eq, Fin.prod_univ_succ, mul_assoc]
 
 /-- The removable order-three model `span(1,z,z²)`. -/
 theorem indicial_orderThree_removable :
     indicialPolynomial ![0, 1, 2] =
       Polynomial.X * (Polynomial.X - 1) * (Polynomial.X - 2) := by
-  norm_num [indicialPolynomial, Fin.prod_univ_succ, mul_assoc]
+  norm_num [indicialPolynomial, Lagrange.nodal_eq, Fin.prod_univ_succ, mul_assoc]
 
 /-- The rank-one model has the expected indicial polynomial `X-m`. -/
 theorem indicial_rankOne (m : ℕ) :
     indicialPolynomial ![m] = Polynomial.X - Polynomial.C (m : ℂ) := by
-  simp [indicialPolynomial]
+  simp [indicialPolynomial, Lagrange.nodal_eq]
 
 end
 end ApparentSingularity
