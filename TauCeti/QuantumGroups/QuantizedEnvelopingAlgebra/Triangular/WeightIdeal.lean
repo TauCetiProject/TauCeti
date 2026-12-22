@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -25,6 +26,8 @@ follows that `I_μ` is compatible with morphisms of Cartan data.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.smul_eq_zero_of_mem_weightLeftIdeal`: `I_μ` annihilates the
+  vectors of weight `μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightCoordinates_mul`: the coordinates of `x(F) K_w z(E)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightLeftIdeal_iff`: `I_μ` is the kernel of the
   coordinates.
@@ -71,6 +74,27 @@ generators `K_y - q^⟨μ, y⟩`. -/
 theorem weightLeftIdeal_le_iff {μ : X} {N : Submodule U U} :
     weightLeftIdeal D q μ ≤ N ↔ ∀ y, k D q y - algebraMap K U (q ^ D.pairing μ y) ∈ N :=
   Submodule.span_le.trans Set.range_subset_iff
+
+section Module
+
+variable {D q} {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+/-- A vector has weight `μ` exactly when the left ideal of `μ` annihilates it. -/
+theorem weightLeftIdeal_le_ker_toSpanSingleton_iff {μ : X} {m : M} :
+    weightLeftIdeal D q μ ≤
+        LinearMap.ker (LinearMap.toSpanSingleton (QuantizedEnvelopingAlgebra D q) M m) ↔
+      m ∈ weightSpace D q M μ := by
+  simp only [weightLeftIdeal_le_iff, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul,
+    algebraMap_smul, sub_eq_zero, mem_weightSpace]
+
+/-- The left ideal of the weight `μ` annihilates every vector of weight `μ`. -/
+theorem smul_eq_zero_of_mem_weightLeftIdeal {μ : X} {u : QuantizedEnvelopingAlgebra D q} {m : M}
+    (hu : u ∈ weightLeftIdeal D q μ) (hm : m ∈ weightSpace D q M μ) : u • m = 0 := by
+  simpa only [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply] using
+    weightLeftIdeal_le_ker_toSpanSingleton_iff.mpr hm hu
+
+end Module
 
 /-- The algebra endomorphism of the half algebra induced by conjugation by `K_w`: it sends each
 generator `θᵢ` to `q^⟨αᵢ, w⟩ θᵢ`. -/
