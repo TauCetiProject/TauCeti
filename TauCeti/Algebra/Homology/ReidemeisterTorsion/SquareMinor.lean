@@ -560,7 +560,7 @@ private theorem det_ne_zero_of_acyclic (hij : j + 1 = i) (hn : ∀ k, k ≠ i �
   have hspan : Submodule.span F
       (Set.range fun k ↦ (C.d (j + 1) j).hom (c (j + 1) (Fin.cast h k))) = ⊤ := by
     rw [show (fun k ↦ (C.d (j + 1) j).hom (c (j + 1) (Fin.cast h k))) =
-      ((C.d (j + 1) j).hom ∘ c (j + 1)) ∘ finCongr h from rfl,
+      ((C.d (j + 1) j).hom ∘ c (j + 1)) ∘ finCongr h from funext fun k ↦ by simp [finCongr_apply],
       (finCongr h).surjective.range_comp, Set.range_comp, Submodule.span_image,
       (c (j + 1)).span_eq, Submodule.map_top, hrange]
   have hli := linearIndependent_of_top_le_span_of_card_eq_finrank hspan.ge

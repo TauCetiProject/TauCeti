@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.ReidemeisterTorsion
+public import TauCeti.AlgebraicTopology.Cellular.ReidemeisterTorsion.Basic
 public import TauCeti.Topology.CWComplex.Classical.Circle
 import TauCeti.Algebra.Order.Group.ZMultiples
 import TauCeti.AlgebraicTopology.Cellular.EdgeIncidence
