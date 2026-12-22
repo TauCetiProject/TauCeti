@@ -18,8 +18,9 @@ is zero when `g ≠ h`. The category `CategoryTheory.HomogeneousObject C G` of t
 preadditive, and `R`-linear when `C` is. If `C` is monoidal preadditive and `G` is an additive
 monoid, then `(X, g) ⊗ (Y, h) = (X ⊗ Y, g + h)` makes it a monoidal category.
 
-It is the full subcategory of the `G`-graded objects of `C` on the objects concentrated in one
-degree, defined without zero objects or coproducts in `C`.
+When `C` has a zero object, this category is equivalent to the full subcategory of the `G`-graded
+objects of `C` on the objects concentrated in one degree. The definition here needs neither zero
+objects nor coproducts in `C`. The equivalence is not proved in this file.
 -/
 
 public section

@@ -95,6 +95,7 @@ def objEquiv : TLDetCat R δ ≃ ℕ × ℤ where
 theorem mk_tensor_mk (n m : ℕ) (a b : ℤ) :
     (mk n a ⊗ mk m b : TLDetCat R δ) = mk (n + m) (a + b) := by
   refine ObjectProperty.FullSubcategory.ext (HomogeneousObject.ext rfl ?_)
+  -- The degree of a tensor product is the sum of the degrees, by definition.
   change ((n : ℤ) + 2 * a) + (m + 2 * b) = ((n + m : ℕ) : ℤ) + 2 * (a + b)
   push_cast
   ring
@@ -119,6 +120,27 @@ theorem subsingleton_hom {n m : ℕ} {a b : ℤ} (h : (n : ℤ) + 2 * a ≠ m + 
     Subsingleton ((mk n a : TLDetCat R δ) ⟶ mk m b) :=
   ⟨fun f g => ObjectProperty.hom_ext _ ((HomogeneousObject.subsingleton_hom h).elim f.hom g.hom)⟩
 
+/-- The endomorphisms of `(n, a)` are those of `of n`. -/
+@[expose, simps! apply]
+noncomputable def endAlgEquiv (n : ℕ) (a : ℤ) :
+    End (mk n a : TLDetCat R δ) ≃ₐ[R] End (TLCat.of n : TLCat R δ) :=
+  AlgEquiv.ofLinearEquiv
+    { toFun f := End.of f.asHom.hom.hom
+      invFun g := End.of ((homEquiv rfl).symm g.asHom)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      left_inv _ := rfl
+      right_inv _ := rfl } fun _ _ => rfl
+
+/-- The endomorphisms of the power `(0, a)` of the determinant are the scalars. -/
+noncomputable def endZeroAlgEquiv (a : ℤ) : End (mk 0 a : TLDetCat R δ) ≃ₐ[R] R :=
+  (endAlgEquiv 0 a).trans TLCat.endZeroAlgEquiv
+
+@[simp]
+theorem endZeroAlgEquiv_symm_apply (a : ℤ) (r : R) :
+    (endZeroAlgEquiv a).symm r = algebraMap R (End (mk 0 a : TLDetCat R δ)) r :=
+  (endZeroAlgEquiv a).symm.commutes r
+
 /-- The cap `(2, a) ⟶ (0, a + 1)`. -/
 @[expose]
 noncomputable def cap (a : ℤ) : (mk 2 a : TLDetCat R δ) ⟶ mk 0 (a + 1) :=
@@ -129,16 +151,41 @@ noncomputable def cap (a : ℤ) : (mk 2 a : TLDetCat R δ) ⟶ mk 0 (a + 1) :=
 noncomputable def cup (a : ℤ) : (mk 0 (a + 1) : TLDetCat R δ) ⟶ mk 2 a :=
   (homEquiv (by push_cast; ring)).symm TLCat.cup
 
+@[simp]
+theorem cap_hom_hom (a : ℤ) :
+    (cap a : (mk 2 a : TLDetCat R δ) ⟶ mk 0 (a + 1)).hom.hom = TLCat.cap := (rfl)
+
+@[simp]
+theorem cup_hom_hom (a : ℤ) :
+    (cup a : (mk 0 (a + 1) : TLDetCat R δ) ⟶ mk 2 a).hom.hom = TLCat.cup := (rfl)
+
+/-- Every morphism `(2, a) ⟶ (0, a + 1)` is a multiple of the cap. -/
+theorem span_cap (a : ℤ) :
+    Submodule.span R {(cap a : (mk 2 a : TLDetCat R δ) ⟶ mk 0 (a + 1))} = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun f => Submodule.mem_span_singleton.mpr ?_
+  have : Subsingleton (PlanarMatching (2 + 0)) := PlanarMatching.subsingleton_of_le_two le_rfl
+  let b := TLCat.diagBasis (TLCat.of 2 : TLCat R δ) (TLCat.of 0)
+  refine ⟨b.repr f.hom.hom TLDiagram.cap.matching,
+    ObjectProperty.hom_ext _ (HomogeneousObject.hom_ext ?_)⟩
+  have h := (Fintype.sum_subsingleton (fun x => b.repr f.hom.hom x • b x)
+    TLDiagram.cap.matching).symm.trans (b.sum_repr f.hom.hom)
+  exact (congrArg (b.repr f.hom.hom TLDiagram.cap.matching • ·) TLCat.cap_eq_diagBasis).trans h
+
 /-- A closed circle evaluates to `δ` in every degree. -/
 @[simp]
 theorem cup_comp_cap (a : ℤ) :
     cup a ≫ cap a = δ • 𝟙 (mk 0 (a + 1) : TLDetCat R δ) :=
   ObjectProperty.hom_ext _ (HomogeneousObject.hom_ext TLCat.cup_comp_cap)
 
-/-- A closed circle next to an object `X` also evaluates to `δ`. -/
+/-- A closed circle to the right of an object `X` also evaluates to `δ`. -/
 theorem whiskerLeft_cup_comp_cap (X : TLDetCat R δ) (a : ℤ) :
     X ◁ (cup a ≫ cap a) = δ • 𝟙 (X ⊗ mk 0 (a + 1)) := by
   rw [cup_comp_cap, MonoidalLinear.whiskerLeft_smul, whiskerLeft_id]
+
+/-- A closed circle to the left of an object `X` also evaluates to `δ`. -/
+theorem cup_comp_cap_whiskerRight (X : TLDetCat R δ) (a : ℤ) :
+    (cup a ≫ cap a) ▷ X = δ • 𝟙 (mk 0 (a + 1) ⊗ X) := by
+  rw [cup_comp_cap, MonoidalLinear.smul_whiskerRight, id_whiskerRight]
 
 /-- The object `(0, a)` is invertible, with inverse `(0, -a)`. -/
 theorem mk_zero_tensor_mk_zero_neg (a : ℤ) :
@@ -156,6 +203,12 @@ faithful and monoidal. -/
 noncomputable abbrev forget : TLDetCat R δ ⥤ TLCat R δ :=
   (isDetGraded R δ).ι ⋙ HomogeneousObject.forget _ ℤ
 
+/-- The forgetful functor sends the cap to the cap. -/
+theorem forget_map_cap (a : ℤ) : (forget R δ).map (cap a) = TLCat.cap := cap_hom_hom a
+
+/-- The forgetful functor sends the cup to the cup. -/
+theorem forget_map_cup (a : ℤ) : (forget R δ).map (cup a) = TLCat.cup := cup_hom_hom a
+
 /-- Over a nontrivial ring the forgetful functor is not full: the cap `of 2 ⟶ of 0` is not the image
 of a morphism `(2, 0) ⟶ (0, 0)`. -/
 theorem not_full_forget [Nontrivial R] : ¬ (forget R δ).Full := by
@@ -164,6 +217,7 @@ theorem not_full_forget [Nontrivial R] : ¬ (forget R δ).Full := by
     obtain ⟨f, hf⟩ := (forget R δ).map_surjective (X := mk 2 0) (Y := mk 0 0) TLCat.cap
     have := subsingleton_hom (R := R) (δ := δ) (n := 2) (m := 0) (a := 0) (b := 0) (by simp)
     rw [← hf, Subsingleton.elim f 0, Functor.map_zero]
+    -- The objects `(forget R δ).obj (mk n a)` and `of n` agree by definition.
     rfl
   rw [TLCat.cap_eq_diagBasis] at h₀
   exact (TLCat.diagBasis _ _).ne_zero _ h₀
