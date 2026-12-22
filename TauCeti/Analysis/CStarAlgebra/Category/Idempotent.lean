@@ -45,7 +45,7 @@ unitary splitting.
   exactly when `f` is a split monomorphism.
 * `TauCeti.CStarCategory.exists_split_iff`: an idempotent splits through `Y` exactly when its
   range projection has a unitary splitting through `Y`.
-* `TauCeti.CStarCategory.exists_isUnitary_of_iso`: isomorphic objects are unitarily isomorphic.
+* `CategoryTheory.Iso.exists_isUnitary`: isomorphic objects are unitarily isomorphic.
 * `TauCeti.CStarCategory.isIdempotentComplete_iff`: a C*-category is idempotent complete exactly
   when all self-adjoint idempotents have unitary splittings.
 
@@ -232,9 +232,8 @@ theorem exists_isometry_of_split {i : Y ⟶ X} {r : X ⟶ Y} (hir : i ≫ r = �
           rw [← hri, ← Category.assoc t.inv.asHom, reassoc_of% hts, Category.assoc]
       _ = e := by rw [hvv, reassoc_of% hts, hri]
 
-/-- Isomorphic objects of a C*-category are unitarily isomorphic: the polar part of an
-isomorphism is unitary. -/
-theorem exists_isUnitary_of_iso (f : X ≅ Y) : ∃ u : X ⟶ Y, IsUnitary u := by
+/-- Isomorphic objects of a C*-category are unitarily isomorphic. -/
+theorem _root_.CategoryTheory.Iso.exists_isUnitary (f : X ≅ Y) : ∃ u : X ⟶ Y, IsUnitary u := by
   obtain ⟨v, hv, hvp⟩ := exists_isometry_of_split f.hom_inv_id f.inv_hom_id
   exact ⟨v, (isUnitary_iff v).2 ⟨hv, hvp.trans (idempotentRangeProjection_eq (by simp) (by simp))⟩⟩
 

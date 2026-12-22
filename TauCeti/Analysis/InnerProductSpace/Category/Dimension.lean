@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Category.Functor
 public import TauCeti.Analysis.CStarAlgebra.Category.Dimension
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
@@ -25,8 +24,9 @@ A complex-linear dagger functor `F` from a C*-category `C` to `FDHilbertCat ℂ`
 monoidal structure, such as a unitary fiber functor, is contractive on Hom spaces and carries an
 exact pairing of `X` and `Y` to one of `F X` and `F Y` whose cups are the images of the original
 cups up to unitary comparisons. So the Hilbert dimension of `F X` is at most `‖η‖ ‖ε‖` for every
-solution of the conjugate equations for `X`, hence at most the intrinsic dimension of `X`, the
-infimum of these norm products; for a standard solution the norm product is `‖η‖ ^ 2`. When `C`
+solution of the conjugate equations for `X`. For objects admitting a right dual, it is therefore
+at most the intrinsic dimension of `X`, the infimum of these norm products; for a standard solution
+the norm product is `‖η‖ ^ 2`. When `C`
 is moreover a C*-tensor category (its tensor product bilinear and compatible with the dagger) and
 `X` has scalar endomorphisms, `‖η‖ ^ 2` is the intrinsic dimension of `X`
 (`CategoryTheory.ExactPairing.IsStandard.norm_coevaluation_sq_eq`). The Hilbert dimension can be
@@ -40,7 +40,7 @@ strictly smaller: a fiber functor need not carry standard solutions to standard 
   `CategoryTheory.Functor.finrank_obj_le_norm_coevaluation_sq_of_isStandard`: a unitary fiber
   functor bounds Hilbert dimensions by the norm products of conjugate solutions.
 * `CategoryTheory.Functor.finrank_obj_le_intrinsicDimension`: it bounds Hilbert dimensions by
-  intrinsic dimensions.
+  intrinsic dimensions for objects admitting a right dual.
 
 ## References
 
