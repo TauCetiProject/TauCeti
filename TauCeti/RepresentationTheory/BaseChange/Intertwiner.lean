@@ -258,13 +258,8 @@ private theorem intertwiningMapBaseChangeHom_smulRightIntertwiningMap
 private theorem map_asAlgebraHom_baseChange
     (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (r : K[G]) (x : L ⊗[K] V) :
     F ((ρ.asAlgebraHom r).baseChange L x) = (σ.asAlgebraHom r).baseChange L (F x) := by
-  induction r using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add r s hr hs => simp only [map_add, LinearMap.baseChange_add, LinearMap.add_apply, hr, hs]
-  | single g c =>
-    simp only [asAlgebraHom_single, LinearMap.baseChange_smul, LinearMap.smul_apply]
-    rw [← algebraMap_smul L c, map_smul, algebraMap_smul]
-    rw [← baseChange_apply, ← baseChange_apply, IntertwiningMap.isIntertwining]
+  rw [← asAlgebraHom_baseChange_mapAlgHom, ← asAlgebraHom_baseChange_mapAlgHom]
+  exact (IntertwiningMap.equivLinearMapAsModule _ _ F).map_smul _ x
 
 variable (ρ)
 

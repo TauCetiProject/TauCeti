@@ -12,6 +12,7 @@ import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Semisimple
 import TauCeti.RepresentationTheory.OfModule
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Brauer reciprocity
@@ -161,7 +162,7 @@ theorem cartanMatrix_eq_transpose_mul_decompositionMatrix
       (Module.End (IsLocalRing.ResidueField O)[G] (S i)) = 1) :
     cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive =
       (decompositionMatrix ρ fun i ↦ S i)ᵀ * decompositionMatrix ρ fun i ↦ S i := by
-  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : K) (by simp [h])
+  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : K))
   choose f hf using hcover
   -- Lift each projective cover `P i` to a projective representation `ξ i` on an `O`-lattice.
   have hP (i : ι) := finiteProjectiveModules_iff.mp (P i).property

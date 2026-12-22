@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Univer
 import Mathlib.RepresentationTheory.FinGroupCharZero
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleBasis
 import TauCeti.RepresentationTheory.Maschke
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Intertwiner dimensions and characters over a semisimple group algebra
@@ -64,7 +65,7 @@ theorem jordanHolderMultiplicity_eq_finrank_intertwiningMap (ρ : Representation
     (hτ : Module.finrank K (Module.End K[G] τ.asModule) = 1) :
     jordanHolderMultiplicity K[G] ρ.asModule τ.asModule =
       Module.finrank K (IntertwiningMap ρ τ) := by
-  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : K) (by simp [h])
+  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : K))
   have : IsSimpleModule K[G] τ.asModule :=
     (irreducible_iff_isSimpleModule_asModule τ).mp inferInstance
   have := Module.projective_of_isSemisimpleRing K[G] τ.asModule
@@ -85,7 +86,7 @@ theorem finrank_intertwiningMap_eq_sum_mul [Fintype κ]
     Module.finrank K (IntertwiningMap ρ τ) =
       ∑ c, Module.finrank K (IntertwiningMap ρ (σ c)) *
         Module.finrank K (IntertwiningMap τ (σ c)) := by
-  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : K) (by simp [h])
+  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : K))
   have : IsArtinianRing K[G] := .of_finite K _
   have (c : κ) : IsSimpleModule K[G] (asModuleFG (σ c)) :=
     (irreducible_iff_isSimpleModule_asModule (σ c)).mp inferInstance
@@ -114,7 +115,7 @@ theorem character_eq_sum_finrank_intertwiningMap_nsmul [Fintype κ]
     (hend : ∀ c, Module.finrank K (Module.End K[G] (σ c).asModule) = 1)
     (ρ : Representation K G V) :
     ρ.character = ∑ c, Module.finrank K (IntertwiningMap ρ (σ c)) • (σ c).character := by
-  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : K) (by simp [h])
+  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : K))
   have : IsArtinianRing K[G] := .of_finite K _
   have (c : κ) : IsSimpleModule K[G] (asModuleFG (σ c)) :=
     (irreducible_iff_isSimpleModule_asModule (σ c)).mp inferInstance
