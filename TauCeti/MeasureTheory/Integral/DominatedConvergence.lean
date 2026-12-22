@@ -29,9 +29,10 @@ depends continuously on `x ∈ s` as soon as `f` is jointly continuous on `s ×�
 at boundary points of `s` (such as the endpoints of a closed interval), where Mathlib's
 `intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'` would require continuity
 on the whole space. Finally, an almost-everywhere pointwise sum of integrable functions whose
-integrated norms are summable is integrable, and the integrals of a series whose partial sums
-of norms are dominated, paired with a field of continuous linear maps, sum to the integral of
-the paired sum.
+integrated norms are summable is integrable, the integrals of countably many functions whose
+sum of norms has finite integral sum to the integral of their sum, and the integrals of a series
+whose partial sums of norms are dominated, paired with a field of continuous linear maps, sum to
+the integral of the paired sum.
 
 ## Main declarations
 
@@ -71,6 +72,9 @@ the paired sum.
   shells `{0 < w < η k}` tend to `0` as `η k` tends to `0`.
 * `TauCeti.integrable_of_hasSum_of_summable_integral_norm`: an a.e. pointwise sum of integrable
   functions whose integrated norms are summable is integrable.
+* `MeasureTheory.hasSum_integral_of_lintegral_tsum_enorm_ne_top`: for a countable family, the
+  integrals `∫ x, K i x ∂μ` sum to `∫ x, ∑' i, K i x ∂μ` as soon as the sum of the norms has
+  finite integral.
 * `TauCeti.norm_integral_tsum_sub_integral_le`: the integral of an absolutely summable series
   differs from the integral of one term by at most the sum of the integrated norms of the others.
 * `MeasureTheory.aestronglyMeasurable_of_ae_hasSum`: an a.e. sum of countably many
@@ -137,6 +141,18 @@ theorem integrable_of_hasSum_of_summable_integral_norm {E ι : Type*} [NormedAdd
     _ = ENNReal.ofReal (∑' n, ∫ x, ‖G n x‖ ∂μ) :=
       (ENNReal.ofReal_tsum_of_nonneg (fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _) hsum).symm
     _ < ⊤ := ENNReal.ofReal_lt_top
+
+/-- **Term by term integration.** If the sum of the norms of countably many a.e. strongly measurable
+functions `K i` has finite integral, the integrals of the `K i` sum to the integral of
+`∑' i, K i`. -/
+theorem _root_.MeasureTheory.hasSum_integral_of_lintegral_tsum_enorm_ne_top {ι E : Type*}
+    [Countable ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {K : ι → α → E}
+    (hK : ∀ i, AEStronglyMeasurable (K i) μ) (h_fin : ∫⁻ x, ∑' i, ‖K i x‖ₑ ∂μ ≠ ⊤) :
+    HasSum (fun i ↦ ∫ x, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ) := by
+  rw [lintegral_tsum fun i ↦ (hK i).eNorm] at h_fin
+  refine hasSum_integral_of_summable_integral_norm
+    (fun i ↦ ⟨hK i, (hasFiniteIntegral_def _ _).2 (ne_top_of_tsum_ne_top h_fin i).lt_top⟩) ?_
+  simpa only [integral_norm_eq_lintegral_eNorm (hK _)] using ENNReal.summable_toReal h_fin
 
 /-- The norm of the error after removing one integrated term from an integrated series is at most
 the sum of the integrated norms of all other terms, provided those norms are summable and each
