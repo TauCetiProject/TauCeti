@@ -192,13 +192,12 @@ theorem compLeft_mem_awayNatCastBaseChange_iff
     funext i
     simp [Algebra.smul_def]
   -- Multiplication by `n ^ m` is injective on `B'[1/n]`.
-  have hinj : Function.Injective ((n ^ m : B') • · : (ι → Localization.Away (n : B')) → _) := by
-    have hu : IsUnit (algebraMap B' (Localization.Away (n : B')) (n ^ m)) := by
-      rw [map_pow]
-      exact (IsLocalization.Away.algebraMap_isUnit (n : B')).pow m
-    intro x y hxy
-    funext i
-    exact hu.mul_right_inj.mp (by simpa [Algebra.smul_def] using congrFun hxy i)
+  have hinj : IsSMulRegular (ι → Localization.Away (n : B')) (n ^ m : B') := by
+    have hu := (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (n : B'))
+      (n : B')).pow m
+    rw [← map_pow] at hu
+    simpa only [IsSMulRegular, algebraMap_smul] using
+      hu.isSMulRegular (ι → Localization.Away (n : B'))
   -- The functionals detect divisibility by `n ^ m` in the projective module `B' ⊗[B] Λ`.
   have hdual := Module.Dual.forall_baseChange_apply_mem_iff (Ideal.span {(n ^ m : B')})
     ((1 : B') ⊗ₜ[B] (⟨(n ^ m : B) • v, h⟩ : Λ.toSubmodule))

@@ -87,10 +87,9 @@ theorem isFiniteLength_relQuotient (Λ' Λ : ProjectiveLattice B K V) :
   obtain ⟨s, hs, h⟩ := exists_smul_mem S Λ' Λ
   -- The quotient is a finite module over the ring `B ⧸ Ann(Λ')`, in which `s` is regular.
   let J := Module.annihilator B Λ'.toSubmodule
-  have hJ : Module.IsTorsionBySet B (RelQuotient Λ' Λ) J := fun y b ↦ by
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    rw [← Submodule.Quotient.mk_smul]
-    exact (congrArg _ (Module.mem_annihilator.mp b.property x)).trans (Submodule.Quotient.mk_zero _)
+  have hJ : Module.IsTorsionBySet B (RelQuotient Λ' Λ) J :=
+    (Module.isTorsionBySet_iff_subset_annihilator B _).mpr
+      (LinearMap.annihilator_le_of_surjective _ (Submodule.mkQ_surjective _))
   let := hJ.module
   have := hJ.isScalarTower (S := B)
   have : Module.Finite (B ⧸ J) (RelQuotient Λ' Λ) := .of_restrictScalars_finite B _ _

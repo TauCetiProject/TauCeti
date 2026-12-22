@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
-import TauCeti.Algebra.Module.SpanRank
 
 /-!
 # Lattices of bounded quotient type over a discrete valuation ring
@@ -74,24 +73,19 @@ private theorem exists_linearEquiv_of_isFiniteLength (Λ : ProjectiveLattice R K
     (h : IsFiniteLength R (RelQuotient (standard R K ι) Λ)) :
     ∃ ν : ι → ℕ,
       Nonempty (RelQuotient (standard R K ι) Λ ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ ν i) := by
-  classical
   let := Fintype.ofFinite ι
-  let e := Fintype.equivFin ι
-  -- The images of the standard basis vectors generate the quotient.
+  -- The quotient is the image of `R^ι`.
   let g := (Submodule.mkQ (Λ.toSubmodule.comap (standard R K ι).toSubmodule.subtype)) ∘ₗ
     (standardEquiv R K ι).toLinearMap
-  have hg : LinearMap.range g = ⊤ := by
-    rw [LinearMap.range_comp_of_range_eq_top _ (standardEquiv R K ι).range, Submodule.range_mkQ]
-  have hn : (⊤ : Submodule R (RelQuotient (standard R K ι) Λ)).spanFinrank ≤ Fintype.card ι :=
-    (Module.Finite.fg_top.spanFinrank_le_iff_exists_fin_generating_family _).mpr
-      ⟨fun i ↦ g (Pi.basisFun R ι (e.symm i)), by
-        have hr : Set.range (fun i ↦ g (Pi.basisFun R ι (e.symm i))) =
-            g '' Set.range (Pi.basisFun R ι) := by
-          rw [← Set.range_comp]
-          exact e.symm.surjective.range_comp (g ∘ Pi.basisFun R ι)
-        rw [hr, ← Submodule.map_span, Basis.span_eq, Submodule.map_top, hg]⟩
+  have hg : (⊤ : Submodule R (ι → R)).map g = ⊤ := by
+    rw [Submodule.map_top, LinearMap.range_comp_of_range_eq_top _ (standardEquiv R K ι).range,
+      Submodule.range_mkQ]
+  have hn : (⊤ : Submodule R (RelQuotient (standard R K ι) Λ)).spanFinrank ≤ Fintype.card ι := by
+    rw [← hg, ← finrank_fintype_fun_eq_card R, finrank_eq_spanFinrank_of_free]
+    exact Submodule.spanFinrank_map_le_of_fg g Module.Finite.fg_top
   obtain ⟨ν, -, ⟨f⟩⟩ :=
     IsDiscreteValuationRing.exists_monotone_linearEquiv_pi_quotient_pow h hn
+  let e := Fintype.equivFin ι
   exact ⟨ν ∘ e, ⟨f.trans
     (LinearEquiv.piCongrLeft' R (fun i ↦ R ⧸ maximalIdeal R ^ ν i) e.symm)⟩⟩
 
@@ -190,25 +184,12 @@ theorem hasQuotientTypeLE_zero_iff : Λ.HasQuotientTypeLE (0 : ι → ℕ) ↔ �
 and no part of `μ` exceeds `m`, then every element of `𝔪 ^ m` multiplies `R^ι` into `Λ`. -/
 theorem HasQuotientTypeLE.isBoundedBy (h : Λ.HasQuotientTypeLE μ) {m : ℕ} (hm : ∀ i, μ i ≤ m)
     {r : R} (hr : r ∈ maximalIdeal R ^ m) : Λ.IsBoundedBy r := by
-  obtain ⟨hΛ, ν, ⟨f⟩, hsum, hmin⟩ := h
-  -- The parts of `ν` do not exceed `m` either.
-  have hν (i : ι) : ν i ≤ m := by
-    have h₁ : ∑ i, ν i ≤ ∑ i, min m (ν i) := by
-      rw [hsum, ← sum_congr rfl fun i _ ↦ min_eq_right (hm i)]
-      exact hmin m
-    have h₂ := (sum_eq_sum_iff_of_le fun i _ ↦ min_le_right m (ν i)).mp
-      (le_antisymm (sum_le_sum fun i _ ↦ min_le_right m (ν i)) h₁) i (mem_univ i)
-    exact min_eq_right_iff.mp h₂
+  obtain ⟨hΛ, ⟨F⟩⟩ := hasQuotientTypeLE_iff_nonempty_demazureFiltration.mp h
   refine isBoundedBy_iff.mpr ⟨fun v hv ↦ ?_, fun v hv ↦ SMulMemClass.smul_mem r (hΛ hv)⟩
-  have h0 : r • (Submodule.Quotient.mk ⟨v, hv⟩ : RelQuotient (standard R K ι) Λ) = 0 := by
-    refine f.injective ?_
-    rw [map_smul, map_zero]
-    funext i
-    obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (f (Submodule.Quotient.mk ⟨v, hv⟩) i)
-    rw [Pi.smul_apply, ← hy, Pi.zero_apply, Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
-      ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mul_mem_right _ _ (Ideal.pow_le_pow_right (hν i) hr)
-  rwa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at h0
+  have h0 : r • (Submodule.Quotient.mk ⟨v, hv⟩ : RelQuotient (standard R K ι) Λ) ∈ F.N m :=
+    F.pow_smul_top_le m (Submodule.smul_mem_smul hr Submodule.mem_top)
+  rwa [F.N_eq_bot_of_forall_le m hm, Submodule.mem_bot, ← Submodule.Quotient.mk_smul,
+    Submodule.Quotient.mk_eq_zero] at h0
 
 /-- **The type of a diagonal lattice.** For a uniformizer `ϖ` of `R` which is invertible in `K`, the
 quotient of `R^ι` by the lattice `diag(ϖ^ν) R^ι` is `∏ i, R ⧸ 𝔪 ^ ν i`, so this lattice has quotient

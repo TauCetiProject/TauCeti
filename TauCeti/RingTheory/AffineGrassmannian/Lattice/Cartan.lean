@@ -177,14 +177,16 @@ exactly when `ξ ^ m` multiplies the standard lattice into `Λ`. -/
 theorem diagonal_const_natCast_le_iff (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
     {Λ : ProjectiveLattice B K (n → K)} :
     diagonal (fun _ ↦ (m : ℤ)) hξ ≤ Λ ↔ ∀ v ∈ standard B K n, ξ ^ m • v ∈ Λ := by
-  refine ⟨fun h v hv ↦ h (mem_diagonal.mpr fun i ↦ ?_), fun h w hw ↦ ?_⟩
-  · obtain ⟨b, hb⟩ := mem_standard.mp hv i
-    exact ⟨b, by simp [← hb, Algebra.smul_def]⟩
-  · choose b hb using mem_diagonal.mp hw
-    have hw' : w = ξ ^ m • fun i ↦ algebraMap B K (b i) := by
-      funext i
-      simp [hb i, Algebra.smul_def]
-    exact hw' ▸ h _ (mem_standard.mpr fun i ↦ ⟨b i, rfl⟩)
+  -- `ξ^m Bⁿ` consists of the multiples `ξ ^ m • v` of vectors `v` of the standard lattice.
+  have hmem (v : n → K) : ξ ^ m • v ∈ diagonal (fun _ ↦ (m : ℤ)) hξ ↔ v ∈ standard B K n := by
+    simp_rw [← diagonal_zero hξ, ← mem_toSubmodule, toSubmodule_diagonal,
+      pow_smul_mem_diagonalLattice_iff, sub_self, Pi.zero_def]
+  have hsurj : Function.Surjective (ξ ^ m • · : (n → K) → n → K) := by
+    simpa only [← map_pow, algebraMap_smul] using
+      (IsUnit.smul_bijective (β := n → K) (hξ.pow m)).surjective
+  refine ⟨fun h v hv ↦ h ((hmem v).mpr hv), fun h w hw ↦ ?_⟩
+  obtain ⟨v, rfl⟩ := hsurj w
+  exact h v ((hmem v).mp hw)
 
 /-- For natural exponents `k`, the integral vector `x` lies in the diagonal lattice `diag(ξ^k) Bⁿ`
 exactly when `ξ ^ k i` divides its `i`-th coordinate for every `i`. -/
@@ -239,14 +241,8 @@ theorem awayNatCastBaseChange_diagonal {B B' : Type*} [CommRing B] [CommRing B']
     ext
     simp
   rw [← diagGL_smul_standard, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard,
-    ← diagGL_smul_standard]
-  congr 1
-  ext i j
-  simp only [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_diagonal_apply]
-  rcases eq_or_ne i j with rfl | hij
-  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, ← hu, ← map_zpow, Units.coe_map,
-      MonoidHom.coe_ofClass]
-  · rw [Matrix.diagonal_apply_ne _ hij, Matrix.diagonal_apply_ne _ hij, map_zero]
+    ← diagGL_smul_standard, map_diagGL]
+  simp only [map_zpow, hu]
 
 /-- If `ξ` is not a unit of `B`, a diagonal lattice determines its exponent vector. -/
 @[simp]

@@ -291,11 +291,9 @@ private theorem exists_ideal_map_mem_iff_of_perfectRing [PerfectRing A.obj p]
       rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.mem_ker, hgx]
     rw [hker, Ideal.comap_le_comap_iff_of_surjective _ Ideal.Quotient.mk_surjective, ← hI₁ g, ← hg,
       Functor.map_comp, ConcreteCategory.comp_apply]
-  refine ⟨fun h ↦ (key fun x hx ↦ ?_).mp h, fun h ↦ (key ?_).mpr h⟩
+  refine ⟨fun h ↦ (key ?_).mp h, fun h ↦ (key ?_).mpr h⟩
   · -- The kernel of `f` contains `I₀` and is radical since `A'` is reduced.
-    have := (isReducedFpAlgebra_iff.mp A'.property).1
-    obtain ⟨k, hk⟩ := hx
-    exact IsNilpotent.eq_zero ⟨k, (map_pow f.hom.hom x k).symm.trans ((hinc f).mpr h.1 hk)⟩
+    exact (Ideal.isRadical_bot.comap f.hom.hom).radical_le_iff.mpr ((hinc f).mpr h.1)
   · exact (Ideal.mk_ker (I := J)).ge.trans ((Ideal.comap_mono bot_le).trans h)
 
 /-- **The bounded piece `Gr_{≤μ}` is closed.** For a Witt vector lattice `Λ` over a coefficient ring
