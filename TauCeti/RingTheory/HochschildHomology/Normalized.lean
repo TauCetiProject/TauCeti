@@ -159,29 +159,29 @@ theorem hochschildChainsMap_mem_degenerateBimoduleHochschildChains {B N : Type u
 
 variable (k A M) in
 /-- The map `M ⊗ A^{⊗n} → M ⊗ Ā^{⊗n}`, with `Ā = A / k·1`. -/
-def hochschildChainsToReduced (n : ℕ) :
+def hochschildChainsToNormalizedTensor (n : ℕ) :
     hochschildChains k A M n →ₗ[k] M ⊗[k] ⨂[k]^n (A ⧸ Submodule.span k {(1 : A)}) :=
   LinearMap.lTensor M (PiTensorProduct.map fun _ ↦ (Submodule.span k {(1 : A)}).mkQ)
 
 /-- On pure tensors, the map to `M ⊗ Ā^{⊗n}` takes the class of every entry. -/
 @[simp]
-theorem hochschildChainsToReduced_tmul_tprod {n : ℕ} (m : M) (a : Fin n → A) :
-    hochschildChainsToReduced k A M n (m ⊗ₜ tprod k a) =
+theorem hochschildChainsToNormalizedTensor_tmul_tprod {n : ℕ} (m : M) (a : Fin n → A) :
+    hochschildChainsToNormalizedTensor k A M n (m ⊗ₜ tprod k a) =
       m ⊗ₜ tprod k fun i ↦ Submodule.Quotient.mk (a i) := by
-  simp [hochschildChainsToReduced]
+  simp [hochschildChainsToNormalizedTensor]
 
 variable (k A M) in
 /-- Every element of `M ⊗ Ā^{⊗n}` comes from a chain. -/
-theorem hochschildChainsToReduced_surjective (n : ℕ) :
-    Function.Surjective (hochschildChainsToReduced k A M n) :=
+theorem hochschildChainsToNormalizedTensor_surjective (n : ℕ) :
+    Function.Surjective (hochschildChainsToNormalizedTensor k A M n) :=
   lTensor_map_mkQ_surjective M _
 
 variable (k A M) in
 /-- **The degenerate chains are the kernel of `M ⊗ A^{⊗n} → M ⊗ Ā^{⊗n}`.** -/
 theorem degenerateBimoduleHochschildChains_eq_ker (n : ℕ) :
     degenerateBimoduleHochschildChains k A M n =
-      LinearMap.ker (hochschildChainsToReduced k A M n) := by
-  rw [hochschildChainsToReduced, ker_lTensor_map_mkQ_span M fun _ : Fin n ↦ {(1 : A)}]
+      LinearMap.ker (hochschildChainsToNormalizedTensor k A M n) := by
+  rw [hochschildChainsToNormalizedTensor, ker_lTensor_map_mkQ_span M fun _ : Fin n ↦ {(1 : A)}]
   simp only [degenerateBimoduleHochschildChains, Set.mem_singleton_iff]
 
 variable (k A M) in
@@ -190,15 +190,16 @@ def normalizedBimoduleHochschildChainsEquiv (n : ℕ) :
     normalizedBimoduleHochschildChains k A M n ≃ₗ[k]
       M ⊗[k] ⨂[k]^n (A ⧸ Submodule.span k {(1 : A)}) :=
   Submodule.quotEquivOfEq _ _ (degenerateBimoduleHochschildChains_eq_ker k A M n) ≪≫ₗ
-    (hochschildChainsToReduced k A M n).quotKerEquivOfSurjective
-      (hochschildChainsToReduced_surjective k A M n)
+    (hochschildChainsToNormalizedTensor k A M n).quotKerEquivOfSurjective
+      (hochschildChainsToNormalizedTensor_surjective k A M n)
 
 /-- The identification with `M ⊗ Ā^{⊗n}` on the class of a chain. -/
 @[simp]
 theorem normalizedBimoduleHochschildChainsEquiv_mk {n : ℕ} (x : hochschildChains k A M n) :
     normalizedBimoduleHochschildChainsEquiv k A M n (Submodule.Quotient.mk x) =
-      hochschildChainsToReduced k A M n x :=
-  (rfl)
+      hochschildChainsToNormalizedTensor k A M n x := by
+  rw [normalizedBimoduleHochschildChainsEquiv, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- The inverse of the identification with `M ⊗ Ā^{⊗n}` on pure tensors. -/
 @[simp]
@@ -207,7 +208,7 @@ theorem normalizedBimoduleHochschildChainsEquiv_symm_tmul_tprod {n : ℕ} (m : M
         (m ⊗ₜ tprod k fun i ↦ Submodule.Quotient.mk (a i)) =
       Submodule.Quotient.mk (m ⊗ₜ tprod k a) := by
   rw [LinearEquiv.symm_apply_eq, normalizedBimoduleHochschildChainsEquiv_mk,
-    hochschildChainsToReduced_tmul_tprod]
+    hochschildChainsToNormalizedTensor_tmul_tprod]
 
 end Degenerate
 
@@ -446,8 +447,12 @@ theorem homotopyEquivNormalizedBimoduleHochschildChainComplex_inv_naturality (φ
         (homotopyEquivNormalizedBimoduleHochschildChainComplex k B N).inv =
       (homotopyEquivNormalizedBimoduleHochschildChainComplex k A M).inv ≫
         hochschildChainComplexMap φ f hl hr := by
-  rw [hochschildChainComplexMap_def]
-  exact SimplicialObject.homotopyEquivNormalizedQuotientComplex_inv_naturality _
+  rw [hochschildChainComplexMap_def, homotopyEquivNormalizedBimoduleHochschildChainComplex,
+    homotopyEquivNormalizedBimoduleHochschildChainComplex,
+    SimplicialObject.homotopyEquivNormalizedQuotientComplex_inv,
+    SimplicialObject.homotopyEquivNormalizedQuotientComplex_inv]
+  exact SimplicialObject.normalizedQuotientComplexSection_naturality
+    (hochschildSimplicialMap φ f hl hr)
 
 /-- The identification of Hochschild homology with the homology of the normalized complex is
 natural in the algebra and the bimodule. -/

@@ -181,7 +181,7 @@ def normalizedQuotientComplexπ : K[G] ⟶ G.normalizedQuotientComplex where
     rw [← cancel_mono (G.normalizedQuotientComplexXIso j).hom]
     simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id, normalizedQuotientComplex_d,
       Iso.inv_hom_id_assoc]
-    rfl
+    exact ModuleCat.hom_ext <| LinearMap.ext fun x ↦ G.normalizedQuotientD_mk x
 
 /-- In each degree the quotient map sends a chain to its class. The equation of maps
 `normalizedQuotientComplexπ_f_comp_XIso_hom` is the `simp` form. -/
@@ -323,14 +323,6 @@ theorem normalizedQuotientComplexSection_naturality (f : G ⟶ G') :
   rw [← cancel_epi G.normalizedQuotientComplexπ, ← normalizedQuotientComplexπ_naturality_assoc,
     normalizedQuotientComplexπ_comp_section, normalizedQuotientComplexπ_comp_section_assoc]
   exact (natTransPInfty (ModuleCat R)).naturality f
-
-/-- The homotopy inverse in the normalization theorem is natural. -/
-@[reassoc]
-theorem homotopyEquivNormalizedQuotientComplex_inv_naturality (f : G ⟶ G') :
-    normalizedQuotientComplexMap f ≫ G'.homotopyEquivNormalizedQuotientComplex.inv =
-      G.homotopyEquivNormalizedQuotientComplex.inv ≫
-        (alternatingFaceMapComplex (ModuleCat R)).map f :=
-  normalizedQuotientComplexSection_naturality f
 
 end Functoriality
 

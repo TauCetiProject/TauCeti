@@ -67,7 +67,7 @@ theorem normalizedBimoduleHochschildChainsSelfEquiv_mk_tmul_tprod {n : ℕ} (x :
     normalizedBimoduleHochschildChainsSelfEquiv k A n (Submodule.Quotient.mk (x ⊗ₜ tprod k a)) =
       normalizedHochschildChains.tensor k A n (Fin.cons x a) := by
   rw [normalizedBimoduleHochschildChainsSelfEquiv, LinearEquiv.trans_apply,
-    normalizedBimoduleHochschildChainsEquiv_mk, hochschildChainsToReduced_tmul_tprod,
+    normalizedBimoduleHochschildChainsEquiv_mk, hochschildChainsToNormalizedTensor_tmul_tprod,
     normalizedHochschildChains.tensorEquiv_symm_tmul]
 
 /-- Moving the coefficient to the zeroth slot turns the faces of the Hochschild chains into the
