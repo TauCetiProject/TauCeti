@@ -32,9 +32,10 @@ ideles, such as `a ↦ (conj a)⁻¹`, and a fixed idele `u`.
 
 If moreover `F` satisfies Poisson's formula `|x| ∑_{ξ ∈ Eˣ} F(y₁, y₂, ξ x) =
 ∑_{ξ ∈ Eˣ} G(y₁, y₂, ξ (conj x)⁻¹)` for a function `G` that factors in the same way, then Tate's
-integral `𝒵(s)` in the variable `x` converges absolutely for every `s`, it is an entire function of
-`s`, and for `Re s > 1` both `𝒵(s)` and `𝒵(1 - s)` are given by the formula above, for `F` and for
-`G`. Only values of `L^S(·, ν)` in the half-plane of convergence of its Euler product occur.
+integral `𝒵(s)` in the variable `x = a u` converges absolutely for every `s`, it is an entire
+function of `s`, and for `Re s > 1` both `𝒵(s)` and `𝒵(1 - s)` are given by the formula above,
+for `F` and for `G`. Only values of `L^S(·, ν)` in the half-plane of convergence of its Euler
+product occur.
 
 This is meant to be applied to the theta values of a pair of hermitian spaces along an isotropic
 line, on data that are ramified at `S`, which are expected to factor in this way; for `Re s > 1` it
@@ -168,6 +169,35 @@ theorem integrable_and_integral_mul_tsum_of_lineFiniteFactor
   rw [h_fin] at h
   simpa only [hω_apply, mul_assoc] using h
 
+/-- **Poisson's formula in Tate's integrand.** If `|x| ∑_{ξ ∈ Eˣ} F(ξ x) = ∑_{ξ ∈ Eˣ} G(ξ x')` for
+every idele `x`, where `x' = (conj x)⁻¹`, then `ν_E(x) |x|^(1 - s) ∑_{ξ ∈ Eˣ} F(ξ x)` is
+`ν_E(x') |x'|^s ∑_{ξ ∈ Eˣ} G(ξ x')`, for the base change `ν_E` of `ν`. -/
+private theorem mul_cpow_one_sub_mul_tsum_eq_of_poisson
+    (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    {F G : IdeleGroup (𝓞 E) E → ℂ}
+    (hFG : ∀ x, (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) *
+        ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * x) =
+      ∑' ξ : Eˣ, G (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹))
+    (s : ℂ) (x : IdeleGroup (𝓞 E) E) :
+    (ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin) (QuotientGroup.mk x) : ℂ) *
+        (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ (1 - s) *
+        ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * x) =
+      (ofNormOneHom (circleNormOneAutomorphicCharacter ν hprin)
+          (QuotientGroup.mk (complexConj E • x)⁻¹) : ℂ) *
+        (((ideleNorm (complexConj E • x)⁻¹ : ℝ≥0) : ℝ) : ℂ) ^ s *
+        ∑' ξ : Eˣ, G (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹) := by
+  have hx := coe_ideleNorm_pos x
+  have h_arg : (((ideleNorm x : ℝ≥0) : ℝ) : ℂ).arg ≠ Real.pi := by
+    rw [Complex.arg_ofReal_of_nonneg hx.le]
+    exact Real.pi_ne_zero.symm
+  rw [← hFG]
+  simp only [ofNormOneHom_apply_mk, map_inv, IdeleGroup.ideleDivConj_complexConj_smul,
+    inv_inv, ideleNorm_smul, Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv,
+    Complex.inv_cpow _ _ h_arg, Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 hx.ne'),
+    Complex.cpow_one]
+  ring
+
 /-- **Tate's integral along a line, for every exponent.** Let `E`, `ν`, `S`, `ϖ` and `ρ` be as in
 `integrable_and_integral_mul_tsum_of_lineFiniteFactor`, let `ν_E` be the base change of `ν`, and
 let `μ` be a Haar measure on the ideles carried to `η × ρ` by the infinite and finite parts. Let
@@ -244,12 +274,11 @@ theorem integrable_and_differentiable_integral_of_poisson
   -- formula.
   let j : IdeleGroup (𝓞 E) E ≃* IdeleGroup (𝓞 E) E :=
     (MulDistribMulAction.toMulEquiv _ (complexConj E)).trans (MulEquiv.inv _)
+  have hj_apply (x : IdeleGroup (𝓞 E) E) : j x = (complexConj E • x)⁻¹ := by
+    simp only [j, MulEquiv.trans_apply, MulDistribMulAction.toMulEquiv_apply, MulEquiv.inv_apply]
   have hj (x : IdeleGroup (𝓞 E) E) : j x ∈ IdeleGroup.principalSubgroup (𝓞 E) E ↔
       x ∈ IdeleGroup.principalSubgroup (𝓞 E) E := by
-    change (complexConj E • x)⁻¹ ∈ _ ↔ _
-    rw [inv_mem_iff]
-    exact ⟨fun h ↦ by simpa using smul_mem_principalSubgroup (complexConj E)⁻¹ h,
-      smul_mem_principalSubgroup (complexConj E)⟩
+    rw [hj_apply, inv_mem_iff, smul_mem_principalSubgroup_iff]
   have hρj : MeasurePreserving
       (fun a ↦ ContinuousMulEquiv.prodUnits (InfiniteAdeleRing E) 𝔸ᶠ[E] (j a)) μ (η.prod ρ) :=
     hρ.comp (measurePreserving_idele_smul_inv (complexConj E) μ)
@@ -258,18 +287,8 @@ theorem integrable_and_differentiable_integral_of_poisson
         (((ideleNorm (j p.1.1 * (complexConj E • u)⁻¹) : ℝ≥0) : ℝ) : ℂ) ^ s *
         ∑' ξ : Eˣ, G p.1.2 p.2
           (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (j p.1.1 * (complexConj E • u)⁻¹)) := by
-    have h_pt : j p.1.1 * (complexConj E • u)⁻¹ = (complexConj E • (p.1.1 * u))⁻¹ := by
-      simp [j, smul_mul', mul_comm]
-    have hx := coe_ideleNorm_pos (p.1.1 * u)
-    have h_arg : (((ideleNorm (p.1.1 * u) : ℝ≥0) : ℝ) : ℂ).arg ≠ Real.pi := by
-      rw [Complex.arg_ofReal_of_nonneg hx.le]
-      exact Real.pi_ne_zero.symm
-    rw [h_pt, ← hFG]
-    simp only [𝒯, χ, ofNormOneHom_apply_mk, map_inv, IdeleGroup.ideleDivConj_complexConj_smul,
-      inv_inv, ideleNorm_smul, Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv,
-      Complex.inv_cpow _ _ h_arg, Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 hx.ne'),
-      Complex.cpow_one]
-    ring
+    rw [hj_apply, ← mul_inv, ← smul_mul']
+    exact mul_cpow_one_sub_mul_tsum_eq_of_poisson hprin (hFG p.1.2 p.2) s (p.1.1 * u)
   have h_minus (s : ℂ) (hs : 1 < s.re) :=
     integrable_and_integral_mul_tsum_of_lineFiniteFactor hS hprin hν hϖ j hj hρj hG hs (hZ' s hs)
       (complexConj E • u)⁻¹
