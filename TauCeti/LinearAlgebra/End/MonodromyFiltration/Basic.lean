@@ -275,6 +275,25 @@ theorem exists_eq_top_and_eq_bot (hF : N.IsMonodromyFiltration c F) :
   · exact eq_top_iff.2 (hb₀ ▸ hF.monotone (by omega))
   · exact eq_bot_iff.2 (ha₀ ▸ hF.monotone (by omega))
 
+/-- If `F a ≤ F (a - 1)` in every degree `a ≠ c`, so that the only nonzero graded piece of the
+monodromy filtration is `gr_c`, then the filtration jumps from `⊥` to `⊤` at the centre. -/
+theorem eq_bot_and_eq_top_of_le (hF : N.IsMonodromyFiltration c F)
+    (h : ∀ a, a ≠ c → F a ≤ F (a - 1)) :
+    F (c - 1) = ⊥ ∧ F c = ⊤ := by
+  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
+  have hup : ∀ n : ℕ, F (c + n) ≤ F c := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih => exact ((h _ (by omega)).trans_eq (by push_cast; ring_nf)).trans ih
+  have hdown : ∀ n : ℕ, F (c - 1) ≤ F (c - 1 - n) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih => exact ih.trans ((h _ (by omega)).trans_eq (by push_cast; ring_nf))
+  exact ⟨eq_bot_iff.2 ((hdown B).trans_eq ((hB _).2 (by omega))),
+    eq_top_iff.2 (((hB _).1 le_rfl).ge.trans (hup B))⟩
+
 /-- The power `N ^ k` lowers a monodromy filtration by `2 k` steps. -/
 theorem map_pow_le (hF : N.IsMonodromyFiltration c F) (k : ℕ) (a : ℤ) :
     (F a).map (N ^ k) ≤ F (a - 2 * k) :=

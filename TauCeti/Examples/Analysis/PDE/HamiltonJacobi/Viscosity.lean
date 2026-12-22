@@ -83,8 +83,8 @@ theorem kinkFun_apply (z : ℝ × ℝ) : kinkFun z = min 0 (|z.2| - (2 - z.1)) :
 theorem lipschitzWith_kinkFun : LipschitzWith 2 kinkFun := by
   -- `w` is built from Mathlib's Lipschitz combinators, with constant `1 + (0 + 1)`; the closing
   -- `exact` unfolds `kinkFun` and the max-metric instance on `ℝ × ℝ`.
-  have h := ((LipschitzWith.prod_snd (α := ℝ) (β := ℝ)).norm.sub
-    ((LipschitzWith.const (α := ℝ × ℝ) (2 : ℝ)).sub LipschitzWith.prod_fst)).const_min 0
+  have h := ((LipschitzWith.prod_snd (X := ℝ) (Y := ℝ)).norm.sub
+    ((LipschitzWith.const (X := ℝ × ℝ) (2 : ℝ)).sub LipschitzWith.prod_fst)).const_min 0
   simp only [Real.norm_eq_abs, zero_add, one_add_one_eq_two] at h
   exact h
 
