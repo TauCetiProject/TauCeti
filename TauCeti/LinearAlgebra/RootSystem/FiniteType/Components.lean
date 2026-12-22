@@ -64,7 +64,7 @@ theorem isFiniteType_of_forall_fiber [Finite B] {ι : Type*} {A : Matrix B B ℤ
         (ne_of_apply_ne Subtype.val hij)
     · exact (hA i j hbij).le
   refine isFiniteType_of hdiag hle (d := fun i ↦ dC (b i) ⟨i, rfl⟩) (fun i ↦ hdC_pos _ _)
-    (Matrix.posDef_of_forall_fiber b (fun i j hij ↦ by simp [hA i j hij]) fun c ↦ ?_)
+    ((Matrix.posDef_iff_forall_fiber b (fun i j hij ↦ by simp [hA i j hij])).2 fun c ↦ ?_)
   convert hdC_pd c using 1
   ext ⟨i, hi⟩ ⟨j, hj⟩
   subst hi

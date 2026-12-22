@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
 
 import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Right convolution over the real points of bounded measurable functions
@@ -94,17 +95,11 @@ theorem hasSum_infiniteConv {J : Type*} [Countable J] {W : J → adelicUnitaryGr
     (hk : Integrable k μ) (hW : ∀ i, Measurable (W i)) (hs : ∀ g, Summable fun i ↦ ‖W i g‖)
     (hC : ∀ g, ∑' i, ‖W i g‖ ≤ C) (g : adelicUnitaryGroup E s) :
     HasSum (fun i ↦ infiniteConv μ k (W i) g) (infiniteConv μ k (fun x ↦ ∑' i, W i x) g) := by
-  have hi i := integrable_mul_comp_mul_ofInfinite_of_measurable hk (hW i)
-    (fun x ↦ ((hs x).le_tsum i fun _ _ ↦ norm_nonneg _).trans (hC x)) g
-  simp only [infiniteConv_apply, ← tsum_mul_left]
-  refine hasSum_integral_of_summable_integral_norm hi
-    (summable_of_sum_le (c := ∫ z, ‖k z‖ * C ∂μ) (fun _ ↦ by positivity) fun t ↦ ?_)
-  rw [← integral_finsetSum _ fun i _ ↦ (hi i).norm]
-  refine integral_mono (integrable_finsetSum _ fun i _ ↦ (hi i).norm) (hk.norm.mul_const C)
-    fun z ↦ ?_
-  simp only [norm_mul, ← Finset.mul_sum]
-  gcongr
-  exact ((hs _).sum_le_tsum t fun _ _ ↦ norm_nonneg _).trans (hC _)
+  simpa only [infiniteConv_apply, smul_eq_mul] using
+    TauCeti.MeasureTheory.hasSum_integral_smul_of_tsum_norm_le hk
+      (W := fun i z ↦ W i (g * ofInfinite E s z)) (fun i ↦ ((hW i).comp
+        (continuous_const.mul (continuous_ofInfinite s)).measurable).aestronglyMeasurable)
+      (.of_forall fun _ ↦ hs _) (.of_forall fun _ ↦ hC _)
 
 variable [BorelSpace (infiniteAdelicUnitaryGroup E s)] [μ.IsMulLeftInvariant]
 

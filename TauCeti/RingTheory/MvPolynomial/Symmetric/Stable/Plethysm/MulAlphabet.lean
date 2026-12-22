@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 import TauCeti.Data.Finsupp.Antidiagonal
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
 
