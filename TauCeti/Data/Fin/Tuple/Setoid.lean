@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Basic
 public import TauCeti.Data.Setoid.Finite
-import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -23,6 +22,8 @@ their pattern.
 
 * `TauCeti.exists_ker_append_eq_iff`: a partition of `Fin (k + l)` is the equality pattern of
   some pair of tuples with values in `Fin n` exactly when it has at most `n` blocks.
+* `TauCeti.pairPattern`: the equality pattern of a pair of tuples with values in `Fin n`, as a
+  partition with at most `n` blocks; every such partition arises (`TauCeti.pairPattern_surjective`).
 * `Equiv.Perm.ker_append_comp`: relabelling both tuples by the same permutation does not change
   their equality pattern.
 -/
@@ -40,6 +41,26 @@ theorem exists_ker_append_eq_iff {n k l : ℕ} {γ : Setoid (Fin (k + l))} :
   rw [Nat.card_fin] at h
   simp only [← h, (Fin.appendEquiv k l).surjective.exists (p := fun c ↦ Setoid.ker c = γ),
     Prod.exists, Fin.appendEquiv, Equiv.coe_fn_mk]
+
+/-- The equality pattern `Setoid.ker (Fin.append a b)` of a pair of an input tuple `a` and an
+output tuple `b` with values in `Fin n`, as a partition of `Fin (k + l)` with at most `n`
+blocks. -/
+@[expose] def pairPattern {n k l : ℕ} (a : Fin k → Fin n) (b : Fin l → Fin n) :
+    {γ : Setoid (Fin (k + l)) // Nat.card (Quotient γ) ≤ n} :=
+  ⟨Setoid.ker (Fin.append a b), exists_ker_append_eq_iff.mp ⟨a, b, rfl⟩⟩
+
+/-- The partition underlying `TauCeti.pairPattern a b` is the kernel of `Fin.append a b`. -/
+@[simp]
+theorem coe_pairPattern {n k l : ℕ} (a : Fin k → Fin n) (b : Fin l → Fin n) :
+    (pairPattern a b : Setoid (Fin (k + l))) = Setoid.ker (Fin.append a b) :=
+  rfl
+
+/-- Every partition of `Fin (k + l)` with at most `n` blocks is the equality pattern of some pair
+of tuples with values in `Fin n`. -/
+theorem pairPattern_surjective {n k l : ℕ} :
+    Function.Surjective (Function.uncurry (pairPattern (n := n) (k := k) (l := l))) := fun γ ↦
+  let ⟨a, b, h⟩ := exists_ker_append_eq_iff.mpr γ.property
+  ⟨(a, b), Subtype.ext h⟩
 
 end TauCeti
 
