@@ -336,6 +336,17 @@ private theorem prodAssoc_prodComm_apply (p : (Ω × Ω) × Ω) :
       (p.1.1, p.2, p.1.2) := by
   rfl
 
+/-- Cauchy–Schwarz for the two-step kernel: the square of its mean is at most its second
+moment. -/
+private theorem sq_integral_twoStep_le (W : Graphon Ω μ) :
+    (∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ∂(μ.prod μ)) ^ 2 ≤
+      ∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ^ 2 ∂(μ.prod μ) := by
+  have h := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
+    (fun p : Ω × Ω ↦ twoStepIntegral W p.1 p.2) Set.univ
+    (measure_ne_top (μ.prod μ) Set.univ)
+    (by simpa using integrable_twoStep_sq W)
+  simpa [measureReal_def, IsProbabilityMeasure.measure_univ] using h
+
 private theorem integral_twoStep_eq_degree_sq (W : Graphon Ω μ) :
     (∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ∂(μ.prod μ)) =
       ∫ x, graphonDegree W x ^ 2 ∂μ := by
@@ -443,14 +454,7 @@ fourth power of the edge density, on every probability carrier. This is the grap
 theorem sidorenko_cycleGraph_four (W : Graphon Ω μ) :
     homDensity (SimpleGraph.cycleGraph 4) W ≥
       homDensity (⊤ : SimpleGraph (Fin 2)) W ^ 4 := by
-  have hmean := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
-    (fun p : Ω × Ω ↦ twoStepIntegral W p.1 p.2) Set.univ
-    (measure_ne_top (μ.prod μ) Set.univ)
-    (by simpa using integrable_twoStep_sq W)
-  have hmean' :
-      (∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ∂(μ.prod μ)) ^ 2 ≤
-        ∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ^ 2 ∂(μ.prod μ) := by
-    simpa [measureReal_def, IsProbabilityMeasure.measure_univ] using hmean
+  have hmean' := sq_integral_twoStep_le W
   rw [integral_twoStep_eq_degree_sq W] at hmean'
   rw [← homDensity_cycleGraph_four_eq_twoStep_sq W] at hmean'
   have hdegree := integral_graphonDegree_sq_ge W
@@ -467,13 +471,6 @@ theorem sidorenko_cycleGraph_four (W : Graphon Ω μ) :
 
 /-! ### The equality case of the four-cycle inequality -/
 
-/-- A graphon is integrable for every finite measure on the square of its carrier. -/
-private theorem integrable_graphon_of_isFiniteMeasure (W : Graphon Ω μ) (ν : Measure (Ω × Ω))
-    [IsFiniteMeasure ν] : Integrable (fun p : Ω × Ω ↦ W p.1 p.2) ν :=
-  .of_bound W.measurable.aestronglyMeasurable 1 (ae_of_all _ fun p ↦ by
-    rw [Real.norm_eq_abs, abs_of_nonneg (W.nonneg _ _)]
-    exact W.le_one _ _)
-
 /-- Equality in `sidorenko_cycleGraph_four` forces equality in both of its Cauchy–Schwarz steps:
 the degree function is almost everywhere equal to the edge density `c`, and the two-step kernel is
 almost everywhere equal to `c²`. -/
@@ -488,21 +485,13 @@ private theorem ae_eq_of_homDensity_cycleGraph_four_eq (W : Graphon Ω μ)
   have hs₁ := integral_twoStep_eq_degree_sq W
   have hs₂ := homDensity_cycleGraph_four_eq_twoStep_sq W
   have hmemd : MemLp (graphonDegree W) 2 μ :=
-    .of_bound (integrable_graphonDegree W).aestronglyMeasurable 1 (ae_of_all _ fun x ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (graphonDegree_nonneg W x)]
-      exact graphonDegree_le_one W x)
+    (memLp_two_iff_integrable_sq (integrable_graphonDegree W).aestronglyMeasurable).2
+      (integrable_graphonDegree_sq W)
   have hmems : MemLp (fun p : Ω × Ω ↦ twoStepIntegral W p.1 p.2) 2 (μ.prod μ) :=
-    .of_bound (integrable_twoStep W).aestronglyMeasurable 1 (ae_of_all _ fun p ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (twoStep_nonneg W p.1 p.2)]
-      exact twoStep_le_one W p.1 p.2)
+    (memLp_two_iff_integrable_sq (integrable_twoStep W).aestronglyMeasurable).2
+      (integrable_twoStep_sq W)
   -- Cauchy–Schwarz for the two-step kernel `s`: `(∫ d²)² = (∫ s)² ≤ ∫ s² = c⁴`.
-  have hs₃ : (∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ∂(μ.prod μ)) ^ 2 ≤
-      ∫ p : Ω × Ω, twoStepIntegral W p.1 p.2 ^ 2 ∂(μ.prod μ) := by
-    have hvar := ProbabilityTheory.variance_nonneg
-      (fun p : Ω × Ω ↦ twoStepIntegral W p.1 p.2) (μ.prod μ)
-    rw [ProbabilityTheory.variance_eq_sub hmems] at hvar
-    simp only [Pi.pow_apply] at hvar
-    linarith
+  have hs₃ := sq_integral_twoStep_le W
   rw [hs₁, ← hs₂, h] at hs₃
   -- Together with `c² ≤ ∫ d²` this pins the second moment of the degree at `c²`.
   have hD : ∫ x, graphonDegree W x ^ 2 ∂μ = c ^ 2 := by
@@ -557,7 +546,8 @@ private theorem setIntegral_prod_eq_of_ae_eq (W : Graphon Ω μ) {c : ℝ}
   set h : Ω → ℝ := fun z ↦ ∫ x in S, W x z ∂μ
   have hW (ν : Measure (Ω × Ω)) [IsFiniteMeasure ν] :
       Integrable (fun p : Ω × Ω ↦ W p.2 p.1) ν := by
-    simpa only [Graphon.symm W] using integrable_graphon_of_isFiniteMeasure W ν
+    simpa only [Graphon.coe_toSymmKernel, Graphon.symm W] using
+      W.toSymmKernel.integrable_uncurry (ρ := ν)
   -- The mean of `h` is `c μ(S)`, because the degree is almost everywhere `c`.
   have hmean : ∫ z, h z ∂μ = c * μ.real S := by
     have hd' : ∀ᵐ x ∂(μ.restrict S), ∫ y, W x y ∂μ = c :=
@@ -592,7 +582,7 @@ private theorem setIntegral_prod_eq_of_ae_eq (W : Graphon Ω μ) {c : ℝ}
   have hae := ProbabilityTheory.ae_eq_integral_of_variance_eq_zero hmem hvar
   rw [hmean] at hae
   rw [setIntegral_prod _ (integrable_edge_integrand W).integrableOn,
-    integral_integral_swap (integrable_graphon_of_isFiniteMeasure W _),
+    integral_integral_swap (f := fun x y ↦ W x y) W.toSymmKernel.integrable_uncurry,
     integral_congr_ae (ae_restrict_of_ae hae)]
   simp [mul_comm]
 
