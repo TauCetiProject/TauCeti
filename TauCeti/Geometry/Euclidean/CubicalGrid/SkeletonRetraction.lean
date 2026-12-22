@@ -161,17 +161,20 @@ theorem gridMidpointDist_eq_zero_iff (ε t : ℝ) :
 stretches the interval of radius `r` around the midpoint linearly onto the whole interval and
 sends the two remaining pieces to the endpoints. -/
 noncomputable def gridStretch (ε r t : ℝ) : ℝ :=
-  ε * ⌊t / ε⌋ + ε / 2 + ε / 2 * max (-1) (min 1 ((t - (ε * ⌊t / ε⌋ + ε / 2)) / r))
+  ε * ⌊t / ε⌋ + ε / 2 +
+    ε / 2 * projIcc (-1 : ℝ) 1 (by norm_num) ((t - (ε * ⌊t / ε⌋ + ε / 2)) / r)
 
 theorem gridStretch_def (ε r t : ℝ) : gridStretch ε r t =
-    ε * ⌊t / ε⌋ + ε / 2 + ε / 2 * max (-1) (min 1 ((t - (ε * ⌊t / ε⌋ + ε / 2)) / r)) := (rfl)
+    ε * ⌊t / ε⌋ + ε / 2 +
+      ε / 2 * projIcc (-1 : ℝ) 1 (by norm_num) ((t - (ε * ⌊t / ε⌋ + ε / 2)) / r) := (rfl)
 
 /-- The stretch in terms of any closed cell of the grid containing the point. In particular the
 formulas on two adjacent cells agree at their common endpoint. -/
 theorem gridStretch_eq {z : ℤ} (hr : 0 < r) (hrε : r ≤ ε / 2)
     (ht : t ∈ Icc (ε * z) (ε * (z + 1))) :
     gridStretch ε r t =
-      ε * z + ε / 2 + ε / 2 * max (-1) (min 1 ((t - (ε * z + ε / 2)) / r)) := by
+      ε * z + ε / 2 +
+        ε / 2 * projIcc (-1 : ℝ) 1 (by norm_num) ((t - (ε * z + ε / 2)) / r) := by
   have hε : 0 < ε := by linarith
   rcases ht.2.lt_or_eq with h | h
   · have hz : ⌊t / ε⌋ = z := by
@@ -185,8 +188,7 @@ theorem gridStretch_eq {z : ℤ} (hr : 0 < r) (hrε : r ≤ ε / 2)
       rw [div_le_iff₀ hr, h]; push_cast; linarith
     have h2 : 1 ≤ (t - (ε * z + ε / 2)) / r := by
       rw [le_div_iff₀ hr, h]; linarith
-    rw [gridStretch, hz, min_eq_right (by linarith), max_eq_left h1, min_eq_left h2,
-      max_eq_right (by norm_num : (-1 : ℝ) ≤ 1)]
+    rw [gridStretch, hz, projIcc_of_le_left _ h1, projIcc_of_right_le _ h2]
     push_cast
     ring
 
@@ -196,8 +198,7 @@ theorem gridStretch_mem_Icc {z : ℤ} (hr : 0 < r) (hrε : r ≤ ε / 2)
     gridStretch ε r t ∈ Icc (ε * z) (ε * (z + 1)) := by
   have : 0 < ε := by linarith
   rw [gridStretch_eq hr hrε ht]
-  obtain ⟨h1, h2⟩ : max (-1) (min 1 ((t - (ε * z + ε / 2)) / r)) ∈ Icc (-1 : ℝ) 1 :=
-    ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+  obtain ⟨h1, h2⟩ := (projIcc (-1 : ℝ) 1 (by norm_num) ((t - (ε * z + ε / 2)) / r)).property
   constructor <;> nlinarith
 
 /-- The stretch of the largest radius `ε / 2` is the identity. -/
@@ -208,7 +209,7 @@ theorem gridStretch_half (hε : 0 < ε) (t : ℝ) : gridStretch ε (ε / 2) t = 
     rw [div_le_iff₀ (by positivity)]; linarith [ht.2]
   have h2 : -1 ≤ (t - (ε * ⌊t / ε⌋ + ε / 2)) / (ε / 2) := by
     rw [le_div_iff₀ (by positivity)]; linarith [ht.1]
-  rw [gridStretch, min_eq_right h1, max_eq_right h2]
+  rw [gridStretch, projIcc_of_mem _ ⟨h2, h1⟩]
   field
 
 /-- The stretch fixes the grid points. -/
@@ -218,8 +219,7 @@ theorem gridStretch_of_mem_zmultiples (hr : 0 < r) (hrε : r ≤ ε / 2)
   have h1 : (ε * z - (ε * z + ε / 2)) / r ≤ -1 := by rw [div_le_iff₀ hr]; linarith
   simp only [zsmul_eq_mul, mul_comm (z : ℝ)]
   have : 0 < ε := by linarith
-  rw [gridStretch_eq (z := z) hr hrε ⟨le_rfl, by nlinarith⟩, min_eq_right (by linarith),
-    max_eq_left h1]
+  rw [gridStretch_eq (z := z) hr hrε ⟨le_rfl, by nlinarith⟩, projIcc_of_le_left _ h1]
   ring
 
 /-- The stretch of radius `r` sends a point at distance at least `r` from the midpoints to a grid
@@ -230,11 +230,11 @@ theorem gridStretch_mem_zmultiples (hr : 0 < r) (h : r ≤ gridMidpointDist ε t
   rw [gridStretch, AddSubgroup.mem_zmultiples_iff]
   rcases h with h | h
   · refine ⟨⌊t / ε⌋ + 1, ?_⟩
-    rw [min_eq_left ((one_le_div hr).2 h), max_eq_right (by norm_num)]
+    rw [projIcc_of_right_le _ ((one_le_div hr).2 h)]
     push_cast [zsmul_eq_mul]; ring
   · refine ⟨⌊t / ε⌋, ?_⟩
     have h1 : (t - (ε * ⌊t / ε⌋ + ε / 2)) / r ≤ -1 := by rw [div_le_iff₀ hr]; linarith
-    rw [min_eq_right (by linarith), max_eq_left h1]
+    rw [projIcc_of_le_left _ h1]
     push_cast [zsmul_eq_mul]; ring
 
 /-- The stretch moves points by at most half a side. -/
@@ -244,15 +244,17 @@ theorem abs_gridStretch_sub_self_le (hε : 0 < ε) (hr : 0 ≤ r) (t : ℝ) :
   rw [gridStretch]
   set u := t - (ε * ⌊t / ε⌋ + ε / 2) with hu
   have hu' : |u| ≤ ε / 2 := abs_le.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have key : |ε / 2 * max (-1) (min 1 (u / r)) - u| ≤ ε / 2 := by
-    obtain ⟨h1, h2⟩ : max (-1) (min 1 (u / r)) ∈ Icc (-1 : ℝ) 1 :=
-      ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+  have key : |ε / 2 * projIcc (-1 : ℝ) 1 (by norm_num) (u / r) - u| ≤ ε / 2 := by
+    obtain ⟨h1, h2⟩ := (projIcc (-1 : ℝ) 1 (by norm_num) (u / r)).property
     obtain ⟨h3, h4⟩ := abs_le.1 hu'
     rcases le_total 0 u with h | h
-    · have : 0 ≤ max (-1) (min 1 (u / r)) := le_max_of_le_right (le_min zero_le_one (by positivity))
+    · have : 0 ≤ (projIcc (-1 : ℝ) 1 (by norm_num) (u / r) : ℝ) := by
+        rw [coe_projIcc]
+        exact le_max_of_le_right (le_min zero_le_one (by positivity))
       rw [abs_le]; constructor <;> nlinarith
-    · have : max (-1) (min 1 (u / r)) ≤ 0 :=
-        max_le (by norm_num) (min_le_of_right_le (div_nonpos_of_nonpos_of_nonneg h hr))
+    · have : (projIcc (-1 : ℝ) 1 (by norm_num) (u / r) : ℝ) ≤ 0 := by
+        rw [coe_projIcc]
+        exact max_le (by norm_num) (min_le_of_right_le (div_nonpos_of_nonpos_of_nonneg h hr))
       rw [abs_le]; constructor <;> nlinarith
   convert key using 2
   rw [hu]; ring
@@ -267,7 +269,6 @@ private theorem gridStretch_sub_le (hr : 0 < r) (hrε : r ≤ ε / 2) (hst : s �
     rw [gridStretch_eq hr hrε hs, gridStretch_eq hr hrε ht, add_sub_add_left_eq_sub,
       ← mul_sub, abs_mul, abs_of_pos (by positivity : 0 < ε / 2)]
     -- The projection to `[-1, 1]` is `1`-Lipschitz.
-    simp only [← coe_projIcc (-1 : ℝ) 1 (by norm_num)]
     refine (mul_le_mul_of_nonneg_left (abs_projIcc_sub_projIcc _) (by positivity)).trans_eq ?_
     rw [← sub_div, abs_div, abs_of_pos hr, sub_sub_sub_cancel_right]
     field
@@ -306,7 +307,7 @@ private theorem abs_gridStretch_sub_radius_le (hε : 0 < ε) (hr : 0 < r) (hrr' 
     abs_of_pos (by positivity : 0 < ε / 2)]
   set u := t - (ε * ⌊t / ε⌋ + ε / 2)
   have h : u / r' = r / r' * (u / r) := by field
-  simp only [h, ← coe_projIcc (-1 : ℝ) 1 (by norm_num)]
+  rw [h]
   calc _ ≤ ε / 2 * (1 - r / r') := by
         gcongr
         exact abs_projIcc_sub_projIcc_mul_le (by positivity) ((div_le_one hr').2 hrr') _
@@ -465,12 +466,14 @@ theorem gridRetraction_apply_mem_Icc (hx : 0 < gridDualDist ε j x) {i : Fin n} 
   have hε : 0 ≤ ε := by linarith [hi.1.trans hi.2]
   rcases hε.eq_or_lt with rfl | hε
   · simp [gridStretch]
-  · exact gridStretch_mem_Icc hx (gridDualDist_le hε j x) hi
+  · rw [gridRetraction_apply]
+    exact gridStretch_mem_Icc hx (gridDualDist_le hε j x) hi
 
 /-- The retraction fixes the coordinates that are multiples of `ε`. -/
 theorem gridRetraction_apply_of_mem_zmultiples (hε : 0 < ε) (hx : 0 < gridDualDist ε j x)
-    {i : Fin n} (hi : x i ∈ AddSubgroup.zmultiples ε) : gridRetraction ε j x i = x i :=
-  gridStretch_of_mem_zmultiples hx (gridDualDist_le hε j x) hi
+    {i : Fin n} (hi : x i ∈ AddSubgroup.zmultiples ε) : gridRetraction ε j x i = x i := by
+  rw [gridRetraction_apply]
+  exact gridStretch_of_mem_zmultiples hx (gridDualDist_le hε j x) hi
 
 /-- The retraction, and the straight-line homotopy to it, preserve every skeleton of the grid. -/
 theorem lineMap_gridRetraction_mem_gridSkeleton (hε : 0 < ε) (hx : 0 < gridDualDist ε j x) {m : ℕ}
