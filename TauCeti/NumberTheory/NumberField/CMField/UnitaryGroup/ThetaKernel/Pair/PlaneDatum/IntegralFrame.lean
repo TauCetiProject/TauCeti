@@ -19,7 +19,7 @@ along a line, with core `m`, and `σ_X : b ⊕ m ≃ n` coordinates of `S`.
 
 This file evaluates the plane row datum of `y` at the matrices
 `K α K_A^∨ + (K r + I Y) I_A^∨ + (K c₂ + I v + L c₃) L_A^∨`, the points at which the terms along a
-line read it: it is a constant `χ⁻¹(u)`, independent of `α, c₂, c₃, r, Y, v`, times
+line read it: it is a constant `χ⁻¹(u)`, independent of `y, α, c₂, c₃, r, Y, v`, times
 `χ⁻¹(α) χ⁻¹(c₃)`, times the standard row datum of `y` at `Y`, when `r`, `c₂` and `v` are
 integral, and `0` otherwise. Here `χ⁻¹` is extended by zero off `O`, so the value also vanishes
 unless `α` and `c₃` are units of `O`.
@@ -70,20 +70,22 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [CommRin
   [DecidableEq b] [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m'] {s : n → ℤˣ}
   {s' : n' → ℤˣ} {S : FramedHermitianSpace E s} {S' : FramedHermitianSpace E s'}
   {D : IsotropicSplitting S'.gram S.gram Unit} (hD : IsBaseAdapted S' S D) (h : ReadsAt O A π)
-  (σ : b ⊕ m' ≃ n') (y : Matrix b n O) (χ : MulChar O ℂ) (hχ : IsLocallyConstant χ)
+  (σ : b ⊕ m' ≃ n') (χ : MulChar O ℂ) (hχ : IsLocallyConstant χ)
 
 open scoped Classical in
 /-- **The plane row datum in two integral frames.** Let `D` split `S′` over `S` along a line, with
 adapted frame `P_A = (K_A | I_A | L_A)` and dual frame `Q_A = (K_A^∨; I_A^∨; L_A^∨)`, and let
 `P_X = (K | I | L)` be an integral frame of `O^{m′}` along a line, with core `m`. For coordinates
-`σ_X : b ⊕ m ≃ n` of `S` there is a unit `u` of `O` such that the plane row datum of `y` at the
-matrix `K α K_A^∨ + (K r + I Y) I_A^∨ + (K c₂ + I v + L c₃) L_A^∨` is
-`χ⁻¹(u) χ⁻¹(α) χ⁻¹(c₃)` times the standard row datum of `y` at `Y` (both read in the coordinates
-`σ_X`) if `r`, `c₂` and `v` are integral, and `0` otherwise. Here `χ⁻¹` is extended by zero off
-`O`, so the value also vanishes unless `α` and `c₃` are units of `O`. -/
+`σ_X : b ⊕ m ≃ n` of `S` there is a unit `u` of `O` such that for every integral `b × n` matrix
+`y`, the plane row datum of `y` at the matrix
+`K α K_A^∨ + (K r + I Y) I_A^∨ + (K c₂ + I v + L c₃) L_A^∨` is `χ⁻¹(u) χ⁻¹(α) χ⁻¹(c₃)` times
+the standard row datum of `y` at `Y` (both read in the coordinates `σ_X`) if `r`, `c₂` and `v`
+are integral, and `0` otherwise. Here `χ⁻¹` is extended by zero off `O`, so the value also
+vanishes unless `α` and `c₃` are units of `O`. -/
 theorem exists_planeRowDatum_apply_integralFrame_eq (PX : IntegralFrame O m' m Unit)
     (σX : b ⊕ m ≃ n) :
-    ∃ u : Oˣ, ∀ (α c₂ c₃ : F) (r : n → F) (Y : Matrix m n F) (v : m → F),
+    ∃ u : Oˣ, ∀ (y : Matrix b n O) (α c₂ c₃ : F) (r : n → F) (Y : Matrix m n F)
+      (v : m → F),
       (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ)
           (fun q ↦ (PX.K * of (fun _ _ ↦ α) * (adaptedFrame hD h).dualK +
             (PX.K * of (fun _ j ↦ r j) + PX.I * Y) * (adaptedFrame hD h).dualI +
@@ -93,10 +95,10 @@ theorem exists_planeRowDatum_apply_integralFrame_eq (PX : IntegralFrame O m' m U
           O.invExtend χ α * O.invExtend χ c₃ *
             O.standardRowDatum χ (of fun i j ↦ y i (σX j)) (of fun i j ↦ Y i (σX j))) := by
   obtain ⟨u, hu⟩ :=
-    O.exists_standardRowDatum_integralFrame_triangular_eq χ (adaptedFrame hD h) PX σ σX y
+    O.exists_standardRowDatum_integralFrame_triangular_eq χ (adaptedFrame hD h) PX σ σX
   -- The plane row datum is the standard row datum of `y I_A^∨`, read in the coordinates `σ`.
-  refine ⟨u, fun α c₂ c₃ r Y v ↦ ?_⟩
-  rw [planeRowDatum_apply, ← hu α c₂ c₃ r Y v]
+  refine ⟨u, fun y α c₂ c₃ r Y v ↦ ?_⟩
+  rw [planeRowDatum_apply, ← hu y α c₂ c₃ r Y v]
   congr 1
   exact Matrix.ext fun i j ↦ Subtype.ext (coe_planeRow_apply hD h σ y i j)
 
@@ -106,15 +108,16 @@ open scoped Classical in
 along a line and `P_X = (K | I | L)` be an integral frame of `O^{m′}` along a line, with core `m`;
 let `V ∈ GL_{m′ × 1}(O)` be `P_X` with its columns read through `e : m′ × 1 ≃ 1 ⊕ (m ⊕ 1)`
 (`TauCeti.IntegralFrame.toGL`). For coordinates `σ_X : b ⊕ m ≃ n` of `S` there is a unit `u` of
-`O` such that the plane row datum of `y` at the finite frame vector `F(K α, V w, K r + I Y)` of
-the splitting of `Hom(S′, T′)` induced by `D`, seen from `1` and read through `π`, is
+`O` such that for every integral `b × n` matrix `y`, the plane row datum of `y` at the finite
+frame vector `F(K α, V w, K r + I Y)` of the splitting of `Hom(S′, T′)` induced by `D`, seen from
+`1` and read through `π`, is
 `Π_i 1_O(w_i) f_i(w_i)` times `χ⁻¹(u) χ⁻¹(α)` times the standard row datum of `y` at `Y` (both
 read in the coordinates `σ_X`) if `r` is integral, and `0` otherwise. Here `f_i = χ⁻¹` for the
 coordinate `i` that `e` sends to the last line, `f_i = 1` for the others, and `χ⁻¹` is extended
 by zero off `O`. -/
 theorem exists_planeRowDatum_homSource_toGL_eq (PX : IntegralFrame O m' m Unit) (σX : b ⊕ m ≃ n)
     (e : m' × Unit ≃ Unit ⊕ (m ⊕ Unit)) :
-    ∃ u : Oˣ, ∀ (α : F) (r : n → F) (Y : Matrix m n F) (w : m' × Unit → F),
+    ∃ u : Oˣ, ∀ (y : Matrix b n O) (α : F) (r : n → F) (Y : Matrix m n F) (w : m' × Unit → F),
       (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ)
           (((D.homSource T').adelicFramesAt 1 (T'.homScaling Unit)).2.map π *ᵥ
             Sum.elim (Sum.elim (fun q ↦ PX.K q.1 () * α)
@@ -124,8 +127,8 @@ theorem exists_planeRowDatum_homSource_toGL_eq (PX : IntegralFrame O m' m Unit) 
         (∏ i, if w i ∈ O then (if e i = .inr (.inr ()) then O.invExtend χ (w i) else 1) else 0) *
           ((χ u)⁻¹ * ((if ∀ j, r j ∈ O then 1 else 0) * O.invExtend χ α *
             O.standardRowDatum χ (of fun i j ↦ y i (σX j)) (of fun i j ↦ Y i (σX j)))) := by
-  obtain ⟨u, hu⟩ := exists_planeRowDatum_apply_integralFrame_eq hD h σ y χ hχ PX σX
-  refine ⟨u, fun α r Y w ↦ ?_⟩
+  obtain ⟨u, hu⟩ := exists_planeRowDatum_apply_integralFrame_eq hD h σ χ hχ PX σX
+  refine ⟨u, fun y α r Y w ↦ ?_⟩
   -- The coordinates of the frame variable `V w` in the frame `P_X`.
   set c₂ := w (e.symm (.inl ()))
   set v : m → F := fun i ↦ w (e.symm (.inr (.inl i)))

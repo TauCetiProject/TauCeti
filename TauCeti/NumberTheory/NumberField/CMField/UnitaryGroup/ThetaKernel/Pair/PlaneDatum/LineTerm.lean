@@ -76,7 +76,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [CommRin
   {T' : FramedHermitianSpace E t'}
   {D : IsotropicSplitting S'.gram S.gram Unit} (hD : IsBaseAdapted S' S D)
   {X : IsotropicSplitting T'.gram T.gram Unit} (hX : IsBaseAdapted T' T X) (h : ReadsAt O P π)
-  (σ : b ⊕ m' ≃ n') (y : Matrix b n O) (χ : MulChar O ℂ) (hχ : IsLocallyConstant χ)
+  (σ : b ⊕ m' ≃ n') (χ : MulChar O ℂ) (hχ : IsLocallyConstant χ)
   {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (hc : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
   {μ : Measure (((m' × Unit → InfiniteAdeleRing E) × (m' × Unit → 𝔸ᶠ[E])) ⧸
@@ -115,15 +115,16 @@ include hD in
 /-- **The first slice of the term along a line on the plane row datum, as an integral.** Let `D`
 split `S′` over `S` and `X` split `T′` over `T` along lines, both base-adapted, and let `μ` be a
 left invariant measure on `F` with `μ O = 1`. There is a unit `u` of `O` such that, for every
-finite adele `a` and every `y′` read through `π` as `K r + I Y` in the adapted frame
-`(K | I | L)` of `X`, the slice at `k_X a` of the splitting of `Hom(S′, T′)` induced by `D` sends
-the plane row datum of `y` (read through `π`) at `y′` to
+integral `b × n` matrix `y`, every finite adele `a` and every `y′` read through `π` as `K r + I Y`
+in the adapted frame `(K | I | L)` of `X`, the slice at `k_X a` of the splitting of `Hom(S′, T′)`
+induced by `D` sends the plane row datum of `y` (read through `π`) at `y′` to
 `χ(u)⁻¹ χ⁻¹(π a) ∫_O χ⁻¹(w) ψ_F(π(ā) w) dμ(w)` times the standard row datum of `y` at `Y` (both
 read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `r` is integral, and to `0` otherwise. Here
 `χ⁻¹` is extended by zero off `O` and `ψ_F` is the character of `F` induced by `π`. -/
 theorem exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral [MeasurableSpace F]
     [BorelSpace F] (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O = 1) (σX : b ⊕ m ≃ n) :
-    ∃ u : Oˣ, ∀ (a : 𝔸ᶠ[E]) (r : n → F) (Y : Matrix m n F) (y' : m' × n → 𝔸ᶠ[E]),
+    ∃ u : Oˣ, ∀ (y : Matrix b n O) (a : 𝔸ᶠ[E]) (r : n → F) (Y : Matrix m n F)
+      (y' : m' × n → 𝔸ᶠ[E]),
       π ∘ y' = (fun q ↦ ((adaptedFrame hX h).K * of (fun _ j ↦ r j) +
         (adaptedFrame hX h).I * Y : Matrix m' n F) q.1 q.2) →
       (D.homSource T').sliceDatum 1 (T'.homScaling Unit) W P
@@ -141,8 +142,8 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral [MeasurableSpac
     simp only [Fintype.card_prod, Fintype.card_sum, Fintype.card_unit, mul_one, X.card_eq]
     omega
   set e := Fintype.equivOfCardEq h_card
-  obtain ⟨u, hu⟩ := exists_planeRowDatum_homSource_toGL_eq hD h σ y χ hχ T' PX σX e
-  refine ⟨u, fun a r Y y' hy' ↦ ?_⟩
+  obtain ⟨u, hu⟩ := exists_planeRowDatum_homSource_toGL_eq hD h σ χ hχ T' PX σX e
+  refine ⟨u, fun y a r Y y' hy' ↦ ?_⟩
   set f : m' × Unit → F → ℂ := fun i w ↦ if e i = .inr (.inr ()) then O.invExtend χ w else 1
   set c := (χ u)⁻¹ * ((if ∀ j, r j ∈ O then 1 else 0) * O.invExtend χ (π a) *
     O.standardRowDatum χ (of fun i j ↦ y i (σX j)) (of fun i j ↦ Y i (σX j)))
@@ -185,19 +186,21 @@ include hD hX in
 /-- **The first slice of the term along a line on the plane row datum.** Let `D` split `S′` over
 `S` and `X` split `T′` over `T` along lines, both base-adapted, and let `χ` be tame: `χ⁻¹` is
 inflated on the units of `O` from a primitive character `η` of a finite quotient `R = O / ϖ O`.
-There is `γ` with `‖γ‖² = 1 / #R` such that, for every finite adele `a` and every `y′` read
-through `π` as `K r + I Y` in the adapted frame `(K | I | L)` of `X`, the slice at `k_X a` of the
-splitting of `Hom(S′, T′)` induced by `D` sends the plane row datum of `y` (read through `π`) to
-`χ⁻¹(π a) γ χ(ϖ π(ā))` times the standard row datum of `y` at `Y` (both read in coordinates
-`σ_X : b ⊕ m ≃ n` of `S`) at `y′` when `r` is integral and `ϖ π(ā) ∈ O`, and to `0` otherwise.
-Here `χ⁻¹` is extended by zero off `O`. -/
+There is `γ` with `‖γ‖² = 1 / #R`, independent of `y`, such that, for every integral `b × n`
+matrix `y`, every finite adele `a` and every `y′` read through `π` as `K r + I Y` in the adapted
+frame `(K | I | L)` of `X`, the slice at `k_X a` of the splitting of `Hom(S′, T′)` induced by `D`
+sends the plane row datum of `y` (read through `π`) to `χ⁻¹(π a) γ χ(ϖ π(ā))` times the
+standard row datum of `y` at `Y` (both read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) at `y′`
+when `r` is integral and `ϖ π(ā) ∈ O`, and to `0` otherwise. Here `χ⁻¹` is extended by zero off
+`O`. -/
 theorem exists_sliceDatum_homSource_planeRowDatum_eq {R : Type*} [CommRing R] [Fintype R]
     {ϖ : Fˣ} (hϖ : (ϖ : F) ∈ O) {πR : O →+* R} [IsLocalHom πR]
     (hπR : Function.Surjective πR) (hker : RingHom.ker πR = Ideal.span {⟨ϖ, hϖ⟩})
     {η : MulChar R ℂ} (hη : ∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ η (1 + c * a) ≠ 1)
     (hχη : ∀ x : O, IsUnit x → η (πR x) = χ⁻¹ x) (σX : b ⊕ m ≃ n) :
-    ∃ γ : ℂ, ‖γ‖ ^ 2 = (Fintype.card R : ℝ)⁻¹ ∧ ∀ (a : 𝔸ᶠ[E]) (r : n → F) (Y : Matrix m n F)
-      (y' : m' × n → 𝔸ᶠ[E]), π ∘ y' = (fun q ↦ ((adaptedFrame hX h).K * of (fun _ j ↦ r j) +
+    ∃ γ : ℂ, ‖γ‖ ^ 2 = (Fintype.card R : ℝ)⁻¹ ∧ ∀ (y : Matrix b n O) (a : 𝔸ᶠ[E]) (r : n → F)
+      (Y : Matrix m n F) (y' : m' × n → 𝔸ᶠ[E]),
+      π ∘ y' = (fun q ↦ ((adaptedFrame hX h).K * of (fun _ j ↦ r j) +
         (adaptedFrame hX h).I * Y : Matrix m' n F) q.1 q.2) →
       (D.homSource T').sliceDatum 1 (T'.homScaling Unit) W P
           (fun u ↦ (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ) (π ∘ u))
@@ -218,17 +221,17 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq {R : Type*} [CommRing R] [F
           (h.forall_addChar_mul_eq_one_iff W.selfDualAddChar
             W.forall_selfDualAddChar_mul_eq_one_iff z)
   obtain ⟨u, hu⟩ :=
-    exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral hD hX h σ y χ hχ W μ hμ σX
+    exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral hD hX h σ χ hχ W μ hμ σX
   -- `χ` takes values of norm one at units, being inflated from a character of a finite ring.
   have hχu : ‖(χ u)⁻¹‖ = 1 := by
     rw [← MulChar.inv_apply_eq_inv', ← hχη _ u.isUnit, ← IsUnit.unit_spec (u.isUnit.map πR),
       ← MulChar.coe_equivToUnitHom]
     exact Complex.norm_eq_one_of_mem_rootsOfUnity (MulChar.apply_mem_rootsOfUnity _)
   refine ⟨(χ u)⁻¹ * γ₀, by rw [norm_mul, mul_pow, hχu, one_pow, one_mul, hγ₀], ?_⟩
-  intro a r Y y' hy'
+  intro y a r Y y' hy'
   -- `Circle.coeHom.compAddChar ψ` is `ψ` followed by the coercion of `Circle` to `ℂ` only up to
   -- unfolding `Circle`: `Circle.coeHom_apply` does not rewrite, being typed in the unit sphere.
-  rw [hu a r Y y' hy', show (∫ w in (O : Set F), O.invExtend χ w *
+  rw [hu y a r Y y' hy', show (∫ w in (O : Set F), O.invExtend χ w *
       (h.addChar W.selfDualAddChar (π (star a) * w) : ℂ) ∂μ) = _ from
     h_gauss (O.invExtend χ) (O.invExtend_coe χ) (π (star a))]
   split_ifs <;> ring
@@ -240,10 +243,11 @@ over `T` along lines, both base-adapted, and let the slices of the splittings of
 `Hom(S, T′)` induced by `D` and `X` have the mixed law, be nonzero at `0`, and send the vacuum to
 `c₁ vac` and `c₂ vac` at `0`. Let `π` read a set `P` of finite places disjoint from its conjugate,
 and let `χ` be tame: `χ⁻¹` is inflated on the units of `O` from a primitive character of a finite
-quotient `R = O / ϖ O`. There is `γ` with `‖γ‖² = 1 / #R` such that `λ₊(α)` sends the plane datum
-of `v` and `y` to `c_z c₂ χ⁻¹(π a) γ χ(ϖ π(ā))` times the local datum of `λ^ℝ₊(α_∞) v` and the
-standard row datum of `y` (read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `ϖ π(ā) ∈ O`, and
-to `0` otherwise. Here `a = κ⁻¹ α_f` with `κ` the scaling idele of `W`, `χ⁻¹` is extended by zero
+quotient `R = O / ϖ O`. There is `γ` with `‖γ‖² = 1 / #R`, independent of `y`, such that for
+every integral `b × n` matrix `y`, `λ₊(α)` sends the plane datum of `v` and `y` to
+`c_z c₂ χ⁻¹(π a) γ χ(ϖ π(ā))` times the local datum of `λ^ℝ₊(α_∞) v` and the standard row datum
+of `y` (read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `ϖ π(ā) ∈ O`, and to `0` otherwise.
+Here `a = κ⁻¹ α_f` with `κ` the scaling idele of `W`, `χ⁻¹` is extended by zero
 off `O`, and `c_z = c₁` if `z = κ⁻¹ k_X α_f` is integral at every place outside `P ∪ conj P` and
 `0` otherwise. -/
 theorem exists_lineTerm_planeDatum_eq [DecidableEq (InfinitePlace E)] {R : Type*} [CommRing R]
@@ -259,7 +263,8 @@ theorem exists_lineTerm_planeDatum_eq [DecidableEq (InfinitePlace E)] {R : Type*
     (hc₁ : (D.homSource T').slice W μ θ θ₁ 0 (W.dataVacuum _) = c₁ • W.dataVacuum _)
     (hc₂ : (X.homTarget S).slice W μ' θ₁ θ₀ 0 (W.dataVacuum _) = c₂ • W.dataVacuum _) :
     ∃ γ : ℂ, ‖γ‖ ^ 2 = (Fintype.card R : ℝ)⁻¹ ∧
-      ∀ (α : Matrix Unit Unit (InfiniteAdeleRing E) × Matrix Unit Unit 𝔸ᶠ[E])
+      ∀ (y : Matrix b n O) (α : Matrix Unit Unit (InfiniteAdeleRing E) ×
+        Matrix Unit Unit 𝔸ᶠ[E])
         (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))),
         D.lineTerm X W μ μ' θ θ₁ θ₀ α (W.planeDatum hD hc h σ y χ hχ v) =
           ((if W.α⁻¹ • vec (X.finiteSplitting.k * α.2)ᵀ ∈
@@ -271,8 +276,8 @@ theorem exists_lineTerm_planeDatum_eq [DecidableEq (InfinitePlace E)] {R : Type*
             W.localDatum _ hc h (h.standardRowSchwartzBruhat χ hχ σX y)
               (D.realLineTerm X W h₄ h₇ hD hX hT₁ hT₁0 hT₂ hT₂0 α.1 v) := by
   obtain ⟨γ, hγ, h_inner⟩ :=
-    exists_sliceDatum_homSource_planeRowDatum_eq hD hX h σ y χ hχ W hϖ hπR hker hη hχη σX
-  refine ⟨γ, hγ, fun α v ↦ ?_⟩
+    exists_sliceDatum_homSource_planeRowDatum_eq hD hX h σ χ hχ W hϖ hπR hker hη hχη σX
+  refine ⟨γ, hγ, fun y α v ↦ ?_⟩
   have := h.isTopologicalRing
   set Ψ := planeRowDatum hD h σ y χ hχ
   set Ψ₀ := h.standardRowSchwartzBruhat χ hχ σX y
@@ -308,7 +313,7 @@ theorem exists_lineTerm_planeDatum_eq [DecidableEq (InfinitePlace E)] {R : Type*
         ext c j
         -- `c = ()` by eta for `Unit`.
         rfl
-      rw [h_inner a (fun j ↦ r ((), j)) Y y' (by rw [hy', h_r])]
+      rw [h_inner y a (fun j ↦ r ((), j)) Y y' (by rw [hy', h_r])]
       simp only [C, Prod.forall, Unique.forall_iff]
       split_ifs <;> ring
   rw [planeDatum_def, localDatum_def, D.lineTerm_realIntegrated_schrodingerOp_dataVacuum X W h₄ h₇
