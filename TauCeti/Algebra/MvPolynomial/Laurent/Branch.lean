@@ -118,15 +118,8 @@ value of `x^α` at the leading coefficients of the branch. -/
 @[simp]
 theorem leadingCoeff_apply_single_one (φ : LaurentRing R K →ₐ[k] LaurentSeries k) (α : K →₀ ℤ) :
     (φ (single α 1)).leadingCoeff = ((α.prod fun i n ↦ branchLeadingCoeff φ i ^ n : kˣ) : k) := by
-  induction α using Finsupp.induction_linear with
-  | zero => simp [← one_def]
-  | add α β hα hβ =>
-    rw [← mul_one (1 : R), ← single_mul_single, map_mul, HahnSeries.leadingCoeff_mul, hα, hβ,
-      Finsupp.prod_add_index' (fun _ ↦ zpow_zero _) (fun _ ↦ zpow_add _), Units.val_mul]
-  | single i n =>
-    rw [apply_single_single_one, ← HahnSeries.leadingCoeffHom_apply, map_zpow₀,
-      Finsupp.prod_single_index (zpow_zero _), Units.val_zpow_eq_zpow_val,
-      HahnSeries.leadingCoeffHom_apply, val_branchLeadingCoeff]
+  rw [apply_single_one_eq_prod, ← HahnSeries.leadingCoeffHom_apply, map_finsuppProd]
+  simp [Finsupp.prod, Units.coe_prod, map_zpow₀, Units.val_zpow_eq_zpow_val]
 
 /-- The coefficient of `s ^ d` in the image of a term `c x^α` whose weight is at least `d`, under a
 branch sending each coefficient `c` to a power series with constant term `r c`: it is `r c` times
@@ -146,9 +139,8 @@ private theorem coeff_apply_single_of_le (r : R →ₐ[k] k)
   have hy : ∀ j ∈ (φ (single α 1)).support, Finsupp.weight (branchWeight φ) α ≤ j :=
     fun j hj ↦ order_apply_single_one φ α ▸ HahnSeries.order_le_of_coeff_ne_zero hj
   split_ifs with h
-  · rw [← h, ← zero_add (Finsupp.weight (branchWeight φ) α),
-      HahnSeries.coeff_mul_add_of_forall_le hx hy, (hφ c).2, ← order_apply_single_one,
-      ← HahnSeries.leadingCoeff_eq, leadingCoeff_apply_single_one]
+  · rw [← h, ← leadingCoeff_apply_single_one]
+    simpa [(hφ c).2, HahnSeries.leadingCoeff_eq] using HahnSeries.coeff_mul_add_of_forall_le hx hy
   · by_contra hne
     have := HahnSeries.add_le_of_mem_support_mul hx hy d hne
     rw [zero_add] at this

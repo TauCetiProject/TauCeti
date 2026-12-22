@@ -167,4 +167,20 @@ theorem initialForm_mul [NoZeroDivisors R] (f g : LaurentRing R K) :
     initialForm ν (f * g) = initialForm ν f * initialForm ν g :=
   minHomogPart_mul _ f g
 
+@[simp]
+theorem initialForm_one : initialForm ν (1 : LaurentRing R K) = 1 :=
+  minHomogPart_one _
+
+/-- Over a semiring without zero divisors, the initial form of a power is the power of the initial
+form. -/
+@[simp]
+theorem initialForm_pow [NoZeroDivisors R] (f : LaurentRing R K) (n : ℕ) :
+    initialForm ν (f ^ n) = initialForm ν f ^ n :=
+  minHomogPart_pow _ f n
+
+@[simp]
+theorem initialForm_neg {S : Type*} [CommRing S] (f : LaurentRing S K) :
+    initialForm ν (-f) = -initialForm ν f :=
+  minHomogPart_neg _ f
+
 end TauCeti.LaurentRing
