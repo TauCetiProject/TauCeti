@@ -85,21 +85,21 @@ private lemma finrank_tensorProduct_span {K n : Type*} [Field K] [Algebra B K] [
     induction y with
     | add y z hy hz => simp only [map_add, add_mul, hy, hz]
     | tmul c r => simp [ι, π]
+  have hcol (x) : θ (ι x) = θ (ι x) * Matrix.single i i 1 := by rw [← hιπ, hπι]
   let F : K ⊗[B] Ideal.span {e} →ₗ[K] n → K :=
     { toFun x j := θ (ι x) j i
       map_add' x y := by ext; simp
       map_smul' c x := by ext; simp }
   have hF : Function.Bijective F := by
     refine ⟨fun x y hxy ↦ ?_, fun v ↦ ⟨π (θ.symm (Matrix.vecMulVec v (Pi.single i 1))), ?_⟩⟩
-    · rw [← hπι x, ← hπι y]
-      congr 1
-      apply θ.injective
-      rw [← hπι x, ← hπι y, hιπ, hιπ]
-      ext j k
-      have := congrFun hxy j
-      by_cases hk : k = i
-      · subst hk; simpa [F] using this
-      · simp [Matrix.mul_single_apply_of_ne, hk]
+    · -- `θ (ι x)` is supported in column `i`, which is `F x`.
+      have hθι : θ (ι x) = θ (ι y) := by
+        rw [hcol x, hcol y]
+        ext j k
+        obtain rfl | hk := eq_or_ne k i
+        · simpa [F] using congrFun hxy j
+        · simp [Matrix.mul_single_apply_of_ne, hk]
+      rw [← hπι x, θ.injective hθι, hπι]
     · ext j
       simp [F, hιπ, Matrix.vecMulVec_apply]
   rw [(LinearEquiv.ofBijective F hF).finrank_eq, Module.finrank_fintype_fun_eq_card]
@@ -191,10 +191,8 @@ theorem exists_etale_algEquiv_matrix_of_rankAtStalk_eq {d : ℕ} {p : PrimeSpect
   have : Algebra.IsCentral k (k ⊗[A] R) := Algebra.IsCentral.instIsAzumaya
   have hdeg : TauCeti.Algebra.deg k (k ⊗[A] R) = d := by
     apply TauCeti.Algebra.deg_eq_of_finrank_eq_sq
-    have h := Module.rankAtStalk_baseChange (R := A) (M := R) (S := k) ⊥
-    have hp : PrimeSpectrum.comap (algebraMap A k) ⊥ = p := by ext x; simp [k]
-    rw [Module.rankAtStalk_eq_finrank_of_free, hp, hrank] at h
-    simpa [sq] using h
+    rw [sq, ← hrank]
+    exact (Module.rankAtStalk_eq p).symm
   obtain ⟨θ⟩ := (TauCeti.Algebra.isSplittingField_of_isSepClosed k
     (k ⊗[A] R) K).nonempty_algEquiv_matrix_deg
   rw [hdeg] at θ

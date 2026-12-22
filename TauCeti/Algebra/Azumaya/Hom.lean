@@ -70,8 +70,7 @@ theorem bijective_of_rankAtStalk_eq [IsAzumaya R A] [Module.Finite R B] [Module.
   have := isSimpleRing K (K ⊗[R] A)
   let g : K ⊗[R] A →ₐ[K] K ⊗[R] B := Algebra.TensorProduct.map (.id K K) f
   have hrank : Module.finrank K (K ⊗[R] A) = Module.finrank K (K ⊗[R] B) := by
-    have := congrFun h (PrimeSpectrum.comap (algebraMap R K) ⊥)
-    simpa [← Module.rankAtStalk_baseChange] using this
+    simpa [Module.rankAtStalk_eq] using congrFun h p
   have := Module.nontrivial_of_finrank_pos (hrank ▸ Module.finrank_pos)
   have hg : ⇑(f.toLinearMap.lTensor K) = g := by
     ext z
