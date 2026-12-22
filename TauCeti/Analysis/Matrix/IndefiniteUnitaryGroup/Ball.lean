@@ -641,11 +641,8 @@ theorem ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv
   refine ⟨fun hg ↦ ?_, fun ⟨L, hL⟩ ↦ by rw [hL, map_zero]⟩
   obtain ⟨⟨a, D⟩, rfl⟩ := ballMap_zero_eq_zero_iff.1 hg
   have ha : ‖(a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0‖ = 1 := by
-    have h := congrFun (congrFun (UnitaryGroup.star_mul_self a) 0) 0
-    have h' := congrArg norm (show star ((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0) *
-      (a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0 = 1 by simpa [Matrix.mul_apply] using h)
-    rw [norm_mul, norm_star, norm_one, ← sq] at h'
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h'
+    rw [← Matrix.det_fin_one (a : Matrix (Fin 1) (Fin 1) 𝕜)]
+    exact CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary a.property)
   let L : EuclideanSpace 𝕜 q →ₗᵢ[𝕜] EuclideanSpace 𝕜 q :=
     ⟨((a : Matrix (Fin 1) (Fin 1) 𝕜) 0 0)⁻¹ •
       (UnitaryGroup.toLinearIsometryEquiv D).toLinearEquiv.toLinearMap, fun w ↦ by
