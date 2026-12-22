@@ -290,11 +290,11 @@ theorem mem_constants_iff_isIntegral_of_finite (R : Type*) [CommRing R] [Finite 
 
 /-- **A product formula family has finitely many archimedean members.** In characteristic zero they
 are the members restricting to `ℚ` as the real absolute value
-(`AbsoluteValue.under_isEquiv_real_iff`), which is not `1` at `2`. -/
+(`Rat.AbsoluteValue.under_isEquiv_real_iff`), which is not `1` at `2`. -/
 theorem finite_setOf_not_isNonarchimedean : {i | ¬ IsNonarchimedean (v i)}.Finite := by
   by_cases hK : CharZero K
   · refine (h.hasFiniteMulSupport (two_ne_zero (α := K))).subset fun i hi ↦ ?_
-    have h2 := (AbsoluteValue.under_isEquiv_real_iff.2 hi).eq_one_iff (x := 2)
+    have h2 := (Rat.AbsoluteValue.under_isEquiv_real_iff.2 hi).eq_one_iff (x := 2)
     simp only [AbsoluteValue.under_apply, map_ofNat, Rat.AbsoluteValue.real_eq_abs] at h2
     norm_num at h2
     exact h2

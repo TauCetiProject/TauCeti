@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.NumberTheory.Ostrowski
 
+import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+
 /-!
 # Weak approximation for absolute values restricting to standard ones on `ℚ`
 
@@ -34,8 +36,8 @@ value on `ℚ`.
 * `AbsoluteValue.IsEquiv.eq_of_isStandard`: equivalent absolute values agreeing on natural-number
   casts with standard absolute values on `ℚ` are equal.
 * `Rat.AbsoluteValue.not_isNonarchimedean_real`: the real absolute value on `ℚ` is archimedean.
-* `AbsoluteValue.under_isEquiv_real_iff`: an absolute value on a field of characteristic zero is
-  archimedean exactly when it restricts to `ℚ` as an absolute value equivalent to the real one.
+* `Rat.AbsoluteValue.under_isEquiv_real_iff`: an absolute value on a field of characteristic zero
+  is archimedean exactly when it restricts to `ℚ` as an absolute value equivalent to the real one.
 * `AbsoluteValue.isNontrivial_of_forall_natCast_eq`: agreement on natural-number casts transfers
   nontriviality from an absolute value on `ℚ` to one on a semiring.
 -/
@@ -121,16 +123,16 @@ theorem _root_.Rat.AbsoluteValue.not_isNonarchimedean_real :
   norm_num at this
 
 /-- An absolute value on a field of characteristic zero is archimedean exactly when its restriction
-to `ℚ` is equivalent to the real absolute value. The forward direction is Mathlib's
+to `ℚ` is equivalent to the real absolute value. The implication from
+`¬ IsNonarchimedean v` (`.2`) is Mathlib's
 `Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean`, from Ostrowski's theorem. -/
-theorem _root_.AbsoluteValue.under_isEquiv_real_iff {K : Type*} [Field K] [CharZero K]
+theorem _root_.Rat.AbsoluteValue.under_isEquiv_real_iff {K : Type*} [Field K] [CharZero K]
     {v : AbsoluteValue K ℝ} :
     (v.under ℚ).IsEquiv Rat.AbsoluteValue.real ↔ ¬ IsNonarchimedean v := by
-  refine ⟨fun h hv ↦ ?_, Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean⟩
-  have h2 : v.under ℚ 2 ≤ 1 := by
-    simpa [one_add_one_eq_two] using hv 1 1
-  have := h.le_one_iff.1 h2
-  norm_num [Rat.AbsoluteValue.real_eq_abs] at this
+  refine ⟨fun h hv ↦ Rat.AbsoluteValue.not_isNonarchimedean_real (h.isNonarchimedean_iff.1 ?_),
+    Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean⟩
+  rw [AbsoluteValue.under_def]
+  exact AbsoluteValue.isNonarchimedean_comp hv _
 
 /-- A standard absolute value on `ℚ` is nontrivial. -/
 theorem _root_.Rat.AbsoluteValue.IsStandard.isNontrivial {a : AbsoluteValue ℚ ℝ}

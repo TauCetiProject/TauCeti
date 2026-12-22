@@ -40,7 +40,7 @@ positive characteristic this field of constants is the algebraic closure of the 
 * `TauCeti.IsProductFormulaFamily.charZero_iff_exists_not_isNonarchimedean`: a product formula
   family with a member satisfying Axiom 2 has an archimedean member exactly in characteristic zero.
   The archimedean members are then the members restricting to `ℚ` as the real absolute value
-  (`AbsoluteValue.under_isEquiv_real_iff`), and there are finitely many of them
+  (`Rat.AbsoluteValue.under_isEquiv_real_iff`), and there are finitely many of them
   (`TauCeti.IsProductFormulaFamily.finite_setOf_not_isNonarchimedean`).
 * `TauCeti.IsGlobalField.of_isProductFormulaFamily`: a product formula family indexed by any type,
   with a member satisfying Axiom 2, makes `K` a global field.
