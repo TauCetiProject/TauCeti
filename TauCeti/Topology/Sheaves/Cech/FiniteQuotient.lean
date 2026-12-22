@@ -10,6 +10,7 @@ public import TauCeti.Topology.Sheaves.Cech.Invariants
 public import TauCeti.Topology.Sheaves.Cech.Equivariant
 public import TauCeti.Topology.Sheaves.Cech.Supports.Equivariant
 public import TauCeti.Topology.Sheaves.Equivariant.Pullback
+import TauCeti.Topology.Category.TopCat.Action
 
 /-!
 # Čech cohomology of a quotient by a finite group
@@ -264,7 +265,7 @@ def cechCohomologyIsoLimitPullbackAction (hcl : IsClosedMap π) :
   (cechCohomology Y A n).mapIso
       (isoLimitPushforwardActionPullbackAction T π hπ F hcl hsurj htrans) ≪≫
     cechCohomologyLimitPushforwardActionIso (pullbackAction T π hπ F) π hπ n hcl
-      (finite_preimage_singleton_of_transitive T π htrans)
+      (TopCat.finite_preimage_singleton_of_transitive T π htrans)
       ((TopCat.Sheaf.pullback A π).obj F).property hΓ
 
 /-- The isomorphism `Hⁿ(Y; F) ≅ Hⁿ(X; π^* F)^Γ`, followed by the inclusion of the invariants, is
@@ -297,7 +298,7 @@ def compactSupportCechCohomologyIsoLimitPullbackAction (hπp : IsProperMap π) :
   (compactSupportCechCohomology Y A n).mapIso
       (isoLimitPushforwardActionPullbackAction T π hπ F hπp.isClosedMap hsurj htrans) ≪≫
     compactSupportCechCohomologyLimitPushforwardActionIso (pullbackAction T π hπ F) π hπ n
-      (finite_preimage_singleton_of_transitive T π htrans)
+      (TopCat.finite_preimage_singleton_of_transitive T π htrans)
       ((TopCat.Sheaf.pullback A π).obj F).property hπp hΓ
 
 /-- The isomorphism `Hⁿ_c(Y; F) ≅ Hⁿ_c(X; π^* F)^Γ`, followed by the inclusion of the invariants,

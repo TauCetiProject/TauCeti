@@ -74,19 +74,6 @@ variable {Γ : Type w} [Group Γ] (E : SingleObj Γ ⥤ PresheafedSpace.{u, v, u
   (u : F ⟶ (TopCat.Presheaf.pushforward A π).obj (E.obj (SingleObj.star Γ)).presheaf)
   (hu : ∀ g : SingleObj.star Γ ⟶ SingleObj.star Γ, u ≫ (pushforwardAction E π hπ).map g = u)
 
-/-- **An invariant morphism to a direct image is a cone over the action.** A morphism
-`u : F ⟶ π_* Q` with `u ≫ g = u` for every `g`, for the action of `Γ` on `π_* Q`, is a cone with
-vertex `F` over that action. -/
-@[expose, simps]
-def pushforwardActionCone : Cone (pushforwardAction E π hπ) where
-  pt := F
-  π :=
-    { app _ := u
-      naturality X Y g := by
-        obtain rfl : X = SingleObj.star Γ := rfl
-        obtain rfl : Y = SingleObj.star Γ := rfl
-        exact (Category.id_comp u).trans (hu g).symm }
-
 variable {E π hπ}
 
 omit [PreservesFilteredColimits (CategoryTheory.forget A)] in
