@@ -289,6 +289,24 @@ end finiteGrassmannian
 
 namespace finiteGrassmannian
 
+variable {𝕜 : Type*} [NormedField 𝕜] {r N : ℕ}
+
+/-- Ambient stabilization of a plane spanned by a vector `x` of `Lᵖ(Fin N, 𝕜)` is spanned by `x`
+extended by zero onto the first `N` coordinates of `Lᵖ(Fin (N + 1), 𝕜)`. -/
+theorem coe_ambientStabilization_of_coe_eq_span {p : ENNReal} [Fact (1 ≤ p)]
+    {V : finiteGrassmannian 𝕜 r N} {x : PiLp p fun _ : Fin N ↦ 𝕜}
+    (hV : V.val = Submodule.span 𝕜 {WithLp.ofLp x}) :
+    (ambientStabilization V).val = Submodule.span 𝕜
+      {WithLp.ofLp (LinearIsometry.piLpExtendByZero p 𝕜 𝕜 (Fin.castLEEmb N.le_succ) x)} := by
+  rw [coe_ambientStabilization, hV, Submodule.map_span, Set.image_singleton]
+  -- On coordinates, `piLpExtendByZero` along `Fin.castLEEmb N.le_succ` is extension along
+  -- `Fin.castSucc`, by definition.
+  rfl
+
+end finiteGrassmannian
+
+namespace finiteGrassmannian
+
 variable {𝕜 : Type*} [RCLike 𝕜] {r N : ℕ}
 
 /-- Over the real or complex numbers, the rank map is a closed embedding. -/

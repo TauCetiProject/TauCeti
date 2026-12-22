@@ -99,13 +99,9 @@ theorem homeomorphFiniteGrassmannian_inclusion (p : ComplexProjectiveSpace n) :
       (homeomorphFiniteGrassmannian n p).ambientStabilization := by
   induction p using ComplexProjectiveSpace.inductionOn with | h x => ?_
   refine Subtype.ext ?_
-  rw [inclusion_mk, coe_homeomorphFiniteGrassmannian_mk, ← finiteGrassmannian.ambientInclusion_succ,
-    finiteGrassmannian.coe_ambientInclusion, coe_homeomorphFiniteGrassmannian_mk,
-    Submodule.map_span, Set.image_singleton]
-  -- Appending a zero coordinate to `x` in `ℓ²` is zero extension of its coordinates.
-  congr 2
-  ext i
-  simp
+  rw [inclusion_mk, coe_homeomorphFiniteGrassmannian_mk, coe_sphereInclusion,
+    finiteGrassmannian.coe_ambientStabilization_of_coe_eq_span
+      (coe_homeomorphFiniteGrassmannian_mk n x)]
 
 /-- **The stage `CPⁿ → CP∞`**: the line of `ℂⁿ⁺¹` represented by a point of `CPⁿ`, viewed in
 `ℕ →₀ ℂ` through the coordinate inclusion. It is the generic stage
