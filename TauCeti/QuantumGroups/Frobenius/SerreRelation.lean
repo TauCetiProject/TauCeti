@@ -55,23 +55,16 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 local notation "U₀" => QuantizedEnvelopingAlgebra D (laurentParameter K₀)
 
-private theorem algebraMap_laurentEval_laurentQuantumBinomial (K : Type*) [Field K]
-    [Algebra ℤ[T;T⁻¹] K] (d n r : ℕ) : algebraMap ℤ[T;T⁻¹] K
-      (laurentEval ((isUnit_T (R := ℤ) d).unit) (laurentQuantumBinomial n r)) =
-      quantumBinomial (laurentParameter K ^ d) n r := by
-  let u : Kˣ := laurentParameterUnit K ^ d
-  have h := laurentEval_unique (R := ℤ) u ((algebraMap ℤ[T;T⁻¹] K).toIntAlgHom.comp
-    (laurentEval ((isUnit_T (R := ℤ) d).unit))) (by simp [u])
-  refine (DFunLike.congr_fun h (laurentQuantumBinomial n r)).trans ?_
-  simp [laurentEval_laurentQuantumBinomial, u]
-
 /-- The Gaussian binomial `[n choose r]` in `v^d`, as an element of `ℤ[v, v⁻¹]` with the expected
 image in every field. -/
 private theorem exists_algebraMap_eq_quantumBinomial (d n r : ℕ) : ∃ c : ℤ[T;T⁻¹],
     algebraMap ℤ[T;T⁻¹] K₀ c = quantumBinomial (laurentParameter K₀ ^ d) n r ∧
       algebraMap ℤ[T;T⁻¹] k c = quantumBinomial (laurentParameter k ^ d) n r := by
-  exact ⟨_, algebraMap_laurentEval_laurentQuantumBinomial K₀ d n r,
-    algebraMap_laurentEval_laurentQuantumBinomial k d n r⟩
+  refine ⟨laurentEval (isUnit_T (R := ℤ) d).unit (laurentQuantumBinomial n r), ?_, ?_⟩
+  · rw [map_laurentEval_laurentQuantumBinomial, IsUnit.unit_spec,
+      algebraMap_T_eq_laurentParameter_zpow, zpow_natCast]
+  · rw [map_laurentEval_laurentQuantumBinomial, IsUnit.unit_spec,
+      algebraMap_T_eq_laurentParameter_zpow, zpow_natCast]
 
 /-- A relation between elements of `U_A` with coefficients in `ℤ[v, v⁻¹]`, checked in `U`, holds in
 `U_k`. -/
@@ -181,7 +174,8 @@ private theorem sum_one_tmul_frobeniusOrder_eq_zero (hL : 0 < L)
   rw [h4, hm]
   ring
 
-/-- **The Serre relations of the modified datum** for the elements `Eᵢ^(ℓᵢ)` at a root of unity. -/
+/-- **The Serre relations of the modified datum** for the elements `Eᵢ^(ℓᵢ)` at a root of unity: for
+`i ≠ j`, if `ζ²` has order `L ≥ 1`. -/
 theorem sum_specializedDividedE_frobeniusOrder_eq_zero (hL : 0 < L)
     (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) (hij : i ≠ j) :
     ∑ s ∈ range ((D.modifiedDatum L hL).serreLength i j + 1), (-1 : k) ^ s •
@@ -195,7 +189,8 @@ theorem sum_specializedDividedE_frobeniusOrder_eq_zero (hL : 0 < L)
       rw [← adStringE_def, adStringE_serreLength_eq_zero hij (quantumFactorial_ne_zero
         ((isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)) _)])
 
-/-- **The Serre relations of the modified datum** for the elements `Fᵢ^(ℓᵢ)` at a root of unity. -/
+/-- **The Serre relations of the modified datum** for the elements `Fᵢ^(ℓᵢ)` at a root of unity: for
+`i ≠ j`, if `ζ²` has order `L ≥ 1`. -/
 theorem sum_specializedDividedF_frobeniusOrder_eq_zero (hL : 0 < L)
     (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) (hij : i ≠ j) :
     ∑ s ∈ range ((D.modifiedDatum L hL).serreLength i j + 1), (-1 : k) ^ s •

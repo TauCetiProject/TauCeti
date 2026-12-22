@@ -76,8 +76,6 @@ private theorem mul_qCommString_mul_sub {q : K} (hq : q ≠ 0) (a b : ℤ) (z w 
   simp only [mul_add, mul_smul_comm, mul_assoc]
   module
 
--- Public versions of `string_mul` and `string_eq_zero_of_le`
--- are in https://github.com/TauCetiProject/TauCeti/pull/65140
 /-- **The Leibniz rule** for `q`-commutator strings of length `r`, when `[r]_q! ≠ 0`. -/
 private theorem string_mul {q : K} (a b : ℤ) (z w w' : A) {r : ℕ} (hr : quantumFactorial q r ≠ 0) :
     qCommString q (a + b) z (w * w') r = ∑ p ∈ antidiagonal r,

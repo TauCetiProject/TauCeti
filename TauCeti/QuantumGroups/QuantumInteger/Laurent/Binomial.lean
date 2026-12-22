@@ -144,6 +144,17 @@ theorem laurentEval_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ) (n r 
       · rw [← Nat.cast_sub h, zpow_natCast]
       · simp [quantumBinomial_eq_zero_of_lt _ (by omega : n < r)]
 
+/-- A ring homomorphism to a field sends a Laurent Gaussian evaluated at `u` to the Gaussian
+coefficient at the image of `u`. -/
+theorem map_laurentEval_laurentQuantumBinomial {A K : Type*} [Ring A] [Algebra ℤ A] [Field K]
+    (f : A →+* K) (u : Aˣ) (n r : ℕ) :
+    f (laurentEval u (laurentQuantumBinomial n r)) = quantumBinomial (f u) n r := by
+  let g : A →ₐ[ℤ] K := { f with commutes' := fun m => by simp }
+  have hg (a : A) : g a = f a := rfl
+  have h := laurentEval_unique (R := ℤ) (Units.map (f : A →* K) u)
+    (g.comp (laurentEval u)) (by simp [hg])
+  exact (DFunLike.congr_fun h _).trans (laurentEval_laurentQuantumBinomial _ n r)
+
 /-- Specialization at `1` gives ordinary binomial coefficients over any ring. -/
 @[simp]
 theorem laurentEval_one_laurentQuantumBinomial {R : Type*} [Ring R] (n r : ℕ) :
