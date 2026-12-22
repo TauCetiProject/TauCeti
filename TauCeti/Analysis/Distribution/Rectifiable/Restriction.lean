@@ -78,7 +78,7 @@ theorem massMeasure_frameCurrent (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ 
 is integration against the absolute multiplicity and Euclidean Hausdorff measure. -/
 theorem integral_massMeasure_frameCurrent_mul
     (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
-    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (χ : 𝓓(Ω, ℝ)) (F : V → ℝ) :
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) {m : ℕ∞} (χ : 𝓓^{m}(Ω, ℝ)) (F : V → ℝ) :
     (∫ x : Ω, χ x * F x ∂massMeasure (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)) =
       ∫ x, |θ x| * (χ x * F x) ∂μHE[k] := by
   rw [massMeasure_frameCurrent hθ hτ hτo]

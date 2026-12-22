@@ -653,16 +653,23 @@ namespace TauCeti
 
 section AffinePlane
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+open Metric
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : TopologicalSpace.Opens E} {k : ℕ}
 
 /-- Euclidean Hausdorff measure on an affine plane parametrized by an orthonormal frame
 is the image of volume under the affine parametrization. -/
 theorem restrict_affinePlane_eq_map {u : Fin k → E} (hu : Orthonormal ℝ u) (a : E) :
+    letI : FiniteDimensional ℝ (Submodule.span ℝ (range u)) :=
+      FiniteDimensional.span_of_finite ℝ (finite_range u)
     μHE[k].restrict (AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E) =
       (volume : Measure (Submodule.span ℝ (range u))).map
         (fun v : Submodule.span ℝ (range u) ↦ a + (v : E)) := by
   let U := Submodule.span ℝ (range u)
+  let : FiniteDimensional ℝ U := FiniteDimensional.span_of_finite ℝ (finite_range u)
+  change μHE[k].restrict (AffineSubspace.mk' a U : Set E) =
+    (volume : Measure U).map (fun v : U ↦ a + (v : E))
   rw [← AffineSubspace.range_add_coe_eq_mk', ← (U.isometry_add_coe a).map_euclideanHausdorffMeasure]
   have hm : (μHE[k] : Measure U) = volume :=
     (congrArg (fun d ↦ (μHE[d] : Measure U)) hu.finrank_span_range_fin.symm).trans
@@ -676,19 +683,25 @@ theorem locallyIntegrableOn_affinePlane_indicator {u : Fin k → E}
     LocallyIntegrableOn
       ((AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E).indicator (1 : E → ℝ))
       Ω μHE[k] := by
-  let P := AffineSubspace.mk' a (Submodule.span ℝ (range u))
-  have he := ((Submodule.span ℝ (range u)).isometry_add_coe a).isClosedEmbedding
+  let U := Submodule.span ℝ (range u)
+  let : FiniteDimensional ℝ U := FiniteDimensional.span_of_finite ℝ (finite_range u)
+  let P := AffineSubspace.mk' a U
+  let : FiniteDimensional ℝ P.direction :=
+    (AffineSubspace.direction_mk' a U).symm ▸ (inferInstance : FiniteDimensional ℝ U)
+  have he := U.isometry_add_coe a
   have hP := P.measurableSet_of_finiteDimensional
-  have : IsFiniteMeasureOnCompacts (μHE[k].restrict (P : Set E)) := by
-    rw [restrict_affinePlane_eq_map hu a]
-    exact Measure.isFiniteMeasureOnCompacts_map_of_isProperMap _ he.isProperMap
   apply LocallyIntegrable.locallyIntegrableOn
   intro x
-  obtain ⟨s, hs, hi⟩ := (locallyIntegrable_const
-    (μ := μHE[k].restrict (P : Set E)) (1 : ℝ)) x
-  refine ⟨s, hs, ?_⟩
+  have hcompact : IsCompact ((fun v : U ↦ a + (v : E)) ⁻¹' closedBall x 1) :=
+    Metric.isCompact_of_isClosed_isBounded (isClosed_closedBall.preimage he.continuous)
+      (he.antilipschitzWith.isBounded_preimage isBounded_closedBall)
+  have hfinite : μHE[k].restrict (P : Set E) (closedBall x 1) ≠ ∞ := by
+    rw [restrict_affinePlane_eq_map hu a,
+      Measure.map_apply he.continuous.measurable measurableSet_closedBall]
+    exact hcompact.measure_lt_top.ne
+  refine ⟨closedBall x 1, closedBall_mem_nhds x one_pos, ?_⟩
   rw [IntegrableOn, integrable_indicator_iff hP, IntegrableOn, Measure.restrict_comm hP]
-  exact hi
+  exact integrableOn_const hfinite
 
 end AffinePlane
 
