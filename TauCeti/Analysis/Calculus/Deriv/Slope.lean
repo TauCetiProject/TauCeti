@@ -70,6 +70,8 @@ at `x`.
 * `HasDerivWithinAt.eventually_nhdsGT_lt_of_pos`,
   `HasDerivWithinAt.eventually_nhdsLT_lt_of_pos`: a positive right (left) derivative at `a`
   makes `f` larger (smaller) than `f a` just to the right (left) of `a`.
+* `HasDerivWithinAt.eventually_nhdsLT_lt_of_neg`: a negative left derivative at `a` makes `f` larger
+  than `f a` just to the left of `a`.
 * `HasDerivWithinAt.sub_le_of_chord_le`: a function above its chord over `[0, 1]` has right
   derivative at `0` at least the slope of the chord.
 * `HasDerivWithinAt.nonpos_of_mul_le_norm_sub`: two curves with the same right derivative at a
@@ -145,6 +147,12 @@ theorem HasDerivWithinAt.eventually_nhdsLT_lt_of_pos {f : ℝ → ℝ} {f' a : �
   filter_upwards [((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Iio).mp hf).eventually
     (lt_mem_nhds hf'), self_mem_nhdsWithin] with x hx hxa
   exact (slope_pos_iff_gt hxa).mp hx
+
+/-- If `f : ℝ → ℝ` has negative left derivative at `a`, then `f a < f x` for every `x < a`
+close to `a`. -/
+theorem HasDerivWithinAt.eventually_nhdsLT_lt_of_neg {f : ℝ → ℝ} {f' a : ℝ}
+    (hf : HasDerivWithinAt f f' (Iio a) a) (hf' : f' < 0) : ∀ᶠ x in 𝓝[<] a, f a < f x := by
+  simpa using hf.neg.eventually_nhdsLT_lt_of_pos (neg_pos.2 hf')
 
 /-- If `g : ℝ → ℝ` lies above its chord over `[0, 1]`, that is, `(1 - t) g(0) + t A ≤ g(t)` for
 `t ∈ (0, 1)`, then its right derivative at `0` is at least the slope `A - g(0)` of the chord. -/

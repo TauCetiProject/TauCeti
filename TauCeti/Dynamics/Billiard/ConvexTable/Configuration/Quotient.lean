@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.ConvexTable.Configuration
+public import TauCeti.Dynamics.Billiard.ConvexTable.Configuration.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Homotopy.Equiv
@@ -23,7 +23,7 @@ file proves:
 * `Γ` acts freely (`TauCeti.isCancelSMul_configurationGroup`) and properly discontinuously
   (`TauCeti.properlyDiscontinuousSMul_configurationGroup`) on `D_{p,q}`;
 * the quotient `D_{p,q}/Γ` is homotopy equivalent to a circle
-  (`TauCeti.nonempty_homotopyEquiv_circle`).
+  (`TauCeti.ConfigurationQuotient.nonempty_homotopyEquiv_circle`).
 
 The tool is the mean `(s 0 + ⋯ + s (q - 1)) / q` of a configuration (`TauCeti.configurationMean`):
 `σ` adds `p ℓ / q` to it and `d` adds `ℓ`, so a generator of `Γ` adds `ℓ / q`. The deformation of
@@ -75,7 +75,7 @@ theorem configurationMean_configurationShift (hq : 0 < q) (hs : s ∈ quasiPerio
       configurationMean q (configurationShift ℓ 1 0 s) = configurationMean q s + p * ℓ / q := by
     have h₁ := Finset.sum_range_succ (fun j : ℕ => s j) q
     have h₂ := Finset.sum_range_succ' (fun j : ℕ => s j) q
-    have h₃ := hs 0
+    have h₃ := mem_quasiPeriodicSequences.1 hs 0
     rw [zero_add] at h₃
     push_cast at h₂
     simp only [configurationMean_def, configurationShift_apply, Int.cast_zero, zero_mul, add_zero]
@@ -108,6 +108,18 @@ theorem configurationMean_configurationShift (hq : 0 < q) (hs : s ∈ quasiPerio
 def meanConfiguration (ℓ : ℝ) (p q : ℕ) (c : ℝ) : ℤ → ℝ :=
   equalGapConfiguration ℓ p q (c - configurationMean q (equalGapConfiguration ℓ p q 0))
 
+theorem meanConfiguration_def (c : ℝ) :
+    meanConfiguration ℓ p q c =
+      equalGapConfiguration ℓ p q (c - configurationMean q (equalGapConfiguration ℓ p q 0)) :=
+  (rfl)
+
+/-- For `0 < p < q` the configuration with equal gaps and mean `c` lies in `D_{p,q}`. -/
+theorem meanConfiguration_mem (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
+    meanConfiguration ℓ p q c ∈ birkhoffConfigurations ℓ p q := by
+  rw [meanConfiguration_def]
+  exact equalGapConfiguration_mem hℓ hp hpq _
+
+/-- For `q ≥ 1` the mean of `meanConfiguration ℓ p q c` is `c`. -/
 theorem configurationMean_meanConfiguration (hq : 0 < q) (c : ℝ) :
     configurationMean q (meanConfiguration ℓ p q c) = c := by
   have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
@@ -215,16 +227,25 @@ theorem mem_configurationGroup_iff
     exact mul_mem (zpow_mem (Subgroup.subset_closure (by simp)) m)
       (zpow_mem (Subgroup.subset_closure (by simp)) n)
 
+/-- An element of `Γ` acts on `D_{p,q}` as the homeomorphism it is. -/
+@[simp]
+theorem configurationGroup_smul_def (γ : configurationGroup ℓ p q)
+    (s : birkhoffConfigurations ℓ p q) :
+    γ • s = (γ : birkhoffConfigurations ℓ p q ≃ₜ birkhoffConfigurations ℓ p q) s := by
+  rw [Subgroup.smul_def, Homeomorph.smul_def]
+
 /-- **`σ^q = d^p`** in `Γ`. -/
 theorem configurationShiftHomeomorph_one_zero_pow :
     configurationShiftHomeomorph ℓ p q 1 0 ^ q = configurationShiftHomeomorph ℓ p q 0 1 ^ p := by
   rw [← zpow_natCast, ← zpow_natCast, configurationShiftHomeomorph_zpow,
     configurationShiftHomeomorph_zpow, mul_one, mul_zero, mul_one, mul_zero]
-  exact Homeomorph.ext fun s => Subtype.ext (configurationShift_period_zero s.property.1)
+  exact Homeomorph.ext fun s => Subtype.ext
+    (configurationShift_natCast_zero_eq_configurationShift_zero_natCast
+      (mem_birkhoffConfigurations.1 s.property).1)
 
 /-- For coprime `p` and `q`, an element of `Γ` is determined by the amount it adds to the mean. -/
-theorem configurationShiftHomeomorph_eq_of_eq (hℓ : ℓ ≠ 0) (hq : 0 < q) (hc : p.Coprime q)
-    {m n m' n' : ℤ} (h : m * p + n * q = m' * p + n' * q) :
+theorem configurationShiftHomeomorph_eq_of_mul_add_mul_eq (hℓ : ℓ ≠ 0) (hq : 0 < q)
+    (hc : p.Coprime q) {m n m' n' : ℤ} (h : m * p + n * q = m' * p + n' * q) :
     configurationShiftHomeomorph ℓ p q m n = configurationShiftHomeomorph ℓ p q m' n' := by
   obtain ⟨a, ha⟩ : (q : ℤ) ∣ m - m' :=
     IsCoprime.dvd_of_dvd_mul_right (Nat.isCoprime_iff_coprime.2 hc.symm) ⟨n' - n, by linarith⟩
@@ -234,7 +255,8 @@ theorem configurationShiftHomeomorph_eq_of_eq (hℓ : ℓ ≠ 0) (hq : 0 < q) (h
     have : (m - m') * p = q * a * p := by rw [ha]
     linarith
   refine Homeomorph.ext fun s => Subtype.ext ?_
-  have hs := (configurationShift_eq_self_iff hℓ hq hc s.property.1 (m := m - m') (n := n - n')).2
+  have hs := (configurationShift_eq_self_iff hℓ hq hc
+    (mem_birkhoffConfigurations.1 s.property).1 (m := m - m') (n := n - n')).2
     ⟨a, by rw [ha, mul_comm], hn⟩
   rw [coe_configurationShiftHomeomorph_apply, coe_configurationShiftHomeomorph_apply]
   conv_rhs => rw [← hs, configurationShift_configurationShift, add_sub_cancel, add_sub_cancel]
@@ -250,11 +272,11 @@ theorem exists_configurationGroup_generator (hℓ : ℓ ≠ 0) (hq : 0 < q) (hc 
   · obtain ⟨m, n, rfl⟩ := mem_configurationGroup_iff.1 hγ
     refine ⟨m * p + n * q, ?_⟩
     rw [configurationShiftHomeomorph_zpow]
-    refine configurationShiftHomeomorph_eq_of_eq hℓ hq hc ?_
+    refine configurationShiftHomeomorph_eq_of_mul_add_mul_eq hℓ hq hc ?_
     rw [mul_assoc, mul_assoc, ← mul_add, hab, mul_one]
   · rw [configurationShiftHomeomorph_zpow, coe_configurationShiftHomeomorph_apply,
-      configurationMean_configurationShift hq s.property.1, mul_assoc, mul_assoc, ← mul_add, hab,
-      mul_one]
+      configurationMean_configurationShift hq (mem_birkhoffConfigurations.1 s.property).1,
+      mul_assoc, mul_assoc, ← mul_add, hab, mul_one]
 
 /-- **`Γ` is infinite cyclic**, for `0 < p < q` coprime. -/
 theorem nonempty_configurationGroup_mulEquiv (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
@@ -282,7 +304,7 @@ theorem isCancelSMul_configurationGroup (hℓ : ℓ ≠ 0) (hq : 0 < q) (hc : p.
     obtain ⟨g, -, hgen, hmean⟩ := exists_configurationGroup_generator hℓ hq hc
     obtain ⟨i, rfl⟩ := hgen γ hγ
     obtain ⟨j, rfl⟩ := hgen γ' hγ'
-    have h' : (g ^ i) s = (g ^ j) s := h
+    have h' : (g ^ i) s = (g ^ j) s := by simpa only [configurationGroup_smul_def] using h
     have hs := hmean i s
     rw [h', hmean, add_right_inj, mul_left_inj' hℓq, Int.cast_inj] at hs
     exact Subtype.ext (congrArg (g ^ ·) hs.symm)
@@ -307,7 +329,8 @@ theorem properlyDiscontinuousSMul_configurationGroup (hℓ : 0 < ℓ) (hq : 0 < 
     have h₁ := hA _ (mem_image_of_mem _ hs)
     have h₂ := hB _ (mem_image_of_mem _ hsL)
     have h₃ : configurationMean q (((⟨g ^ i, hγ⟩ : configurationGroup ℓ p q) • s :
-        birkhoffConfigurations ℓ p q) : ℤ → ℝ) = configurationMean q s + i * (ℓ / q) := hmean i s
+        birkhoffConfigurations ℓ p q) : ℤ → ℝ) = configurationMean q s + i * (ℓ / q) := by
+      rw [configurationGroup_smul_def, hmean]
     simp only [h₃, Real.norm_eq_abs, abs_le] at h₁ h₂
     rw [div_le_iff₀ hℓq] at hN
     have h₄ : (i : ℝ) ≤ N := le_of_mul_le_mul_right (by linarith) hℓq
@@ -330,14 +353,16 @@ theorem ConfigurationQuotient.mk_eq_mk_iff {s s' : birkhoffConfigurations ℓ p 
   constructor
   · rintro ⟨⟨γ, hγ⟩, rfl⟩
     obtain ⟨m, n, rfl⟩ := mem_configurationGroup_iff.1 hγ
-    exact ⟨m, n, rfl⟩
+    exact ⟨m, n, by
+      rw [configurationGroup_smul_def, coe_configurationShiftHomeomorph_apply]⟩
   · rintro ⟨m, n, h⟩
-    exact ⟨⟨_, mem_configurationGroup_iff.2 ⟨m, n, rfl⟩⟩, Subtype.ext h.symm⟩
+    refine ⟨⟨_, mem_configurationGroup_iff.2 ⟨m, n, rfl⟩⟩, Subtype.ext ?_⟩
+    rw [configurationGroup_smul_def, coe_configurationShiftHomeomorph_apply, h]
 
 theorem ConfigurationQuotient.isOpenQuotientMap_mk :
     IsOpenQuotientMap (mk : birkhoffConfigurations ℓ p q → ConfigurationQuotient ℓ p q) :=
   haveI : ContinuousConstSMul (configurationGroup ℓ p q) (birkhoffConfigurations ℓ p q) :=
-    ⟨fun γ => γ.val.continuous⟩
+    ⟨fun γ => by simpa only [configurationGroup_smul_def] using γ.val.continuous⟩
   MulAction.isOpenQuotientMap_quotientMk
 
 namespace ConfigurationQuotient
@@ -347,8 +372,8 @@ private def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ 
   toFun := Quotient.lift (fun s => ((configurationMean q s : ℝ) : AddCircle (ℓ / q)))
     fun s s' h => by
       obtain ⟨m, n, h⟩ := mk_eq_mk_iff.1 (Quotient.sound h)
-      rw [h, configurationMean_configurationShift hq s'.property.1, AddCircle.coe_add, add_eq_left,
-        AddCircle.coe_eq_zero_iff]
+      rw [h, configurationMean_configurationShift hq (mem_birkhoffConfigurations.1 s'.property).1,
+        AddCircle.coe_add, add_eq_left, AddCircle.coe_eq_zero_iff]
       exact ⟨_, zsmul_eq_mul _ _⟩
   continuous_toFun := isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
     ((AddCircle.continuous_mk' _).comp
@@ -357,7 +382,7 @@ private def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ 
 /-- The configuration with equal gaps and mean `c`, as a point of `D_{p,q}`. -/
 private def equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
     birkhoffConfigurations ℓ p q :=
-  ⟨meanConfiguration ℓ p q c, equalGapConfiguration_mem hℓ hp hpq _⟩
+  ⟨meanConfiguration ℓ p q c, meanConfiguration_mem hℓ hp hpq c⟩
 
 private theorem periodic_mk_equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
     (hc : p.Coprime q) : Function.Periodic (fun c => mk (equalGap hℓ hp hpq c)) (ℓ / q) := by
@@ -385,7 +410,7 @@ private def straighten (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (t : I)
       exact s.property
     · exact lineMap_mem_birkhoffConfigurations
         (birkhoffConfigurations_subset_closedBirkhoffConfigurations s.property)
-        (equalGapConfiguration_mem hℓ hp hpq _) ⟨h, t.property.2⟩⟩
+        (meanConfiguration_mem hℓ hp hpq _) ⟨h, t.property.2⟩⟩
 
 private theorem continuous_straighten (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) :
     Continuous fun x : I × birkhoffConfigurations ℓ p q => straighten hℓ hp hpq x.1 x.2 := by
@@ -401,7 +426,8 @@ private theorem mk_straighten_eq (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (t 
   obtain ⟨m, n, h⟩ := mk_eq_mk_iff.1 h
   refine mk_eq_mk_iff.2 ⟨m, n, ?_⟩
   simp only [straighten]
-  rw [h, configurationMean_configurationShift (hp.trans hpq) s'.property.1,
+  rw [h, configurationMean_configurationShift (hp.trans hpq)
+      (mem_birkhoffConfigurations.1 s'.property).1,
     ← configurationShift_meanConfiguration (hp.trans hpq)]
   ext j
   simp [AffineMap.lineMap_apply]
@@ -423,21 +449,21 @@ private theorem ofMean_comp_mean_homotopic_id (hℓ : 0 < ℓ) (hp : 0 < p) (hpq
   · obtain ⟨s, rfl⟩ := isOpenQuotientMap_mk.surjective x
     exact congrArg mk (Subtype.ext (AffineMap.lineMap_apply_one _ _))
 
-end ConfigurationQuotient
-
 /-- **`D_{p,q}/Γ` is homotopy equivalent to a circle**, for `0 < p < q` coprime. -/
 theorem nonempty_homotopyEquiv_circle (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
     (hc : p.Coprime q) : Nonempty (ConfigurationQuotient ℓ p q ≃ₕ Circle) := by
   have hq := hp.trans hpq
   have hℓq : ℓ / q ≠ 0 := div_ne_zero hℓ.ne' (by exact_mod_cast hq.ne')
-  refine ⟨ContinuousMap.HomotopyEquiv.trans ⟨ConfigurationQuotient.mean hq,
-    ConfigurationQuotient.ofMean hℓ hp hpq hc,
-    ConfigurationQuotient.ofMean_comp_mean_homotopic_id hℓ hp hpq hc, ?_⟩
+  refine ⟨ContinuousMap.HomotopyEquiv.trans ⟨mean hq,
+    ofMean hℓ hp hpq hc,
+    ofMean_comp_mean_homotopic_id hℓ hp hpq hc, ?_⟩
     (AddCircle.homeomorphCircle hℓq).toHomotopyEquiv⟩
   convert ContinuousMap.Homotopic.refl _
   ext x
   induction x using QuotientAddGroup.induction_on with
   | H c =>
     exact (congrArg _ (configurationMean_meanConfiguration hq c)).symm
+
+end ConfigurationQuotient
 
 end TauCeti

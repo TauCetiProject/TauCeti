@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Analysis.Convex.Topology
 
 /-!
@@ -31,11 +32,12 @@ then `cl D_{p,q}` is its closure (`TauCeti.closure_birkhoffConfigurations`). For
 The shift of the index by `m` and the translation by `n ℓ` combine into
 `TauCeti.configurationShift ℓ m n s = fun j ↦ s (j + m) + n ℓ`. These maps form an action of
 `ℤ × ℤ` preserving the three spaces, in which `σ^q = d^p`
-(`TauCeti.configurationShift_period_zero`). For coprime `p` and `q` an element `(m, n)` fixes
-a sequence only if it is a multiple of `(q, -p)` (`TauCeti.configurationShift_eq_self_iff`), so the
-quotient of `ℤ × ℤ` by these multiples acts freely. The configurations whose first vertex lies in
-`[0, ℓ]` form a compact set (`TauCeti.isCompact_closedBirkhoffConfigurations_inter`), and every
-configuration has a translate there (`TauCeti.exists_configurationShift_zero_mem_Icc`).
+(`TauCeti.configurationShift_natCast_zero_eq_configurationShift_zero_natCast`). For coprime `p` and
+`q` an element `(m, n)` fixes a sequence only if it is a multiple of `(q, -p)`
+(`TauCeti.configurationShift_eq_self_iff`), so the quotient of `ℤ × ℤ` by these multiples acts
+freely. The configurations whose first vertex lies in `[0, ℓ]` form a compact set
+(`TauCeti.isCompact_closedBirkhoffConfigurations_inter`), and every configuration has a translate
+there (`TauCeti.exists_configurationShift_zero_mem_Icc`).
 
 ## References
 
@@ -55,7 +57,7 @@ variable {ℓ : ℝ} {p q : ℕ} {s : ℤ → ℝ}
 
 /-- The sequences `s : ℤ → ℝ` with `s (j + q) = s j + p ℓ`: the lifts of closed `q`-gons of winding
 number `p` on a circle of length `ℓ`. -/
-@[expose] def quasiPeriodicSequences (ℓ : ℝ) (p q : ℕ) : Set (ℤ → ℝ) :=
+def quasiPeriodicSequences (ℓ : ℝ) (p q : ℕ) : Set (ℤ → ℝ) :=
   {s | ∀ j : ℤ, s (j + q) = s j + p * ℓ}
 
 theorem mem_quasiPeriodicSequences :
@@ -64,7 +66,7 @@ theorem mem_quasiPeriodicSequences :
 
 /-- The space `D_{p,q}` of **configurations of type `(p, q)`**: the sequences with
 `s (j + q) = s j + p ℓ` and `s j < s (j + 1) < s j + ℓ` for every `j`. -/
-@[expose] def birkhoffConfigurations (ℓ : ℝ) (p q : ℕ) : Set (ℤ → ℝ) :=
+def birkhoffConfigurations (ℓ : ℝ) (p q : ℕ) : Set (ℤ → ℝ) :=
   {s | s ∈ quasiPeriodicSequences ℓ p q ∧ ∀ j : ℤ, s (j + 1) ∈ Ioo (s j) (s j + ℓ)}
 
 theorem mem_birkhoffConfigurations :
@@ -74,7 +76,7 @@ theorem mem_birkhoffConfigurations :
 
 /-- The space `cl D_{p,q}` of possibly degenerate configurations of type `(p, q)`: the sequences
 with `s (j + q) = s j + p ℓ` and `s j ≤ s (j + 1) ≤ s j + ℓ` for every `j`. -/
-@[expose] def closedBirkhoffConfigurations (ℓ : ℝ) (p q : ℕ) : Set (ℤ → ℝ) :=
+def closedBirkhoffConfigurations (ℓ : ℝ) (p q : ℕ) : Set (ℤ → ℝ) :=
   {s | s ∈ quasiPeriodicSequences ℓ p q ∧ ∀ j : ℤ, s (j + 1) ∈ Icc (s j) (s j + ℓ)}
 
 theorem mem_closedBirkhoffConfigurations :
@@ -90,51 +92,49 @@ theorem birkhoffConfigurations_subset_closedBirkhoffConfigurations :
 `a`. -/
 theorem apply_add_mul_of_mem_quasiPeriodicSequences (hs : s ∈ quasiPeriodicSequences ℓ p q)
     (j a : ℤ) : s (j + a * q) = s j + a * (p * ℓ) := by
-  induction a using Int.induction_on with
-  | zero => simp
-  | succ a ih =>
-    rw [add_mul, one_mul, ← add_assoc, hs, ih]
-    push_cast
-    ring
-  | pred a ih =>
-    have h := hs (j + (-(a : ℤ) - 1) * q)
-    rw [show j + (-(a : ℤ) - 1) * q + q = j + -(a : ℤ) * q by ring, ih] at h
-    push_cast at h ⊢
-    linarith
+  simpa using AddConstMapClass.map_add_zsmul
+    (⟨s, mem_quasiPeriodicSequences.1 hs⟩ : AddConstMap ℤ ℝ (q : ℤ) (p * ℓ)) j a
 
 /-- Over a full period, the gap conditions need only be checked at `0, …, q - 1`. -/
 theorem forall_iff_forall_lt_of_mem_quasiPeriodicSequences (hq : 0 < q)
     (hs : s ∈ quasiPeriodicSequences ℓ p q) {P : ℝ → Prop} :
     (∀ j : ℤ, P (s (j + 1) - s j)) ↔ ∀ j : ℕ, j < q → P (s (j + 1) - s j) := by
   refine ⟨fun h j _ => h j, fun h j => ?_⟩
-  have hq' : (0 : ℤ) < q := by exact_mod_cast hq
-  obtain ⟨i, hi⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg j hq'.ne')
-  have hj : j = i + j / q * q := by rw [← hi, Int.emod_add_ediv_mul]
-  have hiq : i < q := by exact_mod_cast hi ▸ Int.emod_lt_of_pos j hq'
-  have h₁ := apply_add_mul_of_mem_quasiPeriodicSequences hs i (j / q)
-  have h₂ := apply_add_mul_of_mem_quasiPeriodicSequences hs (i + 1) (j / q)
-  rw [← hj] at h₁
-  rw [add_right_comm, ← hj] at h₂
-  rw [h₁, h₂, add_sub_add_right_eq_sub]
-  exact h i hiq
+  obtain ⟨i, hiq, hij⟩ := Int.existsUnique_equiv_nat j (by exact_mod_cast hq : (0 : ℤ) < q)
+  obtain ⟨a, rfl⟩ := Int.modEq_iff_add_fac.1 hij
+  rw [add_right_comm, mul_comm, apply_add_mul_of_mem_quasiPeriodicSequences hs,
+    apply_add_mul_of_mem_quasiPeriodicSequences hs, add_sub_add_right_eq_sub]
+  exact h i (by exact_mod_cast hiq)
+
+/-- The gap from the `i`-th to the `j`-th term of a configuration in `cl D_{p,q}`, `i ≤ j`, lies in
+`[0, (j - i) ℓ]`. -/
+theorem apply_mem_Icc_of_mem_closedBirkhoffConfigurations
+    (hs : s ∈ closedBirkhoffConfigurations ℓ p q) {i j : ℤ} (hij : i ≤ j) :
+    s j ∈ Icc (s i) (s i + (j - i) * ℓ) := by
+  refine ⟨monotone_int_of_le_succ (fun n => (hs.2 n).1) hij, ?_⟩
+  have h := antitone_int_of_succ_le (f := fun n : ℤ => s n - n * ℓ)
+    (fun n => by push_cast; linarith [(hs.2 n).2]) hij
+  linarith
+
+/-- The gap from the `i`-th to the `j`-th term of a configuration in `D_{p,q}`, `i < j`, lies in
+`(0, (j - i) ℓ)`. -/
+theorem apply_mem_Ioo_of_mem_birkhoffConfigurations
+    (hs : s ∈ birkhoffConfigurations ℓ p q) {i j : ℤ} (hij : i < j) :
+    s j ∈ Ioo (s i) (s i + (j - i) * ℓ) := by
+  refine ⟨strictMono_int_of_lt_succ (fun n => (hs.2 n).1) hij, ?_⟩
+  have h := strictAnti_int_of_succ_lt (f := fun n : ℤ => s n - n * ℓ)
+    (fun n => by push_cast; linarith [(hs.2 n).2]) hij
+  linarith
 
 /-- If there is a configuration of type `(p, q)` and `q ≥ 1`, then `0 < p < q`: the number `p ℓ` is
 a sum of `q` gaps in `(0, ℓ)`. In particular `p = q` is excluded. -/
 theorem pos_and_lt_of_mem_birkhoffConfigurations (hq : 0 < q)
     (hs : s ∈ birkhoffConfigurations ℓ p q) : 0 < p ∧ p < q := by
   have hℓ : 0 < ℓ := by linarith [(hs.2 0).1, (hs.2 0).2]
-  have key : ∀ n : ℕ, 0 < n → s 0 < s n ∧ s n < s 0 + n * ℓ := by
-    intro n hn
-    induction n, hn using Nat.le_induction with
-    | base => simpa using hs.2 0
-    | succ n _ ih =>
-      have h := hs.2 n
-      push_cast
-      exact ⟨ih.1.trans h.1, by linarith [h.2, ih.2]⟩
-  have h := key q hq
+  have h := apply_mem_Ioo_of_mem_birkhoffConfigurations hs (by exact_mod_cast hq : (0 : ℤ) < q)
   have h₀ := hs.1 0
   rw [zero_add] at h₀
-  rw [h₀] at h
+  rw [h₀, Int.cast_zero, sub_zero, Int.cast_natCast] at h
   constructor
   · have : 0 < (p : ℝ) := pos_of_mul_pos_left (by linarith [h.1]) hℓ.le
     exact_mod_cast this
@@ -264,7 +264,7 @@ theorem continuous_quasiPeriodicExtend :
   fun_prop
 
 /-- The values at `0, …, q - 1` identify the sequences with `s (j + q) = s j + p ℓ` with `ℝ^q`. -/
-@[expose] noncomputable def quasiPeriodicHomeomorph (ℓ : ℝ) (p q : ℕ) [NeZero q] :
+noncomputable def quasiPeriodicHomeomorph (ℓ : ℝ) (p q : ℕ) [NeZero q] :
     quasiPeriodicSequences ℓ p q ≃ₜ (Fin q → ℝ) where
   toFun s i := s.val (i : ℕ)
   invFun x := ⟨quasiPeriodicExtend ℓ p x, quasiPeriodicExtend_mem x⟩
@@ -272,6 +272,16 @@ theorem continuous_quasiPeriodicExtend :
   right_inv x := funext (quasiPeriodicExtend_coe x)
   continuous_toFun := continuous_pi fun _ => (continuous_apply _).comp continuous_subtypeVal
   continuous_invFun := continuous_quasiPeriodicExtend.subtype_mk _
+
+@[simp]
+theorem quasiPeriodicHomeomorph_apply (s : quasiPeriodicSequences ℓ p q) (i : Fin q) :
+    quasiPeriodicHomeomorph ℓ p q s i = (s : ℤ → ℝ) (i : ℕ) :=
+  (rfl)
+
+@[simp]
+theorem coe_quasiPeriodicHomeomorph_symm_apply (x : Fin q → ℝ) :
+    ((quasiPeriodicHomeomorph ℓ p q).symm x : ℤ → ℝ) = quasiPeriodicExtend ℓ p x :=
+  (rfl)
 
 /-- **`D_{p,q}` is an open subset of `ℝ^q`**, in the coordinates `s 0, …, s (q - 1)`. -/
 theorem isOpen_setOf_quasiPeriodicExtend_mem :
@@ -342,7 +352,8 @@ theorem configurationShift_mem_closedBirkhoffConfigurations (m n : ℤ)
 
 /-- **`σ^q = d^p`**: on sequences with `s (j + q) = s j + p ℓ`, shifting the index by `q` is
 translating by `p ℓ`. -/
-theorem configurationShift_period_zero (hs : s ∈ quasiPeriodicSequences ℓ p q) :
+theorem configurationShift_natCast_zero_eq_configurationShift_zero_natCast
+    (hs : s ∈ quasiPeriodicSequences ℓ p q) :
     configurationShift ℓ q 0 s = configurationShift ℓ 0 p s := by
   ext j
   simp [hs j]
@@ -408,31 +419,17 @@ theorem isCompact_closedBirkhoffConfigurations_inter :
     (isClosed_closedBirkhoffConfigurations.inter (isClosed_Icc.preimage (continuous_apply 0))) ?_
   rintro s ⟨hs, h₀⟩ j -
   have hℓ : 0 ≤ ℓ := h₀.1.trans h₀.2
-  have hpos : ∀ n : ℕ, s 0 ≤ s n ∧ s n ≤ s 0 + n * ℓ := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have h := hs.2 n
-      push_cast
-      exact ⟨ih.1.trans h.1, by linarith [h.2, ih.2]⟩
-  have hneg : ∀ n : ℕ, s (-n) ≤ s 0 ∧ s 0 ≤ s (-n) + n * ℓ := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have h := hs.2 (-(n + 1))
-      rw [show -((n : ℤ) + 1) + 1 = -n by ring] at h
-      push_cast
-      exact ⟨h.1.trans ih.1, by linarith [h.2, ih.2]⟩
-  obtain ⟨n, rfl | rfl⟩ := j.eq_nat_or_neg
-  · have h := hpos n
-    have hn : 0 ≤ (n : ℝ) * ℓ := by positivity
-    simp only [Int.cast_natCast, Nat.abs_cast]
-    constructor <;> linarith [h.1, h.2, h₀.1, h₀.2, hn]
-  · have h := hneg n
-    have hn : 0 ≤ (n : ℝ) * ℓ := by positivity
-    simp only [abs_neg, Int.cast_natCast, Nat.abs_cast]
-    constructor <;> linarith [h.1, h.2, h₀.1, h₀.2, hn]
+  rw [mem_Icc]
+  rcases le_total 0 j with hj | hj
+  · have h := apply_mem_Icc_of_mem_closedBirkhoffConfigurations hs hj
+    have hn : 0 ≤ (j : ℝ) * ℓ := mul_nonneg (by exact_mod_cast hj) hℓ
+    rw [Int.cast_zero, sub_zero] at h
+    rw [abs_of_nonneg hj]
+    constructor <;> linarith [h.1, h.2, h₀.1, h₀.2]
+  · have h := apply_mem_Icc_of_mem_closedBirkhoffConfigurations hs hj
+    have hn : (j : ℝ) * ℓ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast hj) hℓ
+    rw [Int.cast_zero, zero_sub] at h
+    rw [abs_of_nonpos hj, Int.cast_neg]
+    constructor <;> linarith [h.1, h.2, h₀.1, h₀.2]
 
 end TauCeti

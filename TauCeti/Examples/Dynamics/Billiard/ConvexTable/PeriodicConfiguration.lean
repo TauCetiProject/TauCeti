@@ -23,9 +23,11 @@ Checks for `TauCeti.ConvexTable.IsPeriodicConfiguration` and
   (the squares) and `8` for `(2, 4)` (the doubled diameters);
 * the triangle with vertices at `0`, `π/2`, `π` is not a periodic configuration of the unit circle.
 
-Both conditions on the gaps and the condition `q ≥ 1` are needed: the collapsed sequence of type
-`(1, 3)` with `s₀ = s₁ = s₂ = 0` satisfies the reflection law, since all its chords vanish, and so
-does the sequence `s_j = jπ√2` of the unit circle, whose orbit is not periodic, with `p = q = 0`.
+The requirement that the gaps lie in the open interval `(0, ℓ)`, which excludes collapsed chords,
+and the condition `q ≥ 1` are not consequences of the other conditions: the collapsed sequence of
+type `(1, 3)` with `s₀ = s₁ = s₂ = 0`, whose gaps are `0`, `0`, `ℓ`, satisfies the reflection law,
+since all its chords vanish, and so does the sequence `s_j = jπ√2` of the unit circle, with
+`p = q = 0`.
 -/
 
 public section
@@ -53,8 +55,8 @@ theorem inner_deriv_chordDir_circle {s t : ℝ} (ht : t ∈ Ioo s (s + 2 * Real.
   have h₁ := (circle R).hasDerivAt_chordLength_left (s := s) hδ
   have h₂ := (circle R).hasDerivAt_chordLength_right (s := s) hδ
   rw [hF] at h₁ h₂
-  exact ⟨neg_injective (((circle R).hasDerivAt_chordLength_fst ht).unique h₁),
-    ((circle R).hasDerivAt_chordLength_snd ht).unique h₂⟩
+  exact ⟨neg_injective (((circle R).hasDerivAt_chordLength_left_of_mem_Ioo ht).unique h₁),
+    ((circle R).hasDerivAt_chordLength_right_of_mem_Ioo ht).unique h₂⟩
 
 /-- **The periodic configurations of the circle** of type `(p, q)`, `0 < p < q`, are exactly the
 configurations with equal gaps. -/
@@ -65,10 +67,9 @@ theorem isPeriodicConfiguration_circle_iff (hp : 0 < p) (hpq : p < q) :
   have hq : (q : ℝ) ≠ 0 := by exact_mod_cast (hp.trans hpq).ne'
   constructor
   · intro h
-    have hD := h.mem_birkhoffConfigurations
     have hgap (j : ℤ) : s (j + 1) - s j = s j - s (j - 1) := by
-      have h₁ := hD.2 (j - 1)
-      have h₂ := hD.2 j
+      have h₁ := h.apply_add_one_mem_Ioo (j - 1)
+      have h₂ := h.apply_add_one_mem_Ioo j
       rw [sub_add_cancel] at h₁
       have hr := h.inner_deriv_chordDir_eq j
       rw [(inner_deriv_chordDir_circle R h₁).2, (inner_deriv_chordDir_circle R h₂).1] at hr
@@ -95,15 +96,16 @@ theorem isPeriodicConfiguration_circle_iff (hp : 0 < p) (hpq : p < q) :
         push_cast at ih ⊢
         linarith
     refine ⟨s 0, funext fun j => ?_⟩
-    have h₀ := hD.1 0
+    have h₀ := h.apply_add_natCast 0
     rw [zero_add, hlin q, add_right_inj, Int.cast_natCast] at h₀
     rw [hlin, equalGapConfiguration_apply, ← h₀, mul_div_cancel_left₀ _ hq]
   · rintro ⟨c, rfl⟩
     have hD := equalGapConfiguration_mem (Fact.out : 0 < 2 * Real.pi * R) hp hpq c
     refine isPeriodicConfiguration_iff.2 ⟨hp.trans hpq, hD, fun j => ?_⟩
-    have h₁ := hD.2 (j - 1)
+    replace hD := (mem_birkhoffConfigurations.1 hD).2
+    have h₁ := hD (j - 1)
     rw [sub_add_cancel] at h₁
-    rw [(inner_deriv_chordDir_circle R h₁).2, (inner_deriv_chordDir_circle R (hD.2 j)).1]
+    rw [(inner_deriv_chordDir_circle R h₁).2, (inner_deriv_chordDir_circle R (hD j)).1]
     simp only [equalGapConfiguration_apply]
     push_cast
     congr 2
@@ -116,10 +118,11 @@ theorem configurationPerimeter_circle_le (hq : 0 < q)
     (circle R).configurationPerimeter q s ≤ 2 * R * q * Real.sin (Real.pi * p / q) := by
   have hR : 0 < R := Real.pos_of_fact_two_pi_mul_pos
   have hq' : (0 : ℝ) < q := by exact_mod_cast hq
+  obtain ⟨hs₁, hs₂⟩ := mem_closedBirkhoffConfigurations.1 hs
   have hmem (j : ℤ) : (s (j + 1) - s j) / (2 * R) ∈ Icc 0 Real.pi := by
-    refine ⟨div_nonneg (sub_nonneg.2 (hs.2 j).1) (by positivity), ?_⟩
+    refine ⟨div_nonneg (sub_nonneg.2 (hs₂ j).1) (by positivity), ?_⟩
     rw [div_le_iff₀ (by positivity)]
-    linarith [(hs.2 j).2]
+    linarith [(hs₂ j).2]
   have hW : (circle R).configurationPerimeter q s =
       ∑ j ∈ Finset.range q, 2 * R * Real.sin ((s (j + 1) - s j) / (2 * R)) := by
     rw [configurationPerimeter_def]
@@ -134,7 +137,7 @@ theorem configurationPerimeter_circle_le (hq : 0 < q)
   have htel : ∑ j ∈ Finset.range q, (s (j + 1) - s j) = p * (2 * Real.pi * R) := by
     have h := Finset.sum_range_sub (fun j : ℕ => s j) q
     push_cast at h
-    have h₀ := hs.1 0
+    have h₀ := mem_quasiPeriodicSequences.1 hs₁ 0
     rw [zero_add] at h₀
     rw [h, h₀, add_sub_cancel_left]
   simp only [smul_eq_mul, ← Finset.mul_sum, ← Finset.sum_div, htel] at hjensen
@@ -242,7 +245,8 @@ example : let s : ℤ → ℝ := fun j => j * (Real.pi * √2)
     simp only [s]
     push_cast
     constructor <;> nlinarith [Real.pi_pos, Real.sqrt_pos.2 (two_pos : (0 : ℝ) < 2)]
-  refine ⟨⟨fun j => by simp, hgap⟩, fun j => ?_, fun h => h.pos.false⟩
+  refine ⟨mem_birkhoffConfigurations.2 ⟨mem_quasiPeriodicSequences.2 fun j => by simp, hgap⟩,
+    fun j => ?_, fun h => h.pos.false⟩
   have h₁ := hgap (j - 1)
   rw [sub_add_cancel] at h₁
   rw [(inner_deriv_chordDir_circle 1 h₁).2, (inner_deriv_chordDir_circle 1 (hgap j)).1]
@@ -260,7 +264,7 @@ variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
 /-- Type `(1, 2)`: the perimeter is `W = 2 L(s₀, s₁)`. -/
 example (hs : s ∈ quasiPeriodicSequences ℓ p 2) :
     T.configurationPerimeter 2 s = 2 * T.chordLength (s 0) (s 1) := by
-  have h₀ := hs 0
+  have h₀ := mem_quasiPeriodicSequences.1 hs 0
   have h := T.chordLength_add_int_mul (s 1) (s 0) 0 p
   rw [Int.cast_natCast, ← h₀, Int.cast_zero, zero_mul, add_zero, zero_add] at h
   rw [configurationPerimeter_def, Finset.sum_range_succ, Finset.sum_range_one, Nat.cast_one,
@@ -282,14 +286,15 @@ example : let s := quasiPeriodicExtend ℓ 1 (0 : Fin 3 → ℝ)
     have h := T.chordDir_add_int_mul 0 0 (i / 3) (j / 3)
     rw [zero_add, zero_add] at h
     rw [hs, hs, h, chordDir_eq_inv_norm_smul, sub_self, smul_zero]
-  refine ⟨⟨quasiPeriodicExtend_mem _, fun j => ?_⟩, fun j => by rw [hz, hz], fun h => ?_⟩
+  refine ⟨mem_closedBirkhoffConfigurations.2 ⟨quasiPeriodicExtend_mem _, fun j => ?_⟩,
+    fun j => by rw [hz, hz], fun h => ?_⟩
   · rw [hs, hs]
     have h : (j + 1) / 3 = j / 3 ∨ (j + 1) / 3 = j / 3 + 1 := by omega
     rcases h with h | h <;> rw [h]
     · exact ⟨le_rfl, by linarith⟩
     · push_cast
       exact ⟨by linarith, by linarith⟩
-  · have := (h.mem_birkhoffConfigurations.2 0).1
+  · have := (h.apply_add_one_mem_Ioo 0).1
     rw [hs, hs] at this
     norm_num at this
 

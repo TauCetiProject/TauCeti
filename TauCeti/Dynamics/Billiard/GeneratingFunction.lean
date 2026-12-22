@@ -145,6 +145,12 @@ theorem chordDir_add_period (s t : ℝ) :
     χ.chordDir (s + χ.period) (t + χ.period) = χ.chordDir s t := by
   simp [chordDir_def, χ.periodic s, χ.periodic t]
 
+/-- The chord direction is invariant under translating its two endpoints by any integer multiples
+of the period. -/
+theorem chordDir_add_int_mul (s t : ℝ) (m n : ℤ) :
+    χ.chordDir (s + m * χ.period) (t + n * χ.period) = χ.chordDir s t := by
+  rw [chordDir_def, chordDir_def, χ.periodic.int_mul m s, χ.periodic.int_mul n t]
+
 theorem norm_chordDir {s t : ℝ} (h : χ t ≠ χ s) : ‖χ.chordDir s t‖ = 1 :=
   NormedSpace.norm_normalize (sub_ne_zero.2 h)
 

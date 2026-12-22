@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.ChordLength
-public import TauCeti.Dynamics.Billiard.ConvexTable.Configuration
-public import TauCeti.Dynamics.Billiard.GeneratingFunction
+public import TauCeti.Dynamics.Billiard.ConvexTable.Configuration.Basic
 
 /-!
 # The perimeter of a configuration and its critical points
@@ -55,70 +54,6 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {p q : ℕ} {s : ℤ → ℝ}
 
-/-! ### The derivative of the chord length -/
-
-/-- The unit vector along the chord from `γ(s)` to `γ(t)`; it is `0` when the two points
-coincide. -/
-def chordDir (s t : ℝ) : ℂ := T.toStrictConvexBilliardTable.chordDir s t
-
-theorem chordDir_eq_inv_norm_smul (s t : ℝ) : T.chordDir s t = ‖T t - T s‖⁻¹ • (T t - T s) :=
-  T.toStrictConvexBilliardTable.chordDir_eq_inv_norm_smul s t
-
-theorem chordDir_toStrictConvexBilliardTable (s t : ℝ) :
-    T.toStrictConvexBilliardTable.chordDir s t = T.chordDir s t :=
-  (rfl)
-
-/-- The chord direction is invariant under translating both parameters by multiples of `ℓ`. -/
-theorem chordDir_add_int_mul (s t : ℝ) (m n : ℤ) :
-    T.chordDir (s + m * ℓ) (t + n * ℓ) = T.chordDir s t := by
-  rw [chordDir_eq_inv_norm_smul, chordDir_eq_inv_norm_smul, T.periodic.int_mul m s,
-    T.periodic.int_mul n t]
-
-/-- The component of the chord direction along the tangent at its start is less than `1` in absolute
-value: no chord is tangent to the table. -/
-theorem inner_deriv_chordDir_left_mem_Ioo (s t : ℝ) :
-    ⟪deriv T s, T.chordDir s t⟫ ∈ Ioo (-1) 1 :=
-  T.toStrictConvexBilliardTable.inner_deriv_chordDir_mem_Ioo s t
-
-theorem hasDerivAt_chordLength_fst {s t : ℝ} (h : t ∈ Ioo s (s + ℓ)) :
-    HasDerivAt (fun s' => T.chordLength s' t) (-⟪deriv T s, T.chordDir s t⟫) s := by
-  rw [← T.toStrictConvexBilliardTable_period] at h
-  exact (T.toStrictConvexBilliardTable.hasDerivAt_generatingFunction_left
-    (T.toStrictConvexBilliardTable.apply_ne_of_mem_Ioo h)).neg.congr_of_eventuallyEq
-      (.of_forall fun s' => T.chordLength_eq_neg_generatingFunction _ _)
-
-theorem hasDerivAt_chordLength_snd {s t : ℝ} (h : t ∈ Ioo s (s + ℓ)) :
-    HasDerivAt (T.chordLength s) ⟪deriv T t, T.chordDir s t⟫ t := by
-  rw [← T.toStrictConvexBilliardTable_period] at h
-  have h' := (T.toStrictConvexBilliardTable.hasDerivAt_generatingFunction_right
-    (T.toStrictConvexBilliardTable.apply_ne_of_mem_Ioo h)).neg
-  rw [neg_neg] at h'
-  exact h'.congr_of_eventuallyEq (.of_forall fun s' => T.chordLength_eq_neg_generatingFunction _ _)
-
-/-- The derivative of the length `L(a(x), b(x))` of a moving nondegenerate chord. -/
-theorem hasFDerivAt_chordLength_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {a b : E → ℝ} {a' b' : StrongDual ℝ E} {x : E} (ha : HasFDerivAt a a' x)
-    (hb : HasFDerivAt b b' x) (h : b x ∈ Ioo (a x) (a x + ℓ)) :
-    HasFDerivAt (fun y => T.chordLength (a y) (b y))
-      (⟪deriv T (b x), T.chordDir (a x) (b x)⟫ • b' -
-        ⟪deriv T (a x), T.chordDir (a x) (b x)⟫ • a') x := by
-  have hL := (T.differentiableAt_chordLength (p := (a x, b x)) h).hasFDerivAt
-  have h₁' : HasDerivAt (fun r : ℝ => (r, b x)) (1, 0) (a x) :=
-    (hasDerivAt_id (a x)).prodMk (hasDerivAt_const (a x) (b x))
-  have h₂' : HasDerivAt (fun r : ℝ => (a x, r)) (0, 1) (b x) :=
-    (hasDerivAt_const (b x) (a x)).prodMk (hasDerivAt_id (b x))
-  have h₁ := (hL.comp_hasDerivAt (f := fun r => (r, b x)) (a x) h₁').unique
-    (T.hasDerivAt_chordLength_fst h)
-  have h₂ := (hL.comp_hasDerivAt (f := fun r => (a x, r)) (b x) h₂').unique
-    (T.hasDerivAt_chordLength_snd h)
-  refine (hL.comp x (ha.prodMk hb)).congr_fderiv ?_
-  ext v
-  have hv : ((a' v, b' v) : ℝ × ℝ) = a' v • (1, 0) + b' v • (0, 1) := by simp
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, hv, map_add, map_smul,
-    map_smul, h₁, h₂]
-  simp
-  ring
-
 /-! ### The perimeter -/
 
 /-- The **perimeter** `W(s) = L(s₀, s₁) + ⋯ + L(s_{q-1}, s_q)` of a configuration with `q`
@@ -140,11 +75,8 @@ theorem continuous_configurationPerimeter : Continuous (T.configurationPerimeter
 
 theorem configurationPerimeter_pos (hq : 0 < q) (hs : s ∈ birkhoffConfigurations ℓ p q) :
     0 < T.configurationPerimeter q s :=
-  Finset.sum_pos (fun j _ => T.chordLength_pos (hs.2 j)) ⟨0, Finset.mem_range.2 hq⟩
-
-theorem chordLength_add_int_mul (s t : ℝ) (m n : ℤ) :
-    T.chordLength (s + m * ℓ) (t + n * ℓ) = T.chordLength s t := by
-  rw [chordLength_def, chordLength_def, T.periodic.int_mul m s, T.periodic.int_mul n t]
+  Finset.sum_pos (fun j _ => T.chordLength_pos ((mem_birkhoffConfigurations.1 hs).2 j))
+    ⟨0, Finset.mem_range.2 hq⟩
 
 /-- **The perimeter is invariant** under shifts of the index and translations by multiples of
 `ℓ`. -/
@@ -161,6 +93,7 @@ theorem configurationPerimeter_configurationShift (hs : s ∈ quasiPeriodicSeque
     have h₂ := Finset.sum_range_succ' (fun j : ℕ => T.chordLength (s j) (s (j + 1))) q
     have h₃ : T.chordLength (s q) (s (q + 1)) = T.chordLength (s 0) (s 1) := by
       have h := T.chordLength_add_int_mul (s 0) (s 1) p p
+      rw [mem_quasiPeriodicSequences] at hs
       rwa [Int.cast_natCast, ← hs 0, ← hs 1, zero_add, add_comm (1 : ℤ)] at h
     simp only [configurationPerimeter_def, configurationShift_apply, Int.cast_zero, zero_mul,
       add_zero]
@@ -190,8 +123,10 @@ theorem hasFDerivAt_configurationPerimeter_comp {E : Type*} [NormedAddCommGroup 
     HasFDerivAt (fun y => T.configurationPerimeter q (S y))
       (∑ j ∈ Finset.range q, (⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫ -
         ⟪deriv T (S x j), T.chordDir (S x j) (S x (j + 1))⟫) • S' j) x := by
+  obtain ⟨hper, hgap⟩ := mem_birkhoffConfigurations.1 hx
+  rw [mem_quasiPeriodicSequences] at hper
   have h := HasFDerivAt.fun_sum (u := Finset.range q) fun j _ =>
-    T.hasFDerivAt_chordLength_comp (hS j) (hS (j + 1)) (hx.2 j)
+    T.hasFDerivAt_chordLength_comp (hS j) (hS (j + 1)) (hgap j)
   refine h.congr_fderiv ?_
   let g : ℕ → StrongDual ℝ E := fun j =>
     ⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫ • S' j
@@ -200,9 +135,9 @@ theorem hasFDerivAt_configurationPerimeter_comp {E : Type*} [NormedAddCommGroup 
   have h₃ : g q = g 0 := by
     have hd := T.chordDir_add_int_mul (S x (0 - 1)) (S x 0) p p
     have hτ := (T.periodic_deriv.int_mul p (S x 0))
-    rw [Int.cast_natCast, ← hx.1 0, ← hx.1 (0 - 1), zero_add,
+    rw [Int.cast_natCast, ← hper 0, ← hper (0 - 1), zero_add,
       show (0 - 1 + q : ℤ) = q - 1 by ring] at hd
-    rw [Int.cast_natCast, ← hx.1 0, zero_add] at hτ
+    rw [Int.cast_natCast, ← hper 0, zero_add] at hτ
     simp only [g, Nat.cast_zero]
     rw [hd, hτ, hS']
   have h₄ : ∑ j ∈ Finset.range q, g (j + 1) = ∑ j ∈ Finset.range q, g j := by
@@ -252,7 +187,8 @@ theorem contDiffOn_configurationPerimeter_quasiPeriodicExtend :
     simp only [quasiPeriodicExtend_apply]
     fun_prop
   exact ContDiffOn.sum fun j _ => T.contDiffOn_chordLength.comp
-    ((hS j).prodMk (hS (j + 1))).contDiffOn fun x hx => hx.2 j
+    ((hS j).prodMk (hS (j + 1))).contDiffOn fun x hx =>
+      (mem_birkhoffConfigurations.1 hx).2 j
 
 end Coordinates
 
@@ -290,6 +226,17 @@ theorem pos : 0 < q := h.1
 theorem mem_birkhoffConfigurations : s ∈ birkhoffConfigurations ℓ p q :=
   (isPeriodicConfiguration_iff.1 h).2.1
 
+/-- A periodic configuration satisfies `s (j + q) = s j + p ℓ`. -/
+theorem mem_quasiPeriodicSequences : s ∈ quasiPeriodicSequences ℓ p q :=
+  (TauCeti.mem_birkhoffConfigurations.1 h.mem_birkhoffConfigurations).1
+
+theorem apply_add_natCast (j : ℤ) : s (j + q) = s j + p * ℓ :=
+  TauCeti.mem_quasiPeriodicSequences.1 h.mem_quasiPeriodicSequences j
+
+theorem apply_add_one_mem_Ioo (j : ℤ) : s (j + 1) ∈ Ioo (s j) (s j + ℓ) :=
+  (TauCeti.mem_birkhoffConfigurations.1 h.mem_birkhoffConfigurations).2 j
+
+/-- The reflection law of a periodic configuration at its `j`-th vertex. -/
 theorem inner_deriv_chordDir_eq (j : ℤ) : ⟪deriv T (s j), T.chordDir (s (j - 1)) (s j)⟫ =
     ⟪deriv T (s j), T.chordDir (s j) (s (j + 1))⟫ :=
   (isPeriodicConfiguration_iff.1 h).2.2 j
@@ -311,8 +258,9 @@ theorem configurationShift (m n : ℤ) :
 /-- A periodic configuration of type `(p, q)` traversed `d` times is one of type `(d p, d q)`. -/
 theorem mul {d : ℕ} (hd : 0 < d) : T.IsPeriodicConfiguration (d * p) (d * q) s := by
   refine isPeriodicConfiguration_iff.2 ⟨Nat.mul_pos hd h.pos,
-    ⟨fun j => ?_, h.mem_birkhoffConfigurations.2⟩, h.inner_deriv_chordDir_eq⟩
-  have := apply_add_mul_of_mem_quasiPeriodicSequences h.mem_birkhoffConfigurations.1 j d
+    TauCeti.mem_birkhoffConfigurations.2 ⟨TauCeti.mem_quasiPeriodicSequences.2 fun j => ?_,
+      h.apply_add_one_mem_Ioo⟩, h.inner_deriv_chordDir_eq⟩
+  have := apply_add_mul_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences j d
   push_cast at this ⊢
   rw [this]
   ring
@@ -335,18 +283,18 @@ theorem isPeriodicConfiguration_iff_fderiv_eq_zero [NeZero q] {x : Fin q → ℝ
     exact Finset.sum_eq_zero fun i _ => by rw [h.inner_deriv_chordDir_eq, sub_self, zero_smul]
   · intro h
     refine isPeriodicConfiguration_iff.2 ⟨NeZero.pos q, hx, fun j => ?_⟩
-    have hq : (0 : ℤ) < q := by exact_mod_cast NeZero.pos q
-    obtain ⟨i, hi⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg j hq.ne')
-    have hiq : i < q := by exact_mod_cast hi ▸ Int.emod_lt_of_pos j hq
-    have hj : j = i + j / q * q := by rw [← hi, Int.emod_add_ediv_mul]
+    obtain ⟨i, hiq, hij⟩ := Int.existsUnique_equiv_nat j
+      (by exact_mod_cast NeZero.pos q : (0 : ℤ) < q)
+    obtain ⟨a, rfl⟩ := Int.modEq_iff_add_fac.1 hij
     have hi₀ : ⟪deriv T (s i), T.chordDir (s (i - 1)) (s i)⟫ -
         ⟪deriv T (s i), T.chordDir (s i) (s (i + 1))⟫ = 0 := by
-      simpa [Pi.single_apply] using DFunLike.congr_fun h (Pi.single ⟨i, hiq⟩ 1)
-    have hp (r : ℤ) : s (r + j / q * q) = s r + ((j / q * p : ℤ) : ℝ) * ℓ := by
-      rw [apply_add_mul_of_mem_quasiPeriodicSequences hx.1]
+      simpa [Pi.single_apply] using
+        DFunLike.congr_fun h (Pi.single ⟨i, by exact_mod_cast hiq⟩ 1)
+    have hp (r : ℤ) : s (r + q * a) = s r + ((a * p : ℤ) : ℝ) * ℓ := by
+      rw [mul_comm, apply_add_mul_of_mem_quasiPeriodicSequences (mem_birkhoffConfigurations.1 hx).1]
       push_cast
       ring
-    rw [hj, add_sub_right_comm, add_right_comm, hp, hp, hp, chordDir_add_int_mul,
+    rw [add_sub_right_comm, add_right_comm, hp, hp, hp, chordDir_add_int_mul,
       chordDir_add_int_mul, T.periodic_deriv.int_mul]
     exact sub_eq_zero.1 hi₀
 

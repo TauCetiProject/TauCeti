@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.PeriodicConfiguration
-import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Analysis.Calculus.Deriv.Slope
 
 /-!
 # Birkhoff's maximal periodic orbits
@@ -57,7 +57,8 @@ theorem exists_isMaxOn_configurationPerimeter (hp : 0 < p) (hpq : p < q) :
     T.continuous_configurationPerimeter.continuousOn
   refine ⟨s, hs.1, fun s' hs' => ?_⟩
   obtain ⟨n, hn⟩ := exists_configurationShift_zero_mem_Icc hℓ s'
-  rw [mem_ofPred_eq, ← T.configurationPerimeter_configurationShift hs'.1 0 n]
+  rw [mem_ofPred_eq, ← T.configurationPerimeter_configurationShift
+    (mem_closedBirkhoffConfigurations.1 hs').1 0 n]
   exact hmax ⟨configurationShift_mem_closedBirkhoffConfigurations 0 n hs', hn⟩
 
 /-- The configuration obtained by moving the vertices `s_j`, `j ≡ 1 mod q`, by `t`. -/
@@ -83,6 +84,7 @@ private theorem moveVertex_of_lt {j : ℕ} (hq : 2 ≤ q) (hj : j ≠ 1) (hjq : 
 private theorem moveVertex_mem_quasiPeriodicSequences {ℓ : ℝ}
     (hs : s ∈ quasiPeriodicSequences ℓ p q) (t : ℝ) :
     moveVertex q s t ∈ quasiPeriodicSequences ℓ p q := by
+  rw [mem_quasiPeriodicSequences] at hs ⊢
   intro j
   have h : (q : ℤ) ∣ j + q - 1 ↔ (q : ℤ) ∣ j - 1 := by
     rw [add_sub_right_comm, dvd_add_left dvd_rfl]
@@ -102,9 +104,10 @@ private theorem chordLength_add_chordLength_le (hq : 2 ≤ q)
   have hj {j : ℕ} (hj : j ≠ 1) (hjq : j ≤ q) : s' j = s j := moveVertex_of_lt hq hj hjq s _
   have h0 : s' 0 = s 0 := hj (j := 0) zero_ne_one (Nat.zero_le q)
   have h2 : s' 2 = s 2 := hj (j := 2) (by omega) hq
-  have hper := moveVertex_mem_quasiPeriodicSequences hs.1 (r - s 1)
+  obtain ⟨hs₁, hs₂⟩ := mem_closedBirkhoffConfigurations.1 hs
+  have hper := moveVertex_mem_quasiPeriodicSequences hs₁ (r - s 1)
   have hmem : s' ∈ closedBirkhoffConfigurations ℓ p q := by
-    refine ⟨hper, ?_⟩
+    refine mem_closedBirkhoffConfigurations.2 ⟨hper, ?_⟩
     have key := forall_iff_forall_lt_of_mem_quasiPeriodicSequences (by omega) hper
       (P := (· ∈ Icc 0 ℓ))
     have hiff (j : ℤ) : s' (j + 1) - s' j ∈ Icc 0 ℓ ↔ s' (j + 1) ∈ Icc (s' j) (s' j + ℓ) := by
@@ -122,7 +125,7 @@ private theorem chordLength_add_chordLength_le (hq : 2 ≤ q)
       have h := hj (j := j + 2 + 1) (by omega) (by omega)
       rw [Nat.cast_succ (j + 2)] at h
       rw [h, hj (by omega) hjq.le]
-      exact hs.2 _
+      exact hs₂ _
   have hle : T.configurationPerimeter q s' ≤ T.configurationPerimeter q s := hmax hmem
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hq
   have hsum : ∑ j ∈ Finset.range n, T.chordLength (s' (j + 1 + 1 : ℕ)) (s' ((j + 1 + 1 : ℕ) + 1)) =
@@ -139,21 +142,6 @@ private theorem chordLength_add_chordLength_le (hq : 2 ≤ q)
   simp only [zero_add, Nat.cast_one, Nat.cast_zero, h0, h1, h2] at hle
   linarith
 
-private theorem eventually_lt_of_hasDerivWithinAt_Ici {f : ℝ → ℝ} {f' a : ℝ}
-    (h : HasDerivWithinAt f f' (Ici a) a) (hf' : 0 < f') : ∀ᶠ r in 𝓝[>] a, f a < f r := by
-  have ht := (hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1 (h.mono Ioi_subset_Ici_self)
-  filter_upwards [ht.eventually (eventually_gt_nhds hf'), self_mem_nhdsWithin] with r hr har
-  rw [slope_def_field] at hr
-  exact sub_pos.1 ((div_pos_iff_of_pos_right (sub_pos.2 har)).1 hr)
-
-private theorem eventually_lt_of_hasDerivWithinAt_Iic {f : ℝ → ℝ} {f' a : ℝ}
-    (h : HasDerivWithinAt f f' (Iic a) a) (hf' : f' < 0) : ∀ᶠ r in 𝓝[<] a, f a < f r := by
-  have ht := (hasDerivWithinAt_iff_tendsto_slope' self_notMem_Iio).1 (h.mono Iio_subset_Iic_self)
-  filter_upwards [ht.eventually (eventually_lt_nhds hf'), self_mem_nhdsWithin] with r hr har
-  rw [slope_def_field] at hr
-  have := (div_neg_iff.1 hr).resolve_right fun h' => (sub_neg.2 har).not_gt h'.2
-  exact sub_pos.1 this.1
-
 /-- At a maximiser, a collapsed chord is followed by a collapsed chord: otherwise the run-end
 variation lengthens the polygon. -/
 private theorem notMem_Ioo_of_isMaxOn (hq : 2 ≤ q) (hs : s ∈ closedBirkhoffConfigurations ℓ p q)
@@ -162,10 +150,10 @@ private theorem notMem_Ioo_of_isMaxOn (hq : 2 ≤ q) (hs : s ∈ closedBirkhoffC
   intro h₂
   have hℓ : 0 < ℓ := Fact.out
   have hle := fun r => T.chordLength_add_chordLength_le hq hs hmax (r := r)
-  have hd := T.hasDerivAt_chordLength_fst h₂
+  have hd := T.hasDerivAt_chordLength_left_of_mem_Ioo h₂
   have hc := T.inner_deriv_chordDir_left_mem_Ioo (s 1) (s 2)
   have h01 : s 1 = s 0 ∨ s 1 = s 0 + ℓ := by
-    have h := hs.2 0
+    have h := (mem_closedBirkhoffConfigurations.1 hs).2 0
     rw [zero_add] at h
     by_contra! hne
     exact h₀ ⟨lt_of_le_of_ne h.1 hne.1.symm, lt_of_le_of_ne h.2 hne.2⟩
@@ -180,7 +168,8 @@ private theorem notMem_Ioo_of_isMaxOn (hq : 2 ≤ q) (hs : s ∈ closedBirkhoffC
         ((eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds (by linarith))).and
           self_mem_nhdsWithin)
     obtain ⟨r, hr, h1, h2, h3⟩ :=
-      ((eventually_lt_of_hasDerivWithinAt_Ici h (by linarith [hc.2])).and hev).exists
+      (((h.mono Ioi_subset_Ici_self).eventually_nhdsGT_lt_of_pos
+        (by linarith [hc.2])).and hev).exists
     refine absurd (hle r ⟨by linarith, by linarith⟩ ⟨h1.le, by linarith [h₂.2]⟩) (not_le.2 ?_)
     exact hr
   · have h' : HasDerivWithinAt (T.chordLength (s 0)) (-1) (Iic (s 1)) (s 1) := by
@@ -193,7 +182,8 @@ private theorem notMem_Ioo_of_isMaxOn (hq : 2 ≤ q) (hs : s ∈ closedBirkhoffC
         ((eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds (by linarith))).and
           self_mem_nhdsWithin)
     obtain ⟨r, hr, h1, h2, h3⟩ :=
-      ((eventually_lt_of_hasDerivWithinAt_Iic h (by linarith [hc.1])).and hev).exists
+      (((h.mono Iio_subset_Iic_self).eventually_nhdsLT_lt_of_neg
+        (by linarith [hc.1])).and hev).exists
     refine absurd (hle r ⟨by linarith, by linarith⟩ ⟨by linarith [h₂.1], by linarith⟩)
       (not_le.2 ?_)
     exact hr
@@ -202,7 +192,8 @@ private theorem isMaxOn_configurationShift (hs : s ∈ closedBirkhoffConfigurati
     (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) (m : ℤ) :
     IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q)
       (configurationShift ℓ m 0 s) := fun s' hs' => by
-  rw [mem_ofPred_eq, T.configurationPerimeter_configurationShift hs.1]
+  rw [mem_ofPred_eq, T.configurationPerimeter_configurationShift
+    (mem_closedBirkhoffConfigurations.1 hs).1]
   exact hmax hs'
 
 /-- **Maximisers of the perimeter are nondegenerate**: for `0 < p < q`, a maximiser of `W` on
@@ -212,7 +203,8 @@ theorem mem_birkhoffConfigurations_of_isMaxOn (hp : 0 < p) (hpq : p < q)
     (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) :
     s ∈ birkhoffConfigurations ℓ p q := by
   have hℓ : 0 < ℓ := Fact.out
-  refine ⟨hs.1, fun j => ?_⟩
+  obtain ⟨hs₁, hs₂⟩ := mem_closedBirkhoffConfigurations.1 hs
+  refine mem_birkhoffConfigurations.2 ⟨hs₁, fun j => ?_⟩
   by_contra hj
   -- Every chord after the collapsed one is collapsed, by the run-end variation.
   have hall : ∀ m : ℤ, j ≤ m → s (m + 1) ∉ Ioo (s m) (s m + ℓ) := by
@@ -227,10 +219,10 @@ theorem mem_birkhoffConfigurations_of_isMaxOn (hp : 0 < p) (hpq : p < q)
     exact h ih
   -- So the maximal perimeter would be `0`.
   have hzero : T.configurationPerimeter q s = 0 := by
-    rw [← T.configurationPerimeter_configurationShift hs.1 j 0, configurationPerimeter_def]
+    rw [← T.configurationPerimeter_configurationShift hs₁ j 0, configurationPerimeter_def]
     refine Finset.sum_eq_zero fun i _ => ?_
     have h := hall (i + j) (by omega)
-    have h' := hs.2 (i + j)
+    have h' := hs₂ (i + j)
     simp only [configurationShift_apply, Int.cast_zero, zero_mul, add_zero, add_right_comm _ 1 j]
     rcases h'.1.eq_or_lt with h₁ | h₁
     · rw [← h₁, chordLength_self]
@@ -249,9 +241,11 @@ private theorem inner_deriv_chordDir_eq_of_isMaxOn (hq : 2 ≤ q)
     (hs : s ∈ birkhoffConfigurations ℓ p q)
     (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) :
     ⟪deriv T (s 1), T.chordDir (s 0) (s 1)⟫ = ⟪deriv T (s 1), T.chordDir (s 1) (s 2)⟫ := by
-  have h₀ : s 1 ∈ Ioo (s 0) (s 0 + ℓ) := by simpa using hs.2 0
-  have h₂ : s 2 ∈ Ioo (s 1) (s 1 + ℓ) := hs.2 1
-  have hd := (T.hasDerivAt_chordLength_snd h₀).add (T.hasDerivAt_chordLength_fst h₂)
+  have h₀ : s 1 ∈ Ioo (s 0) (s 0 + ℓ) := by
+    simpa using (mem_birkhoffConfigurations.1 hs).2 0
+  have h₂ : s 2 ∈ Ioo (s 1) (s 1 + ℓ) := (mem_birkhoffConfigurations.1 hs).2 1
+  have hd := (T.hasDerivAt_chordLength_right_of_mem_Ioo h₀).add
+    (T.hasDerivAt_chordLength_left_of_mem_Ioo h₂)
   have hloc : IsLocalMax (T.chordLength (s 0) + fun r => T.chordLength r (s 2)) (s 1) := by
     filter_upwards [Ioo_mem_nhds h₀.1 h₀.2, eventually_lt_nhds h₂.1,
       eventually_gt_nhds (show s 2 - ℓ < s 1 by linarith [h₂.2])] with r hr h1 h2

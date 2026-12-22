@@ -50,51 +50,6 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {p q : ℕ} {s s' : ℤ → ℝ}
 
-/-! ### The angle of a chord -/
-
-/-- The angle in `(0, π)` from the unit tangent at `γ(s)` to the chord from `γ(s)` to `γ(t)`. -/
-def chordAngle (s t : ℝ) : ℝ := Real.arccos ⟪deriv T s, T.chordDir s t⟫
-
-theorem chordAngle_def (s t : ℝ) :
-    T.chordAngle s t = Real.arccos ⟪deriv T s, T.chordDir s t⟫ :=
-  (rfl)
-
-theorem cos_chordAngle (s t : ℝ) :
-    Real.cos (T.chordAngle s t) = ⟪deriv T s, T.chordDir s t⟫ :=
-  have h := T.inner_deriv_chordDir_left_mem_Ioo s t
-  Real.cos_arccos h.1.le h.2.le
-
-theorem chordAngle_mem_Ioo (s t : ℝ) : T.chordAngle s t ∈ Ioo 0 Real.pi :=
-  have h := T.inner_deriv_chordDir_left_mem_Ioo s t
-  ⟨Real.arccos_pos.2 h.2, Real.arccos_lt_pi.2 h.1⟩
-
-theorem chordAngle_add_int_mul (s t : ℝ) (m n : ℤ) :
-    T.chordAngle (s + m * ℓ) (t + n * ℓ) = T.chordAngle s t := by
-  rw [chordAngle_def, chordAngle_def, chordDir_add_int_mul, T.periodic_deriv.int_mul m s]
-
-/-- The chord leaving `γ(s)` towards `γ(t)` exits at `γ(t)`. -/
-theorem exitParam_chordAngle {s t : ℝ} (ht : t ∈ Ioo s (s + ℓ)) :
-    T.exitParam s (T.chordAngle s t) = t := by
-  rw [exitParam_eq_nextParam T (T.chordAngle_mem_Ioo s t), cos_chordAngle]
-  rw [← T.toStrictConvexBilliardTable_period] at ht
-  rw [T.toStrictConvexBilliardTable.nextParam_eq_iff_deriv_generatingFunction_left_eq
-    (T.inner_deriv_chordDir_left_mem_Ioo s t) ht, ← chordDir_toStrictConvexBilliardTable]
-  exact (T.toStrictConvexBilliardTable.hasDerivAt_generatingFunction_left
-    (T.toStrictConvexBilliardTable.apply_ne_of_mem_Ioo ht)).deriv
-
-/-- **The billiard lift along a chord**: the state at `γ(s)` pointing to `γ(t)` is sent to the state
-at `γ(t)` whose tangential component is that of the incoming chord. -/
-theorem billiardLift_chordAngle {s t : ℝ} (ht : t ∈ Ioo s (s + ℓ)) :
-    T.billiardLift (s, T.chordAngle s t) = (t, Real.arccos ⟪deriv T t, T.chordDir s t⟫) := by
-  have hδ := T.chordAngle_mem_Ioo s t
-  have h₁ : (T.billiardLift (s, T.chordAngle s t)).1 = t := by
-    rw [T.billiardLift_fst hδ, T.exitParam_chordAngle ht]
-  have h₂ := T.hasDerivAt_chordLength_right (s := s) hδ
-  rw [h₁] at h₂
-  have hmem := T.billiardLift_snd_mem_Ioo (s := s) hδ
-  refine Prod.ext h₁ ?_
-  rw [← h₂.unique (T.hasDerivAt_chordLength_snd ht), Real.arccos_cos hmem.1.le hmem.2.le]
-
 /-! ### The states of a configuration -/
 
 /-- The state `x_j = (s_j, δ_j)` of a sequence of parameters `s`: the point `γ(s_j)` and the angle
@@ -145,7 +100,7 @@ theorem billiardLift_configurationState (h : T.IsPeriodicConfiguration p q s) (j
     T.billiardLift (T.configurationState s j) = T.configurationState s (j + 1) := by
   have h' := h.inner_deriv_chordDir_eq (j + 1)
   rw [add_sub_cancel_right] at h'
-  rw [configurationState_def, T.billiardLift_chordAngle (h.mem_birkhoffConfigurations.2 j), h',
+  rw [configurationState_def, T.billiardLift_chordAngle (h.apply_add_one_mem_Ioo j), h',
     configurationState_def, chordAngle_def]
 
 theorem iterate_billiardLift_configurationState (h : T.IsPeriodicConfiguration p q s) (j : ℤ)
@@ -159,8 +114,8 @@ theorem iterate_billiardLift_configurationState (h : T.IsPeriodicConfiguration p
 `F^q(x_0) = x_0 + (p ℓ, 0)`. -/
 theorem iterate_billiardLift_configurationState_zero (h : T.IsPeriodicConfiguration p q s) :
     T.billiardLift^[q] (T.configurationState s 0) = T.configurationState s 0 + (p * ℓ, 0) := by
-  have h₀ := h.mem_birkhoffConfigurations.1 0
-  have h₁ := h.mem_birkhoffConfigurations.1 1
+  have h₀ := h.apply_add_natCast 0
+  have h₁ := h.apply_add_natCast 1
   have ha := T.chordAngle_add_int_mul (s 0) (s 1) p p
   rw [Int.cast_natCast, ← h₀, ← h₁, zero_add] at ha
   rw [h.iterate_billiardLift_configurationState, configurationState_def, configurationState_def,
@@ -182,7 +137,7 @@ theorem iterate_billiardMap_configurationPhase (h : T.IsPeriodicConfiguration p 
 
 theorem isPeriodicPt_billiardMap (h : T.IsPeriodicConfiguration p q s) (j : ℤ) :
     IsPeriodicPt T.billiardMap q (T.configurationPhase s j) := by
-  have := T.configurationPhase_add_mul h.mem_birkhoffConfigurations.1 j 1
+  have := T.configurationPhase_add_mul h.mem_quasiPeriodicSequences j 1
   rw [one_mul] at this
   rw [IsPeriodicPt, IsFixedPt, h.iterate_billiardMap_configurationPhase, this]
 
@@ -195,12 +150,11 @@ theorem eq_of_configurationState_zero_eq (h : T.IsPeriodicConfiguration p q s)
     rw [h.iterate_billiardLift_configurationState, h'.iterate_billiardLift_configurationState,
       zero_add] at this
     exact congrArg Prod.fst this
-  have hq : (q : ℤ) ≠ 0 := by exact_mod_cast h.pos.ne'
   ext j
-  obtain ⟨i, hi⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg j hq)
-  have hj : j = i + j / q * q := by rw [← hi, Int.emod_add_ediv_mul]
-  rw [hj, apply_add_mul_of_mem_quasiPeriodicSequences h.mem_birkhoffConfigurations.1,
-    apply_add_mul_of_mem_quasiPeriodicSequences h'.mem_birkhoffConfigurations.1, hn]
+  obtain ⟨i, -, hij⟩ := Int.existsUnique_equiv_nat j (by exact_mod_cast h.pos : (0 : ℤ) < q)
+  obtain ⟨a, rfl⟩ := Int.modEq_iff_add_fac.1 hij
+  rw [mul_comm, apply_add_mul_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences,
+    apply_add_mul_of_mem_quasiPeriodicSequences h'.mem_quasiPeriodicSequences, hn]
 
 /-- If the `m`-th state of `s` is the first state of `s'` on the phase cylinder, then `s'` is the
 shift of `s` by `m` followed by a translation. -/
@@ -227,7 +181,7 @@ theorem minimalPeriod_billiardMap (h : T.IsPeriodicConfiguration p q s) (hpq : p
   rw [h.iterate_billiardMap_configurationPhase, zero_add] at hm
   obtain ⟨n, hn⟩ := h.exists_configurationShift_eq h hm
   obtain ⟨a, ha, -⟩ := (configurationShift_eq_self_iff (Fact.out : 0 < ℓ).ne' h.pos hpq
-    h.mem_birkhoffConfigurations.1).1 hn
+    h.mem_quasiPeriodicSequences).1 hn
   exact Int.natCast_dvd_natCast.1 ⟨a, by rw [ha, mul_comm]⟩
 
 /-- **Two periodic configurations of type `(p, q)` give the same orbit** on the phase cylinder
@@ -250,7 +204,7 @@ theorem exists_iterate_billiardMap_eq_iff (h : T.IsPeriodicConfiguration p q s)
     obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le hnonneg
     refine ⟨a, ?_⟩
     rw [h.iterate_billiardMap_configurationPhase, zero_add, ← ha,
-      T.configurationPhase_add_mul h.mem_birkhoffConfigurations.1,
+      T.configurationPhase_add_mul h.mem_quasiPeriodicSequences,
       configurationPhase_configurationShift, zero_add]
 
 end IsPeriodicConfiguration
