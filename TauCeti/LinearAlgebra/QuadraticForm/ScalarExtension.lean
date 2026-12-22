@@ -32,7 +32,7 @@ presentation and descends the resulting quadratic form to the tensor product.
 * `QuadraticForm.polarBilin_scalarExtension` identifies the full polar with the
   scalar extension of the pairing over any commutative ring, with no assumption on `2`.
 * `QuadraticMap.IsometryEquiv.scalarExtension` transports isometries along the
-  same scalar extension.
+  same scalar extension, preserving identities, composition and inverses.
 * `LinearMap.BilinForm.toQuadraticMap_baseChange` relates extension of bilinear forms
   to extension of their quadratic forms.
 * `QuadraticForm.nondegenerate_polarBilin_scalarExtension_iff` treats the polar
@@ -149,6 +149,20 @@ theorem scalarExtension_add (Q P : QuadraticForm R M) :
     (Q + P).scalarExtension A = Q.scalarExtension A + P.scalarExtension A :=
   (eq_scalarExtension_iff.mpr fun m ↦ by
     simp only [add_apply, scalarExtension_one_tmul, map_add]).symm
+
+/-- Scalar extension preserves negation of forms. -/
+@[simp]
+theorem scalarExtension_neg (Q : QuadraticForm R M) :
+    (-Q).scalarExtension A = -(Q.scalarExtension A) :=
+  (eq_scalarExtension_iff.mpr fun m ↦ by
+    simp only [neg_apply, scalarExtension_one_tmul, map_neg]).symm
+
+/-- Scalar extension preserves subtraction of forms. -/
+@[simp]
+theorem scalarExtension_sub (Q P : QuadraticForm R M) :
+    (Q - P).scalarExtension A = Q.scalarExtension A - P.scalarExtension A :=
+  (eq_scalarExtension_iff.mpr fun m ↦ by
+    simp only [sub_apply, scalarExtension_one_tmul, map_sub]).symm
 
 /-- Scalar extension transports coefficients along the algebra map. -/
 @[simp]
@@ -294,6 +308,32 @@ theorem scalarExtension_toLinearEquiv (e : Q.IsometryEquiv P) :
 theorem scalarExtension_tmul (e : Q.IsometryEquiv P) (a : A) (m : M) :
     e.scalarExtension A (a ⊗ₜ m) = a ⊗ₜ e m :=
   LinearEquiv.baseChange_tmul R A M N (e := e.toLinearEquiv) a m
+
+/-- Scalar extension preserves the identity isometric equivalence. -/
+@[simp]
+theorem scalarExtension_refl (Q : QuadraticForm R M) :
+    (refl Q).scalarExtension A = refl (Q.scalarExtension A) := by
+  apply DFunLike.ext _ _
+  intro x
+  have h : (LinearMap.id : M →ₗ[R] M).baseChange A = LinearMap.id := LinearMap.baseChange_id
+  exact DFunLike.congr_fun h x
+
+/-- Scalar extension commutes with composition of isometric equivalences. -/
+@[simp]
+theorem scalarExtension_trans {L : Type*} [AddCommGroup L] [Module R L]
+    {S : QuadraticForm R L} (e : Q.IsometryEquiv P) (f : P.IsometryEquiv S) :
+    (e.trans f).scalarExtension A = (e.scalarExtension A).trans (f.scalarExtension A) := by
+  apply DFunLike.ext _ _
+  intro x
+  exact DFunLike.congr_fun (LinearEquiv.baseChange_trans R A M N e.toLinearEquiv f.toLinearEquiv) x
+
+/-- Scalar extension commutes with inversion of isometric equivalences. -/
+@[simp]
+theorem scalarExtension_symm (e : Q.IsometryEquiv P) :
+    e.symm.scalarExtension A = (e.scalarExtension A).symm := by
+  apply DFunLike.ext _ _
+  intro x
+  exact DFunLike.congr_fun (LinearEquiv.baseChange_symm R A M N e.toLinearEquiv) x
 
 end QuadraticMap.IsometryEquiv
 
