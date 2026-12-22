@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
@@ -24,10 +25,18 @@ stabiliser of the span of `k` is the parabolic subgroup `P` of `D`. Together the
 set of isotropic lines with `U(A)/P`, so that a sum over isotropic lines, such as the one met in
 unfolding the constant term of a theta integral, becomes a sum over `P \ U(A)`.
 
+More generally, by the same theorem, an isotropic frame with at most `|p|` columns is `g` applied to
+columns of `k`, and one with at least `|p|` columns contains `g k` among its columns. In both cases
+its columns are orthogonal to those of `g k`.
+
 ## Main results
 
+* `TauCeti.IsotropicSplitting.exists_mul_k_submatrix_eq`: an isotropic frame with columns indexed
+  by a subset of `p` is `g` applied to these columns of `k`.
 * `TauCeti.IsotropicSplitting.exists_mul_eq_k`: a totally isotropic frame `X` of rank `|p|` is
   `g⁻¹ k` for some `g ∈ U(A)`, that is `g X = k`.
+* `TauCeti.IsotropicSplitting.exists_conjTranspose_mul_mul_mul_k_eq_zero`: every isotropic frame,
+  of any rank, is orthogonal to `g k` for some `g ∈ U(A)`.
 * `TauCeti.IsotropicSplitting.orbit_k`: the `U(A)`-orbit of `k` is the set of totally isotropic
   frames of rank `|p|`.
 * `TauCeti.IsotropicSplitting.orbit_range_mulVecLin_k`: the `U(A)`-orbit of the span of the
@@ -50,6 +59,12 @@ hermitian space and Witt's theorem is applied to one vector; here the statements
 with a nontrivial involution, for frames of any rank, and the transitivity on lines and the
 stabiliser are stated as the orbit and the stabiliser of the line of `k`.
 
+`exists_mul_k_submatrix_eq` and `exists_conjTranspose_mul_mul_mul_k_eq_zero` are adapted from
+`New.SiegelWeil.exists_isometry_orthogonal` in
+`src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean` of the same repository and commit. There the
+core of the splitting is zero, so that every isotropic frame has at most `|p|` columns; here the
+core is arbitrary.
+
 ## References
 
 E. Artin, *Geometric Algebra*, Interscience, 1957, Chapter III, Theorem 3.9 (Witt's theorem).
@@ -61,9 +76,9 @@ open Matrix MulAction Pointwise
 
 namespace TauCeti.IsotropicSplitting
 
-variable {K : Type*} [Field K] [StarRing K] {n n₀ p : Type*} [Fintype n] [DecidableEq n]
-  [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {A : Matrix n n K}
-  {A₀ : Matrix n₀ n₀ K} (D : IsotropicSplitting A A₀ p)
+variable {K : Type*} [Field K] [StarRing K] {n n₀ p m : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] [Fintype m]
+  {A : Matrix n n K} {A₀ : Matrix n₀ n₀ K} (D : IsotropicSplitting A A₀ p)
 
 /-- An invertible matrix carries the frame `k` to a frame with linearly independent columns:
 `kCoord g⁻¹` is a left inverse of `g k`. -/
@@ -73,18 +88,68 @@ private theorem mulVec_mul_k_injective (g : GL n K) :
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ (g : Matrix n n K), Units.inv_mul, Matrix.one_mul,
       kCoord_mul_k]
 
+/-- **Witt's theorem for a part of the isotropic frame.** Over a field whose involution is not the
+identity, let the columns of the isotropic frame `X` be indexed by a subset `e` of `p`. Then some
+`g ∈ U(A)` carries the columns `e` of `k` to `X`. -/
+theorem exists_mul_k_submatrix_eq (hσ : ∃ z : K, star z ≠ z) {X : Matrix n m K}
+    (e : m ↪ p) (hX : Function.Injective X.mulVec) (hXX : Xᴴ * A * X = 0) :
+    ∃ g : unitaryGroupOf A, ((g : GL n K) : Matrix n n K) * D.k.submatrix id e = X := by
+  classical
+  have hk : D.kCoord.submatrix e id * D.k.submatrix id e = 1 := by
+    rw [← submatrix_mul _ _ e id e Function.bijective_id, D.kCoord_mul_k,
+      submatrix_one _ e.injective]
+  have hkk : (D.k.submatrix id e)ᴴ * A * D.k.submatrix id e = 0 := by
+    rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, D.gram_kk]
+    simp
+  obtain ⟨g, -, hg⟩ := unitaryGroupOf.exists_mem_mul_eq_of_conjTranspose_mul_mul_eq hσ
+    D.isHermitian
+    (Nondegenerate.of_det_ne_zero ((isUnit_iff_isUnit_det A).1 D.isUnit).ne_zero).separatingLeft
+    (G := ⊤) (fun _ _ _ ↦ Subgroup.mem_top _) (mulVec_injective_of_mul_eq_one hk) hX
+    (hkk.trans hXX.symm)
+  exact ⟨g, hg⟩
+
 /-- **Witt's theorem for isotropic frames.** Over a field whose involution is not the identity, an
 `n × p` matrix `X` with linearly independent columns and `Xᴴ A X = 0` is carried to the frame `k`
 of the splitting by an element of the unitary group: `g X = k` for some `g ∈ U(A)`. -/
 theorem exists_mul_eq_k (hσ : ∃ z : K, star z ≠ z) {X : Matrix n p K}
     (hX : Function.Injective X.mulVec) (hXX : Xᴴ * A * X = 0) :
     ∃ g : unitaryGroupOf A, ((g : GL n K) : Matrix n n K) * X = D.k := by
-  have hdet : A.det ≠ 0 := ((isUnit_iff_isUnit_det A).1 D.isUnit).ne_zero
-  obtain ⟨g, -, hg⟩ := unitaryGroupOf.exists_mem_mul_eq_of_conjTranspose_mul_mul_eq hσ
-    D.isHermitian (Nondegenerate.of_det_ne_zero hdet).separatingLeft (G := ⊤)
-    (fun _ _ _ ↦ Subgroup.mem_top _) hX (mulVec_injective_of_mul_eq_one D.kCoord_mul_k)
-    (by rw [hXX, D.gram_kk])
-  exact ⟨g, hg⟩
+  obtain ⟨g, rfl⟩ := D.exists_mul_k_submatrix_eq hσ (.refl p) hX hXX
+  exact ⟨g⁻¹, by
+    rw [Function.Embedding.coe_refl, submatrix_id_id, InvMemClass.coe_inv, ← Matrix.mul_assoc,
+      Units.inv_mul, Matrix.one_mul]⟩
+
+/-- **Every isotropic frame is orthogonal to a translate of `k`.** Over a field whose involution is
+not the identity, let `D` be a splitting of `A` with isotropic frame `k`. For every isotropic frame
+`X` there is `g ∈ U(A)` such that the columns of `X` are orthogonal to those of `g k`. -/
+theorem exists_conjTranspose_mul_mul_mul_k_eq_zero (hσ : ∃ z : K, star z ≠ z)
+    {X : Matrix n m K} (hX : Function.Injective X.mulVec) (hXX : Xᴴ * A * X = 0) :
+    ∃ g : unitaryGroupOf A, Xᴴ * A * (((g : GL n K) : Matrix n n K) * D.k) = 0 := by
+  classical
+  rcases le_total (Fintype.card m) (Fintype.card p) with hcard | hcard
+  · -- `X` is `g` applied to some columns of `k`.
+    obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard
+    obtain ⟨g, rfl⟩ := D.exists_mul_k_submatrix_eq hσ e hX hXX
+    have hg : star ((g : GL n K) : Matrix n n K) * A * ((g : GL n K) : Matrix n n K) = A :=
+      mem_unitaryGroupOf_iff.1 g.property
+    refine ⟨g, ?_⟩
+    rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hg,
+      conjTranspose_submatrix_id_mul_mul, D.gram_kk]
+    simp
+  · -- `g k` consists of some columns of `X`.
+    obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard
+    have hXe : Function.Injective (X.submatrix id e).mulVec :=
+      mulVec_injective_iff.2 ((mulVec_injective_iff.1 hX).comp e e.injective)
+    obtain ⟨g, hg⟩ := D.exists_mul_k_submatrix_eq hσ (.refl p) hXe <| by
+      rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, hXX]
+      simp
+    refine ⟨g, ?_⟩
+    calc _ = Xᴴ * A * X.submatrix id e := congrArg (Xᴴ * A * ·) hg
+      _ = (Xᴴ * A * X).submatrix id e := by
+          rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
+      _ = 0 := by
+          rw [hXX]
+          simp
 
 /-- **The totally isotropic frames form one orbit.** Over a field whose involution is not the
 identity, the orbit of the frame `k` of the splitting under the unitary group `U(A)` is the set of
