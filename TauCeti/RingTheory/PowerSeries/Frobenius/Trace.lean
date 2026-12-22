@@ -14,8 +14,9 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 /-!
 # Multiplication and trace in Frobenius coordinates
 
-Write `Y = 1 + X` and let `φ` substitute `Y ^ p - 1` for `X`. Over a `p`-adically complete
-ring in which `p` is regular, the powers `Y ^ i` for `i < p` form the basis
+Let `p` be prime and let the commutative coefficient ring be `p`-adically complete with
+`p` regular. Write `Y = 1 + X` and let `φ` substitute `Y ^ p - 1` for `X`. The powers
+`Y ^ i` for `i < p` form the basis
 `PowerSeries.frobeniusBasis` for the scalar action through `φ`.
 
 Multiplication by `Y ^ k` shifts each basis index by `k` modulo `p`. Each time the index
@@ -24,8 +25,9 @@ In particular every diagonal entry of the multiplication matrix of a series is i
 coordinate. Thus the native algebra trace is `p` times that coordinate, integrally, even
 at `p = 2`. On Frobenius scalars the trace satisfies `τ (φ a) = p * a`.
 In particular the trace of a constant `C c` is `p * C c` (`trace_frobeniusAlgebra_C`).
-Continuity of the coordinates lets us compare the trace with bounded averaging
-by testing on powers of `Y`.
+For every natural exponent, `continuous_frobeniusSubst` gives continuity of substitution
+over a commutative topological ring. For compact Hausdorff coefficients under the basis
+hypotheses, the coordinates and trace are continuous for coefficientwise convergence.
 
 ## References
 
@@ -53,12 +55,17 @@ theorem trace_frobeniusAlgebra_frobeniusSubst_mul (a f : R⟦X⟧) :
 open scoped WithPiTopology
 
 variable [TopologicalSpace R] [IsTopologicalRing R] in
+/-- Substitution by `(1 + X)^p - 1` is continuous in the coefficient topology. -/
+theorem continuous_frobeniusSubst : Continuous (frobeniusSubst R p) := by
+  rw [funext (frobeniusSubst_apply (R := R) p)]
+  exact continuous_id.powerSeries_subst continuous_const fun _ ↦ by simp
+
+variable [TopologicalSpace R] [IsTopologicalRing R] in
 /-- Frobenius assembly is continuous in the product of the coefficient topologies. -/
 theorem continuous_frobeniusAssembly : Continuous (frobeniusAssembly R p) := by
   rw [funext (frobeniusAssembly_apply (R := R) p)]
-  simp_rw [frobeniusSubst_apply]
-  refine continuous_finsetSum _ fun i _ ↦ continuous_const.mul ?_
-  exact (continuous_apply i).powerSeries_subst continuous_const fun _ ↦ by simp
+  exact continuous_finsetSum _ fun i _ ↦
+    continuous_const.mul ((continuous_frobeniusSubst p).comp (continuous_apply i))
 
 section Coordinates
 
@@ -112,25 +119,23 @@ theorem existsUnique_trace_frobeniusAlgebra_eq_mul (f : R⟦X⟧) :
 
 include hp in
 /-- On powers of `1 + X` the trace removes exponents prime to `p` and divides the other
-exponents by `p`, retaining the rank factor. -/
+exponents by `p`, retaining the factor `p`. -/
 theorem trace_frobeniusAlgebra_one_add_X_pow (n : ℕ) :
     τ ((1 + X) ^ n) = if p ∣ n then (p : R⟦X⟧) * (1 + X) ^ (n / p) else 0 := by
   rw [trace_frobeniusAlgebra_eq_mul_repr_zero p hp, frobeniusBasis_repr_one_add_X_pow]
   simp [mul_ite]
 
 include hp in
-/-- The trace of a Frobenius scalar is the rank times the original series. -/
-@[simp]
-theorem trace_frobeniusAlgebra_frobeniusSubst (a : R⟦X⟧) :
+/-- The trace of a Frobenius scalar is `p` times the original series. -/
+@[simp] theorem trace_frobeniusAlgebra_frobeniusSubst (a : R⟦X⟧) :
     τ (frobeniusSubst R p a) = p * a := by
   let := frobeniusAlgebra R p
   simpa only [algebraMap_frobeniusAlgebra_apply, Fintype.card_fin, nsmul_eq_mul] using
     Algebra.trace_algebraMap_of_basis (frobeniusBasis R p hp) a
 
 include hp in
-/-- The trace of a constant is the rank times that constant. -/
-@[simp]
-theorem trace_frobeniusAlgebra_C (c : R) :
+/-- The trace of a constant is `p` times that constant. -/
+@[simp] theorem trace_frobeniusAlgebra_C (c : R) :
     τ (C c) = p * C c := by
   simpa only [frobeniusSubst_C] using trace_frobeniusAlgebra_frobeniusSubst p hp (C c)
 

@@ -7,18 +7,16 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.Coleman.TwistedEvaluation
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Comparison
-import TauCeti.NumberTheory.Padics.Module
+public import TauCeti.NumberTheory.Padics.Module
 import TauCeti.RingTheory.DeltaRing.PadicInt
 
 /-!
 # Coleman interpolation over the p-adic integers
 
-The full inverse limit of local units is topologically isomorphic to the units
-fixed by the Coleman norm. The level numbered n uses a primitive root of order
-`p^(n+1)`. The inclusion into the ambient field identifies the integral closures with
-Coleman’s integral levels. Their relative power bases agree, so the identification
-respects norms. The general interpolation theorem then applies with the identity
-coefficient automorphism. See Coleman, *Division Values in Local Fields*, Theorem 16, and
+In a Hausdorff algebraically closed extension of ℚₚ with continuous addition and
+ℤₚ-action, Coleman interpolation identifies norm-compatible units with norm-fixed
+series units. Over a normed extension the inverse evaluates at the chosen roots minus one.
+See Coleman, *Division Values in Local Fields*, Theorem 16, and
 Rodrigues Jacinto and Williams, *An introduction to p-adic L-functions*,
 Lemma 10.9 and Theorem 10.13.
 -/
@@ -27,29 +25,43 @@ public section
 
 open PowerSeries
 open scoped PowerSeries.WithPiTopology
-
 namespace TauCeti.padicCyclotomicField
-
 variable (p : ℕ) [Fact p.Prime] (Ω : Type*)
-
 local notation "K" => padicCyclotomicField p Ω
 local notation "O" n:max => integralClosure ℤ_[p] (K n)
 
-variable [NormedField Ω] [NormedAlgebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra ℤ_[p] Ω]
-  [IsScalarTower ℤ_[p] ℚ_[p] Ω]
-
-local instance : FaithfulSMul ℤ_[p] Ω :=
+local instance [Field Ω] [Algebra ℚ_[p] Ω] [Algebra ℤ_[p] Ω]
+    [IsScalarTower ℤ_[p] ℚ_[p] Ω] : FaithfulSMul ℤ_[p] Ω :=
   FaithfulSMul.of_field_isFractionRing ℤ_[p] Ω ℚ_[p] Ω
+
+section Topological
+variable [Field Ω] [Algebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra ℤ_[p] Ω]
+  [IsScalarTower ℤ_[p] ℚ_[p] Ω] [TopologicalSpace Ω] [T2Space Ω] [ContinuousAdd Ω]
+  [ContinuousSMul ℤ_[p] Ω]
 
 /-- Coleman's topological group isomorphism over the p-adic integers, transported
 from the integral levels with the identity coefficient automorphism. -/
-noncomputable def colemanInterpolation :
-    unitNormLimit p Ω ≃ₜ* frobeniusNormFixedUnits ℤ_[p] p :=
+noncomputable def colemanInterpolation : unitNormLimit p Ω ≃ₜ* frobeniusNormFixedUnits ℤ_[p] p :=
   (unitNormLimitEquiv p Ω).trans
     ((Coleman.colemanInterpolation p ℤ_[p] Ω PadicInt.prime_p (RingEquiv.refl _)
-      (by simpa using isFrobeniusLift_id_padicInt)).trans
+      (by rw [RingEquiv.toRingHom_refl']; exact isFrobeniusLift_id_padicInt)).trans
       ((ContinuousMulEquiv.refl _).ofSubgroups _ _
         (by rw [twistedNormFixedUnits_refl]; exact Subgroup.map_id _)))
+
+/-- The signed roots interpolate to `1 + X` at odd primes and `-(1 + X)` at 2. -/
+@[simp] theorem colemanInterpolation_signedRoot :
+    ((colemanInterpolation p Ω (signedRoot p Ω) : ℤ_[p]⟦X⟧ˣ) : ℤ_[p]⟦X⟧) =
+      (-1) ^ (p + 1) * (1 + X) := by
+  have h : unitNormLimitEquiv p Ω (signedRoot p Ω) =
+      Coleman.signedRoot p ℤ_[p] Ω PadicInt.prime_p := by ext n; simp
+  rw [colemanInterpolation, ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.coe_ofSubgroups_apply, ContinuousMulEquiv.refl_apply, h,
+    Coleman.colemanInterpolation_signedRoot]
+
+end Topological
+
+variable [NormedField Ω] [NormedAlgebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra ℤ_[p] Ω]
+  [IsScalarTower ℤ_[p] ℚ_[p] Ω]
 
 /-- The tower values determine the interpolant among all integral power series. -/
 theorem colemanInterpolation_eq_iff (u : unitNormLimit p Ω) (f : ℤ_[p]⟦X⟧) :
@@ -59,25 +71,13 @@ theorem colemanInterpolation_eq_iff (u : unitNormLimit p Ω) (f : ℤ_[p]⟦X⟧
     ← levelEquiv_powerSeriesEval, (levelEquiv p Ω _).injective.eq_iff]
 
 /-- Evaluation of the interpolating series recovers each coordinate. -/
-@[simp]
-theorem powerSeriesEval_colemanInterpolation (u : unitNormLimit p Ω) (n : ℕ) :
+@[simp] theorem powerSeriesEval_colemanInterpolation (u : unitNormLimit p Ω) (n : ℕ) :
     powerSeriesEval p Ω n (colemanInterpolation p Ω u : ℤ_[p]⟦X⟧ˣ) = (u.val n).val :=
   (colemanInterpolation_eq_iff p Ω u _).mp rfl n
 
 /-- The inverse map sends a series to its values on the tower. -/
-@[simp]
-theorem coe_colemanInterpolation_symm (f : frobeniusNormFixedUnits ℤ_[p] p) (n : ℕ) :
+@[simp] theorem coe_colemanInterpolation_symm (f : frobeniusNormFixedUnits ℤ_[p] p) (n : ℕ) :
     (((colemanInterpolation p Ω).symm f).val n : O n) = powerSeriesEval p Ω n f.val := by
   rw [← powerSeriesEval_colemanInterpolation, ContinuousMulEquiv.apply_symm_apply]
-
-/-- Coleman interpolation sends the signed roots to `(-1) ^ (p + 1) * (1 + X)`,
-which is `1 + X` for odd primes and `-(1 + X)` at 2. -/
-@[simp]
-theorem colemanInterpolation_signedRoot :
-    ((colemanInterpolation p Ω (signedRoot p Ω) : ℤ_[p]⟦X⟧ˣ) : ℤ_[p]⟦X⟧) =
-      (-1) ^ (p + 1) * (1 + X) := by
-  rw [colemanInterpolation_eq_iff]
-  intro n
-  simp
 
 end TauCeti.padicCyclotomicField

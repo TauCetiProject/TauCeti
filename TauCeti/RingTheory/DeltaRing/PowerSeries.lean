@@ -34,12 +34,10 @@ Modulo `p` the claim is the identity `(∑ bₙ Xⁿ) ^ p = ∑ bₙ ^ p X ^ (p 
 This Frobenius lift is not surjective: `X` is not in its image
 (`PowerSeries.X_notMem_range_map_comp_expand`), so the Breuil–Kisin prism is not perfect.
 
-For a `ℤ_[p]`-algebra `O`, substituting `(1 + X) ^ p - 1` instead of `X ^ p` gives the cyclotomic
-Frobenius `TauCeti.cyclotomicFrobenius p σ`, which is a Frobenius lift for the same reason
-(`TauCeti.DeltaRing.IsFrobeniusLift.cyclotomicFrobenius`): modulo `p`, `(1 + X) ^ p - 1` is
-`X ^ p`. Both results come from `TauCeti.DeltaRing.isFrobeniusLift_of_map_mk_eq_pow`: an
-endomorphism of `A⟦X⟧` is a Frobenius lift once it reduces to the `p`-th power map in
-`(A ⧸ p)⟦X⟧`.
+For prime `p`, the substitution `(1 + X) ^ p - 1` reduces to `X ^ p` modulo `p`.
+Thus `PowerSeries.natCast_dvd_frobeniusSubst_map_sub_pow` gives the cyclotomic
+congruence over any commutative ring with a coefficient Frobenius lift. Over a
+`ℤ_[p]`-algebra this proves `TauCeti.DeltaRing.IsFrobeniusLift.cyclotomicFrobenius`.
 
 When `A` is a `δ`-ring on which `p` is a nonzerodivisor, so is `A⟦X⟧`, and the Frobenius lift
 built from the Frobenius of `A` is the Frobenius of a `δ`-structure on `A⟦X⟧`
@@ -58,6 +56,8 @@ distinguished (`TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`).
 
 * `TauCeti.DeltaRing.IsFrobeniusLift.powerSeries`: `∑ aₙ Xⁿ ↦ ∑ σ(aₙ) X ^ (p n)` lifts
   Frobenius.
+* `PowerSeries.natCast_dvd_frobeniusSubst_map_sub_pow` gives the cyclotomic congruence
+  for a Frobenius lift on any commutative ring.
 * `TauCeti.DeltaRing.IsFrobeniusLift.cyclotomicFrobenius`: the cyclotomic Frobenius lifts
   Frobenius.
 * `TauCeti.DeltaRing.frobenius_powerSeries`, `TauCeti.DeltaRing.delta_X_powerSeries`: the
@@ -119,18 +119,17 @@ theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ
       rw [PowerSeries.map_expand, PowerSeries.map_frobenius_expand]
 
 open PowerSeries in
-/-- Substituting after a lift of coefficient Frobenius agrees with p-th power modulo p. -/
+/-- For prime `p` and a coefficient Frobenius lift `σ`, substituting `(1 + X) ^ p - 1`
+into `map σ f` gives `f ^ p` modulo `p`. -/
 theorem _root_.PowerSeries.natCast_dvd_frobeniusSubst_map_sub_pow {R : Type*} [CommRing R]
     (p : ℕ) [Fact p.Prime] (σ : R →+* R) (hσ : IsFrobeniusLift p σ)
     (f : R⟦X⟧) : (p : R⟦X⟧) ∣ frobeniusSubst R p (map σ f) - f ^ p := by
-  by_cases hu : IsUnit (p : R)
-  · rw [← map_natCast C]
-    exact (hu.map C).dvd
-  have := CharP.quotient R p hu
+  have hp₀ : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    simpa using Ideal.Quotient.mk_singleton_self (p : R)
   have hd := hσ.powerSeries.dvd_sub_pow f
   rw [RingHom.comp_apply, AlgHom.coe_toRingHom, map_expand] at hd
   rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub] at hd ⊢
-  rwa [map_frobeniusSubst, frobeniusSubst_eq_expand p (CharP.cast_eq_zero _ p), ← map_expand]
+  rwa [map_frobeniusSubst, frobeniusSubst_eq_expand p hp₀, ← map_expand]
 
 /-- If `σ` is a Frobenius lift on a `ℤ_[p]`-algebra `O`, then the cyclotomic Frobenius
 `f ↦ f^σ((1 + X) ^ p - 1)` is a Frobenius lift on `O⟦X⟧`. -/

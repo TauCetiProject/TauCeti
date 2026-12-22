@@ -9,21 +9,17 @@ public import TauCeti.NumberTheory.Cyclotomic.Coleman.Frobenius
 public import TauCeti.NumberTheory.Cyclotomic.Coleman.Interpolation
 public import TauCeti.NumberTheory.Cyclotomic.Coleman.UnitNormLimit
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Ring.Compact
-import TauCeti.Topology.Algebra.MulAction.Basic
+public import TauCeti.Topology.Algebra.Ring.Compact
+public import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # Twisted evaluation and Coleman interpolation
 
-At level `n`, apply the inverse of the coefficient automorphism `σ` a total of
-`n` times, either on coefficients or via its root-fixing lift on values. When
-`σ` is arithmetic Frobenius, this is the inverse Frobenius twist.
-Over a compact topological discrete valuation ring with uniformizer p and a
-Frobenius-lifting automorphism `σ`, embed the base in an algebraically closed
-Hausdorff field with continuous addition and scalar action. Twisted evaluation
-is the inverse of the topological group isomorphism
-`colemanInterpolation : unitNormLimit p R Ω ≃ₜ* twistedNormFixedUnits p σ`.
-The values at all levels characterize the interpolant by `colemanInterpolation_eq_iff`.
+At level n, apply the inverse coefficient automorphism n times before evaluation.
+Over a compact integrally closed Noetherian local topological ring with p prime and
+an automorphism lifting Frobenius, these maps invert `colemanInterpolation`.
+The ambient algebraically closed field is Hausdorff with continuous addition and a faithful,
+continuous scalar action.
 See Coleman, *Division Values in Local Fields*, Theorem 16 and Corollary 17,
 and Sharifi, *Iwasawa Theory*, Theorem 5.4.9 and Definition 5.4.12.
 -/
@@ -32,153 +28,163 @@ public section
 
 open PowerSeries Function
 open scoped PowerSeries.WithPiTopology
-
 namespace TauCeti.Coleman
-
-variable (p : ℕ) (R Ω : Type*) [CommRing R] [Field Ω] [Algebra R Ω]
-  [IsAlgClosed Ω]
-
-variable [Fact p.Prime] [FaithfulSMul R Ω]
-  [IsAdicComplete (Ideal.span {(p : R)}) R] (hp : Prime (p : R)) (σ : R ≃+* R)
-
-local notation "ev" =>
-  eval p R Ω (hΩ := @NeZero.of_faithfulSMul R Ω _ _ _ _ _ p (NeZero.mk hp.ne_zero))
-
+variable (p : ℕ) (R Ω : Type*) [CommRing R] [Field Ω] [Algebra R Ω] [IsAlgClosed Ω]
+  [Fact p.Prime] (hp : Prime (p : R)) (σ : R ≃+* R)
 section Evaluation
+variable [IsAdicComplete (Ideal.span {(p : R)}) R] [hΩ : NeZero (p : Ω)]
 
-variable [IsIntegrallyClosed R]
+/-- Evaluate at level n after applying the inverse coefficient automorphism n times. -/
+noncomputable def twistedEval (n : ℕ) : R⟦X⟧ˣ →* (level p R Ω n)ˣ :=
+  Units.map ((eval p R Ω n).toRingHom.toMonoidHom.comp
+    ((map σ.symm.toRingHom) ^ n).toMonoidHom)
 
-/-- Evaluation followed by `n` applications of the inverse of the root-fixing lift of `σ`. -/
-noncomputable def twistedEval (hp : Prime (p : R)) (σ : R ≃+* R) (n : ℕ) :
-    R⟦X⟧ˣ →* (level p R Ω n)ˣ :=
-  haveI : NeZero (p : R) := ⟨hp.ne_zero⟩
-  haveI := NeZero.of_faithfulSMul R Ω p
-  Units.map (((liftEquiv p R Ω hp σ n).symm ^ n).toRingHom.toMonoidHom.comp
-    (eval p R Ω n).toRingHom.toMonoidHom)
+/-- The underlying value of twisted evaluation is evaluation of the twisted series. -/
+@[simp] theorem twistedEval_eq_eval_iterate (n : ℕ) (u : R⟦X⟧ˣ) :
+    (twistedEval p R Ω σ n u : level p R Ω n) =
+      eval p R Ω n ((map σ.symm.toRingHom)^[n] u) := by
+  simp [twistedEval, RingHom.coe_pow]
 
-include hp
-
-@[simp]
-theorem coe_twistedEval (n : ℕ) (u : R⟦X⟧ˣ) :
-    (twistedEval p R Ω hp σ n u : level p R Ω n) =
-      (liftEquiv p R Ω hp σ n).symm^[n] (ev n u) := by
-  simp [twistedEval]
-
-/-- Equivalently, twist the coefficients first. -/
-theorem twistedEval_eq_eval_iterate (n : ℕ) (u : R⟦X⟧ˣ) :
-    (twistedEval p R Ω hp σ n u : level p R Ω n) =
-      ev n ((map σ.symm.toRingHom)^[n] u) := by
-  have h : Semiconj (ev n) (map σ.symm.toRingHom) (liftEquiv p R Ω hp σ n).symm :=
-    fun f ↦ (liftEquiv_symm_eval p R Ω hp σ n f).symm
-  rw [coe_twistedEval]
-  exact (h.iterate_right n u).symm
-
-/-- Every unit at a single level is the twisted value of a power series unit. -/
-theorem twistedEval_surjective (n : ℕ) : Surjective (twistedEval p R Ω hp σ n) := by
-  have : NeZero (p : R) := ⟨hp.ne_zero⟩
-  have := NeZero.of_faithfulSMul R Ω p
-  have := FaithfulSMul.tower_bot R (level p R Ω n) Ω
+/-- When the scalar map is local, every level unit is the twisted value of a series unit. -/
+theorem twistedEval_surjective (n : ℕ) [IsLocalHom (algebraMap R (level p R Ω n))] :
+    Surjective (twistedEval p R Ω σ n) := by
+  have hσ : Bijective σ.symm.toRingHom := by
+    rw [RingEquiv.coe_toRingHom]
+    exact σ.symm.bijective
+  have hb : Bijective (map σ.symm.toRingHom) :=
+    ⟨PowerSeries.map_injective _ hσ.injective, PowerSeries.map_surjective _ hσ.surjective⟩
   rw [twistedEval, Units.map_comp, MonoidHom.coe_comp]
-  refine Surjective.comp (Units.map_bijective ?_).surjective ?_
-  · simpa using ((liftEquiv p R Ω hp σ n).symm ^ n).bijective
+  refine Surjective.comp ?_ (Units.map_bijective ?_).surjective
   · intro u
-    obtain ⟨f, hf, h⟩ := exists_polynomial_unit_lift p R Ω n u
+    obtain ⟨f, hf, h⟩ := exists_polynomial_lift_eval_isUnit_coe p R Ω n u
     exact ⟨hf.unit, Units.ext (by simpa using h)⟩
+  · simpa [RingHom.coe_pow] using hb.iterate n
 
-/-- Twisting by the level automorphisms preserves separation of arbitrary series units. -/
-theorem pi_twistedEval_injective :
-    Injective fun u ↦ fun n ↦ twistedEval p R Ω hp σ n u := by
-  intro u v h
-  refine Units.ext (pi_eval_injective_of_prime p R Ω hp (funext fun n ↦ ?_))
-  have he := congrArg Units.val (congrFun h n)
-  simp only [coe_twistedEval] at he
-  exact ((liftEquiv p R Ω hp σ n).symm.injective.iterate n) he
+/-- Over a compact Hausdorff topological base with continuous addition and scalar action
+on the ambient field, continuity of the inverse coefficient action suffices. -/
+theorem continuous_twistedEval [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
+    [T2Space R] [TopologicalSpace Ω] [ContinuousAdd Ω] [ContinuousSMul R Ω]
+    (hc : Continuous σ.symm) (n : ℕ) : Continuous (twistedEval p R Ω σ n) := by
+  rw [MonoidHom.continuous_iff_continuous_val]
+  simp_rw [twistedEval_eq_eval_iterate]
+  exact (continuous_eval p R Ω n).comp
+    (((WithPiTopology.continuous_map (φ := σ.symm.toRingHom)
+      (by rwa [RingEquiv.coe_toRingHom])).iterate n).comp Units.continuous_val)
 
 end Evaluation
 
+local notation "hpΩ" => @NeZero.of_faithfulSMul R Ω _ _ _ _ _ p (NeZero.mk hp.ne_zero)
+local notation "ev" => eval p R Ω (hΩ := hpΩ)
+local notation "tw" => twistedEval p R Ω (hΩ := hpΩ) σ
+section Complete
+variable [IsAdicComplete (Ideal.span {(p : R)}) R] [FaithfulSMul R Ω] [IsIntegrallyClosed R]
 include hp
 
+/-- With the root-fixing lift available, one can twist the value after evaluation. -/
+theorem coe_twistedEval (n : ℕ) (u : R⟦X⟧ˣ) :
+    (tw n u : level p R Ω n) = (liftEquiv p R Ω hp σ n).symm^[n] (ev n u) := by
+  have h : Semiconj (ev n) (map σ.symm.toRingHom) (liftEquiv p R Ω hp σ n).symm :=
+    fun f ↦ (liftEquiv_symm_eval p R Ω hp σ n f).symm
+  rw [twistedEval_eq_eval_iterate]
+  exact h.iterate_right n u
+
+/-- Twisting by the level automorphisms preserves separation of arbitrary series units. -/
+theorem pi_twistedEval_injective : Injective fun u ↦ fun n ↦ tw n u := by
+  intro u v h
+  refine Units.ext (pi_eval_injective_of_prime p R Ω hp (funext fun n ↦ ?_))
+  have he := congrArg Units.val (congrFun h n)
+  simp only [coe_twistedEval p R Ω hp] at he
+  exact ((liftEquiv p R Ω hp σ n).symm.injective.iterate n) he
+
 /-- Twisted evaluation intertwines the corrected norm and the arithmetic norm. -/
-theorem unitNormTower_twistedEval [IsIntegrallyClosed R] (n : ℕ) (u : R⟦X⟧ˣ) :
-    unitNormTower p R Ω n (twistedEval p R Ω hp σ (n + 1) u) =
-      twistedEval p R Ω hp σ n (correctedNorm p σ u) := by
+theorem unitNormTower_twistedEval (n : ℕ) (u : R⟦X⟧ˣ) :
+    unitNormTower p R Ω n (tw (n + 1) u) =
+      tw n (correctedNorm p σ u) := by
   have h : Semiconj (Algebra.norm (level p R Ω n))
       (liftEquiv p R Ω hp σ (n + 1)).symm (liftEquiv p R Ω hp σ n).symm := by
     rw [liftEquiv_symm, liftEquiv_symm]
     exact fun x ↦ (liftEquiv_norm p R Ω hp σ.symm n x).symm
   apply Units.ext
-  rw [coe_unitNormTower_apply, coe_twistedEval, h.iterate_right (n + 1) _,
-    iterate_succ_apply, ← eval_norm p R Ω hp, liftEquiv_symm_eval, coe_twistedEval,
-    coe_correctedNorm]
+  rw [coe_unitNormTower_apply, coe_twistedEval p R Ω hp, h.iterate_right (n + 1) _,
+    iterate_succ_apply, ← eval_norm_frobeniusAlgebra_eq_norm p R Ω hp, liftEquiv_symm_eval,
+    coe_twistedEval p R Ω hp, coe_correctedNorm]
 
-variable [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
+end Complete
+
+variable [FaithfulSMul R Ω] [IsIntegrallyClosed R] [IsLocalRing R] [IsNoetherianRing R]
+  [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
   [TopologicalSpace Ω] [ContinuousAdd Ω] [T2Space Ω] [ContinuousSMul R Ω]
-
-/-- Twisted evaluation is continuous when the inverse coefficient action is continuous. -/
-theorem continuous_twistedEval [IsIntegrallyClosed R] (hc : Continuous σ.symm) (n : ℕ) :
-    Continuous (twistedEval p R Ω hp σ n) := by
-  have := T2Space.of_faithfulSMul R Ω
-  have : NeZero (p : R) := ⟨hp.ne_zero⟩
-  have := NeZero.of_faithfulSMul R Ω p
-  rw [MonoidHom.continuous_iff_continuous_val]
-  simp_rw [coe_twistedEval, liftEquiv_symm]
-  exact ((continuous_liftEquiv p R Ω hp σ.symm n hc).iterate n).comp
-    ((continuous_eval p R Ω n).comp Units.continuous_val)
-
-variable [IsDomain R] [IsDiscreteValuationRing R]
   (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom)
+local notation "complete" h:max =>
+  @IsLocalRing.isAdicComplete_of_ne_top_of_compactSpace R _ _ _ _
+    (T2Space.of_faithfulSMul R Ω fun _ ↦ continuous_id.smul continuous_const) _ _ _
+    (Ideal.span_singleton_ne_top (Prime.not_isUnit h))
 
-omit [IsAdicComplete (Ideal.span {(p : R)}) R] in
-/-- Coleman interpolation over a compact Hausdorff topological DVR with uniformizer p
-and Frobenius-lifting automorphism σ. The base embeds in an algebraically closed
-field with a Hausdorff topology, continuous addition and continuous scalar action. -/
+/-- Coleman interpolation over a compact integrally closed Noetherian local base
+with p prime and a Frobenius-lifting automorphism. -/
 noncomputable def colemanInterpolation (hp : Prime (p : R)) (σ : R ≃+* R)
     (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom) :
     unitNormLimit p R Ω ≃ₜ* twistedNormFixedUnits p σ :=
-  haveI := T2Space.of_faithfulSMul R Ω
-  haveI := IsLocalRing.isAdicComplete_span_singleton_of_compactSpace R hp.not_isUnit
-  have hc := σ.symm.continuous_of_isLocalRing
-  (unitNormTower p R Ω).colemanInterpolation p σ (twistedEval p R Ω hp σ)
+  haveI := T2Space.of_faithfulSMul R Ω fun _ ↦ continuous_id.smul continuous_const
+  haveI := complete hp
+  haveI := IsDomain.of_faithfulSMul R Ω
+  haveI : NeZero (p : R) := ⟨hp.ne_zero⟩
+  haveI := NeZero.of_faithfulSMul R Ω p
+  have hc := σ.symm.continuous_of_compactSpace_of_isNoetherianRing_of_isLocalRing
+  (unitNormTower p R Ω).colemanInterpolation p σ (twistedEval p R Ω σ)
     (unitNormTower_twistedEval p R Ω hp σ) (.of_ne_zero hp.ne_zero) hσ
-    hc (continuous_twistedEval p R Ω hp σ hc)
-    (fun n ↦ Set.subset_range_of_surjective (twistedEval_surjective p R Ω hp σ n) _)
+    hc (continuous_twistedEval p R Ω σ hc)
+    (fun n ↦
+      haveI := FaithfulSMul.tower_bot R (level p R Ω n) Ω
+      Set.subset_range_of_surjective (twistedEval_surjective p R Ω σ n) _)
     ((pi_twistedEval_injective p R Ω hp σ).comp Subtype.val_injective)
 
-include hσ
+include hp hσ
 
 /-- Inverse interpolation applies the inverse lift of `σ` to the values `n` times. -/
-@[simp]
-theorem coe_colemanInterpolation_symm (f : twistedNormFixedUnits p σ) (n : ℕ) :
-    ((colemanInterpolation p R Ω hp σ hσ).symm f).val n =
-      twistedEval p R Ω hp σ n f := by
-  have := T2Space.of_faithfulSMul R Ω
-  rw [colemanInterpolation]
-  apply GroupTower.coe_colemanInterpolation_symm
+@[simp] theorem coe_colemanInterpolation_symm (f : twistedNormFixedUnits p σ) (n : ℕ) :
+    letI := complete hp
+    ((colemanInterpolation p R Ω hp σ hσ).symm f).val n = tw n f := by
+  have := T2Space.of_faithfulSMul R Ω fun _ ↦ continuous_id.smul continuous_const
+  rw [colemanInterpolation, GroupTower.coe_colemanInterpolation_symm]
 
 /-- Twisted evaluation of the interpolant recovers the given unit at each level. -/
-@[simp]
-theorem twistedEval_colemanInterpolation (u : unitNormLimit p R Ω) (n : ℕ) :
-    twistedEval p R Ω hp σ n (colemanInterpolation p R Ω hp σ hσ u) = u.val n := by
-  rw [← coe_colemanInterpolation_symm p R Ω hp σ hσ, ContinuousMulEquiv.symm_apply_apply]
+@[simp] theorem twistedEval_colemanInterpolation (u : unitNormLimit p R Ω) (n : ℕ) :
+    letI := complete hp
+    tw n (colemanInterpolation p R Ω hp σ hσ u) = u.val n := by
+  have := T2Space.of_faithfulSMul R Ω fun _ ↦ continuous_id.smul continuous_const
+  rw [colemanInterpolation, GroupTower.eval_colemanInterpolation, GroupTower.proj_apply]
 
 /-- At level `n` the series recovers the `n`-fold root-fixing lift of `σ` applied to the unit. -/
-@[simp]
-theorem eval_colemanInterpolation (u : unitNormLimit p R Ω) (n : ℕ) :
+@[simp] theorem eval_colemanInterpolation (u : unitNormLimit p R Ω) (n : ℕ) :
+    letI := complete hp
     ev n (colemanInterpolation p R Ω hp σ hσ u : R⟦X⟧ˣ) =
       (liftEquiv p R Ω hp σ n)^[n] (u.val n).val := by
   have he := congrArg Units.val (twistedEval_colemanInterpolation p R Ω hp σ hσ u n)
-  rw [coe_twistedEval] at he
+  rw [coe_twistedEval p R Ω hp] at he
+  have := complete hp
   let τ := liftEquiv p R Ω hp σ n
   exact ((show LeftInverse τ τ.symm from τ.apply_symm_apply).iterate n _).symm.trans
     (congrArg (τ^[n]) he)
 
 /-- The interpolation formula determines the whole series, even among arbitrary series. -/
 theorem colemanInterpolation_eq_iff (u : unitNormLimit p R Ω) (f : R⟦X⟧) :
+    letI := complete hp
     ((colemanInterpolation p R Ω hp σ hσ u : R⟦X⟧ˣ) : R⟦X⟧) = f ↔
       ∀ n, ev n f = (liftEquiv p R Ω hp σ n)^[n] (u.val n).val := by
+  have := complete hp
   refine ⟨?_, fun h ↦ pi_eval_injective_of_prime p R Ω hp (funext fun n ↦ ?_)⟩
   · rintro rfl n
     exact eval_colemanInterpolation p R Ω hp σ hσ u n
   · exact (eval_colemanInterpolation p R Ω hp σ hσ u n).trans (h n).symm
+
+/-- The signed roots interpolate to `1 + X` at odd primes and to `-(1 + X)` at 2. -/
+@[simp] theorem colemanInterpolation_signedRoot :
+    ((colemanInterpolation p R Ω hp σ hσ (signedRoot p R Ω hp) : R⟦X⟧ˣ) : R⟦X⟧) =
+      (-1) ^ (p + 1) * (1 + X) := by
+  rw [colemanInterpolation_eq_iff]
+  intro n
+  rw [coe_signedRoot_apply, iterate_fixed (by simp)]
+  simp
 
 end TauCeti.Coleman

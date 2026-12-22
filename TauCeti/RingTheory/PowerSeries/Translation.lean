@@ -31,10 +31,10 @@ topology on `B`. Its coefficients are finite binomial sums modulo each power of 
 (`PowerSeries.coeff_adicTaylorAlgHom_sub_sum_mem`), and for the `I`-adic topology it is
 `PowerSeries.taylorAlgHom` (`PowerSeries.adicTaylorAlgHom_eq_taylorAlgHom`).
 
-For the multiplicative coordinate `1 + X`, `PowerSeries.cyclotomicTranslate` extends coefficients
-and multiplies this coordinate by `ζ ^ i` whenever `ζ - 1` is topologically nilpotent. This
-generalizes the integral translations of `TauCeti.NumberTheory.Padics.Measure.RootTranslation`
-used in Coleman, *Division Values in Local Fields*, Theorem 11, and Rodrigues Jacinto and
+For a continuous map into a complete Hausdorff linearly topologized commutative ring,
+`PowerSeries.cyclotomicTranslate` scales `1 + X` by `C (ζ ^ i)` if `ζ - 1` is topologically
+nilpotent. This gives the translations in `TauCeti.NumberTheory.Padics.Measure.RootTranslation`.
+See Coleman, *Division Values in Local Fields*, Theorem 11, and Rodrigues Jacinto and
 Williams, *An introduction to p-adic L-functions*, §3.5.3–5.
 -/
 
@@ -307,9 +307,9 @@ variable {R S : Type*} [CommRing R] [CommRing S] [UniformSpace R] [IsUniformAddG
 noncomputable def cyclotomicTranslate (hι : Continuous ι) (hz : HasEval (ζ - 1)) (i : ℕ) :
     R⟦X⟧ →+* S⟦X⟧ :=
   eval₂Hom (φ := C.comp ι) (WithPiTopology.continuous_C.comp hι)
-    (hz.mul_one_add_X_sub_one i)
+    (hz.C_mul_one_add_X_sub_one i)
 
-/-- The translation uses convergent evaluation even for a nonzero constant shift. -/
+/-- The translate of `f` is its topological evaluation at `C (ζ ^ i) * (1 + X) - 1`. -/
 theorem cyclotomicTranslate_apply (i : ℕ) (f : R⟦X⟧) :
     cyclotomicTranslate hι hz i f = eval₂ (C.comp ι) (C (ζ ^ i) * (1 + X) - 1) f := by
   rw [cyclotomicTranslate, coe_eval₂Hom]
@@ -320,39 +320,34 @@ theorem hasSum_cyclotomicTranslate (i : ℕ) (f : R⟦X⟧) :
       (cyclotomicTranslate hι hz i f) := by
   rw [cyclotomicTranslate_apply]
   exact hasSum_eval₂ (φ := C.comp ι) (WithPiTopology.continuous_C.comp hι)
-    (hz.mul_one_add_X_sub_one i) f
+    (hz.C_mul_one_add_X_sub_one i) f
 
 /-- Translation is continuous in the coefficient topology. -/
 theorem continuous_cyclotomicTranslate (i : ℕ) : Continuous (cyclotomicTranslate hι hz i) := by
   rw [funext (cyclotomicTranslate_apply hι hz i)]
   exact continuous_eval₂ (φ := C.comp ι) (WithPiTopology.continuous_C.comp hι)
-    (hz.mul_one_add_X_sub_one i)
+    (hz.C_mul_one_add_X_sub_one i)
 
-@[simp]
-theorem cyclotomicTranslate_X (i : ℕ) :
+@[simp] theorem cyclotomicTranslate_X (i : ℕ) :
     cyclotomicTranslate hι hz i X = C (ζ ^ i) * (1 + X) - 1 := by
   rw [cyclotomicTranslate_apply, eval₂_X]
 
-/-- Translation scales the multiplicative coordinate by `ζ ^ i` before taking powers. -/
-@[simp]
-theorem cyclotomicTranslate_one_add_X_pow (i n : ℕ) :
-    cyclotomicTranslate hι hz i ((1 + X) ^ n) = (C (ζ ^ i) * (1 + X)) ^ n := by
-  rw [map_pow, map_add, map_one, cyclotomicTranslate_X, add_sub_cancel]
+/-- Translation scales the multiplicative coordinate by `C (ζ ^ i)`. -/
+@[simp] theorem cyclotomicTranslate_one_add_X (i : ℕ) :
+    cyclotomicTranslate hι hz i (1 + X) = C (ζ ^ i) * (1 + X) := by
+  rw [map_add, map_one, cyclotomicTranslate_X, add_sub_cancel]
 
-@[simp]
-theorem cyclotomicTranslate_C (i : ℕ) (c : R) :
+@[simp] theorem cyclotomicTranslate_C (i : ℕ) (c : R) :
     cyclotomicTranslate hι hz i (C c) = C (ι c) := by
   rw [cyclotomicTranslate_apply, eval₂_C, RingHom.comp_apply]
 
-@[simp]
-theorem cyclotomicTranslate_coe (i : ℕ) (f : Polynomial R) :
+@[simp] theorem cyclotomicTranslate_coe (i : ℕ) (f : Polynomial R) :
     cyclotomicTranslate hι hz i f =
       f.eval₂ (C.comp ι) (C (ζ ^ i) * (1 + X) - 1) := by
   rw [cyclotomicTranslate_apply, eval₂_coe]
 
 /-- The translate at the identity is coefficient extension. -/
-@[simp]
-theorem cyclotomicTranslate_zero_apply (f : R⟦X⟧) :
+@[simp] theorem cyclotomicTranslate_zero_apply (f : R⟦X⟧) :
     cyclotomicTranslate hι hz 0 f = map ι f := by
   refine DFunLike.congr_fun (ringHom_ext (continuous_cyclotomicTranslate hι hz 0)
     (WithPiTopology.continuous_map hι) ?_ ?_) f

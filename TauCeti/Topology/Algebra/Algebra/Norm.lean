@@ -21,8 +21,9 @@ The topology on the algebra is specified by `IsModuleTopology R S`; no freeness,
 nontriviality assumption is needed. For a compact base ring,
 `TauCeti.continuous_algebraNorm_of_compactSpace` only requires a Hausdorff topology on the
 algebra with continuous addition and scalar action. Alternatively, the algebra may be a
-finite-dimensional Hausdorff vector space over a complete normed field `𝕜` acting through the
-base, as for a finite extension of intermediate fields of a normed field over `ℚ_p`.
+finite-dimensional Hausdorff topological vector space over a complete nontrivially normed
+field `𝕜` acting continuously on the base and through the base on the algebra, as for a
+finite extension of intermediate fields of a normed field over `ℚ_p`.
 -/
 
 public section

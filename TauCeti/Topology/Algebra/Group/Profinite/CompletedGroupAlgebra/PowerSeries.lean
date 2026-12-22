@@ -24,6 +24,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Bas
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Procyclic
 public import TauCeti.Topology.Algebra.Module.Compact
+import TauCeti.RingTheory.PowerSeries.PiTopology
 
 /-!
 # Power series in the completed group algebra of a pro-`p` group
@@ -178,7 +179,6 @@ theorem aeval_surjective (hΓ : IsProP p Γ) {γ : Γ}
   set ε := PowerSeries.aeval (R := ℤ_[p]) (isTopologicallyNilpotent_of_sub_one hΓ γ) with hε
   -- The range of `ε` is the continuous image of the compact space `ℤ_p⟦X⟧`, hence closed.
   have hclosed : IsClosed (ε.range : Set (completedGroupAlgebra ℤ_[p] Γ)) := by
-    have : CompactSpace (PowerSeries ℤ_[p]) := inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → ℤ_[p]))
     rw [AlgHom.coe_range]
     exact (isCompact_range (PowerSeries.continuous_aeval _)).isClosed
   -- The range contains `γ`, as the image of `1 + X`, and `γ⁻¹`, as the image of `(1 + X)⁻¹`.
@@ -214,11 +214,8 @@ theorem aeval_surjective (hΓ : IsProP p Γ) {γ : Γ}
   have hspan : (Submodule.span ℤ_[p] (Set.range (of ℤ_[p] Γ)) : Set (completedGroupAlgebra ℤ_[p] Γ))
       ⊆ ε.range :=
     Submodule.span_le (p := Subalgebra.toSubmodule ε.range).mpr (Set.range_subset_iff.mpr hall)
-  intro x
-  have hx : x ∈ (ε.range : Set (completedGroupAlgebra ℤ_[p] Γ)) := by
-    rw [← hclosed.closure_eq]
-    exact closure_mono hspan ((dense_span_range_of ℤ_[p] Γ).closure_eq ▸ Set.mem_univ x)
-  exact hx
+  have hr := hclosed.dense_iff.mp ((dense_span_range_of ℤ_[p] Γ).mono hspan)
+  rwa [AlgHom.coe_range, Set.range_eq_univ] at hr
 
 /-! ### Division by `X - c` -/
 
@@ -422,10 +419,9 @@ theorem continuous_powerSeriesCoordinate : Continuous (powerSeriesCoordinate hΓ
 /-- The inverse of the power-series coordinate is continuous, so the coordinate is a
 homeomorphism between the compact space `ℤ_p⟦X⟧` and `ℤ_p[[Γ]]`. -/
 theorem continuous_powerSeriesCoordinate_symm :
-    Continuous (powerSeriesCoordinate hΓ hγ).symm := by
-  have : CompactSpace (PowerSeries ℤ_[p]) := inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → ℤ_[p]))
-  exact (Continuous.homeoOfEquivCompactToT2 (f := (powerSeriesCoordinate hΓ hγ).toEquiv)
-    (continuous_powerSeriesCoordinate hΓ hγ)).symm.continuous
+    Continuous (powerSeriesCoordinate hΓ hγ).symm :=
+  (continuous_powerSeriesCoordinate hΓ hγ).continuous_symm_of_equiv_compact_to_t2
+    (f := (powerSeriesCoordinate hΓ hγ).toEquiv)
 
 /-- The power-series coordinate sends the binomial series `(1 + X) ^ u` to the group element
 `γ ^ u`, the `p`-adic power of the generator. -/

@@ -30,8 +30,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
 
 * `PowerSeries.HasEval.X_add_C`: adding a topologically nilpotent constant to `X` gives an
   admissible evaluation point in the coefficientwise topology.
-* `PowerSeries.HasEval.mul_one_add_X_sub_one`: when `ζ - 1` is topologically nilpotent,
-  the multiplicative translate `C (ζ ^ i) * (1 + X) - 1` is an admissible evaluation point.
+* Over a linearly topologized commutative ring, `PowerSeries.HasEval.C_mul_one_add_X_sub_one`
+  gives admissibility of `C (ζ ^ i) * (1 + X) - 1` for topologically nilpotent `ζ - 1`.
 * `PowerSeries.WithPiTopology.hasSum_pow_succ_invOfUnit_one_sub`: positive powers converge
   to `(1 - f).invOfUnit 1 - 1` for every coefficient topology when `f` has zero constant term.
 * `PowerSeries.ringHom_ext` determines continuous ring maps into a Hausdorff
@@ -120,7 +120,7 @@ theorem HasEval.X_add_C {R : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- Multiplicative translation by a power of `ζ` gives an admissible evaluation point
 when `ζ - 1` is topologically nilpotent. -/
-theorem HasEval.mul_one_add_X_sub_one {S : Type*} [CommRing S] [TopologicalSpace S]
+theorem HasEval.C_mul_one_add_X_sub_one {S : Type*} [CommRing S] [TopologicalSpace S]
     [IsLinearTopology S S] {ζ : S} (hz : HasEval (ζ - 1)) (i : ℕ) :
     HasEval (C (ζ ^ i) * (1 + X) - 1 : S⟦X⟧) := by
   obtain ⟨c, hc⟩ := sub_one_dvd_pow_sub_one ζ i
@@ -128,19 +128,17 @@ theorem HasEval.mul_one_add_X_sub_one {S : Type*} [CommRing S] [TopologicalSpace
   simpa only [← PowerSeries.constantCoeff_eq, map_sub, map_mul, constantCoeff_C,
     map_add, map_one, constantCoeff_X, add_zero, mul_one, hc] using hz.mul_right c
 
-variable {R : Type*} [CommSemiring R] [TopologicalSpace R] {S : Type*} [Semiring S]
-
+variable {R : Type*} [Semiring R] [TopologicalSpace R] {S : Type*} [Semiring S] in
 /-- Continuous ring maps from a series ring to a Hausdorff semiring agree if they agree
 on constants and `X`. -/
 theorem ringHom_ext [TopologicalSpace S] [T2Space S] {φ ψ : R⟦X⟧ →+* S}
     (hφ : Continuous φ) (hψ : Continuous ψ) (hC : ∀ a, φ (C a) = ψ (C a))
     (hX : φ X = ψ X) : φ = ψ := by
-  refine DFunLike.coe_injective ((WithPiTopology.denseRange_toPowerSeries R).equalizer hφ hψ ?_)
-  funext f
-  exact DFunLike.congr_fun (Polynomial.ringHom_ext
-    (f := φ.comp Polynomial.coeToPowerSeries.ringHom)
-    (g := ψ.comp Polynomial.coeToPowerSeries.ringHom)
-    (by simpa using hC) (by simpa using hX)) f
+  apply RingHom.ext
+  intro f
+  refine ((hasSum_of_monomials_self f).map φ hφ).unique ?_
+  simpa only [Function.comp_def, monomial_eq_C_mul_X_pow, map_mul, map_pow, hC, hX] using
+    (hasSum_of_monomials_self f).map ψ hψ
 
 end PowerSeries
 
@@ -149,7 +147,9 @@ namespace PowerSeries.WithPiTopology
 /-- Power series over a compact coefficient space form a compact space
 in the coefficientwise topology. -/
 scoped instance compactSpace {R : Type*} [TopologicalSpace R] [CompactSpace R] :
-    CompactSpace R⟦X⟧ := inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → R))
+    CompactSpace R⟦X⟧ :=
+  -- The coefficient topology is the product topology on the underlying multivariate series.
+  inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → R))
 
 /-- A continuous coefficient homomorphism induces a continuous map of formal power series
 for the coefficientwise topologies. -/

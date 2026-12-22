@@ -10,20 +10,17 @@ public import TauCeti.RingTheory.PowerSeries.Frobenius.Trace
 /-!
 # Integral ψ over p-adically complete coefficient rings
 
-The zeroth Frobenius coordinate gives the integral operator ψ without
-dividing in the fraction field. Its trace characterization determines it
-uniquely since p acts regularly. See Coleman, *Division Values in Local Fields*,
-Theorem 4 and Corollary 5, for the trace operator. For compact Hausdorff topological
-coefficient rings, ψ is continuous in the coefficient topology.
+For prime p and p-adically complete commutative coefficients with p regular, the zeroth
+Frobenius coordinate ψ satisfies `τ f = p * ψ f`, `ψ (φ a * f) = a * ψ f` and `ψ (φ a) = a`.
+It is continuous for compact Hausdorff topological coefficients. See Coleman,
+*Division Values in Local Fields*, Theorem 4 and Corollary 5, for the trace operator.
 -/
 
 public section
 
 namespace PowerSeries
-
 variable {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime]
   [IsAdicComplete (Ideal.span {(p : R)}) R] (hp : IsSMulRegular R (p : R))
-
 local notation "coords" =>
   @Module.Basis.repr _ _ _ _ _ (@Algebra.toModule _ _ _ _ (frobeniusAlgebra R p))
     (frobeniusBasis R p hp)
@@ -42,8 +39,7 @@ noncomputable def frobeniusPsi : R⟦X⟧ →ₗ[R] R⟦X⟧ :=
 theorem frobeniusPsi_apply (f : R⟦X⟧) : frobeniusPsi p hp f = coords f 0 := by
   simp only [frobeniusPsi, LinearMap.restrictScalars_apply, Module.Basis.coord_apply]
 
-/-- Integral averaging commutes with coefficient homomorphisms, in particular
-with any lift of Frobenius on the coefficients. -/
+/-- Integral averaging commutes with maps between p-adically complete rings with p regular. -/
 theorem map_frobeniusPsi {S : Type*} [CommRing S] [IsAdicComplete (Ideal.span {(p : S)}) S]
     (hp' : IsSMulRegular S (p : S)) (ι : R →+* S) (f : R⟦X⟧) :
     map ι (frobeniusPsi p hp f) = frobeniusPsi p hp' (map ι f) := by
@@ -62,44 +58,35 @@ theorem frobeniusPsi_eq_iff (f g : R⟦X⟧) :
   have h := trace_frobeniusAlgebra_eq_mul_frobeniusPsi p hp f
   exact ⟨fun e ↦ e ▸ h, (existsUnique_trace_frobeniusAlgebra_eq_mul p hp f).unique h⟩
 
-@[simp]
-theorem frobeniusPsi_frobeniusSubst_mul (a f : R⟦X⟧) :
+/-- The projection formula for integral averaging is `ψ (φ a * f) = a * ψ f`. -/
+@[simp] theorem frobeniusPsi_frobeniusSubst_mul (a f : R⟦X⟧) :
     frobeniusPsi p hp (frobeniusSubst R p a * f) = a * frobeniusPsi p hp f := by
   rw [frobeniusPsi_apply, frobeniusBasis_repr_frobeniusSubst_mul, frobeniusPsi_apply]
 
-@[simp]
-theorem frobeniusPsi_one_add_X_pow (n : ℕ) :
+@[simp] theorem frobeniusPsi_one_add_X_pow (n : ℕ) :
     frobeniusPsi p hp ((1 + X) ^ n) = if p ∣ n then (1 + X) ^ (n / p) else 0 := by
   simp [frobeniusPsi_apply, frobeniusBasis_repr_one_add_X_pow]
 
-@[simp]
-theorem frobeniusPsi_one : frobeniusPsi p hp 1 = 1 := by
+@[simp] theorem frobeniusPsi_one : frobeniusPsi p hp 1 = 1 := by
   simpa using frobeniusPsi_one_add_X_pow p hp 0
 
-@[simp]
-theorem frobeniusPsi_one_add_X : frobeniusPsi p hp (1 + X) = 0 := by
+@[simp] theorem frobeniusPsi_one_add_X : frobeniusPsi p hp (1 + X) = 0 := by
   simpa [(Fact.out : p.Prime).ne_one] using frobeniusPsi_one_add_X_pow p hp 1
 
-@[simp]
-theorem frobeniusPsi_frobeniusSubst (a : R⟦X⟧) :
+/-- Integral averaging is a left inverse of Frobenius substitution. -/
+@[simp] theorem frobeniusPsi_frobeniusSubst (a : R⟦X⟧) :
     frobeniusPsi p hp (frobeniusSubst R p a) = a := by
   rw [frobeniusPsi_eq_iff, trace_frobeniusAlgebra_frobeniusSubst p hp]
 
-@[simp]
-theorem frobeniusPsi_C (c : R) : frobeniusPsi p hp (C c) = C c := by
+@[simp] theorem frobeniusPsi_C (c : R) : frobeniusPsi p hp (C c) = C c := by
   simpa only [frobeniusSubst_C] using frobeniusPsi_frobeniusSubst p hp (C c)
 
-section Topology
-
 open scoped WithPiTopology
-
 variable [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [T2Space R]
 
-/-- Integral averaging is continuous for coefficientwise convergence. -/
+/-- For compact Hausdorff coefficients, ψ is continuous for coefficientwise convergence. -/
 theorem continuous_frobeniusPsi : Continuous (frobeniusPsi p hp) := by
   rw [funext (frobeniusPsi_apply p hp)]
   exact (continuous_apply (0 : Fin p)).comp (continuous_frobeniusBasis_repr p hp)
-
-end Topology
 
 end PowerSeries

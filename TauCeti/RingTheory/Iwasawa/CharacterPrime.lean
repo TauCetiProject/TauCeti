@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Iwasawa.RootMultiplicity
 
 import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Zeros
 
@@ -157,8 +158,8 @@ theorem ker_eq_span_cyclotomic_prime_pow_comp_X_add_one (hpI : (p : A) ∈ I)
       Ideal.span {(((cyclotomic (p ^ r) A).comp (X + 1) : A[X]) : A⟦X⟧)} := by
   have H := cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpI r
   have hroot : aeval (φ PowerSeries.X) ((cyclotomic (p ^ r) A).comp (X + 1)) = 0 := by
-    rw [hφ, aeval_comp, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
-    simpa using hζ.isRoot_cyclotomic (NeZero.pos _)
+    rw [hφ]
+    exact hζ.aeval_cyclotomic_comp_X_add_one
   rw [H.ker_eq_span_minpoly hroot, hφ, hζ.minpoly_sub_one_eq_cyclotomic_comp_of_prime A hpA]
 
 /-- **Characters of the same order have the same prime** over an integrally closed domain `A`,

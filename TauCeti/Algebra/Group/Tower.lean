@@ -128,10 +128,11 @@ lemma proj_apply (n : ℕ) (g : r.lim) : r.proj n g = (g : ∀ n, G n) n :=
 lemma map_coe_succ (n : ℕ) (g : r.lim) : r n ((g : ∀ n, G n) (n + 1)) = (g : ∀ n, G n) n :=
   g.property n
 
-/-- If evaluation intertwines `F` with the transitions, iterating `F` on a lift of the
-coordinate at level `n + k` recovers the coordinate at level `k`. -/
+/-- If evaluation intertwines `F` with transitions from level `n + k` down to `k`,
+iterating `F` on a lift at level `n + k` recovers the coordinate at level `k`. -/
 theorem apply_iterate_eq_proj {M : Type*} (F : M → M) (e : ∀ n, M → G n)
-    (he : ∀ n u, r n (e (n + 1) u) = e n (F u)) (x : r.lim) (k n : ℕ) {g : M}
+    (x : r.lim) (k n : ℕ) (he : ∀ i, k ≤ i → i < n + k → ∀ u, r i (e (i + 1) u) = e i (F u))
+    {g : M}
     (hg : e (n + k) g = r.proj (n + k) x) :
     e k (F^[n] g) = r.proj k x := by
   induction n generalizing k with
@@ -140,7 +141,8 @@ theorem apply_iterate_eq_proj {M : Type*} (F : M → M) (e : ∀ n, M → G n)
     simpa only [Function.iterate_zero_apply] using hg
   | succ n ih =>
     rw [Nat.succ_add, ← Nat.add_succ] at hg
-    rw [Function.iterate_succ_apply', ← he, ih _ hg]
+    rw [Function.iterate_succ_apply', ← he k le_rfl (by omega),
+      ih (k + 1) (fun i hi hi' ↦ he i (by omega) (by omega)) hg]
     simp
 
 /-- Two compatible families are equal when all their coordinates agree. -/

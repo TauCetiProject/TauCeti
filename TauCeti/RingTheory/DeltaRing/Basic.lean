@@ -180,6 +180,13 @@ theorem isFrobeniusLift_iff (f : A →+* A) :
     IsFrobeniusLift p f ↔ ∀ x, (p : A) ∣ f x - x ^ p :=
   ⟨fun h => h.dvd_sub_pow, fun h => ⟨h⟩⟩
 
+/-- The identity lifts Frobenius exactly when every element is congruent to its
+`p`-th power modulo `p`. -/
+theorem isFrobeniusLift_id_iff :
+    IsFrobeniusLift p (RingHom.id A) ↔ ∀ r : A, (p : A) ∣ r ^ p - r := by
+  simp only [isFrobeniusLift_iff, RingHom.id_apply]
+  exact forall_congr' fun _ ↦ dvd_sub_comm
+
 /-- `f` is a Frobenius lift if and only if every `f x` has the form `x ^ p + p * y`. -/
 theorem isFrobeniusLift_iff_exists (f : A →+* A) :
     IsFrobeniusLift p f ↔ ∀ x, ∃ y, f x = x ^ p + p * y := by

@@ -6,19 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Measure.FrobeniusTrace
+public import TauCeti.NumberTheory.Padics.Measure.RootTranslation
+import TauCeti.RingTheory.PowerSeries.Frobenius.Roots
 
 /-!
 # Integral root averaging and descent
 
-The sum of the `p` root translates of an integral power series is `p` times its
-Frobenius-after-psi projection, after embedding the coefficients into the integers of `ℂ_p`.
-The root translates are topological evaluations: their arguments may have nonzero constant
-terms. All series carry the coefficientwise p-adic topology.
+Let `ζ` be a primitive `p`-th root in the integers of `ℂ_p`. Sum the translates of an
+integral series `F` over the `p` powers of `ζ`. The arguments may have nonzero constant
+terms, so the translates use topological evaluation in the coefficientwise topology.
 
-The average descends uniquely to an integral series before Frobenius, namely `psiSeries p F`.
-Thus neither division by `p` in the receiving integer ring nor an inverse substitution is
-needed to recover psi. The trace splits as the sum of translates after Frobenius
-substitution and coefficient extension. Before substitution the trace is `p` times psi.
+By `IsPrimitiveRoot.map_frobeniusSubst_trace_eq_sum_cyclotomicTranslate`, this sum
+is the trace after Frobenius substitution and coefficient extension. By
+`PowerSeries.trace_frobeniusAlgebra_eq_mul_psiSeries`, the trace is `p` times
+`psiSeries p F`. The inclusion of `ℤ_p` into the integers of `ℂ_p` is injective, so
+the sum determines this integral average uniquely before substitution.
 
 ## References
 
@@ -28,32 +30,37 @@ substitution and coefficient extension. Before substitution the trace is `p` tim
 
 public section
 
-open PowerSeries TauCeti TauCeti.IwasawaAveraging
-open PadicComplex (integralCoefficientMap)
+open PowerSeries TauCeti
+open PadicComplex (integralCoefficientMap continuous_integralCoefficientMap
+  isTopologicallyNilpotent_sub_one)
 open scoped PowerSeries.WithPiTopology
 
 namespace IsPrimitiveRoot
 
 variable {p : ℕ} [Fact p.Prime] {ζ : 𝓞_ℂ_[p]}
 
-/-- The integral root-average identity for every integral power series. The factor `p`
-remains on the integral side, including at the prime two. -/
-theorem sum_rootTranslation (hζ : IsPrimitiveRoot ζ p) (F : ℤ_[p]⟦X⟧) :
-    ∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ) F =
+/-- For a primitive `p`-th root `ζ`, summing over its `p` powers gives `p` times the
+Frobenius substitution of the integral average after extending coefficients. -/
+theorem sum_cyclotomicTranslate (hζ : IsPrimitiveRoot ζ p) (F : ℤ_[p]⟦X⟧) :
+    ∑ i : Fin p, cyclotomicTranslate (continuous_integralCoefficientMap p)
+        (isTopologicallyNilpotent_sub_one p ζ hζ.pow_eq_one) i F =
       (p : PowerSeries 𝓞_ℂ_[p]) * map (integralCoefficientMap p)
         ((psiSeries p F).subst ((1 + X) ^ p - 1)) := by
-  rw [← hζ.map_frobeniusSubst_trace_eq_sum_rootTranslation, trace_frobeniusAlgebra_eq_mul_psiSeries,
+  rw [← hζ.map_frobeniusSubst_trace_eq_sum_cyclotomicTranslate
+    PadicInt.isSMulRegular_natCast_p, trace_frobeniusAlgebra_eq_mul_psiSeries,
     map_mul, map_natCast, map_mul, map_natCast, frobeniusSubst_apply]
 
-/-- A series descends the integral root average before Frobenius if and only if it is psi
-of the original series. This characterizes both the existence and uniqueness of descent. -/
-theorem mul_map_subst_eq_sum_rootTranslation_iff (hζ : IsPrimitiveRoot ζ p)
+/-- Through the embedding of `ℤ_p` into the integers of `ℂ_p`, the sum over the `p`
+powers of a primitive `p`-th root `ζ` determines the unique series `G = psiSeries p F`
+before Frobenius substitution and multiplication by `p`. -/
+theorem mul_map_subst_eq_sum_cyclotomicTranslate_iff (hζ : IsPrimitiveRoot ζ p)
     (F G : ℤ_[p]⟦X⟧) :
     (p : PowerSeries 𝓞_ℂ_[p]) * map (integralCoefficientMap p)
         (G.subst ((1 + X) ^ p - 1)) =
-      ∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ) F ↔
+      ∑ i : Fin p, cyclotomicTranslate (continuous_integralCoefficientMap p)
+        (isTopologicallyNilpotent_sub_one p ζ hζ.pow_eq_one) i F ↔
       G = psiSeries p F := by
-  rw [hζ.sum_rootTranslation]
+  rw [hζ.sum_cyclotomicTranslate]
   have hp : (p : PowerSeries 𝓞_ℂ_[p]) ≠ 0 := by
     intro h
     have h' := congrArg (fun S : PowerSeries 𝓞_ℂ_[p] ↦ ((constantCoeff S : 𝓞_ℂ_[p]) : ℂ_[p])) h
@@ -71,21 +78,20 @@ theorem mul_map_subst_eq_sum_rootTranslation_iff (hζ : IsPrimitiveRoot ζ p)
 example (hζ : IsPrimitiveRoot ζ p) (F : ℤ_[p]⟦X⟧) :
     ∃! G : ℤ_[p]⟦X⟧, (p : PowerSeries 𝓞_ℂ_[p]) * map (integralCoefficientMap p)
         (G.subst ((1 + X) ^ p - 1)) =
-      ∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ) F := by
-  simp_rw [hζ.mul_map_subst_eq_sum_rootTranslation_iff]
+      ∑ i : Fin p, cyclotomicTranslate (continuous_integralCoefficientMap p)
+        (isTopologicallyNilpotent_sub_one p ζ hζ.pow_eq_one) i F := by
+  simp_rw [hζ.mul_map_subst_eq_sum_cyclotomicTranslate_iff]
   exact existsUnique_eq
 
 -- The series `(1 + X)⁻¹` has coefficients `(-1)^n`, which do not tend to zero.
 -- Nevertheless its root average vanishes, since the atom at `-1` is supported on units.
 example (hζ : IsPrimitiveRoot ζ p) :
-    ∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ)
+    ∑ i : Fin p, cyclotomicTranslate (continuous_integralCoefficientMap p)
+        (isTopologicallyNilpotent_sub_one p ζ hζ.pow_eq_one) i
       (binomialSeries ℤ_[p] (-1 : ℤ_[p])) = 0 := by
   have hu : ¬ (p : ℤ_[p]) ∣ -1 :=
     fun h ↦ PadicInt.p_nonunit (isUnit_of_dvd_unit h (by simp))
-  rw [hζ.sum_rootTranslation, psiSeries_binomialSeries_of_not_dvd hu]
-  have hz : (0 : ℤ_[p]⟦X⟧).subst ((1 + X : ℤ_[p]⟦X⟧) ^ p - 1) = 0 := by
-    simpa only [map_zero] using
-      (subst_C (a := (1 + X : ℤ_[p]⟦X⟧) ^ p - 1) (0 : ℤ_[p]))
-  simp only [hz, map_zero, mul_zero]
+  rw [hζ.sum_cyclotomicTranslate, psiSeries_binomialSeries_of_not_dvd hu]
+  simp only [PowerSeries.subst_zero, map_zero, mul_zero]
 
 end IsPrimitiveRoot

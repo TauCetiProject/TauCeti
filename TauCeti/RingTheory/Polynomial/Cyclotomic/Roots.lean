@@ -15,19 +15,21 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 /-!
 # Roots of cyclotomic and related polynomials at primitive roots of unity
 
-A primitive `e`-th root of unity in a domain is a root of the cyclotomic polynomial `Φ_e` over any
-ring, once its coefficients are mapped into the domain along a ring homomorphism. In an integral
+For `e > 0`, a primitive `e`-th root of unity in a domain is a root of `Φ_e` over any ring
+whose coefficients map into the domain along a ring homomorphism. In an integral
 domain containing a suitable primitive root of unity, this file also records the root multisets of
 `∑ k ∈ Finset.range (n + 1), X ^ k`, `X ^ n + 1`, and `(X ^ (n - 1) + 1) * (X + 1)`. In any integral
-domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ Finset.range n, X ^ k`.
+domain and for `n > 0`, the `n`-th roots of unity are `1` together with the roots of
+`∑ k ∈ Finset.range n, X ^ k`.
 
 ## Main results
 
 * `IsPrimitiveRoot.eval₂_cyclotomic`: for `e > 0`, a primitive `e`-th root of unity in a domain is
   a root of `cyclotomic e S` along any ring homomorphism `S →+* R`;
   `IsPrimitiveRoot.aeval_cyclotomic` is the case of an algebra map.
+  Then `IsPrimitiveRoot.aeval_cyclotomic_comp_X_add_one` gives the root after translation.
 * `Polynomial.nthRoots_one_eq_cons_roots_sum_range_X_pow`: the `n`-th roots of unity are `1`
-  together with the roots of `∑ k < n, X ^ k`, over any integral domain.
+  together with the roots of `∑ k < n, X ^ k` for positive `n`, over any integral domain.
 * `Polynomial.roots_sum_range_X_pow`, `Polynomial.roots_X_pow_add_one`, and
   `Polynomial.roots_X_pow_add_one_mul_X_add_one`: root multisets of `∑ k < n + 1, X ^ k`,
   `X ^ n + 1`, and `(X ^ (n - 1) + 1) * (X + 1)` over any integral domain with a primitive root of
@@ -65,7 +67,8 @@ theorem aeval_cyclotomic {e : ℕ} {S R : Type*} [CommRing S] [CommRing R] [IsDo
   rw [aeval_def]
   exact hr.eval₂_cyclotomic (algebraMap S R)
 
-/-- A primitive root minus one is a zero of the translated cyclotomic polynomial. -/
+/-- For positive `e`, a primitive `e`-th root `r` in a domain that is an `S`-algebra
+makes `r - 1` a zero of `Φ_e(X + 1)` over `S`. -/
 theorem aeval_cyclotomic_comp_X_add_one {e : ℕ} {S R : Type*} [CommRing S] [CommRing R]
     [IsDomain R] [NeZero e] [Algebra S R] {r : R} (hr : IsPrimitiveRoot r e) :
     aeval (r - 1) ((cyclotomic e S).comp (X + 1)) = 0 := by

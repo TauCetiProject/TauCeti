@@ -41,6 +41,7 @@ is computed in the fraction field of `R⟦X⟧`, so no coefficients beyond `R` a
 public section
 
 open PowerSeries TauCeti TauCeti.IwasawaAveraging
+open PadicComplex (continuous_integralCoefficientMap isTopologicallyNilpotent_sub_one)
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -50,18 +51,21 @@ local notation "ι" => algebraMap (PowerSeries ℂ_[p]) (FractionRing (PowerSeri
 
 namespace TauCeti.IwasawaAveraging
 
-/-- An integral rational series translates to the quotient of its translated numerator
-and denominator in the fraction field of `ℂ_p⟦X⟧`. -/
-theorem rootTranslation_eq_div (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ)
+/-- If `Q * F = P` as integral power series and `Q` has unit constant coefficient,
+translation by a power of a `p`-th root of unity sends `F` to the quotient of the
+translated polynomials `P` and `Q` in the fraction field of `ℂ_p⟦X⟧`. -/
+theorem cyclotomicTranslate_eq_div (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ)
     (P Q : Polynomial ℤ_[p]) (hQ : IsUnit (Q.coeff 0))
     (F : PowerSeries ℤ_[p]) (hF : (Q : PowerSeries ℤ_[p]) * F = P) :
-    ι (PowerSeries.map (𝓞_ℂ_[p]).subtype (rootTranslation p ζ hζ i F)) =
+    ι (PowerSeries.map (𝓞_ℂ_[p]).subtype (cyclotomicTranslate
+      (continuous_integralCoefficientMap p) (isTopologicallyNilpotent_sub_one p ζ hζ) i F)) =
       ι (P.eval₂ κ (C ((ζ : ℂ_[p]) ^ i) * (1 + X) - 1)) /
         ι (Q.eval₂ κ (C ((ζ : ℂ_[p]) ^ i) * (1 + X) - 1)) := by
-  apply (eq_div_iff ((isUnit_eval₂_rootTranslation p ζ hζ i Q hQ).map ι).ne_zero).2
+  apply (eq_div_iff ((isUnit_eval₂_cyclotomicTranslate p ζ hζ i Q hQ).map ι).ne_zero).2
   have h := congrArg
-    (fun S ↦ ι (PowerSeries.map (𝓞_ℂ_[p]).subtype (rootTranslation p ζ hζ i S))) hF
-  simpa only [map_mul, map_rootTranslation_coe, mul_comm] using h
+    (fun S ↦ ι (PowerSeries.map (𝓞_ℂ_[p]).subtype (cyclotomicTranslate
+      (continuous_integralCoefficientMap p) (isTopologicallyNilpotent_sub_one p ζ hζ) i S))) hF
+  simpa only [map_mul, map_cyclotomicTranslate_coe p ζ hζ, mul_comm] using h
 
 /-- Extending coefficients along a map `e : R → ℂ_p` compatible with the inclusions of `ℤ_p`
 sends a translated polynomial over `R` to the translated polynomial over `ℂ_p`. -/
@@ -89,7 +93,7 @@ theorem eval₂_mul_one_add_X_sub_one_ne_zero {R : Type*} [CommRing R] {ζ : R} 
   have hζ' : e ζ ^ p = 1 := by rw [← map_pow, hζ, map_one]
   have hmem : e ζ ∈ 𝓞_ℂ_[p] := PadicComplexInt.mem_iff_norm_le_one.2
     (isOfFinOrder_iff_pow_eq_one.2 ⟨p, (Fact.out : p.Prime).pos, hζ'⟩).norm_eq_one.le
-  have hunit := isUnit_eval₂_rootTranslation p ⟨e ζ, hmem⟩ (Subtype.ext (by simpa using hζ'))
+  have hunit := isUnit_eval₂_cyclotomicTranslate p ⟨e ζ, hmem⟩ (Subtype.ext (by simpa using hζ'))
     i Q hQ
   intro h
   have h' := congrArg (PowerSeries.map e) h
@@ -116,9 +120,9 @@ theorem mul_map_subst_psiSeries_eq_sum_div {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot
   have hζ₀ : IsPrimitiveRoot ζ₀ p :=
     hζ.of_map_of_injective (f := (𝓞_ℂ_[p]).subtype) Subtype.val_injective
   have h := congrArg (fun S ↦ ι (PowerSeries.map (𝓞_ℂ_[p]).subtype S))
-    (hζ₀.sum_rootTranslation F).symm
+    (hζ₀.sum_cyclotomicTranslate F).symm
   simp only [map_mul, map_natCast, map_sum,
-    rootTranslation_eq_div ζ₀ hζ₀.pow_eq_one _ P Q hQ F hF] at h
+    cyclotomicTranslate_eq_div ζ₀ hζ₀.pow_eq_one _ P Q hQ F hF] at h
   convert h using 1
   congr 2
   ext n

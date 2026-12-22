@@ -13,21 +13,22 @@ import Mathlib.GroupTheory.GroupAction.Basic
 /-!
 # Continuous actions and orbits
 
-A continuous action restricts to a continuous action on each orbit. For a σ-compact
-subgroup with Baire orbit, the orbit map sends identity neighborhoods
-to neighborhoods in the orbit.
+A continuous action restricts to a continuous action on each orbit. If a σ-compact
+subgroup acts continuously on a Hausdorff space and the orbit is Baire, the orbit
+map sends identity neighborhoods to neighborhoods in the orbit.
 
-For a faithful continuous action on a Hausdorff space, `T2Space.of_faithfulSMul`
-shows that the scalars are Hausdorff as well.
+For a faithful action on a Hausdorff space, continuity in the scalar for each fixed
+point suffices to separate the scalars (`T2Space.of_faithfulSMul`).
 -/
 
 public section
 
-/-- A faithful continuous action on a Hausdorff space separates the scalars. -/
-theorem T2Space.of_faithfulSMul (M X : Type*) [TopologicalSpace M] [TopologicalSpace X]
-    [T2Space X] [SMul M X] [FaithfulSMul M X] [ContinuousSMul M X] : T2Space M :=
-  .of_injective_continuous (smul_left_injective' (M := M) (α := X))
-    (continuous_pi fun _ ↦ continuous_id.smul continuous_const)
+/-- A faithful action on a Hausdorff space separates the scalars if every orbit map
+is continuous. -/
+theorem T2Space.of_faithfulSMul (M X : Type*) [TopologicalSpace M]
+    [TopologicalSpace X] [T2Space X] [SMul M X] [FaithfulSMul M X]
+    (h : ∀ x : X, Continuous fun m : M ↦ m • x) : T2Space M :=
+  .of_injective_continuous (smul_left_injective' (M := M) (α := X)) (continuous_pi h)
 
 namespace MulAction
 

@@ -13,27 +13,18 @@ import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 /-!
 # Specializing norms and splitting the norm and trace by evaluation
 
-A ring map taking one basis to another carries the norm to the new norm
-when the maps on the algebras and their scalar rings agree on scalars.
-
-Suppose ring maps into a common ring agree on the scalars of a finite free algebra.
-By `Module.Basis.mul_leftMulMatrix_map`, the evaluation matrix intertwines left
-multiplication with the diagonal matrix of the evaluations. If its determinant is a
-nonzerodivisor, the norm and trace map to the product and sum of the evaluations.
-The determinant need not be a unit.
-
-This generalizes the Vandermonde argument of
-`TauCeti.algebraMap_norm_standardTameCover_eq_prod` to arbitrary finite bases.
+Compatible ring maps carrying one basis to another preserve norms. For a finite basis,
+`Module.Basis.mul_leftMulMatrix_map` intertwines multiplication with diagonal evaluation.
+A regular evaluation determinant suffices to split norms and traces into products and sums.
+Applications include root translations and the Kummer cover norm
+(`TauCeti.algebraMap_norm_standardTameCover_eq_prod`).
 -/
 
 public section
 
 namespace Module.Basis
-
 open Matrix
-
 variable {R A S ι : Type*}
-
 variable [CommRing R] [CommRing S]
 
 /-- A map of algebras over a change of scalars preserves the norm when it carries
@@ -54,7 +45,8 @@ theorem map_norm_eq_norm {B : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra S 
 
 variable [Fintype ι] [DecidableEq ι]
 
-/-- A regular evaluation determinant splits the norm into a product. -/
+/-- If all evaluations restrict to `g` and their matrix on `b` has regular determinant,
+`g` sends the norm to the product of the evaluations. -/
 theorem map_norm_eq_prod_of_det_mem_nonZeroDivisors [Ring A] [Algebra R A]
     (b : Basis ι R A) (g : R →+* S) (t : ι → A →+* S)
     (ht : ∀ i a, t i (algebraMap R A a) = g a) {V : Matrix ι ι S}
@@ -65,7 +57,8 @@ theorem map_norm_eq_prod_of_det_mem_nonZeroDivisors [Ring A] [Algebra R A]
     mul_cancel_left_mem_nonZeroDivisors hd] at h
   rw [Algebra.norm_eq_matrix_det b, RingHom.map_det, RingHom.mapMatrix_apply, h]
 
-/-- A regular evaluation determinant splits the trace into a sum. -/
+/-- If all evaluations of a commutative algebra restrict to `g` and their matrix on `b`
+has regular determinant, `g` sends the trace to the sum of the evaluations. -/
 theorem map_trace_eq_sum_of_det_mem_nonZeroDivisors [CommRing A] [Algebra R A]
     (b : Basis ι R A) (g : R →+* S) (t : ι → A →+* S)
     (ht : ∀ i a, t i (algebraMap R A a) = g a) {V : Matrix ι ι S}

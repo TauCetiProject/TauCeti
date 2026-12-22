@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.DyadicCoordinate
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ProcyclicProdCoordinate
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.RingTheory.PowerSeries.PiTopology
 
 /-!
 # Topology of the power-series coordinates with finite group-ring coefficients
@@ -102,10 +103,8 @@ theorem continuous_prodPowerSeriesCoordinate_symm :
     Continuous (prodPowerSeriesCoordinate C hΓ hγ).symm := by
   have : CompactSpace (MonoidAlgebra ℤ_[p] C) :=
     (TauCeti.ModuleTopology.equivFunHomeomorph (MonoidAlgebra.basis C ℤ_[p])).symm.compactSpace
-  have : CompactSpace (PowerSeries (MonoidAlgebra ℤ_[p] C)) :=
-    inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → MonoidAlgebra ℤ_[p] C))
-  exact (Continuous.homeoOfEquivCompactToT2 (f := (prodPowerSeriesCoordinate C hΓ hγ).toEquiv)
-    (continuous_prodPowerSeriesCoordinate C hΓ hγ)).symm.continuous
+  exact (continuous_prodPowerSeriesCoordinate C hΓ hγ).continuous_symm_of_equiv_compact_to_t2
+    (f := (prodPowerSeriesCoordinate C hΓ hγ).toEquiv)
 
 end Product
 
@@ -175,10 +174,8 @@ theorem continuous_dyadicCoordinate_symm
   have : CompactSpace (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2))) :=
     (TauCeti.ModuleTopology.equivFunHomeomorph
       (MonoidAlgebra.basis (Multiplicative (ZMod 2)) ℤ_[2])).symm.compactSpace
-  have : CompactSpace (PowerSeries (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2)))) :=
-    inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2))))
-  exact (Continuous.homeoOfEquivCompactToT2 (f := (dyadicCoordinate e).toEquiv)
-    (continuous_dyadicCoordinate e)).symm.continuous
+  exact (continuous_dyadicCoordinate e).continuous_symm_of_equiv_compact_to_t2
+    (f := (dyadicCoordinate e).toEquiv)
 
 end Dyadic
 

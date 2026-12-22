@@ -103,7 +103,7 @@ theorem WithPiTopology.isAdic_comap_constantCoeff [TopologicalSpace R] (hI : IsA
     intro s hs
     simpa only [U, Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
 
-/-- Equality of series can be tested at all positive powers of a constant. -/
+/-- Over a `(π)`-adically Hausdorff ring, test equality modulo all positive powers of `C π`. -/
 theorem eq_of_forall_C_pow_dvd_sub (π : R)
     [IsHausdorff (Ideal.span {π}) R]
     {a b : R⟦X⟧} (h : ∀ n : ℕ, C π ^ (n + 1) ∣ a - b) : a = b := by

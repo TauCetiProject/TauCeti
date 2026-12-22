@@ -706,12 +706,12 @@ open Matrix
 
 variable {R A S ι : Type*} [Fintype ι] [DecidableEq ι]
 
--- The evaluation argument comes from TauCeti.algebraMap_norm_standardTameCover_eq_prod.
-/-- Evaluating the columns of left multiplication gives diagonal multiplication
-on the rows of the evaluation matrix. -/
-theorem mul_leftMulMatrix_map [CommSemiring R] [Semiring A] [Algebra R A] [CommSemiring S]
-    (b : Basis ι R A) (g : R →+* S) (t : ι → A →+* S)
-    (ht : ∀ i a, t i (algebraMap R A a) = g a) {V : Matrix ι ι S}
+/-- If each `t i` restricts to `g` on scalars and `V i j = t i (b j)`, multiplying `V` on the
+right by the left multiplication matrix of `x` mapped along `g` scales row `i` by `t i x`. -/
+theorem mul_leftMulMatrix_map [CommSemiring R] [Semiring A] [Algebra R A] [Semiring S]
+    {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (b : Basis ι R A) (g : R →+* S) (t : κ → A →+* S)
+    (ht : ∀ i a, t i (algebraMap R A a) = g a) {V : Matrix κ ι S}
     (hV : ∀ i j, V i j = t i (b j)) (x : A) :
     V * (Algebra.leftMulMatrix b x).map g = diagonal (fun i ↦ t i x) * V := by
   ext i j
@@ -719,7 +719,7 @@ theorem mul_leftMulMatrix_map [CommSemiring R] [Semiring A] [Algebra R A] [CommS
   conv_rhs => rw [← map_mul, ← b.sum_repr (x * b j), map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [hV, Matrix.map_apply, Algebra.leftMulMatrix_eq_repr_mul, Algebra.smul_def,
-    map_mul (t i), ht, mul_comm]
+    Algebra.commutes, map_mul (t i), ht]
 
 end Module.Basis
 

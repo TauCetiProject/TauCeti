@@ -363,7 +363,8 @@ even when the extension is ramified. -/
 instance isAdicComplete_span_natCast (E : Type*) [Field E] [ValuativeRel E] [TopologicalSpace E]
     [IsNonarchimedeanLocalField E] [Algebra ℚ_[p] E] [ValuativeExtension ℚ_[p] E] :
     IsAdicComplete (Ideal.span {(p : 𝒪[E])}) 𝒪[E] := by
-  apply IsLocalRing.isAdicComplete_span_singleton_of_compactSpace
+  apply IsLocalRing.isAdicComplete_of_ne_top_of_compactSpace
+  apply Ideal.span_singleton_ne_top
   rw [← map_natCast (algebraMap 𝒪[ℚ_[p]] 𝒪[E]), isUnit_map_iff]
   exact (irreducible_natCast_self p).not_isUnit
 

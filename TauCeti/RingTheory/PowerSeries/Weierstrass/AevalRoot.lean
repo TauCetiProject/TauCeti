@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 public import Mathlib.RingTheory.Polynomial.Quotient
 public import TauCeti.RingTheory.Polynomial.Distinguished
+public import TauCeti.RingTheory.PowerSeries.PiTopology
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Basic
-public import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Ring.Ideal
@@ -25,8 +24,8 @@ distinguished at `I`. Weierstrass division identifies `A⟦X⟧ ⧸ (g)` with `A
 commutative `A`-algebra `B` determines an `A`-algebra homomorphism
 `Polynomial.IsDistinguishedAt.aevalRoot : A⟦X⟧ →ₐ[A] B` sending `X` to `s`: a power series is
 evaluated through its Weierstrass remainder modulo `g`. The construction uses no topology on `B`.
-Over compact Hausdorff coefficients, this evaluation is continuous for the coefficient
-topology and any topology on `B` with continuous addition and scalar action.
+If `A` is a compact Hausdorff topological ring, this evaluation is continuous for the
+coefficient topology and any topology on `B` with continuous addition and scalar action.
 
 This is how power series over the integers `O` of a local field are evaluated at the torsion
 points of a Lubin–Tate formal group: such a point is a root of an iterate of a Lubin–Tate
@@ -43,13 +42,16 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 
 * `Polynomial.IsDistinguishedAt.algEquivQuotient_mk`: the identification of `A[X] ⧸ (g)` with
   `A⟦X⟧ ⧸ (g)` on classes of polynomials.
-* `Polynomial.IsDistinguishedAt.continuous_aevalRoot`: over compact Hausdorff coefficients,
-  evaluation is continuous for any topology on `B` with continuous addition and scalar action.
+* `Polynomial.IsDistinguishedAt.continuous_aevalRoot`: if `A` is a compact Hausdorff
+  topological ring, evaluation is continuous for any topology on `B` with continuous
+  addition and scalar action.
 * `Polynomial.IsDistinguishedAt.hasEval`: under the same hypotheses, every root of `g` is
   topologically nilpotent.
+* `PowerSeries.hasEval_sub_one_of_pow_prime_pow_eq_one` applies this to prime-power
+  roots of unity minus one when the prime belongs to `I`.
 * `Polynomial.IsDistinguishedAt.aevalRoot_coe`: on polynomials it is `Polynomial.aeval s`.
 * `Polynomial.IsDistinguishedAt.eq_aevalRoot`: it is the only `A`-algebra homomorphism
-  `A⟦X⟧ →ₐ[A] B` sending `X` to a root of `g`.
+  `A⟦X⟧ →ₐ[A] B` sending `X` to the specified root `s`.
 * `Polynomial.IsDistinguishedAt.map_aevalRoot`: algebra homomorphisms commute with it.
 * `Polynomial.IsDistinguishedAt.aevalRoot_subst`: evaluating `φ(ψ)` at `s` is evaluating `φ` at
   the value of `ψ` at `s`, when that value is again a root of `g`.
@@ -84,19 +86,19 @@ def aevalRoot : A⟦X⟧ →ₐ[A] B :=
       (Ideal.Quotient.mkₐ A _)
 
 open scoped PowerSeries.WithPiTopology in
-/-- Over a compact Hausdorff topological ring, evaluation at a root of a distinguished
-polynomial is continuous whenever the target is a topological module. -/
+/-- Let `A` be an `I`-adically complete compact Hausdorff topological ring and `g`
+distinguished at `I`. Evaluation at a root of `g` in a commutative `A`-algebra with
+continuous addition and scalar action is continuous for the coefficient topology. -/
 theorem continuous_aevalRoot [TopologicalSpace A] [IsTopologicalRing A] [CompactSpace A]
     [T2Space A] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul A B] :
     Continuous (H.aevalRoot hs) := by
   let J : Ideal A⟦X⟧ := Ideal.span {(g : A⟦X⟧)}
   have : IsClosed (J : Set A⟦X⟧) := Ideal.isClosed_span_singleton_of_compactSpace _
   have := H.isWeierstrassFactorizationAt.finite_quotient
-  have : ContinuousSMul A (A⟦X⟧ ⧸ J) := continuousSMul_of_algebraMap A _ (by
-    rw [IsScalarTower.algebraMap_eq A A⟦X⟧ (A⟦X⟧ ⧸ J), RingHom.coe_comp]
-    exact continuous_quotient_mk'.comp (continuous_algebraMap A A⟦X⟧))
-  rw [aevalRoot, AlgHom.coe_comp, ← AlgHom.coe_toLinearMap, Ideal.Quotient.coe_mkₐ]
-  exact (LinearMap.continuous_of_finite_of_compactSpace _).comp continuous_quotient_mk'
+  have : ContinuousSMul A (A⟦X⟧ ⧸ J) := IsScalarTower.continuousSMul A⟦X⟧
+  rw [aevalRoot, AlgHom.coe_comp, ← AlgHom.coe_toLinearMap, Ideal.Quotient.mkₐ_eq_mk]
+  exact (LinearMap.continuous_of_finite_of_compactSpace _).comp
+    (QuotientRing.isOpenQuotientMap_mk J).continuous
 
 private theorem aevalRoot_apply (φ : A⟦X⟧) :
     H.aevalRoot hs φ = AdjoinRoot.liftAlgHom g (Algebra.ofId A B) s
@@ -117,13 +119,25 @@ theorem aevalRoot_X : H.aevalRoot hs PowerSeries.X = s := by
 
 open scoped PowerSeries.WithPiTopology in
 include H hs in
-/-- Over compact Hausdorff coefficients, a root of a distinguished polynomial in a
-topological module is topologically nilpotent. -/
+/-- Let `A` be an `I`-adically complete compact Hausdorff topological ring and `g`
+distinguished at `I`. Every root of `g` in a commutative `A`-algebra with continuous
+addition and scalar action is topologically nilpotent. -/
 theorem hasEval [TopologicalSpace A] [IsTopologicalRing A] [CompactSpace A]
     [T2Space A] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul A B] :
     PowerSeries.HasEval s := by
   rw [← H.aevalRoot_X hs]
   exact PowerSeries.HasEval.X.map (H.continuous_aevalRoot hs)
+
+/-- For prime `p` over a compact Hausdorff commutative topological ring complete at an
+ideal containing `p`, if `ζ ^ (p ^ n) = 1` in a commutative algebra with continuous addition
+and scalar action, then `ζ - 1` is topologically nilpotent. -/
+theorem _root_.PowerSeries.hasEval_sub_one_of_pow_prime_pow_eq_one {p n : ℕ} [Fact p.Prime]
+    {R Ω : Type*} [CommRing R] [CommRing Ω] [Algebra R Ω] {I : Ideal R}
+    [IsAdicComplete I R] [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
+    [T2Space R] [TopologicalSpace Ω] [ContinuousAdd Ω] [ContinuousSMul R Ω]
+    (hpI : (p : R) ∈ I) {ζ : Ω} (h : ζ ^ p ^ n = 1) : HasEval (ζ - 1) :=
+  (TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one Fact.out hpI n).hasEval
+    (by simp [h])
 
 /-- Equal roots give the same value of every power series. -/
 theorem aevalRoot_congr {s' : B} (hs' : aeval s' g = 0) (h : s = s') (φ : A⟦X⟧) :

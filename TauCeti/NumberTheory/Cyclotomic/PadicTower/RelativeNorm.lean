@@ -49,6 +49,8 @@ units are continuous for the inherited topologies. This holds for every prime, i
   `TauCeti.padicCyclotomicField.integralNorm_integralRoot` and
   `TauCeti.padicCyclotomicField.integralNorm_integralRoot_sub_one`: the integral norms of `p`-adic
   integers, of `ζ (n + 1)` and of `ζ (n + 1) - 1`.
+* `TauCeti.padicCyclotomicField.integralNorm_integralRoot_ne_of_two` shows that the
+  unsigned dyadic roots fail every norm condition.
 * `TauCeti.padicCyclotomicField.reduction_integralNorm`: an integer of `K (n + 1)` and its norm
   have the same reduction in `ZMod p`.
 * `TauCeti.padicCyclotomicField.continuous_integralNorm` and
@@ -116,12 +118,11 @@ section Dyadic
 variable (Ω : Type*) [Field Ω] [Algebra ℚ_[2] Ω]
   [IsAlgClosed Ω] [Algebra ℤ_[2] Ω] [IsScalarTower ℤ_[2] ℚ_[2] Ω]
 
-/-- The unsigned sequence already fails the first norm condition at 2. -/
-theorem integralNorm_integralRoot_two_ne :
-    integralNorm 2 Ω 0 (integralRoot 2 Ω 1) ≠ integralRoot 2 Ω 0 := by
-  have h : IsPrimitiveRoot (integralRoot 2 Ω 0) 2 := isPrimitiveRoot_integralRoot 2 Ω 0
-  rw [integralNorm_integralRoot, h.eq_neg_one_of_two_right]
-  norm_num
+/-- At `p = 2` the unsigned roots fail the norm condition at every transition. -/
+theorem integralNorm_integralRoot_ne_of_two (n : ℕ) :
+    integralNorm 2 Ω n (integralRoot 2 Ω (n + 1)) ≠ integralRoot 2 Ω n := by
+  rw [integralNorm_integralRoot]
+  norm_num [CharZero.neg_eq_self_iff, (isPrimitiveRoot_integralRoot 2 Ω n).ne_zero (NeZero.ne _)]
 
 end Dyadic
 
