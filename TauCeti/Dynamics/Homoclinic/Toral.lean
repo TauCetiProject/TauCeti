@@ -177,9 +177,10 @@ private theorem exists_tendsto_pow_mulVecLin_apply_sub_intCast {A : Matrix ι ι
   have hAK : IsUnit (A ^ K).det := by
     rw [det_pow]
     exact hA.pow K
-  rw [map_sub, pow_mulVecLin_map_intCast_apply, add_comm K j, pow_add A, ← mulVec_mulVec,
-    mulVec_mulVec _ (A ^ K), mul_nonsing_inv _ hAK, one_mulVec, ← hnK, add_comm j K, hn',
-    sub_sub_cancel]
+  -- `Aᴷ⁺ʲ` maps the correction `A⁻ᴷ n K` to `Aʲ n K = n (K + j)`.
+  have hm : A ^ (K + j) *ᵥ ((A ^ K)⁻¹ *ᵥ n K) = n (K + j) := by
+    rw [hnK, pow_add, pow_mul_comm, mulVec_mulVec, mul_assoc, mul_nonsing_inv _ hAK, mul_one]
+  rw [map_sub, pow_mulVecLin_map_intCast_apply, hm, hn', sub_sub_cancel]
 
 /-! ### The stable component of an integer vector
 
