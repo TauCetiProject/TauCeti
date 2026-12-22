@@ -452,6 +452,18 @@ theorem exists_nsmul_mem_lattice_and_nsmul_mem_range :
       show algebraMap E 𝔸ᶠ[E] ((m • y) i) = _ from congrFun (hcomp y) i, hy']
     exact hmul _ (fun i j ↦ hma (Sum.inl (i, j))) _ (V.mem_lattice_iff.1 hy) i
 
+/-- Finitely many vectors of `E^n` have a common nonzero integer multiple in the lattice `Λ_V`. -/
+theorem exists_forall_nsmul_mem_lattice {κ : Type*} [Finite κ] (v : κ → ι → E) :
+    ∃ m : ℕ, m ≠ 0 ∧ ∀ j, m • v j ∈ V.lattice := by
+  obtain ⟨m, hm, hmem⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
+    fun q : ι × κ ↦ ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ v q.2)) q.1
+  refine ⟨m, hm, fun j ↦ V.mem_lattice_iff.2 fun i ↦ ?_⟩
+  have h_smul : algebraMap E 𝔸ᶠ[E] ∘ (m • v j) = (m : 𝔸ᶠ[E]) • (algebraMap E 𝔸ᶠ[E] ∘ v j) := by
+    ext k
+    simp [nsmul_eq_mul]
+  rw [h_smul, mulVec_smul]
+  exact hmem (i, j)
+
 open scoped Pointwise in
 /-- **The lattice of a space is a full lattice**: `Λ_V` is a finitely generated `ℤ`-submodule of
 `E^n` spanning it over `ℚ`. -/
