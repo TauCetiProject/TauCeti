@@ -276,7 +276,8 @@ private theorem componentGroupPointsToConnectedComponents_surjective [IsAlgClose
   rw [← PrimeSpectrum.basicOpen_connectedComponentIdempotent]
   exact (AlgHom.kernelPoint_mem_basicOpen_iff g.ofConv e).mpr hf
 
-private theorem componentGroupPointsToConnectedComponents_injective
+/-- Distinct classes of rational points modulo `H⁰(k)` lie in distinct connected components. -/
+theorem componentGroupPointsToConnectedComponents_injective
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     Function.Injective (componentGroupPointsToConnectedComponents H) := by
   intro x y hxy

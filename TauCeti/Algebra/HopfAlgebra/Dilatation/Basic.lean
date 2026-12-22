@@ -68,7 +68,7 @@ structure DilatationCenter (ϖ : O) (A : Type v) [CommRing A] [HopfAlgebra O A] 
   /-- The ideal of the center. -/
   toIdeal : Ideal A
   /-- The element `ϖ` is a nonzerodivisor of the base. -/
-  isSMulRegular : IsSMulRegular O ϖ
+  isRegular : IsRegular ϖ
   /-- The center lies in the fiber over `O / ϖ`. -/
   algebraMap_mem : algebraMap O A ϖ ∈ toIdeal
   /-- The center is closed under multiplication. -/
@@ -143,23 +143,12 @@ instance instFlatDilatation [IsDedekindDomain O] [Module.Flat O A] :
     Z.isSMulRegular_dilatation (Module.IsTorsionFree.isSMulRegular hc)⟩
   infer_instance
 
-include Z in
-/-- The element `ϖ` acts injectively on every flat module over the base. -/
-theorem isSMulRegular_of_flat (M : Type*) [AddCommGroup M] [Module O M] [Module.Flat O M] :
-    IsSMulRegular M ϖ := by
-  have h := Module.Flat.rTensor_preserves_injective_linearMap (M := M) (LinearMap.lsmul O O ϖ)
-    Z.isSMulRegular
-  intro x y hxy
-  refine (TensorProduct.lid O M).symm.injective (h ?_)
-  apply (TensorProduct.lid O M).injective
-  simpa using hxy
-
 /-- The map `A → A[I/ϖ]` is injective when `A` is flat over the base. -/
 theorem algebraMap_injective [Module.Flat O A] :
     Function.Injective (algebraMap A Z.Dilatation) := by
   refine Ideal.algebraMap_affineBlowup_injective ?_
   rw [isLeftRegular_iff, isSMulRegular_algebraMap_iff]
-  exact Z.isSMulRegular_of_flat A
+  exact Module.Flat.isSMulRegular_of_isRegular Z.isRegular
 
 /-! ### The universal property -/
 
@@ -173,7 +162,7 @@ theorem hom_ext [Module.Flat O C] {f g : Z.Dilatation →ₐ[O] C}
     (h : ∀ x : A, f (algebraMap A _ x) = g (algebraMap A _ x)) : f = g := by
   ext y
   obtain ⟨n, x, -, hx⟩ := Z.exists_pow_smul_eq y
-  refine (Z.isSMulRegular_of_flat C).pow n ?_
+  refine (Module.Flat.isSMulRegular_of_isRegular (M := C) Z.isRegular).pow n ?_
   simp only [← map_smul, hx, h]
 
 /-- **The universal property of the dilatation.** An `O`-algebra map `f : A → C` into a flat
@@ -187,7 +176,7 @@ noncomputable def lift [Module.Flat O C] (f : A →ₐ[O] C)
     (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by rw [hϖ]; exact hf x hx)
     (by
       rw [hϖ, isLeftRegular_iff, isSMulRegular_algebraMap_iff]
-      exact Z.isSMulRegular_of_flat C)).restrictScalars O
+      exact Module.Flat.isSMulRegular_of_isRegular (M := C) Z.isRegular)).restrictScalars O
 
 /-- The extension of `f` to the dilatation restricts to `f` on `A`. -/
 @[simp]

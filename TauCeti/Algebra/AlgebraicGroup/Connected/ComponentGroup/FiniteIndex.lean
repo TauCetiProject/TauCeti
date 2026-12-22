@@ -45,16 +45,8 @@ instance finiteIndex_identityComponentPoints (H : FiniteTypeCommHopfAlgCat.{u, u
       (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
         (CommAlgCat.of k k)).FiniteIndex := by
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  have : Finite (ConnectedComponents (PrimeSpectrum H)) := inferInstance
-  have : Finite (HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k) ⧸
-      CommHopfAlgCat.quotientPointsSubgroup H.obj
-        (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) (CommAlgCat.of k k)) := by
-    refine Finite.of_injective (β := ConnectedComponents (PrimeSpectrum H)) (Quotient.lift
-      (fun g ↦ (rationalKernelPoint H g : ConnectedComponents (PrimeSpectrum H)))
-      fun g h hgh ↦ (connectedComponents_rationalKernelPoint_eq_iff H g h).mpr
-        (QuotientGroup.leftRel_apply.mp hgh)) ?_
-    rintro ⟨g⟩ ⟨h⟩ hgh
-    exact QuotientGroup.eq.mpr ((connectedComponents_rationalKernelPoint_eq_iff H g h).mp hgh)
+  have : Finite (componentGroupPoints H) :=
+    Finite.of_injective _ (componentGroupPointsToConnectedComponents_injective H)
   exact Subgroup.finiteIndex_of_finite_quotient
 
 end TauCeti.FiniteTypeCommHopfAlgCat

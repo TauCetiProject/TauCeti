@@ -75,9 +75,8 @@ functions on `𝒢` which vanish on `(𝒢_κ)°`, at a chosen uniformizer of `O
 noncomputable def identityComponentCenter :
     DilatationCenter (IsDiscreteValuationRing.exists_irreducible O).choose 𝒢.coord :=
   .ofHopfIdeal (κ := ResidueField O)
-    (IsRegular.of_ne_zero (IsDiscreteValuationRing.exists_irreducible O).choose_spec.ne_zero).left
-    residue_surjective
-    (ker_residue.trans (IsDiscreteValuationRing.exists_irreducible O).choose_spec.maximalIdeal_eq)
+    (IsRegular.of_ne_zero (IsDiscreteValuationRing.exists_irreducible O).choose_spec.ne_zero)
+    residue_surjective ker_algebraMap_residueField
     (HopfAlgebra.identityComponentHopfIdeal (k := ResidueField O) (H := 𝒢.specialFiber))
 
 /-- A function on `𝒢` lies in the dilatation center of the identity component exactly when its
@@ -130,13 +129,10 @@ private theorem coe_baseChangeMap_toDilatation (L : Type u) [CommRing L] [Algebr
       (FiniteTypeCommHopfAlgCat.ofHom (H := 𝒢.coord) 𝒢.identityComponentCenter.toDilatation))) =
       ⇑(Algebra.TensorProduct.map (AlgHom.id L L)
         (IsScalarTower.toAlgHom O 𝒢.coord 𝒢.identityComponentCenter.Dilatation)) := by
-  funext z
-  induction z using TensorProduct.inductionOn with
-  | add a b ha hb => rw [map_add, ha, hb, map_add]
-  | tmul s a =>
-    rw [FiniteTypeCommHopfAlgCat.baseChangeMap_apply_tmul, Algebra.TensorProduct.map_tmul,
-      FiniteTypeCommHopfAlgCat.toBialgHom_ofHom, DilatationCenter.toDilatation_apply]
-    rfl
+  rw [FiniteTypeCommHopfAlgCat.toBialgHom_baseChangeMap, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom,
+    ← BialgHom.coe_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom]
+  congr 2
+  exact AlgHom.ext 𝒢.identityComponentCenter.toDilatation_apply
 
 variable [FaithfulSMul O K]
 
@@ -232,31 +228,12 @@ private theorem ker_specialFiberMap :
     exact hle (hker.le h)
   · exact hker.ge (Ideal.mem_map_of_mem _ (𝒢.mem_toIdeal_identityComponentCenter.mpr h))
 
-/-- The quotient by the kernel of a surjective map of finite-type Hopf algebras. -/
-private noncomputable def quotientIsoOfSurjective {k : Type u} [Field k]
-    {G G' : FiniteTypeCommHopfAlgCat.{u, u} k} (φ : G ⟶ G')
-    (hφ : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom φ)) {J : HopfIdeal k G}
-    (hJ : HopfIdeal.kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom φ) hφ = J) :
-    FiniteTypeCommHopfAlgCat.quotient G J ≅ G' :=
-  eqToIso (congrArg _ hJ.symm) ≪≫ ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk
-    (HopfIdeal.kerLiftBialgEquiv (FiniteTypeCommHopfAlgCat.toBialgHom φ) hφ))
-
-private theorem mkQuotient_comp_quotientIsoOfSurjective_hom {k : Type u} [Field k]
-    {G G' : FiniteTypeCommHopfAlgCat.{u, u} k} (φ : G ⟶ G')
-    (hφ : Function.Surjective (FiniteTypeCommHopfAlgCat.toBialgHom φ)) {J : HopfIdeal k G}
-    (hJ : HopfIdeal.kerOfSurjective (FiniteTypeCommHopfAlgCat.toBialgHom φ) hφ = J) :
-    FiniteTypeCommHopfAlgCat.mkQuotient G J ≫ (quotientIsoOfSurjective φ hφ hJ).hom = φ := by
-  subst hJ
-  refine FiniteTypeCommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ ?_)
-  simp only [quotientIsoOfSurjective, eqToIso_refl, Iso.refl_trans]
-  exact (HopfIdeal.kerLiftBialgEquiv_apply _ hφ _).trans (HopfIdeal.kerLiftBialgHom_mk _ hφ x)
-
 /-- **The special fiber of `𝒢°` is `(𝒢_κ)°`.** -/
 noncomputable def specialFiberIdentityComponentIso :
     𝒢.identityComponent.specialFiber ≅
       FiniteTypeCommHopfAlgCat.identityComponent 𝒢.specialFiber :=
-  (quotientIsoOfSurjective 𝒢.specialFiberMap 𝒢.specialFiberMap_surjective
-    𝒢.ker_specialFiberMap).symm
+  (ObjectProperty.isoMk _ (CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq
+    𝒢.specialFiberMap.hom 𝒢.specialFiberMap_surjective 𝒢.ker_specialFiberMap)).symm
 
 /-- Under `specialFiberIdentityComponentIso`, the special fiber of the inclusion `𝒢° → 𝒢` is the
 inclusion of `(𝒢_κ)°` in `𝒢_κ`. -/
@@ -266,7 +243,8 @@ theorem mkQuotient_comp_specialFiberIdentityComponentIso_inv :
         (HopfAlgebra.identityComponentHopfIdeal (k := ResidueField O) (H := 𝒢.specialFiber)) ≫
         𝒢.specialFiberIdentityComponentIso.inv =
       FiniteTypeCommHopfAlgCat.baseChangeMap 𝒢.identityComponentHom.left :=
-  mkQuotient_comp_quotientIsoOfSurjective_hom _ _ 𝒢.ker_specialFiberMap
+  ObjectProperty.hom_ext _
+    (CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom _ _ _)
 
 /-- The special fiber of `𝒢°` is geometrically connected. -/
 theorem geometricallyConnected_specialFiber_identityComponent :
@@ -320,16 +298,6 @@ private noncomputable def homOfCenter : Hom 𝒢.identityComponent 𝒢' :=
 end HomOfCenter
 
 omit [FaithfulSMul O K] in
-private theorem mem_span_of_one_tmul_eq_zero {x : 𝒢'.coord}
-    (hx : (1 ⊗ₜ[O] x : ResidueField O ⊗[O] 𝒢'.coord) = 0) :
-    x ∈ Ideal.span {(algebraMap O 𝒢'.coord
-      (IsDiscreteValuationRing.exists_irreducible O).choose)} := by
-  have h := Algebra.TensorProduct.ker_includeRight_of_surjective (T := 𝒢'.coord)
-    (residue_surjective (R := O))
-  rw [ker_algebraMap_residueField, Ideal.map_span, Set.image_singleton] at h
-  exact h.le hx
-
-omit [FaithfulSMul O K] in
 private theorem one_tmul_map_mem (f : Hom 𝒢 𝒢') {x : 𝒢.coord}
     (hx : x ∈ 𝒢.identityComponentCenter.toIdeal) :
     (1 ⊗ₜ[O] FiniteTypeCommHopfAlgCat.toBialgHom (H := 𝒢.coord) (K := 𝒢'.coord) f.left x :
@@ -346,11 +314,12 @@ connected. -/
 noncomputable def homIdentityComponentOfConnected (f : Hom 𝒢 𝒢')
     (h𝒢' : geometricallyConnectedCommHopfAlgProperty (ResidueField O) 𝒢'.specialFiber.obj) :
     Hom 𝒢.identityComponent 𝒢' :=
-  homOfCenter f fun x hx ↦ mem_span_of_one_tmul_eq_zero (by
+  homOfCenter f fun x hx ↦ Ideal.mem_span_singleton.mpr
+    (DilatationCenter.dvd_of_one_tmul_eq_zero residue_surjective ker_algebraMap_residueField (by
     have := h𝒢'.connectedSpace
     have h := one_tmul_map_mem f hx
     rwa [HopfAlgebra.identityComponentHopfIdeal_eq_bot_iff_connectedSpace.mpr this,
-      HopfIdeal.mem_bot] at h)
+      HopfIdeal.mem_bot] at h))
 
 /-- **The identity component is functorial.** A morphism of models `𝒢' → 𝒢` restricts to a morphism
 `𝒢'° → 𝒢°`. -/
