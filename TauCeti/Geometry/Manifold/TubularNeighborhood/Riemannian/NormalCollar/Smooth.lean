@@ -189,7 +189,7 @@ theorem exists_partialDiffeomorph_normalCollar
   obtain ⟨r, c, hr, hsource, -, -, -, hc⟩ :=
     f.exists_partialDiffeomorph_normalCollar_abs_lt hdim hP isOpen_univ (subset_univ _) u hu hu1
   obtain ⟨ε, hε, c', hsource', -, -, -, hc'⟩ :=
-    c.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hsource
+    c.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hsource.ge
   refine ⟨ε, hε, c', hsource', fun p _ ↦ ?_, fun x ↦ ?_⟩
   · rw [hc', hc]
   · rw [hc', hc, zero_smul]

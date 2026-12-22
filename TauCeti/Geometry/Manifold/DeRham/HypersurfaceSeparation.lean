@@ -61,7 +61,7 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
     f.isSmoothEmbedding.exists_partialDiffeomorph_riemannianExpAlong hdim ν hνcont hνunit
       isOpen_univ (subset_univ _)
   obtain ⟨ε, hε, c, hc, -, -, -, he⟩ :=
-    c₀.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hs₀
+    c₀.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hs₀.ge
   have hc0 (x : M) : c (x, 0) = f x := by
     rw [he, hc₀, Manifold.riemannianExpAlong_mk_zero]
   have hclosed : IsClosed (range f) := (isCompact_range f.contMDiff.continuous).isClosed

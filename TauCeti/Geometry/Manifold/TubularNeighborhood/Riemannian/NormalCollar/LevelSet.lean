@@ -245,7 +245,7 @@ theorem exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel_of_compact
   obtain ⟨r, c, hr, hsource, -, htarget, hdom, hc, hsign⟩ :=
     exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel hf hreg hn hO hfO
   obtain ⟨ε, hε, c', hsource', hle, htarget', h0, hc'⟩ :=
-    c.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hsource
+    c.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hsource.ge
   refine ⟨ε, hε, c', hsource', fun x hx ↦ ?_, htarget'.trans htarget, hle.trans hdom,
     hc'.trans hc, fun p hp ↦ hc' ▸ hsign p (hle hp)⟩
   simpa [hc, riemannianExpAlong_mk_zero] using h0 ⟨x, hx⟩
