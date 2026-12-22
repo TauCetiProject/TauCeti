@@ -427,8 +427,6 @@ theorem projOn_schrodingerOp
   refine sub_eq_zero.1 (ReproducingModel.eq_zero_of_innerSL_self ?_)
   rw [hx, ← innerSL_projOn, W.projOn_projOn_apply, hpair]
 
-/-! ### The finite part -/
-
 /-- **Vacuum projections at other places commute with naming.** Let `S` be disjoint from its
 conjugate, `Ψ` in the range of the coefficient map and `S'` a set of finite places with
 `S' ∪ conj S'` disjoint from `S ∪ conj S`. Then `P^{S'}(Ψ·f) = Ψ·(P^{S'} f)`. -/
@@ -444,6 +442,8 @@ theorem projOn_schrodingerOp_of_disjoint
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [W.projOn_dataHeisenbergRep_finVec (projectPlaces_projectPlaces_of_disjoint hS' y),
     ← projOn_union, ← projOn_union, Set.union_comm S' S]
+
+/-! ### The finite part -/
 
 /-- **Named vectors of the finite part.** Let `S` be disjoint from its conjugate and `Ψ` in the
 range of the coefficient map (a Schwartz–Bruhat function above `S`). Then `Ψ·f ∈ 𝒮_f(V)` for every
