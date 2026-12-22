@@ -97,15 +97,6 @@ section CartierIntersection
 variable (D E : ∀ v : X,
   Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme)
 
-/-- The cycle on `X` of a Cartier divisor on the closure of `v` is supported in that closure. -/
-private lemma support_map_toAlgebraicCycle_subset (v : X) :
-    (AlgebraicCycle.map (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι height height
-      (D v).toAlgebraicCycle).support ⊆ closure {v} := by
-  have h := AlgebraicCycle.support_map_subset_range
-    (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι height height
-    (D v).toAlgebraicCycle
-  rwa [range_subschemeι, coe_support_vanishingIdeal] at h
-
 /-- The intersection of cycles with a family `D` of Cartier divisors on the reduced closures of the
 points of `X`: the additive map sending `α = Σ_v α(v) [closure {v}]` to the locally finite sum
 `Σ_v α(v) [D_v]`. -/
@@ -113,7 +104,7 @@ noncomputable def cartierIntersection : AlgebraicCycle X ℤ →+ AlgebraicCycle
   Function.locallyFinsupp.linearCombination
     (fun v ↦ AlgebraicCycle.map (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
       height height (D v).toAlgebraicCycle)
-    (support_map_toAlgebraicCycle_subset D)
+    fun _ ↦ AlgebraicCycle.support_map_subschemeι_vanishingIdeal_subset _ _ _ _
 
 /-- The coefficients of `Σ_v α(v) [D_v]`. -/
 theorem cartierIntersection_apply (α : AlgebraicCycle X ℤ) (x : X) :
@@ -135,8 +126,9 @@ theorem cartierIntersection_single [DecidableEq X] (v : X) (n : ℤ) :
 theorem cartierIntersection_add :
     cartierIntersection (D + E) = cartierIntersection D + cartierIntersection E := by
   rw [cartierIntersection, cartierIntersection, cartierIntersection,
-    ← Function.locallyFinsupp.linearCombination_add _ _ (support_map_toAlgebraicCycle_subset D)
-      (support_map_toAlgebraicCycle_subset E)]
+    ← Function.locallyFinsupp.linearCombination_add _ _
+      (fun _ ↦ AlgebraicCycle.support_map_subschemeι_vanishingIdeal_subset _ _ _ _)
+      fun _ ↦ AlgebraicCycle.support_map_subschemeι_vanishingIdeal_subset _ _ _ _]
   congr 1
   exact funext fun v ↦ by rw [Pi.add_apply, map_add, AlgebraicCycle.map_add]
 
