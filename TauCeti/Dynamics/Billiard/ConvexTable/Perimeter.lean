@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.ChordLength
 public import TauCeti.Dynamics.Billiard.ConvexTable.Configuration.Basic
+public import TauCeti.Dynamics.Billiard.PeriodicPolygon
 
 /-!
 # The perimeter of a configuration and its critical points
@@ -15,7 +16,9 @@ Let `γ` be a convex table of perimeter `ℓ` with unit tangent `τ` and chord l
 (`TauCeti.ConvexTable.chordLength`). A configuration `s ∈ D_{p,q}`
 (`TauCeti.birkhoffConfigurations`) is the lift of an inscribed closed `q`-gon of winding number `p`,
 with perimeter `W(s) = L(s₀, s₁) + ⋯ + L(s_{q-1}, s_q)`
-(`TauCeti.ConvexTable.configurationPerimeter`). This file proves:
+(`TauCeti.ConvexTable.configurationPerimeter`), the perimeter of the inscribed polygon with
+vertices `γ(s₀), …, γ(s_{q-1})`
+(`TauCeti.ConvexTable.configurationPerimeter_eq_inscribedPerimeter`). This file proves:
 
 * `W` is invariant under shifts of the index and translations by multiples of `ℓ`
   (`TauCeti.ConvexTable.configurationPerimeter_configurationShift`), continuous
@@ -78,6 +81,29 @@ theorem configurationPerimeter_pos (hq : 0 < q) (hs : s ∈ birkhoffConfiguratio
   Finset.sum_pos (fun j _ => T.chordLength_pos ((mem_birkhoffConfigurations.1 hs).2 j))
     ⟨0, Finset.mem_range.2 hq⟩
 
+/-- On sequences with `s (j + q) = s j + p ℓ`, the point `γ(s_n)` depends only on `n` modulo
+`q`. -/
+theorem apply_val_natCast_of_mem_quasiPeriodicSequences (hs : s ∈ quasiPeriodicSequences ℓ p q)
+    (n : ℕ) : T (s ((n : ZMod q).val)) = T (s n) := by
+  have h := apply_add_mul_of_mem_quasiPeriodicSequences hs (n % q : ℕ) (n / q : ℕ)
+  rw [← Nat.cast_mul, ← Nat.cast_add, Nat.mod_add_div'] at h
+  have h' : (((n / q : ℕ) : ℤ) : ℝ) * (p * ℓ) = ((n / q * p : ℕ) : ℝ) * ℓ := by
+    rw [Int.cast_natCast, Nat.cast_mul, mul_assoc]
+  rw [ZMod.val_natCast, h, h', T.periodic.nat_mul]
+
+/-- The perimeter of a sequence with `s (j + q) = s j + p ℓ` is the perimeter of the closed polygon
+inscribed in the table with vertices `γ(s₀), …, γ(s_{q-1})`. -/
+theorem configurationPerimeter_eq_inscribedPerimeter [NeZero q]
+    (hs : s ∈ quasiPeriodicSequences ℓ p q) :
+    T.configurationPerimeter q s = inscribedPerimeter T (fun k : ZMod q => s k.val) := by
+  rw [configurationPerimeter_def, inscribedPerimeter_def]
+  refine Finset.sum_nbij' (fun j => (j : ZMod q)) (fun k => k.val) (by simp)
+    (fun k _ => Finset.mem_range.2 (ZMod.val_lt k))
+    (fun j hj => ZMod.val_cast_of_lt (Finset.mem_range.1 hj)) (fun k _ => ZMod.natCast_zmod_val k)
+    fun j _ => ?_
+  simp only [chordLength_def, ← Nat.cast_add_one,
+    T.apply_val_natCast_of_mem_quasiPeriodicSequences hs]
+
 /-- **The perimeter is invariant** under shifts of the index and translations by multiples of
 `ℓ`. -/
 theorem configurationPerimeter_configurationShift (hs : s ∈ quasiPeriodicSequences ℓ p q)
@@ -87,32 +113,24 @@ theorem configurationPerimeter_configurationShift (hs : s ∈ quasiPeriodicSeque
       T.configurationPerimeter q s :=
     Finset.sum_congr rfl fun j _ => by
       simp only [configurationShift_apply, add_zero, chordLength_add_int_mul]
-  have hstep {s : ℤ → ℝ} (hs : s ∈ quasiPeriodicSequences ℓ p q) :
-      T.configurationPerimeter q (configurationShift ℓ 1 0 s) = T.configurationPerimeter q s := by
-    have h₁ := Finset.sum_range_succ (fun j : ℕ => T.chordLength (s j) (s (j + 1))) q
-    have h₂ := Finset.sum_range_succ' (fun j : ℕ => T.chordLength (s j) (s (j + 1))) q
-    have h₃ : T.chordLength (s q) (s (q + 1)) = T.chordLength (s 0) (s 1) := by
+  have hstep (s : ℤ → ℝ) (hs : s ∈ quasiPeriodicSequences ℓ p q) :
+      T.configurationPerimeter q (configurationShift ℓ 1 0 s) =
+        T.configurationPerimeter q s + 0 := by
+    -- The sum telescopes, and its last term `L(s_q, s_{q+1})` equals its first `L(s_0, s_1)`.
+    have h := Finset.sum_range_sub (fun j : ℕ => T.chordLength (s j) (s (j + 1))) q
+    have h₀ : T.chordLength (s q) (s (q + 1)) = T.chordLength (s 0) (s 1) := by
       have h := T.chordLength_add_int_mul (s 0) (s 1) p p
       rw [mem_quasiPeriodicSequences] at hs
       rwa [Int.cast_natCast, ← hs 0, ← hs 1, zero_add, add_comm (1 : ℤ)] at h
+    rw [Finset.sum_sub_distrib] at h
+    push_cast at h
     simp only [configurationPerimeter_def, configurationShift_apply, Int.cast_zero, zero_mul,
       add_zero]
-    push_cast at h₂
     linarith
-  have hshift : T.configurationPerimeter q (configurationShift ℓ m 0 s) =
-      T.configurationPerimeter q s := by
-    induction m using Int.induction_on with
-    | zero => rw [configurationShift_zero_zero]
-    | succ m ih =>
-      rw [← ih, ← hstep (configurationShift_mem_quasiPeriodicSequences m 0 hs),
-        configurationShift_configurationShift, add_comm (1 : ℤ), add_zero]
-    | pred m ih =>
-      rw [← ih, ← hstep (configurationShift_mem_quasiPeriodicSequences (-m - 1) 0 hs),
-        configurationShift_configurationShift, add_zero]
-      congr 2
-      ring
-  rw [← hshift, ← htrans (configurationShift ℓ m 0 s), configurationShift_configurationShift,
-    zero_add, add_zero]
+  have h := htrans (configurationShift ℓ m 0 s)
+  rwa [configurationShift_configurationShift, zero_add, add_zero,
+    apply_configurationShift_eq_add_zsmul (f := T.configurationPerimeter q) hstep hs, smul_zero,
+    add_zero] at h
 
 /-- The derivative of the perimeter along a differentiable family of configurations: the
 coefficient of the derivative of the `j`-th vertex is `⟨τ(s_j), u_{j-1}⟩ - ⟨τ(s_j), u_j⟩`. -/
@@ -130,8 +148,6 @@ theorem hasFDerivAt_configurationPerimeter_comp {E : Type*} [NormedAddCommGroup 
   refine h.congr_fderiv ?_
   let g : ℕ → StrongDual ℝ E := fun j =>
     ⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫ • S' j
-  have h₁ := Finset.sum_range_succ g q
-  have h₂ := Finset.sum_range_succ' g q
   have h₃ : g q = g 0 := by
     have hd := T.chordDir_add_int_mul (S x (0 - 1)) (S x 0) p p
     have hτ := (T.periodic_deriv.int_mul p (S x 0))
@@ -141,8 +157,7 @@ theorem hasFDerivAt_configurationPerimeter_comp {E : Type*} [NormedAddCommGroup 
     simp only [g, Nat.cast_zero]
     rw [hd, hτ, hS']
   have h₄ : ∑ j ∈ Finset.range q, g (j + 1) = ∑ j ∈ Finset.range q, g j := by
-    rw [h₁, h₃] at h₂
-    exact (add_right_cancel h₂).symm
+    rw [← sub_eq_zero, ← Finset.sum_sub_distrib, Finset.sum_range_sub, h₃, sub_self]
   have h₅ (j : ℕ) : g (j + 1) =
       ⟪deriv T (S x (j + 1)), T.chordDir (S x j) (S x (j + 1))⟫ • S' (j + 1) := by
     simp only [g]

@@ -71,34 +71,21 @@ theorem configurationMean_configurationShift (hq : 0 < q) (hs : s ∈ quasiPerio
     simp only [configurationMean_def, configurationShift_apply, add_zero, Finset.sum_add_distrib,
       Finset.sum_const, Finset.card_range, nsmul_eq_mul]
     field_simp
-  have hstep {s : ℤ → ℝ} (hs : s ∈ quasiPeriodicSequences ℓ p q) :
+  have hstep (s : ℤ → ℝ) (hs : s ∈ quasiPeriodicSequences ℓ p q) :
       configurationMean q (configurationShift ℓ 1 0 s) = configurationMean q s + p * ℓ / q := by
-    have h₁ := Finset.sum_range_succ (fun j : ℕ => s j) q
-    have h₂ := Finset.sum_range_succ' (fun j : ℕ => s j) q
-    have h₃ := mem_quasiPeriodicSequences.1 hs 0
-    rw [zero_add] at h₃
-    push_cast at h₂
+    -- The sum telescopes: `∑ (s (j + 1) - s j) = s q - s 0 = p ℓ`.
+    have h := Finset.sum_range_sub (fun j : ℕ => s j) q
+    have h₀ := mem_quasiPeriodicSequences.1 hs 0
+    rw [Finset.sum_sub_distrib] at h
+    rw [zero_add] at h₀
+    push_cast at h
     simp only [configurationMean_def, configurationShift_apply, Int.cast_zero, zero_mul, add_zero]
     rw [← add_div]
     congr 1
     linarith
-  have hshift : configurationMean q (configurationShift ℓ m 0 s) =
-      configurationMean q s + m * (p * ℓ / q) := by
-    induction m using Int.induction_on with
-    | zero => simp
-    | succ m ih =>
-      have h := hstep (configurationShift_mem_quasiPeriodicSequences m 0 hs)
-      rw [configurationShift_configurationShift, add_comm (1 : ℤ), add_zero, ih] at h
-      rw [h]
-      push_cast
-      ring
-    | pred m ih =>
-      have h := hstep (configurationShift_mem_quasiPeriodicSequences (-m - 1) 0 hs)
-      rw [configurationShift_configurationShift, add_zero, add_sub_cancel, ih] at h
-      push_cast at h ⊢
-      linarith
   have h := htrans (configurationShift ℓ m 0 s)
-  rw [configurationShift_configurationShift, zero_add, add_zero, hshift] at h
+  rw [configurationShift_configurationShift, zero_add, add_zero,
+    apply_configurationShift_eq_add_zsmul (f := configurationMean q) hstep hs, zsmul_eq_mul] at h
   rw [h]
   push_cast
   field_simp
@@ -154,8 +141,8 @@ def configurationShiftHomeomorph (ℓ : ℝ) (p q : ℕ) (m n : ℤ) :
     configurationShift_mem_birkhoffConfigurations m n s.property⟩
   invFun s := ⟨configurationShift ℓ (-m) (-n) s,
     configurationShift_mem_birkhoffConfigurations (-m) (-n) s.property⟩
-  left_inv s := Subtype.ext (by simp [configurationShift_configurationShift])
-  right_inv s := Subtype.ext (by simp [configurationShift_configurationShift])
+  left_inv s := Subtype.ext (by simp)
+  right_inv s := Subtype.ext (by simp)
   continuous_toFun := by
     refine Continuous.subtype_mk (continuous_pi fun j => ?_) _
     simp only [configurationShift_apply]
@@ -170,6 +157,7 @@ theorem coe_configurationShiftHomeomorph_apply (m n : ℤ) (s : birkhoffConfigur
     (configurationShiftHomeomorph ℓ p q m n s : ℤ → ℝ) = configurationShift ℓ m n s :=
   (rfl)
 
+@[simp]
 theorem configurationShiftHomeomorph_mul (m n m' n' : ℤ) :
     configurationShiftHomeomorph ℓ p q m n * configurationShiftHomeomorph ℓ p q m' n' =
       configurationShiftHomeomorph ℓ p q (m + m') (n + n') :=
@@ -379,10 +367,19 @@ private def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ 
     ((AddCircle.continuous_mk' _).comp
       (continuous_configurationMean.comp continuous_subtypeVal))
 
+/-- The mean of the class of a configuration is its mean modulo `ℓ / q`. -/
+private theorem mean_mk (hq : 0 < q) (s : birkhoffConfigurations ℓ p q) :
+    mean hq (mk s) = (configurationMean q s : AddCircle (ℓ / q)) :=
+  (rfl)
+
 /-- The configuration with equal gaps and mean `c`, as a point of `D_{p,q}`. -/
 private def equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
     birkhoffConfigurations ℓ p q :=
   ⟨meanConfiguration ℓ p q c, meanConfiguration_mem hℓ hp hpq c⟩
+
+private theorem coe_equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
+    (equalGap hℓ hp hpq c : ℤ → ℝ) = meanConfiguration ℓ p q c :=
+  (rfl)
 
 private theorem periodic_mk_equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
     (hc : p.Coprime q) : Function.Periodic (fun c => mk (equalGap hℓ hp hpq c)) (ℓ / q) := by
@@ -397,8 +394,12 @@ private def ofMean (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q
     C(AddCircle (ℓ / q), ConfigurationQuotient ℓ p q) where
   toFun := (periodic_mk_equalGap hℓ hp hpq hc).lift
   continuous_toFun := QuotientAddGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
-    (isOpenQuotientMap_mk.continuous.comp
-      (continuous_meanConfiguration.subtype_mk _))
+    ((continuous_congr fun c => ((periodic_mk_equalGap hℓ hp hpq hc).lift_coe c).symm).1
+      (isOpenQuotientMap_mk.continuous.comp (continuous_meanConfiguration.subtype_mk _)))
+
+private theorem ofMean_coe (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) (c : ℝ) :
+    ofMean hℓ hp hpq hc (c : AddCircle (ℓ / q)) = mk (equalGap hℓ hp hpq c) :=
+  (periodic_mk_equalGap hℓ hp hpq hc).lift_coe c
 
 /-- The point at time `t` of the segment from a configuration to the one with equal gaps and the
 same mean. -/
@@ -411,6 +412,12 @@ private def straighten (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (t : I)
     · exact lineMap_mem_birkhoffConfigurations
         (birkhoffConfigurations_subset_closedBirkhoffConfigurations s.property)
         (meanConfiguration_mem hℓ hp hpq _) ⟨h, t.property.2⟩⟩
+
+private theorem coe_straighten (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (t : I)
+    (s : birkhoffConfigurations ℓ p q) :
+    (straighten hℓ hp hpq t s : ℤ → ℝ) =
+      AffineMap.lineMap (s : ℤ → ℝ) (meanConfiguration ℓ p q (configurationMean q s)) (t : ℝ) :=
+  (rfl)
 
 private theorem continuous_straighten (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) :
     Continuous fun x : I × birkhoffConfigurations ℓ p q => straighten hℓ hp hpq x.1 x.2 := by
@@ -444,10 +451,14 @@ private theorem ofMean_comp_mean_homotopic_id (hℓ : 0 < ℓ) (hp : 0 < p) (hpq
         (isOpenQuotientMap_mk.continuous.comp (continuous_straighten hℓ hp hpq))
     map_zero_left := fun x => ?_
     map_one_left := fun x => ?_ }⟩
+  -- On a class `mk s`, `Quotient.lift` computes to the class of the straightened configuration.
   · obtain ⟨s, rfl⟩ := isOpenQuotientMap_mk.surjective x
-    exact congrArg mk (Subtype.ext (AffineMap.lineMap_apply_zero _ _))
+    refine congrArg mk (Subtype.ext ?_)
+    rw [coe_straighten, Set.Icc.coe_zero, AffineMap.lineMap_apply_zero]
   · obtain ⟨s, rfl⟩ := isOpenQuotientMap_mk.surjective x
-    exact congrArg mk (Subtype.ext (AffineMap.lineMap_apply_one _ _))
+    rw [ContinuousMap.comp_apply, mean_mk, ofMean_coe]
+    refine congrArg mk (Subtype.ext ?_)
+    rw [coe_straighten, coe_equalGap, Set.Icc.coe_one, AffineMap.lineMap_apply_one]
 
 /-- **`D_{p,q}/Γ` is homotopy equivalent to a circle**, for `0 < p < q` coprime. -/
 theorem nonempty_homotopyEquiv_circle (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
@@ -462,7 +473,8 @@ theorem nonempty_homotopyEquiv_circle (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q
   ext x
   induction x using QuotientAddGroup.induction_on with
   | H c =>
-    exact (congrArg _ (configurationMean_meanConfiguration hq c)).symm
+    rw [ContinuousMap.comp_apply, ofMean_coe, mean_mk, coe_equalGap,
+      configurationMean_meanConfiguration hq c, ContinuousMap.id_apply]
 
 end ConfigurationQuotient
 

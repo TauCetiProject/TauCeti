@@ -91,14 +91,25 @@ private theorem moveVertex_mem_quasiPeriodicSequences {ℓ : ℝ}
   simp only [moveVertex, hs j, h]
   ring
 
-/-- At a maximiser, moving the vertex `s₁` to `r` between its neighbours does not lengthen the two
-adjacent chords. -/
-private theorem chordLength_add_chordLength_le (hq : 2 ≤ q)
+/-- The vertices `s₀`, `s₁`, `γ(s₂)` read off the inscribed polygon with vertices `γ(s_k)`,
+`k ∈ ℤ/q`, at the indices `1 - 1`, `1` and `1 + 1`. -/
+private theorem apply_val_zmod [Fact (1 < q)] (hs : s ∈ quasiPeriodicSequences ℓ p q) :
+    s ((1 - 1 : ZMod q).val) = s 0 ∧ s ((1 : ZMod q).val) = s 1 ∧
+      T (s ((1 + 1 : ZMod q).val)) = T (s 2) := by
+  have h := T.apply_val_natCast_of_mem_quasiPeriodicSequences hs 2
+  simp only [Nat.cast_ofNat] at h
+  refine ⟨by simp, by simp [ZMod.val_one], ?_⟩
+  rw [one_add_one_eq_two, h]
+
+/-- At a maximiser, moving the vertex `s₁` to `r` between its neighbours does not lengthen the
+inscribed polygon with vertices `γ(s₀), …, γ(s_{q-1})`. -/
+private theorem inscribedPerimeter_update_le [NeZero q] (hq : 2 ≤ q)
     (hs : s ∈ closedBirkhoffConfigurations ℓ p q)
     (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) {r : ℝ}
     (h₀ : r ∈ Icc (s 0) (s 0 + ℓ)) (h₂ : s 2 ∈ Icc r (r + ℓ)) :
-    T.chordLength (s 0) r + T.chordLength r (s 2) ≤
-      T.chordLength (s 0) (s 1) + T.chordLength (s 1) (s 2) := by
+    inscribedPerimeter T (update (fun k : ZMod q => s k.val) 1 r) ≤
+      inscribedPerimeter T (fun k : ZMod q => s k.val) := by
+  have : Fact (1 < q) := ⟨hq⟩
   set s' := moveVertex q s (r - s 1) with hs'
   have h1 : s' 1 = r := by rw [hs', moveVertex_one, add_sub_cancel]
   have hj {j : ℕ} (hj : j ≠ 1) (hjq : j ≤ q) : s' j = s j := moveVertex_of_lt hq hj hjq s _
@@ -126,20 +137,32 @@ private theorem chordLength_add_chordLength_le (hq : 2 ≤ q)
       rw [Nat.cast_succ (j + 2)] at h
       rw [h, hj (by omega) hjq.le]
       exact hs₂ _
-  have hle : T.configurationPerimeter q s' ≤ T.configurationPerimeter q s := hmax hmem
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hq
-  have hsum : ∑ j ∈ Finset.range n, T.chordLength (s' (j + 1 + 1 : ℕ)) (s' ((j + 1 + 1 : ℕ) + 1)) =
-      ∑ j ∈ Finset.range n, T.chordLength (s (j + 1 + 1 : ℕ)) (s ((j + 1 + 1 : ℕ) + 1)) := by
-    refine Finset.sum_congr rfl fun j hjn => ?_
-    have hjn := Finset.mem_range.1 hjn
-    have h := hj (j := j + 1 + 1 + 1) (by omega) (by omega)
-    rw [Nat.cast_succ (j + 1 + 1)] at h
-    rw [h, hj (by omega) (by omega)]
-  rw [configurationPerimeter_def, configurationPerimeter_def, Finset.sum_range_succ',
-    Finset.sum_range_succ', Finset.sum_range_succ', Finset.sum_range_succ', hsum] at hle
-  have h11 : ((0 + 1 : ℕ) : ℤ) + 1 = 2 := by norm_num
-  rw [h11] at hle
-  simp only [zero_add, Nat.cast_one, Nat.cast_zero, h0, h1, h2] at hle
+  -- In the coordinates `k ∈ ℤ/q`, the moved configuration is the update of the vertex `1`.
+  have hupd : (fun k : ZMod q => s' k.val) = update (fun k : ZMod q => s k.val) 1 r := by
+    funext k
+    rcases eq_or_ne k 1 with rfl | hk
+    · rw [update_self, ZMod.val_one, Nat.cast_one, h1]
+    · rw [update_of_ne hk, hj (fun h => hk (ZMod.val_injective q (h.trans (ZMod.val_one q).symm)))
+        (ZMod.val_lt k).le]
+  rw [← hupd, ← T.configurationPerimeter_eq_inscribedPerimeter hper,
+    ← T.configurationPerimeter_eq_inscribedPerimeter hs₁]
+  exact hmax hmem
+
+/-- At a maximiser, moving the vertex `s₁` to `r` between its neighbours does not lengthen the two
+adjacent chords. -/
+private theorem chordLength_add_chordLength_le (hq : 2 ≤ q)
+    (hs : s ∈ closedBirkhoffConfigurations ℓ p q)
+    (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) {r : ℝ}
+    (h₀ : r ∈ Icc (s 0) (s 0 + ℓ)) (h₂ : s 2 ∈ Icc r (r + ℓ)) :
+    T.chordLength (s 0) r + T.chordLength r (s 2) ≤
+      T.chordLength (s 0) (s 1) + T.chordLength (s 1) (s 2) := by
+  have : NeZero q := ⟨by omega⟩
+  have : Fact (1 < q) := ⟨hq⟩
+  have h := T.inscribedPerimeter_update_le hq hs hmax h₀ h₂
+  obtain ⟨hσ₀, hσ₁, hσ₂⟩ := T.apply_val_zmod (mem_closedBirkhoffConfigurations.1 hs).1
+  rw [inscribedPerimeter_update hq] at h
+  simp only [hσ₀, hσ₁, hσ₂] at h
+  simp only [chordLength_def]
   linarith
 
 /-- At a maximiser, a collapsed chord is followed by a collapsed chord: otherwise the run-end
@@ -150,43 +173,33 @@ private theorem notMem_Ioo_of_isMaxOn (hq : 2 ≤ q) (hs : s ∈ closedBirkhoffC
   intro h₂
   have hℓ : 0 < ℓ := Fact.out
   have hle := fun r => T.chordLength_add_chordLength_le hq hs hmax (r := r)
-  have hd := T.hasDerivAt_chordLength_left_of_mem_Ioo h₂
-  have hc := T.inner_deriv_chordDir_left_mem_Ioo (s 1) (s 2)
   have h01 : s 1 = s 0 ∨ s 1 = s 0 + ℓ := by
     have h := (mem_closedBirkhoffConfigurations.1 hs).2 0
     rw [zero_add] at h
     by_contra! hne
     exact h₀ ⟨lt_of_le_of_ne h.1 hne.1.symm, lt_of_le_of_ne h.2 hne.2⟩
   rcases h01 with h01 | h01
-  · have h' : HasDerivWithinAt (T.chordLength (s 0)) 1 (Ici (s 1)) (s 1) := by
-      rw [h01]
-      exact T.hasDerivWithinAt_chordLength_Ici (s 0)
-    have h := h'.add
-      (hd.hasDerivWithinAt (s := Ici (s 1)))
-    have hev : ∀ᶠ r in 𝓝[>] s 1, r < s 2 ∧ r < s 1 + ℓ ∧ s 1 < r :=
+  · rw [h01] at h₂ hle
+    have hc := T.inner_deriv_chordDir_left_mem_Ioo (s 0) (s 2)
+    have hev : ∀ᶠ r in 𝓝[>] s 0, r < s 2 ∧ r < s 0 + ℓ ∧ s 0 < r :=
       (eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds h₂.1)).and
         ((eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds (by linarith))).and
           self_mem_nhdsWithin)
     obtain ⟨r, hr, h1, h2, h3⟩ :=
-      (((h.mono Ioi_subset_Ici_self).eventually_nhdsGT_lt_of_pos
-        (by linarith [hc.2])).and hev).exists
-    refine absurd (hle r ⟨by linarith, by linarith⟩ ⟨h1.le, by linarith [h₂.2]⟩) (not_le.2 ?_)
-    exact hr
-  · have h' : HasDerivWithinAt (T.chordLength (s 0)) (-1) (Iic (s 1)) (s 1) := by
-      rw [h01]
-      exact T.hasDerivWithinAt_chordLength_Iic_add_period (s 0)
-    have h := h'.add
-      (hd.hasDerivWithinAt (s := Iic (s 1)))
-    have hev : ∀ᶠ r in 𝓝[<] s 1, s 2 - ℓ < r ∧ s 1 - ℓ < r ∧ r < s 1 :=
+      (((T.hasDerivWithinAt_chordLength_add_chordLength_Ici h₂).mono
+        Ioi_subset_Ici_self).eventually_nhdsGT_lt_of_pos (by linarith [hc.2])).and hev |>.exists
+    exact absurd (hle r ⟨by linarith, by linarith⟩ ⟨h1.le, by linarith [h₂.2]⟩) (not_le.2 hr)
+  · rw [h01] at h₂ hle
+    have hc := T.inner_deriv_chordDir_left_mem_Ioo (s 0 + ℓ) (s 2)
+    have hev : ∀ᶠ r in 𝓝[<] (s 0 + ℓ), s 2 - ℓ < r ∧ s 0 < r ∧ r < s 0 + ℓ :=
       (eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds (by linarith [h₂.2]))).and
         ((eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds (by linarith))).and
           self_mem_nhdsWithin)
     obtain ⟨r, hr, h1, h2, h3⟩ :=
-      (((h.mono Iio_subset_Iic_self).eventually_nhdsLT_lt_of_neg
-        (by linarith [hc.1])).and hev).exists
-    refine absurd (hle r ⟨by linarith, by linarith⟩ ⟨by linarith [h₂.1], by linarith⟩)
-      (not_le.2 ?_)
-    exact hr
+      (((T.hasDerivWithinAt_chordLength_add_chordLength_Iic h₂).mono
+        Iio_subset_Iic_self).eventually_nhdsLT_lt_of_neg (by linarith [hc.1])).and hev |>.exists
+    exact absurd (hle r ⟨by linarith, by linarith⟩ ⟨by linarith [h₂.1], by linarith⟩)
+      (not_le.2 hr)
 
 private theorem isMaxOn_configurationShift (hs : s ∈ closedBirkhoffConfigurations ℓ p q)
     (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) (m : ℤ) :
@@ -241,18 +254,33 @@ private theorem inner_deriv_chordDir_eq_of_isMaxOn (hq : 2 ≤ q)
     (hs : s ∈ birkhoffConfigurations ℓ p q)
     (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) :
     ⟪deriv T (s 1), T.chordDir (s 0) (s 1)⟫ = ⟪deriv T (s 1), T.chordDir (s 1) (s 2)⟫ := by
+  have : NeZero q := ⟨by omega⟩
+  have : Fact (1 < q) := ⟨hq⟩
   have h₀ : s 1 ∈ Ioo (s 0) (s 0 + ℓ) := by
     simpa using (mem_birkhoffConfigurations.1 hs).2 0
   have h₂ : s 2 ∈ Ioo (s 1) (s 1 + ℓ) := (mem_birkhoffConfigurations.1 hs).2 1
-  have hd := (T.hasDerivAt_chordLength_right_of_mem_Ioo h₀).add
-    (T.hasDerivAt_chordLength_left_of_mem_Ioo h₂)
-  have hloc : IsLocalMax (T.chordLength (s 0) + fun r => T.chordLength r (s 2)) (s 1) := by
+  obtain ⟨hσ₀, hσ₁, hσ₂⟩ := T.apply_val_zmod (mem_birkhoffConfigurations.1 hs).1
+  -- The perimeter of the inscribed polygon, as a function of its vertex `1`, is maximal at `s₁`.
+  have hloc : IsLocalMax (fun r => inscribedPerimeter T (update (fun k : ZMod q => s k.val) 1 r))
+      (s ((1 : ZMod q).val)) := by
+    rw [hσ₁]
     filter_upwards [Ioo_mem_nhds h₀.1 h₀.2, eventually_lt_nhds h₂.1,
       eventually_gt_nhds (show s 2 - ℓ < s 1 by linarith [h₂.2])] with r hr h1 h2
-    exact T.chordLength_add_chordLength_le hq
+    rw [← hσ₁, update_eq_self]
+    exact T.inscribedPerimeter_update_le hq
       (birkhoffConfigurations_subset_closedBirkhoffConfigurations hs) hmax
       (Ioo_subset_Icc_self hr) ⟨h1.le, by linarith⟩
-  linarith [hloc.hasDerivAt_eq_zero hd]
+  have hk₁ : T (s ((1 : ZMod q).val)) ≠ T (s ((1 - 1 : ZMod q).val)) := by
+    rw [hσ₀, hσ₁, ← sub_ne_zero, ← norm_pos_iff, ← chordLength_def]
+    exact T.chordLength_pos h₀
+  have hk₂ : T (s ((1 + 1 : ZMod q).val)) ≠ T (s ((1 : ZMod q).val)) := by
+    rw [hσ₁, hσ₂, ← sub_ne_zero, ← norm_pos_iff, ← chordLength_def]
+    exact T.chordLength_pos h₂
+  have hd := hasDerivAt_inscribedPerimeter_update (χ := T) (s := fun k : ZMod q => s k.val)
+    (k := 1) (T.hasDerivAt _).differentiableAt hk₁ hk₂
+  have h := hloc.hasDerivAt_eq_zero hd
+  simp only [hσ₀, hσ₁, hσ₂, ← chordDir_eq_inv_norm_smul, real_inner_comm (deriv T (s 1))] at h
+  linarith
 
 /-- **Birkhoff's maximal orbit.** For `0 < p < q`, every maximiser of the perimeter on `cl D_{p,q}`
 is a periodic configuration of type `(p, q)`. -/

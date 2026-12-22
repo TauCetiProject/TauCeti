@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Topology.Algebra.Affine
+public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Algebra.AddConstMap.Basic
-import Mathlib.Analysis.Convex.Topology
+import Mathlib.Data.Int.ModEq
+import Mathlib.RingTheory.Coprime.Lemmas
 
 /-!
 # Configurations of type `(p, q)`
@@ -320,6 +322,7 @@ theorem configurationShift_zero_zero (s : ℤ → ℝ) : configurationShift ℓ 
   ext j
   simp
 
+@[simp]
 theorem configurationShift_configurationShift (m n m' n' : ℤ) (s : ℤ → ℝ) :
     configurationShift ℓ m n (configurationShift ℓ m' n' s) =
       configurationShift ℓ (m + m') (n + n') s := by
@@ -333,6 +336,19 @@ theorem configurationShift_mem_quasiPeriodicSequences (m n : ℤ)
     configurationShift ℓ m n s ∈ quasiPeriodicSequences ℓ p q := fun j => by
   rw [configurationShift_apply, configurationShift_apply, add_right_comm, hs]
   ring
+
+/-- If a quantity `f` changes by `c` when the index of a sequence with `s (j + q) = s j + p ℓ` is
+shifted by `1`, then it changes by `m • c` when the index is shifted by `m`. -/
+theorem apply_configurationShift_eq_add_zsmul {M : Type*} [AddCommGroup M] {f : (ℤ → ℝ) → M}
+    {c : M} (hf : ∀ s ∈ quasiPeriodicSequences ℓ p q, f (configurationShift ℓ 1 0 s) = f s + c)
+    (hs : s ∈ quasiPeriodicSequences ℓ p q) (m : ℤ) :
+    f (configurationShift ℓ m 0 s) = f s + m • c := by
+  -- `m ↦ f (configurationShift ℓ m 0 s)` adds `c` whenever `m` increases by `1`.
+  have hg (m : ℤ) : f (configurationShift ℓ (m + 1) 0 s) = f (configurationShift ℓ m 0 s) + c := by
+    rw [← hf _ (configurationShift_mem_quasiPeriodicSequences m 0 hs),
+      configurationShift_configurationShift, add_comm (1 : ℤ), add_zero]
+  simpa using AddConstMapClass.map_add_zsmul
+    (⟨fun m => f (configurationShift ℓ m 0 s), hg⟩ : AddConstMap ℤ M 1 c) 0 m
 
 theorem configurationShift_mem_birkhoffConfigurations (m n : ℤ)
     (hs : s ∈ birkhoffConfigurations ℓ p q) :

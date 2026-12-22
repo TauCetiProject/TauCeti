@@ -53,7 +53,11 @@ one-sided derivatives in `s₁` there are `+1` from the right and `−1` from th
 (`TauCeti.ConvexTable.hasDerivWithinAt_chordLength_Ici`,
 `TauCeti.ConvexTable.hasDerivWithinAt_chordLength_Iic`,
 `TauCeti.ConvexTable.hasDerivWithinAt_chordLength_Ici_add_period`,
-`TauCeti.ConvexTable.hasDerivWithinAt_chordLength_Iic_add_period`).
+`TauCeti.ConvexTable.hasDerivWithinAt_chordLength_Iic_add_period`). So where a collapsed chord
+meets a nondegenerate one, moving their common vertex off the collapsed position changes the sum
+of the two lengths at a nonzero one-sided rate
+(`TauCeti.ConvexTable.hasDerivWithinAt_chordLength_add_chordLength_Ici`,
+`TauCeti.ConvexTable.hasDerivWithinAt_chordLength_add_chordLength_Iic`).
 
 ## References
 
@@ -158,14 +162,31 @@ theorem differentiableAt_chordLength {p : ℝ × ℝ} (hp : p.2 ∈ Ioo p.1 (p.1
 coincide. -/
 def chordDir (s t : ℝ) : ℂ := T.toStrictConvexBilliardTable.chordDir s t
 
+/-- The chord direction of the underlying strictly convex billiard table. -/
+@[simp]
+theorem chordDir_toStrictConvexBilliardTable (s t : ℝ) :
+    T.toStrictConvexBilliardTable.chordDir s t = T.chordDir s t :=
+  (rfl)
+
+theorem chordDir_def (s t : ℝ) : T.chordDir s t = NormedSpace.normalize (T t - T s) :=
+  T.toStrictConvexBilliardTable.chordDir_def s t
+
 /-- The chord direction written out: `γ(t) - γ(s)` scaled by the inverse of its length. -/
 theorem chordDir_eq_inv_norm_smul (s t : ℝ) : T.chordDir s t = ‖T t - T s‖⁻¹ • (T t - T s) :=
   T.toStrictConvexBilliardTable.chordDir_eq_inv_norm_smul s t
 
-/-- The chord direction of the underlying strictly convex billiard table. -/
-theorem chordDir_toStrictConvexBilliardTable (s t : ℝ) :
-    T.toStrictConvexBilliardTable.chordDir s t = T.chordDir s t :=
-  (rfl)
+/-- The chord direction vanishes exactly when the two boundary points coincide. -/
+@[simp]
+theorem chordDir_eq_zero_iff {s t : ℝ} : T.chordDir s t = 0 ↔ T t = T s :=
+  T.toStrictConvexBilliardTable.chordDir_eq_zero_iff
+
+/-- Reversing a chord reverses its direction. -/
+theorem chordDir_swap (s t : ℝ) : T.chordDir t s = -T.chordDir s t :=
+  T.toStrictConvexBilliardTable.chordDir_swap s t
+
+/-- The chord direction between distinct boundary points is a unit vector. -/
+theorem norm_chordDir {s t : ℝ} (h : T t ≠ T s) : ‖T.chordDir s t‖ = 1 :=
+  T.toStrictConvexBilliardTable.norm_chordDir h
 
 /-- The chord direction is invariant under translating both parameters by multiples of `ℓ`. -/
 theorem chordDir_add_int_mul (s t : ℝ) (m n : ℤ) :
@@ -346,6 +367,31 @@ theorem hasDerivWithinAt_chordLength_Iic_add_period (s : ℝ) :
     HasDerivWithinAt (T.chordLength s) (-1) (Iic (s + ℓ)) (s + ℓ) := by
   rw [← funext (T.chordLength_add_period_left s)]
   exact T.hasDerivWithinAt_chordLength_Iic (s + ℓ)
+
+/-- **The run-end variation at the start of a collapsed chord.** For a nondegenerate chord from
+`γ(a)` to `γ(t)`, moving the common vertex `r` of the collapsed chord from `γ(a)` to `γ(r)` and the
+chord from `γ(r)` to `γ(t)` to the right of `r = a` changes `L(a, r) + L(r, t)` at the one-sided
+rate `1 - ⟪τ(a), u⟫`, where `u` is the unit vector along the chord from `γ(a)` to `γ(t)`. This rate
+is positive by `TauCeti.ConvexTable.inner_deriv_chordDir_left_mem_Ioo`. -/
+theorem hasDerivWithinAt_chordLength_add_chordLength_Ici {a t : ℝ} (ht : t ∈ Ioo a (a + ℓ)) :
+    HasDerivWithinAt (fun r => T.chordLength a r + T.chordLength r t)
+      (1 - ⟪deriv T a, T.chordDir a t⟫) (Ici a) a :=
+  ((T.hasDerivWithinAt_chordLength_Ici a).add
+    (T.hasDerivAt_chordLength_left_of_mem_Ioo ht).hasDerivWithinAt).congr_deriv
+    (sub_eq_add_neg _ _).symm
+
+/-- **The run-end variation at the end of a collapsed chord.** For a nondegenerate chord from
+`γ(a + ℓ)` to `γ(t)`, moving the common vertex `r` of the collapsed chord from `γ(a)` to `γ(r)` and
+the chord from `γ(r)` to `γ(t)` to the left of `r = a + ℓ` changes `L(a, r) + L(r, t)` at the
+one-sided rate `-1 - ⟪τ(a + ℓ), u⟫`, where `u` is the unit vector along the chord from `γ(a + ℓ)`
+to `γ(t)`. This rate is negative by `TauCeti.ConvexTable.inner_deriv_chordDir_left_mem_Ioo`. -/
+theorem hasDerivWithinAt_chordLength_add_chordLength_Iic {a t : ℝ}
+    (ht : t ∈ Ioo (a + ℓ) (a + ℓ + ℓ)) :
+    HasDerivWithinAt (fun r => T.chordLength a r + T.chordLength r t)
+      (-1 - ⟪deriv T (a + ℓ), T.chordDir (a + ℓ) t⟫) (Iic (a + ℓ)) (a + ℓ) :=
+  ((T.hasDerivWithinAt_chordLength_Iic_add_period a).add
+    (T.hasDerivAt_chordLength_left_of_mem_Ioo ht).hasDerivWithinAt).congr_deriv
+    (sub_eq_add_neg _ _).symm
 
 /-- **The chord length is not differentiable on the diagonal** `s₁ = s`, where it behaves like
 `|s₁ − s|`. -/
