@@ -80,13 +80,21 @@ noncomputable def differential :
 
 end
 
+variable (M) in
+/-- The differentiated representation is the action of the convolution algebra of linear maps
+`H → R`, restricted to counit-valued derivations. -/
+theorem differential_eq_convolutionAction (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    differential (R := R) (H := H) (M := M) d = convolutionAction (R := R) (C := H) (M := M)
+      (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap)) :=
+  (rfl)
+
 /-- The action of a tangent vector is contraction of the coaction by its underlying functional. -/
 @[simp]
 theorem differential_apply (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
     differential (R := R) (H := H) (M := M) d m = LinearMap.tensorComponent
       ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap)
       (coact (R := R) (C := H) m) := by
-  simp [differential]
+  rw [differential_eq_convolutionAction, convolutionAction_apply, ofConv_toConv]
 
 variable (M) in
 /-- Differentiating a representation restricted along a bialgebra morphism agrees with
@@ -122,9 +130,8 @@ theorem Hom.map_differential (f : Hom R H M N)
     (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
     f (differential (R := R) (H := H) (M := M) d m) =
       differential (R := R) (H := H) (M := N) d (f m) := by
-  simpa only [differential_apply, convolutionAction_apply, ofConv_toConv] using
-    f.map_convolutionAction
-      (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap)) m
+  rw [differential_eq_convolutionAction, differential_eq_convolutionAction,
+    f.map_convolutionAction]
 
 /-- The coefficient of `ε` in the action of a tangent dual-number point on `1 ⊗ m`
 is the differentiated action on `m`. The counit coefficient algebra is identified with `R`
