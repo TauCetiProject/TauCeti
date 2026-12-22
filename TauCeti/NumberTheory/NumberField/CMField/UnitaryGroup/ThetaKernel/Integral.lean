@@ -45,8 +45,17 @@ it is continuous and left invariant under `Γ_S`.
   `I(ω (k, k') φ)(g) = I(φ)(g k)`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_linearMap_eq_thetaIntegral`: a linear map of the
   datum agrees with the theta integral on target-bounded data.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_thetaIntegral`: if the
+  constant function `1` decays rapidly on `G(t)`, the values of the theta integral are continuous
+  linear forms of the datum.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.isAutomorphicFunction_thetaIntegral`:
   the theta integral of a target-bounded datum is automorphic for `S`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.integral_thetaIntegral_eq_integral_swap_thetaIntegral`:
+  for finite measures on groups on which the constant functions decay rapidly, the theta integrals
+  over the two groups have the same integral over the other group.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_ae_eq`:
+  under the same hypotheses, if both theta integrals are constant almost everywhere, the constants
+  agree up to the volumes of the two groups.
 
 ## Attribution
 
@@ -60,6 +69,11 @@ and the measure is a parameter. The bound on compact sets modulo rational points
 (`TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.exists_norm_le_of_isCompact`) follows the
 bound in `New.Exchange.integral_thetaIntegral_lineRadical` in
 `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and revision.
+The comparison of two constant theta integrals
+(`TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_ae_eq`) is
+adapted from `New.Exchange.eq_mul_of_integral_pairTheta` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and revision, where
+the two spaces are the same definite space.
 -/
 
 public section
@@ -240,6 +254,16 @@ theorem exists_linearMap_eq_thetaIntegral :
   obtain ⟨Λ, hΛ⟩ := (Θ.thetaIntegralLinearMap ν).exists_extend
   exact ⟨Λ, fun φ hφ ↦ LinearMap.congr_fun hΛ ⟨φ, hφ⟩⟩
 
+/-- **Continuity in the datum.** Let `ν` be finite and let the constant function `1` decay rapidly
+on `G(t)`, as it does if `T` is definite (`FramedHermitianSpace.hasRapidDecay_iff_of_definite`).
+Then for each `g` the value `I(φ)(g)` of the theta integral is a continuous linear form of the
+datum `φ`. -/
+theorem exists_continuousLinearMap_thetaIntegral
+    (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) :
+    ∃ L : adelicUnitaryGroup E s → X →L[ℂ] ℂ, ∀ φ g, Θ.thetaIntegral ν φ g = L g φ := by
+  simp only [thetaIntegral_eq_swap_lift]
+  exact Θ.swap.exists_continuousLinearMap_lift ν hT aestronglyMeasurable_const
+
 variable {Θ} in
 /-- **Automorphy.** For a finite measure, the theta integral of a target-bounded datum is
 continuous and left invariant under the rational points of `S`. -/
@@ -261,6 +285,42 @@ theorem IsTargetBounded.isAutomorphicFunction_thetaIntegral {φ : X}
   · simp only [thetaIntegral_def, Θ.theta_omega_rationalPoints_mul hγ]
 
 end Finite
+
+/-! ### Exchanging the two groups -/
+
+section Swap
+
+variable [OpensMeasurableSpace (adelicUnitaryGroup E t)] [IsFiniteMeasure ν]
+  [MeasurableSpace (adelicUnitaryGroup E s)] [OpensMeasurableSpace (adelicUnitaryGroup E s)]
+  (μ : Measure (adelicUnitaryGroup E s)) [IsFiniteMeasure μ]
+
+/-- **Fubini for the theta kernel.** Let `μ` and `ν` be finite measures on `G(s)` and `G(t)`, and
+let the constant functions decay rapidly on both groups, as they do for positive definite spaces.
+Then the theta kernel has the same integral over `G(s) × G(t)` in both orders: the integral over
+`G(s)` of the theta integral over `G(t)` is the integral over `G(t)` of the theta integral over
+`G(s)`. -/
+theorem integral_thetaIntegral_eq_integral_swap_thetaIntegral
+    (hS : S.HasRapidDecay (1 : adelicUnitaryGroup E s → ℂ))
+    (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) (φ : X) :
+    ∫ g, Θ.thetaIntegral ν φ g ∂μ = ∫ h, Θ.swap.thetaIntegral μ φ h ∂ν := by
+  have h := Θ.integral_mul_lift_eq_integral_mul_swap_lift μ ν hS aestronglyMeasurable_const hT
+    aestronglyMeasurable_const φ
+  simpa [thetaIntegral_eq_swap_lift] using h.symm
+
+/-- Let `μ` and `ν` be finite measures on `G(s)` and `G(t)`, and let the constant functions decay
+rapidly on both groups. If the theta integral over `G(t)` is a constant `a` almost everywhere on
+`G(s)` and the theta integral over `G(s)` is a constant `b` almost everywhere on `G(t)`, then `a`
+and `b` agree up to the volumes: `μ(G(s)) a = ν(G(t)) b`. -/
+theorem measureReal_univ_mul_eq_of_thetaIntegral_ae_eq
+    (hS : S.HasRapidDecay (1 : adelicUnitaryGroup E s → ℂ))
+    (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) {φ : X} {a b : ℂ}
+    (ha : Θ.thetaIntegral ν φ =ᵐ[μ] fun _ ↦ a) (hb : Θ.swap.thetaIntegral μ φ =ᵐ[ν] fun _ ↦ b) :
+    μ.real Set.univ * a = ν.real Set.univ * b := by
+  have h := Θ.integral_thetaIntegral_eq_integral_swap_thetaIntegral ν μ hS hT φ
+  rw [integral_congr_ae ha, integral_congr_ae hb] at h
+  simpa using h
+
+end Swap
 
 end ThetaKernel
 

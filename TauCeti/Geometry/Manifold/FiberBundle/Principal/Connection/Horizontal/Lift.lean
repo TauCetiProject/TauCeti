@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Evolution
 public import TauCeti.Geometry.Manifold.ContMDiff.Curve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Map
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Section
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
 /-!
@@ -47,7 +48,11 @@ group equation, which the lifts of an arbitrary Ehresmann connection do not have
 **Parallel transport.** The horizontal lift `TauCeti.PrincipalBundle.horizontalLift A γ s p₀` is the
 unique differentiable horizontal curve over `γ` with value `p₀` at time `s`
 (`TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`); it is `C^n` when `γ` is
-`C^(n + 1)`. Its value at time `t` is the parallel transport of `p₀` along `γ` from `s` to `t`.
+`C^(n + 1)`. Its velocity lies over the velocity of `γ`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_proj_curveVelocity_horizontalLift`) and is
+killed by `A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.apply_curveVelocity_horizontalLift_eq_zero`). Its value
+at time `t` is the parallel transport of `p₀` along `γ` from `s` to `t`.
 When `σ` lies over `γ` and `a = -A (σ')` at all times, the horizontal lift through `σ s · k` is
 `t ↦ σ t · (E t * k)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`).
@@ -492,6 +497,25 @@ theorem mfderiv_horizontalLift_self_apply_one (hA : IsConnectionForm A)
     exact h
   exact hA.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq hL hv
     ((hchain.trans (by rw [hL0])).symm.trans hγv)
+
+/-- **The velocity of a horizontal lift lies over the velocity of the path**: the derivative of
+the bundle projection takes it to the velocity of `γ`. -/
+theorem mfderiv_proj_curveVelocity_horizontalLift (hA : IsConnectionForm A)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (τ : ℝ) :
+    mfderiv (IB.prod IG) IB (proj G P) (horizontalLift A γ s p₀ τ)
+        (Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) τ) =
+      Manifold.curveVelocity IB γ τ := by
+  rw [← Manifold.curveVelocity_map (ManifoldTotalSpace.mdifferentiableAt_proj _)
+      (hA.mdifferentiable_horizontalLift hγ hp₀ τ),
+    show proj G P ∘ horizontalLift A γ s p₀ = γ from funext (hA.proj_horizontalLift hγ hp₀)]
+
+/-- **The connection form vanishes on the velocity of a horizontal lift.** -/
+theorem apply_curveVelocity_horizontalLift_eq_zero (hA : IsConnectionForm A)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (τ : ℝ) :
+    (A.val (horizontalLift A γ s p₀ τ) fun _ ↦
+      Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) τ) = 0 := by
+  rw [Manifold.curveVelocity_apply, ← Matrix.vec_single_eq_const]
+  exact mem_horizontalDistribution.1 ((hA.isHorizontalMap_horizontalLift hγ hp₀).mfderiv_mem τ 1)
 
 /-- **Composition of parallel transports.** Lifting again from the value of a horizontal lift at
 time `t` gives the same horizontal lift: transport from `s` to `t` followed by transport from `t`

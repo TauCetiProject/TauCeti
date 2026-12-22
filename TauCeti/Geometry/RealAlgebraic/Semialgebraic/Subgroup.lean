@@ -94,9 +94,8 @@ theorem exists_finite_cosets_of_isSemialgebraic
     obtain ⟨x, hx⟩ := (isPrime_coordVanishingIdeal_iff.mp hi).1
     have h1 : (1 : G) ∈ ({x⁻¹} : Set G) * T :=
       ⟨_, rfl, _, hx, inv_mul_cancel x⟩
-    have hf : ({x⁻¹} : Set G) * T ⊆ F := by
-      rintro _ ⟨a, rfl : a = x⁻¹, b, hb, rfl⟩
-      exact F.mul_mem (F.inv_mem (ht.1 hx)) (ht.1 hb)
+    have hf : ({x⁻¹} : Set G) * T ⊆ F :=
+      Subgroup.mul_subset (singleton_subset_iff.mpr (F.inv_mem (ht.1 hx))) ht.1
     have ht' := hH _ hf (hleft _ _ ht.2) h1
       (isPrime_coordVanishingIdeal_mul ha (isPrime_coordVanishingIdeal_singleton _ _) hi)
     exact ⟨{x}, fun _ hy ↦ ⟨_, Finset.mem_singleton_self x,
@@ -124,8 +123,7 @@ theorem exists_isAlgebraicSet_subgroup_of_isSemialgebraic
     rw [image_singleton]
     exact isSemialgebraic_singleton _
   have hd (S T : Set G) (hs : D S) (ht : D T) : D (S * T) := by
-    refine ⟨?_, hm _ _ hs.2 ht.2⟩
-    exact mul_subset_iff.mpr fun _ hx _ hy ↦ F.mul_mem (hs.1 hx) (ht.1 hy)
+    exact ⟨Subgroup.mul_subset hs.1 ht.1, hm _ _ hs.2 ht.2⟩
   obtain ⟨S, H, hs, h1, hh, hA, heq, hH⟩ := exists_isAlgebraicSet_subgroup_of_mul ha he hd
   refine ⟨H, hA, ?_, fun T ht hf ↦ ?_, fun S' hs' hi' ↦ ?_⟩
   · have ho := hs.2.isOpen_subgroupOf_of_coordVanishingIdeal_le hc hi ⟨1, h1⟩ hs.1 hh heq.le
