@@ -67,6 +67,8 @@ sample of an infinite product measure.
   functionals of finite coordinate blocks of one sample of `Measure.infinitePi μ` tend to a
   constant almost surely, then the same functionals of any variables with the product laws of
   those blocks tend to that constant in probability.
+* `ProbabilityTheory.IdentDistrib.inv_two_le_measureReal_nonneg` — a real random variable with
+  the law of its negative is nonnegative with probability at least `1 / 2`.
 -/
 
 public section
@@ -349,5 +351,27 @@ theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [Bo
   rw [← integral_indicator₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
     ← integral_indicator₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
   exact (h.indicator_preimage hB).integral_eq
+
+end ProbabilityTheory.IdentDistrib
+
+/-! ### Symmetric real random variables -/
+
+namespace ProbabilityTheory.IdentDistrib
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+
+/-- A real random variable with the law of its negative is nonnegative with probability at least
+`1 / 2`, that is, `0` is a median of its law. -/
+theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ]
+    (h : IdentDistrib (fun x ↦ -f x) f μ μ) : 2⁻¹ ≤ μ.real {x | 0 ≤ f x} := by
+  have hneg : μ.real {x | 0 ≤ -f x} = μ.real {x | 0 ≤ f x} := by
+    simpa only [measureReal_def, Set.preimage, Set.mem_Ici] using
+      congrArg ENNReal.toReal (h.measure_mem_eq measurableSet_Ici)
+  -- Every point lies in `{0 ≤ f}` or in `{0 ≤ -f}`, and these two events have equal probability.
+  have hcover : μ.real (Set.univ : Set α) ≤ μ.real {x | 0 ≤ f x} + μ.real {x | 0 ≤ -f x} :=
+    (measureReal_mono fun x _ ↦ (le_total 0 (f x)).imp id neg_nonneg.2).trans
+      (measureReal_union_le _ _)
+  rw [probReal_univ, hneg] at hcover
+  linarith
 
 end ProbabilityTheory.IdentDistrib
