@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
 public import TauCeti.Analysis.Convex.Extreme
+public import TauCeti.Order.Filter.Extr
 
 /-!
 # Exposed sets, relative interiors and continuous affine equivalences
@@ -54,14 +55,6 @@ The proof of `IsExposed.inter_inter` adapts `IsExposed.inter` from
 Apache 2.0).
 -/
 
-private theorem maximizers_eq_levelSet {E α : Type*} [PartialOrder α]
-    {A : Set E} {g : E → α} {c : α} (hb : ∀ x ∈ A, g x ≤ c)
-    (hne : {x ∈ A | g x = c}.Nonempty) :
-    {x ∈ A | ∀ y ∈ A, g y ≤ g x} = {x ∈ A | g x = c} := by
-  obtain ⟨w, hw, rfl⟩ := hne
-  exact Set.Subset.antisymm (fun x hx => ⟨hx.1, (hb x hx.1).antisymm (hx.2 w hw)⟩)
-    fun x hx => ⟨hx.1, fun y hy => (hb y hy).trans_eq hx.2.symm⟩
-
 public section
 
 /-- A function preserving and reflecting comparisons with a linear functional cuts out
@@ -72,7 +65,7 @@ theorem ContinuousLinearMap.toExposed_eq_levelSet {𝕜 E α : Type*} [Topologic
     (hw : w ∈ A) (he : g w = c) (hb : ∀ x ∈ A, g x ≤ c)
     (hcmp : ∀ x ∈ A, ∀ y ∈ A, l x ≤ l y ↔ g x ≤ g y) :
     l.toExposed A = {x ∈ A | g x = c} := by
-  rw [toExposed, ← maximizers_eq_levelSet hb ⟨w, hw, he⟩]
+  rw [toExposed, ← TauCeti.maximizers_eq_levelSet hb ⟨w, hw, he⟩]
   ext x
   simp only [Set.mem_ofPred_eq]
   exact and_congr_right fun hx => forall₂_congr fun y hy => hcmp y hy x hx
@@ -109,7 +102,7 @@ theorem isExposed_setOf_eq_of_le [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜]
     {P : Set V} (g : V →ᴬ[𝕜] 𝕜) {c : 𝕜} (hg : ∀ x ∈ P, g x ≤ c) :
     IsExposed 𝕜 P {x ∈ P | g x = c} := by
   intro hne
-  have heq := maximizers_eq_levelSet hg hne
+  have heq := TauCeti.maximizers_eq_levelSet hg hne
   rw [← heq] at hne ⊢
   exact g.isExposed_setOf_forall_le P hne
 
@@ -146,7 +139,7 @@ theorem eq_setOf_apply_eq_of_zero_notMem (hAB : IsExposed 𝕜 A B) (hB : B.None
   obtain ⟨l, rfl⟩ := hAB hB
   obtain ⟨w, hwA, hw⟩ := hB
   refine ⟨l, l w, lt_of_le_of_ne (by simpa using hw 0 h0A) fun h ↦ h0B ⟨h0A, ?_⟩, hw,
-    maximizers_eq_levelSet (g := l) hw ⟨w, hwA, rfl⟩⟩
+    TauCeti.maximizers_eq_levelSet (f := l) hw ⟨w, hwA, rfl⟩⟩
   simpa [← h] using hw
 
 end PositiveLevel
@@ -335,7 +328,8 @@ variable {𝕜 V : Type*} [Ring 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜
 /-- Given one maximizer, the exposed set consists of the points with the same functional value. -/
 theorem mem_toExposed_iff_of_mem (l : V →L[𝕜] 𝕜) {x y : V} (hy : y ∈ l.toExposed P) :
     x ∈ l.toExposed P ↔ x ∈ P ∧ l x = l y := by
-  rw [toExposed, maximizers_eq_levelSet (g := l) hy.2 ⟨y, hy.1, rfl⟩, Set.mem_ofPred_eq]
+  rw [toExposed, TauCeti.maximizers_eq_levelSet (f := l) hy.2 ⟨y, hy.1, rfl⟩,
+    Set.mem_ofPred_eq]
 
 /-- The functional is strictly smaller away from the exposed set. -/
 theorem apply_lt_of_notMem_toExposed (l : V →L[𝕜] 𝕜) {x y : V} (hx : x ∈ P)
