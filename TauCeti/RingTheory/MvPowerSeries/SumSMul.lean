@@ -114,21 +114,20 @@ theorem sumSMul_mul {Z W : MvPowerSeries σ S} {m : M}
     obtain ⟨p, hp, -⟩ := exists_ne_zero_of_sum_ne_zero hν
     exact mem_coe.2 (mem_image.2 ⟨p, (mem_filter.1 hp).1, (mem_filter.1 hp).2⟩)
 
-/-- `(Z · s t^ν) m = Z (s m)`. -/
-theorem sumSMul_mul_monomial {Z : MvPowerSeries σ S} {s : S} {m : M} (ν : σ →₀ ℕ)
-    (h : (support fun μ => coeff μ Z • s • m).Finite) :
+/-- `(Z · s t^ν) m = Z (s m)`. The nonzero terms on the two sides correspond, so no finiteness
+hypothesis is needed. -/
+theorem sumSMul_mul_monomial (Z : MvPowerSeries σ S) (ν : σ →₀ ℕ) (s : S) (m : M) :
     (Z * monomial ν s).sumSMul m = Z.sumSMul (s • m) := by
   classical
-  have h0 {μ : σ →₀ ℕ} (hμ : μ ≠ ν) : coeff μ (monomial ν s) • m = 0 := by
-    rw [coeff_monomial_ne hμ, zero_smul]
-  rw [sumSMul_mul, sumSMul_monomial]
-  · exact (Set.finite_singleton ν).subset fun μ hμ => by_contra fun hne => hμ (h0 hne)
-  · refine (h.image fun μ => (μ, ν)).subset fun p hp => ?_
-    have hp2 : p.2 = ν := by_contra fun hne => hp (by simp only [h0 hne, smul_zero])
-    refine ⟨p.1, ?_, by rw [← hp2]⟩
-    simpa [hp2] using hp
+  have hs : (support fun μ => coeff μ (Z * monomial ν s) • m) ⊆ Set.range (· + ν) := by
+    refine fun μ hμ => by_contra fun hne => hμ ?_
+    have hle : ¬ν ≤ μ := fun hle => hne ⟨μ - ν, tsub_add_cancel_of_le hle⟩
+    simp only [coeff_mul_monomial, ite_eq_right hle, zero_smul]
+  rw [sumSMul_def, sumSMul_def, ← Set.indicator_eq_self.2 hs, ← finsum_mem_def,
+    finsum_mem_range (add_left_injective ν)]
+  exact finsum_congr fun μ => by rw [coeff_add_mul_monomial, mul_smul]
 
-/-- `(s t^ν · Z) m = s (Z m)`. -/
+/-- `(s t^ν · Z) m = s (Z m)`, if `Z_μ m = 0` for all but finitely many `μ`. -/
 theorem sumSMul_monomial_mul {Z : MvPowerSeries σ S} {m : M} (ν : σ →₀ ℕ) (s : S)
     (h : (support fun μ => coeff μ Z • m).Finite) :
     (monomial ν s * Z).sumSMul m = s • Z.sumSMul m := by
@@ -139,19 +138,19 @@ theorem sumSMul_monomial_mul {Z : MvPowerSeries σ S} {m : M} (ν : σ →₀ �
   exact ⟨p.2, fun h0 => hp (by simp only [h0, smul_zero]), by rw [← hp1]⟩
 
 /-- `(Z s) m = Z (s m)`. -/
-theorem sumSMul_mul_C {Z : MvPowerSeries σ S} {s : S} {m : M}
-    (h : (support fun μ => coeff μ Z • s • m).Finite) :
+theorem sumSMul_mul_C (Z : MvPowerSeries σ S) (s : S) (m : M) :
     (Z * C s).sumSMul m = Z.sumSMul (s • m) := by
-  rw [← monomial_zero_eq_C_apply, sumSMul_mul_monomial 0 h]
+  rw [← monomial_zero_eq_C_apply, sumSMul_mul_monomial]
 
-/-- `(s Z) m = s (Z m)`. -/
+/-- `(s Z) m = s (Z m)`, if `Z_μ m = 0` for all but finitely many `μ`. -/
 theorem sumSMul_C_mul {Z : MvPowerSeries σ S} {m : M} (s : S)
     (h : (support fun μ => coeff μ Z • m).Finite) :
     (C s * Z).sumSMul m = s • Z.sumSMul m := by
   rw [← monomial_zero_eq_C_apply, sumSMul_monomial_mul 0 s h]
 
-/-- Semilinear maps commute with the action: if `f (s m) = τ(s) f m`, then `f (Z m) = τ(Z) (f m)`,
-where `τ(Z)` is the power series with coefficients `τ(Z_ν)`. -/
+/-- Semilinear maps commute with the action: if `f (s m) = τ(s) f m`, and `Z_ν m = 0` for all but
+finitely many `ν`, then `f (Z m) = τ(Z) (f m)`, where `τ(Z)` is the power series with coefficients
+`τ(Z_ν)`. -/
 theorem map_sumSMul {S' M' : Type*} [Semiring S'] [AddCommMonoid M'] [Module S' M'] {τ : S →+* S'}
     (f : M →ₛₗ[τ] M') {Z : MvPowerSeries σ S} {m : M}
     (h : (support fun ν => coeff ν Z • m).Finite) :
