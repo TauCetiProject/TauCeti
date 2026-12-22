@@ -47,7 +47,8 @@ subsequence, with the energy bound `E₀ = A + 2 (B₀ + B₁ + B_∞)`:
 * **The necks.** Along the neck of each end `q`, the readings `uₖ ∘ φ'_q` converge to a chain of
   Floer cylinders of `H'_q(t) dt` and `J_q(±t)`, sphere bubbles being allowed at their bubbling
   points, with no energy concentrating elsewhere in the neck
-  (`exists_pos_forall_exists_strictMono_forall_levels_cappedComparison_neck`).
+  (`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_cappedComparison_neck`,
+  whose masses and bubble trees at the bubbling points of the levels are not carried here).
 * **The matching.** The loops of `v` along the end `q`, read in `φ'_q`, converge to a
   one-periodic orbit `x_q` of `H'_q`, and those of `w_q` towards the neck to an orbit `x'_q`. The
   chain along the neck runs from `x_q` to `x'_q`, and if it has no level then `x_q = x'_q`.
@@ -248,18 +249,18 @@ subsequence `φ`:
 * the loops `t ↦ v(φ'_q(s, t))` converge to a one-periodic orbit `x_q` of `H'_q` as `s → ∞`, and
   the loops `t ↦ w_q(s, t)` to a one-periodic orbit `x'_q` as `s → -∞`, pointwise in `M` and
   uniformly after applying `e`;
-* along the neck of each end `q`, the readings `u_(φ n) ∘ φ'_q` converge to a chain of levels with
-  the properties of `exists_pos_forall_exists_strictMono_levels_cappedComparison_neck`, which runs
-  from `x_q` to `x'_q`: its orbits `γ 0, …, γ m` satisfy `γ 0 = x_q` and `γ m = x'_q` when
-  `m > 0`, and `x_q = x'_q` when there is no level. -/
+* along the neck of each end `q`, the readings `u_(φ n) ∘ φ'_q` converge to a chain of levels
+  running from `x_q` to `x'_q`, with the properties of
+  `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedComparison_neck` other than
+  the masses and bubble trees at the bubbling points of its levels: its orbits `γ 0, …, γ m`
+  satisfy `γ 0 = x_q` and `γ m = x'_q` when `m > 0`, and `x_q = x'_q` when there is no level. -/
 theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedComparison_longNeck
     [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀)
     (hJ : ∀ q t, ω.Tames (J q t)) (hJp : ∀ q, Periodic (J q) 1)
     (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q p.1).toEndomorphism p.2)))
-    (hH : ∀ q, Periodic (H q) 1)
+        p.2 ((J q p.1).toEndomorphism p.2))) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
     (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
       IsNondegenerateFixedPt I
@@ -375,8 +376,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
           (∀ t, Tendsto (fun s ↦ w (s, t)) atBot (𝓝 (x' t))) ∧
           ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
           (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
-          (∀ i, Tendsto (σ i) atTop atTop) ∧
-          (∀ i, Tendsto (fun n ↦ R (φ n) - σ i n) atTop atTop) ∧
+          (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i, Tendsto (fun n ↦ R (φ n) - σ i n) atTop atTop) ∧
           (∀ i n, 2 < σ i n ∧ σ i n + ℓ q < R (φ n) + 1) ∧
           (∀ i n, ENNReal.ofReal (δ' q) ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ q) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -389,8 +389,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
           ∃ (γ : Fin (m + 1) → ℝ → M) (Zl : Fin m → Finset (ℝ × ℝ)) (wl : Fin m → ℝ × ℝ → M),
             (0 < m → ∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
-            (∀ i, (Zl i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
-              (Zl i).card * κ q ≤ A + 2 * ∑ q, B q ∧
+            (∀ i, (Zl i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zl i).card * κ q ≤ A + 2 * ∑ q, B q ∧
               ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (wl i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zl i} ∧
               (∀ s t, wl i (s, t + 1) = wl i (s, t)) ∧
               TendstoLocallyUniformlyOn
@@ -415,8 +414,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
     exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_cappedComparison_pairOfPants hω
       h₀ hJ hJp hJs hH hHs hnd hB he he_inj hde hJc hL
   obtain ⟨δ', ℓ, κ, hδ', hℓ, hκ, hlev⟩ :=
-    exists_pos_forall_exists_strictMono_forall_levels_cappedComparison_neck hω h₀ hJ hJp hJs hH
-      hHs hB he he_inj hde hnd'
+    exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_cappedComparison_neck hω h₀
+      hJ hJp hJs hH hHs hB he he_inj hde hnd'
   obtain ⟨δP, hδP, hP⟩ := exists_pos_forall_exists_strictMono_forall_isPlaneLimit hω h₀ hJ hJp
     hJs hH hHs hnd' hB he he_inj hde
   refine ⟨δ, hδ, δP, δ', ℓ, κ, fun q ↦ ⟨hδP q, hδ' q, hℓ q, hκ q⟩,
@@ -447,7 +446,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
     hvint, hδm, hm, hsum, htree, fun q ↦ ?_⟩
   obtain ⟨Zq, w, hZq, hcardq, hconcq, hw, hwper, hlocq, hptq, hflq, hintq, hEq, x', hx',
     hwu, hwp⟩ := (hpl q (Finset.mem_univ q)).comp (hψ₂.comp hχ)
-  obtain ⟨m, σ, hσ, htop, hRσ, hb, hheavy, hlight, γ, Zl, wl, hγ, hlevels, hmatch⟩ :=
+  obtain ⟨m, σ, hσ, htop, hRσ, hb, hheavy, hlight, γ, Zl, wl, μl, hγ, hlevels, hmatch⟩ :=
     hch (hψ₁.comp (hψ₂.comp hχ)) q
   obtain ⟨y, hy, hyu, hyp⟩ := hend q
   -- The end orbit `x` of the pair of pants and the orbit `x'` of the plane piece are limits of
@@ -455,9 +454,13 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedCompar
   obtain ⟨x, hx, hg, hvu, hvp⟩ :=
     exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart he.continuous q hptχ hy
       hyu hyp
-  exact ⟨Zq, w, hZq, hcardq, hconcq, hw, hwper, hlocq, hptq, hflq, hintq, hEq, x, hx, x', hx', hvu,
-    hvp, hwu, hwp, m, σ, hσ, htop, hRσ, hb, hheavy, hlight, γ, Zl, wl, hγ, hlevels,
+  refine ⟨Zq, w, hZq, hcardq, hconcq, hw, hwper, hlocq, hptq, hflq, hintq, hEq, x, hx, x', hx', hvu,
+    hvp, hwu, hwp, m, σ, hσ, htop, hRσ, hb, hheavy, hlight, γ, Zl, wl, hγ, fun i ↦ ?_,
     hmatch strictMono_id hg (eventually_tendsto_positiveEndChart_add_atBot he.continuous hptq) hx
       hx' ((he.continuous.tendsto _).comp (hvp 0)) ((he.continuous.tendsto _).comp (hwp 0))⟩
+  -- The masses at the bubbling points of a level are positive, so its energy is at most `E₀`.
+  obtain ⟨hZl, hcardl, hwl, hwlper, hlocl, hfll, hintl, hκμ, -, hμE, -, hends⟩ := hlevels i
+  exact ⟨hZl, hcardl, hwl, hwlper, hlocl, hfll, hintl, (le_add_of_nonneg_right
+    (Finset.sum_nonneg fun z hz ↦ (hκ q).le.trans (hκμ z hz))).trans hμE, hends⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
