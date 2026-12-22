@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import TauCeti.Data.ZMod.LocalRing
+import TauCeti.NumberTheory.Padics.CongruenceQuotients
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -64,7 +65,8 @@ theorem cast_logLabel_eq_zero_iff (hn : padicUnitsDepth ℓ ≤ n)
   have ha := PadicInt.isUnit_natCast_of_coprime
     ((ZMod.val_coe_unit_coprime a).symm.of_dvd_left (dvd_pow_self ℓ hp.ne'))
   rw [logLabel_def, PadicInt.cast_toZModPow _ _ hk, PadicInt.toZModPow_eq_zero_iff_dvd,
-    L.pow_dvd_toAdd_iff_mem_unitsPrincipal, mem_unitsPrincipal_iff]
+    L.pow_dvd_toAdd_iff_mem_unitsPrincipal (padicUnitsDepth_pos ℓ) two_le_padicUnitsDepth,
+    mem_unitsPrincipal_iff]
   rw [coe_logLabelUnit, add_sub_cancel_left,
     ha.dvd_mul_left, pow_dvd_pow_iff (by exact_mod_cast hℓ.out.ne_zero)
       (by simp [PadicInt.isUnit_natCast_iff])]
@@ -90,12 +92,9 @@ private theorem pow_dvd_logLabelUnit_div_iff (hn : padicUnitsDepth ℓ ≤ n)
     (ℓ : ℤ_[ℓ]) ^ n ∣ (L (logLabelUnit hn b / logLabelUnit hn a)).toAdd ↔
       (ℓ : ℤ_[ℓ]) ^ padicUnitsDepth ℓ ∣
         ((b : ZMod (ℓ ^ n)).val : ℤ_[ℓ]) - (a : ZMod (ℓ ^ n)).val := by
-  have hdiv (x y : ℤ_[ℓ]ˣ) (c : ℤ_[ℓ]) :
-      c ∣ (↑(y / x) : ℤ_[ℓ]) - 1 ↔ c ∣ (y : ℤ_[ℓ]) - x := by
-    rw [← (x⁻¹).isUnit.dvd_mul_right (b := (y : ℤ_[ℓ]) - x), sub_mul, Units.mul_inv,
-      div_eq_mul_inv, Units.val_mul]
-  rw [L.pow_dvd_toAdd_iff_mem_unitsPrincipal, mem_unitsPrincipal_iff,
-    Subgroup.coe_div, hdiv]
+  rw [L.pow_dvd_toAdd_iff_mem_unitsPrincipal (padicUnitsDepth_pos ℓ) two_le_padicUnitsDepth,
+    Subgroup.coe_div, div_eq_inv_mul, ← unitsToZModPow_eq_iff, Units.ext_iff]
+  simp only [PadicInt.coe_unitsToZModPow_apply, PadicInt.toZModPow_eq_iff_dvd_sub]
   simp only [coe_logLabelUnit, add_sub_add_left_eq_sub, ← sub_mul, pow_add]
   exact mul_dvd_mul_iff_right (pow_ne_zero n (by exact_mod_cast hℓ.out.ne_zero))
 
