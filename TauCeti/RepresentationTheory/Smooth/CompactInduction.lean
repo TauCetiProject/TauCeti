@@ -168,6 +168,33 @@ theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
     ⟨isLocallyConstant_coindV_of_mem_smoothVectors, fun hf ↦
       mem_smoothVectors_of_isLocallyConstant hf hc⟩
 
+/-- A vector of compact induction may be cut off along a clopen subset of the coset space. -/
+theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
+    (hf : f ∈ σ.compactInduction) {U : Set (G ⧸ H)} (hU : IsClopen U) :
+    ∃ f' ∈ σ.compactInduction, ∀ x : G,
+      f'.val x = (H.invCosetPreimage U).indicator f.val x := by
+  have hU' : IsClopen (H.invCosetPreimage U) :=
+    hU.preimage (QuotientGroup.continuous_mk.comp continuous_inv)
+  let F : σ.coindV H.subtype := ⟨(H.invCosetPreimage U).indicator f.val, mem_coindV.2 fun h x ↦ by
+    by_cases hx : x ∈ H.invCosetPreimage U
+    · have hhx := (H.coe_mul_mem_invCosetPreimage_iff h).2 hx
+      rw [Subgroup.subtype_apply, indicator_of_mem hhx, indicator_of_mem hx]
+      exact f.property h x
+    · have hhx := mt (H.coe_mul_mem_invCosetPreimage_iff h).1 hx
+      rw [Subgroup.subtype_apply, indicator_of_notMem hhx, indicator_of_notMem hx, map_zero]⟩
+  obtain ⟨hfl, hfc⟩ := mem_compactInduction_iff_isLocallyConstant.1 hf
+  have hF : IsLocallyConstant F.val :=
+    ((⟨f.val, hfl⟩ : LocallyConstant G V).indicator hU').isLocallyConstant
+  refine ⟨F, mem_compactInduction_iff_isLocallyConstant.2 ⟨hF, ?_⟩, fun _ ↦ rfl⟩
+  -- The support of the new function is the intersection of `U` with the support of `f`.
+  have hsupp : coindSupport F = coindSupport f ∩ U := by
+    ext q
+    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
+    obtain ⟨x, rfl⟩ := inv_surjective y
+    rw [mem_inter_iff, coindSupport_mk_inv_mem_iff, coindSupport_mk_inv_mem_iff, and_comm]
+    exact indicator_apply_ne_zero
+  exact hsupp ▸ hfc.inter_right hU.isClosed
+
 end Nonarchimedean
 
 /-- For an open inducing subgroup, compact support modulo the subgroup is finite. -/

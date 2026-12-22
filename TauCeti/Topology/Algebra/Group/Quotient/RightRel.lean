@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
 # Right cosets and left cosets as topological spaces
@@ -20,10 +22,38 @@ spaces of group actions to the coset space `G ⧸ K`.
 
 The composite `g ↦ g⁻¹ K` of the two maps `G → K \ G → G ⧸ K` has the right cosets `K g` as its
 fibres (`QuotientGroup.mk_inv_eq_mk_inv_iff`) and is an open quotient map
-(`QuotientGroup.isOpenQuotientMap_mk_inv`).
+(`QuotientGroup.isOpenQuotientMap_mk_inv`). The preimage of a subset of `G ⧸ K` under it is
+`Subgroup.invCosetPreimage`; it is stable under left multiplication by `K`, and under right
+multiplication by a subgroup `Q` if the subset is stable under `Q`.
 -/
 
 public section
+
+namespace Subgroup
+
+variable {G : Type*} [Group G]
+
+/-- The preimage of a subset `Z` of `G ⧸ K` under the map `g ↦ g⁻¹ K`, whose fibres are the cosets
+`K g`. -/
+abbrev invCosetPreimage (K : Subgroup G) (Z : Set (G ⧸ K)) : Set G :=
+  (fun g : G ↦ ((g⁻¹ : G) : G ⧸ K)) ⁻¹' Z
+
+/-- The preimage of a subset of `G ⧸ K` is stable under left multiplication by `K`. -/
+theorem coe_mul_mem_invCosetPreimage_iff (K : Subgroup G) (k : K) {x : G} {Z : Set (G ⧸ K)} :
+    (k * x : G) ∈ K.invCosetPreimage Z ↔ x ∈ K.invCosetPreimage Z := by
+  have h : (((k * x : G)⁻¹ : G) : G ⧸ K) = ((x⁻¹ : G) : G ⧸ K) := by simp
+  rw [Set.mem_preimage, Set.mem_preimage, h]
+
+/-- The preimage of a `Q`-stable subset of `G ⧸ K` is stable under right multiplication by `Q`. -/
+theorem mul_mem_invCosetPreimage_iff {K Q : Subgroup G} (Z : SubMulAction Q (G ⧸ K)) {x : G}
+    {q : Q} :
+    x * q ∈ K.invCosetPreimage (Z : Set (G ⧸ K)) ↔ x ∈ K.invCosetPreimage (Z : Set (G ⧸ K)) := by
+  have h : (((x * q)⁻¹ : G) : G ⧸ K) = q⁻¹ • ((x⁻¹ : G) : G ⧸ K) := by
+    rw [mul_inv_rev, Subgroup.smul_def, Subgroup.coe_inv, MulAction.Quotient.smul_coe, smul_eq_mul]
+  rw [Set.mem_preimage, Set.mem_preimage, h]
+  exact Z.smul_mem_iff' q⁻¹
+
+end Subgroup
 
 namespace QuotientGroup
 
@@ -67,5 +97,20 @@ variable {K} in
 theorem isOpenQuotientMap_mk_inv [SeparatelyContinuousMul G] :
     IsOpenQuotientMap fun g : G ↦ ((g⁻¹ : G) : G ⧸ K) :=
   isOpenQuotientMap_mk.comp (Homeomorph.inv G).isOpenQuotientMap
+
+/-- For an open subgroup `K`, the image of `g K` under `x ↦ x⁻¹ H` is open and closed. -/
+theorem isClopen_image_mk_inv_mul_openSubgroup {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {H : Subgroup G} (g : G) (K : OpenSubgroup G) :
+    IsClopen ((fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G))) := by
+  have hπ : IsOpenQuotientMap fun x : G ↦ ((x⁻¹ : G) : G ⧸ H) := isOpenQuotientMap_mk_inv
+  refine ⟨?_, hπ.isOpenMap _ (isOpenMap_mul_left g _ K.isOpen)⟩
+  -- The preimage in `G` of the image of `g K` is `H g K`, whose complement is open.
+  rw [← hπ.isQuotientMap.isCoinducing.isClosed_preimage, ← isOpen_compl_iff, isOpen_iff_mem_nhds]
+  intro x hx
+  refine Filter.mem_of_superset ((isOpenMap_mul_left x _ K.isOpen).mem_nhds
+    ⟨1, one_mem K, mul_one x⟩) ?_
+  rintro _ ⟨k, hk, rfl⟩ ⟨_, ⟨k', hk', rfl⟩, h⟩
+  refine hx ⟨_, ⟨k' * k⁻¹, mul_mem hk' (inv_mem hk), rfl⟩, ?_⟩
+  simpa [QuotientGroup.eq, mul_assoc] using h
 
 end QuotientGroup
