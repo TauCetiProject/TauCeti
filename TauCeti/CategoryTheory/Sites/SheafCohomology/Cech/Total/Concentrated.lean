@@ -135,7 +135,8 @@ def homologyCechTotalComplexIsoOfIsZero {ι : Type w} (U : ι → C) :
     HomologicalComplex.extendHomologyIso _ ComplexShape.embeddingUpNat (j := m) rfl
 
 /-- The fixed-family comparison commutes with the maps induced by raw refinements. -/
-private lemma homologyMap_cechTotalComplexMap_comp_homologyCechTotalComplexIsoOfIsZero_hom
+@[reassoc]
+lemma homologyMap_cechTotalComplexMap_comp_homologyCechTotalComplexIsoOfIsZero_hom
     {ι κ : Type w} {U : ι → C} {V : κ → C}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
     HomologicalComplex.homologyMap (cechTotalComplexMap P φ) n ≫
