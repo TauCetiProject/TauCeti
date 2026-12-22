@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 
 /-!
 # Right exact functors and homology next to a vanishing differential
@@ -72,7 +73,7 @@ def mapHomologyIsoOfDEqZero (h : K.d i (c.next i) = 0) :
 /-- The value of `mapHomologyIsoOfDEqZero`: it sends the class of a cycle of `F(K)` in degree `i`
 to `F` applied to its image in the opcycles of `K`, after the identification `K.homologyι i` of
 the homology of `K` with its opcycles. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homologyπ_mapHomologyIsoOfDEqZero_hom_map_homologyι (h : K.d i (c.next i) = 0) :
     ((F.mapHomologicalComplex c).obj K).homologyπ i ≫ (K.mapHomologyIsoOfDEqZero i F h).hom ≫
         F.map (K.homologyι i) =
@@ -80,18 +81,14 @@ lemma homologyπ_mapHomologyIsoOfDEqZero_hom_map_homologyι (h : K.d i (c.next i
   have := K.preservesRightHomologyOf_sc_of_d_eq_zero i F h
   -- The short complex of `F(K)` in degree `i` is `(K.sc i).map F`, up to unfolding.
   have : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
+  -- The first map of `K.sc i` is the incoming differential, up to unfolding.
+  have : PreservesColimit (parallelPair (K.sc i).f 0) F := ‹_›
+  have := F.preservesLeftHomology_of_zero_g (K.sc i) h
   change ((K.sc i).map F).homologyπ ≫ ((K.sc i).mapHomologyIso' F).hom ≫ F.map (K.sc i).homologyι =
     ((K.sc i).map F).iCycles ≫ F.map (K.sc i).pOpcycles
-  let hr := (K.sc i).homologyData.right
-  have e₁ : F.map hr.ι = (hr.map F).ι := by simp
-  have e₂ : F.map (K.sc i).pOpcycles = (hr.map F).p ≫ F.map hr.opcyclesIso.inv := by
-    simp [← Functor.map_comp]
-  simp only [ShortComplex.mapHomologyIso', Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
-    Category.assoc, ← Functor.map_comp,
-    ShortComplex.RightHomologyData.homologyIso_inv_comp_homologyι]
-  rw [Functor.map_comp, e₁, e₂, ShortComplex.RightHomologyData.homologyIso_hom_comp_ι_assoc,
-    ShortComplex.homology_π_ι_assoc,
-    ShortComplex.RightHomologyData.pOpcycles_comp_opcyclesIso_hom_assoc]
+  rw [ShortComplex.mapHomologyIso'_eq_mapHomologyIso,
+    ShortComplex.homologyπ_comp_mapHomologyIso_hom_assoc, ← Functor.map_comp,
+    ShortComplex.homology_π_ι, Functor.map_comp, ShortComplex.mapCyclesIso_hom_iCycles_assoc]
 
 end
 
