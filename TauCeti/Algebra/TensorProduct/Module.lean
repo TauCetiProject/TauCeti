@@ -147,6 +147,20 @@ theorem tmul_one_smul_one_tmul_smul_comm (a : A) (b : B) (m : M) :
     (a ⊗ₜ[k] (1 : B)) • ((1 : A) ⊗ₜ[k] b) • m = ((1 : A) ⊗ₜ[k] b) • (a ⊗ₜ[k] (1 : B)) • m := by
   simp only [← mul_smul, tmul_mul_tmul, mul_one, one_mul]
 
+/-- The action `(a ⊗ b) • m = a • b • m` of `A ⊗[k] B` on a module with commuting actions of `A` and
+`B` extends the action of the ground ring. -/
+theorem isScalarTower_module (M : Type*) [AddCommMonoid M] [Module k M] [Module A M] [Module B M]
+    [IsScalarTower k A M] [IsScalarTower k B M] [SMulCommClass A B M] :
+    letI : Module (A ⊗[k] B) M := TensorProduct.Algebra.module
+    IsScalarTower k (A ⊗[k] B) M := by
+  let _ : Module (A ⊗[k] B) M := TensorProduct.Algebra.module
+  refine ⟨fun c e m ↦ ?_⟩
+  induction e using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [TensorProduct.smul_tmul', TensorProduct.Algebra.smul_def, TensorProduct.Algebra.smul_def,
+      smul_assoc]
+  | add e f he hf => rw [smul_add, add_smul, he, hf, add_smul, smul_add]
+
 section ScalarTower
 
 variable [Module k M] [IsScalarTower k (A ⊗[k] B) M]
