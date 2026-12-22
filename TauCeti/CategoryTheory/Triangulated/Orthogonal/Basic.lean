@@ -23,6 +23,10 @@ This is how one shows that an object built as a cone is orthogonal to a class of
 satisfying a lifting property, as for curved modules with projective underlying graded module
 and totalizations of short exact sequences.
 
+Consequently, if only the zero objects are right orthogonal to `P`, then `P` detects isomorphisms:
+a morphism `f` is an isomorphism as soon as composition with `f` is bijective on the morphisms from
+the objects of `P` (`CategoryTheory.ObjectProperty.isIso_of_rightOrthogonal_le_isZero`).
+
 Dually, `X₃` has no nonzero morphism to any shift of an object `M` if and only if precomposition
 with `X₁ ⟶ X₂` is a bijection `Hom(X₂, M⟦n⟧) → Hom(X₁, M⟦n⟧)` for every `n`
 (`CategoryTheory.Pretriangulated.forall_hom_shift_eq_zero_iff`), by the long exact sequence of
@@ -61,6 +65,14 @@ theorem rightOrthogonal_obj₃_of_bijective (T : Triangle C) (hT : T ∈ distTri
   obtain ⟨ψ, rfl⟩ := Triangle.coyoneda_exact₃ T hT φ hφ
   obtain ⟨χ, rfl⟩ := (H K hK).2 ψ
   rw [Category.assoc, comp_distTriang_mor_zero₁₂ T hT, comp_zero]
+
+/-- Let `P` be a shift-stable class such that only zero objects are right orthogonal to `P`. A
+morphism `f : X ⟶ Y` is an isomorphism if, for every object `K` of `P`, composition with `f` is a
+bijection from morphisms `K ⟶ X` to morphisms `K ⟶ Y`. -/
+theorem isIso_of_rightOrthogonal_le_isZero (hP : P.rightOrthogonal ≤ IsZero) {X Y : C}
+    (f : X ⟶ Y) (H : ∀ K, P K → Function.Bijective fun g : K ⟶ X ↦ g ≫ f) : IsIso f := by
+  obtain ⟨Z, g, h, hT⟩ := distinguished_cocone_triangle f
+  exact (Triangle.isZero₃_iff_isIso₁ _ hT).1 (hP _ (P.rightOrthogonal_obj₃_of_bijective _ hT H))
 
 end CategoryTheory.ObjectProperty
 
