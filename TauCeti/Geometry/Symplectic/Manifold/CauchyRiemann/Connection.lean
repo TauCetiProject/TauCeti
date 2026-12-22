@@ -117,6 +117,13 @@ theorem covariantCauchyRiemannLinearization_const_smul (c : ℝ) :
     Pi.smul_apply, map_smul, _root_.smul_apply]
   module
 
+/-- The linearization commutes with negation. -/
+@[simp]
+theorem covariantCauchyRiemannLinearization_neg :
+    covariantCauchyRiemannLinearization cov j J u (-ξ) x =
+      -covariantCauchyRiemannLinearization cov j J u ξ x := by
+  rw [← neg_one_smul ℝ ξ, covariantCauchyRiemannLinearization_const_smul, neg_one_smul]
+
 variable {ξ η x}
 
 /-- The linearization at `x` depends only on the germ of the field at `x`. -/
@@ -137,6 +144,19 @@ theorem covariantCauchyRiemannLinearization_add
   ext v
   simp only [covariantCauchyRiemannLinearization_apply, cov.alongMap_add u ξ η hξ hη,
     Pi.add_apply, map_add, _root_.add_apply]
+  module
+
+/-- The linearization commutes with subtraction of fields whose coordinate readings are
+differentiable. -/
+theorem covariantCauchyRiemannLinearization_sub
+    (hξ : MDifferentiableAt I 𝓘(ℝ, E') (sectionCoord ℝ (F := E') u ξ (u x)) x)
+    (hη : MDifferentiableAt I 𝓘(ℝ, E') (sectionCoord ℝ (F := E') u η (u x)) x) :
+    covariantCauchyRiemannLinearization cov j J u (ξ - η) x =
+      covariantCauchyRiemannLinearization cov j J u ξ x -
+        covariantCauchyRiemannLinearization cov j J u η x := by
+  ext v
+  simp only [covariantCauchyRiemannLinearization_apply, cov.alongMap_sub u ξ η hξ hη,
+    Pi.sub_apply, map_sub, _root_.sub_apply]
   module
 
 /-- **Leibniz rule.** For a real function `g` and a field `ξ` along `u`,
