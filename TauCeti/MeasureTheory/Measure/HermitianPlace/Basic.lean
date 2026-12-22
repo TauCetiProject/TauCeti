@@ -16,6 +16,8 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Algebra.Star.SelfAdjoint
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.Topology.Algebra.Star.SkewAdjoint
@@ -73,6 +75,8 @@ measure by `TauCeti.HermitianPlace.isAddHaarMeasure_volume`.
 * `TauCeti.HermitianPlace.sigmaFinite_volume`: `volume` is σ-finite.
 * `TauCeti.HermitianPlace.map_mulVec_volume`: a matrix with unit determinant, on `A^ι` for any
   finite type `ι`, scales Haar measure by the inverse modulus of its determinant.
+* `TauCeti.HermitianPlace.measurePreserving_mulVec_of_gram_mul_self_eq_one`: a basis whose Gram
+  matrix for `T` has square one preserves the volume, when `det T` is a unit of modulus one.
 * `TauCeti.HermitianPlace.exists_seq_units_tendsto_zero`: there is a sequence of units tending
   to `0`.
 
@@ -88,6 +92,11 @@ The structure and the skew-splitting / scaling results (`skewSplitEquiv`, `map_m
 `New.Floors.Place` and `New.Floors.Place.map_skewMeasure_hermitianMul` in the Lean project grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/General/Measure/QuadricDisintegration.lean`.
+`TauCeti.HermitianPlace.measurePreserving_mulVec_of_gram_mul_self_eq_one` generalizes
+`New.Floors.HyperbolicBasis.measurePreserving_mulVec` in
+`grh/src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean` of grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` from hyperbolic bases to every basis whose Gram matrix
+has square one.
 -/
 
 public section
@@ -296,6 +305,43 @@ theorem sigmaFinite_volume [ContinuousStar A] [SecondCountableTopology A] [Borel
       isSigmaCompact_range (continuous_fst.comp P.skewSplitEquiv.symm.continuous)⟩
   rw [← P.measurePreserving_skewSplitEquiv.map_eq]
   exact P.skewSplitEquiv.toHomeomorph.toMeasurableEquiv.sigmaFinite_map
+
+include P in
+/-- If the columns of `E` form a basis whose Gram matrix `G` for `T` has square one, and `det T` is
+a unit of modulus `1`, then multiplication by `E` preserves the volume of coordinate vectors. -/
+theorem measurePreserving_mulVec_of_gram_mul_self_eq_one [SecondCountableTopology A] [BorelSpace A]
+    [ContinuousStar A] {μ κ : Type*} [Fintype μ] [DecidableEq μ] [Fintype κ] [DecidableEq κ]
+    {T : Matrix μ μ A} {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
+    {E : Matrix μ κ A} {G : Matrix κ κ A} (h_card : Fintype.card μ = Fintype.card κ)
+    (hE : Eᴴ * T * E = G) (hG : G * G = 1) :
+    MeasurePreserving (E *ᵥ ·) := by
+  -- Reindex the columns by `e` to get a square matrix `M`. Its Gram matrix has square one.
+  have := P.sigmaFinite_volume
+  let e : μ ≃ κ := Fintype.equivOfCardEq h_card
+  let M : Matrix μ μ A := E.submatrix id e
+  have h_sq : (Mᴴ * T * M) * (Mᴴ * T * M) = 1 := by
+    rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, hE, submatrix_mul_equiv, hG,
+      submatrix_one_equiv]
+  have h_det : star M.det * u * M.det * (star M.det * u * M.det) = 1 := by
+    simpa [det_mul, det_conjTranspose, hu] using congrArg det h_sq
+  have h_unit : IsUnit M.det :=
+    IsUnit.of_mul_eq_one (star M.det * u * (star M.det * u * M.det)) (by linear_combination h_det)
+  -- Taking moduli, `distribHaarChar A M.det ^ 4 = 1`.
+  have h_md : distribHaarChar A h_unit.unit = 1 := by
+    have h_one : (star h_unit.unit * u * h_unit.unit) ^ 2 = 1 := by
+      ext
+      simpa [sq] using h_det
+    have h4 : (distribHaarChar A h_unit.unit * distribHaarChar A h_unit.unit) ^ 2 = 1 := by
+      simpa [distribHaarChar_star, h_mod] using congrArg (distribHaarChar A) h_one
+    exact (pow_eq_one_iff_of_nonneg zero_le four_ne_zero).1 (by rw [← h4]; ring)
+  have h_vol : (volume : Measure (μ → A)).map M.mulVec = volume := by
+    rw [P.map_mulVec_volume M h_unit.unit rfl, h_md, inv_one, one_smul]
+  have h_eq : (E *ᵥ ·) = M.mulVec ∘ fun x ↦ x ∘ e := by
+    ext x i
+    simp [M, submatrix_mulVec_equiv, Function.comp_def]
+  rw [h_eq]
+  exact MeasurePreserving.comp ⟨by fun_prop, h_vol⟩
+    (measurePreserving_pi_comp_equiv (fun _ ↦ volume) e)
 
 /-- Multiplication by a self-adjoint unit `u` scales `P.ν` by `(distribHaarChar A u) ^ (-1/2)`. -/
 theorem map_mul_ν [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
