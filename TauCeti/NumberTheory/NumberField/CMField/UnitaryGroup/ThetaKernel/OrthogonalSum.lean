@@ -19,10 +19,12 @@ and `f₂` decay rapidly on `G(s₁)` and `G(s₂)`, and let `φ` be a target-bo
 
   `f₁(g₁) f₂(g₂) θ (ω (diag(g₁, g₂), h) φ)`
 
-on `G(s₁) × G(s₂) × G(t)` is bounded, so it is integrable for finite measures. By Fubini's theorem,
-pairing the theta integral of `φ` over `G(t)`, restricted to the points `diag(g₁, g₂)`, with
-`f₁ ⊗ f₂` is the same as integrating over `G(t)` the pairing of the kernel with `f₁ ⊗ f₂`. This is
-the change of order in the seesaw of `G(s₁) × G(s₂)` in the unitary group of `V₁ ⊕ V₂`.
+on `G(s₁) × G(s₂) × G(t)` is bounded. If moreover `f₁` and `f₂` are almost everywhere strongly
+measurable for finite measures on `G(s₁)` and `G(s₂)`, it is integrable for these measures and any
+finite measure on `G(t)`, as the kernel is continuous. By Fubini's theorem, pairing the theta
+integral of `φ` over `G(t)`, restricted to the points `diag(g₁, g₂)`, with `f₁ ⊗ f₂` is the same as
+integrating over `G(t)` the pairing of the kernel with `f₁ ⊗ f₂`. This is the change of order in the
+seesaw of `G(s₁) × G(s₂)` in the unitary group of `V₁ ⊕ V₂`.
 
 ## Main results
 
@@ -72,11 +74,11 @@ variable [MeasurableSpace (adelicUnitaryGroup E s₁)]
   [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
   {μ₁ : Measure (adelicUnitaryGroup E s₁)} [IsFiniteMeasure μ₁]
   {μ₂ : Measure (adelicUnitaryGroup E s₂)} [IsFiniteMeasure μ₂]
-  {ν : Measure (adelicUnitaryGroup E t)} [IsFiniteMeasure ν]
+  (ν : Measure (adelicUnitaryGroup E t)) [IsFiniteMeasure ν]
 
-/-- For functions `f₁`, `f₂` of rapid decay on the groups of `V₁`, `V₂` and a target-bounded datum
-`φ`, the product of `f₁(g₁) f₂(g₂)` and the theta kernel at `(diag(g₁, g₂), h)` is integrable for
-finite measures on the three groups. -/
+/-- Take finite measures on the three groups. For almost everywhere strongly measurable functions
+`f₁`, `f₂` of rapid decay on the groups of `V₁`, `V₂` and a target-bounded datum `φ`, the product of
+`f₁(g₁) f₂(g₂)` and the theta kernel at `(diag(g₁, g₂), h)` is integrable. -/
 theorem IsTargetBounded.integrable_mul_mul_sumHom (hφ : Θ.IsTargetBounded φ)
     (hf₁ : V₁.HasRapidDecay f₁) (hf₁m : AEStronglyMeasurable f₁ μ₁) (hf₂ : V₂.HasRapidDecay f₂)
     (hf₂m : AEStronglyMeasurable f₂ μ₂) :
@@ -91,8 +93,9 @@ theorem IsTargetBounded.integrable_mul_mul_sumHom (hφ : Θ.IsTargetBounded φ)
   exact .of_bound ((hf₁m.comp_fst.mul hf₂m.comp_snd).comp_fst.mul h_kernel.aestronglyMeasurable) C
     (.of_forall fun q ↦ hC q.1.1 q.1.2 q.2)
 
-/-- **Pairing a theta integral of an orthogonal sum with functions on the summands.** For `f₁`, `f₂`
-of rapid decay on the groups of `V₁`, `V₂` and a target-bounded datum `φ`, the integral of
+/-- **Pairing a theta integral of an orthogonal sum with functions on the summands.** Take finite
+measures on the three groups. For almost everywhere strongly measurable functions `f₁`, `f₂` of
+rapid decay on the groups of `V₁`, `V₂` and a target-bounded datum `φ`, the integral of
 `f₁(g₁) f₂(g₂) I(φ)(diag(g₁, g₂))`, where `I(φ)` is the theta integral over `G(t)`, is the integral
 over `h ∈ G(t)` of the integral of `f₁(g₁) f₂(g₂)` against the kernel at `(diag(g₁, g₂), h)`. -/
 theorem IsTargetBounded.integral_mul_mul_thetaIntegral_sumHom (hφ : Θ.IsTargetBounded φ)
@@ -102,6 +105,6 @@ theorem IsTargetBounded.integral_mul_mul_thetaIntegral_sumHom (hφ : Θ.IsTarget
       ∫ h, ∫ g, f₁ g.1 * f₂ g.2 * Θ.θ (Θ.ω (adelicUnitaryGroup.sumHom E s₁ s₂ g, h) φ)
         ∂μ₁.prod μ₂ ∂ν := by
   simp only [thetaIntegral_def, ← integral_const_mul]
-  exact integral_integral_swap (hφ.integrable_mul_mul_sumHom hf₁ hf₁m hf₂ hf₂m)
+  exact integral_integral_swap (hφ.integrable_mul_mul_sumHom ν hf₁ hf₁m hf₂ hf₂m)
 
 end TauCeti.FramedHermitianSpace.ThetaKernel

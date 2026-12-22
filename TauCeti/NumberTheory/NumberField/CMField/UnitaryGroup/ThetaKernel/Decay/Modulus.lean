@@ -156,12 +156,9 @@ theorem isTargetBounded_modDatum_of_transpose
     (W.pairThetaKernel a b h₄ h₇ hθ).IsTargetBounded (W.modDatum h𝔪 Ψ v) := by
   obtain ⟨B, M, C, hC⟩ :=
     W.exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ 0
-  refine (FramedHermitianSpace.ThetaKernel.isTargetBounded_iff _ _).2
-    ⟨fun g ↦ C * (Fock.moment M v).toReal * S.height g ^ B, ?_, fun g h ↦ ?_⟩
-  · refine S.hasModerateGrowth_iff.2 ⟨‖C * (Fock.moment M v).toReal‖, B, fun g ↦ ?_⟩
-    rw [norm_mul, Real.norm_of_nonneg (pow_nonneg (S.height_pos g).le B)]
-  · simpa only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply, pow_zero, mul_one]
-      using hC v g h (hv.moment_ne_top M)
+  refine .of_norm_le_mul_height_pow (c := C * (Fock.moment M v).toReal) (B := B) fun g h ↦ ?_
+  simpa only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply, pow_zero, mul_one]
+    using hC v g h (hv.moment_ne_top M)
 
 /-- For `𝔪 ≠ 𝒪_E`, a function `Ψ` supported on matrices with a left inverse and a Fock vector `v`
 with finite moments, the datum `v ⊗ (lift Ψ · vac)` is target-bounded for the kernel with the groups
@@ -178,14 +175,10 @@ theorem isTargetBounded_swap_modDatum
     (W.pairThetaKernel a b h₄ h₇ hθ).swap.IsTargetBounded (W.modDatum h𝔪 Ψ v) := by
   obtain ⟨B, M, C, hC⟩ :=
     W.exists_norm_pairTheta_modDatum_mul_height_pow_le h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ 0
-  refine (FramedHermitianSpace.ThetaKernel.isTargetBounded_iff _ _).2
-    ⟨fun h ↦ C * (Fock.moment M v).toReal * T.height h ^ B, ?_, fun h g ↦ ?_⟩
-  · refine T.hasModerateGrowth_iff.2 ⟨‖C * (Fock.moment M v).toReal‖, B, fun h ↦ ?_⟩
-    rw [norm_mul, Real.norm_of_nonneg (pow_nonneg (T.height_pos h).le B)]
-  · simpa only [FramedHermitianSpace.ThetaKernel.swap_omega_apply,
-      FramedHermitianSpace.ThetaKernel.swap_theta, pairThetaKernel_omega, pairThetaKernel_theta,
-      pairTheta_apply, pow_zero, mul_one]
-      using hC v g h (hv.moment_ne_top M)
+  refine .of_norm_le_mul_height_pow (c := C * (Fock.moment M v).toReal) (B := B) fun h g ↦ ?_
+  simpa only [FramedHermitianSpace.ThetaKernel.swap_omega_apply,
+    FramedHermitianSpace.ThetaKernel.swap_theta, pairThetaKernel_omega, pairThetaKernel_theta,
+    pairTheta_apply, pow_zero, mul_one] using hC v g h (hv.moment_ne_top M)
 
 end WeilData
 

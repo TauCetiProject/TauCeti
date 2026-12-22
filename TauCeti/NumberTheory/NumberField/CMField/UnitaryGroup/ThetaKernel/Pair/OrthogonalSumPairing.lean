@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Decay.Modulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.OrthogonalSum
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 
 /-!
 # Pairing theta kernels of an orthogonal sum for data modulo an ideal
@@ -21,9 +20,10 @@ and for a Fock vector `v` let `J(v)` be the integral of
 
   `f₁(g₁) f₂(g₂) θ_{a,b}(v ⊗ (lift Ψ · vac); diag(g₁, g₂), h)`
 
-over the three groups, for finite measures. The integrand is bounded by a multiple of one moment of
-`v`. So `J` is defined on vectors with finite moments, and `|J(v) - J(w)| ≤ D M_N(v - w)`. This is
-the estimate under which a relation between such integrals passes from polynomial vectors to all
+over the three groups, for finite measures for which `f₁` and `f₂` are almost everywhere strongly
+measurable. The integrand is bounded by a multiple of one moment of `v`, and it is then integrable
+for `v` with finite moments, so `|J(v) - J(w)| ≤ D M_N(v - w)` for such `v` and `w`. This is the
+estimate under which a relation between such integrals passes from polynomial vectors to all
 vectors with finite moments (`TauCeti.Fock.exists_eq_mul_of_forall_polyVector`).
 
 ## Main results
@@ -98,8 +98,9 @@ theorem exists_norm_mul_mul_pairTheta_modDatum_sumHom_le :
   exact le_abs_self C
 
 /-- For `𝔪 ≠ 𝒪_E`, a function `Ψ` supported on matrices whose transpose has a left inverse, and
-functions `f₁`, `f₂` of rapid decay on the groups of `V₁`, `V₂`, let `J(v)` be the integral over the
-three groups, for finite measures, of `f₁(g₁) f₂(g₂) θ_{a,b}(v ⊗ (lift Ψ · vac); diag(g₁, g₂), h)`.
+almost everywhere strongly measurable functions `f₁`, `f₂` of rapid decay on the groups of `V₁`,
+`V₂`, let `J(v)` be the integral over the three groups, for finite measures, of
+`f₁(g₁) f₂(g₂) θ_{a,b}(v ⊗ (lift Ψ · vac); diag(g₁, g₂), h)`.
 There are `M` and `D` with `|J(v) - J(w)| ≤ D M_M(v - w)` for all Fock vectors `v`, `w` with finite
 moments. -/
 theorem exists_norm_integral_mul_mul_pairTheta_modDatum_sub_le
@@ -125,14 +126,18 @@ theorem exists_norm_integral_mul_mul_pairTheta_modDatum_sub_le
   refine ⟨M, D * ((μ₁.prod μ₂).prod ν).real Set.univ, fun v w hv hw ↦ ?_⟩
   have h_int {u : Fock.FockSpace
       (Fock.blockSign (InfinitePlace E) (pairSigns t (Sum.elim s₁ s₂)))}
-      (hu : Fock.HasFiniteMoments u) := by
+      (hu : Fock.HasFiniteMoments u) :
+      Integrable (fun q : (adelicUnitaryGroup E s₁ × adelicUnitaryGroup E s₂) ×
+          adelicUnitaryGroup E t ↦ f₁ q.1.1 * f₂ q.1.2 *
+        W.pairTheta a b h₄ h₇ θ (W.modDatum h𝔪 Ψ u) (adelicUnitaryGroup.sumHom E s₁ s₂ q.1, q.2))
+        ((μ₁.prod μ₂).prod ν) := by
     simpa only [pairThetaKernel_omega, pairThetaKernel_theta, ← pairTheta_apply] using
       (W.isTargetBounded_modDatum_of_transpose h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ
-        hu).integrable_mul_mul_sumHom (ν := ν) hf₁ hf₁m hf₂ hf₂m
+        hu).integrable_mul_mul_sumHom ν hf₁ hf₁m hf₂ hf₂m
   -- The integrand is additive in the Fock vector, so the difference is the integral for `v - w`.
   have h_add := W.modDatum_add_right h𝔪 Ψ (v - w) w
   rw [sub_add_cancel] at h_add
-  rw [← integral_sub (h_int hv) (h_int hw), mul_right_comm]
+  rw [← integral_sub (h_int hv) (h_int hw), mul_right_comm D]
   refine norm_integral_le_of_norm_le_const (.of_forall fun q ↦ ?_)
   rw [h_add, pairTheta_add, mul_add, add_sub_cancel_right]
   exact hD (v - w) ((hv.sub hw).moment_ne_top M) q.1.1 q.1.2 q.2
