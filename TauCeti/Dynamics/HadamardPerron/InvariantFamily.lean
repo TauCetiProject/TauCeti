@@ -31,16 +31,19 @@ the existence of the family only.
 ## Main results
 
 * `TauCeti.HadamardPerron.exists_isInvariantFamily`: existence of the family. It is the fixed point
-  of the graph transform acting on sequences of graph maps, which contracts the distance
-  `sup ‖φ n x - ψ n x‖ / ‖x‖`.
+  of the graph transform acting on sequences of graph maps, which under
+  `RateConditions` contracts the distance `sup ‖φ n x - ψ n x‖ / ‖x‖`.
 * `TauCeti.HadamardPerron.IsInvariantFamily.eqOn`: uniqueness.
 * `TauCeti.HadamardPerron.IsInvariantFamily.mem_graphOn_of_backward`: a point with a backward orbit
-  in the box which decays at a rate `ν > λ + δ (1 + γ)` lies on the graph.
+  in the box whose norms are bounded by a multiple of `ν⁻¹ ^ L`, for a rate `ν > λ + δ (1 + γ)`,
+  lies on the graph.
 * `TauCeti.HadamardPerron.IsInvariantFamily.mem_graphOn_iff`: `W n` is the set of points of the box
-  with a backward orbit in the box decaying at the rate `μ - (1 + γ) δ`.
+  with a backward orbit `z` in the box satisfying `‖z L‖ ≤ (μ - (1 + γ) δ)⁻¹ ^ L * ‖z 0‖`.
 
-That `f n` expands distances on `W n` by at least `μ - (1 + γ) δ` holds for the graph of every
-`γ`-Lipschitz map through zero (`TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_sub_le`).
+These orbits decay when the rates `ν` and `μ - (1 + γ) δ` exceed one, as the second does under
+`RateConditions`. On `W n`, as on the graph of every `γ`-Lipschitz map through zero, `f n`
+multiplies distances by at least `μ - (1 + γ) δ`
+(`TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_sub_le`).
 
 Differentiability of the graphs, when the maps `f n` are `C¹`, is not treated here.
 
@@ -225,8 +228,9 @@ theorem eqOn (hφ : IsInvariantFamily f γ r φ) (hψ : IsInvariantFamily f γ r
   simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hθ hexp.le)
     ((div_lt_one hexp).2 hgap)).mul_const (2 * (γ : ℝ))).mul_const ‖x‖
 
-/-- Every point of the graph of `φ n` has a backward orbit in the preceding graphs, which decays
-at the rate `μ - (1 + γ) δ`. -/
+/-- Every point `w` of the graph of `φ n` has a backward orbit `z` in the preceding graphs with
+`‖z L‖ ≤ (μ - (1 + γ) δ)⁻¹ ^ L * ‖w‖`. This decays when `μ - (1 + γ) δ > 1`, as under
+`RateConditions`. -/
 theorem exists_backward (hφ : IsInvariantFamily f γ r φ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
     (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hexp : 0 < μ - (1 + γ) * δ) {n : ℤ} {w : U × S}
@@ -305,9 +309,10 @@ theorem mem_graphOn_of_backward (hφ : IsInvariantFamily f γ r φ)
   rw [div_pow, inv_pow]
   ring
 
-/-- **The invariant graphs in terms of backward orbits.** A point lies on the graph of `φ n` exactly
-when it has a backward orbit in the box which decays at the rate `μ - (1 + γ) δ`, if this rate is
-larger than `λ + δ (1 + γ)`, as is the case under `RateConditions μ λ γ δ`. -/
+/-- **The invariant graphs in terms of backward orbits.** Let `μ - (1 + γ) δ` be larger than
+`λ + δ (1 + γ)`, as is the case under `RateConditions μ λ γ δ`. A point `w` lies on the graph of
+`φ n` exactly when it has a backward orbit `z` in the box with
+`‖z L‖ ≤ (μ - (1 + γ) δ)⁻¹ ^ L * ‖w‖`. -/
 theorem mem_graphOn_iff (hφ : IsInvariantFamily f γ r φ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (hγ : γ ≤ 1)
     (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam)) (hgap : lam + δ * (1 + γ) < μ - (1 + γ) * δ) {n : ℤ}

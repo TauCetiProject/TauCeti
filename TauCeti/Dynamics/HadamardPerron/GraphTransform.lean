@@ -33,8 +33,8 @@ The box is the ball `Metric.ball (0 : U × S) r` of the maximum norm of the prod
 
 ## Main results
 
-* `TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_sub_le`: `f` expands distances on the graph
-  of a `γ`-Lipschitz map through zero by at least `μ - (1 + γ) δ`.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_sub_le`: on the graph of a
+  `γ`-Lipschitz map through zero, `f` multiplies distances by at least `μ - (1 + γ) δ`.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.existsUnique_fst_eq`: every `ξ` in the ball of
   radius `r` is the first component of `f (x, φ x)` for exactly one `x` in that ball.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.isGraphMap_graphTransform`: the graph transform
@@ -42,12 +42,15 @@ The box is the ball `Metric.ball (0 : U × S) r` of the maximum norm of the prod
 * `TauCeti.HadamardPerron.IsPerturbedSplit.norm_snd_sub_le_of_fst_eq`: `f` multiplies the
   distance to the graph, measured along the stable factor, by at most `λ + δ (1 + γ)`.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.norm_graphTransform_sub_le`: the graph transform
-  contracts the distance `sup ‖φ x - ψ x‖ / ‖x‖`.
+  multiplies the distance `sup ‖φ x - ψ x‖ / ‖x‖` by at most
+  `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)`.
 
-The estimate along the stable factor is the source both of the contraction property of the graph
+The graph transform is a contraction for this distance when `λ + δ (1 + γ) < μ - (1 + γ) δ`, as is
+the case under `RateConditions` (`TauCeti.HadamardPerron.RateConditions.contraction_lt_one`). The
+rate `λ + δ (1 + γ)` itself may be larger than one, and then `f` need not contract the distance to
+the graph. The estimate along the stable factor is the source both of the estimate for the graph
 transform and of the characterisation of the points of the invariant graphs by their backward
-orbits. The rate `λ + δ (1 + γ)` may be larger than one, but under `RateConditions` it is smaller
-than the expansion `μ - (1 + γ) δ`.
+orbits.
 
 ## References
 
@@ -133,15 +136,16 @@ variable (hf : IsPerturbedSplit A B μ lam δ r f) (hγ : γ ≤ 1)
 
 include hf hγ hsmall hφ
 
-/-- Along the graph of a graph map, `f` expands the unstable component by at least
-`μ - (1 + γ) δ`. -/
+/-- Between two points of the graph of a graph map, `f` multiplies the norm of the difference of the
+unstable components by at least `μ - (1 + γ) δ`. -/
 theorem mul_norm_sub_le_norm_fst_sub {x y : U} (hx : x ∈ ball 0 r) (hy : y ∈ ball 0 r) :
     (μ - (1 + γ) * δ) * ‖x - y‖ ≤ ‖(f (x, φ x)).1 - (f (y, φ y)).1‖ :=
   (hf.cone_step hsmall (hφ.mk_mem_ball hγ hx) (hφ.mk_mem_ball hγ hy)
     (hφ.norm_sub_le hx hy)).2
 
-/-- **Expansion on graphs.** Between two points of the graph of a graph map, `f` expands distances
-by at least `μ - (1 + γ) δ`. -/
+/-- **Lower bound for distances on graphs.** Between two points of the graph of a graph map, `f`
+multiplies the distance by at least `μ - (1 + γ) δ`. So `f` expands distances on the graph when this
+factor exceeds one, as under `RateConditions` (`RateConditions.one_lt_expansion`). -/
 theorem mul_norm_sub_le {z z' : U × S} (hz : z ∈ (ball 0 r).graphOn φ)
     (hz' : z' ∈ (ball 0 r).graphOn φ) :
     (μ - (1 + γ) * δ) * ‖z - z'‖ ≤ ‖f z - f z'‖ := by
@@ -243,10 +247,10 @@ theorem image_graphOn_inter_ball [CompleteSpace U] (hA : Surjective A)
     exact ⟨(x, φ x), mem_image_of_mem _ hx,
       Prod.ext hxξ (hf.graphTransform_eq_of_fst_eq hγ hsmall hφ hexp₀ hx hξ hxξ).symm⟩
 
-/-- **Vertical contraction towards the graph.** Let `z` be a point of the box, and let the point of
-the graph of `φ` over `x` have an image under `f` with the same unstable component as `f z`. Then
-the distance of these images is at most `λ + δ (1 + γ)` times the distance of `z` to the graph of
-`φ` along the stable factor. -/
+/-- **Distance to the graph along the stable factor.** Let `z` be a point of the box, and let the
+point of the graph of `φ` over `x` have an image under `f` with the same unstable component as
+`f z`. Then the distance of these images is at most `λ + δ (1 + γ)` times the distance of `z` to the
+graph of `φ` along the stable factor. This factor may be one or larger. -/
 theorem norm_snd_sub_le_of_fst_eq {z : U × S} (hz : z ∈ ball 0 r) {x : U} (hx : x ∈ ball 0 r)
     (hxz : (f (x, φ x)).1 = (f z).1) :
     ‖(f z).2 - (f (x, φ x)).2‖ ≤ (lam + δ * (1 + γ)) * ‖z.2 - φ z.1‖ := by
@@ -276,10 +280,10 @@ theorem norm_snd_sub_le_of_fst_eq {z : U × S} (hz : z ∈ ball 0 r) {x : U} (hx
         add_le_add h₃ (hcone.trans (mul_le_mul_of_nonneg_left h₁ γ.coe_nonneg))
     _ = (lam + δ * (1 + γ)) * ‖z.2 - φ z.1‖ := by ring
 
-/-- **Contraction between the images of two graphs.** Suppose that the images under `f` of the point
+/-- **Distance between the images of two graphs.** Suppose that the images under `f` of the point
 of the graph of `φ` over `x` and of the point of the graph of `ψ` over `y` have the same unstable
 component `ξ`. If `‖φ y - ψ y‖ ≤ C ‖y‖`, then the distance of these images is at most `C ‖ξ‖`
-multiplied by the ratio of `λ + δ (1 + γ)` and `μ - (1 + γ) δ`. -/
+multiplied by `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)`. -/
 theorem norm_snd_sub_snd_le (hψ : IsGraphMap γ r ψ) (hexp : 0 < μ - (1 + γ) * δ) {C : ℝ}
     {x y : U} (hx : x ∈ ball 0 r) (hy : y ∈ ball 0 r) (hC : ‖φ y - ψ y‖ ≤ C * ‖y‖)
     (hxy : (f (x, φ x)).1 = (f (y, ψ y)).1) :
@@ -300,10 +304,11 @@ theorem norm_snd_sub_snd_le (hψ : IsGraphMap γ r ψ) (hexp : 0 < μ - (1 + γ)
       exact hC.trans (mul_le_mul_of_nonneg_left hy' hC0)
   exact (hvert.trans (mul_le_mul_of_nonneg_left hC' hθ)).trans_eq (by ring)
 
-/-- **The graph transform is a contraction** for the distance `sup ‖φ x - ψ x‖ / ‖x‖`: if `U` is
-complete, `A` is surjective and `‖φ x - ψ x‖ ≤ C ‖x‖` on the ball of radius `r`, then the graph
-transforms satisfy the same estimate with `C` multiplied by the ratio of `λ + δ (1 + γ)` and `μ - (1
-+ γ) δ`. -/
+/-- **Lipschitz estimate for the graph transform.** The graph transform multiplies the distance
+`sup ‖φ x - ψ x‖ / ‖x‖` by at most `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)`: if `U` is complete, `A` is
+surjective and `‖φ x - ψ x‖ ≤ C ‖x‖` on the ball of radius `r`, then the graph transforms satisfy
+the same estimate with `C` multiplied by this factor. It is a contraction when
+`λ + δ (1 + γ) < μ - (1 + γ) δ`, as under `RateConditions` (`RateConditions.contraction_lt_one`). -/
 theorem norm_graphTransform_sub_le [CompleteSpace U] (hψ : IsGraphMap γ r ψ) (hA : Surjective A)
     (hexp : 1 ≤ μ - (1 + γ) * δ) {C : ℝ} (hC : ∀ x ∈ ball (0 : U) r, ‖φ x - ψ x‖ ≤ C * ‖x‖)
     {ξ : U} (hξ : ξ ∈ ball 0 r) :

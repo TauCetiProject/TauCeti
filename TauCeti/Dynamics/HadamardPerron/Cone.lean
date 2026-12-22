@@ -33,7 +33,8 @@ most `δ (‖Δx‖ + ‖Δy‖)`. The linear map `A` is not assumed surjective.
 * `TauCeti.HadamardPerron.isPerturbedSplit_of_fderivWithin`: derivative bounds on the box give a
   perturbed split map.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.cone_step`: a perturbed split map sends the unstable cone
-  of differences into itself and expands the unstable component.
+  of differences into itself and multiplies the norm of the unstable component by at least
+  `μ - (1 + γ) δ`, which is an expansion when this factor exceeds one.
 
 ## References
 
@@ -168,9 +169,11 @@ variable {U S : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedAddComm
   [NormedSpace ℝ S]
 
 /-- `IsPerturbedSplit A B μ lam δ r f` says that `f 0 = 0` and that, on the box of radius `r` of
-`U × S`, the map `f` is a perturbation of the split linear map `(x, y) ↦ (A x, B y)`: `A` expands
-norms by at least `μ`, `B` has norm at most `lam`, and between two points of the box with difference
-`(Δx, Δy)` each component of the difference `f - (A, B)` changes by at most `δ (‖Δx‖ + ‖Δy‖)`. -/
+`U × S`, the map `f` is a perturbation of the split linear map `(x, y) ↦ (A x, B y)`:
+`‖A x‖ ≥ μ ‖x‖` for all `x`, `B` has norm at most `lam`, and between two points of the box with
+difference `(Δx, Δy)` each component of the difference `f - (A, B)` changes by at most
+`δ (‖Δx‖ + ‖Δy‖)`. Neither rate is compared with one: `A` need not expand and `B` need not
+contract. -/
 structure IsPerturbedSplit (A : U →L[ℝ] U) (B : S →L[ℝ] S) (μ lam : ℝ) (δ : ℝ≥0) (r : ℝ)
     (f : U × S → U × S) : Prop where
   map_zero : f 0 = 0
@@ -210,8 +213,9 @@ theorem rate_nonneg (hf : IsPerturbedSplit A B μ lam δ r f) : 0 ≤ lam :=
 
 /-- **Invariance of the unstable cones.** Assume the smallness condition
 `δ (1 + γ) ^ 2 ≤ γ (μ - λ)`, which is `RateConditions.cone_gap`. If the difference `(Δx, Δy)` of two
-points of the box satisfies `‖Δy‖ ≤ γ ‖Δx‖`, so does the difference of their images, and `‖Δx‖`
-grows by a factor of at least `μ - (1 + γ) δ`. -/
+points of the box satisfies `‖Δy‖ ≤ γ ‖Δx‖`, so does the difference of their images, whose unstable
+component has norm at least `(μ - (1 + γ) δ) ‖Δx‖`. The unstable component is expanded when
+`μ - (1 + γ) δ > 1`, as under `RateConditions` (`RateConditions.one_lt_expansion`). -/
 theorem cone_step (hf : IsPerturbedSplit A B μ lam δ r f) (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam))
     {z z' : U × S} (hz : z ∈ ball 0 r) (hz' : z' ∈ ball 0 r)
     (hcone : ‖z.2 - z'.2‖ ≤ γ * ‖z.1 - z'.1‖) :
