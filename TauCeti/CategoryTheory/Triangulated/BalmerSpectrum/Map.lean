@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Spectral.Hom
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Spectral
+public import TauCeti.Topology.Spectral.SpectralMap
 
 /-!
 # Functoriality of the Balmer spectrum
@@ -75,13 +75,9 @@ lemma continuous_comap : Continuous (comap F) :=
     simpa using isOpen_compl_supp (F.obj X)
 
 /-- The map of Balmer spectra given by a monoidal triangle functor is spectral. -/
-theorem isSpectralMap_comap : IsSpectralMap (comap F) where
-  toContinuous := continuous_comap F
-  isCompact_preimage_of_isOpen := by
-    intro U hU hU'
-    obtain ⟨s, hs, rfl⟩ := eq_finite_iUnion_of_isTopologicalBasis_of_isCompact_open _
-      isTopologicalBasis_compl_supp U hU' hU
-    simp only [preimage_iUnion, preimage_compl, preimage_comap_supp]
-    exact hs.isCompact_biUnion fun X _ ↦ isCompact_compl_supp (F.obj X)
+theorem isSpectralMap_comap : IsSpectralMap (comap F) :=
+  isSpectralMap_of_isTopologicalBasis isTopologicalBasis_compl_supp (continuous_comap F) <| by
+    rintro _ ⟨X, rfl⟩
+    simpa using isCompact_compl_supp (F.obj X)
 
 end TauCeti.Spc

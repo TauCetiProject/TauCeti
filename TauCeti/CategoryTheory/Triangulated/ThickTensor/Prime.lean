@@ -57,10 +57,6 @@ section Basic
 
 variable (P : ObjectProperty C)
 
-/-- A thick tensor ideal is the whole category exactly when it contains the tensor unit. -/
-lemma eq_top_iff_prop_unit [P.IsThickTensorIdeal] : P = ⊤ ↔ P (𝟙_ C) :=
-  ⟨fun h ↦ h ▸ trivial, P.eq_top_of_prop_unit⟩
-
 /-- A prime thick tensor ideal does not contain the tensor unit. -/
 lemma not_prop_unit [P.IsPrimeThickTensorIdeal] : ¬ P (𝟙_ C) :=
   fun h ↦ IsPrimeThickTensorIdeal.ne_top (P.eq_top_of_prop_unit h)
@@ -82,51 +78,9 @@ instance {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D
   prop_or_prop {X Y} h := IsPrimeThickTensorIdeal.prop_or_prop (P := P)
     (P.prop_of_iso (Functor.Monoidal.μIso F X Y).symm h)
 
-/-- The union of a nonempty directed family of thick tensor ideals is a thick tensor ideal. -/
-lemma isThickTensorIdeal_sSup {c : Set (ObjectProperty C)} (hc : c.Nonempty)
-    (hdir : DirectedOn (· ≤ ·) c) (h : ∀ Q ∈ c, Q.IsThickTensorIdeal) :
-    (sSup c).IsThickTensorIdeal := by
-  have mem (X : C) : sSup c X ↔ ∃ Q ∈ c, Q X := by simp [sSup_apply]
-  have : (sSup c).IsStableUnderRetracts := ⟨fun r hY ↦ by
-    obtain ⟨Q, hQ, hY⟩ := (mem _).mp hY
-    have := h Q hQ
-    exact (mem _).mpr ⟨Q, hQ, Q.prop_of_retract r hY⟩⟩
-  have : (sSup c).IsTriangulated :=
-    { exists_zero := by
-        obtain ⟨Q, hQ⟩ := hc
-        have := h Q hQ
-        obtain ⟨Z, hZ, hZQ⟩ := Q.exists_prop_of_containsZero
-        exact ⟨Z, hZ, (mem _).mpr ⟨Q, hQ, hZQ⟩⟩
-      isStableUnderShiftBy := fun a ↦ ⟨fun X hX ↦ by
-        obtain ⟨Q, hQ, hX⟩ := (mem _).mp hX
-        have := h Q hQ
-        exact (mem _).mpr ⟨Q, hQ, Q.le_shift a X hX⟩⟩
-      toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ by
-        obtain ⟨Q₁, hQ₁, h₁⟩ := (mem _).mp h₁
-        obtain ⟨Q₃, hQ₃, h₃⟩ := (mem _).mp h₃
-        obtain ⟨Q, hQ, le₁, le₃⟩ := hdir Q₁ hQ₁ Q₃ hQ₃
-        have := h Q hQ
-        exact (mem _).mpr ⟨Q, hQ, Q.ext_of_isTriangulatedClosed₂ T hT (le₁ _ h₁) (le₃ _ h₃)⟩ }
-  refine .mk' _ fun X Y hY ↦ ?_
-  obtain ⟨Q, hQ, hY⟩ := (mem _).mp hY
-  have := h Q hQ
-  exact (mem _).mpr ⟨Q, hQ, prop_tensor_of_tensorLE_top X hY⟩
-
 section Filter
 
 variable {ι : Type*} (P : ι → ObjectProperty C)
-
-/-- For a family of thick tensor ideals and a filter on the index type, the objects that belong to
-eventually all members of the family form a thick tensor ideal. -/
-lemma isThickTensorIdeal_eventually (F : Filter ι) [∀ i, (P i).IsThickTensorIdeal] :
-    IsThickTensorIdeal fun X : C ↦ ∀ᶠ i in F, P i X :=
-  have : IsStableUnderRetracts fun X : C ↦ ∀ᶠ i in F, P i X :=
-    ⟨fun r h ↦ h.mono fun i ↦ (P i).prop_of_retract r⟩
-  { exists_zero := ⟨_, isZero_zero C, .of_forall fun i ↦ (P i).prop_zero⟩
-    isStableUnderShiftBy := fun a ↦ ⟨fun X h ↦ h.mono fun i ↦ (P i).le_shift a X⟩
-    toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ (h₁.and h₃).mono fun i h ↦
-      (P i).ext_of_isTriangulatedClosed₂ T hT h.1 h.2
-    prop_tensor := fun X _ _ h ↦ h.mono fun _ ↦ prop_tensor_of_tensorLE_top X }
 
 /-- For a family of prime thick tensor ideals and an ultrafilter on the index type, the objects
 that belong to eventually all members of the family form a prime thick tensor ideal. -/
@@ -149,26 +103,14 @@ section Braided
 
 variable [BraidedCategory C] (P : ObjectProperty C)
 
-/-- In a braided category a thick tensor ideal also absorbs tensor products on the right. -/
-lemma prop_tensor_right [P.IsThickTensorIdeal] {X : C} (hX : P X) (Y : C) : P (X ⊗ Y) :=
-  P.prop_of_iso (β_ Y X) (prop_tensor_of_tensorLE_top Y hX)
-
 /-- A prime thick tensor ideal contains a tensor product exactly when it contains a factor. -/
 lemma prop_tensor_iff [P.IsPrimeThickTensorIdeal] {X Y : C} : P (X ⊗ Y) ↔ P X ∨ P Y :=
   ⟨IsPrimeThickTensorIdeal.prop_or_prop,
-    fun h ↦ h.elim (fun h ↦ P.prop_tensor_right h Y) (prop_tensor_of_tensorLE_top X)⟩
-
-/-- The ideal quotient of a thick tensor ideal by an object `X`, the class of all `Y` with `X ⊗ Y`
-in the ideal, is a thick tensor ideal. -/
-instance isThickTensorIdeal_inverseImage_tensorLeft [P.IsThickTensorIdeal] (X : C)
-    [(tensorLeft X).CommShift ℤ] [(tensorLeft X).IsTriangulated] :
-    (P.inverseImage (tensorLeft X)).IsThickTensorIdeal :=
-  .mk' _ fun Y Z hZ ↦ P.prop_of_iso
-    ((α_ Y X Z).symm ≪≫ whiskerRightIso (β_ Y X) Z ≪≫ α_ X Y Z)
-    (prop_tensor_of_tensorLE_top Y hZ)
+    fun h ↦ h.elim (fun h ↦ prop_tensor_right h Y) (prop_tensor_of_tensorLE_top X)⟩
 
 variable [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).IsTriangulated]
 
+variable {P} in
 /-- A thick tensor ideal that is maximal among those disjoint from a class of objects containing
 the unit and closed under tensor products is prime. -/
 theorem isPrimeThickTensorIdeal_of_maximal_disjoint (S : ObjectProperty C) [S.IsMonoidal]
@@ -208,7 +150,7 @@ theorem exists_le_isPrimeThickTensorIdeal_disjoint (J S : ObjectProperty C) [J.I
     (fun c hc hchain Q hQ ↦ ⟨sSup c,
       ⟨isThickTensorIdeal_sSup ⟨Q, hQ⟩ hchain.directedOn fun Q hQ ↦ (hc hQ).1,
         sSup_disjoint_iff.mpr fun Q hQ ↦ (hc hQ).2⟩, fun _ ↦ le_sSup⟩) J ⟨inferInstance, h⟩
-  exact ⟨P, isPrimeThickTensorIdeal_of_maximal_disjoint P S hP, hJP, hP.prop.2⟩
+  exact ⟨P, isPrimeThickTensorIdeal_of_maximal_disjoint S hP, hJP, hP.prop.2⟩
 
 /-- An object lies in every prime thick tensor ideal containing the thick tensor ideal `J` exactly
 when one of its tensor powers lies in `J`. -/
@@ -237,6 +179,7 @@ theorem exists_le_isPrimeThickTensorIdeal (J : ObjectProperty C) [J.IsThickTenso
     fun P hP hJP ↦ (hJ ⟨P, hP, hJP⟩).elim
   exact h (J.eq_top_of_prop_unit (J.prop_of_iso (tensorPowUnitIso n) hn))
 
+variable {P} in
 /-- A maximal proper thick tensor ideal is prime. -/
 theorem isPrimeThickTensorIdeal_of_maximal
     (h : Maximal (fun Q : ObjectProperty C ↦ Q.IsThickTensorIdeal ∧ Q ≠ ⊤) P) :

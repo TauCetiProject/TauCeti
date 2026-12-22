@@ -202,7 +202,8 @@ theorem supp_subset_supp_iff {X Y : C} :
   rw [← forall_isPrimeThickTensorIdeal_iff_exists_tensorPow]
   refine ⟨fun h P hP hY ↦ ?_, fun h P hX hY ↦ hX (h _ P.isPrime ?_)⟩
   · by_contra hX
-    exact h (a := ⟨P, hP⟩) hX (singleton_le_iff.mp ((thickTensorIdealClosure_le_iff _).mp hY))
+    exact h (show (⟨P, hP⟩ : Spc C) ∈ supp X from hX)
+      (singleton_le_iff.mp ((thickTensorIdealClosure_le_iff _).mp hY))
   · exact (thickTensorIdealClosure_le_iff _).mpr (singleton_le_iff.mpr hY)
 
 /-- An object has empty support exactly when it is tensor-nilpotent. -/
