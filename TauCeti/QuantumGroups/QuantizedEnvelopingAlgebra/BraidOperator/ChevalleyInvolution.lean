@@ -15,17 +15,16 @@ and `Fₗ` and inverts `K_y`. Lusztig's braid operator `Tᵢ` commutes with `ω`
 graded piece: if `u` has degree `β` in the root lattice, then
 `Tᵢ (ω u) = (-qᵢ)^(-⟨β, hᵢ⟩) ω (Tᵢ u)`.
 
-So a statement about the images of the `Eₗ` under a word in the braid operators gives the same
-statement about the images of the `Fₗ`.
+So for a word `T` in the braid operators, `T Fₗ` is a nonzero multiple of `ω (T Eₗ)`. For example,
+`T Fₗ` is in the negative half of `U` as soon as `T Eₗ` is in the positive half.
 
 ## Main results
 
 * `braidOperator_chevalleyInvolution`, `braidOperator_symm_chevalleyInvolution`: the formula for
   `Tᵢ` and for `Tᵢ⁻¹`, with the same scalar.
-* `list_prod_map_braidOperator_mem_gradedPiece`: a word in the braid operators sends a graded piece
-  into a graded piece.
 * `exists_list_prod_map_braidOperator_chevalleyInvolution`: a word in the braid operators commutes
-  with `ω` up to a nonzero scalar on every graded piece.
+  with `ω` up to a nonzero scalar on every graded piece, the same scalar for all elements of the
+  piece.
 
 ## References
 
@@ -50,7 +49,23 @@ private theorem braidOperator_f_eq_zpow_smul (i l : ι) :
   split_ifs with h
   · subst h
     rw [D.cartan_apply_self, Even.neg_zpow (by decide)]
-  · rw [← zpow_natCast, Int.toNat_of_nonneg (by have := D.cartan_nonpos (Ne.symm h); omega)]
+  · rw [← zpow_natCast, D.natCast_toNat_neg_cartan (Ne.symm h)]
+
+/-- The comparison of `Tᵢ` with the Chevalley involution on the generators. -/
+private theorem braidOperator_chevalleyInvolution_generator (i : ι) (g : Generator ι Y) :
+    braidOperator hgen i (chevalleyInvolution D q (generator D q g)) =
+      (-q ^ D.symmetrizer i) ^ (-Finsupp.linearCombination ℤ (D.cartan i) (generatorDegree g)) •
+        chevalleyInvolution D q (braidOperator hgen i (generator D q g)) := by
+  rcases g with j | j | y
+  · rw [generator_e, chevalleyInvolution_e, braidOperator_f_eq_zpow_smul]
+    simp
+  · rw [generator_f, chevalleyInvolution_f, braidOperator_f_eq_zpow_smul, map_smul,
+      chevalleyInvolution_chevalleyInvolution, smul_smul,
+      ← zpow_add₀ (neg_ne_zero.mpr (hgen i).ne_zero)]
+    simp
+  · rw [generator_k, chevalleyInvolution_k, braidOperator_k, braidOperator_k,
+      chevalleyInvolution_k, map_neg]
+    simp
 
 /-- **`Tᵢ` and the Chevalley involution**: `Tᵢ (ω u) = (-qᵢ)^(-⟨β, hᵢ⟩) ω (Tᵢ u)` for `u` of degree
 `β`. -/
@@ -58,31 +73,19 @@ theorem braidOperator_chevalleyInvolution (i : ι) (hu : u ∈ gradedPiece D q c
     braidOperator hgen i (chevalleyInvolution D q u) =
       (-q ^ D.symmetrizer i) ^ (-Finsupp.linearCombination ℤ (D.cartan i) c) •
         chevalleyInvolution D q (braidOperator hgen i u) := by
-  have ht : -q ^ D.symmetrizer i ≠ 0 := neg_ne_zero.mpr (hgen i).ne_zero
-  induction hu using gradedPiece_induction with
-  | zero => simp
-  | add x y _ _ hx hy => simp only [map_add, hx, hy, smul_add]
-  | smul r x _ hx => simp only [map_smul, hx]; rw [smul_comm]
-  | word l hl =>
-    rw [← hl]
-    clear hl
-    induction l with
-    | nil => simp
-    | cons g l ih =>
-      have hg : braidOperator hgen i (chevalleyInvolution D q (generator D q g)) =
-          (-q ^ D.symmetrizer i) ^ (-Finsupp.linearCombination ℤ (D.cartan i) (generatorDegree g)) •
-            chevalleyInvolution D q (braidOperator hgen i (generator D q g)) := by
-        rcases g with j | j | y
-        · rw [generator_e, chevalleyInvolution_e, braidOperator_f_eq_zpow_smul]
-          simp
-        · rw [generator_f, chevalleyInvolution_f, braidOperator_f_eq_zpow_smul, map_smul,
-            chevalleyInvolution_chevalleyInvolution, smul_smul, ← zpow_add₀ ht]
-          simp
-        · rw [generator_k, chevalleyInvolution_k, braidOperator_k, braidOperator_k,
-            chevalleyInvolution_k, map_neg]
-          simp
-      rw [List.map_cons, List.prod_cons, List.map_cons, List.sum_cons, map_mul, map_mul, map_mul,
-        map_mul, hg, ih, smul_mul_smul_comm, ← zpow_add₀ ht, map_add, neg_add]
+  let A := (chevalleyInvolution D q).trans (braidOperator hgen i)
+  let B := (braidOperator hgen i).trans (chevalleyInvolution D q)
+  let ψ : AddChar (ι →₀ ℤ) K :=
+    { toFun := fun c ↦ (-q ^ D.symmetrizer i) ^ (-Finsupp.linearCombination ℤ (D.cartan i) c)
+      map_zero_eq_one' := by simp
+      map_add_eq_mul' := fun c d ↦ by
+        rw [map_add, neg_add, zpow_add₀ (neg_ne_zero.mpr (hgen i).ne_zero)] }
+  rw [gradedPiece_def] at hu
+  have h : B.symm (A u) = ψ c • u :=
+    (A.trans B.symm).toAlgHom.apply_eq_smul_of_mem_wordSpan ψ (fun g ↦
+      B.symm_apply_eq.2 <| (braidOperator_chevalleyInvolution_generator hgen i g).trans
+        (map_smul B _ _).symm) hu
+  exact (B.symm_apply_eq.1 h).trans (map_smul B _ _)
 
 /-- `Tᵢ⁻¹ (ω u) = (-qᵢ)^(-⟨β, hᵢ⟩) ω (Tᵢ⁻¹ u)` for `u` of degree `β`. -/
 theorem braidOperator_symm_chevalleyInvolution (i : ι) (hu : u ∈ gradedPiece D q c) :
@@ -100,31 +103,21 @@ theorem braidOperator_symm_chevalleyInvolution (i : ι) (hu : u ∈ gradedPiece 
     ← zpow_add₀ ht]
   simp
 
-/-- A word in the braid operators sends a graded piece into the graded piece of the reflected
-degree. -/
-theorem list_prod_map_braidOperator_mem_gradedPiece (w : List ι) (hu : u ∈ gradedPiece D q c) :
-    (w.map (braidOperator hgen)).prod u ∈
-      gradedPiece D q ((w.map D.rootLatticeReflection).prod c) := by
-  induction w with
-  | nil => simpa using hu
-  | cons i w ih => exact braidOperator_mem_gradedPiece hgen i ih
-
 /-- A word in the braid operators commutes with the Chevalley involution up to a nonzero scalar on
-every graded piece. -/
+every graded piece. The scalar is the same for all elements of the piece. -/
 theorem exists_list_prod_map_braidOperator_chevalleyInvolution (w : List ι)
-    (hu : u ∈ gradedPiece D q c) :
-    ∃ a : K, a ≠ 0 ∧ (w.map (braidOperator hgen)).prod (chevalleyInvolution D q u) =
-      a • chevalleyInvolution D q ((w.map (braidOperator hgen)).prod u) := by
+    (c : ι →₀ ℤ) : ∃ a : K, a ≠ 0 ∧ ∀ u ∈ gradedPiece D q c,
+      (w.map (braidOperator hgen)).prod (chevalleyInvolution D q u) =
+        a • chevalleyInvolution D q ((w.map (braidOperator hgen)).prod u) := by
   induction w with
-  | nil => exact ⟨1, one_ne_zero, by simp⟩
+  | nil => exact ⟨1, one_ne_zero, fun u _ ↦ by simp⟩
   | cons i w ih =>
     obtain ⟨a, ha, h⟩ := ih
-    have hi := braidOperator_chevalleyInvolution hgen i
-      (list_prod_map_braidOperator_mem_gradedPiece hgen w hu)
     refine ⟨a * (-q ^ D.symmetrizer i) ^ (-Finsupp.linearCombination ℤ (D.cartan i)
       ((w.map D.rootLatticeReflection).prod c)),
-      mul_ne_zero ha (zpow_ne_zero _ (neg_ne_zero.mpr (hgen i).ne_zero)), ?_⟩
-    rw [List.map_cons, List.prod_cons, AlgEquiv.mul_apply, AlgEquiv.mul_apply, h, map_smul, hi,
-      smul_smul]
+      mul_ne_zero ha (zpow_ne_zero _ (neg_ne_zero.mpr (hgen i).ne_zero)), fun u hu ↦ ?_⟩
+    simp only [List.map_cons, List.prod_cons, AlgEquiv.mul_apply]
+    rw [h u hu, map_smul, braidOperator_chevalleyInvolution hgen i
+      (list_prod_map_braidOperator_mem_gradedPiece hgen w hu), smul_smul]
 
 end TauCeti.QuantizedEnvelopingAlgebra
