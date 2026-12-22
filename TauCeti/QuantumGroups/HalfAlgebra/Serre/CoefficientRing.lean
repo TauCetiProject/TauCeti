@@ -231,6 +231,12 @@ section AlgebraMap
 
 variable {K : Type*} [Field K] [Algebra SerreCoefficientRing K]
 
+variable (K) in
+/-- The image of the parameter in a field is nonzero. -/
+theorem algebraMap_parameter_ne_zero :
+    algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ≠ 0 :=
+  (isGenericQuantumParameter_apply_parameter (algebraMap SerreCoefficientRing K)).ne_zero
+
 /-- The algebra map to a field commutes with integer powers of the parameter. -/
 theorem algebraMap_parameter_zpow (n : ℤ) :
     algebraMap SerreCoefficientRing K ((parameter ^ n : SerreCoefficientRingˣ)) =

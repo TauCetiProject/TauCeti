@@ -118,16 +118,13 @@ theorem range_localizedNegativeHalf :
     localizedNegative_def]
   simp only [← Set.range_comp, Function.comp_def, localizedNegativeHalf_generator]
 
-private theorem parameter_ne_zero : v ≠ 0 :=
-  (isGenericQuantumParameter_apply_parameter (algebraMap 𝓡 K)).ne_zero
-
 theorem localizedPositiveHalf_injective [FaithfulSMul 𝓡 K] :
     Function.Injective (localizedPositiveHalf D K) :=
-  (positiveHalf_injective (parameter_ne_zero K)).comp (halfSpecialize_injective D K)
+  (positiveHalf_injective (algebraMap_parameter_ne_zero K)).comp (halfSpecialize_injective D K)
 
 theorem localizedNegativeHalf_injective [FaithfulSMul 𝓡 K] :
     Function.Injective (localizedNegativeHalf D K) :=
-  (negativeHalf_injective (parameter_ne_zero K)).comp (halfSpecialize_injective D K)
+  (negativeHalf_injective (algebraMap_parameter_ne_zero K)).comp (halfSpecialize_injective D K)
 
 end Halves
 
@@ -161,7 +158,7 @@ private def localizedPositiveHalfEquiv : H₀ ≃ₐ[𝓡] localizedPositive D K
 /-- The specialization map `U_R⁺ → U_k⁺`. -/
 def localizedPositiveSpecialize : localizedPositive D K →ₐ[𝓡] (positiveHalf D q).range :=
   (((AlgEquiv.ofInjective _ (positiveHalf_injective (D := D)
-    (parameter_ne_zero k))).toAlgHom.restrictScalars 𝓡).comp (halfSpecialize D k)).comp
+    (algebraMap_parameter_ne_zero k))).toAlgHom.restrictScalars 𝓡).comp (halfSpecialize D k)).comp
       (localizedPositiveHalfEquiv D K).symm.toAlgHom
 
 /-- The specialization map is compatible with the maps from the half algebras. -/
@@ -185,7 +182,7 @@ theorem isBaseChange_localizedPositiveSpecialize :
     IsBaseChange k (localizedPositiveSpecialize D K k).toLinearMap := by
   refine (IsBaseChange.iff_of_equiv_comm (localizedPositiveHalfEquiv D K).toLinearEquiv
     (AlgEquiv.ofInjective _
-      (positiveHalf_injective (D := D) (parameter_ne_zero k))).toLinearEquiv ?_).1
+      (positiveHalf_injective (D := D) (algebraMap_parameter_ne_zero k))).toLinearEquiv ?_).1
     (isBaseChange_halfSpecialize D k)
   ext x
   simp [localizedPositiveSpecialize]
@@ -198,7 +195,7 @@ private def localizedNegativeHalfEquiv : H₀ ≃ₐ[𝓡] localizedNegative D K
 /-- The specialization map `U_R⁻ → U_k⁻`. -/
 def localizedNegativeSpecialize : localizedNegative D K →ₐ[𝓡] (negativeHalf D q).range :=
   (((AlgEquiv.ofInjective _ (negativeHalf_injective (D := D)
-    (parameter_ne_zero k))).toAlgHom.restrictScalars 𝓡).comp (halfSpecialize D k)).comp
+    (algebraMap_parameter_ne_zero k))).toAlgHom.restrictScalars 𝓡).comp (halfSpecialize D k)).comp
       (localizedNegativeHalfEquiv D K).symm.toAlgHom
 
 /-- The specialization map is compatible with the maps from the half algebras. -/
@@ -222,7 +219,7 @@ theorem isBaseChange_localizedNegativeSpecialize :
     IsBaseChange k (localizedNegativeSpecialize D K k).toLinearMap := by
   refine (IsBaseChange.iff_of_equiv_comm (localizedNegativeHalfEquiv D K).toLinearEquiv
     (AlgEquiv.ofInjective _
-      (negativeHalf_injective (D := D) (parameter_ne_zero k))).toLinearEquiv ?_).1
+      (negativeHalf_injective (D := D) (algebraMap_parameter_ne_zero k))).toLinearEquiv ?_).1
     (isBaseChange_halfSpecialize D k)
   ext x
   simp [localizedNegativeSpecialize]

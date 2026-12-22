@@ -24,9 +24,8 @@ quantized enveloping algebra over `K` at the image of `v`. The localized integra
 image is `U_R`, that it is the scalar extension along `R → K`, and that it is injective when `R`
 embeds in `K`. So `f_R ⊗ R[Y] ⊗ f_R ≃ U_R` as `R`-modules, and `U_R` is free over `R`.
 
-All denominators in the relations of `U` are units of `R`, so no divided powers or toral binomials
-are needed: `U_R` is the localization of Lusztig's integral form in which the quantum integers are
-inverted.
+The denominators in the relations of `U` are units of `R`, because every `vⁿ − 1` with `n > 0` is.
+So no divided powers or toral binomials are needed as generators.
 
 ## Main definitions
 
@@ -153,9 +152,6 @@ theorem localizedTriangularMap_tmul (x : H₀) (a : AddMonoidAlgebra 𝓡 Y) (z 
       localizedNegativeHalf D K x * (localizedTorusAlgHom D K a * localizedPositiveHalf D K z) := by
   simp [localizedTriangularMap]
 
-private theorem parameter_ne_zero : v ≠ 0 :=
-  (isGenericQuantumParameter_apply_parameter (algebraMap 𝓡 K)).ne_zero
-
 /-- The scalar extension of `f_R ⊗ R[Y] ⊗ f_R` is `f_K ⊗ K[Y] ⊗ f_K`. -/
 private def tensorBaseChangeEquiv :
     K ⊗[𝓡] (H₀ ⊗[𝓡] (AddMonoidAlgebra 𝓡 Y ⊗[𝓡] H₀)) ≃ₗ[K]
@@ -170,10 +166,10 @@ private def tensorBaseChangeEquiv :
 /-- The multiplication map `f_R ⊗ R[Y] ⊗ f_R → U` is the scalar extension along `R → K`. -/
 theorem isBaseChange_localizedTriangularMap :
     IsBaseChange K (localizedTriangularMap D K) := by
-  refine .of_equiv ((tensorBaseChangeEquiv D K).trans (triangularEquiv (parameter_ne_zero K)))
-    fun t => ?_
+  refine .of_equiv ((tensorBaseChangeEquiv D K).trans
+    (triangularEquiv (algebraMap_parameter_ne_zero K))) fun t => ?_
   have h : (((tensorBaseChangeEquiv D K).trans
-      (triangularEquiv (parameter_ne_zero K))).toLinearMap.restrictScalars 𝓡) ∘ₗ
+      (triangularEquiv (algebraMap_parameter_ne_zero K))).toLinearMap.restrictScalars 𝓡) ∘ₗ
         TensorProduct.mk 𝓡 K _ 1 = localizedTriangularMap D K := by
     refine TensorProduct.ext_threefold' fun x a z => ?_
     simp [tensorBaseChangeEquiv, localizedNegativeHalf_apply, localizedPositiveHalf_apply,
