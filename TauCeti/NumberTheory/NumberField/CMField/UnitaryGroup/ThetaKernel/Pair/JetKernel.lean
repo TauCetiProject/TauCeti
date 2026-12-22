@@ -38,8 +38,6 @@ algebraic modular forms of weight `(μ, γ')` on `S` to those of weight `(μ, γ
 
 * `TauCeti.WeilData.prodSchurJetMatrix_jetSeries_pairWeilRep_ofFinite_mul_of_mem_rationalPoints`:
   the equivariance of the Schur jet matrix under rational points.
-* `TauCeti.FramedHermitianSpace.coords_coefficientRep_schurWeightRep`: the rational points on the
-  coefficients of a weight, in tableau coordinates.
 * `TauCeti.WeilData.coords_jetKernel_toHom_apply`: the kernel in tableau coordinates.
 
 ## References
@@ -68,27 +66,9 @@ open NumberField NumberField.IsCMField Matrix
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 open TauCeti.DualWeylModule
 
-namespace TauCeti
+namespace TauCeti.WeilData
 
-open adelicUnitaryGroup
-
-/-- **Rational points on the coefficients of a weight, in tableau coordinates.** A rational point
-`g` of `S` acts on the coordinates of a vector of weight `(μ, e)` by the matrix of
-`TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of the components of `g_∞`. -/
-theorem FramedHermitianSpace.coords_coefficientRep_schurWeightRep {E : Type*} [Field E]
-    [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)] {n : ℕ} (Φ : CMType E)
-    (S : FramedHermitianSpace E (1 : Fin n → ℤˣ)) (μ : InfinitePlace E → YoungDiagram)
-    (e : InfinitePlace E → ℤ) [∀ w, DecidableEq (BoundedSSYT n (μ w))] (g : unitaryGroupOf S.gram)
-    (v : WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
-    (S.coefficientRep (Φ.schurWeightRep n μ e) g v).coords =
-      (prodSchurRep (N := fun _ ↦ n) μ e fun w ↦ GeneralLinearGroup.map (starRingEnd ℂ)
-        (Φ.unitaryAt w 1 (infinitePart E 1 (S.rationalEmbedding g)) : GL (Fin n) ℂ)).val *ᵥ
-          v.coords := by
-  rw [S.coefficientRep_apply, Φ.coords_schurWeightRep_apply, S.infinitePart_rationalEmbedding]
-
-namespace WeilData
-
-open ReproducingModel
+open adelicUnitaryGroup ReproducingModel
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : ℕ} [DecidableEq (InfinitePlace E)] (μ : InfinitePlace E → YoungDiagram)
@@ -144,17 +124,6 @@ theorem prodSchurJetMatrix_jetSeries_pairWeilRep_ofFinite_mul_of_mem_rationalPoi
   rw [dotProduct_comm, dotProduct_comm _ A, h₁, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec,
     Matrix.mul_assoc]
 
-omit [IsCMField E] [∀ w, DecidableEq (BoundedSSYT n' (μ w))] in
-/-- A matrix, read as a linear map between coordinate spaces of Weyl modules, multiplies the
-coordinates. -/
-private theorem coords_arrowCongr_toLin'
-    (M : Matrix (∀ w, BoundedSSYT n' (μ w)) (∀ w, BoundedSSYT n (μ w)) ℂ)
-    (v : WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
-    ((WeylCoord.toCoords _ μ).symm.arrowCongr (WeylCoord.toCoords _ μ).symm (Matrix.toLin' M)
-      v).coords = M *ᵥ v.coords := by
-  rw [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_symm, Matrix.toLin'_apply',
-    Matrix.mulVecLin_apply, WeylCoord.toCoords_apply, WeylCoord.toCoords_symm_apply]
-
 variable (a b) in
 /-- The **jet kernel** of a definite pair: the kernel `f ↦ J(f)` on the finite part of the space of
 data, where `J(f)` is the Schur jet matrix of the jet series `J_c(f)`, read as a linear map from
@@ -177,11 +146,12 @@ def jetKernel (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
     have key := W.prodSchurJetMatrix_jetSeries_pairWeilRep_ofFinite_mul_of_mem_rationalPoints
       μ h₄ h₇ hθ ha hb c (S.rationalEmbedding_mem_rationalPoints g)
       (T.rationalEmbedding_mem_rationalPoints h) f
-    rw [S.finitePart_rationalEmbedding, T.finitePart_rationalEmbedding] at key
+    rw [S.finitePart_rationalEmbedding, T.finitePart_rationalEmbedding,
+      S.infinitePart_rationalEmbedding, T.infinitePart_rationalEmbedding] at key
     refine WeylCoord.ext ?_
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
-      coords_arrowCongr_toLin', FramedHermitianSpace.coords_coefficientRep_schurWeightRep,
-      coe_finitePairWeilRep_apply, mulVec_mulVec, key]
+      WeylCoord.coords_arrowCongr_toLin', FramedHermitianSpace.coefficientRep_apply,
+      CMType.coords_schurWeightRep_apply, coe_finitePairWeilRep_apply, mulVec_mulVec, key]
   isSmooth := inferInstance
 
 section
@@ -208,10 +178,8 @@ theorem coords_jetKernel_toHom_apply
     ((W.jetKernel μ a b h₄ h₇ hθ ha hb c).toHom f v).coords =
       prodSchurJetMatrix μ (W.jetSeries θ c f) *ᵥ v.coords := by
   simp only [jetKernel, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
-    coords_arrowCongr_toLin']
+    WeylCoord.coords_arrowCongr_toLin']
 
 end
 
-end WeilData
-
-end TauCeti
+end TauCeti.WeilData
