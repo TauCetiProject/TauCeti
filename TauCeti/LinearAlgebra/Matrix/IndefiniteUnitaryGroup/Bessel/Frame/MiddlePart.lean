@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
+public import TauCeti.LinearAlgebra.Matrix.RowPad
 
 /-!
 # The part in `X₀` of a Bessel frame, and Eichler moves
@@ -29,11 +30,17 @@ in `X₀` by `-M η P`. If `τ + star τ = 1`, every `ω` is the first coordinat
 * `Matrix.besselEichler_mul_submatrix_x_besselFrame_eq_of_sub_eq`: if two frames have the same
   `e*`-coordinates `P` and their parts in `X₀` differ by `ω P`, then `E(ω, μ)` makes these parts
   equal.
+* `Matrix.besselEichler_smul_mul_submatrix_x_besselFrame_eq`: if two frames have the same
+  products and their parts in `X₀` differ by `(c det Y) X`, where `Y` is the first `j` rows of
+  the products completed by rows of `1` and the columns `k ≥ j` of `X adj Y` vanish, then the
+  Eichler matrix with first coordinate `c` times the first `ϱ` columns of `X adj Y` makes these
+  parts equal.
 
 ## References
 
-Adapted from `New.Filling.exists_framePartX₀_mul_eq_sub_smul` and
-`New.Filling.HasCellRank.exists_framePartX₀_mul_eq_of_sub_mem` in
+Adapted from `New.Filling.exists_framePartX₀_mul_eq_sub_smul`,
+`New.Filling.HasCellRank.exists_framePartX₀_mul_eq_of_sub_mem` and
+`New.Filling.HasCellRank.exists_framePartX₀_sub_eq` in
 `src/New/Spanning/RemainingTerms/FrameParts.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright
 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). There the move is an
@@ -46,6 +53,8 @@ public section
 open Matrix TauCeti
 
 namespace Matrix
+
+section Ring
 
 variable {R : Type*} {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] [Ring R] [StarAddMonoid R]
 
@@ -76,5 +85,47 @@ theorem besselEichler_mul_submatrix_x_besselFrame_eq_of_sub_eq
     (besselEichler ω μ * γ').submatrix (fun i : κ ↦ .inr (.inl (.inl i))) besselFrame =
       γ.submatrix (fun i : κ ↦ .inr (.inl (.inl i))) besselFrame := by
   rw [besselEichler_mul_submatrix_x_besselFrame, hP, ← h_diff, sub_sub_cancel]
+
+end Ring
+
+section CommRing
+
+variable {R : Type*} {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] [CommRing R]
+  [StarAddMonoid R]
+
+/-- **Congruent parts in `X₀` differ by an Eichler move.** Let `γ` and `γ'` have the same products
+`Z = frameGram T γ`, let `Y` be the first `j` rows of `Z` completed by rows of `1`, and `P` the
+first `ϱ` rows of `Z`. Let the parts in `X₀` of the frames of `γ'` and `γ` differ by
+`(c * det Y) • X`, where the last column and the columns `k ≥ j` of `X adj Y` vanish. Then they
+differ by `(c • η) P` for `η` the first `ϱ` columns of `X adj Y`, and the Eichler matrix
+`E(c • η, μ)` makes the part in `X₀` of the frame of `γ'` equal to that of `γ`, for every `μ`. -/
+theorem besselEichler_smul_mul_submatrix_x_besselFrame_eq (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
+    {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (hZ : frameGram T γ' = frameGram T γ) {j : ℕ} {c : R} {X : Matrix κ (Fin (ϱ + 1)) R}
+    (h_diff : γ'.submatrix (fun i : κ ↦ .inr (.inl (.inl i))) besselFrame -
+      γ.submatrix (fun i : κ ↦ .inr (.inl (.inl i))) besselFrame =
+        (c * (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram T γ)).det) • X)
+    (h_shared : ∀ i k, (j ≤ k.val ∨ k = Fin.last ϱ) →
+      (X * (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram T γ)).adjugate) i k = 0)
+    (μ : Matrix (Fin ϱ) (Fin ϱ) R) :
+    (besselEichler (c • (X * (rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j)
+        (frameGram T γ)).adjugate).submatrix id Fin.castSucc) μ * γ').submatrix
+          (fun i : κ ↦ .inr (.inl (.inl i))) besselFrame =
+      γ.submatrix (fun i : κ ↦ .inr (.inl (.inl i))) besselFrame := by
+  have hP := submatrix_castSucc_frameGram T γ
+  refine besselEichler_mul_submatrix_x_besselFrame_eq_of_sub_eq
+    (by rw [← submatrix_castSucc_frameGram T γ', hZ, hP]) ?_ μ
+  rw [← hP]
+  have h := mul_submatrix_adjugate_rowPad_mul_submatrix_eq_det_smul (frameGram T γ)
+    (Fin.castSucc_injective ϱ) (X := X) (p := fun i : Fin (ϱ + 1) ↦ i.val < j) fun i k hk ↦ by
+      refine h_shared i k ?_
+      rcases hk with hk | hk
+      · exact .inl (not_lt.1 hk)
+      · have hk' : ϱ ≤ k.val := by simpa [Fin.range_castSucc] using hk
+        exact .inr (Fin.ext (by have := k.isLt; simp only [Fin.val_last]; omega))
+  rw [h_diff, mul_smul, ← h, Matrix.smul_mul,
+    Matrix.submatrix_mul _ _ id id _ Function.bijective_id, submatrix_id_id]
+
+end CommRing
 
 end Matrix
