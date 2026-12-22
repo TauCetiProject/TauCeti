@@ -67,15 +67,16 @@ theorem InvertibleSheaf.subsingleton_cohomology_one_and_finrank_cohomology_zero_
           finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) := by
   let K := p.asIdeal.ResidueField
   let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  let : Y.Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
   let y := Y ↘ Spec (.of K)
   have hf := hX.isPullback_residueFiber p
-  have : CompactSpace C := QuasiCompact.compactSpace_of_compactSpace (C ↘ Spec (.of k))
-  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
   have : IsProper y := MorphismProperty.of_isPullback hf inferInstance
   have : SmoothOfRelativeDimension 1 y := MorphismProperty.of_isPullback hf inferInstance
   have : GeometricallyConnected y := MorphismProperty.of_isPullback hf inferInstance
-  have hgenus := finrank_cohomology_trivial_eq_of_isPullback (k := k) (K := K)
-    (X := C) (Y := Y) hf 1
+  have : CompactSpace C := compactSpace_of_universallyClosed (C ↘ Spec (.of k))
+  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
+  have hgenus := finrank_cohomology_trivial_eq_of_isPullback
+    (k := k) (K := K) (X := C) (Y := Y) hf 1
   have hbound : 2 * (finrank K (Cohomology (InvertibleSheaf.trivial Y).obj 1) : ℤ) - 2 <
       (L.residueFiber p).eulerDegree K := by rwa [hgenus]
   refine ⟨subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree

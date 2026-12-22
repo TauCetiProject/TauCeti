@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Range
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
@@ -116,8 +117,11 @@ scalars gives a map of presheaves of `R'`-modules `R' ⊗_R Γ(M, -) ⟶ Γ(g^* 
 * `TauCeti.AlgebraicGeometry.sectionsPullbackExtend`: the map of presheaves of `R'`-modules
   `R' ⊗_R Γ(M, -) ⟶ Γ(g^* M, g⁻¹ -)`, `s ⊗ m ↦ s • g^* m`, adjoint to pulling back sections
   (`extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply`);
-  it is an isomorphism on affine opens
-  (`TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app`).
+* `TauCeti.AlgebraicGeometry.range_sectionsPullbackExtend_app`: over any open, its range is the
+  span of pulled-back sections over the receiving base ring;
+* `TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app`:
+  in a cartesian square, the comparison on an affine open is an isomorphism for quasicoherent
+  modules.
 
 ## References
 
@@ -1374,6 +1378,28 @@ theorem sectionsPullbackExtend_app_oneTmul (M : X.Modules) (W : X.Opensᵒᵖ)
     (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply ((sectionsPullbackExtend C M).app W)
       m).symm.trans
       (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply C M W m)
+
+/-- Over any open `U`, the image of the scalar extension of the pullback of sections is the
+span of the pulled-back sections over the receiving base ring. -/
+theorem range_sectionsPullbackExtend_app (M : X.Modules) (U : X.Opens) :
+    letI := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ U)
+    LinearMap.range ((sectionsPullbackExtend C M).app (op U)).hom =
+      Submodule.span R' (Set.range (g.pullbackSections M U)) := by
+  let a := (sectionsPullbackExtend C M).app (op U)
+  let e := ModuleCat.extendScalarsHomEquivSemilinearMap (algebraMap R R')
+    (((sectionsBasePresheafFunctor R).obj M).obj (op U))
+    (((sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M)).obj
+      (op (g ⁻¹ᵁ U)))
+  have he : Set.range (e a) = Set.range (g.pullbackSections M U) := by
+    congr 1
+    funext m
+    rw [ModuleCat.extendScalarsHomEquivSemilinearMap_apply]
+    exact (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply a m).symm.trans
+      (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply C M (op U) m)
+  have hr := ModuleCat.range_extendScalarsHomEquivSemilinearMap_symm (algebraMap R R') (e a)
+  -- Express the inverse scalar extension adjunction using `e` so its inverse law applies.
+  change LinearMap.range (e.symm (e a)).hom = _ at hr
+  rwa [Equiv.symm_apply_apply, he] at hr
 
 /-- On an affine open, sections of `g^* M` are the base change of sections of `M`, so the
 adjoint of the pullback of sections is an isomorphism. -/

@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
-import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
@@ -97,7 +96,6 @@ theorem isGloballyGenerated_of_smooth_of_two_mul_genus_le_eulerDegree (L : Inver
   let H := IsPullback.of_hasPullback f a
   have : CompactSpace X := compactSpace_of_universallyClosed f
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
-  have : ConnectedSpace X := GeometricallyConnected.connectedSpace_of_subsingleton (f := f)
   have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
   have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of K)) :=
     MorphismProperty.of_isPullback H inferInstance
@@ -105,6 +103,7 @@ theorem isGloballyGenerated_of_smooth_of_two_mul_genus_le_eulerDegree (L : Inver
     MorphismProperty.of_isPullback H inferInstance
   apply (isGloballyGenerated_pullback_iff_of_isPullback (S := K) (L := L) H).mp
   apply isGloballyGenerated_of_isAlgClosed_of_two_mul_genus_le_eulerDegree (k := K)
-  rwa [finrank_cohomology_one_trivial_eq_of_isPullback_of_smooth H, eulerDegree_pullback H L]
+  rwa [finrank_cohomology_trivial_eq_of_isPullback (k := k) (K := K) (X := X) (Y := Y) H 1,
+    eulerDegree_pullback H L]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
