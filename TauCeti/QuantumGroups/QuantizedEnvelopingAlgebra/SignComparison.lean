@@ -85,6 +85,10 @@ def SignCommutes (D : CartanDatum ι X Y) (K : Type*) [Field K] {A : Type*} [Rin
 
 variable {s : Multiplicative Y →* A} {x : ι → A}
 
+theorem signCommutes_iff : SignCommutes D K s x ↔ ∀ i y,
+    s (.ofAdd y) * x i = (-1 : K) ^ D.pairing (D.root i) y • (x i * s (.ofAdd y)) :=
+  Iff.rfl
+
 theorem SignCommutes.mul_pow (hx : SignCommutes D K s x) (i : ι) (y : Y) (n : ℕ) :
     s (.ofAdd y) * x i ^ n =
       (-1 : K) ^ (n * D.pairing (D.root i) y) • (x i ^ n * s (.ofAdd y)) := by
