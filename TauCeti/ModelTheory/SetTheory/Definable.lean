@@ -50,7 +50,8 @@ its result.
 * `ZFSet.definable_mem_const`: membership in a fixed element of `M` is definable.
 * `ZFSet.IsTransitive.definable_eq_pair_const`: the graph of `x ↦ ⟨x, o⟩` is definable.
 * `ZFSet.IsTransitive.definable_pair_mem_const`: the condition `⟨x, y⟩ ∈ S` for a fixed `S ∈ M`
-  is definable.
+  is definable, and so is `∃ y, ⟨x, y⟩ ∈ S`
+  (`ZFSet.IsTransitive.definable_exists_pair_mem_const`).
 * `ZFSet.IsTransitive.definable_exists_mem`: quantifiers bounded by an element of `M` preserve
   definability over `M`.
 * `ZFSet.IsTransitive.definable_exists_pair_mem_and_pair_mem`: the condition that `⟨s, b⟩ ∈ R` for
@@ -133,6 +134,18 @@ theorem IsTransitive.definable_pair_mem_const (hM : M.IsTransitive) {S : ZFSet.{
   Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (R : M) ↦
     pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (R : ZFSet.{u}))
     (hM.definable_pair_mem _ _ _ _) (Set.mem_univ ⟨S, hS⟩)
+
+/-- In a transitive set `M`, the condition that an entry `x` of a tuple of elements of `M` is the
+first entry of a pair in a fixed element `S` of `M`, `∃ y, ⟨x, y⟩ ∈ S`, is definable over `M`,
+with `S` as a parameter. The second entry ranges over all sets: it lies in `M` by transitivity. -/
+theorem IsTransitive.definable_exists_pair_mem_const (hM : M.IsTransitive) {S : ZFSet.{u}}
+    (hS : S ∈ M) (i : α) : (Set.univ : Set M).Definable Language.set
+      {v : α → M | ∃ y, pair (v i : ZFSet.{u}) y ∈ S} := by
+  convert Set.Definable.ofPred_exists (L := Language.set) (p := fun (v : α → M) (y : M) ↦
+    pair (v i : ZFSet.{u}) (y : ZFSet.{u}) ∈ S) (hM.definable_pair_mem_const hS _ _) using 1
+  ext v
+  exact ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y, hM.mem_of_pair_mem_right (hM.mem_trans hy hS)⟩, hy⟩,
+    fun ⟨y, hy⟩ ↦ ⟨y, hy⟩⟩
 
 /-- In a transitive set `M`, inclusion `x ⊆ y` between entries of a tuple of elements of `M` is
 definable over `M`: the elements of `x` all belong to `M`. -/

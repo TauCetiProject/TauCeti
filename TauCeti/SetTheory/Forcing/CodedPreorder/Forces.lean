@@ -111,7 +111,7 @@ private theorem notMem_forcesSet {φ : Language.set.BoundedFormula α n}
 /-- The ground names decoded from a tuple of name codes in `M`. -/
 private noncomputable def groundNamesOf {w : β → M} (hw : ∀ i, P.IsNameCode (w i)) :
     β → P.groundNames :=
-  fun i ↦ ⟨P.decodeName (w i), decodeName_mem_groundNames (w i).prop (hw i)⟩
+  fun i ↦ P.groundName (w i) (hw i)
 
 /-- The reindexing appending a variable: the entries of a tuple indexed by `Option (α ⊕ Fin n)`,
 followed by one more entry, become a tuple indexed by `Option (α ⊕ Fin (n + 1))`, the extra entry
@@ -129,15 +129,14 @@ private theorem mem_forcesSet_snocIndex_iff {φ : Language.set.BoundedFormula α
     (hx : P.IsNameCode x) :
     Sum.elim w (fun _ ↦ x) ∘ snocIndex ∈ forcesSet P φ ↔
       ∃ hc : (w none : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), PName.Forces P.groundNames φ
-        (τ ∘ Sum.inl) (Fin.snoc (τ ∘ Sum.inr)
-          ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩) ⟨w none, hc⟩ := by
+        (τ ∘ Sum.inl) (Fin.snoc (τ ∘ Sum.inr) (P.groundName x hx)) ⟨w none, hc⟩ := by
   have hlast : (Sum.elim w (fun _ ↦ x) ∘ snocIndex) (some (Sum.inr (Fin.last n))) = x := by
     simp [snocIndex]
   have hcast (j : Fin n) :
       (Sum.elim w (fun _ ↦ x) ∘ snocIndex) (some (Sum.inr j.castSucc)) = w (some (Sum.inr j)) := by
     simp [snocIndex]
   refine mem_forcesSet_iff (τ := Sum.elim (τ ∘ Sum.inl)
-    (Fin.snoc (τ ∘ Sum.inr) ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩)) ?_ ?_
+    (Fin.snoc (τ ∘ Sum.inr) (P.groundName x hx))) ?_ ?_
   · rintro (a | i)
     · exact hw (Sum.inl a)
     · refine Fin.lastCases ?_ (fun j ↦ ?_) i
@@ -344,31 +343,30 @@ theorem definable_forces_pairMemFormula (i j k l : α) :
         PName.Forces P.groundNames set.pairMemFormula
           ![P.groundName (w j) hj, P.groundName (w k) hk, P.groundName (w l) hl] default
           ⟨w i, hc⟩} := by
-  convert (definable_forces (P := P) hM set.pairMemFormula).preimage_comp
-    (fun o : Option (Fin 3 ⊕ Fin 0) ↦ o.elim i (Sum.elim ![j, k, l] Fin.elim0)) using 1
+  let f : Option (Fin 3 ⊕ Fin 0) → α := fun o ↦ o.elim i (Sum.elim ![j, k, l] Fin.elim0)
+  convert (definable_forcesSet (P := P) hM set.pairMemFormula).preimage_comp f using 1
   ext w
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Function.comp_apply, Option.elim]
+  -- At name codes in the entries `j`, `k` and `l`, membership in `forcesSet` is forcing at the
+  -- ground names they code.
+  have key (hj : P.IsNameCode (w j)) (hk : P.IsNameCode (w k)) (hl : P.IsNameCode (w l)) :
+      w ∘ f ∈ forcesSet P set.pairMemFormula ↔
+        ∃ hc : (w i : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), PName.Forces P.groundNames
+          set.pairMemFormula ![P.groundName (w j) hj, P.groundName (w k) hk,
+            P.groundName (w l) hl] default ⟨w i, hc⟩ := by
+    rw [mem_forcesSet_iff (τ := Sum.elim ![P.groundName (w j) hj, P.groundName (w k) hk,
+        P.groundName (w l) hl] Fin.elim0)
+      (fun | .inl 0 => hj | .inl 1 => hk | .inl 2 => hl | .inr i => i.elim0)
+      (fun | .inl 0 => rfl | .inl 1 => rfl | .inl 2 => rfl | .inr i => i.elim0)]
+    exact exists_congr fun _ ↦ PName.forces_congr fun | 0 | 1 | 2 => rfl
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage]
   constructor
   · rintro ⟨hc, hj, hk, hl, hF⟩
-    refine ⟨hc, Sum.elim ![P.groundName (w j) hj, P.groundName (w k) hk,
-      P.groundName (w l) hl] Fin.elim0, ?_, ?_⟩
-    · rintro (i | i)
-      · refine Fin.cases ⟨hj, ?_⟩ (Fin.cases ⟨hk, ?_⟩ (Fin.cases ⟨hl, ?_⟩ fun i ↦ i.elim0)) i <;>
-          simp
-      · exact i.elim0
-    · rwa [Sum.elim_comp_inl, Subsingleton.elim (Sum.elim _ Fin.elim0 ∘ Sum.inr) default]
-  · rintro ⟨hc, τ, hτ, hF⟩
-    have h₀ := hτ (.inl 0)
-    have h₁ := hτ (.inl 1)
-    have h₂ := hτ (.inl 2)
-    simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h₀ h₁ h₂
-    refine ⟨hc, h₀.1, h₁.1, h₂.1, ?_⟩
-    -- The names `τ` are those coded by the entries `j`, `k` and `l` of the tuple.
-    rwa [Subsingleton.elim (τ ∘ Sum.inr) default, show τ ∘ Sum.inl =
-        ![P.groundName (w j) h₀.1, P.groundName (w k) h₁.1, P.groundName (w l) h₂.1] from
-      funext <| Fin.cases (Subtype.ext (h₀.2.symm.trans (coe_groundName _ _).symm)) <|
-        Fin.cases (Subtype.ext (h₁.2.symm.trans (coe_groundName _ _).symm)) <|
-        Fin.cases (Subtype.ext (h₂.2.symm.trans (coe_groundName _ _).symm)) fun i ↦ i.elim0] at hF
+    exact (key hj hk hl).2 ⟨hc, hF⟩
+  · -- The name-code hypothesis gives the codes of the three names.
+    rintro ⟨hc, τ, hτ, hF⟩
+    obtain ⟨hc, hF⟩ :=
+      (key (hτ (.inl 0)).1 (hτ (.inl 1)).1 (hτ (.inl 2)).1).1 ⟨hc, τ, hτ, hF⟩
+    exact ⟨hc, _, _, _, hF⟩
 
 /-- **Forcing over the ground names is coded in the ground.** Let `P` be a preorder coded in a
 transitive model `M` of ZF, and `φ` a bounded formula of set theory whose free variables are
@@ -443,7 +441,7 @@ theorem definable_forces_snoc [Finite α] (φ : Language.set.BoundedFormula α (
     (Set.univ : Set M).Definable Language.set {w : Fin 2 → M |
       ∃ (hc : (w 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})) (hx : P.IsNameCode (w 1)),
         PName.Forces P.groundNames φ v
-          (Fin.snoc xs ⟨P.decodeName (w 1), decodeName_mem_groundNames (w 1).prop hx⟩)
+          (Fin.snoc xs (P.groundName (w 1) hx))
           ⟨w 0, hc⟩} := by
   obtain ⟨c, hc⟩ := exists_isNameCode_decodeName_eq (Sum.elim v xs)
   -- Fix the codes `c` of the names as parameters, the last entry being the code of the last name.
@@ -480,7 +478,7 @@ theorem isCoded_setOf_exists_forces [Finite α] (φ : Language.set.BoundedFormul
   have h : (Set.univ : Set M).Definable Language.set {u : Fin 1 → M | ∃ x : M,
       ∃ (hc : (u 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})) (hx : P.IsNameCode x),
         PName.Forces P.groundNames φ v
-          (Fin.snoc xs ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩) ⟨u 0, hc⟩} :=
+          (Fin.snoc xs (P.groundName x hx)) ⟨u 0, hc⟩} :=
     Set.Definable.ofPred_exists (L := Language.set) <| by
       simpa using (definable_forces_snoc hM φ v xs).preimage_comp ![Sum.inl 0, Sum.inr ()]
   refine isCoded_of_definable hM ?_

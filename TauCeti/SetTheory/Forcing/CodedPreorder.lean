@@ -289,12 +289,7 @@ theorem realize_preorderTopFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
       (v 2 : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) ∧
       ∀ x ∈ (v 0 : ZFSet.{u}), pair x (v 2 : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) := by
   rw [preorderTopFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_inf,
-    Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula, realize_rel₂,
-    Term.realize_var, Function.comp_apply, Sum.elim_inl, Sum.elim_inr, relMap_mem_coe,
-    Matrix.empty_eq (default : Fin 0 → M), Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Subtype.forall,
-    hM.forall_mem_imp_iff_forall_mem (v 0).prop, and_assoc]
+  simp_realize [hM.realize_pairMemFormula, hM.forall_mem_imp_iff_forall_mem (v 0).prop]
   -- The variables of the transitivity clause range over `M`; a pair in `v 1` has its entries in
   -- `M`, by transitivity.
   refine and_congr_right fun _ ↦ and_congr_left fun _ ↦

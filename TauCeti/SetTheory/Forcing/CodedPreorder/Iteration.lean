@@ -81,7 +81,11 @@ variable (P) in
 forces `≤_Q` to be reflexive on `Q` and transitive, with `1_Q ∈ Q` lying above every member of `Q`
 (`TauCeti.Forcing.CodedPreorder.preorderTopFormula`), the quantifiers ranging over the ground
 names. The code of `1_Q` occurs as the first entry of a pair in the code of `Q`, so that `⟨p, 1_Q⟩`
-is a condition of the two-step iteration `TauCeti.Forcing.CodedPreorder.iteration`. -/
+is a condition of the two-step iteration `TauCeti.Forcing.CodedPreorder.iteration`.
+
+The name `≤_Q` need not be forced to be a relation on `Q`. The iteration reads `≤_Q` only at pairs
+of names forced to belong to `Q`, so a name for a relation on `Q` is a special case, and replacing
+`≤_Q` by its restriction to `Q` gives the same iteration. -/
 @[ext]
 structure PreorderName where
   /-- The code of the name `Q` for the set of conditions. -/
@@ -200,30 +204,15 @@ section Ground
 variable (hM : M.IsTransitive)
 include hM
 
-/-- Over a transitive set, being the first entry of a pair in the code of `Q`, for an
-entry of a tuple, is definable. -/
-private theorem definable_exists_pair_mem_carrier {α : Type*} (i : α) :
-    (Set.univ : Set M).Definable Language.set
-      {w : α → M | ∃ q, pair (w i : ZFSet.{u}) q ∈ (Q.carrier : ZFSet.{u})} := by
-  have h := Set.Definable.ofPred_const (L := Language.set) (p := fun (w : α → M) (X : M) ↦
-      ∃ q : M, pair (w i : ZFSet.{u}) q ∈ (X : ZFSet.{u}))
-    (Set.Definable.ofPred_exists (L := Language.set) (hM.definable_pair_mem _ _ _ _))
-    (Set.mem_univ Q.carrier)
-  convert h using 1
-  ext w
-  -- The second entry of a pair in the code of `Q` belongs to `M`, by transitivity.
-  exact ⟨fun ⟨q, hq⟩ ↦ ⟨⟨q, hM.mem_of_pair_mem_right (hM.mem_trans hq Q.carrier.prop)⟩, hq⟩,
-    fun ⟨q, hq⟩ ↦ ⟨q, hq⟩⟩
-
 /-- Over a transitive set, membership in the domain of `Q`, for an entry of a tuple, is
 definable. -/
 theorem definable_mem_dom {α : Type*} (i : α) :
     (Set.univ : Set M).Definable Language.set {w : α → M | (w i : ZFSet.{u}) ∈ Q.dom} := by
-  simpa only [mem_dom] using Q.definable_exists_pair_mem_carrier hM i
+  simpa only [mem_dom] using hM.definable_exists_pair_mem_const Q.carrier.prop i
 
 /-- Over a transitive model of ZF, the domain of `Q` is an element of the model. -/
 theorem dom_mem [M ⊨ Theory.zf] : Q.dom ∈ M :=
-  hM.sep_mem_of_definable (Q.definable_exists_pair_mem_carrier hM 0)
+  hM.sep_mem_of_definable (hM.definable_exists_pair_mem_const Q.carrier.prop 0)
     (hM.sUnion_mem (hM.sUnion_mem Q.carrier.prop))
 
 end Ground
@@ -397,14 +386,21 @@ noncomputable def iteration : CodedPreorder M where
   pair_mem_rel_refl _ := pair_mem_iterationRel_refl Q
   pair_mem_rel_trans _ _ _ := pair_mem_iterationRel_trans Q
 
+private theorem iteration_carrier :
+    ((P.iteration Q hM).carrier : ZFSet.{u}) = iterationCarrier P Q :=
+  (rfl)
+
+private theorem iteration_rel : ((P.iteration Q hM).rel : ZFSet.{u}) = iterationRel P Q :=
+  (rfl)
+
 /-- **The conditions of the two-step iteration.** They are the pairs `⟨p, σ⟩` of a condition `p`
 of `P` and a member `σ` of the domain of `Q` such that `p` forces the name coded by `σ` to belong
 to `Q`. -/
 theorem mem_carrier_iteration {z : ZFSet.{u}} :
     z ∈ ((P.iteration Q hM).carrier : ZFSet.{u}) ↔
       ∃ (p : P.Cond) (σ : M) (_ : (σ : ZFSet.{u}) ∈ Q.dom), z = pair p.val σ ∧
-        (P.decodeName σ).ForcesMem (P.decodeName Q.carrier) p :=
-  mem_iterationCarrier Q
+        (P.decodeName σ).ForcesMem (P.decodeName Q.carrier) p := by
+  rw [iteration_carrier, mem_iterationCarrier, IsIterationPair]
 
 variable {Q} {p p' : P.Cond} {σ σ' : M} {hσ : (σ : ZFSet.{u}) ∈ Q.dom}
   {hσ' : (σ' : ZFSet.{u}) ∈ Q.dom} {h : (P.decodeName σ).ForcesMem (P.decodeName Q.carrier) p}
@@ -440,8 +436,9 @@ theorem iterationMk_le_iterationMk_iff :
     iterationMk hM p σ hσ h ≤ iterationMk hM p' σ' hσ' h' ↔ p ≤ p' ∧
       PName.Forces P.groundNames set.pairMemFormula
         ![P.groundName σ (PreorderName.isNameCode_of_mem_dom hσ),
-          P.groundName σ' (PreorderName.isNameCode_of_mem_dom hσ'), Q.relName] default p :=
-  pair_pair_mem_iterationRel_iff Q hσ' hσ h' h
+          P.groundName σ' (PreorderName.isNameCode_of_mem_dom hσ'), Q.relName] default p := by
+  rw [Cond.le_def, iteration_rel, val_iterationMk, val_iterationMk]
+  exact pair_pair_mem_iterationRel_iff Q hσ' hσ h' h
 
 /-- The first entry of a condition of the two-step iteration. -/
 private noncomputable def iterationFstFun (c : (P.iteration Q hM).Cond) : P.Cond :=

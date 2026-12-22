@@ -265,7 +265,7 @@ theorem exists_decodeFamily_eq_range_internalTruth (φ : Language.set.BoundedFor
   -- the members of `X` are the conditions forcing `φ` at the ground name coded by `x`.
   let S : ZFSet.{u} → M → Prop := fun q x ↦ ∃ (hc : q ∈ (P.carrier : ZFSet.{u}))
     (hx : P.IsNameCode x), PName.Forces P.groundNames φ v
-      (Fin.snoc xs ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩) ⟨q, hc⟩
+      (Fin.snoc xs (P.groundName x hx)) ⟨q, hc⟩
   let R : ZFSet.{u} → Prop := fun X ↦ ∃ x : M, P.IsNameCode x ∧ ∀ q : M, (q : ZFSet.{u}) ∈ X ↔ S q x
   have h₁ : (Set.univ : Set M).Definable Language.set {z : (Fin 1 ⊕ Unit) ⊕ Unit → M |
       (z (Sum.inr ()) : ZFSet.{u}) ∈ (z (Sum.inl (Sum.inl 0)) : ZFSet.{u}) ↔
@@ -288,7 +288,7 @@ theorem exists_decodeFamily_eq_range_internalTruth (φ : Language.set.BoundedFor
   constructor
   · -- A member of `F` coding `b` decodes to the value at the name coded by its witness `x`.
     rintro ⟨X, ⟨-, x, hx, hX⟩, hXb⟩
-    refine ⟨⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩,
+    refine ⟨P.groundName x hx,
       Heyting.Regular.coe_injective (SetLike.coe_injective (Set.ext fun p ↦ ?_))⟩
     rw [← hXb, mem_decode, hX ⟨p.val, p.val_mem hM⟩]
     exact ⟨fun h ↦ ⟨p.mem_carrier, hx, h⟩, fun ⟨_, _, h⟩ ↦ h⟩
