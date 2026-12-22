@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.NumberTheory.NumberField.InfiniteAdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import TauCeti.Data.Matrix.Basic
 
 /-!
 # The infinite adeles read in `ℂ` at an infinite place
@@ -83,9 +84,9 @@ theorem _root_.Matrix.ext_map_infiniteAdeleToComplex {m n : Type*}
     {M N : Matrix m n (InfiniteAdeleRing K)}
     (h : ∀ w, M.map (infiniteAdeleToComplex K w) = N.map (infiniteAdeleToComplex K w)) :
     M = N :=
-  Matrix.ext fun i j ↦ funext fun w ↦
-    (InfinitePlace.Completion.isometry_extensionEmbedding w).injective <| by
-      simpa only [map_apply, infiniteAdeleToComplex_apply] using congr_fun₂ (h w) i j
+  Matrix.ext_of_map_injective_family (fun w ↦ infiniteAdeleToComplex K w)
+    (fun _ _ hab ↦ funext fun w ↦
+      (InfinitePlace.Completion.isometry_extensionEmbedding w).injective (congr_fun hab w)) h
 
 end ToComplex
 

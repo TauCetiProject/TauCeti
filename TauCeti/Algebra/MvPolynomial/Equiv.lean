@@ -43,10 +43,13 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 * `MvPolynomial.polynomial_eval_finSuccEquiv'`: evaluating the polynomial variable at `a`
   substitutes `a` for `X p`.
 * `MvPolynomial.finSuccEquiv'_zero`: for `p = 0` this is Mathlib's `MvPolynomial.finSuccEquiv`.
+* `MvPolynomial.eq_sum_rename_succ_mul_X_zero_pow`: a polynomial of degree at most `N` in `X₀`
+  is `∑_{i ≤ N} (rename Fin.succ qᵢ) X₀ⁱ` for its coefficients `qᵢ` along `finSuccEquiv`.
 * `MvPolynomial.degreeOf_eval_C_finSuccEquiv_le`: specializing `X₀ = a` via `finSuccEquiv` bounds
   the degree in `Xⱼ` by `P.degreeOf j.succ`.
-* `MvPolynomial.uniqueAlgEquiv_pderiv`, `MvPolynomial.eval_uniqueAlgEquiv`: in one variable,
-  `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial derivative and
+* `MvPolynomial.uniqueAlgEquiv_X`, `MvPolynomial.uniqueAlgEquiv_pderiv`,
+  `MvPolynomial.eval_uniqueAlgEquiv`: in one variable, `uniqueAlgEquiv` takes the variable to the
+  univariate variable, the partial derivative to the univariate polynomial derivative and
   evaluation at `x default` to `eval x`.
 * `MvPolynomial.quotientSpanAlgEquivAdjoinRoot`: in one variable, the quotient of
   `MvPolynomial σ R` by `(f)` is `AdjoinRoot (uniqueAlgEquiv R σ f)`.
@@ -65,8 +68,9 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   `MvPolynomial.monic_optionEquivLeft_add_sum_pderiv`: `optionEquivLeft` commutes coefficientwise
   with `pderiv (some t)`, and adding any linear combination of `some`-variable partial derivatives
   preserves monicity in `X none`.
-* `MvPolynomial.finSuccEquiv'_map`, `MvPolynomial.finSuccEquiv_map`: singling out a variable
-  commutes with mapping the coefficients along a ring homomorphism.
+* `MvPolynomial.optionEquivLeft_map`, `MvPolynomial.finSuccEquiv'_map`,
+  `MvPolynomial.finSuccEquiv_map`: singling out a variable commutes with mapping the coefficients
+  along a ring homomorphism.
 * `MvPolynomial.polynomial_eval_map_finSuccEquiv'`, `MvPolynomial.polynomial_eval_map_finSuccEquiv`:
   specializing the other variables to a point `s` and then evaluating the polynomial variable at
   `y` is evaluating at the point obtained by inserting `y` into `s` at position `p`.
@@ -174,6 +178,23 @@ theorem polynomial_eval_finSuccEquiv' (p : Fin (n + 1)) (a : MvPolynomial (Fin n
 theorem finSuccEquiv'_zero : finSuccEquiv' R (0 : Fin (n + 1)) = finSuccEquiv R n := by
   rw [finSuccEquiv', finSuccEquiv, _root_.finSuccEquiv'_zero]
 
+/-- **Expanding a polynomial in the variable `X₀`**: a polynomial in `m + 1` variables of degree at
+most `N` in `X₀` is `∑_{i ≤ N} (rename Fin.succ qᵢ) X₀ⁱ`, for the coefficients `qᵢ` of its
+expansion in `X₀` (`MvPolynomial.finSuccEquiv`). -/
+theorem eq_sum_rename_succ_mul_X_zero_pow {m N : ℕ} (p : MvPolynomial (Fin (m + 1)) R)
+    (hp : degreeOf 0 p ≤ N) :
+    p = ∑ i : Fin (N + 1),
+      rename Fin.succ ((finSuccEquiv R m p).coeff i) * X 0 ^ (i : ℕ) := by
+  apply (finSuccEquiv R m).injective
+  rw [map_sum, Fin.sum_univ_eq_sum_range (fun i ↦ finSuccEquiv R m
+      (rename Fin.succ ((finSuccEquiv R m p).coeff i) * X 0 ^ i))]
+  conv_lhs => rw [(finSuccEquiv R m p).as_sum_range' (N + 1)
+    (by rw [natDegree_finSuccEquiv]; omega)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- A polynomial in the variables `X_{j+1}` is a constant in `X₀`.
+  rw [map_mul, map_pow, ← finSuccEquiv'_zero, ← Fin.succAbove_zero, finSuccEquiv'_rename_succAbove,
+    finSuccEquiv'_zero, finSuccEquiv_X_zero, Polynomial.C_mul_X_pow_eq_monomial]
+
 /-- Singling out a variable takes its partial derivative to the univariate derivative. -/
 @[simp]
 theorem finSuccEquiv'_pderiv (f : MvPolynomial (Fin (n + 1)) R) (p : Fin (n + 1)) :
@@ -185,6 +206,19 @@ theorem finSuccEquiv'_pderiv (f : MvPolynomial (Fin (n + 1)) R) (p : Fin (n + 1)
     obtain rfl | ⟨i, rfl⟩ := Fin.eq_self_or_eq_succAbove p i <;>
       simp [Derivation.leibniz, smul_eq_mul, pderiv_X, hf, Polynomial.derivative_mul,
         mul_comm]
+
+/-- Renaming singleton variables before passing to univariate polynomials gives the same
+algebra equivalence as passing to univariate polynomials directly. -/
+@[simp]
+theorem renameEquiv_trans_uniqueAlgEquiv {σ τ : Type*} [Unique σ] [Unique τ] (e : σ ≃ τ) :
+    (renameEquiv R e).trans (uniqueAlgEquiv R τ) = uniqueAlgEquiv R σ := by
+  apply AlgEquiv.ext
+  have h : ((renameEquiv R e).trans (uniqueAlgEquiv R τ)).toAlgHom =
+      (uniqueAlgEquiv R σ).toAlgHom := by
+    apply algHom_ext
+    intro i
+    simp [renameEquiv_apply, uniqueAlgEquiv_apply]
+  exact AlgHom.congr_fun h
 
 /-- In one variable, `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial
 derivative. -/
@@ -226,6 +260,11 @@ theorem quotientSpanAlgEquivAdjoinRoot_mk_X {R σ : Type*} [CommRing R] [Unique 
     quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ (X default)) = AdjoinRoot.root _ := by
   simp [AdjoinRoot.mk_X]
 
+/-- In one variable, `uniqueAlgEquiv` sends the variable to the univariate variable. -/
+theorem uniqueAlgEquiv_X {R σ : Type*} [CommSemiring R] [Unique σ] (i : σ) :
+    uniqueAlgEquiv R σ (X i) = Polynomial.X := by
+  rw [uniqueAlgEquiv_apply, eval₂_X]
+
 /-- In one variable, the linear factor `X i - C b` maps to the univariate `X - C b`. -/
 theorem uniqueAlgEquiv_X_sub_C {R σ : Type*} [CommRing R] [Unique σ] (i : σ) (b : R) :
     uniqueAlgEquiv R σ (X i - C b) = Polynomial.X - Polynomial.C b := by
@@ -236,16 +275,20 @@ section Map
 
 variable {S : Type*} [CommSemiring S]
 
+/-- Singling out the variable `X none` commutes with mapping the coefficients along `φ`. -/
+theorem optionEquivLeft_map {σ : Type*} (φ : R →+* S) (f : MvPolynomial (Option σ) R) :
+    optionEquivLeft S σ (map φ f) = (optionEquivLeft R σ f).map (map φ) := by
+  induction f using MvPolynomial.induction_on with
+  | C r => simp [optionEquivLeft_C]
+  | add f g hf hg => simp only [map_add, Polynomial.map_add, hf, hg]
+  | mul_X f i hf =>
+    cases i <;> simp [hf, optionEquivLeft_X_none, optionEquivLeft_X_some]
+
 /-- Singling out a variable commutes with mapping the coefficients along `φ`. -/
 theorem finSuccEquiv'_map (φ : R →+* S) (p : Fin (n + 1)) (f : MvPolynomial (Fin (n + 1)) R) :
     finSuccEquiv' S p (map φ f) = (finSuccEquiv' R p f).map (map φ) := by
-  induction f using MvPolynomial.induction_on with
-  | C r => simp
-  | add f g hf hg => simp only [map_add, Polynomial.map_add, hf, hg]
-  | mul_X f i hf =>
-    simp only [map_mul, Polynomial.map_mul, hf, map_X]
-    congr 1
-    obtain rfl | ⟨i, rfl⟩ := Fin.eq_self_or_eq_succAbove p i <;> simp
+  simp only [finSuccEquiv', AlgEquiv.trans_apply, renameEquiv_apply]
+  rw [← map_rename, optionEquivLeft_map]
 
 /-- Mapping the coefficients along `φ` commutes with the inverse of `finSuccEquiv' R p`. -/
 theorem finSuccEquiv'_symm_map (φ : R →+* S) (p : Fin (n + 1))

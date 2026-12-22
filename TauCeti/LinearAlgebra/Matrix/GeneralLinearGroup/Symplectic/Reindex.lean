@@ -19,8 +19,10 @@ This file transports these objects along an arbitrary equivalence `e : l ⊕ l �
 
 The transported alternating form is `reindex e e (J l R)`. It still squares to `-1` and is
 antisymmetric. A matrix `M` indexed by `p` preserves it exactly when `reindex e.symm e.symm M` is
-symplectic. It commutes with `M` exactly when `M` is the reindexed realification of a complex
-matrix. Orthogonality is invariant under reindexing already in Mathlib
+symplectic (`Matrix.mul_reindex_J_mul_transpose_eq_iff` and
+`Matrix.transpose_mul_reindex_J_mul_eq_iff` in `TauCeti.LinearAlgebra.SymplecticGroup`). It
+commutes with `M` exactly when `M` is the reindexed realification of a complex matrix.
+Orthogonality is invariant under reindexing already in Mathlib
 (`Matrix.submatrix_equiv_mem_unitary`).
 
 In the general linear group, the images under `Equiv.reindexGL e` are as follows.
@@ -42,8 +44,6 @@ presentation to `Fin (2 * n)` (`TauCeti.reindex_finCongr_JFin`,
 
 * `Matrix.reindex_J_mul_reindex_J`, `Matrix.transpose_reindex_J`: the transported alternating form
   squares to `-1` and is antisymmetric.
-* `Matrix.mul_reindex_J_mul_transpose_eq_iff`, `Matrix.transpose_mul_reindex_J_mul_eq_iff`: the
-  symplectic condition against the transported form.
 * `Matrix.commute_reindex_J_iff_exists_realify_eq`: the real matrices commuting with the
   transported form are the reindexed realifications.
 * `TauCeti.GLSymplectic.mem_map_reindexGL_iff`,
@@ -86,25 +86,6 @@ theorem transpose_reindex_J : (reindex e e (J l R))ᵀ = -reindex e e (J l R) :=
   rw [transpose_reindex, J_transpose, ← coe_reindexLinearEquiv R R, map_neg]
 
 variable {e}
-
-omit [DecidableEq p] in
-/-- **The transported symplectic condition**: a matrix preserves the transported alternating
-form exactly when reindexing it back gives a symplectic matrix. -/
-theorem mul_reindex_J_mul_transpose_eq_iff {M : Matrix p p R} :
-    M * reindex e e (J l R) * Mᵀ = reindex e e (J l R) ↔
-      reindex e.symm e.symm M ∈ symplecticGroup l R := by
-  classical
-  obtain ⟨N, rfl⟩ := (reindex e e).surjective M
-  rw [← reindex_symm, Equiv.symm_apply_apply, transpose_reindex, SymplecticGroup.mem_iff,
-    ← coe_reindexAlgEquiv R R e, ← map_mul, ← map_mul, (reindexAlgEquiv R R e).injective.eq_iff]
-
-omit [DecidableEq p] in
-/-- The transported symplectic condition in the transposed form `Mᵀ J M = J`. -/
-theorem transpose_mul_reindex_J_mul_eq_iff {M : Matrix p p R} :
-    Mᵀ * reindex e e (J l R) * M = reindex e e (J l R) ↔
-      reindex e.symm e.symm M ∈ symplecticGroup l R := by
-  rw [← SymplecticGroup.transpose_mem_iff, transpose_reindex, ← mul_reindex_J_mul_transpose_eq_iff,
-    transpose_transpose]
 
 omit [DecidableEq p] in
 /-- A matrix commutes with the transported alternating form exactly when reindexing it back gives

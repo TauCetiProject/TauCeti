@@ -22,9 +22,9 @@ induced by the identity are injective (`TauCeti.SmoothEmbedding.normalMap_inject
 
 `normalMap` and `normalBundleMap` assume differentiability of neither the base map nor the
 ambient map. Where the ambient map is differentiable, so is the base map
-(`TauCeti.SmoothEmbedding.mdifferentiableAt_of_eventuallyEq`), because the target embedding is an
-immersion and differentiability lifts through it
-(`IsDiffImmersionAt.mdifferentiableAt_iff_comp`). Where the ambient map is not differentiable, its
+(`TauCeti.SmoothEmbedding.mdifferentiableAt_of_eventuallyEq`) by the pointwise differentiability
+criterion for the target embedding (`Manifold.IsSmoothEmbedding.mdifferentiableAt_iff_comp`).
+Where the ambient map is not differentiable, its
 differential vanishes, so the induced normal map is zero. The composition results
 (`normalMap_comp`, `normalBundleMap_comp`) and `map_tangentRange_mfderiv` assume the ambient maps
 differentiable.
@@ -79,8 +79,7 @@ theorem mdifferentiableAt_of_eventuallyEq (hn : n ≠ 0) (hm : m ≠ 0)
     (hv : MDifferentiableAt J J' v (f x)) (h : v ∘ f =ᶠ[𝓝 x] g ∘ u) :
     MDifferentiableAt I I' u x := by
   have hgu := (hv.comp x (f.contMDiff.mdifferentiableAt hn)).congr_of_eventuallyEq h.symm
-  exact (g.isImmersion.isDiffImmersionAt hm (u x)).mdifferentiableAt_iff_comp.2
-    ⟨g.isEmbedding.isInducing.continuousAt_iff.2 hgu.continuousAt, hgu⟩
+  exact (g.isSmoothEmbedding.mdifferentiableAt_iff_comp hm).2 hgu
 
 /-- The differentials in a square commuting near `x` commute at `x`. -/
 private theorem mfderiv_comp_eq_of_eventuallyEq (hn : n ≠ 0) (hm : m ≠ 0)
@@ -149,6 +148,16 @@ theorem normalMap_normalClass (hn : n ≠ 0) (hm : m ≠ 0) (h : v ∘ f =ᶠ[�
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     Manifold.IsImmersion.normalClassL_apply] using
     congrArg (fun L => L w) (f.normalMap_comp_normalClassL g hn hm h)
+
+/-- The normal map of a square `v ∘ f = g` over the identity sends the normal class of `w` to the
+normal class of `dv w`, read in the tangent space at `g x = v (f x)`. -/
+theorem normalMap_normalClass_of_comp (g : SmoothEmbedding I J' m M N') (hn : n ≠ 0)
+    (hm : m ≠ 0) (h : v ∘ f = g) (w : TangentSpace J (f x)) :
+    f.normalMap g (u := fun y ↦ y) hn hm (.of_eq h) (f.isImmersion.normalClass x hn w) =
+      g.isImmersion.normalClass x hm (mfderiv J J' v (f x) w) := by
+  rw [normalMap_normalClass]
+  -- `tangentSpaceCast` is the identity of the model space `F'` of every tangent space of `N'`.
+  rfl
 
 /-- The identity square induces the identity on the normal space. -/
 @[simp]

@@ -227,19 +227,6 @@ theorem exists_noRelation_of_two_mul_lt {L B n D : ℕ} (hB : 2 * L * (D - 1) < 
   · rw [card_image_of_injOn hinj, ← Behrend.card_box]
     exact card_le_card Behrend.sphere_subset_box
 
-/-- The digit bound for mean relations: for coordinates below `D` and `(α + α') (D - 1) < B`, the
-digits of `(α + α') x₂` and of `α x₁ + α' x₃` are below `B`. -/
-private lemma add_mul_digit_lt {B D α α' : ℕ} {n : ℕ} {x₁ x₂ x₃ : Fin n → ℕ}
-    (hB : (α + α') * (D - 1) < B) (h₁ : ∀ k, x₁ k < D) (h₂ : ∀ k, x₂ k < D)
-    (h₃ : ∀ k, x₃ k < D) :
-    (∀ k, ((α + α') • x₂) k < B) ∧ ∀ k, (α • x₁ + α' • x₃) k < B := by
-  have hle (k : Fin n) (x : Fin n → ℕ) (hx : ∀ k, x k < D) : x k ≤ D - 1 :=
-    Nat.le_sub_one_of_lt (hx k)
-  refine ⟨fun k => (Nat.mul_le_mul_left _ (hle k x₂ h₂)).trans_lt hB, fun k => ?_⟩
-  refine lt_of_le_of_lt ?_ hB
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul]
-  gcongr <;> exact hle k _ ‹_›
-
 /-- **Behrend's construction for mean relations.** Let `x₁, x₂, x₃` lie on the sphere
 `Behrend.sphere n D R`, and let `0 < α, α'` with `(α + α') (D - 1) < B`. If their base-`B`
 readings `eᵢ = Behrend.map B xᵢ` satisfy `(α + α') e₂ = α e₁ + α' e₃`, then `x₁ = x₂` and
@@ -250,26 +237,11 @@ theorem eq_and_eq_of_add_mul_map_eq {B n D R α α' : ℕ} {x₁ x₂ x₃ : Fin
     (hB : (α + α') * (D - 1) < B)
     (h : (α + α') * Behrend.map B x₂ = α * Behrend.map B x₁ + α' * Behrend.map B x₃) :
     x₁ = x₂ ∧ x₂ = x₃ := by
-  simp only [Behrend.sphere, mem_filter, Behrend.mem_box] at hx₁ hx₂ hx₃
-  obtain ⟨hu, hv⟩ := add_mul_digit_lt hB hx₁.1 hx₂.1 hx₃.1
-  have hk (k : Fin n) : (α + α') * x₂ k = α * x₁ k + α' * x₃ k := by
-    have huv := Behrend.map_injOn hu hv (by
-      simpa only [map_add, map_nsmul, smul_eq_mul] using h)
-    simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] using congrFun huv k
-  -- the sphere step `eq_of_mul_sub_eq` with `j = α`, `i = -α'`, centred at `x₂`
-  have h₂₁ := eq_of_mul_sub_eq (x₁ := fun k => (x₂ k : ℤ)) (x₂ := fun k => (x₁ k : ℤ))
-    (x₃ := fun k => (x₃ k : ℤ)) (j := α) (i := -α') (by exact_mod_cast hα.ne') (by omega)
-    (by exact_mod_cast hx₁.2.trans hx₂.2.symm) (by exact_mod_cast hx₃.2.trans hx₂.2.symm)
-    fun k => by
-      have hkz : (((α + α') * x₂ k : ℕ) : ℤ) = ((α * x₁ k + α' * x₃ k : ℕ) : ℤ) :=
-        congrArg _ (hk k)
-      push_cast at hkz
-      linear_combination -hkz
-  have h₁₂ : x₁ = x₂ := (funext fun k => by exact_mod_cast congrFun h₂₁ k).symm
-  refine ⟨h₁₂, funext fun k => Nat.eq_of_mul_eq_mul_left hα' ?_⟩
-  have := hk k
-  rw [h₁₂, add_mul] at this
-  omega
+  -- the weighted-mean sphere step with weights `(α, α')` at `(x₁, x₃)`, centred at `x₂`
+  have h' := Behrend.eq_of_sum_mul_map_eq (a := ![α, α']) (v := ![x₁, x₃]) (w := x₂)
+    (by simp [Fin.forall_fin_two, hα, hα']) (by simpa using hB)
+    (by simp [Fin.forall_fin_two, hx₁, hx₃]) hx₂ (by simpa using h.symm)
+  exact ⟨h' 0, (h' 1).symm⟩
 
 /-- **Behrend sets with no mean relation modulo `o`.** If `L (D - 1) < B`, `D ≤ B` and
 `B ^ n ≤ o`, some `S ⊆ [0, o)` with `|S| ≥ D ^ n / (n D ^ 2)` has the following property: for
@@ -293,7 +265,11 @@ theorem exists_eq_and_eq_of_add_mul_modEq_of_mul_lt {L B n D o : ℕ} (hB : L * 
   simp only [mem_image, forall_exists_index, and_imp]
   rintro _ x₁ hx₁ rfl _ x₂ hx₂ rfl _ x₃ hx₃ rfl α α' hα hα' hαL hmod
   have hB' : (α + α') * (D - 1) < B := (Nat.mul_le_mul_right _ hαL).trans_lt hB
-  obtain ⟨hu, hv⟩ := add_mul_digit_lt hB' (hbox x₁ hx₁) (hbox x₂ hx₂) (hbox x₃ hx₃)
+  have hu := Behrend.smul_apply_lt hB' (Behrend.sphere_subset_box hx₂)
+  have hv (k : Fin n) : (α • x₁ + α' • x₃) k < B := by
+    simpa using Behrend.sum_smul_apply_lt (a := ![α, α']) (v := ![x₁, x₃]) (by simpa using hB')
+      (by simp [Fin.forall_fin_two, Behrend.sphere_subset_box hx₁,
+        Behrend.sphere_subset_box hx₃]) k
   -- both sides of the congruence are base-`B` readings of digit vectors, hence below `B ^ n ≤ o`
   have hu' := (Behrend.map_lt_pow hu).trans_le ho
   have hv' := (Behrend.map_lt_pow hv).trans_le ho

@@ -134,14 +134,13 @@ theorem _root_.Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_rin
     norm_cast at hheight
     omega
   have : _root_.Algebra.FinitePresentation k B := P.finitePresentation_of_isFinite
-  refine P.isStandardSyntomicOfRelativeDimension (by
+  have hP : Nat.card ι = n + Nat.card σ := by
     rw [_root_.Algebra.Presentation.dimension] at hPdim
-    omega) fun p _ _ ↦ ?_
+    omega
+  refine P.isStandardSyntomicOfRelativeDimension hP fun p _ _ ↦
+    le_antisymm ?_ (P.le_ringKrullDim_fiber hP p)
   rw [ringKrullDim_tensorProduct_field_of_finiteType]
-  refine le_antisymm hdim ?_
-  have h₁ := P.dimension_le_height_of_isMaximal m
-  rw [hPdim] at h₁
-  exact (WithBot.coe_le_coe.mpr h₁).trans Ideal.height_le_ringKrullDim_of_isPrime
+  exact hdim
 
 namespace IsStandardSyntomicOfRelativeDimension
 
@@ -172,13 +171,8 @@ theorem ringKrullDim_tensorProduct_of_field (K : Type w) [Field K] [Algebra R K]
   let p := RingHom.ker (algebraMap R K)
   have : p.IsPrime := RingHom.ker_isPrime _
   obtain ⟨_, _⟩ := Ideal.exists_algebra_residueField_isScalarTower (F := K) p rfl
-  -- Hence `K ⊗[R] S = K ⊗[κ(p)] (κ(p) ⊗[R] S)`, and extending the base field does not change
-  -- the Krull dimension.
-  let e : K ⊗[p.ResidueField] p.Fiber S ≃ₐ[K] K ⊗[R] S :=
-    _root_.Algebra.TensorProduct.cancelBaseChange R p.ResidueField K K S
-  have hdim : ringKrullDim (K ⊗[R] S) = ringKrullDim (p.Fiber S) :=
-    (ringKrullDim_eq_of_ringEquiv e.toRingEquiv).symm.trans
-      (ringKrullDim_tensorProduct_field_of_finiteType K (p.Fiber S))
+  have : Algebra.FiniteType p.ResidueField (p.Fiber S) := .baseChange p.ResidueField
+  have hdim := p.ringKrullDim_tensorProduct_eq_ringKrullDim_fiber K S
   cases subsingleton_or_nontrivial (p.Fiber S) with
   | inl hF =>
     rw [ringKrullDim_eq_bot_of_subsingleton (R := p.Fiber S), ringKrullDim_eq_bot_iff_subsingleton]

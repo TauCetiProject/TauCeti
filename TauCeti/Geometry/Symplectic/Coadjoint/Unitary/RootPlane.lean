@@ -418,19 +418,19 @@ theorem ker_heightHessian_unitaryTorusLieMap_eq_ker_ad_iff (s x : ι → ℝ) :
       ∀ j k, s j ≠ s k → x j ≠ x k := by
   -- Any linear order of the indices gives a root-plane decomposition.
   let := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
+  have hF (p : {p : ι × ι // p.1 < p.2}) :
+      LinearMap.range (unitaryRootVector p.val.1 p.val.2) ≠ ⊥ :=
+    Submodule.one_le_finrank_iff.mp
+      (one_le_two.trans (finrank_range_unitaryRootVector p.property.ne).ge)
   have h := isRootPlaneDecomposition_unitaryLieAlgebra.ker_heightHessian_eq_ker_ad_iff
-    (fun p h ↦ by
-      have h₂ := finrank_range_unitaryRootVector p.property.ne
-      rw [h, finrank_bot] at h₂
-      exact two_ne_zero h₂.symm)
     ⟨_, LinearMap.mem_range_self _ s⟩ ⟨_, LinearMap.mem_range_self _ x⟩
   simp only [unitaryRoot_mk, sub_ne_zero] at h
   rw [h]
-  refine ⟨fun h j k hs ↦ ?_, fun h p ↦ h p.val.1 p.val.2⟩
+  refine ⟨fun h j k hs ↦ ?_, fun h p _ ↦ h p.val.1 p.val.2⟩
   rcases lt_trichotomy j k with hjk | rfl | hjk
-  · exact h ⟨(j, k), hjk⟩ hs
+  · exact h ⟨(j, k), hjk⟩ (hF _) hs
   · exact absurd rfl hs
-  · exact (h ⟨(k, j), hjk⟩ hs.symm).symm
+  · exact (h ⟨(k, j), hjk⟩ (hF _) hs.symm).symm
 
 /-! ### Examples -/
 

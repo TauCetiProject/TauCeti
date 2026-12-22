@@ -21,8 +21,10 @@ bundle along `Spinᶜ(n) → SO(n)`.
 The **determinant circle bundle** of `R` is the principal `U(1)`-bundle
 `Q = R ×_det U(1)` (`TauCeti.PrincipalBundle.spinCDetCircleBundle`), the extension of structure
 group of `R` along the determinant character `[s, z] ↦ z²`; it is a `C^k` principal bundle when
-`R` is. The determinant line `R ×_det ℂ` of `R` is the line associated with `Q` by the standard
-character of `U(1)`.
+`R` is. The map `r ↦ [r, 1]` from `R` to `Q` is equivariant along `det`
+(`TauCeti.PrincipalBundle.inl_op_smul_spinCDetCircleBundle`) and then `C^k`
+(`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_inl_spinCDetCircleBundle`). The determinant
+line `R ×_det ℂ` of `R` is the line associated with `Q` by the standard character of `U(1)`.
 
 The map `r ↦ (φ r, [r, 1])` (`TauCeti.PrincipalBundle.spinCToProdDetCircle`) from `R` to the fibre
 product `P ×_B Q`
@@ -58,6 +60,9 @@ connection. The general facts used, for pairs of equivariant maps into a fibre p
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.inl_op_smul_spinCDetCircleBundle`,
+  `TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_inl_spinCDetCircleBundle`: `r ↦ [r, 1]` is
+  equivariant along `det` and `C^k`.
 * `TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_spinCToProdDetCircle_iff`: it is `C^k` exactly
   when `φ` is.
 * `TauCeti.PrincipalBundle.spinCToProdDetCircle_op_smul`,
@@ -130,6 +135,19 @@ instance {k : ℕ∞ω} [ENat.LEInfty k] [ContMDiffFiberBundle k G R IB IC] :
 
 variable {R} {P : B → Type*}
 
+/-- **Equivariance of `r ↦ [r, 1]`.** The canonical map from a principal `Spinᶜ(n)`-bundle `R` to
+its determinant circle bundle is equivariant along the determinant character:
+`[r · g, 1] = [r, 1] · det g`. -/
+theorem inl_op_smul_spinCDetCircleBundle {b : B} (r : R b) (g : G) :
+    (Extend.inl (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom
+        (detContinuousMonoidHom (realCliffordForm n 0) hQ).continuous_toFun (op g • r) :
+          spinCDetCircleBundle n hQ R b) =
+      op (det (realCliffordForm n 0) hQ g) •
+        Extend.inl (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom
+          (detContinuousMonoidHom (realCliffordForm n 0) hQ).continuous_toFun r := by
+  rw [← detContinuousMonoidHom_apply]
+  simp only [Extend.inl_smul, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+
 /-- The map `r ↦ (φ r, [r, 1])` from a principal `Spinᶜ(n)`-bundle `R` with a fibrewise map
 `φ : R → P` to the fibre product of `P` and the determinant circle bundle of `R`. When `P` is a
 principal `SO(n)`-bundle and `φ` is equivariant along `Spinᶜ(n) → SO(n)`, it is equivariant along
@@ -162,6 +180,17 @@ variable {H : Type*} [One H] [TopologicalSpace H] {EH : Type*} [NormedAddCommGro
   [ChartedSpace HH H] [TopologicalSpace (TotalSpace H P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle H P] {k : ℕ∞ω} [ENat.LEInfty k]
 
+/-- **Smoothness of `r ↦ [r, 1]`.** The map from a principal `Spinᶜ(n)`-bundle `R` to its
+determinant circle bundle `R ×_det U(1)` is `C^k` on total spaces, because the determinant
+character is smooth. -/
+theorem contMDiff_fiberwiseMap_inl_spinCDetCircleBundle :
+    ContMDiff (IB.prod IC) (IB.prod (𝓡 1)) k
+      (fiberwiseMap (F := G) (F' := Circle) fun b (r : R b) ↦
+        Extend.inl (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom
+          (detContinuousMonoidHom (realCliffordForm n 0) hQ).continuous_toFun r) := by
+  rw [ManifoldTotalSpace.fiberwiseMap_eq]
+  exact Extend.contMDiff_inl _ ((contMDiff_detContinuousMonoidHom n hQ).of_le ENat.LEInfty.out)
+
 /-- **Smoothness of `r ↦ (φ r, [r, 1])`.** It is `C^k` on total spaces exactly when `φ` is. The
 model fibre `H` of `P` is arbitrary: it is `SO(n)` for an oriented frame bundle and `O(n)` for the
 orthonormal frame bundle of a Riemannian vector bundle. -/
@@ -169,14 +198,9 @@ theorem contMDiff_fiberwiseMap_spinCToProdDetCircle_iff :
     ContMDiff (IB.prod IC) (IB.prod (IH.prod (𝓡 1))) k
         (fiberwiseMap (F := G) (F' := H × Circle) (spinCToProdDetCircle n hQ φ)) ↔
       ContMDiff (IB.prod IC) (IB.prod IH) k (fiberwiseMap (F := G) (F' := H) φ) := by
-  have hinl : ContMDiff (IB.prod IC) (IB.prod (𝓡 1)) k
-      (fiberwiseMap (F := G) (F' := Circle) fun b (r : R b) ↦
-        Extend.inl (detContinuousMonoidHom (realCliffordForm n 0) hQ).toMonoidHom
-          (detContinuousMonoidHom (realCliffordForm n 0) hQ).continuous_toFun r) := by
-    rw [ManifoldTotalSpace.fiberwiseMap_eq]
-    exact Extend.contMDiff_inl _ ((contMDiff_detContinuousMonoidHom n hQ).of_le ENat.LEInfty.out)
   rw [spinCToProdDetCircle_def]
-  exact FiberProd.contMDiff_fiberwiseMap_mk_iff.trans (and_iff_left hinl)
+  exact FiberProd.contMDiff_fiberwiseMap_mk_iff.trans
+    (and_iff_left (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle n hQ))
 
 end Smooth
 
@@ -196,9 +220,8 @@ this is `[s, z] ↦ (π(s), z²)`
 theorem spinCToProdDetCircle_op_smul (b : B) (r : R b) (g : G) :
     spinCToProdDetCircle n hQ φ b (op g • r) =
       op (ψ g, det (realCliffordForm n 0) hQ g) • spinCToProdDetCircle n hQ φ b r := by
-  rw [← detContinuousMonoidHom_apply]
-  simp only [spinCToProdDetCircle_def, hφ, Extend.inl_smul, FiberProd.op_smul_mk,
-    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  simp only [spinCToProdDetCircle_def, hφ, inl_op_smul_spinCDetCircleBundle,
+    FiberProd.op_smul_mk]
 
 variable [TopologicalSpace (TotalSpace H P)]
 
