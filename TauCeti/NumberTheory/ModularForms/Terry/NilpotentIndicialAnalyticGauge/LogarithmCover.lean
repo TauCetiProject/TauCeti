@@ -30,30 +30,36 @@ theorem hasDerivAt_nilpotentDetExponent {B : ℕ → Matrix d d ℂ} {q F : ℂ}
     (fun z ↦ ∑' n : ℕ, (B (n + 1)).trace / (n + 1) * z ^ (n + 1))
     ((F - (B 0).trace) / q) q
   exact hasDerivAt_tsum_div_mul_pow_succ hq0 hq hF
+omit [DecidableEq d] in
 /-- Trace series. -/ theorem hasFPowerSeriesOnBall_matrix_trace {Bfun : ℂ → Matrix d d ℂ}
     {B : ℕ → Matrix d d ℂ} {R : ℝ≥0∞} (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
     HasFPowerSeriesOnBall (fun q ↦ (Bfun q).trace)
       (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (B n).trace) 0 R := by
+  classical
   let tr : Matrix d d ℂ →L[ℂ] ℂ :=
     ⟨Matrix.traceLinearMap d ℂ ℂ, LinearMap.continuous_of_finiteDimensional _⟩
   rw [← mkPiRingSeries_eq_ofScalars]
   change HasFPowerSeriesOnBall (tr ∘ Bfun) (mkPiRingSeries ℂ (tr ∘ B)) 0 R
   rw [← ContinuousLinearMap.compFormalMultilinearSeries_mkPiRingSeries]
   exact tr.comp_hasFPowerSeriesOnBall hB
+omit [DecidableEq d] in
 /-- The trace antiderivative has the full radius of the input matrix series. -/
 theorem hasFPowerSeriesOnBall_nilpotentDetExponent {Bfun : ℂ → Matrix d d ℂ}
     {B : ℕ → Matrix d d ℂ} {R : ℝ≥0∞} (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
     HasFPowerSeriesOnBall (nilpotentDetExponent B)
       (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (B n).trace / n) 0 R := by
+  classical
   change HasFPowerSeriesOnBall
     (fun z ↦ ∑' n : ℕ, (B (n + 1)).trace / (n + 1) * z ^ (n + 1))
     (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (B n).trace / n) 0 R
   exact hasFPowerSeriesOnBall_tsum_div_mul_pow_succ (𝕜 := ℂ)
     (fun n ↦ (B n).trace) hB.r_pos (hasFPowerSeriesOnBall_matrix_trace hB).r_le
+omit [DecidableEq d] in
 /-- The trace antiderivative has the expected derivative at the origin. -/
 theorem deriv_nilpotentDetExponent_zero {Bfun : ℂ → Matrix d d ℂ}
     {B : ℕ → Matrix d d ℂ} {R : ℝ≥0∞} (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R) :
     deriv (nilpotentDetExponent B) 0 = (B 1).trace := by
+  classical
   simpa using ((hasFPowerSeriesOnBall_nilpotentDetExponent hB).deriv_ofScalars.coeff_zero 1).symm
 /-- The nonvanishing scalar predicted by the determinant formula. -/
 noncomputable def nilpotentDetFormula (B : ℕ → Matrix d d ℂ) (q : ℂ) : ℂ :=
@@ -69,11 +75,13 @@ theorem hasDerivAt_nilpotentDetFormula {B : ℕ → Matrix d d ℂ} {q F : ℂ} 
     (hF : HasSum (fun n ↦ (B n).trace * q ^ n) F) : HasDerivAt (nilpotentDetFormula B)
       (nilpotentDetFormula B q * ((F - (B 0).trace) / q)) q := by
   exact (Complex.hasDerivAt_exp _).comp q (hasDerivAt_nilpotentDetExponent hq0 hq hF)
+omit [DecidableEq d] in
 /-- The predicted determinant satisfies its scalar differential equation on the whole disc. -/
 theorem hasDerivAt_nilpotentDetFormula_deriv {Bfun : ℂ → Matrix d d ℂ}
     {B : ℕ → Matrix d d ℂ} {R : ℝ≥0∞} (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
     {q : ℂ} (hq : ‖q‖ₑ < R) : HasDerivAt (nilpotentDetFormula B)
       (nilpotentDetFormula B q * deriv (nilpotentDetExponent B) q) q := by
+  classical
   have hΦ := ((hasFPowerSeriesOnBall_nilpotentDetExponent hB).analyticAt_of_mem
     (mem_eball_zero_iff.mpr hq)).differentiableAt.hasDerivAt
   exact (Complex.hasDerivAt_exp _).comp q hΦ
@@ -264,7 +272,7 @@ theorem exp_smul_eq_sum_range_of_pow_eq_zero
   rw [tsum_eq_sum (s := Finset.range ℓ) (fun n hn ↦ by
     rw [Finset.mem_range, not_lt] at hn
     rw [smul_pow, pow_eq_zero_of_le hn hN, smul_zero, smul_zero])]
-  apply Finset.sum_congr rfl; intro j hj; rw [smul_pow, smul_smul]
+  apply Finset.sum_congr rfl; intro j _hj; rw [smul_pow, smul_smul]
 /-- The indicial exponential splits into its scalar and finite nilpotent factors. -/
 theorem exp_smul_nilpotentIndicialMatrix_eq
     (r z : ℂ) (N : Matrix d d ℂ) (hN : N ^ ℓ = 0) :
@@ -361,7 +369,7 @@ theorem norm_nilpotentLogFundamentalMatrix_le
       gcongr
       refine (norm_sum_le _ _).trans ?_
       apply Finset.sum_le_sum
-      intro j hj
+      intro j _hj
       simp [norm_smul, norm_pow, mul_assoc]
 /-- The growth bound has an explicit exponential factor and a polynomial of degree below `ℓ`.
 On every fixed period strip, the remaining gauge factor is the constructed holomorphic one. -/
@@ -454,12 +462,14 @@ theorem analyticAt_matrixLeftMulCLM_comp_exp
     simpa [← Complex.exp_eq_exp_ℂ] using (NormedSpace.exp_analytic z)
   have hcomp := (hB.analyticAt_of_mem (mem_eball_zero_iff.mpr hz)).comp hexp
   simpa [Function.comp_def] using (matrixLeftMulCLMCLM.analyticAt _).comp hcomp
+omit [DecidableEq d] in
 /-- The pulled-back coefficient matrix acts analytically on column vectors. -/
 theorem analyticAt_matrixMulVecCLM_comp_exp
     {Bfun : ℂ → Matrix d d ℂ} {B : ℕ → Matrix d d ℂ} {R : ℝ≥0∞}
     (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
     {z : ℂ} (hz : ‖Complex.exp z‖ₑ < R) :
     AnalyticAt ℂ (fun u ↦ matrixMulVecCLM (Bfun (Complex.exp u))) z := by
+  classical
   have hexp : AnalyticAt ℂ (fun u : ℂ ↦ Complex.exp u) z := by
     simpa [← Complex.exp_eq_exp_ℂ] using (NormedSpace.exp_analytic z)
   have hcomp := (hB.analyticAt_of_mem (mem_eball_zero_iff.mpr hz)).comp hexp

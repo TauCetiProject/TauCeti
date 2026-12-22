@@ -83,7 +83,7 @@ theorem finiteNilpotentInverseApply_smul_sub_apply (n : ℂ) (hn : n ≠ 0) (A :
   | succ k ih =>
       rw [finiteNilpotentInverseApply_succ, ih]
       simp only [map_sub, map_smul, pow_succ, mul_apply_eq_comp]
-      have hcoeff : (n⁻¹) ^ (k + 1) * n = (n⁻¹) ^ k := by rw [pow_succ]; field_simp
+      have _hcoeff : (n⁻¹) ^ (k + 1) * n = (n⁻¹) ^ k := by rw [pow_succ]; field_simp
       rw [smul_sub, smul_smul]
       have hcoeff' : n⁻¹ ^ k * n⁻¹ * n = n⁻¹ ^ k := by
         rw [mul_assoc, inv_mul_cancel₀ hn, mul_one]
@@ -206,7 +206,7 @@ theorem matrixCommutatorEnd_pow_two_mul_sub_one_eq_zero {N : Matrix d d ℂ} {�
       rw [pow_add, hN, zero_mul]
     have hLi : matrixLeftMulEnd N ^ i = 0 := matrixLeftMulEnd_pow_eq_zero hNi
     simp [hLi]
-  · have hiℓ : i < ℓ := Nat.lt_of_not_ge hleft
+  · have _hiℓ : i < ℓ := Nat.lt_of_not_ge hleft
     have hright : ℓ ≤ 2 * ℓ - 1 - i := by omega
     have hNj : N ^ (2 * ℓ - 1 - i) = 0 := by
       obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hright
@@ -267,7 +267,7 @@ theorem norm_finiteNilpotentInverseApply_le (n : ℕ) (N X : Matrix d d ℂ) (k 
       norm_sum_le _ _
     _ ≤ ∑ j ∈ Finset.range k,
         ‖((n : ℂ)⁻¹)‖ ^ (j + 1) * ((2 * ‖N‖) ^ j * ‖X‖) := by
-      apply Finset.sum_le_sum; intro j hj
+      apply Finset.sum_le_sum; intro j _hj
       rw [norm_smul, norm_pow]
       exact mul_le_mul_of_nonneg_left (norm_matrixCommutatorEnd_pow_apply_le N X j)
         (pow_nonneg (norm_nonneg _) _)
@@ -279,10 +279,10 @@ noncomputable def nilpotentInverseNormConstant (N : Matrix d d ℂ) (k : ℕ) : 
   ∑ j ∈ Finset.range k, (2 * ‖N‖) ^ j
 theorem nilpotentInverseNormWeight_nonneg (n : ℕ) (N : Matrix d d ℂ) (k : ℕ) :
     0 ≤ nilpotentInverseNormWeight n N k := by
-  apply Finset.sum_nonneg; intro j hj; positivity
+  apply Finset.sum_nonneg; intro j _hj; positivity
 theorem nilpotentInverseNormConstant_nonneg (N : Matrix d d ℂ) (k : ℕ) :
     0 ≤ nilpotentInverseNormConstant N k := by
-  apply Finset.sum_nonneg; intro j hj; positivity
+  apply Finset.sum_nonneg; intro j _hj; positivity
 /-- The essential `1 / n` decay of the explicitly constructed inverse. -/
 theorem nilpotentInverseNormWeight_le_inv_mul_constant (n : ℕ) (hn : 0 < n)
     (N : Matrix d d ℂ) (k : ℕ) :
@@ -311,7 +311,7 @@ theorem nilpotentInverseNormWeight_le_inv_mul_constant (n : ℕ) (hn : 0 < n)
           _ = (n : ℝ)⁻¹ := mul_one _
   rw [nilpotentInverseNormWeight, nilpotentInverseNormConstant, Finset.mul_sum]
   apply Finset.sum_le_sum
-  intro j hj
+  intro j _hj
   rw [norm_inv, hn_norm]; exact mul_le_mul_of_nonneg_right (hpow j) (by positivity)
 theorem norm_finiteNilpotentInverseApply_le_weight (n : ℕ) (N X : Matrix d d ℂ)
     (k : ℕ) :
@@ -319,7 +319,7 @@ theorem norm_finiteNilpotentInverseApply_le_weight (n : ℕ) (N X : Matrix d d �
       nilpotentInverseNormWeight n N k * ‖X‖ := by
   refine (norm_finiteNilpotentInverseApply_le n N X k).trans_eq ?_;
     rw [nilpotentInverseNormWeight, Finset.sum_mul]
-  apply Finset.sum_congr rfl; intro j hj; ring
+  apply Finset.sum_congr rfl; intro j _hj; ring
 /-- The finite inverse has the uniform `1 / n` bound used by the Cauchy majorant. -/
 theorem norm_finiteNilpotentInverseApply_le_inv_mul_constant (n : ℕ) (hn : 0 < n)
     (N X : Matrix d d ℂ) (k : ℕ) :
@@ -445,7 +445,7 @@ theorem nilpotentGaugeCoeff_full_equation_succ
         ∑ m ∈ Finset.range (n + 1),
           B (m + 1) * nilpotentGaugeCoeff B N k (n - m) := by
     apply Finset.sum_congr rfl
-    intro m hm
+    intro m _hm
     congr 2
     omega
   rw [hsum]
@@ -512,7 +512,7 @@ theorem nilpotentGaugeCoeff_unique (B : ℕ → Matrix d d ℂ) (N : Matrix d d 
           apply nilpotentGaugeCoeff_succ_unique B N k n hN
           rw [hG]
           apply Finset.sum_congr rfl
-          intro m hm
+          intro m _hm
           rw [ih (n - m) (by omega)]
 section GaugeNormBounds
 open scoped Matrix.Norms.Operator
@@ -543,7 +543,7 @@ theorem norm_nilpotentGaugeCoeff_convolution_le (B : ℕ → Matrix d d ℂ)
           ‖B (m + 1) * nilpotentGaugeCoeff B N k (n - m)‖ := norm_sum_le _ _
     _ ≤ nilpotentGaugeConvolutionNorm B N k n := by
       rw [nilpotentGaugeConvolutionNorm]
-      apply Finset.sum_le_sum; intro m hm
+      apply Finset.sum_le_sum; intro m _hm
       exact norm_mul_le _ _
 /-- A coefficient majorant bounds the convolution term at the next index. -/
 theorem convolution_mul_pow_le_choose
@@ -876,8 +876,9 @@ theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge_mul_const
   have hH := hasFPowerSeriesOnBall_nilpotentAnalyticGauge (N := N) (k := k) hB
   simpa [Function.comp_def] using
     (matrixRightMulAnalyticCLM A).comp_hasFPowerSeriesOnBall hH
+omit [DecidableEq d] in
 /-- The right-hand side of the gauge equation for an arbitrary analytic matrix function. -/
-theorem HasFPowerSeriesOnBall.gaugeEquationRhs
+theorem _root_.HasFPowerSeriesOnBall.gaugeEquationRhs
     {Bfun G : ℂ → Matrix d d ℂ} {B C : ℕ → Matrix d d ℂ}
     {A : Matrix d d ℂ} {R : ℝ≥0∞}
     (hB : HasFPowerSeriesOnBall Bfun (mkPiRingSeries ℂ B) 0 R)
@@ -885,6 +886,7 @@ theorem HasFPowerSeriesOnBall.gaugeEquationRhs
     HasFPowerSeriesOnBall (fun q ↦ Bfun q * G q - G q * A)
       (mkPiRingSeries ℂ fun n ↦
         (∑ m ∈ Finset.range (n + 1), B m * C (n - m)) - C n * A) 0 R := by
+  classical
   have hBL := matrixLeftMulAnalyticCLMCLM.comp_hasFPowerSeriesOnBall hB
   have hBG : HasFPowerSeriesOnBall (fun q ↦ Bfun q * G q)
       (mkPiRingSeries ℂ fun n ↦ ∑ j ∈ Finset.range (n + 1), B (n - j) * C j) 0 R := by
@@ -970,7 +972,7 @@ theorem hasFPowerSeriesOnBall_nilpotentAnalyticGauge_rhs_of_pow_eq_zero
 
 /-- Multiplication by the coordinate turns the derivative coefficients `(n + 1) C_(n+1)`
 into the Euler-derivative coefficients `n C_n`. -/
-theorem HasFPowerSeriesOnBall.smul_deriv_coord
+theorem _root_.HasFPowerSeriesOnBall.smul_deriv_coord
     {G : ℂ → Matrix d d ℂ} {C : ℕ → Matrix d d ℂ} {R : ℝ≥0∞}
     (hG : HasFPowerSeriesOnBall G (mkPiRingSeries ℂ C) 0 R) :
     HasFPowerSeriesOnBall (fun q ↦ q • deriv G q)
@@ -1023,8 +1025,8 @@ theorem gaugeCoeff_full_equation_of_ode
       (fun q ↦ Bfun q * G q - G q * A) (Metric.eball 0 R)) (n : ℕ) :
     (n : ℂ) • C n =
       (∑ m ∈ Finset.range (n + 1), B m * C (n - m)) - C n * A := by
-  have hlhs := TauCeti.HasFPowerSeriesOnBall.smul_deriv_coord hG
-  have hrhs := TauCeti.HasFPowerSeriesOnBall.gaugeEquationRhs hB hG (A := A)
+  have hlhs := HasFPowerSeriesOnBall.smul_deriv_coord hG
+  have hrhs := HasFPowerSeriesOnBall.gaugeEquationRhs hB hG (A := A)
   have hser := _root_.HasFPowerSeriesAt.eq_formalMultilinearSeries
     hlhs.hasFPowerSeriesAt (hrhs.congr hode.symm).hasFPowerSeriesAt
   simpa only [coeff_mkPiRingSeries] using

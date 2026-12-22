@@ -76,7 +76,7 @@ theorem existsUnique_eqOn_companionSolution_and_deck
     apply (hrecover_congr
       (v := fun u ↦ Y (u + 2 * Real.pi * Complex.I) *ᵥ e)
       (w := fun u ↦ Y u *ᵥ (nilpotentLocalMonodromy r N *ᵥ e)) ?_) hz
-    intro u hu
+    intro u _hu
     change Y (u + 2 * Real.pi * Complex.I) *ᵥ e =
       Y u *ᵥ (nilpotentLocalMonodromy r N *ᵥ e)
     rw [show Y (u + 2 * Real.pi * Complex.I) =
