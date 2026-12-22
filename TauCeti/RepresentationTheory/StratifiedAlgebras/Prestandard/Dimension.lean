@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.Order.Antisymmetrization
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Chains

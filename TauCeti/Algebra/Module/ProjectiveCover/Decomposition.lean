@@ -67,8 +67,6 @@ theorem exists_iso_biproduct_of_projective [Projective M] {s : Set I}
   refine ⟨n, l ∘ σ, fun k ↦ ?_, ⟨e⟩⟩
   let a := ((biproduct.bicone (Y ∘ σ)).retract k).trans e.symm.retract
   apply h _ (a.r ≫ D.projection (l (σ k)))
-  intro hz
-  apply D.projection_ne_zero (l (σ k))
-  simpa only [← Category.assoc, a.retract, Category.id_comp, comp_zero] using a.i ≫= hz
+  exact fun hz ↦ D.projection_ne_zero _ (zero_of_epi_comp a.r hz)
 
 end TauCeti.LabelledCovers
