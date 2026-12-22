@@ -78,22 +78,8 @@ private theorem injective_lineMapDeriv (hu₀ : u ≠ 0) : Function.Injective (l
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem isometry_line (a : E) (hu : ‖u‖ = 1) : Isometry fun t : ℝ ↦ a + t • u :=
-  Isometry.of_dist_eq fun s t ↦ by
-    rw [dist_add_left, dist_eq_norm, ← sub_smul, norm_smul, hu, mul_one, dist_eq_norm]
-
-/-- The weight of a line with a unit direction vector is `μHE[1]` on the line. -/
-private theorem weight_lineVarifold_eq_restrict (hu : ‖u‖ = 1) (P : grassmannian ℝ E k) :
-    weight (lineVarifold a u P) = μHE[1].restrict (range fun t : ℝ ↦ a + t • u) := by
-  rw [weight_lineVarifold, ← (isometry_line a hu).map_euclideanHausdorffMeasure,
-    euclideanHausdorffMeasure_one, hausdorffMeasure_real]
-
-/-- Almost every pair of a line varifold has the constant plane. -/
-private theorem ae_snd_eq_lineVarifold (a u : E) (P : grassmannian ℝ E k) :
-    ∀ᵐ p ∂lineVarifold a u P, p.2 = P := by
-  rw [lineVarifold_def]
-  refine (ae_map_iff (continuous_lineVarifoldParam a u P).measurable.aemeasurable ?_).2
-    (.of_forall fun t ↦ by simp)
-  exact (measurableSet_singleton P).preimage measurable_snd
+  by simpa [Function.comp_def] using
+    (IsometryEquiv.addLeft a).isometry.comp (LinearIsometry.toSpanSingleton ℝ E hu).isometry
 
 /-- **A line with multiplicity one is integral.** -/
 theorem isIntegral_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
@@ -116,15 +102,6 @@ theorem isIntegral_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
     filter_upwards [hplane, hline] with p hp ⟨t, ht⟩
     exact ⟨(), EuclideanSpace.single 0 t, mem_univ _, by simpa [lineMap] using ht,
       by rw [range_lineMapDeriv, hp, grassmannian.range_coe_spanLine]⟩
-
-private theorem lineVarifold_ne_zero (hu : ‖u‖ = 1) (P : grassmannian ℝ E k) :
-    lineVarifold a u P ≠ 0 := by
-  intro h
-  have hw := congrArg (fun V ↦ weight V univ) h
-  simp only [weight_lineVarifold, weight_zero, FunLike.coe_zero, Pi.zero_apply] at hw
-  rw [Measure.map_apply (isometry_line a hu).continuous.measurable .univ, preimage_univ,
-    Real.volume_univ] at hw
-  exact ENNReal.top_ne_zero hw
 
 private theorem countablyRectifiable_line (a : E) (hu₀ : u ≠ 0) :
     CountablyRectifiable 1 (range fun t : ℝ ↦ a + t • u) := by
@@ -166,7 +143,7 @@ theorem not_isIntegral_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u �
       simp [ENNReal.mul_inv_cancel]
     have h2 : 1 = 2 * n := by exact_mod_cast hn'
     omega
-  exact lineVarifold_ne_zero hu _ (lineVarifold_eq_rectifiableVarifold hu hu₀ |>.trans
+  exact lineVarifold_ne_zero a u _ (lineVarifold_eq_rectifiableVarifold hu hu₀ |>.trans
     (rectifiableVarifold_eq_zero_of_null hnull))
 
 /-! ### Wrong planes -/
@@ -182,7 +159,7 @@ theorem not_isRectifiable_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) {P :
   rw [← heq] at hae
   have hfalse : ∀ᵐ _ ∂lineVarifold a u P, False := by
     filter_upwards [hae, ae_snd_eq_lineVarifold a u P] with p h₁ h₂ using hP (h₂.symm.trans h₁)
-  exact lineVarifold_ne_zero hu P (Measure.measure_univ_eq_zero.1 (by simpa [ae_iff] using hfalse))
+  simp [ae_iff] at hfalse
 
 /-- The vertical lift of a line, whose plane is a line orthogonal to it, is not rectifiable. -/
 theorem not_isRectifiable_verticalLift (hu : ‖u‖ = 1) {w : E} (hw : w ≠ 0)
