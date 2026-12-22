@@ -81,6 +81,8 @@ weights.
   map `κ → ι` to `ι → M`, fixing the coordinates outside the range.
 * `LinearEquiv.piEquivPiSubtypeProd`: `Equiv.piEquivPiSubtypeProd` as a linear equivalence,
   splitting `∀ i, M i` into the factors indexed by `p` and by `¬p`.
+* `LinearEquiv.exists_pi_pos`: a finite product `∏ i, N (e i)` with `N 0` trivial is the product
+  of its factors with positive exponent, indexed by `Fin m`.
 * `LinearEquiv.piFinsetUnion`: `Equiv.piFinsetUnion` as a linear equivalence, gluing families on
   disjoint finite sets `s` and `t` into a family on `s ∪ t`.
 * `LinearEquiv.piRestrictOfSubsingleton`: restricting a dependent product along an index-set
@@ -512,6 +514,30 @@ public theorem piEquivPiSubtypeProd_apply (f : (i : ι) → M i) :
 public theorem piEquivPiSubtypeProd_symm_apply
     (f : ((i : {x : ι // p x}) → M i) × ((i : {x : ι // ¬p x}) → M i)) (i : ι) :
     (piEquivPiSubtypeProd R p M).symm f i = if h : p i then f.1 ⟨i, h⟩ else f.2 ⟨i, h⟩ := (rfl)
+
+/-- **Discarding trivial factors.** Let `N k` be modules indexed by `k : ℕ`, with `N 0` trivial.
+For a finite family of exponents `e`, the product `∏ i, N (e i)` is the product `∏ j, N (e' j)` of
+its factors with positive exponent, reindexed by `Fin m`: the `e' j` are the positive `e i`,
+counted with multiplicity. -/
+public theorem exists_pi_pos (N : ℕ → Type*) [∀ k, AddCommMonoid (N k)]
+    [∀ k, Module R (N k)] [Subsingleton (N 0)] [Fintype ι] (e : ι → ℕ) :
+    ∃ (m : ℕ) (e' : Fin m → ℕ), (∀ j, 0 < e' j) ∧
+      Finset.univ.val.map e' = (Finset.univ.val.map e).filter (0 < ·) ∧
+      Nonempty ((∀ i, N (e i)) ≃ₗ[R] ∀ j, N (e' j)) := by
+  classical
+  let s := {i : ι // 0 < e i}
+  let σ := (Fintype.equivFin s).symm
+  -- The factors with exponent `0` are trivial.
+  have (i : {i : ι // ¬0 < e i}) : Unique (N (e i)) := by
+    rw [Nat.eq_zero_of_not_pos i.property]
+    exact _root_.uniqueOfSubsingleton 0
+  refine ⟨Fintype.card s, fun j ↦ e (σ j), fun j ↦ (σ j).property, ?_,
+    ⟨(LinearEquiv.piEquivPiSubtypeProd R (0 < e ·) fun i ↦ N (e i)).trans <|
+      LinearEquiv.prodUnique.trans (LinearEquiv.piCongrLeft R (fun i : s ↦ N (e i)) σ).symm⟩⟩
+  -- Both sides list `e i` over the `i` with `0 < e i`, the left one through the bijection `σ`.
+  rw [Multiset.filter_map, ← Finset.filter_val, ← Finset.univ_val_map_subtypeVal,
+    ← Multiset.map_univ_val_equiv σ]
+  simp only [Multiset.map_map, Function.comp_def]
 
 section FinsetUnion
 
