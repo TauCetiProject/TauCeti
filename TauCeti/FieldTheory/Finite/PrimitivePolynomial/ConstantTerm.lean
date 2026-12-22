@@ -104,8 +104,7 @@ private theorem irreducible_of_sInf_eq (hf : f.Monic) (h0 : f.coeff 0 ≠ 0)
     intro hd
     simp [natDegree_eq_zero_iff_degree_le_zero.mpr hd.le] at hR
   have := AdjoinRoot.nontrivial f hdeg
-  have : Module.Finite K (AdjoinRoot f) := hf.finite_adjoinRoot
-  have : Finite (AdjoinRoot f) := Module.finite_of_finite K
+  have := AdjoinRoot.finite_of_ne_zero hf.ne_zero
   have hcard := card_pow_sub_one_le_natCard_units h0 hdeg hr
   have hlt := natCard_units_lt (AdjoinRoot f)
   have hpos := Nat.one_le_pow f.natDegree _ (Nat.card_pos (α := K))

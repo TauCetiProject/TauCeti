@@ -34,8 +34,8 @@ theorem order_eq_orderOf_root {R : Type*} [CommRing R] (f : R[X]) :
     f.order = orderOf (AdjoinRoot.root f) := by
   apply Nat.dvd_right_iff_eq.mp
   intro n
-  rw [← dvd_X_pow_sub_one_iff_order_dvd, orderOf_dvd_iff_pow_eq_one,
-    ← AdjoinRoot.mk_eq_zero, map_sub, map_pow, AdjoinRoot.mk_X, map_one, sub_eq_zero]
+  rw [← dvd_X_pow_sub_one_iff_order_dvd, orderOf_dvd_iff_pow_eq_one, ← C_1,
+    dvd_X_pow_sub_C_iff_root_pow_eq, map_one]
 
 variable {R : Type*} [CommRing R] [Finite R] {f : R[X]}
 
