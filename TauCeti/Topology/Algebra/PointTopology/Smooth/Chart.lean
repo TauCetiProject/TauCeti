@@ -238,8 +238,8 @@ private theorem finrank_ker_le [Fintype ι] (x : S →ₐ[K] K) :
       Subtype.ext (Submodule.disjoint_def.mp (P.isCompl_ker x).disjoint v v.property hv)
   refine (LinearMap.finrank_le_finrank_of_injective hg).trans_eq ?_
   rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
-    Set.ncard_compl _ (Set.toFinite _), Set.ncard_range_of_injective P.map_inj]
-  rfl
+    Set.ncard_compl _ (Set.toFinite _), Set.ncard_range_of_injective P.map_inj,
+    Presentation.dimension]
 
 /-- If at a point `x` every nontrivial linear combination of the elements `t k` has nonzero
 differential, then the gradients of the polynomials `P.σ (t k)` lifting the `t k` map the kernel of
@@ -257,10 +257,15 @@ private theorem surjective_domRestrict_ker [Fintype ι] {τ : Type*} [Fintype τ
   obtain ⟨φ, hφ, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hne)
   obtain ⟨y, hy, hyt⟩ := ht (fun k ↦ φ (Pi.single k 1)) fun h0 ↦ hφ <|
     LinearMap.pi_ext' fun k ↦ LinearMap.ext_ring (congr_fun h0 k)
-  have h0 : φ (fun k ↦ (y (t k)).snd) = 0 := hle
-    ⟨⟨fun i ↦ (y (P.val i)).snd, (P.mulVec_snd_apply_val hy _).trans <| funext fun j ↦ by
-      rw [P.aeval_val_relation, map_zero, snd_zero, Pi.zero_apply]⟩,
-      (P.mulVec_snd_apply_val hy _).trans <| funext fun k ↦ by rw [P.aeval_val_σ]⟩
+  have hker : (fun i ↦ (y (P.val i)).snd) ∈
+      LinearMap.ker (TauCeti.jacobiMatrixAt P.relation fun i ↦ x (P.val i)).mulVecLin := by
+    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, P.mulVec_snd_apply_val hy]
+    ext j
+    rw [P.aeval_val_relation, map_zero, snd_zero, Pi.zero_apply]
+  have h0 : φ (fun k ↦ (y (t k)).snd) = 0 := by
+    refine LinearMap.mem_ker.mp (hle (LinearMap.mem_range.mpr ⟨⟨_, hker⟩, ?_⟩))
+    rw [LinearMap.domRestrict_apply, Matrix.mulVecLin_apply, P.mulVec_snd_apply_val hy]
+    simp only [P.aeval_val_σ]
   rw [LinearMap.pi_apply_eq_sum_univ] at h0
   refine hyt ((Finset.sum_congr rfl fun k _ ↦ ?_).trans h0)
   rw [mul_comm, smul_eq_mul]
@@ -293,9 +298,10 @@ private theorem bijective_mulVec [Fintype ι] {τ : Type*} [Fintype τ]
   have hinj : Function.Injective M := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro v hv
-    have hAv : A *ᵥ v = 0 := congrArg Prod.fst hv
-    have hBv : B *ᵥ v = 0 := congrArg Prod.snd hv
-    exact congrArg Subtype.val (hgi (a₁ := ⟨v, hAv⟩) (a₂ := 0) (hBv.trans (map_zero _).symm))
+    rw [LinearMap.prod_apply, Function.prod_apply, Prod.mk_eq_zero] at hv
+    have h0 : (⟨v, LinearMap.mem_ker.mpr hv.1⟩ : LinearMap.ker A.mulVecLin) = 0 :=
+      hgi (by rw [LinearMap.domRestrict_apply, map_zero, hv.2])
+    exact congrArg Subtype.val h0
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp hinj⟩
   have hle := P.card_relations_le_card_vars_of_isFinite
   rw [Presentation.dimension] at hP

@@ -369,8 +369,8 @@ theorem exists_openPartialHomeomorph_sectionValue {x : Points (R := K) f} {U : X
       (fstHom K K K).toRingHom)) y.val (closedPoint K), ← Scheme.Hom.mem_preimage, hyU]
     trivial
   have : SmoothOfRelativeDimension (Nat.card Unit) (U.ι ≫ f) := by
-    rw [Nat.card_unique]
-    exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1) (U.ι ≫ f))
+    rw [Nat.card_unique, ← zero_add 1]
+    infer_instance
   obtain ⟨e, hxe, he, han⟩ := exists_openPartialHomeomorph_sectionValue_pi hx
     (z := fun _ : Unit ↦ t) fun c hc ↦ ⟨y, rfl, by
       simpa using ⟨fun h ↦ hc (funext fun _ ↦ h), hyt⟩⟩
