@@ -28,6 +28,7 @@ import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.Topology.Algebra.Ring.Compact
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -81,7 +82,7 @@ lengths and polynomial valuations to be compared compatibly across directed incl
   `TauCeti.PadicAlgCl.CoeffRing.instIsLocalHomAlgebraMapInteger`: `𝒪[PadicAlgCl p]` is an algebra
   over each coefficient ring `O`, with local structure map, so its residue field `κ` is an
   `O`-algebra; `TauCeti.PadicAlgCl.CoeffRing.continuous_algebraMap_residueField`: the reduction
-  `O → κ` is continuous for the discrete topology on `κ`.
+  `O → κ` is continuous for every topology on `κ`.
 * `TauCeti.PadicAlgCl.CoeffRing.addVal_p_le_finrank`: if a coefficient ring `O` is contained in a
   finite intermediate extension `K / ℚ_[p]`, then `addVal O.val (p : O.val) ≤ finrank ℚ_[p] K`.
 * `TauCeti.PadicAlgCl.CoeffRing.normLength_addVal`, `normLength_addVal_natCast`,
@@ -589,23 +590,22 @@ theorem map_residueField_eq_map_residue {r : O.val[X]} {q : 𝒪[PadicAlgCl p][X
     rw [h, Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
   rw [h, Polynomial.map_map, ← ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
 
-variable [TopologicalSpace 𝓀[PadicAlgCl p]] [DiscreteTopology 𝓀[PadicAlgCl p]]
+variable [TopologicalSpace 𝓀[PadicAlgCl p]]
 
-/-- The reduction map from a coefficient ring to the residue field of `PadicAlgCl p`, with the
-discrete topology, is continuous: its kernel is the open unit ball. -/
+/-- The reduction map from a coefficient ring to the residue field of `PadicAlgCl p` is continuous
+for every topology on the residue field: it factors through the residue map of `𝒪[PadicAlgCl p]`,
+whose kernel is the open maximal ideal. -/
 theorem continuous_algebraMap_residueField :
     Continuous (algebraMap O.val 𝓀[PadicAlgCl p]) := by
-  refine continuous_of_continuousAt_zero (algebraMap O.val 𝓀[PadicAlgCl p]) ?_
-  rw [ContinuousAt, map_zero, nhds_discrete 𝓀[PadicAlgCl p], Filter.tendsto_pure]
-  have h : ∀ᶠ x : O.val in nhds 0, ‖(x : PadicAlgCl p)‖ < 1 :=
-    (continuous_subtypeVal.norm).continuousAt.eventually_lt_const (by simp)
-  filter_upwards [h] with x hx
-  rw [algebraMap_residueField_apply, Valued.integer.residue_eq_zero_iff_norm_lt_one]
-  rwa [coe_toInteger]
+  rw [IsScalarTower.algebraMap_eq O.val 𝒪[PadicAlgCl p], algebraMap_integer_eq,
+    ResidueField.algebraMap_eq, RingHom.coe_comp]
+  exact (continuous_residue TauCeti.isOpen_maximalIdeal_integer).comp
+    (continuous_induced_rng.2 continuous_subtypeVal)
 
 /-- The residue field of `PadicAlgCl p`, with the discrete topology, is a topological module over
 each coefficient ring. -/
-instance instContinuousSMulResidueField : ContinuousSMul O.val 𝓀[PadicAlgCl p] :=
+instance instContinuousSMulResidueField [DiscreteTopology 𝓀[PadicAlgCl p]] :
+    ContinuousSMul O.val 𝓀[PadicAlgCl p] :=
   continuousSMul_of_algebraMap _ _ (continuous_algebraMap_residueField O)
 
 end Algebra

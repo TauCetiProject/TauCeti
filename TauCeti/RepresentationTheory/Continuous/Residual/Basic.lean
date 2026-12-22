@@ -153,7 +153,7 @@ theorem exists_map_eq_charpoly (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) (g : �
   refine ⟨(u g).val.charpoly.map (algebraMap O.val 𝒪[PadicAlgCl ℓ]),
     (Matrix.charpoly_monic _).map _, ?_⟩
   rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq, ← e.charpoly_apply_eq,
-    charpoly_ofFramed_framedMap_apply]
+    charpoly_ofFramed_apply, coe_framedMap_apply, Matrix.charpoly_map]
 
 /-- **Characteristic polynomials of the residual representation.** If `q` is a polynomial over
 the valuation ring of `PadicAlgCl ℓ` with image the characteristic polynomial of `ρ g`, then the
@@ -164,8 +164,10 @@ theorem charpoly_residual_apply (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) {g : 
     (hq : q.map (algebraMap 𝒪[PadicAlgCl ℓ] (PadicAlgCl ℓ)) = (ρ g).charpoly) :
     (ρ.residual g).charpoly = q.map (residue 𝒪[PadicAlgCl ℓ]) := by
   obtain ⟨O, u, ⟨e⟩, ⟨e'⟩⟩ := ρ.exists_iso_residual
-  rw [← e.charpoly_apply_eq, charpoly_ofFramed_framedMap_apply] at hq
-  rw [e'.charpoly_apply_eq, charpoly_semisimplification_apply, charpoly_ofFramed_framedMap_apply,
+  rw [← e.charpoly_apply_eq, charpoly_ofFramed_apply, coe_framedMap_apply,
+    Matrix.charpoly_map] at hq
+  rw [e'.charpoly_apply_eq, charpoly_semisimplification_apply, charpoly_ofFramed_apply,
+    coe_framedMap_apply, Matrix.charpoly_map,
     PadicAlgCl.CoeffRing.map_residueField_eq_map_residue hq]
 
 /-- **Determinants of the residual representation.** If `a` in the valuation ring of `PadicAlgCl ℓ`
