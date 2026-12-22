@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.OmegaLimit
 
 /-!
@@ -31,7 +32,10 @@ point lies in the unstable set of a zero, since `φ` is proper and bounded below
 (`TauCeti.IsWeinstein.exists_tendsto_flowOf_atBot`), so the unstable sets of the zeros partition
 the manifold. A limit of points of the stable set of `p` lies in the stable set of a zero at a level
 at most `φ p` (`TauCeti.IsWeinstein.closure_setOf_tendsto_subset`). These results on trajectories
-assume that the manifold is Hausdorff and has no boundary.
+assume that the manifold is Hausdorff and has no boundary. They do not assume that the model
+space is finite-dimensional: a Hausdorff manifold with a proper real function is locally compact
+(`IsProperMap.weaklyLocallyCompactSpace`), so its model space is finite-dimensional if it is
+nonempty.
 
 The metric is a Mathlib `Bundle.RiemannianBundle` instance, a family of inner products on the
 tangent spaces with no continuity condition, and nothing here needs it to be continuous. Some such
@@ -46,8 +50,6 @@ hyperbolic.
 ## Main results
 
 * `TauCeti.IsWeinstein.eq_zero_iff`: the zeros of `Z` are the critical points of `φ`.
-* `TauCeti.IsWeinstein.locallyCompactSpace`: an R₁ (for instance Hausdorff) Weinstein manifold is
-  locally compact, so its model space is finite-dimensional if it is nonempty.
 * `TauCeti.IsWeinstein.strictMono_apply_flowOf`: `φ` strictly increases along the trajectory of a
   point which is not a zero of `Z`.
 * `TauCeti.IsWeinstein.mem_liouvilleSkeleton_iff`,
@@ -147,20 +149,6 @@ theorem setOf_eq_zero_eq_criticalPoints (h : IsWeinstein σ α Z φ) :
     {p | Z p = 0} = criticalPoints I φ :=
   Set.ext fun _ ↦ h.eq_zero_iff
 
-/-- The sublevel sets of the function of a Weinstein manifold are compact. -/
-theorem isCompact_preimage_Iic (h : IsWeinstein σ α Z φ) (c : ℝ) : IsCompact (φ ⁻¹' Iic c) := by
-  obtain ⟨b, hb⟩ := h.bddBelow
-  exact (h.isProperMap.isCompact_preimage isCompact_Icc).of_isClosed_subset
-    (isClosed_Iic.preimage h.isProperMap.continuous) fun x hx ↦ ⟨hb (mem_range_self x), hx⟩
-
-/-- An R₁ (for instance Hausdorff) Weinstein manifold is locally compact, since the sublevel sets of
-its function are compact neighbourhoods. If it is nonempty, its model space is therefore
-finite-dimensional, by `FiniteDimensional.of_locallyCompact_manifold`. -/
-theorem locallyCompactSpace [R1Space M] (h : IsWeinstein σ α Z φ) : LocallyCompactSpace M :=
-  have : WeaklyLocallyCompactSpace M := ⟨fun x ↦ ⟨_, h.isCompact_preimage_Iic (φ x + 1),
-    h.isProperMap.continuous.continuousAt.preimage_mem_nhds (Iic_mem_nhds (lt_add_one (φ x)))⟩⟩
-  inferInstance
-
 variable [T2Space M] [BoundarylessManifold I M]
 
 /-- The trajectories of the Liouville field of a Weinstein manifold are the orbits of a flow, and
@@ -168,7 +156,7 @@ variable [T2Space M] [BoundarylessManifold I M]
 private theorem exists_flow [Nonempty M] (h : IsWeinstein σ α Z φ) : ∃ ψ : Flow ℝ M, flowOf Z = ψ ∧
     (∀ y, Z y = 0 → CMDiffAt 1 (T% Z) y) ∧ (∀ y, IsMIntegralCurve (fun t ↦ ψ t y) Z) ∧
       ∀ y, Z y ≠ 0 → mvfderiv I (-φ) y (Z y) < 0 := by
-  have := h.locallyCompactSpace
+  have := h.isProperMap.weaklyLocallyCompactSpace
   have := CompleteSpace.of_locallyCompact_manifold M I
   have hZ : ContMDiff I I.tangent 1 (T% Z) := h.contMDiff.of_le (by simp)
   refine ⟨globalFlow Z hZ h.isCompleteVectorField, flowOf_eq_globalFlow hZ h.isCompleteVectorField,
@@ -224,7 +212,7 @@ theorem exists_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ) (x : M) :
   obtain ⟨ψ, hψ, hZ, hcurve, hneg⟩ := h.exists_flow
   rw [hψ] at hxK ⊢
   obtain ⟨p, hpx, hp, hlim⟩ := Flow.exists_tendsto_atBot_of_mvfderiv_apply_lt_zero hZ hcurve hneg
-    (h.isCompact_preimage_Iic (φ x))
+    (h.isProperMap.isCompact_preimage_Iic h.bddBelow (φ x))
     ((h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints).inter_of_left _) hxK
   exact ⟨p, hp, hpx, hlim⟩
 
@@ -239,7 +227,7 @@ theorem mem_liouvilleSkeleton_iff (h : IsWeinstein σ α Z φ) :
     obtain ⟨p, -, hp⟩ := h.exists_tendsto_flowOf_atTop hK ((eventually_ge_atTop 0).mono hxK)
     exact ⟨p, hp⟩
   · rintro ⟨p, -, hlim⟩
-    have := h.locallyCompactSpace
+    have := h.isProperMap.weaklyLocallyCompactSpace
     have : Nonempty M := ⟨x⟩
     obtain ⟨ψ, hψ, -⟩ := h.exists_flow
     rw [hψ] at hlim ⊢
@@ -277,8 +265,8 @@ theorem closure_setOf_tendsto_subset (h : IsWeinstein σ α Z φ) (p : M) :
       (hψ ▸ (ψ.continuous continuous_const continuous_id : Continuous (ψ t))))) hx
     exact (h.monotone_apply_flowOf y).ge_of_tendsto
       ((h.isProperMap.continuous.tendsto p).comp hy) t
-  obtain ⟨q, hqp, hq, hlim⟩ := h.exists_tendsto_flowOf_atTop (h.isCompact_preimage_Iic (φ p))
-    (.of_forall hle)
+  obtain ⟨q, hqp, hq, hlim⟩ := h.exists_tendsto_flowOf_atTop
+    (h.isProperMap.isCompact_preimage_Iic h.bddBelow (φ p)) (.of_forall hle)
   exact mem_biUnion (show q ∈ {q : M | Z q = 0 ∧ φ q ≤ φ p} from ⟨hq, hqp⟩) hlim
 
 end IsWeinstein

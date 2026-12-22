@@ -21,6 +21,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.RegularValue.Open
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -926,13 +927,8 @@ theorem IsMorse.exists_countable_dense_forall_apply_notMem [CompactSpace M] (hf 
 /-- A proper Morse function bounded below has finitely many critical points in each sublevel
 set. -/
 theorem IsMorse.finite_criticalPoints_inter_preimage_Iic (hf : IsMorse I f) (hp : IsProperMap f)
-    (hbdd : BddBelow (range f)) (b : ℝ) : (criticalPoints I f ∩ f ⁻¹' Iic b).Finite := by
-  obtain ⟨a, ha⟩ := hbdd
-  have hsub : f ⁻¹' Iic b = f ⁻¹' Icc a b := by
-    ext y
-    simp [ha (mem_range_self y)]
-  rw [hsub]
-  exact hf.finite_criticalPoints_inter (hp.isCompact_preimage isCompact_Icc)
+    (hbdd : BddBelow (range f)) (b : ℝ) : (criticalPoints I f ∩ f ⁻¹' Iic b).Finite :=
+  hf.finite_criticalPoints_inter (hp.isCompact_preimage_Iic hbdd b)
 
 end IsManifold
 
