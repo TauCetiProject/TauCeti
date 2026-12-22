@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.Lie.Presentation.Serre
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 
 /-!
 # Base change of Serre's presentation
@@ -24,7 +26,6 @@ The Lie algebra `Matrix.ToLieAlgebra R CM` presented by Serre's relations for an
 ## Main results
 
 * `TauCeti.IsSerreSystem.one_tmul`: a Serre system stays one after extension of scalars.
-* `TauCeti.IsSerreSystem.restrictScalars`: a Serre system over `A` is one over `R`.
 
 ## References
 
@@ -50,13 +51,6 @@ theorem one_tmul {L : Type*} [LieRing L] [LieAlgebra R L] {H E F : B → L}
     (hs : IsSerreSystem R CM H E F) (A : Type*) [CommRing A] [Algebra R A] :
     IsSerreSystem A CM (fun i ↦ (1 : A) ⊗ₜ[R] H i) (fun i ↦ (1 : A) ⊗ₜ[R] E i)
       (fun i ↦ (1 : A) ⊗ₜ[R] F i) := by
-  have had (x y : L) (n : ℕ) : (ad A (A ⊗[R] L) ((1 : A) ⊗ₜ[R] x) ^ n) ((1 : A) ⊗ₜ[R] y) =
-      (1 : A) ⊗ₜ[R] (ad R L x ^ n) y := by
-    induction n with
-    | zero => simp
-    | succ n ih => simp [pow_succ', ih, ExtendScalars.bracket_tmul]
-  have hz (n : ℤ) (x : L) : (1 : A) ⊗ₜ[R] (n • x) = n • ((1 : A) ⊗ₜ[R] x) :=
-    map_zsmul (TensorProduct.mk R A L 1) n x
   constructor
   · intro i j
     rw [ExtendScalars.bracket_tmul, hs.lie_H_H, tmul_zero]
@@ -65,24 +59,15 @@ theorem one_tmul {L : Type*} [LieRing L] [LieAlgebra R L] {H E F : B → L}
   · intro i j hij
     rw [ExtendScalars.bracket_tmul, hs.lie_E_F_of_ne i j hij, tmul_zero]
   · intro i j
-    rw [ExtendScalars.bracket_tmul, hs.lie_H_E, mul_one, hz]
+    rw [ExtendScalars.bracket_tmul, hs.lie_H_E, mul_one, tmul_zsmul]
   · intro i j
-    rw [ExtendScalars.bracket_tmul, hs.lie_H_F, mul_one, tmul_neg, hz]
+    rw [ExtendScalars.bracket_tmul, hs.lie_H_F, mul_one, tmul_neg, tmul_zsmul]
   · intro i j
-    rw [ExtendScalars.bracket_tmul, mul_one, had, hs.ad_pow_lie_E_E, tmul_zero]
+    rw [ExtendScalars.bracket_tmul, mul_one, ExtendScalars.ad_pow_tmul, one_pow, mul_one,
+      hs.ad_pow_lie_E_E, tmul_zero]
   · intro i j
-    rw [ExtendScalars.bracket_tmul, mul_one, had, hs.ad_pow_lie_F_F, tmul_zero]
-
-/-- A Serre system in a Lie algebra over an `R`-algebra `A` is a Serre system over `R`. -/
-theorem restrictScalars {A L : Type*} [CommRing A] [LieRing L] [LieAlgebra A L] [LieAlgebra R L]
-    {H E F : B → L} (hs : IsSerreSystem A CM H E F) : IsSerreSystem R CM H E F := by
-  have had (x y : L) (n : ℕ) : (ad R L x ^ n) y = (ad A L x ^ n) y := by
-    induction n with
-    | zero => simp
-    | succ n ih => simp [pow_succ', ih]
-  exact ⟨hs.lie_H_H, hs.lie_E_F_self, hs.lie_E_F_of_ne, hs.lie_H_E, hs.lie_H_F,
-    fun i j ↦ (had _ _ _).trans (hs.ad_pow_lie_E_E i j),
-    fun i j ↦ (had _ _ _).trans (hs.ad_pow_lie_F_F i j)⟩
+    rw [ExtendScalars.bracket_tmul, mul_one, ExtendScalars.ad_pow_tmul, one_pow, mul_one,
+      hs.ad_pow_lie_F_F, tmul_zero]
 
 end IsSerreSystem
 
@@ -101,7 +86,7 @@ private theorem exists_serreOfBaseChange :
   let _ : LieAlgebra R (Matrix.ToLieAlgebra A CM) :=
     { lie_smul r x y := lie_smul (algebraMap R A r) x y }
   let g := LieHom.liftBaseChange A
-    (serreLift ((isSerreSystem_serre A CM).restrictScalars (R := R)))
+    (serreLift ((isSerreSystem_serre A CM).changeScalars (S := R)))
   exact ⟨g, fun i ↦ by simp [g], fun i ↦ by simp [g]⟩
 
 /-- **Serre's presentation commutes with extension of scalars.** -/

@@ -9,9 +9,13 @@ public import TauCeti.Algebra.Lie.Chevalley.Frame.Components
 public import TauCeti.Algebra.Lie.Presentation.Serre.BaseChange
 public import TauCeti.Algebra.Lie.Presentation.Serre.Injective
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Realisation
+import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.Basis.Reindex
+import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.Algebra.Lie.Killing.BaseChange
-import TauCeti.Algebra.Lie.Pi.Killing
+import TauCeti.Algebra.Lie.Pi.Radical
+import TauCeti.LinearAlgebra.RootSystem.Positive
+import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Killing
 
 /-!
@@ -82,29 +86,23 @@ theorem coe_derivedCoroot (i : ι) :
 private theorem coe_lie_derivedSeries (x y : derivedSeries ℚ A₀ 1) :
     ((⁅x, y⁆ : derivedSeries ℚ A₀ 1) : A₀) = ⁅(x : A₀), (y : A₀)⁆ := rfl
 
-omit [Finite ι] in
-private theorem root_reflectionPerm_self (i : ι) : P.root (P.reflectionPerm i i) = -P.root i := by
-  simp
-
 theorem lie_derivedRoot_reflectionPerm (i : ι) :
     ⁅derivedRoot c i, derivedRoot c (P.reflectionPerm i i)⁆ = derivedCoroot c i :=
-  Subtype.ext <| by
-    rw [coe_lie_derivedSeries, coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul,
-      mul_one, root_lie_root_reflectionPerm, coe_derivedCoroot]
+  Subtype.ext (tmul_root_lie_tmul_root_reflectionPerm c i)
 
 theorem lie_derivedCoroot_derivedRoot (i j : ι) :
     ⁅derivedCoroot c i, derivedRoot c j⁆ = P.pairing j i • derivedRoot c j :=
   Subtype.ext <| by
     rw [coe_lie_derivedSeries, coe_derivedCoroot, coe_derivedRoot, ExtendScalars.bracket_tmul,
-      mul_one, cartan_lie_root, root_coroot_eq_pairing]
-    exact map_zsmul (TensorProduct.mk ℤ ℚ _ 1) _ _
+      mul_one, cartan_lie_root, root_coroot_eq_pairing, tmul_zsmul]
+    rfl
 
 theorem lie_derivedRoot_of_root_eq_add {i j k : ι} (h : P.root k = P.root i + P.root j) :
     ⁅derivedRoot c i, derivedRoot c j⁆ = c.structConst i j • derivedRoot c k :=
   Subtype.ext <| by
     rw [coe_lie_derivedSeries, coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul,
-      mul_one, root_lie_root_of_root_eq_add c h]
-    exact map_zsmul (TensorProduct.mk ℤ ℚ _ 1) _ _
+      mul_one, root_lie_root_of_root_eq_add c h, tmul_zsmul]
+    rfl
 
 private theorem derivedRoot_mem_lieSpan (i : ι) :
     derivedRoot c i ∈ LieSubalgebra.lieSpan ℚ _
@@ -131,7 +129,8 @@ private theorem derivedRoot_mem_lieSpan (i : ι) :
     have hj' : derivedRoot c j ∈ S ∧ derivedRoot c (P.reflectionPerm j j) ∈ S :=
       ⟨LieSubalgebra.subset_lieSpan (Or.inl ⟨⟨j, hj⟩, rfl⟩),
         LieSubalgebra.subset_lieSpan (Or.inr ⟨⟨j, hj⟩, rfl⟩)⟩
-    exact ⟨hadd h hi.1 hj'.1, hadd (by simp only [root_reflectionPerm_self, h, neg_add]) hi.2 hj'.2⟩
+    exact ⟨hadd h hi.1 hj'.1,
+      hadd (by simp only [P.root_reflectionPerm_self, h, neg_add]) hi.2 hj'.2⟩
 
 private theorem lieSpan_derivedRoot_eq_top :
     LieSubalgebra.lieSpan ℚ (derivedSeries ℚ A₀ 1)
@@ -161,6 +160,8 @@ omit [Finite ι] in
 private theorem cartanMatrix_apply_int (i j : b.support) : b.cartanMatrix i j = P.pairing i j := by
   simpa using b.algebraMap_cartanMatrixIn_apply ℤ i j
 
+-- `RootPairing.Base.cartanMatrix_nondegenerate` is for root systems. A root datum may have a
+-- central torus, and `Y` is not assumed free here, as `RootPairing.Base.rationalBase` would need.
 private theorem nondegenerate_cartanMatrix_int : b.cartanMatrix.Nondegenerate := by
   classical
   let : Fintype ι := Fintype.ofFinite ι
@@ -209,7 +210,7 @@ noncomputable def chevalleyLieBasis :
       lie_h_f_nsmul := by
         rw [lie_derivedCoroot_derivedRoot, P.pairing_reflectionPerm_self_left, P.pairing_same,
           neg_smul, ofNat_smul_eq_nsmul] }
-  lie_h_h i j := Subtype.ext <| by simp [ExtendScalars.bracket_tmul]
+  lie_h_h _ _ := Subtype.ext (tmul_cartan_lie_tmul_cartan c _ _)
   lie_h_e i j := by rw [lie_derivedCoroot_derivedRoot, cartanMatrix_apply_int]
   lie_h_f i j := by
     rw [lie_derivedCoroot_derivedRoot, cartanMatrix_apply_int, P.pairing_reflectionPerm_self_left]
@@ -218,8 +219,9 @@ noncomputable def chevalleyLieBasis :
     have hne : P.root i - P.root j ≠ 0 := fun h ↦
       hij (Subtype.ext (P.root.injective (sub_eq_zero.mp h)))
     rw [coe_lie_derivedSeries, coe_derivedRoot, coe_derivedRoot, ExtendScalars.bracket_tmul,
-      root_lie_root_of_notMem_of_add_ne_zero c (by rwa [root_reflectionPerm_self, ← sub_eq_add_neg])
-      (by rwa [root_reflectionPerm_self, ← sub_eq_add_neg]), tmul_zero, LieSubmodule.coe_zero]
+      root_lie_root_of_notMem_of_add_ne_zero c
+        (by rwa [P.root_reflectionPerm_self, ← sub_eq_add_neg])
+        (by rwa [P.root_reflectionPerm_self, ← sub_eq_add_neg]), tmul_zero, LieSubmodule.coe_zero]
 
 section Fields
 
@@ -256,6 +258,10 @@ theorem finite_derivedSeries :
 /-- **The derived ideal of the rational Chevalley Lie algebra has nondegenerate Killing form.** -/
 theorem isKilling_derivedSeries :
     IsKilling ℚ (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra b.chevalleyConstants) 1) :=
+  -- Instance search finds each hypothesis of this instance, but not the instance itself.
+  have : IsKilling ℚ (∀ C : P.Component,
+      (b.componentDynkinType C).lieAlgebra (b.valid_componentDynkinType C)) :=
+    HasTrivialRadical.instIsKilling ℚ _
   b.geckDerivedEquiv.isKilling
 
 /-- **The derived ideal of the rational Chevalley Lie algebra is presented by Serre's relations**
