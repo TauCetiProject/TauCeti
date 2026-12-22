@@ -164,4 +164,29 @@ theorem eq_quotient_iff {o' : Orientation I (MulAction.orbitRel.Quotient G M) ι
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
   exact (h x).orientationAt_eq (isOrientationPreservingAt_quotientMk o ho x)
 
+omit ho in
+/-- The orbit space of a free, properly discontinuous action is orientable exactly when the
+source admits an orientation preserved by every element. -/
+theorem orientable_quotient_iff :
+    Orientable I (MulAction.orbitRel.Quotient G M) ↔
+      ∃ o : Orientation I M (Fin (finrank ℝ E)),
+        ∀ (g : G) x, IsOrientationPreservingAt o o (g • ·) x := by
+  constructor
+  · intro h
+    obtain ⟨o'⟩ := h.nonempty_orientation
+    have hπ : IsLocalDiffeomorph I I 1 π := isLocalDiffeomorph_quotientMk
+    let o := o'.pullback hπ.contMDiff (hπ.isInvertible_mfderiv one_ne_zero) o'.card_eq
+    have hpres := o'.isOrientationPreservingAt_pullback hπ.contMDiff
+      (hπ.isInvertible_mfderiv one_ne_zero) o'.card_eq
+    refine ⟨o, fun g x ↦ ?_⟩
+    have hcomp : π ∘ (g • ·) = π := funext fun y ↦
+      MulAction.orbitRel.Quotient.quotient_smul_eq (g := g) (a := y)
+    have hx : IsOrientationPreservingAt o o' (π ∘ (g • ·)) x := by
+      rw [hcomp]
+      exact hpres x
+    exact (hpres (g • x)).of_comp hx
+      ((contMDiff_const_smul g).mdifferentiableAt one_ne_zero)
+  · rintro ⟨o, ho⟩
+    exact ⟨⟨o.quotient ho⟩⟩
+
 end TauCeti.Manifold.Orientation

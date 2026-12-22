@@ -224,7 +224,7 @@ theorem sum_selfDualAddChar_star_smul {δ : E}
       rw [← AddChar.map_neg_eq_inv, ← W.selfDualAddChar_star, Matrix.star_dotProduct]
     have hψ₀ (v : (W.idealLattice n).toAddSubgroup) :
         ψ₀ v = (W.selfDualAddChar (star (W.finImage (v : n → E)) ⬝ᵥ W.finImage x) : ℂ) := by
-      simp only [ψ₀, AddChar.compAddMonoidHom_apply, AddMonoidHom.neg_apply,
+      simp only [ψ₀, AddChar.compAddMonoidHom_apply, _root_.neg_apply,
         AddSubgroup.coe_subtype, AddChar.map_neg_eq_inv, selfDualAddCharFinImage_apply,
         ← Circle.coe_inv, ← hswap]
     have hH : ∀ v ∈ H, ψ₀ v = 1 := fun v hv ↦ by

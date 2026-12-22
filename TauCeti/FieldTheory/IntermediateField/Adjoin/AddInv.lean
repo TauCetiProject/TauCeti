@@ -247,7 +247,7 @@ theorem addInvCharacter_eq_one_iff [Normal k Ω] :
   obtain ⟨g, hg⟩ := (Normal.minpoly_eq_iff_mem_orbit Ω).1 hconj.symm
   have hgx : g x = x⁻¹ := by simpa only [AlgEquiv.smul_def] using hg
   have hxx : x⁻¹ = x :=
-    hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (by rw [h, MonoidHom.one_apply]))
+    hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (by rw [h, one_apply]))
   rcases inv_eq_self₀.1 hxx with rfl | rfl | rfl
   · exact hx (neg_mem (one_mem L))
   · exact hx0 rfl

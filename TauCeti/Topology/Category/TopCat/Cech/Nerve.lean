@@ -161,6 +161,14 @@ theorem openCoverTupleIntersection_subset_comp {K : Type} (a : J → ι) (g : K 
     openCoverTupleIntersection U a ⊆ openCoverTupleIntersection U (a ∘ g) :=
   Set.iInter_mono' fun k ↦ ⟨g k, subset_rfl⟩
 
+/-- A map carrying each member `U i` into `V (r i)` carries the intersection of the members of
+`U` selected by a tuple `a` into the intersection of the members of `V` selected by `r ∘ a`. -/
+theorem mapsTo_openCoverTupleIntersection {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y)
+    (f : X ⟶ Y) (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) (a : J → ι) :
+    Set.MapsTo f (openCoverTupleIntersection U a) (openCoverTupleIntersection V (r ∘ a)) :=
+  fun x hx ↦ (mem_openCoverTupleIntersection V _ _).2 fun j ↦
+    hf (a j) ((mem_openCoverTupleIntersection U a x).1 hx j)
+
 /-- Inclusion of a tuple intersection into the wide pullback of the open-cover map. -/
 def openCoverTupleInclusion (a : J → ι) :
     TopCat.of (openCoverTupleIntersection U a) ⟶

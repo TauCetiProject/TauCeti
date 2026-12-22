@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Algebra.Order.Rearrangement
 
 /-!
-# Rearrangement with a gain
+# Rearrangement inequalities
 
 The rearrangement inequality says that `o ⬝ᵥ b ≤ o ⬝ᵥ (b ∘ w)` for every permutation `w` when `o`
 is antivariant against `b`. For integer vectors with `o` strictly reversing the order of `b`, the
@@ -19,6 +20,8 @@ gain is at least `|b i - b (w i)|` for every index `i`.
 
 ## Main results
 
+* `TauCeti.mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd` gives binary rearrangement
+  without additive cancellation, in particular for extended nonnegative reals.
 * `TauCeti.dotProduct_add_abs_sub_le_comp_perm`: rearrangement with a gain; if `o` strictly
   reverses the order of `b`, then `o ⬝ᵥ b + |b i - b (w i)| ≤ o ⬝ᵥ (b ∘ w)`.
 
@@ -32,6 +35,16 @@ gain is at least `|b i - b (w i)|` for every index `i`.
 public section
 
 namespace TauCeti
+
+/-- Binary rearrangement for a canonically ordered semiring. Unlike Mathlib's
+`mul_add_mul_le_mul_add_mul`, this does not require addition to reflect order. -/
+theorem mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd {R : Type*}
+    [NonUnitalNonAssocSemiring R] [LE R] [CanonicallyOrderedAdd R]
+    {a b c d : R} (hab : a ≤ b) (hcd : c ≤ d) : a * d + b * c ≤ a * c + b * d := by
+  obtain ⟨e, rfl⟩ := exists_add_of_le hab
+  obtain ⟨f, rfl⟩ := exists_add_of_le hcd
+  rw [mul_add, add_right_comm, mul_add, add_mul a e f, ← add_assoc, ← add_assoc]
+  exact le_self_add
 
 open Equiv Matrix
 

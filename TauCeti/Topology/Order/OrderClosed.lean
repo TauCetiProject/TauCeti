@@ -10,6 +10,7 @@ public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Order.UpperLower.Closure
+public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Order.Cofinal
 import Mathlib.Topology.Order.LiminfLimsup
@@ -35,6 +36,8 @@ The upper closure of a compact set is closed when the order relation is closed.
   order relation is closed.
 * `Filter.Tendsto.le_of_eventually_le_add`: if `v ≤ K + e i` eventually along `l` and `e` tends to
   `0` along `l`, then `v ≤ K`.
+* `TauCeti.le_of_forall_pos_le_add_smul`: `a ≤ u + δ • z` for every scalar `δ > 0` forces
+  `a ≤ u`, when scalar multiplication is continuous and `0` is approached from the right.
 * `ContinuousWithinAt.le_of_forall_gt_le`: a lower bound `X ≤ g ζ` holding for every `ζ > a`
   passes to `ζ = a` when `g` is continuous from the right at `a`.
 * `Filter.Tendsto.exists_forall_le_of_le`: a function tending to `b` along `cofinite` that is at
@@ -195,6 +198,17 @@ theorem monotone_of_tendsto_section [Preorder ι] [LinearOrder κ] [Preorder α]
       (Eventually.of_forall fun y ↦ hθ y hij)
 
 end BoundarySection
+
+/-- **The archimedean form of closedness.** If scalar multiplication is continuous and the scalar
+`0` is approached from the right, then `a ≤ u + δ • z` for every scalar `δ > 0` forces `a ≤ u`. -/
+theorem le_of_forall_pos_le_add_smul {𝕜 E : Type*} [Zero 𝕜] [Preorder 𝕜] [TopologicalSpace 𝕜]
+    [(𝓝[>] (0 : 𝕜)).NeBot] [AddZeroClass E] [SMulWithZero 𝕜 E] [TopologicalSpace E]
+    [SeparatelyContinuousAdd E] [ContinuousSMul 𝕜 E] [Preorder E] [ClosedIciTopology E]
+    {a u z : E} (h : ∀ δ : 𝕜, 0 < δ → a ≤ u + δ • z) : a ≤ u := by
+  have he : Tendsto (fun δ : 𝕜 ↦ δ • z) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous fun δ : 𝕜 ↦ δ • z := continuous_id.smul continuous_const
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  exact he.le_of_eventually_le_add (eventually_nhdsWithin_of_forall h)
 
 /-- A family whose values are dense in a nonempty open interval of a densely ordered space takes a
 value in that interval. -/

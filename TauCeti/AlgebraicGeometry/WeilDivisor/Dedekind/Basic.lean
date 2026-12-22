@@ -92,7 +92,7 @@ function is `(Additive.toMul u : Kˣ) : K`. The minus sign makes a uniformizer h
 @[simp]
 lemma adicOrd_apply (v : HeightOneSpectrum R) (u : Additive Kˣ) :
     adicOrd R K v u = -WithZero.log (v.valuation K ((Additive.toMul u : Kˣ) : K)) := by
-  rw [adicOrd, AddMonoidHom.neg_apply, MonoidHom.coe_toAdditiveLeft, Function.comp_apply,
+  rw [adicOrd, neg_apply, MonoidHom.coe_toAdditiveLeft, Function.comp_apply,
     Function.comp_apply, ← valuationOfNeZero_eq]
   rfl
 

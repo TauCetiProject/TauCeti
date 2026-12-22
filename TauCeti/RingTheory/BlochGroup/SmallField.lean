@@ -273,7 +273,7 @@ private theorem fiveTerm_hyps_of_card_eq_four (hF : Nat.card F = 4) (h0 : ω ≠
     (ω ≠ 0 ∧ ω ≠ 1 ∧ ω ^ 2 * ω ^ 2 = ω ∧
       ω * (ω ^ 2 * (ω - 1)) = (ω ^ 2 - 1) * ω ∧ ω ^ 2 * (1 - ω) = 1 - ω ^ 2) := by
   have h2 := two_eq_zero_of_natCard_eq_four hF
-  have h3 := pow_three_eq_one_of_sq_add_self_add_one_eq_zero
+  have h3 := pow_three_eq_one_of_sq_add_add_one_eq_zero
     ((sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).2 ⟨h0, h1⟩)
   have hsq0 : ω ^ 2 ≠ 0 := pow_ne_zero 2 h0
   have hsq1 : ω ^ 2 ≠ 1 := fun h ↦ h1 (by linear_combination h3 - ω * h)
@@ -385,7 +385,7 @@ private theorem boundary_preBlochSymbol_of_card_eq_four (hF : Nat.card F = 4) :
   rcases eq_or_ne ω 1 with rfl | h1
   · simp
   -- `1 - ω ∉ {0, 1}` is a root of `X² + X + 1`, so a cube root of unity.
-  have h3 : (1 - ω) ^ 3 = 1 := pow_three_eq_one_of_sq_add_self_add_one_eq_zero <|
+  have h3 : (1 - ω) ^ 3 = 1 := pow_three_eq_one_of_sq_add_add_one_eq_zero <|
     (sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four hF).2
       ⟨sub_ne_zero.2 h1.symm, fun h ↦ h0 (by rwa [sub_eq_self] at h)⟩
   obtain ⟨u, hu⟩ : ∃ u : Fˣ, (u : F) = ω := ⟨Units.mk0 ω h0, rfl⟩

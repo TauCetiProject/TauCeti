@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.SignPolynomial
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Sign types of frames with an elliptic similitude
