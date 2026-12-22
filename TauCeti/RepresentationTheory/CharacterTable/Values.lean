@@ -66,7 +66,8 @@ representation of a group, from the eigenvalues alone, with no invariant inner p
   `‖χ(g)‖ = χ(1)`, which forces `ρ g` to be a root of unity times the identity.
 * `FDRep.conj_char`: over `ℂ`, **inversion conjugates character values**,
   `conj (χ g) = χ g⁻¹`. This is what makes the character pairing agree with the Hermitian inner
-  product on complex class functions.
+  product on complex class functions. The variant
+  `Representation.conj_char_eq_char_inv_of_apply_pow_eq_one` asks only that `ρ g` have finite order.
 * `Representation.isSemisimple_apply` and `FDRep.isSemisimple_ρ`: if the
   characteristic of `k` does not divide `|G|`, then `ρ g` is a semisimple endomorphism; over `ℂ`
   the hypothesis is found by instance search.
@@ -259,6 +260,20 @@ end ComplexDivisionMonoid
 section ComplexGroup
 
 variable {G : Type v} {V : Type w} [Group G] [AddCommGroup V] [Module ℂ V]
+
+/-- **Over `ℂ`, inversion conjugates the character value at an element acting with finite
+order**: if `ρ g ^ n = 1` with `n ≠ 0`, then `conj (χ g) = χ g⁻¹`. Unlike
+`Representation.conj_char_eq_char_inv`, this asks only that the operator `ρ g` have finite order,
+not the group element `g`, so it applies to representations of infinite groups with finite
+image, such as Artin representations of a profinite Galois group. -/
+theorem conj_char_eq_char_inv_of_apply_pow_eq_one (ρ : Representation ℂ G V) {g : G} {n : ℕ}
+    (hn : n ≠ 0) (hf : ρ g ^ n = 1) : (starRingEnd ℂ) (ρ.character g) = ρ.character g⁻¹ := by
+  -- The power `ρ g ^ (n - 1)` and `ρ g⁻¹` are both inverses of `ρ g`.
+  have hinv : ρ g ^ (n - 1) = ρ g⁻¹ :=
+    left_inv_eq_right_inv ((pow_sub_one_mul hn _).trans hf)
+      (by rw [← map_mul, mul_inv_cancel, map_one])
+  rw [Representation.character, Representation.character, ← hinv]
+  exact Module.End.conj_trace_eq_trace_pow_sub_one hn hf
 
 /-- **Over `ℂ`, inversion conjugates the character values of a finite group.** -/
 @[simp]
