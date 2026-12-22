@@ -207,15 +207,19 @@ theorem splitWindow_subset_survives (q x y a b : ℝ) (n : ℕ) :
     splitWindow q x y a b n ⊆ survives false x n :=
   fun _ hw ↦ hw.1
 
-theorem measurableSet_splitWindow (q x y a b : ℝ) (n : ℕ) :
-    MeasurableSet (splitWindow q x y a b n) := by
-  rw [← ofPred_mem_eq (s := splitWindow q x y a b n)]
-  simp only [mem_splitWindow, ofPred_and, ofPred_mem_eq]
-  refine (measurableSet_survives false x n).inter (MeasurableSet.inter ?_
-    (measurable_position_right x n measurableSet_Icc))
+/-- The split-window event is jointly measurable in the start and the increments. -/
+theorem measurableSet_splitWindow_prod (q y a b : ℝ) (n : ℕ) :
+    MeasurableSet {p : ℝ × (ℕ → ℝ) | p.2 ∈ splitWindow q p.1 y a b n} := by
+  simp only [mem_splitWindow, ofPred_and]
+  refine (measurableSet_survives_prod false n).inter (MeasurableSet.inter ?_
+    (measurable_position n measurableSet_Icc))
   simp only [ofPred_forall]
   exact MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun _ ↦ MeasurableSet.iInter fun _ ↦
-    measurableSet_le measurable_const (measurable_position_right x j)
+    measurableSet_le measurable_const (measurable_position j)
+
+theorem measurableSet_splitWindow (q x y a b : ℝ) (n : ℕ) :
+    MeasurableSet (splitWindow q x y a b n) :=
+  measurable_prodMk_left (measurableSet_splitWindow_prod q y a b n)
 
 /-! ### Reversal and reflection of increments -/
 
