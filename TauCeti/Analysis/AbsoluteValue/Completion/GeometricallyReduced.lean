@@ -39,6 +39,8 @@ of vanishing by `p`.
 
 * `AbsoluteValue.isGeometricallyReduced_completion_of_map_pow_mul`: the criterion for a field with a
   continuous `p⁻¹`-linear map.
+* `AbsoluteValue.exists_forall_lt_imp_lt_of_map_pow_mul`: a `p⁻¹`-linear map that preserves
+  `v x ≤ 1` is continuous.
 * `AbsoluteValue.isGeometricallyReduced_completion_of_isPrincipalIdealRing`: the case of the field
   of fractions of a principal ideal domain with a `p⁻¹`-linear map.
 * `AbsoluteValue.isGeometricallyReduced_completion_ratFunc`: the completions of `k(X)` at
@@ -91,8 +93,9 @@ theorem isGeometricallyReduced_completion_of_map_pow_mul (p : ℕ) [Fact p.Prime
   simpa using hφ1
 
 /-- An additive map `φ` of `K` with `φ (a ^ p * x) = a * φ x` which preserves the condition
-`v x ≤ 1` is continuous at `0` for `v`. -/
-private theorem exists_forall_lt_imp_lt_of_map_pow_mul {p : ℕ} (φ : K →+ K)
+`v x ≤ 1` is continuous at `0` for `v`. This is the last hypothesis of
+`AbsoluteValue.isGeometricallyReduced_completion_of_map_pow_mul`. -/
+theorem exists_forall_lt_imp_lt_of_map_pow_mul {p : ℕ} (φ : K →+ K)
     (hφ : ∀ a x, φ (a ^ p * x) = a * φ x) (hφv : ∀ x, v x ≤ 1 → v (φ x) ≤ 1) {ε : ℝ}
     (hε : 0 < ε) : ∃ δ > 0, ∀ x, v x < δ → v (φ x) < ε := by
   by_cases ht : ∃ t : K, t ≠ 0 ∧ v t < 1
@@ -121,7 +124,7 @@ private theorem exists_forall_lt_imp_lt_of_map_pow_mul {p : ℕ} (φ : K →+ K)
 Frobenius splitting. Then the completion of `K` at every absolute value which is at most `1` on `A`,
 and hence nonarchimedean, is geometrically reduced over `K`. -/
 theorem isGeometricallyReduced_completion_of_isPrincipalIdealRing {A : Type*} [CommRing A]
-    [IsDomain A] [IsPrincipalIdealRing A] [Algebra A K] [IsFractionRing A K] (p : ℕ)
+    [IsPrincipalIdealRing A] [Algebra A K] [IsFractionRing A K] (p : ℕ)
     [Fact p.Prime] [CharP K p] (φ₀ : A →+ A) (hφ₀ : ∀ a x, φ₀ (a ^ p * x) = a * φ₀ x)
     (hφ₀1 : φ₀ 1 ≠ 0) (hA : ∀ a, v (algebraMap A K a) ≤ 1) :
     Algebra.IsGeometricallyReduced K v.Completion := by

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.Field.Subfield.Basic
 import Mathlib.Algebra.Polynomial.Eval.Defs
+import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -297,6 +298,7 @@ noncomputable def polynomial : FrobeniusSplitting R[X] p where
   map_one' := by rw [← monomial_zero_one, polynomialAux_monomial]; simp
 
 /-- The value of the splitting of `R[X]` at a monomial. -/
+@[simp]
 theorem polynomial_monomial (n : ℕ) (c : R) :
     σ.polynomial (monomial n c) = if p ∣ n then monomial (n / p) (σ c) else 0 :=
   σ.polynomialAux_monomial n c
@@ -313,7 +315,7 @@ end FrobeniusSplitting
 
 section FractionField
 
-variable {A K : Type*} [CommRing A] [IsDomain A] [Field K] [Algebra A K] [IsFractionRing A K]
+variable {A K : Type*} [CommRing A] [Field K] [Algebra A K] [IsFractionRing A K]
 
 /-- An additive map `φ₀` of a domain `A` with `φ₀ (a ^ p * x) = a * φ₀ x` extends to an additive map
 of its field of fractions with the same property. -/
@@ -323,6 +325,7 @@ theorem exists_map_pow_mul_and_map_algebraMap {p : ℕ} (hp : p ≠ 0) (φ₀ : 
       ∀ a, φ (algebraMap A K a) = algebraMap A K (φ₀ a) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hp
   have hinj := IsFractionRing.injective A K
+  have : IsDomain A := Function.Injective.isDomain (algebraMap A K) hinj
   choose u v hv huv using IsFractionRing.div_surjective A (K := K)
   let f (x : K) : K := algebraMap A K (φ₀ (u x * v x ^ n)) / algebraMap A K (v x)
   -- The formula for `f` holds for every way of writing `x` as a fraction.

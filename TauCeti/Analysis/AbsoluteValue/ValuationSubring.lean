@@ -160,11 +160,13 @@ theorem valuationSubring_eq_top_iff (hw : IsNonarchimedean w) :
 /-- Let `A` be a principal ideal domain with field of fractions `K`. If the valuation subring of `w`
 contains `A`, then each of its elements is a fraction of elements of `A` whose denominator has
 absolute value `1`. -/
-theorem exists_mul_algebraMap_eq_of_mem_valuationSubring {A : Type*} [CommRing A] [IsDomain A]
+theorem exists_mul_algebraMap_eq_of_mem_valuationSubring {A : Type*} [CommRing A]
     [IsPrincipalIdealRing A] [Algebra A K] [IsFractionRing A K] (hw : IsNonarchimedean w)
     (hA : ∀ a, algebraMap A K a ∈ w.valuationSubring hw) {x : K}
     (hx : x ∈ w.valuationSubring hw) :
     ∃ a b : A, w (algebraMap A K b) = 1 ∧ x * algebraMap A K b = algebraMap A K a := by
+  have : IsDomain A :=
+    Function.Injective.isDomain (algebraMap A K) (IsFractionRing.injective A K)
   simp only [mem_valuationSubring_iff] at hA hx
   obtain ⟨a, b, hab, rfl⟩ := IsFractionRing.exists_reduced_fraction (A := A) x
   have hmul := IsLocalization.mk'_spec K a b
