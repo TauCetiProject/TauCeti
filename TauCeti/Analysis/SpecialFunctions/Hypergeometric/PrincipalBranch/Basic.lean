@@ -42,6 +42,8 @@ is their common value on the cut plane, and `0` off it; `Complex.gaussHypergeome
 * `Complex.regularizedGaussHypergeometric_eq_eulerIntegral`: DLMF 15.6.1.
 * `Complex.regularizedGaussHypergeometric_eq_regularizedGaussHGFun`: DLMF 15.2.2, the series on
   the unit disk; `Complex.gaussHypergeometric_eq_ordinaryHypergeometric`: DLMF 15.2.1.
+* `Complex.regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun`: the regularized
+  DLMF 15.2.4, the terminating polynomial on the whole cut plane.
 * `Complex.differentiableOn_regularizedGaussHypergeometric`: joint holomorphy on `ℂ³` times the
   cut plane; `Complex.analyticOnNhd_gaussHypergeometric`: holomorphy of `F` in `z` on the cut
   plane.
@@ -315,6 +317,20 @@ theorem analyticOnNhd_gaussHypergeometric (a b c : ℂ) :
   rw [show gaussHypergeometric a b c = fun z => Gamma c * regularizedGaussHypergeometric a b c z
     from funext (gaussHypergeometric_def a b c)]
   exact fun z hz => analyticAt_const.mul (analyticOnNhd_regularizedGaussHypergeometric a b c z hz)
+
+/-- **The terminating case** (the regularized DLMF 15.2.4): when the first upper parameter is a
+nonpositive integer `-n`, `𝐅(-n, b; c; z)` is, on the whole cut plane, the terminating series
+`Complex.regularizedGaussHGFun (-n) b c z`, a polynomial in `z` of degree at most `n`. -/
+theorem regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun (b c : ℂ) (n : ℕ)
+    {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    regularizedGaussHypergeometric (-n) b c z = regularizedGaussHGFun (-n) b c z := by
+  have hpoly : AnalyticOnNhd ℂ (regularizedGaussHGFun (-n) b c) {w | 1 - w ∈ slitPlane} := by
+    rw [funext fun w => regularizedGaussHGFun_neg_natCast_eq_sum b c w n]
+    exact fun w _ => by fun_prop
+  exact eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    (analyticOnNhd_regularizedGaussHypergeometric _ _ _) hpoly
+    (fun w hw => regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _
+      (mem_ball_zero_iff.mp hw)) hz
 
 /-- **Symmetry in `a` and `b`**: `𝐅(a, b; c; z) = 𝐅(b, a; c; z)`. -/
 theorem regularizedGaussHypergeometric_comm (a b c z : ℂ) :
