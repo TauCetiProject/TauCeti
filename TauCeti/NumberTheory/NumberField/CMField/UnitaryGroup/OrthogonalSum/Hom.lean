@@ -88,9 +88,9 @@ theorem det_eq_mul_of_blocks {e : n₁ ⊕ n₂ ≃ n} {g : adelicUnitaryGroup E
       reindexEquiv E e (Sum.elim s₁ s₂) (sumHom E s₁ s₂ (g₁, g₂))) :
     det E s g = det E s₁ g₁ * det E s₂ g₂ := by
   refine Subtype.ext ?_
-  rw [Subgroup.coe_mul, coe_det, coe_det, coe_det, hg, coe_reindexEquiv, coe_sumHom]
-  simp only [Equiv.det_reindexGL, GeneralLinearGroup.det_fromBlocksGL]
-  rw [map_mul, map_mul, mul_mul_mul_comm]
+  simp only [Subgroup.coe_mul, coe_det, hg, coe_reindexEquiv, coe_sumHom, Equiv.det_reindexGL,
+    GeneralLinearGroup.det_fromBlocksGL, map_mul]
+  ac_rfl
 
 /-- **Maps into a block-diagonal target**: if `h` is `diag(h₁, h₂)` reindexed along
 `e : n₁ ⊕ n₂ ≃ n'`, then `x ↦ h x g⁻¹` is `diag(x ↦ h₁ x g⁻¹, x ↦ h₂ x g⁻¹)` reindexed along

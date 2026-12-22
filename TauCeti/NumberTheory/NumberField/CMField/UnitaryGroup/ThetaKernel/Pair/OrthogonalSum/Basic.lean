@@ -62,6 +62,11 @@ Ported from `New.modKernel_block_right`, `New.modKernel_sum_right` and `New.modK
 descends from https://github.com/lsernau/grh-lean). There the theta functionals are fixed by the
 spaces and the constant is `1`; here they are arbitrary. The splitting of the source along an
 arbitrary bijection is added here.
+
+The product laws follow the compatibility of the splittings of the Weil representation with
+orthogonal sums in M. Harris, S. S. Kudla and W. J. Sweet, *Theta dichotomy for unitary groups*,
+J. Amer. Math. Soc. 9 (1996), §1, which the roadmap names as the origin of
+`ShortGRH/WeilRepresentationsOnBanachSpacesOfData` §6.7.
 -/
 
 public section
@@ -100,13 +105,13 @@ theorem pairWeilRep_boxProd_of_target_blocks (f₁ : W.spaceOfData (pairSigns s�
       W.boxProd (pairSigns_comp_sumProdDistrib hs s) (W.pairWeilRep s s₁ a b h₄ h₇ (g, h₁) f₁)
         (W.pairWeilRep s s₂ a b' h₄ h₇ (g, h₂) f₂) := by
   have hχ : pairCharacter s s' a (b * b') (g, h) =
-      pairCharacter s s₂ a b' (g, h₂) * pairCharacter s s₁ a b (g, h₁) := by
+      pairCharacter s s₁ a b (g, h₁) * pairCharacter s s₂ a b' (g, h₂) := by
     simp only [pairCharacter_apply, det_eq_mul_of_blocks hh, map_mul, Subgroup.coe_mul,
       _root_.mul_apply, mul_inv]
     ac_rfl
   rw [pairWeilRep_apply, pairWeilRep_apply, pairWeilRep_apply, hχ,
     W.dataWeilRep_boxProd h₄ h₇ _ (coe_onHom_of_target_blocks g hh),
-    ContinuousLinearMap.map_smul₂, map_smul, smul_smul, Units.val_mul, mul_comm]
+    ContinuousLinearMap.map_smul₂, map_smul, smul_smul, Units.val_mul]
 
 variable {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
   {θ₁ : W.spaceOfData (pairSigns s₁ s) →L[ℂ] ℂ} {θ₂ : W.spaceOfData (pairSigns s₂ s) →L[ℂ] ℂ}
@@ -174,13 +179,13 @@ theorem pairWeilRep_boxProd_of_source_blocks (f₁ : W.spaceOfData (pairSigns s'
       W.boxProd (pairSigns_comp_prodSumDistrib s' hs) (W.pairWeilRep s₁ s' a b h₄ h₇ (g₁, h) f₁)
         (W.pairWeilRep s₂ s' a' b h₄ h₇ (g₂, h) f₂) := by
   have hχ : pairCharacter s s' (a * a') b (g, h) =
-      pairCharacter s₂ s' a' b (g₂, h) * pairCharacter s₁ s' a b (g₁, h) := by
+      pairCharacter s₁ s' a b (g₁, h) * pairCharacter s₂ s' a' b (g₂, h) := by
     simp only [pairCharacter_apply, det_eq_mul_of_blocks hg, map_mul, Subgroup.coe_mul,
       _root_.mul_apply, mul_inv]
     ac_rfl
   rw [pairWeilRep_apply, pairWeilRep_apply, pairWeilRep_apply, hχ,
     W.dataWeilRep_boxProd h₄ h₇ _ (coe_onHom_of_source_blocks h hg),
-    ContinuousLinearMap.map_smul₂, map_smul, smul_smul, Units.val_mul, mul_comm]
+    ContinuousLinearMap.map_smul₂, map_smul, smul_smul, Units.val_mul]
 
 variable {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
   {θ₁ : W.spaceOfData (pairSigns s' s₁) →L[ℂ] ℂ} {θ₂ : W.spaceOfData (pairSigns s' s₂) →L[ℂ] ℂ}
@@ -357,8 +362,15 @@ theorem exists_norm_eq_one_modKernel_sum_right {T₁ : FramedHermitianSpace E s�
             W.modKernel a b' h₄ h₇ θ₂ h𝔪 Ψ₂ P₂ (g, h₂) := by
   obtain ⟨c, hc, hker⟩ := W.exists_norm_eq_one_modKernel_of_target_blocks h₄ h₇
     (e := Equiv.refl _) (T₁ := T₁) (T₂ := T₂) (by simp) hθ hθ₁ hθ₂
-  exact ⟨c, hc, fun a b b' 𝔪 h𝔪 Ψ₁ Ψ₂ P₁ P₂ g h₁ h₂ ↦ by
-    simpa using hker a b b' 𝔪 h𝔪 Ψ₁ Ψ₂ P₁ P₂ g _ h₁ h₂ (by rw [coe_reindexEquiv]; simp)⟩
+  refine ⟨c, hc, fun a b b' 𝔪 h𝔪 Ψ₁ Ψ₂ P₁ P₂ g h₁ h₂ ↦ ?_⟩
+  -- Reindexing along the identity changes nothing.
+  have hh : (sumHom E s₁ s₂ (h₁, h₂) : GL (n₁ ⊕ n₂) (InfiniteAdeleRing E) ×
+      GL (n₁ ⊕ n₂) 𝔸ᶠ[E]) =
+        reindexEquiv E (.refl _) (Sum.elim s₁ s₂) (sumHom E s₁ s₂ (h₁, h₂)) := by
+    rw [coe_reindexEquiv]; simp
+  -- What is left is to read `Equiv.refl _ ∘ Sum.inl` as `Sum.inl`, and likewise for `Sum.inr`.
+  simpa only [Equiv.coe_refl, Function.id_comp] using
+    hker a b b' 𝔪 h𝔪 Ψ₁ Ψ₂ P₁ P₂ g (sumHom E s₁ s₂ (h₁, h₂)) h₁ h₂ hh
 
 /-- **The kernel modulo `𝔪` of an orthogonal sum of sources.** For theta functionals `θ`, `θ₁`, `θ₂`
 of `Hom(S₁ ⊕ S₂, T)`, `Hom(S₁, T)`, `Hom(S₂, T)` there is `c` of modulus one with
@@ -396,8 +408,15 @@ theorem exists_norm_eq_one_modKernel_sum_left {S₁ : FramedHermitianSpace E s�
             W.modKernel a' b h₄ h₇ θ₂ h𝔪 Ψ₂ P₂ (g₂, h) := by
   obtain ⟨c, hc, hker⟩ := W.exists_norm_eq_one_modKernel_of_source_blocks h₄ h₇
     (e := Equiv.refl _) (S₁ := S₁) (S₂ := S₂) (by simp) hθ hθ₁ hθ₂
-  exact ⟨c, hc, fun a a' b 𝔪 h𝔪 Ψ₁ Ψ₂ P₁ P₂ g₁ g₂ h ↦ by
-    simpa using hker a a' b 𝔪 h𝔪 Ψ₁ Ψ₂ P₁ P₂ _ g₁ g₂ h (by rw [coe_reindexEquiv]; simp)⟩
+  refine ⟨c, hc, fun a a' b 𝔪 h𝔪 Ψ₁ Ψ₂ P₁ P₂ g₁ g₂ h ↦ ?_⟩
+  -- Reindexing along the identity changes nothing.
+  have hg : (sumHom E s₁ s₂ (g₁, g₂) : GL (n₁ ⊕ n₂) (InfiniteAdeleRing E) ×
+      GL (n₁ ⊕ n₂) 𝔸ᶠ[E]) =
+        reindexEquiv E (.refl _) (Sum.elim s₁ s₂) (sumHom E s₁ s₂ (g₁, g₂)) := by
+    rw [coe_reindexEquiv]; simp
+  -- What is left is to read `Equiv.refl _ ∘ Sum.inl` as `Sum.inl`, and likewise for `Sum.inr`.
+  simpa only [Equiv.coe_refl, Function.id_comp] using
+    hker a a' b 𝔪 h𝔪 Ψ₁ Ψ₂ P₁ P₂ (sumHom E s₁ s₂ (g₁, g₂)) g₁ g₂ h hg
 
 end ThetaFunctional
 

@@ -216,17 +216,14 @@ theorem inverseTranspose_fromBlocksGL (u : GL m A × GL k A) :
     inverseTranspose (fromBlocksGL u) =
       fromBlocksGL (inverseTranspose u.1, inverseTranspose u.2) := by
   refine Units.ext ?_
-  rw [coe_inverseTranspose, ← map_inv, coe_fromBlocksGL, coe_fromBlocksGL, fromBlocks_transpose,
-    coe_inverseTranspose, coe_inverseTranspose, transpose_zero, transpose_zero, Prod.fst_inv,
-    Prod.snd_inv]
+  simp [coe_inverseTranspose, ← map_inv, coe_fromBlocksGL, fromBlocks_transpose]
 
 /-- The inverse transpose commutes with reindexing. -/
 @[simp]
 theorem inverseTranspose_reindexGL (e : m ≃ n) (u : GL m A) :
     inverseTranspose (e.reindexGL A u) = e.reindexGL A (inverseTranspose u) := by
   refine Units.ext ?_
-  rw [coe_inverseTranspose, ← map_inv, Equiv.coe_reindexGL, Equiv.coe_reindexGL,
-    coe_inverseTranspose, transpose_submatrix]
+  simp [coe_inverseTranspose, ← map_inv, Equiv.coe_reindexGL, transpose_submatrix]
 
 end Block
 

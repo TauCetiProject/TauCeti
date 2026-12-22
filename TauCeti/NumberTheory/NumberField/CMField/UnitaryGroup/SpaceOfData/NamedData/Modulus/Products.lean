@@ -19,15 +19,10 @@ The product of data (`TauCeti.WeilData.boxProd`) of the data modulo `𝔪`
 product of the Fock vectors `v₁` and `v₂`. For the Fock vectors of polynomials `P₁`, `P₂` the
 external product is the Fock vector of `P₁ P₂`, with the variables of each factor renamed along `e`.
 
-The datum modulo `𝔪` of the constant function `1` is the real insertion of the Fock vector into the
-vacuum. So the vacuum is a datum modulo every `𝔪`, and the product of a datum modulo `𝔪` with the
-vacuum is again one.
-
 ## Main results
 
 * `TauCeti.WeilData.boxProd_modDatum`, `TauCeti.WeilData.boxProd_modDatum_polyVector`: products of
   data modulo `𝔪`.
-* `TauCeti.WeilData.modDatum_one_left`: the datum modulo `𝔪` of the constant function `1`.
 
 ## Attribution
 
@@ -50,27 +45,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
   {ι ι₁ ι₂ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂]
   [DecidableEq ι₂] {ε : ι → ℤˣ} {ε₁ : ι₁ → ℤˣ} {ε₂ : ι₂ → ℤˣ} {e : ι₁ ⊕ ι₂ ≃ ι}
   [DecidableEq (InfinitePlace E)] {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
-
-/-- The datum modulo `𝔪` of the constant function `1` and a Fock vector `v` is the real insertion of
-`v` into the vacuum. -/
-@[simp]
-theorem modDatum_one_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
-    W.modDatum h𝔪 (1 : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) v =
-      W.realIntegrated ε v (W.dataVacuum ε) := by
-  have hc := h𝔪.indicatorOne_support_mul_star_eq_zero
-  -- The lift of `1` is the indicator of the box, which names the vacuum projection above `𝔪`.
-  have h : (integralBox (K := E) (ι := ι) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) :
-      Set (ι → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ)) ∈
-        LinearMap.range (W.schrodingerCombination 𝔪.support) := by
-    simpa only [OpenAddSubgroup.coe_toAddSubgroup] using
-      W.mem_range_schrodingerCombination hc (isSchwartzBruhatAbove_integralBox (K := E) (ι := ι) _)
-  have h₁ : W.schrodingerOp ε hc (W.integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot 1) =
-      W.projOn ε 𝔪.support := by
-    rw [← W.schrodingerOp_indicator hc h]
-    congr 1
-    exact Subtype.ext ((W.coe_integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot 1).trans
-      (integralBoxResidueLift_one _ _))
-  rw [modDatum_def, h₁, projOn_dataVacuum]
 
 variable (hε : ε ∘ e = Sum.elim ε₁ ε₂)
   (Ψ₁ : (ι₁ → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
