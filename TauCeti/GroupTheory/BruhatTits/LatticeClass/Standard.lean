@@ -170,10 +170,10 @@ neighbour of the class of the standard lattice. -/
 theorem graph_adj_mk_stdLattice_scaleSnd {ϖ : O} (hϖ : Irreducible ϖ) {π : Kˣ}
     (hπ : algebraMap O K ϖ = π) :
     (graph O K (Fin 2 → K)).Adj (mk (stdLattice O K (Fin 2)))
-      (SpecialLinearGroup.scaleSnd π • mk (stdLattice O K (Fin 2))) := by
+      (scaleSnd π • mk (stdLattice O K (Fin 2))) := by
   rw [smul_mk]
   have hmem {v : Fin 2 → O} :
-      algebraMap O K ∘ v ∈ ((SpecialLinearGroup.scaleSnd π • stdLattice O K (Fin 2) :
+      algebraMap O K ∘ v ∈ ((scaleSnd π • stdLattice O K (Fin 2) :
         fullLattices O K _) : Submodule O (Fin 2 → K)) ↔ ϖ ∣ v 1 := by
     rw [fullLattices.val_linearEquiv_smul, Submodule.mem_smul_pointwise_iff_exists]
     constructor
@@ -184,7 +184,7 @@ theorem graph_adj_mk_stdLattice_scaleSnd {ϖ : O} (hϖ : Irreducible ϖ) {π : K
     · rintro ⟨c, hc⟩
       refine ⟨algebraMap O K ∘ ![v 0, c], mem_stdLattice.2 ⟨_, rfl⟩, funext fun i => ?_⟩
       fin_cases i <;> simp [hc, hπ]
-  have hle : ((SpecialLinearGroup.scaleSnd π • stdLattice O K (Fin 2) : fullLattices O K _) :
+  have hle : ((scaleSnd π • stdLattice O K (Fin 2) : fullLattices O K _) :
       Submodule O (Fin 2 → K)) ≤ stdLattice O K (Fin 2) := by
     rw [fullLattices.val_linearEquiv_smul]
     intro x hx

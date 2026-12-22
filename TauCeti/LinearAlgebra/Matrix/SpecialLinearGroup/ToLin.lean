@@ -17,7 +17,7 @@ linear automorphism `diag(1, d)`.
 
 ## Main definitions
 
-* `Matrix.SpecialLinearGroup.scaleSnd`: the automorphism `diag(1, d)` of `R²`.
+* `TauCeti.scaleSnd`: the automorphism `diag(1, d)` of `R²`.
 
 ## Main results
 
@@ -40,6 +40,12 @@ theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fin
   rw [toLin'_apply]
   exact funext fun i ↦ (f.map_mulVec (g : Matrix n n R) v i).symm
 
+end Matrix.SpecialLinearGroup
+
+namespace TauCeti
+
+open Matrix
+
 variable {R : Type*} [CommRing R]
 
 /-- The automorphism `diag(1, d)` of `R²`, which scales the second coordinate by `d`: the linear
@@ -50,11 +56,16 @@ noncomputable def scaleSnd (d : Rˣ) : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R) :=
 
 @[simp]
 theorem scaleSnd_apply (d : Rˣ) (x : Fin 2 → R) : scaleSnd d x = ![x 0, d * x 1] := by
-  have h : scaleSnd d x =
-      (GeneralLinearGroup.diagonal ![1, d] : Matrix (Fin 2) (Fin 2) R) *ᵥ x := (rfl)
-  rw [h, diagGL_coe_fin_two]
+  rw [scaleSnd, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+    GeneralLinearGroup.toLin_apply, mulVecLin_apply, diagGL_coe_fin_two]
   ext i
   fin_cases i <;> simp [mulVec_diagonal]
+
+end TauCeti
+
+namespace Matrix.SpecialLinearGroup
+
+variable {R : Type*} [CommRing R]
 
 /-- The action of `SL₂(R)` on `R²` turns `Matrix.SpecialLinearGroup.conjDiagonal d` into
 conjugation by `diag(1, d)`. -/
@@ -62,7 +73,9 @@ theorem toLin'_conjDiagonal (d : Rˣ) (g : SL(2, R)) :
     toLin' (conjDiagonal d g) = scaleSnd d * toLin' g * (scaleSnd d)⁻¹ := by
   have h (g : SL(2, R)) : toLin' g =
       LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (GeneralLinearGroup.toLin (toGL g)) :=
-    LinearEquiv.ext fun _ => rfl
+    LinearEquiv.toLinearMap_injective <| by
+      rw [toLin'_to_linearMap, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+        GeneralLinearGroup.coe_toLin, coe_GL_coe_matrix]
   rw [h, h, toGL_conjDiagonal, scaleSnd]
   simp only [map_mul, map_inv]
 
