@@ -12,6 +12,9 @@ import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.InformationTheory.KullbackLeibler.Comparable
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
+import TauCeti.MeasureTheory.Measure.Smul
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
 # Geometric convergence of iterative proportional fitting
@@ -92,21 +95,6 @@ section Potentials
 
 variable {g : X × Y → ℝ} {a b : ℝ} {φ : X → ℝ} {ψ : Y → ℝ}
 
-/-- If the law of `f` under the measure with density `exp h` against `ρ` has density `exp u` against
-the target `m`, then fitting this law subtracts `u ∘ f` from the log-density. -/
-private theorem fitLaw_withDensity_exp {Ω Z : Type*} [MeasurableSpace Ω] [MeasurableSpace Z]
-    {ρ : Measure Ω} {m : Measure Z} [SigmaFinite m] {f : Ω → Z} {h : Ω → ℝ} {u : Z → ℝ}
-    (hf : Measurable f) (hh : Measurable h) (hu : Measurable u)
-    (hmap : (ρ.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).map f =
-      m.withDensity fun z ↦ ENNReal.ofReal (Real.exp (u z))) :
-    (ρ.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).fitLaw f m =
-      ρ.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω + -u (f ω))) := by
-  have : SigmaFinite ((ρ.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).map f) := by
-    rw [hmap]
-    exact SigmaFinite.withDensity_ofReal _
-  rw [fitLaw_of_map_eq_withDensity_exp hf hu.aemeasurable hmap,
-    ← withDensity_ofReal_exp_add (by fun_prop)]
-
 /-- **One sweep of proportional fitting is a Sinkhorn sweep of the potentials.** For a kernel `g`
 with values in `[a, b]`, bounded measurable `ψ` and measurable `φ`, a sweep maps the measure with
 density `exp (φ(x) + ψ(y) + g(x, y))` against `μ.prod ν` to the one whose row potential is
@@ -114,7 +102,7 @@ density `exp (φ(x) + ψ(y) + g(x, y))` against `μ.prod ν` to the one whose ro
 `φ` is forgotten. -/
 theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hφ : Measurable φ)
-    (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) :
+    (hψ : Measurable ψ) {C : ℝ} (hC : ∀ y, |ψ y| ≤ C) :
     ((μ.prod ν).withDensity fun z ↦
         ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2 + g z))).proportionalFittingStep μ ν =
       (μ.prod ν).withDensity fun z ↦ ENNReal.ofReal
@@ -123,10 +111,9 @@ theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [IsFini
   · simp [proportionalFittingStep_def, fitLaw_def]
   rcases eq_or_ne ν 0 with rfl | hν
   · simp [proportionalFittingStep_def, fitLaw_def]
-  obtain ⟨hφ', C', hC'⟩ := bounded_neg_logIntegralExp hg hgab ν ψ
-  obtain ⟨hψ, C, hC⟩ := hψ
-  have hS := (bounded_sinkhornSweep hg hgab μ ν ψ).1
-  have hrow := fitLaw_withDensity_exp (ρ := μ.prod ν) (m := μ) (f := Prod.fst)
+  have hφ' := measurable_neg_logIntegralExp_of_mem_Icc hg hgab ν ψ
+  obtain ⟨C', hC'⟩ := exists_abs_neg_logIntegralExp_le hg hgab ν ψ
+  have hrow := fitLaw_withDensity_exp (π := μ.prod ν) (μ := μ) (f := Prod.fst)
     (h := fun z ↦ φ z.1 + ψ z.2 + g z) (u := fun x ↦ φ x + logIntegralExp g ν ψ x) measurable_fst
     (by fun_prop) (hφ.add (measurable_logIntegralExp hg hψ)) (by
       rw [← Measure.fst, fst_withDensity_prod (by fun_prop)]
@@ -139,9 +126,9 @@ theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [IsFini
       -(φ z.1 + logIntegralExp g ν ψ z.1)))) = fun z ↦
         ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) z.1 + ψ z.2 + g z)) :=
     funext fun z ↦ by rw [Pi.neg_apply]; ring_nf
-  have hcol := fitLaw_withDensity_exp (ρ := μ.prod ν) (m := ν) (f := Prod.snd)
+  have hcol := fitLaw_withDensity_exp (π := μ.prod ν) (μ := ν) (f := Prod.snd)
     (h := fun z ↦ (-logIntegralExp g ν ψ) z.1 + ψ z.2 + g z)
-    (u := fun y ↦ ψ y - sinkhornSweep g μ ν ψ y) measurable_snd (by fun_prop) (hψ.sub hS) (by
+    (u := fun y ↦ ψ y - sinkhornSweep g μ ν ψ y) measurable_snd (by fun_prop) (by fun_prop) (by
       rw [← Measure.snd, snd_withDensity_prod (by fun_prop)]
       congr 1
       funext y
@@ -164,16 +151,17 @@ theorem proportionalFitting_succ_withDensity_exp [IsFiniteMeasure μ] [IsFiniteM
       (μ.prod ν).withDensity fun z ↦ ENNReal.ofReal (Real.exp
         ((-logIntegralExp g ν ((sinkhornSweep g μ ν)^[n] 0)) z.1 +
           (sinkhornSweep g μ ν)^[n + 1] 0 z.2 + g z)) := by
-  have hbd := bounded_sinkhornSweep_iterate (μ := μ) (ν := ν) hg hgab
-    (ψ := 0) ⟨measurable_const, 0, fun y ↦ by simp⟩
   induction n with
   | zero =>
     simpa using proportionalFittingStep_withDensity_exp_add (μ := μ) (ν := ν) hg hgab
-      (φ := 0) measurable_const (hbd 0)
+      (φ := 0) (ψ := 0) measurable_const measurable_const (C := 0) (by simp)
   | succ n ih =>
     rw [proportionalFitting_succ, ih, Function.iterate_succ_apply' _ (n + 1)]
+    obtain ⟨C, hC⟩ := exists_abs_sinkhornSweep_iterate_le (μ := μ) (ν := ν) (ψ := 0) hg hgab
+      (C := 0) (by simp) (n + 1)
     exact proportionalFittingStep_withDensity_exp_add hg hgab
-      (bounded_neg_logIntegralExp hg hgab ν _).1 (hbd (n + 1))
+      (measurable_neg_logIntegralExp_of_mem_Icc hg hgab ν _)
+      (measurable_sinkhornSweep_iterate hg measurable_const _) hC
 
 end Potentials
 
@@ -216,9 +204,8 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
   obtain ⟨ψ, hψ, hfix, hψn, hφn, hn⟩ :=
     exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le hμν hg hab hgab
   have hψC (y : Y) : |ψ y| ≤ b - a := by simpa using hψn 0 y
-  obtain ⟨hφ, C, hC⟩ := bounded_neg_logIntegralExp hg hgab ν ψ
-  have hbd := bounded_sinkhornSweep_iterate (μ := μ) (ν := ν) hg hgab
-    (ψ := 0) ⟨measurable_const, 0, fun y ↦ by simp⟩
+  have hφ := measurable_neg_logIntegralExp_of_mem_Icc hg hgab ν ψ
+  obtain ⟨C, hC⟩ := exists_abs_neg_logIntegralExp_le hg hgab ν ψ
   -- Densities against `R` and against `μ.prod ν`.
   have hdens (φ : X → ℝ) (ψ : Y → ℝ) :
       R.withDensity (fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2))) =
@@ -226,7 +213,7 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
     rw [hR, ← withDensity_ofReal_exp_add (by fun_prop)]
     simp only [add_comm (g _)]
   have hR' : IsFiniteMeasure R :=
-    isFiniteMeasure_of_le ((Real.exp b).toNNReal • μ.prod ν) hb
+    isFiniteMeasure_of_le _ (ofReal_smul _ (μ.prod ν) ▸ hb)
   have hσ := isCoupling_withDensity_exp_of_sinkhornSweep_eq_self hμν hg
     (fun z ↦ abs_le_max_abs_abs (hgab z).1 (hgab z).2) hfix
   rw [← hdens] at hσ
@@ -235,8 +222,8 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
   · exact hπ.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity hπR hσ rfl hφ hψ
       (.of_bound hφ.aestronglyMeasurable C (ae_of_all _ hC))
       (.of_bound hψ.aestronglyMeasurable (b - a) (ae_of_all _ hψC))
-  · have hφ' := (bounded_neg_logIntegralExp hg hgab ν ((sinkhornSweep g μ ν)^[n] 0)).1
-    refine ⟨hφ', (hbd (n + 1)).1, ?_, hφn n, hψn (n + 1), hn n⟩
+  · refine ⟨measurable_neg_logIntegralExp_of_mem_Icc hg hgab ν _,
+      measurable_sinkhornSweep_iterate hg measurable_const (n + 1), ?_, hφn n, hψn (n + 1), hn n⟩
     rw [hdens, hR, proportionalFitting_succ_withDensity_exp hg hgab]
 
 /-- Under the comparison hypothesis every iterate has the mass of the marginals. -/
@@ -246,10 +233,10 @@ private theorem IsCoupling.proportionalFitting_succ_univ [IsFiniteMeasure μ]
     R.proportionalFitting μ ν (n + 1) univ = μ univ := by
   have := hπ.isFiniteMeasure
   have : IsFiniteMeasure ν := hπ.snd_eq ▸ inferInstance
-  have : IsFiniteMeasure R := isFiniteMeasure_of_le ((Real.exp b).toNNReal • μ.prod ν) hb
+  have : IsFiniteMeasure R := isFiniteMeasure_of_le _ (ofReal_smul _ (μ.prod ν) ▸ hb)
   have hfin : schroedingerValue R μ ν ≠ ∞ :=
-    schroedingerValue_ne_top_of_smul_prod_le hπ.measure_univ_eq (c := (Real.exp a).toNNReal)
-      (by simp [Real.exp_pos]) ha
+    schroedingerValue_ne_top_of_smul_prod_le hπ.measure_univ_eq (by simp [Real.exp_pos])
+      (ofReal_smul _ (μ.prod ν) ▸ ha)
   rw [hπ.measure_univ_eq, ← Measure.snd_univ, proportionalFitting_succ,
     snd_proportionalFittingStep_proportionalFitting hfin]
 

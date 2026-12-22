@@ -68,8 +68,10 @@ a different argument and is not proved here.
 * `TauCeti.exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le`: for marginals of equal mass and a
   kernel with values in `[a, b]`, the iterates started at `0` converge uniformly to a fixed point,
   with explicit bounds of order `tanh ((b - a) / 2) ^ (2 * n)`.
-* `TauCeti.bounded_neg_logIntegralExp` and `TauCeti.bounded_sinkhornSweep`: for a bounded kernel,
-  a half-step and a sweep give bounded measurable potentials, whatever they are applied to.
+* `TauCeti.measurable_neg_logIntegralExp_of_mem_Icc`, `TauCeti.exists_abs_neg_logIntegralExp_le`,
+  `TauCeti.measurable_sinkhornSweep_of_mem_Icc` and `TauCeti.exists_abs_sinkhornSweep_le`: for a
+  bounded kernel, a half-step and a sweep give bounded measurable potentials, whatever they are
+  applied to.
 * `TauCeti.isCoupling_withDensity_exp_of_sinkhornSweep_eq_self`: a fixed point of the sweep solves
   the Schrödinger system.
 * `TauCeti.exists_isCoupling_withDensity_exp_add`: the Schrödinger system for a bounded measurable
@@ -340,6 +342,23 @@ theorem sinkhornSweep_def (g : X × Y → ℝ) (μ : Measure X) (ν : Measure Y)
     sinkhornSweep g μ ν ψ = -logIntegralExp (g ∘ Prod.swap) μ (-logIntegralExp g ν ψ) :=
   (rfl)
 
+/-- A Sinkhorn sweep maps measurable potentials to measurable potentials. For a bounded kernel the
+potential need not be measurable: see `TauCeti.measurable_sinkhornSweep_of_mem_Icc`. -/
+@[fun_prop]
+theorem measurable_sinkhornSweep [SFinite μ] [SFinite ν] (hg : Measurable g) (hψ : Measurable ψ) :
+    Measurable (sinkhornSweep g μ ν ψ) :=
+  (measurable_logIntegralExp (hg.comp measurable_swap) (measurable_logIntegralExp hg hψ).neg).neg
+
+/-- The iterates of the Sinkhorn sweep started at a measurable potential are measurable. -/
+@[fun_prop]
+theorem measurable_sinkhornSweep_iterate [SFinite μ] [SFinite ν] (hg : Measurable g)
+    (hψ : Measurable ψ) (n : ℕ) : Measurable ((sinkhornSweep g μ ν)^[n] ψ) := by
+  induction n with
+  | zero => exact hψ
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact measurable_sinkhornSweep hg ih
+
 omit [MeasurableSpace X] [MeasurableSpace Y] in
 private theorem mem_Icc_swap (hgab : ∀ z, g z ∈ Icc a b) (z : Y × X) :
     (g ∘ Prod.swap) z ∈ Icc a b :=
@@ -381,10 +400,9 @@ private theorem logIntegralExp_zero_eq_zero (hg : Measurable g) (hgab : ∀ z, g
     simp [logIntegralExp]
   · exact logIntegralExp_eq_zero_of_not_integrable hg hgab (by simpa [integrable_const_iff])
 
-/-- For a bounded kernel, the negative of the log-partition transform is bounded and measurable,
-whatever the potential and the measure: where `exp ψ` is integrable, the potential can be absorbed
-in a finite measure, and otherwise the transform vanishes. -/
-theorem bounded_neg_logIntegralExp (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+/- Where `exp ψ` is integrable, the potential can be absorbed in a finite measure, and otherwise the
+transform vanishes. -/
+private theorem bounded_neg_logIntegralExp (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
     (ν : Measure Y) (ψ : Y → ℝ) :
     Measurable (-logIntegralExp g ν ψ) ∧ ∃ C, ∀ x, |(-logIntegralExp g ν ψ) x| ≤ C := by
   by_cases hψ : Integrable (fun y ↦ Real.exp (ψ y)) ν
@@ -407,13 +425,44 @@ theorem bounded_neg_logIntegralExp (hg : Measurable g) (hgab : ∀ z, g z ∈ Ic
     (fun y ↦ abs_le_max_abs_abs (hgab (x, y)).1 (hgab (x, y)).2) measurable_const
     (C := 0) fun _ ↦ abs_zero.le)⟩
 
-/-- A Sinkhorn sweep for a bounded kernel gives a bounded measurable potential, whatever the
-potential it is applied to. In particular every fixed point of the sweep is bounded and
-measurable. -/
-theorem bounded_sinkhornSweep (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (μ : Measure X)
-    (ν : Measure Y) (ψ : Y → ℝ) :
+/-- For a bounded kernel, the negative of the log-partition transform is measurable, whatever the
+potential and the measure. -/
+theorem measurable_neg_logIntegralExp_of_mem_Icc (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (ν : Measure Y) (ψ : Y → ℝ) : Measurable (-logIntegralExp g ν ψ) :=
+  (bounded_neg_logIntegralExp hg hgab ν ψ).1
+
+/-- For a bounded kernel, the negative of the log-partition transform is bounded, whatever the
+potential and the measure. -/
+theorem exists_abs_neg_logIntegralExp_le (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (ν : Measure Y) (ψ : Y → ℝ) : ∃ C, ∀ x, |(-logIntegralExp g ν ψ) x| ≤ C :=
+  (bounded_neg_logIntegralExp hg hgab ν ψ).2
+
+private theorem bounded_sinkhornSweep (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (μ : Measure X) (ν : Measure Y) (ψ : Y → ℝ) :
     Measurable (sinkhornSweep g μ ν ψ) ∧ ∃ C, ∀ y, |sinkhornSweep g μ ν ψ y| ≤ C :=
   bounded_neg_logIntegralExp (hg.comp measurable_swap) (mem_Icc_swap hgab) μ _
+
+/-- A Sinkhorn sweep for a bounded kernel gives a measurable potential, whatever the potential it is
+applied to. In particular every fixed point of the sweep is measurable. -/
+theorem measurable_sinkhornSweep_of_mem_Icc (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (μ : Measure X) (ν : Measure Y) (ψ : Y → ℝ) : Measurable (sinkhornSweep g μ ν ψ) :=
+  (bounded_sinkhornSweep hg hgab μ ν ψ).1
+
+/-- A Sinkhorn sweep for a bounded kernel gives a bounded potential, whatever the potential it is
+applied to. In particular every fixed point of the sweep is bounded. -/
+theorem exists_abs_sinkhornSweep_le (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (μ : Measure X) (ν : Measure Y) (ψ : Y → ℝ) : ∃ C, ∀ y, |sinkhornSweep g μ ν ψ y| ≤ C :=
+  (bounded_sinkhornSweep hg hgab μ ν ψ).2
+
+/-- The iterates of the Sinkhorn sweep for a bounded kernel, started at a bounded potential, are
+bounded. -/
+theorem exists_abs_sinkhornSweep_iterate_le (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) {C : ℝ}
+    (hC : ∀ y, |ψ y| ≤ C) (n : ℕ) : ∃ C', ∀ y, |(sinkhornSweep g μ ν)^[n] ψ y| ≤ C' := by
+  cases n with
+  | zero => exact ⟨C, hC⟩
+  | succ n =>
+    rw [Function.iterate_succ_apply']
+    exact exists_abs_sinkhornSweep_le hg hgab μ ν _
 
 /-- The half-step on a kernel with values in `[a, b]` contracts oscillations by the factor
 `tanh ((b - a) / 2)`. -/
@@ -480,7 +529,6 @@ private theorem abs_sinkhornSweep_sub_le [IsFiniteMeasure μ] (hμν : μ univ =
   have hν' := Measure.measure_univ_ne_zero.2 hν
   have hμ : μ ≠ 0 := Measure.measure_univ_ne_zero.1 (hμν ▸ hν')
   have hφ := (bounded_neg_logIntegralExp hg hgab ν ψ).1
-  have hS := (bounded_sinkhornSweep hg hgab μ ν ψ).1
   obtain ⟨hrow, hcol⟩ := lintegral_rows_and_columns hμ hν hg hgab hψ
   have hmass : ∫⁻ y, ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)) ∂ν = ν univ := by
     have := hψ.1
@@ -540,17 +588,12 @@ private theorem abs_sinkhornSweep_sub_sub_le [IsFiniteMeasure μ] [IsFiniteMeasu
     (abs_neg_logIntegralExp_sub_add_le hν hg hgab hψ₁ hψ₂ hω) y
   rwa [neg_neg] at this
 
-/-- The iterates of the Sinkhorn sweep for a bounded kernel, started at a bounded measurable
-potential, are bounded and measurable. -/
-theorem bounded_sinkhornSweep_iterate (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
-    (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) (n : ℕ) :
+private theorem bounded_sinkhornSweep_iterate [SFinite μ] [SFinite ν] (hg : Measurable g)
+    (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) (n : ℕ) :
     Measurable ((sinkhornSweep g μ ν)^[n] ψ) ∧
-      ∃ C, ∀ y, |(sinkhornSweep g μ ν)^[n] ψ y| ≤ C := by
-  cases n with
-  | zero => exact hψ
-  | succ n =>
-    rw [Function.iterate_succ_apply']
-    exact bounded_sinkhornSweep hg hgab μ ν _
+      ∃ C, ∀ y, |(sinkhornSweep g μ ν)^[n] ψ y| ≤ C :=
+  let ⟨hψ, _, hC⟩ := hψ
+  ⟨measurable_sinkhornSweep_iterate hg hψ n, exists_abs_sinkhornSweep_iterate_le hg hgab hC n⟩
 
 /-- **The Sinkhorn iteration started at `0` converges** to a bounded fixed point of the sweep, when
 `μ` and `ν` have the same nonzero mass. -/
@@ -692,7 +735,7 @@ measure, `ν` a measure of the same mass, and `g` a bounded measurable function 
 is a fixed point of the sweep and `φ = -logIntegralExp g ν ψ` is its row potential, then
 `exp (φ(x) + ψ(y) + g(x, y))` is the density, against `μ.prod ν`, of a coupling of `μ` and `ν`. No
 regularity of `ψ` is assumed: a fixed point is bounded and measurable
-(`TauCeti.bounded_sinkhornSweep`). -/
+(`TauCeti.exists_abs_sinkhornSweep_le`, `TauCeti.measurable_sinkhornSweep_of_mem_Icc`). -/
 theorem isCoupling_withDensity_exp_of_sinkhornSweep_eq_self [IsFiniteMeasure μ]
     (hμν : μ univ = ν univ) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) {ψ : Y → ℝ}
     (hfix : sinkhornSweep g μ ν ψ = ψ) :
