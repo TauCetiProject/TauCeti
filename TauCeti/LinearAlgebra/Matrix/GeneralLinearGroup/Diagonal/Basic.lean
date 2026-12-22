@@ -68,6 +68,8 @@ element (`TauCeti.diagGL_const`).
   `x ↦ tᵢ x tⱼ⁻¹`, and `TauCeti.diagGL_inv_mul_mul_apply` conjugation by its inverse;
   `TauCeti.coe_diagGL_mul_mul_inv_apply` and `TauCeti.coe_diagGL_inv_mul_mul_apply` are the same
   formulas for an arbitrary square matrix.
+* `TauCeti.coe_diagGL_mulSingle_mul_mulSingle_inv`: over a ring, the diagonal matrix with `u` at
+  `i`, `u⁻¹` at `j` and `1` elsewhere is `1 + (u - 1) E_{ii} + (u⁻¹ - 1) E_{jj}`.
 * `TauCeti.isUnit_apply_of_isDiag`: the diagonal entries of an invertible diagonal matrix are
   units.
 * `TauCeti.coe_inv_of_coe_eq_diagonal`: over a division ring, the inverse of an invertible
@@ -308,6 +310,25 @@ end Subsingleton
 
 end Semiring
 
+/-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
+matrix of the same powers of `ϖ`. -/
+theorem coe_diagGL_zpow_natCast {R : Type*} [CommSemiring R] {K : Type*} [Semiring K]
+    [Algebra R K] {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π) (α : ι → ℕ) :
+    ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL ι K) : Matrix ι ι
+        K) =
+      (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij, ← hπ]
+
+/-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
+theorem diagGL_zpow_add_const {K : Type*} [Semiring K] {π : Kˣ} (a : ι → ℤ) (m : ℤ) :
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL ι K) =
+      GeneralLinearGroup.scalar ι (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
+  rw [← diagGL_const_mul]
+  congr 1
+  funext i
+  rw [add_comm, _root_.zpow_add]
+
 section CommSemiring
 
 variable [CommSemiring k]
@@ -475,6 +496,27 @@ end DivisionRing
 section Ring
 
 variable [Ring k]
+
+/-- The diagonal matrix with `u` at `i`, `u⁻¹` at `j` and `1` elsewhere is
+`1 + (u - 1) E_{ii} + (u⁻¹ - 1) E_{jj}`, for `i ≠ j`. -/
+theorem coe_diagGL_mulSingle_mul_mulSingle_inv {i j : ι} (hij : i ≠ j) (u : kˣ) :
+    (GeneralLinearGroup.diagonal (Pi.mulSingle i u * Pi.mulSingle j u⁻¹) : Matrix ι ι k) =
+      1 + Matrix.single i i ((u : k) - 1) + Matrix.single j j (((u⁻¹ : kˣ) : k) - 1) := by
+  rw [GeneralLinearGroup.coe_diagonal_apply]
+  ext p q
+  rw [Matrix.diagonal_apply]
+  by_cases hpq : p = q
+  · subst hpq
+    by_cases hpi : p = i
+    · subst hpi
+      simp [hij.symm]
+    · by_cases hpj : p = j
+      · subst hpj
+        simp [hij]
+      · simp [Ne.symm hpi, Ne.symm hpj, hpi, hpj]
+  · have hi : ¬(i = p ∧ i = q) := fun h ↦ hpq (h.1.symm.trans h.2)
+    have hj : ¬(j = p ∧ j = q) := fun h ↦ hpq (h.1.symm.trans h.2)
+    simp [hpq, hi, hj]
 
 /-- `-1` lies in the diagonal torus. -/
 theorem neg_one_mem_diagonalTorus : (-1 : GL (Fin n) k) ∈ diagonalTorus k n :=

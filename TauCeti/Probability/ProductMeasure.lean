@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Topology.Instances.CantorSpace
--- Non-public: independence of disjoint coordinate blocks is used only inside the proofs.
+-- Non-public: independence of disjoint coordinate blocks and absolute continuity of finite
+-- products are used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -53,12 +56,16 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
   unless every factor is a probability measure.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
+* `TauCeti.infinitePi_absolutelyContinuous_infinitePi`: infinite products whose factors agree
+  outside a finite set and are absolutely continuous on it are absolutely continuous.
 * `TauCeti.infinitePi_pi'`: unconditional finite-cylinder formula for `Measure.infinitePi`.
 * `TauCeti.infinitePi_wordCylinder`: under the product of copies of `P` on `ℕ → α`, the sequences
   beginning with a word `w` have mass `(w.map fun a ↦ P {a}).prod`, the product of `P {a}` over
   the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
+* `TauCeti.measurable_reversePrefix`, `TauCeti.measurePreserving_reversePrefix`: reversing the
+  first `n` coordinates is measurable and preserves the product of copies of a measure.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
   `s` and taking those of an independent sample off `s` preserves `Measure.infinitePi P`.
 * `TauCeti.measurePreserving_finset_piecewise_infinitePi`: the same for a finite set of indices,
@@ -73,6 +80,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
 * `TauCeti.infinitePi_uniformOn_univ_setOf_forall_eq_le`: independent uniform coordinates are
   constant on a finite set `s` with probability at most `card α · (card α)⁻¹ ^ #s`.
+  For a finite index type, `MeasureTheory.Measure.infinitePi_eq_pi` turns these two statements
+  into statements about the finite product `MeasureTheory.Measure.pi`.
 -/
 
 public section
@@ -200,6 +209,29 @@ theorem infinitePi_pi' (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure 
     infinitePi_eq_pi, pi_pi, Finset.univ_eq_attach,
     Finset.prod_attach s fun i ↦ μ i (t i)]
 
+/-- Infinite products whose factors agree outside a finite set `S` of coordinates, and are
+absolutely continuous on `S`, are absolutely continuous. -/
+theorem infinitePi_absolutelyContinuous_infinitePi (μ ν : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (ν i)] (S : Finset ι) (hS : ∀ i ∉ S, μ i = ν i)
+    (hac : ∀ i ∈ S, μ i ≪ ν i) : infinitePi μ ≪ infinitePi ν := by
+  classical
+  by_cases hμ : ∀ i, IsProbabilityMeasure (μ i)
+  swap
+  · rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hμ]
+    exact AbsolutelyContinuous.zero _
+  let e := MeasurableEquiv.piEquivPiSubtypeProd X (· ∈ S)
+  have hmap (R : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (R i)] :=
+    (measurePreserving_piEquivPiSubtypeProd_infinitePi R (· ∈ S)).map_eq
+  have hcompl : (fun i : {i // i ∉ S} ↦ μ i) = fun i : {i // i ∉ S} ↦ ν i :=
+    funext fun i ↦ hS i i.property
+  -- Split both products into the block over `S` and the block over its complement.
+  have h : (infinitePi μ).map e ≪ (infinitePi ν).map e := by
+    rw [hmap μ, hmap ν, hcompl]
+    refine AbsolutelyContinuous.prod ?_ AbsolutelyContinuous.rfl
+    rw [infinitePi_eq_pi, infinitePi_eq_pi]
+    exact AbsolutelyContinuous.pi fun i ↦ hac i i.property
+  simpa only [MeasurableEquiv.map_symm_map] using h.map e.symm.measurable
+
 end SplitAndCylinder
 
 /-- Under the product of copies of a probability measure `P` on `ℕ → α`, the word cylinder of `w`,
@@ -225,6 +257,28 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
     MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
+
+/-- Reversing the first `n` entries of a sequence is measurable. -/
+@[fun_prop]
+theorem measurable_reversePrefix {α : Type*} [MeasurableSpace α] (n : ℕ) :
+    Measurable (n.reversePrefix : (ℕ → α) → ℕ → α) :=
+  .of_eval fun i ↦ by
+    simp only [Nat.reversePrefix_apply]
+    exact measurable_pi_apply (n.revPrefix i)
+
+/-- Reversing the first `n` entries preserves the product law of a sequence of i.i.d. entries. -/
+theorem measurePreserving_reversePrefix {α : Type*} [MeasurableSpace α] (μ : Measure α) (n : ℕ) :
+    MeasurePreserving n.reversePrefix (Measure.infinitePi fun _ : ℕ ↦ μ)
+      (Measure.infinitePi fun _ : ℕ ↦ μ) := by
+  by_cases hμ : IsProbabilityMeasure μ
+  · have hrev : n.reversePrefix = fun (w : ℕ → α) i ↦ w (n.revPrefix i) :=
+      funext fun w ↦ funext (Nat.reversePrefix_apply n w)
+    rw [hrev]
+    exact measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ μ)
+      (Nat.revPrefix_injective n)
+  · rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ μ) (fun h ↦ hμ (h 0))]
+    exact ⟨measurable_reversePrefix n, Measure.map_zero _⟩
 
 /-- **Resampling the coordinates off a set preserves product measures.** For probability measures
 `P i` and a set `s` of indices, if `x` and `y` are independent with law `∏ i, P i`, then the

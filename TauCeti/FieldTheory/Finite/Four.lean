@@ -12,6 +12,7 @@ public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Data.Fin.VecNotation
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The four elements of a field of order four
@@ -19,7 +20,8 @@ import Mathlib.Tactic.LinearCombination
 A root `ω` of `X² + X + 1` labels the four elements as `0, 1, ω, ω²`.
 The explicit enumeration supports finite calculations over this alphabet without choosing
 another model of the field. In a field of order four the roots are exactly the elements other
-than `0` and `1`. Such a root is a cube root of unity, a field of order four has characteristic
+than `0` and `1`. Such a root is a cube root of unity (in any ring, by
+`TauCeti.pow_three_eq_one_of_sq_add_add_one_eq_zero`), a field of order four has characteristic
 two, and squaring exchanges the two roots.
 
 Additively, a field of four elements is the Klein four-group: `zmodTwoProdAddEquiv` sends
@@ -56,9 +58,7 @@ theorem sq_add_self_add_one_eq_zero_iff_of_natCard_eq_four (hF : Nat.card F = 4)
   let := Fintype.ofFinite F
   have hcard : Fintype.card F = 4 := by simpa only [Nat.card_eq_fintype_card] using hF
   have hpow : ω ^ 3 = 1 := by simpa [hcard] using FiniteField.pow_card_sub_one_eq_one ω h0
-  have hmul : (ω - 1) * (ω ^ 2 + ω + 1) = 0 := by
-    linear_combination hpow
-  exact (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr h1)
+  exact sq_add_add_one_eq_zero_of_pow_three_eq_one hpow h1
 
 /-- In any commutative semiring, the square of a root of `X² + X + 1` is again a root. -/
 theorem sq_sq_add_sq_add_one_eq_zero {R : Type*} [CommSemiring R]
@@ -68,11 +68,6 @@ theorem sq_sq_add_sq_add_one_eq_zero {R : Type*} [CommSemiring R]
       ((ω ^ 2) ^ 2 + ω ^ 2 + 1) + ω * (ω ^ 2 + ω + 1) := by ring
   rw [hω] at h
   simpa using h.symm
-
-/-- A root of `X² + X + 1` is a cube root of unity. -/
-theorem pow_three_eq_one_of_sq_add_self_add_one_eq_zero {R : Type*} [CommRing R] {ω : R}
-    (hω : ω ^ 2 + ω + 1 = 0) : ω ^ 3 = 1 := by
-  linear_combination (ω - 1) * hω
 
 omit [Finite F] in
 /-- Every field of order four contains a root of `X² + X + 1`. -/
@@ -186,7 +181,7 @@ theorem finFourEquiv_apply (hF : Nat.card F = 4) {ω : F}
 displayed at positions `1, 2, 3`. -/
 theorem sq_pow_finFourEquiv_symm (hF : Nat.card F = 4) {ω : F} (hω : ω ^ 2 + ω + 1 = 0)
     (a : Fˣ) : (ω ^ 2) ^ ![0, 0, 2, 1] ((finFourEquiv hF hω).symm a) = a := by
-  have h3 := pow_three_eq_one_of_sq_add_self_add_one_eq_zero hω
+  have h3 := pow_three_eq_one_of_sq_add_add_one_eq_zero hω
   obtain ⟨i, hi⟩ := (finFourEquiv hF hω).surjective a
   rw [← hi, Equiv.symm_apply_apply, finFourEquiv_apply]
   rw [finFourEquiv_apply] at hi

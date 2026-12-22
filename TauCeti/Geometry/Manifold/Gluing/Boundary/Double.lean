@@ -221,7 +221,7 @@ variable {n : ℕ} {k : ℕ∞ω} {M : Type u} [TopologicalSpace M]
 /-- **The atlas of the double** `D(M)`, modelled on `ℝⁿ⁺¹`, induced by a collar `c` of `∂M`: it is
 the atlas of the boundary pushout of `M` with itself, glued along the identity with the collar `c`
 on both sides. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def doubleChartedSpace :
     ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) (BoundaryDouble n M) :=
   BoundaryPushout.chartedSpace c c (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k)
