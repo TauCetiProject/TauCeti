@@ -42,6 +42,6 @@ theorem LocallyIntegrableOn.indicator_Icc [TopologicalSpace X] [Preorder X] [Com
 /-- A function cut off to `[a, b]` vanishes almost everywhere on `(b, ∞)`. -/
 theorem ae_indicator_Icc_eq_zero [Preorder X] [Zero F] (f : X → F) (a b : X) :
     ∀ᵐ x ∂μ, x ∈ Ioi b → (Icc a b).indicator f x = 0 :=
-  .of_forall fun _ hx ↦ indicator_of_notMem (fun h ↦ h.2.not_gt hx) f
+  .of_forall fun _ hx ↦ indicator_of_notMem (s := Icc a b) (fun h ↦ h.2.not_gt hx) f
 
 end MeasureTheory
