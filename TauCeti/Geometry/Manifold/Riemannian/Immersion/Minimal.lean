@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SourceIsometry
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 
+import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
+
 /-!
 # Minimal immersions
 
@@ -154,6 +156,24 @@ theorem isMinimalImmersion_iff_forall_laplaceBeltrami_inner_eq_zero
     ⟨isLeviCivitaConnection_leviCivitaConnection 𝓘(ℝ, F), hf, ?_, h⟩⟩
   intro x v w
   exact (hg x v w).symm
+
+/-- For a positive-dimensional Euclidean minimal immersion, a continuous function on the compact
+closure of an open set of manifold-interior points is bounded below by its frontier values if it
+is `C²` and superharmonic on the open set. -/
+theorem IsMinimalImmersion.ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge
+    (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f) (hE : Module.finrank ℝ E ≠ 0)
+    {U : Set M} (hU : IsOpen U) (hUc : IsCompact (closure U)) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {w : M → ℝ} (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x) (hwc : ContinuousOn w (closure U))
+    (hΔ : ∀ x ∈ U, laplaceBeltrami I w x ≤ 0)
+    {m : ℝ} (hm : ∀ x ∈ frontier U, m ≤ w x) {x : M} (hx : x ∈ closure U) : m ≤ w x := by
+  have hφ : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖f y‖ ^ 2) :=
+    (contDiff_norm_sq ℝ).contMDiff.comp h.contMDiff
+  refine TauCeti.Manifold.ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge hU hUc hUint
+    hwc hφ.continuous.continuousOn hw (fun y _ ↦ hφ y) hΔ (fun y _ ↦ ?_) hm hx
+  rw [(h.contMDiff y).laplaceBeltrami_norm_sq_eq_of_meanCurvatureVector_eq_zero
+    (.of_forall fun z v w ↦ (h.inner_mfderiv z v w).symm.trans
+      (inner_mfderiv_eq_inner_mvfderiv f z v w)) (h.meanCurvatureVector_eq_zero y)]
+  exact mul_pos two_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hE))
 
 end Euclidean
 

@@ -203,6 +203,8 @@ theorem laplaceBeltrami_le_laplaceBeltrami_of_eventuallyLE {g : M → ℝ}
     linarith)
   linarith
 
+section BoundarylessModel
+
 variable [I.Boundaryless]
 
 /-- **The maximum principle for functions with smooth upper barriers.** On a compact boundaryless
@@ -385,6 +387,59 @@ theorem nonpos_of_forall_mem_sdiff_interior_nonpos_of_laplaceBeltrami_nonpos_imp
       (hmax.isLocalMax (mem_interior_iff_mem_nhds.mp hx₀i)))).le
   · exact hbdry x₀ ⟨hx₀, hx₀i⟩
 
+end BoundarylessModel
+
+variable {K : Set M}
+
+/-- The weak maximum principle on a compact set `K` with an open subset `U` of manifold-interior
+points. The boundary bound is imposed on `K \ U`, and the positive-Laplacian barrier is required
+only on `U`. -/
+theorem le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_le (hK : IsCompact K)
+    {U : Set M} (hU : IsOpen U) (hUK : U ⊆ K) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {u w : M → ℝ} (hcu : ContinuousOn u K) (hcw : ContinuousOn w K)
+    (hu : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 u x) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hΔu : ∀ x ∈ U, 0 ≤ laplaceBeltrami I u x) (hΔw : ∀ x ∈ U, 0 < laplaceBeltrami I w x)
+    {c : ℝ} (hc : ∀ x ∈ K \ U, u x ≤ c) {x : M} (hx : x ∈ K) : u x ≤ c := by
+  refine (hK.bddAbove_image hcw).le_of_forall_pos_exists_add_mul_le fun ε hε ↦ ?_
+  obtain ⟨z, hz, hmax⟩ := hK.exists_isMaxOn ⟨x, hx⟩ (hcu.add (hcw.const_smul ε))
+  have hzU : z ∉ U := by
+    intro hzU
+    have hεw : ContMDiffAt I 𝓘(ℝ) 2 (ε • w) z := (contMDiffAt_const (c := ε)).mul (hw z hzU)
+    have hΔ := laplaceBeltrami_nonpos_of_isLocalMax ((hu z hzU).add hεw) (hUint z hzU)
+      (hmax.isLocalMax (mem_of_superset (hU.mem_nhds hzU) hUK))
+    rw [laplaceBeltrami_add_of_contMDiffAt I (hu z hzU) hεw,
+      laplaceBeltrami_smul_of_contMDiffAt I ε (hw z hzU)] at hΔ
+    exact (add_pos_of_nonneg_of_pos (hΔu z hzU) (mul_pos hε (hΔw z hzU))).not_ge hΔ
+  exact ⟨z, hz, isMaxOn_iff.1 hmax x hx, hc z ⟨hz, hzU⟩⟩
+
+/-- The weak minimum principle with boundary bound on `K \ U`, for an open subset `U` of
+manifold-interior points in the compact set `K`. -/
+theorem ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_ge (hK : IsCompact K)
+    {U : Set M} (hU : IsOpen U) (hUK : U ⊆ K) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {u w : M → ℝ} (hcu : ContinuousOn u K) (hcw : ContinuousOn w K)
+    (hu : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 u x) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hΔu : ∀ x ∈ U, laplaceBeltrami I u x ≤ 0) (hΔw : ∀ x ∈ U, 0 < laplaceBeltrami I w x)
+    {c : ℝ} (hc : ∀ x ∈ K \ U, c ≤ u x) {x : M} (hx : x ∈ K) : c ≤ u x := by
+  apply neg_le_neg_iff.mp
+  refine le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_le hK hU hUK hUint hcu.neg hcw
+    (fun y hy ↦ (hu y hy).neg) hw ?_ hΔw (fun y hy ↦ neg_le_neg (hc y hy)) hx
+  intro y hy
+  rw [← neg_one_smul ℝ u, laplaceBeltrami_smul_of_contMDiffAt I (-1) (hu y hy)]
+  simpa only [neg_one_mul, neg_nonneg] using hΔu y hy
+
+/-- The weak minimum principle on an open set with compact closure, with boundary values on its
+frontier. -/
+theorem ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge {U : Set M}
+    (hU : IsOpen U) (hUc : IsCompact (closure U)) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
+    {u w : M → ℝ} (hcu : ContinuousOn u (closure U)) (hcw : ContinuousOn w (closure U))
+    (hu : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 u x) (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x)
+    (hΔu : ∀ x ∈ U, laplaceBeltrami I u x ≤ 0) (hΔw : ∀ x ∈ U, 0 < laplaceBeltrami I w x)
+    {c : ℝ} (hc : ∀ x ∈ frontier U, c ≤ u x) {x : M} (hx : x ∈ closure U) : c ≤ u x :=
+  ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_ge hUc hU subset_closure hUint
+    hcu hcw hu hw hΔu hΔw (fun y hy ↦ hc y (hU.frontier_eq ▸ hy)) hx
+
+variable [BoundarylessManifold I M]
+
 /-- **Weak maximum principle.** Let `K` be compact and let `u` and `w` be continuous on
 `K` and `C²` on its interior. If `Δ u ≥ 0` and `Δ w > 0` on the interior of `K`, then every
 upper bound of `u` on `K \ interior K` is an upper bound of `u` on `K`. -/
@@ -395,17 +450,8 @@ theorem le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_interior_le (hK : IsCom
     (hΔu : ∀ x ∈ interior K, 0 ≤ laplaceBeltrami I u x)
     (hΔw : ∀ x ∈ interior K, 0 < laplaceBeltrami I w x) {c : ℝ}
     (hc : ∀ x ∈ K \ interior K, u x ≤ c) {x : M} (hx : x ∈ K) : u x ≤ c := by
-  refine (hK.bddAbove_image hcw).le_of_forall_pos_exists_add_mul_le fun ε hε ↦ ?_
-  have hεw (y : M) (hy : y ∈ interior K) : ContMDiffAt I 𝓘(ℝ) 2 (ε • w) y :=
-    (contMDiffAt_const (c := ε)).mul (hw y hy)
-  have hv (y : M) (hy : y ∈ interior K) : ContMDiffAt I 𝓘(ℝ) 2 (u + ε • w) y :=
-    (hu y hy).add (hεw y hy)
-  obtain ⟨z, hz, hmax⟩ := exists_mem_sdiff_interior_isMaxOn_of_laplaceBeltrami_pos hK
-    ⟨x, hx⟩ (hcu.add (hcw.const_smul ε)) hv fun y hy ↦ by
-      rw [laplaceBeltrami_add_of_contMDiffAt I (hu y hy) (hεw y hy),
-        laplaceBeltrami_smul_of_contMDiffAt I ε (hw y hy)]
-      exact add_pos_of_nonneg_of_pos (hΔu y hy) (mul_pos hε (hΔw y hy))
-  exact ⟨z, hz.1, isMaxOn_iff.1 hmax x hx, hc z hz⟩
+  exact le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_le hK isOpen_interior interior_subset
+    (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hcu hcw hu hw hΔu hΔw hc hx
 
 /-- **Weak minimum principle.** Let `K` be compact and let `u` and `w` be continuous on
 `K` and `C²` on its interior. If `Δ u ≤ 0` and `Δ w > 0` on the interior of `K`, then every
@@ -417,11 +463,7 @@ theorem ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_interior_ge (hK : IsCom
     (hΔu : ∀ x ∈ interior K, laplaceBeltrami I u x ≤ 0)
     (hΔw : ∀ x ∈ interior K, 0 < laplaceBeltrami I w x) {c : ℝ}
     (hc : ∀ x ∈ K \ interior K, c ≤ u x) {x : M} (hx : x ∈ K) : c ≤ u x := by
-  apply neg_le_neg_iff.mp
-  refine le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_interior_le hK hcu.neg hcw
-    (fun y hy ↦ (hu y hy).neg) hw ?_ hΔw (fun y hy ↦ neg_le_neg (hc y hy)) hx
-  intro y hy
-  rw [← neg_one_smul ℝ u, laplaceBeltrami_smul_of_contMDiffAt I (-1) (hu y hy)]
-  simpa only [neg_one_mul, neg_nonneg] using hΔu y hy
+  exact ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_ge hK isOpen_interior interior_subset
+    (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hcu hcw hu hw hΔu hΔw hc hx
 
 end TauCeti.Manifold
