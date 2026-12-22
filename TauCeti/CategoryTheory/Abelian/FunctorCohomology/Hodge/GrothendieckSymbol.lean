@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 import TauCeti.Algebra.Category.Grp.Adjunctions
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 import TauCeti.LinearAlgebra.Alternating.IdealCongruence
 import TauCeti.LinearAlgebra.Matrix.Determinant.DotProductMinor
 import TauCeti.RingTheory.Ideal.Maps
@@ -277,23 +278,20 @@ lemma tupleMap_app_apply (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.b
 /-- The witness relation of the generalized fractions with denominator `f`: a point `x` of `R`
 and a pair `(x, l)` with `l(f(x)) = 1`, read on the components in `A`. -/
 def fracRel (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) :
-    Subfunctor (R ⊗ (R ⊗ 𝔸ₕ d)) where
-  obj X := {p | p.2.1 = p.1 ∧ ((tupleMap e f).app X p.1, p.2.2) ∈ (symbolRel d).obj X}
-  map {X Y} g p hp := by
-    refine ⟨congrArg (R.map g) hp.1, ?_⟩
-    have h := (symbolRel d).map g hp.2
-    -- `(R ⊗ (R ⊗ 𝔸ₕ d)).map g` is `R.map g` and `(𝔸ₕ d).map g` on the components by definition,
-    -- but the tensor of type-valued functors exposes no lemma rewriting to it.
-    change ((tupleMap e f).app Y (R.map g p.1), (𝔸ₕ d).map g p.2.2) ∈ (symbolRel d).obj Y
-    rwa [NatTrans.naturality_apply (tupleMap e f) g p.1]
+    Subfunctor (R ⊗ (R ⊗ 𝔸ₕ d)) :=
+  Subfunctor.graph (CartesianMonoidalCategory.fst R (𝔸ₕ d)) ⊓
+    (symbolRel d).preimage (tupleMap e f ⊗ₘ CartesianMonoidalCategory.snd R (𝔸ₕ d))
 
 /-- Membership in `fracRel e f`. -/
 @[simp]
 lemma mem_fracRel_iff (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
     {X : HodgePair.{u} k} {p : (R ⊗ (R ⊗ 𝔸ₕ d)).obj X} :
     p ∈ (fracRel e f).obj X ↔
-      p.2.1 = p.1 ∧ ((tupleMap e f).app X p.1, p.2.2) ∈ (symbolRel d).obj X :=
-  Iff.rfl
+      p.2.1 = p.1 ∧ ((tupleMap e f).app X p.1, p.2.2) ∈ (symbolRel d).obj X := by
+  simp only [fracRel, Subfunctor.min_obj, Set.mem_inter_iff, Subfunctor.preimage_obj,
+    Set.mem_preimage]
+  -- The projections and `⊗ₘ` of type-valued functors act on the components of pairs.
+  exact and_congr (Subfunctor.mem_graph_obj _ p) Iff.rfl
 
 /-- On a subfunctor `U` of `R` on which `f` is unimodular, every point has a witness for
 `fracRel e f`. -/
@@ -397,10 +395,12 @@ private noncomputable def vecMulWitness (M : Matrix (Fin d) (Fin d) c.baseAlg) :
     have key (σ : c ⟶ X) (l : Fin d → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) (j : Fin d) :
         (sqZeroExt.map g).hom (inl (((fun i ↦ (l i).fst) ᵥ* M.map σ.alg.hom) j)) =
           inl (((fun i ↦ ((sqZeroExt.map g).hom (l i)).fst) ᵥ* M.map (σ ≫ g).alg.hom) j) := by
-      simp only [sqZeroExt_map_hom_inl, fst_sqZeroExt_map_hom_apply, vecMul, dotProduct, map_sum,
-        map_mul, comp_alg, Matrix.map_apply, CommAlgCat.hom_comp, AlgHom.comp_apply]
+      rw [sqZeroExt_map_hom_inl]
+      refine congrArg inl ?_
+      simp only [fst_sqZeroExt_map_hom_apply, comp_alg]
+      rw [CommAlgCat.hom_comp, AlgHom.coe_comp, ← Matrix.map_map]
       -- `ConcreteCategory.hom` and `CommAlgCat.Hom.hom` agree on morphisms of algebras.
-      rfl
+      exact g.alg.hom.toRingHom.map_vecMul (M.map σ.alg.hom) (fun i ↦ (l i).fst) j
     ext p
     funext j
     have h := key (e.homEquiv.symm p.1) p.2 j
@@ -453,28 +453,6 @@ private noncomputable def fracToSymbol (f g : Fin d → TrivSqZeroExt c.baseAlg 
     Witnessed.functor (fracRel e f) m ⟶ 𝟭 _ ⋙ Witnessed.functor (symbolRel (k := k) d) m :=
   Functor.witnessedComparison (𝟭 _) (symbolRel d) (fracRel e f) (tupleMap e g)
     (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) m
-
-/-- `fracToSymbol` commutes with reindexing the witnesses. -/
-private lemma whiskerRight_reindex_comp_fracToSymbol
-    (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
-    {M : Matrix (Fin d) (Fin d) c.baseAlg} (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst)
-    {m n : ℕ} (σ : Fin m → Fin n) :
-    Functor.whiskerRight (Witnessed.reindex (fracRel e f) σ) AddCommGrpCat.free ≫
-        Functor.whiskerRight (fracToSymbol e f g hM m) AddCommGrpCat.free =
-      Functor.whiskerRight (fracToSymbol e f g hM n) AddCommGrpCat.free ≫
-        (𝟭 _).map (Functor.whiskerRight (Witnessed.reindex (symbolRel (k := k) d) σ)
-          AddCommGrpCat.free) := by
-  simp only [Functor.id_map, ← Functor.whiskerRight_comp]
-  refine congrArg (Functor.whiskerRight · AddCommGrpCat.free) (NatTrans.ext (funext fun D ↦ ?_))
-  rw [NatTrans.comp_app, NatTrans.comp_app]
-  refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
-  rw [types_comp_apply, types_comp_apply, fracToSymbol, fracToSymbol]
-  exact Subtype.ext (Prod.ext
-    (by rw [Functor.witnessedComparison_app_val_fst, Witnessed.reindex_app_fst,
-      Witnessed.reindex_app_fst, Functor.witnessedComparison_app_val_fst])
-    (funext fun i ↦ by
-      rw [Functor.witnessedComparison_app_val_snd, Witnessed.reindex_app_snd,
-        Witnessed.reindex_app_snd, Functor.witnessedComparison_app_val_snd]))
 
 /-- If some entry of `g` has a unit base component, every point of `R` lies over the unimodular
 vectors along `tupleMap e g`. -/
@@ -668,10 +646,19 @@ lemma symbolPullback_comp_exteriorAction
     (symbolPullback e g hg).comp (Ext.mk₀ (exteriorAction a).asHom) (add_zero d) =
       fracClass e f hf ((algebraMap k c.baseAlg a * M.det) •
         ExteriorAlgebra.ιMulti c.baseAlg d fun i ↦ (g i).snd) := by
+  -- `fracToSymbol` commutes with reindexing; `freeComparisonMap (𝟭 _)` is `whiskerRight _ free`.
+  have hre {m n : ℕ} (σ : Fin m → Fin n) :
+      Functor.whiskerRight (Witnessed.reindex (fracRel e f) σ) AddCommGrpCat.free ≫
+          Functor.whiskerRight (fracToSymbol e f g hM m) AddCommGrpCat.free =
+        Functor.whiskerRight (fracToSymbol e f g hM n) AddCommGrpCat.free ≫
+          (𝟭 _).map (Functor.whiskerRight (Witnessed.reindex (symbolRel (k := k) d) σ)
+            AddCommGrpCat.free) :=
+    Functor.witnessedComparison_reindex (𝟭 _) (symbolRel d) (fracRel e f) (tupleMap e g)
+      (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) σ
   have h := Witnessed.map_cocycleClass (exists_symbolRel d) (exists_fracRel e f hf) (𝟭 _)
     (exteriorAction a).asHom (fun m ↦ Functor.whiskerRight (fracToSymbol e f g hM m)
       AddCommGrpCat.free) (π_comp_relativeFreeMap_tupleMap_comp_fromRelative e f g hg hM)
-    (whiskerRight_reindex_comp_fracToSymbol e f g hM) (symbolCocycle d)
+    hre (symbolCocycle d)
   rw [Ext.id_mapExactFunctor] at h
   rw [symbolPullback, Ext.comp_assoc_of_third_deg_zero]
   refine h.trans (congrArg (Witnessed.cocycleClass (exists_fracRel e f hf) exteriorAddCommGrp d)
@@ -708,8 +695,10 @@ theorem fracClass_smul_eq_zero (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index �
     let g (j : Fin d) : TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg) :=
       ((Pi.single i 1 : Fin d → c.baseAlg) j, Function.update m i (s • m i) j)
     have hM : (fun j ↦ (f j).fst) = updateCol 1 i (fun j ↦ (f j).fst) *ᵥ fun j ↦ (g j).fst := by
+      -- The components of `g` in `A` are the `i`-th basis vector.
+      rw [show (fun j ↦ (g j).fst) = Pi.single i 1 from rfl, mulVec_single_one]
       funext j
-      simp [g, mulVec, dotProduct, updateCol_apply, Pi.single_apply]
+      rw [col_apply, updateCol_self]
     have h_top := mem_preimage_tupleMap_of_isUnit e g (i := i) (by simp [g])
     have h := symbolPullback_comp_exteriorAction e f g hf (fun X x _ ↦ h_top X x) hM 1
     have h0 := symbolPullback_eq_zero e g (U := U) (fun X x _ ↦ h_top X x) h_top
