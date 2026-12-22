@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Hypercover.One
+public import Mathlib.CategoryTheory.Sites.Hypercover.IsSheaf
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 
@@ -73,22 +73,3 @@ noncomputable def createsColimitsOfShape (H : OneHypercoverFamily.{w} J) [H.IsGe
         (H.isSheaf_colimit hfinite (F ⋙ sheafToPresheaf J A) fun i ↦ (F.obj i).property)
 
 end CategoryTheory.GrothendieckTopology.OneHypercoverFamily
-
-namespace CategoryTheory.GrothendieckTopology
-
-open Limits Opposite
-
-variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
-  {A : Type u'} [Category.{v'} A] {I : Type u''} [Category.{v''} I]
-  [HasColimitsOfShape I A] [PreservesFiniteLimits (colim : (I ⥤ A) ⥤ A)]
-
-/-- If finite 1-hypercovers generate a topology, then the pointwise colimit of sheaves
-is a sheaf whenever the coefficient colimit functor preserves finite limits. -/
-theorem isSheaf_colimit_of_finiteOneHypercoverFamily
-    [J.finiteOneHypercoverFamily.{w}.IsGenerating]
-    (P : I ⥤ Cᵒᵖ ⥤ A) (hP : ∀ i, Presheaf.IsSheaf J (P.obj i)) :
-    Presheaf.IsSheaf J (colimit P) :=
-  J.finiteOneHypercoverFamily.isSheaf_colimit
-    (fun _ E hE ↦ (J.finiteOneHypercoverFamily_iff E).mp hE) P hP
-
-end CategoryTheory.GrothendieckTopology

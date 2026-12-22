@@ -25,7 +25,7 @@ this is the sheaf property of an ind-scheme presented as a filtered colimit of s
 
 ## Main declarations
 
-* `TauCeti.CommAlgCat.isSheaf_pointsFunctor_obj_zariskiTopology`: `pointsFunctor X` is a sheaf
+* `CategoryTheory.Over.isSheaf_pointsFunctor_obj_zariskiTopology`: `pointsFunctor X` is a sheaf
   for `zariskiTopology R`.
 * `CategoryTheory.Over.isSheaf_pointsFunctor_obj_fpqcTopology`: `pointsFunctor X` is a sheaf
   for `fpqcTopology R`, including at nonreduced test algebras.
@@ -41,7 +41,9 @@ universe u
 
 variable {R : Type u} [CommRing R]
 
-namespace TauCeti.CommAlgCat
+open TauCeti.CommAlgCat
+
+namespace CategoryTheory.Over
 
 /-- **LRS points functors are Zariski sheaves.** For an LRS-scheme `X` over `Spec R`, the presheaf
 `A ↦ (Spec A ⟶ X)` is a sheaf for the algebraic Zariski topology. -/
@@ -50,12 +52,6 @@ theorem isSheaf_pointsFunctor_obj_zariskiTopology (X : Over (Spec (CommRingCat.o
   Functor.op_comp_isSheaf (algSpec (CommRingCat.of R)) (zariskiTopology R)
     (Scheme.zariskiTopology.over (Spec (CommRingCat.of R)))
     ((Scheme.zariskiTopology.over (Spec (CommRingCat.of R))).yoneda.obj X)
-
-end TauCeti.CommAlgCat
-
-open TauCeti.CommAlgCat
-
-namespace CategoryTheory.Over
 
 /-- **LRS points functors are fpqc sheaves.** For an LRS-scheme `X` over `Spec R`, the presheaf
 `A ↦ (Spec A ⟶ X)` is a sheaf for the algebraic fpqc topology. -/
@@ -75,7 +71,8 @@ sheaf for the algebraic fpqc topology. -/
 theorem isSheaf_colimit_pointsFunctor_fpqcTopology {I : Type*} [Category I] [Small.{u} I]
     [IsFiltered I] (X : I ⥤ Over (Spec (CommRingCat.of R))) :
     Presheaf.IsSheaf (fpqcTopology R) (colimit (X ⋙ pointsFunctor R)) :=
-  (fpqcTopology R).isSheaf_colimit_of_finiteOneHypercoverFamily.{0} _ fun i ↦
-    (X.obj i).isSheaf_pointsFunctor_obj_fpqcTopology
+  (fpqcTopology R).finiteOneHypercoverFamily.{0}.isSheaf_colimit
+    (fun _ E ↦ ((fpqcTopology R).finiteOneHypercoverFamily_iff E).mp) _ fun i ↦
+      (X.obj i).isSheaf_pointsFunctor_obj_fpqcTopology
 
 end CategoryTheory.Functor

@@ -37,7 +37,7 @@ The finite hypercover family generalizes the construction for Tau Ceti's affine 
   `1`-hypercover along an isomorphism of apices.
 * `CategoryTheory.PreZeroHypercover.toOneHypercover`: the Čech `1`-hypercover of a covering
   pre-`0`-hypercover with pairwise pullbacks.
-* `CategoryTheory.GrothendieckTopology.finiteOneHypercoverFamily_isGenerating`: finite
+* `CategoryTheory.GrothendieckTopology.isGenerating_finiteOneHypercoverFamily`: finite
   1-hypercovers generate the topology when every covering sieve contains such a finite family.
 -/
 
@@ -190,7 +190,7 @@ theorem finiteOneHypercoverFamily_iff {X : C} (E : J.OneHypercover.{w} X) :
 
 /-- If every covering sieve contains a finite covering family having pairwise pullbacks,
 then finite 1-hypercovers generate the topology in any index universe. -/
-theorem finiteOneHypercoverFamily_isGenerating
+theorem isGenerating_finiteOneHypercoverFamily
     (covers : ∀ ⦃X : C⦄ (S : Sieve X), S ∈ J X →
       ∃ (E : PreZeroHypercover.{w'} X) (_ : E.HasPullbacks),
         Finite E.I₀ ∧ E.sieve₀ ∈ J X ∧ E.sieve₀ ≤ S) :

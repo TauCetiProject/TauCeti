@@ -94,7 +94,7 @@ finite.
 
 This specializes `isSheaf_of_stageOneHypercovers` to the Čech `1`-hypercovers built by
 `PreZeroHypercover.toOneHypercover`, as in the finite hypercovers in
-`CategoryTheory.GrothendieckTopology.finiteOneHypercoverFamily_isGenerating`. -/
+`CategoryTheory.GrothendieckTopology.isGenerating_finiteOneHypercoverFamily`. -/
 theorem isSheaf_of_stageCovers
     (covers : ∀ ⦃X : D⦄ (R : Sieve X), R ∈ K X →
       ∃ (i : S) (U : C i) (e : (F i).obj U ≅ X) (E : PreZeroHypercover.{w} U)
