@@ -40,7 +40,8 @@ No global norm, star or Clifford module instance is introduced.
   `CliffordAlgebra.parityTwistedRightAction_volumeElement_of_involute_eq_neg`: the
   left-volume comparison on the two parity sectors in every rank.
 * `CliffordAlgebra.ofBaseChangeAux_parityTwistedRightAction_volumeElement_of_involute_eq_self`:
-  the complex chirality comparison, including its rank-four and rank-eight signs.
+  the comparison with the normalized complex volume in every rank, including the rank-four and
+  rank-eight signs of the complex chirality.
 
 ## References
 
@@ -102,8 +103,9 @@ theorem parityTwistedRightAction_volumeElement_of_involute_eq_neg
     Function.iterate_succ_apply, hs, iterate_map_neg, neg_mul, neg_neg]
 
 /-- On even regular spinors, scalar extension identifies the external raw volume with
-`(-i)^((n+1)/2)` times left complex chirality, in every rank. In rank four the coefficient
-is `-1`, and in rank eight it is `1`. -/
+`(-i)^((n+1)/2)` times left multiplication by the normalized complex volume
+`CliffordAlgebra.complexVolume` (the complex chirality in even rank), in every rank. In rank
+four the coefficient is `-1`, and in rank eight it is `1`. -/
 theorem ofBaseChangeAux_parityTwistedRightAction_volumeElement_of_involute_eq_self
     {s : CliffordAlgebra Q} (hs : involute s = s) :
     ofBaseChangeAux ℂ Q (parityTwistedRightAction Q (volumeElement (-Q) o) s) =
