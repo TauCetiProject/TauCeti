@@ -56,6 +56,8 @@ nondegenerate although its polar form is zero.
 * `QuadraticForm.isDiscrNondegenerate_iff`: nondegeneracy can be read in any basis;
   `QuadraticForm.isDiscrNondegenerate_iff_of_even` and
   `QuadraticForm.isDiscrNondegenerate_iff_of_odd` read it on `disc(q)` and `disc'(q)`.
+* `QuadraticForm.IsDiscrNondegenerate.free`, `QuadraticForm.IsDiscrNondegenerate.finite`: a module
+  carrying a nondegenerate form is free and finite.
 * `QuadraticForm.IsDiscrNondegenerate.det_sq_eq_one`: an isometry of a nondegenerate form has
   determinant squaring to one, with no assumption on `2`.
 * `QuadraticForm.halfDiscr_sq`, `QuadraticForm.halfDiscr_proj_add_proj`: `x²` has `disc' = 1` and
@@ -262,6 +264,20 @@ rank) is a unit; then this holds in every basis (`QuadraticForm.isDiscrNondegene
 rank `0` every form is nondegenerate. -/
 def IsDiscrNondegenerate (q : QuadraticForm R M) : Prop :=
   ∃ (n : ℕ) (b : Basis (Fin n) R M), IsUnit (normalizedDiscr q b)
+
+/-- A module carrying a nondegenerate quadratic form is free, as nondegeneracy is read in a
+basis. -/
+theorem IsDiscrNondegenerate.free {q : QuadraticForm R M} (hq : IsDiscrNondegenerate q) :
+    Module.Free R M :=
+  let ⟨_, b, _⟩ := hq
+  .of_basis b
+
+/-- A module carrying a nondegenerate quadratic form is finite, as nondegeneracy is read in a
+finite basis. -/
+theorem IsDiscrNondegenerate.finite {q : QuadraticForm R M} (hq : IsDiscrNondegenerate q) :
+    Module.Finite R M :=
+  let ⟨_, b, _⟩ := hq
+  .of_basis b
 
 /-- Nondegeneracy can be read in any basis. -/
 theorem isDiscrNondegenerate_iff {q : QuadraticForm R M} (b : Basis ι R M) :

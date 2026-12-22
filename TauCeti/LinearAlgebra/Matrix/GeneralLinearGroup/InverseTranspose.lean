@@ -38,6 +38,8 @@ part of the pinned type-`A` graph automorphism.
   symmetric exactly when it equals the inverse transpose of its inverse.
 * `RingHom.map_inverseTranspose` and `Matrix.GeneralLinearGroup.map_inverseTranspose`:
   naturality under semiring and ring homomorphisms.
+* `Matrix.GeneralLinearGroup.det_inverseTranspose`: the determinant of `(g⁻¹)ᵀ` is
+  `(det g)⁻¹`.
 * `Matrix.GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff`: inverse transpose
   preserves the invertible matrices that come from a subring.
 * `Matrix.GeneralLinearGroup.bijective_coe_inv_of_isSymm`: the inverses of symmetric
@@ -151,6 +153,13 @@ theorem _root_.RingHom.map_inverseTranspose (f : A →+* B) (g : GL n A) :
     [CommRing R] [CommRing S] (f : R →+* S) (P : GL n R) :
     map f (inverseTranspose P) = inverseTranspose (map f P) := by
   simp only [map_eq_unitsMap, RingHom.map_inverseTranspose]
+
+/-- The determinant of the inverse transpose of `g` is the inverse of the determinant of `g`. -/
+@[simp] theorem det_inverseTranspose {R : Type*} [CommRing R] (g : GL n R) :
+    det (inverseTranspose g) = (det g)⁻¹ := by
+  rw [← map_inv]
+  ext
+  simp only [val_det_apply, coe_inverseTranspose, det_transpose]
 
 /-- An invertible matrix over a commutative ring `S` comes from a subring `s` exactly when its
 inverse transpose does: both conditions ask that the entries of `g` and of `g⁻¹` lie in `s`. -/
