@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basis
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 
@@ -13,7 +14,9 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 
 The coefficient map `R[X] → S[X]` exhibits the latter as scalar extension along `R → S`,
 without requiring a multiplication on `X`. It preserves the coefficient sum, so it also
-maps the sum-zero submodules used in permutation representations into one another.
+maps the sum-zero submodules used in permutation representations into one another. For a monoid
+`X` it is the algebra map `MonoidAlgebra.mapAlgHom X (Algebra.ofId R S)`
+(`TauCeti.isBaseChange_mapAlgHom_ofId`).
 
 The construction uses Mathlib's `Finsupp.mapRange.linearMap` and `IsBaseChange.finsuppPow`.
 -/
@@ -71,5 +74,13 @@ theorem isBaseChange_monoidAlgebraScalarMap : IsBaseChange S (monoidAlgebraScala
     (MonoidAlgebra.coeffLinearEquiv R).symm
     (MonoidAlgebra.coeffLinearEquiv S).symm
     (LinearMap.ext fun v => by simp [monoidAlgebraScalarMap])).mp h
+
+/-- The coefficient map `R[M] → S[M]` of a monoid algebra, as an `R`-algebra map, exhibits `S[M]`
+as the base change `S ⊗[R] R[M]`. -/
+theorem isBaseChange_mapAlgHom_ofId [Monoid X] :
+    IsBaseChange S (MonoidAlgebra.mapAlgHom X (Algebra.ofId R S)).toLinearMap := by
+  convert isBaseChange_monoidAlgebraScalarMap R S X using 1
+  ext
+  simp
 
 end TauCeti
