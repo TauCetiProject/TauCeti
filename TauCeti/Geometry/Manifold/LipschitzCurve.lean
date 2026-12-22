@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.PiecewisePath
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz.Union
@@ -23,8 +21,7 @@ A curve `γ : ℝ → M` in a manifold is *locally Lipschitz* on a set `s` of pa
 `IsLocallyLipschitzCurveOn I γ s`, when near every parameter `t ∈ s` it stays in the extended chart
 at `γ t` and is Lipschitz there when read in that chart. No distance on `M` is involved. The
 definition does not depend on the charts, because the coordinate changes of a `C¹` manifold are
-locally Lipschitz, at boundary and corner points too. For the distance of a continuous Riemannian
-metric it is local Lipschitz continuity in the usual sense.
+locally Lipschitz, at boundary and corner points too.
 
 Locally Lipschitz curves are closed under restriction, concatenation, locally Lipschitz changes of
 parameter and composition with `C¹` maps, and piecewise `C¹` curves are locally Lipschitz. In a
@@ -38,8 +35,6 @@ theorem.
 ## Main results
 
 * `TauCeti.Manifold.isLocallyLipschitzCurveOn_iff_extChartAt`: chart independence.
-* `TauCeti.Manifold.isLocallyLipschitzCurveOn_iff_locallyLipschitzOn`: on a Riemannian manifold,
-  comparison with local Lipschitz continuity for the Riemannian distance.
 * `TauCeti.Manifold.IsLocallyLipschitzCurveOn.trans`,
   `TauCeti.Manifold.IsLocallyLipschitzCurveOn.if_le`,
   `TauCeti.Manifold.IsLocallyLipschitzCurveOn.comp` and
@@ -56,8 +51,6 @@ open Bundle Filter MeasureTheory Set
 open scoped ContDiff Manifold NNReal Topology
 
 namespace TauCeti.Manifold
-
-section
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -275,43 +268,5 @@ theorem IsPiecewiseContMDiffOn.isLocallyLipschitzCurveOn (h : IsPiecewiseContMDi
     IsLocallyLipschitzCurveOn I γ (Icc a b) :=
   h.induction_on (P := fun u v ↦ IsLocallyLipschitzCurveOn I γ (Icc u v))
     (fun _ _ _ hγ ↦ hγ.isLocallyLipschitzCurveOn (convex_Icc _ _)) fun _ _ _ _ _ h₁ h₂ ↦ h₁.trans h₂
-
-end
-
-/-! ### Comparison with the Riemannian distance -/
-
-section Riemannian
-
-variable
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  {γ : ℝ → M} {s : Set ℝ}
-
-/-- **Comparison with the Riemannian distance.** On a manifold whose extended distance is the
-Riemannian distance of a continuous Riemannian metric, a curve is locally Lipschitz in charts iff it
-is locally Lipschitz for that distance. Boundary and corners are allowed. -/
-theorem isLocallyLipschitzCurveOn_iff_locallyLipschitzOn :
-    IsLocallyLipschitzCurveOn I γ s ↔ LocallyLipschitzOn s γ := by
-  refine ⟨fun h t ht ↦ ?_, fun h t ht ↦ ?_⟩
-  · obtain ⟨U, hU, K, -, hK⟩ := h t ht
-    obtain ⟨W, hW, htW, hle⟩ :=
-      exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) (γ t) one_lt_two
-    let A := (trivializationAt E (fun w : M ↦ TangentSpace I w) (γ t)).symmL ℝ (γ t)
-    have hA := A.lipschitzWith.comp_lipschitzOnWith hK
-    refine ⟨2 * (‖A‖₊ * K), U ∩ γ ⁻¹' W,
-      inter_mem hU (h.continuousOn t ht (hW.mem_nhds htW)), fun x hx y hy ↦ ?_⟩
-    rw [ENNReal.coe_mul, mul_assoc]
-    exact (hle _ hx.2 _ hy.2).trans (by gcongr; exact hA hx.1 hy.1)
-  · obtain ⟨W, hW, htW, C, hC⟩ := exists_open_lipschitzOnWith_extChartAt (I := I) (γ t)
-    obtain ⟨K, U, hU, hK⟩ := h ht
-    have hsource := h.continuousOn t ht
-      (inter_mem (hW.mem_nhds htW) (extChartAt_source_mem_nhds (I := I) (γ t)))
-    exact ⟨U ∩ γ ⁻¹' (W ∩ (extChartAt I (γ t)).source), inter_mem hU hsource, C * K,
-      fun _ hr ↦ hr.2.2, hC.comp (hK.mono inter_subset_left) fun _ hr ↦ hr.2.1⟩
-
-end Riemannian
 
 end TauCeti.Manifold

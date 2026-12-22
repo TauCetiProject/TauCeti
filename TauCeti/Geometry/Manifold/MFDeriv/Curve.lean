@@ -254,14 +254,6 @@ theorem mfderiv_apply_eq_smul_curveVelocity (c : 𝕜) :
   -- On the tangent space `𝕜`, the scalar action is multiplication, so `c • 1 = c`.
   exact (congrArg _ (mul_one c).symm).trans ((mfderiv 𝓘(𝕜, 𝕜) I γ t).map_smul c (1 : 𝕜))
 
-/-- A curve with nonzero velocity is differentiable: the velocity where it is not differentiable is
-Mathlib's junk value `0`. -/
-theorem _root_.MDifferentiableAt.of_curveVelocity_ne_zero (h : curveVelocity I γ t ≠ 0) :
-    MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t := by
-  by_contra hd
-  rw [curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hd] at h
-  exact h (zero_apply _)
-
 /-- The derivative of a curve is injective exactly when its velocity is nonzero. -/
 theorem injective_mfderiv_iff_curveVelocity_ne_zero :
     Function.Injective (mfderiv 𝓘(𝕜, 𝕜) I γ t) ↔ curveVelocity I γ t ≠ 0 := by
