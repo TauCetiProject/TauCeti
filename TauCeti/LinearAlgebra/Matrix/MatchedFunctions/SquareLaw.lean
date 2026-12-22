@@ -28,15 +28,15 @@ subring `⊤`). The two routes around a commuting square of theta lifts, paired 
 functional, satisfy such a law, with the matrices recording the finite data of the lifts at the
 ramified places.
 
-Testing the law against the block functions `x ↦ χ⁻¹ (det x₂) * f (x₂⁻¹ x₁)` and
-`y ↦ χ⁻¹ (det y₁) * f (-y₂ y₁⁻¹)` of an indicator `f`, which are partners
-(`Subring.areMatrixPartners_top_blockData`), gives its value at the block points:
+Testing the law against the block functions `(⊤ : Subring R).blockRowDatum (χ.domRestrict ⊤) f` and
+`(⊤ : Subring R).blockColDatum (χ.domRestrict ⊤) f` of an indicator `f`, which are partners
+(`Subring.areMatrixPartners_blockData`), gives its value at the block points:
 `#GL_b(R) * L' (1; -z) = c * #GL_a(R) * L (z 1)` for every `a × b` matrix `z`
 (`MulChar.SquareLaw.card_mul_apply_eq`), where `(1; -z)` has the identity on the rows `b` and the
 block `-z` on the rows `a`, and `(z 1)` has the block `z` on the columns `b` and the identity on
 the columns `a`. Indeed, paired with `L'` and `L`, the two block functions of any `f` give
 `#GL_b(R) * ∑ z, f z * L' (1; -z)` and `#GL_a(R) * ∑ z, f z * L (z 1)`
-(`MulChar.sum_blockCol_mul`, `MulChar.sum_blockRow_mul`).
+(`Subring.sum_blockColDatum_mul`, `Subring.sum_blockRowDatum_mul`).
 For the splitting `a ⊕ (n ⊕ b) ≃ n ⊕ (a ⊕ b)`
 (`Equiv.sumLeftComm`), along which the arguments of `L` and `L'` are reindexed, this becomes a
 relation between data on `n × a` matrices and data on `(n ⊕ b) × (a ⊕ b)` matrices: summed
@@ -123,10 +123,38 @@ theorem SquareLaw.card_mul_apply_eq [CommSemiring Λ] {χ : MulChar R Λ} {c : �
     (z : Matrix a b R) :
     Nat.card (GL b R) * L' (fromRows 1 (-z)) = c * Nat.card (GL a R) * L (fromCols z 1) := by
   classical
-  let f : Matrix a b R → Λ := fun w ↦ if w = z then 1 else 0
-  have h := hL.sum_mul_eq _ _ (Subring.areMatrixPartners_top_blockData χ f)
-  rw [sum_blockCol_mul χ f hL.apply_mul_right, sum_blockRow_mul χ f hL.apply_mul_left] at h
-  simpa [f, mul_assoc] using h
+  let z' : Matrix a b (⊤ : Subring R) := z.map (⟨·, Subring.mem_top _⟩)
+  let f : Matrix a b (⊤ : Subring R) → Λ := fun w ↦ if w = z' then 1 else 0
+  have h := hL.sum_mul_eq _ _ (Subring.areMatrixPartners_blockData ⊤ (χ.domRestrict ⊤) f)
+  have hrow : ∀ (h : GL a (⊤ : Subring R)) (x : Matrix a (b ⊕ a) (⊤ : Subring R)),
+      L (((h : Matrix a a (⊤ : Subring R)) * x).map Subtype.val) =
+        (χ.domRestrict ⊤) (h : Matrix a a (⊤ : Subring R)).det * L (x.map Subtype.val) := by
+    intro h x
+    simpa [← Subring.coe_subtype, ← Subring.subtype_apply, Matrix.map_mul, RingHom.map_det,
+      RingHom.mapMatrix_apply] using
+      hL.apply_mul_left (GeneralLinearGroup.map (⊤ : Subring R).subtype h) (x.map Subtype.val)
+  have hcol : ∀ (h : GL b (⊤ : Subring R)) (y : Matrix (b ⊕ a) b (⊤ : Subring R)),
+      L' ((y * (h : Matrix b b (⊤ : Subring R))).map Subtype.val) =
+        (χ.domRestrict ⊤) (h : Matrix b b (⊤ : Subring R)).det * L' (y.map Subtype.val) := by
+    intro h y
+    simpa [← Subring.coe_subtype, ← Subring.subtype_apply, Matrix.map_mul, RingHom.map_det,
+      RingHom.mapMatrix_apply] using
+      hL.apply_mul_right (GeneralLinearGroup.map (⊤ : Subring R).subtype h) (y.map Subtype.val)
+  rw [Subring.sum_blockColDatum_mul ⊤ (χ.domRestrict ⊤) f hcol,
+    Subring.sum_blockRowDatum_mul ⊤ (χ.domRestrict ⊤) f hrow] at h
+  have hz₁ : (fromRows (1 : Matrix b b (⊤ : Subring R)) (-z')).map Subtype.val =
+      fromRows 1 (-z) := by
+    ext (i | i) j <;> simp [z', Matrix.one_apply]
+    split_ifs <;> rfl
+  have hz₂ : (fromCols z' (1 : Matrix a a (⊤ : Subring R))).map Subtype.val =
+      fromCols z 1 := by
+    ext i (j | j) <;> simp [z', Matrix.one_apply]
+    split_ifs <;> rfl
+  rw [Nat.card_congr
+      (Units.mapEquiv ((Subring.topEquiv (R := R)).mapMatrix (m := b)).toMulEquiv).toEquiv,
+    Nat.card_congr
+      (Units.mapEquiv ((Subring.topEquiv (R := R)).mapMatrix (m := a)).toMulEquiv).toEquiv] at h
+  simpa [f, hz₁, hz₂, mul_assoc] using h
 
 end MulChar
 
