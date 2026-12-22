@@ -83,6 +83,8 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
 * `TauCeti.summable_fourierCoeff_of_contDiff`: a `C²` function on the circle has summable Fourier
   coefficients, and `TauCeti.summable_fourierCoeffOn_circleMap_of_contDiff` states this for
   `θ ↦ φ(e^{iθ})` on `[0, 2π]`.
+* `TauCeti.summable_abs_pow_mul_norm_fourierCoeff_of_contDiff`: `C^(k + 2)` regularity makes
+  the norms of the Fourier coefficients summable with frequency weight `|n|^k`.
 * `TauCeti.hasSum_integral_cexp_mul_mul_cexp_of_contDiff`: a `C²` function `φ : ℝ → ℂ` with
   `φ(x + T) = e(ν) φ(x)` is the sum `∑_{n ∈ ℤ} c_{ν + n} e((ν + n)x/T)` of its twisted Fourier
   series, with `c_μ = T⁻¹ ∫₀^T e(-μt/T) φ(t) dt`.
@@ -523,18 +525,30 @@ theorem exists_abs_pow_mul_norm_fourierCoeff_le {f : AddCircle T → ℂ} {k : �
           field_simp
       _ ≤ T ^ k / (2 * π) ^ k * M := by gcongr
 
-/-- **A `C²` function on the circle has summable Fourier coefficients**, since they are
-`O(n⁻²)` (`exists_abs_pow_mul_norm_fourierCoeff_le`). -/
-theorem summable_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
-    (hf : ContDiff ℝ 2 fun x : ℝ ↦ f x) : Summable (AddCircle.fourierCoeff f) := by
+/-- The Fourier coefficients of a `C^(k + 2)` function on the circle are absolutely summable
+with frequency weight `|n|^k`. Two additional derivatives give a summable quadratic decay. -/
+theorem summable_abs_pow_mul_norm_fourierCoeff_of_contDiff {f : AddCircle T → ℂ} (k : ℕ)
+    (hf : ContDiff ℝ (k + 2) fun x : ℝ ↦ f x) :
+    Summable fun n : ℤ ↦ |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff f n‖ := by
   obtain ⟨C, hC⟩ := exists_abs_pow_mul_norm_fourierCoeff_le hf
   refine ((Real.summable_one_div_int_pow.mpr one_lt_two).mul_left C).of_norm_bounded_eventually ?_
   filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
   have hn2 : 0 < (n : ℝ) ^ 2 := by positivity
-  have := hC n
-  rw [pow_abs, abs_of_pos hn2] at this
-  rw [mul_one_div, le_div_iff₀ hn2, mul_comm]
-  exact this
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), mul_one_div, le_div_iff₀ hn2]
+  calc
+    (|(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff f n‖) * (n : ℝ) ^ 2 =
+        |(n : ℝ)| ^ (k + 2) * ‖AddCircle.fourierCoeff f n‖ := by
+      rw [pow_add, sq_abs]
+      ring
+    _ ≤ C := hC n
+
+/-- **A `C²` function on the circle has summable Fourier coefficients**, since they are
+`O(n⁻²)` (`exists_abs_pow_mul_norm_fourierCoeff_le`). -/
+theorem summable_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
+    (hf : ContDiff ℝ 2 fun x : ℝ ↦ f x) : Summable (AddCircle.fourierCoeff f) := by
+  apply Summable.of_norm
+  simpa only [pow_zero, one_mul] using
+    summable_abs_pow_mul_norm_fourierCoeff_of_contDiff 0 hf
 
 /-- **The Fourier expansion of a `C²` function with a multiplier.** Let `φ : ℝ → ℂ` be `C²` with
 `φ(x + T) = e(ν) φ(x)`, where `e(t) = exp(2πit)`. Then for every real `x`,
