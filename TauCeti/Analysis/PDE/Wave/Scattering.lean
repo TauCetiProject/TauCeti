@@ -30,7 +30,8 @@ solutions of semilinear wave equations.
 ## Main declarations
 
 * `TauCeti.waveProfile s t a b`: the profile of Fourier data `(a, b)`; it is linear in the pair
-  (`TauCeti.waveProfile_add`, `TauCeti.waveProfile_sub`, `TauCeti.waveProfile_smul`), and on
+  (`TauCeti.waveProfile_zero`, `TauCeti.waveProfile_add`, `TauCeti.waveProfile_neg`,
+  `TauCeti.waveProfile_sub`, `TauCeti.waveProfile_smul`), and on
   Fourier transforms it is a half-wave evolution (`TauCeti.waveProfile_fourier`).
 * `TauCeti.HomogeneousH1.waveProfile_wavePropagator`,
   `TauCeti.HomogeneousH1.waveProfile_wavePropagator_self`: the profiles of a free wave are
@@ -147,6 +148,19 @@ theorem waveProfile_sub (s t : ℝ) (a b a' b' : Lp ℂ 2 (volume : Measure E)) 
   simp only [waveProfile_def, smul_sub, sub_add_sub_comm, FourierTransform.fourierInv_sub, map_sub,
     FourierTransform.fourier_sub]
 
+/-- The wave profile of the zero pair of Fourier data is zero. -/
+@[simp]
+theorem waveProfile_zero (s t : ℝ) : waveProfile s t (0 : Lp ℂ 2 (volume : Measure E)) 0 = 0 := by
+  simp only [waveProfile_def, smul_zero, add_zero, FourierTransform.fourierInv_zero, map_zero,
+    FourierTransform.fourier_zero]
+
+/-- The wave profile commutes with negation of the pair of Fourier data. -/
+@[simp]
+theorem waveProfile_neg (s t : ℝ) (a b : Lp ℂ 2 (volume : Measure E)) :
+    waveProfile s t (-a) (-b) = -waveProfile s t a b := by
+  simp only [waveProfile_def, smul_neg, ← neg_add, FourierTransform.fourierInv_neg, map_neg,
+    FourierTransform.fourier_neg]
+
 /-- The wave profile is complex homogeneous in the pair of Fourier data. -/
 @[simp]
 theorem waveProfile_smul (s t : ℝ) (c : ℂ) (a b : Lp ℂ 2 (volume : Measure E)) :
@@ -188,6 +202,7 @@ theorem waveProfile_wavePropagator {s : ℝ} (hs : s = 1 ∨ s = -1) (t τ : ℝ
 /-- **The profiles of a free wave are constant in time.** For `s = ±1`, the profile at time `t`
 of the free wave `S(t) x` is the profile of its data `x` at time `0`, which is
 `2π ‖ξ‖ 𝓕 f + i s 𝓕 g` for `x = (f, g)` (`TauCeti.waveProfile_time_zero`). -/
+@[simp]
 theorem waveProfile_wavePropagator_self {s : ℝ} (hs : s = 1 ∨ s = -1) (t : ℝ)
     (x : WithLp 2 (HomogeneousH1 E × Lp ℂ 2 (volume : Measure E))) :
     waveProfile s t (sqrtNegLaplacianFourierEquiv E (wavePropagator t x).fst)
