@@ -86,14 +86,9 @@ theorem asIdeal_mul_self_of_map_mk {I J : TwoSidedIdeal A} (h : I ≤ J)
     J.asIdeal * J.asIdeal = J.asIdeal := by
   let f := Ideal.Quotient.mk I.asIdeal
   have hf : Function.Surjective f := Ideal.Quotient.mk_surjective
-  have hm : (J.map (Quotient.mk I)).asIdeal = J.asIdeal.map f := by
-    have he : (f : A → A ⧸ I) = Quotient.mk I :=
-      funext (Quotient.idealQuotientMk_asIdeal_eq_mk I)
-    refine Eq.trans ?_ (asIdeal_map_of_surjective hf J)
-    exact congrArg (fun g : A → A ⧸ I ↦ (span (g '' J)).asIdeal) he.symm
   have hle := asIdeal_le_asIdeal.mpr h
   have hsq : I.asIdeal ≤ J.asIdeal * J.asIdeal := hi.ge.trans (Ideal.mul_mono hle hle)
-  rw [hm] at hj
+  rw [Quotient.asIdeal_map_mk] at hj
   have hmap := (Ideal.map_mul_of_surjective hf J.asIdeal J.asIdeal).trans hj
   have he := congrArg (Ideal.comap f) hmap
   rwa [Ideal.comap_map_mk hsq, Ideal.comap_map_mk hle] at he

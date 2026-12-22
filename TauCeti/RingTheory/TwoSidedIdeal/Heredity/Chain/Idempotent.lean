@@ -36,10 +36,9 @@ variable {A : Type*} [Ring A] {I J K : TwoSidedIdeal A}
 theorem IsHeredityChain.asIdeal_mul_self (h : IsHeredityChain I J l)
     (hi : I.asIdeal * I.asIdeal = I.asIdeal) : J.asIdeal * J.asIdeal = J.asIdeal := by
   refine List.IsChain.induction (fun K : TwoSidedIdeal A ↦ K.asIdeal * K.asIdeal = K.asIdeal)
-    _ (isHeredityChain_iff.mp h).1 ?_ (fun _ ↦ hi) J h.end_mem
+    _ h.isChain ?_ (fun _ ↦ hi) J h.end_mem
   intro U V e hu
-  obtain ⟨hlt, hh⟩ := isHeredityStep_iff.mp e
-  exact asIdeal_mul_self_of_map_mk hlt.le hu hh.idempotent
+  exact asIdeal_mul_self_of_map_mk e.lt.le hu e.isLeftHeredity.idempotent
 
 /-- In particular, every term of a heredity chain starting at zero is idempotent. -/
 theorem IsHeredityChain.asIdeal_mul_self_of_mem (h : IsHeredityChain ⊥ J l)
@@ -81,10 +80,7 @@ theorem isHeredityChain_iff_forall_isIdempotentElem :
   rw [← List.isChain_iff_forall_rel_of_append_cons_cons, and_comm]
   apply isHeredityChain_iff_isChain_of_step_iff
   intro U V hu
-  have : IsSemilocalRing (A ⧸ I.asIdeal) := ‹IsSemilocalRing (A ⧸ I)›
-  have hle := asIdeal_le_asIdeal.mpr hu
-  have : IsSemilocalRing (A ⧸ U) :=
-    (Ideal.Quotient.factor hle).isSemilocalRing_of_surjective (Ideal.Quotient.factor_surjective hle)
+  have := Quotient.isSemilocalRing_of_le hu
   exact isHeredityStep_iff_exists_isIdempotentElem
 
 end Semilocal

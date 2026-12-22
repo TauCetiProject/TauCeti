@@ -60,6 +60,21 @@ theorem isHeredityChain_iff :
     IsHeredityChain I J l ↔ (I :: l).IsChain IsHeredityStep ∧ (I :: l).getLast? = some J :=
   Iff.rfl
 
+/-- A heredity step is a strict inclusion. -/
+theorem IsHeredityStep.lt (e : IsHeredityStep I J) : I < J := e.1
+
+/-- The layer of a heredity step is a left heredity ideal. -/
+theorem IsHeredityStep.isLeftHeredity (e : IsHeredityStep I J) :
+    (J.map (Quotient.mk I)).IsLeftHeredity := e.2
+
+/-- Consecutive terms form heredity steps. -/
+theorem IsHeredityChain.isChain (h : IsHeredityChain I J l) :
+    (I :: l).IsChain IsHeredityStep := h.1
+
+/-- The last term of the chain is the prescribed endpoint. -/
+theorem IsHeredityChain.getLast?_eq (h : IsHeredityChain I J l) :
+    (I :: l).getLast? = some J := h.2
+
 /-- A full chain starts at zero and ends at the whole ring. -/
 theorem _root_.TauCeti.hasHeredityChain_iff :
     HasHeredityChain A ↔ ∃ l, IsHeredityChain (⊥ : TwoSidedIdeal A) ⊤ l :=
@@ -74,12 +89,12 @@ theorem isHeredityChain_iff_isChain_of_step_iff {R : TwoSidedIdeal A → TwoSide
   apply and_congr_left'
   constructor
   · intro hs
-    have hle := List.IsChain.induction (I ≤ ·) _ hs (fun _ _ e hu ↦ hu.trans e.1.le)
+    have hle := List.IsChain.induction (I ≤ ·) _ hs (fun _ _ e hu ↦ hu.trans e.lt.le)
       (fun _ ↦ le_rfl)
     exact hs.imp_of_mem_imp fun U V hu _ ↦ (h U V (hle U hu)).mp
   · intro hs
     have hle := List.IsChain.induction (I ≤ ·) _ hs
-      (fun U V e hu ↦ hu.trans ((h U V hu).mpr e).1.le) (fun _ ↦ le_rfl)
+      (fun U V e hu ↦ hu.trans ((h U V hu).mpr e).lt.le) (fun _ ↦ le_rfl)
     exact hs.imp_of_mem_imp fun U V hu _ ↦ (h U V (hle U hu)).mpr
 
 /-- An injective map preserving and reflecting steps above the starting ideal
@@ -111,7 +126,7 @@ namespace IsHeredityChain
 
 /-- All the recorded ideals occur in strictly increasing order. -/
 theorem pairwise (h : IsHeredityChain I J l) : (I :: l).Pairwise (· < ·) :=
-  (h.1.imp (S := (· < ·)) fun _ _ e ↦ e.1).pairwise
+  (h.isChain.imp (S := (· < ·)) fun _ _ e ↦ e.lt).pairwise
 
 /-- Every recorded ideal strictly contains the starting ideal. -/
 theorem lt_of_mem (h : IsHeredityChain I J l) (hk : K ∈ l) : I < K :=
@@ -119,8 +134,8 @@ theorem lt_of_mem (h : IsHeredityChain I J l) (hk : K ∈ l) : I < K :=
 
 /-- The starting ideal is contained in the endpoint. -/
 theorem le (h : IsHeredityChain I J l) : I ≤ J := by
-  exact List.IsChain.induction (I ≤ ·) _ h.1 (fun _ _ e hle ↦ hle.trans e.1.le)
-    (fun _ ↦ le_rfl) J (List.mem_of_getLast? h.2)
+  exact List.IsChain.induction (I ≤ ·) _ h.isChain (fun _ _ e hle ↦ hle.trans e.lt.le)
+    (fun _ ↦ le_rfl) J (List.mem_of_getLast? h.getLast?_eq)
 
 /-- A chain returns to its starting ideal only when it has no steps. -/
 theorem eq_iff_nil (h : IsHeredityChain I J l) : I = J ↔ l = [] := by
@@ -128,7 +143,7 @@ theorem eq_iff_nil (h : IsHeredityChain I J l) : I = J ↔ l = [] := by
   | nil => simp [isHeredityChain_nil_iff.mp h]
   | cons K l =>
     obtain ⟨e, ht⟩ := isHeredityChain_cons_iff.mp h
-    simp [(lt_of_lt_of_le e.1 ht.le).ne]
+    simp [(lt_of_lt_of_le e.lt ht.le).ne]
 
 /-- Concatenation does not repeat the common endpoint. -/
 theorem append (h : IsHeredityChain I J l) (g : IsHeredityChain J K r) :
@@ -159,16 +174,16 @@ theorem IsHeredityChain.split_of_mem (h : IsHeredityChain I J l) (hk : K ∈ I :
   rcases List.mem_cons.mp hk with rfl | hk
   · exact ⟨[], l, rfl, isHeredityChain_nil_iff.mpr rfl, h⟩
   obtain ⟨a, b, rfl⟩ := List.append_of_mem hk
-  exact ⟨a ++ [K], b, by simp, ⟨(List.isChain_cons_split.mp h.1).1, by
+  exact ⟨a ++ [K], b, by simp, ⟨(List.isChain_cons_split.mp h.isChain).1, by
       rw [← List.cons_append, List.getLast?_concat]⟩,
-    ⟨(List.isChain_cons_split.mp h.1).2, by
-      have ht := h.2
+    ⟨(List.isChain_cons_split.mp h.isChain).2, by
+      have ht := h.getLast?_eq
       rw [← List.cons_append, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _)] at ht
       exact ht⟩⟩
 
 /-- The endpoint is always present in the list including the starting ideal. -/
 theorem IsHeredityChain.end_mem (h : IsHeredityChain I J l) : J ∈ I :: l :=
-  List.mem_of_getLast? h.2
+  List.mem_of_getLast? h.getLast?_eq
 
 /-- A ring with a single element admits the empty full chain. -/
 theorem _root_.TauCeti.hasHeredityChain_of_subsingleton [Subsingleton A] : HasHeredityChain A :=

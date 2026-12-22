@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Basic
-import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Transport
-import TauCeti.RingTheory.TwoSidedIdeal.SuccessiveQuotients
 
 /-!
 # Heredity chains above a fixed ideal
@@ -38,8 +36,8 @@ preserves and reflects the heredity step. -/
 theorem isHeredityStep_map_mk_iff (hi : I ≤ J) (hk : I ≤ K) :
     IsHeredityStep (J.map (Quotient.mk I)) (K.map (Quotient.mk I)) ↔ IsHeredityStep J K := by
   rw [isHeredityStep_iff, isHeredityStep_iff,
-    ← RingEquiv.isLeftHeredity_map_equiv_iff (Quotient.quotientQuotientEquiv hi),
-    Quotient.map_quotientQuotientEquiv]
+    ← RingEquiv.isLeftHeredity_map_equiv_iff (Quotient.quotientQuotientEquivQuotient hi),
+    Quotient.map_quotientQuotientEquivQuotient]
   apply and_congr_left'
   simpa only [Quotient.comapMkRelIso_symm_apply, Subtype.mk_lt_mk] using
     (Quotient.comapMkRelIso I).symm.lt_iff_lt (x := ⟨J, hi⟩) (y := ⟨K, hk⟩)
@@ -92,7 +90,7 @@ theorem IsHeredityChain.map_mk (h : IsHeredityChain J K l) (hi : I ≤ J) :
     rw [List.map_nil, isHeredityChain_nil_iff, isHeredityChain_nil_iff.mp h]
   | cons M l ih =>
     obtain ⟨e, ht⟩ := isHeredityChain_cons_iff.mp h
-    have hm := hi.trans (isHeredityStep_iff.mp e).1.le
+    have hm := hi.trans e.lt.le
     exact isHeredityChain_cons_iff.mpr
       ⟨(isHeredityStep_map_mk_iff hi hm).mpr e, ih ht hm⟩
 

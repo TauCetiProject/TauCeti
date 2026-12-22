@@ -57,7 +57,7 @@ theorem IsHeredityChain.append_quotient (h : IsHeredityChain J I l)
   h.append (isHeredityChain_comap_mk_bot_top_iff.mpr hr)
 
 /-- The first ideal and upper chain of a nonempty full chain. -/
-theorem isHeredityChain_bot_cons_iff :
+theorem isHeredityChain_bot_top_cons_iff :
     IsHeredityChain ⊥ ⊤ (I :: l) ↔ I ≠ ⊥ ∧ I.IsLeftHeredity ∧ IsHeredityChain I ⊤ l := by
   rw [isHeredityChain_cons_iff, isHeredityStep_bot_iff, and_assoc]
 
@@ -70,10 +70,10 @@ theorem exists_isHeredityChain_length_succ_iff (A : Type u) [Ring A] (n : ℕ) :
   constructor
   · rintro ⟨_ | ⟨I, l⟩, h, hl⟩
     · simp at hl
-    obtain ⟨hi, hh, ht⟩ := isHeredityChain_bot_cons_iff.mp h
+    obtain ⟨hi, hh, ht⟩ := isHeredityChain_bot_top_cons_iff.mp h
     exact ⟨I, hi, hh, _, ht.quotient, by simpa using hl⟩
   · rintro ⟨I, hi, hh, r, hr, rfl⟩
-    exact ⟨_, isHeredityChain_bot_cons_iff.mpr
+    exact ⟨_, isHeredityChain_bot_top_cons_iff.mpr
       ⟨hi, hh, isHeredityChain_comap_mk_bot_top_iff.mpr hr⟩, by simp⟩
 
 /-- A nonzero ring admits a full chain if and only if a nonzero left heredity
@@ -85,11 +85,11 @@ theorem _root_.TauCeti.hasHeredityChain_iff_exists_isLeftHeredity [Nontrivial A]
   constructor
   · rintro ⟨_ | ⟨I, l⟩, h⟩
     · exact (bot_ne_top (isHeredityChain_nil_iff.mp h)).elim
-    obtain ⟨hi, hh, ht⟩ := isHeredityChain_bot_cons_iff.mp h
+    obtain ⟨hi, hh, ht⟩ := isHeredityChain_bot_top_cons_iff.mp h
     exact ⟨I, hi, hh, hasHeredityChain_quotient_iff.mpr ⟨_, ht⟩⟩
   · rintro ⟨I, hi, hh, hr⟩
     obtain ⟨l, hl⟩ := hasHeredityChain_quotient_iff.mp hr
-    exact ⟨_, isHeredityChain_bot_cons_iff.mpr ⟨hi, hh, hl⟩⟩
+    exact ⟨_, isHeredityChain_bot_top_cons_iff.mpr ⟨hi, hh, hl⟩⟩
 
 /-- To prove a property for rings with a full heredity chain, start with
 the zero ring and lift the property across one heredity layer at a time. -/

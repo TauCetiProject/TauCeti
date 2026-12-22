@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Chain.Basic
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Corner
-import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Transport
 
 /-!
 # Heredity chains in the opposite ring
@@ -43,10 +42,7 @@ theorem isHeredityChain_op_iff {l : List (TwoSidedIdeal A)} :
     IsHeredityChain I.op J.op (l.map op) ↔ IsHeredityChain I J l := by
   refine isHeredityChain_map_iff (B := Aᵐᵒᵖ) op op_injective ?_
   intro U V hu
-  have : IsSemilocalRing (A ⧸ I.asIdeal) := ‹IsSemilocalRing (A ⧸ I)›
-  have hle := asIdeal_le_asIdeal.mpr hu
-  have : IsSemilocalRing (A ⧸ U) :=
-    (Ideal.Quotient.factor hle).isSemilocalRing_of_surjective (Ideal.Quotient.factor_surjective hle)
+  have := Quotient.isSemilocalRing_of_le hu
   exact isHeredityStep_op_iff
 
 end Semilocal
