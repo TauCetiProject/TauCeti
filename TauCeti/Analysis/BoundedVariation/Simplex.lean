@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.MeasureTheory.Integral.Simplex
+import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
 # The divergence theorem on a simplex
@@ -183,13 +184,10 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
   have hnormal (i : Fin 2) : K.facetNormal i = d⁻¹ • (K.points i.rev - K.points i) := by
     rw [facetNormal_def, height_eq_dist, altitudeFoot_eq_point_rev, vsub_eq_sub]
   rw [K.setIntegral_closedInterior_eq_dist_smul_intervalIntegral hF, ← hd_def,
-    Fin.sum_univ_two, setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero,
-    setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero, hnormal, hnormal]
+    Fin.sum_univ_two]
+  conv_rhs => simp [faceOpposite_point_eq_point_rev, hnormal]
   simp_rw [htr, ContinuousLinearMap.coe_coe]
-  -- the facet opposite `vᵢ` is the other endpoint
-  have hrev0 : (0 : Fin 2).rev = 1 := by decide
-  have hrev1 : (1 : Fin 2).rev = 0 := by decide
-  rw [intervalIntegral.integral_const_mul, hftc, hrev0, hrev1,
+  rw [intervalIntegral.integral_const_mul, hftc,
     ← neg_sub (K.points 1), ← hv_def, smul_neg]
   -- `d (d²)⁻¹ (⟪v, u v₁⟫ - ⟪v, u v₀⟫) = ⟪u v₁, d⁻¹ v⟫ + ⟪u v₀, -(d⁻¹ v)⟫`, as `d (d²)⁻¹ = d⁻¹`
   have hdd : d * (d ^ 2)⁻¹ = d⁻¹ := by field_simp

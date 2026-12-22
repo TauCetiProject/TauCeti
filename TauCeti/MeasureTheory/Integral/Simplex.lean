@@ -10,20 +10,15 @@ public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Convex.Combination
-import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# Integration over a segment and its endpoints
-
-A one-dimensional simplex `[v₀, v₁]` is a segment, and its facets are its endpoints.
+# Integration over a segment
 
 ## Main results
 
 * `Affine.Simplex.setIntegral_closedInterior_eq_dist_smul_intervalIntegral`: integration over a
   segment in a one-dimensional space along `t ↦ v₀ + t • (v₁ - v₀)`.
-* `Affine.Simplex.setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero`: the
-  integral over a facet of a segment against `μHE[0]` is the value at the endpoint.
 -/
 
 public section
@@ -60,16 +55,5 @@ theorem setIntegral_closedInterior_eq_dist_smul_intervalIntegral {F E : Type*}
   simp only [Measure.restrict_smul, integral_smul_measure, hf.measurableEmbedding.setIntegral_map,
     hf.injective.preimage_image, integral_Icc_eq_integral_Ioc, toReal_eNorm, hvd]
   rfl
-
-/-- The facet of a segment opposite `vᵢ` is the other endpoint, and the integral over it against the
-zero-dimensional Hausdorff measure, which is counting measure, is the value there. -/
-theorem setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero
-    {V P E : Type*} [AddCommGroup V] [Module ℝ V] [AddTorsor V P] [EMetricSpace P]
-    [MeasurableSpace P] [BorelSpace P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (K : Simplex ℝ P 1) (i : Fin 2) (g : P → E) :
-    ∫ x in (K.faceOpposite i).closedInterior, g x ∂μHE[0] = g (K.points i.rev) := by
-  rw [closedInterior_eq_singleton, faceOpposite_point_eq_point_rev,
-    Measure.euclideanHausdorffMeasure_zero, hausdorffMeasure_zero_eq_count]
-  simp
 
 end Affine.Simplex
