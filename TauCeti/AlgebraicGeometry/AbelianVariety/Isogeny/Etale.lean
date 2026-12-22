@@ -8,32 +8,38 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.FieldTheory.IsSepClosed
+import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 
 /-!
-# Étale isogenies and their fibres on geometric points
+# Étale isogenies and their fibers on geometric points
 
 Let `f : A ⟶ B` be an isogeny of abelian varieties over a field `K`, of degree `d`. If `d` is
 invertible in `K` then `f` is étale: it is flat, and it is unramified because composing it with
 the quasi-inverse isogeny `B ⟶ A` gives multiplication by `d`, which is étale.
 
 When `f` is étale, every point of `B` with values in a separably closed extension `Ω` of `K` is
-the image of exactly `d` points of `A` with values in `Ω`. In particular `A(Ω) → B(Ω)` is
-surjective, so that
+the image of exactly `d` points of `A` with values in `Ω`: these are the lifts of the point through
+the finite étale morphism `f` (`AlgebraicGeometry.Scheme.Hom.natCard_lifts_eq_finrank_of_etale`).
+In particular `A(Ω) → B(Ω)` is surjective, so that
 ```text
 0 → A(Ω)[f] → A(Ω) → B(Ω) → 0
 ```
 is exact, and the kernel has `d` elements. For `Ω = Kˢ` this is the Kummer sequence of `f`.
+Surjectivity on `Ω`-points holds for every surjective étale homomorphism, such as multiplication
+by `n` when it is surjective and étale.
 
 ## Main results
 
-* `AbelianVariety.IsIsogeny.etale_of_deg_ne_zero`: an isogeny of degree invertible in `K` is étale.
-* `AbelianVariety.IsIsogeny.natCard_fibre_eq_deg`: the fibres of `A(Ω) → B(Ω)` have `deg f`
+* `AbelianVariety.etale_of_natCast_deg_ne_zero`: a homomorphism of degree invertible in `K` is
+  étale.
+* `AbelianVariety.IsIsogeny.natCard_fiber_eq_deg`: the fibers of `A(Ω) → B(Ω)` have `deg f`
   elements.
-* `AbelianVariety.IsIsogeny.exists_comp_eq_of_isSepClosed`: `A(Ω) → B(Ω)` is surjective.
+* `AbelianVariety.exists_comp_eq_of_isSepClosed`: for a surjective étale homomorphism,
+  `A(Ω) → B(Ω)` is surjective.
 * `AbelianVariety.IsIsogeny.natCard_ker_eq_deg`: the kernel of `A(Ω) → B(Ω)` has `deg f` elements.
 
 ## References
@@ -52,9 +58,10 @@ universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K} {f : A ⟶ B}
 
-/-- **An isogeny of degree invertible in the ground field is étale.** -/
-theorem IsIsogeny.etale_of_deg_ne_zero (hf : IsIsogeny f) (hd : (deg f : K) ≠ 0) :
-    Etale (Hom.toSchemeHom f) := by
+/-- **A homomorphism of degree invertible in the ground field is étale.** Such a homomorphism has
+nonzero degree, so it is an isogeny. -/
+theorem etale_of_natCast_deg_ne_zero (hd : (deg f : K) ≠ 0) : Etale (Hom.toSchemeHom f) := by
+  have hf : IsIsogeny f := not_not.mp fun h ↦ hd (by rw [(deg_eq_zero_iff f).mpr h, Nat.cast_zero])
   obtain ⟨g, hfg, -⟩ := hf.exists_comp_eq_mulBy_deg
   have : Etale (Hom.toSchemeHom f ≫ Hom.toSchemeHom g) := by
     rw [← Hom.toSchemeHom_comp, hfg]
@@ -64,52 +71,55 @@ theorem IsIsogeny.etale_of_deg_ne_zero (hf : IsIsogeny f) (hd : (deg f : K) ≠ 
   have := hf.flat
   exact .of_formallyUnramified_of_flat _
 
-variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra K Ω]
+variable {Ω : Type u} [Field Ω] [Algebra K Ω]
 
-/-- **The fibres of an étale isogeny on geometric points.** For a separably closed extension `Ω`
+/-- An `Ω`-valued scheme point of `A` lying over an `Ω`-valued point `y` of `B` is an `Ω`-valued
+point of `A` over `K`. -/
+private theorem comp_hom_eq_of_comp_eq
+    {y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver}
+    {l : Spec (.of Ω) ⟶ A.toScheme} (hl : l ≫ Hom.toSchemeHom f = y.left) :
+    l ≫ A.toOver.hom = Spec.map (CommRingCat.ofHom (algebraMap K Ω)) := by
+  rw [← Hom.toSchemeHom_comp_hom f, reassoc_of% hl]
+  exact Over.w y
+
+variable [IsSepClosed Ω]
+
+/-- **The fibers of an étale isogeny on geometric points.** For a separably closed extension `Ω`
 of `K`, every `Ω`-valued point of `B` is the image of exactly `deg f` points of `A`. -/
-theorem IsIsogeny.natCard_fibre_eq_deg (hf : IsIsogeny f) [Etale (Hom.toSchemeHom f)]
+theorem IsIsogeny.natCard_fiber_eq_deg (hf : IsIsogeny f) [Etale (Hom.toSchemeHom f)]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver) :
     Nat.card {x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver //
       x ≫ Hom.toOverHom f = y} = deg f := by
   have := hf.isFinite
-  -- The points over `y` are the sections of the pullback of `f` along `y`.
-  let q : pullback (Hom.toSchemeHom f) y.left ⟶ Spec (.of Ω) := pullback.snd _ _
   let s : Spec (.of Ω) := default
-  have hq : q.finrank s = deg f :=
-    (Scheme.Hom.finrank_of_isPullback _ _ _ _
-      (IsPullback.of_hasPullback (Hom.toSchemeHom f) y.left) s).trans (deg_eq_finrank hf _).symm
-  rw [← hq, ← q.natCard_eq_finrank_of_etale s]
-  refine Nat.card_congr
-    { toFun x := Over.homMk (pullback.lift x.val.left (𝟙 _)
-        ((congrArg Over.Hom.left x.property).trans (Category.id_comp _).symm))
-        (pullback.lift_snd _ _ _)
-      invFun t := ⟨Over.homMk (t.left ≫ pullback.fst _ _) (by
-          have ht : t.left ≫ q = 𝟙 _ := Over.w t
-          rw [Category.assoc, ← Hom.toSchemeHom_comp_hom f, pullback.condition_assoc,
-            reassoc_of% ht, Over.w y]), by
-          have ht : t.left ≫ q = 𝟙 _ := Over.w t
-          ext1
-          exact (Category.assoc _ _ _).trans ((congrArg (t.left ≫ ·) pullback.condition).trans
-            ((reassoc_of% ht) _))⟩
-      left_inv x := Subtype.ext (Over.OverMorphism.ext (pullback.lift_fst _ _ _))
-      right_inv t := Over.OverMorphism.ext (pullback.hom_ext (pullback.lift_fst _ _ _)
-        ((pullback.lift_snd _ _ _).trans (Over.w t).symm)) }
+  rw [deg_eq_finrank hf (y.left s),
+    ← (Hom.toSchemeHom f).natCard_lifts_eq_finrank_of_etale y.left s]
+  exact Nat.card_congr
+    { toFun x := ⟨x.val.left, congrArg Over.Hom.left x.property⟩
+      invFun l := ⟨Over.homMk l.val (comp_hom_eq_of_comp_eq l.property),
+        Over.OverMorphism.ext l.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
 
-/-- **An étale isogeny is surjective on geometric points.** -/
-theorem IsIsogeny.exists_comp_eq_of_isSepClosed (hf : IsIsogeny f) [Etale (Hom.toSchemeHom f)]
+/-- **A surjective étale homomorphism is surjective on geometric points.** For a separably closed
+extension `Ω` of `K`, every `Ω`-valued point of `B` is the image of an `Ω`-valued point of `A`.
+This applies to an étale isogeny, which is surjective by `IsIsogeny.surjective`. -/
+theorem exists_comp_eq_of_isSepClosed [Surjective (Hom.toSchemeHom f)]
+    [Etale (Hom.toSchemeHom f)]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver) :
     ∃ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver,
       x ≫ Hom.toOverHom f = y := by
-  have h : 0 < Nat.card {x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver //
-      x ≫ Hom.toOverHom f = y} := (hf.natCard_fibre_eq_deg y).symm ▸ deg_pos hf
-  exact nonempty_subtype.mp (Nat.card_pos_iff.mp h).1
+  obtain ⟨a, ha⟩ := (Hom.toSchemeHom f).surjective (y.left (default : Spec (.of Ω)))
+  -- The fiber of `f` over `y` is étale over `Ω`, so it has an `Ω`-valued point.
+  obtain ⟨l, hl, -⟩ := Scheme.exists_fac_of_etale_of_isSepClosed (Hom.toSchemeHom f) y.left a ha
+  exact ⟨Over.homMk l (comp_hom_eq_of_comp_eq hl), Over.OverMorphism.ext hl⟩
 
 variable (Ω) in
 /-- **The kernel of an étale isogeny on geometric points has as many elements as the degree.** -/
 theorem IsIsogeny.natCard_ker_eq_deg (hf : IsIsogeny f) [Etale (Hom.toSchemeHom f)] :
     Nat.card (IsMonHom.monoidHom (Hom.toOverHom f)
       (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))))).ker = deg f :=
-  hf.natCard_fibre_eq_deg 1
+  (Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
+    rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply])).trans (hf.natCard_fiber_eq_deg 1)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
