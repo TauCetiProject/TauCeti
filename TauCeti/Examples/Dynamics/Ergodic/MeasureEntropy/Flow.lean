@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.LinearTorusFlow
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow.Basic
 
 /-!
 # Worked example: linear flows on tori have entropy zero

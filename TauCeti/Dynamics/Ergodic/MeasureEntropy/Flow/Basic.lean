@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 public import Mathlib.MeasureTheory.Group.Action
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Order.Filter.AtTopBot.Archimedean
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Dynamics.Ergodic.Action.Koopman
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
@@ -20,7 +20,7 @@ import TauCeti.InformationTheory.PartitionEntropy.Mismatch
 
 Let `ℝ` act jointly measurably on `X`, preserving a probability `μ`. The Kolmogorov–Sinai entropy
 of the time-`t` map is `|t|` times that of the time-one map, for every real `t`
-(`TauCeti.measureEntropy_flow`). Entropies lie in `[0, ∞]`, and the formula includes `t = 0` and
+(`TauCeti.measureEntropy_vadd`). Entropies lie in `[0, ∞]`, and the formula includes `t = 0` and
 flows of infinite entropy.
 
 The proof compares two time meshes. If a finite label `a` satisfies `H(a ∘ φ_r | a) ≤ δ` for all
@@ -36,15 +36,17 @@ space `X` is needed.
 
 ## Main results
 
-* `TauCeti.conditionalPartitionEntropy_iteratedPartitionLabel_le_of_forall`: comparison of the
-  itineraries of two labels under two maps.
 * `TauCeti.tendsto_conditionalPartitionEntropy_vadd`: a finite label moves continuously under the
   flow, for conditional entropy.
 * `TauCeti.countablePartitionEntropy_iteratedPartitionLabel_vadd_le`,
   `TauCeti.partitionEntropyRate_vadd_le`: comparison of itinerary entropies and of entropy rates at
   two time meshes.
-* `TauCeti.measureEntropy_flow`: `h_μ(φ_t) = |t| * h_μ(φ_1)` for a measurable flow.
+* `TauCeti.measureEntropy_vadd`: `h_μ(φ_t) = |t| * h_μ(φ_1)` for a measurable flow.
 * `Flow.measureEntropy_flow`: the same for an invariant probability of a continuous flow.
+
+## References
+
+* L. M. Abramov, *On the entropy of a flow*, Dokl. Akad. Nauk SSSR 128 (1959), 873–875.
 -/
 
 public section
@@ -53,44 +55,6 @@ open MeasureTheory Filter Topology Set
 open scoped ENNReal symmDiff
 
 namespace TauCeti
-
-section Mesh
-
-variable {X ι κ : Type*} {mX : MeasurableSpace X} {μ : Measure X}
-  [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
-  [Countable κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
-
-/-- **Comparison of itineraries under two maps.** If each of the first `n` observations of `a`
-along `T` has conditional entropy at most `δ` given one of the first `N` observations of `b` along
-`S`, then the length-`n` itinerary of `a` under `T` has conditional entropy at most `n * δ` given
-the length-`N` itinerary of `b` under `S`. -/
-theorem conditionalPartitionEntropy_iteratedPartitionLabel_le_of_forall
-    [IsZeroOrProbabilityMeasure μ] {S T : X → X} (hS : Measurable S) (hT : Measurable T)
-    {a : X → ι} {b : X → κ} (ha : Measurable a) (hb : Measurable b) {n N : ℕ} {δ : ℝ≥0∞}
-    (h : ∀ j < n, ∃ k < N, conditionalPartitionEntropy μ (a ∘ T^[j]) (b ∘ S^[k]) ≤ δ) :
-    conditionalPartitionEntropy μ (iteratedPartitionLabel T a n) (iteratedPartitionLabel S b N) ≤
-      n * δ := by
-  have hb' := measurable_iteratedPartitionLabel hS hb N
-  induction n with
-  | zero =>
-    refine le_of_le_of_eq (conditionalPartitionEntropy_le _ hb') ?_
-    rw [iteratedPartitionLabel_zero, countablePartitionEntropy_const, Nat.cast_zero, zero_mul]
-  | succ n ih =>
-    obtain ⟨k, hk, hδ⟩ := h n n.lt_succ_self
-    have hlast : conditionalPartitionEntropy μ (iteratedPartitionLabel T a 1 ∘ T^[n])
-        (iteratedPartitionLabel S b N) ≤ δ := by
-      rw [iteratedPartitionLabel_one, Function.comp_assoc]
-      refine (conditionalPartitionEntropy_comp_le _ _ hb').trans <|
-        (conditionalPartitionEntropy_le_comp _ hb' fun w ↦ w ⟨k, hk⟩).trans ?_
-      rwa [show (fun w ↦ w ⟨k, hk⟩) ∘ iteratedPartitionLabel S b N = b ∘ S^[k] from
-        funext fun x ↦ by simp]
-    rw [iteratedPartitionLabel_add T a n 1, Nat.cast_succ, add_mul, one_mul]
-    exact (conditionalPartitionEntropy_comp_le _ _ hb').trans <|
-      (conditionalPartitionEntropy_pair_left_le_add (measurable_iteratedPartitionLabel hT ha n)
-        ((measurable_iteratedPartitionLabel hT ha 1).comp (hT.iterate n)) hb').trans <|
-        add_le_add (ih fun j hj ↦ h j (hj.trans n.lt_succ_self)) hlast
-
-end Mesh
 
 section MeasurableFlow
 
@@ -129,20 +93,6 @@ theorem tendsto_conditionalPartitionEntropy_vadd_right (ha : Measurable a) :
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (tendsto_countablePartitionEntropy_mismatchLabel ha hb hreal) (fun _ ↦ zero_le)
     fun n ↦ conditionalPartitionEntropy_le_countablePartitionEntropy_mismatchLabel ha (hb n)
-
-omit [MeasurableVAdd₂ ℝ X] [IsZeroOrProbabilityMeasure μ] [Finite ι] in
-/-- The conditional entropy of one translate of a label given another depends only on the time
-difference. -/
-theorem conditionalPartitionEntropy_vadd_vadd [MeasurableConstVAdd ℝ X] {κ : Type*}
-    [MeasurableSpace κ] [MeasurableSingletonClass κ] {b : X → κ} (ha : Measurable a)
-    (hb : Measurable b) (s t : ℝ) :
-    conditionalPartitionEntropy μ (a ∘ (s +ᵥ ·)) (b ∘ (t +ᵥ ·)) =
-      conditionalPartitionEntropy μ (a ∘ ((s - t) +ᵥ ·)) b := by
-  rw [← conditionalPartitionEntropy_comp_of_measurePreserving (measurePreserving_vadd t μ)
-    (ha.comp (measurable_const_vadd (s - t))) hb]
-  congr 1
-  funext x
-  simp [vadd_vadd]
 
 /-- **Continuity of labels under a flow.** For a finite label `a` of a probability-preserving
 measurable flow, `H(a ∘ φ_r | a) → 0` as `r → 0`. -/
@@ -186,20 +136,6 @@ theorem countablePartitionEntropy_iteratedPartitionLabel_vadd_le [MeasurableCons
   · nlinarith [mul_le_mul_of_nonneg_right hfl hu.le]
   · nlinarith [mul_lt_mul_of_pos_right hlt hu]
 
-/-- The number `⌊c * n⌋ + 1` of mesh points is asymptotic to `c * n`. -/
-private theorem tendsto_natFloor_mul_succ_div {c : ℝ} (hc : 0 ≤ c) :
-    Tendsto (fun n : ℕ ↦ ((⌊c * n⌋₊ + 1 : ℕ) : ℝ≥0∞) / n) atTop (𝓝 (ENNReal.ofReal c)) := by
-  have h : Tendsto (fun n : ℕ ↦ ((⌊c * n⌋₊ + 1 : ℕ) : ℝ) / n) atTop (𝓝 c) := by
-    have h2 := ((tendsto_nat_floor_mul_div_atTop hc).comp
-      (tendsto_natCast_atTop_atTop (R := ℝ))).add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
-    rw [add_zero] at h2
-    refine h2.congr fun n ↦ ?_
-    simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one, add_div]
-  refine (ENNReal.tendsto_ofReal h).congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hn), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_natCast]
-
 omit [MeasurableVAdd₂ ℝ X] [Finite ι] in
 /-- **Comparison of two time meshes.** Let `a` be a countable label of a probability-preserving
 flow with `H(a ∘ φ_r | a) ≤ δ` for all `r ∈ [0, u)`. Then for `t > 0` the entropy rates of `a` at
@@ -213,11 +149,10 @@ theorem partitionEntropyRate_vadd_le [MeasurableConstVAdd ℝ X] [Countable ι] 
   let N : ℕ → ℕ := fun n ↦ ⌊t / u * n⌋₊ + 1
   let H : ℕ → ℝ≥0∞ := fun k ↦ countablePartitionEntropy μ (iteratedPartitionLabel (u +ᵥ ·) a k)
   have hNtop : Tendsto N atTop atTop :=
-    (tendsto_add_atTop_nat 1).comp <| tendsto_nat_floor_atTop.comp <|
-      tendsto_natCast_atTop_atTop.const_mul_atTop htu
+    (tendsto_add_atTop_nat 1).comp (tendsto_nat_floor_mul_atTop _ htu)
   have hlim : Tendsto (fun n : ℕ ↦ (N n : ℝ≥0∞) / n * (H (N n) / N n) + δ) atTop
       (𝓝 (ENNReal.ofReal (t / u) * partitionEntropyRate μ (u +ᵥ · : X → X) a + δ)) :=
-    (ENNReal.Tendsto.mul (tendsto_natFloor_mul_succ_div htu.le)
+    (ENNReal.Tendsto.mul (tendsto_ennreal_nat_floor_mul_add_one_div_atTop htu.le)
       (Or.inl (ENNReal.ofReal_pos.2 htu).ne')
       ((tendsto_partitionEntropyRate (measurePreserving_vadd u μ) ha).comp hNtop)
       (Or.inr ENNReal.ofReal_ne_top)).add tendsto_const_nhds
@@ -277,7 +212,7 @@ variable (μ) in
 preserving a probability `μ` (or the zero measure), the entropy of the time-`t` map is `|t|` times
 the entropy of the time-one map, for every real `t`. Both sides take values in `[0, ∞]`; for `t = 0`
 they are `0`, also when the time-one map has infinite entropy. -/
-theorem measureEntropy_flow (t : ℝ) :
+theorem measureEntropy_vadd (t : ℝ) :
     measureEntropy μ (t +ᵥ · : X → X) =
       ENNReal.ofReal |t| * measureEntropy μ ((1 : ℝ) +ᵥ · : X → X) := by
   have hpos {t : ℝ} (ht : 0 < t) : measureEntropy μ (t +ᵥ · : X → X) =
@@ -305,16 +240,16 @@ theorem measureEntropy_flow (t : ℝ) :
 variable (μ) in
 /-- The time-`t` map of a measurable flow, `t ≠ 0`, has entropy zero exactly when the time-one map
 does. -/
-theorem measureEntropy_flow_eq_zero_iff {t : ℝ} (ht : t ≠ 0) :
+theorem measureEntropy_vadd_eq_zero_iff {t : ℝ} (ht : t ≠ 0) :
     measureEntropy μ (t +ᵥ · : X → X) = 0 ↔ measureEntropy μ ((1 : ℝ) +ᵥ · : X → X) = 0 := by
-  rw [measureEntropy_flow μ t, mul_eq_zero, or_iff_right (by simpa using ht)]
+  rw [measureEntropy_vadd μ t, mul_eq_zero, or_iff_right (by simpa using ht)]
 
 variable (μ) in
 /-- The time-`t` map of a measurable flow, `t ≠ 0`, has infinite entropy exactly when the time-one
 map does. -/
-theorem measureEntropy_flow_eq_top_iff {t : ℝ} (ht : t ≠ 0) :
+theorem measureEntropy_vadd_eq_top_iff {t : ℝ} (ht : t ≠ 0) :
     measureEntropy μ (t +ᵥ · : X → X) = ∞ ↔ measureEntropy μ ((1 : ℝ) +ᵥ · : X → X) = ∞ := by
-  rw [measureEntropy_flow μ t, ENNReal.mul_eq_top]
+  rw [measureEntropy_vadd μ t, ENNReal.mul_eq_top]
   simp [ht]
 
 end MeasurableFlow
@@ -333,10 +268,11 @@ theorem measureEntropy_flow (ϕ : Flow ℝ X) {ν : ProbabilityMeasure X}
     (hν : ν ∈ flowInvariantProbabilities ϕ) (t : ℝ) :
     measureEntropy (ν : Measure X) (ϕ t) =
       ENNReal.ofReal |t| * measureEntropy (ν : Measure X) (ϕ 1) := by
+  -- `s +ᵥ x` is `ϕ s x` by definition of `Flow.toAddAction`; this identifies the time maps below.
   let := ϕ.toAddAction
-  have : MeasurableVAdd₂ ℝ X := ⟨ϕ.cont'.measurable⟩
+  have : MeasurableVAdd₂ ℝ X := measurableVAdd₂_toAddAction_flow ϕ
   have : VAddInvariantMeasure ℝ X (ν : Measure X) := ⟨fun s _ hA ↦
     (mem_flowInvariantProbabilities.1 hν s).measure_preimage hA.nullMeasurableSet⟩
-  exact TauCeti.measureEntropy_flow (ν : Measure X) t
+  exact measureEntropy_vadd (ν : Measure X) t
 
 end Flow
