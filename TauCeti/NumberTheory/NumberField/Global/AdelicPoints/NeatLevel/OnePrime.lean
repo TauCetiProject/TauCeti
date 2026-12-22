@@ -42,8 +42,6 @@ index (`TauCeti.AdelicPoints.exists_isNeatLevel_le_of_commensurable`).
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.isNeatLevel_of_isNeat_closureLocalProjection`: a level whose components at
-  one place act neatly on a faithful representation is neat.
 * `TauCeti.AdelicPoints.isNeatLevel_of_toMatrix_eq_one_add_smul`: the congruence criterion at one
   prime, and `TauCeti.AdelicPoints.isNeatLevel_of_forall_toMatrix_sub_one`, its entrywise form.
 * `TauCeti.AdelicPoints.isNeatLevel_of_forall_pointToGeneralLinear_sub_one`,
@@ -74,22 +72,6 @@ universe u w
 
 variable {R : Type*} {K H : Type u} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [CommRing H] [HopfAlgebra K H]
-
-/-- **One neat component forces neatness of a level.** Let `M` be a faithful representation and
-`v` a finite place. If the component at `v` of every element of `U` acts on `M` by a neat
-automorphism over the algebraic closure of `K_v`, then `U` is a neat level over every field `L`
-over `K`. -/
-theorem isNeatLevel_of_isNeat_closureLocalProjection (L : Type*) [Field L] [Algebra K L]
-    {M : FGComoduleCat.{u, u, u} K H} (hM : Comodule.IsFaithful (k := K) (H := H) (V := M))
-    (v : HeightOneSpectrum R) {U : Subgroup (FiniteAdelicPoints R K H)}
-    (hU : ∀ g ∈ U, GeneralLinearGroup.IsNeat (GeneralLinearGroup.ofLinearEquiv
-      (Comodule.pointsAction M (closureLocalProjection R K H v g)))) :
-    IsNeatLevel L U :=
-  -- Such a level is adelically neat at `v` over the algebraic closure of `K`.
-  have h : IsNeatLevel (AlgebraicClosure K) U :=
-    IsAdelicallyNeatSubgroup.isNeatLevel (ι := fun _ ↦ IsAlgClosed.lift) (T := {v}) hM
-      (isAdelicallyNeatSubgroup_def.mpr fun g hg ↦ .of_isNeat (Set.mem_singleton v) (hU g hg))
-  isNeatLevel_iff.mpr fun x γ hγ ↦ (isNeatLevel_iff.mp h x γ hγ).mapValue_ofId L
 
 /-- **Congruence matrices at one place act neatly.** Let `v` be a finite place above a prime `p`
 that is nonzero in `K`, and let `3 ≤ p ^ e`. If the component of `g` at `v` acts, in a basis of

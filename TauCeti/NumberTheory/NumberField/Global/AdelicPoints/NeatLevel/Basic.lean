@@ -35,13 +35,14 @@ unipotent, such as `𝔾ₐ`, every level is neat
 
 Neatness of a level follows from the stronger adelic neatness of all its elements
 (`TauCeti.AdelicPoints.IsAdelicallyNeatSubgroup.isNeatLevel`), measured on a faithful
-representation. Through it, congruences at two places of distinct residue characteristics force
-neatness: if the components of `U` at finite places `v` and `v'` act, in suitable bases, through
-subgroups of `GLₙ(𝒪_v)` and `GL_{n'}(𝒪_{v'})` whose reductions are a `q`-group and a `q'`-group
-for the residue characteristics `q ≠ q'` of `v` and `v'`, as for pro-`q` and pro-`q'` groups,
-then `U` is neat (`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). For `GLₙ` in its standard
-representation this applies to levels whose components at `v` and `v'` lie in the pro-`v` and
-pro-`v'` Iwahori subgroups
+representation. In particular a level whose components at one finite place act neatly is neat
+(`TauCeti.AdelicPoints.isNeatLevel_of_isNeat_closureLocalProjection`). Through adelic neatness,
+congruences at two places of distinct residue characteristics force neatness: if the components of
+`U` at finite places `v` and `v'` act, in suitable bases, through subgroups of `GLₙ(𝒪_v)` and
+`GL_{n'}(𝒪_{v'})` whose reductions are a `q`-group and a `q'`-group for the residue characteristics
+`q ≠ q'` of `v` and `v'`, as for pro-`q` and pro-`q'` groups, then `U` is neat
+(`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). For `GLₙ` in its standard representation this
+applies to levels whose components at `v` and `v'` lie in the pro-`v` and pro-`v'` Iwahori subgroups
 (`TauCeti.AdelicPoints.isNeatLevel_of_mem_upperUnitriangularCongruenceSubgroup`). One such place
 does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has order `3`.
 
@@ -58,6 +59,8 @@ does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo 
   unipotent rational points is neat.
 * `TauCeti.AdelicPoints.IsAdelicallyNeatSubgroup.isNeatLevel`: a level all of whose elements are
   adelically neat on a faithful representation is neat.
+* `TauCeti.AdelicPoints.isNeatLevel_of_isNeat_closureLocalProjection`: a level whose components at
+  one place act neatly on a faithful representation is neat.
 * `TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`: a level acting at two places through a
   `q`-group and a `q'`-group modulo congruences, for primes `q ≠ q'`, is neat.
 * `TauCeti.AdelicPoints.isNeatLevel_of_mem_upperUnitriangularCongruenceSubgroup`: a level of
@@ -179,6 +182,22 @@ theorem IsAdelicallyNeatSubgroup.isNeatLevel (hM : Comodule.IsFaithful (k := K) 
   IsAdelicallyNeat.isNeatPoint_of_finiteDiagonal hM <| (isAdelicallyNeat_conj_iff x⁻¹).mp <| by
     rw [inv_inv]
     exact isAdelicallyNeatSubgroup_def.mp hU _ (mem_levelArithmetic_iff.mp hγ)
+
+variable (L) in
+/-- **One neat component forces neatness of a level.** Let `M` be a faithful representation and
+`v` a finite place. If the component at `v` of every element of `U` acts on `M` by a neat
+automorphism over the algebraic closure of `K_v`, then `U` is a neat level over every field `L`
+over `K`. -/
+theorem isNeatLevel_of_isNeat_closureLocalProjection
+    (hM : Comodule.IsFaithful (k := K) (H := H) (V := M)) (v : HeightOneSpectrum R)
+    (hU : ∀ g ∈ U, LinearMap.GeneralLinearGroup.IsNeat (LinearMap.GeneralLinearGroup.ofLinearEquiv
+      (Comodule.pointsAction M (closureLocalProjection R K H v g)))) :
+    IsNeatLevel L U :=
+  -- Such a level is adelically neat at `v` over the algebraic closure of `K`.
+  have h : IsNeatLevel (AlgebraicClosure K) U :=
+    IsAdelicallyNeatSubgroup.isNeatLevel (ι := fun _ ↦ IsAlgClosed.lift) (T := {v}) hM
+      (isAdelicallyNeatSubgroup_def.mpr fun g hg ↦ .of_isNeat (Set.mem_singleton v) (hU g hg))
+  isNeatLevel_iff.mpr fun x γ hγ ↦ (isNeatLevel_iff.mp h x γ hγ).mapValue_ofId L
 
 /-- **Two pro-`p` factors of distinct residue characteristics force neatness.** Let `M` be a
 faithful representation, `v, v'` finite places and `q ≠ q'` primes. Suppose that, in a basis `b`
