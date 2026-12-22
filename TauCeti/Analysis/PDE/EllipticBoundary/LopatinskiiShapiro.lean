@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.PDE.EllipticBoundary.HalfLineSolution
-public import TauCeti.Analysis.Polynomial.UpperRootCount
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
@@ -128,12 +127,6 @@ theorem IsLopatinskiiShapiroAt.natDegree_plusFactor_eq [Fintype ι]
   have := finiteDimensional_polyDerivOpKer (plusFactor_ne_zero p)
   rw [← finrank_polyDerivOpKer (plusFactor p), (LinearEquiv.ofBijective _ hb).finrank_eq,
     Module.finrank_fintype_fun_eq_card]
-
-/-- The degree `m⁺` of `M⁺ = Polynomial.plusFactor p` is the number of roots of `p` in the upper
-half-plane, counted with multiplicity. -/
-theorem natDegree_plusFactor_eq_upperRootCount (p : ℂ[X]) :
-    (plusFactor p).natDegree = upperRootCount p := by
-  rw [natDegree_plusFactor, upperRootCount_def, Multiset.countP_eq_card_filter]
 
 /-- **Invariance.** Replacing the boundary operators by an invertible linear combination of them
 does not change the Lopatinskii–Shapiro condition. -/
