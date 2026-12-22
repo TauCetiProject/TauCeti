@@ -44,6 +44,9 @@ the image of the parameter, for maps of parameter spaces differentiable at the p
   `TauCeti.SchemePointTopology.isFirstOrderConstAt_comp_iff`: the chain rule, for morphisms of
   schemes, and for maps of parameter spaces differentiable at the parameter when the family is
   analytic at its image.
+* `TauCeti.SchemePointTopology.IsFirstOrderConstAt.fderiv_comp_apply_eq_zero`: along a family
+  continuous at `w` and constant to first order in a direction, the derivative of a map given by
+  regular functions vanishes on that direction.
 * `TauCeti.SchemePointTopology.isAnalyticImmersionAt_homEquivAlgHom_symm_iff`: on an affine
   scheme, a family is an analytic immersion exactly when its coordinates are analytic and their
   derivatives vanish together only on the direction `0`.
@@ -162,6 +165,24 @@ theorem map {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)} (h : IsFirstOrderConstAt 
     (hg : g ≫ fY = f) : IsFirstOrderConstAt (fun z ↦ map g hg (φ z)) w v := by
   rw [isFirstOrderConstAt_iff_isJet, ← map_mapAlgHom]
   exact IsJet.map h g hg
+
+/-- **Derivatives in coordinates.** Let `φ` be continuous at `w` (for instance analytic at `w`) and
+constant to first order at `w` in the direction `v`, and let `g` be a map from the points to `𝕜ᶥ`
+that is given, near `φ w`, by regular functions `t i` on an open `U` containing `φ w`. Then the
+derivative of `g ∘ φ` at `w` vanishes on `v`. -/
+theorem fderiv_comp_apply_eq_zero {ι : Type*} [Finite ι] {U : X.Opens} {t : ι → Γ(X, U)}
+    {g : Points (R := 𝕜) f → ι → 𝕜} (h : IsFirstOrderConstAt φ w v) (hφ : ContinuousAt φ w)
+    (hU : (φ w).val (closedPoint 𝕜) ∈ U)
+    (hg : g =ᶠ[𝓝 (φ w)] fun y i ↦ y.val.sectionValue (t i)) :
+    fderiv 𝕜 (g ∘ φ) w v = 0 := by
+  have := Fintype.ofFinite ι
+  rw [(hg.comp_tendsto hφ).fderiv_eq, Function.comp_def]
+  by_cases hd : ∀ i, DifferentiableAt 𝕜 (fun z ↦ (φ z).val.sectionValue (t i)) w
+  · rw [fderiv_pi hd]
+    funext i
+    exact isFirstOrderConstAt_iff.mp h U hU (t i)
+  · -- otherwise `g ∘ φ` is not differentiable at `w`, and its derivative is `0` by convention
+    simp [fderiv_zero_of_not_differentiableAt (mt differentiableAt_pi.mp hd)]
 
 end IsFirstOrderConstAt
 

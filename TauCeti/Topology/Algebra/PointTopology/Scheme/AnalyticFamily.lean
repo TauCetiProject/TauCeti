@@ -42,6 +42,8 @@ only if each of its coordinates `z ↦ φ z a` is
   at `w` for the point topology.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.comp_analyticAt`: an analytic family composed
   with an analytic map of parameter spaces is analytic.
+* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_comp_of_eventuallyEq`: a map to `𝕜ᶥ`
+  given near the value at `w` by regular functions is analytic at `w` along an analytic family.
 * `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.map`: the image of an analytic family under a
   morphism of schemes over `k` is analytic.
 * `TauCeti.SchemePointTopology.isAnalyticFamilyAt_iff_of_isAffineOpen`: analyticity at `w` is
@@ -120,6 +122,16 @@ theorem congr (hφ : IsAnalyticFamilyAt φ w) (h : φ =ᶠ[𝓝 w] ψ) : IsAnaly
 theorem comp_analyticAt {Q : Type*} [NormedAddCommGroup Q] [NormedSpace 𝕜 Q] {g : Q → P} {q : Q}
     (hφ : IsAnalyticFamilyAt φ (g q)) (hg : AnalyticAt 𝕜 g q) : IsAnalyticFamilyAt (φ ∘ g) q :=
   fun U hU s ↦ (hφ U hU s).comp hg
+
+/-- **Analytic families in coordinates.** Let `g` be a map from the points to `𝕜ᶥ` that is given,
+near the value at `w` of a family `φ` analytic at `w`, by regular functions `t i` on an open `U`
+containing that value. Then `g ∘ φ` is analytic at `w`. -/
+theorem analyticAt_comp_of_eventuallyEq {ι : Type*} [Fintype ι] {U : X.Opens} {t : ι → Γ(X, U)}
+    {g : Points (R := 𝕜) f → ι → 𝕜} (hφ : IsAnalyticFamilyAt φ w)
+    (hU : (φ w).val (closedPoint 𝕜) ∈ U)
+    (hg : g =ᶠ[𝓝 (φ w)] fun y i ↦ y.val.sectionValue (t i)) :
+    AnalyticAt 𝕜 (g ∘ φ) w :=
+  (analyticAt_pi_iff.mpr fun i ↦ hφ U hU (t i)).congr (hg.comp_tendsto hφ.continuousAt).symm
 
 /-- The image of a family of points analytic at `w` under a morphism of schemes over `k` is
 analytic at `w`. -/
