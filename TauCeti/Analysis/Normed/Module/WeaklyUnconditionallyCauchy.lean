@@ -10,7 +10,6 @@ public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Module.Bases.WeaklyNull
 import TauCeti.Analysis.Normed.Module.BoundedCoefficients
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.LinearCombination
 
 /-!
