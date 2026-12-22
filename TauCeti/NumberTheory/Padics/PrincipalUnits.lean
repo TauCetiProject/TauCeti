@@ -158,6 +158,19 @@ theorem coe_unitsPrincipalMk {f : ℕ} (hf : f ≠ 0) {v : ℤ_[p]} (hv : (p : �
     ((unitsPrincipalMk hf hv : ℤ_[p]ˣ) : ℤ_[p]) = v := by
   rw [unitsPrincipalMk, Subgroup.coe_mk, IsUnit.unit_spec, add_sub_cancel]
 
+/-- A unit `u` of `ℤ_p` with `u = 1 + p^(f + 1)` is not a root of unity: `u ^ i ≠ 1` for
+every `i ≠ 0`. -/
+theorem zpow_ne_one_of_coe_eq_one_add_pow {u : ℤ_[p]ˣ} {f : ℕ}
+    (hu : (u : ℤ_[p]) = 1 + (p : ℤ_[p]) ^ (f + 1)) {i : ℤ} (hi : i ≠ 0) : u ^ i ≠ 1 := by
+  intro h
+  have h' := congrArg (fun u : ℤ_[p]ˣ ↦ (u : ℤ_[p])) (pow_natAbs_eq_one.mpr h)
+  simp only [Units.val_pow_eq_pow_val, hu, Units.val_one] at h'
+  have h'' : (1 + p ^ (f + 1)) ^ i.natAbs = 1 := by exact_mod_cast h'
+  have : 1 < p ^ (f + 1) := Nat.one_lt_pow f.succ_ne_zero hp.out.one_lt
+  rcases Nat.pow_eq_one.mp h'' with h | h
+  · omega
+  · exact hi (Int.natAbs_eq_zero.mp h)
+
 variable (p) in
 /-- The principal unit group `1 + pℤ_p` is the kernel of reduction on units. -/
 theorem unitsPrincipal_one_eq_ker_unitsMap_residue :
