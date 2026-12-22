@@ -217,8 +217,9 @@ theorem coindSectionsEvalOneEquiv_apply (σ : Representation A H V) [IsSmooth σ
 /-- The section over the base point attached to `v ∈ V` is `h ↦ σ(h) v`. -/
 @[simp]
 theorem coindSectionsEvalOneEquiv_symm_apply (σ : Representation A H V) [IsSmooth σ] (v : V)
-    (h : H) (hh : (h : G) ∈ H.invCosetPreimage {((1 : G) : G ⧸ H)}) :
-    (σ.coindSectionsEvalOneEquiv.symm v).val ⟨h, hh⟩ = σ h v :=
+    (x : H.invCosetPreimage {((1 : G) : G ⧸ H)}) :
+    (σ.coindSectionsEvalOneEquiv.symm v).val x =
+      σ ⟨x, Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property⟩ v :=
   (rfl)
 
 end Sections
@@ -640,8 +641,12 @@ def compactInductionStratumRepEquiv (σ : Representation A H V) {U W Z : SubMulA
   .mk (σ.compactInductionStratumEquiv hU hW hZ) fun q ↦ LinearMap.ext fun f ↦ by
     induction f using Submodule.Quotient.induction_on with | H f =>
     refine Subtype.ext (funext fun x ↦ ?_)
-    rw [Subrepresentation.quotient, Representation.quotient_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap,
+    -- `Subrepresentation.quotient_apply_mk` is stated with `⟦f⟧`, so restate it with
+    -- `Submodule.Quotient.mk f` before rewriting.
+    have hq : (σ.compactInductionInSubrep U W).quotient q (Submodule.Quotient.mk f) =
+        Submodule.Quotient.mk ((σ.compactInductionInRep W).toRepresentation q f) :=
+      Subrepresentation.quotient_apply_mk _ q f
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hq, LinearEquiv.coe_toLinearMap,
       compactInductionStratumEquiv_mk, compactInductionStratumEquiv_mk,
       compactInductionRestrict_apply, compactCoindSectionsRep_apply, compactInductionRestrict_apply]
     exact compactInduction_apply_apply f.val q x
