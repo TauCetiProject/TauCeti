@@ -25,7 +25,8 @@ For a polynomial `Q` over a ring `O` with `Q ≡ X ^ q` modulo an element `π` a
 `A` in which `π ∣ q`, this gives the congruences for evaluation at `Q` in `A`: `Q(a) ≡ a ^ q`
 modulo `π` (`Polynomial.dvd_aeval_sub_pow`), `a ≡ b` modulo `π ^ i` with `i ≠ 0` implies
 `Q(a) ≡ Q(b)` modulo `π ^ (i + 1)` (`Polynomial.pow_succ_dvd_aeval_sub_aeval`), and its iterated
-form (`Polynomial.pow_succ_dvd_iterate_aeval_sub`).
+form (`Polynomial.pow_succ_dvd_iterate_aeval_sub`). The iterates commute with `O`-algebra maps
+(`Polynomial.algHom_iterate_aeval`) and fix `0` when `Q(0) = 0` (`Polynomial.iterate_aeval_zero`).
 -/
 
 public section
@@ -85,6 +86,16 @@ section Algebra
 
 variable {O : Type*} [CommRing O] {A : Type*} [CommRing A] [Algebra O A] {π : O} {Q : O[X]}
   {q : ℕ}
+
+/-- An `O`-algebra map commutes with the iterates of evaluation at `Q`. -/
+theorem algHom_iterate_aeval {B : Type*} [CommRing B] [Algebra O B] (f : A →ₐ[O] B) (n : ℕ)
+    (a : A) : f ((fun c ↦ aeval c Q)^[n] a) = (fun c ↦ aeval c Q)^[n] (f a) :=
+  Function.Semiconj.iterate_right (fun c ↦ (aeval_algHom_apply f c Q).symm) n a
+
+/-- If `Q(0) = 0`, every iterate of evaluation at `Q` fixes `0`. -/
+theorem iterate_aeval_zero (hQ : Q.eval 0 = 0) (n : ℕ) : (fun c : A ↦ aeval c Q)^[n] 0 = 0 :=
+  Function.iterate_fixed (by rw [← coeff_zero_eq_aeval_zero', coeff_zero_eq_eval_zero, hQ,
+    map_zero]) n
 
 /-- The congruence `Q ≡ X ^ q` modulo `π` over `O` gives the same congruence for the image of `Q`
 over an `O`-algebra `A`, modulo the image of `π`. -/

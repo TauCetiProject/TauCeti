@@ -38,6 +38,8 @@ is not injective.
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge `p`-adique*,
   Astérisque 406 (2018), §1.2.1 and Proposition 1.2.7.
+* Mathlib's `Mathlib.RingTheory.WittVector.Teichmuller`, the `p`-typical Teichmüller map, whose
+  construction and API this file follows for the ramified Witt vectors.
 -/
 
 public section

@@ -35,8 +35,9 @@ specialized.
   Fargues and Fontaine through the twisted comparison
   `TauCeti.TwistedRamifiedWittVector.ramifiedEquiv`, and `[0]_Q = 0`.
 * For `Q = (X + 1) ^ q - 1` it is `[1 + a] - 1`. So `a ↦ [a]_Q` is not multiplicative in
-  general: for `q = 2`, over a ring in which `2 = 0`, the lift of `1 = 1 * 1` is `[2] - 1 = -1`,
-  whereas `[1]_Q * [1]_Q = 1`.
+  general: for `O = ℤ_[2]` and `A = 𝔽_2`, where `q = 2` and `W_π(𝔽_2) = ℤ_[2]`, the lift of
+  `1 = 1 * 1` is `[1]_Q = [2] - 1 = [0] - 1 = -1`, whereas `[1]_Q * [1]_Q = 1 ≠ -1`. (In equal
+  characteristic, say `O = 𝔽_2⟦t⟧`, this `Q` is `X ^ 2` and there is no such counterexample.)
 
 ## Main definitions
 
@@ -76,14 +77,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
-omit [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
-  [Fact (π ∈ nonZeroDivisors O)]
-  [Fact (Q.map (Ideal.Quotient.mk (Ideal.span {π})) = Polynomial.X ^ Nat.card (ResidueField O))] in
-/-- An `O`-algebra map commutes with the iterates of evaluation at `Q`. -/
-private theorem iterate_aeval_algHom (f : A →ₐ[O] B) (n : ℕ) (a : A) :
-    f ((fun b ↦ Polynomial.aeval b Q)^[n] a) = (fun b ↦ Polynomial.aeval b Q)^[n] (f a) :=
-  Function.Semiconj.iterate_right (fun b ↦ (Polynomial.aeval_algHom_apply f b Q).symm) n a
-
 omit [Fact (π ∈ nonZeroDivisors O)] in
 /-- Over `O[X]`, the iterates `Q_n(X)` are the ramified ghost components of some sequence: they
 satisfy Dwork's congruences for the Frobenius lift `X ↦ X ^ q`. -/
@@ -96,7 +89,7 @@ private theorem exists_ramifiedGhost_eq_iterate :
     (C_dvd_expand_natCard_residueField_sub_pow (Fact.out : maximalIdeal O = _).le) _).2
       fun n ↦ ?_
   -- Dwork's congruence for `Q_n(X)` reads `Q_n(Q(X)) ≡ Q_n(X ^ q)` modulo `π ^ (n + 1)`.
-  rw [Function.iterate_succ_apply, iterate_aeval_algHom, expand_X]
+  rw [Function.iterate_succ_apply, Polynomial.algHom_iterate_aeval, expand_X]
   exact Polynomial.pow_succ_dvd_iterate_aeval_sub hq Fact.out
     (Polynomial.dvd_aeval_sub_pow Fact.out _) n
 
@@ -119,17 +112,27 @@ vector with ghost components `w_n([a]_Q) = Q_n(a)` (`ghostComponent_twistedTeich
 `a`, so it is defined over every `O`-algebra and is natural in it (`map_twistedTeichmuller`); over
 a `π`-torsion-free algebra its ghost components characterize it
 (`eq_twistedTeichmuller_of_ghostComponent`). For `Q = X ^ q` it is the Teichmüller representative
-(`twistedTeichmuller_of_eq_X_pow`), but in general it is not multiplicative
-(`twistedTeichmuller_of_eq_add_one_pow_sub_one`). -/
+(`twistedTeichmuller_of_eq_X_pow`), but in general it is not multiplicative: for
+`Q = (X + 1) ^ 2 - 1` over `O = ℤ_[2]`, the formula `[a]_Q = [1 + a] - 1`
+(`twistedTeichmuller_of_eq_add_one_pow_sub_one`) gives `[1]_Q = -1` in `W_π(𝔽_2) = ℤ_[2]`, so
+`[1 * 1]_Q ≠ [1]_Q * [1]_Q`. -/
 noncomputable def twistedTeichmuller (a : A) : W A :=
   mk fun n ↦ aeval (fun _ ↦ a) (twistedTeichmullerPoly π Q n)
+
+omit [Fact (π ∈ nonZeroDivisors O)] in
+/-- The coordinates of `[a]_Q` are the universal coordinates evaluated at `a`. -/
+private theorem coeff_twistedTeichmuller (n : ℕ) (a : A) :
+    (twistedTeichmuller Q a : W A).coeff n = aeval (fun _ ↦ a) (twistedTeichmullerPoly π Q n) :=
+  coeff_mk _ n
 
 /-- The ghost components of `[a]_Q` are the iterates `w_n([a]_Q) = Q_n(a)`. -/
 @[simp]
 theorem ghostComponent_twistedTeichmuller (n : ℕ) (a : A) :
     ghostComponent n (twistedTeichmuller Q a : W A) = (fun b ↦ Polynomial.aeval b Q)^[n] a := by
-  rw [ghostComponent_apply, twistedTeichmuller, ← map_ramifiedGhost,
-    ramifiedGhost_twistedTeichmullerPoly, iterate_aeval_algHom, aeval_X]
+  rw [ghostComponent_apply, show (twistedTeichmuller Q a : W A).coeff =
+      fun n ↦ aeval (fun _ ↦ a) (twistedTeichmullerPoly π Q n) from
+    funext (coeff_twistedTeichmuller · a), ← map_ramifiedGhost,
+    ramifiedGhost_twistedTeichmullerPoly, Polynomial.algHom_iterate_aeval, aeval_X]
 
 /-- The zeroth coordinate of `[a]_Q` is `a`. -/
 @[simp]
@@ -150,7 +153,7 @@ theorem eq_twistedTeichmuller_of_ghostComponent (h : algebraMap O A π ∈ nonZe
 theorem map_twistedTeichmuller (f : A →ₐ[O] B) (a : A) :
     map f (twistedTeichmuller Q a : W A) = twistedTeichmuller Q (f a) := by
   ext n
-  simp only [coeff_map, twistedTeichmuller, coeff_mk, comp_aeval_apply]
+  simp only [coeff_map, coeff_twistedTeichmuller, comp_aeval_apply]
 
 /-- Over `O[X]`, where `π` is a nonzerodivisor, Witt vectors are determined by their ghost
 components. -/
@@ -159,6 +162,7 @@ private theorem ghostMap_injective_mvPolynomial :
   ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
 
 /-- Evaluating `Q` at `[a]_Q` gives `[Q(a)]_Q`. -/
+@[simp]
 theorem aeval_twistedTeichmuller (a : A) :
     Polynomial.aeval (twistedTeichmuller Q a : W A) Q =
       twistedTeichmuller Q (Polynomial.aeval a Q) := by
@@ -174,6 +178,7 @@ theorem aeval_twistedTeichmuller (a : A) :
   simpa only [← Polynomial.aeval_algHom_apply, map_twistedTeichmuller, aeval_X] using h
 
 /-- The Frobenius acts on `Q`-Teichmüller representatives by `F([a]_Q) = [Q(a)]_Q`. -/
+@[simp]
 theorem frobenius_twistedTeichmuller (a : A) :
     frobenius (twistedTeichmuller Q a : W A) = twistedTeichmuller Q (Polynomial.aeval a Q) := by
   -- Compare ghost components over `O[X]` and specialize along `X ↦ a`.
@@ -215,10 +220,6 @@ theorem ramifiedEquiv_symm_twistedTeichmuller (hQ₀ : Q.eval 0 = 0) (a : A) :
       TwistedRamifiedWittVector π Q A) = ⟨Pi.single 0 a⟩ := by
   rw [AlgEquiv.symm_apply_eq]
   -- Over `O[X]`, the twisted ghost components of `(X, 0, 0, …)` are `Q_n(X)`, since `Q_m(0) = 0`.
-  have hfix (m : ℕ) : (fun b : MvPolynomial Unit O ↦ Polynomial.aeval b Q)^[m] 0 = 0 :=
-    Function.iterate_fixed (by
-      rw [← Polynomial.coeff_zero_eq_aeval_zero', Polynomial.coeff_zero_eq_eval_zero, hQ₀,
-        map_zero]) m
   have hU : (twistedTeichmuller Q (X () : MvPolynomial Unit O) : W _) =
       TwistedRamifiedWittVector.ramifiedEquiv
         (⟨Pi.single 0 (X ())⟩ : TwistedRamifiedWittVector π Q _) :=
@@ -227,7 +228,8 @@ theorem ramifiedEquiv_symm_twistedTeichmuller (hQ₀ : Q.eval 0 = 0) (a : A) :
         TwistedRamifiedWittVector.ghostComponent_ramifiedEquiv (Q := Q), twistedGhost_def,
         Finset.sum_eq_single 0 (fun i _ hi ↦ ?_) (by simp)]
       · simp
-      · rw [TwistedRamifiedWittVector.coeff_mk, Pi.single_eq_of_ne hi, hfix, mul_zero]
+      · rw [TwistedRamifiedWittVector.coeff_mk, Pi.single_eq_of_ne hi,
+          Polynomial.iterate_aeval_zero hQ₀, mul_zero]
   have h := congrArg (map (aeval fun _ : Unit ↦ a)) hU
   rwa [map_twistedTeichmuller, aeval_X, ← TwistedRamifiedWittVector.ramifiedEquiv_map,
     twistedMap_mk_single, aeval_X] at h
@@ -239,9 +241,8 @@ theorem twistedTeichmuller_zero (hQ₀ : Q.eval 0 = 0) :
   -- Over `O`, which is `π`-torsion-free, both sides have ghost components `Q_n(0) = 0`.
   have hO : (twistedTeichmuller Q (0 : O) : W O) = 0 :=
     ghostMap_injective (Fact.out : π ∈ nonZeroDivisors O) <| funext fun n ↦ by
-      rw [ghostMap_apply, ghostMap_apply, ghostComponent_twistedTeichmuller, map_zero]
-      exact Function.iterate_fixed (by rwa [Polynomial.aeval_def, Polynomial.eval₂_at_zero,
-        Algebra.algebraMap_self, RingHom.id_apply, Polynomial.coeff_zero_eq_eval_zero]) n
+      rw [ghostMap_apply, ghostMap_apply, ghostComponent_twistedTeichmuller, map_zero,
+        Polynomial.iterate_aeval_zero hQ₀]
   have h := congrArg (map (Algebra.ofId O A)) hO
   rwa [map_twistedTeichmuller, map_zero, map_zero] at h
 
