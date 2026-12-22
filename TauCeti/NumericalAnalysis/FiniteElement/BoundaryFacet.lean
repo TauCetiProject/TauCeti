@@ -62,11 +62,6 @@ variable {d : ℕ} (M : SimplicialMesh d)
 
 /-! ### Barycentric coordinates of the cells -/
 
-/-- The vertices of each cell of a mesh of `ℝᵈ` span it. -/
-private theorem affineSpan_cell_eq_top (i : Fin M.numCells) :
-    affineSpan ℝ (range (M.cell i).points) = ⊤ :=
-  (M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin
-
 /-- The barycentric coordinates of the cell `i`. -/
 private noncomputable abbrev bc (i : Fin M.numCells) :
     AffineBasis (Fin (d + 1)) ℝ (EuclideanSpace ℝ (Fin d)) :=

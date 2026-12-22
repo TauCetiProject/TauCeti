@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
+import Mathlib.Data.Set.Card
 
 /-!
 # Vertex sets and faces of simplices
 
 Every nonempty subset of the vertex set of a simplex determines a face, and the vertex set
-determines the simplex up to reindexing. These facts permit identification of common faces
+determines the simplex up to reindexing. A facet determines the vertex opposite it, and if all
+vertices of a facet of one simplex are vertices of a simplex of the same dimension, they are the
+vertices of a facet of the latter. These facts permit identification of common faces
 of simplices even when their vertices have different orderings. The convex hull of all but one
 vertex is the closed interior of the opposite face, and the centroid of a positive-dimensional
 simplex lies in its interior.
@@ -77,5 +80,54 @@ theorem centroid_mem_interior {𝕜 V P : Type*} [Field 𝕜] [LinearOrder 𝕜]
   rw [Finset.centroidWeights_apply, Finset.card_univ, Fintype.card_fin, Nat.cast_add, Nat.cast_one]
   have h1 : (1 : 𝕜) < (n : 𝕜) + 1 := lt_add_of_pos_left 1 (Nat.cast_pos.mpr (NeZero.pos n))
   exact ⟨inv_pos.mpr (zero_lt_one.trans h1), inv_lt_one_of_one_lt₀ h1⟩
+
+/-- The vertex of a simplex opposite a facet is determined by the vertex set of that facet. -/
+theorem range_faceOpposite_points_injective {k V P : Type*} [Ring k] [Nontrivial k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n] (s : Simplex k P n) :
+    Function.Injective fun i => Set.range (s.faceOpposite i).points := by
+  intro i j h
+  by_contra hij
+  have hmem : s.points j ∈ Set.range (s.faceOpposite i).points := by
+    rw [range_faceOpposite_points]
+    exact Set.mem_image_of_mem _ (Ne.symm hij)
+  rw [show Set.range (s.faceOpposite i).points = Set.range (s.faceOpposite j).points from h,
+    range_faceOpposite_points] at hmem
+  obtain ⟨l, hl, hlj⟩ := hmem
+  exact hl (s.independent.injective hlj)
+
+/-- If every vertex of a facet of a simplex is a vertex of a second simplex of the same dimension,
+that facet has the vertices of a facet of the second simplex. -/
+theorem exists_range_faceOpposite_points_eq_of_subset {k V P : Type*} [Ring k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n] {s t : Simplex k P n}
+    {i : Fin (n + 1)} (h : Set.range (s.faceOpposite i).points ⊆ Set.range t.points) :
+    ∃ j, Set.range (t.faceOpposite j).points = Set.range (s.faceOpposite i).points := by
+  -- Over the zero ring the affine space is a single point.
+  cases subsingleton_or_nontrivial k with
+  | inl hk =>
+    have : Subsingleton V := Module.subsingleton k V
+    have : Subsingleton P := (AddTorsor.subsingleton_iff V P).1 inferInstance
+    exact ⟨0, Set.ext fun _ => ⟨fun _ => ⟨0, Subsingleton.elim _ _⟩,
+      fun _ => ⟨0, Subsingleton.elim _ _⟩⟩⟩
+  | inr hk =>
+    have hcard (u : Simplex k P n) (l : Fin (n + 1)) :
+        (Set.range (u.faceOpposite l).points).ncard = n := by
+      rw [Set.ncard_range_of_injective (u.faceOpposite l).independent.injective,
+        Nat.card_eq_fintype_card, Fintype.card_fin, Nat.sub_add_cancel NeZero.one_le]
+    -- Some vertex `j` of `t` is not a vertex of the facet.
+    obtain ⟨j, hj⟩ : ∃ j, t.points j ∉ Set.range (s.faceOpposite i).points := by
+      by_contra! hall
+      have hle := Set.ncard_le_ncard (show Set.range t.points ⊆ _ by
+        rintro _ ⟨j, rfl⟩
+        exact hall j) (Set.toFinite _)
+      rw [hcard, Set.ncard_range_of_injective t.independent.injective, Nat.card_eq_fintype_card,
+        Fintype.card_fin] at hle
+      omega
+    refine ⟨j, (Set.eq_of_subset_of_ncard_le ?_ (by rw [hcard, hcard]) (Set.toFinite _)).symm⟩
+    intro x hx
+    obtain ⟨l, rfl⟩ := h hx
+    rw [range_faceOpposite_points]
+    refine ⟨l, fun hl => hj ?_, rfl⟩
+    rw [← Set.mem_singleton_iff.1 hl]
+    exact hx
 
 end Affine.Simplex

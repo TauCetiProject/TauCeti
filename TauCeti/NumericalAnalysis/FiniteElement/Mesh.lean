@@ -86,6 +86,11 @@ theorem mem_cellVertices {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)} :
 theorem card_cellVertices (i : Fin M.numCells) : (M.cellVertices i).card = d + 1 := by
   simp [cellVertices]
 
+/-- The vertices of each cell of a mesh of `ℝᵈ` span the whole space. -/
+theorem affineSpan_cell_eq_top (i : Fin M.numCells) :
+    affineSpan ℝ (range (M.cell i).points) = ⊤ :=
+  (M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin
+
 /-- The underlying complex, including all faces of the indexed cells. -/
 noncomputable def toSimplicialComplex : Geometry.SimplicialComplex ℝ (EuclideanSpace ℝ (Fin d)) :=
   Geometry.SimplicialComplex.ofSimplices M.cellVertices
@@ -363,6 +368,13 @@ theorem IsQuasiUniform.inv_diam_le_mul_inv_meshSize {d : ℕ} {T : ℕ → Simpl
 namespace SimplicialMesh
 
 variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
+
+/-- Distinct cells have disjoint open cells, the topological interiors of the closed cells. -/
+theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
+    Disjoint (interior (M.cell i).closedInterior) (interior (M.cell j).closedInterior) := by
+  rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i),
+    (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
+  exact M.disjoint_interior h
 
 /-- Distinct closed cells overlap only on a null set for Lebesgue measure. -/
 theorem pairwise_aedisjoint_closedInterior :
