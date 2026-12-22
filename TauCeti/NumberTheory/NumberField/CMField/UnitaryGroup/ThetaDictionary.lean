@@ -36,9 +36,11 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
   is trivial on rational vectors, and in coordinates it is the Fock datum times the finite datum.
 * **Canonical semicharacter.** If every embedding of the CM type sends the trace-one element `c₀`
   of the Weil data to `ω`, then `semi(α⁻¹ γ) = exp (π i E (conj ω u_γ, u_γ))`
-  (`TauCeti.WeilData.semichar_finImage_eq_circleExp`), so the semicharacter of the theta datum is
-  the canonical one `u ↦ exp (π i E (u, conj ω u))`
-  (`TauCeti.WeilData.inv_semichar_finImage_eq_circleExp`).
+  (`TauCeti.WeilData.semichar_finImage_eq_circleExp`), and its inverse is
+  `exp (π i E (u_γ, conj ω u_γ))` (`TauCeti.WeilData.inv_semichar_finImage_eq_circleExp`).
+  Combined with `TauCeti.WeilData.semichar_thetaDatum_realLatticeEquiv`, this makes the
+  semicharacter of the theta datum on the real images of `𝔞₀ⁿ` the canonical one
+  `u ↦ exp (π i E (u, conj ω u))`.
 * **Self-duality.** `γ ∈ 𝔞₀ⁿ` exactly when `exp (2πi E (u_γ, u_y)) = 1` for all `y ∈ 𝔞₀ⁿ`
   (`TauCeti.WeilData.mem_idealLattice_iff_forall_circleExp`), because `Ôⁿ` is self-dual for `ψ₀`
   and `Eⁿ` is dense in `𝔸_fⁿ`; for `δ ∈ Eˣ`, `star δ • 𝔞₀ⁿ` is the dual of `δ⁻¹ 𝔞₀ⁿ`
@@ -159,8 +161,10 @@ theorem semichar_finImage_eq_circleExp {ω : ℂ} (hω : ∀ τ, Φ.embedding τ
     ← algebraMap_star_comm, star_star, Finset.mul_sum, div_eq_mul_inv, map_mul]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
-/-- **The theta datum has the canonical semicharacter.** If every embedding of the CM type sends
-the trace-one element to `ω`, then `semi(α⁻¹ γ)⁻¹ = exp (π i E (u_γ, conj ω u_γ))`. -/
+/-- **The inverse semicharacter at a rational vector.** If every embedding of the CM type sends
+the trace-one element to `ω`, then `semi(α⁻¹ γ)⁻¹ = exp (π i E (u_γ, conj ω u_γ))`. Combined with
+`TauCeti.WeilData.semichar_thetaDatum_realLatticeEquiv`, this makes the semicharacter of the theta
+datum on the real images of `𝔞₀ⁿ` the canonical one `u ↦ exp (π i E (u, conj ω u))`. -/
 theorem inv_semichar_finImage_eq_circleExp {ω : ℂ} (hω : ∀ τ, Φ.embedding τ W.traceOne = ω)
     (γ : n → E) :
     (W.semichar (W.finImage γ))⁻¹ = Circle.exp (π *

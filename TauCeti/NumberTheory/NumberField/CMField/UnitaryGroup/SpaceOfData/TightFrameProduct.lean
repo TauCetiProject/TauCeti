@@ -9,14 +9,11 @@ public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.TorsionNorm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RealTheta
-public import TauCeti.Analysis.Complex.AppellHumbert.RiemannRelation
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.ThetaPullback
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Jet.Series
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaDictionary
-public import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Analysis.Complex.AppellHumbert.Restrict
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FourierInversion
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Jet.Lines
@@ -39,13 +36,15 @@ values of `F` are integral at every ultrametric place where `‖ι a₁ ^ 4 - 64
 
 The jet series of the rational translates of a resolution product are the products of the Taylor
 series of the translated factors along the rows of the frame matrix
-(`TauCeti.WeilData.IsResolutionProduct.jetSeries_translate`). The rows of the frame matrix of a
-tight frame form a Riemann tuple (`TauCeti.WeilData.isRiemannTuple_frameMatrix`). Resolution
-products of monomial sections exist (`TauCeti.WeilData.exists_isResolutionProduct_monomialSection`)
-for a CM point `(L, t)` with `d ≡ 7 mod 8` when the trace-one element of `W` is `(1 + √-d) / 2` at
-every embedding of the CM type and the rows of the frame matrix carry the real images of
-`star δ • 𝔞₀ⁿ` into `L.lattice`; their theta functions are fixed by the signed translations along
-`star δ • 𝔞₀ⁿ`.
+(`TauCeti.WeilData.IsResolutionProduct.jetSeries_translate`). Resolution products of factors in
+the degree-`m i.1` theta spaces of a CM point `(L, t)` exist
+(`TauCeti.WeilData.exists_isResolutionProduct_of_mem_thetaSpace`, and
+`TauCeti.WeilData.exists_isResolutionProduct_monomialSection` for monomial sections), and their
+theta functions are fixed by the signed translations along `star δ • 𝔞₀ⁿ`, under these hypotheses:
+`d ≡ 7 mod 8`; the trace-one element of `W` is `(1 + √-d) / 2` at every embedding of the CM type;
+the frame is tight and its scale `b` fits the covolume of `L`; `δ ≠ 0` with
+`star δ • 𝔞₀ⁿ ≤ 𝔞₀ⁿ`; the rows of the frame matrix carry the real images of `star δ • 𝔞₀ⁿ` into
+`L.lattice`; and `θ` is a lattice-invariant form with `Θ_vac ≠ 0`.
 
 ## Provenance
 
@@ -57,10 +56,12 @@ Adapted from `New.Parameters.IsResolutionProduct`,
 Copyright 2026 Anthropic, PBC), generalized from `New.Parameters` and `ℂ_[p]` to arbitrary
 `WeilData`, `PeriodPair`, and seminormed / ultrametric rings.
 `TauCeti.WeilData.IsResolutionProduct.jetSeries_translate` and
-`TauCeti.WeilData.exists_isResolutionProduct_monomialSection` are adapted from
+`TauCeti.WeilData.exists_isResolutionProduct_of_mem_thetaSpace` are adapted from
 `New.Parameters.IsResolutionProduct.jetSeries_translate` and
 `New.Parameters.exists_isResolutionProduct_of_isTightFrame` in
-`src/New/Derivatives/Vacuum/TightFrames.lean` of
+`src/New/Derivatives/Vacuum/TightFrames.lean`, and the step that matches the signed translation by
+a real image with the semicharacter from `New.normalizedShift_realImage` in
+`src/Lib/Weil/Construction/ThetaDictionary.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
 descended from lsernau/grh-lean). There the CM lattice, the scale and the frame are those of the
 fixed parameters, and the integrality of the values is part of the existence statement; here they
@@ -168,39 +169,15 @@ theorem IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection {W :
     exact h.norm_twistedTranslate_monomialSection_zero_le_one ι hdisc hk hneg
       (x i).1 (x i).2.1 (x i).2.2) y
 
-/-- The rows of `W.frameMatrix n b w` form a Riemann tuple from the forms of the degree-`m i.1`
-data of `L` to the form of the theta datum, when the frame is tight and the scale fits the area. -/
-theorem isRiemannTuple_frameMatrix [DecidableEq (InfinitePlace E)] {L : PeriodPair}
-    {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℝ}
-    (hw : ∀ τ₁ τ₂ : InfinitePlace E,
-      ∑ j : I, (m j : ℂ) * Φ.embedding τ₁ (w j) * conj (Φ.embedding τ₂ (w j)) =
-        if τ₁ = τ₂ then (M : ℂ) else 0)
-    (harea : ∀ τ : InfinitePlace E,
-      ZLattice.covolume L.lattice = ‖b‖ ^ 2 * M / (2 * τ W.j)) :
-    IsRiemannTuple (fun i : I × n ↦ (m i.1 • ZLattice.sigmaSignData L.lattice).form)
-      (W.thetaDatum n).form
-      (fun i ↦ (ContinuousLinearMap.proj i).comp (Matrix.mulVecCLM (W.frameMatrix n b w))) 0 := by
-  classical
-  have hA := W.smul_conjTranspose_mul_diagonal_mul_frameMatrix_eq_one (n := n)
-    (ZLattice.covolume_pos L.lattice) hw harea
-  refine ⟨fun x y ↦ ?_, fun _ ↦ by simp⟩
-  simp only [AppellHumbertData.form_nsmul, _root_.smul_apply, form_thetaDatum,
-    Fock.starDotProductForm_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    Matrix.mulVecCLM_apply, ContinuousLinearMap.proj_apply,
-    star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one hA x y,
-    ZLattice.form_sigmaSignData_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [nsmul_eq_mul, Complex.star_def]; push_cast; ring
-
-/-- **Existence of resolution products of monomial sections.** Let `(L, t)` be a CM point with
-`d ≡ 7 mod 8`, let every embedding of the CM type send the trace-one element of `W` to
-`ω = (1 + √-d) / 2`, and let `w` be a tight frame with multiplicities `m` whose scale `b` fits the
-covolume of `L`. Let `δ ≠ 0` with `star δ • 𝔞₀ⁿ ≤ 𝔞₀ⁿ`, and suppose that the rows of the
-frame matrix carry the real images of `star δ • 𝔞₀ⁿ` into the periods of `L`. Then, for a
-lattice-invariant form `θ` with `Θ_vac ≠ 0`, there is a resolution product `F` of the monomial
-sections of weighted degrees `m i.1`, and `Θ_F` is fixed by the signed translations along
-`star δ • 𝔞₀ⁿ`. -/
-theorem exists_isResolutionProduct_monomialSection [DecidableEq (InfinitePlace E)]
-    {L : PeriodPair} {d : ℕ} {t a₁ : ℂ} (hcm : L.IsCMPoint d t) (hd : d % 8 = 7)
+/-- **Existence of resolution products.** Let `(L, t)` be a CM point with `d ≡ 7 mod 8`, let every
+embedding of the CM type send the trace-one element of `W` to `ω = (1 + √-d) / 2`, and let `w` be a
+tight frame with multiplicities `m` whose scale `b` fits the covolume of `L`. Let `δ ≠ 0` with
+`star δ • 𝔞₀ⁿ ≤ 𝔞₀ⁿ`, and suppose that the rows of the frame matrix carry the real images of
+`star δ • 𝔞₀ⁿ` into the periods of `L`. Then, for a lattice-invariant form `θ` with `Θ_vac ≠ 0` and
+factors `f i` in the degree-`m i.1` theta spaces of `(L, t)`, there is a resolution product `F` of
+the `f i`, and `Θ_F` is fixed by the signed translations along `star δ • 𝔞₀ⁿ`. -/
+theorem exists_isResolutionProduct_of_mem_thetaSpace [DecidableEq (InfinitePlace E)]
+    {L : PeriodPair} {d : ℕ} {t : ℂ} (hcm : L.IsCMPoint d t) (hd : d % 8 = 7)
     (hω : ∀ τ, Φ.embedding τ W.traceOne = cmOmega d)
     {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℝ}
     (hw : ∀ τ₁ τ₂ : InfinitePlace E,
@@ -208,7 +185,9 @@ theorem exists_isResolutionProduct_monomialSection [DecidableEq (InfinitePlace E
         if τ₁ = τ₂ then (M : ℂ) else 0)
     (harea : ∀ τ : InfinitePlace E,
       ZLattice.covolume L.lattice = ‖b‖ ^ 2 * M / (2 * τ W.j))
-    (x : I × n → ℕ × ℕ × ℕ) (hx : ∀ i, (x i).1 + 2 * (x i).2.1 + 3 * (x i).2.2 = m i.1)
+    {f : I × n → ℂ → ℂ}
+    (hf : ∀ i, f i ∈ (m i.1 • (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace)
     {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
     (hθ : ReproducingModel.IsLatticeInvariant
       (FramedHermitianSpace.standard E n).rationalVectors θ)
@@ -216,13 +195,11 @@ theorem exists_isResolutionProduct_monomialSection [DecidableEq (InfinitePlace E
     {δ : E} (hδ : δ ≠ 0) (hle : star δ • W.idealLattice n ≤ W.idealLattice n)
     (hL : ∀ γ ∈ star δ • W.idealLattice n, ∀ i,
       (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice) :
-    ∃ F, W.IsResolutionProduct L b w m θ
-        (fun i ↦ L.monomialSection t a₁ (x i).1 (x i).2.1 (x i).2.2) F ∧
+    ∃ F, W.IsResolutionProduct L b w m θ f F ∧
       ∀ γ ∈ star δ • W.idealLattice n, (W.semichar (W.finImage γ) : ℂ) •
         (W.thetaDatum n).twistedTranslate (W.realImage γ) (W.entireTheta θ F) =
           W.entireTheta θ F := by
   classical
-  let f (i : I × n) : ℂ → ℂ := L.monomialSection t a₁ (x i).1 (x i).2.1 (x i).2.2
   let S : (InfinitePlace E × n → ℂ) → ℂ := fun z ↦ ∏ i, f i ((W.frameMatrix n b w *ᵥ z) i)
   let Λ : Submodule ℤ (InfinitePlace E × n → ℂ) :=
     ((star δ • W.idealLattice n).restrictScalars ℤ).map W.realImage.toIntLinearMap
@@ -247,7 +224,7 @@ theorem exists_isResolutionProduct_monomialSection [DecidableEq (InfinitePlace E
       AppellHumbertData.riemannForm_eq_form_riemannForm, AppellHumbertData.form_restrict,
       form_thetaDatum, Submodule.coe_mk, AddMonoidHom.coe_toIntLinearMap]
   have hS : S ∈ D.thetaSpace :=
-    W.prod_monomialSection_frameMatrix_mem_thetaSpace hcm hd hw harea x hx D
+    W.prod_frameMatrix_mem_thetaSpace hcm hd hw harea hf D
       (by simp [D]) (fun i _ hl ↦ by
         obtain ⟨γ, hγ, rfl⟩ := Submodule.mem_map.1 hl
         exact hL γ hγ i) hχ
@@ -261,12 +238,48 @@ theorem exists_isResolutionProduct_monomialSection [DecidableEq (InfinitePlace E
     rw [h, smul_smul, Circle.coe_inv, mul_inv_cancel₀ (Circle.coe_ne_zero _), one_smul]
   obtain ⟨F, hF, hFS⟩ := W.exists_mem_finitePart_entireTheta_eq hθ hne hδ
     (AppellHumbertData.differentiable_of_mem_thetaSpace hS) hinv
-  refine ⟨F, ⟨hF, fun i ↦ L.differentiable_monomialSection t a₁ _ _ _, fun γ z ↦ ?_⟩,
-    by rwa [hFS]⟩
-  have h := congrFun
-    ((W.isRiemannTuple_frameMatrix (n := n) hw harea).twistedTranslate_prod (-W.realImage γ) f) z
+  refine ⟨F, ⟨hF, fun i ↦ AppellHumbertData.differentiable_of_mem_thetaSpace (hf i),
+    fun γ z ↦ ?_⟩, by rwa [hFS]⟩
+  -- The rows of the frame matrix are a Riemann tuple to the form of the theta datum.
+  have htuple : IsRiemannTuple (fun i : I × n ↦ (m i.1 • ZLattice.sigmaSignData L.lattice).form)
+      (W.thetaDatum n).form
+      (fun i ↦ (ContinuousLinearMap.proj i).comp (Matrix.mulVecCLM (W.frameMatrix n b w))) 0 := by
+    rw [form_thetaDatum]
+    exact W.isRiemannTuple_frameMatrix hw harea
+  have h := congrFun (htuple.twistedTranslate_prod (-W.realImage γ) f) z
   rw [W.entireTheta_dataHeisenbergRep_finVec_finImage hθ, hFS]
-  simpa [S, f, Matrix.mulVec_neg] using h
+  simpa [S, Matrix.mulVec_neg] using h
+
+/-- **Existence of resolution products of monomial sections.** The case of
+`TauCeti.WeilData.exists_isResolutionProduct_of_mem_thetaSpace` in which the factors are the
+monomial sections of `(L, t)` of weighted degrees `m i.1`. -/
+theorem exists_isResolutionProduct_monomialSection [DecidableEq (InfinitePlace E)]
+    {L : PeriodPair} {d : ℕ} {t a₁ : ℂ} (hcm : L.IsCMPoint d t) (hd : d % 8 = 7)
+    (hω : ∀ τ, Φ.embedding τ W.traceOne = cmOmega d)
+    {b : ℂ} {w : I → E} {m : I → ℕ} {M : ℝ}
+    (hw : ∀ τ₁ τ₂ : InfinitePlace E,
+      ∑ j : I, (m j : ℂ) * Φ.embedding τ₁ (w j) * conj (Φ.embedding τ₂ (w j)) =
+        if τ₁ = τ₂ then (M : ℂ) else 0)
+    (harea : ∀ τ : InfinitePlace E,
+      ZLattice.covolume L.lattice = ‖b‖ ^ 2 * M / (2 * τ W.j))
+    (x : I × n → ℕ × ℕ × ℕ) (hx : ∀ i, (x i).1 + 2 * (x i).2.1 + 3 * (x i).2.2 = m i.1)
+    {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
+    (hθ : ReproducingModel.IsLatticeInvariant
+      (FramedHermitianSpace.standard E n).rationalVectors θ)
+    (hne : W.entireTheta θ (W.dataVacuum 1) ≠ 0)
+    {δ : E} (hδ : δ ≠ 0) (hle : star δ • W.idealLattice n ≤ W.idealLattice n)
+    (hL : ∀ γ ∈ star δ • W.idealLattice n, ∀ i,
+      (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice) :
+    ∃ F, W.IsResolutionProduct L b w m θ
+        (fun i ↦ L.monomialSection t a₁ (x i).1 (x i).2.1 (x i).2.2) F ∧
+      ∀ γ ∈ star δ • W.idealLattice n, (W.semichar (W.finImage γ) : ℂ) •
+        (W.thetaDatum n).twistedTranslate (W.realImage γ) (W.entireTheta θ F) =
+          W.entireTheta θ F :=
+  W.exists_isResolutionProduct_of_mem_thetaSpace hcm hd hω hw harea
+    (fun i ↦ by
+      rw [← hx i]
+      exact L.monomialSection_mem_thetaSpace hcm.two_mul_mem a₁ (x i).1 (x i).2.1 (x i).2.2)
+    hθ hne hδ hle hL
 
 /-- **Jet series of the rational translates of a resolution product.** For a resolution product
 `F`, the jet series at scale `c` of the translate of `F` by the finite image of a rational vector
