@@ -66,6 +66,18 @@ namespace RankDegree
 
 variable {L M 𝕜 : Type*} [Lattice L] [Lattice M]
 
+/-- An injective lattice homomorphism reflects and preserves `<`. -/
+private theorem apply_lt_apply_iff {φ : LatticeHom L M} (hφ : Function.Injective φ) {a b : L} :
+    φ a < φ b ↔ a < b := by
+  rw [← orderEmbeddingOfInjective_apply φ hφ a, ← orderEmbeddingOfInjective_apply φ hφ b,
+    OrderEmbedding.lt_iff_lt]
+
+/-- An injective lattice homomorphism reflects and preserves `≤`. -/
+private theorem apply_le_apply_iff {φ : LatticeHom L M} (hφ : Function.Injective φ) {a b : L} :
+    φ a ≤ φ b ↔ a ≤ b := by
+  rw [← orderEmbeddingOfInjective_apply φ hφ a, ← orderEmbeddingOfInjective_apply φ hφ b,
+    OrderEmbedding.le_iff_le]
+
 section Comap
 
 variable [Neg 𝕜] [Add 𝕜] [LE 𝕜]
@@ -75,7 +87,7 @@ def comap (D : RankDegree M 𝕜) (φ : LatticeHom L M) (hφ : Function.Injectiv
     RankDegree L 𝕜 where
   rank x := D.rank (φ x)
   degree x := D.degree (φ x)
-  rank_strictMono := D.rank_strictMono.comp (orderEmbeddingOfInjective φ hφ).strictMono
+  rank_strictMono := D.rank_strictMono.comp ((OrderHomClass.mono φ).strictMono_of_injective hφ)
   rank_sup_add_rank_inf a b := by
     rw [map_sup, map_inf]
     exact D.rank_sup_add_rank_inf _ _
@@ -96,22 +108,23 @@ theorem degree_comap (x : L) : (D.comap φ hφ).degree x = D.degree (φ x) :=
 /-- Restricting along the identity changes nothing. -/
 @[simp]
 theorem comap_id (D : RankDegree M 𝕜) : D.comap (LatticeHom.id M) Function.injective_id = D :=
-  RankDegree.ext (rfl) (rfl)
+  RankDegree.ext (funext fun x ↦ by simp [D.rank_comap (LatticeHom.id M) Function.injective_id x])
+    (funext fun x ↦ by simp [D.degree_comap (LatticeHom.id M) Function.injective_id x])
 
 /-- Restricting along a composite is restricting twice. -/
 theorem comap_comp {N : Type*} [Lattice N] (D : RankDegree M 𝕜) (ψ : LatticeHom L M)
     (hψ : Function.Injective ψ) (φ : LatticeHom N L) (hφ : Function.Injective φ) :
     D.comap (ψ.comp φ) (hψ.comp hφ) = (D.comap ψ hψ).comap φ hφ :=
-  RankDegree.ext (rfl) (rfl)
+  RankDegree.ext (funext fun x ↦ by simp [D.rank_comap (ψ.comp φ) (hψ.comp hφ) x])
+    (funext fun x ↦ by simp [D.degree_comap (ψ.comp φ) (hψ.comp hφ) x])
 
 /-- An order automorphism leaves the rank and degree unchanged under restriction exactly when it
 preserves the rank and the degree of each element. -/
 theorem comap_orderIso_eq_self_iff (e : M ≃o M) :
     D.comap e.toLatticeHom e.injective = D ↔
       (∀ x, D.rank (e x) = D.rank x) ∧ ∀ x, D.degree (e x) = D.degree x := by
-  refine ⟨fun h ↦ ⟨fun x ↦ ?_, fun x ↦ ?_⟩, fun h ↦ RankDegree.ext (funext h.1) (funext h.2)⟩
-  · exact (D.rank_comap e.toLatticeHom e.injective x).symm.trans (congrArg (·.rank x) h)
-  · exact (D.degree_comap e.toLatticeHom e.injective x).symm.trans (congrArg (·.degree x) h)
+  simp only [RankDegree.ext_iff, funext_iff, D.rank_comap e.toLatticeHom e.injective,
+    D.degree_comap e.toLatticeHom e.injective, OrderIso.coe_toLatticeHom]
 
 end Comap
 
@@ -132,7 +145,7 @@ omit [IsStrictOrderedRing 𝕜] in
 theorem Semistable.comap (h : D.Semistable (φ a) (φ b)) (hφ : Function.Injective φ) :
     (D.comap φ hφ).Semistable a b := by
   refine (semistable_iff _).2 fun c hac hcb ↦ ?_
-  simpa using (semistable_iff _).1 h (φ c) ((orderEmbeddingOfInjective φ hφ).strictMono hac)
+  simpa using (semistable_iff _).1 h (φ c) ((OrderHomClass.mono φ).strictMono_of_injective hφ hac)
     (OrderHomClass.mono φ hcb)
 
 omit [IsStrictOrderedRing 𝕜] in
@@ -143,19 +156,19 @@ theorem semistable_comap_iff (hφ : Function.Injective φ)
     (D.comap φ hφ).Semistable a b ↔ D.Semistable (φ a) (φ b) := by
   refine ⟨fun hs ↦ (semistable_iff _).2 fun y hay hyb ↦ ?_, fun hs ↦ hs.comap hφ⟩
   obtain ⟨x, rfl⟩ := h ⟨hay, hyb⟩
-  let f := orderEmbeddingOfInjective φ hφ
-  simpa using (semistable_iff _).1 hs x (f.lt_iff_lt.1 hay) (f.le_iff_le.1 hyb)
+  simpa using (semistable_iff _).1 hs x ((apply_lt_apply_iff hφ).1 hay)
+    ((apply_le_apply_iff hφ).1 hyb)
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- A maximal destabilizing element of the image of an interval, coming from `c : L`, makes `c`
 a maximal destabilizing element for the restricted rank and degree. -/
 theorem IsMaxDestabilizing.comap (h : D.IsMaxDestabilizing (φ a) (φ b) (φ c))
     (hφ : Function.Injective φ) : (D.comap φ hφ).IsMaxDestabilizing a b c := by
-  let f := orderEmbeddingOfInjective φ hφ
-  refine ⟨f.lt_iff_lt.1 h.left_lt, f.le_iff_le.1 h.le_right, fun x hax hxb ↦ ?_,
-    fun x hax hxb hx ↦ f.le_iff_le.1 ?_⟩
-  · simpa using h.slope_le (φ x) (f.lt_iff_lt.2 hax) (f.le_iff_le.2 hxb)
-  · exact h.le_of_slope_eq (φ x) (f.lt_iff_lt.2 hax) (f.le_iff_le.2 hxb) (by simpa using hx)
+  refine ⟨(apply_lt_apply_iff hφ).1 h.left_lt, (apply_le_apply_iff hφ).1 h.le_right,
+    fun x hax hxb ↦ ?_, fun x hax hxb hx ↦ (apply_le_apply_iff hφ).1 ?_⟩
+  · simpa using h.slope_le (φ x) ((apply_lt_apply_iff hφ).2 hax) ((apply_le_apply_iff hφ).2 hxb)
+  · exact h.le_of_slope_eq (φ x) ((apply_lt_apply_iff hφ).2 hax)
+      ((apply_le_apply_iff hφ).2 hxb) (by simpa using hx)
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- If the image of `φ` contains `(φ a, φ b]`, then the maximal destabilizing element of `[a, b]`
@@ -164,14 +177,13 @@ theorem isMaxDestabilizing_comap_iff (hφ : Function.Injective φ)
     (h : Set.Ioc (φ a) (φ b) ⊆ Set.range φ) :
     (D.comap φ hφ).IsMaxDestabilizing a b c ↔ D.IsMaxDestabilizing (φ a) (φ b) (φ c) := by
   refine ⟨fun hc ↦ ?_, fun hc ↦ hc.comap hφ⟩
-  let f := orderEmbeddingOfInjective φ hφ
-  refine ⟨f.lt_iff_lt.2 hc.left_lt, f.le_iff_le.2 hc.le_right, fun y hay hyb ↦ ?_,
-    fun y hay hyb hy ↦ ?_⟩
+  refine ⟨(apply_lt_apply_iff hφ).2 hc.left_lt, (apply_le_apply_iff hφ).2 hc.le_right,
+    fun y hay hyb ↦ ?_, fun y hay hyb hy ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := h ⟨hay, hyb⟩
-    simpa using hc.slope_le x (f.lt_iff_lt.1 hay) (f.le_iff_le.1 hyb)
+    simpa using hc.slope_le x ((apply_lt_apply_iff hφ).1 hay) ((apply_le_apply_iff hφ).1 hyb)
   · obtain ⟨x, rfl⟩ := h ⟨hay, hyb⟩
-    exact f.le_iff_le.2 <|
-      hc.le_of_slope_eq x (f.lt_iff_lt.1 hay) (f.le_iff_le.1 hyb) (by simpa using hy)
+    exact (apply_le_apply_iff hφ).2 <| hc.le_of_slope_eq x ((apply_lt_apply_iff hφ).1 hay)
+      ((apply_le_apply_iff hφ).1 hyb) (by simpa using hy)
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- An order automorphism that preserves rank and degree and fixes `a` and `b` fixes the maximal
@@ -213,7 +225,7 @@ theorem isHNSeries_comap_iff {p : LTSeries L} (hφ : Function.Injective φ)
   refine ⟨fun hp ↦ ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩, fun hp ↦ hp.comap⟩
   · simp only [LTSeries.map_apply]
     refine (semistable_comap_iff hφ fun y hy ↦ h ⟨?_, ?_⟩).1 (hp.semistable i)
-    · exact (OrderHomClass.mono φ (p.monotone (Fin.zero_le _))).trans hy.1.le
+    · exact (OrderHomClass.mono φ (p.head_le _)).trans hy.1.le
     · exact hy.2.trans (OrderHomClass.mono φ (p.monotone (Fin.le_last _)))
   · simp only [LTSeries.map_apply]
     have hslope := hp.strictAnti_slope hij
@@ -234,8 +246,8 @@ theorem orderIso_apply_eq {p : LTSeries M} (hp : D.IsHNSeries p) (e : M ≃o M)
     (by simpa only [LTSeries.last_map, OrderIso.coe_toLatticeHom] using hlast)
   have hmap := LTSeries.map_apply p e.toLatticeHom
     ((OrderHomClass.mono e.toLatticeHom).strictMono_of_injective e.injective) i
-  exact (congrFun (OrderIso.coe_toLatticeHom e) (p i)).symm.trans <|
-    hmap.symm.trans <| RelSeries.apply_eq_of_eq heq i.isLt i.isLt
+  have key := hmap.symm.trans <| RelSeries.apply_eq_of_eq heq i.isLt i.isLt
+  rwa [OrderIso.coe_toLatticeHom] at key
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- A Harder–Narasimhan series of `M` with all terms in the image of `φ` is the image of a
@@ -246,7 +258,7 @@ theorem exists_map_eq {q : LTSeries M} (hq : D.IsHNSeries q) (hφ : Function.Inj
       (D.comap φ hφ).IsHNSeries p := by
   choose x hx using h
   let p : LTSeries L := LTSeries.mk q.length x fun i j hij ↦
-    (orderEmbeddingOfInjective φ hφ).lt_iff_lt.1 <| by simpa [hx] using q.strictMono hij
+    (apply_lt_apply_iff hφ).1 <| by simpa [hx] using q.strictMono hij
   have hp : p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ) = q :=
     RelSeries.ext rfl (funext fun j ↦ by
       simp only [LTSeries.map_apply, Function.comp_apply]
