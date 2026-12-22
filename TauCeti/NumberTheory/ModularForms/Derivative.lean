@@ -367,6 +367,17 @@ theorem serreIterate_slash_equivariantOn (k : ℤ) {F : ℍ → ℂ} {U : Set �
       exact hlocal.trans (serreDerivative_eq_of_eventuallyEq _
         (Filter.eventuallyEq_of_mem (hU.mem_nhds hz) fun w hw ↦ ih hw))
 
+
+/-- One changing-weight Serre derivative preserves a slash equality on an invariant open
+domain, raising the weight by two. -/
+theorem serreIterate_one_slash_eqOn_of_slash_eqOn (w : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
+    (hU : IsOpen U) (hF : MDiff[U] F) {γ : SL(2, ℤ)}
+    (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U) (h : Set.EqOn (F ∣[w] γ) F U) :
+    Set.EqOn (serreIterate w 1 F ∣[w + 2] γ) (serreIterate w 1 F) U := by
+  intro z hz
+  have hs := serreIterate_slash_equivariantOn w hU hF γ hγU 1 hz
+  rw [Nat.cast_one, mul_one] at hs
+  exact hs.trans (serreIterate_eqOn_of_eqOn_open w hU h 1 hz)
 /-- Every changing-weight Serre iterate of a holomorphic function is holomorphic. -/
 theorem serreIterate_mdifferentiable (k : ℤ) {f : ℍ → ℂ} (hf : MDiff f)
     (j : ℕ) : MDiff (serreIterate k j f) := by

@@ -130,6 +130,11 @@ theorem coeffCovariantOn_iff {r : ℕ} (L : SerreOperator r) (U : Set ℍ)
     L.CoeffCovariantOn U t γ ↔
       ∀ j : Fin (r + 1), Set.EqOn (L.coeff j ∣[2 * (t - (j : ℤ))] γ) (L.coeff j) U := Iff.rfl
 
+/-- Coefficient covariance on all of `ℍ` is global coefficient covariance. -/
+theorem coeffCovariantOn_univ_iff {r : ℕ} (L : SerreOperator r) (t : ℤ) (γ : SL(2, ℤ)) :
+    L.CoeffCovariantOn Set.univ t γ ↔ L.CoeffCovariant t γ :=
+  forall_congr' fun _ ↦ Set.eqOn_univ _ _
+
 /-- A coefficient-covariant Serre operator intertwines slash actions on an invariant open
 regular domain, without requiring its coefficients or input to be globally holomorphic. -/
 theorem apply_slash_equivariantOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
@@ -161,7 +166,7 @@ theorem apply_slash_equivariant {r : ℕ} (L : SerreOperator r) (k t : ℤ)
       fun z ↦ L.apply k (y ∣[k] γ) z := by
   rw [← Set.eqOn_univ]
   exact apply_slash_equivariantOn L k t isOpen_univ γ (Set.mapsTo_univ _ Set.univ)
-    (fun j ↦ (Set.eqOn_univ _ _).mpr (hL j)) y (mdifferentiableOn_univ.mpr hy)
+    ((coeffCovariantOn_univ_iff L t γ).mpr hL) y (mdifferentiableOn_univ.mpr hy)
 
 end SerreOperator
 

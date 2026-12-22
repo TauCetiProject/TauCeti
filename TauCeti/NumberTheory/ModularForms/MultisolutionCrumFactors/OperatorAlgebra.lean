@@ -76,20 +76,17 @@ theorem ordinarySecondDerivativeOperator_coeff_two (k : ℤ) :
 
 theorem ordinarySecondDerivativeOperator_coeff_mdifferentiable (k : ℤ) (j : Fin 3) :
     MDiff ((ordinarySecondDerivativeOperator k).coeff j) := by
-  fin_cases j
-  · suffices MDiff ((ordinarySecondDerivativeOperator k).coeff (0 : Fin 3)) by
-      exact this
+  match j with
+  | 0 =>
     rw [ordinarySecondDerivativeOperator_coeff_zero]
     convert
       ((normalizedDerivOfComplex_mdifferentiable E2_mdifferentiable).const_smul
         ((k : ℂ) * 12⁻¹)).add
       ((E2_mdifferentiable.pow 2).const_smul ((k : ℂ) ^ 2 * 144⁻¹)) using 1
-  · suffices MDiff ((ordinarySecondDerivativeOperator k).coeff (1 : Fin 3)) by
-      exact this
+  | 1 =>
     rw [ordinarySecondDerivativeOperator_coeff_one]
     convert E2_mdifferentiable.const_smul (((k : ℂ) + 1) * 6⁻¹) using 1
-  · suffices MDiff ((ordinarySecondDerivativeOperator k).coeff (2 : Fin 3)) by
-      exact this
+  | 2 =>
     rw [ordinarySecondDerivativeOperator_coeff_two]
     exact mdifferentiable_const
 
@@ -150,10 +147,8 @@ theorem firstOrderFactor_apply (k : ℤ) (g y : ℍ → ℂ) (z : ℍ) :
     (firstOrderFactor k g).apply k y z =
       serreIterate k 1 y z - serreIterate k 1 g z / g z * y z := by
   rw [apply_apply, Fin.sum_univ_two, firstOrderFactor_coeff_zero]
-  have hlast : (firstOrderFactor k g).coeff (1 : Fin 2) = 1 :=
-    firstOrderFactor_coeff_last k g
-  rw [hlast]
-  simp only [Fin.val_zero, Fin.val_one, serreIterate_zero, Pi.one_apply, one_mul]
+  rw [show (1 : Fin 2) = Fin.last 1 from Fin.ext rfl, firstOrderFactor_coeff_last]
+  simp only [Fin.val_zero, Fin.val_last, serreIterate_zero, Pi.one_apply, one_mul]
   ring
 
 /-- The Darboux factor attached to a pointwise nonzero function annihilates that function. -/
@@ -249,17 +244,6 @@ theorem serreIterate_one_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : �
   simpa only [Finset.sum_apply, Pi.add_apply, Pi.mul_apply] using
     serreIterate_one_apply_on L k y isOpen_univ
       (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) (mdifferentiableOn_univ.mpr hy) z hz
-
-/-- Explicit action formula for left composition by a first-order Darboux factor. -/
-theorem firstOrderFactor_comp_apply {r : ℕ} (L : SerreOperator r) (k : ℤ)
-    (g y : ℍ → ℂ) (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) (z : ℍ) :
-    (firstOrderFactor (k + 2 * r) g).apply (k + 2 * r) (fun w ↦ L.apply k y w) z =
-      (∑ j : Fin (r + 1),
-        (serreIterate (2 * ((r - (j : ℕ) : ℕ) : ℤ)) 1 (L.coeff j) * serreIterate k j y +
-          L.coeff j * serreIterate k ((j : ℕ) + 1) y) z) -
-        serreIterate (k + 2 * r) 1 g z / g z * L.apply k y z := by
-  rw [firstOrderFactor_apply, serreIterate_one_apply L k y hL hy]
-  simp only [Finset.sum_apply]
 
 /-- The distributed first-order composition formula on an open subdomain. -/
 theorem firstOrderFactor_comp_apply_sum_on {r : ℕ} (L : SerreOperator r) (k : ℤ)
@@ -370,16 +354,12 @@ theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
   refine Fin.lastCases ?_ (fun i ↦ ?_) q
   · simpa [serreLeftCompose_coeff_last] using hcov (Fin.last r)
   · refine Fin.cases ?_ (fun j ↦ ?_) i
-    · intro z hz
-      rw [Fin.castSucc_zero,
-        serreLeftCompose_coeff_zero]
-      have hs := serreIterate_slash_equivariantOn
-        (2 * (r : ℤ)) hU (hL 0) γ hγU 1
-      have heq := serreIterate_eqOn_of_eqOn_open
-        (2 * (r : ℤ)) hU (hcov 0) 1
-      rw [show 2 * ((((r + 1 : ℕ) : ℤ)) - ((0 : Fin (r + 2)) : ℤ)) =
-        2 * (r : ℤ) + 2 by simp; ring]
-      convert (hs hz).trans (heq hz) using 1; norm_num
+    · have h0 : Set.EqOn (L.coeff 0 ∣[2 * (r : ℤ)] γ) (L.coeff 0) U := by
+        simpa using hcov 0
+      rw [Fin.castSucc_zero, serreLeftCompose_coeff_zero,
+        show 2 * ((((r + 1 : ℕ) : ℤ)) - ((0 : Fin (r + 2)) : ℤ)) = 2 * (r : ℤ) + 2 by
+          simp only [Fin.val_zero, Nat.cast_zero, Nat.cast_add, Nat.cast_one]; ring]
+      exact serreIterate_one_slash_eqOn_of_slash_eqOn _ hU (hL 0) hγU h0
     · intro z hz
       rw [Fin.castSucc_succ, serreLeftCompose_coeff_succ]
       have hsub := cast_sub_succ j
@@ -396,23 +376,14 @@ theorem serreLeftCompose_coeffCovariantOn {r : ℕ} (L : SerreOperator r)
           ring
         rw [hweight]
         exact hcov j.succ hwU
-      have hs := serreIterate_slash_equivariantOn
-        (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) hU (hL j.succ) γ hγU 1
-      have heq := serreIterate_eqOn_of_eqOn_open
-        (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) hU hnext 1
       have hw : 2 * ((((r + 1 : ℕ) : ℤ)) - (j.castSucc.succ : ℤ)) =
           2 * ((r : ℤ) - (j : ℤ)) := by
         simp only [Fin.val_castSucc, Fin.val_succ]
         push_cast
         ring
-      have hsecond : Set.EqOn
-          (serreIterate (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) 1 (L.coeff j.succ) ∣[
-            2 * ((r : ℤ) - (j : ℤ))] γ)
-          (serreIterate (2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ)) 1 (L.coeff j.succ)) U := by
-        intro w hwU
-        convert (hs hwU).trans (heq hwU) using 1
-        rw [hsub]
-        ring_nf
+      have hsecond := serreIterate_one_slash_eqOn_of_slash_eqOn _ hU (hL j.succ) hγU hnext
+      rw [show 2 * ((r - ((j : ℕ) + 1) : ℕ) : ℤ) + 2 = 2 * ((r : ℤ) - (j : ℤ)) by
+        rw [hsub]; ring] at hsecond
       rw [hw]
       exact add_slash_eqOn_of_slash_eqOn hfirst hsecond hz
 
@@ -422,13 +393,10 @@ theorem serreLeftCompose_coeffCovariant {r : ℕ} (L : SerreOperator r)
     (hL : ∀ j, MDiff (L.coeff j)) (γ : SL(2, ℤ))
     (hcov : L.CoeffCovariant (r : ℤ) γ) :
     (serreLeftCompose L).CoeffCovariant ((r + 1 : ℕ) : ℤ) γ := by
-  rw [coeffCovariant_iff] at hcov ⊢
-  intro j
-  rw [← Set.eqOn_univ]
-  exact (coeffCovariantOn_iff _ _ _ _).mp
+  exact (coeffCovariantOn_univ_iff _ _ _).mp
     (serreLeftCompose_coeffCovariantOn L isOpen_univ
       (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) γ (Set.mapsTo_univ _ Set.univ)
-      ((coeffCovariantOn_iff _ _ _ _).mpr fun j ↦ (Set.eqOn_univ _ _).mpr (hcov j))) j
+      ((coeffCovariantOn_univ_iff _ _ _).mpr hcov))
 
 /-- Pure left Serre composition preserves coefficient holomorphy on an open subdomain. -/
 theorem serreLeftCompose_coeff_mdifferentiableOn {r : ℕ} (L : SerreOperator r)
@@ -592,13 +560,10 @@ theorem serreLeftIterate_coeffCovariant {r : ℕ} (L : SerreOperator r)
     (hcov : L.CoeffCovariant (r : ℤ) γ) :
     ∀ n, (serreLeftIterate L n).CoeffCovariant ((r + n : ℕ) : ℤ) γ := by
   intro n
-  rw [coeffCovariant_iff] at hcov ⊢
-  intro j
-  rw [← Set.eqOn_univ]
-  exact (coeffCovariantOn_iff _ _ _ _).mp
+  exact (coeffCovariantOn_univ_iff _ _ _).mp
     (serreLeftIterate_coeffCovariantOn L isOpen_univ
       (fun j ↦ mdifferentiableOn_univ.mpr (hL j)) γ (Set.mapsTo_univ _ Set.univ)
-      ((coeffCovariantOn_iff _ _ _ _).mpr fun j ↦ (Set.eqOn_univ _ _).mpr (hcov j)) n) j
+      ((coeffCovariantOn_univ_iff _ _ _).mpr hcov) n)
 
 /-- Iterated pure left composition preserves coefficientwise equality on an open subdomain. -/
 theorem serreLeftIterate_coeff_eqOn {r : ℕ} (L M : SerreOperator r)
@@ -804,12 +769,8 @@ theorem raiseOrderIterate_coeffCovariantOn {r n : ℕ} (L : SerreOperator r)
 theorem raiseOrderIterate_coeffCovariant {r n : ℕ} (L : SerreOperator r) (t : ℤ)
     (γ : SL(2, ℤ)) (hcov : L.CoeffCovariant t γ) :
     (raiseOrderIterate L n).CoeffCovariant t γ := by
-  rw [coeffCovariant_iff] at hcov ⊢
-  intro j
-  rw [← Set.eqOn_univ]
-  exact (coeffCovariantOn_iff _ _ _ _).mp
-    (raiseOrderIterate_coeffCovariantOn L t γ
-      ((coeffCovariantOn_iff _ _ _ _).mpr fun j ↦ (Set.eqOn_univ _ _).mpr (hcov j))) j
+  exact (coeffCovariantOn_univ_iff _ _ _).mp
+    (raiseOrderIterate_coeffCovariantOn L t γ ((coeffCovariantOn_univ_iff _ _ _).mpr hcov))
 
 /-- Zero-padding preserves coefficientwise equality on any subdomain. -/
 theorem raiseOrderIterate_coeff_eqOn {r : ℕ} (L M : SerreOperator r) {U : Set ℍ}
@@ -913,13 +874,10 @@ theorem composeMonomial_coeffCovariant {r d : ℕ} (R : SerreOperator r)
     (hR : ∀ j, MDiff (R.coeff j)) (γ : SL(2, ℤ))
     (hcov : R.CoeffCovariant (r : ℤ) γ) (a : Fin (d + 1)) :
     (composeMonomial R a).CoeffCovariant ((r + (a : ℕ) : ℕ) : ℤ) γ := by
-  rw [coeffCovariant_iff] at hcov ⊢
-  intro j
-  rw [← Set.eqOn_univ]
-  exact (coeffCovariantOn_iff _ _ _ _).mp
+  exact (coeffCovariantOn_univ_iff _ _ _).mp
     (composeMonomial_coeffCovariantOn R isOpen_univ
       (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) γ (Set.mapsTo_univ _ Set.univ)
-      ((coeffCovariantOn_iff _ _ _ _).mpr fun j ↦ (Set.eqOn_univ _ _).mpr (hcov j)) a) j
+      ((coeffCovariantOn_univ_iff _ _ _).mpr hcov) a)
 
 /-- A lower quotient monomial cannot contribute to a strictly higher total derivative order. -/
 theorem composeMonomial_coeff_natAdd_eq_zero_of_lt {r d : ℕ} (R : SerreOperator r)

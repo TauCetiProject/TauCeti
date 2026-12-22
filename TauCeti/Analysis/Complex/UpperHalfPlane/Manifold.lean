@@ -338,8 +338,8 @@ theorem differentiableOn_comp_ofComplex_image {F : ℍ → ℂ} {U : Set ℍ}
   obtain ⟨u, hu, rfl⟩ := hw
   have hmap : (((↑) : ℍ → ℂ) '' U) ⊆ UpperHalfPlane.ofComplex ⁻¹' U := by
     rintro z ⟨v, hv, rfl⟩
-    change UpperHalfPlane.ofComplex (v : ℂ) ∈ U
-    simpa only [UpperHalfPlane.ofComplex_apply] using hv
+    rw [Set.mem_preimage, UpperHalfPlane.ofComplex_apply]
+    exact hv
   have hchart : MDiffAt[(((↑) : ℍ → ℂ) '' U)] UpperHalfPlane.ofComplex (u : ℂ) :=
     (UpperHalfPlane.mdifferentiableAt_ofComplex u.im_pos).mdifferentiableWithinAt
   exact ((hF u hu).comp_of_eq (u : ℂ) hchart hmap
