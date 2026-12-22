@@ -266,11 +266,14 @@ lattice, has a translation atlas. -/
 theorem hasGroupoid_translationGroupoid_quotient (h : ∀ γ : Γ, ∃ c : E, ∀ x : E, γ +ᵥ x = c + x) :
     HasGroupoid (AddAction.orbitRel.Quotient Γ E) (translationGroupoid E) :=
   hasGroupoid_smulGroupoid_quotient_of_forall_rel (s := AddAction.orbitRel Γ E)
-    isLocalHomeomorph_quotientMk_of_properlyDiscontinuousVAdd fun z _ ⟨γ, hγ⟩ ↦ by
+    isLocalHomeomorph_quotientMk_of_properlyDiscontinuousVAdd fun z _ hz ↦ by
+      obtain ⟨γ, hγ⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 hz)
       obtain ⟨c, hc⟩ := h γ
       have hsmul (x : E) : Multiplicative.ofAdd c • x = γ +ᵥ x := by
         rw [ofAdd_smul, vadd_eq_add, hc]
-      exact ⟨.ofAdd c, (hsmul z).trans hγ, fun y ↦ hsmul y ▸ AddAction.mem_orbit y γ⟩
+      refine ⟨.ofAdd c, (hsmul z).trans hγ, fun y ↦ ?_⟩
+      rw [hsmul]
+      exact AddAction.orbitRel_apply.2 (AddAction.mem_orbit y γ)
 
 end Quotient
 
@@ -283,14 +286,16 @@ translations has a translation atlas. -/
 instance hasGroupoid_translationGroupoid_quotient_addSubgroup [AddGroup E]
     [ContinuousAdd E] (Γ : AddSubgroup E) [ProperlyDiscontinuousVAdd Γ E] :
     HasGroupoid (AddAction.orbitRel.Quotient Γ E) (translationGroupoid E) :=
-  hasGroupoid_translationGroupoid_quotient Γ fun γ ↦ ⟨γ, fun _ ↦ rfl⟩
+  hasGroupoid_translationGroupoid_quotient Γ fun γ ↦ ⟨γ, fun x ↦ by
+    rw [AddSubgroup.vadd_def, vadd_eq_add]⟩
 
 /-- The orbit space `E / L` of a properly discontinuous `ℤ`-submodule `L` of `E` acting by
 translations, such as a lattice, has a translation atlas. -/
 instance hasGroupoid_translationGroupoid_quotient_submodule [AddCommGroup E]
     [ContinuousAdd E] (L : Submodule ℤ E) [ProperlyDiscontinuousVAdd L E] :
     HasGroupoid (AddAction.orbitRel.Quotient L E) (translationGroupoid E) :=
-  hasGroupoid_translationGroupoid_quotient L fun l ↦ ⟨l, fun _ ↦ rfl⟩
+  hasGroupoid_translationGroupoid_quotient L fun l ↦ ⟨l, fun x ↦ by
+    rw [Submodule.vadd_def, vadd_eq_add]⟩
 
 end Subgroup
 

@@ -164,9 +164,9 @@ private theorem IsConformalOff.differentiableAt {hS : IsOpen Sᶜ} {e e' : OpenP
   -- Near `e q`, the inverse of `e` takes its values in the source of the translation chart at `q`.
   filter_upwards [(inChartAt hS q e).open_target.mem_nhds
     (heq ▸ (inChartAt hS q e).map_source hs)] with w hw
-  have hw' : e.symm w ∈ ((chartAt ℂ q).liftOpenEmbedding hS.isOpenEmbedding_subtypeVal).source := by
-    simpa [inChartAt] using hw.2
-  obtain ⟨y, hy, hyw⟩ := hw'
+  rw [inChartAt, OpenPartialHomeomorph.trans_target, OpenPartialHomeomorph.symm_target,
+    OpenPartialHomeomorph.liftOpenEmbedding_source] at hw
+  obtain ⟨y, hy, hyw⟩ := hw.2
   simp [inChartAt, ← hyw, (chartAt ℂ q).left_inv hy]
 
 /-- The transition map between two charts that are conformal off a countable set is analytic. -/
@@ -177,10 +177,12 @@ private theorem IsConformalOff.contDiffOn (hS' : S.Countable) {hS : IsOpen Sᶜ}
   refine fun z hz ↦ AnalyticAt.contDiffAt (Complex.analyticOnNhd_of_differentiable_off_countable
     (e.symm ≫ₕ e').open_source (hS'.image e) (e.symm ≫ₕ e').continuousOn (fun w hw ↦ ?_) z hz)
       |>.contDiffWithinAt
-  have hwe : e (e.symm w) = w := e.right_inv hw.1.1
-  have := he.differentiableAt he' (q := ⟨e.symm w, fun h ↦ hw.2 ⟨_, h, hwe⟩⟩)
-    (e.map_target hw.1.1) hw.1.2
-  rwa [hwe] at this
+  obtain ⟨hwe, hwS⟩ := hw
+  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hwe
+  have heq : e (e.symm w) = w := e.right_inv hwe.1
+  have := he.differentiableAt he' (q := ⟨e.symm w, fun h ↦ hwS ⟨_, h, heq⟩⟩)
+    (e.map_target hwe.1) hwe.2
+  rwa [heq] at this
 
 variable [HasGroupoid ↥Sᶜ (translationGroupoid ℂ)]
 
@@ -190,8 +192,7 @@ private theorem isConformalOff_liftOpenEmbedding (hS : IsOpen Sᶜ) {e : OpenPar
     IsConformalOff hS (e.liftOpenEmbedding hS.isOpenEmbedding_subtypeVal) := by
   intro q hq
   have hqe : q ∈ e.source := by
-    obtain ⟨y, hy, hyq⟩ := hq
-    exact Subtype.ext hyq ▸ hy
+    rwa [OpenPartialHomeomorph.liftOpenEmbedding_source, Subtype.val_injective.mem_set_image] at hq
   refine ⟨1, one_ne_zero, ?_⟩
   have h := mem_translationGroupoid_iff_hasDerivAt.1
     (HasGroupoid.compatible (G := translationGroupoid ℂ) (chart_mem_atlas ℂ q) he) (chartAt ℂ q q)
@@ -223,7 +224,11 @@ private theorem IsConeChart.isConformalOff (hS : IsOpen Sᶜ) {k : ℕ} (hk : k 
       rw [ContinuousAt, (chartAt ℂ q).left_inv (mem_chart_source ℂ q)] at h₂
       exact hTq ▸ h₂.comp h₁
     filter_upwards [T.open_target.mem_nhds hmem, hlim.eventually hc] with w hw hwc
-    have hw₁ : T.symm w ∈ (chartAt ℂ q).target := by simpa [hT, inChartAt] using (T.map_target hw).1
+    have hw₁ : T.symm w ∈ (chartAt ℂ q).target := by
+      have hwT := T.map_target hw
+      rw [hT, inChartAt, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source,
+        OpenPartialHomeomorph.liftOpenEmbedding_target] at hwT
+      exact hwT.1
     have hw₂ : φ ((chartAt ℂ q).symm (T.symm w)) = w := by
       rw [← inChartAt_apply hS, ← hT, T.right_inv hw]
     rw [hw₂, (chartAt ℂ q).right_inv hw₁] at hwc
@@ -289,6 +294,7 @@ theorem mem_maximalAtlas_translationGroupoid_of_countable_of_eventuallyEq_add_ch
   set χ := chartAt ℂ p
   set T := χ.symm ≫ₕ φ
   have hoff (v : ℂ) (hv : v ∈ T.source) (hvS : v ∉ χ '' S) : HasDerivAt T 1 v := by
+    rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hv
     obtain ⟨c, hc⟩ := exists_symm_trans_eventuallyEq_add (chart_mem_atlas ℂ p) hv.1
       (h (χ.symm v) hv.2 fun h ↦ hvS ⟨_, h, χ.right_inv hv.1⟩)
     exact ((hasDerivAt_id' v).const_add c).congr_of_eventuallyEq hc
@@ -365,7 +371,8 @@ noncomputable def chartedSpace : ChartedSpace ℂ X where
   mem_chart_source x := by
     split_ifs with hx
     · exact (T.exists_isConeChart ⟨x, hx⟩).choose_spec.mem_source
-    · exact ⟨⟨x, hx⟩, mem_chart_source ℂ _, rfl⟩
+    · rw [OpenPartialHomeomorph.liftOpenEmbedding_source]
+      exact ⟨⟨x, hx⟩, mem_chart_source ℂ _, rfl⟩
   chart_mem_atlas x := by
     split_ifs with hx
     · exact .inr ⟨⟨x, hx⟩, (T.exists_isConeChart ⟨x, hx⟩).choose_spec⟩
@@ -481,7 +488,8 @@ theorem atlas_ofMarkedPoints_subset_maximalAtlas (S : Set X) (hS : S.Finite) :
     filter_upwards [hc] with y hy
     rw [hy, chartAt_ofMarkedPoints_apply]
   rcases (ofMarkedPoints S hS).mem_atlas_iff.1 he with ⟨e₀, he₀, rfl⟩ | ⟨p, hp⟩
-  · obtain ⟨y, hy, rfl⟩ := hq
+  · rw [OpenPartialHomeomorph.liftOpenEmbedding_source] at hq
+    obtain ⟨y, hy, rfl⟩ := hq
     obtain ⟨c, hc⟩ := exists_add_eventuallyEq_chartAt he₀ hy
     exact ⟨c, hc.mono fun z hz ↦ (e₀.liftOpenEmbedding_apply hemb).trans hz⟩
   · obtain ⟨c, hc⟩ := hp.exists_eventuallyEq (q := ⟨q, hqS'⟩) hq

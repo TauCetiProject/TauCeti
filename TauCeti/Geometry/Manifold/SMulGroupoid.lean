@@ -235,8 +235,9 @@ theorem mem_maximalAtlas_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [Char
       simpa [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm] using
         (smulGroupoid G X).symm hmem,
       hmem⟩
-  exact mem_smulGroupoid_iff.2 fun x hx ↦
-    exists_symm_trans_eventuallyEq_smul he' hx.1 (h _ hx.2)
+  refine mem_smulGroupoid_iff.2 fun x hx ↦ ?_
+  rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hx
+  exact exists_symm_trans_eventuallyEq_smul he' hx.1 (h _ hx.2)
 
 /-- If a function `f` agrees near `q` with the preferred chart at `q` followed by the action of an
 element of `G`, then on some neighbourhood of `q` inside a given one it is a chart of the maximal
@@ -250,11 +251,12 @@ theorem exists_mem_maximalAtlas_of_eventuallyEq_smul_chartAt {M : Type*} [Topolo
   refine ⟨((chartAt X q).transHomeomorph (Homeomorph.smul g)).restr t,
     mem_maximalAtlas_smulGroupoid_iff.2 fun y hy ↦ ?_, by simp [hto.interior_eq, hqt],
     fun y hy ↦ ?_⟩
-  · obtain ⟨g', hg'⟩ := exists_smul_eventuallyEq_chartAt (G := G) (chart_mem_atlas X q)
+  · rw [OpenPartialHomeomorph.restr_source] at hy
+    obtain ⟨g', hg'⟩ := exists_smul_eventuallyEq_chartAt (G := G) (chart_mem_atlas X q)
       (y := y) (by simpa using hy.1)
     exact ⟨g * g', hg'.mono fun z hz ↦ by simp [mul_smul, hz]⟩
-  · have hyt : y ∈ t := by simpa [hto.interior_eq] using hy.2
-    exact ⟨(ht y hyt).2, by simp [(ht y hyt).1]⟩
+  · rw [OpenPartialHomeomorph.restr_source, hto.interior_eq] at hy
+    exact ⟨(ht y hy.2).2, by simp [(ht y hy.2).1]⟩
 
 /-- The groupoid `smulGroupoid G X` is closed under restriction, so open subsets of a
 (G, X)-manifold inherit the same (G, X)-structure. -/
@@ -373,7 +375,9 @@ instance hasGroupoid_smulGroupoid_quotient (Γ : Type*) [Group Γ] [MulAction Γ
   hasGroupoid_smulGroupoid_quotient_of_forall_rel (s := MulAction.orbitRel Γ X)
     (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ)
       (E := X)).isCoveringMap.isLocalHomeomorph
-    fun _ _ ⟨γ, hγ⟩ ↦ ⟨γ, hγ, fun y ↦ MulAction.mem_orbit y γ⟩
+    fun _ _ h ↦ by
+      obtain ⟨γ, hγ⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 h)
+      exact ⟨γ, hγ, fun y ↦ MulAction.orbitRel_apply.2 (MulAction.mem_orbit y γ)⟩
 
 /-- The orbit space `X / Γ` of a free, properly discontinuous action of a subgroup `Γ` of `G` is a
 (G, X)-manifold. -/
