@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.LocalProduct
 public import TauCeti.Dynamics.Specification.Basic
 import TauCeti.Dynamics.Flow.LocalProduct.Shadowing
+import TauCeti.Dynamics.Flow.Transitions
 import TauCeti.Dynamics.Specification.ShortSegment
 
 /-!
@@ -38,36 +39,6 @@ long ones by `Flow.HasWeakSpecificationAt.zero`.
 public section
 
 open Set
-
-namespace Flow
-
-variable {X : Type*} [PseudoMetricSpace X] {g : Flow ℝ X}
-
-/-- For a flow on a compact space that is topologically transitive in forward time, any two points
-are joined up to `α` by an orbit segment whose length lies between a given bound `R` and a bound
-`M` that does not depend on the points. -/
-theorem exists_forall_exists_dist_lt_of_isTopologicallyTransitive_restrictNonneg [CompactSpace X]
-    (h : g.restrictNonneg.IsTopologicallyTransitive) {α : ℝ} (hα : 0 < α) (R : ℝ) :
-    ∃ M : ℝ, ∀ a b : X, ∃ (c : X) (m : ℝ), R ≤ m ∧ m ≤ M ∧ dist a c < α ∧ dist (g m c) b < α := by
-  obtain ⟨F, -, hF, hcover⟩ :=
-    finite_cover_balls_of_compact (isCompact_univ (X := X)) (half_pos hα)
-  have hjoin (p q : X) : ∃ (c : X) (m : ℝ), R ≤ m ∧ dist c p < α / 2 ∧ dist (g m c) q < α / 2 := by
-    obtain ⟨m, hm, _, ⟨c, hc, rfl⟩, hq⟩ :=
-      exists_ge_and_image_inter_nonempty_of_isTopologicallyTransitive_restrictNonneg h R
-        (Metric.isOpen_ball (x := p)) (Metric.nonempty_ball.2 (half_pos hα))
-        (Metric.isOpen_ball (x := q)) (Metric.nonempty_ball.2 (half_pos hα))
-    exact ⟨c, m, hm, hc, hq⟩
-  choose c m hm hc hq using hjoin
-  obtain ⟨M, hM⟩ := ((hF.prod hF).image fun p ↦ m p.1 p.2).bddAbove
-  refine ⟨M, fun a b ↦ ?_⟩
-  obtain ⟨p, hp, hap⟩ := mem_iUnion₂.1 (hcover (mem_univ a))
-  obtain ⟨q, hq', hbq⟩ := mem_iUnion₂.1 (hcover (mem_univ b))
-  rw [Metric.mem_ball] at hap hbq
-  refine ⟨c p q, m p q, hm p q, hM ⟨(p, q), ⟨hp, hq'⟩, rfl⟩, ?_, ?_⟩
-  · linarith [dist_triangle_right a (c p q) p, hc p q]
-  · linarith [dist_triangle_right (g (m p q) (c p q)) b q, hq p q]
-
-end Flow
 
 namespace TauCeti.HasFlowHyperbolicLocalProductStructure
 

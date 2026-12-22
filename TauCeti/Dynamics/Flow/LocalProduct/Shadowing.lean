@@ -40,6 +40,11 @@ The contraction along strong stable sets over the time `R` keeps that end close 
 the gluing can go on, and the contraction along strong unstable sets makes the corrections at the
 later junctions, seen from a fixed time, a geometric series.
 
+The argument adapts the shadowing of homeomorphisms in `TauCeti.Dynamics.LocalProduct.Shadowing`
+(`Homeomorph.HasHyperbolicLocalProductStructure.exists_forall_dist_iterate_le` and
+`Homeomorph.HasHyperbolicLocalProductStructure.exists_forall_dist_zpow_le`) to flows, adding the
+time shifts at the junctions.
+
 ## References
 
 * R. Bowen, *Periodic points and measures for Axiom A diffeomorphisms*, Trans. Amer. Math. Soc.
@@ -143,16 +148,6 @@ private theorem dist_apply_sub_sum_le {C δ L : ℝ}
   rw [hq₀, hqK, ← Finset.mul_sum] at hsum
   exact hsum.trans (by nlinarith [sum_geometric_two_le (K - j)])
 
-/-- On a compact space the flow moves no point far in a short time. -/
-private theorem exists_forall_abs_le_dist_apply_le [CompactSpace X] (g : Flow ℝ X) {η : ℝ}
-    (hη : 0 < η) : ∃ τ > (0 : ℝ), ∀ u : ℝ, |u| ≤ τ → ∀ a, dist (g u a) a ≤ η := by
-  obtain ⟨τ, hτ, hball⟩ := Metric.eventually_nhds_iff.1
-    (Metric.tendstoUniformly_iff.1 (g.tendstoUniformly_nhds 0) η hη)
-  refine ⟨τ / 2, half_pos hτ, fun u hu a ↦ ?_⟩
-  have := hball (y := u) (by rw [dist_zero_right, Real.norm_eq_abs]; linarith) a
-  rw [g.map_zero_apply, dist_comm] at this
-  exact this.le
-
 /-- The constants of the shadowing lemma: a small scale `δ`, a closeness `e` at which points are
 glued at scale `δ`, and a time `L` over which both contractions gain what the gluing needs. -/
 private theorem exists_gluing_constants [CompactSpace X]
@@ -168,7 +163,7 @@ private theorem exists_gluing_constants [CompactSpace X]
         dist (g (-t) a) (g (-t) b) ≤ C * (1 / 2) ^ i := by
   obtain ⟨δ₀, hδ₀, hglue⟩ := h.gluing
   obtain ⟨δs, hδs, κ, hκ, c, hc, hs, hu⟩ := h.contraction
-  obtain ⟨τ, hτ, hdisp⟩ := exists_forall_abs_le_dist_apply_le g (η := β / 4) (by positivity)
+  obtain ⟨τ, hτ, hdisp⟩ := g.exists_pos_forall_abs_le_dist_apply_le (η := β / 4) (by positivity)
   obtain ⟨δ, hδ, hδle⟩ := exists_between
     (show 0 < min (min δ₀ δs) (min τ (β / (8 * c))) by positivity)
   simp only [lt_min_iff] at hδle
@@ -354,8 +349,7 @@ theorem exists_forall_int_dist_apply_le [CompactSpace X]
     obtain ⟨B, hB⟩ := exists_abs_le_of_abs_sub_add_le T β j
     obtain ⟨r, -, hr⟩ := (isCompact_Icc (a := -B) (b := B)).ultrafilter_le_nhds
       ((hyperfilter ℕ).map fun n ↦ s n j) (by
-        rw [le_principal_iff]
-        change ∀ᶠ n in hyperfilter ℕ, s n j ∈ Icc (-B) B
+        rw [le_principal_iff, Ultrafilter.coe_map, mem_map]
         filter_upwards [hlarge j] with n hn
         exact abs_le.1 (hB (s n) (hs₀ n) fun i hi hi' ↦ hstep n i (hi.trans hn) (hi'.trans hn)))
     exact ⟨r, hr⟩
