@@ -15,9 +15,9 @@ import TauCeti.RingTheory.WittVector.MapEquiv
 /-!
 # The functor of Witt vector lattices
 
-Let `p` be a prime. For a reduced commutative ring `A` in which `p = 0`, the element `p` is a
-nonzerodivisor of the Witt vectors `W(A)` (`WittVector.p_mem_nonZeroDivisors_of_isReduced`), so
-`W(A)` embeds in `W(A)[1/p]`. The Witt vector lattice functor of `GL_n` sends such a ring `A` to
+Let `p` be a prime. For a reduced commutative ring `A`, the element `p` is a nonzerodivisor of the
+Witt vectors `W(A)` (`WittVector.p_mem_nonZeroDivisors_of_isReduced`), so `W(A)` embeds in
+`W(A)[1/p]`. The Witt vector lattice functor of `GL_n` sends a reduced ring `A` with `p = 0` to
 the type of finite projective `W(A)`-lattices in `W(A)[1/p]ⁿ`
 (`TauCeti.ProjectiveLattice (W A) (W A)[1/p] (Fin n → (W A)[1/p])`), and a ring map `A → A'` to
 base change of lattices along `W(A) → W(A')`
@@ -81,14 +81,16 @@ theorem isReducedFpAlgebra_iff {A : CommRingCat.{u}} :
 
 variable {p} [Fact p.Prime]
 
-/-- For a reduced ring `A` with `p = 0`, `W(A)` embeds in `W(A)[1/p]`. -/
-instance (A : (isReducedFpAlgebra.{u} p).FullSubcategory) :
-    FaithfulSMul (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) := by
-  have h := isReducedFpAlgebra_iff.mp A.property
-  have := h.1
-  refine (faithfulSMul_iff_algebraMap_injective _ _).mpr
-    (IsLocalization.injective (M := Submonoid.powers (p : 𝕎 A.obj)) _ ?_)
-  exact Submonoid.powers_le.mpr (WittVector.p_mem_nonZeroDivisors_of_isReduced h.2)
+/-- For a reduced ring `A`, `W(A)` embeds in `W(A)[1/p]`. -/
+instance {A : Type*} [CommRing A] [IsReduced A] :
+    FaithfulSMul (𝕎 A) (Localization.Away (p : 𝕎 A)) :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (IsLocalization.injective (M := Submonoid.powers (p : 𝕎 A)) _
+      (Submonoid.powers_le.mpr WittVector.p_mem_nonZeroDivisors_of_isReduced))
+
+/-- The coefficient rings of the Witt vector lattice functor are reduced. -/
+instance (A : (isReducedFpAlgebra.{u} p).FullSubcategory) : IsReduced A.obj :=
+  (isReducedFpAlgebra_iff.mp A.property).1
 
 variable (p) (n : ℕ)
 

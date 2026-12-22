@@ -185,12 +185,15 @@ theorem iterateFrobeniusEquiv_symm_dvd_of_le (x : R) {m n : ℕ} (h : m ≤ n) :
     (iterateFrobeniusEquiv_symm_succ_pow x) h
 
 variable (R p) in
-/-- A perfect ring of prime characteristic `p` is reduced. -/
+omit [ExpChar R p] in
+/-- A ring which is perfect for a prime `p` is reduced. -/
 theorem isReduced_of_perfectRing [hp : Fact p.Prime] : IsReduced R :=
-  -- If `x ^ n = 0`, then the `p ^ n`-th power of `x` vanishes, and Frobenius is injective.
-  ⟨fun x ⟨n, hn⟩ ↦ (iterateFrobeniusEquiv R p n).injective <| by
-    rw [map_zero, iterateFrobeniusEquiv_def,
-      pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le hn]⟩
+  -- If `x ^ n = 0`, then the `p ^ n`-th power of `x` vanishes, and `y ↦ y ^ p` is injective.
+  ⟨fun x ⟨n, hn⟩ ↦
+    ((PerfectRing.bijective_frobenius (R := R) (p := p)).injective.iterate n) <| by
+      simp only [pow_iterate]
+      rw [pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le hn,
+        zero_pow (pow_ne_zero n hp.out.ne_zero)]⟩
 
 omit [ExpChar R p] in
 /-- In a perfect ring for the exponent `p`, if `a` kills `b ^ p` then `a` kills

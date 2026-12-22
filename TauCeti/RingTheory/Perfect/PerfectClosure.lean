@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.RingHom.Flat
+import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.CharP.Frobenius.Flat
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.RingHom.Flat
@@ -51,6 +52,8 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 * `TauCeti.exists_surjective_perfectClosure_mvPolynomial`: every map of perfect rings
   `A → B` factors through a perfect polynomial algebra over `A`, followed by a surjection with
   radical kernel.
+* `TauCeti.eq_zero_of_forall_map_perfectField_eq_zero`: an element of a reduced ring of
+  characteristic `p` is zero if it vanishes in every perfect field.
 
 ## References
 
@@ -63,6 +66,8 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 public section
 
 open Module
+
+universe u
 
 section IsPRadical
 
@@ -254,5 +259,19 @@ theorem exists_surjective_perfectClosure_mvPolynomial {A B : Type*} [CommRing A]
   have := isReduced_of_perfectRing B p
   exact ⟨g, hsurj, RingHom.ext fun a ↦ by simp [hg],
     (RingHom.ker_isRadical_iff_reduced_of_surjective hsurj).2 this⟩
+
+/-- **Perfect fields detect elements of a reduced ring.** In a reduced ring `A` with `p = 0`, an
+element which vanishes under every ring map from `A` to a perfect field of characteristic `p` is
+zero. The perfect fields may be taken in the universe of `A`: the perfections of the residue fields
+of `A` suffice. -/
+theorem eq_zero_of_forall_map_perfectField_eq_zero {A : Type u} [CommRing A] [IsReduced A] (p : ℕ)
+    [Fact p.Prime] (hp : (p : A) = 0) {a : A}
+    (h : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K), φ a = 0) :
+    a = 0 := by
+  refine (nilpotent_iff_mem_prime.mpr fun P hP ↦ ?_).eq_zero
+  have : CharP P.ResidueField p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
+    rw [← map_natCast (algebraMap A P.ResidueField), hp, map_zero]
+  have h0 := h ((PerfectClosure.of P.ResidueField p).comp (algebraMap A P.ResidueField))
+  rwa [RingHom.comp_apply, map_eq_zero, Ideal.algebraMap_residueField_eq_zero] at h0
 
 end TauCeti
