@@ -49,8 +49,10 @@ theorem norm_exteriorPower_tmul_ιMulti_comp_le {g : HermitianMetric K F} (f : E
   let _ : InnerProductSpace ℂ (Codomain σ ⊗[𝓞 K] E) := .ofCore (h.toCore σ).toCore
   let _ : NormedAddCommGroup (Codomain σ ⊗[𝓞 K] F) := (g.toCore σ).toNormedAddCommGroup
   let _ : InnerProductSpace ℂ (Codomain σ ⊗[𝓞 K] F) := .ofCore (g.toCore σ).toCore
-  have hE (u : Codomain σ ⊗[𝓞 K] E) : ‖u‖ = h.norm σ u := (h.norm_eq_normedAddCommGroup σ u).symm
-  have hF (u : Codomain σ ⊗[𝓞 K] F) : ‖u‖ = g.norm σ u := (g.norm_eq_normedAddCommGroup σ u).symm
+  have hE (u : Codomain σ ⊗[𝓞 K] E) : ‖u‖ = h.norm σ u :=
+    (h.norm_eq_norm_toNormedAddCommGroup σ u).symm
+  have hF (u : Codomain σ ⊗[𝓞 K] F) : ‖u‖ = g.norm σ u :=
+    (g.norm_eq_norm_toNormedAddCommGroup σ u).symm
   have key := Matrix.det_gram_le_of_norm_sum_smul_le (𝕜 := ℂ) (C := C)
     (v := fun i ↦ (1 : Codomain σ) ⊗ₜ[𝓞 K] x i) (w := fun i ↦ (1 : Codomain σ) ⊗ₜ[𝓞 K] f (x i))
     fun c ↦ by
