@@ -154,11 +154,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 have the same length. -/
 theorem length_quotient_quotient_smul_top (I J : Ideal R) :
     Module.length R ((R ⧸ I) ⧸ (J • ⊤ : Submodule R (R ⧸ I))) = Module.length R (R ⧸ I ⊔ J) := by
-  -- `J` times `R ⧸ I` is the image of `J`.
-  have hmap : (J • ⊤ : Submodule R (R ⧸ I)) = Submodule.map I.mkQ J := by
-    rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'', Ideal.smul_eq_mul,
-      Ideal.mul_top]
-  rw [(Submodule.quotEquivOfEq _ _ hmap).length_eq,
+  rw [(Submodule.quotEquivOfEq _ _ (smul_top_eq_map_mkQ I J)).length_eq,
     (Submodule.quotientQuotientEquivQuotientSup I J).length_eq]
 
 /-- If `M / IM` has finite length and `J` is finitely generated, then `JM / I(JM)` has finite

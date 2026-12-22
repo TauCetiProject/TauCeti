@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Regular.IsSMulRegular
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Ideal.Colon
@@ -761,15 +762,9 @@ variable {R : Type*} [CommRing R]
 /-- Regularity on `(R ⧸ I) ⧸ J (R ⧸ I)` is regularity on `R ⧸ (I + J)`. -/
 theorem isSMulRegular_quotient_smul_top_iff_quotient_sup (I J : Ideal R) (r : R) :
     IsSMulRegular ((R ⧸ I) ⧸ (J • ⊤ : Submodule R (R ⧸ I))) r ↔
-      IsSMulRegular (R ⧸ (I ⊔ J)) r := by
-  have hmem (y : R) : Ideal.Quotient.mk I y ∈ (J • ⊤ : Submodule R (R ⧸ I)) ↔ y ∈ I ⊔ J := by
-    rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.Quotient.algebraMap_eq,
-      Ideal.mem_quotient_iff_mem_sup, sup_comm]
-  rw [isSMulRegular_quotient_iff_mem_of_smul_mem, isSMulRegular_quotient_iff_mem_of_smul_mem,
-    Ideal.Quotient.mk_surjective.forall]
-  simp only [hmem]
-  exact forall_congr' fun x ↦ imp_congr_left (by
-    rw [← hmem, ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, Ideal.Quotient.mk_eq_mk])
+      IsSMulRegular (R ⧸ (I ⊔ J)) r :=
+  ((Submodule.quotEquivOfEq _ _ (smul_top_eq_map_mkQ I J)).trans
+    (Submodule.quotientQuotientEquivQuotientSup I J)).isSMulRegular_congr r
 
 end CommRing
 

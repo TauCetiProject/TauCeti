@@ -127,13 +127,6 @@ theorem coeff_le_of_eventually_eval_le {f g : F[X]} {r : ℕ} (hf : f.natDegree 
   rw [coeff_sub] at h
   linarith
 
-omit [LinearOrder F] [IsStrictOrderedRing F] [Archimedean F] in
-/-- If `deg f ≤ r + 1`, then the forward difference `f(X + c) - f(X)` has degree at most `r`. -/
-private theorem natDegree_taylor_sub_le {f : F[X]} {r : ℕ} (hf : f.natDegree ≤ r + 1) (c : F) :
-    (taylor c f - f).natDegree ≤ r :=
-  natDegree_le_iff_coeff_eq_zero.2 fun N hN ↦ by
-    rw [coeff_sub, coeff_taylor_eq_coeff_of_natDegree_le (hf.trans hN), sub_self]
-
 omit [Archimedean F] in
 /-- The bounds `0 ≤ g(n)` and `g(n + c) + f(n) ≤ f(n + c)` at all large natural numbers `n` say
 that `0 ≤ g(n + c) ≤ f(n + c) - f(n)` at all large natural numbers `n`. -/
