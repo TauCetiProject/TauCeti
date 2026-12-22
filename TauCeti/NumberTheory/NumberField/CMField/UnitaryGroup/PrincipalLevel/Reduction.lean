@@ -71,10 +71,7 @@ theorem exists_mem_supportedOn_integralAdelicUnitaryReduction_eq
   -- At a place `w` dividing `N`, the residue matrix of `M` is the image of `x`, hence invertible.
   have hunit (w : {w : HeightOneSpectrum (𝓞 E) // N ≤ w.asIdeal}) :
       IsUnit ((Matrix.of M).map (integralProj E w.val)) := by
-    let φ : integralAdeles (𝓞 E) E ⧸ completedIdeal E N →+*
-        ResidueField (w.val.adicCompletionIntegers E) :=
-      Ideal.Quotient.lift _ ((residue _).comp (integralProj E w.val)) fun a ha ↦
-        (w.val.residue_integralProj_eq_zero_iff a).2 (completedIdeal_mono E w.property ha)
+    let φ := w.val.quotientCompletedIdealResidue E w.property
     have hφ : ((Matrix.of M).map (integralProj E w.val)).map (residue _) =
         (GeneralLinearGroup.map φ x : Matrix ι ι _) := by
       ext i j
@@ -93,12 +90,12 @@ theorem exists_mem_supportedOn_integralAdelicUnitaryReduction_eq
   obtain ⟨h, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective g
   refine GeneralLinearGroup.ext fun i j ↦ ?_
   rw [integralAdelicUnitaryReduction_apply, MulEquiv.symm_apply_apply,
-    GeneralLinearGroup.map_apply, ← hM i j, Ideal.Quotient.eq]
-  refine mem_completedIdeal_of_forall_integralProj_eq_zero fun v hv ↦ ?_
+    GeneralLinearGroup.map_apply, ← hM i j]
+  refine quotientMk_completedIdeal_eq_of_forall_integralProj_eq fun v hv ↦ ?_
   have hv' := (GeneralLinearGroup.ext_iff _ _).1 (hproj ⟨v, hv⟩) i j
   simp only [integralProj_integralAdelicUnitaryGroupEquiv, GeneralLinearGroup.map_apply,
     IsUnit.unit_spec, Matrix.map_apply, Matrix.of_apply] at hv'
-  rw [map_sub, hv', sub_self]
+  exact hv'
 
 /-- For an ideal `N` of `𝓞_E` such that no place divides both `N` and its conjugate, reduction
 `K₀ → GL_n(Ô ⧸ NÔ)` modulo `NÔ` is surjective. -/
