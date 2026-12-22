@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Basic
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Pullback
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.AffinePath
 
 /-!
 # The Chern–Weil class does not depend on the connection
@@ -20,8 +20,9 @@ exterior derivative of an explicit form.
 
 Join the connections by the affine path `A_t = (1 - t) A + t A' = A + t (A' - A)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.smul_add_smul`). It defines one connection form
-`A + t (A' - A)` on the pullback of `P` to `B × ℝ`, where `t` is the coordinate of `ℝ`. Its
-Chern–Weil form (`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilPathForm`) is a closed form on
+`A + t (A' - A)` on the pullback of `P` to `B × ℝ`, where `t` is the coordinate of `ℝ`
+(`TauCeti.PrincipalBundle.affinePathForm`). Its Chern–Weil form
+(`TauCeti.PrincipalBundle.IsConnectionForm.chernWeilPathForm`) is a closed form on
 `B × ℝ` which restricts to `f(A_t)` on the slice `B × {t}`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_slice_chernWeilPathForm`). The
 **transgression form** is the integral `T(A, A') = ∫₀¹ ι_(∂ₜ) f(A + t (A' - A)) dt` of this form
@@ -64,128 +65,9 @@ variable {B G : Type*}
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)]
 
-/-! ### The bundle over the cylinder -/
-
-section CylinderMaps
-
-variable (B IB) in
-/-- The projection `B × ℝ → B`, as a smooth map. -/
-private def cylinderProj : C^∞⟮IB.prod 𝓘(ℝ), B × ℝ; IB, B⟯ := ⟨Prod.fst, contMDiff_fst⟩
-
-/-- The canonical map to `P` from its pullback to `B × ℝ`. -/
-private def cylinderLift
-    (z : ManifoldTotalSpace G ((cylinderProj B IB : B × ℝ → B) *ᵖ P)) : ManifoldTotalSpace G P :=
-  ManifoldTotalSpace.homeomorph G P (Pullback.lift (cylinderProj B IB)
-    ((ManifoldTotalSpace.homeomorph G ((cylinderProj B IB : B × ℝ → B) *ᵖ P)).symm z))
-
-/-- The inclusion of `P` into its pullback to `B × ℝ` as the slice at time `t`. -/
-private def cylinderSlice (t : ℝ) (x : ManifoldTotalSpace G P) :
-    ManifoldTotalSpace G ((cylinderProj B IB : B × ℝ → B) *ᵖ P) :=
-  ManifoldTotalSpace.homeomorph G ((cylinderProj B IB : B × ℝ → B) *ᵖ P)
-    ⟨(proj G P x, t), ((ManifoldTotalSpace.homeomorph G P).symm x).snd⟩
-
-private theorem cylinderLift_cylinderSlice (t : ℝ) (x : ManifoldTotalSpace G P) :
-    cylinderLift (IB := IB) (cylinderSlice t x) = x := by
-  rw [cylinderLift, cylinderSlice, Homeomorph.symm_apply_apply]
-  exact (ManifoldTotalSpace.homeomorph G P).apply_symm_apply x
-
-private theorem proj_cylinderSlice (t : ℝ) (x : ManifoldTotalSpace G P) :
-    proj G ((cylinderProj B IB : B × ℝ → B) *ᵖ P) (cylinderSlice t x) = (proj G P x, t) :=
-  congrArg TotalSpace.proj (Homeomorph.symm_apply_apply _ _)
-
-private theorem cylinderSlice_homeomorph (t : ℝ) (b : B) (p : P b) :
-    cylinderSlice (IB := IB) t (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩) =
-      ManifoldTotalSpace.homeomorph G ((cylinderProj B IB : B × ℝ → B) *ᵖ P) ⟨(b, t), p⟩ :=
-  congrArg (fun q : TotalSpace G P ↦ ManifoldTotalSpace.homeomorph G
-    ((cylinderProj B IB : B × ℝ → B) *ᵖ P) ⟨(q.proj, t), q.snd⟩) (Homeomorph.symm_apply_apply _ _)
-
-private theorem cylinderSlice_smul [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] (t : ℝ)
-    (g : G) (x : ManifoldTotalSpace G P) :
-    cylinderSlice (IB := IB) t (op g • x) = op g • cylinderSlice (IB := IB) t x := by
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  rw [ManifoldTotalSpace.smul_homeomorph, cylinderSlice_homeomorph, cylinderSlice_homeomorph,
-    ManifoldTotalSpace.smul_homeomorph]
-  rfl
-
-variable [TopologicalSpace G] [ChartedSpace HG G]
-  [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, Nonempty (P b)]
-
-private theorem contMDiff_cylinderLift :
-    ContMDiff ((IB.prod 𝓘(ℝ)).prod IG) (IB.prod IG) ∞ (cylinderLift (G := G) (P := P) (IB := IB)) :=
-  ManifoldTotalSpace.contMDiff_pullbackLift ∞ IG _ (cylinderProj B IB).contMDiff
-
-private theorem contMDiff_cylinderSlice (t : ℝ) :
-    ContMDiff (IB.prod IG) ((IB.prod 𝓘(ℝ)).prod IG) ∞
-      (cylinderSlice (G := G) (P := P) (IB := IB) t) := by
-  refine (ManifoldTotalSpace.contMDiff_pullback_iff (IF := IG) (cylinderProj B IB)
-    (cylinderProj B IB).contMDiff).2 ⟨?_, ?_⟩
-  · exact (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).prodMk contMDiff_const
-  · refine contMDiff_id.congr fun x ↦ Eq.trans ?_ (cylinderLift_cylinderSlice (IB := IB) t x)
-    rw [cylinderLift, cylinderSlice, Homeomorph.symm_apply_apply]
-
-end CylinderMaps
-
 variable [TopologicalSpace G] [ChartedSpace HG G] [Group G]
   [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-
-/-! ### The affine path as a connection on the cylinder -/
-
-section Cylinder
-
-variable [∀ b, Nonempty (P b)]
-
-variable [PrincipalBundle G P]
-
-/-- The time coordinate on the total space of the pullback of `P` to `B × ℝ`. -/
-private def cylinderTime :
-    C^∞⟮(IB.prod 𝓘(ℝ)).prod IG,
-      ManifoldTotalSpace G ((cylinderProj B IB : B × ℝ → B) *ᵖ P); ℝ⟯ :=
-  ⟨fun z ↦ (proj G _ z).2,
-    contMDiff_snd.comp (ManifoldTotalSpace.contMDiff_proj ∞ G _ (IB.prod 𝓘(ℝ)) IG)⟩
-
-/-- The one-form `A + t (A' - A)` on the pullback of `P` to `B × ℝ`. -/
-private def pathForm (A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
-    SmoothForm ((IB.prod 𝓘(ℝ)).prod IG)
-      (ManifoldTotalSpace G ((cylinderProj B IB : B × ℝ → B) *ᵖ P)) EG 1 :=
-  SmoothForm.mpullback cylinderLift contMDiff_cylinderLift A +
-    SmoothForm.funSMulₗ cylinderTime
-      (SmoothForm.mpullback cylinderLift contMDiff_cylinderLift A' -
-        SmoothForm.mpullback cylinderLift contMDiff_cylinderLift A)
-
-variable {A A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-
-private theorem isConnectionForm_pathForm (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
-    IsConnectionForm (pathForm A A') := by
-  have h := hA.mpullback_pullbackLift (cylinderProj B IB)
-  have h' := hA'.mpullback_pullbackLift (cylinderProj B IB)
-  refine h.add_isAdTensorialForm ((h'.isAdTensorialForm_sub h).funSMulₗ cylinderTime fun g x ↦ ?_)
-  exact congrArg Prod.snd (ManifoldTotalSpace.proj_smul (op g) x)
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-/-- On the slice at time `t`, the path of connections is `(1 - t) A + t A'`. -/
-private theorem mpullback_cylinderSlice_pathForm (t : ℝ) :
-    SmoothForm.mpullback (cylinderSlice t) (contMDiff_cylinderSlice t) (pathForm A A') =
-      (1 - t) • A + t • A' := by
-  have hlift (C : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
-      SmoothForm.mpullback (cylinderSlice t) (contMDiff_cylinderSlice t)
-        (SmoothForm.mpullback cylinderLift contMDiff_cylinderLift C) = C := by
-    rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr (g := id) _ contMDiff_id
-      (f := cylinderLift ∘ cylinderSlice t) (funext (cylinderLift_cylinderSlice t)),
-      SmoothForm.mpullback_id, LinearMap.id_apply]
-  have hmul (C : SmoothForm ((IB.prod 𝓘(ℝ)).prod IG)
-      (ManifoldTotalSpace G ((cylinderProj B IB : B × ℝ → B) *ᵖ P)) EG 1) :
-      SmoothForm.mpullback (cylinderSlice t) (contMDiff_cylinderSlice t)
-          (SmoothForm.funSMulₗ cylinderTime C) =
-        t • SmoothForm.mpullback (cylinderSlice t) (contMDiff_cylinderSlice t) C := by
-    refine SmoothBundleForm.ext fun x v ↦ ?_
-    rw [SmoothForm.mpullback_apply, SmoothForm.coe_funSMulₗ, Submodule.coe_smul, Pi.smul_apply,
-      _root_.smul_apply, _root_.smul_apply, SmoothForm.mpullback_apply]
-    exact congrArg (· • _) (congrArg Prod.snd (proj_cylinderSlice (IB := IB) t x))
-  rw [pathForm, map_add, hmul, map_sub, hlift, hlift]
-  module
-
-end Cylinder
 
 /-! ### The transgression form -/
 
@@ -202,15 +84,28 @@ def chernWeilPathForm (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆
     (hA : IsConnectionForm A) (hA' : IsConnectionForm A') (f : Lie.invariantPolynomials IG G W k) :
     SmoothForm (IB.prod 𝓘(ℝ)) (B × ℝ) W (2 * k) :=
   have (b : B) := nonempty_fiber_of_nonempty G P b
-  (isConnectionForm_pathForm hA hA').chernWeilForm hβ f
+  (hA.affinePathForm hA').chernWeilForm hβ f
 
 variable {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
+
+/-- The Chern–Weil form of the affine path from `A` to `A'` pulls back to `f(F ∧ ⋯ ∧ F)` on the
+total space of the pullback of the bundle to `B × ℝ`, where `F` is the curvature of the connection
+`A + t (A' - A)` (`TauCeti.PrincipalBundle.affinePathForm`). -/
+@[simp]
+theorem mpullback_proj_chernWeilPathForm [∀ b, Nonempty (P b)] (hA : IsConnectionForm A)
+    (hA' : IsConnectionForm A') (f : Lie.invariantPolynomials IG G W k) :
+    SmoothForm.mpullback (proj G ((ContMDiffMap.fst : C^∞⟮IB.prod 𝓘(ℝ), B × ℝ; IB, B⟯) *ᵖ P))
+        (ManifoldTotalSpace.contMDiff_proj ∞ G _ (IB.prod 𝓘(ℝ)) IG)
+        (chernWeilPathForm hβ hA hA' f) =
+      SmoothForm.multilinearWedgePow f.val
+        (gaugeCurvature β (PrincipalBundle.affinePathForm A A')) :=
+  (hA.affinePathForm hA').mpullback_proj_chernWeilForm f
 
 /-- The Chern–Weil form of the affine path from `A` to `A'` is closed on `B × ℝ`. -/
 theorem isClosed_chernWeilPathForm (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (f : Lie.invariantPolynomials IG G W k) : (chernWeilPathForm hβ hA hA' f).IsClosed :=
   have (b : B) := nonempty_fiber_of_nonempty G P b
-  (isConnectionForm_pathForm hA hA').isClosed_chernWeilForm f
+  (hA.affinePathForm hA').isClosed_chernWeilForm f
 
 /-- On the slice `B × {t}`, the Chern–Weil form of the affine path from `A` to `A'` is the
 Chern–Weil form of `(1 - t) A + t A'`. -/
@@ -220,11 +115,12 @@ theorem mpullback_slice_chernWeilPathForm (hA : IsConnectionForm A) (hA' : IsCon
         (chernWeilPathForm hβ hA hA' f) =
       (hA.smul_add_smul hA' (sub_add_cancel 1 t)).chernWeilForm hβ f := by
   have (b : B) := nonempty_fiber_of_nonempty G P b
-  have h := mpullback_cylinderSlice_pathForm (A := A) (A' := A') t
+  have h := mpullback_pullbackFstSlice_affinePathForm A A' t
   have hc := hA.smul_add_smul hA' (sub_add_cancel 1 t)
   simp only [← h] at hc ⊢
-  exact (isConnectionForm_pathForm hA hA').mpullback_chernWeilForm (contMDiff_cylinderSlice t) _
-    (proj_cylinderSlice t) hc f
+  exact (hA.affinePathForm hA').mpullback_chernWeilForm
+    (ManifoldTotalSpace.contMDiff_pullbackFstSlice t) _
+    (ManifoldTotalSpace.proj_pullbackFstSlice t) hc f
 
 /-- The **transgression form** `T(A, A') = ∫₀¹ ι_(∂ₜ) f(A + t (A' - A)) dt` between the Chern–Weil
 forms of two connections, for an invariant polynomial `f` of positive degree `k + 1`: the integral

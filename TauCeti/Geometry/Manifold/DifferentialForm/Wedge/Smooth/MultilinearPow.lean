@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Pow
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
@@ -35,6 +36,8 @@ principal connection `dφ` vanishes on horizontal vectors by the Bianchi identit
 ## Main results
 
 * `TauCeti.SmoothForm.multilinearWedgePow_succ`: the recursion in the number of arguments of `f`.
+* `TauCeti.SmoothForm.wedgePow_eq_multilinearWedgePow`: the wedge powers of a real form are the
+  case of the product map.
 * `TauCeti.SmoothForm.mextDerivₗ_multilinearWedgePow_apply_eq_zero`: vanishing of the derivative on
   vectors on which `dφ` vanishes.
 * `TauCeti.SmoothForm.IsClosed.multilinearWedgePow`: closed forms have closed wedge powers.
@@ -146,6 +149,13 @@ theorem multilinearWedgePow_succ (f : V [×(k + 1)]→L[ℝ] W) (φ : SmoothForm
     (coe_wedgeWith (ContinuousLinearMap.id ℝ (V →L[ℝ] W))
       (multilinearWedgePow (k := k) f.curryRight φ) φ).symm
 
+/-- The wedge power of a smooth real form is the case of the product map
+`(a₁, …, a_k) ↦ a₁ ⋯ a_k`. -/
+theorem wedgePow_eq_multilinearWedgePow (φ : SmoothForm I M ℝ m) (k : ℕ) :
+    φ.wedgePow k = multilinearWedgePow (ContinuousMultilinearMap.mkPiAlgebraFin ℝ k ℝ) φ :=
+  Subtype.ext <| funext fun x ↦ (φ.wedgePow_apply k x).trans
+    (ContinuousAlternatingMap.wedgePow_eq_multilinearWedgePow (E := E) (φ.val x) k)
+
 /-- A coefficient map `L` applied to `φ` moves onto the arguments of `f`. -/
 theorem multilinearWedgePow_mapCoeff (f : V [×k]→L[ℝ] W) (L : V' →L[ℝ] V)
     (φ : SmoothForm I M V' m) :
@@ -184,8 +194,7 @@ private theorem mextDerivₗ_multilinearWedgePow_apply_eq_zero_aux {φ : SmoothF
   | 0, _, _, _, f, v, _ => by
     rw [mextDerivₗ_apply, multilinearWedgePow_zero]
     refine (congrArg (· v) (mextDeriv_ofFunction (I := I) (fun _ : M ↦ f 0) x)).trans ?_
-    rw [mvfderiv_const]
-    rfl
+    simp [mvfderiv_const]
   | k + 1, _, _, _, f, v, hv => by
     rw [multilinearWedgePow_succ]
     refine (congrArg (fun η : SmoothForm I M _ (m * k + m + 1) ↦ η.val x v)
@@ -241,7 +250,7 @@ theorem IsClosed.multilinearWedgePow {φ : SmoothForm I M V m} (hφ : φ.IsClose
   rw [isClosed_iff_mextDerivₗ_eq_zero] at hφ ⊢
   refine SmoothBundleForm.ext fun x v ↦ ?_
   exact mextDerivₗ_multilinearWedgePow_apply_eq_zero f (S := Set.univ)
-    (fun v _ ↦ by rw [hφ]; rfl) fun _ ↦ Set.mem_univ _
+    (fun v _ ↦ by rw [hφ, ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply]) fun _ ↦ Set.mem_univ _
 
 end SmoothForm
 

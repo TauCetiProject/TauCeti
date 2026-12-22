@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 
 /-!
 # Evaluating a multilinear map on the wedge powers of a form
@@ -35,6 +36,8 @@ smoothness and its exterior derivative for a form on a manifold, to the wedge of
 * `ContinuousMultilinearMap.multilinearWedgePow_zero_apply`: for `k = 0` it is the constant `f`.
 * `ContinuousMultilinearMap.multilinearWedgePow_one_apply`: for `k = 1` it is `f(φ)`.
 * `ContinuousMultilinearMap.multilinearWedgePow_succ`: the recursion in `k`.
+* `ContinuousAlternatingMap.wedgePow_eq_multilinearWedgePow`: the wedge powers
+  `ContinuousAlternatingMap.wedgePow` of a real form are the case of the product map.
 * `ContinuousMultilinearMap.multilinearWedgePow_apply_eq_zero`: `f(φ ∧ ⋯ ∧ φ)` vanishes when one of
   its arguments is a vector on which `φ` vanishes.
 * `ContinuousMultilinearMap.multilinearWedgePow_compContinuousAlternatingMap`,
@@ -270,3 +273,31 @@ theorem smul_multilinearWedgePow (c : ℝ) (f : V [×k]→L[ℝ] W) (φ : E [⋀
     congrArg (· (v ∘ Fin.cast (sum_const_eq_mul k m))) (smul_multilinearWedge c f fun _ ↦ φ)
 
 end ContinuousMultilinearMap
+
+namespace ContinuousAlternatingMap
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {m : ℕ}
+
+/-- The wedge power `φ ∧ ⋯ ∧ φ` of a real form is the case of the product map
+`(a₁, …, a_k) ↦ a₁ ⋯ a_k` of `ContinuousMultilinearMap.multilinearWedgePow`. -/
+theorem wedgePow_eq_multilinearWedgePow (φ : E [⋀^Fin m]→L[ℝ] ℝ) (k : ℕ) :
+    wedgePow φ k = (ContinuousMultilinearMap.mkPiAlgebraFin ℝ k ℝ).multilinearWedgePow φ := by
+  induction k with
+  | zero =>
+    ext v
+    rw [ContinuousMultilinearMap.multilinearWedgePow_zero_apply]
+    exact (wedgePow_zero_apply φ v).trans (by simp)
+  | succ k ih =>
+    have h : (ContinuousMultilinearMap.mkPiAlgebraFin ℝ (k + 1) ℝ).curryRight =
+        (ContinuousLinearMap.mul ℝ ℝ).compContinuousMultilinearMap
+          (ContinuousMultilinearMap.mkPiAlgebraFin ℝ k ℝ) := by
+      refine ContinuousMultilinearMap.ext fun v ↦ ContinuousLinearMap.ext fun x ↦ ?_
+      simp [ContinuousMultilinearMap.curryRight_apply, List.ofFn_succ', List.concat_eq_append,
+        -List.ofFn_succ]
+    rw [wedgePow_succ, ContinuousMultilinearMap.multilinearWedgePow_succ, h,
+      ContinuousMultilinearMap.multilinearWedgePow_compContinuousMultilinearMap, ← ih]
+    ext v
+    simp only [pairedWedge_apply, ContinuousLinearMap.id_apply,
+      ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply]
+
+end ContinuousAlternatingMap
