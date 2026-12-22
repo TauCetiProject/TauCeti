@@ -32,7 +32,9 @@ For `p : Y ⟶ S` locally of finite type and a closed point `y` of `Y`, the map 
 locally quasi-finite
 (`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fromSpecResidueField_comp_of_isClosed`), so the
 fibre over `y` of a base change `Y ×_S Z ⟶ Y` is locally quasi-finite over `Z`
-(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`).
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`). Consequently two
+points of `Y ×_S Z` over `y` with the same image in `Z` are equal as soon as one specializes to the
+other (`AlgebraicGeometry.Scheme.Pullback.eq_of_specializes_of_fst_eq_of_snd_eq`).
 
 ## References
 
@@ -190,3 +192,29 @@ theorem locallyQuasiFinite_fiberι_comp_pullbackSnd (p : Y ⟶ S) (q : Z ⟶ S)
       (IsPullback.of_hasPullback p q).flip).flip this
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+/-- **Points of a fibre product over a closed point with the same image do not specialize to one
+another.** Let `a : Z ⟶ X` be locally of finite type and `z` a closed point of `Z`. Two points of
+`Z ×_X W` over `z` with the same image in `W` are equal as soon as one specializes to the other:
+the fibre of `Z ×_X W` over `z` is locally quasi-finite over `W`
+(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`), so its fibres over
+the points of `W` are discrete. -/
+theorem Scheme.Pullback.eq_of_specializes_of_fst_eq_of_snd_eq {X Z W : Scheme.{u}} (a : Z ⟶ X)
+    (b : W ⟶ X) [LocallyOfFiniteType a] {z : Z} (hz : IsClosed ({z} : Set Z))
+    {u v : ↥(pullback a b)} (huv : u ⤳ v) (hu : pullback.fst a b u = z)
+    (hv : pullback.fst a b v = z) (hs : pullback.snd a b u = pullback.snd a b v) : u = v := by
+  have := a.locallyQuasiFinite_fiberι_comp_pullbackSnd b hz
+  -- Lift `u` and `v` to the fibre over `z`, where the specialization persists, as the fibre
+  -- embeds; there they lie in a discrete fibre of the locally quasi-finite map to `W`.
+  obtain ⟨u', rfl⟩ : u ∈ Set.range ((pullback.fst a b).fiberι z) := by
+    rw [Scheme.Hom.range_fiberι]; exact hu
+  obtain ⟨v', rfl⟩ : v ∈ Set.range ((pullback.fst a b).fiberι z) := by
+    rw [Scheme.Hom.range_fiberι]; exact hv
+  let φ := (pullback.fst a b).fiberι z ≫ pullback.snd a b
+  exact congrArg _ ((φ.isDiscrete_preimage_singleton (φ v')).eq_of_specializes
+    (((pullback.fst a b).fiberι z).isEmbedding.toIsInducing.specializes_iff.mp huv)
+    (by simpa [φ] using hs) rfl)
+
+end AlgebraicGeometry

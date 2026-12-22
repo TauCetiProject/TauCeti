@@ -95,7 +95,7 @@ structure GlueData where
   /-- The identification along `i ≤ i` is the identity, level by level. -/
   iso_refl (i : 𝒰.I₀) (n : ℕ) : (iso (le_refl i)).hom.app n =
     (pullbackCongr (𝒰.trans_rfl_app i n)).hom.app ((obj i).obj n) ≫
-      (pullbackId _).hom.app ((obj i).obj n)
+      (Scheme.Modules.pullbackId _).hom.app ((obj i).obj n)
   /-- The cocycle condition: the identification along `i ≤ k` is the restriction of the one along
   `j ≤ k` followed by the one along `i ≤ j`, level by level. -/
   iso_trans {i j k : 𝒰.I₀} (h : i ≤ j) (h' : j ≤ k) (n : ℕ) :

@@ -71,12 +71,13 @@ theorem delta_infl (N : Subgroup G) [N.Normal]
       (FixedPoints.addSubgroup N B) (FixedPoints.addSubgroup N C))
     (hincl : ∀ a, (SN.incl a : B) = S.incl a) (hproj : ∀ b, (SN.proj b : C) = S.proj b)
     (n : ℕ) :
-    SN.delta n ≫ coeffMap (ofDiscreteModuleQuotient G A N) (n + 1) ≫
+    SN.delta n ≫ (continuousCohomologyFunctor _ _ (n + 1)).map (ofDiscreteModuleQuotient G A N) ≫
         infl N (ofDiscreteModule ℤ G A) (n + 1) =
-      coeffMap (ofDiscreteModuleQuotient G C N) n ≫ infl N (ofDiscreteModule ℤ G C) n ≫
+      (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleQuotient G C N) ≫
+        infl N (ofDiscreteModule ℤ G C) n ≫
         S.delta n := by
-  rw [coeffMap_ofDiscreteModuleQuotient_comp_infl,
-    coeffMap_ofDiscreteModuleQuotient_comp_infl_assoc]
+  rw [coeffMap_ofDiscreteModuleQuotient_comp_infl, ← Category.assoc,
+    coeffMap_ofDiscreteModuleQuotient_comp_infl]
   exact SN.delta_map S (QuotientTopGroup.mk N) (FixedPoints.addSubgroup N
     A).subtype
     (FixedPoints.addSubgroup N B).subtype (FixedPoints.addSubgroup N C).subtype
