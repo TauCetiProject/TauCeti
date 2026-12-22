@@ -36,7 +36,8 @@ large on every plan; the two are separated by
 * `TauCeti.transportCost_le_lintegral` and `TauCeti.le_transportCost` — the two halves of the
   universal property of the infimum, with `TauCeti.transportCost_lt_iff` its order-theoretic
   restatement;
-* `TauCeti.transportCost_mono`, `TauCeti.transportCost_congr`, `TauCeti.transportCost_const`,
+* `TauCeti.transportCost_mono`, `TauCeti.transportCost_mono_of_ae_mem`,
+  `TauCeti.transportCost_congr`, `TauCeti.transportCost_const`,
   `TauCeti.transportCost_const_mul` and `TauCeti.transportCost_add_split` — monotonicity in the
   cost, invariance under a change of cost that is a.e. invisible to every feasible plan, the
   value of a constant cost, positive scaling, and the effect of adding integrable terms
@@ -168,6 +169,18 @@ theorem isProbabilityMeasure_left_of_transportCost_ne_top [IsProbabilityMeasure 
 @[gcongr]
 theorem transportCost_mono (h : c ≤ c') : transportCost c μ ν ≤ transportCost c' μ ν :=
   iInf₂_mono fun _ _ ↦ lintegral_mono h
+
+/-- The transport cost is monotone in the cost function on a product of sets carrying the two
+marginals: if `μ` is carried by `A`, `ν` by `B`, and `c ≤ c'` on `A ×ˢ B`, then the transport cost
+for `c` is at most the one for `c'`. No measurability of `A`, `B` or the costs is needed. -/
+theorem transportCost_mono_of_ae_mem {A : Set X} {B : Set Y} (hA : ∀ᵐ x ∂μ, x ∈ A)
+    (hB : ∀ᵐ y ∂ν, y ∈ B) (h : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ c' (x, y)) :
+    transportCost c μ ν ≤ transportCost c' μ ν := by
+  refine le_transportCost fun π hπ ↦ (transportCost_le_lintegral hπ _).trans (lintegral_mono_ae ?_)
+  rw [← hπ.fst_eq] at hA
+  rw [← hπ.snd_eq] at hB
+  filter_upwards [ae_of_ae_map measurable_fst.aemeasurable hA,
+    ae_of_ae_map measurable_snd.aemeasurable hB] with z h1 h2 using h _ h1 _ h2
 
 /-- Two costs that agree almost everywhere for every feasible plan have the same transport cost.
 Agreeing `μ.prod ν`-almost everywhere is *not* enough: a coupling may be singular with respect

@@ -39,32 +39,15 @@ namespace TauCeti
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {c : X × Y → ℝ≥0∞}
 
-/-- **Transport inside a cell.** Two measures of equal finite mass, concentrated on measurable sets
-`A` and `B` on whose product the cost is at most `η`, have transport cost at most `η` times their
-common mass. -/
-theorem transportCost_le_mul_of_ae_mem {A : Set X} {B : Set Y} (hA : MeasurableSet A)
-    (hB : MeasurableSet B) {η : ℝ≥0∞} (hc : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ η) {α : Measure X}
-    {β : Measure Y} [IsFiniteMeasure α] (hαA : ∀ᵐ x ∂α, x ∈ A) (hβB : ∀ᵐ y ∂β, y ∈ B)
-    (h : α univ = β univ) :
-    transportCost c α β ≤ η * α univ := by
-  -- Outside `A × B` the cost is dominated by an infinite penalty on a null set of one marginal.
-  have hle : c ≤ fun z ↦ η + Aᶜ.indicator (fun _ ↦ ∞) z.1 + Bᶜ.indicator (fun _ ↦ ∞) z.2 := by
-    rintro ⟨x, y⟩
-    by_cases hx : x ∈ A
-    · by_cases hy : y ∈ B
-      · simpa [hx, hy] using hc x hx y hy
-      · simp [hy]
-    · simp [hx]
-  have hαA' : α Aᶜ = 0 := ae_iff.1 hαA
-  have hβB' : β Bᶜ = 0 := ae_iff.1 hβB
-  calc transportCost c α β
-      ≤ transportCost (fun z ↦ (fun _ ↦ η) z + Aᶜ.indicator (fun _ ↦ ∞) z.1 +
-          Bᶜ.indicator (fun _ ↦ ∞) z.2) α β := transportCost_mono hle
-    _ = η * α univ := by
-        rw [transportCost_add_split (measurable_const.indicator hA.compl)
-          (measurable_const.indicator hB.compl), transportCost_const (exists_isCoupling_iff.2 h),
-          lintegral_indicator_const hA.compl, lintegral_indicator_const hB.compl, hαA', hβB']
-        simp
+/-- **Transport inside a cell.** Two measures of equal finite mass, concentrated on sets `A` and
+`B` on whose product the cost is at most `η`, have transport cost at most `η` times their common
+mass. The sets need not be measurable. -/
+theorem transportCost_le_mul_of_ae_mem {A : Set X} {B : Set Y} {η : ℝ≥0∞}
+    (hc : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ η) {α : Measure X} {β : Measure Y} [IsFiniteMeasure α]
+    (hαA : ∀ᵐ x ∂α, x ∈ A) (hβB : ∀ᵐ y ∂β, y ∈ B) (h : α univ = β univ) :
+    transportCost c α β ≤ η * α univ :=
+  (transportCost_mono_of_ae_mem (c' := fun _ ↦ η) hαA hβB hc).trans_eq
+    (transportCost_const (exists_isCoupling_iff.2 h) η)
 
 /-- **Transport inside a rescaled cell.** Two measures obtained from the restrictions of `μ` and
 `ν` to cells `A` and `B`, rescaled by `s` and `t ≤ 1` to have the same mass, are transported at
@@ -77,7 +60,7 @@ private theorem transportCost_smul_restrict_le {A : Set X} {B : Set Y} (hA : Mea
   have hle : t * ν B ≤ ν B := by simpa using mul_le_mul_left ht (ν B)
   have : IsFiniteMeasure (s • μ.restrict A) :=
     ⟨by rw [Measure.smul_restrict_univ, h]; exact hle.trans_lt (measure_lt_top _ _)⟩
-  refine (transportCost_le_mul_of_ae_mem hA hB hc ?_ ?_
+  refine (transportCost_le_mul_of_ae_mem hc ?_ ?_
     (by rw [Measure.smul_restrict_univ, Measure.smul_restrict_univ, h])).trans ?_
   · exact Measure.ae_smul_measure (ae_restrict_mem hA) _
   · exact Measure.ae_smul_measure (ae_restrict_mem hB) _
