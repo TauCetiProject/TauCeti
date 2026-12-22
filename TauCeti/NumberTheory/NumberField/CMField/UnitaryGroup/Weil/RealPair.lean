@@ -33,6 +33,7 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 ## Main results
 
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
+* `TauCeti.Fock.HasFiniteMoments.realPairWeil`: the action preserves finite moments.
 * `TauCeti.realPairWeil_piTensor`: it acts on external products place by place.
 * `TauCeti.realPairWeil_polyVector_of_signBlocks`: if every component of `g` and `h` is block
   diagonal for the signs, the pair sends the polynomial vector `v_P` to a multiple of `v_{P′}`,
@@ -57,6 +58,10 @@ community Riemann Hypothesis repository
 descends from `grh-lean` above) and from `New.realPairWeil_vacVector` in the same `grh-lean` file.
 The source states block diagonality of the complex components directly; here it is stated for the
 components read through `Φ_w`.
+
+`TauCeti.Fock.HasFiniteMoments.realPairWeil` is adapted from
+`New.Exchange.isSchwartzVector_realPairWeil` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of the community repository, same commit.
 -/
 
 public noncomputable section
@@ -94,6 +99,14 @@ theorem continuous_realPairWeil :
       realPairWeil Φ s s' γ γ' q.1 q.2 := by
   simp only [realPairWeil_apply]
   fun_prop
+
+/-- The real Weil action of `G_∞(s) × G_∞(s′)` preserves finite moments. -/
+theorem _root_.TauCeti.Fock.HasFiniteMoments.realPairWeil
+    {v : FockSpace (blockSign (InfinitePlace E) (pairSigns s' s))} (hv : HasFiniteMoments v)
+    (p : infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s') :
+    HasFiniteMoments (realPairWeil Φ s s' γ γ' p v) := by
+  rw [realPairWeil_apply]
+  exact hv.piPairWeil _ _ _ _ _ _
 
 /-- On an external product of Fock vectors at the infinite places, the real Weil action of
 `(g, h)` is the external product of the actions `TauCeti.Fock.pairWeil` of the components

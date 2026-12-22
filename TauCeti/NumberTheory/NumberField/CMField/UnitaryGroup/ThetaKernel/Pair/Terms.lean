@@ -199,8 +199,6 @@ end Expansion
 
 section Invariance
 
-open GlobalNumberFields
-
 variable {θ θ₀} [μ.IsAddRightInvariant] (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
   {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
     (V₀.hom T).rationalVectors.range)}
@@ -222,23 +220,10 @@ theorem thetaTerm_mul_rationalEmbedding_mul (γ : unitaryGroupOf T.gram)
   have hγ : T.rationalEmbedding γ ∈ T.rationalPoints := by
     rw [FramedHermitianSpace.rationalPoints_def]
     exact MonoidHom.mem_range.2 ⟨γ, rfl⟩
-  -- `(1, γ)` is the Levi element `m(1, 1)` paired with `γ`, so it moves the slice at `x_T⁻¹ γ ξ`
-  -- to `ω(1, γ)` of the slice at `γ⁻¹ x_T⁻¹ γ ξ = x_T⁻¹ ξ`, with the character `a υ^{-|p|}`.
-  have h_levi := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hθ₀
-    (a / HeckeCharacter.normOneAutomorphicRestriction W.υ ^ Fintype.card p) b 1 1
-    (T.rationalEmbedding γ)
-  -- At `m = 1` the scalar of the Levi law is `1`.
-  have h_one : IdeleGroup.ofInfiniteIdele (𝓞 E) E
-      (GeneralLinearGroup.det (1 : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]).1) *
-        IdeleGroup.ofFiniteIdele (𝓞 E) E
-          (GeneralLinearGroup.det (1 : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]).2) = 1 := by
-    rw [Prod.fst_one, Prod.snd_one, map_one, map_one, map_one, map_one, mul_one]
-  rw [← QuotientGroup.mk_mul, h_one, QuotientGroup.mk_one] at h_levi
-  simp only [map_one, Units.val_one, inv_one, NNReal.coe_one, Real.sqrt_one, Complex.ofReal_one,
-    one_pow, mul_one, one_smul, div_mul_cancel, Prod.mk_one_one, Prod.fst_one, Prod.snd_one,
-    Matrix.mul_one] at h_levi
+  -- `(1, γ)` moves the slice at `x_T⁻¹ γ ξ` to `ω(1, γ)` of the slice at `γ⁻¹ x_T⁻¹ γ ξ = x_T⁻¹ ξ`.
   rw [thetaTerm_def, thetaTerm_def, ← one_mul g, ← Prod.mk_mul_mk, map_mul, mul_apply_eq_comp,
-    one_mul, h_levi, pairWeilRep_of_mem_rationalPoints W _ b h₄ h₇ (one_mem V₀.rationalPoints) hγ,
+    one_mul, D.homSlice_pairWeilRep_one_left T W μ hθ h₄ h₇ hθ₀,
+    pairWeilRep_of_mem_rationalPoints W _ b h₄ h₇ (one_mem V₀.rationalPoints) hγ,
     hθ₀.isLatticeInvariant.apply_dataWeilRep_of_mem_rationalPoints W h₄ h₇
       (onHom_mem_rationalPoints_hom V₀ T (one_mem V₀.rationalPoints) hγ)]
   -- `(x_T⁻¹ γ x_T)⁻¹ (x_T⁻¹ γ ξ) = x_T⁻¹ ξ`.

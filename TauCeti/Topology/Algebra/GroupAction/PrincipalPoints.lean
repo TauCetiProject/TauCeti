@@ -29,6 +29,8 @@ need no structure beyond continuity of the action.
 * **Openness.** The set of principal points is open
   (`TauCeti.MulAction.isOpen_principalPoints`): if the orbit type is constant on a neighbourhood
   of `x`, it is constant on a neighbourhood of every point of that neighbourhood.
+  In particular, an open set all of whose points have stabilizers conjugate to one subgroup
+  consists of principal points (`TauCeti.MulAction.subset_principalPoints_of_isOpen`).
 * **Invariance.** When `G` acts by homeomorphisms, `g • x` is principal exactly when `x` is
   (`TauCeti.MulAction.smul_mem_principalPoints_iff`).
 * **Constancy on connected sets.** The relation "`x` and `y` have conjugate stabilizers" is an
@@ -44,6 +46,8 @@ need no structure beyond continuity of the action.
 ## Main results
 
 * `TauCeti.MulAction.isOpen_principalPoints`: the principal points form an open set.
+* `TauCeti.MulAction.subset_principalPoints_of_isOpen`: an open set of constant orbit type
+  consists of principal points.
 * `TauCeti.MulAction.smul_mem_principalPoints_iff`: it is invariant under the action.
 * `TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`: on a preconnected set of
   principal points all stabilizers are conjugate.
@@ -87,6 +91,17 @@ theorem isOpen_principalPoints : IsOpen (principalPoints G M) := by
   -- `G_(g • z) = G_x` and `G_(h • y) = G_x` for some `h`, so `G_((h⁻¹ * g) • z) = G_y`.
   obtain ⟨h, hh⟩ := hy.self_of_nhds
   exact ⟨h⁻¹ * g, stabilizer_mul_smul_eq (stabilizer_inv_smul_eq hh) hg⟩
+
+/-- **Open sets of constant orbit type consist of principal points.** If every point of an open
+set `U` has a translate with stabilizer `H`, then every point of `U` is principal. -/
+theorem subset_principalPoints_of_isOpen {U : Set M} (hU : IsOpen U) {H : Subgroup G}
+    (h : ∀ y ∈ U, ∃ g : G, stabilizer G (g • y) = H) : U ⊆ principalPoints G M := by
+  intro y hy
+  obtain ⟨g, hg⟩ := h y hy
+  filter_upwards [hU.mem_nhds hy] with z hz
+  obtain ⟨g', hg'⟩ := h z hz
+  exact ⟨g⁻¹ * g', by rw [mul_smul, stabilizer_smul_eq_stabilizer_map_conj, hg', ← hg,
+    ← stabilizer_smul_eq_stabilizer_map_conj, inv_smul_smul]⟩
 
 /-- **The principal points are invariant under the action.** For an action by homeomorphisms, a
 translate `g • x` is a principal point exactly when `x` is. -/
