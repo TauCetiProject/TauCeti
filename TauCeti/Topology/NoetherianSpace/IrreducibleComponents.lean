@@ -9,8 +9,8 @@ public import Mathlib.Topology.NoetherianSpace
 public import Mathlib.Topology.JacobsonSpace
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
-public import TauCeti.Topology.ConnectedComponents
 
+import TauCeti.Topology.Clopen
 import TauCeti.Topology.NoetherianSpace.Decomposition
 
 /-!
