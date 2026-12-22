@@ -77,6 +77,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
 * `Subgroup.instFiniteIndexQuotientOpenSubgroup`, `Subgroup.instCompactSpaceQuotientOpenSubgroup`:
   the image in `G ⧸ N` of an open subgroup of finite index, respectively compact, has finite
   index, respectively is compact.
+* `Subgroup.continuous_quotientSubgroupOfMulEquivMap`: for any topology on `G`, the algebraic
+  isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is continuous.
 * `Subgroup.comapMk'OpenNormalOrderIso`: open normal subgroups of `G ⧸ N` correspond
   to the open normal subgroups of `G` containing `N`.
 * `Subgroup.compactSpace_quotient_map`: the image of a subgroup with compact coset space under a
@@ -486,7 +488,17 @@ end OpenSubgroup
 
 section SubgroupOf
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- The isomorphism `W ⧸ V.subgroupOf W ≃* W.map (mk' V)` is continuous for the quotient topology
+on the source and the subspace topology on the target. -/
+theorem continuous_quotientSubgroupOfMulEquivMap (V W : Subgroup G) [V.Normal] :
+    Continuous (quotientSubgroupOfMulEquivMap V W) :=
+  (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr <| continuous_induced_rng.2 <|
+    (QuotientGroup.continuous_mk.comp continuous_subtypeVal).congr fun w ↦
+      (coe_quotientSubgroupOfMulEquivMap_mk V W w).symm
+
+variable [SeparatelyContinuousMul G]
 
 /-- For an open normal subgroup `V` and any subgroup `W` of `G`, the quotient `W ⧸ V.subgroupOf W`
 is isomorphic, as a topological group, to the image `W.map (mk' V)` of `W` in `G ⧸ V`. This is

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Analysis.Convex.Gauge
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Topology.ConnectedComponents
@@ -31,7 +32,11 @@ preconnected open set `U` keeps it preconnected
 
 In any real seminormed space, the `δ`-thickening of a preconnected set is again preconnected
 (`IsPreconnected.thickening`), because `thickening δ s = s + ball 0 δ` is the continuous sum image
-of the product of two preconnected sets.
+of the product of two preconnected sets. In any real topological vector space, removing a subspace
+of codimension at least two from a convex open set leaves it preconnected
+(`Convex.isPreconnected_sdiff_of_one_lt_codim`): a radial map built from the gauge of the convex
+set carries Mathlib's connected complement of the subspace (`isConnected_compl_of_one_lt_codim`)
+onto it.
 
 ## Main declarations
 
@@ -49,6 +54,8 @@ of the product of two preconnected sets.
   greater than one keeps it preconnected.
 * `IsPreconnected.thickening`: the `δ`-thickening of a preconnected set in a real seminormed space
   is preconnected.
+* `Convex.isPreconnected_sdiff_of_one_lt_codim`: removing a subspace of codimension at least two
+  from a convex open set of a real topological vector space leaves it preconnected.
 * `TauCeti.instConnectedSpaceNonZero`: the nonzero vectors of a nontrivial complex normed space are
   connected, since as a real vector space it has dimension at least two.
 -/
@@ -130,6 +137,60 @@ theorem _root_.IsPreconnected.thickening {s : Set E} (hs : IsPreconnected s) (δ
 end TauCeti
 
 namespace TauCeti
+
+section ConvexSdiff
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E]
+
+/-- **Removing a subspace of codimension at least two from a convex open set.** If `F` is a
+subspace of codimension at least two of a real topological vector space, then removing `F` from a
+convex open set `W` leaves it preconnected. After a translation by a point of `W ∩ F`, the set `W`
+contains `0`, and the radial map `v ↦ (1 + gauge W v)⁻¹ • v` carries the connected complement of
+`F` (`isConnected_compl_of_one_lt_codim`) onto `W \ F`. -/
+theorem _root_.Convex.isPreconnected_sdiff_of_one_lt_codim {W : Set E} (hWc : Convex ℝ W)
+    (hWo : IsOpen W) {F : Submodule ℝ E} (hF : 1 < Module.rank ℝ (E ⧸ F)) :
+    IsPreconnected (W \ F) := by
+  rcases (W ∩ F).eq_empty_or_nonempty with h | ⟨p, hpW, hpF⟩
+  · rw [(disjoint_iff_inter_eq_empty.2 h).sdiff_eq_left]
+    exact hWc.isPreconnected
+  -- After translating by `p ∈ W ∩ F`, we may assume that `0 ∈ W`.
+  set W' := (p + ·) ⁻¹' W
+  have himage : (p + ·) '' (W' \ F) = W \ F := by
+    ext w
+    refine ⟨?_, fun hw ↦ ⟨w - p, ⟨by simpa [W'] using hw.1,
+      fun h ↦ hw.2 ((F.sub_mem_iff_left hpF).1 h)⟩, add_sub_cancel p w⟩⟩
+    rintro ⟨v, ⟨hv, hvF⟩, rfl⟩
+    exact ⟨hv, fun h ↦ hvF ((F.add_mem_iff_right hpF).1 h)⟩
+  have hW'o : IsOpen W' := hWo.preimage (continuous_const_add p)
+  have hW'0 : W' ∈ 𝓝 (0 : E) := hW'o.mem_nhds (by simpa [W'] using hpW)
+  have hW'c : Convex ℝ W' := hWc.translate_preimage_right p
+  have hlt (v : E) : gauge W' v < 1 ↔ v ∈ W' := by
+    rw [gauge_lt_one_iff_mem_interior hW'c hW'0, hW'o.interior_eq]
+  have hφ : (fun v ↦ (1 + gauge W' v)⁻¹ • v) '' (F : Set E)ᶜ = W' \ F := by
+    ext w
+    simp only [mem_image, mem_compl_iff, SetLike.mem_coe, Set.mem_sdiff]
+    constructor
+    · rintro ⟨v, hv, rfl⟩
+      have hpos : 0 < 1 + gauge W' v := by linarith [gauge_nonneg (s := W') v]
+      refine ⟨(hlt _).1 ?_, (F.smul_mem_iff (inv_pos.2 hpos).ne').not.2 hv⟩
+      rw [gauge_smul_of_nonneg (inv_pos.2 hpos).le, smul_eq_mul, inv_mul_lt_iff₀ hpos]
+      linarith
+    · rintro ⟨hw, hwF⟩
+      have hpos : 0 < 1 - gauge W' w := by linarith [(hlt w).2 hw]
+      refine ⟨(1 - gauge W' w)⁻¹ • w, (F.smul_mem_iff (inv_pos.2 hpos).ne').not.2 hwF, ?_⟩
+      rw [gauge_smul_of_nonneg (inv_pos.2 hpos).le, smul_eq_mul, smul_smul]
+      convert one_smul ℝ w using 2
+      field_simp
+      ring
+  have hcont : Continuous fun v ↦ (1 + gauge W' v)⁻¹ • v :=
+    ((continuous_const.add (continuous_gauge hW'c hW'0)).inv₀ fun v ↦
+      (add_pos_of_pos_of_nonneg one_pos (gauge_nonneg v)).ne').smul continuous_id
+  rw [← himage, ← hφ]
+  exact ((isConnected_compl_of_one_lt_codim hF).isPreconnected.image _ hcont.continuousOn).image _
+    (continuous_const_add p).continuousOn
+
+end ConvexSdiff
 
 section Annulus
 
