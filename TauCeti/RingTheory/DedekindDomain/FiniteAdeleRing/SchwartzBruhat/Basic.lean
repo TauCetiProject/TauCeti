@@ -428,13 +428,6 @@ theorem add (hf : IsSchwartzBruhatAbove S f) (hg : IsSchwartzBruhatAbove S g) :
     hs ?_⟩
   exact (image_mono (support_add f g)).trans (by rw [image_union])
 
-/-- Scalar multiplication preserves Schwartz–Bruhat functions above `S`. -/
-theorem smul (hf : IsSchwartzBruhatAbove S f) (c : ℂ) : IsSchwartzBruhatAbove S (c • f) := by
-  by_cases hc : c = 0
-  · simp [hc]
-  · refine ⟨hf.isLocallyConstant.comp (fun z ↦ c • z), fun x ↦ by simp [hf.project_eq], ?_⟩
-    simpa only [support_const_smul_of_ne_zero c f hc] using hf.isCompact_image_support
-
 /-- Composing a Schwartz–Bruhat function above `S` with a map `φ : ℂ → ℂ` that fixes zero gives a
 Schwartz–Bruhat function above `S`. -/
 theorem comp_left (hf : IsSchwartzBruhatAbove S f) {φ : ℂ → ℂ} (hφ : φ 0 = 0) :
@@ -442,6 +435,10 @@ theorem comp_left (hf : IsSchwartzBruhatAbove S f) {φ : ℂ → ℂ} (hφ : φ 
   isSchwartzBruhatAbove_iff.2 ⟨hf.isLocallyConstant.comp φ,
     fun x ↦ by simp only [comp_apply, hf.project_eq], _, hf.isCompact_image_support,
     image_mono (support_comp_subset hφ f)⟩
+
+/-- Scalar multiplication preserves Schwartz–Bruhat functions above `S`. -/
+theorem smul (hf : IsSchwartzBruhatAbove S f) (c : ℂ) : IsSchwartzBruhatAbove S (c • f) :=
+  hf.comp_left (φ := (c • ·)) (smul_zero c)
 
 /-- A translate of a Schwartz–Bruhat function above `S` is Schwartz–Bruhat above `S`. -/
 theorem comp_add (hf : IsSchwartzBruhatAbove S f) (y : ι → FiniteAdeleRing R K) :

@@ -83,7 +83,8 @@ triviality of `ψ₀` on the elements `z + conj z` (`TauCeti.WeilData.selfDualAd
   Schrödinger translate of the box indicator.
 * `TauCeti.WeilData.comp_schrodingerAct` and `TauCeti.WeilData.comp_schrodingerCombination`: a ring
   endomorphism `σ` of `ℂ` with `σ(ψ₀(z)) = ψ₀(a * conj a * z)`, where `a` is `1` at the places of
-  `S`, turns `ρ(y)` into `ρ(a y)`, and `Σ_y c_y ρ(y) 1_{B_S}` into `Σ_y σ(c_y) ρ(a y) 1_{B_S}`.
+  `S`, turns `ρ(y) Ψ` into `ρ(a y) (σ ∘ Ψ)` for `Ψ` depending only on its projection to `S`, and
+  `Σ_y c_y ρ(y) 1_{B_S}` into `Σ_y σ(c_y) ρ(a y) 1_{B_S}`.
 * `TauCeti.WeilData.schrodingerCombination_mul_comp`: along `e : n₁ ⊕ n₂ ≃ n`, the product
   `Ψ₁(x₁) Ψ₂(x₂)` of two combinations is the combination with the joined translates and the
   products of the coefficients (`TauCeti.WeilData.mul_comp_mem_range_schrodingerCombination`).

@@ -27,7 +27,8 @@ vacuum `ω_V(g) vac` is `Δ_f(g) / |Δ_f(g)|²` times a finite sum of translates
 
 ## Main results
 
-* `TauCeti.WeilData.ScalesTranslations.exists_map_dataVacuum`: `L(vac) = c · ω_V(u) vac`.
+* `TauCeti.WeilData.ScalesTranslations.exists_map_dataVacuum`: `L(vac) = c · ω_V(u) vac` for
+  some `c ∈ ℂ` and some unitary finite adele `u`, acting as a scalar matrix.
 * `TauCeti.WeilData.ScalesTranslations.map_dataWeilRep_ofFinite`: the Galois law
   `L(ω_V(g) f) = r_σ(g) · ω_V(g) L(f)` for `g ∈ G_f` and `f ∈ 𝒮_f(V)`.
 

@@ -21,7 +21,7 @@ conjugate, and let `Ψ·vac` be the vector named by a Schwartz–Bruhat function
 The map `L` acts on all these vectors in the same way: there are `c ∈ ℂ` and a unitary finite adele
 `u`, independent of `Ψ`, with `L(vac) = c · ω_V(u) vac` and `L(Ψ·vac) = c · ω_V(u)((σ ∘ Ψ)·vac)`,
 where `u` acts as a scalar matrix. So, up to the central element `u` and the constant `c`, `L`
-conjugates the values of the function naming a vector.
+applies `σ` to the values of the function naming a vector.
 
 ## Main results
 
@@ -48,7 +48,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {W :
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {σ : ℂ →+* ℂ} {b : 𝔸ᶠ[E]}
   {L : W.spaceOfData s →ₛₗ[σ] W.spaceOfData s}
 
-/-- **A map scaling the finite translations acts on named data by conjugating the function.** Let
+/-- **A map scaling the finite translations acts on named data through `σ`.** Let
 `L` be `σ`-semilinear and scale the finite translations, and let `S` be a set of finite places
 disjoint from its conjugate. There are a unitary finite adele `u`, acting through its scalar matrix
 `g ∈ G_f`, and `c ∈ ℂ` with `L(vac) = c · ω_V(g) vac` and
