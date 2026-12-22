@@ -80,7 +80,8 @@ A product over the pairs `Fin 2 → α` is the double product over their two ent
 product over the triples `Fin 3 → α` is the triple product over their three entries. More
 generally, a product over the tuples on `Fin (n + 1)` splits off their first entry
 (`Fintype.prod_piFinSucc`), or the entry at any position `i`
-(`Fintype.prod_piFinSuccAbove`). A product
+(`Fintype.prod_piFinSuccAbove`, adapted and generalized from
+https://github.com/TauCetiProject/TauCeti/pull/51071 by @AprilCrystal). A product
 (or sum) over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` reindexes as a double
 product (or sum) over `Finset.range R` and `Finset.range S` (`Fintype.prod_fin_prod_rev`,
 `Fintype.sum_fin_prod_rev`). A double sum over pairs of paths `Fin (i + 1) → X` and
