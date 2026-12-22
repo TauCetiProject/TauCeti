@@ -112,23 +112,10 @@ private theorem riemannianExp_eq_maximalGeodesic_add {p : M} {u : TangentSpace I
   have hexp (τ : ℝ) (hτ : s + τ ∈ geodesicInterval I M p u) :
       riemannianExp I M (maximalGeodesic I M p u s) (τ • V) = maximalGeodesic I M p u (s + τ) := by
     rw [riemannianExp_smul, ← maximalGeodesic_add hsJ hτ]
-  have h0 : s + -s ∈ geodesicInterval I M p u := by
-    simpa only [add_neg_cancel] using zero_mem_geodesicInterval (I := I) (M := M) (p := p) (v := u)
   have hV : ‖V‖ = 1 := (norm_curveVelocityWithin_maximalGeodesic hsJ).trans hu1
-  have hback : (-s) • V ∈ expDomain I M (maximalGeodesic I M p u s) := by
-    rwa [← mem_geodesicInterval_iff_smul_mem_expDomain,
-      mem_geodesicInterval_maximalGeodesic_iff hsJ]
-  -- Otherwise the path from `p` back along `γ` to `γ s` and out to `exp_{γ s} w` has a corner at
-  -- `γ s`, and it would be shorter than the distance between its endpoints.
-  have hray : SameRay ℝ ((-s) • V) (-w) := by
-    by_contra h
-    have hlt := dist_riemannianExp_lt_norm_add_norm hback hw h
-    rw [hexp (-s) h0, add_neg_cancel, maximalGeodesic_zero, norm_smul, hV, mul_one,
-      Real.norm_eq_abs, abs_neg, abs_of_pos hs] at hlt
-    linarith
-  have hVw : SameRay ℝ V w := by
-    rw [neg_smul, sameRay_neg_iff] at hray
-    simpa [inv_smul_smul₀ hs.ne'] using hray.pos_smul_left (inv_pos.2 hs)
+  have hVw : SameRay ℝ V w :=
+    sameRay_curveVelocityWithin_maximalGeodesic_of_add_norm_le_dist hs hsJ hw
+      (by simpa only [hu1, mul_one] using hdist)
   have hw' : w = ‖w‖ • V := by
     simpa [hV] using hVw.norm_smul_eq
   calc
