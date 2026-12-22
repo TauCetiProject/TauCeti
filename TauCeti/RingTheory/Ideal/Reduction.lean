@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Ideal.IntegralClosure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+public import Mathlib.Algebra.Polynomial.OfFn
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 import TauCeti.Algebra.Algebra.Operations
 
@@ -57,10 +59,12 @@ The two directions are proved as follows.
   `I` if and only if `J ≤ I ≤ J‾`.
 * `Ideal.IsReductionOf.integralClosure_eq`: a reduction of a finitely generated ideal has the
   same integral closure.
-* `Ideal.IsReductionOf.map`, `Ideal.isReductionOf_map_iff_of_faithfullyFlat`: reductions are
-  preserved by ring homomorphisms and descend along faithfully flat algebras.
-* `Ideal.comap_integralClosure_map_of_faithfullyFlat`: integral closure contracts from a
-  faithfully flat algebra.
+* `Ideal.IsReductionOf.map`, `Ideal.isReductionOf_map_iff_of_comap_map_eq`: reductions are
+  preserved by ring homomorphisms and descend along maps along which every ideal is contracted
+  from its extension; `Ideal.isReductionOf_map_iff_of_faithfullyFlat` is the faithfully flat case.
+* `Ideal.comap_integralClosure_map_of_comap_map_eq`,
+  `Ideal.comap_integralClosure_map_of_faithfullyFlat`: integral closure contracts along such maps,
+  in particular from a faithfully flat algebra.
 
 ## References
 
@@ -206,22 +210,19 @@ private theorem isIntegralElem_of_pow_succ_mem_mul_sup_pow {r : R} {n : ℕ}
   obtain ⟨μ, hμ⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp (hle h)
   choose c hc hcμ using fun m ↦ mem_mul_span_singleton.mp (μ m).property
   -- `r` is a root of `X ^ (n + 1) - ∑_{m ≤ n} cₘ Xᵐ`.
-  set q : R[X] := ∑ m : Fin (n + 1), C (c m) * X ^ (m : ℕ)
-  have hq : q.degree < (n + 1 : ℕ) := degree_sum_fin_lt _
-  have hdeg : (X ^ (n + 1) - q).natDegree = n + 1 := by
-    refine natDegree_eq_of_degree_eq_some ?_
-    rw [degree_sub_eq_left_of_degree_lt (by rwa [degree_X_pow]), degree_X_pow]
-  refine isIntegralElem_iff.mpr ⟨X ^ (n + 1) - q, monic_X_pow_sub hq, fun i ↦ ?_, ?_⟩
-  · rw [hdeg]
+  classical
+  set q : R[X] := Polynomial.ofFn (n + 1) fun i ↦ c i with hq
+  have hmon : IsMonicOfDegree (X ^ (n + 1) - q) (n + 1) :=
+    (isMonicOfDegree_X_pow R (n + 1)).sub (ofFn_natDegree_lt n.succ_pos _)
+  refine isIntegralElem_iff.mpr ⟨X ^ (n + 1) - q, hmon.monic, fun i ↦ ?_, ?_⟩
+  · rw [hmon.natDegree_eq]
     rcases le_or_gt (n + 1) i with hi | hi
     · simp [Nat.sub_eq_zero_of_le hi]
-    simp only [coeff_sub, coeff_X_pow, hi.ne, ↓reduceIte, zero_sub, neg_mem_iff, q,
-      finsetSum_coeff, coeff_C_mul_X_pow]
-    refine Ideal.sum_mem _ fun m _ ↦ ?_
-    split_ifs with him
-    · exact him ▸ hc m
-    · exact zero_mem _
-  · simp only [q, eval_sub, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C, sub_eq_zero]
+    simp only [coeff_sub, coeff_X_pow, hi.ne, ↓reduceIte, zero_sub, neg_mem_iff]
+    rw [hq, ofFn_coeff_eq_val_of_lt _ hi]
+    exact hc i
+  · rw [hq, ofFn_eq_sum_monomial]
+    simp only [eval_sub, eval_pow, eval_X, eval_finsetSum, eval_monomial, sub_eq_zero]
     rw [← hμ, Fin.sum_univ_eq_sum_range (fun m ↦ c m * r ^ m)]
     exact Finset.sum_congr rfl fun m _ ↦ (hcμ m).symm
 
@@ -304,29 +305,47 @@ theorem isReductionOf_integralClosure (hI : I.integralClosure.FG) :
     I.IsReductionOf I.integralClosure :=
   isReductionOf_of_le_integralClosure hI (le_integralClosure I) le_rfl
 
+/-- Reductions descend along any ring homomorphism `f` along which every ideal is contracted from
+its extension, e.g. a faithfully flat (or, more generally, cyclically pure) map: `J.map f` is a
+reduction of `I.map f` exactly when `J` is a reduction of `I`. -/
+theorem isReductionOf_map_iff_of_comap_map_eq {S : Type*} [CommRing S] (f : R →+* S)
+    (hf : ∀ K : Ideal R, (K.map f).comap f = K) :
+    (J.map f).IsReductionOf (I.map f) ↔ J.IsReductionOf I := by
+  refine ⟨fun h ↦ ?_, IsReductionOf.map _⟩
+  -- Extension of ideals along `f` reflects inclusions.
+  have hle {K L : Ideal R} (hKL : K.map f ≤ L.map f) : K ≤ L :=
+    le_comap_map.trans ((comap_mono hKL).trans (hf L).le)
+  exact ⟨hle h.le, h.2.imp fun _ hn ↦ hle <| by simpa only [Ideal.map_pow, Ideal.map_mul]⟩
+
+/-- Integral closure contracts along any ring homomorphism `f` along which every ideal is
+contracted from its extension: `(I.map f)‾ ∩ R = I‾` (Huneke–Swanson, Proposition 1.6.2). -/
+theorem comap_integralClosure_map_of_comap_map_eq {S : Type*} [CommRing S] (f : R →+* S)
+    (hf : ∀ K : Ideal R, (K.map f).comap f = K) (I : Ideal R) :
+    (I.map f).integralClosure.comap f = I.integralClosure := by
+  refine le_antisymm (fun r hr ↦ ?_) (map_le_iff_le_comap.mp (map_integralClosure_le _ I))
+  rw [mem_comap, mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff] at hr
+  rw [mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff,
+    ← isReductionOf_map_iff_of_comap_map_eq f hf]
+  simpa [Ideal.map_sup, Ideal.map_span] using hr
+
 section FaithfullyFlat
 
 variable (S : Type*) [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S]
 
 /-- Reductions descend along faithfully flat algebras: `J.map f` is a reduction of `I.map f`
 exactly when `J` is a reduction of `I`, where `f = algebraMap R S`. -/
+@[simp]
 theorem isReductionOf_map_iff_of_faithfullyFlat :
-    (J.map (algebraMap R S)).IsReductionOf (I.map (algebraMap R S)) ↔ J.IsReductionOf I := by
-  refine ⟨fun h ↦ ?_, IsReductionOf.map _⟩
-  -- Extension of ideals along `algebraMap R S` reflects inclusions.
-  have hle {K L : Ideal R} (hKL : K.map (algebraMap R S) ≤ L.map (algebraMap R S)) : K ≤ L :=
-    le_comap_map.trans ((comap_mono hKL).trans (comap_map_eq_self_of_faithfullyFlat L).le)
-  exact ⟨hle h.le, h.2.imp fun _ hn ↦ hle <| by simpa only [Ideal.map_pow, Ideal.map_mul]⟩
+    (J.map (algebraMap R S)).IsReductionOf (I.map (algebraMap R S)) ↔ J.IsReductionOf I :=
+  isReductionOf_map_iff_of_comap_map_eq _ fun K ↦ K.comap_map_eq_self_of_faithfullyFlat (B := S)
 
 /-- Integral closure contracts from a faithfully flat algebra: `(I S)‾ ∩ R = I‾`
 (Huneke–Swanson, Proposition 1.6.2). -/
+@[simp]
 theorem comap_integralClosure_map_of_faithfullyFlat (I : Ideal R) :
-    (I.map (algebraMap R S)).integralClosure.comap (algebraMap R S) = I.integralClosure := by
-  refine le_antisymm (fun r hr ↦ ?_) (map_le_iff_le_comap.mp (map_integralClosure_le _ I))
-  rw [mem_comap, mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff] at hr
-  rw [mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff,
-    ← isReductionOf_map_iff_of_faithfullyFlat S]
-  simpa [Ideal.map_sup, Ideal.map_span] using hr
+    (I.map (algebraMap R S)).integralClosure.comap (algebraMap R S) = I.integralClosure :=
+  comap_integralClosure_map_of_comap_map_eq _
+    (fun K ↦ K.comap_map_eq_self_of_faithfullyFlat (B := S)) I
 
 end FaithfullyFlat
 

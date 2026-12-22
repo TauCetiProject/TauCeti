@@ -214,7 +214,7 @@ theorem IsIntegralElem.map {S : Type*} [CommRing S] (f : R →+* S) (h : I.IsInt
   refine ⟨p.map f, hp.map f, fun i ↦ ?_, ?_⟩
   · rw [coeff_map, hp.natDegree_map, ← Ideal.map_pow]
     exact mem_map_of_mem f (hcoeff i)
-  · rw [eval_map, eval₂_hom, hpx, map_zero]
+  · exact Polynomial.IsRoot.map f hpx
 
 /-- The image of the integral closure lies in the integral closure of the image:
 `I‾.map f ≤ (I.map f)‾`. -/
