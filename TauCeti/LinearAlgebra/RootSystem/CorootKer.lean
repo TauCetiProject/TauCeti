@@ -53,8 +53,7 @@ theorem add_corootKer_eq_of_forall_mem_iff {S : Set M}
 /-- **Weights with bounded natural values on the simple coroots are finite in number modulo the
 weights killed by every coroot**: a weight is determined modulo `P.corootKer` by the values of the
 simple coroots. -/
-theorem Base.finite_image_mkQ_corootKer [Finite ι] [CharZero R] [IsDomain R]
-    [P.IsCrystallographic] [P.IsReduced] (b : P.Base) {S : Set M} (c : ι → ℕ)
+theorem Base.finite_image_mkQ_corootKer [Finite ι] (b : P.Base) {S : Set M} (c : ι → ℕ)
     (hS : ∀ x ∈ S, ∀ i ∈ b.support, ∃ n < c i, P.coroot' i x = n) :
     (P.corootKer.mkQ '' S).Finite := by
   -- `L` records the values of the simple coroots; its kernel is `P.corootKer`.
