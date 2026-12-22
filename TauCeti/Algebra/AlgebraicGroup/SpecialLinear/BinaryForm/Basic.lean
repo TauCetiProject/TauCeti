@@ -300,6 +300,15 @@ theorem finrank_binaryForms (R : Type u) [CommRing R] [Nontrivial R] (d : ℕ) :
   rw [(binaryForms R d).toSubmoduleEquiv.finrank_eq, binaryForms_toSubmodule,
     finrank_homogeneousSubmodule_fin_two]
 
+attribute [local instance] polynomialComodule in
+/-- The binary forms of degree `d` are a finitely generated module, over every commutative ring. -/
+instance instFiniteBinaryForms (R : Type u) [CommRing R] (d : ℕ) :
+    Module.Finite R (binaryForms R d) := by
+  have : Module.Finite R (binaryForms R d).toSubmodule := by
+    rw [binaryForms_toSubmodule]
+    infer_instance
+  exact .equiv (binaryForms R d).toSubmoduleEquiv.symm
+
 /-- **The rational action of `SL₂` on binary forms.** A point with matrix `[[a, b], [c, d]]` acts
 by `(g • f)(x, y) = f(d x - b y, a y - c x)`. -/
 theorem algebraTensorAlgEquiv_endOfPoint_binaryForm
@@ -595,13 +604,6 @@ theorem binaryForms_le_of_X_zero_mul_X_one_mem
   · exact hy
   · exact h₁
   · exact hx
-
-/-- The binary forms of degree `d` are a finitely generated module, over every commutative ring. -/
-instance instFiniteBinaryForms (d : ℕ) : Module.Finite R (binaryForms R d) := by
-  have : Module.Finite R (binaryForms R d).toSubmodule := by
-    rw [binaryForms_toSubmodule]
-    infer_instance
-  exact .equiv (binaryForms R d).toSubmoduleEquiv.symm
 
 section Field
 

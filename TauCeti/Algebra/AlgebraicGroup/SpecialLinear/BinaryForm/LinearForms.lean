@@ -29,7 +29,10 @@ linear forms are only the dual of the standard representation.
 
 ## Main results
 
+* `TauCeti.SpecialLinear.coe_binaryForms_one_eq`: a binary form of degree one is a combination of
+  `X₀` and `X₁`.
 * `TauCeti.SpecialLinear.standardToLinearForms_bijective`: the morphism is bijective.
+* `TauCeti.SpecialLinear.standardIsoLinearForms_inv_apply`: the inverse, by coefficients.
 -/
 
 public section
@@ -102,49 +105,37 @@ theorem coe_standardToLinearForms (v : Fin 2 → R) :
   rw [← Subcomodule.subtype_apply, standardToLinearForms,
     Comodule.Hom.codRestrictOfInjective_comp_apply, standardToPolynomial_apply]
 
+/-- A binary form of degree one is the combination of the two coordinate functions with its
+coefficients. -/
+theorem coe_binaryForms_one_eq (f : binaryForms R 1) :
+    (f : MvPolynomial (Fin 2) R) =
+      (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1) • X 0 +
+        (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1) • X 1 := by
+  have h := sum_coeff_smul_polynomialMonomial (mem_binaryForms.mp f.property)
+  rw [Finset.sum_range_succ, Finset.sum_range_one, polynomialMonomial_zero_right,
+    polynomialMonomial_self] at h
+  simpa using h.symm
+
+private theorem standardToLinearForms_coeff (f : binaryForms R 1) :
+    standardToLinearForms R ![(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1),
+      -(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1)] = f := by
+  refine Subtype.ext ?_
+  rw [coe_standardToLinearForms, coe_binaryForms_one_eq f]
+  simp [add_comm]
+
 variable (R) in
 /-- **The standard representation of `SL₂` is isomorphic to the linear forms**, over every
 commutative ring. -/
 theorem standardToLinearForms_bijective : Function.Bijective (standardToLinearForms R) := by
-  have h01 : (Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := by
-    simp [Finsupp.single_left_inj]
-  constructor
-  · intro v w h
-    have h' : v 0 • (X 1 : MvPolynomial (Fin 2) R) - v 1 • X 0 = w 0 • X 1 - w 1 • X 0 := by
-      rw [← coe_standardToLinearForms, ← coe_standardToLinearForms, h]
-    have h0 := congrArg (fun p : MvPolynomial (Fin 2) R ↦ p.coeff (Finsupp.single 1 1)) h'
-    have h1 := congrArg (fun p : MvPolynomial (Fin 2) R ↦ p.coeff (Finsupp.single 0 1)) h'
-    ext i
-    fin_cases i
-    · simpa [MvPolynomial.coeff_X, h01, h01.symm] using h0
-    · simpa [MvPolynomial.coeff_X, h01, h01.symm] using h1
-  · intro f
-    refine ⟨![(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1),
-      -(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1)], Subtype.ext ?_⟩
-    rw [coe_standardToLinearForms]
-    ext m
-    by_cases hm : (f : MvPolynomial (Fin 2) R).coeff m = 0
-    · rw [hm]
-      by_cases h0 : m = Finsupp.single 0 1
-      · subst h0
-        simp [MvPolynomial.coeff_X, h01, hm]
-      by_cases h1 : m = Finsupp.single 1 1
-      · subst h1
-        simp [MvPolynomial.coeff_X, h01.symm, hm]
-      simp [MvPolynomial.coeff_X, h0, h1]
-    · have hdeg : m 0 + m 1 = 1 := by
-        have := mem_binaryForms.mp f.property hm
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype, Fin.sum_univ_two] using this
-      obtain rfl | rfl : m = Finsupp.single 0 1 ∨ m = Finsupp.single 1 1 := by
-        rcases Nat.eq_zero_or_pos (m 0) with h | h
-        · right
-          ext i
-          fin_cases i <;> simp <;> omega
-        · left
-          ext i
-          fin_cases i <;> simp <;> omega
-      · simp [MvPolynomial.coeff_X, h01]
-      · simp [MvPolynomial.coeff_X, h01.symm]
+  refine ⟨fun v w h ↦ ?_, fun f ↦ ⟨_, standardToLinearForms_coeff f⟩⟩
+  have h' (i : Fin 2) :
+      (v 0 • X 1 - v 1 • X 0 : MvPolynomial (Fin 2) R).coeff (Finsupp.single i 1) =
+      (w 0 • X 1 - w 1 • X 0 : MvPolynomial (Fin 2) R).coeff (Finsupp.single i 1) := by
+    rw [← coe_standardToLinearForms, ← coe_standardToLinearForms, h]
+  ext i
+  fin_cases i
+  · simpa [MvPolynomial.coeff_X, Finsupp.single_left_inj] using h' 1
+  · simpa [MvPolynomial.coeff_X, Finsupp.single_left_inj] using h' 0
 
 variable (R) in
 /-- The isomorphism `v ↦ v₀ X₁ - v₁ X₀` from the standard representation of `SL₂` to the linear
@@ -161,5 +152,13 @@ theorem coe_standardIsoLinearForms_hom_apply (v : Fin 2 → R) :
     (((standardIsoLinearForms R).hom v : binaryForms R 1) : MvPolynomial (Fin 2) R) =
       v 0 • X 1 - v 1 • X 0 :=
   coe_standardToLinearForms v
+
+/-- The inverse isomorphism, by the coefficients of a linear form. -/
+@[simp]
+theorem standardIsoLinearForms_inv_apply (f : binaryForms R 1) :
+    (standardIsoLinearForms R).inv f =
+      ![(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1),
+        -(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1)] :=
+  (LinearEquiv.symm_apply_eq _).mpr (standardToLinearForms_coeff f).symm
 
 end TauCeti.SpecialLinear
