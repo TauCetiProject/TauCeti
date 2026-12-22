@@ -72,10 +72,6 @@ variable {S : Scheme.{u}} (Λ : Type u) [CommRing Λ]
 products, because the small étale site has enough points. -/
 instance isMonoidal_W_smallEtaleTopology :
     ((smallEtaleTopology S).W (A := ModuleCat.{u} Λ)).IsMonoidal :=
-  have : PreservesLimitsOfSize.{u + 1, u + 1} (forget (ModuleCat.{u} Λ)) :=
-    (ModuleCat.adj.{u} Λ).rightAdjoint_preservesLimits
-  have : (smallEtaleTopology S).HasSheafCompose (forget (ModuleCat.{u} Λ)) :=
-    hasSheafCompose_of_preservesMulticospan _ _
   instIsMonoidalFunctorOppositeWOfHasSheafComposeForgetOfHasEnoughPoints.{u}
     (C := S.Etale) (J := smallEtaleTopology S) (ModuleCat.{u} Λ)
 

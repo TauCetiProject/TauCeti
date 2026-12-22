@@ -59,13 +59,6 @@ namespace AlgebraicGeometry.Scheme
 
 variable {X : Scheme.{u}} {Λ : Type u} [CommRing Λ]
 
-/-- Étale sheaves of `Λ`-modules have underlying étale sheaves of sets. -/
-instance hasSheafCompose_forget_moduleCat_smallEtaleTopology :
-    (smallEtaleTopology X).HasSheafCompose (CategoryTheory.forget (ModuleCat.{u} Λ)) :=
-  have : PreservesLimitsOfSize.{u + 1, u + 1} (CategoryTheory.forget (ModuleCat.{u} Λ)) :=
-    (ModuleCat.adj.{u} Λ).rightAdjoint_preservesLimits
-  hasSheafCompose_of_preservesMulticospan _ _
-
 /-- K-flat complexes of étale sheaves of `Λ`-modules form a left derivability structure, so the
 derived tensor product exists on `D(X, Λ)`. -/
 instance isLeftDerivabilityStructure_kFlat_localizerMorphism_smallEtale :
@@ -203,9 +196,10 @@ instance additive_etaleStalk : (etaleStalk Λ s).Additive := by
   have h : PreservesFiniteLimits (etaleStalk Λ s) := inferInstance
   have : HasBinaryBiproducts (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :=
     Abelian.hasBinaryBiproducts
+  have : HasBinaryProducts (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :=
+    hasBinaryProducts_of_hasBinaryBiproducts
   have := h.preservesFiniteLimits (Discrete WalkingPair)
-  have := preservesBinaryBiproducts_of_preservesBinaryProducts (etaleStalk Λ s)
-  exact (etaleStalk Λ s).additive_of_preservesBinaryBiproducts
+  exact (etaleStalk Λ s).additive_of_preserves_binary_products
 
 /-- The stalks of the free covers `Λ[F]` are flat. -/
 instance preservesFiniteLimits_tensorLeft_etaleStalk_freeCover_obj

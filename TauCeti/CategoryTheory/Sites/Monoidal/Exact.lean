@@ -57,22 +57,8 @@ noncomputable def tensorLeftSheafificationIso (P : Cᵒᵖ ⥤ A) :
     tensorLeft ((presheafToSheaf J A).obj P) ≅
       sheafToPresheaf J A ⋙ tensorLeft P ⋙ presheafToSheaf J A :=
   Functor.isoWhiskerRight (sheafificationNatIso J A) (tensorLeft ((presheafToSheaf J A).obj P)) ≪≫
-    NatIso.ofComponents (fun F ↦ Functor.Monoidal.μIso (presheafToSheaf J A) P F.obj)
-      fun f ↦ by simp
-
-/-- The presheaf tensor product followed by sheafification is sheafification followed by the
-tensor product with the sheafified left factor. -/
-noncomputable def presheafToSheafCompTensorLeftIso (P : Cᵒᵖ ⥤ A) :
-    presheafToSheaf J A ⋙ tensorLeft ((presheafToSheaf J A).obj P) ≅
-      tensorLeft P ⋙ presheafToSheaf J A :=
-  NatIso.ofComponents (fun Q ↦ Functor.Monoidal.μIso (presheafToSheaf J A) P Q) fun f ↦ by simp
-
-/-- The presheaf tensor product followed by sheafification is sheafification followed by the
-tensor product with the sheafified right factor. -/
-noncomputable def presheafToSheafCompTensorRightIso (P : Cᵒᵖ ⥤ A) :
-    presheafToSheaf J A ⋙ tensorRight ((presheafToSheaf J A).obj P) ≅
-      tensorRight P ⋙ presheafToSheaf J A :=
-  NatIso.ofComponents (fun Q ↦ Functor.Monoidal.μIso (presheafToSheaf J A) Q P) fun f ↦ by simp
+    Functor.isoWhiskerLeft (sheafToPresheaf J A)
+      (Functor.Monoidal.commTensorLeft (presheafToSheaf J A) P)
 
 section Colimits
 
@@ -105,7 +91,7 @@ instance preservesColimitsOfShape_tensorLeft (F : Sheaf J A) :
         ((evaluation Cᵒᵖ A).obj U ⋙ tensorLeft (F.obj.obj U)))
   have : PreservesColimitsOfShape K (tensorLeft ((presheafToSheaf J A).obj F.obj)) :=
     have := preservesColimitsOfShape_of_natIso (J := K)
-      (presheafToSheafCompTensorLeftIso (J := J) F.obj).symm
+      (Functor.Monoidal.commTensorLeft (presheafToSheaf J A) F.obj).symm
     preservesColimitsOfShape_of_presheafToSheaf_comp _
   exact preservesColimitsOfShape_of_natIso
     ((curriedTensor (Sheaf J A)).mapIso (sheafificationIso F).symm)
@@ -121,7 +107,7 @@ instance preservesColimitsOfShape_tensorRight (F : Sheaf J A) :
         ((evaluation Cᵒᵖ A).obj U ⋙ tensorRight (F.obj.obj U)))
   have : PreservesColimitsOfShape K (tensorRight ((presheafToSheaf J A).obj F.obj)) :=
     have := preservesColimitsOfShape_of_natIso (J := K)
-      (presheafToSheafCompTensorRightIso (J := J) F.obj).symm
+      (Functor.Monoidal.commTensorRight (presheafToSheaf J A) F.obj).symm
     preservesColimitsOfShape_of_presheafToSheaf_comp _
   exact preservesColimitsOfShape_of_natIso
     ((tensoringRight (Sheaf J A)).mapIso (sheafificationIso F).symm)
