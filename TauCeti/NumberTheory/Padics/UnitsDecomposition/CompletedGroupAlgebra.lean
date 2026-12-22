@@ -84,34 +84,18 @@ variable (p : ℕ) [Fact p.Prime]
 `q = 4` for `p = 2`, `Δ = (ℤ/qℤ)ˣ` and `γ = exp q`, the completed group algebra `ℤ_p[[ℤ_pˣ]]` is the
 power-series ring over the group ring `ℤ_p[Δ]`, with `T ↦ [γ] - 1` and the group element `δ` of
 `Δ` going to `[ω(δ)]`, for the section `ω = TauCeti.padicUnitsSection p` of reduction modulo `q`.
-It is the power-series coordinate of `ℤ_p[[Δ × ℤ_p]]` transported along the decomposition
-`TauCeti.padicIntUnitsEquivZModUnitsProd p`. -/
+It is the coordinate `TauCeti.completedGroupAlgebra.prodPadicIntCoordinate` of a group isomorphic
+to `Δ × ℤ_p`, for the decomposition `TauCeti.padicIntUnitsEquivZModUnitsProd p`. -/
 noncomputable def padicUnitsCoordinate :
     PowerSeries (MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))ˣ) ≃ₐ[ℤ_[p]]
       completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ :=
-  (prodPowerSeriesCoordinate (ZMod (p ^ padicUnitsDepth p))ˣ (isProP_multiplicative_padicInt p)
-    (topologicallyGenerates_ofAdd_one_padicInt p)).trans
-      (domCongr ℤ_[p] (padicIntUnitsEquivZModUnitsProd p).symm)
+  prodPadicIntCoordinate (padicIntUnitsEquivZModUnitsProd p)
 
-/-- The coordinate of `ℤ_p[[ℤ_pˣ]]` transports the product coordinate of `ℤ_p[[Δ × ℤ_p]]` along
-the decomposition `ℤ_pˣ ≃ₜ* Δ × ℤ_p`. -/
+/-- The coordinate of `ℤ_p[[ℤ_pˣ]]` is the coordinate of a group isomorphic to `Δ × ℤ_p`, for the
+decomposition `ℤ_pˣ ≃ₜ* Δ × ℤ_p`. -/
 theorem padicUnitsCoordinate_def :
-    padicUnitsCoordinate p =
-      (prodPowerSeriesCoordinate (ZMod (p ^ padicUnitsDepth p))ˣ
-        (isProP_multiplicative_padicInt p) (topologicallyGenerates_ofAdd_one_padicInt p)).trans
-        (domCongr ℤ_[p] (padicIntUnitsEquivZModUnitsProd p).symm) :=
+    padicUnitsCoordinate p = prodPadicIntCoordinate (padicIntUnitsEquivZModUnitsProd p) :=
   (rfl)
-
-/-- The inverse coordinate of `ℤ_p[[ℤ_pˣ]]` transports `ℤ_p[[ℤ_pˣ]]` along the decomposition
-`ℤ_pˣ ≃ₜ* Δ × ℤ_p` and then applies the inverse product coordinate of `ℤ_p[[Δ × ℤ_p]]`. -/
-theorem padicUnitsCoordinate_symm_def :
-    (padicUnitsCoordinate p).symm =
-      (domCongr ℤ_[p] (padicIntUnitsEquivZModUnitsProd p)).trans
-        (prodPowerSeriesCoordinate (ZMod (p ^ padicUnitsDepth p))ˣ
-          (isProP_multiplicative_padicInt p)
-          (topologicallyGenerates_ofAdd_one_padicInt p)).symm := by
-  ext
-  simp [padicUnitsCoordinate_def, AlgEquiv.symm_trans_apply, domCongr_symm]
 
 /-- The coordinate sends `T` to `[γ] - 1`, for the generator `γ = exp q`. -/
 @[simp]
@@ -147,8 +131,8 @@ theorem padicUnitsCoordinate_C_single_mul_map_binomialSeries
     padicUnitsCoordinate p (C (MonoidAlgebra.single δ 1) *
         PowerSeries.map MonoidAlgebra.singleOneRingHom (binomialSeries ℤ_[p] u)) =
       of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ * (unitsPrincipalLogEquiv p).symm (.ofAdd u)) := by
-  simp [padicUnitsCoordinate, prodPowerSeriesCoordinate_C_single_mul_map_binomialSeries,
-    padicIntUnitsEquivZModUnitsProd_symm_apply, -map_mul]
+  rw [padicUnitsCoordinate_def, prodPadicIntCoordinate_C_single_mul_map_binomialSeries,
+    padicIntUnitsEquivZModUnitsProd_symm_apply]
 
 /-- **`p`-adic powers of the generator.** The binomial series `(1 + T) ^ u`, with coefficients in
 `ℤ_p`, goes to the group element `γ ^ u = exp (q u)`. -/
@@ -170,9 +154,8 @@ theorem padicUnitsCoordinate_symm_of (x : ℤ_[p]ˣ) :
       C (MonoidAlgebra.single (PadicInt.unitsToZModPow (padicUnitsDepth p) x) 1) *
         PowerSeries.map MonoidAlgebra.singleOneRingHom
           (binomialSeries ℤ_[p] (padicIntUnitsEquivZModUnitsProd p x).2.toAdd) := by
-  refine (padicUnitsCoordinate p).symm_apply_eq.mpr ?_
-  simp [padicUnitsCoordinate_C_single_mul_map_binomialSeries,
-    ← padicIntUnitsEquivZModUnitsProd_apply_fst, ← padicIntUnitsEquivZModUnitsProd_symm_apply]
+  rw [padicUnitsCoordinate_def, prodPadicIntCoordinate_symm_of,
+    padicIntUnitsEquivZModUnitsProd_apply_fst]
 
 /-- The inverse coordinate sends the generator `γ = exp q` to `1 + T`. -/
 @[simp]
@@ -223,15 +206,13 @@ variable [TopologicalSpace (MonoidAlgebra ℤ_[p] (ZMod (p ^ padicUnitsDepth p))
 /-- The coordinate is continuous for the module topology on `ℤ_p[Δ]`, the coefficientwise topology
 on `ℤ_p[Δ]⟦T⟧` and the inverse-limit topology on `ℤ_p[[ℤ_pˣ]]`. -/
 theorem continuous_padicUnitsCoordinate : Continuous (padicUnitsCoordinate p) := by
-  rw [padicUnitsCoordinate_def, AlgEquiv.coe_trans, coe_domCongr]
-  exact (continuous_map ℤ_[p] _ (map_continuous (padicIntUnitsEquivZModUnitsProd p).symm)).comp
-    (continuous_prodPowerSeriesCoordinate _ _ _)
+  rw [padicUnitsCoordinate_def]
+  exact continuous_prodPadicIntCoordinate _
 
 /-- The inverse coordinate is continuous, so the coordinate is a homeomorphism. -/
 theorem continuous_padicUnitsCoordinate_symm : Continuous (padicUnitsCoordinate p).symm := by
-  rw [padicUnitsCoordinate_symm_def, AlgEquiv.coe_trans, coe_domCongr]
-  exact (continuous_prodPowerSeriesCoordinate_symm _ _ _).comp
-    (continuous_map ℤ_[p] _ (map_continuous (padicIntUnitsEquivZModUnitsProd p)))
+  rw [padicUnitsCoordinate_def]
+  exact continuous_prodPadicIntCoordinate_symm _
 
 end Topology
 
