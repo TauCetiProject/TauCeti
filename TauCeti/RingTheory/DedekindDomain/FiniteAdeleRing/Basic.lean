@@ -25,8 +25,7 @@ about it that are not stated in Mathlib:
 
 * the finite adele ring is Hausdorff, since each completion is;
 * addition, subtraction, multiplication, powers, and the multiplicative unit are computed place by
-  place;
-* the finite adele ring is reduced, as a restricted product of fields;
+  place, and the finite adele ring is reduced, as a restricted product of fields;
 * the finite adeles integral at every place form an open `R`-subalgebra `∏_v 𝒪_v`, the integral
   finite adeles, onto which the product of the local integer rings embeds continuously;
 * an element of `K` is integral at every finite place exactly when it lies in `R`, so the integral
@@ -114,6 +113,12 @@ approximates `a`.
   `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
   `eq_zero_of_forall_algebraMap_mul_mem_integralAdeles` is adapted from
   `New.eq_zero_of_forall_mul_integral`, stated there for the finite adeles of a number field.
+* riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis at commit
+  `bc0e48a9c6`, Apache 2.0, descended from grh-lean, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean`: the `IsReduced (FiniteAdeleRing R K)` instance
+  is adapted from the step `h_reduced` of
+  `New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow`, stated there for the finite adeles
+  of a number field.
 -/
 
 public section
