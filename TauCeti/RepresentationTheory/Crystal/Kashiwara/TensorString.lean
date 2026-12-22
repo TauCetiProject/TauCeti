@@ -49,42 +49,27 @@ theorem IsSeminormal.exists_natCast (hc : c.IsSeminormal) (i : ι) (x : B) :
   obtain ⟨p, hp⟩ := key (hc.zero_le_φ i x)
   exact ⟨e, p, he, hp⟩
 
+/-- Powers of `eᵢ` and `fᵢ` are partial inverses. -/
+theorem iterate_e_eq_some_iff {n : ℕ} {x y : B} :
+    Option.iterate (c.e i) n x = some y ↔ Option.iterate (c.f i) n y = some x :=
+  Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.e_eq_some_iff
+
 /-- If `fᵢⁿ x = y` then `φᵢ y + n = φᵢ x`. -/
 theorem φ_add_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
     c.φ i y + (n : WithBot ℤ) = c.φ i x := by
-  induction n generalizing x with
-  | zero => simp_all
-  | succ n ih =>
-    rw [Option.iterate_succ, Option.bind_eq_some_iff] at h
-    obtain ⟨z, hz, h⟩ := h
-    rw [← c.φ_of_f_eq_some hz, ← ih h, Nat.cast_succ, add_assoc]
+  rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.φ_of_e_eq_some)
+    (iterate_e_eq_some_iff.2 h), nsmul_one]
 
 /-- If `fᵢⁿ x = y` then `εᵢ y = εᵢ x + n`. -/
 theorem ε_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
     c.ε i y = c.ε i x + (n : WithBot ℤ) := by
-  induction n generalizing x with
-  | zero => simp_all
-  | succ n ih =>
-    rw [Option.iterate_succ, Option.bind_eq_some_iff] at h
-    obtain ⟨z, hz, h⟩ := h
-    rw [ih h, c.ε_of_f_eq_some hz, Nat.cast_succ, add_assoc, add_comm (1 : WithBot ℤ)]
-
-/-- Powers of `eᵢ` and `fᵢ` are partial inverses. -/
-theorem iterate_e_eq_some_iff {n : ℕ} {x y : B} :
-    Option.iterate (c.e i) n x = some y ↔ Option.iterate (c.f i) n y = some x := by
-  induction n generalizing x with
-  | zero => simp [eq_comm]
-  | succ n ih =>
-    rw [Option.iterate_succ, Option.iterate_succ', Option.bind_eq_some_iff,
-      Option.bind_eq_some_iff]
-    exact exists_congr fun z => by rw [ih, c.e_eq_some_iff, and_comm]
+  rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.ε_of_f_eq_some) h, nsmul_one]
 
 /-- If `fᵢ x = z` then `φᵢ z` is an integer. -/
 private theorem exists_φ_eq_coe_of_f_eq_some {x z : B} (h : c.f i x = some z) :
-    ∃ b : ℤ, c.φ i z = b := by
-  refine (WithBot.ne_bot_iff_exists.1 fun h0 => ?_).imp fun _ => Eq.symm
-  have hx : c.φ i x = ⊥ := by rw [← c.φ_of_f_eq_some h, h0, WithBot.bot_add]
-  simp [c.f_eq_none_of_φ_eq_bot hx] at h
+    ∃ b : ℤ, c.φ i z = b :=
+  (WithBot.ne_bot_iff_exists.1 (mt c.φ_eq_bot_iff.1
+    (c.ε_ne_bot_of_e_eq_some (c.e_eq_some_iff.2 h)))).imp fun _ => Eq.symm
 
 /-- If `fᵢ y = z` then `εᵢ y` is an integer. -/
 private theorem exists_ε_eq_coe_of_f_eq_some {y z : B} (h : c.f i y = some z) :

@@ -18,7 +18,10 @@ The bind composition law and the two successor equations support both recursive 
 and concatenation of partial trajectories. This supplies the common iteration used by
 crystal strings and path root operators. A function lowered by one along each step measures the
 lengths of the trajectories exactly when it is nonnegative and vanishes exactly where the map is
-undefined (`Option.isSome_iterate_iff_forall`).
+undefined (`Option.isSome_iterate_iff_forall`). Partial maps that are inverse to each other have
+iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`), and a
+function that grows by `d` along each step grows by `n • d` along `n` steps
+(`Option.eq_add_nsmul_of_iterate_eq_some`).
 -/
 
 public section
@@ -57,6 +60,28 @@ theorem iterate_succ' (f : α → Option α) (n : ℕ) (x : α) :
     iterate f (n + 1) x = (iterate f n x).bind f := by
   have hfun : iterate f 1 = f := funext (iterate_one f)
   simpa only [hfun] using iterate_add f n 1 x
+
+/-- If the partial maps `g` and `g'` are inverse to each other, then so are their iterates. -/
+theorem iterate_eq_some_iff_iterate_eq_some {g g' : α → Option α}
+    (h : ∀ x y, g x = some y ↔ g' y = some x) {n : ℕ} {x y : α} :
+    iterate g n x = some y ↔ iterate g' n y = some x := by
+  induction n generalizing x with
+  | zero => simp [eq_comm]
+  | succ n ih =>
+    rw [iterate_succ, iterate_succ', Option.bind_eq_some_iff, Option.bind_eq_some_iff]
+    exact exists_congr fun z => by rw [ih, h, and_comm]
+
+/-- If a function `s` grows by `d` along each step of a partial map `g`, then it grows by `n • d`
+along `n` steps. -/
+theorem eq_add_nsmul_of_iterate_eq_some {A : Type*} [AddMonoid A] {g : α → Option α} {s : α → A}
+    {d : A} (hs : ∀ x y, g x = some y → s y = s x + d) {n : ℕ} {x y : α}
+    (h : iterate g n x = some y) : s y = s x + n • d := by
+  induction n generalizing x with
+  | zero => simp_all
+  | succ n ih =>
+    rw [iterate_succ, Option.bind_eq_some_iff] at h
+    obtain ⟨z, hz, h⟩ := h
+    rw [ih h, hs x z hz, succ_nsmul', add_assoc]
 
 /-- For a partial self-map `g` lowering a function `s` by one along each step, `s` measures the
 length of the `g`-trajectories (`iterate g n x` is defined exactly when `n ≤ s x`) exactly when it
