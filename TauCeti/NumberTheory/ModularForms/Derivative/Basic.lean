@@ -19,7 +19,8 @@ At any positive width, the Euler derivative of the canonical cusp function is th
 times the normalized complex derivative. The file also shows that the normalized and Serre
 derivatives preserve analytic germs at positive lifts. Local holomorphy also propagates to
 every changing-weight Serre iterate. The file gives the chain-rule derivative
-of the canonical cusp function.
+of the canonical cusp function, and the additivity of the normalized derivative over finite sums
+of holomorphic functions.
 -/
 
 public section
@@ -104,6 +105,23 @@ theorem mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
     Derivative.normalizedDerivOfComplex,
     _root_.UpperHalfPlane.ofComplex_apply_of_im_pos him]
   field_simp [hq0, Complex.two_pi_I_ne_zero]
+
+/-- The normalized derivative of a finite sum of holomorphic functions is the sum of their
+normalized derivatives. -/
+@[simp]
+theorem normalizedDerivOfComplex_sum {ι : Type*} (s : Finset ι) {G : ι → ℍ → ℂ}
+    (hG : ∀ i ∈ s, MDiff (G i)) :
+    Derivative.normalizedDerivOfComplex (∑ i ∈ s, G i) =
+      ∑ i ∈ s, Derivative.normalizedDerivOfComplex (G i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact Derivative.normalizedDerivOfComplex_const 0
+  | insert i s hi ih =>
+    rw [Finset.forall_mem_insert] at hG
+    rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      Derivative.normalizedDerivOfComplex_add _ _ hG.1 (MDifferentiable.sum hG.2), ih hG.2]
 
 end TauCeti.UpperHalfPlane
 
