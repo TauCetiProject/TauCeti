@@ -8,6 +8,11 @@ module
 public import Mathlib.RingTheory.Coalgebra.Primitive
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Hopf
 
+import TauCeti.QuantumGroups.HalfAlgebra.Grading
+import TauCeti.QuantumGroups.HalfAlgebra.Serre.Comparison
+import TauCeti.QuantumGroups.HalfAlgebra.Serre.Pairing
+import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
+
 /-!
 # Degrees of primitive elements of the Serre half algebra
 
@@ -21,7 +26,10 @@ an isotropic degree. This holds over fields of every characteristic.
 
 The simple roots satisfy `e(αᵢ) = 0`, and so do the degrees `(1 - aᵢⱼ)αᵢ + αⱼ` of the quantum Serre
 elements. More precisely `e(mαᵢ + αⱼ) = 2dᵢm(m - 1 + aᵢⱼ)`, so that among the degrees `mαᵢ + αⱼ`
-only `αⱼ` and the degree of the Serre element have `e = 0`, for `i ≠ j`.
+only `αⱼ` and the degree of the Serre element have `e = 0`, for `i ≠ j`. So `e(ν) = 0` is a
+necessary condition, not a sufficient one. The comparison of `H` with Lusztig's algebra `f`, whose
+form is nondegenerate, gives the exact answer: for generic `q` the degree of a nonzero homogeneous
+primitive element is a simple root. The proof of this comparison uses the antipode.
 
 The two instances at the end are checks of §1.3a of the roadmap QuantumEnvelopingAlgebras: in type
 `A₁^(1)` the degree `δ = α₀ + α₁` has `(δ, δ) = 0` and `e(δ) = -4d₀`, so there is no nonzero
@@ -36,6 +44,9 @@ primitive element of degree `δ`; and in type `B₂` the two Serre degrees are `
   primitive element.
 * `TauCeti.eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos`: no nonzero primitive elements in degrees
   of nonpositive norm.
+* `TauCeti.exists_eq_single_of_isSkewPrimitiveElem`: the degree of a nonzero homogeneous primitive
+  element is a simple root.
+* `TauCeti.serreSum_mem_wordSpan`: the degree of the quantum Serre element.
 * `TauCeti.SymmetrizableDatum.braidedAntipodeSquareExponent_nsmul_single_add_single`: the exponent
   in degree `mαᵢ + αⱼ`.
 
@@ -153,6 +164,47 @@ theorem eq_zero_of_isSkewPrimitiveElem_of_norm_nonpos
     exact hx0 (by rw [hc, zero_smul])
   · exact (D.toSymmetrizableDatum.braidedAntipodeSquareExponent_neg_of_norm_nonpos hν0 hnorm).ne h0
 
+/-- A simple generator is orthogonal to the image in `f` of every degree other than its own. -/
+private theorem halfPairing_generator_halfSerreToHalf_eq_zero {i : I} {ν : I →₀ ℕ}
+    (hi : ν ≠ Finsupp.single i 1) {x : HalfSerre D q} (hx : x ∈ halfSerreGradedPiece D q ν) :
+    halfPairing _ (cartanBraiding_symm D q) (halfGenerator _ _ i) (halfSerreToHalf D q hfac x) =
+      0 := by
+  induction hx using GradedAlgebra.wordSpan_induction with
+  | word w hw =>
+    have h := halfPairing_list_prod_map_halfGenerator _ (cartanBraiding_symm D q) [i] w
+    rw [freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne _
+      (by simpa [hw] using hi.symm)] at h
+    rw [map_list_prod, List.map_map]
+    simpa [Function.comp_def] using h
+  | zero => simp
+  | add x y _ _ hx hy => simp [hx, hy]
+  | smul a x _ hx => simp [hx]
+
+/-- **For generic `q`, the degree of a nonzero homogeneous primitive element of the Serre half
+algebra is a simple root.** -/
+theorem exists_eq_single_of_isSkewPrimitiveElem
+    (hgen : IsGenericQuantumParameter q) {ν : I →₀ ℕ} {x : HalfSerre D q}
+    (hν : x ∈ halfSerreGradedPiece D q ν)
+    (hx : let := halfSerreCoalgebra D q hq hfac; Coalgebra.IsSkewPrimitiveElem K 1 1 x)
+    (hx0 : x ≠ 0) : ∃ i, ν = Finsupp.single i 1 := by
+  by_contra! hi
+  let := halfSerreCoalgebra D q hq hfac
+  have hε : halfSerreAugmentation D q x = 0 := by
+    rw [← halfSerreCoalgebra_counit D q hq hfac x]
+    exact hx.counit_eq_zero
+  -- Every left skew derivative of the image of `x` in `f` is orthogonal to `f`, so it vanishes.
+  have hrem (i : I) :
+      halfRemove _ (cartanBraiding_symm D q) i (halfSerreToHalf D q hfac x) = 0 := by
+    refine (halfPairing_nondegenerate _ (cartanBraiding_symm D q)).2 _ fun y => ?_
+    obtain ⟨y, rfl⟩ := halfSerreToHalf_surjective D q hfac y
+    rw [← halfPairing_generator_mul_left, ← halfSerreToHalf_generator D q hfac, ← map_mul,
+      halfPairing_halfSerreToHalf_mul D q hq hfac, hx.comul_eq_tmul_add_tmul]
+    simp [halfPairing_generator_halfSerreToHalf_eq_zero hfac (hi i) hν]
+  apply hx0
+  apply halfSerreToHalf_injective D q hfac fun i => hgen.pow (D.symmetrizer_pos i)
+  rw [(forall_halfRemove_eq_zero_iff _ _ _).1 hrem, halfAugmentation_halfSerreToHalf, hε, map_zero,
+    map_zero]
+
 /-! ### Type `A₁^(1)` -/
 
 section AffineA₁
@@ -194,29 +246,32 @@ theorem eq_zero_of_isSkewPrimitiveElem_delta (hD : D.cartan = !![2, -2; -2, 2])
 
 end AffineA₁
 
-/-! ### Type `B₂` -/
+/-! ### The degree of the Serre elements and type `B₂` -/
 
-/-- The quantum Serre element of the free algebra for `(i, j)` has degree `(1 - aᵢⱼ)αᵢ + αⱼ`. In
-type `B₂`, with `α₀` short and `α₁` long, the two degrees are `3α₀ + α₁` and `α₀ + 2α₁`. -/
+omit [DecidableEq I] in
+/-- The quantum Serre element of the free algebra for `(i, j)` has degree `(1 - aᵢⱼ)αᵢ + αⱼ`, where
+`1 - aᵢⱼ` is the natural number `D.serreLength i j`, which is zero for `i = j`. -/
+theorem serreSum_mem_wordSpan (D : CartanDatum I X Y) (q : K) (i j : I) :
+    serreSum D q (FreeAlgebra.ι K) i j ∈ GradedAlgebra.wordSpan K (FreeAlgebra.ι K)
+      (fun i => Finsupp.single i 1)
+      (D.serreLength i j • Finsupp.single i 1 + Finsupp.single j 1) := by
+  rw [serreSum_eq_serreSumWithCoefficients]
+  exact serreSumWithCoefficients_mem_graded D _
+    (GradedAlgebra.mem_wordSpan_self (FreeAlgebra.ι K) (fun i => Finsupp.single i 1) i)
+    (GradedAlgebra.mem_wordSpan_self (FreeAlgebra.ι K) (fun i => Finsupp.single i 1) j)
+
+/-- In type `B₂`, with `α₀` short and `α₁` long, the degrees of the two quantum Serre elements are
+`3α₀ + α₁` and `α₀ + 2α₁`. -/
 theorem serreSum_mem_wordSpan_of_cartan_eq_B₂ {D : CartanDatum (Fin 2) X Y}
     (hD : D.cartan = !![2, -2; -1, 2]) (q : K) :
     serreSum D q (FreeAlgebra.ι K) 0 1 ∈ GradedAlgebra.wordSpan K (FreeAlgebra.ι K)
         (fun i => Finsupp.single i 1) (3 • Finsupp.single 0 1 + Finsupp.single 1 1) ∧
       serreSum D q (FreeAlgebra.ι K) 1 0 ∈ GradedAlgebra.wordSpan K (FreeAlgebra.ι K)
         (fun i => Finsupp.single i 1) (Finsupp.single 0 1 + 2 • Finsupp.single 1 1) := by
-  have h01 : D.serreLength 0 1 = 3 := by simp [CartanDatum.serreLength_def, hD]
-  have h10 : D.serreLength 1 0 = 2 := by simp [CartanDatum.serreLength_def, hD]
-  have h (i j : Fin 2) := serreSumWithCoefficients_mem_graded
-    (𝒜 := GradedAlgebra.wordSpan K (FreeAlgebra.ι K) fun i : Fin 2 => Finsupp.single i 1)
-    D (serreCoefficients D q i)
-    (GradedAlgebra.mem_wordSpan_self (FreeAlgebra.ι K) (fun i => Finsupp.single i 1) i)
-    (GradedAlgebra.mem_wordSpan_self (FreeAlgebra.ι K) (fun i => Finsupp.single i 1) j)
-  have h₁ := h 0 1
-  have h₂ := h 1 0
-  rw [h01] at h₁
-  rw [h10] at h₂
-  rw [serreSum_eq_serreSumWithCoefficients, serreSum_eq_serreSumWithCoefficients,
-    add_comm (Finsupp.single 0 1) (2 • Finsupp.single 1 1)]
-  exact ⟨h₁, h₂⟩
+  have h₁ := serreSum_mem_wordSpan D q 0 1
+  have h₂ := serreSum_mem_wordSpan D q 1 0
+  rw [show D.serreLength 0 1 = 3 by simp [CartanDatum.serreLength_def, hD]] at h₁
+  rw [show D.serreLength 1 0 = 2 by simp [CartanDatum.serreLength_def, hD]] at h₂
+  exact ⟨h₁, by rwa [add_comm]⟩
 
 end TauCeti
