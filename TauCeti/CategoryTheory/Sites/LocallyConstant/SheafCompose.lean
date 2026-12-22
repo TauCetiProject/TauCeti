@@ -16,7 +16,7 @@ sheafification, such as the forgetful functor from modules to sets. If `F` is a 
 in `A` that is locally constant with values in `P`, then `F ⋙ U` is locally constant with values in
 every property `Q` satisfied by the objects `U.obj M` for `M` in `P`
 (`CategoryTheory.Sheaf.IsLocallyConstantIn.sheafCompose`), since `U` commutes with constant sheaves
-(Mathlib's `CategoryTheory.Sheaf.constantCommuteCompose`). In particular the sheaf of sets
+(Mathlib's `CategoryTheory.constantCommuteCompose`). In particular the sheaf of sets
 underlying a locally constant sheaf of modules is locally constant.
 -/
 
