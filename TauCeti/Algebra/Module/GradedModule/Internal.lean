@@ -10,12 +10,9 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.Algebra.Ring.NegOnePow
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.LinearAlgebra.Graded.LinearMap
-import Mathlib.LinearAlgebra.Dimension.Finite
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 import TauCeti.Algebra.Module.NatInt
@@ -77,10 +74,6 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   predicate follows from its values on homogeneous elements of natural-number degree.
 * `TauCeti.InternalGrading.decompose_mem_of_mem_span_sigma`: the components of an element in the
   span of homogeneous families `s p ⊆ C p` lie in the matching `C p`.
-* `TauCeti.InternalGrading.moduleFinite_piece`: the pieces of a finitely generated internally graded
-  module are finitely generated.
-* `TauCeti.InternalGrading.finite_support_finrank_piece`: only finitely many of them have nonzero
-  `Module.finrank`.
 * `TauCeti.InternalGrading.finite_piece_ne_bot`: a finitely generated internally graded module has
   only finitely many nonzero homogeneous pieces.
 * `TauCeti.InternalGrading.koszulTwist_apply_of_mem`,
@@ -891,21 +884,6 @@ theorem InternalGrading.finite_piece_ne_bot (G : InternalGrading R M ι) [Module
     {p | G.piece p ≠ ⊥}.Finite :=
   G.isInternal.submodule_iSupIndep.finite_ne_bot_of_fg
     (by rw [G.isInternal.submodule_iSup_eq_top]; exact Module.Finite.fg_top)
-
-/-- Every piece of a finitely generated internally graded module is finitely generated, being the
-image of the module under the projection to that piece. -/
-theorem InternalGrading.moduleFinite_piece (G : InternalGrading R M ι) [Module.Finite R M] (p : ι) :
-    Module.Finite R (G.piece p) :=
-  Module.Finite.of_surjective (homogeneousProj G.piece p) fun x ↦
-    ⟨x, homogeneousProj_apply_of_mem G.piece x.property⟩
-
-/-- Only finitely many pieces of a finitely generated internally graded module have nonzero
-`Module.finrank`. -/
-theorem InternalGrading.finite_support_finrank_piece [Nontrivial R] (G : InternalGrading R M ι)
-    [Module.Finite R M] : (Function.support fun p ↦ Module.finrank R (G.piece p)).Finite :=
-  G.finite_piece_ne_bot.subset fun p hp hbot ↦ by
-    rw [Function.mem_support, hbot, finrank_bot] at hp
-    exact hp rfl
 
 /-- For a finitely generated internally graded module there is a degree strictly below
 which all pieces vanish. In a preorder a minimal support degree suffices. -/

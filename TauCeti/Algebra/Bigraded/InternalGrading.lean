@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bigraded.Basic
+public import TauCeti.Algebra.Module.GradedModule.FiniteRank
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.LinearAlgebra.Dimension.DirectSum
