@@ -955,6 +955,23 @@ theorem adelicUnitaryGroup.finitePart_negEquiv {s : ι → ℤˣ} (g : adelicUni
       adelicUnitaryGroup.finitePart E s g :=
   Subtype.ext (by simp)
 
+/-- The archimedean component of the inverse image of `g` under `g ↦ g⁻` is the inverse image of
+`g_∞` under `x ↦ x⁻`. -/
+@[simp]
+theorem adelicUnitaryGroup.infinitePart_negEquiv_symm {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E (-s)) :
+    adelicUnitaryGroup.infinitePart E s ((adelicUnitaryGroup.negEquiv E s).symm g) =
+      (infiniteAdelicUnitaryGroup.negEquiv E s).symm (adelicUnitaryGroup.infinitePart E (-s) g) :=
+  Subtype.ext (by simp)
+
+/-- The finite component of the inverse image of `g` under `g ↦ g⁻` is that of `g`. -/
+@[simp]
+theorem adelicUnitaryGroup.finitePart_negEquiv_symm {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E (-s)) :
+    adelicUnitaryGroup.finitePart E s ((adelicUnitaryGroup.negEquiv E s).symm g) =
+      adelicUnitaryGroup.finitePart E (-s) g :=
+  Subtype.ext (by simp)
+
 /-- `(x, 1)⁻ = (x⁻, 1)` for `x ∈ G_∞(s)`. -/
 @[simp]
 theorem adelicUnitaryGroup.negEquiv_ofInfinite {s : ι → ℤˣ}

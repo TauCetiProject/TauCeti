@@ -204,8 +204,10 @@ theorem identDistrib_cutoffMeasure_comp_negEquiv
     ⟨(adelicUnitaryGroup.negEquiv E s).toEquiv,
       adelicUnitaryGroup.continuous_negEquiv.measurable,
       adelicUnitaryGroup.continuous_negEquiv_symm.measurable⟩
-  have hT (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) : T (γ • g) = σm γ • T g :=
-    map_mul (adelicUnitaryGroup.negEquiv E s) _ _
+  -- `T` and `σm` are `g ↦ g⁻`, and the rational points act by left multiplication.
+  have hT (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) : T (γ • g) = σm γ • T g := by
+    simp only [T, σm, σ, MeasurableEquiv.coe_mk, Subgroup.smul_def, Equiv.subtypeEquiv_apply,
+      MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, smul_eq_mul, map_mul]
   have : HasOrbitCutoff (Measure.count : Measure W.rationalPoints) (adelicUnitaryGroup E (-s)) :=
     hσ.map_eq ▸ ((Measure.isOrbitCutoff_orbitCutoff _).map σm.measurable T hT).hasOrbitCutoff
   exact identDistrib_cutoffMeasure_comp hσ (T.measurable.measurePreserving μ) hT hF

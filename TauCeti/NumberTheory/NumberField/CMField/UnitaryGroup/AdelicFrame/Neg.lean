@@ -86,15 +86,6 @@ theorem val_frame_snd_neg :
     ((V.neg hc).frame.2 : Matrix ι ι 𝔸ᶠ[E]) = c • (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   GeneralLinearGroup.coe_mul_scalar _ _
 
-/-- Multiplying `x` by a scalar matrix does not change the conjugate `x⁻¹ M x`. -/
-private theorem conj_mul_scalar {R : Type*} [CommRing R] (x M : GL ι R) (a : Rˣ) :
-    (x * GeneralLinearGroup.scalar ι a)⁻¹ * M * (x * GeneralLinearGroup.scalar ι a) =
-      x⁻¹ * M * x := by
-  calc (x * GeneralLinearGroup.scalar ι a)⁻¹ * M * (x * GeneralLinearGroup.scalar ι a)
-      = (GeneralLinearGroup.scalar ι a)⁻¹ * (x⁻¹ * M * x * GeneralLinearGroup.scalar ι a) := by
-        group
-    _ = x⁻¹ * M * x := by rw [← GeneralLinearGroup.scalar_commute, inv_mul_cancel_left]
-
 /-- **`V` and `V⁻` have the same rational points**: `g⁻ ∈ G(-s)` lies in `Γ_{V⁻}` exactly when
 `g ∈ Γ_V`. -/
 @[simp]
@@ -107,7 +98,8 @@ theorem negEquiv_mem_rationalPoints_neg_iff (g : adelicUnitaryGroup E s) :
       (V.neg hc).rationalEmbedding ((MulEquiv.subgroupCongr hU).symm γ) =
         adelicUnitaryGroup.negEquiv E s (V.rationalEmbedding γ) :=
     Subtype.ext <| by
-      rw [coe_rationalEmbedding, frame_snd_neg, conj_mul_scalar]
+      rw [coe_rationalEmbedding, frame_snd_neg,
+        GeneralLinearGroup.mul_scalar_inv_mul_mul_mul_scalar]
       simp
   rw [rationalPoints_def, rationalPoints_def, MonoidHom.mem_range, MonoidHom.mem_range]
   refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨MulEquiv.subgroupCongr hU γ, ?_⟩, fun ⟨γ, hγ⟩ ↦ ⟨_, hγ ▸ hemb γ⟩⟩
