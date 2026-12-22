@@ -26,18 +26,16 @@ Let `θ_o (0)` have the largest valuation `top` and let `u` maximise
 gives `v θ_u (0) = v θ_{-u} (0)`, so it suffices that `top ≤ best`. Riemann's theta relation
 (`TauCeti.PolarizedPeriodMap.IsThetaTorus.sqrt_relIndex_mul_finsum_thetaProduct_mul_thetaProduct`)
 for the products `θ_{r o - s} θ_s θ_0 ^ (r - 2)` and `θ_o ^ r` expresses
-`#T θ_o (0) ^ r θ_{r o - s} (z) θ_s (z) θ_0 (z) ^ (r - 2)` as a sum of products of
-`θ_{o - t} (z) ^ r` with theta constants, each at most `best top ^ (r - 1)` by the ultrametric
-inequality. At torsion points `z` this bounds `top` times the product of the sizes of the three
-factors by `best ρ ^ r`, `ρ` the common theta norm of the `θ_t`, and the theta norm is
-multiplicative under good reduction, so the supremum of that product is `ρ ^ r`.
+`#T θ_o (0) ^ r θ_{r o - s} (z) θ_s (z) θ_0 (z) ^ (r - 2)` as `√[T : T[r]]` times a sum of
+products of `θ_{o - t} (z) ^ r` with theta constants, each at most `best top ^ (r - 1)` by the
+ultrametric inequality; `v √[T : T[r]] ≤ 1` as `√[T : T[r]]` is a natural number. At torsion points
+`z` this bounds `top` times the product of the sizes of the three factors by `best ρ ^ r`, `ρ` the
+common theta norm of the `θ_t`, and the theta norm is multiplicative under good reduction
+(`TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.iSup_prod`), so the supremum of that
+product is `ρ ^ r`.
 
 ## Main declarations
 
-* `TauCeti.AppellHumbertData.valuation_apply_eq_mul_thetaSize`: `v (f z)` is
-  `v (exp (B (z, z) / 2))` times the size of `f` at `z`.
-* `TauCeti.AppellHumbertData.HasGoodReduction.prod_thetaSize`: under good reduction, a product of
-  sizes of theta functions is a size, with the product of the suprema as supremum.
 * `TauCeti.PolarizedPeriodMap.IsThetaTorus.exists_forall_valuation_thetaCoord_zero_le`: the theta
   constants of largest valuation.
 
@@ -50,7 +48,8 @@ Adapted from `New.ThetaTori.ThetaTorus.exists_forall_valuation_thetaCoord_zero_l
 `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6` (lineage: grh-lean, https://github.com/lsernau/grh-lean, commit `72fead1`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). Here `ϑ` is any nonzero theta function for `Λ_Λ`,
-and the multiplicativity is applied to products of sizes over a finite index set.
+and the multiplicativity is applied to products of sizes over a finite index set
+(`TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.iSup_prod`).
 -/
 
 public section
@@ -59,46 +58,6 @@ noncomputable section
 
 open Complex NumberField IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
 open scoped NNReal NumberField.AdeleRing
-
-namespace TauCeti.AppellHumbertData
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
-  {v : Valuation ℂ ℝ≥0}
-
-/-- The valuation of `f (z)` at a torsion point `z` is `v (exp (B (z, z) / 2))` times the size of
-`f` at `z`. -/
-theorem valuation_apply_eq_mul_thetaSize (B : V →L[ℝ] V →L[ℂ] ℂ) (f : V → ℂ)
-    (z : L.torsionPoints) :
-    v (f z) = v (exp (B z z / 2)) * thetaSize L v B f z := by
-  rw [thetaSize_apply, map_mul, ← mul_assoc, ← map_mul, ← Complex.exp_add, add_neg_cancel,
-    Complex.exp_zero, map_one, one_mul]
-
-variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
-
-/-- **Products of sizes under good reduction.** If `D` has good reduction at `v`, the product of
-the sizes of theta functions `f_i` of `D`, `i ∈ s`, `s` nonempty, is a size of some degree, and
-its supremum is the product of the suprema. -/
-theorem HasGoodReduction.prod_thetaSize {D : AppellHumbertData L} {r : ℕ}
-    (hG : D.HasGoodReduction v r) {ι : Type*} {f : ι → V → ℂ} (hf : ∀ i, f i ∈ D.thetaSpace)
-    {s : Finset ι} (hs : s.Nonempty) :
-    ∃ C, (fun z ↦ ∏ i ∈ s, thetaSize L v D.form (f i) z) ∈ thetaSizes L v C ∧
-      ⨆ z, ∏ i ∈ s, thetaSize L v D.form (f i) z = ∏ i ∈ s, ⨆ z, thetaSize L v D.form (f i) z := by
-  classical
-  induction hs using Finset.Nonempty.cons_induction with
-  | singleton a =>
-    exact ⟨D.form, by simpa using thetaSize_mem_thetaSizes hG.toIsAmpleType (hf a), by simp⟩
-  | cons a s ha _ ih =>
-    obtain ⟨C, hC, hsup⟩ := ih
-    have hφ := thetaSize_mem_thetaSizes (v := v) hG.toIsAmpleType (hf a)
-    have hmem := mul_shift_mem_thetaSizes hφ hC 0
-    simp only [add_zero] at hmem
-    refine ⟨D.form + C, by simpa only [Finset.prod_cons] using hmem, ?_⟩
-    simp only [Finset.prod_cons]
-    rw [← hsup]
-    exact hasMultiplicativeThetaNorm_iff.mp hG.hasMultiplicativeThetaNorm hφ hC
-      (bddAbove_of_mem_thetaSizes hφ) (bddAbove_of_mem_thetaSizes hC)
-
-end TauCeti.AppellHumbertData
 
 namespace TauCeti.PolarizedPeriodMap
 
@@ -183,8 +142,6 @@ private theorem valuation_mul_prod_thetaCoord_le (hx : x.IsThetaTorus)
     (b' := 0) hϑ hϑ ha (by simp) ha (by simp) ht ht' 0 0 z 0
   simp only [hP, finsum_eq_sum_of_fintype, Pi.one_apply, one_smul, Function.const_apply,
     Finset.prod_const, Finset.card_univ, hcard] at hrel
-  have hnat (m : ℕ) : v (m : ℂ) ≤ 1 := by
-    simpa using (Valuation.valuationSubring.integers v).map_le_one (m : v.valuationSubring)
   have hterm (t : D.dualTorsion) : v (θ (-t + o) z ^ D.paddedNorm *
       ∏ i, θ (t + tripleIndex o s k i) 0) ≤ C ^ D.paddedNorm * (best * top ^ (k + 2)) := by
     rw [map_mul, map_pow]
@@ -198,7 +155,7 @@ private theorem valuation_mul_prod_thetaCoord_le (hx : x.IsThetaTorus)
         = v (∏ i, θ (tripleIndex o s k i) z) * top ^ D.paddedNorm := by rw [hk, mul_comm]
       _ = _ := h.symm
       _ ≤ 1 * (C ^ D.paddedNorm * (best * top ^ (k + 2))) :=
-        mul_le_mul' (hnat _) (v.map_sum_le fun t _ ↦ hterm t)
+        mul_le_mul' (v.map_natCast_le_one _) (v.map_sum_le fun t _ ↦ hterm t)
       _ = top ^ (k + 2) * (best * C ^ D.paddedNorm) := by ring
   rcases eq_or_ne top 0 with h0 | h0
   · simp [h0]
@@ -270,10 +227,10 @@ private theorem valuation_thetaCoord_le_min (hx : x.IsThetaTorus)
   have hcard : Fintype.card (Fin 2 ⊕ Fin (k + 1)) = D.paddedNorm := by simp [hk]; omega
   have hle (t : D.dualTorsion) (z : x.periodLattice.torsionPoints) : φ t z ≤ ρ :=
     hsup t ▸ AppellHumbertData.le_iSup_of_mem_thetaSizes (hmem t) z
-  obtain ⟨C, -, hprod⟩ := hG.prod_thetaSize
-    (fun i ↦ thetaCoord_mem_thetaSpace hϑ₀ (tripleIndex o s k i)) Finset.univ_nonempty
-  rw [form_appellHumbertData] at hprod
   have hΦ : ⨆ z, ∏ i, φ (tripleIndex o s k i) z = ρ ^ D.paddedNorm := by
+    have hprod := hG.hasMultiplicativeThetaNorm.iSup_prod (s := Finset.univ)
+      (φ := fun i ↦ φ (tripleIndex o s k i)) fun i _ ↦ hmem (tripleIndex o s k i)
+    rw [Finset.prod_fn] at hprod
     rw [hprod]
     exact (Finset.prod_congr rfl fun i _ ↦ hsup (tripleIndex o s k i)).trans (by simp [hcard])
   have hpt (z : x.periodLattice.torsionPoints) :
@@ -282,7 +239,7 @@ private theorem valuation_thetaCoord_le_min (hx : x.IsThetaTorus)
     set e := v (exp (x.form z z / 2))
     have he : 0 < e := v.pos_iff.mpr (exp_ne_zero _)
     have hval (t : D.dualTorsion) : v (x.thetaCoord ϑ t z) = e * φ t z :=
-      AppellHumbertData.valuation_apply_eq_mul_thetaSize _ _ z
+      AppellHumbertData.valuation_apply_eq_mul_thetaSize _ z
     have h := valuation_mul_prod_thetaCoord_le hx hϑr hv hk ho hu (z := z) (C := e * ρ)
       (fun t ↦ by rw [hval]; exact mul_le_mul' le_rfl (hle t z))
     simp only [map_prod, hval, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
