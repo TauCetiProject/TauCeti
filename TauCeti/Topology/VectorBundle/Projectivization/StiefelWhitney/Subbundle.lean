@@ -31,6 +31,7 @@ formula becomes `w(E) = w(W) w(Wᗮ)`
 
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_of_range_eq`: the class of a
   subbundle is that of any bundle embedded onto it.
+* `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_pullback`: `w(g^* W) = g^* w(W)`.
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_mul_orthogonal`:
   `w(E) = w(W) w(Wᗮ)`.
 * `TauCeti.HasLocalSubbundleFrames.totalStiefelWhitneyClass_eq_one_add`: `w(W) = 1 + w₁(W)` for a
@@ -127,6 +128,27 @@ theorem totalStiefelWhitneyClass_eq_of_range_eq (hW : HasLocalSubbundleFrames F 
     (LinearEquiv.ofEq _ _ (hrange x))).toContinuousLinearEquiv
   exact (totalStiefelWhitneyClass_eq_of_continuousLinearEquiv (Φ := Φ)
     (hemb.continuous_iff.2 hφ)).symm
+
+omit [FiniteDimensional ℝ F] in
+/-- **Naturality of the class of a subbundle**: the class of the pullback of a subbundle `W` along
+`g` is the pullback of the class of `W`, `w(g^* W) = g^* w(W)`. -/
+@[simp]
+theorem totalStiefelWhitneyClass_pullback (hW : HasLocalSubbundleFrames F (Fin n) W)
+    {B' : Type} [TopologicalSpace B'] [CompactSpace B'] (g : C(B', B)) :
+    (hW.pullback g).totalStiefelWhitneyClass =
+      TopCat.singularCohomologyAlgHom (TopCat.ofHom g) hW.totalStiefelWhitneyClass := by
+  refine hW.totalStiefelWhitneyClass_induction
+    (p := fun a ↦ _ = TopCat.singularCohomologyAlgHom (TopCat.ofHom g) a) fun hemb ↦ ?_
+  rw [← TauCeti.totalStiefelWhitneyClass_pullback]
+  -- The pullback bundle `g^* W` is embedded onto the subspaces `W (g y)` of the fibres of `g^* E`
+  -- by the inclusions `W (g y) → E (g y)`; its composite with the lift `g^* E → E` is the lift
+  -- `g^* W → W` followed by the inclusion `W → E`.
+  refine (hW.pullback g).totalStiefelWhitneyClass_eq_of_range_eq
+    (φ := fun y ↦ (W (g y)).subtype) (fun y ↦ (W (g y)).subtype_injective)
+    (fun y ↦ (W (g y)).range_subtype) ?_
+  exact (inducing_pullbackTotalSpaceEmbedding F E g).continuous_iff.2 <|
+    (FiberBundle.continuous_proj (Fin n → ℝ) _).prodMk <|
+      hemb.continuous.comp (Pullback.continuous_lift (Fin n → ℝ) _ g)
 
 /-- **The Whitney sum formula for a subbundle and its orthogonal complement**:
 `w(E) = w(W) w(Wᗮ)`. -/

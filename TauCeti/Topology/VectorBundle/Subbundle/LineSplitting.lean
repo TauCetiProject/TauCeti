@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+public import TauCeti.Topology.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Subbundle.Map
-public import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Order.CompleteLattice.Basic
 

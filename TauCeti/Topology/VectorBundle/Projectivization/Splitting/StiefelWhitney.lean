@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.InjectiveMap
 public import TauCeti.Topology.VectorBundle.Projectivization.Splitting
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Subbundle
 
@@ -64,17 +65,10 @@ variable {B : Type} [TopologicalSpace B] [CompactSpace B]
 /-! ### The splitting principle for mod `2` cohomology -/
 
 /-- The maps that are surjective and injective on mod `2` cohomology in every degree. -/
-private def modTwoSplittingMaps : MorphismProperty TopCat.{0} := fun _ _ f ↦
-  Surjective f ∧ ∀ n, Injective (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} (ZMod 2)))
-    (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2))) f n)
-
-private instance isMultiplicative_modTwoSplittingMaps : modTwoSplittingMaps.IsMultiplicative where
-  id_mem X := ⟨surjective_id, fun n ↦ by
-    rw [TopCat.singularCohomologyMap_id]
-    exact injective_id⟩
-  comp_mem f g hf hg := ⟨by simpa using hg.1.comp hf.1, fun n ↦ by
-    rw [TopCat.singularCohomologyMap_comp]
-    simpa using (hf.2 n).comp (hg.2 n)⟩
+private abbrev modTwoSplittingMaps : MorphismProperty TopCat.{0} :=
+  MorphismProperty.surjective TopCat ⊓
+    TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+      (𝟙_ (ModuleCat.{0} (ZMod 2)))
 
 /-- The projection of the projectivization of a bundle of positive rank over a compact base is
 surjective and injective on mod `2` cohomology. -/
@@ -84,8 +78,9 @@ private theorem modTwoSplittingMaps_projHom {V : Type} [NormedAddCommGroup V]
     modTwoSplittingMaps (projHom ℝ F E V) := by
   have : Nontrivial V := finrank_pos_iff.1 (by rwa [(Fact.out : finrank ℝ V = finrank ℝ F)])
   exact ⟨FiberBundle.surjective_proj (ℙ ℝ V) (ProjectiveBundle ℝ F E V),
-    injective_singularCohomologyMap_projHom (Nat.succ_pred_eq_of_pos h).symm
-      (modTwoLineClass F E V) span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top⟩
+    (TopCat.singularCohomologyInjective_iff _).2 <|
+      injective_singularCohomologyMap_projHom (Nat.succ_pred_eq_of_pos h).symm
+        (modTwoLineClass F E V) span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top⟩
 
 variable (E) in
 /-- **The splitting principle for mod `2` cohomology.** For a real vector bundle `E` of rank `n`
@@ -95,8 +90,8 @@ with fibre inner products over a compact base `B` there are a compact space `X` 
 theorem exists_isOrthogonalLineSplitting_modTwo {n : ℕ} (hn : finrank ℝ F = n) :
     ∃ (X : Type) (_ : TopologicalSpace X) (_ : CompactSpace X) (f : C(X, B)),
       Surjective f ∧
-      (∀ i, Injective (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} (ZMod 2)))
-        (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2))) (TopCat.ofHom f) i)) ∧
+      TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+        (𝟙_ (ModuleCat.{0} (ZMod 2))) (TopCat.ofHom f) ∧
       ∃ L : Fin n → Π x, Submodule ℝ (((f : X → B) *ᵖ E) x), IsOrthogonalLineSplitting F L := by
   obtain ⟨X, _, _, f, hf, L, hL⟩ :=
     exists_isOrthogonalLineSplitting (𝕜 := ℝ) modTwoSplittingMaps modTwoSplittingMaps_projHom E hn

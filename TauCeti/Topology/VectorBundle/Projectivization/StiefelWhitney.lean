@@ -66,7 +66,6 @@ definitions are not compared here.
 
 ## Main definitions
 
-* `TauCeti.ModTwoCohomology X n`: the mod `2` cohomology `Hⁿ(X; 𝔽₂)`.
 * `TauCeti.stiefelWhitneyClass F E V i`: the `i`-th Stiefel–Whitney class `wᵢ(E) ∈ Hⁱ(B; 𝔽₂)`.
 * `TauCeti.stiefelWhitneyRelation F E V g α`: the class `∑_{i ≤ n} g^* wᵢ(E) αⁿ⁻ⁱ` of the mod `2`
   cohomology ring of `Y`, for `g : Y → B` and `α ∈ H¹(Y; 𝔽₂)`.
@@ -120,10 +119,6 @@ open scoped LinearAlgebra.Projectivization DirectSum
 namespace TauCeti
 
 open ProjectiveBundle
-
-/-- The mod `2` cohomology `Hⁿ(X; 𝔽₂)`, as a type. -/
-abbrev ModTwoCohomology (X : TopCat.{0}) (n : ℕ) : Type :=
-  X.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n
 
 variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]

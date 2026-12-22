@@ -125,7 +125,11 @@ theorem continuous_starProjection (hW : HasLocalSubbundleFrames F (Fin n) W)
       rw [← (W p.proj).subtypeₗᵢ.orthonormal_comp_iff]
       simpa [Function.comp_def] using hon)
   rw [IsSubbundleFrameOn.trivOperator_apply hpb, b.starProjection_eq_sum_rankOne]
-  simp [b]
+  -- The vectors of `b` are those of the frame `u` at `p.proj`, so both sides are
+  -- `∑ i, ⟪u i, v⟫ • u i` read in the trivialization.
+  have hb (i : Fin n) : ((b i : W p.proj) : E p.proj) = u i p.proj := by
+    simp only [b, Basis.coe_toOrthonormalBasis, IsSubbundleFrameOn.coe_basis]
+  simp only [hb, sum_apply, InnerProductSpace.rankOne_apply]
 
 /-- **The orthogonal complement of a subbundle in a larger one is a subbundle.** For subbundles
 `L ≤ W` of ranks `m` and `n`, the orthogonal complements `Lᗮ ⊓ W` have continuous local frames with

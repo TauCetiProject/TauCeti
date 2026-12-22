@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import TauCeti.Topology.VectorBundle.Projectivization.Tautological
 public import TauCeti.Topology.VectorBundle.Subbundle.LineSplitting
+public import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 
 /-!
@@ -63,10 +64,7 @@ variable {𝕜 : Type u} [RCLike 𝕜]
 identities and is closed under composition, and contains the projection `P(E) → B` for every bundle
 `E` of positive rank over a compact base `B`. For every vector bundle `E` of rank `n` with fibre
 inner products over a compact base `B` there are a compact space `X` and a map `f : X → B` in `P`
-such that the pullback of `E` along `f` is the orthogonal sum of `n` line subbundles.
-
-The map `f` is an iterated projectivization: `X` is `B` for `n = 0`, and in positive rank it is the
-space given by induction for the orthogonal complement of the tautological line over `P(E)`. -/
+such that the pullback of `E` along `f` is the orthogonal sum of `n` line subbundles. -/
 theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.IsMultiplicative]
     (hP : ∀ {B : Type u} [TopologicalSpace B] [CompactSpace B] {F : Type u} [NormedAddCommGroup F]
       [NormedSpace 𝕜 F] {E : B → Type u} [∀ x, NormedAddCommGroup (E x)]
@@ -88,6 +86,8 @@ theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.Is
     have (x : B) : Subsingleton (E x) :=
       have := finrank_zero_iff.1 hn
       (VectorBundle.continuousLinearEquivAt 𝕜 F E x).toEquiv.subsingleton
+    -- The fibre of the pullback along the identity over `x` is `E x` by definition of
+    -- `Bundle.Pullback`.
     have (x : B) : Subsingleton ((((ContinuousMap.id B : C(B, B)) : B → B) *ᵖ E) x) := this x
     exact ⟨B, inferInstance, inferInstance, .id B, P.id_mem (TopCat.of B), fun i ↦ i.elim0,
       .of_subsingleton _⟩
@@ -112,16 +112,23 @@ theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.Is
     have : ContinuousFiberNorm (Fin n → 𝕜) fun y ↦ (L₀ y)ᗮ :=
       continuousFiberNorm_subbundle F _ _
     obtain ⟨X, _, _, g, hg, L, hL⟩ := ih (F := Fin n → 𝕜) (fun y ↦ (L₀ y)ᗮ) (by simp)
+    -- By definition of `Bundle.Pullback`, the fibre of `(q ∘ g)^* E` over `x` and the fibre of
+    -- `q^* E` over `g x` are both `E (q (g x))`, so `L₀ (g x)` is a subspace of the former.
     have (x : X) : Submodule.HasOrthogonalProjection
         (E := (((q.comp g : C(X, B)) : X → B) *ᵖ E) x) (L₀ (g x)) := horth (g x)
+    -- The inclusion of `g^* (L₀ᗮ)` into `(q ∘ g)^* E` is continuous: its composite with the lift
+    -- `(q ∘ g)^* E → E` is the lift `g^* (L₀ᗮ) → L₀ᗮ`, followed by the inclusion `L₀ᗮ → q^* E` and
+    -- the lift `q^* E → E`.
+    have hφ : Continuous fun p : TotalSpace (Fin n → 𝕜) ((g : X → Q) *ᵖ fun y ↦ (L₀ y)ᗮ) ↦
+        TotalSpace.mk' F (E := ((q.comp g : C(X, B)) : X → B) *ᵖ E) p.proj
+          ((L₀ (g p.proj))ᗮ.subtypeₗᵢ p.snd) :=
+      (inducing_pullbackTotalSpaceEmbedding F E (q.comp g)).continuous_iff.2 <|
+        (FiberBundle.continuous_proj (Fin n → 𝕜) _).prodMk <|
+          (Pullback.continuous_lift F E q).comp (hincl.comp
+            (Pullback.continuous_lift (Fin n → 𝕜) _ g))
     exact ⟨X, inferInstance, inferInstance, q.comp g, P.comp_mem (TopCat.ofHom g)
       (projHom 𝕜 F E V) hg (hP (by omega)), _,
       hL.cons (E := ((q.comp g : C(X, B)) : X → B) *ᵖ E) (hL₀.pullback_comp g)
-        (fun x ↦ (L₀ (g x))ᗮ.subtypeₗᵢ)
-        ((inducing_pullbackTotalSpaceEmbedding F E (q.comp g)).continuous_iff.2 <|
-          (FiberBundle.continuous_proj (Fin n → 𝕜) _).prodMk <|
-            (Pullback.continuous_lift F E q).comp (hincl.comp
-              (Pullback.continuous_lift (Fin n → 𝕜) _ g)))
-        fun x ↦ (L₀ (g x))ᗮ.range_subtype⟩
+        (fun x ↦ (L₀ (g x))ᗮ.subtypeₗᵢ) hφ fun x ↦ (L₀ (g x))ᗮ.range_subtype⟩
 
 end TauCeti
