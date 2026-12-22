@@ -145,15 +145,16 @@ private theorem mpullback_comp_apply (η : SmoothForm (IB.prod IH) (ManifoldTota
   rw [hfun, mpullback_comp_at hs ((hf _).mdifferentiableAt (by simp)),
     SmoothForm.coe_mpullback]
 
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] [LieGroup IH ∞ H]
+omit [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B]
+  [LieGroup IG ∞ G] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] [LieGroup IH ∞ H]
   [ContMDiffFiberBundle ∞ H Q IB IH] in
 /-- Through every point `p` of `P` passes a smooth local section
-(`TauCeti.PrincipalBundle.exists_contMDiffOn_section_apply_eq`), as an index of the gluing. -/
+(`TauCeti.ManifoldTotalSpace.exists_contMDiffOn_section_apply_eq`), as an index of the gluing. -/
 private theorem exists_smoothLocalSection (b : B) (p : P b) :
     ∃ i : SmoothLocalSection IB IG G P, b ∈ i.val.1 ∧ i.val.2 b = p := by
   obtain ⟨U, s, hU, hb, hs, rfl⟩ :=
-    exists_contMDiffOn_section_apply_eq (IB := IB) (IG := IG) (G := G) (n := ∞) b p
+    ManifoldTotalSpace.exists_contMDiffOn_section_apply_eq (IB := IB) (IF := IG) (F := G) (n := ∞)
+      b p
   exact ⟨⟨(U, s), hU, hs⟩, hb, rfl⟩
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
