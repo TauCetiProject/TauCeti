@@ -56,8 +56,8 @@ puts the group theory back and reads it as membership in a Selmer group.
 * `WeierstrassCurve.Affine.valuation_deriv_root_le_one`: then `f' θ` is integral at `w` too.
 * `WeierstrassCurve.Affine.valuation_deriv_root_eq_one`: if `a₂` and `a₄` are integral and
   `disc f` is a unit at the prime under `w`, `f' θ` is a `w`-unit.
-* `WeierstrassCurve.Affine.valuation_cofactor_eq_one`: if `f' θ` is a `w`-unit, `x` is integral
-  and `x - θ` is not a unit, then the cofactor of `x - θ` in the Weierstrass equation is a unit.
+* `WeierstrassCurve.Affine.valuation_cofactor_eq_one`: if `f' θ` is a `w`-unit and `x - θ`
+  has valuation less than `1`, then the cofactor of `x - θ` in the Weierstrass equation is a unit.
 * `WeierstrassCurve.Affine.valuation_projFactor_torsion_eq_one`: at a root `x` of `f` with `f' x`
   a unit, the component of the corrected `2`-torsion representative `x - T + fCofactor x` is a
   unit.
@@ -313,7 +313,7 @@ lemma valuation_deriv_root_eq_one
   simpa only [map_sub, map_add, map_mul, map_pow, map_ofNat] using h
 
 /-- If `a₂`, `a₄` and `a₆` are integral at the prime under `w` and `f' θ = 3θ² + 2a₂θ + a₄` is a
-`w`-unit, if `x` is `w`-integral and `x - θ` is not a `w`-unit, then the cofactor
+`w`-unit, and if `x - θ` has `w`-adic valuation less than `1`, then the cofactor
 `θ² + (x + a₂)θ + (x² + a₂x + a₄)` is a `w`-unit: it differs from `f' θ` by the multiple
 `(x - θ)(x + 2θ + a₂)` of `x - θ`.
 
@@ -321,7 +321,6 @@ Stated in the shape `mk_fCofactor_eq` produces, so that it applies to the image 
 in the field factor without reshaping. -/
 lemma valuation_cofactor_eq_one {x : K}
     (hderiv : w.valuation (𝕃 p) (3 * θ p ^ 2 + 2 * ι p W.a₂ * θ p + ι p W.a₄) = 1)
-    (hx : w.valuation (𝕃 p) (ι p x) ≤ 1)
     (hlt : w.valuation (𝕃 p) (ι p x - θ p) < 1) :
     w.valuation (𝕃 p) (θ p ^ 2 + (ι p x + ι p W.a₂) * θ p
       + (ι p x ^ 2 + ι p W.a₂ * ι p x + ι p W.a₄)) = 1 := by
@@ -333,8 +332,10 @@ lemma valuation_cofactor_eq_one {x : K}
   set A := algebraMap K L W.a₄
   have hA₂ : ν A₂ ≤ 1 := W.valuation_algebraMap_le_one R p w ha₂
   have ht : ν t ≤ 1 := W.valuation_root_le_one R p ha₂ ha₄ ha₆
+  -- `x = (x - θ) + θ` is integral at `w`
+  have hs : ν s ≤ 1 := by simpa using ν.map_add_le hlt.le ht
   have h2t : s + 2 * t + A₂ ∈ ν.integer :=
-    add_mem (add_mem hx (mul_mem (ofNat_mem _ 2) ht)) hA₂
+    add_mem (add_mem hs (mul_mem (ofNat_mem _ 2) ht)) hA₂
   have hlt' : ν ((s - t) * (s + 2 * t + A₂)) < ν (3 * t ^ 2 + 2 * A₂ * t + A) := by
     rw [hderiv, map_mul]
     exact (mul_le_of_le_one_right' h2t).trans_lt hlt
@@ -478,7 +479,7 @@ private lemma even_valuationOfNeZero_sub_root_of_le_one
   rw [hu] at hlt
   have hcof : ν (t ^ 2 + (algebraMap K L x + A₂) * t
       + (algebraMap K L x ^ 2 + A₂ * algebraMap K L x + A)) = 1 :=
-    W.valuation_cofactor_eq_one R p ha₂ ha₄ ha₆ hderiv hx' hlt
+    W.valuation_cofactor_eq_one R p ha₂ ha₄ ha₆ hderiv hlt
   have hy0 : algebraMap K L y ≠ 0 := (_root_.map_ne_zero _).mpr (W.y_ne_zero_of_eval_f_ne_zero h hx)
   have hkey : ν (u : L) = ν ((Units.mk0 _ hy0 : Lˣ) : L) ^ 2 := by
     rw [Units.val_mk0, ← map_pow, ← hfac, map_mul, hcof, mul_one]

@@ -95,8 +95,8 @@ What is adapted here is the object and the observation that the integral closure
 class-group route to the induced map on points. Of the structural instances, module-finiteness and
 Dedekindness are ported, in the siblings `IntermediateRing/Finite.lean` and
 `IntermediateRing/Dedekind.lean` rather than here, both without separability: the former uses
-separability-free finite normalization, and the latter uses
-`TauCeti.IsIntegralClosure.isDedekindDomain` in place of the Mathlib route the source uses.
+separability-free finite normalization, and the latter uses the former in place of the Mathlib route
+the source uses.
 `IntermediateRing/IntegrallyClosed.lean` proves integral closedness without it either.
 `instFractionRingB` is ported in `IntermediateRing/Rank.lean` as
 `isFractionRing_intermediateRing`, with the pullback-induced algebra structures installed locally

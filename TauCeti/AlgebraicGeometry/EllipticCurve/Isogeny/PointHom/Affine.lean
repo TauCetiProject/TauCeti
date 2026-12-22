@@ -94,7 +94,7 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace_of_forall_inertiaDeg
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
+  have := φ.isDedekindDomain_intermediateRing
   have : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
     φ.moduleFinite_intermediateRing fun _ ↦ rfl
   have : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -170,7 +170,7 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace [IsSepClosed F]
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
+  have := φ.isDedekindDomain_intermediateRing
   have : FaithfulSMul W₂.CoordinateRing φ.intermediateRing :=
     (faithfulSMul_iff_algebraMap_injective _ _).mpr φ.pullbackToIntermediateRing_injective
   -- the function-field extension along `φ`, over the base field
