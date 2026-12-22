@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.ExpNegBounds
+import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
@@ -112,7 +114,8 @@ theorem IsPoissonRandomMeasure.ae_lintegral_lt_top (h : IsPoissonRandomMeasure P
   obtain ⟨g', hg', hgg'⟩ := hg
   have hΛ : ∫⁻ x, min (g x : ℝ≥0∞) 1 ∂Λ = ∫⁻ x, min (g' x : ℝ≥0∞) 1 ∂Λ :=
     lintegral_congr_ae (hgg'.mono fun x hx => by simp only [hx])
-  filter_upwards [h.ae_ae_of_ae hgg',
+  rw [← h.intensity_eq, Measure.intensity_def] at hgg'
+  filter_upwards [Measure.ae_ae_of_ae_bind h.measurable.aemeasurable hgg',
     h.ae_lintegral_lt_top_of_measurable hg' (hΛ.symm.trans_lt hfin)] with ω hω hlt
   have hN : ∫⁻ x, g x ∂N ω = ∫⁻ x, g' x ∂N ω :=
     lintegral_congr_ae (hω.mono fun x hx => by simp only [hx])
@@ -158,12 +161,12 @@ theorem IsPoissonRandomMeasure.integrable_dichotomy (h : IsPoissonRandomMeasure 
     {f : X → E} (hf : AEStronglyMeasurable f Λ) :
     (∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞ → ∀ᵐ ω ∂P, Integrable f (N ω)) ∧
       (∫⁻ x, min ‖f x‖ₑ 1 ∂Λ = ∞ → ∀ᵐ ω ∂P, ¬ Integrable f (N ω)) := by
-  -- `f` agrees `N ω`-almost everywhere with a strongly measurable function, almost surely
+  -- `f` is almost everywhere strongly measurable for `N ω`, almost surely
+  have hf' : AEStronglyMeasurable f (P.bind N) := by
+    rwa [← Measure.intensity_def, h.intensity_eq]
   have hint : ∀ᵐ ω ∂P, Integrable f (N ω) ↔ ∫⁻ x, ‖f x‖ₑ ∂N ω < ∞ := by
-    filter_upwards [h.ae_ae_of_ae hf.ae_eq_mk] with ω hω
-    rw [Integrable, and_iff_right (hf.stronglyMeasurable_mk.aestronglyMeasurable.congr
-      (EventuallyEq.symm hω)),
-      hasFiniteIntegral_iff_eNorm]
+    filter_upwards [Measure.ae_aestronglyMeasurable_bind h.measurable.aemeasurable hf'] with ω hω
+    rw [Integrable, and_iff_right hω, hasFiniteIntegral_iff_eNorm]
   refine ⟨fun hfin => ?_, fun hinf => ?_⟩
   · have hm : AEMeasurable (fun x => ‖f x‖₊) Λ := by
       simpa only [toNNReal_eNorm] using hf.eNorm.ennreal_toNNReal
