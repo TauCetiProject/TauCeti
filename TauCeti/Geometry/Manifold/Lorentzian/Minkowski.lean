@@ -31,9 +31,10 @@ component is positive at one point, and every time orientation is `[∂_t]` or `
 * `TauCeti.Manifold.minkowskiMetric E k`: the Minkowski metric on `ℝ × E`, a Lorentzian metric
   of every class `C^k`.
 * `TauCeti.Manifold.minkowskiTimeOrientation E k`: its time orientation `[∂_t]`.
-* `TauCeti.Manifold.minkowskiProdMetric E k` and `TauCeti.Manifold.minkowskiProdTimeOrientation E k`:
-  the same metric and time orientation on the product of the manifolds `ℝ` and `E`, the
-  Robertson–Walker spacetime of scale factor `1` and flat fibre.
+* `TauCeti.Manifold.minkowskiProdMetric E k` and
+  `TauCeti.Manifold.minkowskiProdTimeOrientation E k`: the same metric and time orientation on the
+  product of the manifolds `ℝ` and `E`, the Robertson–Walker spacetime of scale factor `1` and flat
+  fibre.
 
 ## Main results
 
