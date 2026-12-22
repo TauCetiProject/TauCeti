@@ -8,8 +8,6 @@ module
 public import Mathlib.LinearAlgebra.LinearDisjoint
 public import Mathlib.Data.Fin.Tuple.Basic
 
-import Mathlib.RingTheory.Flat.Basic
-
 /-!
 # The induction on words behind the PBW bases
 
@@ -49,25 +47,22 @@ variable {ι K U : Type*} [CommRing K] [Ring U] [Algebra K U] {T : ι → U ≃�
 include hnil hcons
 
 /-- **Independence of ordered monomials.** Let `K` act faithfully on `U`, and let `B` and `P` be
-linearly disjoint `K`-submodules of `U`, with `B` flat. Suppose that the elements `Tᵢ⁻¹(d i n)` are
-in `B`, that the `d i n` are linearly independent for fixed `i`, and that the monomials of every
-proper suffix of `ω` are in `P`. Then the monomials of `ω` are linearly independent. If `K` is a
-field, then every `B` is flat, and `K` acts faithfully as soon as `U` is nontrivial. -/
+linearly disjoint `K`-submodules of `U`, at least one of them flat. Suppose that the elements
+`Tᵢ⁻¹(d i n)` are in `B`, that the `d i n` are linearly independent for fixed `i`, and that the
+monomials of every proper suffix of `ω` are in `P`. Then the monomials of `ω` are linearly
+independent. If `K` is a field, then every submodule is flat, and `K` acts faithfully as soon as `U`
+is nontrivial. -/
 theorem linearIndependent_of_word_recursion [FaithfulSMul K U] {B P : Submodule K U}
-    [Module.Flat K B]
-    (hBP : B.LinearDisjoint P) (hB : ∀ i n, (T i).symm (d i n) ∈ B)
+    (hBP : B.LinearDisjoint P) (hf : Module.Flat K B ∨ Module.Flat K P)
+    (hB : ∀ i n, (T i).symm (d i n) ∈ B)
     (hd : ∀ i, LinearIndependent K (d i)) (ω : List ι)
     (hP : ∀ i τ, i :: τ <:+ ω → ∀ a, M τ a ∈ P) : LinearIndependent K (M ω) := by
   induction ω with
   | nil =>
-    have : M [] = fun _ => (1 : U) := funext hnil
-    rw [this]
-    have : Unique (Fin ([] : List ι).length → ℕ) :=
-      inferInstanceAs (Unique (Fin 0 → ℕ))
-    refine Fintype.linearIndependent_iff.2 fun g hg a => ?_
-    rw [Fintype.sum_unique, ← Algebra.algebraMap_eq_smul_one] at hg
-    rw [Unique.eq_default a]
-    exact (FaithfulSMul.algebraMap_eq_zero_iff K U).1 hg
+    have : Subsingleton (Fin ([] : List ι).length → ℕ) :=
+      inferInstanceAs (Subsingleton (Fin 0 → ℕ))
+    refine LinearIndependent.of_subsingleton' finZeroElim fun c hc => ?_
+    rwa [hnil, ← Algebra.algebraMap_eq_smul_one, FaithfulSMul.algebraMap_eq_zero_iff] at hc
   | cons i ω ih =>
     have h1 : LinearIndependent K fun n => (⟨(T i).symm (d i n), hB i n⟩ : B) :=
       LinearIndependent.of_comp B.subtype
@@ -75,7 +70,7 @@ theorem linearIndependent_of_word_recursion [FaithfulSMul K U] {B P : Submodule 
     have h2 : LinearIndependent K fun a => (⟨M ω a, hP i ω List.suffix_rfl a⟩ : P) :=
       LinearIndependent.of_comp P.subtype
         (ih fun j τ hτ => hP j τ (hτ.trans (List.suffix_cons i ω)))
-    have h3 := ((hBP.linearIndependent_mul_of_flat_left h1 h2).map' (T i).toLinearMap
+    have h3 := ((hBP.linearIndependent_mul_of_flat hf h1 h2).map' (T i).toLinearMap
       (LinearMap.ker_eq_bot.2 (T i).injective)).comp
         (Fin.consEquiv fun _ : Fin (ω.length + 1) => ℕ).symm (Equiv.injective _)
     convert h3 using 1
@@ -108,22 +103,21 @@ private theorem mem_span_mul_of_word_recursion
     simp [L, mul_assoc]
 
 /-- **Spanning by ordered monomials.** Let `K` be an algebra over a commutative ring `R`. Let `P` be
-an `R`-submodule of `U` with `1 ∈ P`, contained in a `K`-submodule `P'` which is linearly disjoint
+an `R`-submodule of `U`, contained in a `K`-submodule `P'` with `1 ∈ P'` which is linearly disjoint
 from the `K`-submodule `B`. Suppose that every element of `P` is a combination over `R` of products
-`d i n * Tᵢ(s)` with `s ∈ P`, for each `i`, that a `K`-linear map `ε : U → K` with `ε(1) = 1` maps
+`d i n * Tᵢ(s)` with `s ∈ P`, for each `i`, that a `K`-linear map `ε : P' → K` with `ε(1) = 1` maps
 `P` into the image of `R`, and that `T_ω⁻¹` maps the monomials of `ω` into `B`. Then every `x ∈ P`
 with `T_ω⁻¹(x) ∈ B` is a combination of these monomials over `R`. -/
 theorem mem_span_of_word_recursion {B P' : Submodule K U}
-    (hBP : B.LinearDisjoint P') (hPP' : ∀ x ∈ P, x ∈ P') (hP1 : 1 ∈ P)
+    (hBP : B.LinearDisjoint P') (hPP' : ∀ x ∈ P, x ∈ P') (hP1 : 1 ∈ P')
     (hstep : ∀ i, ∀ x ∈ P, x ∈ Submodule.span R {y | ∃ n, ∃ s ∈ P, y = d i n * T i s})
-    {ε : U →ₗ[K] K} (hε1 : ε 1 = 1)
-    (hε : ∀ x ∈ P, ε x ∈ (algebraMap R K).range) {ω : List ι}
+    {ε : P' →ₗ[K] K} (hε1 : ε ⟨1, hP1⟩ = 1)
+    (hε : ∀ x, ∀ hx : x ∈ P, ε ⟨x, hPP' x hx⟩ ∈ (algebraMap R K).range) {ω : List ι}
     (hB : ∀ a, (ω.map T).prod.symm (M ω a) ∈ B) {x : U} (hx : x ∈ P)
     (hxB : (ω.map T).prod.symm x ∈ B) : x ∈ Submodule.span R (Set.range (M ω)) := by
   set V := (ω.map T).prod
   let E : B ⊗[K] P' →ₗ[K] U :=
-    (TensorProduct.rid K U).toLinearMap ∘ₗ
-      TensorProduct.map B.subtype (ε ∘ₗ P'.subtype)
+    (TensorProduct.rid K U).toLinearMap ∘ₗ TensorProduct.map B.subtype ε
   have hE : ∀ b p, E (b ⊗ₜ p) = ε p • (b : U) := fun b p => by
     simp only [E, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_toLinearMap, rid_tmul]
     rfl
@@ -151,7 +145,7 @@ theorem mem_span_of_word_recursion {B P' : Submodule K U}
       · rw [map_smul, h1, ← map_smul, algebraMap_smul]
       · rw [map_smul, h2, ← map_smul, algebraMap_smul]
   obtain ⟨t, ht, τ, h1, h2⟩ := key x (mem_span_mul_of_word_recursion hnil hcons hstep ω x hx)
-  have hτ : τ = ⟨V.symm x, hxB⟩ ⊗ₜ ⟨1, hPP' 1 hP1⟩ :=
+  have hτ : τ = ⟨V.symm x, hxB⟩ ⊗ₜ ⟨1, hP1⟩ :=
     hBP.injective (h1.trans (by simp))
   rw [hτ, hE] at h2
   have : x = t := V.symm.injective (by simpa [hε1] using h2)
