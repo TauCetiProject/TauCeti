@@ -89,6 +89,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   compact.
 * `Subgroup.compactSpace_quotient_pi`: if every `G i ⧸ N i` is compact, then so is the quotient of
   `∀ i, G i` by the product subgroup.
+* `Subgroup.compactSpace_quotient_prod`: if `G₁ ⧸ H₁` and `G₂ ⧸ H₂` are compact, then so is
+  `(G₁ × G₂) ⧸ (H₁ × H₂)`.
 -/
 
 public section
@@ -234,6 +236,20 @@ theorem compactSpace_quotient_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (
     (hf ▸ QuotientGroup.continuous_mk)) fun q ↦ ?_
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   exact ⟨_, congrFun hf g⟩
+
+/-- The coset space of a product of two groups by a product of cocompact subgroups is compact, as a
+continuous image of the product of the two coset spaces. -/
+@[to_additive compactSpace_quotient_prod /-- The coset space of a product of two additive groups by
+a product of cocompact additive subgroups is compact. -/]
+instance compactSpace_quotient_prod {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁]
+    [SeparatelyContinuousMul G₁] [Group G₂] [TopologicalSpace G₂] [SeparatelyContinuousMul G₂]
+    (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) [CompactSpace (G₁ ⧸ H₁)] [CompactSpace (G₂ ⧸ H₂)] :
+    CompactSpace ((G₁ × G₂) ⧸ H₁.prod H₂) := by
+  refine (QuotientGroup.prodEquiv H₁ H₂).symm.surjective.compactSpace <|
+    (QuotientGroup.isOpenQuotientMap_mk.prodMap QuotientGroup.isOpenQuotientMap_mk)
+      |>.continuous_comp_iff.1 <| QuotientGroup.continuous_mk.congr fun ⟨x, y⟩ ↦ ?_
+  rw [Function.comp_apply, Equiv.eq_symm_apply, QuotientGroup.prodEquiv_apply]
+  simp
 
 /-- Quotients by equal subgroups, normal or not, are homeomorphic: `Subgroup.quotientEquivOfEq` is
 a homeomorphism for the quotient topologies. -/
