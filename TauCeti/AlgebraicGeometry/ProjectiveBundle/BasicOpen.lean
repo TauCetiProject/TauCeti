@@ -31,7 +31,7 @@ chart (`ProjectiveBundles.projectiveBundle.basicOpen_eq_image`). In particular i
 degree one.
 
 The standard opens are intrinsic: a morphism `g : X ⟶ P(E)` pulls `D₊(e)` back to the nonvanishing
-locus of the pullback of `τ(e)` (`AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSections`).
+locus of the pullback of `τ(e)` (`ProjectiveBundles.projectiveBundle.preimage_basicOpen`).
 Morphisms to `P(E)` are therefore tested on the standard opens, for instance to show that they are
 immersions.
 
@@ -77,6 +77,15 @@ theorem basicOpen_def (U : S.Opens) (e : Γ(E, U)) :
 /-- The standard open of a section over `U` lies over `U`. -/
 theorem basicOpen_le (U : S.Opens) (e : Γ(E, U)) : basicOpen S E U e ≤ projection S E ⁻¹ᵁ U :=
   Scheme.Modules.nonvanishingLocus_le _
+
+/-- **Preimages of standard opens.** A morphism `g : X ⟶ P(E)` pulls the standard open `D₊(e)`
+back to the nonvanishing locus of the pullback `g^* τ(e)` of the tautological section. -/
+theorem preimage_basicOpen {X : Scheme.{u}} (g : X ⟶ projectiveBundle S E) (U : S.Opens)
+    (e : Γ(E, U)) :
+    g ⁻¹ᵁ basicOpen S E U e =
+      ((Scheme.Modules.pullback g).obj (twistingSheaf S E 1).obj).nonvanishingLocus
+        (g.pullbackSections _ _ (tautologicalSection S E U e)) :=
+  (g.nonvanishingLocus_pullbackSections _).symm
 
 /-- **Tautological sections restrict.** Restricting `τ(e)` from `π⁻¹ U` to `π⁻¹ U'`, along an
 inclusion `U' ⟶ U`, gives the tautological section of the restriction of `e` to `U'`. -/
