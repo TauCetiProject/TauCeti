@@ -44,6 +44,9 @@ the definition above, and for `S = ⊤` it is the version up to signs.
 * `TauCeti.IsCrystalBasis.mono_sign`: a crystal basis is a crystal basis up to signs.
 * `TauCeti.IsCrystalBasis.index_eq_of_sub_mem`: if the `P_μ` are independent, then members of `P_μ`
   and `P_ν` that agree modulo `𝔪 L` and are nonzero modulo `𝔪 L` have `μ = ν`.
+* `TauCeti.IsCrystalBasis.of_congr`: the set `B` can be replaced by other representatives in the
+  `P_μ` of the same classes modulo `𝔪 L`.
+* `TauCeti.IsCrystalBasis.map`: transport along a linear equivalence that intertwines the operators.
 * `TauCeti.IsCrystalBasis.of_basis`: a criterion for a `K`-basis and its `O`-span.
 
 ## References
@@ -75,7 +78,12 @@ subspaces of `V`, let `O` be a local ring with maximal ideal `𝔪`, and let `S`
   `s b'` with `b' ∈ B` and `s ∈ S`;
 * for `b, b' ∈ B` and `s ∈ S`, `Fₖ b ≡ s b'` if and only if `Eₖ b' ≡ s b`.
 
-Crystal bases without signs are the case `S = ⊥`. The case `S = ⊤` is the form up to signs. -/
+Crystal bases without signs are the case `S = ⊥`. The case `S = ⊤` is the form up to signs.
+
+If `K` is the fraction field of `O`, then the first condition says that `L` is a lattice:
+`V = K ⊗[O] L`. For a general `O`-algebra `K` it is weaker, and `L` can have larger rank over `O`
+than `V` has dimension over `K`. For example, `V = L = K` is allowed when `O` is a subfield of `K`.
+-/
 structure IsCrystalBasis (F E : κ → End K V) (P : X → Submodule K V) (S : Subgroup ℤˣ)
     (L : Submodule O V) (B : Set V) : Prop where
   free : Module.Free O L
@@ -261,6 +269,174 @@ theorem index_eq_of_sub_mem (h : IsCrystalBasis F E P S L B) (hP : iSupIndep P) 
   have h0 := Submodule.disjoint_def.mp (hP μ) _ (hx' ▸ sub_mem hx hn.2) hr'
   rw [← hx', sub_eq_zero] at h0
   exact hxL (h0 ▸ hn.1)
+
+/-! ### Change of representatives -/
+
+/-- If every class of `B` modulo `𝔪 L` has a representative in `B'`, then `B'` spans `L` modulo
+`𝔪 L`. -/
+private theorem le_span_sup_of_congr (h : IsCrystalBasis F E P S L B) {B' : Set V}
+    (hB : ∀ b ∈ B, ∃ b' ∈ B', b' - b ∈ maximalIdeal O • L) :
+    L ≤ Submodule.span O B' ⊔ maximalIdeal O • L := by
+  refine h.le_span_sup.trans (sup_le (Submodule.span_le.mpr fun b hb => ?_) le_sup_right)
+  obtain ⟨b', hb', hbb'⟩ := hB b hb
+  simpa using sub_mem (Submodule.mem_sup_left (Submodule.subset_span hb'))
+    (Submodule.mem_sup_right (S := Submodule.span O B') hbb')
+
+/-- If the members of `B'` represent classes of `B` modulo `𝔪 L`, different members different
+classes, then `B'` is independent modulo `𝔪 L`. -/
+private theorem mem_maximalIdeal_of_congr (h : IsCrystalBasis F E P S L B) {B' : Set V}
+    (hB' : ∀ b' ∈ B', ∃ b ∈ B, b' - b ∈ maximalIdeal O • L)
+    (hinj : ∀ b ∈ B', ∀ b' ∈ B', b - b' ∈ maximalIdeal O • L → b = b') (c : B' →₀ O)
+    (hc : (c.sum fun b a => a • (b : V)) ∈ maximalIdeal O • L) (b : B') :
+    c b ∈ maximalIdeal O := by
+  choose! g hgB hg using hB'
+  let g' (b : B') : B := ⟨g b, hgB b b.property⟩
+  have hg' : Function.Injective g' := fun x y hxy => Subtype.ext <|
+    hinj x x.property y y.property <| by
+      have hxy' : g x = g y := congrArg Subtype.val hxy
+      simpa [hxy'] using sub_mem (hg x x.property) (hg y y.property)
+  have key := h.mem_maximalIdeal_of_sum_mem (c.mapDomain g') (by
+    rw [Finsupp.sum_mapDomain_index (by simp) fun _ _ _ => add_smul _ _ _]
+    have hd : (c.sum fun b a => a • ((b : V) - g b)) ∈ maximalIdeal O • L :=
+      sum_mem fun b _ => Submodule.smul_mem _ _ (hg b b.property)
+    simpa [Finsupp.sum, smul_sub, Finset.sum_sub_distrib, g'] using sub_mem hc hd) (g' b)
+  rwa [Finsupp.mapDomain_apply_of_injective hg'] at key
+
+/-- Independence modulo `𝔪 L` is transported by an equivalence `e` that maps `𝔪 L` onto `N`. -/
+private theorem mem_maximalIdeal_of_image {W : Type*} [AddCommGroup W] [Module K W] [Module O W]
+    [IsScalarTower O K W] (h : IsCrystalBasis F E P S L B) (e : V ≃ₗ[K] W) {N : Submodule O W}
+    (hN : ∀ x, e x ∈ N ↔ x ∈ maximalIdeal O • L) (c : e '' B →₀ O)
+    (hc : (c.sum fun b a => a • (b : W)) ∈ N) (b : e '' B) : c b ∈ maximalIdeal O := by
+  let g : e '' B ≃ B := (Equiv.Set.image e B e.injective).symm
+  have hg (x : e '' B) : e (g x) = x :=
+    congrArg Subtype.val ((Equiv.Set.image e B e.injective).apply_symm_apply x)
+  have key := h.mem_maximalIdeal_of_sum_mem (c.mapDomain g) (by
+    rw [Finsupp.sum_mapDomain_index (by simp) fun _ _ _ => add_smul _ _ _, ← hN, Finsupp.sum,
+      map_sum]
+    refine (Finset.sum_congr rfl fun x _ => ?_ : _ = c.sum fun b a => a • (b : W)) ▸ hc
+    rw [← algebraMap_smul K, map_smul, algebraMap_smul, hg]) (g b)
+  rwa [Finsupp.mapDomain_apply_of_injective g.injective] at key
+
+/-- **Change of representatives.** Let `(L, B)` be a crystal basis up to signs in `S`. Let `B'` be
+a set of members of the `P_μ` with the same classes modulo `𝔪 L` as `B`, in which different members
+have different classes. Then `(L, B')` is a crystal basis up to signs in `S`. -/
+theorem of_congr (h : IsCrystalBasis F E P S L B) {B' : Set V}
+    (hP : ∀ b' ∈ B', ∃ μ, b' ∈ P μ)
+    (hB' : ∀ b' ∈ B', ∃ b ∈ B, b' - b ∈ maximalIdeal O • L)
+    (hB : ∀ b ∈ B, ∃ b' ∈ B', b' - b ∈ maximalIdeal O • L)
+    (hinj : ∀ b ∈ B', ∀ b' ∈ B', b - b' ∈ maximalIdeal O • L → b = b') :
+    IsCrystalBasis F E P S L B' := by
+  have hsmul (s : ℤˣ) {x : V} (hx : x ∈ maximalIdeal O • L) : s • x ∈ maximalIdeal O • L := by
+    rcases Int.units_eq_one_or s with rfl | rfl <;> simpa using hx
+  have hcongr {g : V →ₗ[K] V} (hg : ∀ x ∈ maximalIdeal O • L, g x ∈ maximalIdeal O • L)
+      (hgB : ∀ b ∈ B, g b ∈ maximalIdeal O • L ∨
+        ∃ c ∈ B, ∃ s ∈ S, g b - s • c ∈ maximalIdeal O • L) :
+      ∀ b' ∈ B', g b' ∈ maximalIdeal O • L ∨
+        ∃ c' ∈ B', ∃ s ∈ S, g b' - s • c' ∈ maximalIdeal O • L := by
+    intro b' hb'
+    obtain ⟨b, hb, hbb'⟩ := hB' b' hb'
+    have hd := map_sub g b' b ▸ hg _ hbb'
+    refine (hgB b hb).imp (fun hz => by simpa using add_mem hd hz) ?_
+    rintro ⟨c, hc, s, hs, hbc⟩
+    obtain ⟨c', hc', hcc'⟩ := hB c hc
+    refine ⟨c', hc', s, hs, ?_⟩
+    convert sub_mem (add_mem hd hbc) (hsmul s hcc') using 1
+    rw [smul_sub]
+    abel
+  have hiff {g : V →ₗ[K] V} (hg : ∀ x ∈ maximalIdeal O • L, g x ∈ maximalIdeal O • L) (s : ℤˣ)
+      {x y x' y' : V} (hx : x' - x ∈ maximalIdeal O • L) (hy : y' - y ∈ maximalIdeal O • L) :
+      g x' - s • y' ∈ maximalIdeal O • L ↔ g x - s • y ∈ maximalIdeal O • L := by
+    have hd := sub_mem (map_sub g x' x ▸ hg _ hx) (hsmul s hy)
+    rw [← Submodule.sub_mem_iff_left _ hd]
+    congr! 1
+    rw [smul_sub]
+    abel
+  exact {
+    free := h.free
+    span_eq_top := h.span_eq_top
+    le_iSup := h.le_iSup
+    F_mem := h.F_mem
+    E_mem := h.E_mem
+    subset := fun b' hb' => by
+      obtain ⟨b, hb, hbb'⟩ := hB' b' hb'
+      simpa using add_mem (Submodule.smul_le_right hbb') (h.subset hb)
+    exists_mem := hP
+    le_span_sup := h.le_span_sup_of_congr hB
+    mem_maximalIdeal_of_sum_mem := h.mem_maximalIdeal_of_congr hB' hinj
+    F_congr k := hcongr (fun _ => h.F_mem_smul k) (h.F_congr k)
+    E_congr k := hcongr (fun _ => h.E_mem_smul k) (h.E_congr k)
+    F_sub_mem_iff k b hb b' hb' s hs := by
+      obtain ⟨c, hc, hbc⟩ := hB' b hb
+      obtain ⟨c', hc', hbc'⟩ := hB' b' hb'
+      rw [hiff (fun _ => h.F_mem_smul k) s hbc hbc', hiff (fun _ => h.E_mem_smul k) s hbc' hbc]
+      exact h.F_sub_mem_iff k c hc c' hc' s hs }
+
+/-! ### Transport -/
+
+omit [IsLocalRing O] in
+/-- A `K`-linear equivalence `e` maps `I L` onto `I e(L)`. -/
+private theorem mem_smul_map_iff {W : Type*} [AddCommGroup W] [Module K W] [Module O W]
+    [IsScalarTower O K W] (e : V ≃ₗ[K] W) (I : Ideal O) (L : Submodule O V) {x : V} :
+    e x ∈ I • L.map (e.restrictScalars O).toLinearMap ↔ x ∈ I • L := by
+  rw [← Submodule.map_smul'', Submodule.mem_map_equiv]
+  simp
+
+/-- **Transport of crystal bases.** A linear equivalence that intertwines the operators and maps
+each `P_μ` into `P'_μ` maps a crystal basis up to signs in `S` to another one. -/
+theorem map {W : Type*} [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
+    (h : IsCrystalBasis F E P S L B) (e : V ≃ₗ[K] W) {F' E' : κ → End K W}
+    {P' : X → Submodule K W} (hF : ∀ k x, e (F k x) = F' k (e x))
+    (hE : ∀ k x, e (E k x) = E' k (e x)) (hP : ∀ μ, ∀ x ∈ P μ, e x ∈ P' μ) :
+    IsCrystalBasis F' E' P' S (L.map (e.restrictScalars O).toLinearMap) (e '' B) := by
+  let e' : V ≃ₗ[O] W := e.restrictScalars O
+  have hmem (x : V) := mem_smul_map_iff e (maximalIdeal O) L (x := x)
+  have hsmul (s : ℤˣ) (x : V) : e (s • x) = s • e x := by simp [Units.smul_def]
+  have hsub {g : V →ₗ[K] V} {g' : W →ₗ[K] W} (hg : ∀ x, e (g x) = g' (e x)) (s : ℤˣ) (x y : V) :
+      g' (e x) - s • e y ∈ maximalIdeal O • L.map e'.toLinearMap ↔
+        g x - s • y ∈ maximalIdeal O • L := by
+    rw [← hmem, map_sub, hg, hsmul]
+  have hcongr {g : V →ₗ[K] V} {g' : W →ₗ[K] W} (hg : ∀ x, e (g x) = g' (e x))
+      (hgB : ∀ b ∈ B, g b ∈ maximalIdeal O • L ∨
+        ∃ c ∈ B, ∃ s ∈ S, g b - s • c ∈ maximalIdeal O • L) :
+      ∀ b ∈ e '' B, g' b ∈ maximalIdeal O • L.map e'.toLinearMap ∨
+        ∃ c ∈ e '' B, ∃ s ∈ S, g' b - s • c ∈ maximalIdeal O • L.map e'.toLinearMap := by
+    rintro _ ⟨b, hb, rfl⟩
+    refine (hgB b hb).imp (fun hz => by rwa [← hg, hmem]) ?_
+    rintro ⟨c, hc, s, hs, hbc⟩
+    exact ⟨e c, Set.mem_image_of_mem e hc, s, hs, (hsub hg s b c).mpr hbc⟩
+  exact {
+    free := h.free.of_equiv (e'.submoduleMap L)
+    span_eq_top := by
+      rw [Submodule.map_coe]
+      exact (Submodule.map_span e.toLinearMap (L : Set V)).symm.trans
+        (by rw [h.span_eq_top, Submodule.map_top, LinearEquiv.range])
+    le_iSup := by
+      refine (Submodule.map_mono h.le_iSup).trans ?_
+      rw [Submodule.map_iSup]
+      refine iSup_mono fun μ => ?_
+      rintro _ ⟨x, hx, rfl⟩
+      exact ⟨Submodule.mem_map_of_mem hx.1, hP μ x hx.2⟩
+    F_mem k := by
+      rintro _ ⟨x, hx, rfl⟩
+      exact ⟨F k x, h.F_mem k x hx, hF k x⟩
+    E_mem k := by
+      rintro _ ⟨x, hx, rfl⟩
+      exact ⟨E k x, h.E_mem k x hx, hE k x⟩
+    subset := Set.image_mono h.subset
+    exists_mem := by
+      rintro _ ⟨b, hb, rfl⟩
+      exact (h.exists_mem b hb).imp fun μ hμ => hP μ b hμ
+    le_span_sup := by
+      refine (Submodule.map_mono h.le_span_sup).trans ?_
+      rw [Submodule.map_sup, Submodule.map_smul'', Submodule.map_span]
+      exact le_rfl
+    mem_maximalIdeal_of_sum_mem := h.mem_maximalIdeal_of_image e hmem
+    F_congr k := hcongr (hF k) (h.F_congr k)
+    E_congr k := hcongr (hE k) (h.E_congr k)
+    F_sub_mem_iff k := by
+      rintro _ ⟨b, hb, rfl⟩ _ ⟨b', hb', rfl⟩ s hs
+      rw [hsub (hF k), hsub (hE k)]
+      exact h.F_sub_mem_iff k b hb b' hb' s hs }
 
 /-! ### The basis of `L / 𝔪 L` -/
 
