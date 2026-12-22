@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
@@ -180,8 +181,7 @@ theorem mul_eq_mul_iff_of_inv_mul_mul_eq_diagonal_exp {B : Matrix ι ι ℂ} {B'
     (P : Matrix κ ι ℂ) :
     P * B = B' * P ↔ ∀ l j, ((↑E'⁻¹ : Matrix κ κ ℂ) * P * (E : Matrix ι ι ℂ)) l j ≠ 0 →
       ∃ d : ℤ, r j = s l + d := by
-  rw [TauCeti.mul_eq_mul_iff_of_inv_mul_mul_eq_diagonal hE hE',
-    ← TauCeti.mul_diagonal_eq_diagonal_mul_iff, mul_diagonal_exp_eq_diagonal_exp_mul_iff]
+  rw [mul_eq_mul_iff_of_inv_mul_mul_eq hE hE', mul_diagonal_exp_eq_diagonal_exp_mul_iff]
 
 /-- **Invertible intertwiners match exponents.** Let `E⁻¹ B E = diag(exp(2πi r_j))` and
 `E'⁻¹ B' E' = diag(exp(2πi s_j))`. If `P B = B' P` for a matrix `P` with nonzero determinant, then
@@ -191,14 +191,12 @@ theorem exists_perm_exists_int_of_mul_eq_mul {B B' : Matrix ι ι ℂ} {E E' : G
     (hE' : (↑E'⁻¹ : Matrix ι ι ℂ) * B' * E' = diagonal fun j ↦ exp (2 * π * I * s j))
     {P : Matrix ι ι ℂ} (hP : P.det ≠ 0) (h : P * B = B' * P) :
     ∃ e : Equiv.Perm ι, ∀ j, ∃ d : ℤ, r j = s (e j) + d := by
-  have hdet (M : GL ι ℂ) : (M : Matrix ι ι ℂ).det ≠ 0 :=
-    ((isUnit_iff_isUnit_det _).1 M.isUnit).ne_zero
   have hQ : ((↑E'⁻¹ : Matrix ι ι ℂ) * P * (E : Matrix ι ι ℂ)).det ≠ 0 := by
     rw [det_mul, det_mul]
-    exact mul_ne_zero (mul_ne_zero (hdet _) hP) (hdet _)
+    exact mul_ne_zero (mul_ne_zero (GeneralLinearGroup.det_ne_zero _) hP)
+      (GeneralLinearGroup.det_ne_zero _)
   obtain ⟨e, he⟩ := TauCeti.exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul hQ
-    (TauCeti.mul_diagonal_eq_diagonal_mul_iff.2 ((TauCeti.mul_eq_mul_iff_of_inv_mul_mul_eq_diagonal
-      hE hE' P).1 h))
+    ((mul_eq_mul_iff_of_inv_mul_mul_eq hE hE' P).1 h)
   exact ⟨e, fun j ↦ exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff.1 (he j).symm⟩
 
 end Intertwiner

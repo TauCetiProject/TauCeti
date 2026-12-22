@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # Diagonal matrices: products with matrix units, and commutation
@@ -27,12 +28,16 @@ rectangular matrix `g` with `g * diagonal t = diagonal t' * g` has `g i j = 0` w
 `E'⁻¹ P E` has this vanishing pattern; and when `g` is square with nonzero determinant, some
 permutation `e` has `t' (e j) = t j` for every `j`.
 
-Neither statement needs a unit or an associative multiplication in the entries: the first holds
-over a `NonUnitalNonAssocSemiring`, and the second adds commutativity and cancellation by nonzero
-elements, which is what forces the off-diagonal entries to vanish. Its converse, that a matrix
-vanishing wherever the diagonal matrix separates two coordinates commutes with it, needs only
-commutativity. Over any ring in which two is a non-zero-divisor, the matrices commuting with
-`diag(1, -1, …, -1)` are described explicitly as well.
+The products with matrix units and the vanishing test need no unit or associative multiplication
+in the entries: the former hold over a `NonUnitalNonAssocSemiring`, and the vanishing test adds
+commutativity and cancellation by nonzero elements, which is what forces the off-diagonal entries
+to vanish. Its converse, that a matrix vanishing wherever the diagonal matrices separate two
+coordinates semiconjugates them, needs only commutativity. The diagonalized form combines the
+vanishing test with `Matrix.mul_eq_mul_iff_of_inv_mul_mul_eq`, which conjugates an intertwining
+relation by invertible matrices over any semiring, so it needs a commutative semiring with the same
+cancellation; the permutation matching needs a commutative ring, for the determinant. Over any ring
+in which two is a non-zero-divisor, the matrices commuting with `diag(1, -1, …, -1)` are described
+explicitly as well.
 
 For linear maps between based modules, the coordinate matrix is diagonal exactly when each source
 basis vector maps to the corresponding scalar multiple of the target basis vector.
@@ -281,17 +286,8 @@ theorem mul_eq_mul_iff_of_inv_mul_mul_eq_diagonal {R : Type*} [CommSemiring R]
     (hE : (↑E⁻¹ : Matrix ι ι R) * B * E = diagonal t)
     (hE' : (↑E'⁻¹ : Matrix κ κ R) * B' * E' = diagonal t') (P : Matrix κ ι R) :
     P * B = B' * P ↔
-      ∀ i j, t' i ≠ t j → ((↑E'⁻¹ : Matrix κ κ R) * P * (E : Matrix ι ι R)) i j = 0 := by
-  rw [← mul_diagonal_eq_diagonal_mul_iff, ← hE, ← hE']
-  have he (X : Matrix ι ι R) : (E : Matrix ι ι R) * ((↑E⁻¹ : Matrix ι ι R) * X) = X := by
-    rw [← Matrix.mul_assoc, E.mul_inv, Matrix.one_mul]
-  have hf (X : Matrix κ ι R) : (E' : Matrix κ κ R) * ((↑E'⁻¹ : Matrix κ κ R) * X) = X := by
-    rw [← Matrix.mul_assoc, E'.mul_inv, Matrix.one_mul]
-  -- The conjugated equation is `E'⁻¹ (P B) E = E'⁻¹ (B' P) E`, and conjugation is injective.
-  simp only [Matrix.mul_assoc, he, hf]
-  refine ⟨fun h ↦ by simp only [← Matrix.mul_assoc, h], fun h ↦ ?_⟩
-  have h' := congr_arg (fun X : Matrix κ ι R ↦ (E' : Matrix κ κ R) * X * (↑E⁻¹ : Matrix ι ι R)) h
-  simpa only [Matrix.mul_assoc, hf, E.mul_inv, Matrix.mul_one] using h'
+      ∀ i j, t' i ≠ t j → ((↑E'⁻¹ : Matrix κ κ R) * P * (E : Matrix ι ι R)) i j = 0 :=
+  (Matrix.mul_eq_mul_iff_of_inv_mul_mul_eq hE hE' P).trans mul_diagonal_eq_diagonal_mul_iff
 
 /-- **Matching diagonal entries.** If a square matrix `g` with nonzero determinant satisfies
 `g * diagonal t = diagonal t' * g`, then `t` and `t'` agree up to a permutation: some permutation
