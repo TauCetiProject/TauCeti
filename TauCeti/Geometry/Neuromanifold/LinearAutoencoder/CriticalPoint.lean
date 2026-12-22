@@ -138,18 +138,6 @@ theorem isLinearAutoencoderCriticalPoint_def {X : Matrix (Fin n) ι ℝ}
       ∀ d : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ,
         HasDerivAt (fun s : ℝ => linearAutoencoderLoss X (q + s • d)) 0 0 := Iff.rfl
 
-/-- A local minimum of the loss is a critical point: along each line through it, the loss has a
-local minimum at `s = 0`, so its derivative there vanishes. -/
-theorem _root_.IsLocalMin.isLinearAutoencoderCriticalPoint {X : Matrix (Fin n) ι ℝ}
-    {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ}
-    (h : IsLocalMin (linearAutoencoderLoss X) q) : IsLinearAutoencoderCriticalPoint X q := by
-  intro d
-  have hd := hasDerivAt_linearAutoencoderLoss_add_smul X q d
-  have hline : IsLocalMin (fun s : ℝ => linearAutoencoderLoss X (q + s • d)) 0 :=
-    IsLocalMin.comp_continuous (g := fun s : ℝ => q + s • d) (by rwa [zero_smul, add_zero])
-      (by fun_prop)
-  rwa [hline.hasDerivAt_eq_zero hd] at hd
-
 /-- A real matrix `M` with `-2 tr (M Mᴴ) = 0` is `0`. -/
 private theorem eq_zero_of_neg_two_mul_trace_eq_zero {a b : Type*} [Fintype a] [Fintype b]
     {M : Matrix a b ℝ} (h : -2 * (M * Mᴴ).trace = 0) : M = 0 := by
@@ -197,6 +185,13 @@ theorem isLinearAutoencoderCriticalPoint_iff_fderiv_eq_zero {X : Matrix (Fin n) 
         ((hq d).unique (hasDerivAt_linearAutoencoderLoss_add_smul X q d)).symm, fun h d => ?_⟩
   exact (hasDerivAt_linearAutoencoderLoss_add_smul X q d).congr_deriv
     ((fderiv_linearAutoencoderLoss_apply X q d).symm.trans (DFunLike.congr_fun h d))
+
+/-- A local minimum of the loss is a critical point: the Fréchet derivative of the loss vanishes
+at a local minimum. -/
+theorem _root_.IsLocalMin.isLinearAutoencoderCriticalPoint {X : Matrix (Fin n) ι ℝ}
+    {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ}
+    (h : IsLocalMin (linearAutoencoderLoss X) q) : IsLinearAutoencoderCriticalPoint X q :=
+  isLinearAutoencoderCriticalPoint_iff_fderiv_eq_zero.2 h.fderiv_eq_zero
 
 /-- `q` is a critical point of the loss exactly when, under the Frobenius norm, the loss has
 Fréchet derivative `0` at `q`. -/

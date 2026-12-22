@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import TauCeti.Analysis.Matrix.EckartYoung
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.CriticalPoint
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Fiber
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Data.Fintype.Card.FilterOrder
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
@@ -51,6 +55,8 @@ Writing `wᵢ ∈ [0, 1]` for the diagonal of `Q` in an eigenbasis of `Σ`, the 
   of the eigenvalues `λ_{p+1}, …, λₙ` of `X Xᴴ`.
 * `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_eq`: a parameter is a global minimizer
   exactly when its loss is this least value.
+* `TauCeti.Neuromanifold.principalProjection_eq_cfc`: the principal projection is the spectral
+  projector `cfc 1_{[c, ∞)} (X Xᴴ)`.
 * `TauCeti.Neuromanifold.isStarProjection_principalProjection`,
   `TauCeti.Neuromanifold.trace_principalProjection`,
   `TauCeti.Neuromanifold.trace_principalProjection_mul`: the principal projection is an orthogonal
@@ -140,6 +146,15 @@ theorem principalProjection_def (X : Matrix (Fin n) ι ℝ) (c : ℝ) :
         vecMulVec ⇑((isHermitian_mul_conjTranspose_self X).eigenvectorBasis i)
           ⇑((isHermitian_mul_conjTranspose_self X).eigenvectorBasis i) := (rfl)
 
+/-- The principal projection is the spectral projector `cfc 1_{[c, ∞)} (X Xᴴ)` of the continuous
+functional calculus: the indicator of `[c, ∞)` applied to `X Xᴴ`. -/
+theorem principalProjection_eq_cfc (X : Matrix (Fin n) ι ℝ) (c : ℝ) :
+    principalProjection X c = cfc ((Set.Ici c).indicator (1 : ℝ → ℝ)) (X * Xᴴ) := by
+  ext a b
+  rw [(isHermitian_mul_conjTranspose_self X).cfc_apply, principalProjection_def, Matrix.sum_apply,
+    Finset.sum_filter]
+  simp [vecMulVec_apply, IsHermitian.eigenvectorUnitary_apply, Set.indicator_apply]
+
 /-- The principal projection in the eigenbasis of `X Xᴴ`: with `U` the orthogonal matrix of
 eigenvectors, it is `U D Uᵀ` for the diagonal matrix `D` with entry `1` at the eigenvalues at
 least `c` and `0` at the others. -/
@@ -150,10 +165,9 @@ theorem principalProjection_eq_mul_diagonal_mul (X : Matrix (Fin n) ι ℝ) (c :
           else 0) *
         star ((isHermitian_mul_conjTranspose_self X).eigenvectorUnitary :
           Matrix (Fin n) (Fin n) ℝ) := by
-  ext a b
-  rw [Matrix.mul_apply, principalProjection_def, Matrix.sum_apply, Finset.sum_filter]
-  simp only [vecMulVec_apply, mul_diagonal, star_apply, IsHermitian.eigenvectorUnitary_apply,
-    star_trivial, mul_ite, ite_mul, mul_one, mul_zero, zero_mul]
+  rw [principalProjection_eq_cfc, (isHermitian_mul_conjTranspose_self X).cfc_eq, IsHermitian.cfc,
+    Unitary.conjStarAlgAut_apply]
+  congr 3
 
 /-- In the eigenbasis of `X Xᴴ`, the principal projection is the diagonal matrix with entry `1`
 at the eigenvalues at least `c` and `0` at the others. -/
@@ -169,23 +183,17 @@ private theorem star_mul_principalProjection_mul (X : Matrix (Fin n) ι ℝ) (c 
 
 /-- The principal projection is an orthogonal projection. -/
 theorem isStarProjection_principalProjection (X : Matrix (Fin n) ι ℝ) (c : ℝ) :
-    IsStarProjection (principalProjection X c) := by
-  have hd : IsStarProjection (diagonal fun i ↦
-      if c ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i then (1 : ℝ) else 0) :=
-    isStarProjection_diagonal_iff.2 fun i ↦ by
-      split_ifs
-      exacts [IsStarProjection.one _, IsStarProjection.zero _]
-  rw [principalProjection_eq_mul_diagonal_mul]
-  simpa only [Unitary.conjStarAlgAut_apply] using
-    hd.map (Unitary.conjStarAlgAut ℝ _ (isHermitian_mul_conjTranspose_self X).eigenvectorUnitary)
+    IsStarProjection (principalProjection X c) :=
+  principalProjection_eq_cfc X c ▸ isStarProjection_cfc_indicator _ _
 
 /-- The trace of the principal projection (its rank, as for every idempotent matrix) is the number
 of eigenvalues of `X Xᴴ`, counted with multiplicity, that are at least `c`. -/
 theorem trace_principalProjection (X : Matrix (Fin n) ι ℝ) (c : ℝ) :
     (principalProjection X c).trace =
       #{i | c ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i} := by
-  rw [principalProjection_eq_mul_diagonal_mul, trace_mul_comm, ← Matrix.mul_assoc,
-    Unitary.coe_star_mul_self, Matrix.one_mul, trace_diagonal, Finset.sum_boole]
+  rw [principalProjection_eq_cfc, (isHermitian_mul_conjTranspose_self X).trace_cfc,
+    ← Finset.sum_boole]
+  simp [Set.indicator_apply]
 
 /-- The principal projection captures the part `tr (P X Xᴴ)` of `tr (X Xᴴ)` given by the sum of
 the eigenvalues of `X Xᴴ` that are at least `c`. -/
@@ -193,9 +201,10 @@ theorem trace_principalProjection_mul (X : Matrix (Fin n) ι ℝ) (c : ℝ) :
     (principalProjection X c * (X * Xᴴ)).trace =
       ∑ i with c ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i,
         (isHermitian_mul_conjTranspose_self X).eigenvalues i := by
-  rw [(isHermitian_mul_conjTranspose_self X).trace_mul_eq_sum_eigenvalues_mul,
-    star_mul_principalProjection_mul, Finset.sum_filter]
-  simp only [diagonal_apply_eq, RCLike.ofReal_real_eq_id, id_eq, mul_ite, mul_one, mul_zero]
+  rw [principalProjection_eq_cfc, ← cfc_mul_id _ _ ((X * Xᴴ).finite_real_spectrum.continuousOn _)
+    (isHermitian_mul_conjTranspose_self X).isSelfAdjoint,
+    (isHermitian_mul_conjTranspose_self X).trace_cfc, Finset.sum_filter]
+  simp [Set.indicator_apply]
 
 /-- If every eigenvalue of `X Xᴴ` is at least `c`, the principal projection is the identity. -/
 theorem principalProjection_eq_one {X : Matrix (Fin n) ι ℝ} {c : ℝ}
@@ -265,10 +274,7 @@ theorem eq_principalProjection_of_trace_mul_le {X : Matrix (Fin n) ι ℝ} {c : 
   have hQW : Q = U * W * star U := by
     rw [hW, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hUU, Matrix.one_mul, Matrix.mul_assoc, hUU,
       Matrix.mul_one]
-  have htrQ : Q.trace = ∑ i, W i i := by
-    rw [hQW, trace_mul_comm, ← Matrix.mul_assoc,
-      Unitary.star_mul_self_of_mem hS.eigenvectorUnitary.property, Matrix.one_mul]
-    rfl
+  have htrQ : Q.trace = ∑ i, W i i := (trace_mul_mul_of_mul_eq_one hUU Q).symm
   rw [hS.trace_mul_eq_sum_eigenvalues_mul, star_mul_principalProjection_mul,
     hS.trace_mul_eq_sum_eigenvalues_mul] at hle
   simp only [diagonal_apply_eq, RCLike.ofReal_real_eq_id, id_eq] at hle
@@ -286,8 +292,8 @@ private theorem sum_eigenvalues₀_eq_trace_sub {X : Matrix (Fin n) ι ℝ} {c :
   have hc₀ : #{j | c ≤ hS.eigenvalues₀ j} = p := by
     rw [← hc, Finset.card_filter, Finset.card_filter]
     exact (hS.sum_comp_eigenvalues fun x ↦ if c ≤ x then 1 else 0).symm
-  have hthr := Antitone.iff_val_lt_of_card_filter_eq
-    (fun _ _ hij h ↦ h.trans (hS.eigenvalues₀_antitone hij)) hc₀
+  have hthr (j : Fin (Fintype.card (Fin n))) : c ≤ hS.eigenvalues₀ j ↔ j.val < p := by
+    rw [← Tuple.lt_card_ge_iff_apply_ge_of_antitone hS.eigenvalues₀_antitone, hc₀]
   rw [trace_principalProjection_mul, hS.trace_eq_sum_eigenvalues, Finset.sum_filter,
     Finset.sum_filter]
   simp only [RCLike.ofReal_real_eq_id, id_eq, ← Finset.sum_sub_distrib]
