@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -100,9 +101,8 @@ lemma two_mul_kashiwaraExponent (ν : ι →₀ ℕ) :
     D.pairing_linearCombination_root_degreeTorus, toSymmetrizableDatum_symmetrizer]
   have hwt : Finsupp.weight (fun i => (D.symmetrizer i : ℤ))
       (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) =
-      Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν := by
-    rw [Finsupp.weight_apply, Finsupp.linearCombination_apply]
-    simp [Finsupp.mapRange.addMonoidHom_apply, Finsupp.sum_mapRange_index]
+      Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν :=
+    Finsupp.linearCombination_mapRange_algebraMap (A := ℤ) (fun i => (D.symmetrizer i : ℤ)) ν
   rw [hwt]
   ring
 
