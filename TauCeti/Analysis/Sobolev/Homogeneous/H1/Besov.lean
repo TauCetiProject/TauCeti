@@ -21,10 +21,10 @@ Littlewood–Paley blocks:
 * `TauCeti.HomogeneousH1.equivHomogeneousBesovSpace`: `\dot H^1 = \dot B^1_{2,2}`, with equivalent
   norms, where Besov classes are taken modulo distributions with spectrum at the origin.
 
-Both identifications are the identity on distributions: they send `f` to its realisation in `L^q`
-(`TauCeti.HomogeneousH1.toDistr_equivHomogeneousSobolevSpace`,
-`TauCeti.HomogeneousH1.exists_equivHomogeneousBesovSpace_eq_mk`), and the inverse of the second
-sends a Besov class to the function in `L^q` that is its realisation in `𝓢'_h`
+Both identifications are the identity on distributions. The first sends `f` to its realisation in
+`L^q` (`TauCeti.HomogeneousH1.toDistr_equivHomogeneousSobolevSpace`), and the second to the class of
+that realisation (`TauCeti.HomogeneousH1.equivHomogeneousBesovSpace_apply`). The inverse of the
+second sends a Besov class to the function in `L^q` that is its realisation in `𝓢'_h`
 (`TauCeti.HomogeneousH1.sobolevEmbeddingL_equivHomogeneousBesovSpace_symm_mk`).
 
 The proof compares Fourier transforms. The transform of the realisation `u` of `f` is the function
@@ -145,24 +145,12 @@ theorem equivHomogeneousBesovSpace_apply (φ : ContDiffBump (0 : E)) (hd : 2 < f
         (equivHomogeneousSobolevSpace φ hd f)) :=
   HomogeneousSobolevSpace.equivHomogeneousBesovSpace_apply _ _
 
+@[simp]
 theorem equivHomogeneousBesovSpace_symm_apply (φ : ContDiffBump (0 : E)) (hd : 2 < finrank ℝ E)
     (x : SeparationQuotient (HomogeneousBesovSpace ℂ φ 1 2 2)) :
     (equivHomogeneousBesovSpace φ hd).symm x = (equivHomogeneousSobolevSpace φ hd).symm
       ((HomogeneousSobolevSpace.equivHomogeneousBesovSpace ℂ φ
         (HomogeneousBesovSpace.realizationCondition_one_two_two hd)).symm x) := (rfl)
-
-/-- The realisation of `f ∈ \dot H^1` in `L^q` lies in `\dot B^1_{2,2}`, and the identification of
-`\dot H^1` with `\dot B^1_{2,2}` sends `f` to its class. -/
-theorem exists_equivHomogeneousBesovSpace_eq_mk (φ : ContDiffBump (0 : E)) (hq : q ≠ ∞)
-    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (f : HomogeneousH1 E) :
-    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-    ∃ u : HomogeneousBesovSpace ℂ φ 1 2 2, u.toDistr = (sobolevEmbeddingL hexp f : 𝓢'(E, ℂ)) ∧
-      equivHomogeneousBesovSpace φ (two_lt_of_inv_add_inv_eq_inv_two hq hexp) f =
-        SeparationQuotient.mk u :=
-  ⟨HomogeneousSobolevSpace.toHomogeneousBesovSpaceTwo ℂ φ 1 (equivHomogeneousSobolevSpace φ _ f),
-    (HomogeneousSobolevSpace.toDistr_toHomogeneousBesovSpaceTwo _).trans
-      (toDistr_equivHomogeneousSobolevSpace φ hq hexp f),
-    equivHomogeneousBesovSpace_apply φ _ f⟩
 
 /-- **Every class in `\dot B^1_{2,2}` is realised by a function in `L^q`**, `1/q + 1/n = 1/2`: the
 realisation of `u` in `𝓢'_h` is the Sobolev realisation of the corresponding element of
@@ -179,6 +167,7 @@ theorem sobolevEmbeddingL_equivHomogeneousBesovSpace_symm_mk (φ : ContDiffBump 
   dsimp only
   rw [← toDistr_equivHomogeneousSobolevSpace φ hq hexp, equivHomogeneousBesovSpace_symm_apply,
     LinearIsometryEquiv.apply_symm_apply,
-    HomogeneousSobolevSpace.toDistr_equivHomogeneousBesovSpace_symm_mk]
+    HomogeneousSobolevSpace.equivHomogeneousBesovSpace_symm_mk,
+    HomogeneousSobolevSpace.toDistr_ofHomogeneousBesovSpaceTwo]
 
 end TauCeti.HomogeneousH1

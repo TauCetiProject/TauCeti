@@ -16,7 +16,8 @@ normed space `Y` of functions or distributions in the space `Z` of all of them; 
 topology. A linear map
 `f : X → Z` such that every `f x` is `ι y` for some `y` with `‖y‖ ≤ C ‖x‖` factors through a
 continuous linear map `X → Y`. It is `LinearMap.mkContinuousCodRestrictOfInjective`, the continuous
-version of `LinearMap.codRestrictOfInjective`.
+version of `LinearMap.codRestrictOfInjective`, and it satisfies the same bound
+(`LinearMap.norm_mkContinuousCodRestrictOfInjective_apply_le`).
 -/
 
 public section
@@ -44,5 +45,13 @@ theorem mkContinuousCodRestrictOfInjective_comp_apply (x : X) :
     ι (f.mkContinuousCodRestrictOfInjective ι hι h x) = f x := by
   rw [mkContinuousCodRestrictOfInjective, mkContinuousOfExistsBound_apply,
     codRestrictOfInjective_comp_apply]
+
+/-- If every `f x` is `ι y` for some `y` with `‖y‖ ≤ C ‖x‖`, then the continuous linear map through
+which `f` factors has the same bound. -/
+theorem norm_mkContinuousCodRestrictOfInjective_apply_le {C : ℝ}
+    (hC : ∀ x, ∃ y, ι y = f x ∧ ‖y‖ ≤ C * ‖x‖) (x : X) :
+    ‖f.mkContinuousCodRestrictOfInjective ι hι ⟨C, hC⟩ x‖ ≤ C * ‖x‖ := by
+  obtain ⟨y, hy, hyC⟩ := hC x
+  rwa [← hι (hy.trans (f.mkContinuousCodRestrictOfInjective_comp_apply ι hι ⟨C, hC⟩ x).symm)]
 
 end LinearMap

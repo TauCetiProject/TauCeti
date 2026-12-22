@@ -127,9 +127,8 @@ theorem exists_norm_toHomogeneousBesovSpace_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : HomogeneousSobolevSpace F φ s p),
       ‖toHomogeneousBesovSpace F φ s p u‖ ≤ C * ‖u‖ := by
   obtain ⟨C, hC, h⟩ := exists_toDistr_eq_and_norm_le_top (F := F) φ s
-  refine ⟨C, hC, fun {p} _ u ↦ ?_⟩
-  obtain ⟨v, hv, hvn⟩ := h u
-  rwa [← HomogeneousBesovSpace.ext (hv.trans (toDistr_toHomogeneousBesovSpace u).symm)]
+  exact ⟨C, hC, fun u ↦ LinearMap.norm_mkContinuousCodRestrictOfInjective_apply_le _ _ _
+    (by simpa only [toDistrₗ_apply, HomogeneousBesovSpace.toDistrₗ_apply] using h) u⟩
 
 /-! ### Summing the Riesz derivatives of the blocks -/
 
@@ -354,13 +353,6 @@ theorem equivHomogeneousBesovSpace_symm_mk
     (u : HomogeneousBesovSpace G φ s 2 2) :
     (equivHomogeneousBesovSpace G φ hs).symm (SeparationQuotient.mk u) =
       ofHomogeneousBesovSpaceTwo G φ hs u := (rfl)
-
-theorem toDistr_equivHomogeneousBesovSpace_symm_mk
-    (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
-    (u : HomogeneousBesovSpace G φ s 2 2) :
-    ((equivHomogeneousBesovSpace G φ hs).symm (SeparationQuotient.mk u)).toDistr =
-      HomogeneousBesovSpace.realization hs u :=
-  toDistr_ofHomogeneousBesovSpaceTwo hs u
 
 end Hilbert
 
