@@ -578,6 +578,31 @@ theorem graft_eq_self_of_notMem {t : PlaneTree α} {u : List ℕ} (h : u ∉ t.v
       rw [graft_node_succ_cons, List.modify_eq_self_of_getElem? fun t' ht ↦
         ih fun hu ↦ h (succ_cons_mem_vertices_node.2 ⟨t', ht, hu⟩)]
 
+/-- After grafting `s` at a vertex `u`, the degrees at the addresses extending `u` are those of `s`,
+and the degrees at the other addresses are unchanged. -/
+theorem degreeAt_graft {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) (s : PlaneTree α)
+    (v : List ℕ) :
+    (t.graft u s).degreeAt v =
+      if u <+: v then s.degreeAt (v.drop u.length) else t.degreeAt v := by
+  induction u generalizing t v with
+  | nil => simp
+  | cons j u ih =>
+    obtain ⟨a, ts⟩ := t
+    cases j with
+    | zero => exact absurd hu (zero_cons_notMem_vertices _ _)
+    | succ j =>
+      obtain ⟨t', ht', hu'⟩ := succ_cons_mem_vertices_node.1 hu
+      rw [Option.mem_def] at ht'
+      rcases v with _ | ⟨_ | i, v⟩
+      · simp
+      · simp
+      · rw [graft_node_succ_cons, degreeAt_node_succ_cons, degreeAt_node_succ_cons,
+          List.getElem?_modify]
+        by_cases hij : j = i
+        · subst hij
+          simp [ht', ih hu']
+        · simp [hij]
+
 /-- Grafting `s` in place of the fringe subtree `r` at `u` changes the number of vertices by
 `|s| - |r|`. -/
 theorem size_graft_add_size {t r : PlaneTree α} {u : List ℕ} (h : t.fringe? u = some r)

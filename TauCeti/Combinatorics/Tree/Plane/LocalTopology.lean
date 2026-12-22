@@ -28,6 +28,7 @@ instance is installed on finite plane trees.
   including the discrete one.
 * `TauCeti.LocallyFiniteTree.isClopen_setOf_truncate_eq`: every truncation cylinder
   `{T | T.truncate h = t}` is clopen.
+* `TauCeti.LocallyFiniteTree.isClopen_singleton_toLocallyFinite`: finite trees are isolated points.
 * `TauCeti.LocallyFiniteTree.isPiSystem_range_setOf_truncate_eq`: the full range of the
   truncation cylinders forms a π-system.
 * `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
@@ -87,6 +88,16 @@ theorem isLocallyConstant_truncate (h : ℕ) : IsLocallyConstant (truncate h) :=
 theorem isClopen_setOf_truncate_eq (h : ℕ) (t : PlaneTree Unit) :
     IsClopen {T : LocallyFiniteTree | T.truncate h = t} :=
   (isLocallyConstant_truncate h).isClopen_fiber t
+
+/-- The singleton of a finite plane tree is clopen for the local topology: finite trees are isolated
+points, since `t` is the only tree whose truncation at height `t.height + 1` is `t`. -/
+theorem isClopen_singleton_toLocallyFinite (t : PlaneTree Unit) :
+    IsClopen {t.toLocallyFinite} := by
+  have h : {t.toLocallyFinite} = {T : LocallyFiniteTree | T.truncate (t.height + 1) = t} := by
+    ext T
+    simp
+  rw [h]
+  exact isClopen_setOf_truncate_eq _ _
 
 /-- Nonempty intersections of truncation cylinders are truncation cylinders at the larger cutoff.
 A tree in the intersection supplies the label at that cutoff. -/
