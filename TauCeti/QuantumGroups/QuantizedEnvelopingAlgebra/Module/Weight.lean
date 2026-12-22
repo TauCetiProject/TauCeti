@@ -59,7 +59,8 @@ direct sums, and under submodules.
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
   and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
-  if long words in a family of elements of `U` kill every weight vector, they kill every vector.
+  if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
+  they kill every vector of it.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
