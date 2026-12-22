@@ -126,12 +126,19 @@ instance instInhabited : Inhabited (ComplexUnitBall E) := ⟨0⟩
 
 /-- Every chart of the ball is its inclusion in `E`. -/
 @[simp]
-theorem chartAt_apply (x y : ComplexUnitBall E) : chartAt E x y = (y : E) :=
-  (rfl)
+theorem chartAt_apply (x y : ComplexUnitBall E) : chartAt E x y = (y : E) := by
+  -- the charts of the ball are, by definition of its instance, those of `unitBallOpens E`
+  change chartAt E (show unitBallOpens E from x) (show unitBallOpens E from y) = _
+  rw [TopologicalSpace.Opens.chartAt_eq, chartAt_self_eq, OpenPartialHomeomorph.subtypeRestr_coe]
+  -- the restriction of the identity to the subtype is the coercion, which is `coe` by definition
+  rfl
 
 /-- The charts of the ball do not depend on the base point. -/
-theorem chartAt_eq (x y : ComplexUnitBall E) : chartAt E x = chartAt E y :=
-  (rfl)
+theorem chartAt_eq (x y : ComplexUnitBall E) : chartAt E x = chartAt E y := by
+  -- the charts of the ball are, by definition of its instance, those of `unitBallOpens E`
+  change chartAt E (show unitBallOpens E from x) = chartAt E (show unitBallOpens E from y)
+  rw [TopologicalSpace.Opens.chartAt_eq, TopologicalSpace.Opens.chartAt_eq, chartAt_self_eq,
+    chartAt_self_eq]
 
 /-- Every chart of the ball is defined on the whole ball. -/
 @[simp]

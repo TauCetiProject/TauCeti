@@ -56,10 +56,12 @@ instance instMulAction :
   smul g x := mk (ballMap g x) ((norm_ballMap_lt_one_iff g.property
     (ballMapDenom_ne_zero g.property x.norm_coe_lt_one.le)).2 x.norm_coe_lt_one)
   one_smul x := ext ((coe_mk _ _).trans (ballMap_one _))
-  mul_smul g h x := ext <| (coe_mk _ _).trans <|
-    (ballMap_mul_of_mem h.property x.norm_coe_lt_one.le).trans <| by
-      refine Eq.trans ?_ (coe_mk _ _).symm
-      exact congrArg _ (coe_mk _ _).symm
+  mul_smul g h x := by
+    ext1
+    -- unfold the action on both sides; `coe_mk` then removes the proofs of membership
+    change coe (mk (ballMap (g * h) x) _) = coe (mk (ballMap g (coe (mk (ballMap h x) _))) _)
+    simp only [coe_mk]
+    exact ballMap_mul_of_mem h.property x.norm_coe_lt_one.le
 
 /-- The action of `U(1, q)` on the ball is by fractional linear maps. -/
 @[simp]

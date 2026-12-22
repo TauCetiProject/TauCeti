@@ -44,7 +44,7 @@ formalized here.
   of `ω` and `g`.
 * `TauCeti.ComplexUnitBall.isKahler_kahlerForm`, `TauCeti.ComplexUnitBall.isKahlerMetric`: `ω` is a
   Kähler form, in particular closed, and `g` is a Kähler metric with fundamental form `ω`.
-* `TauCeti.ComplexUnitBall.ddbarForm_neg_log_det`: `-i∂∂bar log det h = -(n + 1) ω`, for `h` the
+* `TauCeti.ComplexUnitBall.ddbarSmoothForm_neg_log_det`: `-i∂∂bar log det h = -(n + 1) ω`, for `h` the
   matrix of the Levi form of the potential in an orthonormal basis.
 * `TauCeti.ComplexUnitBall.mpullback_map_kahlerForm`: the restriction of `ω` to a sub-ball through
   the origin is the Kähler form of the sub-ball.
@@ -248,23 +248,36 @@ theorem det_toMatrix₂_manifoldLeviForm_kahlerPotential {ι : Type*} [Fintype �
     det_toMatrix₂_leviForm_neg_log_one_sub_norm_sq b x.norm_coe_lt_one]
   norm_cast
 
+/-- The function `-log det h` is `-(n + 1)` times the Kähler potential, where `n = dim_ℂ E` and `h`
+is the matrix of the Levi form of the potential in an orthonormal basis of `E`. -/
+theorem neg_log_det_eq_neg_smul_kahlerPotential {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : OrthonormalBasis ι ℂ E) :
+    (fun x : ComplexUnitBall E ↦ -Real.log
+      (LinearMap.toMatrix₂ b.toBasis b.toBasis (manifoldLeviForm E kahlerPotential x)).det.re) =
+      -((Fintype.card ι + 1 : ℝ) • kahlerPotential) := by
+  funext x
+  rw [det_toMatrix₂_manifoldLeviForm_kahlerPotential, ofReal_re, Real.log_inv, Real.log_pow]
+  simp [kahlerPotential_def]
+
+/-- The function `-log det h` is smooth, where `h` is the matrix of the Levi form of the Kähler
+potential in an orthonormal basis of `E`. -/
+theorem contMDiff_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : OrthonormalBasis ι ℂ E) :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ fun x : ComplexUnitBall E ↦ -Real.log
+      (LinearMap.toMatrix₂ b.toBasis b.toBasis (manifoldLeviForm E kahlerPotential x)).det.re := by
+  rw [neg_log_det_eq_neg_smul_kahlerPotential]
+  exact (contMDiff_const.smul contMDiff_kahlerPotential).neg
+
 /-- **`-i∂∂bar log det h = -(n + 1) ω`**, where `n = dim_ℂ E` and `h` is the matrix of the Levi form
 of the Kähler potential in an orthonormal basis of `E`. By the standard coordinate formula
 `Ric = -i∂∂bar log det h` for the Ricci form of a Kähler metric in holomorphic coordinates, this
 expresses that the Ricci form of the ball is `-(n + 1) ω`; that formula is not formalized here. -/
-theorem ddbarForm_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem ddbarSmoothForm_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℂ E) :
-    ddbarForm E (fun x : ComplexUnitBall E ↦ -Real.log
-        (LinearMap.toMatrix₂ b.toBasis b.toBasis (manifoldLeviForm E kahlerPotential x)).det.re) =
-      -((Fintype.card ι + 1 : ℝ) •
-        (kahlerForm : SmoothTwoForm 𝓘(ℝ, E) (ComplexUnitBall E)).val) := by
-  have h : (fun x : ComplexUnitBall E ↦ -Real.log
-      (LinearMap.toMatrix₂ b.toBasis b.toBasis (manifoldLeviForm E kahlerPotential x)).det.re) =
-      -((Fintype.card ι + 1 : ℝ) • kahlerPotential) := by
-    funext x
-    rw [det_toMatrix₂_manifoldLeviForm_kahlerPotential, ofReal_re, Real.log_inv, Real.log_pow]
-    simp [kahlerPotential_def]
-  rw [h, ddbarForm_neg, ddbarForm_smul, val_kahlerForm]
+    ddbarSmoothForm _ (contMDiff_neg_log_det b) = -((Fintype.card ι + 1 : ℝ) • kahlerForm) := by
+  rw [ddbarSmoothForm_congr _ (neg_log_det_eq_neg_smul_kahlerPotential b),
+    ddbarSmoothForm_neg (contMDiff_const.smul contMDiff_kahlerPotential), ddbarSmoothForm_smul,
+    kahlerForm_def]
 
 /-! ### Sub-balls -/
 

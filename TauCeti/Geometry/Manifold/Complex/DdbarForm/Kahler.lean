@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
+import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import TauCeti.Geometry.Manifold.Complex.DdbarForm.DC
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 
@@ -28,6 +29,8 @@ metric `g(v, w) = (i∂∂bar u)(v, i w)` of this form is twice the real part of
 
 ## Main results
 
+* `TauCeti.ddbarSmoothForm_add`, `TauCeti.ddbarSmoothForm_neg`, `TauCeti.ddbarSmoothForm_smul`:
+  `i∂∂bar` is real linear on smooth functions.
 * `TauCeti.isClosed_ddbarSmoothForm`: `i∂∂bar u` is closed.
 * `TauCeti.isKahler_ddbarSmoothForm_iff`: `i∂∂bar u` is a Kähler form exactly when `u` is strictly
   plurisubharmonic at every point.
@@ -54,30 +57,29 @@ open SmoothAlmostComplexStructure
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] {u : M → ℝ}
 
-/-- A smooth real function, read as a smooth complex-valued function. -/
-private def ofRealMap (u : M → ℝ) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u) :
-    C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  ⟨fun x ↦ (u x : ℂ), ofRealCLM.contDiff.comp_contMDiff hu⟩
-
 /-- The smooth real two-form `Re ((1/2) d dᶜ u)`. -/
 private def ddbarAux (u : M → ℝ) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u) :
     SmoothTwoForm 𝓘(ℝ, E) M :=
   mextDerivₗ 𝓘(ℝ, E) 1 (SmoothForm.mapCoeff ((2 : ℝ)⁻¹ • reCLM) ((ofComplexManifold E M).dC
-    (SmoothForm.ofFunction (ofRealMap u hu))))
+    (SmoothForm.ofFunction (ContMDiffMap.ofReal ⟨u, hu⟩))))
 
 private theorem ddbarAux_val (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u) :
     (ddbarAux u hu).val = ddbarForm E u := by
   funext x
   refine _root_.ContinuousAlternatingMap.ext fun v ↦ ?_
   have h := congrArg re (ddbarForm_apply_eq_inv_two_smul_mextDerivₗ_dC_apply
-    (SmoothForm.ofFunction (ofRealMap u hu))
-    (u := u) (fun y ↦ by rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]; rfl)
+    (SmoothForm.ofFunction (ContMDiffMap.ofReal ⟨u, hu⟩))
+    (u := u) (fun y ↦ by
+      rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.ofReal_apply,
+        ContMDiffMap.coeFn_mk])
     x (v 0) (v 1))
   have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
   rw [ofReal_re, hv] at h
-  rw [ddbarAux, SmoothForm.mextDerivₗ_mapCoeff, SmoothForm.mapCoeff_val_apply]
-  refine Eq.trans ?_ h.symm
-  simp
+  rw [ddbarAux, SmoothForm.mextDerivₗ_mapCoeff, SmoothForm.mapCoeff_val_apply, h]
+  simp only [ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply,
+    ContinuousLinearMap.smul_apply, reCLM_apply, smul_eq_mul, mul_re, inv_re, inv_im, re_ofNat,
+    im_ofNat, normSq_ofNat]
+  ring
 
 /-- The real (1,1)-form **`i∂∂bar u`** of a smooth real function `u` on a complex manifold, as a
 smooth two-form. Its underlying rough form is `TauCeti.ddbarForm E u`. -/
@@ -90,6 +92,29 @@ variable (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u)
 @[simp]
 theorem val_ddbarSmoothForm : (ddbarSmoothForm u hu).val = ddbarForm E u :=
   (rfl)
+
+/-- The form `i∂∂bar u` depends only on the function `u`. -/
+theorem ddbarSmoothForm_congr {w : M → ℝ} (h : u = w) :
+    ddbarSmoothForm u hu = ddbarSmoothForm w (h ▸ hu) :=
+  Subtype.ext <| by rw [val_ddbarSmoothForm, val_ddbarSmoothForm, h]
+
+/-- `i∂∂bar (u + w) = i∂∂bar u + i∂∂bar w`. -/
+@[simp]
+theorem ddbarSmoothForm_add {w : M → ℝ} (hw : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ w) :
+    ddbarSmoothForm (u + w) (hu.add hw) = ddbarSmoothForm u hu + ddbarSmoothForm w hw :=
+  Subtype.ext <| funext fun x ↦
+    ddbarForm_add ((hu x).of_le (by simp)) ((hw x).of_le (by simp))
+
+/-- `i∂∂bar (-u) = -i∂∂bar u`. -/
+@[simp]
+theorem ddbarSmoothForm_neg : ddbarSmoothForm (-u) hu.neg = -ddbarSmoothForm u hu :=
+  Subtype.ext (ddbarForm_neg u)
+
+/-- `i∂∂bar (a • u) = a • i∂∂bar u` for a real constant `a`. -/
+@[simp]
+theorem ddbarSmoothForm_smul (a : ℝ) :
+    ddbarSmoothForm (a • u) (contMDiff_const.smul hu) = a • ddbarSmoothForm u hu :=
+  Subtype.ext (ddbarForm_smul a u)
 
 /-- **`i∂∂bar u` is closed**: it is `(1/2) d dᶜ u`. -/
 theorem isClosed_ddbarSmoothForm : (ddbarSmoothForm u hu).IsClosed := by
