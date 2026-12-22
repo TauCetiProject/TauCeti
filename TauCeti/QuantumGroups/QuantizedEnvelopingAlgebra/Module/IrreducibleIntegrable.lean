@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
@@ -22,7 +21,8 @@ vector `u_λ` (`highestVector`) is the class of `1`. For `λ` dominant and gener
 irreducible integrable module of highest weight `λ` (Kashiwara; Lusztig, *Introduction to Quantum
 Groups*); irreducibility and integrability are not formalized here.
 
-For `q ≠ 0`, the triangular decomposition `U = U⁻ U⁰ U⁺` shows that `V(λ)` is spanned by the
+The triangular decomposition `U = U⁻ U⁰ U⁺` (and, for `q = 0`, the vanishing of `Eᵢ` and `Fᵢ`) shows
+that `V(λ)` is spanned by the
 `F`-words on `u_λ`, each a weight vector of weight `λ - (αᵢ₁ + ⋯ + αᵢₙ)`. So `V(λ)` is a type-1
 weight module, and for generic `q` (when the weight spaces are independent) its weights lie in
 `λ - Q⁺` and `V(λ)_λ = K u_λ`.
@@ -37,8 +37,6 @@ particular `u_λ ≠ 0`.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.vermaRelations`: the generators `K_y - q^⟨λ, y⟩`, `Eᵢ` of
-  the left ideal defining the Verma module.
 * `TauCeti.QuantizedEnvelopingAlgebra.integrableRelations`: the generators of the left ideal.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable`: the module `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector`: its highest vector `u_λ`.
@@ -60,8 +58,6 @@ particular `u_λ ≠ 0`.
   for generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_irreducibleIntegrable_self`: for generic `q`,
   `V(λ)_λ = K u_λ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_mem_span_vermaRelations_iff`: for `q ≠ 0` the
-  negative half embeds into the Verma module.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_smul_highestVector_eq_zero_iff`: the kernel of
   `f → V(λ)`, `x ↦ x⁻ u_λ`, is `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)`, for `λ` dominant and `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_ne_zero`: `u_λ ≠ 0` for `λ` dominant and
@@ -101,56 +97,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   (D : CartanDatum ι X Y) (q : K)
 
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
-
-/-! ### The Verma relations -/
-
-/-- The generators `K_y - q^⟨λ, y⟩` and `Eᵢ` of the left ideal defining the Verma module. -/
-def vermaRelations (lam : X) : Set (QuantizedEnvelopingAlgebra D q) :=
-  Set.range (fun y : Y => k D q y - algebraMap K (QuantizedEnvelopingAlgebra D q)
-    (q ^ D.pairing lam y)) ∪ Set.range (e D q)
-
-theorem vermaRelations_def (lam : X) :
-    vermaRelations D q lam =
-      Set.range (fun y : Y => k D q y - algebraMap K (QuantizedEnvelopingAlgebra D q)
-        (q ^ D.pairing lam y)) ∪ Set.range (e D q) := (rfl)
-
-variable {D q} in
-theorem mem_vermaRelations_iff {lam : X} {u : QuantizedEnvelopingAlgebra D q} :
-    u ∈ vermaRelations D q lam ↔
-      (∃ y, k D q y - algebraMap K (QuantizedEnvelopingAlgebra D q) (q ^ D.pairing lam y) = u) ∨
-        ∃ i, e D q i = u :=
-  Iff.rfl
-
-theorem k_sub_mem_vermaRelations (lam : X) (y : Y) :
-    k D q y - algebraMap K (QuantizedEnvelopingAlgebra D q) (q ^ D.pairing lam y) ∈
-      vermaRelations D q lam :=
-  Or.inl ⟨y, rfl⟩
-
-theorem e_mem_vermaRelations (lam : X) (i : ι) : e D q i ∈ vermaRelations D q lam :=
-  Or.inr ⟨i, rfl⟩
-
-section BorelQuotient
-
-variable {D q} {lam : X}
-  {I : Submodule (QuantizedEnvelopingAlgebra D q) (QuantizedEnvelopingAlgebra D q)}
-
-/-- If the left ideal `I` contains the Verma relations, the class of `1` in `U ⧸ I` has
-weight `λ`. -/
-theorem mk_one_mem_weightSpace (hI : vermaRelations D q lam ⊆ I) :
-    (Submodule.Quotient.mk 1 : _ ⧸ I) ∈ weightSpace D q (_ ⧸ I) lam :=
-  mem_weightSpace.mpr fun y => by
-    rw [← sub_eq_zero, ← algebraMap_smul (QuantizedEnvelopingAlgebra D q) (q ^ D.pairing lam y),
-      ← sub_smul, ← Submodule.Quotient.mk_eq_smul_mk_one, Submodule.Quotient.mk_eq_zero]
-    exact hI (Or.inl ⟨y, rfl⟩)
-
-/-- If the left ideal `I` contains the Verma relations, every `Eᵢ` kills the class of `1` in
-`U ⧸ I`. -/
-theorem e_smul_mk_one (hI : vermaRelations D q lam ⊆ I) (i : ι) :
-    e D q i • (Submodule.Quotient.mk 1 : _ ⧸ I) = 0 := by
-  rw [← Submodule.Quotient.mk_eq_smul_mk_one, Submodule.Quotient.mk_eq_zero]
-  exact hI (Or.inr ⟨i, rfl⟩)
-
-end BorelQuotient
 
 /-! ### The module `V(λ)` -/
 
@@ -216,7 +162,9 @@ variable {D q} {lam : X}
 theorem vermaRelations_subset_span_integrableRelations :
     vermaRelations D q lam ⊆ Submodule.span (QuantizedEnvelopingAlgebra D q)
       (integrableRelations D q lam) :=
-  fun _ h => Submodule.subset_span (Or.inl h)
+  fun _ h => Submodule.subset_span <| by
+    obtain ⟨y, rfl⟩ | ⟨i, rfl⟩ := mem_vermaRelations_iff.mp h
+    exacts [k_sub_mem_integrableRelations D q lam y, e_mem_integrableRelations D q lam i]
 
 /-- The class of `u ∈ U` in `V(λ)` is `u u_λ`. -/
 @[simp] theorem mk_eq_smul_highestVector (u : QuantizedEnvelopingAlgebra D q) :
@@ -264,8 +212,7 @@ theorem exists_smul_highestVector_eq (v : IrreducibleIntegrable D q lam) :
 /-- `u_λ` generates `V(λ)`. -/
 theorem span_highestVector :
     Submodule.span (QuantizedEnvelopingAlgebra D q) {highestVector D q lam} = ⊤ :=
-  Submodule.eq_top_iff'.mpr fun v =>
-    Submodule.mem_span_singleton.mpr (exists_smul_highestVector_eq v)
+  Submodule.Quotient.span_singleton_mk_one_eq_top _
 
 /-! ### The universal property -/
 
@@ -307,19 +254,19 @@ end IrreducibleIntegrable
 
 /-! ### Spanning and weights -/
 
-/-- For `q ≠ 0`, every vector of `V(λ)` is `x⁻ u_λ` for some `x` in Lusztig's algebra `f`. -/
-theorem exists_negativeHalf_smul_highestVector_eq (hq : q ≠ 0)
+/-- Every vector of `V(λ)` is `x⁻ u_λ` for some `x` in Lusztig's algebra `f`. -/
+theorem exists_negativeHalf_smul_highestVector_eq
     (v : IrreducibleIntegrable D q lam) :
     ∃ x : H, negativeHalf D q x • highestVector D q lam = v :=
-  (negativeHalfSmul_surjective hq highestVector_mem_weightSpace e_smul_highestVector
+  (negativeHalfSmul_surjective highestVector_mem_weightSpace e_smul_highestVector
     span_highestVector v).imp fun x hx => by rwa [negativeHalfSmul_apply] at hx
 
-/-- For `q ≠ 0`, `V(λ)` is spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ u_λ`. -/
-theorem span_list_prod_f_smul_highestVector_eq_top (hq : q ≠ 0) :
+/-- `V(λ)` is spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ u_λ`. -/
+theorem span_list_prod_f_smul_highestVector_eq_top :
     Submodule.span K (Set.range fun w : List ι => (w.map (f D q)).prod • highestVector D q lam) =
       ⊤ := by
   refine Submodule.eq_top_iff'.mpr fun v => ?_
-  obtain ⟨x, rfl⟩ := exists_negativeHalf_smul_highestVector_eq hq v
+  obtain ⟨x, rfl⟩ := exists_negativeHalf_smul_highestVector_eq v
   have hx := negativeHalf_mem_span_list_prod_f (D := D) (q := q) x
   generalize negativeHalf D q x = a at hx ⊢
   induction hx using Submodule.span_induction with
@@ -330,10 +277,10 @@ theorem span_list_prod_f_smul_highestVector_eq_top (hq : q ≠ 0) :
   | add a b _ _ ha hb => rw [add_smul]; exact add_mem ha hb
   | smul c a _ ha => rw [smul_assoc]; exact Submodule.smul_mem _ c ha
 
-/-- For `q ≠ 0`, `V(λ)` is a type-1 weight module. -/
-theorem isTypeOneWeightModule_irreducibleIntegrable (hq : q ≠ 0) :
+/-- `V(λ)` is a type-1 weight module. -/
+theorem isTypeOneWeightModule_irreducibleIntegrable :
     IsTypeOneWeightModule D q (IrreducibleIntegrable D q lam) :=
-  isTypeOneWeightModule_of_span_singleton_eq_top hq highestVector_mem_weightSpace
+  isTypeOneWeightModule_of_span_singleton_eq_top highestVector_mem_weightSpace
     e_smul_highestVector span_highestVector
 
 /-- For generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`: if `V(λ)_μ ≠ 0` then `λ - μ` is a sum
@@ -390,88 +337,6 @@ theorem integrableKernel_le_ker_halfAugmentation (lam : X) :
     integrableKernel D q lam ≤
       RingHom.ker (halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q)).toRingHom :=
   iSup_le fun _ => Submodule.span_le.mpr (by simp [pow_succ, RingHom.mem_ker])
-
-variable (D q) in
-/-- The character `K[Y] → K`, `e_y ↦ q^⟨λ, y⟩`. -/
-private def torusEval (hq : q ≠ 0) (lam : X) : AddMonoidAlgebra K Y →ₐ[K] K :=
-  AddMonoidAlgebra.lift K K Y
-    { toFun := fun y => q ^ D.pairing lam y.toAdd
-      map_one' := by simp
-      map_mul' := fun a b => by simp [zpow_add₀ hq] }
-
-variable (D q) in
-/-- The map `U → f`, `x⁻ K_w z⁺ ↦ q^⟨λ, w⟩ ε(z) x`, read off the triangular decomposition. -/
-private def highestProj (hq : q ≠ 0) (lam : X) : QuantizedEnvelopingAlgebra D q →ₗ[K] H :=
-  (TensorProduct.rid K H).toLinearMap ∘ₗ
-    LinearMap.lTensor H (LinearMap.mul' K K ∘ₗ
-      TensorProduct.map (torusEval D q hq lam).toLinearMap (halfAugmentation _ _).toLinearMap) ∘ₗ
-    (triangularEquiv hq).symm.toLinearMap
-
-variable (D q) in
-private theorem highestProj_mon (hq : q ≠ 0) (lam : X) (x : H) (w : Y) (z : H) :
-    highestProj D q hq lam (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
-      (q ^ D.pairing lam w * halfAugmentation _ _ z) • x := by
-  have h : negativeHalf D q x * (k D q w * positiveHalf D q z) =
-      triangularEquiv hq (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) := by
-    simp [triangularEquiv_apply]
-  rw [h, highestProj]
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
-  simp [torusEval]
-
-private theorem highestProj_negativeHalf (hq : q ≠ 0) (x : H) :
-    highestProj D q hq lam (negativeHalf D q x) = x := by
-  simpa using highestProj_mon D q hq lam x 0 1
-
-private theorem highestProj_mul_k (hq : q ≠ 0) (y : Y) (a : QuantizedEnvelopingAlgebra D q) :
-    highestProj D q hq lam (a * k D q y) = q ^ D.pairing lam y • highestProj D q hq lam a := by
-  induction a using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, map_add, smul_add]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, map_smul, smul_comm]
-  | mon x w z =>
-    have hz : positiveHalf D q z * k D q y = k D q y * positiveHalf D q
-        (halfScale _ _ (fun i => q ^ D.pairing (D.root i) (-y)) z) := by
-      rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k,
-        add_neg_cancel, k_zero, one_mul]
-    rw [mul_assoc, mul_assoc, hz, ← mul_assoc (k D q w), k_mul_k, highestProj_mon,
-      highestProj_mon, halfAugmentation_halfScale, smul_smul, map_add, zpow_add₀ hq]
-    ring_nf
-
-private theorem highestProj_mul_e (hq : q ≠ 0) (i : ι) (a : QuantizedEnvelopingAlgebra D q) :
-    highestProj D q hq lam (a * e D q i) = 0 := by
-  induction a using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, add_zero]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, smul_zero]
-  | mon x w z =>
-    rw [mul_assoc, mul_assoc, ← positiveHalf_generator D q i, ← map_mul, highestProj_mon,
-      map_mul, halfAugmentation_generator, mul_zero, mul_zero, zero_smul]
-
-/-- `highestProj` kills every left multiple of an element of the Verma ideal. -/
-private theorem highestProj_mul_eq_zero (hq : q ≠ 0) {l : QuantizedEnvelopingAlgebra D q}
-    (hl : l ∈ Submodule.span (QuantizedEnvelopingAlgebra D q) (vermaRelations D q lam))
-    (a : QuantizedEnvelopingAlgebra D q) : highestProj D q hq lam (a * l) = 0 := by
-  induction hl using Submodule.span_induction generalizing a with
-  | mem g hg =>
-    rcases hg with ⟨y, rfl⟩ | ⟨i, rfl⟩
-    · rw [mul_sub, map_sub, highestProj_mul_k, ← Algebra.commutes, ← Algebra.smul_def, map_smul,
-        sub_self]
-    · exact highestProj_mul_e hq i a
-  | zero => simp
-  | add l l' _ _ h h' => rw [mul_add, map_add, h, h', add_zero]
-  | smul b l _ h => rw [smul_eq_mul, ← mul_assoc, h]
-
-/-- For `q ≠ 0`, the negative half embeds into the Verma module `U ⧸ U (K_y - q^⟨λ, y⟩, Eᵢ)`:
-`x⁻` lies in the left ideal of the Verma relations only for `x = 0`. Together with
-`exists_negativeHalf_smul_eq`, the Verma module is free of rank one over the negative half. -/
-theorem negativeHalf_mem_span_vermaRelations_iff (hq : q ≠ 0) (x : H) :
-    negativeHalf D q x ∈
-        Submodule.span (QuantizedEnvelopingAlgebra D q) (vermaRelations D q lam) ↔
-      x = 0 := by
-  refine ⟨fun h => ?_, fun h => by rw [h, map_zero]; exact zero_mem _⟩
-  have h0 := highestProj_mul_eq_zero (lam := lam) hq h 1
-  rwa [one_mul, highestProj_negativeHalf] at h0
 
 /-- In the Verma quotient, `z⁺ Fᵢ^(⟨λ, hᵢ⟩+1) ≡ ε(z) Fᵢ^(⟨λ, hᵢ⟩+1)`, since `Fᵢ^(⟨λ, hᵢ⟩+1)` is a
 singular vector. -/
@@ -530,10 +395,10 @@ theorem negativeHalf_smul_highestVector_eq_zero_iff (hq : q ≠ 0) (hlam : D.IsD
     | mem g hg =>
       rcases hg with (⟨y, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩
       · intro a
-        rw [highestProj_mul_eq_zero hq (Submodule.subset_span (Or.inl ⟨y, rfl⟩))]
+        rw [highestProj_mul_eq_zero hq (Submodule.subset_span (k_sub_mem_vermaRelations D q lam y))]
         exact zero_mem _
       · intro a
-        rw [highestProj_mul_eq_zero hq (Submodule.subset_span (Or.inr ⟨i, rfl⟩))]
+        rw [highestProj_mul_eq_zero hq (Submodule.subset_span (e_mem_vermaRelations D q lam i))]
         exact zero_mem _
       · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (D.isDominant_iff.mp hlam i)
         intro a
@@ -565,7 +430,7 @@ theorem highestVector_ne_zero (hq : q ≠ 0) (hlam : D.IsDominant lam) :
 theorem finrank_irreducibleIntegrable_zero (hq : q ≠ 0) :
     finrank K (IrreducibleIntegrable D q 0) = 1 := by
   have hspan : (K ∙ highestVector D q (0 : X)) = ⊤ := by
-    rw [eq_top_iff, ← span_list_prod_f_smul_highestVector_eq_top hq, Submodule.span_le]
+    rw [eq_top_iff, ← span_list_prod_f_smul_highestVector_eq_top, Submodule.span_le]
     rintro _ ⟨w, rfl⟩
     rcases List.eq_nil_or_concat w with rfl | ⟨w, j, rfl⟩
     · simp
@@ -582,12 +447,12 @@ section RankOne
 variable [Subsingleton ι]
 
 /-- In rank one, the `F`-words on `u_λ` are the powers `Fᵢʲ u_λ`, and for `⟨λ, hᵢ⟩ = n` those with
-`j ≤ n` span `V(λ)` (for `q ≠ 0`). -/
-theorem span_f_pow_smul_highestVector_eq_top_of_subsingleton (hq : q ≠ 0) {i : ι} {n : ℕ}
+`j ≤ n` span `V(λ)`. -/
+theorem span_f_pow_smul_highestVector_eq_top_of_subsingleton {i : ι} {n : ℕ}
     (hn : D.coweight lam i = n) :
     Submodule.span K (Set.range fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • highestVector D q lam) =
       ⊤ := by
-  rw [eq_top_iff, ← span_list_prod_f_smul_highestVector_eq_top hq, Submodule.span_le]
+  rw [eq_top_iff, ← span_list_prod_f_smul_highestVector_eq_top, Submodule.span_le]
   rintro _ ⟨w, rfl⟩
   have hw : w = List.replicate w.length i :=
     List.eq_replicate_iff.mpr ⟨rfl, fun j _ => Subsingleton.elim j i⟩
@@ -651,7 +516,7 @@ simple module of `U_q(sl₂)` (Jantzen, *Lectures on Quantum Groups*, Chapter 2)
 def basisOfSubsingleton (hq : IsGenericQuantumParameter q) (i : ι) {n : ℕ}
     (hn : D.coweight lam i = n) : Basis (Fin (n + 1)) K (IrreducibleIntegrable D q lam) :=
   Basis.mk (linearIndependent_f_pow_smul_highestVector_of_subsingleton hq hn)
-    (span_f_pow_smul_highestVector_eq_top_of_subsingleton hq.ne_zero hn).ge
+    (span_f_pow_smul_highestVector_eq_top_of_subsingleton hn).ge
 
 @[simp]
 theorem basisOfSubsingleton_apply (hq : IsGenericQuantumParameter q) (i : ι) {n : ℕ}
