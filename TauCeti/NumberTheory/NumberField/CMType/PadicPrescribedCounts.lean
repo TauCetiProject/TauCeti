@@ -24,7 +24,10 @@ construct CM types whose `p`-adic distribution is prescribed.
 
 ## References
 
-* J. S. Milne, *Complex Multiplication*, §1.
+* J. Tate, *Classes d'isogénie des variétés abéliennes sur un corps fini (d'après T. Honda)*,
+  Séminaire Bourbaki 352 (1968/69), §3 Lemma 2, pp. 100–101, and §4 after Lemma 5,
+  pp. 104–105: the counting law.
+* J. S. Milne, *Complex Multiplication*, Definition 1.8, p. 11: CM types.
 -/
 
 public section

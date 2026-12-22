@@ -93,6 +93,8 @@ theorem isInvolutionTransversal_of_cover (hinvol : ∀ a ∈ T, f (f a) = a) (hs
 
 /-- A transversal of `f` on `S` splits a product over `S`: the factors indexed by `T` and the
 factors indexed by its `f`-image together exhaust `S`. -/
+@[to_additive /-- A sum over an involution-stable finset `S` splits over a transversal `T`: it is
+the sum of `g` over `T` plus the sum of `g ∘ f` over `T`. -/]
 theorem IsInvolutionTransversal.prod_mul_prod_comp (hT : IsInvolutionTransversal f S T)
     {M : Type*} [CommMonoid M] (g : α → M) (hmaps : ∀ a ∈ S, f a ∈ S)
     (hinvol : ∀ a ∈ S, f (f a) = a) :
@@ -264,21 +266,10 @@ theorem IsInvolutionTransversal.card_filter_add_card_filter (hT : IsInvolutionTr
     (hπ : ∀ a ∈ S, π (f a) = g (π a)) (b : β) :
     {a ∈ T | π a = b}.card + {a ∈ T | π a = g b}.card = {a ∈ S | π a = b}.card := by
   classical
-  -- `f` exchanges the elements of `T` over `g b` with the elements of `S \ T` over `b`.
-  have hswap : {a ∈ T | π a = g b}.card = {a ∈ S \ T | π a = b}.card := by
-    refine Finset.card_nbij' f f (fun a ha => ?_) (fun a ha => ?_)
-      (fun a ha => hinvol a (hT.subset (Finset.mem_filter.1 ha).1))
-      (fun a ha => hinvol a (Finset.mem_sdiff.1 (Finset.mem_filter.1 ha).1).1)
-    · obtain ⟨haT, hab⟩ := Finset.mem_filter.1 ha
-      have haS := hT.subset haT
-      exact Finset.mem_filter.2 ⟨Finset.mem_sdiff.2 ⟨hmaps a haS, hT.map_notMem_of_mem haT⟩,
-        by rw [hπ a haS, hab, hg b]⟩
-    · obtain ⟨haST, hab⟩ := Finset.mem_filter.1 ha
-      obtain ⟨haS, haT⟩ := Finset.mem_sdiff.1 haST
-      exact Finset.mem_filter.2 ⟨hT.map_mem_of_notMem haS haT, by rw [hπ a haS, hab]⟩
-  rw [hswap, ← Finset.card_union_of_disjoint
-      (Finset.disjoint_filter_filter Finset.disjoint_sdiff),
-    ← Finset.filter_union, Finset.union_sdiff_of_subset hT.subset]
+  simp only [Finset.card_filter]
+  rw [← hT.sum_add_sum_comp (fun a => if π a = b then 1 else 0) hmaps hinvol]
+  congr 1
+  exact Finset.sum_congr rfl fun a ha => by simp only [hπ a (hT.subset ha), hg.eq_iff]
 
 /-- Removing the orbit `{c, f c}` from `S` lowers the number of elements over `b` by one for each
 of `b = π c` and `g b = π c`. -/

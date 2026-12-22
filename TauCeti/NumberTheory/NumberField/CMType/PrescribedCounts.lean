@@ -23,6 +23,12 @@ CM types with a given distribution over the places of a CM field above a prime.
 * `TauCeti.CMType.exists_ncard_inter_preimage_eq_iff`: if there are finitely many embeddings and
   none is real, a CM type with `n b` embeddings over each `b` exists exactly when `n b + n (g b)`
   is the number of embeddings over `b`.
+
+## References
+
+* J. Tate, *Classes d'isogénie des variétés abéliennes sur un corps fini (d'après T. Honda)*,
+  Séminaire Bourbaki 352 (1968/69), §3 Lemma 2, pp. 100–101, and §4 after Lemma 5,
+  pp. 104–105: the counting law.
 -/
 
 public section
@@ -57,12 +63,12 @@ theorem exists_ncard_inter_preimage_eq_iff [Finite (E →+* ℂ)]
   classical
   have := Fintype.ofFinite (E →+* ℂ)
   have hfib : ∀ b, (π ⁻¹' {b}).ncard = {φ | π φ = b}.toFinset.card := fun b => by
-    rw [Set.ncard_eq_toFinset_card']
-    congr 1
+    have h : π ⁻¹' {b} = {φ | π φ = b} := by ext; simp
+    rw [h, Set.ncard_eq_toFinset_card']
   have hinter : ∀ (T : Finset (E →+* ℂ)) b,
       ((T : Set (E →+* ℂ)) ∩ π ⁻¹' {b}).ncard = {φ ∈ T | π φ = b}.card := fun T b => by
     rw [← Set.ncard_coe_finset, Finset.coe_filter]
-    congr 1
+    exact congrArg Set.ncard (Set.ext fun _ => by simp)
   have key := exists_isInvolutionTransversal_card_filter_eq_iff (f := star)
     (S := Finset.univ) (fun _ _ => Finset.mem_univ _) (fun φ _ => star_star φ)
     (fun φ _ => hreal φ) hg (fun φ _ => hπ φ) n
