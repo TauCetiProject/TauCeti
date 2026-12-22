@@ -23,6 +23,7 @@ t-exact as soon as `F` is.
   and `CategoryTheory.ObjectProperty.tExact_lift`: the factorization `P.lift F hF` of a left,
   right or fully t-exact functor `F` with values in `P` is left, right or fully t-exact for the
   induced t-structure.
+* `CategoryTheory.ObjectProperty.tExact_ι`: the inclusion of `P` is t-exact.
 -/
 
 public section
@@ -51,5 +52,12 @@ instance rightTExact_lift [F.RightTExact t' t] : (P.lift F hF).RightTExact t' (P
 /-- The factorization through `P` of a t-exact functor with values in `P` is t-exact for the
 induced t-structure on `P`. -/
 instance tExact_lift [F.TExact t' t] : (P.lift F hF).TExact t' (P.tStructure t) := {}
+
+/-- The inclusion of `P` is t-exact for the induced t-structure on `P`. In particular the
+truncations of the induced t-structure are those of `t`, by `CategoryTheory.Functor.truncLECompIso`
+and `CategoryTheory.Functor.truncGECompIso`. -/
+instance tExact_ι : P.ι.TExact (P.tStructure t) t where
+  rightTExact := .mk _ _ _ fun X hX ↦ (P.tStructure_isLE_iff t X 0).1 hX
+  leftTExact := .mk _ _ _ fun X hX ↦ (P.tStructure_isGE_iff t X 0).1 hX
 
 end CategoryTheory.ObjectProperty
