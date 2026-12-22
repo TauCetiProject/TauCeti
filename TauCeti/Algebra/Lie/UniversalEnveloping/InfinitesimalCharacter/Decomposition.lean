@@ -336,22 +336,15 @@ theorem generalizedCharacter_eq_bot_of_forall_mem_prod
         RingHom.ker (χ : Subalgebra.center K U →+* K)).prod, centralAction K L M z = 0)
     {χ : Subalgebra.center K U →ₐ[K] K} (hχ : χ ∉ s) : generalizedCharacter K L M χ = ⊥ := by
   -- `ker χ` is coprime to each factor of the product, hence to the product.
-  have hcop (t : Multiset (Subalgebra.center K U →ₐ[K] K)) (ht : χ ∉ t) :
-      IsCoprime (RingHom.ker (χ : Subalgebra.center K U →+* K))
-        (t.map fun χ : Subalgebra.center K U →ₐ[K] K ↦
-          RingHom.ker (χ : Subalgebra.center K U →+* K)).prod := by
-    induction t using Multiset.induction_on with
-    | empty =>
-      rw [Multiset.map_zero, Multiset.prod_zero]
-      exact isCoprime_one_right
-    | cons ψ t ih =>
-      rw [Multiset.map_cons, Multiset.prod_cons]
-      refine (AlgHom.isCoprime_ker ?_).mul_right (ih fun h' ↦ ht (Multiset.mem_cons_of_mem h'))
-      rintro rfl
-      exact ht (Multiset.mem_cons_self χ t)
+  have hcop : IsCoprime (RingHom.ker (χ : Subalgebra.center K U →+* K))
+      (s.map fun χ : Subalgebra.center K U →ₐ[K] K ↦
+        RingHom.ker (χ : Subalgebra.center K U →+* K)).prod :=
+    Ideal.isCoprime_iff_sup_eq.mpr <| Ideal.sup_multiset_prod_eq_top fun q hq ↦ by
+      obtain ⟨ψ, hψ, rfl⟩ := Multiset.mem_map.mp hq
+      exact Ideal.isCoprime_iff_sup_eq.mp (AlgHom.isCoprime_ker fun h ↦ hχ (h ▸ hψ))
   refine eq_bot_iff.mpr fun m hm ↦ ?_
   obtain ⟨n, hn⟩ := mem_generalizedCharacter.mp hm
-  obtain ⟨a, ha, b, hb, hab⟩ := Ideal.isCoprime_iff_exists.mp ((hcop s hχ).pow_left (m := n))
+  obtain ⟨a, ha, b, hb, hab⟩ := Ideal.isCoprime_iff_exists.mp (hcop.pow_left (m := n))
   rw [LieSubmodule.mem_bot]
   calc m = centralAction K L M (a + b) m := by rw [hab, map_one, one_apply_eq_self]
     _ = 0 := by rw [map_add, LinearMap.add_apply, hn a ha, h b hb, LinearMap.zero_apply, add_zero]
