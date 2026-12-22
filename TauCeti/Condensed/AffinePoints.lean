@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 public import Mathlib.Condensed.Limits
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialPresentation
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
+public import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # Condensed points of affine schemes
@@ -129,16 +130,8 @@ theorem preservesColimitsOfShape_condensedPoints_obj {J : Type*} [Category* J]
       (sheafToPresheaf (coherentTopology CompHaus.{u}) (CommAlgCat.{u + 1} R) ⋙
         (evaluation _ _).obj S)]
     (B : CommAlgCat.{u + 1} R) [PreservesColimitsOfShape J (coyoneda.obj (op B))] :
-    PreservesColimitsOfShape J ((condensedPoints R).obj (op B)) := by
-  -- Sectionwise, the functor is `Hom_R(B, -)` applied to the sections over `S`.
-  have (S : CompHaus.{u}ᵒᵖ) : PreservesColimitsOfShape J
-      ((condensedPoints R).obj (op B) ⋙ sheafToPresheaf _ _ ⋙ (evaluation _ _).obj S) :=
-    preservesColimitsOfShape_of_natIso
-      (F := (sheafToPresheaf _ _ ⋙ (evaluation _ _).obj S) ⋙ coyoneda.obj (op B))
-      (NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ rfl))
-  have : PreservesColimitsOfShape J ((condensedPoints R).obj (op B) ⋙ sheafToPresheaf _ _) :=
-    preservesColimitsOfShape_of_evaluation _ _ this
-  exact preservesColimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf _ _)
+    PreservesColimitsOfShape J ((condensedPoints R).obj (op B)) :=
+  Sheaf.preservesColimitsOfShape_sheafCompose _ (coyoneda.obj (op B)) J
 
 /-- An epimorphism of algebras `f : B ⟶ C` makes the condensed points of `Spec C` a subobject of
 those of `Spec B`. For `B ⟶ B ⧸ I` this says that the condensed points of the closed subscheme
