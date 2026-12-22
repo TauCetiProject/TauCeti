@@ -304,8 +304,9 @@ private lemma exists_reduction_of_balance_pos {n L p : ℕ} {A : Multiset ℕ}
     · exact hA₀ b hb₀
   have hfac (q : ℕ) : a.factorization q = (a / p).factorization q + (if p = q then 1 else 0) := by
     conv_lhs => rw [← Nat.mul_div_cancel' hpa]
-    rw [factorization_mul hp_prime.ne_zero (by omega), Finsupp.add_apply, hp_prime.factorization,
+    rw [factorization_mul hp_prime.ne_zero (by omega), add_apply, hp_prime.factorization,
       Finsupp.single_apply, add_comm]
+    simp only [@eq_comm _ q p]
   have hbal_p : factorialFactorizationBalance n A' p = factorialFactorizationBalance n A p - 1 := by
     rw [hA_eq, factorialFactorizationBalance_cons n p (by omega) hA₀0,
       factorialFactorizationBalance_cons n p (by have := (hA a haA).1; omega) hA₀0, hfac p]
@@ -352,7 +353,7 @@ private lemma exists_reduction_of_balance_neg_of_gt {n L p : ℕ} {A : Multiset 
       factorialFactorizationBalance n A' q = factorialFactorizationBalance n A q := by
     rw [factorialFactorizationBalance_cons n q hp_prime.ne_zero hA0, hp_prime.factorization,
       Finsupp.single_apply]
-    simp [hqp.symm]
+    simp [hqp]
   have himb_lt := imbalance_lt_of_single_prime_change hp hbal_ne (by rw [hbal_p]; omega)
   have hwaste : factorialFactorizationWaste n A' =
       factorialFactorizationWaste n A + Real.log ((n : ℝ) / p) := by

@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
+import TauCeti.Combinatorics.SimpleGraph.Counting
 import TauCeti.Combinatorics.SimpleGraph.Degree
 public import TauCeti.Combinatorics.SimpleGraph.Sum
 
@@ -24,8 +25,8 @@ The adjacency matrix `G.adjMatrix R` and the degree matrix `G.degMatrix R` of a 
 entries built from `0`, `1` and natural-number casts, so applying a coefficient map entrywise
 gives the same matrix over the target ring; in particular an equality of characteristic
 polynomials of adjacency matrices over `ℚ` holds over every commutative ring. The entries of the
-square of the adjacency matrix count common neighbours, and the row sums of the adjacency matrix
-of a `d`-regular graph are `d`.
+square of the adjacency matrix count common neighbours, the trace of its cube is six times the
+number of triangles, and the row sums of the adjacency matrix of a `d`-regular graph are `d`.
 
 The minors of the adjacency matrix of small order are read off the graph: along a family
 `f : Fin k → V` of vertices, which need not be injective, the minor of order `2` is `-1` if the
@@ -62,17 +63,29 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `∑ v, deg v * x v`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
+* `SimpleGraph.exists_walk_of_adjMatrix_pow_apply_pos`, `SimpleGraph.adjMatrix_pow_apply_pos_iff`:
+  an entry of the `k`-th power of the adjacency matrix is positive exactly when a walk of length
+  `k` joins the two vertices.
 * `SimpleGraph.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal`: a function `ε` with
   `ε v = -ε w` on every edge makes `diagonal ε` anticommute with the adjacency matrix.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
+* `SimpleGraph.trace_adjMatrix_pow_three`: `tr A³ = 6t`, where `t` is the number of triangles.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
   `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
-  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), and every row of `A` sums
-  to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`).
+  (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), every row of `A` sums
+  to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`), and the all-ones vector is an
+  eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
+* `SimpleGraph.exists_isRegularOfDegree_iff_commute_adjMatrix`: conversely, over a semiring of
+  characteristic zero, `G` is regular if and only if `A` commutes with `J`.
+* `SimpleGraph.IsRegularOfDegree.aeval_adjMatrix_mulVec_one`: on a `d`-regular graph, every row
+  of `p(A)` sums to `p(d)`.
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
+* `Matrix.isIdempotentElem_inv_card_smul_of_one`: `J / n` is idempotent.
+* `SimpleGraph.adjMatrix_ne_smul_one_add_smul_of_one`: the adjacency matrix of a graph that is
+  neither complete nor edgeless is not a linear combination of the identity and `J`.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
   adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
@@ -259,6 +272,26 @@ theorem adjMatrix_apply_pos_iff [Zero R] [One R] [PartialOrder R] [ZeroLEOneClas
   rw [adjMatrix_apply]
   split_ifs with h <;> simp [h]
 
+/-- A positive entry of the `k`-th power of the adjacency matrix gives a walk of length `k`
+between the two vertices. -/
+theorem exists_walk_of_adjMatrix_pow_apply_pos [Fintype V] [DecidableEq V] [Semiring R]
+    [PartialOrder R] {k : ℕ} {u v : V} (h : 0 < (G.adjMatrix R ^ k) u v) :
+    ∃ p : G.Walk u v, p.length = k := by
+  rw [adjMatrix_pow_apply_eq_card_walk] at h
+  obtain ⟨⟨p, hp⟩⟩ : Nonempty {p : G.Walk u v | p.length = k} :=
+    Fintype.card_pos_iff.mp <| Nat.pos_of_ne_zero fun h0 ↦ (h0 ▸ h).ne (by simp)
+  exact ⟨p, hp⟩
+
+variable (G) in
+/-- An entry of the `k`-th power of the adjacency matrix is positive if and only if a walk of
+length `k` joins the two vertices. -/
+theorem adjMatrix_pow_apply_pos_iff [Fintype V] [DecidableEq V] [Semiring R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {k : ℕ} {u v : V} :
+    0 < (G.adjMatrix R ^ k) u v ↔ ∃ p : G.Walk u v, p.length = k := by
+  refine ⟨exists_walk_of_adjMatrix_pow_apply_pos, fun ⟨p, hp⟩ ↦ ?_⟩
+  rw [adjMatrix_pow_apply_eq_card_walk, Nat.cast_pos', Fintype.card_pos_iff]
+  exact ⟨⟨p, hp⟩⟩
+
 variable (G) in
 /-- If a function `ε` with values in a ring satisfies `ε v = -ε w` on every edge `v w`, then
 `diagonal ε` anticommutes with the adjacency matrix. -/
@@ -282,6 +315,28 @@ theorem adjMatrix_sq_apply [Fintype V] [DecidableEq V] [Semiring R] (v w : V) :
   ext u
   simp [commonNeighbors, adj_comm]
 
+open Finset in
+variable (G) in
+/-- The trace of the cube of the adjacency matrix, the number of closed walks of length `3`, is
+six times the number of triangles: each triangle is traversed from `3` starting vertices in `2`
+directions. -/
+theorem trace_adjMatrix_pow_three [Fintype V] [DecidableEq V] [Semiring R] :
+    (G.adjMatrix R ^ 3).trace = 6 * #(G.cliqueFinset 3) := by
+  rw [show (6 : R) * #(G.cliqueFinset 3) = ((6 * #(G.cliqueFinset 3) : ℕ) : R) by norm_num,
+    ← card_adj_triples, Fintype.card_subtype, card_filter, Nat.cast_sum]
+  simp only [trace, diag_apply, pow_three, Matrix.mul_apply, mul_sum, Fintype.sum_prod_type]
+  refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ sum_congr rfl fun z _ ↦ ?_
+  by_cases hxy : G.Adj x y <;> by_cases hyz : G.Adj y z <;> by_cases hzx : G.Adj z x <;>
+    simp [hxy, hyz, hzx]
+
+/-- For a regular graph of degree `d`, the entries of `A u` sum to `d` times the sum of the
+entries of `u`. -/
+theorem IsRegularOfDegree.sum_adjMatrix_mulVec [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (u : V → R) :
+    ∑ x, (G.adjMatrix R *ᵥ u) x = d * ∑ x, u x := by
+  rw [← one_dotProduct, G.one_dotProduct_mulVec_adjMatrix, Finset.mul_sum]
+  simp only [hd.degree_eq]
+
 /-- For a graph that is regular of degree `d`, the product of the adjacency matrix with the
 all-ones matrix `J` is `d • J`. -/
 theorem IsRegularOfDegree.adjMatrix_mul_of_one [Fintype V] [NonAssocSemiring R] {d : ℕ}
@@ -298,11 +353,47 @@ theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] 
   ext v w
   simp [mul_adjMatrix_apply, hd w]
 
+variable (R G) in
+/-- Over a semiring of characteristic zero, a graph is regular if and only if its adjacency
+matrix commutes with the all-ones matrix, since `(A J)_{v w} = deg v` and `(J A)_{v w} = deg w`.
+-/
+theorem exists_isRegularOfDegree_iff_commute_adjMatrix [Fintype V] [NonAssocSemiring R]
+    [CharZero R] :
+    (∃ k, G.IsRegularOfDegree k) ↔ Commute (G.adjMatrix R) (of fun _ _ ↦ (1 : R)) := by
+  refine ⟨fun ⟨k, hk⟩ ↦ hk.adjMatrix_mul_of_one.trans hk.of_one_mul_adjMatrix.symm,
+    fun h ↦ ?_⟩
+  have hdeg (v w : V) : G.degree v = G.degree w := by
+    simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using congrFun (congrFun h v) w
+  rcases isEmpty_or_nonempty V with _ | ⟨⟨v⟩⟩
+  · exact ⟨0, fun v ↦ isEmptyElim v⟩
+  · exact ⟨G.degree v, fun w ↦ hdeg w v⟩
+
 /-- For a graph that is regular of degree `d`, every row of the adjacency matrix sums to `d`. -/
 theorem IsRegularOfDegree.sum_adjMatrix_apply [Fintype V] [NonAssocSemiring R] {d : ℕ}
     (hd : G.IsRegularOfDegree d) (v : V) : ∑ w, G.adjMatrix R v w = d := by
   simpa [mulVec, dotProduct] using
     adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
+
+/-- For a graph that is regular of degree `d`, the all-ones vector is an eigenvector of the
+adjacency matrix for the eigenvalue `d`: `A 𝟙 = d 𝟙`. -/
+theorem IsRegularOfDegree.adjMatrix_mulVec_one [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) : G.adjMatrix R *ᵥ 1 = (d : R) • 1 := by
+  ext v
+  simpa using adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
+
+open Polynomial in
+/-- On a regular graph of degree `d`, every row of `p(A)` sums to `p(d)`. -/
+theorem IsRegularOfDegree.aeval_adjMatrix_mulVec_one [Fintype V] [DecidableEq V]
+    [CommSemiring R] {d : ℕ} (hd : G.IsRegularOfDegree d) (p : R[X]) :
+    aeval (G.adjMatrix R) p *ᵥ 1 = p.eval (d : R) • 1 := by
+  refine p.induction_on ?_ ?_ ?_
+  · intro a
+    simp [Algebra.algebraMap_eq_smul_one, smul_mulVec]
+  · intro p q hp hq
+    simp [add_mulVec, hp, hq, add_smul]
+  · intro n a ih
+    rw [pow_succ', mul_left_comm, map_mul, ← mulVec_mulVec, ih]
+    simp [mulVec_smul, hd.adjMatrix_mulVec_one, smul_smul, mul_comm (d : R)]
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
@@ -318,6 +409,30 @@ theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSem
       (Fintype.card m : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
   ext
   simp [Matrix.mul_apply]
+
+/-- The all-ones matrix `J` of order `n`, scaled by `n⁻¹`, is idempotent. If `n = 0` in `R`, then
+`n⁻¹ J = 0`. -/
+theorem _root_.Matrix.isIdempotentElem_inv_card_smul_of_one {n : Type*} [Fintype n]
+    [DivisionSemiring R] :
+    IsIdempotentElem
+      ((Fintype.card n : R)⁻¹ • (Matrix.of fun _ _ ↦ (1 : R) : Matrix n n R)) := by
+  by_cases h : (Fintype.card n : R) = 0
+  · simp [h, IsIdempotentElem.zero]
+  · ext
+    simp [Matrix.mul_apply, mul_inv_cancel_left₀ h]
+
+/-- The adjacency matrix of a graph that is neither complete nor edgeless is not a linear
+combination `c I + d J` of the identity and the all-ones matrix: such a combination has the same
+entry `d` at an adjacent pair and at a pair of distinct nonadjacent vertices. -/
+theorem adjMatrix_ne_smul_one_add_smul_of_one [DecidableEq V] [NonAssocSemiring R] [Nontrivial R]
+    (htop : G ≠ ⊤) (hbot : G ≠ ⊥) (c d : R) :
+    G.adjMatrix R ≠ c • 1 + d • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  intro hA
+  obtain ⟨v, w, hvw⟩ := ne_bot_iff_exists_adj.1 hbot
+  obtain ⟨x, y, hxy, hnxy⟩ := ne_top_iff_exists_not_adj.1 htop
+  have h1 : 1 = d := by simpa [hvw, hvw.ne] using congr_fun₂ hA v w
+  have h0 : 0 = d := by simpa [hnxy, hxy] using congr_fun₂ hA x y
+  exact zero_ne_one (h0.trans h1.symm)
 
 /-! ### Small minors -/
 

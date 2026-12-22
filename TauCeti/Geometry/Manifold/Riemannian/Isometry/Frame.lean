@@ -98,7 +98,7 @@ theorem exists_orthonormalBasis_injective_tangentMap [CompactSpace M] :
   have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
   let := Fintype.ofFinite (ConnectedComponents M)
   let e := (Fintype.equivFin (ConnectedComponents M)).symm
-  choose r hr using ConnectedComponents.surjective_coe (α := M)
+  choose r hr using ConnectedComponents.surjective_coe (X := M)
   let p := r ∘ e
   have hp (c) : ConnectedComponents.mk (p c) = e c := hr (e c)
   let b (c) := (stdOrthonormalBasis ℝ (TangentSpace I (p c))).reindex

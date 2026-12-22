@@ -167,6 +167,15 @@ theorem infiniteConv_smul (c : ℂ) (F : adelicUnitaryGroup E s → ℂ) :
   simp only [infiniteConv_apply, Pi.smul_apply, smul_eq_mul, mul_left_comm (k _) c,
     integral_const_mul]
 
+omit [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)] in
+/-- Right convolution over the real points commutes with complex conjugation:
+`R(conj k)(conj F) = conj (R(k)F)`. -/
+theorem infiniteConv_star_star (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (F : adelicUnitaryGroup E s → ℂ) :
+    infiniteConv μ (star k) (star F) = star (infiniteConv μ k F) := by
+  funext g
+  simp only [infiniteConv_apply, Pi.star_apply, Complex.star_def, ← integral_conj, map_mul]
+
 end adelicUnitaryGroup
 
 /-! ### Forms of type `e` -/
@@ -229,11 +238,9 @@ theorem star_mem_formsOfType (h : e' = star e) {F : V.BoundedAutomorphicFunction
   refine (mem_formsOfType_iff _).mpr fun he g ↦ ?_
   have he' : Integrable e μ := by
     simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp he
-  have hFg := (mem_formsOfType_iff F).mp hF he' g
-  simp only [adelicUnitaryGroup.infiniteConv_apply] at hFg ⊢
-  simp only [Pi.star_apply, star_apply, Complex.star_def]
-  rw [← hFg, ← integral_conj]
-  simp
+  simp only [BoundedContinuousFunction.coe_star]
+  rw [adelicUnitaryGroup.infiniteConv_star_star, Pi.star_apply, Pi.star_apply,
+    (mem_formsOfType_iff F).mp hF he' g]
 
 /-- **Conjugate forms.** Complex conjugation `F ↦ conj F`, a conjugate linear map from forms of
 type `e` to forms of type `e' = conj e`. -/

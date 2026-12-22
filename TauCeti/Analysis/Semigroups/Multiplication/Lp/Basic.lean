@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Resolvent.Identity
 public import Mathlib.Analysis.Normed.Lp.lpHolder
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -170,7 +171,7 @@ theorem ContractionSemigroup.ofLpMultiplication_generator_apply_apply (hp : p �
   have h := congrArg (fun y : lp (fun _ : ι => ℝ) p => y i)
     (S.resolventLeftInv 1 zero_lt_one ⟨x, hx⟩)
   rw [ofLpMultiplication_resolvent_apply_apply] at h
-  simp only [one_smul, lp.coeFn_sub, Pi.sub_apply] at h
+  simp only [one_smul, FunLike.coe_sub, Pi.sub_apply] at h
   have hne : (1 + (m i : ℝ)) ≠ 0 := by positivity
   field_simp [hne] at h
   dsimp only [S] at h
@@ -191,7 +192,7 @@ theorem ContractionSemigroup.ofLpMultiplication_mem_domain_iff (hp : p ≠ ∞)
     have heq : (fun i => (m i : ℝ) * x i) =
         ⇑(-S.toStronglyContinuousSemigroup.generator x') := by
       funext i
-      simp only [lp.coeFn_neg, Pi.neg_apply]
+      simp only [FunLike.coe_neg, Pi.neg_apply]
       rw [ofLpMultiplication_generator_apply_apply]
       simp [x']
     rw [heq]
@@ -201,13 +202,31 @@ theorem ContractionSemigroup.ofLpMultiplication_mem_domain_iff (hp : p ≠ ∞)
     have heq : S.resolvent 1 zero_lt_one (x + z) = x := by
       ext i
       rw [ofLpMultiplication_resolvent_apply_apply]
-      simp only [lp.coeFn_add, Pi.add_apply]
+      -- The sequence `z` records the assumed summability of the weighted vector.
+      simp only [FunLike.coe_add, Pi.add_apply, z, lp.coe_mk]
       have hne : (1 + (m i : ℝ)) ≠ 0 := by positivity
-      -- The subtype `z` records the assumed summability of the weighted vector.
-      simp only [z]
       field_simp [hne]
     rw [← heq]
     exact S.resolvent_mem_domain 1 zero_lt_one (x + z)
+
+/-- At positive time, exponential damping sends every ℓᵖ vector into the generator domain,
+even when the multiplier is unbounded. -/
+theorem ContractionSemigroup.ofLpMultiplication_apply_mem_domain (hp : p ≠ ∞)
+    (m : ι → ℝ≥0) {t : ℝ≥0} (ht : 0 < t) (x : lp (fun _ : ι ↦ ℝ) p) :
+    ofLpMultiplication hp m t x ∈
+      (ofLpMultiplication hp m).toStronglyContinuousSemigroup.domain := by
+  rw [ofLpMultiplication_mem_domain_iff]
+  apply ((lp.memℓp x).const_smul ((t : ℝ)⁻¹)).mono'
+  intro i
+  have ht' : 0 < (t : ℝ) := NNReal.coe_pos.mpr ht
+  have hbound : (m i : ℝ) * Real.exp (-(t * m i)) ≤ (t : ℝ)⁻¹ := by
+    simpa only [pow_one, Nat.factorial_one, Nat.cast_one, one_div, neg_mul] using
+      TauCeti.pow_mul_exp_neg_mul_le ht' (m i).coe_nonneg 1
+  rw [ofLpMultiplication_apply_apply_apply, ← mul_assoc]
+  simp only [norm_mul, Pi.smul_apply, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (m i).coe_nonneg, abs_of_nonneg (Real.exp_nonneg _),
+    abs_of_nonneg (inv_nonneg.mpr t.coe_nonneg)]
+  exact mul_le_mul_of_nonneg_right hbound (abs_nonneg _)
 
 /-- An unbounded nonnegative multiplier gives a semigroup that is not continuous in operator
 norm at zero, although it is strongly continuous. -/
@@ -231,7 +250,7 @@ theorem ContractionSemigroup.ofLpMultiplication_not_continuousAt_zero (hp : p �
     simpa [e] using lp.norm_single (E := fun _ : ι => ℝ)
       (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) i (1 : ℝ)
   have heval : (T e) i = Real.exp (-1) - 1 := by
-    simp only [T, sub_apply, lp.coeFn_sub, Pi.sub_apply,
+    simp only [T, sub_apply,
       ofLpMultiplication_apply_apply_apply, NNReal.coe_zero, zero_mul, neg_zero,
       Real.exp_zero, one_mul]
     simp [t, e, inv_mul_cancel₀ hmi.ne']

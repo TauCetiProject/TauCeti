@@ -31,6 +31,9 @@ its own closure, `LinearPMap.IsClosed.closure_eq`.
 The theorem `LinearPMap.HasCore.mono` states that enlarging a core inside the original domain
 keeps it a core.
 
+For a closed endomorphism `A`, the limit `y` of domain vectors `x i` with `A (x i) - z • x i → 0`
+lies in the domain and satisfies `A y = z • y`, `LinearPMap.IsClosed.apply_eq_smul_of_tendsto`.
+
 ## Provenance
 
 Adapted from the graph-limit argument in the Apache-2.0 DKPS formalization
@@ -76,6 +79,17 @@ theorem isClosed_iff_forall_tendsto [FirstCountableTopology E] [FirstCountableTo
   obtain ⟨hp₁, hp₂⟩ := h u p.1 p.2 (by simpa only [hu₁] using hp.fst_nhds)
     (by simpa only [hu₂] using hp.snd_nhds)
   exact A.mem_graph_iff.mpr ⟨⟨p.1, hp₁⟩, rfl, hp₂⟩
+
+/-- **Convergent approximate eigenvectors.** If `A` is closed and vectors `x i` of its domain
+converge to `y` with `A (x i) - z • x i → 0`, then `y` lies in the domain and `A y = z • y`. -/
+theorem IsClosed.apply_eq_smul_of_tendsto [ContinuousAdd E] [ContinuousConstSMul R E]
+    {A : E →ₗ.[R] E} (hA : A.IsClosed) {z : R} {ι : Type*} {l : Filter ι} [NeBot l]
+    {x : ι → A.domain} {y : E} (hx : Tendsto (fun i ↦ (x i : E)) l (𝓝 y))
+    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : E)) l (𝓝 0)) :
+    ∃ hy : y ∈ A.domain, A ⟨y, hy⟩ = z • y := by
+  have hAx : Tendsto (fun i ↦ A (x i)) l (𝓝 (z • y)) := by
+    simpa using hlim.add (hx.const_smul z)
+  exact hA.mem_domain_of_tendsto (fun i ↦ (x i).property) hx hAx
 
 variable [ContinuousAdd E] [ContinuousAdd F]
 variable [TopologicalSpace R] [ContinuousSMul R E] [ContinuousSMul R F]

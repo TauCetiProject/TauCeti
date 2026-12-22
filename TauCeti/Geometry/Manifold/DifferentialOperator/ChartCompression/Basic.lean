@@ -102,7 +102,7 @@ with no continuity assumed) and computes their principal symbols:
   `ψᵢ` equal to `1` near their supports, with locally finite chart preimages, as patched
   quantizations of pseudodifferential operators need.
 * `TauCeti.exists_sum_complexCutoffPullback_eq_one`: on a compact manifold, prescribed charts
-  around every point carry finitely many cutoffs whose pullbacks add up to `1`.
+  around every point carry finitely many cutoffs whose pullbacks are nonnegative and add up to `1`.
 * `TauCeti.exists_forall_apply_eq_sum_complexCutoffPullback_mul_apply_mul`: on a compact manifold,
   every complex-linear operator `P` is a finite sum `∑ᵢⱼ φᵢⱼ P ψᵢⱼ` of compressions by cutoffs in
   charts of the maximal atlas, the same charts and cutoffs serving for every `P`.
@@ -1240,14 +1240,15 @@ theorem exists_locallyFinite_finsum_cutoffPullback_eq_one [SigmaCompactSpace M] 
 each point `x` lies in the source of a chart `eₓ` of the maximal atlas, there are finitely many
 points `x` and cutoffs `ρₓ` with compact supports in the targets of the `eₓ` whose pullbacks
 `ρₓ ∘ eₓ`, extended by `0` off the chart sources
-(`OpenPartialHomeomorph.complexCutoffPullback`), add up to `1`. Unlike
+(`OpenPartialHomeomorph.complexCutoffPullback`), are nonnegative and add up to `1`. Unlike
 `IsCompact.exists_sum_cutoffPullback_eq_one`, the charts are given, for instance the preferred
 charts restricted to the base sets of trivializations of vector bundles. -/
 theorem exists_sum_complexCutoffPullback_eq_one [CompactSpace M]
     (e : M → OpenPartialHomeomorph M E) (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
     (hmem : ∀ x, x ∈ (e x).source) :
     ∃ (s : Finset M) (ρ : ∀ x, 𝓓(⟨(e x).target, (e x).open_target⟩, ℝ)),
-      ∑ x ∈ s, (e x).complexCutoffPullback (he x) (ρ x) 1 = 1 := by
+      (∀ x p, 0 ≤ (e x).cutoffPullback (he x) (ρ x) 1 p) ∧
+        ∑ x ∈ s, (e x).complexCutoffPullback (he x) (ρ x) 1 = 1 := by
   -- A smooth partition of unity `f` subordinate to the chart sources; on the compact space `M`
   -- only the finitely many `x ∈ s` have `f x ≠ 0`, and each `f x` is the pullback of a cutoff.
   obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ
@@ -1255,7 +1256,7 @@ theorem exists_sum_complexCutoffPullback_eq_one [CompactSpace M]
   have hs := f.locallyFinite.finite_nonempty_of_compact
   choose ρ hρ using fun x ↦ (e x).exists_cutoffPullback_one_eq (he x)
     (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _)) (hf x)
-  refine ⟨hs.toFinset, ρ, ?_⟩
+  refine ⟨hs.toFinset, ρ, fun x p ↦ hρ x ▸ f.nonneg x p, ?_⟩
   ext p
   have hsum : ∑ x ∈ hs.toFinset, f x p = 1 :=
     f.sum_finsupport' p (mem_univ p) fun x hx ↦ hs.mem_toFinset.2 ⟨p, (f.mem_finsupport p).1 hx⟩

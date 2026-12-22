@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
-public import TauCeti.Analysis.SpecialFunctions.Bessel.J
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.Laurent
-import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Data.Int.SubNatNatFiber
 
 /-!
@@ -83,8 +82,8 @@ The expansions of `I_n` are those of `J_n` at `iz`, through
 `Complex.besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul`; the expansion of `e^{z cos θ}` interleaves
 its odd and even parts.
 
-Neumann’s addition theorem uses uniqueness of Laurent coefficients to identify `J_n(z)` with
-`TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`, then applies
+Neumann’s addition theorem identifies `J_n(z)` with `TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`
+through `TauCeti.expLaurentCoeff_div_two_neg_div_two`, then applies
 `TauCeti.hasSum_expLaurentCoeff_mul_expLaurentCoeff`.
 
 The generating function and the cosine and sine series are adapted from
@@ -173,14 +172,7 @@ theorem summable_norm_besselJ_int (z : ℂ) : Summable fun m : ℤ => ‖besselJ
 `t ↦ exp ((z / 2) * t + (-z / 2) / t)` on the punctured plane (DLMF 10.12.1). -/
 theorem besselJ_int_eq_expLaurentCoeff (z : ℂ) (n : ℤ) :
     besselJ n z = expLaurentCoeff (z / 2) (-z / 2) n := by
-  have h : HasLaurentSeriesOnAnnulus (fun t => exp (z / 2 * t + (-z / 2) / t))
-      (fun m : ℤ => besselJ m z) 0 0 ⊤ := by
-    refine hasLaurentSeriesOnAnnulus_of_hasSum fun t ht => ?_
-    have hexp : z / 2 * (t - t⁻¹) = z / 2 * t + (-z / 2) / t := by
-      simp only [div_eq_mul_inv]
-      ring
-    simpa only [sub_zero, smul_eq_mul, hexp] using hasSum_besselJ_generating z ht
-  exact congrFun (h.coeff_unique (hasLaurentSeriesOnAnnulus_expLaurentCoeff (z / 2) (-z / 2))) n
+  rw [neg_div, TauCeti.expLaurentCoeff_div_two_neg_div_two]
 
 /-- Neumann’s addition theorem (DLMF 10.23.2): `J_n(x + y)` is the sum of
 `J_{n-k}(x) J_k(y)` over all integer orders `k`. -/

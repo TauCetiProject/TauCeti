@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Chains
-public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Relative
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Triple
 
 /-!
 # The cellular cochain complex with values in a local system
@@ -23,15 +23,22 @@ connecting morphism of the pair `(Xⁿ⁺¹, Xⁿ)`, after the canonical identif
 restriction of `L` to `Xⁿ⁺¹` and then to `Xⁿ` with its restriction to `Xⁿ` directly
 (`TauCeti.skeletonPairSubspaceSystemIso`). Two consecutive coboundaries compose to zero because
 `Hⁿ(Xⁿ; L) ⟶ Hⁿ⁺¹(Xⁿ⁺¹, Xⁿ; L) ⟶ Hⁿ⁺¹(Xⁿ⁺¹; L)` are consecutive maps in the long exact sequence
-of that pair (`TopPair.directCohomologyδ_comp_directCohomologyπ`).
+of that pair (`TopPair.directCohomologyδ_comp_directCohomologyπ`). After identifying the
+coefficients, the coboundary is the connecting morphism of the triple `(Xⁿ⁺¹, Xⁿ, Xⁿ⁻¹)` of
+consecutive skeleta
+(`TauCeti.directCellularCoboundary_eq_directCohomologyCoefficientMap_comp_directCohomologyδ`), as
+the cellular differential with local coefficients is for twisted homology.
 
 With values in the local system of fibre cohomology of a fibration over a CW complex
 (`TauCeti.TopCat.serreFiberCohomologyLocalSystem`), this is the complex through which the second
 page `E₂^{p,q} = H^p(B; H^q(F; M))` of the cohomological Serre spectral sequence is to be read,
 the first page being the product of the fibre cohomology groups over the cells
-(`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi`). Neither that identification nor
-the comparison of the cohomology of this complex with singular cohomology with values in `L` is
-made here.
+(`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi`). That identification is not
+made here. The coboundary is read through the skeleta relative to the base in
+`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Cohomology`, and the cohomology of this
+complex is identified with the singular cohomology `Hⁿ(C, X⁻¹; L)` of the complex relative to its
+base by `TauCeti.directCellularSingularCohomologyIso` in
+`TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.SingularCohomology`.
 
 ## Main definitions
 
@@ -83,6 +90,24 @@ lemma directCellularCoboundary_def (n : ℕ) :
           (skeletonPairSubspaceSystemIso C L (n + 1)).inv n) ≫
         (skeletonPair C (n + 1)).directCohomologyδ (skeletonSystem C L (n + 1 + 1)) n (n + 1) :=
   (rfl)
+
+/-- The cellular coboundary `Hⁿ(Xⁿ, Xⁿ⁻¹; L) ⟶ Hⁿ⁺¹(Xⁿ⁺¹, Xⁿ; L)` with values in a local system is
+the identification of the coefficients followed by the connecting morphism of the triple
+`(Xⁿ⁺¹, Xⁿ, Xⁿ⁻¹)` of consecutive skeleta. -/
+lemma directCellularCoboundary_eq_directCohomologyCoefficientMap_comp_directCohomologyδ (n : ℕ) :
+    directCellularCoboundary C L n =
+      (skeletonPair C n).directCohomologyCoefficientMap
+          (skeletonPairSubspaceSystemIso C L (n + 1)).inv n ≫
+        (skeletonTriple C n).directCohomologyδ (skeletonSystem C L (n + 1 + 1)) n (n + 1) := by
+  rw [directCellularCoboundary_def,
+    (skeletonTriple C n).directCohomologyδ_eq_directCohomologyπ_comp_directCohomologyδ _ n (n + 1)
+      rfl,
+    ← Category.assoc]
+  -- The pairs of the skeletal triple are the skeletal pairs only up to unfolding
+  -- `MorphismProperty.Arrow.mk`, so the naturality square is applied by unification rather than
+  -- by rewriting.
+  exact congrArg (· ≫ _)
+    ((skeletonPair C n).directCohomologyπ_naturality_coefficient _ n).symm
 
 /-- The cellular coboundary lands in the kernel of the map from `Hⁿ⁺¹(Xⁿ⁺¹, Xⁿ; L)` to
 `Hⁿ⁺¹(Xⁿ⁺¹; L)`. -/

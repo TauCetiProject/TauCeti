@@ -221,7 +221,7 @@ theorem sum_algebraMap_smul_eulerDerivation_of_forall_apply_eq [Fintype K] [Deci
     (h : ∀ m ∈ f.coeff.support, l (latticePoint m) = c) :
     ∑ j, algebraMap ℝ R (l (Pi.single j 1)) • eulerDerivation j f = algebraMap ℝ R c • f := by
   ext m
-  simp only [coeff_sum, coeff_smul, Finset.sum_apply', Finsupp.smul_apply,
+  simp only [coeff_sum, coeff_smul, sum_apply, smul_apply,
     coeff_eulerDerivation, smul_eq_mul]
   by_cases hm : m ∈ f.coeff.support
   · rw [← h m hm, LinearMap.pi_apply_eq_sum_univ, map_sum, Finset.sum_mul]

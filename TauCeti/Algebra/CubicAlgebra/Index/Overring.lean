@@ -1,0 +1,418 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.CubicAlgebra.Index.Form
+public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.ModSq
+public import TauCeti.RingTheory.IntegralOrder.OverringIdeal
+import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.Projectivization.ZMod
+
+/-!
+# Overrings of prime index of the cubic ring of a binary cubic form
+
+Let `f` be an integral binary cubic form, `R(f)` its cubic ring `Cubic.CubicAlgebra f` and `p` a
+prime. An overring of index `p` of `R(f)` is a subring `S` of `R(f) ⊗ ℚ` containing `R(f)` in
+which `R(f)` has index `p`; here `R(f) ⊗ ℚ` is the cubic algebra of `f` over `ℚ`, containing
+`R(f)` through `Cubic.CubicAlgebra.mapRingHom`. This file shows that these overrings correspond to
+the points `α` of `ℙ¹(𝔽_p)` with `f(α') ≡ 0 (mod p²)` for every integral lift `α'` of `α`
+(`Cubic.projectiveZerosModSq`), the double zeros of `f` modulo `p` satisfying the extra condition
+of Bhargava–Shankar–Tsimerman, Proposition 16. This is the companion of the count of the subrings
+of index `p` by the zeros of `f` modulo `p` in `TauCeti.Algebra.CubicAlgebra.Index.Subring`.
+
+An overring `S` of index `p` satisfies `p S ⊆ R(f)`, so it is `p⁻¹ J` for the ideal
+`J = p S ∩ R(f)`, which has `p R(f) ⊆ J`, `J * J ⊆ p J` and `[J : p R(f)] = p`
+(`RingHom.overringEquivIdeal`). We count these ideals for any commutative ring `A` with a
+`ℤ`-basis `⟨1, c 1, c 2⟩`, in terms of its index form `I_c`. Such an ideal `J` is `p A + ℤ u` for
+any `u ∈ J` outside `p A`, and `u = u₀ + u₁ c 1 + u₂ c 2` has `(u₁, u₂) ≢ 0 (mod p)` because
+`u² ∈ p A`. The point attached to `J` is the class of `(u₁, u₂)`; it does not depend on `u`.
+Moving it to `(1 : 0)`, that is choosing a basis with `c 1 ∈ J`, the conditions `c 1 * c 1 ∈ p J`
+and `c 1 * c 2 ∈ J` say that `p² ∣ a` and `p ∣ b` for the index form, which is the condition
+defining `Cubic.projectiveZerosModSq` (`Cubic.mem_projectiveZerosModSq_iff_exists`). Conversely,
+if `p² ∣ a` and `p ∣ b`, then after shifting `c 1` and `c 2` by scalars so that `c 1 * c 2` is a
+scalar, the ideal `(p, c 1)` is such an ideal. Two such ideals with the same point agree: if
+`u ∈ J` and `u + k ∈ J'` for an integer `k`, then `2 k u + k²` lies in `p A`, which forces `p ∣ k`.
+
+The normal basis `⟨1, -ω, -θ⟩` of `R(f)` has index form `f`
+(`Cubic.CubicAlgebra.indexForm_negBasis`), which gives the count for `R(f)`.
+
+## Main definitions
+
+* `Module.Basis.overringIdealEquiv`: for a basis `c` with `c 0 = 1`, the ideals `J` of `A` with
+  `p A ⊆ J`, `J * J ⊆ p J` and `[J : p A] = p` correspond to the projective zeros modulo `p²` of
+  the index form of `c`.
+* `Cubic.CubicAlgebra.overringIndexEquiv`: the overrings of index `p` of `R(f)` in `R(f) ⊗ ℚ`
+  correspond to the projective zeros of `f` modulo `p²`.
+
+## Main results
+
+* `Module.Basis.coe_overringIdealEquiv_eq_mk_iff`: the point attached to `J` is the class of
+  `(x, y)` exactly when `r + x c 1 + y c 2 ∈ J` for some integer `r`.
+* `Cubic.CubicAlgebra.coe_overringIndexEquiv_eq_mk_iff`: the point attached to an overring `S` is
+  the class of `(x, y)` exactly when `(r + x ω + y θ) / p ∈ S` for some integer `r`.
+* `Cubic.CubicAlgebra.card_overring_index_eq_card_projectiveZerosModSq`: the number of overrings
+  of index `p` of `R(f)` is the number of projective zeros of `f` modulo `p²`.
+
+## References
+
+* M. Bhargava, A. Shankar and J. Tsimerman, *On the Davenport–Heilbronn theorems and second order
+  terms*, Invent. Math. **193** (2013), 439–499, §3, Proposition 16 and its proof.
+-/
+
+public section
+
+open Module Cubic Cubic.CubicAlgebra
+open scoped LinearAlgebra.Projectivization
+
+namespace Module.Basis
+
+variable {A : Type*} [CommRing A]
+
+variable {c : Basis (Fin 3) ℤ A} (hc : c 0 = 1) {p : ℕ}
+include hc
+
+/-- The reduction modulo `p` of `(u₁, u₂)` for `u` as in
+`Module.Basis.not_dvd_and_dvd_of_notMem`. -/
+private theorem intCast_comp_ne_zero (hp : p.Prime) {J : Ideal A}
+    (hmul : J * J ≤ Ideal.span {(p : A)} * J) {u : A} (hu : u ∈ J)
+    (hu' : u ∉ Ideal.span {(p : A)}) :
+    (Int.cast ∘ ![c.repr u 1, c.repr u 2] : Fin 2 → ZMod p) ≠ 0 := by
+  intro h
+  refine not_dvd_and_dvd_of_notMem hc hp hmul hu hu' ⟨?_, ?_⟩ <;>
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  exacts [congr_fun h 0, congr_fun h 1]
+
+/-- **The point of an ideal.** For `J` with `p A ⊆ J`, `J * J ⊆ p J` and `[J : p A] = p`, and
+`u ∈ J` outside `p A`, the class of `(u₁, u₂)` is the class of `(x, y)` exactly when
+`r + x c 1 + y c 2 ∈ J` for some integer `r`. -/
+private theorem mk_eq_mk_iff_exists [Fact p.Prime] {J : Ideal A} (hJ : Ideal.span {(p : A)} ≤ J)
+    (hmul : J * J ≤ Ideal.span {(p : A)} * J)
+    (hrel : (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p) {u : A}
+    (hu : u ∈ J) (hu' : u ∉ Ideal.span {(p : A)}) (v : Fin 2 → ℤ)
+    (hv : (Int.cast ∘ v : Fin 2 → ZMod p) ≠ 0) :
+    Projectivization.mk (ZMod p) _ (intCast_comp_ne_zero hc Fact.out hmul hu hu') =
+        Projectivization.mk (ZMod p) _ hv ↔
+      ∃ r : ℤ, algebraMap ℤ A r + v 0 • c 1 + v 1 • c 2 ∈ J := by
+  have hpJ : (p : A) ∈ J := hJ (Ideal.mem_span_singleton_self _)
+  constructor
+  · intro h
+    obtain ⟨m, hdvd⟩ := Projectivization.exists_dvd_sub_mul_of_mk_eq_mk _ _ h.symm
+    obtain ⟨t₁, ht₁⟩ := hdvd 0
+    obtain ⟨t₂, ht₂⟩ := hdvd 1
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at ht₁ ht₂
+    refine ⟨m * c.repr u 0, ?_⟩
+    have key : algebraMap ℤ A (m * c.repr u 0) + v 0 • c 1 + v 1 • c 2 =
+        (m : A) * u + (p : A) * ((t₁ : A) * c 1 + (t₂ : A) * c 2) := by
+      rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
+      linear_combination (norm := (push_cast; ring1)) (-(m : A)) * c.eq_intCast_add_mul hc u +
+        c 1 * congrArg (Int.cast : ℤ → A) ht₁ + c 2 * congrArg (Int.cast : ℤ → A) ht₂
+    rw [key]
+    exact J.add_mem (J.mul_mem_left _ hu) (J.mul_mem_right _ hpJ)
+  · rintro ⟨r, hr⟩
+    obtain ⟨k, hk⟩ := AddSubgroup.exists_sub_zsmul_mem_of_relIndex_eq hrel hu hu' hr
+    rw [Submodule.mem_toAddSubgroup, mem_span_natCast_iff c] at hk
+    refine ((Projectivization.mk_eq_mk_iff' _ _ _ _ _).2 ⟨(k : ZMod p), funext fun j ↦ ?_⟩).symm
+    have h₁ := hk 1
+    have h₂ := hk 2
+    simp only [map_sub, map_zsmul, sub_apply, smul_apply,
+      smul_eq_mul, c.repr_algebraMap_add_smul_add_smul hc] at h₁ h₂
+    fin_cases j
+    · exact Eq.symm (by simpa [sub_eq_zero] using (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 h₁)
+    · exact Eq.symm (by simpa [sub_eq_zero] using (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 h₂)
+
+omit hc in
+/-- **Index forms of bases adapted to an ideal.** If `J` has `p A ⊆ J`, `J * J ⊆ p J` and
+`[J : p A] = p`, and a basis `c'` with `c' 0 = 1` has `c' 1 ∈ J`, then the index form of `c'` has
+`p² ∣ a` and `p ∣ b`: every element of `J` has `c' 2`-coordinate divisible by `p`, and
+`c' 1 * c' 1 ∈ p J`, `c' 1 * c' 2 ∈ J`. -/
+private theorem sq_dvd_indexForm_a_and_dvd_b [Fact p.Prime] {J : Ideal A}
+    (hmul : J * J ≤ Ideal.span {(p : A)} * J)
+    (hrel : (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p)
+    {c' : Basis (Fin 3) ℤ A}
+    (hc' : c' 0 = 1) (h1 : c' 1 ∈ J) :
+    (p : ℤ) ^ 2 ∣ c'.indexForm.a ∧ (p : ℤ) ∣ c'.indexForm.b := by
+  have hp : p.Prime := Fact.out
+  have h1' : c' 1 ∉ Ideal.span {(p : A)} := by
+    rw [mem_span_natCast_iff c']
+    intro h
+    have := h 1
+    rw [repr_self, Finsupp.single_eq_same] at this
+    exact hp.not_dvd_one (Int.natCast_dvd_natCast.1 (by simpa using this))
+  have h2 {x : A} (hx : x ∈ J) : (p : ℤ) ∣ c'.repr x 2 := by
+    obtain ⟨k, hk⟩ := AddSubgroup.exists_sub_zsmul_mem_of_relIndex_eq hrel h1 h1' hx
+    have := (mem_span_natCast_iff c').1 hk 2
+    rwa [map_sub, map_zsmul, repr_self, sub_apply, smul_apply,
+      Finsupp.single_eq_of_ne (by decide), smul_zero, sub_zero] at this
+  obtain ⟨w, hw, hww⟩ := Ideal.mem_span_singleton_mul.1 (hmul (Ideal.mul_mem_mul h1 h1))
+  exact sq_dvd_indexForm_a_and_dvd_b_of_mul_self_eq hc' hww (h2 hw) (h2 (J.mul_mem_right _ h1))
+
+omit hc in
+/-- An ideal `J` with `[J : p A] = p` contains an element outside `p A`. -/
+private theorem exists_mem_notMem_span [Fact p.Prime] {J : Ideal A}
+    (hrel : (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p) :
+    ∃ u ∈ J, u ∉ Ideal.span {(p : A)} :=
+  not_le_iff_exists_mem_notMem.1 fun h ↦
+    (Fact.out : p.Prime).one_lt.ne' (hrel ▸ AddSubgroup.relIndex_eq_one.2 h)
+
+variable (p) in
+/-- The point of `ℙ¹(𝔽_p)` attached to an ideal `J` with `p A ⊆ J`, `J * J ⊆ p J` and
+`[J : p A] = p`: the class of `(u₁, u₂)` for some `u ∈ J` outside `p A`. -/
+private noncomputable def point [Fact p.Prime]
+    (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
+      (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p}) :
+    ℙ (ZMod p) (Fin 2 → ZMod p) :=
+  Projectivization.mk (ZMod p) _ (intCast_comp_ne_zero hc Fact.out J.property.2.1
+    (exists_mem_notMem_span J.property.2.2).choose_spec.1
+    (exists_mem_notMem_span J.property.2.2).choose_spec.2)
+
+private theorem point_eq_mk_iff [Fact p.Prime]
+    (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
+      (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p})
+    (v : Fin 2 → ℤ) (hv : (Int.cast ∘ v : Fin 2 → ZMod p) ≠ 0) :
+    point hc p J = Projectivization.mk (ZMod p) _ hv ↔
+      ∃ r : ℤ, algebraMap ℤ A r + v 0 • c 1 + v 1 • c 2 ∈ J.val := by
+  unfold point
+  exact mk_eq_mk_iff_exists hc J.property.1 J.property.2.1 J.property.2.2
+    (exists_mem_notMem_span J.property.2.2).choose_spec.1
+    (exists_mem_notMem_span J.property.2.2).choose_spec.2 v hv
+
+/-- The point attached to `J` is the class of `(u₁, u₂)` for every `u ∈ J` outside `p A`. -/
+private theorem point_eq_mk [Fact p.Prime]
+    (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
+      (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p})
+    {u : A} (hu : u ∈ J.val) (hu' : u ∉ Ideal.span {(p : A)}) :
+    point hc p J = Projectivization.mk (ZMod p) _
+      (intCast_comp_ne_zero hc Fact.out J.property.2.1 hu hu') :=
+  (point_eq_mk_iff hc J _ _).2 ⟨c.repr u 0, by
+    simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
+      c.algebraMap_repr_add_smul_add_smul hc u] using hu⟩
+
+private theorem point_mem [Fact p.Prime]
+    (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
+      (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p}) :
+    point hc p J ∈ c.indexForm.projectiveZerosModSq p := by
+  obtain ⟨J, hJ, hmul, hrel⟩ := J
+  have hp : p.Prime := Fact.out
+  obtain ⟨u, hu, hu'⟩ := exists_mem_notMem_span hrel
+  rw [point_eq_mk hc _ hu hu']
+  -- move `u` to the second vector `c' 1` of a basis, through the first row of some `g ∈ GL₂(ℤ)`
+  obtain ⟨g, c', r, hc'0, hc'1, h1, hI⟩ :=
+    exists_basis_apply_one_mem hc hp (hJ (Ideal.mem_span_singleton_self _)) hmul hu hu'
+  have hrow : Projectivization.mk (ZMod p) _ (intCast_comp_ne_zero hc hp hmul hu hu') =
+      Projectivization.mk (ZMod p) _ (Matrix.GeneralLinearGroup.intCast_comp_row_ne_zero g 0) :=
+    (mk_eq_mk_iff_exists hc hJ hmul hrel hu hu' _ _).2 ⟨r, hc'1 ▸ h1⟩
+  rw [hrow, mk_row_mem_projectiveZerosModSq_iff, ← hI]
+  exact sq_dvd_indexForm_a_and_dvd_b hmul hrel hc'0 h1
+
+/-- Two ideals with the same point agree: if `u ∈ J` lies outside `p A` and `u + k ∈ J'` for an
+integer `k`, then `2 k u + k² ∈ p A`, which forces `p ∣ k`. -/
+private theorem le_of_point_eq [Fact p.Prime]
+    {J J' : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
+      (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p}}
+    (h : point hc p J = point hc p J') : J.val ≤ J'.val := by
+  have hp : p.Prime := Fact.out
+  intro x hx
+  by_cases hx' : x ∈ Ideal.span {(p : A)}
+  · exact J'.property.1 hx'
+  rw [point_eq_mk hc J hx hx', eq_comm, point_eq_mk_iff] at h
+  obtain ⟨r, hr⟩ := h
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hr
+  obtain ⟨k, hk_def⟩ : ∃ k, k = r - c.repr x 0 := ⟨_, rfl⟩
+  have hy : x + (k : A) ∈ J'.val := by
+    convert hr using 1
+    rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
+    linear_combination (norm := (push_cast; ring1)) c.eq_intCast_add_mul hc x +
+      congrArg (Int.cast : ℤ → A) hk_def
+  have hsq (y : A) (J : Ideal A) (hmul : J * J ≤ Ideal.span {(p : A)} * J) (hy : y ∈ J) :
+      y * y ∈ Ideal.span {(p : A)} :=
+    (hmul.trans Ideal.mul_le_left) (Ideal.mul_mem_mul hy hy)
+  -- `(x + k)² - x² = k² + 2 k x ∈ p A`
+  have hdiff : algebraMap ℤ A (k ^ 2 + 2 * k * c.repr x 0) + (2 * k * c.repr x 1) • c 1 +
+      (2 * k * c.repr x 2) • c 2 ∈ Ideal.span {(p : A)} := by
+    have : algebraMap ℤ A (k ^ 2 + 2 * k * c.repr x 0) + (2 * k * c.repr x 1) • c 1 +
+        (2 * k * c.repr x 2) • c 2 = (x + k) * (x + k) - x * x := by
+      rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
+      linear_combination (norm := (push_cast; ring1)) (-2 * (k : A)) * c.eq_intCast_add_mul hc x
+    rw [this]
+    exact Ideal.sub_mem _ (hsq _ _ J'.property.2.1 hy) (hsq _ _ J.property.2.1 hx)
+  rw [mem_span_natCast_iff c] at hdiff
+  have h₀ := hdiff 0
+  have h₁ := hdiff 1
+  have h₂ := hdiff 2
+  simp only [c.repr_algebraMap_add_smul_add_smul hc, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at h₀ h₁ h₂
+  have hpz := Nat.prime_iff_prime_int.1 hp
+  -- `p ∣ 2 k`, since `p` does not divide both `x₁` and `x₂`
+  have h2k : (p : ℤ) ∣ 2 * k := by
+    by_contra h2k
+    exact not_dvd_and_dvd_of_notMem hc hp J.property.2.1 hx hx'
+      ⟨(hpz.dvd_or_dvd h₁).resolve_left h2k, (hpz.dvd_or_dvd h₂).resolve_left h2k⟩
+  have hk : (p : ℤ) ∣ k := hpz.dvd_of_dvd_pow (n := 2) <| by
+    simpa using h₀.sub (h2k.mul_right (c.repr x 0))
+  have hkJ : ((k : ℤ) : A) ∈ J'.val := by
+    obtain ⟨m, hm⟩ := hk
+    rw [hm, Int.cast_mul, Int.cast_natCast]
+    exact J'.val.mul_mem_right _ (J'.property.1 (Ideal.mem_span_singleton_self _))
+  simpa using J'.val.sub_mem hy hkJ
+
+variable (c) (p) in
+/-- **Ideals giving overrings of index `p`.** Let `A` be a commutative ring with a `ℤ`-basis `c`
+whose first vector is `1`, and `p` a prime. The ideals `J` of `A` with `p A ⊆ J`, `J * J ⊆ p J`
+and `[J : p A] = p`, which give the overrings `p⁻¹ J` of index `p`, correspond to the points of
+`ℙ¹(𝔽_p)` at which every integral lift is a zero of the index form of `c` modulo `p²`. The point
+attached to `J` is the class of `(x, y)` exactly when `r + x c 1 + y c 2 ∈ J` for some integer
+`r` (`Module.Basis.coe_overringIdealEquiv_eq_mk_iff`). -/
+noncomputable def overringIdealEquiv [Fact p.Prime] :
+    {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
+      (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p} ≃
+      c.indexForm.projectiveZerosModSq p :=
+  Equiv.ofBijective (fun J ↦ ⟨point hc p J, point_mem hc J⟩) <| by
+    refine ⟨fun J J' h ↦ Subtype.ext (le_antisymm (le_of_point_eq hc (congrArg Subtype.val h))
+      (le_of_point_eq hc (congrArg Subtype.val h).symm)), ?_⟩
+    rintro ⟨x, hx⟩
+    obtain ⟨g, hg, rfl, ha, hb⟩ := mem_projectiveZerosModSq_iff_exists.1 hx
+    -- a basis `c'` realising `g • I_c`, and its normalization `d`
+    obtain ⟨c', hc'0, hc'1, -, hI⟩ := c.exists_basis_indexForm_eq_smul hc g 0 0
+    set d := c'.cubicNormalize hc'0
+    have hF : d.cubicForm = c'.cubicForm := cubicForm_cubicNormalize _ _
+    have hIa : c'.indexForm.a = -c'.cubicForm.a := by rw [c'.indexForm_eq_neg_cubicForm hc'0]
+    have hIb : c'.indexForm.b = -c'.cubicForm.b := by rw [c'.indexForm_eq_neg_cubicForm hc'0]
+    obtain ⟨J, h1, hJ, hmul, hrel⟩ := exists_ideal_of_sq_dvd_a_of_dvd_b
+      (cubicNormalize_zero _ hc'0) (cubicNormalize_one_mul_cubicNormalize_two _ hc'0)
+      (by rw [hF, ← dvd_neg, ← hIa, hI]; exact ha)
+      (by rw [hF, ← dvd_neg, ← hIb, hI]; exact hb)
+    refine ⟨⟨J, hJ, hmul, hrel⟩, Subtype.ext ?_⟩
+    refine (point_eq_mk_iff hc ⟨J, hJ, hmul, hrel⟩ _ hg).2 ⟨-c'.repr (c' 1 * c' 2) 2, ?_⟩
+    convert h1 using 1
+    rw [cubicNormalize_one, hc'1]
+    simp only [map_neg, map_zero, zero_add]
+    abel
+
+/-- The point attached to `J` by `Module.Basis.overringIdealEquiv` is the class of `(x, y)`
+exactly when `r + x c 1 + y c 2 ∈ J` for some integer `r`. -/
+theorem coe_overringIdealEquiv_eq_mk_iff [Fact p.Prime]
+    (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
+      (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p})
+    (v : Fin 2 → ℤ) (hv : (Int.cast ∘ v : Fin 2 → ZMod p) ≠ 0) :
+    (c.overringIdealEquiv hc p J : ℙ (ZMod p) (Fin 2 → ZMod p)) =
+        Projectivization.mk (ZMod p) _ hv ↔
+      ∃ r : ℤ, algebraMap ℤ A r + v 0 • c 1 + v 1 • c 2 ∈ J.val :=
+  point_eq_mk_iff hc J v hv
+
+end Module.Basis
+
+namespace Cubic.CubicAlgebra
+
+variable (P : Cubic ℤ) (p : ℕ) [Fact p.Prime]
+
+private theorem isUnit_natCast_inv_mul (y : (P.map (Int.castRingHom ℚ)).CubicAlgebra) :
+    ↑(TauCeti.isUnit_natCast_of_ne_zero ℚ (A := (P.map (Int.castRingHom ℚ)).CubicAlgebra)
+      (Fact.out : p.Prime).ne_zero).unit⁻¹ * y = (p : ℚ)⁻¹ • y := by
+  rw [Algebra.smul_def]
+  congr 1
+  refine Units.inv_eq_of_mul_eq_one_right ?_
+  rw [IsUnit.unit_spec, ← map_natCast (algebraMap ℚ _), ← map_mul,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero), map_one]
+
+/-- **Overrings of index `p` of a cubic ring.** For an integral binary cubic form `f` and a prime
+`p`, the subrings `S` of `R(f) ⊗ ℚ` containing `R(f)` in which `R(f)` has index `p` correspond to
+the points of `ℙ¹(𝔽_p)` at which every integral lift is a zero of `f` modulo `p²`. The point
+attached to `S` is the class of `(x, y)` exactly when `(r + x ω + y θ) / p ∈ S` for some integer
+`r` (`Cubic.CubicAlgebra.coe_overringIndexEquiv_eq_mk_iff`). -/
+noncomputable def overringIndexEquiv :
+    {S : Subring (P.map (Int.castRingHom ℚ)).CubicAlgebra //
+      (mapRingHom (Int.castRingHom ℚ) P).range ≤ S ∧
+        (mapRingHom (Int.castRingHom ℚ) P).range.toAddSubgroup.relIndex S.toAddSubgroup = p} ≃
+      P.projectiveZerosModSq p :=
+  ((mapRingHom (Int.castRingHom ℚ) P).overringEquivIdeal
+      (TauCeti.isUnit_natCast_of_ne_zero ℚ (Fact.out : p.Prime).ne_zero)
+      (mapRingHom_injective (P := P) (Int.castRingHom ℚ) Int.cast_injective)).trans <|
+    ((negBasis P).overringIdealEquiv negBasis_zero p).trans
+      (Equiv.subtypeEquivRight fun _ ↦ by rw [indexForm_negBasis])
+
+/-- The point attached to an overring `S` of index `p` of `R(f)` is the class of `(x, y)` exactly
+when `(r + x ω + y θ) / p ∈ S` for some integer `r`. -/
+theorem coe_overringIndexEquiv_eq_mk_iff
+    (S : {S : Subring (P.map (Int.castRingHom ℚ)).CubicAlgebra //
+      (mapRingHom (Int.castRingHom ℚ) P).range ≤ S ∧
+        (mapRingHom (Int.castRingHom ℚ) P).range.toAddSubgroup.relIndex S.toAddSubgroup = p})
+    (v : Fin 2 → ℤ) (hv : (Int.cast ∘ v : Fin 2 → ZMod p) ≠ 0) :
+    (overringIndexEquiv P p S : ℙ (ZMod p) (Fin 2 → ZMod p)) =
+        Projectivization.mk (ZMod p) _ hv ↔
+      ∃ r : ℤ, (p : ℚ)⁻¹ • mapRingHom (Int.castRingHom ℚ) P
+        ((r : P.CubicAlgebra) + v 0 • ω P + v 1 • θ P) ∈ S.val := by
+  have hneg : (Int.cast ∘ (-v) : Fin 2 → ZMod p) = -(Int.cast ∘ v) := by
+    ext j
+    simp
+  have hv' : (Int.cast ∘ (-v) : Fin 2 → ZMod p) ≠ 0 := hneg ▸ neg_ne_zero.2 hv
+  have hmk : Projectivization.mk (ZMod p) _ hv = Projectivization.mk (ZMod p) _ hv' :=
+    (Projectivization.mk_eq_mk_iff' _ _ _ _ _).2 ⟨-1, by rw [hneg, neg_one_smul, neg_neg]⟩
+  rw [hmk]
+  rw [overringIndexEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
+    Basis.coe_overringIdealEquiv_eq_mk_iff]
+  refine exists_congr fun r ↦ ?_
+  rw [RingHom.mem_overringEquivIdeal_iff, isUnit_natCast_inv_mul]
+  simp [negBasis_one, negBasis_two]
+
+/-- **The number of overrings of index `p` of a cubic ring.** For an integral binary cubic form
+`f` and a prime `p`, the number of overrings of index `p` of the cubic ring `R(f)` in `R(f) ⊗ ℚ` is
+the number of points of `ℙ¹(𝔽_p)` at which every integral lift is a zero of `f` modulo `p²`. -/
+theorem card_overring_index_eq_card_projectiveZerosModSq :
+    Nat.card {S : Subring (P.map (Int.castRingHom ℚ)).CubicAlgebra //
+      (mapRingHom (Int.castRingHom ℚ) P).range ≤ S ∧
+        (mapRingHom (Int.castRingHom ℚ) P).range.toAddSubgroup.relIndex S.toAddSubgroup = p} =
+      Nat.card (P.projectiveZerosModSq p) :=
+  Nat.card_congr (overringIndexEquiv P p)
+
+section Examples
+
+/-- `x³ + y³ ≡ (x + y)³ (mod 3)`, and among the points of `ℙ¹(𝔽₃)` only `(1 : -1)` is a zero
+modulo `9` of every lift: `f(1 + 3s, -1 + 3t) ≡ 0 (mod 9)`, while the lifts `(1, 0)`, `(0, 1)` and
+`(1, 1)` give `1`, `1` and `2`. So `ℤ[x]/(x³ + 1)` has exactly one overring of index `3`. -/
+example : Nat.card {S : Subring ((⟨1, 0, 0, 1⟩ : Cubic ℤ).map (Int.castRingHom ℚ)).CubicAlgebra //
+      (mapRingHom (Int.castRingHom ℚ) (⟨1, 0, 0, 1⟩ : Cubic ℤ)).range ≤ S ∧
+        (mapRingHom (Int.castRingHom ℚ) (⟨1, 0, 0, 1⟩ : Cubic ℤ)).range.toAddSubgroup.relIndex
+          S.toAddSubgroup = 3} = 1 := by
+  have key : (⟨1, 0, 0, 1⟩ : Cubic ℤ).projectiveZerosModSq 3 =
+      {Projectivization.mk (ZMod 3) ![1, -1] (by decide)} := by
+    ext x
+    constructor
+    · intro hx
+      induction x using Projectivization.ind with | h u hu => ?_
+      have hz : (Int.cast ∘ fun j ↦ ((u j).val : ℤ) : Fin 2 → ZMod 3) = u := by
+        ext j
+        simp
+      have h := mem_projectiveZerosModSq.1 hx _ (hz ▸ hu) (by simp_rw [hz])
+      rw [Set.mem_singleton_iff, Projectivization.mk_eq_mk_iff']
+      obtain ⟨u₀, u₁, rfl⟩ : ∃ a b, u = ![a, b] := ⟨u 0, u 1, by ext j; fin_cases j <;> rfl⟩
+      simp only [homogenize_toPoly, MvPolynomial.eval_add, MvPolynomial.eval_mul,
+        MvPolynomial.eval_C, MvPolynomial.eval_pow, MvPolynomial.eval_X, Matrix.cons_val_zero,
+        Matrix.cons_val_one] at h
+      fin_cases u₀ <;> fin_cases u₁
+      all_goals first
+        | exact (hu (by decide)).elim
+        | decide
+        | (exfalso; revert h; decide)
+    · rintro rfl
+      set g : GL (Fin 2) ℤ :=
+        Matrix.GeneralLinearGroup.mk'' !![1, -1; 0, 1] (by simp [Matrix.det_fin_two])
+      have hg : (Int.cast ∘ (g : Matrix (Fin 2) (Fin 2) ℤ) 0 : Fin 2 → ZMod 3) ≠ 0 :=
+        fun h ↦ by simpa [g] using congr_fun h 0
+      refine mem_projectiveZerosModSq_iff_exists.2 ⟨g, hg, ?_, ?_, ?_⟩
+      · refine (Projectivization.mk_eq_mk_iff' _ _ _ _ _).2 ⟨1, ?_⟩
+        ext j
+        fin_cases j <;> simp [g]
+      · simp [g, Cubic.smul_a]
+      · simp [g, Cubic.smul_b]
+  rw [card_overring_index_eq_card_projectiveZerosModSq, key, Nat.card_unique]
+
+end Examples
+
+end Cubic.CubicAlgebra

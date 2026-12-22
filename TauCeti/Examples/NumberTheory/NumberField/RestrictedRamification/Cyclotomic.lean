@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.KrullTopology
-import TauCeti.Examples.NumberTheory.NumberField.RestrictedRamification
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Cyclotomic
 

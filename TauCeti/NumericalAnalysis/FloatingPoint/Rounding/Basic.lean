@@ -194,6 +194,35 @@ theorem unitRoundoff_def (mode : RoundingMode) :
     F.unitRoundoff .nearest = (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) / 2 := by
   simp [unitRoundoff_def]
 
+variable {F} in
+/-- If the operation count times the nearest unit roundoff is below one, the count
+fits in a significand. -/
+theorem natCast_lt_radix_pow_of_mul_unitRoundoff_lt_one {m : ℕ}
+    (hm : (m : ℝ) * F.unitRoundoff .nearest < 1) :
+    (m : ℤ) < (F.radix : ℤ) ^ F.precision := by
+  have hβ := F.radix_pos
+  have h2 : (2 : ℝ) ≤ F.radix := by exact_mod_cast F.two_le_radix
+  have hmul : (m : ℝ) * F.radix < 2 * (F.radix : ℝ) ^ F.precision := by
+    rw [unitRoundoff_nearest, zpow_sub₀ hβ.ne', zpow_one, zpow_natCast] at hm
+    field_simp at hm
+    linarith
+  have : (m : ℝ) < (F.radix : ℝ) ^ F.precision := by
+    linarith [mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg m)]
+  exact_mod_cast this
+
+/-- With at least two digits and radix at least two, the nearest unit roundoff is
+at most one quarter. -/
+theorem unitRoundoff_nearest_le_one_div_four :
+    F.unitRoundoff .nearest ≤ 1 / 4 := by
+  have hpow := zpow_le_zpow_right₀ F.one_le_radix
+    (by have := F.two_le_precision; omega : 1 - (F.precision : ℤ) ≤ -1)
+  rw [zpow_neg_one] at hpow
+  have hinv := one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 2)
+    (by exact_mod_cast F.two_le_radix : (2 : ℝ) ≤ F.radix)
+  rw [one_div] at hinv
+  rw [unitRoundoff_nearest]
+  linarith
+
 /-- The unit roundoff of a directed rounding is `β ^ (1 - p)`. -/
 theorem unitRoundoff_of_ne_nearest {mode : RoundingMode} (h : mode ≠ .nearest) :
     F.unitRoundoff mode = (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) := by
@@ -261,6 +290,13 @@ theorem abs_sub_le (h : F.IsRoundToNearest rnd) (x : ℝ) {t : ℝ} (ht : t ∈ 
     |rnd x - x| ≤ |t - x| :=
   (h x).2 t ht
 
+/-- Rounding one endpoint at most doubles the distance to a representable point. -/
+theorem abs_sub_le_two_mul (h : F.IsRoundToNearest rnd) {a : ℝ} (ha : a ∈ F.numbers) (z : ℝ) :
+    |a - rnd z| ≤ 2 * |a - z| := by
+  refine (_root_.abs_sub_le a z (rnd z)).trans ?_
+  rw [abs_sub_comm z, two_mul]
+  exact add_le_add le_rfl (h.abs_sub_le z ha)
+
 /-- A round-to-nearest function fixes every number of the format. -/
 theorem eq_of_mem (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ∈ F.numbers) : rnd x = x := by
   have h0 : |rnd x - x| ≤ 0 := by simpa only [sub_self, abs_zero] using h.abs_sub_le x hx
@@ -275,6 +311,20 @@ theorem monotone (h : F.IsRoundToNearest rnd) : Monotone rnd := by
   have hx := sq_le_sq.mpr (h.abs_sub_le x (h.mem_numbers y))
   have hy := sq_le_sq.mpr (h.abs_sub_le y (h.mem_numbers x))
   nlinarith only [hx, hy, mul_pos (sub_pos.mpr hab) (sub_pos.mpr hxy)]
+
+/-- Nearest-point rounding saturates at the upper endpoint. -/
+theorem eq_maxFinite_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : F.maxFinite ≤ x) :
+    rnd x = F.maxFinite := by
+  have hr := h.monotone hx
+  rw [h.eq_of_mem F.maxFinite_mem_numbers] at hr
+  exact le_antisymm (F.isGreatest_numbers.2 (h.mem_numbers x)) hr
+
+/-- Nearest-point rounding saturates at the lower endpoint. -/
+theorem eq_neg_maxFinite_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ≤ -F.maxFinite) :
+    rnd x = -F.maxFinite := by
+  have hr := h.monotone hx
+  rw [h.eq_of_mem (F.neg_mem_numbers_iff.2 F.maxFinite_mem_numbers)] at hr
+  exact le_antisymm hr (F.isLeast_numbers.2 (h.mem_numbers x))
 
 /-- A round-to-nearest value not above the input is the greatest extended number not above
 the input. -/
@@ -696,6 +746,24 @@ theorem exists_eq_coe_abs_sub_lt_quantum (h : F.IsRounding mode rnd) {x : ℝ}
     simpa [hux] using hu.up_le_of_mem hz hxz
 
 end IsRounding
+
+/-- Rounding to nearest preserves a lower bound on the exponent up to the largest
+format exponent. -/
+theorem IsRoundToNearest.min_exponent_emax_le {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd) (x : ℝ) :
+    min (F.exponent x) F.emax ≤ F.exponent (rnd x) := by
+  rcases le_total |x| F.maxFinite with hx | hx
+  · obtain ⟨y, -, hy, -, he⟩ := (F.isRounding_nearest_coe h).exists_eq_coe_abs_sub_lt_quantum hx
+    rw [EReal.coe_eq_coe_iff.mp hy]
+    exact min_le_of_left_le he
+  have hm := F.radix_zpow_mem_numbers_of_spacing_exponent_le (e := F.emax)
+    (by have := F.two_le_precision; have := F.emin_lt_emax; omega) le_rfl
+  refine min_le_of_right_le ((F.log_le_exponent _).trans' ?_)
+  have hr : |rnd x| = F.maxFinite := by
+    rcases le_abs.mp hx with hp | hn
+    · rw [h.eq_maxFinite_of_le hp, abs_of_pos F.maxFinite_pos]
+    · rw [h.eq_neg_maxFinite_of_le (le_neg.mp hn), abs_neg, abs_of_pos F.maxFinite_pos]
+  rw [hr]
+  exact (Int.zpow_le_iff_le_log F.one_lt_radix_nat F.maxFinite_pos).1 (F.isGreatest_numbers.2 hm)
 
 end FloatingPointFormat
 

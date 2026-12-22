@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Set.PowersetCard
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Logic.Equiv.Fintype
 
@@ -21,7 +22,14 @@ import TauCeti.Data.Fintype.Card.Embedding
 fixed-cardinality subsets. `Set.powersetCard.map_refl` and `Set.powersetCard.map_map` show that
 these induced maps respect identities and composition of embeddings, and
 `Set.powersetCard.card_filter_map_equiv` shows that mapping along an equivalence of the ground types
-does not change how many `n`-element subsets have a given property.
+does not change how many `n`-element subsets have a given property, and
+`Set.powersetCard.card_filter_val` counts the `n`-element subsets whose underlying finite sets have
+a property inside `Finset.univ.powersetCard n`.
+`Set.powersetCard.card_filter_subset_val` counts the ambient `k`-sets containing a fixed `t`-set,
+and `Set.powersetCard.choose_mul_eq_card_mul_choose_of_card_filter_subset_eq` counts incident
+pairs when the sample has uniform containment counts.
+`Set.powersetCard.mul_choose_eq_of_card_filter_subset_eq` expresses the common count in terms
+of the sample density with denominators cleared.
 
 `Set.powersetCard.card_filter_exists_eq_insert_erase`: for a `k`-subset `t`, `A ⊆ t` and `B`
 disjoint from `t`, exactly `#A * #B` of the `k`-subsets arise from `t` by exchanging an element
@@ -51,6 +59,9 @@ embedding of `Fin 3`.
 
 `Set.powersetCard.prod_prod` and `Set.powersetCard.sum_sum` count over the `n`-element subsets of
 a finite type: each element lies in `(card α - 1).choose (n - 1)` of them.
+`Set.powersetCard.prod_eq_multiset_prod_powersetCard` rewrites a product over the `r`-element
+subsets of a finite type of a function of the products over them as a product over the
+`r`-element sub-multisets of the values.
 
 When the source is `Fin r`, the embeddings `Fin r ↪ β` whose unordered image
 `Set.powersetCard.ofFinEmb r β` equals a prescribed `r`-element subset `t` correspond to the
@@ -61,6 +72,10 @@ of `TauCeti.natCard_embedding_map_univ_eq_factorial`). Precomposing an embedding
 (`Set.powersetCard.ofFinEmb_trans_perm`, `Set.powersetCard.ofFinEmb_comp_perm`), and two embeddings
 `Fin r ↪ β` have the same unordered image precisely when they differ by a permutation of `Fin r`
 (`Set.powersetCard.ofFinEmb_eq_iff_exists_perm`).
+
+If `card ι ≤ k` and `card ι + k ≤ card α`, there are disjoint pairs of points of `α` indexed
+by `ι` and a `k`-element subset containing the first point of every pair and the second point of
+none (`Set.powersetCard.exists_embedding_sum_inl_mem_inr_notMem`).
 
 A bijection `e : α ≃ β` induces a bijection `Equiv.finsetCardCongr e k` of the `k`-element subsets
 of `α` with those of `β`, which is `Set.powersetCard.map k e.toEmbedding`
@@ -259,6 +274,15 @@ theorem fintypeCard {α : Type*} [Fintype α] (n : ℕ) :
 noncomputable def finChooseEquiv (m j : ℕ) : powersetCard (Fin m) j ≃ Fin (m.choose j) :=
   Fintype.equivFinOfCardEq <| by rw [fintypeCard, Fintype.card_fin]
 
+/-- A product over the `n`-element subsets of a finite type is the product over the `n`-element
+members of `Finset.univ.powersetCard n`. -/
+@[to_additive /-- A sum over the `n`-element subsets of a finite type is the sum over the
+`n`-element members of `Finset.univ.powersetCard n`. -/]
+theorem prod_eq_prod_powersetCard_univ {α β : Type*} [CommMonoid β] [Fintype α] (n : ℕ)
+    (g : Finset α → β) :
+    ∏ t : powersetCard α n, g t = ∏ t ∈ Finset.univ.powersetCard n, g t :=
+  (Finset.prod_subtype _ (fun _ ↦ Finset.mem_powersetCard_univ.trans mem_iff.symm) g).symm
+
 /-- **Double counting over the `n`-element subsets of a finite type**: for `0 < n`, the product
 over the `n`-element subsets of the products over their elements is
 `(∏ i, f i) ^ (card α - 1).choose (n - 1)`. -/
@@ -269,8 +293,18 @@ theorem prod_prod {α β : Type*} [CommMonoid β] [Fintype α] {n : ℕ} (hn : 0
     ∏ t : powersetCard α n, ∏ i ∈ (t : Finset α), f i =
       (∏ i, f i) ^ (Fintype.card α - 1).choose (n - 1) := by
   rw [← Finset.card_univ, ← Finset.prod_powersetCard_prod hn]
-  exact (Finset.prod_subtype (Finset.univ.powersetCard n)
-    (fun _ ↦ Finset.mem_powersetCard_univ.trans mem_iff.symm) fun t ↦ ∏ i ∈ t, f i).symm
+  exact prod_eq_prod_powersetCard_univ n fun t ↦ ∏ i ∈ t, f i
+
+/-- The product over the `r`-element subsets `S` of a finite type of `f (∏_{i ∈ S} d i)` is the
+product of `f` over the products of the `r`-element sub-multisets of the values of `d`, counted
+with multiplicity. -/
+theorem prod_eq_multiset_prod_powersetCard {α M K : Type*} [Fintype α] [CommMonoid M]
+    [CommMonoid K] (d : α → K) (f : K → M) (r : ℕ) :
+    ∏ S : powersetCard α r, f (∏ i ∈ (S : Finset α), d i) =
+      (((Finset.univ.val.map d).powersetCard r).map fun s ↦ f s.prod).prod := by
+  rw [Multiset.powersetCard_map, Multiset.map_map, ← Finset.map_val_val_powersetCard,
+    Multiset.map_map, ← Finset.prod_eq_multiset_prod]
+  exact prod_eq_prod_powersetCard_univ r fun S ↦ f (∏ i ∈ S, d i)
 
 variable {β : Type*} {r : ℕ}
 
@@ -408,6 +442,84 @@ theorem card_filter_map_equiv {α β : Type*} [Fintype α] [Fintype β] (n : ℕ
   Finset.card_equiv (e.finsetCardCongr n) fun _ ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     rfl
+
+/-- Counting the `n`-element subsets whose underlying finite sets have a property is counting the
+finite sets with that property in `Finset.univ.powersetCard n`. -/
+theorem card_filter_val {α : Type*} [Fintype α] (n : ℕ) (q : Finset α → Prop) [DecidablePred q] :
+    (Finset.univ.filter fun s : powersetCard α n ↦ q s.val).card =
+      ((Finset.univ.powersetCard n).filter q).card := by
+  rw [← Finset.card_map (Function.Embedding.subtype _)]
+  congr 1
+  ext s
+  simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+    Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
+    Finset.mem_powersetCard, Finset.subset_univ, mem_iff]
+  tauto
+
+section
+
+open Finset
+
+variable {α : Type*} [Fintype α] [DecidableEq α] {t k : ℕ}
+
+/-- The number of ambient `k`-sets containing a given `t`-set. -/
+theorem card_filter_subset_val (htk : t ≤ k) (T : powersetCard α t) :
+    #{B : powersetCard α k | T.val ⊆ B.val} = (Fintype.card α - t).choose (k - t) := by
+  rw [card_filter_val k (T.val ⊆ ·),
+    card_filter_powersetCard_subset T.val Finset.univ k (Finset.subset_univ _)
+      (by rwa [card_eq T]), card_univ, card_eq T]
+
+/-- Counting incident pairs of a `t`-set and a sampled block gives
+`C(n,t) c = |Y| C(k,t)` when each `t`-set is in `c` sampled blocks. -/
+theorem choose_mul_eq_card_mul_choose_of_card_filter_subset_eq
+    {Y : Finset (powersetCard α k)} {c : ℕ}
+    (h : ∀ T : powersetCard α t, #{B ∈ Y | T.val ⊆ B.val} = c) :
+    (Fintype.card α).choose t * c = #Y * k.choose t := by
+  rw [← fintypeCard t, ← card_univ]
+  refine card_mul_eq_card_mul (fun (T : powersetCard α t) (B : powersetCard α k) =>
+    T.val ⊆ B.val) (fun T _ => h T) ?_
+  intro B _
+  have heq : ((Finset.univ : Finset α).powersetCard t).filter (· ⊆ B.val) =
+      B.val.powersetCard t := by
+    ext S
+    simp only [mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and, and_comm]
+  rw [bipartiteBelow, card_filter_val t (· ⊆ B.val), heq, card_powersetCard, card_eq B]
+
+/-- If every `t`-set lies in `c` sampled blocks, then `c` is the ambient count times the
+sample density, with denominators cleared. -/
+theorem mul_choose_eq_of_card_filter_subset_eq (htk : t ≤ k)
+    {Y : Finset (powersetCard α k)} {c : ℕ}
+    (h : ∀ T : powersetCard α t, #{B ∈ Y | T.val ⊆ B.val} = c) :
+    c * (Fintype.card α).choose k = #Y * (Fintype.card α - t).choose (k - t) := by
+  by_cases hk : k ≤ Fintype.card α
+  case neg =>
+    have hY : Y = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun B _ => hk (le_card B)
+    simp [hY, Nat.choose_eq_zero_of_lt (lt_of_not_ge hk)]
+  apply mul_left_cancel₀ (Nat.choose_ne_zero_iff.mpr (htk.trans hk))
+  rw [← mul_assoc, choose_mul_eq_card_mul_choose_of_card_filter_subset_eq h,
+    mul_assoc, mul_comm (k.choose t), Nat.choose_mul htk,
+    mul_left_comm #Y]
+
+end
+
+/-- If `card ι ≤ k` and `card ι + k ≤ card α`, there are disjoint pairs
+`{p (.inl r), p (.inr r)}` of points of `α` indexed by `ι` and a `k`-element subset containing the
+first point of every pair and the second point of none. -/
+theorem exists_embedding_sum_inl_mem_inr_notMem {α ι : Type*} [Fintype α] [Fintype ι] {k : ℕ}
+    (hk : Fintype.card ι ≤ k) (hn : Fintype.card ι + k ≤ Fintype.card α) :
+    ∃ (p : ι ⊕ ι ↪ α) (B : powersetCard α k),
+      (∀ r, p (.inl r) ∈ B.val) ∧ ∀ r, p (.inr r) ∉ B.val := by
+  classical
+  obtain ⟨B, -, hB⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset α)) (n := k) (by
+    rw [Finset.card_univ]
+    omega)
+  obtain ⟨e₁⟩ := Function.Embedding.nonempty_of_card_le
+    (α := ι) (β := {x // x ∈ B}) (by simp [hB, hk])
+  obtain ⟨e₂⟩ := Function.Embedding.nonempty_of_card_le (α := ι) (β := {x // x ∉ B}) (by
+    rw [Fintype.card_subtype_compl, Fintype.card_coe, hB]
+    omega)
+  exact ⟨(e₁.sumMap e₂).trans (Equiv.sumCompl fun x => x ∈ B).toEmbedding,
+    ofCard hB, fun r => by simp, fun r => by simpa using (e₂ r).property⟩
 
 open Finset in
 /-- **Counting exchanges.** For a `k`-subset `t`, a set `A ⊆ t` and a set `B` disjoint from `t`,

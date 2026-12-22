@@ -28,6 +28,8 @@ theorem, which are stated for the module predicate.
 * `TauCeti.indecomposable_iff_isLocalRing_end`: an object of `ModuleCat A` whose underlying module
   has finite length is indecomposable exactly when `CategoryTheory.End` of it is local, which is
   Fitting's lemma stated categorically.
+* `LinearEquiv.finite_and_indecomposable` transports finite generation and indecomposability
+  together across a linear equivalence, even between module universes.
 
 ## Implementation notes
 
@@ -74,3 +76,22 @@ theorem indecomposable_iff_isLocalRing_end (M : ModuleCat.{v} A) (hM : IsFiniteL
   exact ⟨fun _ ↦ M.endRingEquiv.symm.isLocalRing, fun _ ↦ M.endRingEquiv.isLocalRing⟩
 
 end TauCeti
+
+namespace LinearEquiv
+
+open CategoryTheory TauCeti
+
+universe v v' u
+
+variable {A : Type u} [Ring A]
+
+/-- Finite generation and indecomposability transfer along a linear equivalence, also between
+modules in different universes. -/
+theorem finite_and_indecomposable {M : ModuleCat.{v} A}
+    {N : ModuleCat.{v'} A} (e : M ≃ₗ[A] N) (h : Module.Finite A M ∧ Indecomposable M) :
+    Module.Finite A N ∧ Indecomposable N :=
+  have := h.1
+  ⟨Module.Finite.equiv e, (indecomposable_iff_isIndecomposableModule N).mpr
+    (((indecomposable_iff_isIndecomposableModule M).mp h.2).of_linearEquiv e)⟩
+
+end LinearEquiv

@@ -61,7 +61,7 @@ namespace SlashInvariantForm
 
 /-- Pointwise evaluation of a graded sum of slash-invariant forms as a function `ℍ → ℂ`. -/
 def evalDirectSum : (⨁ k : ℤ, SlashInvariantForm Γ k) →+ (ℍ → ℂ) :=
-  DirectSum.toAddMonoid fun k ↦ FunLike.coeAddMonoidHom (SlashInvariantForm Γ k) ℍ (fun _ ↦ ℂ)
+  DirectSum.toAddMonoid fun k ↦ FunLike.coeAddMonoidHom (SlashInvariantForm Γ k)
 
 @[simp]
 theorem evalDirectSum_of (k : ℤ) (f : SlashInvariantForm Γ k) :
@@ -127,7 +127,7 @@ theorem evalDirectSum_injective [Subgroup.IsFiniteRelIndex Γ 𝒮ℒ] :
       exact hd_root m
   have hp_coeff : p.coeff k = if k ∈ x.support then x k z else 0 := by
     simp only [p, AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single,
-      Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_ite_eq']
+      sum_apply, Finsupp.single_apply, Finset.sum_ite_eq]
   have hk0 : p.coeff k = 0 := by simp [hp0]
   by_cases hkx : k ∈ x.support
   · simpa [hp_coeff, hkx] using hk0
@@ -160,7 +160,7 @@ theorem coeLinearMap_apply [Γ.HasDetOne] (k : ℤ) (f : ModularForm Γ k) :
 `ℍ → ℂ`. -/
 def evalDirectSum [Γ.HasDetPlusMinusOne] :
     (⨁ k : ℤ, ModularForm Γ k) →+* (ℍ → ℂ) :=
-  DirectSum.toSemiring (fun k ↦ FunLike.coeAddMonoidHom (ModularForm Γ k) ℍ (fun _ ↦ ℂ))
+  DirectSum.toSemiring (fun k ↦ FunLike.coeAddMonoidHom (ModularForm Γ k))
     rfl (fun _ _ ↦ rfl)
 
 @[simp]
