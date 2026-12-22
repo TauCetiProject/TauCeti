@@ -13,6 +13,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # The systolic witnesses survive cusp filling
@@ -404,8 +406,8 @@ theorem eventually_isHyperbolic_deformedFillingWitnessOne :
     ∀ᶠ r in atTop, (deformedFillingWitnessOne r).IsHyperbolic := by
   filter_upwards [tendsto_trace_deformedFillingWitnessOne_atTop.eventually_gt_atTop 2,
     eventually_ge_atTop 2] with r htr hr
-  rw [Matrix.IsHyperbolic, Matrix.discr_fin_two, det_deformedFillingWitnessOne hr]
-  nlinarith
+  exact (Matrix.isHyperbolic_iff_two_lt_abs_trace (det_deformedFillingWitnessOne hr)).2
+    (htr.trans_le (le_abs_self _))
 
 /-- For all large `r` the deformed witness at the level `3 r + 2` is hyperbolic: it has
 determinant `1` and trace `> 2`. -/
@@ -413,24 +415,14 @@ theorem eventually_isHyperbolic_deformedFillingWitnessTwo :
     ∀ᶠ r in atTop, (deformedFillingWitnessTwo r).IsHyperbolic := by
   filter_upwards [tendsto_trace_deformedFillingWitnessTwo_atTop.eventually_gt_atTop 2,
     eventually_ge_atTop 2] with r htr hr
-  rw [Matrix.IsHyperbolic, Matrix.discr_fin_two, det_deformedFillingWitnessTwo hr]
-  nlinarith
+  exact (Matrix.isHyperbolic_iff_two_lt_abs_trace (det_deformedFillingWitnessTwo hr)).2
+    (htr.trans_le (le_abs_self _))
 
 end TauCeti.TriangleDeformation
 
 namespace TauCeti.ModularGroup
 
 open TriangleDeformation
-
-/-- An element whose image under the deformed representation lifts to a matrix of trace `> 2`
-survives the filling of the cusp. -/
-private theorem cuspFilling_ne_one_of_two_lt_trace {N : ℕ} (hN : 6 ≤ N) {a : PSL(2, ℤ)}
-    {g : SL(2, ℝ)} (ha : pslRep N hN (cuspFilling N a) = g)
-    (hg : 2 < (g : Matrix (Fin 2) (Fin 2) ℝ).trace) : cuspFilling N a ≠ 1 := by
-  intro h1
-  rw [h1, map_one, ← QuotientGroup.mk_one,
-    Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff] at ha
-  rcases ha with rfl | rfl <;> norm_num [Matrix.trace_fin_two] at hg
 
 /-- **The witness at the level `3 r + 1` survives cusp filling**: for all large `r`, the image of
 `CongruenceSubgroup.fillingWitnessOne r` in the triangle group `Δ(3, 2, 3 r + 1)` is not the
@@ -440,10 +432,12 @@ identity: its image under the deformed representation is the class of a matrix o
 theorem eventually_cuspFilling_fillingWitnessOne_ne_one :
     ∀ᶠ r in atTop,
       cuspFilling (3 * r + 1) (CongruenceSubgroup.fillingWitnessOne r : PSL(2, ℤ)) ≠ 1 := by
-  filter_upwards [tendsto_trace_deformedFillingWitnessOne_atTop.eventually_gt_atTop 2,
-    eventually_ge_atTop 2] with r htr hr
-  exact cuspFilling_ne_one_of_two_lt_trace (by omega)
-    (pslRep_cuspFilling_fillingWitnessOne hr) htr
+  filter_upwards [eventually_isHyperbolic_deformedFillingWitnessOne, eventually_ge_atTop 2]
+    with r hhyp hr h1
+  refine Matrix.ProjectiveSpecialLinearGroup.not_isOfFinOrder_mk_of_isHyperbolic
+    (A := ⟨_, det_deformedFillingWitnessOne hr⟩) hhyp ?_
+  rw [← pslRep_cuspFilling_fillingWitnessOne hr, h1, map_one]
+  exact IsOfFinOrder.one
 
 /-- **The witness at the level `3 r + 2` survives cusp filling**: for all large `r`, the image of
 `CongruenceSubgroup.fillingWitnessTwo r` in the triangle group `Δ(3, 2, 3 r + 2)` is not the
@@ -453,9 +447,11 @@ identity: its image under the deformed representation is the class of a matrix o
 theorem eventually_cuspFilling_fillingWitnessTwo_ne_one :
     ∀ᶠ r in atTop,
       cuspFilling (3 * r + 2) (CongruenceSubgroup.fillingWitnessTwo r : PSL(2, ℤ)) ≠ 1 := by
-  filter_upwards [tendsto_trace_deformedFillingWitnessTwo_atTop.eventually_gt_atTop 2,
-    eventually_ge_atTop 2] with r htr hr
-  exact cuspFilling_ne_one_of_two_lt_trace (by omega)
-    (pslRep_cuspFilling_fillingWitnessTwo hr) htr
+  filter_upwards [eventually_isHyperbolic_deformedFillingWitnessTwo, eventually_ge_atTop 2]
+    with r hhyp hr h1
+  refine Matrix.ProjectiveSpecialLinearGroup.not_isOfFinOrder_mk_of_isHyperbolic
+    (A := ⟨_, det_deformedFillingWitnessTwo hr⟩) hhyp ?_
+  rw [← pslRep_cuspFilling_fillingWitnessTwo hr, h1, map_one]
+  exact IsOfFinOrder.one
 
 end TauCeti.ModularGroup

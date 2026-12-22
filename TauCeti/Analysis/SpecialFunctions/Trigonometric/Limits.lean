@@ -65,11 +65,11 @@ theorem tendsto_cos_div_pow_of_le_mul {m : ℕ → ℕ} {C : ℝ}
 
 end Real
 
-/-- Dividing a function differentiable at `0` by `sin² t` instead of `t²` changes it by
-`O(1 / t)` as `t → 0⁺`, after removing the value at `0`: `G t / sin² t = H t / t²` with
-`H = G / sinc²` differentiable at `0` and `H 0 = G 0`, and `H t - H 0 = O(t)`. -/
+/-- For `G` differentiable at `0`, `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0⁺`. -/
 theorem DifferentiableAt.isBigO_div_sin_sq_sub {G : ℝ → ℝ} (hG : DifferentiableAt ℝ G 0) :
     (fun t ↦ G t / Real.sin t ^ 2 - G 0 / t ^ 2) =O[𝓝[>] 0] fun t ↦ t⁻¹ := by
+  -- `G t / sin² t = H t / t²` with `H = G / sinc²` differentiable at `0` and `H 0 = G 0`,
+  -- and `H t - H 0 = O(t)`.
   have hH : DifferentiableAt ℝ (fun t ↦ G t / Real.sinc t ^ 2) 0 := by
     fun_prop (disch := simp)
   refine ((hH.isBigO_sub.mono nhdsWithin_le_nhds).mul
