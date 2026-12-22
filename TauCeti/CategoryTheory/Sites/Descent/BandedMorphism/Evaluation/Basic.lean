@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.HomGroupoid
 public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.LocalCovers
+public import TauCeti.CategoryTheory.Sites.Descent.Modification
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 
 /-!
@@ -31,7 +32,7 @@ by restriction, transport along local isomorphisms, and descent for morphisms.
 
 ## References
 
-* [Martin Olsson, *Stacks* (lecture notes)](https://stacky.net/files/written/Stacks/Stacks.pdf),
+* [Martin Olsson, *Stacks* (lecture notes, notes by A. Geraschenko et al.)](https://stacky.net/files/written/Stacks/Stacks.pdf),
   Remark 31.5
 * [Lawrence Breen](https://www.numdam.org/item/AST_1994__225__1_0.pdf),
   *On the classification of 2-gerbes and 2-stacks*,
@@ -224,17 +225,12 @@ omit [∀ U : C, IsGroupoid (F.obj (.mk (op U)))]
 include hcover in
 /-- Evaluation at an object over a terminal site object is faithful on band-preserving
 transformations if every object of the source is locally isomorphic to a pullback of that object.
-Neither the source nor the target needs groupoid fibres. -/
+Neither the source nor the target needs groupoid fibres. This is `StrongTrans.hom_ext_of_isomCover`
+for band-preserving transformations. -/
 theorem componentFunctor_faithful_of_isomCover : (componentFunctor bF bG S x).Faithful := by
-  refine ⟨fun {X Y m n} h ↦ ?_⟩
-  refine BandedMorphism.hom_ext fun U ↦ ?_
-  refine NatTrans.ext (funext fun y ↦ IsPrestack.hom_ext (hcover U y) fun T g hg ↦ ?_)
-  let e := chartIso hS hg
-  have hm := StrongTrans.map_app_comp_mapPullHom m.hom e.hom
-  have hn := StrongTrans.map_app_comp_mapPullHom n.hom e.hom
-  rw [componentFunctor_map, componentFunctor_map] at h
-  rw [h] at hm
-  exact (cancel_epi (X.obj.mapPullHom e.hom)).1 (hm.symm.trans hn)
+  refine ⟨fun {X Y m n} h ↦ ObjectProperty.hom_ext _
+    (StrongTrans.hom_ext_of_isomCover hS hcover ?_)⟩
+  rwa [componentFunctor_map, componentFunctor_map] at h
 
 /-- Evaluation at an object over a terminal site object is fully faithful for band-preserving
 transformations if the source has groupoid fibres and every object of the source is locally

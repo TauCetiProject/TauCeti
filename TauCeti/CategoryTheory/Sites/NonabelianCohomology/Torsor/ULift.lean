@@ -6,7 +6,6 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
-public import Mathlib.Algebra.Module.ULift
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.SheafIso
 public import TauCeti.CategoryTheory.Sites.ULift
