@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Ostrowski
 public import TauCeti.Analysis.AbsoluteValue.Discrete
 public import TauCeti.FieldTheory.Place.ProductFormula
 
+import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
@@ -43,6 +44,8 @@ This file proves the consequences of the axioms that need no classification of g
   subfield `F`, form a finite field (`TauCeti.IsGlobalField.finite_algebraicClosure`) which is
   not all of `K` (`TauCeti.IsGlobalField.algebraicClosure_ne_top`): it is the field of constants
   of the family (`TauCeti.IsProductFormulaFamily.constants_eq_algebraicClosure`).
+  More generally, the elements integral over any finite ring form a finite set
+  (`TauCeti.IsGlobalField.finite_setOf_isIntegral`).
 
 In characteristic zero, a family with no archimedean member would have every member at most `1` on
 the integers, so the integers would lie in its field of constants, which embeds into the finite
@@ -93,6 +96,16 @@ residue field. -/
 theorem satisfiesAxiomTwo_iff_of_isNonarchimedean (hv : IsNonarchimedean v) :
     v.SatisfiesAxiomTwo ↔ v.IsDiscrete ∧ v.HasFiniteResidueField := by
   simp [satisfiesAxiomTwo_iff, hv]
+
+/-- A nonarchimedean absolute value satisfying Axiom 2 is discrete. -/
+theorem SatisfiesAxiomTwo.isDiscrete (h : v.SatisfiesAxiomTwo) (hv : IsNonarchimedean v) :
+    v.IsDiscrete :=
+  ((satisfiesAxiomTwo_iff_of_isNonarchimedean hv).1 h).1
+
+/-- A nonarchimedean absolute value satisfying Axiom 2 has finite residue field. -/
+theorem SatisfiesAxiomTwo.hasFiniteResidueField (h : v.SatisfiesAxiomTwo)
+    (hv : IsNonarchimedean v) : v.HasFiniteResidueField :=
+  ((satisfiesAxiomTwo_iff_of_isNonarchimedean hv).1 h).2
 
 end Ring
 
@@ -181,6 +194,22 @@ theorem charZero_iff_exists_isArchimedean :
   obtain ⟨ι, v, e, h, i, hi⟩ := exists_isProductFormulaFamily (K := K)
   obtain ⟨j, hj⟩ := (h.charZero_iff_exists_not_isNonarchimedean hi).1 hK
   exact ⟨Field.Place.mk (v j) (h.isNontrivial j), Field.Place.isArchimedean_mk_iff.2 hj⟩
+
+/-- **The algebraic closure of a finite field in a global field is finite**: for a finite ring `R`,
+for instance `ZMod p`, the elements of a global field integral over `R` form a finite set. -/
+theorem finite_setOf_isIntegral (R : Type*) [CommRing R] [Finite R] [Algebra R K] :
+    {x : K | IsIntegral R x}.Finite := by
+  obtain ⟨ι, v, e, h, i, hi⟩ := exists_isProductFormulaFamily (K := K)
+  -- `K` has positive characteristic, since the finite ring `R` does.
+  have hK : ¬ CharZero K := fun _ ↦
+    have := CharZero.of_module (R := R) K
+    not_finite R
+  have hv : ∀ j, IsNonarchimedean (v j) := fun j ↦ by
+    by_contra hj
+    exact hK ((h.charZero_iff_exists_not_isNonarchimedean hi).2 ⟨j, hj⟩)
+  have := h.finite_constants hv (hi.hasFiniteResidueField (hv i))
+  refine (Set.toFinite (h.constants hv : Set K)).subset fun x hx ↦ ?_
+  exact (h.mem_constants_iff_isIntegral_of_finite hv R).2 hx
 
 variable (F : Type*) [Field F] [Finite F] [Algebra F K]
 
