@@ -381,7 +381,7 @@ theorem tendsto_integral_smul_of_tendsto_ae {𝕜 F ι : Type*} [NormedRing 𝕜
 not change integrals in the limit when `μ {p} = 0`: `∫ (1 - ρ n) • g → ∫ g`
 for every integrable `g`. -/
 theorem tendsto_integral_one_sub_smul {E F : Type*} [MetricSpace E]
-    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {μ : Measure E} {p : E} {r : ℕ → ℝ} (hp : μ {p} = 0)
     (hr0 : Tendsto r atTop (𝓝 0)) {ρ : ℕ → E → ℝ} (hρm : ∀ n, Continuous (ρ n))
     (hρ01 : ∀ n x, 0 ≤ ρ n x ∧ ρ n x ≤ 1) (hρ0 : ∀ n x, 2 * r n < dist x p → ρ n x = 0)
@@ -390,13 +390,14 @@ theorem tendsto_integral_one_sub_smul {E F : Type*} [MetricSpace E]
   -- Away from `p`, the cutoffs eventually vanish.
   have hρlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ρ n x) atTop (𝓝 0) := by
     filter_upwards [compl_mem_ae_iff.2 hp] with x hx
-    have hx : x ≠ p := hx
+    have hxp := mem_compl_singleton_iff.mp hx
     have hev : ∀ᶠ n in atTop, 2 * r n < dist x p :=
-      (hr0.const_mul 2).eventually (gt_mem_nhds (by simpa using dist_pos.2 hx))
+      (hr0.const_mul 2).eventually (gt_mem_nhds (by simpa using dist_pos.2 hxp))
     exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ (hρ0 n x hn).symm)
   -- Dominated convergence for the multipliers `1 - ρ n → 1`, bounded by `1`.
   have hcK (n : ℕ) : ∀ᵐ x ∂μ, ‖1 - ρ n x‖ ≤ 1 := .of_forall fun x ↦ by
-    simpa only [Real.norm_eq_abs] using abs_one_sub_le_one_of_mem_Icc (hρ01 n x)
+    simpa only [Real.norm_eq_abs] using
+      abs_sub_le_of_nonneg_of_le zero_le_one le_rfl (hρ01 n x).1 (hρ01 n x).2
   have hclim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ 1 - ρ n x) atTop (𝓝 (1 : ℝ)) := by
     filter_upwards [hρlim] with x hx
     simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hx

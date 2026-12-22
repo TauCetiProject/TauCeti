@@ -209,6 +209,15 @@ theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν :
     [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
   φ.toCompactlySupportedContinuousMap.integrable
 
+open scoped ContDiff in
+/-- The derivative of a test function applied to a locally integrable vector field is integrable. -/
+theorem integrable_fderiv_apply [OpensMeasurableSpace E] {μ : Measure E}
+    (φ : 𝓓(Ω, F)) {w : E → E} (hw : LocallyIntegrableOn w Ω μ) :
+    Integrable (fun x ↦ fderiv ℝ (φ : E → F) x (w x)) μ := by
+  simpa only [fderivCLM_apply_of_le (𝕜 := ℝ) (k := ⊤) φ (by simp), ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.apply_apply] using
+    (fderivCLM ℝ ⊤ ⊤ φ).integrable_bilin (ContinuousLinearMap.apply ℝ F).flip hw
+
 /-- A measure on the subspace `Ω` that is finite on compact sets gives the preimage of `K` at most
 the integral of a nonnegative test function that is at least one on `K`. -/
 theorem measureReal_le_integral [OpensMeasurableSpace E] {ψ : 𝓓^{n}(Ω, ℝ)} (ν : Measure Ω)
