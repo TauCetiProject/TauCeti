@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.AdicCompletion.Topology
-import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.MvPowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -336,15 +336,10 @@ theorem ringHom_coe_eq_eval₂ (ψ : R⟦X⟧ →+* S) (f : Polynomial R) :
   rw [← Polynomial.eval₂_C_X_eq_coe, Polynomial.hom_eval₂]
 
 /-- **Ring homomorphisms out of `R⟦X⟧` are determined by the constants and `X`** when `X` goes to
-an ideal `I` for which the target is Hausdorff. No continuity is assumed: writing a series as a
-polynomial plus `X ^ n` times a series shows that the two values agree modulo `I ^ n`. -/
+an ideal `I` for which the target is Hausdorff. No continuity is assumed. -/
 theorem ringHom_ext_of_mem {I : Ideal S} [IsHausdorff I S] {ψ χ : R⟦X⟧ →+* S}
-    (hC : ψ.comp C = χ.comp C) (hX : ψ X = χ X) (hI : ψ X ∈ I) : ψ = χ := by
-  refine RingHom.ext fun f ↦ (IsHausdorff.eq_iff_smodEq (I := I)).mpr fun n ↦ ?_
-  rw [eq_X_pow_mul_shift_add_trunc n f]
-  simp only [map_add, map_mul, map_pow, ringHom_coe_eq_eval₂, hC, hX, SModEq.sub_mem,
-    smul_eq_mul, Ideal.mul_top, add_sub_add_right_eq_sub, ← mul_sub]
-  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (hX ▸ hI) n)
+    (hC : ψ.comp C = χ.comp C) (hX : ψ X = χ X) (hI : ψ X ∈ I) : ψ = χ :=
+  MvPowerSeries.ringHom_ext_of_mem (σ := Unit) hC (fun _ ↦ hX) fun _ ↦ hI
 
 /-- **Evaluation of power series in an adically complete ring.** For `S` complete for the
 `I`-adic filtration, `φ : R →+* S` and `a ∈ I`, the ring homomorphism `R⟦X⟧ →+* S` sending
