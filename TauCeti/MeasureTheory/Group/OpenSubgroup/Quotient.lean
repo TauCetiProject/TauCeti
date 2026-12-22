@@ -222,7 +222,7 @@ finite set `T`, equals `μ.real J • ∑ q ∈ T, ψ q • f q`. -/
 quotient `G ⧸ J` by an open additive subgroup `J`, against `μ` weighted by a function `ψ ≥ 0` on
 `G ⧸ J` that vanishes off a finite set `T`, equals `μ.real J • ∑ q ∈ T, ψ q • f q`. -/]
 theorem integral_withDensity_comp_quotientGroup_mk_eq_smul_sum [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] (hJ : IsOpen (J : Set G)) {T : Finset (G ⧸ J)} {ψ : G ⧸ J → ℝ≥0}
+    [CompleteSpace E] (hJ : IsOpen (J : Set G)) {T : Finset (G ⧸ J)} {ψ : G ⧸ J → ℝ≥0}
     (hψ : ∀ q ∉ T, ψ q = 0) (f : G ⧸ J → E) :
     ∫ y : G, f (y : G ⧸ J) ∂μ.withDensity (fun y ↦ (ψ (y : G ⧸ J) : ℝ≥0∞)) =
       μ.real J • ∑ q ∈ T, ψ q • f q := by
@@ -231,7 +231,8 @@ theorem integral_withDensity_comp_quotientGroup_mk_eq_smul_sum [NormedSpace ℝ 
     (show Measurable ψ from fun _ _ ↦ MeasurableSpace.measurableSet_top).comp
       (measurable_quotientGroup_mk_of_isOpen hJ)
   rw [integral_withDensity_eq_integral_smul hψm,
-    integral_comp_quotientGroup_mk_of_isOpen (f := fun q ↦ ψ q • f q) hJ,
+    integral_comp_quotientGroup_mk_of_summable_norm (f := fun q ↦ ψ q • f q) hJ
+      (summable_of_ne_finset_zero (s := T) fun q hq ↦ by simp [hψ q hq]),
     tsum_eq_sum (s := T) fun q hq ↦ by rw [hψ q hq, zero_smul]]
 
 end QuotientBochner
