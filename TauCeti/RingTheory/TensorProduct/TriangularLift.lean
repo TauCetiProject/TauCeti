@@ -17,9 +17,9 @@ of semisimple Lie algebras and their quantized versions are of this form, with `
 negative and positive halves and `T` the toral part.
 
 This file shows that homomorphisms `ρN`, `ρT`, `ρP` from the three parts to an algebra `C` come from
-a unique homomorphism `W → C`, if they respect the rules for moving `T` past the generators of `N`,
-the generators of `P` past `T`, and the generators of `P` past the generators of `N`. The relations
-inside `N`, `T` and `P` need not be known.
+a unique homomorphism `W → C`, if they respect the rules for moving generators of `T` past
+generators of `N`, generators of `P` past generators of `T`, and generators of `P` past generators
+of `N`. The relations inside `N`, `T` and `P` need not be known.
 
 ## Main definitions
 
@@ -63,6 +63,31 @@ private theorem mem_of_adjoin_eq_top {s : Set N} (hs : Algebra.adjoin R s = ⊤)
   induction hm using Submonoid.closure_induction_left with
   | one => exact h1
   | mul_left f hf m _ ih => exact hmul f hf m ih
+
+/-- The pairs `(t, t')` with `t w = w t'` form a subalgebra. -/
+private def exchange {A : Type*} [Semiring A] [Algebra R A] (φ : T →ₐ[R] A) (w : A) :
+    Subalgebra R (T × T) where
+  carrier := {p | φ p.1 * w = w * φ p.2}
+  mul_mem' {a b} (ha : _ = _) (hb : _ = _) := by
+    change φ (a.1 * b.1) * w = w * φ (a.2 * b.2)
+    rw [map_mul, map_mul, mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+  add_mem' {a b} (ha : _ = _) (hb : _ = _) := by
+    change φ (a.1 + b.1) * w = w * φ (a.2 + b.2)
+    rw [map_add, map_add, add_mul, mul_add, ha, hb]
+  algebraMap_mem' r := by
+    change φ (algebraMap R T r) * w = w * φ (algebraMap R T r)
+    rw [AlgHom.commutes, Algebra.commutes]
+
+/-- If each generator `t` has a partner `t'` with `(t, t')` in a subalgebra, then so does every
+element. -/
+private theorem exists_mem_of_adjoin_eq_top {s : Set T} (hs : Algebra.adjoin R s = ⊤)
+    {S : Subalgebra R (T × T)} (h : ∀ t ∈ s, ∃ t', (t, t') ∈ S) (t : T) : ∃ t', (t, t') ∈ S := by
+  have h1 : S.map (AlgHom.fst R T T) = ⊤ := by
+    refine top_le_iff.1 (hs ▸ Algebra.adjoin_le fun t ht => ?_)
+    obtain ⟨t', h'⟩ := h t ht
+    exact ⟨(t, t'), h', rfl⟩
+  obtain ⟨⟨_, t'⟩, h', rfl⟩ := h1 ▸ Algebra.mem_top (R := R) (x := t)
+  exact ⟨t', h'⟩
 
 section Linear
 
@@ -141,23 +166,32 @@ private theorem map_iP_mul
 end Linear
 
 /-- **Homomorphisms from an algebra with a triangular decomposition.** Suppose that multiplication
-`N ⊗ (T ⊗ P) → W` is bijective, that `sN` and `sP` generate `N` and `P`, and that homomorphisms
+`N ⊗ (T ⊗ P) → W` is bijective, that `sN`, `sT`, `sP` generate `N`, `T`, `P`, and that homomorphisms
 `ρN`, `ρT`, `ρP` from `N`, `T`, `P` to `C` respect
 
-* a rule `t f = f t'` for each `t ∈ T`, `f ∈ sN`;
-* a rule `g t = t' g` for each `g ∈ sP`, `t ∈ T`;
+* a rule `t f = f t'` with `t' ∈ T` for each `t ∈ sT`, `f ∈ sN`;
+* a rule `g t = t' g` with `t' ∈ T` for each `g ∈ sP`, `t ∈ sT`;
 * a rule `g f = ∑ n t g'` with `g' ∈ sP` for each `g ∈ sP`, `f ∈ sN`.
 
 Then there is a unique homomorphism `W → C` that restricts to `ρN`, `ρT` and `ρP`. -/
 theorem existsUnique_algHom_of_bijective_triangularMap
     (hbij : Function.Bijective (triangularMap iN iT iP)) {sN : Set N}
-    (hsN : Algebra.adjoin R sN = ⊤) {sP : Set P} (hsP : Algebra.adjoin R sP = ⊤)
-    (hTN : ∀ t, ∀ f ∈ sN, ∃ t', iT t * iN f = iN f * iT t' ∧ ρT t * ρN f = ρN f * ρT t')
-    (hPT : ∀ g ∈ sP, ∀ t, ∃ t', iP g * iT t = iT t' * iP g ∧ ρP g * ρT t = ρT t' * ρP g)
+    (hsN : Algebra.adjoin R sN = ⊤) {sT : Set T} (hsT : Algebra.adjoin R sT = ⊤) {sP : Set P}
+    (hsP : Algebra.adjoin R sP = ⊤)
+    (hTN : ∀ t ∈ sT, ∀ f ∈ sN, ∃ t', iT t * iN f = iN f * iT t' ∧ ρT t * ρN f = ρN f * ρT t')
+    (hPT : ∀ g ∈ sP, ∀ t ∈ sT, ∃ t', iP g * iT t = iT t' * iP g ∧ ρP g * ρT t = ρT t' * ρP g)
     (hPN : ∀ g ∈ sP, ∀ f ∈ sN, ∃ l : List (N × T × P), (∀ x ∈ l, x.2.2 ∈ sP) ∧
       iP g * iN f = (l.map fun x => iN x.1 * (iT x.2.1 * iP x.2.2)).sum ∧
       ρP g * ρN f = (l.map fun x => ρN x.1 * (ρT x.2.1 * ρP x.2.2)).sum) :
     ∃! Φ : W →ₐ[R] C, Φ.comp iN = ρN ∧ Φ.comp iT = ρT ∧ Φ.comp iP = ρP := by
+  replace hTN (t) (f) (hf : f ∈ sN) := exists_mem_of_adjoin_eq_top hsT
+    (S := exchange iT (iN f) ⊓ exchange ρT (ρN f)) (fun t ht => hTN t ht f hf) t
+  replace hPT (g) (hg : g ∈ sP) (t) :
+      ∃ t', iP g * iT t = iT t' * iP g ∧ ρP g * ρT t = ρT t' * ρP g :=
+    exists_mem_of_adjoin_eq_top hsT (S := (exchange iT (iP g) ⊓ exchange ρT (ρP g)).comap
+      ((AlgHom.snd R T T).prod (AlgHom.fst R T T))) (fun t ht => by
+        obtain ⟨t', h, h'⟩ := hPT g hg t ht
+        exact ⟨t', h.symm, h'.symm⟩) t |>.imp fun _ h => ⟨h.1.symm, h.2.symm⟩
   let μ := LinearEquiv.ofBijective _ hbij
   let Φ : W →ₗ[R] C := triangularMap ρN ρT ρP ∘ₗ μ.symm.toLinearMap
   have hΦ (n t p) : Φ (iN n * (iT t * iP p)) = ρN n * (ρT t * ρP p) := by
