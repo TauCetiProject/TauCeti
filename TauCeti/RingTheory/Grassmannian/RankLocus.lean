@@ -12,9 +12,7 @@ public import TauCeti.RingTheory.Grassmannian.Basic
 import TauCeti.RingTheory.FittingIdeal.Content
 import TauCeti.RingTheory.FittingIdeal.Projective.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.LocalProperties.Basic
 import TauCeti.RingTheory.FittingIdeal.Span
-import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # Rank conditions on the Grassmannian
