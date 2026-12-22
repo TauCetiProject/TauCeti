@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Floor.Ring
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 public import TauCeti.RepresentationTheory.LSPath.IntegralEndpoint
 public import TauCeti.RepresentationTheory.LSPath.RootOperator
+import TauCeti.Algebra.Order.Floor.MinMax
 import TauCeti.Data.Set.OptionRestrict
 import TauCeti.RepresentationTheory.LSPath.Concatenation
 import TauCeti.RepresentationTheory.LSPath.PartialInverse
@@ -73,12 +74,6 @@ omit [IsStrictOrderedRing 𝕜] [LinearOrder 𝕜] [FloorRing 𝕜] in
 private theorem apply_eq_pairing (hF : ∀ i x, F i (r x) = (D.pairing x (D.coroot i) : 𝕜)) {i : ι}
     {x : X} {v : V} (h : r x = v) : F i v = (D.pairing x (D.coroot i) : 𝕜) := by
   rw [← h, hF]
-
-omit [AddCommGroup V] [Module 𝕜 V] in
-/-- The integer part of `-min a (n + b)`, for an integer `n`. -/
-private theorem floor_neg_min (a b : 𝕜) (n : ℤ) : ⌊-min a (n + b)⌋ = max ⌊-a⌋ (⌊-b⌋ + -n) := by
-  have h : -(n + b) = -b + ((-n : ℤ) : 𝕜) := by push_cast; ring
-  rw [← max_neg_neg, Int.floor_mono.map_max, h, Int.floor_add_intCast]
 
 /-- The **crystal of piecewise linear paths** over a Cartan datum, on the paths with endpoint in the
 weight lattice, with Littelmann's root operators. -/
@@ -194,8 +189,8 @@ theorem path_wt_mul :
 theorem path_ε_mul :
     (path hr hF).ε i (π * π') = ((path hr hF).tensor (path hr hF)).ε i (π, π') := by
   simp only [tensor_ε, path_ε, Submonoid.coe_mul, minHeight_mul,
-    apply_eq_pairing hF (apply_path_wt (hr := hr) (hF := hF)), floor_neg_min, WithBot.coe_max,
-    WithBot.coe_add]
+    apply_eq_pairing hF (apply_path_wt (hr := hr) (hF := hF)), Int.floor_neg_min_intCast_add,
+    sub_eq_add_neg, WithBot.coe_max, WithBot.coe_add]
 
 /-- The function `φᵢ` of a concatenation is that of the tensor product. -/
 @[simp]

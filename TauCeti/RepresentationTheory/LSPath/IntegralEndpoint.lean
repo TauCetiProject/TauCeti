@@ -10,9 +10,10 @@ public import TauCeti.RepresentationTheory.LSPath.PLPath
 /-!
 # Piecewise linear paths with integral endpoint
 
-Let `r : X → V` be an additive map from a lattice of weights to a vector space. The piecewise linear
-paths in `V` with endpoint in `r(X)` form a submonoid under concatenation. Only the endpoint is
-restricted: the vertices of the path can be anywhere in `V`.
+Let `V` be a vector space over an ordered field, and let `r : X → V` be a map which preserves `0`
+and `+`, for example the inclusion of a lattice of weights. The piecewise linear paths in `V` with
+endpoint in `r(X)` form a submonoid under concatenation. Only the endpoint is restricted: the
+vertices of the path can be anywhere in `V`.
 
 ## Main definitions
 
@@ -27,7 +28,7 @@ public section
 
 namespace TauCeti.PLPath
 
-variable {𝕜 X V : Type*} [Field 𝕜] [PartialOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup X]
+variable {𝕜 X V : Type*} [Field 𝕜] [PartialOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddZero X]
   [AddCommGroup V] [Module 𝕜 V]
 
 variable (𝕜) in
