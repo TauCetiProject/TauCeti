@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.LieChart
 public import TauCeti.LinearAlgebra.Matrix.SignatureCondition
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Torsion
 
 /-!
 # The tangent line of a Lie chart with the signature condition
@@ -33,6 +35,11 @@ line, not the chart.
 
 ## Main results
 
+* `TauCeti.GroupScheme.dualNumberScale`: the substitution `ε ↦ c ε`, an endomorphism of
+  `Spec B[ε]` over `S`, with `dualNumberScale_one`, `dualNumberScale_comp_dualNumberScale`,
+  `dualNumberScale_comp_homMk_specMap_inlHom` (it fixes `Spec B`),
+  `specMap_fstHom_comp_dualNumberScale_left` (it is compatible with the reduction) and
+  `dualNumberScale_comp_mem_infinitesimalPoints`.
 * `TauCeti.GroupScheme.IsTangentLine`: an injective homomorphism `L` from `B` to the tangent
   vectors at the unit, compatible with the substitutions `ε ↦ c ε`, with `ρ a (L c) = L (χ a * c)`,
   such that `ρ b` maps every tangent vector into the image of `L`.
@@ -67,25 +74,14 @@ namespace TauCeti.GroupScheme
 variable {S : Scheme.{u}} {G : Over S} [GrpObj G] [IsCommMonObj G] {O : Type*} [Semiring O]
   {ρ : O →+* End (CommGrp.mk G)} {n : Type u} [Fintype n] [DecidableEq n] {B : CommRingCat.{u}}
 
-/-- The substitution `ε ↦ c ε` of `B[ε]` fixes `B`. -/
-@[reassoc]
-private lemma specMap_map_smul_comp_specMap_inlHom (c : B) :
-    Spec.map (CommRingCat.ofHom (TrivSqZeroExt.map (c • LinearMap.id : B →ₗ[B] B) :
-        TrivSqZeroExt B B →+* TrivSqZeroExt B B)) ≫
-      Spec.map (CommRingCat.ofHom (inlHom B B)) = Spec.map (CommRingCat.ofHom (inlHom B B)) := by
-  rw [← Spec.map_comp]
-  congr 1
-  ext x : 2
-  ext <;> simp
-
 /-- The substitution `ε ↦ c ε` of `B[ε]`, as an endomorphism of `Spec B[ε]` over `S` through
-`s : Spec B ⟶ S`. -/
+`s : Spec B ⟶ S`. It lies over `s` because `ε ↦ c ε` is a `B`-algebra map. -/
 noncomputable def dualNumberScale (s : Spec B ⟶ S) (c : B) :
     Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶
       Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) :=
   Over.homMk (Spec.map (CommRingCat.ofHom
     (TrivSqZeroExt.map (c • LinearMap.id : B →ₗ[B] B) : TrivSqZeroExt B B →+* TrivSqZeroExt B B)))
-    (specMap_map_smul_comp_specMap_inlHom_assoc c s)
+    (Spec.map_algHom_comp_map_algebraMap_assoc (TrivSqZeroExt.map (c • LinearMap.id : B →ₗ[B] B)) s)
 
 /-- The underlying morphism of `dualNumberScale s c` is the spectrum of `ε ↦ c ε`. -/
 @[simp]
@@ -94,6 +90,56 @@ theorem dualNumberScale_left (s : Spec B ⟶ S) (c : B) :
       (TrivSqZeroExt.map (c • LinearMap.id : B →ₗ[B] B) :
         TrivSqZeroExt B B →+* TrivSqZeroExt B B)) := by
   simp [dualNumberScale]
+
+/-- The substitution `ε ↦ ε` is the identity. -/
+@[simp]
+theorem dualNumberScale_one (s : Spec B ⟶ S) : dualNumberScale s 1 = 𝟙 _ := by
+  ext : 1
+  simp [TrivSqZeroExt.map_id]
+
+/-- Substituting `ε ↦ c ε` and then `ε ↦ d ε` is substituting `ε ↦ (c * d) ε`. -/
+@[reassoc (attr := simp)]
+theorem dualNumberScale_comp_dualNumberScale (s : Spec B ⟶ S) (c d : B) :
+    dualNumberScale s c ≫ dualNumberScale s d = dualNumberScale s (c * d) := by
+  ext : 1
+  rw [Over.comp_left, dualNumberScale_left, dualNumberScale_left, dualNumberScale_left,
+    ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 2
+  refine RingHom.ext fun x ↦ ?_
+  ext <;> simp [mul_assoc]
+
+/-- The substitution `ε ↦ c ε` fixes the points of `Spec B[ε]` coming from `B`. -/
+@[reassoc (attr := simp)]
+theorem dualNumberScale_comp_homMk_specMap_inlHom (s : Spec B ⟶ S) (c : B) :
+    dualNumberScale s c ≫ (Over.homMk (V := Over.mk s) (Spec.map (CommRingCat.ofHom (inlHom B B))) :
+      Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶ Over.mk s) =
+        Over.homMk (Spec.map (CommRingCat.ofHom (inlHom B B))) := by
+  ext : 1
+  simp only [Over.comp_left, Over.homMk_left, dualNumberScale_left]
+  exact Spec.map_algHom_comp_map_algebraMap (TrivSqZeroExt.map (c • LinearMap.id : B →ₗ[B] B))
+
+/-- The substitution `ε ↦ c ε` is compatible with the reduction `Spec B ⟶ Spec B[ε]`. -/
+@[reassoc (attr := simp)]
+theorem specMap_fstHom_comp_dualNumberScale_left (s : Spec B ⟶ S) (c : B) :
+    Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)) ≫
+      (dualNumberScale s c).left =
+        Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)) := by
+  rw [dualNumberScale_left, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 2
+  exact congrArg AlgHom.toRingHom (TrivSqZeroExt.fstHom_comp_map _)
+
+omit [IsCommMonObj G] in
+/-- The substitution `ε ↦ c ε` maps tangent vectors at the unit to tangent vectors at the unit. -/
+theorem dualNumberScale_comp_mem_infinitesimalPoints {s : Spec B ⟶ S} (c : B)
+    {v : Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶ G}
+    (hv : v ∈ infinitesimalPoints G
+      (Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)))
+      (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s)) :
+    dualNumberScale s c ≫ v ∈ infinitesimalPoints G
+      (Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)))
+      (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) :=
+  comp_mem_infinitesimalPoints (k := 𝟙 _) hv _ (by
+    rw [specMap_fstHom_comp_dualNumberScale_left, Category.id_comp])
 
 variable (ρ) in
 /-- **Tangent lines.** Let `s : Spec B ⟶ S`. The tangent vectors at the unit over `B` are the
@@ -184,35 +230,16 @@ theorem IsLieChart.exists_isTangentLine_of_hasSignature {s : Spec B ⟶ S} {U : 
       simp [← mul_assoc, ← Finset.sum_mul, hXi]
       ring
   · -- the substitution `ε ↦ c ε` multiplies the coordinates by `c`
-    refine (h_exu (c * d)).unique ⟨comp_mem_infinitesimalPoints (k := 𝟙 _) (hL d).1 _ ?_, ?_⟩
+    refine (h_exu (c * d)).unique ⟨dualNumberScale_comp_mem_infinitesimalPoints c (hL d).1, ?_⟩
       (hL (c * d))
-    · rw [dualNumberScale_left, Category.id_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-      congr 2
-      ext; simp
-    · rw [unitCoordinates_comp z hU (preimage_left_eq_top_of_mem_infinitesimalPoints hU (hL d).1)
-        _ (dualNumberScale_left s c), (hL d).2]
-      funext i
-      simp [mul_left_comm c]
+    rw [unitCoordinates_comp z hU (preimage_left_eq_top_of_mem_infinitesimalPoints hU (hL d).1)
+      _ (dualNumberScale_left s c), (hL d).2]
+    funext i
+    simp [mul_left_comm c]
   · -- `ρ b` sends `v` to the tangent vector with coordinates `⟨ξ, w⟩ X ε`
     obtain ⟨w, hw⟩ := h.exists_unitCoordinates_comp_asHom_eq (fun i j ↦ by
       simpa [hb', Matrix.vecMulVec_apply] using congrFun (congrFun hm i) j) hv
     exact ⟨w, (h_exu w).unique ⟨infinitesimalPoints_le_comap _ hv, hw⟩ (hL w)⟩
-
-/-- On points, `f + g` acts as the product of `f` and `g`. -/
-private lemma comp_asHom_add {T : Over S} (v : T ⟶ G) (f g : End (CommGrp.mk G)) :
-    v ≫ (f + g).asHom.hom.hom.hom = v ≫ f.asHom.hom.hom.hom * v ≫ g.asHom.hom.hom.hom := by
-  rw [End.add_asHom, CommGrp.add_hom_hom_hom, MonObj.comp_mul]
-
-/-- On points, `f * g` acts as `g` followed by `f`. -/
-private lemma comp_asHom_mul {T : Over S} (v : T ⟶ G) (f g : End (CommGrp.mk G)) :
-    v ≫ (f * g).asHom.hom.hom.hom = (v ≫ g.asHom.hom.hom.hom) ≫ f.asHom.hom.hom.hom := by
-  simp [End.mul_asHom]
-
-/-- On points, `1` acts as the identity. -/
-private lemma comp_asHom_one {T : Over S} (v : T ⟶ G) :
-    v ≫ (1 : End (CommGrp.mk G)).asHom.hom.hom.hom = v := by
-  rw [End.one_asHom]
-  exact Category.comp_id v
 
 /-- **Kernels have at most a line of tangent vectors.** Let `L` be a tangent line over
 `s : Spec B ⟶ S` on which `O` acts through `χ` and into which `ρ b` maps all tangent vectors, and
@@ -233,18 +260,16 @@ theorem IsTangentLine.exists_forall_tangent_eq_comp {s : Spec B ⟶ S} {χ : O �
         ∃ e : B, v = dualNumberScale s e ≫ v₀ := by
   let ε := CommRingCat.ofHom (inlHom B B)
   let π := CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)
-  have hπε : Spec.map π ≫ Spec.map ε = 𝟙 _ := by
-    rw [← Spec.map_comp, ← Spec.map_id]
-    -- `π` is a retraction of `ε`: `fst (inl x) = x`
-    exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext (fst_inl B)))
+  -- `π` is a `B`-algebra retraction of `ε`
+  have hπε : Spec.map π ≫ Spec.map ε = 𝟙 _ :=
+    Spec.map_algHom_comp_map_algebraMap_self (TrivSqZeroExt.fstHom B B B)
   -- `p` is the constant tangent vector at `o`, and `v₀` lifts its translate by `L 1`.
   let p : Over.mk (Spec.map ε ≫ s) ⟶ G :=
     Over.homMk (U := Over.mk (Spec.map ε ≫ s)) (V := Over.mk s) (Spec.map ε) ≫ o ≫ j
   have hp : p ≫ (ρ d).asHom.hom.hom.hom = 1 := by
     simp only [p, Category.assoc, hj, MonObj.comp_one]
   obtain ⟨v₀, hv₀⟩ := h_lift ((L (.ofAdd 1)).val * p) (by
-    rw [MonObj.mul_comp, hL.comp_asHom, hd, zero_mul, ofAdd_zero, map_one, OneMemClass.coe_one,
-      hp, mul_one])
+    simp [MonObj.mul_comp, hL.comp_asHom, hd, hp])
   refine ⟨v₀, fun v (hv : Spec.map π ≫ v.left = o.left) ↦ ?_⟩
   -- `w = v / p` is a tangent vector killed by `ρ d`, so it is `ρ c (ρ b w)`, in the line.
   have hw_mem : v ≫ j / p ∈ infinitesimalPoints G (Spec.map π) (Spec.map ε ≫ s) := by
@@ -253,24 +278,17 @@ theorem IsTangentLine.exists_forall_tangent_eq_comp {s : Spec B ⟶ S} {χ : O �
     simp only [Over.comp_left, Over.homMk_left, p]
     simp only [reassoc_of% hv, reassoc_of% hπε]
   have hw_d : (v ≫ j / p) ≫ (ρ d).asHom.hom.hom.hom = 1 := by
-    rw [GrpObj.div_comp, Category.assoc, hj, hp, div_one, MonObj.comp_one]
+    simp [GrpObj.div_comp, hj, hp]
   obtain ⟨e', he'⟩ := hL.exists_comp_asHom_eq _ hw_mem
-  have hw : v ≫ j / p = (L (.ofAdd (χ c * e'))).val :=
-    calc v ≫ j / p = (v ≫ j / p) ≫ (ρ (r * d + c * b)).asHom.hom.hom.hom := by
-          rw [hrc, map_one, comp_asHom_one]
-      _ = (L (.ofAdd (χ c * e'))).val := by
-          rw [map_add, map_mul, map_mul, comp_asHom_add, comp_asHom_mul, comp_asHom_mul, hw_d,
-            MonObj.one_comp, one_mul, he', hL.comp_asHom]
+  have hw : v ≫ j / p = (L (.ofAdd (χ c * e'))).val := by
+    have h := congrArg (fun a ↦ (v ≫ j / p) ≫ (ρ a).asHom.hom.hom.hom) hrc
+    simp only [map_add, map_one, End.add_asHom, CommGrp.add_hom_hom_hom, MonObj.comp_mul,
+      ρ.comp_mul_asHom, hw_d, he', hL.comp_asHom, MonObj.one_comp, one_mul, End.one_asHom] at h
+    simpa using h.symm
   refine ⟨χ c * e', (cancel_mono j).mp ?_⟩
-  have hqp : dualNumberScale s (χ c * e') ≫ p = p := by
-    have hq_ε : dualNumberScale s (χ c * e') ≫
-        Over.homMk (U := Over.mk (Spec.map ε ≫ s)) (V := Over.mk s) (Spec.map ε) =
-          Over.homMk (Spec.map ε) := by
-      ext : 1
-      simp only [Over.comp_left, Over.homMk_left, dualNumberScale_left]
-      exact specMap_map_smul_comp_specMap_inlHom _
-    simp only [p, ← Category.assoc, hq_ε]
-  rw [Category.assoc, hv₀, MonObj.comp_mul, hL.dualNumberScale_comp, hqp, mul_one, ← hw,
+  have hqp : dualNumberScale s (χ c * e') ≫ p = p :=
+    dualNumberScale_comp_homMk_specMap_inlHom_assoc s _ (o ≫ j)
+  simp only [Category.assoc, hv₀, MonObj.comp_mul, hL.dualNumberScale_comp, hqp, mul_one, ← hw,
     div_mul_cancel]
 
 end TauCeti.GroupScheme
