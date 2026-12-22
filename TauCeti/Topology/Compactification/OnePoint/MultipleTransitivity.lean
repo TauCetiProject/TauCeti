@@ -41,6 +41,8 @@ distinct points, which is how the automorphisms of a genus-zero domain are norma
 * `OnePoint.exists_pgl_smul_eq_zero_one_infty`: conversely, some element of `PGL(2, K)` carries
   three pairwise distinct points to `0`, `1`, `∞`.
 * `OnePoint.instIsMultiplyPretransitivePGL`: `PGL(2, K)` acts 3-transitively on `OnePoint K`.
+* `OnePoint.instIsCancelSMulPGL`: `PGL(2, K)` acts freely on the ordered triples of distinct
+  points, so it is sharply 3-transitive.
 * `OnePoint.existsUnique_psl_smul_zero_one_infty_eq_of_roots` and
   `OnePoint.existsUnique_psl_smul_zero_one_infty_eq`: exactly one element of `PSL(2, K)` carries
   `0`, `1`, `∞` to three pairwise distinct points, when every unit of `K` is a square and when `K`
@@ -164,6 +166,19 @@ instance instIsMultiplyPretransitivePGL :
     · simp [← ha.1, hb.1]
     · simp [← ha.2.1, hb.2.1]
     · simp [← ha.2.2, hb.2.2]
+
+/-- **`PGL(2, K)` acts sharply 3-transitively on the projective line**: a Möbius transformation
+fixing three distinct points is the identity, so the action on ordered triples of distinct points
+is free. -/
+instance instIsCancelSMulPGL : IsCancelSMul PGL(2, K) (Fin 3 ↪ OnePoint K) := by
+  refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g e he ↦ ?_
+  have hfix (i : Fin 3) : g • e i = e i := by rw [← smul_apply, he]
+  -- Both `h` and `g * h` carry `0`, `1`, `∞` to `e 0`, `e 1`, `e 2`.
+  obtain ⟨h, hh, huniq⟩ := existsUnique_pgl_smul_zero_one_infty_eq (x := e 0) (y := e 1)
+    (z := e 2) (e.injective.ne (by decide)) (e.injective.ne (by decide))
+    (e.injective.ne (by decide))
+  have hgh : g * h = h := huniq _ (by simp only [mul_smul, hh.1, hh.2.1, hh.2.2, hfix, and_self])
+  simpa using hgh
 
 /-- If every invertible matrix is a determinant-one matrix times a scalar matrix, `PSL(2, K)`
 acts sharply triply transitively on the projective line. -/

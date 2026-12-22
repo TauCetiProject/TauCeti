@@ -16,7 +16,9 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 # Dimension of sesquilinear orthogonal complements
 
 A left-separating pairing identifies a subspace of its first argument with a subspace of the
-second argument's dual; its orthogonal complement is the coannihilator of that image.
+second argument's dual; its orthogonal complement is the coannihilator of that image. For a
+reflexive left-separating form on a finite-dimensional space, a subspace is its own double
+orthogonal complement (`Submodule.orthogonalBilin_orthogonalBilin_eq`).
 
 Without any finiteness of the ambient spaces, a pairing `B : M₁ →ₗ[K] M₂ →ₗ[K] K` still bounds
 the size of orthogonal complements: the orthogonal complement of a finite-dimensional `S ≤ M₁`
@@ -52,6 +54,18 @@ theorem finrank_add_finrank_orthogonalBilin {K V W : Type*} [Field K]
     exact (LinearEquiv.ofInjective (σ₂₁ := σ.symm.toRingHom) f hf).finrank_eqₛₗ.symm
   rw [← dualCoannihilator_map_eq_orthogonalBilin (B := B), ← hdim]
   exact Subspace.finrank_add_finrank_dualCoannihilator_eq (S.map B)
+
+/-- **The double orthogonal complement.** For a reflexive left-separating form, semilinear in its
+first argument, on a finite-dimensional space, a subspace is its own double orthogonal
+complement. -/
+theorem orthogonalBilin_orthogonalBilin_eq {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {σ : K ≃+* K} {B : V →ₛₗ[σ.toRingHom] V →ₗ[K] K} (S : Submodule K V)
+    (hB : B.IsRefl) (hB' : B.SeparatingLeft) :
+    (S.orthogonalBilin B).orthogonalBilin B = S := by
+  refine (eq_of_le_of_finrank_le (le_orthogonalBilin_orthogonalBilin hB) ?_).symm
+  have h₁ := S.finrank_add_finrank_orthogonalBilin hB'
+  have h₂ := (S.orthogonalBilin B).finrank_add_finrank_orthogonalBilin hB'
+  omega
 
 section Pairing
 

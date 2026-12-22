@@ -88,11 +88,8 @@ theorem Recurrent.ae_visitCount_visitTime (h : Recurrent μ X) :
 unboundedly many visits to every state it attains. -/
 theorem Recurrent.ae_tendsto_visitCount_atTop (h : Recurrent μ X) :
     ∀ᵐ ω ∂μ, ∀ k : ℕ, Tendsto (visitCount (fun n => X n ω) (X k ω)) atTop atTop := by
-  filter_upwards [h.ae_visitCount_visitTime] with ω hω k
-  refine tendsto_atTop_atTop.2 fun b => ⟨visitTime (fun n => X n ω) (X k ω) b, fun n hn => ?_⟩
-  calc b = visitCount (fun n => X n ω) (X k ω) (visitTime (fun n => X n ω) (X k ω) b) :=
-        (hω k b).symm
-    _ ≤ visitCount (fun n => X n ω) (X k ω) n := visitCount_monotone _ _ hn
+  filter_upwards [h.ae_infinite_setOf_eq] with ω hω k
+  exact tendsto_visitCount_atTop (hω k)
 
 /-- **A family of successor-row permutations moving almost surely finitely many cells on attained
 rows is almost surely eventually last-exit admissible for a recurrent process.** This is the

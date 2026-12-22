@@ -58,9 +58,11 @@ at least `1 / N` apart, `TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for n
 normed division ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
 
 In such an algebra a natural number prime to `p` has norm `1`
-(`TauCeti.norm_natCast_eq_one_of_not_dvd`), and natural numbers congruent modulo `p ^ m` are within
-`p ^ (-m)` (`Nat.ModEq.norm_natCast_sub_natCast_le`). In a normed division algebra the
-same holds for their integer powers when they are prime to `p`
+(`TauCeti.norm_natCast_eq_one_of_not_dvd`), a nonzero integer `z` has norm `p⁻¹ ^ v_p(z)`
+(`TauCeti.norm_natCast_eq_inv_pow_factorization`,
+`TauCeti.norm_intCast_eq_inv_pow_factorization`), and natural numbers congruent modulo
+`p ^ m` are within `p ^ (-m)` (`Nat.ModEq.norm_natCast_sub_natCast_le`). In a normed
+division algebra the same holds for their integer powers when they are prime to `p`
 (`Nat.ModEq.norm_natCast_zpow_sub_natCast_zpow_le`).
 
 On the closed unit ball of an ultrametric seminormed `ℚ_[p]`-algebra, with no condition on
@@ -293,6 +295,24 @@ theorem norm_natCast_eq_one_of_not_dvd [NormOneClass K] {n : ℕ} (hn : ¬ p ∣
     ‖(n : K)‖ = 1 := by
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_natCast_eq_one_iff]
   exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hn
+
+/-- A nonzero natural number `m` has norm `p⁻¹ ^ v_p(m)` in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1`. -/
+theorem norm_natCast_eq_inv_pow_factorization [NormOneClass K] {m : ℕ} (hm : m ≠ 0) :
+    ‖(m : K)‖ = (p : ℝ)⁻¹ ^ m.factorization p := by
+  have hp : p.Prime := Fact.out
+  have hlt : ‖(p : ℚ_[p])‖ < 1 := by
+    rw [Padic.norm_p]
+    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
+  rw [norm_natCast_eq_norm_padic (p := p), norm_natCast_eq_pow_multiplicity hp hlt hm,
+    Nat.multiplicity_eq_factorization hp, Padic.norm_p]
+
+/-- A nonzero integer `z` has norm `p⁻¹ ^ v_p(|z|)` in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1`. -/
+theorem norm_intCast_eq_inv_pow_factorization [NormOneClass K] {z : ℤ} (hz : z ≠ 0) :
+    ‖(z : K)‖ = (p : ℝ)⁻¹ ^ z.natAbs.factorization p := by
+  rw [← norm_natCast_eq_inv_pow_factorization (K := K) (Int.natAbs_ne_zero.mpr hz)]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg z <;> simp
 
 /-- Natural numbers congruent modulo `p ^ m` are within `p ^ (-m)` in a seminormed `ℚ_p`-algebra
 with `‖1‖ = 1`. -/

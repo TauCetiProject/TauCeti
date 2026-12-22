@@ -114,6 +114,8 @@ none of the further theory built on it.
   instance a generator of a cyclic group (`Subgroup.commute_of_zpowers_eq_top`), the basis
   difference `single g 1 - 1` is central, so that `(1 - single g 1) x = -x (single g 1 - 1)`
   (`MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one`).
+* `MonoidAlgebra.prod_single_piMulSingle` and `AddMonoidAlgebra.prod_single_piSingle`: over a finite
+  product of commutative monoids, a monomial is the product of the monomials at its coordinates.
 
 ## References
 
@@ -813,6 +815,17 @@ theorem one_sub_single_mul_eq_neg_mul_single_sub_one {M : Type*} [Monoid M] {g :
   rw [← neg_sub, neg_mul, (commute_single_sub_one hg x).eq, neg_mul]
 
 end Centrality
+
+/-- The monomial at a family `γ` of elements of commutative monoids is the product of the monomials
+at the coordinates of `γ`. -/
+@[to_additive (dont_translate := R) prod_single_piSingle
+/-- The monomial at a family `γ` of elements of additive commutative monoids is the product of the
+monomials at the coordinates of `γ`; for exponents in `ι → ℤ`, a Laurent monomial is the product of
+powers of the variables. -/]
+theorem prod_single_piMulSingle {R ι : Type*} {M : ι → Type*} [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] [∀ i, CommMonoid (M i)] (γ : ∀ i, M i) :
+    ∏ i, single (Pi.mulSingle i (γ i)) (1 : R) = single γ 1 := by
+  rw [prod_single, Finset.prod_const_one, Finset.univ_prod_mulSingle]
 
 end MonoidAlgebra
 
