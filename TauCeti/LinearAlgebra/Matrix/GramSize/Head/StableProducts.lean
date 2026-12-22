@@ -70,13 +70,10 @@ theorem IsHead.mem_stableProducts_of_isFloorNear (hT : IsUnit T)
     {c : A} (hcC : ∀ ω₁ ∈ S.vecsOfSize (8 * ϱ + 7), ∀ ω₂ ∈ S.vecsOfSize (8 * ϱ + 7),
       (c • ω₁, c • ω₂) ∈ C) :
     c ∈ stableProducts (splitGram ϱ T) (splitFrameVec A ϱ κ) C a x y := by
-  refine mem_stableProducts_of_lengthLeAt (fun b hb ↦ ?_) ?_
+  have h_dual := star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar (T := T) (κ := κ) a
+  exact mem_stableProducts_of_lengthLeAt h_dual.1 h_dual.2
     (hp.lengthLeAt_eStar_of_isFloorNear hT hK hx hxp ha)
     (hq.lengthLeAt_eStar_of_isFloorNear hT hK hxy hxyq ha) hcC
-  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec (hb.trans a.is_lt)]
-    simp [Fin.ext_iff, hb.ne]
-  · rw [star_splitFrameVec_dotProduct_splitGram_mulVec a.is_lt]
-    simp
 
 /-- **Heads keep the first frame vectors shallow.** Let `T` be invertible, let the elements of
 `K` have size `1`, let `p`, `q` be heads of length `j`, and let `x`, `x y`, `w_p⁻¹ x` and
