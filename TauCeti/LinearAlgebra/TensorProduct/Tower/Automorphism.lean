@@ -14,7 +14,8 @@ import TauCeti.Algebra.Module.Equiv.AutCongr
 For an `R`-module `M` and an `R`-algebra map `φ : A → B`, every `A`-linear automorphism `g` of
 `A ⊗[R] M` extends uniquely to a `B`-linear automorphism of `B ⊗[R] M` which agrees with `g` on
 the image of `A ⊗[R] M`. This makes `A ↦ Aut_A (A ⊗[R] M)` a functor from commutative
-`R`-algebras to groups, the functor of points of `GL(M)`.
+`R`-algebras to groups, the functor of points of `GL(M)`. The scalars may be commutative
+semirings.
 
 ## Main declarations
 
@@ -30,8 +31,8 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
-  [Algebra R A] [Algebra R B] [Algebra R C] (M : Type*) [AddCommGroup M] [Module R M]
+variable {R A B C : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B] [CommSemiring C]
+  [Algebra R A] [Algebra R B] [Algebra R C] (M : Type*) [AddCommMonoid M] [Module R M]
 
 /-- The `B`-linear extension to `B ⊗[R] M` of an `A`-linear automorphism of `A ⊗[R] M`, along an
 `R`-algebra map `A → B`, as a homomorphism of automorphism groups. -/

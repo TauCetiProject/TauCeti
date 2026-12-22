@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.SymplecticOLattice.Similitude
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # The similitude group scheme of a symplectic `O`-lattice
@@ -85,12 +86,7 @@ private theorem toGL_mem_pointsSubgroup_iff
   refine and_congr_left fun _ ↦ ?_
   simp only [mem_actionMatrices_iff, forall_exists_index, forall_apply_eq_imp_iff]
   refine forall_congr' fun a ↦ ?_
-  have hact : (LinearMap.toMatrix b b (DistribSMul.toLinearMap ℤ L.lattice a)).map
-      (algebraMap ℤ R) = LinearMap.toMatrix (b.baseChange R) (b.baseChange R)
-        ((DistribSMul.toLinearMap ℤ L.lattice a).baseChange R) := by
-    ext i j
-    simp [LinearMap.toMatrix_apply]
-  rw [hact, commute_iff_eq, ← LinearMap.toMatrix_mul,
+  rw [← Module.Basis.toMatrix_baseChange_baseChange, commute_iff_eq, ← LinearMap.toMatrix_mul,
     ← LinearMap.toMatrix_mul, (LinearMap.toMatrix _ _).injective.eq_iff, LinearMap.ext_iff]
   simp only [baseChangeToModuleEnd_apply]
   exact forall_congr' fun x ↦ eq_comm
@@ -118,12 +114,6 @@ theorem similitudePointsEquivMatrix_similitudeMap {S : Type*} [CommRing S] (φ :
     L.similitudePointsEquivMatrix b (L.similitudeMap φ p) =
       EquivariantSimilitude.pointsSubgroupMap ℤ n (L.gramMatrix b) (L.actionMatrices b)
         φ.toIntAlgHom (L.similitudePointsEquivMatrix b p) := by
-  have hrepr (x : R ⊗[ℤ] L.lattice) (i : Fin n) :
-      (b.baseChange S).repr (φ.toIntAlgHom.toLinearMap.rTensor L.lattice x) i =
-        φ ((b.baseChange R).repr x i) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul r x => simp
-    | add x y hx hy => simp only [map_add, add_apply, hx, hy]
   apply Subtype.ext
   rw [EquivariantSimilitude.coe_pointsSubgroupMap, coe_similitudePointsEquivMatrix,
     coe_similitudePointsEquivMatrix]
@@ -135,7 +125,7 @@ theorem similitudePointsEquivMatrix_similitudeMap {S : Type*} [CommRing S] (φ :
   have h := L.similitudeMap_apply_rTensor φ p (1 ⊗ₜ b j)
   simp only [LinearMap.rTensor_tmul, map_one, AlgHom.toLinearMap_apply] at h
   rw [Module.Basis.coe_toGL, LinearMap.toMatrix_apply, Module.Basis.baseChange_apply,
-    LinearEquiv.coe_toLinearMap, h, hrepr]
+    LinearEquiv.coe_toLinearMap, h, LinearMap.rTensor_def, ← Module.Basis.map_baseChange_repr]
   simp [LinearMap.toMatrix_apply]
 
 end MatrixPoints
@@ -299,8 +289,9 @@ theorem coordinatePoints_similitudeCoordinateIso {R : Type} [CommRing R]
   refine Units.ext ?_
   have hP : (Matrix.GeneralLinearGroup.map (algebraMap ℤ R) (b.toMatrixGL b') :
       Matrix (Fin n) (Fin n) R) = (b.baseChange R).toMatrix (b'.baseChange R) := by
+    rw [Module.Basis.baseChange_toMatrix_baseChange]
     ext i j
-    simp [Module.Basis.toMatrix_apply]
+    simp
   rw [Units.val_mul, Units.val_mul, hP, Module.Basis.coe_toGL, Module.Basis.coe_toGL,
     linearMap_toMatrix_mul_basis_toMatrix, basis_toMatrix_mul_linearMap_toMatrix]
 
