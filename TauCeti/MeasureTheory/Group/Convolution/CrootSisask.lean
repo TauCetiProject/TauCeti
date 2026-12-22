@@ -526,18 +526,6 @@ private theorem eLpNorm_mconvolution_sub_eq_zero {A : Set G} (hA : MeasurableSet
   exact le_antisymm
     ((eLpNorm_sub_le h1p).trans_eq (by rw [eLpNorm_mul_left_eq_self, hh0, add_zero])) zero_le
 
-omit [Group G] [MeasurableMul₂ G] [MeasurableInv G] [μ.IsMulLeftInvariant] in
-/-- Rescale a lower bound on the conditional product measure `μ[|A]^k B` of `B ⊆ A^k` to `μ^k`. -/
-private theorem measure_pi_ge_of_cond_pi_ge {A : Set G} (hA₁ : μ A ≠ ∞) {k : ℕ}
-    {B : Set (Fin k → G)} (hB : MeasurableSet B) (hBA : B ⊆ Set.univ.pi fun _ : Fin k ↦ A)
-    {c : ℝ≥0∞} (hPB : c ≤ Measure.pi (fun _ : Fin k ↦ μ[|A]) B) :
-    c * μ A ^ k ≤ (Measure.pi fun _ : Fin k ↦ μ) B := by
-  rw [show B = B ∩ Set.univ.pi fun _ : Fin k ↦ A from (Set.inter_eq_left.2 hBA).symm,
-    ← Measure.restrict_apply hB, Measure.restrict_pi_pi,
-    Measure.pi_restrict_eq_pow_smul_pi_cond μ A hA₁, smul_apply, smul_eq_mul, Fintype.card_fin,
-    mul_comm]
-  gcongr
-
 /-- **The Croot–Sisask lemma in `L^{2m}`.** Let `A` and `S` be measurable sets with `0 < μ A < ∞`,
 satisfying `μ (S * A) ≤ K * μ A`; let `m ≥ 1`, `f ∈ L^{2m}(μ)` and `ε > 0`, and put
 `k = ⌈256 m / ε²⌉₊`. Then there is a measurable subset `T ⊆ S` with
@@ -586,7 +574,10 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le
       (croot_sisask_const_le hm hε₀ hk_real) hf0
   -- Pigeonhole over translates of `B` gives a large fiber `T ⊆ S`.
   obtain ⟨b, hb⟩ := exists_fiber_measureReal_le hS hA₀ hA₁ hS₀ hS₁ hK hSA hB Set.inter_subset_left
-    (measure_pi_ge_of_cond_pi_ge hA₁ hB Set.inter_subset_left hPB)
+    (by
+      rw [Measure.pi_eq_pow_mul_pi_cond_of_subset_univ_pi μ hA₁ hB Set.inter_subset_left,
+        Fintype.card_fin, mul_comm]
+      gcongr)
   have hh_ae : (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f =ᵐ[μ] h₀ :=
     measureReal_inv_smul_indicator_one_mconvolution_ae_eq_integral_cond hA hff₀
   refine ⟨{s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B}, fun _ hs ↦ hs.1,

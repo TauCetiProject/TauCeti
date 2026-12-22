@@ -50,6 +50,8 @@ contributions of `x` and `y`, give the constant `m ^ m 2 ^ m 2 ^ (m - 1) 2 = (4m
   random vectors with mean zero, stated with `ProbabilityTheory.iIndepFun`.
 * `TauCeti.Probability.integral_norm_sum_iid_pow_le`: the i.i.d. sample-sum bound
   `𝔼 ‖∑ i, Y (a i)‖ ^ (2m) ≤ (4m) ^ m k ^ m 𝔼 ‖Y‖ ^ (2m)` for mean-zero `Y ∈ L^{2m}`.
+* `TauCeti.Probability.integral_norm_avg_sub_integral_pow_le`: the centred empirical-average bound
+  `𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (4m / k) ^ m 𝔼 ‖Z - 𝔼 Z‖ ^ (2m)` for `Z ∈ L^{2m}`.
 * `TauCeti.Probability.lintegral_enorm_avg_sub_integral_pow_le`: the empirical-average bound
   `𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (16m / k) ^ m 𝔼 ‖Z‖ ^ (2m)` for `Z ∈ L^{2m}`, combining
   the i.i.d. bound with `TauCeti.lintegral_enorm_sub_integral_pow_le`.
@@ -262,14 +264,16 @@ theorem integral_norm_sum_iid_pow_le {Ω E : Type*} [MeasurableSpace Ω] [Normed
   exact hmz.trans (mul_le_mul_of_nonneg_left hpm (by positivity))
 
 /-- Rescaled Marcinkiewicz–Zygmund bound for the centred empirical average of `k ≥ 1` i.i.d.
-copies of `Z ∈ L^{2m}(ν)`. -/
-private theorem integral_norm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace Ω]
+copies of `Z ∈ L^{2m}(ν)`: `𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (4m / k) ^ m 𝔼 ‖Z - 𝔼 Z‖ ^ (2m)`. -/
+theorem integral_norm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E] [CompleteSpace E]
-    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k)
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hk : 1 ≤ k)
     {Z : Ω → E} (hZ : MemLp Z (2 * m) ν) :
     ∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - ∫ b, Z b ∂ν‖ ^ (2 * m)
         ∂Measure.pi (fun _ : Fin k ↦ ν) ≤
       (4 * (m : ℝ) / k) ^ m * ∫ b, ‖Z b - ∫ b', Z b' ∂ν‖ ^ (2 * m) ∂ν := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simp
   set P := Measure.pi (fun _ : Fin k ↦ ν)
   set c := ∫ b, Z b ∂ν
   set Y : Ω → E := fun b ↦ Z b - c
@@ -303,7 +307,6 @@ theorem lintegral_enorm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace 
       ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
   rcases eq_or_ne m 0 with rfl | hm0
   · simp
-  have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.2 hm0
   set P := Measure.pi (fun _ : Fin k ↦ ν)
   set c := ∫ b, Z b ∂ν
   set Y : Ω → E := fun b ↦ Z b - c
@@ -320,7 +323,7 @@ theorem lintegral_enorm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace 
       = ENNReal.ofReal (∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m) ∂P) :=
         hZsum.integrable_norm_pow'.lintegral_enorm_pow_eq_ofReal_integral
     _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) :=
-        ENNReal.ofReal_le_ofReal (integral_norm_avg_sub_integral_pow_le hm hk hZ)
+        ENNReal.ofReal_le_ofReal (integral_norm_avg_sub_integral_pow_le hk hZ)
     _ = ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Y b‖ₑ ^ (2 * m) ∂ν := by
         rw [ENNReal.ofReal_mul (by positivity), hYint.lintegral_enorm_pow_eq_ofReal_integral]
     _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ((4 : ℝ≥0∞) ^ m * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν) := by

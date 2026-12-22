@@ -30,15 +30,12 @@ This file provides:
   `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq`, and its
   a.e.-equality form
   `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_ae_eq_integral_cond` (needing only
-  left invariance).
-* **Iterated almost periods.** The general principle for any left-translation-invariant
-  subadditive functional (`MeasureTheory.comp_inv_mul_sub_le_of_mem_pow`, and additively
-  `MeasureTheory.comp_neg_add_sub_le_of_mem_nsmul`), extending `δ`-almost periods from a set `A`
-  to `j • δ`-almost periods on `A ^ j` (or `j • A`), specialized both pointwise
-  (`MeasureTheory.norm_comp_inv_mul_sub_le_of_mem_pow`,
-  `MeasureTheory.norm_comp_neg_add_sub_le_of_mem_nsmul`) and in `Lᵖ`
+  left invariance and `s`-finiteness of `μ`, no inversion invariance).
+* **Iterated `Lᵖ` almost periods.** For a left-invariant measure `μ` and `1 ≤ p`, extending
+  `δ`-almost periods from a set `A` to `j • δ`-almost periods on `A ^ j` (or `j • A`) in `Lᵖ`
   (`MeasureTheory.eLpNorm_comp_inv_mul_sub_le_of_mem_pow`,
-  `MeasureTheory.eLpNorm_comp_neg_add_sub_le_of_mem_nsmul`).
+  `MeasureTheory.eLpNorm_comp_neg_add_sub_le_of_mem_nsmul`), specializing the measure-free lemmas in
+  `TauCeti.Algebra.Group.Pointwise.Set.Pow`.
 * **Averaging identity and bounds.** For a measurable set `X` with `0 < μ X < ∞`, if the translated
   slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, then `(μ_X ⋆ₘ[μ] h) y - h y` equals the average of
   `h (x⁻¹ * y) - h y` over `x ∈ X`
@@ -89,7 +86,7 @@ theorem measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq [Group G]
 /-- Almost-everywhere conditional-expectation formula for `μ_A ⋆ₘ[μ] f` using any `μ`-a.e. equal
 representative `f₀` of `f`. Unlike
 `measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq`, this needs only left invariance
-of `μ`. -/
+and `s`-finiteness of `μ` (no inversion invariance). -/
 theorem measureReal_inv_smul_indicator_one_mconvolution_ae_eq_integral_cond [Group G]
     [MeasurableMul₂ G] [MeasurableInv G] {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
     {A : Set G} (hA : MeasurableSet A) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) :
@@ -126,65 +123,6 @@ section Iteration
 
 variable [Group G]
 
-/-- **General iterated almost periods.** Let `ν` be a left-translation-invariant, subadditive
-functional on functions `G → E` with `ν 0 = 0` (for example any left-translation-invariant norm or
-`Lᵖ` seminorm). If every `x ∈ A` satisfies `ν (fun y ↦ h (x⁻¹ * y) - h y) ≤ δ`, then every
-`x ∈ A ^ j` satisfies `ν (fun y ↦ h (x⁻¹ * y) - h y) ≤ j • δ`. -/
-@[to_additive
-/-- **General iterated almost periods (additive).** Let `ν` be a left-translation-invariant,
-subadditive functional on functions `G → E` with `ν 0 = 0`. If every `x ∈ A` satisfies
-`ν (fun y ↦ h (-x + y) - h y) ≤ δ`, then every `x ∈ j • A` satisfies
-`ν (fun y ↦ h (-x + y) - h y) ≤ j • δ`. -/]
-theorem comp_inv_mul_sub_le_of_mem_pow {α : Type*} [AddCommGroup E] [AddCommMonoid α]
-    [PartialOrder α] [IsOrderedAddMonoid α] {ν : (G → E) → α} (hν0 : ν 0 = 0)
-    (hνadd : ∀ f g, ν (f + g) ≤ ν f + ν g)
-    (hνtrans : ∀ (f : G → E) (g : G), ν (fun y ↦ f (g * y)) = ν f)
-    {h : G → E} {A : Set G} {δ : α}
-    (hA : ∀ x ∈ A, ν (fun y ↦ h (x⁻¹ * y) - h y) ≤ δ) (j : ℕ) {x : G} (hx : x ∈ A ^ j) :
-    ν (fun y ↦ h (x⁻¹ * y) - h y) ≤ j • δ := by
-  refine Set.le_nsmul_of_mem_pow (d := fun x ↦ ν (fun y ↦ h (x⁻¹ * y) - h y))
-    (by simpa only [inv_one, one_mul, sub_self, Pi.zero_def] using hν0) ?_ hA j hx
-  intro u v
-  have heq : (fun y ↦ h ((u * v)⁻¹ * y) - h y) =
-      (fun y ↦ h (v⁻¹ * (u⁻¹ * y)) - h (u⁻¹ * y)) + (fun y ↦ h (u⁻¹ * y) - h y) := by
-    ext y; simp [mul_assoc]
-  rw [heq]
-  exact (hνadd _ _).trans_eq (by rw [hνtrans (fun y ↦ h (v⁻¹ * y) - h y) u⁻¹, add_comm])
-
-/-- Iterated pointwise almost periods: if every `x ∈ A` translates `h : G → E` by at most `δ` at
-every point, then every `x ∈ A ^ j` translates `h` by at most `j * δ` at every point. -/
-@[to_additive
-/-- Iterated pointwise almost periods (additive): if every `x ∈ A` satisfies
-`‖h (-x + y) - h y‖ ≤ δ` for all `y`, then every `x ∈ j • A` satisfies
-`‖h (-x + y) - h y‖ ≤ j * δ` for all `y`. -/]
-theorem norm_comp_inv_mul_sub_le_of_mem_pow [SeminormedAddCommGroup E] {h : G → E} {A : Set G}
-    {δ : ℝ} (hA : ∀ x ∈ A, ∀ y, ‖h (x⁻¹ * y) - h y‖ ≤ δ) (j : ℕ) {x : G} (hx : x ∈ A ^ j)
-    (y : G) :
-    ‖h (x⁻¹ * y) - h y‖ ≤ j * δ := by
-  cases j with
-  | zero =>
-    rw [pow_zero, Set.mem_one] at hx
-    simp [hx]
-  | succ j =>
-    have h0 : 0 ≤ δ := by
-      rw [pow_succ, Set.mem_mul] at hx
-      obtain ⟨_, _, v, hv, _⟩ := hx
-      exact (norm_nonneg _).trans (hA v hv y)
-    have hle : (⨆ z, ‖h (x⁻¹ * z) - h z‖ₑ) ≤ (j + 1) • ENNReal.ofReal δ :=
-      comp_inv_mul_sub_le_of_mem_pow (ν := fun f : G → E ↦ ⨆ z, ‖f z‖ₑ)
-        (by simp)
-        (fun f g ↦ iSup_le fun z ↦ (eNorm_add_le (f z) (g z)).trans
-          (add_le_add (le_iSup (fun z ↦ ‖f z‖ₑ) z) (le_iSup (fun z ↦ ‖g z‖ₑ) z)))
-        (fun f g ↦ (Equiv.mulLeft g).iSup_comp (g := fun z ↦ ‖f z‖ₑ))
-        (fun a ha ↦ iSup_le fun z ↦ by
-          rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hA a ha z))
-        (j + 1) hx
-    have hy : ‖h (x⁻¹ * y) - h y‖ₑ ≤ ENNReal.ofReal ((j + 1 : ℕ) * δ) :=
-      ((le_iSup (fun z ↦ ‖h (x⁻¹ * z) - h z‖ₑ) y).trans hle).trans_eq
-        (by rw [nsmul_eq_mul, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)])
-    exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Nat.cast_nonneg _) h0)).1
-      (by rwa [ofReal_norm])
-
 /-- Iterated `Lᵖ` almost periods: for a left-invariant measure `μ`, if `1 ≤ p` and every `x ∈ A`
 satisfies `‖fun y ↦ h (x⁻¹ * y) - h y‖_p ≤ δ`, then every `x ∈ A ^ j` satisfies
 `‖fun y ↦ h (x⁻¹ * y) - h y‖_p ≤ j • δ`. -/
@@ -197,7 +135,7 @@ theorem eLpNorm_comp_inv_mul_sub_le_of_mem_pow [MeasurableMul G] [SeminormedAddC
     {A : Set G} {δ : ℝ≥0∞} (hA : ∀ x ∈ A, eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ δ)
     (j : ℕ) {x : G} (hx : x ∈ A ^ j) :
     eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ j • δ :=
-  comp_inv_mul_sub_le_of_mem_pow (ν := fun f : G → E ↦ eLpNorm f p μ)
+  Set.comp_inv_mul_sub_le_of_mem_pow (ν := fun f : G → E ↦ eLpNorm f p μ)
     (by simp) (fun _ _ ↦ eLpNorm_add_le hp) (fun f g ↦ eLpNorm_mul_left_eq_self f p g) hA j hx
 
 /-- `Lᵖ` bound from averaging over almost periods: for `1 ≤ p`, `h ∈ Lᵖ(μ)`, and a measurable set

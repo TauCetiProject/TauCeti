@@ -78,10 +78,9 @@ theorem volume_add_volume_le {A B : Set ℝ} (hAn : A.Nonempty) (hAm : Measurabl
   obtain ⟨a, ha⟩ := hAn
   obtain ⟨b, hb⟩ := hBn
   by_cases hA : volume A = ∞
-  · trans volume (A + {b})
-    · simp [hA]
-    · gcongr
-      simpa using hb
+  · simpa [hA] using
+      (add_comm B A ▸ Measure.measure_le_measure_add_of_nonempty (μ := volume) ⟨b, hb⟩ :
+        volume A ≤ volume (A + B))
   by_cases hB : volume B = ∞
   · simpa [hB] using
       (Measure.measure_le_measure_add_of_nonempty (μ := volume) ⟨a, ha⟩ : volume B ≤ volume (A + B))
