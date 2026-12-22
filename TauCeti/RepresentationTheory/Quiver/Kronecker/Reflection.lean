@@ -167,8 +167,9 @@ theorem subsingleton_reflectRep_indecProjRep_obj_tgt :
   have hA : Nat.card (Path (src : Kronecker A) tgt) = Fintype.card A := by
     rw [Nat.card_eq_fintype_card, card_path_src_tgt]
   rw [sum_univ] at h
-  simp only [dimVector_indecProjRep, hA, Nat.card_unique, card_hom_src_tgt, Fintype.card_eq_zero,
-    mul_one, Nat.zero_mul, Nat.add_zero] at h
+  simp only [dimVector_apply (indecProjRep k (Kronecker A) src), Paths.of_obj,
+    finrank_indecProjRep_obj, hA, Nat.card_unique, card_hom_src_tgt, Fintype.card_eq_zero, mul_one,
+    Nat.zero_mul, Nat.add_zero] at h
   have h0 : dimVector (reflectRep (indecProjRep k (Kronecker A) src) isSink_tgt) tgt = 0 := by
     omega
   have h1 : Module.finrank k
@@ -183,8 +184,8 @@ theorem nonempty_iso_reflectRep_indecProjRep_src_simpleRep_src :
     Nonempty (reflectRep (indecProjRep k (Kronecker A) src) isSink_tgt
       ≅ simpleRep k (Reflect (Kronecker A) tgt) src) := by
   have hsrc : dimVector (reflectRep (indecProjRep k (Kronecker A) src) isSink_tgt) src = 1 := by
-    rw [dimVector_reflectRep_of_ne _ isSink_tgt src_ne_tgt, dimVector_indecProjRep,
-      Nat.card_unique]
+    rw [dimVector_reflectRep_of_ne _ isSink_tgt src_ne_tgt, dimVector_apply, Paths.of_obj,
+      finrank_indecProjRep_obj, Nat.card_unique]
   have hss : Subsingleton ((reflectRep (indecProjRep k (Kronecker A) src) isSink_tgt).obj
       ((Paths.of (Reflect (Kronecker A) tgt)).obj tgt)) :=
     subsingleton_reflectRep_indecProjRep_obj_tgt
@@ -245,7 +246,8 @@ theorem nonempty_iso_reflectRep_simpleRep_src_indecProjRep_tgt (hA : Fintype.car
   rw [dimVector_reflectRep_simpleRep_src]
   funext j
   refine Eq.trans ?_
-    (dimVector_indecProjRep (k := k) (Q := Reflect (Kronecker A) tgt) tgt j).symm
+    ((dimVector_apply _ _).trans
+      (finrank_indecProjRep_obj (k := k) (Q := Reflect (Kronecker A) tgt) tgt j)).symm
   cases j with
   | src => simp [hA]
   | tgt => simp [src_ne_tgt.symm, hA]

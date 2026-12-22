@@ -58,7 +58,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe u v w
+universe u v w x
 
 section ArrowHom
 
@@ -181,7 +181,7 @@ end ArrowHom
 
 section Resolution
 
-variable (k : Type (max v w)) {Q : Type v} [Field k] [Quiver.{w} Q]
+variable (k : Type (max v w x)) {Q : Type v} [Field k] [Quiver.{w} Q]
   (i : Q) [Finite ((j : Q) × (i ⟶ j))]
 
 /-- The composite `⨁_{e : i ⟶ j} Pⱼ ⟶ Pᵢ ⟶ Sᵢ` vanishes: a path beginning with an arrow has

@@ -93,7 +93,7 @@ theorem projectiveDimensionMatrix_eq_cartanMatrixA2 (k : Type u) [Field k] :
       (dimVector (indecProjRep k (Kronecker A) (![src, tgt] j)) (![src, tgt] i) : ℤ)) =
         cartanMatrixA2 := by
   ext i j
-  rw [dimVector_indecProjRep]
+  rw [dimVector_apply, CategoryTheory.Paths.of_obj, finrank_indecProjRep_obj]
   fin_cases i <;> fin_cases j <;> simp [cartanMatrixA2]
 
 /-- An entry of the projective dimension matrix is the corresponding Cartan matrix entry. -/
@@ -119,8 +119,8 @@ theorem submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2 (k : Type v) [
       ![src, tgt] ![src, tgt] = cartanMatrixA2 := by
   ext i j
   rw [Matrix.submatrix_apply, PathAlgebra.cartanMatrix_vertexProjective_apply,
-    ← dimVector_indecProjRep (k := k)]
-  exact congrFun (congrFun (projectiveDimensionMatrix_eq_cartanMatrixA2 k) i) j
+    ← finrank_indecProjRep_obj (k := k)]
+  exact projectiveDimensionMatrix_apply k i j
 
 /-- The Cartan map of `1 ⟶ 2` sends the class of the source projective `P₁` to `[S₁] + [S₂]`. -/
 theorem cartanMap_vertexProjective_src (k : Type v) [Field k] :

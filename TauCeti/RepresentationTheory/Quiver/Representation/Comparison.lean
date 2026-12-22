@@ -62,18 +62,17 @@ whole span. The technical vocabulary is available as `TauCeti.IsProjectiveCover`
 `TauCeti.IsEssentialEpi` and `TauCeti.IsEssentialMono` categorically; the two downstream modules
 apply the categorical notions directly to these comparison morphisms.
 
-The field lives in the universe `max v w` of the vertices and the arrows here, where the three
-files building `Sᵢ`, `Pᵢ` and `Iᵢ` let its universe be independent. The reason is that the vertex
-spaces of `Pᵢ` and `Iᵢ` are built on `Quiver.Path i j`, so for `k : Type u` they live in
-`max u v w`, whereas `Sᵢ` is built on the field itself and lives in `u`. The three objects
-therefore lie in a common category `TauCeti.QuiverRep k Q` exactly when `v, w ≤ u`, which Lean has
-no way to hypothesize; `u = max v w` is the least such `u`, and stating it that way leaves the
-vertex and the arrow universes independent of each other, so these declarations apply to a quiver
-whose vertices and arrows are in different universes as readily as to one where all three universes
-agree. What they do not cover is a field in a universe strictly larger than the vertices and the
-arrows; reaching that would mean rebuilding `Sᵢ` on a `ULift` of the field, re-indexing every
-existing statement about it. `Sᵢ`, `Pᵢ` and `Iᵢ` themselves are constructed with no relation
-between the universes, and only the statements *comparing* them are restricted here.
+The field lives in the universe `max v w x` here, for an independent universe `x`, where the three
+files building `Sᵢ`, `Pᵢ` and `Iᵢ` take it in any universe `u`. The reason is that the vertex spaces
+of `Pᵢ` and `Iᵢ` are built on `Quiver.Path i j`, so for `k : Type u` they live in `max u v w`,
+whereas `Sᵢ` is built on the field itself and lives in `u`. The three objects therefore lie in a
+common category `TauCeti.QuiverRep k Q` exactly when `v, w ≤ u`, which Lean has no way to
+hypothesize; the universes `max v w x` are the ones with that property. So the field is in any
+universe when the vertices and the arrows are in `Type`. What these declarations do not cover is a
+field in a universe that is not above those of the vertices and the arrows; reaching that would mean
+rebuilding `Sᵢ` on a `ULift` of the field, re-indexing every existing statement about it. `Sᵢ`, `Pᵢ`
+and `Iᵢ` themselves are constructed with no relation between the universes, and only the statements
+*comparing* them are restricted here.
 
 A vertex `i : Q` is used below as an object of the free category `CategoryTheory.Paths Q`, which is
 `Q` itself only by unfolding a semireducible definition; the `(Paths.of Q).obj` annotations record
@@ -91,9 +90,11 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe v w
+-- The free universe `x` is named to come after `v` and `w`. Lean sorts the universes in `max v w x`
+-- by name, unknown ones last, and finds `?x` in `max v w ?x =?= max v w x` only if `x` is last too.
+universe v w x
 
-variable (k : Type (max v w)) {Q : Type v} [Field k] [Quiver.{w} Q]
+variable (k : Type (max v w x)) {Q : Type v} [Field k] [Quiver.{w} Q]
 
 /-! ### The surjection from a vertex projective onto its vertex simple -/
 

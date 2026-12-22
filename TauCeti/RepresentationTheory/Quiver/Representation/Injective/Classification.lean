@@ -36,9 +36,9 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe v w
+universe v w x
 
-variable {k : Type (max v w)} {Q : Type v} [Field k] [Quiver.{w} Q]
+variable {k : Type (max v w x)} {Q : Type v} [Field k] [Quiver.{w} Q]
 
 /-- Every indecomposable injective representation of a finite-vertex acyclic quiver is the
 vertex injective at a unique vertex. -/

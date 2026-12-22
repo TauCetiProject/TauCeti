@@ -396,13 +396,15 @@ theorem not_nonempty_simpleRep_indecProjRep_iso (i : Quiver.Kronecker A) :
   cases i with
   | src =>
     have h1 := h Quiver.Kronecker.tgt
-    rw [dimVector_simpleRep, dimVector_indecProjRep, Pi.single_apply,
+    rw [dimVector_simpleRep, dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj,
+      Pi.single_apply,
       ite_eq_right Quiver.Kronecker.src_ne_tgt.symm,
       Nat.card_congr Quiver.Kronecker.pathEquivArrow, Nat.card_unique] at h1
     exact zero_ne_one h1
   | tgt =>
     have h1 := h Quiver.Kronecker.src
-    rw [dimVector_simpleRep, dimVector_indecProjRep, Pi.single_apply,
+    rw [dimVector_simpleRep, dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj,
+      Pi.single_apply,
       ite_eq_right Quiver.Kronecker.src_ne_tgt, Nat.card_unique] at h1
     exact zero_ne_one h1
 

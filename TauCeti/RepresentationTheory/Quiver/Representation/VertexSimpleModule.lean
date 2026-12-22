@@ -132,14 +132,14 @@ variable {Q}
 representations to path algebra modules. -/
 noncomputable def vertexSimpleModuleResolution (i : Q)
     [Finite ((j : Q) × (i ⟶ j))] : ShortComplex (ModuleCat (pathAlgebra k Q)) :=
-  (ShortComplex.mk _ _ (arrowSumToIndecProjRep_comp_indecProjRepToSimpleRep k i)).map
+  (ShortComplex.mk _ _ (arrowSumToIndecProjRep_comp_indecProjRepToSimpleRep.{v, w, v} k i)).map
     (quiverRepFunctor k Q).inv
 
 /-- The transported first-arrow sequence is short exact. -/
 theorem shortExact_vertexSimpleModuleResolution (i : Q)
     [Finite ((j : Q) × (i ⟶ j))] :
     (vertexSimpleModuleResolution k i).ShortExact :=
-  (shortExact_arrowSumToIndecProjRep k i).map_of_exact (quiverRepFunctor k Q).inv
+  (shortExact_arrowSumToIndecProjRep.{v, w, v} k i).map_of_exact (quiverRepFunctor k Q).inv
 
 /-- The middle term of the transported resolution is the vertex projective module. -/
 noncomputable def vertexSimpleModuleResolutionX₂Iso (i : Q)
@@ -188,7 +188,7 @@ noncomputable def indecProjModuleToVertexSimpleModule (i : Q)
     [Finite ((j : Q) × (i ⟶ j))] :
     indecProjModule k Q i ⟶ vertexSimpleModule k Q i :=
   (vertexSimpleModuleResolutionX₂Iso k i).inv ≫
-    (quiverRepFunctor k Q).inv.map (indecProjRepToSimpleRep k i) ≫
+    (quiverRepFunctor k Q).inv.map (indecProjRepToSimpleRep.{v, w, v} k i) ≫
       (vertexSimpleModuleResolutionX₃Iso k i).hom
 
 /-- Under the term isomorphisms, the first differential is the module first-arrow map. -/

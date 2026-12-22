@@ -46,7 +46,7 @@ theorem nonempty_iso_indecInjRep_src_simpleRep_kronecker :
     simp at h
   · obtain ⟨e⟩ := h
     have h := congrFun (dimVector_eq_of_iso e) tgt
-    rw [dimVector_indecInjRep, dimVector_indecProjRep] at h
+    rw [dimVector_indecInjRep, dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj] at h
     simp at h
 
 /-- For the one-arrow quiver, the injective at the target is the source projective. -/

@@ -160,7 +160,7 @@ instance finiteDimensional_indecInjRep_obj (i j : Q) [Finite (Quiver.Path j i)] 
   Module.Finite.pi
 
 /-- The dimension vector of `Iᵢ` counts, at each vertex, the paths from it to `i`. Together with
-`TauCeti.dimVector_indecProjRep` this says that the dimension vectors of the injectives are the
+`TauCeti.finrank_indecProjRep_obj` this says that the dimension vectors of the injectives are the
 transposes of the dimension vectors of the projectives. -/
 theorem dimVector_indecInjRep (i j : Q) :
     dimVector (indecInjRep k Q i) j = Nat.card (Quiver.Path j i) := by
@@ -171,7 +171,7 @@ theorem dimVector_indecInjRep (i j : Q) :
 paths `j → i`. -/
 theorem dimVector_indecInjRep_eq_dimVector_indecProjRep (i j : Q) :
     dimVector (indecInjRep k Q i) j = dimVector (indecProjRep k Q j) i := by
-  rw [dimVector_indecInjRep, dimVector_indecProjRep]
+  rw [dimVector_indecInjRep, dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj]
 
 /-! ### The universal property -/
 

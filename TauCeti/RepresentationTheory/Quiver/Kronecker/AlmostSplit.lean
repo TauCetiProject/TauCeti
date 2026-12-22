@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Sequence
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.Indecomposable
-public import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Basic
+public import TauCeti.RepresentationTheory.Quiver.Representation.Comparison
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 -- Non-public: the extension of a linear functional from a subspace is used only inside proofs.
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -52,8 +52,8 @@ it under the arrow is what a factorization through `S₂ ↪ P₁` needs at the 
 * `TauCeti.isSplitEpi_iff_exists_map_eq_zero_and_app_ne_zero_of_hom_simpleRep_src` and
   `TauCeti.isSplitMono_iff_notMem_range_of_hom_simpleRep_tgt`: **the two splitting criteria** at the
   two ends of the sequence.
-* `TauCeti.indecProjRep_map_arrowPath_injective` and
-  `TauCeti.indecProjRep_map_arrowPath_surjective`: **the arrow acts invertibly on `P₁`**.
+* `TauCeti.indecProjRep_map_arrowPath_surjective`: **the arrow acts surjectively on `P₁`**. It acts
+  injectively, as every path does (`TauCeti.indecProjRep_map_injective`).
 * `TauCeti.shortExact_kroneckerARSequence`: **the sequence is short exact**, the inclusion being a
   kernel of the projection.
 * `TauCeti.isLeftAlmostSplit_kroneckerARSequence_f` and
@@ -188,15 +188,12 @@ theorem kroneckerSimpleTgtToIndecProjRep_app_tgt_apply
 
 variable (k A) in
 /-- **The Auslander--Reiten sequence of the `A₂` quiver** `0 ⟶ S₂ ⟶ P₁ ⟶ S₁ ⟶ 0`. -/
--- The second map repeats the construction of `indecProjRepToSimpleRep`, which asks for a base field
--- in the universe `max v w` of the vertices and the arrows, hence `k : Type` for the small vertex
--- and arrow types here, whereas this file takes `k : Type u`.
 -- `@[expose]` is needed by the *statements* of `kroneckerARSequence_f` and `kroneckerARSequence_g`
 -- below: they compare a morphism of `(kroneckerARSequence k A).X₁ ⟶ (kroneckerARSequence k A).X₂`
 -- with one of `S₂ ⟶ P₁`, and those hom-types agree only once the body reduces.
 @[expose] noncomputable def kroneckerARSequence : ShortComplex (QuiverRep k (Quiver.Kronecker A)) :=
   ShortComplex.mk (kroneckerSimpleTgtToIndecProjRep k A)
-    (indecProjRepHom src (simpleRep k (Quiver.Kronecker A) src) (simpleRepGenerator k src))
+    (indecProjRepToSimpleRep k src)
     (by
       refine kroneckerRep_hom_ext ?_ ?_
       · refine ((NatTrans.comp_app _ _ _).trans ?_).trans (NatTrans.app_zero _).symm
@@ -223,30 +220,12 @@ theorem kroneckerARSequence_X₃ :
 theorem kroneckerARSequence_f :
     (kroneckerARSequence k A).f = kroneckerSimpleTgtToIndecProjRep k A := rfl
 
-/-- The second map of the sequence is the morphism the universal property of `P₁` attaches to the
-generator of the line `(S₁)₁`. -/
+/-- The second map of the sequence is the canonical surjection `P₁ ↠ S₁`. -/
 @[simp]
 theorem kroneckerARSequence_g :
-    (kroneckerARSequence k A).g
-      = indecProjRepHom src (simpleRep k (Quiver.Kronecker A) src) (simpleRepGenerator k src) :=
-  rfl
+    (kroneckerARSequence k A).g = indecProjRepToSimpleRep k src := rfl
 
-/-! ### The arrow acts invertibly on `P₁` -/
-
-omit [Unique A] in
-/-- **An arrow of the Kronecker quiver acts injectively on `P₁`.**  The source space is a line
-spanned by the trivial path, which the arrow carries to the basis vector of the arrow path. -/
-theorem indecProjRep_map_arrowPath_injective (a : A) :
-    Function.Injective ((indecProjRep k (Quiver.Kronecker A) src).map (arrowPath a)).hom := by
-  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  have hz' : z = kroneckerProjSrcEquiv k A z • indecProjRepBasis k src src Quiver.Path.nil :=
-    (kroneckerProjSrcEquiv k A).injective (by simp)
-  have h := hz
-  rw [hz', map_smul] at h
-  simp only [indecProjRep_map_basis, Quiver.Path.nil_comp, smul_eq_zero] at h
-  rcases h with h | h
-  · rw [hz', h, zero_smul]
-  · exact absurd h (Module.Basis.ne_zero _ _)
+/-! ### The arrow acts surjectively on `P₁` -/
 
 /-- **The arrow of the `A₂` quiver acts surjectively on `P₁`.** -/
 theorem indecProjRep_map_arrowPath_surjective (a : A) :
@@ -268,8 +247,7 @@ theorem simpleRepSelfEquiv_kroneckerARSequence_g_app_src
       rw [Subsingleton.elim p Quiver.Path.nil]
       have h1 : (kroneckerARSequence k A).g.app src (indecProjRepBasis k src src Quiver.Path.nil)
           = simpleRepGenerator k src :=
-        indecProjRepHom_app_nil src (simpleRep k (Quiver.Kronecker A) src)
-          (simpleRepGenerator k src)
+        indecProjRepToSimpleRep_app_nil k src
       exact ((congrArg (⇑(simpleRepSelfEquiv k src)) h1).trans
         (simpleRepSelfEquiv_apply_generator k src)).trans
         (kroneckerProjSrcEquiv_basis Quiver.Path.nil).symm
@@ -403,7 +381,7 @@ theorem isRightAlmostSplit_kroneckerARSequence_g :
   refine isRightAlmostSplit_iff.mpr ⟨fun hs ↦ ?_, fun W ψ hψ ↦ ?_⟩
   · obtain ⟨x, hx, hne⟩ :=
       (isSplitEpi_iff_exists_map_eq_zero_and_app_ne_zero_of_hom_simpleRep_src _).mp hs
-    exact hne ((congrArg _ (indecProjRep_map_arrowPath_injective default
+    exact hne ((congrArg _ (indecProjRep_map_injective src (arrowPath default)
       (hx.trans (map_zero _).symm))).trans (map_zero _))
   · have hker0 : ∀ x : W.obj src, W.map (arrowPath (default : A)) x = 0 → ψ.app src x = 0 := by
       intro x hx
@@ -524,23 +502,9 @@ instance mono_kroneckerARSequence_f : Mono (kroneckerARSequence k A).f := by
   exact (kroneckerSimpleTgtToIndecProjRep_app_tgt_apply _).symm.trans
     ((congr_hom_apply h x).trans (kroneckerSimpleTgtToIndecProjRep_app_tgt_apply _))
 
-/-- **The projection `P₁ ↠ S₁` is an epimorphism**: it is surjective at the source, and the vertex
-space of `S₁` at the target is zero. -/
-instance epi_kroneckerARSequence_g : Epi (kroneckerARSequence k A).g := by
-  constructor
-  intro W u v huv
-  refine kroneckerRep_hom_ext ?_ ((isZero_simpleRep_obj src_ne_tgt.symm).eq_of_src _ _)
-  have h : (kroneckerARSequence k A).g.app src ≫ u.app src
-      = (kroneckerARSequence k A).g.app src ≫ v.app src :=
-    (NatTrans.comp_app _ u src).symm.trans
-      ((congrArg (fun e : (kroneckerARSequence k A).X₂ ⟶ W ↦ e.app src) huv).trans
-        (NatTrans.comp_app _ v src))
-  refine ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_)
-  obtain ⟨y, rfl⟩ : ∃ y, (kroneckerARSequence k A).g.app src y = z :=
-    ⟨(kroneckerProjSrcEquiv k A).symm (simpleRepSelfEquiv k src z),
-      (simpleRepSelfEquiv k src).injective (by
-        rw [simpleRepSelfEquiv_kroneckerARSequence_g_app_src, LinearEquiv.apply_symm_apply])⟩
-  exact congr_hom_apply h y
+/-- **The projection `P₁ ↠ S₁` is an epimorphism**, by `TauCeti.epi_indecProjRepToSimpleRep`. -/
+instance epi_kroneckerARSequence_g : Epi (kroneckerARSequence k A).g :=
+  epi_indecProjRepToSimpleRep k src
 
 variable (k A) in
 /-- **The sequence `0 ⟶ S₂ ⟶ P₁ ⟶ S₁ ⟶ 0` of the `A₂` quiver is short exact.** Exactness is checked

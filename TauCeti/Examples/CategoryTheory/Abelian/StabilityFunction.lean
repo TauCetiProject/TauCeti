@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
-import TauCeti.CategoryTheory.Subobject.Cokernel
 import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
 import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
 
@@ -253,28 +253,28 @@ private theorem monotone_chainProjSrc : Monotone (chainProjSrc k) := fun i j hij
   unfold chainProjSrc
   split_ifs <;> first | exact bot_le | exact le_top | exact le_rfl | omega
 
-/-- The first factor `S₂ / 0` of `0 ⊂ S₂ ⊂ P₁` is `S₂`. -/
+/-- `S₂ ⊂ P₁` is the kernel of the projection `P₁ → S₁`. -/
+private theorem mk_simpleTgtToProjSrc :
+    Subobject.mk (simpleTgtToProjSrc k Unit) = kernelSubobject (projSrcToSimpleSrc k Unit) :=
+  (imageSubobject_mono _).symm.trans
+    ((a2Sequence k Unit).exact_iff_image_eq_kernel.1 (shortExact_a2Sequence k Unit).exact)
+
+/-- The first factor `S₂ / 0` of `0 ⊂ S₂ ⊂ P₁` is the kernel `S₂` of `P₁ → S₁`. -/
 private def factorZeroIso :
     cokernel (Subobject.ofLE (chainProjSrc k 0) (chainProjSrc k 1)
       (monotone_chainProjSrc zero_le_one)) ≅ simpleTgt k Unit :=
-  Subobject.cokernelOfLEIsoOfEq (by simp [chainProjSrc]) (by simp [chainProjSrc]) _ bot_le ≪≫
-    cokernelIsoOfEq (zero_of_source_iso_zero _ Subobject.botCoeIsoZero) ≪≫ cokernelZeroIsoTarget ≪≫
-    Subobject.underlyingIso (simpleTgtToProjSrc k Unit)
+  cokernelOfLEKernelSubobjectIso (𝟙 _) (projSrcToSimpleSrc k Unit)
+      (by simp [chainProjSrc, eq_comm (a := ⊥), Subobject.mk_eq_bot_iff_zero, kernel.ι_of_mono])
+      (by simp [chainProjSrc, mk_simpleTgtToProjSrc]) _ ≪≫
+    (kernelIsKernel _).conePointUniqueUpToIso (shortExact_a2Sequence k Unit).fIsKernel
 
-/-- The second factor `P₁ / S₂` of `0 ⊂ S₂ ⊂ P₁` is `S₁`. -/
+/-- The second factor `P₁ / S₂` of `0 ⊂ S₂ ⊂ P₁` is `S₁`, as `S₂` is the kernel of `P₁ → S₁`. -/
 private def factorOneIso :
     cokernel (Subobject.ofLE (chainProjSrc k 1) (chainProjSrc k 2)
       (monotone_chainProjSrc one_le_two)) ≅ simpleSrc k Unit :=
-  Subobject.cokernelOfLEIsoOfEq (by simp [chainProjSrc]) (by simp [chainProjSrc]) _ le_top ≪≫
-    cokernel.mapIso _ (simpleTgtToProjSrc k Unit)
-      (Subobject.underlyingIso (simpleTgtToProjSrc k Unit))
-      (asIso (⊤ : Subobject _).arrow)
-      -- the square; `(asIso (⊤ : Subobject _).arrow).hom` is `(⊤ : Subobject _).arrow` by `rfl`
-      ((Subobject.ofLE_arrow _).trans
-        (Subobject.underlyingIso_hom_comp_eq_mk (simpleTgtToProjSrc k Unit)).symm) ≪≫
-    -- `(a2Sequence k Unit).f` and `(a2Sequence k Unit).X₃` are `simpleTgtToProjSrc k Unit` and
-    -- `simpleSrc k Unit` (`a2Sequence_f`, `a2Sequence_X₃`, both `rfl`)
-    (cokernelIsCokernel _).coconePointUniqueUpToIso (shortExact_a2Sequence k Unit).gIsCokernel
+  cokernelOfLEKernelSubobjectIso (projSrcToSimpleSrc k Unit) (0 : _ ⟶ simpleSrc k Unit)
+      (by simp [chainProjSrc, mk_simpleTgtToProjSrc]) (by simp [chainProjSrc]) _ ≪≫
+    kernelZeroIsoSource
 
 variable (k) in
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the Harder–Narasimhan filtration `0 ⊂ S₂ ⊂ P₁`.** -/

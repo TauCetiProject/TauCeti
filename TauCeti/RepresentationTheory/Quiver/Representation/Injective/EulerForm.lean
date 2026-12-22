@@ -113,7 +113,7 @@ theorem eulerForm_dimVector_indecProjRep_indecInjRep (i j : Q)
     eulerForm Q (fun v ↦ (dimVector (indecProjRep k Q i) v : ℤ))
         (fun v ↦ (dimVector (indecInjRep k Q j) v : ℤ))
       = (Nat.card (Quiver.Path i j) : ℤ) := by
-  rw [eulerForm_dimVector_indecInjRep, dimVector_indecProjRep]
+  rw [eulerForm_dimVector_indecInjRep, dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj]
 
 /-- **The Euler pairing of a vertex simple against an injective.** `⟨αⱼ, dim Iᵢ⟩ = δᵢⱼ`, the
 dimension of `Hom(Sⱼ, Iᵢ)`: the injectives and the simples are dual bases for the Euler form, as
