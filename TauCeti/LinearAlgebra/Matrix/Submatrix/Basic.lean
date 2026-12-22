@@ -22,7 +22,8 @@ A permutation `σ` of the index set of a square matrix `M` *preserves* `M` when
 and packages them as the subgroup `TauCeti.matrixSymmetryGroup` of `Equiv.Perm`. It also reads
 off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (eₘ a) (eₙ b) = A a b`
 (`Matrix.apply_apply_of_reindex_eq`), restricts triple products to chosen rows and columns
-(`Matrix.submatrix_mul_mul_submatrix`), and shows that the `n × m` matrix of an injection
+(`Matrix.submatrix_mul_mul_submatrix`), evaluates triple products through a reindexed middle factor
+(`Matrix.submatrix_mul_reindex_mul_submatrix`), and shows that the `n × m` matrix of an injection
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
 therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
@@ -131,6 +132,14 @@ theorem submatrix_mul_mul_submatrix {l m n o a b R : Type*} [Fintype m] [Fintype
     X.submatrix f id * A * Y.submatrix id g = (X * A * Y).submatrix f g := by
   rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_mul _ _ _ id _
     Function.bijective_id, submatrix_id_id]
+
+/-- **A product through a reindexed middle factor**: if the columns of `X`, both sides of `A` and
+the rows of `Y` are renumbered along the same equivalences, the product `X A Y` does not change. -/
+theorem submatrix_mul_reindex_mul_submatrix {l m n o m' n' R : Type*} [Fintype m] [Fintype n]
+    [Fintype m'] [Fintype n'] [NonUnitalNonAssocSemiring R] (X : Matrix l m R) (A : Matrix m n R)
+    (Y : Matrix n o R) (e : m ≃ m') (e' : n ≃ n') :
+    X.submatrix id e.symm * reindex e e' A * Y.submatrix e'.symm id = X * A * Y := by
+  rw [reindex_apply, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_id_id]
 
 /-- If `A.reindex eₘ eₙ = A'`, then `A'` has the entry `A a b` at `(eₘ a, eₙ b)`. For a
 permutation `σ` with `A.reindex σ σ = A`, this says `A (σ a) (σ b) = A a b`. -/
