@@ -14,16 +14,18 @@ public import Mathlib.Topology.Order.LeftRightLim
 
 For a real process `A` and a random time `τ : Ω → WithTop ι`, the *left value*
 `A_{τ-}(ω) = sup {max (A_t(ω), 0) : t < τ(ω)}` is a supremum in `[0, ∞]`, equal to `0` when
-there is no time before `τ(ω)`. It is the value of `A` strictly before `τ`: for a nondecreasing
-path at a time `t` approached from the left it is the left limit `A_{t-}`
-(`Monotone.leftValue_eq_ofReal_leftLim`), and at a time `t` with an immediate predecessor `s`, as
-`n + 1` on `ℕ`, it is `A_s` (`Monotone.leftValue_eq_ofReal_of_covBy`).
+there is no time before `τ(ω)`. It only sees the positive part of `A` strictly before `τ`: for a
+nondecreasing path at a time `t` approached from the left it is the positive part `max (A_{t-}, 0)`
+of the left limit (`Monotone.leftValue_eq_ofReal_leftLim`), and at a time `t` with an immediate
+predecessor `s`, as `n + 1` on `ℕ`, it is `max (A_s, 0)` (`Monotone.leftValue_eq_ofReal_of_covBy`).
+For a nonnegative path these are `A_{t-}` and `A_s` themselves.
 
 Left values enter the definition of control processes in Métivier's construction of the stochastic
-integral: a control process `A` of `X` bounds the elementary integrals against `X` strictly before
-a stopping time `τ` by `A_{τ-}` times an integral over `(⊥, τ)`. Taking `A_{τ-}` rather than `A_τ`
-is what makes the first time `τ` at which `A` reaches a level `k` satisfy `A_{τ-} ≤ k`, even when
-`A` jumps above `k` at `τ` (`TauCeti.leftValue_hittingAfter_Ici_le`).
+integral. For a control process `A` of `X`, the expectation of the supremum over `t < τ` of the
+squared norm of the elementary integral of `V` against `X` is at most the expectation of `A_{τ-}`
+times the `dA`-integral of `‖V‖²` over `(⊥, τ)`, for every simple process `V` and stopping time `τ`.
+Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, ∞]` by `A` satisfy
+`A_{τ-} ≤ k`, even when `A` jumps above `k` at `τ` (`TauCeti.leftValue_hittingAfter_Ici_le`).
 
 ## Main definitions
 
@@ -36,9 +38,10 @@ is what makes the first time `τ` at which `A` reaches a level `k` satisfy `A_{�
 * `TauCeti.leftValue_mono`, `TauCeti.leftValue_mono_right`, `TauCeti.leftValue_const_mul`: `A_{τ-}`
   is monotone in `A` and in `τ`, and positively homogeneous in `A`.
 * `Monotone.leftValue_eq_ofReal_leftLim`, `Monotone.leftValue_eq_ofReal_of_covBy`: for a
-  nondecreasing path, the left value is the left limit, or the value at the predecessor.
-* `TauCeti.leftValue_hittingAfter_Ici_le`: the left value at the first time a process dominating
-  `A` reaches `[c, ∞]` is at most `c`.
+  nondecreasing path, the left value is the positive part of the left limit, or of the value at the
+  predecessor.
+* `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
+  a process dominating `A ∨ 0` is at most `c`.
 
 ## References
 
@@ -110,19 +113,18 @@ section LinearOrder
 
 variable {ι Ω : Type*} [LinearOrder ι] {A : ι → Ω → ℝ} {τ : Ω → WithTop ι} {ω : Ω} {s t : ι}
 
-/-- At a time `t` with an immediate predecessor `s`, the left value of a nondecreasing path is its
-value at `s`. On `ℕ`, the left value at `n + 1` is the value at `n`. -/
+/-- At a time `t` with an immediate predecessor `s`, the left value of a nondecreasing path is the
+positive part of its value at `s`. On `ℕ`, the left value at `n + 1` is the positive part of the
+value at `n`. -/
 theorem _root_.Monotone.leftValue_eq_ofReal_of_covBy (hA : Monotone (A · ω)) (hτ : τ ω = t)
     (hst : s ⋖ t) : leftValue A τ ω = ENNReal.ofReal (A s ω) := by
-  refine le_antisymm (leftValue_le_iff.2 fun u hu ↦ ENNReal.ofReal_le_ofReal (hA ?_))
-    (le_leftValue (hτ ▸ WithTop.coe_lt_coe.2 hst.lt))
-  rw [hτ, WithTop.coe_lt_coe] at hu
-  exact hst.le_of_lt hu
+  simp only [leftValue_def, hτ, WithTop.coe_lt_coe, hst.lt_iff_le_left]
+  exact biSup_le_eq_of_monotone (ENNReal.ofReal_mono.comp hA) s
 
 variable [TopologicalSpace ι] [OrderTopology ι]
 
-/-- At a time `t` approached from the left, the left value of a nondecreasing path is its left
-limit. -/
+/-- At a time `t` approached from the left, the left value of a nondecreasing path is the positive
+part of its left limit. -/
 theorem _root_.Monotone.leftValue_eq_ofReal_leftLim (hA : Monotone (A · ω)) (hτ : τ ω = t)
     [(𝓝[<] t).NeBot] : leftValue A τ ω = ENNReal.ofReal (Function.leftLim (A · ω) t) := by
   have h_lim := (ENNReal.continuous_ofReal.tendsto _).comp (hA.tendsto_leftLim t)
@@ -134,11 +136,11 @@ end LinearOrder
 
 section HittingTime
 
-variable {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] {A : ι → Ω → ℝ} {ω : Ω}
+variable {ι Ω : Type*} [ConditionallyCompleteLattice ι] [OrderBot ι] {A : ι → Ω → ℝ} {ω : Ω}
 
-/-- Strictly before the first time at which a process `Y` dominating `A ∨ 0` reaches `[c, ∞]`, the
-values of `A` are below `c`: the left value of `A` at that time is at most `c`, even if `Y` jumps
-above `c` at that time. -/
+/-- Let `τ` be the infimum of the times at which a process `Y` dominating `A ∨ 0` is in `[c, ∞]`,
+with `τ = ⊤` if there are none. Then the left value of `A` at `τ` is at most `c`, even if `Y` jumps
+above `c` at `τ`. The infimum need not be attained. -/
 theorem leftValue_hittingAfter_Ici_le {Y : ι → Ω → ℝ≥0∞}
     (hAY : ∀ t, ENNReal.ofReal (A t ω) ≤ Y t ω) (c : ℝ≥0∞) :
     leftValue A (fun ω ↦ Function.hittingAfter (Y · ω) (Ici c) ⊥) ω ≤ c :=

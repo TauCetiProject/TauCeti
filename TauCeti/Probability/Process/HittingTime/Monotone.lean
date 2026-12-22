@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Probability.Process.Stopping
-public import Mathlib.Topology.Order.Cadlag
+import TauCeti.Probability.Process.HittingTime
 
 /-!
 # Hitting times of nondecreasing right-continuous processes
@@ -44,7 +43,7 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion, commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne):
 file `BrownianMotion/Integral/ControlMeasure.lean` by Rémy Degenne, declaration
 `hittingAfter_Ici_le_iff`. Here the statement is generalized to closed upper sets and any starting
-time, and the proof goes through the infimum of the hitting set instead.
+time, and the proof goes through the attainment of closed-set hitting times instead.
 -/
 
 public section
@@ -61,21 +60,9 @@ upper set `s` is at most `t` if and only if `n ≤ t` and `f t ∈ s`. -/
 theorem hittingAfter_le_iff (hf : Monotone f) (hf_rc : IsRightContinuous f) (hs : IsClosed s)
     (hs_up : IsUpperSet s) : Function.hittingAfter f s n ≤ t ↔ n ≤ t ∧ f t ∈ s := by
   refine ⟨fun h ↦ ?_, fun h ↦ Function.hittingAfter_le_of_mem h.1 h.2⟩
-  have hne : {u | n ≤ u ∧ f u ∈ s}.Nonempty := by
-    by_contra hne
-    rw [Function.hittingAfter_eq_top_iff.2 fun u hu hus ↦ hne ⟨u, hu, hus⟩] at h
-    exact WithTop.top_ne_coe (le_antisymm h le_top)
-  -- The infimum `m` of the hitting set is in it: `f m` is a limit of values in `s` from the right.
-  have hglb := isGLB_csInf hne ⟨n, fun u hu ↦ hu.1⟩
-  set m := sInf {u | n ≤ u ∧ f u ∈ s}
-  have hm : f m ∈ s := by
-    refine closure_minimal ?_ hs (((continuousWithinAt_Ioi_iff_Ici.1 (hf_rc m)).mono
-      fun u hu ↦ hglb.1 hu).mem_closure_image (hglb.mem_closure hne))
-    rintro _ ⟨u, hu, rfl⟩
-    exact hu.2
-  obtain ⟨u, hu⟩ := hne
-  rw [Function.hittingAfter_eq_sInf_of_mem hu.1 hu.2, WithTop.coe_le_coe] at h
-  exact ⟨(hglb.2 fun _ hv ↦ hv.1).trans h, hs_up (hf h) hm⟩
+  obtain ⟨u, hu, hus⟩ :=
+    (hs.hittingAfter_le_iff_of_isRightContinuous (X := fun u (_ : Unit) ↦ f u) (ω := ()) hf_rc).1 h
+  exact ⟨hu.1.trans hu.2, hs_up (hf hu.2) hus⟩
 
 end Monotone
 
