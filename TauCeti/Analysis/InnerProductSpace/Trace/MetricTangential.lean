@@ -90,7 +90,7 @@ theorem abs_metricTangentialTrace_add_sub_trace_compression_le [FiniteDimensiona
   have hE : ‖L - 1‖ ≤ ‖A - 1‖ := S.norm_compression_subtype_sub_one_le A
   have hB : ‖Bₛ‖ ≤ ‖B‖ := S.norm_compression_subtype_le B
   have hA' : ‖A‖ ≤ 1 + ‖A - 1‖ := by
-    refine (norm_le_norm_add_norm_sub' A 1).trans (add_le_add_right ?_ _)
+    refine (norm_le_norm_add_norm_sub' A 1).trans (add_le_add ?_ le_rfl)
     simpa only [one_def] using (norm_id_le (𝕜 := ℝ) (E := V))
   let D := ((A - 1) * B).compression S.subtypeL - (L - 1) * Bₛ +
     (A * Γ).compression S.subtypeL
