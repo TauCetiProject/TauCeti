@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Optimization.GradientDescent.PolyakLojasiewicz
@@ -80,53 +78,63 @@ orthonormal basis `e` and data `b = e 1`. -/
 noncomputable def diagLeastSquares (x : E) : ℝ :=
   ‖toLin e.toBasis e.toBasis (diagonal ![1, 0]) x - e 1‖ ^ 2 / 2
 
+theorem diagLeastSquares_def (x : E) :
+    diagLeastSquares e x = ‖toLin e.toBasis e.toBasis (diagonal ![1, 0]) x - e 1‖ ^ 2 / 2 :=
+  (rfl)
+
+/-- The matrix `diag(1,0)` in the basis `e` acts as the rank-one projection onto `e 0`. -/
+private theorem diagLeastSquares_eq_rankOne :
+    diagLeastSquares e = fun x ↦ ‖rankOne ℝ (e 0) (e 0) x - e 1‖ ^ 2 / 2 := by
+  ext x
+  rw [diagLeastSquares_def, Matrix.toLin_apply]
+  simp [Fin.sum_univ_two, mulVec_diagonal, e.repr_apply_apply]
+
 /-- In the coordinates of `e`, `diagLeastSquares e x = (⟪e 0, x⟫ ^ 2 + 1) / 2`. -/
 theorem diagLeastSquares_apply (x : E) : diagLeastSquares e x = (⟪e 0, x⟫_ℝ ^ 2 + 1) / 2 := by
-  rw [diagLeastSquares, Matrix.toLin_apply]
-  simp only [Fin.sum_univ_two, mulVec_diagonal, Matrix.cons_val_zero, Matrix.cons_val_one,
-    one_mul, zero_mul, zero_smul, add_zero, OrthonormalBasis.coe_toBasis,
-    OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply]
-  rw [@norm_sub_sq_real, norm_smul, real_inner_smul_left,
-    e.orthonormal.inner_eq_zero (by decide : (0 : Fin 2) ≠ 1), e.orthonormal.1 0,
-    e.orthonormal.1 1, mul_one, Real.norm_eq_abs, sq_abs]
-  ring
+  simp only [diagLeastSquares_eq_rankOne, rankOne_apply]
+  rw [norm_sub_sq_real]
+  simp [norm_smul, real_inner_smul_left, e.orthonormal.inner_eq_zero (by decide : (0 : Fin 2) ≠ 1)]
 
-/-- The infimum of `diagLeastSquares e` is `1 / 2`, the squared residual of the data off the
-range. -/
-theorem iInf_diagLeastSquares : ⨅ x, diagLeastSquares e x = 1 / 2 := by
-  refine le_antisymm ((ciInf_le ⟨1 / 2, ?_⟩ (e 1)).trans_eq ?_) (le_ciInf fun x ↦ ?_)
+/-- The value `1 / 2` at `e 1`, half the squared norm of the residual of the data off the range,
+is the least value of `diagLeastSquares e`. -/
+theorem isLeast_diagLeastSquares : IsLeast (range (diagLeastSquares e)) (1 / 2) := by
+  refine ⟨⟨e 1, ?_⟩, ?_⟩
+  · simp [diagLeastSquares_apply, e.orthonormal.inner_eq_zero (by decide : (0 : Fin 2) ≠ 1)]
   · rintro _ ⟨x, rfl⟩
-    dsimp only
     rw [diagLeastSquares_apply]
     nlinarith [sq_nonneg ⟪e 0, x⟫_ℝ]
-  · rw [diagLeastSquares_apply, e.orthonormal.inner_eq_zero (by decide : (0 : Fin 2) ≠ 1)]
-    norm_num
-  · rw [diagLeastSquares_apply]
-    nlinarith [sq_nonneg ⟪e 0, x⟫_ℝ]
+
+/-- The infimum of `diagLeastSquares e` is `1 / 2`, half the squared norm of the residual of the
+data off the range. -/
+@[simp]
+theorem iInf_diagLeastSquares : ⨅ x, diagLeastSquares e x = 1 / 2 :=
+  (isLeast_diagLeastSquares e).csInf_eq
 
 variable [CompleteSpace E]
 
-/-- The gradient of `diagLeastSquares e` is the first coordinate. -/
+/-- The gradient of `diagLeastSquares e` at `x` is `⟪e 0, x⟫ • e 0`, the orthogonal projection of
+`x` onto the first basis direction. -/
 theorem hasGradientAt_diagLeastSquares (x : E) :
     HasGradientAt (diagLeastSquares e) (⟪e 0, x⟫_ℝ • e 0) x := by
-  rw [funext (diagLeastSquares_apply e), hasGradientAt_iff_hasFDerivAt]
-  simp_rw [div_eq_mul_inv]
-  refine ((((innerSL ℝ (e 0)).hasFDerivAt (x := x)).pow 2).add_const 1).mul_const (2 : ℝ)⁻¹
-    |>.congr_fderiv ?_
-  ext v
-  simp [toDual_apply_apply]
-  ring
+  rw [diagLeastSquares_eq_rankOne]
+  convert (rankOne ℝ (e 0) (e 0)).hasGradientAt_leastSquares (e 1) x using 1
+  simp [inner_sub_right, real_inner_smul_right,
+    e.orthonormal.inner_eq_zero (by decide : (0 : Fin 2) ≠ 1)]
 
 theorem gradient_diagLeastSquares (x : E) : ∇ (diagLeastSquares e) x = ⟪e 0, x⟫_ℝ • e 0 :=
   (hasGradientAt_diagLeastSquares e x).gradient
 
+omit [CompleteSpace E] in
 /-- The least-squares objective `diagLeastSquares e` is `1`-smooth. -/
 theorem lipschitzSmoothWith_diagLeastSquares : LipschitzSmoothWith ℝ 1 (diagLeastSquares e) := by
+  have := e.toBasis.finiteDimensional_of_finite
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   refine .of_lipschitzWith_gradient (fun x ↦ (hasGradientAt_diagLeastSquares e x).differentiableAt)
-    (LipschitzWith.of_dist_le_mul fun x y ↦ ?_)
-  rw [gradient_diagLeastSquares, gradient_diagLeastSquares, dist_eq_norm, dist_eq_norm,
-    ← sub_smul, ← inner_sub_right, norm_smul, e.orthonormal.1 0, mul_one, NNReal.coe_one, one_mul]
-  simpa [e.orthonormal.1 0] using norm_inner_le_norm (𝕜 := ℝ) (e 0) (x - y)
+    ?_
+  have hg : ∇ (diagLeastSquares e) = rankOne ℝ (e 0) (e 0) :=
+    funext fun x ↦ by rw [gradient_diagLeastSquares, rankOne_apply]
+  rw [hg]
+  exact (rankOne ℝ (e 0) (e 0)).lipschitzWith_of_opNorm_le (by simp)
 
 /-- One step of gradient descent with step `1` on `diagLeastSquares e` removes the first
 coordinate. -/
@@ -144,12 +152,11 @@ example (x₀ : E) :
     e.orthonormal.inner_eq_zero (by decide : (0 : Fin 2) ≠ 1), iInf_diagLeastSquares]
   norm_num
 
-variable [FiniteDimensional ℝ E]
-
 /-- The moduli of `diagLeastSquares e` are exactly the reals at most one: the only nonzero
 singular value of `diag(1,0)` is one, and the residual at the minimum does not matter. -/
 theorem polyakLojasiewicz_diagLeastSquares_iff {μ : ℝ} :
     PolyakLojasiewicz μ (diagLeastSquares e) ↔ μ ≤ 1 := by
+  have := e.toBasis.finiteDimensional_of_finite
   unfold diagLeastSquares
   rw [LinearMap.polyakLojasiewicz_leastSquares_iff,
     singularValues_toLin_diagonal_fin_two e (by norm_num)]
@@ -162,9 +169,7 @@ example (x₀ : E) (k : ℕ) :
   have h := gradientDescent_polyakLojasiewicz_rate (lipschitzSmoothWith_diagLeastSquares e)
     ((polyakLojasiewicz_diagLeastSquares_iff e).2 le_rfl) x₀ (k + 1)
   norm_num at h
-  refine le_antisymm (by simpa [iInf_diagLeastSquares] using h) ?_
-  rw [← iInf_diagLeastSquares e]
-  exact ciInf_le ((polyakLojasiewicz_diagLeastSquares_iff e).2 le_rfl).bddBelow _
+  exact le_antisymm (by simpa using h) ((isLeast_diagLeastSquares e).2 ⟨_, rfl⟩)
 
 end LeastSquares
 
@@ -172,6 +177,8 @@ section SinSq
 
 /-- The nonconvex function `x ^ 2 + 3 * sin x ^ 2` on `ℝ`. -/
 noncomputable def sqAddSinSq (x : ℝ) : ℝ := x ^ 2 + 3 * sin x ^ 2
+
+theorem sqAddSinSq_def (x : ℝ) : sqAddSinSq x = x ^ 2 + 3 * sin x ^ 2 := (rfl)
 
 theorem hasDerivAt_sqAddSinSq (x : ℝ) :
     HasDerivAt sqAddSinSq (2 * x + 3 * sin (2 * x)) x := by
@@ -185,19 +192,14 @@ theorem hasDerivAt_sqAddSinSq (x : ℝ) :
 theorem gradient_sqAddSinSq : ∇ sqAddSinSq = fun x ↦ 2 * x + 3 * sin (2 * x) :=
   funext fun x ↦ by rw [gradient_eq_deriv', (hasDerivAt_sqAddSinSq x).deriv]
 
-/-- The function `sqAddSinSq` is `8`-smooth: its second derivative `2 + 6 * cos (2 * x)` lies in
-`[-4, 8]`. -/
+/-- The function `sqAddSinSq` is `8`-smooth: its derivative `2 * x + 3 * sin (2 * x)` is
+`2 + 3 * 2`-Lipschitz since the sine is `1`-Lipschitz. -/
 theorem lipschitzSmoothWith_sqAddSinSq : LipschitzSmoothWith ℝ 8 sqAddSinSq := by
   refine .of_lipschitzWith_gradient (fun x ↦ (hasDerivAt_sqAddSinSq x).differentiableAt) ?_
-  have hd (x : ℝ) : HasDerivAt (fun x ↦ 2 * x + 3 * sin (2 * x)) (2 + 6 * cos (2 * x)) x := by
-    have h₂ : HasDerivAt (fun y : ℝ ↦ 2 * y) 2 x := by
-      simpa using (hasDerivAt_id x).const_mul 2
-    convert h₂.add (h₂.sin.const_mul 3) using 1
-    ring
   rw [gradient_sqAddSinSq]
-  refine lipschitzWith_of_nnNorm_deriv_le (fun x ↦ (hd x).differentiableAt) fun x ↦ ?_
-  rw [(hd x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, abs_le]
-  constructor <;> push_cast <;> linarith [neg_one_le_cos (2 * x), cos_le_one (2 * x)]
+  have h₂ : LipschitzWith 2 (fun x : ℝ ↦ 2 * x) := (lipschitzWith_smul (2 : ℝ)).weaken (by simp)
+  have h₃ : LipschitzWith 3 (fun x : ℝ ↦ 3 * x) := (lipschitzWith_smul (3 : ℝ)).weaken (by simp)
+  exact (h₂.add (h₃.comp (lipschitzWith_sin.comp h₂))).weaken (by norm_num)
 
 /-- The function `sqAddSinSq` is not convex: its value at `π / 2` exceeds the average of its
 values at `0` and `π`. -/
@@ -209,15 +211,17 @@ theorem not_convexOn_sqAddSinSq : ¬ ConvexOn ℝ univ sqAddSinSq := by
   rw [show 1 / 2 * 0 + 1 / 2 * π = π / 2 by ring, sin_pi_div_two, sin_pi] at this
   nlinarith [pi_lt_d2, pi_pos]
 
-theorem iInf_sqAddSinSq : ⨅ x, sqAddSinSq x = 0 := by
-  have h0 : sqAddSinSq 0 = 0 := by simp [sqAddSinSq]
-  have hnn (x : ℝ) : 0 ≤ sqAddSinSq x := by unfold sqAddSinSq; positivity
-  exact le_antisymm ((ciInf_le ⟨0, by rintro _ ⟨x, rfl⟩; exact hnn x⟩ 0).trans_eq h0)
-    (le_ciInf hnn)
+/-- The least value of `sqAddSinSq` is `0`, attained at `0`. -/
+theorem isLeast_sqAddSinSq : IsLeast (range sqAddSinSq) 0 :=
+  ⟨⟨0, by simp [sqAddSinSq]⟩, by rintro _ ⟨x, rfl⟩; unfold sqAddSinSq; positivity⟩
+
+@[simp]
+theorem iInf_sqAddSinSq : ⨅ x, sqAddSinSq x = 0 :=
+  isLeast_sqAddSinSq.csInf_eq
 
 /-- Gradient domination for `sqAddSinSq` at nonnegative arguments:
 `sqAddSinSq x / 16 ≤ (2 * x + 3 * sin (2 * x)) ^ 2`. -/
-theorem sqAddSinSq_div_le_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
+private theorem sqAddSinSq_div_le_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
     sqAddSinSq x / 16 ≤ (2 * x + 3 * sin (2 * x)) ^ 2 := by
   unfold sqAddSinSq
   have hs := sin_sq_le_sq (x := x)
@@ -239,7 +243,7 @@ theorem sqAddSinSq_div_le_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
 /-- The nonconvex function `sqAddSinSq` satisfies the Polyak–Łojasiewicz condition with modulus
 `1 / 32`. -/
 theorem polyakLojasiewicz_sqAddSinSq : PolyakLojasiewicz (1 / 32) sqAddSinSq := by
-  refine ⟨⟨0, by rintro _ ⟨x, rfl⟩; unfold sqAddSinSq; positivity⟩, fun x ↦ ?_⟩
+  refine ⟨⟨0, isLeast_sqAddSinSq.2⟩, fun x ↦ ?_⟩
   rw [iInf_sqAddSinSq, gradient_sqAddSinSq, Real.norm_eq_abs, sq_abs]
   rcases le_total 0 x with hx | hx
   · linarith [sqAddSinSq_div_le_of_nonneg hx]
