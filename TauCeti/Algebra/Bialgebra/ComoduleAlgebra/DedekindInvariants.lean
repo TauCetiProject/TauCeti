@@ -19,6 +19,13 @@ quotient is flat if `R` is a Dedekind domain and `H` and `A` are flat. The map i
 general: for the group of order two that acts on `ℤ[x]` by `x ↦ -x`, the element `x` is invariant
 modulo `2`, and it is not the image of an invariant polynomial.
 
+The map is an isomorphism for every `S` if also the cokernel of `a ↦ coact a - a ⊗ 1` is flat
+(`TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfFlatQuotient`). Over a Dedekind domain,
+the cokernel is flat if the first Hochschild cohomology `H¹(H, A)` is torsion-free
+(`TauCeti.Comodule.flat_quotient_range_coactSubTmulOne`), in particular if `H¹(H, A) = 0`. When `H`
+is the coordinate algebra of a reductive group over `ℤ_ℓ`, this gives the base change of rings of
+invariants from `ℤ_ℓ` to `𝔽_ℓ`, for which the change of coefficients is not flat.
+
 The algebra of invariants of a flat comodule algebra over a Dedekind domain is flat by the instances
 of Mathlib, because it is torsion-free.
 

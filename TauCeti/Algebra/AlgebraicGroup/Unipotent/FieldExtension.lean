@@ -80,14 +80,15 @@ theorem unipotentCommHopfAlgProperty.of_baseChange
   obtain ⟨v, hv, hvc⟩ := hasNonzeroFixedVector_iff.mp
     (hH.hasNonzeroFixedVector (M := K ⊗[k] M))
   by_contra hM
-  have hφ : Function.Injective (defect k H M) := by
+  have hφ : Function.Injective (coactSubTmulOne k H M) := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro m hm
     by_contra hm0
     refine hM (hasNonzeroFixedVector_iff.mpr ⟨m, hm0, ?_⟩)
     simpa [sub_eq_zero] using hm
-  refine hv (Module.Flat.lTensor_preserves_injective_linearMap (M := K) (defect k H M) hφ ?_)
-  rw [map_zero, defect_def, LinearMap.lTensor_sub, LinearMap.sub_apply, sub_eq_zero]
+  refine hv (Module.Flat.lTensor_preserves_injective_linearMap (M := K)
+    (coactSubTmulOne k H M) hφ ?_)
+  rw [map_zero, coactSubTmulOne_def, LinearMap.lTensor_sub, LinearMap.sub_apply, sub_eq_zero]
   apply (distribBaseChange k K M H).injective
   rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor,
     distribBaseChange_baseChange_mk_flip, ← Algebra.TensorProduct.one_def, ← hvc, baseChange_coact,

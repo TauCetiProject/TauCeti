@@ -25,8 +25,8 @@ the flat module `M ⊗ C` is torsion-free.
 
 ## Main results
 
-* `TauCeti.Comodule.flat_quotient_fixedSubcomodule_of_flat_range`: the quotient by the fixed vectors
-  is flat if the range of `m ↦ coact m - m ⊗ 1` is flat.
+* `TauCeti.Comodule.flat_quotient_fixedSubcomodule_of_flat_range_coactSubTmulOne`: the quotient by
+  the fixed vectors is flat if the range of `m ↦ coact m - m ⊗ 1` is flat.
 * `TauCeti.Comodule.flat_quotient_fixedSubcomodule`: the quotient by the fixed vectors is flat over
   a Dedekind domain, for flat `M` and `C`.
 * `TauCeti.Comodule.lTensor_subtype_fixedSubcomodule_injective`: if the quotient by the fixed
@@ -48,17 +48,17 @@ variable (R C M : Type*) [CommRing R] [AddCommMonoid C] [Module R C] [Coalgebra 
 
 /-- The quotient of a comodule by its fixed vectors is flat if the range of `m ↦ coact m - m ⊗ 1` is
 flat. -/
-theorem flat_quotient_fixedSubcomodule_of_flat_range
-    [Module.Flat R (LinearMap.range (defect R C M))] :
+theorem flat_quotient_fixedSubcomodule_of_flat_range_coactSubTmulOne
+    [Module.Flat R (LinearMap.range (coactSubTmulOne R C M))] :
     Module.Flat R (M ⧸ (fixedSubcomodule R C M).toSubmodule) := by
-  rw [← ker_defect]
+  rw [← ker_coactSubTmulOne]
   exact Module.Flat.of_linearEquiv (LinearMap.quotKerEquivRange _)
 
 /-- The quotient of a flat comodule over a flat coalgebra by its fixed vectors is flat, over a
 Dedekind domain. -/
 instance flat_quotient_fixedSubcomodule [IsDedekindDomain R] [Module.Flat R M]
     [Module.Flat R C] : Module.Flat R (M ⧸ (fixedSubcomodule R C M).toSubmodule) :=
-  flat_quotient_fixedSubcomodule_of_flat_range R C M
+  flat_quotient_fixedSubcomodule_of_flat_range_coactSubTmulOne R C M
 
 /-- **Fixed vectors and change of coefficients.** If the quotient of a comodule by its fixed vectors
 is flat, the fixed vectors stay a submodule after the tensor product with an arbitrary module. Over

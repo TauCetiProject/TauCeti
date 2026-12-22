@@ -155,12 +155,12 @@ differential `a ↦ coact a - a ⊗ 1` kills it. -/
 theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
-      (defect R H A).baseChange S z = 0 := by
+      (coactSubTmulOne R H A).baseChange S z = 0 := by
   let := scalarExtension (R := R) (H := H) (A := A) S
   have hi : (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap =
       (TensorProduct.mk R A H).flip 1 := by
     rw [Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq]
-  rw [scalarExtension_coinvariants_eq_equalizer, AlgHom.mem_equalizer, defect_def,
+  rw [scalarExtension_coinvariants_eq_equalizer, AlgHom.mem_equalizer, coactSubTmulOne_def,
     ← toLinearMap_coactAlgHom R H A, ← hi,
     LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
   simp only [AlgHom.coe_tensorProduct_map_id]
@@ -169,7 +169,7 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
 `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
 the image of `S ⊗ A^{co H}`. -/
 theorem range_map_val_coinvariants_eq
-    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))] :
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))] :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
       coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
@@ -177,7 +177,7 @@ theorem range_map_val_coinvariants_eq
   ext z
   rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
     LinearMap.ker_baseChange_of_flat_quotient_range,
-    ker_defect, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
+    ker_coactSubTmulOne, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
     Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
 
 /-- **Injectivity onto the invariants of a scalar extension.** If the quotient of `A` by the
@@ -207,18 +207,18 @@ theorem coinvariantsScalarExtension_injective
 `S` the canonical map from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of
 `S`-algebras. -/
 noncomputable def coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R H]
-    [Module.Flat R A] [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))] :
+    [Module.Flat R A] [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))] :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
   letI := scalarExtension (R := R) (H := H) (A := A) S
   AlgEquiv.ofBijective (coinvariantsScalarExtension R H A S)
     ⟨by
-      -- The range of the defect is flat: the module `A ⊗ H` is flat, and so is the cokernel.
-      have : Module.Flat R (LinearMap.range (defect R H A)) :=
-        (LinearMap.range (defect R H A)).flat_of_flat_quotient
+      -- The range of `coactSubTmulOne` is flat: the module `A ⊗ H` is flat, and so is the cokernel.
+      have : Module.Flat R (LinearMap.range (coactSubTmulOne R H A)) :=
+        (LinearMap.range (coactSubTmulOne R H A)).flat_of_flat_quotient
       have : Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A)) := by
         rw [toSubmodule_coinvariants]
-        exact flat_quotient_fixedSubcomodule_of_flat_range R H A
+        exact flat_quotient_fixedSubcomodule_of_flat_range_coactSubTmulOne R H A
       exact coinvariantsScalarExtension_injective R H A S, by
       rintro ⟨y, hy⟩
       rw [← range_map_val_coinvariants_eq R H A S] at hy
@@ -229,7 +229,7 @@ noncomputable def coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R 
 invariants. -/
 @[simp]
 theorem coe_coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R H] [Module.Flat R A]
-    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))]
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))]
     (z : S ⊗[R] coinvariants R H A) :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     (coinvariantsScalarExtensionEquivOfFlatQuotient R H A S z : S ⊗[R] A) =
@@ -238,7 +238,7 @@ theorem coe_coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R H] [Mo
 
 /-- The isomorphism for a flat cokernel agrees with the canonical map. -/
 theorem coinvariantsScalarExtensionEquivOfFlatQuotient_apply [Module.Flat R H] [Module.Flat R A]
-    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))]
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))]
     (z : S ⊗[R] coinvariants R H A) :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     coinvariantsScalarExtensionEquivOfFlatQuotient R H A S z =
