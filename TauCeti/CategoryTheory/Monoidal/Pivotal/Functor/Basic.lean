@@ -147,12 +147,10 @@ private theorem map_pivotalIsoApp_hom_comp_mapRightDualIso {E : Type*} [Category
         (F.mapRightDualIso Xᘁ).inv) =
       (pivotalIsoApp ((F ⋙ G).obj X)).hom ≫ (((F ⋙ G).mapRightDualIso X).hom)ᘁ ≫
         ((F ⋙ G).mapRightDualIso Xᘁ).inv := by
-  -- Expand the comparisons of `F ⋙ G` and the image of `φ` under `G`.
-  simp only [mapRightDualIso_comp, Iso.trans_hom, Iso.trans_inv, Functor.mapIso_hom,
-    Functor.mapIso_inv, IsPivotal.map_pivotalIsoApp_hom, Functor.map_comp,
-    comp_rightAdjointMate, Category.assoc, Functor.comp_obj]
-  -- The comparison `δ` of `G` slides past the image of that of `F`.
-  rw [reassoc_of% (mapRightDualIso_inv_naturality (F := G) (F.mapRightDualIso X).hom)]
+  rw [← mapDoubleRightDualIso_inv, ← mapDoubleRightDualIso_inv, Functor.map_comp,
+    IsPivotal.map_pivotalIsoApp_hom, ← mapDoubleRightDualIso_inv, mapDoubleRightDualIso_comp,
+    Iso.trans_inv, Functor.mapIso_inv, Category.assoc]
+  rfl
 
 /-- A composite of pivotal functors is pivotal. -/
 instance isPivotal_comp {E : Type*} [Category* E] [MonoidalCategory E] [RigidCategory E]
