@@ -45,19 +45,23 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
   the probability-generating function is the identity.
 * `TauCeti.Probability.pgf_exp` — evaluation at `exp t` is a moment-generating function, and
   `TauCeti.Probability.mgf_id_map_natCast` restates this for the real cast of a law on `ℕ`.
-* `TauCeti.Probability.integrable_pow_of_abs_le_one` — on `[-1, 1]` the integrand is
-  integrable under a finite measure.
-* `TauCeti.Probability.abs_pgf_le` — on `[-1, 1]` the generating function is bounded by the total
-  mass.
+* `TauCeti.Probability.integrable_pow_of_norm_le_one`, `TauCeti.Probability.norm_integral_pow_le`
+  and `TauCeti.Probability.norm_integral_pow_le_one` — on the closed unit disc of `𝕜 = ℝ` or `ℂ`,
+  the integrand `w ^ X ω` is integrable under a finite measure and its integral is bounded by the
+  total mass; `TauCeti.Probability.integrable_pow_of_abs_le_one` and
+  `TauCeti.Probability.abs_pgf_le` are the real case on `[-1, 1]`.
 * `TauCeti.Probability.IndepFun.pgf_add` and `TauCeti.Probability.iIndepFun.pgf_sum` —
   multiplicativity over binary and finite sums of independent random variables when the factor
   integrands are integrable.
 * `TauCeti.Probability.IndepFun.pgf_add_of_abs_le_one` and
   `TauCeti.Probability.iIndepFun.pgf_sum_of_abs_le_one` — the corresponding formulas on the
   interval `[-1, 1]`, where integrability is automatic.
-* `Measure.pgf_conv` and `Measure.pgf_conv_of_abs_le_one` — convolution becomes
-  multiplication under the natural integrability hypotheses, and for finite measures on
-  `[-1, 1]`; `Measure.pgf_convolutionPower_of_abs_le_one` is the version for convolution powers.
+* `Measure.integral_pow_conv` and `Measure.integral_pow_conv_of_norm_le_one` — for a point `w`
+  of `𝕜 = ℝ` or `ℂ`, `∫ k, w ^ k ∂ν` turns convolution into multiplication under the natural
+  integrability hypotheses, and for finite measures on the closed unit disc;
+  `Measure.integral_pow_convolutionPower` is the version for convolution powers.
+  `Measure.pgf_conv`, `Measure.pgf_conv_of_abs_le_one` and
+  `Measure.pgf_convolutionPower_of_abs_le_one` are their real forms.
 * `TauCeti.Probability.hasSum_pgf` and `TauCeti.Probability.pgf_eq_tsum` — the power-series
   expansion in the singleton masses, valid on `[-1, 1]`.
 * `TauCeti.Probability.hasFPowerSeriesOnBall_pgf` and `TauCeti.Probability.analyticOnNhd_pgf` —
@@ -197,22 +201,47 @@ theorem mgf_id_map_natCast (ν : Measure ℕ) (t : ℝ) :
   rw [pgf_exp, mgf_id_map .of_discrete]
   simp only [id_eq]
 
+section RCLike
+
+variable {𝕜 : Type*} [RCLike 𝕜] {w : 𝕜}
+
+/-- For a finite measure, the integrand `ω ↦ w ^ X ω` of a generating function is integrable on
+the closed unit disc `‖w‖ ≤ 1` of `𝕜 = ℝ` or `ℂ`. -/
+theorem integrable_pow_of_norm_le_one [IsFiniteMeasure μ] {X : Ω → ℕ} (hX : AEMeasurable X μ)
+    (hw : ‖w‖ ≤ 1) : Integrable (fun ω => w ^ X ω) μ :=
+  Integrable.of_bound (hX.const_pow w).aestronglyMeasurable 1
+    (ae_of_all _ fun ω => by simpa only [norm_pow] using pow_le_one₀ (norm_nonneg w) hw)
+
+/-- On the closed unit disc `‖w‖ ≤ 1` of `𝕜 = ℝ` or `ℂ`, the generating function
+`w ↦ ∫ ω, w ^ X ω ∂μ` of a random variable under a finite measure is bounded in norm by the total
+mass. -/
+theorem norm_integral_pow_le [IsFiniteMeasure μ] (X : Ω → ℕ) (hw : ‖w‖ ≤ 1) :
+    ‖∫ ω, w ^ X ω ∂μ‖ ≤ μ.real Set.univ := by
+  rw [← one_mul (μ.real Set.univ)]
+  exact norm_integral_le_of_norm_le_const
+    (ae_of_all _ fun ω => by simpa only [norm_pow] using pow_le_one₀ (norm_nonneg w) hw)
+
+/-- Under a probability measure, the generating function `w ↦ ∫ ω, w ^ X ω ∂μ` of a random
+variable maps the closed unit disc of `𝕜 = ℝ` or `ℂ` into itself. -/
+theorem norm_integral_pow_le_one [IsProbabilityMeasure μ] (X : Ω → ℕ) (hw : ‖w‖ ≤ 1) :
+    ‖∫ ω, w ^ X ω ∂μ‖ ≤ 1 := by
+  simpa only [probReal_univ] using norm_integral_pow_le (μ := μ) X hw
+
+end RCLike
+
 /-- For a finite measure, the integrand of a probability-generating function is integrable on
 `[-1, 1]`. -/
 theorem integrable_pow_of_abs_le_one [IsFiniteMeasure μ] {X : Ω → ℕ} (hX : AEMeasurable X μ)
-    {t : ℝ} (ht : |t| ≤ 1) : Integrable (fun ω => t ^ X ω) μ := by
-  refine (integrable_const (1 : ℝ)).mono' (hX.const_pow t).aestronglyMeasurable ?_
-  filter_upwards with ω
-  simpa only [Real.norm_eq_abs, abs_pow, norm_one] using pow_le_one₀ (abs_nonneg t) ht
+    {t : ℝ} (ht : |t| ≤ 1) : Integrable (fun ω => t ^ X ω) μ :=
+  integrable_pow_of_norm_le_one hX (by rwa [Real.norm_eq_abs])
 
 /-- On `[-1, 1]` the probability-generating function of a random variable under a finite measure
 is bounded in absolute value by the total mass; for a probability measure it maps `[-1, 1]` into
 itself. -/
 theorem abs_pgf_le [IsFiniteMeasure μ] (X : Ω → ℕ) {t : ℝ} (ht : |t| ≤ 1) :
     |pgf X μ t| ≤ μ.real Set.univ := by
-  rw [pgf_def, ← Real.norm_eq_abs, ← one_mul (μ.real Set.univ)]
-  refine norm_integral_le_of_norm_le_const (Filter.Eventually.of_forall fun ω => ?_)
-  simpa only [Real.norm_eq_abs, abs_pow] using pow_le_one₀ (abs_nonneg t) ht
+  simpa only [pgf_def, Real.norm_eq_abs] using
+    norm_integral_pow_le (μ := μ) X (by rwa [Real.norm_eq_abs] : ‖t‖ ≤ 1)
 
 /-- For a probability law on `ℕ`, the error in the approximation
 `pgf id ν z ≈ 1 + (z - 1) * ν.real {1}` is bounded by twice the multiple-occurrence probability.
@@ -278,40 +307,69 @@ theorem IndepFun.pgf_add_of_abs_le_one [IsFiniteMeasure μ] {X Y : Ω → ℕ}
   IndepFun.pgf_add hXY t (integrable_pow_of_abs_le_one hX ht)
     (integrable_pow_of_abs_le_one hY ht)
 
+section RCLike
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- The generating function `w ↦ ∫ k, w ^ k ∂ν` of a measure on `ℕ`, at a point `w` of
+`𝕜 = ℝ` or `ℂ`, sends convolution to multiplication whenever both factor integrands are
+integrable. -/
+theorem _root_.MeasureTheory.Measure.integral_pow_conv (μ ν : Measure ℕ) (w : 𝕜)
+    (hμ : Integrable (fun k => w ^ k) μ) (hν : Integrable (fun k => w ^ k) ν) :
+    ∫ k, w ^ k ∂(μ ∗ ν) = (∫ k, w ^ k ∂μ) * ∫ k, w ^ k ∂ν := by
+  have hconv : Integrable (fun k : ℕ => w ^ k) (μ ∗ ν) := by
+    rw [Measure.conv, integrable_map_measure .of_discrete .of_discrete]
+    convert hμ.mul_prod hν using 1
+    ext z
+    simp [pow_add]
+  rw [integral_conv hconv]
+  simp_rw [pow_add, integral_const_mul]
+  exact integral_mul_const _ _
+
+/-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the generating function `w ↦ ∫ k, w ^ k ∂ν` sends
+convolution of finite measures on `ℕ` to multiplication. -/
+theorem _root_.MeasureTheory.Measure.integral_pow_conv_of_norm_le_one (μ ν : Measure ℕ)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {w : 𝕜} (hw : ‖w‖ ≤ 1) :
+    ∫ k, w ^ k ∂(μ ∗ ν) = (∫ k, w ^ k ∂μ) * ∫ k, w ^ k ∂ν :=
+  Measure.integral_pow_conv μ ν w (integrable_pow_of_norm_le_one aemeasurable_id' hw)
+    (integrable_pow_of_norm_le_one aemeasurable_id' hw)
+
+/-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the generating function `w ↦ ∫ k, w ^ k ∂ν` of the
+`n`-fold convolution power of a finite measure on `ℕ` is the `n`th power of its generating
+function. -/
+theorem _root_.MeasureTheory.Measure.integral_pow_convolutionPower (ν : Measure ℕ)
+    [IsFiniteMeasure ν] (n : ℕ) {w : 𝕜} (hw : ‖w‖ ≤ 1) :
+    ∫ k, w ^ k ∂(ν.convolutionPower n) = (∫ k, w ^ k ∂ν) ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Measure.convolutionPower_succ, Measure.integral_pow_conv_of_norm_le_one _ _ hw, ih,
+      pow_succ]
+
+end RCLike
+
 /-- The probability-generating function sends convolution to multiplication whenever both factor
 integrands are integrable. -/
 theorem _root_.MeasureTheory.Measure.pgf_conv (μ ν : Measure ℕ)
     (t : ℝ) (hμ : Integrable (fun k => t ^ k) μ) (hν : Integrable (fun k => t ^ k) ν) :
     pgf id (μ ∗ ν) t = pgf id μ t * pgf id ν t := by
-  have hconv : Integrable (fun k : ℕ => t ^ k) (μ ∗ ν) := by
-    rw [Measure.conv, integrable_map_measure .of_discrete .of_discrete]
-    convert hμ.mul_prod hν using 1
-    ext z
-    simp [pow_add]
-  rw [pgf_def]
-  simp only [id_eq]
-  rw [integral_conv hconv]
-  simp_rw [pow_add, integral_const_mul]
-  rw [integral_mul_const, ← pgf_def, ← pgf_def]
-  rfl
+  simpa only [pgf_def, id_eq] using Measure.integral_pow_conv μ ν t hμ hν
 
 /-- On `[-1, 1]`, the probability-generating function sends convolution of finite measures to
 multiplication. -/
 theorem _root_.MeasureTheory.Measure.pgf_conv_of_abs_le_one (μ ν : Measure ℕ)
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] {t : ℝ} (ht : |t| ≤ 1) :
-    pgf id (μ ∗ ν) t = pgf id μ t * pgf id ν t :=
-  Measure.pgf_conv μ ν t (integrable_pow_of_abs_le_one aemeasurable_id ht)
-    (integrable_pow_of_abs_le_one aemeasurable_id ht)
+    pgf id (μ ∗ ν) t = pgf id μ t * pgf id ν t := by
+  simpa only [pgf_def, id_eq] using
+    Measure.integral_pow_conv_of_norm_le_one μ ν (by rwa [Real.norm_eq_abs] : ‖t‖ ≤ 1)
 
 /-- On `[-1, 1]`, the probability-generating function of the `n`-fold convolution power of a finite
 measure on `ℕ` is the `n`th power of its generating function. -/
 theorem _root_.MeasureTheory.Measure.pgf_convolutionPower_of_abs_le_one (ν : Measure ℕ)
     [IsFiniteMeasure ν] (n : ℕ) {t : ℝ} (ht : |t| ≤ 1) :
     pgf id (ν.convolutionPower n) t = pgf id ν t ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Measure.convolutionPower_succ, Measure.pgf_conv_of_abs_le_one _ _ ht, ih, pow_succ]
+  simpa only [pgf_def, id_eq] using
+    Measure.integral_pow_convolutionPower ν n (by rwa [Real.norm_eq_abs] : ‖t‖ ≤ 1)
 
 /-- A probability-generating function turns a finite sum of independent random variables into the
 product of their generating functions whenever every factor integrand is integrable. -/

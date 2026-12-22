@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Contract
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Data.List.OneDegenerateOrder
 import Mathlib.GroupTheory.Perm.List
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
@@ -73,6 +74,11 @@ its finite subgraphs are.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
+* `SimpleGraph.IsTree.induce_compl_singleton_of_degree_eq_one`: deleting a leaf of a tree leaves a
+  tree.
+* `SimpleGraph.IsTree.spanningCoe_sup_edge`: adding a leaf `ℓ` to a tree on `{ℓ}ᶜ` gives a tree.
+* `SimpleGraph.isTreeLeafEquiv`: the trees in which `ℓ` is a leaf with neighbour `u` correspond
+  to the trees on `{ℓ}ᶜ`, by deleting `ℓ`.
 
 The distance lemmas for trees are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean` of the project lean-ASGT
@@ -558,5 +564,60 @@ theorem isAcyclic_fromEdgeSet_iff_forall_finite {V : Type*} {I : Set (Sym2 V)} :
     (hc.transfer _)
   rw [edgeSet_fromEdgeSet]
   exact ⟨he, (edgeSet_fromEdgeSet I ▸ hsub e he).2⟩
+
+/-! ### Deleting and adding a leaf -/
+
+section Leaf
+
+variable {V : Type*} {ℓ u : V}
+
+/-- Deleting a vertex of degree one from a tree leaves a tree. -/
+theorem IsTree.induce_compl_singleton_of_degree_eq_one {G : SimpleGraph V} {v : V}
+    [Fintype (G.neighborSet v)] (hG : G.IsTree) (hv : G.degree v = 1) :
+    (G.induce ({v}ᶜ : Set V)).IsTree :=
+  ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hv, hG.isAcyclic.induce _⟩
+
+/-- Adding a leaf `ℓ` at `u` to a tree on `{ℓ}ᶜ` gives a tree. -/
+theorem IsTree.spanningCoe_sup_edge (hu : u ≠ ℓ)
+    {T : SimpleGraph ({ℓ}ᶜ : Set V)} (hT : T.IsTree) : (T.spanningCoe ⊔ edge ℓ u).IsTree := by
+  have hℓ : ℓ ∉ ({ℓ}ᶜ : Set V) := Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)
+  refine ⟨(connected_iff_exists_forall_reachable _).2 ⟨u, fun w => ?_⟩, ?_⟩
+  · by_cases hw : w = ℓ
+    · subst hw
+      exact Adj.reachable (by simp [edge_adj, hu])
+    · exact ((hT.connected ⟨u, hu⟩ ⟨w, hw⟩).map (Embedding.spanningCoe T).toHom).mono le_sup_left
+  · -- A cycle of `T.spanningCoe` avoids `ℓ`, so it lifts to a cycle of `T`; and `ℓ` is isolated
+    -- in `T.spanningCoe`, so adding the edge `ℓu` creates no cycle.
+    have hT' : (T.spanningCoe.induce ({ℓ}ᶜ : Set V)).IsAcyclic := by
+      rw [induce_spanningCoe]
+      exact hT.isAcyclic
+    refine IsAcyclic.sup_edge_of_not_reachable ?_
+      fun _ c hc => hT' (c.induce _ fun x hx => ?_) (Walk.isCycle_induce.2 hc)
+    · rintro ⟨_ | ⟨h, -⟩⟩
+      · exact hu rfl
+      · exact hℓ (Subgraph.mem_of_adj_spanningCoe T h)
+    · obtain ⟨e, he, hxe⟩ := (c.mem_support_iff_exists_mem_edges_of_not_nil hc.not_nil).1 hx
+      obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.1 hxe
+      exact Subgraph.mem_of_adj_spanningCoe T (c.adj_of_mem_edges he)
+
+/-- The trees on `V` in which `ℓ` is a leaf with neighbour `u` correspond to the trees on
+`{ℓ}ᶜ`: the correspondence deletes `ℓ`, and its inverse adds `ℓ` back as a leaf at `u`. -/
+@[expose, simps apply_coe symm_apply_coe]
+def isTreeLeafEquiv (hu : u ≠ ℓ) :
+    {T : SimpleGraph V // T.IsTree ∧ T.neighborSet ℓ = {u}} ≃
+      {T : SimpleGraph ({ℓ}ᶜ : Set V) // T.IsTree} where
+  toFun T := ⟨T.val.induce _, by
+    have : Fintype (T.val.neighborSet ℓ) := by
+      rw [T.property.2]
+      infer_instance
+    refine T.property.1.induce_compl_singleton_of_degree_eq_one ?_
+    rw [← ncard_neighborSet, T.property.2, Set.ncard_singleton]⟩
+  invFun T := ⟨T.val.spanningCoe ⊔ edge ℓ u, T.property.spanningCoe_sup_edge hu,
+    neighborSet_spanningCoe_sup_edge T.val (Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)) hu⟩
+  left_inv T := Subtype.ext (spanningCoe_induce_sup_edge T.property.2)
+  right_inv T := Subtype.ext
+    (induce_spanningCoe_sup_edge T.val (Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)))
+
+end Leaf
 
 end SimpleGraph

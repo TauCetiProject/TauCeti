@@ -5,71 +5,77 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Degree
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.DirectMap
+import TauCeti.Geometry.Manifold.Degree.ModTwo
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Maxima
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Representing
 
 /-!
 # The direct map after the Umkehr map is the mod 2 degree
 
 Let `φ : M → M'` be a map of class `C¹` between closed manifolds of the same dimension `n`, with
 `M'` connected, carrying Morse functions `f₀` and `f₁` with Morse–Smale adapted pseudo-gradients
-`X₀` and `X₁`. The Umkehr map `φ_! : H_*(M'; 𝓕) → H_*(M; g^* 𝓕)` of DG Morse homology
-(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom`) is built from a continuation chain
-system `T` along `φ` for `(X₀, X₁)`, and the direct map `φ_* : H_*(M; g^* 𝓕) → H_*(M'; 𝓕)`
-between the same complexes (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`) from a
-continuation chain system `T'` along `φ` for `(-X₀, -X₁)`. Barraud, Damian, Humilière and Oancea
-prove `φ_* φ_! = d · Id` for a map of degree `d` (their Proposition 10.6.1), and over `𝔽₂`, with
-no orientation hypothesis, `φ_* φ_! = deg₂(φ) · Id` by the same argument.
+`X₀` and `X₁`, and let `φ` be Morse–Smale both for `(X₀, X₁)` and for `(-X₀, -X₁)`. Work over a
+commutative ring `R` whose only unit is `1`, such as `ZMod 2`, with chains of fundamental classes:
+a continuation chain system `T` along `φ` for `(X₀, X₁)`, from which the Umkehr map `φ_!` is built,
+a continuation chain system `T'` along `φ` for `(-X₀, -X₁)`, from which the direct map `φ_*` is
+built, and a cell chain system `Γ` on the Latour cells of `-f₁` through which the DG Morse complex
+of `-f₁` with coefficients in the loop chains is a Brown model, all representing fundamental
+classes. Let `d` be the degree of `φ` with coefficients in `R`, `φ_* [M] = d • [M']`. Then, for
+every DG local system `𝓕`,
 
-This file proves the second statement, over any commutative ring `R` whose only unit is `1`, such
-as `ZMod 2`: if `T` and `T'` represent fundamental classes of the continuation spaces, the DG Morse
-complex of `-f₁` with coefficients in the loop chains is a Brown model through a cell chain system
-`Γ` on the Latour cells of `-f₁` representing classes fundamental at its minima, `f₀` has a single
-maximum, and `φ_* [M] = d • [M']` in `Hₙ(M'; R)`, then `φ_* φ_!` is chain homotopic to
-multiplication by `d`, and equal to it in every degree of DG Morse homology, for every DG local
-system `𝓕`
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`).
+`φ_* φ_! = d · Id`
 
-The proof checks the condition on augmentations at the maxima of `f₁` under which `φ_* φ_!` is
-multiplication by a scalar
-(`TauCeti.IsAdaptedPseudoGradient.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`):
-at every maximum `z` of `f₁`,
+on DG Morse homology, and the composite is chain homotopic to `d · Id` (in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, like the lemmas named below without a namespace,
+`homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`). This is Proposition
+10.6.1 of Barraud, Damian, Humilière and Oancea over `𝔽₂`, with no orientation hypothesis.
 
-`∑ w, (∑ x, ε(T(x, z)) ε(T'(x, w))) ε(Γ(w)) = d ε(Γ(z))`.
+The identity `φ_* φ_! = r · Id` is known once the chains of `T`, `T'` and `Γ` satisfy, at every
+critical point `z` of index `0` of `-f₁`, a maximum of `f₁`,
 
-* Only the maximum `p` of `f₀` contributes to the inner sum, since the chain `T(x, z)` has dimension
-  `ind x - ind z`, which is negative unless `ind x = n`.
-* The chains of `T'` leaving `p`, a minimum of `-f₀`, followed by the Latour cells of the minima
-  of `-f₁`, have total augmentation `1`
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting`),
-  and `ε(Γ(z)) = 1` since `z` is a minimum of `-f₁`.
-* The continuation trajectories from `p` to `z` are the points of the fibre `φ⁻¹ {z}`, each counted
-  with coefficient `1`, and `z` is a regular value of `φ`, so `ε(T(p, z))` is the mod 2 degree `d`
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.augment_chain_eq_of_singularHomologyMap_eq_smul`).
+`∑ w, (∑ x, ε(T(x, z)) ε(T'(x, w))) ε(Γ(w)) = r ε(Γ(z))`
+
+(in the namespace `TauCeti.IsAdaptedPseudoGradient`,
+`homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`). This
+file proves it with `r = d`, from three counts of rigid configurations.
+
+* **From a maximum of `f₀`.** For a critical point `x` of index `0` of `-f₀`, the half-trajectory
+  of `-X₀` from `x` is constant, and `φ x` lies in the stable manifold for `-X₁` of exactly one
+  critical point `w₀`, of index `0` for `-f₁`. So
+  `∑ w, ε(T'(x, w)) ε(Γ(w)) = ε(T'(x, w₀)) ε(Γ(w₀))`, and both factors are `1` for chains of
+  fundamental classes over `R` (`sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting`).
+* **Into a maximum of `f₁`.** A representing continuation chain system gives every rigid
+  configuration the coefficient `1`, so `ε(T(p, r))` is the number of configurations from `p` to
+  `r` when `ind p ≤ ind r` (`augment_chain_eq_natCard_of_isRepresenting`). For `r` of top index
+  these configurations, over all `p`, are the points of the fibre `φ⁻¹ {r}`
+  (`sum_natCard_morseContinuationSpace_eq_natCard_preimage_singleton`), and `r` is a regular value
+  of `φ`, so `∑ p, ε(T(p, r)) = #φ⁻¹ {r} = d` (`sum_augment_chain_eq_of_isRepresenting`).
+* Only the maxima `x` of `f₀` have configurations into the maximum `z` of `f₁`, so the double sum
+  is `∑ x, ε(T(x, z)) = d`, and `ε(Γ(z)) = 1`.
 
 ## Main results
 
-In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, over a coefficient ring whose
-only unit is `1`:
+In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
+* `sum_augment_chain_eq_of_isRepresenting`: summed over the critical points of `f₀`, its
+  augmentations into a maximum of `f₁` give the degree of `φ`.
 * `sum_augment_mul_augment_mul_augment_chain_eq_mul`: the chains of fundamental classes satisfy the
-  condition on augmentations at the maxima of `f₁`, with the mod 2 degree as the scalar.
+  condition on augmentations at the maxima of `f₁`, with the degree of `φ` as the scalar.
 * `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id`: `φ_* φ_!` is
-  chain homotopic to multiplication by the mod 2 degree of `φ`.
-* `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`:
-  `φ_* φ_! = deg₂(φ) · Id` in every degree of DG Morse homology.
+  chain homotopic to `d · Id`.
+* `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul`: `φ_* φ_! = d · Id`
+  on DG Morse homology.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
-  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 10 (Proposition 10.6.1).
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Proposition 10.6.1.
 * J. W. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965,
   §4 (the degree mod 2).
 -/
 
 public section
-
-noncomputable section
 
 open CategoryTheory Set HomologicalComplex Module
 open scoped ContDiff Manifold
@@ -85,20 +91,93 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {M' : Type} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
-  [CompactSpace M'] [T2Space M'] [ConnectedSpace M']
+  [CompactSpace M'] [T2Space M']
   {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
-  {ι : Type} [Countable ι] {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {φ : C(M, M')}
-  {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
-  (h : IsMorseSmaleMap hX₀ hX₁ φ) (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
+
+/-! ### Counting rigid configurations -/
+
+section Count
+
+variable {ι : Type} {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {φ : C(M, M')}
+  {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h : IsMorseSmaleMap hX₀ hX₁ φ)
   (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-  (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
-  (h' : IsMorseSmaleMap (hX₀.neg hf₀) (hX₁.neg hf₁) φ) {c₀ c₁ : ι → ℝ}
+  {hf₁ : IsMorse 𝓘(ℝ, E') f₁} (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ) {c₀ c₁ : ι → ℝ}
+  {hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x}
+  {hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x}
+  {R : Type} [CommRing R] [Subsingleton Rˣ] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
+  [Fintype (criticalPoints 𝓘(ℝ, E') f₁)]
+  {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
+  {S₁ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦
+    (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ)) (hX₁.morseBrokenTrajectorySpaceComp hc₁) R}
+  {T : ContinuationChainSystem
+    (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+    (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁}
+  {μT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+    ((TopPair.ofSubset (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)).cubicalChainComplex R).homology
+      ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat}
+  (hT : T.IsRepresenting
+    (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+      TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+    (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
+  (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+    (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
+      IsFundamentalClassRel (μT x y))
+
+include h h₀ h₁ hf₀ hφ hT hμT
+
+variable [ConnectedSpace M'] (hdim : finrank ℝ E = finrank ℝ E')
+  {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of R R) (finrank ℝ E) :
+    ModuleCat R)} (hμ : IsFundamentalClass μ)
+  {ν : ((TopCat.toSSet.obj (TopCat.of M')).homology (ModuleCat.of R R) (finrank ℝ E) :
+    ModuleCat R)} (hν : IsFundamentalClass ν)
+
+include hdim hμ hν in
+/-- **The configurations into a maximum count the mod 2 degree.** Over a commutative ring `R`
+whose only unit is `1`, such as `ZMod 2`, let the continuation chain system `T` along the
+Morse–Smale map `φ` of class `C¹`, between closed manifolds of the same dimension `n` with `M'`
+connected, represent fundamental classes of the continuation spaces, and let `d` be the degree of
+`φ` with coefficients in `R`, `φ_* μ = d • ν` for fundamental classes `μ` of `M` and `ν` of `M'`.
+Then, for every critical point `r` of `f₁` of index `n`, `∑ p, ε(T(p, r)) = d`: the configurations
+into `r` are the points of the fibre `φ⁻¹ {r}`, and `r` is a regular value of `φ`. -/
+theorem sum_augment_chain_eq_of_isRepresenting {r : criticalPoints 𝓘(ℝ, E') f₁}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E') f₁ r = finrank ℝ E') {d : R}
+    (hd : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat R) (finrank ℝ E)).obj
+        (ModuleCat.of R R)).map (TopCat.ofHom φ)).hom μ = d • ν) :
+    ∑ p, NormalizedCubicalChain.augment _ R (T.chain p r 0) = d := by
+  have hle (p : criticalPoints 𝓘(ℝ, E) f₀) :
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ r :=
+    manifoldMorseIndex_le_finrank.trans (hdim.trans hind.symm).le
+  rw [Finset.sum_congr rfl fun p _ ↦
+      h.augment_chain_eq_natCard_of_isRepresenting h₀ h₁ hf₀ hφ R hT (hle p) fun heq ↦
+        hμT p r (by exact_mod_cast heq.ge),
+    ← Nat.cast_sum, h.sum_natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀ hφ
+      hdim hind, Nat.card_coe_set_eq]
+  -- The maximum `r` is a regular value of `φ`, so the number of its preimages is the degree.
+  refine (IsFundamentalClass.existsUnique_eq_smul hdim.symm hν _).unique ?_ hd
+  exact IsRegularValue.singularHomologyMap_eq_ncard_smul rfl hdim.symm R hφ
+    (h.isRegularValue_of_manifoldMorseIndex_eq_finrank r.property hind) hμ hν
+
+end Count
+
+/-! ### The direct map after the Umkehr map -/
+
+section Main
+
+variable {ι : Type} [Countable ι] {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {φ : C(M, M')}
+  {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h : IsMorseSmaleMap hX₀ hX₁ φ)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+  (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (h' : IsMorseSmaleMap (hX₀.neg hf₀) (hX₁.neg hf₁) φ)
+  (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ) {c₀ c₁ : ι → ℝ}
   (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
   (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
   (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-  {Y₀ : Type} [TopologicalSpace Y₀] {θ₀ : C(M, Y₀)} {x₀ : Y₀}
+  {Y₀ : Type*} [TopologicalSpace Y₀] {θ₀ : C(M, Y₀)} {x₀ : Y₀}
   (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ₀ x = x₀)
   {Y : Type} [TopologicalSpace Y] {θ : C(M', Y)} {y₀ : Y}
   (hθφ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, θ (φ x) = y₀)
@@ -133,7 +212,7 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
       (hX₀.neg hf₀).morseContinuationSpaceTargetComp φ (hX₁.neg hf₁) hf₁.neg
         (neg_apply_ne_of_forall_criticalPoints_ne hc₁) x y z)
     (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁))
-  (K : Type*)
+  (K : Type)
   (Γ : CellChainSystem ((hX₁.neg hf₁).morseLatourCellComp
     (neg_apply_ne_of_forall_criticalPoints_ne hc₁)) (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁))
   (hε : ∀ u w, rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
@@ -174,32 +253,31 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
                   Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
                 (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))) K) u' +
           (loopChainAugmentation Y y₀ R).bimoduleDifferential w' = w)
-  {νT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+  {μT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
     ((TopPair.ofSubset (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
       (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)).cubicalChainComplex R).homology
       ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat}
   (hT : T.IsRepresenting
     (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
       TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-    (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) νT)
-  (hνT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+    (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
+  (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
     (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-      IsFundamentalClassRel (νT x y))
-  {νT' : ∀ (x : criticalPoints 𝓘(ℝ, E) (-f₀)) (y : criticalPoints 𝓘(ℝ, E') (-f₁)),
-    ((TopPair.ofSubset
-      (X := TopCat.of ((hX₀.neg hf₀).morseContinuationSpace φ (hX₁.neg hf₁) hf₁.neg (-c₀) (-c₁)
-        x y))
-      ((hX₀.neg hf₀).morseContinuationSpaceBoundary φ (hX₁.neg hf₁) hf₁.neg (-c₀) (-c₁)
-        x y)).cubicalChainComplex R).homology
+      IsFundamentalClassRel (μT x y))
+  {μT' : ∀ (x : criticalPoints 𝓘(ℝ, E) (-f₀)) (y : criticalPoints 𝓘(ℝ, E') (-f₁)),
+    ((TopPair.ofSubset (X := TopCat.of
+        ((hX₀.neg hf₀).morseContinuationSpace φ (hX₁.neg hf₁) hf₁.neg (-c₀) (-c₁) x y))
+      ((hX₀.neg hf₀).morseContinuationSpaceBoundary φ (hX₁.neg hf₁) hf₁.neg (-c₀) (-c₁) x
+        y)).cubicalChainComplex R).homology
       ((manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') (-f₁) y).toNat}
   (hT' : T'.IsRepresenting
     (N := fun (x : criticalPoints 𝓘(ℝ, E) (-f₀)) (y : criticalPoints 𝓘(ℝ, E') (-f₁)) ↦
       TopCat.of ((hX₀.neg hf₀).morseContinuationSpace φ (hX₁.neg hf₁) hf₁.neg (-c₀) (-c₁) x y))
     (fun x y ↦ (hX₀.neg hf₀).morseContinuationSpaceBoundary φ (hX₁.neg hf₁) hf₁.neg (-c₀) (-c₁)
-      x y) νT')
-  (hνT' : ∀ (x : criticalPoints 𝓘(ℝ, E) (-f₀)) (y : criticalPoints 𝓘(ℝ, E') (-f₁)),
+      x y) μT')
+  (hμT' : ∀ (x : criticalPoints 𝓘(ℝ, E) (-f₀)) (y : criticalPoints 𝓘(ℝ, E') (-f₁)),
     (manifoldMorseIndex 𝓘(ℝ, E') (-f₁) y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x →
-      IsFundamentalClassRel (νT' x y))
+      IsFundamentalClassRel (μT' x y))
   {μΓ : ∀ x : criticalPoints 𝓘(ℝ, E') (-f₁),
     ((TopPair.ofSubset (X := TopCat.of ((hX₁.neg hf₁).morseLatourCell (-c₁) x))
       ((hX₁.neg hf₁).morseLatourCellBoundary (-c₁) x)).cubicalChainComplex R).homology
@@ -210,93 +288,91 @@ variable {E E' : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
     (U := fun x : criticalPoints 𝓘(ℝ, E') (-f₁) ↦
       TopCat.of ((hX₁.neg hf₁).morseLatourCell (-c₁) x))
     (fun x ↦ (hX₁.neg hf₁).morseLatourCellBoundary (-c₁) x) Γ μΓ)
-  {p : criticalPoints 𝓘(ℝ, E) f₀}
-  (hp : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = finrank ℝ E → x = p)
-  (hmax : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = finrank ℝ E)
-  (hdim : finrank ℝ E = finrank ℝ E')
+  [ConnectedSpace M'] (hdim : finrank ℝ E = finrank ℝ E')
   {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of R R) (finrank ℝ E) :
     ModuleCat R)} (hμ : IsFundamentalClass μ)
   {ν : ((TopCat.toSSet.obj (TopCat.of M')).homology (ModuleCat.of R R) (finrank ℝ E) :
-    ModuleCat R)} (hν : IsFundamentalClass ν)
-  {d : R} (hd : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat R) (finrank ℝ E)).obj
+    ModuleCat R)} (hν : IsFundamentalClass ν) {d : R}
+  (hd : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat R) (finrank ℝ E)).obj
     (ModuleCat.of R R)).map (TopCat.ofHom φ)).hom μ = d • ν)
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)]
   [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f₀))] in
-include h hφ h₀ h₁ hf₀ h' hT hνT hT' hνT' hμΓ hΓ hp hmax hdim hμ hν hd in
+include h h₀ h₁ hf₀ h' hφ hT hμT hT' hμT' hμΓ hΓ hdim hμ hν hd in
 /-- **The chains of fundamental classes scale the augmentations at the maxima by the mod 2
 degree.** Over a coefficient ring whose only unit is `1`, such as `ZMod 2`, let `φ` be a map of
 class `C¹` between closed manifolds of the same dimension, with connected target, Morse–Smale for
-`(X₀, X₁)` and for `(-X₀, -X₁)`, and let `f₀` have a single maximum `p`. Let the continuation chain
-systems `T` along `φ` for `(X₀, X₁)` and `T'` along `φ` for `(-X₀, -X₁)` represent fundamental
-classes of the continuation spaces, the cell chain system `Γ` on the Latour cells of `-f₁`
-represent classes fundamental at the minima of `-f₁`, and `φ_* μ = d • ν` for fundamental classes
-`μ` of `M` and `ν` of `M'`. Then at every critical point `z` of index `0` of `-f₁`,
-`∑ w, (∑ x, ε(T(x, z)) ε(T'(x, w))) ε(Γ(w)) = d ε(Γ(z))`, the condition of
+`(X₀, X₁)` and for `(-X₀, -X₁)`. Let the continuation chain systems `T` along `φ` for `(X₀, X₁)`
+and `T'` along `φ` for `(-X₀, -X₁)` represent fundamental classes of the continuation spaces, the
+cell chain system `Γ` on the Latour cells of `-f₁` represent classes fundamental at the minima of
+`-f₁`, and `φ_* μ = d • ν` for fundamental classes `μ` of `M` and `ν` of `M'`. Then at every
+critical point `z` of index `0` of `-f₁`, `∑ w, (∑ x, ε(T(x, z)) ε(T'(x, w))) ε(Γ(w)) = d ε(Γ(z))`,
+the condition of
 `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq`. -/
-theorem sum_augment_mul_augment_mul_augment_chain_eq_mul (z : criticalPoints 𝓘(ℝ, E') (-f₁))
-    (hz : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0) :
+theorem sum_augment_mul_augment_mul_augment_chain_eq_mul
+    (z : criticalPoints 𝓘(ℝ, E') (-f₁)) (hz : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = 0) :
     ∑ w, (∑ x, NormalizedCubicalChain.augment _ R
         (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0) *
           NormalizedCubicalChain.augment _ R (T'.chain x w 0)) *
         NormalizedCubicalChain.augment _ R (Γ.chain w 0) =
       d * NormalizedCubicalChain.augment _ R (Γ.chain z 0) := by
-  -- The maximum `p` of `f₀` is a minimum `p'` of `-f₀`, and `z` is a maximum of `f₁`.
-  obtain ⟨p', rfl⟩ : ∃ p', Set.equivOfEq criticalPoints_neg p' = p :=
-    ⟨_, Equiv.apply_symm_apply _ p⟩
-  have hp' : manifoldMorseIndex 𝓘(ℝ, E) (-f₀) p' = 0 :=
-    (hf₀.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg p').property
-      (zero_add _)).2 hmax
-  have hz₁ : manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg z) =
+  -- The critical point `z` of index `0` of `-f₁` is a maximum of `f₁`.
+  have hz' : manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg z) =
       finrank ℝ E' :=
     (hf₁.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg z).property
-      (zero_add _)).1 hz
-  -- Only `p` contributes to the inner sum: the chain `T(x, z)` has dimension `ind x - ind z`,
-  -- negative at every other critical point `x` of `f₀`, since there `ind x < n = ind z`.
-  have hinner : ∀ w, ∑ x, NormalizedCubicalChain.augment _ R
-        (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0) *
-          NormalizedCubicalChain.augment _ R (T'.chain x w 0) =
-      NormalizedCubicalChain.augment _ R (T.chain (Set.equivOfEq criticalPoints_neg p')
-          (Set.equivOfEq criticalPoints_neg z) 0) *
-        NormalizedCubicalChain.augment _ R (T'.chain p' w 0) := fun w ↦ by
-    refine Finset.sum_eq_single p' (fun x _ hx ↦ ?_) (by simp)
-    have hlt : (manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg x) : ℤ) <
-        manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg z) := by
-      have hle := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f₀)
-        (x := (Set.equivOfEq criticalPoints_neg x : M))
-      have hne : manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg x) ≠
-          finrank ℝ E := fun hx' ↦ hx ((Set.equivOfEq criticalPoints_neg).injective (hp _ hx'))
-      rw [hz₁, ← hdim]
-      omega
-    rw [T.chain_eq_zero_of_lt hlt]
-    simp
-  simp_rw [hinner, mul_assoc, ← Finset.mul_sum]
-  -- The chains of `T'` leaving the minimum `p` of `-f₀`, followed by the Latour cells, give `1`.
-  rw [h'.sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting (h₀.neg hf₀) (h₁.neg hf₁)
-      hf₀.neg hf₁.neg _ _ T' Γ hT' hνT' hμΓ hΓ hp',
-    (h₁.neg hf₁).augment_chain_eq_one_of_isRepresenting hf₁.neg _ hμΓ hΓ hz, mul_one, mul_one]
-  -- The chain of `T` between the maxima counts the mod 2 degree.
-  exact h.augment_chain_eq_of_singularHomologyMap_eq_smul hφ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hT hz₁ hdim
-    hp hmax (hνT _ _ (by rw [hmax, hz₁, hdim])) hμ hν hd
+      (zero_add _)).mp hz
+  rw [(h₁.neg hf₁).augment_chain_eq_one_of_isRepresenting hf₁.neg
+    (neg_apply_ne_of_forall_criticalPoints_ne hc₁) hμΓ hΓ hz, mul_one]
+  simp_rw [Finset.sum_mul, mul_assoc]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.mul_sum]
+  -- From a maximum of `f₀`, the chains of `T'` followed by those of `Γ` have augmentation `1`;
+  -- from the other critical points of `f₀` there is no configuration into the maximum `z`.
+  have hx (x : criticalPoints 𝓘(ℝ, E) (-f₀)) :
+      NormalizedCubicalChain.augment _ R
+          (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0) *
+        ∑ w, NormalizedCubicalChain.augment _ R (T'.chain x w 0) *
+          NormalizedCubicalChain.augment _ R (Γ.chain w 0) =
+      NormalizedCubicalChain.augment _ R
+          (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z)
+            0) := by
+    by_cases hx₀ : manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x = 0
+    · rw [h'.sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting (h₀.neg hf₀) (h₁.neg hf₁)
+        hf₀.neg hf₁.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁) T' Γ hT' hμT' hμΓ hΓ hx₀, mul_one]
+    · have hlt : manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg x) <
+          manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg z) := by
+        have := hf₀.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank x
+        omega
+      have := h.isEmpty_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hlt
+      rw [Subsingleton.elim (T.chain (Set.equivOfEq criticalPoints_neg x)
+        (Set.equivOfEq criticalPoints_neg z)) 0]
+      simp
+  rw [Finset.sum_congr rfl fun x _ ↦ hx x]
+  -- The sum over the critical points of `-f₀` is the sum over those of `f₀`.
+  refine Eq.trans ?_
+    (h.sum_augment_chain_eq_of_isRepresenting h₀ h₁ hf₀ hφ hT hμT hdim hμ hν hz' hd)
+  exact Fintype.sum_equiv (Set.equivOfEq criticalPoints_neg) _ _ fun _ ↦ rfl
 
-include h hφ h' hT hνT hT' hνT' hμΓ hΓ hp hmax hdim hμ hν hd K Γ hε in
-/-- **The direct map after the Umkehr map is homotopic to multiplication by the mod 2 degree.**
-Over a coefficient ring whose only unit is `1`, such as `ZMod 2`, let `φ` be a map of class `C¹`
-between closed manifolds of the same dimension, with connected target, Morse–Smale for `(X₀, X₁)`
-and for `(-X₀, -X₁)`, and let `f₀` have a single maximum. Let the continuation chain systems `T`
-along `φ` for `(X₀, X₁)` and `T'` along `φ` for `(-X₀, -X₁)` represent fundamental classes of the
-continuation spaces, and let the DG Morse complex of `-f₁` with coefficients in the loop chains be
-a Brown model, through a cell chain system `Γ` on its Latour cells representing classes
-fundamental at its minima. If `φ_* μ = d • ν` for fundamental classes `μ` of `M` and `ν` of `M'`,
-then for every DG local system `𝓕` the Umkehr map `φ_!` built from `T`, followed by the direct map
-`φ_*` built from `T'`, is chain homotopic to multiplication by `d`. -/
+include h h₀ h₁ hf₀ h' hφ hT hμT hT' hμT' hμΓ hΓ hdim hμ hν hd K Γ hε in
+/-- **The direct map after the Umkehr map is homotopic to the mod 2 degree.** Over a commutative
+ring `R` whose only unit is `1`, such as `ZMod 2`, let `φ : M → M'` be a map of class `C¹` between
+closed manifolds of the same dimension, with `M'` connected, which is Morse–Smale for `(X₀, X₁)`
+and for `(-X₀, -X₁)`. Let the continuation chain systems `T` along `φ` for `(X₀, X₁)` and `T'`
+along `φ` for `(-X₀, -X₁)` represent fundamental classes of the continuation spaces, and let the DG
+Morse complex of `-f₁` with coefficients in the loop chains be a Brown model, through a cell chain
+system `Γ` on its Latour cells which represents classes fundamental at the critical points of
+index `0`. Let `d` be the degree of `φ` with coefficients in `R`, `φ_* μ = d • ν` for fundamental
+classes `μ` of `M` and `ν` of `M'`. Then, for every DG local system `𝓕`, the Umkehr map `φ_!` built
+from `T`, followed by the direct map `φ_*` built from `T'`, is chain homotopic to multiplication by
+`d`. -/
 theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id
     (𝓕 : DGLocalSystem Y y₀ R) :
     Nonempty (Homotopy
       (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
         hθ g hg H Tm T 𝓕 ≫
       (CochainComplex.shiftFunctorZero' (ModuleCat R)
-        ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E) (by rw [hdim, sub_self])).hom.app _ ≫
+        ((finrank ℝ E' : ℤ) - finrank ℝ E) (by rw [hdim, sub_self])).hom.app _ ≫
       (hX₀.neg hf₀).dgMorseComplexDirectHom φ (hX₁.neg hf₁) (h₀.neg hf₀) (h₁.neg hf₁) hf₀.neg
         hf₁.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
         (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
@@ -312,23 +388,23 @@ theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_s
       (d • 𝟙 _)) :=
   nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id_of_augment_eq
     hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hdim d
-    (sum_augment_mul_augment_mul_augment_chain_eq_mul h hφ h₀ h₁ hf₀ hf₁ h' hc₀ hc₁ T T' Γ hT hνT
-      hT' hνT' hμΓ hΓ hp hmax hdim hμ hν hd) 𝓕
+    (sum_augment_mul_augment_mul_augment_chain_eq_mul h h₀ h₁ hf₀ hf₁ h' hφ hc₀ hc₁ T
+      T' Γ hT hμT hT' hμT' hμΓ hΓ hdim hμ hν hd) 𝓕
 
-include h hφ h' hT hνT hT' hνT' hμΓ hΓ hp hmax hdim hμ hν hd K Γ hε in
-/-- **`φ_* φ_! = deg₂(φ) · Id` in DG Morse homology.** Under the hypotheses of
+include h h₀ h₁ hf₀ h' hφ hT hμT hT' hμT' hμΓ hΓ hdim hμ hν hd K Γ hε in
+/-- **The direct map after the Umkehr map is the mod 2 degree**, `φ_* φ_! = deg₂(φ) · Id`. Under
+the hypotheses of
 `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_smul_id` (a coefficient
-ring whose only unit is `1`, chains of fundamental classes, a single maximum of `f₀` and
-`φ_* μ = d • ν`), in every degree of DG Morse homology the Umkehr map `φ_!` built from `T`,
-followed by the direct map `φ_*` built from `T'`, is multiplication by the mod 2 degree `d` of `φ`.
-This is the mod 2 form of Proposition 10.6.1 of Barraud, Damian, Humilière and Oancea, which needs
-no orientation of `M` or `M'`. -/
+ring whose only unit is `1`, a map `φ` Morse–Smale for `(X₀, X₁)` and for `(-X₀, -X₁)` between
+closed manifolds of the same dimension, and chains of fundamental classes), in every degree of DG
+Morse homology, the Umkehr map `φ_!` followed by the direct map `φ_*` is multiplication by the
+degree `d` of `φ` with coefficients in `R`. -/
 theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul
     (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) :
     homologyMap (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
         hθ g hg H Tm T 𝓕 ≫
       (CochainComplex.shiftFunctorZero' (ModuleCat R)
-        ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E) (by rw [hdim, sub_self])).hom.app _ ≫
+        ((finrank ℝ E' : ℤ) - finrank ℝ E) (by rw [hdim, sub_self])).hom.app _ ≫
       (hX₀.neg hf₀).dgMorseComplexDirectHom φ (hX₁.neg hf₁) (h₀.neg hf₀) (h₁.neg hf₁) hf₀.neg
         hf₁.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
         (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
@@ -344,8 +420,10 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul
       d • 𝟙 _ :=
   homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq
     hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hdim d
-    (sum_augment_mul_augment_mul_augment_chain_eq_mul h hφ h₀ h₁ hf₀ hf₁ h' hc₀ hc₁ T T' Γ hT hνT
-      hT' hνT' hμΓ hΓ hp hmax hdim hμ hν hd) 𝓕 k
+    (sum_augment_mul_augment_mul_augment_chain_eq_mul h h₀ h₁ hf₀ hf₁ h' hφ hc₀ hc₁ T
+      T' Γ hT hμT hT' hμT' hμΓ hΓ hdim hμ hν hd) 𝓕 k
+
+end Main
 
 end IsMorseSmaleMap
 

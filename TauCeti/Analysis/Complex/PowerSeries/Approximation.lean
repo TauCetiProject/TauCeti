@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 
 /-!
 # Approximating holomorphic functions on a disc or bounded set by Taylor polynomials
@@ -20,7 +21,10 @@ its Taylor series at `c`. These partial sums are polynomial in `z - c`, hence en
 function is uniformly approximated on `closedBall c r` by entire functions. For a scalar entire
 function `f : ℂ → ℂ`, its Taylor series at `0` has infinite radius of convergence, giving uniform
 approximation by `Polynomial ℂ` on every bounded set `K ⊆ ℂ`
-(`Differentiable.exists_polynomial_norm_sub_lt`).
+(`Differentiable.exists_polynomial_norm_sub_lt`). By radial dilation, any function continuous on
+`closedBall c R` and holomorphic on `ball c R` is first uniformly approximated on `closedBall c R`
+by a function holomorphic on a strictly larger open disc `ball c R₁` (`R < R₁`)
+(`ContinuousOn.exists_differentiableOn_ball_norm_sub_lt`).
 
 This is the disc case of Runge's approximation theorem. It is the correction step in the
 solution of the inhomogeneous Cauchy–Riemann equation on a disc by exhaustion, where local
@@ -38,6 +42,44 @@ public section
 
 open Metric
 open scoped NNReal ENNReal
+
+/-- A function continuous on a closed disc `closedBall c R` and holomorphic on the open disc
+`ball c R` is uniformly approximated on `closedBall c R` by a function holomorphic on a strictly
+larger open disc `ball c R₁` (`R < R₁`). -/
+theorem ContinuousOn.exists_differentiableOn_ball_norm_sub_lt {W : Type*}
+    [SeminormedAddCommGroup W] [NormedSpace ℂ W] {f : ℂ → W} {c : ℂ} {R ε : ℝ}
+    (hc : ContinuousOn f (closedBall c R)) (hd : DifferentiableOn ℂ f (ball c R)) (hε : 0 < ε) :
+    ∃ R₁ > R, ∃ g : ℂ → W, DifferentiableOn ℂ g (ball c R₁) ∧
+      ∀ z ∈ closedBall c R, ‖f z - g z‖ < ε := by
+  rcases lt_trichotomy R 0 with hR | rfl | hR
+  · exact ⟨0, hR, 0, differentiableOn_const 0, by simp [closedBall_eq_empty.2 hR]⟩
+  · exact ⟨1, zero_lt_one, fun _ ↦ f c, differentiableOn_const _, by simp [hε]⟩
+  · obtain ⟨δ, hδ, hδ_bound⟩ := Metric.uniformContinuousOn_iff.mp
+      ((isCompact_closedBall c R).uniformContinuousOn_of_continuous hc) ε hε
+    set t : ℝ := min (1 / 2) (δ / (2 * R))
+    have ht_pos : 0 < t := lt_min (by norm_num) (div_pos hδ (by positivity))
+    set r : ℝ := 1 - t
+    have hr_pos : 0 < r := by linarith [min_le_left (1 / 2) (δ / (2 * R))]
+    have hr_norm : ‖(r : ℂ)‖ = r := by rw [Complex.norm_real, Real.norm_of_nonneg hr_pos.le]
+    have ht_norm : ‖1 - (r : ℂ)‖ = t := by
+      simp [r, Complex.norm_real, Real.norm_of_nonneg ht_pos.le]
+    refine ⟨R / r, (lt_div_iff₀ hr_pos).mpr (by nlinarith),
+      fun z ↦ f (AffineMap.homothety c (r : ℂ) z), ?_, fun z hz ↦ ?_⟩
+    · refine hd.comp
+        (by simp only [AffineMap.coe_homothety, vsub_eq_sub, vadd_eq_add]; fun_prop :
+          DifferentiableOn ℂ (AffineMap.homothety c (r : ℂ)) (ball c (R / r))) fun z hz ↦ ?_
+      rw [mem_ball, dist_homothety_center, hr_norm, dist_comm]
+      exact (lt_div_iff₀' hr_pos).mp (mem_ball.mp hz)
+    · have hrz_mem : AffineMap.homothety c (r : ℂ) z ∈ closedBall c R := by
+        rw [mem_closedBall, dist_homothety_center, hr_norm, dist_comm]
+        nlinarith [mem_closedBall.mp hz, dist_nonneg (x := z) (y := c)]
+      have hdist_lt : dist z (AffineMap.homothety c (r : ℂ) z) < δ := by
+        rw [dist_comm, dist_homothety_self, ht_norm, dist_comm]
+        calc t * dist z c ≤ (δ / (2 * R)) * R :=
+              mul_le_mul (min_le_right _ _) (mem_closedBall.mp hz) dist_nonneg (by positivity)
+          _ = δ / 2 := by field_simp
+          _ < δ := half_lt_self hδ
+      simpa [dist_eq_norm] using hδ_bound z hz _ hrz_mem hdist_lt
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
 
