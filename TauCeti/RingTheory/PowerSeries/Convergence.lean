@@ -69,9 +69,6 @@ when `A` is complete, `r` is attained as a norm in `A`, and either `ENNReal.ofRe
 * `PowerSeries.summable_norm_of_lt_radius_of_norm_smul_le`, `PowerSeries.summable_of_lt_radius` and
   `PowerSeries.hasSum_evalAt_of_lt_radius`: absolute summability and evaluation strictly inside
   `f.radius` under a contractive or bounded scalar action, without ultrametricity.
-* `PowerSeries.summable_norm_smul_pow_of_norm_le` and `PowerSeries.norm_evalAt_sub_sum_range_le`:
-  a summable coefficient majorant `M = ∑ ‖aₙ‖ ρⁿ` gives absolute convergence on the closed ball
-  `‖x‖ ≤ ρ` and the explicit tail bound `‖f(x) - ∑_{n < N} aₙ • xⁿ‖ ≤ M (‖x‖ / ρ) ^ N`.
 * `PowerSeries.convergenceRadius_le_radius`, `PowerSeries.convergenceRadius_pos_iff_radius_pos`,
   `PowerSeries.convergenceRadius_eq_zero_iff_radius_eq_zero` and
   `PowerSeries.convergenceRadius_eq_top_iff`: upper bound by `f.radius`, and characterizations of
@@ -458,57 +455,6 @@ theorem hasSum_evalAt_of_lt_radius {R A : Type*} [NormedCommRing R] [SeminormedR
     (hx : ‖x‖ₑ < f.radius) :
     HasSum (fun n ↦ coeff n f • x ^ n) (f.evalAt x) :=
   hasSum_evalAt_of_summable_norm (summable_norm_of_lt_radius_of_norm_smul_le norm_smul_le hx)
-
-/-- If the weighted coefficient norms `‖aₙ‖ ρⁿ` of `f = ∑ aₙ Xⁿ` are summable, then the terms
-`aₙ • xⁿ` are absolutely summable at every point `x` of the closed ball `‖x‖ ≤ ρ`, in any
-seminormed ring with a bounded scalar action. -/
-theorem summable_norm_smul_pow_of_norm_le {R A : Type*} [SeminormedRing R] [SeminormedRing A]
-    [SMulZeroClass R A] [IsBoundedSMul R A] {f : R⟦X⟧} {ρ : ℝ}
-    (hf : Summable fun n ↦ ‖coeff n f‖ * ρ ^ n) {x : A} (hx : ‖x‖ ≤ ρ) :
-    Summable fun n ↦ ‖coeff n f • x ^ n‖ :=
-  summable_norm_smul_pow_of_summable_norm_mul_pow <| hf.of_nonneg_of_le
-    (fun n ↦ mul_nonneg (norm_nonneg _) (pow_nonneg (norm_nonneg x) n)) fun n ↦
-      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg x) hx n) (norm_nonneg _)
-
-/-- For `0 ≤ t ≤ ρ`, `t ^ (n + N) ≤ ρ ^ (n + N) * (t / ρ) ^ N`, including `ρ = 0`. -/
-private theorem pow_add_le_pow_add_mul_div_pow {t ρ : ℝ} (ht : 0 ≤ t) (htρ : t ≤ ρ) (n N : ℕ) :
-    t ^ (n + N) ≤ ρ ^ (n + N) * (t / ρ) ^ N := by
-  rcases (ht.trans htρ).eq_or_lt with rfl | hρ
-  · obtain rfl : t = 0 := le_antisymm htρ ht
-    rcases N with _ | N <;> simp
-  · rw [div_pow, pow_add t, pow_add ρ, mul_assoc, mul_div_cancel₀ _ (pow_ne_zero N hρ.ne')]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ht htρ n) (pow_nonneg ht N)
-
-/-- **Explicit geometric tail bound.** In a complete normed algebra with a bounded scalar
-action and `‖1‖ = 1`, let `f = ∑ aₙ Xⁿ` have summable weighted coefficient norms
-`M = ∑ ‖aₙ‖ ρⁿ`. At every point `x` with `‖x‖ ≤ ρ`, truncating `f(x)` before degree `N` costs at
-most `M * (‖x‖ / ρ) ^ N`. For `N = 0` this is the bound `‖f(x)‖ ≤ M`. -/
-theorem norm_evalAt_sub_sum_range_le {R A : Type*} [SeminormedCommRing R] [NormedRing A]
-    [NormOneClass A] [Algebra R A] [IsBoundedSMul R A] [CompleteSpace A] {f : R⟦X⟧} {ρ : ℝ}
-    (hf : Summable fun n ↦ ‖coeff n f‖ * ρ ^ n) {x : A} (hx : ‖x‖ ≤ ρ) (N : ℕ) :
-    ‖f.evalAt x - ∑ n ∈ Finset.range N, coeff n f • x ^ n‖ ≤
-      (∑' n, ‖coeff n f‖ * ρ ^ n) * (‖x‖ / ρ) ^ N := by
-  have hρ : 0 ≤ ρ := (norm_nonneg x).trans hx
-  have hsx := summable_norm_smul_pow_of_norm_le hf hx
-  rw [evalAt_def, ← hsx.of_norm.sum_add_tsum_nat_add N, add_sub_cancel_left]
-  have hfN : Summable fun n ↦ ‖coeff (n + N) f‖ * ρ ^ (n + N) :=
-    (summable_nat_add_iff (f := fun n ↦ ‖coeff n f‖ * ρ ^ n) N).2 hf
-  have htail : Summable fun n ↦ ‖coeff (n + N) f • x ^ (n + N)‖ :=
-    (summable_nat_add_iff (f := fun n ↦ ‖coeff n f • x ^ n‖) N).2 hsx
-  refine (norm_tsum_le_tsum_norm htail).trans ?_
-  calc ∑' n, ‖coeff (n + N) f • x ^ (n + N)‖
-      ≤ ∑' n, ‖coeff (n + N) f‖ * ρ ^ (n + N) * (‖x‖ / ρ) ^ N := by
-        refine htail.tsum_le_tsum (fun n ↦ ?_) (hfN.mul_right _)
-        refine (norm_smul_le _ _).trans ?_
-        rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left ((norm_pow_le _ _).trans
-          (pow_add_le_pow_add_mul_div_pow (norm_nonneg x) hx n N)) (norm_nonneg _)
-    _ = (∑' n, ‖coeff (n + N) f‖ * ρ ^ (n + N)) * (‖x‖ / ρ) ^ N := tsum_mul_right
-    _ ≤ (∑' n, ‖coeff n f‖ * ρ ^ n) * (‖x‖ / ρ) ^ N := by
-        refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg (div_nonneg (norm_nonneg x) hρ) N)
-        rw [← hf.sum_add_tsum_nat_add N]
-        exact le_add_of_nonneg_left (Finset.sum_nonneg fun n _ ↦
-          mul_nonneg (norm_nonneg _) (pow_nonneg hρ n))
 
 /-- **Comparison with the coefficient radius.** The pointwise convergence radius
 `f.convergenceRadius A` never exceeds the intrinsic coefficient radius `f.radius`. Neither
