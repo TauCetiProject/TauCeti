@@ -96,9 +96,10 @@ theorem unitaryFactor_eq_of_mul_eq_mul_of_posDiag (hw : ∀ i, w i ≠ 0) (ho : 
     exact mul_mem hc (inv_mem hb)
   have h_diag (i : n) : (t : Matrix n n ℂ) i i = 1 := by
     have h_t_pos : 0 < (t : Matrix n n ℂ) i i := by
-      rw [ht_eq, Units.val_mul, (mem_blockTriangularGroup_iff.1 hc).mul_apply_self
-        (mem_blockTriangularGroup_iff.1 (inv_mem hb)) ho,
-        val_inv_apply_self_of_mem_blockTriangularGroup ho hb]
+      have hdiag := congrFun ((mem_blockTriangularGroup_iff.1 hc).diag_mul ho
+        (mem_blockTriangularGroup_iff.1 (inv_mem hb))) i
+      simp only [Pi.mul_apply, diag_apply] at hdiag
+      rw [ht_eq, Units.val_mul, hdiag, val_inv_apply_self_of_mem_blockTriangularGroup ho hb]
       exact mul_pos (h_pos_c i) (inv_pos.2 (h_pos_b i))
     rw [Complex.eq_coe_norm_of_nonneg h_t_pos.le,
       norm_apply_self_eq_one_of_mem_unitaryGroupOf_of_mem_blockTriangularGroup hw ho ht_G ht_B,

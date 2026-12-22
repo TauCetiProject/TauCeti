@@ -98,7 +98,8 @@ theorem mem_unramifiedCondition_iff {c : continuousCohomology 1 X} :
 /-- **Coefficient maps preserve unramified classes**: by naturality of restriction, a morphism
 `f : X ⟶ Y` carries the unramified classes of `X` into those of `Y`. -/
 theorem map_unramifiedCondition_le {Y : TopRep.{max v w} R G} (f : X ⟶ Y) :
-    (unramifiedCondition I X).map (coeffMap f 1).hom.toLinearMap ≤ unramifiedCondition I Y := by
+    (unramifiedCondition I X).map ((continuousCohomologyFunctor _ _ 1).map f).hom.toLinearMap ≤
+      unramifiedCondition I Y := by
   rintro _ ⟨c, hc, rfl⟩
   rw [SetLike.mem_coe, mem_unramifiedCondition_iff] at hc
   rw [mem_unramifiedCondition_iff, ContinuousLinearMap.coe_coe, ← ConcreteCategory.comp_apply,
@@ -107,7 +108,7 @@ theorem map_unramifiedCondition_le {Y : TopRep.{max v w} R G} (f : X ⟶ Y) :
 /-- A coefficient map sends an unramified class to an unramified class. -/
 theorem coeffMap_mem_unramifiedCondition {Y : TopRep.{max v w} R G} (f : X ⟶ Y)
     {c : continuousCohomology 1 X} (hc : c ∈ unramifiedCondition I X) :
-    coeffMap f 1 c ∈ unramifiedCondition I Y :=
+    (continuousCohomologyFunctor _ _ 1).map f c ∈ unramifiedCondition I Y :=
   map_unramifiedCondition_le I f (Submodule.mem_map_of_mem hc)
 
 /-- **The unramified condition is antitone in the subgroup**: a class whose restriction to `J`
@@ -142,7 +143,8 @@ theorem unramifiedCondition_ofDiscreteModule_eq_range :
     -- Universes pinned at `.{0, u, u}`, the levels the statement elaborates to, as in
     -- `TauCeti.ContCohomology.coeffMap_ofDiscreteModuleQuotient_comp_infl`.
     unramifiedCondition I (ofDiscreteModule ℤ G M) =
-      LinearMap.range (coeffMap.{0, u, u} (ofDiscreteModuleQuotient G M I) 1 ≫
+      LinearMap.range
+        ((continuousCohomologyFunctor.{0, u, u} _ _ 1).map (ofDiscreteModuleQuotient G M I) ≫
         infl.{0, u, u} I (ofDiscreteModule ℤ G M) 1).hom.toLinearMap := by
   refine le_antisymm (fun c hc ↦ ?_) ?_
   · -- Read `c` and its restriction in the explicit model, where inflation–restriction is exact.
@@ -161,8 +163,10 @@ theorem unramifiedCondition_ofDiscreteModule_eq_range :
     exact (ConcreteCategory.comp_apply _ _ _).trans this
   · rintro _ ⟨y, rfl⟩
     exact range_infl_le_unramifiedCondition I _
-      ⟨coeffMap (ofDiscreteModuleQuotient G M I) 1 y, (ConcreteCategory.comp_apply
-        (coeffMap (ofDiscreteModuleQuotient G M I) 1) (infl I (ofDiscreteModule ℤ G M) 1) y).symm⟩
+      ⟨(continuousCohomologyFunctor _ _ 1).map (ofDiscreteModuleQuotient G M I) y,
+        (ConcreteCategory.comp_apply
+        ((continuousCohomologyFunctor _ _ 1).map (ofDiscreteModuleQuotient G M I))
+          (infl I (ofDiscreteModule ℤ G M) 1) y).symm⟩
 
 end Discrete
 

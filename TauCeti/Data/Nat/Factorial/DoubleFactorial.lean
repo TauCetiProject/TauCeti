@@ -17,17 +17,20 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records four elementary facts about it:
+Gaussian. This file records six elementary facts about it:
 
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
 * `Nat.choose_two_mul_mul_doubleFactorial_le`: `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`;
 * `Nat.doubleFactorial_two_mul_sub_one_le_pow`: `(2n - 1)‼ ≤ n ^ n`;
+* `Nat.factorial_le_doubleFactorial_two_mul_sub_one`: `n! ≤ (2n - 1)‼`;
+* `Nat.three_pow_mul_factorial_le_two_pow_mul_doubleFactorial`: `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for
+  `n ≥ 5`;
 * `Nat.three_pow_sub_one_le_doubleFactorial_two_mul_sub_one`: `3 ^ (n - 1) ≤ (2n - 1)‼`.
 
 The second compares the binomial expansion of `(x + y) ^ (2m)` with that of
 `(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is the
 inductive step of Khintchine's inequality with Gaussian constants. The third converts those
-constants into the bound `m ^ m`. The fourth compares the Gaussian moments with the even moments
+constants into the bound `m ^ m`. The sixth compares the Gaussian moments with the even moments
 `3 ^ (n - 1)` of the sparse sign law.
 -/
 
@@ -92,6 +95,26 @@ theorem doubleFactorial_two_mul_sub_one_le_pow (n : ℕ) : (2 * n - 1)‼ ≤ n 
       _ ≤ (n + 1 + 1) * (2 * (n + 1) ^ (n + 1)) := by nlinarith [Nat.zero_le ((n + 1) ^ (n + 1))]
       _ ≤ (n + 1 + 1) * (n + 1 + 1) ^ (n + 1) := by gcongr
       _ = (n + 1 + 1) ^ (n + 1 + 1) := by ring
+
+/-- `n! ≤ (2n - 1)‼`. -/
+theorem factorial_le_doubleFactorial_two_mul_sub_one (n : ℕ) : n ! ≤ (2 * n - 1)‼ := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega, doubleFactorial_add_one, factorial_succ]
+    exact Nat.mul_le_mul (by omega) ih
+
+/-- `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for `n ≥ 5`: the factor `2n + 1` of `(2n + 1)‼` exceeds
+`(3 / 2) (n + 1)` once `n ≥ 1`, and the inequality holds at `n = 5`. It fails at `n = 4`. -/
+theorem three_pow_mul_factorial_le_two_pow_mul_doubleFactorial {n : ℕ} (hn : 5 ≤ n) :
+    3 ^ n * n ! ≤ 2 ^ n * (2 * n - 1)‼ := by
+  induction n, hn using Nat.le_induction with
+  | base => decide
+  | succ n hn ih =>
+    rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega, doubleFactorial_add_one, factorial_succ]
+    calc 3 ^ (n + 1) * ((n + 1) * n !) = 3 * (n + 1) * (3 ^ n * n !) := by ring
+      _ ≤ 2 * (2 * n + 1) * (2 ^ n * (2 * n - 1)‼) := Nat.mul_le_mul (by omega) ih
+      _ = 2 ^ (n + 1) * ((2 * n + 1) * (2 * n - 1)‼) := by ring
 
 /-- `3 ^ (n - 1) ≤ (2n - 1)‼`: each factor `2k + 1` of `(2n - 1)‼` with `k ≥ 1` is at least `3`. -/
 theorem three_pow_sub_one_le_doubleFactorial_two_mul_sub_one (n : ℕ) :

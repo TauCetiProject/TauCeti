@@ -653,7 +653,7 @@ noncomputable def pentagonMapOnGenerator (C : ColumnTurn n) (x : GridState n) :
 @[simp]
 theorem pentagonMapOnGenerator_apply (C : ColumnTurn n) (x y : GridState n) :
     G.pentagonMapOnGenerator R C x y = G.pentagonCoefficient R C x y := by
-  rw [pentagonMapOnGenerator, Finsupp.finsetSum_apply, Finset.sum_eq_single y]
+  rw [pentagonMapOnGenerator, sum_apply, Finset.sum_eq_single y]
   · simp
   · intro z _ hz
     simp [hz.symm]

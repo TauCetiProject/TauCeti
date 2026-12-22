@@ -335,6 +335,14 @@ def serreSpectralSequenceMap :
   Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
     (CochainComplex.spectralObjectMap (M.fibrationComparisonFiltrationMap p hM hm))
 
+/-- `TauCeti.BrownModel.serreSpectralSequenceMap` is the morphism of spectral sequences of the
+morphism of filtration functors induced by the fibration comparison. -/
+theorem serreSpectralSequenceMap_def :
+    M.serreSpectralSequenceMap p hM hm =
+      Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+        (CochainComplex.spectralObjectMap (M.fibrationComparisonFiltrationMap p hM hm)) :=
+  (rfl)
+
 /-- On the stage `q`, identified with the stage `F_q` of the index filtration and with the chains
 over the preimage of the `q`-skeleton, the morphism of filtration functors is the stage cochain
 map. -/

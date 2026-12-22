@@ -110,6 +110,41 @@ instance : (toHopfModuleCat k H).Additive where
 
 instance : (toHopfModuleCat k H).Linear k where
 
+/-- Finiteness over the scalar field implies finite generation over the algebra. -/
+theorem isFinite_le_isFG : HopfModuleCat.isFinite k H ≤ ModuleCat.isFG H := by
+  intro M hM
+  let X : FiniteHopfModuleCat k H := ⟨M, hM⟩
+  let : Module.Finite k X := X.property
+  exact (ModuleCat.isFG_iff _).mpr (Module.Finite.of_restrictScalars_finite k H X)
+
+/-- Compare finite-dimensional modules with finitely generated algebra modules. -/
+def toFGModuleCat : FiniteHopfModuleCat k H ⥤ FGModuleCat.{u} H :=
+  ObjectProperty.ιOfLE (isFinite_le_isFG k H)
+
+/-- The finite-module comparison is the inclusion induced by finite generation. -/
+theorem toFGModuleCat_eq_ιOfLE :
+    toFGModuleCat k H = ObjectProperty.ιOfLE (isFinite_le_isFG k H) := (rfl)
+
+instance : (toFGModuleCat k H).Full :=
+  ObjectProperty.full_ιOfLE (isFinite_le_isFG k H)
+
+instance : (toFGModuleCat k H).Faithful :=
+  ObjectProperty.faithful_ιOfLE (isFinite_le_isFG k H)
+
+instance : (toFGModuleCat k H).Additive where
+
+/-- The comparison keeps the underlying algebra module. -/
+@[simp]
+theorem toFGModuleCat_obj_obj (M : FiniteHopfModuleCat k H) :
+    ((toFGModuleCat k H).obj M).obj = M.obj := (rfl)
+
+/-- The comparison sends a morphism to its underlying algebra-linear map. -/
+@[simp]
+theorem toFGModuleCat_map_hom {M N : FiniteHopfModuleCat k H} (f : M ⟶ N) :
+    ((toFGModuleCat k H).map f).hom =
+      eqToHom (toFGModuleCat_obj_obj k H M) ≫ f.hom ≫
+        eqToHom (toFGModuleCat_obj_obj k H N).symm := (rfl)
+
 /-- Forget the `H`-action: the inclusion followed by the forgetful functor of all modules,
 native restriction of scalars to `k`. -/
 abbrev forgetToModule : FiniteHopfModuleCat k H ⥤ ModuleCat.{u} k :=

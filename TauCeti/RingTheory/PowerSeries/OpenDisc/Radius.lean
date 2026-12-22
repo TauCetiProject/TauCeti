@@ -29,6 +29,9 @@ agree on that whole disc.
 
 * `PowerSeries.onOpenDisc_iff_ofReal_le_radius`: `f` lies on the open disc of radius `R₀` exactly
   when `R₀ ≤ radius f`.
+* `PowerSeries.radius_le_radius_of_forall_onOpenDisc`: radii are compared through the open discs
+  of real radius on which the series lie; `PowerSeries.radius_le_radius_derivative`: in
+  particular, formal differentiation does not decrease the radius.
 * `PowerSeries.OnOpenDisc.le_radius_ofScalars`: the radius of the scalar formal multilinear series
   is at least the open-disc radius.
 * `PowerSeries.exists_onOpenDisc_of_ofReal_lt_radius` and
@@ -73,6 +76,14 @@ theorem onOpenDisc_iff_ofReal_le_radius {R₀ : ℝ} :
     rw [← ofReal_norm, Real.norm_eq_abs, abs_of_pos ht]
     exact ((ENNReal.ofReal_lt_ofReal_iff (ht.trans htR)).mpr htR).trans_le h
 
+/-- **Comparing radii through open discs.** If every open disc of real radius on which `f` lies
+also carries `g`, then the radius of `g` is at least that of `f`. -/
+theorem radius_le_radius_of_forall_onOpenDisc {S : Type*} [NormedRing S] {g : S⟦X⟧}
+    (h : ∀ R₀ : ℝ, f.OnOpenDisc R₀ → g.OnOpenDisc R₀) : f.radius ≤ g.radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun s hs ↦ ?_
+  rw [← ENNReal.ofReal_coe_nnreal] at hs ⊢
+  exact onOpenDisc_iff_ofReal_le_radius.mp (h s (onOpenDisc_iff_ofReal_le_radius.mpr hs.le))
+
 /-- If `t` lies strictly below the radius of `f`, then `f` lies on an open disc of some real
 radius `R₀ > t`. -/
 theorem exists_onOpenDisc_of_ofReal_lt_radius {t : ℝ} (ht : ENNReal.ofReal t < f.radius) :
@@ -92,6 +103,11 @@ theorem exists_onOpenDisc_of_le_radius {g : R⟦X⟧} {r : ℝ≥0∞} (hf : r �
   exact ⟨min R₁ R₂, lt_min hR₁ hR₂, hf₁.mono (min_le_left _ _), hg₂.mono (min_le_right _ _)⟩
 
 end NormedRing
+
+/-- Formal differentiation does not decrease the radius of convergence. -/
+theorem radius_le_radius_derivative {R : Type*} [NormedCommRing R] (f : R⟦X⟧) :
+    f.radius ≤ (d⁄dX f).radius :=
+  radius_le_radius_of_forall_onOpenDisc fun _ hf ↦ hf.derivative
 
 /-- If `f` lies on the open disc of radius `R₀`, its scalar formal multilinear series
 over the normed algebra `E` has radius at least `R₀`. -/

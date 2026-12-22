@@ -151,7 +151,7 @@ theorem mul_norm_apply_sub_apply_projection_le (hcov : cov.IsMetricCompatible)
     (w : cov.SobolevH1) :
     R * ‖T (toLp cov w) - T (b.projection {i | μ i + 1 ≤ R ^ 2} (toLp cov w))‖ ≤
       ‖T‖ * ‖w‖ := by
-  refine b.mul_norm_apply_sub_apply_projection_le (fun i ↦ ?_) (fun v ↦ ?_) T hR w
+  refine b.mul_norm_apply_sub_apply_projection_le (fun i ↦ ?_) (fun v ↦ ⟨_, le_rfl, ?_⟩) T hR w
   · linarith [nonneg_of_forall_energyForm_eq (hμ i) (by rw [hu]; exact b.orthonormal.ne_zero i)]
   · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hcov hu hμ v
 
@@ -166,7 +166,7 @@ theorem norm_comp_toLp_sub_comp_projection_comp_toLp_le (hcov : cov.IsMetricComp
     {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
     (T : LpSection ℝ F V 2 (riemannianVolume I M) →L[ℝ] X) {R : ℝ} (hR : 0 < R) :
     ‖T ∘L toLp cov - T ∘L b.projection {i | μ i + 1 ≤ R ^ 2} ∘L toLp cov‖ ≤ ‖T‖ / R := by
-  refine b.norm_comp_sub_comp_projection_comp_le (fun i ↦ ?_) (fun v ↦ ?_) T hR
+  refine b.norm_comp_sub_comp_projection_comp_le (fun i ↦ ?_) (fun v ↦ ⟨_, le_rfl, ?_⟩) T hR
   · linarith [nonneg_of_forall_energyForm_eq (hμ i) (by rw [hu]; exact b.orthonormal.ne_zero i)]
   · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hcov hu hμ v
 
@@ -182,7 +182,7 @@ theorem tendsto_norm_comp_toLp_sub_comp_projection_comp_toLp (hcov : cov.IsMetri
     (T : LpSection ℝ F V 2 (riemannianVolume I M) →L[ℝ] X) :
     Tendsto (fun R : ℝ ↦
         ‖T ∘L toLp cov - T ∘L b.projection {i | μ i + 1 ≤ R ^ 2} ∘L toLp cov‖) atTop (𝓝 0) := by
-  refine b.tendsto_norm_comp_sub_comp_projection_comp (fun i ↦ ?_) (fun v ↦ ?_) T
+  refine b.tendsto_norm_comp_sub_comp_projection_comp (fun i ↦ ?_) (fun v ↦ ⟨_, le_rfl, ?_⟩) T
   · linarith [nonneg_of_forall_energyForm_eq (hμ i) (by rw [hu]; exact b.orthonormal.ne_zero i)]
   · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hcov hu hμ v
 

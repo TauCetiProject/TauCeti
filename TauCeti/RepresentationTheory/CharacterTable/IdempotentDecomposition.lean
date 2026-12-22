@@ -184,15 +184,15 @@ theorem sum_primitiveCentralIdempotent :
   refine MonoidAlgebra.ext (Finsupp.ext fun y => ?_)
   have hcoeff : (∑ i, primitiveCentralIdempotent (ρ i)).coeff y =
       (Nat.card G : k)⁻¹ * ∑ i, (ρ i).character 1 * (ρ i).character y⁻¹ := by
-    rw [MonoidAlgebra.coeff_sum, Finset.sum_apply', Finset.mul_sum]
+    rw [MonoidAlgebra.coeff_sum, sum_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by
       rw [primitiveCentralIdempotent_coeff, mul_assoc]
   simp_rw [hcoeff, _root_.Representation.char_one]
   rw [sum_finrank_mul_character ρ hind hcard y⁻¹, MonoidAlgebra.one_def,
     MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases hy : (1 : G) = y
-  · rw [ite_eq_left hy, ite_eq_left (by rw [← hy, inv_one]), inv_mul_cancel₀ (Invertible.ne_zero _)]
-  · rw [ite_eq_right hy, ite_eq_right (by rwa [inv_eq_one, eq_comm]), mul_zero]
+  by_cases hy : y = (1 : G)
+  · rw [ite_eq_left hy, ite_eq_left (by rw [hy, inv_one]), inv_mul_cancel₀ (Invertible.ne_zero _)]
+  · rw [ite_eq_right hy, ite_eq_right (by rwa [inv_eq_one]), mul_zero]
 
 /-- **The primitive central idempotents of a complete family sum to `1`**, read in the centre of
 the group algebra. -/

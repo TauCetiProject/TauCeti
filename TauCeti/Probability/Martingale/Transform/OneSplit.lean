@@ -353,7 +353,8 @@ theorem MeasureTheory.Martingale.exists_oneSplitPartitions_scalarTransform
       (∀ j : Fin (n + 1), f j =ᵐ[μ] g (t j) ∧
         scalarTransform v f j =ᵐ[μ] scalarTransform w g (t j)) ∧
       (f 0 =ᵐ[μ] 0 → g 0 =ᵐ[μ] 0) ∧ ((∃ c : 𝕜, v 0 = fun _ => c) → (P 0).card = 1) := by
-  obtain ⟨Q, hQuniv, hQ, hQQ, hvQ, hQ0, hfQ⟩ := exists_stage_partitions hf.1 hfin hv0 hv
+  obtain ⟨Q, hQuniv, hQ, hQQ, hvQ, hQ0, hfQ⟩ :=
+    exists_stage_partitions hf.stronglyAdapted hfin hv0 hv
   obtain ⟨N, P, g, w, t, hP0, hP, ht, htN, hg, hw0, hw, htransform, hg0⟩ :=
     exists_oneSplitPartitions_of_stages hf Q hQ hQQ hvQ hQ0 hfQ
   exact ⟨N, P, g, w, t, hP, ht, htN, hg, hw0, hw, htransform, hg0, fun hc => by

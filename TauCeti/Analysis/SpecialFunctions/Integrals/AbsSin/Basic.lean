@@ -14,6 +14,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 The rectified sine `|sin|` is `π`-periodic and equals `sin` on `[0, π]`, so its integral over any
 interval of length `π` is `∫_0^π sin = 2`, and over any interval of length `2π` it is `4`.
+Shifting by `π/2` gives the same value `∫_0^π |cos θ| dθ = 2` for the rectified cosine, and
+periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`.
 
 Since `|sin|` is `1`-Lipschitz, it varies by at most `2π/n` on each cell of the uniform
 subdivision of a period into `n` cells, so the general left-endpoint error bound
@@ -26,6 +28,8 @@ in the phase `φ`.
 
 * `TauCeti.integral_abs_sin_add_pi`: `∫_a^{a + π} |sin θ| dθ = 2`;
 * `TauCeti.integral_abs_sin_add_two_pi`: `∫_a^{a + 2π} |sin θ| dθ = 4`;
+* `TauCeti.integral_abs_cos`, `TauCeti.integral_abs_cos_natCast_mul`: `∫_0^π |cos θ| dθ = 2` and
+  `∫_0^π |cos (kθ)| dθ = 2` for `k ≠ 0`;
 * `TauCeti.mul_sum_abs_sin_add_le`: the equally spaced Riemann sum of `|sin|` over a period is at
   most `4 + (2π)² / n`.
 -/
@@ -53,6 +57,25 @@ theorem integral_abs_sin_add_two_pi (a : ℝ) : ∫ θ in a..a + 2 * π, |sin θ
   rw [← intervalIntegral.integral_add_adjacent_intervals (hint a (a + π)) (hint _ _),
     integral_abs_sin_add_pi, show a + 2 * π = a + π + π by ring, integral_abs_sin_add_pi]
   norm_num
+
+/-- `∫₀^π |cos θ| dθ = 2`, the shift of `TauCeti.integral_abs_sin_add_pi` by `π/2`. -/
+theorem integral_abs_cos : ∫ θ in (0 : ℝ)..π, |cos θ| = 2 := by
+  have h : ∫ θ in (0 : ℝ)..π, |cos θ| = ∫ θ in (0 : ℝ)..π, |sin (θ + π / 2)| := by
+    simp [sin_add_pi_div_two]
+  rw [h, intervalIntegral.integral_comp_add_right (fun θ ↦ |sin θ|), zero_add,
+    add_comm π (π / 2), integral_abs_sin_add_pi]
+
+/-- `∫₀^π |cos(kθ)| dθ = 2` for every natural number `k ≠ 0`, by periodicity of `|cos|`. -/
+theorem integral_abs_cos_natCast_mul {k : ℕ} (hk : k ≠ 0) :
+    ∫ θ in (0 : ℝ)..π, |cos (k * θ)| = 2 := by
+  have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk
+  have hper : Function.Periodic (fun θ ↦ |cos θ|) π := fun θ ↦ by simp [cos_add_pi]
+  rw [intervalIntegral.integral_comp_mul_left (fun θ ↦ |cos θ|) hk', mul_zero]
+  have := hper.intervalIntegral_add_zsmul_eq (k : ℤ) 0 fun _ _ ↦
+    (by fun_prop : Continuous fun θ ↦ |cos θ|).intervalIntegrable _ _
+  simp only [zero_add, natCast_zsmul, nsmul_eq_mul] at this
+  rw [this, integral_abs_cos, smul_eq_mul]
+  field_simp
 
 /-- **Riemann sums of `|sin|` over a period.** For every phase `φ`, the Riemann sum of `|sin|` at
 the `n` equally spaced points `φ + j (2π / n)`, `j < n`, is at most the integral `4` plus

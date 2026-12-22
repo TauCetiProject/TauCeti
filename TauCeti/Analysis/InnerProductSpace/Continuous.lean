@@ -27,6 +27,9 @@ operator convergence on families of isometric or unitary operators.
 * `TauCeti.tendsto_of_tendsto_inner_of_norm_eq`: specialization to eventual norm equality.
 * `Bornology.IsBounded.image_inner`: the inner products of a bounded set with a fixed vector form
   a bounded set of reals.
+* `Dense.eq_of_inner_right_of_span`, `Dense.eq_of_inner_left_of_span`: two vectors with the same
+  inner products against a set whose span is dense are equal, refining Mathlib's
+  `Dense.eq_of_inner_right` and `Dense.eq_of_inner_left`, which need the set itself to be dense.
 -/
 
 public section
@@ -88,3 +91,23 @@ theorem Bornology.IsBounded.image_inner {E : Type*} [SeminormedAddCommGroup E]
   obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hK
   refine isBounded_iff_forall_norm_le.2 ⟨R * ‖u‖, Set.forall_mem_image.2 fun x hx ↦ ?_⟩
   exact (norm_inner_le_norm x u).trans (mul_le_mul_of_nonneg_right (hR x hx) (norm_nonneg u))
+
+/-- Two vectors with the same inner products `⟪v, x⟫_𝕜 = ⟪v, y⟫_𝕜` against every `v` in a set `S`
+whose span is dense are equal. -/
+theorem Dense.eq_of_inner_right_of_span {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] {S : Set E} (hS : Dense (Submodule.span 𝕜 S : Set E)) {x y : E}
+    (h : ∀ v ∈ S, ⟪v, x⟫_𝕜 = ⟪v, y⟫_𝕜) : x = y :=
+  -- The equality of inner products extends from `S` to its span, which is dense.
+  hS.eq_of_inner_right 𝕜 fun v hv ↦ by
+    induction hv using Submodule.span_induction with
+    | mem v hv => exact h v hv
+    | zero => simp
+    | add a b _ _ ha hb => simp [inner_add_left, ha, hb]
+    | smul c a _ ha => simp [inner_smul_left, ha]
+
+/-- Two vectors with the same inner products `⟪x, v⟫_𝕜 = ⟪y, v⟫_𝕜` against every `v` in a set `S`
+whose span is dense are equal. -/
+theorem Dense.eq_of_inner_left_of_span {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] {S : Set E} (hS : Dense (Submodule.span 𝕜 S : Set E)) {x y : E}
+    (h : ∀ v ∈ S, ⟪x, v⟫_𝕜 = ⟪y, v⟫_𝕜) : x = y :=
+  hS.eq_of_inner_right_of_span fun v hv ↦ by rw [← inner_conj_symm, h v hv, inner_conj_symm]

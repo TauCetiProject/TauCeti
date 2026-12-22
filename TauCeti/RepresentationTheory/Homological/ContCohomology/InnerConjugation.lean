@@ -287,7 +287,7 @@ include hφ hf
 is right translation by `g` after the action of `g`. In particular it is right translation by `g`
 on `G`-invariant elements. -/
 theorem resolutionMap_hom_apply_eq_resolutionTranslate (n : ℕ) (F : (resolutionX X n).V) :
-    (resolutionMap φ f n).hom F =
+    (resolutionResMap φ f n).hom F =
       (resolutionTranslate X g n).hom ((resolutionX X n).ρ g F) := by
   induction n with
   | zero => exact hf F
@@ -305,7 +305,7 @@ The homomorphism and the coefficient map are taken as hypotheses on their values
 statement applies to any presentation of the pair. No smoothness or discreteness of the
 coefficient representation is needed. -/
 theorem map_eq_id_of_inner (n : ℕ) :
-    map φ f n = 𝟙 (continuousCohomology n X) := by
+    resMap φ f n = 𝟙 (continuousCohomology n X) := by
   classical
   let K := homogeneousCochains X
   -- Restrict the prism operator to homogeneous cochains.
@@ -314,11 +314,11 @@ theorem map_eq_id_of_inner (n : ℕ) :
     exact TopModuleCat.ofHom ((translateHomotopy X g (j + 1)).restrict
       (fun _ hv => translateHomotopy_mem_invariants X g hv))
   -- The prism identity identifies the difference with Mathlib's null-homotopic map.
-  have heq : cochainsMap φ f - 𝟙 K = Homotopy.nullHomotopicMap' h := by
+  have heq : cochainsResMap φ f - 𝟙 K = Homotopy.nullHomotopicMap' h := by
     ext i v : 3
     apply Subtype.ext
     simp only [HomologicalComplex.sub_f_apply, HomologicalComplex.id_f]
-    have hs := TopModuleCat.hom_sub k ((cochainsMap φ f).f i) (𝟙 (K.X i))
+    have hs := TopModuleCat.hom_sub k ((cochainsResMap φ f).f i) (𝟙 (K.X i))
     dsimp only [TopModuleCat.Hom.hom] at hs
     rw [hs, sub_apply,
       TopModuleCat.hom_id k (K.X i), ContinuousLinearMap.id_apply, Submodule.coe_sub,
@@ -353,7 +353,7 @@ theorem map_eq_id_of_inner (n : ℕ) :
       rw [hh, hd, hd, hh]
       exact (d_translateHomotopy_add_translateHomotopy_d X g (i + 1) v.val).symm.trans
         (add_comm _ _)
-  have ho : Homotopy (cochainsMap φ f) (𝟙 K) :=
+  have ho : Homotopy (cochainsResMap φ f) (𝟙 K) :=
     Homotopy.equivSubZero.symm
       (heq.symm ▸ Homotopy.nullHomotopy' h)
   exact (ho.homologyMap_eq n).trans (HomologicalComplex.homologyMap_id K n)
@@ -376,7 +376,7 @@ theorem exists_map_eq_id_conj_smul (g : G) (n : ℕ) :
     ∃ (c : G →ₜ* G) (B : TopRep.res (c : G →* G) (ofDiscreteModule ℤ G N) ⟶
         ofDiscreteModule ℤ G N),
       (∀ x : G, c x = g⁻¹ * x * g) ∧ (∀ m : N, B.hom m = g • m) ∧
-        _root_.ContinuousCohomology.map c B n = 𝟙 _ := by
+        _root_.ContinuousCohomology.resMap c B n = 𝟙 _ := by
   let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g⁻¹)
   have hc (x : G) : c x = g⁻¹ * x * g := by simp [c]
   let B : TopRep.res (c : G →* G) (ofDiscreteModule ℤ G N) ⟶ ofDiscreteModule ℤ G N :=
@@ -456,31 +456,35 @@ isomorphism `resConjHom`: if `ψ x = a⁻¹ * φ x * a` for every `x`, then the 
 along `φ`. This is NSW's conjugation `a_*` (Chapter I, §5) acting trivially on `Hⁿ(G, X)`. -/
 @[reassoc]
 theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a) (n : ℕ) :
-    _root_.ContinuousCohomology.map ψ (𝟙 _) n ≫ coeffMap (resConjHom X a h) n =
-      _root_.ContinuousCohomology.map φ (𝟙 _) n := by
+    _root_.ContinuousCohomology.resMap ψ (𝟙 _) n ≫
+      (continuousCohomologyFunctor _ _ n).map (resConjHom X a h) =
+      _root_.ContinuousCohomology.resMap φ (𝟙 _) n := by
   let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj a⁻¹)
   have hc (x : G) : c x = a⁻¹ * x * a := by simp [c]
   let f : TopRep.res (c : G →* G) X ⟶ X := resConjHom X a (φ := MonoidHom.id G) hc
   have hψ : ψ.comp (ContinuousMonoidHom.id H) = c.comp φ :=
     ContinuousMonoidHom.ext fun x ↦ (h x).trans (hc _).symm
-  -- `map c f` is the identity, and composing it with the restriction along `φ` gives that
+  -- `resMap c f` is the identity, and composing it with the restriction along `φ` gives that
   -- along `c ∘ φ = ψ`, with coefficient map the action of `a`.
-  rw [coeffMap_def, ← _root_.ContinuousCohomology.map_comp ψ (ContinuousMonoidHom.id H) (𝟙 _)
+  rw
+    [continuousCohomologyFunctor_map,
+      ← _root_.ContinuousCohomology.resMap_comp ψ (ContinuousMonoidHom.id H) (𝟙 _)
       (resConjHom X a h) n,
-    ← Category.id_comp (_root_.ContinuousCohomology.map φ _ n),
+    ← Category.id_comp (_root_.ContinuousCohomology.resMap φ _ n),
     ← map_eq_id_of_inner a c hc f (fun _ ↦ rfl) n,
-    ← _root_.ContinuousCohomology.map_comp c φ f (𝟙 _) n]
+    ← _root_.ContinuousCohomology.resMap_comp c φ f (𝟙 _) n]
   exact map_congr_of_hom_apply hψ _ _ (fun _ ↦ rfl) n
 
 /-- The restrictions along conjugate homomorphisms have the same kernel on `Hⁿ(G, X)`. -/
 theorem map_hom_apply_eq_zero_iff_of_conj (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a)
     {n : ℕ} (x : continuousCohomology n X) :
-    (_root_.ContinuousCohomology.map ψ (𝟙 _) n).hom x = 0 ↔
-      (_root_.ContinuousCohomology.map φ (𝟙 _) n).hom x = 0 := by
-  have : IsIso (coeffMap (resConjHom X a h) n) :=
+    (_root_.ContinuousCohomology.resMap ψ (𝟙 _) n).hom x = 0 ↔
+      (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom x = 0 := by
+  have : IsIso ((continuousCohomologyFunctor _ _ n).map (resConjHom X a h)) :=
     (continuousCohomologyFunctor k H n).map_isIso (resConjIso X a h).hom
   rw [← map_comp_coeffMap_resConjHom X a φ ψ h n, ConcreteCategory.comp_apply,
-    (ConcreteCategory.bijective_of_isIso (coeffMap (resConjHom X a h) n)).1.eq_iff' (map_zero _)]
+    (ConcreteCategory.bijective_of_isIso
+      ((continuousCohomologyFunctor _ _ n).map (resConjHom X a h))).1.eq_iff' (map_zero _)]
 
 end Conjugate
 

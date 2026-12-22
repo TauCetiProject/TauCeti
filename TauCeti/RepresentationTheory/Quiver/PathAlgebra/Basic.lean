@@ -685,7 +685,7 @@ theorem pathAlgebraBasis_repr_vertexIdempotent_mul [DecidableEq Q] (v : Q) (f : 
       if x.2.1 = v then (pathAlgebraBasis k Q).repr f x else 0 := by
   induction f using induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [mul_add, map_add, Finsupp.add_apply, hf, hg]; split_ifs <;> simp
+  | add f g hf hg => simp only [mul_add, map_add, add_apply, hf, hg]; split_ifs <;> simp
   | single y c =>
     obtain ⟨s, t, p⟩ := y
     by_cases h : t = v
@@ -697,7 +697,7 @@ theorem pathAlgebraBasis_repr_vertexIdempotent_mul [DecidableEq Q] (v : Q) (f : 
         rintro rfl
         exact hx rfl
     · rw [vertexIdempotent_eq_single, single_mul_single_of_not_composable h,
-        map_zero, Finsupp.coe_zero, Pi.zero_apply]
+        map_zero, FunLike.coe_zero, Pi.zero_apply]
       split_ifs with hx
       · rw [pathAlgebraBasis_repr_single, Finsupp.single_eq_of_ne]
         rintro rfl
@@ -714,7 +714,7 @@ theorem pathAlgebraBasis_repr_mul_vertexIdempotent [DecidableEq Q] (v : Q) (f : 
       if x.1 = v then (pathAlgebraBasis k Q).repr f x else 0 := by
   induction f using induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [add_mul, map_add, Finsupp.add_apply, hf, hg]; split_ifs <;> simp
+  | add f g hf hg => simp only [add_mul, map_add, add_apply, hf, hg]; split_ifs <;> simp
   | single y c =>
     obtain ⟨s, t, p⟩ := y
     by_cases h : s = v
@@ -726,7 +726,7 @@ theorem pathAlgebraBasis_repr_mul_vertexIdempotent [DecidableEq Q] (v : Q) (f : 
         rintro rfl
         exact hx rfl
     · rw [vertexIdempotent_eq_single, single_mul_single_of_not_composable (Ne.symm h),
-        map_zero, Finsupp.coe_zero, Pi.zero_apply]
+        map_zero, FunLike.coe_zero, Pi.zero_apply]
       split_ifs with hx
       · rw [pathAlgebraBasis_repr_single, Finsupp.single_eq_of_ne]
         rintro rfl
@@ -745,7 +745,7 @@ theorem vertexIdempotent_mul_mul_vertexIdempotent (v : Q)
   induction f using PathAlgebra.induction_linear with
   | zero => simp
   | add f g hf hg =>
-    rw [mul_add, add_mul, hf, hg, map_add, Finsupp.add_apply, add_smul]
+    rw [mul_add, add_mul, hf, hg, map_add, add_apply, add_smul]
   | single x c =>
     obtain ⟨a, b, p⟩ := x
     rw [pathAlgebraBasis_repr_single, vertexIdempotent_eq_single, smul_single, mul_one]
@@ -772,12 +772,12 @@ theorem pathAlgebraBasis_repr_mul_nil (v : Q) (f g : pathAlgebra k Q) :
   induction f using PathAlgebra.induction_linear with
   | zero => simp
   | add f₁ f₂ h₁ h₂ =>
-    rw [add_mul, map_add, Finsupp.add_apply, h₁, h₂, map_add, Finsupp.add_apply, add_mul]
+    rw [add_mul, map_add, add_apply, h₁, h₂, map_add, add_apply, add_mul]
   | single x c =>
     induction g using PathAlgebra.induction_linear with
     | zero => simp
     | add g₁ g₂ h₁ h₂ =>
-      rw [mul_add, map_add, Finsupp.add_apply, h₁, h₂, map_add, Finsupp.add_apply, mul_add]
+      rw [mul_add, map_add, add_apply, h₁, h₂, map_add, add_apply, mul_add]
     | single y d =>
       rw [single_mul_single, pathAlgebraBasis_repr_single, pathAlgebraBasis_repr_single]
       cases hxy : x.mul? y with
@@ -787,7 +787,7 @@ theorem pathAlgebraBasis_repr_mul_nil (v : Q) (f g : pathAlgebra k Q) :
             y = (⟨v, v, _root_.Quiver.Path.nil⟩ : Quiver.TotalPath Q)) := by
           rintro ⟨rfl, rfl⟩
           exact Quiver.TotalPath.mul?_eq_none_iff.1 hxy rfl
-        rw [Option.elim_none, map_zero, Finsupp.zero_apply]
+        rw [Option.elim_none, map_zero, zero_apply]
         rcases not_and_or.1 hb with hx | hy
         · rw [Finsupp.single_eq_of_ne' hx, zero_mul]
         · rw [Finsupp.single_eq_of_ne' hy, mul_zero]
@@ -1133,7 +1133,7 @@ theorem pathAlgebraBasis_repr_ofArrow_mul_cons {i j s : Q} (b : i ⟶ j)
   classical
   induction f using induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [mul_add, map_add, Finsupp.add_apply, hf, hg]
+  | add f g hf hg => simp only [mul_add, map_add, add_apply, hf, hg]
   | single y c =>
     obtain ⟨s', t', p'⟩ := y
     by_cases h : t' = i
@@ -1141,7 +1141,7 @@ theorem pathAlgebraBasis_repr_ofArrow_mul_cons {i j s : Q} (b : i ⟶ j)
       rw [pathAlgebraBasis_repr_ofArrow_mul_single, pathAlgebraBasis_repr_single]
       simp only [Finsupp.single_apply, Quiver.TotalPath.mk_cons_eq_mk_cons_iff, and_true]
     · rw [ofArrow_eq_ofPath, ofPath_eq_single, single_mul_single_of_not_composable h,
-        map_zero, Finsupp.coe_zero, Pi.zero_apply, pathAlgebraBasis_repr_single,
+        map_zero, FunLike.coe_zero, Pi.zero_apply, pathAlgebraBasis_repr_single,
         Finsupp.single_eq_of_ne]
       intro he
       exact h (congrArg (fun x : Quiver.TotalPath Q => x.2.1) he).symm
@@ -1162,7 +1162,7 @@ theorem pathAlgebraBasis_repr_ofArrow_mul_cons_of_ne {i i' j s : Q} (b : i ⟶ j
     (pathAlgebraBasis k Q).repr (ofArrow b' * f) ⟨s, j, q.cons b⟩ = 0 := by
   induction f using induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [mul_add, map_add, Finsupp.add_apply, hf, hg, add_zero]
+  | add f g hf hg => simp only [mul_add, map_add, add_apply, hf, hg, add_zero]
   | single y c =>
     obtain ⟨s', t', p'⟩ := y
     by_cases h : t' = i'
@@ -1171,7 +1171,7 @@ theorem pathAlgebraBasis_repr_ofArrow_mul_cons_of_ne {i i' j s : Q} (b : i ⟶ j
       intro he
       exact hb (Quiver.TotalPath.mk_cons_eq_mk_cons_iff.1 he).2.symm
     · rw [ofArrow_eq_ofPath, ofPath_eq_single, single_mul_single_of_not_composable h,
-        map_zero, Finsupp.coe_zero, Pi.zero_apply]
+        map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- The simp-normal form of `TauCeti.PathAlgebra.pathAlgebraBasis_repr_ofArrow_mul_cons_of_ne`, in
 which `TauCeti.PathAlgebra.ofArrow_eq_ofPath` has written the arrow `b'` as its length-one path. -/
@@ -1209,7 +1209,7 @@ theorem pathAlgebraBasis_repr_mul_ofArrow_toPath_comp {i j t : Q} (a : i ⟶ j)
   classical
   induction f using induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [add_mul, map_add, Finsupp.add_apply, hf, hg]
+  | add f g hf hg => simp only [add_mul, map_add, add_apply, hf, hg]
   | single y c =>
     obtain ⟨s', t', p'⟩ := y
     by_cases h : s' = j
@@ -1218,7 +1218,7 @@ theorem pathAlgebraBasis_repr_mul_ofArrow_toPath_comp {i j t : Q} (a : i ⟶ j)
       simp only [Finsupp.single_apply, Quiver.TotalPath.mk_toPath_comp_eq_mk_toPath_comp_iff,
         and_true]
     · rw [ofArrow_eq_ofPath, ofPath_eq_single, single_mul_single_of_not_composable (Ne.symm h),
-        map_zero, Finsupp.coe_zero, Pi.zero_apply, pathAlgebraBasis_repr_single,
+        map_zero, FunLike.coe_zero, Pi.zero_apply, pathAlgebraBasis_repr_single,
         Finsupp.single_eq_of_ne]
       intro he
       exact h (congrArg (fun x : Quiver.TotalPath Q => x.1) he).symm
@@ -1240,7 +1240,7 @@ theorem pathAlgebraBasis_repr_mul_ofArrow_toPath_comp_of_ne {i j j' t : Q} (a : 
     (pathAlgebraBasis k Q).repr (f * ofArrow a') ⟨i, t, a.toPath.comp q⟩ = 0 := by
   induction f using induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [add_mul, map_add, Finsupp.add_apply, hf, hg, add_zero]
+  | add f g hf hg => simp only [add_mul, map_add, add_apply, hf, hg, add_zero]
   | single y c =>
     obtain ⟨s', t', p'⟩ := y
     by_cases h : s' = j'
@@ -1249,7 +1249,7 @@ theorem pathAlgebraBasis_repr_mul_ofArrow_toPath_comp_of_ne {i j j' t : Q} (a : 
       intro he
       exact ha (Quiver.TotalPath.mk_toPath_comp_eq_mk_toPath_comp_iff.1 he.symm).2
     · rw [ofArrow_eq_ofPath, ofPath_eq_single, single_mul_single_of_not_composable (Ne.symm h),
-        map_zero, Finsupp.coe_zero, Pi.zero_apply]
+        map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- The simp-normal form of
 `TauCeti.PathAlgebra.pathAlgebraBasis_repr_mul_ofArrow_toPath_comp_of_ne`, in which
@@ -1273,13 +1273,13 @@ theorem sum_mul_ofArrow_eq_zero_iff {i : Q} [Fintype ((j : Q) × (i ⟶ j))]
   · intro h a
     refine (pathAlgebraBasis k Q).repr.injective (Finsupp.ext fun x => ?_)
     obtain ⟨s, t, q⟩ := x
-    rw [pathAlgebraBasis_repr_mul_vertexIdempotent, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [pathAlgebraBasis_repr_mul_vertexIdempotent, map_zero, FunLike.coe_zero, Pi.zero_apply]
     split_ifs with hs
     · subst hs
       -- Read off the coordinate of the sum on the arrow `a` followed by `q`.
       have h' := congrArg (fun F => (pathAlgebraBasis k Q).repr F ⟨i, t, a.2.toPath.comp q⟩) h
-      simp only [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, map_zero,
-        Finsupp.coe_zero, Pi.zero_apply] at h'
+      simp only [map_sum, FunLike.coe_sum, Finset.sum_apply, map_zero,
+        FunLike.coe_zero, Pi.zero_apply] at h'
       rw [Finset.sum_eq_single a, pathAlgebraBasis_repr_mul_ofArrow_toPath_comp] at h'
       · exact h'
       · intro a' _ ha'

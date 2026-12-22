@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Non
 
 Let `g` be a smooth family of nondegenerate metrics on `M`, of any signature, parametrized by a
 manifold `P`, let `c` be a parameter curve which is `C²` at `t`, and let `∇ˢ` be a Levi-Civita
-connection of `g_{c s}` for every `s`. Write `Γ'` for the derivative at `s = t` of the difference
+connection of `g_{c s}` for `s` near `t`. Write `Γ'` for the derivative at `s = t` of the difference
 tensor `∇ˢ - ∇ᵗ` (Mathlib's `CovariantDerivative.difference`), so that `Γ'(Y, v) = ∂ₛ ∇ˢ_v Y`; it is
 the tensor of the first variation formula of the Levi-Civita connection
 (`ContMDiffNondegenerateMetricFamily.two_mul_apply_deriv_difference_eq_derivBilinearTensor`).
@@ -82,8 +82,8 @@ variable [IsManifold IP 1 P] {x : M}
 
 /-- **The first variation of the curvature of a family of nondegenerate metrics.** Let `g` be a
 smooth family of nondegenerate metrics parametrized by `P`, let `c` be a parameter curve which is
-`C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for every `s`. Write `Γ'` for the
-derivative at `t` of the difference tensors `∇ˢ - ∇ᵗ`, the variation of the Levi-Civita connection
+`C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for `s` near `t`. Write `Γ'` for
+the derivative at `t` of `∇ˢ - ∇ᵗ`, the variation of the Levi-Civita connection
 characterized by `two_mul_apply_deriv_difference_eq_derivBilinearTensor`, so that
 `Γ'(Z, Y) = ∂ₛ ∇ˢ_Y Z`. Then for vector fields `X`, `Y` which are `C²` at `x` and `Z` which is `C³`
 at `x`, the curvature `R^s(X, Y) Z` at `x` has parameter derivative
@@ -93,7 +93,7 @@ at `x`, the curvature `R^s(X, Y) Z` at `x` has parameter derivative
 at `t`, where `(∇_X Γ')(Z, Y) = ∇_X (Γ'(Z, Y)) - Γ'(∇_X Z, Y) - Γ'(Z, ∇_X Y)`. -/
 theorem hasDerivAt_curvatureOperator_of_isLeviCivitaConnection
     (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s))
     {X Y Z : Π y : M, TangentSpace I y} (hX : CMDiffAt 2 (T% X) x) (hY : CMDiffAt 2 (T% Y) x)
     (hZ : CMDiffAt 3 (T% Z) x) :
     HasDerivAt (fun s ↦ (cov s).curvatureOperator X Y Z x)
@@ -108,8 +108,8 @@ theorem hasDerivAt_curvatureOperator_of_isLeviCivitaConnection
       hy.mdifferentiableAt (by simp)
   exact hasDerivAt_curvatureOperator_of_hasDerivAt_difference
     (Eventually.of_forall (g.hasDerivAt_difference_of_isLeviCivitaConnection
-      (hc.mdifferentiableAt (by norm_num)) (Eventually.of_forall hcov)))
-    (congrFun (hcov t).torsion x) (hX.mdifferentiableAt (by simp))
+      (hc.mdifferentiableAt (by norm_num)) hcov))
+    (congrFun hcov.self_of_nhds.torsion x) (hX.mdifferentiableAt (by simp))
     (hY.mdifferentiableAt (by simp)) hZ'
     (g.contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection hc hcov hX hZ)
     (g.contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection hc hcov hY hZ)
@@ -118,8 +118,8 @@ variable [T2Space M]
 
 /-- **The first variation of the curvature tensor of a family of nondegenerate metrics.** Let `g`
 be a smooth family of nondegenerate metrics parametrized by `P`, let `c` be a parameter curve which
-is `C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for every `s`. Write `Γ'` for
-the derivative at `t` of the difference tensors `∇ˢ - ∇ᵗ`, and `∇ᵗΓ'` for its covariant derivative
+is `C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of `g_{c s}` for `s` near `t`. Write `Γ'`
+for the derivative at `t` of `∇ˢ - ∇ᵗ`, and `∇ᵗΓ'` for its covariant derivative
 along the connection induced by `∇ᵗ` on `Hom(TM, Hom(TM, TM))`, so that `∇ᵗΓ' x u w v` is
 `(∇ᵗ_u Γ')(w, v)`. Then for `u, v, w ∈ T_x M` the curvature tensors satisfy
 
@@ -131,7 +131,7 @@ hold for Levi-Civita connections of smooth metrics by
 theorem hasDerivAt_curvatureTensor_of_isLeviCivitaConnection
     [∀ s, CovariantDerivative.ContMDiffCovariantDerivative (cov s) ∞]
     (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s)) (x : M)
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s)) (x : M)
     (u v w : TangentSpace I x) :
     HasDerivAt (fun s ↦ (cov s).curvatureTensor x u v w)
       ((cov t).hom ((cov t).hom (cov t))
@@ -140,9 +140,10 @@ theorem hasDerivAt_curvatureTensor_of_isLeviCivitaConnection
           (fun y ↦ deriv (fun s ↦ (cov s).difference (cov t) y) t) x v w u) t :=
   hasDerivAt_curvatureTensor_of_hasDerivAt_difference
     (Eventually.of_forall (g.hasDerivAt_difference_of_isLeviCivitaConnection
-      (hc.mdifferentiableAt (by norm_num)) (Eventually.of_forall hcov)))
-    (congrFun (hcov t).torsion x)
-    (fun _ _ hX hZ ↦ g.contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection hc hcov
+      (hc.mdifferentiableAt (by norm_num)) hcov))
+    (congrFun hcov.self_of_nhds.torsion x)
+    (fun _ _ hX hZ ↦ g.contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection
+      hc hcov
       ((hX x).of_le (by simp)) ((hZ x).of_le (by simp)))
     u v w
 

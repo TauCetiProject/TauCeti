@@ -64,6 +64,9 @@ representative.)
 * `TauCeti.ValuationSpectrum.spa_eq_empty_of_one_mem_closure_zero` : if `1 ∈ closure {0}` in a
   commutative ring `A` with separately continuous addition, then `Spa(A, A⁺) = ∅` for any plus
   ring `A⁺` (the `1 ∈ closure {0} → Spa(A, A⁺) = ∅` half of Wedhorn Proposition 7.49(1)).
+* `TauCeti.ValuationSpectrum.mem_spa_iff_of_discreteTopology` : over a discrete ring, `Spa(A, A⁺)`
+  consists of the points bounded by `1` on `A⁺`, and
+  `TauCeti.ValuationSpectrum.mem_spa_top_iff_of_discreteTopology` is the case `A⁺ = A`.
 * `TauCeti.ValuationSpectrum.trivialSection_mem_spa_iff` : the trivial valuation of a prime is a
   point of the adic spectrum exactly when the prime is open, for any plus ring.
 * `TauCeti.ValuationSpectrum.isOpen_setOf_notMem_supp` : the points of `Spa (A, A⁺)` off the
@@ -214,6 +217,19 @@ theorem trivialSection_mem_spa_iff (Aplus : Subring A) (p : PrimeSpectrum A) :
     fun hp ↦ ⟨(isContinuous_trivialSection_iff p).mpr hp, fun a _ ↦ ?_⟩⟩
   exact (trivialSection_vle_iff p a 1).mpr
     (Or.inr ((Ideal.ne_top_iff_one _).mp p.isPrime.ne_top))
+
+/-- Over a discrete ring every point is continuous, so a point lies in `Spa(A, A⁺)` exactly when it
+is bounded by `1` on `A⁺`. -/
+theorem mem_spa_iff_of_discreteTopology [DiscreteTopology A] (Aplus : Subring A) (v : Spv A) :
+    v ∈ spa Aplus ↔ ∀ a ∈ Aplus, v.toValuativeRel.vle a 1 := by
+  rw [mem_spa_iff, and_iff_right
+    ((isContinuous_def v).mpr (Valuation.isContinuous_of_discreteTopology _))]
+
+/-- Over a discrete ring, the points of `Spa(A, A)` are the points of `Spv A` bounded by `1`. -/
+theorem mem_spa_top_iff_of_discreteTopology [DiscreteTopology A] (v : Spv A) :
+    v ∈ spa (⊤ : Subring A) ↔ ∀ a, v.valuation a ≤ 1 := by
+  simp only [mem_spa_iff_of_discreteTopology, Subring.mem_top, forall_const, ← valuation_le_iff,
+    map_one]
 
 /-- **Points off the support of an element.** The points of `Spa (A, A⁺)` at which `f` does not
 vanish, that is `f ∉ supp v`, form an open subset. -/

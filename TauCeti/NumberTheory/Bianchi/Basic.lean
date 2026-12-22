@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 
 /-!
@@ -20,7 +21,8 @@ import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 For a field `F` embedded in `ℂ`, `bianchi F ι` is the image of `SL(2, 𝓞 F)` in `PSL(2, ℂ)`.
 For an ideal `I` of `𝓞 F`, `bianchiGamma F ι I` is the image of the kernel of reduction
 `SL(2, 𝓞 F) → SL(2, 𝓞 F ⧸ I)`. It is normal in the Bianchi group by
-`bianchiGamma_normal_subgroupOf_bianchi`.
+`bianchiGamma_normal_subgroupOf_bianchi`, and its preimage in `SL(2, 𝓞 F)` consists of the
+matrices reducing to `±1` modulo `I` (`comap_bianchiMap_bianchiGamma`).
 
 These algebraic constructions require no degree or signature assumption. Their classical
 geometric application is to imaginary quadratic fields. For `e : K ≃+* F`, the embedding
@@ -130,6 +132,16 @@ theorem bianchiMap_mem_bianchiGamma_iff (I : Ideal (𝓞 F)) (A : SL(2, 𝓞 F))
         (.inr rfl), ?_⟩
       · rw [MonoidHom.mem_ker, Matrix.SpecialLinearGroup.map_neg, h, neg_neg]
       · rw [mul_neg_one, neg_neg]
+
+/-- An integral matrix maps into the principal congruence subgroup of level `I` exactly when its
+reduction modulo `I` lies in `{±1}`. -/
+theorem comap_bianchiMap_bianchiGamma (I : Ideal (𝓞 F)) :
+    (bianchiGamma F ι I).comap (bianchiMap F ι) =
+      (Subgroup.zpowers (-1)).comap
+        (Matrix.SpecialLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)) := by
+  ext A
+  rw [Subgroup.mem_comap, Subgroup.mem_comap, bianchiMap_mem_bianchiGamma_iff,
+    Subgroup.mem_zpowers_neg_one_iff]
 
 /-- The principal congruence subgroup is normal in its Bianchi group. -/
 instance bianchiGamma_normal_subgroupOf_bianchi (I : Ideal (𝓞 F)) :

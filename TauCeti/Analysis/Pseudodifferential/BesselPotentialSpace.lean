@@ -1200,7 +1200,7 @@ theorem exists_norm_quantizeUniformBesselPotentialSpace_le_seminorm
       rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal])
   rw [hqB, quantizeUniformBesselPotentialSpace]
   refine LinearMap.opNorm_extendOfNorm_le (denseRange_toBesselPotentialSpaceCLM s hp_top)
-    (mul_nonneg L.property hB0) fun u ↦ ?_
+    (mul_nonneg L.val_nonneg hB0) fun u ↦ ?_
   simpa [NNReal.coe_mul, Real.coe_toNNReal _ hB0] using hu u
 
 /-- **Continuity in the symbol.** Let `1 < p < ∞`. If `t ↦ a t` is a continuous family of symbols

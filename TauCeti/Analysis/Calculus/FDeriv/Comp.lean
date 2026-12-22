@@ -55,12 +55,16 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   injective derivative.
 * `HasFDerivAt.comp_self_of_apply_eq`: at a fixed point `x` of `f`, the second iterate `f ∘ f` has
   derivative `f' ∘ f'`.
+* `HasFDerivAt.iterate_two_mul_of_iterate`: at a fixed point `x` of `f^[n]`, where `f^[n]` has
+  derivative `f'`, the iterate `f^[2 * n]` has derivative `f' ∘ f'`.
 * `TauCeti.differentiableAt_iterate`: an iterate is differentiable at a point where the map is
   differentiable along its orbit.
 * `TauCeti.differentiableAt_iterate_iterate_apply`: every iterate is differentiable at every point
   of an orbit along which the map is differentiable.
 * `TauCeti.fderiv_comp_eq_zero_iff_of_isInvertible`: `b` is a critical point of `f ∘ φ` exactly
   when `φ b` is a critical point of `f`, if the differential of `φ` at `b` is invertible.
+* `TauCeti.fderiv_comp_ne_zero_of_eventually_comp_eq_id`: a change of coordinates `T` with a
+  differentiable local right inverse keeps the differential of a function nonzero.
 * `TauCeti.ker_fderiv_comp_of_injective`: postcomposing `f` with a map whose differential at
   `f x` is injective does not change the kernel of the differential of `f` at `x`.
 * `TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`: near a point where `φ` is `C¹`, the
@@ -83,6 +87,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   `|a|`.
 * `TauCeti.fderiv_comp_add_smul`: `fderiv 𝕜` of `w ↦ f (c + a • w)` at `w` is `a` times
   `fderiv 𝕜 f (c + a • w)`, for every `f`.
+* `TauCeti.fderivWithin_comp_add_smul`: the same identity for derivatives within sets, when
+  `w ↦ c + a • w` maps `s` into `t` and `f` is differentiable within `t` at `c + a • w`.
 * `TauCeti.fderiv_comp_neg`: the derivative of the reflection `w ↦ f (-w)` at `z` is minus the
   derivative of `f` at `-z`, for every `f`.
 * `TauCeti.fderiv_comp_smul_apply`: `fderiv 𝕜 (fun w ↦ f (c • w)) x v` equals
@@ -135,6 +141,14 @@ theorem _root_.HasFDerivAt.comp_self_of_apply_eq {f : E → E} {f' : E →L[𝕜
     (hf : HasFDerivAt f f' x) (hx : f x = x) : HasFDerivAt (f ∘ f) (f' ∘L f') x :=
   (hx.symm ▸ hf).comp x hf
 
+/-- **The chain rule for a doubled iterate at a periodic point.** If `f^[n]` fixes `x` and has
+derivative `f'` there, then `f^[2 * n]` has derivative `f' ∘ f'` at `x`. -/
+theorem _root_.HasFDerivAt.iterate_two_mul_of_iterate {f : E → E} {f' : E →L[𝕜] E} {x : E}
+    {n : ℕ} (hf : HasFDerivAt f^[n] f' x) (hx : f^[n] x = x) :
+    HasFDerivAt f^[2 * n] (f' ∘L f') x := by
+  rw [two_mul, Function.iterate_add]
+  exact hf.comp_self_of_apply_eq hx
+
 /-- **Iterates are differentiable along differentiable orbits.** If `f` is differentiable at the
 first `n` points `f^[j] x`, `j < n`, of the orbit of `x`, then `f^[n]` is differentiable at `x`.
 Unlike `DifferentiableAt.iterate`, the point `x` need not be fixed. -/
@@ -164,6 +178,26 @@ theorem fderiv_comp_eq_zero_iff_of_isInvertible {f : E → G} {φ : F → E} {b 
   -- `e`, so one vanishes exactly when the other does.
   rw [fderiv_comp (x := b) hf hφ, ← he]
   exact ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff _ e
+
+/-- **A coordinate change with a local right inverse keeps a differential nonzero.** If `T` is
+differentiable at `c`, and `S` is differentiable at `T c` with `S (T c) = c` and `T ∘ S = id` near
+`T c`, then a function `H` with nonzero differential at `T c` gives `H ∘ T` a nonzero differential
+at `c`. Indeed `H = (H ∘ T) ∘ S` near `T c`. -/
+theorem fderiv_comp_ne_zero_of_eventually_comp_eq_id {H : F → G} {T : E → F} {S : F → E} {c : E}
+    (hT : DifferentiableAt 𝕜 T c) (hS : DifferentiableAt 𝕜 S (T c)) (hST : S (T c) = c)
+    (hTS : (fun d ↦ T (S d)) =ᶠ[nhds (T c)] id) (hH : fderiv 𝕜 H (T c) ≠ 0) :
+    fderiv 𝕜 (fun x ↦ H (T x)) c ≠ 0 := by
+  have hHd : DifferentiableAt 𝕜 H (T c) := by
+    by_contra h
+    exact hH (fderiv_zero_of_not_differentiableAt h)
+  have hHT : DifferentiableAt 𝕜 (fun x ↦ H (T x)) (S (T c)) := by
+    rw [hST]
+    exact hHd.comp c hT
+  have hHS : H =ᶠ[nhds (T c)] fun d ↦ H (T (S d)) := hTS.mono fun d hd ↦ by
+    simp only [hd, id]
+  intro h0
+  apply hH
+  rw [hHS.fderiv_eq, fderiv_fun_comp (T c) hHT hS, hST, h0, ContinuousLinearMap.zero_comp]
 
 /-- **Reparametrizing the values keeps the kernel.** If `g` is differentiable at `f x` with
 injective differential there, the differential of `g ∘ f` at `x` has the same kernel as that of
@@ -267,6 +301,20 @@ theorem norm_fderiv_comp_smul_sub {E F : Type*} [NormedAddCommGroup E] [NormedSp
 theorem fderiv_comp_add_smul (f : E → F) (c : E) (a : 𝕜) (w : E) :
     fderiv 𝕜 (fun w ↦ f (c + a • w)) w = a • fderiv 𝕜 f (c + a • w) := by
   rw [_root_.fderiv_comp_smul (f := fun y ↦ f (c + y)), fderiv_comp_add_left]
+
+/-- **The chain rule for an affine change of variables within a set.** If `w ↦ c + a • w` maps
+`s` into `t`, `s` has unique derivatives at `w` and `f` is differentiable within `t` at
+`c + a • w`, then the derivative within `s` of `w ↦ f (c + a • w)` at `w` is `a` times the
+derivative within `t` of `f` at `c + a • w`. -/
+theorem fderivWithin_comp_add_smul {f : E → F} {s t : Set E} {c : E} {a : 𝕜} {w : E}
+    (hf : DifferentiableWithinAt 𝕜 f t (c + a • w)) (hs : Set.MapsTo (fun w ↦ c + a • w) s t)
+    (hw : UniqueDiffWithinAt 𝕜 s w) :
+    fderivWithin 𝕜 (fun w ↦ f (c + a • w)) s w = a • fderivWithin 𝕜 f t (c + a • w) := by
+  have hg : HasFDerivAt (fun w : E ↦ c + a • w) (a • ContinuousLinearMap.id 𝕜 E) w :=
+    ((hasFDerivAt_id w).const_smul a).const_add c
+  refine (fderivWithin_comp w hf hg.differentiableAt.differentiableWithinAt hs hw).trans ?_
+  rw [hg.hasFDerivWithinAt.fderivWithin hw, ContinuousLinearMap.comp_smul,
+    ContinuousLinearMap.comp_id]
 
 /-- The derivative of the reflection `w ↦ f (-w)` at `z` is minus the derivative of `f` at `-z`.
 Like `fderiv_comp_smul`, this holds for every `f`. -/

@@ -26,11 +26,17 @@ range of `f`.
   with a one-point family gives the mapped one-point family.
 * `TauCeti.single_ne_neg_single`: if `x ≠ -x`, then `Pi.single a x ≠ -Pi.single b x`.
 * `TauCeti.neg_single_left_injective`: if `x ≠ 0`, then `a ↦ -Pi.single a x` is injective.
+* `TauCeti.single_ne_one`: over at least two indices, `Pi.single i x ≠ 1` when `0 ≠ 1`.
+* `TauCeti.const_mul_mulSingle_of_subsingleton`, `TauCeti.const_add_single_of_subsingleton`: over
+  a subsingleton index type, a one-point family is constant, so it multiplies or adds coordinatewise
+  into a constant family.
 * `MonoidHom.compLeft_mulSingle`, `AddMonoidHom.compLeft_single`: post-composition maps
   one-point families to one-point families.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
   `AddMonoidHom.pi_evalAddMonoidHom_surjective_of_injective`: restriction of a product of monoids
   along an injective map is surjective.
+* `TauCeti.funLeftMonoidHom`: precomposition `(κ → G) →* (ι → G)` with a map `ι → κ`, with its
+  functoriality `funLeftMonoidHom_id` and `funLeftMonoidHom_comp`.
 * `Function.extend_const_eq_mulSingle`, `Function.extend_const_eq_single`: extending a constant
   family from a unique index type yields `Pi.mulSingle` / `Pi.single`.
 * `Function.update_mul_mulSingle_self`, `Function.update_mul_mulSingle_of_ne`,
@@ -49,6 +55,31 @@ theorem Pi.single_decidableEq {I : Type*} {M : I → Type*} [∀ i, Zero (M i)]
   congr!
 
 namespace TauCeti
+
+section FunLeft
+
+variable (G : Type*) [MulOneClass G] {ι κ μ : Type*}
+
+/-- Precomposition with a map `f : ι → κ` as a monoid homomorphism `(κ → G) →* (ι → G)`. -/
+def funLeftMonoidHom (f : ι → κ) : (κ → G) →* (ι → G) :=
+  MonoidHom.pi fun i => Pi.evalMonoidHom (fun _ : κ => G) (f i)
+
+/-- The homomorphism `funLeftMonoidHom G f` sends `γ` to `γ ∘ f`. -/
+@[simp]
+theorem funLeftMonoidHom_apply (f : ι → κ) (γ : κ → G) : funLeftMonoidHom G f γ = γ ∘ f :=
+  (rfl)
+
+/-- Precomposition with the identity map is the identity homomorphism. -/
+@[simp]
+theorem funLeftMonoidHom_id : funLeftMonoidHom G (id : ι → ι) = MonoidHom.id _ :=
+  MonoidHom.ext fun γ => by simp
+
+/-- Precomposition with a composite `g ∘ f` is the composite of the precompositions. -/
+theorem funLeftMonoidHom_comp (f : ι → κ) (g : κ → μ) :
+    funLeftMonoidHom G (g ∘ f) = (funLeftMonoidHom G f).comp (funLeftMonoidHom G g) :=
+  MonoidHom.ext fun γ => by simp [Function.comp_assoc]
+
+end FunLeft
 
 /-- A map preserving `1` applied coordinatewise to `Pi.mulSingle i a` gives
 `Pi.mulSingle i (f a)`. -/
@@ -74,6 +105,22 @@ theorem single_ne_neg_single {ι M : Type*} [DecidableEq ι] [NegZeroClass M] {x
 theorem neg_single_left_injective {ι M : Type*} [DecidableEq ι] [AddGroup M] {x : M}
     (hx : x ≠ 0) : Function.Injective (fun a ↦ -Pi.single a x : ι → ι → M) :=
   neg_injective.comp (Pi.single_left_injective hx)
+
+/-- Over an index type with at least two elements, a one-point family is never the constant
+family `1`, provided `0 ≠ 1`: it vanishes at every other index. -/
+theorem single_ne_one {ι M : Type*} [DecidableEq ι] [Nontrivial ι] [Zero M] [One M]
+    [NeZero (1 : M)] (i : ι) (x : M) : (Pi.single i x : ι → M) ≠ 1 := fun h => by
+  obtain ⟨j, hj⟩ := exists_ne i
+  exact NeZero.ne' (1 : M) (by simpa [Pi.single_eq_of_ne hj] using congrFun h j)
+
+/-- Over a subsingleton index type, multiplying the constant family `x` by `Pi.mulSingle i y` gives
+the constant family `x * y`. -/
+@[to_additive /-- Over a subsingleton index type, adding `Pi.single i y` to the constant family `x`
+gives the constant family `x + y`. -/]
+theorem const_mul_mulSingle_of_subsingleton {ι M : Type*} [DecidableEq ι] [Subsingleton ι]
+    [MulOneClass M] (i : ι) (x y : M) :
+    ((fun _ => x : ι → M) * Pi.mulSingle i y) = fun _ => x * y := by
+  rw [Subsingleton.pi_mulSingle_eq, Pi.mul_def]
 
 end TauCeti
 

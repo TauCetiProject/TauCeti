@@ -37,6 +37,8 @@ lemma.
 ## Main definitions
 
 * `TauCeti.TwistingCocycle`: the structure, with fields `mem_graded`, `twisting` and `one_sided`.
+* `TauCeti.TwistingCocycle.regrade`: the same matrix, with the grading of the generators moved by a
+  constant.
 * `TauCeti.TwistingCocycle.ofNonpos`: a twisting cocycle over a cohomologically nonpositive
   algebra, from the graded matrix and the twisting equation alone.
 
@@ -205,6 +207,27 @@ theorem ofNonpos_m (m : P → P → A) (hm : ∀ x y, m x y ∈ 𝒜 (ind y - in
     (ht : ∀ x y, d (m x y) = ∑ z, (ind x - ind z).negOnePow • (m x z * m z y))
     (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) : (ofNonpos m hm ht h𝒜).m = m := by
   rw [ofNonpos]
+
+/-- **Regrading the generators by a constant.** The degree conditions, the signs of the twisting
+equation and one-sidedness involve the grading `ind` of the generators only through differences
+`ind y - ind x`, so the matrix of a twisting cocycle for `ind` is a twisting cocycle for every
+grading `ind'` with `ind' x = ind x + c`. Its twisted complex is the twisted complex of the
+original cocycle shifted by `c` (`TauCeti.TwistingCocycle.twistedCochainComplexRegradeIso`). -/
+def regrade (m : TwistingCocycle 𝒜 d P ind) {ind' : P → ℤ} (c : ℤ)
+    (hc : ∀ x, ind' x = ind x + c) : TwistingCocycle 𝒜 d P ind' where
+  m := m.m
+  mem_graded x y := by
+    convert m.mem_graded x y using 2
+    rw [hc, hc]
+    ring
+  twisting x y := by
+    simp only [m.twisting, hc, add_sub_add_right_eq_sub]
+  one_sided x y hxy := m.one_sided x y (by rw [hc, hc] at hxy; omega)
+
+@[simp]
+theorem regrade_m (m : TwistingCocycle 𝒜 d P ind) {ind' : P → ℤ} (c : ℤ)
+    (hc : ∀ x, ind' x = ind x + c) : (m.regrade c hc).m = m.m :=
+  (rfl)
 
 end TwistingCocycle
 

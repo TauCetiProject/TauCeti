@@ -86,8 +86,8 @@ open Floer
 
 variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace X M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M}
+  [ChartedSpace X M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M}
   {J₀ : SmoothAlmostComplexStructure I M} {e : M → F} {q : Puncture}
 
 /-! ### Floer bands of the ends -/
@@ -459,7 +459,7 @@ theorem
 
 /-! ### The continuation cylinder on the neck -/
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M]
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
 /-- Once the neck positions `Lₖ q` reach `1`, the height `max 2 (Lₖ q + 1)` is `Lₖ q + 1`. -/
 private theorem eventually_max_two_add_one_eq {L : ℕ → Puncture → ℝ}
@@ -467,7 +467,7 @@ private theorem eventually_max_two_add_one_eq {L : ℕ → Puncture → ℝ}
     ∀ᶠ k in atTop, max 2 (L k q + 1) = L k q + 1 :=
   (hL.eventually_ge_atTop 1).mono fun _ hk ↦ max_eq_right (by linarith)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] [IsManifold I ⊤ M]
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] [IsManifold I (⊤ : ℕ∞) M]
   [CompactSpace M] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
 /-- If the readings at the neck positions `Lₖ q → ∞` converge to `w` at all large heights, then the
 readings at the heights `max 2 (Lₖ q + 1)` converge to `w` shifted by one. -/

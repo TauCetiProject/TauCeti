@@ -52,8 +52,10 @@ smooth diffeotopy traces such a path (`TauCeti.Diffeotopy.toPath`), so the endpo
 endpoints form a neighbourhood of the identity in the stabilizer, they are an open, hence clopen,
 subgroup of it, which then contains its whole identity component: the two subgroups coincide
 (`TauCeti.SmoothForm.stabilizerPathComponentOne_eq_isotopyStabilizer_of_mem_nhds`). For a
-symplectic form the neighbourhood statement is the local input that the Weinstein chart of the
-diagonal provides; it is not proved here.
+symplectic form on a compact manifold the neighbourhood statement is the local input that the
+Weinstein chart of the diagonal provides
+(`TauCeti.SmoothTwoForm.IsSymplectic.isotopyStabilizer_subgroupOf_mem_nhds_one`, in
+`TauCeti.Geometry.Symplectic.Flux.DiagonalChart.WeakWhitney`).
 
 Stabilizers are natural under intertwining maps: if a smooth map `g : M' → M` satisfies
 `g ∘ f' = f ∘ g` and `f` preserves `σ`, then `f'` preserves `g^* σ`
@@ -79,6 +81,8 @@ through the product diffeotopy `TauCeti.Diffeotopy.prodCongr`.
   `TauCeti.SmoothForm.timeSlice_symm_mem_diffeomorphStabilizer`,
   `TauCeti.SmoothForm.timeSlice_transDiffeomorph_mem_diffeomorphStabilizer`: pointwise
   composites, inverses and conjugates of `σ`-preserving diffeotopies preserve `σ`.
+* `TauCeti.SmoothForm.mpullback_comp_eq_self_of_mem_diffeomorphStabilizer`: a smooth map
+  preserving `σ`, composed with a diffeomorphism preserving `σ`, preserves `σ`.
 * `TauCeti.SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer`: these preserve `σ`.
 * `TauCeti.SmoothForm.mul_mul_inv_mem_isotopyStabilizer`: conjugation by an element of the
   stabilizer preserves the subgroup.
@@ -153,6 +157,13 @@ theorem timeSlice_transDiffeomorph_mem_diffeomorphStabilizer {f : M ≃ₘ⟮J, 
   rw [Diffeotopy.timeSlice_transDiffeomorph_eq_mul_mul_inv]
   exact (diffeomorphStabilizer σ).mul_mem ((diffeomorphStabilizer σ).mul_mem hf (hΦ t))
     ((diffeomorphStabilizer σ).inv_mem hf)
+
+/-- A smooth map `g` preserving `σ`, composed with a diffeomorphism `Φ` preserving `σ`, preserves
+`σ`: `(g ∘ Φ)^* σ = Φ^* (g^* σ) = σ`. -/
+theorem mpullback_comp_eq_self_of_mem_diffeomorphStabilizer {g : M → M}
+    (hg : ContMDiff J J ∞ g) (hgσ : mpullback g hg σ = σ) {Φ : M ≃ₘ⟮J, J⟯ M}
+    (hΦ : Φ ∈ diffeomorphStabilizer σ) : mpullback (g ∘ Φ) (hg.comp Φ.contMDiff) σ = σ := by
+  rw [mpullback_comp Φ g Φ.contMDiff hg, LinearMap.comp_apply, hgσ, mem_diffeomorphStabilizer.1 hΦ]
 
 /-- The **isotopy stabilizer** of a smooth form `σ`: the final diffeomorphisms `φ₁` of the smooth
 diffeotopies `φ_t` all of whose time slices preserve `σ`. For a symplectic form these are the

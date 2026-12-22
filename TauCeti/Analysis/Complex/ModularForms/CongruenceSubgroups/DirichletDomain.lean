@@ -34,6 +34,9 @@ twice the area of a fundamental domain.)
   domain of `PΓ₀(N)` centred at a point of `𝒟ᵒ` is a measurable fundamental domain.
 * `TauCeti.CongruenceSubgroup.volume_dirichletDomain_gamma0PSL`: its area is
   `[SL(2, ℤ) : Γ₀(N)] · π / 3`.
+* `TauCeti.CongruenceSubgroup.gamma0PSL_le_of_dvd`,
+  `TauCeti.CongruenceSubgroup.relIndex_gamma0PSL`: for `M ∣ N`, `PΓ₀(N) ≤ PΓ₀(M)`, with the
+  relative index of `Γ₀(N)` in `Γ₀(M)`, which is finite at positive level.
 
 ## References
 
@@ -94,6 +97,25 @@ theorem sl2zToPSL2R_mem_gamma0PSL_iff {γ : SL(2, ℤ)} :
   obtain ⟨r, -, hr⟩ := hδ
   rw [Gamma0_mem, ← hr, Matrix.scalar_apply, Matrix.diagonal_apply_ne _ (by decide),
     Int.cast_zero]
+
+/-- The preimage of `PΓ₀(N)` in `SL(2, ℤ)` is `Γ₀(N)`. -/
+theorem comap_sl2zToPSL2R_gamma0PSL : (gamma0PSL N).comap sl2zToPSL2R = Gamma0 N :=
+  Subgroup.ext fun _ ↦ sl2zToPSL2R_mem_gamma0PSL_iff
+
+/-- **Raising the level shrinks the effective group**: `PΓ₀(N) ≤ PΓ₀(M)` when `M ∣ N`. -/
+theorem gamma0PSL_le_of_dvd {M : ℕ} (h : M ∣ N) : gamma0PSL N ≤ gamma0PSL M :=
+  Subgroup.map_mono (Gamma0_le_Gamma0_of_dvd h)
+
+/-- The relative index of `PΓ₀(N)` in `PΓ₀(M)` is that of `Γ₀(N)` in `Γ₀(M)`, because the
+kernel `{±1}` of `sl2zToPSL2R` lies in `Γ₀(N)`. -/
+theorem relIndex_gamma0PSL (M : ℕ) :
+    (gamma0PSL N).relIndex (gamma0PSL M) = (Gamma0 N).relIndex (Gamma0 M) := by
+  rw [gamma0PSL_def M, ← Subgroup.relIndex_comap, comap_sl2zToPSL2R_gamma0PSL]
+
+/-- At positive level `N`, `PΓ₀(N)` has finite index in every `PΓ₀(M)`, since `Γ₀(N)` has finite
+index in `SL(2, ℤ)`. -/
+instance [NeZero N] (M : ℕ) : (gamma0PSL N).IsFiniteRelIndex (gamma0PSL M) :=
+  ⟨by rw [relIndex_gamma0PSL]; exact Subgroup.FiniteIndex.index_ne_zero⟩
 
 instance : DiscreteTopology (gamma0PSL N) :=
   Subgroup.discreteTopology_map_sl2zToPSL2R _

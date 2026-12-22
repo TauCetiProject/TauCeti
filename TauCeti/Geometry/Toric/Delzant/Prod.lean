@@ -177,7 +177,7 @@ private theorem linearIndepOn_prodNormal_iff {s : Set ι} {t : Set ι'} :
   have hr : prodNormal u u' ∘ Sum.inr = LinearMap.inr ℤ N N' ∘ u' := funext fun j ↦ by simp
   have hdisj : Disjoint (Submodule.span ℤ (prodNormal u u' '' (Sum.inl '' s)))
       (Submodule.span ℤ (prodNormal u u' '' (Sum.inr '' t))) := by
-    refine (LinearMap.disjoint_inl_inr (R := ℤ) (M := N) (M₂ := N')).mono ?_ ?_ <;>
+    refine (Submodule.disjoint_fst_snd ℤ N N').mono ?_ ?_ <;>
       refine Submodule.span_le.2 ?_ <;> rintro _ ⟨_, ⟨j, -, rfl⟩, rfl⟩ <;> simp
   rw [linearIndepOn_union_iff disjoint_image_inl_image_inr, and_iff_left hdisj]
   refine and_congr ?_ ?_

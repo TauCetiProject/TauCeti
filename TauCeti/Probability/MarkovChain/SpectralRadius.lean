@@ -196,7 +196,7 @@ theorem Invariant.tendsto_tvToStationary_rpow [IsMarkovKernel κ] [IsIrreducible
       (𝓝 (1 - κ.absSpectralGap)) := by
     have h := (ENNReal.tendsto_toReal ENNReal.ofReal_ne_top).comp
       ((spectralRadius_transitionMatrix_sub_stationaryMatrix (κ := κ) (π := π)) ▸
-        spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius M)
+        pow_norm_pow_one_div_tendsto_nhds_spectralRadius M)
     rw [ENNReal.toReal_ofReal hlam0] at h
     exact h.congr fun t ↦ ENNReal.toReal_ofReal (by positivity)
   -- Lower bound: `λ⋆ ^ t ≤ 2 d(t)`, so `λ⋆ (1 / 2) ^ (1 / t) ≤ d(t) ^ (1 / t)`.

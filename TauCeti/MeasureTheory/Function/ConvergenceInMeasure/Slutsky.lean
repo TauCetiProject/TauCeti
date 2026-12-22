@@ -32,6 +32,8 @@ bounded continuous function is approximated from below and above by bounded Lips
 
 ## Main results
 
+* `MeasureTheory.abs_integral_sub_integral_le_of_lipschitzWith`: for a `K`-Lipschitz `f` of
+  oscillation at most `C`, `|∫ f(Y) - ∫ f(X)| ≤ K δ + C μ {δ ≤ dist Y X}`, with the outer measure.
 * `MeasureTheory.TendstoInDistribution.of_tendstoInProbability_dist`: Slutsky's lemma on varying
   spaces.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability`: the joint form with a
@@ -60,6 +62,39 @@ section Slutsky
 
 variable {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
 
+/-- **Coupling estimate for a bounded Lipschitz test function.** If `f` is `K`-Lipschitz with
+oscillation at most `C`, then for `δ ≥ 0` the expectations of `f (Y ω)` and `f (X ω)` differ by
+at most `K δ + C ν {δ ≤ dist (Y ω) (X ω)}`. The set is measured by the outer measure, so the
+distance between `X` and `Y` need not be measurable. This is the bound in the proof of Mathlib's
+`MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub` (Rémy Degenne), whose argument is
+adapted here to a pseudometric space and the outer measure. -/
+theorem abs_integral_sub_integral_le_of_lipschitzWith {α : Type*} {_ : MeasurableSpace α}
+    {ν : Measure α} [IsProbabilityMeasure ν] {f : E → ℝ} {K : ℝ≥0} (hK : LipschitzWith K f)
+    {C : ℝ} (hC : ∀ x y, dist (f x) (f y) ≤ C) {X Y : α → E} (hX : AEMeasurable X ν)
+    (hY : AEMeasurable Y ν) {δ : ℝ} (hδ : 0 ≤ δ) :
+    |∫ ω, f (Y ω) ∂ν - ∫ ω, f (X ω) ∂ν| ≤ K * δ + C * ν.real {ω | δ ≤ dist (Y ω) (X ω)} := by
+  -- `f` as a bounded continuous function, whose coercion `mkOfBound_coe` turns back into `f`
+  let g : E →ᵇ ℝ := mkOfBound ⟨f, hK.continuous⟩ C hC
+  have hint {V : α → E} (hV : AEMeasurable V ν) : Integrable (fun ω ↦ f (V ω)) ν := by
+    simpa [g, Function.comp_def] using (g.integrable (ν.map V)).comp_aemeasurable hV
+  -- Off the measurable hull `S` of `{δ ≤ dist Y X}` the integrand is at most `K δ`.
+  set S := toMeasurable ν {ω | δ ≤ dist (Y ω) (X ω)}
+  have hS : MeasurableSet S := measurableSet_toMeasurable _ _
+  have hpt (ω : α) : |f (Y ω) - f (X ω)| ≤ K * δ + S.indicator (fun _ ↦ C) ω := by
+    by_cases hω : ω ∈ S
+    · rw [Set.indicator_of_mem hω, ← Real.dist_eq]
+      linarith [hC (Y ω) (X ω), mul_nonneg K.coe_nonneg hδ]
+    · have hlt : dist (Y ω) (X ω) < δ := not_le.1 fun h ↦ hω (subset_toMeasurable _ _ h)
+      rw [Set.indicator_of_notMem hω, add_zero, ← Real.dist_eq]
+      exact (hK.dist_le_mul _ _).trans (by gcongr)
+  rw [← integral_sub (hint hY) (hint hX), ← Real.norm_eq_abs]
+  refine (norm_integral_le_integral_norm _).trans ?_
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _)
+    ((integrable_const _).add ((integrable_const C).indicator hS)) (ae_of_all _ hpt)).trans_eq ?_
+  rw [Pi.add_def, integral_add (integrable_const _) ((integrable_const C).indicator hS),
+    integral_indicator_const _ hS]
+  simp [S, Measure.real, measure_toMeasurable, mul_comm]
+
 /-- The integrals of a bounded Lipschitz function along two families whose distance tends to `0`
 in probability become asymptotically equal. -/
 private theorem tendsto_integral_sub_integral_of_lipschitzWith
@@ -68,49 +103,23 @@ private theorem tendsto_integral_sub_integral_of_lipschitzWith
     (hXY : TendstoInProbability μ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0) (g : E →ᵇ ℝ) {K : ℝ≥0}
     (hg : LipschitzWith K g) :
     Tendsto (fun i ↦ ∫ ω, g (Y i ω) ∂μ i - ∫ ω, g (X i ω) ∂μ i) l (𝓝 0) := by
+  -- choose `δ` with `K δ < ε / 2`; the tail term of the coupling estimate is eventually small
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  set δ := ε / (2 * (K + 1)) with hδdef
+  set δ := ε / (2 * (K + 1))
   have hδ : 0 < δ := by positivity
-  set η := ε / (4 * (‖g‖ + 1)) with hηdef
-  have hη : 0 < η := by positivity
-  filter_upwards [ENNReal.tendsto_nhds_zero.1 (tendstoInProbability_iff_dist.1 hXY δ hδ)
-    (ENNReal.ofReal η) (ENNReal.ofReal_pos.2 hη)] with i hi
-  -- the deviation event and a measurable hull of it with the same mass
-  set S := toMeasurable (μ i) {ω | δ ≤ dist (dist (Y i ω) (X i ω)) 0}
-  have hS : MeasurableSet S := measurableSet_toMeasurable _ _
-  have hint (V : Ω i → E) (hV : AEMeasurable V (μ i)) : Integrable (fun ω ↦ g (V ω)) (μ i) :=
-    (g.integrable _).comp_aemeasurable hV
-  have hpt (ω : Ω i) : ‖g (Y i ω) - g (X i ω)‖ ≤ K * δ + S.indicator (fun _ ↦ 2 * ‖g‖) ω := by
-    rw [← dist_eq_norm]
-    by_cases hω : ω ∈ S
-    · rw [Set.indicator_of_mem hω]
-      have := g.dist_le_two_norm (Y i ω) (X i ω)
-      have : 0 ≤ (K : ℝ) * δ := by positivity
-      linarith
-    · rw [Set.indicator_of_notMem hω, add_zero]
-      have hlt : dist (Y i ω) (X i ω) < δ := by
-        by_contra! hge
-        exact hω (subset_toMeasurable _ _ (by simpa [Real.dist_eq, abs_of_nonneg dist_nonneg]))
-      exact (hg.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left hlt.le K.coe_nonneg)
-  have hmass : (μ i).real S ≤ η := by
-    rw [measureReal_def, measure_toMeasurable]
-    exact ENNReal.toReal_le_of_le_ofReal hη.le hi
-  rw [dist_zero_right, ← integral_sub (hint _ (hY i)) (hint _ (hX i))]
-  calc ‖∫ ω, g (Y i ω) - g (X i ω) ∂μ i‖
-      ≤ ∫ ω, (K * δ + S.indicator (fun _ ↦ 2 * ‖g‖) ω) ∂μ i :=
-        norm_integral_le_of_norm_le ((integrable_const _).add
-          ((integrable_const _).indicator hS)) (ae_of_all _ hpt)
-    _ = K * δ + (μ i).real S * (2 * ‖g‖) := by
-        rw [integral_add (integrable_const _) ((integrable_const _).indicator hS),
-          integral_const, integral_indicator_const _ hS, probReal_univ, one_smul, smul_eq_mul]
-    _ < ε := by
-        have hK : (K : ℝ) * δ < ε / 2 := by
-          rw [hδdef, mul_div_assoc', div_lt_div_iff₀ (by positivity) (by positivity)]
-          nlinarith [K.coe_nonneg]
-        have hG : η * (2 * ‖g‖) < ε / 2 := by
-          rw [hηdef, div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) (by positivity)]
-          nlinarith [norm_nonneg g]
-        nlinarith [mul_le_mul_of_nonneg_right hmass (by positivity : (0 : ℝ) ≤ 2 * ‖g‖)]
+  have hKδ : K * δ < ε / 2 := by
+    have : ((K : ℝ) + 1) * δ = ε / 2 := by simp only [δ]; field_simp
+    nlinarith
+  have htail : Tendsto (fun i ↦ 2 * ‖g‖ * (μ i).real {ω | δ ≤ dist (Y i ω) (X i ω)}) l
+      (𝓝 0) := by
+    have h := tendstoInProbability_iff_dist.1 hXY δ hδ
+    simp only [Real.dist_eq, sub_zero, abs_dist] at h
+    simpa [Measure.real] using
+      ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h).const_mul (2 * ‖g‖)
+  filter_upwards [htail.eventually (gt_mem_nhds (half_pos hε))] with i hi
+  rw [Real.dist_eq, sub_zero]
+  linarith [abs_integral_sub_integral_le_of_lipschitzWith hg g.dist_le_two_norm (hX i) (hY i)
+    hδ.le]
 
 /-- **Slutsky's lemma on varying spaces** (van der Vaart, Theorem 2.7 (iv)). If `X i → Z` in
 distribution and `dist (Y i) (X i) → 0` in probability along any filter, with every `Y i` almost

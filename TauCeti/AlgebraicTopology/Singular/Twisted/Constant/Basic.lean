@@ -306,6 +306,21 @@ lemma twistedHomologyConstantIso_hom_space_naturality (k : ℕ) :
       (twistedChainComplexConstantIso_hom_space_naturality f M)).trans
       (by rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp]; rfl))
 
+/-- The inverse form of `twistedHomologyConstantIso_hom_space_naturality`: a continuous map acts on
+ordinary singular homology, read in twisted homology with constant coefficients, by identifying
+the constant system with its pullback and pushing forward. -/
+@[reassoc]
+lemma twistedHomologyConstantIso_inv_space_naturality (k : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{max v w} R) k).obj M).map f ≫
+        (twistedHomologyConstantIso Y M k).inv =
+      (twistedHomologyConstantIso X M k).inv ≫
+        twistedHomologyCoefficientMap (pullbackConstantIso f.hom M).inv k ≫
+          twistedHomologyMap f ((constantFunctor Y).obj M) k := by
+  rw [Iso.comp_inv_eq, Category.assoc, Category.assoc,
+    twistedHomologyConstantIso_hom_space_naturality,
+    ← twistedHomologyCoefficientMap_comp_assoc, Iso.inv_hom_id, twistedHomologyCoefficientMap_id,
+    Category.id_comp, Iso.inv_hom_id_assoc]
+
 end ConstantMap
 
 end LocalCoefficientSystem

@@ -22,7 +22,7 @@ cost at most the logarithm of the one integer `(2b)! · (∏ i)^(h³)`
 (`sum_crystallineLoss_mul_log_le`). Under the scale inequalities `2 ≤ b`, `h⁶ ≤ b` and
 `M ≤ b²²` of the data, the local defect bounds then fit the main term
 `4·10⁶·e¹⁸⁰·f·(m/k)·b·log b` (`sum_localDefectBound_mul_log_le`), the defect hypothesis `hdefect`
-of `TauCeti.ThetaLift.sum_clearing_cost_mul_log_le` in `ClearingBudget.lean`.
+of `TauCeti.ThetaLift.sum_clearing_cost_mul_log_le` in `Clearing/Budget.lean`.
 
 ## Main results
 

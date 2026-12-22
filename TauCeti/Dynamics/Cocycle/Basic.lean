@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Logic.Function.Iterate
 
 /-!
@@ -65,5 +65,14 @@ theorem cocycle_const (a : M) (T : Ω → Ω) (n : ℕ) (x : Ω) :
   induction n with
   | zero => simp
   | succ n ih => rw [cocycle_succ, ih, pow_succ']
+
+/-- A cocycle product is a unit if all its factors are units. -/
+theorem isUnit_cocycle {A : Ω → M} {T : Ω → Ω} {n : ℕ} {x : Ω}
+    (hx : ∀ j < n, IsUnit (A (T^[j] x))) : IsUnit (cocycle A T n x) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [cocycle_succ]
+    exact (hx n n.lt_succ_self).mul (ih fun j hj ↦ hx j (Nat.lt_succ_of_lt hj))
 
 end TauCeti

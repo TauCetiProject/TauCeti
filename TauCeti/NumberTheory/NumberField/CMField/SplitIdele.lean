@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Unitary
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 

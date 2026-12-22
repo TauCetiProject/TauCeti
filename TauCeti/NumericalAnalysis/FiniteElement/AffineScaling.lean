@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
@@ -25,11 +26,14 @@ cell. This file collects the facts with which estimates are transferred between 
 
 * `Affine.Simplex.cellJacobian K`, the Jacobian `J_K`, the linear part of the cell map, as a
   continuous linear equivalence of `ℝⁿ`, so that the cell map is `‖J_K‖`-Lipschitz
-  (`Affine.Simplex.lipschitzWith_cellMap`);
+  (`Affine.Simplex.lipschitzWith_cellMap`) and `‖J_K⁻¹‖`-antilipschitz
+  (`Affine.Simplex.antilipschitzWith_cellMap`);
 * the bounds `‖J_K‖ ≤ n h_K` (`Affine.Simplex.norm_cellJacobian_le`) and
   `‖J_K⁻¹‖ ≤ 4 diam K̂ / ρ_K` (`Affine.Simplex.norm_cellJacobian_symm_le`), where `h_K` is the
   diameter of the cell and `ρ_K` that of its inscribed ball, and the resulting two-sided bounds
-  `(ρ_K / (4 diam K̂))ⁿ ≤ |det J_K| ≤ (n h_K)ⁿ` on its determinant;
+  `(ρ_K / (4 diam K̂))ⁿ ≤ |det J_K| ≤ (n h_K)ⁿ` on its determinant, and the growth bound
+  `μH[s](F_K t) ≤ (n h_K)ˢ μH[s](t)` for Hausdorff measures
+  (`Affine.Simplex.hausdorffMeasure_cellMap_image_le`);
 * the change of variables `‖g ∘ F_K‖_{Lᵖ(K̂)} = |det J_K|^(-1/p) ‖g‖_{Lᵖ(K)}` for every function
   `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), and its inverse form;
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
@@ -100,6 +104,14 @@ theorem lipschitzWith_cellMap :
   LipschitzWith.of_dist_le_mul fun x y ↦ by
     simpa [cellMap_eq_cellJacobian_add] using K.cellJacobian.lipschitzWith.dist_le_mul x y
 
+/-- The cell map is `‖J_K⁻¹‖`-antilipschitz. -/
+theorem antilipschitzWith_cellMap :
+    AntilipschitzWith
+      ‖(K.cellJacobian.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖₊
+      K.cellMap :=
+  AntilipschitzWith.of_le_mul_dist fun x y ↦ by
+    simpa [cellMap_eq_cellJacobian_add] using K.cellJacobian.antilipschitzWith.le_mul_dist x y
+
 /-- A function is `Cᵏ` iff its composition with the cell map is. -/
 theorem contDiff_comp_cellMap_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {v : EuclideanSpace ℝ (Fin n) → F} {k : WithTop ℕ∞} :
@@ -131,6 +143,17 @@ theorem norm_cellJacobian_le :
           (K.dist_le_cellDiam (K.point_mem_closedInterior _) (K.point_mem_closedInterior _))
           (PiLp.norm_apply_le x i) (norm_nonneg _) K.cellDiam_nonneg
     _ = n * K.cellDiam * ‖x‖ := by simp [mul_assoc]
+
+/-- The cell map enlarges `s`-dimensional Hausdorff measure by at most `(n h_K) ^ s`, since it is
+`‖J_K‖`-Lipschitz with `‖J_K‖ ≤ n h_K`. -/
+theorem hausdorffMeasure_cellMap_image_le {s : ℝ} (hs : 0 ≤ s)
+    (t : Set (EuclideanSpace ℝ (Fin n))) :
+    μH[s] (K.cellMap '' t) ≤ ENNReal.ofReal ((n * K.cellDiam) ^ s) * μH[s] t := by
+  refine (K.lipschitzWith_cellMap.hausdorffMeasure_image_le hs t).trans ?_
+  gcongr
+  rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_nonneg (by positivity) hs]
+  exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow (by positivity)
+    (by simpa using K.norm_cellJacobian_le) hs)
 
 /-- **Bound on the inverse Jacobian.** `‖J_K⁻¹‖ ≤ 4 diam K̂ / ρ_K`: the inverse of the cell map
 carries the closed inscribed ball of the cell, of radius `ρ_K / 2`, into the reference simplex

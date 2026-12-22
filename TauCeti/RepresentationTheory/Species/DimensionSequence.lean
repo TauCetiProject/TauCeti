@@ -51,6 +51,11 @@ inductive IsDimensionSequence : List ℕ → Prop
       IsDimensionSequence (l ++ a :: b :: r) →
       IsDimensionSequence (l ++ (a + 1) :: 1 :: (b + 1) :: r)
 
+/-- Every dimension sequence has a first coefficient. -/
+theorem IsDimensionSequence.length_pos {w : List ℕ} (h : IsDimensionSequence w) :
+    0 < w.length := by
+  cases h <;> simp
+
 /-- A step of the branch recurrence. -/
 def step (p q : ℤ × ℤ) (a : ℕ) : ℤ × ℤ :=
   (a * q.1 - p.1, a * q.2 - p.2)
@@ -147,6 +152,19 @@ def branchSystem (l : List ℕ) : Finset (ℤ × ℤ) :=
 @[simp] theorem mem_branchSystem {l : List ℕ} {v : ℤ × ℤ} :
     v ∈ branchSystem l ↔ v ∈ branches (-1, 0) (0, 1) l := by
   rw [branchSystem, List.mem_toFinset]
+
+/-- The two branches of the base sequence are the two simple vectors. -/
+@[simp] theorem branchSystem_base : branchSystem [0, 0] = {(0, 1), (1, 0)} := by decide
+
+/-- The base system is invariant under exchange of its two coordinates. -/
+theorem swap_mem_branchSystem_base (v : ℤ × ℤ) :
+    v.swap ∈ branchSystem [0, 0] ↔ v ∈ branchSystem [0, 0] := by
+  rw [branchSystem_base]
+  have aux (u : ℤ × ℤ) (hu : u ∈ ({(0, 1), (1, 0)} : Finset (ℤ × ℤ))) :
+      u.swap ∈ ({(0, 1), (1, 0)} : Finset (ℤ × ℤ)) := by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    rcases hu with rfl | rfl <;> decide
+  exact ⟨aux v.swap, aux v⟩
 
 /-- A recurrence step preserves the determinant of the ordered pair. -/
 @[simp] theorem det_step (p q : ℤ × ℤ) (a : ℕ) : det q (step p q a) = det p q := by
@@ -379,6 +397,13 @@ theorem endPair_append (p q : ℤ × ℤ) (s t : List ℕ) :
     endPair p q (s ++ t) = endPair (endPair p q s).1 (endPair p q s).2 t := by
   simp [endPair, List.foldl_append]
 
+/-- The branch recurrence preserves the determinant through any number of steps. -/
+@[simp] theorem det_endPair (p q : ℤ × ℤ) (l : List ℕ) :
+    det (endPair p q l).1 (endPair p q l).2 = det p q := by
+  induction l generalizing p q with
+  | nil => simp
+  | cons a l ih => rw [endPair_cons, ih, det_step]
+
 /-- Successive vectors produced *after* the current vector, including the last successor. -/
 def branchTail : List ℕ → (ℤ × ℤ) → (ℤ × ℤ) → List (ℤ × ℤ)
   | [], _, _ => []
@@ -428,6 +453,41 @@ theorem branches_append (p q : ℤ × ℤ) (s t : List ℕ) :
   induction s generalizing p q with
   | nil => simp
   | cons a s ih => simp only [List.cons_append, branches_cons, endPair_cons, ih]
+
+/-- A valid run has no proper valid extension with the same initial pair.
+Any extra coefficient would list the negative terminal sentinel as a branch. -/
+theorem Valid.eq_of_prefix {p q : ℤ × ℤ} {s t : List ℕ} (hs : Valid p q s)
+    (ht : Valid p q t) (h : s <+: t) : s = t := by
+  obtain ⟨u, rfl⟩ := h
+  cases u with
+  | nil => simp
+  | cons a u =>
+    have hv := ht.nonneg (v := (0, -1)) (by
+      rw [branches_append, ((valid_iff _ _ _).1 hs).1]
+      simp)
+    simp [Prod.le_def] at hv
+
+/-- Two valid continuations of a fixed run by a single coefficient coincide. -/
+theorem Valid.eq_last {p q : ℤ × ℤ} {l : List ℕ} {a b : ℕ}
+    (ha : Valid p q (l ++ [a])) (hb : Valid p q (l ++ [b])) : a = b := by
+  have ea := ((valid_iff _ _ _).mp ha).1
+  have eb := ((valid_iff _ _ _).mp hb).1
+  simp only [endPair_append, endPair_cons, endPair_nil, Prod.mk.injEq] at ea eb
+  have he := congrArg Prod.fst (ea.2.trans eb.2.symm)
+  simpa [ea.1] using he
+
+/-- The branch at index `i` is the current vector after the first `i` coefficients. -/
+theorem getElem_branches (p q : ℤ × ℤ) {l : List ℕ} {i : ℕ}
+    (hi : i < (branches p q l).length) :
+    (branches p q l)[i] = (endPair p q (l.take i)).2 := by
+  induction l generalizing p q i with
+  | nil => simp at hi
+  | cons a l ih =>
+    cases i with
+    | zero => simp
+    | succ i =>
+      simp only [branches_cons, List.getElem_cons_succ, List.take_succ_cons, endPair_cons]
+      exact ih _ _ (by simpa using hi)
 
 /-- The insertion move adds precisely the sum of the two adjacent branches.
 The state after the prefix determines the two summands. -/
@@ -498,6 +558,13 @@ theorem IsDimensionSequence.rotate {s : List ℕ} (h : IsDimensionSequence s) (n
   induction n with
   | zero => simpa only [List.rotate_zero] using h
   | succ n ih => simpa only [List.rotate_rotate] using ih.rotateOne
+
+/-- Overlapping dimension sequences of the same length agree after rotation. -/
+theorem IsDimensionSequence.eq_of_overlap {l : List ℕ} {a b : ℕ}
+    (ha : IsDimensionSequence (a :: l)) (hb : IsDimensionSequence (l ++ [b])) : a = b := by
+  have h := ha.rotate 1
+  rw [List.rotate_cons_succ, List.rotate_zero] at h
+  exact h.valid.eq_last hb.valid
 
 /-! ## Rank-two checks -/
 

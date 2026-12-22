@@ -76,6 +76,12 @@ theorem RoughForm.ofFunction_smul {I : ModelWithCorners ℝ E H} {M : Type*} [To
     RoughForm.ofFunction I (c • f) = c • RoughForm.ofFunction I f :=
   (rfl)
 
+/-- The zero function gives the zero `0`-form. -/
+@[simp]
+theorem RoughForm.ofFunction_zero {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] :
+    RoughForm.ofFunction I (0 : M → F) = 0 := (rfl)
+
 /-- The `0`-form of the negation of a function is the negation of its `0`-form. -/
 @[simp]
 theorem RoughForm.ofFunction_neg {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]

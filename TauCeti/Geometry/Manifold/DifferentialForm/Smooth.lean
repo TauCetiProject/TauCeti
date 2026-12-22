@@ -135,6 +135,24 @@ def smoothBundleForms (I : ModelWithCorners ℝ E H) [IsManifold I 1 M] (F : Typ
       IsSmoothBundleForm (I := I) (F := F) (V := V) (k := k) (n := ∞) φ :=
   Iff.rfl
 
+/-- A smooth real manifold is a `C¹` manifold. This instance is already derivable via Mathlib's
+`ENat.LEInfty` instance or Tau Ceti's shortcuts `IsManifold.one_of_two`,
+`IsManifold.two_of_three`, and `IsManifold.three_of_infty`
+(`TauCeti.Geometry.Manifold.IsManifold.Basic`); this high-priority copy fixes which term instance
+search returns, so that every `IsManifold I 1 M` found from `[IsManifold I ∞ M]` is the same short
+term. In particular the `C¹` structure inside `SmoothTwoForm I M` and the one found for
+`SmoothForm.mpullback` agree syntactically, and unification compares them without unfolding the
+abbreviation `SmoothForm`. It lives in this module rather than
+`TauCeti.Geometry.Manifold.IsManifold.Basic` so that it applies only in modules that transitively
+import smooth forms (for real models `ModelWithCorners ℝ E H`), leaving modules that import
+`IsManifold.Basic` without smooth forms unaffected (where product and `Opens` instances are ordered
+at default priority); in every downstream importer it is an unscoped global high-priority instance
+taking precedence over the `∞ → 3 → 2 → 1` chain and other lower-priority `IsManifold I 1 M`
+instances. -/
+instance (priority := high) _root_.IsManifold.one_of_infty [IsManifold I ∞ M] :
+    IsManifold I 1 M :=
+  inferInstance
+
 /-- A smooth bundle-valued differential `k`-form. -/
 abbrev SmoothBundleForm (I : ModelWithCorners ℝ E H) (F : Type*)
     [NormedAddCommGroup F] [NormedSpace ℝ F] (V : M → Type*)

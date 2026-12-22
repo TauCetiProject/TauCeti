@@ -49,10 +49,9 @@ lemma restrictAdjunction_unit_app_tensor (M N : Y.Modules) :
         μ (pushforward j) _ _ ≫ (pushforward j).map (μ (restrictFunctor j) M N) :=
   -- The adjunction of opens is stated for `IsOpenMap.functor`, which is `j.opensFunctor`; `show`
   -- restates it in the form the sheaf-level lemma unifies with `restrictAdjunction j`.
-  TauCeti.SheafOfModules.pushforwardPushforwardAdj_unit_app_tensor
-    (show j.opensFunctor ⊣ TopologicalSpace.Opens.map j.base from
-      j.isOpenEmbedding.isOpenMap.adjunction) (restrictRingCatSheafHom j) j.toRingCatSheafHom _ _
-    M N
+  (show j.opensFunctor ⊣ TopologicalSpace.Opens.map j.base from
+    j.isOpenEmbedding.isOpenMap.adjunction).pushforwardPushforwardAdj_unit_app_tensor
+      (restrictRingCatSheafHom j) j.toRingCatSheafHom _ _ M N
 
 /-- The counit `(j_* A)|_U ⟶ A` of the restriction--pushforward adjunction along an open
 immersion is compatible with the tensor maps of restriction and pushforward. -/
@@ -62,10 +61,9 @@ lemma restrictAdjunction_counit_app_tensor (A B : U.Modules) :
         (restrictAdjunction j).counit.app (A ⊗ B) =
       ((restrictAdjunction j).counit.app A ⊗ₘ (restrictAdjunction j).counit.app B) :=
   -- As in `restrictAdjunction_unit_app_tensor`, the adjunction of opens is restated with `show`.
-  TauCeti.SheafOfModules.pushforwardPushforwardAdj_counit_app_tensor
-    (show j.opensFunctor ⊣ TopologicalSpace.Opens.map j.base from
-      j.isOpenEmbedding.isOpenMap.adjunction) (restrictRingCatSheafHom j) j.toRingCatSheafHom _ _
-    A B
+  (show j.opensFunctor ⊣ TopologicalSpace.Opens.map j.base from
+    j.isOpenEmbedding.isOpenMap.adjunction).pushforwardPushforwardAdj_counit_app_tensor
+      (restrictRingCatSheafHom j) j.toRingCatSheafHom _ _ A B
 
 /-- Restriction of modules along an open immersion commutes with tensor products: its tensor
 map `M|_U ⊗ N|_U ⟶ (M ⊗ N)|_U` is an isomorphism. -/

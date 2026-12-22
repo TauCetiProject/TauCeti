@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialF2
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicallyFinitelyGenerated
 
 /-!
 # The `μ₂` coefficients as trivial `F₂` coefficients
@@ -82,6 +84,9 @@ the class of `a` to `(a)`.
   any of its representatives.
 * `TauCeti.kummerClass_eq_kummerClass_iff_isSquare_mul`: two units have the same Kummer class
   exactly when their product is a square.
+* `TauCeti.finite_squareClassGroup_of_isTopologicallyFinitelyGenerated`: a field with `2 ≠ 0`
+  whose absolute Galois group is topologically finitely generated has finitely many square
+  classes.
 -/
 
 public section
@@ -356,11 +361,11 @@ theorem toMul_kummerCoeffIncl_trivialF2ToMu2 (b : (trivialF2 (AbsoluteGaloisGrou
 
 /-- The degree-one map on continuous cohomology induced by the coefficient isomorphism
 `TauCeti.kummerCoeffIsoTrivialF2`, read off the image isomorphism the continuous-cohomology functor
-`TauCeti.ContinuousCohomology.continuousCohomologyFunctor` assigns to it. -/
+`continuousCohomologyFunctor` assigns to it. -/
 noncomputable def kummerCohomMap :
     continuousCohomology 1 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K 2)) ⟶
       continuousCohomology 1 (trivialF2 (AbsoluteGaloisGroup K)) :=
-  (ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
+  (continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
     (kummerCoeffIsoTrivialF2 K) |>.hom
 
 /-- **`TauCeti.kummerCohomMap` factors through the coefficient map of the dictionary**: it is
@@ -368,22 +373,21 @@ the coefficient map of `TauCeti.kummerCoeffToTrivialF2` followed by the transpor
 `TauCeti.ofDiscreteModule_trivialF2` on degree-one continuous cohomology. -/
 private theorem kummerCohomMap_eq_coeffMap_comp :
     kummerCohomMap K =
-      ContinuousCohomology.coeffMap (kummerCoeffToTrivialF2 K) 1 ≫
+      (continuousCohomologyFunctor _ _ 1).map (kummerCoeffToTrivialF2 K) ≫
         eqToHom (congrArg (continuousCohomology 1)
           (ofDiscreteModule_trivialF2 (AbsoluteGaloisGroup K))) := by
-  rw [kummerCohomMap, Functor.mapIso_hom,
-    ContinuousCohomology.continuousCohomologyFunctor_map, kummerCoeffIsoTrivialF2_hom,
-    ContinuousCohomology.coeffMap_comp, ContinuousCohomology.coeffMap_eqToHom]
+  rw [kummerCohomMap, Functor.mapIso_hom, kummerCoeffIsoTrivialF2_hom,
+    CategoryTheory.Functor.map_comp, ContinuousCohomology.coeffMap_eqToHom]
 
 /-- **The coefficient isomorphism read on degree-one continuous cohomology, as an equivalence of
 additive groups**: the equivalence of additive groups that
-`TauCeti.ContinuousCohomology.continuousCohomologyFunctor` assigns to
+`continuousCohomologyFunctor` assigns to
 `TauCeti.kummerCoeffIsoTrivialF2`, read off the image isomorphism's own equivalence API rather
 than reassembled from the bijectivity of the morphism `TauCeti.kummerCohomMap`. -/
 private noncomputable def kummerCohomAddEquiv :
     continuousCohomology 1 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K 2)) ≃+
       continuousCohomology 1 (trivialF2 (AbsoluteGaloisGroup K)) :=
-  (ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
+  (continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
     (kummerCoeffIsoTrivialF2 K) |>.toContinuousLinearEquiv.toAddEquiv
 
 /-- The degree-one coefficient isomorphism applies as the degree-one map it is read off. -/
@@ -603,7 +607,7 @@ theorem kummerCohomMap_explicitH1 (x : H1 (AbsoluteGaloisGroup K) (KummerCoeff K
       (kummerCoeffEquiv K).toAddMonoidHom.toIntLinearMap
         (fun g m ↦ kummerCoeffEquiv_equivariant K g m) = kummerCoeffToTrivialF2 K :=
     ofDiscreteModulePair_eq_of_hom_apply _ _ _ _ fun _ ↦ rfl
-  rw [ContinuousCohomology.coeffMap_def, ← hpair,
+  rw [continuousCohomologyFunctor_map, ← hpair,
     explicitH1AddEquivContinuousCohomology_map (AbsoluteGaloisGroup K) (KummerCoeff K 2)
       (AbsoluteGaloisGroup K) (trivialF2 (AbsoluteGaloisGroup K)).V
       (ContinuousMonoidHom.id _) (kummerCoeffEquiv K).toAddMonoidHom
@@ -744,5 +748,25 @@ theorem linearIndependent_kummerClass_iff {ι : Type*} (a : ι → Kˣ) :
   simpa only [e, Function.comp_def, AddMonoidHom.coe_toZModLinearMap,
     AddEquiv.coe_toAddMonoidHom, kummerSquareClassEquiv_squareClass] using
     h.trans (linearIndependent_squareClass_iff a)
+
+omit [Invertible (2 : K)] in
+/-- **A topologically finitely generated absolute Galois group has finitely many square classes.**
+If `2 ≠ 0` in `K` and `Γ_K` is topologically finitely generated, then `Kˣ ⧸ (Kˣ)²` is finite: by
+Kummer theory it is `H¹(Γ_K, 𝔽₂)`, the continuous homomorphisms `Γ_K → 𝔽₂`, and such a
+homomorphism is determined by its values on a finite topological generating set. -/
+theorem finite_squareClassGroup_of_isTopologicallyFinitelyGenerated (h2 : (2 : K) ≠ 0)
+    (hfg : IsTopologicallyFinitelyGenerated (Field.absoluteGaloisGroup K)) :
+    Finite (SquareClassGroup K) := by
+  let _ : Invertible (2 : K) := invertibleOfNonzero h2
+  have hG : IsTopologicallyFinitelyGenerated (AbsoluteGaloisGroup K) :=
+    (isTopologicallyFinitelyGenerated_congr (absoluteGaloisGroupRestrictEquiv K)).mp hfg
+  -- `H¹(Γ_K, 𝔽₂)` is finite, and Kummer theory identifies it with the square classes.
+  have : Finite (trivialF2 (AbsoluteGaloisGroup K)).V :=
+    Finite.of_equiv _ (trivialF2Equiv _).toEquiv.symm
+  have := hG.finite_H1 (M := (trivialF2 (AbsoluteGaloisGroup K)).V)
+  have e := explicitH1AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+    (trivialF2 (AbsoluteGaloisGroup K)).V
+  rw [ofDiscreteModule_trivialF2] at e
+  exact Finite.of_equiv _ ((kummerSquareClassEquiv K).trans e.symm).toEquiv.symm
 
 end TauCeti

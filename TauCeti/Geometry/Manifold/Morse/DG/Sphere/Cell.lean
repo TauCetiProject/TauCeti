@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Prism
 public import TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Morse.DG.Sphere.Fibration
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide.Chain
 
 /-!
 # The cell chain system of the height function on the sphere
@@ -88,89 +87,40 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {m : ℕ}
       (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) x : ℤ))
     (hX.morseBrokenTrajectorySpaceComp hc) R)
 
-/-- Sliding along the trajectories from `x` to the south pole, for the height function on the
-sphere, where no trajectory breaks. -/
-private def sphereSlide (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :=
-  hX.morseLatourCellSlide hc (isMorse_sphereHeight v) (hdense x q)
-    (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property))
-
-open Classical in
-/-- The chain of the Latour cell of `x`: the point chain of the trivial half-trajectory at the
-south pole `q`, and otherwise the prism of the slide applied to the chain of `S` from `x` to `q`. -/
-private def sphereCellChain (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
-    normalizedCubicalChainAlgebra (hX.morseLatourCell c x) R :=
-  if x = q then cubicalChainPoint _ R (hX.morseLatourCellBase c x)
-  else cubicalChainLof _ R (m + 1 + 1)
-    (NormalizedCubicalChain.prism R (hX.sphereSlide hc hdense (q := q) x) (m + 1)
-      (S.chain x q (m + 1)))
-
-include hq in
-/-- The chain of the Latour cell of `x` has cohomological degree `-ind x`. -/
-private theorem sphereCellChain_mem (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
-    hX.sphereCellChain hc hdense (q := q) S x ∈ cubicalChainGrading (hX.morseLatourCell c x) R
-      (-(manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) x : ℤ)) := by
-  unfold sphereCellChain
-  split_ifs with hxq
-  · subst hxq
-    rw [natCast_manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, neg_zero]
-    exact cubicalChainPoint_mem _
-  · rw [natCast_manifoldMorseIndex_sphereHeight_of_ne hq hxq]
-    exact cubicalChainLof_mem _ _ _
-
 /-- **The cell chain system of the height function on the sphere.** For every twisting chain system
 `S` on the trajectory spaces of a pseudo-gradient adapted to the height function on `Sⁿ`,
 `n = m + 2`, with the south pole `q`, the chain of the Latour cell of `q` is the point chain of the
 trivial half-trajectory at `q`, and the chain of the Latour cell of the north pole is the prism of
-the slide along the trajectories applied to the chain of `S` on `L(v, q) ≅ Sⁿ⁻¹`. -/
-def sphereHeightCellChainSystem : CellChainSystem (hX.morseLatourCellComp hc) S where
-  chain := hX.sphereCellChain hc hdense S
-  mem_graded := hX.sphereCellChain_mem hc hdense hq S
-  differential_chain x := by
-    by_cases hxq : x = q
-    · -- The south pole has index `0`, so its cell sum vanishes.
-      rw [cellChainSum_eq_zero_of_nonpos (x := x) S.mem_graded
-        (hX.sphereCellChain_mem hc hdense hq S)
-        (by rw [hxq, natCast_manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq])]
-      simp only [sphereCellChain, hxq, ↓reduceIte, cubicalChainDifferential_cubicalChainPoint]
-    -- Only the south pole contributes to the cell sum of the north pole.
-    have hind (y : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) (hy : y ≠ q) :
-        (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) x : ℤ) ≤
-          manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) y := by
-      rw [natCast_manifoldMorseIndex_sphereHeight_of_ne hq hxq,
-        natCast_manifoldMorseIndex_sphereHeight_of_ne hq hy]
-    rw [cellChainSum_def, Finset.sum_eq_single q (fun y _ hy ↦ by
-      rw [S.chain_eq_zero_of_le (hind y hy), map_zero, LinearMap.zero_apply])
-      (fun h ↦ absurd (Finset.mem_univ q) h)]
-    simp only [sphereCellChain, hxq, ↓reduceIte, cubicalChainDifferential_lof_succ]
-    rw [cubicalChainSumPairing_cubicalChainPoint_right]
-    -- The chain of `S` from `x` to `q` is a cycle of dimension `m + 1`.
-    set s := S.chain x q (m + 1)
-    have hdeg : (0 : ℤ) - (m + 2 : ℕ) + 1 = -((m + 1 : ℕ) : ℤ) := by push_cast; ring
-    have hS : cubicalChainLof _ R (m + 1) s = S.chain x q :=
-      cubicalChainLof_apply_self_of_mem (by
-        have := S.mem_graded x q
-        rwa [natCast_manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq,
-          natCast_manifoldMorseIndex_sphereHeight_of_ne hq hxq, hdeg] at this)
-    have hs : NormalizedCubicalChain.boundary _ R m s = 0 := by
-      rw [← cubicalChainDifferential_apply,
-        hX.cubicalChainDifferential_chain_sphereHeight_eq_zero hc hdense S x q,
-        DirectSum.zero_apply]
-    -- By the prism identity, the boundary of the prism is the push-forward along the composite.
-    have hprism := NormalizedCubicalChain.boundary_prism_add_prism_boundary R
-      (hX.sphereSlide hc hdense (q := q) x) m s
-    rw [hs, map_zero, add_zero, NormalizedCubicalChain.map_const_succ, LinearMap.zero_apply,
-      sub_zero] at hprism
-    rw [hprism, ← hS, cubicalChainSumMap_lof]
+the slide along the trajectories applied to the chain of `S` on `L(v, q) ≅ Sⁿ⁻¹`
+(`TauCeti.IsAdaptedPseudoGradient.slideCellChainSystem`). -/
+def sphereHeightCellChainSystem : CellChainSystem (hX.morseLatourCellComp hc) S :=
+  hX.slideCellChainSystem hc (isMorse_sphereHeight v) hdense
+    (fun x ↦ hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property))
+    (m + 1) (manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq)
+    (fun _ hxq ↦ manifoldMorseIndex_sphereHeight_of_ne hq hxq) S fun x _ ↦ by
+      -- The chain of `S` from `x` to `q` is a cycle of dimension `m + 1`.
+      have hs : NormalizedCubicalChain.boundary _ R m (S.chain x q (m + 1)) = 0 := by
+        rw [← cubicalChainDifferential_apply,
+          hX.cubicalChainDifferential_chain_sphereHeight_eq_zero hc hdense S x q,
+          DirectSum.zero_apply]
+      -- By the prism identity, the boundary of the prism is the push-forward along the composite.
+      have hprism := NormalizedCubicalChain.boundary_prism_add_prism_boundary R
+        (hX.morseLatourCellSlide hc (isMorse_sphereHeight v) (hdense x q)
+          (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
+            (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+            (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property))) m (S.chain x q (m + 1))
+      rwa [hs, map_zero, add_zero, NormalizedCubicalChain.map_const_succ, LinearMap.zero_apply,
+        sub_zero] at hprism
 
 /-- The chain of the Latour cell of the south pole is the point chain of the trivial
 half-trajectory at the south pole. -/
 @[simp]
 theorem sphereHeightCellChainSystem_chain_self :
     (hX.sphereHeightCellChainSystem hc hdense hq S).chain q =
-      cubicalChainPoint _ R (hX.morseLatourCellBase c q) := by
-  simp only [sphereHeightCellChainSystem, sphereCellChain, ↓reduceIte]
+      cubicalChainPoint _ R (hX.morseLatourCellBase c q) :=
+  hX.slideCellChainSystem_chain_self ..
 
 /-- The chain of the Latour cell of a critical point `x` other than the south pole `q` is the prism
 of the slide along the trajectories from `x` to `q` applied to the chain of `S` on `L(x, q)`. -/
@@ -182,17 +132,16 @@ theorem sphereHeightCellChainSystem_chain_of_ne {x : criticalPoints (𝓡 (m + 2
           (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
             (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
             (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property))) (m + 1)
-        (S.chain x q (m + 1))) := by
-  simp only [sphereHeightCellChainSystem, sphereCellChain, hxq, ↓reduceIte, sphereSlide]
+        (S.chain x q (m + 1))) :=
+  hX.slideCellChainSystem_chain_of_ne (hxq := hxq) ..
 
 /-- **The chain of the Latour cell of the south pole has augmentation `1`**: it is the point chain
 of the trivial half-trajectory at the south pole. This is the hypothesis on the cell chain system
 of the fibration theorem for the sphere. -/
 theorem augment_sphereHeightCellChainSystem_chain :
     NormalizedCubicalChain.augment _ R
-      ((hX.sphereHeightCellChainSystem hc hdense hq S).chain q 0) = 1 := by
-  rw [sphereHeightCellChainSystem_chain_self, cubicalChainPoint_def, DirectSum.lof_apply,
-    NormalizedCubicalChain.augment_ofCube]
+      ((hX.sphereHeightCellChainSystem hc hdense hq S).chain q 0) = 1 :=
+  hX.augment_slideCellChainSystem_chain ..
 
 end Cell
 

@@ -60,6 +60,17 @@ onto `ℝ ω` is `(r / 4) (‖β‖² - ‖α‖² - 1) ω`, where for the label
 `(r / 4) (‖α‖² - ‖β‖² - 1) ω`
 (`TauCeti.OrthonormalFrameBundle.starProjection_quadraticTwoForm_twist_sqrt_smul_sub_smul`).
 
+**Involutivity.** Applying the map twice, `W^ε(s_ω ⊗ E)_x ≃ W^ε'(s_ω ⊗ (K ⊗ E⁻¹))_x ≃
+W^ε(s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹))_x`, and identifying the last label with `E` through
+`K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E` (`TauCeti.OrthonormalFrameBundle.twistTensorInverseTensorInverseEquiv`) gives
+`ψ ↦ -ψ` when `j² = -1`
+(`TauCeti.OrthonormalFrameBundle.`
+`twistTensorInverseTensorInverseEquiv_halfSpinorBundleChargeConjTwistEquiv_eq_neg`): the map is
+involutive modulo the central gauge transformation `-1`. Underneath, Taubes's isomorphism applied
+twice is the equivalence `conj (conj (s_ω ⊗ E)) ≃ s_ω ⊗ E` of charge conjugation itself
+(`TauCeti.OrthonormalFrameBundle.`
+`chargeConj_trans_chargeConjTwistEquivTwistCanonicalBundle_trans_eq_chargeConjChargeConjEquiv`).
+
 The map is constructed from the actual `Spinᶜ` structures and the actual line `E`, so it keeps every
 two-torsion label. Charge conjugation of connections and the Dirac operators on sections are not
 treated here.
@@ -85,6 +96,8 @@ All in the namespace `TauCeti.OrthonormalFrameBundle`:
   norms of the two components of Taubes's decomposition.
 * `starProjection_quadraticTwoForm_sqrt_smul_halfSpinorBundleChargeConjTwistEquiv_sub_smul`: the
   projected curvature term of the label `K ⊗ E⁻¹` at `Θ ψ`.
+* `twistTensorInverseTensorInverseEquiv_halfSpinorBundleChargeConjTwistEquiv_eq_neg`: if
+  `j² = -1`, applying the map twice and identifying `K ⊗ (K ⊗ E⁻¹)⁻¹` with `E` is `ψ ↦ -ψ`.
 
 ## References
 
@@ -219,6 +232,42 @@ theorem cliffordProjection_halfSpinorBundleChargeConjTwistEquiv {x : X} (ω : �
   rw [halfSpinorBundleChargeConjTwistEquiv_apply, halfSpinorBundleChargeConjTwistEquiv_apply,
     OrthonormalFrameLift.Equiv.cliffordProjection_associatedContinuousLinearEquiv,
     SpinCStructure.cliffordProjection_halfSpinorBundleChargeConjEquiv]
+
+/-! ### Involutivity -/
+
+/-- **The map of spinors is involutive modulo the central gauge group.** If `j² = -1`, as for the
+quaternionic structure of the spinors, then applying the map of spinors twice,
+`W^ε(s_ω ⊗ E)_x ≃ W^ε'(s_ω ⊗ (K ⊗ E⁻¹))_x ≃ W^ε(s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹))_x`, and reading the
+result in `s_ω ⊗ E` through `K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`
+(`TauCeti.OrthonormalFrameBundle.twistTensorInverseTensorInverseEquiv`) is `ψ ↦ -ψ`, the action of
+the central gauge transformation `-1`. The equivalences of `Spinᶜ` structures compose to charge
+conjugation's own `conj (conj (s_ω ⊗ E)) ≃ s_ω ⊗ E`
+(`TauCeti.OrthonormalFrameBundle.`
+`chargeConj_trans_chargeConjTwistEquivTwistCanonicalBundle_trans_eq_chargeConjChargeConjEquiv`),
+on which charge conjugating spinors twice is `-1`
+(`TauCeti.SpinCStructure.chargeConjChargeConjEquiv_halfSpinorBundleChargeConjEquiv_eq_neg`). -/
+theorem twistTensorInverseTensorInverseEquiv_halfSpinorBundleChargeConjTwistEquiv_eq_neg
+    (hjj : ∀ w, j (j w) = -w) {ε ε' : ℂ} (hε : starRingEnd ℂ ε = ε') {x : X}
+    (ψ : ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ ε x) :
+    (twistTensorInverseTensorInverseEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ L).associatedContinuousLinearEquiv
+        ℂ (o.HalfSpinModel hQ b ρ hρ ε) x
+        (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj (𝔨)
+          (by rw [← hε, Complex.conj_conj]) x
+          (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x ψ)) =
+      -ψ := by
+  have hε' : starRingEnd ℂ ε' = ε := by rw [← hε, Complex.conj_conj]
+  rw [halfSpinorBundleChargeConjTwistEquiv_apply, halfSpinorBundleChargeConjTwistEquiv_apply,
+    SpinCStructure.halfSpinorBundleChargeConjEquiv_associatedContinuousLinearEquiv,
+    ← ((𝔰).twist L).chargeConjChargeConjEquiv_halfSpinorBundleChargeConjEquiv_eq_neg o hQ b hρ hρ j
+      hj hε j hj hε' hjj ψ,
+    ← chargeConj_trans_chargeConjTwistEquivTwistCanonicalBundle_trans_eq_chargeConjChargeConjEquiv
+      hJ hJ₂ hJ₀ hF e h₀ h₂ L]
+  -- The induced maps of associated bundles compose.
+  rw [OrthonormalFrameLift.Equiv.trans_toPrincipalBundleEquiv,
+    OrthonormalFrameLift.Equiv.trans_toPrincipalBundleEquiv,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_trans,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_trans, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply]
 
 /-! ### Taubes's decomposition under the map of spinors -/
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.AddChar
 public import TauCeti.NumberTheory.Padics.Distribution.Mul.AddChar
-import TauCeti.NumberTheory.Padics.AddChar
+import TauCeti.NumberTheory.Padics.AddChar.Basic
 
 /-!
 # The Amice transform of a character twist

@@ -130,13 +130,13 @@ of `φ`. -/
 theorem repr_sum_smul_apply {ι : Type*} [Fintype ι] (c : ι → R) (v : ι → StrandsAlgebra R α)
     (φ : StrandDiagram α) :
     (basis R α).repr (∑ i, c i • v i) φ = ∑ i, c i * (basis R α).repr (v i) φ := by
-  simp [Finsupp.coe_finsetSum, Finset.sum_apply]
+  simp
 
 open scoped Classical in
 /-- The coefficients of a sum of basis elements: `1` on the summed diagrams and `0` elsewhere. -/
 theorem repr_sum_of_apply (s : Finset (StrandDiagram α)) (ψ : StrandDiagram α) :
     (basis R α).repr (∑ φ ∈ s, of φ) ψ = if ψ ∈ s then 1 else 0 := by
-  simp [Finset.sum_apply', Finsupp.single_apply]
+  simp [sum_apply, Finsupp.single_apply]
 
 variable [Fintype α]
 
@@ -307,13 +307,13 @@ theorem repr_mul_apply [Fintype (StrandDiagram α)] (x y : StrandsAlgebra R α)
     (basis R α).repr (x * y) χ = ∑ φ, ∑ ψ, if φ.Composable ψ ∧ φ.trans ψ = χ then
       (basis R α).repr x φ * (basis R α).repr y ψ else 0 := by
   conv_lhs => rw [← (basis R α).sum_repr x, ← (basis R α).sum_repr y, Finset.sum_mul_sum]
-  simp only [map_sum, Finset.sum_apply', smul_mul_smul_comm, basis_apply, map_smul,
-    Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_sum, sum_apply, smul_mul_smul_comm, basis_apply, map_smul,
+    smul_apply, smul_eq_mul]
   refine Finset.sum_congr rfl fun φ _ ↦ Finset.sum_congr rfl fun ψ _ ↦ ?_
   rw [of_mul_of]
   by_cases h : φ.Composable ψ
   · rw [ite_eq_left h, ← basis_apply, Module.Basis.repr_self, Finsupp.single_apply]
-    by_cases h' : φ.trans ψ = χ <;> simp [h, h']
+    by_cases h' : φ.trans ψ = χ <;> simp [h, h', @eq_comm _ χ]
   · simp [h]
 
 /-- A diagram with a nonzero coefficient in a product is the composite of two composable diagrams

@@ -66,7 +66,7 @@ namespace MixedComplex
 
 variable {C}
 
-attribute [simp, reassoc] B_B
+attribute [simp, reassoc, elementwise (attr := simp)] B_B
 
 /-- A morphism of mixed complexes: a chain map of the underlying `b`-complexes commuting with
 `B`. -/
@@ -76,7 +76,7 @@ structure Hom (M N : MixedComplex C) where
   hom : M.complex ⟶ N.complex
   comm_B (i j : ℤ) : hom.f i ≫ N.B i j = M.B i j ≫ hom.f j := by cat_disch
 
-attribute [reassoc (attr := simp)] Hom.comm_B
+attribute [reassoc (attr := simp), elementwise (attr := simp)] Hom.comm_B
 
 instance instCategory : Category (MixedComplex C) where
   Hom := Hom

@@ -75,7 +75,7 @@ theorem exists_forall_norm_apply_le_of_bddAbove {B : Set 𝓓'^{n}(Ω, F)}
     Seminorm.bound_of_continuous (ContDiffMapSupportedIn.withSeminorms ℝ E ℝ n K) q hq
   -- Only the seminorms of order at most `n` are nonzero, so the orders above `n` can be dropped.
   let s' := s.filter fun i : ℕ ↦ (i : ℕ∞) ≤ n
-  refine ⟨s'.sup id, C, ?_, C.property, fun T hT φ hφ M hM hφM ↦ ?_⟩
+  refine ⟨s'.sup id, C, ?_, C.val_nonneg, fun T hT φ hφ M hM hφM ↦ ?_⟩
   · exact Finset.sup_induction (p := fun k : ℕ ↦ (k : ℕ∞) ≤ n) (by simp)
       (fun a ha b hb ↦ by rw [Nat.mono_cast.map_max]; exact max_le ha hb)
       fun i hi ↦ (Finset.mem_filter.1 hi).2

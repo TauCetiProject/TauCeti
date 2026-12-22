@@ -56,7 +56,7 @@ theorem exists_mfderiv_vertical_eq (Φ : Isom J Sol) :
   rw [hz, he] at hn'
   have hsum : exp (2 * (Φ p).z) * w.1 ^ 2 + exp (-2 * (Φ p).z) * w.2.1 ^ 2 = 0 := by
     nlinarith only [hn']
-  obtain ⟨hx, hy⟩ := (add_eq_zero_iff_of_nonneg
+  obtain ⟨hx, hy⟩ := (add_eq_zero_iff_of_nonneg_left
     (mul_nonneg (exp_pos (2 * (Φ p).z)).le (sq_nonneg w.1))
     (mul_nonneg (exp_pos (-2 * (Φ p).z)).le (sq_nonneg w.2.1))).mp hsum
   have hx : w.1 = 0 := by simpa only [mul_eq_zero, exp_ne_zero, false_or, sq_eq_zero_iff] using hx

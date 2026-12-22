@@ -10,6 +10,7 @@ public import TauCeti.Probability.Moments.SubGamma
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Convex
 
 /-!
 # Herbst's argument for a single random variable
@@ -30,6 +31,8 @@ right side `v / 2` then gives `ψ(t) ≤ v t² / 2`.
 
 * `TauCeti.entropy_exp_mul_eq`: the entropy of `exp (t X)` is `t E[X exp (t X)] - M log M`
   with `M = E exp (t X)`;
+* `TauCeti.entropy_exp_mul_div_mgf_eq`: at interior rates, dividing the entropy by `M` gives
+  `t K′(t) - K(t)` for the cumulant generating function `K`;
 * `TauCeti.cgf_le_of_entropy_le`: Herbst's argument in the form `cgf X μ t ≤ t E X + v t² / 2`;
 * `TauCeti.hasSubgammaMGF_zero_of_entropy_le`: Herbst's argument in the form
   `HasSubgammaMGF (Z - E Z) v 0`.
@@ -64,46 +67,58 @@ theorem entropy_exp_mul_eq (t : ℝ) :
     ring
   rw [Measure.entropy_def, h, integral_const_mul, mgf]
 
-/-- **Herbst's argument**, uncentred form. Let `μ` be a probability measure and `X` an
-integrable random variable such that `exp (t X)` is integrable and
-`Ent(exp (t X)) ≤ (t² v / 2) E exp (t X)` for every `t > 0`. Then
-`cgf X μ t ≤ t E X + v t² / 2` for every `t > 0`. -/
-theorem cgf_le_of_entropy_le [IsProbabilityMeasure μ] (hX : Integrable X μ) {v : ℝ}
-    (hint : ∀ t : ℝ, 0 < t → Integrable (fun ω ↦ exp (t * X ω)) μ)
-    (hent : ∀ t : ℝ, 0 < t →
-      μ.entropy (fun ω ↦ exp (t * X ω)) ≤ t ^ 2 * v / 2 * mgf X μ t)
-    {t : ℝ} (ht : 0 < t) :
+/-- At an interior point of the exponential-integrability domain, the entropy of `exp (t X)`
+divided by its expectation is `t K′(t) - K(t)`, where `K` is the cumulant generating function
+of `X` (BLM (6.2)). This also holds for the zero measure, when both sides vanish. -/
+theorem entropy_exp_mul_div_mgf_eq {t : ℝ} (ht : t ∈ interior (integrableExpSet X μ)) :
+    μ.entropy (fun ω ↦ exp (t * X ω)) / mgf X μ t =
+      t * deriv (cgf X μ) t - cgf X μ t := by
+  rw [entropy_exp_mul_eq, deriv_cgf ht, cgf]
+  by_cases h : mgf X μ t = 0
+  · simp only [h, div_zero, mul_zero, log_zero, sub_zero]
+  field_simp
+
+/-- **Herbst's argument on a finite interval.** If the exponential moment at `t > 0` is finite
+and `Ent(exp (s X)) ≤ (s² v / 2) E exp (s X)` for `0 < s < t`, then
+`cgf X μ t ≤ t E X + v t² / 2`. No entropy estimate at the endpoint is required. -/
+theorem cgf_le_of_entropy_le [IsProbabilityMeasure μ] (hX : Integrable X μ) {v t : ℝ}
+    (ht : 0 < t) (hint : Integrable (fun ω ↦ exp (t * X ω)) μ)
+    (hent : ∀ s ∈ Ioo 0 t, μ.entropy (fun ω ↦ exp (s * X ω)) ≤ s ^ 2 * v / 2 * mgf X μ s) :
     cgf X μ t ≤ t * ∫ ω, X ω ∂μ + v * t ^ 2 / 2 := by
-  -- `ψ(s) = cgf X μ s - s E X` satisfies `s ψ'(s) - ψ(s) = Ent(exp (s X)) / E exp (s X)`.
   set m := ∫ ω, X ω ∂μ
-  have hderiv (s : ℝ) (hs : 0 < s) :
-      HasDerivAt (fun s ↦ cgf X μ s - s * m)
-        ((∫ ω, X ω * exp (s * X ω) ∂μ) / mgf X μ s - m) s := by
-    have hi : s ∈ interior (integrableExpSet X μ) :=
-      interior_mono (fun r hr ↦ hint r hr) (by rwa [interior_Ioi])
-    have h := (analyticAt_cgf hi).differentiableAt.hasDerivAt
-    rw [deriv_cgf hi] at h
-    exact (h.sub ((hasDerivAt_id' s).mul_const m)).congr_deriv (by rw [one_mul])
+  have hi (s : ℝ) (hs : s ∈ Ioo 0 t) : s ∈ interior (integrableExpSet X μ) :=
+    interior_mono (s := Ioo 0 t)
+      (fun r hr ↦ integrable_exp_mul_of_nonneg_of_le hint hr.1.le hr.2.le)
+      (by rwa [interior_Ioo])
+  have hd (s : ℝ) (hs : s ∈ Ioo 0 t) :
+      HasDerivAt (fun r ↦ cgf X μ r - r * m) (deriv (cgf X μ) s - 1 * m) s :=
+    (analyticAt_cgf (hi s hs)).differentiableAt.hasDerivAt.sub ((hasDerivAt_id' s).mul_const m)
   have hlim : Tendsto (fun s ↦ (cgf X μ s - s * m) / s) (𝓝[>] 0) (𝓝 0) := by
-    have h := (tendsto_cgf_div_nhdsGT_zero hX one_pos (by simpa using hint 1 one_pos)).sub_const m
+    have h := (tendsto_cgf_div_nhdsGT_zero hX ht hint).sub_const m
     rw [sub_self] at h
     refine (tendsto_congr' ?_).1 h
     filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
     rw [sub_div, mul_div_cancel_left₀ _ hs.ne']
-  -- The comparison lemma with `f(s) = s` and `g = v / 2` gives `ψ(t) ≤ t · (t v / 2)`.
-  have key := le_mul_integral_of_differential_ineq (a := 0) (b := t + 1) (f := fun s ↦ s)
+  have key := le_mul_integral_of_differential_ineq (a := 0) (b := t) (f := fun s ↦ s)
     (G := fun s ↦ cgf X μ s - s * m) (g := fun _ ↦ v / 2) differentiableOn_id
-    (fun s hs ↦ hs.1) (fun s hs ↦ (hderiv s hs.1).differentiableAt.differentiableWithinAt)
-    continuousOn_const hlim (fun s hs ↦ ?_) t ⟨ht, by linarith⟩
-  · simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at key
+    (fun s hs ↦ hs.1) (fun s hs ↦ (hd s hs).differentiableAt.differentiableWithinAt)
+    continuousOn_const hlim (fun s hs ↦ ?_)
+  · -- Continuity from the left holds even at the boundary of the moment domain.
+    have hm := (continuousOn_mgf_Icc (a := 0) (by simp) hint t ⟨ht.le, le_rfl⟩)
+      |>.mono_of_mem_nhdsWithin
+      (mem_of_superset (Ioo_mem_nhdsLT ht) Ioo_subset_Icc_self)
+    have hc : Tendsto (cgf X μ) (𝓝[<] t) (𝓝 (cgf X μ t)) :=
+      hm.tendsto.log (mgf_pos hint).ne'
+    refine le_of_tendsto_of_tendsto hc
+      (Continuous.continuousWithinAt (f := fun s : ℝ ↦ s * m + v * s ^ 2 / 2) (by fun_prop)) ?_
+    filter_upwards [Ioo_mem_nhdsLT ht] with s hs
+    have h := key s hs
+    simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at h
     linarith
-  · -- Divide `Ent(exp (s X)) ≤ (s² v / 2) M` by `M = mgf X μ s > 0`.
-    have hM := mgf_pos (hint s hs.1)
-    have h := hent s hs.1
-    rw [entropy_exp_mul_eq, ← div_le_iff₀ hM, sub_div, mul_div_cancel_left₀ _ hM.ne',
-      mul_div_assoc s] at h
-    rw [(hderiv s hs.1).deriv, deriv_id'']
-    simp only [one_mul, cgf]
+  · have hM := mgf_pos (integrable_exp_mul_of_nonneg_of_le hint hs.1.le hs.2.le)
+    have h := hent s hs
+    rw [← div_le_iff₀ hM, entropy_exp_mul_div_mgf_eq (hi s hs)] at h
+    rw [(hd s hs).deriv, deriv_id'']
     linarith
 
 /-- **Herbst's argument.** Let `μ` be a probability measure and `Z` an integrable random
@@ -129,7 +144,7 @@ theorem hasSubgammaMGF_zero_of_entropy_le [IsProbabilityMeasure μ] {Z : Ω → 
     -- `mgf (Z - m) t = exp (cgf Z t - t m)`, and Herbst's argument bounds the exponent.
     rw [mgf_sub_const, ← exp_cgf (hint t ht), ← exp_add]
     refine exp_le_exp.2 ?_
-    have h := cgf_le_of_entropy_le hZ hint (fun s hs ↦ by rw [mgf]; exact hent s hs) ht
+    have h := cgf_le_of_entropy_le hZ ht (hint t ht) (fun s hs ↦ hent s hs.1)
     have hrhs : (v : ℝ) * t ^ 2 / (2 * (1 - ((0 : ℝ≥0) : ℝ) * t)) = v * t ^ 2 / 2 := by simp
     rw [hrhs]
     linarith

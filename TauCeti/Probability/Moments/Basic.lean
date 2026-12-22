@@ -34,14 +34,24 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   random variable.
 * `ProbabilityTheory.HasLaw.cgf_eq`: a cumulant-generating function can be computed on the law of a
   random variable.
+* `ProbabilityTheory.HasLaw.mgf_comp` and `ProbabilityTheory.HasLaw.cgf_comp`: the same for a
+  real observable of a random variable with values in any measurable space.
+* `ProbabilityTheory.HasLaw.variance_comp`: the variance of a real observable of a random variable
+  can be computed on the law of the variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `MeasureTheory.Measure.integral_pow_map_const_mul`: the moments of a dilation of a measure on
+  `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
+* `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
+  random variable, `E (a + b X)² = a² + 2 a b E X + b² E X²`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
   moment-generating function of a nonnegative random variable that is not almost surely zero is
   strictly less than its value `μ.real Set.univ` at zero at every negative argument.
 * `TauCeti.mgf_id_conv`: the moment-generating function of a convolution of two s-finite measures
   on `ℝ` is the product of their moment-generating functions.  This is the transform side of
   `MeasureTheory.Measure.conv`, the companion of `MeasureTheory.charFun_conv`.
+* `TauCeti.ofReal_mgf_eq_lintegral`, `TauCeti.mgf_eq_toReal_lintegral`: the moment-generating
+  function as the extended integral `∫⁻ ω, ENNReal.ofReal (exp (t X ω)) ∂μ`.
 * `TauCeti.sum_integral_sq_eq_zero_iff`: the second moments of finitely many random variables with
   integrable squares sum to zero if and only if the variables all vanish almost surely.
 * `ProbabilityTheory.iIndepFun.mgf_sum_of_aemeasurable`: the moment-generating function of a finite
@@ -70,6 +80,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
+* `ProbabilityTheory.IndepFun.mgf_sub`: for independent `X` and `Y`,
+  `mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t)`.
 * `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum`: Lebesgue-integral exponential
   remainder series bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
@@ -105,6 +117,31 @@ theorem _root_.ProbabilityTheory.HasLaw.cgf_eq {ν : Measure ℝ} (hX : HasLaw X
     cgf X μ t = cgf id ν t := by
   rw [cgf, cgf, hX.mgf_eq]
 
+/-- The moment-generating function of a real observable of a random variable can be computed on
+the law of the variable. -/
+@[to_fun mgf_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.mgf_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν)
+    (t : ℝ) : mgf (f ∘ Y) μ t = mgf f ν t := by
+  rw [← mgf_map hY.aemeasurable (hY.map_eq ▸ (hf.const_mul t).exp.aestronglyMeasurable),
+    hY.map_eq]
+
+/-- The cumulant-generating function of a real observable of a random variable can be computed on
+the law of the variable. -/
+@[to_fun cgf_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.cgf_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν)
+    (t : ℝ) : cgf (f ∘ Y) μ t = cgf f ν t := by
+  rw [cgf, cgf, hY.mgf_comp hf]
+
+/-- The variance of a real observable of a random variable can be computed on the law of the
+variable. -/
+@[to_fun variance_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.variance_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν) :
+    Var[f ∘ Y; μ] = Var[f; ν] := by
+  rw [← variance_map (hY.map_eq ▸ hf) hY.aemeasurable, hY.map_eq]
+
 /-- The moment-generating function of any real-valued statistic equals `1` at zero if and only if
 the measure is a probability measure. -/
 theorem mgf_zero_eq_one_iff : mgf X μ 0 = 1 ↔ IsProbabilityMeasure μ := by
@@ -119,6 +156,26 @@ theorem zero_mem_integrableExpSet_iff : (0 : ℝ) ∈ integrableExpSet X μ ↔ 
 theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ = m) (n : ℕ) :
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
+
+/-- **Moments of a dilation.** The `n`-th moment of the image of a measure `μ` on `ℝ` under
+`x ↦ c x` is `cⁿ` times the `n`-th moment of `μ`. -/
+theorem _root_.MeasureTheory.Measure.integral_pow_map_const_mul (μ : Measure ℝ) (c : ℝ) (n : ℕ) :
+    ∫ x, x ^ n ∂(μ.map (c * ·)) = c ^ n * ∫ x, x ^ n ∂μ := by
+  rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop)]
+  simp [mul_pow, integral_const_mul]
+
+/-- **The second moment of an affine function** of a square-integrable random variable:
+`E (a + b X)² = a² + 2 a b E X + b² E X²`. -/
+theorem integral_add_mul_sq [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) (a b : ℝ) :
+    ∫ ω, (a + b * X ω) ^ 2 ∂μ = a ^ 2 + 2 * a * b * ∫ ω, X ω ∂μ + b ^ 2 * ∫ ω, X ω ^ 2 ∂μ := by
+  have h1 : Integrable X μ := hX.integrable one_le_two
+  have h2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
+  have hexp (ω : Ω) : (a + b * X ω) ^ 2 = a ^ 2 + (2 * a * b * X ω + b ^ 2 * X ω ^ 2) := by ring
+  have hi : Integrable (fun ω ↦ 2 * a * b * X ω + b ^ 2 * X ω ^ 2) μ :=
+    (h1.const_mul _).add (h2.const_mul _)
+  simp only [hexp, integral_add (integrable_const _) hi,
+    integral_add (h1.const_mul _) (h2.const_mul _), integral_const, integral_const_mul,
+    probReal_univ, smul_eq_mul, one_mul, add_assoc]
 
 /-- Under a finite measure, the moment-generating function of an almost surely nonnegative random
 variable that is positive on a set of positive measure is, at every negative argument, strictly
@@ -155,6 +212,19 @@ theorem mgf_id_conv {μ ν : Measure ℝ} [SFinite μ] [SFinite ν] :
   rw [Measure.conv, mgf_id_map (by fun_prop), mgf]
   simp only [mul_add, Real.exp_add]
   exact integral_prod_mul (L := ℝ) (fun x ↦ Real.exp (t * x)) fun y ↦ Real.exp (t * y)
+
+/-- **The moment-generating function as an extended integral.** When `exp (t X)` is integrable,
+`ENNReal.ofReal (mgf X μ t) = ∫⁻ ω, ENNReal.ofReal (exp (t X ω)) ∂μ`. -/
+theorem ofReal_mgf_eq_lintegral {t : ℝ} (h : Integrable (fun ω ↦ Real.exp (t * X ω)) μ) :
+    ENNReal.ofReal (mgf X μ t) = ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω)) ∂μ :=
+  ofReal_integral_eq_lintegral_ofReal h (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+
+/-- The moment-generating function of an almost everywhere measurable statistic is the extended
+integral `∫⁻ ω, ENNReal.ofReal (exp (t X ω)) ∂μ` converted to a real number. No integrability
+hypothesis is needed: both sides take the value `0` when the integral diverges. -/
+theorem mgf_eq_toReal_lintegral (hX : AEMeasurable X μ) (t : ℝ) :
+    mgf X μ t = (∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω)) ∂μ).toReal :=
+  integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) (by fun_prop)
 
 /-- Random variables with integrable squares have vanishing total second moment if and only if they
 all vanish almost surely. -/
@@ -330,6 +400,15 @@ theorem mgf_sub_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} 
     (c : ℝ) : mgf (fun ω ↦ X ω - c) μ t = Real.exp (-(t * c)) * mgf X μ t := by
   have hsub : (fun ω ↦ X ω - c) = fun ω ↦ X ω + -c := funext fun ω ↦ sub_eq_add_neg _ _
   rw [hsub, mgf_add_const (-c), mul_comm, mul_neg]
+
+/-- The moment-generating function of the difference of two independent variables factors as
+`mgf X μ t * mgf Y μ (-t)`. -/
+theorem IndepFun.mgf_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X Y : Ω → ℝ}
+    {t : ℝ} (h : IndepFun X Y μ) (hX : AEStronglyMeasurable X μ)
+    (hY : AEStronglyMeasurable Y μ) :
+    mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t) := by
+  have hsub : (fun ω ↦ X ω - Y ω) = X + -Y := funext fun ω ↦ sub_eq_add_neg _ _
+  rw [hsub, h.neg_right.mgf_add' hX hY.neg, mgf_neg]
 
 end ProbabilityTheory
 

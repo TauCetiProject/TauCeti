@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Continuity of ordered Hermitian eigenvalues
@@ -16,7 +18,9 @@ The decreasing eigenvalue list of a Hermitian matrix is `1`-Lipschitz from the E
 operator norm to the sup norm on the list. In particular it is continuous, including at
 repeated eigenvalues, and measurable for the entrywise Borel structure on matrices.
 These results allow eigenvalues of a measurable random Hermitian matrix to be treated as
-random variables, without choosing measurable eigenvectors.
+random variables, without choosing measurable eigenvectors. The largest eigenvalue
+`⨆ i, λᵢ`, the maximum of this list, moves by at most the operator norm of a Hermitian
+perturbation (`Matrix.IsHermitian.abs_iSup_eigenvalues_sub_le_norm`).
 
 We use the subtype of Hermitian matrices, with its inherited topology and measurable
 structure. For a family of Hermitian matrices, continuity of the entries at a point gives
@@ -58,6 +62,24 @@ theorem lipschitzWith_eigenvalues₀ :
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_
   simpa only [Pi.sub_apply, Real.norm_eq_abs] using
     A.property.abs_eigenvalues₀_sub_le_norm B.property i
+
+/-- **Weyl's perturbation bound for the largest eigenvalue**: the largest eigenvalue `⨆ i, λᵢ`
+of a Hermitian matrix moves by at most the Euclidean operator norm of a Hermitian perturbation,
+`|λ_max(A) - λ_max(B)| ≤ ‖A - B‖`. -/
+theorem IsHermitian.abs_iSup_eigenvalues_sub_le_norm {A B : Matrix n n 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) : |(⨆ i, hA.eigenvalues i) - ⨆ i, hB.eigenvalues i| ≤ ‖A - B‖ := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp only [Real.iSup_of_isEmpty, sub_zero, abs_zero, norm_nonneg]
+  -- Each eigenvalue is a coordinate of the `1`-Lipschitz sorted list, so their maximum is
+  -- `1`-Lipschitz on Hermitian matrices too.
+  have h := TauCeti.lipschitzWith_finset_sup'_apply Finset.univ_nonempty (K := fun _ ↦ 1)
+    (f := fun i (A : {A : Matrix n n 𝕜 // A.IsHermitian}) ↦ A.property.eigenvalues i) fun i _ ↦ by
+      simpa only [Function.comp_def, Function.eval_apply,
+        IsHermitian.eigenvalues₀_equivOfCardEq_symm, one_mul] using
+        (LipschitzWith.eval ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm i)).comp
+          (lipschitzWith_eigenvalues₀ (n := n) (𝕜 := 𝕜))
+  simpa only [Finset.sup_const Finset.univ_nonempty, Finset.sup'_univ_eq_ciSup, Subtype.dist_eq,
+    dist_eq_norm, Real.norm_eq_abs, NNReal.coe_one, one_mul] using h.dist_le_mul ⟨A, hA⟩ ⟨B, hB⟩
 
 /-- Ordered Hermitian eigenvalues depend continuously on the matrix, even at repeated
 eigenvalues. -/

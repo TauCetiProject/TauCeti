@@ -152,7 +152,7 @@ theorem coeff_weightEnumerator (C : Set (∀ i, β i)) (d : Fin 2 →₀ ℕ) :
   rw [weightEnumerator_eq_sum_monomial, coeff_sum]
   simp_rw [coeff_monomial]
   have key : ∀ w ∈ Finset.range (Fintype.card ι + 1),
-      (Finsupp.single 0 (Fintype.card ι - w) + Finsupp.single 1 w = d ↔
+      (d = Finsupp.single 0 (Fintype.card ι - w) + Finsupp.single 1 w ↔
         d 1 = w ∧ d 0 + d 1 = Fintype.card ι) := by
     intro w hw
     have hw := mem_range_succ_iff.mp hw
@@ -203,7 +203,7 @@ theorem coeff_weightPolynomial (C : Set (∀ i, β i)) (w : ℕ) :
     C.weightPolynomial.coeff w = C.weightDistribution w := by
   rw [weightPolynomial_def, Polynomial.finsetSum_coeff]
   simp_rw [Polynomial.coeff_monomial_apply]
-  rw [sum_ite_eq', ite_eq_left_iff]
+  rw [sum_ite_eq, ite_eq_left_iff]
   intro hw
   rw [weightDistribution_eq_zero_of_card_lt (by simpa [Nat.lt_succ_iff] using hw),
     Nat.cast_zero]

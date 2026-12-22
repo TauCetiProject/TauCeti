@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Bilinear maps with `L∞` coefficients on `Lᵖ` spaces
@@ -24,6 +25,7 @@ The integrability of the pointwise action, for functions rather than `Lᵖ` clas
 * `TauCeti.lpBilinearMap`: the continuous linear map from `L∞` fields to integrated bilinear maps.
 * `TauCeti.lpBilinearMap_apply`: its integral characterization.
 * `TauCeti.norm_lpBilinearMap_le`: the operator norm bound `‖lpBilinearMap μ B‖ ≤ ‖B‖`.
+* `TauCeti.mul_norm_sq_le_lpBilinearMap`: a pointwise coercivity bound integrates on `L²`.
 * `MeasureTheory.MemLp.smul_mul`: an essentially bounded function `V` gives the essentially
   bounded field `z ↦ V z • (s, t) ↦ s t` of bilinear forms on `ℝ`.
 -/
@@ -82,6 +84,25 @@ theorem norm_lpBilinearMap_le (μ : Measure X) (B : Lp (E →L[𝕜] F →L[𝕜
       mul_le_mul hP ((H.le_opNorm B).trans (mul_le_of_le_one_left (norm_nonneg _) hH))
         (norm_nonneg _) zero_le_one
     _ = ‖B‖ := one_mul _
+
+end TauCeti
+
+namespace TauCeti
+
+open MeasureTheory
+
+/-- A uniform pointwise lower bound for an essentially bounded bilinear field gives the same
+diagonal lower bound for its integrated form on `L²`. -/
+theorem mul_norm_sq_le_lpBilinearMap {X E : Type*} [MeasurableSpace X] {μ : Measure X}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (B : Lp (E →L[ℝ] E →L[ℝ] ℝ) ⊤ μ) {c : ℝ}
+    (hB : ∀ᵐ x ∂μ, ∀ v, c * ‖v‖ ^ 2 ≤ B x v v) (u : Lp E 2 μ) :
+    c * ‖u‖ ^ 2 ≤ lpBilinearMap μ B u u := by
+  rw [← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul, lpBilinearMap_apply]
+  refine integral_mono_ae (((Lp.memLp u).integrable_norm_pow two_ne_zero).const_mul c)
+    (MemLp.integrable_bilinear_apply (𝕜 := ℝ) (p := 2) (q := 2)
+      (Lp.memLp B) (Lp.memLp u) (Lp.memLp u)) ?_
+  filter_upwards [hB] with x hx using hx _
 
 end TauCeti
 

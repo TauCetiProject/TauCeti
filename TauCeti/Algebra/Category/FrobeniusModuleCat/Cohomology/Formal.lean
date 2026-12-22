@@ -45,7 +45,7 @@ theorem frobeniusSubOne_bijective_of_iterate_mem_lattice_succ [Finite ι]
     Function.Bijective M.frobeniusSubOne := by
   have hd : ⇑(M.frobenius.toAddMonoidHom - AddMonoidHom.id M.carrier) = ⇑M.frobeniusSubOne := by
     funext x
-    simp only [AddMonoidHom.sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
+    simp only [sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
       frobeniusSubOne_apply]
   rw [← hd]
   exact M.frobenius.toAddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ b r h
@@ -70,7 +70,7 @@ theorem frobeniusSubOne_bijective_of_inverse_iterate_mem_lattice_succ [Finite ι
   have hd : (fun x ↦ -((F - AddMonoidHom.id N.carrier) (N.frobeniusEquiv x))) =
       ⇑N.frobeniusSubOne := by
     funext x
-    rw [AddMonoidHom.sub_apply, AddMonoidHom.id_apply, hF, LinearEquiv.symm_apply_apply, neg_sub,
+    rw [sub_apply, AddMonoidHom.id_apply, hF, LinearEquiv.symm_apply_apply, neg_sub,
       frobeniusEquiv_apply, frobeniusSubOne_apply]
   have hneg : Function.Bijective (fun x : N.carrier ↦ -x) := neg_involutive.bijective
   rw [← hd]

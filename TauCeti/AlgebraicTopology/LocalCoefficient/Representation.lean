@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.LocalCoefficient
 public import TauCeti.CategoryTheory.Groupoid.SingleObj
 public import TauCeti.CategoryTheory.Groupoid.ConnectedFunctor
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -37,7 +38,9 @@ gives the same for the local systems of representations of any group `G` pulled 
 homomorphism `π₁(X, x) →* G`, which is how the coefficients of group (co)homology of `G` become
 local systems on a space with fundamental group `G`. Pulling back the local system of `ρ` along a
 map `f : Z → X` sending `z` to `x` gives the local system of `ρ` restricted along the induced
-homomorphism `π₁(Z, z) →* π₁(X, x)` (`ofRepresentationPullbackIso`).
+homomorphism `π₁(Z, z) →* π₁(X, x)` (`ofRepresentationPullbackIso`). The local system of a
+trivial representation on `V` is the constant system with fibre `V`
+(`ofRepresentationIsoConstantOfIsTrivial`).
 
 The functor out of the fundamental groupoid is `TauCeti.Groupoid.functorOfEndHom`, which only
 uses that every point is joined to `x`.
@@ -58,6 +61,8 @@ uses that every point is joined to `x`.
   of its monodromy representation.
 * `TauCeti.LocalCoefficientSystem.ofRepresentationPullbackIso`: the pullback of the local system of
   a representation along a pointed map is the local system of its restriction.
+* `TauCeti.LocalCoefficientSystem.ofRepresentationIsoConstantOfIsTrivial`: the local system of a
+  trivial representation is constant.
 
 ## Main results
 
@@ -120,6 +125,18 @@ the chosen paths `pathFromBase x y` and `pathFromBase x z`. -/
 theorem ofRepresentation_obj (ρ : Representation R (FundamentalGroup X x) V)
     (y : FundamentalGroupoid X) : (ofRepresentation x ρ).obj y = ModuleCat.of R V :=
   (rfl)
+
+/-- Every fiber of the local system of a representation on a projective module is that module, so
+it is projective. -/
+-- Stated for `TopCat.of Y` rather than for a bundled space: instance search for the binder
+-- `∀ y, Projective (L.obj y)` of twisted cohomology does not unify a point of `↑?X` with a point of
+-- a space `Y` bundled as `TopCat.of Y`, while this form also applies to a bundled space `X`, which
+-- is `TopCat.of X` up to eta.
+instance projective_ofRepresentation_obj [Module.Projective R V] {Y : Type v}
+    [TopologicalSpace Y] [PathConnectedSpace Y] (y : Y)
+    (ρ : Representation R (FundamentalGroup Y y) V) (z : FundamentalGroupoid (TopCat.of Y)) :
+    Projective ((ofRepresentation (X := TopCat.of Y) y ρ).obj z) :=
+  inferInstanceAs (Projective (ModuleCat.of R V))
 
 /-- A path class acts on the fibers, all equal to `V`, by `ρ` of the loop at the basepoint
 closed up by the chosen paths. -/
@@ -302,6 +319,35 @@ def ofRepresentationMonodromyIso (L : LocalCoefficientSystem.{u, v, w} R X) :
 theorem ofRepresentationMonodromyIso_app_mk (L : LocalCoefficientSystem.{u, v, w} R X) :
     (ofRepresentationMonodromyIso x L).app (FundamentalGroupoid.mk x) = Iso.refl _ :=
   Groupoid.natIsoOfEnd_app_self _ _ _
+
+/-- **The local system of a trivial representation is constant**: when `ρ` fixes every vector,
+every path class acts on the fibres, all equal to `V`, by the identity, so `ofRepresentation x ρ`
+is the constant local system with fibre `V`, by the isomorphism which is the identity of `V` on
+every fibre. -/
+def ofRepresentationIsoConstantOfIsTrivial (ρ : Representation R (FundamentalGroup X x) V)
+    [ρ.IsTrivial] : ofRepresentation x ρ ≅ (constantFunctor X).obj (ModuleCat.of R V) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun p ↦ by
+    ext v
+    -- Both fibres are `ModuleCat.of R V` by `ofRepresentation_obj` and `constantFunctor_obj_obj`,
+    -- so the identity components are removed by `change`; `ρ` then acts by the identity, as does
+    -- the constant system.
+    change (ofRepresentation x ρ).map p v = v
+    exact (ofRepresentation_map_apply x ρ p v).trans (ρ.isTrivial_apply _ v)
+
+/-- `ofRepresentationIsoConstantOfIsTrivial` is the identity of `V` on every fibre. -/
+@[simp]
+theorem ofRepresentationIsoConstantOfIsTrivial_hom_app
+    (ρ : Representation R (FundamentalGroup X x) V) [ρ.IsTrivial] (y : FundamentalGroupoid X) :
+    (ofRepresentationIsoConstantOfIsTrivial x ρ).hom.app y = 𝟙 (ModuleCat.of R V) :=
+  (rfl)
+
+/-- The inverse of `ofRepresentationIsoConstantOfIsTrivial` is the identity of `V` on every
+fibre. -/
+@[simp]
+theorem ofRepresentationIsoConstantOfIsTrivial_inv_app
+    (ρ : Representation R (FundamentalGroup X x) V) [ρ.IsTrivial] (y : FundamentalGroupoid X) :
+    (ofRepresentationIsoConstantOfIsTrivial x ρ).inv.app y = 𝟙 (ModuleCat.of R V) :=
+  (rfl)
 
 section Pullback
 

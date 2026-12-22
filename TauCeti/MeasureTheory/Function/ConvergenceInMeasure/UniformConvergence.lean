@@ -13,7 +13,10 @@ import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
-# Uniform convergence from convergence in measure
+# Convergence in measure and uniform convergence
+
+Uniform convergence implies convergence in measure for any measure, since eventually the
+exceptional sets are empty (`TendstoUniformly.tendstoInMeasure`).
 
 Let `U` be a totally bounded open subset of a pseudometric space `X`, and let `μ` be a measure on
 `X` that charges every nonempty open set. For functions on `U` with a common modulus of
@@ -31,6 +34,7 @@ equations, is upgraded to uniform convergence.
 
 ## Main declarations
 
+* `TendstoUniformly.tendstoInMeasure`: uniform convergence implies convergence in measure.
 * `MeasureTheory.exists_pos_forall_dist_lt_of_measure_lt`: the quantitative estimate.
 * `MeasureTheory.TendstoInMeasure.tendstoUniformlyOn_of_uniformEquicontinuousOn` and
   `MeasureTheory.TendstoInMeasure.uniformCauchySeqOn_of_uniformEquicontinuousOn`: convergence in
@@ -43,6 +47,21 @@ open Filter Metric Set
 open scoped ENNReal Topology Uniformity
 
 namespace MeasureTheory
+
+/-- Uniform convergence implies convergence in measure for any measure: eventually the exceptional
+sets are empty. -/
+theorem _root_.TendstoUniformly.tendstoInMeasure {α ι E : Type*} {_ : MeasurableSpace α}
+    [PseudoEMetricSpace E] {f : ι → α → E} {g : α → E} {l : Filter ι}
+    (h : TendstoUniformly f g l) (μ : Measure α) : TendstoInMeasure μ f l g := by
+  intro ε hε
+  apply tendsto_const_nhds.congr'
+  filter_upwards [EMetric.tendstoUniformly_iff.mp h ε hε] with i hi
+  have hset : {x | ε ≤ edist (f i x) (g x)} = ∅ := by
+    apply eq_empty_iff_forall_notMem.mpr
+    intro x hx
+    have hlt : edist (f i x) (g x) < ε := by simpa only [edist_comm] using hi x
+    exact (not_le.mpr hlt) hx
+  simp [hset]
 
 variable {X Y ι : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
   [μ.IsOpenPosMeasure] [PseudoMetricSpace Y] {U : Set X}
