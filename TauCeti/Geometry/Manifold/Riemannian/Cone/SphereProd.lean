@@ -107,6 +107,12 @@ variable {p q : ℕ} [Fact (finrank ℝ E = p + 1)] [Fact (finrank ℝ F = q + 1
 local notation "Ipq" => ModelWithCorners.prod (𝓡 p) (𝓡 q)
 local notation "Icone" => ModelWithCorners.prod 𝓘(ℝ) (ModelWithCorners.prod (𝓡 p) (𝓡 q))
 
+/-- `E × F` has dimension `p + q + 2`, so its unit sphere is modelled on `𝓡 (p + q + 1)`. -/
+private theorem fact_finrank_prod [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] :
+    Fact (finrank ℝ W = p + q + 1 + 1) := ⟨by
+  rw [WithLp.finrank_prod, (Fact.out : finrank ℝ E = p + 1), (Fact.out : finrank ℝ F = q + 1)]
+  ring⟩
+
 /-- **The cone over a product of spheres `S^p(|a|) × S^q(|b|)` is minimal exactly when
 `p b² = q a²`.** -/
 theorem isMinimalImmersion_parametrization_sphereProdMap_iff [FiniteDimensional ℝ E]
@@ -115,9 +121,7 @@ theorem isMinimalImmersion_parametrization_sphereProdMap_iff [FiniteDimensional 
       ⟨(sphereProdMetric hab ha hb).cone.toRiemannianMetric⟩
     IsMinimalImmersion Icone ∇₀ (parametrization (incl ∘ sphereProdMap hab)) ↔
       p * b ^ 2 = q * a ^ 2 :=
-  have : Fact (finrank ℝ W = p + q + 1 + 1) := ⟨by
-    rw [WithLp.finrank_prod, (Fact.out : finrank ℝ E = p + 1), (Fact.out : finrank ℝ F = q + 1)]
-    ring⟩
+  have := fact_finrank_prod (E := E) (F := F) (p := p) (q := q)
   (isMinimalImmersion_parametrization_sphere_iff (n := p + q + 1)
     (sphereProdMetric hab ha hb)).trans
     (isMinimalImmersion_sphereProdMap_iff hab ha hb)
@@ -160,15 +164,11 @@ private theorem ambientStable_parametrization_sphereProdMap_iff [FiniteDimension
     rintro rfl
     simp [hp, hb] at hmin
   obtain ⟨m, hm⟩ : ∃ m, p + q = m + 2 := ⟨p + q - 2, by omega⟩
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ)
-    ((Fact.out : finrank ℝ E = p + 1) ▸ p.succ_pos)
-  have : Nontrivial F := Module.nontrivial_of_finrank_pos (R := ℝ)
-    ((Fact.out : finrank ℝ F = q + 1) ▸ q.succ_pos)
-  have : Nonempty SE := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  have : Nonempty SF := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  have : Fact (finrank ℝ W = p + q + 1 + 1) := ⟨by
-    rw [WithLp.finrank_prod, (Fact.out : finrank ℝ E = p + 1), (Fact.out : finrank ℝ F = q + 1)]
-    ring⟩
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = p + 1)
+  have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ F = q + 1)
+  have := NormedSpace.sphere_nonempty_rclike ℝ (E := E) zero_le_one
+  have := NormedSpace.sphere_nonempty_rclike ℝ (E := F) zero_le_one
+  have := fact_finrank_prod (E := E) (F := F) (p := p) (q := q)
   let f : SmoothEmbedding Ipq (𝓡 (p + q + 1)) ∞ (SE × SF) (sphere (0 : W) 1) :=
     sphereProdEmbedding hab ha hb
   have hf : ⇑f = sphereProdMap hab := coe_sphereProdEmbedding hab ha hb

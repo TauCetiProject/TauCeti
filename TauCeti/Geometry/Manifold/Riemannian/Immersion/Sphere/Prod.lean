@@ -142,14 +142,26 @@ private theorem contMDiff_toLp_smul_prod {k : ℕ∞ω} (c d : ℝ) :
       |>.prodMk_space
         ((contDiff_const_smul d).contMDiff.comp (contMDiff_coe_sphere.comp contMDiff_snd)))
 
+/-- Read in `E × F`, the map `(x, y) ↦ (a x, b y)` is the ambient formula. -/
+private theorem coe_comp_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) :
+    ((↑) : SW → W) ∘ sphereProdMap hab =
+      fun z : SE × SF ↦ WithLp.toLp 2 (a • (z.1 : E), b • (z.2 : F)) :=
+  funext (coe_sphereProdMap hab)
+
+private theorem contMDiff_coe_comp_sphereProdMap {k : ℕ∞ω} (hab : a ^ 2 + b ^ 2 = 1) :
+    ContMDiff Ipq 𝓘(ℝ, W) k (((↑) : SW → W) ∘ sphereProdMap hab) := by
+  rw [coe_comp_sphereProdMap]
+  exact contMDiff_toLp_smul_prod a b
+
 /-- The differential of `(x, y) ↦ (a x, b y)`, read in `E × F`, is `(v, w) ↦ (a v, b w)`. -/
 @[simp]
 theorem mvfderiv_coe_comp_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF)
     (v : TangentSpace Ipq z) :
     mvfderiv Ipq (((↑) : SW → W) ∘ sphereProdMap hab) z v =
       WithLp.toLp 2 (a • mvfderiv (𝓡 p) ιE z.1 (tangentSpaceProdEquiv z v).1,
-        b • mvfderiv (𝓡 q) ιF z.2 (tangentSpaceProdEquiv z v).2) :=
-  mvfderiv_toLp_smul_prod a b z v
+        b • mvfderiv (𝓡 q) ιF z.2 (tangentSpaceProdEquiv z v).2) := by
+  rw [coe_comp_sphereProdMap]
+  exact mvfderiv_toLp_smul_prod a b z v
 
 /-- The metric induced on tangent vectors by `(x, y) ↦ (a x, b y)` is `a² g_{S^p} + b² g_{S^q}`. -/
 theorem inner_mvfderiv_coe_comp_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF)
@@ -185,7 +197,8 @@ private theorem mvfderiv_coe_comp_sphereProdMap_injective (hab : a ^ 2 + b ^ 2 =
 def sphereProdMetric (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) :
     ContMDiffRiemannianMetric Ipq ∞ (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q))
       (fun z : SE × SF ↦ TangentSpace Ipq z) :=
-  inducedRiemannianMetric (((↑) : SW → W) ∘ sphereProdMap hab) (contMDiff_toLp_smul_prod a b)
+  inducedRiemannianMetric (((↑) : SW → W) ∘ sphereProdMap hab)
+    (contMDiff_coe_comp_sphereProdMap hab)
     (mvfderiv_coe_comp_sphereProdMap_injective hab ha hb)
 
 /-- The induced metric of a product of spheres is `a² g_{S^p} + b² g_{S^q}`. -/
@@ -202,7 +215,9 @@ variable {n : ℕ} [Fact (finrank ℝ (WithLp 2 (E × F)) = n + 1)]
 
 theorem contMDiff_sphereProdMap {k : ℕ∞ω} (hab : a ^ 2 + b ^ 2 = 1) :
     ContMDiff Ipq (𝓡 n) k (sphereProdMap (E := E) (F := F) hab) :=
-  (contMDiff_toLp_smul_prod a b).codRestrict_sphere fun z ↦ (sphereProdMap hab z).property
+  -- `codRestrict_sphere` returns `fun z ↦ ⟨↑(sphereProdMap hab z), _⟩`, which is
+  -- `sphereProdMap hab` by structure eta.
+  (contMDiff_coe_comp_sphereProdMap hab).codRestrict_sphere fun z ↦ (sphereProdMap hab z).property
 
 /-- The embedding `(x, y) ↦ (a x, b y)` is isometric for the metric `a² g_{S^p} + b² g_{S^q}`. -/
 theorem inner_mfderiv_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0)
@@ -442,13 +457,11 @@ theorem isMinimalImmersion_sphereProdMap_iff (hab : a ^ 2 + b ^ 2 = 1) (ha : a �
   · intro h
     have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ p
     have : FiniteDimensional ℝ F := .of_fact_finrank_eq_succ q
-    have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ)
-      ((Fact.out : finrank ℝ E = p + 1) ▸ p.succ_pos)
-    have : Nontrivial F := Module.nontrivial_of_finrank_pos (R := ℝ)
-      ((Fact.out : finrank ℝ F = q + 1) ▸ q.succ_pos)
-    obtain ⟨x, hx⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).2 zero_le_one
-    obtain ⟨y, hy⟩ := NormedSpace.sphere_nonempty (x := (0 : F)).2 zero_le_one
-    exact (hH (⟨x, hx⟩, ⟨y, hy⟩)).1 (h.meanCurvatureVector_eq_zero _)
+    have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ E = p + 1)
+    have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ F = q + 1)
+    obtain ⟨x⟩ := NormedSpace.sphere_nonempty_rclike ℝ (E := E) zero_le_one
+    obtain ⟨y⟩ := NormedSpace.sphere_nonempty_rclike ℝ (E := F) zero_le_one
+    exact (hH (x, y)).1 (h.meanCurvatureVector_eq_zero _)
   · refine fun h ↦ ⟨isLeviCivitaConnection_leviCivitaConnection (𝓡 n),
       contMDiff_sphereProdMap hab, fun z v w ↦ ?_, fun z ↦ (hH z).2 h⟩
     rw [inner_mfderiv_sphereProdMap hab ha hb,
