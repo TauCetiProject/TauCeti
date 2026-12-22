@@ -44,9 +44,7 @@ noncomputable def sharedSign : Measure Family :=
 
 instance : IsProbabilityMeasure sharedSign := by
   constructor
-  simp only [sharedSign, FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply, Pi.add_apply,
-    measure_univ, smul_eq_mul, one_add_one_eq_two]
-  exact ENNReal.div_mul_cancel two_ne_zero ENNReal.ofNat_ne_top
+  simp [sharedSign, ENNReal.inv_two_add_inv_two]
 
 /-- The first population is `2 δ₁` or `2 δ₋₁`, each with probability one half. -/
 example :
@@ -59,8 +57,7 @@ example :
     ext1 ω
     simp [population_one, constEnv]
   rw [hpop, ← Measure.map_map hm (measurable_pi_apply _), fieldLaw_map_eval, sharedSign,
-    Measure.map_smul _ hm.aemeasurable, Measure.map_add _ _ hm, Measure.map_dirac' hm,
-    Measure.map_dirac' hm, Function.comp_apply, Function.comp_apply, population_one_twins,
-    population_one_twins]
+    Measure.map_smul _ hm.aemeasurable, Measure.map_add _ _ hm]
+  simp [Measure.map_dirac' hm, population_one_twins]
 
 end TauCeti.Examples.BranchingRandomWalk
