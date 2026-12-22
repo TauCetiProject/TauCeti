@@ -145,7 +145,7 @@ indicator of the points whose coset `g₂ J` has nonzero cover multiplicity. -/
 private theorem lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity [SFinite ν₁]
     [SFinite ν₂] {α : G₁ → ℝ≥0∞} (hα : IsOrbitCutoff ν₁ α) {A : Subgroup G₂}
     (hAo : IsOpen (A.subgroupOf R₂ : Set R₂))
-    (hc0 : ν₂ (A.subgroupOf R₂) ≠ 0) (hctop : ν₂ (A.subgroupOf R₂) ≠ ∞) {J : Subgroup G₂}
+    (hctop : ν₂ (A.subgroupOf R₂) ≠ ∞) {J : Subgroup G₂}
     {T : Set (G₂ ⧸ J)} (hT : ∀ g ∈ R₂ ⊓ A, ∀ y ∈ T, g • y ∈ T)
     (hψ : Measurable fun x : G₂ ↦
       T.indicator (fun q ↦ (R₂.coverMultiplicity A T q : ℝ≥0)⁻¹) (x : G₂ ⧸ J))
@@ -173,6 +173,7 @@ private theorem lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity [SFini
     refine (lintegral_indicator_inv_coverMultiplicity ν₂ (A := A) (T := T)
       hAo.measurableSet hT (g.2 : G₂ ⧸ J)).trans ?_
     by_cases hg : m (g.2 : G₂ ⧸ J) = 0 <;> simp [hg, m, c]
+  have hc0 : c ≠ 0 := (hAo.measure_pos ν₂ ⟨1, (A.subgroupOf R₂).one_mem⟩).ne'
   rw [h2, ← mul_assoc, ENNReal.inv_mul_cancel hc0 hctop, one_mul]
 
 /-- **An integral over a quotient as a weighted sum over a cut.** Let `R₁ ≤ G₁` and `R₂ ≤ G₂` be
@@ -214,10 +215,9 @@ theorem exists_integral_cutoffMeasure_prod_eq_mul_sum_inv_coverMultiplicity_mul
   have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed ν₁
   have hα := isOrbitCutoff_orbitCutoff ν₁ (X := G₁)
   set α : G₁ → ℝ≥0∞ := ν₁.orbitCutoff
-  -- The mass `c` of `R₂ ∩ A` is positive and finite.
+  -- The mass `c` of `R₂ ∩ A` is finite.
   set c : ℝ≥0∞ := ν₂ (A.subgroupOf R₂)
   have hAo : IsOpen (A.subgroupOf R₂ : Set R₂) := hA.preimage continuous_subtypeVal
-  have hc0 : c ≠ 0 := (hAo.measure_pos ν₂ ⟨1, (A.subgroupOf R₂).one_mem⟩).ne'
   have hctop : c ≠ ∞ :=
     (hR₂.isClosedEmbedding_subtypeVal.isCompact_preimage hA').measure_lt_top.ne
   refine ⟨∫ x, a x ∂μ₁.withDensity fun x ↦ c⁻¹ * α x,
@@ -240,7 +240,7 @@ theorem exists_integral_cutoffMeasure_prod_eq_mul_sum_inv_coverMultiplicity_mul
     (hmk.comp measurable_snd) (MeasurableSpace.measurableSet_top (s := {q | m q ≠ 0}))
   -- The orbit integrals of `w` are the indicator of `U`.
   have hwU (g : G₁ × G₂) : ∫⁻ r, w (i r * g) ∂ν₁.prod ν₂ = U.indicator 1 g :=
-    lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity ν₁ ν₂ hα hAo hc0 hctop hT hψ g
+    lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity ν₁ ν₂ hα hAo hctop hT hψ g
   -- The period `P` of `f`, a left `R₁ × R₂`-invariant function that vanishes off `U`.
   set P : G₁ × G₂ → ℂ := fun g ↦ ∫ r, f (i r * g) ∂Λ.cutoffMeasure (ν₁.prod ν₂)
   have hP_supp (g : G₁ × G₂) (hg : g ∉ U) : P g = 0 := by
