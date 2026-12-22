@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Pullback
 public import TauCeti.MeasureTheory.Measure.Trim
 
@@ -16,7 +15,8 @@ For a sub-σ-algebra `m ≤ mα`, a class of `Lᵖ(μ.trim hm)` is a class of `L
 the linear isometry `MeasureTheory.Lp.trimInclusion`, with range the subspace
 `MeasureTheory.lpMeas` of `m`-measurable classes. At `p = 2`, for this inclusion `V` and its adjoint
 `V†`, the projection `V V†` onto the range is the `L²` conditional expectation given `m`
-(`MeasureTheory.Lp.trimInclusion_apply_adjoint_apply`).
+(`MeasureTheory.Lp.trimInclusion_apply_adjoint_apply`). So `V† g` is the conditional expectation of
+`g`, regarded as a class of `L²(μ.trim hm)` (`MeasureTheory.Lp.adjoint_trimInclusion_apply`).
 
 The inclusion is precomposition with the identity, which is measure preserving from `μ` to
 `μ.trim hm` (`MeasureTheory.Lp.trimInclusion_eq_compMeasurePreservingₗᵢ`). The formula for `V V†`
@@ -82,5 +82,24 @@ theorem trimInclusion_apply_adjoint_apply [InnerProductSpace 𝕜 E] [CompleteSp
       condExpL2 E 𝕜 hm g := by
   rw [trimInclusion_eq_compMeasurePreservingₗᵢ]
   exact compMeasurePreservingₗᵢ_apply_adjoint_apply _ MeasurableSpace.comap_id.symm hm g
+
+/-- **The adjoint of the inclusion is the conditional expectation**, regarded as a map to
+`L²(μ.trim hm)`: for the inclusion `V : L²(μ.trim hm) → L²(μ)`, the class `V† g` is that of the
+`m`-measurable function `condExpL2 E 𝕜 hm g`. -/
+theorem adjoint_trimInclusion_apply [InnerProductSpace 𝕜 E] [CompleteSpace E] (hm : m ≤ mα)
+    (g : Lp E 2 μ) :
+    ContinuousLinearMap.adjoint (trimInclusion 𝕜 hm).toContinuousLinearMap g =
+      lpMeasToLpTrimLie E 𝕜 2 μ hm (condExpL2 E 𝕜 hm g) := by
+  rw [← LinearIsometryEquiv.symm_apply_eq]
+  exact Subtype.ext (trimInclusion_apply_adjoint_apply 𝕜 hm g)
+
+/-- The adjoint of the inclusion sends `g` to a class which is `μ`-almost everywhere equal to the
+`L²` conditional expectation of `g` given `m`. -/
+theorem coeFn_adjoint_trimInclusion [InnerProductSpace 𝕜 E] [CompleteSpace E] (hm : m ≤ mα)
+    (g : Lp E 2 μ) :
+    ContinuousLinearMap.adjoint (trimInclusion 𝕜 hm).toContinuousLinearMap g =ᵐ[μ]
+      condExpL2 E 𝕜 hm g := by
+  rw [adjoint_trimInclusion_apply]
+  exact lpMeasToLpTrim_ae_eq hm _
 
 end MeasureTheory.Lp
