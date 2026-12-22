@@ -24,7 +24,7 @@ expansive when points off an orbit accumulate at one of its points.
 ## Main results
 
 * `TauCeti.IsExpansiveFlow.exists_twoSidedBowenBall_subset`: for every `η > 0` there is `ε > 0`
-  with `g.twoSidedBowenBall x ε ⊆ g^[-η, η] x` for every `x`.
+  with `g.twoSidedBowenBall x ε ⊆ (g · x) '' Icc (-η) η` for every `x`.
 * `TauCeti.IsExpansiveFlow.exists_coverEntropy_twoSidedBowenBall_eq_zero`: every time-`t` map has
   entropy `0` on the two-sided Bowen balls of small radius.
 * `TauCeti.not_isExpansiveFlow_of_isometry`: a flow by isometries is not expansive when points off
