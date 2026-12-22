@@ -253,7 +253,10 @@ private theorem volume_image_relativeMap (hε : 0 ≤ ε) (hs : 0 ≤ s) {A : Se
     exact (ENNReal.ofReal_le_ofReal (norm_twoBodyMap_fst_le hε (hdom p hp).1.le hs)).trans_lt
       (hdom p hp).2
   have hA'ε : A' ⊆ {p | ε < ‖p.1‖} := fun p hp ↦ (hdom p hp).1
-  rw [himage, volume_image_cover_prodMap (measurableSet_image_twoBodyMap hε hA' hA'ε) hBU,
+  have hA'inj : A' ⊆ {p | ε ≤ ‖p.1‖} \ {p | ‖p.1‖ = ε ∧ inner ℝ p.1 p.2 < 0} := fun p hp ↦ by
+    have h : ε < ‖p.1‖ := hA'ε hp
+    exact ⟨h.le, fun h' ↦ h.ne' h'.1⟩
+  rw [himage, volume_image_cover_prodMap (measurableSet_image_twoBodyMap hε hA' hA'inj) hBU,
     addHaar_image_twoBodyMap hε hA'ε, ← volume_image_cover_prodMap (X := X) hA' inter_subset_right,
     hcA']
 
@@ -377,10 +380,9 @@ private theorem ofReal_lt_radius_of_mem_pairMapDomain (hs : 0 ≤ s) {Z : Fin N 
   exact (ENNReal.ofReal_le_ofReal (h.1.trans (le_add_of_nonneg_right (by positivity)))).trans_lt h.2
 
 /-- **The exceptional set of `injOn_pairMap` is null**: for distinct particles `i ≠ j`, a diameter
-`0 ≤ ε` and a time `0 ≤ s`, the configurations of the domain of the pair map `P^{ij}_s` in which
+`ε` and a time `0 ≤ s`, the configurations of the domain of the pair map `P^{ij}_s` in which
 `i` and `j` are at contact with negative normal relative velocity have volume zero. -/
-theorem volume_pairMapDomain_inter_contact_normalVelocity_neg_eq_zero (hε : 0 ≤ ε) (hs : 0 ≤ s)
-    (hij : i ≠ j) :
+theorem volume_pairMapDomain_inter_contact_normalVelocity_neg_eq_zero (hs : 0 ≤ s) (hij : i ≠ j) :
     volume (pairMapDomain (X := X) d ε s i j ∩
       {Z | dist (Z i).1 (Z j).1 = ε ∧ normalVelocity d ε Z i j < 0}) = 0 := by
   rcases (pairMapDomain (X := X) d ε s i j ∩
@@ -392,15 +394,15 @@ theorem volume_pairMapDomain_inter_contact_normalVelocity_neg_eq_zero (hε : 0 �
     rw [normalVelocity_def, Subsingleton.elim ((Z₀ i).2 - (Z₀ j).2) 0, inner_zero_left] at hn
     exact absurd hn (lt_irrefl 0)
   exact measure_mono_null (fun Z hZ ↦ hZ.2.1)
-    (volume_pairContact_eq_zero hd hε (ofReal_lt_radius_of_mem_pairMapDomain hs hZ₀) hij)
+    (volume_pairContact_eq_zero hd (ofReal_lt_radius_of_mem_pairMapDomain hs hZ₀) hij)
 
 /-- The images under the pair map of the configurations with `i` and `j` at contact are null: free
 motion backwards from such an image leads to a contact. -/
-private theorem volume_image_pairMap_contact_eq_zero (hd : 0 < d) (hε : 0 ≤ ε)
+private theorem volume_image_pairMap_contact_eq_zero (hd : 0 < d)
     (hρ : ENNReal.ofReal ε < radius d X) (hij : i ≠ j) (s : ℝ) :
     volume (pairMap (X := X) d ε s i j '' {Z | dist (Z i).1 (Z j).1 = ε}) = 0 := by
   have h := (measurePreserving_freeFlow (d := d) (X := X) (N := N) (-s)).preimage_null
-    (volume_pairContact_eq_zero hd hε hρ hij)
+    (volume_pairContact_eq_zero hd hρ hij)
   refine measure_mono_null ?_ h
   rintro _ ⟨Z, hZ, rfl⟩
   rw [mem_ofPred_eq, dist_eq_norm] at hZ
@@ -478,10 +480,10 @@ theorem volume_image_pairMap (hε : 0 ≤ ε) (hs : 0 ≤ s) (hij : i ≠ j)
   have hρ : ENNReal.ofReal ε < radius d X := ofReal_lt_radius_of_mem_pairMapDomain hs (hAD hZ₀)
   let C : Set (Fin N → X × E[d]) := {Z | dist (Z i).1 (Z j).1 = ε}
   have hC : MeasurableSet C := measurableSet_eq_fun (by fun_prop) (by fun_prop)
-  have hC₀ : volume C = 0 := volume_pairContact_eq_zero hd hε hρ hij
+  have hC₀ : volume C = 0 := volume_pairContact_eq_zero hd hρ hij
   have hCP : volume (pairMap (X := X) d ε s i j '' (A ∩ C)) = 0 :=
     measure_mono_null (image_mono inter_subset_right)
-      (volume_image_pairMap_contact_eq_zero hd hε hρ hij s)
+      (volume_image_pairMap_contact_eq_zero hd hρ hij s)
   have hlt : ∀ Z ∈ A \ C, ε < dist (Z i).1 (Z j).1 := fun Z hZ ↦
     (mem_pairMapDomain_iff.1 (hAD hZ.1)).1.lt_of_ne fun h ↦ hZ.2 h.symm
   calc volume (pairMap d ε s i j '' A)
