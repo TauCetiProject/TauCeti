@@ -23,7 +23,9 @@ of the identity functor of `TauCeti.FGComoduleCat R H`.
 
 ## Main declarations
 
-* `TauCeti.Comodule.basePointsHom`: the action of a central point on a comodule, as a morphism of
+* `TauCeti.HopfAlgebra.IsCentralPoint.lid_rTensor_comul`: both contractions of the comultiplication
+  with a central point agree.
+* `TauCeti.Comodule.centralPointHom`: the action of a central point on a comodule, as a morphism of
   comodules.
 * `TauCeti.FGComoduleCat.centralPointNatIso`: the action of a central point as a natural
   automorphism of the identity functor. It is monoidal.
@@ -40,13 +42,13 @@ namespace TauCeti
 
 universe u v
 
-namespace Comodule
+namespace HopfAlgebra
 
-variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  {M : Type*} [AddCommMonoid M] [Module R M] [Comodule R H M]
+variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
 
-/-- For a central point `g`, both contractions of the comultiplication with `g` agree. -/
-private theorem lid_rTensor_comul {g : WithConv (H →ₐ[R] R)} (hg : HopfAlgebra.IsCentralPoint g) :
+/-- For a central point `g`, both contractions of the comultiplication with `g` agree. This is
+the hypothesis of `LinearMap.coactComponentEndOfCentral`. -/
+theorem IsCentralPoint.lid_rTensor_comul {g : WithConv (H →ₐ[R] R)} (hg : IsCentralPoint g) :
     (TensorProduct.lid R H).toLinearMap ∘ₗ g.ofConv.toLinearMap.rTensor H ∘ₗ Coalgebra.comul =
       LinearMap.tensorComponent g.ofConv.toLinearMap ∘ₗ Coalgebra.comul := by
   have h₁ (z : H ⊗[R] H) : TensorProduct.lid R H (g.ofConv.toLinearMap.rTensor H z) =
@@ -63,17 +65,24 @@ private theorem lid_rTensor_comul {g : WithConv (H →ₐ[R] R)} (hg : HopfAlgeb
   refine LinearMap.ext fun x ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, h₁, h₂,
-    (HopfAlgebra.isCentralPoint_iff_forall_map_comul_eq g).mp hg]
+    (isCentralPoint_iff_forall_map_comul_eq g).mp hg]
+
+end HopfAlgebra
+
+namespace Comodule
+
+variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  {M : Type*} [AddCommMonoid M] [Module R M] [Comodule R H M]
 
 variable (M) in
 /-- **The action of a central point is a morphism of comodules.** -/
-noncomputable def basePointsHom (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g) :
+noncomputable def centralPointHom (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g) :
     Hom R H M M :=
-  LinearMap.coactComponentEndOfCentral g.ofConv.toLinearMap (lid_rTensor_comul hg)
+  LinearMap.coactComponentEndOfCentral g.ofConv.toLinearMap hg.lid_rTensor_comul
 
 @[simp]
-theorem basePointsHom_apply (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g)
-    (m : M) : basePointsHom M g hg m = basePointsRepresentation (H := H) M g m :=
+theorem centralPointHom_apply (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g)
+    (m : M) : centralPointHom M g hg m = basePointsRepresentation (H := H) M g m :=
   (LinearMap.coactComponentEndOfCentral_apply _ _ m).trans <| (coactComponent_apply _ m).trans
     (basePointsRepresentation_apply_eq_tensorComponent g m).symm
 
@@ -90,38 +99,38 @@ noncomputable def centralPointNatIso (g : WithConv (H →ₐ[R] R))
     𝟭 (FGComoduleCat.{u, v, u} R H) ≅ 𝟭 (FGComoduleCat.{u, v, u} R H) :=
   NatIso.ofComponents
     (fun M ↦
-      { hom := ⟨Comodule.basePointsHom M g hg⟩
-        inv := ⟨Comodule.basePointsHom M g⁻¹ hg.inv⟩
+      { hom := ⟨Comodule.centralPointHom M g hg⟩
+        inv := ⟨Comodule.centralPointHom M g⁻¹ hg.inv⟩
         hom_inv_id := ConcreteCategory.hom_ext _ _ fun m ↦
-          ((Comodule.basePointsHom_apply _ hg.inv _).trans
-            (congrArg _ (Comodule.basePointsHom_apply g hg m))).trans <|
+          ((Comodule.centralPointHom_apply _ hg.inv _).trans
+            (congrArg _ (Comodule.centralPointHom_apply g hg m))).trans <|
               Representation.inv_self_apply (Comodule.basePointsRepresentation (H := H) M) g m
         inv_hom_id := ConcreteCategory.hom_ext _ _ fun m ↦
-          ((Comodule.basePointsHom_apply _ hg _).trans
-            (congrArg _ (Comodule.basePointsHom_apply g⁻¹ hg.inv m))).trans <|
+          ((Comodule.centralPointHom_apply _ hg _).trans
+            (congrArg _ (Comodule.centralPointHom_apply g⁻¹ hg.inv m))).trans <|
               Representation.self_inv_apply (Comodule.basePointsRepresentation (H := H) M) g m })
     fun f ↦ ConcreteCategory.hom_ext _ _ fun m ↦
-      (Comodule.basePointsHom_apply _ hg _).trans <|
+      (Comodule.centralPointHom_apply _ hg _).trans <|
         (Comodule.Hom.map_basePointsRepresentation f.hom g m).symm.trans
-          (congrArg (⇑f.hom) (Comodule.basePointsHom_apply g hg m).symm)
+          (congrArg (⇑f.hom) (Comodule.centralPointHom_apply g hg m).symm)
 
 theorem centralPointNatIso_hom_app_apply (g : WithConv (H →ₐ[R] R))
     (hg : HopfAlgebra.IsCentralPoint g) (M : FGComoduleCat.{u, v, u} R H) (m : M) :
     (centralPointNatIso g hg).hom.app M m =
       Comodule.basePointsRepresentation (H := H) M g m :=
-  Comodule.basePointsHom_apply g hg m
+  Comodule.centralPointHom_apply g hg m
 
 /-- The action of a central point is compatible with tensor products. -/
 instance (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g) :
     NatTrans.IsMonoidal (centralPointNatIso g hg).hom where
   unit := ConcreteCategory.hom_ext _ _ fun r ↦ by
     let _ := Comodule.trivial (R := R) (C := H) (M := R)
-    exact (Comodule.basePointsHom_apply g hg r).trans <|
+    exact (Comodule.centralPointHom_apply g hg r).trans <|
       Comodule.basePointsRepresentation_eq_of_coact_eq_tmul_one r (Comodule.trivial_coact_apply r) g
   tensor M N := hom_ext_toLinearMap <| TensorProduct.ext' fun m n ↦
     ((centralPointNatIso_hom_app_apply g hg (M ⊗ N) (m ⊗ₜ[R] n)).trans <|
       Comodule.basePointsRepresentation_tensor_tmul g m n).trans <| congrArg₂ (· ⊗ₜ[R] ·)
-        (Comodule.basePointsHom_apply g hg m).symm (Comodule.basePointsHom_apply g hg n).symm
+        (Comodule.centralPointHom_apply g hg m).symm (Comodule.centralPointHom_apply g hg n).symm
 
 /-- The unit point acts by the identity. -/
 @[simp]
