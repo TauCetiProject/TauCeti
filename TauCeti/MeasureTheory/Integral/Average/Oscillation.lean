@@ -72,6 +72,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
 * `TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul`,
   `TauCeti.setLIntegral_enorm_sub_setAverage_le_two_mul`:
   `∫⁻_s ‖f - f_s‖^γ ≤ 2^γ ∫⁻_s ‖f - c‖^γ` for `1 ≤ γ`, and its case `γ = 1`, for measurable `f`.
+* `TauCeti.lintegral_enorm_sub_integral_pow_le`: centering a random vector in `L^{2m}` multiplies
+  its `2m`-th moment by at most `4 ^ m`: `𝔼 ‖Z - 𝔼 Z‖ ^ (2m) ≤ 4 ^ m 𝔼 ‖Z‖ ^ (2m)`.
 * `TauCeti.setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul`:
   `∫_s ‖f - f_s‖^γ ≤ 2^γ ∫_s ‖f - c‖^γ` for `1 ≤ γ`.
 * `TauCeti.setLIntegral_restrict_enorm_sub_setAverage_le_two_mul`: restricting the measure to any
@@ -443,6 +445,26 @@ theorem setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul (hs : μ s ≠ �
     ← ENNReal.mul_rpow_of_nonneg _ _ hγ0.le]
   exact ENNReal.rpow_le_rpow (eLpNorm_sub_setAverage_le hs
     (by simpa using ENNReal.ofReal_le_ofReal hγ) c) hγ0.le
+
+omit [CompleteSpace F] in
+/-- Centering a random vector in `L^{2m}` multiplies its `2m`-th moment by at most `4 ^ m`:
+`∫⁻ a, ‖Z a - ∫ b, Z b ∂μ‖ₑ ^ (2 * m) ∂μ ≤ 4 ^ m * ∫⁻ a, ‖Z a‖ₑ ^ (2 * m) ∂μ`. -/
+theorem lintegral_enorm_sub_integral_pow_le [IsProbabilityMeasure μ]
+    {m : ℕ} {Z : X → F} (hZ : MemLp Z (2 * m) μ) :
+    ∫⁻ a, ‖Z a - ∫ b, Z b ∂μ‖ₑ ^ (2 * m) ∂μ ≤ (4 : ℝ≥0∞) ^ m * ∫⁻ a, ‖Z a‖ₑ ^ (2 * m) ∂μ := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simp
+  by_cases hF : CompleteSpace F
+  · have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.2 hm0
+    have h := setLIntegral_enorm_sub_setAverage_rpow_le_two_rpow_mul
+      (μ := μ) (s := Set.univ) (f := Z) (by simp) (γ := (2 * m : ℕ))
+      (by exact_mod_cast (show 1 ≤ 2 * m by omega)) (by simpa using hZ.aestronglyMeasurable) 0
+    have h4 : (2 : ℝ≥0∞) ^ ((2 * m : ℕ) : ℝ) = (4 : ℝ≥0∞) ^ m := by
+      rw [ENNReal.rpow_natCast, pow_mul]; norm_num
+    simpa only [Measure.restrict_univ, average_eq_integral, ENNReal.rpow_natCast, sub_zero,
+      h4] using h
+  · simp only [integral_of_not_completeSpace hF, sub_zero]
+    exact le_mul_of_one_le_left' (one_le_pow₀ (by norm_num : (1 : ℝ≥0∞) ≤ 4))
 
 /-- **The `L¹` mean oscillation about the average, in lower integrals.** On a set `s` of finite
 measure, `∫⁻_s ‖f - f_s‖ ≤ 2 ∫⁻_s ‖f - c‖` for every constant `c`, where `f_s` is the average of

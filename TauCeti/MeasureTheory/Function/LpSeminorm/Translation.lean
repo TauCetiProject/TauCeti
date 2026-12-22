@@ -9,9 +9,13 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
-# `MemLp` on an interval under translation
+# `Lᵖ` seminorms and `MemLp` under translation
 
-A function in `Lᵖ` on `[a, b]` translated by `c` is in `Lᵖ` on `[a - c, b - c]`
+For a left-invariant measure on a group with measurable multiplication, precomposing with left
+translation preserves `eLpNorm` (`MeasureTheory.eLpNorm_comp_mul_left_eq`, and additively
+`MeasureTheory.eLpNorm_comp_add_left_eq`).
+
+On the real line, a function in `Lᵖ` on `[a, b]` translated by `c` is in `Lᵖ` on `[a - c, b - c]`
 (`MeasureTheory.MemLp.comp_add_left_restrict_Icc`), the `MemLp` counterpart of
 `IntervalIntegrable.comp_add_left`. Likewise a function in `Lᵖ` on `[a, ∞)` translated by `c` is
 in `Lᵖ` on `[a - c, ∞)` (`MeasureTheory.MemLp.comp_add_left_restrict_Ici`), so for `c ≥ 0` its

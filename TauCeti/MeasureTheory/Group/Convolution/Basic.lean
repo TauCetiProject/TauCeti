@@ -9,6 +9,8 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Opposite
 
 /-!
 # Convolution of scalar functions on a group
@@ -44,9 +46,16 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
+* `MeasureTheory.mconvolution_comp_mul_left_sub`: for integrable `f` and bounded measurable `g`,
+  the difference `(f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y` is the convolution of
+  `z ↦ f (x * z) - f z` with `g` at `y`.
+* `MeasureTheory.mconvolution_map_op_apply`: convolution on the opposite group `Gᵐᵒᵖ` with respect
+  to `μ.map MulOpposite.op` reverses the factors.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
   `((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x` when the triple product
-  `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`, and
+  `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`;
+  `MeasureTheory.mconvolution_assoc_apply_of_bdd` specialises to integrable `f`, `g` and bounded
+  measurable `h`; and
   `MeasureTheory.mconvolution_assoc`: associativity almost everywhere for integrable `f`, `g`, `h`
   on an s-finite `ν` and a left-invariant s-finite `μ`.
 * `MeasureTheory.mconvolution_congr_ae`: almost everywhere equal factors have almost everywhere
@@ -181,6 +190,38 @@ theorem mconvolution_comp_mul_left [MeasurableMul G] [μ.IsMulLeftInvariant] (x 
   rw [← integral_mul_left_eq_self (fun z ↦ f z * g (z⁻¹ * (x * y))) x]
   simp [mul_assoc]
 
+/-- Left-translation difference identity for a convolution: for a left-invariant measure `μ`,
+an integrable first factor `f`, and a bounded measurable second factor `g`,
+`(f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y = ((fun z ↦ f (x * z) - f z) ⋆ₘ[μ] g) y`. -/
+theorem mconvolution_comp_mul_left_sub [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant]
+    (hf : Integrable f μ) (hg : Measurable g) {C : ℝ} (hC : ∀ z, ‖g z‖ ≤ C) (x y : G) :
+    (f ⋆ₘ[μ] g) (x * y) - (f ⋆ₘ[μ] g) y = ((fun z ↦ f (x * z) - f z) ⋆ₘ[μ] g) y := by
+  have hgm : AEStronglyMeasurable (fun z ↦ g (z⁻¹ * y)) μ :=
+    (hg.comp (measurable_inv.mul_const y)).aestronglyMeasurable
+  have hint (u : G → 𝕜) (hu : Integrable u μ) : Integrable (fun z ↦ u z * g (z⁻¹ * y)) μ :=
+    hu.mul_bdd hgm (.of_forall fun z ↦ hC (z⁻¹ * y))
+  rw [congrFun (mconvolution_comp_mul_left (f := f) (g := g) (μ := μ) x) y]
+  exact (sub_mconvolution_apply
+    (hint _ ((measurePreserving_mul_left μ x).integrable_comp_of_integrable hf))
+    (hint _ hf)).symm
+
+/-- Convolution on the opposite group `Gᵐᵒᵖ` with respect to `μ.map MulOpposite.op` reverses the
+factors: `((g ∘ unop) ⋆ₘ[μ.map op] (f ∘ unop)) (op y) = (f ⋆ₘ[μ] g) y`. -/
+theorem mconvolution_map_op_apply [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] (f g : G → 𝕜) (y : G) :
+    ((g ∘ MulOpposite.unop) ⋆ₘ[μ.map MulOpposite.op] (f ∘ MulOpposite.unop)) (MulOpposite.op y) =
+      (f ⋆ₘ[μ] g) y := by
+  have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) := measurableEmbedding_op
+  rw [mconvolution_def, mconvolution_def, he.integral_map]
+  simp only [Function.comp_apply]
+  let e_inv := (MeasurableEquiv.inv G).trans (MeasurableEquiv.mulRight y)
+  rw [← (Measure.measurePreserving_inv_mul_right μ y).integral_comp e_inv.measurableEmbedding]
+  refine integral_congr_ae (.of_forall fun u ↦ ?_)
+  dsimp only
+  have harg : MulOpposite.unop ((MulOpposite.op (u⁻¹ * y))⁻¹ * MulOpposite.op y) = u := by
+    rw [← MulOpposite.op_inv, ← MulOpposite.op_mul, MulOpposite.unop_op]; group
+  rw [harg, MulOpposite.unop_op, mul_comm]
+
 variable [SFinite μ] [SFinite ν]
 
 /-- **The transfer identity.** For the pairing `(u, v) ↦ ∫ u * v`, the operator
@@ -298,6 +339,15 @@ theorem mconvolution_assoc_apply {x : G}
         simp only [mul_assoc]
     _ = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
         simp only [mconvolution_def]
+
+/-- Pointwise associativity of convolution for integrable `f`, `g` and a bounded measurable `h`. -/
+theorem mconvolution_assoc_apply_of_bdd (hf : Integrable f ν) (hg : Integrable g μ)
+    (hh : Measurable h) {C : ℝ} (hC : ∀ z, ‖h z‖ ≤ C) (x : G) :
+    ((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x :=
+  mconvolution_assoc_apply <|
+    (hf.mul_prod hg).mul_bdd
+      (hh.comp (measurable_mul.inv.mul_const x)).aestronglyMeasurable
+      (.of_forall fun p ↦ hC ((p.1 * p.2)⁻¹ * x))
 
 /-- Associativity of convolution for integrable functions, almost everywhere with respect to a
 left-invariant s-finite measure `μ` on the outer factor and an arbitrary s-finite measure `ν` on

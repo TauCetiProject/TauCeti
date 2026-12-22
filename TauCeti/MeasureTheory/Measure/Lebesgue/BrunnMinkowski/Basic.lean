@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Algebra.Group.Pointwise
 
@@ -172,11 +173,8 @@ theorem mul_volume_rpow_add_mul_volume_rpow_le {A B : Set E}
     calc
       volume C = volume (C + {b}) := by simp
       _ ≤ volume (C + D) := measure_mono (add_subset_add Subset.rfl (by simpa using hb))
-  have hBle : volume D ≤ volume (C + D) := by
-    obtain ⟨a, ha⟩ := (hAn.smul_set : C.Nonempty)
-    calc
-      volume D = volume ({a} + D) := by simp
-      _ ≤ volume (C + D) := measure_mono (add_subset_add (by simpa using ha) Subset.rfl)
+  have hBle : volume D ≤ volume (C + D) :=
+    Measure.measure_le_measure_add_of_nonempty (hAn.smul_set : C.Nonempty)
   -- Translation bounds settle infinite and zero volumes.
   by_cases hAfin : volume C = ∞
   · have hsum : volume (C + D) = ∞ := top_unique (hAfin ▸ hAle)

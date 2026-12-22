@@ -33,6 +33,13 @@ also invariant under negation, the centre of a ball is its barycentre.
 For a right-invariant `s`-finite measure `μ`, integrating `z ↦ f (x * g z)` or `z ↦ f (x / g z)`
 against an `s`-finite measure `ν` (or over a set `s`) and then `x` against `μ` factors out
 `ν univ` (or `ν s`) times `∫⁻ x, f x ∂μ` by Tonelli's theorem and right-translation invariance.
+Similarly, for a left-invariant `s`-finite measure `μ`, integrating `z ↦ f (g z * x)` against an
+`s`-finite measure `ν` and then `x` against `μ` factors out `ν univ` times `∫⁻ x, f x ∂μ`
+(`MeasureTheory.lintegral_lintegral_mul_left`).
+
+For a strongly measurable function `f₀` and an `s`-finite measure `ν`, the parametric integral
+`x ↦ ∫ y, f₀ (y⁻¹ * x) ∂ν` is strongly measurable
+(`MeasureTheory.StronglyMeasurable.integral_inv_mul`).
 
 For a group `G` acting jointly measurably on `X` and preserving an `s`-finite measure `μ`, and a
 finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integrable `F` are integrable
@@ -261,12 +268,10 @@ variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
   {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] {f : G → ℝ≥0∞}
 
 /-- Integrating `z ↦ f (g z * x)` against an `s`-finite measure `ν` and then `x` against a
-left-invariant `s`-finite measure `μ` factors out `ν univ` by Tonelli's theorem and
-left-translation invariance of `μ`. -/
+left-invariant `s`-finite measure `μ` equals `ν univ * ∫⁻ x, f x ∂μ`. -/
 @[to_additive
 /-- Integrating `z ↦ f (g z + x)` against an `s`-finite measure `ν` and then `x` against a
-left-invariant `s`-finite measure `μ` factors out `ν univ` by Tonelli's theorem and
-left-translation invariance of `μ`. -/]
+left-invariant `s`-finite measure `μ` equals `ν univ * ∫⁻ x, f x ∂μ`. -/]
 theorem lintegral_lintegral_mul_left (hf : AEMeasurable f μ) {α : Type*} [MeasurableSpace α]
     {ν : Measure α} [SFinite ν] {g : α → G} (hg : AEMeasurable g ν) :
     ∫⁻ x, ∫⁻ z, f (g z * x) ∂ν ∂μ = ν univ * ∫⁻ x, f x ∂μ := by

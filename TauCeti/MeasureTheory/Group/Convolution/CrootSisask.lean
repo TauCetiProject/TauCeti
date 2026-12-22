@@ -37,11 +37,10 @@ This file proves:
   `MeasureTheory.integral_lpNorm_avg_sub_mconvolution_pow_le`), obtained by applying the
   Marcinkiewicz–Zygmund inequality pointwise and swapping the integrals by Tonelli's theorem.
 * **The Croot–Sisask lemma in `L^{2m}`.** Assuming `σ`-finiteness and left invariance of `μ`, for
-  measurable `A` and `S` with `0 < μ A < ∞` and `0 < μ S`, `m ≥ 1`, `μ (S * A) ≤ K * μ A`, and
-  `0 < ε`, there is a measurable subset `T ⊆ S` with
-  `μ.real S / (2 * K ^ ⌈256m / ε²⌉₊) ≤ μ.real T` such that every element of `T⁻¹ * T` is an
-  `ε`-almost period of `μ_A ⋆ₘ[μ] f` in `L^{2m}`: translating on the left by any `x ∈ T⁻¹ * T`
-  moves `μ_A ⋆ₘ[μ] f` by at most `ε ‖f‖_{2m}`
+  measurable `A` and `S` with `0 < μ A < ∞`, `m ≥ 1`, `μ (S * A) ≤ K * μ A`, and `0 < ε`, there is
+  a measurable subset `T ⊆ S` with `μ.real S / (2 * K ^ ⌈256m / ε²⌉₊) ≤ μ.real T` such that every
+  element of `T⁻¹ * T` is an `ε`-almost period of `μ_A ⋆ₘ[μ] f` in `L^{2m}`: translating on the
+  left by any `x ∈ T⁻¹ * T` moves `μ_A ⋆ₘ[μ] f` by at most `ε ‖f‖_{2m}`
   (`MeasureTheory.exists_subset_eLpNorm_mconvolution_sub_le`). When `μ` is also inversion-invariant,
   transporting to the opposite group yields the right-handed version
   (`MeasureTheory.exists_subset_eLpNorm_mconvolution_sub_le_right`) for `μ (A * S) ≤ K * μ A` and
@@ -88,7 +87,7 @@ private theorem avg_sub_mconvolution_ae_eq [Group G] [MeasurableMul₂ G] [Measu
       fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
   filter_upwards [ae_all_iff.2 fun i : Fin k ↦
       (measurePreserving_mul_left μ (a i)⁻¹).quasiMeasurePreserving.ae hff₀,
-    normalizedIndicator_mconvolution_ae_eq_cond hA hff₀] with x hx hconv
+    normalizedIndicator_mconvolution_ae_eq_integral_cond hA hff₀] with x hx hconv
   rw [hconv]
   congr 2
   exact sum_congr rfl fun i _ ↦ hx i
@@ -218,7 +217,7 @@ theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
               (k : ℝ)⁻¹ • ∑ i : Fin k, f₀ ((a i)⁻¹ * x) := by
             rw [RCLike.real_smul_eq_coe_mul]; simp
           have : ProperSpace 𝕜 := FiniteDimensional.proper_real 𝕜
-          have hpt := TauCeti.Probability.lintegral_enorm_avg_sub_integral_pow_le (E := 𝕜) hm hk hZx
+          have hpt := TauCeti.Probability.lintegral_enorm_avg_sub_integral_pow_le (E := 𝕜) hk hZx
           have hcongr : (∫⁻ a, ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) -
                 ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]‖ₑ ^ (2 * m) ∂P) =
               ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, f₀ ((a i)⁻¹ * x) -
@@ -330,10 +329,9 @@ private theorem exists_fiber_measureReal_le {A S : Set G}
   have hM_ne_top : μ M ≠ ∞ :=
     (hM_le.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA₁.lt_top)).ne
   have hM_pos : μ M ≠ 0 := by
-    obtain ⟨s₀, hs₀⟩ := nonempty_of_measure_ne_zero hS₀
-    have hle : μ A ≤ μ M := by
-      simpa only [measure_smul] using
-        measure_mono (μ := μ) ((Set.smul_set_subset_mul hs₀).trans hSM)
+    have hle : μ A ≤ μ M :=
+      (Measure.measure_le_measure_mul_of_nonempty (nonempty_of_measure_ne_zero hS₀)).trans
+        (measure_mono hSM)
     exact (pos_iff_ne_zero.2 hA₀ |>.trans_le hle).ne'
   set Mk : Set (Fin k → G) := Set.univ.pi fun _ : Fin k ↦ M
   have hMk_meas : μk Mk = μ M ^ k := by simp [μk, Mk, Measure.pi_pi]
@@ -509,15 +507,16 @@ private theorem croot_sisask_const_le {m k : ℕ} (hm : 1 ≤ m) {ε : ℝ} (hε
           ((pow_le_of_le_one (by norm_num) (by norm_num) (by omega)).trans (by norm_num))
           (by positivity)
 
-/-- **The Croot–Sisask lemma in `L^{2m}`.** Let `A` and `S` be measurable sets with `0 < μ A < ∞`
-and `0 < μ S`, satisfying `μ (S * A) ≤ K * μ A`; let `m ≥ 1`, `f ∈ L^{2m}(μ)` and `ε > 0`, and
-put `k = ⌈256 m / ε²⌉₊`. Then there is a measurable subset `T ⊆ S` with
+/-- **The Croot–Sisask lemma in `L^{2m}`.** Let `A` and `S` be measurable sets with `0 < μ A < ∞`,
+satisfying `μ (S * A) ≤ K * μ A`; let `m ≥ 1`, `f ∈ L^{2m}(μ)` and `ε > 0`, and put
+`k = ⌈256 m / ε²⌉₊`. Then there is a measurable subset `T ⊆ S` with
 `μ.real S / (2 * K ^ k) ≤ μ.real T` such that every `x ∈ T⁻¹ * T` satisfies
 `‖L_x (μ_A ⋆ₘ[μ] f) - μ_A ⋆ₘ[μ] f‖_{2m} ≤ ε ‖f‖_{2m}`. Only left invariance and `σ`-finiteness of
-`μ` are required; if `μ S = ∞`, `T = ∅` satisfies the statement since `μ.real S = 0`. -/
+`μ` are required; if `μ S = 0` or `μ S = ∞`, `T = ∅` satisfies the statement since
+`μ.real S = 0`. -/
 theorem exists_subset_eLpNorm_mconvolution_sub_le
     {A S : Set G} (hA : MeasurableSet A) (hS : MeasurableSet S)
-    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS₀ : μ S ≠ 0)
+    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
     {K : ℝ} (hSA : μ (S * A) ≤ ENNReal.ofReal K * μ A)
     {m : ℕ} (hm : 1 ≤ m) {f : G → 𝕜} (hf : MemLp f (2 * m) μ)
     {ε : ℝ} (hε₀ : 0 < ε) :
@@ -527,8 +526,11 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le
         eLpNorm (fun y ↦ ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) (x⁻¹ * y) -
             ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) y) (2 * m) μ ≤
           ENNReal.ofReal ε * eLpNorm f (2 * m) μ := by
-  by_cases hS₁ : μ S = ∞
-  · exact ⟨∅, Set.empty_subset S, MeasurableSet.empty, by simp [measureReal_def, hS₁], by simp⟩
+  by_cases hSr : μ.real S = 0
+  · exact ⟨∅, Set.empty_subset S, MeasurableSet.empty, by simp [hSr], by simp⟩
+  have hS_ne : μ S ≠ 0 ∧ μ S ≠ ∞ := by
+    rw [measureReal_def, ENNReal.toReal_eq_zero_iff, not_or] at hSr; exact hSr
+  obtain ⟨hS₀, hS₁⟩ := hS_ne
   have hK : 1 ≤ K := Measure.one_le_of_measure_mul_le hA₀ hA₁ hS₀ hSA
   set k := ⌈256 * (m : ℝ) / ε ^ 2⌉₊
   have hk_real : 256 * (m : ℝ) / ε ^ 2 ≤ (k : ℝ) := Nat.le_ceil _
@@ -566,7 +568,7 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le
     gcongr
   obtain ⟨b, hb⟩ := exists_fiber_measureReal_le hS hA₀ hA₁ hS₀ hS₁ hK hSA hB Set.inter_subset_left
     hB_meas
-  have hh_ae : h =ᵐ[μ] h₀ := normalizedIndicator_mconvolution_ae_eq_cond hA hff₀
+  have hh_ae : h =ᵐ[μ] h₀ := normalizedIndicator_mconvolution_ae_eq_integral_cond hA hff₀
   refine ⟨{s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B}, fun _ hs ↦ hs.1,
     hS.inter (hB.preimage (Measurable.of_eval fun i ↦ measurable_inv.mul_const (b i))), hb, ?_⟩
   rintro x ⟨s₁', hs₁', s₂, hs₂, rfl⟩
@@ -594,17 +596,32 @@ private theorem eLpNorm_op_sub_eq {A : Set G} (t₁ t₂ : G) (m : ℕ) (f : G �
   congr 1; ext y; simp only [Function.comp_apply, gop]
   have hL : xop⁻¹ * MulOpposite.op y = MulOpposite.op (y * (t₁ * t₂⁻¹)) := by
     simp only [xop, mul_inv_rev, inv_inv, ← MulOpposite.op_inv, ← MulOpposite.op_mul]
-  rw [hL, mconvolution_op_normalizedIndicator_apply, mconvolution_op_normalizedIndicator_apply]
+  have hop_apply (y : G) : gop (MulOpposite.op y) =
+      (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) y := by
+    have hμop_real : μop.real Aop = μ.real A := by
+      simp [measureReal_def, μop, Aop, measurableEmbedding_op.map_apply,
+        Set.preimage_image_eq _ MulOpposite.op_injective]
+    have hcomp_ind : (μop.real Aop)⁻¹ • Aop.indicator (1 : Gᵐᵒᵖ → 𝕜) =
+        ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) ∘ MulOpposite.unop := by
+      ext z; obtain ⟨u, rfl⟩ := MulOpposite.op_surjective z
+      simp only [Function.comp_apply, MulOpposite.unop_op, Pi.smul_apply, hμop_real]
+      congr 1
+      simpa only [Pi.one_comp] using
+        Set.indicator_image MulOpposite.op_injective (s := A) (f := (1 : Gᵐᵒᵖ → 𝕜)) (x := u)
+    simpa only [gop, hcomp_ind] using
+      mconvolution_map_op_apply (μ := μ) f ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) y
+  rw [hL]
+  exact congrArg₂ Sub.sub (hop_apply _) (hop_apply _)
 
 /-- **The right-handed Croot–Sisask lemma in `L^{2m}`.** Let `A` and `S` be measurable sets with
-`0 < μ A < ∞` and `0 < μ S`, satisfying `μ (A * S) ≤ K * μ A`; let `m ≥ 1`, `f ∈ L^{2m}(μ)` and
-`ε > 0`, and put `k = ⌈256 m / ε²⌉₊`. Then there is a measurable subset `T ⊆ S` with
+`0 < μ A < ∞`, satisfying `μ (A * S) ≤ K * μ A`; let `m ≥ 1`, `f ∈ L^{2m}(μ)` and `ε > 0`, and
+put `k = ⌈256 m / ε²⌉₊`. Then there is a measurable subset `T ⊆ S` with
 `μ.real S / (2 * K ^ k) ≤ μ.real T` such that every `x ∈ T * T⁻¹` satisfies
-`‖R_x (f ⋆ₘ[μ] μ_A) - f ⋆ₘ[μ] μ_A‖_{2m} ≤ ε ‖f‖_{2m}`. Proved by transporting
-`MeasureTheory.exists_subset_eLpNorm_mconvolution_sub_le` to the opposite group `Gᵐᵒᵖ`. -/
+`‖R_x (f ⋆ₘ[μ] μ_A) - f ⋆ₘ[μ] μ_A‖_{2m} ≤ ε ‖f‖_{2m}`. If `μ S = 0` or `μ S = ∞`, `T = ∅` satisfies
+the statement since `μ.real S = 0`. -/
 theorem exists_subset_eLpNorm_mconvolution_sub_le_right
     {A S : Set G} (hA : MeasurableSet A) (hS : MeasurableSet S)
-    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS₀ : μ S ≠ 0)
+    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
     {K : ℝ} (hAS : μ (A * S) ≤ ENNReal.ofReal K * μ A)
     {m : ℕ} (hm : 1 ≤ m) {f : G → 𝕜} (hf : MemLp f (2 * m) μ)
     {ε : ℝ} (hε₀ : 0 < ε) :
@@ -615,7 +632,6 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le_right
             (f ⋆ₘ[μ] (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) y) (2 * m) μ ≤
           ENNReal.ofReal ε * eLpNorm f (2 * m) μ := by
   have : μ.IsMulRightInvariant := Measure.isMulRightInvariant_of_isInvInvariant μ
-  have : MeasurableInv Gᵐᵒᵖ := ⟨measurable_mul_op.comp (measurable_inv.comp measurable_mul_unop)⟩
   set μop : Measure Gᵐᵒᵖ := μ.map MulOpposite.op
   have : μop.IsMulLeftInvariant := Measure.isMulLeftInvariant_map_op μ
   have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) := measurableEmbedding_op
@@ -632,7 +648,7 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le_right
   have hfop : MemLp (f ∘ MulOpposite.unop) (2 * m) μop := he.memLp_map_measure_iff.2 hf
   obtain ⟨Top, hTopS, hTop_meas, hTop_size, hTop_ap⟩ :=
     exists_subset_eLpNorm_mconvolution_sub_le (he.measurableSet_image.2 hA)
-      (he.measurableSet_image.2 hS) (by rwa [hμop]) (by rwa [hμop]) (by rwa [hμop])
+      (he.measurableSet_image.2 hS) (by rwa [hμop]) (by rwa [hμop])
       hSAop hm hfop hε₀
   set T : Set G := MulOpposite.op ⁻¹' Top
   have hTop_eq : MulOpposite.op '' T = Top :=
@@ -711,14 +727,15 @@ private theorem eLpNorm_indicator_mul_normalized_le {B W : Set G}
   exact hLHS ▸ ENNReal.ofReal_le_ofReal hreal
 
 /-- **The `L^∞` Croot–Sisask lemma for triple convolutions.** For measurable `A, S, B, W` with
-`0 < μ A, μ W < ∞`, `0 < μ S`, `μ B < ∞`, `μ (S * A) ≤ K * μ A`, and `ε > 0`, set
+`0 < μ A, μ W < ∞`, `μ B < ∞`, `μ (S * A) ≤ K * μ A`, and `ε > 0`, set
 `m = ⌈max 1 (log (μ.real B / μ.real W))⌉₊` and `k = ⌈256 e² m / ε²⌉₊`. Then there is a measurable
 `T ⊆ S` with `μ.real S / (2 * K ^ k) ≤ μ.real T` such that every `x ∈ T⁻¹ * T` shifts
-`(μ_A ⋆ₘ[μ] 1_B) ⋆ₘ[μ] μ_W` uniformly by at most `ε`. -/
+`(μ_A ⋆ₘ[μ] 1_B) ⋆ₘ[μ] μ_W` uniformly by at most `ε`. If `μ S = 0` or `μ S = ∞`, `T = ∅` satisfies
+the statement since `μ.real S = 0`. -/
 theorem exists_subset_norm_triple_mconvolution_sub_le
     {A S B W : Set G} (hA : MeasurableSet A) (hS : MeasurableSet S)
     (hB : MeasurableSet B) (hW : MeasurableSet W)
-    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS₀ : μ S ≠ 0)
+    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
     (hB₁ : μ B ≠ ∞) (hW₀ : μ W ≠ 0) (hW₁ : μ W ≠ ∞)
     {K : ℝ} (hSA : μ (S * A) ≤ ENNReal.ofReal K * μ A)
     {ε : ℝ} (hε₀ : 0 < ε) :
@@ -740,7 +757,7 @@ theorem exists_subset_norm_triple_mconvolution_sub_le
   have hB_mem : MemLp (B.indicator (1 : G → 𝕜)) (2 * m) μ :=
     memLp_indicator_const (2 * m) hB.nullMeasurableSet (1 : 𝕜) (Or.inr hB₁)
   obtain ⟨T, hTS, hT_meas, hT_size, hT_ap⟩ :=
-    exists_subset_eLpNorm_mconvolution_sub_le hA hS hA₀ hA₁ hS₀ hSA hm hB_mem hε'₀
+    exists_subset_eLpNorm_mconvolution_sub_le hA hS hA₀ hA₁ hSA hm hB_mem hε'₀
   refine ⟨T, hTS, hT_meas, hk_eq ▸ hT_size, fun x hx y ↦ ?_⟩
   set h := (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1
   set μW : G → 𝕜 := (μ.real W)⁻¹ • W.indicator 1
@@ -753,7 +770,9 @@ theorem exists_subset_norm_triple_mconvolution_sub_le
   set q : ℝ≥0∞ := p.conjExponent
   have : p.HolderConjugate q := .conjExponent (by simp only [p]; norm_cast; omega)
   have hnorm_enorm : ‖g (x⁻¹ * y) - g y‖ₑ ≤ ENNReal.ofReal ε := by
-    rw [leftTranslate_sub_mconvolution_normalized hW hh_int x y]
+    rw [mconvolution_comp_mul_left_sub (g := μW) hh_int
+      ((measurable_const.indicator hW).const_smul (μ.real W)⁻¹)
+      (norm_measureReal_inv_smul_indicator_one_le W) x⁻¹ y]
     calc ‖((fun z ↦ h (x⁻¹ * z) - h z) ⋆ₘ[μ] μW) y‖ₑ
         ≤ eLpNorm (fun z ↦ h (x⁻¹ * z) - h z) p μ * eLpNorm μW q μ :=
           eNorm_mconvolution_le_eLpNorm_mul_eLpNorm

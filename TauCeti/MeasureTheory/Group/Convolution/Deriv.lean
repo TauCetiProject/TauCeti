@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Right differentiation of group convolutions
@@ -54,8 +55,8 @@ theorem hasDerivAt_integral_smul_comp_inv_mul_mul [SFinite μ]
   by_cases hE : CompleteSpace E
   case neg => simpa only [integral_of_not_completeSpace hE] using hasDerivAt_const t (0 : E)
   let A (j : G → 𝕜) (s : ℝ) (y : G) := j (y⁻¹ * (x * γ s)) • F y
-  have hmp (s : ℝ) : MeasurePreserving (fun y : G ↦ y⁻¹ * (x * γ s)) μ μ := by
-    simpa only [mul_inv_rev, inv_inv] using Measure.measurePreserving_mul_right_inv μ (x * γ s)⁻¹
+  have hmp (s : ℝ) : MeasurePreserving (fun y : G ↦ y⁻¹ * (x * γ s)) μ μ :=
+    Measure.measurePreserving_inv_mul_right μ (x * γ s)
   have hint (j : G → 𝕜) (hj : Integrable j μ) (s : ℝ) : Integrable (A j s) μ :=
     ((hmp s).integrable_comp_of_integrable hj).smul_bdd ‖F‖
       F.continuous.stronglyMeasurable.aestronglyMeasurable (Eventually.of_forall F.norm_coe_le_norm)

@@ -11,6 +11,13 @@ public import Mathlib.MeasureTheory.Group.Measure
 # Invariant measures on the opposite magma
 
 Right multiplication on the original magma becomes left multiplication on its opposite.
+
+* `MeasureTheory.measurableEmbedding_op` (`MeasureTheory.measurableEmbedding_addOp`):
+  `MulOpposite.op` (`AddOpposite.op`) is a measurable embedding.
+* `MeasureTheory.instMeasurableInvMulOpposite` (`MeasureTheory.instMeasurableNegAddOpposite`):
+  measurable inversion (negation) transfers to the opposite type.
+* `MeasureTheory.Measure.isMulLeftInvariant_map_op`: sending a right-invariant measure to the
+  opposite magma makes it left-invariant.
 -/
 
 public section
@@ -26,6 +33,15 @@ theorem measurableEmbedding_op {G : Type*} [MeasurableSpace G] :
   .of_measurable_inverse measurable_mul_op
     (by rw [Set.range_eq_univ.2 op_surjective]; exact MeasurableSet.univ)
     measurable_mul_unop unop_op
+
+open MulOpposite in
+/-- Inversion on the opposite type `Gᵐᵒᵖ` is measurable when inversion on `G` is measurable. -/
+@[to_additive
+/-- Negation on the additive opposite type `Gᵃᵒᵖ` is measurable when negation on `G` is
+measurable. -/]
+instance instMeasurableInvMulOpposite {G : Type*} [MeasurableSpace G] [Inv G] [MeasurableInv G] :
+    MeasurableInv Gᵐᵒᵖ :=
+  ⟨measurable_mul_op.comp (measurable_inv.comp measurable_mul_unop)⟩
 
 open MulOpposite in
 /-- Sending a right-invariant measure to the opposite magma makes it left-invariant. -/
