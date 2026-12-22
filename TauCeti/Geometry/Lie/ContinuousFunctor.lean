@@ -27,6 +27,9 @@ the smooth Lie functor.
   `exp ∘ φ = f ∘ exp` is the Lie map of `f`.
 * `ContinuousMonoidHom.bijective_lieMap_iff_bijective_groupLieAlgebraMap`: the Lie map of `f` is
   bijective exactly when its differential at the identity is.
+* `ContinuousMulEquiv.lieEquiv`: an isomorphism `e : G ≃ₜ* G'` of Lie groups is smooth in both
+  directions, so its Lie map is an isomorphism `Lie(G) ≃ₗ⁅ℝ⁆ Lie(G')`, with inverse the Lie map of
+  `e.symm`; `ContinuousMulEquiv.map_lieExp` gives `e (exp X) = exp (de X)`.
 -/
 
 public section
@@ -173,3 +176,77 @@ theorem bijective_lieMap_iff_bijective_groupLieAlgebraMap (f : G →ₜ* G') :
 end GroupLieAlgebra
 
 end ContinuousMonoidHom
+
+namespace ContinuousMulEquiv
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G']
+  [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+  [LieGroup I ∞ G] [LieGroup I' ∞ G']
+
+/-- The Lie map of `e.symm` undoes the Lie map of `e`. -/
+private theorem lieMap_symm_lieMap (e : G ≃ₜ* G') (X : LeftInvariantDerivation I G) :
+    ContinuousMonoidHom.lieMap (I := I') (I' := I) (ContinuousMonoidHom.ofClass e.symm)
+      (ContinuousMonoidHom.lieMap (I := I) (I' := I') (ContinuousMonoidHom.ofClass e) X) = X := by
+  have h : (ContinuousMonoidHom.ofClass e.symm).comp (ContinuousMonoidHom.ofClass e) =
+      ContinuousMonoidHom.id G :=
+    ContinuousMonoidHom.ext fun g ↦ e.symm_apply_apply g
+  have := LieHom.congr_fun (ContinuousMonoidHom.lieMap_comp (I := I) (I' := I') (I'' := I)
+    (ContinuousMonoidHom.ofClass e) (ContinuousMonoidHom.ofClass e.symm)) X
+  rw [h, ContinuousMonoidHom.lieMap_id] at this
+  exact this.symm
+
+variable (I I') in
+/-- The isomorphism of Lie algebras induced by an isomorphism of topological groups between
+finite-dimensional real Lie groups. -/
+def lieEquiv (e : G ≃ₜ* G') : LeftInvariantDerivation I G ≃ₗ⁅ℝ⁆ LeftInvariantDerivation I' G' where
+  __ := ContinuousMonoidHom.lieMap (I := I) (I' := I') (ContinuousMonoidHom.ofClass e)
+  invFun := ContinuousMonoidHom.lieMap (I := I') (I' := I) (ContinuousMonoidHom.ofClass e.symm)
+  left_inv := lieMap_symm_lieMap e
+  right_inv X := by
+    have := lieMap_symm_lieMap (I := I') (I' := I) e.symm X
+    rw [symm_symm] at this
+    exact this
+
+/-- The Lie algebra isomorphism of `e` is its Lie map. -/
+theorem lieEquiv_apply (e : G ≃ₜ* G') (X : LeftInvariantDerivation I G) :
+    e.lieEquiv I I' X =
+      ContinuousMonoidHom.lieMap (I := I) (I' := I') (ContinuousMonoidHom.ofClass e) X :=
+  (rfl)
+
+/-- The inverse of the Lie algebra isomorphism of `e` is that of `e.symm`. -/
+@[simp]
+theorem lieEquiv_symm (e : G ≃ₜ* G') : (e.lieEquiv I I').symm = e.symm.lieEquiv I' I :=
+  LieEquiv.ext fun _ ↦ rfl
+
+/-- The Lie algebra isomorphism of the identity is the identity. -/
+@[simp]
+theorem lieEquiv_refl : (ContinuousMulEquiv.refl G).lieEquiv I I = LieEquiv.refl := by
+  have h : ContinuousMonoidHom.ofClass (ContinuousMulEquiv.refl G) = ContinuousMonoidHom.id G :=
+    ContinuousMonoidHom.ext fun _ ↦ rfl
+  refine LieEquiv.ext fun X ↦ ?_
+  rw [lieEquiv_apply, LieEquiv.refl_apply, h]
+  exact LieHom.congr_fun (ContinuousMonoidHom.lieMap_id (I := I)) X
+
+/-- The Lie algebra isomorphism of a composite is the composite of the Lie algebra isomorphisms. -/
+theorem lieEquiv_trans
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+    {G'' : Type*} [TopologicalSpace G''] [ChartedSpace H'' G''] [Group G'']
+    [FiniteDimensional ℝ E''] [LieGroup I'' ∞ G''] (e : G ≃ₜ* G') (e' : G' ≃ₜ* G'') :
+    (e.trans e').lieEquiv I I'' = (e.lieEquiv I I').trans (e'.lieEquiv I' I'') :=
+  LieEquiv.ext fun X ↦ LieHom.congr_fun (ContinuousMonoidHom.lieMap_comp (I := I) (I' := I')
+    (I'' := I'') (ContinuousMonoidHom.ofClass e) (ContinuousMonoidHom.ofClass e')) X
+
+/-- An isomorphism of Lie groups intertwines the exponentials through its Lie algebra
+isomorphism. -/
+theorem map_lieExp [T2Space G] [BoundarylessManifold I G] [T2Space G']
+    [BoundarylessManifold I' G'] (e : G ≃ₜ* G') (X : LeftInvariantDerivation I G) :
+    e (lieExp X) = lieExp (e.lieEquiv I I' X) :=
+  ContinuousMonoidHom.map_lieExp (I := I) (I' := I') (ContinuousMonoidHom.ofClass e) X
+
+end ContinuousMulEquiv

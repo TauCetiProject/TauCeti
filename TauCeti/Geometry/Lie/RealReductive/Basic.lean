@@ -14,9 +14,8 @@ import TauCeti.Algebra.Lie.Reductive.Basic
 
 A **Cartan involution datum** (`TauCeti.Lie.CartanInvolution I G`) of a real Lie group `G` is an
 automorphism `θ` of `G` with a global matrix-cover model `π : G → H`
-(`TauCeti.FiniteCartanMatrixModel`), such that `θ` lifts the transpose-inverse of `H`, fixes the
-compact subgroup `π⁻¹(H ∩ O(N))` pointwise, and such that the Lie algebra of `G` is the direct sum
-of its centre and a semisimple derived algebra. A Lie group is **real reductive**
+(`TauCeti.FiniteCartanMatrixModel`), such that `θ` lifts the transpose-inverse of `H` and fixes the
+compact subgroup `π⁻¹(H ∩ O(N))` pointwise. A Lie group is **real reductive**
 (`TauCeti.Lie.IsRealReductive I G`) when it has such a datum.
 
 The other properties of a Cartan involution follow from these:
@@ -29,15 +28,19 @@ The other properties of a Cartan involution follow from these:
   (`TauCeti.Lie.CartanInvolution.maximal_isCompact_fixedSubgroup`);
 * its differential `dθ` (`TauCeti.Lie.CartanInvolution.differential`) is a reductive Cartan
   involution of the Lie algebra
-  (`TauCeti.Lie.CartanInvolution.isReductiveCartanInvolution_differential`), the Lie algebra of `K`
+  (`TauCeti.Lie.CartanInvolution.isReductiveCartanInvolution_differential`), so the Lie algebra of
+  `G` is the direct sum of its centre and a semisimple derived algebra
+  (`TauCeti.Lie.CartanInvolution.isCompl_center_derivedSeries`,
+  `TauCeti.Lie.CartanInvolution.isSemisimple_derivedSeries`); the Lie algebra of `K`
   is `𝔨 = ker (dθ - 1)` (`TauCeti.Lie.CartanInvolution.lieSubalgebraOfSubgroup_fixedSubgroup`), and
   `𝔤 = 𝔨 ⊕ 𝔭` for `𝔭 = ker (dθ + 1)`
   (`TauCeti.Lie.CartanInvolution.isCompl_lieSubalgebraOfSubgroup_fixedSubgroup_cartanP`).
 
-The splitting of the Lie algebra is part of the datum, but it holds for every model, because the Lie
-algebra of `H` is closed under transposition: every global matrix-cover model of `G` gives a Cartan
-involution datum (`TauCeti.Lie.CartanInvolution.ofModel`), so `G` is real reductive exactly when it
-has a model (`TauCeti.Lie.isRealReductive_iff_nonempty_finiteCartanMatrixModel`).
+The splitting of the Lie algebra holds because the Lie algebra of `H` is closed under
+transposition. A datum is determined by its model (`TauCeti.Lie.CartanInvolution.ext`), and every
+global matrix-cover model of `G` gives a Cartan involution datum
+(`TauCeti.Lie.CartanInvolution.ofModel`), so `G` is real reductive exactly when it has a model
+(`TauCeti.Lie.isRealReductive_iff_nonempty_finiteCartanMatrixModel`).
 
 Compactness of the fixed subgroup of an involution is not enough for reductivity: the Lie algebra
 of a real reductive group is reductive (`TauCeti.Lie.IsRealReductive.hasCentralRadical`), which
@@ -68,12 +71,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **A Cartan involution datum** of a real Lie group `G`: an automorphism `θ` of `G` and a global
 matrix-cover model `π : G → H` such that `θ` lifts `h ↦ (hᵀ)⁻¹` and fixes the whole preimage of
-`H ∩ O(N)` pointwise, together with the splitting of the Lie algebra of `G` into its centre and a
-semisimple derived algebra.
+`H ∩ O(N)` pointwise.
 
-`θ` is then smooth and involutive with compact fixed subgroup, see
-`TauCeti.Lie.CartanInvolution.contMDiff_θ`, `TauCeti.Lie.CartanInvolution.involutive` and
-`TauCeti.Lie.CartanInvolution.isCompact_fixedSubgroup`. Every model gives such a datum:
+`θ` is then smooth and involutive with compact fixed subgroup, and the Lie algebra of `G` splits
+into its centre and a semisimple derived algebra, see `TauCeti.Lie.CartanInvolution.contMDiff_θ`,
+`TauCeti.Lie.CartanInvolution.involutive`, `TauCeti.Lie.CartanInvolution.isCompact_fixedSubgroup`,
+`TauCeti.Lie.CartanInvolution.isCompl_center_derivedSeries` and
+`TauCeti.Lie.CartanInvolution.isSemisimple_derivedSeries`. Every model gives such a datum:
 `TauCeti.Lie.CartanInvolution.ofModel`. -/
 structure CartanInvolution (I : ModelWithCorners ℝ E H) (G : Type*) [TopologicalSpace G]
     [ChartedSpace H G] [Group G] [LieGroup I ∞ G] where
@@ -85,13 +89,6 @@ structure CartanInvolution (I : ModelWithCorners ℝ E H) (G : Type*) [Topologic
   map_θ : ∀ g, model.π (θ g) = model.H.restrictStarInv model.star_mem (model.π g)
   /-- `θ` fixes the whole preimage of `H ∩ O(N)` pointwise, including the kernel of `π`. -/
   θ_of_mem : ∀ k ∈ model.compactSubgroup, θ k = k
-  /-- The Lie algebra of `G` is the direct sum of its centre and its derived algebra. -/
-  isCompl_center_derivedSeries :
-    IsCompl (LieAlgebra.center ℝ (LeftInvariantDerivation I G))
-      (LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) 1)
-  /-- The derived algebra of the Lie algebra of `G` is semisimple. -/
-  isSemisimple_derivedSeries :
-    LieAlgebra.IsSemisimple ℝ (LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) 1)
 
 /-- **A real reductive Lie group**: a real Lie group with a Cartan involution datum. -/
 def IsRealReductive (I : ModelWithCorners ℝ E H) (G : Type*) [TopologicalSpace G]
@@ -123,6 +120,17 @@ theorem involutive : Function.Involutive D.θ := fun g ↦ by
 theorem θ_θ (g : G) : D.θ (D.θ g) = g :=
   D.involutive g
 
+/-- A Cartan involution datum is determined by its model. -/
+@[ext]
+theorem ext {D D' : CartanInvolution I G} (h : D.model = D'.model) : D = D' := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  have hθ : D.θ = D'.θ := ContinuousMulEquiv.ext fun g ↦ by rw [coe_θ, coe_θ, h]
+  cases D
+  cases D'
+  cases h
+  cases hθ
+  rfl
+
 /-! ### The fixed subgroup -/
 
 /-- The fixed subgroup `K = G^θ` of a Cartan involution. -/
@@ -151,6 +159,39 @@ theorem maximal_isCompact_fixedSubgroup :
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.maximal_isCompact_compactSubgroup
 
+/-! ### The datum of a model -/
+
+variable (I) in
+/-- **Every global matrix-cover model gives a Cartan involution datum**, whose involution is the
+Cartan automorphism of the model. -/
+def ofModel [IsTopologicalGroup G] (M : FiniteCartanMatrixModel G) : CartanInvolution I G where
+  θ :=
+    { M.cartanInvolution with
+      continuous_toFun := M.continuous_cartanInvolution
+      continuous_invFun := by
+        have := M.continuous_cartanInvolution
+        rwa [← M.cartanInvolution_symm] at this }
+  model := M
+  map_θ := M.map_cartanInvolution
+  θ_of_mem := fun _ ↦ M.cartanInvolution_of_mem
+
+/-- The model of the datum of a model is the given one. -/
+@[simp]
+theorem ofModel_model [IsTopologicalGroup G] (M : FiniteCartanMatrixModel G) :
+    (ofModel I M).model = M :=
+  (rfl)
+
+/-- The involution of the datum of a model is the Cartan automorphism of the model. -/
+@[simp]
+theorem ofModel_θ_apply [IsTopologicalGroup G] (M : FiniteCartanMatrixModel G) (g : G) :
+    (ofModel I M).θ g = M.cartanInvolution g :=
+  (rfl)
+
+/-- The datum of the model of `D` is `D`. -/
+@[simp]
+theorem ofModel_model_self [IsTopologicalGroup G] : ofModel I D.model = D :=
+  ext rfl
+
 /-! ### Smoothness and the differential -/
 
 variable [FiniteDimensional ℝ E]
@@ -172,6 +213,7 @@ theorem differential_apply (X : LeftInvariantDerivation I G) :
     (DFunLike.coe_injective (ContinuousMonoidHom.coe_toContMDiffMonoidMorphism _))
 
 /-- `θ (exp X) = exp (dθ X)`. -/
+@[simp]
 theorem θ_lieExp [T2Space G] [BoundarylessManifold I G] (X : LeftInvariantDerivation I G) :
     D.θ (lieExp X) = lieExp (D.differential X) :=
   D.θ.map_lieExp X
@@ -187,6 +229,19 @@ its Lie algebra. -/
 theorem isReductiveCartanInvolution_differential :
     D.differential.IsReductiveCartanInvolution :=
   FiniteCartanMatrixModel.isReductiveCartanInvolution_lieEquiv D.map_θ
+
+include D in
+/-- The Lie algebra of `G` is the direct sum of its centre and its derived algebra. -/
+theorem isCompl_center_derivedSeries :
+    IsCompl (LieAlgebra.center ℝ (LeftInvariantDerivation I G))
+      (LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) 1) :=
+  D.isReductiveCartanInvolution_differential.isCompl_center_derivedSeries
+
+include D in
+/-- The derived algebra of the Lie algebra of `G` is semisimple. -/
+theorem isSemisimple_derivedSeries :
+    LieAlgebra.IsSemisimple ℝ (LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) 1) :=
+  D.isReductiveCartanInvolution_differential.isSemisimple_derivedSeries
 
 /-- `X` is in `𝔭 = ker (dθ + 1)` exactly when its matrix `dπ X` in the model is symmetric. -/
 theorem mem_cartanP_differential_iff_isSelfAdjoint {X : LeftInvariantDerivation I G} :
@@ -217,40 +272,6 @@ theorem isCompl_lieSubalgebraOfSubgroup_fixedSubgroup_cartanP [T2Space G]
   exact D.differential.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
     D.isReductiveCartanInvolution_differential.involutive
 
-/-! ### The datum of a model -/
-
-variable (I) in
-/-- **Every global matrix-cover model gives a Cartan involution datum**, whose involution is the
-Cartan automorphism of the model. The Lie algebra of `G` splits into its centre and a semisimple
-derived algebra because the differential of `θ` is a reductive Cartan involution. -/
-def ofModel [IsTopologicalGroup G] (M : FiniteCartanMatrixModel G) : CartanInvolution I G :=
-  let θ : G ≃ₜ* G :=
-    { M.cartanInvolution with
-      continuous_toFun := M.continuous_cartanInvolution
-      continuous_invFun := by
-        have := M.continuous_cartanInvolution
-        rwa [← M.cartanInvolution_symm] at this }
-  have hθ : (θ.lieEquiv I I).IsReductiveCartanInvolution :=
-    FiniteCartanMatrixModel.isReductiveCartanInvolution_lieEquiv M.map_cartanInvolution
-  { θ := θ
-    model := M
-    map_θ := M.map_cartanInvolution
-    θ_of_mem := fun _ ↦ M.cartanInvolution_of_mem
-    isCompl_center_derivedSeries := hθ.isCompl_center_derivedSeries
-    isSemisimple_derivedSeries := hθ.isSemisimple_derivedSeries }
-
-/-- The model of the datum of a model is the given one. -/
-@[simp]
-theorem ofModel_model [IsTopologicalGroup G] (M : FiniteCartanMatrixModel G) :
-    (ofModel I M).model = M :=
-  (rfl)
-
-/-- The involution of the datum of a model is the Cartan automorphism of the model. -/
-@[simp]
-theorem ofModel_θ_apply [IsTopologicalGroup G] (M : FiniteCartanMatrixModel G) (g : G) :
-    (ofModel I M).θ g = M.cartanInvolution g :=
-  (rfl)
-
 /-- For the datum of a model, `X` is in `𝔭 = ker (dθ + 1)` exactly when the matrix `dπ X` is
 symmetric. -/
 theorem mem_cartanP_differential_ofModel_iff [IsTopologicalGroup G]
@@ -260,8 +281,6 @@ theorem mem_cartanP_differential_ofModel_iff [IsTopologicalGroup G]
 
 end CartanInvolution
 
-variable [FiniteDimensional ℝ E]
-
 /-- **A Lie group is real reductive exactly when it has a global matrix-cover model.** In
 particular the property depends only on the topological group `G`. -/
 theorem isRealReductive_iff_nonempty_finiteCartanMatrixModel :
@@ -269,9 +288,8 @@ theorem isRealReductive_iff_nonempty_finiteCartanMatrixModel :
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   exact ⟨fun ⟨D⟩ ↦ ⟨D.model⟩, fun ⟨M⟩ ↦ ⟨.ofModel I M⟩⟩
 
-omit [FiniteDimensional ℝ E] in
 /-- **The Lie algebra of a real reductive group is reductive**: its radical is its centre. -/
-theorem IsRealReductive.hasCentralRadical (h : IsRealReductive I G) :
+theorem IsRealReductive.hasCentralRadical [FiniteDimensional ℝ E] (h : IsRealReductive I G) :
     LieAlgebra.HasCentralRadical ℝ (LeftInvariantDerivation I G) := by
   obtain ⟨D⟩ := h
   have := D.isSemisimple_derivedSeries

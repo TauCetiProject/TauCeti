@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
-public import TauCeti.Geometry.Lie.ContinuousMulEquiv
+public import TauCeti.Geometry.Lie.ContinuousFunctor
 import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
+import TauCeti.Geometry.Lie.Subgroup.Kernel
 
 /-!
 # The Lie algebra of a Lie group with a global matrix-cover model
@@ -22,7 +23,7 @@ are smooth. This file reads the Lie algebra `𝔤` of `G` in `N × N` matrices, 
 differential `dπ` of `G → GL(N, ℝ)`:
 
 * `exp (dπ X) = π (exp X)` (`TauCeti.FiniteCartanMatrixModel.exp_lieHom`), and `dπ` is injective,
-  since `π` is a covering map (`TauCeti.FiniteCartanMatrixModel.lieHom_injective`).
+  since the kernel of `π` is finite (`TauCeti.FiniteCartanMatrixModel.lieHom_injective`).
 * Let `θ` be an automorphism of `G` lifting `h ↦ (hᵀ)⁻¹`. Then `dπ (dθ X) = -(dπ X)ᵀ`
   (`TauCeti.FiniteCartanMatrixModel.lieHom_lieEquiv`), so the image of `dπ` is a Lie algebra of
   matrices closed under transposition, and `dθ` is a reductive Cartan involution of `𝔤`
@@ -55,21 +56,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
 namespace TauCeti.FiniteCartanMatrixModel
-
-section ToGL
-
-variable {G : Type*} [Group G] [TopologicalSpace G] (M : FiniteCartanMatrixModel G)
-
-/-- The covering homomorphism of a model, as a continuous homomorphism `G → GL(N, ℝ)`. -/
-def toGL : G →ₜ* GL (Fin M.N) ℝ where
-  __ := M.H.subtype.comp M.π
-  continuous_toFun := continuous_subtypeVal.comp M.continuous_π
-
-@[simp]
-theorem toGL_apply (g : G) : M.toGL g = M.π g :=
-  (rfl)
-
-end ToGL
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -116,7 +102,7 @@ theorem exists_lieHom_eq (Y : M.H.hermitianLieSubmodule) :
   obtain ⟨X, hX, -⟩ := existsUnique_eq_oneParameterSubgroup (I := I) φ
   have hX' (t : ℝ) : lieExp (t • X) = M.coverExp (t • Y) := by
     rw [← oneParameterSubgroup_apply, ← hX]
-    rfl
+    simp only [φ, ContinuousMonoidHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
   refine ⟨X, eq_of_forall_exp_smul_eq fun t ↦ ?_, by simpa using hX' 1⟩
   rw [exp_smul_lieHom, hX', val_map_coverExp, SetLike.val_smul]
 
@@ -129,21 +115,17 @@ theorem lieHom_mem_linearLieSubalgebra (X : LeftInvariantDerivation I G) :
   exact (Subgroup.forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra M.isClosed _).1
     fun t ↦ ⟨M.π (lieExp (t • X)), SetLike.coe_mem _, (M.exp_smul_lieHom t X).symm⟩
 
-/-- **`dπ` is injective**: if `dπ X = 0`, then `t ↦ exp (t X)` lifts a constant path along the
-covering map `π`, so it is constant. -/
+/-- **`dπ` is injective**, since the kernel of `G → GL(N, ℝ)` is the finite kernel of `π`. -/
 theorem lieHom_injective : Function.Injective (M.lieHom I) := by
   have := I.t2Space_of_lieGroup (G := G) ∞
-  refine (injective_iff_map_eq_zero _).2 fun X hX ↦ ?_
-  have hc : Continuous fun t : ℝ ↦ lieExp (t • X) :=
-    (contMDiff_lieExp (I := I) (G := G)).continuous.comp (continuous_id.smul continuous_const)
-  have h := M.isCoveringMap.eq_of_comp_eq hc (continuous_const (y := (1 : G)))
-    (funext fun t ↦ Subtype.ext (Units.ext ?_)) 0 (by simp)
-  · apply oneParameterSubgroup_injective (I := I) (G := G)
-    ext t
-    rw [← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply, smul_zero,
-      lieExp_zero]
-    exact congrFun h _
-  · simp [← exp_smul_lieHom, hX]
+  have : Finite M.toGL.ker := by
+    have := M.finite_ker
+    have hker : M.toGL.ker = M.π.ker := by
+      ext g
+      simp [MonoidHom.mem_ker]
+    rwa [hker]
+  exact Lie.unitsLieAlgebraLieEquiv.injective.comp
+    (ContinuousMonoidHom.lieMap_injective_of_discreteTopology_ker (I := I) M.toGL)
 
 section Involution
 
@@ -155,10 +137,14 @@ theorem lieHom_lieEquiv (X : LeftInvariantDerivation I G) :
     M.lieHom I (θ.lieEquiv I I X) = -(M.lieHom I X)ᴴ := by
   have := I.t2Space_of_lieGroup (G := G) ∞
   refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  rw [exp_smul_lieHom, ← map_smul, ← ContinuousMulEquiv.map_lieExp, hθ,
-    Subgroup.coe_restrictStarInv_apply, Matrix.coe_units_inv, Units.coe_star, ← exp_smul_lieHom,
-    star_eq_conjTranspose, ← Matrix.exp_conjTranspose, ← Matrix.exp_neg, conjTranspose_smul,
-    star_trivial, smul_neg]
+  -- the matrix identity `exp (t • -Aᴴ) = (exp (t • A)ᴴ)⁻¹`
+  have hA : NormedSpace.exp (t • -(M.lieHom I X)ᴴ) =
+      (star (NormedSpace.exp (t • M.lieHom I X)))⁻¹ := by
+    rw [star_eq_conjTranspose, ← Matrix.exp_conjTranspose, ← Matrix.exp_neg, conjTranspose_smul,
+      star_trivial, smul_neg]
+  -- the group-level step: `π (θ g) = (π gᵀ)⁻¹` for `g = exp (t X)`
+  rw [hA, exp_smul_lieHom, exp_smul_lieHom, ← map_smul, ← ContinuousMulEquiv.map_lieExp, hθ,
+    Subgroup.coe_restrictStarInv_apply, Matrix.coe_units_inv, Units.coe_star]
 
 /-- **The differential of a lift of `h ↦ (hᵀ)⁻¹` is a reductive Cartan involution** of the Lie
 algebra of `G`: through `dπ` it is `X ↦ -Xᵀ` on a Lie algebra of real matrices closed under

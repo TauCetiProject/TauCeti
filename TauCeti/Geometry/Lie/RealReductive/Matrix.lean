@@ -53,15 +53,16 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.Lie
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {HE : Type*} [TopologicalSpace HE] {I : ModelWithCorners ℝ E HE}
 
 /-- **A transpose-stable matrix Lie group with finitely many components is real reductive**: let
 `H ≤ GL(N, ℝ)` be a subgroup which is a Lie group for its subspace topology, or equivalently is
 closed. If `H` is stable under the transpose and has finitely many components, it is real
 reductive. -/
-theorem isRealReductive_of_star_mem {N : ℕ} {H : Subgroup (GL (Fin N) ℝ)} [ChartedSpace HE H]
-    [LieGroup I ∞ H] (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
+theorem isRealReductive_of_star_mem [FiniteDimensional ℝ E] {N : ℕ}
+    {H : Subgroup (GL (Fin N) ℝ)} [ChartedSpace HE H] [LieGroup I ∞ H]
+    (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
     IsRealReductive I H := by
   -- a Lie group is locally compact, so `H` is closed
   have := I.locallyCompactSpace
@@ -80,6 +81,7 @@ def generalLinear : CartanInvolution 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (
   ofModel _ (FiniteCartanMatrixModel.generalLinear n)
 
 /-- The Cartan involution of `GL(n, ℝ)` is the transpose-inverse. -/
+@[simp]
 theorem generalLinear_θ_apply (g : GL (Fin n) ℝ) : (generalLinear n).θ g = (star g)⁻¹ :=
   (ofModel_θ_apply _ g).trans <|
     FiniteCartanMatrixModel.generalLinear_cartanInvolution_apply n g
@@ -116,6 +118,7 @@ def symplectic : CartanInvolution I (GLSymplecticFin n ℝ) :=
   ofModel I (FiniteCartanMatrixModel.symplectic n)
 
 /-- The Cartan involution of `Sp(2n, ℝ)` is the transpose-inverse. -/
+@[simp]
 theorem coe_symplectic_θ_apply (g : GLSymplecticFin n ℝ) :
     ((symplectic I n).θ g : GL (Fin (n + n)) ℝ) = (star (g : GL (Fin (n + n)) ℝ))⁻¹ := by
   rw [symplectic, ofModel_θ_apply, FiniteCartanMatrixModel.symplectic_def,
@@ -123,6 +126,7 @@ theorem coe_symplectic_θ_apply (g : GLSymplecticFin n ℝ) :
 
 /-- **The fixed subgroup of the Cartan involution of `Sp(2n, ℝ)` is `U(n)`**: as a subgroup of
 `GL(2n, ℝ)`, it is the reindexed realification of `U(n)`. -/
+@[simp]
 theorem map_subtype_fixedSubgroup_symplectic :
     (symplectic I n).fixedSubgroup.map (GLSymplecticFin n ℝ).subtype =
       ((unitarySubgroup (GL (Fin n) ℂ)).map (Matrix.GeneralLinearGroup.realify (Fin n) ℂ)).map
@@ -145,6 +149,7 @@ def symplecticAdjoint : CartanInvolution I (GLSymplectic l ℝ) :=
 
 /-- The Cartan involution given by the adjoint model of `Sp(2n, ℝ)` is the symplectic
 transpose-inverse. -/
+@[simp]
 theorem coe_symplecticAdjoint_θ :
     ⇑(symplecticAdjoint I l).θ = GLSymplectic.cartanInvolution := by
   ext1 g
@@ -152,6 +157,7 @@ theorem coe_symplecticAdjoint_θ :
     FiniteCartanMatrixModel.symplecticAdjoint_cartanInvolution]
 
 /-- The fixed subgroup given by the adjoint model of `Sp(2n, ℝ)` is `Sp(2n, ℝ) ∩ O(2n)`. -/
+@[simp]
 theorem fixedSubgroup_symplecticAdjoint :
     (symplecticAdjoint I l).fixedSubgroup =
       (GLOrthogonal (l ⊕ l) ℝ).subgroupOf (GLSymplectic l ℝ) := by
