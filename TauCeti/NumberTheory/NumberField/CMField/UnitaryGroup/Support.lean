@@ -77,8 +77,8 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.adelicUnitaryGroup.apply_ofFinite_mul_eq`: a function on `G(s)` right invariant under
   the finite points supported on `S` is left invariant under them, since `G(s)` normalizes them.
 * `TauCeti.adelicUnitaryGroup.apply_mul_ofFinite_eq_of_mem_integralAdelicUnitaryGroup`: a function
-  on `G(s)` right invariant under the finite points supported on a conjugation-stable set `S` and
-  under the elements of `K₀` trivial on `S` is right invariant under `K₀`.
+  on `G(s)` right invariant under the elements of `K₀` supported on a conjugation-stable set `S` and
+  under those trivial on `S` is right invariant under `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn`: an element
@@ -781,19 +781,21 @@ theorem apply_ofFinite_mul_eq {s : ι → ℤˣ} {S : Set (HeightOneSpectrum (�
     refine Subtype.ext (Prod.ext ?_ ?_) <;> simp [mul_assoc]
   rw [hconj, hf _ ((MonoidHom.kerOn_normal _ _).conj_mem' h hh _) g]
 
-/-- **Right invariance under `K₀`, checked on and off `S`.** If right translation by the finite
-points supported on a conjugation-stable set `S` and by the elements of `K₀` trivial on `S` fixes a
-function `f` on `G(s)`, so does right translation by every element of `K₀`. -/
+/-- **Right invariance under `K₀`, checked on and off `S`.** If right translation by the elements of
+`K₀` supported on a conjugation-stable set `S` and by those trivial on `S` fixes a function `f` on
+`G(s)`, so does right translation by every element of `K₀`. -/
 theorem apply_mul_ofFinite_eq_of_mem_integralAdelicUnitaryGroup {s : ι → ℤˣ}
     {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S) {X : Type*}
     {f : adelicUnitaryGroup E s → X}
-    (hfS : ∀ h ∈ finiteAdelicUnitaryGroup.supportedOn E ι S, ∀ g, f (g * ofFinite E s h) = f g)
+    (hfS : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ finiteAdelicUnitaryGroup.supportedOn E ι S,
+      ∀ g, f (g * ofFinite E s k) = f g)
     (hfK : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ finiteAdelicUnitaryGroup.supportedOn E ι Sᶜ,
       ∀ g, f (g * ofFinite E s k) = f g)
     {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι)
     (g : adelicUnitaryGroup E s) : f (g * ofFinite E s k) = f g := by
   rw [← finiteAdelicUnitaryGroup.cut_compl_mul_cut hS k, map_mul, ← mul_assoc,
-    hfS _ (finiteAdelicUnitaryGroup.cut_mem_supportedOn hS k),
+    hfS _ ⟨finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup hS hk,
+      finiteAdelicUnitaryGroup.cut_mem_supportedOn hS k⟩,
     hfK _ ⟨finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup _ hk,
       finiteAdelicUnitaryGroup.cut_mem_supportedOn _ k⟩]
 

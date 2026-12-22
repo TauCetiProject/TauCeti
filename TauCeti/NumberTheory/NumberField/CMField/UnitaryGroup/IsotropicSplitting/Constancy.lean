@@ -176,7 +176,8 @@ theorem apply_ofFinite_eq_apply_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ
       map_mul (finiteAdelicUnitaryGroup.cut E n _ hT), mul_assoc, mul_inv_cancel_left,
       finiteAdelicUnitaryGroup.cut_mul_cut_compl]
   -- The cut of the unipotent factor is again unipotent, so it fixes `f`.
-  rw [hk, adelicUnitaryGroup.apply_mul_ofFinite_eq_of_mem_integralAdelicUnitaryGroup hS hfS hfK hu,
+  rw [hk, adelicUnitaryGroup.apply_mul_ofFinite_eq_of_mem_integralAdelicUnitaryGroup hS
+      (fun h hh ↦ hfS h hh.2) hfK hu,
     h_iw, map_mul, cut_adelicUnipotent,
     D.apply_adelicUnipotent_mul_eq hj hS hSne hf.continuous
       (fun _ hγ ↦ hf.rationalPoint_mul hγ) hfS,
