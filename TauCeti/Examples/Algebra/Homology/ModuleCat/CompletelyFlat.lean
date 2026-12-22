@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.RegularElement
+import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Tor
 import TauCeti.Examples.RingTheory.Flat.CompletelyFlat
 import Mathlib.RingTheory.Flat.TorsionFree
 
