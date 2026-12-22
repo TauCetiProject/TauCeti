@@ -25,9 +25,11 @@ and describes the 2-morphisms between two such morphisms.
   morphism `X ×_{X', s} R' ⟶ X'`, `(x, r) ↦ t r`, is locally surjective (Stacks, Lemma 78.25.2
   (046T)).
 
-For the action groupoids of two group actions the last statement is the criterion of Behrend and
-Fantechi for a morphism of presentations `[C/E] ⟶ [D/F]` to be an equivalence (*The intrinsic normal
-cone*, Proposition 1.7), with the condition on the arrows stated on the whole of `C`.
+For the action groupoids of two group actions the last statement is an analogue, under a stronger
+hypothesis, of the criterion of Behrend and Fantechi for a morphism of presentations
+`[C/E] ⟶ [D/F]` to be an equivalence (*The intrinsic normal cone*, Proposition 1.7): the cartesian
+condition is asked of the whole square of `R ⟶ X × X` over `R' ⟶ X' × X'`, rather than only of
+the square of `E ⟶ C` over `F ⟶ D`.
 
 ## Main declarations
 

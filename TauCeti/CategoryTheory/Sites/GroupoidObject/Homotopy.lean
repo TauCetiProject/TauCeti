@@ -65,15 +65,18 @@ attribute [simp] s_hom t_hom
 variable {F F' F'' : Hom G G'}
 
 /-- The constant homotopy, which attaches to `x` the identity of `F x`. -/
-@[expose, simps]
 def refl (F : Hom G G') : Homotopy F F where
   hom := F.homX ≫ G'.e
   s_hom _ _ := G'.s_e _
   t_hom _ _ := G'.t_e _
   homR_c_hom _ _ := (G'.c_e' _ _ _).trans (G'.e_c' _ _ _).symm
 
+/-- The constant homotopy attaches to `x` the identity arrow of `F x`. -/
+@[simp]
+lemma refl_hom (F : Hom G G') : (refl F).hom = F.homX ≫ G'.e :=
+  (rfl)
+
 /-- The inverse homotopy, which attaches to `x` the inverse of `η x`. -/
-@[expose, simps]
 def symm (η : Homotopy F F') : Homotopy F' F where
   hom := η.hom ≫ G'.i
   s_hom _ _ := (G'.s_i _).trans (η.t_hom _)
@@ -89,11 +92,19 @@ def symm (η : Homotopy F F') : Homotopy F' F where
     have h : φ ≫ α _ = α _ ≫ φ' := Fiber.hom_ext (η.homR_c_hom r)
     have h' : φ' ≫ inv (α _) = inv (α _) ≫ φ := by
       rw [IsIso.comp_inv_eq, Category.assoc, h, IsIso.inv_hom_id_assoc]
-    simpa [φ, φ', α] using congrArg Fiber.Hom.arr h'
+    have h'' := congrArg Fiber.Hom.arr h'
+    simp only [Fiber.comp_arr, Fiber.inv_arr] at h''
+    simp only [NatTrans.comp_app, types_comp_apply]
+    -- the arrows of `φ`, `φ'` and `α x` are `F r`, `F' r` and `η x` by construction
+    exact h''
+
+/-- The inverse homotopy attaches to `x` the inverse of the arrow `η x`. -/
+@[simp]
+lemma symm_hom (η : Homotopy F F') : η.symm.hom = η.hom ≫ G'.i :=
+  (rfl)
 
 /-- The composite of two homotopies, which attaches to `x` the composite of `η x` followed by
 `θ x`. -/
-@[expose, simps]
 def trans (η : Homotopy F F') (θ : Homotopy F' F'') : Homotopy F F'' where
   hom :=
     { app U := ↾fun x ↦ G'.c (η.hom.app U x) (θ.hom.app U x) (by rw [t_hom, s_hom])
@@ -112,6 +123,12 @@ def trans (η : Homotopy F F') (θ : Homotopy F' F'') : Homotopy F F'' where
     simp only [η.homR_c_hom r] at h₁
     simp only [θ.homR_c_hom r] at h₂
     exact h₁.symm.trans (h₂.trans h₃.symm)
+
+/-- The composite homotopy attaches to `x` the composite of the arrows `η x` and `θ x`. -/
+@[simp]
+lemma trans_hom_app_apply (η : Homotopy F F') (θ : Homotopy F' F'') {U : Cᵒᵖ} (x : G.X.obj U) :
+    (η.trans θ).hom.app U x = G'.c (η.hom.app U x) (θ.hom.app U x) (by rw [t_hom, s_hom]) :=
+  (rfl)
 
 end Homotopy
 

@@ -208,6 +208,33 @@ lemma map_comp_app (η : Homotopy F F') {a : LocallyDiscrete Cᵒᵖ}
   subst hs ht
   exact Fiber.hom_ext (η.homR_c_hom r)
 
+/-- The naturality square along `f`, at `x`, of a family of arrows from the components of
+`F.toPseudofunctorMap` to those of `F'.toPseudofunctorMap`. The naturality isomorphisms `n` and
+`n'` of both strong transformations are identity arrows
+(`Hom.toPseudofunctorMap_naturality_hom_app_arr`), so the square says that the arrow `β` at the
+restriction `x'` of `x` is the restriction of the arrow `α` at `x`. -/
+private lemma comp_naturality_eq_iff {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
+    {x : (toPseudofunctor.{w'} G).obj a} {x' : (toPseudofunctor.{w'} G).obj b}
+    (α : (F.toPseudofunctorMap.app a).toFunctor.obj x ⟶
+      (F'.toPseudofunctorMap.app a).toFunctor.obj x)
+    (β : (F.toPseudofunctorMap.app b).toFunctor.obj x' ⟶
+      (F'.toPseudofunctorMap.app b).toFunctor.obj x')
+    {n : (F.toPseudofunctorMap.app b).toFunctor.obj x' ⟶
+      ((toPseudofunctor.{w'} G').map f).toFunctor.obj
+        ((F.toPseudofunctorMap.app a).toFunctor.obj x)}
+    {n' : (F'.toPseudofunctorMap.app b).toFunctor.obj x' ⟶
+      ((toPseudofunctor.{w'} G').map f).toFunctor.obj
+        ((F'.toPseudofunctorMap.app a).toFunctor.obj x)}
+    (hn : n.arr = G'.e.app b.as (F.homX.app b.as x'.as))
+    (hn' : n'.arr = G'.e.app b.as (F'.homX.app b.as x'.as)) :
+    β ≫ n' = n ≫ ((toPseudofunctor.{w'} G').map f).toFunctor.map α ↔
+      β.arr = G'.R.map f.as α.arr := by
+  have h₁ := toPseudofunctor_comp_arr_of_right β hn'
+  have h₂ := (toPseudofunctor_comp_arr_of_left (((toPseudofunctor.{w'} G').map f).toFunctor.map α)
+    hn).trans (toPseudofunctor_map_map_arr f α)
+  exact ⟨fun h ↦ h₁.symm.trans ((congrArg Fiber.Hom.arr h).trans h₂),
+    fun h ↦ Fiber.hom_ext (h₁.trans (h.trans h₂.symm))⟩
+
 /-- The invertible modification between the strong transformations of pseudofunctors induced by a
 homotopy: its component at a section `x` of `X` is the arrow `η x`. -/
 noncomputable def toPseudofunctorMapIso (η : Homotopy F F') :
@@ -215,15 +242,12 @@ noncomputable def toPseudofunctorMapIso (η : Homotopy F F') :
   StrongTrans.isoMk
     (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents
       (fun x ↦ @asIso _ _ _ _ (η.app x) (η.isIso_app x)) η.map_comp_app))
-    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ Fiber.hom_ext <|
-      -- the naturality isomorphisms of both strong transformations are identity arrows
-      (toPseudofunctor_comp_arr_of_right (η.app _)
-        (F'.toPseudofunctorMap_naturality_hom_app_arr f x)).trans <| Eq.symm <|
-      (toPseudofunctor_comp_arr_of_left _
-        (F.toPseudofunctorMap_naturality_hom_app_arr f x)).trans <|
-      (toPseudofunctor_map_map_arr f (η.app x)).trans <|
-      (NatTrans.naturality_apply η.hom f.as x.as).symm.trans
-        (congrArg (η.hom.app _) (toPseudofunctor_map_obj_as f x).symm))
+    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦
+      (comp_naturality_eq_iff f (η.app x) (η.app _)
+        (F.toPseudofunctorMap_naturality_hom_app_arr f x)
+        (F'.toPseudofunctorMap_naturality_hom_app_arr f x)).2 <| by
+        rw [app_arr, app_arr, toPseudofunctor_map_obj_as]
+        exact NatTrans.naturality_apply η.hom f.as x.as)
 
 /-- The component at `x` of the modification induced by a homotopy `η` is the arrow `η x`. -/
 @[simp]
@@ -245,14 +269,20 @@ lemma toPseudofunctorMapIso_inv_as_app_toNatTrans_app (η : Homotopy F F')
 lemma toPseudofunctorMapIso_refl (F : Hom G G') :
     (refl F).toPseudofunctorMapIso.{w'} = Iso.refl _ := by
   ext a x
-  exact Fiber.hom_ext rfl
+  refine Fiber.hom_ext ?_
+  simp only [toPseudofunctorMapIso_hom_as_app_toNatTrans_app, app_arr, refl_hom, NatTrans.comp_app,
+    comp_apply, Iso.refl_hom, StrongTrans.homCategory_id_as_app, Cat.Hom.toNatTrans_id,
+    NatTrans.id_app, toPseudofunctor_id_arr, Hom.toPseudofunctorMap_app_toFunctor_obj_as]
 
 /-- The inverse homotopy induces the inverse modification. -/
 @[simp]
 lemma toPseudofunctorMapIso_symm (η : Homotopy F F') :
     η.symm.toPseudofunctorMapIso.{w'} = η.toPseudofunctorMapIso.symm := by
   ext a x
-  exact Fiber.hom_ext (Fiber.inv_arr (η.app x)).symm
+  refine Fiber.hom_ext ?_
+  simp only [toPseudofunctorMapIso_hom_as_app_toNatTrans_app, app_arr, symm_hom, NatTrans.comp_app,
+    comp_apply, Iso.symm_hom, toPseudofunctorMapIso_inv_as_app_toNatTrans_app,
+    toPseudofunctor_inv_arr]
 
 /-- The composite of two homotopies induces the composite of the modifications. -/
 @[simp]
@@ -260,7 +290,10 @@ lemma toPseudofunctorMapIso_trans {F'' : Hom G G'} (η : Homotopy F F') (θ : Ho
     (η.trans θ).toPseudofunctorMapIso.{w'} =
       η.toPseudofunctorMapIso ≪≫ θ.toPseudofunctorMapIso := by
   ext a x
-  exact Fiber.hom_ext rfl
+  refine Fiber.hom_ext ?_
+  simp only [toPseudofunctorMapIso_hom_as_app_toNatTrans_app, app_arr, trans_hom_app_apply,
+    Iso.trans_hom, StrongTrans.homCategory_comp_as_app, Cat.Hom.toNatTrans_comp, NatTrans.comp_app,
+    toPseudofunctor_comp_arr]
 
 /-- The homotopy given by a modification between the induced strong transformations: it attaches to
 a section `x` of `X` the arrow underlying the component of the modification at `x`. -/
@@ -270,22 +303,17 @@ def ofToPseudofunctorMapHom (Γ : F.toPseudofunctorMap.{w'} ⟶ F'.toPseudofunct
     { app U := ↾fun x ↦ ((Γ.as.app (.mk U)).toNatTrans.app ⟨x⟩).arr
       naturality U V f := by
         ext x
-        have h := congrArg Fiber.Hom.arr (StrongTrans.app_comp_naturalityObjIso_hom Γ
-          (a := .mk U) (b := .mk V) f.toLoc ⟨x⟩)
+        have h := (comp_naturality_eq_iff f.toLoc _ _
+          ((congrArg Fiber.Hom.arr (StrongTrans.naturalityObjIso_hom _ _ _)).trans
+            (F.toPseudofunctorMap_naturality_hom_app_arr _ _))
+          ((congrArg Fiber.Hom.arr (StrongTrans.naturalityObjIso_hom _ _ _)).trans
+            (F'.toPseudofunctorMap_naturality_hom_app_arr _ _))).1
+          (StrongTrans.app_comp_naturalityObjIso_hom Γ f.toLoc ⟨x⟩)
         have hx : ((toPseudofunctor.{w'} G).map f.toLoc).toFunctor.obj ⟨x⟩ = ⟨G.X.map f x⟩ :=
           Fiber.ext (toPseudofunctor_map_obj_as f.toLoc _)
-        -- as in `toPseudofunctorMapIso`, the naturality isomorphisms of both strong
-        -- transformations are identity arrows (`toPseudofunctorMap_naturality_hom_app_arr`), so the
-        -- arrow on the left of `h` is the component of `Γ` at the restriction of `x`, and on the
-        -- right the restriction of the component of `Γ` at `x`
-        refine Eq.trans ?_ (((toPseudofunctor_comp_arr_of_right _
-          ((congrArg Fiber.Hom.arr (StrongTrans.naturalityObjIso_hom _ _ _)).trans
-            (F'.toPseudofunctorMap_naturality_hom_app_arr _ _))).symm.trans <| h.trans <|
-          (toPseudofunctor_comp_arr_of_left _
-            ((congrArg Fiber.Hom.arr (StrongTrans.naturalityObjIso_hom _ _ _)).trans
-              (F.toPseudofunctorMap_naturality_hom_app_arr _ _))).trans
-            (toPseudofunctor_map_map_arr _ _)))
-        exact congrArg (fun z ↦ ((Γ.as.app (.mk V)).toNatTrans.app z).arr) hx.symm }
+        -- `h` says that the component of `Γ` at the restriction of `x` is the restriction of the
+        -- component of `Γ` at `x`
+        exact (congrArg (fun z ↦ ((Γ.as.app (.mk V)).toNatTrans.app z).arr) hx.symm).trans h }
   s_hom U x := ((Γ.as.app (.mk U)).toNatTrans.app ⟨x⟩).s_arr.trans
     (F.toPseudofunctorMap_app_toFunctor_obj_as _)
   t_hom U x := ((Γ.as.app (.mk U)).toNatTrans.app ⟨x⟩).t_arr.trans

@@ -98,6 +98,9 @@ def mapIsoOfHomotopy (η : Homotopy F F') : map J F ≅ map J F' :=
 @[simp]
 lemma mapIsoOfHomotopy_refl (F : Hom G G') : mapIsoOfHomotopy J (Homotopy.refl F) = Iso.refl _ := by
   rw [mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_refl, Functor.mapIso_refl]
+  -- both sides agree, but the type of the equation is stated with `map J F`, which is
+  -- `(stackificationMapFunctor J _ _).obj F.toPseudofunctorMap` by definition (`map_def`,
+  -- `stackificationMapFunctor_obj`)
   rfl
 
 /-- The inverse homotopy induces the inverse 2-morphism. -/
@@ -106,6 +109,7 @@ lemma mapIsoOfHomotopy_symm (η : Homotopy F F') :
     mapIsoOfHomotopy J η.symm = (mapIsoOfHomotopy J η).symm := by
   rw [mapIsoOfHomotopy, mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_symm,
     Functor.mapIso_symm]
+  -- the types of both sides unfold `map` as in `mapIsoOfHomotopy_refl`
   rfl
 
 /-- The composite of two homotopies induces the composite of the 2-morphisms. -/
@@ -114,6 +118,7 @@ lemma mapIsoOfHomotopy_trans {F'' : Hom G G'} (η : Homotopy F F') (θ : Homotop
     mapIsoOfHomotopy J (η.trans θ) = mapIsoOfHomotopy J η ≪≫ mapIsoOfHomotopy J θ := by
   rw [mapIsoOfHomotopy, mapIsoOfHomotopy, mapIsoOfHomotopy, Homotopy.toPseudofunctorMapIso_trans,
     Functor.mapIso_trans]
+  -- the types of both sides unfold `map` as in `mapIsoOfHomotopy_refl`
   rfl
 
 /-- The 2-morphism `mapIsoOfHomotopy J η` extends the modification between the prestacks given by

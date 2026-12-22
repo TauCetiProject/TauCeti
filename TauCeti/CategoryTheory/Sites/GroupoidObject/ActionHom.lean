@@ -14,11 +14,11 @@ public import TauCeti.CategoryTheory.Sites.GroupoidObject.Restriction
 Let sheaves of groups `H` and `G` act on sheaves of sets `X` and `Y`. A morphism `τ : H ⟶ G` and a
 morphism `f : X ⟶ Y` with `f (h • x) = τ h • f x` induce a morphism from the action groupoid of `H`
 on `X` to the action groupoid of `G` on `Y`, given by `f` on objects and by `(h, x) ↦ (τ h, f x)` on
-arrows (`CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid.hom`). This file describes homotopies
-between such morphisms and when they are local equivalences.
+arrows (`CategoryTheory.Sheaf.MulActionSheaf.actionGroupoid.hom`). This file constructs homotopies
+between such morphisms and characterizes when they are local equivalences.
 
-* A homotopy between the morphisms given by `(τ, f)` and `(τ', f')` is given by a morphism
-  `a : X ⟶ G` with `f' x = a x • f x` and `a (h • x) * τ h = τ' h * a x`.
+* A morphism `a : X ⟶ G` with `f' x = a x • f x` and `a (h • x) * τ h = τ' h * a x` gives a
+  homotopy between the morphisms given by `(τ, f)` and `(τ', f')`.
 * The morphism is a local equivalence if and only if, for all sections `x` and `x'` of `X`, every
   section `g` of `G` with `g • f x = f x'` is `τ h` for a unique `h` with `h • x = x'`, and every
   section of `Y` is locally of the form `g • f x`.
@@ -27,7 +27,7 @@ These are the analogues, for actions of sheaves of groups, of the homotopies and
 criterion of Behrend and Fantechi for presentations `[C/E]` of cone stacks by an action of a vector
 bundle `E` on a cone `C` (Proposition 1.7). The criterion here asks that the whole square of
 `H × X ⟶ G × Y` over `X × X ⟶ Y × Y` is cartesian, whereas Proposition 1.7 asks this only of the
-square of `E ⟶ C` over `F ⟶ D`; the statements are not yet transported to `[C/E]`.
+square of `E ⟶ C` over `F ⟶ D`.
 
 ## Main declarations
 
@@ -65,7 +65,6 @@ variable {τ f hf} in
 /-- A morphism `a : X ⟶ G` with `f' x = a x • f x` and `a (h • x) * τ h = τ' h * a x` gives a
 homotopy between the morphisms of action groupoids induced by `(τ, f)` and `(τ', f')`. It attaches
 to `x` the arrow `(a x, f x)` from `f x` to `f' x`. -/
-@[expose, simps]
 def homotopy {τ' : H ⟶ G} {f' : X.sheaf ⟶ Y.sheaf}
     {hf' : ∀ (U : Cᵒᵖ) (h : H.obj.obj U) (x : X.sheaf.obj.obj U),
       f'.hom.app U (h • x) = τ'.hom.app U h • f'.hom.app U x}
@@ -91,6 +90,23 @@ def homotopy {τ' : H ⟶ G} {f' : X.sheaf ⟶ Y.sheaf}
   homR_c_hom U r := by
     rw [c_apply, c_apply, hom_homR_app_apply, hom_homR_app_apply]
     exact Prod.ext (haτ U r.1 r.2) rfl
+
+variable {τ f hf} in
+/-- The homotopy given by `a` attaches to `x` the arrow `(a x, f x)`. -/
+@[simp]
+lemma homotopy_hom_app_apply {τ' : H ⟶ G} {f' : X.sheaf ⟶ Y.sheaf}
+    {hf' : ∀ (U : Cᵒᵖ) (h : H.obj.obj U) (x : X.sheaf.obj.obj U),
+      f'.hom.app U (h • x) = τ'.hom.app U h • f'.hom.app U x}
+    (a : X.sheaf.obj ⟶ G.obj ⋙ forget GrpCat.{w})
+    (ha : ∀ (U : Cᵒᵖ) (x : X.sheaf.obj.obj U),
+      f'.hom.app U x = @id (G.obj.obj U) (a.app U x) • f.hom.app U x)
+    (haτ : ∀ (U : Cᵒᵖ) (h : H.obj.obj U) (x : X.sheaf.obj.obj U),
+      @id (G.obj.obj U) (a.app U (h • x)) * τ.hom.app U h =
+        τ'.hom.app U h * @id (G.obj.obj U) (a.app U x))
+    {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) :
+    (homotopy (hf := hf) (hf' := hf') a ha haτ).hom.app U x =
+      ((a.app U x : G.obj.obj U), f.hom.app U x) :=
+  (rfl)
 
 /-- The morphism of action groupoids induced by `(τ, f)` exhibits the action groupoid of `H` on `X`
 as a restriction if and only if every section `g` of `G` which moves `f x` to `f x'` is the image of
