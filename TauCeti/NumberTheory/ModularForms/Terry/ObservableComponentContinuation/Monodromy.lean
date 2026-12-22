@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Analysis.Complex.Fuchsian.CoarseQuotient
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
+public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.NumberTheory.ModularForms.Terry.ObservableComponentContinuation.Germs
 public import TauCeti.Topology.Covering.AssociatedBundle
 
