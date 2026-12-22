@@ -58,8 +58,8 @@ theorem jacobian_nonneg (L : E →L[ℝ] F) (P : grassmannian ℝ E k) : 0 ≤ j
 
 /-- The Jacobian depends continuously on the linear map and the plane. -/
 theorem continuous_jacobian :
-    Continuous fun z : (E →L[ℝ] F) × grassmannian ℝ E k ↦ jacobian z.1 z.2 :=
-  grassmannian.continuous_normDet_domRestrict
+    Continuous fun z : (E →L[ℝ] F) × grassmannian ℝ E k ↦ jacobian z.1 z.2 := by
+  simpa only [jacobian_def] using grassmannian.continuous_normDet_domRestrict
 
 omit [FiniteDimensional ℝ F] in
 /-- The Jacobian along a plane is nonzero exactly when the map is injective on the plane. -/
@@ -68,8 +68,8 @@ theorem jacobian_ne_zero_iff {L : E →L[ℝ] F} {P : grassmannian ℝ E k} :
   have h : (L.toLinearMap.domRestrict (P : E →L[ℝ] E).range).normDet ≠ 0 ↔
       Function.Injective (L.toLinearMap.domRestrict (P : E →L[ℝ] E).range) :=
     (LinearMap.normDet_ne_zero_tfae _).out 1 5
-  rw [jacobian_def, h]
-  exact injOn_iff_injective.symm
+  rw [jacobian_def, h, LinearMap.coe_domRestrict, ← injOn_iff_injective,
+    ContinuousLinearMap.coe_coe]
 
 omit [FiniteDimensional ℝ F] in
 /-- An injective linear map has positive Jacobian along every plane. -/
@@ -84,7 +84,8 @@ theorem jacobian_eq_one_of_isometry {L : E →L[ℝ] F} (hL : Isometry L) (P : g
   let U : (P : E →L[ℝ] E).range →ₗᵢ[ℝ] F :=
     ⟨L.toLinearMap.domRestrict (P : E →L[ℝ] E).range,
       fun x ↦ (AddMonoidHomClass.isometry_iff_norm L).1 hL x⟩
-  exact U.normDet_eq_one
+  have hU : L.toLinearMap.domRestrict (P : E →L[ℝ] E).range = U.toLinearMap := by ext; rfl
+  rw [jacobian_def, hU, U.normDet_eq_one]
 
 /-- The identity has Jacobian one along every plane. -/
 @[simp]
@@ -96,8 +97,10 @@ omit [FiniteDimensional ℝ F] in
 @[simp]
 theorem jacobian_smul (c : ℝ) (L : E →L[ℝ] F) (P : grassmannian ℝ E k) :
     jacobian (c • L) P = |c| ^ k * jacobian L P := by
-  have h := LinearMap.normDet_smul (L.toLinearMap.domRestrict (P : E →L[ℝ] E).range) c
-  rwa [finrank_range P.property, Real.norm_eq_abs] at h
+  have hc : (c • L).toLinearMap.domRestrict (P : E →L[ℝ] E).range =
+      c • L.toLinearMap.domRestrict (P : E →L[ℝ] E).range := by ext; simp
+  rw [jacobian_def, jacobian_def, hc, LinearMap.normDet_smul, finrank_range P.property,
+    Real.norm_eq_abs]
 
 omit [FiniteDimensional ℝ F] in
 /-- The Jacobian along a `k`-plane is at most `‖L‖ ^ k`. -/
@@ -106,9 +109,10 @@ theorem jacobian_le_norm_pow (L : E →L[ℝ] F) (P : grassmannian ℝ E k) :
   let A : (P : E →L[ℝ] E).range →L[ℝ] F := L ∘L (P : E →L[ℝ] E).range.subtypeL
   have hA : ‖A‖ ≤ ‖L‖ := (L.opNorm_comp_le _).trans
     (mul_le_of_le_one_right (norm_nonneg _) (Submodule.norm_subtypeL_le _))
-  have h := A.normDet_le_norm_pow
-  rw [finrank_range P.property] at h
-  exact h.trans (pow_le_pow_left₀ (norm_nonneg _) hA k)
+  have hLA : L.toLinearMap.domRestrict (P : E →L[ℝ] E).range = A.toLinearMap := by ext; simp [A]
+  calc jacobian L P = A.normDet := by rw [jacobian_def, hLA]
+    _ ≤ ‖A‖ ^ k := finrank_range P.property ▸ A.normDet_le_norm_pow
+    _ ≤ ‖L‖ ^ k := pow_le_pow_left₀ (norm_nonneg _) hA k
 
 omit [FiniteDimensional ℝ G] in
 /-- **Chain rule**: `J_S (M ∘ L) = J_{L S} M · J_S L`, where `Q` is the point of `G(F, k)` with
@@ -120,10 +124,10 @@ theorem jacobian_comp (M : F →L[ℝ] G) (L : E →L[ℝ] F) {P : grassmannian 
       (Q : F →L[ℝ] F).range := by
     rw [hQ, LinearMap.range_domRestrict, ← LinearMap.range_comp,
       ContinuousLinearMap.toLinearMap_comp]
-  have h := LinearMap.normDet_comp (L.toLinearMap.domRestrict (P : E →L[ℝ] E).range)
-    M.toLinearMap
-  exact h.trans
-    (congrArg (· * jacobian L P) (LinearMap.normDet_domRestrict_congr M.toLinearMap hrange))
+  have hcomp : (M ∘L L).toLinearMap.domRestrict (P : E →L[ℝ] E).range =
+      M.toLinearMap ∘ₗ L.toLinearMap.domRestrict (P : E →L[ℝ] E).range := by ext; simp
+  rw [jacobian_def, jacobian_def, jacobian_def, hcomp, LinearMap.normDet_comp,
+    LinearMap.normDet_domRestrict_congr M.toLinearMap hrange]
 
 omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
 /-- If the Jacobian of `L` along a plane vanishes, so does that of `M ∘ L`. -/

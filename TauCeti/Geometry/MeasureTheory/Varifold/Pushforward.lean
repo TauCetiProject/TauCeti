@@ -438,8 +438,9 @@ theorem weight_pushforward_apply (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W'
       ∫⁻ p in {p : W × grassmannian ℝ E k | f p.1 ∈ A},
         ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2) ∂V := by
   have hm := measurable_comp_coe_fst (k := k) hf
-  rw [weight_pushforward hf hW, Measure.map_apply hm hA, withDensity_apply _ (hm hA)]
-  rfl
+  have hpre : (fun p : W × grassmannian ℝ E k ↦ f p.1) ⁻¹' A = {p | f p.1 ∈ A} :=
+    Set.ext fun _ ↦ mem_preimage
+  rw [weight_pushforward hf hW, Measure.map_apply hm hA, withDensity_apply _ (hm hA), hpre]
 
 /-! ### Vanishing -/
 
@@ -499,7 +500,7 @@ private theorem pairImage_eq_of_range_eq {u : E → E} {p : W × grassmannian �
 theorem pushforward_id (V : Measure (W × grassmannian ℝ E k)) : pushforward id W V = V := by
   rw [pushforward_eq_smul_map (c := 1) (Φ := id) (fun p ↦ ?_) measurable_id fun p ↦ ?_]
   · simp
-  · exact (congrArg (grassmannian.jacobian · p.2) fderiv_id).trans (grassmannian.jacobian_id _)
+  · rw [fderiv_id, grassmannian.jacobian_id]
   · exact pairImage_eq_of_range_eq (by rw [fderiv_id, ContinuousLinearMap.id_comp])
 
 /-- **Isometric maps**: if every differential of `f` on `W` is a linear isometry, then `f_# V` is
@@ -610,8 +611,8 @@ theorem pushforward_comp (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     rw [pairImage_def, pairImage_def, hd, hq₁]
     simp only [hrange, comp_apply]
   rw [← hq, hinj.extend_apply, himage, hq₁, hd, grassmannian.jacobian_comp _ _ hq₂,
-    ENNReal.ofReal_mul (grassmannian.jacobian_nonneg _ _), ← mul_assoc, mul_comm (ENNReal.ofReal _)
-      (ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2))]
+    ENNReal.ofReal_mul (grassmannian.jacobian_nonneg _ _)]
+  ring
 
 /-! ### Mass bound, support and local finiteness -/
 
