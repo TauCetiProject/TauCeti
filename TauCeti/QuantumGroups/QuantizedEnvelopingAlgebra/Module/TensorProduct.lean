@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
-import TauCeti.Algebra.Module.NilpotentAction
+import TauCeti.Algebra.Group.Action.List
 
 /-!
 # Tensor products of integrable modules over the quantized enveloping algebra
@@ -33,9 +33,9 @@ invertible.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.tensor`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.tensor`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.tensor`: closure under tensor products.
-* `TauCeti.QuantizedEnvelopingAlgebra.e_pow_add_smul_tmul_eq_zero`,
-  `TauCeti.QuantizedEnvelopingAlgebra.f_pow_add_smul_tmul_eq_zero`: if `Eᵢʳ m = 0` and
-  `Eᵢˢ n = 0`, then `Eᵢ^(r + s) (m ⊗ n) = 0`, and likewise for `Fᵢ`; the versions for words are
+* `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_tmul_eq_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_tmul_eq_zero`: if `Eᵢʳ m = 0` and `Eᵢˢ n = 0`,
+  then `Eᵢᵏ (m ⊗ n) = 0` for `r + s ≤ k + 1`, and likewise for `Fᵢ`; the versions for words are
   `list_prod_e_smul_tmul_eq_zero` and `list_prod_f_smul_tmul_eq_zero`.
 
 ## References
@@ -80,6 +80,16 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
     k D q y • tmul K U m n = tmul K U (k D q y • m) (k D q y • n) :=
   (tensorEquiv K U M N).injective (by simp [tensorAction_apply])
 
+/-- `Kᵢ (m ⊗ n) = Kᵢ m ⊗ Kᵢ n`. -/
+@[simp] theorem simpleK_smul_tmul (i : ι) (m : M) (n : N) :
+    simpleK D q i • tmul K U m n = tmul K U (simpleK D q i • m) (simpleK D q i • n) := by
+  simp only [simpleK_def, k_smul_tmul]
+
+/-- `Kᵢ⁻¹ (m ⊗ n) = Kᵢ⁻¹ m ⊗ Kᵢ⁻¹ n`. -/
+@[simp] theorem simpleKInv_smul_tmul (i : ι) (m : M) (n : N) :
+    simpleKInv D q i • tmul K U m n = tmul K U (simpleKInv D q i • m) (simpleKInv D q i • n) := by
+  simp only [simpleKInv_def, k_smul_tmul]
+
 /-! ### Weights -/
 
 /-- `M_λ ⊗ N_μ ⊆ (M ⊗ N)_(λ+μ)`. -/
@@ -88,14 +98,14 @@ theorem tmul_mem_weightSpace {lam mu : X} {m : M} {n : N} (hm : m ∈ weightSpac
     tmul K U m n ∈ weightSpace D q (Tensor K U M N) (lam + mu) := by
   rw [mem_weightSpace] at hm hn ⊢
   intro y
-  rw [k_smul_tmul, hm y, hn y, tmul_smul, ← smul_tmul', smul_smul, map_add, LinearMap.add_apply]
+  simp only [k_smul_tmul, hm y, hn y, tmul_smul, ← smul_tmul', smul_smul, map_add,
+    LinearMap.add_apply]
   rcases eq_or_ne q 0 with rfl | hq
   · -- `K_y` is invertible, so a nonzero vector has weight pairing to `0` with `y`
     rcases eq_or_ne (D.pairing lam y) 0 with h | h
     · simp [h]
     · have h0 : m = 0 := by
-        have := congrArg (k D (0 : K) (-y) • ·) (hm y)
-        simpa [zero_zpow _ h, ← mul_smul, ← k_add] using this
+        simpa [zero_zpow _ h, (isUnit_k D (0 : K) y).smul_eq_zero] using hm y
       simp [h0]
   · rw [zpow_add₀ hq, mul_comm]
 
@@ -121,100 +131,41 @@ theorem IsTypeOneWeightModule.tensor (hM : IsTypeOneWeightModule D q M)
 
 /-! ### Nilpotence -/
 
-/-- If `g i K_y` is a multiple of `K_y g i` for every `i`, then a vector killed by a word in the
-`g i` stays killed after `K_y` is applied. -/
-private theorem list_prod_smul_k_smul_eq_zero {g : ι → U}
-    (hk : ∀ i y, ∃ c : K, g i * k D q y = c • (k D q y * g i)) (y : Y) (w : List ι) {m : M}
-    (hm : (w.map g).prod • m = 0) : (w.map g).prod • k D q y • m = 0 := by
-  have h : ∃ c : K, (w.map g).prod * k D q y = c • (k D q y * (w.map g).prod) := by
-    clear hm
-    induction w with
-    | nil => exact ⟨1, by simp⟩
-    | cons i w ih =>
-      obtain ⟨c, hc⟩ := ih
-      obtain ⟨d, hd⟩ := hk i y
-      refine ⟨c * d, ?_⟩
-      rw [List.map_cons, List.prod_cons]
-      calc g i * (w.map g).prod * k D q y = g i * ((w.map g).prod * k D q y) := mul_assoc ..
-        _ = c • ((g i * k D q y) * (w.map g).prod) := by rw [hc, mul_smul_comm, mul_assoc]
-        _ = c • d • (k D q y * (g i * (w.map g).prod)) := by rw [hd, smul_mul_assoc, mul_assoc]
-        _ = (c * d) • (k D q y * (g i * (w.map g).prod)) := smul_smul ..
-  obtain ⟨c, hc⟩ := h
-  rw [← mul_smul, hc, smul_assoc, mul_smul, hm, smul_zero, smul_zero]
-
-/-- Suppose that `g i (m ⊗ n) = g i m ⊗ K n + K' m ⊗ g i n` for torus elements `K`, `K'`. If all
-words of length `r` in the `g i`, `i ∈ S`, kill `m`, and all those of length `s` kill `n`, then all
-those of length `r + s` kill `m ⊗ n`. -/
-private theorem list_prod_smul_tmul_eq_zero {g : ι → U} {a b : ι → Y}
-    (hg : ∀ i (m : M) (n : N), g i • tmul K U m n =
-      tmul K U (g i • m) (k D q (b i) • n) + tmul K U (k D q (a i) • m) (g i • n))
-    (hk : ∀ i y, ∃ c : K, g i * k D q y = c • (k D q y * g i)) {S : Set ι} (w : List ι)
-    (hS : ∀ i ∈ w, i ∈ S) {r s : ℕ} (hw : w.length = r + s) {m : M} {n : N}
-    (hm : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = r → (w.map g).prod • m = 0)
-    (hn : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = s → (w.map g).prod • n = 0) :
-    (w.map g).prod • tmul K U m n = 0 := by
-  induction w using List.reverseRecOn generalizing r s m n with
-  | nil =>
-    obtain rfl : r = 0 := by simp at hw; omega
-    have h0 : m = 0 := by simpa using hm [] (by simp) rfl
-    simp [h0]
-  | append_singleton w i ih =>
-    have hi : i ∈ S := hS i (by simp)
-    have hSw : ∀ j ∈ w, j ∈ S := fun j hj => hS j (by simp [hj])
-    rw [List.length_append, List.length_singleton] at hw
-    rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton, mul_smul, hg,
-      smul_add]
-    have h1 : (w.map g).prod • tmul K U (g i • m) (k D q (b i) • n) = 0 := by
-      rcases r with _ | r
-      · have h0 : m = 0 := by simpa using hm [] (by simp) rfl
-        simp [h0]
-      · exact ih hSw (r := r) (s := s) (by omega)
-          (list_prod_map_smul_smul_eq_zero hi hm) fun v hv hvs =>
-          list_prod_smul_k_smul_eq_zero hk _ v (hn v hv hvs)
-    have h2 : (w.map g).prod • tmul K U (k D q (a i) • m) (g i • n) = 0 := by
-      rcases s with _ | s
-      · have h0 : n = 0 := by simpa using hn [] (by simp) rfl
-        simp [h0]
-      · exact ih hSw (r := r) (s := s) (by omega) (fun v hv hvr =>
-          list_prod_smul_k_smul_eq_zero hk _ v (hm v hv hvr))
-          (list_prod_map_smul_smul_eq_zero hi hn)
-    rw [h1, h2, add_zero]
-
 /-- If all words of length `r` in the `Eᵢ`, `i ∈ S`, kill `m`, and all those of length `s` kill
-`n`, then all those of length `r + s` kill `m ⊗ n`. -/
+`n`, then all those of length at least `r + s - 1` kill `m ⊗ n`. -/
 theorem list_prod_e_smul_tmul_eq_zero {S : Set ι} {r s : ℕ} {m : M} {n : N}
     (hm : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = r → (w.map (e D q)).prod • m = 0)
     (hn : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = s → (w.map (e D q)).prod • n = 0)
-    (w : List ι) (hS : ∀ i ∈ w, i ∈ S) (hw : w.length = r + s) :
+    (w : List ι) (hS : ∀ i ∈ w, i ∈ S) (hw : r + s ≤ w.length + 1) :
     (w.map (e D q)).prod • tmul K U m n = 0 :=
-  list_prod_smul_tmul_eq_zero (a := D.simpleTorus) (b := 0)
-    (fun i m n => by simp [simpleK_def]) (fun i y => ⟨_, e_mul_k D q y i⟩) w hS hw hm hn
+  list_prod_map_smul_tmul_eq_zero (a := simpleK D q) (b := 1) (fun i _ ↦ by simp)
+    (fun i _ j _ ↦ ⟨_, simpleK_def D q j ▸ e_mul_k D q _ i⟩) (fun _ _ _ _ ↦ ⟨1, by simp⟩)
+    hm hn w hS hw
 
 /-- If all words of length `r` in the `Fᵢ`, `i ∈ S`, kill `m`, and all those of length `s` kill
-`n`, then all those of length `r + s` kill `m ⊗ n`. -/
+`n`, then all those of length at least `r + s - 1` kill `m ⊗ n`. -/
 theorem list_prod_f_smul_tmul_eq_zero {S : Set ι} {r s : ℕ} {m : M} {n : N}
     (hm : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = r → (w.map (f D q)).prod • m = 0)
     (hn : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = s → (w.map (f D q)).prod • n = 0)
-    (w : List ι) (hS : ∀ i ∈ w, i ∈ S) (hw : w.length = r + s) :
+    (w : List ι) (hS : ∀ i ∈ w, i ∈ S) (hw : r + s ≤ w.length + 1) :
     (w.map (f D q)).prod • tmul K U m n = 0 :=
-  list_prod_smul_tmul_eq_zero (a := 0) (b := fun i => -D.simpleTorus i)
-    (fun i m n => by simp [simpleKInv_def]) (fun i y => ⟨_, f_mul_k D q y i⟩) w hS hw hm hn
+  list_prod_map_smul_tmul_eq_zero (a := 1) (b := simpleKInv D q) (fun i _ ↦ by simp)
+    (fun _ _ _ _ ↦ ⟨1, by simp⟩) (fun i _ j _ ↦ ⟨_, simpleKInv_def D q j ▸ f_mul_k D q _ i⟩)
+    hm hn w hS hw
 
-/-- If `Eᵢʳ m = 0` and `Eᵢˢ n = 0`, then `Eᵢ^(r + s) (m ⊗ n) = 0`. -/
-theorem e_pow_add_smul_tmul_eq_zero {i : ι} {r s : ℕ} {m : M} {n : N}
-    (hm : e D q i ^ r • m = 0) (hn : e D q i ^ s • n = 0) :
-    e D q i ^ (r + s) • tmul K U m n = 0 := by
+/-- If `Eᵢʳ m = 0` and `Eᵢˢ n = 0`, then `Eᵢᵏ (m ⊗ n) = 0` for `r + s ≤ k + 1`. -/
+theorem e_pow_smul_tmul_eq_zero {i : ι} {r s k : ℕ} {m : M} {n : N}
+    (hm : e D q i ^ r • m = 0) (hn : e D q i ^ s • n = 0) (hk : r + s ≤ k + 1) :
+    e D q i ^ k • tmul K U m n = 0 := by
   simpa using list_prod_e_smul_tmul_eq_zero (list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hm)
-    (list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hn) (List.replicate (r + s) i) (by simp)
-    (by simp)
+    (list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hn) (List.replicate k i) (by simp) (by simpa)
 
-/-- If `Fᵢʳ m = 0` and `Fᵢˢ n = 0`, then `Fᵢ^(r + s) (m ⊗ n) = 0`. -/
-theorem f_pow_add_smul_tmul_eq_zero {i : ι} {r s : ℕ} {m : M} {n : N}
-    (hm : f D q i ^ r • m = 0) (hn : f D q i ^ s • n = 0) :
-    f D q i ^ (r + s) • tmul K U m n = 0 := by
+/-- If `Fᵢʳ m = 0` and `Fᵢˢ n = 0`, then `Fᵢᵏ (m ⊗ n) = 0` for `r + s ≤ k + 1`. -/
+theorem f_pow_smul_tmul_eq_zero {i : ι} {r s k : ℕ} {m : M} {n : N}
+    (hm : f D q i ^ r • m = 0) (hn : f D q i ^ s • n = 0) (hk : r + s ≤ k + 1) :
+    f D q i ^ k • tmul K U m n = 0 := by
   simpa using list_prod_f_smul_tmul_eq_zero (list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hm)
-    (list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hn) (List.replicate (r + s) i) (by simp)
-    (by simp)
+    (list_prod_map_smul_eq_zero_of_pow_smul_eq_zero hn) (List.replicate k i) (by simp) (by simpa)
 
 /-- **The tensor product of two integrable modules is integrable.** -/
 theorem IsIntegrable.tensor (hM : IsIntegrable D q M) (hN : IsIntegrable D q N) :
@@ -224,10 +175,10 @@ theorem IsIntegrable.tensor (hM : IsIntegrable D q M) (hN : IsIntegrable D q N) 
     fun i => exists_pow_smul_eq_zero_of_tmul fun m n => ?_
   · obtain ⟨r, hr⟩ := hM.exists_pow_e_smul_eq_zero i m
     obtain ⟨s, hs⟩ := hN.exists_pow_e_smul_eq_zero i n
-    exact ⟨r + s, e_pow_add_smul_tmul_eq_zero hr hs⟩
+    exact ⟨r + s, e_pow_smul_tmul_eq_zero hr hs (by omega)⟩
   · obtain ⟨r, hr⟩ := hM.exists_pow_f_smul_eq_zero i m
     obtain ⟨s, hs⟩ := hN.exists_pow_f_smul_eq_zero i n
-    exact ⟨r + s, f_pow_add_smul_tmul_eq_zero hr hs⟩
+    exact ⟨r + s, f_pow_smul_tmul_eq_zero hr hs (by omega)⟩
 
 /-- **`O_int` is closed under tensor products.** -/
 theorem InOint.tensor (hM : InOint D q M) (hN : InOint D q N) :
@@ -238,7 +189,7 @@ theorem InOint.tensor (hM : InOint D q M) (hN : InOint D q N) :
     obtain ⟨r, hr⟩ := hM.exists_list_prod_e_smul_eq_zero m
     obtain ⟨s, hs⟩ := hN.exists_list_prod_e_smul_eq_zero n
     exact ⟨r + s, fun w hw => list_prod_e_smul_tmul_eq_zero (S := Set.univ)
-      (fun v _ hv => hr v hv) (fun v _ hv => hs v hv) w (by simp) hw⟩
+      (fun v _ hv => hr v hv) (fun v _ hv => hs v hv) w (by simp) (by omega)⟩
   | hadd t t' ht ht' =>
     obtain ⟨r, hr⟩ := ht
     obtain ⟨s, hs⟩ := ht'

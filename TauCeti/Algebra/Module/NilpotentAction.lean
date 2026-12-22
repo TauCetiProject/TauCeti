@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Defs
 import Mathlib.RingTheory.Ideal.Basic
+import TauCeti.Algebra.Group.Action.SemiconjBy
 
 /-!
 # Nilpotent action of scalars on a vector
@@ -16,8 +17,8 @@ sum annihilating it in every degree `k` with `r₁ + r₀ ≤ k + 1`; over a rin
 difference. These are the pointwise forms of Mathlib's
 `Commute.add_pow_eq_zero_of_add_le_succ_of_pow_eq_zero`.
 
-For a family of scalars `g i` that need not commute, nilpotence at a vector is expressed by words:
-all products of `t` of the `g i` kill the vector.
+A word in scalars `g i` that kills a vector `x` also kills `a • x` if each `g i` commutes with `a`
+up to a scalar.
 
 ## Main results
 
@@ -25,10 +26,8 @@ all products of `t` of the `g i` kill the vector.
   `Commute.sub_pow_smul_eq_zero_of_add_le_succ_of_pow_smul_eq_zero`: nilpotent action of `x + y`
   (`x`, `y` in a semiring) and of `x - y` (`x`, `y` in a ring) at each degree `k` with
   `r₁ + r₀ ≤ k + 1` when commuting `x`, `y` kill a vector `u` of a module at degrees `r₁`, `r₀`.
-* `TauCeti.list_prod_map_smul_smul_eq_zero`: if all words of length `t + 1` kill `x`, then all
-  words of length `t` kill `g i • x`.
-* `TauCeti.list_prod_map_smul_eq_zero_of_pow_smul_eq_zero`: the words in a single letter `i` are
-  the powers of `g i`.
+* `TauCeti.list_prod_map_smul_smul_eq_zero_of_mul_eq_smul`: a word that kills `x` kills
+  `a • x` if its letters commute with `a` up to a scalar.
 -/
 
 public section
@@ -62,21 +61,24 @@ end Commute
 
 namespace TauCeti
 
-variable {ι A P : Type*} [Monoid A] [Zero P] [MulAction A P] {g : ι → A} {i : ι} {x : P}
+variable {ι R A P : Type*} [Monoid R] [Monoid A] [MulAction R A] [IsScalarTower R A A]
+  [SMulCommClass R A A] [AddMonoid P] [DistribMulAction A P] {g : ι → A} {a : A} {x : P}
 
-/-- If all words of length `t + 1` in the `g i`, `i ∈ S`, kill `x`, then all those of length `t`
-kill `g i • x` for `i ∈ S`. -/
-theorem list_prod_map_smul_smul_eq_zero {S : Set ι} (hi : i ∈ S) {t : ℕ}
-    (hx : ∀ w : List ι, (∀ j ∈ w, j ∈ S) → w.length = t + 1 → (w.map g).prod • x = 0)
-    (v : List ι) (hv : ∀ j ∈ v, j ∈ S) (hvt : v.length = t) : (v.map g).prod • g i • x = 0 := by
-  have h := hx (v ++ [i]) (by simpa [or_imp, forall_and] using ⟨hv, hi⟩) (by simp [hvt])
-  simpa [mul_smul] using h
-
-/-- If `g i ^ r` kills `x`, then so does every word of length `r` in the single letter `i`. -/
-theorem list_prod_map_smul_eq_zero_of_pow_smul_eq_zero {r : ℕ} (hx : g i ^ r • x = 0)
-    (w : List ι) (hw : ∀ j ∈ w, j ∈ ({i} : Set ι)) (hr : w.length = r) :
-    (w.map g).prod • x = 0 := by
-  rw [List.eq_replicate_iff.mpr ⟨hr, hw⟩]
-  simpa using hx
+variable (R) in
+/-- If a word in the `g i` kills `x`, and each of its letters commutes with `a` up to a scalar, then
+the word kills `a • x`. -/
+theorem list_prod_map_smul_smul_eq_zero_of_mul_eq_smul {w : List ι}
+    (ha : ∀ i ∈ w, ∃ c : R, g i * a = c • (a * g i)) (hx : (w.map g).prod • x = 0) :
+    (w.map g).prod • a • x = 0 := by
+  have h : ∃ c : R, (w.map g).prod * a = c • (a * (w.map g).prod) := by
+    clear hx
+    induction w with
+    | nil => exact ⟨1, by simp⟩
+    | cons i w ih =>
+      obtain ⟨c, hc⟩ := ih fun j hj ↦ ha j (List.mem_cons_of_mem i hj)
+      obtain ⟨d, hd⟩ := ha i List.mem_cons_self
+      exact ⟨c * d, mul_mul_eq_smul_of_mul_eq_smul_left hd hc⟩
+  obtain ⟨c, hc⟩ := h
+  rw [← mul_smul, hc, ← smul_mul_assoc, mul_smul, hx, smul_zero]
 
 end TauCeti
