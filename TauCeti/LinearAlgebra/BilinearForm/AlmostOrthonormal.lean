@@ -25,7 +25,7 @@ then `x = b i` or `x = - b i` for some `i`: the squares of the integers `l i` ad
 This is how canonical bases of quantum groups are characterized up to signs. There `K = ℚ(q)`, `v`
 is the valuation at `q = ∞`, and the coefficients are Laurent polynomials with integer coefficients
 fixed by `q ↦ q⁻¹`, which are integers if they have no pole at `∞`
-(`LaurentPolynomial.eq_C_of_invert_eq_of_valuation_le_one`).
+(`TauCeti.laurentToRatFunc_mem_regularSubring_zero_and_mem_integers_infty_iff`).
 
 ## Main results
 
