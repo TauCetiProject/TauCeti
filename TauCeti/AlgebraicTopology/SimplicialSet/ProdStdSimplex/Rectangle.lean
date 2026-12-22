@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Op
+import TauCeti.AlgebraicTopology.SimplicialSet.Op.Faces
 import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
@@ -57,13 +58,10 @@ lemma face_comp_opIso_inv (i : Fin 3) :
       (prodStdSimplex.opIso 1 1).inv ≫ opFunctor.map (face i.rev) := by
   rw [← cancel_epi (prodStdSimplex.opIso 1 1).hom, ← cancel_mono (prodStdSimplex.opIso 2 1).hom]
   simp only [Category.assoc, Iso.inv_hom_id, Iso.hom_inv_id_assoc, Category.comp_id]
-  have h : stdSimplex.{u}.δ i ≫ (stdSimplex.opIso ⦋2⦌).inv =
-      (stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map (stdSimplex.δ i.rev) := by
-    simpa only [CosimplicialObject.δ, SimplexCategory.rev_map_δ] using
-      stdSimplex.map_comp_opIso_inv.{u} (SimplexCategory.δ i)
   have hd : opFunctor.map (stdSimplex.δ i.rev) ≫ (stdSimplex.opIso.{u} ⦋2⦌).hom =
       (stdSimplex.opIso ⦋1⦌).hom ≫ stdSimplex.δ i :=
-    ((Iso.eq_inv_comp _).1 (((Iso.comp_inv_eq _).1 h).trans (Category.assoc _ _ _))).symm
+    ((Iso.eq_inv_comp _).1 (((Iso.comp_inv_eq _).1 (stdSimplex.δ_comp_opIso_inv i)).trans
+      (Category.assoc _ _ _))).symm
   apply CartesianMonoidalCategory.hom_ext
   · simp only [Category.assoc, face_def, tensorHom_fst, prodStdSimplex.opIso_hom_fst_assoc,
       prodStdSimplex.opIso_hom_fst, ← CategoryTheory.Functor.map_comp_assoc,

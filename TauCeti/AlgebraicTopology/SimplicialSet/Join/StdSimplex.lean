@@ -433,12 +433,12 @@ lemma lastCocone_inr (n : ℕ) : join.inr _ _ ≫ lastCocone.{u} n =
   intro j
   obtain rfl : j = 0 := Fin.fin_one_eq_zero j
   rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
-    join.yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 0)]
-  rw [yonedaEquiv_const]
-  -- The join inclusion sends the unique vertex of Δ[0] to the last vertex of Δ[n + 1].
-  -- The constant simplex on the right evaluates to the last vertex of Δ[n].
-  change (Fin.last n).predAbove (Fin.last (n + 1)) = Fin.last n
-  exact Fin.predAbove_right_last
+    join.yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 0),
+    yonedaEquiv_const, stdSimplex.const_apply]
+  have h : Fin.cast (by omega) (Fin.natAdd (n + 1) (0 : Fin 1)) = Fin.last (n + 1) := by
+    ext
+    simp
+  rw [h, Fin.predAbove_right_last]
 
 section cone
 

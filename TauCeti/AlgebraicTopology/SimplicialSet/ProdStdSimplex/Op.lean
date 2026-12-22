@@ -41,6 +41,14 @@ lemma opIso_hom_snd (m n : ℕ) : (opIso.{u} m n).hom ≫ snd _ _ =
     opFunctor.map (snd _ _) ≫ (stdSimplex.opIso ⦋n⦌).hom := by
   simp [opIso, CartesianMonoidalCategory.prodComparisonIso_hom]
 
+/-- The opposite product isomorphism acts on a simplex by reversing each of its components. -/
+lemma opIso_hom_app_apply (m n : ℕ) {k : SimplexCategoryᵒᵖ}
+    (x : (Δ[m] ⊗ Δ[n] : SSet.{u}).op.obj k) :
+    (opIso.{u} m n).hom.app k x =
+      ((stdSimplex.opIso ⦋m⦌).hom.app k (opObjEquiv.symm (opObjEquiv x).1),
+        (stdSimplex.opIso ⦋n⦌).hom.app k (opObjEquiv.symm (opObjEquiv x).2)) :=
+  Prod.ext congr(($(opIso_hom_fst.{u} m n)).app k x) congr(($(opIso_hom_snd.{u} m n)).app k x)
+
 /-- The first projection of the inverse product isomorphism is the inverse simplex reversal. -/
 @[reassoc (attr := simp)]
 lemma opIso_inv_fst (m n : ℕ) : (opIso.{u} m n).inv ≫ opFunctor.map (fst _ _) =
@@ -54,6 +62,13 @@ lemma opIso_inv_snd (m n : ℕ) : (opIso.{u} m n).inv ≫ opFunctor.map (snd _ _
     snd _ _ ≫ (stdSimplex.opIso ⦋n⦌).inv := by
   apply (cancel_epi (opIso m n).hom).1
   simp
+
+/-- The inverse of the opposite product isomorphism reverses each factor and then applies the
+monoidal structure map of the opposite functor. -/
+lemma opIso_inv (m n : ℕ) : (opIso.{u} m n).inv =
+    ((stdSimplex.opIso ⦋m⦌).inv ⊗ₘ (stdSimplex.opIso ⦋n⦌).inv) ≫
+      Functor.LaxMonoidal.μ opFunctor _ _ := by
+  rw [opIso, Iso.trans_inv, tensorIso_inv, Functor.Monoidal.μ_of_cartesianMonoidalCategory]
 
 /-- The composite of the two opposite product isomorphisms is the double-opposite isomorphism. -/
 @[reassoc (attr := simp)]

@@ -300,9 +300,10 @@ lemma isPushoutSquare_iff_rlp_span (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
           (coslice.map (span (𝟙 _)) (𝟙 C) (by simp [span_def]) :
             coslice σ ⟶ coslice (span σ)) := by
         dsimp [a]
+        have hs : join.inl _ _ ≫ coconeIso.hom = span (𝟙 (Δ[1] ⊗ Δ[1] : SSet.{u})) := by
+          rw [span_def, Category.comp_id]
         rw [coslice.map_comp]
-        -- The composite in the coslice map is the defining span at the identity square.
-        congr 1
+        simp only [hs, Category.comp_id]
       rw [← e, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
 
 /-- A square is a pullback exactly when restriction of cones from the square to its cospan
@@ -325,9 +326,10 @@ lemma isPullbackSquare_iff_rlp_cospan (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
           (slice.map (cospan (𝟙 _)) (𝟙 C) (by simp [cospan_def]) :
             slice σ ⟶ slice (cospan σ)) := by
         dsimp [a]
+        have hs : join.inr _ _ ≫ coneIso.hom = cospan (𝟙 (Δ[1] ⊗ Δ[1] : SSet.{u})) := by
+          rw [cospan_def, Category.comp_id]
         rw [slice.map_comp]
-        -- The composite in the slice map is the defining cospan at the identity square.
-        congr 1
+        simp only [hs, Category.comp_id]
       rw [← e, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
 
 /-- A pushout square in a simplicial set is a pullback square after passage to its opposite

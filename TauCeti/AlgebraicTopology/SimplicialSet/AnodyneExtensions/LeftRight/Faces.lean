@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Op.Faces
 
 /-!
 # Right anodyne faces of low dimension
@@ -32,13 +33,10 @@ lemma δ_zero : rightAnodyneExtensions (stdSimplex.{u}.δ (0 : Fin 2)) := by
 
 /-- The inclusion of the long edge `02` into the standard triangle is right anodyne. -/
 lemma δ_two_one : rightAnodyneExtensions (stdSimplex.{u}.δ (1 : Fin 3)) := by
-  have h : stdSimplex.{u}.δ (1 : Fin 3) ≫ (stdSimplex.opIso ⦋2⦌).inv =
-      (stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map (stdSimplex.δ (Fin.rev 1)) := by
-    simpa only [CosimplicialObject.δ, SimplexCategory.rev_map_δ] using
-      stdSimplex.map_comp_opIso_inv.{u} (SimplexCategory.δ (1 : Fin 3))
   have hr : (Fin.rev 1 : Fin 3) = 1 := by decide
-  rw [← rightAnodyneExtensions.cancel_right_of_respectsIso _ (stdSimplex.opIso ⦋2⦌).inv, h,
-    rightAnodyneExtensions.cancel_left_of_respectsIso, rightAnodyneExtensions_opFunctor_map_iff, hr]
+  rw [← rightAnodyneExtensions.cancel_right_of_respectsIso _ (stdSimplex.opIso ⦋2⦌).inv,
+    stdSimplex.δ_comp_opIso_inv, rightAnodyneExtensions.cancel_left_of_respectsIso,
+    rightAnodyneExtensions_opFunctor_map_iff, hr]
   exact leftAnodyneExtensions.δ_two_one
 
 end SSet.rightAnodyneExtensions

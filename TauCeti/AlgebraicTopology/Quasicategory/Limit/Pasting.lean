@@ -100,6 +100,20 @@ private lemma range_face_two : Subcomplex.range (face.{u} 2) = leftSquare := by
   have h : ({2}ᶜ : Finset (Fin 3)) = {0, 1} := by decide
   rw [h]
 
+private lemma range_comp_of_epi {X Y Z : SSet.{u}} (e : X ⟶ Y) [Epi e] (f : Y ⟶ Z) :
+    Subcomplex.range (e ≫ f) = Subcomplex.range f := by
+  rw [Subcomplex.range_comp, Subcomplex.range_eq_top, Subcomplex.image_top]
+
+private lemma range_ι {X : SSet.{u}} (A : X.Subcomplex) : Subcomplex.range A.ι = A :=
+  Subfunctor.range_ι A
+
+private lemma range_bottom (i : Fin 3) :
+    Subcomplex.range ((stdSimplex.δ i : Δ[1] ⟶ Δ[2]) ⊗ₘ
+      (stdSimplex.δ (1 : Fin 2) : Δ[0] ⟶ Δ[1])) = bottomFace.{u} {i}ᶜ := by
+  rw [Subcomplex.range_tensorHom, stdSimplex.range_δ, stdSimplex.range_δ]
+  have h : ({1}ᶜ : Finset (Fin 2)) = {0} := by decide
+  rw [h]
+
 private lemma range_span (i : Fin 3) :
     Subcomplex.range (square.span (face.{u} i)) =
       bottomFace ({i}ᶜ) ⊔ column (i.succAbove 0) := by
@@ -134,30 +148,9 @@ private lemma range_span (i : Fin 3) :
         (stdSimplex.face {i.succAbove 0}).ι := by
     fin_cases i <;> decide
   dsimp only [f] at hr
-  rw [hr, square.ι_two_comp_span, square.ι_one_comp_span, h₁, h₂]
-  have hr₁ : Subcomplex.range ((fstStdSimplexZeroIso (Δ[1] : SSet.{u})).inv ≫
-      (stdSimplex.δ i ⊗ₘ stdSimplex.δ (1 : Fin 2))) =
-      Subcomplex.range (stdSimplex.δ i ⊗ₘ stdSimplex.δ (1 : Fin 2)) := by
-    simp only [Subcomplex.range, Subfunctor.range_comp, Subfunctor.range_eq_top,
-      Subfunctor.image_top]
-  have hr₂ : Subcomplex.range
-      (e.hom ≫ ((stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ i) ⊗ₘ 𝟙 Δ[1])) =
-      Subcomplex.range ((stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ i) ⊗ₘ 𝟙 Δ[1]) := by
-    simp only [Subcomplex.range, Subfunctor.range_comp, Subfunctor.range_eq_top,
-      Subfunctor.image_top]
-  rw [hr₁, hr₂, Subcomplex.range_tensorHom, Subcomplex.range_tensorHom,
-    stdSimplex.range_δ, stdSimplex.range_δ, Subcomplex.range_eq_top (𝟙 (Δ[1] : SSet.{u})), hv]
-  simp only [Subcomplex.range, Subfunctor.range_comp, Subfunctor.range_eq_top, Subfunctor.image_top,
-    Subfunctor.range_ι]
-  have h : ({1}ᶜ : Finset (Fin 2)) = {0} := by decide
-  rw [h]
-
-private lemma range_bottom (i : Fin 3) :
-    Subcomplex.range ((stdSimplex.δ i : Δ[1] ⟶ Δ[2]) ⊗ₘ
-      (stdSimplex.δ (1 : Fin 2) : Δ[0] ⟶ Δ[1])) = bottomFace.{u} {i}ᶜ := by
-  rw [Subcomplex.range_tensorHom, stdSimplex.range_δ, stdSimplex.range_δ]
-  have h : ({1}ᶜ : Finset (Fin 2)) = {0} := by decide
-  rw [h]
+  rw [hr, square.ι_two_comp_span, square.ι_one_comp_span, h₁, h₂, range_comp_of_epi,
+    range_comp_of_epi, range_bottom, Subcomplex.range_tensorHom,
+    Subcomplex.range_eq_top (𝟙 (Δ[1] : SSet.{u})), hv, range_comp_of_epi, range_ι]
 
 private abbrev bottom : (Δ[2] ⊗ Δ[0] : SSet.{u}) ⟶ shape := 𝟙 _ ⊗ₘ stdSimplex.δ 1
 
@@ -175,9 +168,7 @@ private lemma range_bottom_horn : Subcomplex.range
     ((Λ[2, 1].ι ⊗ₘ 𝟙 (Δ[0] : SSet.{u})) ≫ bottom) = bottomSpine := by
   rw [tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id, Subcomplex.range_tensorHom,
     stdSimplex.range_δ]
-  have he : Subcomplex.range (Λ[2, 1].ι : (Λ[2, 1] : SSet.{u}) ⟶ Δ[2]) = Λ[2, 1] :=
-    Subfunctor.range_ι _
-  rw [he, ← horn₂₁.sq.sup_eq]
+  rw [range_ι, ← horn₂₁.sq.sup_eq]
   have h : ({1}ᶜ : Finset (Fin 2)) = {0} := by decide
   rw [h]
   apply Subfunctor.ext
@@ -190,9 +181,7 @@ private lemma range_vertical : Subcomplex.range
     Subcomplex.range_eq_top (𝟙 (Δ[1] : SSet.{u}))]
   have h : stdSimplex.δ (0 : Fin 2) ≫ stdSimplex.δ (2 : Fin 3) =
       (stdSimplex.faceSingletonIso.{u} (1 : Fin 3)).hom ≫ (stdSimplex.face {1}).ι := by decide
-  rw [h]
-  simp only [Subcomplex.range, Subfunctor.range_comp, Subfunctor.range_eq_top,
-    Subfunctor.image_top, Subfunctor.range_ι]
+  rw [h, range_comp_of_epi, range_ι]
 
 private lemma leftSpanWithEdge_inf_leftSquare : leftSpanWithEdge.{u} ⊓ leftSquare = leftSpan := by
   refine le_antisymm ?_ (le_inf le_sup_left leftSpan_le_leftSquare)
