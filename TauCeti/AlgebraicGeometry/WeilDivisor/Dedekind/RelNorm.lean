@@ -9,19 +9,21 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.FractionalIdealDivisor.Basic
 public import TauCeti.RingTheory.FractionalIdeal.RelNorm
 
 /-!
-# The norm of Weil divisors along an extension of Dedekind domains
+# The norm of Weil divisors along an integral extension
 
-Let `B / A` be an integral extension of Dedekind domains. The **norm** of Weil divisors on
-`Spec B` sends the point divisor `[w]` of a height-one prime `w` of `B` to `f(w | v) [v]`, where
-`v = w ∩ A` is the prime below `w` and `f(w | v)` is the inertia degree (`Ideal.inertiaDeg`),
-the dimension of `κ(w)` over `κ(v)`, which is `0` by convention when that extension of residue
-fields is infinite. When the residue field extensions are finite, for instance when `B` is a
-finite `A`-module, this is the proper push-forward of cycles along `Spec B → Spec A`.
+Let `B / A` be an integral extension of integral domains. The **norm** of Weil divisors on
+`Spec B` (supported on the nonzero primes, `HeightOneSpectrum B`) sends the point divisor `[w]`
+of a nonzero prime `w` of `B` to `f(w | v) [v]`, where `v = w ∩ A` is the prime below `w` and
+`f(w | v)` is the inertia degree (`Ideal.inertiaDeg`), the dimension of `κ(w)` over `κ(v)`, which
+is `0` by convention when that extension of residue fields is infinite. When `A` and `B` are
+Dedekind domains and the residue field extensions are finite, for instance when `B` is a finite
+`A`-module, this is the proper push-forward of cycles along `Spec B → Spec A`.
 
-For a finite torsion-free extension whose extension of fraction fields is separable, the norm
-corresponds to the relative norm `FractionalIdeal.relNorm` of invertible fractional ideals under
-the Weil ≃ Cartier dictionary `TauCeti.AlgebraicGeometry.WeilDivisor.fractionalIdealDivisor`,
-because the relative norm of `w` is `v ^ f(w | v)`. In particular it carries the principal
+For a finite torsion-free extension of Dedekind domains whose extension of fraction fields is
+separable, the norm corresponds to the relative norm `FractionalIdeal.relNorm` of invertible
+fractional ideals under the Weil ≃ Cartier dictionary
+`TauCeti.AlgebraicGeometry.WeilDivisor.fractionalIdealDivisor`, because the relative norm of `w`
+is `v ^ f(w | v)`. In particular it carries the principal
 divisor of `x ∈ Lˣ` to the principal divisor of its field norm `N_{L/K}(x)`.
 
 ## Main definitions
@@ -52,18 +54,18 @@ open scoped nonZeroDivisors
 
 namespace TauCeti.AlgebraicGeometry.WeilDivisor
 
-variable (A : Type*) {B : Type*} [CommRing A] [CommRing B] [IsDedekindDomain A]
-  [IsDedekindDomain B] [Algebra A B]
+variable (A : Type*) {B : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
 section Integral
 
-variable [Algebra.IsIntegral A B]
+variable [IsDomain A] [IsDomain B] [Algebra.IsIntegral A B]
 
-/-- The **norm** of Weil divisors along an integral extension of Dedekind domains `B / A`, which
-sends the point divisor `[w]` of a height-one prime `w` of `B` to `f(w | v) [v]`, for `v = w ∩ A`
+/-- The **norm** of Weil divisors along an integral extension of integral domains `B / A`, which
+sends the point divisor `[w]` of a nonzero prime `w` of `B` to `f(w | v) [v]`, for `v = w ∩ A`
 the prime below `w` and `f(w | v)` the inertia degree: the dimension of `κ(w)` over `κ(v)`, or `0`
-if it is infinite. When the residue field extensions are finite (for instance when `B` is a finite
-`A`-module) this is the proper push-forward of cycles along `Spec B → Spec A`. -/
+if it is infinite. When `A` and `B` are Dedekind domains and the residue field extensions are
+finite (for instance when `B` is a finite `A`-module) this is the proper push-forward of cycles
+along `Spec B → Spec A`. -/
 noncomputable def relNorm :
     WeilDivisor (HeightOneSpectrum B) →+ WeilDivisor (HeightOneSpectrum A) :=
   Finsupp.liftAddHom fun w ↦ zmultiplesHom _ (w.asIdeal.inertiaDeg A • ofPoint (w.under A))
@@ -90,10 +92,10 @@ theorem coeff_relNorm [DecidableEq (HeightOneSpectrum A)] (D : WeilDivisor (Heig
   · rw [ite_eq_left h, h, coeff_ofPoint_self, mul_one, coeff_eq_apply, mul_comm]
   · simp [coeff_ofPoint_of_ne (Ne.symm h), h]
 
-/-- **Transitivity of the norm** of Weil divisors in a tower of Dedekind domains `C / B / A`: the
+/-- **Transitivity of the norm** of Weil divisors in a tower of integral domains `C / B / A`: the
 inertia degrees multiply in towers. -/
 @[simp]
-theorem relNorm_relNorm {C : Type*} [CommRing C] [IsDedekindDomain C] [Algebra B C]
+theorem relNorm_relNorm {C : Type*} [CommRing C] [IsDomain C] [Algebra B C]
     [Algebra A C] [IsScalarTower A B C] [Algebra.IsIntegral B C] [Algebra.IsIntegral A C]
     (D : WeilDivisor (HeightOneSpectrum C)) :
     relNorm A (relNorm B D) = relNorm A D := by
@@ -112,7 +114,8 @@ section FractionalIdeal
 
 attribute [local instance] FractionRing.liftAlgebra
 
-variable {A} [Module.Finite A B] [Module.IsTorsionFree A B]
+variable {A} [IsDedekindDomain A] [IsDedekindDomain B] [Module.Finite A B]
+  [Module.IsTorsionFree A B]
   [Algebra.IsSeparable (FractionRing A) (FractionRing B)]
   (K : Type*) [Field K] [Algebra A K] [IsFractionRing A K]
   {L : Type*} [Field L] [Algebra B L] [IsFractionRing B L]

@@ -82,6 +82,7 @@ def arithmeticPushforward :
       ext v
       simp [mul_add, Finset.sum_add_distrib]
 
+omit [NumberField K] in
 @[simp] theorem arithmeticPushforward_apply [DecidableEq (InfinitePlace K)]
     (P : WeilDivisor (HeightOneSpectrum (𝓞 L)) × (InfinitePlace L → ℝ)) :
     arithmeticPushforward K P = (WeilDivisor.relNorm (𝓞 K) P.1,
