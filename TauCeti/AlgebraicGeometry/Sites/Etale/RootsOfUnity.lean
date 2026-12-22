@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Primitive
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
@@ -174,13 +175,13 @@ private noncomputable def zmodConstToMuEtale (ζ : rootsOfUnity n Γ(S, ⊤)) :
       (Additive.ofMul (restrictRoot ζ U.unop))).toAddMonoidHom.comp AddEquiv.ulift.toAddMonoidHom)
   naturality U V f := by
     ext c
-    -- State the goal on the carriers `Additive (rootsOfUnity n _)` of `μ_n` (`muEtale_obj`), where
-    -- restriction is the additive map induced by `f` (`muEtale_map_apply`), hence `ℤ/n`-linear.
+    -- Unfold the `app` field being defined; `ℤ/n` is constant, so its restriction is the identity.
     change c.down • Additive.ofMul (restrictRoot ζ V.unop) =
-      (restrictRootsOfUnity f.unop.left.appTop.hom n).toAdditive
-        (c.down • Additive.ofMul (restrictRoot ζ U.unop))
-    rw [ZMod.map_smul, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-      restrictRootsOfUnity_restrictRoot]
+      (muEtale S n).obj.map f (c.down • Additive.ofMul (restrictRoot ζ U.unop))
+    -- Restriction in `μ_n` is the additive map induced by `f`, hence `ℤ/n`-linear.
+    refine Eq.trans ?_ (muEtale_map_apply S n f.unop _).symm
+    rw [← MonoidHom.toAdditive_apply_apply, ZMod.map_smul, MonoidHom.toAdditive_apply_apply,
+      toMul_ofMul, restrictRootsOfUnity_restrictRoot]
 
 private lemma zmodConstToMuEtale_app_apply (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S.Etale)
     (c : ULift.{u} (ZMod n)) :
@@ -195,16 +196,14 @@ private lemma isRoot_cyclotomic_restrictRoot {ζ : rootsOfUnity n Γ(S, ⊤)}
   exact hζ.map_cyclotomic U.hom.appTop.hom
 
 /-- Over a nonempty scheme on which `n` is invertible, distinct elements of `ℤ/n` give distinct
-powers of a root of `Φ_n`: its image in a residue field is a primitive `n`-th root of unity. -/
+powers of a root of `Φ_n`, since it is a primitive `n`-th root of unity. -/
 private lemma smul_ofMul_injective {X : Scheme.{u}} [IsInvertibleOn n X] (x : X)
     {ζ : rootsOfUnity n Γ(X, ⊤)} (hζ : (cyclotomic n Γ(X, ⊤)).IsRoot ((ζ : Γ(X, ⊤)ˣ) : Γ(X, ⊤))) :
     Function.Injective fun c : ZMod n ↦ c • Additive.ofMul ζ := by
-  let ψ : Γ(X, ⊤) →+* X.residueField x := (X.evaluation ⊤ x trivial).hom
+  have : Nontrivial Γ(X, ⊤) := (X.evaluation ⊤ x trivial).hom.domain_nontrivial
   have hn : IsUnit (n : Γ(X, ⊤)) := (isInvertibleOn_iff_isUnit n X).mp inferInstance
-  have : NeZero (n : X.residueField x) := ⟨by simpa using (hn.map ψ).ne_zero⟩
-  have : NeZero n := ⟨fun h ↦ NeZero.ne (n : X.residueField x) (by simp [h])⟩
-  have hp : IsPrimitiveRoot (ψ ((ζ : Γ(X, ⊤)ˣ) : Γ(X, ⊤))) n :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hζ ψ
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  have hp := isPrimitiveRoot_of_isRoot_cyclotomic hn hζ
   intro c d hcd
   rw [← sub_eq_zero]
   have h0 : (c - d).val • Additive.ofMul ζ = 0 := by
@@ -213,10 +212,8 @@ private lemma smul_ofMul_injective {X : Scheme.{u}} [IsInvertibleOn n X] (x : X)
   have h1 : ((ζ : Γ(X, ⊤)ˣ) : Γ(X, ⊤)) ^ (c - d).val = 1 := by
     simpa using congrArg (fun u : Additive (rootsOfUnity n Γ(X, ⊤)) ↦
       ((u.toMul : Γ(X, ⊤)ˣ) : Γ(X, ⊤))) h0
-  have h2 : ψ ((ζ : Γ(X, ⊤)ˣ) : Γ(X, ⊤)) ^ (c - d).val = 1 := by
-    rw [← map_pow, h1, map_one]
   exact (ZMod.val_eq_zero _).mp
-    (Nat.eq_zero_of_dvd_of_lt (hp.dvd_of_pow_eq_one _ h2) (ZMod.val_lt _))
+    (Nat.eq_zero_of_dvd_of_lt (hp.dvd_of_pow_eq_one _ h1) (ZMod.val_lt _))
 
 private theorem zmodConstToMuEtale_isLocallyInjective [IsInvertibleOn n S]
     {ζ : rootsOfUnity n Γ(S, ⊤)} (hζ : (cyclotomic n Γ(S, ⊤)).IsRoot ((ζ : Γ(S, ⊤)ˣ) : Γ(S, ⊤))) :
@@ -247,19 +244,12 @@ private lemma exists_opens_pow_eq {X : Scheme.{u}} [IsInvertibleOn n X]
     rw [← map_pow, (mem_rootsOfUnity' n (t : Γ(X, ⊤)ˣ)).mp t.property, map_one]
   -- In the local ring at `x`, the germ of `t` is a power of the germ of `ζ`.
   obtain ⟨i, -, hi⟩ := TauCeti.exists_pow_eq_of_isRoot_cyclotomic hn hgζ hgt
-  obtain ⟨V', hx, j, k, h⟩ := X.presheaf.germ_eq x (by simp) (by simp)
-    (((ζ : Γ(X, ⊤)ˣ) : Γ(X, ⊤)) ^ i) ((t : Γ(X, ⊤)ˣ) : Γ(X, ⊤)) (by rw [map_pow]; exact hi)
-  have hj : j = k := Subsingleton.elim _ _
-  subst k
-  let V : X.Opens := V'
-  -- Restriction to `V` factors through the restriction map `j` of the presheaf.
-  have he (a : Γ(X, ⊤)) : V.ι.appTop a =
-      X.presheaf.map (homOfLE V.ι_image_top.le).op (X.presheaf.map j.op a) := by
-    rw [Opens.ι_appTop, ← CommRingCat.comp_apply, ← Functor.map_comp]
-    rfl
+  obtain ⟨V, hx, hV⟩ := X.exists_mem_opens_appTop_eq_of_germ_eq
+    (a := ((ζ : Γ(X, ⊤)ˣ) : Γ(X, ⊤)) ^ i) (b := ((t : Γ(X, ⊤)ˣ) : Γ(X, ⊤)))
+    (by rw [map_pow]; exact hi)
   refine ⟨V, hx, i, Subtype.ext (Units.ext ?_)⟩
   simp only [restrictRootsOfUnity_coe_apply, Subgroup.coe_pow, Units.val_pow_eq_pow_val, ← map_pow]
-  rw [he, he, h]
+  exact hV.symm
 
 private theorem zmodConstToMuEtale_isLocallySurjective [IsInvertibleOn n S]
     {ζ : rootsOfUnity n Γ(S, ⊤)} (hζ : (cyclotomic n Γ(S, ⊤)).IsRoot ((ζ : Γ(S, ⊤)ˣ) : Γ(S, ⊤))) :
@@ -275,11 +265,15 @@ private theorem zmodConstToMuEtale_isLocallySurjective [IsInvertibleOn n S]
     · rw [Sieve.ofArrows_le_iff]
       intro x
       refine ⟨ULift.up (i x : ZMod n), ?_⟩
-      rw [zmodConstToMuEtale_app_apply, Nat.cast_smul_eq_nsmul, ← ofMul_pow]
       -- Restricting `ζ` to `U` and then to `V x` is restricting it to `V x`.
-      exact Additive.toMul.injective ((hi x).trans (by
-        rw [toMul_ofMul]
-        exact congrArg (· ^ i x) (restrictRootsOfUnity_restrictRoot ζ (f x)))).symm
+      refine Eq.trans ?_ (muEtale_map_apply S n (f x) t).symm
+      rw [zmodConstToMuEtale_app_apply, Nat.cast_smul_eq_nsmul, ← ofMul_pow,
+        ← restrictRootsOfUnity_restrictRoot ζ (f x), ← map_pow]
+      -- On underlying schemes `f x` is the open immersion `(V x).ι`, by definition of
+      -- `MorphismProperty.Over.homMk`.
+      have hfx : (f x).left = (V x).ι := rfl
+      rw [hfx, map_pow]
+      exact congrArg Additive.ofMul (hi x).symm
     · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 ⟨x, ⟨x, hV x⟩, rfl⟩
 
 /-- The map of sheaves `ℤ/n ⟶ μ_n` on the small étale site of `S` attached to an `n`-th root of
