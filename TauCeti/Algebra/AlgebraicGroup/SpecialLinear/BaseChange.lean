@@ -53,7 +53,7 @@ namespace SpecialLinear
 
 /-- The general-linear base-change isomorphism carries the base-changed determinant-one Hopf
 ideal onto the determinant-one Hopf ideal over the new base. -/
-private theorem map_baseChangeHopfIdeal_definingHopfIdeal :
+theorem map_baseChangeHopfIdeal_definingHopfIdeal :
     (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (definingHopfIdeal R n)).map
         (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom =
       definingHopfIdeal K n := by
