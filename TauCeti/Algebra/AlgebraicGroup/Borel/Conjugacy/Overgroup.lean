@@ -27,7 +27,8 @@ smooth, or reduced.
 The Borel-conjugacy result `exists_mem_quotientPointsSubgroup_conjugate_eq` uses
 `IsBorelOverAlgClosed.map_of_le` to restrict the ambient group,
 `IsBorelOverAlgClosed.exists_conjugate_eq` for conjugacy there, and
-`HopfIdeal.conjugate_comapOfSurjective` to transport the equality back to the ambient group.
+`HopfIdeal.exists_mem_quotientPointsSubgroup_conjugate_eq_of_map` to transport the equality
+back to the ambient group.
 
 When the Borel subgroup `B` is its own normalizer on rational points, the reduction completes:
 for closed subgroups `P` and `Q` containing `B`, a rational point `g` satisfies `g⁻¹ P g ⊆ Q`
@@ -73,19 +74,8 @@ theorem IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq
     (hQB : Q ≤ B) (hQC : Q ≤ C) :
     ∃ q ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k),
       B.conjugate q = C := by
-  let π := Bialgebra.Quotient.mkBialgHom (R := k) Q.toIdeal
-  obtain ⟨q, hq⟩ := (hB.map_of_le hQB).exists_conjugate_eq (hC.map_of_le hQC)
-  refine ⟨CommHopfAlgCat.quotientPointsHom H.obj Q (CommAlgCat.of k k) q,
-    CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup
-      H.obj Q (CommAlgCat.of k k) q, ?_⟩
-  have h := congrArg
-    (fun I : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient H Q) ↦
-      I.comapOfSurjective π (CommHopfAlgCat.mkQuotient_surjective H.obj Q)) hq
-  rw [← conjugate_comapOfSurjective,
-    comapOfSurjective_map_mkBialgHom hQB,
-    comapOfSurjective_map_mkBialgHom hQC] at h
-  rw [CommHopfAlgCat.quotientPointsHom_apply H.obj Q (CommAlgCat.of k k) q]
-  exact h
+  exact exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hQB hQC
+    ((hB.map_of_le hQB).exists_conjugate_eq (hC.map_of_le hQC))
 
 /-- A conjugator between closed subgroups containing the same Borel can be adjusted by a
 point of the target subgroup to normalize that Borel. The adjusted point is `q * g`, not
@@ -119,8 +109,7 @@ theorem IsBorelOverAlgClosed.mem_quotientPointsSubgroup_of_conjugate_le (hQB : Q
     g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) := by
   -- Both `B` and `g⁻¹ B g` are Borel subgroups of `Q`, so a point `q` of `Q` conjugates one
   -- onto the other, and `g q` normalizes `B`.
-  have hQBg : Q ≤ B.conjugate g⁻¹ := by
-    simpa only [conjugate_inv_conjugate] using conjugate_mono g⁻¹ hg
+  have hQBg : Q ≤ B.conjugate g⁻¹ := (conjugate_le_iff_le_conjugate_inv Q B g).mp hg
   obtain ⟨q, hq, hBq⟩ :=
     hB.exists_mem_quotientPointsSubgroup_conjugate_eq (hB.conjugate g⁻¹) hQB hQBg
   have hgq : g * q ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj Q (CommAlgCat.of k k) :=

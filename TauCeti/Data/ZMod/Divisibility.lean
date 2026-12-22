@@ -35,7 +35,8 @@ a solution `j : ZMod n` with canonical representative `j.val` always exists
 * `ZMod.natCast_dvd_iff_dvd_val`: for a divisor `d` of the modulus, divisibility by `d` in
   `ZMod n` can be read off the canonical representative.
 * `ZMod.natCast_dvd_intCast_iff`: for a divisor `d` of the modulus, the residue of an integer is
-  divisible by `d` in `ZMod n` exactly when the integer is.
+  divisible by `d` in `ZMod n` exactly when the integer is; `ZMod.natCast_pow_dvd_intCast_iff` is
+  the case of a power `p ^ k` modulo `p ^ M`.
 * `ZMod.natCast_val_div_eq_intCast_div`: for `N ≠ 0`, division of a residue representative agrees
   with division of the original integer modulo the corresponding divisor of `N`.
 * `ZMod.exists_dvd_sub_val_mul_iff_gcd_dvd`: for `n ≠ 0`, there is `j : ZMod n` whose canonical
@@ -85,6 +86,12 @@ theorem natCast_dvd_iff_dvd_val {n d : ℕ} (hd : d ∣ n) (x : ZMod n) :
 theorem natCast_dvd_intCast_iff {n d : ℕ} (hd : d ∣ n) (z : ℤ) :
     (d : ZMod n) ∣ (z : ZMod n) ↔ (d : ℤ) ∣ z := by
   rw [natCast_dvd_iff_dvd_val hd, dvd_val_intCast_iff hd]
+
+/-- For `k ≤ M`, the residue of an integer `z` modulo `p ^ M` is divisible by `p ^ k` in
+`ZMod (p ^ M)` exactly when `p ^ k` divides `z`. -/
+theorem natCast_pow_dvd_intCast_iff {p M k : ℕ} (hk : k ≤ M) (z : ℤ) :
+    (p : ZMod (p ^ M)) ^ k ∣ (z : ZMod (p ^ M)) ↔ (p : ℤ) ^ k ∣ z := by
+  simpa only [Nat.cast_pow] using natCast_dvd_intCast_iff (pow_dvd_pow p hk) z
 
 /-- Dividing a residue representative by `d` agrees modulo `m` with dividing the original
 integer, when `N ≠ 0` and `m * d` divides `N`. -/

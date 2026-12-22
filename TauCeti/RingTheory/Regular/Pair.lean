@@ -22,7 +22,10 @@ regular on `M`. Their powered scalar images intersect in `(aʳ bˢ)M`, without a
 assumption. For `M = R`, this gives the corresponding powered principal-ideal intersection.
 These results supply torsion-freeness of principal-adic completions, patching over
 `D(a) ∪ D(b)`, and powered principal intersections. In ideal form for `M = R`,
-`TauCeti.mem_span_singleton_of_mul_mem_swap` says that `a` is a nonzerodivisor modulo `(b)`.
+`TauCeti.mem_span_singleton_of_mul_mem_swap` says that `a` is a nonzerodivisor modulo `(b)`,
+`RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_mk_quotient_span_pow` that it is one modulo
+every `(bⁿ)`, and `RingTheory.Sequence.IsWeaklyRegular.mem_span_singleton_pow_of_pow_mul_mem`
+that `bⁿ` is a nonzerodivisor modulo every `(a)ᵏ`.
 Over a Noetherian local ring, a pair `a, b` extending `f` to a weakly regular sequence `f, a, b`
 stays weakly regular modulo every power of `f`
 (`RingTheory.Sequence.IsWeaklyRegular.isWeaklyRegular_quotSMulTop_pow`).
@@ -110,6 +113,28 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top 
     IsSMulRegular (M ⧸ (Ideal.span {b} ^ n • ⊤ : Submodule R M)) a := by
   rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
   simpa only [pow_one] using h.isSMulRegular_quotSMulTop_pow_swap n 1
+
+/-- For a weakly regular pair `(a, b)` on `R`, the image of `a` is regular on `R ⧸ (bⁿ)` for
+every `n`. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_mk_quotient_span_pow {a b : R}
+    (h : IsWeaklyRegular R [a, b]) (n : ℕ) :
+    IsSMulRegular (R ⧸ Ideal.span {b ^ n}) (Ideal.Quotient.mk (Ideal.span {b ^ n}) a) := by
+  have := h.isSMulRegular_quotient_pow_smul_top n
+  rw [Ideal.span_singleton_pow, smul_eq_mul, Ideal.mul_top] at this
+  intro x y hxy
+  exact this (by simpa [Algebra.smul_def] using hxy)
+
+/-- For a weakly regular pair `(a, b)` on `R`, every power `bⁿ` is a nonzerodivisor modulo every
+power of `(a)`: `bⁿ x ∈ (a)ᵏ` forces `x ∈ (a)ᵏ`. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.mem_span_singleton_pow_of_pow_mul_mem {a b : R}
+    (h : IsWeaklyRegular R [a, b]) (n k : ℕ) {x : R}
+    (hx : b ^ n * x ∈ Ideal.span {a} ^ k) : x ∈ Ideal.span {a} ^ k := by
+  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton'] at hx ⊢
+  obtain ⟨c, hc⟩ := hx
+  have := TauCeti.isSMulRegular_quotSMulTop_iff.mp (h.isSMulRegular_quotSMulTop_pow k n) x c
+    (by simpa [smul_eq_mul, mul_comm] using hc)
+  rwa [← Submodule.ideal_span_singleton_smul, smul_eq_mul, Ideal.mul_top,
+    Ideal.mem_span_singleton'] at this
 
 /-- If `a` is regular in `R` and `b` is a nonzerodivisor modulo `a`, then `a` is a nonzerodivisor
 modulo `b`: `a z ∈ (b)` forces `z ∈ (b)`. This is the swap of the weakly regular pair `(a, b)`
