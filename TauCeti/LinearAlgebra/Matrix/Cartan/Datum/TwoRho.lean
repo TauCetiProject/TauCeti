@@ -14,8 +14,10 @@ Let `D` be a Cartan datum with symmetrizer `d`. A coweight `y ∈ Y` represents 
 `⟨αᵢ, y⟩ = 2dᵢ` for every simple root `αᵢ`. The toral element `K_y` of the quantized enveloping
 algebra then implements the inverse of the square of the antipode.
 
-If `x ∈ X` is an integer combination of simple roots with `⟨x, hᵢ⟩ = 2` for all `i`, then replacing
-each `αⱼ` by `dⱼhⱼ` gives such a `y`, because `dᵢaᵢⱼ` is symmetric.
+If `x = Σ cⱼαⱼ` satisfies `⟨x, hᵢ⟩ = 2` for all `i`, then replacing each `αⱼ` by the toral direction
+`dⱼhⱼ` (`TauCeti.CartanDatum.simpleTorus`) gives such a `y`, because `dᵢaᵢⱼ` is symmetric. The
+condition fixes `y` only up to coweights orthogonal to every root; the sum `Σ cⱼdⱼhⱼ` is the
+representative in the span of the toral directions.
 
 ## Main definitions
 
@@ -23,8 +25,11 @@ each `αⱼ` by `dⱼhⱼ` gives such a `y`, because `dᵢaᵢⱼ` is symmetric.
 
 ## Main results
 
-* `TauCeti.CartanDatum.exists_isTwoRho_of_mem_span_root`: existence of `y` in the
-  coroot lattice from a vector of the root lattice pairing to `2` with every simple coroot.
+* `TauCeti.CartanDatum.pairing_root_linearCombination_simpleTorus`: the coweight `y = Σ cⱼdⱼhⱼ`
+  satisfies `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for `x = Σ cⱼαⱼ`.
+* `TauCeti.CartanDatum.isTwoRho_linearCombination_simpleTorus`: if `⟨x, hᵢ⟩ = 2` for all `i`, then
+  this `y` represents `2ρ`.
+* `TauCeti.CartanDatum.exists_isTwoRho_of_mem_span_root`: the resulting existence statement.
 -/
 
 public section
@@ -43,35 +48,33 @@ theorem isTwoRho_iff {y : Y} :
     D.IsTwoRho y ↔ ∀ i, D.pairing (D.root i) y = 2 * D.symmetrizer i :=
   Iff.rfl
 
-/-- For `x` in the root lattice there is `y` in the coroot lattice with `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for
-all `i`. -/
-theorem exists_pairing_root_eq_symmetrizer_mul {x : X}
-    (hx : x ∈ Submodule.span ℤ (Set.range D.root)) :
-    ∃ y ∈ Submodule.span ℤ (Set.range D.coroot),
-      ∀ i, D.pairing (D.root i) y = D.symmetrizer i * D.pairing x (D.coroot i) := by
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨j, rfl⟩ := hx
-    refine ⟨D.symmetrizer j • D.coroot j,
-      Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨j, rfl⟩), fun i => ?_⟩
-    rw [map_nsmul, nsmul_eq_mul, D.symmetrizer_mul_pairing]
-  | zero => exact ⟨0, zero_mem _, fun i => by simp⟩
-  | add x x' _ _ hx hx' =>
-    obtain ⟨y, hys, hy⟩ := hx
-    obtain ⟨y', hys', hy'⟩ := hx'
-    exact ⟨y + y', add_mem hys hys', fun i => by
-      rw [map_add, hy, hy', map_add, LinearMap.add_apply, mul_add]⟩
-  | smul c x _ hx =>
-    obtain ⟨y, hys, hy⟩ := hx
-    exact ⟨c • y, Submodule.smul_mem _ c hys, fun i => by
-      rw [map_smul, hy, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm]⟩
+/-- Replacing each `αⱼ` by the toral direction `dⱼhⱼ` in the root lattice vector `x = Σ cⱼαⱼ` gives
+`y = Σ cⱼdⱼhⱼ` with `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for all `i`. -/
+theorem pairing_root_linearCombination_simpleTorus (c : ι →₀ ℤ) (i : ι) :
+    D.pairing (D.root i) (Finsupp.linearCombination ℤ D.simpleTorus c) =
+      D.symmetrizer i * D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' => simp only [map_add, LinearMap.add_apply, hc, hc', mul_add]
+  | single j n =>
+    simp only [Finsupp.linearCombination_single, map_smul, LinearMap.smul_apply, smul_eq_mul,
+      pairing_root_simpleTorus, pairing_root_coroot]
+    ring
+
+/-- If the root lattice vector `Σ cⱼαⱼ` pairs to `2` with every simple coroot, then `Σ cⱼdⱼhⱼ`
+represents `2ρ`. -/
+theorem isTwoRho_linearCombination_simpleTorus {c : ι →₀ ℤ}
+    (h : ∀ i, D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) = 2) :
+    D.IsTwoRho (Finsupp.linearCombination ℤ D.simpleTorus c) := fun i => by
+  rw [pairing_root_linearCombination_simpleTorus, h, mul_comm]
 
 /-- A vector of the root lattice pairing to `2` with every simple coroot gives an element of the
-coroot lattice representing `2ρ`. -/
+span of the toral directions `dᵢhᵢ` representing `2ρ`. -/
 theorem exists_isTwoRho_of_mem_span_root {x : X} (hx : x ∈ Submodule.span ℤ (Set.range D.root))
     (h : ∀ i, D.pairing x (D.coroot i) = 2) :
-    ∃ y ∈ Submodule.span ℤ (Set.range D.coroot), D.IsTwoRho y := by
-  obtain ⟨y, hys, hy⟩ := exists_pairing_root_eq_symmetrizer_mul hx
-  exact ⟨y, hys, fun i => by rw [hy, h, mul_comm]⟩
+    ∃ y ∈ Submodule.span ℤ (Set.range D.simpleTorus), D.IsTwoRho y := by
+  obtain ⟨c, rfl⟩ := (Finsupp.mem_span_range_iff_exists_finsupp).mp hx
+  exact ⟨_, Finsupp.mem_span_range_iff_exists_finsupp.mpr ⟨c, rfl⟩,
+    isTwoRho_linearCombination_simpleTorus h⟩
 
 end TauCeti.CartanDatum
