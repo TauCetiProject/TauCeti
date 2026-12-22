@@ -171,7 +171,8 @@ theorem measurable_depth (a : Fin ϱ) {X : Type*} [MeasurableSpace X]
   have h : Measurable fun p : unitaryGroupOf (splitGram ϱ T) × unitaryGroupOf (splitGram ϱ T) ↦
       F.depth a p.1 p.2 := by
     simp only [depth_def]
-    exact measurable_stableDepth F.isOpen_closePairs (GramSize.exists_dual_splitFrameVec a)
+    exact measurable_stableDepth F.isOpen_closePairs
+      ⟨_, GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar a⟩
       (continuous_subtypeVal.comp continuous_fst) (continuous_subtypeVal.comp continuous_snd)
   exact h.comp (hx.prodMk hy)
 
@@ -205,7 +206,7 @@ theorem depth_ne_top (a : Fin ϱ) (x y : unitaryGroupOf (splitGram ϱ T)) :
   have := P.isAddHaarMeasure_volume
   rw [depth_def]
   exact stableDepth_ne_top F.isOpen_closePairs F.zero_mem_closePairs
-    (GramSize.exists_dual_splitFrameVec a) _ _
+    ⟨_, GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec_single_eStar a⟩ _ _
 
 /-- The depth weight is positive. -/
 @[simp]
