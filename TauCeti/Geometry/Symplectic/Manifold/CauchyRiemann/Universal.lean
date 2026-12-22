@@ -214,6 +214,13 @@ theorem mk_mem_structureVariationsIn
     (⟨_, hY⟩ : zeroOneSobolevSections A volume p 0) ∈ structureVariationsIn f J A p C U :=
   ⟨Y, hYc, hYU, hYC, rfl⟩
 
+/-- The variations of `J` supported in `U` are the variations with values in the tangent spaces at
+`J` to the complex structures. -/
+theorem structureVariations_eq_structureVariationsIn :
+    structureVariations f J A p U =
+      structureVariationsIn f J A p (fun x ↦ (J.almostComplexStructureAt x).tangentSpace) U :=
+  (rfl)
+
 /-- Membership in the variations of `J` supported in `U`. -/
 theorem mem_structureVariations {w : zeroOneSobolevSections A volume p 0} :
     w ∈ structureVariations f J A p U ↔
@@ -304,6 +311,14 @@ def compatibleStructureVariations {σ : SmoothTwoForm I N} (hσ : σ.IsNondegene
     Set (zeroOneSobolevSections A volume p 0) :=
   structureVariationsIn f J A p
     (fun x ↦ (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) U
+
+/-- The compatible variations of `J` supported in `U` are the variations with values in the
+compatible tangent spaces. -/
+theorem compatibleStructureVariations_eq_structureVariationsIn {σ : SmoothTwoForm I N}
+    {hσ : σ.IsNondegenerate} :
+    compatibleStructureVariations f J A p hσ U = structureVariationsIn f J A p
+      (fun x ↦ (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) U :=
+  (rfl)
 
 /-- Membership in the compatible variations of `J` supported in `U`. -/
 theorem mem_compatibleStructureVariations {σ : SmoothTwoForm I N} {hσ : σ.IsNondegenerate}
@@ -438,7 +453,7 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariati
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
   have := A.compactSpace
   -- The variations of `J` are those with values in the tangent spaces of the complex structures.
-  unfold structureVariations
+  rw [structureVariations_eq_structureVariationsIn]
   exact range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
     (fun x ↦ (J.almostComplexStructureAt x).tangentSpace) (fun _ ↦ le_rfl) hp hp_top hj hf hU hz₀
     fun η hη hη01 h z hz ↦
@@ -477,7 +492,7 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStruct
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
   have := A.compactSpace
   -- The compatible variations of `J` are those with values in the compatible tangent spaces.
-  unfold compatibleStructureVariations
+  rw [compatibleStructureVariations_eq_structureVariationsIn]
   exact range_sobolevL_linearizedCauchyRiemannOperator_sup_span_eq_top
     (fun x ↦ (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x))
     (fun _ ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace) hp hp_top hj hf hU hz₀
