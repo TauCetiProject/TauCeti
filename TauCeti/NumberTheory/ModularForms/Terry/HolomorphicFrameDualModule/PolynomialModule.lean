@@ -10,300 +10,208 @@ public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
-/-! # Polynomial module structures on the two weak-form carriers -/
+/-!
+# Weak-form modules of a frame are free over `ℂ[j]`
+
+`VectorWeakForm d w σ` is a `ℂ[X]`-module through `P • F = P(j) F`. For a weak frame `Φ` of weight
+`k` whose contragredient frame grows at most exponentially (`WeakFrame.DualGrowth`), the polynomial
+combinations `τ ↦ Φ(τ) P(j(τ))` give a `ℂ[X]`-linear equivalence
+`WeakFrame.polynomialCoordinatesEquiv` from `Fin d → ℂ[X]` onto the covariant weak forms, hence a
+basis `WeakFrame.polynomialBasis` on the frame columns. The contragredient weak forms
+`DualWeakForm Φ` are the covariant weak forms of `Φ.dualFrame h`, so the same declarations applied
+to `Φ.dualFrame h` and `Φ.dualGrowth_dualFrame h` give their basis on the dual-frame columns.
+
+`WeakFrame.polynomialPairing` pairs the two modules by the dot product of polynomial coordinates. It
+is perfect and, evaluated at `j(τ)`, it is the pointwise bilinear pairing of the two vectors.
+-/
 
 public noncomputable section
 
-open Complex Filter Function Matrix Matrix.SpecialLinearGroup Module Polynomial
-open scoped BigOperators ENNReal Manifold Matrix Matrix.Norms.Operator Topology
+open Function Matrix Module Polynomial
+open scoped Matrix MatrixGroups ModularForm UpperHalfPlane
 
 namespace TauCeti.Terry
 
 namespace VectorWeakForm
 
-variable {d : ℕ} {w : ℤ} {σ : ModularGroup → CMatrix d} (G : VectorWeakForm d w σ)
+variable {d : ℕ} {w : ℤ} {σ : SL(2, ℤ) → Matrix (Fin d) (Fin d) ℂ} (F : VectorWeakForm d w σ)
 
-public instance : Zero (VectorWeakForm d w σ) where
+instance : Zero (VectorWeakForm d w σ) where
   zero :=
     { toFun := 0
       mdifferentiable_entry := fun _ ↦ mdifferentiable_const
       transform := by simp
-      translated_growth := fun _ _ ↦ by
-        refine ⟨0, ?_⟩
-        simpa only [Pi.zero_apply, mul_zero, norm_zero] using
-          (Asymptotics.isBigO_zero (fun τ : UpperHalfPlane ↦ Real.exp (0 * τ.im))
-            (Filter.atTop.comap UpperHalfPlane.im)) }
+      exists_isBigO_exp := fun _ ↦ (isWeakForm_zero (Γ := ⊥)).exists_isBigO_exp }
 
-public instance : Add (VectorWeakForm d w σ) where
-  add G H :=
-    { toFun := G.toFun + H.toFun
-      mdifferentiable_entry := fun i ↦ (G.mdifferentiable_entry i).add (H.mdifferentiable_entry i)
+instance : Add (VectorWeakForm d w σ) where
+  add F G :=
+    { toFun := F.toFun + G.toFun
+      mdifferentiable_entry := fun i ↦ (F.mdifferentiable_entry i).add (G.mdifferentiable_entry i)
       transform := fun γ τ ↦ by
-        simp only [Pi.add_apply, G.transform, H.transform, Matrix.mulVec_add, smul_add]
-      translated_growth := fun g i ↦ by
-        obtain ⟨CG, hG⟩ := G.translated_growth g i
-        obtain ⟨CH, hH⟩ := H.translated_growth g i
-        refine ⟨max CG CH, ?_⟩
-        have h :=
-          (UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_left CG CH) hG).of_norm_left.add
-            (UpperHalfPlane.isBigO_exp_mul_im_of_le (le_max_right CG CH) hH).of_norm_left
-        simpa only [Pi.add_apply, mul_add] using h.norm_left }
+        simp only [Pi.add_apply, F.transform, G.transform, mulVec_add, smul_add]
+      exists_isBigO_exp := fun i ↦
+        ((F.isWeakForm_bot i).add (G.isWeakForm_bot i)).exists_isBigO_exp }
 
-@[simp] public theorem zero_toFun : (0 : VectorWeakForm d w σ).toFun = 0 := rfl
-@[simp] public theorem add_toFun (H : VectorWeakForm d w σ) :
-    (G + H).toFun = G.toFun + H.toFun := rfl
+@[simp] theorem zero_toFun : (0 : VectorWeakForm d w σ).toFun = 0 := rfl
 
-public instance : SMul ℕ (VectorWeakForm d w σ) where
+@[simp] theorem add_toFun (G : VectorWeakForm d w σ) : (F + G).toFun = F.toFun + G.toFun := rfl
+
+instance : SMul ℕ (VectorWeakForm d w σ) where
   smul := nsmulRec
 
-@[simp] public theorem nsmul_toFun (n : ℕ) : (n • G).toFun = n • G.toFun := by
+@[simp] theorem nsmul_toFun (n : ℕ) : (n • F).toFun = n • F.toFun := by
   induction n with
   | zero =>
-      change (0 : VectorWeakForm d w σ).toFun = 0 • G.toFun
+      change (0 : VectorWeakForm d w σ).toFun = 0 • F.toFun
       simp only [zero_toFun, zero_nsmul]
   | succ n hn =>
-      change (n • G + G).toFun = (n + 1) • G.toFun
+      change (n • F + F).toFun = (n + 1) • F.toFun
       rw [add_toFun, hn, succ_nsmul]
 
-public instance : AddCommMonoid (VectorWeakForm d w σ) :=
-  Function.Injective.addCommMonoid VectorWeakForm.toFun
-    (fun _ _ h ↦ VectorWeakForm.ext h) rfl (fun _ _ ↦ rfl) (fun _ _ ↦ nsmul_toFun _ _)
+instance : AddCommMonoid (VectorWeakForm d w σ) :=
+  Function.Injective.addCommMonoid VectorWeakForm.toFun (fun _ _ ↦ VectorWeakForm.ext) rfl
+    (fun _ _ ↦ rfl) (fun _ _ ↦ nsmul_toFun _ _)
 
-public instance : SMul ℂ[X] (VectorWeakForm d w σ) where
-  smul P G :=
-    { toFun := fun τ ↦ aeval (ModularForm.j τ) P • G.toFun τ
+instance : SMul ℂ[X] (VectorWeakForm d w σ) where
+  smul P F :=
+    { toFun := fun τ ↦ aeval (ModularForm.j τ) P • F.toFun τ
       mdifferentiable_entry := fun i ↦
-        (polynomialJ_isWeakForm P).mdifferentiable.mul (G.mdifferentiable_entry i)
+        (polynomialJ_isWeakForm P).mdifferentiable.mul (F.mdifferentiable_entry i)
       transform := fun γ τ ↦ by
-        rw [G.transform]
-        simp only [ModularForm.j_smul_SL2Z, Matrix.mulVec_smul, smul_smul]
-        ring_nf
-      translated_growth := fun g i ↦ by
-        obtain ⟨CP, hP⟩ := polynomialJ_translated_growth P g
-        obtain ⟨CG, hG⟩ := G.translated_growth g i
-        refine ⟨CP + CG, ?_⟩
-        have h := hP.mul hG
-        simpa only [Pi.smul_apply, smul_eq_mul, norm_mul, ← Real.exp_add, add_mul,
-          mul_assoc, mul_comm, mul_left_comm] using h }
+        rw [F.transform, ModularForm.j_smul_SL2Z, mulVec_smul, smul_comm]
+      exists_isBigO_exp := fun i ↦ by
+        simpa only [zero_add, Pi.mul_def, Pi.smul_apply, smul_eq_mul] using
+          (((polynomialJ_isWeakForm P).mono bot_le).mul (F.isWeakForm_bot i)).exists_isBigO_exp }
 
-@[simp] public theorem smul_toFun (P : ℂ[X]) :
-    (P • G).toFun = fun τ ↦ aeval (ModularForm.j τ) P • G.toFun τ := rfl
+@[simp] theorem smul_toFun (P : ℂ[X]) :
+    (P • F).toFun = fun τ ↦ aeval (ModularForm.j τ) P • F.toFun τ := rfl
 
-/-- The additive map sending a vector weak form to its underlying vector-valued function on the
-upper half-plane. -/
-public def toFunAddMonoidHom : VectorWeakForm d w σ →+ (UpperHalfPlane → CVector d) where
-  toFun := VectorWeakForm.toFun
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-public instance : Module ℂ[X] (VectorWeakForm d w σ) where
-  one_smul G := VectorWeakForm.ext <| by funext τ i; simp
-  mul_smul P Q G := VectorWeakForm.ext <| by funext τ i; simp [map_mul, mul_assoc]
-  smul_add P G H := VectorWeakForm.ext <| by funext τ i; simp [mul_add]
+instance : Module ℂ[X] (VectorWeakForm d w σ) where
+  one_smul F := VectorWeakForm.ext <| by funext τ i; simp
+  mul_smul P Q F := VectorWeakForm.ext <| by funext τ i; simp [map_mul, mul_assoc]
+  smul_add P F G := VectorWeakForm.ext <| by funext τ i; simp [mul_add]
   smul_zero P := VectorWeakForm.ext <| by funext τ i; simp
-  add_smul P Q G := VectorWeakForm.ext <| by funext τ i; simp [map_add, add_mul]
-  zero_smul G := VectorWeakForm.ext <| by funext τ i; simp
+  add_smul P Q F := VectorWeakForm.ext <| by funext τ i; simp [map_add, add_mul]
+  zero_smul F := VectorWeakForm.ext <| by funext τ i; simp
 
 end VectorWeakForm
 
-namespace DualWeakForm
+namespace WeakFrame
 
-variable {d : ℕ} {k : ℤ} {Φ : WeakFrame d k} (G : DualWeakForm Φ)
+variable {d : ℕ} {k : ℤ} (Φ : WeakFrame d k)
 
-/-- An actual contragredient weak vector has unique global polynomial coordinates in the dual
-frame. -/
-public theorem existsUnique_polynomial_coordinates :
-    ∃! P : Fin d → ℂ[X],
-      G.toFun = dualCombination Φ.toHolomorphicFrame ModularForm.j P := by
-  apply Φ.toHolomorphicFrame.existsUnique_polynomial_coordinates_of_isWeakForm G.toFun
-  intro i
-  simpa only [pairing] using G.pairing_isWeakForm i
+private theorem isWeakForm_bot_mulVec_aeval (P : Fin d → ℂ[X]) (i : Fin d) :
+    IsWeakForm ⊥ k fun τ ↦ (Φ.toFun τ *ᵥ fun a ↦ aeval (ModularForm.j τ) (P a)) i :=
+  Φ.isWeakForm_bot_mulVec (fun a ↦ (polynomialJ_isWeakForm (P a)).mono bot_le) i
 
-/-- Polynomial coordinates parametrize all actual contragredient weak vectors. -/
-@[expose] public noncomputable def polynomialCoordinatesEquiv (c : CuspFactorization Φ) :
-    (Fin d → ℂ[X]) ≃ DualWeakForm Φ :=
-  Equiv.ofBijective (Φ.dualPolynomialWeakForm c) <|
-    (Function.bijective_iff_existsUnique _).mpr fun H ↦
-      (existsUnique_congr fun _ ↦ ⟨fun h ↦ (congrArg VectorWeakForm.toFun h).symm,
-        fun h ↦ VectorWeakForm.ext h.symm⟩).mpr H.existsUnique_polynomial_coordinates
-
-@[simp]
-public theorem pairing_dualPolynomialWeakForm (c : CuspFactorization Φ)
-    (P : Fin d → ℂ[X]) (τ : UpperHalfPlane) :
-    (Φ.dualPolynomialWeakForm c P).pairing τ = evalCoordinates ModularForm.j P τ :=
-  Φ.toHolomorphicFrame.pairing_dualCombination ModularForm.j P τ
-
-@[simp]
-public theorem dualPolynomialWeakForm_add (c : CuspFactorization Φ)
-    (P Q : Fin d → ℂ[X]) :
-    Φ.dualPolynomialWeakForm c (P + Q) =
-      Φ.dualPolynomialWeakForm c P + Φ.dualPolynomialWeakForm c Q := by
-  apply VectorWeakForm.ext
-  funext τ i
-  simp [WeakFrame.dualPolynomialWeakForm, dualCombination, evalCoordinates,
-    Matrix.mulVec, dotProduct, map_add, mul_add, Finset.sum_add_distrib]
+/-- The covariant weak form `τ ↦ Φ(τ) P(j(τ))` with polynomial coordinates `P`, as a `ℂ[X]`-linear
+map. -/
+def polynomialWeakForm : (Fin d → ℂ[X]) →ₗ[ℂ[X]] CovariantWeakForm Φ where
+  toFun P :=
+    { toFun := fun τ ↦ Φ.toFun τ *ᵥ fun a ↦ aeval (ModularForm.j τ) (P a)
+      mdifferentiable_entry := fun i ↦ (isWeakForm_bot_mulVec_aeval Φ P i).mdifferentiable
+      transform := fun γ τ ↦ by
+        simp only [Φ.transform, ModularForm.j_smul_SL2Z, smul_mulVec, mulVec_mulVec]
+      exists_isBigO_exp := fun i ↦ (isWeakForm_bot_mulVec_aeval Φ P i).exists_isBigO_exp }
+  map_add' P Q := VectorWeakForm.ext <| funext fun τ ↦ by
+    change (Φ.toFun τ *ᵥ fun a ↦ aeval (ModularForm.j τ) (P a + Q a)) =
+      (Φ.toFun τ *ᵥ fun a ↦ aeval (ModularForm.j τ) (P a)) +
+        Φ.toFun τ *ᵥ fun a ↦ aeval (ModularForm.j τ) (Q a)
+    simp only [map_add]
+    exact mulVec_add _ _ _
+  map_smul' R P := VectorWeakForm.ext <| funext fun τ ↦ by
+    change (Φ.toFun τ *ᵥ fun a ↦ aeval (ModularForm.j τ) (R * P a)) =
+      aeval (ModularForm.j τ) R • Φ.toFun τ *ᵥ fun a ↦ aeval (ModularForm.j τ) (P a)
+    simp only [map_mul]
+    exact mulVec_smul (Φ.toFun τ) (aeval (ModularForm.j τ) R) fun a ↦ aeval (ModularForm.j τ) (P a)
 
 @[simp]
-public theorem dualPolynomialWeakForm_smul (c : CuspFactorization Φ)
-    (R : ℂ[X]) (P : Fin d → ℂ[X]) :
-    Φ.dualPolynomialWeakForm c (R • P) = R • Φ.dualPolynomialWeakForm c P := by
-  apply VectorWeakForm.ext
-  funext τ i
-  simp [WeakFrame.dualPolynomialWeakForm, dualCombination, evalCoordinates,
-    Matrix.mulVec, dotProduct, map_mul, Finset.mul_sum, mul_left_comm]
+theorem polynomialWeakForm_toFun (P : Fin d → ℂ[X]) (τ : ℍ) :
+    (Φ.polynomialWeakForm P).toFun τ = Φ.toFun τ *ᵥ fun a ↦ aeval (ModularForm.j τ) (P a) := by
+  simp only [polynomialWeakForm, LinearMap.coe_mk, AddHom.coe_mk]
 
-/-- Polynomial coordinates as a linear equivalence over `ℂ[X]`. -/
-@[expose] public noncomputable def polynomialCoordinatesLinearEquiv (c : CuspFactorization Φ) :
-    (Fin d → ℂ[X]) ≃ₗ[ℂ[X]] DualWeakForm Φ :=
-  { polynomialCoordinatesEquiv c with
-    map_add' := dualPolynomialWeakForm_add c
-    map_smul' := dualPolynomialWeakForm_smul c }
+/-- The frame coordinates of `Φ.polynomialWeakForm P` are the values of `P` at `j`. -/
+theorem coordinates_polynomialWeakForm (P : Fin d → ℂ[X]) (τ : ℍ) :
+    (Φ.polynomialWeakForm P).coordinates τ = fun a ↦ aeval (ModularForm.j τ) (P a) := by
+  rw [CovariantWeakForm.coordinates, polynomialWeakForm_toFun, mulVec_mulVec,
+    nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)), one_mulVec]
 
-@[simp]
-public theorem polynomialCoordinatesLinearEquiv_apply (c : CuspFactorization Φ)
-    (P : Fin d → ℂ[X]) :
-    polynomialCoordinatesLinearEquiv c P = Φ.dualPolynomialWeakForm c P := rfl
+/-- Distinct polynomial coordinates give distinct covariant weak forms. -/
+theorem polynomialWeakForm_injective : Injective Φ.polynomialWeakForm := by
+  intro P Q hPQ
+  funext a
+  refine ModularForm.aeval_j_injective (R := ℂ) (algebraMap ℂ ℂ).injective (funext fun τ ↦ ?_)
+  simpa only [coordinates_polynomialWeakForm] using
+    congrFun (congrArg (fun F : CovariantWeakForm Φ ↦ F.coordinates τ) hPQ) a
 
-/-- The actual contragredient weak-form module is free on the dual-frame columns. -/
-public noncomputable def polynomialBasis (c : CuspFactorization Φ) :
-    Basis (Fin d) ℂ[X] (DualWeakForm Φ) :=
-  (Pi.basisFun ℂ[X] (Fin d)).map (polynomialCoordinatesLinearEquiv c)
+/-- If the contragredient frame grows at most exponentially, every covariant weak form has
+polynomial coordinates: its frame coordinates are level-one weak forms of weight zero, hence
+polynomials in `j`. -/
+theorem polynomialWeakForm_surjective (h : Φ.DualGrowth) : Surjective Φ.polynomialWeakForm := by
+  intro F
+  choose P hP using fun i ↦ exists_aeval_j_eq_of_isWeakForm (F.isWeakForm_coordinates h i)
+  refine ⟨P, VectorWeakForm.ext (funext fun τ ↦ ?_)⟩
+  rw [polynomialWeakForm_toFun,
+    show (fun a ↦ aeval (ModularForm.j τ) (P a)) = F.coordinates τ from funext fun a ↦ hP a τ,
+    CovariantWeakForm.coordinates, mulVec_mulVec,
+    mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)), one_mulVec]
 
-public theorem isFree (c : CuspFactorization Φ) : Module.Free ℂ[X] (DualWeakForm Φ) :=
-  Module.Free.of_basis (polynomialBasis c)
-
-end DualWeakForm
-
-namespace CovariantWeakForm
-
-variable {d : ℕ} {k : ℤ} {Φ : WeakFrame d k} (F : CovariantWeakForm Φ)
-
-/-- An actual rho-covariant weak vector has unique global polynomial coordinates in the original
-frame. -/
-public theorem existsUnique_polynomial_coordinates (c : CuspFactorization Φ) :
-    ∃! P : Fin d → ℂ[X],
-      F.toFun = covariantCombination Φ.toHolomorphicFrame ModularForm.j P := by
-  apply Φ.toHolomorphicFrame.existsUnique_covariant_polynomial_coordinates_of_isWeakForm F.toFun
-  intro i
-  simpa only [pairing] using F.pairing_isWeakForm c i
-
-/-- Polynomial coordinates parametrize all actual rho-covariant weak vectors. -/
-@[expose] public noncomputable def polynomialCoordinatesEquiv (c : CuspFactorization Φ) :
-    (Fin d → ℂ[X]) ≃ CovariantWeakForm Φ :=
-  Equiv.ofBijective Φ.covariantPolynomialWeakForm <|
-    (Function.bijective_iff_existsUnique _).mpr fun H ↦
-      (existsUnique_congr fun _ ↦ ⟨fun h ↦ (congrArg VectorWeakForm.toFun h).symm,
-        fun h ↦ VectorWeakForm.ext h.symm⟩).mpr (H.existsUnique_polynomial_coordinates c)
-
-@[simp]
-public theorem pairing_covariantPolynomialWeakForm (P : Fin d → ℂ[X])
-    (τ : UpperHalfPlane) :
-    (Φ.covariantPolynomialWeakForm P).pairing τ = evalCoordinates ModularForm.j P τ :=
-  Φ.toHolomorphicFrame.pairing_covariantCombination ModularForm.j P τ
-
-@[simp]
-public theorem covariantPolynomialWeakForm_add (P Q : Fin d → ℂ[X]) :
-    Φ.covariantPolynomialWeakForm (P + Q) =
-      Φ.covariantPolynomialWeakForm P + Φ.covariantPolynomialWeakForm Q := by
-  apply VectorWeakForm.ext
-  funext τ i
-  simp [WeakFrame.covariantPolynomialWeakForm, covariantCombination, evalCoordinates,
-    Matrix.mulVec, dotProduct, map_add, mul_add, Finset.sum_add_distrib]
-
-@[simp]
-public theorem covariantPolynomialWeakForm_smul (R : ℂ[X]) (P : Fin d → ℂ[X]) :
-    Φ.covariantPolynomialWeakForm (R • P) = R • Φ.covariantPolynomialWeakForm P := by
-  apply VectorWeakForm.ext
-  funext τ i
-  simp [WeakFrame.covariantPolynomialWeakForm, covariantCombination, evalCoordinates,
-    Matrix.mulVec, dotProduct, map_mul, Finset.mul_sum, mul_left_comm]
-
-/-- Polynomial coordinates as a linear equivalence over `ℂ[X]`. -/
-@[expose] public noncomputable def polynomialCoordinatesLinearEquiv (c : CuspFactorization Φ) :
+/-- Polynomial coordinates in the frame, as a `ℂ[X]`-linear equivalence onto the covariant weak
+forms. -/
+@[expose] def polynomialCoordinatesEquiv (h : Φ.DualGrowth) :
     (Fin d → ℂ[X]) ≃ₗ[ℂ[X]] CovariantWeakForm Φ :=
-  { polynomialCoordinatesEquiv c with
-    map_add' := covariantPolynomialWeakForm_add
-    map_smul' := covariantPolynomialWeakForm_smul }
+  LinearEquiv.ofBijective Φ.polynomialWeakForm
+    ⟨Φ.polynomialWeakForm_injective, Φ.polynomialWeakForm_surjective h⟩
 
-@[simp]
-public theorem polynomialCoordinatesLinearEquiv_apply (c : CuspFactorization Φ)
-    (P : Fin d → ℂ[X]) :
-    polynomialCoordinatesLinearEquiv c P = Φ.covariantPolynomialWeakForm P := rfl
+/-- **The covariant weak forms are free over `ℂ[X]` on the frame columns.** Applied to
+`Φ.dualFrame h` and `Φ.dualGrowth_dualFrame h`, this is a basis of `DualWeakForm Φ` on the columns
+of the contragredient frame. -/
+def polynomialBasis (h : Φ.DualGrowth) : Basis (Fin d) ℂ[X] (CovariantWeakForm Φ) :=
+  (Pi.basisFun ℂ[X] (Fin d)).map (Φ.polynomialCoordinatesEquiv h)
 
-/-- The actual rho-covariant weak-form module is free on the frame columns. -/
-public noncomputable def polynomialBasis (c : CuspFactorization Φ) :
-    Basis (Fin d) ℂ[X] (CovariantWeakForm Φ) :=
-  (Pi.basisFun ℂ[X] (Fin d)).map (polynomialCoordinatesLinearEquiv c)
-
-public theorem isFree (c : CuspFactorization Φ) : Module.Free ℂ[X] (CovariantWeakForm Φ) :=
-  Module.Free.of_basis (polynomialBasis c)
-
-end CovariantWeakForm
-
-/-- The `ℂ[X]`-bilinear coordinate pairing between the two actual weak-form modules: the dot
-product of the polynomial coordinates. -/
-public noncomputable def polynomialPairing {d : ℕ} {k : ℤ} {Φ : WeakFrame d k}
-    (c : CuspFactorization Φ) : CovariantWeakForm Φ →ₗ[ℂ[X]] DualWeakForm Φ →ₗ[ℂ[X]] ℂ[X] :=
-  (dotProductBilin ℂ[X] ℂ[X] : (Fin d → ℂ[X]) →ₗ[ℂ[X]] (Fin d → ℂ[X]) →ₗ[ℂ[X]] ℂ[X]).compl₁₂
-    (CovariantWeakForm.polynomialCoordinatesLinearEquiv c).symm
-    (DualWeakForm.polynomialCoordinatesLinearEquiv c).symm
+/-- The `ℂ[X]`-bilinear pairing of the covariant and the contragredient weak forms: the dot product
+of their polynomial coordinates in the frame and in the contragredient frame. -/
+def polynomialPairing (h : Φ.DualGrowth) :
+    CovariantWeakForm Φ →ₗ[ℂ[X]] DualWeakForm Φ →ₗ[ℂ[X]] ℂ[X] :=
+  (dotProductBilin ℂ[X] ℂ[X]).compl₁₂ (Φ.polynomialCoordinatesEquiv h).symm.toLinearMap
+    ((Φ.dualFrame h).polynomialCoordinatesEquiv (Φ.dualGrowth_dualFrame h)).symm.toLinearMap
 
 /-- The coordinate pairing is perfect. -/
-public instance polynomialPairing_isPerfPair {d : ℕ} {k : ℤ} {Φ : WeakFrame d k}
-    (c : CuspFactorization Φ) : (polynomialPairing c).IsPerfPair := by
+instance polynomialPairing_isPerfPair (h : Φ.DualGrowth) : (Φ.polynomialPairing h).IsPerfPair := by
   unfold polynomialPairing
   infer_instance
 
+/-- On polynomial combinations of the frame and of the contragredient frame, the coordinate pairing
+is the dot product of the coordinates. -/
 @[simp]
-public theorem polynomialPairing_polynomialWeakForms {d : ℕ} {k : ℤ}
-    {Φ : WeakFrame d k} (c : CuspFactorization Φ) (P Q : Fin d → ℂ[X]) :
-    polynomialPairing c (Φ.covariantPolynomialWeakForm P)
-      (Φ.dualPolynomialWeakForm c Q) = ∑ i, P i * Q i := by
-  rw [polynomialPairing, LinearMap.compl₁₂_apply,
-    ← CovariantWeakForm.polynomialCoordinatesLinearEquiv_apply c P,
-    ← DualWeakForm.polynomialCoordinatesLinearEquiv_apply c Q, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+theorem polynomialPairing_polynomialWeakForm (h : Φ.DualGrowth) (P Q : Fin d → ℂ[X]) :
+    Φ.polynomialPairing h (Φ.polynomialWeakForm P) ((Φ.dualFrame h).polynomialWeakForm Q) =
+      ∑ i, P i * Q i := by
+  have hP : (Φ.polynomialCoordinatesEquiv h).symm (Φ.polynomialWeakForm P) = P :=
+    (LinearEquiv.symm_apply_eq _).mpr (LinearEquiv.ofBijective_apply _ _).symm
+  have hQ : ((Φ.dualFrame h).polynomialCoordinatesEquiv (Φ.dualGrowth_dualFrame h)).symm
+      ((Φ.dualFrame h).polynomialWeakForm Q) = Q :=
+    (LinearEquiv.symm_apply_eq _).mpr (LinearEquiv.ofBijective_apply _ _).symm
+  rw [polynomialPairing, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, hP, hQ]
   simp [dotProduct]
 
-/-- The module pairing evaluates to the actual pointwise bilinear pairing of the two weak
-vectors on the upper half-plane. -/
-public theorem aeval_polynomialPairing_eq_dotProduct {d : ℕ} {k : ℤ}
-    {Φ : WeakFrame d k} (c : CuspFactorization Φ)
-    (F : CovariantWeakForm Φ) (G : DualWeakForm Φ) (τ : UpperHalfPlane) :
-    aeval (ModularForm.j τ) (polynomialPairing c F G) =
-      dotProduct (F.toFun τ) (G.toFun τ) := by
-  let P := (CovariantWeakForm.polynomialCoordinatesLinearEquiv c).symm F
-  let Q := (DualWeakForm.polynomialCoordinatesLinearEquiv c).symm G
-  have hF : Φ.covariantPolynomialWeakForm P = F :=
-    (CovariantWeakForm.polynomialCoordinatesLinearEquiv c).apply_symm_apply F
-  have hG : Φ.dualPolynomialWeakForm c Q = G :=
-    (DualWeakForm.polynomialCoordinatesLinearEquiv c).apply_symm_apply G
-  rw [← hF, ← hG, polynomialPairing_polynomialWeakForms]
-  rw [map_sum]
-  simp only [map_mul, WeakFrame.covariantPolynomialWeakForm,
-    WeakFrame.dualPolynomialWeakForm, covariantCombination, dualCombination]
-  rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose]
-  rw [show (Φ.toFun τ)ᵀ *ᵥ
-      (Φ.toHolomorphicFrame.dual τ *ᵥ evalCoordinates ModularForm.j Q τ) =
-      evalCoordinates ModularForm.j Q τ by
-    calc
-      _ = ((Φ.toFun τ)ᵀ * Φ.toHolomorphicFrame.dual τ) *ᵥ
-          evalCoordinates ModularForm.j Q τ :=
-            Matrix.mulVec_mulVec (evalCoordinates ModularForm.j Q τ)
-              (Φ.toFun τ)ᵀ (Φ.toHolomorphicFrame.dual τ)
-      _ = _ := by rw [Φ.toHolomorphicFrame.transpose_mul_dual, Matrix.one_mulVec]]
-  simp [dotProduct, evalCoordinates, mul_comm]
+/-- Evaluated at `j(τ)`, the coordinate pairing is the pointwise bilinear pairing of the two weak
+forms. -/
+theorem aeval_polynomialPairing (h : Φ.DualGrowth) (F : CovariantWeakForm Φ)
+    (G : DualWeakForm Φ) (τ : ℍ) :
+    aeval (ModularForm.j τ) (Φ.polynomialPairing h F G) = F.toFun τ ⬝ᵥ G.toFun τ := by
+  obtain ⟨P, rfl⟩ := Φ.polynomialWeakForm_surjective h F
+  obtain ⟨Q, rfl⟩ := (Φ.dualFrame h).polynomialWeakForm_surjective (Φ.dualGrowth_dualFrame h) G
+  have hΦ : (Φ.toFun τ)ᵀ * Φ.dual τ = 1 := by
+    rw [HolomorphicFrame.dual, ← transpose_mul,
+      nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)), transpose_one]
+  rw [polynomialPairing_polynomialWeakForm, polynomialWeakForm_toFun, polynomialWeakForm_toFun]
+  change _ = _ ⬝ᵥ (Φ.dual τ *ᵥ _)
+  rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose,
+    mulVec_mulVec, hΦ, one_mulVec]
+  simp [dotProduct, mul_comm]
 
-/-- The coordinate pairing is nondegenerate on the covariant side. -/
-public theorem polynomialPairing_nondegenerate_left {d : ℕ} {k : ℤ}
-    {Φ : WeakFrame d k} (c : CuspFactorization Φ) (F : CovariantWeakForm Φ)
-    (hF : ∀ G, polynomialPairing c F G = 0) : F = 0 :=
-  LinearMap.IsPerfPair.separatingLeft inferInstance F hF
-
-/-- The coordinate pairing is nondegenerate on the contragredient side. -/
-public theorem polynomialPairing_nondegenerate_right {d : ℕ} {k : ℤ}
-    {Φ : WeakFrame d k} (c : CuspFactorization Φ) (G : DualWeakForm Φ)
-    (hG : ∀ F, polynomialPairing c F G = 0) : G = 0 :=
-  LinearMap.IsPerfPair.separatingRight inferInstance G hG
+end WeakFrame
 
 end TauCeti.Terry

@@ -7,87 +7,81 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.Analytic.Constructions
-public import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Matrix.Normed
-public import Mathlib.Geometry.Manifold.Algebra.SMul
-public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.NumberTheory.Modular
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
-public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import TauCeti.Analysis.Calculus.ContDiff.Matrix
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
 /-!
-# Analytic dual frames and polynomial weak forms
+# Analytic dual frames and vector-valued weak forms
 
-This file isolates the algebraic and convergent-series core of the contragredient-frame
-construction.  The dual frame is the inverse transpose, never the conjugate transpose.  The
-inverse coefficients and their common disc of normal convergence are derived from analytic
-matrix inversion at the invertible constant term; they are not extra cusp assumptions.
+A `HolomorphicFrame` is a matrix-valued holomorphic function `Φ` on the upper half-plane with
+nowhere-vanishing determinant. Its contragredient frame `Φ.dual τ = (Φ τ)⁻¹ᵀ` is again a
+holomorphic frame, `Φ.dualFrame`, whose own dual is `Φ`. The dual frame is the inverse transpose,
+never the conjugate transpose.
+
+A `WeakFrame` of weight `k` additionally transforms by a matrix representation `ρ` of `SL₂(ℤ)` and
+has exponential growth at every cusp. A `VectorWeakForm d w σ` is a vector-valued function with
+holomorphic components of exponential growth at every cusp that transforms with weight `w` by the
+matrix action `σ`; the covariant weak forms of `Φ` are those of weight `k` for `ρ`, and its
+contragredient weak forms those of weight `-k` for `γ ↦ (ρ γ)⁻¹ᵀ`, that is the covariant weak forms
+of `Φ.dualFrame`. The frame coordinates `(Φ τ)⁻¹ F τ` of a covariant weak form are level-one weak
+forms of weight zero as soon as the dual frame grows at most exponentially at every cusp
+(`WeakFrame.DualGrowth`).
+
+That growth condition is derived from an analytic cusp factorization
+`Φ τ = diag(exp (2πi λ τ)) H(q)`, `q = exp (2πiτ)`, with `H` analytic at `0` and `H(0)` invertible
+(`CuspFactorization.dualGrowth`). The Taylor coefficients of `H⁻¹` and their common disc of
+convergence with those of `H` are derived from analytic matrix inversion; they are not extra cusp
+assumptions.
 -/
 
 public noncomputable section
 
-open Complex Filter Function Matrix Matrix.SpecialLinearGroup Polynomial
-open scoped BigOperators ENNReal Manifold Matrix Matrix.Norms.Operator Topology
+open Complex Filter Function Matrix Polynomial
+open scoped ENNReal Manifold Matrix Matrix.Norms.Operator MatrixGroups ModularForm Topology
+  UpperHalfPlane
 
 namespace TauCeti.Terry
 
-/-- A square complex matrix of dimension `d`. -/
-abbrev CMatrix (d : ℕ) := Matrix (Fin d) (Fin d) ℂ
+/-- A function on `ℍ` that is holomorphic and grows at most exponentially at every cusp after the
+weight-`w` slash action is a weak form for the trivial group. -/
+private theorem isWeakForm_bot {w : ℤ} {f : ℍ → ℂ} (hf : MDiff f)
+    (hgrowth : ∀ g : SL(2, ℤ), ∃ C : ℝ,
+      (f ∣[w] g) =O[UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    IsWeakForm ⊥ w f :=
+  ⟨hf, fun γ hγ ↦ by rw [Subgroup.mem_bot.mp hγ, SlashAction.slash_one], hgrowth⟩
 
-/-- A complex column vector of dimension `d`. -/
-abbrev CVector (d : ℕ) := Fin d → ℂ
+/-- A finite sum of weak forms of the same weight is a weak form. -/
+private theorem isWeakForm_sum {Γ : Subgroup SL(2, ℤ)} {w : ℤ} {ι : Type*} (s : Finset ι)
+    {f : ι → ℍ → ℂ} (hf : ∀ a, IsWeakForm Γ w (f a)) :
+    IsWeakForm Γ w fun τ ↦ ∑ a ∈ s, f a τ := by
+  simpa only [Finset.sum_fn] using
+    Finset.sum_induction f (IsWeakForm Γ w) (fun _ _ ↦ IsWeakForm.add) isWeakForm_zero
+      fun a _ ↦ hf a
 
-/-- The integral modular group. -/
-abbrev ModularGroup := Matrix.SpecialLinearGroup (Fin 2) ℤ
+/-- If `M = c • (R * A)` with `M` and `A` invertible, then `M⁻¹ (c • R v) = A⁻¹ v`: this is how
+frame coordinates cancel the automorphy factor and the representation. -/
+private theorem inv_mulVec_smul_mulVec {d : ℕ} {M R A : Matrix (Fin d) (Fin d) ℂ} {c : ℂ}
+    (v : Fin d → ℂ) (hM : M = c • (R * A)) (hMdet : M.det ≠ 0) (hAdet : A.det ≠ 0) :
+    M⁻¹ *ᵥ (c • (R *ᵥ v)) = A⁻¹ *ᵥ v := by
+  have hv : c • (R *ᵥ v) = M *ᵥ (A⁻¹ *ᵥ v) := by
+    rw [mulVec_mulVec, hM, smul_mul_assoc, mul_assoc,
+      mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hAdet), mul_one, smul_mulVec]
+  rw [hv, mulVec_mulVec, nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hMdet), one_mulVec]
 
-private theorem mdifferentiable_det {d : ℕ} (A : UpperHalfPlane → CMatrix d)
-    (hA : ∀ i j, MDiff fun τ ↦ A τ i j) : MDiff fun τ ↦ (A τ).det := by
-  rw [show (fun τ ↦ (A τ).det) = fun τ ↦
-      ∑ σ : Equiv.Perm (Fin d), ((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ i, A τ (σ i) i by
-    funext τ
-    exact Matrix.det_apply' (A τ)]
-  have hprod (σ : Equiv.Perm (Fin d)) : MDiff fun τ ↦ ∏ i, A τ (σ i) i := by
-    simpa only [Finset.prod_fn] using
-      MDifferentiable.prod (t := Finset.univ) (f := fun i τ ↦ A τ (σ i) i) fun i _ ↦ hA (σ i) i
-  simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum (t := Finset.univ)
-    fun σ _ ↦ (mdifferentiable_const : MDiff fun _ : UpperHalfPlane ↦
-      ((Equiv.Perm.sign σ : ℤ) : ℂ)).mul (hprod σ)
-
-private theorem pairing_contragredient {d : ℕ} (c : ℂ) (R A : CMatrix d) (v : CVector d)
-    (hc : c ≠ 0) (hR : IsUnit R.det) :
-    (c • (R * A))ᵀ *ᵥ (c⁻¹ • (R⁻¹)ᵀ *ᵥ v) = Aᵀ *ᵥ v := by
-  have hRT : Rᵀ * (R⁻¹)ᵀ = 1 := by
-    rw [← Matrix.transpose_mul]
-    simpa using congrArg Matrix.transpose (Matrix.nonsing_inv_mul R hR)
-  rw [Matrix.transpose_smul, Matrix.transpose_mul, Matrix.mulVec_smul,
-    Matrix.smul_mulVec, smul_smul, inv_mul_cancel₀ hc, one_smul]
-  rw [Matrix.mulVec_mulVec, mul_assoc, hRT, mul_one]
-
-private theorem pairing_covariant {d : ℕ} (c : ℂ) (R D : CMatrix d) (v : CVector d)
-    (hc : c ≠ 0) (hR : IsUnit R.det) :
-    (c⁻¹ • ((R⁻¹)ᵀ * D))ᵀ *ᵥ (c • (R *ᵥ v)) = Dᵀ *ᵥ v := by
-  rw [Matrix.transpose_smul, Matrix.transpose_mul, Matrix.transpose_transpose,
-    Matrix.mulVec_smul, Matrix.smul_mulVec, smul_smul, mul_inv_cancel₀ hc, one_smul,
-    Matrix.mulVec_mulVec, mul_assoc,
-    Matrix.nonsing_inv_mul R hR, mul_one]
-
-/-- Pointwise inverse transpose.  This is the contragredient operation; it contains no complex
-conjugation. -/
-def inverseTranspose {d : ℕ} (Φ : UpperHalfPlane → CMatrix d) (τ : UpperHalfPlane) : CMatrix d :=
-  (Φ τ)⁻¹ᵀ
-
-/-- Entrywise holomorphy and nowhere-vanishing determinant are the precise upper-half-plane
-hypotheses needed by the inverse-transpose construction. -/
+/-- A holomorphic matrix frame on the upper half-plane: entrywise holomorphic with nowhere-vanishing
+determinant. -/
 structure HolomorphicFrame (d : ℕ) where
-  /-- The actual matrix-valued frame. -/
-  toFun : UpperHalfPlane → CMatrix d
+  /-- The matrix-valued frame. -/
+  toFun : ℍ → Matrix (Fin d) (Fin d) ℂ
   /-- Every matrix entry is holomorphic on the upper half-plane. -/
   mdifferentiable_entry : ∀ i j, MDiff fun τ ↦ toFun τ i j
   /-- The determinant has no zero in the upper half-plane. -/
@@ -97,227 +91,170 @@ namespace HolomorphicFrame
 
 variable {d : ℕ} (Φ : HolomorphicFrame d)
 
-/-- The actual contragredient frame. -/
-def dual (τ : UpperHalfPlane) : CMatrix d := inverseTranspose Φ.toFun τ
+/-- The contragredient frame `τ ↦ (Φ τ)⁻¹ᵀ`, the inverse transpose; it involves no complex
+conjugation. -/
+@[expose] def dual (τ : ℍ) : Matrix (Fin d) (Fin d) ℂ := (Φ.toFun τ)⁻¹ᵀ
 
-/-- Every entry of the inverse-transpose is holomorphic; the determinant hypothesis removes the
-only possible denominator zeros in the adjugate formula. -/
-theorem dual_mdifferentiable_entry (i j : Fin d) : MDiff fun τ ↦ Φ.dual τ i j := by
-  have hdet : MDiff fun τ ↦ (Φ.toFun τ).det :=
-    mdifferentiable_det Φ.toFun Φ.mdifferentiable_entry
-  have hadj : MDiff fun τ ↦ (Φ.toFun τ).adjugate j i := by
-    rw [show (fun τ ↦ (Φ.toFun τ).adjugate j i) = fun τ ↦
-        (Matrix.updateRow (Φ.toFun τ) i (Pi.single j 1)).det by
-      funext τ
-      exact Matrix.adjugate_apply (Φ.toFun τ) j i]
-    apply mdifferentiable_det
-    intro a b
-    by_cases h : a = i
-    · subst a
-      simp only [Matrix.updateRow_self]
-      exact mdifferentiable_const
-    · simp only [Matrix.updateRow_apply, h, ↓reduceIte]
-      exact Φ.mdifferentiable_entry a b
-  rw [show (fun τ ↦ Φ.dual τ i j) =
-      (fun τ ↦ (Φ.toFun τ).det)⁻¹ * fun τ ↦ (Φ.toFun τ).adjugate j i by
-    funext τ
-    simp only [dual, inverseTranspose, Matrix.transpose_apply, Matrix.inv_def,
-      Matrix.smul_apply, Ring.inverse_eq_inv, smul_eq_mul, Pi.inv_apply, Pi.mul_apply]]
-  exact (hdet.inv Φ.det_ne_zero).mul hadj
+/-- The entries of the inverse of a holomorphic frame are holomorphic. -/
+theorem inv_mdifferentiable_entry (i j : Fin d) : MDiff fun τ ↦ (Φ.toFun τ)⁻¹ i j := by
+  have hM (a b : Fin d) : ContDiffOn ℂ 1 (fun z ↦ Φ.toFun (UpperHalfPlane.ofComplex z) a b)
+      {z : ℂ | 0 < z.im} :=
+    (UpperHalfPlane.mdifferentiable_iff.mp (Φ.mdifferentiable_entry a b)).contDiffOn
+      UpperHalfPlane.isOpen_upperHalfPlaneSet
+  exact UpperHalfPlane.mdifferentiable_iff.mpr <|
+    (ContDiffOn.matrix_inv_apply hM (fun z _ ↦ Φ.det_ne_zero _) i j).differentiableOn one_ne_zero
 
-/-- The original transpose followed by the dual frame is the identity. -/
-theorem transpose_mul_dual (τ : UpperHalfPlane) : (Φ.toFun τ)ᵀ * Φ.dual τ = 1 := by
-  rw [dual, inverseTranspose, ← transpose_mul]
-  simpa using congrArg Matrix.transpose
-    (Matrix.nonsing_inv_mul (Φ.toFun τ) (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)))
+/-- The contragredient frame, as a holomorphic frame. -/
+@[expose] def dualFrame : HolomorphicFrame d where
+  toFun := Φ.dual
+  mdifferentiable_entry i j := Φ.inv_mdifferentiable_entry j i
+  det_ne_zero τ := by
+    rw [dual, det_transpose, det_nonsing_inv, Ring.inverse_eq_inv']
+    exact inv_ne_zero (Φ.det_ne_zero τ)
 
-/-- The dual frame followed by the original transpose is the identity. -/
-theorem dual_mul_transpose (τ : UpperHalfPlane) : Φ.dual τ * (Φ.toFun τ)ᵀ = 1 := by
-  rw [dual, inverseTranspose, ← transpose_mul]
-  simpa using congrArg Matrix.transpose
-    (Matrix.mul_nonsing_inv (Φ.toFun τ) (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)))
-
-/-- Applying the dual after taking the frame pairing recovers the original column. -/
-theorem dual_mulVec_pairing (G : UpperHalfPlane → CVector d) (τ : UpperHalfPlane) :
-    Φ.dual τ *ᵥ ((Φ.toFun τ)ᵀ *ᵥ G τ) = G τ := by
-  rw [Matrix.mulVec_mulVec, Φ.dual_mul_transpose, Matrix.one_mulVec]
-
-/-- Pairing a dual-frame linear combination with the original frame recovers its coordinates. -/
-theorem pairing_dual_mulVec (v : CVector d) (τ : UpperHalfPlane) :
-    (Φ.toFun τ)ᵀ *ᵥ (Φ.dual τ *ᵥ v) = v := by
-  rw [Matrix.mulVec_mulVec, Φ.transpose_mul_dual, Matrix.one_mulVec]
+/-- Taking the contragredient frame is involutive. -/
+@[simp]
+theorem dual_dualFrame : Φ.dualFrame.dual = Φ.toFun := by
+  funext τ
+  change ((Φ.toFun τ)⁻¹ᵀ)⁻¹ᵀ = Φ.toFun τ
+  rw [transpose_nonsing_inv, transpose_transpose,
+    nonsing_inv_nonsing_inv _ (isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ))]
 
 end HolomorphicFrame
 
-/-- An actual weight-`k`, `ρ`-covariant frame on the modular group.  Growth is recorded after
-every modular translate, componentwise, so the columns are genuine weak vector-valued forms. -/
+/-- A weight-`k` frame covariant for a matrix representation `ρ` of `SL₂(ℤ)`,
+`Φ (γ • τ) = (cτ + d)ᵏ ρ(γ) Φ(τ)`, whose entries grow at most exponentially at every cusp. -/
 structure WeakFrame (d : ℕ) (k : ℤ) extends HolomorphicFrame d where
   /-- The matrix representation. -/
-  rho : ModularGroup → CMatrix d
-  /-- The actual frame covariance law. -/
-  transform : ∀ (γ : ModularGroup) (τ : UpperHalfPlane),
+  rho : SL(2, ℤ) → Matrix (Fin d) (Fin d) ℂ
+  /-- The covariance law of the frame. -/
+  transform : ∀ (γ : SL(2, ℤ)) (τ : ℍ),
     toFun (γ • τ) = UpperHalfPlane.denom γ τ ^ k • (rho γ * toFun τ)
-  /-- Native weight-`k` slash-normalized cusp growth for every translated component. -/
-  translated_growth : ∀ (g : ModularGroup) (i j : Fin d), ∃ C : ℝ,
-    (fun τ ↦ ‖UpperHalfPlane.denom g τ ^ (-k) * toFun (g • τ) i j‖) =O[
-      Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp (C * τ.im)
+  /-- Every entry grows at most exponentially at every cusp. -/
+  exists_isBigO_exp : ∀ (i j : Fin d) (g : SL(2, ℤ)), ∃ C : ℝ,
+    ((fun τ ↦ toFun τ i j) ∣[k] g) =O[UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im)
 
 namespace WeakFrame
 
 variable {d : ℕ} {k : ℤ} (Φ : WeakFrame d k)
 
-/-- Every representation matrix is invertible; this follows from covariance because both frame
-determinants and the scalar automorphy factor are nonzero. -/
-theorem rho_det_ne_zero (γ : ModularGroup) (τ : UpperHalfPlane) :
-    (Φ.rho γ).det ≠ 0 := by
+/-- Every representation matrix is invertible, since both frame determinants and the automorphy
+factor are nonzero. -/
+theorem rho_det_ne_zero (γ : SL(2, ℤ)) : (Φ.rho γ).det ≠ 0 := by
   intro hρ
-  have hdet := congrArg Matrix.det (Φ.transform γ τ)
-  rw [Matrix.det_smul, Matrix.det_mul, hρ, zero_mul, mul_zero] at hdet
-  exact Φ.det_ne_zero (γ • τ) hdet
+  have hdet := congrArg det (Φ.transform γ UpperHalfPlane.I)
+  rw [det_smul, det_mul, hρ, zero_mul, mul_zero] at hdet
+  exact Φ.det_ne_zero _ hdet
 
-/-- The inverse-transpose frame transforms with reciprocal weight and the contragredient
-representation. -/
-theorem dual_transform_native (γ : ModularGroup) (τ : UpperHalfPlane) :
-    Φ.toHolomorphicFrame.dual (γ • τ) =
-      UpperHalfPlane.denom γ τ ^ (-k) •
-        ((Φ.rho γ)⁻¹ᵀ * Φ.toHolomorphicFrame.dual τ) := by
-  rw [HolomorphicFrame.dual, inverseTranspose, Φ.transform]
-  have hρ : IsUnit (Φ.rho γ).det := isUnit_iff_ne_zero.mpr (Φ.rho_det_ne_zero γ τ)
-  have hΦ : IsUnit (Φ.toFun τ).det := isUnit_iff_ne_zero.mpr (Φ.det_ne_zero τ)
+/-- The contragredient frame transforms with weight `-k` by the contragredient representation
+`γ ↦ (ρ γ)⁻¹ᵀ`. -/
+theorem dual_transform (γ : SL(2, ℤ)) (τ : ℍ) :
+    Φ.dual (γ • τ) = UpperHalfPlane.denom γ τ ^ (-k) • ((Φ.rho γ)⁻¹ᵀ * Φ.dual τ) := by
   have hprod : IsUnit (Φ.rho γ * Φ.toFun τ).det := by
-    simpa [Matrix.det_mul] using hρ.mul hΦ
+    rw [det_mul]
+    exact isUnit_iff_ne_zero.mpr (mul_ne_zero (Φ.rho_det_ne_zero γ) (Φ.det_ne_zero τ))
   let _ : Invertible (UpperHalfPlane.denom γ τ ^ k) :=
     invertibleOfNonzero (zpow_ne_zero k (UpperHalfPlane.denom_ne_zero γ τ))
-  rw [Matrix.inv_smul _ _ hprod]
-  rw [Matrix.mul_inv_rev]
-  simp [HolomorphicFrame.dual, inverseTranspose, Matrix.transpose_mul, _root_.zpow_neg]
+  rw [HolomorphicFrame.dual, Φ.transform, inv_smul _ _ hprod, Matrix.mul_inv_rev]
+  simp [HolomorphicFrame.dual, transpose_mul, _root_.zpow_neg]
+
+/-- The contragredient frame grows at most exponentially at every cusp. This is the hypothesis
+under which frame coordinates are weak forms; it follows from a cusp factorization
+(`CuspFactorization.dualGrowth`). -/
+@[expose] def DualGrowth : Prop :=
+  ∀ (i j : Fin d) (g : SL(2, ℤ)), ∃ C : ℝ,
+    ((fun τ ↦ Φ.dual τ i j) ∣[-k] g) =O[UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im)
+
+/-- The contragredient frame of a weak frame whose dual grows at most exponentially: a weak frame
+of weight `-k` for the contragredient representation. -/
+abbrev dualFrame (h : Φ.DualGrowth) : WeakFrame d (-k) where
+  toHolomorphicFrame := Φ.toHolomorphicFrame.dualFrame
+  rho γ := (Φ.rho γ)⁻¹ᵀ
+  transform := Φ.dual_transform
+  exists_isBigO_exp := h
+
+/-- The contragredient of the contragredient frame is the frame itself, so its growth is that of
+the frame. -/
+theorem dualGrowth_dualFrame (h : Φ.DualGrowth) : (Φ.dualFrame h).DualGrowth := by
+  intro i j g
+  change ∃ C : ℝ, ((fun τ ↦ Φ.toHolomorphicFrame.dualFrame.dual τ i j) ∣[-(-k)] g) =O[
+    UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im)
+  rw [HolomorphicFrame.dual_dualFrame, neg_neg]
+  exact Φ.exists_isBigO_exp i j g
+
+/-- Multiplying a vector of weight-zero weak forms for the trivial group by the frame gives
+components that are weight-`k` weak forms for the trivial group. -/
+theorem isWeakForm_bot_mulVec {v : ℍ → Fin d → ℂ} (hv : ∀ a, IsWeakForm ⊥ 0 fun τ ↦ v τ a)
+    (i : Fin d) : IsWeakForm ⊥ k fun τ ↦ (Φ.toFun τ *ᵥ v τ) i :=
+  isWeakForm_sum (f := fun a τ ↦ Φ.toFun τ i a * v τ a) Finset.univ fun a ↦ by
+    simpa only [add_zero, Pi.mul_def] using
+      (isWeakForm_bot (Φ.mdifferentiable_entry i a) (Φ.exists_isBigO_exp i a)).mul (hv a)
 
 end WeakFrame
 
-/-- A vector-valued weak form of weight `w` for the matrix action `σ`: a componentwise holomorphic
-function with `F (γ • τ) = denom γ τ ^ w • σ γ F τ` and slash-normalized exponential growth at
-every cusp. -/
-public structure VectorWeakForm (d : ℕ) (w : ℤ) (σ : ModularGroup → CMatrix d) where
+/-- A vector-valued weak form of weight `w` for the matrix action `σ`: a function with holomorphic
+components satisfying `F (γ • τ) = (cτ + d)ʷ σ(γ) F(τ)`, every component of which grows at most
+exponentially at every cusp. -/
+@[ext]
+structure VectorWeakForm (d : ℕ) (w : ℤ) (σ : SL(2, ℤ) → Matrix (Fin d) (Fin d) ℂ) where
   /-- The vector-valued function. -/
-  toFun : UpperHalfPlane → CVector d
-  /-- Componentwise holomorphy on the upper half-plane. -/
+  toFun : ℍ → Fin d → ℂ
+  /-- Every component is holomorphic on the upper half-plane. -/
   mdifferentiable_entry : ∀ i, MDiff fun τ ↦ toFun τ i
   /-- The weight-`w` transformation law for the matrix action `σ`. -/
-  transform : ∀ (γ : ModularGroup) (τ : UpperHalfPlane),
+  transform : ∀ (γ : SL(2, ℤ)) (τ : ℍ),
     toFun (γ • τ) = UpperHalfPlane.denom γ τ ^ w • (σ γ *ᵥ toFun τ)
-  /-- Slash-normalized exponential growth at every cusp. -/
-  translated_growth : ∀ (g : ModularGroup) (i : Fin d), ∃ C : ℝ,
-    (fun τ ↦ ‖UpperHalfPlane.denom g τ ^ (-w) * toFun (g • τ) i‖) =O[
-      Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp (C * τ.im)
+  /-- Every component grows at most exponentially at every cusp. -/
+  exists_isBigO_exp : ∀ (i : Fin d) (g : SL(2, ℤ)), ∃ C : ℝ,
+    ((fun τ ↦ toFun τ i) ∣[w] g) =O[UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im)
 
-@[ext]
-public theorem VectorWeakForm.ext {d : ℕ} {w : ℤ} {σ : ModularGroup → CMatrix d}
-    {F G : VectorWeakForm d w σ} (h : F.toFun = G.toFun) : F = G := by
-  cases F
-  cases G
-  cases h
-  rfl
+/-- Every component of a vector-valued weak form is a weak form for the trivial group. -/
+theorem VectorWeakForm.isWeakForm_bot {d : ℕ} {w : ℤ} {σ : SL(2, ℤ) → Matrix (Fin d) (Fin d) ℂ}
+    (F : VectorWeakForm d w σ) (i : Fin d) : IsWeakForm ⊥ w fun τ ↦ F.toFun τ i :=
+  TauCeti.Terry.isWeakForm_bot (F.mdifferentiable_entry i) (F.exists_isBigO_exp i)
 
-/-- An actual vector-valued weak form on the contragredient side of a frame: weight `-k` and the
-contragredient representation. -/
-public abbrev DualWeakForm {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) :=
-  VectorWeakForm d (-k) fun γ ↦ (Φ.rho γ)⁻¹ᵀ
-
-/-- An actual vector-valued weak form on the original `ρ`-covariant side: weight `k` and the
-representation of the frame. -/
-public abbrev CovariantWeakForm {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) :=
+/-- The covariant weak forms of a frame: weight `k` and the representation of the frame. -/
+abbrev CovariantWeakForm {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) :=
   VectorWeakForm d k Φ.rho
 
-namespace DualWeakForm
-
-variable {d : ℕ} {k : ℤ} {Φ : WeakFrame d k} (G : DualWeakForm Φ)
-
-/-- The scalar vector of bilinear frame pairings. -/
-@[expose] public def pairing (τ : UpperHalfPlane) : CVector d := (Φ.toFun τ)ᵀ *ᵥ G.toFun τ
-
-/-- Frame pairings are holomorphic componentwise. -/
-theorem pairing_mdifferentiable (i : Fin d) : MDiff fun τ ↦ G.pairing τ i := by
-  rw [show (fun τ ↦ G.pairing τ i) = fun τ ↦ ∑ a, Φ.toFun τ a i * G.toFun τ a by
-    funext τ
-    simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply]]
-  simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum fun a _ ↦
-    (Φ.mdifferentiable_entry a i).mul (G.mdifferentiable_entry a)
-
-/-- The frame representation and its contragredient cancel in every bilinear pairing. -/
-theorem pairing_transform (γ : ModularGroup) (τ : UpperHalfPlane) :
-    G.pairing (γ • τ) = G.pairing τ := by
-  rw [pairing, pairing, Φ.transform, G.transform]
-  simpa only [_root_.zpow_neg] using pairing_contragredient
-    (UpperHalfPlane.denom γ τ ^ k) (Φ.rho γ) (Φ.toFun τ) (G.toFun τ)
-      (zpow_ne_zero k (UpperHalfPlane.denom_ne_zero γ τ))
-      (isUnit_iff_ne_zero.mpr (Φ.rho_det_ne_zero γ τ))
-
-/-- Every translated scalar pairing has an explicit exponential bound, obtained by multiplying
-the component bounds and taking a finite common exponent. -/
-theorem pairing_growth (g : ModularGroup) (i : Fin d) : ∃ C : ℝ,
-    (fun τ ↦ G.pairing (g • τ) i) =O[Filter.atTop.comap UpperHalfPlane.im]
-      fun τ ↦ Real.exp (C * τ.im) := by
-  choose CΦ hΦ using fun a : Fin d ↦ Φ.translated_growth 1 a i
-  choose CG hG using G.translated_growth 1
-  have hterm (a : Fin d) : (fun τ ↦ Φ.toFun τ a i * G.toFun τ a) =O[
-      Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp ((CΦ a + CG a) * τ.im) :=
-    (by simpa only [map_one, one_smul, UpperHalfPlane.denom_one, _root_.one_zpow, one_mul,
-      norm_mul, ← Real.exp_add, add_mul] using (hΦ a).mul (hG a) :
-      (fun τ ↦ ‖Φ.toFun τ a i * G.toFun τ a‖) =O[_] _).of_norm_left
-  refine ⟨_, (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).congr'
-    (Filter.Eventually.of_forall fun τ ↦ ?_) Filter.EventuallyEq.rfl⟩
-  simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
-  exact (congrFun (G.pairing_transform g τ) i).symm
-
-/-- Each bilinear frame pairing of an actual contragredient weak vector is a native weight-zero
-weak form on the full modular group. -/
-theorem pairing_isWeakForm (i : Fin d) : IsWeakForm ⊤ 0 (fun τ ↦ G.pairing τ i) where
-  mdifferentiable := G.pairing_mdifferentiable i
-  slash_eq γ _ := by
-    rw [ModularForm.SL_slash_zero]
-    funext τ
-    exact congrFun (G.pairing_transform γ τ) i
-  exists_isBigO_exp g := by
-    obtain ⟨C, hC⟩ := G.pairing_growth g i
-    refine ⟨C, ?_⟩
-    rw [ModularForm.SL_slash_zero]
-    exact hC
-
-end DualWeakForm
+/-- The contragredient weak forms of a frame: weight `-k` and the contragredient representation.
+These are the covariant weak forms of `Φ.dualFrame h`, definitionally. -/
+abbrev DualWeakForm {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) :=
+  VectorWeakForm d (-k) fun γ ↦ (Φ.rho γ)⁻¹ᵀ
 
 namespace CovariantWeakForm
 
 variable {d : ℕ} {k : ℤ} {Φ : WeakFrame d k} (F : CovariantWeakForm Φ)
 
-/-- Scalar coordinates obtained by pairing with the actual inverse-transpose frame. -/
-@[expose] public def pairing (τ : UpperHalfPlane) : CVector d :=
-  (Φ.toHolomorphicFrame.dual τ)ᵀ *ᵥ F.toFun τ
+/-- The coordinates `Φ(τ)⁻¹ F(τ)` of a covariant weak form in the frame. For the contragredient
+frame they are the bilinear pairings `Φ(τ)ᵀ G(τ)`. -/
+@[expose] def coordinates (τ : ℍ) : Fin d → ℂ := (Φ.toFun τ)⁻¹ *ᵥ F.toFun τ
 
-/-- The rho-side scalar coordinates are holomorphic. -/
-public theorem pairing_mdifferentiable (i : Fin d) : MDiff fun τ ↦ F.pairing τ i := by
-  rw [show (fun τ ↦ F.pairing τ i) = fun τ ↦
-      ∑ a, Φ.toHolomorphicFrame.dual τ a i * F.toFun τ a by
-    funext τ
-    simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply]]
-  simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum fun a _ ↦
-    (Φ.toHolomorphicFrame.dual_mdifferentiable_entry a i).mul (F.mdifferentiable_entry a)
+/-- The automorphy factor and the representation cancel in the frame coordinates. -/
+theorem coordinates_smul (γ : SL(2, ℤ)) (τ : ℍ) : F.coordinates (γ • τ) = F.coordinates τ := by
+  rw [coordinates, coordinates, F.transform]
+  exact inv_mulVec_smul_mulVec _ (Φ.transform γ τ) (Φ.det_ne_zero _) (Φ.det_ne_zero τ)
 
-/-- The covariant representation cancels its inverse in every dual-frame pairing. -/
-public theorem pairing_transform (γ : ModularGroup) (τ : UpperHalfPlane) :
-    F.pairing (γ • τ) = F.pairing τ := by
-  rw [pairing, pairing, Φ.dual_transform_native, F.transform]
-  simpa only [_root_.zpow_neg] using pairing_covariant
-    (UpperHalfPlane.denom γ τ ^ k) (Φ.rho γ) (Φ.dual τ) (F.toFun τ)
-      (zpow_ne_zero k (UpperHalfPlane.denom_ne_zero γ τ))
-      (isUnit_iff_ne_zero.mpr (Φ.rho_det_ne_zero γ τ))
+/-- If the contragredient frame grows at most exponentially, every frame coordinate of a covariant
+weak form is a level-one weak form of weight zero. -/
+theorem isWeakForm_coordinates (h : Φ.DualGrowth) (i : Fin d) :
+    IsWeakForm ⊤ 0 fun τ ↦ F.coordinates τ i := by
+  have hterm (a : Fin d) : IsWeakForm ⊥ 0 fun τ ↦ (Φ.toFun τ)⁻¹ i a * F.toFun τ a := by
+    have hinv : IsWeakForm ⊥ (-k) fun τ ↦ (Φ.toFun τ)⁻¹ i a :=
+      isWeakForm_bot (Φ.inv_mdifferentiable_entry i a) (h a i)
+    simpa only [neg_add_cancel, Pi.mul_def] using hinv.mul (F.isWeakForm_bot a)
+  refine (isWeakForm_sum Finset.univ hterm).of_slash_eq fun γ _ ↦ ?_
+  rw [ModularForm.SL_slash_zero]
+  funext τ
+  exact congrFun (F.coordinates_smul γ τ) i
 
 end CovariantWeakForm
 
-/-- An actual analytic cusp gauge `H`, with the one necessary local hypothesis `H(0)` invertible.
-All Taylor coefficients, including those of `H⁻¹`, are derived below. -/
-public structure CuspGauge (d : ℕ) where
-  /-- The actual matrix-valued cusp gauge. -/
-  gauge : ℂ → CMatrix d
+/-- An analytic cusp gauge `H`, with `H(0)` invertible. The Taylor coefficients of `H⁻¹` are
+derived below. -/
+structure CuspGauge (d : ℕ) where
+  /-- The matrix-valued cusp gauge. -/
+  gauge : ℂ → Matrix (Fin d) (Fin d) ℂ
   /-- Analyticity at the cusp coordinate `q = 0`. -/
   analyticAt_gauge : AnalyticAt ℂ gauge 0
   /-- The constant matrix is invertible. -/
@@ -327,63 +264,42 @@ namespace CuspGauge
 
 variable {d : ℕ} (g : CuspGauge d)
 
-/-- The Taylor series of the actual gauge, selected from its analytic germ. -/
-public def gaugeSeries : FormalMultilinearSeries ℂ ℂ (CMatrix d) :=
+/-- A power series of the gauge at `0`, chosen from its analyticity. -/
+def gaugeSeries : FormalMultilinearSeries ℂ ℂ (Matrix (Fin d) (Fin d) ℂ) :=
   Classical.choose g.analyticAt_gauge
 
-public theorem hasFPowerSeriesAt_gauge :
-    HasFPowerSeriesAt g.gauge g.gaugeSeries 0 :=
+/-- The gauge has the power series `gaugeSeries` at `0`. -/
+theorem hasFPowerSeriesAt_gauge : HasFPowerSeriesAt g.gauge g.gaugeSeries 0 :=
   Classical.choose_spec g.analyticAt_gauge
 
-/-- The Taylor coefficients of the actual gauge. -/
-public def A (n : ℕ) : CMatrix d := g.gaugeSeries n (fun _ ↦ 1)
+/-- The matrix inverse of the gauge. -/
+def inverseGauge (q : ℂ) : Matrix (Fin d) (Fin d) ℂ := Ring.inverse (g.gauge q)
 
-/-- Evaluating the selected gauge series in the constant direction gives its actual Taylor
-coefficient multiplied by the corresponding power. -/
-public theorem gaugeSeries_apply (n : ℕ) (q : ℂ) :
-    g.gaugeSeries n (fun _ ↦ q) = q ^ n • g.A n :=
-  g.gaugeSeries.apply_eq_pow_smul_coeff
-
-/-- The analytic matrix inverse of the gauge. -/
-public def inverseGauge (q : ℂ) : CMatrix d := Ring.inverse (g.gauge q)
-
-/-- Analytic matrix inversion gives an analytic inverse germ at the cusp. -/
-public theorem analyticAt_inverseGauge : AnalyticAt ℂ g.inverseGauge 0 := by
-  rw [show g.inverseGauge = Ring.inverse ∘ g.gauge by rfl]
-  have hinv : AnalyticAt ℂ (Ring.inverse : CMatrix d → CMatrix d) (g.gauge 0) :=
-    analyticAt_inverse (𝕜 := ℂ) (IsUnit.unit g.gauge_zero_isUnit)
+/-- Analytic matrix inversion gives an analytic inverse gauge at the cusp. -/
+theorem analyticAt_inverseGauge : AnalyticAt ℂ g.inverseGauge 0 := by
+  have hinv : AnalyticAt ℂ (Ring.inverse : Matrix (Fin d) (Fin d) ℂ → _) (g.gauge 0) :=
+    analyticAt_inverse (𝕜 := ℂ) g.gauge_zero_isUnit.unit
   exact hinv.comp g.analyticAt_gauge
 
-/-- The Taylor series of the analytically derived inverse gauge. -/
-public def inverseSeries : FormalMultilinearSeries ℂ ℂ (CMatrix d) :=
+/-- A power series of the inverse gauge at `0`, chosen from its analyticity. -/
+def inverseSeries : FormalMultilinearSeries ℂ ℂ (Matrix (Fin d) (Fin d) ℂ) :=
   Classical.choose g.analyticAt_inverseGauge
 
-public theorem hasFPowerSeriesAt_inverseGauge :
-    HasFPowerSeriesAt g.inverseGauge g.inverseSeries 0 :=
+/-- The inverse gauge has the power series `inverseSeries` at `0`. -/
+theorem hasFPowerSeriesAt_inverseGauge : HasFPowerSeriesAt g.inverseGauge g.inverseSeries 0 :=
   Classical.choose_spec g.analyticAt_inverseGauge
 
-/-- The inverse-gauge coefficients; these are outputs of analytic inversion, not structure
-fields. -/
-public def B (n : ℕ) : CMatrix d := g.inverseSeries n (fun _ ↦ 1)
-
-/-- Evaluating the selected inverse series in the constant direction gives its derived Taylor
-coefficient multiplied by the corresponding power. -/
-public theorem inverseSeries_apply (n : ℕ) (q : ℂ) :
-    g.inverseSeries n (fun _ ↦ q) = q ^ n • g.B n :=
-  g.inverseSeries.apply_eq_pow_smul_coeff
-
-/-- The analytic germs of `H` and `H⁻¹` have a common positive convergence ball. -/
-public theorem exists_common_ball :
+/-- The power series of `H` and `H⁻¹` converge on a common positive ball, on which `H` is
+invertible. -/
+theorem exists_common_ball :
     ∃ r : ℝ≥0∞, 0 < r ∧
       HasFPowerSeriesOnBall g.gauge g.gaugeSeries 0 r ∧
       HasFPowerSeriesOnBall g.inverseGauge g.inverseSeries 0 r ∧
       ∀ q ∈ Metric.eball (0 : ℂ) r, IsUnit (g.gauge q) := by
   obtain ⟨rA, hA⟩ := g.hasFPowerSeriesAt_gauge
   obtain ⟨rB, hB⟩ := g.hasFPowerSeriesAt_inverseGauge
-  have hunit_nhds : {M : CMatrix d | IsUnit M} ∈ 𝓝 (g.gauge 0) :=
-    Units.nhds (IsUnit.unit g.gauge_zero_isUnit)
-  have hpre : g.gauge ⁻¹' {M : CMatrix d | IsUnit M} ∈ 𝓝 0 :=
-    g.analyticAt_gauge.continuousAt hunit_nhds
+  have hpre : g.gauge ⁻¹' {M : Matrix (Fin d) (Fin d) ℂ | IsUnit M} ∈ 𝓝 0 :=
+    g.analyticAt_gauge.continuousAt (Units.nhds g.gauge_zero_isUnit.unit)
   obtain ⟨rU, hrU, hU⟩ := EMetric.mem_nhds_iff.mp hpre
   refine ⟨min rA (min rB rU), by simp [hA.r_pos, hB.r_pos, hrU],
     hA.mono (by simp [hA.r_pos, hB.r_pos, hrU]) (by simp),
@@ -391,266 +307,134 @@ public theorem exists_common_ball :
   intro q hq
   exact hU (Metric.eball_subset_eball (min_le_right _ _ |>.trans (min_le_right _ _)) hq)
 
-/-- The actual gauge coefficients normally converge on a positive analytic neighborhood. -/
-public theorem exists_hasSum_gauge :
-    ∃ r : ℝ≥0∞, 0 < r ∧ ∀ q ∈ Metric.eball (0 : ℂ) r,
-      @HasSum (CMatrix d) ℕ Matrix.linftyOpNormedAddCommGroup.toAddCommMonoid
-        PseudoMetricSpace.toUniformSpace.toTopologicalSpace
-        (fun n : ℕ ↦ g.gaugeSeries n (fun _ ↦ q - 0)) (g.gauge q)
-        (SummationFilter.unconditional ℕ) := by
-  obtain ⟨r, hr, hA, -, -⟩ := g.exists_common_ball
-  exact ⟨r, hr, fun q hq ↦ hA.hasSum_sub hq⟩
-
-/-- Normal convergence of the analytically derived inverse coefficients on the same positive
-neighborhood. -/
-public theorem exists_hasSum_inverseGauge :
-    ∃ r : ℝ≥0∞, 0 < r ∧ ∀ q ∈ Metric.eball (0 : ℂ) r,
-      @HasSum (CMatrix d) ℕ Matrix.linftyOpNormedAddCommGroup.toAddCommMonoid
-        PseudoMetricSpace.toUniformSpace.toTopologicalSpace
-        (fun n : ℕ ↦ g.inverseSeries n (fun _ ↦ q - 0)) (g.inverseGauge q)
-        (SummationFilter.unconditional ℕ) := by
-  obtain ⟨r, hr, -, hB, -⟩ := g.exists_common_ball
-  exact ⟨r, hr, fun q hq ↦ hB.hasSum_sub hq⟩
-
-/-- The inverse expansion starts with the genuine inverse of the constant coefficient. -/
+/-- The inverse expansion starts with the inverse of the constant coefficient. -/
 @[simp]
-public theorem B_zero : g.B 0 = Ring.inverse (g.A 0) :=
+theorem inverseSeries_coeff_zero :
+    g.inverseSeries.coeff 0 = Ring.inverse (g.gaugeSeries.coeff 0) :=
   (g.hasFPowerSeriesAt_inverseGauge.coeff_zero _).trans
     (congrArg Ring.inverse (g.hasFPowerSeriesAt_gauge.coeff_zero _)).symm
 
-private theorem iteratedDeriv_gauge (n : ℕ) :
-    iteratedDeriv n g.gauge 0 = n.factorial • g.A n := by
-  obtain ⟨r, hr⟩ := g.hasFPowerSeriesAt_gauge
-  rw [iteratedDeriv_eq_iteratedFDeriv, A]
+private theorem iteratedDeriv_eq_factorial_smul_coeff {f : ℂ → Matrix (Fin d) (Fin d) ℂ}
+    {p : FormalMultilinearSeries ℂ ℂ (Matrix (Fin d) (Fin d) ℂ)} (hf : HasFPowerSeriesAt f p 0)
+    (n : ℕ) : iteratedDeriv n f 0 = n.factorial • p.coeff n := by
+  obtain ⟨r, hr⟩ := hf
+  rw [iteratedDeriv_eq_iteratedFDeriv]
   exact (hr.factorial_smul (1 : ℂ) n).symm
 
-private theorem iteratedDeriv_inverseGauge (n : ℕ) :
-    iteratedDeriv n g.inverseGauge 0 = n.factorial • g.B n := by
-  obtain ⟨r, hr⟩ := g.hasFPowerSeriesAt_inverseGauge
-  rw [iteratedDeriv_eq_iteratedFDeriv, B]
-  exact (hr.factorial_smul (1 : ℂ) n).symm
-
-/-- The Taylor coefficients of the actual gauge and its analytically derived inverse satisfy the
-full finite Cauchy convolution identity. -/
-public theorem A_mul_B_convolution (n : ℕ) :
-    ∑ i ∈ Finset.range (n + 1), g.A i * g.B (n - i) = if n = 0 then 1 else 0 := by
+/-- The Taylor coefficients of `H` and `H⁻¹` satisfy the Cauchy convolution identity of
+`H H⁻¹ = 1`. -/
+theorem sum_coeff_mul_inverseSeries_coeff (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1), g.gaugeSeries.coeff i * g.inverseSeries.coeff (n - i) =
+      if n = 0 then 1 else 0 := by
   obtain ⟨r, hr, -, -, hunit⟩ := g.exists_common_ball
-  have heball : Metric.eball (0 : ℂ) r ∈ 𝓝 0 := Metric.eball_mem_nhds 0 hr
   have hprod : (fun q ↦ g.gauge q * g.inverseGauge q) =ᶠ[𝓝 0]
-      fun _ ↦ (1 : CMatrix d) := by
-    filter_upwards [heball] with q hq
+      fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℂ) := by
+    filter_upwards [Metric.eball_mem_nhds 0 hr] with q hq
     exact Ring.mul_inverse_cancel _ (hunit q hq)
   have hderiv := hprod.iteratedDeriv_eq n
   rw [iteratedDeriv_fun_mul g.analyticAt_gauge.contDiffAt
     g.analyticAt_inverseGauge.contDiffAt] at hderiv
-  simp_rw [g.iteratedDeriv_gauge, g.iteratedDeriv_inverseGauge] at hderiv
+  simp_rw [iteratedDeriv_eq_factorial_smul_coeff g.hasFPowerSeriesAt_gauge,
+    iteratedDeriv_eq_factorial_smul_coeff g.hasFPowerSeriesAt_inverseGauge] at hderiv
   rw [iteratedDeriv_const] at hderiv
   have hscaled :
       (∑ i ∈ Finset.range (n + 1),
-        n.choose i * (i.factorial • g.A i) *
-          ((n - i).factorial • g.B (n - i))) =
+        n.choose i * (i.factorial • g.gaugeSeries.coeff i) *
+          ((n - i).factorial • g.inverseSeries.coeff (n - i))) =
         n.factorial •
-          ∑ i ∈ Finset.range (n + 1), g.A i * g.B (n - i) := by
+          ∑ i ∈ Finset.range (n + 1), g.gaugeSeries.coeff i * g.inverseSeries.coeff (n - i) := by
     rw [Finset.smul_sum]
-    apply Finset.sum_congr rfl
-    intro i hi
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
     have hin : i ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
     rw [← nsmul_eq_mul]
     simp only [← Nat.cast_smul_eq_nsmul ℂ, smul_mul_assoc, mul_smul_comm, smul_smul]
     rw [← Nat.cast_mul, ← Nat.cast_mul, Nat.mul_comm (n - i).factorial,
       Nat.choose_mul_factorial_mul_factorial hin]
-  rw [hscaled] at hderiv
-  have hrhs : (if n = 0 then (1 : CMatrix d) else 0) =
-      n.factorial • (if n = 0 then (1 : CMatrix d) else 0) := by
+  have hrhs : (if n = 0 then (1 : Matrix (Fin d) (Fin d) ℂ) else 0) =
+      n.factorial • (if n = 0 then (1 : Matrix (Fin d) (Fin d) ℂ) else 0) := by
     split_ifs with hn
-    · subst n
-      simp
+    · simp [hn]
     · simp
-  rw [hrhs] at hderiv
+  rw [hscaled, hrhs] at hderiv
   ext a b
-  have hab := congrFun (congrFun hderiv a) b
-  exact nsmul_right_injective n.factorial_ne_zero hab
+  exact nsmul_right_injective n.factorial_ne_zero (congrFun (congrFun hderiv a) b)
 
-/-- The constant Taylor coefficient is invertible because it is the value of the gauge at zero. -/
-public theorem A_zero_isUnit : IsUnit (g.A 0) := by
-  have h : g.A 0 = g.gauge 0 := g.hasFPowerSeriesAt_gauge.coeff_zero _
-  exact h ▸ g.gauge_zero_isUnit
-
-/-- In every positive degree the full convolution splits into its constant-left term and a finite
-tail. -/
-public theorem positive_convolution (n : ℕ) :
-    g.A 0 * g.B (n + 1) +
-      ∑ r ∈ Finset.range (n + 1), g.A (r + 1) * g.B (n - r) = 0 := by
-  have h := g.A_mul_B_convolution (n + 1)
-  simpa [Finset.sum_range_succ', Nat.succ_sub_succ_eq_sub, add_comm, add_left_comm, add_assoc]
-    using h
-
-/-- The complete recursive inverse-coefficient formula, derived from the analytic product
-identity rather than imposed as cusp data. -/
-public theorem B_succ (n : ℕ) :
-    g.B (n + 1) = -Ring.inverse (g.A 0) *
-      ∑ r ∈ Finset.range (n + 1), g.A (r + 1) * g.B (n - r) := by
-  let S := ∑ r ∈ Finset.range (n + 1), g.A (r + 1) * g.B (n - r)
-  have h := congrArg (fun M : CMatrix d ↦ Ring.inverse (g.A 0) * M)
-    (g.positive_convolution n)
-  have h' : g.B (n + 1) + Ring.inverse (g.A 0) * S = 0 := by
-    simpa only [mul_add, ← mul_assoc, Ring.inverse_mul_cancel _ g.A_zero_isUnit, one_mul,
-      mul_zero] using h
-  exact (eq_neg_of_add_eq_zero_left h').trans (by simp [S])
-
-/-- The inverse-transpose gauge has coefficients `B n` transposed. -/
-public def dualCoeff (n : ℕ) : CMatrix d := (g.B n)ᵀ
-
-@[simp]
-theorem dualCoeff_zero : g.dualCoeff 0 = (Ring.inverse (g.A 0))ᵀ := by
-  rw [dualCoeff, g.B_zero]
-
-/-- A finite lower cut of the actual gauge series. -/
-public def partialGauge (N : ℕ) (q : ℂ) : CMatrix d :=
-  ∑ n ∈ Finset.range (N + 1), q ^ n • g.A n
-
-/-- A finite lower cut of the inverse-transpose gauge series. -/
-public def partialDualGauge (N : ℕ) (q : ℂ) : CMatrix d :=
-  ∑ n ∈ Finset.range (N + 1), q ^ n • g.dualCoeff n
-
-/-- Through every degree supplied by a finite cut, multiplying the cut of the gauge by the
-transpose of the dual-gauge cut has exactly the coefficient of the identity series.  The two
-cutoff inequalities in the filtered sum record that both factors really occur in the supplied
-cuts; no cutoff is assumed as cusp data. -/
-public theorem partialGauge_mul_partialDualGauge_coeff (N n : ℕ) (hn : n ≤ N) :
-    ∑ i ∈ (Finset.range (N + 1)).filter (fun i ↦ i ≤ n ∧ n - i ≤ N),
-        g.A i * (g.dualCoeff (n - i))ᵀ = if n = 0 then 1 else 0 := by
-  have hfilter :
-      (Finset.range (N + 1)).filter (fun i ↦ i ≤ n ∧ n - i ≤ N) =
-        Finset.range (n + 1) := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range]
-    constructor
-    · exact fun h ↦ Nat.lt_succ_of_le h.2.1
-    · intro hi
-      have hin : i ≤ n := Nat.le_of_lt_succ hi
-      exact ⟨Nat.lt_succ_of_le (hin.trans hn), hin, (Nat.sub_le n i).trans hn⟩
-  rw [hfilter]
-  simpa only [dualCoeff, Matrix.transpose_transpose] using g.A_mul_B_convolution n
-
-/-- The actual contragredient cusp gauge is the transpose of the analytic inverse. -/
-public def dualGauge (q : ℂ) : CMatrix d := (g.inverseGauge q)ᵀ
-
-/-- The transposed inverse coefficients normally converge on a positive neighborhood to the
-actual contragredient gauge. -/
-public theorem exists_hasSum_dualGauge :
-    ∃ r : ℝ≥0∞, 0 < r ∧ ∀ q ∈ Metric.eball (0 : ℂ) r,
-      @HasSum (CMatrix d) ℕ addCommMonoid instTopologicalSpaceMatrix
-        (fun n : ℕ ↦ (g.inverseSeries n (fun _ ↦ q - 0))ᵀ) (g.dualGauge q)
-        (SummationFilter.unconditional ℕ) := by
-  obtain ⟨r, hr, hsum⟩ := g.exists_hasSum_inverseGauge
-  exact ⟨r, hr, fun q hq ↦ by
-    simpa only [dualGauge] using (hsum q hq).matrix_transpose⟩
+/-- The recursive formula for the Taylor coefficients of `H⁻¹`, derived from `H H⁻¹ = 1`. -/
+theorem inverseSeries_coeff_succ (n : ℕ) :
+    g.inverseSeries.coeff (n + 1) = -Ring.inverse (g.gaugeSeries.coeff 0) *
+      ∑ r ∈ Finset.range (n + 1), g.gaugeSeries.coeff (r + 1) * g.inverseSeries.coeff (n - r) := by
+  have hA : IsUnit (g.gaugeSeries.coeff 0) := by
+    rw [show g.gaugeSeries.coeff 0 = g.gauge 0 from g.hasFPowerSeriesAt_gauge.coeff_zero _]
+    exact g.gauge_zero_isUnit
+  have hconv : g.gaugeSeries.coeff 0 * g.inverseSeries.coeff (n + 1) +
+      ∑ r ∈ Finset.range (n + 1), g.gaugeSeries.coeff (r + 1) * g.inverseSeries.coeff (n - r) =
+        0 := by
+    simpa [Finset.sum_range_succ', Nat.succ_sub_succ_eq_sub, add_comm, add_left_comm, add_assoc]
+      using g.sum_coeff_mul_inverseSeries_coeff (n + 1)
+  have h := congrArg (Ring.inverse (g.gaugeSeries.coeff 0) * ·) hconv
+  simp only [mul_add, ← mul_assoc, Ring.inverse_mul_cancel _ hA, one_mul, mul_zero] at h
+  rw [eq_neg_of_add_eq_zero_left h, neg_mul]
 
 end CuspGauge
 
-/-- The standard cusp coordinate `q(τ) = exp(2πiτ)`. -/
-public def cuspQ (τ : UpperHalfPlane) : ℂ :=
-  Function.Periodic.qParam 1 (τ : ℂ)
+/-- The diagonal exponential `diag (exp (2πi λᵢ τ))` determined by the exponent vector `λ`. -/
+def diagonalExponential {d : ℕ} (lam : Fin d → ℝ) (τ : ℍ) : Matrix (Fin d) (Fin d) ℂ :=
+  diagonal fun i ↦ Complex.exp (2 * Real.pi * Complex.I * (lam i : ℂ) * (τ : ℂ))
 
-/-- The diagonal exponential determined by the exponent vector `λ`. -/
-public def diagonalExponential {d : ℕ} (lam : Fin d → ℝ) (τ : UpperHalfPlane) : CMatrix d :=
-  Matrix.diagonal fun i ↦ Complex.exp (2 * Real.pi * Complex.I * (lam i : ℂ) * (τ : ℂ))
-
-/-- A cusp realization of an actual weak frame: the global frame factors as the diagonal
-exponential times an analytic gauge evaluated at the genuine cusp coordinate. -/
-public structure CuspFactorization {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) where
+/-- A cusp factorization of a weak frame: the frame is the diagonal exponential times an analytic
+gauge evaluated at the cusp coordinate `q = exp (2πiτ)`. -/
+structure CuspFactorization {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) where
   /-- The exponent vector of the representation at the cusp. -/
   lambda : Fin d → ℝ
   /-- The analytic residual gauge. -/
   gauge : CuspGauge d
-  /-- The actual frame factorization, not merely a formal coefficient identity. -/
+  /-- The frame factorization. -/
   factorization : ∀ τ, Φ.toFun τ =
-    diagonalExponential lambda τ * gauge.gauge (cuspQ τ)
+    diagonalExponential lambda τ * gauge.gauge (Function.Periodic.qParam 1 (τ : ℂ))
 
 namespace CuspFactorization
 
 variable {d : ℕ} {k : ℤ} {Φ : WeakFrame d k} (c : CuspFactorization Φ)
 
-/-- Every diagonal exponential is invertible. -/
-public theorem diagonalExponential_det_ne_zero (τ : UpperHalfPlane) :
-    (diagonalExponential c.lambda τ).det ≠ 0 := by
-  rw [diagonalExponential, Matrix.det_diagonal]
-  exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.exp_ne_zero _
+/-- The contragredient frame factors through the inverse diagonal exponential and the inverse
+gauge. -/
+theorem dual_factorization (τ : ℍ) :
+    Φ.dual τ = (diagonalExponential c.lambda τ)⁻¹ᵀ *
+      (c.gauge.gauge (Function.Periodic.qParam 1 (τ : ℂ)))⁻¹ᵀ := by
+  rw [HolomorphicFrame.dual, c.factorization, Matrix.mul_inv_rev, transpose_mul]
 
-/-- On the analytic inverse neighborhood, the actual contragredient frame factors through the
-inverse diagonal exponential and the analytically derived inverse gauge. -/
-public theorem dual_factorization (τ : UpperHalfPlane) :
-    Φ.toHolomorphicFrame.dual τ =
-      (diagonalExponential c.lambda τ)⁻¹ᵀ * (c.gauge.gauge (cuspQ τ))⁻¹ᵀ := by
-  rw [HolomorphicFrame.dual, inverseTranspose, c.factorization]
-  rw [Matrix.mul_inv_rev, Matrix.transpose_mul]
-
-/-- The supplied finite gauge cut is exactly the corresponding finite part of the actual frame
-series. -/
-public theorem partialFrame_eq (N : ℕ) (τ : UpperHalfPlane) :
-    diagonalExponential c.lambda τ * c.gauge.partialGauge N (cuspQ τ) =
-      ∑ n ∈ Finset.range (N + 1),
-        diagonalExponential c.lambda τ * (cuspQ τ ^ n • c.gauge.A n) := by
-  simp only [CuspGauge.partialGauge, Finset.mul_sum]
-
-/-- The supplied finite dual-gauge cut is exactly the corresponding finite part of the actual
-contragredient-frame series. -/
-public theorem partialDualFrame_eq (N : ℕ) (τ : UpperHalfPlane) :
-    (diagonalExponential c.lambda τ)⁻¹ᵀ *
-        c.gauge.partialDualGauge N (cuspQ τ) =
-      ∑ n ∈ Finset.range (N + 1),
-        (diagonalExponential c.lambda τ)⁻¹ᵀ *
-          (cuspQ τ ^ n • c.gauge.dualCoeff n) := by
-  simp only [CuspGauge.partialDualGauge, Finset.mul_sum]
-
-/-- The actual frame is the normally convergent limit of its supplied finite gauge cuts on a
-positive common analytic neighborhood. -/
-public theorem exists_hasSum_actualFrame :
-    ∃ r : ℝ≥0∞, 0 < r ∧ ∀ τ, cuspQ τ ∈ Metric.eball (0 : ℂ) r →
+/-- Near the cusp, the frame is the convergent sum of the diagonal exponential times the Taylor
+terms of the gauge. -/
+theorem exists_hasSum_frame :
+    ∃ r : ℝ≥0∞, 0 < r ∧ ∀ τ : ℍ, Function.Periodic.qParam 1 (τ : ℂ) ∈ Metric.eball (0 : ℂ) r →
       HasSum (fun n : ℕ ↦ diagonalExponential c.lambda τ *
-        (cuspQ τ ^ n • c.gauge.A n)) (Φ.toFun τ) := by
+        (Function.Periodic.qParam 1 (τ : ℂ) ^ n • c.gauge.gaugeSeries.coeff n)) (Φ.toFun τ) := by
   obtain ⟨r, hr, hA, -, -⟩ := c.gauge.exists_common_ball
   refine ⟨r, hr, fun τ hτ ↦ ?_⟩
-  have hsum := (hA.hasSum_sub hτ).mul_left (diagonalExponential c.lambda τ)
   rw [c.factorization]
-  apply hsum.congr_fun
-  intro n
-  change diagonalExponential c.lambda τ * (cuspQ τ ^ n • c.gauge.A n) =
-    diagonalExponential c.lambda τ *
-      (c.gauge.gaugeSeries n (fun _ ↦ cuspQ τ - 0))
-  rw [sub_zero, c.gauge.gaugeSeries_apply]
+  refine ((hA.hasSum_sub hτ).mul_left (diagonalExponential c.lambda τ)).congr_fun fun n ↦ ?_
+  rw [sub_zero]
+  exact congrArg _ c.gauge.gaugeSeries.apply_eq_pow_smul_coeff.symm
 
-/-- The actual dual frame is the normally convergent limit of its supplied finite dual-gauge
-cuts on the same positive inverse neighborhood. -/
-public theorem exists_hasSum_actualDualFrame :
-    ∃ r : ℝ≥0∞, 0 < r ∧ ∀ τ, cuspQ τ ∈ Metric.eball (0 : ℂ) r →
+/-- Near the cusp, the contragredient frame is the convergent sum of the inverse diagonal
+exponential times the transposed Taylor terms of the inverse gauge. -/
+theorem exists_hasSum_dual :
+    ∃ r : ℝ≥0∞, 0 < r ∧ ∀ τ : ℍ, Function.Periodic.qParam 1 (τ : ℂ) ∈ Metric.eball (0 : ℂ) r →
       HasSum (fun n : ℕ ↦ (diagonalExponential c.lambda τ)⁻¹ᵀ *
-        (cuspQ τ ^ n • c.gauge.dualCoeff n))
-        (Φ.toHolomorphicFrame.dual τ) := by
+        (Function.Periodic.qParam 1 (τ : ℂ) ^ n • (c.gauge.inverseSeries.coeff n)ᵀ))
+        (Φ.dual τ) := by
   obtain ⟨r, hr, -, hB, -⟩ := c.gauge.exists_common_ball
   refine ⟨r, hr, fun τ hτ ↦ ?_⟩
-  have hdual := (hB.hasSum_sub hτ).matrix_transpose
-  have hsum := hdual.mul_left
-    (diagonalExponential c.lambda τ)⁻¹ᵀ
-  have hres := hsum.congr_fun fun n ↦ by
-    change (diagonalExponential c.lambda τ)⁻¹ᵀ *
-        (cuspQ τ ^ n • c.gauge.dualCoeff n) =
-      (diagonalExponential c.lambda τ)⁻¹ᵀ *
-        (c.gauge.inverseSeries n (fun _ ↦ cuspQ τ - 0))ᵀ
-    rw [sub_zero, c.gauge.inverseSeries_apply, Matrix.transpose_smul]
-    rfl
-  rw [c.dual_factorization τ]
-  simpa only [CuspGauge.dualGauge, Matrix.nonsing_inv_eq_ringInverse,
-    CuspGauge.inverseGauge] using hres
+  have hsum := (hB.hasSum_sub hτ).matrix_transpose.mul_left (diagonalExponential c.lambda τ)⁻¹ᵀ
+  rw [c.dual_factorization τ, nonsing_inv_eq_ringInverse (c.gauge.gauge _)]
+  refine hsum.congr_fun fun n ↦ ?_
+  rw [sub_zero, ← transpose_smul]
+  exact congrArg (fun M ↦ _ * Mᵀ) c.gauge.inverseSeries.apply_eq_pow_smul_coeff.symm
 
-/-- At sufficiently large height, the global dual frame is the diagonal inverse exponential
-times the actual analytic inverse gauge. -/
-public theorem dual_entry_eventuallyEq (i j : Fin d) :
-    (fun τ ↦ Φ.toHolomorphicFrame.dual τ i j) =ᶠ[UpperHalfPlane.atImInfty]
-      fun τ ↦ Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) *
-        c.gauge.inverseGauge (cuspQ τ) j i := by
-  refine Filter.Eventually.of_forall fun τ ↦ ?_
+/-- The entries of the contragredient frame in terms of the exponents and the inverse gauge. -/
+theorem dual_apply (τ : ℍ) (i j : Fin d) :
+    Φ.dual τ i j = Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) *
+      c.gauge.inverseGauge (Function.Periodic.qParam 1 (τ : ℂ)) j i := by
   let v : Fin d → ℂ := fun b ↦ Complex.exp (2 * Real.pi * Complex.I * (c.lambda b : ℂ) * (τ : ℂ))
   have hv : IsUnit v := Pi.isUnit_iff.mpr fun b ↦ isUnit_iff_ne_zero.mpr (Complex.exp_ne_zero _)
   have hvi : Ring.inverse v i =
@@ -658,87 +442,57 @@ public theorem dual_entry_eventuallyEq (i j : Fin d) :
     rw [eq_inv_of_mul_eq_one_left (congrFun (Ring.inverse_mul_cancel v hv) i), ← Complex.exp_neg]
     congr 1
     ring
-  beta_reduce
-  rw [c.dual_factorization τ, diagonalExponential, Matrix.inv_diagonal, Matrix.diagonal_transpose,
-    Matrix.diagonal_mul, Matrix.transpose_apply, Matrix.nonsing_inv_eq_ringInverse]
+  rw [c.dual_factorization τ, diagonalExponential, inv_diagonal, diagonal_transpose,
+    diagonal_mul, transpose_apply, nonsing_inv_eq_ringInverse]
   exact congrArg (· * _) hvi
 
-/-- The identity-cusp growth of the inverse frame is a consequence of the real diagonal
-exponents and local boundedness of the analytic inverse gauge. -/
-public theorem dual_growth (c : CuspFactorization Φ) (i j : Fin d) : ∃ C : ℝ,
-    (fun τ ↦ Φ.toHolomorphicFrame.dual τ i j) =O[UpperHalfPlane.atImInfty]
-      fun τ ↦ Real.exp (C * τ.im) := by
-  let C : ℝ := 2 * Real.pi * c.lambda i
-  have hinv_tendsto : Tendsto (fun τ ↦ c.gauge.inverseGauge (cuspQ τ))
+/-- At the cusp `i∞`, the entries of the contragredient frame grow at most exponentially, by the
+real exponents and the continuity of the inverse gauge at `0`. -/
+private theorem dual_isBigO_exp (c : CuspFactorization Φ) (i j : Fin d) : ∃ C : ℝ,
+    (fun τ ↦ Φ.dual τ i j) =O[UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  have hinv : Tendsto (fun τ : ℍ ↦ c.gauge.inverseGauge (Function.Periodic.qParam 1 (τ : ℂ)))
       UpperHalfPlane.atImInfty (𝓝 (c.gauge.inverseGauge 0)) :=
     c.gauge.analyticAt_inverseGauge.continuousAt.tendsto.comp
       (UpperHalfPlane.qParam_tendsto_atImInfty one_pos)
-  have hinv_entry : (fun τ ↦ c.gauge.inverseGauge (cuspQ τ) j i) =O[
+  have hentry : (fun τ : ℍ ↦ c.gauge.inverseGauge (Function.Periodic.qParam 1 (τ : ℂ)) j i) =O[
       UpperHalfPlane.atImInfty] fun _ ↦ (1 : ℝ) :=
-    (((continuous_id.matrix_elem j i).tendsto _).comp hinv_tendsto).isBigO_one ℝ
-  have hexp : (fun τ : UpperHalfPlane ↦
+    (((continuous_id.matrix_elem j i).tendsto _).comp hinv).isBigO_one ℝ
+  have hexp : (fun τ : ℍ ↦
       Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ))) =O[
-        UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-    apply Asymptotics.IsBigO.of_bound 1
-    filter_upwards [] with τ
+        UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (2 * Real.pi * c.lambda i * τ.im) := by
+    refine Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun τ ↦ ?_)
     rw [one_mul, Complex.norm_exp, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    norm_num [C, Complex.mul_re]
-  refine ⟨C, ?_⟩
-  apply (hexp.mul hinv_entry).congr'
-  · filter_upwards [c.dual_entry_eventuallyEq i j] with τ hτ
-    rw [hτ]
-  · filter_upwards [] with τ
-    simp only [mul_one]
+    norm_num [Complex.mul_re]
+  refine ⟨2 * Real.pi * c.lambda i, (hexp.mul hentry).congr (fun τ ↦ (c.dual_apply τ i j).symm)
+    fun τ ↦ mul_one _⟩
 
-/-- Every native slash translate of the dual frame has exponential growth.  No inverse-growth
-hypothesis is stored in `WeakFrame`: covariance reduces this to `dual_growth`. -/
-public theorem dual_translated_growth (c : CuspFactorization Φ)
-    (g : ModularGroup) (i j : Fin d) : ∃ C : ℝ,
-    (fun τ ↦ ‖UpperHalfPlane.denom g τ ^ k *
-      Φ.toHolomorphicFrame.dual (g • τ) i j‖) =O[UpperHalfPlane.atImInfty]
-        fun τ ↦ Real.exp (C * τ.im) := by
-  choose Ca ha using fun a : Fin d ↦ c.dual_growth a j
-  have hterm (a : Fin d) : (fun τ ↦ (Φ.rho g)⁻¹ᵀ i a * Φ.toHolomorphicFrame.dual τ a j) =O[
-      UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (Ca a * τ.im) :=
-    (ha a).const_mul_left _
-  refine ⟨_, (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).norm_left.congr'
-    (Filter.Eventually.of_forall fun τ ↦ ?_) Filter.EventuallyEq.rfl⟩
-  beta_reduce
-  rw [Φ.dual_transform_native g τ]
-  simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, smul_eq_mul,
-    ← mul_assoc, ← _root_.zpow_add₀ (UpperHalfPlane.denom_ne_zero g τ),
-    add_neg_cancel, zpow_zero, one_mul]
-
+/-- **The contragredient frame grows at most exponentially at every cusp.** No growth of the
+inverse frame is assumed: covariance reduces it to the cusp `i∞`, where it follows from the cusp
+factorization. -/
+theorem dualGrowth (c : CuspFactorization Φ) : Φ.DualGrowth := by
+  intro i j g
+  choose C hC using fun a : Fin d ↦ dual_isBigO_exp c a j
+  refine ⟨_, (UpperHalfPlane.isBigO_sum_exp_mul_im fun a ↦
+    (hC a).const_mul_left ((Φ.rho g)⁻¹ᵀ i a)).congr' (Eventually.of_forall fun τ ↦ ?_)
+      EventuallyEq.rfl⟩
+  have hden := zpow_ne_zero k (UpperHalfPlane.denom_ne_zero g τ)
+  symm
+  simp only [ModularForm.SL_slash_apply, neg_neg]
+  rw [Φ.dual_transform g τ, _root_.zpow_neg, Matrix.smul_apply, smul_eq_mul, mul_right_comm,
+    inv_mul_cancel₀ hden, one_mul, Matrix.mul_apply]
 end CuspFactorization
 
-/-- Evaluate a polynomial coordinate vector at a scalar function. -/
-@[expose] public def evalCoordinates {d : ℕ} (j : UpperHalfPlane → ℂ) (P : Fin d → ℂ[X])
-    (τ : UpperHalfPlane) : CVector d :=
-  fun i ↦ aeval (j τ) (P i)
-
-/-- The global column obtained from the dual frame and polynomial coordinates. -/
-@[expose] public def dualCombination {d : ℕ} (Φ : HolomorphicFrame d) (j : UpperHalfPlane → ℂ)
-    (P : Fin d → ℂ[X]) (τ : UpperHalfPlane) : CVector d :=
-  Φ.dual τ *ᵥ evalCoordinates j P τ
-
-/-- The global column on the original representation side obtained from the frame and polynomial
-coordinates. -/
-@[expose] public def covariantCombination {d : ℕ} (Φ : HolomorphicFrame d) (j : UpperHalfPlane → ℂ)
-    (P : Fin d → ℂ[X]) (τ : UpperHalfPlane) : CVector d :=
-  Φ.toFun τ *ᵥ evalCoordinates j P τ
-
-/-- A polynomial in the modular invariant is an actual native weight-zero weak form. -/
-public theorem polynomialJ_isWeakForm (P : ℂ[X]) :
-    IsWeakForm ⊤ 0 (fun τ : UpperHalfPlane ↦ aeval (ModularForm.j τ) P) where
+/-- A polynomial in the modular invariant `j` is a level-one weak form of weight zero. -/
+theorem polynomialJ_isWeakForm (P : ℂ[X]) :
+    IsWeakForm ⊤ 0 fun τ : ℍ ↦ aeval (ModularForm.j τ) P where
   mdifferentiable := Polynomial.mdifferentiable_aeval_j P
   slash_eq γ _ := by
     rw [ModularForm.SL_slash_zero]
     funext τ
     simp only [ModularForm.j_smul_SL2Z]
   exists_isBigO_exp g := by
-    have hper : Periodic (((fun τ : UpperHalfPlane ↦ aeval (ModularForm.j τ) P) ∘
-        UpperHalfPlane.ofComplex)) 1 := by
-      intro z
+    have hper : Periodic ((fun τ : ℍ ↦ aeval (ModularForm.j τ) P) ∘
+        UpperHalfPlane.ofComplex) 1 := fun z ↦ by
       simp only [Function.comp_apply]
       exact congrArg (fun w ↦ aeval w P) (ModularForm.periodic_j_comp_ofComplex z)
     obtain ⟨C, hC⟩ := UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction
@@ -747,247 +501,15 @@ public theorem polynomialJ_isWeakForm (P : ℂ[X]) :
     rw [ModularForm.SL_slash_zero]
     simpa only [ModularForm.j_smul_SL2Z] using hC
 
-public theorem polynomialJ_translated_growth (P : ℂ[X]) (g : ModularGroup) : ∃ C : ℝ,
-    (fun τ : UpperHalfPlane ↦ ‖aeval (ModularForm.j (g • τ)) P‖) =O[
-      Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp (C * τ.im) := by
-  obtain ⟨C, hC⟩ := (polynomialJ_isWeakForm P).exists_isBigO_exp g
-  refine ⟨C, ?_⟩
-  rw [ModularForm.SL_slash_zero] at hC
-  rw [UpperHalfPlane.atImInfty] at hC
-  simpa only [ModularForm.j_smul_SL2Z, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] using
-    hC.norm_left
-
-namespace WeakFrame
-
-variable {d : ℕ} {k : ℤ} (Φ : WeakFrame d k)
-
-/-- Every polynomial coordinate vector gives an actual contragredient weak vector. -/
-@[expose] public def dualPolynomialWeakForm (c : CuspFactorization Φ) (P : Fin d → ℂ[X]) :
-    DualWeakForm Φ where
-  toFun := dualCombination Φ.toHolomorphicFrame ModularForm.j P
-  mdifferentiable_entry i := by
-    rw [show (fun τ ↦ dualCombination Φ.toHolomorphicFrame ModularForm.j P τ i) =
-        fun τ ↦ ∑ a, Φ.toHolomorphicFrame.dual τ i a * aeval (ModularForm.j τ) (P a) by
-      funext τ
-      simp only [dualCombination, Matrix.mulVec, dotProduct, evalCoordinates]]
-    simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum fun a _ ↦
-      (Φ.toHolomorphicFrame.dual_mdifferentiable_entry i a).mul
-        (polynomialJ_isWeakForm (P a)).mdifferentiable
-  transform γ τ := by
-    have hcoords : evalCoordinates ModularForm.j P (γ • τ) =
-        evalCoordinates ModularForm.j P τ := by
-      funext a
-      simp only [evalCoordinates, ModularForm.j_smul_SL2Z]
-    rw [dualCombination, Φ.dual_transform_native, hcoords, dualCombination,
-      Matrix.smul_mulVec, Matrix.mulVec_mulVec]
-  translated_growth g i := by
-    choose CΦ hΦ using fun a : Fin d ↦ c.dual_translated_growth g i a
-    rw [UpperHalfPlane.atImInfty] at hΦ
-    choose CP hP using fun a : Fin d ↦ polynomialJ_translated_growth (P a) g
-    have hterm (a : Fin d) : (fun τ : UpperHalfPlane ↦ UpperHalfPlane.denom g τ ^ k *
-        Φ.toHolomorphicFrame.dual (g • τ) i a * aeval (ModularForm.j (g • τ)) (P a)) =O[
-          Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp ((CΦ a + CP a) * τ.im) :=
-      (by simpa only [norm_mul, ← Real.exp_add, add_mul, mul_assoc] using (hΦ a).mul (hP a) :
-        (fun τ : UpperHalfPlane ↦ ‖UpperHalfPlane.denom g τ ^ k *
-          Φ.toHolomorphicFrame.dual (g • τ) i a *
-          aeval (ModularForm.j (g • τ)) (P a)‖) =O[_] _).of_norm_left
-    refine ⟨∑ a, |CΦ a + CP a|, ?_⟩
-    simpa only [dualCombination, Matrix.mulVec, dotProduct, evalCoordinates, neg_neg,
-      Finset.mul_sum, mul_assoc] using (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).norm_left
-
-/-- Every polynomial coordinate vector gives an actual rho-covariant weak vector. -/
-@[expose] public def covariantPolynomialWeakForm (P : Fin d → ℂ[X]) : CovariantWeakForm Φ where
-  toFun := covariantCombination Φ.toHolomorphicFrame ModularForm.j P
-  mdifferentiable_entry i := by
-    rw [show (fun τ ↦ covariantCombination Φ.toHolomorphicFrame ModularForm.j P τ i) =
-        fun τ ↦ ∑ a, Φ.toFun τ i a * aeval (ModularForm.j τ) (P a) by
-      funext τ
-      simp only [covariantCombination, Matrix.mulVec, dotProduct, evalCoordinates]]
-    simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum fun a _ ↦
-      (Φ.mdifferentiable_entry i a).mul (polynomialJ_isWeakForm (P a)).mdifferentiable
-  transform γ τ := by
-    have hcoords : evalCoordinates ModularForm.j P (γ • τ) =
-        evalCoordinates ModularForm.j P τ := by
-      funext a
-      simp only [evalCoordinates, ModularForm.j_smul_SL2Z]
-    rw [covariantCombination, Φ.transform, hcoords, covariantCombination,
-      Matrix.smul_mulVec, Matrix.mulVec_mulVec]
-  translated_growth g i := by
-    choose CΦ hΦ using fun a : Fin d ↦ Φ.translated_growth g i a
-    choose CP hP using fun a : Fin d ↦ polynomialJ_translated_growth (P a) g
-    have hterm (a : Fin d) : (fun τ : UpperHalfPlane ↦
-        UpperHalfPlane.denom g τ ^ (-k) * Φ.toFun (g • τ) i a *
-        aeval (ModularForm.j (g • τ)) (P a)) =O[Filter.atTop.comap UpperHalfPlane.im]
-          fun τ ↦ Real.exp ((CΦ a + CP a) * τ.im) :=
-      (by simpa only [norm_mul, ← Real.exp_add, add_mul, mul_assoc] using (hΦ a).mul (hP a) :
-        (fun τ : UpperHalfPlane ↦ ‖UpperHalfPlane.denom g τ ^ (-k) *
-          Φ.toFun (g • τ) i a *
-          aeval (ModularForm.j (g • τ)) (P a)‖) =O[_] _).of_norm_left
-    refine ⟨∑ a, |CΦ a + CP a|, ?_⟩
-    simpa only [covariantCombination, Matrix.mulVec, dotProduct, evalCoordinates,
-      Finset.mul_sum, mul_assoc] using (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).norm_left
-
-end WeakFrame
-
-namespace CovariantWeakForm
-
-variable {d : ℕ} {k : ℤ} {Φ : WeakFrame d k} (F : CovariantWeakForm Φ)
-
-/-- Coordinate growth follows from the cusp-factorized analytic inverse frame and the native
-growth of the covariant vector; it is not an extra field of either structure. -/
-public theorem pairing_growth (c : CuspFactorization Φ) (g : ModularGroup) (i : Fin d) :
-    ∃ C : ℝ, (fun τ ↦ F.pairing (g • τ) i) =O[UpperHalfPlane.atImInfty]
-      fun τ ↦ Real.exp (C * τ.im) := by
-  choose CΦ hΦ using fun a : Fin d ↦ c.dual_growth a i
-  choose CF hF using F.translated_growth 1
-  have hterm (a : Fin d) : (fun τ ↦ Φ.toHolomorphicFrame.dual τ a i * F.toFun τ a) =O[
-      UpperHalfPlane.atImInfty] fun τ ↦ Real.exp ((CΦ a + CF a) * τ.im) :=
-    (by simpa only [map_one, one_smul, UpperHalfPlane.denom_one, _root_.one_zpow, one_mul,
-      norm_mul, ← Real.exp_add, add_mul] using (hΦ a).norm_left.mul (hF a) :
-      (fun τ ↦ ‖Φ.toHolomorphicFrame.dual τ a i * F.toFun τ a‖) =O[_] _).of_norm_left
-  refine ⟨_, (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).congr'
-    (Filter.Eventually.of_forall fun τ ↦ ?_) Filter.EventuallyEq.rfl⟩
-  beta_reduce
-  rw [show F.pairing (g • τ) i = F.pairing τ i from congrFun (F.pairing_transform g τ) i]
-  simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
-
-/-- Each coordinate of an actual covariant vector is a native weight-zero weak form, with cusp
-growth supplied by the actual factorized inverse. -/
-public theorem pairing_isWeakForm (c : CuspFactorization Φ) (i : Fin d) :
-    IsWeakForm ⊤ 0 (fun τ ↦ F.pairing τ i) where
-  mdifferentiable := F.pairing_mdifferentiable i
-  slash_eq γ _ := by
-    rw [ModularForm.SL_slash_zero]
-    funext τ
-    exact congrFun (F.pairing_transform γ τ) i
-  exists_isBigO_exp g := by
-    obtain ⟨C, hC⟩ := F.pairing_growth c g i
-    exact ⟨C, by simpa only [ModularForm.SL_slash_zero] using hC⟩
-
-end CovariantWeakForm
-
-/-- A weight-zero weak form on the full modular group is a polynomial in the modular invariant
-`j`. -/
-public theorem exists_aeval_j_eq_of_isWeakForm {f : UpperHalfPlane → ℂ}
-    (hf : IsWeakForm ⊤ 0 f) : ∃ P : ℂ[X], ∀ τ, aeval (ModularForm.j τ) P = f τ := by
-  have hinv : ∀ (γ : ModularGroup) (τ : UpperHalfPlane), f (γ • τ) = f τ := fun γ τ ↦ by
-    simpa only [ModularForm.SL_slash_zero] using
-      congrFun (hf.slash_eq γ (Subgroup.mem_top γ)) τ
+/-- A level-one weak form of weight zero is a polynomial in the modular invariant `j`. -/
+theorem exists_aeval_j_eq_of_isWeakForm {f : ℍ → ℂ} (hf : IsWeakForm ⊤ 0 f) :
+    ∃ P : ℂ[X], ∀ τ, aeval (ModularForm.j τ) P = f τ := by
+  have hinv (γ : SL(2, ℤ)) (τ : ℍ) : f (γ • τ) = f τ := by
+    simpa only [ModularForm.SL_slash_zero] using congrFun (hf.slash_eq γ (Subgroup.mem_top γ)) τ
   have hmer : MeromorphicAt (UpperHalfPlane.cuspFunction 1 f) 0 := by
     simpa [Subgroup.strictLevel_top] using hf.meromorphicAt_cuspFunction_slash 1
   obtain ⟨P, hP⟩ := ModularForm.exists_aeval_j_eq (R := ℂ) hf.mdifferentiable hinv hmer
     (fun n _ ↦ ⟨(UpperHalfPlane.laurentQExpansion 1 f).coeff n, by simp⟩)
   exact ⟨P, fun τ ↦ by simpa [aeval_def] using hP τ⟩
-
-namespace HolomorphicFrame
-
-variable {d : ℕ} (Φ : HolomorphicFrame d) (j : UpperHalfPlane → ℂ)
-
-/-- Pairing a dual combination with the frame gives exactly its polynomial coordinates. -/
-theorem pairing_dualCombination (P : Fin d → ℂ[X]) (τ : UpperHalfPlane) :
-    (Φ.toFun τ)ᵀ *ᵥ dualCombination Φ j P τ = evalCoordinates j P τ :=
-  Φ.pairing_dual_mulVec _ _
-
-/-- Pairing a frame combination with the dual frame gives exactly its polynomial coordinates. -/
-public theorem pairing_covariantCombination (P : Fin d → ℂ[X]) (τ : UpperHalfPlane) :
-    (Φ.dual τ)ᵀ *ᵥ covariantCombination Φ j P τ = evalCoordinates j P τ := by
-  rw [covariantCombination, Matrix.mulVec_mulVec]
-  have h : (Φ.dual τ)ᵀ * Φ.toFun τ = 1 := by
-    simpa using congrArg Matrix.transpose (Φ.transpose_mul_dual τ)
-  rw [h, Matrix.one_mulVec]
-
-/-- Every actual dual column is reconstructed from its frame pairings. -/
-theorem reconstruct (G : UpperHalfPlane → CVector d) :
-    G = fun τ ↦ Φ.dual τ *ᵥ ((Φ.toFun τ)ᵀ *ᵥ G τ) := by
-  funext τ
-  exact (Φ.dual_mulVec_pairing G τ).symm
-
-/-- Every actual covariant column is reconstructed from its dual-frame coordinates. -/
-public theorem reconstruct_covariant (F : UpperHalfPlane → CVector d) :
-    F = fun τ ↦ Φ.toFun τ *ᵥ ((Φ.dual τ)ᵀ *ᵥ F τ) := by
-  funext τ
-  rw [Matrix.mulVec_mulVec]
-  have h : Φ.toFun τ * (Φ.dual τ)ᵀ = 1 := by
-    simpa using congrArg Matrix.transpose (Φ.dual_mul_transpose τ)
-  rw [h, Matrix.one_mulVec]
-
-/-- If all scalar frame pairings are polynomials in `j`, the dual column is globally a unique
-dual-frame polynomial combination.  The injectivity premise is supplied by the native scalar
-`j`-classification endpoint. -/
-theorem existsUnique_polynomial_coordinates
-    (hj : Function.Injective fun P : ℂ[X] ↦ fun τ : UpperHalfPlane ↦ aeval (j τ) P)
-    (G : UpperHalfPlane → CVector d)
-    (hscalar : ∀ i : Fin d, ∃ P : ℂ[X], ∀ τ, aeval (j τ) P = ((Φ.toFun τ)ᵀ *ᵥ G τ) i) :
-    ∃! P : Fin d → ℂ[X], G = dualCombination Φ j P := by
-  choose P hP using hscalar
-  refine ⟨P, ?_, ?_⟩
-  · funext τ
-    refine (Φ.dual_mulVec_pairing G τ).symm.trans (congrArg (Φ.dual τ *ᵥ ·) ?_)
-    funext i
-    exact (hP i τ).symm
-  · intro Q hQ
-    funext i
-    apply hj
-    funext τ
-    have hpair := congrFun (congrArg (fun F ↦ fun τ ↦ (Φ.toFun τ)ᵀ *ᵥ F τ) hQ) τ
-    have hQeval : ((Φ.toFun τ)ᵀ *ᵥ G τ) i = aeval (j τ) (Q i) := by
-      simpa [Φ.pairing_dualCombination, evalCoordinates] using congrFun hpair i
-    exact hQeval.symm.trans (hP i τ).symm
-
-/-- If all dual-frame coordinates are polynomials in `j`, a covariant column is globally a
-unique frame-polynomial combination. -/
-public theorem existsUnique_covariant_polynomial_coordinates
-    (hj : Function.Injective fun P : ℂ[X] ↦ fun τ : UpperHalfPlane ↦ aeval (j τ) P)
-    (F : UpperHalfPlane → CVector d)
-    (hscalar : ∀ i : Fin d, ∃ P : ℂ[X], ∀ τ, aeval (j τ) P = ((Φ.dual τ)ᵀ *ᵥ F τ) i) :
-    ∃! P : Fin d → ℂ[X], F = covariantCombination Φ j P := by
-  choose P hP using hscalar
-  refine ⟨P, ?_, ?_⟩
-  · funext τ
-    calc
-      F τ = Φ.toFun τ *ᵥ ((Φ.dual τ)ᵀ *ᵥ F τ) := congrFun (Φ.reconstruct_covariant F) τ
-      _ = Φ.toFun τ *ᵥ evalCoordinates j P τ :=
-        congrArg (Φ.toFun τ *ᵥ ·) (funext fun i ↦ (hP i τ).symm)
-      _ = covariantCombination Φ j P τ := rfl
-  · intro Q hQ
-    funext i
-    apply hj
-    funext τ
-    have hpair := congrFun (congrArg (fun H ↦ fun τ ↦ (Φ.dual τ)ᵀ *ᵥ H τ) hQ) τ
-    have hQeval : ((Φ.dual τ)ᵀ *ᵥ F τ) i = aeval (j τ) (Q i) := by
-      simpa [Φ.pairing_covariantCombination, evalCoordinates] using congrFun hpair i
-    exact hQeval.symm.trans (hP i τ).symm
-
-/-- Native level-one endpoint: if every scalar frame pairing is a weight-zero weak form, its
-coordinates are uniquely polynomials in the modular invariant `j`.  Meromorphy at the cusp and
-injectivity are supplied by TauCeti's weak-form and level-one classification theorems. -/
-theorem existsUnique_polynomial_coordinates_of_isWeakForm
-    (G : UpperHalfPlane → CVector d)
-    (hpair : ∀ i : Fin d, IsWeakForm ⊤ 0 (fun τ ↦ ((Φ.toFun τ)ᵀ *ᵥ G τ) i)) :
-    ∃! P : Fin d → ℂ[X], G = dualCombination Φ ModularForm.j P := by
-  apply Φ.existsUnique_polynomial_coordinates ModularForm.j
-  · simpa [aeval_def] using
-      (ModularForm.aeval_j_injective (R := ℂ) (RingHom.injective (algebraMap ℂ ℂ)))
-  · exact fun i ↦ exists_aeval_j_eq_of_isWeakForm (hpair i)
-
-/-- Native level-one endpoint on the original representation side. -/
-public theorem existsUnique_covariant_polynomial_coordinates_of_isWeakForm
-    (F : UpperHalfPlane → CVector d)
-    (hpair : ∀ i : Fin d, IsWeakForm ⊤ 0 (fun τ ↦ ((Φ.dual τ)ᵀ *ᵥ F τ) i)) :
-    ∃! P : Fin d → ℂ[X], F = covariantCombination Φ ModularForm.j P := by
-  apply Φ.existsUnique_covariant_polynomial_coordinates ModularForm.j
-  · simpa [aeval_def] using
-      (ModularForm.aeval_j_injective (R := ℂ) (RingHom.injective (algebraMap ℂ ℂ)))
-  · exact fun i ↦ exists_aeval_j_eq_of_isWeakForm (hpair i)
-
-end HolomorphicFrame
-
-/-- A zero frame in positive dimension exhibits why the nowhere-zero determinant hypothesis is
-necessary; it cannot have a two-sided dual. -/
-theorem zero_frame_has_no_dual {d : ℕ} (hd : 0 < d) :
-    ¬ ∃ Ψ : CMatrix d, (0 : CMatrix d) * Ψ = 1 := by
-  rintro ⟨Ψ, hΨ⟩
-  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  exact left_ne_zero_of_mul_eq_one hΨ rfl
 
 end TauCeti.Terry
