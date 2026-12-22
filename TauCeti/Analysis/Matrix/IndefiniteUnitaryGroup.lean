@@ -452,8 +452,8 @@ theorem finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det {𝕜 : Ty
       star_diagonal_mul_indefiniteDiagonal_mul_diagonal_eq_iff]
     intro i
     rcases eq_or_ne i i₀ with rfl | hi
-    · rw [Pi.mulSingle_eq_same, Units.val_inv_eq_inv_val, val_det_apply, star_inv₀, ← mul_inv, h2,
-        inv_one]
+    · simp only [Pi.mulSingle_eq_same, Units.val_inv_eq_inv_val, val_det_apply, star_inv₀,
+        ← mul_inv, h2, inv_one]
     · simp [hi]
   let f (g : indefiniteUnitaryGroup p q 𝕜) : ↥(indefiniteUnitaryGroup p q 𝕜 ⊓
       MonoidHom.ker (det : GL (p ⊕ q) 𝕜 →* 𝕜ˣ)) :=

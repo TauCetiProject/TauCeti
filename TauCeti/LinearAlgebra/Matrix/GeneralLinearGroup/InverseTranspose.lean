@@ -44,6 +44,8 @@ part of the pinned type-`A` graph automorphism.
   representatives of the left cosets of `GLₙ(s)` again visit each left coset exactly once.
 * `Subgroup.map_inverseTranspose_eq_self`: a subgroup stable under inverse transpose is its own
   image.
+* `Subgroup.inverseTranspose_mem_of_star_mem`: when `star` is trivial on the coefficients, a
+  subgroup stable under `star` is stable under inverse transpose.
 * `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices.
 * `TauCeti.inverseTranspose_permutationGL`: permutation matrices are fixed.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections, and
@@ -194,6 +196,16 @@ theorem map_inverseTranspose_eq_self {G : Subgroup (GL n A)}
   ext g
   rw [mem_map_equiv, inverseTranspose_symm]
   exact ⟨fun h ↦ inverseTranspose_inverseTranspose g ▸ hG _ h, hG g⟩
+
+open Matrix.GeneralLinearGroup in
+/-- Over a commutative semiring with trivial star, where `star` is transposition, a subgroup of
+`GL n A` stable under `star` is stable under inverse transpose. -/
+theorem inverseTranspose_mem_of_star_mem [StarRing A] [TrivialStar A] {G : Subgroup (GL n A)}
+    (hG : ∀ g ∈ G, star g ∈ G) {g : GL n A} (hg : g ∈ G) : inverseTranspose g ∈ G := by
+  have h : inverseTranspose g = star g⁻¹ := Units.ext <| by
+    rw [coe_inverseTranspose, Units.coe_star, star_eq_conjTranspose,
+      conjTranspose_eq_transpose_of_trivial]
+  exact h ▸ hG _ (G.inv_mem hg)
 
 end Subgroup
 

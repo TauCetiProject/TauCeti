@@ -205,7 +205,7 @@ theorem isSemialgebraic_iInter_eval_eq_zero [IsNoetherianRing R] [Finite σ] {ι
       ⋂ q ∈ (t : Set (MvPolynomial σ R)), {x | eval x q = 0} := by
     ext x
     have h1 := hle (range p) x
-    rw [Ideal.span, ht, ← Ideal.span, hle, forall_mem_range] at h1
+    rw [← Ideal.submodule_span_eq, ht, Ideal.submodule_span_eq, hle, forall_mem_range] at h1
     simpa using h1.symm
   rw [heq]
   exact .biInter t.finite_toSet fun q _ ↦ isSemialgebraic_eval_eq_zero q

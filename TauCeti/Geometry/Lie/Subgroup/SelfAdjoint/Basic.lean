@@ -31,7 +31,8 @@ Transposition is written `star`, which over `ℝ` is the transpose. Let
 The hypotheses are used as follows.
 
 * `K` is the fixed group of `θ g = (gᵀ)⁻¹` in `G`, for any `G`
-  (`Subgroup.mem_inf_unitarySubgroup_iff_inverseTranspose_eq`), and is compact when `G` is closed.
+  (`Subgroup.mem_inf_unitarySubgroup_iff_inverseTranspose_eq`), and is compact when `G` is closed
+  (`Subgroup.isCompact_inf_unitarySubgroup_of_isClosed`).
 * The Lie algebra of `K` is the skew part of `𝔤`, for any `G`. When `G` is transpose-stable, so is
   `𝔤` (`Subgroup.star_mem_linearLieAlgebra`), and when `G` is moreover closed, `𝔤` is the
   direct sum of its symmetric and skew parts. The trace form `tr (X Y)` is positive definite on the
@@ -56,9 +57,8 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
 ## Main results
 
 * `Subgroup.IsSelfAdjointLinearGroup.existsUnique_mul_expUnit`: the polar decomposition.
-* `Subgroup.isCompact_inf_unitarySubgroup_of_isClosed`: `K` is compact when `G` is closed.
 * `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_isClosed`: `𝔤 = 𝔭 ⊕ 𝔨`.
-* `Subgroup.hasCentralRadical_linearLieSubalgebra_of_star_mem`: `𝔤` is reductive. For a self-adjoint
+* `Subgroup.hasCentralRadical_linearLieSubalgebra_l2OpNorm`: `𝔤` is reductive. For a self-adjoint
   linear group, `Subgroup.IsSelfAdjointLinearGroup.isCompl_center_derivedSeries` and
   `Subgroup.IsSelfAdjointLinearGroup.isSemisimple_derivedSeries` give `𝔤 = Z(𝔤) ⊕ [𝔤, 𝔤]` with
   `[𝔤, 𝔤]` semisimple.
@@ -100,25 +100,6 @@ structure IsSelfAdjointLinearGroup (G : Subgroup (GL m ℝ)) : Prop where
 
 /-! ### Results that do not need all three conditions -/
 
-/-- Transposition maps a transpose-stable subgroup of `GL m ℝ` onto itself. -/
-theorem star_mem_iff_of_star_mem (hG : ∀ g ∈ G, star g ∈ G) {g : GL m ℝ} : star g ∈ G ↔ g ∈ G :=
-  ⟨fun h ↦ star_star g ▸ hG _ h, hG g⟩
-
-/-- A transpose-stable subgroup of `GL m ℝ` is stable under `θ g = (gᵀ)⁻¹`. -/
-theorem inverseTranspose_mem_of_star_mem (hG : ∀ g ∈ G, star g ∈ G) {g : GL m ℝ} (hg : g ∈ G) :
-    inverseTranspose g ∈ G := by
-  have h : inverseTranspose g = (star g)⁻¹ := by
-    rw [← star_inv]
-    refine Units.ext ?_
-    rw [coe_inverseTranspose, Units.coe_star, star_eq_conjTranspose,
-      conjTranspose_eq_transpose_of_trivial]
-  exact h ▸ G.inv_mem (hG g hg)
-
-/-- For a closed subgroup `G` of `GL m ℝ`, `K = G ∩ O(m)` is compact. -/
-theorem isCompact_inf_unitarySubgroup_of_isClosed (hGc : IsClosed (G : Set (GL m ℝ))) :
-    IsCompact ((G ⊓ unitarySubgroup (GL m ℝ) : Subgroup (GL m ℝ)) : Set (GL m ℝ)) :=
-  isCompact_unitarySubgroup.inter_left hGc
-
 /-- The Lie algebra of `K = G ∩ O(m)` is the skew part of the Lie algebra of `G`. -/
 theorem mem_linearLieAlgebra_inf_unitarySubgroup_iff {X : Matrix m m ℝ} :
     X ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieAlgebra ↔
@@ -144,8 +125,8 @@ theorem existsUnique_isSymm_add_transpose_eq_neg_of_isClosed (hGc : IsClosed (G 
   have hmem {Y : Matrix m m ℝ} : Y ∈ G.linearLieSubalgebra ↔ Y ∈ G.linearLieAlgebra :=
     mem_linearLieSubalgebra_iff hGc
   have hp {Y : G.linearLieSubalgebra} : Y ∈ θ.cartanP ↔ (Y : Matrix m m ℝ).IsSymm := by
-    rw [LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff, ← star_eq_conjTranspose,
-      ← isSelfAdjoint_iff, ← isHermitian_iff_isSelfAdjoint, isHermitian_iff_isSymm]
+    rw [LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff,
+      conjTranspose_eq_transpose_of_trivial, IsSymm]
   have hk {Y : G.linearLieSubalgebra} :
       Y ∈ θ.toLieHom.fixedSubalgebra.toSubmodule ↔ (Y : Matrix m m ℝ)ᵀ = -Y := by
     rw [LieSubalgebra.mem_toSubmodule,
@@ -167,7 +148,7 @@ theorem existsUnique_isSymm_add_transpose_eq_neg_of_isClosed (hGc : IsClosed (G 
 /-- **The Lie algebra of a closed transpose-stable subgroup of `GL m ℝ` is reductive**: its radical
 is its centre. For the `ℓ∞` operator norm on matrices this is
 `Subgroup.hasCentralRadical_linearLieSubalgebra`; here the norm is the `ℓ²` operator norm. -/
-theorem hasCentralRadical_linearLieSubalgebra_of_star_mem (hGc : IsClosed (G : Set (GL m ℝ)))
+theorem hasCentralRadical_linearLieSubalgebra_l2OpNorm (hGc : IsClosed (G : Set (GL m ℝ)))
     (hG : ∀ g ∈ G, star g ∈ G) : LieAlgebra.HasCentralRadical ℝ G.linearLieSubalgebra :=
   (G.linearLieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose
     fun _ ↦ star_mem_linearLieSubalgebra hGc hG).hasCentralRadical
@@ -240,13 +221,13 @@ algebra. -/
 theorem isCompl_center_derivedSeries :
     IsCompl (LieAlgebra.center ℝ G.linearLieSubalgebra)
       (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  have := hasCentralRadical_linearLieSubalgebra_of_star_mem hG.isClosed hG.star_mem
+  have := hasCentralRadical_linearLieSubalgebra_l2OpNorm hG.isClosed hG.star_mem
   TauCeti.isCompl_center_derivedSeries ℝ G.linearLieSubalgebra
 
 /-- The derived algebra of the Lie algebra of a self-adjoint linear group is semisimple. -/
 theorem isSemisimple_derivedSeries :
     LieAlgebra.IsSemisimple ℝ (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  have := hasCentralRadical_linearLieSubalgebra_of_star_mem hG.isClosed hG.star_mem
+  have := hasCentralRadical_linearLieSubalgebra_l2OpNorm hG.isClosed hG.star_mem
   inferInstance
 
 end IsSelfAdjointLinearGroup
