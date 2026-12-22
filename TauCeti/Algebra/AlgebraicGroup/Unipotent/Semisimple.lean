@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 public import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 
 /-!
 # Semisimple unipotent affine groups are trivial
