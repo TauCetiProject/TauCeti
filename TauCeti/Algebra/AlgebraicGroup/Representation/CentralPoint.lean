@@ -28,6 +28,8 @@ of the identity functor of `TauCeti.FGComoduleCat R H`.
   comodules.
 * `TauCeti.FGComoduleCat.centralPointNatIso`: the action of a central point as a natural
   automorphism of the identity functor. It is monoidal.
+* `TauCeti.FGComoduleCat.centralPointNatIso_hom_app`,
+  `TauCeti.FGComoduleCat.centralPointNatIso_inv_app`: its components.
 * `TauCeti.FGComoduleCat.centralPointNatIso_one`, `TauCeti.FGComoduleCat.centralPointNatIso_mul`,
   `TauCeti.FGComoduleCat.centralPointNatIso_inv`: compatibility with the product and the inverse of
   points.
@@ -110,23 +112,29 @@ private theorem centralPointNatIso_inv_app_eq_mor :
     (centralPointNatIso g hg).inv.app M = centralPointMor g⁻¹ hg.inv M :=
   NatIso.ofComponents_inv_app _ _ M
 
+/-- On each representation, the automorphism is the morphism `Comodule.centralPointHom` of the
+point. -/
 @[simp]
 theorem centralPointNatIso_hom_app :
     (centralPointNatIso g hg).hom.app M = ofHom (Comodule.centralPointHom M g hg) := by
   rw [centralPointNatIso_hom_app_eq_mor, centralPointMor]
 
+/-- On each representation, the inverse automorphism is the morphism `Comodule.centralPointHom` of
+the inverse point. -/
 @[simp]
 theorem centralPointNatIso_inv_app :
     (centralPointNatIso g hg).inv.app M = ofHom (Comodule.centralPointHom M g⁻¹ hg.inv) := by
   rw [centralPointNatIso_inv_app_eq_mor, centralPointMor]
 
 -- Not `@[simp]`: `Functor.id_obj` rewrites the left-hand side.
+/-- The automorphism acts on the elements of a representation as the point does. -/
 theorem centralPointNatIso_hom_app_apply (m : M) :
     (centralPointNatIso g hg).hom.app M m = Comodule.basePointsRepresentation (H := H) M g m := by
   rw [centralPointNatIso_hom_app_eq_mor]
   exact centralPointMor_apply g hg M m
 
 -- Not `@[simp]`: `Functor.id_obj` rewrites the left-hand side.
+/-- The inverse automorphism acts on the elements of a representation as the inverse point does. -/
 theorem centralPointNatIso_inv_app_apply (m : M) :
     (centralPointNatIso g hg).inv.app M m = Comodule.basePointsRepresentation (H := H) M g⁻¹ m := by
   rw [centralPointNatIso_inv_app_eq_mor]
