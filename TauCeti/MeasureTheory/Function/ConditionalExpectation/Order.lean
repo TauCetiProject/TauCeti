@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 
 /-!
 # Order properties of conditional expectations
@@ -18,9 +17,6 @@ This applies to terminal densities, including conditioning at a bounded stopping
 If nonnegative functions `D N` have integrals tending to `0`, then by Markov's inequality almost
 everywhere some conditional expectation `μ[D N | m]` is below any given `ε > 0`
 (`MeasureTheory.ae_exists_condExp_lt_of_tendsto_integral`).
-
-For values in an ordered Banach space, an upper bound `f n ≤ μ[g n | m]` passes to the limit under
-dominated convergence of `g n` (`MeasureTheory.ae_le_condExp_of_dominated_convergence`).
 -/
 
 public section
@@ -69,30 +65,5 @@ theorem ae_exists_condExp_lt_of_tendsto_integral {Ω : Type*} {mΩ : MeasurableS
   have h0 : μ.real {x | ∀ N, ε ≤ μ[D N | m] x} ≤ 0 :=
     ge_of_tendsto' (by simpa using hD.div_const ε) hbound
   exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 (le_antisymm h0 measureReal_nonneg)
-
-/-- An almost everywhere upper bound of `f n` by the conditional expectation of `g n` passes to the
-limit when `f n` converges to `f` almost everywhere and `g n` converges to `g` almost everywhere
-with an integrable bound. -/
-theorem ae_le_condExp_of_dominated_convergence {Ω E : Type*} {m mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Preorder E]
-    [AddLeftMono E] [ClosedIciTopology E] {f g : ℕ → Ω → E} {f₀ g₀ : Ω → E} (bound : Ω → ℝ)
-    (hg : ∀ n, AEStronglyMeasurable (g n) μ) (hbound : Integrable bound μ)
-    (hg_bound : ∀ n, ∀ᵐ ω ∂μ, ‖g n ω‖ ≤ bound ω)
-    (hf_lim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (f₀ ω)))
-    (hg_lim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ g n ω) atTop (𝓝 (g₀ ω)))
-    (hle : ∀ n, f n ≤ᵐ[μ] μ[g n | m]) : f₀ ≤ᵐ[μ] μ[g₀ | m] := by
-  suffices h : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ μ[g n | m] ω) atTop (𝓝 (μ[g₀ | m] ω)) by
-    filter_upwards [hf_lim, h, ae_all_iff.2 hle] with ω hfω hgω hleω
-    exact sub_nonneg.1 (ge_of_tendsto' (hgω.sub hfω) fun n ↦ sub_nonneg.2 (hleω n))
-  by_cases hm : m ≤ mΩ
-  swap; · simp [condExp_of_not_le hm]
-  by_cases hμm : SigmaFinite (μ.trim hm)
-  swap; · simp [condExp_of_not_sigmaFinite hm hμm]
-  have hg₀ : Integrable g₀ μ := hbound.mono' (aestronglyMeasurable_of_tendsto_ae _ hg hg_lim) <| by
-    filter_upwards [hg_lim, ae_all_iff.2 hg_bound] with ω hω hω'
-    exact le_of_tendsto' hω.norm hω'
-  exact (hg₀.isRelativeCondExp_condExp (hm := hm)).ae_tendsto_of_dominated_convergence
-    (fun n ↦ (hbound.mono' (hg n) (hg_bound n)).isRelativeCondExp_condExp) hg
-    hbound.sigmaIntegrable hg_bound hg_lim
 
 end MeasureTheory

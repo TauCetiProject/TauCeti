@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou

@@ -124,7 +124,10 @@ If `μ.trim hm` is σ-finite, the tail infima of a nonnegative sequence and the 
 monotone convergence applied to them gives the conditional Fatou lemma
 (`TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`) and conditional dominated convergence
 (`TauCeti.IsRelativeCondExp.ae_tendsto_of_dominated_convergence`). The dominating function need
-only be σ-integrable with respect to `m` (`TauCeti.SigmaIntegrable.mono'`).
+only be σ-integrable with respect to `m` (`TauCeti.SigmaIntegrable.mono'`). For values in an
+ordered Banach space, an upper bound `f n ≤ μ[g n | m]` by Mathlib's conditional expectation passes
+to the limit under dominated convergence of `g n`
+(`MeasureTheory.ae_le_condExp_of_dominated_convergence`).
 
 When `μ.trim hm` is σ-finite, conditional Jensen holds for convex lower semicontinuous functions
 (`TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`): on each piece of a common cover, `g` and
@@ -172,6 +175,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 * `TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`: conditional Fatou lemma.
 * `TauCeti.IsRelativeCondExp.ae_tendsto_of_dominated_convergence`: conditional dominated
   convergence.
+* `MeasureTheory.ae_le_condExp_of_dominated_convergence`: an upper bound by conditional
+  expectations passes to a dominated limit.
 * `TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`: conditional Jensen inequality.
 * `TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`: the tower property.
 
@@ -1342,6 +1347,30 @@ theorem ae_tendsto_of_dominated_convergence [SigmaFinite (μ.trim hm)] {f g : �
   exact squeeze_zero (fun N ↦ norm_nonneg _) hxg (by simpa using hx.2.neg)
 
 end IsRelativeCondExp
+
+/-- An almost everywhere upper bound of `f n` by the conditional expectation of `g n` passes to the
+limit when `f n` converges to `f₀` almost everywhere and `g n` converges to `g₀` almost everywhere
+with an integrable bound. -/
+theorem _root_.MeasureTheory.ae_le_condExp_of_dominated_convergence [Preorder E] [AddLeftMono E]
+    [ClosedIciTopology E] {f g : ℕ → α → E} {f₀ g₀ : α → E} (bound : α → ℝ)
+    (hg : ∀ n, AEStronglyMeasurable (g n) μ) (hbound : Integrable bound μ)
+    (hg_bound : ∀ n, ∀ᵐ x ∂μ, ‖g n x‖ ≤ bound x)
+    (hf_lim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (f₀ x)))
+    (hg_lim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (g₀ x)))
+    (hle : ∀ n, f n ≤ᵐ[μ] μ[g n | m]) : f₀ ≤ᵐ[μ] μ[g₀ | m] := by
+  suffices h : ∀ᵐ x ∂μ, Tendsto (fun n ↦ μ[g n | m] x) atTop (𝓝 (μ[g₀ | m] x)) by
+    filter_upwards [hf_lim, h, ae_all_iff.2 hle] with x hfx hgx hlex
+    exact sub_nonneg.1 (ge_of_tendsto' (hgx.sub hfx) fun n ↦ sub_nonneg.2 (hlex n))
+  by_cases hm : m ≤ m0
+  swap; · simp [condExp_of_not_le hm]
+  by_cases hμm : SigmaFinite (μ.trim hm)
+  swap; · simp [condExp_of_not_sigmaFinite hm hμm]
+  have hg₀ : Integrable g₀ μ := hbound.mono' (aestronglyMeasurable_of_tendsto_ae _ hg hg_lim) <| by
+    filter_upwards [hg_lim, ae_all_iff.2 hg_bound] with x hx hx'
+    exact le_of_tendsto' hx.norm hx'
+  exact (hg₀.isRelativeCondExp_condExp (hm := hm)).ae_tendsto_of_dominated_convergence
+    (fun n ↦ (hbound.mono' (hg n) (hg_bound n)).isRelativeCondExp_condExp) hg
+    hbound.sigmaIntegrable hg_bound hg_lim
 
 end Order
 
