@@ -40,6 +40,8 @@ homotopy equivalence, which is Kerodon's definition of weak contractibility.
   complexes, weak homotopy equivalences are homotopy equivalences.
 * `SSet.IsWeakHomotopyEquivalence.of_precomp`, `SSet.IsWeakHomotopyEquivalence.of_postcomp`:
   two out of three, and `SSet.IsWeakHomotopyEquivalence.of_comp_of_comp`: two out of six.
+* `SSet.IsWeakHomotopyEquivalence.bijective_mapπ₀`: weak homotopy equivalences induce bijections on
+  connected components.
 * `SSet.isWeaklyContractible_op_iff`: opposite preserves and reflects weak contractibility.
 * `SSet.isWeaklyContractible_iff_isWeakHomotopyEquivalence`: `K` is weakly contractible exactly
   when `K ⟶ Δ[0]` is a weak homotopy equivalence.
@@ -181,6 +183,30 @@ lemma nonempty [IsWeakHomotopyEquivalence f] [Y.Nonempty] : X.Nonempty := by
     ((isInitialOfNotNonempty hX).to ((Functor.const SimplexCategoryᵒᵖ).obj PEmpty))
   obtain ⟨y⟩ := ‹Y.Nonempty›
   exact (h.app _ y).elim
+
+/-- A weak homotopy equivalence induces a bijection on connected components, as maps into a discrete
+simplicial set detect. -/
+lemma bijective_mapπ₀ [IsWeakHomotopyEquivalence f] : Function.Bijective (mapπ₀ f) := by
+  -- Maps from `K` to the discrete simplicial set on `ι` are functions `π₀ K → ι`, compatibly with
+  -- precomposition, and homotopic maps give the same function.
+  let ι := ULift.{u} Bool
+  have hcomp (h : Y ⟶ (Functor.const SimplexCategoryᵒᵖ).obj ι) :
+      homConstEquiv ι X (f ≫ h) = homConstEquiv ι Y h ∘ mapπ₀ f :=
+    funext (π₀.rec fun x ↦ by simp [mapπ₀_mk])
+  have hhom {K : SSet.{u}} {g g' : K ⟶ (Functor.const SimplexCategoryᵒᵖ).obj ι}
+      (H : Nonempty (Homotopy g g')) : homConstEquiv ι K g = homConstEquiv ι K g' :=
+    funext (π₀.rec fun x ↦ by
+      simpa [mapπ₀_mk] using
+        congrArg (constπ₀Equiv ι) (congrFun H.some.mapπ₀_eq (π₀.mk x)))
+  refine ⟨(Function.surjective_comp_right_iff_injective (γ := ι)).1 fun s ↦ ?_,
+    (Function.injective_comp_right_iff_surjective (γ := ι)).1 fun s s' h ↦ ?_⟩
+  · obtain ⟨h, H⟩ := exists_homotopy f ((homConstEquiv ι X).symm s)
+    exact ⟨homConstEquiv ι Y h, by simpa only [hcomp, Equiv.apply_symm_apply] using hhom H⟩
+  · obtain ⟨g, rfl⟩ := (homConstEquiv ι Y).surjective s
+    obtain ⟨g', rfl⟩ := (homConstEquiv ι Y).surjective s'
+    refine hhom (nonempty_homotopy f ⟨.ofEq (congrArg _ ((homConstEquiv ι X).injective ?_))⟩)
+    rw [hcomp, hcomp]
+    exact h
 
 end IsWeakHomotopyEquivalence
 
