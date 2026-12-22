@@ -40,9 +40,9 @@ namespace CategoryTheory.Mod
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalLeftAction C D]
 
--- Mathlib's `comap_obj_X` and `comap_map_hom` simplify the projections. In naturality and
--- triangle identities the objects also occur as implicit endpoints of composition, so we
--- unfold `comap` when simplifying these composites in the underlying category.
+-- Mathlib's `comap_obj_X` and `comap_map_hom` simplify the projections. We also use
+-- `simp [comap]` to normalize the implicit objects of identities and composites in `D`,
+-- including the identity at `((comap f).obj M).X` in `comapCongr_refl`.
 
 /-- Restricting scalars along the identity morphism of a monoid object is naturally isomorphic to
 the identity functor. -/
@@ -90,8 +90,8 @@ lemma comapCongr_inv_app_hom {f g : A ⟶ B} [IsMonHom f] [IsMonHom g] (h : f = 
 @[to_additive (attr := simp)]
 lemma comapCongr_refl (f : A ⟶ B) [IsMonHom f] :
     comapCongr (D := D) (rfl : f = f) = Iso.refl (comap f) := by
-  ext M
-  exact comapCongr_hom_app_hom (rfl : f = f) M
+  ext
+  simp [comap]
 
 @[to_additive (attr := simp)]
 lemma comapCongr_symm {f g : A ⟶ B} [IsMonHom f] [IsMonHom g] (h : f = g) :
