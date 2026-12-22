@@ -363,8 +363,8 @@ theorem ofReal_mul_setLIntegral_comp_mul_rpow {F : ℝ → ℝ≥0∞} {q C : �
     ring
   calc _ = ENNReal.ofReal (c ^ (-(q + 1))) *
         (ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), F t * ENNReal.ofReal (t ^ q)) := by
-        rw [setLIntegral_comp_mul_left_mul_rpow (S := Ioi 0) F hc measurableSet_Ioi
-          (fun t => by simp only [mem_Ioi, mul_pos_iff_of_pos_left hc]) Ioi_subset_Ici_self q]
+        rw [setLIntegral_comp_mul_left_mul_rpow (S := Ioi 0) F hc
+          (fun t => by simp only [mem_Ioi, mul_pos_iff_of_pos_left hc]) q]
         ring
     _ = _ := by
         rw [h, hF, ENNReal.ofReal_mul hC]
