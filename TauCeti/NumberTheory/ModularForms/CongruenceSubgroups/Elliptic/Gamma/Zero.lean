@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import TauCeti.NumberTheory.LegendreSymbol.QuadraticCongruence
+import Mathlib.Data.Nat.Factorization.PrimePow
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
@@ -51,6 +52,10 @@ Substituting `x ↦ -x` turns `x² - x + 1` into the polynomial `x² + x + 1` of
   Kronecker symbol `(-3 | p)` at every prime `p`.
 * `CongruenceSubgroup.gamma0EllipticTwo_eq_card`, `CongruenceSubgroup.gamma0EllipticThree_eq_card`:
   the rational closed forms are the counts `ε₂` and `ε₃`.
+* `CongruenceSubgroup.gamma0EllipticTwo_mul`, `CongruenceSubgroup.gamma0EllipticThree_mul`,
+  `CongruenceSubgroup.gamma0EllipticTwo_prime_pow`,
+  `CongruenceSubgroup.gamma0EllipticThree_prime_pow`: the closed forms are multiplicative, with
+  the displayed values at prime powers.
 
 ## References
 
@@ -374,5 +379,65 @@ theorem gamma0EllipticThree_eq_card :
       TauCeti.cardStabilizerOnOrbit q = 3} := by
   rw [gamma0EllipticThree_def]
   exact_mod_cast (TauCeti.card_orderThreeElliptic_Gamma0_eq_prod N).symm
+
+@[simp]
+theorem gamma0EllipticTwo_zero : gamma0EllipticTwo 0 = 0 := by
+  simp [gamma0EllipticTwo_def]
+
+@[simp]
+theorem gamma0EllipticTwo_one : gamma0EllipticTwo 1 = 1 := by
+  simp [gamma0EllipticTwo_def]
+
+@[simp]
+theorem gamma0EllipticThree_zero : gamma0EllipticThree 0 = 0 := by
+  simp [gamma0EllipticThree_def]
+
+@[simp]
+theorem gamma0EllipticThree_one : gamma0EllipticThree 1 = 1 := by
+  simp [gamma0EllipticThree_def]
+
+/-- The closed form of `ε₂` is multiplicative. -/
+theorem gamma0EllipticTwo_mul {m n : ℕ} (h : m.Coprime n) :
+    gamma0EllipticTwo (m * n) = gamma0EllipticTwo m * gamma0EllipticTwo n := by
+  have h4 : IsPrimePow 4 := ⟨2, 2, Nat.prime_two.prime, two_pos, by norm_num⟩
+  simp only [gamma0EllipticTwo_def, h.isPrimePow_dvd_mul h4, h.primeFactors_mul,
+    Finset.prod_union h.disjoint_primeFactors]
+  split_ifs <;> simp_all
+
+/-- The closed form of `ε₃` is multiplicative. -/
+theorem gamma0EllipticThree_mul {m n : ℕ} (h : m.Coprime n) :
+    gamma0EllipticThree (m * n) = gamma0EllipticThree m * gamma0EllipticThree n := by
+  have h9 : IsPrimePow 9 := ⟨3, 2, Nat.prime_three.prime, two_pos, by norm_num⟩
+  simp only [gamma0EllipticThree_def, h.isPrimePow_dvd_mul h9, h.primeFactors_mul,
+    Finset.prod_union h.disjoint_primeFactors]
+  split_ifs <;> simp_all
+
+/-- A square `q ^ 2` of a prime divides the power `p ^ k` of a prime exactly when `p = q` and
+`2 ≤ k`. -/
+private theorem prime_sq_dvd_prime_pow_iff {p q k : ℕ} (hp : p.Prime) (hq : q.Prime) :
+    q ^ 2 ∣ p ^ k ↔ p = q ∧ 2 ≤ k := by
+  constructor
+  · intro h
+    obtain rfl : p = q := ((Nat.prime_dvd_prime_iff_eq hq hp).1
+      (hq.dvd_of_dvd_pow ((Dvd.intro_left _ rfl).trans h))).symm
+    exact ⟨rfl, (Nat.pow_dvd_pow_iff_le_right hp.one_lt).1 h⟩
+  · rintro ⟨rfl, hk⟩
+    exact Nat.pow_dvd_pow p hk
+
+/-- The closed form of `ε₂` at a prime power `p ^ k`, `k ≠ 0`: it is `1 + χ₄(p)`, except that it
+vanishes at `p = 2` and `k ≥ 2`. -/
+theorem gamma0EllipticTwo_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
+    gamma0EllipticTwo (p ^ k) = if p = 2 ∧ 2 ≤ k then 0 else (1 + ZMod.χ₄ p : ℚ) := by
+  simp only [gamma0EllipticTwo_def, show (4 : ℕ) = 2 ^ 2 by norm_num,
+    prime_sq_dvd_prime_pow_iff hp Nat.prime_two, Nat.primeFactors_prime_pow hk hp,
+    Finset.prod_singleton]
+
+/-- The closed form of `ε₃` at a prime power `p ^ k`, `k ≠ 0`: it is `1 + (p | 3)`, except that it
+vanishes at `p = 3` and `k ≥ 2`. -/
+theorem gamma0EllipticThree_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
+    gamma0EllipticThree (p ^ k) = if p = 3 ∧ 2 ≤ k then 0 else (1 + legendreSym 3 p : ℚ) := by
+  simp only [gamma0EllipticThree_def, show (9 : ℕ) = 3 ^ 2 by norm_num,
+    prime_sq_dvd_prime_pow_iff hp Nat.prime_three, Nat.primeFactors_prime_pow hk hp,
+    Finset.prod_singleton]
 
 end CongruenceSubgroup
