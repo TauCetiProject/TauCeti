@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
-import TauCeti.MeasureTheory.Function.LusinN.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.Order.OpenInterval
