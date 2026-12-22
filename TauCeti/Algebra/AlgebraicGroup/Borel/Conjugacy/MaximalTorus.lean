@@ -15,9 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 
 Over an algebraically closed field `k` of characteristic zero, any two maximal tori of an affine
 group `G` of finite type are conjugate by a rational point (Milne, Theorem 17.10). The group may
-be disconnected and need not be reduced. Applied to a closed subgroup `B` of `G`, which is again
-such a group, this says that two maximal tori of `G` contained in `B` are conjugate by a rational
-point of `B`.
+be disconnected; it is automatically reduced, by Cartier's theorem. Applied to a closed subgroup
+`B` of `G`, which is again such a group, this says that two maximal tori of `G` contained in `B`
+are conjugate by a rational point of `B`.
 
 The argument is Milne's. A maximal torus `T` lies in a Borel subgroup `B`
 (`TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelOverAlgClosed_le`), any two Borel subgroups are
@@ -26,10 +26,10 @@ conjugate (`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_conjugate_eq`), and a 
 The maximal tori of the connected solvable group `B` are conjugate by a rational point of `B`
 (`TauCeti.HopfIdeal.IsMaximalTorus.exists_eq_conjugate`).
 
-The closed-overgroup conjugacy and normalizer adjustment follow the formal proofs of
-`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq` and
-`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_mul_eq`,
-respectively.
+Conjugacy inside a closed subgroup is transported back to `G` by
+`TauCeti.HopfIdeal.exists_mem_quotientPointsSubgroup_conjugate_eq_of_map`. The normalizer
+adjustment follows the formal proof of
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_mul_eq`.
 
 Two consequences describe the rational points `N_G(T)(k)` of the normalizer of a maximal torus
 `T`: the rational points fixing the Hopf ideal of `T` under conjugation, that is, its stabilizer
@@ -92,7 +92,8 @@ private theorem IsBorelOverAlgClosed.exists_conjugate_eq_of_isMaximalTorus
 
 /-- **Conjugacy of maximal tori** (Milne, Theorem 17.10). Over an algebraically closed field of
 characteristic zero, any two maximal tori of an affine group of finite type are conjugate by a
-rational point. The group need not be connected or reduced. -/
+rational point. The group need not be connected; it is automatically reduced, by Cartier's
+theorem. -/
 theorem IsMaximalTorus.exists_conjugate_eq (hI : IsMaximalTorus k H.obj I)
     (hJ : IsMaximalTorus k H.obj J) : ∃ g : WithConv (H →ₐ[k] k), I.conjugate g = J := by
   obtain ⟨B, hBI, hB⟩ := hI.exists_isBorelOverAlgClosed_le
