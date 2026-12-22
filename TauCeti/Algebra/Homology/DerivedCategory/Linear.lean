@@ -58,12 +58,8 @@ lemma additive_of_Q_comp [Preadditive E] [(Q ⋙ G).Additive] : G.Additive := by
 variable (R) in
 /-- A functor out of the derived category is `R`-linear as soon as its composite with the
 localization functor `Q` is. -/
-lemma linear_of_Q_comp [Preadditive E] [Linear R E] [(Q ⋙ G).Linear R] : G.Linear R := by
-  have : (HomotopyCategory.quotient C (.up ℤ) ⋙ Qh ⋙ G).Linear R :=
-    Functor.linear_of_iso R (Functor.isoWhiskerRight (quotientCompQhIso C) G).symm
-  have : (Qh ⋙ G).Linear R :=
-    Functor.linear_of_full_essSurj_comp (HomotopyCategory.quotient C (.up ℤ)) _
-  exact (Localization.functor_linear_iff Qh (HomotopyCategory.quasiIso C (.up ℤ)) R (Qh ⋙ G) G).1
-    this
+lemma linear_of_Q_comp [Preadditive E] [Linear R E] [(Q ⋙ G).Linear R] : G.Linear R :=
+  (Localization.functor_linear_iff Q (HomologicalComplex.quasiIso C (.up ℤ)) R (Q ⋙ G) G).1
+    inferInstance
 
 end DerivedCategory

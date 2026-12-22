@@ -72,6 +72,21 @@ lemma mapCohomology_zero :
     F.mapCohomology (0 : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) = 0 := by
   simp only [mapCohomology_eq, ShiftedHom.map_zero, Limits.comp_zero]
 
+/-- The map `Hⁱ(M) → Hⁱ(F M)` commutes with negation. -/
+@[simp]
+lemma mapCohomology_neg (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
+    F.mapCohomology (-x) = -F.mapCohomology x := by
+  simp only [mapCohomology_eq, ShiftedHom.map, Functor.map_neg, Preadditive.neg_comp,
+    Preadditive.comp_neg]
+
+/-- The map `Hⁱ(M) → Hⁱ(F M)` is `R`-linear when `F` is. -/
+@[simp]
+lemma mapCohomology_smul {R : Type*} [Ring R] [CategoryTheory.Linear R C]
+    [CategoryTheory.Linear R D] [F.Linear R] (r : R)
+    (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) :
+    F.mapCohomology (r • x) = r • F.mapCohomology x := by
+  simp only [mapCohomology_eq, ShiftedHom.map_smul, Linear.comp_smul]
+
 /-- The map `Hⁱ(M) → Hⁱ(F M)` is natural in `M`. -/
 lemma mapCohomology_comp (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M i) (f : M ⟶ M') :
     F.mapCohomology (x ≫ f⟦i⟧' : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) M' i) =

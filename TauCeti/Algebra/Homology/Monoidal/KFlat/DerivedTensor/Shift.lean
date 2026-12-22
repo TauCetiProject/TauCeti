@@ -20,7 +20,7 @@ They are derived from the isomorphisms `K⟦n⟧ ⊗ L ≅ (K ⊗ L)⟦n⟧` and
 tensor products of cochain complexes, which are Mathlib's `CochainComplex.mapBifunctorShift₁Iso`
 and `CochainComplex.mapBifunctorShift₂Iso` for the tensor product bifunctor. The first is the
 identity on the summands `K.X p ⊗ L.X q`, and the second is multiplication by `(-1) ^ (p * n)` in
-first degree `p`; their properties on complexes are in
+first degree `p`; their compatibilities with the unitors on complexes are in
 `TauCeti/Algebra/Homology/Monoidal/Tensor/Shift.lean`.
 
 The file also proves that these isomorphisms are compatible with the unit of `⊗ᴸ` on the side which
@@ -133,13 +133,14 @@ private def shiftLeftCounit (n : ℤ) :
       naturality L L' g := by
         have h₁ := (Q.commShiftIso n).hom.naturality (K ◁ g)
         have h₂ := derivedTensorCounit_naturality (𝟙 (K⟦n⟧)) g
-        have h₃ := CochainComplex.mapBifunctorShift₁Iso_hom_naturality
-          (MonoidalCategory.curriedTensor C) n (𝟙 K) g
+        have h₃ := NatTrans.shift_app_comm
+          ((MonoidalCategory.curriedTensor C).map₂CochainComplex.flip.map g) n K
         simp only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
           MonoidalCategory.id_tensorHom] at h₂
-        simp only [CategoryTheory.Functor.map_id, ← whiskerLeft_eq_mapBifunctorMap] at h₃
-        dsimp at h₁ ⊢
-        rw [NatTrans.naturality_assoc, reassoc_of% h₂, ← Functor.map_comp_assoc, h₃,
+        dsimp at h₁ h₃ ⊢
+        simp only [Functor.commShiftIso_map₂CochainComplex_flip_hom_app,
+          ← whiskerLeft_eq_mapBifunctorMap] at h₃
+        rw [NatTrans.naturality_assoc, reassoc_of% h₂, ← Functor.map_comp_assoc, ← h₃,
           Functor.map_comp_assoc, h₁]
         simp only [Category.assoc] }
   naturality K K' f := by
@@ -147,8 +148,8 @@ private def shiftLeftCounit (n : ℤ) :
     have h₀ := (Q.commShiftIso n).inv.naturality f
     have h₁ := (Q.commShiftIso n).hom.naturality (f ▷ L)
     have h₂ := derivedTensorCounit_naturality (f⟦n⟧') (𝟙 L)
-    have h₃ := CochainComplex.mapBifunctorShift₁Iso_hom_naturality
-      (MonoidalCategory.curriedTensor C) n f (𝟙 L)
+    have h₃ := CochainComplex.mapBifunctorShift₁Iso_hom_naturality₁ (f₁ := f)
+      (K₂ := L) (F := MonoidalCategory.curriedTensor C) (x := n)
     simp only [CategoryTheory.Functor.map_id, Category.id_comp,
       MonoidalCategory.tensorHom_id] at h₂
     simp only [← whiskerRight_eq_mapBifunctorMap] at h₃
@@ -173,8 +174,8 @@ private def shiftRightCounit (n : ℤ) :
         have h₀ := (Q.commShiftIso n).inv.naturality g
         have h₁ := (Q.commShiftIso n).hom.naturality (K ◁ g)
         have h₂ := derivedTensorCounit_naturality (𝟙 K) (g⟦n⟧')
-        have h₃ := CochainComplex.mapBifunctorShift₂Iso_hom_naturality
-          (MonoidalCategory.curriedTensor C) n (𝟙 K) g
+        have h₃ := CochainComplex.mapBifunctorShift₂Iso_hom_naturality₂ (K₁ := K)
+          (f₂ := g) (F := MonoidalCategory.curriedTensor C) (y := n)
         simp only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
           MonoidalCategory.id_tensorHom] at h₂
         simp only [← whiskerLeft_eq_mapBifunctorMap] at h₃
@@ -186,13 +187,14 @@ private def shiftRightCounit (n : ℤ) :
     ext L
     have h₁ := (Q.commShiftIso n).hom.naturality (f ▷ L)
     have h₂ := derivedTensorCounit_naturality f (𝟙 (L⟦n⟧))
-    have h₃ := CochainComplex.mapBifunctorShift₂Iso_hom_naturality
-      (MonoidalCategory.curriedTensor C) n f (𝟙 L)
+    have h₃ := NatTrans.shift_app_comm
+      ((MonoidalCategory.curriedTensor C).map₂CochainComplex.map f) n L
     simp only [CategoryTheory.Functor.map_id, Category.id_comp,
       MonoidalCategory.tensorHom_id] at h₂
-    simp only [CategoryTheory.Functor.map_id, ← whiskerRight_eq_mapBifunctorMap] at h₃
-    dsimp at h₁ ⊢
-    rw [← NatTrans.naturality_assoc, reassoc_of% h₂, ← Functor.map_comp_assoc, h₃,
+    dsimp at h₁ h₃ ⊢
+    simp only [Functor.commShiftIso_map₂CochainComplex_hom_app,
+      ← whiskerRight_eq_mapBifunctorMap] at h₃
+    rw [← NatTrans.naturality_assoc, reassoc_of% h₂, ← Functor.map_comp_assoc, ← h₃,
       Functor.map_comp_assoc, h₁]
     simp only [Category.assoc]
 
@@ -315,11 +317,15 @@ theorem derivedTensorShiftLeftIso_zero_hom_app_app (X Y : DerivedCategory C) :
       (((derivedTensorCounit C).app K).app L)
     have h₂ := derivedTensorCounit_naturality
       ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K) (𝟙 L)
-    -- `CochainComplex.mapBifunctorShift₁Iso_zero_hom`, with the total complex written as `K ⊗ L`.
+    -- `Functor.commShiftIso_zero` for `- ⊗ L`, with the total complex written as `K ⊗ L`.
     have h₃ : (CochainComplex.mapBifunctorShift₁Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
         (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K ▷ L ≫
-          (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) :=
-      CochainComplex.mapBifunctorShift₁Iso_zero_hom K L _
+          (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
+      have := congr_arg (fun e ↦ e.hom.app K)
+        (((MonoidalCategory.curriedTensor C).map₂CochainComplex.flip.obj L).commShiftIso_zero ℤ)
+      simp only [Functor.CommShift.isoZero_hom_app,
+        Functor.commShiftIso_map₂CochainComplex_flip_hom_app] at this
+      exact this
     simp only [CategoryTheory.Functor.map_id, Category.id_comp,
       MonoidalCategory.tensorHom_id] at h₂
     dsimp at h₁ ⊢

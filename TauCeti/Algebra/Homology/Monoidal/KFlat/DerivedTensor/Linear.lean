@@ -101,6 +101,18 @@ lemma derivedTensor_map_add_app {X X' : DerivedCategory C} (f g : X ⟶ X')
       ((derivedTensor C).map f).app Y + ((derivedTensor C).map g).app Y :=
   ((derivedTensor C).flip.obj Y).map_add
 
+/-- The derived tensor product sends the zero morphism of the first variable to zero. -/
+@[simp]
+lemma derivedTensor_map_zero_app (X X' Y : DerivedCategory C) :
+    ((derivedTensor C).map (0 : X ⟶ X')).app Y = 0 :=
+  ((derivedTensor C).flip.obj Y).map_zero X X'
+
+/-- The derived tensor product commutes with negation of morphisms of the first variable. -/
+@[simp]
+lemma derivedTensor_map_neg_app {X X' : DerivedCategory C} (f : X ⟶ X') (Y : DerivedCategory C) :
+    ((derivedTensor C).map (-f)).app Y = -((derivedTensor C).map f).app Y :=
+  ((derivedTensor C).flip.obj Y).map_neg
+
 /-- The derived tensor product is `R`-linear in morphisms of the first variable. -/
 @[simp]
 lemma derivedTensor_map_smul_app {X X' : DerivedCategory C} (r : R) (f : X ⟶ X')

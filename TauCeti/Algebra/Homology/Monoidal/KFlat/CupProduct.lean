@@ -152,6 +152,18 @@ lemma derivedCupLeft_add (x x' : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C)
     derivedCupLeft (x + x') N = derivedCupLeft x N + derivedCupLeft x' N := by
   simp only [derivedCupLeft, derivedTensor_map_add_app, Preadditive.add_comp, Preadditive.comp_add]
 
+/-- Tensoring with the zero class is zero. -/
+@[simp]
+lemma derivedCupLeft_zero (N : DerivedCategory C) :
+    derivedCupLeft (0 : ShiftedHom 𝟙ᴰ M i) N = 0 := by
+  simp only [derivedCupLeft, derivedTensor_map_zero_app, Limits.zero_comp, Limits.comp_zero]
+
+/-- Tensoring with a class commutes with negation of the class. -/
+@[simp]
+lemma derivedCupLeft_neg (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
+    derivedCupLeft (-x) N = -derivedCupLeft x N := by
+  simp only [derivedCupLeft, derivedTensor_map_neg_app, Preadditive.neg_comp, Preadditive.comp_neg]
+
 /-- The cup product is additive in the first class. -/
 @[simp]
 theorem add_derivedCup (x x' : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
@@ -163,6 +175,30 @@ theorem add_derivedCup (x x' : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N
 theorem derivedCup_add (x : ShiftedHom 𝟙ᴰ M i) (y y' : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
     derivedCup x (y + y') h = derivedCup x y h + derivedCup x y' h := by
   simp only [derivedCup_eq_comp_derivedCupLeft, ShiftedHom.add_comp]
+
+/-- The cup product with the zero class on the left is zero. -/
+@[simp]
+theorem zero_derivedCup (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
+    derivedCup (0 : ShiftedHom 𝟙ᴰ M i) y h = 0 := by
+  simp only [derivedCup_eq_comp_derivedCupLeft, derivedCupLeft_zero, ShiftedHom.comp_zero]
+
+/-- The cup product with the zero class on the right is zero. -/
+@[simp]
+theorem derivedCup_zero (x : ShiftedHom 𝟙ᴰ M i) (h : i + j = n) :
+    derivedCup x (0 : ShiftedHom 𝟙ᴰ N j) h = 0 := by
+  simp only [derivedCup_eq_comp_derivedCupLeft, ShiftedHom.zero_comp]
+
+/-- The cup product commutes with negation of the first class. -/
+@[simp]
+theorem neg_derivedCup (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
+    derivedCup (-x) y h = -derivedCup x y h := by
+  simp only [derivedCup_eq_comp_derivedCupLeft, derivedCupLeft_neg, ShiftedHom.comp_neg]
+
+/-- The cup product commutes with negation of the second class. -/
+@[simp]
+theorem derivedCup_neg (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
+    derivedCup x (-y) h = -derivedCup x y h := by
+  simp only [derivedCup_eq_comp_derivedCupLeft, ShiftedHom.neg_comp]
 
 section Linear
 

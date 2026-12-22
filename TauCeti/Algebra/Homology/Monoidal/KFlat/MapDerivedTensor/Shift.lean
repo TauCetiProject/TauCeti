@@ -117,6 +117,73 @@ private lemma shiftLeft_right_eq_model :
   simp only [Functor.map_comp, Category.assoc]
   rw [← reassoc_of% h₃, reassoc_of% h₄]
 
+section Steps
+
+omit [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).obj X₁)]
+  [∀ (X₁ X₂ X₃ X₄ : GradedObject ℤ C), GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
+  [BraidedCategory C] [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
+
+/-- The second stage of `shiftLeft_left_eq_model`, on complexes: replace the shift of the complex
+`F K` by the complex `F (K⟦n⟧)`, using the compatibility of `eᴰ` with shifts, and use that the
+tensor comparison of `F` commutes with shifts. -/
+private lemma shiftLeft_left_complexes_step :
+    ((TauCeti.derivedTensor D).map ((Fᴰ.commShiftIso n).hom.app (Q.obj K))).app
+        (Fᴰ.obj (Q.obj L)) ≫
+      ((TauCeti.derivedTensor D).map ((eᴰ.hom.app K)⟦n⟧')).app (Fᴰ.obj (Q.obj L)) ≫
+      ((TauCeti.derivedTensor D).obj ((Q.obj (Fᶜ.obj K))⟦n⟧)).map (eᴰ.hom.app L) ≫
+      ((TauCeti.derivedTensor D).map ((Q.commShiftIso n).inv.app (Fᶜ.obj K))).app
+        (Q.obj (Fᶜ.obj L)) ≫
+      ((TauCeti.derivedTensorCounit D).app ((Fᶜ.obj K)⟦n⟧)).app (Fᶜ.obj L) ≫
+      Q.map (CochainComplex.mapBifunctorShift₁Iso (Fᶜ.obj K) (Fᶜ.obj L)
+        (MonoidalCategory.curriedTensor D) n).hom ≫
+      Q.map ((F.mapCochainTensorIso K L).hom⟦n⟧') ≫
+      (Q.commShiftIso n).hom.app (Fᶜ.obj (K ⊗ L)) ≫ (eᴰ.inv.app (K ⊗ L))⟦n⟧' =
+    ((TauCeti.derivedTensor D).map (Fᴰ.map ((Q.commShiftIso n).inv.app K))).app
+        (Fᴰ.obj (Q.obj L)) ≫
+      ((TauCeti.derivedTensor D).map (eᴰ.hom.app (K⟦n⟧))).app (Fᴰ.obj (Q.obj L)) ≫
+      ((TauCeti.derivedTensor D).obj (Q.obj (Fᶜ.obj (K⟦n⟧)))).map (eᴰ.hom.app L) ≫
+      ((TauCeti.derivedTensorCounit D).app (Fᶜ.obj (K⟦n⟧))).app (Fᶜ.obj L) ≫
+      Q.map (F.mapCochainTensorIso (K⟦n⟧) L).hom ≫
+      Q.map (Fᶜ.map (CochainComplex.mapBifunctorShift₁Iso K L
+        (MonoidalCategory.curriedTensor C) n).hom) ≫
+      Q.map ((Fᶜ.commShiftIso n).hom.app (K ⊗ L)) ≫
+      (Q.commShiftIso n).hom.app (Fᶜ.obj (K ⊗ L)) ≫ (eᴰ.inv.app (K ⊗ L))⟦n⟧' := by
+  have h₁ := NatTrans.congr_app ((TauCeti.derivedTensor D).congr_map
+    (F.mapDerivedCategoryFactors_hom_app_shift' K n)) (Fᴰ.obj (Q.obj L))
+  have h₂ := TauCeti.derivedTensorCounit_naturality ((Fᶜ.commShiftIso n).hom.app K)
+    (𝟙 (Fᶜ.obj L))
+  have h₃ := congr_arg Q.map (F.mapBifunctorShift₁Iso_hom_comp_mapCochainTensorIso K L n)
+  simp only [CategoryTheory.Functor.map_id, Category.id_comp, MonoidalCategory.tensorHom_id,
+    Functor.map_comp, NatTrans.comp_app] at h₁ h₂ h₃
+  dsimp only [Functor.comp_obj]
+  rw [NatTrans.naturality_assoc, reassoc_of% h₁, ← NatTrans.naturality_assoc, reassoc_of% h₂,
+    reassoc_of% h₃]
+
+/-- The last stage of `shiftLeft_left_eq_model`: move `eᴰ.inv` back before the shift isomorphisms
+of complexes. -/
+private lemma shiftLeft_left_factorsInv_step :
+    ((TauCeti.derivedTensor D).map (Fᴰ.map ((Q.commShiftIso n).inv.app K))).app
+        (Fᴰ.obj (Q.obj L)) ≫
+      ((TauCeti.derivedTensor D).map (eᴰ.hom.app (K⟦n⟧))).app (Fᴰ.obj (Q.obj L)) ≫
+      ((TauCeti.derivedTensor D).obj (Q.obj (Fᶜ.obj (K⟦n⟧)))).map (eᴰ.hom.app L) ≫
+      ((TauCeti.derivedTensorCounit D).app (Fᶜ.obj (K⟦n⟧))).app (Fᶜ.obj L) ≫
+      Q.map (F.mapCochainTensorIso (K⟦n⟧) L).hom ≫
+      Q.map (Fᶜ.map (CochainComplex.mapBifunctorShift₁Iso K L
+        (MonoidalCategory.curriedTensor C) n).hom) ≫
+      Q.map ((Fᶜ.commShiftIso n).hom.app (K ⊗ L)) ≫
+      (Q.commShiftIso n).hom.app (Fᶜ.obj (K ⊗ L)) ≫ (eᴰ.inv.app (K ⊗ L))⟦n⟧' =
+    F.shiftLeftModel K L n := by
+  have h₁ := F.mapDerivedCategoryFactors_inv_app_shift (K ⊗ L) n
+  have h₂ : Q.map (Fᶜ.map (CochainComplex.mapBifunctorShift₁Iso K L
+        (MonoidalCategory.curriedTensor C) n).hom) ≫ eᴰ.inv.app ((K ⊗ L)⟦n⟧) =
+      eᴰ.inv.app (K⟦n⟧ ⊗ L) ≫ Fᴰ.map (Q.map (CochainComplex.mapBifunctorShift₁Iso K L
+        (MonoidalCategory.curriedTensor C) n).hom) :=
+    eᴰ.inv.naturality _
+  dsimp only [shiftLeftModel, Functor.comp_obj]
+  rw [h₁, reassoc_of% h₂]
+
+end Steps
+
 private lemma shiftLeft_left_eq_model :
     (((TauCeti.derivedTensor D).map ((Fᴰ.commShiftIso n).hom.app (Q.obj K))).app
         (Fᴰ.obj (Q.obj L)) ≫
@@ -125,43 +192,26 @@ private lemma shiftLeft_left_eq_model :
       (((γ).app (Q.obj K)).app (Q.obj L))⟦n⟧') ≫
       (Fᴰ.map (((TauCeti.derivedTensorCounit C).app K).app L))⟦n⟧' =
     F.shiftLeftModel K L n := by
-  dsimp only [shiftLeftModel, Functor.comp_obj]
-  -- The compatibility of `eᴰ` with shifts, solved for its value at the unshifted complex `K`.
-  have hK : (Fᴰ.commShiftIso n).hom.app (Q.obj K) ≫ (eᴰ.hom.app K)⟦n⟧' ≫
-      (Q.commShiftIso n).inv.app (Fᶜ.obj K) =
-        Fᴰ.map ((Q.commShiftIso n).inv.app K) ≫ eᴰ.hom.app (K⟦n⟧) ≫
-          Q.map ((Fᶜ.commShiftIso n).hom.app K) := by
-    rw [← cancel_epi (Fᴰ.map ((Q.commShiftIso n).hom.app K)),
-      ← cancel_mono ((Q.commShiftIso n).hom.app (Fᶜ.obj K))]
-    simpa [← Functor.map_comp_assoc] using F.mapDerivedCategoryFactors_hom_app_shift K n
-  have hKL := F.mapDerivedCategoryFactors_inv_app_shift (K ⊗ L) n
-  have h₁ := F.mapDerivedTensorComparison_fac_app_app F.mapCochainTensorCurriedIso.hom K L
-  rw [derivedTensorOfMapToCochain_app_app, mapCochainTensorCurriedIso_hom_app_app] at h₁
-  have h₂ := NatTrans.congr_app ((TauCeti.derivedTensorShiftLeftIso D n).hom.naturality
-    (eᴰ.hom.app K)) (Fᴰ.obj (Q.obj L))
-  have h₃ := ((TauCeti.derivedTensorShiftLeftIso D n).hom.app (Q.obj (Fᶜ.obj K))).naturality
-    (eᴰ.hom.app L)
-  have h₄ := TauCeti.derivedTensorShiftLeftIso_hom_app_app_comp_counit
-    (Fᶜ.obj K) (Fᶜ.obj L) n
-  have h₅ := congr_arg Q.map (F.mapBifunctorShift₁Iso_hom_comp_mapCochainTensorIso K L n)
-  have h₆ := (Q.commShiftIso n).hom.naturality (F.mapCochainTensorIso K L).hom
-  -- The naturality of `eᴰ.inv`, with the total complex written as `K ⊗ L`.
-  have h₇ : Q.map (Fᶜ.map (CochainComplex.mapBifunctorShift₁Iso K L
-        (MonoidalCategory.curriedTensor C) n).hom) ≫ eᴰ.inv.app ((K ⊗ L)⟦n⟧) =
-      eᴰ.inv.app (K⟦n⟧ ⊗ L) ≫ Fᴰ.map (Q.map (CochainComplex.mapBifunctorShift₁Iso K L
-        (MonoidalCategory.curriedTensor C) n).hom) :=
-    eᴰ.inv.naturality _
-  have h₈ := NatTrans.congr_app ((TauCeti.derivedTensor D).congr_map hK) (Fᴰ.obj (Q.obj L))
-  have h₉ := TauCeti.derivedTensorCounit_naturality ((Fᶜ.commShiftIso n).hom.app K) (𝟙 (Fᶜ.obj L))
-  simp only [CategoryTheory.Functor.map_id, Category.id_comp, MonoidalCategory.tensorHom_id,
-    Functor.map_comp, NatTrans.comp_app] at h₅ h₈ h₉
-  dsimp at h₁ h₂ h₃ h₆
+  refine Eq.trans ?_
+    ((F.shiftLeft_left_complexes_step K L n).trans (F.shiftLeft_left_factorsInv_step K L n))
+  dsimp only [Functor.comp_obj]
+  -- Compute `γ` on the complexes `K` and `L`.
+  have hγ := F.mapDerivedTensorComparison_fac_app_app F.mapCochainTensorCurriedIso.hom K L
+  rw [derivedTensorOfMapToCochain_app_app, mapCochainTensorCurriedIso_hom_app_app] at hγ
+  dsimp at hγ
   simp only [Category.assoc]
-  rw [← Functor.map_comp, h₁]
+  rw [← Functor.map_comp, hγ]
   simp only [Functor.map_comp]
-  rw [← reassoc_of% h₂, ← reassoc_of% h₃, reassoc_of% h₄, ← reassoc_of% h₆,
-    NatTrans.naturality_assoc, reassoc_of% h₈, ← NatTrans.naturality_assoc, reassoc_of% h₉,
-    reassoc_of% h₅, hKL, reassoc_of% h₇]
+  -- Move `eᴰ.hom` before the shift isomorphism of `⊗ᴸ` in `D`, compute that isomorphism on the
+  -- complexes `F K` and `F L`, and move `Q.commShiftIso` past the tensor comparison.
+  have h₁ := NatTrans.congr_app ((TauCeti.derivedTensorShiftLeftIso D n).hom.naturality
+    (eᴰ.hom.app K)) (Fᴰ.obj (Q.obj L))
+  have h₂ := ((TauCeti.derivedTensorShiftLeftIso D n).hom.app (Q.obj (Fᶜ.obj K))).naturality
+    (eᴰ.hom.app L)
+  have h₃ := TauCeti.derivedTensorShiftLeftIso_hom_app_app_comp_counit (Fᶜ.obj K) (Fᶜ.obj L) n
+  have h₄ := (Q.commShiftIso n).hom.naturality (F.mapCochainTensorIso K L).hom
+  dsimp at h₁ h₂ h₄
+  rw [← reassoc_of% h₁, ← reassoc_of% h₂, reassoc_of% h₃, ← reassoc_of% h₄]
 
 end Complexes
 

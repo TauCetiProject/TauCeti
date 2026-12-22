@@ -35,7 +35,8 @@ This is the coherence used for derived restriction of module sheaves to nested o
 
 The identification `CategoryTheory.Functor.mapDerivedCategoryFactors` of the derived functor with
 `F` on complexes is compatible with the shifts
-(`CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift`,
+(`CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift`, its rearrangement
+`CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift'`, and
 `CategoryTheory.Functor.mapDerivedCategoryFactors_inv_app_shift`).
 -/
 
@@ -273,6 +274,22 @@ lemma mapDerivedCategoryFactors_hom_app_shift :
           (Q.commShiftIso n).hom.app ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) := by
   simpa [Functor.commShiftIso_comp_hom_app] using
     NatTrans.shift_app_comm F.mapDerivedCategoryFactors.hom n K
+
+/-- The compatibility `CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift` of
+`F.mapDerivedCategoryFactors` with the shifts, solved for its value at the unshifted complex `K`. -/
+lemma mapDerivedCategoryFactors_hom_app_shift' :
+    (F.mapDerivedCategory.commShiftIso n).hom.app (Q.obj K) ≫
+        (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧' ≫
+          (Q.commShiftIso n).inv.app ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) =
+      F.mapDerivedCategory.map ((Q.commShiftIso n).inv.app K) ≫
+        F.mapDerivedCategoryFactors.hom.app (K⟦n⟧) ≫
+          Q.map (((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).hom.app K) := by
+  rw [← cancel_epi (F.mapDerivedCategory.map ((Q.commShiftIso n).hom.app K)),
+    ← cancel_mono ((Q.commShiftIso n).hom.app ((F.mapHomologicalComplex _).obj K))]
+  simp only [Category.assoc, Iso.inv_hom_id_app, Functor.comp_obj, Category.comp_id]
+  rw [mapDerivedCategoryFactors_hom_app_shift,
+    ← Functor.map_comp_assoc, Iso.hom_inv_id_app]
+  simp only [Functor.comp_obj, Functor.map_id, Category.id_comp]
 
 /-- The compatibility of the inverse of `F.mapDerivedCategoryFactors` with the shifts. -/
 lemma mapDerivedCategoryFactors_inv_app_shift :
