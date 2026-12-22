@@ -77,14 +77,26 @@ private theorem braidingLineator_associativity (c c' : B) (m : M) :
     braidingLineator X (c ⊗ c') m ≫ X ⊴ₗ (αₗ c c' m).hom =
       (αₗ c c' (X ⊙ₗ m)).hom ≫ c ⊴ₗ braidingLineator X c' m ≫
         braidingLineator X c (c' ⊙ₗ m) := by
+  /- Both sides are rewritten into paths of action associators around morphisms acting on `m`,
+  and then compared using the hexagon identity `braiding_tensor_left_hom` for `β_ (c ⊗ c') X`. -/
+  -- The action pentagon, used to move the trailing `X ⊴ₗ (αₗ c c' m).hom` on the left.
   have hL : (αₗ X (c ⊗ c') m).hom ≫ X ⊴ₗ (αₗ c c' m).hom =
       (α_ X c c').inv ⊵ₗ m ≫ (αₗ (X ⊗ c) c' m).hom ≫ (αₗ X c (c' ⊙ₗ m)).hom := by
     rw [← associator_actionHom, inv_hom_actionHomLeft_assoc]
   simp only [braidingLineator, Category.assoc, actionHomRight_comp]
-  rw [hL, actionHomLeft_action, ← associator_actionHom_hom_inv_assoc,
-    actionHomRight_actionHomLeft_assoc, Iso.hom_inv_id_assoc]
+  -- Left: apply `hL`. Right: write `(β_ c X).hom ⊵ₗ (c' ⊙ₗ m)` as `((β_ c X).hom ▷ c') ⊵ₗ m`
+  -- between action associators.
+  rw [hL, actionHomLeft_action]
+  -- Right: the leading `(αₗ c c' (X ⊙ₗ m)).hom ≫ c ⊴ₗ (αₗ c' X m).inv` is a pentagon
+  -- composite starting with `(αₗ (c ⊗ c') X m).inv`, which now also starts the left side.
+  rw [← associator_actionHom_hom_inv_assoc]
+  -- Right: write `c ⊴ₗ (β_ c' X).hom ⊵ₗ m` as `(c ◁ (β_ c' X).hom) ⊵ₗ m` between associators.
+  rw [actionHomRight_actionHomLeft_assoc, Iso.hom_inv_id_assoc]
   simp only [Category.assoc]
+  -- Right: expand `c ⊴ₗ (αₗ X c' m).hom ≫ (αₗ c X (c' ⊙ₗ m)).inv` by the pentagon, so that only
+  -- morphisms `_ ⊵ₗ m` remain between cancelling associators.
   rw [← associator_actionHom_inv_hom_assoc]
+  -- Cancel the associators, apply the hexagon, and collect the morphisms acting on `m`.
   simp only [Category.assoc, Iso.hom_inv_id_assoc, braiding_tensor_left_hom, comp_actionHomLeft,
     hom_inv_actionHomLeft_assoc]
 
@@ -103,16 +115,24 @@ private theorem braidingLineator_comp_actionHomLeft {Y : B} (f : X ⟶ Y) (c : B
 private theorem braidingLineator_tensor (Y c : B) (m : M) :
     braidingLineator X c (Y ⊙ₗ m) ≫ X ⊴ₗ braidingLineator Y c m ≫ (αₗ X Y (c ⊙ₗ m)).inv =
       c ⊴ₗ (αₗ X Y m).inv ≫ braidingLineator (X ⊗ Y) c m := by
+  /- Both sides are rewritten into paths of action associators around morphisms acting on `m`,
+  and then compared using the hexagon identity `braiding_tensor_right_hom` for `β_ c (X ⊗ Y)`. -/
   unfold braidingLineator
+  -- The action pentagon, used to expand `c ⊴ₗ (αₗ X Y m).inv` on the right.
   have h : c ⊴ₗ (αₗ X Y m).inv = (αₗ c X (Y ⊙ₗ m)).inv ≫ (αₗ (c ⊗ X) Y m).inv ≫
       (α_ c X Y).hom ⊵ₗ m ≫ (αₗ c (X ⊗ Y) m).hom := by
     rw [associator_actionHom_hom_inv]
     simp
   rw [h]
+  -- Left: write `(β_ c X).hom ⊵ₗ (Y ⊙ₗ m)` as `((β_ c X).hom ▷ Y) ⊵ₗ m` between associators.
   simp only [Category.assoc, actionHomRight_comp, actionHomLeft_action]
+  -- Left: replace `(αₗ (X ⊗ c) Y m).hom ≫ (αₗ X c (Y ⊙ₗ m)).hom ≫ X ⊴ₗ (αₗ c Y m).inv` by
+  -- the pentagon, then write `X ⊴ₗ (β_ c Y).hom ⊵ₗ m` as `(X ◁ (β_ c Y).hom) ⊵ₗ m`.
   rw [← associator_actionHom_hom_inv_assoc X c Y m, Iso.hom_inv_id_assoc,
-    actionHomRight_actionHomLeft_assoc, Iso.hom_inv_id_assoc,
-    ← associator_actionHom_inv_hom]
+    actionHomRight_actionHomLeft_assoc, Iso.hom_inv_id_assoc]
+  -- Left: expand the trailing `X ⊴ₗ (αₗ Y c m).hom ≫ (αₗ X Y (c ⊙ₗ m)).inv` by the pentagon.
+  rw [← associator_actionHom_inv_hom]
+  -- Cancel the associators, apply the hexagon, and collect the morphisms acting on `m`.
   simp only [Category.assoc, Iso.hom_inv_id_assoc, braiding_tensor_right_hom, comp_actionHomLeft,
     hom_inv_actionHomLeft_assoc]
 
@@ -163,6 +183,27 @@ left-linear: its lineator `c ⊙ₗ X ⊙ₗ m ⟶ X ⊙ₗ c ⊙ₗ m` moves `c
   letI := actionLeftLaxLeftLinear M X
   haveI := isIso_actionLeftLaxLeftLinear_μₗ M X
   Functor.LeftLinear.ofLaxLeftLinear (C := B) (actionLeft M X)
+
+/-- The lax lineator of `actionLeftLeftLinear M X` moves the acting object past `X` with the
+braiding. -/
+@[simp] theorem actionLeftLeftLinear_μₗ (X c : B) (m : M) :
+    letI := actionLeftLeftLinear M X
+    Functor.LaxLeftLinear.μₗ (actionLeft M X) c m =
+      (αₗ c X m).inv ≫ (β_ c X).hom ⊵ₗ m ≫ (αₗ X c m).hom :=
+  letI := actionLeftLaxLeftLinear M X
+  haveI := isIso_actionLeftLaxLeftLinear_μₗ M X
+  Functor.LeftLinear.ofLaxLeftLinear_μₗ (C := B) (actionLeft M X) c m
+
+/-- The oplax lineator of `actionLeftLeftLinear M X` moves the acting object back past `X` with
+the inverse braiding. -/
+@[simp] theorem actionLeftLeftLinear_δₗ (X c : B) (m : M) :
+    letI := actionLeftLeftLinear M X
+    Functor.OplaxLeftLinear.δₗ (actionLeft M X) c m =
+      (αₗ X c m).inv ≫ (β_ c X).inv ⊵ₗ m ≫ (αₗ c X m).hom :=
+  letI := actionLeftLaxLeftLinear M X
+  haveI := isIso_actionLeftLaxLeftLinear_μₗ M X
+  (Functor.LeftLinear.ofLaxLeftLinear_δₗ (C := B) (actionLeft M X) c m).trans
+    (IsIso.inv_eq_of_hom_inv_id (braidingLineator_hom_inv X c m))
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
@@ -231,17 +272,14 @@ braiding. -/
 @[simp] theorem actionLeftModuleFunctor_μₗ (X c : B) (m : M) :
     Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M X).toFunctor c m =
       (αₗ c X m).inv ≫ (β_ c X).hom ⊵ₗ m ≫ (αₗ X c m).hom :=
-  actionLeftModuleFunctor_μₗ_eq_braidingLineator R M X c m
+  actionLeftLeftLinear_μₗ X c m
 
 /-- The oplax lineator of `actionLeftModuleFunctor R M X` moves the acting object back past `X`
 with the inverse braiding. -/
 @[simp] theorem actionLeftModuleFunctor_δₗ (X c : B) (m : M) :
     Functor.OplaxLeftLinear.δₗ (actionLeftModuleFunctor R M X).toFunctor c m =
-      (αₗ X c m).inv ≫ (β_ c X).inv ⊵ₗ m ≫ (αₗ c X m).hom := by
-  let := actionLeftLaxLeftLinear M X
-  have := isIso_actionLeftLaxLeftLinear_μₗ M X
-  exact (Functor.LeftLinear.ofLaxLeftLinear_δₗ (C := B) (actionLeft M X) c m).trans
-    (IsIso.inv_eq_of_hom_inv_id (braidingLineator_hom_inv X c m))
+      (αₗ X c m).inv ≫ (β_ c X).inv ⊵ₗ m ≫ (αₗ c X m).hom :=
+  actionLeftLeftLinear_δₗ X c m
 
 /-- Alpha-induction sends `X` to the action functor of `X` with its braided lineators. -/
 @[simp] theorem alphaInductionPlus_obj (X : B) :
@@ -266,39 +304,51 @@ theorem alphaInductionPlus_comp_forget :
 /-- The monoidal structure of alpha-induction: its tensorator `X ⊙ₗ Y ⊙ₗ m ⟶ (X ⊗ Y) ⊙ₗ m` and
 unit `m ⟶ 𝟙_ B ⊙ₗ m` are the inverse action associator and unitor. -/
 noncomputable def alphaInductionPlusCoreMonoidal : (alphaInductionPlus R B M).CoreMonoidal where
+  /- In every field below, the goal is typed by objects such as `(F ⊗ G).toFunctor.obj m` and
+  `((alphaInductionPlus R B M).obj X).toFunctor.obj m`. These equal the action objects
+  `X ⊙ₗ Y ⊙ₗ m` only after unfolding the non-reducible `alphaInductionPlus` and the
+  `ModuleFunctor` monoidal structure. `simp` and `rw` match at reducible transparency, so on the
+  goal as stated even `Category.id_comp`, `NatIso.ofComponents_hom_app`,
+  `Functor.whiskerLeft_app` and `ModuleFunctor.isoMk_hom_val` fail to apply. Each field therefore
+  first restates its goal with `change` as an identity of the action of `B` on `M`. The
+  structure maps have the action associators and unitors as components, and the identity
+  component of `Functor.associator` appears as `𝟙 _ ≫`. -/
   εIso := ModuleFunctor.isoMk (actionUnitNatIso B M).symm ⟨fun c m => by
     rw [ModuleFunctor.tensorUnit_μₗ, alphaInductionPlus_obj_μₗ_eq_braidingLineator]
-    -- The components of `(actionUnitNatIso B M).symm` are the inverse action unitors.
-    exact (Category.id_comp _).trans (braidingLineator_tensorUnit c m)⟩
+    change 𝟙 (c ⊙ₗ m) ≫ (λₗ (c ⊙ₗ m)).inv = c ⊴ₗ (λₗ m).inv ≫ braidingLineator (𝟙_ B) c m
+    rw [Category.id_comp]
+    exact braidingLineator_tensorUnit c m⟩
   μIso X Y := ModuleFunctor.isoMk
-    (NatIso.ofComponents (fun m => (αₗ X Y m).symm) fun {m m'} f =>
-      (by simp : X ⊴ₗ Y ⊴ₗ f ≫ (αₗ X Y m').inv = (αₗ X Y m).inv ≫ (X ⊗ Y) ⊴ₗ f)) ⟨fun c m => by
+    (NatIso.ofComponents (fun m => (αₗ X Y m).symm) fun {m m'} f => by
+      change X ⊴ₗ Y ⊴ₗ f ≫ (αₗ X Y m').inv = (αₗ X Y m).inv ≫ (X ⊗ Y) ⊴ₗ f
+      simp) ⟨fun c m => by
     simp only [ModuleFunctor.tensorObj_μₗ, alphaInductionPlus_obj_μₗ_eq_braidingLineator]
-    -- `(α⁺ X).toFunctor` maps `g` to `X ⊴ₗ g`, and the components of the tensorator are the
-    -- inverse action associators.
-    exact (Category.assoc _ _ _).trans (braidingLineator_tensor X Y c m)⟩
-  -- Each coherence law is stated on components as an identity of the action of `B` on `M`;
-  -- the components of the structure maps are action associators and unitors by definition.
+    change (braidingLineator X c (Y ⊙ₗ m) ≫ X ⊴ₗ braidingLineator Y c m) ≫
+        (αₗ X Y (c ⊙ₗ m)).inv = c ⊴ₗ (αₗ X Y m).inv ≫ braidingLineator (X ⊗ Y) c m
+    rw [Category.assoc]
+    exact braidingLineator_tensor X Y c m⟩
   μIso_hom_natural_left {X Y} f X' := by
     ext m
-    exact (by simp : f ⊵ₗ (X' ⊙ₗ m) ≫ (αₗ Y X' m).inv = (αₗ X X' m).inv ≫ (f ▷ X') ⊵ₗ m)
+    change f ⊵ₗ (X' ⊙ₗ m) ≫ (αₗ Y X' m).inv = (αₗ X X' m).inv ≫ (f ▷ X') ⊵ₗ m
+    simp
   μIso_hom_natural_right {X Y} X' f := by
     ext m
-    exact (by simp : X' ⊴ₗ f ⊵ₗ m ≫ (αₗ X' Y m).inv = (αₗ X' X m).inv ≫ (X' ◁ f) ⊵ₗ m)
+    change X' ⊴ₗ f ⊵ₗ m ≫ (αₗ X' Y m).inv = (αₗ X' X m).inv ≫ (X' ◁ f) ⊵ₗ m
+    simp
   associativity X Y Z := by
     ext m
-    refine (cancel_mono (αₗ X (Y ⊗ Z) m).hom).1 ?_
-    exact (by simp [associator_actionHom_hom_inv] :
-      ((αₗ X Y (Z ⊙ₗ m)).inv ≫ (αₗ (X ⊗ Y) Z m).inv ≫ (α_ X Y Z).hom ⊵ₗ m) ≫
-          (αₗ X (Y ⊗ Z) m).hom =
-        (𝟙 _ ≫ X ⊴ₗ (αₗ Y Z m).inv ≫ (αₗ X (Y ⊗ Z) m).inv) ≫ (αₗ X (Y ⊗ Z) m).hom)
+    change (αₗ X Y (Z ⊙ₗ m)).inv ≫ (αₗ (X ⊗ Y) Z m).inv ≫ (α_ X Y Z).hom ⊵ₗ m =
+      𝟙 (X ⊙ₗ Y ⊙ₗ Z ⊙ₗ m) ≫ X ⊴ₗ (αₗ Y Z m).inv ≫ (αₗ X (Y ⊗ Z) m).inv
+    rw [Category.id_comp, ← cancel_mono (αₗ X (Y ⊗ Z) m).hom]
+    simp [associator_actionHom_hom_inv]
   left_unitality X := by
     ext m
-    exact (by simp :
-      𝟙 (X ⊙ₗ m) = (λₗ (X ⊙ₗ m)).inv ≫ (αₗ (𝟙_ B) X m).inv ≫ (λ_ X).hom ⊵ₗ m)
+    change 𝟙 (X ⊙ₗ m) = (λₗ (X ⊙ₗ m)).inv ≫ (αₗ (𝟙_ B) X m).inv ≫ (λ_ X).hom ⊵ₗ m
+    simp
   right_unitality X := by
     ext m
-    exact (by simp : 𝟙 (X ⊙ₗ m) = X ⊴ₗ (λₗ m).inv ≫ (αₗ X (𝟙_ B) m).inv ≫ (ρ_ X).hom ⊵ₗ m)
+    change 𝟙 (X ⊙ₗ m) = X ⊴ₗ (λₗ m).inv ≫ (αₗ X (𝟙_ B) m).inv ≫ (ρ_ X).hom ⊵ₗ m
+    simp
 
 noncomputable instance instMonoidalAlphaInductionPlus : (alphaInductionPlus R B M).Monoidal :=
   (alphaInductionPlusCoreMonoidal R B M).toMonoidal
@@ -337,6 +387,11 @@ variable (B M)
 @[expose] noncomputable def alphaInductionMinus : B ⥤ ModuleFunctor R B M M :=
   letI := reverseBraiding B
   alphaInductionPlus R B M
+
+/-- The negative alpha-induction functor is the alpha-induction functor for the reverse
+braiding of `B`. -/
+theorem alphaInductionMinus_def :
+    alphaInductionMinus R B M = letI := reverseBraiding B; alphaInductionPlus R B M := (rfl)
 
 noncomputable instance instMonoidalAlphaInductionMinus : (alphaInductionMinus R B M).Monoidal :=
   letI := reverseBraiding B
@@ -401,7 +456,6 @@ end Braided
 /-- For a symmetric monoidal category the two alpha-induction functors coincide. -/
 theorem alphaInductionMinus_eq_alphaInductionPlus [SymmetricCategory B] :
     alphaInductionMinus R B M = alphaInductionPlus R B M := by
-  unfold alphaInductionMinus
-  rw [SymmetricCategory.reverseBraiding_eq]
+  rw [alphaInductionMinus_def, SymmetricCategory.reverseBraiding_eq]
 
 end TauCeti
