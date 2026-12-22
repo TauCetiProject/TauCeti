@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.CategoryTheory.Sites.GlobalSections
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Colimit
 public import TauCeti.Topology.Sheaves.Cech.Basic
@@ -47,6 +49,8 @@ global sections `F(X)`.
   natural in the sheaf.
 * `TauCeti.Topology.exists_cechCohomologyι_app_eq_pointOpenCover`: every Čech cohomology class of
   a presheaf of modules comes from some point-neighborhood cover.
+* `TauCeti.Topology.finrank_cechCohomology_eq_of_iso`: isomorphic sheaves of modules have the
+  same finrank of Čech cohomology.
 
 ## References
 
@@ -167,6 +171,25 @@ theorem exists_cechCohomologyι_app_eq_pointOpenCover {X : TopCat.{u}} {R : Type
       (TauCeti.CategoryTheory.cechCohomologyι PointOpenCover.toFormalCoproduct
         (fun _ _ h ↦ h) n U).app Q a = y :=
   TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq _ _ y
+
+section ModuleCat
+
+universe v
+
+variable {X : TopCat.{u}} {R : Type u'} [Ring R]
+  {F G : TopCat.Sheaf (ModuleCat.{v} R) X}
+
+variable [HasProducts.{u} (ModuleCat.{v} R)]
+  [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{v} R)]
+
+/-- Isomorphic sheaves of modules have Čech cohomology of the same finrank in every degree. -/
+theorem finrank_cechCohomology_eq_of_iso (e : F ≅ G) (n : ℕ) :
+    Module.finrank R ((cechCohomology X (ModuleCat.{v} R) n).obj F.obj) =
+      Module.finrank R ((cechCohomology X (ModuleCat.{v} R) n).obj G.obj) :=
+  ((cechCohomology X (ModuleCat.{v} R) n).mapIso
+    ((sheafToPresheaf _ _).mapIso e)).toLinearEquiv.finrank_eq
+
+end ModuleCat
 
 end TauCeti.Topology
 

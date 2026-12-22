@@ -85,6 +85,21 @@ namespace IsGeometricPushout
 theorem isPushout (h : IsGeometricPushout i j f g) : IsPushout i j f g :=
   h.toCommSq.isPushout_of_isPushout_base h.isPushout_base h.isPullback_app
 
+/-- A geometric pushout remains a geometric pushout after transporting its target by an
+isomorphism. -/
+theorem comp_isIso (h : IsGeometricPushout i j f g) {Z' : Scheme.{u}} (e : Z ⟶ Z') [IsIso e] :
+    IsGeometricPushout i j (f ≫ e) (g ≫ e) where
+  toCommSq := ⟨h.w_assoc e⟩
+  isPushout_base := h.isPushout_base.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (asIso e.base) (by simp) (by simp) (by simp) (by simp)
+  isPullback_app U := by
+    refine (h.isPullback_app (e ⁻¹ᵁ U)).of_iso (asIso (e.app U)).symm
+      (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+    · simp [Scheme.Hom.comp_app]
+    · simp [Scheme.Hom.comp_app]
+    · simp
+    · simp
+
 /-- **Geometric pushouts restrict to opens.** Over an open `U` of `Z`, the restrictions of the
 four morphisms of a geometric pushout to the inverse images of `U` form a geometric pushout. -/
 theorem restrict (h : IsGeometricPushout i j f g) (U : Z.Opens) :
