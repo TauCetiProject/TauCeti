@@ -35,9 +35,10 @@ continuous curve of finite measures when `u` is bounded continuous and uniformly
   uniformly convergent `RCLike`-valued integrands.
 * `MeasureTheory.FiniteMeasure.measure_compl_eq_zero_of_tendsto`: if a weakly convergent family
   of finite measures is eventually carried by a closed set, so is its limit.
-* `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall`: the same for
-  measures carried by a closed ball of a proper normed space, against `RCLike`-valued integrands
-  that are only continuous, and converge uniformly, on the ball.
+* `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall`: narrow
+  convergence against `RCLike`-valued integrands for measures eventually carried by a closed ball of
+  a proper real seminormed space, when the integrands are only continuous, and converge uniformly,
+  on that ball.
 
 ## Implementation
 
@@ -181,7 +182,7 @@ theorem FiniteMeasure.measure_compl_eq_zero_of_tendsto {X ι : Type*} [Measurabl
   exact limsup_measure_closed_le_of_tendsto hlim hK
 
 /-- **Narrow convergence of measures carried by a closed ball.** Let finite measures `μs i` on a
-proper real normed space converge narrowly to `μ` and eventually be carried by the closed ball
+proper real seminormed space converge narrowly to `μ` and eventually be carried by the closed ball
 `closedBall x₀ r`. If functions `fs i`, eventually continuous on that ball, converge uniformly on it
 to a function `f`, then `∫ fs i dμs i` converges to `∫ f dμ`. Nothing is assumed off the ball: there
 `fs i` and `f` may be unbounded or discontinuous. -/
