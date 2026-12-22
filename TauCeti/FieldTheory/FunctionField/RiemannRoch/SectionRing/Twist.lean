@@ -84,15 +84,6 @@ namespace Divisor
 variable (hF : IsFunctionField k F) (σ : F ≃ₐ[k] F) (u : Fˣ) {D D' : Divisor k F}
   (hD : D' = σ • D - principal hF u)
 
-/-- The twist on `F[X]`, the coefficientwise action of `σ` followed by the substitution
-`X ↦ u X`, acts on the `n`-th coefficient by `f ↦ uⁿ σ(f)`. -/
-private theorem coeff_aeval_C_mul_X_mapAlgHom (p : F[X]) (n : ℕ) :
-    ((((aeval (C (u : F) * X)).restrictScalars k).comp (mapAlgHom σ.toAlgHom)) p).coeff n =
-      (u : F) ^ n * σ (p.coeff n) := by
-  rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, ← comp_eq_aeval, comp_C_mul_X_coeff,
-    coe_mapAlgHom, coeff_map, mul_comm]
-  rfl
-
 /-- **The section ring twisted by `σ` and `u`**: for `D' = σ • D - div u`, the `k`-algebra map
 `⨁ₙ L(nD) → ⨁ₙ L(nD')`, `∑ fₙ Xⁿ ↦ ∑ uⁿ σ(fₙ) Xⁿ` (`TauCeti.Divisor.coeff_sectionRingTwist`). On
 `F[X]` it is the coefficientwise action of `σ` followed by the substitution `X ↦ u X`. -/
@@ -100,7 +91,8 @@ noncomputable def sectionRingTwist : sectionRing D →ₐ[k] sectionRing D' :=
   ((((aeval (C (u : F) * X)).restrictScalars k).comp (mapAlgHom σ.toAlgHom)).comp
     (sectionRing D).val).codRestrict (sectionRing D') fun p ↦
     mem_coeffSubalgebra_iff.mpr fun n ↦ by
-      rw [AlgHom.comp_apply, coeff_aeval_C_mul_X_mapAlgHom]
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+        coeff_aeval_C_mul_X_mapAlgHom]
       exact mul_pow_apply_mem_riemannRochSpace_nsmul σ hF u hD n
         (mem_coeffSubalgebra_iff.mp p.property n)
 
@@ -109,16 +101,18 @@ noncomputable def sectionRingTwist : sectionRing D →ₐ[k] sectionRing D' :=
 theorem coeff_sectionRingTwist (p : sectionRing D) (n : ℕ) :
     ((sectionRingTwist hF σ u hD p : sectionRing D') : F[X]).coeff n =
       (u : F) ^ n * σ ((p : F[X]).coeff n) :=
-  coeff_aeval_C_mul_X_mapAlgHom σ u (p : F[X]) n
+  coeff_aeval_C_mul_X_mapAlgHom σ.toAlgHom (u : F) (p : F[X]) n
 
 /-- The twisted section ring map sends the monomial `f Xⁿ` to `uⁿ σ(f) Xⁿ`. -/
 theorem coe_sectionRingTwist_of_coe_eq_monomial {p : sectionRing D} {n : ℕ} {f : F}
     (hp : (p : F[X]) = monomial n f) :
     ((sectionRingTwist hF σ u hD p : sectionRing D') : F[X]) = monomial n ((u : F) ^ n * σ f) := by
-  rw [sectionRingTwist, AlgHom.coe_codRestrict, AlgHom.comp_apply, Subalgebra.coe_val, hp,
-    AlgHom.comp_apply, coe_mapAlgHom, map_monomial, AlgHom.restrictScalars_apply,
-    ← comp_eq_aeval, monomial_comp_C_mul_X, mul_comm]
-  rfl
+  ext m
+  rw [coeff_sectionRingTwist, hp, coeff_monomial, coeff_monomial, Finsupp.single_apply,
+    Finsupp.single_apply]
+  split_ifs with h
+  · rw [h]
+  · rw [map_zero, mul_zero]
 
 /-- The twisted section ring map preserves degrees. -/
 theorem sectionRingTwist_mem_sectionRingGrade {n : ℕ} {p : sectionRing D}

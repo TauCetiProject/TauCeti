@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AlgHom
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.ProjectiveEmbedding.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-public import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Twist
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SectionRing
 
 import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant.AffineChart
@@ -42,11 +42,6 @@ canonical divisor and the multiplier of a nonzero differential every automorphis
 hypothesis, which is how automorphisms of a curve of genus at least two act on its pluricanonical
 models by projective transformations.
 
-## Main definitions
-
-* `TauCeti.AlgebraicGeometry.sectionRingTwistProjIso`: the isomorphism of projective spectra
-  of section rings induced by the twist by `σ` and `u`.
-
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_eq_sectionRingProjIso_inv_comp`: the
@@ -79,46 +74,7 @@ namespace AlgebraicGeometry
 
 open Divisor
 
-variable (hF : IsFunctionField k F) (σ : F ≃ₐ[k] F) (u : Fˣ) {D D' : Divisor k F}
-  (hD : D' = σ • D - principal hF u)
-
-/-- **The twist by `σ` and `u` on projective spectra**: for `D' = σ • D - div u`, the isomorphism
-`Proj (⨁ₙ L(nD')) ≅ Proj (⨁ₙ L(nD))` induced by the graded isomorphism
-`∑ fₙ Xⁿ ↦ ∑ uⁿ σ(fₙ) Xⁿ` of section rings, whose inverse is the twist by `σ⁻¹` and
-`(σ⁻¹ u)⁻¹`. -/
-noncomputable def sectionRingTwistProjIso :
-    Proj (sectionRingGrade D') ≅ Proj (sectionRingGrade D) :=
-  Proj.mapIso (sectionRingTwistGraded hF σ u hD)
-    (sectionRingTwistGraded hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
-      (eq_inv_smul_sub_principal σ hF u hD))
-    (fun p ↦ by rw [sectionRingTwistGraded_apply, sectionRingTwistGraded_apply,
-      sectionRingTwist_sectionRingTwist_inv])
-    (fun p ↦ by rw [sectionRingTwistGraded_apply, sectionRingTwistGraded_apply,
-      sectionRingTwist_inv_sectionRingTwist])
-
-/-- The isomorphism `TauCeti.AlgebraicGeometry.sectionRingTwistProjIso` is `Proj.map` of the
-twist. -/
-@[simp]
-theorem sectionRingTwistProjIso_hom :
-    (sectionRingTwistProjIso hF σ u hD).hom =
-      Proj.map (sectionRingTwistGraded hF σ u hD)
-        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ fun p ↦
-          ⟨sectionRingTwist hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
-            (eq_inv_smul_sub_principal σ hF u hD) p, by
-          rw [sectionRingTwistGraded_apply, sectionRingTwist_sectionRingTwist_inv]⟩) :=
-  Proj.mapIso_hom _ _ _ _
-
-/-- The inverse of `TauCeti.AlgebraicGeometry.sectionRingTwistProjIso` is `Proj.map` of the twist
-by `σ⁻¹` and `(σ⁻¹ u)⁻¹`. -/
-@[simp]
-theorem sectionRingTwistProjIso_inv :
-    (sectionRingTwistProjIso hF σ u hD).inv =
-      Proj.map (sectionRingTwistGraded hF σ⁻¹ (Units.map ((σ⁻¹ : F ≃ₐ[k] F) : F →* F) u)⁻¹
-          (eq_inv_smul_sub_principal σ hF u hD))
-        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ fun p ↦
-          ⟨sectionRingTwist hF σ u hD p, by
-            rw [sectionRingTwistGraded_apply, sectionRingTwist_inv_sectionRingTwist]⟩) :=
-  Proj.mapIso_inv _ _ _ _
+variable (hF : IsFunctionField k F)
 
 namespace twoChartModel
 

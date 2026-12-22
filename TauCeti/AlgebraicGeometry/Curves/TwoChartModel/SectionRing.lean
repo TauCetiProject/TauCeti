@@ -602,8 +602,8 @@ affine chart `Spec A₍s₎` of the two-chart model. The germ of the function `w
 given by `TauCeti.Divisor.sectionRingAwayEquiv`, so `g / sʳ` for `w = g Xⁿʳ / (s Xⁿ)ʳ`. -/
 theorem functionFieldEquiv_germToFunctionField_awayι {n : ℕ} {s : sectionRing (poles hF z)}
     (hs : s ∈ sectionRingGrade (poles hF z) n) (hn : 0 < n) (hs0 : s ≠ 0)
-    [Nonempty ((Proj.awayι _ s hs hn ≫ (sectionRingProjIso hF z).hom) ''ᵁ ⊤)]
     (w : Away (sectionRingGrade (poles hF z)) s) :
+    haveI := nonempty_image_awayι_comp_sectionRingProjIso_hom hF z hs hn hs0
     functionFieldEquiv hzt ((twoChartModel hF z.ne_zero).germToFunctionField _
         (((Proj.awayι _ s hs hn ≫ (sectionRingProjIso hF z).hom).appIso ⊤).inv
           ((Scheme.ΓSpecIso _).inv w))) =
