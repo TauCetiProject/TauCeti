@@ -127,9 +127,10 @@ theorem carlesonNorm_mono {ν₁ ν₂ : Measure (X × ℝ)} {μ : Measure X} (h
 
 /-- Scaling `ν` by `c` scales its Carleson norm by `c`. -/
 @[simp]
-theorem carlesonNorm_smul (c : ℝ≥0∞) (ν : Measure (X × ℝ)) (μ : Measure X) :
-    (c • ν).carlesonNorm μ = c * ν.carlesonNorm μ := by
-  simp_rw [carlesonNorm_def, smul_apply, smul_eq_mul, mul_div_assoc, ENNReal.mul_iSup]
+theorem carlesonNorm_smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (c : R) (ν : Measure (X × ℝ)) (μ : Measure X) :
+    (c • ν).carlesonNorm μ = c • ν.carlesonNorm μ := by
+  simp_rw [carlesonNorm_def, smul_apply, smul_div_assoc, ENNReal.smul_iSup]
 
 /-- The Carleson norm is subadditive. -/
 theorem carlesonNorm_add_le (ν₁ ν₂ : Measure (X × ℝ)) (μ : Measure X) :
@@ -165,7 +166,8 @@ theorem isCarlesonMeasure_iff {ν : Measure (X × ℝ)} {μ : Measure X} :
 /-- The zero measure is a Carleson measure. -/
 @[simp]
 theorem isCarlesonMeasure_zero (μ : Measure X) : (0 : Measure (X × ℝ)).IsCarlesonMeasure μ := by
-  simp [IsCarlesonMeasure]
+  rw [isCarlesonMeasure_iff, carlesonNorm_zero]
+  exact ENNReal.zero_lt_top
 
 /-- The product of `μ` with a height measure `ρ` giving finite mass to `(0, ∞)` is a Carleson
 measure. -/
@@ -181,7 +183,7 @@ theorem IsCarlesonMeasure.mono {ν₁ ν₂ : Measure (X × ℝ)} {μ : Measure 
 /-- A finite scalar multiple of a Carleson measure is a Carleson measure. -/
 theorem IsCarlesonMeasure.smul {ν : Measure (X × ℝ)} {μ : Measure X} {c : ℝ≥0∞}
     (hν : ν.IsCarlesonMeasure μ) (hc : c ≠ ∞) : (c • ν).IsCarlesonMeasure μ := by
-  rw [isCarlesonMeasure_iff, carlesonNorm_smul]
+  rw [isCarlesonMeasure_iff, carlesonNorm_smul, smul_eq_mul]
   exact ENNReal.mul_lt_top hc.lt_top hν
 
 /-- The sum of two Carleson measures is a Carleson measure. -/
