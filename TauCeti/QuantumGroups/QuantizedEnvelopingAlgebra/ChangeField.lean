@@ -17,8 +17,9 @@ Let `K → L` be a homomorphism of fields that sends `q` to `q'`. This file cons
 the quantized enveloping algebra over `K` at `q` to the one over `L` at `q'` that sends each
 generator to its namesake, when `q'` is nonzero and no `q'^(dᵢ)` is a root of unity. It sends
 divided powers to divided powers and toral binomials to toral binomials. The field `L` may be `K`
-itself with a nontrivial endomorphism, such as `v ↦ -v` on `ℚ(v)`. The endomorphism then has to be
-the algebra structure of `L` over `K`, in place of `Algebra.id`.
+itself with a nontrivial endomorphism, such as `v ↦ -v` on `ℚ(v)`. For this case use a type synonym
+of `K` for `L`, with the endomorphism as its algebra structure, since `K` has the instance
+`Algebra.id`.
 
 ## Main definitions
 
