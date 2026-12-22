@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Center.Preadditive
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Pi.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.Idempotents
+public import TauCeti.CategoryTheory.Center.Preadditive
 
 /-!
 # The decomposition of a category by central idempotents
@@ -22,8 +22,9 @@ the image of `p` on each object lies in this subcategory, and `X ↦ image of p 
 (`CategoryTheory.CatCenter.imageFunctor`).
 
 Let `C` be preadditive, and let `e i` be a finite complete orthogonal family of idempotents in the
-centre. There are no nonzero morphisms between the subcategories of different `e i`, and `C` is
-their product. For an idempotent `p`, the family `![p, 1 - p]`
+centre. There are no nonzero morphisms between the subcategories of different `e i`. If idempotents
+split in `C` and `C` has biproducts indexed by the family, then `C` is the product of these
+subcategories. For an idempotent `p`, the family `![p, 1 - p]`
 (`CompleteOrthogonalIdempotents.of_isIdempotentElem`) splits `C` into two factors.
 
 ## Main results
@@ -31,12 +32,20 @@ their product. For an idempotent `p`, the family `![p, 1 - p]`
 * `CategoryTheory.CatCenter.isIdentityOn.eq_zero_of_mul_eq_zero`: there are no nonzero morphisms
   between objects on which two orthogonal central elements act as the identity.
 * `CategoryTheory.CatCenter.decompositionFunctor`: the functor from `C` to the product of the
-  subcategories. It is fully faithful.
-* `CategoryTheory.CatCenter.decompositionEquivalence`: it is an equivalence if `C` has biproducts
-  indexed by the family.
+  subcategories. It is fully faithful if idempotents split in `C`.
+* `CategoryTheory.CatCenter.decompositionEquivalence`: it is an equivalence if, in addition, `C` has
+  biproducts indexed by the family. The inverse sends a family of objects to its biproduct
+  (`CategoryTheory.CatCenter.biproductFunctor`).
 
 The condition on biproducts cannot be removed: an object of the product is a family of objects, and
 it comes from an object of `C` only if the family has a biproduct in `C`.
+
+## Implementation notes
+
+The definitions `imageFunctor`, `decompositionFunctor` and `biproductFunctor` are exposed. The
+statements of the lemmas on their morphisms have a type only if the values on objects are visible.
+The definition `imageFunctor` is also `implicit_reducible`: then `simp` and `rw` see that the
+morphisms of the functor compose with `imageι` and `imageπ`.
 -/
 
 public section
@@ -92,10 +101,15 @@ lemma imageπ_imageι (X : C) : imageπ hp X ≫ imageι hp X = p.app X :=
   (exists_splitting hp X).choose_spec.choose_spec.choose_spec.2
 
 /-- The image of a central idempotent on `X` is a retract of `X`. -/
-@[expose, simps]
 noncomputable def imageRetract (X : C) : Retract (image hp X) X where
   i := imageι hp X
   r := imageπ hp X
+
+@[simp]
+lemma imageRetract_i (X : C) : (imageRetract hp X).i = imageι hp X := (rfl)
+
+@[simp]
+lemma imageRetract_r (X : C) : (imageRetract hp X).r = imageπ hp X := (rfl)
 
 @[reassoc (attr := simp)]
 lemma imageι_app (X : C) : imageι hp X ≫ p.app X = imageι hp X := by
@@ -110,8 +124,15 @@ lemma isIdentityOn_image (X : C) : p.isIdentityOn (image hp X) := by
   rw [isIdentityOn_iff, ← Category.comp_id (p.app _), ← imageι_imageπ hp X, ← Category.assoc,
     ← p.naturality, imageι_app]
 
+/-- The inclusion of the image of `p` on `X` is an isomorphism exactly when `p` acts as the identity
+on `X`. -/
+lemma isIso_imageι_iff {X : C} : IsIso (imageι hp X) ↔ p.isIdentityOn X := by
+  refine ⟨fun _ ↦ ?_, fun hX ↦ ⟨imageπ hp X, imageι_imageπ hp X, ?_⟩⟩
+  · rw [isIdentityOn_iff, ← cancel_epi (imageι hp X), imageι_app, Category.comp_id]
+  · rw [imageπ_imageι, isIdentityOn_iff.1 hX]
+
 /-- The functor that sends an object to the image of the central idempotent `p` on it. -/
-@[expose]
+@[expose, implicit_reducible]
 noncomputable def imageFunctor : C ⥤ p.isIdentityOn.FullSubcategory where
   obj X := ⟨image hp X, isIdentityOn_image hp X⟩
   map {X Y} f := ObjectProperty.homMk (imageι hp X ≫ f ≫ imageπ hp Y)
@@ -122,9 +143,25 @@ noncomputable def imageFunctor : C ⥤ p.isIdentityOn.FullSubcategory where
 @[simp]
 lemma imageFunctor_obj_obj (X : C) : ((imageFunctor hp).obj X).obj = image hp X := (rfl)
 
-@[simp]
 lemma imageFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
     ((imageFunctor hp).map f).hom = imageι hp X ≫ f ≫ imageπ hp Y := (rfl)
+
+/-- The inclusion of the image is natural. -/
+@[reassoc (attr := simp)]
+lemma imageFunctor_map_hom_imageι {X Y : C} (f : X ⟶ Y) :
+    ((imageFunctor hp).map f).hom ≫ imageι hp Y = imageι hp X ≫ f := by
+  have h : (imageι hp X ≫ f ≫ imageπ hp Y) ≫ imageι hp Y = imageι hp X ≫ f := by
+    simp only [Category.assoc, imageπ_imageι]
+    rw [p.naturality, imageι_app_assoc]
+  exact h
+
+/-- The projection to the image is natural. -/
+@[reassoc (attr := simp)]
+lemma imageπ_imageFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
+    imageπ hp X ≫ ((imageFunctor hp).map f).hom = f ≫ imageπ hp Y := by
+  have h : imageπ hp X ≫ imageι hp X ≫ f ≫ imageπ hp Y = f ≫ imageπ hp Y := by
+    rw [imageπ_imageι_assoc, ← p.naturality_assoc, app_imageπ]
+  exact h
 
 end Category
 
@@ -146,17 +183,37 @@ lemma isIdentityOn.eq_zero_of_mul_eq_zero {p q : CatCenter C} {X Y : C} (hX : p.
     f = f ≫ p.app Y ≫ q.app Y := by rw [p.naturality_assoc, hX, hY]; simp
     _ = 0 := by rw [← mul_app, h, app_zero, comp_zero]
 
-variable {I : Type*} [Fintype I] {e : I → CatCenter C}
+variable {I : Type*} {e : I → CatCenter C}
 
-/-- The components of a complete family of central idempotents have the sum `𝟙 X`. -/
-lemma sum_app_of_completeOrthogonalIdempotents (he : CompleteOrthogonalIdempotents e) (X : C) :
-    ∑ i, (e i).app X = 𝟙 X := by
-  let φ : CatCenter C →+ (X ⟶ X) := AddMonoidHom.mk' (fun z ↦ z.app X) fun z w ↦ app_add z w X
-  calc
-    ∑ i, (e i).app X = φ (∑ i, e i) := (map_sum φ e Finset.univ).symm
-    _ = 𝟙 X := by rw [he.complete]; exact app_one X
+section BiproductFunctor
 
-variable [IsIdempotentComplete C] (he : CompleteOrthogonalIdempotents e)
+variable [HasBiproductsOfShape I C]
+
+variable (e) in
+/-- The functor that sends a family of objects, where `e i` acts as the identity on the object with
+index `i`, to its biproduct. It is the inverse of `decompositionFunctor`. -/
+@[expose]
+noncomputable def biproductFunctor : (∀ i, (e i).isIdentityOn.FullSubcategory) ⥤ C where
+  obj Y := ⨁ fun i ↦ (Y i).obj
+  map g := biproduct.map fun i ↦ (g i).hom
+  map_id Y := biproduct.hom_ext _ _ fun i ↦ by
+    rw [biproduct.map_π, Category.id_comp]
+    exact Category.comp_id _
+  map_comp f g := biproduct.hom_ext _ _ fun i ↦ by
+    rw [Category.assoc, biproduct.map_π, biproduct.map_π, biproduct.map_π_assoc]
+    rfl
+
+@[simp]
+lemma biproductFunctor_obj (Y : ∀ i, (e i).isIdentityOn.FullSubcategory) :
+    (biproductFunctor e).obj Y = ⨁ fun i ↦ (Y i).obj := (rfl)
+
+@[simp]
+lemma biproductFunctor_map {Y Z : ∀ i, (e i).isIdentityOn.FullSubcategory} (g : Y ⟶ Z) :
+    (biproductFunctor e).map g = biproduct.map fun i ↦ (g i).hom := (rfl)
+
+end BiproductFunctor
+
+variable [Fintype I] [IsIdempotentComplete C] (he : CompleteOrthogonalIdempotents e)
 
 /-- The functor that sends an object to the family of the images of the idempotents `e i` on it. -/
 @[expose]
@@ -178,24 +235,21 @@ private lemma imageι_comp_imageπ_of_ne {i j : I} (hij : i ≠ j) (X : C) :
     (he.ortho hij) _
 
 /-- A morphism is the sum of its components on the images of the idempotents. -/
-lemma sum_imageπ_comp_imageι {X Y : C} (f : X ⟶ Y) :
-    ∑ i, imageπ (he.idem i) X ≫ (imageι (he.idem i) X ≫ f ≫ imageπ (he.idem i) Y) ≫
-      imageι (he.idem i) Y = f := by
-  have h (i : I) : imageπ (he.idem i) X ≫ (imageι (he.idem i) X ≫ f ≫ imageπ (he.idem i) Y) ≫
-      imageι (he.idem i) Y = f ≫ (e i).app Y := by
-    simp only [Category.assoc, imageπ_imageι, imageπ_imageι_assoc]
-    rw [← naturality_assoc, ← mul_app, (he.idem i).eq]
+lemma sum_imageπ_imageFunctor_map_hom_imageι {X Y : C} (f : X ⟶ Y) :
+    ∑ i, imageπ (he.idem i) X ≫ ((imageFunctor (he.idem i)).map f).hom ≫ imageι (he.idem i) Y =
+      f := by
+  have h (i : I) : imageπ (he.idem i) X ≫ ((imageFunctor (he.idem i)).map f).hom ≫
+      imageι (he.idem i) Y = (e i).app X ≫ f := by
+    rw [imageπ_imageFunctor_map_hom_assoc, imageπ_imageι, naturality]
   simp only [h]
-  rw [← Preadditive.comp_sum, sum_app_of_completeOrthogonalIdempotents he, Category.comp_id]
+  rw [← Preadditive.sum_comp, ← app_sum, he.complete, app_one, Category.id_comp]
 
 instance faithful_decompositionFunctor : (decompositionFunctor he).Faithful where
   map_injective {X Y} f g hfg := by
-    have h (i : I) : imageι (he.idem i) X ≫ f ≫ imageπ (he.idem i) Y =
-        imageι (he.idem i) X ≫ g ≫ imageπ (he.idem i) Y := by
-      have hi : (imageFunctor (he.idem i)).map f = (imageFunctor (he.idem i)).map g :=
-        congrFun hfg i
-      rw [← imageFunctor_map_hom, hi, imageFunctor_map_hom]
-    rw [← sum_imageπ_comp_imageι he f, ← sum_imageπ_comp_imageι he g]
+    have h (i : I) : (imageFunctor (he.idem i)).map f = (imageFunctor (he.idem i)).map g :=
+      congrFun hfg i
+    rw [← sum_imageπ_imageFunctor_map_hom_imageι he f,
+      ← sum_imageπ_imageFunctor_map_hom_imageι he g]
     simp only [h]
 
 /-- The components of a sum of morphisms between the images of the idempotents. -/
@@ -203,12 +257,11 @@ private lemma imageι_comp_sum_comp_imageπ {X Y : C}
     (g : ∀ i, image (he.idem i) X ⟶ image (he.idem i) Y) (j : I) :
     imageι (he.idem j) X ≫ (∑ i, imageπ (he.idem i) X ≫ g i ≫ imageι (he.idem i) Y) ≫
       imageπ (he.idem j) Y = g j := by
-  rw [Preadditive.sum_comp, Preadditive.comp_sum, Finset.sum_eq_single j]
+  rw [Preadditive.sum_comp, Preadditive.comp_sum, Fintype.sum_eq_single j]
   · simp
-  · intro i _ hij
+  · intro i hij
     simp only [Category.assoc]
     rw [imageι_comp_imageπ_of_ne_assoc he hij.symm, zero_comp]
-  · exact fun hj ↦ (hj (Finset.mem_univ j)).elim
 
 instance full_decompositionFunctor : (decompositionFunctor he).Full where
   map_surjective {X Y} g :=
@@ -218,7 +271,6 @@ instance full_decompositionFunctor : (decompositionFunctor he).Full where
 
 /-- If `e i` acts as the identity on `Y i` for each `i`, then the image of `e j` on the biproduct
 of the `Y i` is `Y j`. -/
-@[expose, simps]
 noncomputable def imageBiproductIso (Y : I → C) [HasBiproduct Y]
     (hY : ∀ i, (e i).isIdentityOn (Y i)) (j : I) : image (he.idem j) (⨁ Y) ≅ Y j where
   hom := imageι (he.idem j) (⨁ Y) ≫ biproduct.π Y j
@@ -231,30 +283,89 @@ noncomputable def imageBiproductIso (Y : I → C) [HasBiproduct Y]
         imageι (he.idem j) (⨁ Y) := by
       conv_rhs => rw [← Category.comp_id (imageι (he.idem j) (⨁ Y)), ← biproduct.total,
         Preadditive.comp_sum]
-      rw [Finset.sum_eq_single j]
-      · exact fun i _ hij ↦ by rw [← Category.assoc, h0 i hij, zero_comp]
-      · exact fun hj ↦ (hj (Finset.mem_univ j)).elim
+      rw [Fintype.sum_eq_single j]
+      exact fun i hij ↦ by rw [← Category.assoc, h0 i hij, zero_comp]
     rw [Category.assoc, reassoc_of% h1, imageι_imageπ]
   inv_hom_id := by
     rw [Category.assoc, imageπ_imageι_assoc, naturality_assoc, isIdentityOn_iff.1 (hY j),
       Category.id_comp, biproduct.ι_π_self]
 
-instance isEquivalence_decompositionFunctor [HasBiproductsOfShape I C] :
-    (decompositionFunctor he).IsEquivalence where
-  essSurj := ⟨fun Y ↦ ⟨⨁ fun i ↦ (Y i).obj, ⟨Pi.isoMk fun j ↦ (e j).isIdentityOn.isoMk
-    (imageBiproductIso he (fun i ↦ (Y i).obj) (fun i ↦ (Y i).property) j)⟩⟩⟩
-
-/-- **A finite complete orthogonal family of central idempotents decomposes a category.** The
-category is equivalent to the product of the full subcategories of the objects on which the
-idempotents act as the identity. -/
-@[expose]
-noncomputable def decompositionEquivalence [HasBiproductsOfShape I C] :
-    C ≌ ∀ i, (e i).isIdentityOn.FullSubcategory :=
-  (decompositionFunctor he).asEquivalence
+@[simp]
+lemma imageBiproductIso_hom (Y : I → C) [HasBiproduct Y] (hY : ∀ i, (e i).isIdentityOn (Y i))
+    (j : I) : (imageBiproductIso he Y hY j).hom =
+      imageι (he.idem j) (⨁ Y) ≫ biproduct.π Y j := (rfl)
 
 @[simp]
-lemma decompositionEquivalence_functor [HasBiproductsOfShape I C] :
+lemma imageBiproductIso_inv (Y : I → C) [HasBiproduct Y] (hY : ∀ i, (e i).isIdentityOn (Y i))
+    (j : I) : (imageBiproductIso he Y hY j).inv =
+      biproduct.ι Y j ≫ imageπ (he.idem j) (⨁ Y) := (rfl)
+
+/-- An object is the biproduct of the images of the idempotents on it. -/
+noncomputable def isoBiproductImage (X : C) [HasBiproduct fun i ↦ image (he.idem i) X] :
+    X ≅ ⨁ fun i ↦ image (he.idem i) X where
+  hom := biproduct.lift fun i ↦ imageπ (he.idem i) X
+  inv := biproduct.desc fun i ↦ imageι (he.idem i) X
+  hom_inv_id := by
+    rw [biproduct.lift_desc]
+    simp only [imageπ_imageι]
+    rw [← app_sum, he.complete, app_one]
+  inv_hom_id := by
+    refine biproduct.hom_ext' _ _ fun i ↦ biproduct.hom_ext _ _ fun j ↦ ?_
+    simp only [Category.assoc, biproduct.ι_desc_assoc, biproduct.lift_π, Category.comp_id]
+    obtain rfl | hij := eq_or_ne i j
+    · rw [imageι_imageπ, biproduct.ι_π_self]
+    · rw [imageι_comp_imageπ_of_ne he hij, biproduct.ι_π_ne _ hij]
+
+@[simp]
+lemma isoBiproductImage_hom (X : C) [HasBiproduct fun i ↦ image (he.idem i) X] :
+    (isoBiproductImage he X).hom = biproduct.lift fun i ↦ imageπ (he.idem i) X := (rfl)
+
+@[simp]
+lemma isoBiproductImage_inv (X : C) [HasBiproduct fun i ↦ image (he.idem i) X] :
+    (isoBiproductImage he X).inv = biproduct.desc fun i ↦ imageι (he.idem i) X := (rfl)
+
+private lemma comp_lift_imageπ {X Y : C} [HasBiproduct fun i ↦ image (he.idem i) X]
+    [HasBiproduct fun i ↦ image (he.idem i) Y] (f : X ⟶ Y) :
+    f ≫ biproduct.lift (fun i ↦ imageπ (he.idem i) Y) =
+      biproduct.lift (fun i ↦ imageπ (he.idem i) X) ≫
+        biproduct.map fun i ↦ imageι (he.idem i) X ≫ f ≫ imageπ (he.idem i) Y := by
+  refine biproduct.hom_ext _ _ fun j ↦ ?_
+  simp only [Category.assoc, biproduct.lift_π, biproduct.map_π, biproduct.lift_π_assoc]
+  rw [imageπ_imageι_assoc, ← naturality_assoc, app_imageπ]
+
+private lemma image_map_comp_imageι_comp_π {Y Z : I → C} [HasBiproduct Y] [HasBiproduct Z]
+    (g : ∀ i, Y i ⟶ Z i) (j : I) :
+    (imageι (he.idem j) (⨁ Y) ≫ biproduct.map g ≫ imageπ (he.idem j) (⨁ Z)) ≫
+      imageι (he.idem j) (⨁ Z) ≫ biproduct.π Z j =
+        (imageι (he.idem j) (⨁ Y) ≫ biproduct.π Y j) ≫ g j := by
+  simp only [Category.assoc, imageπ_imageι_assoc]
+  rw [naturality_assoc, imageι_app_assoc, biproduct.map_π]
+
+variable [HasBiproductsOfShape I C]
+
+/-- **A finite complete orthogonal family of central idempotents decomposes a category.** If
+idempotents split in `C` and `C` has biproducts indexed by the family, then `C` is equivalent to the
+product of the full subcategories of the objects on which the idempotents act as the identity. The
+inverse sends a family of objects to its biproduct. -/
+noncomputable def decompositionEquivalence : C ≌ ∀ i, (e i).isIdentityOn.FullSubcategory :=
+  CategoryTheory.Equivalence.mk (decompositionFunctor he) (biproductFunctor e)
+    (NatIso.ofComponents (fun X ↦ isoBiproductImage he X) fun f ↦ comp_lift_imageπ he f)
+    (NatIso.ofComponents
+      (fun Y ↦ Pi.isoMk fun j ↦ (e j).isIdentityOn.isoMk
+        (imageBiproductIso he (fun i ↦ (Y i).obj) (fun i ↦ (Y i).property) j))
+      fun g ↦ funext fun j ↦ ObjectProperty.hom_ext _
+        (image_map_comp_imageι_comp_π he (fun i ↦ (g i).hom) j))
+
+@[simp]
+lemma decompositionEquivalence_functor :
     (decompositionEquivalence he).functor = decompositionFunctor he := (rfl)
+
+@[simp]
+lemma decompositionEquivalence_inverse :
+    (decompositionEquivalence he).inverse = biproductFunctor e := (rfl)
+
+instance isEquivalence_decompositionFunctor : (decompositionFunctor he).IsEquivalence :=
+  (decompositionEquivalence he).isEquivalence_functor
 
 end Preadditive
 
