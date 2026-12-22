@@ -61,7 +61,8 @@ theorem adelicHeisenbergDatum_onHom_inv_smul_stringMap [Fintype X] (hN : N ≠ 0
           (S.hom T).rationalVectors (vec (Y.stringMap Y')ᵀ))
         ((S.hom T).rationalVectors (vec (Y.stringMap Y')ᵀ)) =
       S.besselUnipotentChar Y ((adeleAddChar E).mulShift (algebraMap E 𝔸[E] t)) g := by
-  rw [adelicHeisenbergDatum_onHom_smul_rationalVectors, besselUnipotentChar_eq_shift,
+  rw [adelicHeisenbergDatum_onHom_smul_rationalVectors,
+    besselUnipotentChar_eq_matrixProdTracePairing_shift,
     AddChar.mulShift_apply, ← matrixProdTracePairing_smul,
     ← Y.formAdjoint_stringMap_mul_stringMap Y' hN.isUnit hN' hc, ← Matrix.smul_mul,
     ← matrixProdTracePairing_map_mul]
@@ -77,7 +78,8 @@ theorem adelicHeisenbergDatum_onHom_one_smul_stringMap [Fintype X'] (hN : N ≠ 
           (S.hom T).rationalVectors (vec (Y.stringMap Y')ᵀ))
         ((S.hom T).rationalVectors (vec (Y.stringMap Y')ᵀ)) =
       T.besselUnipotentChar Y' ((adeleAddChar E).mulShift (algebraMap E 𝔸[E] t)) h := by
-  rw [adelicHeisenbergDatum_onHom_smul_rationalVectors, besselUnipotentChar_eq_shift,
+  rw [adelicHeisenbergDatum_onHom_smul_rationalVectors,
+    besselUnipotentChar_eq_matrixProdTracePairing_shift,
     AddChar.mulShift_apply, ← matrixProdTracePairing_smul,
     ← Y.stringMap_mul_formAdjoint_stringMap Y' hN.isUnit hN' hc, ← Matrix.mul_smul,
     ← matrixProdTracePairing_mul_map]

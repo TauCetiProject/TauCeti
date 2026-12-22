@@ -48,8 +48,8 @@ with `φ` locally constant and `z ↦ t(ρ(z) w)` continuous for every `w`. Ever
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.besselUnipotentChar_eq_shift`: `ψ_U(g) = ψ(tr(𝔢 g))` in the rational
-  coordinates of `V`.
+* `TauCeti.FramedHermitianSpace.besselUnipotentChar_eq_matrixProdTracePairing_shift`:
+  `ψ_U(g) = ψ(tr(𝔢 g))` in the rational coordinates of `V`.
 * `TauCeti.FramedHermitianSpace.besselUnipotentChar_mul`,
   `TauCeti.FramedHermitianSpace.besselUnipotentChar_eq_one_of_mem_rationalPoints`,
   `TauCeti.FramedHermitianSpace.besselUnipotentChar_besselLeviSection_mul_mul_inv`: the laws of
@@ -185,7 +185,7 @@ theorem besselUnipotentChar_apply (g : adelicUnitaryGroup E s) :
 
 /-- `ψ_U(g) = ψ(tr(𝔢 g))`, with `𝔢` the shift of the grading and `g` read in the rational
 coordinates of `V`, without reindexing along the grading. -/
-theorem besselUnipotentChar_eq_shift (g : adelicUnitaryGroup E s) :
+theorem besselUnipotentChar_eq_matrixProdTracePairing_shift (g : adelicUnitaryGroup E s) :
     V.besselUnipotentChar Y ψ g = ψ (matrixProdTracePairing Y.shift (V.rationalCoords g)) := by
   -- renaming the indices along the grading does not change a trace
   have key {R : Type u} [CommRing R] (f : E →+* R) (A : Matrix ι ι R) :

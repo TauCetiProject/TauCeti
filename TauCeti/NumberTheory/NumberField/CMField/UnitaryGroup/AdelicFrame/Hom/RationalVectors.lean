@@ -84,8 +84,9 @@ theorem rationalVectors_hom (B : Matrix n' n E) :
   simp [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _),
     AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
 
-/-- **The action of isometries on a rational map in frame coordinates**: the image of `x⁻¹ B` under
-`x ↦ h x g⁻¹` has frame coordinates `h B g⁻¹`, for `g` and `h` read in rational coordinates. -/
+/-- **The action of isometries on a rational map in frame coordinates**: the image of the
+rational vector `x_T⁻¹ B x_S` of `B` under `(g, h)`, acting as `X ↦ h X g⁻¹`, has frame coordinates
+`h B g⁻¹`, for `g` and `h` read in rational coordinates. -/
 theorem frameCoords_onHom_smul_rationalVectors (g : adelicUnitaryGroup E s)
     (h : adelicUnitaryGroup E s') (B : Matrix n' n E) (r : n' × n) :
     (S.hom T).frameCoords (adelicUnitaryGroup.onHom E s s' (g, h) •
