@@ -77,20 +77,6 @@ theorem weight_const (D : PerfectMatching α) (c : R) :
     omega
   rw [weight_def, ← prod_filter, prod_const, ← Fintype.card_subtype, hcard]
 
-/-- If the weight of a pair is the product of the weights of its two points, the weight of a
-perfect matching is the product of the weights of all points. -/
-theorem weight_apply_mul_apply (D : PerfectMatching α) (f : α → R) :
-    D.weight (fun x y ↦ f x * f y) = ∏ x, f x := by
-  rw [weight_def, ← prod_filter, prod_mul_distrib,
-    ← prod_filter_mul_prod_filter_not univ (fun x ↦ x < D.val x) f]
-  congr 1
-  refine prod_nbij' D.val D.val (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x _ ↦ D.apply_apply x)
-    (fun x _ ↦ D.apply_apply x) fun _ _ ↦ rfl
-  · simp only [mem_filter, mem_univ, true_and, not_lt, D.apply_apply] at hx ⊢
-    exact hx.le
-  · simp only [mem_filter, mem_univ, true_and, not_lt, D.apply_apply] at hx ⊢
-    exact hx.lt_of_ne (D.apply_ne x)
-
 /-- A multiplicative map commutes with matching weights. -/
 @[simp]
 theorem map_weight {S F : Type*} [CommMonoid S] [FunLike F R S] [MonoidHomClass F R S]

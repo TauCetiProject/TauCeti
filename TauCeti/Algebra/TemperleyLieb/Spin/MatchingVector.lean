@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weight
 public import TauCeti.Combinatorics.PlanarMatching.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import Mathlib.Order.PiLex
+import TauCeti.Combinatorics.Enumerative.PerfectMatching.ArcProduct
 import TauCeti.Combinatorics.PlanarMatching.DyckWord
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -28,10 +29,12 @@ over the arcs of `D` of the cups of the spin model of the Temperley–Lieb algeb
   determined by their values at the words that have `true` where an arc opens and `false` where it
   closes, and these values are arbitrary
   (`TauCeti.TemperleyLieb.bijective_sum_mul_matchingVector_openingWord`).
-* At `q = 1` the cup is the invariant tensor of `SL₂`. A matrix `g` multiplies the vector of every
-  perfect matching, planar or not, by `det g ^ (k / 2)`
+* At `q = 1` a matrix multiplies the cup by its determinant. So a matrix `g` multiplies the vector
+  of every perfect matching, planar or not, by `det g ^ (k / 2)`
   (`TauCeti.TemperleyLieb.kroneckerPower_mulVec_matchingVector`), so the matrices of determinant one
   fix it (`TauCeti.TemperleyLieb.kroneckerPower_mulVec_matchingVector_of_det_eq_one`).
+  This is a statement about matrices with entries in `R`, not about the comodule of the tensor power
+  over the coordinate ring of `SL₂`.
 
 ## Main definitions
 
@@ -162,27 +165,7 @@ theorem linearIndependent_matchingVector (q : Rˣ) :
   refine (bijective_sum_mul_matchingVector_openingWord q).injective (funext fun y ↦ ?_)
   simpa using congrFun hc (openingWord y.val)
 
-/-! ### Invariance under `SL₂` -/
-
-/-- A product over the points is a product over the arcs, one factor for each end. -/
-private theorem prod_eq_prod_openings {M : Type*} [CommMonoid M] (D : PerfectMatching (Fin k))
-    (f : Fin k → M) : ∏ i, f i = ∏ i : {i // i < D.val i}, f i * f (D.val i) := by
-  refine (D.weight_apply_mul_apply f).symm.trans ?_
-  rw [PerfectMatching.weight_def, ← prod_filter]
-  exact prod_subtype _ (fun i ↦ by simp) _
-
-/-- The spins at the two ends of each arc of a perfect matching determine all spins. -/
-private theorem bijective_openings (D : PerfectMatching (Fin k)) :
-    Function.Bijective fun (t : Fin k → Bool) (i : {i // i < D.val i}) ↦ (t i, t (D.val i)) := by
-  refine ⟨fun t t' h ↦ funext fun i ↦ ?_, fun f ↦ ?_⟩
-  · rcases lt_or_gt_of_ne (D.apply_ne i) with hi | hi
-    · have := congrArg Prod.snd (congrFun h ⟨D.val i, by rwa [D.apply_apply]⟩)
-      simpa only [D.apply_apply] using this
-    · exact congrArg Prod.fst (congrFun h ⟨i, hi⟩)
-  · refine ⟨fun i ↦ if h : i < D.val i then (f ⟨i, h⟩).1 else
-      (f ⟨D.val i, by rw [D.apply_apply]; exact (not_lt.1 h).lt_of_ne (D.apply_ne i)⟩).2, ?_⟩
-    funext ⟨i, hi⟩
-    simp [hi, D.apply_apply, hi.not_gt]
+/-! ### The action of matrices -/
 
 /-- At `q = 1`, a matrix multiplies the cup by its determinant. -/
 private theorem sum_mul_mul_spinCup_one (g : Matrix Bool Bool R) (a b : Bool) :
@@ -210,8 +193,8 @@ theorem kroneckerPower_mulVec_matchingVector (g : Matrix Bool Bool R)
     rw [PerfectMatching.weight_const, Fintype.card_fin]
   funext s
   simp only [Matrix.mulVec, dotProduct, kroneckerPower_apply, matchingVector_apply, harc,
-    Pi.smul_apply, smul_eq_mul, prod_eq_prod_openings D fun i ↦ g (s i) _, ← prod_mul_distrib]
-  rw [(bijective_openings D).sum_comp fun f : {i // i < D.val i} → Bool × Bool ↦
+    Pi.smul_apply, smul_eq_mul, D.prod_eq_prod_arcs fun i ↦ g (s i) _, ← prod_mul_distrib]
+  rw [D.bijective_apply_arcs.sum_comp fun f : {i // i < D.val i} → Bool × Bool ↦
     ∏ i : {i // i < D.val i}, g (s i) (f i).1 * g (s (D.val i)) (f i).2 * spinCup 1 (f i).1 (f i).2]
   rw [← Fintype.prod_sum fun (i : {i // i < D.val i}) (p : Bool × Bool) ↦
     g (s i) p.1 * g (s (D.val i)) p.2 * spinCup 1 p.1 p.2]
@@ -219,9 +202,9 @@ theorem kroneckerPower_mulVec_matchingVector (g : Matrix Bool Bool R)
     sum_mul_mul_spinCup_one g (s i) (s (D.val i))).trans ?_
   rw [prod_mul_distrib, hdet]
 
-/-- **The vectors of perfect matchings are invariants of `SL₂`.** At `q = 1`, the vector of every
-perfect matching of `k` points is fixed by the `k`-th Kronecker power of every matrix of determinant
-one. -/
+/-- **Matrices of determinant one fix the vectors of perfect matchings.** At `q = 1`, the vector
+of every perfect matching of `k` points is fixed by the `k`-th Kronecker power of every matrix of
+determinant one. -/
 theorem kroneckerPower_mulVec_matchingVector_of_det_eq_one {g : Matrix Bool Bool R}
     (hg : g.det = 1) (D : PerfectMatching (Fin k)) :
     (g.kroneckerPower (Fin k)).mulVec (matchingVector 1 D) = matchingVector 1 D := by
