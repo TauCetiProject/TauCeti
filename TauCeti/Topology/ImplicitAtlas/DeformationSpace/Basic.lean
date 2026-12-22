@@ -525,6 +525,25 @@ theorem baseHomeomorph_footprintMap_mem_footprint_inter {I J B : Finset A} (hIJ 
     exact hreg
   exact (𝒜.baseHomeomorph_footprintMap_mem_footprint_iff_of_subset hIJ ⟨_, hx⟩).2 hreg'
 
+variable (𝒜) in
+/-- For `I ⊆ J ⊆ B`, a zero `x` of the Kuranishi map on `X_J` and nonnegative parameters `t`
+on `I` give a point `(0, t ⊕ 0, x)` of `D_(I,J,B)` if `x` lies over the regular footprint `V_S`
+for `S = {α ∈ I | t_α > 0}`. -/
+theorem zero_extend_mem_deformationSpace {I J B : Finset A} (hIJ : I ⊆ J) (hJB : J ⊆ B)
+    (t : I → ℝ) (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) (ht : ∀ α, 0 ≤ t α)
+    (hS : 𝒜.baseHomeomorph (𝒜.footprintMap (Finset.empty_subset J) x) ∈
+      𝒜.footprint (positiveIndices t)) :
+    (0, Finset.extendByZero₂ (π := fun _ ↦ ℝ) B t, x.val) ∈ 𝒜.deformationSpace I hJB := by
+  have hu : ∀ α : B, α.val ∉ I → Finset.extendByZero₂ (π := fun _ ↦ ℝ) B t α = 0 :=
+    fun α h ↦ Finset.extendByZero₂_of_notMem _ α h
+  refine mem_deformationSpace_of_footprintMap_mem hIJ hJB
+    (Finset.extendByZero₂_nonneg (π := fun _ ↦ ℝ) ht) hu (fun α ↦ ?_)
+    ((𝒜.baseHomeomorph_footprintMap_mem_footprint_iff_of_subset
+      ((positiveIndices_subset hu).trans hIJ) x).1 ?_)
+  · simp only [Pi.zero_apply, smul_zero]
+    exact mem_kuranishiZeroSet.1 x.property α (Finset.notMem_empty _)
+  · rwa [positiveIndices_extendByZero₂ (hIJ.trans hJB)]
+
 /-- For `I ⊆ J ⊆ B`, every point `y` of `V_I ∩ V_J` lies under a point of the support
 `Z_{y} ⊆ D_(I,J,B)`: the point `(0, t, x)`, with `t` the indicator function of `I` and `x` a
 regular zero of `X_J` over `y`. -/
@@ -532,29 +551,10 @@ theorem exists_mem_deformationSupport_singleton {I J B : Finset A} (hIJ : I ⊆ 
     {y : X} (hy : y ∈ 𝒜.footprint I ∩ 𝒜.footprint J) :
     ∃ p, p ∈ 𝒜.deformationSupport I hJB {y} := by
   obtain ⟨x, -, rfl⟩ := 𝒜.mem_footprint.1 hy.2
-  let t : B → ℝ := fun α ↦ if α.val ∈ I then 1 else 0
-  have ht : ∀ α, 0 ≤ t α := fun α ↦ by simp only [t]; split_ifs <;> norm_num
-  have htI : ∀ α : B, α.val ∉ I → t α = 0 := fun α hα ↦ by simp [t, hα]
-  have hs : ∀ α : J, 𝒜.kuranishi J α x.val = t ⟨α, hJB α.property⟩ • (0 : (α : B) → E α)
-      ⟨α, hJB α.property⟩ := fun α ↦ by
-    rw [Pi.zero_apply, smul_zero]
-    exact mem_kuranishiZeroSet.1 x.property α (Finset.notMem_empty _)
-  have hpos : positiveIndices t = I := by
-    ext α
-    simp only [mem_positiveIndices, t]
-    refine ⟨fun ⟨_, h⟩ ↦ by_contra fun hα ↦ by simp [hα] at h, fun hα ↦ ⟨hJB (hIJ hα), ?_⟩⟩
-    simp [hα]
-  -- `ψ_IJ(x)` lies over `y ∈ V_I`, so it is regular.
-  have hreg := (𝒜.baseHomeomorph_footprintMap_mem_footprint_iff_of_subset hIJ x).1 hy.1
-  -- The regularity condition of `D_(I,J,B)` at `S = {α | t_α > 0} = I`. It is transported along
-  -- `hpos` by generalizing `S`: `subst hpos` and `hpos ▸ hreg` fail, since `t` depends on `I`.
-  have hregS : ∀ (S : Finset A) (_ : S = I) (h : S ⊆ J)
-      (hx : x.val ∈ kuranishiZeroSet 𝒜.kuranishi S J), 𝒜.footprintMap h ⟨_, hx⟩ ∈ 𝒜.regLocus S := by
-    rintro S rfl _ _
-    exact hreg
-  have hp : ((0 : (α : B) → E α), t, x.val) ∈ 𝒜.deformationSpace I hJB :=
-    mem_deformationSpace_of_footprintMap_mem hIJ hJB ht htI hs (hregS _ hpos _ _)
-  exact ⟨⟨_, hp⟩, (mem_deformationSupport_iff_of_eq_zero (p := ⟨_, hp⟩) rfl).2 rfl⟩
+  have hpos : positiveIndices (fun _ : I ↦ (1 : ℝ)) = I := by ext; simp
+  have hp := 𝒜.zero_extend_mem_deformationSpace hIJ hJB (fun _ ↦ 1) x (fun _ ↦ zero_le_one)
+    (by rw [hpos]; exact hy.1)
+  exact ⟨⟨_, hp⟩, mem_deformationSupport.2 ⟨rfl, x.property, rfl⟩⟩
 
 /-- For `I ⊆ J ⊆ B`, the support `Z_K ⊆ D_(I,J,B)` of `K ⊆ X` is nonempty exactly when `K` meets
 `V_I ∩ V_J`. -/

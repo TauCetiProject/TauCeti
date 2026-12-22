@@ -83,22 +83,6 @@ end Locus
 
 variable (𝒜) (hIJ : I ⊆ J) (hJB : J ⊆ B) (K : Set X)
 
-include hIJ in
-private theorem zero_extend_mem_deformationSpace (t : I → ℝ)
-    (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) (ht : ∀ α, 0 ≤ t α)
-    (hS : 𝒜.baseHomeomorph (𝒜.footprintMap (Finset.empty_subset J) x) ∈
-      𝒜.footprint (positiveIndices t)) :
-    (0, Finset.extendByZero₂ (π := fun _ ↦ ℝ) B t, x.val) ∈ 𝒜.deformationSpace I hJB := by
-  have hu : ∀ α : B, α.val ∉ I → Finset.extendByZero₂ (π := fun _ ↦ ℝ) B t α = 0 :=
-    fun α h ↦ Finset.extendByZero₂_of_notMem _ α h
-  refine mem_deformationSpace_of_footprintMap_mem hIJ hJB
-    (Finset.extendByZero₂_nonneg (π := fun _ ↦ ℝ) ht) hu (fun α ↦ ?_)
-    ((𝒜.baseHomeomorph_footprintMap_mem_footprint_iff_of_subset
-      ((positiveIndices_subset hu).trans hIJ) x).1 ?_)
-  · simp only [Pi.zero_apply, smul_zero]
-    exact mem_kuranishiZeroSet.1 x.property α (Finset.notMem_empty _)
-  · rwa [positiveIndices_extendByZero₂ (hIJ.trans hJB)]
-
 /-- Over the support locus, replacing `y` by a lift to the zero set in `X_J` recovers the
 support. The inverse extends the parameters by zero outside `I`. -/
 private noncomputable def supportHomeomorph :
