@@ -37,6 +37,9 @@ signs reversed, belongs to no lattice of determinant `3`.
 
 ## Main results
 
+* `TauCeti.IntegralLattice.determinant_ne_zero_of_isJordanSplitting`: a Jordan splitting of the
+  localization forces `det L ≠ 0`; so a lattice of determinant zero has the empty `p`-adic symbol
+  (`TauCeti.IntegralLattice.oddPadicSymbol_eq_zero_of_determinant_eq_zero`).
 * `TauCeti.IntegralLattice.degree_ranks_eq_finrank_of_isJordanSplitting`,
   `TauCeti.IntegralLattice.padicValInt_determinant_eq_weight_ranks`: for every Jordan splitting of
   the localization at `p`, the ranks add up to the rank of the lattice, and the valuation of the
@@ -70,10 +73,40 @@ section Prime
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- **A Jordan splitting of the localization forces a nonzero determinant.** If the localization
+of `L` at `p` has a Jordan splitting with respect to some `π ≠ 0`, then `det L ≠ 0`: the Gram
+determinant is a unit square times a power of `π` times the unit determinants of the unimodular
+rescalings of the constituents. This is the converse of
+`TauCeti.IntegralLattice.exists_isJordanSplitting_localIntegralForm`. -/
+theorem determinant_ne_zero_of_isJordanSplitting {π : ℤ_[p]}
+    {N : ℕ → Submodule ℤ_[p] (L.LocalCarrier p)}
+    (hN : (L.localIntegralForm p).IsJordanSplitting π N) (hπ : π ≠ 0) : L.determinant ≠ 0 := by
+  classical
+  have := hN.free; have := hN.finite
+  let d (i : ℕ) := Module.finBasis ℤ_[p] (N i)
+  obtain ⟨u, hu⟩ := hN.exists_det_toMatrix_eq_unit_sq_mul
+    ((Module.finBasis ℤ L).baseChange ℤ_[p]) d
+  rw [det_toMatrix_localIntegralForm] at hu
+  -- The Gram determinants of the unimodular rescalings are units.
+  have hD : IsUnit (∏ i ∈ hN.ranks.support, ((hN.constituentForm i).toMatrix (d i)).det) :=
+    Finset.prod_induction _ IsUnit (fun _ _ ↦ IsUnit.mul) isUnit_one
+      fun i _ ↦ (hN.isModular i).isUnit_det_of_smul_eq
+        (pow_mem (mem_nonZeroDivisors_of_ne_zero hπ) i) (hN.pow_smul_constituentForm i) (d i)
+  intro h0
+  rw [h0, Int.cast_zero] at hu
+  exact mul_ne_zero (mul_ne_zero (pow_ne_zero 2 u.ne_zero) (pow_ne_zero _ hπ)) hD.ne_zero hu.symm
+
+/-- A lattice of determinant zero has the empty `p`-adic symbol, since its localization at `p` has
+no Jordan splitting (`TauCeti.IntegralLattice.determinant_ne_zero_of_isJordanSplitting`). -/
+theorem oddPadicSymbol_eq_zero_of_determinant_eq_zero (hdet : L.determinant = 0) :
+    L.oddPadicSymbol p = 0 :=
+  oddPadicSymbol_eq_zero_of_forall_not_isJordanSplitting fun _ hN ↦
+    determinant_ne_zero_of_isJordanSplitting hN PadicInt.irreducible_p.ne_zero hdet
+
 /-- The determinant of a lattice, read off a Jordan splitting of its localization at `p` with
 respect to `π = p`: its `p`-adic valuation is `∑ i, nᵢ * i`, and its unit part is the product of
 the Gram determinants of the unimodular rescalings of the constituents, in any bases, up to the
-square of a unit. The determinant is nonzero, since it is such a product. -/
+square of a unit. -/
 private theorem padicValInt_determinant_eq_and_exists {π : ℤ_[p]}
     {N : ℕ → Submodule ℤ_[p] (L.LocalCarrier p)}
     (hN : (L.localIntegralForm p).IsJordanSplitting π N) (hπ : π = p)
@@ -94,9 +127,7 @@ private theorem padicValInt_determinant_eq_and_exists {π : ℤ_[p]}
   have hD : IsUnit D := Finset.prod_induction _ IsUnit (fun _ _ ↦ IsUnit.mul) isUnit_one
     fun i _ ↦ (hN.isModular i).isUnit_det_of_smul_eq
       (pow_mem (mem_nonZeroDivisors_of_ne_zero hp0) i) (hN.pow_smul_constituentForm i) (d i)
-  have hdet : L.determinant ≠ 0 := fun h0 ↦ by
-    rw [h0, Int.cast_zero] at hu
-    exact mul_ne_zero (mul_ne_zero (pow_ne_zero 2 u.ne_zero) (pow_ne_zero e hp0)) hD.ne_zero hu.symm
+  have hdet := determinant_ne_zero_of_isJordanSplitting hN hp0
   have hassoc : Associated ((p : ℤ_[p]) ^ e) (L.determinant : ℤ_[p]) :=
     ⟨(u ^ 2 * hD.unit), by rw [hu, Units.val_mul, Units.val_pow_eq_pow_val, IsUnit.unit_spec]; ring⟩
   have hv : padicValInt p L.determinant = e := by
@@ -139,9 +170,13 @@ theorem degree_oddPadicSymbol_ranks_eq_finrank (hdet : L.determinant ≠ 0) :
 
 /-- **The `p`-part of the determinant.** The constituents of the `p`-adic symbol, of scales
 `p ^ i` and ranks `nᵢ`, multiply up to the `p`-part of the determinant: `v_p(det L) = ∑ i, nᵢ * i`.
-This holds at every prime, including `2`, where the ranks are those of any Jordan splitting. -/
-theorem padicValInt_determinant_eq_weight_oddPadicSymbol_ranks (hdet : L.determinant ≠ 0) :
+This holds at every prime, including `2`, where the ranks are those of any Jordan splitting, and
+for every lattice: if `det L = 0`, both sides are `0`. -/
+theorem padicValInt_determinant_eq_weight_oddPadicSymbol_ranks :
     padicValInt p L.determinant = (L.oddPadicSymbol p).ranks.weight id := by
+  by_cases hdet : L.determinant = 0
+  · rw [oddPadicSymbol_eq_zero_of_determinant_eq_zero hdet, OddPadicSymbol.ranks_zero, map_zero,
+      hdet, padicValInt.zero]
   obtain ⟨N, hN⟩ := L.exists_isJordanSplitting_localIntegralForm p
     (L.determinant_ne_zero_iff.mp hdet)
   rw [L.oddPadicSymbol_ranks_eq hN, padicValInt_determinant_eq_weight_ranks hN rfl]
