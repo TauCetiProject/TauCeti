@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 import Mathlib.Data.Int.Interval
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
-import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.ReducibleAlcove
 
 /-!
 # The affine Weyl group acts simply transitively on the alcoves
@@ -573,45 +573,9 @@ of the affine Weyl group carrying a point of the fundamental alcove into the fun
 the identity. -/
 theorem eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.affineWeylGroup) {x : N} (hx : x ∈ fundamentalAlcove P b)
-    (hfx : f x ∈ fundamentalAlcove P b) : f = 1 := by
-  obtain ⟨hl, h0⟩ := P.mem_affineWeylGroup_iff.mp hf
-  -- The translation part `f 0` is a minuscule element of the coroot lattice.
-  have hf0 : f 0 = 0 := by
-    refine P.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two h0 fun j ↦ ?_
-    obtain ⟨j', hj'⟩ := P.exists_root'_apply_eq_of_mem_closure_range_coreflection hl j
-    have hfx' : P.root' j (f x) = P.root' j' x + P.root' j (f 0) := by
-      rw [AffineEquiv.apply_eq_linear_add f x, map_add, hj']
-    have := root'_lt_one_of_mem_fundamentalAlcove hfx j
-    have := neg_one_lt_root'_of_mem_fundamentalAlcove hfx j
-    have := root'_lt_one_of_mem_fundamentalAlcove hx j'
-    have := neg_one_lt_root'_of_mem_fundamentalAlcove hx j'
-    rw [abs_lt]
-    constructor <;> linarith
-  -- The linear part is an element of the Weyl group of `P.flip` keeping `x` dominant.
-  obtain ⟨w, hw⟩ : f.linear ∈
-      MonoidHom.range ((Equiv.weightHom P.flip).domRestrict P.flip.weylGroup) := by
-    rw [range_weylGroup_weightHom]
-    -- `P.flip.reflection` is `P.coreflection` by definition.
-    exact hl
-  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  have : Module.IsReflexive R N := .of_isPerfPair P.flip.toLinearMap
-  have : P.flip.IsReduced := P.instFlipIsReduced
-  -- `P.flip.flip` is `P` by definition.
-  have : P.flip.flip.IsReduced := ‹P.IsReduced›
-  have hw1 : w = 1 := by
-    refine TauCeti.eq_one_of_smul_mem_dominantChamber P.flip b.flip w
-      (fundamentalAlcove_subset_openDominantChamber P b hx) ?_
-    have : w • x = f x := by
-      rw [AffineEquiv.apply_eq_linear_add f x, hf0, add_zero, ← hw]
-      -- The Weyl group of `P.flip` acts on `N` through `Equiv.weightHom` by definition.
-      rfl
-    rw [this]
-    exact openDominantChamber_subset_dominantChamber _ _
-      (fundamentalAlcove_subset_openDominantChamber P b hfx)
-  have hlin : f.linear = 1 := by
-    rw [← hw, hw1, map_one]
-  ext y
-  simp [AffineEquiv.apply_eq_linear_add f y, hf0, hlin]
+    (hfx : f x ∈ fundamentalAlcove P b) : f = 1 :=
+  b.eq_one_of_mem_affineWeylGroup_of_forall_isPos hf
+    (mem_fundamentalAlcove_iff_forall_isPos.mp hx) (mem_fundamentalAlcove_iff_forall_isPos.mp hfx)
 
 /-- The inverse of an element `f` of the affine Weyl group is a word in the wall reflections
 (`RootPairing.Base.affineSimpleReflection`) with exactly one letter for each affine root
