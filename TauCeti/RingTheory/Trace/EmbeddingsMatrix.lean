@@ -215,8 +215,7 @@ theorem exists_ne_zero_sum_algHom_mul_eq_ite [Fintype ι] {A B C : Type*} [CommR
       (LinearMap.ker_eq_bot.mpr fun f g h ↦ funext fun i ↦
         IsFractionRing.injective C L (congrFun h i)) using 1
     ext η i
-    rw [Matrix.row_apply, Matrix.map_apply, Function.comp_apply, LinearMap.compLeft_apply,
-      Function.comp_apply, Matrix.row_apply, Algebra.linearMap_apply]
+    simp [Matrix.row_apply, LinearMap.compLeft_apply]
   -- So `Mx` has a right inverse over `L`; clearing its denominators gives the claim.
   obtain ⟨R, hR⟩ := Matrix.mulVec_surjective_iff_exists_right_inverse.mp hrowL.mulVec_surjective
   obtain ⟨⟨c, hc⟩, W, hW⟩ :=

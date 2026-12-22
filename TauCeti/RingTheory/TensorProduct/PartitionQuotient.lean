@@ -88,7 +88,7 @@ def partitionKernel (Υ : Set (B →ₐ[A] C)) : Submodule C (C ⊗[A] M) :=
 
 variable {M}
 
-/-- The generators of the kernel of the base change along `η`. -/
+/-- The generators `η b ⊗ m - 1 ⊗ b • m` of `TauCeti.embeddingKernel M η`. -/
 theorem sub_mem_embeddingKernel (η : B →ₐ[A] C) (b : B) (m : M) :
     η b ⊗ₜ[A] m - 1 ⊗ₜ[A] (b • m) ∈ embeddingKernel M η :=
   Submodule.subset_span ⟨(b, m), rfl⟩
@@ -220,7 +220,9 @@ section Quotient
 variable (M : Type*) [AddCommGroup M] [Module A M] [Module B M]
 
 /-- The partition quotient of `C ⊗[A] M` along a set `Υ` of embeddings: the quotient by the
-tensors vanishing along `Υ` and the tensors vanishing along the complement `Υᶜ`. -/
+partition kernels `partitionKernel M Υ ⊔ partitionKernel M Υᶜ`. When `IsScalarTower A B M` holds,
+these are the tensors vanishing in the base change along every embedding of `Υ` and along every
+embedding of the complement `Υᶜ`. -/
 abbrev PartitionQuotient (Υ : Set (B →ₐ[A] C)) : Type _ :=
   (C ⊗[A] M) ⧸ (partitionKernel M Υ ⊔ partitionKernel M Υᶜ)
 
@@ -245,6 +247,7 @@ theorem ker_mk : LinearMap.ker (mk M Υ) = partitionKernel M Υ ⊔ partitionKer
 
 variable {M Υ}
 
+@[simp]
 theorem mk_eq_zero_iff {x : C ⊗[A] M} :
     mk M Υ x = 0 ↔ x ∈ partitionKernel M Υ ⊔ partitionKernel M Υᶜ :=
   Submodule.Quotient.mk_eq_zero _
