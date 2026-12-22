@@ -436,11 +436,8 @@ equal (`TauCeti.isRegularLocalRing_tfae`). -/
 theorem finrank_cotangentSpace_le_projectiveDimension_quotient_maximalIdeal {R : Type u}
     [CommRing R] [IsLocalRing R] [IsNoetherianRing R] [Small.{v} R] :
     (Module.finrank (ResidueField R) (CotangentSpace R) : WithBot ℕ∞) ≤
-      projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R))) := by
-  by_cases h : projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R))) = ⊤
-  · exact h ▸ le_top
-  · have h15 := isRegularLocalRing_tfae.{v} (R := R) |>.out 1 5
-    rw [h15.mp h]
+      projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ maximalIdeal R))) :=
+  IsLocalRing.finrank_cotangentSpace_le_projectiveDimension_quotient_maximalIdeal
 
 /-- **A Noetherian ring of finite global dimension is a regular ring.** Its localizations at
 primes have global dimension at most that of the ring, so they are regular local rings. -/
