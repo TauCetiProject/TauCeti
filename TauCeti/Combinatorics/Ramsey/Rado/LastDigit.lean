@@ -5,25 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.MaxPowDiv
 public import Mathlib.Data.Nat.Prime.Defs
-public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Multiplicity
 public import TauCeti.Combinatorics.Ramsey.Rado.Basic
 
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.Nat.PadicValNat
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.Data.Fintype.OrderRank
-import TauCeti.Data.Nat.Multiplicity
 import TauCeti.Data.Rat.ZMultiples
 
 /-!
 # Necessity in Rado's theorem: last-digit colourings
 
 For a prime `p`, colour a positive integer `n` by its last nonzero digit in base `p`,
-`lastDigit p n = n / p ^ multiplicity p n % p`. If a rational system `A x = 0` has a monochromatic
-positive solution for these colourings for infinitely many primes, then `A` satisfies Rado's
-columns condition. In particular every partition regular system satisfies it.
+`lastDigit p n = n.divMaxPow p % p`, where `n.divMaxPow p` is `n` with all factors `p` divided out.
+If a rational system `A x = 0` has a monochromatic positive solution for these colourings for
+infinitely many primes, then `A` satisfies Rado's columns condition. In particular every partition
+regular system satisfies it.
 
 The proof is by contradiction. If the columns condition fails, every ordered partition of the
 columns into at most `#κ` blocks has a block whose column sum `S` lies outside the span of the
@@ -36,11 +36,11 @@ monochromatic solution `x`, order the columns by the `p`-adic valuation of `x i`
 ## Main results
 
 * `TauCeti.lastDigit`: the last nonzero digit of `n` in base `p`; for `p ≥ 2` and `n ≥ 1` it lies
-  in `[1, p − 1]` (`TauCeti.lastDigit_pos`, `TauCeti.lastDigit_lt`). It is `n % p` when `p ∤ n`
-  (`TauCeti.lastDigit_of_not_dvd`) and does not change under multiplication by powers of `p`
-  (`TauCeti.lastDigit_pow_mul`).
+  in `[1, p − 1]` (`TauCeti.lastDigit_pos`, `TauCeti.lastDigit_lt`). It equals
+  `n / p ^ multiplicity p n % p` (`TauCeti.lastDigit_eq_div_pow_multiplicity_mod`), is `n % p` when
+  `p ∤ n` (`TauCeti.lastDigit_of_not_dvd`) and does not change under multiplication by powers of
+  `p` (`TauCeti.lastDigit_pow_mul`).
 * `TauCeti.prime_dvd_sum_of_lastDigit_eq`: the reduction modulo `p` behind the proof.
-* `Matrix.exists_dual_of_notMem_span`: the linear algebra step.
 * `Matrix.columnsCondition_of_frequently_lastDigit`: monochromatic positive solutions for the
   last-digit colourings of infinitely many primes force the columns condition.
 * `Matrix.IsPartitionRegular.columnsCondition`: partition regular systems satisfy the columns
@@ -62,11 +62,21 @@ namespace TauCeti
 
 variable {κ : Type*} [Fintype κ]
 
-/-- The last nonzero digit of `n` in base `p`. -/
-noncomputable def lastDigit (p n : ℕ) : ℕ := n / p ^ multiplicity p n % p
+/-- The last nonzero digit of `n` in base `p`: divide out all factors `p`, then reduce
+modulo `p`. -/
+def lastDigit (p n : ℕ) : ℕ := n.divMaxPow p % p
 
-/-- The formula for the last nonzero digit. -/
-theorem lastDigit_def (p n : ℕ) : lastDigit p n = n / p ^ multiplicity p n % p := by rfl
+/-- The last nonzero digit in terms of `Nat.divMaxPow`. -/
+theorem lastDigit_def (p n : ℕ) : lastDigit p n = n.divMaxPow p % p := by rfl
+
+/-- The formula for the last nonzero digit in terms of the valuation `multiplicity p n`. -/
+theorem lastDigit_eq_div_pow_multiplicity_mod (p n : ℕ) :
+    lastDigit p n = n / p ^ multiplicity p n % p := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [lastDigit_def]
+  have hpos : 0 < p ^ multiplicity p n :=
+    Nat.pos_of_dvd_of_pos (pow_multiplicity_dvd p n) (Nat.pos_of_ne_zero hn)
+  rw [lastDigit_def, Nat.div_eq_of_eq_mul_right hpos (Nat.pow_multiplicity_mul_divMaxPow p n).symm]
 
 /-- The last nonzero digit of `0` is `0`. -/
 @[simp]
@@ -77,36 +87,23 @@ theorem lastDigit_lt {p : ℕ} (hp : 0 < p) (n : ℕ) : lastDigit p n < p := by
   rw [lastDigit_def]
   exact Nat.mod_lt _ hp
 
-/-- If `p ∤ c`, the last nonzero digit of `p ^ k * c` in base `p` is `c % p`. -/
-theorem lastDigit_pow_mul_of_not_dvd {p c : ℕ} (hp : p ≠ 0) (hc : ¬ p ∣ c) (k : ℕ) :
-    lastDigit p (p ^ k * c) = c % p := by
-  have hpk : 0 < p ^ k := pow_pos (Nat.pos_of_ne_zero hp) k
-  have hv : multiplicity p (p ^ k * c) = k := by
-    refine multiplicity_eq_of_dvd_of_not_dvd (dvd_mul_right _ _) fun h ↦ hc ?_
-    rw [pow_succ] at h
-    exact (Nat.mul_dvd_mul_iff_left hpk).1 h
-  rw [lastDigit_def, hv, Nat.mul_div_cancel_left _ hpk]
-
 /-- If `p ∤ n`, the last nonzero digit of `n` in base `p` is `n % p`. -/
-theorem lastDigit_of_not_dvd {p n : ℕ} (hp : p ≠ 0) (hn : ¬ p ∣ n) : lastDigit p n = n % p := by
-  simpa using lastDigit_pow_mul_of_not_dvd hp hn 0
+theorem lastDigit_of_not_dvd {p n : ℕ} (hn : ¬ p ∣ n) : lastDigit p n = n % p := by
+  rw [lastDigit_def, ← Nat.snd_maxPowDvdDiv, Nat.maxPowDvdDiv_of_not_dvd hn]
 
 /-- Multiplying by a power of the base does not change the last nonzero digit. -/
+@[simp]
 theorem lastDigit_pow_mul {p : ℕ} (hp : p ≠ 0) (n k : ℕ) :
     lastDigit p (p ^ k * n) = lastDigit p n := by
-  rcases eq_or_ne p 1 with rfl | hp1
-  · simp [lastDigit_def]
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  obtain ⟨c, hc, hnc⟩ :=
-    (Nat.finiteMultiplicity_iff.2 ⟨hp1, Nat.pos_of_ne_zero hn⟩).exists_eq_pow_mul_and_not_dvd
-  rw [hc, ← mul_assoc, ← pow_add, lastDigit_pow_mul_of_not_dvd hp hnc,
-    lastDigit_pow_mul_of_not_dvd hp hnc]
+  rw [lastDigit_def, lastDigit_def, Nat.divMaxPow_base_pow_mul hp]
 
 /-- For `p ≠ 1` and `n ≥ 1`, the last nonzero digit of `n` in base `p` is nonzero. -/
-theorem lastDigit_pos {p n : ℕ} (hp : p ≠ 1) (hn : n ≠ 0) : 0 < lastDigit p n :=
-  Nat.pos_of_ne_zero fun h ↦ Nat.not_dvd_div_pow_multiplicity hp hn
-    (Nat.dvd_of_mod_eq_zero (by rwa [lastDigit_def] at h))
+theorem lastDigit_pos {p n : ℕ} (hp : p ≠ 1) (hn : n ≠ 0) : 0 < lastDigit p n := by
+  rw [lastDigit_def]
+  rcases Nat.eq_zero_or_pos p with rfl | hp0
+  · simpa using Nat.pos_of_ne_zero hn
+  · exact Nat.pos_of_ne_zero fun h ↦
+      Nat.not_dvd_divMaxPow (by omega) hn (Nat.dvd_of_mod_eq_zero h)
 
 /-- **The reduction modulo `p`.** Let `x : κ → ℕ` be positive with a common last nonzero digit in
 base `p`, and let `w : κ → ℤ` satisfy `∑ i, x i * w i = 0` and `w i = 0` whenever the valuation
@@ -119,8 +116,8 @@ theorem prime_dvd_sum_of_lastDigit_eq {p : ℕ} (hp : p.Prime) {x : κ → ℕ} 
   have := Fact.mk hp
   classical
   set v : κ → ℕ := fun i ↦ multiplicity p (x i)
-  set y : κ → ℕ := fun i ↦ x i / p ^ v i
-  have hxy (i : κ) : x i = p ^ v i * y i := (Nat.mul_div_cancel' (pow_multiplicity_dvd p _)).symm
+  set y : κ → ℕ := fun i ↦ (x i).divMaxPow p
+  have hxy (i : κ) : x i = p ^ v i * y i := (Nat.pow_multiplicity_mul_divMaxPow p _).symm
   by_cases hne : ∃ i₀, v i₀ = L
   swap
   · push Not at hne
@@ -143,12 +140,12 @@ theorem prime_dvd_sum_of_lastDigit_eq {p : ℕ} (hp : p.Prime) {x : κ → ℕ} 
   -- Reduce modulo `p`: only the terms of valuation exactly `L` survive, each `≡ c * w i`.
   have hc : ((y i₀ : ℕ) : ZMod p) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact Nat.not_dvd_div_pow_multiplicity hp.ne_one (hx i₀).ne'
+    exact Nat.not_dvd_divMaxPow hp.one_lt (hx i₀).ne'
   have hyc (i : κ) : ((y i : ℕ) : ZMod p) = y i₀ := by
     have h := hd i i₀
     rw [lastDigit_def, lastDigit_def] at h
     rw [← ZMod.natCast_mod (y i), ← ZMod.natCast_mod (y i₀)]
-    simp only [y, v, h]
+    simp only [y, h]
   have hmod : ((∑ i, g i : ℤ) : ZMod p) =
       (y i₀ : ZMod p) * ((∑ i with v i = L, w i : ℤ) : ZMod p) := by
     push_cast
@@ -182,10 +179,11 @@ theorem exists_sum_eq_zero_of_lastDigit_eq [Nonempty κ] {p : ℕ} (hp : p.Prime
   exact Int.natAbs_eq_zero.1 (Nat.eq_zero_of_dvd_of_lt hdvd hle)
 
 theorem lastDigit_five_seventyFive : lastDigit 5 75 = 3 := by
-  rw [(by norm_num : 75 = 5 ^ 2 * 3), lastDigit_pow_mul_of_not_dvd (by norm_num) (by norm_num)]
+  rw [(by norm_num : 75 = 5 ^ 2 * 3), lastDigit_pow_mul (by norm_num),
+    lastDigit_of_not_dvd (by norm_num)]
 
 theorem lastDigit_seven_one : lastDigit 7 1 = 1 :=
-  lastDigit_of_not_dvd (by norm_num) (by norm_num)
+  lastDigit_of_not_dvd (by norm_num)
 
 end TauCeti
 
@@ -197,7 +195,7 @@ variable {ι κ : Type*} [Fintype κ]
 
 /-- A block sum outside the span of the earlier columns is detected by a functional vanishing on
 the earlier columns. -/
-theorem exists_dual_of_notMem_span (A : Matrix ι κ ℚ) {t : ℕ} (b : κ → Fin t)
+private theorem exists_dual_of_notMem_span (A : Matrix ι κ ℚ) {t : ℕ} (b : κ → Fin t)
     {s : Fin t} (hs : ∑ i with b i = s, A.col i ∉ Submodule.span ℚ (A.col '' {i | b i < s})) :
     ∃ f : Module.Dual ℚ (ι → ℚ), f (∑ i with b i = s, A.col i) ≠ 0 ∧
       ∀ i, b i < s → f (A.col i) = 0 := by

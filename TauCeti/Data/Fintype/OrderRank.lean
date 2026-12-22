@@ -9,7 +9,6 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Fin.Basic
 
 import Mathlib.Data.Finset.Sort
-import Mathlib.Data.Fintype.Card
 
 /-!
 # Ranking finitely many values
