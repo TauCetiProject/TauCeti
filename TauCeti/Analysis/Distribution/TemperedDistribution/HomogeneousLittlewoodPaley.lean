@@ -862,9 +862,7 @@ theorem tendsto_fourierMultiplierCLM_two_zpow_atBot [Nontrivial E] {p : ℝ≥0�
 
 /-- **Low-pass truncations of `Lᵖ` functions tend to `0` in `Lᵖ` at low frequencies**, for
 `1 < p < ∞`: if `L a` is the `Lᵖ` function `𝓕⁻ (φ (2^{-a} ·) • 𝓕 f)`, then `L a → 0` in `Lᵖ` as
-`a → -∞`. The truncations are bounded on `Lᵖ` uniformly in `a`, so it is enough to consider a
-Schwartz function `g`, for which Bernstein's inequality from `L¹` to `Lᵖ` gives
-`‖L_a g‖_p ≤ C 2^{a n (1 - 1/p)} ‖g‖₁`. -/
+`a → -∞`. -/
 theorem tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq [Nontrivial E] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp₁ : 1 < p) (hp : p ≠ ∞) (f : Lp F p (volume : Measure E))
     {L : ℤ → Lp F p (volume : Measure E)}
@@ -872,7 +870,8 @@ theorem tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq [Nontrivial E] {p
       (f : 𝓢'(E, F)) = L a) :
     Tendsto L atBot (𝓝 0) := by
   have hK : 0 ≤ ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖ := integral_nonneg fun _ ↦ norm_nonneg _
-  -- The truncations are operators on `Lᵖ` of norm at most `‖𝓕⁻ φ‖₁`.
+  -- The truncations are operators on `Lᵖ` of norm at most `‖𝓕⁻ φ‖₁`, so it is enough to consider a
+  -- Schwartz function.
   choose S hS hSn using fun (a : ℤ) (g : Lp F p (volume : Measure E)) ↦
     exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le φ (zpow_pos two_pos a).ne' g
   let T (a : ℤ) : Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E) :=
@@ -883,12 +882,15 @@ theorem tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq [Nontrivial E] {p
         map_smul' c g := Lp.toTemperedDistribution_injective <| by
           simp only [← hS, Lp.toTemperedDistribution_smul, map_smul, RingHom.id_apply] }
       _ (hSn a)
+  have hT (a : ℤ) (g : Lp F p (volume : Measure E)) : T a g = S a g := by
+    simp only [T, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
   have h := ContinuousLinearMap.tendsto_apply_of_dense (l := atBot) (f := T) (g := 0)
     (SchwartzMap.denseRange_toLpCLM hp) (.of_forall fun a ↦ LinearMap.mkContinuous_norm_le _ hK _)
     ?_ f
   · rw [_root_.zero_apply] at h
-    exact h.congr fun a ↦ Lp.toTemperedDistribution_injective ((hS a f).symm.trans (hL a))
-  -- For a Schwartz function `g`, Bernstein's inequality from `L¹` to `Lᵖ`.
+    exact h.congr fun a ↦ Lp.toTemperedDistribution_injective <| by rw [hT, ← hS, hL]
+  -- For a Schwartz function `g`, Bernstein's inequality from `L¹` to `Lᵖ` bounds the truncation
+  -- by `B 2^{a n (1 - 1/p)} ‖g‖₁`.
   rintro _ ⟨g, rfl⟩
   obtain ⟨B, -, hBern⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow φ (F := F)
     (p := 1) (q := p) hp₁.le
@@ -907,8 +909,7 @@ theorem tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq [Nontrivial E] {p
   obtain ⟨G, hG, hGn⟩ := hBern (zpow_pos two_pos a) (g.toLp 1 volume)
   have hTG : T a (SchwartzMap.toLpCLM ℝ F p volume g) = G :=
     Lp.toTemperedDistribution_injective <| by
-      change ((S a _ : Lp F p (volume : Measure E)) : 𝓢'(E, F)) = (G : 𝓢'(E, F))
-      rw [← hS, ← hG]
+      rw [hT, ← hS, ← hG]
       simp
   exact hTG ▸ hGn
 
