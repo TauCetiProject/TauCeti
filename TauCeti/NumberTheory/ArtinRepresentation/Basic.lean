@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.Continuous.Hom
 
 /-!
@@ -350,6 +351,13 @@ theorem ofLinearCharacter_apply (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ)
     (g : Field.absoluteGaloisGroup F) (z : ℂ) : ofLinearCharacter χ g z = χ g * z :=
   (ofContinuousRep_apply _ g z).trans (ContinuousRep.ofCharacter_apply χ g z)
 
+/-- The one-dimensional Artin representation of `χ` is the jointly continuous representation
+`TauCeti.ContinuousRep.ofCharacter χ`. -/
+@[simp]
+theorem toContinuousRep_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
+    (ofLinearCharacter χ).toContinuousRep = ContinuousRep.ofCharacter χ :=
+  toContinuousRep_ofContinuousRep _
+
 @[simp]
 theorem toRepresentation_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ofLinearCharacter χ).toRepresentation =
@@ -390,19 +398,14 @@ theorem mem_ker_iff_character_eq (ρ : ArtinRep F V) {g : Field.absoluteGaloisGr
     Module.End.trace_eq_finrank_iff Subgroup.index_ne_zero_of_finite hpow,
     ← ContinuousLinearMap.toLinearMap_one, ContinuousLinearMap.coe_inj]
 
-/-- **The character at an inverse is the complex conjugate of the character.** The operator `ρ g`
-has finite order, so its eigenvalues are roots of unity and its inverse is a power of it. -/
-theorem character_inv (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
+/-- **The character at an inverse is the complex conjugate of the character.** -/
+theorem character_apply_inv (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F) :
     ρ.character g⁻¹ = starRingEnd ℂ (ρ.character g) := by
-  have hn : ρ.ker.index ≠ 0 := Subgroup.index_ne_zero_of_finite
-  have hpow : ρ.toRepresentation g ^ ρ.ker.index = 1 := ρ.toRepresentation_pow_index_ker g
-  -- The power `ρ g ^ (n - 1)` and `ρ g⁻¹` are both inverses of `ρ g`.
-  have hinv : ρ.toRepresentation g ^ (ρ.ker.index - 1) = ρ.toRepresentation g⁻¹ :=
-    left_inv_eq_right_inv ((pow_sub_one_mul hn _).trans hpow)
-      (by rw [← map_mul, mul_inv_cancel, map_one])
+  -- The operator `ρ g` has finite order, dividing the index of the kernel.
   rw [character_apply, character_apply, ← toRepresentation_apply_eq_coe,
-    ← toRepresentation_apply_eq_coe,
-    Module.End.conj_trace_eq_trace_pow_sub_one hn hpow, hinv]
+    ← toRepresentation_apply_eq_coe]
+  exact (Representation.conj_char_eq_char_inv_of_pow_eq_one ρ.toRepresentation
+    Subgroup.index_ne_zero_of_finite (ρ.toRepresentation_pow_index_ker g)).symm
 
 /-- The character of the trivial Artin representation is the constant function at the dimension
 of `V`. -/

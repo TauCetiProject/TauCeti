@@ -12,14 +12,14 @@ public import TauCeti.RepresentationTheory.Continuous.LinHom
 
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.NumberTheory.ArtinRepresentation.Semisimple
+import TauCeti.RepresentationTheory.Continuous.Determinant.Operations
 import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
 # Operations on Artin representations
 
-This file equips Artin representations of a field `F` with the linear-algebra operations that do
-not leave the class of finite-dimensional complex normed spaces, and computes their characters and
-determinants:
+This file equips Artin representations of a field `F` with direct sums, contragredients, twists
+and determinant characters, and computes their characters and determinants:
 
 * the **direct sum** `TauCeti.ArtinRep.prod ρ τ` on `V × W`, with character `χ_ρ + χ_τ`;
 * the **contragredient** `TauCeti.ArtinRep.dual ρ` on the continuous dual `StrongDual ℂ V`, in
@@ -36,6 +36,11 @@ its Artin field is the compositum of the Artin fields; the contragredient has th
 the same Artin field as `ρ`. Up to equivalence the contragredient is an involution and commutes
 with direct sums, and it turns the twist by `ψ` into the twist by `ψ⁻¹`. Inflation from a finite
 normal subextension commutes with direct sums (`TauCeti.ArtinRep.ofFinite_prod`).
+
+Tensor products, symmetric squares and exterior squares are not covered here: an Artin
+representation lives on a normed space, and neither Mathlib nor Tau Ceti puts a normed-space
+structure on `V ⊗[ℂ] W` (or on its quotients) for general finite-dimensional normed spaces `V`
+and `W`.
 
 The direct sum, twist and determinant are those of the underlying jointly continuous
 representations (`TauCeti.ContinuousRep.prod`, `TauCeti.ContinuousRep.twist`,
@@ -60,6 +65,8 @@ finite dimension the two duals agree (`LinearMap.toContinuousLinearMap`).
   the intersection of the kernels, and its Artin field is the compositum of the Artin fields.
 * `TauCeti.ArtinRep.ker_dual`, `TauCeti.ArtinRep.artinField_dual`: the contragredient has the same
   kernel and Artin field.
+* `TauCeti.ArtinRep.dual_apply_apply_self`: evaluation `V∨ × V → ℂ` is invariant under the
+  contragredient.
 * `TauCeti.ArtinRep.nonempty_equiv_dual_dual`, `TauCeti.ArtinRep.nonempty_equiv_dual_prod`,
   `TauCeti.ArtinRep.dual_twist`: the contragredient of a contragredient, of a direct sum and of a
   twist.
@@ -189,16 +196,22 @@ theorem dual_apply_apply (g : Field.absoluteGaloisGroup F) (f : StrongDual ℂ V
     ρ.dual g f v = f (ρ g⁻¹ v) := by
   simp
 
-/-- **The contragredient has the same kernel**: continuous functionals separate the points of
-`V`. -/
+/-- **The contragredient has the same kernel.** -/
 @[simp]
 theorem ker_dual : ρ.dual.ker = ρ.ker := by
   ext g
+  -- Continuous functionals separate the points of `V`.
   rw [← inv_mem_iff (x := g) (H := ρ.ker)]
   simp only [mem_ker, ContinuousLinearMap.ext_iff, dual_apply, ContinuousLinearMap.comp_apply,
     one_apply_eq_self]
   exact ⟨fun h v ↦ (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun f ↦ h f v,
     fun h f v ↦ by rw [h v]⟩
+
+/-- **Evaluation is invariant under the contragredient**: `(g • f)(g • v) = f(v)`. -/
+theorem dual_apply_apply_self (g : Field.absoluteGaloisGroup F) (f : StrongDual ℂ V) (v : V) :
+    ρ.dual g f (ρ g v) = f v := by
+  rw [dual_apply_apply, ← ContinuousLinearMap.comp_apply (ρ g⁻¹), ← ContinuousLinearMap.mul_def,
+    ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
 
 /-- **The contragredient has the same Artin field.** -/
 @[simp]
@@ -219,7 +232,7 @@ theorem character_dual_apply (g : Field.absoluteGaloisGroup F) :
 /-- **The character of the contragredient is the complex conjugate of the character.** -/
 theorem character_dual_apply_eq_conj (g : Field.absoluteGaloisGroup F) :
     ρ.dual.character g = starRingEnd ℂ (ρ.character g) := by
-  rw [character_dual_apply, character_inv]
+  rw [character_dual_apply, character_apply_inv]
 
 /-- The contragredient of a trivial representation is trivial. -/
 @[simp]
@@ -314,6 +327,11 @@ def det (ρ : ArtinRep F V) : Field.absoluteGaloisGroup F →ₜ* ℂˣ where
 
 variable (ρ : ArtinRep F V) (τ : ArtinRep F W)
 
+/-- The determinant character of `ρ` is that of the underlying jointly continuous
+representation. -/
+theorem det_apply (g : Field.absoluteGaloisGroup F) : ρ.det g = ρ.toContinuousRep.det g :=
+  (rfl)
+
 /-- The determinant character at `g` is the determinant of `ρ g`. -/
 @[simp]
 theorem coe_det_apply (g : Field.absoluteGaloisGroup F) :
@@ -344,40 +362,48 @@ theorem artinField_ofLinearCharacter_det_le : (ofLinearCharacter ρ.det).artinFi
 @[simp]
 theorem det_trivial : (trivial F V).det = 1 := by
   ext g
-  simp
+  rw [det_apply, toContinuousRep_trivial, ContinuousRep.det_trivial]
+  rfl
 
 /-- The determinant of the one-dimensional representation of a character is the character. -/
 @[simp]
 theorem det_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ofLinearCharacter χ).det = χ := by
   ext g
-  rw [coe_det_apply, LinearMap.det_ring]
-  simp
+  rw [det_apply, toContinuousRep_ofLinearCharacter, ContinuousRep.det_ofCharacter]
+  rfl
 
 /-- **The determinant of a direct sum is the product of the determinants.** -/
 @[simp]
 theorem det_prod : (ρ.prod τ).det = ρ.det * τ.det := by
   ext g
-  simp [prod_apply_eq_prodMap, LinearMap.det_prodMap]
+  rw [det_apply, toContinuousRep_prod, ContinuousRep.det_prod]
+  rfl
 
 /-- **The determinant of the contragredient is the inverse of the determinant.** -/
 @[simp]
 theorem det_dual : ρ.dual.det = ρ.det⁻¹ := by
   ext g
-  -- The contragredient operator is the transpose of `ρ g⁻¹`, read on the continuous dual.
+  -- The contragredient operator is the transpose of `ρ g⁻¹`, read on the continuous dual through
+  -- the identification `e` of the algebraic and continuous duals.
+  let e : Module.Dual ℂ V ≃ₗ[ℂ] StrongDual ℂ V := LinearMap.toContinuousLinearMap
   have h : ((ρ.dual g : StrongDual ℂ V →L[ℂ] StrongDual ℂ V) : StrongDual ℂ V →ₗ[ℂ] _) =
-      (LinearMap.toContinuousLinearMap : Module.Dual ℂ V ≃ₗ[ℂ] StrongDual ℂ V).conj
-        (ρ g⁻¹ : V →ₗ[ℂ] V).dualMap := by
+      (e : Module.Dual ℂ V →ₗ[ℂ] StrongDual ℂ V) ∘ₗ (ρ g⁻¹ : V →ₗ[ℂ] V).dualMap ∘ₗ
+        (e.symm : StrongDual ℂ V →ₗ[ℂ] Module.Dual ℂ V) := by
     ext f v
-    simp [LinearEquiv.conj_apply]
-  rw [coe_det_apply, h, LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj,
-    LinearMap.det_dualMap, ← coe_det_apply, map_inv, inv_apply, Units.val_inv_eq_inv_val]
+    simp [e]
+  rw [coe_det_apply, h, LinearMap.det_conj, LinearMap.det_dualMap, ← coe_det_apply]
+  simp
 
 /-- **The determinant of a twist**: twisting by `ψ` multiplies the determinant by `ψ ^ dim V`. -/
+@[simp]
 theorem det_twist (ψ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ρ.twist ψ).det = ρ.det * ψ ^ Module.finrank ℂ V := by
   ext g
-  simp [ContinuousLinearMap.toLinearMap_smul, LinearMap.det_smul, mul_comm]
+  rw [det_apply, toContinuousRep_twist,
+    ContinuousRep.det_twist (d := Module.finrank ℂ V)
+      (fun p ↦ congrFun Module.rankAtStalk_eq_finrank_of_free p)]
+  simp only [mul_apply, pow_apply, det_apply, MonoidHom.coe_ofClass]
 
 end det
 
