@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.VariationField
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -25,7 +26,12 @@ Let `N` be a boundaryless Riemannian manifold, `f : M → N` a map and `ν` a ve
 is in the domain of the exponential map (`TauCeti.Manifold.riemannianExpAlongDomain`), which
 contains `M × {0}`. When `f` is the inclusion of a hypersurface and `ν` a unit normal field, `E` is
 the normal exponential of the hypersurface, whose restriction to a neighbourhood of `M × {0}` gives
-the Fermi coordinates.
+the Fermi coordinates. When `f` is a curve, `E` is the exponential variation of the curve along `ν`
+(`TauCeti.Manifold.exponentialVariation`) with the parameters swapped.
+
+Over an open set `S` of `M` on which `ν` is continuous, the part of the domain over `S` is open
+(`TauCeti.Manifold.isOpen_inter_riemannianExpAlongDomain`), and `E` is `C^m` on it when `ν` is `C^m`
+on `S` (`TauCeti.Manifold.contMDiffOn_riemannianExpAlong_of_contMDiffOn`).
 
 The curves `r ↦ E (x, r)` are geodesics with initial velocity `ν x`, so `dE(∂_r)` has the norm of
 `ν x` (`TauCeti.Manifold.norm_mfderiv_riemannianExpAlong_inr`). The **Gauss lemma** along `f` is
@@ -54,16 +60,6 @@ open Bundle CovariantDerivative Filter Set
 open scoped ContDiff InnerProductSpace Manifold Topology
 
 namespace TauCeti.Manifold
-
-/-- The inner products of two pairs of tangent vectors which agree in the tangent bundle are
-equal. -/
-private theorem inner_congr_heq {V G N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [TopologicalSpace G] {J : ModelWithCorners ℝ V G} [TopologicalSpace N] [ChartedSpace G N]
-    [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {y z : N} (h : y = z)
-    {a b : TangentSpace J y} {a' b' : TangentSpace J z} (ha : HEq a a') (hb : HEq b b') :
-    ⟪a, b⟫_ℝ = ⟪a', b'⟫_ℝ := by
-  subst h
-  rw [eq_of_heq ha, eq_of_heq hb]
 
 variable {E H M V G N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -123,22 +119,41 @@ theorem riemannianExpAlong_mk_zero (x : M) : riemannianExpAlong J f ν (x, 0) = 
 
 variable [TopologicalSpace M]
 
+/-- For a field `ν` continuous on an open set `S`, the part of the domain over `S` is open. -/
+theorem isOpen_inter_riemannianExpAlongDomain {S : Set M} (hS : IsOpen S)
+    (hν : ContinuousOn (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) S) :
+    IsOpen (Prod.fst ⁻¹' S ∩ riemannianExpAlongDomain J f ν) :=
+  ((TauCeti.VectorBundle.continuous_smul ℝ V (TangentSpace J)).comp_continuousOn
+    (continuous_snd.continuousOn.prodMk
+      (hν.comp continuous_fst.continuousOn (mapsTo_preimage _ _)))).isOpen_inter_preimage
+    (hS.preimage continuous_fst) isOpen_setOfPred_mem_expDomain
+
 /-- For a continuous field `ν`, the domain is open. -/
 theorem isOpen_riemannianExpAlongDomain
     (hν : Continuous fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) :
-    IsOpen (riemannianExpAlongDomain J f ν) :=
-  isOpen_setOfPred_mem_expDomain.preimage
-    (continuous_snd.smul_totalSpace (hν.comp continuous_fst))
+    IsOpen (riemannianExpAlongDomain J f ν) := by
+  simpa only [preimage_univ, univ_inter] using
+    isOpen_inter_riemannianExpAlongDomain isOpen_univ hν.continuousOn
 
 variable [ChartedSpace H M]
+
+/-- For a field `ν` which is `C^m` on a set `S`, the map `(x, r) ↦ exp_{f x} (r ν x)` is `C^m` on
+the part of its domain over `S`. -/
+theorem contMDiffOn_riemannianExpAlong_of_contMDiffOn {m : ℕ∞} {S : Set M}
+    (hν : ContMDiffOn I J.tangent m (fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) S) :
+    ContMDiffOn (I.prod 𝓘(ℝ)) J m (riemannianExpAlong J f ν)
+      (Prod.fst ⁻¹' S ∩ riemannianExpAlongDomain J f ν) :=
+  (contMDiffOn_riemannianExp_tangentBundle.of_le (mod_cast le_top)).comp
+    (contMDiff_snd.contMDiffOn.smul_totalSpace (hν.comp contMDiff_fst.contMDiffOn
+      ((mapsTo_preimage Prod.fst S).mono_left inter_subset_left))) fun _ hp ↦ hp.2
 
 /-- For a `C^m` field `ν`, the map `(x, r) ↦ exp_{f x} (r ν x)` is `C^m` on its domain. -/
 theorem contMDiffOn_riemannianExpAlong {m : ℕ∞}
     (hν : ContMDiff I J.tangent m fun x ↦ (⟨f x, ν x⟩ : TangentBundle J N)) :
     ContMDiffOn (I.prod 𝓘(ℝ)) J m (riemannianExpAlong J f ν)
-      (riemannianExpAlongDomain J f ν) :=
-  (contMDiffOn_riemannianExp_tangentBundle.of_le (mod_cast le_top)).comp
-    (contMDiff_snd.smul_totalSpace (hν.comp contMDiff_fst)).contMDiffOn fun _ hp ↦ hp
+      (riemannianExpAlongDomain J f ν) := by
+  simpa only [preimage_univ, univ_inter] using
+    contMDiffOn_riemannianExpAlong_of_contMDiffOn hν.contMDiffOn (S := univ)
 
 /-- For a `C^m` field `ν`, the map `(x, r) ↦ exp_{f x} (r ν x)` is `C^m` at the points of its
 domain. -/
@@ -255,16 +270,20 @@ theorem inner_mfderiv_riemannianExpAlong {x : M} {r : ℝ} (hx : I.IsInteriorPoi
   have hf : MDifferentiableAt I J f (σ 0) :=
     ((contMDiff_proj (TangentSpace J)).comp hν1).mdifferentiable one_ne_zero (σ 0)
   have h0 (γ : ℝ → N) (hγ : γ = maximalGeodesic J N (f (σ 0)) (ν (σ 0))) :
-      HEq (curveVelocity J γ 0) (ν (σ 0)) := by
+      (curveVelocity J γ 0 : V) = ν (σ 0) := by
     subst hγ
-    exact heq_of_eq (curveVelocity_maximalGeodesic_zero _ _)
+    exact curveVelocity_maximalGeodesic_zero _ _
   have h1 (γ : ℝ → N) (hγ : γ = f ∘ σ) :
-      HEq (curveVelocity J γ 0) (mfderiv I J f (σ 0) (curveVelocity I σ 0)) := by
+      (curveVelocity J γ 0 : V) = mfderiv I J f (σ 0) (curveVelocity I σ 0) := by
     subst hγ
-    exact heq_of_eq (curveVelocity_map hf (hσ.mdifferentiableAt two_ne_zero))
+    exact curveVelocity_map hf (hσ.mdifferentiableAt two_ne_zero)
+  have hbase := riemannianExpAlong_mk_zero (J := J) (ν := ν) (σ 0)
   rw [variationField_def]
-  exact inner_congr_heq (riemannianExpAlong_mk_zero (σ 0)) (h0 _ (riemannianExpAlong_mk (σ 0)))
-    (h1 _ (funext fun s ↦ riemannianExpAlong_mk_zero (σ s)))
+  exact inner_eq_of_totalSpaceMk_eq (F := V)
+    (congrArg₂ (fun (y : N) (v : V) ↦ (⟨y, v⟩ : TangentBundle J N)) hbase
+      (h0 _ (riemannianExpAlong_mk (σ 0))))
+    (congrArg₂ (fun (y : N) (v : V) ↦ (⟨y, v⟩ : TangentBundle J N)) hbase
+      (h1 _ (funext fun s ↦ riemannianExpAlong_mk_zero (σ s))))
 
 /-- **The Gauss lemma for normal geodesics.** If `ν` has constant norm near an interior point `x`
 and `ν x` is normal to `f`, then `dE(∂_r)` is orthogonal to `dE(u, 0)` for every `u ∈ T_x M`, at

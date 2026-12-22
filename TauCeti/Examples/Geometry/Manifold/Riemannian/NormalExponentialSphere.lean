@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.LevelSet
+public import Mathlib.Analysis.Normed.Module.Normalize
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Along
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 

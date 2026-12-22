@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import Mathlib.Analysis.Normed.Module.Normalize
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.RegularValue
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Unit
 
 /-!
 # The second fundamental form of an immersion into a level set
@@ -40,6 +43,11 @@ unit normal `ν = grad ρ / |grad ρ|` satisfies `⟪S_ν v, w⟫ = -Hess ρ(df 
 (`TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`). The last formula holds in any
 codimension, and both of its sides vanish where `grad ρ = 0`.
 
+For a regular value `a` of a smooth function `ρ`, the unit gradient `grad ρ / |grad ρ|` is a smooth
+(`TauCeti.contMDiff_normalize_mgradient_regularLevel`) unit normal field
+(`TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`) along the inclusion of the
+regular level set `ρ⁻¹(a)`.
+
 For a regular sublevel `D = {ρ ≤ a}` the inclusion carries the inward unit normal to
 `-grad ρ / |grad ρ|` (`TauCeti.mfderiv_inwardUnitNormal_scalarRegularSublevel`) and the boundary
 second fundamental form is `II = Hess ρ / |grad ρ|` on the boundary tangent space
@@ -57,6 +65,9 @@ values in the level set `{ρ = a}` these formulas read `⟪B, ν_in⟫ = II` and
   hypersurface in a level set.
 * `TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`: the shape operator of an
   immersion into a level set in the direction `grad ρ / |grad ρ|`, in any codimension.
+* `TauCeti.contMDiff_normalize_mgradient_regularLevel` and
+  `TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`: the unit gradient is a
+  smooth unit normal field along a regular level set.
 
 ## References
 
@@ -159,5 +170,45 @@ theorem inner_immersionShapeOperatorAt_normalize_mgradient
   rw [inner_immersionShapeOperatorAt, NormedSpace.normalize, inner_smul_right,
     inner_immersionSecondFundamentalFormAt_mgradient hf hρ hlevel v w]
   ring
+
+end TauCeti
+
+namespace TauCeti
+
+open TauCeti.Manifold
+
+variable {V G N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [TopologicalSpace G] {J : ModelWithCorners ℝ V G} [TopologicalSpace N] [ChartedSpace G N]
+  [IsManifold J ∞ N] [J.Boundaryless] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  {ρ : N → ℝ} {a : ℝ}
+
+/-- The unit gradient along the inclusion of a regular level set is smooth. -/
+theorem contMDiff_normalize_mgradient_regularLevel
+    [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)] {n : ℕ}
+    (hρ : ContMDiff J 𝓘(ℝ) ∞ ρ) (hreg : IsRegularValue J 𝓘(ℝ) ρ a)
+    (hn : finrank ℝ V - finrank ℝ ℝ = n) :
+    letI := regularLevelChartedSpace (fun x _ ↦ (hρ x).of_le (by simp)) hreg hn
+    ContMDiff 𝓘(ℝ, Fin n → ℝ) J.tangent ∞ fun q : {x : N // ρ x = a} ↦
+      (⟨q, NormedSpace.normalize (mgradient J ρ q)⟩ : TangentBundle J N) := by
+  let := regularLevelChartedSpace (fun x _ ↦ (hρ x).of_le (by simp)) hreg hn
+  have : IsManifold J (∞ + 1) N := by simpa using (inferInstance : IsManifold J ∞ N)
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  exact fun q ↦ (contMDiffAt_normalize_mgradient (n := ∞) (by simpa using hρ q)
+    (hreg.isRegularPoint q.property).mgradient_ne_zero).comp q
+      ((isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hρ x) hreg hn).contMDiff q)
+
+/-- The unit gradient of `ρ` is a unit normal vector of a regular level set of `ρ`. -/
+theorem normalize_mgradient_regularLevel_mem_orthogonalNormalSpace {n : ℕ}
+    (hρ : ContMDiff J 𝓘(ℝ) ∞ ρ) (hreg : IsRegularValue J 𝓘(ℝ) ρ a)
+    (hn : finrank ℝ V - finrank ℝ ℝ = n) (q : {x : N // ρ x = a}) :
+    letI := regularLevelChartedSpace (fun x _ ↦ (hρ x).of_le (by simp)) hreg hn
+    ‖NormedSpace.normalize (mgradient J ρ q)‖ = 1 ∧
+      NormedSpace.normalize (mgradient J ρ q) ∈
+        orthogonalNormalSpace 𝓘(ℝ, Fin n → ℝ) J (Subtype.val : {x : N // ρ x = a} → N) q := by
+  let := regularLevelChartedSpace (fun x _ ↦ (hρ x).of_le (by simp)) hreg hn
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  refine ⟨NormedSpace.norm_normalize (hreg.isRegularPoint q.property).mgradient_ne_zero, ?_⟩
+  exact Submodule.smul_mem _ _ (eventually_mgradient_mem_orthogonalNormalSpace
+    (.of_forall fun y ↦ y.property.trans q.property.symm)).self_of_nhds
 
 end TauCeti
