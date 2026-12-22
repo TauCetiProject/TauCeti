@@ -51,6 +51,8 @@ the adapted frame read through `π`.
   `K`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`: the slice of a local
   datum standard in the adapted frame.
+* `TauCeti.IsotropicSplitting.sliceDatum_zero_apply_eq_of_integral`: the slice at `0` of a
+  function that is constant on the integral frame variable and zero off it.
 * `TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`: the slice at `0` of the induced
   splitting of maps into a split space, on a function supported on the integral coordinates along
   the frame `K` of the adapted frame.
@@ -192,6 +194,33 @@ theorem adaptedFrame_dualL_eq_transpose :
 
 end AdaptedFrame
 
+/-! ### The zero slice of a function constant on the integral frame variable -/
+
+open scoped Classical in
+/-- **The zero slice of a function constant on the integral frame variable.** Let `π` read `A`.
+If a function `Ψ` on `𝔸_fⁿ` takes at the finite frame vector `F_f(0, w, y)` of `D`, seen from `g`
+and scaled by `t`, the value `c` when `π ∘ w` is integral and `0` otherwise, then the slice of `Ψ`
+at `0` takes the value `c` at `y`. -/
+theorem sliceDatum_zero_apply_eq_of_integral {Φ : CMType E} (W : WeilData Φ)
+    {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
+    (h : ReadsAt O A π) {Ψ : (n → 𝔸ᶠ[E]) → ℂ} {y : n₀ → 𝔸ᶠ[E]} {c : ℂ}
+    (hΨ : ∀ w, Ψ (D.finFrameVector g t 0 y w) = if ∀ i, π (w i) ∈ O then c else 0) :
+    D.sliceDatum g t W A Ψ 0 y = c := by
+  have := h.isTopologicalRing
+  have := h.secondCountableTopology
+  borelize F
+  -- Integrate against an additive Haar measure giving `O` mass one.
+  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
+  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
+  set B : Set (p → F) := Set.univ.pi fun _ ↦ (O : Set F)
+  have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet
+  rw [sliceDatum_apply_eq_integral_of_comp W μ h hμ (G := B.indicator fun _ ↦ c)
+    (measurable_const.indicator hB) 0 y fun w ↦ by simp [hΨ, Set.indicator_apply, B]]
+  simp only [Pi.zero_apply, star_zero, map_zero, zero_mul, AddChar.map_zero_eq_one,
+    Circle.coe_one, Finset.prod_const_one, one_mul]
+  rw [integral_indicator hB, setIntegral_const, measureReal_def, Measure.pi_pi]
+  simp [hμ]
+
 /-! ### The zero slice of maps into a split space -/
 
 section Target
@@ -217,27 +246,13 @@ theorem sliceDatum_homTarget_zero_apply (Ψ : (m' × n → 𝔸ᶠ[E]) → ℂ) 
     (y : m × n → 𝔸ᶠ[E]) :
     (X.homTarget S).sliceDatum 1 (S.homTargetScaling q) W A Ψ 0 y =
       Ψ₀ (of fun i j ↦ π (y (i, j))) := by
-  have := h.isTopologicalRing
-  have := h.secondCountableTopology
-  borelize F
-  -- Integrate against an additive Haar measure giving `O` mass one.
-  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
-  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
-  set B : Set (q × n → F) := Set.univ.pi fun _ ↦ (O : Set F)
-  have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet
-  rw [sliceDatum_apply_eq_integral_of_comp W μ h hμ
-    (G := B.indicator fun _ ↦ Ψ₀ (of fun i j ↦ π (y (i, j))))
-    (measurable_const.indicator hB) 0 y fun w ↦ ?_]
-  · simp only [Pi.zero_apply, star_zero, map_zero, zero_mul, AddChar.map_zero_eq_one,
-      Circle.coe_one, Finset.prod_const_one, one_mul]
-    rw [integral_indicator hB, setIntegral_const, measureReal_def, Measure.pi_pi]
-    simp [hμ]
-  · rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_, Set.indicator_apply]
-    · simp [B]
-    ext i
-    rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim,
-      Sum.comp_elim, adelicFramesAt_homTarget_one_homTargetScaling_snd_map_mulVec]
-    simp [adaptedFrame_K, adaptedFrame_I, Matrix.mul_apply]
+  refine sliceDatum_zero_apply_eq_of_integral W h fun w ↦ ?_
+  rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_]
+  · rfl
+  ext i
+  rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim, Sum.comp_elim,
+    adelicFramesAt_homTarget_one_homTargetScaling_snd_map_mulVec]
+  simp [adaptedFrame_K, adaptedFrame_I, Matrix.mul_apply]
 
 end Target
 
@@ -266,27 +281,13 @@ theorem sliceDatum_homSource_zero_apply (Ψ : (m × n → 𝔸ᶠ[E]) → ℂ) (
       Ψ₀ (of fun i j ↦ π (y (i, j))) := by
   -- `F` is commutative, since `π` reads `A`.
   let : CommRing F := { ‹Ring F› with mul_comm := fun a b ↦ (h.commute a b).eq }
-  have := h.isTopologicalRing
-  have := h.secondCountableTopology
-  borelize F
-  -- Integrate against an additive Haar measure giving `O` mass one.
-  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
-  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
-  set B : Set (m × p → F) := Set.univ.pi fun _ ↦ (O : Set F)
-  have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet
-  rw [sliceDatum_apply_eq_integral_of_comp W μ h hμ
-    (G := B.indicator fun _ ↦ Ψ₀ (of fun i j ↦ π (y (i, j))))
-    (measurable_const.indicator hB) 0 y fun w ↦ ?_]
-  · simp only [Pi.zero_apply, star_zero, map_zero, zero_mul, AddChar.map_zero_eq_one,
-      Circle.coe_one, Finset.prod_const_one, one_mul]
-    rw [integral_indicator hB, setIntegral_const, measureReal_def, Measure.pi_pi]
-    simp [hμ]
-  · rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_, Set.indicator_apply]
-    · simp [B]
-    ext i
-    rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim,
-      Sum.comp_elim, adelicFramesAt_homSource_one_homScaling_snd_map_mulVec]
-    simp [adaptedFrame_dualI, adaptedFrame_dualL, Matrix.mul_apply]
+  refine sliceDatum_zero_apply_eq_of_integral W h fun w ↦ ?_
+  rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_]
+  · rfl
+  ext i
+  rw [Function.comp_apply, finFrameVector_def, RingHom.map_mulVec, Sum.comp_elim, Sum.comp_elim,
+    adelicFramesAt_homSource_one_homScaling_snd_map_mulVec]
+  simp [adaptedFrame_dualI, adaptedFrame_dualL, Matrix.mul_apply]
 
 end Source
 

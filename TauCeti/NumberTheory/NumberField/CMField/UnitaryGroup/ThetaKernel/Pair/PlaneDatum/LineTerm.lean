@@ -27,12 +27,15 @@ The term is the zero slice of the splitting of `Hom(S, T′)` induced by `X` aft
 variable of the first slice, written in the adapted frame of `X`, the plane row datum factors over
 the coordinates (`TauCeti.IsotropicSplitting.exists_planeRowDatum_homSource_toGL_eq`): the
 character pairs `k_X a` only with the coordinate of the last line, where the integral is a tame
-Gauss sum `γ χ(ϖ π(ā))` (`TauCeti.exists_setIntegral_inv_mulChar_subring_mul_addChar_eq`), and
-the other coordinates contribute `1`. The second slice then reads the standard row datum of `y`
+Gauss sum `γ χ(ϖ π(ā))`
+(`TauCeti.ReadsAt.exists_inv_mul_setIntegral_invExtend_mul_addChar_eq`), and the other
+coordinates contribute `1`. The second slice then reads the standard row datum of `y`
 (`TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`).
 
 ## Main results
 
+* `TauCeti.ReadsAt.exists_inv_mul_setIntegral_invExtend_mul_addChar_eq`: up to the value of a
+  tame `χ` at a unit, the integral of `χ⁻¹(w) ψ_F(t w)` over `O` is a tame Gauss sum.
 * `TauCeti.IsotropicSplitting.exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral`: the
   first slice of `λ₊` on the plane row datum is an integral over `O` times the standard row datum.
 * `TauCeti.IsotropicSplitting.exists_sliceDatum_homSource_planeRowDatum_eq`: for tame `χ`, that
@@ -50,7 +53,9 @@ integral over the frame of the composite splitting `New.Exchange.lineTermSplitti
 are computed one after the other, the first in the adapted frame of `X` and the second by
 `TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`. The source states the Gauss sum
 factor through `New.Exchange.tameGaussSum`; here it is any `γ` with `‖γ‖² = 1 / #R` given by
-`TauCeti.exists_setIntegral_inv_mulChar_subring_mul_addChar_eq`.
+`TauCeti.exists_setIntegral_inv_mulChar_subring_mul_addChar_eq`, through
+`TauCeti.ReadsAt.exists_inv_mul_setIntegral_invExtend_mul_addChar_eq`, which the dual term in
+`PlaneDatum/DualLineTerm.lean` uses as well.
 -/
 
 public section
@@ -62,6 +67,51 @@ open Matrix NumberField MeasureTheory
 open scoped NumberField.AdeleRing
 
 namespace TauCeti
+
+namespace ReadsAt
+
+variable {E : Type} [Field E] [NumberField E] {F : Type*} [CommRing F] [TopologicalSpace F]
+  {O : Subring F} {P : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}
+
+open scoped Classical in
+/-- **The tame Gauss sum of `ψ_F`, up to a unit.** Let `π` read `P`, let `ψ₀` be a character of
+`𝔸_f` for which `Ô` is self-dual, with induced character `ψ_F` of `F`, and let `μ` be a left
+invariant measure on `F` with `μ O = 1`. Let `χ` be tame: `χ⁻¹` is inflated on the units of `O`
+from a primitive character `η` of a finite quotient `R = O / ϖ O`. For every unit `u` of `O`
+there is `γ` with `‖γ‖² = 1 / #R` such that, for every `t ∈ F`,
+`χ(u)⁻¹ ∫_O χ⁻¹(w) ψ_F(t w) dμ(w)` is `γ χ(ϖ t)` when `ϖ t ∈ O`, and `0` otherwise. Here `χ⁻¹`
+is extended by zero off `O`. -/
+theorem exists_inv_mul_setIntegral_invExtend_mul_addChar_eq (h : ReadsAt O P π)
+    {ψ₀ : AddChar 𝔸ᶠ[E] Circle}
+    (hψ₀ : ∀ z, (∀ u ∈ integralAdeles (𝓞 E) E, ψ₀ (z * u) = 1) ↔ z ∈ integralAdeles (𝓞 E) E)
+    [MeasurableSpace F] [BorelSpace F] (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O = 1)
+    (χ : MulChar O ℂ) {R : Type*} [CommRing R] [Fintype R] {ϖ : Fˣ} (hϖ : (ϖ : F) ∈ O)
+    {πR : O →+* R} [IsLocalHom πR] (hπR : Function.Surjective πR)
+    (hker : RingHom.ker πR = Ideal.span {⟨ϖ, hϖ⟩}) {η : MulChar R ℂ}
+    (hη : ∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ η (1 + c * a) ≠ 1)
+    (hχη : ∀ x : O, IsUnit x → η (πR x) = χ⁻¹ x) (u : Oˣ) :
+    ∃ γ : ℂ, ‖γ‖ ^ 2 = (Fintype.card R : ℝ)⁻¹ ∧ ∀ t : F,
+      (χ u)⁻¹ * ∫ w in (O : Set F), O.invExtend χ w * (h.addChar ψ₀ (t * w) : ℂ) ∂μ =
+        if ht : (ϖ : F) * t ∈ O then γ * χ ⟨_, ht⟩ else 0 := by
+  have := h.isTopologicalRing
+  obtain ⟨γ₀, hγ₀, h_gauss⟩ := exists_setIntegral_inv_mulChar_subring_mul_addChar_eq (μ := μ)
+    h.isOpen hμ hϖ hπR hker hη hχη (ψ := Circle.coeHom.compAddChar (h.addChar ψ₀)) fun z ↦ by
+      simp only [MonoidHom.coe_compAddChar, Function.comp_apply]
+      exact (forall₂_congr fun x _ ↦ Circle.coe_eq_one).trans
+        (h.forall_addChar_mul_eq_one_iff ψ₀ hψ₀ z)
+  -- `χ` takes values of norm one at units, being inflated from a character of a finite ring.
+  have hχu : ‖(χ u)⁻¹‖ = 1 := by
+    rw [← MulChar.inv_apply_eq_inv', ← hχη _ u.isUnit, ← IsUnit.unit_spec (u.isUnit.map πR),
+      ← MulChar.coe_equivToUnitHom]
+    exact Complex.norm_eq_one_of_mem_rootsOfUnity (MulChar.apply_mem_rootsOfUnity _)
+  refine ⟨(χ u)⁻¹ * γ₀, by rw [norm_mul, mul_pow, hχu, one_pow, one_mul, hγ₀], fun t ↦ ?_⟩
+  -- `Circle.coeHom.compAddChar ψ` is `ψ` followed by the coercion of `Circle` to `ℂ` only up to
+  -- unfolding `Circle`: `Circle.coeHom_apply` does not rewrite, being typed in the unit sphere.
+  rw [show (∫ w in (O : Set F), O.invExtend χ w * (h.addChar ψ₀ (t * w) : ℂ) ∂μ) = _ from
+    h_gauss (O.invExtend χ) (O.invExtend_coe χ) t]
+  split_ifs <;> ring
+
+end ReadsAt
 
 namespace IsotropicSplitting
 
@@ -212,29 +262,16 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq {R : Type*} [CommRing R] [F
   borelize F
   -- Integrate against an additive Haar measure giving `O` mass one.
   obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
-  -- The tame Gauss sum on the coordinate of the last line.
-  obtain ⟨γ₀, hγ₀, h_gauss⟩ := exists_setIntegral_inv_mulChar_subring_mul_addChar_eq (μ := μ)
-    h.isOpen hμ hϖ hπR hker hη hχη (ψ := Circle.coeHom.compAddChar (h.addChar W.selfDualAddChar))
-      fun z ↦ by
-        simp only [MonoidHom.coe_compAddChar, Function.comp_apply]
-        exact (forall₂_congr fun x _ ↦ Circle.coe_eq_one).trans
-          (h.forall_addChar_mul_eq_one_iff W.selfDualAddChar
-            W.forall_selfDualAddChar_mul_eq_one_iff z)
   obtain ⟨u, hu⟩ :=
     exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral hD hX h σ χ hχ W μ hμ σX
-  -- `χ` takes values of norm one at units, being inflated from a character of a finite ring.
-  have hχu : ‖(χ u)⁻¹‖ = 1 := by
-    rw [← MulChar.inv_apply_eq_inv', ← hχη _ u.isUnit, ← IsUnit.unit_spec (u.isUnit.map πR),
-      ← MulChar.coe_equivToUnitHom]
-    exact Complex.norm_eq_one_of_mem_rootsOfUnity (MulChar.apply_mem_rootsOfUnity _)
-  refine ⟨(χ u)⁻¹ * γ₀, by rw [norm_mul, mul_pow, hχu, one_pow, one_mul, hγ₀], ?_⟩
-  intro y a r Y y' hy'
-  -- `Circle.coeHom.compAddChar ψ` is `ψ` followed by the coercion of `Circle` to `ℂ` only up to
-  -- unfolding `Circle`: `Circle.coeHom_apply` does not rewrite, being typed in the unit sphere.
-  rw [hu y a r Y y' hy', show (∫ w in (O : Set F), O.invExtend χ w *
-      (h.addChar W.selfDualAddChar (π (star a) * w) : ℂ) ∂μ) = _ from
-    h_gauss (O.invExtend χ) (O.invExtend_coe χ) (π (star a))]
-  split_ifs <;> ring
+  -- The integral is a tame Gauss sum on the coordinate of the last line.
+  obtain ⟨γ, hγ, h_gauss⟩ := h.exists_inv_mul_setIntegral_invExtend_mul_addChar_eq
+    W.forall_selfDualAddChar_mul_eq_one_iff μ hμ χ hϖ hπR hker hη hχη u
+  refine ⟨γ, hγ, fun y a r Y y' hy' ↦ ?_⟩
+  rw [hu y a r Y y' hy']
+  linear_combination ((if ∀ j, r j ∈ O then 1 else 0) * O.invExtend χ (π a) *
+    O.standardRowDatum χ (of fun i j ↦ y i (σX j)) (of fun i j ↦ Y i (σX j))) *
+      h_gauss (π (star a))
 
 open scoped Classical in
 include hD hX in
