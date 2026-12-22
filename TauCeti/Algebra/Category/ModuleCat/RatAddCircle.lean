@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Algebra.Category.Grp.Injective
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Topology.Instances.AddCircle.Defs
@@ -26,6 +27,8 @@ realized as the rational circle `AddCircle (1 : ℚ)`, is a short exact sequence
 
 * `ModuleCat.ratAddCircleShortComplex_shortExact`: `0 → ℤ → ℚ → ℚ/ℤ → 0` is short exact.
 * `ModuleCat.isIso_zsmul_id_rat`: multiplication by a nonzero integer is an automorphism of `ℚ`.
+* `ModuleCat.injective_rat` and `ModuleCat.injective_ratAddCircle`: `ℚ` and `ℚ/ℤ` are injective
+  `ℤ`-modules, as they are divisible.
 * `ModuleCat.whiskerRight_ratAddCircleShortComplex_f_comp_ratAddCircleMul` and
   `ModuleCat.whiskerLeft_ratAddCircleShortComplex_f_comp_ratAddCircleMul`: on `ℤ ⊗ ℚ` and on
   `ℚ ⊗ ℤ`, the pairing `ℚ ⊗ ℚ ⟶ ℚ/ℤ` is the action of `ℤ` on `ℚ/ℤ` after reduction modulo `1`.
@@ -63,6 +66,16 @@ theorem isIso_zsmul_id_rat {m : ℤ} (hm : m ≠ 0) : IsIso (m • 𝟙 (ModuleC
     exact mul_left_cancel₀ hm' hxy
   · simp only [hom_smul, hom_id, zsmul_eq_mul]
     exact mul_inv_cancel_left₀ hm' y
+
+/-- The divisible group `ℚ` is an injective object of `ℤ`-modules. -/
+instance injective_rat : Injective (of ℤ ℚ) :=
+  Module.injective_object_of_injective_module ℤ _
+    (inj := (Module.Baer.of_isDivisibleBy ℚ).injective)
+
+/-- The divisible group `ℚ/ℤ` is an injective object of `ℤ`-modules. -/
+instance injective_ratAddCircle : Injective (of ℤ (AddCircle (1 : ℚ))) :=
+  Module.injective_object_of_injective_module ℤ _
+    (inj := (Module.Baer.of_isDivisibleBy (AddCircle (1 : ℚ))).injective)
 
 open MonoidalCategory
 

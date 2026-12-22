@@ -12,8 +12,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.Bockstein
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
-import Mathlib.Algebra.Category.Grp.Injective
-import Mathlib.Algebra.Category.ModuleCat.Injective
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
 import TauCeti.AlgebraicTopology.Cohomology.Cup.Bockstein
 import TauCeti.GroupTheory.Divisible.Extension
@@ -308,6 +306,8 @@ private lemma singularCap_integralCoeffComul {p q n : ℕ} (h : q + p = n)
     (𝟙 _) integralCoeffIso.hom (𝟙 _) (𝟙 (ModuleCat.of ℤ ℤ)) integralCoeffIso.inv ?_ ?_ q p n h b
   · simpa using this
   · -- The diagonal `n ↦ n (1 ⊗ 1)`, followed by `ULift ℤ ≅ ℤ` on the second factor, is `n ↦ n ⊗ 1`.
+    -- `simp` does not rewrite with the unitor, whiskering and `integralCoeffComul` evaluation
+    -- lemmas here (they are reported unused), so they are applied with `rw`.
     ext x
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, integralCoeffComul_apply,
       map_smul, ModuleCat.MonoidalCategory.tensorHom_tmul,
@@ -369,19 +369,14 @@ theorem singularCohomologyBockstein_eq_zero_of_singularKronecker_eq_zero {p : �
       (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X), (X.singularKronecker ℤ p u).hom y = 0) :
     X.singularCohomologyBockstein (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       ratAddCircleShortComplex_shortExact p (p + 1) rfl u = 0 := by
-  have : Injective (ModuleCat.of ℤ ℚ) := Module.injective_object_of_injective_module ℤ _
-    (inj := (Module.Baer.of_isDivisibleBy ℚ).injective)
-  have : Injective (ModuleCat.of ℤ (AddCircle (1 : ℚ))) :=
-    Module.injective_object_of_injective_module ℤ _
-      (inj := (Module.Baer.of_isDivisibleBy (AddCircle (1 : ℚ))).injective)
   -- `⟨u, -⟩` kills the torsion of `Hₚ(X; ℤ)`, so it lifts along the reduction `ℚ → ℚ/ℤ`.
   obtain ⟨ψ, hψ⟩ := TauCeti.exists_comp_eq_of_torsion_le_ker
     (g := ratAddCircleShortComplex.g.hom) (QuotientAddGroup.mk'_surjective _)
-    (φ := (X.singularKronecker ℤ p u).hom) fun y hy ↦ by
-      obtain ⟨⟨a, ha⟩, hay⟩ := (Submodule.mem_torsion_iff y).1 hy
-      refine hu y (isOfFinAddOrder_iff_zsmul_eq_zero.2 ⟨a, nonZeroDivisors.coe_ne_zero ⟨a, ha⟩, ?_⟩)
-      rw [← Int.cast_smul_eq_zsmul ℤ a y, Int.cast_id]
-      exact hay
+    (φ := (X.singularKronecker ℤ p u).hom) fun y hy ↦ hu y <| by
+      -- `Submodule.torsion_int` is stated for `AddCommGroup.toIntModule`, not the module structure
+      -- of the homology object; `convert` identifies the two `ℤ`-module structures.
+      rw [← Submodule.torsion_int, Submodule.mem_toAddSubgroup]
+      convert hy <;> exact Subsingleton.elim _ _
   -- The lift is the Kronecker pairing of a rational class `r`, whose reduction is `u`.
   obtain ⟨r, hr⟩ := (X.singularKronecker_bijective ℤ p).2 (ModuleCat.ofHom ψ)
   have hru : HomologicalComplex.homologyMap (((toSSet.obj X).chainComplex
@@ -409,16 +404,11 @@ theorem exists_singularCohomologyBockstein_mem_torsion_and_singularKronecker_eq 
         AddCommGroup.torsion (X.integralCohomology (p + 1)) ∧
       ∀ y : AddCommGroup.torsion (((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj
         (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X), (X.singularKronecker ℤ p u).hom y = φ y := by
-  have : Injective (ModuleCat.of ℤ (AddCircle (1 : ℚ))) :=
-    Module.injective_object_of_injective_module ℤ _
-      (inj := (Module.Baer.of_isDivisibleBy (AddCircle (1 : ℚ))).injective)
   -- Extend `φ` to `Hₚ(X; ℤ)`, as `ℚ/ℤ` is divisible, and realize the extension as `⟨u, -⟩`.
   obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_comp_eq_of_injective_of_isDivisibleBy
     (f := (AddCommGroup.torsion _).subtype) Subtype.val_injective φ
   obtain ⟨u, hu⟩ := (X.singularKronecker_bijective ℤ p).2 (ModuleCat.ofHom
-    { toFun := ψ, map_add' := map_add ψ
-      map_smul' := fun a y ↦
-        (congrArg ψ (Int.cast_smul_eq_zsmul ℤ a y)).trans (map_zsmul ψ a y) })
+    { toAddHom := ψ.toAddHom, map_smul' := map_intCast_smul ψ ℤ ℤ })
   refine ⟨u, ?_, fun y ↦ by rw [hu]; exact DFunLike.congr_fun hψ y⟩
   -- Some `a ≠ 0` kills the torsion of `Hₚ(X; ℤ)`, so `a • u` pairs trivially with torsion and
   -- `a` kills the Bockstein of `u`.
@@ -427,10 +417,10 @@ theorem exists_singularCohomologyBockstein_mem_torsion_and_singularKronecker_eq 
   refine isOfFinAddOrder_iff_zsmul_eq_zero.2 ⟨a, nonZeroDivisors.coe_ne_zero ⟨a, ha⟩, ?_⟩
   rw [← map_zsmul]
   refine singularCohomologyBockstein_eq_zero_of_singularKronecker_eq_zero fun y hy ↦ ?_
-  obtain ⟨m, hm, hmy⟩ := isOfFinAddOrder_iff_zsmul_eq_zero.1 hy
   -- `y` is torsion, so `a • y = 0`.
-  have hy' : y ∈ Submodule.torsion ℤ _ := (Submodule.mem_torsion_iff y).2
-    ⟨⟨m, mem_nonZeroDivisors_of_ne_zero hm⟩, (Int.cast_smul_eq_zsmul ℤ m y).trans hmy⟩
+  have hy' : y ∈ Submodule.torsion ℤ _ := by
+    rw [← Submodule.torsion_int, Submodule.mem_toAddSubgroup] at hy
+    convert hy <;> exact Subsingleton.elim _ _
   have hay := LinearMap.congr_fun hg y
   rw [LinearMap.comp_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 hy',
     map_zero] at hay
