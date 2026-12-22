@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Topology.KrullDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.Topology.KrullDimension.Irreducible
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Dimension of the singular locus over a field
