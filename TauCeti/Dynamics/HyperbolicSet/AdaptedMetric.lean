@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.HyperbolicSet.Closed
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Iterate
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Topology.VectorBundle.Complementary.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.Extension
 import TauCeti.Topology.VectorBundle.Bilinear
