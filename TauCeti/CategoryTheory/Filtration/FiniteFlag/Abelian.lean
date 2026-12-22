@@ -70,7 +70,7 @@ theorem existsUnique_hom_of_isUpperSet (Θ : I → C)
 /-- Objects filtered by `Θ` are closed under retracts if the factors have local
 endomorphism rings and nonzero maps and first extensions respect the weak and strict
 orders, respectively. The labels need not represent distinct isomorphism classes. -/
-theorem isStableUnderRetracts_hasFiniteFlag_of_ext [HasExt.{t} C] (Θ : I → C)
+theorem isStableUnderRetracts_hasFiniteFlag_of_ext_eq_zero [HasExt.{t} C] (Θ : I → C)
     (hl : ∀ i, IsLocalRing (End (Θ i)))
     (ho : ∀ i j, ¬ i ≤ j → ∀ f : Θ i ⟶ Θ j, f = 0)
     (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (Θ i) (Θ j) 1, x = 0) :

@@ -49,7 +49,7 @@ structure IsHomologicalSystem (Θ : I → C) : Prop where
   /-- Nonzero morphisms respect the preorder. -/
   hom_eq_zero (i j : I) : ¬ i ≤ j → ∀ f : Θ i ⟶ Θ j, f = 0
   /-- Nonsplit short exact sequences require strict inequality of labels. -/
-  splitting (i j : I) : ¬ i < j → ∀ {M : C} {a : Θ j ⟶ M} {b : M ⟶ Θ i} {w : a ≫ b = 0},
+  nonempty_splitting (i j : I) : ¬ i < j → ∀ {M : C} {a : Θ j ⟶ M} {b : M ⟶ Θ i} {w : a ≫ b = 0},
     (ShortComplex.mk a b w).ShortExact → Nonempty (ShortComplex.mk a b w).Splitting
 
 /-- Precomposing a homological system with an order embedding gives a homological
@@ -60,16 +60,16 @@ theorem IsHomologicalSystem.comp {Θ : I → C} (h : IsHomologicalSystem Θ)
   indecomposable i := h.indecomposable (e i)
   distinct i j hij := e.injective (h.distinct _ _ hij)
   hom_eq_zero i j hij := h.hom_eq_zero _ _ (by simpa using hij)
-  splitting i j hij := by
+  nonempty_splitting i j hij := by
     intro M a b w hS
-    exact h.splitting (e i) (e j) (by simpa using hij) hS
+    exact h.nonempty_splitting (e i) (e j) (by simpa using hij) hS
 
 namespace IsHomologicalSystem
 
 variable {Θ : I → C}
 
 /-- First-extension vanishing supplies the splitting axiom of a homological system. -/
-theorem of_ext [HasExt.{t} C] (hind : ∀ i, Indecomposable (Θ i))
+theorem of_ext_eq_zero [HasExt.{t} C] (hind : ∀ i, Indecomposable (Θ i))
     (hd : ∀ i j, Nonempty (Θ i ≅ Θ j) → i = j)
     (ho : ∀ i j, ¬ i ≤ j → ∀ f : Θ i ⟶ Θ j, f = 0)
     (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (Θ i) (Θ j) 1, x = 0) :
@@ -77,7 +77,7 @@ theorem of_ext [HasExt.{t} C] (hind : ∀ i, Indecomposable (Θ i))
   indecomposable := hind
   distinct := hd
   hom_eq_zero := ho
-  splitting i j hij := by
+  nonempty_splitting i j hij := by
     intro M a b w hS
     exact hS.nonempty_splitting_of_ext_eq_zero (he i j hij)
 
@@ -90,7 +90,7 @@ theorem ext_eq_zero [HasExt.{t} C] (h : IsHomologicalSystem Θ) (i j : I)
   have hP : (ShortComplex.mk (Limits.kernel.ι P.f) P.f (Limits.kernel.condition P.f)).ShortExact :=
     ShortComplex.ShortExact.mk (ShortComplex.exact_kernel P.f)
   obtain ⟨M, a, b, w, hS, rfl⟩ := hP.exists_extClass_eq (Θ j) x
-  obtain ⟨s⟩ := h.splitting i j hij hS
+  obtain ⟨s⟩ := h.nonempty_splitting i j hij hS
   exact hS.extClass_eq_zero_iff_exists_section.mpr ⟨s.s, s.s_g⟩
 
 end IsHomologicalSystem
@@ -105,6 +105,6 @@ theorem IsHomologicalSystem.isStableUnderRetracts_hasFiniteFlag {R : Type u} [Ri
     (fun i ↦ (indecomposable_iff_isLocalRing_end _ (hfin i)).mp (h.indecomposable i))
     h.hom_eq_zero ?_
   intro i j hij M a b w hS
-  exact h.splitting i j hij ((ExactStructure.abelian_conflation _).mp hS)
+  exact h.nonempty_splitting i j hij ((ExactStructure.abelian_conflation _).mp hS)
 
 end TauCeti

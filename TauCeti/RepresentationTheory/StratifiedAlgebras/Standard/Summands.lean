@@ -38,7 +38,7 @@ theorem isHomologicalSystem_standardQuotient_iff :
     IsHomologicalSystem (standardQuotient D.P) ↔
       ∀ i j, ¬ i < j → ∀ x : Ext.{t} (standardQuotient D.P i) (standardQuotient D.P j) 1,
         x = 0 := by
-  refine ⟨?_, fun he ↦ IsHomologicalSystem.of_ext ?_ ?_ ?_ he⟩
+  refine ⟨?_, fun he ↦ IsHomologicalSystem.of_ext_eq_zero ?_ ?_ ?_ he⟩
   · intro h i j hij
     have : Nonempty (CategoryTheory.ProjectivePresentation (standardQuotient D.P i)) :=
       ⟨{ p := D.P i, f := standardQuotientπ D.P i }⟩
@@ -55,7 +55,7 @@ theorem isStableUnderRetracts_hasFiniteFlag_standardQuotient
       x = 0) :
     ((ExactStructure.abelian _).hasFiniteFlag
       (ObjectProperty.ofObj (standardQuotient D.P))).IsStableUnderRetracts :=
-  ExactStructure.isStableUnderRetracts_hasFiniteFlag_of_ext _
+  ExactStructure.isStableUnderRetracts_hasFiniteFlag_of_ext_eq_zero _
     (fun i ↦ isLocalRing_end_standardQuotient D i le_rfl)
     ((isHomologicalSystem_standardQuotient_iff D).mpr he).hom_eq_zero he
 
