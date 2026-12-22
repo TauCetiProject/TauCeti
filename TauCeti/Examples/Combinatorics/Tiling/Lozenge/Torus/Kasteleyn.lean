@@ -83,7 +83,7 @@ theorem det_twistedKasteleyn_two_two_zero_zero :
   norm_num
 
 /-- On the `2 × 2` torus at unit weights, `det K₁₀ = det K₀₁ = det K₁₁ = 5`. -/
-example : (twistedKasteleyn 2 2 (fun _ => 1) 1 0).det = 5 ∧
+theorem det_twistedKasteleyn_two_two_eq_five : (twistedKasteleyn 2 2 (fun _ => 1) 1 0).det = 5 ∧
     (twistedKasteleyn 2 2 (fun _ => 1) 0 1).det = 5 ∧
     (twistedKasteleyn 2 2 (fun _ => 1) 1 1).det = 5 := by
   simp only [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
