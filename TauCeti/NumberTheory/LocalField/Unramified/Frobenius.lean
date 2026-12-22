@@ -59,6 +59,8 @@ transcendence degree over both `E` and `E^{ur}`.
   `TauCeti.MaxUnramifiedCompletion.not_isAlgebraic`: the elements of `Breve E` algebraic over `E`
   are precisely `E^{ur}`, and `Breve E` contains transcendental elements over `E` in every
   characteristic.
+* `TauCeti.MaxUnramifiedCompletion.exists_frobenius_pow_eq_mul`: for every `n ≠ 0` and every
+  `u ∈ Breve E` of valuation `1`, the equation `σ^n(z) = u z` has a solution `z` of valuation `1`.
 * `TauCeti.MaxUnramifiedCompletion.transcendenceDegree_infinite`,
   `TauCeti.MaxUnramifiedCompletion.transcendenceDegree_unramified_infinite`: when `CharZero E`,
   `Breve E` has infinite transcendence degree over `E` and over `E^{ur}`.
@@ -355,6 +357,17 @@ theorem exists_frobenius_eq_mul_of_sub_one_mem {u : 𝒪[E]} (hu : u - 1 ∈ �
   ValuativeExtension.exists_apply_eq_mul_of_sub_one_mem_maximalIdeal
     mapValueGroupWithZero_breve_surjective (frobenius E) Finite.one_lt_card
     (fun _ hz ↦ frobenius_congr hz) hu
+
+/-- **Units of `Breve E` are quotients of powers of Frobenius.** For every `n ≠ 0` and every
+`u : Breve E` of valuation `1`, there is a `z` of valuation `1` with `σ^n(z) = u z`. -/
+theorem exists_frobenius_pow_eq_mul {n : ℕ} (hn : n ≠ 0) {u : Breve E}
+    (hu : valuation (Breve E) u = 1) :
+    ∃ z : Breve E, valuation (Breve E) z = 1 ∧ (frobenius E ^ n) z = u * z := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  exact (frobenius E ^ n).exists_apply_eq_mul_of_valuation_eq_one
+    (Nat.one_lt_pow hn Finite.one_lt_card) (fun _ hz ↦ frobenius_pow_congr n hz)
+    (irreducible_algebraMap_integer_breve_iff.2 hϖ)
+    (by rw [Valuation.HasExtension.val_algebraMap, AlgEquiv.commutes]) hu
 
 variable (E) in
 /-- **In characteristic zero, `Breve E` has infinite transcendence degree over `E`.** Following

@@ -61,6 +61,8 @@ field `𝓀[L]`. When `𝒪[K]` is a discrete valuation ring and the value-group
   elements of `L` transcendental over `K`.
 * `AlgEquiv.exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal`: lift any prescribed
   solution modulo the maximal ideal to a solution of `σ(y) = u y` with `u ∈ 𝒪[L]`.
+* `AlgEquiv.exists_apply_eq_mul_of_valuation_eq_one`: for every `u ∈ L` of valuation `1` there is
+  a `y ∈ L` of valuation `1` with `σ(y) = u y`.
 * `ValuativeExtension.exists_apply_eq_mul_of_sub_one_mem_maximalIdeal`: solvability of
   `σ(y) = u y` for principal units `u ∈ 1 + 𝓂[K]`.
 
@@ -330,6 +332,36 @@ theorem exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal
   refine ⟨y₀, hy₀_mem, ?_⟩
   have hcoe := congrArg Subtype.val hy₀_eq
   rwa [σ.coe_integerAlgEquivOfMemInteger_apply, Subring.coe_mul] at hcoe
+
+/-- **Units are Frobenius quotients.** Suppose `𝒪[L]` is a discrete valuation ring with a
+`σ`-fixed uniformizer, `𝒪[L]` is `𝓂[L]`-adically precomplete and `𝓀[L]` is algebraically closed.
+Let `σ : L ≃ₐ[K] L` satisfy `v_L(σ z − z^q) < 1` on `𝒪[L]` for some `q > 1`. Then for every
+`u ∈ L` of valuation `1` there is a `y ∈ L` of valuation `1` with `σ y = u y`. -/
+theorem exists_apply_eq_mul_of_valuation_eq_one
+    [IsDiscreteValuationRing 𝒪[L]] [IsPrecomplete 𝓂[L] 𝒪[L]] [IsAlgClosed 𝓀[L]]
+    (σ : L ≃ₐ[K] L) {q : ℕ}
+    (hq : 1 < q) (hcongr : ∀ z : L, z ∈ 𝒪[L] → valuation L (σ z - z ^ q) < 1)
+    {π : 𝒪[L]} (hπ : Irreducible π) (hfix : σ (π : L) = π)
+    {u : L} (hu : valuation L u = 1) :
+    ∃ y : L, valuation L y = 1 ∧ σ y = u * y := by
+  let u₀ : 𝒪[L] := ⟨u, hu.le⟩
+  have hq' : 0 < q - 1 := Nat.sub_pos_of_lt hq
+  -- Solve `x ^ (q - 1) = u` in the residue field, and lift the solution.
+  obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_pow_nat_eq (IsLocalRing.residue 𝒪[L] u₀) hq'
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective ξ
+  have hx : x ^ q - u₀ * x ∈ 𝓂[L] := by
+    rw [← IsLocalRing.residue_eq_zero_iff, map_sub, map_mul, map_pow, ← hξ, ← pow_succ,
+      Nat.sub_add_cancel hq.le, sub_self]
+  obtain ⟨y, hyx, hy⟩ :=
+    σ.exists_apply_eq_mul_of_pow_sub_mul_mem_maximalIdeal hq hcongr hπ hfix hx
+  refine ⟨y, le_antisymm y.property (not_lt.1 fun hlt ↦ ?_), hy⟩
+  -- If `y` were in the maximal ideal, then so would be `x`, and hence `u`.
+  have hx0 : x ∈ 𝓂[L] :=
+    (Submodule.sub_mem_iff_right _ ((valuation L).mem_maximalIdeal_iff.2 hlt)).1 hyx
+  have hu0 : u₀ ∈ 𝓂[L] := by
+    rw [← IsLocalRing.residue_eq_zero_iff, ← hξ, (IsLocalRing.residue_eq_zero_iff x).2 hx0,
+      zero_pow hq'.ne']
+  exact ((valuation L).mem_maximalIdeal_iff.1 hu0).ne hu
 
 end AlgEquiv
 
