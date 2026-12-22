@@ -19,6 +19,12 @@ cup of the letter `(a, n)` has endpoints at levels `n` and `n + 1`
 inner ones. These are the planar pictures of the coevaluation and evaluation on a boundary word;
 no pivotal structure is used.
 
+With respect to the nested pairings, the mate of the inverse splitting of a concatenation is the
+splitting of the reversed concatenation of the right dual words
+(`TauCeti.WindingWord.rightMate_evalAppendIso_inv`), and the nested pairings of a word with its
+left dual word and of its left dual word with the right dual of that agree up to the identity
+`rightDual_leftDual` (`TauCeti.WindingWord.rightMate_leftDualExactPairing_id`).
+
 The comparison of the chosen dual of an evaluated word with the evaluated dual word is the
 comparison between the chosen pairing and the nested pairing
 (`TauCeti.WindingWord.evalRightDualIso_eq_rightDualIso` and
@@ -195,6 +201,154 @@ theorem evalLeftDualIso_eq_leftDualIso (f : α → C) (L : WindingWord α) :
     -- `whiskerLeftIso` are the displayed composites by definition, and the casts agree by proof
     -- irrelevance.
     rfl
+
+open ExactPairing in
+/-- With respect to the nested pairings, the mate of the inverse splitting of `A ++ B` is the
+splitting of the right dual word `B.rightDual ++ A.rightDual`. -/
+theorem rightMate_evalAppendIso_inv (f : α → C) (A B : WindingWord α) :
+    rightMate (@ExactPairing.tensor C _ _ _ _ _ _ (rightDualExactPairing f A)
+        (rightDualExactPairing f B)) (rightDualExactPairing f (A ++ B))
+        (evalAppendIso f A B).inv =
+      eqToHom (congrArg (eval f) (rightDual_append A B)) ≫
+        (evalAppendIso f B.rightDual A.rightDual).hom := by
+  induction A with
+  | nil =>
+    rw [rightDualExactPairing_nil]
+    erw [tensor_exactPairingCongrRight_left, rightMate_exactPairingCongrRight_left]
+    dsimp only [List.nil_append]
+    rw [evalAppendIso_nil, Iso.symm_inv]
+    erw [rightMate_leftUnitor_hom]
+    rw [evalAppendIso_hom_congr_right f _ rightDual_nil, evalAppendIso_nil_right_hom]
+    simp only [eqToIso.inv, whiskerLeftIso_inv, whiskerLeft_eqToHom, eqToHom_trans_assoc,
+      Category.assoc, eqToHom_trans]
+    erw [eqToHom_refl]
+    rw [Category.id_comp]
+  | cons p A ih =>
+    dsimp only [List.cons_append]
+    rw [rightDualExactPairing_cons, rightDualExactPairing_cons]
+    erw [tensor_exactPairingCongrRight_left, rightMate_exactPairingCongrRight_left,
+      rightMate_exactPairingCongrRight_right]
+    rw [evalAppendIso_cons, Iso.trans_inv, whiskerLeftIso_inv, Iso.symm_inv]
+    erw [comp_rightMate (pY := @ExactPairing.tensor C _ _ _ _ _ _
+        (iteratedDualExactPairing p.2 (f p.1))
+        (@ExactPairing.tensor C _ _ _ _ _ _ (rightDualExactPairing f A)
+          (rightDualExactPairing f B)))]
+    erw [rightMate_associator_hom, rightMate_whiskerLeft _ _ (iteratedDualExactPairing p.2 (f p.1))]
+    rw [ih, Iso.comp_inv_eq]
+    simp only [Iso.trans_hom, eqToIso.hom, whiskerLeftIso_hom, Category.assoc,
+      MonoidalCategory.whiskerLeft_comp, comp_whiskerRight]
+    rw [evalAppendIso_hom_congr_right f B.rightDual (rightDual_cons p A)]
+    erw [whiskerLeftIso_hom, whiskerLeftIso_hom]
+    simp only [Category.assoc, whiskerLeft_eqToHom, eqToHom_trans_assoc, eqToHom_refl,
+      Category.id_comp, reassoc_of% evalAppendIso_hom_whiskerLeft_evalAppendIso_hom]
+    rw [evalAppendIso_hom_congr_left f [(p.1, p.2 + 1)] (rightDual_append A B)]
+    simp only [Category.assoc, eqToHom_trans_assoc]
+    erw [← whisker_exchange_assoc]
+    simp
+
+open ExactPairing in
+/-- With respect to the nested pairing of a single letter, the mate of the inverse right unitor
+is the right unitor of the letter one level up. -/
+theorem rightMate_rightDualExactPairing_singleton (f : α → C) (a : α) (n : ℤ) :
+    rightMate (iteratedDualExactPairing n (f a)) (rightDualExactPairing f [(a, n)])
+        (ρ_ (iteratedDual n (f a))).inv =
+      eqToHom (congrArg (eval f) (rightDual_singleton a n)) ≫
+        (ρ_ (iteratedDual (n + 1) (f a))).hom := by
+  rw [rightDualExactPairing_cons]
+  erw [rightMate_exactPairingCongrRight_right]
+  rw [rightDualExactPairing_nil]
+  erw [tensor_exactPairingCongrRight_right, rightMate_exactPairingCongrRight_right,
+    rightMate_rightUnitor_inv]
+  rw [Iso.trans_hom, Iso.trans_hom, eqToIso.hom, evalAppendIso_hom_congr_left f _ rightDual_nil,
+    evalAppendIso_nil_hom]
+  erw [whiskerLeftIso_hom]
+  simp only [Category.assoc, eqToHom_trans_assoc, whiskerRightIso_hom, eqToIso.hom,
+    eqToHom_whiskerRight]
+  rw [eqToHom_comp_whiskerLeft_assoc
+    (h := (eval_nil f).symm.trans (congrArg (eval f) rightDual_nil.symm))]
+  simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  erw [← leftUnitor_inv_naturality_assoc, Iso.inv_hom_id, Category.comp_id]
+
+open ExactPairing in
+/-- The mate into the nested pairing of a word only depends on the word up to transport. -/
+theorem rightMate_rightDualExactPairing_congr {X X' : C} (p : ExactPairing X X') (f : α → C)
+    {L M : WindingWord α} (h : L = M) (φ : X ⟶ eval f L) :
+    rightMate p (rightDualExactPairing f L) φ =
+      eqToHom (congrArg (fun L ↦ eval f (rightDual L)) h) ≫
+        rightMate p (rightDualExactPairing f M) (φ ≫ eqToHom (congrArg (eval f) h)) := by
+  subst h
+  simp
+
+open ExactPairing in
+/-- The mate out of the nested pairing of a word only depends on the word up to transport. -/
+theorem rightMate_rightDualExactPairing_eqToHom_comp {Y Y' : C} (f : α → C)
+    {A A' : WindingWord α} (hA : A = A') (q : ExactPairing Y Y') (φ : eval f A' ⟶ Y) :
+    rightMate (rightDualExactPairing f A) q (eqToHom (congrArg (eval f) hA) ≫ φ) =
+      rightMate (rightDualExactPairing f A') q φ ≫
+        eqToHom (congrArg (fun A ↦ eval f (rightDual A)) hA.symm) := by
+  subst hA
+  simp
+
+open ExactPairing in
+/-- The nested pairing `leftDualExactPairing f L` and the nested pairing of `L.leftDual`
+with its right dual word pair the same objects up to `rightDual_leftDual`: the mate of the
+identity between them is a transport. -/
+theorem rightMate_leftDualExactPairing_id (f : α → C) (L : WindingWord α) :
+    rightMate (leftDualExactPairing f L) (rightDualExactPairing f L.leftDual) (𝟙 _) =
+      eqToHom (congrArg (eval f) (rightDual_leftDual L)) := by
+  induction L with
+  | nil =>
+    rw [rightMate_rightDualExactPairing_congr _ f leftDual_nil, leftDualExactPairing_nil,
+      rightDualExactPairing_nil]
+    erw [rightMate_exactPairingCongrLeft_left, rightMate_exactPairingCongrRight_right]
+    simp only [eqToIso.inv, eqToIso.hom, Category.id_comp, eqToHom_trans]
+    erw [eqToHom_refl, rightMate_id, Category.comp_id, eqToHom_trans]
+  | cons p L ih =>
+    rw [rightMate_rightDualExactPairing_congr _ f (leftDual_cons p L), leftDualExactPairing_cons]
+    erw [rightMate_exactPairingCongrLeft_left]
+    simp only [Iso.trans_inv, eqToIso.inv, Category.assoc, Category.id_comp,
+      eqToHom_trans, eqToHom_refl, Category.comp_id]
+    erw [comp_rightMate (pY := @ExactPairing.tensor C _ _ _ _ _ _
+      (rightDualExactPairing f (leftDual L)) (rightDualExactPairing f [(p.1, p.2 - 1)])),
+      rightMate_evalAppendIso_inv, whiskerLeftIso_inv, ← id_tensorHom, rightMate_tensorHom]
+    have hL := comp_rightMate (iteratedDualLeftExactPairing p.2 (f p.1))
+      (iteratedDualExactPairing (p.2 - 1) (f p.1)) (rightDualExactPairing f [(p.1, p.2 - 1)])
+      (𝟙 _) (ρ_ _).inv
+    erw [Category.id_comp] at hL
+    rw [rightMate_iteratedDualLeftExactPairing_id] at hL
+    rw [ih, hL]
+    rw [rightMate_rightDualExactPairing_singleton,
+      evalAppendIso_hom_congr_left f _ (rightDual_singleton p.1 (p.2 - 1)), evalAppendIso_cons]
+    simp only [Iso.trans_hom, whiskerLeftIso_hom, Iso.symm_hom]
+    rw [evalAppendIso_nil_hom]
+    simp only [Category.assoc,
+      eqToHom_trans_assoc, tensorHom_def, comp_whiskerRight, eqToHom_whiskerRight,
+      whiskerLeft_eqToHom, MonoidalCategory.whiskerLeft_comp]
+    erw [eqToHom_refl, Category.id_comp]
+    dsimp only [eval_nil, eval_cons, List.cons_append, List.nil_append]
+    simp only [Category.assoc, comp_whiskerRight]
+    erw [eqToHom_whiskerRight]
+    simp only [eqToHom_trans]
+    have cancel : ∀ {X Y Z : C} (h₁ : X = Y) (h₂ : Y = X) (g : X ⟶ Z),
+        eqToHom h₁ ≫ eqToHom h₂ ≫ g = g := by
+      intros; simp
+    erw [cancel]
+    have tri : ∀ X N : C, X ◁ (λ_ N).inv ≫ (α_ X (𝟙_ C) N).inv ≫ (ρ_ X).hom ▷ N = 𝟙 _ := by
+      intro X N
+      monoidal
+    erw [reassoc_of% tri]
+    exact (eqToHom_trans_assoc (C := C) _ _ _).trans (eqToHom_trans _ _)
+
+open ExactPairing in
+/-- The mate of the identity from the nested pairing of `L.leftDual` to the nested left pairing of
+`L` is a transport, inverse to `rightMate_leftDualExactPairing_id`. -/
+theorem rightMate_rightDualExactPairing_leftDual_id (f : α → C) (L : WindingWord α) :
+    rightMate (rightDualExactPairing f (leftDual L)) (leftDualExactPairing f L) (𝟙 _) =
+      eqToHom (congrArg (eval f) (rightDual_leftDual L).symm) := by
+  have hc := comp_rightMate (rightDualExactPairing f (leftDual L)) (leftDualExactPairing f L)
+    (rightDualExactPairing f (leftDual L)) (𝟙 _) (𝟙 _)
+  rw [Category.comp_id, rightMate_id, rightMate_leftDualExactPairing_id] at hc
+  exact ((eqToHom_comp_iff _ _ _).mp hc.symm).trans (Category.comp_id _)
 
 end WindingWord
 

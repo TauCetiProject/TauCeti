@@ -103,7 +103,12 @@ morphism.
   opposite-handed mate recovers the original morphism;
 * `CategoryTheory.ExactPairing.rightMate_exactPairingCongrRight` and
   `CategoryTheory.ExactPairing.leftMate_exactPairingCongrLeft`: mates with respect to pairings
-  transported along isomorphisms are conjugates of the untransported mates;
+  transported along isomorphisms are conjugates of the untransported mates, with the one-sided
+  versions `CategoryTheory.ExactPairing.rightMate_exactPairingCongrRight_left`,
+  `CategoryTheory.ExactPairing.rightMate_exactPairingCongrLeft_left` and their `_right`
+  analogues, and `CategoryTheory.ExactPairing.tensor_exactPairingCongrRight_left` and
+  `CategoryTheory.ExactPairing.tensor_exactPairingCongrRight_right` for tensor products of
+  transported pairings;
 * `CategoryTheory.ExactPairing.rightDualIso_trans`,
   `CategoryTheory.ExactPairing.rightDualIso_tensor` and
   `CategoryTheory.ExactPairing.rightDualIso_exactPairingCongrRight` and
@@ -676,6 +681,79 @@ theorem leftMate_exactPairingCongrLeft {X Y X₁ X₂ Z₁ Z₂ : C} (p : ExactP
   simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc, whiskerLeft_inv_hom_assoc]
   rw [leftMate_comp_evaluation, ← whisker_exchange_assoc]
 
+/-- The right mate out of a pairing transported along an isomorphism `i` of its right member is
+the untransported mate followed by `i.inv`. -/
+theorem rightMate_exactPairingCongrRight_left {X Y Y₁ Y₂ Z : C} (p : ExactPairing X Y₂)
+    (q : ExactPairing Y Z) (i : Y₁ ≅ Y₂) (f : X ⟶ Y) :
+    rightMate (@exactPairingCongrRight C _ _ X Y₁ Y₂ p i) q f = rightMate p q f ≫ i.inv := by
+  refine @rightHom_ext C _ _ X Y₁ Z (exactPairingCongrRight i) _ _ ?_
+  rw [rightMate_comp_evaluation, TauCeti.exactPairingCongrRight_evaluation]
+  simp only [comp_whiskerRight, Category.assoc, inv_hom_whiskerRight_assoc]
+  rw [rightMate_comp_evaluation]
+
+/-- The right mate into a pairing transported along an isomorphism `j` of its right member is
+the untransported mate preceded by `j.hom`. -/
+theorem rightMate_exactPairingCongrRight_right {X X' Y Z₁ Z₂ : C} (p : ExactPairing X X')
+    (q : ExactPairing Y Z₂) (j : Z₁ ≅ Z₂) (f : X ⟶ Y) :
+    rightMate p (@exactPairingCongrRight C _ _ Y Z₁ Z₂ q j) f = j.hom ≫ rightMate p q f := by
+  refine rightHom_ext (X := X) ?_
+  rw [rightMate_comp_evaluation, TauCeti.exactPairingCongrRight_evaluation, comp_whiskerRight,
+    Category.assoc, rightMate_comp_evaluation, whisker_exchange_assoc]
+
+/-- The right mate out of a pairing transported along an isomorphism `i` of its left member is
+the untransported mate of `i.inv ≫ f`. -/
+theorem rightMate_exactPairingCongrLeft_left {X₁ X₂ X' Y Y' : C} (p : ExactPairing X₂ X')
+    (q : ExactPairing Y Y') (i : X₁ ≅ X₂) (f : X₁ ⟶ Y) :
+    rightMate (@exactPairingCongrLeft C _ _ X₁ X₂ X' p i) q f = rightMate p q (i.inv ≫ f) := by
+  refine @rightHom_ext C _ _ X₁ X' Y' (exactPairingCongrLeft i) _ _ ?_
+  rw [rightMate_comp_evaluation, TauCeti.exactPairingCongrLeft_evaluation,
+    ← whisker_exchange_assoc, rightMate_comp_evaluation, ← MonoidalCategory.whiskerLeft_comp_assoc,
+    Iso.hom_inv_id_assoc]
+
+/-- The right mate into a pairing transported along an isomorphism `j` of its left member is
+the untransported mate of `f ≫ j.hom`. -/
+theorem rightMate_exactPairingCongrLeft_right {X X' Y₁ Y₂ Y' : C} (p : ExactPairing X X')
+    (q : ExactPairing Y₂ Y') (j : Y₁ ≅ Y₂) (f : X ⟶ Y₁) :
+    rightMate p (@exactPairingCongrLeft C _ _ Y₁ Y₂ Y' q j) f = rightMate p q (f ≫ j.hom) := by
+  refine rightHom_ext (X := X) ?_
+  rw [rightMate_comp_evaluation, rightMate_comp_evaluation,
+    TauCeti.exactPairingCongrLeft_evaluation, MonoidalCategory.whiskerLeft_comp_assoc]
+
+/-- Tensoring a pairing transported along `i : Y₁ ≅ Y₁'` with a second pairing transports the
+tensor product pairing along `Y₂ ◁ i`. -/
+theorem tensor_exactPairingCongrRight_left {X₁ X₂ Y₁ Y₁' Y₂ : C} (p : ExactPairing X₁ Y₁')
+    (q : ExactPairing X₂ Y₂) (i : Y₁ ≅ Y₁') :
+    (@ExactPairing.tensor C _ _ X₁ X₂ Y₁ Y₂ (@exactPairingCongrRight C _ _ X₁ Y₁ Y₁' p i) q) =
+      @exactPairingCongrRight C _ _ _ _ _ (@ExactPairing.tensor C _ _ X₁ X₂ Y₁' Y₂ p q)
+        (whiskerLeftIso Y₂ i) := by
+  refine ext_of_evaluation_eq _ _ ?_
+  rw [TauCeti.exactPairingCongrRight_evaluation]
+  simp only [tensor_evaluation, TauCeti.exactPairingCongrRight_evaluation, whiskerLeftIso_hom]
+  monoidal
+
+/-- Tensoring a pairing with a second pairing transported along `j : Y₂ ≅ Y₂'` transports the
+tensor product pairing along `j ▷ Y₁`. -/
+theorem tensor_exactPairingCongrRight_right {X₁ X₂ Y₁ Y₂ Y₂' : C} (p : ExactPairing X₁ Y₁)
+    (q : ExactPairing X₂ Y₂') (j : Y₂ ≅ Y₂') :
+    (@ExactPairing.tensor C _ _ X₁ X₂ Y₁ Y₂ p (@exactPairingCongrRight C _ _ X₂ Y₂ Y₂' q j)) =
+      @exactPairingCongrRight C _ _ _ _ _ (@ExactPairing.tensor C _ _ X₁ X₂ Y₁ Y₂' p q)
+        (whiskerRightIso j Y₁) := by
+  refine ext_of_coevaluation_eq _ _ ?_
+  rw [TauCeti.exactPairingCongrRight_coevaluation]
+  simp only [tensor_coevaluation, TauCeti.exactPairingCongrRight_coevaluation,
+    whiskerRightIso_inv]
+  monoidal
+
+/-- The mate of the inverse right unitor of `X` with respect to `(X, X')` and the tensor product of
+`(X, X')` with the self-pairing of the unit is the left unitor of `X'`. -/
+@[simp]
+theorem rightMate_rightUnitor_inv {X X' : C} (pX : ExactPairing X X') :
+    rightMate pX (tensor : ExactPairing (X ⊗ 𝟙_ C) (𝟙_ C ⊗ X')) (ρ_ X).inv = (λ_ X').hom := by
+  have h := comp_rightMate pX (tensor : ExactPairing (X ⊗ 𝟙_ C) (𝟙_ C ⊗ X')) pX (ρ_ X).inv
+    (ρ_ X).hom
+  rw [Iso.inv_hom_id, rightMate_id, rightMate_rightUnitor_hom] at h
+  rw [← cancel_epi (λ_ X').inv, ← h, Iso.inv_hom_id]
+
 end CategoryTheory.ExactPairing
 
 namespace TauCeti
@@ -693,6 +771,20 @@ theorem leftAdjointMate_eq_leftMate {X Y : C} [HasLeftDual X] [HasLeftDual Y] (f
     (ᘁf) = ExactPairing.leftMate HasLeftDual.exact HasLeftDual.exact f :=
   ExactPairing.leftDualHom_ext (Y := X) (by
     rw [leftAdjointMate_comp_evaluation, ExactPairing.leftMate_comp_evaluation])
+
+/-- The right adjoint mate of a transport is the transport along the induced equality of right
+duals. -/
+theorem eqToHom_rightAdjointMate [RightRigidCategory C] {X Y : C} (h : X = Y) :
+    (eqToHom h)ᘁ = eqToHom (congrArg (fun Z : C ↦ (Zᘁ : C)) h.symm) := by
+  subst h
+  simp
+
+/-- The left adjoint mate of a transport is the transport along the induced equality of left
+duals. -/
+theorem eqToHom_leftAdjointMate [LeftRigidCategory C] {X Y : C} (h : X = Y) :
+    (ᘁ(eqToHom h)) = eqToHom (congrArg (fun Z : C ↦ (ᘁZ : C)) h.symm) := by
+  subst h
+  simp
 
 end TauCeti
 
