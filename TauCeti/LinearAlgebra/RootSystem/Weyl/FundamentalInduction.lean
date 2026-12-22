@@ -12,9 +12,10 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 /-!
 # Induction on dominant weights by adding fundamental weights
 
-Let `P` be a root datum with base `b` and weight lattice `M`. Write `μ ≤_ℚ λ` when some positive
-multiple of `λ - μ` is a sum of simple roots (`RootPairing.Base.RatLE`); this is the order for which
-`λ - μ` is a combination of simple roots with nonnegative rational coefficients.
+Let `P` be a reduced root datum with base `b` and weight lattice `M`. Write `μ ≤_ℚ λ` when some
+positive multiple of `λ - μ` is a sum of simple roots (`RootPairing.Base.RatLE`); this is the
+partial order for which `λ - μ` is a combination of simple roots with nonnegative rational
+coefficients.
 
 For a dominant weight `x` the sum of `x - w x` over the Weyl group `W` is a sum of simple roots, and
 `∑_w w x` pairs to `0` with every coroot
@@ -59,7 +60,8 @@ theorem sum_weylGroup_smul_mem_corootKer [Fintype P.weylGroup] (x : M) :
 
 variable [P.IsReduced]
 
-/-- **A multiple of a dominant weight of a semisimple root datum is a sum of simple roots.** -/
+/-- **A multiple of a dominant weight of a reduced semisimple root datum is a sum of simple
+roots.** -/
 theorem card_nsmul_mem_posRootCone_of_mem_dominantChamber (hP : P.corootKer = ⊥) {x : M}
     (hx : x ∈ dominantChamber P b) : Nat.card P.weylGroup • x ∈ posRootCone P b := by
   have := P.finite_weylGroup_of_base b
@@ -88,7 +90,24 @@ omit [Finite ι] [P.IsReduced] in
 theorem ratLE_iff {μ lam : M} :
     b.RatLE μ lam ↔ ∃ n : ℕ, 0 < n ∧ n • (lam - μ) ∈ posRootCone P b := Iff.rfl
 
-/-- A dominant weight of a semisimple root datum is nonnegative in the rational dominance order. -/
+omit [Finite ι] [P.IsReduced] in
+@[refl]
+theorem RatLE.refl (x : M) : b.RatLE x x :=
+  ⟨1, one_pos, by rw [sub_self, smul_zero]; exact zero_mem _⟩
+
+variable {b} in
+omit [Finite ι] [P.IsReduced] in
+theorem RatLE.trans {x y z : M} (hxy : b.RatLE x y) (hyz : b.RatLE y z) : b.RatLE x z := by
+  obtain ⟨m, hm, hxy⟩ := hxy
+  obtain ⟨n, hn, hyz⟩ := hyz
+  refine ⟨m * n, Nat.mul_pos hm hn, ?_⟩
+  have h : (m * n) • (z - x) = m • (n • (z - y)) + n • (m • (y - x)) := by
+    simp only [smul_smul, mul_comm n m, ← smul_add, sub_add_sub_cancel]
+  rw [h]
+  exact add_mem (nsmul_mem hyz m) (nsmul_mem hxy n)
+
+/-- In a reduced semisimple root datum, `x ≤_ℚ x + y` for every weight `x` and every dominant weight
+`y`. -/
 theorem ratLE_add_of_mem_dominantChamber (hP : P.corootKer = ⊥) (x : M) {y : M}
     (hy : y ∈ dominantChamber P b) : b.RatLE x (x + y) := by
   have := P.finite_weylGroup_of_base b
@@ -140,7 +159,8 @@ private theorem toLinearMap_twoWeylVector_nonneg (hP : P.corootKer = ⊥) {x : M
     rw [zero_add] at h1
     simpa using (b.toLinearMap_twoWeylVector_lt h1 h).le
 
-/-- A nonzero dominant weight of a semisimple root datum is positive on some simple coroot. -/
+/-- A nonzero dominant weight of a reduced semisimple root datum is positive on some simple
+coroot. -/
 theorem exists_coroot'_pos_of_mem_dominantChamber (hP : P.corootKer = ⊥) {x : M}
     (hx : x ∈ dominantChamber P b) (hne : x ≠ 0) : ∃ i ∈ b.support, 0 < P.coroot' i x := by
   by_contra! h
@@ -154,8 +174,8 @@ theorem exists_coroot'_pos_of_mem_dominantChamber (hP : P.corootKer = ⊥) {x : 
   simp only [map_zero, LinearMap.zero_apply, map_neg, LinearMap.neg_apply] at h2 h3
   omega
 
-/-- **A nonzero dominant weight is a dominant weight plus a fundamental weight**: if `P` is
-semisimple with fundamental weights `ωᵢ`, and `x ≠ 0` is dominant, then for some `i` the weight
+/-- **A nonzero dominant weight is a dominant weight plus a fundamental weight**: if `P` is reduced
+and semisimple with fundamental weights `ωᵢ`, and `x ≠ 0` is dominant, then for some `i` the weight
 `x - ωᵢ` is dominant and strictly below `x` in the rational dominance order. -/
 theorem exists_sub_mem_dominantChamber (hP : P.corootKer = ⊥) {ω : ι → M}
     (hω : ∀ i ∈ b.support, P.coroot' i (ω i) = 1)
@@ -176,10 +196,17 @@ theorem exists_sub_mem_dominantChamber (hP : P.corootKer = ⊥) {ω : ι → M}
     rw [sub_eq_self.mp h, map_zero] at h1
     exact zero_ne_one h1
 
-/-- **Induction on dominant weights by adding fundamental weights.** Let `P` be semisimple, and let
-`ωᵢ` be the fundamental weights. A property `p` holds for every dominant weight if it holds for `0`,
-and if it holds for `x + ωᵢ` whenever `x` is dominant and `p` holds for every dominant weight
-`y ≠ x + ωᵢ` with `y ≤_ℚ x + ωᵢ`. The weight `x` is such a `y`
+variable {b} in
+/-- The rational dominance order is antisymmetric. -/
+theorem RatLE.antisymm {x y : M} (hxy : b.RatLE x y) (hyx : b.RatLE y x) : x = y := by
+  by_contra h
+  exact lt_asymm (b.toLinearMap_twoWeylVector_lt hxy h)
+    (b.toLinearMap_twoWeylVector_lt hyx (Ne.symm h))
+
+/-- **Induction on dominant weights by adding fundamental weights.** Let `P` be a reduced semisimple
+root datum, and let `ωᵢ` be the fundamental weights. A property `p` holds for every dominant weight
+if it holds for `0`, and if it holds for `x + ωᵢ` whenever `x` is dominant and `p` holds for every
+dominant weight `y ≠ x + ωᵢ` with `y ≤_ℚ x + ωᵢ`. The weight `x` is such a `y`
 (`RootPairing.Base.ratLE_add_of_mem_dominantChamber`), and `p x` is also given separately. -/
 theorem dominantChamber_induction (hP : P.corootKer = ⊥) {ω : ι → M}
     (hω : ∀ i ∈ b.support, P.coroot' i (ω i) = 1)
