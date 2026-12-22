@@ -6,15 +6,15 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Complex.Poisson.Fourier
-import TauCeti.Analysis.Fourier.Decay
-import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Sobolev.Circle.Multiplier
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
 # Fourier regularity of positive powers of Poisson polynomials
 
 Poisson dilation of a trigonometric polynomial remains smooth, including at the identity
-radius. Strictly positive real data remain strictly positive. Consequently every real power
+radius (`Finset.contDiff_poissonDilation_sum_fourier`). Strictly positive integrable real data
+remain strictly positive (`poissonDilation_pos`). Consequently every real power
 of a positive Poisson polynomial has absolutely summable Fourier coefficients with every
 natural frequency weight. In particular, the weight `1 + |n|` puts these powers in the
 domain of the Fourier generator with symbol `|n|`.
@@ -34,15 +34,6 @@ public section
 open Complex MeasureTheory
 
 namespace TauCeti
-
-/-- A Poisson-dilated trigonometric polynomial is smooth as a periodic function on the real
-line, including at the identity radius. -/
-theorem _root_.Finset.contDiff_poissonDilation_sum_fourier (s : Finset ℤ) (a : ℤ → ℂ)
-    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {k : WithTop ℕ∞} :
-    ContDiff ℝ k (fun t : ℝ ↦ poissonDilation ρ
-      (fun x : UnitAddCircle ↦ ∑ n ∈ s, a n * AddCircle.fourier n x) t) := by
-  simp_rw [poissonDilation_sum_fourier hρ0 hρ1]
-  exact ContDiff.sum fun n _ ↦ contDiff_const.mul (contDiff_fourier_coe n)
 
 /-- Every real power of the real part of a strictly positive Poisson polynomial has
 absolutely summable Fourier coefficients with any natural frequency weight. Positivity is
@@ -66,10 +57,16 @@ theorem _root_.Finset.summable_abs_pow_mul_norm_fourierCoeff_rpow_poissonDilatio
   have hp (x : UnitAddCircle) : 0 <
       (poissonDilation ρ (fun y : UnitAddCircle ↦ ∑ n ∈ s, a n * AddCircle.fourier n y) x).re := by
     rw [← congrFun hcomm x]
-    exact poissonDilation_pos hρ0 hρ1 (by fun_prop) hpos x
-  apply summable_abs_pow_mul_norm_fourierCoeff_of_contDiff
-  exact ofRealCLM.contDiff.comp
-    ((reCLM.contDiff.comp (s.contDiff_poissonDilation_sum_fourier a hρ0 hρ1)).rpow_const_of_ne
-      fun t ↦ (hp t).ne')
+    exact poissonDilation_pos hρ0 hρ1 hm.re hpos x
+  refine .of_nonneg_of_le (fun n ↦ by positivity) (fun n ↦ ?_)
+    (CircleSobolev.summable_weight_mul_norm_fourierCoeff_of_contDiff (f := fun x ↦
+      Complex.ofReal ((poissonDilation ρ (fun y : UnitAddCircle ↦
+        ∑ j ∈ s, a j * AddCircle.fourier j y) x).re ^ r))
+      (ofRealCLM.contDiff.comp ((reCLM.contDiff.comp
+        (s.contDiff_poissonDilation_sum_fourier a hρ0 hρ1)).rpow_const_of_ne
+          fun t ↦ (hp t).ne')) k)
+  rw [CircleSobolev.weight_natCast]
+  gcongr
+  linarith
 
 end TauCeti

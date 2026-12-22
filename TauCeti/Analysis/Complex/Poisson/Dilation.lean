@@ -117,31 +117,31 @@ theorem poissonDilation_congr_ae (ρ : ℝ) {f g : UnitAddCircle → E}
   simp only [poissonDilation_apply hρ, integral_smul_const, integral_poissonKernel_toCircle hr,
     one_smul]
 
-/-- Poisson dilation preserves strict positivity of continuous real data at all radii in
+/-- Poisson dilation preserves strict positivity of integrable real data at all radii in
 the closed unit interval. -/
 theorem poissonDilation_pos {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
-    {f : UnitAddCircle → ℝ} (hf : Continuous f) (hpos : ∀ x, 0 < f x)
+    {f : UnitAddCircle → ℝ} (hf : Integrable f AddCircle.haarAddCircle) (hpos : ∀ x, 0 < f x)
     (x : UnitAddCircle) : 0 < poissonDilation ρ f x := by
   by_cases hρ : ρ = 1
   · simpa [hρ] using hpos x
   have hr : ‖(ρ : ℂ)‖ < 1 :=
     (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
-  have hkpos (t : UnitAddCircle) : 0 < poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) := by
-    have ht : ‖(AddCircle.toCircle t : ℂ)‖ = 1 := Circle.norm_coe _
-    have hne : (AddCircle.toCircle t : ℂ) - (ρ : ℂ) ≠ 0 :=
-      sub_ne_zero.mpr (ne_of_apply_ne norm (ht.trans_ne hr.ne'))
-    rw [poissonKernel_def]
-    simp only [sub_zero, ht, one_pow]
-    exact div_pos (by nlinarith [norm_nonneg (ρ : ℂ)])
-      (pow_pos (norm_pos_iff.mpr hne) 2)
-  rw [poissonDilation_apply hρ]
-  have hc : Continuous fun t : UnitAddCircle ↦
-      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) * f (x - t) :=
-    (continuous_poissonKernel_toCircle hr).mul (hf.comp (by fun_prop))
-  exact integral_pos_of_integrable_nonneg_ne_zero hc
-    (hc.integrable_of_hasCompactSupport (.of_compactSpace _))
-    (fun t ↦ (mul_pos (hkpos t) (hpos (x - t))).le)
-    (ne_of_gt (mul_pos (hkpos 0) (hpos (x - 0))))
+  have hk := continuous_poissonKernel_toCircle (T := (1 : ℝ)) hr
+  have hk0 (t : UnitAddCircle) : 0 ≤ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) :=
+    poissonKernel_nonneg (by simpa using hr.le)
+  have hsupp : Function.support (fun t : UnitAddCircle ↦
+      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) * f (x - t)) =
+      Function.support fun t : UnitAddCircle ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) := by
+    ext t
+    simp [(hpos (x - t)).ne']
+  simp only [poissonDilation_apply hρ, smul_eq_mul]
+  rw [integral_pos_iff_support_of_nonneg (fun t ↦ mul_nonneg (hk0 t) (hpos (x - t)).le)
+    ((HasCompactSupport.of_compactSpace _).convolutionExists_left (lsmul ℝ ℝ) hk
+      hf.locallyIntegrable x).integrable, hsupp,
+    ← integral_pos_iff_support_of_nonneg hk0
+      (hk.integrable_of_hasCompactSupport (.of_compactSpace _)),
+    integral_poissonKernel_toCircle hr]
+  exact one_pos
 
 /-- Poisson dilation is almost everywhere strongly measurable for radii in `[0, 1]`. -/
 theorem aestronglyMeasurable_poissonDilation {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)

@@ -131,6 +131,15 @@ theorem poissonDilation_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 
     poissonDilation_fourier hρ0 hρ1]
   exact (mul_assoc _ _ _).symm
 
+/-- A Poisson-dilated trigonometric polynomial is smooth as a periodic function on the real
+line, including at the identity radius. -/
+theorem _root_.Finset.contDiff_poissonDilation_sum_fourier (s : Finset ℤ) (a : ℤ → ℂ)
+    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {k : WithTop ℕ∞} :
+    ContDiff ℝ k (fun t : ℝ ↦ poissonDilation ρ
+      (fun x : UnitAddCircle ↦ ∑ n ∈ s, a n * AddCircle.fourier n x) t) := by
+  simp_rw [poissonDilation_sum_fourier hρ0 hρ1]
+  exact ContDiff.sum fun n _ ↦ contDiff_const.mul (contDiff_fourier_coe n)
+
 /-- In the time parametrization `ρ = exp (-t)`, the Poisson generator on a finite
 trigonometric polynomial multiplies its coefficient of frequency `n` by `-|n|`.
 The derivative is taken within nonnegative times, so the formula includes time zero. -/
