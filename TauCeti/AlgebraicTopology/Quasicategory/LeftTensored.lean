@@ -32,7 +32,10 @@ the map `N(LM^⊗) ⟶ N(Assoc^⊗)` forgetting colors is left-tensored
 the underlying quasicategory `C` (`SSet.MonoidalQuasicategory.moduleFiberIsoOfIsPullback`), and its
 restriction to `N(Assoc^⊗)` is `p` again
 (`SSet.MonoidalQuasicategory.isIso_comp_of_isPullback_of_isPullback`), since forgetting the colors
-of the algebra color is the identity of `Assoc^⊗`.
+of the algebra color is the identity of `Assoc^⊗`. The algebra-color inclusion
+`SSet.MonoidalQuasicategory.selfAlgebraInclusion` of `C^⊗` into that base change exhibits `p` as its
+pullback along `N(Assoc^⊗) ⟶ N(LM^⊗)`
+(`SSet.MonoidalQuasicategory.isPullback_selfAlgebraInclusion`).
 
 ## Main definitions
 
@@ -159,6 +162,15 @@ lemma moduleFiberIsoOfIsPullback_hom_ι {p : X ⟶ nerve Assoc.{u}} {t : X' ⟶ 
       (fiber p' LM.Color.m.vertex).ι ≫ t :=
   fiber.isoOfIsPullbackOfEq_hom_ι sq _
 
+/-- On simplices, the identification of the module quasicategory with the underlying quasicategory
+of `p` is the projection `t`. -/
+@[simp]
+lemma coe_moduleFiberIsoOfIsPullback_hom_app {p : X ⟶ nerve Assoc.{u}} {t : X' ⟶ X}
+    {p' : X' ⟶ nerve LM.{u}} (sq : IsPullback t p' p (nerveMap LM.toAssoc.{u}))
+    {n : SimplexCategoryᵒᵖ} (x : (LeftTensoredQuasicategory.moduleFiber p').obj n) :
+    dsimp% ((moduleFiberIsoOfIsPullback sq).hom.app n x).val = t.app n x.val :=
+  congrArg (fun φ ↦ φ.app n x) (moduleFiberIsoOfIsPullback_hom_ι sq)
+
 @[reassoc (attr := simp)]
 lemma moduleFiberIsoOfIsPullback_inv_ι {p : X ⟶ nerve Assoc.{u}} {t : X' ⟶ X}
     {p' : X' ⟶ nerve LM.{u}} (sq : IsPullback t p' p (nerveMap LM.toAssoc.{u})) :
@@ -180,6 +192,36 @@ theorem isIso_comp_of_isPullback_of_isPullback {p : X ⟶ nerve Assoc.{u}} {t : 
   have h := sq'.paste_horiz sq
   rw [← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc, nerveMap_id] at h
   exact h.isIso_fst_of_isIso
+
+section SelfAlgebra
+
+variable {p : X ⟶ nerve Assoc.{u}} {q : X' ⟶ nerve LM.{u}} {t : X' ⟶ X}
+  (sq : IsPullback t q p (nerveMap LM.toAssoc.{u}))
+
+/-- The algebra-color inclusion of a monoidal quasicategory acting on itself. -/
+noncomputable def selfAlgebraInclusion : X ⟶ X' :=
+  sq.lift (𝟙 _) (p ≫ nerveMap Assoc.toLM.{u}) (by
+    rw [Category.id_comp, Category.assoc, ← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc,
+      nerveMap_id, Category.comp_id])
+
+/-- Projecting the algebra-color inclusion to the original total space gives the identity. -/
+@[reassoc (attr := simp)]
+lemma selfAlgebraInclusion_comp_t : selfAlgebraInclusion sq ≫ t = 𝟙 _ :=
+  sq.lift_fst _ _ _
+
+/-- The algebra-color inclusion lies over the inclusion of `Assoc` into `LM`. -/
+@[reassoc (attr := simp)]
+lemma selfAlgebraInclusion_comp_q : selfAlgebraInclusion sq ≫ q = p ≫ nerveMap Assoc.toLM.{u} :=
+  sq.lift_snd _ _ _
+
+/-- Restricting a monoidal quasicategory acting on itself to the algebra color gives the original
+monoidal quasicategory, since `Assoc ⟶ LM ⟶ Assoc` is the identity. -/
+lemma isPullback_selfAlgebraInclusion :
+    IsPullback (selfAlgebraInclusion sq) p q (nerveMap Assoc.toLM.{u}) := by
+  refine IsPullback.of_right ?_ (selfAlgebraInclusion_comp_q sq) sq
+  simpa [← Functor.nerveMap_comp, Assoc.toLM_comp_toAssoc] using IsPullback.id_horiz p
+
+end SelfAlgebra
 
 end MonoidalQuasicategory
 

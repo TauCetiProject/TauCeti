@@ -92,6 +92,12 @@ def arithmeticPrincipal : Additive Kˣ →+
     WeilDivisor (HeightOneSpectrum (𝓞 K)) × (InfinitePlace K → ℝ) :=
   (greenEquiv K).toAddMonoidHom.comp (principal K)
 
+/-- The arithmetic principal divisor of `f` is the principal Arakelov divisor of `f` in Weil and
+Green coordinates. -/
+theorem greenEquiv_principal (f : Additive Kˣ) :
+    greenEquiv K (principal K f) = arithmeticPrincipal K f :=
+  (rfl)
+
 @[simp] theorem arithmeticPrincipal_apply (f : Additive Kˣ) :
     arithmeticPrincipal K f = ((OrderSystem.ofDedekindDomain (𝓞 K) K).principalDivisor f,
       fun v ↦ -Real.log ((v (f.toMul : K)) ^ 2)) := by

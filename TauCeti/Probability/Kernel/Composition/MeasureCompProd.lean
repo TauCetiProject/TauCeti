@@ -49,6 +49,8 @@ kernel masses of the vertical sections.
 * `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
   a measurable `F : W → ℝ≥0∞`, if `κ a V ≤ M` for almost every `a ∈ s`, the integral of `F (p.1)`
   over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times that of `F` over `s`.
+* `MeasureTheory.Measure.lintegral_map_sumElim_compProd`: for vectors indexed by `κ` and `ι`, the
+  integral against the image of `μ ⊗ₘ η` in the vectors indexed by `ι ⊕ κ` is an iterated integral.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
 * `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
@@ -347,6 +349,18 @@ theorem setLIntegral_compProd_comp_fst_le {μ : Measure W} [SFinite μ] {κ : Ke
   dsimp only
   rw [setLIntegral_const, mul_comm]
   exact mul_le_mul_left ha _
+
+/-- Let `z` have distribution `μ` and, given `z`, let `x` have distribution `η z`. The integral of
+`f` against the resulting measure of the joined vector `(x, z)` is the iterated integral. -/
+theorem lintegral_map_sumElim_compProd {X ι κ : Type*} [MeasurableSpace X] {μ : Measure (κ → X)}
+    [SFinite μ] {η : Kernel (κ → X) (ι → X)} [IsSFiniteKernel η] {f : (ι ⊕ κ → X) → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x, f x ∂(μ ⊗ₘ η).map (fun p ↦ Sum.elim p.2 p.1) =
+      ∫⁻ z, ∫⁻ x, f (Sum.elim x z) ∂η z ∂μ := by
+  have h_join : Measurable fun p : (κ → X) × (ι → X) ↦ (Sum.elim p.2 p.1 : ι ⊕ κ → X) :=
+    (MeasurableEquiv.sumPiEquivProdPi fun _ : ι ⊕ κ ↦ X).symm.measurable.comp measurable_swap
+  rw [lintegral_map hf h_join]
+  exact lintegral_compProd (f := fun p ↦ f (Sum.elim p.2 p.1)) (hf.comp h_join)
 
 end MeasureTheory.Measure
 

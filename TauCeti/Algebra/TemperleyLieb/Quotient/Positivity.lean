@@ -222,14 +222,14 @@ def genericQuotientEquiv (hδ : 2 ≤ δ) (n : ℕ) :
   htr.quotientPathAlgebraEquiv (hasse ℕ) 0 (genericPathWeight_ne_zero hδ)
     (isSelfAdjoint_genericPathWeight δ)
     (.of_forall (sum_neighborFinset_genericPathWeight_sq hδ) n)
-    Function.injective_id rfl (fun h ↦ hasse_nat_adj.1 h)
+    Function.injective_id rfl (fun h ↦ hasse_adj_iff_add_one_eq.1 h)
 /-- Unfolding equation for `genericQuotientEquiv` as a `quotientPathAlgebraEquiv`. -/
 theorem genericQuotientEquiv_eq (hδ : 2 ≤ δ) (n : ℕ) :
     htr.genericQuotientEquiv hδ n =
       htr.quotientPathAlgebraEquiv (hasse ℕ) 0 (genericPathWeight_ne_zero hδ)
         (isSelfAdjoint_genericPathWeight δ)
         (.of_forall (sum_neighborFinset_genericPathWeight_sq hδ) n)
-        Function.injective_id rfl (fun h ↦ hasse_nat_adj.1 h) := (rfl)
+        Function.injective_id rfl (fun h ↦ hasse_adj_iff_add_one_eq.1 h) := (rfl)
 /-- Evaluating `genericQuotientEquiv` on a quotient class computes `pathAlgebraRep` on `A_∞`. -/
 @[simp] theorem genericQuotientEquiv_mk (hδ : 2 ≤ δ) {n : ℕ} (x : TemperleyLieb ℂ (δ : ℂ) n) :
     htr.genericQuotientEquiv hδ n (Ideal.Quotient.mk (htr.traceRadical n) x) =

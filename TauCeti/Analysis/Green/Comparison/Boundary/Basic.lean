@@ -9,8 +9,6 @@ public import TauCeti.Analysis.Green.DifferentialForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Circulation in oriented boundary charts
@@ -46,10 +44,10 @@ variable {N : Type*} [TopologicalSpace N]
   [IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) 1 N]
 
 /-- In an actual one-dimensional chart, pullback of the planar circulation form is the
-raw circulation along its parametrization, with the usual real derivative. -/
+raw circulation along its parametrization, with the usual real derivative. No differentiability of
+`f` is needed: where it fails, both derivatives are zero. -/
 theorem inChartAt_mpullback_manifoldOneForm_eq_circulationFun
     (P Q : ℂ → ℝ) (f : N → ℂ)
-    (hf : MDifferentiable 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) 𝓘(ℝ, ℂ) f)
     (α : N) {t : ℝ}
     (ht : (EuclideanSpace.equiv (Fin 1) ℝ).symm (fun _ ↦ t) ∈
       (extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) α).target) :
@@ -63,18 +61,17 @@ theorem inChartAt_mpullback_manifoldOneForm_eq_circulationFun
   let e := extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) α
   let g : EuclideanSpace ℝ (Fin 1) → ℂ := f ∘ e.symm
   have ht' : lineParam t ∈ e.target := ht
-  have hd : DifferentiableAt ℝ g (lineParam t) := by
-    have h := (hf (e.symm (lineParam t))).comp_mdifferentiableWithinAt (lineParam t)
-      (mdifferentiableWithinAt_extChartAt_symm ht')
-    simpa only [_root_.ModelWithCorners.range_eq_univ, mdifferentiableWithinAt_univ,
-      mdifferentiableAt_iff_differentiableAt] using h
-  have hγ := hd.hasFDerivAt.comp_hasDerivAt t lineParam.hasFDerivAt.hasDerivAt
+  -- `lineParam` is a linear equivalence, so the chain rule holds without differentiability of `g`.
+  have hγ : deriv (g ∘ lineParam) t = fderiv ℝ g (lineParam t) (lineParam 1) := by
+    rw [← fderiv_apply_one_eq_deriv]
+    exact congrArg (· 1) ((PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.comp_right_fderiv
+      (f := g) (x := t))
   -- Name the canonical inverse projection so the derivative chain rule matches the parameter map.
   change (mpullback _ _ f (manifoldOneForm P Q)).inChartAt α (lineParam t)
     (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis = circulationFun P Q (g ∘ lineParam) t
-  rw [RoughForm.inChartAt_mpullback_modelSpace _ f α ht' (hf _),
+  rw [RoughForm.inChartAt_mpullback_modelSpace _ f α ht',
     ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    manifoldOneForm_apply, circulationFun_eq_oneForm, hγ.deriv,
+    manifoldOneForm_apply, circulationFun_eq_oneForm, hγ,
     _root_.ModelWithCorners.range_eq_univ, fderivWithin_univ, lineParam_one]
   simp only [Function.comp_apply, ContinuousLinearMap.comp_apply]
   rfl
@@ -85,7 +82,6 @@ chart signs, and integrability of the parametrized coefficient is a conclusion. 
 theorem integralTopForm_weighted_mpullback_chart
     (l : Manifold.OrientationLift 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) N (Fin 1))
     (P Q : ℂ → ℝ) (f : N → ℂ)
-    (hf : MDifferentiable 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) 𝓘(ℝ, ℂ) f)
     (ρ : N → ℝ) (α : N) (c : ℤˣ) {γ : ℝ → ℂ}
     (hγ : ∀ t, γ t = f ((extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) α).symm
       ((EuclideanSpace.equiv (Fin 1) ℝ).symm (fun _ ↦ t))))
@@ -126,20 +122,18 @@ theorem integralTopForm_weighted_mpullback_chart
     change ψ.signedInChartAt b α (fun _ ↦ 1) z = A.indicator g (z 0)
     by_cases hz : z ∈ e.target
     · have ht : z 0 ∈ A := by simpa only [A, he, mem_ofPred_eq] using hz
-      rw [indicator_of_mem ht]
-      rw [RoughForm.signedInChartAt_apply, dite_eq_left hz]
+      rw [indicator_of_mem ht, RoughForm.signedInChartAt_apply, dite_eq_left hz]
       simp only [Units.val_one, Int.cast_one, one_mul]
       rw [RoughForm.inChartAt_fun_smul, smul_apply, smul_eq_mul]
       have htarget : lineParam (z 0) ∈ e.target := he.symm ▸ hz
-      have hr := inChartAt_mpullback_manifoldOneForm_eq_circulationFun P Q f hf α htarget
+      have hr := inChartAt_mpullback_manifoldOneForm_eq_circulationFun P Q f α htarget
       -- Use the named basis and inverse projection before rewriting the parameter inverse law.
       change (mpullback _ _ f (manifoldOneForm P Q)).inChartAt α (lineParam (z 0)) b =
         circulationFun P Q (fun t ↦ f (e.symm (lineParam t))) (z 0) at hr
       rw [he, hγ'] at hr
       simpa only [g, EuclideanSpace.coe_proj, he] using congrArg (fun r ↦ ρ (e.symm z) * r) hr
     · have ht : z 0 ∉ A := by simpa only [A, he, mem_ofPred_eq] using hz
-      rw [RoughForm.signedInChartAt_apply, dite_eq_right hz,
-        indicator_of_notMem ht]
+      rw [RoughForm.signedInChartAt_apply, dite_eq_right hz, indicator_of_notMem ht]
   have hiS : Integrable (ψ.signedInChartAt b α (fun _ ↦ 1)) := by
     have h := ((integrableTopForm_iff ψ).mp hi).2.2 b α
     rwa [(EuclideanSpace.basisFun (Fin 1) ℝ).addHaar_eq_volume] at h
@@ -167,7 +161,6 @@ on `a..b`. This connects the boundary-chart description to interval and curve in
 theorem integralTopForm_mpullback_chart_eq_intervalIntegral
     (l : Manifold.OrientationLift 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) N (Fin 1))
     (P Q : ℂ → ℝ) (f : N → ℂ)
-    (hf : MDifferentiable 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) 𝓘(ℝ, ℂ) f)
     (α : N) (c : ℤˣ) {γ : ℝ → ℂ} {a b : ℝ} (hab : a ≤ b)
     (hγ : ∀ t, γ t = f ((extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) α).symm
       ((EuclideanSpace.equiv (Fin 1) ℝ).symm (fun _ ↦ t))))
@@ -195,7 +188,7 @@ theorem integralTopForm_mpullback_chart_eq_intervalIntegral
   let A : Set ℝ := {t | lineParam t ∈ e.target}
   have hA : MeasurableSet A := (measurableSet_extChartAt_target α).preimage lineParam.measurable
   have hsub : Icc a b ⊆ A := ht
-  have hr := integralTopForm_weighted_mpullback_chart l P Q f hf (fun _ ↦ 1) α c hγ
+  have hr := integralTopForm_weighted_mpullback_chart l P Q f (fun _ ↦ 1) α c hγ
     (by simpa only [one_smul] using hi) (by simpa only [one_smul] using hs)
     (by simpa only [one_smul] using hσ)
   have hcirci : IntegrableOn (circulationFun P Q γ) A := by
@@ -210,7 +203,7 @@ theorem integralTopForm_mpullback_chart_eq_intervalIntegral
       have hb' := hb _ hx
       rw [e.right_inv htarget] at hb'
       exact ht'.2 hb'
-    have he := inChartAt_mpullback_manifoldOneForm_eq_circulationFun P Q f hf α htarget
+    have he := inChartAt_mpullback_manifoldOneForm_eq_circulationFun P Q f α htarget
     -- Expose the localized coefficient in the canonical one-coordinate parametrization.
     change φ.inChartAt α (lineParam t) (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis =
       circulationFun P Q (fun t ↦ f (e.symm (lineParam t))) t at he
@@ -238,7 +231,6 @@ suffices, since derivatives of the two parametrizations agree on its interior. -
 theorem integralTopForm_mpullback_chart_eq_curveIntegral
     (l : Manifold.OrientationLift 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) N (Fin 1))
     (P Q : ℂ → ℝ) (f : N → ℂ)
-    (hf : MDifferentiable 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) 𝓘(ℝ, ℂ) f)
     (α : N) (c : ℤˣ) {p q : ℂ} (γ : Path p q)
     (hγ : ∀ t ∈ Icc (0 : ℝ) 1, γ.extend t = f ((extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) α).symm
       ((EuclideanSpace.equiv (Fin 1) ℝ).symm (fun _ ↦ t))))
@@ -263,7 +255,7 @@ theorem integralTopForm_mpullback_chart_eq_curveIntegral
           (c : ℝ) * curveIntegral (oneForm P Q) γ := by
   let Γ : ℝ → ℂ := fun t ↦ f ((extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) α).symm
     ((EuclideanSpace.equiv (Fin 1) ℝ).symm (fun _ ↦ t)))
-  have hr := integralTopForm_mpullback_chart_eq_intervalIntegral l P Q f hf α c
+  have hr := integralTopForm_mpullback_chart_eq_intervalIntegral l P Q f α c
     (γ := Γ) (a := 0) (b := 1) zero_le_one (fun _ ↦ rfl) hi hs hσ hb ht
   have he : EqOn (circulationFun P Q Γ) (circulationFun P Q γ.extend) (uIoo 0 1) := by
     intro t ht'

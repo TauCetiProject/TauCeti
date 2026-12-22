@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMType.Primitive.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 import Mathlib.Tactic.NormNum.IsSquare
@@ -14,6 +15,9 @@ import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Quadratic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.IntermediateField
 
 /-!
 # A non-Galois quartic CM type and its reflex
@@ -40,9 +44,7 @@ cannot be identified with the original field by comparing degrees.
 * **The embeddings.** Every embedding `E → ℂ` sends the generator to one of `±a`, `±b`
   (`apply_gen_mem`) and is determined by that value (`ringHom_ext`); the inclusion `E.val` and
   `ιb` are the `ℚ`-algebra embeddings with values `a` and `b`. The embeddings with value `a` or
-  `b` form a CM type `Φ = {E.val, ιb}` (`Φ`, `coe_Φ`). Complex conjugation negates the value at
-  the generator (`star_apply_gen`), so automorphisms of `ℂ` commute with complex conjugation on
-  the embeddings (`instStarCompCommuteE`).
+  `b` form a CM type `Φ = {E.val, ιb}` (`Φ`, `coe_Φ`).
 * **The reflex field.** The type trace of the generator is `a + b` (`typeTrace_Φ_gen`), and the
   reflex field of `Φ` is `E* = ℚ(a + b)` (`reflexField_Φ`), with `[E* : ℚ] = 4`
   (`finrank_reflexField_Φ`), minimal polynomial `X⁴ + 12 X² + 8` of `a + b`
@@ -51,6 +53,9 @@ cannot be identified with the original field by comparing degrees.
 * **Primitivity.** `Φ` is induced from no proper subfield of `E` (`isPrimitive_Φ`): the reflex
   field of a CM type on a quadratic field has degree two
   (`TauCeti.CMType.finrank_reflexField_of_finrank_eq_two`).
+* **`E` is a CM field.** Complex conjugation restricts to `E`, sending `a` to `-a`, and induces
+  complex conjugation at every embedding (`isCMField_E`); its maximal real subfield `E⁺` has
+  `[E⁺ : ℚ] = 2` (`finrank_rat_maximalRealSubfield_E`).
 
 ## References
 
@@ -406,21 +411,6 @@ theorem conj_a : (starRingEnd ℂ) a = -a := by simp [a]
 @[simp]
 theorem conj_b : (starRingEnd ℂ) b = -b := by simp [b]
 
-/-- Every embedding of `E` sends the generator to a purely imaginary number, so complex conjugation
-negates it. -/
-theorem star_apply_gen (ψ : E →+* ℂ) : star ψ gen = -ψ gen := by
-  have h := apply_gen_mem ψ
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
-  rw [RingHom.star_apply]
-  rcases h with h | h | h | h <;> rw [h] <;> apply Complex.ext <;> simp
-
-/-- Automorphisms of `ℂ` commute with complex conjugation on the embeddings of `E`, since every
-embedding of `E` turns complex conjugation into the negation of the generator. -/
-instance instStarCompCommuteE : CMType.StarCompCommute E where
-  star_comp σ ψ := by
-    refine ringHom_ext ?_
-    rw [star_apply_gen, RingHom.comp_apply, RingHom.comp_apply, star_apply_gen, map_neg]
-
 /-- **The CM type `Φ` of `E`**: the embeddings sending the generator to `a` or to `b`, the two
 roots of `X⁴ + 6 X² + 7` in the upper half plane. -/
 noncomputable def Φ : CMType E where
@@ -515,6 +505,45 @@ theorem isPrimitive_Φ : Φ.IsPrimitive := by
     interval_cases finrank ℚ F <;> omega
   have h := Φ₀.finrank_reflexField_of_finrank_eq_two hF
   rw [← CMType.reflexField_induced (L := E), hΦ₀, finrank_reflexField_Φ] at h
+  omega
+
+/-! ### `E` is a CM field -/
+
+/-- Complex conjugation maps `E = ℚ(a)` onto itself, as it sends `a` to `-a`. -/
+private theorem map_conj_E : E.map (conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ) = E := by
+  have h : (conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ) a = -a := by simp [conj_a]
+  rw [adjoin_map, Set.image_singleton, h]
+  refine le_antisymm (adjoin_simple_le_iff.mpr ?_) (adjoin_simple_le_iff.mpr ?_)
+  · exact neg_mem (mem_adjoin_simple_self ℚ a)
+  · simpa using neg_mem (mem_adjoin_simple_self ℚ (-a))
+
+/-- Every complex embedding of `E` sends the generator to a purely imaginary number. -/
+private theorem star_apply_gen (φ : E →+* ℂ) : star (φ gen) = -φ gen := by
+  have h := apply_gen_mem φ
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
+  rcases h with h | h | h | h <;> simp [h, conj_a, conj_b]
+
+/-- **`E` is a CM field**: complex conjugation restricts to an automorphism of `E`, and it induces
+complex conjugation at each complex embedding of `E`, since every embedding sends the generator to
+one of the purely imaginary numbers `±a`, `±b`. -/
+instance isCMField_E : NumberField.IsCMField E := by
+  let c := E.restrictConj map_conj_E
+  have hc : c gen = -gen := Subtype.ext (by simp [c, conj_a])
+  refine TauCeti.NumberField.isCMField_of_forall_isConj (σ := c) (fun h ↦ ?_)
+    fun φ ↦ ringHom_ext ?_
+  · have h1 : gen = -gen := by simpa [h] using hc
+    have h2 := congrArg (algebraMap E ℂ) h1
+    rw [map_neg, AdjoinSimple.algebraMap_gen] at h2
+    have h3 : a = 0 := by linear_combination h2 / 2
+    exact a_im_pos.ne' (by simp [h3])
+  · rw [NumberField.ComplexEmbedding.conjugate_coe_eq, RingHom.comp_apply, RingHom.coe_coe, hc,
+      map_neg]
+    exact star_apply_gen φ
+
+/-- `[E⁺ : ℚ] = 2`. -/
+theorem finrank_rat_maximalRealSubfield_E : finrank ℚ (NumberField.maximalRealSubfield E) = 2 := by
+  have := NumberField.IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield E
+  rw [finrank_E] at this
   omega
 
 end TauCeti.NonGaloisQuarticCMType
