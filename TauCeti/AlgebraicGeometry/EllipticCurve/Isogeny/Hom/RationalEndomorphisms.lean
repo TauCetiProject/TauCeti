@@ -11,9 +11,11 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Hom
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Separability
-import Mathlib.Algebra.QuadraticAlgebra.Basic
+import TauCeti.Algebra.QuadraticAlgebra.Basic
+import TauCeti.Algebra.Ring.Semireal
 import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Endomorphisms over `ℚ` are multiplication by integers
@@ -60,7 +62,7 @@ defined only over an extension need not be rational integers.
 
 public section
 
-open Polynomial WeierstrassCurve.Affine
+open WeierstrassCurve.Affine
 
 namespace TauCeti.Isogeny.Hom
 
@@ -224,10 +226,8 @@ theorem isIntegral_differentialScalar (W : WeierstrassCurve.Affine F) [W.IsEllip
     simp only [RingHom.map_mul, RingHom.map_sub, zsmul_eq_mul, mul_one,
       map_intCast] at h
     exact h
-  refine ⟨Polynomial.X ^ 2 - Polynomial.C t * Polynomial.X + Polynomial.C d,
-    by monicity!, ?_⟩
-  simp only [Polynomial.eval₂_add, Polynomial.eval₂_sub, Polynomial.eval₂_mul,
-    Polynomial.eval₂_X, Polynomial.eval₂_C, pow_two]
+  refine _root_.IsIntegral.of_sq_add_mul_add_eq_zero (b := -(t : F)) (c := (d : F))
+    (isIntegral_intCast t).neg (isIntegral_intCast d) (Commute.all _ _) ?_
   linear_combination hring
 
 /-- **The differential scalar of an endomorphism over `ℚ` is a rational integer**. -/
@@ -240,45 +240,29 @@ theorem differentialScalar_exists_intCast (W : WeierstrassCurve.Affine ℚ) [W.I
 /-- An endomorphism over `ℚ` equals the integer cast of its differential scalar. -/
 theorem differentialScalar_eq_intCast_iff (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic]
     (f : Hom W W) (n : ℤ) :
-    f.differentialScalar = (n : ℚ) ↔ f = (n : Hom W W) := by
-  constructor
-  · intro h
-    have hsub : f - (n : Hom W W) = 0 := by
-      refine (differentialScalar_eq_zero_iff (F := ℚ) (W₁ := W) (W₂ := W) _).mp ?_
-      rw [differentialScalar_sub, h, differentialScalar_intCast, sub_self]
-    exact sub_eq_zero.mp hsub
-  · rintro rfl
-    exact differentialScalar_intCast W n
+    f.differentialScalar = (n : ℚ) ↔ f = (n : Hom W W) :=
+  differentialScalar_injective.eq_iff' (differentialScalar_intCast W n)
 
 /-- **Every endomorphism of an elliptic curve over `ℚ` is multiplication by a unique integer**. -/
 theorem existsUnique_eq_intCast (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic]
     (f : Hom W W) : ∃! n : ℤ, f = (n : Hom W W) := by
   obtain ⟨n, hn⟩ := differentialScalar_exists_intCast W f
-  refine ⟨n, (differentialScalar_eq_intCast_iff W f n).mp hn.symm, fun m hm => ?_⟩
-  have hscalar : f.differentialScalar = (m : ℚ) := by
-    rw [hm, differentialScalar_intCast]
-  exact_mod_cast (hn.trans hscalar).symm
+  have hf : f = (n : Hom W W) := (differentialScalar_eq_intCast_iff W f n).mp hn.symm
+  refine ⟨n, hf, fun m hm => ?_⟩
+  exact Int.cast_inj.mp (hm.symm.trans hf)
 
 /-- **The canonical ring map `ℤ → Hom W W` is bijective for an elliptic curve over `ℚ`**. -/
 theorem intCastRingHom_bijective (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic] :
     Function.Bijective (Int.castRingHom (Hom W W)) := by
-  refine ⟨fun m n h => ?_, fun f => ?_⟩
-  · have hm : (m : ℚ) = (n : ℚ) := by
-      have h' := congrArg (differentialScalarRingHom W) h
-      simpa [differentialScalarRingHom, differentialScalar_intCast] using h'
-    exact_mod_cast hm
-  · obtain ⟨n, hn, -⟩ := existsUnique_eq_intCast W f
-    exact ⟨n, hn.symm⟩
+  refine ⟨fun m n h => Int.cast_injective h, fun f => ?_⟩
+  obtain ⟨n, hn, -⟩ := existsUnique_eq_intCast W f
+  exact ⟨n, hn.symm⟩
 
 /-- **The endomorphism ring of an elliptic curve over `ℚ` is `ℤ`**: the canonical ring map
 `ℤ → Hom W W` is a ring equivalence. -/
 noncomputable def intEndRingEquiv (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic] :
     ℤ ≃+* Hom W W :=
   RingEquiv.ofBijective (Int.castRingHom (Hom W W)) (intCastRingHom_bijective W)
-
-theorem intEndRingEquiv_apply (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic] (n : ℤ) :
-    intEndRingEquiv W n = (n : Hom W W) :=
-  (rfl)
 
 /-- The inverse of `intEndRingEquiv` is the differential scalar, read as an integer. -/
 theorem differentialScalar_eq_intEndRingEquiv_symm (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic]
@@ -334,16 +318,6 @@ private theorem differentialScalar_gaussianIntCMAction_sqrtd {K : Type*} [Field 
 
 private abbrev QI := QuadraticAlgebra ℚ (-1) 0
 
-private theorem qI_not_isSquare_neg_one : ¬ IsSquare (-1 : ℚ) := by
-  rintro ⟨x, hx⟩
-  nlinarith [sq_nonneg x]
-
-private local instance : Fact (¬ IsSquare (-1 : ℚ)) := ⟨qI_not_isSquare_neg_one⟩
-
-private theorem qI_omega_sq : (QuadraticAlgebra.omega : QI) ^ 2 = -1 := by
-  rw [sq, QuadraticAlgebra.omega_mul_omega_eq_add]
-  simp
-
 private theorem qI_omega_notMem_range_intCast :
     (QuadraticAlgebra.omega : QI) ∉ Set.range (Int.cast : ℤ → QI) := by
   rintro ⟨n, hn⟩
@@ -360,21 +334,25 @@ private local instance : (CurveX3SubX.curve ℚ).IsShortNF :=
 not multiplication by an integer. -/
 example :
     ((CurveX3SubX.curve QI).toAffine.gaussianIntCMAction (by simp)
-        (QuadraticAlgebra.omega : QI) qI_omega_sq Zsqrtd.sqrtd :
+        (QuadraticAlgebra.omega : QI)
+        QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
       Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine).differentialScalar =
       (QuadraticAlgebra.omega : QI) :=
-  differentialScalar_gaussianIntCMAction_sqrtd _ (by simp) qI_omega_sq
+  differentialScalar_gaussianIntCMAction_sqrtd _ (by simp)
+    QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero
 
 example :
     ((CurveX3SubX.curve QI).toAffine.gaussianIntCMAction (by simp)
-        (QuadraticAlgebra.omega : QI) qI_omega_sq Zsqrtd.sqrtd :
+        (QuadraticAlgebra.omega : QI)
+        QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
       Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine) ∉
       Set.range (Int.cast :
         ℤ → Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine) := by
   rintro ⟨n, hn⟩
   have hscalar := congrArg (differentialScalar :
     Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine → QI) hn
-  rw [differentialScalar_gaussianIntCMAction_sqrtd _ (by simp) qI_omega_sq,
+  rw [differentialScalar_gaussianIntCMAction_sqrtd _ (by simp)
+      QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero,
     differentialScalar_intCast] at hscalar
   exact qI_omega_notMem_range_intCast ⟨n, hscalar⟩
 
@@ -390,7 +368,7 @@ example :
   rintro ⟨f, hf⟩
   have hscalar := congrArg (differentialScalar : Hom curveQI curveQI → QI) hf
   rw [differentialScalar_map, differentialScalar_gaussianIntCMAction_sqrtd _ (by simp [curveQI])
-    qI_omega_sq] at hscalar
+    QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero] at hscalar
   obtain ⟨m, hm⟩ := differentialScalar_exists_intCast _ f
   apply qI_omega_notMem_range_intCast
   refine ⟨m, ?_⟩
