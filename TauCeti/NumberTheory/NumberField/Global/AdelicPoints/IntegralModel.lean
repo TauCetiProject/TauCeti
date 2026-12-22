@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FlatModel
 
 /-!
 # Integral models away from a set of places
@@ -39,7 +40,10 @@ than `𝒪_v` when `c ∈ 𝒪_v` is not a unit, and smaller when `c ∉ 𝒪_v`
 
 Every finitely generated `H` has an integral model away from every set of places containing a
 suitable finite set (`IntegralModel.SIntegerModel.exists_finset_nonempty`), by spreading out
-(`TauCeti.CommHopfAlgCat.exists_finset_bialgEquiv_baseChange`).
+(`TauCeti.CommHopfAlgCat.exists_finset_bialgEquiv_baseChange`). In fact no enlargement of `S` is
+needed: `H` has an integral model away from every set `S` of places, including `S = ∅`
+(`IntegralModel.SIntegerModel.nonempty`), by taking the schematic closure of a closed embedding
+into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_baseChange`).
 
 ## Main declarations
 
@@ -52,7 +56,8 @@ suitable finite set (`IntegralModel.SIntegerModel.exists_finset_nonempty`), by s
 * `TauCeti.IntegralModel.SIntegerModel.enlarge`: the base change of a model to a set `S'` of
   places, keeping the integral points at the places outside `S` and `S'`
   (`SIntegerModel.localPoints_enlarge`, `SIntegerModel.level_enlarge`).
-* `TauCeti.IntegralModel.SIntegerModel.exists_finset_nonempty`: existence of integral models.
+* `TauCeti.IntegralModel.SIntegerModel.exists_finset_nonempty`,
+  `TauCeti.IntegralModel.SIntegerModel.nonempty`: existence of integral models.
 
 ## References
 
@@ -240,6 +245,20 @@ theorem exists_finset_nonempty [Algebra.FiniteType K H] :
   refine ⟨S₀, fun S hS ↦ ?_⟩
   obtain ⟨𝓗, h𝓗, ⟨e⟩⟩ := hS₀ S hS
   exact ⟨⟨𝓗, h𝓗, e⟩⟩
+
+/-- **Integral models exist away from every set of places.** An affine group of finite type over
+the fraction field `K` of a Dedekind domain has an integral model away from any set `S` of places,
+in particular over the Dedekind domain itself (`S = ∅`). -/
+theorem nonempty [Algebra.FiniteType K H] (S : Set (HeightOneSpectrum R)) :
+    Nonempty (SIntegerModel R K H S) := by
+  obtain ⟨𝓗, -, h𝓗, ⟨e⟩⟩ := CommHopfAlgCat.exists_flat_bialgEquiv_baseChange (S.integer K) K H
+  exact ⟨⟨𝓗, h𝓗, e⟩⟩
+
+include M in
+/-- The generic fibre of an integral model is of finite type. -/
+theorem finiteType : Algebra.FiniteType K H :=
+  .of_surjective (M.genericFiberEquiv : K ⊗[S.integer K] M.coord →ₐ[K] H)
+    M.genericFiberEquiv.surjective
 
 end SIntegerModel
 
