@@ -225,7 +225,7 @@ structure IsPrimitive (m : ℤ) (c : V) : Prop where
 
 variable {M} in
 theorem IsPrimitive.flip {m : ℤ} {c : V} (h : M.IsPrimitive m c) : M.flip.IsPrimitive m c :=
-  ⟨h.2, h.1, h.3⟩
+  ⟨h.removeRight_eq_zero, h.removeLeft_eq_zero, h.scale_eq⟩
 
 /-- The vectors `κ_s = (r - l S)ˢ c / [s]!`. If the left removal operator kills `c`, it kills all of
 them. -/
