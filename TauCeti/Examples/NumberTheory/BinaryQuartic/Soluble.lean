@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.BinaryQuartic.Soluble
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -29,14 +29,8 @@ namespace TauCeti.Examples.NumberTheory.BinaryQuartic
 example : ¬ IsSoluble (![-1, 0, 0, 0, -1] : TauCeti.BinaryQuartic ℝ) := by
   rw [not_isSoluble_iff_forall_eval_neg]
   intro x y hxy
-  have h : 0 < x ^ 4 + y ^ 4 := by
-    rcases hxy with hx | hy
-    · have := pow_pos (sq_pos_of_ne_zero hx) 2
-      positivity
-    · have := pow_pos (sq_pos_of_ne_zero hy) 2
-      positivity
-  simp only [eval_def]
-  norm_num
+  have h : 0 < x ^ 4 + y ^ 4 := by rcases hxy with h | h <;> positivity
+  simp only [eval_def, Matrix.cons_val, Matrix.cons_val_zero]
   linarith
 
 /-- `x⁴ + y⁴` has leading coefficient `1`, so it is soluble over every field. -/
