@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.SymplecticGroup.EvenSubset
 import all TauCeti.LinearAlgebra.SymplecticGroup.EvenSubset
 import TauCeti.Algebra.Group.Conj
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The involutions of `Sp₄(𝔽₂)` through the even-subset representation
@@ -87,11 +88,12 @@ theorem rank_matrix_sub_one_eq_of_isConj {σ τ : Perm (Fin 6)} (h : IsConj σ �
     (matrix σ - 1).rank = (matrix τ - 1).rank := by
   obtain ⟨π, rfl⟩ := isConj_iff.mp h
   have hπ : matrix π * matrix π⁻¹ = 1 := by rw [← matrix_mul, mul_inv_cancel, matrix_one]
-  have hπ' : matrix π⁻¹ * matrix π = 1 := by rw [← matrix_mul, inv_mul_cancel, matrix_one]
-  rw [matrix_mul, matrix_mul, show matrix π * matrix σ * matrix π⁻¹ - 1 =
-      matrix π * (matrix σ - 1) * matrix π⁻¹ by rw [mul_sub, sub_mul, mul_one, hπ],
-    rank_mul_eq_left_of_isUnit_det _ _ (isUnit_det_of_left_inverse hπ),
-    rank_mul_eq_right_of_isUnit_det _ _ (isUnit_det_of_left_inverse hπ')]
+  let u : GL (Fin 4) (ZMod 2) :=
+    ⟨matrix π, matrix π⁻¹, hπ, by rw [← matrix_mul, inv_mul_cancel, matrix_one]⟩
+  rw [← rank_conjAct_smul (ConjAct.toConjAct u), ConjAct.units_smul_def,
+    ConjAct.ofConjAct_toConjAct, matrix_mul, matrix_mul]
+  change (matrix π * (matrix σ - 1) * matrix π⁻¹).rank = _
+  rw [mul_sub, sub_mul, mul_one, hπ]
 
 /-- If `matrix σ - 1` factors through `𝔽₂ʳ` and has an `r × r` identity submatrix, its rank
 is `r`. -/
