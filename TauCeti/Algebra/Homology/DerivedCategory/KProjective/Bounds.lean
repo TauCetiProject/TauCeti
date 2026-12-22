@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Basic
+public import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
