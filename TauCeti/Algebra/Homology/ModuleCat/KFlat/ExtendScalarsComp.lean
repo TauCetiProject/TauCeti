@@ -20,6 +20,9 @@ restriction of scalars along `g.comp f`, and the isomorphism is the resulting on
 ## Main definitions
 
 * `TauCeti.derivedExtendScalarsComp`: the isomorphism.
+* `TauCeti.derivedExtendScalarsCompAdj`: the composite adjunction defining it, with its unit and
+  hom-set bijection described by `TauCeti.derivedExtendScalarsCompAdj_unit_app` and
+  `TauCeti.derivedExtendScalarsCompAdj_homEquiv_apply`.
 
 ## Main results
 
@@ -49,6 +52,32 @@ def derivedExtendScalarsCompAdj :
   ((derivedExtendScalarsAdj f).comp (derivedExtendScalarsAdj g)).ofNatIsoRight
     (Functor.mapDerivedCategoryCompIso _ _ ≪≫
       NatIso.mapDerivedCategory (ModuleCat.restrictScalarsComp.{u} f g).symm)
+
+/-- The hom-set bijection of `derivedExtendScalarsCompAdj` is the composite of the bijections
+along `g` and along `f`, followed by the comparison of derived restrictions of scalars. -/
+theorem derivedExtendScalarsCompAdj_homEquiv_apply {M : DerivedCategory (ModuleCat.{u} R)}
+    {N : DerivedCategory (ModuleCat.{u} T)}
+    (φ : (derivedExtendScalars g).obj ((derivedExtendScalars f).obj M) ⟶ N) :
+    (derivedExtendScalarsCompAdj f g).homEquiv M N φ =
+      (derivedExtendScalarsAdj f).homEquiv _ _ ((derivedExtendScalarsAdj g).homEquiv _ _ φ) ≫
+        (Functor.mapDerivedCategoryCompIso _ _).hom.app N ≫
+        (NatTrans.mapDerivedCategory (ModuleCat.restrictScalarsComp.{u} f g).inv).app N := by
+  simp [derivedExtendScalarsCompAdj, Adjunction.homEquiv_ofNatIsoRight_apply,
+    Adjunction.comp_homEquiv]
+
+/-- The unit of `derivedExtendScalarsCompAdj` is the unit along `f` followed by the image of the
+unit along `g`, then the comparison of derived restrictions of scalars. -/
+@[reassoc]
+theorem derivedExtendScalarsCompAdj_unit_app (M : DerivedCategory (ModuleCat.{u} R)) :
+    (derivedExtendScalarsCompAdj f g).unit.app M =
+      (derivedExtendScalarsAdj f).unit.app M ≫
+        (ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map
+          ((derivedExtendScalarsAdj g).unit.app ((derivedExtendScalars f).obj M)) ≫
+        (Functor.mapDerivedCategoryCompIso _ _).hom.app _ ≫
+        (NatTrans.mapDerivedCategory (ModuleCat.restrictScalarsComp.{u} f g).inv).app _ := by
+  rw [← Adjunction.homEquiv_id, derivedExtendScalarsCompAdj_homEquiv_apply]
+  simp only [Functor.comp_obj, Adjunction.homEquiv_unit, CategoryTheory.Functor.map_id,
+    Category.comp_id, Category.assoc]
 
 /-- **Transitivity of derived extension of scalars**: `M ⊗^L_R T ≅ (M ⊗^L_R S) ⊗^L_S T`, naturally
 in the object `M` of `D(R)`. -/
