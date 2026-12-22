@@ -136,16 +136,10 @@ private theorem exists_smooth_approx_of_isCompact_closure (hu : HasWeakFDerivOn 
       (memLp_one_iff_integrable.2 (hDuK.mono_set hΩ'K)) le_rfl le_rfl (φ n) x
       (hball n x (subset_closure hx))
     simpa only [convolution_flip] using h
-  · -- Uniform convergence on `S`, from uniform continuity of `u` on `cthickening δ S`.
-    have hUC : UniformContinuousOn uext Ω' := by
-      refine Metric.uniformContinuousOn_iff.2 fun ε hε =>
-        (Metric.uniformContinuousOn_iff.1 (hK.uniformContinuousOn_of_continuous
-          (huc.mono hδΩ)) ε hε).imp fun η ⟨hη, h⟩ => ⟨hη, fun x hx y hy hxy => ?_⟩
-      simpa only [uext, indicator_of_mem hx, indicator_of_mem hy] using
-        h x (hΩ'K hx) y (hΩ'K hy) hxy
-    refine (ContDiffBump.tendstoUniformlyOn_normed_convolution
-      hφ hδ hUC huext.aestronglyMeasurable).congr_right fun x hx => ?_
-    simp only [uext, indicator_of_mem (hSΩ' hx)]
+  · have hc : ContinuousOn uext Ω' :=
+      (huc.mono (hΩ'K.trans hδΩ)).congr fun _ hx => indicator_of_mem hx u
+    refine (ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn hφ hVc
+      (Ω'.isOpen.mem_nhdsSet.2 hSΩ') hc).congr_right fun x hx => indicator_of_mem (hSΩ' hx) u
   · -- `L¹(V)` convergence of the values and of the derivatives.
     exact tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ huext.locallyIntegrable
       hVc hSΩ'

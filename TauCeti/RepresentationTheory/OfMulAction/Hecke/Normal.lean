@@ -169,7 +169,7 @@ theorem coe_rightAction_indicator_orbit {V : Type*} [AddCommGroup V] [Module A V
     -- Through `H(G, U; A) ≃ A[G ⧸ U]` the column entry at `t` is the coefficient of `t` in `gU`.
     rw [PermutationHecke.column_apply, apply_eq_apply_one_inv_mul,
       ← coeff_toMonoidAlgebraAlgEquiv_apply, toMonoidAlgebraAlgEquiv_indicator_orbit]
-    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv, eq_comm]
+    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv]
   rw [coe_rightAction_apply, hcol, Finsupp.sum_single_index (by rw [zero_smul]), one_smul]
   obtain ⟨u, hu⟩ := QuotientGroup.mk_out_eq_mul U g⁻¹
   rw [hu, map_mul, mul_apply_eq_comp]

@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.SingleObj
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 
 /-!
 # Simplices and edges of the nerve of a monoid

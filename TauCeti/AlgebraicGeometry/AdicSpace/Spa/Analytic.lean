@@ -107,6 +107,12 @@ theorem isAnalyticPoint_def (v : Spv A) :
     IsAnalyticPoint v ↔ ¬ IsOpen (v.supp : Set A) :=
   Iff.rfl
 
+/-- Over a discrete ring no point is analytic: every ideal is open. -/
+theorem not_isAnalyticPoint_of_discreteTopology [DiscreteTopology A] (v : Spv A) :
+    ¬ IsAnalyticPoint v := by
+  rw [isAnalyticPoint_def, not_not]
+  exact isOpen_discrete _
+
 /-- The trivial valuation with the support of `v` lies in `Spa(A, A⁺)` exactly when `v` is not
 analytic. -/
 theorem trivialSection_suppFun_mem_spa_iff (Aplus : Subring A) (v : Spv A) :

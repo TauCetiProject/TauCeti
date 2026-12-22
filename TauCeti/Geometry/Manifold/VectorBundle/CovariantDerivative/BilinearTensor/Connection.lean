@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Trivial
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -117,6 +118,25 @@ instance : ContMDiffCovariantDerivative cov.bilinear ∞ := by
   rw [bilinear_def]
   infer_instance
 
+/-- Evaluating the derivative of a bilinear form that is `C²` at `x` on three sections
+differentiable at `x` gives a scalar function differentiable at `x`. -/
+theorem mdifferentiableAt_bilinear_apply
+    {b : Π y : M, V y →L[ℝ] V y →L[ℝ] ℝ} {x : M}
+    (hb : ContMDiffAt I (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) 2
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun z : M ↦ V z →L[ℝ] V z →L[ℝ] ℝ) y (b y)) x)
+    {Y : Π y : M, TangentSpace I y} {U W : Π y : M, V y}
+    (hY : MDiffAt (T% Y) x) (hU : MDiffAt (T% U) x) (hW : MDiffAt (T% W) x) :
+    MDiffAt (fun y ↦ cov.bilinear b y (Y y) (U y) (W y)) x := by
+  let _ : ContMDiffCovariantDerivative cov.bilinear 1 :=
+    (inferInstance : ContMDiffCovariantDerivative cov.bilinear ∞).one_of_contMDiff
+  obtain ⟨s, hs, hb⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).mp hb
+  obtain ⟨u, hus, hu, hxu⟩ := mem_nhds_iff.mp hs
+  have hD := (cov.bilinear.contMDiffCovariantDerivativeOn_of_isOpen (n := 1) hu).contMDiff
+    (σ := b) (by simpa only [show (1 : ℕ∞ω) + 1 = 2 by norm_num] using hb.mono hus)
+  have hDx := ((hD x hxu).contMDiffAt (hu.mem_nhds hxu)).mdifferentiableAt (by simp)
+  exact (hDx.clm_bundle_apply hY).clm_bundle_apply₂_trivial hU hW
+
 /-- The curvature of the induced bilinear connection is the negative sum of the curvature
 actions on the two arguments. -/
 @[simp]
@@ -188,20 +208,21 @@ theorem contMDiff_bilinearDerivativeApplyRight
     hKUV.clm_bundle_apply (F₁ := E) (F₂ := ℝ)
       (E₁ := TangentSpace I) (E₂ := Bundle.Trivial M ℝ) hW
 
-/-- The right contraction of the derivative of a smooth bilinear form pairs differentiable
-sections to a differentiable scalar function. -/
+/-- The scalar evaluation of the right contraction of the derivative of a bilinear form
+that is `C²` at `x` is differentiable at `x` when the contracted field and both input
+sections are differentiable there. -/
 theorem mdifferentiableAt_bilinearDerivativeApplyRight_apply
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov ∞]
-    {B : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ}
-    (hB : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+    {B : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ} {x : M}
+    (hB : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (B y)))
-    {W : Π y : M, TangentSpace I y} (hW : CMDiff ∞ (T% W))
-    {x : M} {σ τ : Π y : M, TangentSpace I y}
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (B y)) x)
+    {W : Π y : M, TangentSpace I y} (hW : MDiffAt (T% W) x)
+    {σ τ : Π y : M, TangentSpace I y}
     (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
     MDiffAt (fun y ↦ cov.bilinearDerivativeApplyRight B W y (σ y) (τ y)) x := by
-  exact (cov.contMDiff_bilinearDerivativeApplyRight hB hW).mdifferentiableAt
-    (by simp) |>.clm_bundle_apply₂_trivial hσ hτ
+  simpa only [bilinearDerivativeApplyRight_apply] using
+    cov.mdifferentiableAt_bilinear_apply hB hσ hτ hW
 
 end CovariantDerivative

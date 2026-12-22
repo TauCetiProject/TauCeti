@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.Opens
@@ -16,21 +18,24 @@ import TauCeti.Geometry.Symplectic.Manifold.Opens
 # Symplectic neighbourhood germs with a prescribed ambient derivative
 
 Let `θ` and `σ` be closed two-forms on manifolds `M` and `N`, with `M` boundaryless, let
-`i : Q → M` be a compact embedded submanifold along which `θ` is nondegenerate, and let `Ψ` be a
-partial diffeomorphism from `M` to `N`, defined near `i(Q)`, whose differential at every point of
-`i(Q)` is a linear symplectic map: `σ(dΨ v, dΨ w) = θ(v, w)` for all tangent vectors `v`, `w` of
-`M` at that point. Then `Ψ` can be corrected to a diffeomorphism of neighbourhoods pulling `σ`
-back to `θ` without changing it to first order along `i(Q)`: there are open neighbourhoods `U₀`
+`i : Q → M` be an embedded submanifold, compact or not, along which `θ` is nondegenerate, and let
+`Ψ` be a partial diffeomorphism from `M` to `N`, defined near `i(Q)`, whose differential at every
+point of `i(Q)` is a linear symplectic map: `σ(dΨ v, dΨ w) = θ(v, w)` for all tangent vectors `v`,
+`w` of `M` at that point. Then `Ψ` can be corrected to a diffeomorphism of neighbourhoods pulling
+`σ` back to `θ` without changing it to first order along `i(Q)`: there are open neighbourhoods `U₀`
 of `i(Q)` and `U₁` of `Ψ(i(Q))` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ` which
 agrees with `Ψ` at every point of `i(Q)` and has the same differential there
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_opens_mfderiv_eq_of_eval₂_eq`).
 
 The hypothesis says that `Ψ^* σ` and `θ` agree as bilinear forms on the full ambient tangent spaces
-along `i(Q)`. The relative Moser theorem in this form
-(`TauCeti.SmoothTwoForm.exists_diffeomorph_fix_embedding_eventually_mpullback_eq`) gives a
-diffeomorphism `Θ` of the source of `Ψ` which fixes `i(Q)`, has the identity as differential along
-it, and pulls `Ψ^* σ` back to `θ` near `i(Q)`. The correction is `φ = Ψ ∘ Θ`, and the chain rule
-gives `dφ = dΨ ∘ dΘ = dΨ` along `i(Q)`
+along `i(Q)`. The relative Moser theorem along a possibly noncompact submanifold
+(`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_embedding_mpullback_eq_of_mpullback_eq`),
+run on the source of `Ψ`, gives a partial diffeomorphism `Θ` of the source of `Ψ` which fixes
+`i(Q)`, has the identity as differential along it, and pulls `Ψ^* σ` back to `θ` on its source.
+The correction is `φ = Ψ ∘ Θ` (`PartialDiffeomorph.exists_eqOn_mpullback_apply_eq_of_opens`), a
+diffeomorphism from its source onto its target, and the chain rule gives `dφ = dΨ ∘ dΘ = dΨ` along
+`i(Q)`. When `Θ` is instead a diffeomorphism of an open subset of the source of `Ψ`, as in the
+equivariant version, `Ψ ∘ Θ` is such a diffeomorphism of neighbourhoods too
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_opens_comp_eq_of_mpullback_eq`).
 
 The same correction works under weaker hypotheses, at the price of the first-order statement:
@@ -49,7 +54,7 @@ let `g : Q → N` be a smooth map inducing the topology of `Q`, and let
 `A q : T_{i q} M → T_{g q} N` be linear isomorphisms, smooth in tangent coordinates, with
 `A q ∘ d i_q = d g_q` and `σ(A q v, A q w) = θ(v, w)`. Then there is a
 diffeomorphism `φ` between open neighbourhoods of `i(Q)` and `g(Q)` pulling `σ` back to `θ`, with
-`φ (i q) = g q` and `d φ_{i q} = A q`. For a diffeomorphism `e : Q → Q'` and a second compact
+`φ (i q) = g q` and `d φ_{i q} = A q`. For a diffeomorphism `e : Q → Q'` and a second
 embedded submanifold `j : Q' → N`, the case `g = j ∘ e` realizes a symplectic bundle isomorphism
 `A : i^* TM → j^* TN` over `e`. No constant-rank hypothesis on the pullback of `θ` to `Q` is
 needed. Conversely, the restriction and the differentials along `i(Q)` of any such `φ` are data of
@@ -59,15 +64,15 @@ this kind, so these conditions characterize them
 ## Main results
 
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_opens_eq_of_eval₂_mfderiv_eq`: a partial
-  diffeomorphism pulling `σ` back to a form with the same pullback to a compact embedded
+  diffeomorphism pulling `σ` back to a form with the same pullback to an embedded
   submanifold `i(Q)` as `θ`, joined to `θ` by a path nondegenerate along `i(Q)`, agrees along
   `i(Q)` with a diffeomorphism of neighbourhoods pulling `σ` back to `θ`.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_opens_mfderiv_eq_of_eval₂_eq`: a partial
-  diffeomorphism whose differential carries `σ` to `θ` along a compact embedded submanifold
+  diffeomorphism whose differential carries `σ` to `θ` along an embedded submanifold
   `i(Q)` agrees to first order along `i(Q)` with a diffeomorphism of neighbourhoods pulling `σ`
   back to `θ`.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_opens_mfderiv_eq`: a symplectic bundle isomorphism
-  along a compact embedded submanifold is the differential of a diffeomorphism of neighbourhoods
+  along an embedded submanifold is the differential of a diffeomorphism of neighbourhoods
   pulling one form back to the other.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_opens_mfderiv_eq_iff`: the data realized by such
   diffeomorphisms are characterized.
@@ -98,13 +103,14 @@ variable {E' H' Q : Type*} [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifol
   [SecondCountableTopology M] [IsManifold K ∞ N]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
-  [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q] [CompactSpace Q]
+  [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
 
-/-- The Moser step: on the source `U` of `Ψ`, there is a diffeomorphism `Θ` of `U` which fixes
-`f(Q)` and pulls `Ψ^* σ` back to `θ` near `f(Q)`, provided `Ψ^* σ` and `θ` have the same pullback
-to `Q` and their affine path is nondegenerate along `f(Q)`. Its differential is the identity at
-every point of `f(Q)` where `Ψ^* σ` and `θ` agree on the full ambient tangent space. -/
-private theorem exists_diffeomorph_source_eventually_mpullback_eq (f : SmoothEmbedding J I ∞ Q M)
+/-- The Moser step: on the source `U` of `Ψ`, there is a partial diffeomorphism `Θ` of `U` which
+fixes `f(Q)` and pulls `Ψ^* σ` back to `θ` on its source, provided `Ψ^* σ` and `θ` have the same
+pullback to `Q` and their affine path is nondegenerate along `f(Q)`. Its differential is the
+identity at every point of `f(Q)` where `Ψ^* σ` and `θ` agree on the full ambient tangent
+space. -/
+private theorem exists_partialDiffeomorph_source_mpullback_eq (f : SmoothEmbedding J I ∞ Q M)
     {θ : SmoothTwoForm I M} (hθ : θ.IsClosed) {σ : SmoothTwoForm K N} (hσ : σ.IsClosed)
     (Ψ : PartialDiffeomorph I K M N ∞) (hsrc : ∀ q, f q ∈ Ψ.source)
     (hpull : ∀ q (u w : TangentSpace J q),
@@ -116,16 +122,15 @@ private theorem exists_diffeomorph_source_eventually_mpullback_eq (f : SmoothEmb
         (mfderiv I K Ψ (f q) v) (mfderiv I K Ψ (f q) w) - SmoothBundleForm.eval₂ θ (f q) v w) =
           0) → v = 0)
     (hΨU : ContMDiff I K ∞ (Ψ ∘ (Subtype.val : (⟨Ψ.source, Ψ.open_source⟩ : Opens M) → M))) :
-    ∃ Θ : (⟨Ψ.source, Ψ.open_source⟩ : Opens M) ≃ₘ⟮I, I⟯
-        (⟨Ψ.source, Ψ.open_source⟩ : Opens M),
-      (∀ q, Θ ⟨f q, hsrc q⟩ = ⟨f q, hsrc q⟩) ∧
+    ∃ Θ : PartialDiffeomorph I I (⟨Ψ.source, Ψ.open_source⟩ : Opens M)
+        (⟨Ψ.source, Ψ.open_source⟩ : Opens M) ∞,
+      (∀ q, ⟨f q, hsrc q⟩ ∈ Θ.source ∧ Θ ⟨f q, hsrc q⟩ = ⟨f q, hsrc q⟩) ∧
       (∀ q, (∀ v w : TangentSpace I (f q), SmoothBundleForm.eval₂ σ (Ψ (f q))
           (mfderiv I K Ψ (f q) v) (mfderiv I K Ψ (f q) w) = SmoothBundleForm.eval₂ θ (f q) v w) →
         mfderiv I I Θ ⟨f q, hsrc q⟩ = ContinuousLinearMap.id ℝ
           (TangentSpace I (⟨f q, hsrc q⟩ : (⟨Ψ.source, Ψ.open_source⟩ : Opens M)))) ∧
-      ∀ᶠ z in 𝓝ˢ (range fun q ↦ (⟨f q, hsrc q⟩ : (⟨Ψ.source, Ψ.open_source⟩ : Opens M))),
-        (SmoothForm.mpullback Θ Θ.contMDiff (SmoothForm.mpullback _ hΨU σ)).val z =
-          (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val z := by
+      ∀ z ∈ Θ.source, mpullback I I Θ (SmoothForm.mpullback _ hΨU σ).val z =
+        (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val z := by
   let U : Opens M := ⟨Ψ.source, Ψ.open_source⟩
   let fU : SmoothEmbedding J I ∞ Q U := f.codRestrict U hsrc
   have hfU : ⇑fU = fun q ↦ ⟨f q, hsrc q⟩ := funext fun q ↦ Subtype.ext (by simp [fU])
@@ -156,8 +161,8 @@ private theorem exists_diffeomorph_source_eventually_mpullback_eq (f : SmoothEmb
       mfderiv_comp_apply q hΨ (f.contMDiff.mdifferentiableAt (by simp))]
     exact hpull q u w
   -- The relative Moser theorem applies on `U`.
-  obtain ⟨Θ, hΘf, -, hΘ, hΘ1⟩ :=
-    exists_diffeomorph_fix_embedding_eventually_mpullback_eq_of_mpullback_eq fU
+  obtain ⟨Θ, hΘf, hΘ, hΘ1⟩ :=
+    exists_partialDiffeomorph_fix_embedding_mpullback_eq_of_mpullback_eq fU
       (hθ.mpullback _ _) (hσ.mpullback _ _) hpullU fun q s hs ↦ by
         rw [congrFun hfU q]
         refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
@@ -168,8 +173,9 @@ private theorem exists_diffeomorph_source_eventually_mpullback_eq (f : SmoothEmb
         rw [SmoothForm.bilinFormAt_apply, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_smul,
           SmoothBundleForm.eval₂_sub, smul_eq_mul, hθU, hσU] at h
         exact h
-  rw [hfU] at hΘf hΘ hΘ1
-  refine ⟨Θ, hΘf, fun q hq ↦ hΘ1 q (SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦ ?_), hΘ⟩
+  rw [hfU] at hΘf hΘ1
+  refine ⟨Θ, fun q ↦ ⟨(hΘf q).1, (hΘf q).2.2⟩,
+    fun q hq ↦ hΘ1 q (SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦ ?_), hΘ⟩
   rw [hσU, hθU]
   exact hq v w
 
@@ -205,7 +211,8 @@ theorem exists_diffeomorph_opens_comp_eq_of_mpullback_eq {θ : SmoothTwoForm I M
   have hι : ContMDiff I I ∞ (Opens.inclusion hU₀) := contMDiff_inclusion hU₀
   have hιx (x : W) (h : (x : M) ∈ U₀) : Opens.inclusion hU₀ ⟨x, h⟩ = x :=
     Subtype.ext (congrFun hιval _)
-  obtain ⟨U₁, φ, hφ⟩ := Ψ.exists_diffeomorph_opens_comp_eq hWΨ Θ hU₀
+  obtain ⟨U₁, φ, hφ⟩ := Ψ.exists_diffeomorph_opens_comp_eq Θ hU₀
+    fun z ↦ hWΨ (Θ (Opens.inclusion hU₀ z)).property
   refine ⟨U₀, hU₀, U₁, φ, hU₀A, hφ, fun x h hx ↦ ⟨?_, fun hx1 v ↦ ?_⟩, ?_⟩
   · rw [← Function.comp_apply (f := Subtype.val), hφ, Function.comp_apply, Function.comp_apply,
       Function.comp_apply, hιx x h, hx]
@@ -233,7 +240,7 @@ theorem exists_diffeomorph_opens_comp_eq_of_mpullback_eq {θ : SmoothTwoForm I M
 
 /-- **Correcting a partial diffeomorphism to pull `σ` back to `θ` near `f(Q)`.** Let `θ` and `σ`
 be closed two-forms on `M` and `N`, with `M` boundaryless, Hausdorff and second countable, let
-`f : Q → M` be a compact embedded submanifold, and let `Ψ` be a partial diffeomorphism from `M` to
+`f : Q → M` be an embedded submanifold, and let `Ψ` be a partial diffeomorphism from `M` to
 `N` whose source contains `f(Q)`. Suppose that `Ψ^* σ` and `θ` have the same pullback to `Q`, and
 that their affine path `θ + s (Ψ^* σ - θ)`, `s ∈ [0, 1]`, is nondegenerate at every point of
 `f(Q)`. Then there are open neighbourhoods `U₀` of `f(Q)` and `U₁` of `Ψ(f(Q))` and a
@@ -263,21 +270,42 @@ theorem exists_diffeomorph_opens_eq_of_eval₂_mfderiv_eq (f : SmoothEmbedding J
   have hΨU : ContMDiff I K ∞ (Ψ ∘ (Subtype.val : U → M)) :=
     Ψ.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun z ↦ z.property
   obtain ⟨Θ, hΘf, hΘ1, hΘ⟩ :=
-    exists_diffeomorph_source_eventually_mpullback_eq f hθ hσ Ψ hsrc hpull hnd hΨU
-  -- Restrict to an open neighbourhood `U₀ ⊆ U` of `f(Q)` on which `Θ` pulls `Ψ^* σ` back to `θ`,
-  -- and correct `Ψ` there to `φ = Ψ ∘ Θ`.
-  obtain ⟨A, ⟨hA, hfA⟩, hAΘ⟩ := (hasBasis_nhdsSet _).mem_iff.1 hΘ
-  obtain ⟨U₀, -, U₁, φ, hU₀A, -, hφf, hpull⟩ :=
-    exists_diffeomorph_opens_comp_eq_of_mpullback_eq Ψ subset_rfl hΨU Θ (A := ⟨A, hA⟩) hAΘ
-  refine ⟨U₀, U₁, φ, fun q ↦ ?_, hpull⟩
-  have hq : f q ∈ U₀ := (hU₀A ⟨f q, hsrc q⟩).2 (hfA (mem_range_self q))
-  obtain ⟨hφq, hdφ⟩ := hφf ⟨f q, hsrc q⟩ hq (hΘf q)
-  exact ⟨hq, hφq, fun heq ↦ hdφ (hΘ1 q heq)⟩
+    exists_partialDiffeomorph_source_mpullback_eq f hθ hσ Ψ hsrc hpull hnd hΨU
+  -- The points of `U` over `f(Q)` are the points `⟨f q, _⟩`, which `Θ` fixes.
+  have hfU {y : U} (hy : y ∈ Subtype.val ⁻¹' range f) : ∃ q, y = ⟨f q, hsrc q⟩ := by
+    obtain ⟨q, hq⟩ := hy
+    exact ⟨q, Subtype.ext hq.symm⟩
+  -- Correct `Ψ` to `φ = Ψ ∘ Θ`, with `Θ` read in `M`, and view it as a diffeomorphism from its
+  -- source onto its target.
+  obtain ⟨φ, hφs, hφΨ, hφ⟩ := Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp)
+    (K := range f) (by rintro _ ⟨q, rfl⟩; exact hsrc q) Θ
+    (fun y hy ↦ by obtain ⟨q, rfl⟩ := hfU hy; exact (hΘf q).1)
+    (fun y hy ↦ by obtain ⟨q, rfl⟩ := hfU hy; exact (hΘf q).2)
+  have hφcomp : Subtype.val ∘ φ.toDiffeomorphSourceTarget = φ ∘ Subtype.val :=
+    funext φ.toDiffeomorphSourceTarget_apply_coe
+  refine ⟨⟨φ.source, φ.open_source⟩, ⟨φ.target, φ.open_target⟩, φ.toDiffeomorphSourceTarget,
+    fun q ↦ ⟨hφs (mem_range_self q), (φ.toDiffeomorphSourceTarget_apply_coe _).trans
+      (hφΨ (mem_range_self q)), fun heq v ↦ ?_⟩, ?_⟩
+  · -- By the chain rule, `dφ = dΨ ∘ dΘ`, where `dΘ` is the identity at `f q`.
+    rw [Manifold.mfderiv_apply_of_subtype_val_comp_eq (I' := K) hφcomp v]
+    obtain ⟨y, -, hyq, -, hdφ⟩ := hφ (f q) (hφs (mem_range_self q))
+    obtain rfl : y = ⟨f q, hsrc q⟩ := Subtype.ext hyq
+    refine (hdφ v).trans ?_
+    rw [hΘ1 q heq]
+    -- The base point `Θ y` is `f q` only propositionally; `mfderiv_congr_point` compares the
+    -- differentials of `Ψ` at the two points as maps of model spaces.
+    have hpt : ((Θ ⟨f q, hsrc q⟩ : U) : M) = f q := congrArg Subtype.val (hΘf q).2
+    exact DFunLike.congr_fun (mfderiv_congr_point (I := I) (I' := K) (f := Ψ) hpt) v
+  · -- At each point of the source, `φ` pulls `σ` back as `Θ` pulls back `Ψ^* σ`, that is to `θ`.
+    refine (SmoothForm.mpullback_toDiffeomorphSourceTarget_eq_iff φ).2 fun z hz ↦ ?_
+    obtain ⟨y, hy, hyz, hpb, -⟩ := hφ z hz
+    rw [hpb σ.val, ← hyz, ← SmoothForm.coe_mpullback _ hΨU, hΘ y hy,
+      SmoothForm.coe_mpullback_subtype_val_apply]
 
 /-- **Correcting a partial diffeomorphism to pull `σ` back to `θ` near `f(Q)`, keeping its
 differential along `f(Q)`.** Let `θ` and `σ` be
 closed two-forms on `M` and `N`, with `M` boundaryless, Hausdorff and second countable, let
-`f : Q → M` be a compact embedded submanifold along which `θ` is nondegenerate, and let `Ψ` be a
+`f : Q → M` be an embedded submanifold along which `θ` is nondegenerate, and let `Ψ` be a
 partial diffeomorphism from `M` to `N` whose source contains `f(Q)` and whose differential at each
 point of `f(Q)` carries `σ` to `θ` on the full ambient tangent space. Then there are open
 neighbourhoods `U₀` of `f(Q)` and `U₁` of `Ψ(f(Q))` and a diffeomorphism `φ : U₀ → U₁` pulling the
@@ -308,14 +336,14 @@ variable [FiniteDimensional ℝ F] [K.Boundaryless] [T2Space N] [SecondCountable
 
 /-- **Symplectic neighbourhood germs with a prescribed ambient derivative.** Let `θ` and `σ` be
 closed two-forms on finite-dimensional boundaryless manifolds `M` and `N`, Hausdorff and second
-countable, let `i : Q → M` be a compact embedded submanifold along which `θ` is nondegenerate, and
+countable, let `i : Q → M` be an embedded submanifold along which `θ` is nondegenerate, and
 let `g : Q → N` be a smooth map inducing the topology of `Q`. Let `A q : T_{i q} M → T_{g q} N` be
 linear isomorphisms, smooth in tangent coordinates, which extend the differential of `g` along `i`,
 `A q ∘ d i_q = d g_q`, and carry `σ` to `θ`. Then there are open neighbourhoods `U₀` of `i(Q)` and
 `U₁` of `g(Q)` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with `φ (i q) = g q`
 and `d φ_{i q} = A q` for every `q`.
 
-For a diffeomorphism `e : Q → Q'` onto a second compact embedded submanifold `j : Q' → N`, the
+For a diffeomorphism `e : Q → Q'` onto a second embedded submanifold `j : Q' → N`, the
 case `g = j ∘ e` is a symplectomorphism of neighbourhoods with `φ ∘ i = j ∘ e` realizing a
 symplectic bundle isomorphism `A : i^* TM → j^* TN` over `e`. -/
 theorem exists_diffeomorph_opens_mfderiv_eq (i : SmoothEmbedding J I ∞ Q M) {g : Q → N}
@@ -353,8 +381,8 @@ theorem exists_diffeomorph_opens_mfderiv_eq (i : SmoothEmbedding J I ∞ Q M) {g
   exact exists_diffeomorph_opens_mfderiv_eq_of_eval₂_eq i hθ hnd hσ Ψ
     (fun q ↦ hsrc (mem_range_self q)) hAσ
 
-/-- **Symplectic neighbourhood germs with a prescribed ambient derivative, characterized.** Along a
-compact embedded submanifold `i : Q → M` with `θ` nondegenerate along it, a map `g : Q → N` and
+/-- **Symplectic neighbourhood germs with a prescribed ambient derivative, characterized.** Along an
+embedded submanifold `i : Q → M` with `θ` nondegenerate along it, a map `g : Q → N` and
 linear maps `A q : T_{i q} M → T_{g q} N` are the restriction and the differentials along `i(Q)`
 of a diffeomorphism of open neighbourhoods pulling `σ` back to `θ` exactly when `g` is smooth and
 induces the topology of `Q`, `A` is smooth in tangent coordinates, each `A q` is invertible,
@@ -382,8 +410,7 @@ theorem exists_diffeomorph_opens_mfderiv_eq_iff (i : SmoothEmbedding J I ∞ Q M
   -- along `i(Q)` are `g` and `A`.
   obtain ⟨q₀⟩ := id hQ
   have hU₀ : Nonempty U₀ := ⟨⟨i q₀, (hφ q₀).1⟩⟩
-  have hU₁ : Nonempty U₁ := ⟨φ ⟨i q₀, (hφ q₀).1⟩⟩
-  let Ψ := φ.toPartialDiffeomorph.liftOpens hU₀ hU₁
+  let Ψ := φ.toPartialDiffeomorph.liftOpens hU₀
   have hsrc : range i ⊆ Ψ.source := by
     rintro _ ⟨q, rfl⟩
     rw [PartialDiffeomorph.liftOpens_source]
@@ -392,11 +419,11 @@ theorem exists_diffeomorph_opens_mfderiv_eq_iff (i : SmoothEmbedding J I ∞ Q M
     obtain ⟨h, hφq, -⟩ := hφ q
     rw [← hφq]
     simpa only [Diffeomorph.coe_toPartialDiffeomorph] using
-      φ.toPartialDiffeomorph.liftOpens_apply_coe hU₀ hU₁ ⟨i q, h⟩
+      φ.toPartialDiffeomorph.liftOpens_apply_coe ⟨i q, h⟩
   have hd (q : Q) : mfderiv I K Ψ (i q) = A q := by
     obtain ⟨h, -, hdφ⟩ := hφ q
     ext v
-    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe hU₀ hU₁ ⟨i q, h⟩ v
+    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe ⟨i q, h⟩ v
     rw [Diffeomorph.coe_toPartialDiffeomorph] at hv
     exact hv.trans (hdφ v)
   -- `Ψ` carries `σ` to `θ` on its source, in particular along `i(Q)`.
@@ -404,7 +431,7 @@ theorem exists_diffeomorph_opens_mfderiv_eq_iff (i : SmoothEmbedding J I ∞ Q M
       SmoothBundleForm.eval₂ σ (g q) (A q v) (A q w) = SmoothBundleForm.eval₂ θ (i q) v w := by
     have hz : SmoothBundleForm.eval₂ σ (Ψ (i q)) (mfderiv I K Ψ (i q) v)
         (mfderiv I K Ψ (i q) w) = SmoothBundleForm.eval₂ θ (i q) v w :=
-      (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens hU₀ hU₁ hpull).apply
+      (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens hU₀ hpull).apply
         (hsrc ⟨q, rfl⟩) v w
     rwa [hd q, hval q] at hz
   obtain ⟨hg, hgi, hA, hAinv, hAi⟩ :=

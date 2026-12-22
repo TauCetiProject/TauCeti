@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Proarrow.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Proarrow.FromEquipment
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Mate
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Pasting
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Pseudo
 
 /-!

@@ -148,12 +148,11 @@ theorem isMicrolocallySmoothAt_of_eventually_forall_isMicrolocallySobolevAt {T :
   obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hL⟩ :=
     exists_nhds_cone_forall_memLp_of_eventually_forall_isMicrolocallySobolevAt h
   obtain ⟨Γ', hΓ'o, hξ', hcone', c, hc, hΓ'⟩ := hΓ.exists_cone_closedBall_subset hcone hξ
-  obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem hU (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hU hx (1 : ℂ)
   obtain ⟨A, k, hLip⟩ := exists_norm_localFourier_sub_le T φ
   exact isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ', hΓ'o, hξ', hcone', fun N ↦
     TauCeti.exists_one_add_norm_pow_mul_norm_le_of_forall_memLp hLip hc hΓ'
-      (fun s ↦ hL s φ (hφ.trans inter_subset_left)) N⟩
+      (fun s ↦ hL s φ hφ) N⟩
 
 /-- A complex distribution is microlocally smooth at `(x, ξ)` exactly when, for every `s`, it is
 microlocally `H^s` at every point of a neighbourhood of `(x, ξ)` that does not depend on `s`. -/

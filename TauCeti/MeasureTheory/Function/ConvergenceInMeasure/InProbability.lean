@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
@@ -30,11 +31,17 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 * `TauCeti.isBoundedInProbabilityAlong_of_norm_le`,
   `TauCeti.TendstoInProbability.isBoundedInProbabilityAlong`: families with one bound on their
   norms, and families that converge in probability, are bounded in probability.
+* `TauCeti.isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le`: an almost surely bounded
+  family of maps with almost everywhere measurable norms on one finite measure space is bounded
+  in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.add`, `TauCeti.IsBoundedInProbabilityAlong.const_smul`:
   for finite measures, sums and constant scalar multiples preserve boundedness in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
+* `TauCeti.tendstoInProbability_pi_iff`, `TauCeti.tendstoInProbability_piLp_iff`: in a finite
+  product, and in `PiLp` such as `EuclideanSpace ℝ (Fin k)`, convergence in probability is
+  coordinatewise.
 
 ## References
 
@@ -186,6 +193,37 @@ theorem isBoundedInProbabilityAlong_of_norm_le {E : Type*} [SeminormedAddCommGro
   rw [measureReal_def, hzero, ENNReal.toReal_zero]
   exact hε.le
 
+/-- A family of maps with almost everywhere measurable norms on one finite measure space that is
+almost surely bounded, with a random bound, is bounded in probability along every filter. The
+index set may be uncountable. -/
+theorem isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le {α E : Type*} [MeasurableSpace α]
+    {ν : Measure α} [IsFiniteMeasure ν] [SeminormedAddCommGroup E] {X : ι → α → E}
+    (hX : ∀ i, AEMeasurable (fun ω ↦ ‖X i ω‖) ν) (h : ∀ᵐ ω ∂ν, ∃ M, ∀ i, ‖X i ω‖ ≤ M) :
+    IsBoundedInProbabilityAlong (fun _ ↦ ν) X l := by
+  -- It suffices to find one bound for every index.
+  refine IsBoundedInProbabilityAlong.mono_left (fun ε hε ↦ ?_) le_top
+  simp only [eventually_top]
+  by_contra! hcon
+  -- Otherwise some `X (t n)` exceeds `n + 1` with probability greater than `ε`, for each `n`.
+  choose t ht using fun n : ℕ ↦ hcon (n + 1) (by positivity)
+  -- `B n`: some `X (t m)` exceeds `n` in norm. These events decrease to a null set.
+  let B (n : ℕ) : Set α := ⋃ m, {ω | (n : ℝ) < ‖X (t m) ω‖}
+  have hB : Antitone B := fun n m hnm ω hω ↦ by
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hω
+    exact Set.mem_iUnion.2 ⟨i, Set.mem_ofPred.2 ((Nat.cast_le.2 hnm).trans_lt hi)⟩
+  have hnull : ν (⋂ n, B n) = 0 := by
+    refine measure_mono_null (fun ω hω ↦ Set.mem_ofPred.2 fun ⟨M, hM⟩ ↦ ?_) (ae_iff.1 h)
+    obtain ⟨n, hn⟩ := exists_nat_gt M
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (Set.mem_iInter.1 hω n)
+    exact (hM _).not_gt (hn.trans (Set.mem_ofPred.1 hi))
+  have hlim := tendsto_measure_iInter_atTop (fun n ↦ .iUnion fun m ↦
+    nullMeasurableSet_lt aemeasurable_const (hX (t m))) hB ⟨0, measure_ne_top ν _⟩
+  rw [hnull] at hlim
+  obtain ⟨n, hn⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
+  refine (ht n).not_ge (ENNReal.toReal_le_of_le_ofReal hε.le ?_)
+  exact (measure_mono fun ω hω ↦ Set.mem_iUnion.2
+    ⟨n, Set.mem_ofPred.2 ((lt_add_one (n : ℝ)).trans hω)⟩).trans hn.le
+
 /-- A family that converges in probability to a constant is bounded in probability. -/
 theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [SeminormedAddCommGroup E]
     {X : ∀ i, Ω i → E} {c : E} (h : TendstoInProbability μ X l c) :
@@ -233,5 +271,32 @@ theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Typ
         exact ENNReal.ofReal_le_ofReal hXi
     _ = δ := by
         rw [← ENNReal.ofReal_add hη.le hη.le, add_halves, ENNReal.ofReal_toReal hδtop]
+
+/-- **Coordinatewise convergence in probability.** A family of random elements of a finite
+product of pseudometric spaces, with the sup metric, converges in probability to `c` exactly when
+each coordinate converges in probability to the matching coordinate of `c`. -/
+theorem tendstoInProbability_pi_iff {κ : Type*} [Fintype κ] {E : κ → Type*}
+    [∀ j, PseudoMetricSpace (E j)] {X : ∀ i, Ω i → ∀ j, E j} {c : ∀ j, E j} :
+    TendstoInProbability μ X l c ↔ ∀ j, TendstoInProbability μ (fun i ω ↦ X i ω j) l (c j) := by
+  refine ⟨fun h j ↦ h.continuousAt_comp (continuous_apply j).continuousAt, fun h ↦ ?_⟩
+  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
+  have hsum := tendsto_finsetSum Finset.univ fun j _ ↦ tendstoInProbability_iff_dist.1 (h j) ε hε
+  rw [Finset.sum_const_zero] at hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ bot_le)
+    fun i ↦ (measure_mono fun ω hω ↦ ?_).trans (measure_iUnion_fintype_le _ _)
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion] at hω ⊢
+  by_contra! hlt
+  exact (not_lt.2 hω) ((dist_pi_lt_iff hε).2 hlt)
+
+/-- **Coordinatewise convergence in probability in `PiLp`**, for instance in
+`EuclideanSpace ℝ (Fin k) = PiLp 2 (fun _ ↦ ℝ)`: a family of random vectors converges in
+probability to `c` exactly when each coordinate converges in probability to the matching
+coordinate of `c`. -/
+theorem tendstoInProbability_piLp_iff (p : ℝ≥0∞) [Fact (1 ≤ p)] {κ : Type*} [Fintype κ]
+    {E : κ → Type*} [∀ j, PseudoMetricSpace (E j)] {X : ∀ i, Ω i → PiLp p E} {c : PiLp p E} :
+    TendstoInProbability μ X l c ↔ ∀ j, TendstoInProbability μ (fun i ω ↦ X i ω j) l (c j) := by
+  refine Iff.trans ⟨fun h ↦ h.continuousAt_comp (PiLp.continuous_ofLp p E).continuousAt,
+    fun h ↦ ?_⟩ tendstoInProbability_pi_iff
+  simpa only [WithLp.toLp_ofLp] using h.continuousAt_comp (PiLp.continuous_toLp p E).continuousAt
 
 end TauCeti

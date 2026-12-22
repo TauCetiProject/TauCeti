@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Lattice
 
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.RingTheory.FractionalIdeal.Operations
 
 /-!
@@ -102,8 +103,7 @@ theorem mk_eq_mk_iff_homothetic {I J : O.nonzeroFractionalIdeals} {L L' : Period
   rw [IdealClassMonoid.mk_eq_mk_iff, PeriodPair.homothetic_def]
   constructor
   · rintro ⟨x, hx⟩
-    refine ⟨Units.map σ.toMonoidHom x, SetLike.coe_injective ?_⟩
-    rw [hL', lattice_smul_eq_image_spanSingleton_mul hL x, hx]
+    exact ⟨_, lattice_eq_smul_of_spanSingleton_mul hL hL' x hx⟩
   · rintro ⟨c, hc⟩
     obtain ⟨x, -, hx⟩ := exists_eq_spanSingleton_mul_of_lattice_eq_smul hL hL' c hc
     exact ⟨x, hx⟩
@@ -174,6 +174,24 @@ theorem exists_isProper_lattice_smul_eq (hσ : ¬ ComplexEmbedding.IsReal σ) {L
   obtain ⟨I, c, hI⟩ := exists_lattice_smul_eq_image hσ hL.ge
   refine ⟨I, isProperFractionalIdeal_of_leftOrder_lattice_eq_map hI ?_, c, hI⟩
   rw [PeriodPair.leftOrder_lattice_smul, hL]
+
+/-- **The product of an ideal lattice with a CM lattice is a period lattice.** If `σ(O)` maps the
+lattice `Λ` of `L` into itself and `σ(I)` is the lattice of `A` for a fractional ideal `I` of `O`,
+then `σ(I) Λ` is the lattice of a period pair. -/
+theorem exists_periodPair_lattice_eq_mul
+    {I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K} {A L : PeriodPair}
+    (hA : (A.lattice : Set ℂ) = σ '' I)
+    (hL : O.toSubalgebra.map σ.toIntAlgHom ≤ L.lattice.leftOrder) :
+    ∃ L' : PeriodPair, L'.lattice = A.lattice * L.lattice := by
+  have hσ := not_isReal_of_coe_lattice_eq hA
+  -- Up to the factor `c`, `Λ` is the lattice `σ(J)` of a fractional ideal `J`.
+  obtain ⟨J, c, hJ⟩ := exists_lattice_smul_eq_image hσ hL
+  obtain ⟨P, hP⟩ := exists_periodPair_lattice_eq (finrank_eq_two_of_coe_lattice_eq hA) hσ
+    (mul_ne_zero (ne_zero_of_coe_lattice_eq hA) (ne_zero_of_coe_lattice_eq hJ))
+  refine ⟨c⁻¹ • P, ?_⟩
+  rw [← inv_smul_smul c L, PeriodPair.lattice_smul, PeriodPair.lattice_smul (c • L),
+    Submodule.mul_map_mulLeft,
+    SetLike.coe_injective (hP.trans (coe_lattice_mul_eq_image_mul hA hJ).symm)]
 
 end NumberFieldOrder
 

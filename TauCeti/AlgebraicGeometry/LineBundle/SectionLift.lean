@@ -54,8 +54,10 @@ bundle along such a morphism is
   product on products of global sections; for lifts to the structure sheaf, a lift from `M ⊗ N`
   to the structure sheaf which is the product of functions.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_smul`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul_of_comp_eq`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul`: a lift of `f` is semilinear over
-  `f.appTop`, and linear over `R` when `f` is a morphism over `Spec R`.
+  `f.appTop`, semilinear over `φ : R → K` when `f` is a morphism over `Spec φ`, and linear over
+  `R` when `f` is a morphism over `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.injective`: a lift along a quasi-compact
   scheme-theoretically dominant morphism, from an invertible sheaf, is injective.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.apply_eq_appLE_smul`: if `f` maps into an open `U`
@@ -65,6 +67,12 @@ bundle along such a morphism is
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_eq_base_smul`: two lifts to an invertible
   sheaf differ by a unit global function of the source, and by an element of `R` when the source is
   a scheme over `Spec R` all of whose global functions come from `R`.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_apply_eq_base_smul_of_comp_eq`: lifts of two
+  endomorphisms compatible with `f` are compatible with a lift of `f` up to an element of `R`.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_smul_eq_mul`,
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_units_eq_mul`: for lifts to the structure
+  sheaf of the source, the action of a function is multiplication by its pull-back, and two such
+  lifts differ by multiplication with a unit global function of the source.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.nonvanishingLocus_apply`: for a lift `Φ` of `f`
   between invertible sheaves, the nonvanishing locus of `Φ s` is the preimage under `f` of that of
   `s`.
@@ -83,6 +91,10 @@ bundle along such a morphism is
   (`Lib/Shimura/ThetaGroup`, in the folder `grh` of
   https://github.com/lsernau/grh-lean, commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
   Copyright 2026 Anthropic, PBC), cited for lifts of a morphism to sections of line bundles.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_apply_eq_base_smul_of_comp_eq` is adapted from
+  a step of `New.ThetaObject.IsPullbackAlong.translationLift_comm_coordSection` in
+  `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -233,6 +245,14 @@ theorem map_smul (hΦ : f.IsSectionLift M M' Φ) (r : Γ(X, ⊤)) (s : Γ(M, ⊤
   rw [he, he, map_smulₛₗ, Scheme.Modules.Hom.app_smul]
   exact congrArg (fun ψ : Γ(X, ⊤) ⟶ Γ(X', ⊤) ↦ ψ r • _) f.appLE_eq_app
 
+open MonoidalCategory in
+/-- A lift `Φ` of `f` to the structure sheaf of the source maps the product `r • s` of a section
+with a global function `r` to the product of functions `f.appTop r * Φ s`. -/
+theorem map_smul_eq_mul {Φ : Γ(M, ⊤) → Γ(X', ⊤)} (hΦ : f.IsSectionLift M (𝟙_ X'.Modules) Φ)
+    (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) : Φ (r • s) = f.appTop r * Φ s :=
+  -- the action of functions on the structure sheaf is multiplication
+  (hΦ.map_smul r s).trans (Scheme.Modules.unit_smul_eq_mul _ _ _ _)
+
 /-- **A lift along a quasi-compact scheme-theoretically dominant morphism is injective.** A lift
 of a quasi-compact scheme-theoretically dominant morphism `f`, from an invertible sheaf, is
 injective. -/
@@ -292,6 +312,17 @@ theorem isSectionLift_iff_exists_units_eq_smul
   obtain rfl : Ψ = _ := funext hu
   exact hΦ.units_smul u
 
+open MonoidalCategory in
+/-- **Two lifts to the structure sheaf are proportional.** Two lifts of a morphism to the
+structure sheaf of the source differ by multiplication with a unit global function of the
+source. -/
+theorem exists_units_eq_mul {Φ Ψ : Γ(M, ⊤) → Γ(X', ⊤)}
+    (hΦ : f.IsSectionLift M (𝟙_ X'.Modules) Φ) (hΨ : f.IsSectionLift M (𝟙_ X'.Modules) Ψ) :
+    ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = u * Φ s := by
+  obtain ⟨u, hu⟩ := hΦ.exists_units_eq_smul hΨ
+  -- the action of functions on the structure sheaf is multiplication
+  exact ⟨u, fun s ↦ (hu s).trans (Scheme.Modules.unit_smul_eq_mul _ _ _ _)⟩
+
 /-- A lift `Φ` of a morphism `f` between invertible sheaves pulls nonvanishing loci back: the locus
 where `Φ s` does not vanish is the preimage under `f` of the locus where `s` does not vanish. -/
 theorem nonvanishingLocus_apply [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
@@ -318,7 +349,43 @@ theorem exists_eq_base_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertib
   obtain ⟨c, hc⟩ := hR u
   exact ⟨c, fun s ↦ by rw [hu, base_smul_globalSections, hc]⟩
 
+/-- **Lifts of compatible endomorphisms are compatible up to a scalar.** Let `Φ` be a lift of
+`f : X' ⟶ X` to an invertible sheaf on a scheme `X'` over `Spec R` all of whose global functions
+come from `R`. If `a' ≫ f = f ≫ a` for endomorphisms `a` of `X` and `a'` of `X'`, then lifts `Ψ` of
+`a` and `Ψ'` of `a'` satisfy `Ψ' (Φ s) = c • Φ (Ψ s)` for one `c : R` and all sections `s`. -/
+theorem exists_apply_eq_base_smul_of_comp_eq
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
+    (hR : Function.Surjective (baseRingToGlobalSections R X')) (hΦ : f.IsSectionLift M M' Φ)
+    {a : X ⟶ X} {a' : X' ⟶ X'} (ha : a' ≫ f = f ≫ a) {Ψ : Γ(M, ⊤) → Γ(M, ⊤)}
+    {Ψ' : Γ(M', ⊤) → Γ(M', ⊤)} (hΨ : a.IsSectionLift M M Ψ) (hΨ' : a'.IsSectionLift M' M' Ψ') :
+    ∃ c : R, ∀ s, Ψ' (Φ s) = c • Φ (Ψ s) := by
+  have h := hΦ.comp hΨ'
+  rw [ha] at h
+  exact (hΨ.comp hΦ).exists_eq_base_smul hR h
+
 end Proportional
+
+section Semilinear
+
+open Scheme.Modules
+
+variable {R K : Type u} [CommRing R] [CommRing K] [X.Over (Spec (.of R))]
+  [X'.Over (Spec (.of K))]
+
+/-- A lift of a morphism `f : X' ⟶ X` over a ring homomorphism `φ : R → K` is semilinear over
+`φ`. -/
+theorem map_base_smul_of_comp_eq {φ : R →+* K} (hΦ : f.IsSectionLift M M' Φ)
+    (hf : f ≫ X ↘ Spec (.of R) = X' ↘ Spec (.of K) ≫ Spec.map (CommRingCat.ofHom φ))
+    (r : R) (s : Γ(M, ⊤)) : Φ (r • s) = φ r • Φ s := by
+  -- `f` carries the function given by `r : R` to the function given by `φ r`
+  have hr : f.appTop (baseRingToGlobalSections R X r) = baseRingToGlobalSections K X' (φ r) := by
+    rw [baseRingToGlobalSections_apply, baseRingToGlobalSections_apply,
+      ← CommRingCat.comp_apply, ← comp_appTop, hf, comp_appTop, CommRingCat.comp_apply,
+      ← CommRingCat.comp_apply (ΓSpecIso _).inv, ← Scheme.ΓSpecIso_inv_naturality,
+      CommRingCat.comp_apply, CommRingCat.ofHom_apply]
+  rw [base_smul_globalSections, hΦ.map_smul, hr, base_smul_globalSections]
+
+end Semilinear
 
 section Base
 
@@ -329,11 +396,9 @@ variable {R : Type u} [CommRing R] [X.Over (Spec (.of R))] [X'.Over (Spec (.of R
 
 /-- A lift of a morphism over `Spec R` is linear over `R`. -/
 theorem map_base_smul (hΦ : f.IsSectionLift M M' Φ) (r : R) (s : Γ(M, ⊤)) :
-    Φ (r • s) = r • Φ s := by
-  have hr : f.appTop (baseRingToGlobalSections R X r) = baseRingToGlobalSections R X' r := by
-    rw [baseRingToGlobalSections_apply, baseRingToGlobalSections_apply,
-      ← CommRingCat.comp_apply, ← comp_appTop, HomIsOver.comp_over]
-  rw [base_smul_globalSections, hΦ.map_smul, hr, base_smul_globalSections]
+    Φ (r • s) = r • Φ s :=
+  hΦ.map_base_smul_of_comp_eq (φ := RingHom.id R)
+    (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, HomIsOver.comp_over]) r s
 
 variable (R) in
 /-- A lift of a morphism over `Spec R`, as an `R`-linear map of global sections. -/

@@ -293,18 +293,13 @@ section BasepointChange
 
 open BalancedTensorProduct DGRightModuleCat
 
--- Transport the graded actions to the internal gradings used by balanced tensors.
+-- Transport the graded action to the internal gradings used by balanced tensors.
 local instance (M : DGRightModuleCat.{w, max u w, v} (loopChain_isDGAlgebra B a R)) :
     SetLike.GradedSMul
       (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B a) R)).opposite.piece
       (InternalGrading.ofDecomposition M.grading).piece := by
   rw [InternalGrading.ofDecomposition_piece]
   exact M.gradedSMul
-
-local instance : SetLike.GradedSMul (cubicalChainGrading (MooreLoopSpace B a) R)
-    (InternalGrading.ofDecomposition (pathChainBimodule B a b R).grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
 
 /-- The right action of the loop chains at `b` on `M ⊗ C_*(P_{a→b} B)`, which instance search
 does not see through the carrier of the tensor product. -/

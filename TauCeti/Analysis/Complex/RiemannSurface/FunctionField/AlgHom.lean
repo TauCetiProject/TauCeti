@@ -52,6 +52,8 @@ pullback along a nonconstant holomorphic map is that map, and point maps are fun
   recovers the algebra map, and the point map of a pullback is the map pulled back along.
 * `TauCeti.RiemannSurface.MeromorphicFunction.pointMap_id` and
   `TauCeti.RiemannSurface.MeromorphicFunction.pointMap_comp`: functoriality.
+* `TauCeti.RiemannSurface.MeromorphicFunction.comapAlgEquiv_injective`: a biholomorphism is
+  determined by its pullback of meromorphic functions.
 
 ## References
 
@@ -95,10 +97,10 @@ private theorem map_inv_sub_algebraMap_apply_eq_infty {g : MeromorphicFunction Y
   exact sub_algebraMap_apply_eq_zero hc
 
 /-- If the valuation ring of the place at `y` consists of the meromorphic functions `g` on `Y` for
-which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. A value `c`
-of `g` is recognized by the pole of `(g - c)⁻¹`, which `σ` carries to the pole of
-`(σ g - c)⁻¹`. -/
-private theorem apply_eq_of_integers_place_eq {x : X} {y : Y}
+which `σ g` has no pole at `x`, then every `g` takes at `y` the value of `σ g` at `x`. If `g`
+is not constantly `c`, the value `c` is recognized by the pole of `(g - c)⁻¹`, which `σ` carries to
+the pole of `(σ g - c)⁻¹`. -/
+theorem _root_.AlgHom.apply_eq_of_integers_place_eq {x : X} {y : Y}
     (h : (place y).integers = (place x).integers.comap σ.toRingHom) (g : MeromorphicFunction Y) :
     g y = σ g x := by
   have hinf : ∀ g : MeromorphicFunction Y, g y = ∞ ↔ σ g x = ∞ := fun g ↦ by
@@ -141,7 +143,7 @@ theorem exists_forall_apply_eq (x : X) : ∃ y : Y, ∀ g : MeromorphicFunction 
     exact hmem _ (map_inv_sub_algebraMap_apply_eq_infty σ hc.symm hne)
   obtain ⟨Q, hQ, -⟩ := Place.existsUnique_integers_eq isFunctionField hk hA
   exact ⟨placeEquiv.symm Q,
-    apply_eq_of_integers_place_eq σ (by rw [place_placeEquiv_symm, hQ])⟩
+    σ.apply_eq_of_integers_place_eq (by rw [place_placeEquiv_symm, hQ])⟩
 
 /-- **The map of points induced by an algebra map of function fields.** For a homomorphism of
 `ℂ`-algebras `σ : M(Y) →ₐ[ℂ] M(X)`, the point `pointMap σ x` of `Y` is the unique point at which
@@ -208,5 +210,22 @@ theorem pointMap_comp (τ : MeromorphicFunction Z →ₐ[ℂ] MeromorphicFunctio
     pointMap (σ.comp τ) = pointMap τ ∘ pointMap σ :=
   funext fun x ↦ (pointMap_eq_iff _).mpr fun g ↦ by
     rw [comp_apply, apply_pointMap, apply_pointMap, AlgHom.comp_apply]
+
+end TauCeti.RiemannSurface.MeromorphicFunction
+
+namespace TauCeti.RiemannSurface.MeromorphicFunction
+
+/-- **Automorphisms act faithfully on the function field.** For a compact connected Riemann
+surface `Y`, a biholomorphism `X ≃ Y` is determined by its pullback of meromorphic functions,
+since meromorphic functions on `Y` separate points. -/
+theorem comapAlgEquiv_injective {X : Type*} {Y : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
+    [IsManifold 𝓘(ℂ) 1 X] [ConnectedSpace X] [TopologicalSpace Y] [ChartedSpace ℂ Y]
+    [IsManifold 𝓘(ℂ) 1 Y] [CompactSpace Y] [T2Space Y] [ConnectedSpace Y] :
+    Function.Injective (comapAlgEquiv : Diffeomorph 𝓘(ℂ) 𝓘(ℂ) X Y (⊤ : ℕ∞) → _) := by
+  intro e e' h
+  ext x
+  by_contra hx
+  obtain ⟨f, hf⟩ := exists_apply_ne_apply_of_ne hx
+  exact hf (by simpa using congr($h f x))
 
 end TauCeti.RiemannSurface.MeromorphicFunction

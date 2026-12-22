@@ -15,6 +15,7 @@ import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -62,6 +63,10 @@ bound. These inverse-segment arguments are adapted from the
   (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
+* `Matrix.convex_setOf_posDef_add_smul` — the parameters `t` at which `X + t • V` is positive
+  definite form a convex set;
+* `Matrix.isOpen_setOf_posDef_add_smul` — over `ℝ` or `ℂ`, for Hermitian `V` and a finite index
+  type, the set of such real parameters is open;
 * `Matrix.PosDef.mem_strictlyAccretiveEntries` — the entries of a positive-definite real matrix
   form a strictly accretive array;
 * `Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff` — the quadratic form of a
@@ -71,6 +76,9 @@ bound. These inverse-segment arguments are adapted from the
 * `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
 * `Matrix.PosDef.of_le` — a matrix above a positive-definite matrix in Loewner order is positive
   definite.
+* `Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos` — for a positive vector `κ` and a
+  real matrix `A` with `diag(κ)⁻¹ A` symmetric, `diag(κ)⁻¹ A` is positive definite exactly when
+  the real spectrum of `A` is positive.
 -/
 
 public section
@@ -221,6 +229,30 @@ theorem isOpen_setOfPred_posDef_selfAdjoint {n 𝕜 : Type*} [Finite n]
     exact PosDef.of_dotProduct_mulVec_pos hAH fun x hx ↦
       RCLike.pos_iff.mpr ⟨hA x hx, hAH.im_star_dotProduct_mulVec_self x⟩
 
+/-- Along a line `t ↦ X + t V` with `V` Hermitian, the set of real parameters at which the matrix is
+positive definite is open, for a finite index type. -/
+theorem isOpen_setOf_posDef_add_smul {n 𝕜 : Type*} [Finite n] [RCLike 𝕜] (X V : Matrix n n 𝕜)
+    (hV : V.IsHermitian) : IsOpen {t : ℝ | (X + t • V).PosDef} := by
+  by_cases hX : X.IsHermitian
+  · exact isOpen_setOfPred_posDef_selfAdjoint.preimage (f := fun t : ℝ ↦
+      (⟨X + t • V, isHermitian_iff_isSelfAdjoint.mp (hX.add (hV.smul (.all t)))⟩ :
+        selfAdjoint (Matrix n n 𝕜))) (Continuous.subtype_mk (by fun_prop) _)
+  · have : {t : ℝ | (X + t • V).PosDef} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun t ht ↦
+        hX (by simpa using ht.isHermitian.sub (hV.smul (.all t)))
+    rw [this]
+    exact isOpen_empty
+
+/-- Along a line `t ↦ X + t V`, the set of parameters at which the matrix is positive definite is
+convex, over the same rings as `TauCeti.convex_setOfPred_posDef`; for instance for real parameters
+and real or complex matrices. -/
+theorem convex_setOf_posDef_add_smul {𝕜 R n : Type*} [CommSemiring 𝕜] [PartialOrder 𝕜]
+    [StarRing 𝕜] [StarOrderedRing 𝕜] [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R]
+    [Algebra 𝕜 R] [StarModule 𝕜 R] [PosSMulStrictMono 𝕜 R] (X V : Matrix n n R) :
+    Convex 𝕜 {t : 𝕜 | (X + t • V).PosDef} :=
+  ((TauCeti.convex_setOfPred_posDef (𝕜 := 𝕜) (R := R) (n := n)).translate_preimage_right
+    X).linear_preimage (LinearMap.toSpanSingleton 𝕜 _ V)
+
 /-- The entries of a positive definite real matrix form a strictly accretive array. -/
 theorem PosDef.mem_strictlyAccretiveEntries {n : Type*} [Fintype n] {M : Matrix n n ℝ}
     (hM : M.PosDef) : of.symm M ∈ TauCeti.strictlyAccretiveEntries n :=
@@ -361,3 +393,45 @@ theorem exists_uniform_inv_segment_apply_bound (H : X → Matrix ι ι ℝ) {s :
 end CompactPositiveFields
 
 end TauCeti
+
+/-- **Positive definiteness after a positive diagonal scaling.** Let `κ` be a positive vector and
+`A` a real square matrix such that `diag(κ)⁻¹ A` is symmetric. Then `diag(κ)⁻¹ A` is positive
+definite if and only if every point of the real spectrum of `A` is positive. Indeed
+`A = diag(√κ) S diag(√κ)⁻¹` for the symmetric matrix `S = diag(√κ) (diag(κ)⁻¹ A) diag(√κ)`,
+which is congruent to `diag(κ)⁻¹ A` and has the spectrum of `A`. -/
+theorem Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n ℝ} {κ : n → ℝ} (hκ : ∀ i, 0 < κ i)
+    (hA : ((Matrix.diagonal κ)⁻¹ * A).IsHermitian) :
+    ((Matrix.diagonal κ)⁻¹ * A).PosDef ↔ ∀ r ∈ spectrum ℝ A, 0 < r := by
+  have hs : ∀ i, √(κ i) ≠ 0 := fun i ↦ (Real.sqrt_pos.2 (hκ i)).ne'
+  set D := Matrix.diagonal fun i ↦ √(κ i)
+  set E := Matrix.diagonal fun i ↦ (√(κ i))⁻¹
+  have hDE : D * E = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun i ↦ mul_inv_cancel₀ (hs i))
+  have hED : E * D = 1 := by
+    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+    exact congrArg Matrix.diagonal (funext fun i ↦ inv_mul_cancel₀ (hs i))
+  have hinv : (Matrix.diagonal κ)⁻¹ = E * E := by
+    rw [Matrix.inv_diagonal_of_ne_zero fun i ↦ (hκ i).ne', Matrix.diagonal_mul_diagonal]
+    exact congrArg Matrix.diagonal (funext fun i ↦ by
+      rw [Pi.inv_apply, ← mul_inv, Real.mul_self_sqrt (hκ i).le])
+  have hDt : Dᴴ = D := by
+    rw [Matrix.diagonal_conjTranspose, star_trivial]
+  have hDE' : ∀ X, D * (E * X) = X := fun X ↦ by rw [← mul_assoc, hDE, one_mul]
+  set Q := (Matrix.diagonal κ)⁻¹ * A with hQ
+  have hA' : A = D * (D * Q * D) * E := by
+    rw [hQ, hinv]
+    simp only [mul_assoc, hDE, hDE', mul_one]
+  let u : (Matrix n n ℝ)ˣ := ⟨D, E, hDE, hED⟩
+  have hspec : spectrum ℝ A = spectrum ℝ (D * Q * D) := by
+    rw [hA']
+    exact spectrum.units_conjugate (u := u)
+  have hS : (D * Q * D).IsHermitian := by
+    simpa only [hDt] using Matrix.isHermitian_conjTranspose_mul_mul D hA
+  have hQS : Q.PosDef ↔ (D * Q * D).PosDef := by
+    simpa only [Matrix.star_eq_conjTranspose, hDt] using
+      (Matrix.IsUnit.posDef_star_left_conjugate_iff (x := Q) (U := D)
+        u.isUnit).symm
+  rw [hQS, hS.posDef_iff_eigenvalues_pos, hspec, hS.spectrum_real_eq_range_eigenvalues,
+    Set.forall_mem_range]

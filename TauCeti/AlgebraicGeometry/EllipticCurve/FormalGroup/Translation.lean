@@ -373,7 +373,7 @@ theorem trunc_formalTranslateY (h₂ : W.a₂ = 0) (h₃ : W.a₃ = 0) (h₄ : W
         Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte, formalWCoeff_three W, w4, w5, w6, w7, w8,
         w9] <;>
       ring
-  · have h1 : 1 ≠ n := by omega
+  · have h1 : n ≠ 1 := by omega
     have h5 : n ≠ 5 := by omega
     have h6 : 6 ≠ n := by omega
     have h7 : 7 ≠ n := by omega

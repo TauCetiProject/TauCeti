@@ -10,15 +10,18 @@ public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.Ring
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Equivalences for finite indices and consecutive blocks of natural numbers
 
 The equivalence omitting the last finite index embeds preceding indices by `Fin.castSucc`.
 The quotient-remainder equivalence identifies a natural number with a block number and a
-position inside that block. This file records the induced block permutations and compatibility
-of nested blocks with the finite-product indexing equivalence.
+position inside that block. `Nat.piDivModEquiv` does this for each entry of a tuple.
+`Int.addFinDiv` and `Int.addFinMod` compute the quotient and remainder of a translated finite index.
+This file records the induced block permutations and compatibility of nested blocks with the
+finite-product indexing equivalence. It also computes the inverse casts along `Nat.mul_assoc`,
+`Nat.one_mul` and `Nat.mul_one` in product coordinates.
 It also concatenates two finite blocks with the second block read in reverse order, and splits
 the first pair off a doubly indexed family listed pair by pair through `finProdFinEquiv`, and
 splits `Fin n` as `Fin (n - r) ⊕ Fin r` with the initial block of `r` indices moved to the end. The
@@ -39,7 +42,9 @@ superdiagonal pairs.
 one entry of the tuple at each step, and `TauCeti.iterateProdEquiv` does the same for equivalences.
 `Fin.option_elim'_comp_finSuccEquiv` recovers a tuple from its first entry and tail.
 `Fin.divNat_finProdFinEquiv` reads back the first component of `finProdFinEquiv (a, b)` with
-`Fin.divNat`.
+`Fin.divNat`. Exchanging the two blocks of `Fin (m + n)` by `finAddFlip` and back is the identity
+(`TauCeti.finAddFlip_symm`), so for blocks of the same size `finAddFlip` is an involution
+(`TauCeti.finAddFlip_inv`).
 -/
 
 public section
@@ -60,7 +65,49 @@ theorem Fin.divNat_finProdFinEquiv {m n : ℕ} (a : Fin m) (b : Fin n) :
   simpa only [finProdFinEquiv_symm_apply] using
     congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (a, b))
 
+namespace Fin
+
+/-- The inverse associativity cast takes a right-grouped triple to left-grouped coordinates. -/
+@[simp] theorem cast_mul_assoc_symm_finProdFinEquiv {m n l : ℕ} (a : Fin m) (b : Fin n)
+    (c : Fin l) :
+    Fin.cast (Nat.mul_assoc m n l).symm (finProdFinEquiv (a, finProdFinEquiv (b, c))) =
+      finProdFinEquiv (finProdFinEquiv (a, b), c) := by
+  ext
+  simp only [Fin.val_cast, finProdFinEquiv_apply_val]
+  ring
+
+/-- The associativity cast groups the last two coordinates together. -/
+@[simp] theorem cast_mul_assoc_finProdFinEquiv {m n l : ℕ} (a : Fin m) (b : Fin n) (c : Fin l) :
+    Fin.cast (Nat.mul_assoc m n l) (finProdFinEquiv (finProdFinEquiv (a, b), c)) =
+      finProdFinEquiv (a, finProdFinEquiv (b, c)) := by
+  rw [← cast_mul_assoc_symm_finProdFinEquiv, Fin.cast_cast, Fin.cast_refl, id_eq]
+
+/-- The inverse left unit cast inserts the unique coordinate of `Fin 1` on the left. -/
+@[simp] theorem cast_one_mul_symm {n : ℕ} (a : Fin n) :
+    Fin.cast (Nat.one_mul n).symm a = finProdFinEquiv ((0 : Fin 1), a) := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+/-- The inverse right unit cast inserts the unique coordinate of `Fin 1` on the right. -/
+@[simp] theorem cast_mul_one_symm {n : ℕ} (a : Fin n) :
+    Fin.cast (Nat.mul_one n).symm a = finProdFinEquiv (a, (0 : Fin 1)) := by
+  ext
+  simp [finProdFinEquiv_apply_val]
+
+end Fin
+
 namespace TauCeti
+
+/-- Exchanging the two blocks back undoes the block exchange `finAddFlip`. -/
+@[simp]
+theorem finAddFlip_symm {m n : ℕ} : (finAddFlip : Fin (m + n) ≃ Fin (n + m)).symm = finAddFlip := by
+  refine Equiv.ext fun x ↦ (Equiv.symm_apply_eq _).mpr ?_
+  induction x using Fin.addCases <;> simp
+
+/-- For two blocks of the same size, the block exchange `finAddFlip` is an involution. -/
+@[simp]
+theorem finAddFlip_inv {n : ℕ} : (finAddFlip : Equiv.Perm (Fin (n + n)))⁻¹ = finAddFlip :=
+  finAddFlip_symm
 
 /-- The inverse of reversal followed by transport is reversal followed by transport back. -/
 theorem revPerm_trans_finCongr_symm {m n : ℕ} (h : m = n) :
@@ -188,9 +235,7 @@ theorem apply_comp_finCycle {α β : Type*} {n : ℕ} {a : (Fin (n + 1) → α) 
     (r : Fin (n + 1)) (w : Fin (n + 1) → α) :
     a (w ∘ finCycle r) = f^[r.val] (a w) := by
   have h1 (v : Fin (n + 1) → α) : a (v ∘ finRotate (n + 1)) = f (a v) := by
-    have hv : v ∘ finRotate (n + 1) = Fin.snoc (Fin.tail v) (v 0) :=
-      funext fun i ↦ by rw [Function.comp_apply, Fin.snoc_eq_cons_rotate, Fin.cons_self_tail]
-    rw [hv, hrot, Fin.cons_self_tail]
+    rw [Fin.comp_finRotate_eq_snoc, hrot, Fin.cons_self_tail]
   have hiter : ∀ (m : ℕ) (v : Fin (n + 1) → α), a (v ∘ (finRotate (n + 1))^[m]) = f^[m] (a v) := by
     intro m
     induction m with
@@ -366,6 +411,23 @@ theorem iterateProdEquiv_succ_symm_apply {G : ℕ → Type*} {α : Type*}
 
 end TauCeti
 
+/-- The quotient-remainder equivalence for tuples: a tuple `n` of natural numbers corresponds to the
+tuple of the quotients `n i / m` and the tuple of the remainders `n i % m`. -/
+def Nat.piDivModEquiv (ι : Type*) (m : ℕ) [NeZero m] : (ι → ℕ) ≃ (ι → ℕ) × (ι → Fin m) :=
+  ((Equiv.refl ι).arrowCongr (Nat.divModEquiv m)).trans
+    (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ℕ) fun _ ↦ Fin m)
+
+open Fin.NatCast in
+@[simp]
+theorem Nat.piDivModEquiv_apply {ι : Type*} (m : ℕ) [NeZero m] (n : ι → ℕ) :
+    Nat.piDivModEquiv ι m n = (fun i ↦ n i / m, fun i ↦ (n i : Fin m)) :=
+  (rfl)
+
+@[simp]
+theorem Nat.piDivModEquiv_symm_apply {ι : Type*} (m : ℕ) [NeZero m] (p : (ι → ℕ) × (ι → Fin m)) :
+    (Nat.piDivModEquiv ι m).symm p = fun i ↦ p.1 i * m + p.2 i :=
+  (rfl)
+
 /-- The permutation of path coordinates that permutes the consecutive blocks of width `m` by `τ`
 and preserves the position inside each block. -/
 def _root_.Nat.blockPerm (m : ℕ) [NeZero m] (τ : Equiv.Perm ℕ) : Equiv.Perm ℕ :=
@@ -390,3 +452,55 @@ theorem Nat.divModEquiv_symm_finProdFinEquiv (m n : ℕ) [NeZero m] [NeZero n]
   -- finite-product index by definition; this leaves a polynomial identity for `ring`.
   change i * (n * m) + (j + m * r) = (i * n + r) * m + j
   ring
+
+namespace Int
+
+variable {d : ℕ} [NeZero d]
+
+/-- Quotient of the translated finite index `a + k` by the block length `d`. -/
+def addFinDiv (a : ℤ) (k : Fin d) : ℤ := (divModEquiv d (a + k)).1
+
+/-- Remainder of the translated finite index `a + k` in a block of length `d`. -/
+def addFinMod (a : ℤ) (k : Fin d) : Fin d := (divModEquiv d (a + k)).2
+
+/-- The block quotient and remainder recover the translated index. -/
+theorem addFinDiv_mul_add_addFinMod (a : ℤ) (k : Fin d) :
+    addFinDiv a k * d + (addFinMod a k).val = a + k.val := by
+  simpa only [divModEquiv_symm_apply, addFinDiv, addFinMod] using
+    (divModEquiv d).symm_apply_apply (a + k.val)
+
+/-- The quotient of the translated finite index is its integer division by `d`. -/
+theorem addFinDiv_eq (a : ℤ) (k : Fin d) : addFinDiv a k = (a + k) / d := (rfl)
+
+/-- The remainder, read as an integer, is the Euclidean remainder of the translated index. -/
+theorem coe_addFinMod (a : ℤ) (k : Fin d) : ((addFinMod a k : ℕ) : ℤ) = (a + k) % d := by
+  have h := addFinDiv_mul_add_addFinMod a k
+  rw [addFinDiv_eq] at h
+  have he := Int.ediv_mul_add_emod (a + k) d
+  omega
+
+/-- Any decomposition of the translated index with a finite remainder is the canonical one. -/
+theorem addFinDiv_addFinMod_unique (a : ℤ) (k : Fin d) {m : ℤ} {j : Fin d}
+    (h : m * d + j = a + k) : m = addFinDiv a k ∧ j = addFinMod a k := by
+  have h' : (divModEquiv d).symm (m, j) = a + k := by
+    rw [divModEquiv_symm_apply, h]
+  exact Prod.mk.inj ((divModEquiv d).symm_apply_eq.mp h')
+
+/-- At offset zero, every finite index has quotient zero. -/
+@[simp] theorem addFinDiv_zero (k : Fin d) : addFinDiv 0 k = 0 :=
+  (addFinDiv_addFinMod_unique 0 k (m := 0) (j := k) (by simp)).1.symm
+
+/-- At offset zero, the remainder is the original finite index. -/
+@[simp] theorem addFinMod_zero (k : Fin d) : addFinMod 0 k = k :=
+  (addFinDiv_addFinMod_unique 0 k (m := 0) (j := k) (by simp)).2.symm
+
+/-- The remainder and quotient together determine the finite index at a fixed offset. -/
+theorem addFinMod_addFinDiv_injective (a : ℤ) :
+    Function.Injective fun k : Fin d ↦ (addFinMod a k, addFinDiv a k) := by
+  intro k l h
+  obtain ⟨hmod, hdiv⟩ := Prod.mk.inj h
+  have hk := addFinDiv_mul_add_addFinMod a k
+  rw [hmod, hdiv, addFinDiv_mul_add_addFinMod] at hk
+  exact Fin.ext (by omega)
+
+end Int
