@@ -59,6 +59,13 @@ integral, and the same integrability, on `g • V` as on `V`.
 For a left-invariant measure, a function whose left translate by some `g` is `c • f` with `c ≠ 1`
 has integral `0`: the integral of a character over a subgroup on which it is nontrivial vanishes.
 
+Let `p : X → Y` be a measurable map between additive groups with a measurable section `ι` in the
+sense that `p (ι y + x) = y + p x` (for example, restriction of finite adeles to finitely many
+places, with extension by zero as the section). For invariant measures `μ` on `X` and `ν` on `Y`,
+the map `(x, y) ↦ (ι (y - p x) + x, p x)` preserves `μ.prod ν`. So if `K ⊆ Y` has `ν K = 1` and an
+integrand has the form `f (ι y + x) = c x * a (y + p x)` whenever `p x ∈ K`, its integral over `X`
+is the integral of `c` over `p ⁻¹' K` times the integral of `a` over `Y`.
+
 The integral of the difference `w (· + a) - w` of an integrable function against an
 a.e. strongly measurable, essentially bounded function `φ` (that is, `φ ∈ L^∞`) equals the
 integral of `w` against `φ (· - a) - φ`, by right-translation invariance. Only right translations
@@ -101,6 +108,9 @@ need to be measurable.
 * `TauCeti.integral_eq_zero_of_mul_left_eq_smul`, `TauCeti.integral_eq_zero_of_add_left_eq_smul`:
   a function whose left translate by some `g` is `c • f` with `c ≠ 1` has integral `0` against a
   left-invariant measure.
+* `TauCeti.measurePreserving_section_shear`, `TauCeti.integral_eq_mul_of_section`: along a
+  measurable map with a measurable section, the integral of an integrand that splits as `c x`
+  times `a (y + p x)` is the product of the two integrals.
 
 ## Attribution
 
@@ -109,6 +119,12 @@ need to be measurable.
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/Adelic/TraceFormula/CoprimeFactors.lean`, a step of
 `New.integral_indicator_iwasawaSet_eq_zero`.
+
+`TauCeti.measurePreserving_section_shear` and `TauCeti.integral_eq_mul_of_section` are adapted from
+`New.Floors.measurePreserving_section_shear` and `New.Floors.integral_eq_mul_of_section` in
+`src/Lib/SiegelWeil/OneVector/FinitePlaceDensity.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -477,5 +493,73 @@ theorem integral_eq_zero_of_sum_comp_mul_right_eq_zero {ι : Type*} [Fintype ι]
   exact (smul_eq_zero.mp h).resolve_left (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
 
 end RightTranslates
+
+section Section
+
+variable {X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [MeasurableSpace X] [MeasurableSpace Y]
+  [MeasurableAdd₂ X] [MeasurableAdd₂ Y] [MeasurableNeg Y] {μ : Measure X} {ν : Measure Y}
+  [SFinite μ] [SFinite ν] [μ.IsAddLeftInvariant] [ν.IsAddLeftInvariant] [ν.IsNegInvariant]
+  {ι : Y → X} {p : X → Y}
+
+/-- **A shear along a section.** Let `μ` on `X` and `ν` on `Y` be s-finite translation-invariant
+measures on additive groups, with `ν` also invariant under negation, and let `ι : Y → X` and
+`p : X → Y` be measurable maps with `p (ι y + x) = y + p x`. Then the map
+`(x, y) ↦ (ι (y - p x) + x, p x)` preserves `μ.prod ν`. -/
+theorem measurePreserving_section_shear (hι : Measurable ι) (hp : Measurable p)
+    (h_sec : ∀ (y : Y) (x : X), p (ι y + x) = y + p x) :
+    MeasurePreserving (fun q : X × Y ↦ (ι (q.2 - p q.1) + q.1, p q.1)) (μ.prod ν) (μ.prod ν) := by
+  -- The map is a composite of three shears and two swaps of the factors.
+  have shear₁ : MeasurePreserving (fun q : X × Y ↦ (q.1, -p q.1 + q.2)) (μ.prod ν) (μ.prod ν) :=
+    (MeasurePreserving.id μ).skew_product (g := fun x y ↦ -p x + y) (by fun_prop)
+      (.of_forall fun x ↦ map_add_left_eq_self ν (-p x))
+  have shear₂ : MeasurePreserving (fun q : Y × X ↦ (q.1, ι q.1 + q.2)) (ν.prod μ) (ν.prod μ) :=
+    (MeasurePreserving.id ν).skew_product (g := fun y x ↦ ι y + x) (by fun_prop)
+      (.of_forall fun y ↦ map_add_left_eq_self μ (ι y))
+  have shear₃ : MeasurePreserving (fun q : X × Y ↦ (q.1, p q.1 - q.2)) (μ.prod ν) (μ.prod ν) :=
+    (MeasurePreserving.id μ).skew_product (g := fun x y ↦ p x - y) (by fun_prop)
+      (.of_forall fun x ↦ ν.map_sub_left_eq_self (p x))
+  have h_eq : (fun q : X × Y ↦ (ι (q.2 - p q.1) + q.1, p q.1)) =
+      (fun q ↦ (q.1, p q.1 - q.2)) ∘ Prod.swap ∘ (fun q ↦ (q.1, ι q.1 + q.2)) ∘
+        Prod.swap ∘ fun q ↦ (q.1, -p q.1 + q.2) := by
+    ext q
+    · simp [neg_add_eq_sub]
+    · simp [h_sec, neg_add_eq_sub]
+  rw [h_eq]
+  exact shear₃.comp (Measure.measurePreserving_swap.comp
+    (shear₂.comp (Measure.measurePreserving_swap.comp shear₁)))
+
+/-- **Integrals that split along a section.** Let `μ` on `X` and `ν` on `Y` be s-finite
+translation-invariant measures on additive groups, with `ν` also invariant under negation, let
+`ι : Y → X` and `p : X → Y` be measurable maps with `p (ι y + x) = y + p x`, and let `K` be a
+measurable set with `ν K = 1`. If `f (ι y + x) = c x * a (y + p x)` whenever `p x ∈ K`, then
+`∫ f ∂μ` is the integral of `c` over `p ⁻¹' K` times `∫ a ∂ν`. -/
+theorem integral_eq_mul_of_section [MeasurableNeg X] (hι : Measurable ι) (hp : Measurable p)
+    (h_sec : ∀ (y : Y) (x : X), p (ι y + x) = y + p x) {K : Set Y} (hK : MeasurableSet K)
+    (K_one : ν K = 1) {f c : X → ℂ} {a : Y → ℂ}
+    (hf : ∀ (y : Y) (x : X), p x ∈ K → f (ι y + x) = c x * a (y + p x)) :
+    ∫ x, f x ∂μ = (∫ x in p ⁻¹' K, c x ∂μ) * ∫ y, a y ∂ν := by
+  -- The map `e (x, y) = (ι (y - p x) + x, p x)` preserves `μ × ν` and carries
+  -- `f x * 𝟙_K y` back to `𝟙_(p ⁻¹' K) x * c x * a y`.
+  have h_sub (x : X) (y : Y) : p (x - ι y) = p x - y := by
+    simpa [eq_sub_iff_add_eq'] using (h_sec y (x - ι y)).symm
+  let e : X × Y ≃ᵐ X × Y :=
+    { toFun q := (ι (q.2 - p q.1) + q.1, p q.1)
+      invFun q := (q.1 - ι (p q.1 - q.2), p q.1)
+      left_inv _ := by simp [h_sec]
+      right_inv _ := by simp [h_sub]
+      measurable_toFun := by dsimp; fun_prop
+      measurable_invFun := by dsimp; fun_prop }
+  have he : MeasurePreserving e (μ.prod ν) (μ.prod ν) :=
+    measurePreserving_section_shear hι hp h_sec
+  calc
+    _ = ∫ q : X × Y, f q.1 * K.indicator 1 q.2 ∂μ.prod ν := by
+      simp [integral_prod_mul f, integral_indicator hK, K_one, Measure.real]
+    _ = ∫ q : X × Y, (p ⁻¹' K).indicator c q.1 * a q.2 ∂μ.prod ν := by
+      rw [← he.integral_comp']
+      refine integral_congr_ae (.of_forall fun q ↦ ?_)
+      by_cases hq : p q.1 ∈ K <;> simp [e, hf, hq]
+    _ = _ := by rw [integral_prod_mul, integral_indicator (hp hK)]
+
+end Section
 
 end TauCeti
