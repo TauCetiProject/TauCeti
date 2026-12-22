@@ -13,8 +13,9 @@ import TauCeti.Topology.Circle.Arc
 /-!
 # Topology of Pontryagin duals
 
-Multiplication and inversion of characters are pointwise, as recorded by
-`PontryaginDual.mul_apply` and `PontryaginDual.inv_apply`. The characters mapping a compact set
+Multiplication, inversion and natural powers of characters are pointwise: the dual carries
+Mathlib's `IsMulApply`, `IsInvApply` and `IsPowApply` instances, so the generic `mul_apply`,
+`inv_apply` and `pow_apply` lemmas apply to it. The characters mapping a compact set
 into an open subset of the circle form a subbasic open set of the dual
 (`PontryaginDual.isOpen_setOfPred_mapsTo`).
 
@@ -68,13 +69,14 @@ namespace PontryaginDual
 
 variable {A : Type*} [Monoid A] [TopologicalSpace A]
 
-/-- Multiplication of characters is pointwise. -/
-@[simp]
-theorem mul_apply (χ ψ : PontryaginDual A) (a : A) : (χ * ψ) a = χ a * ψ a := (rfl)
+instance : IsMulApply (PontryaginDual A) :=
+  inferInstanceAs (IsMulApply (A →ₜ* Circle))
 
-/-- Inversion of characters is pointwise. -/
-@[simp]
-theorem inv_apply (χ : PontryaginDual A) (a : A) : χ⁻¹ a = (χ a)⁻¹ := (rfl)
+instance : IsInvApply (PontryaginDual A) :=
+  inferInstanceAs (IsInvApply (A →ₜ* Circle))
+
+instance : IsPowApply ℕ (PontryaginDual A) :=
+  inferInstanceAs (IsPowApply ℕ (A →ₜ* Circle))
 
 open Filter Set Topology in
 /-- The characters mapping a compact set into an open subset of the circle form an open subset
@@ -156,6 +158,21 @@ theorem mem_pontryaginAnnihilator {H : Subgroup G} {χ : PontryaginDual G} :
     intro x
     simpa using h x x.property
 
+/-- The annihilator of the whole group consists of the trivial character. -/
+@[simp]
+theorem pontryaginAnnihilator_top :
+    (⊤ : Subgroup G).pontryaginAnnihilator = ⊥ := by
+  ext χ
+  simp only [mem_pontryaginAnnihilator, mem_top, true_implies, mem_bot]
+  exact ⟨fun h ↦ PontryaginDual.ext fun x ↦ h x, fun h x ↦ by simp [h]⟩
+
+/-- Every character annihilates the trivial subgroup. -/
+@[simp]
+theorem pontryaginAnnihilator_bot :
+    (⊥ : Subgroup G).pontryaginAnnihilator = ⊤ := by
+  ext χ
+  simp [mem_pontryaginAnnihilator]
+
 /-- A character belongs to the annihilator exactly when its kernel contains the subgroup. -/
 theorem mem_pontryaginAnnihilator_iff_le_ker {H : Subgroup G} {χ : PontryaginDual G} :
     χ ∈ H.pontryaginAnnihilator ↔ H ≤ (χ : G →* Circle).ker := by
@@ -214,20 +231,20 @@ private def quotientCharacterEquiv : PontryaginDual (G ⧸ H) ≃ H.pontryaginAn
 
 private theorem quotientCharacterEquiv_coe (χ : PontryaginDual (G ⧸ H)) :
     (quotientCharacterEquiv H χ : PontryaginDual G) =
-      PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
+      PontryaginDual.map (QuotientTopGroup.mk H) χ := by
   calc
     (quotientCharacterEquiv H χ : PontryaginDual G) =
         characterCarrierEquiv (quotientContinuousMonoidHomEquiv H χ).val := by
       -- The cast changes the carrier name and subtypeEquiv changes only the predicate proof.
       rfl
-    _ = characterCarrierEquiv (χ.comp (quotientMkContinuousMonoidHom H)) :=
+    _ = characterCarrierEquiv (χ.comp (QuotientTopGroup.mk H)) :=
       congrArg characterCarrierEquiv
         (quotientContinuousMonoidHomEquiv_apply_coe H χ)
-    _ = PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
+    _ = PontryaginDual.map (QuotientTopGroup.mk H) χ := by
       apply PontryaginDual.ext
       intro x
       rw [PontryaginDual.map_apply]
-      exact congrFun (ContinuousMonoidHom.coe_comp χ (quotientMkContinuousMonoidHom H)) x
+      exact congrFun (ContinuousMonoidHom.coe_comp χ (QuotientTopGroup.mk H)) x
 
 private theorem quotientCharacterEquiv_symm_transport (χ : H.pontryaginAnnihilator) :
     (quotientCharacterEquiv H).symm χ = (quotientContinuousMonoidHomEquiv H).symm
@@ -289,7 +306,7 @@ def pontryaginDualQuotientEquivAnnihilator
         (↑(quotientCharacterEquiv H χ * quotientCharacterEquiv H ψ) : PontryaginDual G)
       simp only [Subgroup.coe_mul, quotientCharacterEquiv_coe, map_mul]
     continuous_toFun :=
-      ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
+      ((PontryaginDual.map (QuotientTopGroup.mk H)).continuous.subtype_mk
         (fun χ ↦ (quotientCharacterEquiv_coe H χ) ▸
           (quotientCharacterEquiv H χ).property)).congr
             fun χ ↦ Subtype.ext (quotientCharacterEquiv_coe H χ).symm
@@ -311,7 +328,7 @@ theorem coe_pontryaginDualQuotientEquivAnnihilator_apply
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L)
     (χ : PontryaginDual (G ⧸ H)) :
     (H.pontryaginDualQuotientEquivAnnihilator hcompact χ : PontryaginDual G) =
-      PontryaginDual.map (quotientMkContinuousMonoidHom H) χ := by
+      PontryaginDual.map (QuotientTopGroup.mk H) χ := by
   exact quotientCharacterEquiv_coe H χ
 
 /-- A lifted quotient character evaluates on a coset by evaluating on its representative. -/
@@ -331,7 +348,7 @@ variable (H : Subgroup G) [H.Normal]
 /-- Precomposition with the quotient projection has range exactly the annihilator, without
 any compact-lifting or closedness assumption. -/
 theorem range_pontryaginDualMap_quotientMk :
-    Set.range (PontryaginDual.map (quotientMkContinuousMonoidHom H)) =
+    Set.range (PontryaginDual.map (QuotientTopGroup.mk H)) =
       (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
   apply Set.ext
   intro χ
@@ -342,12 +359,26 @@ theorem range_pontryaginDualMap_quotientMk :
     exact ⟨(quotientCharacterEquiv H).symm ⟨χ, h⟩, by
       rw [← quotientCharacterEquiv_coe, Equiv.apply_symm_apply]⟩
 
+/-- The annihilator of an open subgroup is compact. -/
+theorem isCompact_pontryaginAnnihilator_of_isOpen
+    [SeparatelyContinuousMul G] {N : Subgroup G} (hN : IsOpen (N : Set G)) :
+    IsCompact (N.pontryaginAnnihilator : Set (PontryaginDual G)) := by
+  let M := Subgroup.normalClosure (N : Set G)
+  have hNM : N ≤ M := Subgroup.subset_normalClosure
+  have : DiscreteTopology (G ⧸ M) := QuotientGroup.discreteTopology (isOpen_mono hNM hN)
+  have hAnn : N.pontryaginAnnihilator = M.pontryaginAnnihilator := by
+    ext χ
+    simp only [mem_pontryaginAnnihilator_iff_le_ker]
+    exact ⟨fun h ↦ Subgroup.normalClosure_le_normal h, fun h ↦ hNM.trans h⟩
+  rw [hAnn, ← M.range_pontryaginDualMap_quotientMk]
+  exact isCompact_range (PontryaginDual.map (QuotientTopGroup.mk M)).continuous
+
 /-- Quotient precomposition is a closed embedding when each compact subset of the quotient
 is contained in the image of a compact subset of the source. -/
 theorem isClosedEmbedding_pontryaginDualMap_quotientMk
     (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
-    Topology.IsClosedEmbedding (PontryaginDual.map (quotientMkContinuousMonoidHom H)) := by
+    Topology.IsClosedEmbedding (PontryaginDual.map (QuotientTopGroup.mk H)) := by
   let e := Homeomorph.ofClass (H.pontryaginDualQuotientEquivAnnihilator hcompact)
   have hc := H.isClosed_pontryaginAnnihilator
   have he : Topology.IsClosedEmbedding ((Subtype.val : H.pontryaginAnnihilator →

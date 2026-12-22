@@ -24,7 +24,8 @@ Near every point the chart coordinates of the tensor product are the Kronecker p
 of the factors (`FiniteRankAtlas.chartCLM_tensor`). By the local matrix criterion for bundle maps,
 the Kronecker products of the fibre maps of two bundle maps therefore form a bundle map
 `FiniteRankAtlas.tensorHom`, which is functorial and additive in each variable, and the pullback of
-a tensor product is the tensor product of the pullbacks (`FiniteRankAtlas.pullbackTensorIso`).
+a tensor product is the tensor product of the pullbacks (`FiniteRankAtlas.pullbackTensorIso`), and
+trivial bundles multiply their ranks (`FiniteRankAtlas.tensorTrivialIso`).
 Ranks need not be bounded, the base is an arbitrary topological space, and the scalar field need
 not be complete.
 
@@ -33,6 +34,8 @@ not be complete.
 * `FiniteRankAtlas.tensor`: the tensor product of two atlases.
 * `FiniteRankAtlas.tensorHom`: the tensor product of two bundle maps.
 * `FiniteRankAtlas.pullbackTensorIso`: pullback commutes with tensor products.
+* `FiniteRankAtlas.tensorTrivialIso`: the tensor product of the trivial atlases of ranks `r` and
+  `s` is the trivial atlas of rank `r * s`.
 
 ## Main results
 
@@ -270,5 +273,39 @@ noncomputable def pullbackTensorIso (f : C(X, Y)) (A D : FiniteRankAtlas 𝕜 Y)
   fiberCLM_isoOfChart_inv _ _ x
 
 end Pullback
+
+section Trivial
+
+/-- The tensor product of the trivial atlases of ranks `r` and `s` is the trivial atlas of rank
+`r * s`, by the identity on every fibre: both fibres over `x` are `Fin (r x * s x) → 𝕜`. -/
+noncomputable def tensorTrivialIso (r s : LocallyConstant X ℕ) :
+    tensor (trivial 𝕜 X r) (trivial 𝕜 X s) ≅ trivial 𝕜 X (r * s) :=
+  -- The two fibres over `x` agree after unfolding `(r * s) x` to `r x * s x`.
+  isoOfChart (fun x ↦ ContinuousLinearEquiv.refl 𝕜 _) fun z ↦ by
+    filter_upwards [r.isLocallyConstant.eventually_eq z, s.isLocallyConstant.eventually_eq z]
+      with x (hr : r x = r z) (hs : s x = s z)
+    have hrs : (r * s) x = (r * s) z := congrArg₂ (· * ·) hr hs
+    -- Both charts only reindex the common fibre `Fin (r x * s x) → 𝕜` along `Fin.cast`.
+    have hT : (tensor (trivial 𝕜 X r) (trivial 𝕜 X s)).chartCLM z x =
+        ((tensor (trivial 𝕜 X r) (trivial 𝕜 X s)).stratumFiberEquiv hrs :
+          (tensor (trivial 𝕜 X r) (trivial 𝕜 X s)).Fiber x →L[𝕜] (Fin (r z * s z) → 𝕜)) := by
+      rw [chartCLM_tensor _ _ hr hs, chartCLM_trivial r hr, chartCLM_trivial s hs]
+      exact (coe_stratumFiberEquiv_tensor _ _ hr hs).symm
+    exact ContinuousLinearMap.ext fun v ↦ funext fun k ↦
+      ((congrArg (fun T ↦ T v k) (chartCLM_trivial (r * s) hrs)).trans
+        (stratumFiberEquiv_apply (trivial 𝕜 X (r * s)) hrs v k)).trans
+      ((congrArg (fun T ↦ T v k) hT).trans (stratumFiberEquiv_apply _ hrs v k)).symm
+
+/-- The comparison `tensorTrivialIso` is the identity on every fibre. -/
+@[simp] theorem fiberCLM_tensorTrivialIso_hom (r s : LocallyConstant X ℕ) (x : X) :
+    (tensorTrivialIso (𝕜 := 𝕜) r s).hom.fiberCLM x = ContinuousLinearMap.id 𝕜 _ :=
+  fiberCLM_isoOfChart_hom _ _ x
+
+/-- The inverse comparison `tensorTrivialIso` is the identity on every fibre. -/
+@[simp] theorem fiberCLM_tensorTrivialIso_inv (r s : LocallyConstant X ℕ) (x : X) :
+    (tensorTrivialIso (𝕜 := 𝕜) r s).inv.fiberCLM x = ContinuousLinearMap.id 𝕜 _ :=
+  fiberCLM_isoOfChart_inv _ _ x
+
+end Trivial
 
 end TauCeti.FiniteRankAtlas

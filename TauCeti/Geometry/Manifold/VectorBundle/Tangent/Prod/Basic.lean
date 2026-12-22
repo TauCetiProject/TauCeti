@@ -21,9 +21,8 @@ and the trivialization itself act componentwise.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_symmL_trivializationAt`: the inverse tangent-bundle
   trivialization of a product is the product of those of the factors, and
   `TauCeti.Manifold.symmL_trivializationAt_prod_model_space` shows that on `M × G` with `G` a
-  model space with corners it depends on neither `G`-coordinate. Consequently the inverse of an
-  extended product chart differentiates componentwise
-  (`TauCeti.Manifold.mfderivWithin_extChartAt_prod_symm_apply`).
+  model space with corners it depends on neither `G`-coordinate. (That the inverse of an extended
+  product chart differentiates componentwise is `TauCeti.mfderivWithin_extChartAt_symm_prod_apply`.)
 * `TauCeti.Manifold.continuousLinearMapAt_trivializationAt_prod`: the forward tangent
   trivialization also acts factor by factor.
 
@@ -114,26 +113,6 @@ theorem continuousLinearMapAt_trivializationAt_prod [IsManifold I 1 M] [IsManifo
   refine Prod.ext ?_ ?_
   · rw [congrArg Prod.fst h, Trivialization.continuousLinearMapAt_symmL _ hq₁]
   · rw [congrArg Prod.snd h, Trivialization.continuousLinearMapAt_symmL _ hq₂]
-
-/-- **The inverse of a product chart differentiates componentwise.** At a point `x` of the target
-of the extended chart of `M × N` at `a`, the derivative of its inverse, within the model range,
-applies the derivatives of the inverses of the charts of the factors to the components of a
-vector. -/
-theorem mfderivWithin_extChartAt_prod_symm_apply [IsManifold I 1 M] [IsManifold J 1 N]
-    {a : M × N} {x : E × F} (hx : x ∈ (extChartAt (I.prod J) a).target) (u : E × F) :
-    mfderivWithin 𝓘(𝕜, E × F) (I.prod J) (extChartAt (I.prod J) a).symm (range (I.prod J)) x u =
-      (mfderivWithin 𝓘(𝕜, E) I (extChartAt I a.1).symm (range I) x.1 u.1,
-        mfderivWithin 𝓘(𝕜, F) J (extChartAt J a.2).symm (range J) x.2 u.2) := by
-  obtain ⟨z, hz, rfl⟩ : ∃ z ∈ (extChartAt (I.prod J) a).source, extChartAt (I.prod J) a z = x :=
-    ⟨_, (extChartAt (I.prod J) a).map_target hx, (extChartAt (I.prod J) a).right_inv hx⟩
-  have hz' : z ∈ (chartAt (ModelProd H G) a).source := by
-    rwa [← extChartAt_source (I := I.prod J)]
-  have hz₁ : z.1 ∈ (chartAt H a.1).source ∧ z.2 ∈ (chartAt G a.2).source := by
-    simpa only [prodChartedSpace_chartAt, OpenPartialHomeomorph.prod_source, mem_prod] using hz'
-  rw [← TangentBundle.symmL_trivializationAt hz', extChartAt_prod_apply,
-    ← TangentBundle.symmL_trivializationAt hz₁.1, ← TangentBundle.symmL_trivializationAt hz₁.2]
-  exact (tangentSpaceProdEquiv_apply (I := I) (J := J) z _).symm.trans
-    (tangentSpaceProdEquiv_symmL_trivializationAt hz' u)
 
 /-- On a product `M × G` with a model space with corners `G`, the inverse tangent trivialization
 depends only on the first coordinates of the chart centre and evaluation point. Both sides vanish

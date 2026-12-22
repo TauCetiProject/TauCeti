@@ -745,7 +745,7 @@ theorem not_continuous_pointwiseConvergenceCLM_tsum_inner_apply {ξ : ℓ²(ℕ,
   have hξK : Submodule.span 𝕜 (Set.range ξ) ≤ K := by
     refine Submodule.span_le.2 (Set.range_subset_iff.2 fun n ↦ ?_)
     rw [SetLike.mem_coe, ← K.orthogonal_orthogonal, ← Kᗮ.starProjection_apply_eq_zero_iff]
-    simpa only [lp.ampliation_apply_apply, lp.coeFn_zero, Pi.zero_apply] using congr($hPξ n)
+    simpa only [lp.ampliation_apply_apply, FunLike.coe_zero, Pi.zero_apply] using congr($hPξ n)
   exact hξ (Submodule.finiteDimensional_of_le hξK)
 
 /-- A diagonal vector functional `A ↦ ∑ₙ ⟪ξₙ, A ξₙ⟫` whose vectors `ξₙ` span an

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Regularized
+public import TauCeti.Analysis.Fourier.Multiplier.Prod
 public import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.LowerSemicontinuity
 import Mathlib.LinearAlgebra.Transvection.Basic
@@ -21,6 +22,15 @@ require a Hilbert structure, reflexivity, or a UMD assumption on the fibre.
 
 High-frequency dilations also pass a regularized Riesz bound to the homogeneous symbol.
 Thus a regularized Riesz bound controls the directional Hilbert multiplier as well.
+The directional Hilbert norm equals the line Hilbert norm, giving the line Hilbert norm
+as a lower bound for both homogeneous and regularized unit-direction Riesz norms.
+
+The same limits apply to every power of these symbols. Since an odd power of the line Hilbert
+symbol `-i sgn t` is that symbol up to sign (`TauCeti.rieszSymbol_one_pow_of_odd`), the line
+Hilbert norm is also a lower bound for the multiplier norms of odd powers of homogeneous and
+regularized unit-direction Riesz symbols
+(`TauCeti.fourierMultiplierNorm_hilbert_le_regularizedRiesz_pow`). Odd powers arise as the
+symbols of `∂_v^k J^{-k}`, which compare Sobolev and Bessel-potential norms.
 
 ## References
 
@@ -70,6 +80,22 @@ variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} {C : ℝ≥0}
 
+/-- A multiplier bound for a power of a regularized Riesz symbol passes to the same power of the
+homogeneous symbol with no loss of constant, by high-frequency dilation. This holds at every
+nonzero exponent. -/
+theorem FourierMultiplierBound.riesz_pow_of_regularizedRiesz_pow (hp : p ≠ 0) (a : ℝ≥0)
+    (v : V) (k : ℕ)
+    (h : FourierMultiplierBound p
+      (fun ξ : V ↦ NNReal.regularizedRieszSymbol a v ξ ^ k • ContinuousLinearMap.id ℂ X) C) :
+    FourierMultiplierBound p
+      (fun ξ : V ↦ rieszSymbol v ξ ^ k • ContinuousLinearMap.id ℂ X) C :=
+  h.of_ae_tendsto_natCast_add_one_smul hp
+    (((NNReal.measurable_regularizedRieszSymbol a v).pow_const k).aestronglyMeasurable.smul
+      aestronglyMeasurable_const)
+    (.of_forall fun ξ x ↦ by
+      simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
+        ((NNReal.tendsto_regularizedRieszSymbol_natCast_smul a v ξ).pow k).smul_const x)
+
 /-- A regularized Riesz multiplier bound passes to the homogeneous Riesz symbol with no loss
 of constant, by high-frequency dilation. This holds at every nonzero exponent. -/
 theorem FourierMultiplierBound.riesz_of_regularizedRiesz (hp : p ≠ 0) (a : ℝ≥0) (v : V)
@@ -77,21 +103,8 @@ theorem FourierMultiplierBound.riesz_of_regularizedRiesz (hp : p ≠ 0) (a : ℝ
       (fun ξ : V ↦ NNReal.regularizedRieszSymbol a v ξ • ContinuousLinearMap.id ℂ X) C) :
     FourierMultiplierBound p
       (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) C := by
-  apply FourierMultiplierBound.of_ae_tendsto hp
-    (M := fun n ξ ↦ NNReal.regularizedRieszSymbol a v (((n : ℝ) + 1) • ξ) •
-      ContinuousLinearMap.id ℂ X)
-  · intro n
-    exact ((NNReal.measurable_regularizedRieszSymbol a v).comp
-      (measurable_const.smul measurable_id)).aestronglyMeasurable.smul
-        aestronglyMeasurable_const
-  · intro n
-    let e : V ≃L[ℝ] V :=
-      ContinuousLinearEquiv.smulLeft (Units.mk0 ((n : ℝ) + 1) (by positivity))
-    have he (ξ : V) : e ξ = ((n : ℝ) + 1) • ξ := by simp [e, Units.smul_def]
-    simpa only [he, add_zero] using h.comp_affine e 0
-  · filter_upwards with ξ x
-    simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
-      (NNReal.tendsto_regularizedRieszSymbol_natCast_smul a v ξ).smul_const x
+  simpa using FourierMultiplierBound.riesz_pow_of_regularizedRiesz_pow (k := 1) hp a v
+    (by simpa using h)
 
 /-- Regularization cannot decrease the optimal Riesz multiplier norm, allowing infinite
 norms and arbitrary complex Banach fibres. -/
@@ -103,14 +116,15 @@ theorem fourierMultiplierNorm_riesz_le_regularizedRiesz (hp : p ≠ 0) (a : ℝ�
   intro C hC
   exact (hC.riesz_of_regularizedRiesz hp a v).norm_le
 
-/-- A Riesz multiplier bound in a unit direction implies the directional Hilbert multiplier
-bound with the same constant. This conclusion holds at every nonzero exponent. -/
-theorem FourierMultiplierBound.directionalHilbert_of_riesz (hp : p ≠ 0) {v : V}
-    (hv : ‖v‖ = 1)
+/-- A multiplier bound for a power of the Riesz symbol in a unit direction implies the bound for
+the same power of the directional Hilbert symbol, with the same constant. This conclusion holds
+at every nonzero exponent. -/
+theorem FourierMultiplierBound.directionalHilbert_pow_of_riesz_pow (hp : p ≠ 0) {v : V}
+    (hv : ‖v‖ = 1) (k : ℕ)
     (h : FourierMultiplierBound p
-      (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) C) :
+      (fun ξ : V ↦ rieszSymbol v ξ ^ k • ContinuousLinearMap.id ℂ X) C) :
     FourierMultiplierBound p
-      (fun ξ : V ↦ rieszSymbol (1 : ℝ) ⟪ξ, v⟫ • ContinuousLinearMap.id ℂ X) C := by
+      (fun ξ : V ↦ rieszSymbol (1 : ℝ) ⟪ξ, v⟫ ^ k • ContinuousLinearMap.id ℂ X) C := by
   have hunit (n : ℕ) :
       IsUnit (1 + ((n : ℝ) • (InnerProductSpace.toDual ℝ V v).toLinearMap) v) := by
     simp only [LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
@@ -121,16 +135,43 @@ theorem FourierMultiplierBound.directionalHilbert_of_riesz (hp : p ≠ 0) {v : V
   have he (n : ℕ) (ξ : V) : e n ξ = ξ + (n : ℝ) • (⟪ξ, v⟫ • v) := by
     simp [e, LinearEquiv.dilatransvection.apply, real_inner_comm, smul_smul]
   apply FourierMultiplierBound.of_ae_tendsto hp
-    (M := fun n ξ ↦ rieszSymbol v (e n ξ) • ContinuousLinearMap.id ℂ X)
+    (M := fun n ξ ↦ rieszSymbol v (e n ξ) ^ k • ContinuousLinearMap.id ℂ X)
   · intro n
-    exact ((measurable_rieszSymbol v).comp (e n).continuous.measurable).aestronglyMeasurable.smul
-      aestronglyMeasurable_const
+    exact (((measurable_rieszSymbol v).comp (e n).continuous.measurable).pow_const k
+      ).aestronglyMeasurable.smul aestronglyMeasurable_const
   · intro n
     simpa using h.comp_affine (e n) 0
   · filter_upwards with ξ x
     simpa only [he, FunLike.coe_smul, Pi.smul_apply,
       ContinuousLinearMap.id_apply] using
-      (tendsto_rieszSymbol_add_natCast_inner_smul hv ξ).smul_const x
+      ((tendsto_rieszSymbol_add_natCast_inner_smul hv ξ).pow k).smul_const x
+
+/-- A Riesz multiplier bound in a unit direction implies the directional Hilbert multiplier
+bound with the same constant. This conclusion holds at every nonzero exponent. -/
+theorem FourierMultiplierBound.directionalHilbert_of_riesz (hp : p ≠ 0) {v : V}
+    (hv : ‖v‖ = 1)
+    (h : FourierMultiplierBound p
+      (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) C) :
+    FourierMultiplierBound p
+      (fun ξ : V ↦ rieszSymbol (1 : ℝ) ⟪ξ, v⟫ • ContinuousLinearMap.id ℂ X) C := by
+  simpa using FourierMultiplierBound.directionalHilbert_pow_of_riesz_pow (k := 1) hp hv
+    (by simpa using h)
+
+/-- **Odd powers of a Riesz symbol control the Hilbert symbol.** For odd `k`, a multiplier bound
+for the `k`-th power of the Riesz symbol in a unit direction implies the directional Hilbert
+multiplier bound with the same constant: the limiting symbol `(-i sgn ⟪ξ, v⟫) ^ k` is
+`± (-i sgn ⟪ξ, v⟫)`. This conclusion holds at every nonzero exponent. -/
+theorem FourierMultiplierBound.directionalHilbert_of_riesz_pow (hp : p ≠ 0) {v : V}
+    (hv : ‖v‖ = 1) {k : ℕ} (hk : Odd k)
+    (h : FourierMultiplierBound p
+      (fun ξ : V ↦ rieszSymbol v ξ ^ k • ContinuousLinearMap.id ℂ X) C) :
+    FourierMultiplierBound p
+      (fun ξ : V ↦ rieszSymbol (1 : ℝ) ⟪ξ, v⟫ • ContinuousLinearMap.id ℂ X) C := by
+  have hc : ‖((-1 : ℂ) ^ (k / 2))‖₊ = 1 := by simp
+  have h' := (h.directionalHilbert_pow_of_riesz_pow hp hv k).smul ((-1 : ℂ) ^ (k / 2))
+  rw [hc, one_mul] at h'
+  refine h'.congr (.of_forall fun ξ ↦ ?_)
+  simp [smul_smul, rieszSymbol_one_pow_of_odd hk, ← mul_assoc, ← mul_pow]
 
 /-- The directional Hilbert multiplier norm is no larger than the Riesz multiplier norm
 in the same unit direction, allowing infinite norms. -/
@@ -142,5 +183,49 @@ theorem fourierMultiplierNorm_directionalHilbert_le_riesz (hp : p ≠ 0) {v : V}
   apply le_fourierMultiplierNorm_iff.mpr
   intro C hC
   exact (hC.directionalHilbert_of_riesz hp hv).norm_le
+
+/-- The line Hilbert multiplier norm is no larger than the multiplier norm of any odd power of a
+unit-direction Riesz symbol on a Euclidean space, for arbitrary complex Banach fibres. -/
+theorem fourierMultiplierNorm_hilbert_le_riesz_pow (hp : p ≠ 0) {v : V} (hv : ‖v‖ = 1)
+    {k : ℕ} (hk : Odd k) :
+    fourierMultiplierNorm p
+        (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ≤
+      fourierMultiplierNorm p
+        (fun ξ : V ↦ rieszSymbol v ξ ^ k • ContinuousLinearMap.id ℂ X) := by
+  rw [← fourierMultiplierNorm_comp_inner hp hv]
+  apply le_fourierMultiplierNorm_iff.mpr
+  intro C hC
+  exact (hC.directionalHilbert_of_riesz_pow hp hv hk).norm_le
+
+/-- The line Hilbert multiplier norm is no larger than any unit-direction Riesz multiplier
+norm on a Euclidean space, for arbitrary complex Banach fibres. -/
+theorem fourierMultiplierNorm_hilbert_le_riesz (hp : p ≠ 0) {v : V} (hv : ‖v‖ = 1) :
+    fourierMultiplierNorm p
+        (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ≤
+      fourierMultiplierNorm p (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ X) := by
+  simpa using fourierMultiplierNorm_hilbert_le_riesz_pow (X := X) hp hv odd_one
+
+/-- The line Hilbert multiplier norm is no larger than the multiplier norm of any odd power of a
+regularized unit-direction Riesz symbol, for every nonnegative regularization. -/
+theorem fourierMultiplierNorm_hilbert_le_regularizedRiesz_pow (hp : p ≠ 0) (a : ℝ≥0)
+    {v : V} (hv : ‖v‖ = 1) {k : ℕ} (hk : Odd k) :
+    fourierMultiplierNorm p
+        (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ≤
+      fourierMultiplierNorm p
+        (fun ξ : V ↦ NNReal.regularizedRieszSymbol a v ξ ^ k • ContinuousLinearMap.id ℂ X) := by
+  refine (fourierMultiplierNorm_hilbert_le_riesz_pow hp hv hk).trans ?_
+  apply le_fourierMultiplierNorm_iff.mpr
+  intro C hC
+  exact (hC.riesz_pow_of_regularizedRiesz_pow hp a v k).norm_le
+
+/-- Nonnegative regularization of a unit-direction Riesz symbol cannot lower its multiplier
+norm below the line Hilbert norm. -/
+theorem fourierMultiplierNorm_hilbert_le_regularizedRiesz (hp : p ≠ 0) (a : ℝ≥0)
+    {v : V} (hv : ‖v‖ = 1) :
+    fourierMultiplierNorm p
+        (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ≤
+      fourierMultiplierNorm p
+        (fun ξ : V ↦ NNReal.regularizedRieszSymbol a v ξ • ContinuousLinearMap.id ℂ X) := by
+  simpa using fourierMultiplierNorm_hilbert_le_regularizedRiesz_pow (X := X) hp a hv odd_one
 
 end TauCeti

@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.Units
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
-import Mathlib.Tactic.NormNum.LegendreSymbol
 
 /-!
 # Orders of class number one in imaginary quadratic fields
@@ -187,9 +186,8 @@ private theorem fundamentalDiscriminantChar_two_three_of_eq_neg_four
     fundamentalDiscriminantChar D hD (2 : ℕ) = 0 ∧
       fundamentalDiscriminantChar D hD (3 : ℕ) = -1 := by
   subst h
-  rw [← Int.cast_natCast, ← Int.cast_natCast (R := ZMod _), fundamentalDiscriminantChar_neg_four,
-    fundamentalDiscriminantChar_neg_four]
-  decide
+  exact ⟨TauCeti.Multiquadratic.fundamentalDiscriminantChar_neg_four_two hD,
+    TauCeti.Multiquadratic.fundamentalDiscriminantChar_neg_four_three hD⟩
 
 /-- For `D = -3`, `χ_D(2) = -1` and `χ_D(3) = 0`. -/
 private theorem fundamentalDiscriminantChar_two_three_of_eq_neg_three
@@ -197,9 +195,8 @@ private theorem fundamentalDiscriminantChar_two_three_of_eq_neg_three
     fundamentalDiscriminantChar D hD (2 : ℕ) = -1 ∧
       fundamentalDiscriminantChar D hD (3 : ℕ) = 0 := by
   subst h
-  rw [← Int.cast_natCast, ← Int.cast_natCast (R := ZMod _), fundamentalDiscriminantChar_neg_three,
-    fundamentalDiscriminantChar_neg_three]
-  norm_num
+  exact ⟨TauCeti.Multiquadratic.fundamentalDiscriminantChar_neg_three_two hD,
+    TauCeti.Multiquadratic.fundamentalDiscriminantChar_neg_three_three hD⟩
 
 /-! ### Class number one -/
 

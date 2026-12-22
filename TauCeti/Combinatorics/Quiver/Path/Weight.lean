@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.Algebra.Group.TypeTags.Basic
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Combinatorics.Quiver.Path.Weight
 import Mathlib.Algebra.Group.Hom.Basic
@@ -21,6 +22,7 @@ Supplementary lemmas for Mathlib's multiplicative (`Quiver.Path.weight`) and add
 
 * single-arrow paths (`Quiver.Path.weight_toPath`, `Quiver.Path.addWeight_toPath`),
 * constant weights (`Quiver.Path.weight_const`, `Quiver.Path.addWeight_const`),
+* lower bounds from arrow weights (`Quiver.Path.one_le_weight`, `Quiver.Path.addWeight_nonneg`),
 * extensionality in the arrow weight (`Quiver.Path.weight_congr`, `Quiver.Path.addWeight_congr`),
 * pointwise products and sums of arrow weights in a commutative monoid
   (`Quiver.Path.weight_mul`, `Quiver.Path.addWeight_add`), and pointwise quotients and
@@ -73,6 +75,16 @@ theorem weight_const (c : M) {a b : V} (p : Quiver.Path a b) :
   induction p with
   | nil => simp
   | cons p e ih => simp [ih, pow_succ]
+
+/-- In an ordered monoid, if every arrow has weight at least `1`, so does every path. -/
+@[to_additive addWeight_nonneg
+/-- In an ordered additive monoid, if every arrow has nonnegative weight, so does every path. -/]
+theorem one_le_weight [Preorder M] [MulLeftMono M] {w : ∀ {a b : V}, (a ⟶ b) → M}
+    (hw : ∀ {a b : V} (e : a ⟶ b), 1 ≤ w e) {a b : V} (p : Quiver.Path a b) :
+    1 ≤ p.weight w := by
+  induction p with
+  | nil => simp
+  | cons p e ih => simpa only [weight_cons] using one_le_mul ih (hw e)
 
 /-- Path weights agree if the arrow weights agree whenever both endpoints are vertices
 of the path. -/

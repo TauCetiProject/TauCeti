@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.Algebra.Lie.Symplectic.Transvection
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
@@ -39,45 +38,32 @@ open LinearMap (BilinForm)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-section CommRing
-
-variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V] {B : BilinForm K V}
-
-private abbrev rankOne (hB : B.IsAlt) (u : V) : skewAdjointLieSubalgebra B :=
-  ⟨(B.flip u).smulRight u, smulRight_flip_mem_skewAdjointSubmodule hB u⟩
-
-end CommRing
-
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : BilinForm K V}
 
 private theorem rankOne_mem_of_pairing_ne_zero [NeZero (2 : K)] (hB : B.IsAlt)
     (I : LieIdeal K (skewAdjointLieSubalgebra B)) {X : skewAdjointLieSubalgebra B}
-    (hX : X ∈ I) {u : V} (hu : B (X.val u) u ≠ 0) : rankOne hB u ∈ I := by
-  have hm := I.lie_mem (x := rankOne hB u) (I.lie_mem (x := rankOne hB u) hX)
-  have heq : ⁅rankOne hB u, ⁅rankOne hB u, X⁆⁆ = (-(2 : K) * B (X.val u) u) • rankOne hB u :=
-    by
-      apply Subtype.ext
-      rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket]
-      exact (B.flip u).lie_smulRight_lie_smulRight u (hB.self_eq_zero u) X.val
-  rw [heq] at hm
+    (hX : X ∈ I) {u : V} (hu : B (X.val u) u ≠ 0) : hB.transvectionGenerator u ∈ I := by
+  have hm := I.lie_mem (x := hB.transvectionGenerator u)
+    (I.lie_mem (x := hB.transvectionGenerator u) hX)
+  rw [hB.lie_transvectionGenerator_lie_transvectionGenerator] at hm
   exact (I.toSubmodule.smul_mem_iff (mul_ne_zero (neg_ne_zero.mpr (NeZero.ne _)) hu)).mp hm
 
 /-- Membership of a rank-one operator propagates along every nonzero pairing. -/
 private theorem rankOne_mem_of_apply_ne_zero [NeZero (2 : K)] (hB : B.IsAlt)
-    (I : LieIdeal K (skewAdjointLieSubalgebra B)) {u v : V} (hu : rankOne hB u ∈ I)
-    (huv : B u v ≠ 0) : rankOne hB v ∈ I := by
+    (I : LieIdeal K (skewAdjointLieSubalgebra B)) {u v : V} (hu : hB.transvectionGenerator u ∈ I)
+    (huv : B u v ≠ 0) : hB.transvectionGenerator v ∈ I := by
   apply rankOne_mem_of_pairing_ne_zero hB I hu
   have hvu : B v u ≠ 0 := by rwa [← hB.neg_eq, neg_ne_zero]
-  simpa [rankOne, smul_eq_mul] using mul_ne_zero hvu huv
+  simpa [smul_eq_mul] using mul_ne_zero hvu huv
 
 private theorem eq_top_of_rankOne_mem [FiniteDimensional K V] (hB : B.IsAlt)
     (hnd : B.Nondegenerate) (I : LieIdeal K (skewAdjointLieSubalgebra B))
-    (hall : ∀ v, rankOne hB v ∈ I) : I = ⊤ := by
+    (hall : ∀ v, hB.transvectionGenerator v ∈ I) : I = ⊤ := by
   have hspan : B.skewAdjointSubmodule ≤
       I.toSubmodule.map (skewAdjointLieSubalgebra B).toSubmodule.subtype := by
     rw [← span_smulRight_flip_eq_skewAdjointSubmodule hB hnd, Submodule.span_le]
     rintro _ ⟨v, rfl⟩
-    exact ⟨rankOne hB v, hall v, rfl⟩
+    exact ⟨hB.transvectionGenerator v, hall v, hB.coe_transvectionGenerator v⟩
   let p := (skewAdjointLieSubalgebra B).toSubmodule
   have htop : (⊤ : Submodule K p).map p.subtype ≤ I.toSubmodule.map p.subtype := by
     calc
@@ -102,10 +88,9 @@ private theorem eq_top_of_skewAdjoint_ideal_ne_bot [NeZero (2 : K)] [FiniteDimen
   intro v
   by_cases hv : v = 0
   · subst v
-    have hz : rankOne hB 0 = 0 := Subtype.ext (by simp)
-    rw [hz]
+    rw [hB.transvectionGenerator_zero]
     exact I.zero_mem
-  obtain ⟨w, huw, hvw⟩ := hnd.exists_apply_ne_zero_and_apply_ne_zero hu0 hv
+  obtain ⟨w, huw, hvw⟩ := hnd.1.exists_apply_ne_zero_and_apply_ne_zero hu0 hv
   exact rankOne_mem_of_apply_ne_zero hB I (rankOne_mem_of_apply_ne_zero hB I hNu huw)
     (by rwa [← hB.neg_eq, neg_ne_zero])
 

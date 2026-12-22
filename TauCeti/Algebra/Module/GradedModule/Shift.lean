@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Internal
+public import TauCeti.LinearAlgebra.Graded.Shift
 
 /-!
 # Shifting an internal grading
@@ -81,6 +82,11 @@ theorem shift_shift (G : InternalGrading R M ι) (c d : ι) :
     (G.shift c).shift d = G.shift (d + c) := by
   ext p
   simp [add_assoc]
+
+/-- The pieces of a shifted internal grading are the shifted family of pieces. -/
+theorem shift_piece_eq (G : InternalGrading R M ι) (c : ι) :
+    (G.shift c).piece = Graded.shift G.piece c :=
+  funext fun p ↦ by rw [shift_piece, Graded.shift_apply]
 
 /-- An element of degree zero has degree `-c` after shifting the grading by `c`. -/
 theorem mem_shift_piece_neg_of_mem_zero (G : InternalGrading R M ι) (c : ι) {x : M}

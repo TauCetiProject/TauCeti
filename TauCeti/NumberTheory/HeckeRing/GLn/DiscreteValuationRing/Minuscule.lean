@@ -15,6 +15,7 @@ import Mathlib.Data.Fintype.Fin
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -306,25 +307,9 @@ theorem map_mem_conjAct_minusculeDiag_iff (hϖ : Irreducible ϖ) (hπ : algebraM
       hϖ.maximalIdeal_eq]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)
   · intro h
-    -- every entry of `η_j⁻¹ γ η_j` lies in `R`
-    have hent (a b : Fin n) : ∃ r : R, algebraMap R K r =
-        ((((minusculeDiag π n j)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
-          minusculeDiag π n j : GL (Fin n) K)) : Matrix (Fin n) (Fin n) K) a b := by
-      rw [coe_minusculeDiag_inv_mul_mul_apply, GeneralLinearGroup.val_map_apply, map_apply]
-      by_cases ha : (a : ℕ) < j <;> by_cases hb : (b : ℕ) < j
-      · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b, by simp only [ha, hb, ite_true]; field_simp⟩
-      · obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp
-          (hϖ.maximalIdeal_eq ▸ h a b ha (by omega))
-        refine ⟨x, ?_⟩
-        simp only [ha, hb, ite_true, ite_false, Units.val_one, mul_one]
-        rw [← hx, map_mul, hπ]
-        field_simp
-      · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b * ϖ, by simp [ha, hb, hπ]⟩
-      · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b, by simp [ha, hb]⟩
-    choose A hA using hent
-    exact inv_mul_map_mul_mem_integralGL_of_map_eq
-      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
-      (A := Matrix.of A) (by ext a b; exact hA a b)
+    rw [minusculeDiag]
+    exact diagGL_inv_mul_map_mul_mem_integralGL hϖ hπ (fun a : Fin n ↦ (a : ℕ) < j)
+      fun a b ha hb ↦ h a b ha (not_lt.mp hb)
 
 /-- `GL_n(R) ∩ η_j GL_n(R) η_j⁻¹` is the preimage of the stabilizer of `S_j` under reduction
 `GL_n(R) → GL_n(k)`: an entry reduces to zero exactly when it lies in the maximal ideal. -/

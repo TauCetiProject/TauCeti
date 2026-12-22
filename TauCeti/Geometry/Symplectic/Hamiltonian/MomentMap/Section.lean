@@ -31,7 +31,9 @@ of `μ` over an open set `U ⊆ 𝔤*` is a map `s : 𝔤* → M`, smooth on `U`
 
 `Ψ_s(X, c) = exp X • s c`, for `(X, c) ∈ 𝔤 × U`
 
-(`TauCeti.torusAngleMap`), sweeps the section around by the group. Its differential is
+(`TauCeti.torusAngleMap`), sweeps the section around by the group. The angle map and its
+differential are defined for maps `s : P → M` from any normed space, such as a family
+`s : 𝔤* × F → M` of sections parametrized by a slice `F` of the levels of `μ`. Its differential is
 `dΨ_s(Y, b) = Y_M + d(g •)(ds b)` for `g = exp X` (`TauCeti.mfderiv_torusAngleMap`), and it pulls
 `σ` back to
 
@@ -62,7 +64,7 @@ Unqualified names below are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 
 ## Main definitions
 
-* `TauCeti.torusAngleMap I G s`: the angle map `(X, c) ↦ exp X • s c` of a map `s : 𝔤* → M`.
+* `TauCeti.torusAngleMap I G s`: the angle map `(X, c) ↦ exp X • s c` of a map `s : P → M`.
 
 ## Main results
 
@@ -71,9 +73,12 @@ Unqualified names below are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 * `TauCeti.mfderiv_mulInvariantExp_smul_const`: the differential `Y ↦ Y_M` of the orbit map
   `X ↦ exp X • y`.
 * `eval₂_fundamentalVectorField_mfderiv_smul`: `σ(ξ_M, d(g •) v) = dμ_x(v)(ξ)` at `g • x`.
-* `eval₂_fundamentalVectorField_mfderiv_smul_section`: `σ(Y_M, d(g •)(ds b)) = b Y` along a
-  section.
+* `differential_mfderiv_section`: `dμ(ds b)(ξ) = π b ξ` for a map `s` with `μ ∘ s` linear.
+* `eval₂_fundamentalVectorField_mfderiv_smul_section`: `σ(Y_M, d(g •)(ds b)) = π b Y` when the
+  moment map along `s` is a continuous linear map `π`, such as the identity along a section.
 * `eval₂_mfderiv_torusAngleMap`: the pullback of `σ` by the angle map of a section.
+* `eval₂_fundamentalVectorField_mfderiv_torusAngleMap`: `σ(Y_M, dΨ_s(Z, (b, w))) = b Y` for the
+  angle map of a family `s : 𝔤* × F → M` of sections.
 * `eval₂_mfderiv_torusAngleMap_section`: the pullback of `σ` by a section moved by the group.
 * `exists_contDiffOn_eval₂_mfderiv_torusAngleMap_section_eq_zero`: every section over a
   star-convex open set can be made isotropic by moving it by the group.
@@ -112,34 +117,35 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
 /-! ### The angle map of a section -/
 
 variable (I G) in
-/-- The **angle map** `(X, c) ↦ exp X • s c` of a map `s : 𝔤* → M`, typically a section of a
-moment map, for the action of a Lie group `G` with Lie algebra `𝔤 = E` on `M`. -/
-def torusAngleMap (s : StrongDual ℝ E → M) (p : E × StrongDual ℝ E) : M :=
+/-- The **angle map** `(X, c) ↦ exp X • s c` of a map `s : P → M`, typically a section of a
+moment map (`P = 𝔤*`) or a family of such sections parametrized by a slice
+(`P = 𝔤* × F`), for the action of a Lie group `G` with Lie algebra `𝔤 = E` on `M`. -/
+def torusAngleMap (s : P → M) (p : E × P) : M :=
   mulInvariantExp (I := I) (G := G) (p.1 : GroupLieAlgebra I G) • s p.2
 
-omit [TopologicalSpace M] in
+omit [TopologicalSpace M] [NormedAddCommGroup P] [NormedSpace ℝ P] in
 /-- The angle map sends `(X, c)` to `exp X • s c`. -/
 @[simp]
-theorem torusAngleMap_apply (s : StrongDual ℝ E → M) (X : E) (c : StrongDual ℝ E) :
+theorem torusAngleMap_apply (s : P → M) (X : E) (c : P) :
     torusAngleMap I G s (X, c) =
       mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • s c :=
   (rfl)
 
-omit [TopologicalSpace M] in
+omit [TopologicalSpace M] [NormedAddCommGroup P] [NormedSpace ℝ P] in
 /-- The angle map at the angle `0` is the section itself. -/
-theorem torusAngleMap_zero (s : StrongDual ℝ E → M) (c : StrongDual ℝ E) :
+theorem torusAngleMap_zero (s : P → M) (c : P) :
     torusAngleMap I G s (0, c) = s c :=
   -- The zero of `E` is the zero of the Lie algebra `𝔤 = E`.
   (congrArg (· • s c) (mulInvariantExp_zero (I := I) (G := G))).trans (one_smul G (s c))
 
-omit [TopologicalSpace M] in
+omit [TopologicalSpace M] [NormedAddCommGroup P] [NormedSpace ℝ P] in
 /-- **The angle map is equivariant**: translating the angle by `Y` acts by `exp Y`. -/
-theorem mulInvariantExp_smul_torusAngleMap (s : StrongDual ℝ E → M) (Y X : E)
-    (c : StrongDual ℝ E) :
+theorem mulInvariantExp_smul_torusAngleMap (s : P → M) (Y X : E) (c : P) :
     mulInvariantExp (I := I) (G := G) (Y : GroupLieAlgebra I G) • torusAngleMap I G s (X, c) =
       torusAngleMap I G s (Y + X, c) :=
   -- The sum in `E` is the sum in the Lie algebra `𝔤 = E`.
@@ -148,44 +154,46 @@ theorem mulInvariantExp_smul_torusAngleMap (s : StrongDual ℝ E → M) (Y X : E
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- The angle map of a section smooth on `U` is smooth on `𝔤 × U`. -/
-theorem contMDiffOn_torusAngleMap {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ s U) :
-    ContMDiffOn 𝓘(ℝ, E × StrongDual ℝ E) I' ∞ (torusAngleMap I G s) (univ ×ˢ U) := by
-  have hexp : ContMDiff 𝓘(ℝ, E × StrongDual ℝ E) I ∞
-      fun p : E × StrongDual ℝ E ↦ mulInvariantExp (I := I) (G := G) (p.1 : GroupLieAlgebra I G) :=
+theorem contMDiffOn_torusAngleMap {s : P → M} {U : Set P} (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U) :
+    ContMDiffOn 𝓘(ℝ, E × P) I' ∞ (torusAngleMap I G s) (univ ×ˢ U) := by
+  have hexp : ContMDiff 𝓘(ℝ, E × P) I ∞
+      fun p : E × P ↦ mulInvariantExp (I := I) (G := G) (p.1 : GroupLieAlgebra I G) :=
     contMDiff_mulInvariantExp.comp (contMDiff_iff_contDiff.2 contDiff_fst)
-  have hsec : ContMDiffOn 𝓘(ℝ, E × StrongDual ℝ E) I' ∞
-      (fun p : E × StrongDual ℝ E ↦ s p.2) (univ ×ˢ U) :=
+  have hsec : ContMDiffOn 𝓘(ℝ, E × P) I' ∞ (fun p : E × P ↦ s p.2) (univ ×ˢ U) :=
     hs.comp (contMDiff_iff_contDiff.2 contDiff_snd).contMDiffOn fun _ hp ↦ hp.2
   exact (contMDiff_smul (I := I) (I' := I') (n := ∞)).comp_contMDiffOn
     (hexp.contMDiffOn.prodMk hsec)
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
+/-- The angle map of a section smooth on `U` is continuous on every set of points over `U`. -/
+theorem continuousOn_torusAngleMap {s : P → M} {U : Set P} (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U)
+    {W : Set (E × P)} (hWU : ∀ p ∈ W, p.2 ∈ U) : ContinuousOn (torusAngleMap I G s) W :=
+  ((contMDiffOn_torusAngleMap hs).mono fun p hp ↦ ⟨mem_univ _, hWU p hp⟩).continuousOn
+
+omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- The angle map of a section smooth on an open set `U` is differentiable over `U`. -/
-theorem mdifferentiableAt_torusAngleMap {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ s U) {c : StrongDual ℝ E}
-    (hc : c ∈ U) (X : E) :
-    MDifferentiableAt 𝓘(ℝ, E × StrongDual ℝ E) I' (torusAngleMap I G s) (X, c) :=
+theorem mdifferentiableAt_torusAngleMap {s : P → M} {U : Set P} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U) {c : P} (hc : c ∈ U) (X : E) :
+    MDifferentiableAt 𝓘(ℝ, E × P) I' (torusAngleMap I G s) (X, c) :=
   ((contMDiffOn_torusAngleMap hs).contMDiffAt
     ((isOpen_univ.prod hU).mem_nhds ⟨mem_univ _, hc⟩)).mdifferentiableAt (by simp)
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- **The angle directions.** In the direction `(Y, 0)`, the angle map moves its points along the
 fundamental vector field of `Y`: `dΨ_s(Y, 0) = Y_M`. -/
-theorem mfderiv_torusAngleMap_inl {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ s U) {c : StrongDual ℝ E}
-    (hc : c ∈ U) (X Y : E) :
-    mfderiv 𝓘(ℝ, E × StrongDual ℝ E) I' (torusAngleMap I G s) (X, c) (Y, 0) =
+theorem mfderiv_torusAngleMap_inl {s : P → M} {U : Set P} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U) {c : P} (hc : c ∈ U) (X Y : E) :
+    mfderiv 𝓘(ℝ, E × P) I' (torusAngleMap I G s) (X, c) (Y, 0) =
       fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G)
         (torusAngleMap I G s (X, c)) := by
   -- The curve `t ↦ Ψ(X + t Y, c) = exp (t Y) • Ψ(X, c)` is an integral curve of `Y_M`.
-  have hd0 : MDifferentiableAt 𝓘(ℝ, E × StrongDual ℝ E) I' (torusAngleMap I G s)
-      ((X, c) + (0 : ℝ) • ((Y, 0) : E × StrongDual ℝ E)) := by
+  have hd0 : MDifferentiableAt 𝓘(ℝ, E × P) I' (torusAngleMap I G s)
+      ((X, c) + (0 : ℝ) • ((Y, 0) : E × P)) := by
     rw [zero_smul, add_zero]
     exact mdifferentiableAt_torusAngleMap (I := I) (G := G) hU hs hc X
   have hline := hd0.mfderiv_comp_add_smul_apply_one
   rw [zero_smul, add_zero] at hline
-  have hcurve : (fun t : ℝ ↦ torusAngleMap I G s ((X, c) + t • ((Y, 0) : E × StrongDual ℝ E))) =
+  have hcurve : (fun t : ℝ ↦ torusAngleMap I G s ((X, c) + t • ((Y, 0) : E × P))) =
       fun t ↦ mulInvariantExp (I := I) (G := G) (t • (Y : GroupLieAlgebra I G)) •
         torusAngleMap I G s (X, c) := by
     funext t
@@ -232,25 +240,24 @@ theorem mfderiv_mulInvariantExp_smul_const (y : M) (X Y : E) :
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- **The action directions.** In the direction `(0, b)`, the angle map at `(X, c)` is the section
 followed by the action of `exp X`: `dΨ_s(0, b) = d(exp X •)(ds b)`. -/
-theorem mfderiv_torusAngleMap_inr {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ s U) {c : StrongDual ℝ E}
-    (hc : c ∈ U) (X : E) (b : StrongDual ℝ E) :
-    mfderiv 𝓘(ℝ, E × StrongDual ℝ E) I' (torusAngleMap I G s) (X, c) (0, b) =
+theorem mfderiv_torusAngleMap_inr {s : P → M} {U : Set P} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U) {c : P} (hc : c ∈ U) (X : E) (b : P) :
+    mfderiv 𝓘(ℝ, E × P) I' (torusAngleMap I G s) (X, c) (0, b) =
       mfderiv I' I' (fun x : M ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • x)
-        (s c) (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b) := by
+        (s c) (mfderiv 𝓘(ℝ, P) I' s c b) := by
   set g := mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G)
-  have hd0 : MDifferentiableAt 𝓘(ℝ, E × StrongDual ℝ E) I' (torusAngleMap I G s)
-      ((X, c) + (0 : ℝ) • ((0, b) : E × StrongDual ℝ E)) := by
+  have hd0 : MDifferentiableAt 𝓘(ℝ, E × P) I' (torusAngleMap I G s)
+      ((X, c) + (0 : ℝ) • ((0, b) : E × P)) := by
     rw [zero_smul, add_zero]
     exact mdifferentiableAt_torusAngleMap (I := I) (G := G) hU hs hc X
   have hline := hd0.mfderiv_comp_add_smul_apply_one
   rw [zero_smul, add_zero] at hline
-  have hcurve : (fun t : ℝ ↦ torusAngleMap I G s ((X, c) + t • ((0, b) : E × StrongDual ℝ E))) =
+  have hcurve : (fun t : ℝ ↦ torusAngleMap I G s ((X, c) + t • ((0, b) : E × P))) =
       (fun x : M ↦ g • x) ∘ fun t ↦ s (c + t • b) := by
     funext t
     simp [torusAngleMap_apply, g]
   have hc0 : c + (0 : ℝ) • b = c := by simp
-  have hsc : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ E) I' s (c + (0 : ℝ) • b) := by
+  have hsc : MDifferentiableAt 𝓘(ℝ, P) I' s (c + (0 : ℝ) • b) := by
     rw [hc0]
     exact (hs.contMDiffAt (hU.mem_nhds hc)).mdifferentiableAt (by simp)
   have hg : HasMFDerivAt I' I' (fun x : M ↦ g • x) (s (c + (0 : ℝ) • b))
@@ -261,24 +268,23 @@ theorem mfderiv_torusAngleMap_inr {s : StrongDual ℝ E → M} {U : Set (StrongD
   rw [← hline, hcurve, (hg.comp (0 : ℝ) hsc.hasMFDerivAt_comp_add_smul).mfderiv]
   -- Unfold the composite applied to `1`; `rw` cannot see through the tangent-space types.
   change mfderiv I' I' (fun x : M ↦ g • x) (s c)
-    (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s (c + (0 : ℝ) • b) ((1 : ℝ) • b)) = _
+    (mfderiv 𝓘(ℝ, P) I' s (c + (0 : ℝ) • b) ((1 : ℝ) • b)) = _
   rw [one_smul, hc0]
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- **The differential of the angle map.** At `(X, c)`, the angle map moves points along the
 fundamental vector fields in the angle directions, and acts by `exp X` on the differential of the
 section in the action directions: `dΨ_s(Y, b) = Y_M + d(exp X •)(ds b)`. -/
-theorem mfderiv_torusAngleMap {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ s U) {c : StrongDual ℝ E}
-    (hc : c ∈ U) (X Y : E) (b : StrongDual ℝ E) :
-    mfderiv 𝓘(ℝ, E × StrongDual ℝ E) I' (torusAngleMap I G s) (X, c) (Y, b) =
+theorem mfderiv_torusAngleMap {s : P → M} {U : Set P} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U) {c : P} (hc : c ∈ U) (X Y : E) (b : P) :
+    mfderiv 𝓘(ℝ, E × P) I' (torusAngleMap I G s) (X, c) (Y, b) =
       fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G)
           (mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • s c) +
         mfderiv I' I' (fun x : M ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • x)
-          (s c) (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b) := by
+          (s c) (mfderiv 𝓘(ℝ, P) I' s c b) := by
   -- Split `(Y, b) = (Y, 0) + (0, b)`; the differential is additive.
   refine (congrArg _ (Prod.ext (add_zero Y).symm (zero_add b).symm)).trans
-    ((map_add (mfderiv 𝓘(ℝ, E × StrongDual ℝ E) I' (torusAngleMap I G s) (X, c)) (Y, 0)
+    ((map_add (mfderiv 𝓘(ℝ, E × P) I' (torusAngleMap I G s) (X, c)) (Y, 0)
       (0, b)).trans ?_)
   exact congrArg₂ (· + ·) (mfderiv_torusAngleMap_inl hU hs hc X Y)
     (mfderiv_torusAngleMap_inr hU hs hc X b)
@@ -309,31 +315,44 @@ theorem eval₂_fundamentalVectorField_mfderiv_smul (h : σ.HamiltonianTorusData
   exact (h.toIsMomentMap.differential_apply x v ξ).symm
 
 omit [I.Boundaryless] [T2Space G] in
-/-- **The pairing of the orbit and section directions.** If `s` is a section of the moment map
-over an open set `U`, then `σ(ξ_M, d(g •)(ds b)) = b ξ` at `g • s c` for `c ∈ U`: the moment map is
-invariant and `μ ∘ s` is the identity near `c`. -/
-theorem eval₂_fundamentalVectorField_mfderiv_smul_section (h : σ.HamiltonianTorusData μ)
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ s U)
-    (hμs : ∀ c ∈ U, (LinearMap.toContinuousLinearMap (μ (s c)) : StrongDual ℝ E) = c)
-    {c : StrongDual ℝ E} (hc : c ∈ U) (g : G) (ξ : GroupLieAlgebra I G) (b : StrongDual ℝ E) :
-    SmoothBundleForm.eval₂ σ (g • s c) (fundamentalVectorField I' ξ (g • s c))
-      (mfderiv I' I' (fun x : M ↦ g • x) (s c)
-        (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b)) = b ξ := by
+/-- **The moment map along a section.** If `μ ∘ s` agrees with a continuous linear map
+`π : P → 𝔤*` on an open set `U`, then `dμ(ds_c b)(ξ) = π b ξ` for `c ∈ U`: near `c`, the
+differential of `μ ∘ s` is `π`. -/
+theorem differential_mfderiv_section (h : σ.HamiltonianTorusData μ) {s : P → M} {U : Set P}
+    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U) (π : P →L[ℝ] StrongDual ℝ E)
+    (hμs : ∀ c ∈ U, (LinearMap.toContinuousLinearMap (μ (s c)) : StrongDual ℝ E) = π c)
+    {c : P} (hc : c ∈ U) (b : P) (ξ : GroupLieAlgebra I G) :
+    h.toIsMomentMap.differential (s c) (mfderiv 𝓘(ℝ, P) I' s c b) ξ = π b ξ := by
   set f : M → ℝ := fun x ↦ μ x ξ
   have hf : ContMDiff I' 𝓘(ℝ) ∞ f := h.contMDiff ξ
-  have hsc : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ E) I' s c :=
+  have hsc : MDifferentiableAt 𝓘(ℝ, P) I' s c :=
     (hs.contMDiffAt (hU.mem_nhds hc)).mdifferentiableAt (by simp)
-  -- Near `c`, the component `μ_ξ ∘ s` is the evaluation `c' ↦ c' ξ`.
-  have hloc : f ∘ s =ᶠ[𝓝 c] fun c' : StrongDual ℝ E ↦ c' ξ :=
+  -- `ξ` lives in `𝔤 = T₁G`, read as a vector of the model space `E` to evaluate covectors.
+  -- Near `c`, the component `μ_ξ ∘ s` is the linear map `c' ↦ π c' ξ`.
+  have hloc : f ∘ s =ᶠ[𝓝 c] fun c' : P ↦ π c' (show E from ξ) :=
     eventually_of_mem (hU.mem_nhds hc) fun c' hc' ↦
       congrArg (fun L : StrongDual ℝ E ↦ L ξ) (hμs c' hc')
-  rw [h.eval₂_fundamentalVectorField_mfderiv_smul, h.toIsMomentMap.differential_apply]
+  rw [h.toIsMomentMap.differential_apply]
   refine (mvfderiv_comp_apply c (hf.mdifferentiableAt (by simp)) hsc b).symm.trans ?_
   rw [hloc.mvfderiv_eq]
   refine (mvfderiv_eq_fderiv_apply _ c b).trans ?_
-  -- `ξ` lives in `𝔤 = T₁G`, read as a vector of the model space `E` to evaluate covectors.
-  have hev := (ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).hasFDerivAt (x := c)
-  exact congrArg (fun L : StrongDual ℝ E →L[ℝ] ℝ ↦ L b) hev.fderiv
+  have hev := ((ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).comp π).hasFDerivAt (x := c)
+  exact congrArg (fun L : P →L[ℝ] ℝ ↦ L b) hev.fderiv
+
+omit [I.Boundaryless] [T2Space G] in
+/-- **The pairing of the orbit and section directions.** If `s : P → M` is smooth on an open set
+`U` and the moment map along `s` is a continuous linear map `π : P → 𝔤*` on `U`, then
+`σ(ξ_M, d(g •)(ds b)) = π b ξ` at `g • s c` for `c ∈ U`: the moment map is invariant. For a section
+of the moment map, `P = 𝔤*` and `π` is the identity. -/
+theorem eval₂_fundamentalVectorField_mfderiv_smul_section (h : σ.HamiltonianTorusData μ)
+    {s : P → M} {U : Set P} (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U)
+    (π : P →L[ℝ] StrongDual ℝ E)
+    (hμs : ∀ c ∈ U, (LinearMap.toContinuousLinearMap (μ (s c)) : StrongDual ℝ E) = π c)
+    {c : P} (hc : c ∈ U) (g : G) (ξ : GroupLieAlgebra I G) (b : P) :
+    SmoothBundleForm.eval₂ σ (g • s c) (fundamentalVectorField I' ξ (g • s c))
+      (mfderiv I' I' (fun x : M ↦ g • x) (s c) (mfderiv 𝓘(ℝ, P) I' s c b)) = π b ξ := by
+  rw [h.eval₂_fundamentalVectorField_mfderiv_smul]
+  exact h.differential_mfderiv_section hU hs π hμs hc b ξ
 
 /-- **The symplectic form in angle coordinates.** If `s` is a section of the moment map over an
 open set `U`, its angle map `Ψ_s(X, c) = exp X • s c` pulls `σ` back to
@@ -362,11 +381,12 @@ theorem eval₂_mfderiv_torusAngleMap (h : σ.HamiltonianTorusData μ) (hU : IsO
     h.eval₂_fundamentalVectorField_fundamentalVectorField _ _ x
   have hcross₁ : SmoothBundleForm.eval₂ σ x
       (fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G) x) (A b') = b' Y :=
-    h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs hμs hc _ _ b'
+    h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs (.id ℝ _) hμs hc _ _ b'
   have hcross₂ : SmoothBundleForm.eval₂ σ x (A b)
       (fundamentalVectorField (I := I) (G := G) I' (Y' : GroupLieAlgebra I G) x) = -b Y' := by
     rw [SmoothBundleForm.eval₂_swap]
-    exact congrArg Neg.neg (h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs hμs hc _ _ b)
+    exact congrArg Neg.neg
+      (h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs (.id ℝ _) hμs hc _ _ b)
   have hpres : SmoothBundleForm.eval₂ σ x (A b) (A b') =
       SmoothBundleForm.eval₂ σ (s c) (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b)
         (mfderiv 𝓘(ℝ, StrongDual ℝ E) I' s c b') :=
@@ -380,6 +400,55 @@ theorem eval₂_mfderiv_torusAngleMap (h : σ.HamiltonianTorusData μ) (hU : IsO
   rw [hΨ, hΨ, SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
     SmoothBundleForm.eval₂_add_right, horb, hcross₁, hcross₂, hpres]
   ring
+
+section Slice
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] in
+/-- **The moment map in angle–slice coordinates.** If `s : 𝔤* × F → M` is a family of sections of
+the moment map over `U`, then `μ (Ψ_s(X, (c, y))) = c` for `(c, y) ∈ U`: the moment map is
+invariant. -/
+theorem toContinuousLinearMap_apply_torusAngleMap (h : σ.HamiltonianTorusData μ)
+    {s : StrongDual ℝ E × F → M} {U : Set (StrongDual ℝ E × F)}
+    (hμs : ∀ q ∈ U, (LinearMap.toContinuousLinearMap (μ (s q)) : StrongDual ℝ E) = q.1)
+    {q : StrongDual ℝ E × F} (hq : q ∈ U) (X : E) :
+    (LinearMap.toContinuousLinearMap (μ (torusAngleMap I G s (X, q))) : StrongDual ℝ E) = q.1 := by
+  rw [torusAngleMap_apply, h.apply_smul_eq, hμs q hq]
+
+/-- **The pairing of an orbit direction with the angle–slice coordinates.** If `s : 𝔤* × F → M` is
+a family of sections of the moment map over an open set `U`, then at `Ψ_s(X, q)` with `q ∈ U` an
+orbit direction `Y_M` pairs with `dΨ_s(Z, (b, w))` to `b Y`: the orbit directions pair only with
+the action coordinates. -/
+theorem eval₂_fundamentalVectorField_mfderiv_torusAngleMap (h : σ.HamiltonianTorusData μ)
+    {s : StrongDual ℝ E × F → M} {U : Set (StrongDual ℝ E × F)} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × F) I' ∞ s U)
+    (hμs : ∀ q ∈ U, (LinearMap.toContinuousLinearMap (μ (s q)) : StrongDual ℝ E) = q.1)
+    {q : StrongDual ℝ E × F} (hq : q ∈ U) (X Y : E) (v : E × (StrongDual ℝ E × F)) :
+    SmoothBundleForm.eval₂ σ (torusAngleMap I G s (X, q))
+        (fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G)
+          (torusAngleMap I G s (X, q)))
+        (mfderiv 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' (torusAngleMap I G s) (X, q) v) =
+      v.2.1 Y := by
+  -- Split `dΨ_s(Z, w) = Z_M + d(g •)(ds w)`; the orbits are isotropic, and the moment map along `s`
+  -- is the projection `(c, y) ↦ c`.
+  obtain ⟨Z, w⟩ := v
+  set x := torusAngleMap I G s (X, q)
+  let A : TangentSpace I' x :=
+    mfderiv I' I' (fun z : M ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • z)
+      (s q) (mfderiv 𝓘(ℝ, StrongDual ℝ E × F) I' s q w)
+  have hΨ : mfderiv 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' (torusAngleMap I G s) (X, q) (Z, w) =
+      fundamentalVectorField (I := I) (G := G) I' (Z : GroupLieAlgebra I G) x + A :=
+    mfderiv_torusAngleMap hU hs hq X Z w
+  have horb : SmoothBundleForm.eval₂ σ x
+      (fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G) x)
+      (fundamentalVectorField (I := I) (G := G) I' (Z : GroupLieAlgebra I G) x) = 0 :=
+    h.eval₂_fundamentalVectorField_fundamentalVectorField _ _ x
+  rw [hΨ, SmoothBundleForm.eval₂_add_right, horb, zero_add]
+  exact h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs
+    (.fst ℝ (StrongDual ℝ E) F) hμs hq _ _ w
+
+end Slice
 
 /-! ### Isotropic sections -/
 

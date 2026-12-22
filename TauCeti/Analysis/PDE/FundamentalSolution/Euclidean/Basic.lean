@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Analysis.InnerProductSpace.NormPow
 public import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -35,7 +36,16 @@ The distributional identity `-Δ Gₙ = δ₀` is proved from the derivative for
 ## Main declarations
 
 * `TauCeti.newtonianKernel`: the normalized kernel in dimension `n = 1` or `n ≥ 3`.
+* `TauCeti.continuous_newtonianKernel_of_le_two`: for `n ≤ 2` the kernel is continuous.
 * `TauCeti.hasFDerivAt_newtonianKernel`: its derivative away from the origin.
+* `TauCeti.newtonianKernel_nonneg`, `TauCeti.inv_mul_measureReal_ball_pos`: the signs of the
+  kernel and of its normalizing coefficient for `n ≥ 3`.
+* `TauCeti.tendsto_newtonianKernel_nhdsNE_zero_atTop`,
+  `TauCeti.tendsto_newtonianKernel_cocompact`: for `n ≥ 3` the kernel tends to `+∞` at its pole
+  and to `0` at infinity.
+* `TauCeti.rpow_mul_newtonianKernel_inv_smul`: the kernel is homogeneous of degree `2 - n`.
+* `TauCeti.newtonianKernel_smul_sub_le`: along a ray, the kernel with a pole of smaller norm
+  decreases.
 * `TauCeti.norm_fderiv_newtonianKernel`: the `‖x‖ ^ (1 - n)` operator norm of that derivative.
 * `TauCeti.laplacian_newtonianKernel`: the pointwise equation `Δ Gₙ = 0` away from the origin.
 * `TauCeti.not_harmonicAt_zero_of_eventuallyEq_newtonianKernel`: the pole is not removable; no
@@ -81,6 +91,14 @@ theorem newtonianKernel_def (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
 theorem measurable_newtonianKernel (n : ℕ) : Measurable (newtonianKernel n) := by
   rw [funext (newtonianKernel_def n)]
   fun_prop
+
+/-- For `n ≤ 2` the exponent `2 - n` is nonnegative, so the Newtonian kernel is continuous. -/
+theorem continuous_newtonianKernel_of_le_two {n : ℕ} (hn : n ≤ 2) :
+    Continuous (newtonianKernel n) := by
+  have hn2 : (n : ℝ) ≤ 2 := by exact_mod_cast hn
+  have hexp : (0 : ℝ) ≤ 2 - n := by linarith
+  exact (continuous_const.mul (continuous_norm.rpow_const fun _ ↦ Or.inr hexp)).congr
+    fun y ↦ (newtonianKernel_def n y).symm
 
 /-- The totalized Newtonian kernel takes the value zero at its pole. -/
 @[simp]
@@ -129,6 +147,14 @@ theorem newtonianKernel_smul (n : ℕ) (r : ℝ)
   rw [newtonianKernel_def, newtonianKernel_def, norm_smul,
     Real.mul_rpow (norm_nonneg r) (norm_nonneg x)]
   ring
+
+/-- **Homogeneity of the Newtonian kernel** under a positive dilation, in every dimension:
+`R^(2 - n) Φ(R⁻¹ • z) = Φ(z)` for `R > 0`. -/
+theorem rpow_mul_newtonianKernel_inv_smul (n : ℕ) {R : ℝ} (hR : 0 < R)
+    (z : EuclideanSpace ℝ (Fin n)) :
+    R ^ (2 - (n : ℝ)) * newtonianKernel n (R⁻¹ • z) = newtonianKernel n z := by
+  rw [newtonianKernel_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le),
+    Real.inv_rpow hR.le, ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos hR _).ne', one_mul]
 
 /-- Away from its pole, and outside dimension two, the Newtonian kernel does not vanish. -/
 theorem newtonianKernel_ne_zero (n : ℕ) (hn : n ≠ 2) {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
@@ -192,6 +218,34 @@ theorem newtonianKernel_lt_newtonianKernel_of_norm_lt (n : ℕ) (hn : n ≠ 2)
   exact newtonianKernel_rpow_sq_lt n hn (pos_of_ne_euclideanSpace hx)
     (by positivity) (by nlinarith [norm_nonneg x, norm_nonneg y])
 
+/-- For `n ≥ 3` the normalizing coefficient `(n (n - 2) ωₙ)⁻¹` of the Newtonian kernel is
+positive. -/
+theorem inv_mul_measureReal_ball_pos (n : ℕ) (hn : 3 ≤ n) :
+    0 < ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ := by
+  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hn2 : (0 : ℝ) < n - 2 := by linarith
+  exact inv_pos.2 (mul_pos (mul_pos hn0 hn2) (volume_real_unitBall_pos n))
+
+/-- For `n ≥ 3` the Newtonian kernel is nonnegative. -/
+theorem newtonianKernel_nonneg (n : ℕ) (hn : 3 ≤ n) (y : EuclideanSpace ℝ (Fin n)) :
+    0 ≤ newtonianKernel n y := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp
+  · exact (newtonianKernel_pos n hn hy).le
+
+/-- Along the ray `u ↦ u • a`, `u ≥ 1`, the kernel with a pole `b` of norm at most `‖a‖`
+decreases: `‖u • a - b‖` increases with `u`. The displacement `u • a - b` at the smaller
+parameter must not be zero, because the kernel is `0` at the pole. -/
+theorem newtonianKernel_smul_sub_le (n : ℕ) {a b : EuclideanSpace ℝ (Fin n)}
+    (hab : ‖b‖ ≤ ‖a‖) {u v : ℝ} (hu : 1 ≤ u) (huv : u ≤ v) (hne : u • a - b ≠ 0) :
+    newtonianKernel n (v • a - b) ≤ newtonianKernel n (u • a - b) := by
+  rcases eq_or_ne n 2 with rfl | hn
+  · simp
+  rcases (monotoneOn_norm_smul_sub hab hu (hu.trans huv) huv).lt_or_eq with h | h
+  · exact (newtonianKernel_lt_newtonianKernel_of_norm_lt n hn hne h).le
+  · exact (newtonianKernel_eq_of_norm_eq n h.symm).le
+
 /-- The Fréchet derivative of the Newtonian kernel away from its pole. -/
 theorem hasFDerivAt_newtonianKernel (n : ℕ) (hn : n ≠ 2)
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
@@ -234,6 +288,17 @@ theorem tendsto_newtonianKernel_nhdsNE_zero_atTop (n : ℕ) (hn : 3 ≤ n) :
     (tendsto_rpow_neg_nhdsGT_zero (by linarith)).comp tendsto_norm_nhdsNE_zero
   rw [funext (newtonianKernel_def n)]
   exact hpow.const_mul_atTop hC
+
+/-- In dimensions `n ≥ 3` the Newtonian kernel tends to `0` at infinity. -/
+theorem tendsto_newtonianKernel_cocompact (n : ℕ) (hn : 3 ≤ n) :
+    Tendsto (newtonianKernel n) (cocompact (EuclideanSpace ℝ (Fin n))) (𝓝 0) := by
+  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hpow : Tendsto (fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y‖ ^ (2 - (n : ℝ)))
+      (cocompact _) (𝓝 0) := by
+    simpa only [neg_sub, Function.comp_def] using
+      (tendsto_rpow_neg_atTop (y := (n : ℝ) - 2) (by linarith)).comp tendsto_norm_cocompact_atTop
+  rw [funext (newtonianKernel_def n)]
+  simpa only [mul_zero] using hpow.const_mul _
 
 /-- Away from dimension two and dimension zero, the Newtonian kernel is not differentiable at its
 pole: it is unbounded there in dimensions `n ≥ 3`, but takes the value `0` at the origin, and it is
