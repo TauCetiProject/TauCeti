@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # The level-`ℓ` affine Weyl group
