@@ -105,7 +105,7 @@ theorem commute_specializedK (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
 variable (D) in
 /-- **`K_y² = 1` in `U_R`** when `v = 1` in `R`: in `U_A`, the difference `K_y - K_y⁻¹` is
 `(v - v⁻¹) [K_y; 0 choose 1]`. -/
-@[simp] theorem specializedK_mul_self (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) :
+theorem specializedK_mul_self (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) :
     specializedK D R y * specializedK D R y = 1 := by
   have h : specializedK D R y = specializedK D R (-y) := by
     have hA : (⟨k D v y, k_mem_integralForm y⟩ : integralForm D 𝕂) -
