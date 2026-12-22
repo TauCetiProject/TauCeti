@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Cuspidal
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Iwasawa
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Group.SliceIntegral
 import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 import TauCeti.NumberTheory.LocalField.Topology
@@ -18,6 +20,7 @@ import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.SliceDescent
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
 import TauCeti.RingTheory.Idempotents.Radical
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.Topology.Instances.Matrix
@@ -59,11 +62,12 @@ The proof has three steps.
 
 ## Attribution
 
-Adapted from https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6
-(Apache 2.0), file `src/Lib/Adelic/TraceFormula/CoprimeFactors.lean`, declarations
-`New.exists_testFunction_eq_indicator_of_isCompact`, `New.exists_testFunction_eq_indicator`,
-`New.integral_indicator_iwasawaSet_mul`, `New.isImage_blockLocus_smul`,
-`New.measureReal_subgroupOf_localIntGL_ne_zero` and `New.eq_zero_of_coprime_factors`.
+Adapted from `New.exists_testFunction_eq_indicator_of_isCompact`,
+`New.exists_testFunction_eq_indicator`, `New.integral_indicator_iwasawaSet_mul`,
+`New.isImage_blockLocus_smul` and `New.eq_zero_of_coprime_factors` in
+`src/Lib/Adelic/TraceFormula/CoprimeFactors.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -305,43 +309,9 @@ private theorem fiberIntegral_eq_measureReal_smul {p : (w.adicCompletion E)[X]}
     exact h_iff
   · simp [mul_assoc]
 
-omit [IsCMField E] [BorelSpace (GL ι (w.adicCompletion E))] in
-/-- The integral points of a closed subgroup of `GL_n(E_w)` have non-zero finite Haar measure. -/
-private theorem measureReal_subgroupOf_ne_zero {H : Subgroup (GL ι (w.adicCompletion E))}
-    (hH : IsClosed (H : Set (GL ι (w.adicCompletion E)))) (μ : Measure H) [μ.IsHaarMeasure] :
-    μ.real ((K_w).subgroupOf H : Set H) ≠ 0 := by
-  have h_compact : IsCompact ((K_w).subgroupOf H : Set H) :=
-    hH.isClosedEmbedding_subtypeVal.isCompact_preimage isCompact_integralSubgroup
-  rw [measureReal_ne_zero_iff h_compact.measure_ne_top]
-  exact (Subgroup.subgroupOf_isOpen _ _ isOpen_integralSubgroup).measure_ne_zero μ ⟨1, one_mem _⟩
-
 end FiberIntegral
 
 /-! ### The vanishing theorem -/
-
-/-- If some matrix has characteristic polynomial `A * B` with `A`, `B` non-units, some set of
-`deg A` coordinates is neither empty nor everything. -/
-private theorem exists_rank_diagonal_indicator_eq_natDegree {k : Type*} [Field k] {A B : k[X]}
-    (hA : ¬IsUnit A) (hB : ¬IsUnit B) {M : Matrix ι ι k} (hM : M.charpoly = A * B) :
-    ∃ T : Set ι, T.Nonempty ∧ T ≠ Set.univ ∧
-      (diagonal (T.indicator 1) : Matrix ι ι k).rank = A.natDegree := by
-  classical
-  have h_ne : A * B ≠ 0 := hM ▸ M.charpoly_monic.ne_zero
-  have h_card : A.natDegree + B.natDegree = Fintype.card ι := by
-    rw [← natDegree_mul (left_ne_zero_of_mul h_ne) (right_ne_zero_of_mul h_ne), ← hM,
-      charpoly_natDegree_eq_dim]
-  have hA' : 0 < A.natDegree := natDegree_pos_iff_degree_pos.2
-    (degree_pos_of_ne_zero_of_nonunit (left_ne_zero_of_mul h_ne) hA)
-  have hB' : 0 < B.natDegree := natDegree_pos_iff_degree_pos.2
-    (degree_pos_of_ne_zero_of_nonunit (right_ne_zero_of_mul h_ne) hB)
-  obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
-    (n := A.natDegree) (by rw [Finset.card_univ]; lia)
-  refine ⟨T, Finset.coe_nonempty.2 (Finset.card_pos.1 (hT ▸ hA')), fun h ↦ ?_, ?_⟩
-  · rw [Finset.coe_eq_univ] at h
-    rw [h, Finset.card_univ] at hT
-    lia
-  · rw [rank_diagonal, ← hT, ← Fintype.card_coe]
-    exact Fintype.card_congr (Equiv.subtypeEquivRight fun i ↦ by simp)
 
 /-- **Coprime factors.** Let `w` be a split place of `E` and let `A`, `B` be coprime non-units of
 `E_w[X]`. Let `I` be a linear map on the test functions on `G_f` that is invariant under
@@ -361,7 +331,7 @@ theorem map_eq_zero_of_isCuspidalAt_of_isCoprime {F : Type*} [AddCommGroup F] [M
   obtain h_empty | ⟨y₀, hy₀⟩ := (charpolyLocus E ι w (A * B)).eq_empty_or_nonempty
   · exact hI_supp φ fun y hy ↦ (h_empty.le (mem_charpolyLocus.2 hy)).elim
   obtain ⟨T, hT, hT', h_rank⟩ :=
-    exists_rank_diagonal_indicator_eq_natDegree hA hB (mem_charpolyLocus.1 hy₀)
+    Matrix.exists_rank_diagonal_indicator_eq_natDegree hA hB (mem_charpolyLocus.1 hy₀)
   have hp := isIdempotentElem_diagonal_indicator_one (A := w.adicCompletion E) T
   obtain ⟨ψ, n, h_inv, h_sum, h_eq⟩ :=
     exists_forall_conj_eq_and_finsum_eq_zero hw hφ hT hT' I hI
@@ -370,24 +340,12 @@ theorem map_eq_zero_of_isCuspidalAt_of_isCoprime {F : Type*} [AddCommGroup F] [M
   have : BorelSpace (GL ι (w.adicCompletion E)) := ⟨rfl⟩
   set H : Subgroup (GL ι (w.adicCompletion E)) :=
     (Submonoid.centralizer {(diagonal (T.indicator 1) : Matrix ι ι (w.adicCompletion E))}).units
-  have hH : IsClosed (H : Set (GL ι (w.adicCompletion E))) := by
-    convert (Set.isClosed_centralizer
-      {(diagonal (T.indicator 1) : Matrix ι ι (w.adicCompletion E))}).preimage
-        Units.continuous_val using 1
-    ext g
-    rw [SetLike.mem_coe, Submonoid.mem_units_centralizer_singleton_iff, Set.mem_preimage,
-      Set.mem_centralizer_iff]
-    exact ⟨fun h m hm ↦ hm ▸ h.eq.symm, fun h ↦ (h _ rfl).symm⟩
-  -- `GL_n(E_w)` is second countable, so its Haar measure is inner regular.
-  have : SecondCountableTopology (Matrix ι ι (w.adicCompletion E)) :=
-    inferInstanceAs (SecondCountableTopology (ι → ι → w.adicCompletion E))
-  have : SecondCountableTopology (Matrix ι ι (w.adicCompletion E))ᵐᵒᵖ :=
-    MulOpposite.opHomeomorph.symm.secondCountableTopology
-  have : SecondCountableTopology (GL ι (w.adicCompletion E)) :=
-    Units.isEmbedding_embedProduct.secondCountableTopology
+  have hH : IsClosed (H : Set (GL ι (w.adicCompletion E))) :=
+    Submonoid.isClosed_units_centralizer _
   have : LocallyCompactSpace H := hH.locallyCompactSpace
   let μ : Measure H := Measure.haar
-  have h_vol := measureReal_subgroupOf_ne_zero hH μ
+  have h_vol := Subgroup.measureReal_subgroupOf_ne_zero (G := GL ι (w.adicCompletion E))
+    isOpen_integralSubgroup isCompact_integralSubgroup hH μ
   -- A non-zero multiple of `ψ` is the fibre integral of `Ψ`, whose integrals over `g` vanish.
   have h_zero := (isSlice_blockLocus hw huv hp h_rank)
     |>.map_eq_zero_of_integral_eq_zero_of_eq_fiberIntegral (continuous_ofSplitPlace hw) hH
