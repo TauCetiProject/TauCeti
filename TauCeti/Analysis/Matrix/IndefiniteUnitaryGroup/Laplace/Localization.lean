@@ -219,8 +219,7 @@ theorem exists_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ)
       _ ≤ 6 * r ^ 2 :=
           (h.frobenius_norm_subOnePair_fst_submatrix_inr_id_sq_le hB s).trans (by gcongr)
       _ ≤ r := by nlinarith
-  obtain ⟨w, h_near⟩ := exists_unitary_frobenius_norm_star_mul_sub_one_le
-    (h_gram.trans_lt (hr'.trans_lt (by norm_num)))
+  obtain ⟨w, h_near⟩ := exists_unitary_frobenius_norm_star_mul_sub_one_le a
   -- multiplication by the copy of `w⁻¹` changes neither noncompact part in norm
   obtain ⟨s₀, hs₀, hφ⟩ := h.exists_subOnePair_eq_and_phase_eq_zero (star w.val)
     (Unitary.star_mem w.property)

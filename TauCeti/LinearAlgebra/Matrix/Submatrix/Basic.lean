@@ -261,26 +261,26 @@ theorem apply_eq_zero_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype 
 /-- If `K - 1` is `u - 1` placed on the block `σ(m) × σ(m)`, for an injective `σ`, then the block of
 `K * A - 1` on these coordinates is `u * a - 1`, for the block `a = A.submatrix σ σ` of `A`. -/
 theorem submatrix_mul_sub_one_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype m]
-    [Fintype n] [DecidableEq m] [DecidableEq n] [NonAssocRing α] {σ : m → n}
+    [Fintype n] [DecidableEq m] [DecidableEq n] [Ring α] {σ : m → n}
     (hσ : Function.Injective σ) {u : Matrix m m α} {K : Matrix n n α}
     (hK : K - 1 =
       (1 : Matrix n n α).submatrix id σ * ((u - 1) * (1 : Matrix n n α).submatrix σ id))
     (A : Matrix n n α) : (K * A - 1).submatrix σ σ = u * A.submatrix σ σ - 1 := by
-  have h_row (x : m) (i : n) :
-      (K - 1) (σ x) i = ∑ y, (u - 1) x y * (1 : Matrix n n α) (σ y) i := by
-    rw [hK]
-    simp [Matrix.mul_apply, Matrix.one_apply, hσ.eq_iff]
-  have h_block : ((K - 1) * A).submatrix σ σ = (u - 1) * A.submatrix σ σ := by
-    ext x z
-    simp only [submatrix_apply, Matrix.mul_apply, h_row, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    simp [Matrix.one_apply]
+  -- `P * B * Q` is the block of `B`, and `P * Q = 1`
+  let P := (1 : Matrix n n α).submatrix σ id
+  let Q := (1 : Matrix n n α).submatrix id σ
+  have h_sel (B : Matrix n n α) : P * B * Q = B.submatrix σ σ := by
+    rw [submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
+  have h_one : P * Q = 1 := submatrix_one_mul_submatrix_one ⟨σ, hσ⟩
   calc (K * A - 1).submatrix σ σ
-      = ((K - 1) * A).submatrix σ σ + A.submatrix σ σ - (1 : Matrix n n α).submatrix σ σ := by
-        rw [Matrix.sub_mul, Matrix.one_mul]
-        ext; simp
+      = P * ((K - 1) * A + A - 1) * Q := by
+        rw [h_sel, Matrix.sub_mul, Matrix.one_mul, sub_add_cancel]
+    _ = P * Q * ((u - 1) * (P * A * Q)) + P * A * Q - P * Q := by
+        rw [hK]
+        simp only [P, Q, Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul, Matrix.sub_mul,
+          Matrix.mul_one, Matrix.mul_assoc]
     _ = u * A.submatrix σ σ - 1 := by
-        rw [h_block, Matrix.sub_mul, Matrix.one_mul, sub_add_cancel, submatrix_one _ hσ]
+        rw [h_one, h_sel, Matrix.one_mul, Matrix.sub_mul, Matrix.one_mul, sub_add_cancel]
 
 /-- A diagonal matrix vanishing on `σ(m)` annihilates `(1 : Matrix n n α).submatrix id σ` on the
 left. -/
