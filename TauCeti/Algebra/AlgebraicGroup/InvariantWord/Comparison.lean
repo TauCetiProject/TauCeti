@@ -46,7 +46,7 @@ character of the excursion algebra.
 * `TauCeti.InvariantWordAlgebra.cocycleComparison_map`: naturality in the group `Γ`.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_smul`: gauge invariance of the evaluation.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_map`: naturality in the coefficient algebra.
-* `TauCeti.InvariantWordAlgebra.evalCocycle_comap`: naturality in the group `Γ`.
+* `TauCeti.InvariantWordAlgebra.evalCocycle_comp_map`: naturality in the group `Γ`.
 
 ## References
 
@@ -139,35 +139,31 @@ section FreeGroup
 
 variable (e : FreeGroup (Fin n) ≃* Γ)
 
-/-- The pullback along a homomorphism with the values of the identity is the identity. -/
-private theorem cocycleInvariantsMap_eq_self {Δ : Type*} [Group Δ] {η : Δ →* Q} (f : Δ →* Δ)
-    (h : η.comp f = η) (hf : ∀ δ, f δ = δ) (F : cocycleInvariants N φ hφ η) :
-    cocycleInvariantsMap N φ hφ f h F = F :=
-  Subtype.ext <| funext fun _ ↦ funext fun c ↦
-    cocycleInvariantsMap_apply_eq N φ hφ f h F c c fun δ ↦ congrArg c (hf δ).symm
-
-private theorem bijective_cocycleInvariantsMap :
-    Function.Bijective (cocycleInvariantsMap N φ hφ (η' := q) e.toMonoidHom rfl) := by
-  refine Function.bijective_iff_has_inverse.mpr ⟨cocycleInvariantsMap N φ hφ e.symm.toMonoidHom
-    (by ext γ; simp), fun F ↦ ?_, fun F ↦ ?_⟩
-  · rw [cocycleInvariantsMap_cocycleInvariantsMap]
-    exact cocycleInvariantsMap_eq_self N φ hφ _ _ e.symm_apply_apply F
-  · rw [cocycleInvariantsMap_cocycleInvariantsMap]
-    exact cocycleInvariantsMap_eq_self N φ hφ _ _ e.apply_symm_apply F
-
 /-- The structure map at a free basis is bijective, because the tuple of the basis is terminal. -/
 private theorem bijective_ιCocycle : Function.Bijective (ιCocycle N φ hφ q e.toMonoidHom) := by
   have := (isColimitCocycleInvariantsCocone N φ hφ q).isIso_ι_app_of_isTerminal
-    ⟨n, e.toMonoidHom⟩ (MarkedTuple.isTerminalOfBijective _ e.bijective)
-  exact (CommAlgCat.algEquivOfIso (asIso ((cocycleInvariantsCocone N φ hφ q).ι.app
-    ⟨n, e.toMonoidHom⟩))).bijective.comp ULift.up_bijective
+    e.toMarkedTuple e.isTerminalToMarkedTuple
+  let i := CommAlgCat.algEquivOfIso (asIso ((cocycleInvariantsCocone N φ hφ q).ι.app
+    e.toMarkedTuple))
+  -- By `cocycleInvariantsCocone_ι_app`, the component of the cocone is the structure map after
+  -- `ULift.algEquiv`. The passage from the component to `i`, and the value `F` of `ULift.algEquiv`
+  -- at `ULift.up F`, are definitional.
+  have hi (F : cocycleInvariants N φ hφ (q.comp e.toMarkedTuple.mark)) :
+      i (ULift.up F) = ιCocycle N φ hφ q e.toMarkedTuple.mark F :=
+    congrArg (fun f ↦ f.hom (ULift.up F)) (cocycleInvariantsCocone_ι_app N φ hφ q e.toMarkedTuple)
+  -- The mark of `e.toMarkedTuple` is `e.toMonoidHom`, by `MulEquiv.toMarkedTuple_mark`.
+  refine ⟨fun F G h ↦ ULift.up_injective (i.injective ((hi F).trans (h.trans (hi G).symm))),
+    fun x ↦ ?_⟩
+  obtain ⟨F, hF⟩ := i.surjective x
+  exact ⟨F.down, (hi F.down).symm.trans hF⟩
 
 include e in
 private theorem bijective_cocycleComparison :
     Function.Bijective (cocycleComparison N φ hφ q) := by
   refine (Function.Bijective.of_comp_iff _ (bijective_ιCocycle N φ hφ q e)).mp ?_
-  convert bijective_cocycleInvariantsMap N φ hφ q e using 1
-  exact funext (cocycleComparison_ιCocycle N φ hφ q e.toMonoidHom)
+  convert (cocycleInvariantsCongr N φ hφ (η' := q) e rfl).bijective using 1
+  exact funext fun F ↦ (cocycleComparison_ιCocycle N φ hφ q e.toMonoidHom F).trans
+    (cocycleInvariantsCongr_apply N φ hφ e rfl F).symm
 
 /-- **The invariant word algebra of a free group of finite rank.** If `e` is a free basis of `Γ`
 with `n` letters, then the comparison with the invariant functions on crossed cocycles is an
@@ -196,8 +192,8 @@ theorem freeGroupEquiv_symm_apply (F : cocycleInvariants N φ hφ q) :
     (freeGroupEquiv N φ hφ q e).symm F = ιCocycle N φ hφ q e.toMonoidHom
       (cocycleInvariantsMap N φ hφ e.symm.toMonoidHom (by ext γ; simp) F) := by
   rw [AlgEquiv.symm_apply_eq, freeGroupEquiv_apply, cocycleComparison_ιCocycle,
-    cocycleInvariantsMap_cocycleInvariantsMap]
-  exact (cocycleInvariantsMap_eq_self N φ hφ _ _ e.apply_symm_apply F).symm
+    ← cocycleInvariantsCongr_apply N φ hφ e rfl, ← cocycleInvariantsCongr_symm_apply N φ hφ e rfl,
+    AlgEquiv.apply_symm_apply]
 
 /-- The inverse of the isomorphism for a free group of finite rank, as a homomorphism of
 algebras. -/
@@ -237,6 +233,8 @@ theorem evalCocycle_ιCocycle (c : CrossedCocycle ((φ R).comp q)) (μ : FreeGro
     (F : cocycleInvariants N φ hφ (q.comp μ)) :
     evalCocycle c (ιCocycle N φ hφ q μ F) = F.val R (c.comap μ) := by
   rw [evalCocycle_apply, cocycleComparison_ιCocycle]
+  -- The restriction `c.comap μ` is a crossed cocycle for the homomorphism `q.comp μ`: the two
+  -- actions agree by `MonoidHom.comp_assoc`, which is `rfl`.
   exact cocycleInvariantsMap_apply_eq N φ hφ μ rfl F c _ (CrossedCocycle.comap_apply c μ)
 
 /-- Gauge equivalent crossed cocycles give the same evaluation. -/
@@ -261,7 +259,7 @@ evaluation at `c` after the map of invariant word algebras is the evaluation at 
 `c` along `g`. The change of coefficients along the identity only replaces the action through
 `q'.comp g` by the equal action through `q`. -/
 @[simp]
-theorem evalCocycle_comap {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
+theorem evalCocycle_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
     (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) :
     (evalCocycle c).comp (map N φ hφ g hg) =
       evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) :=
@@ -271,11 +269,11 @@ theorem evalCocycle_comap {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ �
 
 /-- The naturality of the evaluation in the group, on elements. -/
 @[simp]
-theorem evalCocycle_comap_apply {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
+theorem evalCocycle_comp_map_apply {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
     (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) (x : InvariantWordAlgebra N φ hφ q) :
     evalCocycle c (map N φ hφ g hg x) =
       evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) x :=
-  AlgHom.congr_fun (evalCocycle_comap g hg c) x
+  AlgHom.congr_fun (evalCocycle_comp_map g hg c) x
 
 end Eval
 
