@@ -338,8 +338,8 @@ points `φ_∞(-s, 0) + (cₙ, 0)` far out along the end recentred at `cₙ`, me
 the first orbit of the chain of levels along the output end is. Then the loops
 `t ↦ v(φ_∞(-s, -t) + (c₀, 0))` converge to `γ₀`, pointwise in `M` and uniformly after applying
 `e`. -/
-private theorem tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq (hω : ω.IsNondegenerate)
-    {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (hc₁ : c₀ ≤ 1) (hH : Periodic (H inf) 1)
+private theorem tendstoUniformly_and_tendsto_endChart_inf_add_of_forall_eq
+    (hω : ω.IsNondegenerate) {c₀ : ℝ} (hc₀ : 0 ≤ c₀) (hc₁ : c₀ ≤ 1) (hH : Periodic (H inf) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H inf)))
     (hnd : ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H inf t)) 1,
       IsNondegenerateFixedPt I
@@ -573,9 +573,9 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_exc
   · obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hout hψ
     rw [update_self] at hγm
     exact ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
-      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq hω (hC₀₁ hc₀).1 (hC₀₁ hc₀).2 (hH inf)
-        (hHs inf) (hnd inf) hJc₀ (hJe' c₀ hc₀) (hJq inf).1 he he_inj hde hv hvfl hint_v hcψ hconv
-        fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+      tendstoUniformly_and_tendsto_endChart_inf_add_of_forall_eq hω (hC₀₁ hc₀).1 (hC₀₁ hc₀).2
+        (hH inf) (hHs inf) (hnd inf) hJc₀ (hJe' c₀ hc₀) (hJq inf).1 he he_inj hde hv hvfl hint_v
+        hcψ hconv fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
 
 /-- **The chains of levels along the three ends with their bubble trees, for every limit on
 `S`.** Under the hypotheses of
@@ -774,9 +774,9 @@ private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_exchange
   · obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ := hout hψ
     rw [update_self] at hγm
     exact ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw,
-      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq hω (hC₀₁ hc₀).1 (hC₀₁ hc₀).2 (hH inf)
-        (hHs inf) (hnd inf) hJc₀ (hJe' c₀ hc₀) (hJq inf).1 he he_inj hde hv hvfl hint_v hcψ hconv
-        fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+      tendstoUniformly_and_tendsto_endChart_inf_add_of_forall_eq hω (hC₀₁ hc₀).1 (hC₀₁ hc₀).2
+        (hH inf) (hHs inf) (hnd inf) hJc₀ (hJe' c₀ hc₀) (hJq inf).1 he he_inj hde hv hvfl hint_v
+        hcψ hconv fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
 
 /-- **Solutions of the input-exchange family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed smooth manifold `M`, let the Hamiltonians `H_q` be `C⁴`, of
