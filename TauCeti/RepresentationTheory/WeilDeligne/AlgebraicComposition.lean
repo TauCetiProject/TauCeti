@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.RepresentationTheory.WeilDeligne.Operations
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Composition of a Weil–Deligne parameter with an algebraic representation
