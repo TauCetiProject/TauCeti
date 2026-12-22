@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 public import TauCeti.NumericalAnalysis.BoundaryElement.WeaklySingular
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 
@@ -54,7 +55,7 @@ theorem Set.IsC2Domain.exists_abs_doubleLayerKernel_outerUnitNormal_le (hΩ : Ω
       |doubleLayerKernel Ω.outerUnitNormal x y| ≤ M * ‖x - y‖ ^ (1 - finrank ℝ E : ℝ) := by
   obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier hc
   have hfin : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by
-    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, finrank_prod, finrank_self, add_comm]
+    simp [Nat.add_comm]
   have hω := roundSphereVolume_pos (finrank ℝ E)
   refine ⟨|L| / roundSphereVolume (finrank ℝ E), fun x hx y hy ↦ ?_⟩
   rcases eq_or_ne x y with rfl | hxy
@@ -70,8 +71,9 @@ theorem Set.IsC2Domain.exists_abs_doubleLayerKernel_outerUnitNormal_le (hΩ : Ω
     congr 1
     push_cast
     ring
-  rw [doubleLayerKernel_eq_inner_div, hfin, Nat.add_sub_cancel, hpow, abs_div, div_mul_div_comm,
-    abs_of_pos (mul_pos hω (pow_pos hpos _))]
+  rw [doubleLayerKernel_eq_inner_div, hfin, hpow]
+  simp only [Nat.add_sub_cancel, abs_div, div_mul_div_comm,
+    abs_of_pos (mul_pos hω (pow_pos hpos (finrank ℝ E + 1)))]
   gcongr
 
 namespace TauCeti
