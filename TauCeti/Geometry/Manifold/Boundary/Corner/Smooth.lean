@@ -9,6 +9,10 @@ public import TauCeti.Geometry.Manifold.Boundary.Corner.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Geometry.Manifold.Instances.Real
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 
 /-!
 # The corner model is smooth away from the corner
@@ -53,6 +57,10 @@ the inverse of the target model on its range, and a congruence.
   product of half-spaces is smooth.
 * `TauCeti.contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm`: its inverse is
   smooth away from the corner.
+* `TauCeti.contMDiff_roundedSquareHomeomorph`,
+  `TauCeti.isLocalDiffeomorphAt_roundedSquareHomeomorph`,
+  `TauCeti.isLocalDiffeomorphAt_roundedSquareHomeomorph_symm`: the rounding of the square of collar
+  depths is smooth, and off the corner a local diffeomorphism in both directions.
 -/
 
 public section
@@ -258,5 +266,102 @@ theorem contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm {n :
   rw [modelWithCornersEuclideanHalfSpace_apply]
 
 end HalfSpace
+
+/-! ### The rounded square of collar depths -/
+
+section RoundedSquare
+
+open _root_.TauCeti.EuclideanHalfSpace
+
+/-- Rounding the corner of the product of two half-lines. -/
+local notation "ρ₀" => euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph 0 0
+
+/-- The product of the inclusions of the collar depths into the half-line, a local
+diffeomorphism. -/
+private theorem isLocalDiffeomorph_val_prod_val {n : WithTop ℕ∞} :
+    IsLocalDiffeomorph ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) n
+      (Prod.map (Subtype.val : normalIioOpens 1 → EuclideanHalfSpace 1)
+        (Subtype.val : normalIioOpens 1 → EuclideanHalfSpace 1)) :=
+  isLocalDiffeomorph_subtype_val.prodMap isLocalDiffeomorph_subtype_val
+
+/-- The rounding of the square of collar depths is smooth. -/
+theorem contMDiff_roundedSquareHomeomorph {n : WithTop ℕ∞} :
+    ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) (𝓡∂ (1 + 1)) n roundedSquareHomeomorph := by
+  intro z
+  rw [← (isLocalDiffeomorph_subtype_val (I := 𝓡∂ (1 + 1)) (n := n)
+    (roundedSquareHomeomorph z)).comp_contMDiffAt_iff
+      roundedSquareHomeomorph.continuous.continuousAt]
+  have h : ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) (𝓡∂ (1 + 1)) n
+      (ρ₀ ∘ Prod.map (Subtype.val : normalIioOpens 1 → EuclideanHalfSpace 1)
+        (Subtype.val : normalIioOpens 1 → EuclideanHalfSpace 1)) :=
+    contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph.comp
+      (contMDiff_subtypeVal.prodMap contMDiff_subtypeVal)
+  exact (h z).congr_of_eventuallyEq (Eventually.of_forall coe_roundedSquareHomeomorph_apply)
+
+/-- Away from the corner, the inverse of the rounding of the square of collar depths is smooth. -/
+theorem contMDiffAt_roundedSquareHomeomorph_symm {n : WithTop ℕ∞}
+    {z : normalIioOpens 1 × normalIioOpens 1} (hz : (z.1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨
+      (z.2 : EuclideanHalfSpace 1).val 0 ≠ 0) :
+    ContMDiffAt (𝓡∂ (1 + 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) n roundedSquareHomeomorph.symm
+      (roundedSquareHomeomorph z) := by
+  rw [← (isLocalDiffeomorph_val_prod_val (n := n) _).comp_contMDiffAt_iff
+    roundedSquareHomeomorph.symm.continuous.continuousAt]
+  have h₀ := contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm (p := 0) (q := 0)
+    (n := n) (z := ((z.1 : EuclideanHalfSpace 1), (z.2 : EuclideanHalfSpace 1))) hz
+  rw [← coe_roundedSquareHomeomorph_apply] at h₀
+  have h := h₀.comp (roundedSquareHomeomorph z) (contMDiff_subtypeVal.contMDiffAt)
+  refine h.congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)
+  exact Prod.ext (coe_roundedSquareHomeomorph_symm_apply_fst w)
+    (coe_roundedSquareHomeomorph_symm_apply_snd w)
+
+/-- The pairs of collar depths off the corner, an open set. -/
+private def offCorner : Set (normalIioOpens 1 × normalIioOpens 1) :=
+  {z | (z.1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨ (z.2 : EuclideanHalfSpace 1).val 0 ≠ 0}
+
+private theorem isOpen_offCorner : IsOpen offCorner := by
+  refine (isOpen_ne_fun ?_ continuous_const).union (isOpen_ne_fun ?_ continuous_const) <;>
+    fun_prop
+
+/-- The rounding of the square of collar depths, restricted to the complement of the corner. -/
+private noncomputable def roundedSquareOffCorner :
+    OpenPartialHomeomorph (normalIioOpens 1 × normalIioOpens 1) roundedSquare :=
+  roundedSquareHomeomorph.toOpenPartialHomeomorph.restrOpen offCorner isOpen_offCorner
+
+private theorem roundedSquareOffCorner_source : roundedSquareOffCorner.source = offCorner := by
+  simp [roundedSquareOffCorner]
+
+private theorem contMDiffOn_roundedSquareOffCorner {n : WithTop ℕ∞} :
+    ContMDiffOn ((𝓡∂ 1).prod (𝓡∂ 1)) (𝓡∂ (1 + 1)) n roundedSquareOffCorner
+      roundedSquareOffCorner.source :=
+  contMDiff_roundedSquareHomeomorph.contMDiffOn
+
+private theorem contMDiffOn_roundedSquareOffCorner_symm {n : WithTop ℕ∞} :
+    ContMDiffOn (𝓡∂ (1 + 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) n roundedSquareOffCorner.symm
+      roundedSquareOffCorner.target := by
+  rintro _ ⟨-, hwW⟩
+  have := contMDiffAt_roundedSquareHomeomorph_symm (n := n)
+    (z := roundedSquareHomeomorph.symm _) hwW
+  rw [Homeomorph.apply_symm_apply] at this
+  exact this.contMDiffWithinAt
+
+/-- Away from the corner, the rounding of the square of collar depths is a local
+diffeomorphism. -/
+theorem isLocalDiffeomorphAt_roundedSquareHomeomorph {n : WithTop ℕ∞}
+    {z : normalIioOpens 1 × normalIioOpens 1} (hz : (z.1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨
+      (z.2 : EuclideanHalfSpace 1).val 0 ≠ 0) :
+    IsLocalDiffeomorphAt ((𝓡∂ 1).prod (𝓡∂ 1)) (𝓡∂ (1 + 1)) n roundedSquareHomeomorph z :=
+  roundedSquareOffCorner.isLocalDiffeomorphAt_of_contMDiffOn contMDiffOn_roundedSquareOffCorner
+    contMDiffOn_roundedSquareOffCorner_symm (by rw [roundedSquareOffCorner_source]; exact hz)
+
+/-- Away from the corner, the inverse of the rounding of the square of collar depths is a local
+diffeomorphism. -/
+theorem isLocalDiffeomorphAt_roundedSquareHomeomorph_symm {n : WithTop ℕ∞} {w : roundedSquare}
+    (hw : ((roundedSquareHomeomorph.symm w).1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨
+      ((roundedSquareHomeomorph.symm w).2 : EuclideanHalfSpace 1).val 0 ≠ 0) :
+    IsLocalDiffeomorphAt (𝓡∂ (1 + 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) n roundedSquareHomeomorph.symm w :=
+  roundedSquareOffCorner.isLocalDiffeomorphAt_symm_of_contMDiffOn
+    contMDiffOn_roundedSquareOffCorner contMDiffOn_roundedSquareOffCorner_symm ⟨trivial, hw⟩
+
+end RoundedSquare
 
 end TauCeti

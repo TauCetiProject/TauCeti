@@ -9,9 +9,9 @@ public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -343,7 +343,8 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_
   obtain ⟨CL, hCL⟩ :=
     W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq (μ := volume) hΩ hΩL (p := 2)
   obtain ⟨γ₀, Kv, hγ₀, hγ₀1, hDG⟩ := exists_holderOnWith_value_of_quasilinear_eq hΩ hΩL hα hq
-    (natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ) (zero_lt_two.trans_le hq).ne' hβq)
+    (ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ)
+      (zero_lt_two.trans_le hq).ne' hβq)
     lam Lam (D + CL * (D + D))
   -- The first Schauder step, at the exponent `β₁ = min β (min α γ₀)`.
   have hβ₁ : 0 < min β (min α γ₀) := lt_min hβ (lt_min hα hγ₀)

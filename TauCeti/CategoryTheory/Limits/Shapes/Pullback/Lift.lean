@@ -25,6 +25,16 @@ namespace CategoryTheory.Limits
 
 variable {C : Type*} [Category* C]
 
+attribute [local instance] hasPullback_symmetry in
+/-- Equality on a pullback is symmetric in the two factors. -/
+theorem pullback.fst_comp_eq_snd_comp_symm
+    {X Y Z W : C} {f : X ⟶ Z} {g : Y ⟶ Z}
+    [HasPullback f g] {p : X ⟶ W} {q : Y ⟶ W}
+    (h : pullback.fst f g ≫ p = pullback.snd f g ≫ q) :
+    pullback.fst g f ≫ q = pullback.snd g f ≫ p := by
+  have := congrArg ((pullbackSymmetry g f).hom ≫ ·) h
+  simpa [Category.assoc] using this.symm
+
 /-- A map `l` whose composite with a map `r` into a pullback is `pullback.lift b₁ b₂ hb` has
 composites `b₁` and `b₂` with the components `u` and `v` of `r`. -/
 theorem comp_eq_of_comp_eq_pullback_lift {P W Y₁ Y₂ Z : C} {f₁ : Y₁ ⟶ Z} {f₂ : Y₂ ⟶ Z}

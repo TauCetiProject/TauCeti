@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LinearDisjoint
 import Mathlib.Algebra.AlgebraicCard
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
@@ -68,7 +69,8 @@ closure of `K`, and Mathlib's `IntermediateField.LinearDisjoint.isDomain`.
   algebraically closed field `L` over `k`, then `k` is integrally closed in the commutative
   `k`-algebra `A` (and `algebraicClosure k K = ⊥` when `K` is a field).
 * `TauCeti.isDomain_tensorProduct_of_isIntegrallyClosedIn`: exact constants give a domain after
-  a separable algebraic extension of scalars.
+  a separable algebraic extension of scalars, and
+  `TauCeti.isField_tensorProduct_of_isIntegrallyClosedIn`: this domain is a field.
 * `TauCeti.countable_algebraicClosure`: the relative algebraic closure of a countable field is
   countable.
 * `TauCeti.isAlgebraic_rat_algebraicClosure`: the algebraic closure of `ℚ` in a field `K` is
@@ -170,6 +172,13 @@ theorem isDomain_tensorProduct_of_isIntegrallyClosedIn (hex : IsIntegrallyClosed
   have : IsDomain (e.fieldRange ⊗[k] K) := h.isDomain
   exact ((Algebra.TensorProduct.congr e.equivFieldRange.symm (AlgEquiv.refl : K ≃ₐ[k] K)).trans
     (Algebra.TensorProduct.comm k L K)).symm.toMulEquiv.isDomain
+
+/-- A field with exact constants stays a field after extending scalars by a separable algebraic
+extension of the constants. -/
+theorem isField_tensorProduct_of_isIntegrallyClosedIn (hex : IsIntegrallyClosedIn k K)
+    (L : Type*) [Field L] [Algebra k L] [Algebra.IsSeparable k L] : IsField (K ⊗[k] L) :=
+  have := isDomain_tensorProduct_of_isIntegrallyClosedIn hex L
+  Algebra.TensorProduct.isField_of_isAlgebraic k K L (.inr inferInstance)
 
 /-- If `A ⊗[k] L` is a domain for some algebraically closed field `L` over `k`, then `k` is
 integrally closed in the commutative `k`-algebra `A`. -/

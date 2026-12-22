@@ -44,6 +44,8 @@ does not depend on that choice, nor on the Weierstrass presentation of `E` over 
   the primes up to `x`, so there are at most `π(x)` of them.
 * `WeierstrassCurve.hasGoodReductionAt_smul` and `WeierstrassCurve.goodReductionPrimes_smul`:
   good reduction depends only on the isomorphism class over `ℚ`.
+* `WeierstrassCurve.HasGoodReductionAt.isElliptic`: a curve with good reduction at some prime is
+  elliptic.
 * `WeierstrassCurve.isMinimal_baseChange_padic_of_not_pow_twelve_dvd`: an integral equation whose
   discriminant is not divisible by `p ^ 12` is minimal over `ℤ_p`.
 * `WeierstrassCurve.hasGoodReductionAt_baseChange_iff_not_dvd`: for an integral equation whose
@@ -80,6 +82,15 @@ theorem hasGoodReductionAt_smul (C : VariableChange ℚ) {p : Nat.Primes} :
     (C • E).HasGoodReductionAt p ↔ E.HasGoodReductionAt p := by
   rw [hasGoodReductionAt_iff, hasGoodReductionAt_iff, ← baseChange_smul_baseChange,
     hasGoodReduction_minimal_smul_iff]
+
+/-- **A curve with good reduction at some prime is elliptic**: a rational Weierstrass curve with
+good reduction at some prime `p` is elliptic. -/
+theorem HasGoodReductionAt.isElliptic {p : Nat.Primes} (h : E.HasGoodReductionAt p) :
+    E.IsElliptic := by
+  have := (E.hasGoodReductionAt_iff.1 h).isElliptic
+  obtain ⟨C, hC⟩ := (E.baseChange ℚ_[p]).exists_smul_eq_minimal ℤ_[p]
+  rw [← hC, isElliptic_smul_iff, isElliptic_iff, baseChange, map_Δ, isUnit_map_iff] at this
+  exact ⟨this⟩
 
 /-- The finite set of **primes `p ≤ x` at which `E` has good reduction**, the range over which
 the Frobenius angles of `E` are averaged in the Sato–Tate theorem. -/

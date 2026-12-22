@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.HermiteInterpolation
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.MeanValue
 
 /-!
@@ -64,16 +64,17 @@ theorem exists_quadrature_remainder_of_exact {ι : Type*} [Fintype ι] {μ : Mea
     ∃ ξ ∈ Icc a b, (∫ x, f x ∂μ) - ∑ i, w i * f (v i) =
       iteratedDerivWithin (∑ i, m i) f (Icc a b) ξ / (∑ i, m i)! *
         ∫ x, ∏ i, (x - v i) ^ m i ∂μ := by
-  have hint {g : ℝ → ℝ} (hg : ContinuousOn g (Icc a b)) : Integrable g μ := by
-    have h : IntegrableOn g (Icc a b) μ := hg.integrableOn_Icc
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hab] at h
   -- the Hermite interpolant `p` of `f` agrees with `f` at the nodes, and the rule is exact on `p`
   obtain ⟨p, hp, hfit, hfp⟩ :=
     exists_hermite_interpolation_forall_exists_sub_eval_eq Finset.univ m (fun i _ ↦ hv i) hf
   have hnode (i : ι) : f (v i) = p.eval (v i) := by
     simpa using hfit i (Finset.mem_univ i) 0 (Nat.pos_of_ne_zero (hm i))
-  have hpi : Integrable (fun x ↦ p.eval x) μ := hint p.continuous.continuousOn
-  have hfi : Integrable f μ := hint hf.continuousOn
+  have hpi : Integrable (fun x ↦ p.eval x) μ :=
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc (mem_ae_iff.1 hab)
+      p.continuous.continuousOn
+  have hfi : Integrable f μ :=
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc (mem_ae_iff.1 hab)
+      hf.continuousOn
   have hpe : ∫ x, p.eval x ∂μ = ∑ i, w i * p.eval (v i) := by
     rcases eq_or_ne p 0 with rfl | hp0
     · simp
@@ -88,7 +89,9 @@ theorem exists_quadrature_remainder_of_exact {ι : Type*} [Fintype ι] {μ : Mea
     · exact (hf.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hlt)).div_const _
   have hS : (D '' Icc a b).OrdConnected := (isPreconnected_Icc.image D hD).ordConnected
   have hne : (D '' Icc a b).Nonempty := (nonempty_Icc.2 hle).image D
-  have hW : Integrable (fun x ↦ ∏ i, (x - v i) ^ m i) μ := hint (by fun_prop)
+  have hW : Integrable (fun x ↦ ∏ i, (x - v i) ^ m i) μ :=
+    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc (mem_ae_iff.1 hab)
+      (by fun_prop)
   have hrep : ∀ᵐ x ∂μ, ∃ c ∈ D '' Icc a b, f x - p.eval x = c * ∏ i, (x - v i) ^ m i :=
     hab.mono fun x hx ↦ by simpa only [exists_mem_image] using hfp x hx
   obtain ⟨_, ⟨ξ, hξ, rfl⟩, h⟩ := hsign.elim

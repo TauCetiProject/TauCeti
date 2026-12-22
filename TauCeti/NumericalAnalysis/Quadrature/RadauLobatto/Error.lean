@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.Quadrature.RadauLobatto.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.NumericalAnalysis.Quadrature.HermiteError
 
 /-!
@@ -57,8 +58,7 @@ theorem exists_radau_remainder (hμ : IsOrthogonalityMeasure μ) (hab : ∀ᵐ x
           normSq (radauMeasure μ a) (monic (radauMeasure μ a)) n := by
   have hμa := isOrthogonalityMeasure_radauMeasure hμ a
   have ha : ∀ᵐ x ∂μ, a ≤ x := hab.mono fun _ hx ↦ hx.1
-  have hlt := hμ.zeros_mem_Ioo hab 1 0
-  have hle : a ≤ b := (hlt.1.trans hlt.2).le
+  have hle := (hμ.support_infinite.nontrivial.lt_of_ae_mem_Icc hab).le
   have := hμ.isFiniteMeasure
   refine ⟨hμa.normSq_pos (monic_ne_zero _ n), ?_⟩
   -- the node `a` is simple and the interior nodes are double
@@ -69,8 +69,7 @@ theorem exists_radau_remainder (hμ : IsOrthogonalityMeasure μ) (hab : ∀ᵐ x
     simp [m, Fin.prod_univ_succ, hμa.monic_eq_prod_zeros n, eval_prod, Finset.prod_mul_distrib, sq]
   have h := exists_quadrature_remainder_of_exact (v := radauNode μ a n) (m := m)
     (w := interpWeight μ (radauNode μ a n)) (f := f) hle hab
-    (Fin.cases (by simpa using hle)
-      fun i ↦ by simpa using Ioo_subset_Icc_self (zeros_radauMeasure_mem_Ioo hμ hab n i))
+    (radauNode_mem_Icc hμ hab n)
     (Fin.cases (by simp [m]) fun i ↦ by simp [m])
     (fun q hq ↦ integral_eval_eq_sum_interpWeight_radauNode_mul hμ ha (by omega))
     (.inl <| ha.mono fun x hx ↦ by
@@ -91,8 +90,7 @@ theorem exists_lobatto_remainder (hμ : IsOrthogonalityMeasure μ) (hab : ∀ᵐ
         -(iteratedDerivWithin (2 * n + 2) f (Icc a b) ξ / (2 * n + 2)! *
           normSq (lobattoMeasure μ a b) (monic (lobattoMeasure μ a b)) n) := by
   have hμab := isOrthogonalityMeasure_lobattoMeasure hμ a b
-  have hlt := hμ.zeros_mem_Ioo hab 1 0
-  have hle : a ≤ b := (hlt.1.trans hlt.2).le
+  have hle := (hμ.support_infinite.nontrivial.lt_of_ae_mem_Icc hab).le
   have := hμ.isFiniteMeasure
   refine ⟨hμab.normSq_pos (monic_ne_zero _ n), ?_⟩
   -- the nodes `a` and `b` are simple and the interior nodes are double
@@ -108,9 +106,7 @@ theorem exists_lobatto_remainder (hμ : IsOrthogonalityMeasure μ) (hab : ∀ᵐ
       hm0, hm1, hm2, lobattoNode_zero, lobattoNode_succ_castSucc, lobattoNode_last, pow_one,
       Finset.prod_pow, hμab.monic_eq_prod_zeros n, eval_prod, eval_sub, eval_X, eval_C]
     ring
-  have hv : ∀ i, lobattoNode μ a b n i ∈ Icc a b :=
-    Fin.cases (by simpa using hle) <| Fin.lastCases (by simpa using hle) fun i ↦ by
-      simpa using Ioo_subset_Icc_self (zeros_lobattoMeasure_mem_Ioo hμ hab n i)
+  have hv := lobattoNode_mem_Icc hμ hab n
   have h := exists_quadrature_remainder_of_exact (v := lobattoNode μ a b n) (m := m)
     (w := interpWeight μ (lobattoNode μ a b n)) (f := f) hle hab hv
     (Fin.cases (by simp [hm0]) <| Fin.lastCases (by simp [hm2]) fun i ↦ by simp [hm1])

@@ -12,6 +12,8 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.NumberTheory.LocalField.PowerSubgroup.Continuous
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
@@ -75,6 +77,8 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 
 * `TauCeti.PadicAlgCl.algebraicClosureEquiv K e`: a `ℚ_p`-isomorphism `K_vᵃˡᵍ ≃ ℚ_pᵃˡᵍ` extending
   the extension `RingHom.adicCompletionAlgHom` of `e` to `K_v`.
+* `TauCeti.PadicAlgCl.toAlgebraicClosureAdicCompletion K e`: the `K`-embedding
+  `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ`.
 * `TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup K e`: the isomorphism of
   topological groups `G_{K_v} ≃ D_A`.
 * `TauCeti.PadicAlgCl.geometricArtinMapAt K e`: the local Artin map `K_vˣ →* D_A^ab` at the place
@@ -86,6 +90,8 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
   `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `ι(K_v)` is the subgroup fixing `e(K)`.
 * `TauCeti.PadicAlgCl.apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply`: the image of
   `τ ∈ G_{K_v}` in `D_A` acts on `Ω` as `ι ∘ τ ∘ ι⁻¹` acts on `e(Ω)`.
+* `toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply`:
+  `ι⁻¹ ∘ e` carries the action of `D_A` on `Ω` to the action of `G_{K_v}` on `K_vᵃˡᵍ`.
 * `TauCeti.PadicAlgCl.geometricArtinMapAt_eq_mk`: `Art_A(x)` is the class of the image in `D_A` of
   any representative of the geometric local Artin symbol of `x`.
 * `TauCeti.PadicAlgCl.residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow`,
@@ -106,6 +112,9 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
   symbols of units, inverse Frobenius elements symbols of uniformizers.
 * `TauCeti.PadicAlgCl.continuous_geometricArtinMapAt`,
   `TauCeti.PadicAlgCl.denseRange_geometricArtinMapAt`: `Art_A` is continuous with dense image.
+* `MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup`: every group
+  homomorphism `K_vˣ →* D_A^ab` is continuous
+  (`MonoidHom.continuous_of_isNonarchimedeanLocalField`).
 
 ## Provenance
 
@@ -116,7 +125,8 @@ and Tau Ceti's geometric local Artin map, of `New.artinAt` and
 `New.IsPlaceOver.exists_mem_inertiaGroup_localArtin_eq`, with converses
 `New.IsPlaceOver.exists_localArtin_eq_of_isFrob_pow`,
 `New.IsPlaceOver.exists_localArtin_eq_of_mem_inertiaGroup` and
-`New.IsPlaceOver.exists_localArtin_eq_of_isFrob`, in
+`New.IsPlaceOver.exists_localArtin_eq_of_isFrob`, and the automatic continuity is that of
+`New.continuous_hom_locField_units`, in
 `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The map is transported here along
@@ -179,6 +189,20 @@ theorem algebraicClosureEquiv_algebraMap (x : Kᵥ) :
   let := adicCompletionAlgebra K e
   exact AlgEquiv.commutes _ x
 
+/-- **`Ω` inside the algebraic closure of `K_v`.** The `K`-embedding `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ`, where
+`ι = algebraicClosureEquiv K e`. -/
+def toAlgebraicClosureAdicCompletion : Ω →ₐ[K] AlgebraicClosure Kᵥ where
+  toRingHom := (algebraicClosureEquiv K e).symm.toRingEquiv.toRingHom.comp e
+  commutes' k := (AlgEquiv.symm_apply_eq _).mpr <| by
+    rw [IsScalarTower.algebraMap_apply K Kᵥ (AlgebraicClosure Kᵥ),
+      algebraicClosureEquiv_algebraMap, RingHom.adicCompletionAlgHom_algebraMap, RingHom.comp_apply]
+
+/-- `toAlgebraicClosureAdicCompletion K e` is `ι⁻¹ ∘ e`, where `ι = algebraicClosureEquiv K e`. -/
+@[simp]
+theorem toAlgebraicClosureAdicCompletion_apply (x : Ω) :
+    toAlgebraicClosureAdicCompletion K e x = (algebraicClosureEquiv K e).symm (e x) :=
+  (rfl)
+
 /-- **The Galois group over `ι(K_v)` is the Galois group over `e(K)`.** The subgroup of
 `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing the image of `K_v` under `algebraicClosureEquiv K e` is the subgroup
 fixing `e(K)`. -/
@@ -230,6 +254,17 @@ theorem apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply
   rw [← decompositionSubgroupEquiv_apply_apply,
     coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup K e τ]
   exact AlgEquiv.restrictScalarsAutCongr_apply_apply _ (algebraicClosureEquiv K e) τ (e x)
+
+/-- The embedding `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ` carries the action of `D_A` on `Ω` to the action of
+`G_{K_v}` on `K_vᵃˡᵍ`, along `absoluteGaloisGroupEquivDecompositionSubgroup`. -/
+theorem toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply
+    (τ : Gal(AlgebraicClosure Kᵥ/Kᵥ)) (x : Ω) :
+    toAlgebraicClosureAdicCompletion K e
+        ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) x) =
+      τ (toAlgebraicClosureAdicCompletion K e x) := by
+  rw [toAlgebraicClosureAdicCompletion_apply, toAlgebraicClosureAdicCompletion_apply,
+    AlgEquiv.symm_apply_eq]
+  exact apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ x
 
 end Galois
 
@@ -381,6 +416,17 @@ theorem continuous_geometricArtinMapAt : Continuous (geometricArtinMapAt K e) :=
 theorem denseRange_geometricArtinMapAt : DenseRange (geometricArtinMapAt K e) :=
   let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
   j.surjective.denseRange.comp (ClassFieldTheory.denseRange_geometricArtinMap Kᵥ) j.continuous
+
+/-- **Automatic continuity at a place.** Every group homomorphism `K_vˣ →* D_A^ab` is continuous.
+-/
+theorem _root_.MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup
+    (f : (Kᵥ)ˣ →* TopologicalAbelianization
+      (((integerValuationSubring p).comap e).decompositionSubgroup K)) :
+    Continuous f := by
+  -- transport to `G_{K_v}^ab`, the abelianization of a profinite group
+  let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
+  exact j.symm.toHomeomorph.comp_continuous_iff.mp
+    (j.symm.toMulEquiv.toMonoidHom.comp f).continuous_of_isNonarchimedeanLocalField
 
 open _root_.ValuativeRel in
 /-- **Uniformizers go to inverse Frobenius elements.** For a uniformizer `π` of `K_v`, `Art_A(π)`
