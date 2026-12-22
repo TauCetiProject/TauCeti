@@ -94,6 +94,16 @@ theorem compAt_apply (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p) (g : (Fin q 
     rw [dite_eq_right (by omega), dite_eq_right (by omega)]
     exact congrArg a (Fin.ext (by simp; omega))
 
+/-- The partial composition on an initial segment of a sequence `s` evaluates `f` on `s` with the
+block `(sᵢ, …, sᵢ₊q₋₁)` replaced by the value of `g` on it. -/
+theorem compAt_apply_seq (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p) (g : (Fin q → M) →ₘₗ[R] M)
+    (h : p + q = n + 1) (s : ℕ → M) :
+    f.compAt i g h (fun j ↦ s j) =
+      f fun j ↦ TauCeti.replaceBlock s i q (g fun l ↦ s (i + l)) j := by
+  rw [compAt_apply]
+  refine congrArg f (funext fun j ↦ ?_)
+  simp only [TauCeti.replaceBlock_apply, dite_eq_ite]
+
 end CompAt
 
 section Bilinear
@@ -171,6 +181,17 @@ theorem gerstenhaberComp_apply (f : (Fin p → M) →ₘₗ[R] N) (g : (Fin q �
       ∑ i : Fin p, (-1 : ℤ) ^ ((i : ℕ) * (q + 1)) • f.compAt i g h a := by
   simp [gerstenhaberComp_eq_sum]
 
+/-- Gerstenhaber's composition on an initial segment of a sequence `s`: the signed sum over `i < p`
+of `f` evaluated on `s` with the block `(sᵢ, …, sᵢ₊q₋₁)` replaced by the value of `g` on it. -/
+theorem gerstenhaberComp_apply_seq (f : (Fin p → M) →ₘₗ[R] N) (g : (Fin q → M) →ₘₗ[R] M)
+    (h : p + q = n + 1) (s : ℕ → M) :
+    f.gerstenhaberComp g h (fun j ↦ s j) =
+      ∑ i ∈ Finset.range p, (-1 : ℤ) ^ (i * (q + 1)) •
+        f (fun j ↦ TauCeti.replaceBlock s i q (g fun l ↦ s (i + l)) j) := by
+  rw [gerstenhaberComp_apply, ← Fin.sum_univ_eq_sum_range (fun i ↦ (-1 : ℤ) ^ (i * (q + 1)) •
+    f (fun j ↦ TauCeti.replaceBlock s i q (g fun l ↦ s (i + l)) j))]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (_ • ·) (compAt_apply_seq f i g h s)
+
 /-- There is no argument of a constant to insert into. -/
 @[simp]
 theorem gerstenhaberComp_of_arity_zero (f : (Fin 0 → M) →ₘₗ[R] N) (g : (Fin q → M) →ₘₗ[R] M)
@@ -178,6 +199,7 @@ theorem gerstenhaberComp_of_arity_zero (f : (Fin 0 → M) →ₘₗ[R] N) (g : (
   simp [gerstenhaberComp_eq_sum]
 
 /-- For maps in one argument, Gerstenhaber's composition is the composition. -/
+@[simp]
 theorem gerstenhaberComp_one_one_apply (f : (Fin 1 → M) →ₘₗ[R] N) (g : (Fin 1 → M) →ₘₗ[R] M)
     (a : Fin 1 → M) : f.gerstenhaberComp g rfl a = f fun _ ↦ g a := by
   simp only [gerstenhaberComp_apply, Finset.univ_unique, Fin.default_eq_zero,
@@ -189,6 +211,7 @@ theorem gerstenhaberComp_one_one_apply (f : (Fin 1 → M) →ₘₗ[R] N) (g : (
   exact congrArg g (funext fun l ↦ congrArg a (Subsingleton.elim _ _))
 
 /-- For maps in two arguments, `(f ∘ g)(a, b, c) = f(g(a, b), c) - f(a, g(b, c))`. -/
+@[simp]
 theorem gerstenhaberComp_two_two_apply (f : (Fin 2 → M) →ₘₗ[R] N) (g : (Fin 2 → M) →ₘₗ[R] M)
     (a : Fin 3 → M) :
     f.gerstenhaberComp g rfl a = f ![g ![a 0, a 1], a 2] - f ![a 0, g ![a 1, a 2]] := by

@@ -258,19 +258,6 @@ theorem replaceBlock_succ_succ {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α
   simp only [replaceBlock_apply]
   split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
 
-/-- After replacing a block of two entries before the position `p`, the entry at `p + l` is the
-entry of the family at `p + 1 + l`. -/
-theorem replaceBlock_two_add_of_lt {α : Type*} (x : ℕ → α) {k p : ℕ} (h : k < p) (v : α)
-    (l : ℕ) : replaceBlock x k 2 v (p + l) = x (p + 1 + l) := by
-  rw [replaceBlock_of_gt _ _ _ _ (by omega)]
-  exact congrArg x (by omega)
-
-/-- Replacing a block of two entries after the `s` entries from `p` on leaves those entries
-unchanged. -/
-theorem replaceBlock_add_add_two {α : Type*} (x : ℕ → α) (p s t : ℕ) (v : α) :
-    (fun l : Fin s ↦ replaceBlock x (p + s + t) 2 v (p + l)) = fun l : Fin s ↦ x (p + l) :=
-  funext fun l ↦ replaceBlock_of_lt _ _ _ _ (by omega)
-
 /-! The following lemmas commute the product of the entries `k` and `k + 1` of a family,
 `replaceBlock x k 2 (x k * x (k + 1))`, with the replacement of a block of `s` entries by an
 entry `v`, `replaceBlock x p s v`. -/
