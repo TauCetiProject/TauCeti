@@ -89,6 +89,32 @@ theorem freeGroupIso_inv_app_apply (X : C) (x : I → P.obj X) :
     (freeGroupIso P φ hφ).inv.app X x = CrossedCocycle.ofFreeGroup (α := φ X) x :=
   CrossedCocycle.freeGroupEquiv_symm_apply x
 
+section Transport
+
+variable {Z : C}
+  (E : (FunctorToTypes.pi fun _ : I ↦ P ⋙ forget _root_.GrpCat).CorepresentableBy Z)
+
+/-- Let `Z` corepresent the tuples of points. The cocycle that a morphism `f` classifies has on the
+generators the values of the tuple that `f` classifies. -/
+private theorem freeGroupEquiv_ofIso_homEquiv {B : C} (f : Z ⟶ B) :
+    CrossedCocycle.freeGroupEquiv (α := φ B)
+        ((E.ofIso (freeGroupIso P φ hφ).symm).homEquiv f) = E.homEquiv f :=
+  (congrArg (CrossedCocycle.freeGroupEquiv (α := φ B))
+    ((E.ofIso_homEquiv_apply (freeGroupIso P φ hφ).symm f).trans
+      (freeGroupIso_inv_app_apply P φ hφ B _))).trans
+    (CrossedCocycle.freeGroupEquiv_ofFreeGroup (α := φ B) _)
+
+/-- Let `Z` corepresent the tuples of points. The morphism that classifies a crossed cocycle `z`
+classifies the tuple of the values of `z` on the generators. -/
+private theorem ofIso_homEquiv_symm {B : C} (z : CrossedCocycle (φ B)) :
+    (E.ofIso (freeGroupIso P φ hφ).symm).homEquiv.symm z =
+      E.homEquiv.symm fun i ↦ z (FreeGroup.of i) :=
+  (E.ofIso_homEquiv_symm_apply (freeGroupIso P φ hφ).symm z).trans <|
+    congrArg E.homEquiv.symm <| (freeGroupIso_hom_app_apply P φ hφ B z).trans <|
+      funext (CrossedCocycle.freeGroupEquiv_apply z)
+
+end Transport
+
 variable {A : C} (e : (P ⋙ forget _root_.GrpCat).CorepresentableBy A)
 
 /-- If the points of `P` are corepresented by `A` and `c` is a colimit cofan of `I` copies of `A`,
@@ -106,10 +132,8 @@ theorem freeGroupEquiv_corepresentableByCofan_homEquiv (c : Cofan fun _ : I ↦ 
     CrossedCocycle.freeGroupEquiv (α := φ B)
         ((corepresentableByCofan P φ hφ e c hc).homEquiv f) =
       fun i ↦ e.homEquiv (c.inj i ≫ f) := by
-  refine (congrArg (CrossedCocycle.freeGroupEquiv (α := φ B))
-    ((Functor.CorepresentableBy.ofIso_homEquiv_apply _ (freeGroupIso P φ hφ).symm f).trans
-      (freeGroupIso_inv_app_apply P φ hφ B _))).trans ?_
-  exact (CrossedCocycle.freeGroupEquiv_ofFreeGroup (α := φ B) _).trans
+  rw [corepresentableByCofan]
+  exact (freeGroupEquiv_ofIso_homEquiv P φ hφ _ f).trans
     (Functor.CorepresentableBy.cofan_homEquiv_apply _ c hc f)
 
 /-- The value on the generator `i` of the cocycle that a morphism `f` classifies. -/
@@ -129,9 +153,9 @@ theorem corepresentableByCofan_homEquiv_symm_apply (c : Cofan fun _ : I ↦ A) (
     {B : C} (z : CrossedCocycle (φ B)) :
     (corepresentableByCofan P φ hφ e c hc).homEquiv.symm z =
       Cofan.IsColimit.desc hc fun i ↦ e.homEquiv.symm (z (FreeGroup.of i)) := by
-  refine (Functor.CorepresentableBy.ofIso_homEquiv_symm_apply _ (freeGroupIso P φ hφ).symm z).trans
-    ((Functor.CorepresentableBy.cofan_homEquiv_symm_apply (fun _ ↦ e) c hc _).trans ?_)
-  simp only [Iso.symm_inv, freeGroupIso_hom_app_apply, CrossedCocycle.freeGroupEquiv_apply]
+  rw [corepresentableByCofan]
+  exact (ofIso_homEquiv_symm P φ hφ _ z).trans
+    (Functor.CorepresentableBy.cofan_homEquiv_symm_apply (fun _ ↦ e) c hc _)
 
 /-- If the points of `P` are corepresented by `A` and the coproduct of `I` copies of `A` exists,
 then the crossed cocycles of `FreeGroup I` with values in `P` are corepresented by this
@@ -147,10 +171,8 @@ theorem freeGroupEquiv_corepresentableBySigma_homEquiv [HasCoproduct fun _ : I �
     (f : (∐ fun _ : I ↦ A) ⟶ B) :
     CrossedCocycle.freeGroupEquiv (α := φ B) ((corepresentableBySigma P φ hφ e).homEquiv f) =
       fun i ↦ e.homEquiv (Sigma.ι (fun _ : I ↦ A) i ≫ f) := by
-  refine (congrArg (CrossedCocycle.freeGroupEquiv (α := φ B))
-    ((Functor.CorepresentableBy.ofIso_homEquiv_apply _ (freeGroupIso P φ hφ).symm f).trans
-      (freeGroupIso_inv_app_apply P φ hφ B _))).trans ?_
-  exact (CrossedCocycle.freeGroupEquiv_ofFreeGroup (α := φ B) _).trans
+  rw [corepresentableBySigma]
+  exact (freeGroupEquiv_ofIso_homEquiv P φ hφ _ f).trans
     (Functor.CorepresentableBy.coproduct_homEquiv_apply _ f)
 
 /-- The value on the generator `i` of the cocycle that a morphism `f` out of the coproduct
@@ -171,8 +193,8 @@ theorem corepresentableBySigma_homEquiv_symm_apply [HasCoproduct fun _ : I ↦ A
     (z : CrossedCocycle (φ B)) :
     (corepresentableBySigma P φ hφ e).homEquiv.symm z =
       Sigma.desc fun i ↦ e.homEquiv.symm (z (FreeGroup.of i)) := by
-  refine (Functor.CorepresentableBy.ofIso_homEquiv_symm_apply _ (freeGroupIso P φ hφ).symm z).trans
-    ((Functor.CorepresentableBy.coproduct_homEquiv_symm_apply (fun _ ↦ e) _).trans ?_)
-  simp only [Iso.symm_inv, freeGroupIso_hom_app_apply, CrossedCocycle.freeGroupEquiv_apply]
+  rw [corepresentableBySigma]
+  exact (ofIso_homEquiv_symm P φ hφ _ z).trans
+    (Functor.CorepresentableBy.coproduct_homEquiv_symm_apply (fun _ ↦ e) _)
 
 end TauCeti.crossedCocycleFunctor
