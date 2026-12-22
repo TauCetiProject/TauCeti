@@ -204,8 +204,8 @@ theorem norm_toL2_le (f : FeichtingerAlgebra E) : ‖f.toL2‖ ≤ ‖f‖ :=
 def toL2CLM : FeichtingerAlgebra E →L[ℂ] H :=
   LinearMap.mkContinuous
     { toFun := toL2
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+      map_add' := toL2_add
+      map_smul' := toL2_smul }
     1 fun f ↦ by simpa using norm_toL2_le f
 
 @[simp] theorem toL2CLM_apply (f : FeichtingerAlgebra E) : toL2CLM f = f.toL2 := (rfl)

@@ -72,6 +72,21 @@ theorem fourier_toLp_unitGaussian :
     𝓕 ((unitGaussian E).toLp 2) = (unitGaussian E).toLp 2 := by
   rw [SchwartzMap.toLp_fourier_eq, fourier_unitGaussian]
 
+/-- The two factors `2^(d/4)` of the unit Gaussian multiply to `2^(d/2)`. -/
+private theorem two_rpow_div_four_mul_self (a : ℝ) :
+    (2 : ℝ) ^ (a / 4) * 2 ^ (a / 4) = 2 ^ (a / 2) := by
+  rw [← Real.rpow_add two_pos]
+  congr 1
+  ring
+
+/-- The constant `2^(d/2)` cancels against `(1/2)^(d/2)`. -/
+private theorem two_rpow_mul_inv_rpow (a : ℝ) : (2 : ℝ) ^ a * 2⁻¹ ^ a = 1 := by
+  rw [Real.inv_rpow zero_le_two, mul_inv_cancel₀ (Real.rpow_pos_of_pos two_pos a).ne']
+
+/-- The ratio `π / (2π)` appearing in the Gaussian `L²` norm and Fourier transform is `1/2`. -/
+private theorem pi_div_two_mul_pi : π / (2 * π) = 2⁻¹ := by
+  field_simp
+
 /-- The unit Gaussian window has `L²` norm one. -/
 @[simp]
 theorem norm_toLp_unitGaussian : ‖(unitGaussian E).toLp 2‖ = 1 := by
@@ -82,15 +97,10 @@ theorem norm_toLp_unitGaussian : ‖(unitGaussian E).toLp 2‖ = 1 := by
         (SchwartzMap.gaussian (V := E) hπ).toLp 2 := by
     rw [unitGaussian, ← SchwartzMap.toLpCLM_apply (𝕜 := ℂ), map_smul,
       SchwartzMap.toLpCLM_apply]
-  have hc : ((2 : ℝ) ^ ((finrank ℝ E : ℝ) / 4)) ^ 2 * (π / (2 * π)) ^ ((finrank ℝ E : ℝ) / 2) =
-      1 := by
-    rw [show π / (2 * π) = (2 : ℝ)⁻¹ by field_simp, Real.inv_rpow (by norm_num),
-      ← Real.rpow_mul_natCast (by norm_num), Nat.cast_ofNat,
-      show (finrank ℝ E : ℝ) / 4 * 2 = finrank ℝ E / 2 by ring]
-    exact mul_inv_cancel₀ (by positivity)
   refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
-  rw [hsmul, norm_smul, mul_pow, hsq]
-  simpa using hc
+  rw [hsmul, norm_smul, mul_pow, hsq, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+    Complex.ofReal_re, sq, two_rpow_div_four_mul_self, pi_div_two_mul_pi,
+    two_rpow_mul_inv_rpow]
 
 local notation "γ" => SchwartzMap.toLp (unitGaussian E) 2 (volume : Measure E)
 
@@ -102,21 +112,19 @@ private theorem unitGaussian_mul_conj_sub (x t : E) :
       ((2 ^ ((finrank ℝ E : ℝ) / 2) * Real.exp (-(π / 2) * ‖x‖ ^ 2) : ℝ) : ℂ) *
         cexp (-(2 * π : ℂ) * ‖t - (2 : ℝ)⁻¹ • x‖ ^ 2) := by
   rw [unitGaussian_apply, unitGaussian_apply, Complex.conj_ofReal]
-  have hc : ((2 : ℝ) ^ ((finrank ℝ E : ℝ) / 4)) * 2 ^ ((finrank ℝ E : ℝ) / 4) =
-      2 ^ ((finrank ℝ E : ℝ) / 2) := by
-    rw [← Real.rpow_add (by norm_num)]
-    ring_nf
   have he : -π * ‖t‖ ^ 2 + -π * ‖t - x‖ ^ 2 =
       -(π / 2) * ‖x‖ ^ 2 + -(2 * π) * ‖t - (2 : ℝ)⁻¹ • x‖ ^ 2 := by
-    rw [norm_sub_sq_real, norm_sub_sq_real t, norm_smul, real_inner_smul_right]
-    norm_num
+    rw [norm_sub_sq_real, norm_sub_sq_real t, norm_smul, real_inner_smul_right,
+      Real.norm_of_nonneg (inv_nonneg.2 zero_le_two)]
     ring
   have hexp : cexp (-(2 * π : ℂ) * ‖t - (2 : ℝ)⁻¹ • x‖ ^ 2) =
       (Real.exp (-(2 * π) * ‖t - (2 : ℝ)⁻¹ • x‖ ^ 2) : ℂ) := by
     rw [Complex.ofReal_exp]
+    congr 1
     push_cast
-    ring_nf
-  rw [hexp, ← Complex.ofReal_mul, ← Complex.ofReal_mul, Complex.ofReal_inj, mul_mul_mul_comm, hc,
+    ring
+  rw [hexp, ← Complex.ofReal_mul, ← Complex.ofReal_mul, Complex.ofReal_inj, mul_mul_mul_comm,
+    two_rpow_div_four_mul_self,
     ← Real.exp_add, he, Real.exp_add]
   ring
 
@@ -145,13 +153,10 @@ theorem stft_unitGaussian (x ω : E) :
     _ = _ := by
         have h1 : ((π : ℂ) / (2 * π)) ^ ((finrank ℝ E : ℂ) / 2) =
             (((2 : ℝ)⁻¹ ^ ((finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) := by
-          rw [Complex.ofReal_cpow (by norm_num)]
+          rw [Complex.ofReal_cpow (inv_nonneg.2 zero_le_two)]
           congr 1
-          · field_simp
-            push_cast
-            ring
-          · push_cast
-            ring
+          · exact_mod_cast pi_div_two_mul_pi
+          · rw [Complex.ofReal_div, Complex.ofReal_natCast, Complex.ofReal_ofNat]
         have h2 : cexp (-π ^ 2 * ‖ω‖ ^ 2 / (2 * π)) = (Real.exp (-(π / 2) * ‖ω‖ ^ 2) : ℂ) := by
           rw [Complex.ofReal_exp]
           congr 1
@@ -160,9 +165,7 @@ theorem stft_unitGaussian (x ω : E) :
         have h3 : (2 : ℝ) ^ ((finrank ℝ E : ℝ) / 2) * Real.exp (-(π / 2) * ‖x‖ ^ 2) *
             ((2 : ℝ)⁻¹ ^ ((finrank ℝ E : ℝ) / 2) * Real.exp (-(π / 2) * ‖ω‖ ^ 2)) =
               Real.exp (-(π / 2) * (‖x‖ ^ 2 + ‖ω‖ ^ 2)) := by
-          rw [mul_mul_mul_comm, ← Real.mul_rpow (by norm_num) (by norm_num), ← Real.exp_add]
-          norm_num
-          ring_nf
+          rw [mul_mul_mul_comm, two_rpow_mul_inv_rpow, one_mul, ← Real.exp_add, ← mul_add]
         rw [h1, h2, real_inner_smul_left, show -((2 : ℝ)⁻¹ * ⟪x, ω⟫_ℝ) = -(⟪x, ω⟫_ℝ / 2) by ring,
           ← h3, Circle.smul_def, smul_eq_mul]
         simp only [K]
