@@ -159,6 +159,10 @@ public section
 
 noncomputable section
 
+-- In this section, keep the restricted charts and their inverses visible to `simp`.
+-- The pullback formulas use `left_inv` on their sources before changing coordinates.
+attribute [-simp] TauCeti.coe_baseSetChart TauCeti.coe_baseSetChart_symm
+
 open Bundle Set Function TopologicalSpace Distribution ContinuousLinearMap InnerProductSpace
   MeasureTheory
 open scoped Manifold ContDiff Distributions Topology InnerProduct CompactConvergenceCLM
@@ -428,7 +432,6 @@ theorem exists_mem_source_of_mem_chartCone {Γ : Set (CotangentBundle J Y)} {α 
 
 /-- Over a point of the chart domain, a covector belongs to `Γ` exactly when its reading
 belongs to the chart cone. -/
-@[simp]
 theorem readCovector_mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α y : Y}
     (hy : y ∈ (scalarDensityChart J α).source) {ξ : TangentSpace J y →L[ℝ] ℝ} :
     (scalarDensityChart J α y, readCovector J α y ξ) ∈ chartCone J Γ α ↔

@@ -108,10 +108,16 @@ theorem coe_symplecticTransvection (v : M) (r : R) :
 theorem symplecticTransvection_zero_right (v : M) : hω.symplecticTransvection v 0 = 1 :=
   Subtype.ext <| LinearEquiv.ext fun x => by simp
 
+/-- Every transvection along the radical is trivial. -/
+theorem symplecticTransvection_eq_one_of_mem_ker {v : M} (hz : v ∈ LinearMap.ker ω) (r : R) :
+    hω.symplecticTransvection v r = 1 := by
+  refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
+  simp [LinearMap.mem_ker.mp hz]
+
 /-- The transvection along the zero vector is the identity. -/
 @[simp]
 theorem symplecticTransvection_zero_left (r : R) : hω.symplecticTransvection 0 r = 1 :=
-  Subtype.ext <| LinearEquiv.ext fun x => by simp
+  hω.symplecticTransvection_eq_one_of_mem_ker (Submodule.zero_mem _) r
 
 /-- Adding parameters multiplies transvections along the same vector:
 `T_v^{r+s} = T_v^r T_v^s`. -/
@@ -177,6 +183,13 @@ theorem symplecticTransvectionHom_apply (v : M) (r : Multiplicative R) :
     hω.symplecticTransvectionHom v r = hω.symplecticTransvection v r.toAdd :=
   (rfl)
 
+/-- An integral power multiplies the parameter by the exponent. -/
+@[simp]
+theorem symplecticTransvection_zpow (v : M) (r : R) (n : ℤ) :
+    hω.symplecticTransvection v r ^ n = hω.symplecticTransvection v ((n : R) * r) := by
+  have h := map_zpow (hω.symplecticTransvectionHom v) (Multiplicative.ofAdd r) n
+  simpa only [symplecticTransvectionHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using h.symm
+
 /-- **Conjugating a symplectic transvection** by an isometry `g` of `ω` moves its vector by `g`:
 `g T_v^r g⁻¹ = T_{gv}^r`. -/
 theorem mul_symplecticTransvection_mul_inv (g : ω.isometryGroup) (v : M) (r : R) :
@@ -190,6 +203,19 @@ theorem mul_symplecticTransvection_mul_inv (g : ω.isometryGroup) (v : M) (r : R
       one_apply_eq_self]
   simp only [Subgroup.coe_mul, mul_apply_eq_comp, hy, symplecticTransvection_apply, map_add,
     map_smul, LinearMap.isometryGroup_map_app]
+
+/-- Transvections in orthogonal directions commute. -/
+theorem commute_symplecticTransvection {v w : M} (h : ω v w = 0) (a c : R) :
+    Commute (hω.symplecticTransvection v a) (hω.symplecticTransvection w c) := by
+  rw [Commute, SemiconjBy, ← mul_inv_eq_iff_eq_mul, hω.mul_symplecticTransvection_mul_inv]
+  simp [h]
+
+/-- The one-parameter subgroups of transvections in orthogonal directions commute. -/
+theorem commute_symplecticTransvectionHom {v w : M} (h : ω v w = 0)
+    (a b : Multiplicative R) :
+    Commute (hω.symplecticTransvectionHom v a) (hω.symplecticTransvectionHom w b) := by
+  simp only [hω.symplecticTransvectionHom_apply]
+  exact hω.commute_symplecticTransvection h _ _
 
 /-- The symplectic transvection `T_v^r` is a transvection in the sense of
 `LinearEquiv.transvections`. -/
@@ -209,6 +235,12 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {ω : LinearMap.BilinForm K V}
   (hω : ω.IsAlt)
+
+/-- A single symplectic transvection sends `x` to `y` when their pairing is nonzero. -/
+theorem symplecticTransvection_sub_apply {x y : V} (h : ω y x ≠ 0) :
+    (hω.symplecticTransvection (y - x) (ω y x)⁻¹ : V ≃ₗ[K] V) x = y := by
+  rw [symplecticTransvection_apply]
+  simp [hω.self_eq_zero, h]
 
 /-- **The fixed space of a symplectic transvection.** For `r ≠ 0`, the vectors fixed by `T_v^r`
 are those orthogonal to `v`, the kernel of `ω(v, ·)`. -/

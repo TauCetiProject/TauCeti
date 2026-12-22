@@ -49,6 +49,8 @@ construct the Schubert cells or their closures as schemes.
 * `Module.Basis.exists_flag_separating`: over a nontrivial Dedekind-finite semiring, a complete
   flag spanned by subsets of a basis separates any two distinct vectors of that basis.
 * `Module.Basis.finrank_flag`: the flag subspace `F_k` has dimension `k`.
+* `Module.Basis.flag_eq_span_range_castLE`: `F_j` is the span of the first `j` basis vectors,
+  indexed by `Fin j`.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
@@ -241,6 +243,12 @@ theorem finrank_flag [StrongRankCondition R] (b : Basis (Fin n) R M) (k : Fin (n
   refine (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans ?_
   simp [Fintype.card_subtype, Fin.lt_def, Fin.card_filter_val_lt]
   omega
+
+/-- The member `b.flag j` of the flag of a basis `b` indexed by `Fin n` is the span of the first
+`j` basis vectors. -/
+theorem flag_eq_span_range_castLE (b : Basis (Fin n) R M) {j : ℕ} (hj : j ≤ n) :
+    b.flag ⟨j, Nat.lt_succ_of_le hj⟩ = span R (Set.range fun i : Fin j ↦ b (i.castLE hj)) := by
+  simp [flag, Set.range_comp' b, Fin.range_castLE, Fin.lt_def]
 
 /-- If `x` lies in the span of basis vectors `b (e j)` whose indices `e j` are all below `k`, then
 every index in the support of `b.repr x` is below `k`. -/

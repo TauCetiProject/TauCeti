@@ -92,11 +92,7 @@ theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
     ⟨Fin.val, Fin.val_injective⟩ (fun i : Fin n ↦ haarProjection ℝ E p i f)
   simp only [Function.Embedding.coeFn_mk] at hmoment
   let ν := Measure.infinitePi fun _ : ℕ ↦ ProbabilityTheory.uniformOn (Set.univ : Set ℤˣ)
-  have hD : (haarProjectionFamily ℝ E p).Unconditional := by
-    rw [ProjectionFamily.unconditional_iff]
-    intro g
-    simpa only [haarProjectionFamily_component] using
-      (hB.cubeBound hA).hasSum_haarProjection hp g
+  have hD := (hB.cubeBound hA).haarProjectionFamily_unconditional hp
   simp only [← haarProjectionFamily_component (𝕜 := ℝ)]
   apply hD.exists_hasSum_compLp_toSpanSingleton Finset.range tendsto_finset_range
     (rademacherCoordinateLp p)

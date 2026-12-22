@@ -35,6 +35,8 @@ graded algebra homomorphism `ι : Λ_R → QSym_R`,
 * `TauCeti.QuasisymmetricFunction.specialization R d`: the algebra homomorphism from `QSym_R` to
   polynomials in `Fin d`, which sets all but `d` of the variables to zero. It is the inclusion
   `DirectSum.coeAlgHom` followed by evaluation at `d`.
+* `TauCeti.QuasisymmetricFunction.eval R a`: the evaluation at a family `a : Fin d → A`, the
+  specialization to `d` variables followed by substituting `a`.
 * `TauCeti.SymmetricFunction.toQuasisymmetricFunction R`: the algebra homomorphism
   `ι : Λ_R → QSym_R`.
 
@@ -159,6 +161,36 @@ theorem ext_specialization {x y : QuasisymmetricFunction R}
   have := congrArg (homogeneousComponent n) (h d)
   rwa [homogeneousComponent_specialization, homogeneousComponent_specialization] at this
 
+section Eval
+
+variable {A : Type*} [CommSemiring A] [Algebra R A]
+
+variable (R) in
+/-- **The evaluation at a finite family** `a = (a₀, …, a_(d-1))` of elements of `A`: the
+specialization to `d` variables followed by substituting `aᵢ` for the variable `xᵢ`. -/
+noncomputable def eval {d : ℕ} (a : Fin d → A) : QuasisymmetricFunction R →ₐ[R] A :=
+  (aeval a).comp (specialization R d)
+
+/-- The evaluation at `a` substitutes `a` into the specialization to `d` variables. -/
+theorem eval_apply {d : ℕ} (a : Fin d → A) (x : QuasisymmetricFunction R) :
+    eval R a x = aeval a (specialization R d x) :=
+  (rfl)
+
+/-- **Renaming the variables of a specialization is an evaluation**: the specialization to `k`
+variables followed by renaming along `g` is the evaluation at the family of variables `X ∘ g`. -/
+theorem rename_comp_specialization {k : ℕ} {τ : Type*} (g : Fin k → τ) :
+    (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial τ R) :=
+  AlgHom.ext fun x => by rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
+
+/-- The evaluation of a homogeneous quasisymmetric function substitutes `a` into its member in `d`
+variables. -/
+@[simp]
+theorem eval_of {d : ℕ} (a : Fin d → A) (f : stableQuasisymmetricSubmodule R n) :
+    eval R a (DirectSum.of _ n f) = aeval a (stableQuasisymmetricProj R n d f) := by
+  rw [eval_apply, specialization_of]
+
+end Eval
+
 end QuasisymmetricFunction
 
 namespace SymmetricFunction
@@ -195,6 +227,16 @@ theorem toQuasisymmetricFunction_of (f : stableSymmetricSubmodule R n) :
   rw [toQuasisymmetricFunction, DirectSum.toAlgebra_apply]
   exact (DirectSum.toSemiring_of (fun i => (toQuasisymmetricFunctionAux R i).toAddMonoidHom) _ _
     n f).trans (toQuasisymmetricFunctionAux_apply R n f)
+
+/-- The component of degree `n` of `ι x` is the component of `x` of degree `n`, as a quasisymmetric
+function. -/
+@[simp]
+theorem toQuasisymmetricFunction_apply (x : SymmetricFunction R) (n : ℕ) :
+    toQuasisymmetricFunction R x n = stableSymmetricToQuasisymmetric R n (x n) := by
+  have h : (toQuasisymmetricFunction R).toLinearMap =
+      DirectSum.lmap (stableSymmetricToQuasisymmetric R) :=
+    DirectSum.linearMap_ext R fun _ => LinearMap.ext fun f => by simp [DirectSum.lof_eq_of]
+  rw [← AlgHom.toLinearMap_apply, h, DirectSum.lmap_apply]
 
 /-- **`ι` commutes with the specializations**: a symmetric function and the quasisymmetric function
 it defines have the same specialization to every finite alphabet. -/

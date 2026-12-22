@@ -351,7 +351,7 @@ private theorem exists_isSymplecticFrame_map_eq_ker_mfderiv_proj_of_frame {Y : T
       (stdSymplecticForm (V := F)).IsLagrangian (LinearMap.range (LinearMap.inr ℝ F F)) := by
     have h0F : LinearMap.range (LinearMap.inr ℝ F F) = (⊥ : Submodule ℝ F).prod ⊤ := by
       ext ⟨a, b⟩
-      simp [eq_comm]
+      simp
     rw [h0F]
     exact SymplecticForm.isLagrangian_prod_bot_top
   have hdimW : finrank ℝ W = finrank ℝ (F × F) := by

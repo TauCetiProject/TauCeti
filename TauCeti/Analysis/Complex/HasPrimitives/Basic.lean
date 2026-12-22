@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Tactic.Abel
 import TauCeti.Analysis.Complex.Rectangle
 
 /-!
@@ -24,6 +25,8 @@ primitive there, built from `Complex.wedgeIntegral`. This file records:
 * `TauCeti.norm_wedgeIntegral_le_of_norm_le_const` and
   `TauCeti.norm_wedgeIntegral_le_of_norm_le_mul_norm` -- norm bounds on
   `Complex.wedgeIntegral z w f` from constant or linear bounds on `Complex.Rectangle z w`.
+* `TauCeti.isConservativeOn_iff_wedgeIntegral_add_eq_zero` -- test conservativity on
+  rectangles with strictly increasing real and imaginary coordinates.
 * `Complex.isConservativeOn_of_continuousOn_of_differentiableOn_interior` -- Cauchy–Goursat
   conservativity on any set `S` for functions continuous on `S` and holomorphic on `interior S`.
 * `Complex.IsConservativeOn.wedgeIntegral_sub_wedgeIntegral_eq_of_mem_reProdIm`,
@@ -132,6 +135,35 @@ theorem norm_wedgeIntegral_le_of_norm_le_mul_norm {C₀ : ℝ} {z w : ℂ}
       add_le_add_right (by simpa [dist_eq_norm, norm_sub_rev z w] using
         dist_le_of_mem_rectangle hu ⟨left_mem_uIcc, left_mem_uIcc⟩) _)
       hC₀).trans_eq (by ring)
+
+/-- A function is conservative precisely when the sum of its two wedge integrals
+vanishes on every rectangle with strictly increasing real and imaginary coordinates.
+No continuity or integrability assumption is needed to change the order of the corners. -/
+theorem isConservativeOn_iff_wedgeIntegral_add_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E} {U : Set ℂ} :
+    IsConservativeOn f U ↔ ∀ z w : ℂ, z.re < w.re → z.im < w.im → Rectangle z w ⊆ U →
+      wedgeIntegral z w f + wedgeIntegral w z f = 0 := by
+  refine ⟨fun h z w _ _ hsub => add_eq_zero_iff_eq_neg.mpr (h z w hsub), ?_⟩
+  intro h z w hsub
+  rw [← add_eq_zero_iff_eq_neg]
+  wlog hre : z.re ≤ w.re generalizing z w
+  · rw [add_comm]
+    apply this w z _ (le_of_not_ge hre)
+    simpa only [Rectangle, uIcc_comm w.re z.re, uIcc_comm w.im z.im] using hsub
+  rcases hre.eq_or_lt with he | hr
+  · simp [wedgeIntegral_add_wedgeIntegral_eq, he]
+  rcases lt_trichotomy z.im w.im with hi | he | hi
+  · exact h z w hr hi hsub
+  · simp [wedgeIntegral_add_wedgeIntegral_eq, he]
+  -- Crossing the corners reverses the orientation of the boundary.
+  have hc := h ⟨z.re, w.im⟩ ⟨w.re, z.im⟩ hr hi (by
+    simpa only [Rectangle, uIcc_comm w.im z.im] using hsub)
+  rw [wedgeIntegral_add_wedgeIntegral_eq] at hc ⊢
+  dsimp only at hc
+  simp only [intervalIntegral.integral_symm z.im w.im, smul_neg] at hc
+  apply neg_eq_zero.mp
+  rw [← hc]
+  abel
 
 end TauCeti
 

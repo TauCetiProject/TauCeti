@@ -289,6 +289,20 @@ theorem compactInductionOfSmooth_smul (hH : IsOpen (H : Set G)) {w : W}
   simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply]
   by_cases hx : x ∈ H <;> simp [hx]
 
+/-- Compact induction of an intertwining map `φ` sends the identity-coset vector of `v` to that of
+`φ v`. The representations need not be smooth. -/
+theorem compactInductionMap_compactInductionOfSmooth (hH : IsOpen (H : Set G))
+    (φ : σ.IntertwiningMap τ) {v : V} (hv : IsOpen (σ.stabilizer v : Set H))
+    (hφv : IsOpen (τ.stabilizer (φ v) : Set H)) :
+    compactInductionMap φ (compactInductionOfSmooth hH hv) = compactInductionOfSmooth hH hφv := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  rw [compactInductionMap_apply_apply, compactInductionOfSmooth_apply,
+    compactInductionOfSmooth_apply]
+  by_cases hx : x ∈ H
+  · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
+  · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
+
 /-- The identity-coset vector of the zero vector is zero. -/
 theorem compactInductionOfSmooth_eq_zero (hH : IsOpen (H : Set G)) {w : W}
     (hw : IsOpen (τ.stabilizer w : Set H)) (h : w = 0) : compactInductionOfSmooth hH hw = 0 := by

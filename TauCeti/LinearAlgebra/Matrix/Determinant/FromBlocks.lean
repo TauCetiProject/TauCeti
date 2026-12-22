@@ -47,6 +47,8 @@ principal minors of order `n`.
   `det A * det (A * D - C * B)` if `A` and `C` commute.
 * `Matrix.det_fromBlocks_of_commute`: `det [[A, B], [C, D]] = det (A * D - C * B)` if `A` and `C`
   commute.
+* `Matrix.det_fromBlocks_one_one_one_neg_one`: `det [[1, 1], [1, -1]] = (-2)ⁿ` with square blocks
+  of size `n`.
 * `Matrix.det_fromBlocks_single₁₂_single₂₁`: the determinant of a block matrix whose off-diagonal
   blocks each have a single entry on the diagonal.
 * `Matrix.det_fromBlocks_single₁₁_single₂₂`: the determinant of a block matrix whose diagonal blocks
@@ -59,6 +61,9 @@ principal minors of order `n`.
 * `Matrix.det_eq_prod_mul_det_submatrix_inr_inr`: a matrix on `l ⊕ m ⊕ n` whose rows on `l` are
   multiples `d i • eᵢ` of unit rows, whose `m × m` block is the identity and whose `n × m` block
   vanishes has determinant `∏ i, d i` times the determinant of its `n × n` block.
+* `Matrix.det_fromRows_triangular`: the determinant of a matrix on `b ⊕ (k ⊕ (m ⊕ l))`, with
+  `k` and `l` single lines, that is block upper triangular in the order `k, (b, m), l` is the
+  product of the two line entries and the determinant of the `(b, m)` block.
 
 ## References
 
@@ -78,6 +83,10 @@ principal minors of order `n`.
 `Matrix.det_eq_prod_mul_det_submatrix_inr_inr` follows `New.Selmer.exists_rows_det_eq_pow_mul_det`
 in grh-lean (at commit `72fead102f663d5c7a407964a13dc0cf9d977207`), file
 `src/New/Congruences/FirstOrder/FittingBlock.lean`.
+`Matrix.det_fromRows_triangular` is the determinant step of
+`New.Exchange.mul_stdColDatum_triangularForm` in `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean), stated there for square matrices with a different order of the blocks.
 -/
 
 public section
@@ -148,6 +157,14 @@ theorem det_fromBlocks_of_commute {A B C D : Matrix l l R} (hAC : Commute A C) :
   have heval := congrArg (Polynomial.evalRingHom 0) hpoly
   rw [RingHom.map_det, RingHom.map_det, map_sub, map_mul, map_mul] at heval
   simpa only [RingHom.mapMatrix_apply, fromBlocks_map, hA, hmap] using heval
+
+/-- The determinant of the block matrix `[[1, 1], [1, -1]]` with square blocks of size `n` is
+`(-2)ⁿ`. -/
+theorem det_fromBlocks_one_one_one_neg_one :
+    (fromBlocks 1 1 1 (-1) : Matrix (l ⊕ l) (l ⊕ l) R).det = (-2 : R) ^ Fintype.card l := by
+  have hblock : (1 : Matrix l l R) * (-1) - 1 * 1 = (-2 : R) • 1 := by
+    rw [Matrix.one_mul, Matrix.one_mul, neg_smul, two_smul, neg_add_rev, sub_eq_add_neg]
+  rw [det_fromBlocks_of_commute (Commute.refl _), hblock, det_smul, det_one, mul_one]
 
 /-! ### Block matrices with single-entry blocks -/
 
@@ -258,5 +275,42 @@ theorem det_eq_prod_mul_det_submatrix_inr_inr {m n : Type*} [Fintype m] [Decidab
     · simp [hnm]
     · simp
   rw [congrArg det h, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_diagonal, det_one, one_mul]
+
+/-- **A determinant with two pivot lines.** The determinant of `(s; x)` for
+`s = (y_b, 0, y_m, 0)` and `x` with rows `(r_b, c₁, r_m, c₂)`, `(Y_b, 0, Y_m, v)` and
+`(0, 0, 0, c₃)` is `c₁ c₃ det (y; Y)`: in the order `k, (b, m), l` of rows and columns the matrix
+is block upper triangular. -/
+theorem det_fromRows_triangular {b m : Type*} [Fintype b] [DecidableEq b] [Fintype m]
+    [DecidableEq m] (y_b : Matrix b b R) (y_m : Matrix b m R) (c₁ c₂ c₃ : R) (r_b : b → R)
+    (r_m : m → R) (Y_b : Matrix m b R) (Y_m : Matrix m m R) (v : m → R) :
+    (fromRows (fromCols y_b (fromCols 0 (fromCols y_m 0)))
+        (fromRows (of fun _ : Unit ↦ Sum.elim r_b (Sum.elim (fun _ ↦ c₁) (Sum.elim r_m fun _ ↦ c₂)))
+          (fromRows (fromCols Y_b (fromCols 0 (fromCols Y_m (of fun i _ ↦ v i))))
+            (of fun _ : Unit ↦ Sum.elim 0 (Sum.elim 0 (Sum.elim 0 fun _ ↦ c₃)))))).det =
+      c₁ * c₃ * (fromRows (fromCols y_b y_m) (fromCols Y_b Y_m)).det := by
+  -- Reorder the rows and the columns as `k, (b, m), l`.
+  let e : Unit ⊕ ((b ⊕ m) ⊕ Unit) ≃ b ⊕ (Unit ⊕ (m ⊕ Unit)) :=
+    { toFun := Sum.elim (fun _ ↦ .inr (.inl ()))
+        (Sum.elim (Sum.elim .inl fun j ↦ .inr (.inr (.inl j))) fun _ ↦ .inr (.inr (.inr ())))
+      invFun := Sum.elim (fun i ↦ .inr (.inl (.inl i)))
+        (Sum.elim (fun _ ↦ .inl ())
+          (Sum.elim (fun j ↦ .inr (.inl (.inr j))) fun _ ↦ .inr (.inr ())))
+      -- Both composites are the identity on each of the four summands.
+      left_inv := by rintro (_ | (_ | _) | _) <;> rfl
+      right_inv := by rintro (_ | _ | _ | _) <;> rfl }
+  rw [← det_submatrix_equiv_self e]
+  have h_blocks : (fromRows (fromCols y_b (fromCols 0 (fromCols y_m 0)))
+        (fromRows (of fun _ : Unit ↦ Sum.elim r_b (Sum.elim (fun _ ↦ c₁) (Sum.elim r_m fun _ ↦ c₂)))
+          (fromRows (fromCols Y_b (fromCols 0 (fromCols Y_m (of fun i _ ↦ v i))))
+            (of fun _ : Unit ↦ Sum.elim 0 (Sum.elim 0 (Sum.elim 0 fun _ ↦ c₃)))))).submatrix e e =
+      fromBlocks (of fun _ _ ↦ c₁) (of fun _ ↦ Sum.elim (Sum.elim r_b r_m) fun _ ↦ c₂) 0
+        (fromBlocks (fromRows (fromCols y_b y_m) (fromCols Y_b Y_m))
+          (fromRows 0 (of fun i _ ↦ v i)) 0 (of fun _ _ ↦ c₃)) := by
+    ext (_ | (i | i) | _) (_ | (j | j) | _) <;> simp [e]
+  rw [h_blocks, det_fromBlocks_zero₂₁, det_fromBlocks_zero₂₁,
+    det_unique (of fun _ _ ↦ c₁ : Matrix Unit Unit R),
+    det_unique (of fun _ _ ↦ c₃ : Matrix Unit Unit R),
+    of_apply, of_apply]
+  ring
 
 end Matrix

@@ -295,6 +295,13 @@ theorem conjugate_dominates_conjugate_iff {n : ℕ} {μ ν : n.Partition} :
     μ.conjugate.Dominates ν.conjugate ↔ ν.Dominates μ :=
   ⟨fun h => by simpa using h.conjugate, fun h => h.conjugate⟩
 
+/-- **Conjugation of partitions reverses strict dominance.** If `μ` strictly dominates `ν`, then the
+conjugate of `ν` strictly dominates the conjugate of `μ`. -/
+protected theorem StrictlyDominates.conjugate {n : ℕ} {μ ν : n.Partition}
+    (h : μ.StrictlyDominates ν) : ν.conjugate.StrictlyDominates μ.conjugate := by
+  rw [strictlyDominates_iff] at h ⊢
+  exact ⟨h.1.conjugate, fun heq => h.2 (by simpa using congrArg conjugate heq.symm)⟩
+
 /-- The `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`: both sides count the boxes
 in the first `k` columns of the Young diagram of `μ`. -/
 theorem sum_take_sort_conjugate_parts {n : ℕ} (μ : n.Partition) (k : ℕ) :

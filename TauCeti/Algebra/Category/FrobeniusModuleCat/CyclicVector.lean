@@ -19,6 +19,18 @@ open Module
 
 namespace TauCeti.FrobeniusModuleCat
 
+section CommRing
+
+/-- The basis of a cyclic vector consists of the iterates of Frobenius. -/
+public theorem _root_.TauCeti.IsCyclicVector.basis_apply_frobenius
+    {K : Type*} [CommRing K] {σ : K →+* K} {M : FrobeniusModuleCat σ}
+    {n : ℕ} {e : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) (j : Fin n) :
+    h.basis j = M.frobenius^[j.val] e := by
+  rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
+  exact h.basis_apply j
+
+end CommRing
+
 variable {K : Type*} [Field K] {σ : K ≃+* K}
 
 /-- The cyclic-vector theorem for a finite-dimensional difference module. Its basis vectors

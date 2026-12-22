@@ -35,8 +35,8 @@ easy to conflate.
   (`TauCeti.QuantizationExample.not_exists_locallyIntegrable_kernel_id`).
 * **The identity is properly supported.** Its symbol has propagation at most `ε` exactly when
   `ε > 0`, so its kernel is supported on the diagonal
-  (`TauCeti.QuantizationExample.hasPropagationLE_const_id_iff`), and `Op(1)` preserves the support
-  of every Schwartz function
+  (`TauCeti.QuantizationExample.hasNearDiagonalKernel_const_id_iff`), and `Op(1)` preserves the
+  support of every Schwartz function
   (`TauCeti.QuantizationExample.tsupport_quantizeSchwartzValue_const_id`).
 * **The constant kernel `1` on `ℝ`.** The operator with Schwartz kernel `1` sends a test function
   `ψ` to the constant distribution `∫ ψ` (`TauCeti.QuantizationExample.kernelOperator_ofFun_one`).
@@ -153,11 +153,12 @@ variable {n : ℕ} [CompleteSpace V]
 propagation at most `ε` exactly when `ε > 0`: its kernel lies in every neighbourhood of the
 diagonal, but the open ball of radius `0` is empty, and propagation `0` would make `Op(1)` the
 zero operator. -/
-theorem hasPropagationLE_const_id_iff [Nontrivial V] {ε : ℝ} :
-    (Symbol.const (ContinuousLinearMap.id ℂ V) : Symbol n V V 0).HasPropagationLE ε ↔ 0 < ε := by
-  refine ⟨fun h ↦ not_le.1 fun hε ↦ ?_, Symbol.hasPropagationLE_const _⟩
+theorem hasNearDiagonalKernel_const_id_iff [Nontrivial V] {ε : ℝ} :
+    (Symbol.const (ContinuousLinearMap.id ℂ V) : Symbol n V V 0).HasNearDiagonalKernel ε ↔
+      0 < ε := by
+  refine ⟨fun h ↦ not_le.1 fun hε ↦ ?_, Symbol.hasNearDiagonalKernel_const _⟩
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have hu := Symbol.hasPropagationLE_iff.1 h (SchwartzMap.postcompCLM
+  have hu := Symbol.hasNearDiagonalKernel_iff.1 h (SchwartzMap.postcompCLM
     (ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) v)
     (SchwartzMap.gaussian (V := CoordinateSpace n) (b := 1) (by simp))) 0
     fun y hy ↦ absurd hy (by simp [Metric.ball_eq_empty.2 hε])

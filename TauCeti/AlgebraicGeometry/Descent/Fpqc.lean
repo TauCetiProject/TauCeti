@@ -46,6 +46,8 @@ surjective, uniqueness of the model is supplied by `TauCeti.DescentDatum.Hom.des
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.exists_hom_isAffine_etale`: a quasi-compact scheme admits a surjective
+  étale morphism from an affine scheme, the refinement used throughout.
 * `TauCeti.DescentDatum.exists_isAffine_baseChange_hom_isIso_of_quasiCompact`: affine descent
   along a flat quasi-compact morphism with affine target.
 * `TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact`: **effective
@@ -70,9 +72,22 @@ public section
 
 open CategoryTheory Limits AlgebraicGeometry
 
-namespace TauCeti.DescentDatum
-
 universe u
+
+/-- A quasi-compact scheme admits a surjective étale morphism from an affine scheme, a finite
+disjoint union of affine opens. This is the refinement of a cover used to reduce descent along
+quasi-compact morphisms to descent along morphisms of affine schemes. -/
+theorem AlgebraicGeometry.Scheme.exists_hom_isAffine_etale (X : Scheme.{u}) [CompactSpace X] :
+    ∃ (T : Scheme.{u}) (q : T ⟶ X), Surjective q ∧ Etale q ∧ IsAffine T := by
+  -- Name the locality and identity instances explicitly so elaboration need not identify
+  -- the eta-expanded morphism properties during typeclass search.
+  have : IsZariskiLocalAtSource (@Etale.{u}) :=
+    HasRingHomProperty.instIsZariskiLocalAtSource
+  have : MorphismProperty.ContainsIdentities (@Etale.{u}) :=
+    MorphismProperty.IsMultiplicative.toContainsIdentities
+  exact X.exists_hom_isAffine_of_isZariskiLocalAtSource @Etale
+
+namespace TauCeti.DescentDatum
 
 /-- **Affine descent along a flat quasi-compact morphism over an affine base.**
 A scheme affine over `S'`, with a descent datum relative to a flat quasi-compact `p : S' ⟶ S`,
@@ -83,17 +98,7 @@ theorem exists_isAffine_baseChange_hom_isIso_of_quasiCompact
     {X : Over S'} [IsAffineHom X.hom] (D : DescentDatum p X) :
     ∃ X₀ : Over S, IsAffine X₀.left ∧ ∃ f : Hom (baseChange p X₀) D, IsIso f.hom := by
   have : CompactSpace S' := QuasiCompact.compactSpace_of_compactSpace p
-  -- Name the locality and identity instances explicitly so elaboration need not identify
-  -- the eta-expanded morphism properties during typeclass search.
-  have : IsZariskiLocalAtSource (@Etale.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-  have : MorphismProperty.ContainsIdentities (@Etale.{u}) :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
-  obtain ⟨T, q, hsurj, hetale, haffine⟩ :=
-    S'.exists_hom_isAffine_of_isZariskiLocalAtSource @Etale
-  have : Surjective q := hsurj
-  have : Etale q := hetale
-  have : IsAffine T := haffine
+  obtain ⟨T, q, _, _, _⟩ := S'.exists_hom_isAffine_etale
   have : IsAffine ((Over.pullback q).obj X).left :=
     IsAffine.of_isPullback (IsPullback.of_hasPullback X.hom q).flip
   obtain ⟨X₀, hX₀, f, hf⟩ := exists_isAffine_baseChange_hom_isIso (D.refine q)
@@ -108,17 +113,7 @@ private theorem exists_baseChange_hom_isIso_of_isRelativelyAmple_one_of_isAffine
     (h : (1 : LineBundleClass X.left).IsRelativelyAmple X.hom) :
     ∃ (X₀ : Over S) (f : Hom (baseChange p X₀) D), IsIso f.hom := by
   have : CompactSpace S' := QuasiCompact.compactSpace_of_compactSpace p
-  -- As in `exists_isAffine_baseChange_hom_isIso_of_quasiCompact`, name the locality and identity
-  -- instances explicitly.
-  have : IsZariskiLocalAtSource (@Etale.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-  have : MorphismProperty.ContainsIdentities (@Etale.{u}) :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
-  obtain ⟨T, q, hsurj, hetale, haffine⟩ :=
-    S'.exists_hom_isAffine_of_isZariskiLocalAtSource @Etale
-  have : Surjective q := hsurj
-  have : Etale q := hetale
-  have : IsAffine T := haffine
+  obtain ⟨T, q, _, _, _⟩ := S'.exists_hom_isAffine_etale
   -- The refined carrier is quasi-affine over the affine scheme `T`, so it is quasi-affine.
   have hT := h.of_isPullback (IsPullback.of_hasPullback X.hom q)
   rw [LineBundleClass.pullback_one, LineBundleClass.isRelativelyAmple_iff_isAmple,

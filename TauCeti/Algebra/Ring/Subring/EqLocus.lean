@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Ring.Subring.Basic
 
 /-!
-# Endomorphism-fixed subrings under a range-factoring endomorphism
+# Maps between fixed subrings of ring endomorphisms
+
+A ring homomorphism intertwining two ring endomorphisms restricts to their fixed subrings.
 
 Let `ι : R →+* S` and `ψ : S →+* R` be ring homomorphisms factoring two ring endomorphisms as
 `φS = ι.comp ψ` and `φR = ψ.comp ι` (for example, the comparison map `ι : B_cris →+* B_max`
@@ -25,6 +27,8 @@ produces such a factorization `ψ`, yielding `RingHom.map_eqLocus_id_eq_of_range
 
 ## Main definitions
 
+* `RingHom.restrictEqLocusOfComm`: the restriction of an intertwining homomorphism to fixed
+  subrings.
 * `RingHom.eqLocusIdEquivOfFactor`: the canonical ring isomorphism
   `RingHom.eqLocus φR (.id R) ≃+* RingHom.eqLocus φS (.id S)` from `ι.comp ψ = φS` and
   `ψ.comp ι = φR`.
@@ -34,6 +38,8 @@ produces such a factorization `ψ`, yielding `RingHom.map_eqLocus_id_eq_of_range
 
 ## Main results
 
+* `RingHom.coe_restrictEqLocusOfComm`: coercion of a restricted homomorphism's value to `S`
+  recovers the original homomorphism's value.
 * `RingHom.coe_eqLocusIdEquivOfFactor_apply`, `RingHom.coe_eqLocusIdEquivOfFactor_symm_apply`:
   coercion of `eqLocusIdEquivOfFactor` and its inverse to `S` and `R`.
 * `RingHom.map_eqLocus_id_eq_of_factor`:
@@ -57,6 +63,20 @@ public section
 namespace RingHom
 
 variable {R S : Type*} [Ring R] [Ring S]
+
+variable {σ : R →+* R} {τ : S →+* S} in
+/-- Restrict an intertwining homomorphism to the fixed subrings. -/
+-- Keep restriction reducible for the scalar actions on kernels and quotients.
+@[expose]
+def restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f) :
+    σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S) :=
+  f.restrict (σ.eqLocus (RingHom.id R)) (τ.eqLocus (RingHom.id S)) fun x (hx : σ x = x) ↦
+    (RingHom.congr_fun h x).symm.trans (congrArg f hx)
+
+variable {σ : R →+* R} {τ : S →+* S} in
+/-- Restriction to fixed subrings acts by the original homomorphism. -/
+@[simp] theorem coe_restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f)
+    (a : σ.eqLocus (RingHom.id R)) : (restrictEqLocusOfComm f h a : S) = f a.val := (rfl)
 
 /-- If `ι : R →+* S` and `ψ : S →+* R` factor two ring endomorphisms as `φS = ι.comp ψ` and
 `φR = ψ.comp ι`, then `ι` and `ψ` restrict to inverse ring isomorphisms between the fixed subrings
