@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Matrix.Flow
-import TauCeti.Analysis.Polynomial.UnipotentFlow
-import TauCeti.Geometry.Lie.Subgroup.Unipotent.Logarithm
+import TauCeti.Geometry.Lie.Subgroup.Units
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Topology.Algebra.Group.Connected
 

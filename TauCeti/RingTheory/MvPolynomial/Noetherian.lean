@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Basic
 
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import Mathlib.Data.Fintype.Sum
+import Mathlib.Data.Finset.Lattice.Fold
 
 /-!
 # Noetherianity of multivariate polynomial rings
@@ -58,23 +59,11 @@ variable {ι κ R : Type*} [Finite ι] [CommRing R] [IsNoetherianRing R]
 all the equations in a given family. -/
 theorem exists_finite_vanishing_subfamily (f : κ → MvPolynomial ι R) :
     ∃ s : Finset κ, ∀ x : ι → R, (∀ k ∈ s, eval x (f k) = 0) ↔ ∀ k, eval x (f k) = 0 := by
-  classical
-  have hfg := (isNoetherianRing_iff_ideal_fg _).mp inferInstance (Ideal.span (range f))
-  rw [← Ideal.submodule_span_eq] at hfg
-  obtain ⟨t, ht, he⟩ := (Submodule.fg_span_iff_fg_span_finset_subset (range f)).mp hfg
-  have h : ∀ p : t, ∃ k, f k = p.val := fun p ↦ ht p.property
-  choose k hk using h
-  refine ⟨Finset.univ.image k, fun x ↦ ⟨fun hx i ↦ ?_, fun hx i _ ↦ hx i⟩⟩
-  have hs : Ideal.span (range f) ≤ RingHom.ker (eval x) := by
-    simp only [Ideal.submodule_span_eq] at he
-    rw [he]
-    apply Ideal.span_le.mpr
-    intro p hp
-    apply RingHom.mem_ker.mpr
-    have hh : f (k ⟨p, hp⟩) = p := hk ⟨p, hp⟩
-    rw [← hh]
-    exact hx _ (Finset.mem_image_of_mem k (Finset.mem_univ _))
-  exact RingHom.mem_ker.mp (hs (Ideal.subset_span (mem_range_self i)))
+  obtain ⟨s, hs⟩ := Finset.exists_sup_ge fun k ↦ Ideal.span {f k}
+  refine ⟨s, fun x ↦ ⟨fun hx i ↦ ?_, fun hx i _ ↦ hx i⟩⟩
+  have h : s.sup (fun k ↦ Ideal.span {f k}) ≤ RingHom.ker (eval x) :=
+    Finset.sup_le fun k hk ↦ (Ideal.span_singleton_le_iff_mem _).mpr (hx k hk)
+  exact RingHom.mem_ker.mp (h (hs i (Ideal.mem_span_singleton_self _)))
 
 /-- A finite subfamily distinguishes the same pairs of points. -/
 theorem exists_finite_separating_subfamily (f : κ → MvPolynomial ι R) :

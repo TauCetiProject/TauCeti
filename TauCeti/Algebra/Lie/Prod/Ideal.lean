@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.Algebra.Lie.Ideal
+public import Mathlib.Algebra.Lie.Semisimple.Defs
+import TauCeti.Algebra.Lie.SimpleIdeal
 
 /-!
 # Ideals of a product of Lie algebras
@@ -23,6 +25,10 @@ For Lie algebras `L` and `L'`, this file records some facts about the ideals of 
   `L × L'` exactly when `I × 0` and `0 × I'` do.
 * `LieIdeal.comap_fst_inf_comap_snd_sup_eq_top`: if `A ⊔ B = ⊤` in `L` and `A' ⊔ B' = ⊤` in `L'`,
   then `(A × A') ⊔ (B × B') = ⊤` in `L × L'`.
+* `LieIdeal.le_ker_snd_or_le_ker_fst`: an ideal of `L × L'` that is a simple Lie algebra lies in
+  `L × 0` or in `0 × L'`.
+* `LieIdeal.nonempty_equiv_left_or_right`: if `L` and `L'` are simple, an ideal of `L × L'` that is
+  a simple Lie algebra is isomorphic to `L` or to `L'`.
 -/
 
 public section
@@ -96,5 +102,33 @@ theorem comap_fst_inf_comap_snd_sup_eq_top {A B : LieIdeal R L} {A' B' : LieIdea
   refine (LieSubmodule.mem_sup ..).mpr ⟨(a, a'), ?_, (b, b'), ?_, Prod.ext hab hab'⟩
   · exact (LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr ha, LieIdeal.mem_comap.mpr ha'⟩
   · exact (LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hb, LieIdeal.mem_comap.mpr hb'⟩
+
+/-- An ideal of `L × L'` that is a simple Lie algebra lies in `L × 0` or in `0 × L'`: otherwise it
+meets both in zero, and then it is abelian. -/
+theorem le_ker_snd_or_le_ker_fst (I : LieIdeal R (L × L')) [LieAlgebra.IsSimple R I] :
+    I ≤ (LieHom.snd R L L').ker ∨ I ≤ (LieHom.fst R L L').ker := by
+  by_contra! h
+  refine LieAlgebra.IsSimple.non_abelian R (L := I) ⟨fun x y ↦ Subtype.ext ?_⟩
+  have h₁ : ⁅x.val, ((y.val.1, 0) : L × L')⁆ = 0 :=
+    eq_zero_of_not_le_ker h.1 (lie_mem_left R _ I x.val _ x.property) (by simp)
+  have h₂ : ⁅x.val, ((0, y.val.2) : L × L')⁆ = 0 :=
+    eq_zero_of_not_le_ker h.2 (lie_mem_left R _ I x.val _ x.property) (by simp)
+  have h₁' : ⁅x.val.1, y.val.1⁆ = 0 := by
+    simpa only [LieAlgebra.Prod.bracket_apply, Prod.fst_zero] using congrArg Prod.fst h₁
+  have h₂' : ⁅x.val.2, y.val.2⁆ = 0 := by
+    simpa only [LieAlgebra.Prod.bracket_apply, Prod.snd_zero] using congrArg Prod.snd h₂
+  rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, LieAlgebra.Prod.bracket_apply, h₁',
+    h₂', Prod.mk_zero_zero, ZeroMemClass.coe_zero]
+
+/-- If `L` and `L'` are simple, an ideal of `L × L'` that is a simple Lie algebra is isomorphic to
+`L` or to `L'`. -/
+theorem nonempty_equiv_left_or_right [LieAlgebra.IsSimple R L] [LieAlgebra.IsSimple R L']
+    (I : LieIdeal R (L × L')) [LieAlgebra.IsSimple R I] :
+    Nonempty (I ≃ₗ⁅R⁆ L) ∨ Nonempty (I ≃ₗ⁅R⁆ L') := by
+  rcases I.le_ker_snd_or_le_ker_fst with h | h
+  · exact .inl <| nonempty_equiv_of_surjective LieHom.fst_surjective fun x hx h₁ ↦
+      Prod.ext (by simpa using h₁) (by simpa using LieHom.mem_ker.mp (h hx))
+  · exact .inr <| nonempty_equiv_of_surjective LieHom.snd_surjective fun x hx h₂ ↦
+      Prod.ext (by simpa using LieHom.mem_ker.mp (h hx)) (by simpa using h₂)
 
 end LieIdeal
