@@ -34,9 +34,6 @@ derivative of `f` is differentiable, with derivative read off the second derivat
 
 * `HasGradientAt.comp_fst`, `TauCeti.gradient_comp_fst`: the gradient of `y ↦ f y.fst`.
 * `HasGradientAt.comp_snd`, `TauCeti.gradient_comp_snd`: the gradient of `y ↦ g y.snd`.
-* `HasDerivAt.inner_gradient_add_deriv_mul_of_comp_radius_sq`: for `g (‖x‖ ^ 2 + y ^ 2)`,
-  the horizontal and vertical gradient pairings with a test function `φ` sum to
-  `2 * g' (‖x‖ ^ 2 + y ^ 2) * Dφ(x, y)[x, y]`.
 * `TauCeti.gradient_slice_right`: `∇ (fun y ↦ f (a, y)) b = (toDual 𝕜 E).symm (df(a, b) ∘ inr)`.
 * `TauCeti.continuous_gradient_slice_right`: the gradients of the second-variable slices of a
   `C¹` function of two variables are continuous in both variables.
@@ -105,29 +102,6 @@ theorem gradient_comp_snd (g : F → 𝕜) (y : WithLp 2 (E × F)) :
   simp [inner_gradient_left]
 
 end EuclideanProd
-
-/-- Pairing the gradient of a radial profile with the gradient of a test function
-gives the derivative of the test at `(x, y)` in the direction `(x, y)`, multiplied by
-twice the profile derivative at the squared radius. -/
-theorem _root_.HasDerivAt.inner_gradient_add_deriv_mul_of_comp_radius_sq
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] {x : E} {y a : ℝ} {g : ℝ → ℝ} {φ : E × ℝ → ℝ}
-    (hg : HasDerivAt g a (‖x‖ ^ 2 + y ^ 2)) (hφ : DifferentiableAt ℝ φ (x, y)) :
-    Inner.inner ℝ (gradient (g ∘ (fun u ↦ ‖u‖ ^ 2 + y ^ 2)) x) (gradient (fun u ↦ φ (u, y)) x) +
-        _root_.deriv (g ∘ (fun t ↦ ‖x‖ ^ 2 + t ^ 2)) y *
-          _root_.deriv (fun t ↦ φ (x, t)) y =
-      2 * a * fderiv ℝ φ (x, y) (x, y) := by
-  have hx := hg.comp_hasFDerivAt (𝕜 := ℝ) (f := fun u : E ↦ ‖u‖ ^ 2 + y ^ 2)
-    x ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.add_const (y ^ 2))
-  have hy := hg.comp (h := fun t : ℝ ↦ ‖x‖ ^ 2 + t ^ 2) y
-    (((hasDerivAt_id' y).fun_pow 2).const_add (‖x‖ ^ 2))
-  rw [inner_gradient_left, hx.fderiv, hy.deriv]
-  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul]
-  rw [inner_gradient_right, starRingEnd_apply, star_trivial,
-    fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hφ (x, y)]
-  simp only [fderiv_eq_smul_deriv, smul_eq_mul]
-  norm_num
-  ring
 
 /-- The gradient of the second-variable slice `y ↦ f (a, y)` of a function differentiable at
 `(a, b)` is the Riesz representative of the derivative of `f` restricted to the second factor. -/

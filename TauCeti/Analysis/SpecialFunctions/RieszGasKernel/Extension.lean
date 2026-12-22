@@ -13,8 +13,8 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -234,20 +234,12 @@ theorem gasKernelExtensionPairing_eq_fderiv (s : ℝ)
     gasKernelExtensionPairing s φ p =
       -(|p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
         ((‖p.1‖ ^ 2 + p.2 ^ 2) ^ (-s / 2 - 1) * fderiv ℝ φ p p)) := by
-  by_cases hp : p = 0
-  · subst p
-    simp
   obtain ⟨x, y⟩ := p
-  dsimp only
-  let b := ‖x‖ ^ 2 + y ^ 2
-  let g (w : ℝ) := if s = 0 then -Real.log w / 2 else w ^ (-s / 2) / s
-  have hg : HasDerivAt g (-(b ^ (-s / 2 - 1)) / 2) b := hasDerivAt_gasProfile s hp
-  simp only [gasKernelExtensionPairing_apply, gasKernelExtension_apply]
-  have h := hg.inner_gradient_add_deriv_mul_of_comp_radius_sq hφ
-  simp only [Function.comp_def, g] at h
-  refine (congrArg (fun v : ℝ ↦ |y| ^ (s + 1 - (finrank ℝ E : ℝ)) * v) h).trans ?_
-  have halg (w a q : ℝ) : w * (2 * (-a / 2) * q) = -(w * (a * q)) := by ring
-  exact halg _ _ _
+  rw [gasKernelExtensionPairing_apply, gradient_gasKernelExtension, deriv_gasKernelExtension,
+    real_inner_smul_left, inner_gradient_right, starRingEnd_apply, star_trivial,
+    fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hφ]
+  simp only [fderiv_eq_smul_deriv, smul_eq_mul]
+  ring
 
 private def verticalGaussian (γ y : ℝ) : ℝ := |y| ^ γ * Real.exp (-(y ^ 2))
 
