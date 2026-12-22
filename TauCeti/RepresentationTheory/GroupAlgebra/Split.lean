@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.AsModule
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Split
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Simple.Basic
@@ -31,8 +32,10 @@ The converse recovers scalar Schur from any split presentation, so the two
 conditions are equivalent when the group order is invertible. Without that hypothesis,
 scalar Schur still gives a one-dimensional endomorphism space for every simple module of the group
 algebra (`TauCeti.finrank_end_eq_one_of_scalarSchur`), and of any quotient algebra of it
-(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`). In particular it still presents
-`k[G] / rad k[G]` as a product of full matrix algebras over `k`
+(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`), and every irreducible representation
+is absolutely irreducible
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur`). In particular scalar Schur
+still presents `k[G] / rad k[G]` as a product of full matrix algebras over `k`
 (`TauCeti.nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur`).
 
 ## References
@@ -77,6 +80,25 @@ theorem finrank_end_eq_one_of_scalarSchur
       (e.symm.conjAlgEquiv k).toLinearEquiv.finrank_eq
     _ = Module.finrank k (V ⟶ V) := (FDRep.finrank_end_eq_finrank_moduleEnd V).symm
     _ = 1 := hk V inferInstance
+
+variable {k G} in
+/-- **Irreducible representations over a splitting field are absolutely irreducible.** If every
+simple finite-dimensional representation of `G` over `k` has a one-dimensional endomorphism space,
+then every irreducible representation of `G` over `k` is absolutely irreducible. No
+finite-dimensionality hypothesis is needed. -/
+theorem _root_.Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur
+    (hk : ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1) {V : Type*} [AddCommGroup V]
+    [Module k V] {ρ : _root_.Representation k G V} (hρ : ρ.IsIrreducible) :
+    ρ.IsAbsolutelyIrreducible := by
+  have : IsSimpleModule k[G] ρ.asModule :=
+    (Representation.irreducible_iff_isSimpleModule_asModule ρ).mp hρ
+  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
+  have hbij := Algebra.finrank_eq_one_iff_bijective_algebraMap.mp
+    (finrank_end_eq_one_of_scalarSchur hk ρ.asModule)
+  refine hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦ ?_
+  obtain ⟨c, hc⟩ := hbij.2 (Representation.IntertwiningMap.equivAlgEnd ρ f)
+  refine ⟨c, (Representation.IntertwiningMap.equivAlgEnd ρ).injective ?_⟩
+  rw [AlgEquiv.commutes, hc]
 
 variable {k G} in
 /-- **Simple modules of a quotient of `k[G]` over a splitting field.** If every simple

@@ -7,8 +7,13 @@ module
 
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.IdempotentDecomposition
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RingTheory.AlgebraTower
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
+import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 
 /-!
 # Primitive central idempotents of absolutely irreducible characters over any field
@@ -39,6 +44,8 @@ of `F`, where it is the element attached to the base change of `ρ` to `F_v`.
   `Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange`,
   `TauCeti.Representation.sum_primitiveCentralIdempotent_of_baseChange`: idempotence,
   nonvanishing, orthogonality and completeness for absolutely irreducible representations.
+* `Representation.asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible`: `e_ρ` acts
+  on an absolutely irreducible `σ` as the identity when `ρ ≅ σ`, and as zero otherwise.
 
 ## References
 
@@ -102,6 +109,35 @@ theorem primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange
     mapRingHom_primitiveCentralIdempotent,
     primitiveCentralIdempotent_mul_primitiveCentralIdempotent]
   simp [not_nonempty_iff.2 h]
+
+omit [IsAlgClosed K] [(ρ.baseChange K).IsIrreducible] in
+open scoped Classical in
+/-- **`e_ρ` is the projector onto the component of `ρ`.** If `|G|` is invertible in `k` and `ρ`, `σ`
+are absolutely irreducible, then `e_ρ` acts on `σ` as the identity when `ρ` and `σ` are isomorphic,
+and as zero otherwise. -/
+theorem asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible
+    {W : Type*} [AddCommGroup W] [Module k W] {ρ : Representation k G V}
+    {σ : Representation k G W} (hρ : ρ.IsAbsolutelyIrreducible) (hσ : σ.IsAbsolutelyIrreducible) :
+    σ.asAlgebraHom (primitiveCentralIdempotent ρ) =
+      if Nonempty (ρ.Equiv σ) then LinearMap.id else 0 := by
+  let K := AlgebraicClosure k
+  let := IsScalarTower.invertibleAlgebraCoeNat (R := k) (A := K) (Nat.card G)
+  have := hρ.finiteDimensional
+  have := hσ.finiteDimensional
+  have := hρ.isIrreducible
+  have := hσ.isIrreducible
+  have := (isAbsolutelyIrreducible_baseChange_iff (K := K).mpr hρ).isIrreducible
+  have := (isAbsolutelyIrreducible_baseChange_iff (K := K).mpr hσ).isIrreducible
+  -- Over `K` this is `asAlgebraHom_primitiveCentralIdempotent`. It descends to `k`, since scalar
+  -- extension is injective on endomorphisms and isomorphy descends by Noether–Deuring.
+  have h := asAlgebraHom_primitiveCentralIdempotent (ρ.baseChange K) (σ.baseChange K)
+  rw [← mapRingHom_primitiveCentralIdempotent, nonempty_equiv_baseChange_iff] at h
+  have h' := (asAlgebraHom_baseChange_mapAlgHom (A := K) σ
+    (primitiveCentralIdempotent ρ)).symm.trans h
+  refine LinearMap.ext fun v ↦
+    Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) W ?_
+  have hv := LinearMap.congr_fun h' (1 ⊗ₜ v)
+  split_ifs at hv ⊢ <;> simpa using hv
 
 end Representation
 
