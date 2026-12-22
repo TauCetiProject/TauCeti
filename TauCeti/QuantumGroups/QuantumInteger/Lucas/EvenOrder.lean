@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Lucas
-public import TauCeti.QuantumGroups.QuantumInteger.Lucas
 
 import Mathlib.Tactic
 
@@ -28,10 +27,11 @@ In particular the middle entry of row `2l` is `[2l choose l]_q = 2 (-1)^l`.
 
 ## Main results
 
-* `TauCeti.quantumBinomial_mul_add_mul_add_of_isPrimitiveRoot_two_mul`: the quantum Lucas theorem
-  at a primitive `2l`-th root of unity, with an explicit sign.
-* `TauCeti.laurentEval_signedLaurentQuantumBinomial_of_isPrimitiveRoot_two_mul`: the same for signed
-  Gaussian binomials, with an integer as upper argument.
+* `TauCeti.laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add_of_isPrimitiveRoot_two_mul`:
+  the quantum Lucas theorem for signed Gaussian binomials at a primitive `2l`-th root of unity, with
+  an explicit sign and an integer as upper argument.
+* `TauCeti.quantumBinomial_mul_add_mul_add_of_isPrimitiveRoot_two_mul`: the case of a natural number
+  as upper argument, for the symmetric quantum binomials.
 * `TauCeti.quantumBinomial_two_mul_self_of_isPrimitiveRoot_two_mul`: the value `2 (-1)^l` of
   `[2l choose l]_q`.
 
@@ -46,32 +46,14 @@ namespace TauCeti
 
 variable {K : Type*} [Field K]
 
-/-- **The quantum Lucas theorem at a primitive `2l`-th root of unity.** If `q` is a primitive
-`2l`-th root of unity in a field, `n₀ < l` and `k₀ < l`, then `[n₁ l + n₀ choose k₁ l + k₀]_q`
-equals `(-1)^(k₁ n₀ + n₁ k₀ + (n₁ + 1) k₁ l) [n₀ choose k₀]_q (n₁ choose k₁)`. -/
-theorem quantumBinomial_mul_add_mul_add_of_isPrimitiveRoot_two_mul {q : K} {l : ℕ}
-    (hq : IsPrimitiveRoot q (2 * l)) (n₁ k₁ : ℕ) {n₀ k₀ : ℕ} (hn₀ : n₀ < l) (hk₀ : k₀ < l) :
-    quantumBinomial q (n₁ * l + n₀) (k₁ * l + k₀) =
-      (-1) ^ (k₁ * n₀ + n₁ * k₀ + (n₁ + 1) * k₁ * l) *
-        quantumBinomial q n₀ k₀ * n₁.choose k₁ := by
-  have hl : 0 < 2 * l := by omega
-  have hql : q ^ l = -1 := (hq.pow hl (mul_comm 2 l)).eq_neg_one_of_two_right
-  rw [quantumBinomial_mul_add_mul_add (hq.pow hl rfl) n₁ k₁ hn₀ hk₀,
-    show (l : ℤ) * (k₁ * n₀ - n₁ * k₀) + (n₁ + 1) * k₁ * l ^ 2 =
-      l * (((k₁ * n₀ + n₁ * k₀ + (n₁ + 1) * k₁ * l : ℕ) : ℤ) - 2 * (n₁ * k₀ : ℕ)) by
-      push_cast; ring,
-    zpow_mul, zpow_natCast, hql, zpow_sub₀ (neg_ne_zero.mpr one_ne_zero), zpow_natCast,
-    zpow_mul]
-  simp
-
 /-- **The quantum Lucas theorem for signed Gaussian binomials at a primitive `2l`-th root of
 unity.** If `ζ` is a primitive `2l`-th root of unity in a field, `m₀ < l` and `r₀ < l`, then for
 every integer `m₁` and natural number `r₁`, `[m₁ l + m₀ choose r₁ l + r₀]_ζ` equals
 `(-1)^(r₁ m₀ + m₁ r₀ + (m₁ + 1) r₁ l) [m₀ choose r₀]_ζ binom(m₁, r₁)`, with
 `binom(m₁, r₁) = Ring.choose m₁ r₁`. -/
-theorem laurentEval_signedLaurentQuantumBinomial_of_isPrimitiveRoot_two_mul {ζ : Kˣ} {l : ℕ}
-    (hζ : IsPrimitiveRoot (ζ : K) (2 * l)) (m₁ : ℤ) (r₁ : ℕ) {m₀ r₀ : ℕ} (hm₀ : m₀ < l)
-    (hr₀ : r₀ < l) :
+theorem laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add_of_isPrimitiveRoot_two_mul
+    {ζ : Kˣ} {l : ℕ} (hζ : IsPrimitiveRoot (ζ : K) (2 * l)) (m₁ : ℤ) (r₁ : ℕ) {m₀ r₀ : ℕ}
+    (hm₀ : m₀ < l) (hr₀ : r₀ < l) :
     laurentEval ζ (signedLaurentQuantumBinomial (m₁ * l + m₀) (r₁ * l + r₀)) =
       (-1) ^ (r₁ * m₀ + m₁ * r₀ + (m₁ + 1) * r₁ * l) *
         quantumBinomial (ζ : K) m₀ r₀ * (Ring.choose m₁ r₁ : ℤ) := by
@@ -83,6 +65,22 @@ theorem laurentEval_signedLaurentQuantumBinomial_of_isPrimitiveRoot_two_mul {ζ 
     zpow_mul, zpow_natCast, hζl, zpow_sub₀ (neg_ne_zero.mpr one_ne_zero),
     zpow_mul _ 2 (m₁ * r₀)]
   simp
+
+/-- **The quantum Lucas theorem at a primitive `2l`-th root of unity.** If `q` is a primitive
+`2l`-th root of unity in a field, `n₀ < l` and `k₀ < l`, then `[n₁ l + n₀ choose k₁ l + k₀]_q`
+equals `(-1)^(k₁ n₀ + n₁ k₀ + (n₁ + 1) k₁ l) [n₀ choose k₀]_q (n₁ choose k₁)`. -/
+theorem quantumBinomial_mul_add_mul_add_of_isPrimitiveRoot_two_mul {q : K} {l : ℕ}
+    (hq : IsPrimitiveRoot q (2 * l)) (n₁ k₁ : ℕ) {n₀ k₀ : ℕ} (hn₀ : n₀ < l) (hk₀ : k₀ < l) :
+    quantumBinomial q (n₁ * l + n₀) (k₁ * l + k₀) =
+      (-1) ^ (k₁ * n₀ + n₁ * k₀ + (n₁ + 1) * k₁ * l) *
+        quantumBinomial q n₀ k₀ * n₁.choose k₁ := by
+  lift q to Kˣ using (hq.ne_zero (by omega)).isUnit
+  have h := laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add_of_isPrimitiveRoot_two_mul hq
+    n₁ k₁ hn₀ hk₀
+  rw [show (n₁ : ℤ) * l + n₀ = ((n₁ * l + n₀ : ℕ) : ℤ) by push_cast; ring,
+    signedLaurentQuantumBinomial_natCast, laurentEval_laurentQuantumBinomial,
+    Ring.choose_natCast] at h
+  exact_mod_cast h
 
 /-- At a primitive `2l`-th root of unity `q` in a field, with `l > 0`, the middle entry of row
 `2l` is `[2l choose l]_q = 2 (-1)^l`. -/

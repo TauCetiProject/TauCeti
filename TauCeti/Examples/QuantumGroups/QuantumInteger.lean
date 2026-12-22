@@ -14,14 +14,14 @@ import Mathlib.Tactic
 /-!
 # Quantum integers and binomials at roots of unity: checks
 
-These are checks from §0.2 and §0.3 of the roadmap QuantumEnvelopingAlgebras.
+These are checks of quantum integers, quantum factorials and quantum binomials at roots of unity.
 
-* §0.2: at `q = i` in `ℂ`, `[2]_i = i + i⁻¹ = 0`, so `[2]_i! = 0` and `i` is not a generic quantum
+* At `q = i` in `ℂ`, `[2]_i = i + i⁻¹ = 0`, so `[2]_i! = 0` and `i` is not a generic quantum
   parameter. The non-symmetric integer `1 + q²` is `q [2]_q` if `q ≠ 0` and `q² ≠ 1`; it also
   vanishes at `q = i`, but at `q = 2` it is `5`, while `[2]_2 = 5/2`.
-* §0.3: at a primitive fifth root of unity `ζ`, `[5 choose 1]_ζ = [5]_ζ = 0`, which agrees with the
+* At a primitive fifth root of unity `ζ`, `[5 choose 1]_ζ = [5]_ζ = 0`, which agrees with the
   side `[0 choose 1]_ζ (1 choose 0) = 0` of the quantum Lucas theorem.
-* §0, Examples: the values `[n choose r]_ζ` for `n, r ≤ 2l` at a primitive `2l`-th root of unity
+* The values `[n choose r]_ζ` for `n, r ≤ 2l` at a primitive `2l`-th root of unity
   `ζ` in any field, for `l = 2` and `l = 3`. The tables are computed from the Pascal recurrence.
   The quantum Lucas theorem gives the same values for all `n` and `r`, by
   `TauCeti.quantumBinomial_mul_add_mul_add_of_isPrimitiveRoot_two_mul`.
