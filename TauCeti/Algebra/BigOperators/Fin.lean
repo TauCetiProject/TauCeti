@@ -79,8 +79,8 @@ exponent vectors (compare leading partial sums) that triangular expansions in He
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
 product over the triples `Fin 3 → α` is the triple product over their three entries. More
 generally, a product over the tuples on `Fin (n + 1)` splits off their first entry
-(`Fintype.prod_piFinSucc`), and a sum over them splits off the entry at any position `i`
-(`Fintype.sum_fin_tuple_insertNth`). A product
+(`Fintype.prod_piFinSucc`), or the entry at any position `i`
+(`Fintype.prod_piFinSuccAbove`). A product
 (or sum) over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` reindexes as a double
 product (or sum) over `Finset.range R` and `Finset.range S` (`Fintype.prod_fin_prod_rev`,
 `Fintype.sum_fin_prod_rev`). A double sum over pairs of paths `Fin (i + 1) → X` and
@@ -613,13 +613,17 @@ theorem _root_.Fin.card_filter_eq_sum_card_filter_cons {n : ℕ} {α : Fin (n + 
   simp only [card_filter]
   exact sum_piFinSucc _
 
-/-- Sum over finite tuples by fixing all entries except one. -/
-theorem sum_fin_tuple_insertNth {J A : Type*} [Fintype J] [AddCommMonoid A]
-    {s : ℕ} (i : Fin (s + 1)) (f : (Fin (s + 1) → J) → A) :
-    (∑ w, f w) = ∑ w : Fin s → J, ∑ j : J, f (i.insertNth j w) := by
-  classical
-  rw [← (Fin.insertNthEquiv (fun _ ↦ J) i).sum_comp f, Fintype.sum_prod_type]
-  exact Finset.sum_comm
+/-- **A product over the tuples on `Fin (n + 1)`**, split at any position `i`, is the product, over
+the tuples `v` of the other entries, of the product over the entry `a` at `i`. For `i = 0` this is
+`Fintype.prod_piFinSucc` with the two products in the other order. -/
+@[to_additive /-- **A sum over the tuples on `Fin (n + 1)`**, split at any position `i`, is the
+sum, over the tuples `v` of the other entries, of the sum over the entry `a` at `i`. For `i = 0`
+this is `Fintype.sum_piFinSucc` with the two sums in the other order. -/]
+theorem prod_piFinSuccAbove {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (α i)] {M : Type*}
+    [CommMonoid M] (i : Fin (n + 1)) (f : (∀ j, α j) → M) :
+    ∏ w, f w = ∏ v : ∀ j : Fin n, α (i.succAbove j), ∏ a : α i, f (i.insertNth a v) := by
+  rw [← (Fin.insertNthEquiv α i).prod_comp, prod_prod_type_right]
+  simp only [Fin.insertNthEquiv_apply]
 
 /-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
 double product over `Finset.range R` and `Finset.range S`. -/
