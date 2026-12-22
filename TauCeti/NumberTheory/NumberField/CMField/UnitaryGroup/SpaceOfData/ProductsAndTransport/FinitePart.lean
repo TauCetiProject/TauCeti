@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RingHomIsometric
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport
 
 /-!
@@ -17,7 +18,7 @@ span of the translates `ϱ_f(z) vac` of the vacuum by finite vectors
 
 **Products.** Let `e : n₁ ⊕ n₂ ≃ n` split the signs `s` into `s₁` and `s₂`. The map
 `𝒮(V₁) ⊗ 𝒮(V₂) → 𝒮(V)` induced by the product of data `f₁ ⊠ f₂` is injective
-(`TauCeti.WeilData.injective_lift_boxProd`). As
+(`TauCeti.WeilData.lift_boxProd_injective`). As
 `ϱ_f(z₁) vac ⊠ ϱ_f(z₂) vac = ϱ_f(z) vac` for the vector `z` with parts `z₁` and `z₂`, it maps
 `𝒮_f(V₁) ⊗ 𝒮_f(V₂)` onto `𝒮_f(V)`. This gives an isomorphism
 `𝒮_f(V₁) ⊗ 𝒮_f(V₂) ≃ 𝒮_f(V)`.
@@ -110,7 +111,7 @@ def finitePartTensorEquiv : W.finitePart s₁ ⊗[ℂ] W.finitePart s₂ ≃ₗ[
         rw [← W.map₂_boxProd_finitePart hs, TensorProduct.map₂_eq_range_lift_comp_mapIncl]
         exact LinearMap.mem_range_self _ t) <| by
     constructor
-    · refine (LinearMap.injective_codRestrict_iff _).2 ((W.injective_lift_boxProd hs).comp ?_)
+    · refine (LinearMap.injective_codRestrict_iff _).2 ((W.lift_boxProd_injective hs).comp ?_)
       exact TensorProduct.map_injective_of_flat_flat _ _ (Submodule.subtype_injective _)
         (Submodule.subtype_injective _)
     · rintro ⟨f, hf⟩
@@ -135,14 +136,13 @@ namespace CoordChange
 variable (D : W.CoordChange s s₁ σ) [RingHomIsometric σ]
 
 /-- **The transport of data preserves the finite part**: `D_φ` maps `𝒮_f(V₁)` onto `𝒮_f(V)`. -/
-theorem map_finitePart [RingHomSurjective σ] :
+theorem map_finitePart :
     (W.finitePart s₁).map D.map.toLinearMap = W.finitePart s := by
   -- `D_φ(ϱ_f(B z) vac)` is a nonzero multiple of `ϱ_f(z) vac`, and `B` is onto.
   have h (z : n → 𝔸ᶠ[E]) : D.map (W.finHeisenbergOp s₁ (D.finEquiv z) (W.dataVacuum s₁)) =
       (((W.semichar z)⁻¹ : Circle) * σ (W.semichar (D.finEquiv z)) : ℂ) •
         W.finHeisenbergOp s z (W.dataVacuum s) := by
-    rw [mul_smul, ← D.map_dataVacuum, ← semichar_smul_map_finHeisenbergOp, smul_smul,
-      ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one, one_smul]
+    rw [map_finHeisenbergOp, map_dataVacuum]
   rw [finitePart_def, finitePart_def, Submodule.map_span, ← Set.range_comp,
     ← D.finEquiv.surjective.range_comp]
   refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_) <;>
@@ -156,7 +156,7 @@ theorem map_finitePart [RingHomSurjective σ] :
 
 /-- The transport `D_φ f` is in the finite part exactly when `f` is. -/
 @[simp]
-theorem map_mem_finitePart_iff [RingHomSurjective σ] {f : W.spaceOfData s₁} :
+theorem map_mem_finitePart_iff {f : W.spaceOfData s₁} :
     D.map f ∈ W.finitePart s ↔ f ∈ W.finitePart s₁ := by
   rw [← D.map_finitePart]
   exact ⟨fun ⟨g, hg, h⟩ ↦ D.map_bijective.injective h ▸ hg, fun hf ↦ ⟨f, hf, rfl⟩⟩

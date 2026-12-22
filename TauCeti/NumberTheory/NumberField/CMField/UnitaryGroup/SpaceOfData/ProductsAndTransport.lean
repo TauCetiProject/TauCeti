@@ -60,7 +60,7 @@ and `D_φ vac = vac`, compatible with the real insertion.
   data.
 * `TauCeti.WeilData.boxProd_finHeisenbergOp`: the finite Heisenberg operators act factorwise on
   products.
-* `TauCeti.WeilData.injective_lift_boxProd`: the map `𝒮(V₁) ⊗ 𝒮(V₂) → 𝒮(V)` induced by the product
+* `TauCeti.WeilData.lift_boxProd_injective`: the map `𝒮(V₁) ⊗ 𝒮(V₂) → 𝒮(V)` induced by the product
   of data is injective.
 * `TauCeti.WeilData.CoordChange.map_adelicHeisenbergDatum_equiv`,
   `TauCeti.WeilData.CoordChange.adelicVacuum_equiv`: a change of coordinates keeps the adelic
@@ -70,7 +70,7 @@ and `D_φ vac = vac`, compatible with the real insertion.
   `TauCeti.WeilData.CoordChange.map_dataHeisenbergRep`,
   `TauCeti.WeilData.CoordChange.innerSL_map`, `TauCeti.WeilData.CoordChange.map_bijective`,
   `TauCeti.WeilData.CoordChange.map_realIntegrated`: the transport of data.
-* `TauCeti.WeilData.CoordChange.semichar_smul_map_finHeisenbergOp`: the transport of data and the
+* `TauCeti.WeilData.CoordChange.map_finHeisenbergOp`: the transport of data and the
   finite Heisenberg operators.
 * `TauCeti.WeilData.CoordChange.norm_realMap`, `TauCeti.WeilData.CoordChange.innerSL_realMap`,
   `TauCeti.WeilData.CoordChange.realMap_bijective`: the transport of Fock vectors.
@@ -95,8 +95,8 @@ constructions are instances of the abstract orthogonal sums and transport of rep
 change of coordinates is given by its real and finite parts, the isomorphism of adelic vectors
 being derived from them.
 
-`TauCeti.WeilData.boxProd_finHeisenbergOp`, `TauCeti.WeilData.injective_lift_boxProd` and
-`TauCeti.WeilData.CoordChange.semichar_smul_map_finHeisenbergOp` are adapted from
+`TauCeti.WeilData.boxProd_finHeisenbergOp`, `TauCeti.WeilData.lift_boxProd_injective` and
+`TauCeti.WeilData.CoordChange.map_finHeisenbergOp` are adapted from
 `New.Seesaw.finHeisenbergOp_arrowProduct` and `New.Seesaw.injective_arrowTensor` in
 `src/Lib/Weil/DualPair/TwoEdges.lean` of the same repository and revision. There they are about the
 composite of the flip of a dual pair with a product of data, and injectivity is proved on finite
@@ -246,24 +246,24 @@ theorem boxProd_apply_adelicSplitEquiv (f₁ : W.spaceOfData s₁) (f₂ : W.spa
 
 /-- **Products of data are linearly disjoint**: the map `𝒮(V₁) ⊗ 𝒮(V₂) → 𝒮(V)` induced by `⊠` is
 injective. -/
-theorem injective_lift_boxProd :
+theorem lift_boxProd_injective :
     Function.Injective (TensorProduct.lift (W.boxProd hs).toLinearMap₁₂) := by
   refine (injective_iff_map_eq_zero _).2 fun t ht ↦ ?_
   let ev₁ (x) : W.spaceOfData s₁ →ₗ[ℂ] ℂ := (ReproducingModel.evalCLM x).toLinearMap
   let ev₂ (y) : W.spaceOfData s₂ →ₗ[ℂ] ℂ := (ReproducingModel.evalCLM y).toLinearMap
   let ev (z) : W.spaceOfData s →ₗ[ℂ] ℂ := (ReproducingModel.evalCLM z).toLinearMap
   -- Contracting with the evaluations at `x₁` and `x₂` is evaluating the product at `(x₁, x₂)`.
-  have h (x₁) (x₂) : ev₂ x₂ ∘ₗ (TensorProduct.lid ℂ _).toLinearMap ∘ₗ (ev₁ x₁).rTensor _ =
+  have h (x₁) (x₂) : (TensorProduct.lid ℂ ℂ).toLinearMap ∘ₗ TensorProduct.map (ev₁ x₁) (ev₂ x₂) =
       ev (adelicSplitEquiv E e (x₁, x₂)) ∘ₗ
         TensorProduct.lift (W.boxProd hs).toLinearMap₁₂ := by
     refine TensorProduct.ext' fun f₁ f₂ ↦ ?_
     simpa [ev, ev₁, ev₂] using (W.boxProd_apply_adelicSplitEquiv hs f₁ f₂ (x₁, x₂)).symm
-  refine tensor_eq_zero_of_forall_rTensor_eq_zero ev₁ (fun f hf ↦ ?_) t fun x₁ ↦
-    (TensorProduct.lid ℂ _).injective ?_
+  refine tensor_eq_zero_of_forall_lid_map_eq_zero ev₁ ev₂ (fun f hf ↦ ?_) (fun f hf ↦ ?_) t
+    fun x₁ x₂ ↦ by simpa [ht] using LinearMap.congr_fun (h x₁ x₂) t
   · ext x
     simpa [ev₁] using hf x
-  · ext x₂
-    simpa [ev₂, ht] using LinearMap.congr_fun (h x₁ x₂) t
+  · ext x
+    simpa [ev₂] using hf x
 
 /-- The product of the vacua is the vacuum: `vac ⊠ vac = vac`. -/
 @[simp]
@@ -476,12 +476,14 @@ theorem map_dataHeisenbergRep (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ
   exact ReproducingModel.transport_heisenbergRep _ _ x f
 
 /-- The transport of data intertwines the finite Heisenberg operators up to a unit scalar:
-`semi(z) D_φ(ϱ_f(B z) f) = σ(semi(B z)) ϱ_f(z) D_φ f`, where `B` is the finite part of `φ`. -/
-theorem semichar_smul_map_finHeisenbergOp (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s₁) :
-    (W.semichar z : ℂ) • D.map (W.finHeisenbergOp s₁ (D.finEquiv z) f) =
-      σ (W.semichar (D.finEquiv z)) • W.finHeisenbergOp s z (D.map f) := by
+`D_φ(ϱ_f(B z) f) = semi(z)⁻¹ σ(semi(B z)) ϱ_f(z) D_φ f`, where `B` is the finite part of `φ`. -/
+theorem map_finHeisenbergOp (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s₁) :
+    D.map (W.finHeisenbergOp s₁ (D.finEquiv z) f) =
+      (((W.semichar z)⁻¹ : Circle) * σ (W.semichar (D.finEquiv z)) : ℂ) •
+        W.finHeisenbergOp s z (D.map f) := by
   rw [finHeisenbergOp_apply, finHeisenbergOp_apply, map_smulₛₗ, ← equiv_finVec,
-    map_dataHeisenbergRep, smul_comm]
+    map_dataHeisenbergRep, smul_smul, mul_right_comm, ← Circle.coe_mul, inv_mul_cancel,
+    Circle.coe_one, one_mul]
 
 /-- The transport of data transforms the inner product by `σ`. -/
 @[simp]
