@@ -43,9 +43,6 @@ When `v` is not a root of unity:
   words, as the simple roots are linearly independent, so `V_A(λ)_μ` is finitely generated
   (`fg_weylLatticeWeight`), and `V_A(λ)_λ = A v_λ` (`weylLatticeWeight_self`).
 
-On the divided powers, `Eᵢ Fᵢ^(j+1) v_λ = [⟨λ, hᵢ⟩ - j]_(vᵢ) Fᵢ^(j) v_λ` when `[j+1]_(vᵢ)! ≠ 0`
-(`e_smul_quantumDividedPower_f_succ_smul_highestVector`).
-
 When `A → K` is injective, `V(λ)` and so each `V_A(λ)_μ` is torsion-free over `A`. When `K` is the
 field of fractions of `A`, `K ⊗_A V_A(λ) ≅ V(λ)` (`weylLatticeBaseChangeEquiv`). For every
 commutative `A`-algebra `R`, `R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module by
@@ -399,25 +396,6 @@ theorem weylLatticeBaseChangeEquiv_tmul (c : K)
   IsBaseChange.equiv_tmul _ c w
 
 end FractionField
-
-/-! ### `Eᵢ` on the divided powers `Fᵢ^(j) v_λ` -/
-
-/-- `Eᵢ Fᵢ^(j+1) v_λ = [⟨λ, hᵢ⟩ - j]_(vᵢ) Fᵢ^(j) v_λ` for the divided powers in `vᵢ = v^(dᵢ)`, when
-`[j+1]_(vᵢ)! ≠ 0`: the case `r = 1` of `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`.
--/
-theorem e_smul_quantumDividedPower_f_succ_smul_highestVector (i : ι) {j : ℕ}
-    (hj : quantumFactorial (v ^ D.symmetrizer i) (j + 1) ≠ 0) :
-    e D v i • quantumDividedPower (v ^ D.symmetrizer i) (f D v i) (j + 1) •
-        highestVector D v lam =
-      quantumInteger (v ^ D.symmetrizer i) (D.coweight lam i - j) •
-        quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
-  have hvi : v ^ D.symmetrizer i - (v ^ D.symmetrizer i)⁻¹ ≠ 0 :=
-    sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj
-  have h := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
-    (highestVector_mem_weightSpace (D := D) (q := v) (lam := lam)) (e_smul_highestVector i) hj
-  rwa [quantumDividedPower_one hvi, signedLaurentQuantumBinomial_one_right,
-    laurentEval_laurentQuantumInteger (by simpa using hvi), Units.val_pow_eq_pow_val,
-    val_laurentParameterUnit, ← D.coweight_def] at h
 
 /-! ### The checks: `λ = 0` and rank one -/
 

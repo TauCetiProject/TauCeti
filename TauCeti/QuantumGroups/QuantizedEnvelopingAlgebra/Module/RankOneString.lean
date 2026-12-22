@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 
 /-!
 # The rank-one string decomposition
@@ -43,6 +44,9 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
   `Eᵢm = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
+  `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
+  `[j+r]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul`: for generic parameters, the
   `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
@@ -113,6 +117,41 @@ theorem e_pow_smul_f_pow_smul_self (hm : m ∈ weightSpace D q M lam) (he : e D 
       (∏ j ∈ Finset.range a, quantumInteger (q ^ D.symmetrizer i) (j + 1) *
         quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j)) • m := by
   simpa using e_pow_smul_f_pow_add_smul i hm he a 0
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`,
+`Eᵢ^(r) Fᵢ^(j+r) m = [p - j choose r]_(qᵢ) Fᵢ^(j) m`, `p = ⟨λ, hᵢ⟩`, for the divided powers in
+`qᵢ = q^(dᵢ)`, when `[j+r]_(qᵢ)! ≠ 0`. The Gaussian is the value at `qᵢ` of a Laurent polynomial, so
+`q` is given as a unit `u`. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu : (u : K) = q)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) {r j : ℕ}
+    (hq : quantumFactorial (q ^ D.symmetrizer i) (j + r) ≠ 0) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) r •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + r) • m =
+      laurentEval (R := ℤ) (u ^ D.symmetrizer i)
+          (signedLaurentQuantumBinomial (D.pairing lam (D.coroot i) - j) r) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • m := by
+  subst hu
+  have hk : k D (u : K) (D.simpleTorus i) • m =
+      (((u ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) : Kˣ) : K) • m := by
+    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
+  have h := laurentEval_zpow_toralBinomialPolynomial (u ^ D.symmetrizer i)
+    (D.pairing lam (D.coroot i)) (-j) (m := r)
+    (by simpa using quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq)
+  rw [Units.val_pow_eq_pow_val, ← sub_eq_add_neg] at h
+  -- Only the summand with no divided power of `Eᵢ` on the right survives on `m`.
+  have hlow (t : ℕ) (ht : t ∈ Finset.range r) :
+      quantumDividedPower ((u : K) ^ D.symmetrizer i) (e D (u : K) i) (r - t) • m = 0 := by
+    obtain ⟨s, hs⟩ := Nat.exists_eq_add_one_of_ne_zero
+      (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht))
+    rw [hs, quantumDividedPower_e_succ_smul he]
+  have hc : 2 * (r : ℤ) - r - ((j + r : ℕ) : ℤ) = -j := by push_cast; ring
+  rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f i r (j + r)
+      (by rwa [Nat.max_eq_right (Nat.le_add_left r j)]),
+    Nat.min_eq_left (Nat.le_add_left r j), Finset.sum_range_succ, add_smul, Finset.sum_smul,
+    Finset.sum_eq_zero fun t ht => by rw [mul_smul, hlow t ht, smul_zero]]
+  simp only [zero_add, Nat.sub_self, quantumDividedPower_zero, mul_one, Nat.add_sub_cancel,
+    mul_smul, hc]
+  rw [toralBinomial_smul_of_k_smul D _ hk, h, smul_comm]
 
 /-- For generic `qᵢ`, `Eᵢᵃ Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and
 `a ≤ ⟨λ, hᵢ⟩`. -/

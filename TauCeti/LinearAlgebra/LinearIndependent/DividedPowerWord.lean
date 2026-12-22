@@ -44,7 +44,8 @@ theorem dividedPowerWordContent_eq_of_sum_map_nsmul_eq (hv : LinearIndependent R
     {l l' : List (ι × ℕ)}
     (h : (l.map fun p => p.2 • v p.1).sum = (l'.map fun p => p.2 • v p.1).sum) :
     dividedPowerWordContent l = dividedPowerWordContent l' :=
-  hv.restrict_scalars (R := ℕ) (by simpa only [nsmul_one] using Nat.cast_injective)
+  (hv.restrict_scalars (R := ℕ)
+      (by simpa only [nsmul_one] using Nat.cast_injective)).finsuppLinearCombination_injective
     (by simpa [linearCombination_dividedPowerWordContent] using h)
 
 /-- For a family linearly independent over a semiring of characteristic zero, there are finitely

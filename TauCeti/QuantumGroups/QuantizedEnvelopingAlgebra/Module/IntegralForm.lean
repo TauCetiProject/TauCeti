@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 
 /-!
 # Divided powers and the integral form on weight vectors
@@ -23,10 +22,7 @@ For `q = v` the image of `T` in a field `K` over `A = ℤ[v, v⁻¹]`, and Luszt
 * the toral part `U_A^0` acts on a weight vector by scalars from `A`
   (`exists_smul_eq_of_mem_integralFormTorus`);
 * the positive part `U_A^+` acts by scalars from `A` on a vector killed by every `Eᵢ`
-  (`exists_smul_eq_of_mem_integralFormPositive`);
-* on a vector `m` of weight `μ` with `Eᵢ m = 0`, when `[j+r]_(vᵢ)! ≠ 0`,
-  `Eᵢ^(r) Fᵢ^(j+r) m = [⟨μ, hᵢ⟩ - j choose r]_(vᵢ) Fᵢ^(j) m`
-  (`quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`).
+  (`exists_smul_eq_of_mem_integralFormPositive`).
 
 ## References
 
@@ -121,39 +117,6 @@ theorem exists_smul_eq_of_mem_integralFormPositive {m : M} (hm : ∀ i, e D v i 
   rcases n with _ | n
   · exact ⟨1, by simp⟩
   · exact ⟨0, by simpa using quantumDividedPower_e_succ_smul (hm i) n _⟩
-
-/-- On a vector `m` of weight `μ` killed by `Eᵢ`,
-`Eᵢ^(r) Fᵢ^(j+r) m = [⟨μ, hᵢ⟩ - j choose r]_(vᵢ) Fᵢ^(j) m` for the divided powers in `vᵢ = v^(dᵢ)`,
-when `[j+r]_(vᵢ)! ≠ 0`. -/
-theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {mu : X} {m : M}
-    (hm : m ∈ weightSpace D v M mu) {i : ι} (he : e D v i • m = 0) {r j : ℕ}
-    (hq : quantumFactorial (v ^ D.symmetrizer i) (j + r) ≠ 0) :
-    quantumDividedPower (v ^ D.symmetrizer i) (e D v i) r •
-        quantumDividedPower (v ^ D.symmetrizer i) (f D v i) (j + r) • m =
-      laurentEval (R := ℤ) (laurentParameterUnit K ^ D.symmetrizer i)
-          (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i) - j) r) •
-        quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • m := by
-  have hk : k D v (D.simpleTorus i) • m =
-      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • m := by
-    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
-  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
-    (D.pairing mu (D.coroot i)) (-j) (m := r)
-    (by simpa using quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq)
-  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, ← sub_eq_add_neg] at h
-  -- Only the summand with no divided power of `Eᵢ` on the right survives on `m`.
-  have hlow (t : ℕ) (ht : t ∈ Finset.range r) :
-      quantumDividedPower (v ^ D.symmetrizer i) (e D v i) (r - t) • m = 0 := by
-    obtain ⟨s, hs⟩ := Nat.exists_eq_add_one_of_ne_zero
-      (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht))
-    rw [hs, quantumDividedPower_e_succ_smul he]
-  have hc : 2 * (r : ℤ) - r - ((j + r : ℕ) : ℤ) = -j := by push_cast; ring
-  rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f i r (j + r)
-      (by rwa [Nat.max_eq_right (Nat.le_add_left r j)]),
-    Nat.min_eq_left (Nat.le_add_left r j), Finset.sum_range_succ, add_smul, Finset.sum_smul,
-    Finset.sum_eq_zero fun t ht => by rw [mul_smul, hlow t ht, smul_zero]]
-  simp only [zero_add, Nat.sub_self, quantumDividedPower_zero, mul_one, Nat.add_sub_cancel,
-    mul_smul, hc]
-  rw [toralBinomial_smul_of_k_smul D _ hk, h, smul_comm]
 
 end IntegralForm
 
