@@ -44,7 +44,7 @@ private theorem liftedSimplexChainMap_square {A B : SSet.{max u v}}
   intro s
   apply ULift.ext
   simp only [NatTrans.comp_app, types_comp_apply]
-  erw [SSet.uliftFunctor_map_app_down, simplexChainMapsMap_app]
+  rw [SSet.uliftFunctor_map_app_down, simplexChainMapsMap_app]
   refine SimplexChainMap.ext (funext₂ fun J d ↦ ?_)
   exact (h Δ s J d).trans (SimplexChainMap.postcomp_val
     ((eA.hom.app Δ s).down : K.SimplexChainMap Δ.unop.len) f J d).symm
@@ -62,7 +62,7 @@ private theorem cochainToSSet_square {A B : SSet.{max u v}}
           SSet.uliftFunctor.map ((cochainToSSet R).map f) := by
   simp only [Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom]
   rw [← Category.assoc, h, Category.assoc, ← Functor.map_comp]
-  erw [simplexChainMapsIso_comp_cochainToSSet_map R]
+  rw [simplexChainMapsMap_comp_simplexChainMapsIso_hom R]
   simp only [Functor.map_comp, Category.assoc]
 
 end

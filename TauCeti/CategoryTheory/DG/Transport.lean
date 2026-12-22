@@ -40,6 +40,12 @@ theorem dgCast_heq {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y') (hd 
     (f : DGHom R d X Y) : dgCast hX hY hd f ≍ f :=
   ((dgCast_eq_iff_heq hX hY hd f _).1 rfl).symm
 
+/-- Zero morphisms between equal objects are heterogeneously equal. -/
+theorem dgHom_zero_heq_zero {X X' Y Y' : C} {d : ℤ} (hX : X = X') (hY : Y = Y') :
+    (0 : DGHom R d X Y) ≍ (0 : DGHom R d X' Y') := by
+  subst hX hY
+  rfl
+
 /-- Transport along object equalities commutes with the dg differential. -/
 theorem dgDifferential_dgCast {X X' Y Y' : C} {d : ℤ} (hX : X = X') (hY : Y = Y')
     (f : DGHom R d X Y) :

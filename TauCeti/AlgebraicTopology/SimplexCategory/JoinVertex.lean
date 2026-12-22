@@ -493,7 +493,7 @@ theorem joinVertex_map_eq_last_iff {m n : SimplexCategory} (f : m ⟶ n)
     exact iff_of_false (Fin.castSucc_ne_last _) (Fin.castSucc_ne_last _)
 
 /-- The codegeneracy collapsing the final vertex commutes with maps that fix that vertex. -/
-theorem σ_last_naturality {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
+theorem joinVertex_map_comp_σ_last {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
     (hf : f.toOrderHom (Fin.last m) = Fin.last n) :
     joinVertex.map f ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f := by
   let α : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := joinVertex.map f

@@ -99,15 +99,18 @@ theorem leftMappingSpaceEquiv_leftPrecomp_val (X' X Y : D) (f : dgCycles R X' X)
       ((leftPrecomp X' X Y f).app _ s)) =
       (rightPostcomp (op Y) (opDGCycle f)).app _
         (SSet.opObjEquiv ((leftMappingSpaceOpIso X Y).hom.app _ s)) := by
-    simp [leftPrecomp, Iso.homCongr, SSet.opFunctor_map]
+    have h := ConcreteCategory.congr_hom (NatTrans.congr_app
+      (leftPrecomp_comp_leftMappingSpaceOpIso_hom X' X Y f) (op ⦋n⦌)) s
+    rw [NatTrans.comp_app, NatTrans.comp_app, types_comp_apply, types_comp_apply,
+      SSet.opFunctor_map] at h
+    exact SSet.opObjEquiv.eq_symm_apply.1 h
   rw [h, rightMappingSpaceEquiv_rightPostcomp_val]
   let a := (rightMappingSpaceEquiv (R := R) (op Y) (op X) n
     (SSet.opObjEquiv ((leftMappingSpaceOpIso X Y).hom.app _ s))).val (J.image Fin.rev) d
   have he := dgComp_op (R := R) (C := D) (X := Y) (Y := X) (Z := X') a
     (opDGCycle f).val (add_zero d)
   rw [he, opDGCycle_val]
-  simp only [mul_zero, Int.negOnePow_zero, one_smul, dgComp_units_smul]
-  rfl
+  simp only [mul_zero, Int.negOnePow_zero, one_smul, dgComp_units_smul, a]
 
 end dgNerve
 

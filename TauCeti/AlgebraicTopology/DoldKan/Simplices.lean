@@ -75,6 +75,22 @@ noncomputable def homΓObjEquiv (R : C) (L : ChainComplex C ℕ) (n : ℕ) :
       (equivalence.toAdjunction.homEquiv _ _).symm.trans <|
         normalizedMooreComplexHomEquiv _ _
 
+/-- The adjunction between `X ↦ N(∐_{X _⦋n⦌} R)` and `L ↦ Hom(R, Γ L)` underlying
+`CategoryTheory.Abelian.DoldKan.homΓObjEquiv`. -/
+private noncomputable def homΓAdj (R : C) :=
+  ((sigmaConstAdj R).whiskerRight SimplexCategoryᵒᵖ).comp (equivalence (A := C)).toAdjunction
+
+/-- The chain map of `x : R ⟶ (Γ L) _⦋n⦌` is the chain map attached to the transpose of the map
+`Δ[n] ⟶ Hom(R, Γ L)` classifying `x`. -/
+private lemma homΓObjEquiv_apply_coe (R : C) (L : ChainComplex C ℕ) (n : ℕ)
+    (x : R ⟶ (Idempotents.DoldKan.Γ.obj L) _⦋n⦌) :
+    (homΓObjEquiv R L n x).val =
+      (normalizedMooreComplexHomEquiv _ L (((homΓAdj R).homEquiv _ L).symm (SSet.yonedaEquiv
+        (X := Idempotents.DoldKan.Γ.obj L ⋙ coyoneda.obj (op R)).symm x))).val := by
+  rw [homΓAdj, Adjunction.comp_homEquiv]
+  -- The remaining equality unfolds the composite of equivalences defining `homΓObjEquiv`.
+  rfl
+
 /-- `CategoryTheory.Abelian.DoldKan.homΓObjEquiv` is natural: restricting a simplex of `Γ L`
 along `θ : ⦋m⦌ ⟶ ⦋n⦌` corresponds to precomposing its chain map with the chain map induced by
 `Δ[m] ⟶ Δ[n]`. -/
@@ -87,17 +103,12 @@ lemma homΓObjEquiv_naturality (R : C) (L : ChainComplex C ℕ) {m n : ℕ} (θ 
         SSet.stdSimplex.map θ ≫ SSet.yonedaEquiv.symm x :=
     (SSet.yonedaEquiv_symm_naturality_left
       (X := Idempotents.DoldKan.Γ.obj L ⋙ coyoneda.obj (op R)) θ x).symm
-  -- The Dold–Kan equivalence has `normalizedMooreComplex C` as its functor only up to unfolding,
-  -- so the naturality of each step is applied under `congrArg` rather than by rewriting.
-  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ L
-    ((equivalence.toAdjunction.homEquiv _ L).symm
-      ((((sigmaConstAdj R).whiskerRight SimplexCategoryᵒᵖ).homEquiv _ _).symm y))).val) h).trans ?_
-  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ L
-    ((equivalence.toAdjunction.homEquiv _ L).symm y)).val)
-      (Adjunction.homEquiv_naturality_left_symm _ _ _)).trans ?_
-  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ L y).val)
-      (Adjunction.homEquiv_naturality_left_symm _ _ _)).trans ?_
-  exact normalizedMooreComplexHomEquiv_naturality _ _
+  rw [homΓObjEquiv_apply_coe, homΓObjEquiv_apply_coe, h]
+  -- The left adjoint of `homΓAdj` is computed by `normalizedMooreComplex C` only up to unfolding
+  -- the Dold–Kan equivalence, so both naturality statements are applied as terms.
+  exact (congrArg (fun φ ↦ (normalizedMooreComplexHomEquiv _ L φ).val)
+    ((homΓAdj R).homEquiv_naturality_left_symm _ _)).trans
+      (normalizedMooreComplexHomEquiv_naturality _ _)
 
 /-- The comparison with chain maps out of the normalized simplex is natural in the coefficient
 chain complex. -/
@@ -112,17 +123,13 @@ lemma homΓObjEquiv_postcomp (R : C) {L M : ChainComplex C ℕ} (f : L ⟶ M) (n
     (SSet.yonedaEquiv_symm_comp (X := Idempotents.DoldKan.Γ.obj L ⋙ coyoneda.obj (op R))
       (Y := Idempotents.DoldKan.Γ.obj M ⋙ coyoneda.obj (op R)) x
       (Functor.whiskerRight (Idempotents.DoldKan.Γ.map f) (coyoneda.obj (op R)))).symm
-  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ M
-    ((equivalence.toAdjunction.homEquiv _ M).symm
-      ((((sigmaConstAdj R).whiskerRight SimplexCategoryᵒᵖ).homEquiv _ _).symm y))).val) h).trans ?_
-  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ M
-    ((equivalence.toAdjunction.homEquiv _ M).symm y)).val)
-      (Adjunction.homEquiv_naturality_right_symm _ _ _)).trans ?_
-  refine (congrArg (fun y ↦ (normalizedMooreComplexHomEquiv _ M y).val)
-      (Adjunction.homEquiv_naturality_right_symm _ _ _)).trans ?_
-  exact (normalizedMooreComplexHomEquiv_apply_coe _ _ _).trans
-    ((Category.assoc _ _ _).symm.trans
-      (congrArg (· ≫ f) (normalizedMooreComplexHomEquiv_apply_coe _ _ _).symm))
+  rw [homΓObjEquiv_apply_coe, homΓObjEquiv_apply_coe, h]
+  -- As in `homΓObjEquiv_naturality`, the steps are applied as terms.
+  exact (congrArg (fun φ ↦ (normalizedMooreComplexHomEquiv _ M φ).val)
+    ((homΓAdj R).homEquiv_naturality_right_symm _ _)).trans
+      ((normalizedMooreComplexHomEquiv_apply_coe _ _ _).trans
+        ((Category.assoc _ _ _).symm.trans
+          (congrArg (· ≫ f) (normalizedMooreComplexHomEquiv_apply_coe _ _ _).symm)))
 
 end CategoryTheory.Abelian.DoldKan
 
