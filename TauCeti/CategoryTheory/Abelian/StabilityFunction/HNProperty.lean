@@ -80,9 +80,8 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C]
 
 /-- A stability function has the *Harder–Narasimhan property* if every object has a
 Harder–Narasimhan filtration (Bridgeland, after Definition 2.3). -/
-structure HasHNProperty (Z : StabilityFunction C) : Prop where
-  /-- Every object has a Harder–Narasimhan filtration. -/
-  nonempty_hnFiltration (E : C) : Nonempty (Z.HNFiltration E)
+abbrev HasHNProperty (Z : StabilityFunction C) : Prop :=
+  Abelian.HasHNProperty Z.IsSemistable Z.phase
 
 section Lattice
 

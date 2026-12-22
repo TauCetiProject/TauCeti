@@ -51,8 +51,8 @@ avoiding the other orbits, which are compact. Their sum `W` vanishes along every
 the orbit of `p j` the field `v + a • W` is `v + a • W j`, so the linearized return maps of the two
 fields at `p j` agree (`TauCeti.returnDerivative_eq_of_eqOn`). The bad parameters of the sum are
 the countable union of those of the `W i`. The returns of a point `q` of the orbit of `p j` are
-returns of `p j`, with conjugate linearized return maps
-(`TauCeti.hasEigenvalue_returnDerivative_iff`), so the closed orbits of period at most `B` near
+returns of `p j`, so `TauCeti.exists_not_hasEigenvalue_returnDerivative_flowOf` transports
+nondegeneracy to `q`. Consequently the closed orbits of period at most `B` near
 every point of every orbit become nondegenerate
 (`TauCeti.exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_add_smul`). The
 single-orbit statement is the case of one orbit.
@@ -118,26 +118,27 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
     (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) {U : Set M} (hU : IsOpen U)
     (hVw : EqOn w V U) {T : ℝ} {p : M} (hT : 0 < T) (hP : (T, p) ∈ flowDomain V)
     (hp : flowOf V T p = p) (hmin : ∀ t ∈ Ioo 0 T, flowOf V t p ≠ p) (hpU : ∀ t, flowOf V t p ∈ U)
-    {g : M → ℝ} (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgV : mvfderiv I g p (V p) ≠ 0)
+    {g : M → ℝ}
     (hpow : ∀ m ≠ 0, ¬(returnDerivative w g T p ^ m).HasEigenvalue 1) (B s : ℝ) :
-    ∀ᶠ z in 𝓝 (flowOf V s p), ∀ t ∈ Ioc 0 B, (t, z) ∈ flowDomain V → flowOf V t z = z →
+    ∀ᶠ z in 𝓝 (flowOf V s p), ∀ t ∈ Ioc 0 B, flowOf V t z = z →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z (V z) ≠ 0 →
         ¬(returnDerivative V g t z).HasEigenvalue 1 := by
   have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hV hP hp hT.ne'
   have hret : returnDerivative w g T p = returnDerivative V g T p :=
-    returnDerivative_eq_of_eqOn hV hw hU hVw hP (fun t _ ↦ hpU t) (by rwa [hp]) (by rwa [hp])
+    returnDerivative_eq_of_eqOn hV hw hU hVw hP (fun t _ ↦ hpU t)
+  have hnd := hpow 1 one_ne_zero
+  rw [pow_one, hret] at hnd
+  obtain ⟨hg, hgV⟩ := transverse_of_not_hasEigenvalue_returnDerivative hV hP hp
+    (hV.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT hmin) hnd
   -- Every return of a point of the orbit is a return of `p`, at a multiple `k * T` of the least
   -- period, where the linearized return map is a power of the one at time `T`.
   refine eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative hV
     (fun t _ ↦ (mem_flowDomain_flowOf_iff hV (hdom s)).2 (hdom _)) fun t ht hqt ↦ ?_
   have hpt := flowOf_eq_self_of_flowOf_flowOf_eq hV hP hp hT.ne' hqt
-  have hVq : V (flowOf V s p) ≠ 0 := apply_ne_zero_of_forall_flowOf_ne hV hT
-    fun r hr hr' ↦ hmin r hr (flowOf_eq_self_of_flowOf_flowOf_eq hV hP hp hT.ne' hr')
-  obtain ⟨g', hg', hg'v⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hVq 1
-  refine ⟨g', hg', hg'v, ?_⟩
-  rw [← hasEigenvalue_returnDerivative_iff hV (hdom s) rfl (hdom t) hpt hg hgV hg' hg'v]
+  refine exists_not_hasEigenvalue_returnDerivative_flowOf hV (hdom t) hpt
+    ⟨g, hg, hgV, ?_⟩
   obtain ⟨k, hk, rfl⟩ := exists_natCast_mul_eq_of_flowOf_eq hV hT hP hp hmin ht.1 hpt
-  rw [returnDerivative_natCast_mul hV hP hp hg hgV hk, ← hret]
+  rw [returnDerivative_natCast_mul hV hP hp hk, ← hret]
   exact hpow k hk
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
@@ -182,7 +183,7 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
       (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧ (∀ i s, W (flowOf v s (p i)) = 0) ∧
       ∃ C : Set ℝ, C.Countable ∧ ∀ a ∉ C, ∀ B : ℝ, ∀ i s,
         ∀ᶠ z in 𝓝 (flowOf v s (p i)), ∀ t ∈ Ioc 0 B,
-          (t, z) ∈ flowDomain (v + a • W) → flowOf (v + a • W) t z = z →
+          flowOf (v + a • W) t z = z →
           ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z ((v + a • W) z) ≠ 0 →
             ¬(returnDerivative (v + a • W) g t z).HasEigenvalue 1 := by
   classical
@@ -195,7 +196,7 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
       (inter_mem_nhds_forall_ne_flowOf hv1 hT hP hp hdisj (hN i))
   choose K hKN hK hWK using hKex
   choose g hg hgv using fun i ↦ exists_contMDiffAt_mvfderiv_ne_zero (I := I)
-    (apply_ne_zero_of_forall_flowOf_ne hv1 (hT i) (hmin i)) 1
+    (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne (hT i) (hmin i)) 1
   -- Each `W i` vanishes along its own orbit by construction, and along the others since its
   -- support avoids them.
   have hWorb' i j s : W i (flowOf v s (p j)) = 0 := by
@@ -226,13 +227,12 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
     -- Unfold the local definition `V` and beta-reduce the summed field at `x`.
     change v x + a • W j x = v x + a • (∑ i, W i x)
     rw [Finset.sum_eq_single j h0 (fun h ↦ absurd (Finset.mem_univ j) h)]
-  have hWp i : W i (p j) = 0 := (flowOf_zero v (p j)) ▸ hWorb' i j 0
   rw [show flowOf v s (p j) = flowOf V s (p j) from ((htraj s).2).symm]
   refine eventually_not_hasEigenvalue_returnDerivative_of_eqOn hV
     ((hv.add_section (hW j).const_smul_section).of_le (by simp))
     ((toFinite _).isCompact_biUnion fun i _ ↦ hK i).isClosed.isOpen_compl hVU (hT j) (htraj _).1
     ((htraj _).2.trans (hp j)) (fun t ht ↦ by rw [(htraj t).2]; exact hmin j t ht) (fun t h ↦ ?_)
-    (hg j) (by simpa [V, hWp] using hgv j) (fun m hm h ↦ ha (mem_iUnion.2 ⟨j, m, hm, h⟩)) B s
+    (g := g j) (fun m hm h ↦ ha (mem_iUnion.2 ⟨j, m, hm, h⟩)) B s
   obtain ⟨i, hij, hi⟩ := mem_iUnion₂.1 h
   exact (hKN i hi).2 j (mem_compl_singleton_iff.1 hij).symm t (htraj t).2.symm
 
@@ -253,7 +253,7 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul
       ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
       (∃ K ⊆ N, IsCompact K ∧ ∀ x ∉ K, W x = 0) ∧ (∀ t ∈ Icc 0 T₀, W (flowOf v t p) = 0) ∧
       ∃ C : Set ℝ, C.Countable ∧ ∀ a ∉ C, ∀ B : ℝ, ∀ᶠ z in 𝓝 p, ∀ t ∈ Ioc 0 B,
-        (t, z) ∈ flowDomain (v + a • W) → flowOf (v + a • W) t z = z →
+        flowOf (v + a • W) t z = z →
         ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z ((v + a • W) z) ≠ 0 →
           ¬(returnDerivative (v + a • W) g t z).HasEigenvalue 1 := by
   obtain ⟨W, hW, hWK, hWorb, C, hC, hgood⟩ :=
@@ -289,7 +289,7 @@ theorem exists_contMDiff_eventually_not_hasEigenvalue_returnDerivative_add_smul_
       (∃ K' ⊆ N, IsCompact K' ∧ ∀ x ∉ K', W x = 0) ∧
       (∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x → ∀ s, W (flowOf v s x) = 0) ∧
       ∃ C : Set ℝ, C.Countable ∧ ∀ a ∉ C, ∀ B : ℝ, ∀ x ∈ K, ∀ t ∈ Ioc 0 A, flowOf v t x = x →
-        ∀ᶠ z in 𝓝 x, ∀ t' ∈ Ioc 0 B, (t', z) ∈ flowDomain (v + a • W) →
+        ∀ᶠ z in 𝓝 x, ∀ t' ∈ Ioc 0 B,
           flowOf (v + a • W) t' z = z → ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z →
             mvfderiv I g z ((v + a • W) z) ≠ 0 →
               ¬(returnDerivative (v + a • W) g t' z).HasEigenvalue 1 := by

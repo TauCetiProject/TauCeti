@@ -113,7 +113,7 @@ restricted to `V`: the intertwiner `v ↦ (F (1 ⊗ v))ᵢ`. -/
 private noncomputable def coordIntertwiningMap {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι K L) {ρ : Representation K G V} {σ : Representation K G W}
     (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (i : ι) : IntertwiningMap ρ σ where
-  toLinearMap := Finsupp.lapply i ∘ₗ (equivFinsuppOfBasisLeft b).toLinearMap ∘ₗ
+  toLinearMap := FunLike.evalLinearMap K (ι →₀ W) i ∘ₗ (equivFinsuppOfBasisLeft b).toLinearMap ∘ₗ
     F.toLinearMap.restrictScalars K ∘ₗ TensorProduct.mk K L V 1
   isIntertwining' g := by
     ext v

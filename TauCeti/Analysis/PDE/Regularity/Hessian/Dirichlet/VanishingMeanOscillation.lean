@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Fredholm.MethodOfContinuity
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.WeakLimit
@@ -50,13 +51,17 @@ exponent `1 < p < ∞` this file proves:
   (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`) there is a
   threshold `δ > 0` such that for every radius `r₀ > 0` one constant serves all fields with
   `η_A(r₀) ≤ δ`. With a drift `‖b‖ ≤ β` the same holds for `p ≥ n + 1`
-  (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`).
-* **The normalized threshold estimate, for `p ≥ n + 1`** (in the `TauCeti.PDE` namespace,
-  `exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`):
-  the threshold estimate with a drift as `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`, for all `λ > 0` at
-  once, where `δ` and `C` depend on the coefficients only through the ellipticity ratio
-  `Λ / λ ≤ K`, the normalized bounds `‖b‖ / λ ≤ β` and `|c| / λ ≤ κ` and the normalized VMO modulus
-  `η_A(r₀) / λ ≤ δ`.
+  (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`).
+  For every `1 < p < ∞`, with a drift, a single-radius estimate whose threshold depends on `r₀`
+  is in `Dirichlet/SmallMeanOscillation.lean`
+  (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`), with
+  its normalized form beside it.
+* **The normalized threshold estimate, for `p ≥ n + 1`**: the threshold estimate with a drift as
+  `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`, for all `λ > 0` at once, where `δ` and `C` depend on the
+  coefficients only through the ellipticity ratio `Λ / λ ≤ K`, the normalized bounds `‖b‖ / λ ≤ β`
+  and `|c| / λ ≤ κ` and the normalized VMO modulus `η_A(r₀) / λ ≤ δ`. In the `TauCeti.PDE`
+  namespace this is
+`exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`.
 * **The normalized estimate uniformly in the VMO modulus, for every `p`**: the estimate uniform in
   the VMO modulus as `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`, for all `λ > 0` at once, where `C`
   depends on the coefficients only through the ellipticity ratio `Λ / λ ≤ K`, the normalized
@@ -409,17 +414,11 @@ private theorem exists_mem_firstOrderW1p0Submodule_lineMap_apply_eq_of_mem_simpl
     (lt_min one_pos hlam) hellt hbt hbtβ hct hctκ hct0 (hgq.toLp g)
   -- Lower the exponent of the solution from `q` to `p`.
   set v := ofExponentLEL hpq 2 u
-  have hv0 : firstOrder 1 v ∈ w1p0Submodule volume Omega p :=
-    firstOrder_mem_w1p0Submodule_of_value_ae_eq (W1p.ofExponentLE_mem_w1p0Submodule hpq hu0) (by
-      rw [W1p.coeFn_value_ofExponentLE, value_firstOrder]
-      exact (value_ofExponentLEL_ae hpq 2 u).symm)
-  have hgrad : ⇑(iteratedGradient 0 (lowerOrder 1 v)) =ᵐ[volume.restrict (Omega : Set E)]
-      iteratedGradient 0 (lowerOrder 1 u) := by
-    rw [lowerOrder_ofExponentLEL]
-    exact iteratedGradient_ofExponentLEL_ae hpq 0 _
-  refine ⟨v, mem_firstOrderW1p0Submodule.2 hv0, Lp.ext ?_⟩
+  refine ⟨v, mem_firstOrderW1p0Submodule.2 (firstOrder_ofExponentLEL_mem_w1p0Submodule hpq hu0),
+    Lp.ext ?_⟩
   filter_upwards [ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t v,
-    iteratedGradient_ofExponentLEL_ae hpq 1 u, hgrad, value_ofExponentLEL_ae hpq 2 u, hu,
+    iteratedGradient_ofExponentLEL_ae hpq 1 u, iteratedGradient_lowerOrder_ofExponentLEL_ae hpq 0 u,
+    value_ofExponentLEL_ae hpq 2 u, hu,
     hgq.coeFn_toLp] with x h₁ h₂ h₃ h₄ h₅ h₆
   rw [← h₁, h₂, h₃, h₄, h₅, h₆]
 
@@ -562,9 +561,11 @@ global estimate is removed by the Aleksandrov–Bakelman–Pucci estimate with a
 `p` at least the dimension `n + 1`. For every `1 < p < ∞`, with a constant depending on a whole
 VMO modulus, see
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`;
-for a single field of vanishing mean oscillation see
+with a threshold and a constant depending on a single radius `r₀`, see
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`
+in `Dirichlet/SmallMeanOscillation.lean`; for a single field of vanishing mean oscillation see
 `TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`. -/
-theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le
+theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
@@ -617,8 +618,8 @@ on `Ω` satisfies
 The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ` and `κ`, and the constant only on these and
 `r₀`: one constant serves for all coefficient fields sharing a VMO modulus, which is how the
 constant of Chiarenza–Frasca–Longo depends on the coefficients. This is the case `b = 0` of
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`. For every
-`1 < p < ∞`, with a constant depending on a whole VMO modulus and with a drift, see
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`.
+For every `1 < p < ∞`, with a constant depending on a whole VMO modulus and with a drift, see
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`. -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
@@ -638,62 +639,12 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
           traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) + c₀ x * value 2 u x = f x) →
         ‖u‖ ≤ C * ‖f‖ := by
   obtain ⟨δ, hδ, h⟩ :=
-    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le hp hpn
-      hp_top hΩ hbdry hW hΩW Λ hlam 0 κ
+    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le hp
+      hpn hp_top hΩ hbdry hW hΩW Λ hlam 0 κ
   refine ⟨δ, hδ, fun hr₀ => (h hr₀).imp
     fun C hC {A} hAm hAΛ hell hη {c₀} hc hcκ hc0 u f hu0 heq => ?_⟩
   exact hC hAm hAΛ hell hη (b := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) hc
     hcκ hc0 u f hu0 (heq.mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero])
-
-/-- **Normalizing the coefficients.** Dividing `A`, `b`, `c` and `f` by `λ > 0` keeps `u` a
-solution of `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, and turns the bounds `‖A‖ ≤ K λ`, ellipticity `λ`,
-`‖b‖ ≤ β λ`, `|c| ≤ κ λ` and `c ≤ 0` into `‖A‖ ≤ K`, ellipticity `1`, `‖b‖ ≤ β`, `|c| ≤ κ` and
-`c ≤ 0`. -/
-private theorem inv_smul_coefficients {Omega : Opens E} {lam : ℝ} (hlam : 0 < lam) {K : ℝ≥0}
-    {A : E → E →L[ℝ] E} (hAΛ : ∀ y, ‖A y‖ ≤ K * lam) {W : Set E}
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) {c₀ : E → ℝ} {κ : ℝ}
-    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ * lam)
-    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) {u : Wkp volume Omega p 2}
-    {f : Lp ℝ p (volume.restrict (Omega : Set E))}
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) :
-    (∀ y, ‖(lam⁻¹ • A) y‖ ≤ K) ∧ (∀ y ∈ W, ∀ ξ, 1 * ‖ξ‖ ^ 2 ≤ ⟪(lam⁻¹ • A) y ξ, ξ⟫_ℝ) ∧
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖(lam⁻¹ • b) x‖ ≤ β) ∧
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), |lam⁻¹ * c₀ x| ≤ κ) ∧
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), lam⁻¹ * c₀ x ≤ 0) ∧
-      ∀ᵐ x ∂volume.restrict (Omega : Set E),
-        traceCLM ℝ E ((lam⁻¹ • A) x ∘L iteratedGradient 1 u x) +
-          ⟪(lam⁻¹ • b) x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ +
-            lam⁻¹ * c₀ x * value 2 u x = (lam⁻¹ • f) x := by
-  have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
-  refine ⟨fun y => ?_, fun y hy ξ => ?_, hbβ.mono fun x hx => ?_, hcκ.mono fun x hx => ?_,
-    hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos hlam'.le hx,
-    (heq.and (Lp.coeFn_smul lam⁻¹ f)).mono fun x ⟨hx, hfx⟩ => ?_⟩
-  · rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hlam'.le]
-    calc lam⁻¹ * ‖A y‖ ≤ lam⁻¹ * (K * lam) := by gcongr; exact hAΛ y
-      _ = K := by field_simp
-  · rw [Pi.smul_apply, smul_apply, real_inner_smul_left, one_mul]
-    calc ‖ξ‖ ^ 2 = lam⁻¹ * (lam * ‖ξ‖ ^ 2) := by field_simp
-      _ ≤ lam⁻¹ * ⟪A y ξ, ξ⟫_ℝ := by gcongr; exact hell y hy ξ
-  · rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hlam'.le]
-    calc lam⁻¹ * ‖b x‖ ≤ lam⁻¹ * (β * lam) := by gcongr
-      _ = β := by field_simp
-  · rw [abs_mul, abs_of_pos hlam']
-    calc lam⁻¹ * |c₀ x| ≤ lam⁻¹ * (κ * lam) := by gcongr
-      _ = κ := by field_simp
-  · simp only [hfx, Pi.smul_apply, smul_eq_mul, ContinuousLinearMap.smul_comp, map_smul,
-      real_inner_smul_left, ← hx]
-    ring
-
-/-- From `‖u‖ ≤ C ‖λ⁻¹ • f‖` with `λ > 0`, the normalized bound `λ ‖u‖ ≤ C ‖f‖`. -/
-private theorem mul_norm_le_of_norm_le_mul_norm_inv_smul {lam : ℝ} (hlam : 0 < lam) {C : ℝ}
-    {Omega : Opens E} {u : Wkp volume Omega p 2} {f : Lp ℝ p (volume.restrict (Omega : Set E))}
-    (hu : ‖u‖ ≤ C * ‖lam⁻¹ • f‖) : lam * ‖u‖ ≤ C * ‖f‖ := by
-  rw [norm_smul, Real.norm_of_nonneg (inv_pos.2 hlam).le] at hu
-  calc lam * ‖u‖ ≤ lam * (C * (lam⁻¹ * ‖f‖)) := by gcongr
-    _ = C * ‖f‖ := by field_simp
 
 /-- **The a priori estimate for the Dirichlet problem with a drift, uniformly in the VMO modulus,
 for `p ≥ n + 1`, with constants depending on the coefficients only through the ellipticity ratio**
@@ -711,12 +662,13 @@ solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhe
 
 The threshold depends only on `Ω`, `W`, `p`, `K`, `β` and `κ`, and the constant only on these and
 `r₀`, not on `λ`. This is the normalized form of
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`: the
-equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`:
+the equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the
 coefficients into ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ`,
 `‖b‖ / λ ≤ β` and `|c| / λ ≤ κ`. The factor `λ` in the conclusion cannot be dropped: for `A = λ I`
 and `b = 0`, `c = 0` the solution of `λ Δu = f` is `λ⁻¹` times that of `Δu = f`. -/
-theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le
+theorem
+exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
     {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ) :
@@ -737,22 +689,18 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_e
         lam * ‖u‖ ≤ C * ‖f‖ := by
   -- The estimate for ellipticity constant `1`, applied to the coefficients and data divided by `λ`.
   obtain ⟨δ, hδ, hunif⟩ :=
-    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le hp hpn
-      hp_top hΩ hbdry hW hΩW K one_pos β κ
+    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le hp
+      hpn hp_top hΩ hbdry hW hΩW K one_pos β κ
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
-  obtain ⟨hAΛ', hell', hbβ', hcκ', hc0', heq'⟩ :=
-    inv_smul_coefficients hlam hAΛ hell hbβ hcκ hc0 heq
-  refine mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
+  have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      hAΛ' hell' ?_ (hb.const_smul _) hbβ' (hc.const_mul _) hcκ' hc0' u _ hu0 heq')
-  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg hlam'.le]
-  calc ENNReal.ofReal lam⁻¹ * vmoModulus A volume r₀
-      ≤ ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (lam * δ) := by gcongr
-    _ = ENNReal.ofReal δ := by
-      rw [← ENNReal.ofReal_mul hlam'.le, inv_mul_cancel_left₀ hlam.ne']
+      (fun y => hAΛ' y (mem_univ y)) hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
+      (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq')
 
 /-- If `u` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, then `a • u` solves it with datum `a • f`. -/
 private theorem ae_traceCLM_comp_add_inner_add_mul_smul_eq {Omega : Opens E}
@@ -961,9 +909,14 @@ almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solv
 
 `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
-The constant depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β`, `κ` and `η`. For `b = 0` and
-`p ≥ n + 1` it depends on `η` only through one radius `r₀` with `η(r₀)` below a threshold
-(`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`). -/
+The constant depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β`, `κ` and `η`. For every `p`, with a
+drift, it depends on the coefficients only through `η_A(r₀)` at one radius `r₀`, below a threshold
+depending on `r₀`
+(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`, in
+`Dirichlet/SmallMeanOscillation.lean`). For `p ≥ n + 1` the threshold does not depend on `r₀`
+(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`,
+and `TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`
+for `b = 0`). -/
 theorem
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
@@ -1070,18 +1023,13 @@ exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_for
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
       hp hp_top hΩ hbdry hW hΩW K one_pos β κ hη
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hAη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
-  obtain ⟨hAΛ', hell', hbβ', hcκ', hc0', heq'⟩ :=
-    inv_smul_coefficients hlam hAΛ hell hbβ hcκ hc0 heq
-  refine mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      hAΛ' hell' (fun r => ?_) (hb.const_smul _) hbβ' (hc.const_mul _) hcκ' hc0' u _ hu0 heq')
-  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg hlam'.le]
-  calc ENNReal.ofReal lam⁻¹ * vmoModulus A volume r
-      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * η r) := by gcongr; exact hAη r
-    _ = η r := by
-      rw [← mul_assoc, ← ENNReal.ofReal_mul hlam'.le, inv_mul_cancel₀ hlam.ne',
-        ENNReal.ofReal_one, one_mul]
+      (fun y => hAΛ' y (mem_univ y)) hell' (fun r => vmoModulus_inv_smul_le hlam (hAη r))
+      (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
+      (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq')
 
 end PDE
 

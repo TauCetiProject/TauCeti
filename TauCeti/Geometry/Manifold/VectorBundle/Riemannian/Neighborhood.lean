@@ -9,15 +9,19 @@ public import TauCeti.Topology.VectorBundle.Radius
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Radial
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Smooth disc neighbourhoods in Riemannian vector bundles
 
 Every open neighbourhood of the zero section contains a closed disc bundle of positive smooth
 radius, with the radius smaller than any prescribed positive continuous bound. Only a continuous
-fibre metric is needed for this selection. If the metric is smooth, radial compression then
-identifies the entire total space diffeomorphically with a smaller open neighbourhood of the zero
-section, preserving base points and fixing zero vectors.
+fibre metric is needed for this selection. In particular, a partial diffeomorphism whose source
+contains the zero section restricts to one whose source is exactly an open disc bundle of
+positive smooth radius (`PartialDiffeomorph.exists_source_eq_norm_lt_bundle`). If the metric is
+smooth, radial compression then identifies the entire total space diffeomorphically with a smaller
+open neighbourhood of the zero section, preserving base points and fixing zero vectors.
 
 This permits tubular coordinates initially defined only near the zero section to be
 parametrized by the whole normal bundle, including over noncompact submanifolds. The radius
@@ -75,17 +79,52 @@ theorem exists_contMDiffMap_norm_le_subset_bundle [IsContinuousRiemannianBundle 
 
 end IsOpen
 
+namespace PartialDiffeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {ET G HT H' M : Type*}
+  [NormedAddCommGroup ET] [NormedSpace 𝕜 ET] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  [TopologicalSpace HT] [TopologicalSpace H'] {IT : ModelWithCorners 𝕜 ET HT}
+  {J : ModelWithCorners 𝕜 G H'} [ChartedSpace HT (TotalSpace F V)] [TopologicalSpace M]
+  [ChartedSpace H' M] {m : ℕ∞ω}
+
+/-- A partial diffeomorphism whose source contains the zero section of a vector bundle with a
+continuous fibre metric restricts, with the same forward map, to a partial diffeomorphism whose
+source is exactly an open disc bundle `{v | ‖v‖ < r}` of positive `C^n` radius `r`. Its target
+stays inside the original target. The manifold structure of the total space is arbitrary. -/
+theorem exists_source_eq_norm_lt_bundle [IsContinuousRiemannianBundle F V]
+    (Φ₀ : PartialDiffeomorph IT J (TotalSpace F V) M m)
+    (hzero : ∀ b, zeroSection F V b ∈ Φ₀.source) :
+    ∃ (Φ : PartialDiffeomorph IT J (TotalSpace F V) M m) (r : C^n⟮I, B; 𝓘(ℝ), ℝ⟯),
+      ⇑Φ = ⇑Φ₀ ∧ (∀ b, 0 < r b) ∧ Φ.source = {p : TotalSpace F V | ‖p.snd‖ < r p.proj} ∧
+        Φ.target ⊆ Φ₀.target := by
+  -- A closed disc bundle of positive smooth radius inside the source; keep its interior.
+  obtain ⟨r, hr, -, hdisc⟩ := Φ₀.open_source.exists_contMDiffMap_norm_le_subset_bundle
+    (I := I) (n := n) hzero continuous_const fun _ ↦ zero_lt_one
+  let D := {p : TotalSpace F V | ‖p.snd‖ < r p.proj}
+  have hD : IsOpen D := isOpen_lt (TauCeti.continuous_norm_bundle F V)
+    (r.contMDiff.continuous.comp (FiberBundle.continuous_proj F V))
+  refine ⟨Φ₀.restrOpen D hD, r, Φ₀.coe_restrOpen hD, hr, ?_, fun y hy ↦ ?_⟩
+  · rw [restrOpen_source, inter_eq_right.2 fun p (hp : p ∈ D) ↦ hdisc p.proj p.snd hp.le]
+  · rw [restrOpen_target] at hy
+    exact hy.1
+
+end PartialDiffeomorph
+
 namespace TauCeti
 
 /-- The whole total space of a smooth Riemannian vector bundle is diffeomorphic, over the
 base and fixing the zero section, to an open neighbourhood inside any prescribed open
-neighbourhood of the zero section. No compactness of the base or finite rank is required. -/
+neighbourhood of the zero section. No compactness of the base or finite rank is required. The
+diffeomorphism is the radial compression `v ↦ r(b) (1 + ‖v‖²)^(-1/2) v` of the fibres, for a
+positive radius function `r`. -/
 theorem exists_diffeomorph_subset_zeroSection [IsContMDiffRiemannianBundle I n F V]
     {U : Set (TotalSpace F V)} (hU : IsOpen U) (hzero : ∀ b, zeroSection F V b ∈ U) :
     ∃ W : TopologicalSpace.Opens (TotalSpace F V), (W : Set (TotalSpace F V)) ⊆ U ∧
       ∃ Φ : TotalSpace F V ≃ₘ^n⟮I.prod 𝓘(ℝ, F), I.prod 𝓘(ℝ, F)⟯ W,
         (∀ p, (Φ p).val.proj = p.proj) ∧
-        ∀ b, (Φ (zeroSection F V b)).val = zeroSection F V b := by
+        (∀ b, (Φ (zeroSection F V b)).val = zeroSection F V b) ∧
+        ∃ r : B → ℝ, (∀ b, 0 < r b) ∧ ∀ p,
+          (Φ p).val = ⟨p.proj, r p.proj • (Real.sqrt (1 + ‖p.snd‖ ^ 2))⁻¹ • p.snd⟩ := by
   let : IsContinuousRiemannianBundle F V := by
     obtain ⟨g, hg, heq⟩ :=
       IsContMDiffRiemannianBundle.exists_contMDiff (IB := I) (n := n) (F := F) (E := V)
@@ -109,7 +148,7 @@ theorem exists_diffeomorph_subset_zeroSection [IsContMDiffRiemannianBundle I n F
       contMDiff_invFun := Ψ.contMDiffOn_invFun.comp_contMDiff contMDiff_subtypeVal
         (fun q => q.property) }
   have hΦ (p : TotalSpace F V) : (Φ p).val = Ψ p := rfl
-  refine ⟨W, ?_, Φ, ?_, ?_⟩
+  refine ⟨W, ?_, Φ, ?_, ?_, r, hr, fun p ↦ ?_⟩
   · intro p hp
     have hp' : p ∈ Ψ.target := hp
     rw [htarget] at hp'
@@ -122,5 +161,8 @@ theorem exists_diffeomorph_subset_zeroSection [IsContMDiffRiemannianBundle I n F
     simp only [Ψ, vectorBundleRadialPartialDiffeomorphOfRadius_apply,
       TotalSpace.radialMap_zeroSection]
     simp [zeroSection]
+  · rw [hΦ]
+    simp only [Ψ, vectorBundleRadialPartialDiffeomorphOfRadius_apply,
+      vectorBundleScalarDiffeomorph_apply, TotalSpace.radialMap_apply]
 
 end TauCeti

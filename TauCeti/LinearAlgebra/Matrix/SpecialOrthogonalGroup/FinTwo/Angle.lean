@@ -89,6 +89,22 @@ theorem sin_rotAngle (k : specialOrthogonalGroup (Fin 2) ℝ) :
   obtain ⟨θ, rfl⟩ := planeRotation_surjective k
   simp
 
+/-- The angle varies continuously with the rotation when read modulo `2π`. -/
+@[fun_prop]
+theorem continuous_rotAngle : Continuous rotAngle := by
+  let z : specialOrthogonalGroup (Fin 2) ℝ → ℂ := fun k ↦ ⟨k.val 0 0, k.val 1 0⟩
+  have hz : Continuous z := by
+    simp only [z, Complex.mk_eq_add_mul_I]
+    exact (continuous_subtypeVal.matrix_elem 0 0).ofReal.add
+      ((continuous_subtypeVal.matrix_elem 1 0).ofReal.mul continuous_const)
+  refine continuous_iff_continuousAt.mpr fun k ↦ ?_
+  have hne : z k ≠ 0 := by
+    obtain ⟨θ, rfl⟩ := planeRotation_surjective k
+    simpa [z, Complex.mk_eq_add_mul_I, Complex.exp_ofReal_mul_I] using
+      Complex.exp_ne_zero (θ * Complex.I)
+  rw [funext rotAngle_def]
+  exact (Complex.continuousAt_arg_coe_angle hne).comp hz.continuousAt
+
 /-- The angle of a product is the sum of the angles modulo `2π`. -/
 @[simp]
 theorem rotAngle_mul (k l : specialOrthogonalGroup (Fin 2) ℝ) :
@@ -108,5 +124,25 @@ theorem rotAngle_inv (k : specialOrthogonalGroup (Fin 2) ℝ) :
     rotAngle k⁻¹ = -rotAngle k := by
   obtain ⟨θ, rfl⟩ := planeRotation_surjective k
   simp only [← planeRotation_neg, rotAngle_planeRotation, Real.Angle.coe_neg]
+
+open scoped Real
+
+/-- Rotation angle as a homomorphism into the additive circle, tagged multiplicatively
+so that actions on the circle can be pulled back along it. -/
+noncomputable def rotAngleHom :
+    specialOrthogonalGroup (Fin 2) ℝ →* Multiplicative (AddCircle (2 * π)) where
+  toFun k := Multiplicative.ofAdd (rotAngle k)
+  map_one' := congrArg Multiplicative.ofAdd rotAngle_one
+  map_mul' k l := congrArg Multiplicative.ofAdd (rotAngle_mul k l)
+
+/-- The underlying angle of the circle homomorphism, viewed in `Real.Angle`. -/
+theorem rotAngleHom_apply (k : specialOrthogonalGroup (Fin 2) ℝ) :
+    (rotAngleHom k).toAdd = rotAngle k := (rfl)
+
+/-- A rotation through a real angle maps to its class in the additive circle. -/
+@[simp]
+theorem rotAngleHom_planeRotation (θ : ℝ) :
+    rotAngleHom (planeRotation θ) = Multiplicative.ofAdd (θ : AddCircle (2 * π)) :=
+  congrArg Multiplicative.ofAdd (rotAngle_planeRotation θ)
 
 end Matrix.SpecialOrthogonalGroup

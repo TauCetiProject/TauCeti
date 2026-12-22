@@ -56,6 +56,8 @@ localizations and completions.
   pointwise form `(g • f)(x) = det(g)⁻¹ f(x ᵥ* g)`.
 * `Cubic.homogenize_toPoly_injective` and `Cubic.isHomogeneous_iff_exists_homogenize_toPoly`:
   cubics are exactly the binary cubic forms, as homogeneous polynomials of degree three.
+* `Cubic.totalDegree_homogenize_toPoly`: the binary form of a nonzero cubic has total degree
+  three.
 * `Cubic.homogenize_toPoly_polynomialAction`: on binary forms `Cubic.polynomialAction` is
   `TauCeti.polynomialAction`.
 * `Cubic.polynomialAction_mul`: substitution is a left action of the monoid of `2 × 2` matrices.
@@ -94,6 +96,12 @@ theorem homogenize_toPoly (P : Cubic R) :
       C P.c * X 0 * X 1 ^ 2 + C P.d * X 1 ^ 3 := by
   simp [toPoly, mul_assoc]
 
+/-- The binary cubic form of `P` at a point `x`: `a x₀³ + b x₀² x₁ + c x₀ x₁² + d x₁³`. -/
+theorem eval_homogenize_toPoly (P : Cubic R) (x : Fin 2 → R) :
+    eval x (P.toPoly.homogenize 3) =
+      P.a * x 0 ^ 3 + P.b * x 0 ^ 2 * x 1 + P.c * x 0 * x 1 ^ 2 + P.d * x 1 ^ 3 := by
+  simp [homogenize_toPoly]
+
 /-- A cubic is determined by its binary cubic form. -/
 theorem homogenize_toPoly_injective :
     Function.Injective fun P : Cubic R ↦ P.toPoly.homogenize 3 := fun P Q h ↦
@@ -117,6 +125,17 @@ theorem isHomogeneous_iff_exists_homogenize_toPoly {p : MvPolynomial (Fin 2) R} 
       (Polynomial.natDegree_C_mul_X_pow_le (p.coeff m) (m 0)).trans (by omega)
   exact ⟨equiv.symm ⟨_, hdeg⟩, Polynomial.homogenize_eq_of_isHomogeneous hp
     (congrArg Subtype.val (equiv.apply_symm_apply ⟨_, hdeg⟩)).symm⟩
+
+/-- The binary cubic form of a cubic vanishes exactly when the cubic is zero. -/
+@[simp]
+theorem homogenize_toPoly_eq_zero_iff {P : Cubic R} : P.toPoly.homogenize 3 = 0 ↔ P = 0 := by
+  rw [Polynomial.homogenize_eq_zero_iff (p := P.toPoly) Polynomial.natDegree_cubic_le,
+    toPoly_eq_zero_iff]
+
+/-- The binary cubic form of a nonzero cubic has total degree three. -/
+theorem totalDegree_homogenize_toPoly {P : Cubic R} (hP : P ≠ 0) :
+    (P.toPoly.homogenize 3).totalDegree = 3 :=
+  (Polynomial.isHomogeneous_homogenize _).totalDegree (homogenize_toPoly_eq_zero_iff.not.mpr hP)
 
 end BinaryForm
 

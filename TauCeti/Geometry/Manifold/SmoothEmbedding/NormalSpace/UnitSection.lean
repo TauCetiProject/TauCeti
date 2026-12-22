@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Quotient
-import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
@@ -57,19 +56,12 @@ theorem exists_intrinsicUnitSection (f : SmoothEmbedding I J ∞ M N)
   let : RiemannianBundle F := ⟨f.normalRiemannianMetric hn⟩
   let : ∀ x, NormedAddCommGroup (F x) := fun _ ↦ inferInstance
   let : ∀ x, InnerProductSpace ℝ (F x) := fun _ ↦ inferInstance
-  let p (x : M) : TotalSpace V ((f : M → N) *ᵖ (TangentSpace J)) := ⟨x, ν x⟩
-  have hp : ContMDiff I (I.prod 𝓘(ℝ, V)) ∞ p :=
-    (Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_id, hνcont⟩
   let u (x : M) : F x := f.isImmersion.normalClass x hn (ν x)
   have hrep (x : M) : f.normalRepresentative x hn (u x) = ν x :=
     (f.normalRepresentative_normalClass_eq_starProjection_orthogonalNormalSpace x hn _).trans
       (Submodule.starProjection_eq_self_iff.mpr (hνunit x).2)
   refine ⟨u, ?_, fun x ↦ ?_, hrep⟩
-  · have heq : (fun x ↦ TotalSpace.mk' ℝ x (u x)) =
-        f.normalQuotientMap (K := ℝ) hn ∘ p :=
-      funext fun x ↦ (f.normalQuotientMap_apply hn (p x)).symm
-    rw [heq]
-    exact (f.contMDiff_normalQuotientMap (m := ∞) hn (by simp) hdim).comp hp
+  · exact f.contMDiff_normalClass_section hn (by simp) hdim ν hνcont
   · have hi : inner ℝ (u x) (u x) = inner ℝ (ν x) (ν x) :=
       (Bundle.RiemannianMetric.inner_riemannianBundle x (u x) (u x)).trans
         ((f.normalRiemannianMetric_inner hn x (u x) (u x)).trans

@@ -5,141 +5,128 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
 
 /-!
 # Pullback of tensor products with globally presented sheaves
 
-For a continuous final functor of ringed sites, the canonical pullback tensor comparison
-`φ^*(M ⊗ N) ⟶ φ^*M ⊗ φ^*N` is invertible whenever either factor has a global presentation
-by free sheaves. The other factor is arbitrary, and the generators and relations of the
-presentation need not be finite. In particular, the comparison is invertible for a free
-sheaf of any rank.
+Let `F` be a continuous functor between small sites and `φ : S ⟶ F_* R` a morphism of
+sheaves of rings, with `S` and `R` commutative. Suppose the unit comparison `φ^*S ⟶ R`
+is invertible. This holds in particular when `F` is final.
 
-The comparison is the existing oplax tensorator, rather than a separately chosen isomorphism.
-Its naturality and compatibility with composition therefore follow from the canonical
-oplax pullback structure. The proof uses Mathlib's `SheafOfModules.Presentation.isColimit`:
-free sheaves are coproducts of the tensor unit, and presented sheaves are cokernels of maps
-between free sheaves. Pullback and tensoring preserve these colimits.
+The canonical oplax tensor comparison `φ^*(M ⊗ N) ⟶ φ^*M ⊗ φ^*N` is invertible if either
+factor is free or has a global presentation by free sheaves. The other factor is arbitrary,
+and the generators and relations need not be finite. A presentation `P` gives the isomorphism
+`P.pullbackTensorIso φ N` for a presented left factor or `P.pullbackTensorIsoRight φ M` for
+a presented right factor.
 
 ## References
 
-* The Stacks Project, *Sheaves of Modules*, Lemma 03EL (pullback of tensor products).
+* [The Stacks Project, Modules on Sites, Lemma 03EL](https://stacks.math.columbia.edu/tag/03EL)
+  gives the tensor comparison for morphisms of ringed topoi.
 -/
 
 public section
 
-open CategoryTheory Limits MonoidalCategory
-
-namespace TauCeti
+open CategoryTheory MonoidalCategory
+open SheafOfModules (pullback pullbackObjUnitToUnit pullback_η
+  pullback_map_braiding_hom_comp_δ free unit freeCofan isColimitFreeCofan)
+open TauCeti.SheafOfModules (ringCatSheaf)
 
 universe u
 
 noncomputable section
 
-namespace SheafOfModules
-
-open _root_.SheafOfModules
-
 variable {C D : Type u} [SmallCategory C] [SmallCategory D]
   {J : GrothendieckTopology C} {K : GrothendieckTopology D}
-  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [K.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-  [HasWeakSheafify K AddCommGrpCat.{u}] [K.WEqualsLocallyBijective AddCommGrpCat.{u}]
-  {F : C ⥤ D} [F.IsContinuous J K] [F.Final]
+  {F : C ⥤ D} [F.IsContinuous J K]
   {S : Sheaf J CommRingCat.{u}} {R : Sheaf K CommRingCat.{u}}
   (φ : ringCatSheaf S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj (ringCatSheaf R))
-  [(pushforward.{u} φ).IsRightAdjoint]
+  [IsIso (pullbackObjUnitToUnit φ)]
 
-/-- Pullback preserves the tensor product with a free sheaf, of any rank. -/
-theorem isIso_pullback_δ_free (I : Type u) (N : _root_.SheafOfModules.{u} (ringCatSheaf S)) :
-    IsIso (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) (free I) N) := by
-  have : IsIso (Functor.OplaxMonoidal.η (_root_.SheafOfModules.pullback φ)) := by
-    rw [pullback_η]
+namespace TauCeti.SheafOfModules
+
+variable (I : Type u)
+
+/-- Pullback preserves the tensor product with a free left factor of any rank. -/
+theorem isIso_pullback_δ_free (N : SheafOfModules.{u} (ringCatSheaf S)) :
+    IsIso (Functor.OplaxMonoidal.δ (pullback φ) (free I) N) := by
+  have : IsIso (Functor.OplaxMonoidal.η (pullback φ)) := by
+    rw [pullback_η φ]
     infer_instance
-  exact Functor.OplaxMonoidal.isIso_δ_of_isColimit_left (_root_.SheafOfModules.pullback φ)
+  exact Functor.OplaxMonoidal.isIso_δ_of_isColimit_left (pullback φ)
     (Discrete.functor (fun _ : I ↦ unit (ringCatSheaf S)))
     (freeCofan I) (isColimitFreeCofan I) N
-    (fun _ ↦ Functor.OplaxMonoidal.isIso_δ_tensorUnit_left (_root_.SheafOfModules.pullback φ) N)
+    (fun _ ↦ Functor.OplaxMonoidal.isIso_δ_tensorUnit_left (pullback φ) N)
 
-/-- Pullback preserves the tensor product with a free right factor, of any rank. -/
-theorem isIso_pullback_δ_free_right (I : Type u) (M : _root_.SheafOfModules.{u} (ringCatSheaf S)) :
-    IsIso (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M (free I)) := by
-  have : IsIso (Functor.OplaxMonoidal.η (_root_.SheafOfModules.pullback φ)) := by
-    rw [pullback_η]
-    infer_instance
-  exact Functor.OplaxMonoidal.isIso_δ_of_isColimit_right (_root_.SheafOfModules.pullback φ)
-    (Discrete.functor (fun _ : I ↦ unit (ringCatSheaf S)))
-    (freeCofan I) (isColimitFreeCofan I) M
-    (fun _ ↦ Functor.OplaxMonoidal.isIso_δ_tensorUnit_right (_root_.SheafOfModules.pullback φ) M)
+/-- Pullback preserves the tensor product with a free right factor of any rank. -/
+theorem isIso_pullback_δ_free_right (M : SheafOfModules.{u} (ringCatSheaf S)) :
+    IsIso (Functor.OplaxMonoidal.δ (pullback φ) M (free I)) := by
+  rw [← isIso_comp_left_iff ((pullback φ).map (β_ (free I) M).hom),
+    pullback_map_braiding_hom_comp_δ φ (free I) M, isIso_comp_right_iff]
+  exact isIso_pullback_δ_free φ I M
 
-variable [HasSheafify J AddCommGrpCat.{u}]
+end TauCeti.SheafOfModules
 
-/-- Pullback preserves the tensor product with a globally presented sheaf. No finiteness
-condition is imposed on the presentation, and the other tensor factor is arbitrary. -/
-theorem _root_.SheafOfModules.Presentation.isIso_pullback_δ
-    {M : _root_.SheafOfModules.{u} (ringCatSheaf S)} (P : M.Presentation)
-    (N : _root_.SheafOfModules.{u} (ringCatSheaf S)) :
-    IsIso (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N) := by
-  refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_left
-    (_root_.SheafOfModules.pullback φ) _ _ P.isColimit N ?_
-  rintro (_ | _)
-  all_goals exact isIso_pullback_δ_free φ _ N
+namespace SheafOfModules.Presentation
 
-/-- Pullback preserves the tensor product with a globally presented right factor. No finiteness
-condition is imposed on the presentation, and the other tensor factor is arbitrary. -/
-theorem _root_.SheafOfModules.Presentation.isIso_pullback_δ_right
-    {N : _root_.SheafOfModules.{u} (ringCatSheaf S)} (P : N.Presentation)
-    (M : _root_.SheafOfModules.{u} (ringCatSheaf S)) :
-    IsIso (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N) := by
-  refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_right
-    (_root_.SheafOfModules.pullback φ) _ _ P.isColimit M ?_
-  rintro (_ | _)
-  all_goals exact isIso_pullback_δ_free_right φ _ M
+open TauCeti.SheafOfModules (isIso_pullback_δ_free isIso_pullback_δ_free_right)
 
-/-- The canonical tensor comparison isomorphism for pullback of a tensor product whose first
-factor has a global free presentation. -/
-def _root_.SheafOfModules.Presentation.pullbackTensorIso
-    {M : _root_.SheafOfModules.{u} (ringCatSheaf S)} (P : M.Presentation)
-    (N : _root_.SheafOfModules.{u} (ringCatSheaf S)) :
-    (_root_.SheafOfModules.pullback φ).obj (M ⊗ N) ≅
-      (_root_.SheafOfModules.pullback φ).obj M ⊗ (_root_.SheafOfModules.pullback φ).obj N :=
+section Left
+
+variable {M : SheafOfModules.{u} (ringCatSheaf S)} (P : M.Presentation)
+  (N : SheafOfModules.{u} (ringCatSheaf S))
+
+include P in
+/-- Pullback preserves the tensor product with a globally presented left factor. -/
+theorem isIso_pullback_δ :
+    IsIso (Functor.OplaxMonoidal.δ (pullback φ) M N) := by
+  refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_left (pullback φ) _ _ P.isColimit N ?_
+  rintro (_ | _) <;> exact isIso_pullback_δ_free φ _ N
+
+/-- The pullback tensor isomorphism for a globally presented left factor. -/
+def pullbackTensorIso :
+    (pullback φ).obj (M ⊗ N) ≅ (pullback φ).obj M ⊗ (pullback φ).obj N :=
   have := P.isIso_pullback_δ φ N
-  asIso (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N)
+  asIso (Functor.OplaxMonoidal.δ (pullback φ) M N)
 
-/-- The presented tensor comparison isomorphism uses the canonical oplax tensor comparison. -/
+/-- The forward map for a presented left factor is the canonical oplax comparison. -/
 @[simp]
-theorem _root_.SheafOfModules.Presentation.pullbackTensorIso_hom
-    {M : _root_.SheafOfModules.{u} (ringCatSheaf S)} (P : M.Presentation)
-    (N : _root_.SheafOfModules.{u} (ringCatSheaf S)) :
-    (P.pullbackTensorIso φ N).hom =
-      Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N :=
-  (rfl)
+theorem pullbackTensorIso_hom :
+    (P.pullbackTensorIso φ N).hom = Functor.OplaxMonoidal.δ (pullback φ) M N := by
+  rw [pullbackTensorIso, asIso_hom]
 
-/-- The canonical tensor comparison isomorphism for pullback of a tensor product whose second
-factor has a global free presentation. -/
-def _root_.SheafOfModules.Presentation.pullbackTensorIsoRight
-    {N : _root_.SheafOfModules.{u} (ringCatSheaf S)} (P : N.Presentation)
-    (M : _root_.SheafOfModules.{u} (ringCatSheaf S)) :
-    (_root_.SheafOfModules.pullback φ).obj (M ⊗ N) ≅
-      (_root_.SheafOfModules.pullback φ).obj M ⊗ (_root_.SheafOfModules.pullback φ).obj N :=
+end Left
+
+section Right
+
+variable {N : SheafOfModules.{u} (ringCatSheaf S)} (P : N.Presentation)
+  (M : SheafOfModules.{u} (ringCatSheaf S))
+
+include P in
+/-- Pullback preserves the tensor product with a globally presented right factor. -/
+theorem isIso_pullback_δ_right :
+    IsIso (Functor.OplaxMonoidal.δ (pullback φ) M N) := by
+  refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_right (pullback φ) _ _ P.isColimit M ?_
+  rintro (_ | _) <;> exact isIso_pullback_δ_free_right φ _ M
+
+/-- The pullback tensor isomorphism for a globally presented right factor. -/
+def pullbackTensorIsoRight :
+    (pullback φ).obj (M ⊗ N) ≅ (pullback φ).obj M ⊗ (pullback φ).obj N :=
   have := P.isIso_pullback_δ_right φ M
-  asIso (Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N)
+  asIso (Functor.OplaxMonoidal.δ (pullback φ) M N)
 
-/-- The presented tensor comparison isomorphism uses the canonical oplax tensor comparison. -/
+/-- The forward map for a presented right factor is the canonical oplax comparison. -/
 @[simp]
-theorem _root_.SheafOfModules.Presentation.pullbackTensorIsoRight_hom
-    {N : _root_.SheafOfModules.{u} (ringCatSheaf S)} (P : N.Presentation)
-    (M : _root_.SheafOfModules.{u} (ringCatSheaf S)) :
-    (P.pullbackTensorIsoRight φ M).hom =
-      Functor.OplaxMonoidal.δ (_root_.SheafOfModules.pullback φ) M N :=
-  (rfl)
+theorem pullbackTensorIsoRight_hom :
+    (P.pullbackTensorIsoRight φ M).hom = Functor.OplaxMonoidal.δ (pullback φ) M N := by
+  rw [pullbackTensorIsoRight, asIso_hom]
 
-end SheafOfModules
+end Right
+
+end SheafOfModules.Presentation
 
 end
-
-end TauCeti

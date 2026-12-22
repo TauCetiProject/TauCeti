@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
 public import TauCeti.RingTheory.HahnSeries.Cone
 public import TauCeti.RingTheory.HahnSeries.EmbDomain
 public import TauCeti.RingTheory.HahnSeries.Geometric
+public import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
 # The character ring of a Cartan realization
@@ -102,6 +103,12 @@ theorem toConeExponent_le_toConeExponent_iff_rootLE {μ ν : Dual K H} :
     (toConeExponent μ : R.CharacterExponent) ≤ toConeExponent ν ↔ R.RootLE ν μ := by
   rw [toConeExponent_le_toConeExponent_iff, rootLE_iff, Submodule.mem_toAddSubmonoid]
 
+/-- The exponent of `μ` lies in `Ici 0`, the negative cone `-Q₊`, exactly when `-μ ∈ Q₊`. -/
+theorem toConeExponent_mem_Ici_zero_iff {μ : Dual K H} :
+    (toConeExponent μ : R.CharacterExponent) ∈ Set.Ici 0 ↔ -μ ∈ R.posRootCone := by
+  rw [mem_Ici_iff, ofConeExponent_zero, ofConeExponent_toConeExponent, zero_sub,
+    Submodule.mem_toAddSubmonoid]
+
 variable (R)
 
 /-! ### Formal exponentials -/
@@ -136,6 +143,22 @@ theorem isUnit_formalExp (μ : Multiplicative (Dual K H)) : IsUnit (R.formalExp 
   (Group.isUnit μ).map _
 
 end Semiring
+
+section Ring
+
+variable {R} {S : Type*}
+
+/-- The support of `1 - e^{-β}` lies in the negative cone whenever `β ∈ Q₊`. -/
+theorem support_one_sub_formalExp_neg_subset [Ring S] {β : Dual K H}
+    (hβ : β ∈ R.posRootCone) :
+    (1 - R.formalExp S (.ofAdd (-β))).support ⊆ Set.Ici 0 := by
+  refine (HahnSeries.support_sub_subset _ _).trans (Set.union_subset ?_ ?_)
+  · exact HahnSeries.support_one_subset_Ici_zero
+  · rw [formalExp_ofAdd]
+    refine HahnSeries.support_single_subset.trans (Set.singleton_subset_iff.mpr ?_)
+    exact toConeExponent_mem_Ici_zero_iff.mpr (by simpa using hβ)
+
+end Ring
 
 /-! ### The geometric series -/
 

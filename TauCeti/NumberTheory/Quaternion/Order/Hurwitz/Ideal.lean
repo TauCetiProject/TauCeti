@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Quaternion.Order.Hurwitz.Basic
 public import TauCeti.NumberTheory.Quaternion.Order.Units
 public import TauCeti.RingTheory.IntegralOrder.PrincipalIdealRing
-public import TauCeti.RingTheory.PrincipalIdealDomain
+public import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 
 /-!
 # Ideals of the Hurwitz order and the maximal orders of `ℍ[ℚ,-1,-1]`

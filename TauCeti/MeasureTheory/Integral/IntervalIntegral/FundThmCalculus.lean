@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
@@ -24,6 +26,10 @@ integral equation `x(t) - x(0) = ∫₀ᵗ Y` over a single period `[0, T]`, whe
 
 It also records the slope form of FTC-1 at a point of right continuity: the right integral
 averages `(t - a)⁻¹ • ∫ u in a..t, g u` tend to `g a` as `t → a⁺`.
+
+An integral upper bound on the right derivatives of continuous regularizations passes to their
+pointwise limit when the approximation error is bounded by a vanishing multiple of an integrable
+function (`TauCeti.intervalIntegral.sub_le_integral_of_regularized_deriv_le`).
 
 It also records that the integral of `B (f x) (f' x)` for a continuous bilinear map `B` is
 unchanged by subtracting a constant `m` from `f` when `B m (f a) = B m (f b)`, because
@@ -44,15 +50,23 @@ continuous there, the repeated integral `∫_a^x ∫_a^v f` is `x • ∫_a^x f 
 * `TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`
 * `TauCeti.intervalIntegral.hasDerivWithinAt_integral`
 * `TauCeti.intervalIntegral.integral_integral_eq_smul_integral_sub_add`
+* `TauCeti.intervalIntegral.sub_le_integral_of_regularized_deriv_le`
 * `ContinuousOn.integral_hasDerivAt_of_mem_Ioo`
 * `ContinuousOn.hasDerivAt_of_eq_add_integral`
 * `TauCeti.hasDerivAt_of_periodic_of_sub_eq_integral`
 * `ContinuousLinearMap.intervalIntegral_apply_apply_eq_sub_const`
+
+## References
+
+* The regularization comparison follows J. Morgan and G. Tian, *Correction to Section 19.2 of
+  Ricci Flow and the Poincaré Conjecture*, Lemma 0.4, <https://arxiv.org/abs/1512.00699>.
+* Lean source formalizations for the comparison: <https://github.com/frenzymath/lean-eval-submissions>
+  and <https://github.com/frenzymath/PoincareConjecture>.
 -/
 
 public section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set
 open scoped Interval Topology
 
 namespace TauCeti
@@ -117,6 +131,77 @@ theorem integral_integral_eq_smul_integral_sub_add {E : Type*} [NormedAddCommGro
       (Icc_mem_nhds hv.1 hv.2)).hasDerivWithinAt)
     (ContinuousOn.intervalIntegrable fun v hv ↦ (hF v hv).continuousWithinAt)]
   simp only [_root_.intervalIntegral.integral_same, smul_zero, zero_sub, sub_neg_eq_add]
+
+private theorem integrableOn_of_regularized_bounds {T L : ℝ → ℝ} {R : ℝ → ℝ → ℝ}
+    {s t : ℝ}
+    (hL : IntegrableOn L (Icc s t))
+    (hR : ∀ ε : ℝ, 0 < ε → ContinuousOn (R ε) (Icc s t))
+    (herror : ∀ ε : ℝ, 0 < ε → ∀ r ∈ Icc s t, T r ≤ R ε r ∧ R ε r ≤ T r + ε * L r) :
+    IntegrableOn T (Icc s t) := by
+  have hR₁ := (hR 1 one_pos).integrableOn_Icc (μ := volume)
+  refine (hR₁.abs.add hL.abs).mono' ?_ ?_
+  · apply aestronglyMeasurable_of_tendsto_ae atTop
+      (f := fun n : ℕ ↦ R (1 / ((n : ℝ) + 1)))
+    · exact fun n ↦ ((hR _ (by positivity)).integrableOn_Icc).aestronglyMeasurable
+    · apply ae_restrict_of_forall_mem measurableSet_Icc
+      intro r hr
+      have hlim : Tendsto (fun n : ℕ ↦ T r + (1 / ((n : ℝ) + 1)) * L r) atTop (𝓝 (T r)) := by
+        simpa using tendsto_const_nhds.add
+          (tendsto_one_div_add_atTop_nhds_zero_nat.mul_const (L r))
+      exact tendsto_const_nhds.squeeze hlim
+        (fun n ↦ (herror _ (by positivity) r hr).1)
+        (fun n ↦ (herror _ (by positivity) r hr).2)
+  · apply ae_restrict_of_forall_mem measurableSet_Icc
+    intro r hr
+    obtain ⟨hle, hupper⟩ := herror 1 one_pos r hr
+    rw [Real.norm_eq_abs]
+    -- Evaluate the pointwise sum defining the integrable majorant.
+    change |T r| ≤ |R 1 r| + |L r|
+    rw [abs_le]
+    constructor <;> linarith [le_abs_self (R 1 r), neg_abs_le (R 1 r), le_abs_self (L r)]
+
+/-- An upper bound on the right derivatives of continuous regularizations `R ε` bounds the
+increment of their limit `T`. The approximation error is bounded by `ε * L` pointwise,
+and derivatives are required only in the interior of the interval. -/
+theorem sub_le_integral_of_regularized_deriv_le {T L : ℝ → ℝ} {R D : ℝ → ℝ → ℝ}
+    {A B s t : ℝ} (hst : s ≤ t)
+    (hL : IntegrableOn L (Icc s t))
+    (hR : ∀ ε : ℝ, 0 < ε → ContinuousOn (R ε) (Icc s t))
+    (herror : ∀ ε : ℝ, 0 < ε → ∀ r ∈ Icc s t, T r ≤ R ε r ∧ R ε r ≤ T r + ε * L r)
+    (hderiv : ∀ ε : ℝ, 0 < ε → ∀ r ∈ Ioo s t,
+      HasDerivWithinAt (R ε) (D ε r) (Ioi r) r ∧ D ε r ≤ A * R ε r + B * L r) :
+    T t - T s ≤ ∫ r in s..t, A * T r + B * L r := by
+  have hT := integrableOn_of_regularized_bounds hL hR herror
+  have hTi := (intervalIntegrable_iff_integrableOn_Icc_of_le hst).2 hT
+  have hLi := (intervalIntegrable_iff_integrableOn_Icc_of_le hst).2 hL
+  let I : ℝ := ∫ r in s..t, A * T r + B * L r
+  let C : ℝ := L s + |A| * ∫ r in s..t, L r
+  have happrox (ε : ℝ) (hε : 0 < ε) : T t - T s ≤ I + ε * C := by
+    have hRc := hR ε hε
+    have hRi := hRc.intervalIntegrable_of_Icc (μ := volume) hst
+    have hb := intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hst hRc
+      (fun r hr ↦ (hderiv ε hε r hr).1)
+      ((intervalIntegrable_iff_integrableOn_Icc_of_le hst).1
+        ((hRi.const_mul A).add (hLi.const_mul B))) (fun r hr ↦ (hderiv ε hε r hr).2)
+    have hi : (∫ r in s..t, A * R ε r + B * L r) ≤ I + (|A| * ε) * ∫ r in s..t, L r := by
+      calc
+        _ ≤ ∫ r in s..t, (A * T r + B * L r) + (|A| * ε) * L r := by
+          apply intervalIntegral.integral_mono_on hst ((hRi.const_mul A).add (hLi.const_mul B))
+            (((hTi.const_mul A).add (hLi.const_mul B)).add (hLi.const_mul (|A| * ε)))
+          intro r hr
+          obtain ⟨hle, hupper⟩ := herror ε hε r hr
+          have he : A * (R ε r - T r) ≤ |A| * (ε * L r) :=
+            (mul_le_mul_of_nonneg_right (le_abs_self A) (sub_nonneg.mpr hle)).trans
+              (mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.mpr hupper) (abs_nonneg A))
+          linarith only [he]
+        _ = I + (|A| * ε) * ∫ r in s..t, L r := by
+          rw [intervalIntegral.integral_add ((hTi.const_mul A).add (hLi.const_mul B))
+            (hLi.const_mul (|A| * ε)), intervalIntegral.integral_const_mul]
+    have hs' := (herror ε hε s ⟨le_rfl, hst⟩).2
+    have ht' := (herror ε hε t ⟨hst, le_rfl⟩).1
+    dsimp only [C]
+    nlinarith only [hi, hb, hs', ht']
+  exact TauCeti.le_of_forall_pos_mul_le happrox
 
 end intervalIntegral
 

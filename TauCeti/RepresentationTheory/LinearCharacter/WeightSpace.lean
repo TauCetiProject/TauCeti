@@ -30,13 +30,22 @@ detects which characters occur.
   nonzero vector of weight each of its characters.
 * `Representation.weightSpace_directSum_ofLinearCharacter_eq_bot`: a direct sum of lines has no
   nonzero vector of weight a linear character other than its characters.
+* `Representation.invariants_ofLinearCharacter_comp_subtype_eq_bot_iff`: over a domain, a subgroup
+  has no nonzero invariant vector on the line of `χ` exactly when it is not contained in the
+  kernel of `χ`.
+* `Representation.finrank_invariants_ofLinearCharacter_comp_subtype`: these invariants have
+  dimension one or zero accordingly.
 -/
 
 public section
 
 namespace Representation
 
-variable {k G : Type*} [Monoid G]
+variable {k G : Type*}
+
+section Monoid
+
+variable [Monoid G]
 
 /-- **The line of `ψ` has no vector of weight `χ ≠ ψ`.** If `ψ` and `χ` are different linear
 characters, no nonzero vector of the line of `ψ` is acted on through `χ`. -/
@@ -90,5 +99,35 @@ theorem weightSpace_directSum_ofLinearCharacter_eq_bot [CommRing k] [NoZeroDivis
   rw [weightSpace_ofLinearCharacter_eq_bot (h j)] at hxj
   rw [DirectSum.zero_apply]
   exact (Submodule.mem_bot k).mp hxj
+
+end Monoid
+
+section Invariants
+
+variable [Group G] [CommRing k] [IsDomain k]
+
+/-- Over a domain, a subgroup has no nonzero invariant vector on the line of a linear character
+`χ` exactly when it is not contained in the kernel of `χ`. -/
+theorem invariants_ofLinearCharacter_comp_subtype_eq_bot_iff (χ : G →* kˣ) {U : Subgroup G} :
+    invariants ((ofLinearCharacter χ).comp U.subtype) = ⊥ ↔ ¬ U ≤ χ.ker := by
+  refine ⟨fun h hU ↦ ?_, fun hU ↦ ?_⟩
+  · rw [invariants_ofLinearCharacter_comp_subtype_eq_top χ hU] at h
+    exact top_ne_bot h
+  · have hne : χ.comp U.subtype ≠ 1 := fun h ↦
+      hU fun g hg ↦ by simpa using DFunLike.congr_fun h ⟨g, hg⟩
+    rw [ofLinearCharacter_comp, ← weightSpace_one, ← MonoidHom.comp_one (Units.coeHom k)]
+    exact weightSpace_ofLinearCharacter_eq_bot hne
+
+/-- Over a domain, the invariants of a subgroup on the line of a linear character `χ` have
+dimension one if the subgroup lies in the kernel of `χ`, and zero otherwise. -/
+theorem finrank_invariants_ofLinearCharacter_comp_subtype (χ : G →* kˣ) (U : Subgroup G)
+    [Decidable (U ≤ χ.ker)] :
+    Module.finrank k (invariants ((ofLinearCharacter χ).comp U.subtype)) =
+      if U ≤ χ.ker then 1 else 0 := by
+  split_ifs with hU
+  · rw [invariants_ofLinearCharacter_comp_subtype_eq_top χ hU, finrank_top, Module.finrank_self]
+  · rw [(invariants_ofLinearCharacter_comp_subtype_eq_bot_iff χ).2 hU, finrank_bot]
+
+end Invariants
 
 end Representation

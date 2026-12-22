@@ -199,8 +199,7 @@ private theorem sq_sum_sum_abs_sub_mul_add_le (hπ : κ.Invariant π) (h : S →
   set w : S → S → ℝ := fun x y => π.real {x} * (κ x).real {y}
   have hw (x y : S) : 0 ≤ w x y := mul_nonneg measureReal_nonneg measureReal_nonneg
   have hE : ∑ x, ∑ y, w x y * (h x - h y) ^ 2 = 2 * κ.dirichletForm π h := by
-    rw [dirichletForm_def, mul_div_cancel₀ _ two_ne_zero]
-    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
+    exact sum_sum_mul_sub_sq_eq_two_mul_dirichletForm κ π h
   -- Bound `(h x + h y) ² ≤ 2 h x ² + 2 h y ²` and sum using the row sums and the invariance of `π`.
   have hsum : ∑ x, ∑ y, w x y * (h x + h y) ^ 2 ≤ 4 * ∑ x, π.real {x} * h x ^ 2 := by
     calc ∑ x, ∑ y, w x y * (h x + h y) ^ 2

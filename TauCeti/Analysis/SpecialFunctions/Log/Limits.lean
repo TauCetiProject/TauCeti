@@ -19,7 +19,8 @@ tends to infinity. This supplies the diverging scale in logarithmic cutoff estim
 direction, `log (y + 1)` grows sublinearly. At `0`, the product `log x · log (1 - x)` tends to `0`;
 this fixes the constant in Euler's reflection formula for the dilogarithm. Also as `t → 0+`,
 the derivative `log (1 - exp (-t))` of `t ↦ Li₂(exp (-t))` tends to `-∞`.
-Near `0`, a positive power `x ^ σ` beats every power of `1 + |log x|`.
+Near `0`, a positive power `x ^ σ` beats every power of `1 + |log x|`, uniformly on `(0, 1]` up to
+a constant of size `σ⁻ᵏ`.
 
 ## Main results
 
@@ -27,6 +28,8 @@ Near `0`, a positive power `x ^ σ` beats every power of `1 + |log x|`.
 * `Real.tendsto_log_add_one_div_atTop`: `log (y + 1) / y → 0` as `y → ∞`.
 * `Real.tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero`: `x ^ σ (1 + |log x|) ^ k → 0` as
   `x → 0+`, for `σ > 0`.
+* `Real.rpow_mul_one_add_abs_log_pow_le`: the bound `x ^ σ (1 + |log x|) ^ k ≤ exp σ k! / σ ^ k`
+  for `0 < x ≤ 1`.
 * `Real.tendsto_log_mul_log_one_sub_nhdsGT_zero`: `log x · log (1 - x) → 0` as `x → 0+`.
 * `Real.tendsto_log_one_sub_exp_neg_nhdsGT_zero`: `log (1 - exp (-t)) → -∞` as `t → 0+`.
 
@@ -82,6 +85,23 @@ theorem tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero {σ : ℝ} (hσ : 0 < �
   have hfac : x ^ a + |Real.log x| * x ^ a = x ^ a * (1 + |Real.log x|) := by ring
   rw [hfac, mul_pow, hσ', Real.rpow_add' hx (by positivity), Real.rpow_mul_natCast hx]
   ring
+
+/-- For `0 < x ≤ 1`, `σ > 0` and `k : ℕ`, `x ^ σ * (1 + |log x|) ^ k ≤ exp σ * k! / σ ^ k`: the
+convergence of `Real.tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero` is dominated uniformly in
+`x`, by a constant that grows like `σ⁻ᵏ` as `σ → 0+`. -/
+theorem rpow_mul_one_add_abs_log_pow_le {x σ : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) (hσ : 0 < σ)
+    (k : ℕ) : x ^ σ * (1 + |log x|) ^ k ≤ exp σ * k.factorial / σ ^ k := by
+  -- Apply `y ^ k / k! ≤ exp y` at `y = σ (1 + |log x|)`, where `x ^ σ = exp (-σ |log x|)`.
+  have hL : |log x| = -log x := abs_of_nonpos (log_nonpos hx.le hx1)
+  have h := pow_div_factorial_le_exp (x := σ * (1 + |log x|)) (by positivity) k
+  rw [div_le_iff₀ (by positivity), mul_pow, hL, mul_add, mul_one, exp_add] at h
+  rw [hL, rpow_def_of_pos hx, le_div_iff₀ (by positivity)]
+  calc exp (log x * σ) * (1 + -log x) ^ k * σ ^ k =
+        exp (log x * σ) * (σ ^ k * (1 + -log x) ^ k) := by ring
+    _ ≤ exp (log x * σ) * (exp σ * exp (σ * -log x) * k.factorial) := by gcongr
+    _ = exp σ * k.factorial * exp (log x * σ + σ * -log x) := by rw [exp_add]; ring
+    _ = exp σ * k.factorial := by
+      rw [show log x * σ + σ * -log x = 0 by ring, exp_zero, mul_one]
 
 /-- `log x · log (1 - x) → 0` as `x → 0+`. This fixes the constant in Euler's reflection formula
 for the dilogarithm. -/

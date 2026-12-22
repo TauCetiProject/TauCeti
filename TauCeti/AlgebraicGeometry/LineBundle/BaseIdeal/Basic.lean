@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
 import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
 import TauCeti.CategoryTheory.Monoidal.InvertibleObject
@@ -38,6 +39,8 @@ bundle to a functional `F ⊗ L∨ ⟶ 𝒪_X` (`InvertibleSheaf.dualEvaluation`
 factors through `J ⊗ L`, where `J` is the image ideal of this functional, by an epimorphism
 (`InvertibleSheaf.toImageIdealSheafTensor`). For the evaluation of a family of sections on the
 free module, `J` is the base ideal of the family.
+For a map of line bundles, `InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit` computes this
+image ideal after pullback.
 
 ## References
 
@@ -72,6 +75,31 @@ def zeroIdealSheaf (s : Γ(L.obj, ⊤)) : X.IdealSheafData :=
 theorem zeroIdealSheaf_def (s : Γ(L.obj, ⊤)) :
     L.zeroIdealSheaf s = (L.evaluationEquiv s).imageIdealSheaf :=
   (rfl)
+
+/-- A global section of a line bundle evaluates its dual in the structure sheaf. -/
+def sectionFunctional (s : Γ(L.obj, ⊤)) : L.dual.obj ⟶ 𝟙_ X.Modules :=
+  (eqToIso L.dual_obj : L.dual.obj ≅ (ihom L.obj).obj (𝟙_ X.Modules)).hom ≫ L.evaluationEquiv s
+
+/-- The section functional is evaluation after identifying the dual with the internal Hom. -/
+theorem sectionFunctional_def (s : Γ(L.obj, ⊤)) :
+    L.sectionFunctional s =
+      (eqToIso L.dual_obj : L.dual.obj ≅ (ihom L.obj).obj (𝟙_ X.Modules)).hom ≫
+        L.evaluationEquiv s :=
+  (rfl)
+
+/-- A nonzero section over an integral scheme embeds the dual line bundle in the structure
+sheaf. -/
+theorem mono_sectionFunctional [IsIntegral X] {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
+    Mono (L.sectionFunctional s) := by
+  rw [sectionFunctional_def]
+  have := L.mono_evaluationEquiv hs
+  infer_instance
+
+/-- The image of the section functional is the ideal sheaf of the zero scheme. -/
+@[simp]
+theorem imageIdealSheaf_sectionFunctional (s : Γ(L.obj, ⊤)) :
+    (L.sectionFunctional s).imageIdealSheaf = L.zeroIdealSheaf s := by
+  rw [sectionFunctional_def, Hom.imageIdealSheaf_comp_iso, L.zeroIdealSheaf_def]
 
 /-- On an affine open, the zero ideal sheaf consists of functions obtained by evaluating local
 functionals at the section. -/
@@ -149,6 +177,16 @@ theorem zeroIdealSheaf_pullbackSections (f : Y ⟶ X) (s : Γ(L.obj, ⊤)) :
   erw [zeroIdealSheaf_def, zeroIdealSheaf_def, evaluationEquiv_apply, evaluationEquiv_apply]
   exact hbase
 
+/-- Pulling back the image ideal of the twist gives the image ideal of the pulled-back map. -/
+@[simp]
+theorem comap_imageIdealSheaf_twistedToUnit (A : InvertibleSheaf Y)
+    (j : X ⟶ Y) (B : InvertibleSheaf Y) (a : A.obj ⟶ B.obj) :
+    (twistedToUnit A B a).imageIdealSheaf.comap j =
+      (twistedToUnit ((pullback j).obj A) ((pullback j).obj B)
+        (((pullback j).map (ObjectProperty.homMk a : A ⟶ B)).hom)).imageIdealSheaf := by
+  rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback, ← pullback_map_twistedToUnit_eq]
+  exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ (pullbackTwistedToUnitSourceIso A j B)
+
 /-- The base scheme of a pulled-back family is the inverse image of the original base
 scheme. The family on the source consists of the specified sections pulled back along the map. -/
 theorem baseIdeal_pullbackSections {ι : Type v} (f : Y ⟶ X) (s : ι → Γ(L.obj, ⊤)) :
@@ -166,6 +204,23 @@ theorem zeroIdealSheaf_eq_bot_iff (s : Γ(L.obj, ⊤)) : L.zeroIdealSheaf s = �
 @[simp]
 theorem zeroIdealSheaf_zero : L.zeroIdealSheaf 0 = ⊥ :=
   (L.zeroIdealSheaf_eq_bot_iff 0).2 rfl
+
+/-- The pullback of a section functional is mono on an integral scheme if the pulled-back
+section is nonzero. -/
+theorem mono_pullback_sectionFunctional (f : Y ⟶ X) [IsIntegral Y] {s : Γ(L.obj, ⊤)}
+    (hs : f.pullbackSections L.obj ⊤ s ≠ 0) :
+    Mono ((Scheme.Modules.pullback f).map (L.sectionFunctional s) ≫
+      (Scheme.Modules.pullbackObjUnitIso f).hom) := by
+  let φ := (Scheme.Modules.pullback f).map (L.sectionFunctional s) ≫
+    (Scheme.Modules.pullbackObjUnitIso f).hom
+  apply ((InvertibleSheaf.pullback f).obj L.dual).mono_of_ne_zero_to_unit φ
+  intro hφ
+  apply hs
+  apply (((InvertibleSheaf.pullback f).obj L).zeroIdealSheaf_eq_bot_iff
+    (f.pullbackSections L.obj ⊤ s)).mp
+  rw [L.zeroIdealSheaf_pullbackSections, ← L.imageIdealSheaf_sectionFunctional s,
+    ← Hom.imageIdealSheaf_pullback]
+  exact (Hom.imageIdealSheaf_eq_bot_iff φ).mpr hφ
 
 section IsIntegral
 

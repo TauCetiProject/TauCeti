@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Combinatorics.PermutationTriple.Basic
 public import TauCeti.Combinatorics.RibbonGraph.Basic
-import Mathlib.GroupTheory.GroupAction.Transitive
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # The permutation triple of a bipartite ribbon graph
@@ -97,35 +96,19 @@ theorem coe_rotationGroupEquivMonodromyGroup (ν : Γ.E ≃ Fin n) (g : Γ.rotat
       (Γ.toPermutationTriple ν).monodromyGroup) : Perm (Fin n)) =
       ν.permCongr (g : Perm Γ.E) := (rfl)
 
-/-- The edge numbering intertwines the rotation action with the monodromy action. -/
-private def edgeEquivMonodromyGroup (ν : Γ.E ≃ Fin n) :
-    Γ.E →ₑ[Γ.rotationGroupEquivMonodromyGroup ν] Fin n where
-  toFun := ν
-  map_smul' g e := by
-    -- The two subgroup actions hide their ambient permutations behind subtype coercions;
-    -- expose those permutations before applying the characteristic lemma above.
-    change ν ((g : Perm Γ.E) e) =
-      ((Γ.rotationGroupEquivMonodromyGroup ν g :
-        (Γ.toPermutationTriple ν).monodromyGroup) : Perm (Fin n)) (ν e)
-    rw [coe_rotationGroupEquivMonodromyGroup, Equiv.permCongr_apply, ν.symm_apply_apply]
-
 /-- The triple obtained from a ribbon graph is connected exactly when the graph is connected. -/
 theorem isConnected_toPermutationTriple (ν : Γ.E ≃ Fin n) :
     (Γ.toPermutationTriple ν).IsConnected ↔ Γ.IsConnected := by
-  rw [PermutationTriple.isConnected_iff, BipartiteRibbonGraph.isConnected_def]
-  have hnonempty : n ≠ 0 ↔ Nonempty Γ.E := by
-    rw [← Nat.pos_iff_ne_zero, Fin.pos_iff_nonempty]
-    exact ν.nonempty_congr.symm
-  exact and_congr hnonempty
-    (MulAction.isPretransitive_congr (f := Γ.edgeEquivMonodromyGroup ν)
-      (Γ.rotationGroupEquivMonodromyGroup ν).surjective ν.bijective).symm
+  rw [BipartiteRibbonGraph.isConnected_def]
+  exact PermutationTriple.isConnected_iff_of_monodromyGroup_eq_map ν Γ.rotationGroup
+    (by rw [MulEquiv.toMonoidHom_eq_coe, Γ.monodromyGroup_toPermutationTriple ν])
 
 /-- The monodromy orbits of the triple are the connected components of the graph. -/
 theorem card_monodromyOrbits_toPermutationTriple (ν : Γ.E ≃ Fin n) :
     Nat.card (MulAction.orbitRel.Quotient (Γ.toPermutationTriple ν).monodromyGroup (Fin n)) =
-      Nat.card Γ.ConnectedComponent :=
-  (Nat.card_congr (MulAction.orbitRelQuotientCongr (Γ.rotationGroupEquivMonodromyGroup ν) ν
-    (Γ.edgeEquivMonodromyGroup ν).map_smul')).symm
+      Nat.card Γ.ConnectedComponent := by
+  rw [Γ.monodromyGroup_toPermutationTriple ν, ← MulEquiv.toMonoidHom_eq_coe]
+  exact ν.card_orbitRelQuotient_map_permCongrHom Γ.rotationGroup
 
 /-- Postcomposing an edge numbering by a relabeling simultaneously relabels the resulting
 permutation triple. -/
