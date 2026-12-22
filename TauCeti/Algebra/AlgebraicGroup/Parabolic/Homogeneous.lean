@@ -25,7 +25,7 @@ None of this depends on the chosen point: the stabilizers of two rational points
 (`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`), so the stabilizer is smooth,
 respectively parabolic, at one rational point exactly when it is at every rational point
 (`TauCeti.SchemeAction.smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff` and
-`TauCeti.SchemeAction.isParabolicOverAlgClosed_stabilizerHopfIdeal_iff`). These two statements
+`TauCeti.SchemeAction.isParabolic_stabilizerHopfIdeal_iff`). These two statements
 need neither reducedness nor an algebraically closed field.
 
 ## References
@@ -70,13 +70,14 @@ theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff :
 
 /-- **Parabolicity of the stabilizer does not depend on the point.** If `G(k)` acts transitively
 on the rational points of `X`, the scheme-theoretic stabilizer of a rational point `y` is
-parabolic exactly when that of `x` is, since the two stabilizers are conjugate. -/
-theorem isParabolicOverAlgClosed_stabilizerHopfIdeal_iff :
-    HopfIdeal.IsParabolicOverAlgClosed k G (stabilizerHopfIdeal G.obj y) ↔
-      HopfIdeal.IsParabolicOverAlgClosed k G (stabilizerHopfIdeal G.obj x) := by
+geometrically parabolic exactly when that of `x` is, since the two stabilizers are conjugate.
+Parabolicity is tested after base change to an algebraic closure of `k`. -/
+theorem isParabolic_stabilizerHopfIdeal_iff :
+    HopfIdeal.IsParabolic k G.obj (stabilizerHopfIdeal G.obj y) ↔
+      HopfIdeal.IsParabolic k G.obj (stabilizerHopfIdeal G.obj x) := by
   obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj htrans y
   rw [← hg]
-  exact HopfIdeal.isParabolicOverAlgClosed_conjugate_iff _ g
+  exact HopfIdeal.isParabolic_conjugate_iff _ g
 
 end Conjugate
 
