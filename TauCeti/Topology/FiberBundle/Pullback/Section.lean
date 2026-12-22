@@ -29,7 +29,6 @@ variable {B B' : Type*} {E : B → Type*}
 
 /-- The pullback `y ↦ σ (f y)` of a section `σ` of `E` along a map `f`, a section of the pullback
 family `f *ᵖ E`. -/
-@[expose]
 def sectionPullback (f : B' → B) (σ : ∀ b, E b) : ∀ y, (f *ᵖ E) y :=
   fun y ↦ σ (f y)
 

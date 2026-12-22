@@ -139,8 +139,9 @@ theorem mdifferentiableAt_sectionPullback (g : K) {s : ∀ y, B y} {x : N}
     (hg : MDifferentiableAt J I g x)
     (hs : MDifferentiableAt I (I.prod 𝓘(𝕜, F₀)) (fun y ↦ TotalSpace.mk' F₀ y (s y)) (g x)) :
     MDifferentiableAt J (J.prod 𝓘(𝕜, F₀))
-      (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (sectionPullback g s y)) x :=
-  mdifferentiableAt_pullback_of_mdifferentiableAt g (hs.comp x hg)
+      (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (sectionPullback g s y)) x := by
+  simpa only [sectionPullback_apply] using
+    mdifferentiableAt_pullback_of_mdifferentiableAt g (hs.comp x hg)
 
 end Regularity
 

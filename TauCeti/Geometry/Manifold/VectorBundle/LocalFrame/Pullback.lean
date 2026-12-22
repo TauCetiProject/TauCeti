@@ -82,7 +82,7 @@ sections of the pullback bundle. -/
 theorem localFrame_pullback_eq_sectionPullback (i : ι) :
     (e.pullback f).localFrame (V := (f : M' → M) *ᵖ V) b i =
       TauCeti.sectionPullback (f : M' → M) (e.localFrame b i) :=
-  funext fun x ↦ e.localFrame_pullback b f i x
+  funext fun x ↦ (e.localFrame_pullback b f i x).trans (TauCeti.sectionPullback_apply _ _ x).symm
 
 /-- The frame coefficients of a pulled-back vector are those of the vector over the image point. -/
 theorem localFrameCoeff_pullback [ContMDiffVectorBundle 1 F V I]

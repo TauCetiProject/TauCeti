@@ -122,16 +122,6 @@ theorem cauchyRiemannOperatorPullback_def (σ : Π x : M, PB x) (x : M) :
           formPullback I J φ (D ((trivializationAt F V (φ x)).localFrame (finBasis ℝ F) i)) x :=
   (rfl)
 
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [∀ y, Module ℂ (V y)] [∀ y, IsScalarTower ℝ ℂ (V y)] [∀ y, ContinuousSMul ℂ (V y)]
-  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V J] [∀ y, Module ℝ (V y)] in
-/-- The preferred trivialization of `V` at `φ x`, pulled back along `φ`, contains `x`. -/
-private theorem mem_pullback_baseSet_trivializationAt (x : M) :
-    x ∈ ((trivializationAt F V (φ x)).pullback φ).baseSet := by
-  rw [Trivialization.pullback_baseSet, mem_preimage]
-  exact mem_baseSet_trivializationAt F V (φ x)
-
 namespace Manifold
 
 /-- **The flat operator of a pulled-back frame on a pulled-back section** is the pullback of the
@@ -144,7 +134,9 @@ theorem frameCauchyRiemannOperator_sectionPullback {ι : Type*} [Fintype ι] (b 
       formPullback I J φ (frameCauchyRiemannOperator j' b e s) x := by
   have hc (i : ι) : (LinearMap.piApply ((e.pullback φ).localFrameCoeff (V := PB) I b i))
       (sectionPullback φ s) = (LinearMap.piApply (e.localFrameCoeff J b i) s) ∘ φ :=
-    funext fun z ↦ e.localFrameCoeff_pullback b φ i z (s (φ z))
+    funext fun z ↦ by
+      rw [LinearMap.piApply_apply_apply, sectionPullback_apply]
+      exact e.localFrameCoeff_pullback b φ i z (s (φ z))
   have hsum : formPullback I J φ (frameCauchyRiemannOperator j' b e s) x =
       ∑ i, formPullback I J φ (j'.dbarSMulRight (LinearMap.piApply (e.localFrameCoeff J b i) s)
         (e.localFrame b i)) x := by
@@ -153,7 +145,7 @@ theorem frameCauchyRiemannOperator_sectionPullback {ι : Type*} [Fintype ι] (b 
     exact Finset.sum_congr rfl fun i _ ↦ (formPullback_apply _ x v).symm
   rw [frameCauchyRiemannOperator_eq_sum, hsum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [hc, e.localFrame_pullback_eq_sectionPullback]
+  rw [hc, e.localFrame_pullback_eq_sectionPullback, funext (sectionPullback_apply φ _)]
   exact (formPullback_dbarSMulRight hφ _ _ (mdifferentiableAt_localFrameCoeff b hx hs i)).symm
 
 end Manifold
@@ -173,15 +165,16 @@ theorem IsRealCauchyRiemannOperator.pullback (hD : IsRealCauchyRiemannOperator F
   add {σ σ' x} hσ hσ' := by
     simp only [cauchyRiemannOperatorPullback_def]
     refine (congrArg₂ (· + ·) (Manifold.frameCauchyRiemannOperator_add _
-        (mem_pullback_baseSet_trivializationAt x) hσ hσ')
+        (mem_baseSet_trivializationAt F PB x) hσ hσ')
       ((Finset.sum_congr rfl fun i _ ↦ ?_).trans Finset.sum_add_distrib)).trans
         (add_add_add_comm _ _ _ _)
     rw [Pi.add_apply, map_add]
     exact add_smul (R := ℝ) (M := TangentSpace I x →L[ℝ] PB x) _ _ _
   leibniz {σ g x} hσ hg := by
     simp only [cauchyRiemannOperatorPullback_def]
-    rw [Manifold.frameCauchyRiemannOperator_leibniz _ (mem_pullback_baseSet_trivializationAt x) hσ
-      hg]
+    have hx : x ∈ ((trivializationAt F V (φ x)).pullback φ).baseSet :=
+      mem_baseSet_trivializationAt F PB x
+    rw [Manifold.frameCauchyRiemannOperator_leibniz _ hx hσ hg]
     simp only [Pi.smul_apply', map_smul, smul_eq_mul, mul_smul, smul_add, Finset.smul_sum]
     abel
 
@@ -203,7 +196,8 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_sectionPullbac
   refine Eq.trans ?_ (h.symm.trans (formPullback_apply (D s) x v).symm)
   exact congrArg₂ (fun a b : V (φ x) ↦ a + b) (formPullback_apply _ x v)
     (Finset.sum_congr rfl fun i _ ↦ congrArg₂ (fun (c : ℝ) (w : V (φ x)) ↦ c • w)
-      (Trivialization.localFrameCoeff_pullback _ (finBasis ℝ F) φ i x (s (φ x)))
+      ((congrArg _ (sectionPullback_apply φ s x)).trans
+        (Trivialization.localFrameCoeff_pullback _ (finBasis ℝ F) φ i x (s (φ x))))
       (formPullback_apply _ x v))
 
 /-- **The defining formula of the pullback operator, for an arbitrary finite family.** Let
@@ -261,8 +255,10 @@ theorem IsRealCauchyRiemannOperator.eq_cauchyRiemannOperatorPullback
     {σ : Π x, PB x}
     (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun z ↦ TotalSpace.mk' F (E := PB) z (σ z)) x) :
     D' σ x = cauchyRiemannOperatorPullback F j φ D σ x := by
-  rw [hD'.eq_frameCauchyRiemannOperator_add_sum (finBasis ℝ F)
-    (mem_pullback_baseSet_trivializationAt x) hσ, cauchyRiemannOperatorPullback_def]
+  have hx : x ∈ ((trivializationAt F V (φ x)).pullback φ).baseSet :=
+    mem_baseSet_trivializationAt F PB x
+  rw [hD'.eq_frameCauchyRiemannOperator_add_sum (finBasis ℝ F) hx hσ,
+    cauchyRiemannOperatorPullback_def]
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_)
   rw [Trivialization.localFrame_pullback_eq_sectionPullback]
   exact h _ ((contMDiffAt_localFrame_of_mem (n := 1) _ _ i
@@ -306,7 +302,7 @@ theorem IsRealCauchyRiemannOperator.contMDiffCovariantDerivativeOn_cauchyRiemann
       .of_le (n := ∞) (le_self_add.trans hn)
     let b := finBasis ℝ F
     let e := trivializationAt F V (φ x₀)
-    have hx₀ : x₀ ∈ (e.pullback φ).baseSet := mem_pullback_baseSet_trivializationAt x₀
+    have hx₀ : x₀ ∈ (e.pullback φ).baseSet := mem_baseSet_trivializationAt F PB x₀
     have hU := (e.pullback φ).open_baseSet.mem_nhds hx₀
     have hσ' : ContMDiff I (I.prod 𝓘(ℝ, F)) (n + 1) (fun z ↦ TotalSpace.mk' F (E := PB) z (σ z)) :=
       contMDiffOn_univ.1 hσ
