@@ -40,8 +40,9 @@ equation) are shown to have real simple eigenvalues.
   strictly decreasing sorted eigenvalues, so its eigenvalues are simple.
 * `Polynomial.exists_strictMono_monicThreeTerm_eq_prod`: for real `α_k` and `β_k > 0`
   (`1 ≤ k < n`), the recurrence polynomial `p_n` is `∏ (X - e_i)` with real `e₀ < ⋯ < e_{n-1}`.
-* `Polynomial.abs_le_of_mem_roots_monicThreeTerm`: if `|α_k| ≤ A`, `√β_k ≤ B` and `β_k ≥ 0`,
-  the real zeros of `p_n` have absolute value at most `A + 2 B`, by Gershgorin's theorem.
+* `Polynomial.abs_le_of_mem_roots_monicThreeTerm`: if `|α_k| ≤ A` and `√β_k ≤ B` for all `k`,
+  and `β_k ≥ 0` for `1 ≤ k < n`, the real zeros of `p_n` have absolute value at most `A + 2 B`,
+  by Gershgorin's theorem.
 
 ## References
 
@@ -168,10 +169,10 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
   · rw [hcp, hJ.charpoly_eq_prod_eigenvalues₀]
     exact (Fintype.prod_equiv σ _ _ fun i ↦ by simp).symm
 
-/-- **The zeros of a recurrence polynomial are bounded by its coefficients.** If `|α_k| ≤ A`,
-`√β_k ≤ B` and `β_k ≥ 0` for `1 ≤ k < n`, every real zero of `p_n = monicThreeTerm α β n` has
-absolute value at most `A + 2 B`: it is an eigenvalue of the symmetric Jacobi matrix of `p_n`, to
-which Gershgorin's theorem applies. -/
+/-- **The zeros of a recurrence polynomial are bounded by its coefficients.** If `|α_k| ≤ A` and
+`√β_k ≤ B` for all `k`, and `β_k ≥ 0` for `1 ≤ k < n`, every real zero of
+`p_n = monicThreeTerm α β n` has absolute value at most `A + 2 B`: it is an eigenvalue of the
+symmetric Jacobi matrix of `p_n`, to which Gershgorin's theorem applies. -/
 theorem abs_le_of_mem_roots_monicThreeTerm {α β : ℕ → ℝ} {n : ℕ} {A B : ℝ}
     (hβ : ∀ k, 0 < k → k < n → 0 ≤ β k) (hA : ∀ k, |α k| ≤ A) (hB : ∀ k, √(β k) ≤ B) {x : ℝ}
     (hx : x ∈ (monicThreeTerm α β n).roots) : |x| ≤ A + 2 * B := by

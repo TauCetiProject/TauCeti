@@ -32,7 +32,7 @@ Dividing by the total mass gives the arcsine law `π⁻¹ • measureT`: the pro
 `Polynomial.Chebyshev.isProbabilityMeasure_inv_smul_measureT`, its integrals
 `Polynomial.Chebyshev.integral_inv_smul_measureT`, and its integrals of `T ℝ k`, `1` for `k = 0`
 and `0` otherwise, `Polynomial.Chebyshev.pi_inv_mul_integral_eval_T_real_measureT`. The
-measure `measureT` is symmetric under `x ↦ -x`, `Polynomial.Chebyshev.integral_comp_neg_measureT`.
+measure `measureT` is symmetric under `x ↦ -x`, `Polynomial.Chebyshev.isNegInvariant_measureT`.
 
 For finite-coordinate arguments, use `orthonormal_normalizedChebyshevTLp`
 together with Mathlib's generic `Orthonormal` coordinate and finite linear
@@ -368,13 +368,17 @@ theorem integral_inv_smul_measureT (f : ℝ → ℝ) :
     ∫ x, f x ∂((ENNReal.ofReal π)⁻¹ • measureT) = π⁻¹ * ∫ x, f x ∂measureT := by
   rw [integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_ofReal pi_pos.le, smul_eq_mul]
 
-/-- The Chebyshev weight is symmetric: integrals against `measureT` are invariant under
-`x ↦ -x`. -/
-theorem integral_comp_neg_measureT (h : ℝ → ℝ) :
-    ∫ x, h (-x) ∂measureT = ∫ x, h x ∂measureT := by
-  rw [integral_measureT, integral_measureT]
+/-- The Chebyshev weight is symmetric: `measureT` is invariant under `x ↦ -x`. Both sides are
+finite measures, so it suffices to compare integrals of bounded continuous functions, which agree
+by the substitution `x ↦ -x` in `Polynomial.Chebyshev.integral_measureT`. -/
+instance isNegInvariant_measureT : measureT.IsNegInvariant := by
+  constructor
+  rw [Measure.neg_def]
+  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
+  rw [integral_map measurable_neg.aemeasurable f.continuous.aestronglyMeasurable,
+    integral_measureT, integral_measureT]
   have := intervalIntegral.integral_comp_neg (a := (-1 : ℝ)) (b := 1)
-    (fun x ↦ h x * √(1 - x ^ 2)⁻¹)
+    (fun x ↦ f x * √(1 - x ^ 2)⁻¹)
   simp only [neg_neg, neg_sq] at this
   exact this
 

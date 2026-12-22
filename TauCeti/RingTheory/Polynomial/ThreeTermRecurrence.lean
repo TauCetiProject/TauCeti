@@ -60,6 +60,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
 * `TauCeti.diagonal_inv_mul_jacobiMatrix_mul_diagonal`: the conjugation of a Jacobi matrix over a
   field by an invertible diagonal matrix.
+* `TauCeti.jacobiMatrix_sub_smul_one`, `TauCeti.jacobiMatrix_sub_smul_add_smul_one`: `J_n - μ • 1`
+  and `J_n - (x • J'_n + y • 1)`, for another Jacobi matrix `J'_n`, are again Jacobi matrices.
 * `TauCeti.jacobiMatrix_mulVec_apply_zero`, `TauCeti.jacobiMatrix_mulVec_apply_succ`: the rows
   of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
 * `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
@@ -539,6 +541,22 @@ theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
     simp
   · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
     simp [h, h']
+
+/-- The difference of a Jacobi matrix and an affine image `x • J' + y • 1` of another one is a
+Jacobi matrix. -/
+theorem jacobiMatrix_sub_smul_add_smul_one (a' b' c' : ℕ → R) (n : ℕ) (x y : R) :
+    jacobiMatrix a b c n - (x • jacobiMatrix a' b' c' n + y • (1 : Matrix (Fin n) (Fin n) R)) =
+      jacobiMatrix (fun k ↦ a k - x * a' k) (fun k ↦ b k - x * b' k - y)
+        (fun k ↦ c k - x * c' k) n := by
+  ext i j
+  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+    jacobiMatrix_apply, smul_eq_mul]
+  rcases eq_or_ne i j with rfl | h
+  · simp only [ite_true]
+    ring
+  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
+    simp only [h, h', ite_false]
+    split_ifs <;> ring
 
 /-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
 `(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/

@@ -63,22 +63,6 @@ open scoped BoundedContinuousFunction
 
 namespace Polynomial
 
-/-- The difference of a Jacobi matrix and an affine image `x • J' + y • 1` of another one is a
-Jacobi matrix. -/
-private lemma jacobiMatrix_sub_smul_add_smul_one (a b c a' b' c' : ℕ → ℝ) (x y : ℝ) (n : ℕ) :
-    jacobiMatrix a b c n - (x • jacobiMatrix a' b' c' n + y • 1) =
-      jacobiMatrix (fun k ↦ a k - x * a' k) (fun k ↦ b k - x * b' k - y)
-        (fun k ↦ c k - x * c' k) n := by
-  ext i j
-  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
-    jacobiMatrix_apply, smul_eq_mul]
-  rcases eq_or_ne i j with rfl | h
-  · simp only [ite_true]
-    ring
-  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
-    simp only [h, h', ite_false]
-    split_ifs <;> ring
-
 /-- The recurrence coefficients `β₁ = 1/2` and `β_k = 1/4` for `k ≠ 1` of the monic Chebyshev
 polynomials of the first kind, in the form of
 `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_T`. -/
@@ -192,7 +176,7 @@ theorem tendsto_integral_rootMeasure_monicThreeTerm {α β : ℕ → ℝ} {a b :
       (𝓝 (π⁻¹ * ∫ x, f (a + 2 * b * x) ∂Chebyshev.measureT)) := by
   wlog hb : 0 ≤ b generalizing b with H
   · convert H (b := -b) (by simpa using hβb) (by linarith) using 3
-    rw [← Chebyshev.integral_comp_neg_measureT]
+    rw [← integral_neg_eq_self _ Chebyshev.measureT]
     ring_nf
   have hβ₀ (k : ℕ) (hk : 0 < k) : 0 ≤ β k := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hk
