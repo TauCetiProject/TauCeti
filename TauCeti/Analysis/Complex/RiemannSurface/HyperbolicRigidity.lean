@@ -30,9 +30,10 @@ import TauCeti.Geometry.Manifold.SmoothAmbientIsotopic.Composition
 
 A biholomorphism from a closed Riemann surface is an isometry for compatible hyperbolic
 metrics by uniqueness of the curvature `-1` metric in the source's conformal class. The relative
-volume density of the pulled-back metric is the conformal factor in real dimension two. A compact
-Fuchsian quotient has full limit set, so an isometric quotient presentation transfers homotopy
-rigidity to the surface. In particular a marked equivalence has at most one biholomorphic witness.
+volume density of the pulled-back metric is the conformal factor in real dimension two.
+For an automorphism, `IsometryEquiv.eq_refl_of_homotopic_id_of_hyperbolicQuotient` applies to the
+induced self-isometry when the source has an isometric quotient presentation. In particular,
+a marked equivalence has at most one biholomorphic witness.
 
 ## Main declarations
 
@@ -55,42 +56,6 @@ open Bundle TauCeti UpperHalfPlane Matrix.ProjectiveSpecialLinearGroup
 open scoped ContDiff Manifold MatrixGroups TauCeti.ComplexManifold
 
 noncomputable section
-
-private theorem eq_rescale_relativeVolumeDensity_of_finrank_eq_two
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ E K}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M]
-    (g g' : ContMDiffRiemannianMetric J ∞ E (fun x : M ↦ TangentSpace J x))
-    (hE : Module.finrank ℝ E = 2)
-    (h : ∀ x, ∃ a : ℝ, 0 < a ∧ g'.inner x = a • g.inner x) :
-    g' = g.rescale (g.relativeVolumeDensity g')
-      (g.contMDiff_relativeVolumeDensity g' le_rfl le_rfl) (g.relativeVolumeDensity_pos g') := by
-  ext x v w
-  obtain ⟨a, ha, hInner⟩ := h x
-  have hc := g.relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul g' (Real.sqrt_pos.2 ha)
-    (by simpa only [Real.sq_sqrt ha.le] using hInner)
-  rw [hE, Real.sq_sqrt ha.le] at hc
-  simp only [hInner, ContMDiffRiemannianMetric.rescale_inner, hc, smul_apply, smul_eq_mul]
-
-private theorem three_le_encard_limitSet_of_compactSpace (Γ : Subgroup PSL(2, ℝ))
-    [CompactSpace (MulAction.orbitRel.Quotient (Γ.map toPGL) ℍ)] : 3 ≤ Γ.limitSet.encard := by
-  let base : MulAction.orbitRel.Quotient (Γ.map toPGL) ℍ := ⟦UpperHalfPlane.I⟧
-  obtain ⟨r, hr⟩ := isCompact_univ.isBounded.subset_ball base
-  have h : Set.univ ⊆ Γ.limitSet := by
-    rw [Γ.limitSet_eq_idealBoundary_orbit UpperHalfPlane.I,
-      ← TauCeti.UpperHalfPlane.idealBoundary_univ]
-    refine TauCeti.UpperHalfPlane.idealBoundary_subset_of_forall_exists_dist_le (C := r) ?_
-    intro z _
-    have hz := Metric.mem_ball.mp (hr (Set.mem_univ (⟦z⟧ : _)))
-    dsimp only [base] at hz
-    rw [MulAction.orbitRel.Quotient.dist_mk_mk_eq_infDist] at hz
-    obtain ⟨_, ⟨g, rfl⟩, hdist⟩ :=
-      (Metric.infDist_lt_iff (MulAction.nonempty_orbit _)).mp hz
-    obtain ⟨γ, hγ, hmap⟩ := Subgroup.mem_map.mp g.property
-    refine ⟨(⟨γ, hγ⟩ : Γ) • UpperHalfPlane.I, MulAction.mem_orbit _ _, ?_⟩
-    simpa only [Subgroup.smul_def, ← hmap, UpperHalfPlane.toPGL_smul] using hdist.le
-  rw [Set.eq_univ_of_univ_subset h, Set.encard_univ, ENat.card_eq_top_of_infinite]
-  exact le_top
 
 local instance {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M] :
     IsManifold 𝓘(ℝ, ℂ) ∞ M :=
@@ -141,7 +106,7 @@ private theorem hyperbolicMetric_inner_mfderiv_eq :
     g.contMDiff_relativeVolumeDensity g' le_rfl le_rfl
   have hcPos : ∀ x, 0 < c x := g.relativeVolumeDensity_pos g'
   have hRescale : g' = g.rescale c hcSmooth hcPos := by
-    apply eq_rescale_relativeVolumeDensity_of_finrank_eq_two g g' Complex.finrank_real_complex
+    apply g.eq_rescale_relativeVolumeDensity_of_finrank_eq_two g' Complex.finrank_real_complex
     intro x
     obtain ⟨a, ha, hInner⟩ := hScale x
     refine ⟨a, ha, ?_⟩
@@ -218,32 +183,25 @@ theorem _root_.Diffeomorph.eq_refl_of_homotopic_id_of_hyperbolicQuotient
   let : MetricSpace (WithMetric G.metric) := TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, ℂ) _
   let i : WithMetric G.metric ≃ᵢ WithMetric G.metric :=
     f.toHyperbolicRiemannianIsometry G G hG hG
-  let q := (e.symm.trans i).trans e
-  let a := e.symm.toHomeomorph.trans (WithMetric.homeomorph G.metric)
-  have hApply (z : MulAction.orbitRel.Quotient (Γ.map toPGL) ℍ) :
-      q z = a.symm (f (a z)) := by
-    simp only [q, a, i, IsometryEquiv.trans_apply, Homeomorph.trans_apply,
-      Homeomorph.symm_trans_apply,
-      IsometryEquiv.coe_toHomeomorph, IsometryEquiv.coe_toHomeomorph_symm, IsometryEquiv.symm_symm,
-      WithMetric.coe_homeomorph,
-      WithMetric.coe_homeomorph_symm, IsometryClass.coe_coe,
-      Diffeomorph.toHyperbolicRiemannianIsometry_apply]
+  let a := WithMetric.homeomorph G.metric
+  have hiApply (z : WithMetric G.metric) : i z = a.symm (f (a z)) := by
+    simp only [i, a, IsometryClass.coe_coe, WithMetric.coe_homeomorph,
+      WithMetric.coe_homeomorph_symm, Diffeomorph.toHyperbolicRiemannianIsometry_apply]
   have hConj :
       a.symm.toContinuousMap.comp ((ContinuousMap.ofClass f).comp a.toContinuousMap) =
-        ContinuousMap.ofClass q :=
-    ContinuousMap.ext fun z ↦ (hApply z).symm
-  have hHom := (ContinuousMap.Homotopic.refl a.symm.toContinuousMap).comp
-    (hf.comp (ContinuousMap.Homotopic.refl a.toContinuousMap))
-  rw [hConj, ContinuousMap.id_comp, Homeomorph.symm_comp_toContinuousMap] at hHom
-  let : CompactSpace (MulAction.orbitRel.Quotient (Γ.map toPGL) ℍ) := a.symm.compactSpace
-  have hq := q.eq_refl_of_homotopic_id_of_three_le_encard_limitSet hHom
-    (three_le_encard_limitSet_of_compactSpace Γ)
+        ContinuousMap.ofClass i :=
+    ContinuousMap.ext fun z ↦ (hiApply z).symm
+  have hi : (ContinuousMap.ofClass i).Homotopic (ContinuousMap.id _) := by
+    simpa only [hConj, ContinuousMap.id_comp, Homeomorph.symm_comp_toContinuousMap] using
+      (ContinuousMap.Homotopic.refl a.symm.toContinuousMap).comp
+        (hf.comp (ContinuousMap.Homotopic.refl a.toContinuousMap))
+  have hiRefl := i.eq_refl_of_homotopic_id_of_hyperbolicQuotient e hi
   apply Diffeomorph.ext
   intro x
   apply a.symm.injective
-  simpa only [hApply, a.apply_symm_apply, IsometryEquiv.coe_eq_toEquiv, IsometryEquiv.refl,
+  simpa only [hiApply, a.apply_symm_apply, IsometryEquiv.coe_eq_toEquiv, IsometryEquiv.refl,
     Equiv.refl_apply, Diffeomorph.coe_refl, id_eq] using
-    DFunLike.congr_fun hq (a.symm x)
+    DFunLike.congr_fun hiRefl (a.symm x)
 
 end Automorphism
 

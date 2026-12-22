@@ -29,11 +29,14 @@ invariance of the denominator of the Yamabe quotient under `v ↦ u v`.
 
 The copies of `M` carry their Borel `σ`-algebras. The identities refine the pointwise
 comparison of chart densities `TauCeti.WithMetric.chartVolumeDensity_rescale`, and use no
-orientation.
+orientation. In real dimension two, the relative volume density recovers the positive factor
+between pointwise proportional metrics.
 
 ## Main results
 
 * `Bundle.ContMDiffRiemannianMetric.relativeVolumeDensity_rescale`: the conformal relative density.
+* `Bundle.ContMDiffRiemannianMetric.eq_rescale_relativeVolumeDensity_of_finrank_eq_two`:
+  in real dimension two the relative density is the factor relating pointwise proportional metrics.
 
 * `TauCeti.WithMetric.riemannianVolume_rescale`: the Riemannian volume of `f g` is the image of
   the volume of `g` weighted by `f ^ (N / 2)`.
@@ -131,6 +134,21 @@ theorem relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul
   · exact relativeVolumeDensity_homothety g hc x
   · ext v w
     simp [h]
+
+/-- In real dimension two, if `g'` is pointwise a positive multiple of `g`, then `g'` is the
+rescaling of `g` by the relative volume density. -/
+theorem eq_rescale_relativeVolumeDensity_of_finrank_eq_two [IsManifold I (n + 1) M]
+    (g g' : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+    (hE : Module.finrank ℝ E = 2)
+    (h : ∀ x, ∃ a : ℝ, 0 < a ∧ g'.inner x = a • g.inner x) :
+    g' = g.rescale (g.relativeVolumeDensity g')
+      (g.contMDiff_relativeVolumeDensity g' le_rfl le_rfl) (g.relativeVolumeDensity_pos g') := by
+  ext x v w
+  obtain ⟨a, ha, hInner⟩ := h x
+  have hc := g.relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul g' (Real.sqrt_pos.2 ha)
+    (by simpa only [Real.sq_sqrt ha.le] using hInner)
+  rw [hE, Real.sq_sqrt ha.le] at hc
+  simp only [hInner, ContMDiffRiemannianMetric.rescale_inner, hc, smul_apply, smul_eq_mul]
 
 end Bundle.ContMDiffRiemannianMetric
 
