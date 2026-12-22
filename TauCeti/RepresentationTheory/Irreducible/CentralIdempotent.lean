@@ -11,17 +11,18 @@ import Mathlib.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.CoordinateSpace
 import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RingTheory.Idempotents.Module
 import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
 /-!
 # Central idempotents and irreducible representations
 
 A central idempotent of the monoid algebra `k[G]` over a field acts on an irreducible
-representation of `G` as `0` or as `1`, since its action is an idempotent endomorphism of a simple
-`k[G]`-module. When `G` is a finite group and `|G|` is nonzero in `k`, the algebra `k[G]` is
-semisimple, so its elements are determined by their action on the irreducible representations;
-together, the two facts say that a central idempotent of `k[G]` is determined by the irreducible
-representations on which it acts as `1`.
+representation of `G` as `0` or as `1`, since the representation is a simple, hence
+indecomposable, `k[G]`-module. When `G` is a finite group and `|G|` is nonzero in `k`, the algebra
+`k[G]` is semisimple, so its elements are determined by their action on the irreducible
+representations; together, the two facts say that a central idempotent of `k[G]` is determined by
+the irreducible representations on which it acts as `1`.
 
 ## Main results
 
@@ -41,14 +42,9 @@ theorem Representation.IsIrreducible.asAlgebraHom_eq_zero_or_eq_one {k G V : Typ
     (hρ : ρ.IsIrreducible) {z : k[G]} (hz : z ∈ Set.center k[G]) (hi : IsIdempotentElem z) :
     ρ.asAlgebraHom z = 0 ∨ ρ.asAlgebraHom z = 1 := by
   have : IsSimpleModule k[G] ρ.asModule := (irreducible_iff_isSimpleModule_asModule ρ).mp hρ
-  have hidem : IsIdempotentElem (Module.End.smulLeft (M := ρ.asModule) z hz) :=
-    LinearMap.ext fun m ↦ by simp [Module.End.smulLeft_apply, smul_smul, hi.eq]
-  have key (v : V) : ρ.asAlgebraHom z v =
-      ρ.asModuleEquiv (Module.End.smulLeft z hz (ρ.asModuleEquiv.symm v)) := by
-    rw [Module.End.smulLeft_apply, asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
-  refine (TauCeti.IsSimpleModule.isIndecomposableModule.eq_zero_or_eq_one_of_isIdempotentElem
-    hidem).imp (fun h ↦ LinearMap.ext fun v ↦ ?_) fun h ↦ LinearMap.ext fun v ↦ ?_ <;>
-  simp [key, h]
+  refine (TauCeti.IsSimpleModule.isIndecomposableModule.forall_smul_eq_zero_or_forall_smul_eq_self
+    (M := ρ.asModule) hz hi).imp (fun h ↦ LinearMap.ext fun v ↦ ?_) fun h ↦ LinearMap.ext fun v ↦ ?_
+  <;> simpa [asModuleEquiv_map_smul] using congr(ρ.asModuleEquiv $(h (ρ.asModuleEquiv.symm v)))
 
 /-- **Elements of a semisimple group algebra are determined by their action on the irreducible
 representations**, which may be taken on coordinate spaces `Fin n → k`. -/
