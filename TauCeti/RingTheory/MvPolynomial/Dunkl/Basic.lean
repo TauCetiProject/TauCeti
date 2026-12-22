@@ -30,6 +30,7 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
 
 ## Main results
 
+* `TauCeti.dunkl_mul_of_isSymmetric`: the product rule with a symmetric factor.
 * `TauCeti.dunkl_X_mul`, `TauCeti.dunkl_X_self_mul`, `TauCeti.dunkl_X_mul_of_ne`: the
   commutation relations of the Dunkl operators with multiplication by a variable.
 * `TauCeti.rename_dunkl`: renaming the variables along an equivalence `e : σ ≃ τ`, for instance
@@ -95,6 +96,18 @@ theorem dunkl_C (k r : R) (i : σ) : dunkl k i (C r) = 0 := by
 @[simp]
 theorem dunkl_one (k : R) (i : σ) : dunkl k i 1 = 0 := by
   simpa using dunkl_C k 1 i
+
+/-- A symmetric factor contributes only its ordinary partial derivative to the product rule. -/
+theorem dunkl_mul_of_isSymmetric (k : R) (i : σ) {f : MvPolynomial σ R}
+    (hf : f.IsSymmetric) (g : MvPolynomial σ R) :
+    dunkl k i (f * g) = pderiv i f * g + f * dunkl k i g := by
+  have hs (j : σ) : (if h : i = j then 0 else demazure R h (f * g)) =
+      f * (if h : i = j then 0 else demazure R h g) := by
+    split_ifs with h
+    · simp
+    · exact demazure_mul_of_rename_eq h (hf _) g
+  simp only [dunkl_apply, pderiv_mul, hs, ← Finset.mul_sum, smul_eq_C_mul]
+  ring
 
 /-- The commutator of a Dunkl operator with multiplication by a variable: the derivative of the
 variable, plus `k` times the transposed polynomials weighted by the divided differences of the
