@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.RingTheory.GradedAlgebra.Generators
-import TauCeti.RingTheory.GradedAlgebra.HomogeneousSubmodule
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Submodule
 
 /-!
 # The grading of the positive part of the integral form
