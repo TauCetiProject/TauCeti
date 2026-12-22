@@ -62,19 +62,13 @@ private theorem iUnion_preimage_localStableSet_subset {ρ C c : ℝ} (hδ : 0 < 
       ∀ n : ℕ, dist (T^[n] x) (T^[n] y) ≤ C * ρ ^ n * dist x y) :
     ⋃ n : ℕ, T^[n] ⁻¹' localStableSet T (T^[n] x) δ ⊆ stableSetRateLT T c x := by
   refine iUnion_subset fun N y hy ↦ ?_
-  have h : T^[N] y ∈ stableSetRateLT T c (T^[N] x) := by
-    refine mem_stableSetRateLT_iff_exists.2 ⟨ρ, ⟨hρ₀, hρ⟩, C * δ, mul_pos hC hδ, fun n ↦ ?_⟩
-    calc dist (T^[n] (T^[N] y)) (T^[n] (T^[N] x))
-        = dist (T^[n] (T^[N] x)) (T^[n] (T^[N] y)) := dist_comm _ _
-      _ ≤ C * ρ ^ n * dist (T^[N] x) (T^[N] y) := hcon hy n
-      _ ≤ C * ρ ^ n * δ := by gcongr; exact dist_le_of_mem_localStableSet hy
-      _ = C * δ * ρ ^ n := by ring
-  clear hy
-  induction N with
-  | zero => exact h
-  | succ N ih =>
-    rw [iterate_succ_apply', iterate_succ_apply', apply_mem_stableSetRateLT_iff] at h
-    exact ih h
+  refine (iterate_mem_stableSetRateLT_iff N).1
+    (mem_stableSetRateLT_iff_exists.2 ⟨ρ, ⟨hρ₀, hρ⟩, C * δ, mul_pos hC hδ, fun n ↦ ?_⟩)
+  calc dist (T^[n] (T^[N] y)) (T^[n] (T^[N] x))
+      = dist (T^[n] (T^[N] x)) (T^[n] (T^[N] y)) := dist_comm _ _
+    _ ≤ C * ρ ^ n * dist (T^[N] x) (T^[N] y) := hcon hy n
+    _ ≤ C * ρ ^ n * δ := by gcongr; exact dist_le_of_mem_localStableSet hy
+    _ = C * δ * ρ ^ n := by ring
 
 /-- **Global stable sets from local ones, with a rate.** If the local stable sets of radius `δ` of
 `T` contract at the exponential rate `ρ`, then for every `c ≤ 0` with `ρ < exp c` the points
@@ -145,9 +139,6 @@ theorem localUnstableSetOfBackwardOrbit_eq :
   ext y
   rw [mem_localUnstableSetOfBackwardOrbit_iff, mem_localUnstableSet_iff]
   simp only [dist_comm (f.symm^[_] x)]
-  refine ⟨?_, fun h ↦ ⟨fun n ↦ f.symm^[n] y, mem_naturalExtensionHistories_iff_eq.2 rfl, rfl, h⟩⟩
-  rintro ⟨q, hq, rfl, h⟩ n
-  have := h n
-  rwa [mem_naturalExtensionHistories_iff_eq.1 hq] at this
+  exact exists_mem_naturalExtensionHistories_iff f.symm_apply_apply f.apply_symm_apply
 
 end Homeomorph

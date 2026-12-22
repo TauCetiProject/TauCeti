@@ -53,7 +53,7 @@ private theorem fst_eq_of_mem_stableSet_saddle {p q : ℝ × ℝ}
   rw [dist_iterate_saddle]
   exact (le_mul_of_one_le_left dist_nonneg (one_le_pow₀ one_le_two)).trans (le_max_left _ _)
 
-/-- **Check**: for the saddle `(u, v) ↦ (2 u, v / 2)` and `log (1/2) < c ≤ 0`, the points
+/-- For the saddle `(u, v) ↦ (2 u, v / 2)` and `log (1/2) < c ≤ 0`, the points
 approaching the orbit of `q` at a rate below `c` form the vertical line through `q`. -/
 theorem stableSetRateLT_saddle {c : ℝ} (hc : Real.log (1 / 2) < c) (hc₀ : c ≤ 0) (q : ℝ × ℝ) :
     stableSetRateLT (Prod.map (2 * ·) (1 / 2 * ·)) c q = {p | p.1 = q.1} := by
@@ -67,7 +67,7 @@ theorem stableSetRateLT_saddle {c : ℝ} (hc : Real.log (1 / 2) < c) (hc₀ : c 
   gcongr
   linarith
 
-/-- **Check**: the stable set of `q` for the saddle `(u, v) ↦ (2 u, v / 2)` is the vertical line
+/-- The stable set of `q` for the saddle `(u, v) ↦ (2 u, v / 2)` is the vertical line
 through `q`. -/
 theorem stableSet_saddle (q : ℝ × ℝ) :
     stableSet (Prod.map (2 * ·) (1 / 2 * ·)) q = {p | p.1 = q.1} := by
@@ -75,7 +75,7 @@ theorem stableSet_saddle (q : ℝ × ℝ) :
   rw [← stableSetRateLT_saddle (Real.log_neg (by norm_num) (by norm_num)) le_rfl]
   exact stableSetRateLT_subset_stableSet le_rfl
 
-/-- **Check**: the orbits of the saddle `(u, v) ↦ (2 u, v / 2)` approach each other at best at the
+/-- The orbits of the saddle `(u, v) ↦ (2 u, v / 2)` approach each other at best at the
 rate `log (1/2)`: for `c ≤ log (1/2)`, only `q` itself lies in `W^s_{<c}(q)`. -/
 theorem stableSetRateLT_saddle_of_le {c : ℝ} (hc : c ≤ Real.log (1 / 2)) (q : ℝ × ℝ) :
     stableSetRateLT (Prod.map (2 * ·) (1 / 2 * ·)) c q = {q} := by
@@ -96,7 +96,7 @@ theorem stableSetRateLT_saddle_of_le {c : ℝ} (hc : c ≤ Real.log (1 / 2)) (q 
       (by linarith)).const_mul C
   exact Prod.ext h₁ (dist_le_zero.1 (ge_of_tendsto' hlim hle))
 
-/-- **Check**: the unstable set of `q` for the saddle `(u, v) ↦ (2 u, v / 2)` is the horizontal line
+/-- The unstable set of `q` for the saddle `(u, v) ↦ (2 u, v / 2)` is the horizontal line
 through `q`. -/
 theorem unstableSet_saddle (q : ℝ × ℝ) :
     ((Homeomorph.mulLeft₀ (2 : ℝ) two_ne_zero).prodCongr
@@ -148,7 +148,7 @@ private theorem dist_iterate_div_one_add (n : ℕ) (x : ℝ≥0) :
   push_cast
   rw [sub_zero, abs_of_nonneg (by positivity)]
 
-/-- **Check**: every orbit of `x ↦ x / (1 + x)` on `[0, ∞)` converges to `0`. -/
+/-- Every orbit of `x ↦ x / (1 + x)` on `[0, ∞)` converges to `0`. -/
 theorem stableSet_div_one_add : stableSet (fun x : ℝ≥0 ↦ x / (1 + x)) 0 = univ := by
   refine eq_univ_of_forall fun x ↦ mem_stableSet_iff.2 ?_
   simp only [dist_iterate_div_one_add]
@@ -157,7 +157,7 @@ theorem stableSet_div_one_add : stableSet (fun x : ℝ≥0 ↦ x / (1 + x)) 0 = 
   · exact tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_left _ _
       (tendsto_natCast_atTop_atTop.atTop_mul_const (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hx))))
 
-/-- **Check**: no orbit of `x ↦ x / (1 + x)` on `[0, ∞)`, except that of `0`, converges to `0`
+/-- No orbit of `x ↦ x / (1 + x)` on `[0, ∞)`, except that of `0`, converges to `0`
 exponentially. -/
 theorem stableSetRateLT_div_one_add : stableSetRateLT (fun x : ℝ≥0 ↦ x / (1 + x)) 0 0 = {0} := by
   refine Subset.antisymm (fun x hx ↦ ?_) (singleton_subset_iff.2 mem_stableSetRateLT_self)
@@ -178,7 +178,7 @@ end Parabolic
 
 section Doubling
 
-/-- **Check**: the stable set of the fixed point `0` of the doubling map of the circle consists of
+/-- The stable set of the fixed point `0` of the doubling map of the circle consists of
 the points that some iterate of the map sends to `0`. -/
 theorem stableSet_two_nsmul :
     stableSet (fun x : UnitAddCircle ↦ 2 • x) 0 = {x | ∃ n : ℕ, 2 ^ n • x = 0} := by
@@ -193,14 +193,10 @@ theorem stableSet_two_nsmul :
   · obtain ⟨N, hN⟩ := eventually_atTop.1 (h.eventually_lt_const (by norm_num : (0 : ℝ) < 1 / 4))
     -- the norm doubles as long as it is below `1/4`, which from time `N` on is always
     have hpow (k : ℕ) : ‖2 ^ (N + k) • x‖ = 2 ^ k * ‖2 ^ N • x‖ := by
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [← add_assoc, pow_succ, mul_nsmul, AddCircle.norm_nsmul_of_mul_norm_le, ih]
-        · push_cast; ring
-        · have := hN (N + k) (Nat.le_add_right N k)
-          norm_num
-          linarith
+      rw [pow_add, mul_nsmul]
+      refine AddCircle.norm_two_pow_nsmul_of_forall_lt fun j _ ↦ ?_
+      rw [← mul_nsmul, ← pow_add, abs_one]
+      exact hN _ (Nat.le_add_right N j)
     refine ⟨N, norm_le_zero_iff.1 (ge_of_tendsto' ((tendsto_add_atTop_iff_nat N).2 h) fun k ↦ ?_)⟩
     rw [add_comm k N, hpow]
     exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ one_le_two)
@@ -208,7 +204,7 @@ theorem stableSet_two_nsmul :
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
     simp only [pow_add, mul_nsmul, hN, smul_zero, norm_zero]
 
-/-- **Check**: every point of the circle has a backward orbit of the doubling map converging to `0`:
+/-- Every point of the circle has a backward orbit of the doubling map converging to `0`:
 the unstable set of the constant backward orbit `0` is the whole circle. -/
 theorem unstableSetOfBackwardOrbit_two_nsmul :
     unstableSetOfBackwardOrbit (fun x : UnitAddCircle ↦ 2 • x) (fun _ ↦ 0) = univ := by

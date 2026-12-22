@@ -9,18 +9,19 @@ public import Mathlib.Analysis.Asymptotics.ExpGrowth
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Dynamics.Ergodic.NaturalExtension.Histories
 
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Topology.MetricSpace.Infsep
+import TauCeti.Topology.MetricSpace.Infsep
 
 /-!
 # Global stable and unstable sets of a map
 
 For a self-map `T` of a pseudometric space, the *stable set* `W^s(x)` of a point `x` consists of the
-points `y` with `dist (T^[n] y) (T^[n] x) → 0`. For a real `c`, its subset `W^s_{<c}(x)` consists of
-the points whose distance to the orbit of `x` decays at an exponential rate below `c`:
-`limsup (1/n) log (dist (T^[n] y) (T^[n] x)) < c`, with `log 0 = -∞`; the *exponential stable set*
-is `W^s_{<0}(x)`. The stable set of a set `Λ` consists of the points `y` with
-`Metric.infDist (T^[n] y) Λ → 0`. No hyperbolicity is assumed, and `T` need not be invertible.
+points `y` with `dist (T^[n] y) (T^[n] x) → 0`. For a real `c`, the set `W^s_{<c}(x)` consists of
+the points `y` with `limsup (1/n) log (dist (T^[n] y) (T^[n] x)) < c`, where `log 0 = -∞`. For
+`c ≤ 0` it is contained in `W^s(x)`, and `W^s_{<0}(x)` is the *exponential stable set*. The stable
+set of a set `Λ` consists of the points `y` with `Metric.infDist (T^[n] y) Λ → 0`. No hyperbolicity
+is assumed, and `T` need not be invertible.
 
 The unstable set of a map that is not invertible depends on a choice of a past. A *backward orbit*
 of `x` is a sequence `p` with `p 0 = x` and `T (p (n + 1)) = p n`; the unstable set of `p` consists
@@ -30,7 +31,8 @@ one backward orbit, and the unstable set `f.unstableSet x` is the stable set of 
 ## Main definitions
 
 * `TauCeti.stableSet T x`: the stable set of `x`.
-* `TauCeti.stableSetRateLT T c x`: the points of the stable set approaching at a rate below `c`.
+* `TauCeti.stableSetRateLT T c x`: the points whose distance to the orbit of `x` has an exponential
+  growth rate below `c`.
 * `TauCeti.stableSetOfSet T Λ`: the stable set of a set `Λ`.
 * `TauCeti.unstableSetOfBackwardOrbit T p`, `TauCeti.localUnstableSetOfBackwardOrbit T p ε`: the
   points having a backward orbit asymptotic to `p`, respectively `ε`-close to `p`.
@@ -43,9 +45,10 @@ one backward orbit, and the unstable set `f.unstableSet x` is the stable set of 
 * `TauCeti.equivalence_mem_stableSet`, `TauCeti.equivalence_mem_stableSetRateLT`: lying in the same
   stable set is an equivalence relation, so two stable sets are equal or disjoint.
 * `TauCeti.preimage_stableSet`, `TauCeti.preimage_stableSetRateLT`: `T⁻¹(W^s(T x)) = W^s(x)`;
-  `Homeomorph.image_stableSet` is the image form for a homeomorphism.
-* `TauCeti.stableSetOfSet_eq_biUnion`: the stable set of a finite invariant set, such as a periodic
-  orbit, is the union of the stable sets of its points. They are pairwise disjoint if `T` is
+  `TauCeti.image_stableSet` is the image form for a surjective map.
+* `TauCeti.stableSetOfSet_eq_biUnion`: the stable set of a nonempty finite set `Λ` with
+  `T '' Λ ⊆ Λ`, such as a periodic orbit, with `T` continuous at the points of `Λ`, is the union of
+  the stable sets of the points of `Λ`. They are pairwise disjoint if `T` is
   injective on the set (`TauCeti.pairwiseDisjoint_stableSet`).
 * `Homeomorph.unstableSetOfBackwardOrbit_eq`: for a homeomorphism, the unstable set of the backward
   orbit of `x` is `f.unstableSet x`.
@@ -53,7 +56,7 @@ one backward orbit, and the unstable set `f.unstableSet x` is the stable set of 
 
 public section
 
-open Filter Function Set ExpGrowth
+open Asymptotics Filter Function Set ExpGrowth
 open scoped Topology ENNReal
 
 namespace TauCeti
@@ -65,9 +68,10 @@ to that of `x`, `dist (T^[n] y) (T^[n] x) → 0`. -/
 def stableSet (T : X → X) (x : X) : Set X :=
   {y | Tendsto (fun n : ℕ ↦ dist (T^[n] y) (T^[n] x)) atTop (𝓝 0)}
 
-/-- The set `W^s_{<c}(x)` of the points `y` whose forward orbit approaches that of `x` at an
-exponential rate below `c`: `limsup (1/n) log (dist (T^[n] y) (T^[n] x)) < c`, where `log 0 = -∞`.
-For `c = 0` it is the exponential stable set of `x`. -/
+/-- The set `W^s_{<c}(x)` of the points `y` for which the distance of the forward orbits of `y` and
+`x` has an exponential growth rate below `c`:
+`limsup (1/n) log (dist (T^[n] y) (T^[n] x)) < c`, where `log 0 = -∞`. For `c = 0` it is the
+exponential stable set of `x`. -/
 def stableSetRateLT (T : X → X) (c : ℝ) (x : X) : Set X :=
   {y | expGrowthSup (fun n : ℕ ↦ edist (T^[n] y) (T^[n] x)) < c}
 
@@ -89,19 +93,17 @@ theorem mem_stableSetOfSet_iff :
     y ∈ stableSetOfSet T Λ ↔ Tendsto (fun n : ℕ ↦ Metric.infDist (T^[n] y) Λ) atTop (𝓝 0) :=
   Iff.rfl
 
-/-- A bound `u n ≤ C * ρ ^ n` for all large `n` holds for all `n` after enlarging `C`. -/
-private theorem exists_forall_le_mul_pow {u : ℕ → ℝ} {ρ C : ℝ} (hρ : 0 < ρ)
-    (h : ∀ᶠ n in atTop, u n ≤ C * ρ ^ n) : ∃ C' > 0, ∀ n, u n ≤ C' * ρ ^ n := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 h
-  obtain ⟨D, hD⟩ := ((Finset.range N).image fun n ↦ u n / ρ ^ n).exists_le
-  refine ⟨max 1 (max C D), by positivity, fun n ↦ ?_⟩
-  rcases lt_or_ge n N with hn | hn
-  · rw [← div_le_iff₀ (by positivity)]
-    exact (hD _ (Finset.mem_image_of_mem _ (Finset.mem_range.2 hn))).trans
-      ((le_max_right _ _).trans (le_max_right _ _))
-  · refine (hN n hn).trans ?_
-    gcongr
-    exact (le_max_left _ _).trans (le_max_right _ _)
+/-- A bound `C * ρ ^ n` on the distance of two orbits for all large `n` holds for all `n` after
+enlarging `C`. -/
+private theorem exists_forall_dist_iterate_le {ρ C : ℝ} (hρ : 0 < ρ)
+    (h : ∀ᶠ n in atTop, dist (T^[n] y) (T^[n] x) ≤ C * ρ ^ n) :
+    ∃ C' > 0, ∀ n, dist (T^[n] y) (T^[n] x) ≤ C' * ρ ^ n := by
+  obtain ⟨C', hC', h'⟩ := bound_of_isBigO_nat_atTop (g'' := fun n ↦ ρ ^ n)
+    (f := fun n ↦ dist (T^[n] y) (T^[n] x)) (.of_bound C (h.mono fun n hn ↦ by
+      rwa [Real.norm_of_nonneg dist_nonneg, Real.norm_of_nonneg (by positivity)]))
+  refine ⟨C', hC', fun n ↦ ?_⟩
+  have := h' (pow_ne_zero n hρ.ne')
+  rwa [Real.norm_of_nonneg dist_nonneg, Real.norm_of_nonneg (by positivity)] at this
 
 /-- A point lies in `W^s_{<c}(x)` exactly when the distance of its iterates to those of `x` is at
 most `C * ρ ^ n` for some `C > 0` and some `ρ` with `0 < ρ < exp c`. -/
@@ -113,7 +115,7 @@ theorem mem_stableSetRateLT_iff_exists :
   · intro h
     obtain ⟨a, hua, hac⟩ := EReal.lt_iff_exists_real_btwn.1 h
     refine ⟨Real.exp a, ⟨Real.exp_pos a, Real.exp_lt_exp.2 (EReal.coe_lt_coe_iff.1 hac)⟩, ?_⟩
-    refine exists_forall_le_mul_pow (C := 1) (Real.exp_pos a) ?_
+    refine exists_forall_dist_iterate_le (C := 1) (Real.exp_pos a) ?_
     filter_upwards [eventually_le_exp hua] with n hn
     have hexp : EReal.exp ((a : EReal) * n) = ENNReal.ofReal (Real.exp a ^ n) := by
       rw [← Real.exp_natCast_mul, mul_comm (n : ℝ) a]
@@ -224,7 +226,7 @@ theorem apply_mem_stableSetRateLT_iff :
     T y ∈ stableSetRateLT T c (T x) ↔ y ∈ stableSetRateLT T c x := by
   simp only [mem_stableSetRateLT_iff_exists, ← iterate_succ_apply]
   refine exists_congr fun ρ ↦ and_congr_right fun hρ ↦ ⟨fun ⟨C, hC, h⟩ ↦ ?_, fun ⟨C, hC, h⟩ ↦ ?_⟩
-  · refine exists_forall_le_mul_pow (C := C / ρ) hρ.1 (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
+  · refine exists_forall_dist_iterate_le (C := C / ρ) hρ.1 (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
     obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
     refine (h n).trans_eq ?_
     have := hρ.1.ne'
@@ -255,6 +257,22 @@ theorem iterate_mem_stableSet_iff (n : ℕ) :
   induction n with
   | zero => rfl
   | succ n ih => rw [iterate_succ_apply', iterate_succ_apply', apply_mem_stableSet_iff, ih]
+
+/-- After any number of steps: `T^[n] y ∈ W^s_{<c}(T^[n] x)` exactly when `y ∈ W^s_{<c}(x)`. -/
+theorem iterate_mem_stableSetRateLT_iff (n : ℕ) :
+    T^[n] y ∈ stableSetRateLT T c (T^[n] x) ↔ y ∈ stableSetRateLT T c x := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [iterate_succ_apply', iterate_succ_apply', apply_mem_stableSetRateLT_iff, ih]
+
+/-- A surjective map carries the stable set of `x` onto the stable set of `T x`. -/
+theorem image_stableSet (hT : Surjective T) : T '' stableSet T x = stableSet T (T x) := by
+  rw [← preimage_stableSet, image_preimage_eq _ hT]
+
+/-- A surjective map carries `W^s_{<c}(x)` onto `W^s_{<c}(T x)`. -/
+theorem image_stableSetRateLT (hT : Surjective T) :
+    T '' stableSetRateLT T c x = stableSetRateLT T c (T x) := by
+  rw [← preimage_stableSetRateLT, image_preimage_eq _ hT]
 
 /-! ### The stable set of an invariant set -/
 
@@ -292,27 +310,17 @@ namespace TauCeti
 
 variable {X : Type*} [MetricSpace X] {T : X → X} {Λ : Set X}
 
-/-- The points of a finite set are separated by a positive real distance. -/
-private theorem exists_pos_forall_le_dist (hfin : Λ.Finite) :
-    ∃ m > 0, ∀ p ∈ Λ, ∀ q ∈ Λ, p ≠ q → m ≤ dist p q := by
-  obtain ⟨C, hC, h⟩ := hfin.relatively_discrete
-  have hC' : min C 1 ≠ ⊤ := (min_le_right C 1).trans_lt ENNReal.one_lt_top |>.ne
-  refine ⟨(min C 1).toReal, ENNReal.toReal_pos (lt_min hC one_pos).ne' hC', fun p hp q hq hpq ↦ ?_⟩
-  rw [dist_edist]
-  exact ENNReal.toReal_mono (edist_ne_top p q) ((min_le_left C 1).trans (h p hp q hq hpq))
-
-/-- Distinct points of a finite set on which `T` is injective, such as a periodic orbit, have
-disjoint stable sets. -/
+/-- Distinct points of a finite set `Λ` with `T '' Λ ⊆ Λ` on which `T` is injective, such as a
+periodic orbit, have disjoint stable sets. -/
 theorem pairwiseDisjoint_stableSet (hfin : Λ.Finite) (hΛ : MapsTo T Λ Λ) (hinj : InjOn T Λ) :
     Λ.PairwiseDisjoint (stableSet T) := by
   intro p hp q hq hpq
   refine disjoint_left.2 fun y hyp hyq ↦ ?_
   have hlim : Tendsto (fun n : ℕ ↦ dist (T^[n] p) (T^[n] q)) atTop (𝓝 0) :=
     mem_stableSet_trans (mem_stableSet_comm.1 hyp) hyq
-  obtain ⟨m, hm, hsep⟩ := exists_pos_forall_le_dist hfin
+  obtain ⟨m, hm, hsep⟩ := hfin.exists_pos_forall_eq_of_dist_lt (injOn_id Λ)
   obtain ⟨n, hn⟩ := (hlim.eventually_lt_const hm).exists
-  exact hn.not_ge (hsep _ (hΛ.iterate n hp) _ (hΛ.iterate n hq)
-    ((hinj.iterate hΛ n).ne hp hq hpq))
+  exact (hinj.iterate hΛ n).ne hp hq hpq (hsep _ (hΛ.iterate n hp) _ (hΛ.iterate n hq) hn)
 
 omit [MetricSpace X] in
 /-- If `z` lies in a finite set `Λ` with `T '' Λ ⊆ Λ`, then for every `N` the orbit of some point
@@ -326,16 +334,14 @@ private theorem exists_iterate_add_eq (hfin : Λ.Finite) (hΛ : MapsTo T Λ Λ) 
   · exact this b a hab.symm h.symm (by omega)
   obtain ⟨P, rfl⟩ := Nat.exists_eq_add_of_lt hlt
   -- `T^[a] z` has period `P + 1`; go forward from `z` by a multiple of the period minus `N`
-  have hper : IsPeriodicPt T (N * (P + 1)) (T^[a] z) := by
-    refine IsPeriodicPt.const_mul (m := P + 1) ?_ N
-    rw [IsPeriodicPt, IsFixedPt, ← iterate_add_apply]
-    exact (congrArg (T^[·] z) (by omega)).trans h.symm
+  have hper : T^[P + 1] (T^[a] z) = T^[a] z := by
+    rw [← iterate_add_apply, show P + 1 + a = a + P + 1 by omega]
+    exact h.symm
   refine ⟨T^[N * P] z, hΛ.iterate _ hz, a, ?_⟩
-  rw [← iterate_add_apply]
-  refine Eq.trans ?_ hper
-  rw [← iterate_add_apply]
-  congr 1
-  ring_nf
+  calc T^[N + a] (T^[N * P] z) = T^[P + 1]^[N] (T^[a] z) := by
+        rw [← iterate_add_apply, ← iterate_mul, ← iterate_add_apply,
+          show N + a + N * P = (P + 1) * N + a by ring]
+    _ = T^[a] z := iterate_fixed hper N
 
 /-- **The stable set of a finite invariant set.** If `Λ` is a nonempty finite set with
 `T '' Λ ⊆ Λ`, such as a periodic orbit, and `T` is continuous at the points of `Λ`, then every
@@ -347,7 +353,7 @@ theorem stableSetOfSet_eq_biUnion (hfin : Λ.Finite) (hne : Λ.Nonempty) (hΛ : 
   refine Subset.antisymm (fun y hy ↦ ?_)
     (iUnion₂_subset fun p hp ↦ stableSet_subset_stableSetOfSet hΛ hp)
   -- `m` separates the points of `Λ`, and `T` moves points `δ`-close to `Λ` by less than `m / 3`
-  obtain ⟨m, hm, hsep⟩ := exists_pos_forall_le_dist hfin
+  obtain ⟨m, hm, hsep⟩ := hfin.exists_pos_forall_eq_of_dist_lt (injOn_id Λ)
   have hδ : ∃ δ > 0, ∀ q ∈ Λ, ∀ z, dist z q < δ → dist (T z) (T q) < m / 3 := by
     have h : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ q ∈ Λ, ∀ z, dist z q < δ → dist (T z) (T q) < m / 3 := by
       refine (eventually_all_finite hfin).2 fun q hq ↦ ?_
@@ -362,12 +368,12 @@ theorem stableSetOfSet_eq_biUnion (hfin : Λ.Finite) (hne : Λ.Nonempty) (hΛ : 
   obtain ⟨N, hN⟩ := eventually_atTop.1
     (hlim.eventually_lt_const (lt_min hδ (show 0 < m / 3 by positivity)))
   have hstep (n : ℕ) (hn : N ≤ n) : T (q n) = q (n + 1) := by
-    by_contra hne'
+    refine hsep _ (hΛ (hq n)) _ (hq (n + 1)) ?_
     have h₁ := hTδ _ (hq n) _ ((hN n hn).trans_le (min_le_left _ _))
     have h₂ := (hN (n + 1) (hn.trans n.le_succ)).trans_le (min_le_right _ _)
     rw [iterate_succ_apply'] at h₂
-    linarith [hsep _ (hΛ (hq n)) _ (hq (n + 1)) hne',
-      dist_triangle_left (T (q n)) (q (n + 1)) (T (T^[n] y))]
+    rw [id_eq, id_eq]
+    linarith [dist_triangle_left (T (q n)) (q (n + 1)) (T (T^[n] y))]
   have hiter (k : ℕ) : T^[k] (q N) = q (N + k) := by
     induction k with
     | zero => rfl
@@ -409,31 +415,11 @@ theorem stableSet_symm : stableSet f.symm x = f.unstableSet x := by
 theorem unstableSet_symm : f.symm.unstableSet x = stableSet f x := by
   rw [unstableSet, symm_symm]
 
-/-- A homeomorphism carries the stable set of `x` onto the stable set of `f x`. -/
-theorem image_stableSet : f '' stableSet f x = stableSet f (f x) := by
-  rw [← preimage_stableSet, image_preimage_eq _ f.surjective]
-
-/-- A homeomorphism carries `W^s_{<c}(x)` onto `W^s_{<c}(f x)`. -/
-theorem image_stableSetRateLT : f '' stableSetRateLT f c x = stableSetRateLT f c (f x) := by
-  rw [← preimage_stableSetRateLT, image_preimage_eq _ f.surjective]
-
 /-- A homeomorphism carries the unstable set of `x` onto the unstable set of `f x`. -/
-theorem image_unstableSet : f '' f.unstableSet x = f.unstableSet (f x) := by
+theorem image_unstableSet_self : f '' f.unstableSet x = f.unstableSet (f x) := by
   have h := preimage_stableSet (T := f.symm) (x := f x)
   rw [symm_apply_apply, ← image_eq_preimage_symm] at h
   simpa using h
-
-/-- A homeomorphism has exactly one backward orbit of each point `x`, the sequence
-`n ↦ f.symm^[n] x`. -/
-theorem mem_naturalExtensionHistories_iff_eq {p : ℕ → X} :
-    p ∈ naturalExtensionHistories f ↔ p = fun n ↦ f.symm^[n] (p 0) := by
-  rw [mem_naturalExtensionHistories]
-  refine ⟨fun h ↦ funext fun n ↦ ?_, fun h n ↦ ?_⟩
-  · induction n with
-    | zero => rfl
-    | succ n ih => rw [iterate_succ_apply', ← ih, ← h n, symm_apply_apply]
-  · rw [h]
-    simp only [iterate_succ_apply', apply_symm_apply]
 
 /-- For a homeomorphism, the unstable set of the backward orbit of `x` is the unstable set of
 `x`. -/
@@ -441,8 +427,6 @@ theorem unstableSetOfBackwardOrbit_eq :
     unstableSetOfBackwardOrbit f (fun n ↦ f.symm^[n] x) = f.unstableSet x := by
   ext y
   rw [mem_unstableSetOfBackwardOrbit_iff, mem_unstableSet_iff]
-  refine ⟨?_, fun h ↦ ⟨fun n ↦ f.symm^[n] y, mem_naturalExtensionHistories_iff_eq.2 rfl, rfl, h⟩⟩
-  rintro ⟨q, hq, rfl, h⟩
-  rwa [mem_naturalExtensionHistories_iff_eq.1 hq] at h
+  exact exists_mem_naturalExtensionHistories_iff f.symm_apply_apply f.apply_symm_apply
 
 end Homeomorph

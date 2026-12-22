@@ -45,11 +45,10 @@ equivalence `e`, the coordinates of a compatible history are the backward iterat
 `x k = e⁻ᵏ (x 0)`. -/
 theorem naturalExtensionCoordinate_eq_symm_iterate (x : NaturalExtensionSpace e) (k : ℕ) :
     naturalExtensionCoordinate k x = e.symm^[k] (naturalExtensionProjection x) := by
-  induction k with
-  | zero => exact (naturalExtensionProjection_eq_coordinate_zero x).symm
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', ← ih, ← naturalExtensionCoordinate_succ_apply x k,
-      MeasurableEquiv.symm_apply_apply]
+  rw [naturalExtensionProjection_eq_coordinate_zero]
+  simp only [naturalExtensionCoordinate_eq_eval]
+  exact congrFun ((mem_naturalExtensionHistories_iff_eq_iterate e.symm_apply_apply
+    e.apply_symm_apply).1 x.property) k
 
 /-- **The natural extension of an invertible system.** For a measurable equivalence `e`, the map
 `x ↦ (e⁻ᵏ x)_k` is a measurable equivalence onto the compatible histories, with inverse the
