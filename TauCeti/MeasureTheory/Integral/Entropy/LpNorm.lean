@@ -51,13 +51,14 @@ variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
 /-- The derivative of the logarithmic `Lᵖ` norm of a positive smooth family on a compact
 space, when the exponent is differentiable at the evaluation point. The exponent derivative
 contributes the entropy of the corresponding power. The time domain need only be a
-neighbourhood of that point. The measure may be any finite measure, including the zero measure. -/
+neighbourhood of that point, and positivity is required only at that point. The measure may be
+any finite measure, including the zero measure. -/
 theorem hasDerivAt_log_lpNorm_of_continuousOn
     (hU : U ∈ 𝓝 t) (hg : ContinuousOn g (U ×ˢ univ))
     (hg' : ContinuousOn g' (U ×ˢ univ))
     (hdg : ∀ s ∈ U, ∀ x, HasDerivAt (fun r ↦ g (r, x)) (g' (s, x)) s)
     (hdq : HasDerivAt q q' t)
-    (hpos : ∀ s ∈ U, ∀ x, 0 < g (s, x)) (hqt : 0 < q t) :
+    (hpos : ∀ x, 0 < g (t, x)) (hqt : 0 < q t) :
     HasDerivAt (fun s ↦ Real.log (lpNorm (fun x ↦ g (s, x)) (.ofReal (q s)) μ))
       ((q' / q t ^ 2 * μ.entropy (fun x ↦ g (t, x) ^ q t) +
         ∫ x, g (t, x) ^ (q t - 1) * g' (t, x) ∂μ) /
@@ -72,12 +73,10 @@ theorem hasDerivAt_log_lpNorm_of_continuousOn
   let D : ℝ := ∫ x, g (t, x) ^ (q t - 1) * g' (t, x) ∂μ
   have hgt : Continuous (fun x ↦ g (t, x)) :=
     hg.comp_continuous (continuous_const.prodMk continuous_id) (fun _ ↦ ⟨ht, mem_univ _⟩)
-  have hgt' : Continuous (fun x ↦ g' (t, x)) :=
-    hg'.comp_continuous (continuous_const.prodMk continuous_id) (fun _ ↦ ⟨ht, mem_univ _⟩)
+  have hgt' := hg'.comp_continuous (continuous_const.prodMk continuous_id) (fun _ ↦ ⟨ht, trivial⟩)
   have hpow (r : ℝ) : Continuous (fun x ↦ g (t, x) ^ r) :=
-    hgt.rpow_const (fun x ↦ Or.inl (hpos t ht x).ne')
-  have hlog : Continuous (fun x ↦ Real.log (g (t, x))) :=
-    hgt.log (fun x ↦ (hpos t ht x).ne')
+    hgt.rpow_const (fun x ↦ Or.inl (hpos x).ne')
+  have hlog := hgt.log (fun x ↦ (hpos x).ne')
   have hM : HasDerivAt M (q t * D + q' * L) t := by
     have hDi : Integrable (fun x ↦ g (t, x) ^ (q t - 1) * g' (t, x)) μ :=
       ((hpow _).mul hgt').integrable_of_compactSpace
@@ -90,23 +89,25 @@ theorem hasDerivAt_log_lpNorm_of_continuousOn
     apply integral_congr_ae
     exact ae_of_all _ fun _ ↦ by ring
   have hMpos : 0 < M t := by
-    apply (integral_pos_iff_support_of_nonneg
-      (fun x ↦ (Real.rpow_pos_of_pos (hpos t ht x) _).le)
+    apply (integral_pos_iff_support_of_nonneg (fun x ↦ (Real.rpow_pos_of_pos (hpos x) _).le)
       ((hpow _).integrable_of_compactSpace)).2
-    have hne : ∀ x, g (t, x) ^ q t ≠ 0 := fun x ↦ (Real.rpow_pos_of_pos (hpos t ht x) _).ne'
+    have hne : ∀ x, g (t, x) ^ q t ≠ 0 := fun x ↦ (Real.rpow_pos_of_pos (hpos x) _).ne'
     simpa [Function.support, hne] using (Measure.measure_univ_pos.mpr hμ.out)
   have hent : μ.entropy (fun x ↦ g (t, x) ^ q t) = q t * L - M t * Real.log (M t) := by
     rw [Measure.entropy_def, ← integral_const_mul]
     congr 1
     apply integral_congr_ae
-    exact ae_of_all _ fun x ↦ by dsimp only; rw [Real.log_rpow (hpos t ht x)]; ring
+    exact ae_of_all _ fun x ↦ by dsimp only; rw [Real.log_rpow (hpos x)]; ring
   have hev : (fun s ↦ Real.log (lpNorm (fun x ↦ g (s, x)) (.ofReal (q s)) μ))
       =ᶠ[𝓝 t] fun s ↦ Real.log (M s) / q s := by
-    filter_upwards [hU, hdq.continuousAt.eventually (lt_mem_nhds hqt)] with s hs hqs
+    have hposev : ∀ᶠ s in 𝓝 t, ∀ x, 0 < g (s, x) := by
+      simpa using isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦
+        (hg.continuousAt (prod_mem_nhds hU univ_mem)).eventually (lt_mem_nhds (hpos x))
+    filter_upwards [hU, hposev, hdq.continuousAt.eventually (lt_mem_nhds hqt)] with s hs hps hqs
     have hgs : Continuous (fun x ↦ g (s, x)) :=
       hg.comp_continuous (continuous_const.prodMk continuous_id) (fun _ ↦ ⟨hs, mem_univ _⟩)
     rw [log_lpNorm_eq_log_integral_norm_rpow_div hgs.aestronglyMeasurable hqs]
-    simp only [Real.norm_of_nonneg (hpos s hs _).le, M]
+    simp only [Real.norm_of_nonneg (hps _).le, M]
   refine (((hM.log hMpos.ne').div hdq hqt.ne').congr_of_eventuallyEq hev).congr_deriv ?_
   rw [hent]
   dsimp only [M, D] at hMpos ⊢
