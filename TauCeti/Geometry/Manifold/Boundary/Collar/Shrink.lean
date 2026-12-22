@@ -401,9 +401,9 @@ theorem exists_diffeotopy_final_apply_eq_normalIioOpensScale (hk : k ≤ ∞) :
       (contMDiff_fst.fst.prodMk_space contMDiff_snd))
     (fun _ _ _ ht ↦ shrinkFamily_mem hε hε1 ht.1 ht.2)
     (fun _ _ _ ht ↦ shrinkFamilyInv_mem hε hε1 ht.1 ht.2)
-    (fun s _ ↦ shrinkFamily_shrinkFamilyInv hε hε1 s)
-    (fun s _ ↦ shrinkFamilyInv_shrinkFamily hε hε1 s)
-    (fun _ ↦ shrinkFamily_of_nonpos le_rfl)
+    (fun s _ ↦ ⟨fun t _ ↦ shrinkFamilyInv_shrinkFamily hε hε1 s t,
+      fun t _ ↦ shrinkFamily_shrinkFamilyInv hε hε1 s t⟩)
+    (fun _ t _ ↦ shrinkFamily_of_nonpos le_rfl t)
   refine ⟨Λ, fun t p ↦ (hΛ t p).1, fun t x ↦ Prod.ext (hΛ t _).1 (normalIioOpens_ext ?_),
     fun t p hp ↦ Prod.ext (hΛ t p).1 (normalIioOpens_ext ?_),
     fun p hp ↦ Prod.ext ((congrArg Prod.fst (Λ.final_apply p)).trans (hΛ 1 p).1)
