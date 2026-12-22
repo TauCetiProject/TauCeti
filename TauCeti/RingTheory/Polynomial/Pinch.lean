@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Conductor
 public import TauCeti.RingTheory.Polynomial.QuadraticNormalForm
-public import TauCeti.Algebra.Category.Ring.Pullback
+public import TauCeti.RingTheory.Ideal.Quotient.Pullback
 
 /-!
 # Pinching the affine line along a polynomial
@@ -43,6 +43,7 @@ least two, `(q)` is exactly the conductor of `A_q ⊆ R[X]`, so the square is th
 * `Polynomial.pinch_eq_adjoin`: for monic quadratic `q`, `A_q = R[q, X q]`.
 * `Polynomial.conductor_toSubring_pinch`: for monic `q` of degree at least two, the conductor of
   `A_q ⊆ R[X]` is the ideal `(q)` of `R[X]`.
+* `Polynomial.algebraMap_pinchResidue`: the residue of `f` is its class in `R[X]/(q)`.
 * `Polynomial.pinchResidue_eq_iff`: the residue of `f` is `c` exactly when `f = C c + q * h`.
 * `Polynomial.ker_pinchResidue`: the kernel of the residue map is `(q) ∩ A_q`.
 * `Polynomial.isPullback_pinchResidue`: `A_q` is the fibre product `R[X] ×_{R[X]/(q)} R`.
@@ -199,8 +200,7 @@ theorem span_one_X_pinch (hq : q.IsMonicOfDegree 2) :
   exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
     (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
 
-/-- For monic `q`, the polynomial ring is a finite module over the pinch along `q`: `X` is a
-root of the monic polynomial `q(T) - q` with coefficients in the pinch. -/
+/-- For monic `q`, the polynomial ring is a finite module over the pinch along `q`. -/
 theorem finite_pinch (hq : q.Monic) : Module.Finite (pinch q) R[X] := by
   nontriviality R
   have hX : IsIntegral (pinch q) (X : R[X]) := by
@@ -211,7 +211,8 @@ theorem finite_pinch (hq : q.Monic) : Module.Finite (pinch q) R[X] := by
         rw [pinch_eq_top_of_isUnit (h1 ▸ isUnit_one)]
         exact Algebra.mem_top
       exact isIntegral_algebraMap (R := pinch q) (A := R[X]) (x := (⟨X, hmem⟩ : pinch q))
-    · refine ⟨q.map (algebraMap R (pinch q)) - C ⟨q, self_mem_pinch⟩, ?_, ?_⟩
+    · -- `X` is a root of the monic polynomial `q(T) - q` with coefficients in the pinch.
+      refine ⟨q.map (algebraMap R (pinch q)) - C ⟨q, self_mem_pinch⟩, ?_, ?_⟩
       · exact (hq.map _).sub_of_left (by
           refine degree_C_le.trans_lt ?_
           rw [hq.degree_map, degree_eq_natDegree hq.ne_zero]
@@ -228,31 +229,39 @@ theorem finite_pinch (hq : q.Monic) : Module.Finite (pinch q) R[X] := by
   rw [Module.finite_def, ← Algebra.top_toSubmodule, ← htop]
   exact hX.fg_adjoin_singleton
 
+/-- For monic `q` of positive degree, `R → R[X]/(q)` is injective. -/
+private theorem algebraMap_adjoinRoot_injective (hq : q.Monic) (hdeg : q.natDegree ≠ 0) :
+    Function.Injective (algebraMap R (AdjoinRoot q)) :=
+  AdjoinRoot.of.injective_of_monic_of_degree_pos hq
+    (natDegree_pos_iff_degree_pos.mp (Nat.pos_of_ne_zero hdeg))
+
 /-- The residue map of the pinch: for `q` monic of positive degree, the `R`-algebra map
 `R + q R[X] → R` sending `C c + q * h` to `c` (see `Polynomial.pinchResidue_C_add_mul`). It is
 the reduction of the pinch modulo `(q)`, with values in the constants of `R[X]/(q)`. -/
 def pinchResidue (hq : q.Monic) (hdeg : q.natDegree ≠ 0) : pinch q →ₐ[R] R :=
-  (Algebra.botEquivOfInjective (by
-      rw [AdjoinRoot.algebraMap_eq]
-      exact AdjoinRoot.of.injective_of_monic_of_degree_pos hq
-        (natDegree_pos_iff_degree_pos.mp (Nat.pos_of_ne_zero hdeg)))).toAlgHom.comp
+  (Algebra.botEquivOfInjective (algebraMap_adjoinRoot_injective hq hdeg)).toAlgHom.comp
     (((AdjoinRoot.mkₐ q).comp (pinch q).val).codRestrict _
       fun f ↦ (Subalgebra.mem_comap _ _ _).mp f.property)
 
 variable (hq : q.Monic) (hdeg : q.natDegree ≠ 0)
 
+/-- **The residue map is reduction modulo `q`.** The residue of `f` maps to the class of `f` in
+`R[X]/(q)`. -/
+theorem algebraMap_pinchResidue (f : pinch q) :
+    algebraMap R (AdjoinRoot q) (pinchResidue hq hdeg f) = AdjoinRoot.mk q f := by
+  -- An `R`-algebra isomorphism `e : ⊥ ≃ₐ[R] R` is inverse to `algebraMap`.
+  have key (e : (⊥ : Subalgebra R (AdjoinRoot q)) ≃ₐ[R] R)
+      (x : (⊥ : Subalgebra R (AdjoinRoot q))) : algebraMap R (AdjoinRoot q) (e x) = x := by
+    conv_rhs => rw [← e.symm_apply_apply x]
+    exact (congrArg Subtype.val (e.symm.commutes (e x))).symm
+  rw [pinchResidue, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, key]
+  rfl
+
 /-- **The residue of `f` is `c` exactly when `f = C c + q * h`.** -/
 theorem pinchResidue_eq_iff {f : pinch q} {c : R} :
     pinchResidue hq hdeg f = c ↔ ∃ h : R[X], (f : R[X]) = C c + q * h := by
-  -- An `R`-algebra isomorphism `⊥ ≃ₐ[R] R` sends `x` to `c` exactly when `x = c` in `R[X]/(q)`.
-  have key (e : (⊥ : Subalgebra R (AdjoinRoot q)) ≃ₐ[R] R)
-      (x : (⊥ : Subalgebra R (AdjoinRoot q))) :
-      e x = c ↔ (x : AdjoinRoot q) = algebraMap R _ c := by
-    have he : e.symm c = algebraMap R _ c := by simpa using e.symm.commutes c
-    rw [← AlgEquiv.eq_symm_apply, he, Subtype.ext_iff, Subalgebra.coe_algebraMap]
-  rw [pinchResidue, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, key, AlgHom.coe_codRestrict,
-    AlgHom.comp_apply, Subalgebra.val_apply, AdjoinRoot.coe_mkₐ, AdjoinRoot.algebraMap_eq]
-  rw [← AdjoinRoot.mk_C, AdjoinRoot.mk_eq_mk]
+  rw [← (algebraMap_adjoinRoot_injective hq hdeg).eq_iff, algebraMap_pinchResidue,
+    AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, AdjoinRoot.mk_eq_mk]
   exact exists_congr fun h ↦
     ⟨fun hh ↦ by linear_combination hh, fun hh ↦ by linear_combination hh⟩
 
@@ -261,10 +270,27 @@ theorem exists_eq_C_pinchResidue_add_mul (f : pinch q) :
     ∃ h : R[X], (f : R[X]) = C (pinchResidue hq hdeg f) + q * h :=
   (pinchResidue_eq_iff hq hdeg).mp rfl
 
+/-- The residue of `C c + q * h` is `c`. -/
 @[simp]
 theorem pinchResidue_C_add_mul (c : R) (h : R[X]) (hf : C c + q * h ∈ pinch q) :
     pinchResidue hq hdeg ⟨C c + q * h, hf⟩ = c :=
   (pinchResidue_eq_iff hq hdeg).mpr ⟨h, rfl⟩
+
+/-- The residue of the constant `C c` is `c`. -/
+@[simp]
+theorem pinchResidue_mk_C (c : R) (hc : C c ∈ pinch q) : pinchResidue hq hdeg ⟨C c, hc⟩ = c :=
+  (pinchResidue_eq_iff hq hdeg).mpr ⟨0, by simp⟩
+
+/-- The residue of a multiple of `q` is `0`. -/
+@[simp]
+theorem pinchResidue_mk_mul (h : R[X]) (hh : q * h ∈ pinch q) :
+    pinchResidue hq hdeg ⟨q * h, hh⟩ = 0 :=
+  (pinchResidue_eq_iff hq hdeg).mpr ⟨h, by simp⟩
+
+/-- The residue of `q` itself is `0`. -/
+@[simp]
+theorem pinchResidue_self (hq' : q ∈ pinch q) : pinchResidue hq hdeg ⟨q, hq'⟩ = 0 :=
+  (pinchResidue_eq_iff hq hdeg).mpr ⟨1, by simp⟩
 
 theorem pinchResidue_surjective : Function.Surjective (pinchResidue hq hdeg) :=
   fun c ↦ ⟨algebraMap R _ c, AlgHom.commutes _ c⟩
@@ -292,40 +318,20 @@ theorem isPullback_pinchResidue :
     IsPullback (CommRingCat.ofHom ((pinch q).val : pinch q →+* R[X]))
       (CommRingCat.ofHom (pinchResidue hq hdeg : pinch q →+* R))
       (CommRingCat.ofHom (AdjoinRoot.mk q)) (CommRingCat.ofHom (algebraMap R (AdjoinRoot q))) := by
-  have hcomm : (AdjoinRoot.mk q).comp ((pinch q).val : pinch q →+* R[X]) =
-      (algebraMap R (AdjoinRoot q)).comp (pinchResidue hq hdeg : pinch q →+* R) := by
-    ext f
-    obtain ⟨h, hh⟩ := exists_eq_C_pinchResidue_add_mul hq hdeg f
-    simp [hh, AdjoinRoot.algebraMap_eq]
-  set φ := (AdjoinRoot.mk q).pullbackLift (algebraMap R (AdjoinRoot q)) _ _ hcomm
-  have hφ : Function.Bijective φ := by
-    refine ⟨Function.Injective.of_comp (f := (AdjoinRoot.mk q).pullbackFst _) ?_, fun x ↦ ?_⟩
-    · rw [← RingHom.coe_comp, RingHom.pullbackFst_comp_pullbackLift]
-      exact Subtype.val_injective
-    · -- A pair `(f, c)` with `f ≡ c` modulo `q` comes from `f ∈ R + q R[X]`.
-      obtain ⟨h, hh⟩ := (AdjoinRoot.mk_eq_mk).mp <|
-        (AdjoinRoot.mk_C (f := q) (x : R[X] × R).2).trans
-          (RingHom.pullback_comm_sq_apply _ _ x).symm
-      have hx : (x : R[X] × R).1 = C (x : R[X] × R).2 + q * (-h) := by linear_combination -hh
-      refine ⟨⟨(x : R[X] × R).1, mem_pinch_iff.mpr ⟨_, _, hx⟩⟩, Subtype.ext (Prod.ext ?_ ?_)⟩
-      · simp only [φ, RingHom.coe_pullbackLift_apply, AlgHom.coe_toRingHom, Subalgebra.val_apply]
-      · simp only [φ, RingHom.coe_pullbackLift_apply]
-        exact (pinchResidue_eq_iff hq hdeg).mpr ⟨_, hx⟩
-  refine IsPullback.of_iso (RingHom.isPullback_pullback (AdjoinRoot.mk q)
-    (algebraMap R (AdjoinRoot q))) (RingEquiv.ofBijective φ hφ).symm.toCommRingCatIso
-    (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
-  rotate_left 2
-  · simp
-  · simp
-  all_goals
-    refine CommRingCat.hom_ext (RingHom.ext fun x ↦ ?_)
-    obtain ⟨y, rfl⟩ := hφ.2 x
-    have hy : (RingEquiv.ofBijective φ hφ).symm (φ y) = y :=
-      (RingEquiv.ofBijective φ hφ).symm_apply_apply y
-    simp only [Iso.refl_hom, Category.comp_id, CommRingCat.hom_comp, CommRingCat.hom_ofHom,
-      RingHom.comp_apply, RingEquiv.toCommRingCatIso_hom]
-    rw [show ((RingEquiv.ofBijective φ hφ).symm : _ →+* _) (φ y) = y from hy]
-    simp only [Subring.subtype_apply, RingHom.coe_fst, RingHom.coe_snd, φ,
-      RingHom.coe_pullbackLift_apply]
+  have hC : ((Ideal.span {q} : Ideal R[X]) : Set R[X]) ⊆ (pinch q).toSubring := fun f hf ↦ by
+    obtain ⟨h, rfl⟩ := Ideal.mem_span_singleton'.mp hf
+    simpa [mul_comm] using mul_mem_pinch (q := q) h
+  -- The quotient of the pinch by `(q) ∩ A_q` is `R`, via the residue map.
+  let e : (pinch q) ⧸ (Ideal.span {q}).comap ((pinch q).val : pinch q →+* R[X]) ≃+* R :=
+    (Ideal.quotEquivOfEq (ker_pinchResidue hq hdeg).symm).trans
+      (RingHom.quotientKerEquivOfSurjective (pinchResidue_surjective hq hdeg))
+  refine (Subring.isPullback_quotient_comap_subtype hC).of_iso (Iso.refl _) (Iso.refl _)
+    e.toCommRingCatIso (Iso.refl _) ?_ ?_ ?_ ?_
+  · rfl
+  · ext f
+    exact RingHom.quotientKerEquivOfSurjective_apply_mk (pinchResidue_surjective hq hdeg) f
+  · rfl
+  · ext f
+    exact (algebraMap_pinchResidue hq hdeg f).symm
 
 end Polynomial

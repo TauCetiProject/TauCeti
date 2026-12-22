@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-public import Mathlib.Algebra.Polynomial.Eval.Degree
-public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Tactic.LinearCombination
+public import TauCeti.Algebra.Polynomial.Degree.Comp
 
 /-!
 # Normal forms of polynomials over a monic quadratic
@@ -29,8 +28,6 @@ polynomial algebra `R + q R[X]` of `TauCeti.RingTheory.Polynomial.Pinch`.
 
 ## Main results
 
-* `Polynomial.Monic.natDegree_comp`, `Polynomial.Monic.leadingCoeff_comp`: degree and leading
-  coefficient of a composition with a monic polynomial.
 * `Polynomial.exists_comp_add_X_mul_comp_eq`: existence of the normal form.
 * `Polynomial.comp_add_X_mul_comp_injective`: uniqueness of the normal form.
 
@@ -45,29 +42,6 @@ public section
 namespace Polynomial
 
 variable {R : Type*} [CommRing R] {q : R[X]}
-
-/-- Composition with a monic polynomial multiplies degrees. Unlike `Polynomial.natDegree_comp`,
-no assumption on zero divisors of `R` is needed. -/
-theorem Monic.natDegree_comp (hq : q.Monic) (P : R[X]) :
-    (P.comp q).natDegree = P.natDegree * q.natDegree := by
-  rcases eq_or_ne P 0 with rfl | hP
-  · simp
-  exact natDegree_comp_eq_of_mul_ne_zero (by simpa [hq.leadingCoeff] using hP)
-
-/-- Composition with a monic polynomial of positive degree keeps the leading coefficient. -/
-theorem Monic.leadingCoeff_comp (hq : q.Monic) (hdeg : q.natDegree ≠ 0) (P : R[X]) :
-    (P.comp q).leadingCoeff = P.leadingCoeff := by
-  rw [Polynomial.leadingCoeff, hq.natDegree_comp, coeff_comp_degree_mul_degree hdeg,
-    hq.leadingCoeff, one_pow, mul_one]
-
-/-- For a monic polynomial `q` of positive degree, `P(q) = 0` only for `P = 0`. -/
-theorem Monic.comp_eq_zero_iff (hq : q.Monic) (hdeg : q.natDegree ≠ 0) {P : R[X]} :
-    P.comp q = 0 ↔ P = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  by_contra hP
-  have := hq.leadingCoeff_comp hdeg P
-  rw [h, leadingCoeff_zero, eq_comm, leadingCoeff_eq_zero] at this
-  exact hP this
 
 /-- One step of the normal form: multiplying `P(q) + X * Q(q)` by `X` gives the normal form with
 coefficients `((X - b) * Q, P - a * Q)`, for `q = X ^ 2 + a X + b`. -/
@@ -97,7 +71,7 @@ theorem exists_comp_add_X_mul_comp_eq (hq : q.IsMonicOfDegree 2) (f : R[X]) :
     ring
 
 /-- The normal form of zero is zero: if `q` is monic of degree two and `P(q) + X * Q(q) = 0`,
-then `P = 0` and `Q = 0`. The two summands have degrees of different parity. -/
+then `P = 0` and `Q = 0`. -/
 theorem comp_add_X_mul_comp_eq_zero_iff (hq : q.IsMonicOfDegree 2) {P Q : R[X]} :
     P.comp q + X * Q.comp q = 0 ↔ P = 0 ∧ Q = 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨hP, hQ⟩ ↦ by simp [hP, hQ]⟩
