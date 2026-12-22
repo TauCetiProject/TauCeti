@@ -33,8 +33,6 @@ contraction. The unit Gaussian itself lies in `S₀(E)` with norm `2^d`.
   `L¹(E × E)`, and `isClosed_range_toL1`, closedness of its range.
 * `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.toL2CLM`: the contractive injective inclusion
   into `L²(E)`.
-* `TauCeti.TimeFrequencyAnalysis.norm_mul_norm_le_integral_norm_stft`: `‖g‖₂ ‖f‖₂ ≤ ‖V_g f‖₁`
-  for an arbitrary window `g` whenever the coefficient is integrable.
 
 ## References
 
@@ -58,23 +56,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 local notation "H" => Lp ℂ 2 (volume : Measure E)
 local notation "γ" => SchwartzMap.toLp (unitGaussian E) 2 (volume : Measure E)
-
-/-- If the coefficient `V_g f` is integrable, its `L¹` norm dominates `‖g‖₂ ‖f‖₂`. This combines
-Moyal's identity `‖V_g f‖₂ = ‖g‖₂ ‖f‖₂` with the pointwise bound `|V_g f| ≤ ‖g‖₂ ‖f‖₂`. -/
-theorem norm_mul_norm_le_integral_norm_stft {g f : H} (hgf : Integrable (stft g f)) :
-    ‖g‖ * ‖f‖ ≤ ∫ z, ‖stft g f z‖ := by
-  have hN : 0 ≤ ‖g‖ * ‖f‖ := by positivity
-  have hsq : (‖g‖ * ‖f‖) ^ 2 ≤ (‖g‖ * ‖f‖) * ∫ z, ‖stft g f z‖ := by
-    rw [← integral_norm_stft_sq, ← integral_const_mul]
-    refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity) (hgf.norm.const_mul _)
-      (.of_forall fun z ↦ ?_)
-    dsimp only
-    rw [sq]
-    exact mul_le_mul_of_nonneg_right (norm_stft_le g f z) (norm_nonneg _)
-  rcases hN.eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact integral_nonneg fun _ ↦ norm_nonneg _
-  · exact le_of_mul_le_mul_left (by rwa [sq] at hsq) hpos
 
 variable (E) in
 /-- The signals whose short-time Fourier transform against the unit Gaussian window is integrable

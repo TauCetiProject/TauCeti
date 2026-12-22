@@ -52,6 +52,7 @@ def unitGaussian : 𝓢(E, ℂ) :=
 variable {E}
 
 /-- The unit Gaussian window is the real function `t ↦ 2^(d/4) exp(-π ‖t‖²)`. -/
+@[simp]
 theorem unitGaussian_apply (t : E) :
     unitGaussian E t = ((2 ^ ((finrank ℝ E : ℝ) / 4) * Real.exp (-π * ‖t‖ ^ 2) : ℝ) : ℂ) := by
   simp [unitGaussian, Complex.ofReal_exp]
@@ -81,13 +82,15 @@ theorem norm_toLp_unitGaussian : ‖(unitGaussian E).toLp 2‖ = 1 := by
         (SchwartzMap.gaussian (V := E) hπ).toLp 2 := by
     rw [unitGaussian, ← SchwartzMap.toLpCLM_apply (𝕜 := ℂ), map_smul,
       SchwartzMap.toLpCLM_apply]
+  have hc : ((2 : ℝ) ^ ((finrank ℝ E : ℝ) / 4)) ^ 2 * (π / (2 * π)) ^ ((finrank ℝ E : ℝ) / 2) =
+      1 := by
+    rw [show π / (2 * π) = (2 : ℝ)⁻¹ by field_simp, Real.inv_rpow (by norm_num),
+      ← Real.rpow_mul_natCast (by norm_num), Nat.cast_ofNat,
+      show (finrank ℝ E : ℝ) / 4 * 2 = finrank ℝ E / 2 by ring]
+    exact mul_inv_cancel₀ (by positivity)
   refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
-  rw [hsmul, norm_smul, mul_pow, hsq, Complex.norm_real, Real.norm_eq_abs, sq_abs,
-    ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), ofReal_re,
-    show π / (2 * π) = (2 : ℝ)⁻¹ by field_simp, Nat.cast_ofNat,
-    show (finrank ℝ E : ℝ) / 4 * 2 = (finrank ℝ E : ℝ) / 2 by ring,
-    ← Real.mul_rpow (by norm_num) (by norm_num)]
-  norm_num
+  rw [hsmul, norm_smul, mul_pow, hsq]
+  simpa using hc
 
 local notation "γ" => SchwartzMap.toLp (unitGaussian E) 2 (volume : Measure E)
 
@@ -132,7 +135,7 @@ theorem stft_unitGaussian (x ω : E) :
         refine integral_congr_ae ?_
         filter_upwards [hrep, hrep'] with t h1 h2
         rw [h1, h2, unitGaussian_mul_conj_sub]
-        rfl
+        simp only [K, Pi.smul_apply, smul_eq_mul]
     _ = K * (Real.fourierChar (-⟪(2 : ℝ)⁻¹ • x, ω⟫_ℝ) •
           ((π / (2 * π) : ℂ) ^ (finrank ℝ E / 2 : ℂ) *
             cexp (-π ^ 2 * ‖ω‖ ^ 2 / (2 * π)))) := by
@@ -148,7 +151,7 @@ theorem stft_unitGaussian (x ω : E) :
             push_cast
             ring
           · push_cast
-            rfl
+            ring
         have h2 : cexp (-π ^ 2 * ‖ω‖ ^ 2 / (2 * π)) = (Real.exp (-(π / 2) * ‖ω‖ ^ 2) : ℂ) := by
           rw [Complex.ofReal_exp]
           congr 1
