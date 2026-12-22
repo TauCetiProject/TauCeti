@@ -61,17 +61,11 @@ below `p`. -/
 theorem card_le_eigenvalues_eq_iff (hA : A.IsHermitian) {c : ℝ} {p : ℕ} :
     #{i | c ≤ hA.eigenvalues i} = p ↔
       p ≤ Fintype.card ι ∧ ∀ j : Fin (Fintype.card ι), c ≤ hA.eigenvalues₀ j ↔ (j : ℕ) < p := by
-  have hle : #{i | c ≤ hA.eigenvalues i} ≤ Fintype.card ι :=
-    (card_filter_le _ _).trans_eq card_univ
-  refine ⟨?_, fun ⟨_, h⟩ ↦ ?_⟩
+  refine ⟨?_, fun ⟨hp, h⟩ ↦ ?_⟩
   · rintro rfl
-    exact ⟨hle, fun j ↦ (hA.lt_card_le_eigenvalues_iff c j).symm⟩
-  -- Compare the count `k` with `p` at the index `min k p`, which lies below `N`.
-  set k := #{i | c ≤ hA.eigenvalues i}
-  rcases lt_trichotomy k p with hkp | hkp | hkp
-  · exact absurd ((hA.lt_card_le_eigenvalues_iff c ⟨k, by omega⟩).2 ((h _).2 hkp)) (lt_irrefl k)
-  · exact hkp
-  · exact absurd ((h _).1 ((hA.lt_card_le_eigenvalues_iff c ⟨p, by omega⟩).1 hkp)) (lt_irrefl p)
+    exact ⟨card_le_univ _, fun j ↦ (hA.lt_card_le_eigenvalues_iff c j).symm⟩
+  rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (c ≤ ·),
+    filter_congr (fun j _ ↦ h j), Fin.card_filter_val_lt, min_eq_right hp]
 
 /-- For `0 < p < N`, exactly `p` eigenvalues of a Hermitian matrix of size `N`, counted with
 multiplicity, are at least `c` iff `λ_p ≥ c > λ_{p+1}`, where `λ_{j+1}` is the sorted eigenvalue
@@ -80,13 +74,8 @@ theorem card_le_eigenvalues_eq_iff_of_lt (hA : A.IsHermitian) {c : ℝ} {p : ℕ
     (hpN : p < Fintype.card ι) :
     #{i | c ≤ hA.eigenvalues i} = p ↔
       c ≤ hA.eigenvalues₀ ⟨p - 1, by omega⟩ ∧ hA.eigenvalues₀ ⟨p, hpN⟩ < c := by
-  rw [card_le_eigenvalues_eq_iff]
-  refine ⟨fun ⟨_, h⟩ ↦ ⟨(h _).2 (by simp only; omega), lt_of_not_ge fun h' ↦ ?_⟩,
-    fun ⟨h₁, h₂⟩ ↦ ⟨hpN.le, fun j ↦ ⟨fun hj ↦ ?_, fun hj ↦ ?_⟩⟩⟩
-  · exact lt_irrefl p ((h _).1 h')
-  · by_contra hjp
-    exact (hj.trans (hA.eigenvalues₀_antitone (Fin.mk_le_of_le_val (by omega)))).not_gt h₂
-  · exact h₁.trans (hA.eigenvalues₀_antitone (Fin.le_def.2 (by simp only; omega)))
+  simp only [← not_le, ← hA.lt_card_le_eigenvalues_iff]
+  omega
 
 /-- Some threshold `c` has exactly `p` eigenvalues of a Hermitian matrix of size `N`, counted with
 multiplicity, at least `c` iff `p ≤ N` and every sorted eigenvalue of index below `p` is larger
