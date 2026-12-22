@@ -14,8 +14,9 @@ public import TauCeti.Examples.AlgebraicGeometry.Sites.Etale.QuadraticLocalSyste
 # Monodromy of the quadratic local system on `Spec ℝ`
 
 At the geometric point `Spec ℂ ⟶ Spec ℝ`, the monodromy equivalence
-`TauCeti.FiniteEtaleScheme.finiteLisseMonodromyEquivalence` sends the nonconstant finite lisse
-sheaf `TauCeti.Examples.QuadraticLocalSystem.quadraticLocalSystem` of `ℤ/3`-modules to `ℤ/3` with
+`TauCeti.FiniteEtaleScheme.lisseMonodromyEquivalence` sends the nonconstant finite lisse sheaf
+`TauCeti.Examples.QuadraticLocalSystem.quadraticLocalSystem` of `ℤ/3`-modules, as a locally
+constant sheaf with finite values (`TauCeti.Examples.LisseMonodromy.quadraticSheaf`), to `ℤ/3` with
 complex conjugation acting by `-1`
 (`TauCeti.Examples.LisseMonodromy.etaleStalkQuadraticLocalSystemEquiv_monodromyRepresentation`),
 and the constant sheaf on `ℤ/3` to a trivial representation. The two representations are not
@@ -41,7 +42,7 @@ noncomputable def conjLoop : EtaleFundamentalGroup complexPoint :=
 /-- The quadratic local system, as a locally constant sheaf with finite values. -/
 noncomputable abbrev quadraticSheaf : LocallyConstantModuleSheaf (Spec (.of ℝ)) (ZMod 3) :=
   ⟨quadraticLocalSystem,
-    isLocallyConstantIn_finite_iff_isFiniteLisse.2 isFiniteLisse_quadraticLocalSystem⟩
+    Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.2 isFiniteLisse_quadraticLocalSystem⟩
 
 /-- Complex conjugation acts by `-1` on the stalk at `Spec ℂ` of the quadratic local system. -/
 theorem monodromyRepresentation_quadraticSheaf_conjLoop

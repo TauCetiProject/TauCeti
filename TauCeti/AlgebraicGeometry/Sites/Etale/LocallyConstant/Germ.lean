@@ -48,6 +48,8 @@ private noncomputable def constToPushforward : (Functor.const (X.Etale)ᵒᵖ).o
       (smallEtaleTopology S)).obj F).obj where
   app W := φ ≫ F.obj.map (toMk u W.unop).op
   naturality V W g := by
+    -- The constant presheaf sends `g` to `𝟙 M` (`Functor.const_obj_map`), and the pushforward
+    -- along `u.smallEtaleMap` sends it to the restriction along `u.smallEtaleMap.map g.unop`.
     change 𝟙 M ≫ φ ≫ _ = (φ ≫ _) ≫ F.obj.map (u.smallEtaleMap.map g.unop).op
     rw [Category.id_comp, Category.assoc, ← F.obj.map_comp, ← op_comp, map_toMk]
 
@@ -96,9 +98,11 @@ theorem nonempty_smallEtalePullback_iso_constantSheaf_of_bijective_germ :
       (constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M) := by
   have hinj : Presheaf.IsLocallyInjective (smallEtaleTopology X) (constToPushforward F u φ) := by
     refine ⟨fun {W} (m : M) (m' : M) hm ↦ mem_of_forall_fiber u _ fun Ω _ _ y w ↦ ?_⟩
+    -- `constToPushforward` at `W` is `φ` followed by restriction along `toMk u W.unop`.
     have hm : F.obj.map (toMk u W.unop).op (φ m) = F.obj.map (toMk u W.unop).op (φ m') := hm
     -- The germs of `φ m` and `φ m'` agree at the image of `w` in `X`.
     obtain rfl : m = m' := (h Ω y ((pointSmallEtale y).fiber.map (toMk u W.unop) w)).1 <| by
+      -- The germ of `φ m` at the image of `w` in `X`, as a section over `Etale.mk u`.
       change (pointSmallEtale y).toPresheafFiber _ _ F.obj (φ m) =
         (pointSmallEtale y).toPresheafFiber _ _ F.obj (φ m')
       rw [← GrothendieckTopology.Point.toPresheafFiber_w_apply, hm,
@@ -106,6 +110,7 @@ theorem nonempty_smallEtalePullback_iso_constantSheaf_of_bijective_germ :
     exact ⟨_, 𝟙 _, w, by simp, fun V' g k _ ↦ rfl⟩
   have hsurj : Presheaf.IsLocallySurjective (smallEtaleTopology X) (constToPushforward F u φ) := by
     refine ⟨fun {W} s ↦ mem_of_forall_fiber u _ fun Ω _ _ y w ↦ ?_⟩
+    -- A section of the pushforward over `W` is a section of `F` over `u.smallEtaleMap.obj W`.
     let s : F.obj.obj (op (u.smallEtaleMap.obj W)) := s
     obtain ⟨m, hm⟩ := (h Ω y ((pointSmallEtale y).fiber.map (toMk u W) w)).2
       ((pointSmallEtale y).toPresheafFiber _ w F.obj s)
@@ -114,6 +119,7 @@ theorem nonempty_smallEtalePullback_iso_constantSheaf_of_bijective_germ :
       (F.obj.map (toMk u W).op (φ m)) s).1
         ((GrothendieckTopology.Point.toPresheafFiber_w_apply ..).trans hm)
     refine ⟨V, f, v, hv, fun V' g k hk ↦ ⟨m, ?_⟩⟩
+    -- Unfold `constToPushforward` at `V'` and the pushforward's restriction along `g`.
     change F.obj.map (toMk u V').op (φ m) = F.obj.map (u.smallEtaleMap.map g).op s
     rw [← map_toMk u g, ← hk, op_comp, op_comp, F.obj.map_comp, F.obj.map_comp]
     exact congrArg (F.obj.map k.op) hf

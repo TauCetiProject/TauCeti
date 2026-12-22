@@ -8,7 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.LisseMonodromy.Basic
 import Mathlib.Algebra.Module.TransferInstance
 import TauCeti.AlgebraicGeometry.Sites.Etale.GermExt
-import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstantGerm
+import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant.Germ
+import TauCeti.CategoryTheory.Galois.SmoothRepresentation
+import TauCeti.CategoryTheory.Sites.Point.Basic
+import TauCeti.CategoryTheory.Sites.PreservesSheafification
 
 /-!
 # The monodromy equivalence for locally constant sheaves of finite modules
@@ -79,20 +82,6 @@ private structure PathPoint (U : S.Etale) where
   lift : (Scheme.pointSmallEtale pt).fiber.obj U
 
 attribute [local instance] PathPoint.field PathPoint.isSepClosed
-
-/-- Two lifts of a geometric point come from a common étale neighbourhood. -/
-private theorem exists_common_refinement {K : Type u} [Field K] [IsSepClosed K]
-    (y : Spec (.of K) ⟶ S) {U V : S.Etale} (u : (Scheme.pointSmallEtale y).fiber.obj U)
-    (v : (Scheme.pointSmallEtale y).fiber.obj V) :
-    ∃ (W : S.Etale) (f : W ⟶ U) (g : W ⟶ V) (w : (Scheme.pointSmallEtale y).fiber.obj W),
-      (Scheme.pointSmallEtale y).fiber.map f w = u ∧
-        (Scheme.pointSmallEtale y).fiber.map g w = v := by
-  have := (Scheme.pointSmallEtale y).isCofiltered
-  let A := Functor.elementsMk (Scheme.pointSmallEtale y).fiber U u
-  let B := Functor.elementsMk (Scheme.pointSmallEtale y).fiber V v
-  exact ⟨(IsCofiltered.min A B).obj, (IsCofiltered.minToLeft A B).hom,
-    (IsCofiltered.minToRight A B).hom, (IsCofiltered.min A B).val,
-    (IsCofiltered.minToLeft A B).map_val, (IsCofiltered.minToRight A B).map_val⟩
 
 /-- The image of a lifted geometric point under a morphism of étale `S`-schemes. -/
 private noncomputable def PathPoint.map {U V : S.Etale} (f : U ⟶ V) (i : PathPoint x U) :
@@ -191,51 +180,23 @@ private theorem IsFrame.exists_res_eq {V : S.Etale} {a : M → D.Sec V} (ha : D.
     (by rw [hσ, Representation.self_inv_apply])
   exact ⟨W, f, w, _, hw, h⟩
 
-private theorem stalkPathIso_inv_app_germ {K : Type u} [Field K] [IsSepClosed K]
-    {y : Spec (.of K) ⟶ S} (γ : EtalePath x y) (F : LocallyConstantSheaf S)
-    {X : FiniteEtaleScheme S} (p : (fiber y).obj X)
-    (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
-    (stalkPathIso γ).inv.app F (germ y p F.obj s) = germ x (γ.inv.app X p) F.obj s := by
-  have h : γ.hom.app X (γ.inv.app X p) = p := ConcreteCategory.congr_hom (γ.inv_hom_id_app X) p
-  refine (((stalkPathIso γ).app F).toEquiv.symm_apply_eq).2 ?_
-  exact ((stalkPathIso_hom_app_germ γ F _ s).trans (by rw [h])).symm
-
 variable [Finite M] [ρ.IsSmooth]
-
-omit D in
-/-- A finite continuous representation is trivialized by a pointed Galois object `X`: an element of
-the fundamental group acts on `M` through its effect on the point of `X`. -/
-private theorem exists_pointedGaloisObject [ConnectedSpace S] :
-    ∃ X : PointedGaloisObject (fiber x), ∀ σ τ : EtaleFundamentalGroup x,
-      σ • X.pt = τ • X.pt → ∀ m : M, ρ σ m = ρ τ m := by
-  -- The elements of the fundamental group which act trivially on `M` are a neighbourhood of `1`.
-  have hN : (⋂ m : M, (ρ.stabilizer m : Set (EtaleFundamentalGroup x))) ∈
-      nhds (1 : EtaleFundamentalGroup x) :=
-    (isOpen_iInter_of_finite fun m ↦ Representation.IsSmooth.isOpen_stabilizer m).mem_nhds
-      (Set.mem_iInter.2 fun m ↦ one_mem _)
-  obtain ⟨X, -, hX⟩ := (nhds_one_has_basis_stabilizers (fiber x)).mem_iff.1 hN
-  refine ⟨X, fun σ τ h m ↦ ?_⟩
-  have h₁ : τ⁻¹ * σ ∈ ρ.stabilizer m := Set.mem_iInter.1 (hX (a := τ⁻¹ * σ) (by
-    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, mul_smul, h, inv_smul_smul])) m
-  have h₂ : ρ (τ⁻¹ * σ) m = m := h₁
-  rw [map_mul, mul_apply_eq_comp] at h₂
-  rw [← ρ.self_inv_apply τ (ρ σ m), h₂]
 
 /-- There is a frame over a finite étale `S`-scheme with nonempty geometric fibre. -/
 private theorem exists_isFrame [ConnectedSpace S] :
     ∃ (X : FiniteEtaleScheme S) (_ : (fiber x).obj X) (a : M → D.Sec ((toEtale S).obj X)),
       D.IsFrame a := by
-  obtain ⟨X, htriv⟩ := exists_pointedGaloisObject (ρ := ρ)
+  obtain ⟨X, htriv⟩ := exists_pointedGaloisObject_apply_eq_of_isSmooth (fiber x) ρ
   have := X.isGalois
   choose g hg using fun p : (fiber x).obj X.obj ↦ MulAction.exists_smul_eq
     (EtaleFundamentalGroup x) X.pt p
   -- The section attached to `m` has germ `ρ σ m` at `σ • X.pt`.
   have key (m : M) : ∃ s : D.Sec ((toEtale S).obj X.obj), ∀ p : (fiber x).obj X.obj,
       D.equiv (germ x p D.sheaf.obj s) = ρ (g p) m := by
-    let δ := ((toLocallyConstantSheafCompStalkIso x).app X.obj).toEquiv
+    let δ : (locallyConstantStalk x).obj ((toLocallyConstantSheaf S).obj X.obj) ≃
+        (fiber x).obj X.obj := ((toLocallyConstantSheafCompStalkIso x).app X.obj).toEquiv
     have hδ (σ : EtaleFundamentalGroup x) (p : (fiber x).obj X.obj) :
-        δ.symm (σ • p) = SMul.smul
-          (α := (locallyConstantStalk x).obj ((toLocallyConstantSheaf S).obj X.obj)) σ (δ.symm p) :=
+        δ.symm (σ • p) = σ • δ.symm p :=
       toLocallyConstantSheafCompStalkIso_inv_app_smul X.obj σ p
     obtain ⟨φ, hφ⟩ := exists_locallyConstantStalk_map_eq (x := x)
       (F := (toLocallyConstantSheaf S).obj X.obj) (G := D.sheaf)
@@ -271,7 +232,8 @@ private theorem exists_isFrame_near [ConnectedSpace S] {U : S.Etale} (i : PathPo
   obtain ⟨X, p, a, ha⟩ := D.exists_isFrame
   let q : (Scheme.pointSmallEtale i.pt).fiber.obj ((toEtale S).obj X) :=
     (fiberCompInclIso i.pt).hom.app X (i.path.hom.app X p)
-  obtain ⟨V, f, g, v, hv, -⟩ := exists_common_refinement i.pt i.lift q
+  obtain ⟨V, v, f, g, hv, -⟩ := (Scheme.pointSmallEtale i.pt).exists_fiber_map_eq_fiber_map_eq
+    i.lift q
   exact ⟨V, f, v, _, hv, ha.res D g⟩
 
 variable [ConnectedSpace S]
@@ -323,14 +285,23 @@ private noncomputable def sections (U : S.Etale) : ModuleCat.{u} Λ :=
   ModuleCat.of Λ (D.Sec U)
 
 private theorem ev_add {U : S.Etale} (i : PathPoint x U) (s t : D.sections U) :
-    D.ev i (s + t : D.sections U) = D.ev i s + D.ev i t :=
-  congrFun (congrArg Subtype.val ((D.equivValues U).apply_symm_apply
-    (D.equivValues U s + D.equivValues U t))) i
+    D.ev i (s + t : D.sections U) = D.ev i s + D.ev i t := by
+  -- The addition of `D.sections U`, a module on `D.Sec U` by `ModuleCat.of`, is transferred from
+  -- `D.values U` along `equivValues` (`Equiv.add_def`).
+  have h : D.equivValues U (s + t) = D.equivValues U s + D.equivValues U t :=
+    (congrArg (D.equivValues U) ((D.equivValues U).add_def s t)).trans
+      ((D.equivValues U).apply_symm_apply _)
+  -- The value at `i` of a section is the `i`-th coordinate of its image under `equivValues`.
+  exact congrFun (congrArg Subtype.val h) i
 
 private theorem ev_smul {U : S.Etale} (i : PathPoint x U) (c : Λ) (s : D.sections U) :
-    D.ev i (c • s : D.sections U) = c • D.ev i s :=
-  congrFun (congrArg Subtype.val ((D.equivValues U).apply_symm_apply
-    (c • D.equivValues U s))) i
+    D.ev i (c • s : D.sections U) = c • D.ev i s := by
+  -- The scalar multiplication of `D.sections U` is transferred from `D.values U` along
+  -- `equivValues` (`Equiv.smul_def`).
+  have h : D.equivValues U (c • s) = c • D.equivValues U s :=
+    (congrArg (D.equivValues U) ((D.equivValues U).smul_def c s)).trans
+      ((D.equivValues U).apply_symm_apply _)
+  exact congrFun (congrArg Subtype.val h) i
 
 /-- The presheaf of modules of sections. -/
 private noncomputable def modulePresheaf : S.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ where
@@ -354,7 +325,8 @@ private noncomputable def modulePresheaf : S.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ wh
 
 /-- The sheaf of modules of sections. -/
 private noncomputable def moduleSheaf : Sheaf (Scheme.smallEtaleTopology S) (ModuleCat.{u} Λ) :=
-  ⟨D.modulePresheaf, Scheme.isSheaf_of_isSheaf_comp_forget_moduleCat D.sheaf.obj.property⟩
+  ⟨D.modulePresheaf, Presheaf.isSheaf_of_isSheaf_comp_of_preservesSheafification
+    (CategoryTheory.forget (ModuleCat.{u} Λ)) D.sheaf.obj.property⟩
 
 private theorem toPresheafFiber_eq_iff {U : S.Etale} (i : PathPoint x U) (s t : D.sections U) :
     (Scheme.pointSmallEtale i.pt).toPresheafFiber U i.lift D.moduleSheaf.obj s =
@@ -396,7 +368,8 @@ private theorem isLocallyConstantIn_moduleSheaf :
     rw [hσ, hσ] at this
     simpa using congrArg (ρ σ⁻¹) this
   · obtain ⟨U, u', s, rfl⟩ := (Scheme.pointSmallEtale y).toPresheafFiber_jointly_surjective b
-    obtain ⟨W, f, g, w, rfl, rfl⟩ := exists_common_refinement y u' u
+    obtain ⟨W, w, f, g, rfl, rfl⟩ :=
+      (Scheme.pointSmallEtale y).exists_fiber_map_eq_fiber_map_eq u' u
     let j : PathPoint x W := ⟨y, γ, w⟩
     refine ⟨ρ σ⁻¹ (D.ev j (D.res f s)), ?_⟩
     refine ((Scheme.pointSmallEtale y).toPresheafFiber_w_apply g w D.moduleSheaf.obj _).symm.trans
@@ -428,6 +401,8 @@ private theorem stalkEquiv_toPresheafFiber {U : S.Etale}
   refine ((Scheme.pointSmallEtale x).toPresheafFiber_naturality_apply
     D.forgetModuleModelIso.hom.hom.hom U u _).trans ?_
   rw [stalkPathIso_refl]
+  -- `forgetModuleModelIso` has identity components (`Iso.refl`), so both sides are the germ of
+  -- `s` at `u`.
   rfl
 
 private theorem stalkEquiv_monodromyRepresentation (σ : EtaleFundamentalGroup x)
@@ -444,6 +419,7 @@ private noncomputable def stalkLinearEquiv : (etaleStalk Λ x).obj D.moduleModel
   map_add' a b := by
     obtain ⟨U, u, s, t, rfl, rfl⟩ :=
       (Scheme.pointSmallEtale x).toPresheafFiber_jointly_surjective₂ (P := D.moduleSheaf.obj) a b
+    -- The underlying function is `D.stalkEquiv`.
     change D.stalkEquiv _ = D.stalkEquiv _ + D.stalkEquiv _
     refine (congrArg D.stalkEquiv (map_add ((Scheme.pointSmallEtale x).toPresheafFiber U u
       D.moduleSheaf.obj).hom s t).symm).trans ?_
@@ -453,6 +429,7 @@ private noncomputable def stalkLinearEquiv : (etaleStalk Λ x).obj D.moduleModel
   map_smul' c a := by
     obtain ⟨U, u, s, rfl⟩ :=
       (Scheme.pointSmallEtale x).toPresheafFiber_jointly_surjective (P := D.moduleSheaf.obj) a
+    -- The underlying function is `D.stalkEquiv`.
     change D.stalkEquiv _ = c • D.stalkEquiv _
     refine (congrArg D.stalkEquiv (map_smul ((Scheme.pointSmallEtale x).toPresheafFiber U u
       D.moduleSheaf.obj).hom c s).symm).trans ?_
@@ -472,13 +449,17 @@ public instance essSurj_lisseMonodromy : (lisseMonodromy (S := S) Λ x).EssSurj 
     have : Finite V.obj.obj.V := V.property
     let ρ := V.obj.obj.ρ
     have : ρ.IsSmooth := V.obj.property
-    let act : MulAction (EtaleFundamentalGroup x) V.obj.obj.V :=
-      { smul σ m := ρ σ m
-        one_smul m := by change ρ 1 m = m; rw [map_one]; rfl
-        mul_smul σ τ m := by change ρ (σ * τ) m = ρ σ (ρ τ m); rw [map_mul]; rfl }
+    -- The action of the fundamental group on the underlying set of `V` through `ρ`.
+    let : MulAction (EtaleFundamentalGroup x) V.obj.obj.V := MulAction.compHom _ ρ
+    have hsmul (σ : EtaleFundamentalGroup x) (m : V.obj.obj.V) : σ • m = ρ σ m := by
+      rw [MulAction.compHom_smul_def, Module.End.smul_def]
+    have hstab (m : V.obj.obj.V) :
+        MulAction.stabilizer (EtaleFundamentalGroup x) m = ρ.stabilizer m := by
+      ext σ
+      rw [MulAction.mem_stabilizer_iff, Representation.mem_stabilizer, hsmul]
     obtain ⟨T, e, he⟩ := exists_equiv_locallyConstantStalk (x := x) V.obj.obj.V
-      fun m ↦ Representation.IsSmooth.isOpen_stabilizer (ρ := ρ) m
-    let D : SetModel ρ := ⟨T, e, he⟩
+      fun m ↦ hstab m ▸ Representation.IsSmooth.isOpen_stabilizer (ρ := ρ) m
+    let D : SetModel ρ := ⟨T, e, fun σ a ↦ (he σ a).trans (hsmul σ _)⟩
     exact ⟨D.moduleModel, ⟨ObjectProperty.isoMk _ (SmoothRep.mkIso D.stalkLinearEquiv fun σ ↦
       LinearMap.ext fun a ↦ D.stalkEquiv_monodromyRepresentation σ a)⟩⟩
 
@@ -491,7 +472,7 @@ connected scheme `S` with a geometric point `x`, the stalk at `x` with its monod
 equivalence from étale sheaves of `Λ`-modules on `S` which are locally constant with finite values
 to finite `Λ`-modules with a continuous linear action of the étale fundamental group at `x`. -/
 @[expose] public noncomputable def lisseMonodromyEquivalence :
-    LocallyConstantModuleSheaf S Λ ≌ FiniteSmoothRep Λ (EtaleFundamentalGroup x) :=
+    LocallyConstantModuleSheaf S Λ ≌ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) :=
   (lisseMonodromy Λ x).asEquivalence
 
 /-- The functor of `lisseMonodromyEquivalence` is the stalk with its monodromy action. -/
@@ -507,9 +488,9 @@ equivalence from finite lisse étale sheaves of `Λ`-modules on `S` to finite `�
 continuous linear action of the étale fundamental group at `x`. -/
 @[expose] public noncomputable def finiteLisseMonodromyEquivalence [Finite Λ] :
     ObjectProperty.FullSubcategory (fun F : Sheaf (Scheme.smallEtaleTopology S) (ModuleCat.{u} Λ) ↦
-      F.IsFiniteLisse) ≌ FiniteSmoothRep Λ (EtaleFundamentalGroup x) :=
+      F.IsFiniteLisse) ≌ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) :=
   (ObjectProperty.fullSubcategoryCongr (funext fun _ ↦
-    propext isLocallyConstantIn_finite_iff_isFiniteLisse.symm)).trans
+    propext Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.symm)).trans
       (lisseMonodromyEquivalence Λ x)
 
 /-- `finiteLisseMonodromyEquivalence` sends a finite lisse sheaf to its stalk with the monodromy
@@ -519,7 +500,7 @@ public theorem finiteLisseMonodromyEquivalence_functor_obj [Finite Λ]
     (F : ObjectProperty.FullSubcategory (fun F : Sheaf (Scheme.smallEtaleTopology S)
       (ModuleCat.{u} Λ) ↦ F.IsFiniteLisse)) :
     (finiteLisseMonodromyEquivalence Λ x).functor.obj F = (lisseMonodromy Λ x).obj
-      ⟨F.obj, isLocallyConstantIn_finite_iff_isFiniteLisse.2 F.property⟩ :=
+      ⟨F.obj, Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.2 F.property⟩ :=
   (rfl)
 
 end TauCeti.FiniteEtaleScheme

@@ -16,7 +16,7 @@ Let `S` be a scheme with a geometric point `x`. The étale fundamental group
 of sets on `S` that is locally constant with finite values, through transport of stalks along loops
 (`TauCeti.FiniteEtaleScheme.stalkPathIso`). When `S` is connected, the stalk with this action
 determines the sheaf: a morphism of finite locally constant sheaves is determined by its map of
-stalks at `x` (`TauCeti.FiniteEtaleScheme.locallyConstantStalk_faithful`), every equivariant map of
+stalks at `x` (`TauCeti.FiniteEtaleScheme.faithful_locallyConstantStalk`), every equivariant map of
 stalks comes from a morphism (`TauCeti.FiniteEtaleScheme.exists_locallyConstantStalk_map_eq`), and
 every finite set with an action of the fundamental group with open stabilizers is the stalk of a
 finite locally constant sheaf (`TauCeti.FiniteEtaleScheme.exists_equiv_locallyConstantStalk`).
@@ -28,14 +28,17 @@ and finite locally constant sheaves, in the form in which they are applied to sh
 ## Main definitions
 
 * `TauCeti.FiniteEtaleScheme.instMulActionLocallyConstantStalk`: the monodromy action of the
-  étale fundamental group on the stalk of a finite locally constant sheaf of sets.
+  étale fundamental group on the stalk of a finite locally constant sheaf of sets. The same action
+  is also an instance on the stalk written as `(Scheme.pointSmallEtale x).sheafFiber.obj F.obj`
+  (`TauCeti.FiniteEtaleScheme.instMulActionSheafFiber`), the form `simp` puts the stalk in and the
+  codomain of `TauCeti.FiniteEtaleScheme.germ`.
 
 ## Main results
 
 * `TauCeti.FiniteEtaleScheme.smul_germ`: `σ` sends the germ at `p` of a section over a finite étale
   scheme to its germ at `σ • p`.
 * `TauCeti.FiniteEtaleScheme.isOpen_stabilizer_locallyConstantStalk`: the action is continuous.
-* `TauCeti.FiniteEtaleScheme.locallyConstantStalk_faithful`,
+* `TauCeti.FiniteEtaleScheme.faithful_locallyConstantStalk`,
   `TauCeti.FiniteEtaleScheme.exists_locallyConstantStalk_map_eq`,
   `TauCeti.FiniteEtaleScheme.exists_equiv_locallyConstantStalk`: over a connected scheme, finite
   locally constant sheaves are finite sets with a continuous action of the fundamental group.
@@ -62,28 +65,37 @@ noncomputable instance instMulActionLocallyConstantStalk (F : LocallyConstantShe
     MulAction (EtaleFundamentalGroup x) ((locallyConstantStalk x).obj F) where
   smul σ a := (stalkPathIso σ.asIso).hom.app F a
   one_smul a := by
-    change (stalkPathIso (Iso.refl (fiber x))).hom.app F a = a
-    rw [stalkPathIso_refl]
-    rfl
+    -- Unfold the action being defined.
+    change (stalkPathIso (1 : EtaleFundamentalGroup x).asIso).hom.app F a = a
+    simp [Aut.one_asIso]
   mul_smul σ τ a := by
-    change (stalkPathIso (τ.asIso ≪≫ σ.asIso)).hom.app F a = _
-    rw [stalkPathIso_trans]
-    rfl
+    -- Unfold the action being defined.
+    change (stalkPathIso (σ * τ).asIso).hom.app F a =
+      (stalkPathIso σ.asIso).hom.app F ((stalkPathIso τ.asIso).hom.app F a)
+    simp [Aut.mul_asIso]
+
+/-- The monodromy action on the stalk of a finite locally constant sheaf of sets, with the stalk
+written as the fibre of the underlying sheaf. This is the form `simp` puts the stalk in, by
+`CategoryTheory.Functor.comp_obj`, and the codomain of `TauCeti.FiniteEtaleScheme.germ`; it is
+`instMulActionLocallyConstantStalk`. -/
+noncomputable instance instMulActionSheafFiber (F : LocallyConstantSheaf S) :
+    MulAction (EtaleFundamentalGroup x) ((Scheme.pointSmallEtale x).sheafFiber.obj F.obj) :=
+  instMulActionLocallyConstantStalk x F
 
 variable {x}
 
 /-- The monodromy action is transport of stalks along loops. -/
-theorem smul_def (σ : EtaleFundamentalGroup x) (F : LocallyConstantSheaf S)
+theorem locallyConstantStalk_smul_def (σ : EtaleFundamentalGroup x) (F : LocallyConstantSheaf S)
     (a : (locallyConstantStalk x).obj F) : σ • a = (stalkPathIso σ.asIso).hom.app F a :=
   (rfl)
 
 /-- **Monodromy moves germs.** An element `σ` of the étale fundamental group sends the germ at `p`
 of a section over a finite étale `S`-scheme `X` to its germ at `σ • p`. -/
+@[simp]
 theorem smul_germ (σ : EtaleFundamentalGroup x) (F : LocallyConstantSheaf S)
     {X : FiniteEtaleScheme S} (p : (fiber x).obj X)
     (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
-    SMul.smul (α := (locallyConstantStalk x).obj F) σ (germ x p F.obj s) =
-      germ x (σ • p) F.obj s :=
+    σ • germ x p F.obj s = germ x (σ • p) F.obj s :=
   stalkPathIso_hom_app_germ σ.asIso F p s
 
 /-- Morphisms of finite locally constant sheaves induce equivariant maps of stalks. -/
@@ -97,7 +109,7 @@ sections. -/
 theorem toLocallyConstantSheafCompStalkIso_inv_app_smul (X : FiniteEtaleScheme S)
     (σ : EtaleFundamentalGroup x) (p : (fiber x).obj X) :
     (toLocallyConstantSheafCompStalkIso x).inv.app X (σ • p) =
-      SMul.smul (α := (locallyConstantStalk x).obj ((toLocallyConstantSheaf S).obj X)) σ
+      HSMul.hSMul (β := (locallyConstantStalk x).obj ((toLocallyConstantSheaf S).obj X)) σ
         ((toLocallyConstantSheafCompStalkIso x).inv.app X p) :=
   (stalkPathIso_hom_app_toLocallyConstantSheaf σ.asIso X p).symm
 
@@ -143,7 +155,7 @@ variable [ConnectedSpace S]
 variable (x) in
 /-- **The stalk at one point is faithful.** Over a connected scheme, a morphism of finite locally
 constant sheaves of sets is determined by its map of stalks at one geometric point. -/
-instance locallyConstantStalk_faithful : (locallyConstantStalk (S := S) x).Faithful := by
+instance faithful_locallyConstantStalk : (locallyConstantStalk (S := S) x).Faithful := by
   have : (toLocallyConstantSheaf S ⋙ locallyConstantStalk x).Faithful :=
     Functor.Faithful.of_iso (toLocallyConstantSheafCompStalkIso x).symm
   exact Functor.Faithful.of_iso (F := (locallyConstantSheafEquivalence S).inverse ⋙
@@ -171,8 +183,8 @@ theorem exists_locallyConstantStalk_map_eq {F G : LocallyConstantSheaf S}
       exact key σ p⟩
   let h : X ⟶ Y := (monodromyEquivalence x).functor.preimage g
   have hg (p : (fiber x).obj X) : (fiber x).map h p = ε'.symm (f (ε p)) := by
-    have := congr(($((monodromyEquivalence x).functor.map_preimage g)).hom.hom p)
-    exact this
+    rw [← monodromyEquivalence_functor_map_hom_hom, (monodromyEquivalence x).functor.map_preimage g]
+    exact FintypeCat.homMk_apply _ p
   refine ⟨e.inv ≫ (toLocallyConstantSheaf S).map h ≫ e'.hom, fun a ↦ ?_⟩
   obtain ⟨p, rfl⟩ := ε.surjective a
   have h₁ : (locallyConstantStalk x).map e.inv (ε p) =

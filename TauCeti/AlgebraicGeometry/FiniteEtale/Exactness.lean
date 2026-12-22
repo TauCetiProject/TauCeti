@@ -29,6 +29,9 @@ epimorphisms we use that an epimorphism of finite étale schemes is the same as 
 is surjective on underlying schemes (`TauCeti.FiniteEtaleScheme.epi_iff_surjective`), and that
 surjectivity is stable under base change.
 
+In terms of points, two points of the geometric fibres of `X` and `Y` come from a single point of
+the fibre of `X ⨯ Y` (`TauCeti.FiniteEtaleScheme.exists_fiber_prod`).
+
 ## References
 
 * H. W. Lenstra, *Galois theory for schemes*, Definition 3.1 and Section 5.
@@ -74,6 +77,19 @@ variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] (x : Spec (.of Ω) ⟶ S)
 instance : PreservesFiniteLimits (fiber x) := by
   rw [fiber_def]
   infer_instance
+
+/-- Two points of the geometric fibres of `X` and `Y` come from a point of the fibre of `X ⨯ Y`. -/
+theorem exists_fiber_prod {X Y : FiniteEtaleScheme S} (p : (fiber x).obj X) (q : (fiber x).obj Y) :
+    ∃ r : (fiber x).obj (X ⨯ Y),
+      (fiber x).map prod.fst r = p ∧ (fiber x).map prod.snd r = q := by
+  let F := fiber x ⋙ FintypeCat.incl
+  let h : IsLimit (BinaryFan.mk (F.map (prod.fst : X ⨯ Y ⟶ X)) (F.map prod.snd)) :=
+    mapIsLimitOfPreservesOfIsLimit F _ _ (prodIsProd X Y)
+  -- A pair of points is a map from a singleton to the product of the fibres.
+  obtain ⟨l, h₁, h₂⟩ := BinaryFan.IsLimit.lift' h (W := PUnit.{u + 1})
+    (TypeCat.ofHom fun _ ↦ p) (TypeCat.ofHom fun _ ↦ q)
+  exact ⟨l PUnit.unit, ConcreteCategory.congr_hom h₁ PUnit.unit,
+    ConcreteCategory.congr_hom h₂ PUnit.unit⟩
 
 /-- The geometric fibre functor preserves finite coproducts. -/
 instance : PreservesFiniteCoproducts (fiber x) := by

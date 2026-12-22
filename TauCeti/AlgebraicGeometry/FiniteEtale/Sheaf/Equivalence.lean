@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Exactness
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.LocallyConstant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Representability
 
@@ -40,6 +40,9 @@ the stalks at `x` of finite locally constant sheaves to their stalks at `y`, nat
 
 * `TauCeti.FiniteEtaleScheme.exists_germ_eq`: every element of a stalk of a finite locally constant
   sheaf is the germ of a section over a finite étale `S`-scheme.
+* `TauCeti.FiniteEtaleScheme.stalkPathIso_hom_app_germ`,
+  `TauCeti.FiniteEtaleScheme.stalkPathIso_inv_app_germ`: transport along `γ` and back moves the
+  point of germs along `γ` and its inverse.
 * `TauCeti.FiniteEtaleScheme.stalkPathIso_refl`, `TauCeti.FiniteEtaleScheme.stalkPathIso_trans`:
   transport is compatible with composition of paths.
 
@@ -205,19 +208,6 @@ theorem exists_germ_eq (F : LocallyConstantSheaf S) (a : (locallyConstantStalk x
   have h₂ := ConcreteCategory.congr_hom ((locallyConstantStalk x).mapIso e).inv_hom_id a
   exact (congrArg ((locallyConstantStalk x).map e.hom) h₁).trans h₂
 
-/-- Two points of the geometric fibres of `X` and `Y` come from a point of the fibre of `X ⨯ Y`. -/
-theorem exists_fiber_prod {X Y : FiniteEtaleScheme S} (p : (fiber x).obj X) (q : (fiber x).obj Y) :
-    ∃ r : (fiber x).obj (X ⨯ Y),
-      (fiber x).map prod.fst r = p ∧ (fiber x).map prod.snd r = q := by
-  let F := fiber x ⋙ FintypeCat.incl
-  let h : IsLimit (BinaryFan.mk (F.map (prod.fst : X ⨯ Y ⟶ X)) (F.map prod.snd)) :=
-    mapIsLimitOfPreservesOfIsLimit F _ _ (prodIsProd X Y)
-  -- A pair of points is a map from a singleton to the product of the fibres.
-  obtain ⟨l, h₁, h₂⟩ := BinaryFan.IsLimit.lift' h (W := PUnit.{u + 1})
-    (TypeCat.ofHom fun _ ↦ p) (TypeCat.ofHom fun _ ↦ q)
-  exact ⟨l PUnit.unit, ConcreteCategory.congr_hom h₁ PUnit.unit,
-    ConcreteCategory.congr_hom h₂ PUnit.unit⟩
-
 /-- Two elements of a stalk of a finite locally constant sheaf are germs, at the same point, of
 sections over the same finite étale `S`-scheme. -/
 theorem exists_germ_eq₂ (F : LocallyConstantSheaf S) (a b : (locallyConstantStalk x).obj F) :
@@ -268,6 +258,16 @@ theorem stalkPathIso_hom_app_germ (γ : EtalePath x y) (F : LocallyConstantSheaf
   rw [← locallyConstantStalk_map_homOfSection, ← locallyConstantStalk_map_homOfSection,
     ← stalkPathIso_hom_app_toLocallyConstantSheaf]
   exact ConcreteCategory.congr_hom ((stalkPathIso γ).hom.naturality (homOfSection F s)) _
+
+/-- The inverse transport along `γ` of the germ at `p` of a section over a finite étale `S`-scheme
+`X` is its germ at the image of `p` under the inverse of `γ`. -/
+theorem stalkPathIso_inv_app_germ (γ : EtalePath x y) (F : LocallyConstantSheaf S)
+    {X : FiniteEtaleScheme S} (p : (fiber y).obj X)
+    (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
+    (stalkPathIso γ).inv.app F (germ y p F.obj s) = germ x (γ.inv.app X p) F.obj s := by
+  have h : γ.hom.app X (γ.inv.app X p) = p := ConcreteCategory.congr_hom (γ.inv_hom_id_app X) p
+  refine (((stalkPathIso γ).app F).toEquiv.symm_apply_eq).2 ?_
+  exact ((stalkPathIso_hom_app_germ γ F _ s).trans (by rw [h])).symm
 
 /-- Transport along the constant path is the identity. -/
 @[simp]

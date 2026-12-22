@@ -18,7 +18,7 @@ public import TauCeti.RepresentationTheory.Smooth.Category
 Let `Λ` be a ring, `S` a scheme and `x` a geometric point of `S`. This file studies the étale
 sheaves of `Λ`-modules on `S` which are locally constant with finite values
 (`TauCeti.FiniteEtaleScheme.LocallyConstantModuleSheaf`). For a finite ring `Λ` these are the
-finite lisse sheaves (`TauCeti.FiniteEtaleScheme.isLocallyConstantIn_finite_iff_isFiniteLisse`).
+finite lisse sheaves (`CategoryTheory.Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse`).
 
 An étale path from `x` to `y` identifies the stalks at `x` and `y` of such a sheaf, `Λ`-linearly:
 it does so for the underlying sheaf of sets, and moves germs of sections over finite étale
@@ -67,22 +67,11 @@ variable (S : Scheme.{u}) (Λ : Type u) [Ring Λ]
 
 /-- The category of étale sheaves of `Λ`-modules on `S` which are locally constant with finite
 values: étale locally they are constant sheaves on modules with finitely many elements. When `Λ`
-is finite these are the finite lisse sheaves (`isLocallyConstantIn_finite_iff_isFiniteLisse`). -/
+is finite these are the finite lisse sheaves
+(`CategoryTheory.Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse`). -/
 abbrev LocallyConstantModuleSheaf : Type (u + 1) :=
   ObjectProperty.FullSubcategory (Sheaf.IsLocallyConstantIn (Scheme.smallEtaleTopology S)
     (fun M : ModuleCat.{u} Λ ↦ Finite M))
-
-variable {S Λ} in
-/-- Over a finite ring, an étale sheaf of modules is locally constant with finite values exactly
-when it is finite lisse. -/
-theorem isLocallyConstantIn_finite_iff_isFiniteLisse [Finite Λ]
-    {F : Sheaf (Scheme.smallEtaleTopology S) (ModuleCat.{u} Λ)} :
-    F.IsLocallyConstantIn (Scheme.smallEtaleTopology S) (fun M : ModuleCat.{u} Λ ↦ Finite M) ↔
-      F.IsFiniteLisse := by
-  refine ⟨.mono fun (M : ModuleCat.{u} Λ) (_ : Finite M) ↦
-    (ModuleCat.isFG_iff M).2 inferInstance, .mono fun (M : ModuleCat.{u} Λ) hM ↦ ?_⟩
-  have : Module.Finite Λ M := (ModuleCat.isFG_iff M).1 hM
-  exact Module.finite_of_finite Λ
 
 /-- The sheaf of sets underlying a sheaf of modules locally constant with finite values. -/
 noncomputable abbrev forgetModule :
@@ -227,9 +216,7 @@ theorem stalkPathLinearEquiv_trans {Ω'' : Type u} [Field Ω''] [IsSepClosed Ω'
       (stalkPathLinearEquiv γ F).trans (stalkPathLinearEquiv δ F) := by
   ext a
   obtain ⟨X, p, s, rfl⟩ := exists_module_germ_eq F a
-  rw [LinearEquiv.trans_apply]
-  simp only [stalkPathLinearEquiv_germ]
-  rfl
+  simp
 
 end Path
 
@@ -241,9 +228,9 @@ at `x` of a locally constant sheaf of finite `Λ`-modules, by transport along lo
 noncomputable def monodromyRepresentation (F : LocallyConstantModuleSheaf S Λ) :
     Representation Λ (EtaleFundamentalGroup x) ((etaleStalk Λ x).obj F.obj) where
   toFun σ := (stalkPathLinearEquiv σ.asIso F).toLinearMap
-  map_one' := LinearMap.ext fun a ↦ LinearEquiv.congr_fun (stalkPathLinearEquiv_refl F) a
-  map_mul' σ τ := LinearMap.ext fun a ↦
-    LinearEquiv.congr_fun (stalkPathLinearEquiv_trans τ.asIso σ.asIso F) a
+  map_one' := LinearMap.ext fun a ↦ by simp [Aut.one_asIso]
+  map_mul' σ τ := LinearMap.ext fun a ↦ by
+    simp [Aut.mul_asIso, stalkPathLinearEquiv_trans]
 
 /-- The monodromy representation is transport of stalks along loops. -/
 theorem monodromyRepresentation_apply (F : LocallyConstantModuleSheaf S Λ)
@@ -301,8 +288,7 @@ theorem stalkPathLinearEquiv_monodromyRepresentation {Ω' : Type u} [Field Ω'] 
   simp only [monodromyRepresentation_germ, stalkPathLinearEquiv_germ]
   -- Both germs are at the point `γ (σ • p)` of the fibre of `X` at `y`.
   congr 3
-  change γ.hom.app X (σ.asIso.hom.app X p) =
-    (γ.continuousConjAut σ).asIso.hom.app X (γ.hom.app X p)
+  rw [mulAction_def, mulAction_def]
   have h : σ.asIso.hom.app X ≫ γ.hom.app X =
       γ.hom.app X ≫ (γ.continuousConjAut σ).asIso.hom.app X := by simp [Iso.conjAut_apply]
   exact ConcreteCategory.congr_hom h p
@@ -311,17 +297,11 @@ end Representation
 
 section Functor
 
-variable (Λ) in
-/-- The category of finite continuous `Λ[G]`-modules, for a topological group `G`: the smooth
-representations of `G` over `Λ` whose underlying module is a finite set. -/
-abbrev FiniteSmoothRep (G : Type*) [Group G] [TopologicalSpace G] :=
-  ObjectProperty.FullSubcategory fun V : SmoothRep.{u} Λ G ↦ Finite V.obj.V
-
 variable (Λ x) in
 /-- **The monodromy functor.** A locally constant sheaf of finite `Λ`-modules goes to its stalk at
 `x` with the action of the étale fundamental group. -/
 @[expose] noncomputable def lisseMonodromy :
-    LocallyConstantModuleSheaf S Λ ⥤ FiniteSmoothRep Λ (EtaleFundamentalGroup x) where
+    LocallyConstantModuleSheaf S Λ ⥤ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) where
   obj F := ⟨SmoothRep.of (monodromyRepresentation x F), finite_etaleStalk F⟩
   map φ := ObjectProperty.homMk <| ObjectProperty.homMk <| Rep.ofHom
     ⟨((etaleStalk Λ x).map φ.hom).hom, fun σ ↦ LinearMap.ext fun a ↦
@@ -348,6 +328,8 @@ theorem lisseMonodromy_map_hom_hom_hom_apply {F G : LocallyConstantModuleSheaf S
 
 variable [ConnectedSpace S]
 
+/-- Over a connected scheme, a morphism of locally constant sheaves of finite modules is determined
+by its map of stalks at `x`. -/
 instance faithful_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Faithful where
   map_injective {F G φ ψ} h := by
     refine (forgetModule S Λ).map_injective ((locallyConstantStalk x).map_injective ?_)
@@ -387,12 +369,15 @@ private theorem isLinearMap_app_of_isLinearMap_stalk {F G : LocallyConstantModul
     refine (forgetModuleStalkEquiv y G).injective ?_
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     rw [forgetModuleStalkEquiv_stalkPathLinearEquiv, ← hf]
-    refine (forgetModuleStalkEquiv_toPresheafFiber G U u _).trans ?_
+    -- Pass to the underlying sheaves of sets, where `ψ` commutes with germs and with transport.
+    have hs : (Scheme.pointSmallEtale y).toPresheafFiber U u ((forgetModule S Λ).obj F).obj.obj s =
+        (stalkPathIso γ).hom.app _ (forgetModuleStalkEquiv x F a) := by
+      rw [← forgetModuleStalkEquiv_toPresheafFiber, hb, forgetModuleStalkEquiv_stalkPathLinearEquiv]
+    rw [forgetModuleStalkEquiv_toPresheafFiber]
+    -- `ψ` commutes with germs at `u`, ...
     refine ((Scheme.pointSmallEtale y).toPresheafFiber_naturality_apply ψ.hom.hom U u s).symm.trans
-      ?_
-    refine (congrArg ((locallyConstantStalk y).map ψ)
-      ((forgetModuleStalkEquiv_toPresheafFiber F U u s).symm.trans
-        ((congrArg _ hb).trans (forgetModuleStalkEquiv_stalkPathLinearEquiv γ F a)))).trans ?_
+      ((congrArg ((locallyConstantStalk y).map ψ) hs).trans ?_)
+    -- ... and with transport along `γ`.
     exact (ConcreteCategory.congr_hom ((stalkPathIso γ).hom.naturality ψ) _).symm
   constructor
   · intro s t
@@ -406,6 +391,9 @@ private theorem isLinearMap_app_of_isLinearMap_stalk {F G : LocallyConstantModul
     rw [hg, map_smul, map_smul, hg]
     exact map_smul g _ _
 
+/-- Over a connected scheme, every map of stalks at `x` of locally constant sheaves of finite
+modules which is linear and commutes with the monodromy representations comes from a morphism of
+sheaves. -/
 instance full_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Full where
   map_surjective {F G} f := by
     let f₀ : (etaleStalk Λ x).obj F.obj →ₗ[Λ] (etaleStalk Λ x).obj G.obj :=

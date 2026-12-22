@@ -53,6 +53,8 @@ theorem monodromyRepresentation_toAutContinuousMulEquiv
   -- Both lifts of `Spec Ω ⟶ Spec K` to `X` are the lift given by `p`, precomposed with `Spec σ`.
   refine Over.OverMorphism.ext ((fiberCompInclIso_hom_app_smul_left K Ω X σ p).trans ?_)
   rw [← galoisGeometricPointIso_hom_hom]
+  -- `GeometricPoint.toPointFunctor_map_hom_app_left`: a morphism of geometric points acts on lifts
+  -- by precomposition. The lift attached to `p` is a lift to `(toEtale _).obj X`, which is `X`.
   rfl
 
 end TauCeti.FiniteEtaleScheme
