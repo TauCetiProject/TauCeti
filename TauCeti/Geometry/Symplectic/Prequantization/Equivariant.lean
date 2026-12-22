@@ -35,10 +35,13 @@ compares the two connections.
   prequantum connection on the circle bundle (`TauCeti.exactPrequantumConnectionForm`), read as a
   real form through the generator of `t ↦ exp (i t)`. The two terms involving `θ` cancel: the
   right-hand side is `z (ds (dπ w) + i dt(w) s(x))`.
-* **Vertical and horizontal derivatives.** On the fundamental vector field `V` of the generator of
-  `t ↦ exp (i t)`, where `dπ (V) = 0` and `a(V) = 1`, this is `V s♯ = i s♯`
-  (`TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField`). On a horizontal
-  vector, where `a(w) = 0`, it is `ds♯ (w) = z ∇_{dπ (w)} s`
+* **Vertical and horizontal derivatives.** On the fundamental vector field `V_ξ` of an element `ξ`
+  of the Lie algebra of the circle, where `dπ (V_ξ) = 0` and `a(V_ξ) = ξ`, this is
+  `V_ξ s♯ = c i s♯`, where `c` is the coordinate of `ξ` that sends the generator of
+  `t ↦ exp (i t)` to `1` (`TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField`).
+  For the generator itself it is `V s♯ = i s♯`
+  (`TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_mfderiv_circleExp`).
+  On a horizontal vector, where `a(w) = 0`, it is `ds♯ (w) = z ∇_{dπ (w)} s`
   (`TauCeti.mvfderiv_circleEquivariantFunction_of_mem_horizontalDistribution`): covariant
   differentiation on the line is horizontal differentiation of equivariant functions.
 
@@ -61,7 +64,8 @@ character `g • v = g⁻¹ v`. The present file works directly with the trivial
 * `TauCeti.circleEquivariantFunction_horizontalLift_eq_iff`: `s♯` takes equal values at the ends
   of a horizontal lift exactly when `s` is transported along the path.
 * `TauCeti.mvfderiv_circleEquivariantFunction`: `ds♯ = z (∇ s + i a s)`.
-* `TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField`: `V s♯ = i s♯`.
+* `TauCeti.mvfderiv_circleEquivariantFunction_rightFundamentalVectorField`: `V_ξ s♯ = c i s♯`,
+  and `V s♯ = i s♯` for the generator of `t ↦ exp (i t)`.
 * `TauCeti.mvfderiv_circleEquivariantFunction_of_mem_horizontalDistribution`: on horizontal
   vectors, `ds♯ = z ∇ s`.
 
@@ -137,6 +141,37 @@ theorem circleEquivariantFunction_op_smul (s : M → ℂ) (p : P) (g : Circle) :
     PrincipalBundle.trivialFiberCoord_op_smul, ManifoldTotalSpace.proj_smul, Circle.coe_mul]
   ring
 
+/-- The equivariant function of the zero section is zero. -/
+@[simp]
+theorem circleEquivariantFunction_zero : circleEquivariantFunction (0 : M → ℂ) = 0 := by
+  funext p
+  rw [circleEquivariantFunction_apply, Pi.zero_apply, Pi.zero_apply, mul_zero]
+
+/-- The equivariant function of a sum of sections is the sum of their equivariant functions. -/
+@[simp]
+theorem circleEquivariantFunction_add (s t : M → ℂ) :
+    circleEquivariantFunction (s + t) =
+      circleEquivariantFunction s + circleEquivariantFunction t := by
+  funext p
+  simp only [circleEquivariantFunction_apply, Pi.add_apply, mul_add]
+
+/-- The equivariant function of a scalar multiple of a section is the scalar multiple of its
+equivariant function. -/
+@[simp]
+theorem circleEquivariantFunction_smul {R : Type*} [SMul R ℂ] [SMulCommClass R ℂ ℂ] (c : R)
+    (s : M → ℂ) : circleEquivariantFunction (c • s) = c • circleEquivariantFunction s := by
+  funext p
+  simp only [circleEquivariantFunction_apply, Pi.smul_apply, mul_smul_comm]
+
+/-- Multiplying a section by a function `f` on the base multiplies its equivariant function by the
+pullback `f ∘ π` of `f` to the circle bundle: `(f s)♯ = (f ∘ π) s♯`. -/
+@[simp]
+theorem circleEquivariantFunction_mul (f s : M → ℂ) :
+    circleEquivariantFunction (f * s) = (f ∘ πP) * circleEquivariantFunction s := by
+  funext p
+  simp only [circleEquivariantFunction_apply, Pi.mul_apply, Function.comp_apply]
+  ring
+
 /-- A section is determined by its equivariant function. -/
 theorem circleEquivariantFunction_injective :
     Function.Injective (circleEquivariantFunction : (M → ℂ) → P → ℂ) := fun s t h ↦
@@ -163,6 +198,7 @@ theorem mem_circleEquivariantFunctions_iff {u : P → ℂ} :
   Iff.rfl
 
 /-- The equivariant function of a section is equivariant. -/
+@[simp]
 theorem circleEquivariantFunction_mem_circleEquivariantFunctions (s : M → ℂ) :
     circleEquivariantFunction s ∈ circleEquivariantFunctions M :=
   circleEquivariantFunction_op_smul s
@@ -310,31 +346,52 @@ theorem mvfderiv_circleEquivariantFunction (θ : SmoothForm I M ℝ 1) (ℏ : �
   push_cast
   ring
 
-/-- **The vertical derivative of an equivariant function.** On the fundamental vector field `V` of
-the generator of `t ↦ exp (i t)`, the equivariant function of a section `s` differentiable at the
-base point satisfies `V s♯ = i s♯`. -/
+omit [IsManifold I ∞ M] in
+/-- **The vertical derivative of an equivariant function.** On the fundamental vector field `V_ξ`
+of an element `ξ` of the Lie algebra of the circle, the equivariant function of a section `s`
+differentiable at the base point satisfies `V_ξ s♯ = c i s♯`, where `c` is the coordinate of `ξ`
+that sends the generator of `t ↦ exp (i t)` to `1`. -/
 theorem mvfderiv_circleEquivariantFunction_rightFundamentalVectorField {s : M → ℂ} {p : P}
-    (hs : MDifferentiableAt I 𝓘(ℝ, ℂ) s (πP p)) :
+    (hs : MDifferentiableAt I 𝓘(ℝ, ℂ) s (πP p)) (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    mvfderiv (I.prod (𝓡 1)) (circleEquivariantFunction s) p
+        (rightFundamentalVectorField (I.prod (𝓡 1)) ξ p) =
+      (circleGroupLieAlgebraEquiv ξ : ℂ) * (Complex.I * circleEquivariantFunction s p) := by
+  set V := rightFundamentalVectorField (I := 𝓡 1) (G := Circle) (I.prod (𝓡 1)) ξ p
+  have hz : MDifferentiableAt (I.prod (𝓡 1)) (𝓡 1) zP p :=
+    (ManifoldTotalSpace.contMDiff_trivialFiberCoord (n := 1) p).mdifferentiableAt one_ne_zero
+  have hπ : MDifferentiableAt (I.prod (𝓡 1)) I πP p :=
+    ManifoldTotalSpace.mdifferentiableAt_proj _
+  -- `V` is vertical, and the fibre coordinate carries it to the left-invariant field of `ξ`.
+  have hV : mfderiv (I.prod (𝓡 1)) I πP p V = 0 :=
+    PrincipalBundle.mfderiv_proj_rightFundamentalVectorField p _
+  have hzV : mfderiv (I.prod (𝓡 1)) (𝓡 1) zP p V = mulInvariantVectorField ξ (zP p) :=
+    PrincipalBundle.mfderiv_rightFundamentalVectorField_of_apply_op_smul hz
+      (PrincipalBundle.trivialFiberCoord_op_smul p) ξ
+  -- `s♯` is the fibre coordinate acting on `s ∘ π`, and the Leibniz rule for the action gives
+  -- `ds♯ (V) = z (ds (dπ V) + i c s(x))`.
+  have h := mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap hz (hs.comp p hπ) V
+  rw [mvfderiv_comp_apply p hs hπ, hV, map_zero, zero_add, hzV,
+    mfderiv_inv_mul_mulInvariantVectorField, fundamentalLinearMap_circle_apply,
+    mvfderiv_coe_circle_eq_smul_I, imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv,
+    Circle.smul_def, smul_eq_mul, Complex.real_smul] at h
+  refine h.trans ?_
+  rw [circleEquivariantFunction_apply, Function.comp_apply]
+  ring
+
+omit [IsManifold I ∞ M] in
+/-- **The vertical derivative of an equivariant function, for the generator.** On the fundamental
+vector field `V` of the generator of `t ↦ exp (i t)`, the equivariant function of a section `s`
+differentiable at the base point satisfies `V s♯ = i s♯`. -/
+theorem mvfderiv_circleEquivariantFunction_rightFundamentalVectorField_mfderiv_circleExp
+    {s : M → ℂ} {p : P} (hs : MDifferentiableAt I 𝓘(ℝ, ℂ) s (πP p)) :
     mvfderiv (I.prod (𝓡 1)) (circleEquivariantFunction s) p
         (rightFundamentalVectorField (I := 𝓡 1) (G := Circle) (I.prod (𝓡 1))
           (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) p) =
       Complex.I * circleEquivariantFunction s p := by
-  set V := rightFundamentalVectorField (I := 𝓡 1) (G := Circle) (I.prod (𝓡 1))
-    (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) p
-  -- `V` is vertical, and the connection form takes the value `1` on it.
-  have hV : mfderiv (I.prod (𝓡 1)) I πP p V = 0 :=
-    PrincipalBundle.mfderiv_proj_rightFundamentalVectorField p _
-  have ha : circleGroupLieAlgebraEquiv
-      ((exactPrequantumConnectionForm (0 : SmoothForm I M ℝ 1) 1).val p ![V]) = 1 := by
-    refine (congrArg circleGroupLieAlgebraEquiv
-      ((isConnectionForm_exactPrequantumConnectionForm _ _).apply_rightFundamentalVectorField p
-        _)).trans ?_
+  have hξ : circleGroupLieAlgebraEquiv (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = 1 := by
     rw [← circleGroupLieAlgebraEquiv_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
-  -- Use the formula for the zero primitive, for which `∇` is the ordinary derivative.
-  rw [mvfderiv_circleEquivariantFunction 0 1 hs, hV, map_zero, ha,
-    circleEquivariantFunction_apply]
-  push_cast
-  ring
+  refine (mvfderiv_circleEquivariantFunction_rightFundamentalVectorField hs _).trans ?_
+  rw [hξ, Complex.ofReal_one, one_mul]
 
 /-- **Covariant derivatives are horizontal derivatives.** On a vector `w` at `p = (x, z)` that is
 horizontal for the exact prequantum connection `a = dt - π^* θ / ℏ`, the derivative of the
