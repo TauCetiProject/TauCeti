@@ -9,6 +9,7 @@ public import TauCeti.Topology.EMetricSpace.MetricCoupling
 
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.EMetricSpace.Sigma
 
 /-!
 # Gluing a family of spaces to one space along metric couplings
@@ -55,43 +56,14 @@ section PseudoEMetric
 variable {ι : Type*} {X : ι → Type*} {Y : Type*} [∀ i, PseudoEMetricSpace (X i)]
   [PseudoEMetricSpace Y] {f : ∀ i, X i → Y → ℝ≥0∞}
 
-/-- The distance inside one summand of a disjoint union, equal to `∞` between two summands. -/
-private def fiberEDist (p q : Σ i, X i) : ℝ≥0∞ :=
-  ⨅ h : p.1 = q.1, edist (h ▸ p.2) q.2
-
-private theorem fiberEDist_mk_mk (i : ι) (x x' : X i) :
-    fiberEDist (⟨i, x⟩ : Σ i, X i) ⟨i, x'⟩ = edist x x' := by
-  simp [fiberEDist]
-
-private theorem fiberEDist_of_ne {i j : ι} (hij : i ≠ j) (x : X i) (x' : X j) :
-    fiberEDist (⟨i, x⟩ : Σ i, X i) ⟨j, x'⟩ = ∞ := by
-  simp [fiberEDist, hij]
-
-private theorem fiberEDist_comm (p q : Σ i, X i) : fiberEDist p q = fiberEDist q p := by
+private theorem le_pseudoEMetricSpaceSigma_edist_add (hf : ∀ i, IsMetricCoupling (f i))
+    (p q : Σ i, X i) (y : Y) :
+    f p.1 p.2 y ≤ pseudoEMetricSpaceSigma.edist p q + f q.1 q.2 y := by
   obtain ⟨i, x⟩ := p
   obtain ⟨j, x'⟩ := q
   obtain rfl | hij := eq_or_ne i j
-  · simp [fiberEDist_mk_mk, edist_comm]
-  · rw [fiberEDist_of_ne hij, fiberEDist_of_ne hij.symm]
-
-private theorem fiberEDist_triangle (p q r : Σ i, X i) :
-    fiberEDist p r ≤ fiberEDist p q + fiberEDist q r := by
-  obtain ⟨i, x⟩ := p
-  obtain ⟨j, x'⟩ := q
-  obtain ⟨k, x''⟩ := r
-  obtain rfl | hij := eq_or_ne i j
-  · obtain rfl | hik := eq_or_ne i k
-    · simpa only [fiberEDist_mk_mk] using edist_triangle x x' x''
-    · simp [fiberEDist_of_ne hik]
-  · simp [fiberEDist_of_ne hij]
-
-private theorem le_fiberEDist_add (hf : ∀ i, IsMetricCoupling (f i)) (p q : Σ i, X i) (y : Y) :
-    f p.1 p.2 y ≤ fiberEDist p q + f q.1 q.2 y := by
-  obtain ⟨i, x⟩ := p
-  obtain ⟨j, x'⟩ := q
-  obtain rfl | hij := eq_or_ne i j
-  · simpa only [fiberEDist_mk_mk] using (hf i).le_edist_add_left x x' y
-  · simp [fiberEDist_of_ne hij]
+  · simpa only [pseudoEMetricSpaceSigma_edist_mk_mk] using (hf i).le_edist_add_left x x' y
+  · simp [hij]
 
 /-- The length of the shortest path through `Y` between two points of the disjoint union. -/
 private def viaEDist (f : ∀ i, X i → Y → ℝ≥0∞) (p q : Σ i, X i) : ℝ≥0∞ :=
@@ -101,23 +73,26 @@ omit [∀ i, PseudoEMetricSpace (X i)] [PseudoEMetricSpace Y] in
 private theorem viaEDist_comm (p q : Σ i, X i) : viaEDist f p q = viaEDist f q p := by
   simp only [viaEDist, add_comm]
 
-private theorem viaEDist_le_fiberEDist_add (hf : ∀ i, IsMetricCoupling (f i))
-    (p q r : Σ i, X i) : viaEDist f p r ≤ fiberEDist p q + viaEDist f q r := by
+private theorem le_viaEDist_add (hf : ∀ i, IsMetricCoupling (f i)) (p q : Σ i, X i) (y : Y) :
+    f p.1 p.2 y ≤ viaEDist f p q + f q.1 q.2 y := by
+  rw [viaEDist, ENNReal.iInf_add]
+  refine le_iInf fun y' ↦ ?_
+  calc f p.1 p.2 y ≤ f p.1 p.2 y' + edist y' y := (hf p.1).le_add_edist_right _ y y'
+    _ ≤ f p.1 p.2 y' + (f q.1 q.2 y' + f q.1 q.2 y) := by
+      gcongr; exact (hf q.1).edist_right_le _ y' y
+    _ = f p.1 p.2 y' + f q.1 q.2 y' + f q.1 q.2 y := (add_assoc _ _ _).symm
+
+omit [∀ i, PseudoEMetricSpace (X i)] [PseudoEMetricSpace Y] in
+/-- A bound on the change of the cross distances from `q` to `p` bounds the change of the lengths
+of the shortest paths through `Y`. -/
+private theorem viaEDist_le_add {p q : Σ i, X i} {a : ℝ≥0∞}
+    (h : ∀ y, f p.1 p.2 y ≤ a + f q.1 q.2 y) (r : Σ i, X i) :
+    viaEDist f p r ≤ a + viaEDist f q r := by
   rw [viaEDist, viaEDist, ENNReal.add_iInf]
   refine iInf_mono fun y ↦ ?_
   rw [← add_assoc]
   gcongr
-  exact le_fiberEDist_add hf p q y
-
-private theorem viaEDist_triangle (hf : ∀ i, IsMetricCoupling (f i)) (p q r : Σ i, X i) :
-    viaEDist f p r ≤ viaEDist f p q + viaEDist f q r := by
-  refine ENNReal.le_iInf_add_iInf fun y y' ↦ (iInf_le _ y).trans ?_
-  calc f p.1 p.2 y + f r.1 r.2 y
-      ≤ f p.1 p.2 y + (f r.1 r.2 y' + edist y' y) := by
-        gcongr; exact (hf r.1).le_add_edist_right _ y y'
-    _ ≤ f p.1 p.2 y + (f r.1 r.2 y' + (f q.1 q.2 y' + f q.1 q.2 y)) := by
-        gcongr; exact (hf q.1).edist_right_le _ y' y
-    _ = f p.1 p.2 y + f q.1 q.2 y + (f q.1 q.2 y' + f r.1 r.2 y') := by ring
+  exact h y
 
 /-- **Gluing a family of spaces along one space.** Metric couplings `f i` of the spaces `X i` with
 one space `Y` give the extended pseudometric on `Σ i, X i` that restricts to the distance of each
@@ -127,31 +102,31 @@ it depends on the couplings. -/
 @[instance_reducible]
 def sigmaPseudoEMetricSpace (hf : ∀ i, IsMetricCoupling (f i)) :
     PseudoEMetricSpace (Σ i, X i) where
-  edist p q := min (fiberEDist p q) (viaEDist f p q)
-  edist_self p := by
-    obtain ⟨i, x⟩ := p
-    simp [fiberEDist_mk_mk]
-  edist_comm p q := by rw [fiberEDist_comm, viaEDist_comm]
+  edist p q := min (pseudoEMetricSpaceSigma.edist p q) (viaEDist f p q)
+  edist_self p := by rw [pseudoEMetricSpaceSigma.edist_self, min_eq_left zero_le]
+  edist_comm p q := by rw [pseudoEMetricSpaceSigma.edist_comm, viaEDist_comm]
   edist_triangle p q r := by
     rw [min_add, add_min, add_min]
     refine le_min (le_min ?_ ?_) (le_min ?_ ?_)
-    · exact (min_le_left _ _).trans (fiberEDist_triangle p q r)
-    · exact (min_le_right _ _).trans (viaEDist_le_fiberEDist_add hf p q r)
+    · exact (min_le_left _ _).trans (pseudoEMetricSpaceSigma.edist_triangle p q r)
+    · exact (min_le_right _ _).trans
+        (viaEDist_le_add (le_pseudoEMetricSpaceSigma_edist_add hf p q) r)
     · refine (min_le_right _ _).trans ?_
-      rw [viaEDist_comm p r, viaEDist_comm p q, fiberEDist_comm q r, add_comm]
-      exact viaEDist_le_fiberEDist_add hf r q p
-    · exact (min_le_right _ _).trans (viaEDist_triangle hf p q r)
+      rw [viaEDist_comm p r, viaEDist_comm p q, pseudoEMetricSpaceSigma.edist_comm q r, add_comm]
+      exact viaEDist_le_add (le_pseudoEMetricSpaceSigma_edist_add hf r q) p
+    · exact (min_le_right _ _).trans (viaEDist_le_add (le_viaEDist_add hf p q) r)
 
 private theorem sigmaPseudoEMetricSpace_edist (hf : ∀ i, IsMetricCoupling (f i))
     (p q : Σ i, X i) :
-    (sigmaPseudoEMetricSpace hf).edist p q = min (fiberEDist p q) (viaEDist f p q) :=
+    (sigmaPseudoEMetricSpace hf).edist p q =
+      min (pseudoEMetricSpaceSigma.edist p q) (viaEDist f p q) :=
   rfl
 
 /-- The glued extended pseudometric restricts to the distance of each summand. -/
 @[simp]
 theorem sigmaPseudoEMetricSpace_edist_mk_mk (hf : ∀ i, IsMetricCoupling (f i)) (i : ι)
     (x x' : X i) : (sigmaPseudoEMetricSpace hf).edist ⟨i, x⟩ ⟨i, x'⟩ = edist x x' := by
-  rw [sigmaPseudoEMetricSpace_edist, fiberEDist_mk_mk]
+  rw [sigmaPseudoEMetricSpace_edist, pseudoEMetricSpaceSigma_edist_mk_mk]
   refine min_eq_left ?_
   exact le_iInf fun y ↦ (hf i).edist_left_le x x' y
 
@@ -161,7 +136,8 @@ path through `Y`. -/
 theorem sigmaPseudoEMetricSpace_edist_of_ne (hf : ∀ i, IsMetricCoupling (f i)) {i j : ι}
     (hij : i ≠ j) (x : X i) (x' : X j) :
     (sigmaPseudoEMetricSpace hf).edist ⟨i, x⟩ ⟨j, x'⟩ = ⨅ y, f i x y + f j x' y := by
-  rw [sigmaPseudoEMetricSpace_edist, fiberEDist_of_ne hij, min_eq_right le_top, viaEDist]
+  rw [sigmaPseudoEMetricSpace_edist, pseudoEMetricSpaceSigma_edist_of_ne hij,
+    min_eq_right le_top, viaEDist]
 
 /-- **The couplings of a family form one coupling.** The cross distances `f i` form a metric
 coupling of the disjoint union `Σ i, X i`, glued through `Y`, with `Y`. -/
@@ -172,13 +148,7 @@ theorem sigma (hf : ∀ i, IsMetricCoupling (f i)) :
   refine ⟨fun p q y ↦ ?_, fun p y y' ↦ (hf p.1).le_add_edist_right _ y y', fun p q y ↦ ?_,
     fun p y y' ↦ (hf p.1).edist_right_le _ y y'⟩
   · rw [sigmaPseudoEMetricSpace_edist hf, min_add]
-    refine le_min (le_fiberEDist_add hf p q y) ?_
-    rw [viaEDist, ENNReal.iInf_add]
-    refine le_iInf fun y' ↦ ?_
-    calc f p.1 p.2 y ≤ f p.1 p.2 y' + edist y' y := (hf p.1).le_add_edist_right _ y y'
-      _ ≤ f p.1 p.2 y' + (f q.1 q.2 y' + f q.1 q.2 y) := by
-        gcongr; exact (hf q.1).edist_right_le _ y' y
-      _ = f p.1 p.2 y' + f q.1 q.2 y' + f q.1 q.2 y := (add_assoc _ _ _).symm
+    exact le_min (le_pseudoEMetricSpaceSigma_edist_add hf p q y) (le_viaEDist_add hf p q y)
   · rw [sigmaPseudoEMetricSpace_edist hf]
     exact (min_le_right _ _).trans (iInf_le _ y)
 

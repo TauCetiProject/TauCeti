@@ -10,9 +10,9 @@ public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdor
 public import TauCeti.Probability.Distributions.Uniform.Basic
 
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.MeasureTheory.Measure.Subtype
-import TauCeti.Probability.Distributions.Uniform.Affine
 
 /-!
 # Shrinking intervals converge in Gromov–Hausdorff–Prokhorov distance
@@ -67,16 +67,12 @@ private theorem levyProkhorovEDist_map_le (n : ℕ) :
     levyProkhorovEDist ((uniformIcc n).map Subtype.val)
       ((volume : Measure unitInterval).map Subtype.val) ≤ ENNReal.ofReal (1 / (n + 1)) := by
   have hn : (0 : ℝ) < 1 / (n + 1) := by positivity
-  have hvol : (volume : Measure unitInterval).map Subtype.val =
-      uniformMeasure 0 1 := by
-    rw [unitInterval.measurePreserving_subtypeVal.map_eq, uniformMeasure_zero_one_eq_restrict_Ioc,
-      restrict_Ioc_eq_restrict_Icc]
+  have hL : (0 : ℝ) < 1 + 1 / (n + 1) := by positivity
   have hscale : uniformMeasure 0 (1 + 1 / (n + 1)) = (volume : Measure unitInterval).map
       (fun x : unitInterval ↦ (1 + 1 / (n + 1)) * (x : ℝ)) := by
-    have h := uniformMeasure_map_affine_pos 0 1 0 (s := 1 + 1 / (n + 1)) (by positivity)
-    simp only [zero_add, mul_zero, mul_one] at h
-    rw [← h, ← hvol, Measure.map_map (by fun_prop) (by fun_prop)]
-    rfl
+    rw [uniformMeasure_eq_smul, sub_zero, ← ENNReal.ofReal_inv_of_pos hL,
+      ← restrict_Ico_eq_restrict_Ioc]
+    simpa only [zero_add] using (map_volume_unitInterval_add_mul (b := 0) hL).symm
   rw [map_uniformIcc, hscale]
   refine Measure.levyProkhorovEDist_map_le_of_edist_le _ (by fun_prop) (by fun_prop)
     (.of_forall fun x ↦ ?_)
