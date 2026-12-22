@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Laplace.Datum
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.UnitaryExtension
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Diagonal
 
 /-!
 # Laplace datum of a stationary position group
@@ -73,8 +72,6 @@ theorem isLaplaceDatum_positionGroup {ε : n → ℤˣ} {l : n → ℤ} {η : m 
       τ B e
       (Function.Injective.positionPhaseHom (mulVec_injective_iff.mpr
         (hP.linearIndependent.comp Fin.castSucc (Fin.castSucc_injective d)))) := by
-  -- Step 1: Hermitian/invertibility of `J`, `J'`, self-adjointness of `μ`, and right-hand
-  -- sign/weight vanishing on `τ X` from `hP.isometry` and `hP.formAdjoint_mul_mul`.
   set J : Matrix n n ℂ := diagonal fun i ↦ ((ε i : ℤ) : ℂ)
   set J' : Matrix m m ℂ := diagonal fun i ↦ ((η i : ℤ) : ℂ)
   have hJ : J.IsHermitian := isHermitian_diagonal_ofReal (fun i ↦ ((ε i : ℤ) : ℝ))
@@ -84,20 +81,18 @@ theorem isLaplaceDatum_positionGroup {ε : n → ℤˣ} {l : n → ℤ} {η : m 
   have hμ : formAdjoint J J (diagonal fun i ↦ (lowestKType ε l i : ℂ)) =
       diagonal fun i ↦ (lowestKType ε l i : ℂ) := by
     rw [formAdjoint_eq_iff hJu]; simp [J, diagonal_conjTranspose, mul_comm]
-  have hi₀_entry (i : n) (x : X) : i₀ i (τ x) = if i = e (.inl x) then 1 else 0 := by
-    simpa [Matrix.col_apply, Pi.single_apply] using congrFun (hP.col_eq_single x) i
+  -- The signs and the weights of `J'` on `τ X` are those of `J` on `e (inl X)`.
   have h_sign_right (x : X) : η (τ x) = 1 := by
-    have h := congrFun₂ hP.isometry (τ x) (τ x)
-    simp [J, J', Matrix.mul_apply, hi₀_entry, h_steep.sign_inl] at h
-    exact Units.ext (Int.cast_injective (α := ℂ) (by simpa using h.symm))
+    have h : ((η (τ x) : ℤ) : ℂ) = ((ε (e (.inl x)) : ℤ) : ℂ) :=
+      hP.toIsUnitaryPosition.diagonal_apply_eq (hP.col_eq_single x)
+    rw [← h_steep.sign_inl x]
+    exact Units.ext (Int.cast_injective h)
   have h_weight_right (x : X) : lowestKType η k (τ x) = 0 := by
-    have hmul := congrArg (J' * ·) hP.formAdjoint_mul_mul
-    simp only [← Matrix.mul_assoc, mul_formAdjoint hJ'u] at hmul
-    have h := congrFun₂ hmul (τ x) (τ x)
-    simp [J, J', Matrix.mul_apply, diagonal_apply, hi₀_entry, h_sign_right, h_steep.sign_inl,
-      h_steep.weight_inl] at h
-    exact_mod_cast h.symm
-  refine
+    have h : (lowestKType η k (τ x) : ℂ) = (lowestKType ε l (e (.inl x)) : ℂ) :=
+      hP.weight_apply_eq hJ'u x
+    rw [← h_steep.weight_inl x]
+    exact Int.cast_injective h
+  exact
     { toIsSteep := h_steep
       phase_eq := fun g ↦ by
         rw [phaseDiff_eq_trace, subOnePair_fst, subOnePair_snd,
@@ -109,34 +104,10 @@ theorem isLaplaceDatum_positionGroup {ε : n → ℤˣ} {l : n → ℤ} {η : m 
       re_phase_eq_zero := fun g ↦ by simp
       sign_weight_right := fun x ↦ ⟨h_sign_right x, h_weight_right x⟩
       weight_nonneg_and_le := fun i i' ↦ ⟨h_weight_nonneg i, h_weight_le i i'⟩
-      exists_diagonal := fun u hu ↦ ?_ }
-  -- Step 2: lift `u ∈ U(X)` into `U(η)` along `τ` via `UnitaryExtension`.
-  set P : Matrix m X ℂ := (1 : Matrix m m ℂ).submatrix id ⇑τ
-  set Q : Matrix n X ℂ := (1 : Matrix n n ℂ).submatrix id (e ∘ Sum.inl)
-  have hPHJ' : Pᴴ * J' = Pᴴ := by
-    simpa [J', P, conjTranspose_submatrix] using Matrix.submatrix_one_mul_diagonal (α := ℂ) (σ := τ)
-      (d := fun i ↦ ((η i : ℤ) : ℂ)) (c := 1) (fun x ↦ by simp [h_sign_right x])
-  have hA_iso : star (1 + P * (u - 1) * Pᴴ) * J' * (1 + P * (u - 1) * Pᴴ) = J' := by
-    simpa [P, J', star_eq_conjTranspose] using
-      TauCeti.conjTranspose_one_add_submatrix_one_mul_sub_one_mul_diagonal_mul
-        τ.injective h_sign_right (mem_unitaryGroup_iff'.1 hu)
-  set y := unitaryGroupOf.ofMatrix (isUnit_diagonal_intCast_units η) (1 + P * (u - 1) * Pᴴ) hA_iso
-  have hy : ((y : GL m ℂ) : Matrix m m ℂ) - 1 = P * (u - 1) * Pᴴ := by
-    simp [y, unitaryGroupOf.val_ofMatrix]
-  -- Step 3: lift `y` into `positionGroup J v` via `exists_inducedHom_eq` and match `g - 1`.
-  obtain ⟨g, hgy, hg⟩ := hP.toIsUnitaryPosition.exists_inducedHom_eq hJ hJu hJ' hJ'u y
-  have hi₀P : i₀ * P = Q := by
-    ext i x; simp [P, Q, Matrix.mul_apply, Matrix.one_apply, hi₀_entry]
-  have hQHJ : Qᴴ * J = Qᴴ := by
-    simpa [J, Q, conjTranspose_submatrix] using
-      Matrix.submatrix_one_mul_diagonal (α := ℂ) (σ := e ∘ Sum.inl)
-        (d := fun i ↦ ((ε i : ℤ) : ℂ)) (c := 1) (fun x ↦ by simp [h_steep.sign_inl x])
-  have hP_adj : Pᴴ * formAdjoint J' J i₀ = Qᴴ := by
-    have h1 : formAdjoint 1 J' P = Pᴴ := by rw [formAdjoint_eq_iff (by simp), Matrix.one_mul, hPHJ']
-    have h2 : formAdjoint 1 J Q = Qᴴ := by rw [formAdjoint_eq_iff (by simp), Matrix.one_mul, hQHJ]
-    rw [← h1, ← formAdjoint_mul hJ'u, hi₀P, h2]
-  refine ⟨g, Prod.ext ?_ (by rw [subOnePair_snd, MonoidHom.prod_apply, hgy, hy])⟩
-  rw [subOnePair_fst, MonoidHom.prod_apply, Subgroup.coe_subtype, hg, hy]
-  simp only [Matrix.mul_assoc, hP_adj]; simp only [← Matrix.mul_assoc, hi₀P]
+      exists_diagonal := fun u hu ↦ by
+        obtain ⟨g, hg, hg'⟩ :=
+          hP.toIsUnitaryPosition.exists_sub_one_eq_and_inducedHom_sub_one_eq hJ hJu hJ' hJ'u
+            hP.col_eq_single τ.injective h_sign_right hu
+        exact ⟨g, Prod.ext (by rwa [subOnePair_fst]) (by rwa [subOnePair_snd])⟩ }
 
 end TauCeti.DiscreteSeries
