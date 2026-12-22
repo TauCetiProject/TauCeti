@@ -23,15 +23,16 @@ public section
 
 open Topology
 
+/-- Conjugacy classes carry the quotient topology. -/
+instance instTopologicalSpaceConjClasses {M : Type*} [Monoid M] [TopologicalSpace M] :
+    TopologicalSpace (ConjClasses M) :=
+  inferInstanceAs (TopologicalSpace (Quotient (IsConj.setoid M)))
+
 namespace ConjClasses
 
 section Monoid
 
 variable {M N : Type*} [Monoid M] [TopologicalSpace M] [Monoid N] [TopologicalSpace N]
-
-/-- Conjugacy classes carry the quotient topology. -/
-instance instTopologicalSpace : TopologicalSpace (ConjClasses M) :=
-  inferInstanceAs (TopologicalSpace (Quotient (IsConj.setoid M)))
 
 /-- The canonical projection onto conjugacy classes is a quotient map. -/
 theorem isQuotientMap_mk : IsQuotientMap (ConjClasses.mk : M → ConjClasses M) := by

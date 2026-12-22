@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.ConjClasses
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
-public import TauCeti.Topology.Algebra.Group.ConjClasses
 
 import Mathlib.GroupTheory.Perm.Centralizer
 import TauCeti.RepresentationTheory.Compact.Finite
@@ -27,17 +27,6 @@ to the class sizes, not in general uniform. Continuous class functions descend v
 public section
 
 open MeasureTheory
-
-namespace ConjClasses
-
-variable {M : Type*} [Monoid M] [TopologicalSpace M]
-
-/-- The Borel σ-algebra for the quotient topology on conjugacy classes. -/
-instance instMeasurableSpace : MeasurableSpace (ConjClasses M) := borel _
-
-instance instBorelSpace : BorelSpace (ConjClasses M) := ⟨rfl⟩
-
-end ConjClasses
 
 namespace TauCeti
 
