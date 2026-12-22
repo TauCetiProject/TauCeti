@@ -21,23 +21,25 @@ Let `f : B → K` be a continuous map. The homotopy fibre of `f` over `k` is the
 `k`. A path `ω` from `k` to `k'` gives the **transport** `TauCeti.MappingPathFiber.transport f ω`
 to the homotopy fibre over `k'`, `(x, γ) ↦ (x, γ.trans ω)`.
 
-Transport keeps the source point `x`, and so do all the homotopies below: transport depends only
-on the path-homotopy class of `ω`, is the identity for a constant path and is compatible with
-concatenation, up to homotopies over `B`. Hence transport along `ω` is a fibre homotopy
-equivalence over `B`, with inverse the transport along `ω.symm`.
+Transport keeps the source point `x`, and so do the homotopies describing its dependence on the
+path: transport depends only on the path-homotopy class of `ω`, is the identity for a constant path
+and is compatible with concatenation, up to homotopies over `B`. Hence transport along `ω` is a
+fibre homotopy equivalence over `B`, with inverse the transport along `ω.symm`.
 
 The homotopy fibres of `f` are the fibres of the endpoint fibration `MappingPathSpace f → K`, and
 transport is the transport of that Hurewicz fibration for its explicit lifting function
 (`TauCeti.MappingPathFiber.endpointHomeomorph_transport`). The general theory of
 `TauCeti.LiftingFunction.transport` gives the same laws up to homotopies that may move the source
 point; the versions here fix it. If `f` is itself a Hurewicz fibration, the transport of its
-ordinary fibres agrees up to homotopy with the transport of its homotopy fibres, along the
-inclusion by constant paths (`TauCeti.LiftingFunction.ofFiber_comp_transport_homotopic`). The
-counterpart for loops acting on the Moore-path model of the homotopy fibre is
+ordinary fibres agrees with the transport of its homotopy fibres, along the inclusion by constant
+paths (`TauCeti.LiftingFunction.ofFiber_comp_transport_homotopic`). This comparison holds only up to
+free homotopy, because transport in the ordinary fibres moves the source point. The counterpart for
+loops acting on the Moore-path model of the homotopy fibre is
 `TauCeti.LiftingFunction.actLoop_comp_preimageFiberIncl_homotopic`.
 
 Transport commutes with the map of homotopy fibres induced by a square, strictly for a commutative
-square and up to homotopy for a square commuting up to a chosen homotopy.
+square and up to homotopy for a square commuting up to a chosen homotopy. These homotopies again fix
+the source point.
 
 On path components transport is usually not the identity. For the inclusion of a point `k`, where
 the homotopy fibre is the loop space `Ω K k`, transport along a loop `ω` takes the class of
