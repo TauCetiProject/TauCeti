@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Symplectic.Liouville.Completion
+public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
@@ -24,9 +25,9 @@ the Liouville field `Z` is gradient-like: for a Riemannian metric and some `δ >
 This file defines Weinstein manifolds (`TauCeti.IsWeinstein`) and proves the elementary facts about
 the dynamics of `Z`. The zeros of `Z` are the critical points of `φ`, and `φ` strictly increases
 along the other trajectories. The points whose forward trajectory stays in a compact set form the
-**skeleton** (or core) of the Liouville manifold, and it is the union of the stable sets of the
-zeros of `Z` (`TauCeti.IsWeinstein.setOf_exists_isCompact_eq_biUnion`). Every point lies in the
-unstable set of a zero, since `φ` is proper and bounded below
+**skeleton** (or core) of the Liouville manifold (`TauCeti.liouvilleSkeleton`), and it is the union
+of the stable sets of the zeros of `Z` (`TauCeti.IsWeinstein.liouvilleSkeleton_eq_biUnion`). Every
+point lies in the unstable set of a zero, since `φ` is proper and bounded below
 (`TauCeti.IsWeinstein.exists_tendsto_flowOf_atBot`), so the unstable sets of the zeros partition
 the manifold. A limit of points of the stable set of `p` lies in the stable set of a zero at a level
 at most `φ p` (`TauCeti.IsWeinstein.closure_setOf_tendsto_subset`).
@@ -48,8 +49,9 @@ hyperbolic.
   space is finite-dimensional if it is nonempty.
 * `TauCeti.IsWeinstein.strictMono_apply_flowOf`: `φ` strictly increases along the trajectory of a
   point which is not a zero of `Z`.
-* `TauCeti.IsWeinstein.setOf_exists_isCompact_eq_biUnion`: the skeleton is the union of the stable
-  sets of the zeros of `Z`.
+* `TauCeti.IsWeinstein.mem_liouvilleSkeleton_iff`,
+  `TauCeti.IsWeinstein.liouvilleSkeleton_eq_biUnion`: the skeleton is the union of the stable sets
+  of the zeros of `Z`.
 * `TauCeti.IsWeinstein.exists_tendsto_flowOf_atBot`: every trajectory converges backward in time to
   a zero of `Z`.
 * `TauCeti.IsWeinstein.closure_setOf_tendsto_subset`: the closure of the stable set of `p` lies in
@@ -225,11 +227,12 @@ theorem exists_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ) (x : M) :
     ((h.setOf_eq_zero_eq_criticalPoints ▸ h.finite_criticalPoints).inter_of_left _) hxK
   exact ⟨p, hp, hpx, hlim⟩
 
-/-- **A forward trajectory of a Weinstein manifold stays in a compact set exactly when it converges
-to a zero of the Liouville field.** -/
-theorem exists_isCompact_forall_flowOf_mem_iff (h : IsWeinstein σ α Z φ) :
-    (∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K) ↔
+/-- **A point of a Weinstein manifold lies in the skeleton exactly when its forward trajectory
+converges to a zero of the Liouville field.** -/
+theorem mem_liouvilleSkeleton_iff (h : IsWeinstein σ α Z φ) :
+    x ∈ liouvilleSkeleton Z ↔
       ∃ p, Z p = 0 ∧ Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p) := by
+  rw [mem_liouvilleSkeleton]
   constructor
   · rintro ⟨K, hK, hxK⟩
     obtain ⟨p, -, hp⟩ := h.exists_tendsto_flowOf_atTop hK ((eventually_ge_atTop 0).mono hxK)
@@ -251,11 +254,11 @@ theorem exists_isCompact_forall_flowOf_mem_iff (h : IsWeinstein σ α Z φ) :
 Liouville field.** The skeleton is the set of points whose forward trajectory stays in some compact
 set, and the stable set of a zero `p` is the set of points whose forward trajectory converges to
 `p`. -/
-theorem setOf_exists_isCompact_eq_biUnion (h : IsWeinstein σ α Z φ) :
-    {x : M | ∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K} =
+theorem liouvilleSkeleton_eq_biUnion (h : IsWeinstein σ α Z φ) :
+    liouvilleSkeleton Z =
       ⋃ p ∈ {p : M | Z p = 0}, {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)} := by
   ext x
-  simp only [mem_ofPred_eq, mem_iUnion, exists_prop, h.exists_isCompact_forall_flowOf_mem_iff]
+  simp only [mem_ofPred_eq, mem_iUnion, exists_prop, h.mem_liouvilleSkeleton_iff]
 
 /-- **Limits of the stable set of a zero lie at most as high.** For a Weinstein manifold, the
 closure of the stable set of a point `p` lies in the union of the stable sets of the zeros `q` of

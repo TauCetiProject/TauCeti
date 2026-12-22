@@ -45,8 +45,6 @@ For `E = ℝ²ⁿ` with coordinates `(q, p)` and `ω = Σⱼ dqⱼ ∧ dpⱼ`, t
 
 ## Main results
 
-* `TauCeti.SymplecticForm.mvfderiv_norm_sq_two_inv_smul`: the derivative of `‖x‖²` along the
-  Liouville field `x / 2` is `‖x‖²`.
 * `TauCeti.SymplecticForm.isLiouvilleDomain_closedBall`: a closed ball of positive radius is a
   Liouville domain for the constant form and its radial primitive.
 * `TauCeti.SymplecticForm.isLiouvilleCompletion_closedBall`: the vector space is its completion.
@@ -143,7 +141,7 @@ namespace SymplecticForm
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : ℝ}
 
 /-- The derivative of `‖x‖²` along the Liouville field `Z(x) = x / 2` is `‖x‖²`. -/
-theorem mvfderiv_norm_sq_two_inv_smul (x : E) :
+private theorem mvfderiv_norm_sq_two_inv_smul (x : E) :
     mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x ((2⁻¹ : ℝ) • x) = ‖x‖ ^ 2 := by
   refine (mvfderiv_eq_fderiv_apply _ x _).trans ?_
   simp [fderiv_norm_sq_apply]

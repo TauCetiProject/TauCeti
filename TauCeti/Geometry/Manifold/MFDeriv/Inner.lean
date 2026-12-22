@@ -38,6 +38,7 @@ exactly at `c`.
   vector-valued map has vanishing differential at a zero.
 * `TauCeti.mvfderiv_norm_sq_sub_subtypeVal_eq_zero_iff`: along the inclusion of an open subset,
   the only critical point of squared distance is the centre.
+* `TauCeti.mvfderiv_norm_sq_model_space_apply`: the differential of the squared norm.
 * `TauCeti.mvfderiv_norm_sub_sq_model_space_apply`, `TauCeti.mvfderiv_norm_sub_model_space_apply`:
   the differentials of the squared distance and of the distance to a point.
 * `TauCeti.contMDiffAt_norm_sub_model_space`: the distance to a point is smooth away from it.
@@ -165,6 +166,12 @@ theorem mvfderiv_norm_sub_sq_model_space_apply (c y : G) (v : TangentSpace 𝓘(
       Nat.cast_ofNat]
   rw [mvfderiv_eq_fderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact key v
+
+/-- The differential of the squared norm in the flat metric: `d‖·‖²_y v = 2 ⟪y, v⟫`. -/
+theorem mvfderiv_norm_sq_model_space_apply (y : G) (v : TangentSpace 𝓘(ℝ, G) y) :
+    mvfderiv 𝓘(ℝ, G) (fun z : G ↦ ‖z‖ ^ (2 : ℕ)) y v =
+      2 * inner ℝ y (NormedSpace.fromTangentSpace y v) := by
+  simpa only [sub_zero] using mvfderiv_norm_sub_sq_model_space_apply 0 y v
 
 /-- The squared distance to `c` has vanishing differential exactly at `c`. -/
 theorem mvfderiv_norm_sub_sq_model_space_eq_zero_iff {c y : G} :

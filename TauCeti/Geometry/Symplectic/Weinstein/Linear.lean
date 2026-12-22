@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Weinstein.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.Morse.Examples.Bowl
 import TauCeti.Geometry.Symplectic.Liouville.Ball
 import TauCeti.Topology.Maps.Proper.Metric
@@ -62,16 +64,17 @@ theorem isWeinstein_norm_sq (ω : SymplecticForm E) :
       rw [norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply]
       exact (norm_smul _ _).trans (by rw [Real.norm_of_nonneg (by positivity)])
     have hφ : ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x‖ ≤ 2 * ‖x‖ := by
-      have hle (v : E) : ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x v‖ ≤ 2 * ‖x‖ * ‖v‖ := by
-        rw [fderiv_norm_sq_apply, smul_apply, innerSL_apply_apply, nsmul_eq_mul, norm_mul,
-          Nat.cast_ofNat, Real.norm_ofNat, mul_assoc]
-        exact mul_le_mul_of_nonneg_left (norm_inner_le_norm x v) zero_le_two
       refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
       rw [mvfderiv_eq_fderiv_apply, norm_tangentSpace_vectorSpace]
-      exact hle v
+      have hle := norm_fderiv_norm_sq_le (differentiableAt_id (𝕜 := ℝ) (x := x))
+      rw [fderiv_id] at hle
+      exact ContinuousLinearMap.le_of_opNorm_le _ (hle.trans
+        (mul_le_of_le_one_right (by positivity) ContinuousLinearMap.norm_id_le)) v
     calc 4 / 17 * (‖Z‖ ^ 2 + ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x‖ ^ 2)
         ≤ 4 / 17 * ((2⁻¹ * ‖x‖) ^ 2 + (2 * ‖x‖) ^ 2) := by rw [hZ]; gcongr
       _ = ‖x‖ ^ 2 := by ring
-      _ = _ := (mvfderiv_norm_sq_two_inv_smul x).symm
+      _ = 2 * inner ℝ x ((2⁻¹ : ℝ) • x) := by
+        rw [real_inner_smul_right, real_inner_self_eq_norm_sq, mul_inv_cancel_left₀ two_ne_zero]
+      _ = _ := (mvfderiv_norm_sq_model_space_apply x Z).symm
 
 end TauCeti.SymplecticForm

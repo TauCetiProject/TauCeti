@@ -15,10 +15,11 @@ import TauCeti.Topology.OmegaLimit
 /-!
 # Flows of vector fields with a strict Lyapunov function
 
-Let `v` be a vector field on a manifold `M`, `φ` a flow whose orbits are integral curves of `v`, and
-`f : M → ℝ` a function with `df(v) < 0` wherever `v ≠ 0`. Then `f` strictly decreases along every
-orbit that does not consist of a zero of `v`, and an orbit which stays in a compact set containing
-finitely many zeros of `v` converges to one of them.
+Let `v` be a vector field on a Hausdorff manifold `M` which is `C¹` at its zeros, `φ` a flow whose
+orbits are integral curves of `v`, and `f : M → ℝ` a function with `df(v) < 0` wherever `v ≠ 0`.
+Then `f` strictly decreases along every orbit that does not consist of a zero of `v`
+(`IsMIntegralCurve.strictAnti_comp_of_ne_zero`), and an orbit which stays in a compact set
+containing finitely many zeros of `v` converges to one of them.
 
 Neither `M` nor the zero set of `v` is assumed compact, and `f` need not be the function of an
 adapted pseudo-gradient: no normal form of `v` or `f` near the zeros is used. Nothing at all is
@@ -27,12 +28,10 @@ applies to Liouville fields of Weinstein manifolds, which are noncompact.
 
 ## Main results
 
-* `IsMIntegralCurve.strictAnti_comp_of_ne_zero`: `f` strictly decreases along an integral curve
-  of `v` that passes through a point where `v` does not vanish.
 * `Flow.exists_tendsto_atTop_of_mvfderiv_apply_lt_zero` and
-  `Flow.exists_tendsto_atBot_of_mvfderiv_apply_lt_zero`: an orbit that stays in a compact set `K`
-  for large (respectively very negative) times converges to a zero of `v` in `K`, if `K` contains
-  finitely many zeros of `v`.
+  `Flow.exists_tendsto_atBot_of_mvfderiv_apply_lt_zero`: for `v` which is `C¹` at its zeros, an
+  orbit that stays in a compact set `K` for large (respectively very negative) times converges to a
+  zero of `v` in `K`, if `K` contains finitely many zeros of `v`.
 
 ## References
 
@@ -48,20 +47,6 @@ open scoped Manifold
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   {v : (x : M) → TangentSpace I x} {f : M → ℝ}
-
-/-- **A strict Lyapunov function strictly decreases along nonconstant integral curves.** Let `v` be
-`C¹` at the zeros it has on its integral curve `γ`, and let `df(v) < 0` elsewhere on `γ`. If `v`
-does not vanish at some point of `γ`, then `f` strictly decreases along `γ`. -/
-theorem IsMIntegralCurve.strictAnti_comp_of_ne_zero {γ : ℝ → M}
-    (hv : ∀ t, v (γ t) = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
-    (hγ : IsMIntegralCurve γ v) (hvf : ∀ t, v (γ t) ≠ 0 → mvfderiv I f (γ t) (v (γ t)) < 0)
-    {t₀ : ℝ} (ht₀ : v (γ t₀) ≠ 0) : StrictAnti (f ∘ γ) := by
-  -- A curve through a zero of `v` is constant, so `γ` avoids the zeros of `v`.
-  have hne (t : ℝ) : v (γ t) ≠ 0 := fun ht ↦ ht₀ <| by
-    rwa [hγ.apply_eq_of_eq_zero (hv _ ht) ht t₀]
-  exact fun s t hst ↦ hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hv
-    (fun u hu ↦ TauCeti.mdifferentiableAt_of_mvfderiv_apply_ne_zero (hvf u hu).ne)
-    (fun u hu ↦ (hvf u hu).le) (hvf s (hne s)) hst
 
 namespace Flow
 
