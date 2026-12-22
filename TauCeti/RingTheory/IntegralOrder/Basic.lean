@@ -58,6 +58,10 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.IsOrder.inf`: over a noetherian ring with a fraction field, the
   intersection of two orders is an order.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
+* `TauCeti.IntegralOrder.IsOrder.algebraMap_mem_iff`: over an integrally closed `R` with fraction
+  field `F`, an order meets the scalars `F` of `E` exactly in `R`.
+* `TauCeti.IntegralOrder.IsOrder.exists_basis_zero_eq_one`: over a principal ideal domain, an
+  order has an `R`-basis whose first vector is `1`.
 * `TauCeti.IntegralOrder.not_isOrder_top_rat`: `ℚ` is not a `ℤ`-order in itself.
 * `TauCeti.IntegralOrder.IsOrder.le_integralClosure`: in a commutative algebra, every order lies in
   the integral closure of `R`.
@@ -88,6 +92,8 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * H. Johnston, *Notes on Galois modules*, Definition 3.8 and Examples 3.10.
 * J. Voight, *Quaternion algebras*, Definition 10.2.1 and Lemma 10.3.7; the integrality criterion
   is proved there for separable algebras with the reduced trace, and here with the regular trace.
+  Lemma 10.3.2 and Exercise 10.3 for an order over `ℤ` meeting `ℚ` in `ℤ`, and having a basis
+  beginning with `1`.
 
 `TauCeti.IntegralOrder.toSubmodule_le_span_dualBasis` and the proof of
 `TauCeti.IntegralOrder.isOrder_of_isIntegral` follow Mathlib's
@@ -228,6 +234,69 @@ theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder
   have := isOrder_iff_isFullLattice.1 hΓ
   rw [isOrder_iff_isFullLattice, Algebra.inf_toSubmodule]
   infer_instance
+
+/-- **An order meets the scalars in `R`.** Over an integrally closed domain `R` with fraction field
+`F`, a scalar `t ∈ F` lies in an order of a nonzero `F`-algebra `E` exactly when `t ∈ R`, since the
+elements of an order are integral over `R`. -/
+theorem IsOrder.algebraMap_mem_iff [IsIntegrallyClosed R] [Nontrivial E] {Λ : Subalgebra R E}
+    (h : IsOrder F Λ) {t : F} : algebraMap F E t ∈ Λ ↔ t ∈ (algebraMap R F).range := by
+  refine ⟨fun ht => ?_, ?_⟩
+  · have hint : IsIntegral R t := (isIntegral_algHom_iff (IsScalarTower.toAlgHom R F E)
+      (algebraMap F E).injective).1 (h.isIntegral ht)
+    exact IsIntegrallyClosed.isIntegral_iff.1 hint
+  · rintro ⟨r, rfl⟩
+    rw [← IsScalarTower.algebraMap_apply]
+    exact Λ.algebraMap_mem r
+
+/-- **An order has a basis beginning with `1`.** Over a principal ideal domain `R` with fraction
+field `F`, an order `Λ` in an `F`-algebra `E` of dimension `n + 1` has an `R`-basis indexed by
+`Fin (n + 1)` whose first vector is `1`. Since `Λ` meets `F` in `R`
+(`TauCeti.IntegralOrder.IsOrder.algebraMap_mem_iff`), the quotient `Λ / R` is torsion-free, hence
+free, and a basis of it lifts to complete `1` to a basis of `Λ`. -/
+theorem IsOrder.exists_basis_zero_eq_one [IsPrincipalIdealRing R] {n : ℕ}
+    (hn : finrank F E = n + 1) {Λ : Subalgebra R E} (h : IsOrder F Λ) :
+    ∃ b : Basis (Fin (n + 1)) R Λ, b 0 = 1 := by
+  have := IsDomain.of_faithfulSMul R F
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ hn
+  have := isOrder_iff_isFullLattice.1 h
+  have : Module.Finite R Λ := h.finite
+  -- `Λ` is torsion-free, as an `R`-submodule of the `F`-vector space `E`
+  have : IsTorsionFree R Λ := .of_smul_eq_zero fun r x hrx => by
+    have hx := congrArg (fun y : Λ => (y : E)) hrx
+    simp only [Subalgebra.coe_smul, ZeroMemClass.coe_zero] at hx
+    rw [← algebraMap_smul F r (x : E), smul_eq_zero,
+      map_eq_zero_iff _ (IsFractionRing.injective R F), ZeroMemClass.coe_eq_zero] at hx
+    exact hx
+  set W : Submodule R Λ := R ∙ 1
+  -- `Λ / R · 1` is torsion-free: if `r x = s · 1` with `r ≠ 0`, then `x = s / r ∈ Λ ∩ F = R`
+  have : IsTorsionFree R (Λ ⧸ W) := .of_smul_eq_zero fun r q hrq => by
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective W q
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_span_singleton] at hrq
+    obtain ⟨s, hs⟩ := hrq
+    refine or_iff_not_imp_left.2 fun hr => (Submodule.Quotient.mk_eq_zero _).2 ?_
+    have hr' : algebraMap R F r ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R F)).2 hr
+    have hsE := congrArg (fun y : Λ => (y : E)) hs
+    simp only [Subalgebra.coe_smul, OneMemClass.coe_one] at hsE
+    rw [← algebraMap_smul F r (x : E), ← algebraMap_smul F s (1 : E)] at hsE
+    have hxE : (x : E) = algebraMap F E ((algebraMap R F r)⁻¹ * algebraMap R F s) := by
+      rw [Algebra.algebraMap_eq_smul_one, ← smul_smul, hsE, inv_smul_smul₀ hr']
+    obtain ⟨u, hu⟩ := h.algebraMap_mem_iff.1 (hxE ▸ x.property)
+    refine mem_span_singleton.2 ⟨u, Subtype.ext ?_⟩
+    rw [Subalgebra.coe_smul, OneMemClass.coe_one, hxE, ← hu, ← IsScalarTower.algebraMap_apply,
+      Algebra.algebraMap_eq_smul_one]
+  -- complete the basis `1` of `W` by a lift of a basis of the free quotient `Λ / W`
+  have hli : LinearIndependent R (fun _ : Unit => (1 : Λ)) :=
+    linearIndependent_unique_iff.2 one_ne_zero
+  let bW : Basis Unit R W := (Basis.span hli).map (LinearEquiv.ofEq _ _ (by simp [W]))
+  let b₀ := bW.sumQuot (Module.Free.chooseBasis R (Λ ⧸ W))
+  have hcard : Fintype.card (Unit ⊕ Module.Free.ChooseBasisIndex R (Λ ⧸ W)) = n + 1 := by
+    rw [← finrank_eq_card_basis b₀, ← hn]
+    exact Submodule.IsFullLattice.finrank_eq F (Subalgebra.toSubmodule Λ)
+  let e₀ := Fintype.equivFinOfCardEq hcard
+  refine ⟨b₀.reindex (e₀.trans (Equiv.swap (e₀ (.inl ())) 0)), ?_⟩
+  rw [Basis.reindex_apply, Equiv.symm_trans_apply, Equiv.symm_swap, Equiv.swap_apply_right,
+    Equiv.symm_apply_apply, Basis.sumQuot_inl]
+  simp [bW]
 
 end Lattice
 
