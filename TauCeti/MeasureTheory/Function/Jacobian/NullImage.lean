@@ -82,9 +82,8 @@ private theorem mem_iUnion_invLipPiece {x : ℝ} (hx : x ∈ A)
   have hO : (fun y ↦ y - x) =O[𝓝[A] x] fun y ↦ f y - f x := by
     have hmul : (fun y ↦ y - x) =O[𝓝[A] x] fun y ↦ (y - x) • f' x :=
       (isBigO_self_const_mul h0 _ _).congr_right fun y ↦ by rw [smul_eq_mul, mul_comm]
-    -- `IsEquivalent u v` is by definition `(u - v) =o v`
     have hlin : (fun y ↦ f y - f x) ~[𝓝[A] x] fun y ↦ (y - x) • f' x :=
-      hf.isLittleO.trans_isBigO hmul
+      (hf.isLittleO.trans_isBigO hmul).isEquivalent
     exact hmul.trans hlin.isBigO_symm
   obtain ⟨C, hC⟩ := hO.bound
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hC)
