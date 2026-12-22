@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Pi.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
@@ -200,6 +201,19 @@ lemma isIdentityOn.eq_zero_of_mul_eq_zero {p q : CatCenter C} {X Y : C} (hX : p.
   calc
     f = f ≫ p.app Y ≫ q.app Y := by rw [p.naturality_assoc, hX, hY]; simp
     _ = 0 := by rw [← mul_app, h, app_zero, comp_zero]
+
+instance additive_imageFunctor [IsIdempotentComplete C] {p : CatCenter C}
+    (hp : IsIdempotentElem p) : (imageFunctor hp).Additive where
+  map_add {X Y f g} := by
+    have h : imageι hp X ≫ (f + g) ≫ imageπ hp Y =
+        imageι hp X ≫ f ≫ imageπ hp Y + imageι hp X ≫ g ≫ imageπ hp Y := by simp
+    exact ObjectProperty.hom_ext _ h
+
+instance linear_imageFunctor {R : Type*} [Semiring R] [Linear R C] [IsIdempotentComplete C]
+    {p : CatCenter C} (hp : IsIdempotentElem p) : (imageFunctor hp).Linear R where
+  map_smul {X Y} f r := by
+    have h : imageι hp X ≫ (r • f) ≫ imageπ hp Y = r • (imageι hp X ≫ f ≫ imageπ hp Y) := by simp
+    exact ObjectProperty.hom_ext _ h
 
 variable {I : Type*} {e : I → CatCenter C}
 
