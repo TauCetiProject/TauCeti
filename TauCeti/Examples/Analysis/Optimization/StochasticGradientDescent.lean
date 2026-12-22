@@ -39,7 +39,7 @@ constants of the general theory.
   `ξ n` taking the values `±1`, independent of the past and centred, the process is stochastic
   gradient descent with `σ = 1` (`TauCeti.Examples.StochasticGradientDescent.isSGD_rademacher`),
   and `E[x (n + 1) ^ 2 | ℱ n] = (1 - η n) ^ 2 * x n ^ 2 + η n ^ 2`
-  (`TauCeti.Examples.StochasticGradientDescent.condExp_sq_succ_rademacher`).
+  (`TauCeti.Examples.StochasticGradientDescent.condExp_succ_sq_rademacher`).
 
 ## References
 
@@ -151,15 +151,6 @@ theorem tendsto_integral_norm_sq [IsProbabilityMeasure P] {η : ℝ}
 
 /-! ### Rademacher noise on the real line -/
 
-/-- The gradient of the half square `x ↦ x ^ 2 / 2` on `ℝ` is the identity. -/
-theorem gradient_sq_div_two : ∇ (fun x : ℝ ↦ x ^ 2 / 2) = id := by
-  funext y
-  have hf : (fun x : ℝ ↦ x ^ 2 / 2) = fun x : ℝ ↦ 1 / 2 * ‖x‖ ^ 2 + 0 := by
-    funext x
-    rw [Real.norm_eq_abs, sq_abs]
-    ring
-  rw [hf, gradient_mul_norm_sq_add, one_smul, id]
-
 variable {x ξ : ℕ → Ω → ℝ} {η : ℕ → ℝ}
 
 /-- **Rademacher noise gives stochastic gradient descent.** On `ℝ`, let `ξ n` take the values
@@ -177,7 +168,7 @@ theorem isSGD_rademacher [IsProbabilityMeasure P] (hx₀ : StronglyMeasurable[�
   have hξ₂ (n : ℕ) : MemLp (ξ n) 2 P :=
     .of_bound ((hξ n).mono (ℱ.le _)).aestronglyMeasurable 1
       (.of_forall fun ω ↦ (Real.norm_eq_abs _).trans_le (hξ₁ n ω).le)
-  have h := IsSGD.of_indep_noise (σ := 1) hL hx₀ hx (by simpa [gradient_sq_div_two] using hstep)
+  have h := IsSGD.of_indep_noise (σ := 1) hL hx₀ hx (by simpa using hstep)
     hξ hξ₂ hind hmean fun n ↦ by simp [Real.norm_eq_abs, hξ₁]
   simpa only [gradient_sq_div_two, id] using h
 
@@ -193,14 +184,14 @@ theorem condExp_noise_sq_rademacher [IsFiniteMeasure P] (hξ₁ : ∀ n ω, |ξ 
 
 /-- **One step under Rademacher noise.** For stochastic gradient descent on `x ↦ x ^ 2 / 2` with
 Rademacher noise, `E[x (n + 1) ^ 2 | ℱ n] = (1 - η n) ^ 2 * x n ^ 2 + η n ^ 2`. -/
-theorem condExp_sq_succ_rademacher [IsProbabilityMeasure P] (hx₀ : StronglyMeasurable[ℱ 0] (x 0))
+theorem condExp_succ_sq_rademacher [IsProbabilityMeasure P] (hx₀ : StronglyMeasurable[ℱ 0] (x 0))
     (hx : MemLp (x 0) 2 P) (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n * (x n ω + ξ n ω))
     (hξ : ∀ n, StronglyMeasurable[ℱ (n + 1)] (ξ n)) (hξ₁ : ∀ n ω, |ξ n ω| = 1)
     (hind : ∀ n, Indep ((borel ℝ).comap (ξ n)) (ℱ n) P) (hmean : ∀ n, ∫ ω, ξ n ω ∂P = 0)
     (n : ℕ) :
     P[fun ω ↦ x (n + 1) ω ^ 2 | ℱ n] =ᵐ[P] fun ω ↦ (1 - η n) ^ 2 * x n ω ^ 2 + η n ^ 2 := by
   have h := condExp_norm_succ_sq (μ := 1)
-    (isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean) (by simp [gradient_sq_div_two])
+    (isSGD_rademacher hx₀ hx hstep hξ hξ₁ hind hmean) (by simp)
     (fun n ↦ condExp_noise_sq_rademacher hξ₁ n) hx n
   simpa only [Real.norm_eq_abs, sq_abs, mul_one, one_pow] using h
 
