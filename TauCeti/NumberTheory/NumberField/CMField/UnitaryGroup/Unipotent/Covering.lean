@@ -272,10 +272,10 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
   rw [mem_adelicUnipotentRadical_iff, ha_fst, ha_snd] at hu
   -- Write `u` as a radical element at the infinite and at the finite places.
   obtain ⟨c₁, hc₁⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
-    V.star_inv_frame_fst_mul_diagonal (by simp [diagonal_conjTranspose])
+    V.star_inv_frame_fst_mul_diagonal (by simp [IsHermitian, diagonal_conjTranspose])
     (isUnit_diagonal_intCast_units s) hX hXY h_split' hu.1
   obtain ⟨c₂, hc₂⟩ := exists_inv_mul_radicalElem_map_mul_mul_eq _ (fun x ↦ algebraMap_star_comm x)
-    (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd) conjTranspose_one isUnit_one hX hXY
+    (by rw [Matrix.mul_one]; exact V.star_inv_frame_snd) isHermitian_one isUnit_one hX hXY
     h_split' hu.2
   -- Round the parameters `c`, then `d`, with the element `N` of the different.
   have hNd' := natCast_mem_differentIdeal hNd

@@ -115,7 +115,7 @@ theorem radicalElem_nsmul_sub_one (J T : Matrix n n R) (M : ℕ) :
 
 section IsotropicRadical
 
-variable (hJ : Jᴴ = J) (ha : aᴴ * (J * a) = 0)
+variable (hJ : J.IsHermitian) (ha : aᴴ * (J * a) = 0)
 include hJ ha
 
 /-- If `J` is hermitian and `aᴴ J a = aᴴ J w = 0`, then `radicalElem J (w aᴴ)` preserves the form
@@ -123,10 +123,10 @@ of `J`. -/
 theorem star_radicalElem_mul_mul_radicalElem (hw : aᴴ * (J * w) = 0) :
     star (radicalElem J (w * aᴴ)) * J * radicalElem J (w * aᴴ) = J := by
   rw [star_eq_conjTranspose]
-  simp [radicalElem, hJ, conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero ha,
+  simp [radicalElem, hJ.eq, conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero ha,
     conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hw,
     conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero
-      ((conjTranspose_mul_mul_eq_zero_comm hJ).1 hw),
+      (hJ.conjTranspose_mul_mul_eq_zero_comm.1 hw),
     Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_sub, two_mul, Matrix.add_mul,
     Matrix.mul_add]
   abel
@@ -136,13 +136,13 @@ with parameters `w` and `z` has the parameter `w + z - a wᴴ J z`. -/
 theorem radicalElem_mul_radicalElem (hw : aᴴ * (J * w) = 0) (hz : aᴴ * (J * z) = 0) :
     radicalElem J (w * aᴴ) * radicalElem J (z * aᴴ) =
       radicalElem J ((w + z - a * (wᴴ * J * z)) * aᴴ) := by
-  simp [radicalElem, hJ, conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero ha,
+  simp [radicalElem, hJ.eq, conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero ha,
     conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hw,
     conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero
-      ((conjTranspose_mul_mul_eq_zero_comm hJ).1 hw),
+      (hJ.conjTranspose_mul_mul_eq_zero_comm.1 hw),
     conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hz,
     conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero
-      ((conjTranspose_mul_mul_eq_zero_comm hJ).1 hz),
+      (hJ.conjTranspose_mul_mul_eq_zero_comm.1 hz),
     Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_sub, two_mul, Matrix.mul_add,
     Matrix.add_mul]
   abel
@@ -151,7 +151,7 @@ theorem radicalElem_mul_radicalElem (hw : aᴴ * (J * w) = 0) (hz : aᴴ * (J * 
 `radicalElem J (w aᴴ)` lies in the unipotent radical of `a`. -/
 theorem mem_unipotentRadical_of_eq_radicalElem (hw : aᴴ * (J * w) = 0) {g : GL n R}
     (hg : (g : Matrix n n R) = radicalElem J (w * aᴴ)) : g ∈ unipotentRadical J a := by
-  have hw' := (conjTranspose_mul_mul_eq_zero_comm hJ).1 hw
+  have hw' := hJ.conjTranspose_mul_mul_eq_zero_comm.1 hw
   refine mem_unipotentRadical_iff.2 ⟨?_, ?_, fun v v' hv hv' ↦ ?_⟩
   · rw [mem_unitaryGroupOf_iff, hg]
     exact star_radicalElem_mul_mul_radicalElem hJ ha hw
@@ -167,7 +167,7 @@ theorem mem_unipotentRadical_of_eq_radicalElem (hw : aᴴ * (J * w) = 0) {g : GL
       abel
     have h_orth (t : m → R) : star v' ⬝ᵥ J *ᵥ (a *ᵥ t) = 0 := by
       rw [mulVec_mulVec, dotProduct_mulVec, ← conjTranspose_conjTranspose (J * a), ← star_mulVec,
-        conjTranspose_mul, hJ, hv', star_zero, zero_dotProduct]
+        conjTranspose_mul, hJ.eq, hv', star_zero, zero_dotProduct]
     rw [hgv, mulVec_sub, dotProduct_sub, h_orth, sub_zero]
 
 end IsotropicRadical
@@ -177,7 +177,7 @@ end IsotropicRadical
 element `u` of `unipotentRadical J a` is `radicalElem J (y c aᴴ)` with
 `c = e (u - 1 - a bᴴ J u) b`. -/
 theorem eq_radicalElem_of_mem_unipotentRadical {u : GL n R} (hu : u ∈ unipotentRadical J a)
-    (hJ : Jᴴ = J) (hJ_unit : IsUnit J) (ha : aᴴ * (J * a) = 0) (hy : aᴴ * (J * y) = 0)
+    (hJ : J.IsHermitian) (hJ_unit : IsUnit J) (ha : aᴴ * (J * a) = 0) (hy : aᴴ * (J * y) = 0)
     (h_split : y * e + 2 * (b * aᴴ * J) = 1) :
     (u : Matrix n n R) = radicalElem J
       (y * (e * ((u : Matrix n n R) - 1 - a * bᴴ * J * (u : Matrix n n R)) * b) * aᴴ) := by
@@ -186,7 +186,7 @@ theorem eq_radicalElem_of_mem_unipotentRadical {u : GL n R} (hu : u ∈ unipoten
   have ye_mul (z : Matrix n n R) : y * (e * z) = z - 2 * (b * (aᴴ * (J * z))) := by
     simpa [Matrix.sub_mul, Matrix.mul_assoc] using congrArg (· * z) (eq_sub_of_add_eq h_split)
   have ye_adj_mul (z : Matrix n n R) : eᴴ * (yᴴ * z) = z - 2 * (J * (a * (bᴴ * z))) := by
-    simpa [hJ, two_mul, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc]
+    simpa [hJ.eq, two_mul, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc]
       using congrArg (·ᴴ * z) (eq_sub_of_add_eq h_split)
   have preserves_mul (z : Matrix n n R) : (u : Matrix n n R)ᴴ * (J * (u * z)) = J * z := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← star_eq_conjTranspose,
@@ -203,7 +203,7 @@ theorem eq_radicalElem_of_mem_unipotentRadical {u : GL n R} (hu : u ∈ unipoten
     e * ((u : Matrix n n R) - 1 - a * bᴴ * J * (u : Matrix n n R)) * b with hc
   have h_sandwich : J * (u : Matrix n n R) * J - J * radicalElem J (y * c * aᴴ) * J =
       (e - 2 • (c * aᴴ * J))ᴴ * (yᴴ * (J * ((u - 1 : Matrix n n R) * y))) * e * J := by
-    simp [radicalElem, hc, ye_mul, ye_adj_mul, preserves_mul, adj_fixes, fixes_adj, hJ,
+    simp [radicalElem, hc, ye_mul, ye_adj_mul, preserves_mul, adj_fixes, fixes_adj, hJ.eq,
       (conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero ha ·), Matrix.mul_assoc,
       Matrix.mul_sub, Matrix.sub_mul, two_mul, two_nsmul, Matrix.add_mul, Matrix.mul_add]
     abel
@@ -219,9 +219,9 @@ theorem eq_radicalElem_of_mem_unipotentRadical {u : GL n R} (hu : u ∈ unipoten
 every `q` the element `x` with matrix `radicalElem J ((a q - y p) s aᴴ)` lies in the radical and
 `x u = radicalElem J ((y (c - p) - a (d - q)) s aᴴ)`. Think of `p` and `q` as approximations of
 `c` and `d`, and of `s` as a scaling. -/
-theorem exists_radicalElem_mul_eq {u : GL n R} (hu : u ∈ unipotentRadical J a) (hJ : Jᴴ = J)
-    (hJ_unit : IsUnit J) {s : Matrix m m R} (ha : aᴴ * (J * a) = 0) (hy : aᴴ * (J * y) = 0)
-    (h_split : y * e + 2 * (b * s * aᴴ * J) = 1) :
+theorem exists_radicalElem_mul_eq {u : GL n R} (hu : u ∈ unipotentRadical J a)
+    (hJ : J.IsHermitian) (hJ_unit : IsUnit J) {s : Matrix m m R} (ha : aᴴ * (J * a) = 0)
+    (hy : aᴴ * (J * y) = 0) (h_split : y * e + 2 * (b * s * aᴴ * J) = 1) :
     ∃ c : Matrix k m R, ∀ p : Matrix k m R, ∃ d : Matrix m m R, ∀ q : Matrix m m R,
       ∃ x ∈ unipotentRadical J a, (x : Matrix n n R) = radicalElem J ((a * q - y * p) * s * aᴴ) ∧
         (x : Matrix n n R) * u = radicalElem J ((y * (c - p) - a * (d - q)) * s * aᴴ) := by
@@ -258,9 +258,9 @@ such that for every `p` there is `d` such that for every `q` the conjugate by `x
 `radicalElem J ((X q - Y p) s Xᴴ)` lies in the radical, and its product with `u` is
 `radicalElem D ((y (c - p) - a (d - q)) s aᴴ)`. -/
 theorem exists_inv_mul_radicalElem_mul_mul_eq {D : Matrix n n R} {X : Matrix n m R}
-    {Y : Matrix n k R} {x : GL n R} (hx : star (↑x⁻¹ : Matrix n n R) * D = J * x) (hD : Dᴴ = D)
-    (hD_unit : IsUnit D) {s : Matrix m m R} (hX : Xᴴ * (J * X) = 0) (hXY : Xᴴ * (J * Y) = 0)
-    (h_split : Y * e + 2 * (b * s * Xᴴ * J) = 1) {u : GL n R}
+    {Y : Matrix n k R} {x : GL n R} (hx : star (↑x⁻¹ : Matrix n n R) * D = J * x)
+    (hD : D.IsHermitian) (hD_unit : IsUnit D) {s : Matrix m m R} (hX : Xᴴ * (J * X) = 0)
+    (hXY : Xᴴ * (J * Y) = 0) (h_split : Y * e + 2 * (b * s * Xᴴ * J) = 1) {u : GL n R}
     (hu : u ∈ unipotentRadical D ((↑x⁻¹ : Matrix n n R) * X)) :
     ∃ c : Matrix k m R, ∀ p : Matrix k m R, ∃ d : Matrix m m R, ∀ q : Matrix m m R,
       ∃ g ∈ unipotentRadical D ((↑x⁻¹ : Matrix n n R) * X),
@@ -303,7 +303,7 @@ theorem exists_inv_mul_radicalElem_map_mul_mul_eq {K : Type*} [CommRing K] [Star
     (f : K →+* R) (hf : Function.Semiconj f star star) {J : Matrix n n K} {X : Matrix n m K}
     {Y : Matrix n k K} {e : Matrix k n K} {b : Matrix n m K} {s : Matrix m m K}
     {D : Matrix n n R} {x : GL n R} (hx : star (↑x⁻¹ : Matrix n n R) * D = J.map f * x)
-    (hD : Dᴴ = D) (hD_unit : IsUnit D) (hX : Xᴴ * (J * X) = 0) (hXY : Xᴴ * (J * Y) = 0)
+    (hD : D.IsHermitian) (hD_unit : IsUnit D) (hX : Xᴴ * (J * X) = 0) (hXY : Xᴴ * (J * Y) = 0)
     (h_split : Y * e + 2 * (b * s * Xᴴ * J) = 1) {u : GL n R}
     (hu : u ∈ unipotentRadical D ((↑x⁻¹ : Matrix n n R) * X.map f)) :
     ∃ c : Matrix k m R, ∀ p : Matrix k m K, ∃ d : Matrix m m R, ∀ q : Matrix m m K,
