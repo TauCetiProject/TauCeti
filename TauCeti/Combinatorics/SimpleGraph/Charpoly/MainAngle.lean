@@ -64,8 +64,9 @@ theorem sum_inv_smul_one_sub_adjMatrix_apply {z : ℝ} (hz : z ∉ G.adjSpectrum
     (mt G.mem_adjSpectrum_iff.mpr hz), inner_sum, ← sum_neg_distrib, Finset.mul_sum]
   refine Finset.sum_congr rfl fun θ _ ↦ ?_
   rw [inner_smul_right, RCLike.ofReal_real_eq_id, id_eq, ← adjEigenspace_def,
-    inner_onesVec_starProjection_adjEigenspace, ← neg_mul, ← inv_neg, neg_sub, div_eq_inv_mul,
-    mul_left_comm]
+    inner_onesVec_starProjection_adjEigenspace, ← neg_sub z θ, inv_neg]
+  -- with `(θ - z)⁻¹ = -(z - θ)⁻¹` the rest is a ring identity
+  ring
 
 /-- If `θ` is an adjacency eigenvalue that is not main, then `-θ - 1` is an adjacency eigenvalue of
 the complement. -/
@@ -79,7 +80,8 @@ theorem neg_sub_one_mem_adjSpectrum_compl {θ : ℝ} (hθ : θ ∈ G.adjSpectrum
   rw [mem_adjEigenspace_iff] at hv ⊢
   rw [adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix, sub_mulVec, sub_mulVec, one_mulVec, hv]
   ext x
-  simp [mulVec, dotProduct, hsum]
+  simp only [Pi.sub_apply, mulVec, dotProduct, of_apply, Pi.one_apply, one_mul, hsum, zero_sub,
+    Pi.smul_apply, smul_eq_mul]
   ring
 
 /-- **The characteristic polynomial of the complement.** If `-t - 1` is not a main eigenvalue of
@@ -100,7 +102,9 @@ theorem eval_charpoly_compl (t : ℝ) (ht : ∀ θ, G.IsMainEigenvalue θ → t 
     have hs (θ : ℝ) : G.mainAngle θ ^ 2 / (-t - 1 - θ) = -(G.mainAngle θ ^ 2 / (t + 1 + θ)) := by
       rw [← div_neg]; congr 1; ring
     simp only [hs, sum_neg_distrib, mul_neg, ← sub_eq_add_neg] at h
-    rw [mul_assoc, ← h, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+    -- multiply `h` by `(-1)ⁿ`, using `(-1)ⁿ (-1)ⁿ = 1`
+    rw [mul_assoc, ← h, ← mul_assoc, ← mul_pow]
+    norm_num
 
 variable {G} in
 /-- **The spectrum and the main angles determine the spectrum of the complement.** If `G` and `H`

@@ -367,7 +367,8 @@ theorem walkCount_eq_sum_mainAngle (h : ℕ) :
     simp [-toLpLin_pow, toLpLin_apply, dotProduct]
   rw [key, toEuclideanLin_adjMatrix_pow_apply_eq_sum, inner_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun θ _ ↦ ?_
-  rw [inner_smul_right, inner_onesVec_starProjection_adjEigenspace, mul_comm, mul_assoc]
+  rw [inner_smul_right, inner_onesVec_starProjection_adjEigenspace]
+  ring
 
 /-- The squares of the main angles, over the distinct eigenvalues, sum to `1`. -/
 theorem sum_mainAngle_sq [Nonempty V] : ∑ θ ∈ G.adjSpectrum.toFinset, G.mainAngle θ ^ 2 = 1 := by
