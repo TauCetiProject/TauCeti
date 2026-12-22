@@ -10,9 +10,7 @@ public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Ring.TransferInstance
-public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Algebra.CharP.Lemmas
