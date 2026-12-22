@@ -160,7 +160,7 @@ theorem map_mem_moebiusSubmonoid {S : Type*} [NormedRing S] [NormOneClass S] [Is
     (φ : S →+* R) (hφ : ∀ x, ‖φ x‖ = ‖x‖) : g.map φ ∈ moebiusSubmonoid R := by
   obtain ⟨ha, hb, hc, hd, hd1⟩ := mem_moebiusSubmonoid_iff.mp hg
   simp only [mem_moebiusSubmonoid_iff, Matrix.map_apply, hφ]
-  exact ⟨ha, hb, hc, hd.map φ.toMonoidHom hφ, hd1⟩
+  exact ⟨ha, hb, hc, hd.map φ.toMonoidHom fun a ↦ (hφ a).le, hd1⟩
 
 end Submonoid
 
