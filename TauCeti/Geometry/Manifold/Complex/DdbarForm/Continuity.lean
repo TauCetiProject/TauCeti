@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Smoothing
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 
 /-!
 # Continuous dependence of `i∂∂bar u` on `u`

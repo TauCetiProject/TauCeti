@@ -12,8 +12,9 @@ import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.Complex.DdbarForm.Continuity
 import TauCeti.Geometry.Manifold.Complex.DdbarForm.DC
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Smoothing
-import TauCeti.Geometry.Manifold.DeRham.Integration.WedgePow
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Family
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 
 /-!
