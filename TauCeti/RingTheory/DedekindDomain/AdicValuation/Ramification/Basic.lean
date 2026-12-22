@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+import TauCeti.RingTheory.Smooth.Field
 import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!
@@ -46,7 +47,7 @@ theorem intValuation_natCast_of_isUnramifiedAt
   let Sq := Localization.AtPrime w.asIdeal
   have hmax : (Ideal.span {(p : ℤ)}).map (algebraMap ℤ Sq) = IsLocalRing.maximalIdeal Sq := by
     rw [w.asIdeal.over_def (Ideal.span {(p : ℤ)})]
-    exact Ideal.map_eq_maximalIdeal_of_isUnramifiedAt _ _
+    exact Ideal.map_eq_maximalIdeal_of_isUnramifiedAt _ _ (IsNoetherian.noetherian _)
   have hpR : (p : R) ≠ 0 := by
     intro h0
     apply w.ne_bot
@@ -56,7 +57,8 @@ theorem intValuation_natCast_of_isUnramifiedAt
       IsScalarTower.algebraMap_apply ℤ R Sq]
     simp [h0]
   rw [w.intValuation_natCast_eq_exp_neg_ramificationIdx hpR,
-    Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_perfectField (w.asIdeal.under ℤ) w.asIdeal,
+    Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_formallySmooth (w.asIdeal.under ℤ)
+      w.asIdeal (IsNoetherian.noetherian _),
     Nat.cast_one]
 
 end IsDedekindDomain.HeightOneSpectrum

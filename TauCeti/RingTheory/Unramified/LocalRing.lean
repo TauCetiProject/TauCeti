@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsSepClosed
-public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.LocalRing.Quotient
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
@@ -17,7 +16,6 @@ public import Mathlib.RingTheory.Unramified.LocalRing
 public import TauCeti.RingTheory.LocalRing.Localization
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.Kaehler.Conormal
-import TauCeti.RingTheory.Smooth.Field
 
 /-!
 # Unramifiedness of a local algebra at its maximal ideal
@@ -32,8 +30,8 @@ conversely.
 For a formally unramified local map `R → S`, the image of the maximal ideal of `R` generates
 that of `S` if `S` is essentially of finite type over `R`
 (`Algebra.FormallyUnramified.map_maximalIdeal`). Here we also obtain this conclusion when
-`S` is Noetherian and the residue field extension is formally smooth, by showing that the
-closed fiber is a field.
+the residue field extension is formally smooth and the maximal ideal of the closed fiber is
+finitely generated. The conormal injection and Nakayama’s lemma show that the fiber is a field.
 
 Under this generation hypothesis, reduction modulo the maximal ideal loses no generators:
 the residues of a subset of `S` span the residue field of `S` over that of `R`
@@ -78,10 +76,10 @@ separable residue-field extension `κ(p) → κ(q)` at an unramified prime `q` o
   local `K`-algebra essentially of finite type, with quotient formally unramified over `K`, is the
   maximal ideal.
 * `Algebra.FormallyUnramified.isField_of_formallySmooth_residueField`: a formally unramified
-  Noetherian local algebra with formally smooth residue field is a field.
+  local algebra with finitely generated maximal ideal and formally smooth residue field is a field.
 * `Algebra.FormallyUnramified.map_maximalIdeal_of_formallySmooth_residueField`: the image of the
   maximal ideal generates the maximal ideal for a formally unramified local homomorphism with
-  Noetherian target and formally smooth residue field extension.
+  formally smooth residue extension and finitely generated maximal ideal of the closed fiber.
 * `Algebra.FormallyUnramified.faithfulSMul_of_not_isField`: an unramified local algebra which is a
   domain but not a field, over a local ring of dimension at most one, is a faithful algebra.
 * `Algebra.FormallyUnramified.of_flat_of_formallyUnramified`: formal unramifiedness of local
@@ -90,9 +88,9 @@ separable residue-field extension `κ(p) → κ(q)` at an unramified prime `q` o
   formally unramified over `S`.
 * `Localization.formallyUnramified_localRingHom_iff`: the local homomorphism `R_p → S_q` is formally
   unramified iff `S` is unramified over `R` at `q`.
-* `Ideal.map_eq_maximalIdeal_of_isUnramifiedAt`: at an unramified prime with Noetherian
-  localization over a perfect residue field, the prime below generates the maximal ideal.
-* `Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_perfectField`: under the same conditions
+* `Ideal.map_eq_maximalIdeal_of_isUnramifiedAt`: under the same hypotheses at an unramified
+  prime, the prime below generates the maximal ideal in the localization.
+* `Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_formallySmooth`: under the same conditions
   the ramification index is one, even without an essentially finite type hypothesis.
 * `TauCeti.residueFieldMap_bijective_of_isSepClosed_of_isUnramifiedAt`: at an unramified prime `𝔮`
   of an essentially-finite-type `R`-algebra lying over a prime `𝔭` with `κ(𝔭)` separably closed,
@@ -173,24 +171,31 @@ section
 
 open IsLocalRing
 
-/-- A Noetherian local algebra formally unramified over `K` is a field if its residue field
-is formally smooth over `K`. Indeed, the conormal map embeds its cotangent space into zero. -/
+/-- A local algebra formally unramified over `K` is a field if its maximal ideal is finitely
+generated and its residue field is formally smooth over `K`. The conormal map embeds its
+cotangent space into zero, so Nakayama’s lemma kills the maximal ideal. -/
 theorem isField_of_formallySmooth_residueField (K A : Type*) [CommRing K] [CommRing A]
-    [IsLocalRing A] [IsNoetherianRing A] [Algebra K A] [Algebra.FormallyUnramified K A]
-    [Algebra.FormallySmooth K (ResidueField A)] : IsField A := by
+    [IsLocalRing A] [Algebra K A] [Algebra.FormallyUnramified K A]
+    [Algebra.FormallySmooth K (ResidueField A)] (hfg : (maximalIdeal A).FG) : IsField A := by
   have hi := KaehlerDifferential.kerCotangentToTensor_injective_of_formallySmooth
     (R := K) (P := A) (S := ResidueField A) residue_surjective
   have ht := hi.subsingleton
   rw [ResidueField.algebraMap_eq, ker_residue] at ht
-  exact subsingleton_cotangentSpace_iff.mp ht
+  rw [isField_iff_maximalIdeal_eq]
+  exact Submodule.eq_bot_of_le_smul_of_le_jacobson (maximalIdeal A) _ hfg
+    ((maximalIdeal A).cotangent_subsingleton_iff.mp ht).symm.le
+    (ringJacobson_eq_maximalIdeal A).ge
 
-/-- For a formally unramified local map with Noetherian target and formally smooth residue
-field extension, the image of the maximal ideal generates the maximal ideal of the target. -/
+/-- For a formally unramified local map with formally smooth residue field extension, the image
+of the maximal ideal generates the maximal ideal of the target if the maximal ideal of the closed
+fiber is finitely generated. The latter ideal is the image of the target’s maximal ideal. -/
 theorem map_maximalIdeal_of_formallySmooth_residueField {A B : Type*} [CommRing A] [CommRing B]
-    [IsLocalRing A] [IsLocalRing B] [IsNoetherianRing B] [Algebra A B]
+    [IsLocalRing A] [IsLocalRing B] [Algebra A B]
     [IsLocalHom (algebraMap A B)]
     [Algebra.FormallySmooth (ResidueField A) (ResidueField B)]
-    [Algebra.FormallyUnramified A B] :
+    [Algebra.FormallyUnramified A B]
+    (hfg : ((maximalIdeal B).map
+      (Ideal.Quotient.mk ((maximalIdeal A).map (algebraMap A B)))).FG) :
     (maximalIdeal A).map (algebraMap A B) = maximalIdeal B := by
   -- The residue field of A is by definition A modulo its maximal ideal.
   let : Algebra (ResidueField A) (B ⧸ (maximalIdeal A).map (algebraMap A B)) :=
@@ -204,24 +209,25 @@ theorem map_maximalIdeal_of_formallySmooth_residueField {A B : Type*} [CommRing 
   have : Algebra.FormallyUnramified (ResidueField A) (B ⧸ I) :=
     .of_restrictScalars A _ _
   have := IsLocalHom.of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
-  let f : ResidueField B →ₐ[ResidueField A] ResidueField (B ⧸ I) :=
-    { ResidueField.map (Ideal.Quotient.mk I) with
-      commutes' := by
-        intro x
-        obtain ⟨x, rfl⟩ := residue_surjective x
-        change ResidueField.map (Ideal.Quotient.mk I) _ = _
-        rw [ResidueField.algebraMap_residue, ResidueField.map_residue,
-          Ideal.Quotient.mk_algebraMap]
-        simp only [← ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_apply] }
-  have hf : Function.Surjective f := by
-    intro x
-    obtain ⟨x, rfl⟩ := residue_surjective x
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact ⟨residue B x, ResidueField.map_residue (Ideal.Quotient.mk I) x⟩
-  have : Algebra.FormallySmooth (ResidueField A) (ResidueField (B ⧸ I)) :=
-    .of_equiv (AlgEquiv.ofBijective f ⟨f.injective, hf⟩)
-  exact eq_maximalIdeal ((Ideal.Quotient.maximal_ideal_iff_isField_quotient I).mpr
-    (isField_of_formallySmooth_residueField (ResidueField A) (B ⧸ I)))
+  have hsm : Algebra.FormallySmooth (ResidueField A) (ResidueField (B ⧸ I)) := by
+    have : IsLocalHom (Ideal.Quotient.mkₐ A I) :=
+      ⟨fun a ha ↦ isUnit_of_map_unit (Ideal.Quotient.mk I) a ha⟩
+    -- Extend scalars using the fiber algebra. The target of mapAlgHom' uses the residue
+    -- extension induced by A → B ⧸ I, whose scalar action on the target is not definitionally
+    -- equal to the one induced by the fiber algebra.
+    let f : ResidueField B →ₐ[ResidueField A] ResidueField (B ⧸ I) :=
+      (ResidueField.mapAlgHom (Ideal.Quotient.mkₐ A I)).extendScalarsOfSurjective
+        residue_surjective
+    have hf : Function.Surjective f := by
+      intro x
+      obtain ⟨x, rfl⟩ := residue_surjective x
+      obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective A I x
+      exact ⟨residue B x, ResidueField.mapAlgHom_residue (Ideal.Quotient.mkₐ A I) x⟩
+    exact Algebra.FormallySmooth.of_equiv (AlgEquiv.ofBijective f ⟨f.injective, hf⟩)
+  apply eq_maximalIdeal
+  apply (Ideal.Quotient.maximal_ideal_iff_isField_quotient I).mpr
+  apply isField_of_formallySmooth_residueField (ResidueField A)
+  rwa [← map_maximalIdeal_of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective]
 
 end
 
@@ -297,34 +303,41 @@ theorem formallyUnramified_localRingHom_iff (p : Ideal R) [p.IsPrime] (q : Ideal
 
 end Localization
 
-/-- At an unramified prime over a perfect residue field, the extended prime generates
-the maximal ideal in the Noetherian localization. -/
-theorem Ideal.map_eq_maximalIdeal_of_isUnramifiedAt {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime] [q.LiesOver p]
-    [PerfectField p.ResidueField] [IsNoetherianRing (Localization.AtPrime q)]
-    [Algebra.IsUnramifiedAt R q] :
-    p.map (algebraMap R (Localization.AtPrime q)) =
-      IsLocalRing.maximalIdeal (Localization.AtPrime q) := by
+namespace Ideal
+
+open IsLocalRing
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime] [q.LiesOver p]
+  [Algebra.IsUnramifiedAt R q]
+  [hsm : let := Localization.AtPrime.algebraOfLiesOver p q
+         Algebra.FormallySmooth p.ResidueField q.ResidueField]
+
+/-- A formally smooth residue extension and finite generation of the maximal ideal of the
+closed fiber imply that the prime below an unramified prime generates its local maximal ideal. -/
+theorem map_eq_maximalIdeal_of_isUnramifiedAt
+    (hfg : ((maximalIdeal (Localization.AtPrime q)).map
+      (Ideal.Quotient.mk (p.map (algebraMap R (Localization.AtPrime q))))).FG) :
+    p.map (algebraMap R (Localization.AtPrime q)) = maximalIdeal (Localization.AtPrime q) := by
   let Rp := Localization.AtPrime p
   let Sq := Localization.AtPrime q
   let := Localization.AtPrime.algebraOfLiesOver p q
-  have : PerfectField (IsLocalRing.ResidueField Rp) :=
-    inferInstanceAs (PerfectField p.ResidueField)
   rw [IsScalarTower.algebraMap_eq R Rp Sq, ← Ideal.map_map,
-    Localization.AtPrime.map_eq_maximalIdeal]
-  exact Algebra.FormallyUnramified.map_maximalIdeal_of_formallySmooth_residueField
+    Localization.AtPrime.map_eq_maximalIdeal] at hfg ⊢
+  exact Algebra.FormallyUnramified.map_maximalIdeal_of_formallySmooth_residueField hfg
 
-/-- At an unramified prime over a perfect residue field, the ramification index is one
-whenever the localization at the prime is Noetherian. -/
-theorem Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_perfectField
-    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (p : Ideal R) [p.IsPrime]
-    (q : Ideal S) [q.IsPrime] [q.LiesOver p] [PerfectField p.ResidueField]
-    [IsNoetherianRing (Localization.AtPrime q)] [Algebra.IsUnramifiedAt R q] :
+/-- At an unramified prime with formally smooth residue extension, the ramification index
+is one if the maximal ideal of the closed fiber is finitely generated. -/
+theorem ramificationIdx_eq_one_of_isUnramifiedAt_of_formallySmooth
+    (hfg : ((maximalIdeal (Localization.AtPrime q)).map
+      (Ideal.Quotient.mk (p.map (algebraMap R (Localization.AtPrime q))))).FG) :
     q.ramificationIdx R = 1 := by
   rw [ramificationIdx_def, ENat.toNat_eq_iff_eq_natCast, Nat.cast_one,
     Module.length_eq_one_iff, isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def,
     IsLocalRing.isMaximal_iff, ← q.over_def p]
-  exact map_eq_maximalIdeal_of_isUnramifiedAt p q
+  exact map_eq_maximalIdeal_of_isUnramifiedAt p q hfg
+
+end Ideal
 
 namespace TauCeti
 
