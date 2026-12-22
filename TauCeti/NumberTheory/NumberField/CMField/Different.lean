@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
+public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
@@ -18,6 +19,9 @@ Specializes the quadratic-extension relative different and discriminant results 
 `TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension` to a CM field `E` over its
 maximal real subfield `E⁺ = maximalRealSubfield E` with complex conjugation
 `ringOfIntegersComplexConj E`.
+
+The file also proves that for an arbitrary extension `L / E` of CM fields the relative inverse
+different `𝔇_{L/E}⁻¹` is invariant under conjugation.
 
 ## Main results
 
@@ -33,6 +37,8 @@ maximal real subfield `E⁺ = maximalRealSubfield E` with complex conjugation
   `β + ringOfIntegersComplexConj E β = 1`.
 * `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
   `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
+* `TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_dual_one`: for an extension `L / E` of
+  CM fields, the relative inverse different `𝔇_{L/E}⁻¹` is invariant under conjugation.
 
 ## Provenance
 
@@ -42,6 +48,11 @@ Adapted from `New.differentIdeal_eq_top_of_add_star_eq_one` and
 https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), factored through the general quadratic
 extension results in `TauCeti/NumberTheory/NumberField/Discriminant/QuadraticExtension.lean`.
+`TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_dual_one` replaces
+`New.multiplicity_star_differentIdeal` in `src/Lib/ClassField/Grunwald.lean` of the community
+Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0), which descends from grh-lean and states the conjugation invariance for
+the absolute different.
 -/
 
 public section
@@ -113,3 +124,35 @@ theorem NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_diffe
   TauCeti.NumberField.abs_discr_eq_discr_sq_of_differentIdeal_eq_top hd
 
 end CMField
+
+open NumberField NumberField.IsCMField
+open scoped nonZeroDivisors
+
+namespace TauCeti.NumberField.IsCMField
+
+variable (E : Type*) {L : Type*} [Field E] [NumberField E] [IsCMField E] [Field L] [NumberField L]
+  [IsCMField L] [Algebra E L]
+
+/-- **The relative inverse different of an extension of CM fields is invariant under
+conjugation.** -/
+@[simp]
+theorem conjugateFractionalIdeal_dual_one :
+    conjugateFractionalIdeal L (FractionalIdeal.dual (𝓞 E) E (1 : FractionalIdeal (𝓞 L)⁰ L)) =
+      FractionalIdeal.dual (𝓞 E) E 1 := by
+  -- complex conjugation of `𝓞 E ⊆ E` and `𝓞 L ⊆ L` preserves the trace dual of `1`
+  have h (x : L) := (ringOfIntegersComplexConj E).toRingEquiv.mem_traceDual_one_iff_of_equiv
+    (complexConj E).toRingEquiv (ringOfIntegersComplexConj L).toRingEquiv
+    (complexConj L).toRingEquiv
+    (fun a ↦ by
+      rw [AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, ← RingOfIntegers.coe_eq_algebraMap,
+        ← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj])
+    (fun b ↦ by
+      rw [AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, ← RingOfIntegers.coe_eq_algebraMap,
+        ← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj])
+    (RingHom.ext fun y ↦ (complexConj_algebraMap E L y).symm) x
+  ext x
+  rw [mem_conjugateFractionalIdeal_iff, ← FractionalIdeal.mem_coeToSubmodule,
+    ← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one]
+  exact (h x).symm
+
+end TauCeti.NumberField.IsCMField

@@ -27,6 +27,8 @@ It also records the `H¹` criterion for taking invariants to preserve a short ex
 part of Mathlib's long exact cohomology sequence. The result for a normal subgroup `S` applies it
 to the restricted sequence and retains the quotient-group action.
 
+Conversely, if `H¹(G, X₂) = 0` and `X₂ → X₃` is surjective on invariants, then `H¹(G, X₁) = 0`.
+
 Finally, it records an identity satisfied by a `2`-cocycle `f` of a monoid along two adjacent
 commuting squares `d * a' = a * d₁` and `d₁ * b' = b * d₂`: three instances of the cocycle law
 express `d • f (a', b')` through the values of `f` at the sides and diagonals of the squares.
@@ -44,6 +46,9 @@ explicit coboundary.
   of a finite group `G` without additive torsion.
 * `TauCeti.groupCohomology.shortExact_map_invariantsFunctor`: taking `G`-invariants preserves a
   short exact sequence when `H¹(G, X₁) = 0`.
+* `TauCeti.groupCohomology.isZero_H1_of_surjective_invariantsFunctor_map`: in a short exact
+  sequence with `X₂ → X₃` surjective on `G`-invariants and `H¹(G, X₂) = 0`, one has
+  `H¹(G, X₁) = 0`.
 * `TauCeti.groupCohomology.shortExact_map_quotientToInvariantsFunctor`: taking `S`-invariants
   preserves a short exact sequence whose kernel `X₁` has `H¹(S, X₁) = 0`.
 * `Rep.h2Representative`: a chosen two-cocycle representing a class in `H²`.
@@ -135,6 +140,22 @@ theorem shortExact_map_invariantsFunctor {X : ShortComplex (Rep k G)}
     (ShortComplex.isoMk (H0Iso X.X₁) (H0Iso X.X₂) (H0Iso X.X₃)
       (by exact (map_id_comp_H0Iso_hom X.f).symm)
       (by exact (map_id_comp_H0Iso_hom X.g).symm)) h0
+
+/-- Let `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` be a short exact sequence of `G`-representations. If `X₂ ⟶ X₃`
+is surjective on `G`-invariants and `H¹(G, X₂) = 0`, then `H¹(G, X₁) = 0`. -/
+theorem isZero_H1_of_surjective_invariantsFunctor_map {X : ShortComplex (Rep k G)}
+    (hX : X.ShortExact) (hg : Function.Surjective ((invariantsFunctor k G).map X.g))
+    (h₂ : IsZero (groupCohomology X.X₂ 1)) : IsZero (groupCohomology X.X₁ 1) := by
+  have : Epi ((invariantsFunctor k G).map X.g) := (ModuleCat.epi_iff_surjective _).2 hg
+  have h0 : Epi (mapShortComplex₃ hX (i := 0) (j := 1) rfl).f := by
+    have h : Epi (map (MonoidHom.id G) X.g 0) := by
+      rw [(Iso.eq_comp_inv _).2 (map_id_comp_H0Iso_hom X.g)]
+      infer_instance
+    -- `mapShortComplex₃` is an abbreviation, and Mathlib states no lemma for its first map. That
+    -- map is `map (MonoidHom.id G) X.g 0` by unfolding the abbreviation.
+    exact h
+  exact (mapShortComplex₁_exact hX (i := 0) (j := 1) rfl).isZero_X₂
+    ((mapShortComplex₃_exact hX (i := 0) (j := 1) rfl).epi_f_iff.1 h0) (h₂.eq_of_tgt _ _)
 
 variable (S : Subgroup G) [S.Normal]
 
