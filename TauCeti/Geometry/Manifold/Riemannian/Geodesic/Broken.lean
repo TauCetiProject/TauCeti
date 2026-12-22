@@ -166,8 +166,9 @@ theorem continuous_normalPairPath {r : ℝ} :
   let P := NormalPairs[I, M, r]
   let w (z : P × unitInterval) : TangentBundle I M :=
     TotalSpace.mk' E z.1.val.1 (riemannianLog I M z.1.val.1 (ball 0 r) z.1.val.2)
-  have hw : Continuous w := continuousOn_totalSpaceMk_riemannianLog.comp_continuous
-    (continuous_subtypeVal.comp continuous_fst) fun z ↦ z.1.property
+  have hw : Continuous w :=
+    contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs.continuousOn.comp_continuous
+      (continuous_subtypeVal.comp continuous_fst) fun z ↦ mem_normalDomainPairs.mpr z.1.property
   let G (z : P × unitInterval) : TangentBundle I M :=
     TotalSpace.mk' E z.1.val.1 ((z.2 : ℝ) • (w z).snd)
   have hG : Continuous G := (continuous_subtypeVal.comp continuous_snd).smul_totalSpace hw

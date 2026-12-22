@@ -214,6 +214,22 @@ section Lipschitz
 
 open scoped NNReal ENNReal BigOperators
 
+/-- Two points in the unit interval are at distance at most one. -/
+theorem dist_le_one (a b : I) : dist a b ≤ 1 := by
+  rw [Subtype.dist_eq, Real.dist_eq, abs_le]
+  exact ⟨by linarith [a.property.1, b.property.2],
+    by linarith [a.property.2, b.property.1]⟩
+
+/-- An equal subdivision arc has extended distance between its endpoints equal to the reciprocal
+of the number of arcs. -/
+theorem edist_arcPoint_zero_one {n j : ℕ} (hj : j < n) :
+    edist (arcPoint n j 0) (arcPoint n j 1) = (n : ℝ≥0∞)⁻¹ := by
+  have hn : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_le j).trans_lt hj
+  have h01 : dist (0 : I) 1 = 1 := by
+    norm_num [Subtype.dist_eq, Real.dist_eq, Icc.coe_zero, Icc.coe_one]
+  rw [edist_dist, dist_arcPoint hj, h01, one_div, ENNReal.ofReal_inv_of_pos hn,
+    ENNReal.ofReal_natCast]
+
 /-- The image of a subdivision arc stays within `L / n` of its initial vertex. -/
 theorem _root_.LipschitzWith.dist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
     {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f)
@@ -221,12 +237,11 @@ theorem _root_.LipschitzWith.dist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
     dist (f (arcPoint n j 0)) (f (arcPoint n j a)) ≤ (L : ℝ) / n := by
   calc
     _ ≤ (L : ℝ) * dist (arcPoint n j 0) (arcPoint n j a) := hf.dist_le_mul _ _
-    _ = (L : ℝ) * (dist (0 : unitInterval) a / n) := by rw [unitInterval.dist_arcPoint hj]
-    _ ≤ (L : ℝ) * (1 / (n : ℝ)) := mul_le_mul_of_nonneg_left
-      (div_le_div_of_nonneg_right (by
-        simpa [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg a.property.1] using a.property.2)
-        (Nat.cast_nonneg n)) L.val_nonneg
-    _ = (L : ℝ) / n := by ring
+    _ = (L : ℝ) * (dist (0 : I) a / n) := by rw [dist_arcPoint hj]
+    _ ≤ (L : ℝ) / n :=
+      (mul_le_mul_of_nonneg_left
+        (div_le_div_of_nonneg_right (dist_le_one 0 a) (Nat.cast_nonneg n)) L.val_nonneg).trans_eq
+        (mul_one_div (L : ℝ) (n : ℝ))
 
 /-- The sum of the endpoint distances of an equal subdivision is bounded by the Lipschitz
 constant on the unit interval. -/
@@ -236,23 +251,15 @@ theorem _root_.LipschitzWith.sum_edist_arcPoint_le {X : Type*} [PseudoEMetricSpa
     (∑ j : Fin n, edist (f (arcPoint n j 0)) (f (arcPoint n j 1))) ≤ (L : ℝ≥0∞) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
+  have hn0 : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast hn.ne'
   calc
-    _ ≤ ∑ _j : Fin n, ENNReal.ofReal ((L : ℝ) / n) := by
+    _ ≤ ∑ _j : Fin n, (L : ℝ≥0∞) * (n : ℝ≥0∞)⁻¹ := by
       refine Finset.sum_le_sum fun j _ ↦ ?_
-      have h01 : dist (0 : unitInterval) 1 = 1 := by
-        norm_num [Subtype.dist_eq, Real.dist_eq, Icc.coe_zero, Icc.coe_one]
-      calc
-        _ ≤ (L : ℝ≥0∞) * edist (arcPoint n j 0) (arcPoint n j 1) := hf.edist_le_mul _ _
-        _ = _ := by
-          rw [edist_dist, dist_arcPoint j.isLt, h01, ← ENNReal.ofReal_coe_nnreal,
-            ← ENNReal.ofReal_mul (p := (L : ℝ)) L.val_nonneg]
-          congr 1
-          ring
+      simpa only [edist_arcPoint_zero_one j.isLt] using
+        hf.edist_le_mul (arcPoint n j 0) (arcPoint n j 1)
     _ = (L : ℝ≥0∞) := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg n),
-        mul_div_cancel₀ _ hnr.ne', ENNReal.ofReal_coe_nnreal]
+      rw [mul_left_comm, ENNReal.mul_inv_cancel hn0 (ENNReal.natCast_ne_top n), mul_one]
 
 end Lipschitz
 
