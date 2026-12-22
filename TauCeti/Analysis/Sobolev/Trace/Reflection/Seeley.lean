@@ -502,16 +502,23 @@ private theorem summable_seeleyCoeff_smul_seeleyCutoff [CompleteSpace F] {f : �
   gcongr
   exact hC.self_of_nhds hz k
 
+/-- Dyadic reflections of a negative time eventually reach beyond any cutoff. -/
+theorem exists_reflection_gt {t : ℝ} (T : ℝ) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (T / -t) one_lt_two
+  refine ⟨N, ?_⟩
+  rw [neg_mul, ← mul_neg]
+  exact (div_lt_iff₀ (neg_pos.mpr ht)).mp hN
+
 /-- At a point of the open lower half-space only finitely many terms of the series defining the
 extension are nonzero, so it is summable for every input. -/
 private theorem summable_seeleyCoeff_smul_of_neg (f : ℝ × E → F) {z : ℝ × E} (hz : z.1 < 0) :
     Summable fun k ↦
       seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * z.1) • f (timeScale (-2 ^ k) z) := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (2 / -z.1) one_lt_two
+  obtain ⟨N, hN⟩ := exists_reflection_gt 2 hz
   refine summable_of_ne_finset_zero (s := Finset.range N) fun k hk ↦ ?_
   have hkN : N ≤ k := by simpa using hk
-  have h2 : 2 < 2 ^ k * -z.1 :=
-    (div_lt_iff₀ (neg_pos.2 hz)).1 (hN.trans_le (pow_le_pow_right₀ one_le_two hkN))
+  have h2 : 2 < -2 ^ k * z.1 := hN.trans_le
+    (mul_le_mul_of_nonpos_right (neg_le_neg (pow_le_pow_right₀ one_le_two hkN)) hz.le)
   rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_smul, smul_zero]
 
 /-- The extension is additive. -/

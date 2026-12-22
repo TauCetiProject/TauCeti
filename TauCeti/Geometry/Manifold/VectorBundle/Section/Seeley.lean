@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
-public import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley.Slab
+public import TauCeti.Geometry.Manifold.ContMDiff.Seeley
 
 /-!
 # One-sided time extension of sections
@@ -31,41 +30,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBu
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
   {n : ℕ∞} [IsManifold I n M]
   {T : ℝ} {U : Set M}
-
-/-- Joint regularity of time extension for functions on an open part of a manifold. -/
-theorem contMDiffOn_seeleySlabExtension (hT : 0 < T) (hU : IsOpen U) {f : ℝ × M → F}
-    (hf : ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, F) n f (Icc 0 T ×ˢ U)) :
-    ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, F) n
-      (fun z : ℝ × M ↦ seeleySlabExtension T (fun s ↦ f (s, z.2)) z.1) (Iic T ×ˢ U) := by
-  refine contMDiffOn_of_locally_contMDiffOn fun z _ ↦ ?_
-  let e := extChartAt I z.2
-  let W := interior e.target ∩ e.symm ⁻¹' U
-  have hW : IsOpen W :=
-    ((continuousOn_extChartAt_symm z.2).mono interior_subset).isOpen_inter_preimage
-    isOpen_interior hU
-  have hback : ContMDiffOn 𝓘(ℝ, ℝ × E) (𝓘(ℝ).prod I) n
-      (fun p : ℝ × E ↦ (p.1, e.symm p.2)) (Icc 0 T ×ˢ W) :=
-    contDiff_fst.contMDiff.contMDiffOn.prodMk
-      ((contMDiffOn_extChartAt_symm z.2).comp contDiff_snd.contMDiff.contMDiffOn
-        fun _ hp ↦ interior_subset (s := e.target) hp.2.1)
-  have hc := contMDiffOn_iff_contDiffOn.mp (hf.comp hback fun p hp ↦ ⟨hp.1, hp.2.2⟩)
-  have he := contMDiffOn_iff_contDiffOn.mpr (contDiffOn_seeleySlabExtension hW hT hc)
-  let D := e.source ∩ e ⁻¹' interior e.target
-  have hD : IsOpen D := (continuousOn_extChartAt z.2).isOpen_inter_preimage
-    (isOpen_extChartAt_source z.2) isOpen_interior
-  let S := univ (α := ℝ) ×ˢ D
-  refine ⟨S, isOpen_univ.prod hD, ⟨mem_univ _, mem_extChartAt_source _,
-    I.isInteriorPoint_iff.mp BoundarylessManifold.isInteriorPoint⟩, ?_⟩
-  have hfwd : ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, ℝ × E) n
-      (fun p : ℝ × M ↦ (p.1, e p.2)) ((Iic T ×ˢ U) ∩ S) :=
-    contMDiff_fst.contMDiffOn.prodMk_space
-      ((contMDiffOn_extChartAt (x := z.2) (I := I)).comp contMDiff_snd.contMDiffOn
-        fun p hp ↦ extChartAt_source (I := I) z.2 ▸ hp.2.2.1)
-  have hs : ∀ p ∈ (Iic T ×ˢ U) ∩ S, p.2 ∈ e.source := fun _ hp ↦ hp.2.2.1
-  refine (he.comp hfwd fun p hp ↦ ⟨hp.1.1, hp.2.2.2, ?_⟩).congr ?_
-  · simpa only [mem_preimage, e.left_inv (hs p hp)] using hp.1.2
-  · intro p hp
-    simp only [Function.comp_apply, e.left_inv (hs p hp)]
 
 variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommMonoid (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
@@ -99,6 +63,6 @@ theorem contMDiffOn_seeleySlabExtension_section (hT : 0 < T) (hU : IsOpen U)
   have hL (s : (x : M) → V x) : L s = (e (TotalSpace.mk' F p.2 (s p.2))).2 := by
     simp [L, hp.2.2]
   rw [← hL]
-  exact seeleySlabExtension_map_eq L hT (fun s _ ↦ hL (σ s)) hp.1.1
+  exact L.map_seeleySlabExtension hT (fun s _ ↦ hL (σ s)) hp.1.1
 
 end TauCeti.HalfSpaceExtension

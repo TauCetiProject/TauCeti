@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 
 /-!
@@ -36,17 +37,9 @@ namespace TauCeti.HalfSpaceExtension
 
 variable {T t : ℝ}
 
-private theorem exists_reflection_gt (T : ℝ) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (T / -t) one_lt_two
-  refine ⟨N, ?_⟩
-  rw [neg_mul, ← mul_neg]
-  exact (div_lt_iff₀ (neg_pos.mpr ht)).mp hN
-
 private theorem slabCutoff_eq_zero (hT : 0 < T) {N k : ℕ} (hN : T ≤ -2 ^ N * t)
     (hk : N ≤ k) : Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) = 0 := by
-  have ht : t ≤ 0 := by
-    by_contra! h
-    exact (hT.trans_le hN).not_ge (mul_nonpos_of_nonpos_of_nonneg (by simp) h.le)
+  have ht : t ≤ 0 := (neg_of_mul_pos_right (hT.trans_le hN) (by simp)).le
   have hcut : T ≤ -2 ^ k * t := hN.trans
     (mul_le_mul_of_nonpos_right (neg_le_neg (pow_le_pow_right₀ one_le_two hk)) ht)
   apply Real.smoothTransition.zero_of_nonpos
@@ -74,9 +67,7 @@ theorem seeleySlabExtension_eq_sum (f : ℝ → V) (hT : 0 < T) {N : ℕ}
     (hN : T ≤ -2 ^ N * t) :
     seeleySlabExtension T f t = ∑ k ∈ Finset.range N, seeleyCoeff k •
       Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • f (-2 ^ k * t) := by
-  have ht : t < 0 := by
-    by_contra! h
-    exact (hT.trans_le hN).not_ge (mul_nonpos_of_nonpos_of_nonneg (by simp) h)
+  have ht : t < 0 := neg_of_mul_pos_right (hT.trans_le hN) (by simp)
   rw [seeleySlabExtension, LinearMap.pi_apply, ite_eq_right ht.not_ge,
     finsum_eq_sum_of_support_subset _ (s := Finset.range N), LinearMap.sum_apply]
   · simp
@@ -98,7 +89,7 @@ theorem exists_seeleySlabExtension_eq_sum (hT : 0 < T) (ht : t < 0) :
 
 /-- Compatibility on a frame overlap. The linear map may be chosen separately at each
 spatial point and the coordinate representatives need agree only on the original slab. -/
-theorem seeleySlabExtension_map_eq (L : V →ₗ[ℝ] W) {f : ℝ → V} {g : ℝ → W}
+theorem _root_.LinearMap.map_seeleySlabExtension (L : V →ₗ[ℝ] W) {f : ℝ → V} {g : ℝ → W}
     (hT : 0 < T) (h : ∀ s ∈ Icc 0 T, L (f s) = g s) (ht : t ≤ T) :
     L (seeleySlabExtension T f t) = seeleySlabExtension T g t := by
   rcases le_or_gt 0 t with ht₀ | ht₀
@@ -154,7 +145,7 @@ theorem contDiffOn_seeleySlabExtension_univ {f : ℝ × E → F} (hT : 0 < T)
     ((((contDiff_const (c := (2 : ℝ))).mul contDiff_fst).div_const T).prodMk contDiff_snd)
   refine h.contDiffOn.congr fun z hz ↦ ?_
   rw [Function.comp_apply, ← seeleySlabExtension_eq_seeleyExtension g hT z]
-  exact (seeleySlabExtension_map_eq (LinearMap.id : F →ₗ[ℝ] F)
+  exact ((LinearMap.id : F →ₗ[ℝ] F).map_seeleySlabExtension
     (f := fun s ↦ g (s, z.2)) hT (fun s hs ↦ he (x := (s, z.2)) ⟨hs, mem_univ _⟩) hz.1).symm
 
 /-- Seeley extension is jointly `Cⁿ` in a spatial chart. The input need only be regular
@@ -165,9 +156,8 @@ theorem contDiffOn_seeleySlabExtension [HasContDiffBump E] {U : Set E} (hU : IsO
       (Iic T ×ˢ U) := by
   refine contDiffOn_of_locally_contDiffOn fun z hz ↦ ?_
   obtain ⟨R, hR, hsub⟩ := nhds_basis_ball.mem_iff.mp (hU.mem_nhds hz.2)
-  let χ : ContDiffBump z.2 := ⟨R / 4, R / 2, by positivity, by linarith⟩
-  have hs : tsupport χ ⊆ U :=
-    χ.tsupport_eq.subset.trans ((closedBall_subset_ball (by dsimp [χ]; linarith)).trans hsub)
+  obtain ⟨χ, hχs⟩ := exists_contDiffBump_tsupport_subset_ball z.2 hR
+  have hs : tsupport χ ⊆ U := hχs.trans hsub
   have hχ : ContDiffOn ℝ n (fun w : ℝ × E ↦ χ w.2 • f w) (Icc 0 T ×ˢ univ) := by
     refine contDiffOn_smul_of_tsupport_subset (U := univ ×ˢ U)
       (χ.contDiff.comp contDiff_snd).contDiffOn
