@@ -150,6 +150,17 @@ theorem stft_shift (g f : H) (z w : E × E) :
   rw [stft, stft, ← h, ← mul_assoc, ← Circle.coe_inv_eq_conj]
   simp [c]
 
+/-- Shifting the window and the signal by the same `z` multiplies the short-time Fourier transform
+by the character `w ↦ e^{2πi (⟪w.1, z.2⟫ - ⟪z.1, w.2⟫)}`. -/
+theorem stft_shift_shift (g f : H) (z w : E × E) :
+    stft (shift z g) (shift z f) w =
+      (Real.fourierChar (⟪w.1, z.2⟫_ℝ - ⟪z.1, w.2⟫_ℝ) : ℂ) * stft g f w := by
+  have h : stft (shift z g) (shift z f) w =
+      conj (Real.fourierChar (-⟪w.1, z.2⟫_ℝ) : ℂ) * stft g (shift z f) (w + z) := by
+    rw [stft_apply, shift_shift, inner_smul_left, stft_apply]
+  rw [h, stft_shift, add_sub_cancel_right, ← mul_assoc, ← Circle.coe_inv_eq_conj,
+    ← AddChar.map_neg_eq_inv, neg_neg, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, sub_eq_add_neg]
+
 /-- The windowed product is integrable at every position. -/
 theorem integrable_mul_conj_comp_sub (g f : H) (x : E) :
     Integrable (fun t ↦ f t * conj (g (t - x))) :=

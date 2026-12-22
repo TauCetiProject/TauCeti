@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Fourier.STFT.Moyal
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
-import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 
 /-!
@@ -36,8 +35,6 @@ everywhere off the common zeros of the functions `V_g f`, of which there are non
 
 ## Main results
 
-* `TauCeti.TimeFrequencyAnalysis.stft_shift_shift`: the transform of a common shift of window and
-  signal.
 * `TauCeti.TimeFrequencyAnalysis.eq_zero_of_forall_inner_analysis_eq_zero`: completeness of the
   short-time Fourier transforms.
 * `TauCeti.TimeFrequencyAnalysis.analysisHilbertBasis_apply`,
@@ -62,17 +59,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 local notation "H" => Lp ℂ 2 (volume : Measure E)
 local notation "K" => Lp ℂ 2 (volume : Measure (E × E))
-
-/-- Shifting the window and the signal by the same `z` multiplies the short-time Fourier transform
-by the character `w ↦ e^{2πi (⟪w.1, z.2⟫ - ⟪z.1, w.2⟫)}`. -/
-theorem stft_shift_shift (g f : H) (z w : E × E) :
-    stft (shift z g) (shift z f) w =
-      (Real.fourierChar (⟪w.1, z.2⟫_ℝ - ⟪z.1, w.2⟫_ℝ) : ℂ) * stft g f w := by
-  have h : stft (shift z g) (shift z f) w =
-      conj (Real.fourierChar (-⟪w.1, z.2⟫_ℝ) : ℂ) * stft g (shift z f) (w + z) := by
-    rw [stft_apply, shift_shift, inner_smul_left, stft_apply]
-  rw [h, stft_shift, add_sub_cancel_right, ← mul_assoc, ← Circle.coe_inv_eq_conj,
-    ← AddChar.map_neg_eq_inv, neg_neg, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, sub_eq_add_neg]
 
 /-- If `F` is orthogonal to the transforms of all common shifts of `g` and `f`, then
 `conj (V_g f) F` vanishes almost everywhere. -/
