@@ -27,9 +27,10 @@ using the archimedean local zeta integrals of Tate's thesis [Tate1950, §2.4–2
 Apache 2.0, Copyright 2026 Anthropic, PBC. Adapted from TauCetiProject/TauCeti#51157 by
 sqrt-of-2.
 
-The file also shows that a Mellin-type integral `x ↦ ∫ W |·|^x` over a product with the infinite
-ideles, for the idele norm `|·|`, is continuous on `[1, b]` if it converges at the exponents `1` and
-`b > 1` (`TauCeti.GlobalNumberFields.continuousOn_integral_mul_ideleNorm_cpow`). This is the
+The file also shows that a Mellin-type integral `s ↦ ∫ W |·|^s` over a product with the infinite
+ideles, for the idele norm `|·|`, is continuous on the closed strip `σ₁ ≤ re s ≤ σ₂` if it
+converges at the exponents `σ₁` and `σ₂`
+(`TauCeti.GlobalNumberFields.continuousOn_integral_mul_ideleNorm_cpow`). It generalizes the
 continuity step of `New.Exchange.integral_zetaIntegrand_of_one_le` in
 `src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
@@ -160,27 +161,26 @@ theorem exists_radius_archimedeanTentZetaIntegral {χ : (InfiniteAdeleRing K)ˣ 
       simpa only [Units.val_one, map_one, dist_self, sub_zero, max_eq_left hρ₀.le,
         Real.one_rpow, mul_one] using (mul_pos hρ₀ hχ₁).ne'
 
-/-- **Continuity of the local integral up to the exponent `1`.** Let `b > 1` be real. If
-`W |·|^s` is integrable over `Y₁ × Y₂ × (𝔸_∞^×)` for `s = 1` and for `s = b`, where `|·|` is the
-norm of the archimedean idele, then `x ↦ ∫ W |·|^x` is continuous on `[1, b]`. -/
+/-- **Continuity of a Mellin-type integral of the idele norm on a closed strip.** Let
+`σ₁ < σ₂`. If `W |·|^s` is integrable over `Y₁ × Y₂ × (𝔸_∞^×)` for `s = σ₁` and for `s = σ₂`,
+where `|·|` is the norm of the archimedean idele, then `s ↦ ∫ W |·|^s` is continuous on the
+closed strip `σ₁ ≤ re s ≤ σ₂`. -/
 theorem continuousOn_integral_mul_ideleNorm_cpow {Y₁ Y₂ : Type*} [MeasurableSpace Y₁]
     [MeasurableSpace Y₂] {m₁ : Measure Y₁} {m₂ : Measure Y₂} {η : Measure (InfiniteAdeleRing K)ˣ}
-    {W : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ → ℂ} {b : ℝ} (hb : 1 < b)
-    (hW₁ : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ ↦
-      W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2) : NNReal) : ℝ) : ℂ))
+    {W : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ → ℂ} {σ₁ σ₂ : ℝ} (hσ : σ₁ < σ₂)
+    (h₁ : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ ↦
+      W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2) : NNReal) : ℝ) : ℂ) ^ (σ₁ : ℂ))
       (m₁.prod (m₂.prod η)))
-    (hW_b : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ ↦
-      W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2) : NNReal) : ℝ) : ℂ) ^ (b : ℂ))
+    (h₂ : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ ↦
+      W q * (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2) : NNReal) : ℝ) : ℂ) ^ (σ₂ : ℂ))
       (m₁.prod (m₂.prod η))) :
-    ContinuousOn (fun x : ℝ ↦ ∫ q, W q *
-      (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2) : NNReal) : ℝ) : ℂ) ^ (x : ℂ)
-      ∂m₁.prod (m₂.prod η)) (Set.Icc 1 b) := by
+    ContinuousOn (fun s : ℂ ↦ ∫ q, W q *
+      (((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2) : NNReal) : ℝ) : ℂ) ^ s
+      ∂m₁.prod (m₂.prod η)) (Complex.re ⁻¹' Icc σ₁ σ₂) := by
   have h_pos (q : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ) :
       0 < ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2) : NNReal) : ℝ) :=
     coe_ideleNorm_pos _
-  simp only [← Complex.ofReal_cpow (h_pos _).le] at hW_b
-  refine (continuousOn_integral_mul_cpow_of_integrable h_pos hb
-    (by simpa only [Real.rpow_one] using hW₁) hW_b).comp Complex.continuous_ofReal.continuousOn
-    fun y hy ↦ ⟨by simpa using hy.1, by simpa using hy.2⟩
+  simp only [← Complex.ofReal_cpow (h_pos _).le] at h₁ h₂
+  exact continuousOn_integral_mul_cpow_of_integrable h_pos hσ h₁ h₂
 
 end TauCeti.GlobalNumberFields

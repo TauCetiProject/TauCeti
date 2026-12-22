@@ -399,11 +399,15 @@ theorem integral_eq_of_poisson_of_one_le
       (h_diff.continuous.comp hr).continuousOn
     refine ⟨h_one (h_left _ Complex.continuous_ofReal)
         (((continuous_const.mul (h_c k)).continuousOn.mul
-          (continuousOn_integral_mul_ideleNorm_cpow one_lt_two hZ₁ (hZ (2 : ℝ) (by simp)))).mul
+          ((continuousOn_integral_mul_ideleNorm_cpow one_lt_two (by simpa using hZ₁)
+            (hZ (2 : ℝ) (by simp))).comp Complex.continuous_ofReal.continuousOn
+            fun y hy ↦ by simpa using hy)).mul
           (hL.mul continuousOn_const)) fun y hy ↦ ?_,
       h_one (h_left _ (continuous_const.sub Complex.continuous_ofReal))
         (((continuous_const.mul (h_c k')).continuousOn.mul
-          (continuousOn_integral_mul_ideleNorm_cpow one_lt_two hZ₁' (hZ' (2 : ℝ) (by simp)))).mul
+          ((continuousOn_integral_mul_ideleNorm_cpow one_lt_two (by simpa using hZ₁')
+            (hZ' (2 : ℝ) (by simp))).comp Complex.continuous_ofReal.continuousOn
+            fun y hy ↦ by simpa using hy)).mul
           (hL.mul continuousOn_const)) fun y hy ↦ ?_⟩
     · simp only [Pi.mul_apply]
       rw [normOnePartialLValue_of_one_lt _ _ _ hy.1]
