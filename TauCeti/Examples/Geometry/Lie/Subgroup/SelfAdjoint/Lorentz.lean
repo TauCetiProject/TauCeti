@@ -167,7 +167,7 @@ theorem commute_boost_iff {X : 𝕄} :
     refine ⟨X.toBlocks₁₁, X (.inr 0) (.inr 0), X (.inr 1) (.inr 1), ?_⟩
     ext i j
     rcases i with i | i <;> rcases j with j | j
-    · rfl
+    · rw [fromBlocks_apply₁₁, toBlocks₁₁, of_apply]
     · fin_cases j
       · exact h _ _ (by simp [weight])
       · exact h _ _ (by simp [weight])
@@ -175,15 +175,15 @@ theorem commute_boost_iff {X : 𝕄} :
       · exact h _ _ (by simp [weight])
       · exact h _ _ (by simp [weight])
     · fin_cases i <;> fin_cases j
-      · rfl
+      · simp
       · exact h _ _ (by simp [weight]; norm_num)
       · exact h _ _ (by simp [weight]; norm_num)
-      · rfl
+      · simp
   · rintro ⟨A, a, b, rfl⟩ i j hij
     rcases i with i | i <;> rcases j with j | j
     · simp [weight] at hij
-    · rfl
-    · rfl
+    · rw [fromBlocks_apply₁₂, Matrix.zero_apply]
+    · rw [fromBlocks_apply₂₁, Matrix.zero_apply]
     · fin_cases i <;> fin_cases j <;> simp_all [weight]
 
 /-- **The line spanned by `Y` is a maximal abelian subspace** of the symmetric part of the Lie
@@ -515,7 +515,7 @@ private theorem exists_horospherical_eq {u : GL (ι ⊕ Fin 2) ℝ}
   · exact (h11 i j).symm
   · fin_cases j
     · exact (h12 i).symm
-    · rfl
+    · simp
   · fin_cases i
     · exact (hφ j).symm
     · exact (h21 j).symm
@@ -535,7 +535,7 @@ theorem range_horospherical :
     refine ⟨horospherical_mem_restrictedLorentzGroup v, fun i j hij ↦ ?_⟩
     rw [coe_horospherical, horosphericalMatrix, ← fromBlocks_one]
     rcases i with i | i <;> rcases j with j | j
-    · rfl
+    · rw [fromBlocks_apply₁₁, fromBlocks_apply₁₁]
     · fin_cases j <;> simp_all [weight, (zero_lt_one' ℝ).not_ge]
     · fin_cases i <;> simp_all [weight, (zero_lt_one' ℝ).not_ge]
     · fin_cases i <;> fin_cases j <;> simp_all [weight, (zero_lt_one' ℝ).not_ge]
@@ -563,8 +563,10 @@ theorem mem_minimalParabolic_iff {g : GL (ι ⊕ Fin 2) ℝ} :
 theorem exists_mul_eq {g : GL (ι ⊕ Fin 2) ℝ} (hg : g ∈ restrictedLorentzGroup ι) :
     ∃ k ∈ restrictedLorentzGroup ι ⊓ unitarySubgroup (GL (ι ⊕ Fin 2) ℝ), ∃ A, ∃ t : ℝ, ∃ v,
       k * (rotation ι A * expUnit (t • boost ι) * horospherical ι v) = g := by
+  have hstar (g) (h : g ∈ restrictedLorentzGroup ι) := star_mem_restrictedLorentzGroup h
   obtain ⟨k, hk, p, hp, rfl⟩ := isMaximalAbelianSymmetric_span_boost.exists_mul_eq
-    isClosed_restrictedLorentzGroup (fun _ h ↦ star_mem_restrictedLorentzGroup h) inferInstance
+    isClosed_restrictedLorentzGroup hstar
+    (Subgroup.expUnit_smul_mem_of_isClosed isClosed_restrictedLorentzGroup hstar inferInstance)
     isRegularElement_boost hg
   obtain ⟨A, t, v, rfl⟩ := mem_minimalParabolic_iff.1 hp
   exact ⟨k, hk, A, t, v, rfl⟩
