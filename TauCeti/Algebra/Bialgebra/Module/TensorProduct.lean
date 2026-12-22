@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Coproduct actions on tensor products of modules
@@ -201,6 +202,19 @@ theorem tensorEquiv_smul_of_comul_eq_tmul {a : H} (ha : Coalgebra.comul (R := R)
   induction tensorEquiv R H M N x using TensorProduct.inductionOn with
   | tmul m n => simp
   | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- If `h` acts locally nilpotently on the pure tensors, then it acts locally nilpotently on the
+coproduct tensor product. -/
+theorem exists_pow_smul_eq_zero_of_tmul {h : H}
+    (hmn : ∀ (m : M) (n : N), ∃ r : ℕ, h ^ r • tmul R H m n = 0) (x : Tensor R H M N) :
+    ∃ r : ℕ, h ^ r • x = 0 := by
+  induction x using Tensor.inductionOn with
+  | htmul m n => exact hmn m n
+  | hadd x y hx hy =>
+    obtain ⟨r, hr⟩ := hx
+    obtain ⟨s, hs⟩ := hy
+    exact ⟨r + s, by rw [smul_add, pow_smul_eq_zero_of_le (by omega) hr,
+      pow_smul_eq_zero_of_le (by omega) hs, add_zero]⟩
 
 end Induction
 
