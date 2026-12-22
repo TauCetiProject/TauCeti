@@ -103,6 +103,7 @@ theorem val_mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} :
 
 /-- **Change of the embedding.** The reflex type with respect to `σ ∘ τ` is the image under `σ` of
 the reflex type with respect to `τ`. -/
+@[simp]
 theorem reflexType_comp (Φ : CMType E) (σ : RingAut ℂ) (τ : E →+* ℂ) :
     Φ.reflexType ((σ : ℂ →+* ℂ).comp τ) = σ • Φ.reflexType τ := by
   ext ψ
