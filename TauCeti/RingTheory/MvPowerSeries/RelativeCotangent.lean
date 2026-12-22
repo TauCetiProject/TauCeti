@@ -29,6 +29,8 @@ cotangent space. This is the input for presentations `A⟦X_1, …, X_d⟧ → B
 
 ## Main definitions
 
+* `TauCeti.residuePDeriv`: the partial derivative `∂/∂X_i` at the origin modulo the maximal
+  ideal, an `A`-linear derivation of `A⟦X⟧` into its residue field.
 * `TauCeti.relativeCotangentCoeff`: the linear coefficients modulo `𝔪_A`, a `k`-linear map from
   the relative cotangent space of `A → A⟦X⟧` to `σ → k`.
 * `TauCeti.relativeCotangentCoeffEquiv`: for finite `σ`, this map is a linear equivalence.
@@ -43,8 +45,15 @@ cotangent space. This is the input for presentations `A⟦X_1, …, X_d⟧ → B
   variables span the relative cotangent space.
 * `TauCeti.linearIndependent_toRelativeCotangentSpace_X`: in any number of variables the classes
   of the variables are linearly independent.
-* `TauCeti.finrank_relativeCotangentSpace`: the relative cotangent space has dimension the number
-  of variables (with both sides zero for infinitely many variables).
+* `TauCeti.finrank_relativeCotangentSpace`: in finitely many variables, the relative cotangent
+  space has dimension the number of variables. The statement `finrank = Nat.card σ` holds for any
+  `σ`, but for infinitely many variables it only says that both sides take the junk value zero:
+  the space is then infinite-dimensional, containing the independent classes of the variables.
+
+The coordinate map and the treatment of infinitely many variables adapt the absolute version in
+`TauCeti.RingTheory.MvPowerSeries.Cotangent`: the relative coordinates are built on
+`TauCeti.cotangentCoeff`, and `TauCeti.finrank_relativeCotangentSpace` follows the argument of
+`TauCeti.finrank_cotangent_ker_constantCoeff`.
 
 ## References
 
@@ -66,11 +75,14 @@ variable {σ A : Type*} [CommRing A] [IsLocalRing A]
 
 /-- The partial derivative `∂/∂X_i` at the origin, reduced modulo the maximal ideal, as an
 `A`-linear derivation of `A⟦X⟧` into its residue field. -/
-private noncomputable def residuePDeriv (i : σ) :
+noncomputable def residuePDeriv (i : σ) :
     Derivation A (MvPowerSeries σ A) (ResidueField (MvPowerSeries σ A)) :=
   (Algebra.linearMap (MvPowerSeries σ A) (ResidueField (MvPowerSeries σ A))).compDer (pderiv i)
 
-private theorem residuePDeriv_apply (i : σ) (f : MvPowerSeries σ A) :
+/-- The residue-valued partial derivative of a series is the residue of its linear coefficient in
+the variable `X i`. -/
+@[simp]
+theorem residuePDeriv_apply (i : σ) (f : MvPowerSeries σ A) :
     residuePDeriv i f =
       algebraMap A (ResidueField (MvPowerSeries σ A)) (coeff (single i 1) f) := by
   simp [residuePDeriv, residue_eq_algebraMap_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
@@ -109,10 +121,7 @@ theorem relativeCotangentCoeff_toRelativeCotangentSpace_X [DecidableEq σ] (i : 
 theorem relativeCotangentCoeff_surjective :
     Function.Surjective (relativeCotangentCoeff (σ := σ) (A := A)) := by
   intro v
-  have hk : Function.Surjective (algebraMap A (ResidueField (MvPowerSeries σ A))) := fun x ↦ by
-    obtain ⟨f, rfl⟩ := residue_surjective x
-    exact ⟨constantCoeff f, (residue_eq_algebraMap_constantCoeff f).symm⟩
-  choose a ha using fun i ↦ hk (v i)
+  choose a ha using fun i ↦ surjective_algebraMap_residueField (σ := σ) (A := A) (v i)
   obtain ⟨z, hz⟩ := cotangentCoeff_surjective (σ := σ) (R := A) a
   obtain ⟨f, rfl⟩ := Ideal.toCotangent_surjective _ z
   have hf : (f : MvPowerSeries σ A) ∈ maximalIdeal (MvPowerSeries σ A) := by
@@ -167,18 +176,9 @@ coordinates. -/
 theorem relativeCotangentCoeff_injective [Finite σ] :
     Function.Injective (relativeCotangentCoeff (σ := σ) (A := A)) := by
   classical
-  have := Fintype.ofFinite σ
-  rw [injective_iff_map_eq_zero]
-  intro v hv
-  have hv' : v ∈ Submodule.span (ResidueField (MvPowerSeries σ A))
-      (Set.range fun i : σ ↦
-        toRelativeCotangentSpace A (MvPowerSeries σ A) ⟨X i, X_mem_maximalIdeal i⟩) := by
-    rw [span_range_toRelativeCotangentSpace_X]
-    exact Submodule.mem_top
-  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hv'
-  have hc : c = 0 := by
-    simpa [map_sum, ← pi_eq_sum_univ'] using hv
-  simp [hc]
+  refine LinearMap.injective_of_linearIndependent span_range_toRelativeCotangentSpace_X ?_
+  simpa only [Function.comp_def, relativeCotangentCoeff_toRelativeCotangentSpace_X] using
+    Pi.linearIndependent_single_one σ (ResidueField (MvPowerSeries σ A))
 
 /-- **The relative cotangent space of a power series ring.** In finitely many variables, the
 relative cotangent space of `A → A⟦X⟧` is `k ^ σ`, with coordinates the residues of the linear
@@ -196,6 +196,23 @@ theorem coe_relativeCotangentCoeffEquiv [Finite σ] :
       ⇑(relativeCotangentCoeff (σ := σ) (A := A)) :=
   funext fun v ↦ LinearEquiv.ofBijective_apply _ v
 
+/-- As a linear map, the coordinate equivalence is the coordinate map. -/
+@[simp]
+theorem relativeCotangentCoeffEquiv_toLinearMap [Finite σ] :
+    (relativeCotangentCoeffEquiv (σ := σ) (A := A) :
+      RelativeCotangentSpace A (MvPowerSeries σ A) →ₗ[ResidueField (MvPowerSeries σ A)]
+        (σ → ResidueField (MvPowerSeries σ A))) = relativeCotangentCoeff :=
+  LinearMap.ext fun v ↦ LinearEquiv.ofBijective_apply _ v
+
+/-- The inverse of the coordinate equivalence sends the unit vector at `i` to the class of the
+variable `X i`. -/
+@[simp]
+theorem relativeCotangentCoeffEquiv_symm_single [Finite σ] [DecidableEq σ] (i : σ) :
+    relativeCotangentCoeffEquiv.symm (Pi.single i 1) =
+      toRelativeCotangentSpace A (MvPowerSeries σ A) ⟨X i, X_mem_maximalIdeal i⟩ := by
+  rw [LinearEquiv.symm_apply_eq, coe_relativeCotangentCoeffEquiv,
+    relativeCotangentCoeff_toRelativeCotangentSpace_X]
+
 /-- In finitely many variables, the classes of the variables form a basis of the relative
 cotangent space of `A → A⟦X⟧`. -/
 noncomputable def relativeCotangentSpaceBasis [Finite σ] :
@@ -210,9 +227,7 @@ theorem relativeCotangentSpaceBasis_apply [Finite σ] (i : σ) :
       toRelativeCotangentSpace A (MvPowerSeries σ A) ⟨X i, X_mem_maximalIdeal i⟩ := by
   classical
   rw [relativeCotangentSpaceBasis, Module.Basis.coe_ofEquivFun]
-  apply relativeCotangentCoeffEquiv.injective
-  rw [LinearEquiv.apply_symm_apply, coe_relativeCotangentCoeffEquiv,
-    relativeCotangentCoeff_toRelativeCotangentSpace_X]
+  exact relativeCotangentCoeffEquiv_symm_single i
 
 /-- The coefficients of a vector in the basis of variables are its coordinates. -/
 @[simp]
@@ -222,8 +237,10 @@ theorem relativeCotangentSpaceBasis_repr_apply [Finite σ]
   rw [relativeCotangentSpaceBasis, Module.Basis.ofEquivFun_repr_apply,
     coe_relativeCotangentCoeffEquiv]
 
-/-- The relative cotangent space of `A → A⟦X⟧` has dimension the number of variables. For
-infinitely many variables, `Module.finrank` and `Nat.card` both return zero. -/
+/-- In finitely many variables, the relative cotangent space of `A → A⟦X⟧` has dimension the
+number of variables. The statement holds for any `σ`, but for infinitely many variables it only
+records that `Module.finrank` and `Nat.card` both take the junk value zero; the space is then
+infinite-dimensional. -/
 theorem finrank_relativeCotangentSpace :
     Module.finrank (ResidueField (MvPowerSeries σ A))
       (RelativeCotangentSpace A (MvPowerSeries σ A)) = Nat.card σ := by
