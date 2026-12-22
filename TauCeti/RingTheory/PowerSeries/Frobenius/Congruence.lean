@@ -39,7 +39,7 @@ modulo ever higher powers of `p`.
 
 ## Main results
 
-* `PowerSeries.natCast_pow_dvd_norm_frobeniusAlgebra_sub`: `p ^ k ∣ f - g` implies
+* `PowerSeries.natCast_pow_dvd_norm_frobeniusAlgebra_sub_norm`: `p ^ k ∣ f - g` implies
   `p ^ k ∣ N f - N g`.
 * `PowerSeries.natCast_dvd_norm_frobeniusAlgebra_sub_self`: `p ∣ N f - f` when the Frobenius
   of `R ⧸ p` is the identity.
@@ -47,7 +47,7 @@ modulo ever higher powers of `p`.
   implies `p ^ (k + 1) ∣ N f - 1`.
 * `PowerSeries.natCast_pow_add_dvd_iterate_norm_frobeniusAlgebra_sub_one`: `p ^ k ∣ f - 1` with
   `k ≠ 0` implies `p ^ (k + r) ∣ N^[r] f - 1`.
-* `PowerSeries.natCast_pow_succ_dvd_iterate_norm_frobeniusAlgebra_sub`: for a unit `u` and
+* `PowerSeries.natCast_pow_succ_dvd_iterate_norm_frobeniusAlgebra_sub_iterate`: for a unit `u` and
   `k₁ ≤ k₂`, `p ^ (k₁ + 1) ∣ N^[k₂] u - N^[k₁] u`.
 
 ## References
@@ -72,7 +72,7 @@ local notation "N" => @Algebra.norm R⟦X⟧ R⟦X⟧ _ _ (frobeniusAlgebra R p)
 
 /-- **The norm preserves congruences.** If `p ^ k` divides `f - g`, then `p ^ k` divides
 `N f - N g`, although `N` is not additive. -/
-theorem natCast_pow_dvd_norm_frobeniusAlgebra_sub {k : ℕ} {f g : R⟦X⟧}
+theorem natCast_pow_dvd_norm_frobeniusAlgebra_sub_norm {k : ℕ} {f g : R⟦X⟧}
     (h : (p : R⟦X⟧) ^ k ∣ f - g) : (p : R⟦X⟧) ^ k ∣ N f - N g :=
   let := frobeniusAlgebra R p
   Ideal.mem_span_singleton.mp (Algebra.norm_sub_norm_mem_of_sub_mem_map
@@ -123,7 +123,7 @@ theorem natCast_dvd_norm_frobeniusAlgebra_sub_self (hF : ∀ r : R, (p : R) ∣ 
     (f : R⟦X⟧) : (p : R⟦X⟧) ∣ N f - f := by
   -- `N f ^ p = N (f ^ p) ≡ N (φ f) = f ^ p`, so `φ (N f) ≡ (N f) ^ p ≡ f ^ p ≡ φ f`.
   have hpow : (p : R⟦X⟧) ∣ N f ^ p - f ^ p := by
-    have h := natCast_pow_dvd_norm_frobeniusAlgebra_sub p (k := 1)
+    have h := natCast_pow_dvd_norm_frobeniusAlgebra_sub_norm p (k := 1)
       (by simpa using natCast_dvd_pow_sub_frobeniusSubst p hF f)
     rwa [pow_one, map_pow, norm_frobeniusAlgebra_frobeniusSubst p hp] at h
   have hφ : (p : R⟦X⟧) ∣ frobeniusSubst R p (N f - f) := by
@@ -148,7 +148,7 @@ theorem natCast_dvd_iterate_norm_frobeniusAlgebra_sub_self (hF : ∀ r : R, (p :
 `R = ℤ_[p]`, then for a unit `u` of `R⟦X⟧` and `k₁ ≤ k₂`, `p ^ (k₁ + 1)` divides
 `N^[k₂] u - N^[k₁] u`. This is the estimate behind the coefficientwise convergence of the
 iterated norms of `u`. -/
-theorem natCast_pow_succ_dvd_iterate_norm_frobeniusAlgebra_sub
+theorem natCast_pow_succ_dvd_iterate_norm_frobeniusAlgebra_sub_iterate
     (hF : ∀ r : R, (p : R) ∣ r ^ p - r) (u : R⟦X⟧ˣ) {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) :
     (p : R⟦X⟧) ^ (k₁ + 1) ∣ (⇑N)^[k₂] u - (⇑N)^[k₁] u := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
