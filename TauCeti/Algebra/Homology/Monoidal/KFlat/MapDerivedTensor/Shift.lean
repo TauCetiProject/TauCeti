@@ -149,7 +149,7 @@ private lemma shiftLeft_left_complexes_step :
       Q.map ((Fᶜ.commShiftIso n).hom.app (K ⊗ L)) ≫
       (Q.commShiftIso n).hom.app (Fᶜ.obj (K ⊗ L)) ≫ (eᴰ.inv.app (K ⊗ L))⟦n⟧' := by
   have h₁ := NatTrans.congr_app ((TauCeti.derivedTensor D).congr_map
-    (F.mapDerivedCategoryFactors_hom_app_shift' K n)) (Fᴰ.obj (Q.obj L))
+    (F.mapDerivedCategoryFactors_hom_app_shift K n)) (Fᴰ.obj (Q.obj L))
   have h₂ := TauCeti.derivedTensorCounit_naturality ((Fᶜ.commShiftIso n).hom.app K)
     (𝟙 (Fᶜ.obj L))
   have h₃ := congr_arg Q.map (F.mapBifunctorShift₁Iso_hom_comp_mapCochainTensorIso K L n)

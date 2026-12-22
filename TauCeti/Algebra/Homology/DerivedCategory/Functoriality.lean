@@ -35,8 +35,7 @@ This is the coherence used for derived restriction of module sheaves to nested o
 
 The identification `CategoryTheory.Functor.mapDerivedCategoryFactors` of the derived functor with
 `F` on complexes is compatible with the shifts
-(`CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift`, its rearrangement
-`CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift'`, and
+(`CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift`,
 `CategoryTheory.Functor.mapDerivedCategoryFactors_inv_app_shift`).
 -/
 
@@ -264,20 +263,9 @@ variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFi
   (K : CochainComplex C₁ ℤ) (n : ℤ)
 
 /-- The identification `F.mapDerivedCategoryFactors` of the derived functor of `F` with `F` on
-complexes is compatible with the shifts. -/
+complexes is compatible with the shifts. This is `NatTrans.shift_app_comm` for
+`F.mapDerivedCategoryFactors.hom`, solved for the value at the unshifted complex `K`. -/
 lemma mapDerivedCategoryFactors_hom_app_shift :
-    F.mapDerivedCategory.map ((Q.commShiftIso n).hom.app K) ≫
-        (F.mapDerivedCategory.commShiftIso n).hom.app (Q.obj K) ≫
-          (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧' =
-      F.mapDerivedCategoryFactors.hom.app (K⟦n⟧) ≫
-        Q.map (((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).hom.app K) ≫
-          (Q.commShiftIso n).hom.app ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) := by
-  simpa [Functor.commShiftIso_comp_hom_app] using
-    NatTrans.shift_app_comm F.mapDerivedCategoryFactors.hom n K
-
-/-- The compatibility `CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift` of
-`F.mapDerivedCategoryFactors` with the shifts, solved for its value at the unshifted complex `K`. -/
-lemma mapDerivedCategoryFactors_hom_app_shift' :
     (F.mapDerivedCategory.commShiftIso n).hom.app (Q.obj K) ≫
         (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧' ≫
           (Q.commShiftIso n).inv.app ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) =

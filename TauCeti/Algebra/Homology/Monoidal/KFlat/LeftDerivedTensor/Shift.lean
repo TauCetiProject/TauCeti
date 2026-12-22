@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Shift
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Shift
-public import TauCeti.CategoryTheory.Shift.CommShiftZero
+public import TauCeti.CategoryTheory.Shift.CommShift.Zero
 
 /-!
 # Shifts and derived tensor products

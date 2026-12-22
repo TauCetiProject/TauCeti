@@ -96,7 +96,10 @@ lemma mapBifunctorShift₁Iso_curriedTensor_zero_hom :
     (mapBifunctorShift₁Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
       (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K ▷ L ≫
         (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
-  rw [mapBifunctorShift₁Iso_zero_hom, ← whiskerRight_eq_mapBifunctorMap]
+  have h := NatTrans.congr_app (congr_arg Iso.hom
+    (((MonoidalCategory.curriedTensor C).map₂CochainComplex.flip.obj L).commShiftIso_zero ℤ)) K
+  rw [Functor.commShiftIso_map₂CochainComplex_flip_hom_app, Functor.CommShift.isoZero_hom_app] at h
+  rw [h, whiskerRight_eq_mapBifunctorMap]
   -- `K ⊗ L` is by definition the total complex `mapBifunctor K L (curriedTensor C)`.
   rfl
 
@@ -106,7 +109,10 @@ lemma mapBifunctorShift₂Iso_curriedTensor_zero_hom :
     (mapBifunctorShift₂Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
       K ◁ (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app L ≫
         (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
-  rw [mapBifunctorShift₂Iso_zero_hom, ← whiskerLeft_eq_mapBifunctorMap]
+  have h := NatTrans.congr_app (congr_arg Iso.hom
+    (((MonoidalCategory.curriedTensor C).map₂CochainComplex.obj K).commShiftIso_zero ℤ)) L
+  rw [Functor.commShiftIso_map₂CochainComplex_hom_app, Functor.CommShift.isoZero_hom_app] at h
+  rw [h, whiskerLeft_eq_mapBifunctorMap]
   -- `K ⊗ L` is by definition the total complex `mapBifunctor K L (curriedTensor C)`.
   rfl
 
