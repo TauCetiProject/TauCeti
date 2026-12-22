@@ -168,17 +168,14 @@ theorem mem_sigma1Submonoid_iff : γ ∈ sigma1Submonoid I ↔ γ 1 0 ∈ I ∧ 
   Iff.rfl
 
 /-- `Σ₁(I)` grows with the ideal `I`. -/
-theorem sigma1Submonoid_mono : Monotone (sigma1Submonoid (O := O)) :=
+theorem sigma1Submonoid_monotone : Monotone (sigma1Submonoid (O := O)) :=
   fun _ _ hIJ _ hγ ↦ ⟨hIJ hγ.1, hIJ hγ.2⟩
 
 variable (I hI) in
 /-- `Σ₁(I) ⊆ Σ₀(I)`: the lower right entry `d = 1 + (d - 1)` of an element of `Σ₁(I)` is a unit,
 since `d - 1` lies in the Jacobson radical. -/
-theorem sigma1Submonoid_le_sigma0Submonoid : sigma1Submonoid I ≤ sigma0Submonoid I hI := by
-  rintro γ ⟨hc, hd⟩
-  refine ⟨hc, ?_⟩
-  rw [← add_sub_cancel (1 : O) (γ 1 1), Ring.isUnit_add_iff_of_mem_jacobson (hI hd)]
-  exact isUnit_one
+theorem sigma1Submonoid_le_sigma0Submonoid : sigma1Submonoid I ≤ sigma0Submonoid I hI :=
+  fun _ ⟨hc, hd⟩ ↦ ⟨hc, Ideal.isUnit_of_sub_one_mem_jacobson _ (hI hd)⟩
 
 /-- An element of `Σ₀(I)` lies in `Σ₁(I)` exactly when its lower right character is trivial. -/
 theorem sigma0LowerRightChar_eq_one_iff {γ : sigma0Submonoid I hI} :

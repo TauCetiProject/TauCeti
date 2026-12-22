@@ -28,17 +28,17 @@ unit plus an element of the Jacobson radical, hence a unit. Without the Jacobson
 fails: over `ℤ` with `I = 2ℤ`, the matrix `!![1, 1; 2, 3]` has determinant `1` and lies in
 `K₀(2)`, but its lower right entry `3` is not a unit of `ℤ`.
 
-Over a ring `R` injecting into `K` with `ϖ ∈ R` mapping to a unit `π` of `K`, the representatives
+For an `R`-algebra `K` and `ϖ ∈ R` mapping to a unit `π` of `K`, the representatives
 `x_c = !![π, 0; c, 1]` of the right cosets of the double coset of `diag(π, 1)` at the levels
 `K₀(ρ)` and `K₁(ρ)` (`TauCeti.lowerTriRep`) are the images of the integral matrices
-`!![ϖ, 0; c, 1]`, which lie in `Σ₁(I)`, and so in `Σ₀(I)`, whenever `c ∈ I`. So the Hecke operator
-`U_v` at these levels is a sum of slash operators of elements of the monoids.
+`!![ϖ, 0; c, 1]`. For `c ∈ I` these lie in `Σ₁(I)`, and so in `Σ₀(I)` when `I` lies in the
+Jacobson radical.
 
 ## Main results
 
-* `TauCeti.GL2K0.mem_iff_mem_sigma0Submonoid`, `TauCeti.GL2K0_eq_units_sigma0Submonoid`: for `I`
+* `TauCeti.GL2K0.mem_iff_mem_sigma0Submonoid`, `TauCeti.GL2K0.eq_units_sigma0Submonoid`: for `I`
   in the Jacobson radical, `K₀(I)` is the group of units of `Σ₀(I)`.
-* `TauCeti.GL2K1.mem_iff_mem_sigma1Submonoid`, `TauCeti.GL2K1_eq_units_sigma1Submonoid`: `K₁(I)`
+* `TauCeti.GL2K1.mem_iff_mem_sigma1Submonoid`, `TauCeti.GL2K1.eq_units_sigma1Submonoid`: `K₁(I)`
   is the group of units of `Σ₁(I)`.
 * `TauCeti.GL2K0.lowerRight_eq_sigma0LowerRightChar`: the lower right character of `K₀(I)` is the
   restriction of that of `Σ₀(I)`.
@@ -81,14 +81,14 @@ theorem GL2K1.mem_iff_mem_sigma1Submonoid {g : GL (Fin 2) O} :
 
 /-- For `I` in the Jacobson radical, the congruence level `K₀(I)` is the group of units of the
 monoid `Σ₀(I)`. -/
-theorem GL2K0_eq_units_sigma0Submonoid (hI : I ≤ Ring.jacobson O) :
+theorem GL2K0.eq_units_sigma0Submonoid (hI : I ≤ Ring.jacobson O) :
     GL2K0 I = (sigma0Submonoid I hI).units := by
   ext g
   rw [Submonoid.mem_units_iff, ← GL2K0.mem_iff_mem_sigma0Submonoid hI,
     ← GL2K0.mem_iff_mem_sigma0Submonoid hI, inv_mem_iff, and_self]
 
 /-- The congruence level `K₁(I)` is the group of units of the monoid `Σ₁(I)`. -/
-theorem GL2K1_eq_units_sigma1Submonoid : GL2K1 I = (sigma1Submonoid I).units := by
+theorem GL2K1.eq_units_sigma1Submonoid : GL2K1 I = (sigma1Submonoid I).units := by
   ext g
   rw [Submonoid.mem_units_iff, ← GL2K1.mem_iff_mem_sigma1Submonoid,
     ← GL2K1.mem_iff_mem_sigma1Submonoid, inv_mem_iff, and_self]
