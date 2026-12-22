@@ -90,8 +90,10 @@ theorem toContinuousLinearMap_toMatrix_symm [DecidableEq κ] (A : Matrix ι κ �
     ((toMatrix ι κ 𝕜).symm A).toContinuousLinearMap =
       ((countEuclideanEquiv 𝕜 ι).symm : EuclideanSpace 𝕜 ι →L[𝕜] _) ∘L
         LinearMap.toContinuousLinearMap (toEuclideanLin A) ∘L
-        (countEuclideanEquiv 𝕜 κ : _ →L[𝕜] EuclideanSpace 𝕜 κ) :=
-  (rfl)
+        (countEuclideanEquiv 𝕜 κ : _ →L[𝕜] EuclideanSpace 𝕜 κ) := by
+  -- `toMatrix` is defined with the classical decidable equality of `κ`
+  obtain rfl : ‹DecidableEq κ› = fun _ _ ↦ Classical.propDecidable _ := Subsingleton.elim _ _
+  rfl
 
 /-- The operator with matrix `B` sends `f` to `i ↦ ∑ⱼ B i j f j`. -/
 @[simp]

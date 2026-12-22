@@ -70,36 +70,29 @@ theorem _root_.Matrix.schurSymbol_inj {M N : Matrix ι κ 𝕜} :
 @[simp]
 theorem _root_.Matrix.schurSymbol_zero :
     (0 : Matrix ι κ 𝕜).schurSymbol = 0 :=
-  Lp.ext <| by
-    filter_upwards [Lp.coeFn_zero 𝕜 ∞ _] with z hz
-    rw [hz]
-    simp
+  MemLp.toLp_zero .of_discrete
 
 @[simp]
 theorem _root_.Matrix.schurSymbol_add (M N : Matrix ι κ 𝕜) :
     (M + N).schurSymbol = M.schurSymbol + N.schurSymbol :=
-  Lp.ext <| by
-    filter_upwards [Lp.coeFn_add M.schurSymbol N.schurSymbol] with z hz
-    rw [hz]
-    simp
+  MemLp.toLp_add (f := fun z : ι × κ ↦ M z.1 z.2) (g := fun z : ι × κ ↦ N z.1 z.2) .of_discrete
+    .of_discrete
 
 @[simp]
 theorem _root_.Matrix.schurSymbol_smul (c : 𝕜) (M : Matrix ι κ 𝕜) :
     (c • M).schurSymbol = c • M.schurSymbol :=
-  Lp.ext <| by
-    filter_upwards [Lp.coeFn_smul c M.schurSymbol] with z hz
-    rw [hz]
-    simp
+  MemLp.toLp_const_smul (f := fun z : ι × κ ↦ M z.1 z.2) c .of_discrete
 
 @[simp]
 theorem _root_.Matrix.schurSymbol_neg (M : Matrix ι κ 𝕜) :
-    (-M).schurSymbol = -M.schurSymbol := by
-  rw [← neg_one_smul 𝕜 M, schurSymbol_smul, neg_one_smul]
+    (-M).schurSymbol = -M.schurSymbol :=
+  MemLp.toLp_neg (f := fun z : ι × κ ↦ M z.1 z.2) .of_discrete
 
 @[simp]
 theorem _root_.Matrix.schurSymbol_sub (M N : Matrix ι κ 𝕜) :
-    (M - N).schurSymbol = M.schurSymbol - N.schurSymbol := by
-  rw [sub_eq_add_neg, schurSymbol_add, schurSymbol_neg, sub_eq_add_neg]
+    (M - N).schurSymbol = M.schurSymbol - N.schurSymbol :=
+  MemLp.toLp_sub (f := fun z : ι × κ ↦ M z.1 z.2) (g := fun z : ι × κ ↦ N z.1 z.2) .of_discrete
+    .of_discrete
 
 /-- Every class in `L^∞(ι × κ)` is the symbol of the matrix of its values. -/
 theorem _root_.Matrix.schurSymbol_of (M : Lp 𝕜 ∞ ((Measure.count : Measure ι).prod
