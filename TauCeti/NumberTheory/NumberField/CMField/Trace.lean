@@ -35,8 +35,6 @@ a positive definite rational form. Since `x · conj x` lies in `K⁺` and `[K : 
 * `NumberField.IsCMField.exists_intCast_trace_mul_star` and
   `NumberField.IsCMField.exists_intCast_trace_maximalRealSubfield_mul_star`: integrality of the
   traces for algebraic integers.
-* `NumberField.IsCMField.trace_complexConj`: for an extension `L / E` of CM fields, `Tr_{L/E}`
-  commutes with complex conjugation.
 -/
 
 public section
@@ -104,22 +102,5 @@ theorem exists_intCast_trace_maximalRealSubfield_mul_star {x : K} (hx : IsIntegr
       rw [Algebra.algebraMap_ofSubsemiring_apply]
       exact hx.mul hx.star
   exact ⟨_, (Algebra.coe_trace_int ⟨_, hy⟩).symm⟩
-
-section Extension
-
-variable (E L : Type*) [Field E] [NumberField E] [IsCMField E] [Field L] [NumberField L]
-  [IsCMField L] [Algebra E L]
-
-/-- For an extension `L / E` of CM fields, the trace from `L` to `E` of the conjugate of `x` is
-the conjugate of the trace of `x`. -/
-theorem trace_complexConj (x : L) :
-    Algebra.trace E L (complexConj L x) = complexConj E (Algebra.trace E L x) := by
-  have h := Algebra.trace_eq_of_equiv_equiv (complexConj E).toRingEquiv
-    (complexConj L).toRingEquiv (RingHom.ext fun y ↦ (complexConj_algebraMap E L y).symm)
-    (complexConj L x)
-  rw [AlgEquiv.coe_toRingEquiv, complexConj_apply_apply] at h
-  rw [h, RingEquiv.symm_apply_eq, AlgEquiv.coe_toRingEquiv, complexConj_apply_apply]
-
-end Extension
 
 end NumberField.IsCMField

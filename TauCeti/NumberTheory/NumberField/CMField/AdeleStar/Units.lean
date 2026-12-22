@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.Data.Set.Image
+import TauCeti.NumberTheory.NumberField.CMField.Different
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Topology.Algebra.Star.Unitary
 
@@ -31,6 +34,12 @@ pairs `{w, conj w}`, and on a set `T ⊇ S` holding one place of each pair, `a =
   unitary element of `Ô`.
 * `TauCeti.exists_unitary_mul_unit`: `b = u a` with `u` unitary and `a` a unit of `Ô` that is `1`
   on `S`.
+* `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`: by the same pairing of
+  places, a conjugation-invariant invertible fractional ideal with even orders at the places fixed
+  by conjugation is the fractional ideal of `β conj β` for a finite idele `β`.
+* `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq_dual_one`: for an extension
+  `L / E` of CM fields whose relative different has even order at the places fixed by conjugation,
+  `β conj β` generates the relative inverse different for some finite idele `β`.
 
 ## References
 
@@ -39,6 +48,10 @@ pairs `{w, conj w}`, and on a set `T ⊇ S` holding one place of each pair, `a =
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), without the
 condition there that `E` contain a primitive fourth and a primitive seventh root of unity; the
 place-by-place proof here is independent of that code.
+`TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq` is adapted from the private
+`exists_idele_val_mul_star_eq_inv` in `src/Lib/ClassField/Grunwald.lean` of the community Riemann
+Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0).
 -/
 
 public section
@@ -128,3 +141,67 @@ theorem exists_unitary_mul_unit {S : Set (HeightOneSpectrum (𝓞 E))}
     linear_combination (1 - b) * h₁ + (b * star b - b) * h₂
 
 end TauCeti
+
+open scoped nonZeroDivisors
+
+namespace TauCeti.NumberField.IsCMField
+
+variable {L : Type*} [Field L] [NumberField L] [IsCMField L]
+
+/-- **Fractional ideals of the form `J (conj J)`.** In a CM field, an invertible fractional ideal
+`I` with `conj I = I` whose orders at the places fixed by conjugation are even is the fractional
+ideal of `β (conj β)` for some finite idele `β`. -/
+theorem exists_toFractionalIdeal_mul_star_eq {I : (FractionalIdeal (𝓞 L)⁰ L)ˣ}
+    (hI : conjugateFractionalIdeal L (I : FractionalIdeal (𝓞 L)⁰ L) = I)
+    (heven : ∀ w : HeightOneSpectrum (𝓞 L), w.conjPlace = w →
+      Even (FractionalIdeal.count L w (I : FractionalIdeal (𝓞 L)⁰ L))) :
+    ∃ β : 𝔸ᶠ[L]ˣ, toFractionalIdeal (β * star β) = I := by
+  classical
+  obtain ⟨a, rfl⟩ := toFractionalIdeal_surjective I
+  -- the orders of `a` are invariant under conjugation of the place
+  have hconj (w : HeightOneSpectrum (𝓞 L)) : adicOrd a w.conjPlace = adicOrd a w := by
+    rw [← adicOrd_star, ← count_coe_toFractionalIdeal, toFractionalIdeal_star, hI,
+      count_coe_toFractionalIdeal]
+  -- the orders of `β`: half the order of `a` at a fixed place, the order of `a` at the first place
+  -- of each pair `{w, conj w}` for a well-ordering, and `0` at the second
+  let n (w : HeightOneSpectrum (𝓞 L)) : ℤ :=
+    if w.conjPlace = w then adicOrd a w / 2
+    else if WellOrderingRel w w.conjPlace then adicOrd a w else 0
+  have hn : n.support.Finite := by
+    refine (Filter.eventually_cofinite.mp (eventually_adicOrd_eq_zero a)).subset fun w hw h0 ↦ hw ?_
+    simp only [n, h0, Int.zero_ediv, ite_self]
+  obtain ⟨β, hβ⟩ := exists_forall_adicOrd_eq (K := L) hn
+  refine ⟨β, FractionalIdeal.units_ext_count fun w ↦ ?_⟩
+  rw [count_coe_toFractionalIdeal, count_coe_toFractionalIdeal, adicOrd_mul, adicOrd_star, hβ,
+    hβ]
+  by_cases hw : w.conjPlace = w
+  · obtain ⟨k, hk⟩ := heven w hw
+    rw [count_coe_toFractionalIdeal] at hk
+    simp only [n, hw, ↓reduceIte]
+    omega
+  · simp only [n, hw, HeightOneSpectrum.conjPlace_conjPlace, hconj, Ne.symm hw, ↓reduceIte]
+    rcases trichotomous_of WellOrderingRel w w.conjPlace with hr | heq | hr
+    · simp only [hr, asymm hr, ↓reduceIte, add_zero]
+    · exact absurd heq.symm hw
+    · simp only [hr, asymm hr, ↓reduceIte, zero_add]
+
+
+variable (E : Type*) [Field E] [NumberField E] [IsCMField E] [Algebra E L]
+
+/-- If the relative different of an extension `L / E` of CM fields has even order at every place
+of `L` fixed by conjugation, some finite idele `β` of `L` has `β (conj β)` generating the relative
+inverse different `𝔇_{L/E}⁻¹`. -/
+theorem exists_toFractionalIdeal_mul_star_eq_dual_one
+    (h : ∀ u : HeightOneSpectrum (𝓞 L), u.conjPlace = u →
+      Even (FractionalIdeal.count L u (differentIdeal (𝓞 E) (𝓞 L) : FractionalIdeal (𝓞 L)⁰ L))) :
+    ∃ β : 𝔸ᶠ[L]ˣ, (toFractionalIdeal (β * star β) : FractionalIdeal (𝓞 L)⁰ L) =
+      FractionalIdeal.dual (𝓞 E) E 1 := by
+  have hne : FractionalIdeal.dual (𝓞 E) E (1 : FractionalIdeal (𝓞 L)⁰ L) ≠ 0 :=
+    FractionalIdeal.dual_ne_zero (𝓞 E) E one_ne_zero
+  obtain ⟨β, hβ⟩ := exists_toFractionalIdeal_mul_star_eq (I := Units.mk0 _ hne)
+    (conjugateFractionalIdeal_dual_one E) fun u hu ↦ by
+      rw [Units.val_mk0, FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal (𝓞 E) E]
+      exact (h u hu).neg
+  exact ⟨β, by rw [hβ, Units.val_mk0]⟩
+
+end TauCeti.NumberField.IsCMField
