@@ -14,11 +14,11 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 /-!
 # The level-`ℓ` alcove of a reductive root datum
 
-Let `P` be a finite, reduced, crystallographic root pairing over an ordered field, with a base `b`,
-Weyl vector `ρ`, natural numbers `d_β` and a level `ℓ > 0`, and put `ℓ_β = ℓ / gcd(ℓ, d_β)`
-(`TauCeti.rootLevel`). The **level-`ℓ` alcove** is the set `C_ℓ` of all vectors `λ` of the weight
-space `M` on which the simple coroots take natural values and which satisfy
-`⟨λ + ρ, β^∨⟩ < ℓ_β` for every positive root `β`.
+Let `P` be a finite, reduced, crystallographic root pairing over a partially ordered domain, with a
+base `b`, Weyl vector `ρ`, natural numbers `d_β` and a level `ℓ > 0`, and put
+`ℓ_β = ℓ / gcd(ℓ, d_β)` (`TauCeti.rootLevel`). The **level-`ℓ` alcove** is the set `C_ℓ` of all
+vectors `λ` of the weight space `M` on which the simple coroots take natural values and which
+satisfy `⟨λ + ρ, β^∨⟩ < ℓ_β` for every positive root `β`.
 
 The vectors of `C_ℓ` need not lie in a given weight lattice. For a root datum with weight lattice
 `X ⊆ M`, the alcove of dominant weights of `X` is `C_ℓ ∩ X`, and it can be smaller than `C_ℓ`: when
@@ -41,13 +41,15 @@ one of the two coordinates unbounded.
 
 For an irreducible root pairing and a symmetrizer `d`, a vector `λ` with natural values on the
 simple coroots lies in `C_ℓ` exactly when `λ + ρ` lies in the fundamental alcove of the level-`ℓ`
-pairing (`RootPairing.Base.mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove`). For an
+pairing (`RootPairing.Base.mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove`). This
+pairing is defined over a field, so here the coefficients are a linearly ordered field. For an
 irreducible root pairing, `C_ℓ` is `RootPairing.Base.levelAlcove` in two cases:
 * `d_β` is prime to `ℓ` for every positive root `β`, and the lacing number does not divide `ℓ`
   (`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_coprime`). Here `d` need not be a
   symmetrizer.
-* `d` is a symmetrizer, every `d_β` divides `ℓ`, and `d_θ` is the lacing number for the highest
-  root `θ` (`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_dvd`).
+* The coefficients are a linearly ordered field, `d` is a symmetrizer, every `d_β` divides `ℓ`, and
+  `d_θ` is the lacing number for the highest root `θ`
+  (`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_dvd`).
 
 Write `M^W` for the vectors killed by every coroot (`RootPairing.corootKer`), which vanish exactly
 when `P` is semisimple. The alcove is a union of cosets of `M^W`, finitely many of them, and it can

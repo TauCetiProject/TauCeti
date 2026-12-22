@@ -34,7 +34,7 @@ Those values on the simple coroots determine the values on all of them, and the 
 **height** of the coroot: expanding `α^∨` in the simple coroots and pairing termwise gives
 `⟨ρ, α^∨⟩ = ht(α^∨)`, the sum of the coefficients. Two consequences of that identity are recorded
 below. First, `⟨ρ, α^∨⟩` is never zero, because no root has height zero — so `ρ` is a **regular**
-weight, with no order on the coefficient ring needed. Over a linearly ordered ring that already
+weight, with no order on the coefficient ring needed. Over a partially ordered domain that already
 follows from strict dominance, but a root system attached to a Lie algebra over an algebraically
 closed field carries no order, and it is there that the Weyl dimension formula needs its
 denominators `⟨ρ, α^∨⟩` to be invertible. Second, where there *is* an order, the pairing with a
@@ -440,8 +440,8 @@ theorem coroot'_weylVector_ne_zero (i : ι) : P.coroot' i (weylVector P b) ≠ 0
   rw [coroot'_weylVector_eq_height_flip]
   exact_mod_cast b.flip.height_ne_zero i
 
-/-- **The Weyl vector is a regular weight**, lying on no wall. Over a linearly ordered coefficient
-ring this also follows from `TauCeti.weylVector_mem_openDominantChamber`; the point of the present
+/-- **The Weyl vector is a regular weight**, lying on no wall. Over a partially ordered domain
+this also follows from `TauCeti.weylVector_mem_openDominantChamber`; the point of the present
 form is that it holds with no order at all, which is the situation of a root system attached to a
 Lie algebra over an algebraically closed field. -/
 theorem isRegularWeight_weylVector : IsRegularWeight P (weylVector P b) :=
