@@ -316,7 +316,7 @@ def superbasicFrobenius [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) :
     (Fin h → K) →ₛₗ[σ] Fin h → K where
   toFun x k := ϖ ^ ((((k - Fin.ofNat h m : Fin h) : ℕ) + m) / h) * σ (x (k - Fin.ofNat h m))
   map_add' x y := by ext k; simp [mul_add]
-  map_smul' c x := by ext k; simp; ring
+  map_smul' c x := by ext k; simp only [Pi.smul_apply, smul_eq_mul, map_mul]; ring
 
 /-- The coordinate `k` of `b σ (x)` is `ϖ ^ ((j + m) / h) σ(x_j)` for `j = k - m` in `Fin h`. -/
 @[simp]
@@ -518,9 +518,9 @@ private theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : 
     simp only
     rw [← hρ, ← hρ, hrs])
   let e := Equiv.ofBijective ρ (Finite.injective_iff_bijective.mp hρinj)
+  have he : ∀ r, e r = ρ r := fun r => Equiv.ofBijective_apply ρ _ r
   have hres : ∀ i : Fin h, (i : ℤ) = a (e.symm i) % h := fun i => by
-    rw [← hρ]
-    exact congrArg (fun r : Fin h => ((r : ℕ) : ℤ)) (e.apply_symm_apply i).symm
+    rw [← hρ, ← he, e.apply_symm_apply]
   -- The matching term `e.symm` has valuation `∑ i, a (e.symm i) / h`.
   have hk₀ : v (∏ i, u (e.symm i) i) = ((∑ i, a (e.symm i) / h : ℤ) : WithTop ℤ) := by
     rw [AddValuation.map_prod, WithTop.coe_sum]
@@ -546,7 +546,7 @@ private theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : 
     exact ne_of_mem_erase hτ (Equiv.ext hcon)
   have hlt := sum_lt_of_map_prod_eq ha τ hk (i₀ := i₀) fun heq => hi₀ <| e.injective <| by
     rw [e.apply_symm_apply]
-    exact Fin.ext (by have := hρ (τ i₀); simp only [Equiv.ofBijective_apply, e]; omega)
+    exact Fin.ext (by have := hρ (τ i₀); rw [he]; omega)
   linarith
 
 /-- The rows of a matrix with nonzero determinant have finite leading indices. -/
