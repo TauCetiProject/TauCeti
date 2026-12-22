@@ -229,8 +229,11 @@ def normalizedQuotientComplexSection : G.normalizedQuotientComplex ⟶ K[G] wher
 /-- The quotient map followed by the descended idempotent is `PInfty`. -/
 @[reassoc (attr := simp)]
 theorem normalizedQuotientComplexπ_comp_section :
-    G.normalizedQuotientComplexπ ≫ G.normalizedQuotientComplexSection = PInfty :=
-  HomologicalComplex.hom_ext _ _ fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ rfl
+    G.normalizedQuotientComplexπ ≫ G.normalizedQuotientComplexSection = PInfty := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
+  -- In degree `n` the section is `liftQ (PInfty.f n)`, evaluated on the class of `x`.
+  exact (G.degenerateChains n).liftQ_apply (PInfty.f n : G _⦋n⦌ ⟶ G _⦋n⦌).hom
+    (h := (G.degenerateChains_le_ker_iff _).2 (degeneraciesVanishPInfty_f G n)) x
 
 /-- The descended idempotent is a section of the quotient map. -/
 @[reassoc (attr := simp)]
@@ -297,8 +300,11 @@ def normalizedQuotientComplexMap (f : G ⟶ G') :
 @[reassoc]
 theorem normalizedQuotientComplexπ_naturality (f : G ⟶ G') :
     (alternatingFaceMapComplex (ModuleCat R)).map f ≫ G'.normalizedQuotientComplexπ =
-      G.normalizedQuotientComplexπ ≫ normalizedQuotientComplexMap f :=
-  HomologicalComplex.hom_ext _ _ fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ rfl
+      G.normalizedQuotientComplexπ ≫ normalizedQuotientComplexMap f := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
+  -- In degree `n` the induced map is `mapQ (f.app n)`, evaluated on the class of `x`.
+  exact ((G.degenerateChains n).mapQ_apply (G'.degenerateChains n)
+    (f.app (Opposite.op ⦋n⦌)).hom (h := fun _ ↦ app_mem_degenerateChains f) x).symm
 
 /-- The identity induces the identity of the normalized complex. -/
 @[simp]
