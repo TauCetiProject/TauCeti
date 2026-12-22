@@ -27,9 +27,9 @@ bound for the derivatives of its composite with the Gram section.
 
 ## Main results
 
-* `TauCeti.exists_hasDerivAt_besselGramSection_mul`: the logarithmic derivative exists and has norm
-  at most `2 P ^ 24 / ρ * ‖g‖ ^ 2 * ‖p'(t)‖`, if the matrices within `ρ` of `p(t)` are bounded in
-  the cell by `P ≥ 8`.
+* `TauCeti.exists_hasDerivAt_besselGramSection_mul_and_norm_le`: the logarithmic derivative
+  exists and has norm at most `2 P ^ 24 / ρ * ‖g‖ ^ 2 * ‖p'(t)‖`, if the matrices within `ρ` of
+  `p(t)` are bounded in the cell by `P ≥ 8`.
 
 ## References
 
@@ -57,11 +57,13 @@ local notation "mat(" g ")" =>
 
 local notation "J" => splitGram ϱ (middleGram (κ := κ) (1 : ℂ))
 
-/-- **The logarithmic derivative of the Gram section along a curve.** Let `p` be a curve of matrices
-with derivative `p'` at `t`, and suppose that every matrix within `ρ > 0` of `p t` is bounded in the
-open cell by `P ≥ 8`. For `g ∈ U(J)`, the curve `s ↦ γ_{p s} g`, for `γ` the Gram section, has
-derivative `γ_{p t} g X` at `t`, for a matrix `X` with `‖X‖ ≤ 2 P ^ 24 / ρ * ‖g‖ ^ 2 * ‖p'‖`. -/
-theorem exists_hasDerivAt_besselGramSection_mul (k : κ) {P ρ t : ℝ} (hρ : 0 < ρ) (hP : 8 ≤ P)
+/-- **Bound for the logarithmic derivative of the Gram section along a curve.** Let `p` be a curve
+of matrices with derivative `p'` at `t`, and suppose that every matrix within `ρ > 0` of `p t` is
+bounded in the open cell by `P ≥ 8`. For `g ∈ U(J)`, the curve `s ↦ γ_{p s} g`, for `γ` the Gram
+section, has derivative `γ_{p t} g X` at `t`, for a matrix `X` with
+`‖X‖ ≤ 2 P ^ 24 / ρ * ‖g‖ ^ 2 * ‖p'‖`. -/
+theorem exists_hasDerivAt_besselGramSection_mul_and_norm_le (k : κ) {P ρ t : ℝ} (hρ : 0 < ρ)
+    (hP : 8 ≤ P)
     {p : ℝ → Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ} {p' : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) ℂ}
     (hp : HasDerivAt p p' t) (hball : ∀ Y ∈ Metric.ball (p t) ρ, Y.IsBoundedInCell P)
     (g : unitaryGroupOf J) :
