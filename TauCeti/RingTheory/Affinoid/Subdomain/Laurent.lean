@@ -175,9 +175,8 @@ theorem exists_laurentDomain_comp_eq_of_denseRange (hB : IsAffinoidAlgebra K B) 
   choose g' hg' using fun j ↦ happrox (g j)
   refine ⟨f', g', Set.ext fun x ↦ ?_⟩
   simp only [mem_laurentDomain, Function.comp_apply]
-  exact and_congr (forall_congr' fun i ↦ (hB.pointNorm_le_one_iff_and_one_le_pointNorm_iff
-    (hf' i x)).1) (forall_congr' fun j ↦ (hB.pointNorm_le_one_iff_and_one_le_pointNorm_iff
-    (hg' j x)).2)
+  exact and_congr (forall_congr' fun i ↦ hB.pointNorm_le_one_iff_of_pointNorm_sub_lt_one
+    (hf' i x)) (forall_congr' fun j ↦ hB.one_le_pointNorm_iff_of_pointNorm_sub_lt_one (hg' j x))
 
 /-- **Maps landing in a Laurent domain.** For a `K`-algebra map `φ : A → B` into an affinoid
 algebra with a complete ultrametric algebra norm, the induced map `Sp B → Sp A` takes values in
