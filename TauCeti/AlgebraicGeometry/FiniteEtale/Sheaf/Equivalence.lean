@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Exactness
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.LocallyConstant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Representability
+import TauCeti.CategoryTheory.Limits.Types.Products
 
 /-!
 # Finite étale covers are the finite locally constant sheaves
@@ -97,7 +98,7 @@ instance isEquivalence_toFiniteLocallyConstantSheaf :
 /-- **Finite étale covers are the finite locally constant sheaves.** Finite étale `S`-schemes are
 equivalent to étale sheaves of sets on `S` which are locally constant with finite values, through
 the sheaf of sections. -/
-@[stacks 03RV, expose]
+@[stacks 03RV]
 noncomputable def finiteLocallyConstantSheafEquivalence :
     FiniteEtaleScheme S ≌ FiniteLocallyConstantSheaf S :=
   (toFiniteLocallyConstantSheaf S).asEquivalence
@@ -221,7 +222,10 @@ theorem exists_germ_eq₂ (F : FiniteLocallyConstantSheaf S)
       germ x p F.obj s = a ∧ germ x p F.obj t = b := by
   obtain ⟨X, p, s, rfl⟩ := exists_germ_eq x F a
   obtain ⟨Y, q, t, rfl⟩ := exists_germ_eq x F b
-  obtain ⟨r, rfl, rfl⟩ := exists_fiber_prod x p q
+  -- A point of the fibre of `X ⨯ Y` over the pair `(p, q)`.
+  obtain ⟨r, hr⟩ :=
+    ((fiber x ⋙ FintypeCat.incl).bijective_map_prod_fst_prod_snd X Y).2 (p, q)
+  obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hr
   exact ⟨X ⨯ Y, r, F.obj.obj.map ((toEtale S).map prod.fst).op s,
     F.obj.obj.map ((toEtale S).map prod.snd).op t, map_germ_apply x _ _ _ _,
     map_germ_apply x _ _ _ _⟩

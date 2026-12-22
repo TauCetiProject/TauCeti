@@ -22,6 +22,9 @@ the binary product of `Y` and `Z` also makes `x ↦ (U.map f x, U.map g x)` bije
 * `CategoryTheory.Functor.bijective_pi_prod_map_of_bijective`: bijectivity of
   `x ↦ (F.map f x, F.map g x)` transfers from a binary-product-reflecting functor `F : D ⥤ Type*`
   to any binary-product-preserving functor `U : D ⥤ Type*`.
+* `CategoryTheory.Functor.bijective_map_prod_fst_prod_snd`: a functor `U : D ⥤ Type*` preserving
+  the binary product of `Y` and `Z` makes `x ↦ (U.map prod.fst x, U.map prod.snd x)` a bijection
+  from `U.obj (Y ⨯ Z)` to `U.obj Y × U.obj Z`.
 
 ## References
 
@@ -63,6 +66,22 @@ theorem Functor.bijective_pi_prod_map_of_bijective {D : Type u} [Category.{v} D]
     (BinaryFan.isLimitMapConeEquiv (F := U) (s := s)) (isLimitOfPreserves U h_prod)
   have h_eq : ⇑(hU.conePointUniqueUpToIso tU).toEquiv =
       fun x : U.obj X ↦ (U.map f x, U.map g x) :=
+    funext fun x ↦ Prod.ext
+      (congr($(hU.conePointUniqueUpToIso_hom_comp tU ⟨.left⟩) x))
+      (congr($(hU.conePointUniqueUpToIso_hom_comp tU ⟨.right⟩) x))
+  exact h_eq ▸ (hU.conePointUniqueUpToIso tU).toEquiv.bijective
+
+/-- A functor `U : D ⥤ Type w` preserving the binary product of `Y` and `Z` sends it to the product
+of sets: `x ↦ (U.map prod.fst x, U.map prod.snd x)` is a bijection from `U.obj (Y ⨯ Z)` to
+`U.obj Y × U.obj Z`. -/
+theorem Functor.bijective_map_prod_fst_prod_snd {D : Type u} [Category.{v} D] (U : D ⥤ Type w₂)
+    (Y Z : D) [HasBinaryProduct Y Z] [PreservesLimit (pair Y Z) U] :
+    Function.Bijective fun x : U.obj (Y ⨯ Z) ↦ (U.map prod.fst x, U.map prod.snd x) := by
+  let tU := Types.binaryProductLimit (U.obj Y) (U.obj Z)
+  let hU : IsLimit ((BinaryFan.mk (prod.fst : Y ⨯ Z ⟶ Y) prod.snd).map U) :=
+    (BinaryFan.isLimitMapConeEquiv (F := U) (s := _)) (isLimitOfPreserves U (prodIsProd Y Z))
+  have h_eq : ⇑(hU.conePointUniqueUpToIso tU).toEquiv =
+      fun x : U.obj (Y ⨯ Z) ↦ (U.map prod.fst x, U.map prod.snd x) :=
     funext fun x ↦ Prod.ext
       (congr($(hU.conePointUniqueUpToIso_hom_comp tU ⟨.left⟩) x))
       (congr($(hU.conePointUniqueUpToIso_hom_comp tU ⟨.right⟩) x))

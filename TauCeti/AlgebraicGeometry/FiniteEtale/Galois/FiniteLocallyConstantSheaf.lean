@@ -164,10 +164,10 @@ instance faithful_finiteLocallyConstantStalk :
     (finiteLocallyConstantStalk (S := S) x).Faithful := by
   have : (toFiniteLocallyConstantSheaf S ⋙ finiteLocallyConstantStalk x).Faithful :=
     Functor.Faithful.of_iso (toFiniteLocallyConstantSheafCompStalkIso x).symm
-  exact Functor.Faithful.of_iso (F := (finiteLocallyConstantSheafEquivalence S).inverse ⋙
+  exact Functor.Faithful.of_iso (F := (toFiniteLocallyConstantSheaf S).inv ⋙
       toFiniteLocallyConstantSheaf S ⋙ finiteLocallyConstantStalk x)
     ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight (finiteLocallyConstantSheafEquivalence S).counitIso
+      Functor.isoWhiskerRight (toFiniteLocallyConstantSheaf S).asEquivalence.counitIso
       (finiteLocallyConstantStalk x) ≪≫ Functor.leftUnitor _)
 
 /-- **Equivariant maps of stalks come from morphisms of sheaves.** Over a connected scheme, a map
