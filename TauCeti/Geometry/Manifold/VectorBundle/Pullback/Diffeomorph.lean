@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+public import TauCeti.Topology.FiberBundle.Pullback.Section
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
@@ -18,7 +19,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 # Pullback of sections and tangent forms along a diffeomorphism
 
 An equivalence `e : M ≃ N` identifies dependent sections of a family `V` over `N` with those of
-its pullback `e *ᵖ V` (`Equiv.sectionPullbackEquiv`), linearly over any scalar ring. Along any
+its pullback `e *ᵖ V` (`Equiv.sectionPullbackEquiv`), linearly over any scalar ring; it is the
+pullback of sections `TauCeti.sectionPullback` along `e`
+(`Equiv.sectionPullbackEquiv_eq_sectionPullback`). Along any
 map `f : M → N`, tangent forms pull back by precomposition with the derivative
 (`TauCeti.formPullback`), and the pullback along a smooth map of a form which is `Cⁿ` at `f x` is
 `Cⁿ` at `x` (`TauCeti.contMDiffAt_formPullback`). Along a smooth diffeomorphism these
@@ -47,6 +50,11 @@ def sectionPullbackEquiv : (∀ y, V y) ≃ (∀ x, ((e : M → N) *ᵖ V) x) :=
 @[simp]
 theorem sectionPullbackEquiv_apply (σ : ∀ y, V y) (x : M) :
     e.sectionPullbackEquiv σ x = σ (e x) := (rfl)
+
+/-- The identification of sections along an equivalence is the pullback of sections. -/
+theorem sectionPullbackEquiv_eq_sectionPullback (σ : ∀ y, V y) :
+    e.sectionPullbackEquiv σ = sectionPullback e σ :=
+  funext fun x ↦ (e.sectionPullbackEquiv_apply σ x).trans (sectionPullback_apply e σ x).symm
 
 @[simp]
 theorem sectionPullbackEquiv_symm_apply_image (σ : ∀ x, ((e : M → N) *ᵖ V) x) (x : M) :
@@ -333,28 +341,27 @@ theorem contMDiffAt_formPullback_iff (hn : n + 1 ≤ ∞)
       ⟨φ p.proj, η (φ p.proj) (mfderiv I J φ p.proj p.snd)⟩
     exact congrArg (TotalSpace.mk' F (φ p.proj)) (formPullback_apply η p.proj p.snd)
   have hφn := φ.contMDiff.of_le (le_self_add.trans hn)
-  have ht := φ.contMDiff.contMDiff_tangentMap hn
   have hts := φ.symm.contMDiff.contMDiff_tangentMap hn
   have htInv : tangentMap I J φ ∘ tangentMap J I φ.symm = id :=
     funext fun z ↦ φ.tangentMap_apply_symm (by simp) z
   have htInv' (p : TangentBundle I M) : tangentMap J I φ.symm (tangentMap I J φ p) = p :=
     φ.symm.tangentMap_apply_symm (by simp) p
   -- At each tangent vector, the evaluation of the pullback is the original evaluation read
-  -- through the tangent map of `φ`.
-  have key (p : TangentBundle I M) : ContMDiffAt I.tangent (I.prod 𝓘(ℝ, F)) n evalPB p ↔
+  -- through the tangent map of `φ`, so regularity of the former gives that of the latter.
+  have key (p : TangentBundle I M) (h : ContMDiffAt I.tangent (I.prod 𝓘(ℝ, F)) n evalPB p) :
       ContMDiffAt J.tangent (J.prod 𝓘(ℝ, F)) n eval (tangentMap I J φ p) := by
     rw [Pullback.contMDiffAt_iff φ (hφn _), and_iff_right
-      ((Bundle.contMDiff_proj (TangentSpace I : M → Type _)).contMDiffAt)]
+      ((Bundle.contMDiff_proj (TangentSpace I : M → Type _)).contMDiffAt)] at h
     -- `change` only folds the lambda produced by `Pullback.contMDiffAt_iff` into a composition.
-    change ContMDiffAt I.tangent (J.prod 𝓘(ℝ, F)) n (Pullback.lift φ ∘ evalPB) p ↔ _
-    rw [hEval]
-    refine ⟨fun h ↦ ?_, fun h ↦ h.comp p (ht p)⟩
+    change ContMDiffAt I.tangent (J.prod 𝓘(ℝ, F)) n (Pullback.lift φ ∘ evalPB) p at h
+    rw [hEval] at h
     have h' := (h.comp_of_eq (hts _) (htInv' p))
     rwa [Function.comp_assoc, htInv, Function.comp_id] at h'
-  rw [contMDiffAt_hom_bundle_iff, contMDiffAt_hom_bundle_iff]
-  refine ⟨fun h w ↦ ?_, fun h v ↦ (key ⟨x, v⟩).2 (h _)⟩
+  refine ⟨fun h ↦ ?_, contMDiffAt_formPullback (f := φ.toContMDiffMap) hn⟩
+  rw [contMDiffAt_hom_bundle_iff] at h ⊢
+  intro w
   obtain ⟨v, rfl⟩ := (φ.isInvertible_mfderiv (x := x) (by simp)).surjective w
-  exact (key ⟨x, v⟩).1 (h v)
+  exact key ⟨x, v⟩ (h v)
 
 /-- A tangent form field is of class `Cⁿ` exactly when its pullback is, for any `n` with
 `n + 1 ≤ ∞`. -/
