@@ -88,10 +88,8 @@ private theorem exists_φ_eq_coe_of_f_eq_some {x z : B} (h : c.f i x = some z) :
 
 /-- If `fᵢ y = z` then `εᵢ y` is an integer. -/
 private theorem exists_ε_eq_coe_of_f_eq_some {y z : B} (h : c.f i y = some z) :
-    ∃ a : ℤ, c.ε i y = a := by
-  refine (WithBot.ne_bot_iff_exists.1 fun h0 => ?_).imp fun _ => Eq.symm
-  have hz : c.ε i z = ⊥ := by rw [c.ε_of_f_eq_some h, h0, WithBot.bot_add]
-  exact absurd (c.f_eq_some_iff.1 h) (by simp [c.e_eq_none_of_ε_eq_bot hz])
+    ∃ a : ℤ, c.ε i y = a :=
+  (WithBot.ne_bot_iff_exists.1 (c.ε_ne_bot_of_f_eq_some h)).imp fun _ => Eq.symm
 
 /-! ### Tensor products -/
 
@@ -127,8 +125,8 @@ theorem iterate_tensor_f_right {m : ℕ} {x : B} {y y' : B'} (hxy : c.φ i x ≤
     exact le_add_of_nonneg_right zero_le_one
 
 /-- **Powers of `fᵢ` on a tensor product**: `fᵢⁿ (x ⊗ y) = x' ⊗ y'` exactly when `n = a + b` with
-`fᵢᵃ x = x'` and `fᵢᵇ y = y'`, where the first `a` steps act on the left and the others on the
-right. -/
+`fᵢᵃ x = x'` and `fᵢᵇ y = y'`, where `a = 0` or `εᵢ y + a ≤ φᵢ x`, and `b = 0` or `φᵢ x' ≤ εᵢ y`.
+The first `a` steps act on the left factor and the other `b` steps on the right factor. -/
 theorem iterate_tensor_f_eq_some_iff {n : ℕ} {x x' : B} {y y' : B'} :
     Option.iterate ((c.tensor d).f i) n (x, y) = some (x', y') ↔
       ∃ a b : ℕ, a + b = n ∧ Option.iterate (c.f i) a x = some x' ∧
@@ -179,8 +177,8 @@ theorem iterate_tensor_f_eq_some_iff {n : ℕ} {x x' : B} {y y' : B'} :
     · exact iterate_tensor_f_right hbc hb
 
 /-- **Powers of `eᵢ` on a tensor product**: `eᵢⁿ (x' ⊗ y') = x ⊗ y` exactly when `n = a + b` with
-`eᵢᵃ x' = x` and `eᵢᵇ y' = y`, where the first `b` steps act on the right and the others on the
-left. -/
+`eᵢᵃ x' = x` and `eᵢᵇ y' = y`, where `a = 0` or `εᵢ y + a ≤ φᵢ x`, and `b = 0` or `φᵢ x' ≤ εᵢ y`.
+The first `b` steps act on the right factor and the other `a` steps on the left factor. -/
 theorem iterate_tensor_e_eq_some_iff {n : ℕ} {x x' : B} {y y' : B'} :
     Option.iterate ((c.tensor d).e i) n (x', y') = some (x, y) ↔
       ∃ a b : ℕ, a + b = n ∧ Option.iterate (c.e i) a x' = some x ∧
