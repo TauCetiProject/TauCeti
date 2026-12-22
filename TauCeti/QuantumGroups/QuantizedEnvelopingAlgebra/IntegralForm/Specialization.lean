@@ -139,12 +139,6 @@ theorem specializedK_add (y z : Y) :
 
 variable {D R}
 
-/-- An `A`-multiple in `U_A` becomes an `R`-multiple in `U_R`. -/
-theorem one_tmul_smul (a : ℤ[T;T⁻¹]) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
-    (1 ⊗ₜ[ℤ[T;T⁻¹]] (a • x) : IntegralFormBaseChange D R) =
-      algebraMap ℤ[T;T⁻¹] R a • (1 ⊗ₜ[ℤ[T;T⁻¹]] x) := by
-  rw [TensorProduct.tmul_smul, algebraMap_smul]
-
 /-- The product of two divided powers in `vᵢ` of an element of `U_v`, all of whose divided powers
 lie in `U_A`, specialized to `U_R`. -/
 private theorem one_tmul_quantumDividedPower_mul (i : ι)
@@ -154,7 +148,7 @@ private theorem one_tmul_quantumDividedPower_mul (i : ι)
     (1 ⊗ₜ ⟨_, hu a⟩ * 1 ⊗ₜ ⟨_, hu b⟩ : IntegralFormBaseChange D R) =
       algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
         (laurentQuantumBinomial (a + b) a)) • 1 ⊗ₜ ⟨_, hu (a + b)⟩ := by
-  rw [← one_tmul_smul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+  rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, algebraMap_smul, ← TensorProduct.tmul_smul]
   refine congrArg _ (Subtype.ext ?_)
   rw [Subalgebra.coe_mul, Subalgebra.coe_smul, ← algebraMap_smul (FractionRing ℤ[T;T⁻¹]),
     algebraMap_laurentEval_genericUnit_pow, laurentEval_laurentQuantumBinomial]

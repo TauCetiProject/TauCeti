@@ -86,7 +86,8 @@ theorem SatisfiesWeightLaws.exists_torus_smul (h : SatisfiesWeightLaws D M w) {�
     · have : (⟨_, hU⟩ : integralForm D K₀) = r • 1 := Subtype.ext <|
         (((torusAlgHom D v₀).restrictScalars ℤ[T;T⁻¹]).commutes r).trans
           (Algebra.algebraMap_eq_smul_one r)
-      rw [this, one_tmul_smul, ← Algebra.TensorProduct.one_def, smul_assoc, one_smul]
+      rw [this, TensorProduct.tmul_smul, ← algebraMap_smul k, ← Algebra.TensorProduct.one_def,
+        smul_assoc, one_smul]
   | add x y hx hy ihx ihy =>
     obtain ⟨a, ha, ha'⟩ := ihx
     obtain ⟨b, hb, hb'⟩ := ihy
