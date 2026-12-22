@@ -241,6 +241,16 @@ theorem BlockTriangular.principalMinorProd_mul_left {b : Matrix ι ι K} {w : ι
   simp only [mem_filter, mem_univ, true_and, not_le] at hi hj
   exact hj.trans_le hi
 
+/-- Congruence by a matrix triangular for the decreasing order of `w` multiplies the
+principal-minor product by the product for that matrix and its conjugate. -/
+theorem BlockTriangular.principalMinorProd_conjTranspose_mul_mul [StarRing K]
+    {b : Matrix ι ι K} {w : ι → ℤ} (hb : b.BlockTriangular (toDual ∘ w)) (x : Matrix ι ι K) :
+    (bᴴ * (x * b)).principalMinorProd w =
+      (star (b.principalMinorProd w) * b.principalMinorProd w) * x.principalMinorProd w := by
+  rw [hb.conjTranspose_of_toDual.principalMinorProd_mul_left, hb.principalMinorProd_mul_right,
+    principalMinorProd_conjTranspose]
+  ac_rfl
+
 /-- If every principal minor of `g` is the product of the corresponding entries of a family `d`
 of nonzero numbers, then `m_w(g) = ∏_a d_a ^ w_a`. -/
 theorem principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod {g : Matrix ι ι K} {d : ι → K}

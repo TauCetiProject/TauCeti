@@ -126,15 +126,12 @@ theorem principalMinorProd_conjTranspose_mul_mul_of_mem_blockTriangularGroup {w 
       (‖diagChar w (b : Matrix n n ℂ)‖ ^ 2 : ℝ) * (yᴴ * M * y).principalMinorProd w := by
   have hd := apply_self_ne_zero_of_mem_blockTriangularGroup ℂ hb ho
   have hbt : (b : Matrix n n ℂ).BlockTriangular o := mem_blockTriangularGroup_iff.1 hb
-  have hstar : diagChar w (b : Matrix n n ℂ)ᴴ = star (diagChar w (b : Matrix n n ℂ)) := by
-    simp [diagChar_def]
   have h : (y * (b : Matrix n n ℂ))ᴴ * M * (y * (b : Matrix n n ℂ)) =
       (b : Matrix n n ℂ)ᴴ * (yᴴ * M * y * (b : Matrix n n ℂ)) := by
     simp only [conjTranspose_mul, Matrix.mul_assoc]
-  rw [h, hw.principalMinorProd_mul_left ho (by simp) hbt.conjTranspose (by simpa using hd),
-    hw.principalMinorProd_mul_right ho (by simp) hbt hd, hstar, Complex.star_def,
-    Complex.ofReal_pow, ← Complex.conj_mul']
-  ring
+  rw [h, (hw.blockTriangular_toDual ho (by simp) hbt).principalMinorProd_conjTranspose_mul_mul,
+    hbt.principalMinorProd_eq_diagChar ho hd, Complex.star_def, Complex.ofReal_pow,
+    ← Complex.conj_mul']
 
 /-- **Quotients of principal minors as densities on flags.** Let `o` be injective, `w` a
 weight antitone along `o` and `w' = w - 2ρ` with `2ρ = twoRhoOn o ⊤`; then `w'` is antitone along
