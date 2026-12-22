@@ -6,23 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum
-import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar.Torsion
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.Torsion
 
 /-!
-# The phases of the finite Heisenberg operators are roots of unity
+# The finite Heisenberg datum takes roots of unity as values
 
-Let `E` be a CM field with Weil data `W`. The self-dual character `ψ₀` of the finite adeles
-(`TauCeti.WeilData.selfDualAddChar`) is a shift of the standard finite adelic character, so its
-values are roots of unity. The semicharacter `semi(x) = ψ₀(½ c₀ x* x)` and the finite Heisenberg
-datum `β_f(x, y) = ψ₀(½ y* x)` are values of `ψ₀`, so they are roots of unity too. Hence every
-scalar in the composition law `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp` is integral at
-every prime, and all its conjugates have absolute value `1`.
-
-## Main results
-
-* `TauCeti.WeilData.isOfFinOrder_selfDualAddChar`: `ψ₀(z)` is a root of unity.
-* `TauCeti.WeilData.isOfFinOrder_semichar`: `semi(x)` is a root of unity.
-* `TauCeti.WeilData.isOfFinOrder_finiteDatum`: `β_f(x, y)` is a root of unity.
+Let `E` be a CM field with Weil data `W`. The finite Heisenberg datum `β_f(x, y) = ψ₀(½ y* x)`
+(`TauCeti.WeilData.finiteDatum`) is a value of the self-dual character `ψ₀`, so it is a root of
+unity (`TauCeti.WeilData.isOfFinOrder_finiteDatum`). With the semicharacter
+(`TauCeti.WeilData.isOfFinOrder_semichar`), every scalar in the composition law
+`TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp` is a root of unity: it is integral at every
+prime, and all its conjugates have absolute value `1`.
 
 ## Provenance
 
@@ -41,25 +35,8 @@ namespace TauCeti.WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
 
-/-- The values of the self-dual character `ψ₀` of the finite adeles are roots of unity. -/
-theorem isOfFinOrder_selfDualAddChar (z : 𝔸ᶠ[E]) : IsOfFinOrder (W.selfDualAddChar z) := by
-  rw [selfDualAddChar_apply]
-  exact GlobalNumberFields.isOfFinOrder_finiteAdeleAddChar _
-
-/-- The values of the self-dual character `ψ₀`, as complex numbers, are roots of unity. -/
-theorem isOfFinOrder_coe_selfDualAddChar (z : 𝔸ᶠ[E]) :
-    IsOfFinOrder (W.selfDualAddChar z : ℂ) :=
-  Circle.coeHom.isOfFinOrder (W.isOfFinOrder_selfDualAddChar z)
-
-variable {n : Type*} [Fintype n]
-
-/-- The values of the semicharacter `semi(x) = ψ₀(½ c₀ x* x)` are roots of unity. -/
-theorem isOfFinOrder_semichar (x : n → 𝔸ᶠ[E]) : IsOfFinOrder (W.semichar x) := by
-  rw [semichar_apply]
-  exact W.isOfFinOrder_selfDualAddChar _
-
 /-- The values of the finite Heisenberg datum `β_f(x, y) = ψ₀(½ y* x)` are roots of unity. -/
-theorem isOfFinOrder_finiteDatum [DecidableEq n] (x y : n → 𝔸ᶠ[E]) :
+theorem isOfFinOrder_finiteDatum {n : Type*} [Fintype n] [DecidableEq n] (x y : n → 𝔸ᶠ[E]) :
     IsOfFinOrder (W.finiteDatum n x y) := by
   rw [finiteDatum_apply]
   exact W.isOfFinOrder_coe_selfDualAddChar _

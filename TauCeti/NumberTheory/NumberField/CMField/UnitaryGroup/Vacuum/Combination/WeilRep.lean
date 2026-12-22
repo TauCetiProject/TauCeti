@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Torsion
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.Torsion
 
 /-!
 # Moved translates of the vacuum as bounded combinations
@@ -29,9 +30,8 @@ denominators prime to the modulus of a twist when they are moved by finite point
 
 ## Main results
 
-* `TauCeti.WeilData.inv_finMultiplier_coe_inv`: `Δ_f(g⁻¹)⁻¹ = Δ_f(g) / L(g)`.
-* `TauCeti.WeilData.isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp`: the bounded
-  combination above, in the sense of `TauCeti.IsBoundedCombination`.
+* `TauCeti.WeilData.isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum`:
+  the bounded combination above, in the sense of `TauCeti.IsBoundedCombination`.
 * `TauCeti.WeilData.IsVacuumCombination.dataWeilRep_ofFinite`: `ω_V(g)` carries vacuum
   combinations to vacuum combinations, and multiplies the size by a bound for the conjugates of
   `Δ_f(g)`.
@@ -57,27 +57,15 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
-/-- The scalar `Δ_f(g⁻¹)⁻¹` of the Weil operator of a finite point `g` of the unitary group on the
-vacuum is `Δ_f(g) / L(g)`, where `L(g) = |Δ_f(g)|²` is the lattice index of `g`. -/
-theorem inv_finMultiplier_coe_inv (g : finiteAdelicUnitaryGroup E n) :
-    (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ =
-      W.finMultiplier (g : GL n 𝔸ᶠ[E]) / finiteAdelicUnitaryGroup.relIndexLattice g := by
-  have hsq : (finiteAdelicUnitaryGroup.relIndexLattice g : ℂ) =
-      W.finMultiplier (g : GL n 𝔸ᶠ[E]) *
-        (starRingEnd ℂ) (W.finMultiplier (g : GL n 𝔸ᶠ[E])) := by
-    rw [Complex.mul_conj', ← Complex.ofReal_pow, W.norm_finMultiplier_sq_eq_relIndexLattice,
-      Complex.ofReal_natCast]
-  rw [W.finMultiplier_coe_inv, hsq, div_mul_cancel_left₀ (W.finMultiplier_ne_zero _)]
-
 /-- **A moved translate of the vacuum is a bounded combination of translates.** Let `g` be a finite
 point of the unitary group with multiplier `Δ_f(g) = c * C` and lattice index `L(g)`, and let `A`
 contain `g(x + z)` for every `z ∈ Ôⁿ`. Let `R` be a subring of `ℂ` that contains the roots of unity.
 If `d * (c / L(g)) ∈ R` and `‖τ_k c‖ ≤ B` for every automorphism `τ_k` of a family, then
 `ω_V(g) ϱ_f(x) (a • vac)` is a combination of the vectors `C • ϱ_f(y) (a • vac)`, `y ∈ A`, whose
 coefficients `r_y` satisfy `d * r_y ∈ R` and `∑_y ‖τ_k r_y‖ ≤ B` for every `k`. -/
-theorem isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp {κ : Type*} (τ : κ → ℂ ≃+* ℂ)
-    {R : Subring ℂ} (hR : ∀ ζ : ℂ, IsOfFinOrder ζ → ζ ∈ R) (g : finiteAdelicUnitaryGroup E n)
-    {x : n → 𝔸ᶠ[E]} {A : Set (n → 𝔸ᶠ[E])}
+theorem isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum {κ : Type*}
+    (τ : κ → ℂ ≃+* ℂ) {R : Subring ℂ} (hR : ∀ ζ : ℂ, IsOfFinOrder ζ → ζ ∈ R)
+    (g : finiteAdelicUnitaryGroup E n) {x : n → 𝔸ᶠ[E]} {A : Set (n → 𝔸ᶠ[E])}
     (hA : ∀ z ∈ piIntegralAdeles (𝓞 E) E n, g • (x + z) ∈ A) (a : ℂ) {c C d : ℂ} {B : ℝ}
     (hcC : c * C = W.finMultiplier (g : GL n 𝔸ᶠ[E]))
     (hd : d * (c / finiteAdelicUnitaryGroup.relIndexLattice g) ∈ R) (hB : ∀ k, ‖τ k c‖ ≤ B) :
@@ -86,16 +74,12 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp {κ : Type*} (
       (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
         (W.finHeisenbergOp s x (a • W.dataVacuum s))) := by
   have hL := finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g
-  have hL_eq := finiteAdelicUnitaryGroup.relIndexLattice_def g
+  have hcard := finiteAdelicUnitaryGroup.natCard_quotient_comap_addSubgroupOf_eq_relIndexLattice g
   set L := finiteAdelicUnitaryGroup.relIndexLattice g
   set K := ((piIntegralAdeles (𝓞 E) E n).comap
     ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf
       (piIntegralAdeles (𝓞 E) E n)
-  have hidx : K.index = L := by rw [hL_eq, AddSubgroup.relIndex]
-  let : Fintype (piIntegralAdeles (𝓞 E) E n ⧸ K) :=
-    AddSubgroup.fintypeOfIndexNeZero (hidx.trans_ne hL)
-  have hcard : Fintype.card (piIntegralAdeles (𝓞 E) E n ⧸ K) = L := by
-    rw [← hidx, AddSubgroup.index, Nat.card_eq_fintype_card]
+  let := Fintype.ofFinite (piIntegralAdeles (𝓞 E) E n ⧸ K)
   let r (q : piIntegralAdeles (𝓞 E) E n ⧸ K) : n → 𝔸ᶠ[E] := q.out
   -- `ζ q` is the root of unity in the product of the translations by `g x` and `g (r q)`
   let ζ (q : piIntegralAdeles (𝓞 E) E n ⧸ K) : ℂ :=
@@ -125,7 +109,8 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp {κ : Type*} (
       (∑ q, (c / L) • ζ q • C • W.finHeisenbergOp s (g • (x + r q)) (a • W.dataVacuum s)) := by
     -- there are `L` terms, all with the coefficient `c / L`
     refine .sum_smul (fun _ _ ↦ hd) fun k ↦ le_trans (le_of_eq ?_) (hB k)
-    simp [hcard, mul_div_cancel₀ _ (Nat.cast_ne_zero (R := ℝ).2 hL)]
+    simp [Nat.card_eq_fintype_card.symm.trans hcard,
+      mul_div_cancel₀ _ (Nat.cast_ne_zero (R := ℝ).2 hL)]
   rw [hsum]
   refine hcomb.of_eq_smul fun q _ ↦
     ⟨ζ q, hR _ (hζ q), fun k ↦ ?_, g • (x + r q), hA _ q.out.property, rfl⟩
@@ -147,7 +132,7 @@ theorem IsVacuumCombination.dataWeilRep_ofFinite {W : WeilData Φ} {c : ℂ} {B 
     (by rw [max_eq_left hC₀])
   · simpa using h
   · simpa [integralVacuum_def] using
-      W.isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp (s := s) h₄ h₇ id
+      W.isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum (s := s) h₄ h₇ id
         (fun _ _ ↦ Subring.mem_top _) g (fun z _ ↦ Set.mem_univ (g • (x + z)))
         (c ^ Fintype.card n) (mul_one _) (d := 1) (Subring.mem_top _) hC
 
