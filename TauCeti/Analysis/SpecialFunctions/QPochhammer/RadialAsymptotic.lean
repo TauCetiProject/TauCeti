@@ -38,7 +38,7 @@ For the proof, sort the factors by exponent modulo `n`. This writes `(x; q)_∞`
 `r < n` of `(exp (-ε r / n) ζ ^ r x; exp (-ε))_∞`. For each of these the second-order
 Euler–Maclaurin formula, applied to `t ↦ -Log (1 - exp (-ε t) w)`, gives
 
-`-Log (exp (-ε a) w; exp (-ε))_∞ = Li₂(w) / ε - (1 / 2 - a) Log (1 - w) + O(ε)`.
+`(exp (-ε a) w; exp (-ε))_∞ = exp (-Li₂(w) / ε + (1 / 2 - a) Log (1 - w) + O(ε))`.
 
 The terms `a = r / n` give the factors `(1 - ζ ^ r x) ^ r` of `D_ζ(x)`, and the distribution
 relations of `Li₁` and `Li₂` give the other two factors.

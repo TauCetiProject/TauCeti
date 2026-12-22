@@ -58,7 +58,7 @@ factorial.
   versions are the coefficient-change and evaluation forms on `R[X]`.
 * `TauCeti.qPochhammer_add`: concatenation, `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`, with
   the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`.
-* `TauCeti.qPochhammer_mul_eq_prod_range`: the factors sorted by exponent modulo `d`,
+* `TauCeti.qPochhammer_eq_prod_qPochhammer_pow`: the factors sorted by exponent modulo `d`,
   `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`.
 * `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
   `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
@@ -248,7 +248,7 @@ theorem qPochhammer_self (q : R) (n : ℕ) :
 
 /-- Grouping the factors of `(x; q)_{d N}` by exponent modulo `d` gives `d` products of length `N`
 with common base `q ^ d`: `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`. -/
-theorem qPochhammer_mul_eq_prod_range (x q : R) (d N : ℕ) :
+theorem qPochhammer_eq_prod_qPochhammer_pow (x q : R) (d N : ℕ) :
     qPochhammer x q (d * N) = ∏ r ∈ range d, qPochhammer (x * q ^ r) (q ^ d) N := by
   simp only [qPochhammer_def, prod_range_mul_eq_prod_prod]
   rw [prod_comm]
@@ -259,7 +259,7 @@ of length `N` with common base `q ^ d`. -/
 theorem prod_qPochhammer_progressions (q : R) (d N : ℕ) :
     (∏ r ∈ range d, qPochhammer (q ^ (r + 1)) (q ^ d) N) =
       qPochhammer q q (d * N) := by
-  simp only [qPochhammer_mul_eq_prod_range, pow_succ']
+  simp only [qPochhammer_eq_prod_qPochhammer_pow, pow_succ']
 
 /-- The factors of `(a q; q)_n` use the powers of `q` from `1` through `n`. -/
 theorem qPochhammer_mul_eq_prod_Icc (a q : R) (n : ℕ) :

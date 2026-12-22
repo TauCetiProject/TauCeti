@@ -690,7 +690,7 @@ theorem tprod_one_sub_mul_pow_eq_prod_range {q : 𝕜} (hq : ‖q‖ < 1) (z : �
     (tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hd))) ?_
   exact (tendsto_finsetProd _ fun r _ ↦
     tendsto_qPochhammer_atTop (norm_pow_lt_one hq hd) (z * q ^ r)).congr fun N ↦
-      (qPochhammer_mul_eq_prod_range z q d N).symm
+      (qPochhammer_eq_prod_qPochhammer_pow z q d N).symm
 
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + z qⁿ) = (-z; q)_∞` converges. -/
 theorem multipliable_one_add_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :
