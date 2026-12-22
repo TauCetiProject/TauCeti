@@ -56,8 +56,8 @@ the `n`-th coefficient by `c ↦ aⁿ f(c)`. -/
 theorem coeff_aeval_C_mul_X_mapAlgHom {R A B : Type*} [CommSemiring R] [Semiring A]
     [CommSemiring B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) (a : B) (p : A[X]) (n : ℕ) :
     (aeval (C a * X) (mapAlgHom f p)).coeff n = a ^ n * f (p.coeff n) := by
-  rw [← comp_eq_aeval, comp_C_mul_X_coeff, coe_mapAlgHom, coeff_map, mul_comm]
-  rfl
+  rw [← comp_eq_aeval, comp_C_mul_X_coeff, coe_mapAlgHom, coeff_map, mul_comm,
+    AlgHom.coe_toRingHom]
 
 /-- Evaluating `Q.comp (C c * X)` at `β` equals evaluating `Q` at `β'` whenever the powers of `β'`
 satisfy `β' ^ n = f (c ^ n) * β ^ n` for all `n`. -/

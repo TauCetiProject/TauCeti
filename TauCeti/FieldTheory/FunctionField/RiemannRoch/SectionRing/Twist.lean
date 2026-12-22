@@ -100,8 +100,10 @@ noncomputable def sectionRingTwist : sectionRing D →ₐ[k] sectionRing D' :=
 @[simp]
 theorem coeff_sectionRingTwist (p : sectionRing D) (n : ℕ) :
     ((sectionRingTwist hF σ u hD p : sectionRing D') : F[X]).coeff n =
-      (u : F) ^ n * σ ((p : F[X]).coeff n) :=
-  coeff_aeval_C_mul_X_mapAlgHom σ.toAlgHom (u : F) (p : F[X]) n
+      (u : F) ^ n * σ ((p : F[X]).coeff n) := by
+  simp only [sectionRingTwist, AlgHom.coe_codRestrict, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply, Subalgebra.coe_val, coeff_aeval_C_mul_X_mapAlgHom,
+    AlgEquiv.toAlgHom_apply]
 
 /-- The twisted section ring map sends the monomial `f Xⁿ` to `uⁿ σ(f) Xⁿ`. -/
 theorem coe_sectionRingTwist_of_coe_eq_monomial {p : sectionRing D} {n : ℕ} {f : F}

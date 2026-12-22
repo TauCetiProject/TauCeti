@@ -521,9 +521,8 @@ private theorem chartToField_of_eq {A B : CommRingCat.{u}}
   have := Scheme.Hom.functionFieldMap_germToFunctionField_of_comp_eq (𝟙 _) ιA ιB
     (CommRingCat.ofHom φ)
     (by rw [Category.comp_id, h]) b
-  rw [Scheme.Hom.functionFieldMap_id] at this
-  rw [chartToField_apply, chartToField_apply]
-  exact congrArg (functionFieldEquiv hzt) this
+  rw [Scheme.Hom.functionFieldMap_id, CommRingCat.id_apply, CommRingCat.ofHom_apply] at this
+  rw [chartToField_apply, chartToField_apply, this]
 
 /-- The finite chart reads functions as themselves. -/
 private theorem chartToField_ιFinite (a : holomorphyRing {P : Place k F | (z : F) ∈ P.integers}) :
@@ -607,8 +606,10 @@ theorem functionFieldEquiv_germToFunctionField_awayι {n : ℕ} {s : sectionRing
     functionFieldEquiv hzt ((twoChartModel hF z.ne_zero).germToFunctionField _
         (((Proj.awayι _ s hs hn ≫ (sectionRingProjIso hF z).hom).appIso ⊤).inv
           ((Scheme.ΓSpecIso _).inv w))) =
-      sectionRingAwayEquiv hF hs hs0 w :=
-  chartToField_chart hF hzt hs hn hs0 w
+      sectionRingAwayEquiv hF hs hs0 w := by
+  have := nonempty_image_awayι_comp_sectionRingProjIso_hom hF z hs hn hs0
+  exact (chartToField_apply hF hzt (chart hF z s hs hn) w).symm.trans
+    (chartToField_chart hF hzt hs hn hs0 w)
 
 end FunctionField
 
