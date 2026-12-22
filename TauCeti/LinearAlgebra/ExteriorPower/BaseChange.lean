@@ -24,8 +24,9 @@ exterior power into the exterior algebra before scalar extension.
 It also shows that binary antisymmetrization `⋀²M → M ⊗ M` commutes with the comparison.
 
 Over a domain `R`, extending scalars to the fraction field shows that every exterior power of an
-injective map out of a free module is injective (`exteriorPower.map_injective_of_isDomain`),
-extending Mathlib's `exteriorPower.map_injective_field`.
+injective map out of a free module is injective
+(`TauCeti.exteriorPower.map_injective_of_isDomain`), extending Mathlib's
+`exteriorPower.map_injective_field`.
 
 These comparisons allow exterior powers of algebraic-group representations to be evaluated
 on arbitrary value algebras, and identify scalar extensions of their exterior lines.
@@ -107,6 +108,33 @@ theorem baseChangeEquiv_symm_map (n : ℕ) (f : M →ₗ[R] N) (x : ⋀[A]^n (A 
     LinearMap.comp_apply, subtype_baseChange_baseChangeEquiv_symm]
   exact ExteriorAlgebra.baseChangeEquiv_symm_map A f x
 
+/-- Over a domain, every exterior power of an injective linear map out of a free module is
+injective. Over the fraction field `K` this is `exteriorPower.map_injective_field`; the free module
+`⋀ⁿM` embeds into its scalar extension to `K`, and `exteriorPower.baseChangeEquiv` identifies the
+scalar extension of `⋀ⁿf` with `⋀ⁿ(K ⊗ f)`. -/
+theorem map_injective_of_isDomain [IsDomain R] [Module.Free R M] {f : M →ₗ[R] N}
+    (hf : Function.Injective f) (n : ℕ) : Function.Injective (_root_.exteriorPower.map n f) := by
+  let K := FractionRing R
+  have hfK : Function.Injective (f.baseChange K) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap f hf
+  -- The scalar extension of `⋀ⁿf` is `⋀ⁿ(K ⊗ f)` up to the base-change comparisons.
+  have hK : Function.Injective ((_root_.exteriorPower.map n f).baseChange K) := by
+    have h : ⇑((_root_.exteriorPower.map n f).baseChange K) =
+        (_root_.exteriorPower.baseChangeEquiv R N K n).symm ∘
+          _root_.exteriorPower.map n (f.baseChange K) ∘
+            _root_.exteriorPower.baseChangeEquiv R M K n := by
+      ext x
+      simp [baseChangeEquiv_symm_map]
+    rw [h]
+    exact (_root_.exteriorPower.baseChangeEquiv R N K n).symm.injective.comp
+      ((_root_.exteriorPower.map_injective_field hfK).comp
+        (_root_.exteriorPower.baseChangeEquiv R M K n).injective)
+  intro x y hxy
+  apply Module.Flat.tensorProduct_mk_injective R (⋀[R]^n M) K
+  apply hK
+  simp [hxy]
+
 end TauCeti.exteriorPower
 
 namespace exteriorPower
@@ -128,30 +156,5 @@ theorem antisymmetrizeTwo_comp_baseChangeEquiv (S : Type*) [CommRing S] [Algebra
     ext i
     fin_cases i <;> rfl
   simp [h, TensorProduct.tmul_sub]
-
-/-- Over a domain, every exterior power of an injective linear map out of a free module is
-injective. Over the fraction field `K` this is `exteriorPower.map_injective_field`; the free module
-`⋀ⁿM` embeds into its scalar extension to `K`, and `exteriorPower.baseChangeEquiv` identifies the
-scalar extension of `⋀ⁿf` with `⋀ⁿ(K ⊗ f)`. -/
-theorem map_injective_of_isDomain [IsDomain R] [Module.Free R M] {N : Type*} [AddCommGroup N]
-    [Module R N] {f : M →ₗ[R] N} (hf : Function.Injective f) (n : ℕ) :
-    Function.Injective (map n f) := by
-  let K := FractionRing R
-  have hfK : Function.Injective (f.baseChange K) := by
-    rw [LinearMap.baseChange_eq_lTensor]
-    exact Module.Flat.lTensor_preserves_injective_linearMap f hf
-  -- The scalar extension of `⋀ⁿf` is `⋀ⁿ(K ⊗ f)` up to the base-change comparisons.
-  have hK : Function.Injective ((map n f).baseChange K) := by
-    have h : ⇑((map n f).baseChange K) = (baseChangeEquiv R N K n).symm ∘
-        map n (f.baseChange K) ∘ baseChangeEquiv R M K n := by
-      ext x
-      simp [TauCeti.exteriorPower.baseChangeEquiv_symm_map]
-    rw [h]
-    exact (baseChangeEquiv R N K n).symm.injective.comp
-      ((map_injective_field hfK).comp (baseChangeEquiv R M K n).injective)
-  intro x y hxy
-  apply Module.Flat.tensorProduct_mk_injective R (⋀[R]^n M) K
-  apply hK
-  simp [hxy]
 
 end exteriorPower

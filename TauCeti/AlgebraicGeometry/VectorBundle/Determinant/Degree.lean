@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Length
 
@@ -29,7 +28,7 @@ generic point, so its cokernel is supported on finitely many points
 (`FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`). Its top exterior power
 `⋀ʳ φ : det E ⟶ det F` is again a monomorphism, since over a domain the exterior powers of an
 injective map out of a free module are injective
-(`FiniteLocallyFreeSheaf.FixedRank.mono_determinant_map_hom`), and its cokernel has the same
+(`FiniteLocallyFreeSheaf.mono_determinant_map_hom`), and its cokernel has the same
 Euler characteristic as that of `φ` (`Scheme.Modules.eulerCharBelow_cokernel_exteriorPower_top`).
 So both `deg` and `deg ∘ det` increase by `χ(X, F ⧸ E)` along `φ`
 (`FiniteLocallyFreeSheaf.FixedRank.eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel`),
@@ -158,20 +157,14 @@ private theorem eulerDegree_determinant_obj_sub_vectorBundleDegree_twist [X.IsCu
   obtain ⟨D₁, D₂, hD₁, hD₂, hD⟩ :=
     Scheme.CartierDivisor.exists_isEffective_toLineBundleClass_mul_inv_eq
       (Scheme.IsCurveOver.coheight_le_one (k := k)) (LineBundleClass.mk L)
-  have hI₁ := hD₁.isEffectiveCartier_sectionsIdealSheaf
-  have hI₂ := hD₂.isEffectiveCartier_sectionsIdealSheaf
-  -- `L ⊗ 𝒪_X(-D₁) ≅ 𝒪_X(-D₂)`, hence `(E ⊗ L)(-D₁) ≅ E(-D₂)`.
-  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp
-    (show LineBundleClass.mk (InvertibleSheaf.tensorProduct L hI₁.toInvertibleSheaf) =
-        LineBundleClass.mk hI₂.toInvertibleSheaf by
-      rw [LineBundleClass.mk_tensorProduct, hD₁.mk_toInvertibleSheaf_sectionsIdealSheaf,
-        hD₂.mk_toInvertibleSheaf_sectionsIdealSheaf, ← hD, mul_right_comm, mul_inv_cancel, one_mul])
-  let e' := twistTensorProductIso E L _ ≪≫ twistCongr (Iso.refl E) (ObjectProperty.isoMk _ e)
-  have : IsIso e'.hom.hom.hom := by
+  -- `(E ⊗ L)(-D₁) ≅ E(-D₂)`.
+  obtain ⟨e⟩ := nonempty_twist_twist_iso_twist hD₁ hD₂ hD E
+  have : IsIso e.hom.hom.hom := by
     rw [← ObjectProperty.ι_map, ← ObjectProperty.ι_map]
     infer_instance
-  linear_combination htwist (E.twist L) hI₁ -
-    eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono k e'.hom - htwist E hI₂
+  linear_combination htwist (E.twist L) hD₁.isEffectiveCartier_sectionsIdealSheaf -
+    eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono k e.hom -
+      htwist E hD₂.isEffectiveCartier_sectionsIdealSheaf
 
 /-- **The degree of a vector bundle is the degree of its determinant** (Stacks, Lemma 0DJ5). On a
 proper integral curve over `k`, possibly singular, a vector bundle `E` of constant rank `r` and its
