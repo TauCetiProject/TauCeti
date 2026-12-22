@@ -23,7 +23,8 @@ and packages them as the subgroup `TauCeti.matrixSymmetryGroup` of `Equiv.Perm`.
 off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (eₘ a) (eₙ b) = A a b`
 (`Matrix.apply_apply_of_reindex_eq`), restricts triple products to chosen rows and columns
 (`Matrix.submatrix_mul_mul_submatrix`), evaluates triple products through a reindexed middle factor
-(`Matrix.submatrix_mul_reindex_mul_submatrix`), and shows that the `n × m` matrix of an injection
+(`Matrix.submatrix_mul_reindex_mul_submatrix`), restricts `M *ᵥ v` to chosen rows
+(`Matrix.submatrix_id_mulVec`), and shows that the `n × m` matrix of an injection
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
 therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
@@ -122,6 +123,12 @@ theorem mul_submatrix_id_left {ι κ ρ σ α : Type*} [Fintype κ] [Mul α] [Ad
     (X : Matrix ι κ α) (T : Matrix κ ρ α) (e : σ → ρ) :
     X * T.submatrix id e = (X * T).submatrix id e := by
   rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
+
+/-- Selecting rows of a matrix before multiplying by a vector selects the same entries of the
+product. The selector `e` may repeat or omit rows. -/
+theorem submatrix_id_mulVec {ι κ σ α : Type*} [Fintype κ] [NonUnitalNonAssocSemiring α]
+    (M : Matrix ι κ α) (e : σ → ι) (v : κ → α) : M.submatrix e id *ᵥ v = (M *ᵥ v) ∘ e :=
+  submatrix_mulVec_equiv M v e (Equiv.refl κ)
 
 /-- **A product restricted to some rows and columns** is the product of the first factor
 restricted to those rows and the last factor restricted to those columns:
