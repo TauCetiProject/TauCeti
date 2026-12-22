@@ -8,15 +8,16 @@ module
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Simple
 public import TauCeti.Algebra.TensorProduct.Galois
 public import Mathlib.Algebra.Central.Basic
+import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # Crossed products with coefficients in a scalar extension of a Galois extension
 
-Let `L / F` be a field extension with finite Galois group `G`, let `K` be a commutative
-`F`-algebra, and let `c` be a crossed system over `K` with coefficients `K ⊗[F] L`, in which `G`
-acts through the factor `L`. The coefficient ring is in general not a field: for `K = L` it has
-zero divisors as soon as `G` is nontrivial. The crossed product is central over `K`, it is simple
-when `K` is a field, and its rank over a nontrivial `K` is the square of the order of `G`.
+Let `L / F` be a field extension with a Galois group `G`, finite or infinite, let `K` be a
+commutative `F`-algebra, and let `c` be a crossed system over `K` with coefficients `K ⊗[F] L`, in
+which `G` acts through the factor `L`. The coefficient ring is in general not a field: for `K = L`
+it has zero divisors as soon as `G` is nontrivial. The crossed product is central over `K`, it is
+simple when `K` is a field, and its rank over a nontrivial `K` is the square of the order of `G`.
 
 ## Main results
 
@@ -82,9 +83,7 @@ theorem finrank_eq_card_sq_of_isGaloisGroup [Nontrivial K] :
     Module.finrank K (Algebra c) = Nat.card G ^ 2 := by
   rw [finrank_eq_card_mul, Module.finrank_baseChange, ← IsGaloisGroup.card_eq_finrank G F L, sq]
 
-variable [Finite G]
-
-/-- Let `G` be a finite Galois group of the field extension `L / F`, and let the automorphisms of
+/-- Let `G` be a Galois group of the field extension `L / F`, and let the automorphisms of
 the crossed system on `K ⊗[F] L` act through the factor `L`. Then the crossed product is central
 over `K`, for each commutative `F`-algebra `K`. -/
 theorem isCentral_of_isGaloisGroup
@@ -93,21 +92,18 @@ theorem isCentral_of_isGaloisGroup
   out a ha := by
     have := IsGaloisGroup.faithful (G := G) (A := F) (B := L)
     have := IsGaloisGroup.commutes (G := G) (A := F) (B := L)
-    have := IsGaloisGroup.isGalois G F L
-    have := (IsGaloisGroup.of_isGalois F L).isInvariant
+    have := (IsGaloisGroup.isInvariant : _root_.Algebra.IsInvariant F L G)
+    have := SMulCommClass.symm G F L
     obtain ⟨s, hs, rfl⟩ :=
       (mem_center_iff c (eq_zero_of_forall_mul_action_sub_eq_zero c hc) a).1 ha
     set e := Algebra.TensorProduct.comm F L K
-    obtain ⟨r, hr⟩ := (GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq
-      (e.symm s)).1 fun σ => by
-        obtain ⟨g, rfl⟩ := (IsGaloisGroup.mulEquivAlgEquiv G F L).surjective σ
+    obtain ⟨r, hr⟩ := (GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq G
+      (e.symm s)).1 fun g => by
         apply e.injective
-        have h (y : L ⊗[F] K) : e (TensorProduct.map
-            (IsGaloisGroup.mulEquivAlgEquiv G F L g).toLinearMap LinearMap.id y) =
-            c.action g (e y) := by
+        have h (y : L ⊗[F] K) : e (g • y) = c.action g (e y) := by
           induction y using TensorProduct.inductionOn with
-          | tmul l x => simp [e, hc]
-          | add a b ha hb => simp only [map_add, ha, hb]
+          | tmul l x => simp [e, hc, TensorProduct.smul_tmul']
+          | add a b ha hb => simp only [smul_add, map_add, ha, hb]
         rw [h, e.apply_symm_apply, hs]
     have hrs : algebraMap K (K ⊗[F] L) r = s := by
       simpa [e, Algebra.TensorProduct.algebraMap_apply] using congrArg e hr
@@ -118,33 +114,30 @@ end CommRing
 
 section Field
 
-variable [Field K] [_root_.Algebra F K] [Finite G] (c : CrossedSystem K (K ⊗[F] L) G)
+variable [Field K] [_root_.Algebra F K] (c : CrossedSystem K (K ⊗[F] L) G)
 
-/-- Let `G` be a finite Galois group of the field extension `L / F`, let `K` be a field, and let
+/-- Let `G` be a Galois group of the field extension `L / F`, let `K` be a field, and let
 the automorphisms of the crossed system on `K ⊗[F] L` act through the factor `L`. Then the crossed
 product is a simple ring. -/
 theorem isSimpleRing_of_isGaloisGroup
     (hc : ∀ g x l, c.action g (x ⊗ₜ[F] l) = x ⊗ₜ[F] (g • l)) : IsSimpleRing (Algebra c) := by
   have := IsGaloisGroup.faithful (G := G) (A := F) (B := L)
   have := IsGaloisGroup.commutes (G := G) (A := F) (B := L)
-  have := IsGaloisGroup.finiteDimensional G F L
-  have hS : Nontrivial (K ⊗[F] L) := Module.nontrivial_of_finrank_pos (R := K)
-    (by rw [Module.finrank_baseChange]; exact Module.finrank_pos)
+  have hS : Nontrivial (K ⊗[F] L) := (_root_.Algebra.TensorProduct.includeRight_injective (A := K)
+    (B := L) (algebraMap F K).injective).nontrivial
   refine (isSimpleRing_iff c (eq_zero_of_forall_mul_action_sub_eq_zero c hc)).2
     ⟨hS, fun J hJ => ?_⟩
-  have := IsGaloisGroup.isGalois G F L
-  have := (IsGaloisGroup.of_isGalois F L).isInvariant
-  have hstab (σ : L ≃ₐ[F] L) (y : K ⊗[F] L) (hy : y ∈ J) :
-      TensorProduct.map LinearMap.id σ.toLinearMap y ∈ J := by
-    obtain ⟨g, rfl⟩ := (IsGaloisGroup.mulEquivAlgEquiv G F L).surjective σ
-    have h (z : K ⊗[F] L) : TensorProduct.map LinearMap.id
-        (IsGaloisGroup.mulEquivAlgEquiv G F L g).toLinearMap z = c.action g z := by
+  have := (IsGaloisGroup.isInvariant : _root_.Algebra.IsInvariant F L G)
+  have hstab (g : G) (y : K ⊗[F] L) (hy : y ∈ J) :
+      TensorProduct.map LinearMap.id (DistribSMul.toLinearMap F L g) y ∈ J := by
+    have h (z : K ⊗[F] L) :
+        TensorProduct.map LinearMap.id (DistribSMul.toLinearMap F L g) z = c.action g z := by
       induction z using TensorProduct.inductionOn with
       | tmul x l => simp [hc]
       | add a b ha hb => simp only [map_add, ha, hb]
     rw [h]
     exact hJ g y hy
-  rw [← Ideal.map_comap_includeLeft_eq_of_forall_map_mem J hstab]
+  rw [← Ideal.map_comap_includeLeft_eq_of_forall_map_mem G J hstab]
   rcases Ideal.eq_bot_or_top
     (J.comap (Algebra.TensorProduct.includeLeftRingHom : K →+* K ⊗[F] L)) with h | h
   · exact Or.inl (by rw [h, Ideal.map_bot])

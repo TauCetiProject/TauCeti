@@ -315,6 +315,12 @@ theorem repr_mul_inc (a : Algebra c) (d : D) (g : G) :
     · subst hg; simp
     · simp [hg]
 
+/-- Left multiplication by `d[1]` multiplies each coefficient by `d`. -/
+@[simp]
+theorem repr_inc_mul (d : D) (a : Algebra c) (g : G) :
+    (basis c).repr (inc c d * a) g = d * (basis c).repr a g := by
+  rw [← smul_def, map_smul, smul_apply, smul_eq_mul]
+
 variable (c) in
 /-- The rank of the crossed product over the base semiring is the order of the monoid times the
 rank of the coefficient algebra, if the coefficient algebra is free over the base semiring and the

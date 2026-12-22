@@ -82,6 +82,17 @@ theorem mem_coeffIdeal {J : TwoSidedIdeal D} {hJ : ∀ g, ∀ d ∈ J, c.action 
     {a : Algebra c} : a ∈ coeffIdeal c J hJ ↔ ∀ g, (basis c).repr a g ∈ J :=
   TwoSidedIdeal.mem_mk' ..
 
+/-- A coefficient lies in `coeffIdeal c J hJ` if and only if it lies in `J`. -/
+@[simp high]
+theorem inc_mem_coeffIdeal {J : TwoSidedIdeal D} {hJ : ∀ g, ∀ d ∈ J, c.action g d ∈ J}
+    {d : D} : inc c d ∈ coeffIdeal c J hJ ↔ d ∈ J := by
+  classical
+  rw [mem_coeffIdeal]
+  refine ⟨fun h => by simpa using h 1, fun h g => ?_⟩
+  rw [repr_inc, Finsupp.single_apply]
+  split_ifs
+  exacts [h, J.zero_mem]
+
 end Ring
 
 section CommRing
@@ -105,7 +116,7 @@ theorem forall_commute_inc_iff_mem_range_inc
     · rw [Finsupp.single_eq_of_ne hg, eq_comm]
       refine hfree g hg _ fun s => ?_
       have hs := congrArg (fun b => (basis c).repr b g) (h s).eq
-      simp only [repr_mul_inc, ← smul_def, map_smul, smul_apply, smul_eq_mul] at hs
+      simp only [repr_mul_inc, repr_inc_mul] at hs
       rw [mul_sub, hs, mul_comm, sub_self]
   · rintro ⟨t, rfl⟩ s
     exact (Commute.all t s).map (inc c)
@@ -143,8 +154,7 @@ theorem exists_ne_zero_and_inc_mem
     · obtain ⟨s, hs⟩ := not_forall.1 hcomm
       set d := b * inc c s - inc c s * b with hd
       have hdg (g : G) : (basis c).repr d g = (basis c).repr b g * (c.action g s - s) := by
-        simp only [hd, map_sub, sub_apply, repr_mul_inc, ← smul_def, map_smul,
-          smul_apply, smul_eq_mul]
+        simp only [hd, map_sub, sub_apply, repr_mul_inc, repr_inc_mul]
         ring
       have hsub : ((basis c).repr d).support ⊆ ((basis c).repr b).support.erase 1 := by
         intro g hg
@@ -176,19 +186,14 @@ theorem isSimpleRing_iff
       Ideal.mem_toTwoSided.2 (hJ g s (Ideal.mem_toTwoSided.1 hs))
     rcases h.simple.eq_bot_or_eq_top (coeffIdeal c J.toTwoSided hJ') with h0 | h1
     · refine Or.inl ((Submodule.eq_bot_iff _).2 fun s hs => ?_)
-      have hmem : inc c s ∈ coeffIdeal c J.toTwoSided hJ' := by
-        rw [mem_coeffIdeal]
-        intro g
-        classical
-        rw [Ideal.mem_toTwoSided, repr_inc, Finsupp.single_apply]
-        split_ifs
-        exacts [hs, J.zero_mem]
+      have hmem : inc c s ∈ coeffIdeal c J.toTwoSided hJ' :=
+        (inc_mem_coeffIdeal c).2 (Ideal.mem_toTwoSided.2 hs)
       rw [h0, TwoSidedIdeal.mem_bot] at hmem
       exact inc_injective (hmem.trans (map_zero _).symm)
     · refine Or.inr ((Ideal.eq_top_iff_one J).2 ?_)
       have hmem : (1 : Algebra c) ∈ coeffIdeal c J.toTwoSided hJ' := h1 ▸ trivial
-      have h1 := (mem_coeffIdeal c).1 hmem 1
-      rwa [one_def, Module.Basis.repr_self, Finsupp.single_eq_same, Ideal.mem_toTwoSided] at h1
+      rw [← map_one (inc c), inc_mem_coeffIdeal, Ideal.mem_toTwoSided] at hmem
+      exact hmem
   · rintro ⟨_, hS⟩
     refine .of_eq_bot_or_eq_top fun I => or_iff_not_imp_left.2 fun hI => ?_
     have hstab (g : G) (s : S) (hs : s ∈ I.asIdeal.comap (inc c)) :
