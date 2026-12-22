@@ -36,8 +36,7 @@ Mathlib's own `Submodule.isTopologicalAddGroup_quotient` and `Submodule.t3_quoti
 provide.
 
 The quotient by a dense submodule is indiscrete (`Submodule.Quotient.indiscreteTopology_of_dense`),
-so the algebraic quotient by a dense proper submodule is a nonzero module whose separation quotient
-is trivial.
+so its separation quotient is trivial.
 
 The orbit space `AddAction.orbitRel.Quotient p M` of translation by a submodule, the standard
 carrier for quotients such as complex tori, is second countable when `M` is
@@ -111,8 +110,8 @@ omit [SeparatelyContinuousAdd M] in
 instance discreteTopology [DiscreteTopology M] (p : Submodule R M) : DiscreteTopology (M ⧸ p) :=
   discreteTopology_of_isOpen p (isOpen_discrete _)
 
-/-- The quotient of a topological module by a dense submodule is indiscrete. In particular such a
-quotient is nonzero whenever the submodule is proper, while its separation quotient is trivial. -/
+/-- The quotient of a topological module by a dense submodule is indiscrete. In particular its
+separation quotient is trivial. -/
 theorem indiscreteTopology_of_dense (p : Submodule R M) (hp : Dense (p : Set M)) :
     IndiscreteTopology (M ⧸ p) :=
   QuotientAddGroup.indiscreteTopology_of_dense (N := p.toAddSubgroup) hp

@@ -53,21 +53,31 @@ theorem isVonNBounded_image_mkQ_range_zero_iff {s : Set E} :
   refine ⟨fun h ↦ ?_, fun h ↦ h.image (LinearMap.range (0 : E₁ →ₗ[𝕜] E)).mkQL⟩
   -- Lifting the identity of `E` through the quotient by `range 0 = ⊥` recovers `s`.
   let g := (LinearMap.range (0 : E₁ →ₗ[𝕜] E)).liftQL (ContinuousLinearMap.id 𝕜 E) (by simp)
+  -- `simp` does not fire `Submodule.coe_liftQL` on `g`, so the equation `g (mkQ x) = x` is
+  -- chained through the Mathlib lemmas for `mkQ`, `liftQL`, `liftQ` and the identity.
   have hs : s ⊆ g '' ((LinearMap.range (0 : E₁ →ₗ[𝕜] E)).mkQ '' s) := fun x hx ↦
-    ⟨_, mem_image_of_mem _ hx,
-      (Submodule.liftQL_apply ..).trans (Submodule.liftQ_apply ..)⟩
+    ⟨_, mem_image_of_mem _ hx, (congrArg g (Submodule.mkQ_apply _ x)).trans <|
+      (Submodule.liftQL_apply ..).trans <| (Submodule.liftQ_apply ..).trans <|
+        (congrFun (ContinuousLinearMap.coe_coe _) x).trans (ContinuousLinearMap.id_apply x)⟩
   exact (h.image g).subset hs
+
+end Presentations
+
+section Surjective
+
+variable {R E₁ E : Type*} [SeminormedRing R] [AddCommGroup E₁] [Module R E₁]
+  [AddCommGroup E] [Module R E] [TopologicalSpace E]
 
 /-- For a surjective presentation, such as the identity `[E → E]`, the quotient is zero, so every
 subset of it is von Neumann bounded and contained in `{0}`. -/
-theorem isVonNBounded_and_subset_zero_of_surjective {i : E₁ →ₗ[𝕜] E}
+theorem isVonNBounded_and_subset_zero_of_surjective {i : E₁ →ₗ[R] E}
     (hi : Function.Surjective i) (s : Set (E ⧸ LinearMap.range i)) :
-    Bornology.IsVonNBounded 𝕜 s ∧ s ⊆ {0} :=
+    Bornology.IsVonNBounded R s ∧ s ⊆ {0} :=
   have : Subsingleton (E ⧸ LinearMap.range i) :=
     Submodule.Quotient.subsingleton_iff.2 (LinearMap.range_eq_top.2 hi)
   ⟨.of_subsingleton, fun x _ ↦ Subsingleton.elim x 0⟩
 
-end Presentations
+end Surjective
 
 section ZeroAtInfty
 

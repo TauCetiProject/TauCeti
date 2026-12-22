@@ -200,10 +200,10 @@ theorem isVonNBounded_image_mkQ_image_iff
     Bornology.IsVonNBounded 𝕜 ((LinearMap.range j).mkQ '' (f₀ '' S)) ↔
       Bornology.IsVonNBounded 𝕜 ((LinearMap.range i).mkQ '' S) := by
   rw [← image_comp, ← h.quotientRangeContinuousLinearEquiv_comp_mkQ hsurj hopen, image_comp]
-  generalize h.quotientRangeContinuousLinearEquiv hsurj hopen = e
-  have he : Topology.IsInducing (e : (E₀ ⧸ LinearMap.range i) →ₗ[𝕜] F₀ ⧸ LinearMap.range j) :=
-    e.toHomeomorph.isInducing
-  exact he.isVonNBounded_iff.symm
+  set e := h.quotientRangeContinuousLinearEquiv hsurj hopen
+  have he : Topology.IsInducing (e : (E₀ ⧸ LinearMap.range i) →ₗ[𝕜] F₀ ⧸ LinearMap.range j) := by
+    simpa [ContinuousLinearEquiv.coe_toHomeomorph] using e.toHomeomorph.isInducing
+  simpa using he.isVonNBounded_iff.symm
 
 end NormedDivisionRing
 
