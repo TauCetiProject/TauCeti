@@ -39,9 +39,12 @@ theorem QuotientC0.not_exists_rightInverse_mk :
     ¬ ∃ ψ : QuotientC0 (fun _ : ℕ => ℂ) →L[ℂ] lp (fun _ : ℕ => ℂ) ∞,
       ∀ x, QuotientC0.mk (fun _ : ℕ => ℂ) (ψ x) = x := by
   rintro ⟨ψ, hψ⟩
-  let P := .id ℂ _ -
-    ψ ∘L (QuotientC0.mk fun _ : ℕ => ℂ).toNonUnitalStarAlgHom.toContinuousLinearMap
-  have hP (a) : P a = a - ψ (QuotientC0.mk _ a) := by simp [P]
+  let q : lp (fun _ : ℕ => ℂ) ∞ →L[ℂ] QuotientC0 fun _ : ℕ => ℂ :=
+    (QuotientC0.mk fun _ : ℕ => ℂ).toNonUnitalStarAlgHom.toContinuousLinearMap
+  have hq (a) : q a = QuotientC0.mk _ a :=
+    congrFun (NonUnitalStarAlgHom.coe_toContinuousLinearMap _) a
+  let P := .id ℂ _ - ψ ∘L q
+  have hP (a) : P a = a - ψ (QuotientC0.mk _ a) := by simp [P, hq]
   refine not_exists_projection_c0Ideal ℂ ⟨P, fun a => ?_, fun a ha => ?_⟩
   · rw [hP, ← QuotientC0.mk_eq_zero_iff, map_sub, hψ, sub_self]
   · rw [hP, QuotientC0.mk_eq_zero_iff.mpr ha, map_zero, sub_zero]
