@@ -192,6 +192,8 @@ theorem isQuasiregularMap_iff_hilbertSchmidtDistortion_lt_top :
     outerDistortion_le_mul_hilbertSchmidtDistortion.trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top h)⟩
 
+namespace Manifold.Orientation
+
 /-- The Hilbert–Schmidt distortion is one exactly when the outer distortion is one. -/
 theorem hilbertSchmidtDistortion_eq_one_iff_outerDistortion_eq_one :
     oM.hilbertSchmidtDistortion oN f = 1 ↔ oM.outerDistortion oN f = 1 := by
@@ -206,9 +208,7 @@ theorem hilbertSchmidtDistortion_eq_one_iff_outerDistortion_eq_one :
   filter_upwards [((hilbertSchmidtDistortion_le_iff hf.isSobolevMap hDf).mp h.le).2] with x hx
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
-  exact (Orientation.hilbertSchmidtDistortion_le_one_iff_outerDistortion_le_one _ _).mp hx
-
-namespace Manifold.Orientation
+  exact (_root_.Orientation.hilbertSchmidtDistortion_le_one_iff_outerDistortion_le_one _ _).mp hx
 
 @[simp]
 theorem hilbertSchmidtDistortion_const (c : N) :

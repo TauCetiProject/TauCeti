@@ -276,6 +276,14 @@ theorem IsQuasiregularMap.isLeast_innerDistortion (hf : IsQuasiregularMap oM oN 
 
 /-! ### Distortion one -/
 
+/-- In dimension one every quasiregular map has maximal distortion one. -/
+theorem IsQuasiregularMap.maximalDistortion_eq_one_of_fin_one
+    {oM : Manifold.Orientation I M (Fin 1)} {oN : Manifold.Orientation J N (Fin 1)}
+    (hf : IsQuasiregularMap oM oN f) : oM.maximalDistortion oN f = 1 :=
+  le_antisymm (by simpa using hf.maximalDistortion_le_outerDistortion_pow) one_le_maximalDistortion
+
+namespace Manifold.Orientation
+
 /-- The inner distortion is one exactly when the outer distortion is one. -/
 theorem innerDistortion_eq_one_iff_outerDistortion_eq_one :
     oM.innerDistortion oN f = 1 ↔ oM.outerDistortion oN f = 1 := by
@@ -295,14 +303,6 @@ theorem maximalDistortion_eq_one_iff_outerDistortion_eq_one :
   refine ⟨fun h ↦ le_antisymm (h ▸ outerDistortion_le_maximalDistortion) one_le_outerDistortion,
     fun h ↦ ?_⟩
   rw [maximalDistortion_def, h, innerDistortion_eq_one_iff_outerDistortion_eq_one.mpr h, max_self]
-
-/-- In dimension one every quasiregular map has maximal distortion one. -/
-theorem IsQuasiregularMap.maximalDistortion_eq_one_of_fin_one
-    {oM : Manifold.Orientation I M (Fin 1)} {oN : Manifold.Orientation J N (Fin 1)}
-    (hf : IsQuasiregularMap oM oN f) : oM.maximalDistortion oN f = 1 :=
-  le_antisymm (by simpa using hf.maximalDistortion_le_outerDistortion_pow) one_le_maximalDistortion
-
-namespace Manifold.Orientation
 
 @[simp]
 theorem innerDistortion_const (c : N) : oM.innerDistortion oN (fun _ ↦ c) = 1 :=
