@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Basic.NNReal.Defs
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -16,6 +17,24 @@ On the unstable cone, bounds on the nonlinear increments give a lower factor
 expansion when it exceeds one. On the complementary cone, the norm of the new stable component
 is at most `λ + (1 + γ⁻¹) * δ` times the original one. On a convex subset of `U × S`,
 derivative bounds imply the required nonlinear increment bounds.
+
+`TauCeti.HadamardPerron.IsPerturbedSplit` packages these hypotheses for a map `f` of the box of
+radius `r` of `U × S` with `f 0 = 0`: it is a perturbation of a split linear map
+`(x, y) ↦ (A x, B y)` with `‖A x‖ ≥ μ ‖x‖` and `‖B‖ ≤ λ`, and the increments of the remainder are at
+most `δ (‖Δx‖ + ‖Δy‖)`. The linear map `A` is not assumed surjective. The box is the ball
+`Metric.ball (0 : U × S) r` of the maximum norm.
+
+## Main results
+
+* `TauCeti.hadamardPerron_cone_step`: the unstable cone estimate for vectors.
+* `TauCeti.hadamardPerron_map_cone_step_of_norm_sub_le`: the unstable cone estimate for a map with
+  small nonlinear increments between two points.
+* `TauCeti.hadamardPerron_stable_increment_le`: the estimate on the complementary cone.
+* `TauCeti.HadamardPerron.isPerturbedSplit_of_fderivWithin`: derivative bounds on the box give a
+  perturbed split map.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.cone_step`: a perturbed split map sends the unstable cone
+  of differences into itself and multiplies the norm of the unstable component by at least
+  `μ - (1 + γ) δ`, which is an expansion when this factor exceeds one.
 
 ## References
 
@@ -28,7 +47,8 @@ derivative bounds imply the required nonlinear increment bounds.
 
 public section
 
-open Set
+open Metric Set
+open scoped NNReal
 
 namespace TauCeti
 
@@ -95,6 +115,31 @@ theorem hadamardPerron_stable_increment_le {U S : Type*} [SeminormedAddCommGroup
     _ ≤ lam * ‖v‖ + δ * (γ⁻¹ * ‖v‖ + ‖v‖) := add_le_add hb (hd.trans hinc)
     _ = _ := by ring
 
+/-- **The unstable cone estimate for a map.** Let `A` and `B` be linear maps with `μ * ‖u‖ ≤ ‖A u‖`
+and `‖B v‖ ≤ λ * ‖v‖`, and let `f` be a map such that, between the points `x` and `y` of `U × S`,
+each component of `f - (A, B)` changes by at most `δ * (‖x.1 - y.1‖ + ‖x.2 - y.2‖)`. Under the
+Hadamard–Perron smallness inequality, if `x - y` lies in the unstable cone then so does `f x - f y`,
+and the norm of its unstable component is at least `μ - (1 + γ) * δ` times `‖x.1 - y.1‖`. -/
+theorem hadamardPerron_map_cone_step_of_norm_sub_le {U S : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℝ U] [NormedAddCommGroup S] [NormedSpace ℝ S]
+    (A : U →L[ℝ] U) (B : S →L[ℝ] S) {μ lam δ γ : ℝ}
+    (hA : ∀ u, μ * ‖u‖ ≤ ‖A u‖) (hB : ∀ v, ‖B v‖ ≤ lam * ‖v‖)
+    (hγ : 0 ≤ γ) (hlam : 0 ≤ lam) (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam))
+    {f : U × S → U × S} {x y : U × S}
+    (hf₁ : ‖((f x).1 - A x.1) - ((f y).1 - A y.1)‖ ≤ δ * (‖x.1 - y.1‖ + ‖x.2 - y.2‖))
+    (hf₂ : ‖((f x).2 - B x.2) - ((f y).2 - B y.2)‖ ≤ δ * (‖x.1 - y.1‖ + ‖x.2 - y.2‖))
+    (hcone : ‖x.2 - y.2‖ ≤ γ * ‖x.1 - y.1‖) :
+    ‖(f x).2 - (f y).2‖ ≤ γ * ‖(f x).1 - (f y).1‖ ∧
+      (μ - (1 + γ) * δ) * ‖x.1 - y.1‖ ≤ ‖(f x).1 - (f y).1‖ := by
+  have key := hadamardPerron_cone_step hγ hlam hsmall (hA _) (hB _) hcone hf₁ hf₂
+  have h₁ : A (x.1 - y.1) + (((f x).1 - A x.1) - ((f y).1 - A y.1)) = (f x).1 - (f y).1 := by
+    rw [map_sub]
+    abel
+  have h₂ : B (x.2 - y.2) + (((f x).2 - B x.2) - ((f y).2 - B y.2)) = (f x).2 - (f y).2 := by
+    rw [map_sub]
+    abel
+  rwa [h₁, h₂] at key
+
 /-- For the map `(u, v) ↦ (A u + r (u, v), B v + s (u, v))` on a convex subset of
 `U × S`, derivative bounds on `r` and `s` preserve the unstable-cone condition on differences.
 The norm of the new unstable difference is at least `μ - (1 + γ) * δ` times the original norm
@@ -111,15 +156,77 @@ theorem hadamardPerron_map_cone_step {U S : Type*} [NormedAddCommGroup U] [Norme
     (hx : x ∈ D) (hy : y ∈ D) (hcone : ‖x.2 - y.2‖ ≤ γ * ‖x.1 - y.1‖) :
     ‖(B x.2 + s x) - (B y.2 + s y)‖ ≤ γ * ‖(A x.1 + r x) - (A y.1 + r y)‖ ∧
       (μ - (1 + γ) * δ) * ‖x.1 - y.1‖ ≤ ‖(A x.1 + r x) - (A y.1 + r y)‖ := by
-  have hu : (A x.1 + r x) - (A y.1 + r y) = A (x.1 - y.1) + (r x - r y) := by
-    rw [map_sub]
-    abel
-  have hv : (B x.2 + s x) - (B y.2 + s y) = B (x.2 - y.2) + (s x - s y) := by
-    rw [map_sub]
-    abel
-  rw [hu, hv]
-  exact hadamardPerron_cone_step hγ hlam hsmall (hA _) (hB _) hcone
-    (hD.norm_image_sub_le_of_norm_fderivWithin_le_prod hr hr' hx hy)
-    (hD.norm_image_sub_le_of_norm_fderivWithin_le_prod hs hs' hx hy)
+  refine hadamardPerron_map_cone_step_of_norm_sub_le A B hA hB hγ hlam hsmall
+    (f := fun z ↦ (A z.1 + r z, B z.2 + s z)) ?_ ?_ hcone
+  · simpa only [add_sub_cancel_left] using
+      hD.norm_image_sub_le_of_norm_fderivWithin_le_prod hr hr' hx hy
+  · simpa only [add_sub_cancel_left] using
+      hD.norm_image_sub_le_of_norm_fderivWithin_le_prod hs hs' hx hy
+
+namespace HadamardPerron
+
+variable {U S : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedAddCommGroup S]
+  [NormedSpace ℝ S]
+
+/-- `IsPerturbedSplit A B μ lam δ r f` says that `f 0 = 0` and that, on the box of radius `r` of
+`U × S`, the map `f` is a perturbation of the split linear map `(x, y) ↦ (A x, B y)`:
+`‖A x‖ ≥ μ ‖x‖` for all `x`, `B` has norm at most `lam`, and between two points of the box with
+difference `(Δx, Δy)` each component of the difference `f - (A, B)` changes by at most
+`δ (‖Δx‖ + ‖Δy‖)`. Neither rate is compared with one: `A` need not expand and `B` need not
+contract. -/
+structure IsPerturbedSplit (A : U →L[ℝ] U) (B : S →L[ℝ] S) (μ lam : ℝ) (δ : ℝ≥0) (r : ℝ)
+    (f : U × S → U × S) : Prop where
+  map_zero : f 0 = 0
+  le_norm_apply : ∀ u, μ * ‖u‖ ≤ ‖A u‖
+  opNorm_le : ‖B‖ ≤ lam
+  norm_fst_sub_le : ∀ z ∈ ball (0 : U × S) r, ∀ z' ∈ ball (0 : U × S) r,
+    ‖((f z).1 - A z.1) - ((f z').1 - A z'.1)‖ ≤ δ * (‖z.1 - z'.1‖ + ‖z.2 - z'.2‖)
+  norm_snd_sub_le : ∀ z ∈ ball (0 : U × S) r, ∀ z' ∈ ball (0 : U × S) r,
+    ‖((f z).2 - B z.2) - ((f z').2 - B z'.2)‖ ≤ δ * (‖z.1 - z'.1‖ + ‖z.2 - z'.2‖)
+
+/-- A map `(x, y) ↦ (A x + g (x, y), B y + h (x, y))` of the box, where the remainders `g` and `h`
+vanish at zero and are differentiable with derivatives of norm at most `δ`, is a perturbed split
+map. -/
+theorem isPerturbedSplit_of_fderivWithin {A : U →L[ℝ] U} {B : S →L[ℝ] S} {μ lam : ℝ} {δ : ℝ≥0}
+    {r : ℝ} (hA : ∀ u, μ * ‖u‖ ≤ ‖A u‖) (hB : ‖B‖ ≤ lam) {g : U × S → U} {h : U × S → S}
+    (hg₀ : g 0 = 0) (hh₀ : h 0 = 0) (hg : DifferentiableOn ℝ g (ball 0 r))
+    (hh : DifferentiableOn ℝ h (ball 0 r))
+    (hg' : ∀ z ∈ ball 0 r, ‖fderivWithin ℝ g (ball 0 r) z‖ ≤ δ)
+    (hh' : ∀ z ∈ ball 0 r, ‖fderivWithin ℝ h (ball 0 r) z‖ ≤ δ) :
+    IsPerturbedSplit A B μ lam δ r fun z ↦ (A z.1 + g z, B z.2 + h z) where
+  map_zero := by simp [hg₀, hh₀]
+  le_norm_apply := hA
+  opNorm_le := hB
+  norm_fst_sub_le z hz z' hz' := by
+    simpa only [add_sub_cancel_left] using
+      (convex_ball (0 : U × S) r).norm_image_sub_le_of_norm_fderivWithin_le_prod hg hg' hz hz'
+  norm_snd_sub_le z hz z' hz' := by
+    simpa only [add_sub_cancel_left] using
+      (convex_ball (0 : U × S) r).norm_image_sub_le_of_norm_fderivWithin_le_prod hh hh' hz hz'
+
+namespace IsPerturbedSplit
+
+variable {A : U →L[ℝ] U} {B : S →L[ℝ] S} {μ lam : ℝ} {γ δ : ℝ≥0} {r : ℝ} {f : U × S → U × S}
+
+theorem rate_nonneg (hf : IsPerturbedSplit A B μ lam δ r f) : 0 ≤ lam :=
+  (norm_nonneg B).trans hf.opNorm_le
+
+/-- **Invariance of the unstable cones.** Assume the smallness condition
+`δ (1 + γ) ^ 2 ≤ γ (μ - λ)`, which is `RateConditions.cone_gap`. If the difference `(Δx, Δy)` of two
+points of the box satisfies `‖Δy‖ ≤ γ ‖Δx‖`, so does the difference of their images, whose unstable
+component has norm at least `(μ - (1 + γ) δ) ‖Δx‖`. The unstable component is expanded when
+`μ - (1 + γ) δ > 1`, as under `RateConditions` (`RateConditions.one_lt_expansion`). -/
+theorem cone_step (hf : IsPerturbedSplit A B μ lam δ r f) (hsmall : δ * (1 + γ) ^ 2 ≤ γ * (μ - lam))
+    {z z' : U × S} (hz : z ∈ ball 0 r) (hz' : z' ∈ ball 0 r)
+    (hcone : ‖z.2 - z'.2‖ ≤ γ * ‖z.1 - z'.1‖) :
+    ‖(f z).2 - (f z').2‖ ≤ γ * ‖(f z).1 - (f z').1‖ ∧
+      (μ - (1 + γ) * δ) * ‖z.1 - z'.1‖ ≤ ‖(f z).1 - (f z').1‖ :=
+  hadamardPerron_map_cone_step_of_norm_sub_le A B hf.le_norm_apply
+    (B.le_of_opNorm_le hf.opNorm_le) γ.coe_nonneg hf.rate_nonneg hsmall
+    (hf.norm_fst_sub_le z hz z' hz') (hf.norm_snd_sub_le z hz z' hz') hcone
+
+end IsPerturbedSplit
+
+end HadamardPerron
 
 end TauCeti
