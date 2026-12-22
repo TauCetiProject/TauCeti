@@ -21,6 +21,8 @@ the left by a scalar matrix `α ∈ M_{p,m}(R)` and on the right by a scalar mat
 ## Main declarations
 
 * `Matrix.scalarMulMul`: the matrix `α x β`, with entries `∑ k l, (α i k * β l j) • x k l`.
+* `Matrix.scalarMulMul_add`, `Matrix.add_scalarMulMul`, `Matrix.scalarMulMul_add_right`, and the
+  corresponding lemmas for `0` and `•`: the product is linear in each of its three arguments.
 * `Matrix.scalarMulMul_scalarMulMul`: `α' (α x β) β' = (α' α) x (β β')`.
 * `Matrix.submatrix_eq_scalarMulMul`: selecting rows and columns is a two-sided product.
 * `Matrix.map_scalarMulMul`: linear maps applied entrywise commute with two-sided products.
@@ -70,6 +72,28 @@ theorem scalarMulMul_add (α : Matrix p m R) (x y : Matrix m n E) (β : Matrix n
   ext
   simp [Finset.sum_add_distrib]
 
+@[simp]
+theorem zero_scalarMulMul (x : Matrix m n E) (β : Matrix n q R) :
+    scalarMulMul (0 : Matrix p m R) x β = 0 := by
+  ext
+  simp
+
+@[simp]
+theorem scalarMulMul_zero_right (α : Matrix p m R) (x : Matrix m n E) :
+    scalarMulMul α x (0 : Matrix n q R) = 0 := by
+  ext
+  simp
+
+theorem add_scalarMulMul (α α' : Matrix p m R) (x : Matrix m n E) (β : Matrix n q R) :
+    scalarMulMul (α + α') x β = scalarMulMul α x β + scalarMulMul α' x β := by
+  ext
+  simp [add_mul, add_smul, Finset.sum_add_distrib]
+
+theorem scalarMulMul_add_right (α : Matrix p m R) (x : Matrix m n E) (β β' : Matrix n q R) :
+    scalarMulMul α x (β + β') = scalarMulMul α x β + scalarMulMul α x β' := by
+  ext
+  simp [mul_add, add_smul, Finset.sum_add_distrib]
+
 /-- Two-sided products by scalar matrices are associative: `α' (α x β) β' = (α' α) x (β β')`. -/
 theorem scalarMulMul_scalarMulMul [Fintype p] [Fintype q] (α' : Matrix l p R) (α : Matrix p m R)
     (x : Matrix m n E) (β : Matrix n q R) (β' : Matrix q o R) :
@@ -104,6 +128,23 @@ theorem scalarMulMul_smul_left (c : R) (α : Matrix p m R) (x : Matrix m n E) (�
   ext i j
   simp only [scalarMulMul_apply, Matrix.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul,
     mul_assoc]
+
+/-- A scalar on the middle factor of a two-sided product multiplies the product. The scalars may
+be any that commute with those of the outer factors. -/
+@[simp]
+theorem scalarMulMul_smul {S : Type*} [DistribSMul S E] [SMulCommClass S R E] (c : S)
+    (α : Matrix p m R) (x : Matrix m n E) (β : Matrix n q R) :
+    scalarMulMul α (c • x) β = c • scalarMulMul α x β := by
+  ext
+  simp only [scalarMulMul_apply, Matrix.smul_apply, Finset.smul_sum, smul_comm c]
+
+/-- A scalar on the right factor of a two-sided product multiplies the product. -/
+@[simp]
+theorem scalarMulMul_smul_right (c : R) (α : Matrix p m R) (x : Matrix m n E)
+    (β : Matrix n q R) : scalarMulMul α x (c • β) = c • scalarMulMul α x β := by
+  ext
+  simp only [scalarMulMul_apply, Matrix.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul,
+    mul_left_comm]
 
 /-- Reindexing a two-sided product by scalar matrices. -/
 theorem scalarMulMul_submatrix {m' n' p' q' : Type*} [Fintype m'] [Fintype n']

@@ -170,8 +170,7 @@ theorem norm_ofMatrix_fromBlocks_zero_zero (x : Matrix m n A) (y : Matrix p l A)
   have key : (ofMatrix (fromBlocks x 0 0 y)).conjTranspose * ofMatrix (fromBlocks x 0 0 y) =
       φ ((ofMatrix x).conjTranspose * ofMatrix x, (ofMatrix y).conjTranspose * ofMatrix y) :=
     ofMatrix.symm.injective <| by
-      simp [φ, ← ofMatrix_eq_ofMatrixStarAlgEquiv, ofMatrixStarAlgEquiv_symm_apply,
-        fromBlocks_conjTranspose, fromBlocks_multiply]
+      simp [φ, fromBlocks_conjTranspose, fromBlocks_multiply]
   refine (mul_self_inj (norm_nonneg _) (by positivity)).1 ?_
   rw [← norm_conjTranspose_mul_self, key, NonUnitalStarAlgHom.norm_map φ hφ, Prod.norm_def]
   simp only [norm_conjTranspose_mul_self]
@@ -286,8 +285,7 @@ theorem norm_ofMatrix_kronecker_one_le {k : Type*} [Fintype k] [DecidableEq k]
   have h : (ofMatrix (α ⊗ₖ (1 : Matrix k k ℂ))).conjTranspose *
       ofMatrix (α ⊗ₖ (1 : Matrix k k ℂ)) = φ ((ofMatrix α).conjTranspose * ofMatrix α) :=
     ofMatrix.symm.injective <| by
-      simp [φ, ← ofMatrix_eq_ofMatrixStarAlgEquiv, ofMatrixStarAlgEquiv_symm_apply,
-        Matrix.conjTranspose_kronecker, ← Matrix.mul_kronecker_mul]
+      simp [φ, Matrix.conjTranspose_kronecker, ← Matrix.mul_kronecker_mul]
   refine (mul_self_le_mul_self_iff (norm_nonneg _) (norm_nonneg _)).2 ?_
   rw [← norm_conjTranspose_mul_self, ← norm_conjTranspose_mul_self, h]
   exact NonUnitalStarAlgHom.norm_apply_le φ _

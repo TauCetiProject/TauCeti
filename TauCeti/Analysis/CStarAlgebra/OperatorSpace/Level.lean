@@ -25,8 +25,9 @@ defined so that this holds definitionally.
 
 * `TauCeti.OperatorSpace.matrixNormedAddCommGroup`, `TauCeti.OperatorSpace.matrixNormedSpace`,
   `TauCeti.OperatorSpace.norm_matrixNormedAddCommGroup`: the normed space `M_{m,n}(E)`.
-* `TauCeti.OperatorSpace.continuous_matrixNorm`: the matrix norms are continuous for the entrywise
-  topology.
+* `TauCeti.OperatorSpace.uniformContinuous_matrixNorm`,
+  `TauCeti.OperatorSpace.continuous_matrixNorm`: the matrix norms are uniformly continuous for the
+  entrywise uniformity, and so continuous for the entrywise topology.
 * `TauCeti.OperatorSpace.matrixOperatorSpace`, `TauCeti.OperatorSpace.matrixNorm_matrix`: the
   operator space `M_{m,n}(E)`.
 
@@ -131,10 +132,14 @@ theorem norm_matrixNormedAddCommGroup (x : Matrix m n E) :
     letI := matrixNormedAddCommGroup m n E; ‖x‖ = matrixNorm x :=
   (rfl)
 
+/-- The matrix norms of an operator space are uniformly continuous for the entrywise uniformity. -/
+theorem uniformContinuous_matrixNorm : UniformContinuous (matrixNorm : Matrix m n E → ℝ) :=
+  letI := matrixNormedAddCommGroup m n E
+  uniformContinuous_norm (E := Matrix m n E)
+
 /-- The matrix norms of an operator space are continuous functions of the entries. -/
 theorem continuous_matrixNorm : Continuous (matrixNorm : Matrix m n E → ℝ) :=
-  letI := matrixNormedAddCommGroup m n E
-  continuous_norm (E := Matrix m n E)
+  uniformContinuous_matrixNorm.continuous
 
 section Amplification
 

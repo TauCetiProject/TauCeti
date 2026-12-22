@@ -52,11 +52,6 @@ namespace OperatorSpace
 variable {m n p q E : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [OperatorSpace E]
 
-private theorem uniformContinuous_matrixNorm :
-    UniformContinuous (matrixNorm : Matrix m n E → ℝ) :=
-  letI := matrixNormedAddCommGroup m n E
-  uniformContinuous_norm (E := Matrix m n E)
-
 /-- The continuous extension of the matrix norm to matrices over the completion. -/
 private noncomputable def complNorm : Matrix m n (Completion E) → ℝ :=
   (((Completion.isUniformInducing_coe E).matrix_map (m := m) (n := n)).isDenseInducing
