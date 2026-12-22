@@ -289,11 +289,8 @@ private theorem pullback_apply_eq {x : EuclideanSpace ℝ (Fin n)}
 /-- The derivative of the displacement `ψ - id` of a map with `ψ - id = O₂(‖x‖ ^ σ)` is
 `O₁(‖x‖ ^ (σ - 1))`. -/
 private theorem isSymbolAtInfinity_dispJac {σ : ℝ} (hψ : IsSymbolAtInfinity 2 σ fun x ↦ ψ x - x) :
-    IsSymbolAtInfinity 1 (σ - 1) (dispJac ψ) := by
-  refine isSymbolAlong_matrix_iff.2 fun a b ↦ ?_
-  have h := (hψ.fderiv (k := 1)).continuousLinearMap_comp
-    ((EuclideanSpace.proj a).comp (ContinuousLinearMap.apply ℝ _ (EuclideanSpace.single b 1)))
-  simpa [dispJac_apply] using h
+    IsSymbolAtInfinity 1 (σ - 1) (dispJac ψ) :=
+  IsSymbolAlong.derivMatrix (r := 1) hψ
 
 /-- **The remainder of a pulled-back metric.** If `g - δ = O₂(‖x‖ ^ (-t))` and
 `ψ - id = O₂(‖x‖ ^ σ)` with `σ < 1`, then with `J` the matrix of `D(ψ - id)`, the pulled-back

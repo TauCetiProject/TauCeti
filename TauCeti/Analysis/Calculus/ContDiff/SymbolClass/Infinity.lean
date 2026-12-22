@@ -49,11 +49,12 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   `Cᵏ` at `c`, then `G ∘ f` has order `0` (`IsSymbolAtInfinity.comp_of_contDiffAt`), and if `G`
   is moreover `C^(max k 1)` at `c`, then `G ∘ f - G c` has order `ℓ`
   (`IsSymbolAtInfinity.comp_sub`);
-* **composition with a map close to the identity**: if `ψ - id` has order `σ < 1`, as for a change
-  of asymptotically Euclidean coordinates after its rigid motion is removed, then `f ∘ ψ - f` has
-  order `ℓ - 1 + σ` (`IsSymbolAtInfinity.isBigO_comp_sub_self`), and if moreover `f` has
-  regularity two and `ψ - id` regularity one, then `f ∘ ψ - f` has order `ℓ - 1 + σ`
-  (`IsSymbolAtInfinity.comp_sub_self`) and `f ∘ ψ` has the order `ℓ` of `f`
+* **composition with a map close to the identity**: if `f` has order `ℓ` and regularity one and
+  `ψ x - x = O(‖x‖ ^ σ)` with `σ < 1`, as for a change of asymptotically Euclidean coordinates
+  after its rigid motion is removed, then `f ∘ ψ - f = O(‖x‖ ^ (ℓ - 1 + σ))`
+  (`IsSymbolAtInfinity.isBigO_comp_sub_self`); if moreover `f` has regularity two and `ψ - id` is
+  a symbol of order `σ` and regularity one, then `f ∘ ψ - f` is a symbol of order `ℓ - 1 + σ`
+  (`IsSymbolAtInfinity.comp_sub_self`) and `f ∘ ψ` one of the order `ℓ` of `f`
   (`IsSymbolAtInfinity.comp_of_isSymbolAtInfinity_sub`), both with regularity one: `ψ x` stays
   within `o(‖x‖)` of `x`, where the derivative of `f` is `O(‖x‖ ^ (ℓ - 1))`;
 * **inversion**: in a complete normed algebra, if `a - 1` has negative order `ℓ`, then so does
