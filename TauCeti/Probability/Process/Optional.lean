@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Filtration.Optional
+import Mathlib.MeasureTheory.Function.Piecewise
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -13,16 +14,17 @@ import TauCeti.Probability.Process.StoppedValue
 
 A process `X : ι → Ω → E` is optional for a filtration `F`, written
 `MeasureTheory.IsStronglyOptional F X`, if `(t, ω) ↦ X t ω` is strongly measurable for the optional
-σ-algebra `F.optional`. As for `MeasureTheory.IsStronglyPredictable`, the definition unfolds to
-strong measurability, so sums, products, compositions with continuous maps and pointwise limits of
-optional processes are optional by the corresponding facts on strongly measurable functions.
+σ-algebra `F.optional`. Through `MeasureTheory.isStronglyOptional_iff`, sums, products,
+compositions with continuous maps and pointwise limits of optional processes are optional by the
+corresponding facts on strongly measurable functions.
 
 Predictable processes are optional
 (`MeasureTheory.IsStronglyPredictable.isStronglyOptional`), and so are strongly adapted càdlàg
-processes (`MeasureTheory.StronglyAdapted.stronglyMeasurable_optional_of_isCadlag`). Optional
-processes are strongly progressive (`MeasureTheory.IsStronglyOptional.isStronglyProgressive`) and
-strongly adapted (`MeasureTheory.IsStronglyOptional.stronglyAdapted`). When time is countable, the
-optional processes with pseudometrizable values are exactly the strongly adapted ones
+processes (`MeasureTheory.StronglyAdapted.stronglyMeasurable_optional_of_isCadlag`, again through
+`MeasureTheory.isStronglyOptional_iff`). Optional processes are strongly progressive
+(`MeasureTheory.IsStronglyOptional.isStronglyProgressive`) and strongly adapted
+(`MeasureTheory.IsStronglyOptional.stronglyAdapted`). When time is countable, the optional
+processes are exactly the strongly adapted ones, for values in any topological space
 (`MeasureTheory.isStronglyOptional_iff_stronglyAdapted`).
 
 For a stopping time `τ`, the event that `τ` is finite and `(τ ω, ω) ∈ B` is known at `τ` when
@@ -63,9 +65,16 @@ variable {ι Ω E : Type*} {m : MeasurableSpace Ω}
 namespace MeasureTheory
 
 /-- A process is optional if it is strongly measurable with respect to the optional σ-algebra. -/
-@[expose] def IsStronglyOptional [Preorder ι] [TopologicalSpace ι] [TopologicalSpace E]
+def IsStronglyOptional [Preorder ι] [TopologicalSpace ι] [TopologicalSpace E]
     (F : Filtration ι m) (X : ι → Ω → E) : Prop :=
   StronglyMeasurable[F.optional] (Function.uncurry X)
+
+/-- A process is optional if and only if `(t, ω) ↦ X t ω` is strongly measurable for the optional
+σ-algebra. -/
+theorem isStronglyOptional_iff [Preorder ι] [TopologicalSpace ι] [TopologicalSpace E]
+    {F : Filtration ι m} {X : ι → Ω → E} :
+    IsStronglyOptional F X ↔ StronglyMeasurable[F.optional] (Function.uncurry X) :=
+  Iff.rfl
 
 namespace IsStronglyOptional
 
@@ -89,23 +98,37 @@ theorem isStronglyProgressive [LinearOrder ι] [TopologicalSpace ι] [OrderTopol
 
 end IsStronglyOptional
 
-/-- When time is countable, a process with pseudometrizable values is optional if and only if it is
-strongly adapted. -/
+/-- When time is countable, a process is optional if and only if it is strongly adapted. The values
+may lie in any topological space. -/
 theorem isStronglyOptional_iff_stronglyAdapted [LinearOrder ι] [TopologicalSpace ι]
-    [OrderClosedTopology ι] [Countable ι] [TopologicalSpace E] [PseudoMetrizableSpace E]
+    [OrderClosedTopology ι] [Countable ι] [TopologicalSpace E]
     {F : Filtration ι m} {X : ι → Ω → E} : IsStronglyOptional F X ↔ StronglyAdapted F X := by
   refine ⟨IsStronglyOptional.stronglyAdapted, fun hX ↦ ?_⟩
-  borelize E
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun s hs ↦ ?_, ?_⟩
-  · have he : Function.uncurry X ⁻¹' s = ⋃ t, {t} ×ˢ (X t ⁻¹' s) := by
-      ext ⟨t, ω⟩
-      simp
-    rw [he]
-    exact .iUnion fun t ↦
-      F.measurableSet_optional_singleton_prod t ((hX t).measurable hs)
-  · refine (IsSeparable.iUnion fun t ↦ (hX t).isSeparable_range).mono ?_
-    rintro _ ⟨⟨t, ω⟩, rfl⟩
-    exact mem_iUnion.2 ⟨t, ω, rfl⟩
+  cases isEmpty_or_nonempty Ω with
+  | inl _ => exact .of_subsingleton_dom
+  | inr _ =>
+    let _ : MeasurableSpace (ι × Ω) := F.optional
+    -- `ω ↦ (t, ω)` embeds `(Ω, F t)` measurably, so each `X t` extends to `ι × Ω`
+    have hemb (t : ι) : @MeasurableEmbedding _ _ (F t) F.optional (Prod.mk t : Ω → ι × Ω) :=
+      @MeasurableEmbedding.mk _ _ (F t) F.optional _ (Prod.mk_right_injective t)
+        (F.measurable_prodMk_optional t) fun A hA ↦
+          singleton_prod ▸ F.measurableSet_optional_singleton_prod t hA
+    choose f hf hfX using fun t ↦
+      (hemb t).exists_stronglyMeasurable_extend (hX t) fun p ↦ ⟨X p.1 p.2⟩
+    -- the extensions are glued along the slices `{t} × Ω`
+    let P : IndexedPartition fun t : ι ↦ ({t} ×ˢ univ : Set (ι × Ω)) :=
+      { eq_of_mem := fun hi hj ↦ hi.1.symm.trans hj.1
+        some := fun t ↦ (t, Classical.arbitrary Ω)
+        some_mem := fun _ ↦ ⟨rfl, trivial⟩
+        index := Prod.fst
+        mem_index := fun _ ↦ ⟨rfl, trivial⟩ }
+    have hP : P.piecewise f = Function.uncurry X := by
+      ext p
+      rw [P.piecewise_apply]
+      exact congrFun (hfX p.1) p.2
+    rw [isStronglyOptional_iff, ← hP]
+    exact P.stronglyMeasurable_piecewise
+      (fun t ↦ F.measurableSet_optional_singleton_prod t .univ) hf
 
 section Predictable
 
@@ -128,31 +151,6 @@ section StoppedValue
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   {F : Filtration ι m} {τ : Ω → WithTop ι}
-
-/-- For a progressive set `B` and a stopping time `τ`, the projection on `Ω` of the part of the
-graph of `τ` in `B`, that is the event that `τ` is finite and `(τ ω, ω) ∈ B`, is known at `τ`. -/
-theorem IsStoppingTime.measurableSet_snd_stochGraph_inter_of_progressive [MeasurableSpace ι]
-    [BorelSpace ι] (hτ : IsStoppingTime F τ) {B : Set (ι × Ω)}
-    (hB : MeasurableSet[F.progressive] B) :
-    MeasurableSet[hτ.measurableSpace] (Prod.snd '' (stochGraph τ ∩ B)) := by
-  cases isEmpty_or_nonempty ι with
-  | inl _ =>
-    rw [B.eq_empty_of_isEmpty, inter_empty, image_empty]
-    exact @MeasurableSet.empty _ hτ.measurableSpace
-  | inr _ =>
-    -- the event is where `τ` is finite and the stopped value of the indicator of `B` equals `1`
-    have hX : IsStronglyProgressive F (Function.curry (B.indicator fun _ ↦ (1 : ℝ))) :=
-      (F.measurable_progressive_iff.1 (measurable_const.indicator hB)).isStronglyProgressive
-    have he : Prod.snd '' (stochGraph τ ∩ B) = {ω | τ ω < ⊤} ∩
-        stoppedValue (Function.curry (B.indicator fun _ ↦ (1 : ℝ))) τ ⁻¹' {1} := by
-      rw [snd_image_stochGraph_inter]
-      ext ω
-      cases h : τ ω with
-      | top => simp [h]
-      | coe t => simp [h, stoppedValue]
-    rw [he]
-    exact (hτ.measurable measurableSet_Iio).inter
-      (measurable_stoppedValue hX hτ (measurableSet_singleton 1))
 
 /-- For an optional set `B` and a stopping time `τ`, the projection on `Ω` of the part of the graph
 of `τ` in `B`, that is the event that `τ` is finite and `(τ ω, ω) ∈ B`, is known at `τ`. -/

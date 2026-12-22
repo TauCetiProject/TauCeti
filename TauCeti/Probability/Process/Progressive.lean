@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.Filtration.Progressive
+public import TauCeti.Probability.Process.StochasticInterval
 import Mathlib.Topology.Order.LeftRightNhds
 import Mathlib.MeasureTheory.Measure.Prod
-import TauCeti.Probability.Process.Filtration.Progressive
 
 /-!
 # Progressive measurability of stochastic processes
@@ -29,6 +30,10 @@ Almost-sure path regularity alone does not give the literal conclusion for a raw
 
 For progressive processes, pathwise time-a.e. agreement lifts to product-a.e. agreement
 under arbitrary s-finite time and sample measures.
+
+For a stopping time `τ` and a progressive set `B`, the event that `τ` is finite and
+`(τ ω, ω) ∈ B` is known at `τ`
+(`MeasureTheory.IsStoppingTime.measurableSet_snd_stochGraph_inter_of_progressive`).
 
 ## References
 
@@ -227,3 +232,30 @@ theorem MeasureTheory.IsProgressive.ae_eq_prod_of_ae_eq
     Function.uncurry H =ᵐ[μ.prod P] Function.uncurry K := by
   have hm := measurableSet_eq_fun hH.measurable hK.measurable
   exact (Measure.ae_prod_iff_ae_ae hm).mpr ((Measure.ae_ae_comm hm).mpr heq)
+
+/-- For a progressive set `B` and a stopping time `τ`, the projection on `Ω` of the part of the
+graph of `τ` in `B`, that is the event that `τ` is finite and `(τ ω, ω) ∈ B`, is known at `τ`. -/
+theorem MeasureTheory.IsStoppingTime.measurableSet_snd_stochGraph_inter_of_progressive
+    {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] {m : MeasurableSpace Ω}
+    {F : Filtration ι m} {τ : Ω → WithTop ι} (hτ : IsStoppingTime F τ) {B : Set (ι × Ω)}
+    (hB : MeasurableSet[F.progressive] B) :
+    MeasurableSet[hτ.measurableSpace] (Prod.snd '' (stochGraph τ ∩ B)) := by
+  cases isEmpty_or_nonempty ι with
+  | inl _ =>
+    rw [B.eq_empty_of_isEmpty, inter_empty, image_empty]
+    exact @MeasurableSet.empty _ hτ.measurableSpace
+  | inr _ =>
+    -- the event is where `τ` is finite and the stopped value of the indicator of `B` equals `1`
+    have hX : IsStronglyProgressive F (Function.curry (B.indicator fun _ ↦ (1 : ℝ))) :=
+      (F.measurable_progressive_iff.1 (measurable_const.indicator hB)).isStronglyProgressive
+    have he : Prod.snd '' (stochGraph τ ∩ B) = {ω | τ ω < ⊤} ∩
+        stoppedValue (Function.curry (B.indicator fun _ ↦ (1 : ℝ))) τ ⁻¹' {1} := by
+      rw [snd_image_stochGraph_inter]
+      ext ω
+      cases h : τ ω with
+      | top => simp [h]
+      | coe t => simp [h, stoppedValue]
+    rw [he]
+    exact (hτ.measurable measurableSet_Iio).inter
+      (measurable_stoppedValue hX hτ (measurableSet_singleton 1))

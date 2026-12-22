@@ -275,15 +275,16 @@ end MeasureTheory.Filtration
 
 namespace MeasureTheory.IsStoppingTime
 
-variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
-    [OrderTopology ι] [SecondCountableTopology ι] {m : MeasurableSpace Ω}
+variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] {m : MeasurableSpace Ω}
     {F : Filtration ι m} {τ : Ω → WithTop ι}
 
 /-- The open stochastic ray `(τ, ∞)` is optional for every stopping time. -/
 theorem measurableSet_optional_stochIoo_top (hτ : IsStoppingTime F τ) :
     MeasurableSet[F.optional] (stochIoo τ fun _ ↦ ⊤) := by
-  rw [stochIoo_top_eq]
-  exact F.predictable_le_optional _ hτ.measurableSet_predictable_lt
+  obtain ⟨S, hSc, hS⟩ := exists_countable_stochIoo_top_eq_biUnion ι Ω
+  rw [hS]
+  exact .biUnion hSc fun q _ ↦ F.measurableSet_optional_Ioi_prod q (hτ q)
 
 /-- The closed stochastic interval `[σ, τ]` is optional for any pair of stopping times. -/
 theorem measurableSet_optional_stochIcc {σ : Ω → WithTop ι} (hσ : IsStoppingTime F σ)
@@ -293,8 +294,9 @@ theorem measurableSet_optional_stochIcc {σ : Ω → WithTop ι} (hσ : IsStoppi
 
 /-- The left-open stochastic interval `(σ, τ]` is optional for any pair of stopping times. -/
 theorem measurableSet_optional_stochIoc {σ : Ω → WithTop ι} (hσ : IsStoppingTime F σ)
-    (hτ : IsStoppingTime F τ) : MeasurableSet[F.optional] (stochIoc σ τ) :=
-  F.predictable_le_optional _ (hσ.measurableSet_predictable_stochIoc hτ)
+    (hτ : IsStoppingTime F τ) : MeasurableSet[F.optional] (stochIoc σ τ) := by
+  rw [stochIoc_eq_diff]
+  exact hσ.measurableSet_optional_stochIoo_top.diff hτ.measurableSet_optional_stochIoo_top
 
 /-- The open stochastic interval `(σ, τ)` is optional for any pair of stopping times. -/
 theorem measurableSet_optional_stochIoo {σ : Ω → WithTop ι} (hσ : IsStoppingTime F σ)
@@ -308,14 +310,13 @@ theorem measurableSet_optional_stochGraph_inter (hτ : IsStoppingTime F τ) {A :
     (hA : MeasurableSet[hτ.measurableSpace] A) :
     MeasurableSet[F.optional] (stochGraph τ ∩ univ ×ˢ A) := by
   have he : stochGraph τ ∩ univ ×ˢ A =
-      {p : ι × Ω | τ p.2 ≤ p.1 ∧ p.2 ∈ A} \ {p : ι × Ω | τ p.2 < p.1} := by
+      {p : ι × Ω | τ p.2 ≤ p.1 ∧ p.2 ∈ A} \ stochIoo τ (fun _ ↦ ⊤) := by
     ext p
-    simp only [mem_inter_iff, mem_stochGraph, mem_prod, mem_univ, true_and, mem_ofPred_eq,
-      mem_sdiff]
+    simp only [stochIoo_top_eq, mem_inter_iff, mem_stochGraph, mem_prod, mem_univ, true_and,
+      mem_ofPred_eq, mem_sdiff]
     grind
   rw [he]
-  exact (hτ.measurableSet_optional_le_inter hA).diff
-    (F.predictable_le_optional _ hτ.measurableSet_predictable_lt)
+  exact (hτ.measurableSet_optional_le_inter hA).diff hτ.measurableSet_optional_stochIoo_top
 
 /-- The finite graph of every stopping time is optional. -/
 theorem measurableSet_optional_stochGraph (hτ : IsStoppingTime F τ) :

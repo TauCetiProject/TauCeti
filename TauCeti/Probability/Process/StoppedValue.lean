@@ -201,13 +201,13 @@ theorem stronglyMeasurable_indicator_comp_of_measurableSet {E : Type*} [Topologi
     ext ⟨ω, hω⟩
     obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hω
     simp [← ht]
-  convert (MeasurableEmbedding.subtypeVal hs).stronglyMeasurable_extend (hf.comp_measurable hg)
-    (stronglyMeasurable_const (b := (0 : E))) using 1
-  ext ω
-  by_cases hω : ω ∈ {ω | τ ω ≠ ⊤}
-  · lift ω to {ω | τ ω ≠ ⊤} using hω
-    rw [Subtype.val_injective.extend_apply, Set.indicator_of_mem ω.property, Function.comp_apply]
-  · rw [Set.indicator_of_notMem hω, Function.extend_apply' _ _ _ (by simpa using hω)]
+  classical
+  rw [← Set.piecewise_eq_indicator]
+  refine stronglyMeasurable_of_restrict_of_restrict_compl hs ?_ ?_
+  · rw [Set.domRestrict_piecewise]
+    exact hf.comp_measurable hg
+  · rw [Set.domRestrict_piecewise_compl]
+    exact stronglyMeasurable_const
 
 /-- The level-set partition used to glue stopped values. -/
 private noncomputable def stoppedValuePartition (τ : Ω → WithTop ι) :
