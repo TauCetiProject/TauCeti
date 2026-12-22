@@ -89,20 +89,6 @@ theorem mem_bDeRhamFil_iff {n : ℤ} {x : BDeRham R p} :
           ((ht.unit ^ n : (BDeRham R p)ˣ) : BDeRham R p) = x := by
   simp only [bDeRhamFil, Submodule.mem_span_singleton, Algebra.smul_def]
 
-/-- Associated elements `t` and `t'` define the same filtration on `BDeRham R p`. -/
-theorem bDeRhamFil_eq_of_associated {t' : BDeRhamPlus R p}
-    (ht' : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t'))
-    (h : Associated t t') (n : ℤ) : bDeRhamFil ht n = bDeRhamFil ht' n := by
-  obtain ⟨u, rfl⟩ := h
-  have hunit : ht'.unit = Units.map (algebraMap (BDeRhamPlus R p) (BDeRham R p)) u * ht.unit := by
-    ext; simp [IsUnit.unit_spec, mul_comm]
-  have hu : ((ht'.unit ^ n : (BDeRham R p)ˣ) : BDeRham R p) =
-      ((u ^ n : (BDeRhamPlus R p)ˣ) : BDeRhamPlus R p) •
-        ((ht.unit ^ n : (BDeRham R p)ˣ) : BDeRham R p) := by
-    rw [hunit, mul_zpow, Units.val_mul, Algebra.smul_def, ← map_zpow, Units.coe_map]
-    simp
-  rw [bDeRhamFil, bDeRhamFil, hu, Submodule.span_singleton_smul_eq (u ^ n).isUnit]
-
 /-- If `t` and `t'` generate the same ideal of `BDeRhamPlus R p`, then every integer power of
 `t / t'` in `BDeRham R p` comes from `BDeRhamPlus R p`. -/
 private theorem exists_val_zpow_eq_algebraMap {t' : BDeRhamPlus R p}
@@ -142,6 +128,13 @@ theorem bDeRhamFil_eq_of_span_eq {t' : BDeRhamPlus R p}
     (ht' : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t'))
     (h : span {t} = span {t'}) (n : ℤ) : bDeRhamFil ht n = bDeRhamFil ht' n :=
   le_antisymm (bDeRhamFil_le_of_span_eq ht ht' h n) (bDeRhamFil_le_of_span_eq ht' ht h.symm n)
+
+/-- Associated elements `t` and `t'` define the same filtration on `BDeRham R p`. -/
+theorem bDeRhamFil_eq_of_associated {t' : BDeRhamPlus R p}
+    (ht' : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t'))
+    (h : Associated t t') (n : ℤ) : bDeRhamFil ht n = bDeRhamFil ht' n := by
+  obtain ⟨u, rfl⟩ := h
+  exact bDeRhamFil_eq_of_span_eq ht ht' (span_singleton_mul_right_unit u.isUnit t).symm n
 
 /-- The zeroth filtration piece `bDeRhamFil ht 0` is the image of `BDeRhamPlus R p` in
 `BDeRham R p`. -/
