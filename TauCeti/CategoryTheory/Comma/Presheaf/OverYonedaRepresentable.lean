@@ -74,7 +74,6 @@ noncomputable def CategoryTheory.IsPullback.representableByOverMap {F : Cᵒᵖ 
 
 /-- The section of `F` attached by `representableByOverMap` to a morphism `φ` from `Z` to `X` over
 `T` corresponds, by the Yoneda lemma, to the composite of `φ` with `yoneda.obj X ⟶ F`. -/
-@[simp]
 theorem CategoryTheory.IsPullback.representableByOverMap_homEquiv_val {F : Cᵒᵖ ⥤ Type v}
     {f : F ⟶ yoneda.obj S} {q : T ⟶ S} {X : C} {fst : yoneda.obj X ⟶ F} {snd : X ⟶ T}
     (h : IsPullback fst (yoneda.map snd) f (yoneda.map q)) {Z : Over T} (φ : Z ⟶ Over.mk snd) :
