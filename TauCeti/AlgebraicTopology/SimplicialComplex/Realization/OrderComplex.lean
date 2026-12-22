@@ -35,7 +35,7 @@ reverse inclusion, it is the open simplex of `σ`.
 * `AbstractSimplicialComplex.Realization.leastVertex`, `leastVertex_mem_support`,
   `leastVertex_le`, `eq_leastVertex`.
 * `TauCeti.AbstractSimplicialComplex.leastVertex_vertex`, `dualCell`, `mem_dualCell_iff`,
-  `pairwise_disjoint_dualCell`, `iUnion_dualCell`, `vertex_mem_dualCell`.
+  `pairwise_disjoint_dualCell`, `iUnion_dualCell`.
 * `TauCeti.AbstractSimplicialComplex.preimage_leastVertex_eq_of_isUpperSet`,
   `isClosed_preimage_leastVertex`, `isCompact_preimage_leastVertex`,
   `isOpen_preimage_leastVertex`.
@@ -67,12 +67,6 @@ theorem isChain_support (x : Realization (orderComplex P)) :
     IsChain (· ≤ ·) (x.val.support : Set P) :=
   (mem_orderComplex_iff.mp (support_mem _ x)).2
 
-end Preorder
-
-section PartialOrder
-
-variable {P : Type*} [PartialOrder P]
-
 /-- The **least vertex** of a point of the realization of an order complex: the least element of
 its support, which is a finite nonempty chain. -/
 def leastVertex (x : Realization (orderComplex P)) : P :=
@@ -91,6 +85,12 @@ theorem leastVertex_le (x : Realization (orderComplex P)) {q : P} (hq : q ∈ x.
   (x.isChain_support.exists_isLeast x.val.support.finite_toSet
     (Finset.coe_nonempty.mpr (support_nonempty _ x))).choose_spec.2 hq
 
+end Preorder
+
+section PartialOrder
+
+variable {P : Type*} [PartialOrder P]
+
 /-- A support vertex below every support vertex is the least vertex. -/
 theorem eq_leastVertex (x : Realization (orderComplex P)) {p : P} (hp : p ∈ x.val.support)
     (h : ∀ q ∈ x.val.support, p ≤ q) : p = x.leastVertex :=
@@ -106,13 +106,15 @@ namespace TauCeti.AbstractSimplicialComplex
 
 open _root_.AbstractSimplicialComplex _root_.AbstractSimplicialComplex.Realization
 
-variable {P : Type*} [PartialOrder P]
+section Preorder
+
+variable {P : Type*} [Preorder P]
 
 /-- The least vertex of the vertex `p` is `p`. -/
 @[simp]
 theorem leastVertex_vertex (p : P) : (vertex (orderComplex P) p).leastVertex = p := by
   classical
-  exact ((vertex (orderComplex P) p).eq_leastVertex (by simp) (by simp)).symm
+  simpa using (vertex (orderComplex P) p).leastVertex_mem_support
 
 /-- Every element of `P` is the least vertex of some point of the realization. -/
 theorem leastVertex_surjective :
@@ -130,12 +132,6 @@ theorem mem_dualCell {p : P} {x : Realization (orderComplex P)} :
     x ∈ dualCell p ↔ x.leastVertex = p :=
   Iff.rfl
 
-/-- A point lies in the dual cell of `p` exactly when `p` is the least element of its support. -/
-theorem mem_dualCell_iff {p : P} {x : Realization (orderComplex P)} :
-    x ∈ dualCell p ↔ p ∈ x.val.support ∧ ∀ q ∈ x.val.support, p ≤ q :=
-  mem_dualCell.trans ⟨fun h => h ▸ ⟨x.leastVertex_mem_support, fun _ => x.leastVertex_le⟩,
-    fun h => (x.eq_leastVertex h.1 h.2).symm⟩
-
 /-- The fiber of `leastVertex` over `p` is the dual cell of `p`. -/
 theorem preimage_leastVertex_singleton (p : P) :
     Realization.leastVertex ⁻¹' {p} = dualCell (P := P) p := by
@@ -152,10 +148,6 @@ theorem pairwise_disjoint_dualCell :
 @[simp]
 theorem iUnion_dualCell : ⋃ p : P, dualCell p = univ :=
   eq_univ_of_forall fun x => mem_iUnion.mpr ⟨x.leastVertex, rfl⟩
-
-/-- The dual cell of `p` contains the vertex `p`. -/
-theorem vertex_mem_dualCell (p : P) : vertex (orderComplex P) p ∈ dualCell p :=
-  mem_dualCell.mpr (leastVertex_vertex p)
 
 /-- On an upper set `A`, the union of the dual cells of the elements of `A` is the realization of
 the full subcomplex on `A`, the points supported in `A`. -/
@@ -181,6 +173,18 @@ theorem isOpen_preimage_leastVertex {A : Set P} (hA : IsLowerSet A) :
   rw [← isClosed_compl_iff, ← preimage_compl]
   exact isClosed_preimage_leastVertex hA.compl
 
+end Preorder
+
+section PartialOrder
+
+variable {P : Type*} [PartialOrder P]
+
+/-- A point lies in the dual cell of `p` exactly when `p` is the least element of its support. -/
+theorem mem_dualCell_iff {p : P} {x : Realization (orderComplex P)} :
+    x ∈ dualCell p ↔ p ∈ x.val.support ∧ ∀ q ∈ x.val.support, p ≤ q :=
+  mem_dualCell.trans ⟨fun h => h ▸ ⟨x.leastVertex_mem_support, fun _ => x.leastVertex_le⟩,
+    fun h => (x.eq_leastVertex h.1 h.2).symm⟩
+
 /-! ### The closure of a dual cell -/
 
 -- Every point supported in `Ici p` is a limit of points of `dualCell p`, sliding towards `p`.
@@ -198,31 +202,27 @@ private theorem setOf_support_subset_Ici_subset_closure_dualCell (p : P) :
     ⟨x.val, Realization.mem_convexHull_of_support_subset _ x (Finset.subset_insert _ _)⟩
   let b : StandardSimplex σ.val := ⟨Finsupp.single p 1, subset_convexHull ℝ _
     (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨p, Finset.mem_insert_self _ _, rfl⟩))⟩
-  let γ : ℝ → Realization (orderComplex P) := fun s =>
-    faceInclusion _ σ (StandardSimplex.lineMap x' b (projIcc 0 1 zero_le_one s))
+  let γ : unitInterval → Realization (orderComplex P) := fun t =>
+    faceInclusion _ σ (StandardSimplex.lineMap x' b t)
   have hγ : Continuous γ :=
-    (continuous_faceInclusion _ σ).comp
-      ((StandardSimplex.continuous_lineMap _ _).comp continuous_projIcc)
+    (continuous_faceInclusion _ σ).comp (StandardSimplex.continuous_lineMap _ _)
   have h0 : γ 0 = x := Subtype.ext (by simp [γ, x'])
   have hpos : γ '' Ioi 0 ⊆ dualCell p := by
-    rintro _ ⟨s, hs, rfl⟩
-    set t := projIcc (0 : ℝ) 1 zero_le_one s with ht_def
-    have ht : 0 < (t : ℝ) := by
-      rw [ht_def, coe_projIcc]
-      exact lt_max_of_lt_right (lt_min one_pos hs)
+    rintro _ ⟨t, ht, rfl⟩
     refine mem_dualCell_iff.mpr ⟨?_, fun q hq => ?_⟩
-    · have hval : (γ s).val p = (1 - (t : ℝ)) * x.val p + t := by
+    · have hval : (γ t).val p = (1 - (t : ℝ)) * x.val p + t := by
         simp only [γ, faceInclusion_val]
         simpa [b] using StandardSimplex.lineMap_apply x' b t p
       rw [Finsupp.mem_support_iff, hval]
-      have : 0 ≤ (1 - (t : ℝ)) * x.val p := mul_nonneg (by linarith [t.property.2]) (x.nonneg _ p)
-      linarith
+      have := mul_nonneg (unitInterval.one_sub_nonneg t) (x.nonneg _ p)
+      linarith [unitInterval.coe_pos.mpr ht]
     · simp only [γ, faceInclusion_val] at hq
       rcases Finset.mem_insert.mp (StandardSimplex.support_subset _ hq) with rfl | hq'
       · exact le_rfl
       · exact hx hq'
   rw [← h0]
-  exact closure_mono hpos (hγ.continuousWithinAt.mem_closure_image (by simp))
+  exact closure_mono hpos (hγ.continuousWithinAt.mem_closure_image
+    (by rw [closure_Ioi' ⟨1, zero_lt_one⟩]; exact self_mem_Ici))
 
 /-- The closure of the dual cell of `p` is the realization of the full subcomplex on `Ici p`. -/
 theorem closure_dualCell (p : P) :
@@ -232,5 +232,7 @@ theorem closure_dualCell (p : P) :
     (setOf_support_subset_Ici_subset_closure_dualCell p)
   intro x hx q hq
   exact mem_dualCell.mp hx ▸ x.leastVertex_le hq
+
+end PartialOrder
 
 end TauCeti.AbstractSimplicialComplex
