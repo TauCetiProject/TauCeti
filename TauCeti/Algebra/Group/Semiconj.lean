@@ -25,6 +25,7 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 
 ## Main results
 
+* `Commute.of_mul_eq`: if `a * b = c` and `b * a = c` in a semigroup, then `Commute a c`.
 * `SemiconjBy.mul_mul_mul_comm` and `SemiconjBy.right_comm`: a semiconjugation moves a
   factor through a product.
 * `SemiconjBy.pow_left_pow_pow`: if `F` semiconjugates `T ^ q` to `T`, then `F ^ k`
@@ -37,6 +38,11 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 -/
 
 public section
+
+/-- If `a * b = c` and `b * a = c` in a semigroup, then `a` commutes with `c`. -/
+theorem Commute.of_mul_eq {M : Type*} [Semigroup M] {a b c : M}
+    (h : a * b = c) (h' : b * a = c) : Commute a c := by
+  rw [Commute, SemiconjBy, ← h', ← mul_assoc, h, h']
 
 /-- A semiconjugation `c * q = q' * c` exchanges the two middle factors of a product of four
 factors: `p * c * (q * d) = p * q' * (c * d)`. -/

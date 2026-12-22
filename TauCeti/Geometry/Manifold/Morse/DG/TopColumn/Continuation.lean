@@ -24,8 +24,11 @@ through `θ`. For `M' = M` and `φ` the identity it is the comparison of two cho
 with `φ` smooth and transverse to the stable manifolds of `X₁` for a general `φ`, it models the
 direct map `φ_*` of Barraud, Damian, Humilière and Oancea. This file computes how it acts on the
 component at the maximum (`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent`), the Morse-side
-counterpart of the shriek map `i_!` of the inclusion of a point; its identification with the
-shriek map is not made here.
+counterpart of the shriek map `i_!` of the inclusion of a point. The two are related in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`: when every other critical point of top index
+has zero entry of the continuation cocycle into the point and the class of the entry from the
+maximum is a unit, `i_! α` vanishes exactly when the component of `α` at the maximum does
+(`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`).
 
 Suppose that `M` and `M'` have the same dimension `n`, let `x₀` and `x₁` be critical points of
 index `n` of `f₀` and of `f₁`, and suppose that no other

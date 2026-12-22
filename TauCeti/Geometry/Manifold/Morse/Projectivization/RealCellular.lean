@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.AlgebraicTopology.Cellular.Chains
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Homology
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.SpectralSequence
+public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Homological
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Triple
 public import TauCeti.Geometry.Manifold.Morse.Projectivization.Sublevel
@@ -73,11 +75,23 @@ filtration `q ↦ {f ≤ a q}` by sublevels
 page and for any coefficients. The cellular computations of the skeletal spectral sequence
 (`TauCeti.AlgebraicTopology.Cellular.RealProjective.SpectralSequence`) therefore hold for the
 Morse spectral sequence, over every ring `R`. Its first differential from `[eₖ₊₁]` to `[eₖ]`
-vanishes for even `k` and is multiplication by `2` in suitable coordinates for odd `k`; its
+vanishes for even `k` and is multiplication by `2` in suitable coordinates for odd `k < n`; its
 second page is `R / 2R` at `[eₖ]` for odd `k < n` (so `ℤ/2` with integer coefficients), and the
 `2`-torsion of `R` for even `0 < k ≤ n`, which is zero when `2` is not a zero divisor. So with
 integer coefficients the first page `ℤ, ℤ, …, ℤ` of the moment function is not yet its second
 page, which consists of the integral homology groups of `ℝℙⁿ` in degrees `0 < k < n`.
+
+**In homological indexing.** The same homeomorphism identifies the homological spectral sequences
+of the two filtrations (`TauCeti.filteredSpaceHomologicalSpectralSequence`), in which `E¹_{p,q}` is
+the relative homology `H_{p+q}(X p, X (p - 1))` of the `p`th step
+(`TauCeti.RealProjectiveSpace.skeletalHomologicalSpectralSequenceIsoProjectiveMomentFunction`).
+There the critical point `[eₖ]` sits at `(k, 0)`, its filtration index being its position among the
+critical levels. Every page lives on the row `q = 0`, so every differential `d_r` with `r ≥ 2`
+changes the row and vanishes: the homological Morse spectral sequence of `ℝℙⁿ` degenerates at
+`E²`, with coefficients in any abelian category with coproducts. Over a ring `R`, `E¹_{k,0}` is
+`R` for `k ≤ n`, the differential `d¹ : E¹_{k+1,0} ⟶ E¹_{k,0}` is `0` for even `k` and, in suitable
+coordinates, multiplication by `2` for odd `k` with `k + 1 ≤ n`, and `E²_{k,0}` is `R` for `k = 0`,
+`R / 2R` for odd `k < n` and the `2`-torsion of `R` for even `0 < k ≤ n`.
 
 ## Main results
 
@@ -109,6 +123,23 @@ All in the namespace `TauCeti.RealProjectiveSpace`:
   `isZero_filteredSpaceSpectralSequence_page_three_X_projectiveMomentFunction_of_even`: its second
   page is `R / 2R` (`ℤ/2` over `ℤ`) at odd indices `k < n` and the `2`-torsion of `R` at even
   indices `0 < k ≤ n`.
+* `skeletalHomologicalSpectralSequenceIsoProjectiveMomentFunction`: the same isomorphism of
+  spectral sequences in homological indexing.
+* `isZero_filteredSpaceHomologicalSpectralSequence_page_X_projectiveMomentFunction` and
+  `degeneratesAt_two_filteredSpaceHomologicalSpectralSequence_projectiveMomentFunction`: the
+  homological sublevel spectral sequence lives on the row `q = 0` and degenerates at `E²`.
+* `nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_projectiveMomentFunction`,
+  `filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction_eq_zero_of_even` and
+  `exists_filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction_eq_two_mul`:
+  its first page is `R` at each critical point, with differentials `0` out of `(k + 1, 0)` for even
+  `k` and `2` for odd `k < n`.
+* `nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_zero_projectiveMomentFunction`,
+  `nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_of_odd`,
+  `nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_zmod`,
+  `nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_of_even`
+  and `isZero_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_of_even`:
+  its second page is `R` at `(0, 0)`, `R / 2R` (`ℤ/2` over `ℤ`) at `(k, 0)` for odd `k < n`, and the
+  `2`-torsion of `R` at `(k, 0)` for even `0 < k ≤ n`.
 
 ## References
 
@@ -414,6 +445,29 @@ theorem mapsTo_homeomorphProjectivization_preimageSkeleton (ha : Monotone a)
     (k := (q + 1).toNat) (fun j hj ↦ (hle j).trans (ha (by have := Int.lt_toNat.1 hj; lia)))
     (by rwa [preimageSkeleton_def] at hx)
 
+/-- On every step `i ≤ j` of the two filtrations, the map of pairs from the skeletal pair
+`(X^(j), X^(i))` of `ℝℙⁿ` to the sublevel pair `({f ≤ a j}, {f ≤ a i})` induced by the
+homeomorphism `TauCeti.RealProjectiveSpace.homeomorphProjectivization` induces isomorphisms on
+relative singular homology: both of its components are homotopy equivalences. -/
+private theorem isIso_singularHomologyMap_filteredSpaceStepMap_homeomorphProjectivization
+    (ha : Monotone a) (hlt : ∀ q : ℤ, a q < q + 1) (hle : ∀ k : ℕ, (k : ℝ) ≤ a k) {A : Type u}
+    [Category.{v} A] [Abelian A] [HasCoproducts.{0} A] (R : A) {i j : ℤ} (hij : i ≤ j) (k : ℕ) :
+    IsIso (TopPair.singularHomologyMap (filteredSpaceStepMap
+      (monotone_preimageSkeleton (C := (univ : Set (RealProjectiveSpace n)))
+        (id : TopCat.of (RealProjectiveSpace n) → RealProjectiveSpace n))
+      ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp ha)
+      _ (mapsTo_homeomorphProjectivization_preimageSkeleton ha hle) hij) R k) := by
+  have hqc (q : ℤ) (hq : 0 ≤ q) : (q : ℝ) ≤ a q := by
+    obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le hq
+    exact_mod_cast hle j
+  obtain ⟨e₁, he₁⟩ := exists_homotopyEquiv_preimageSkeleton_sublevel (n := n) (hqc j) (hlt j)
+  obtain ⟨e₂, he₂⟩ := exists_homotopyEquiv_preimageSkeleton_sublevel (n := n) (hqc i) (hlt i)
+  refine TopPair.isIso_singularHomologyMap_of_homotopyEquiv _ e₁ e₂ ?_ ?_ R k
+  · ext x : 2
+    exact Subtype.ext ((filteredSpaceStepMap_fst_apply ..).trans (he₁ x).symm)
+  · ext x : 2
+    exact Subtype.ext ((filteredSpaceStepMap_snd_apply ..).trans (he₂ x).symm)
+
 /-- The morphism of spectral sequences induced by the homeomorphism
 `TauCeti.RealProjectiveSpace.homeomorphProjectivization`, from the skeletal filtration of `ℝℙⁿ` to
 the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function, is an isomorphism: on every
@@ -425,20 +479,9 @@ private theorem isIso_filteredSpaceSpectralSequenceMap_homeomorphProjectivizatio
       (monotone_preimageSkeleton (C := (univ : Set (RealProjectiveSpace n)))
         (id : TopCat.of (RealProjectiveSpace n) → RealProjectiveSpace n))
       ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp ha)
-      _ (mapsTo_homeomorphProjectivization_preimageSkeleton ha hle)) := by
-  refine isIso_filteredSpaceSpectralSequenceMap R _ _ _ _ fun q k ↦ ?_
-  have hqc (q : ℤ) (hq : 0 ≤ q) : (q : ℝ) ≤ a q := by
-    obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le hq
-    exact_mod_cast hle j
-  obtain ⟨e₁, he₁⟩ := exists_homotopyEquiv_preimageSkeleton_sublevel (n := n) (q := q + 1)
-    (hqc (q + 1)) (by simpa using hlt (q + 1))
-  obtain ⟨e₂, he₂⟩ := exists_homotopyEquiv_preimageSkeleton_sublevel (n := n) (q := q)
-    (hqc q) (hlt q)
-  refine TopPair.isIso_singularHomologyMap_of_homotopyEquiv _ e₁ e₂ ?_ ?_ R k
-  · ext x : 2
-    exact Subtype.ext ((filteredSpaceStepMap_fst_apply ..).trans (he₁ x).symm)
-  · ext x : 2
-    exact Subtype.ext ((filteredSpaceStepMap_snd_apply ..).trans (he₂ x).symm)
+      _ (mapsTo_homeomorphProjectivization_preimageSkeleton ha hle)) :=
+  isIso_filteredSpaceSpectralSequenceMap R _ _ _ _ fun _ k ↦
+    isIso_singularHomologyMap_filteredSpaceStepMap_homeomorphProjectivization ha hlt hle R _ k
 
 /-- **The skeletal and the sublevel spectral sequences of `ℝℙⁿ` agree.** Let `a : ℤ → ℝ` be a
 monotone cut with `k ≤ a k` at every `k : ℕ` and `a q < q + 1` at every `q : ℤ`, so that the
@@ -611,6 +654,261 @@ theorem nonempty_filteredSpaceSpectralSequence_page_three_X_projectiveMomentFunc
         (skeletalLineEmbedding.f k) ≃ₗ[ℤ] ZMod 2) :=
   ⟨(pageXIso ℤ ha hlt hle 3 (by lia) _).symm.toLinearEquiv ≪≫ₗ
     skeletalSpectralSequencePageThreeXIntLinearEquivOfOdd hk hkn⟩
+
+/-! ### The homological indexing
+
+In the homological spectral sequence of a filtration `X`
+(`TauCeti.filteredSpaceHomologicalSpectralSequence`), the object `E¹_{p,q}` is
+`H_{p+q}(X p, X (p - 1))`. For the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function,
+the critical point `[eₖ]` lies in the step `({f ≤ a k}, {f ≤ a (k - 1)})`, so it sits at `(k, 0)`.
+Its object on page `r` is the object at `(1 - 2k, k - 1)` on page `r + 1` of
+`TauCeti.filteredSpaceSpectralSequence`. -/
+
+/-- **The skeletal and the sublevel spectral sequences of `ℝℙⁿ` agree, in homological indexing.**
+Let `a : ℤ → ℝ` be a monotone cut with `k ≤ a k` at every `k : ℕ` and `a q < q + 1` at every
+`q : ℤ`. The homeomorphism
+`TauCeti.RealProjectiveSpace.homeomorphProjectivization` induces an isomorphism from the homological
+spectral sequence of the skeletal filtration of `ℝℙⁿ` to the homological spectral sequence of the
+filtration `q ↦ {f ≤ a q}` by sublevels of the moment function, with coefficients in any abelian
+category with coproducts. On the first page the cell of dimension `k` and the critical point `[eₖ]`,
+of index `k`, both sit at `(k, 0)`. -/
+def skeletalHomologicalSpectralSequenceIsoProjectiveMomentFunction (ha : Monotone a)
+    (hlt : ∀ q : ℤ, a q < q + 1) (hle : ∀ k : ℕ, (k : ℝ) ≤ a k) {A : Type u} [Category.{v} A]
+    [Abelian A] [HasCoproducts.{0} A] (R : A) :
+    filteredSpaceHomologicalSpectralSequence R
+        (monotone_preimageSkeleton (C := (univ : Set (RealProjectiveSpace n)))
+          (id : TopCat.of (RealProjectiveSpace n) → RealProjectiveSpace n)) ≅
+      filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) R
+        ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+          ha) :=
+  @asIso _ _ _ _ _ (isIso_filteredSpaceHomologicalSpectralSequenceMap R _ _ _
+    (mapsTo_homeomorphProjectivization_preimageSkeleton ha hle) fun _ k ↦
+      isIso_singularHomologyMap_filteredSpaceStepMap_homeomorphProjectivization ha hlt hle R _ k)
+
+/-- The isomorphism
+`TauCeti.RealProjectiveSpace.skeletalHomologicalSpectralSequenceIsoProjectiveMomentFunction` is the
+morphism of homological spectral sequences induced by the homeomorphism
+`TauCeti.RealProjectiveSpace.homeomorphProjectivization`. -/
+@[simp]
+lemma skeletalHomologicalSpectralSequenceIsoProjectiveMomentFunction_hom (ha : Monotone a)
+    (hlt : ∀ q : ℤ, a q < q + 1) (hle : ∀ k : ℕ, (k : ℝ) ≤ a k) {A : Type u} [Category.{v} A]
+    [Abelian A] [HasCoproducts.{0} A] (R : A) :
+    (skeletalHomologicalSpectralSequenceIsoProjectiveMomentFunction ha hlt hle R).hom =
+      filteredSpaceHomologicalSpectralSequenceMap R
+        (monotone_preimageSkeleton (C := (univ : Set (RealProjectiveSpace n)))
+          (id : TopCat.of (RealProjectiveSpace n) → RealProjectiveSpace n))
+        ((sublevel_mono _).comp ha) _
+        (mapsTo_homeomorphProjectivization_preimageSkeleton ha hle) := by
+  simp only [skeletalHomologicalSpectralSequenceIsoProjectiveMomentFunction, asIso_hom]
+
+section HomologicalPage
+
+variable {A : Type u} [Category.{v} A] [Abelian A] [HasCoproducts.{0} A] (R : A)
+  (ha : Monotone a) (hlt : ∀ q : ℤ, a q < q + 1) (hle : ∀ k : ℕ, (k : ℝ) ≤ a k)
+
+/-- The object at `(p, q)` on page `r` of the homological spectral sequence of the sublevels of the
+moment function is the object at `(1 - 2p - q, p - 1)` on page `r + 1` of the skeletal spectral
+sequence of `ℝℙⁿ`. -/
+private def homologicalPageXIso (r r' : ℤ) (hr : 1 ≤ r) (hr' : r + 1 = r') (p q : ℤ)
+    (pq' : ℤ × ℤ) (hpq' : pq' = (1 - 2 * p - q, p - 1)) :
+    ((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) R
+      ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+        ha)).page r).X (p, q) ≅
+      ((skeletalSpectralSequence (RealProjectiveSpace n) R).page r' (by lia)).X pq' :=
+  HomologicalComplex.Hom.isoApp ((SpectralSequence.pageFunctor _ _ _ r hr).mapIso
+    (skeletalHomologicalSpectralSequenceIsoProjectiveMomentFunction ha hlt hle R).symm) (p, q) ≪≫
+    CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ r r' hr hr' p q pq'.1 pq'.2
+      (by rw [hpq']) (by rw [hpq'])
+
+/-- The identification `homologicalPageXIso` commutes with the differentials of the two pages. -/
+private lemma homologicalPageXIso_hom_comp_d (r r' : ℤ) (hr : 1 ≤ r) (hr' : r + 1 = r')
+    (p q : ℤ) (pq' : ℤ × ℤ) (hpq' : pq' = (1 - 2 * p - q, p - 1)) (p₁ q₁ : ℤ) (pq₁' : ℤ × ℤ)
+    (hpq₁' : pq₁' = (1 - 2 * p₁ - q₁, p₁ - 1)) :
+    (homologicalPageXIso R ha hlt hle r r' hr hr' p q pq' hpq').hom ≫
+        ((skeletalSpectralSequence (RealProjectiveSpace n) R).page r' (by lia)).d pq' pq₁' =
+      ((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) R
+        ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+          ha)).page r).d (p, q) (p₁, q₁) ≫
+        (homologicalPageXIso R ha hlt hle r r' hr hr' p₁ q₁ pq₁' hpq₁').hom := by
+  subst hpq' hpq₁'
+  rw [homologicalPageXIso, homologicalPageXIso, Iso.trans_hom, Iso.trans_hom, Category.assoc,
+    CochainComplex.homologicalFiltrationSpectralSequencePageXIso_hom_d,
+    HomologicalComplex.Hom.isoApp_hom, HomologicalComplex.Hom.isoApp_hom]
+  -- The page of `TauCeti.filteredSpaceHomologicalSpectralSequence` is, by its `abbrev`, the page
+  -- of `CochainComplex.homologicalFiltrationSpectralSequence` appearing on the left.
+  exact HomologicalComplex.Hom.comm_assoc _ _ _ _
+
+include hlt hle in
+/-- **The homological sublevel spectral sequence of `ℝℙⁿ` lives on one row.** On every page
+`r ≥ 1` of the homological spectral sequence of the filtration `q ↦ {f ≤ a q}` by sublevels of the
+moment function, the object at `(p, q)` vanishes for `q ≠ 0`. On the first page it is the relative
+homology `H_{p+q}({f ≤ a p}, {f ≤ a (p - 1)})`, which is concentrated in degree `p`. -/
+theorem isZero_filteredSpaceHomologicalSpectralSequence_page_X_projectiveMomentFunction
+    (r : ℤ) (hr : 1 ≤ r) (p : ℤ) {q : ℤ} (hq : q ≠ 0) :
+    IsZero (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) R
+      ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+        ha)).page r).X (p, q)) :=
+  have := finite_cwComplex (n := n)
+  have (m : ℕ) : Finite (cell (univ : Set (RealProjectiveSpace n)) m) :=
+    RelCWComplex.FiniteType.finite_cell m
+  have := Abelian.hasFiniteBiproducts (C := A)
+  SpectralSequence.isZero_page_X_of_le _ le_rfl
+    ((isZero_skeletalSpectralSequence_page_two_X R _ fun k hk ↦ hq (by
+        simp only [skeletalLineEmbedding_f, Prod.mk.injEq] at hk
+        lia)).of_iso (homologicalPageXIso R ha hlt hle 1 2 le_rfl rfl p q _ rfl)) r hr
+
+include hlt hle in
+/-- **The homological sublevel spectral sequence of `ℝℙⁿ` degenerates at the second page.** Every
+differential `d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}` with `r ≥ 2` of the homological spectral sequence
+of the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function vanishes, with coefficients in
+any abelian category with coproducts: it changes the row by `r - 1 ≠ 0`, and every page lives on
+the row `q = 0`. Only the first differential, from `[eₖ₊₁]` to `[eₖ]`, can be nonzero. -/
+theorem degeneratesAt_two_filteredSpaceHomologicalSpectralSequence_projectiveMomentFunction :
+    (filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) R
+      ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+        ha)).DegeneratesAt 2 :=
+  SpectralSequence.degeneratesAt_two_of_oneRow _ (by lia) 0 fun pq hq ↦
+    isZero_filteredSpaceHomologicalSpectralSequence_page_X_projectiveMomentFunction R ha hlt hle 1
+      le_rfl pq.1 hq
+
+end HomologicalPage
+
+section HomologicalRing
+
+variable (R : Type) [Ring R] (ha : Monotone a) (hlt : ∀ q : ℤ, a q < q + 1)
+  (hle : ∀ k : ℕ, (k : ℝ) ≤ a k)
+
+include hlt hle
+
+/-- **The homological first page of the moment function on `ℝℙⁿ`.** For `k ≤ n`, the object
+`E¹_{k,0} = H_k({f ≤ a k}, {f ≤ a (k - 1)})` at the critical point `[eₖ]` of the homological
+spectral sequence of the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function is `R`, for
+every ring `R`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_one_X_projectiveMomentFunction
+    {k : ℕ} (hk : k ≤ n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+        (ModuleCat.of R R)
+        ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+          ha)).page 1).X (k, 0) ≃ₗ[R] R) :=
+  ⟨(homologicalPageXIso (ModuleCat.of R R) ha hlt hle 1 2 le_rfl rfl k 0 _
+    (by simp)).toLinearEquiv ≪≫ₗ skeletalSpectralSequenceFirstPageLinearEquiv R hk⟩
+
+/-- **The homological first differentials of the moment function on `ℝℙⁿ` into even indices
+vanish.** For even `k`, the differential `d¹ : E¹_{k+1,0} ⟶ E¹_{k,0}` of the homological spectral
+sequence of the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function, from the critical
+point `[eₖ₊₁]` to the critical point `[eₖ]`, is zero, for every ring `R`. -/
+theorem filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction_eq_zero_of_even
+    {k : ℕ} (hk : Even k) :
+    ((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+      (ModuleCat.of R R)
+      ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+        ha)).page 1).d (k + 1, 0) (k, 0) = 0 := by
+  rw [← cancel_mono (homologicalPageXIso (ModuleCat.of R R) ha hlt hle 1 2 le_rfl rfl k 0
+      (skeletalLineEmbedding.f k) (by simp)).hom, zero_comp,
+    ← homologicalPageXIso_hom_comp_d (ModuleCat.of R R) ha hlt hle 1 2 le_rfl rfl _ _
+      (skeletalLineEmbedding.f (k + 1)) (by simp),
+    skeletalSpectralSequence_page_two_d_eq_zero_of_even R hk, comp_zero]
+
+/-- **The homological first differentials of the moment function on `ℝℙⁿ` into odd indices are
+`2`.** For odd `k` with `k + 1 ≤ n`, the objects `E¹_{k+1,0}` and `E¹_{k,0}` at the critical points
+`[eₖ₊₁]` and `[eₖ]` of the homological spectral sequence of the filtration `q ↦ {f ≤ a q}` by
+sublevels of the moment function are both `R`, in coordinates in which the differential `d¹` between
+them is multiplication by `2`, for every ring `R`. -/
+theorem
+    exists_filteredSpaceHomologicalSpectralSequence_page_one_d_projectiveMomentFunction_eq_two_mul
+    {k : ℕ} (hk : Odd k) (hkn : k + 1 ≤ n) :
+    ∃ (φ : ((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+          (ModuleCat.of R R)
+          ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+            ha)).page 1).X (k + 1, 0) ≃ₗ[R] R)
+      (ψ : ((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+          (ModuleCat.of R R)
+          ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+            ha)).page 1).X (k, 0) ≃ₗ[R] R), ∀ x,
+      ψ (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+          (ModuleCat.of R R)
+          ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+            ha)).page 1).d (k + 1, 0) (k, 0) x) = 2 * φ x := by
+  obtain ⟨φ, ψ, h⟩ := exists_linearEquiv_skeletalSpectralSequence_page_two_d_eq_two_mul R hk hkn
+  have hk₁ : skeletalLineEmbedding.f (k + 1) = (1 - 2 * ((k : ℤ) + 1) - 0, (k : ℤ) + 1 - 1) := by
+    simp
+  refine ⟨(homologicalPageXIso (ModuleCat.of R R) ha hlt hle 1 2 le_rfl rfl _ _ _
+      hk₁).toLinearEquiv ≪≫ₗ φ,
+    (homologicalPageXIso (ModuleCat.of R R) ha hlt hle 1 2 le_rfl rfl k 0 _
+      (by simp)).toLinearEquiv ≪≫ₗ ψ, fun x ↦ ?_⟩
+  -- Evaluating `homologicalPageXIso_hom_comp_d` at `x` expresses the sublevel differential
+  -- through the skeletal one, which `h` computes.
+  have hx := congr($(homologicalPageXIso_hom_comp_d (ModuleCat.of R R) ha hlt hle 1 2 le_rfl rfl _ _
+    _ hk₁ k 0 (skeletalLineEmbedding.f k) (by simp)) x)
+  simp only [ConcreteCategory.comp_apply] at hx
+  simp [← hx, h]
+
+/-- **The homological second page of the moment function on `ℝℙⁿ` at the minimum.** The object
+`E²_{0,0}` at the critical point `[e₀]` of the homological spectral sequence of the filtration
+`q ↦ {f ≤ a q}` by sublevels of the moment function is `R`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_zero_projectiveMomentFunction :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+        (ModuleCat.of R R)
+        ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+          ha)).page 2).X (0, 0) ≃ₗ[R] R) :=
+  ⟨(homologicalPageXIso (ModuleCat.of R R) ha hlt hle 2 3 (by lia) rfl 0 0 _
+    (by simp)).toLinearEquiv ≪≫ₗ skeletalSpectralSequencePageThreeXZeroLinearEquiv R⟩
+
+/-- **The homological second page of the moment function on `ℝℙⁿ` at odd indices.** For odd
+`k < n`, the object `E²_{k,0}` at the critical point `[eₖ]` of the homological spectral sequence of
+the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function is `R / 2R`, although `E¹_{k,0}`
+is `R`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_of_odd
+    {k : ℕ} (hk : Odd k) (hkn : k < n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+        (ModuleCat.of R R)
+        ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+          ha)).page 2).X (k, 0) ≃ₗ[R] R ⧸ R ∙ (2 : R)) :=
+  ⟨(homologicalPageXIso (ModuleCat.of R R) ha hlt hle 2 3 (by lia) rfl k 0 _
+    (by simp)).toLinearEquiv ≪≫ₗ skeletalSpectralSequencePageThreeXLinearEquivOfOdd R hk hkn⟩
+
+/-- **The homological second page of the moment function on `ℝℙⁿ` at even indices.** For even `k`
+with `0 < k ≤ n`, the object `E²_{k,0}` at the critical point `[eₖ]` of the homological spectral
+sequence of the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function is the `2`-torsion
+`{r : R | r * 2 = 0}` of `R`, although `E¹_{k,0}` is `R`. -/
+theorem
+    nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_of_even
+    {k : ℕ} (hk : Even k) (hk0 : k ≠ 0) (hkn : k ≤ n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+        (ModuleCat.of R R)
+        ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+          ha)).page 2).X (k, 0) ≃ₗ[R] LinearMap.ker (LinearMap.toSpanSingleton R R 2)) :=
+  ⟨(homologicalPageXIso (ModuleCat.of R R) ha hlt hle 2 3 (by lia) rfl k 0 _
+    (by simp)).toLinearEquiv ≪≫ₗ skeletalSpectralSequencePageThreeXLinearEquivOfEven R hk hk0 hkn⟩
+
+/-- **The homological second page of the moment function on `ℝℙⁿ` vanishes at even indices.** If
+right multiplication by `2` is injective on `R`, then for even `k > 0` the object `E²_{k,0}` at the
+critical point `[eₖ]` of the homological spectral sequence of the filtration `q ↦ {f ≤ a q}` by
+sublevels of the moment function is zero, although `E¹_{k,0}` is `R` for `k ≤ n`. -/
+theorem isZero_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_of_even
+    (h2 : IsRightRegular (2 : R)) {k : ℕ} (hk : Even k) (hk0 : k ≠ 0) :
+    IsZero (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+        (ModuleCat.of R R)
+        ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+          ha)).page 2).X (k, 0)) :=
+  (isZero_skeletalSpectralSequence_page_three_X_of_even R h2 hk hk0).of_iso
+    (homologicalPageXIso (ModuleCat.of R R) ha hlt hle 2 3 (by lia) rfl k 0 _ (by simp))
+
+end HomologicalRing
+
+/-- **The integral homological second page of the moment function on `ℝℙⁿ` at odd indices.** For
+odd `k < n`, the object `E²_{k,0}` at the critical point `[eₖ]` of the homological spectral sequence
+of the filtration `q ↦ {f ≤ a q}` by sublevels of the moment function, with integer coefficients, is
+`ℤ/2`, although `E¹_{k,0}` is `ℤ`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_projectiveMomentFunction_zmod
+    (ha : Monotone a) (hlt : ∀ q : ℤ, a q < q + 1) (hle : ∀ k : ℕ, (k : ℝ) ≤ a k) {k : ℕ}
+    (hk : Odd k) (hkn : k < n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+        (ModuleCat.of ℤ ℤ)
+        ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
+          ha)).page 2).X (k, 0) ≃ₗ[ℤ] ZMod 2) :=
+  ⟨(homologicalPageXIso (ModuleCat.of ℤ ℤ) ha hlt hle 2 3 (by lia) rfl k 0 _
+    (by simp)).toLinearEquiv ≪≫ₗ skeletalSpectralSequencePageThreeXIntLinearEquivOfOdd hk hkn⟩
 
 end SpectralSequence
 

@@ -222,6 +222,19 @@ theorem continuousAlternatingMapLinearEquiv_alternatingFormEquiv (a : ⋀[ℝ]^k
   ext v
   simp
 
+/-- **Expansion of a vector-valued form in an orthonormal basis** `(cᵢ)` of `⋀ᵏ E`:
+`α = ∑ᵢ ⟪cᵢ, ·⟫ α(cᵢ)`, where `⟪cᵢ, ·⟫` is the real form of `cᵢ` and `α(cᵢ)` is the value of the
+linear map on `⋀ᵏ E` induced by `α`. -/
+theorem sum_smulRight_alternatingFormEquiv {N ι : Type*} [AddCommGroup N] [Module ℝ N]
+    [TopologicalSpace N] [ContinuousAdd N] [ContinuousSMul ℝ N] [Fintype ι]
+    (c : OrthonormalBasis ι ℝ (⋀[ℝ]^k E)) (α : E [⋀^Fin k]→L[ℝ] N) :
+    ∑ i, (alternatingFormEquiv E k (c i)).smulRight
+      (continuousAlternatingMapLinearEquiv ℝ E k N α (c i)) = α := by
+  ext v
+  rw [sum_apply, ← continuousAlternatingMapLinearEquiv_apply_ιMulti,
+    ← c.sum_repr' (ιMulti ℝ k v), _root_.map_sum]
+  simp [alternatingFormEquiv_apply]
+
 end TauCeti
 
 namespace exteriorPower

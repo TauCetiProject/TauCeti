@@ -246,10 +246,15 @@ theorem symmetricFunction_lambda_algebraMap (n : ℕ) (a : A) :
 
 variable {Λ}
 
+/-- A line element of the coefficients is a line element of the symmetric functions. -/
+theorem isLine_symmetricFunction_algebraMap {a : A} (h : Λ.IsLine a) :
+    (symmetricFunction Λ).IsLine (algebraMap A (SymmetricFunction A) a) := by
+  simpa using (symmetricFunctionAlgebraMap Λ).map_isLine h
+
 /-- If `1` is a line element of the coefficients, it is a line element of the symmetric
 functions. -/
 theorem isLine_symmetricFunction_one (h : Λ.IsLine 1) : (symmetricFunction Λ).IsLine 1 := by
-  simpa using (symmetricFunctionAlgebraMap Λ).map_isLine h
+  simpa using isLine_symmetricFunction_algebraMap h
 
 /-- **The change of coefficients** `Λ_A → Λ_B` along a morphism of pre-λ structures `A → B` is a
 morphism of pre-λ structures. For `TauCeti.PreLambdaStructure.intCastHom` it is the base change

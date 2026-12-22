@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.Abelianization.Transfer
 public import TauCeti.GroupTheory.Transfer.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Augmentation
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Delta
 public import TauCeti.RepresentationTheory.RelativeNorm
 

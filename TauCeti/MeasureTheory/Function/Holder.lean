@@ -26,6 +26,8 @@ integration-by-parts arguments:
 * `MeasureTheory.eLpNorm_clm_apply_le`: Hölder's inequality
   `‖x ↦ f x (g x)‖_{Lᶜ} ≤ ‖f‖_{Lᵃ} ‖g‖_{Lᵇ}` for evaluation, and
   `MeasureTheory.eLpNorm_clm_apply_const_le`, evaluation at a fixed vector.
+* `MeasureTheory.MemLp.integrable_smul`: a scalar `L^p` function times a vector-valued `L^q`
+  function is integrable when the exponents are Hölder conjugate.
 * `MeasureTheory.MemLp.clm_comp`: the pointwise composition of fields of continuous linear maps in
   `Lᵖ` and `L^q` lies in `L^r` for a Hölder triple `(p, q, r)`; in particular two `L^∞` fields
   compose to an `L^∞` field.
@@ -38,7 +40,10 @@ integration-by-parts arguments:
   integrable.
 * `ContinuousLinearMap.lpPairing_mul_eq_integral`: the Hölder pairing
   `ContinuousLinearMap.lpPairing` of the multiplication of a complete normed algebra is the
-  integral of the product.
+  integral of the product. `ContinuousLinearMap.lpPairing_mul_toLp_left_eq_integral`,
+  `ContinuousLinearMap.lpPairing_mul_toLp_right_eq_integral` and
+  `ContinuousLinearMap.lpPairing_mul_toLp_toLp_eq_integral` state the same for factors given
+  by `Lᵖ` representatives.
 * `ContinuousLinearMap.integrableOn_of_bilin_of_continuousOn_of_ae_mem`: a continuous bilinear
   pairing of a function integrable on a set `s` with a function continuous on a compact set `K` of
   full measure for `μ.restrict s` is integrable on `s`.
@@ -179,6 +184,13 @@ theorem integrable_bilinear_apply (hB : MemLp B ⊤ μ) (hf : MemLp f p μ) (hg 
 
 end Bilinear
 
+/-- A scalar `L^p` function times a vector-valued `L^q` function is integrable when the exponents
+are Hölder conjugate. -/
+theorem integrable_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E]
+    [MulActionWithZero R E] [IsBoundedSMul R E] {f : α → R} {g : α → E} (hf : MemLp f p μ)
+    (hg : MemLp g q μ) : Integrable (fun x ↦ f x • g x) μ :=
+  memLp_one_iff_integrable.1 (hf.smul hg)
+
 end MeasureTheory.MemLp
 
 namespace MeasureTheory
@@ -237,6 +249,34 @@ theorem lpPairing_mul_eq_integral (g : Lp R q μ) (f : Lp R q' μ) :
     (mul 𝕜 R).lpPairing μ q q' g f = ∫ x, g x * f x ∂μ := by
   simp [lpPairing_eq_integral]
 
+/-- The Hölder pairing of the multiplication is the integral of the product, with the left factor
+given by an `Lᵖ` representative. -/
+theorem lpPairing_mul_toLp_left_eq_integral {g : α → R} (hg : MemLp g q μ) (f : Lp R q' μ) :
+    (mul 𝕜 R).lpPairing μ q q' (hg.toLp g) f = ∫ x, g x * f x ∂μ := by
+  rw [lpPairing_mul_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [hg.coeFn_toLp] with x hx
+  rw [hx]
+
+/-- The Hölder pairing of the multiplication is the integral of the product, with the right factor
+given by an `Lᵖ` representative. -/
+theorem lpPairing_mul_toLp_right_eq_integral (g : Lp R q μ) {f : α → R} (hf : MemLp f q' μ) :
+    (mul 𝕜 R).lpPairing μ q q' g (hf.toLp f) = ∫ x, g x * f x ∂μ := by
+  rw [lpPairing_mul_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [hf.coeFn_toLp] with x hx
+  rw [hx]
+
+/-- The Hölder pairing of the multiplication is the integral of the product, with both factors
+given by `Lᵖ` representatives. -/
+theorem lpPairing_mul_toLp_toLp_eq_integral {g f : α → R} (hg : MemLp g q μ)
+    (hf : MemLp f q' μ) :
+    (mul 𝕜 R).lpPairing μ q q' (hg.toLp g) (hf.toLp f) = ∫ x, g x * f x ∂μ := by
+  rw [lpPairing_mul_toLp_left_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [hf.coeFn_toLp] with x hx
+  rw [hx]
+
 end ContinuousLinearMap
 
 namespace ContinuousLinearMap
@@ -252,10 +292,7 @@ theorem continuous_integral_apply_mul {α X : Type*} {mα : MeasurableSpace α} 
   let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   let P := (mul ℝ ℝ).lpPairing ν p.conjExponent p (hg.toLp _)
   refine (P.continuous.comp T.continuous).congr fun w ↦ ?_
-  simp only [Function.comp_apply, P, lpPairing_mul_eq_integral]
-  apply integral_congr_ae
-  filter_upwards [hg.coeFn_toLp] with x hx
-  rw [hx, mul_comm]
+  simp only [Function.comp_apply, P, lpPairing_mul_toLp_left_eq_integral, mul_comm]
 
 end ContinuousLinearMap
 

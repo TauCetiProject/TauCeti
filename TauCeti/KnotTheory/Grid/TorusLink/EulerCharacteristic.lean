@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Homology.EulerCharacteristic
+public import TauCeti.KnotTheory.Grid.Homology.Series.EulerCharacteristic
 public import TauCeti.KnotTheory.Grid.TorusLink.Basic
 
 import Mathlib.Tactic.FinCases
@@ -34,11 +35,18 @@ The polynomial factor has the normalization computed independently by
 `TauCeti.KnotTheory.alexander_trefoilSeifertMatrix`. This calculation does not identify the grid
 and Seifert-matrix presentations as knots.
 
+Cancelling the four factors `1 - t⁻¹` with
+`GridDiagram.IsKnot.gradedSimplyBlockedHomologyEulerChar_eq_of_gradedHomologyEulerChar_eq` then
+gives the Euler characteristic of simply blocked homology `G-hat`: it is `t - 1 + t⁻¹`, written
+`T 1 - 1 + T (-1)` because that Euler characteristic records the Alexander grading itself.
+
 ## Main results
 
 * `TauCeti.GridDiagram.stateSum_torusLink_one_two`: the factored state sum of the trefoil grid.
 * `TauCeti.OddComponentGridDiagram.gradedHomologyEulerChar_torusLink_one_two`: the same formula
   for the graded Euler characteristic of its fully blocked homology over `ZMod 2`.
+* `TauCeti.GridDiagram.gradedSimplyBlockedHomologyEulerChar_torusLink_one_two`: the Euler
+  characteristic of its simply blocked homology `G-hat` over `ZMod 2` is `t - 1 + t⁻¹`.
 
 ## References
 
@@ -145,5 +153,22 @@ theorem gradedHomologyEulerChar_torusLink_one_two :
   exact GridDiagram.stateSum_torusLink_one_two
 
 end OddComponentGridDiagram
+
+namespace GridDiagram
+
+/-- The Alexander-graded Euler characteristic of simply blocked homology `G-hat` over `ZMod 2` of
+the size-five trefoil grid is `t - 1 + t⁻¹`, for every blocked column `i`: the factor
+`(1 - t⁻¹) ^ (n - 1)` of
+`TauCeti.OddComponentGridDiagram.gradedHomologyEulerChar_torusLink_one_two` comes from the `n - 1`
+unblocked columns. -/
+theorem gradedSimplyBlockedHomologyEulerChar_torusLink_one_two (i : Fin (1 + 1 + (2 + 1))) :
+    isKnot_torusLink_one_two.gradedSimplyBlockedHomologyEulerChar (ZMod 2) i =
+      T 1 - 1 + T (-1) := by
+  apply IsKnot.gradedSimplyBlockedHomologyEulerChar_eq_of_gradedHomologyEulerChar_eq
+  rw [OddComponentGridDiagram.gradedHomologyEulerChar_torusLink_one_two]
+  simp only [map_add, map_sub, map_one, LaurentPolynomial.mapDomainAlgHom_mulRight_T]
+  norm_num
+
+end GridDiagram
 
 end TauCeti
