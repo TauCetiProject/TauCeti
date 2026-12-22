@@ -28,7 +28,10 @@ metric space, the one from which Bridgeland builds the topology on stability con
   objects of `C`.
 * `TauCeti.Slicing.instEMetricSpace`: the extended metric space of slicings.
 * `TauCeti.Slicing.lipschitzWith_phiPlus`, `TauCeti.Slicing.lipschitzWith_phiMinus`: at every
-  object, the extreme phases are `1`-Lipschitz functions of the slicing.
+  object, the extreme phases are `1`-Lipschitz functions of the slicing, and so continuous
+  (`TauCeti.Slicing.continuous_phiPlus`, `TauCeti.Slicing.continuous_phiMinus`).
+* `TauCeti.Slicing.isClosed_setOf_exists_P`: the slicings with a slice that contains a given
+  object form a closed set.
 * `TauCeti.Slicing.interval_le_interval_of_edist_le`: within distance `ε`, an interval subcategory
   of `t` lies in the interval subcategory of `s` widened by `ε`.
 * `TauCeti.Slicing.lipschitzWith_shift`, `TauCeti.Slicing.edist_shift_cancel_right`:
@@ -217,6 +220,23 @@ theorem lipschitzWith_phiPlus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.
 /-- At every object `E`, `s ↦ φ⁻_s(E)` is `1`-Lipschitz for the distance between slicings. -/
 theorem lipschitzWith_phiMinus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.phiMinus E :=
   .of_edist_le fun s t ↦ s.edist_phiMinus_le_edist t
+
+/-- At every object `E`, `φ⁺(E)` depends continuously on the slicing. -/
+@[continuity, fun_prop]
+theorem continuous_phiPlus (E : C) : Continuous fun s : Slicing C ↦ s.phiPlus E :=
+  (lipschitzWith_phiPlus E).continuous
+
+/-- At every object `E`, `φ⁻(E)` depends continuously on the slicing. -/
+@[continuity, fun_prop]
+theorem continuous_phiMinus (E : C) : Continuous fun s : Slicing C ↦ s.phiMinus E :=
+  (lipschitzWith_phiMinus E).continuous
+
+/-- For every object `E`, the slicings with a slice that contains `E` form a closed set. For
+nonzero `E` these are the slicings for which `E` is semistable; a zero object lies in every
+slice. -/
+theorem isClosed_setOf_exists_P (E : C) : IsClosed {s : Slicing C | ∃ φ, s.P φ E} := by
+  simpa only [phiMinus_eq_phiPlus_iff] using
+    isClosed_eq (continuous_phiMinus E) (continuous_phiPlus E)
 
 /-- At a nonzero object, the extreme phases for `s.shift a` and for `s.shift b` are `edist a b`
 apart. -/
