@@ -31,10 +31,11 @@ of the least extension over which all geometric endomorphisms are defined.
   `TauCeti.geometricExtensionDegree_dvd_iff_forall_countP_eq`: the degree divides `s` exactly when
   passing from `s` to a multiple of `s` creates no new coincidence between powers of roots.
 * `TauCeti.geometricExtensionDegree_weilPower`: the degree of the `r`-th Weil power of a monic `P`
-  with degree `m` is `m / gcd m r`.
-* `TauCeti.geometricExtensionDegree_of_natDegree_le_one`,
+  whose geometric extension degree is `m` is `m / gcd m r`.
+* `TauCeti.geometricExtensionDegree_eq_one_of_natDegree_le_one`,
   `TauCeti.geometricExtensionDegree_X_pow`: the degree is `1` for a polynomial of degree at most
   one and for `X ^ n`.
+* `TauCeti.geometricExtensionDegree_map`: the degree does not change under a field extension.
 
 ## References
 
@@ -161,6 +162,19 @@ theorem geometricExtensionDegree_dvd_iff_forall_countP_eq [DecidableEq L]
 
 end Splits
 
+/-- The geometric extension degree of a polynomial does not change under a field extension. -/
+@[simp]
+theorem geometricExtensionDegree_map {K : Type*} [Field K] [Algebra k K] (P : k[X]) :
+    geometricExtensionDegree (P.map (algebraMap k K)) = geometricExtensionDegree P := by
+  classical
+  have hQ := SplittingField.splits (P.map (algebraMap k K))
+  have hP : (P.map (algebraMap k (P.map (algebraMap k K)).SplittingField)).Splits := by
+    rw [IsScalarTower.algebraMap_eq k K (P.map (algebraMap k K)).SplittingField, ← map_map]
+    exact hQ
+  refine Nat.dvd_right_iff_eq.1 fun s ↦ ?_
+  rw [geometricExtensionDegree_dvd_iff hQ, geometricExtensionDegree_dvd_iff hP]
+  simp only [rootSet_def, aroots_map]
+
 /-- The geometric extension degree of the `r`-th Weil power of a monic polynomial `P` is
 `m / gcd m r`, where `m` is the geometric extension degree of `P`. -/
 @[simp]
@@ -187,7 +201,7 @@ theorem geometricExtensionDegree_weilPower_eq_one (hP : P.Monic) {r : ℕ}
     Nat.div_self (geometricExtensionDegree_pos P)]
 
 /-- A polynomial of degree at most one has geometric extension degree `1`. -/
-theorem geometricExtensionDegree_of_natDegree_le_one (h : P.natDegree ≤ 1) :
+theorem geometricExtensionDegree_eq_one_of_natDegree_le_one (h : P.natDegree ≤ 1) :
     geometricExtensionDegree P = 1 := by
   classical
   refine (geometricExtensionDegree_eq_one_iff (SplittingField.splits P)).2 fun α hα β hβ hfin ↦ ?_
@@ -200,24 +214,24 @@ theorem geometricExtensionDegree_of_natDegree_le_one (h : P.natDegree ≤ 1) :
 /-- A constant polynomial has geometric extension degree `1`. -/
 @[simp]
 theorem geometricExtensionDegree_C (a : k) : geometricExtensionDegree (C a) = 1 :=
-  geometricExtensionDegree_of_natDegree_le_one (by simp)
+  geometricExtensionDegree_eq_one_of_natDegree_le_one (by simp)
 
 /-- The zero polynomial has geometric extension degree `1`. -/
 @[simp]
 theorem geometricExtensionDegree_zero : geometricExtensionDegree (0 : k[X]) = 1 :=
-  geometricExtensionDegree_of_natDegree_le_one (by simp)
+  geometricExtensionDegree_eq_one_of_natDegree_le_one (by simp)
 
 /-- The polynomial `1` has geometric extension degree `1`. -/
 @[simp]
 theorem geometricExtensionDegree_one : geometricExtensionDegree (1 : k[X]) = 1 :=
-  geometricExtensionDegree_of_natDegree_le_one (by simp)
+  geometricExtensionDegree_eq_one_of_natDegree_le_one (by simp)
 
 /-- A linear polynomial `X - a` has geometric extension degree `1`. -/
 @[simp]
 theorem geometricExtensionDegree_X_sub_C (a : k) : geometricExtensionDegree (X - C a) = 1 :=
-  geometricExtensionDegree_of_natDegree_le_one (natDegree_X_sub_C_le a)
+  geometricExtensionDegree_eq_one_of_natDegree_le_one (natDegree_X_sub_C_le a)
 
-/-- The only root of `X ^ n` is `0`, so no quotient of roots has finite order. -/
+/-- `X ^ n` has geometric extension degree `1`. Its only possible root is `0`. -/
 @[simp]
 theorem geometricExtensionDegree_X_pow (n : ℕ) :
     geometricExtensionDegree (X ^ n : k[X]) = 1 := by
@@ -229,5 +243,10 @@ theorem geometricExtensionDegree_X_pow (n : ℕ) :
     rw [rootSet_def, Finset.mem_coe, Multiset.mem_toFinset, mem_aroots] at hα
     exact pow_eq_zero_iff'.1 (by simpa using hα.2) |>.1
   exact (hfin.isUnit.ne_zero (by rw [hα0, zero_div])).elim
+
+/-- The polynomial `X` has geometric extension degree `1`. -/
+@[simp]
+theorem geometricExtensionDegree_X : geometricExtensionDegree (X : k[X]) = 1 :=
+  geometricExtensionDegree_eq_one_of_natDegree_le_one natDegree_X_le
 
 end TauCeti
