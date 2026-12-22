@@ -810,7 +810,6 @@ def arcAttachingMap {Y : TopCat.{u}} (y w : Y) : TopCat.diskBoundary.{u} 1 ⟶ Y
   TopCat.ofHom ⟨fun s ↦ if diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) 0 = 0 then y
     else w, continuous_of_discreteTopology (X := TopCat.diskBoundary.{u} 1)⟩
 
-@[simp]
 lemma arcAttachingMap_apply {Y : TopCat.{u}} (y w : Y) (s : TopCat.diskBoundary.{u} 1) :
     arcAttachingMap y w s =
       if diskHomeomorphCube 1 (TopCat.diskBoundaryInclusion 1 s) 0 = 0 then y else w :=
@@ -823,12 +822,14 @@ lemma arcAttachingMap_self {Y : TopCat.{u}} (y : Y) :
   exact ite_self y
 
 /-- The arc from `y` to `w` starts at `y`: its attaching map sends the pole `sphereMinus` to `y`. -/
+@[simp]
 lemma arcAttachingMap_sphereMinus {Y : TopCat.{u}} (y w : Y) :
     arcAttachingMap y w sphereMinus = y := by
   rw [arcAttachingMap_apply,
     diskHomeomorphCube_one_of_neg _ ⟨_, rfl⟩ (by rw [sphereMinus_coord]; norm_num), ite_eq_left rfl]
 
 /-- The arc from `y` to `w` ends at `w`: its attaching map sends the pole `spherePlus` to `w`. -/
+@[simp]
 lemma arcAttachingMap_spherePlus {Y : TopCat.{u}} (y w : Y) :
     arcAttachingMap y w spherePlus = w := by
   rw [arcAttachingMap_apply,
