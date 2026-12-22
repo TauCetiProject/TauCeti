@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Map
 public import Mathlib.RingTheory.Norm.Defs
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Star.RootQuotient.Charpoly
+import TauCeti.RingTheory.Norm.NonZeroDivisors
 
 /-!
 # Norm roots, matching pairs and split cocycles for unitary matrices
@@ -50,8 +51,9 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
 * `Matrix.IsNormRoot.dvd_pow_sub`: for a norm root `z` with `u = 1` and a unitary `γ` with
   characteristic polynomial `P`, `P` divides a power of `X * N'(v) - N`, where `N` is the twisted
   norm of `z`, `N'` has conjugated coefficients and `v(γ) = γ⁻¹`.
-* `Matrix.IsNormRoot.exists_mem_eq_norm_aeval`, `Matrix.IsNormRoot.isUnit_aeval`: at a root `a`
-  of `P` in a finite free algebra, the norm of `z(a)` lies in `D`, and `z(a)` is a unit.
+* `Matrix.IsNormRoot.exists_mem_eq_norm_aeval`, `Matrix.IsNormRoot.isUnit_aeval`: for a norm root
+  `z` for `P`, if some unitary `γ` has characteristic polynomial `P`, then at a root `a` of `P` in a
+  finite free algebra the norm of `z(a)` lies in `D`, and `z(a)` is a unit.
 * `Matrix.unitaryCuts_unitaryMap`: if `σ` fixes `u`, the cuts at `u` and at `1 - u` commute with
   the entrywise action of `σ`.
 * `Matrix.twistedCocycleSplitsOn_unitaryCuts_iff`: for a monoid endomorphism `τ` of the unitary
@@ -172,9 +174,7 @@ theorem isUnit_aeval {A : Type*} [CommRing A] [Algebra R A]
     {γ : unitary (Matrix n n R)} (hγ : (γ : Matrix n n R).charpoly = P) {a : A}
     (ha : aeval a P = 0) : IsUnit (aeval a z) := by
   obtain ⟨d, -, hd⟩ := hz.exists_mem_eq_norm_aeval hγ ha
-  have h : IsUnit (Algebra.norm R (aeval a z)) := by rw [← hd]; exact d.isUnit
-  rw [Algebra.norm_apply, ← LinearMap.isUnit_iff_isUnit_det] at h
-  exact Algebra.lmul_isUnit_iff.mp h
+  exact Algebra.isUnit_norm_iff.mp (hd ▸ d.isUnit)
 
 end IsNormRoot
 
