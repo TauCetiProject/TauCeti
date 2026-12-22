@@ -23,20 +23,22 @@ Let `A = ℤ[v, v⁻¹]`, let `U_A` be Lusztig's integral form inside `U_v` over
 `U_R = R ⊗_A U_A` for a commutative `A`-algebra `R` (`IntegralFormBaseChange D R`). The coproduct of
 `U_v` maps `U_A` into the image of `U_A ⊗_A U_A` in `U_v ⊗ U_v`
 (`isStableUnderHopfOps_integralForm`). This file makes `U_R` a Hopf algebra over `R` under the
-condition `HasIntegralCoproduct D R`: the kernel of `U_A ⊗_A U_A ⊗_A U_A → U_v ⊗ U_v ⊗ U_v` vanishes
-after base change to `R`. The condition is a proposition, so the Hopf structure does not depend on
-how it is verified. It holds in the following cases, for every Cartan datum.
+condition `IsIntegralFormTensorSeparated D R`: the kernel of
+`U_A ⊗_A U_A ⊗_A U_A → U_v ⊗ U_v ⊗ U_v` vanishes after base change to `R`. The condition is a
+proposition, so the Hopf structure does not depend on how it is verified. It holds in the following
+cases, for every Cartan datum.
 
 * `R` is a `ℚ`-algebra. So `U_k` is a Hopf algebra for every field `k` of characteristic zero, at
   every parameter, including all roots of unity. Here `ℚ[v, v⁻¹]` is a principal ideal domain, and
   `U_A` becomes flat over it because it is torsion-free.
 * `R` is an algebra over a localization of `A` which is a Dedekind domain
-  (`HasIntegralCoproduct.of_isDedekindDomain`, `HasIntegralCoproduct.of_tower`).
+  (`IsIntegralFormTensorSeparated.of_isDedekindDomain`,
+  `IsIntegralFormTensorSeparated.of_isScalarTower`).
 * `R` is arbitrary and `U_A` is flat over `A`. Flatness of `U_A` is not proved here.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.HasIntegralCoproduct D R`: the condition on `R`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegralFormTensorSeparated D R`: the condition on `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.instHopfAlgebraBaseChange`: the Hopf algebra `U_R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormBaseChangeCancelBialgEquiv`:
   `R' ⊗[R] U_R ≃ U_(R')` as bialgebras.
@@ -73,7 +75,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D 
 
 /-- The condition on `R` under which the Hopf operations of `U_v` descend to `U_R = R ⊗_A U_A`: the
 kernel of `U_A ⊗_A (U_A ⊗_A U_A) → U_v ⊗ (U_v ⊗ U_v)` vanishes after base change to `R`. -/
-abbrev HasIntegralCoproduct : Prop :=
+abbrev IsIntegralFormTensorSeparated : Prop :=
   (integralForm D (FractionRing ℤ[T;T⁻¹])).IsTensorSeparated (FractionRing ℤ[T;T⁻¹]) R
 
 /-- `U_A` spans `U_v` over the field of fractions of `ℤ[v, v⁻¹]`. -/
@@ -85,22 +87,24 @@ theorem span_integralForm_fractionRing_eq_top :
 
 variable {R} in
 /-- The condition passes from `R` to every `R`-algebra. -/
-theorem HasIntegralCoproduct.of_tower (R' : Type*) [CommRing R'] [Algebra ℤ[T;T⁻¹] R']
-    [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R'] [HasIntegralCoproduct D R] :
-    HasIntegralCoproduct D R' :=
-  Subalgebra.IsTensorSeparated.of_tower (S := R) R'
+theorem IsIntegralFormTensorSeparated.of_isScalarTower (R' : Type*) [CommRing R']
+    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R']
+    [IsIntegralFormTensorSeparated D R] :
+    IsIntegralFormTensorSeparated D R' :=
+  Subalgebra.IsTensorSeparated.of_isScalarTower (S := R) R'
 
 /-- The condition holds for a domain `R` containing `ℤ[v, v⁻¹]` over which `U_R` is flat. -/
-theorem HasIntegralCoproduct.of_flat [IsDomain R] [FaithfulSMul ℤ[T;T⁻¹] R]
-    [Module.Flat R (IntegralFormBaseChange D R)] : HasIntegralCoproduct D R :=
+theorem IsIntegralFormTensorSeparated.of_flat [IsDomain R] [FaithfulSMul ℤ[T;T⁻¹] R]
+    [Module.Flat R (IntegralFormBaseChange D R)] : IsIntegralFormTensorSeparated D R :=
   Subalgebra.IsTensorSeparated.of_flat ℤ[T;T⁻¹]⁰ (span_integralForm_fractionRing_eq_top D)
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
       (FaithfulSMul.algebraMap_injective _ _))
 
 /-- The condition holds for every localization of `ℤ[v, v⁻¹]` which is a Dedekind domain, because
 `U_A` is torsion-free. -/
-theorem HasIntegralCoproduct.of_isDedekindDomain (N : Submonoid ℤ[T;T⁻¹]) (hN : N ≤ ℤ[T;T⁻¹]⁰)
-    [IsLocalization N R] [IsDedekindDomain R] : HasIntegralCoproduct D R := by
+theorem IsIntegralFormTensorSeparated.of_isDedekindDomain (N : Submonoid ℤ[T;T⁻¹])
+    (hN : N ≤ ℤ[T;T⁻¹]⁰)
+    [IsLocalization N R] [IsDedekindDomain R] : IsIntegralFormTensorSeparated D R := by
   have : FaithfulSMul ℤ[T;T⁻¹] R :=
     (faithfulSMul_iff_algebraMap_injective _ _).2 (IsLocalization.injective R hN)
   have : Module.IsTorsionFree ℤ[T;T⁻¹]
@@ -112,13 +116,13 @@ theorem HasIntegralCoproduct.of_isDedekindDomain (N : Submonoid ℤ[T;T⁻¹]) (
 
 /-- If `U_A` is flat over `ℤ[v, v⁻¹]`, the condition holds for every `R`. -/
 instance [Module.Flat ℤ[T;T⁻¹] (integralForm D (FractionRing ℤ[T;T⁻¹]))] :
-    HasIntegralCoproduct D R :=
-  have : HasIntegralCoproduct D ℤ[T;T⁻¹] := .of_flat D _
-  .of_tower (R := ℤ[T;T⁻¹]) D R
+    IsIntegralFormTensorSeparated D R :=
+  have : IsIntegralFormTensorSeparated D ℤ[T;T⁻¹] := .of_flat D _
+  .of_isScalarTower (R := ℤ[T;T⁻¹]) D R
 
 /-- The condition holds for every `ℚ`-algebra `R`, and every Cartan datum. The map `ℤ[v, v⁻¹] → R`
 factors through the principal ideal domain `ℚ[v, v⁻¹]`. -/
-instance [Algebra ℚ R] : HasIntegralCoproduct D R := by
+instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R := by
   let _ : Algebra ℤ[T;T⁻¹] ℚ[T;T⁻¹] :=
     (AddMonoidAlgebra.mapRingHom ℤ (algebraMap ℤ ℚ)).toAlgebra
   have hloc := isLocalization_map_C ℤ⁰ ℚ
@@ -135,10 +139,10 @@ instance [Algebra ℚ R] : HasIntegralCoproduct D R := by
   let _ : Algebra ℚ[T;T⁻¹] R := (IsLocalization.lift hunit).toAlgebra
   have : IsScalarTower ℤ[T;T⁻¹] ℚ[T;T⁻¹] R :=
     .of_algebraMap_eq fun x => (IsLocalization.lift_eq hunit x).symm
-  have : HasIntegralCoproduct D ℚ[T;T⁻¹] := .of_isDedekindDomain D _ _ hN
-  exact .of_tower (R := ℚ[T;T⁻¹]) D R
+  have : IsIntegralFormTensorSeparated D ℚ[T;T⁻¹] := .of_isDedekindDomain D _ _ hN
+  exact .of_isScalarTower (R := ℚ[T;T⁻¹]) D R
 
-variable [HasIntegralCoproduct D R]
+variable [IsIntegralFormTensorSeparated D R]
 
 /-- **The Hopf algebra `U_R = R ⊗_A U_A`** over `R`, with the operations induced from `U_v`. -/
 noncomputable instance instHopfAlgebraBaseChange : HopfAlgebra R (IntegralFormBaseChange D R) :=
@@ -363,7 +367,7 @@ private theorem counit_one_tmul_eq {x : integralForm D (FractionRing ℤ[T;T⁻�
     (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter _) m))
 
 /-- `ε([Kᵢ; 0 choose m]) = 0` in `U_R` for `m ≠ 0`. -/
-theorem counit_specializedSimpleToralBinomial (i : ι) {m : ℕ} (hm : m ≠ 0) :
+@[simp] theorem counit_specializedSimpleToralBinomial (i : ι) {m : ℕ} (hm : m ≠ 0) :
     Coalgebra.counit (R := R) (specializedSimpleToralBinomial D R i m) = 0 := by
   rw [specializedSimpleToralBinomial_def, counit_one_tmul_eq D R (a := 0), map_zero]
   rw [map_zero]
@@ -372,13 +376,13 @@ theorem counit_specializedSimpleToralBinomial (i : ι) {m : ℕ} (hm : m ≠ 0) 
   exact Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.pos_of_ne_zero hm)) (by simp)
 
 /-- `ε(Eᵢ^(n)) = 0` in `U_R` for `n ≠ 0`. -/
-theorem counit_specializedDividedE (i : ι) {n : ℕ} (hn : n ≠ 0) :
+@[simp] theorem counit_specializedDividedE (i : ι) {n : ℕ} (hn : n ≠ 0) :
     Coalgebra.counit (R := R) (specializedDividedE D R i n) = 0 := by
   rw [specializedDividedE_def, counit_one_tmul_eq D R (a := 0), map_zero]
   simp [quantumDividedPower_def, hn]
 
 /-- `ε(Fᵢ^(n)) = 0` in `U_R` for `n ≠ 0`. -/
-theorem counit_specializedDividedF (i : ι) {n : ℕ} (hn : n ≠ 0) :
+@[simp] theorem counit_specializedDividedF (i : ι) {n : ℕ} (hn : n ≠ 0) :
     Coalgebra.counit (R := R) (specializedDividedF D R i n) = 0 := by
   rw [specializedDividedF_def, counit_one_tmul_eq D R (a := 0), map_zero]
   simp [quantumDividedPower_def, hn]
@@ -388,20 +392,23 @@ theorem counit_specializedDividedF (i : ι) {n : ℕ} (hn : n ≠ 0) :
 /-- **`U_R` is functorial in `R`**: `R' ⊗[R] U_R ≃ U_(R')` as bialgebras over `R'`, so the Hopf
 structures on all the `U_R` are compatible with specialization. -/
 noncomputable def integralFormBaseChangeCancelBialgEquiv (R' : Type*) [CommRing R']
-    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R'] [HasIntegralCoproduct D R'] :
+    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R']
+    [IsIntegralFormTensorSeparated D R'] :
     R' ⊗[R] IntegralFormBaseChange D R ≃ₐc[R'] IntegralFormBaseChange D R' :=
   isStableUnderHopfOps_integralForm.baseChangeCancelBialgEquiv R R'
 
 /-- The isomorphism `R' ⊗[R] U_R ≃ U_(R')` sends `r' ⊗ (r ⊗ x)` to `(r • r') ⊗ x`. -/
 @[simp] theorem integralFormBaseChangeCancelBialgEquiv_tmul (R' : Type*) [CommRing R']
-    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R'] [HasIntegralCoproduct D R']
+    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R']
+    [IsIntegralFormTensorSeparated D R']
     (r' : R') (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
     integralFormBaseChangeCancelBialgEquiv D R R' (r' ⊗ₜ (r ⊗ₜ x)) = (r • r') ⊗ₜ x :=
   isStableUnderHopfOps_integralForm.baseChangeCancelBialgEquiv_tmul R R' r' r x
 
 /-- The isomorphism `U_(R') ≃ R' ⊗[R] U_R` sends `r' ⊗ x` to `r' ⊗ (1 ⊗ x)`. -/
 @[simp] theorem integralFormBaseChangeCancelBialgEquiv_symm_tmul (R' : Type*) [CommRing R']
-    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R'] [HasIntegralCoproduct D R']
+    [Algebra ℤ[T;T⁻¹] R'] [Algebra R R'] [IsScalarTower ℤ[T;T⁻¹] R R']
+    [IsIntegralFormTensorSeparated D R']
     (r' : R') (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
     (integralFormBaseChangeCancelBialgEquiv D R R').symm (r' ⊗ₜ x) = r' ⊗ₜ (1 ⊗ₜ x) :=
   isStableUnderHopfOps_integralForm.baseChangeCancelBialgEquiv_symm_tmul R R' r' x

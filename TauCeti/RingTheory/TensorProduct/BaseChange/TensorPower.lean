@@ -18,8 +18,8 @@ of `S ⊗[R] M` over `S`.
 
 ## Main results
 
-* `Algebra.TensorProduct.distribBaseChange_one_tmul`: `baseChangeSquare` agrees with Mathlib's
-  `TensorProduct.AlgebraTensorModule.distribBaseChange` on `1 ⊗ t`.
+* `Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange`: `baseChangeSquare` agrees with
+  Mathlib's `TensorProduct.AlgebraTensorModule.distribBaseChange` on `1 ⊗ t`.
 * `TensorProduct.baseChangeCube_tmul`, `TensorProduct.baseChangeCube_assoc_tmul`: the values of
   `baseChangeCube` on `x ⊗ (y ⊗ z)` and on the reassociation of `(x ⊗ y) ⊗ z`, for tensors in place
   of `y ⊗ z` and `x ⊗ y`.
@@ -51,9 +51,9 @@ theorem baseChangeSquare_tmul (x y : A) :
   (lift_tmul _ _ _ x y).trans (by simp)
 
 /-- `baseChangeSquare` is the base change of `A ⊗[R] A`, up to `distribBaseChange`. -/
-theorem distribBaseChange_one_tmul (t : A ⊗[R] A) :
-    _root_.TensorProduct.AlgebraTensorModule.distribBaseChange R S A A (1 ⊗ₜ t) =
-      baseChangeSquare R S A t := by
+theorem baseChangeSquare_eq_distribBaseChange (t : A ⊗[R] A) :
+    baseChangeSquare R S A t =
+      _root_.TensorProduct.AlgebraTensorModule.distribBaseChange R S A A (1 ⊗ₜ t) := by
   induction t using _root_.TensorProduct.inductionOn with
   | add s t hs ht => simp only [_root_.TensorProduct.tmul_add, map_add, hs, ht]
   | tmul x y => simp

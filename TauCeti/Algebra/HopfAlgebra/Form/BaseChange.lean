@@ -42,7 +42,8 @@ every algebra `S'` over a Dedekind localization of `R`, although `A` need not be
 
 ## Main results
 
-* `Subalgebra.IsTensorSeparated.of_tower`, `Subalgebra.IsTensorSeparated.of_flat`: the criteria.
+* `Subalgebra.IsTensorSeparated.of_isScalarTower`, `Subalgebra.IsTensorSeparated.of_flat`: the
+  criteria.
 * `comul_baseChangeBialgebra`, `counit_baseChangeBialgebra`, `antipode_baseChangeHopfAlgebra` in
   the namespace `Subalgebra.IsStableUnderHopfOps`: the structure maps of `S ⊗[R] A`.
 -/
@@ -79,7 +80,7 @@ theorem baseChangeCube_eq_of_tensorCubeMap_eq
   exact TensorProduct.baseChangeCube_eq_of_one_tmul_eq R this
 
 /-- The condition passes from `S` to every `S`-algebra. -/
-theorem IsTensorSeparated.of_tower (S' : Type*) [CommRing S'] [Algebra R S'] [Algebra S S']
+theorem IsTensorSeparated.of_isScalarTower (S' : Type*) [CommRing S'] [Algebra R S'] [Algebra S S']
     [IsScalarTower R S S'] [IsTensorSeparated K A S] : IsTensorSeparated K A S' where
   one_tmul_eq_zero t ht := by
     simpa using congrArg (LinearMap.rTensor (A ⊗[R] (A ⊗[R] A))
@@ -148,8 +149,8 @@ theorem baseChangeSquare_eq_of_tensorSquareMap_eq [IsTensorSeparated K A S] {t u
     LinearMap.rTensor (A ⊗[R] A) hA.counitAlgHom.toLinearMap)) h1
   have h3 : (1 : S) ⊗ₜ[R] (t - u) = 0 := by simpa using h2
   rw [TensorProduct.tmul_sub, sub_eq_zero] at h3
-  rw [← Algebra.TensorProduct.distribBaseChange_one_tmul,
-    ← Algebra.TensorProduct.distribBaseChange_one_tmul, h3]
+  rw [Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange,
+    Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange, h3]
 
 omit [FaithfulSMul R K] in
 /-- The comultiplication of an element of `A` lifts to `A ⊗[R] A`. -/
@@ -237,7 +238,7 @@ private theorem exists_assoc_comul (t : A ⊗[R] A) :
       exact congrArg (fun z => TensorProduct.assoc K H H H (z ⊗ₜ[K] (y : H))) hu
     · rw [← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.assoc_toLinearEquiv,
         TensorProduct.AlgebraTensorModule.assoc_eq, TensorProduct.baseChangeCube_assoc_tmul,
-        Algebra.TensorProduct.distribBaseChange_one_tmul,
+        ← Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange,
         Algebra.TensorProduct.baseChangeSquare_tmul, Algebra.TensorProduct.map_tmul,
         hA.baseChangeComul_one_tmul S x u hu, AlgHom.id_apply,
         ← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.assoc_toLinearEquiv,
@@ -259,7 +260,8 @@ private theorem exists_comul (t : A ⊗[R] A) :
     refine ⟨x ⊗ₜ u, ?_, ?_⟩
     · rw [tensorCubeMap_tmul, tensorSquareMap_tmul, LinearMap.lTensor_tmul]
       exact congrArg (fun z => (x : H) ⊗ₜ[K] z) hu
-    · rw [TensorProduct.baseChangeCube_tmul, Algebra.TensorProduct.distribBaseChange_one_tmul,
+    · rw [TensorProduct.baseChangeCube_tmul,
+        ← Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange,
         Algebra.TensorProduct.baseChangeSquare_tmul, Algebra.TensorProduct.map_tmul,
         hA.baseChangeComul_one_tmul S y u hu, AlgHom.id_apply]
 
@@ -311,7 +313,7 @@ noncomputable def baseChangeBialgebra : Bialgebra S (S ⊗[R] A) :=
       refine Algebra.TensorProduct.ext (by ext) ?_
       ext a
       obtain ⟨t, ht⟩ := hA.exists_tensorSquareMap_eq_comul a
-      have h := hA.coe_lid_rTensor t
+      have h := hA.coe_lid_counit_rTensor t
       rw [ht] at h
       rw [Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul] at h
       apply (Algebra.TensorProduct.lid S (S ⊗[R] A)).injective
@@ -320,7 +322,7 @@ noncomputable def baseChangeBialgebra : Bialgebra S (S ⊗[R] A) :=
       refine Algebra.TensorProduct.ext (by ext) ?_
       ext a
       obtain ⟨t, ht⟩ := hA.exists_tensorSquareMap_eq_comul a
-      have h := hA.coe_rid_lTensor t
+      have h := hA.coe_rid_counit_lTensor t
       rw [ht] at h
       rw [Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul] at h
       apply (Algebra.TensorProduct.rid S S (S ⊗[R] A)).injective
@@ -370,7 +372,7 @@ noncomputable def baseChangeHopfAlgebra : HopfAlgebra S (S ⊗[R] A) :=
       obtain ⟨t, ht⟩ := hA.exists_tensorSquareMap_eq_comul a
       have h : LinearMap.mul' R A (hA.antipode.rTensor A t) =
           algebraMap R A (hA.counitAlgHom a) := Subtype.ext <| by
-        rw [hA.coe_mul_rTensor, hA.coe_algebraMap_counitAlgHom]
+        rw [hA.coe_mul_antipode_rTensor, hA.coe_algebraMap_counitAlgHom]
         rw [ht]
         rw [HopfAlgebra.mul_antipode_rTensor_comul_apply]
       have h2 := hA.mul_antipode_rTensor_square S t
@@ -382,7 +384,7 @@ noncomputable def baseChangeHopfAlgebra : HopfAlgebra S (S ⊗[R] A) :=
       obtain ⟨t, ht⟩ := hA.exists_tensorSquareMap_eq_comul a
       have h : LinearMap.mul' R A (hA.antipode.lTensor A t) =
           algebraMap R A (hA.counitAlgHom a) := Subtype.ext <| by
-        rw [hA.coe_mul_lTensor, hA.coe_algebraMap_counitAlgHom]
+        rw [hA.coe_mul_antipode_lTensor, hA.coe_algebraMap_counitAlgHom]
         rw [ht]
         rw [HopfAlgebra.mul_antipode_lTensor_comul_apply]
       have h2 := hA.mul_antipode_lTensor_square S t
