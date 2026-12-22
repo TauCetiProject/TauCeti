@@ -73,8 +73,8 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   translation/dilation covariance (`ContDiffBump.coe_cutoffAt_eq_comp`), sharp `closedBall`
   value and support bounds, norm bounds, and uniform scale-covariant iterated-derivative bound
   (`ContDiffBump.exists_norm_iteratedFDeriv_cutoffAt_le`).
-* `ContDiffBump.fourierInv_lowPassSchwartz_apply`: its kernel is the `L¹`-normalised dilate
-  `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
+* `ContDiffBump.fourierInv_lowPassSchwartz_apply`: the kernel of the low-pass symbol is the
+  `L¹`-normalised dilate `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
 * `ContDiffBump.integrable_fourierInv` and `ContDiffBump.integral_fourierInv`: the scale-one kernel
   is integrable and has integral one; `ContDiffBump.fourier_fourierInv`: its Fourier transform is
   the bump function.
