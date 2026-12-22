@@ -39,8 +39,9 @@ the columns of a matrix `E` with `Eᴴ * T * E = fromBlocks 1 0 0 (-1)`.
 ## Main results
 
 * `TauCeti.isClosedEmbedding_lastEntryVector`: for fixed `t` it is a closed embedding in `ω`.
-* `TauCeti.HermitianPlace.ae_star_lastEntryVector_dotProduct`: it has norm `-N` for almost every `ω`
-  on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`.
+* `TauCeti.star_extend_dotProduct_splitGram_mulVec_lastEntryVector`: its last entry `⟨z, y⟩` is `t`.
+* `TauCeti.HermitianPlace.ae_star_lastEntryVector_dotProduct_splitGram_mulVec`: it has norm `-N` for
+  almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`.
 * `TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_top`,
   `TauCeti.HyperbolicBasis.integral_floorQuadricMeasure_top`: the integral over a quadric of the top
   floor, as an iterated integral over the last entry `t` and the sphere of `t`.
@@ -144,11 +145,14 @@ private theorem HermitianPlace.lintegral_eq_inv_mul_lintegral_smul (π : Aˣ) {�
     (hΦ : Measurable Φ) :
     ∫⁻ a, Φ a = (distribHaarChar A π : ℝ≥0∞)⁻¹ * ∫⁻ t, Φ ((-(star π)⁻¹ : Aˣ) • t) := by
   have := P.isAddHaarMeasure_volume
-  have hπ : (distribHaarChar A π : ℝ≥0∞) ≠ 0 := by simpa using distribHaarChar_pos.ne'
-  rw [← lintegral_map hΦ (continuous_const_smul _).measurable,
-    Measure.map_smul_eq_inv_distribHaarChar_smul, distribHaarChar_neg, map_inv,
-    distribHaarChar_star, inv_inv, ENNReal.smul_def, lintegral_smul_measure, smul_eq_mul,
-    ENNReal.inv_mul_cancel_left hπ ENNReal.coe_ne_top]
+  have h_mod : (distribHaarChar A (-(star π)⁻¹))⁻¹ = distribHaarChar A π := by
+    simp [distribHaarChar_star]
+  have h_map : ∫⁻ t, Φ ((-(star π)⁻¹ : Aˣ) • t) = distribHaarChar A π * ∫⁻ a, Φ a := by
+    rw [← lintegral_map hΦ (continuous_const_smul _).measurable,
+      Measure.map_smul_eq_inv_distribHaarChar_smul, h_mod, lintegral_smul_measure]
+    simp [ENNReal.smul_def]
+  rw [h_map, ENNReal.inv_mul_cancel_left (by simpa using distribHaarChar_pos.ne')
+    ENNReal.coe_ne_top]
 
 namespace HyperbolicBasis
 
@@ -181,7 +185,7 @@ private theorem floorQuadricMeasure_top_eq (F : HyperbolicBasis T ι m)
     have h_ext : (fun x : μ → A ↦ Function.extend (Sum.inr ∘ Sum.inl) x 0) = (I *ᵥ ·) := by
       funext x
       rw [← mulVec_extend_zero h_inj, one_mulVec]
-    have hE_vol := P.measurePreserving_mulVec_of_gram_mul_self hu h_mod h_card hE hG
+    have hE_vol := P.measurePreserving_mulVec_of_gram_mul_self_eq_one hu h_mod h_card hE hG
     have h_comp : M.mulVec = (I *ᵥ ·) ∘ (E *ᵥ ·) := by
       funext x
       simp [M]
@@ -319,8 +323,29 @@ theorem isClosedEmbedding_lastEntryVector (ϱ : ℕ) {T : Matrix μ μ A}
 omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
   [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] in
 omit [DecidableEq μ] in
+/-- The last entry `⟨z, y⟩` of the vector `y = ω - N⁻¹ t z` is `t`. The vector `z` is `π` times the
+last column of `E`, extended by zero to the split space. -/
+@[simp]
+theorem star_extend_dotProduct_splitGram_mulVec_lastEntryVector (ϱ : ℕ) {T : Matrix μ μ A}
+    {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1)) (π : Aˣ) (t : A)
+    (ω : κ → A) :
+    star (Function.extend (Sum.inr ∘ Sum.inl) (fun i ↦ ↑π * E i (Sum.inr ())) 0) ⬝ᵥ
+      splitGram ϱ T *ᵥ lastEntryVector ϱ E π t ω = t := by
+  classical
+  have hz : (fun i ↦ ↑π * E i (Sum.inr ())) = E *ᵥ Sum.elim 0 fun _ ↦ ↑π := by
+    ext i
+    simp [mulVec, dotProduct, mul_comm]
+  rw [hz, lastEntryVector_def, ← submatrix_mul_mulVec, ← submatrix_mul_mulVec,
+    ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, submatrix_mul_gram, hE]
+  simp only [fromBlocks_mulVec, Function.star_sumElim, sumElim_dotProduct_sumElim]
+  have hπ : star (π : A) * star (↑π⁻¹ : A) = 1 := by rw [← star_mul, Units.inv_mul, star_one]
+  simp [dotProduct, neg_mulVec, ← mul_assoc, hπ]
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+  [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] in
+omit [DecidableEq μ] in
 /-- The norm of `ω - N⁻¹ t z` is `⟨ω, ω⟩ - N⁻¹ t * star t`. -/
-theorem star_lastEntryVector_dotProduct (ϱ : ℕ) {T : Matrix μ μ A}
+theorem star_lastEntryVector_dotProduct_splitGram_mulVec (ϱ : ℕ) {T : Matrix μ μ A}
     {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1)) (π : Aˣ) (t : A)
     (ω : κ → A) :
     star (lastEntryVector ϱ E π t ω) ⬝ᵥ splitGram ϱ T *ᵥ lastEntryVector ϱ E π t ω =
@@ -335,8 +360,9 @@ theorem star_lastEntryVector_dotProduct (ϱ : ℕ) {T : Matrix μ μ A}
 omit [DecidableEq μ] in
 /-- For almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`, the vector `ω - N⁻¹ t z`
 lies on the quadric of the vectors of norm `-N`. -/
-theorem HermitianPlace.ae_star_lastEntryVector_dotProduct (ϱ : ℕ) {T : Matrix μ μ A}
-    {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1)) (π : Aˣ) (t : A) :
+theorem HermitianPlace.ae_star_lastEntryVector_dotProduct_splitGram_mulVec (ϱ : ℕ)
+    {T : Matrix μ μ A} {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1))
+    (π : Aˣ) (t : A) :
     ∀ᵐ ω ∂P.normFiberMeasure κ
         (P.quadricIndex (↑(π * star π)⁻¹ * (t * star t) - ↑(π * star π))),
       star (lastEntryVector ϱ E π t ω) ⬝ᵥ splitGram ϱ T *ᵥ lastEntryVector ϱ E π t ω =
@@ -347,7 +373,7 @@ theorem HermitianPlace.ae_star_lastEntryVector_dotProduct (ϱ : ℕ) {T : Matrix
   have hr : IsSelfAdjoint (↑(π * star π)⁻¹ * (t * star t) - ↑(π * star π) : A) :=
     ((h_coe hN.inv).mul (.mul_star_self t)).sub (h_coe hN)
   filter_upwards [P.ae_normFiberMeasure_quadricIndex κ hr] with ω hω
-  rw [star_lastEntryVector_dotProduct ϱ hE, hω]
+  rw [star_lastEntryVector_dotProduct_splitGram_mulVec ϱ hE, hω]
   ring
 
 end TauCeti
