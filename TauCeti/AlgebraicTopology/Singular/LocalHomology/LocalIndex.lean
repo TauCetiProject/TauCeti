@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenE
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.Topology.Homotopy.Affine
 import TauCeti.Data.Set.Restrict
+import TauCeti.Topology.ContinuousMap.Basic
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
@@ -140,7 +141,7 @@ private theorem localIndexClass_of_subset (f : C(M, N)) {x : M} {y : N} {U V : S
     o.localIndexClass f hVo hx (fun z hz ↦ hU z (hVU hz)) =
       o.localIndexClass f hUo (hVU hx) hU := by
   have hincl : ContinuousMap.inclusion hVU ⁻¹' {⟨x, hVU hx⟩} ⊆ {⟨x, hx⟩} :=
-    fun z hz ↦ Subtype.ext (by simpa [Subtype.ext_iff] using hz)
+    (ContinuousMap.preimage_inclusion_singleton hVU ⟨x, hx⟩).subset
   -- The inclusion `V → U` carries the local orientation of `V` at `x` to that of `U` at `x`.
   have hmap := hUo.localHomologyMap_inclusion_localOrientationEquiv_symm hVo hVU hx (o x) hincl
   have hcomp : (f.restrict U).comp (ContinuousMap.inclusion hVU) = f.restrict V :=

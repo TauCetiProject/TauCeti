@@ -70,25 +70,21 @@ variable (μ p) in
 soon as the scalar space `Lᵖ(μ; ℝ)` is nonzero. -/
 theorem separableSpace_of_separableSpace_Lp [Fact (1 ≤ p)] [SeparableSpace (Lp E p μ)]
     [Nontrivial (Lp ℝ p μ)] : SeparableSpace E := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  suffices h : ∃ f : E → Lp E p μ, ∃ r : ℝ≥0, r ≠ 0 ∧ ∀ a b, dist (f a) (f b) = r * dist a b by
-    obtain ⟨f, h⟩ := h
-    rw [← isSeparable_univ_iff, ← preimage_univ (f := Dilation.mkOfDistEq f h)]
-    exact (Dilation.isUniformInducing _).isInducing.isSeparable_preimage
-      (.of_separableSpace univ)
   rcases eq_or_ne p ∞ with rfl | hp
   · have hμ : μ ≠ 0 := by
       rintro rfl
       exact not_nontrivial (Lp ℝ ∞ (0 : Measure α)) inferInstance
-    refine ⟨fun c ↦ (memLp_top_const c).toLp _, 1, one_ne_zero, fun a b ↦ ?_⟩
-    simp only [dist_eq_norm, ← MemLp.toLp_sub, Lp.norm_toLp, NNReal.coe_one, one_mul, Pi.sub_def]
-    simp [eLpNorm_const _ ENNReal.top_ne_zero hμ]
+    let f : E →ᵈ Lp E ∞ μ := Dilation.mkOfDistEq (fun c ↦ (memLp_top_const c).toLp _)
+      ⟨1, one_ne_zero, fun a b ↦ by
+        simp only [dist_eq_norm, ← MemLp.toLp_sub, Lp.norm_toLp, NNReal.coe_one, one_mul,
+          Pi.sub_def]
+        simp [eLpNorm_const _ ENNReal.top_ne_zero hμ]⟩
+    rw [← isSeparable_univ_iff, ← preimage_univ (f := f)]
+    exact (Dilation.isUniformInducing f).isInducing.isSeparable_preimage (.of_separableSpace univ)
   · obtain ⟨-, s, hs, hμs0, hμs⟩ := (nontrivial_Lp_iff (E := ℝ) (μ := μ) hp).1 inferInstance
-    have hC : 0 < μ.real s ^ (1 / p.toReal) :=
-      Real.rpow_pos_of_pos (measureReal_nonneg.lt_of_ne' ((measureReal_ne_zero_iff hμs).2 hμs0)) _
-    refine ⟨indicatorConstLp p hs hμs, Real.toNNReal _, (Real.toNNReal_pos.2 hC).ne',
-      fun a b ↦ ?_⟩
-    rw [dist_indicatorConstLp_eq_dist_mul hp0 hs hμs hμs0, Real.coe_toNNReal _ hC.le, mul_comm]
+    rw [← isSeparable_univ_iff, ← preimage_univ (f := indicatorConstLp (μ := μ) p hs hμs)]
+    exact (isUniformEmbedding_indicatorConstLp hs hμs0
+      hμs).isUniformInducing.isInducing.isSeparable_preimage (.of_separableSpace univ)
 
 variable (E p) in
 /-- For `1 ≤ p ≤ ∞`, separability of a Bochner space `Lᵖ(μ; E)` with nonzero `E` forces

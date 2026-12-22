@@ -59,8 +59,10 @@ For any orientation `o` of `ℂ` used on both sides, these give the outer distor
 * for `k < 1`, `q_O(A) ≤ (1 + k) / (1 - k)` exactly when `|b| ≤ k |a|`
   (`Orientation.outerDistortion_wirtingerPartsCLM_le_iff`): the Beltrami coefficient `b / a` of a
   `K`-quasiconformal planar map has modulus at most `k = (K - 1) / (K + 1)`. In terms of the
-  determinant, `|b| ≤ k |a|` gives `‖A‖² ≤ (1 + k) / (1 - k) · det A`
-  (`TauCeti.norm_wirtingerPartsCLM_sq_le_mul_det`).
+  determinant, `|b| ≤ k |a|` is `‖A‖² ≤ (1 + k) / (1 - k) · det A`
+  (`TauCeti.norm_wirtingerPartsCLM_sq_le_mul_det_iff`), and for any real-linear map `A` of the
+  plane `|conjCoeff A| ≤ k |complexCoeff A|` is the same inequality
+  (`ContinuousLinearMap.norm_sq_le_mul_det_iff_norm_conjCoeff_le`).
 
 A real-linear map `L : ℂ →ₗ[ℝ] ℂ` is `L z = a z + b conj z`, with `a = LinearMap.complexCoeff L`
 and `b = LinearMap.conjCoeff L` (`LinearMap.eq_wirtingerPartsCLM`, in
@@ -68,7 +70,9 @@ and `b = LinearMap.conjCoeff L` (`LinearMap.eq_wirtingerPartsCLM`, in
 determinant exactly when `|b| < |a|` (`TauCeti.det_wirtingerPartsCLM_pos_iff`). So if `det L > 0`
 then `|b| < |a|` (`LinearMap.norm_conjCoeff_lt_norm_complexCoeff`), `a ≠ 0`, and the Beltrami
 coefficient `μ = LinearMap.beltramiCoeff L = b / a` lies in the open unit disc
-`Metric.ball (0 : ℂ) 1`. Then `L` is `z ↦ a (z + μ conj z)`
+`Metric.ball (0 : ℂ) 1`. The ratio of the greatest and least stretches of `L` is
+`(1 + ‖μ‖) / (1 - ‖μ‖)` (`LinearMap.norm_div_minimalStretch_eq_of_det_pos`).
+The map `L` is `z ↦ a (z + μ conj z)`
 (`LinearMap.mul_complexCoeff_mul_wirtingerPartsCLM_beltramiCoeff`), and the Beltrami coefficient
 of `z ↦ a (z + μ conj z)` is `μ` (`LinearMap.beltramiCoeff_mul_mul_wirtingerPartsCLM_one`).
 Conversely, for `a ≠ 0` and `‖μ‖ < 1` the map `z ↦ a (z + μ conj z)` has positive determinant
@@ -345,22 +349,23 @@ namespace TauCeti
 
 attribute [local instance] Complex.finrank_real_complex_fact
 
-/-- **The Beltrami bound gives the distortion inequality.** For `k < 1`, if the Wirtinger parts
-of `A z = z a + conj z b` satisfy `|b| ≤ k |a|`, then `‖A‖² ≤ (1 + k) / (1 - k) · det A`. -/
-theorem norm_wirtingerPartsCLM_sq_le_mul_det {k : ℝ} (hk : k < 1) {a b : ℂ}
-    (h : ‖b‖ ≤ k * ‖a‖) :
-    ‖wirtingerPartsCLM a b‖ ^ 2 ≤ (1 + k) / (1 - k) * (wirtingerPartsCLM a b).det := by
-  rcases lt_or_ge k 0 with hk₀ | hk₀
-  · -- A negative bound forces `a = b = 0`, where both sides vanish.
-    have ha : a = 0 := norm_eq_zero.1 (by nlinarith [norm_nonneg a, norm_nonneg b])
-    have hb : b = 0 := norm_eq_zero.1 (by nlinarith [norm_nonneg a, norm_nonneg b])
-    rw [norm_wirtingerPartsCLM, ContinuousLinearMap.det, det_wirtingerPartsCLM, ha, hb]
-    simp
-  have hK : 0 ≤ (1 + k) / (1 - k) := div_nonneg (by linarith) (by linarith)
-  have h' := (Complex.orientation.outerDistortion_le_ofReal_iff Complex.orientation two_pos hK).1
-    ((Complex.orientation.outerDistortion_wirtingerPartsCLM_le_iff hk a b).2 h)
-  rw [Orientation.orientedJacobian_self, LinearMap.toContinuousLinearMap_coe] at h'
-  exact h'
+/-- **The Beltrami bound is the distortion inequality.** For `k < 1`, the map
+`A z = z a + conj z b` satisfies `‖A‖² ≤ (1 + k) / (1 - k) · det A` exactly when its Wirtinger
+parts satisfy `|b| ≤ k |a|`. -/
+theorem norm_wirtingerPartsCLM_sq_le_mul_det_iff {k : ℝ} (hk : k < 1) (a b : ℂ) :
+    ‖wirtingerPartsCLM a b‖ ^ 2 ≤ (1 + k) / (1 - k) * (wirtingerPartsCLM a b).det ↔
+      ‖b‖ ≤ k * ‖a‖ := by
+  have ha := norm_nonneg a
+  have hb := norm_nonneg b
+  rw [norm_wirtingerPartsCLM, ContinuousLinearMap.det, det_wirtingerPartsCLM,
+    div_mul_eq_mul_div, le_div_iff₀ (sub_pos.2 hk)]
+  -- `(1 + k) (s² - t²) - (1 - k) (s + t)² = 2 (s + t) (k s - t)`.
+  constructor <;> intro h
+  · rcases (add_nonneg ha hb).eq_or_lt with h0 | h0
+    · nlinarith
+    · by_contra! h'
+      nlinarith [mul_pos h0 (sub_pos.2 h')]
+  · nlinarith [mul_nonneg (add_nonneg ha hb) (sub_nonneg.2 h)]
 
 /-! ### Maps `z ↦ a (z + μ conj z)` of positive determinant -/
 
@@ -471,6 +476,19 @@ theorem beltramiCoeff_def (L : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) :
     (L.beltramiCoeff hL : ℂ) = L.conjCoeff / L.complexCoeff :=
   (rfl)
 
+/-- The ratio of the maximum to the minimum stretch of a real-linear map of `ℂ` of positive
+determinant is `(1 + ‖μ‖) / (1 - ‖μ‖)` for its Beltrami coefficient `μ`. -/
+theorem norm_div_minimalStretch_eq_of_det_pos (A : ℂ →ₗ[ℝ] ℂ) (hA : 0 < A.det) :
+    ‖A.toContinuousLinearMap‖ / A.minimalStretch =
+      (1 + ‖(A.beltramiCoeff hA : ℂ)‖) / (1 - ‖(A.beltramiCoeff hA : ℂ)‖) := by
+  have ha := norm_ne_zero_iff.mpr (complexCoeff_ne_zero hA)
+  conv_lhs =>
+    rw [A.eq_wirtingerPartsCLM, toContinuousLinearMap_coe, norm_wirtingerPartsCLM,
+      minimalStretch_wirtingerPartsCLM, abs_of_pos (sub_pos.mpr
+        (norm_conjCoeff_lt_norm_complexCoeff hA))]
+  rw [beltramiCoeff_def, norm_div, ← div_self ha, ← add_div, ← sub_div,
+    div_div_div_cancel_right₀ ha]
+
 /-- A map of positive determinant is `z ↦ z + μ conj z`, for its Beltrami coefficient `μ`,
 followed by multiplication by its complex coefficient. -/
 @[simp]
@@ -554,3 +572,20 @@ theorem norm_coe_beltramiCoeff_symm (L : ℂ ≃ₗ[ℝ] ℂ)
     div_self (norm_ne_zero_iff.2 (LinearMap.complexCoeff_ne_zero hL)), div_one]
 
 end LinearEquiv
+
+namespace ContinuousLinearMap
+
+open TauCeti
+
+/-- **The Beltrami bound is the distortion inequality,** for a real-linear map `A` of the plane
+written as `A z = a z + b conj z` with `a = complexCoeff A` and `b = conjCoeff A`: for `k < 1`,
+`‖A‖² ≤ (1 + k) / (1 - k) · det A` exactly when `|b| ≤ k |a|`. -/
+theorem norm_sq_le_mul_det_iff_norm_conjCoeff_le {k : ℝ} (hk : k < 1) (A : ℂ →L[ℝ] ℂ) :
+    ‖A‖ ^ 2 ≤ (1 + k) / (1 - k) * LinearMap.det (A : ℂ →ₗ[ℝ] ℂ) ↔
+      ‖(A : ℂ →ₗ[ℝ] ℂ).conjCoeff‖ ≤ k * ‖(A : ℂ →ₗ[ℝ] ℂ).complexCoeff‖ := by
+  have hA : A = wirtingerPartsCLM (A : ℂ →ₗ[ℝ] ℂ).complexCoeff (A : ℂ →ₗ[ℝ] ℂ).conjCoeff :=
+    coe_injective (A : ℂ →ₗ[ℝ] ℂ).eq_wirtingerPartsCLM
+  rw [hA, LinearMap.complexCoeff_wirtingerPartsCLM, LinearMap.conjCoeff_wirtingerPartsCLM]
+  exact norm_wirtingerPartsCLM_sq_le_mul_det_iff hk _ _
+
+end ContinuousLinearMap

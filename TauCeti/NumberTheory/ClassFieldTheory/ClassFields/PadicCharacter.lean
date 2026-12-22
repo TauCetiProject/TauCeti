@@ -200,7 +200,7 @@ private theorem eq_one_of_ker_localCyclotomicCharacter_le_ker
     rw [MonoidHom.mem_ker, map_mul, map_inv, hρσ, mul_inv_cancel]
   have hσm : μ σ ^ m = 1 := by simpa [MonoidHom.mem_ker.1 hρ] using hker hσρ
   -- `ℤ_l` is torsion-free.
-  rw [MonoidHom.one_apply, ← toAdd_eq_zero]
+  rw [one_apply, ← toAdd_eq_zero]
   have hm0 : m ≠ 0 := Nat.card_pos.ne'
   simpa [hm0] using congrArg Multiplicative.toAdd hσm
 
@@ -242,7 +242,7 @@ theorem existsUnique_toAdd_apply_eq_mul_localCyclotomicCharacter
     rw [← toAdd_eq_zero, hμ_apply, hγ, mul_one, sub_self]
   have h := congrArg Multiplicative.toAdd
     (DFunLike.congr_fun (eq_one_of_ker_localCyclotomicCharacter_le_ker hμ hker hτ hμτ) σ)
-  rwa [hμ_apply, MonoidHom.one_apply, toAdd_one, sub_eq_zero] at h
+  rwa [hμ_apply, one_apply, toAdd_one, sub_eq_zero] at h
 
 /-- `χ = ⟨χ_0⟩ ^ a · ψ` for some `ψ` of finite order exactly when the logarithmic coordinate of
 `χ` is `a` times that of `χ_0`. -/
@@ -289,7 +289,7 @@ theorem isOfFinOrder_mul_inv_zpow_localCyclotomicCharacter_iff
       (padicIntUnitsEquivZModUnitsProd l
           ((χ * (localCyclotomicCharacter l ℚ ^ k)⁻¹) σ)).2.toAdd =
         (a - k) * (padicIntUnitsEquivZModUnitsProd l (localCyclotomicCharacter l ℚ σ)).2.toAdd := by
-    simp only [MonoidHom.mul_apply, MonoidHom.inv_apply, MonoidHom.zpow_apply, map_mul, map_inv,
+    simp only [mul_apply, inv_apply, pow_apply, map_mul, map_inv,
       map_zpow, Prod.snd_mul, Prod.snd_inv, Prod.pow_snd, toAdd_mul, toAdd_inv, toAdd_zpow,
       zsmul_eq_mul, hχ σ]
     ring

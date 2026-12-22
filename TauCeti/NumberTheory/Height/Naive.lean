@@ -15,8 +15,6 @@ import TauCeti.Analysis.Polynomial.SupNorm.Factor
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius
 import TauCeti.RingTheory.Polynomial.Primitive
 import Mathlib.Analysis.Normed.Ring.Int
-import TauCeti.Analysis.Polynomial.L1Norm
-import TauCeti.Analysis.Polynomial.SupNorm.Factor
 
 /-!
 # Naive height of an algebraic number
@@ -257,7 +255,7 @@ theorem naiveHeight_le_two_pow_mul_supNorm_of_aeval_eq_zero {x : F} {P : ℤ[X]}
     (hx : aeval x P = 0) :
     naiveHeight x ≤ 2 ^ P.natDegree * P.supNorm := by
   rw [naiveHeight_def]
-  exact supNorm_le_two_pow_mul_supNorm_of_dvd_int
+  exact supNorm_le_two_pow_mul_supNorm_of_dvd
     ((primitiveMinpoly_dvd_iff (isAlgebraic_rat_of_aeval_eq_zero hP hx)).2 hx) hP
 
 /-- **Naive height under an integer Möbius transformation.** For any `x` in a field of

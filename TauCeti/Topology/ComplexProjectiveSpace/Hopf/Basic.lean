@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Action
 public import TauCeti.Analysis.Normed.Module.Normalize
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 public import TauCeti.Topology.ComplexProjectiveSpace.Charts
 public import TauCeti.Topology.Homotopy.HurewiczFibration.LocallyTrivial
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle

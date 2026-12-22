@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.Preservation
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.AlgebraicGeometry.Group.Cartier
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
@@ -15,7 +16,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 For a monoid scheme acting on a scheme, the fibre of an orbit map over a closed
 section is a closed subscheme of the monoid. If the monoid is affine and of
-finite type, so is this fibre. In particular the scheme-theoretic stabilizer of
+finite type, so is this fibre. The fibre over each section is locally of finite
+type if the orbit map is. In particular the scheme-theoretic stabilizer of
 a rational point of an affine finite-type group scheme is an affine finite-type
 group scheme. Stabilizers commute with arbitrary base change, with a cartesian
 square of the actual subgroup inclusions. In characteristic zero Cartier's theorem makes it smooth,
@@ -58,12 +60,15 @@ instance isClosedImmersion_orbitFiber_incl :
 instance isAffine_orbitFiber [IsAffine G.left] : IsAffine (orbitFiber G x y).left :=
   isAffine_of_isAffineHom (orbitFiber.incl G x y).left
 
-/-- An orbit fibre over a closed section is locally of finite type over the base when the
-acting monoid is. -/
-instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType G.hom] :
+omit [IsClosedImmersion y.left] in
+/-- An orbit fibre is locally of finite type over the base when the orbit morphism is, for example
+when the acting monoid is. The section need not be closed. -/
+instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType (orbitMap G x).left] :
     LocallyOfFiniteType (orbitFiber G x y).hom := by
-  rw [← Over.w (orbitFiber.incl G x y)]
-  infer_instance
+  have h := (orbitFiber.isPullback G x y).map (Over.forget S)
+  simp only [Over.forget_obj, Over.forget_map] at h
+  have := MorphismProperty.of_isPullback (P := @LocallyOfFiniteType) h inferInstance
+  simpa only [Over.toUnit_left] using this
 
 end Fibers
 

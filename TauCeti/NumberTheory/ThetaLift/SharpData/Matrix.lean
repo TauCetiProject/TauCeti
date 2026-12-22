@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Sharp functions on rectangular matrices
@@ -163,10 +164,8 @@ theorem inv_char_mul_sum_conj_mul (hF : IsSharpMatrixFn J χ A F) (g : GL n R) :
 
 /-- A sharp function has strictly positive squared norm for counting measure. -/
 theorem sum_norm_sq_pos (hF : IsSharpMatrixFn J χ A F) :
-    0 < ∑ x, ‖F x‖ ^ 2 := by
-  obtain ⟨x, hx⟩ := Function.ne_iff.mp hF.ne_zero
-  exact Finset.sum_pos' (fun _ _ ↦ sq_nonneg _)
-    ⟨x, Finset.mem_univ _, pow_pos (norm_pos_iff.mpr hx) 2⟩
+    0 < ∑ x, ‖F x‖ ^ 2 :=
+  TauCeti.sum_norm_sq_pos hF.ne_zero
 
 end Finite
 end IsSharpMatrixFn

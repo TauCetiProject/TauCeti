@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
@@ -15,6 +16,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
@@ -47,6 +50,10 @@ The kernel of the idele norm to the maximal real subfield consists of the ideles
 is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus,
 and it is a quotient map (`TauCeti.GlobalNumberFields.isQuotientMap_ideleDivConj`), so continuous
 characters of the ideles trivial on its kernel descend to the torus.
+On finite ideles, division by the conjugate `y ↦ y / star y`
+(`TauCeti.GlobalNumberFields.finiteIdeleDivConj`) maps onto the norm-one finite ideles, the
+`unitarySubgroup` of the finite ideles (`TauCeti.GlobalNumberFields.finiteIdeleDivConj_surjective`,
+Hilbert's Theorem 90).
 Principal norm-one ideles are quotients of principal ideles by their conjugates
 (`TauCeti.GlobalNumberFields.exists_ideleDivConj_unitEmbedding_eq`, Hilbert's Theorem 90).
 Since the relative norm preserves the idele norm, the ideles of this kernel have idele norm
@@ -69,13 +76,18 @@ For an extension `L / E` of CM fields, the relative norm of ideles commutes with
 conjugation (`TauCeti.GlobalNumberFields.ideleNormMap_complexConj_smul`), and so does the norm of
 idele classes (`TauCeti.GlobalNumberFields.ideleClassNormMap_complexConj_smul`): conjugation of `L`
 restricts to that of `E`, and the adele norm commutes with compatible automorphisms
-(`TauCeti.GlobalNumberFields.adeleNorm_adeleEquiv`).
+(`TauCeti.GlobalNumberFields.adeleNorm_adeleEquiv`). On finite adeles, where conjugation is `star`,
+this is `TauCeti.GlobalNumberFields.finiteAdeleNorm_star`, with units form
+`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleNorm_star`.
 
 The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
 `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`); the
 statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_unitary` in
-`Lib/Adelic/Adeles/IdeleModulus.lean` there.
+`Lib/Adelic/Adeles/IdeleModulus.lean` there. The surjectivity of `finiteIdeleDivConj` is adapted
+from `finIdele_divStar_surjective` in `src/Lib/ClassField/HeckeCharacter/Basic.lean` of
+leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; descends from lsernau/grh-lean,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -145,6 +157,31 @@ theorem ofFiniteIdele_mem_ker_ideleNormMap {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
   refine MonoidHom.mem_ker.2
     ((ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) _).2 ?_)
   rw [← ofFiniteIdele_star, ← map_mul, ha, map_one]
+
+variable (E) in
+/-- Division by the complex conjugate, `y ↦ y / star y`, from the finite ideles of a CM field to
+its norm-one finite ideles: the finite part of `ideleDivConj`. -/
+noncomputable def finiteIdeleDivConj :
+    (FiniteAdeleRing (𝓞 E) E)ˣ →* unitarySubgroup (FiniteAdeleRing (𝓞 E) E)ˣ :=
+  (MonoidHom.id _).mulStarInv fun _ _ ↦ Commute.all _ _
+
+/-- The norm-one finite idele `finiteIdeleDivConj E y` is `y / star y`. -/
+@[simp]
+theorem coe_finiteIdeleDivConj_apply (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (finiteIdeleDivConj E y : (FiniteAdeleRing (𝓞 E) E)ˣ) = y / star y := by
+  simp [finiteIdeleDivConj, div_eq_mul_inv]
+
+/-- **Hilbert 90 for the finite ideles of a CM field.** Every finite idele `u` with
+`star u * u = 1` is `y / star y` for a finite idele `y`. -/
+theorem finiteIdeleDivConj_surjective : Function.Surjective (finiteIdeleDivConj E) := by
+  intro u
+  have hu : (u : (FiniteAdeleRing (𝓞 E) E)ˣ) * star (u : (FiniteAdeleRing (𝓞 E) E)ˣ) = 1 :=
+    (Unitary.mem_iff.1 (mem_unitarySubgroup_iff.1 u.property)).2
+  obtain ⟨y, hy⟩ := (exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff
+    (complexConj_ne_one E) (u : (FiniteAdeleRing (𝓞 E) E)ˣ)).2
+      (by rwa [units_map_finiteAdeleGaloisAction_complexConj])
+  rw [units_map_finiteAdeleGaloisAction_complexConj] at hy
+  exact ⟨y, Subtype.ext (by rw [coe_finiteIdeleDivConj_apply, hy])⟩
 
 end FiniteIdele
 
@@ -259,6 +296,13 @@ theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
 
+/-- Dividing a finite idele `y` by its conjugate gives the finite idele `y / conj y`, with trivial
+infinite component. -/
+theorem coe_ideleDivConj_ofFiniteIdele (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)).val =
+      IdeleGroup.ofFiniteIdele (𝓞 E) E (y / star y) := by
+  rw [coe_ideleDivConj_apply, ← ofFiniteIdele_star, ← map_div]
+
 /-- Dividing a local idele by its conjugate gives the finite idele obtained by dividing the
 embedded local unit by its conjugate, with trivial infinite component. -/
 theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
@@ -267,8 +311,7 @@ theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
       IdeleGroup.ofFiniteIdele (𝓞 E) E
         (FiniteAdeleRing.unitsOfAdicCompletion E v u /
           star (FiniteAdeleRing.unitsOfAdicCompletion E v u)) := by
-  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_apply,
-    ← ofFiniteIdele_star, ← map_div]
+  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_ofFiniteIdele]
 
 /-- Division by the conjugate turns conjugation of an idele into inversion:
 `conj x / conj (conj x) = (x / conj x)⁻¹`. -/
@@ -377,6 +420,21 @@ theorem ideleClassNormMap_complexConj_smul (c : IdeleClassGroup (𝓞 L) L) :
   induction c using QuotientGroup.induction_on with
   | H x => rw [ideleClass_smul_mk, ideleClassNormMap_mk, ideleClassNormMap_mk,
     ideleNormMap_complexConj_smul, ideleClass_smul_mk]
+
+/-- **The finite adele norm commutes with complex conjugation.** For an extension `L / E` of CM
+fields, `N_{L/E}(star a) = star N_{L/E}(a)` for every finite adele `a` of `L`. -/
+@[simp]
+theorem finiteAdeleNorm_star (a : FiniteAdeleRing (𝓞 L) L) :
+    finiteAdeleNorm E L (star a) = star (finiteAdeleNorm E L a) := by
+  rw [← finiteAdeleConj_apply, ← finiteAdeleConj_apply, finiteAdeleConj_def, finiteAdeleConj_def]
+  exact finiteAdeleNorm_finiteAdeleEquiv (complexConj_algebraMap (K := E) L) a
+
+/-- The finite idele norm commutes with complex conjugation: the units form of
+`TauCeti.GlobalNumberFields.finiteAdeleNorm_star`. -/
+@[simp]
+theorem unitsMap_finiteAdeleNorm_star (t : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    Units.map (finiteAdeleNorm E L) (star t) = star (Units.map (finiteAdeleNorm E L) t) :=
+  Units.ext (finiteAdeleNorm_star _)
 
 end Norm
 

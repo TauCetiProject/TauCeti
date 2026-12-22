@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.PrincipalValue.Basic
 public import TauCeti.MeasureTheory.Measure.TemperateGrowth
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+public import TauCeti.MeasureTheory.Function.Sign
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 
@@ -45,10 +48,22 @@ The proof regularizes. For `ε > 0`,
 `2πi ∫_{ξ < 0} g(ξ) dξ` by dominated convergence. The transform of `1 / (x + i0)` then follows from
 the jump `1 / (x + i0) - 1 / (x - i0) = -2πi δ` and `𝓕 δ = 1`.
 
+The same transforms are also stated with bounded functions, as elements of `L^∞`, on the right:
+`𝓕 PV(1/x) = -πi sgn ξ` (`TemperedDistribution.fourier_principalValueInv_eq_smul_toLp_sign`),
+`𝓕 (1 / (x + i0)) = -2πi 1_{[0, ∞)}` and `𝓕 (1 / (x - i0)) = 2πi 1_{(-∞, 0]}`. The distributions of
+the sign and of the two indicator functions are those of the restricted Lebesgue measures. Applying
+`𝓕` once more, with `𝓕 (𝓕 PV(1/x)) = -PV(1/x)` since `PV(1/x)` is odd, gives
+`𝓕 sgn = (πi)⁻¹ PV(1/x)` (`TemperedDistribution.fourier_toLp_sign`) and the transform of the
+Heaviside function, `𝓕 1_{[0, ∞)} = δ / 2 + (2πi)⁻¹ PV(1/x)`
+(`TemperedDistribution.fourier_toLp_indicator_Ici`).
+
 ## References
 
 * I. M. Gel'fand, G. E. Shilov, *Generalized Functions, Volume 1*, Chapter II, §2.3.
 * R. E. Borcherds, A. Barnard, *Lectures on quantum field theory*, §6.
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer, 2014, Section 5.1.1.
+* V. Serov, *Fourier Series, Fourier Transform and Their Applications to Mathematical Physics*,
+  Springer, 2017, Chapter 18.
 -/
 
 public section
@@ -179,5 +194,91 @@ theorem fourierInv_toTemperedDistribution_restrict_Ioi :
   rw [← FourierTransform.fourierInv_fourier_eq (F := 𝓢'(ℝ, ℂ)) (-(2 * π * I)⁻¹ • invAddI0),
     FourierTransform.fourier_smul, fourier_invAddI0, smul_smul,
     show -(2 * π * I)⁻¹ * (-2 * π * I) = 1 by field_simp [h2πI], one_smul]
+
+/-! ### The transforms as bounded functions -/
+
+open SchwartzMap TauCeti
+
+/-- The sign function, as a tempered distribution, is the difference of the Lebesgue measures of the
+positive and of the negative half-line. -/
+theorem toTemperedDistribution_toLp_sign :
+    ((memLp_top_ofReal_sign volume).toLp _ : 𝓢'(ℝ, ℂ)) =
+      (volume.restrict (Ioi (0 : ℝ))).toTemperedDistribution -
+        (volume.restrict (Iio (0 : ℝ))).toTemperedDistribution := by
+  ext φ
+  simp only [MemLp.toTemperedDistribution_toLp_apply, _root_.sub_apply,
+    Measure.toTemperedDistribution_apply, ← integral_indicator measurableSet_Ioi,
+    ← integral_indicator measurableSet_Iio]
+  rw [← integral_sub (φ.integrable.indicator measurableSet_Ioi)
+    (φ.integrable.indicator measurableSet_Iio)]
+  congr 1 with x
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · simp [hx, hx.le, Real.sign_of_neg hx]
+  · simp
+  · simp [hx, hx.le, Real.sign_of_pos hx]
+
+/-- **The Fourier transform of the principal value**: `𝓕 (PV(1/x)) = -iπ sgn ξ`. -/
+theorem fourier_principalValueInv_eq_smul_toLp_sign :
+    𝓕 principalValueInv =
+      (-(π * I)) • ((memLp_top_ofReal_sign volume).toLp _ : 𝓢'(ℝ, ℂ)) := by
+  rw [fourier_principalValueInv, toTemperedDistribution_toLp_sign]
+  module
+
+/-- **The Fourier transform of `1 / (x + i0)`** is `-2πi 1_{[0, ∞)}`. -/
+theorem fourier_invAddI0_eq_smul_toLp_indicator_Ici :
+    𝓕 invAddI0 = (-(2 * π * I)) •
+      (((memLp_top_const (μ := volume) (1 : ℂ)).indicator measurableSet_Ici.nullMeasurableSet).toLp
+        ((Ici (0 : ℝ)).indicator fun _ ↦ (1 : ℂ)) : 𝓢'(ℝ, ℂ)) := by
+  rw [fourier_invAddI0, MemLp.toTemperedDistribution_toLp_indicator_one]
+  ext φ
+  simp [integral_Ici_eq_integral_Ioi]
+
+/-- **The Fourier transform of `1 / (x - i0)`** is `2πi 1_{(-∞, 0]}`. -/
+theorem fourier_invSubI0_eq_smul_toLp_indicator_Iic :
+    𝓕 invSubI0 = (2 * π * I) •
+      (((memLp_top_const (μ := volume) (1 : ℂ)).indicator measurableSet_Iic.nullMeasurableSet).toLp
+        ((Iic (0 : ℝ)).indicator fun _ ↦ (1 : ℂ)) : 𝓢'(ℝ, ℂ)) := by
+  rw [fourier_invSubI0, MemLp.toTemperedDistribution_toLp_indicator_one]
+  ext φ
+  simp [integral_Iic_eq_integral_Iio]
+
+/-! ### The transforms of the sign and of the Heaviside function -/
+
+/-- The principal value is odd: applying the Fourier transform twice changes its sign. -/
+theorem fourier_fourier_principalValueInv : 𝓕 (𝓕 principalValueInv) = -principalValueInv := by
+  ext φ
+  -- `𝓕 (𝓕 φ)` is the reflection of `φ`.
+  simp only [fourier_apply, _root_.neg_apply, principalValueInv_apply, fourier_fourier_apply,
+    neg_neg, ← integral_neg]
+  congr 1 with x
+  ring
+
+/-- **The Fourier transform of the sign function**: `𝓕 (sgn x) = (iπ)⁻¹ PV(1/ξ)`. -/
+theorem fourier_toLp_sign :
+    𝓕 ((memLp_top_ofReal_sign volume).toLp _ : 𝓢'(ℝ, ℂ)) = (π * I)⁻¹ • principalValueInv := by
+  have hπ : (π * I : ℂ) ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) I_ne_zero
+  have h := fourier_fourier_principalValueInv
+  rw [fourier_principalValueInv_eq_smul_toLp_sign, FourierTransform.fourier_smul] at h
+  ext φ
+  have hφ := congrArg (fun u : 𝓢'(ℝ, ℂ) ↦ u φ) h
+  simp only [_root_.smul_apply, _root_.neg_apply, smul_eq_mul] at hφ ⊢
+  rw [eq_inv_mul_iff_mul_eq₀ hπ]
+  linear_combination -hφ
+
+/-- **The Fourier transform of the Heaviside function**:
+`𝓕 (1_{[0, ∞)}) = δ / 2 + (2πi)⁻¹ PV(1/ξ)`. -/
+theorem fourier_toLp_indicator_Ici :
+    𝓕 (((memLp_top_const (μ := volume) (1 : ℂ)).indicator measurableSet_Ici.nullMeasurableSet).toLp
+      ((Ici (0 : ℝ)).indicator fun _ ↦ (1 : ℂ)) : 𝓢'(ℝ, ℂ)) =
+      (2⁻¹ : ℂ) • delta 0 + (2 * π * I)⁻¹ • principalValueInv := by
+  have h2πI : (-(2 * π * I) : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
+  have hone : 𝓕 (volume : Measure ℝ).toTemperedDistribution = delta 0 := by
+    rw [← fourierInv_delta_zero, FourierTransform.fourier_fourierInv_eq]
+  have h := congrArg 𝓕 fourier_invAddI0_eq_smul_toLp_indicator_Ici
+  simp only [invAddI0_def, FourierTransform.fourier_sub, FourierTransform.fourier_smul,
+    fourier_fourier_principalValueInv, fourier_delta_zero, hone] at h
+  rw [← inv_smul_eq_iff₀ h2πI] at h
+  rw [← h]
+  match_scalars <;> field_simp
 
 end TemperedDistribution
