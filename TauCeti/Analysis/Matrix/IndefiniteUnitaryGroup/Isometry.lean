@@ -18,8 +18,8 @@ An element `g` of `U(1, q)` acts on `EuclideanSpace 𝕜 q` by the fractional li
 preserves `TauCeti.ballDist`.
 
 Since `U(1, q)` acts transitively on the open unit ball, one of two points may be taken to be the
-origin. From the case of the origin (`TauCeti.ballDist_triangle_zero`, `TauCeti.ballDist_zero_left`)
-it follows that `TauCeti.ballDist` is a metric on the open ball, and that any two points of the ball
+origin (`TauCeti.exists_ballMap_eq_and_ballDist_eq`). From the case of the origin
+(`TauCeti.ballDist_triangle_zero`, `TauCeti.ballDist_zero_left`) it follows that `TauCeti.ballDist` is a metric on the open ball, and that any two points of the ball
 lie on the image under `U(1, q)` of a geodesic line `s ↦ tanh (s / √2) • v` through the origin
 (`TauCeti.ballDist_tanh_smul`).
 
@@ -28,6 +28,8 @@ lie on the image under `U(1, q)` of a geodesic line `s ↦ tanh (s / √2) • v
 * `Matrix.GeneralLinearGroup.ballDist_ballMap`: for `g ∈ U(1, q)`,
   `ballDist (g · w) (g · w') = ballDist w w'` wherever both denominators do not vanish, in
   particular on the closed unit ball.
+* `TauCeti.exists_ballMap_eq_and_ballDist_eq`: two points of the open ball are the images of `0` and
+  a point `x` under some `g ∈ U(1, q)`, and their distance is `√2 * artanh ‖x‖`.
 * `TauCeti.ballDist_triangle`: the triangle inequality.
 * `TauCeti.ballDist_eq_zero_iff`: the distance of distinct points of the open ball is not `0`.
 * `TauCeti.exists_ballMap_eq_tanh_smul`: any two points of the open ball lie on a geodesic line.
@@ -100,20 +102,30 @@ theorem ballDist_triangle (hx : ‖x‖ ≤ 1) (hy : ‖y‖ < 1) (z : Euclidean
     ballDist_ballMap g.property (hd h0) (hd hz')]
   exact ballDist_triangle_zero (mem_ball_zero_iff.1 hx').le _
 
+/-- **One of two points may be taken to be the origin**: for `w` and `w'` in the open unit ball,
+some `g ∈ U(1, q)` carries `0` to `w` and a point `x` of the open ball to `w'`. As `g` preserves the
+distance, `d(w, w') = d(0, x) = √2 * artanh ‖x‖`. -/
+theorem exists_ballMap_eq_and_ballDist_eq [DecidableEq q] (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) :
+    ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜, ∃ x : EuclideanSpace 𝕜 q, ‖x‖ < 1 ∧
+      ballMap (g : Matrix.GeneralLinearGroup (Fin 1 ⊕ q) 𝕜) 0 = w ∧
+      ballMap (g : Matrix.GeneralLinearGroup (Fin 1 ⊕ q) 𝕜) x = w' ∧
+      ballDist w w' = √2 * artanh ‖x‖ := by
+  obtain ⟨g, rfl⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq hw
+  obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
+  rw [mem_ball_zero_iff] at hx
+  refine ⟨g, x, hx, rfl, rfl, ?_⟩
+  rw [ballDist_ballMap g.property (ballMapDenom_ne_zero g.property (by simp))
+    (ballMapDenom_ne_zero g.property hx.le), ballDist_zero_left]
+
 /-- **The distance on the open unit ball separates points.** -/
 theorem ballDist_eq_zero_iff (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) : ballDist w w' = 0 ↔ w = w' := by
   classical
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ ballDist_self w⟩
-  obtain ⟨g, rfl⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq hw
-  obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
-  rw [mem_ball_zero_iff] at hx
-  have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
-  rw [ballDist_ballMap g.property (ballMapDenom_ne_zero g.property h0.le)
-    (ballMapDenom_ne_zero g.property hx.le), ballDist_zero_left] at h
+  obtain ⟨g, x, hx, rfl, rfl, hd⟩ := exists_ballMap_eq_and_ballDist_eq hw hw'
   by_contra hne
   -- A point `x ≠ 0` of the open ball has `artanh ‖x‖ > 0`, so `√2 * artanh ‖x‖ ≠ 0`.
   have hx0 : x ≠ 0 := fun hx0 ↦ hne (by rw [hx0])
-  exact (mul_pos (by positivity) (artanh_pos ⟨norm_pos_iff.2 hx0, hx⟩)).ne' h
+  exact (mul_pos (by positivity) (artanh_pos ⟨norm_pos_iff.2 hx0, hx⟩)).ne' (hd.symm.trans h)
 
 /-- Distinct points of the open unit ball have positive distance. -/
 theorem ballDist_pos_iff (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) : 0 < ballDist w w' ↔ w ≠ w' := by
@@ -128,18 +140,14 @@ theorem exists_ballMap_eq_tanh_smul [DecidableEq q] [Nonempty q] (hw : ‖w‖ <
       ballMap (g : Matrix.GeneralLinearGroup (Fin 1 ⊕ q) 𝕜) 0 = w ∧
       ballMap (g : Matrix.GeneralLinearGroup (Fin 1 ⊕ q) 𝕜)
         ((tanh (ballDist w w' / √2) : 𝕜) • v) = w' := by
-  obtain ⟨g, rfl⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq hw
-  obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
-  rw [mem_ball_zero_iff] at hx
-  have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
+  obtain ⟨g, x, hx, hg, rfl, hd⟩ := exists_ballMap_eq_and_ballDist_eq hw hw'
   obtain ⟨v, hv, hvx⟩ : ∃ v : EuclideanSpace 𝕜 q, ‖v‖ = 1 ∧ (‖x‖ : 𝕜) • v = x := by
     rcases eq_or_ne x 0 with rfl | hx0
     · exact ⟨EuclideanSpace.single (Classical.arbitrary q) 1, by simp, by simp⟩
     · have hn : (‖x‖ : 𝕜) ≠ 0 := by simpa using hx0
       exact ⟨(‖x‖ : 𝕜)⁻¹ • x, by simp [norm_smul, hx0], smul_inv_smul₀ hn x⟩
-  refine ⟨g, v, hv, rfl, ?_⟩
-  rw [ballDist_ballMap g.property (ballMapDenom_ne_zero g.property h0.le)
-    (ballMapDenom_ne_zero g.property hx.le), ballDist_zero_left,
-    mul_div_cancel_left₀ _ (by positivity), tanh_artanh ⟨by linarith [norm_nonneg x], hx⟩, hvx]
+  refine ⟨g, v, hv, hg, ?_⟩
+  rw [hd, mul_div_cancel_left₀ _ (by positivity), tanh_artanh ⟨by linarith [norm_nonneg x], hx⟩,
+    hvx]
 
 end TauCeti
