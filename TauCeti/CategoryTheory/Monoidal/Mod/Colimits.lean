@@ -216,7 +216,8 @@ variable {C : Type*} [Category* C] [MonoidalCategory C]
 /-- The underlying ambient carrier creates coequalizers preserved by right multiplication. -/
 instance forgetRightCreatesCoequalizers (A : C) [MonObj A]
     [PreservesColimitsOfShape WalkingParallelPair (tensorRight A)] :
-    CreatesColimitsOfShape WalkingParallelPair (Mod.forget (D := Cᴹᵒᵖ) (mop A) ⋙ unmopFunctor C) := by
+    CreatesColimitsOfShape WalkingParallelPair
+      (Mod.forget (D := Cᴹᵒᵖ) (mop A) ⋙ unmopFunctor C) := by
   let : PreservesColimitsOfShape WalkingParallelPair (unmopFunctor C) := by
     change PreservesColimitsOfShape WalkingParallelPair (unmopEquiv C).functor
     infer_instance
